@@ -33,7 +33,7 @@
     which invariant is carried along it. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Catalogue Ambiguity Prefix Response RRole H1Ser RSer Server
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Catalogue Ambiguity Prefix Response RRole H1Ser RSer Server Early
   SDCorrespondence SDSyntax SDGeneric SDTrans SDGenericH1 SDAudit SDConsolidate SDCore
   HFContext HFUri HFReceive HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti
   HSDomain HSMain HSOct HSTrip HSJoint HSAnswer HSRefuse HSSpan HSParse HSRead HSPipe HSTrack HSChain HSAttrib HSPartial HSGot HSFree HFDuplexEx HFMultiEx.
@@ -355,4 +355,184 @@ Proof.
       exists m, ws, r, dd, kk. repeat (split; [assumption|]). exact Wr.
   - split; [exact G|]. intros _. exact (P (or_introl M0)).
   - split; [exact G|]. intros [X|X]; discriminate X.
+Qed.
+
+(** ** HS273c, second half: the lenient client
+
+    A client that does not obey [Should] may discard octets that are not
+    blank ([HFAssoc.U_adrift]), so nothing stops it from throwing away the
+    head of the connection's own 408 and reading what follows as the
+    response to a request it registers afterwards.  If the 408 carries a
+    body, what follows is whatever the server put there.
+
+    Below, the server's 408 carries a complete 200 response as its
+    content.  Nothing about it is irregular: the status is one
+    [HFServerConn.bare_refusal] allows, the framing is a plain
+    Content-Length, and the connection closes with it. *)
+Definition cl_lax : ccfg := mkCcfg RoleUA true Must.
+Definition smug_r : response := mkResponse (1, 1) 200 [] [(s_Content_Length, dec 0)] [] [].
+Definition smug_t : bytes := rser smug_r.
+Definition r408b : response := mkResponse (1, 1) 408 [] [(s_Content_Length, dec (length smug_t)); (s_connection, s_close)] smug_t [].
+Definition t408b : bytes := rser r408b.
+Definition head408 : bytes := firstn (length t408b - length smug_t) t408b.
+
+Lemma split408 : t408b = head408 ++ smug_t.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma lax_adrift : ~ obeys (c_lv cl_lax) Should.
+Proof. cbn. tauto. Qed.
+
+Lemma smug_octets : RspOctets rstrict (B "GET") smug_t smug_r CKeep.
+Proof. exact (octets_of (B "GET") smug_r ltac:(vm_compute; reflexivity)). Qed.
+
+Lemma r408b_ok m : m <> s_HEAD -> m <> s_CONNECT -> rser_ok m r408b = true /\ tunnel m 408 = false.
+Proof.
+  intros H1 H2.
+  assert (E1 : bytes_eqb m s_HEAD = false) by (apply not_true_is_false; intros E; exact (H1 (proj1 (bytes_eqb_eq _ _) E))).
+  assert (E2 : bytes_eqb m s_CONNECT = false) by (apply not_true_is_false; intros E; exact (H2 (proj1 (bytes_eqb_eq _ _) E))).
+  unfold rser_ok, rframe_ok, bodiless, no_cl, tunnel, no_body, r408b.
+  cbn [rsp_status rsp_body rsp_version rsp_reason rsp_fields rsp_trailers].
+  rewrite E1, E2. vm_compute. auto.
+Qed.
+
+Lemma r408b_wrote m : m <> s_HEAD -> m <> s_CONNECT -> Wrote m false [r408b] t408b false CClose.
+Proof.
+  intros H1 H2. destruct (r408b_ok m H1 H2) as [Ok Tn]. pose proof (octets_of m r408b Ok) as U.
+  cbn [rsp_status r408b] in U. rewrite Tn in U.
+  assert (Pz : persistent 1 (rsp_fields r408b) = false) by (vm_compute; reflexivity).
+  rewrite Pz in U.
+  apply (W_final m false r408b t408b CClose U ltac:(vm_compute; reflexivity) ltac:(discriminate)).
+Qed.
+
+Definition sm2 (m : bytes) : sconn := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408b]] [] t408b WLast.
+Definition sm3 (m : bytes) : sconn := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408b]] head408 smug_t WLast.
+Definition sm4 (m : bytes) : sconn := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408b]] (head408 ++ smug_t) [] WLast.
+Definition km1 : cconn := mkCconn head408 head408 EOpen [] [] [] [] [] MSend.
+Definition km2 : cconn := mkCconn head408 [] EOpen [] [] [] [] [] MSend.
+Definition km3 : cconn := mkCconn head408 [] EOpen [gq] [gq] [] [] gu MSend.
+Definition km4 : cconn := mkCconn (head408 ++ smug_t) smug_t EOpen [gq] [gq] [] [] gu MSend.
+Definition km5 : cconn := mkCconn (head408 ++ smug_t) [] EOpen [gq] [] [(0, smug_r)] [] gu MSend.
+
+Lemma no_reqstart_nil m' t' v' x1 : ~ ReqStart lenient_req [] (m', t', v') x1.
+Proof.
+  intros R. destruct (head_pre_complete _ _ _ _ R (S (length ([] : bytes))) ltac:(cbn; lia)) as (f & E' & _).
+  vm_compute in E'. discriminate.
+Qed.
+
+Lemma lax_crossing_run : exists m, JRun cl_lax origin_late jfresh (km5, sm4 m).
+Proof.
+  destruct (answers_for ([] : bytes)) as (m & Am).
+  destruct (proj2 Am no_reqstart_nil) as (NH & NC).
+  pose proof (r408b_wrote m NH NC) as Wr.
+  assert (Rp : Replied (Idled m) [r408b] t408b CClose) by (exists r408b, false; split; [reflexivity|split; [reflexivity|exact Wr]]).
+  (* the server: the connection's own 408, decided and then written in two pieces *)
+  assert (R1 : SRun origin_late sfresh (ref_s2 m)).
+  { eapply SR_step; [apply SR_here|].
+    refine (W_take origin_late sfresh (Idled m) Halted [] true eq_refl _ _).
+    - apply R1_idle. reflexivity.
+    - apply E_idle; [reflexivity|exact I|exact Am]. }
+  assert (R2 : SRun origin_late sfresh (sm2 m)).
+  { eapply SR_step; [exact R1|].
+    refine (W_answer origin_late (ref_s2 m) (Idled m) [r408b] t408b CClose true eq_refl eq_refl eq_refl _ _ _ _ _ _).
+    - exact Rp.
+    - discriminate.
+    - intros _. reflexivity.
+    - intros _ _. reflexivity.
+    - intros _ _. vm_compute. reflexivity.
+    - intros D. discriminate D. }
+  assert (R3 : SRun origin_late sfresh (sm3 m)).
+  { eapply SR_step; [exact R2|].
+    refine (W_write origin_late (sm2 m) head408 smug_t _ _); [exact split408|right; left; reflexivity]. }
+  assert (J3 : JRun cl_lax origin_late jfresh (cfresh, sm3 m)).
+  { apply (lift_server cl_lax origin_late cfresh sfresh (sm3 m) R3); [exists []; reflexivity|apply fin_same]. }
+  (* the client: it throws away the head of that 408 *)
+  assert (J4 : JRun cl_lax origin_late jfresh (km1, sm3 m)).
+  { eapply JR_step; [exact J3|].
+    apply (J_client cl_lax origin_late cfresh km1 (sm3 m)).
+    - exact (K_arrive cl_lax cfresh head408 eq_refl ltac:(discriminate)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  assert (J5 : JRun cl_lax origin_late jfresh (km2, sm3 m)).
+  { eapply JR_step; [exact J4|].
+    apply (J_client cl_lax origin_late km1 km2 (sm3 m)).
+    - apply (K_extra cl_lax km1 CAdrift); [left; reflexivity|reflexivity| |discriminate].
+      apply U_adrift. exact lax_adrift.
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  (* and registers a request of its own at that index *)
+  assert (V : ReqOctets strict gu gq false) by
+    (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
+  assert (J6 : JRun cl_lax origin_late jfresh (km3, sm3 m)).
+  { eapply JR_step; [exact J5|].
+    apply (J_client cl_lax origin_late km2 km3 (sm3 m)).
+    - exact (K_start cl_lax km2 gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  (* the rest of the 408 -- its content -- reaches the client *)
+  assert (J7 : JRun cl_lax origin_late jfresh (km3, sm4 m)).
+  { eapply JR_step; [exact J6|].
+    apply (J_server cl_lax origin_late km3 (sm3 m) (sm4 m)).
+    - refine (W_write origin_late (sm3 m) smug_t [] _ _); [symmetry; apply app_nil_r|right; left; reflexivity].
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J8 : JRun cl_lax origin_late jfresh (km4, sm4 m)).
+  { eapply JR_step; [exact J7|].
+    apply (J_client cl_lax origin_late km3 km4 (sm4 m)).
+    - exact (K_arrive cl_lax km3 smug_t eq_refl ltac:(discriminate)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  (* and the client reads that content as the response to its own request *)
+  assert (Cs : ClientSays (c_role cl_lax) (c_end km4) (req_method gq) (c_in km4) (CRead smug_r [] CKeep)).
+  { cbn [c_role c_end c_in cl_lax km4]. apply CS_read. rewrite <- (app_nil_r smug_t).
+    exact (Resp_mono _ rlenient (rprofile_le_lenient _) _ _ _ _ _ _ (proj2 (smug_octets false) [])). }
+  exists m.
+  eapply JR_step; [exact J8|].
+  apply (J_client cl_lax origin_late km4 km5 (sm4 m)).
+  - exact (K_final cl_lax km4 gq [] smug_r [] CKeep ltac:(left; reflexivity) eq_refl Cs ltac:(vm_compute; reflexivity)).
+  - exists []. rewrite app_nil_r. reflexivity.
+  - apply fin_same.
+Qed.
+
+(** ** HS274: the answer is NO
+
+    On that run the client has filed a 200 as the response to its own
+    first request, while the only group the server ever decided at that
+    index is the connection's own 408.  The request list and the log agree
+    about HEAD ([HeadKnown] holds, vacuously: the request is a GET and the
+    408 answers no method), the client is still reading, and the run is a
+    [HFConn.JRun] of the two connection layers.  So neither
+    [HSParse.StrictAttrib] nor the weaker [HSGot.SimAttrib] follows from
+    [JRun] and [HeadKnown]: the counting condition cannot be dropped. *)
+Theorem head_known_not_attrib : exists c d k s,
+  JRun c d jfresh (k, s) /\ HeadKnown k s /\ live k /\ c_end k <> EFin /\
+  RespRead k 0 smug_r /\ rsp_status smug_r = 200 /\
+  nth_error (s_said s) 0 = Some [r408b] /\ rsp_status r408b = 408 /\
+  nth_error (s_log s) 0 <> None /\ length (c_sent k) = 1 /\
+  ~ StrictAttrib k s /\ ~ SimAttrib k s /\ ~ RespAttrib k s /\ ~ Steady c d (k, s) /\ ~ obeys (c_lv c) Should.
+Proof.
+  destruct lax_crossing_run as (m & J). exists cl_lax, origin_late, km5, (sm4 m).
+  assert (Hk : HeadKnown km5 (sm4 m)).
+  { intros i a m' q N Fa Q Hq. pose proof (nth_some_lt _ _ _ Q) as LQ. cbn [c_sent km5 length] in LQ.
+    assert (i = 0) as -> by lia. cbn [nth_error c_sent km5] in Q. injection Q as Eq. subst q.
+    vm_compute in Hq. discriminate. }
+  assert (Lv : live km5) by (left; discriminate).
+  assert (Rr : RespRead km5 0 smug_r) by (cbn [RespRead c_got km5 In]; tauto).
+  assert (Ns : forall r, RespDecided (sm4 m) 0 r -> rsp_status r = 408).
+  { intros r (ws & N & I0). cbn [nth_error s_said sm4] in N. injection N as <-.
+    cbn [In] in I0. destruct I0 as [<-|[]]. reflexivity. }
+  assert (NSA : ~ SimAttrib km5 (sm4 m)).
+  { intros H. destruct (H 0 smug_r Rr) as (r & D & Sm). pose proof (Ns r D) as St.
+    destruct Sm as (_ & E2 & _). rewrite St in E2. vm_compute in E2. discriminate. }
+  assert (NRA : ~ RespAttrib km5 (sm4 m)).
+  { intros H. destruct (H 0 smug_r Rr) as (r & D & Sa). pose proof (Ns r D) as St.
+    destruct Sa as (_ & E2 & _). rewrite St in E2. vm_compute in E2. discriminate. }
+  split; [exact J|]. split; [exact Hk|]. split; [exact Lv|]. split; [discriminate|].
+  split; [exact Rr|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [cbn; discriminate|]. split; [reflexivity|].
+  split.
+  { intros H. apply NRA. intros i r' R. destruct (H i r' R) as (q & r & _ & D & Sa). exists r. split; assumption. }
+  split; [exact NSA|]. split; [exact NRA|].
+  split; [|exact lax_adrift].
+  intros St. destruct (steady_sim_attrib_live _ _ _ _ St (conn_framings _ _ _ _ J Hk) Lv) as (SA & _).
+  exact (NSA SA).
 Qed.
