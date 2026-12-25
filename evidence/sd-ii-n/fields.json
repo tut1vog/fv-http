@@ -1,0 +1,42 @@
+{
+ "semantics": {
+  "field": "SNField.FKeep",
+  "covered": "SNField.covered",
+  "e2e": "SNField.e2e",
+  "hf": ["HFField.combine_elems", "HFField.generic_ok", "HFMessage.Means", "HFProxy.EndToEnd", "HFProxy.FwdReq", "HFProxy.relay_req_ok"],
+  "content": "SNField.vcontent"
+ },
+ "candidate": {
+  "clause": "SNField.R3h",
+  "parts": ["SNTarget.SourceExists", "SNField.MethodKept", "SNTarget.TargetIntegrity", "SNField.FieldIntegrity", "SNField.ContentIntegrity"],
+  "status": "PROPOSED",
+  "theorems": ["SNField.keep_h_apart", "SNField.fwdreq_keeps"]
+ },
+ "witnesses": [
+  {"id": "fwd", "theorem": "SNField.fwd_misjudged", "hop": "Proxy", "r3keep": false, "r3h": true, "kind": "misjudged"},
+  {"id": "combine", "theorem": "SNField.combine_misjudged", "hop": "Wire", "r3keep": false, "r3h": true, "kind": "misjudged"},
+  {"id": "quote", "theorem": "SNField.quote_missed", "hop": "Wire", "r3keep": true, "r3h": false, "kind": "missed"},
+  {"id": "wire_te", "theorem": "SNField.wire_te", "hop": "Wire", "r3keep": null, "r3h": false, "kind": "violation"},
+  {"id": "content", "theorem": "SNField.content_change", "hop": "Wire", "r3keep": null, "r3h": false, "kind": "violation"}
+ ],
+ "decisions": ["SNField.content_decision", "SNField.field_decision"],
+ "regression": {
+  "baseline": {"denominator": 47, "definition_cover": 21, "kettle_cover": 16, "kettle_denominator": 24, "historical": 4, "conditional": 1, "kettle_historical_by_kettle_fact": 2},
+  "units": [
+   {"unit": "PH-10", "part": "FieldIntegrity（线路一跳，非 Host 字段，含分帧字段）", "basis": "SNField.wire_field_differs", "change": "线路一跳覆盖分帧变体；代理一跳只覆盖端到端字段", "review": "SUBMITTED"},
+   {"unit": "PH-24", "part": "ContentIntegrity", "basis": "SNField.content_differs", "change": "无", "review": "SUBMITTED"},
+   {"unit": "PH-29", "part": "MethodKept", "basis": "SNField.method_differs", "change": "无", "review": "SUBMITTED"},
+   {"unit": "PH-30", "part": "FieldIntegrity（线路一跳）", "basis": "SNField.wire_field_differs", "change": "同 PH-10", "review": "SUBMITTED"}
+  ]
+ },
+ "questions": {
+  "improved": "字段部分改为 HF 读法并按角色区分要保持的字段；内容部分明确为 HF 的 ms_content",
+  "new_meaning": "字段与内容部分的违反恰好是某个按 HTTP 语义读取的决定可以看到的差异（content_decision、field_decision）；未证明 Desync",
+  "normal_behaviour": "解决 HF 合法代理转发与接收方合并的误判；发现引号字符串内空白的漏判",
+  "historical": "无新增；四项 R3keep 单元保持，PH-10、PH-30 的分帧变体在线路一跳上覆盖",
+  "hs": "fwdreq_keeps：满足 FwdReq 且不阻断、不转换的代理一跳满足 R3h 的方法、字段与内容部分"
+ },
+ "hf_feedback": ["RFC 9110 §5.3 允许合并多行，HFProxy.FwdReq 的 fq_fields 要求端到端字段逐行相同"],
+ "open": ["逐字段语法未建模", "代理一跳上的非端到端字段交给 FwdReq", "内容编码的解码等价未涉及", "R3h 未接入联合定义", "SD351、SD352、SD354 未开始"],
+ "tasks": {"SD344-F": "DONE", "SD345-F": "DONE", "SD346-F": "DONE", "SD347-F": "DONE", "SD344-C": "DONE", "SD345-C": "DONE", "SD347-C": "DONE", "SD348": "DONE", "SD349": "DONE", "SD350": "DONE"}
+}
