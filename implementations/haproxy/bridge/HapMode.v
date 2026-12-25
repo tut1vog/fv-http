@@ -13,11 +13,12 @@
       [h1_report_glitch] (527) take it away too ([PForce]);
     - [h1_update_res_conn_value] (1757) says what the client is told.
 
-    So a connection on which HAProxy reads another request is one whose last
-    request was read to its end, allowed it, and was not answered with
-    "close" ([goes_on]); and in every other case what is left in the buffer
-    is not read as a request ([stops]).  The other direction does not hold:
-    HAProxy may stop without having said so ([stops_unsaid]).
+    So where the model goes on to another request ([HapNext.Next]) and the
+    flag has a [History], the last request was read to its end, allowed it,
+    and was not answered with "close" ([goes_on]); where one of these fails
+    there is no [Next] ([stops]), which says nothing of paths that [HapNext]
+    leaves out.  The other direction does not hold: the mode may turn to
+    close without the client having been told ([stops_unsaid]).
 
     These are functions of the code, read and not proved (IV-O300-2).  Nothing
     here speaks of a second reader, or of a definition of safety.  That the
@@ -98,7 +99,9 @@ Section ON.
 Variables (K : Type) (kf : K -> N).
 
 (** The history [l] of the stream [s]: the request's own pass is in it, and
-    the flag at the end is what the steps made of it. *)
+    the flag at the end is what the steps made of it.  That a state of the
+    program has one is not shown here (IV-O310-1); [goes_on] and [stops]
+    take it as given. *)
 Definition History (s : h1s) (l : list mstep) : Prop :=
   s_kal s = is_kal (mode l) /\ exists stop, In (PReq (m_flags (s_req s)) stop) l.
 
@@ -124,8 +127,8 @@ Proof.
 Qed.
 
 (** Where the request, or a response to it, says that the connection ends,
-    or the request was not read to its end, or the peer has closed, no
-    stream is made for what is left in the buffer. *)
+    or the request was not read to its end, or the peer has closed, the
+    model has no path to a stream for what is left in the buffer. *)
 Theorem stops cap c w s l : At K kf c w -> c_h1s c = Some s -> History s l ->
   d_st K w <> MDone \/ d_eos K w = true \/ req_keeps (d_flags K w) = false \/ (exists p, In (PRes p) l /\ res_keeps p = false) \/ (exists w', In (PForce w') l /\ w' <> WKal) ->
   forall d e c', ~ Next cap c d e c'.
@@ -142,7 +145,8 @@ End ON.
 
 (** ** What the client is told is not all *)
 
-(** An HTTP/1.1 request, an HTTP/1.1 response with a known length, and then
+(** Of the mode functions only, not of a connection's run.  An HTTP/1.1
+    request, an HTTP/1.1 response with a known length, and then
     too many glitches: nothing was said, and the connection is not kept.  A
     client that sends another request gets no answer to it. *)
 Theorem stops_unsaid : exists l rq p, In (PReq rq false) l /\ In (PRes p) l /\ req_keeps rq = true /\ res_keeps p = true /\

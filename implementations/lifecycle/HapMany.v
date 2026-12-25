@@ -53,7 +53,9 @@ Inductive Conn (cap : nat) (x : dloc * dst K) : list (dst K) -> octs -> dloc * d
 
 (** IV306.  Every request that another one followed was read to its end,
     with the peer's side open, and by its own flags and by those of every
-    response to it allowed another ([HapMode.goes_on]). *)
+    response to it allowed another ([HapMode.goes_on]).  The part about the
+    flags is for every [History] of the stream, and [Conn] does not ask that
+    there is one (IV-O310-1). *)
 Theorem conn_allowed cap x l r y : Conn cap x l r y ->
   Forall (fun w => d_st K w = MDone /\ d_eos K w = false /\ exists c s, At K kf c w /\ c_h1s c = Some s /\ keeps c s = true /\
     forall h, History s h -> req_keeps (d_flags K w) = true /\ forall p, In (PRes p) h -> res_keeps p = true) l.

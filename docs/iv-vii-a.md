@@ -23,7 +23,7 @@ HapMany.hap_conn             任意多个请求
 ## 验收问题
 
 1. **消除了哪些尚未证明的假设？**
-   - `HeadRead` 不再是前提。它对标签机是定理，条件是字段值函数与解析后检查各自的合同（`CcRead`、`PostRead`）。
+   - 粗粒度的 `HeadRead` 已分解（IV-O190-1 关闭）。上层定理的**接口前提**是更弱的 `HeadReads`；标签机满足它是定理，条件是字段值函数与解析后检查各自的合同（`CcRead`、`PostRead`）。两者的结合是跨构建对接，见 [IV295](#iv295)。
    - `HReuse` 不再是前提。它由三个 C 函数的行为与一条路径推出。
    - 不再假设“每个请求都已完整收到”。请求完成就意味着它已完整收到（`LifeHS.hap_whole`）。
    - `QuietOk` 在标签机上本来就是定理（`MachCatch.mach_quiet_ok`），现在明确引用。
@@ -90,6 +90,16 @@ IV-O300-1 取代 IV-O205-1，IV-O190-1 归入 H8k1 与 H8f。函数模型不提 
 <a id="iv295"></a>
 ## IV295：头部读取
 
+`HeadReads` 在证明链中有三种不同的地位（IV-F92）：
+
+| 层次 | `HeadReads` 的地位 | 依据 |
+| --- | --- | --- |
+| 上层：`HapHF`、`LifeHS`、`HapMany.hap_conn` | **接口前提** `HeadReads (whole0 K C)`，对任意阶段 `C` | 定理陈述 |
+| 标签机侧 | **定理**，条件 `mcfg_ok`、`CcRead`、`PostRead` | `HeadMain.mach_reads`、`HeadInc.mach_premises` |
+| 两者结合 | **跨构建对接**，不是同一环境中的一条 Rocq 定理 | 两边编译同一份 `HeadSpec.v`、`HapNext.v` |
+
+所以关闭的是原来的粗粒度义务 IV-O190-1；H8k1、H8f 与跨工具链的可信前提继续保留。
+
 `h1/bridge/` 逐阶段比较标签机与参考函数：请求行（`HeadRq`）、字段行（`HeadHd`）、authority（`HeadUri`）、头部末尾（`HeadLast`），最后由 `HeadMain.mach_reads` 合并。分多次到达的版本是 `HeadInc.mach_inc_reads`。
 
 `HeadWit` 用参考函数构造字段值函数，说明 `CcRead`、`PostRead`、`mcfg_ok` 可以同时成立，并给出一个带 `Content-Length` 的 POST 的完成运行（`ref_done`）。它们是函数模型，不是 C 函数满足合同的证据。
@@ -123,7 +133,7 @@ IV-O300-1 取代 IV-O205-1，IV-O190-1 归入 H8k1 与 H8f。函数模型不提 
 <a id="iv300"></a>
 ## IV300：IV-VII-A 小结
 
-`HeadRead`、`HReuse` 已不是上层定理的前提，没有扩展 C 证明，因此按评审意见在同一轮继续做 IV-VII-B。
+上层定理不再使用粗粒度的 `HeadRead`，也不再以 `HReuse` 为前提，没有扩展 C 证明，因此按评审意见在同一轮继续做 IV-VII-B。
 
 <a id="iv301"></a>
 ## IV301–IV305：任意多个请求
@@ -154,8 +164,12 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 | 发给客户端的每个响应头部都有确定的长度、没有 `close`，也没有切换为隧道 | 同一函数，写出响应头部时 |
 | 响应已写完 | `h1s_destroy` |
 
-- **反过来的结论（`stops`）：** 任何一项不满足，缓冲区中剩余的字节就不会被当作下一个请求读取。
-- **必要而不充分（`stops_unsaid`）：** 请求与响应都允许继续，响应也没有说 `close`，HAProxy 仍可能因 glitch 阈值等原因停止。对端不能从响应推断 HAProxy 一定会继续读取。
+其中请求与响应两行都是对**给定的历史** `History s h` 而言的，见下面的缺口。
+
+- **反过来的结论（`stops`，IV-F91）：** 给定 `At`、`History`，如果其中一项不满足，则**不存在模型中的 `Next`**，也就是没有一条由 `HapNext` 描述的路径从这个状态走到新的流。它没有说明真实程序此后的全部行为，也不涉及 `Next` 之外的路径，例如隧道与协议升级。
+- **必要而不充分（`stops_unsaid`）：** 存在一段模式变化：请求与响应都允许继续，响应也没有说 `close`，最后的模式却是关闭。这是**模式函数层**的见证，不是一条连接的执行。它说明模型中响应里可观察的信号不能决定读方是否继续读取。
+
+**`History` 的存在性（IV-F90，义务 IV-O310-1）。** `conn_allowed` 的结论是“对每个满足 `History s h` 的 `h`”，而 `Conn` 的构造没有要求这样的 `h` 存在。如果某次复用没有对应的历史，关于请求标志与响应的结论就是空真。所以**单凭 `Conn` 不能得到请求标志允许继续读取**；能无条件得到的只有请求已读完、对端没有关闭，以及 `keeps c s = true`。`goes_on_wit` 只说明有的状态存在这样的历史。需要为每次实际复用提供历史证据，由 IV-VII-C 处理。
 - HTTP/1.0 的响应即使随后关闭，也不写 `close`（`old_unsaid`）。
 
 这组证据直接来自 HAProxy 的源码，不引用 SD-II 的任何定义，R1d 候选可以把它当作独立依据。它有两处缺口：函数模型是阅读得到的（IV-O300-2）；`HeadReads` 不陈述标志位，所以 `CONN_CLO`、`CONN_KAL`、`VER_11` 还没有接到 `Connection` 字段和版本的 HTTP 含义。参考读法一侧的含义已由 `HapConn.hap_req_close` 证明，缺的只是标签机标志位与参考标志相同这一步。因此这里没有宣称 HAProxy 遵守 RFC 9112 §9.6 对 `close` 的要求。
@@ -198,6 +212,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 | --- | --- |
 | `CcRead`（H8k1）、`PostRead`（H8f） | 没有证明的函数合同 |
 | IV-O300-1、IV-O300-2 | 读源码得到的函数模型 |
+| 每次实际复用都有对应的 `History`（IV-O310-1） | 没有证明，只用于 IV306 的请求标志与响应部分 |
 | `h1_process_demux` 的循环就是 `DStep`，恢复调用就是 `mcall`；`At` 与真实内存相符（H8k4、H8k5） | 读源码 |
 | 标签机的定理代入上层定理 | 跨构建对接 |
 | 没有就地改写；没有 Transfer-Encoding；不是 CONNECT | 执行域的限制 |
@@ -229,7 +244,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 | `HReuse` 由代码路径推出 | `HapReuse.reuse_derived` | `InitOk`、`At`、`Next` |
 | 复用后的状态恰好是初始状态加剩余字节 | `HapNext.next_start` | 同上 |
 | 完成的请求已完整收到 | `LifeHS.hap_whole`、`HapHF.hap_ahead` | `HeadReads` 等 |
-| 继续读取的必要条件 | `HapMode.goes_on`、`HapMany.conn_allowed` | `At`、`Next`、`History` |
-| 不再读取的充分条件 | `HapMode.stops` | `At`、`History` |
-| 停止读取而没有告知对端 | `HapMode.stops_unsaid` | 函数模型 |
+| 继续读取的必要条件 | `HapMode.goes_on`、`HapMany.conn_allowed` | `At`、`Next`；请求标志与响应部分另需 `History` 存在（IV-O310-1） |
+| 模型中不存在 `Next` 的充分条件 | `HapMode.stops` | `At`、`History` |
+| 模式变为关闭而响应没有说明 | `HapMode.stops_unsaid` | 模式函数层的见证 |
 | 前提可以同时成立 | `ConnWit.HapC.posts_conn`、`HeadTwo.two_on_machine` | 函数模型 |
