@@ -459,6 +459,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 18. [`hs-iv-e-v1.md`](hs-iv-e-v1.md)：HS-IV-E 报告。第 0 节是四问答复，第 1 节是本轮八条结果的来源对照，**第 2 节写明前提里出现的是什么、不是什么（组合方式仍是 HS 的）**，第 3 节是 HS-D 登记的更新（D6d 已接入），第 4 节写明本轮没有做的事，第 5 节是 HS-O30–O33。定理从 `theories/HSTrip.v` 的 `TripSent`、`server_says_allowed`、`trip_cut_exact`、`trip_boundary`、`hs_hf_no` 读起。
 19. [`hs-iv-f-v1.md`](hs-iv-f-v1.md)：HS-IV-F 报告。第 0 节是四问答复，第 1 节是本轮结果与来源对照，**第 2 节写明这一轮前提里到底有什么（没有 `gexec`、没有 `Steady`／`Framings`、没有边界假设）**，第 3 节是 HS-F81 的四条门槛登记，第 4 节是上游复用，第 5 节写明本轮没有做的事，第 6 节是 HS-O34–O37 与三条关闭。定理从 `theories/HSJoint.v` 的 `WriteSpan`、`ReadSpan`、`conn_span_match`、`ncut`、`conn_obs`、`conn_obs_si`、`hs_conn_no`、`hs_conn_final` 读起。
 35. [`iv-viii-a.md`](iv-viii-a.md)：HAProxy 如何把读到的请求写给服务器。先读 IV382 的关口评估与 IV381 的可信前提，再读 `implementations/haproxy/bridge/HapHtx.v`、`implementations/haproxy/bridge/HapEmit.v`（函数模型）与 `implementations/lifecycle/HapForward.v`（结论）。
+36. [`iv-viii-b1.md`](iv-viii-b1.md)：一个实现写出的字节如何成为另一个实现的输入。先读 IV394 的剩余前提，再读 `implementations/lifecycle/HapNgx.v`；只需要 nginx 一侧、写方任意时，读 `implementations/lifecycle/NgxTwoHS.v` 中关于 `TextJoined` 的部分。
 
 20. [`hs-iv-g-v1.md`](hs-iv-g-v1.md)：HS-IV-G 报告。第 0 节是四问答复，第 1 节是结果与来源对照，**第 5 节写明已证的充分条件与没有证的必要性（按 HS-F87、HS-F88 整改过）**，第 6.5 节逐条登记归属性质的强度边界，第 8 节是 OPEN。
 21. [`hs-iv-h-v1.md`](hs-iv-h-v1.md)：HS-IV-H 报告。第 0 节是四个问题的答案，第 1 节是结果与来源对照，第 3 节是 `Framings` 的规范依据与它唯一的缺口，**第 4、5 节是两个计数界的分别判定与那条见证说明了什么、没说明什么**，第 7 节是二值结论现在的样子，第 10 节是 OPEN。

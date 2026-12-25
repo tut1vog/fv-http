@@ -266,6 +266,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP 标准安全性 HS-IV-G（HS182–HS190） | 判定连接执行上的响应归属：从运行取出两端响应记录、与请求观察互不依赖的归属表示、上游两前提下的归属性质、`Steady` 与 `Framings` 的协议语义来源核对、无拒绝运行上只凭 `JRun` 的归属定理与非空见证、两个条件约束点的状态级见证、两方向并排的结论。后续：含拒绝运行的判定（HS-O38、HS-O39a、HS-O39b）、响应组字节区间的接入（HS-O40）、三个前提的必要性（HS-O41） | `theories/HSAnswer.v`（22 条）、[`hs-iv-g-v1.md`](hs-iv-g-v1.md) |
 | 具体实现验证 IV-VIII-A（IV363–IV382） | 完成：最小 HTX 表示，HAProxy 的转发决定 D 与写出 W 的函数模型，输出的合法性、对应与前缀性质，三个完整见证，新增可信前提 IV-O380 到 IV-O383d，第一阶段关口评估已通过，进入 IV-VIII-B | [`iv-viii-a.md`](iv-viii-a.md) |
+| 具体实现验证 IV-VIII-B1（IV383–IV394） | 完成：nginx 双请求定理对 `ser` 的依赖清点与推广，HAProxy 输出到 nginx 输入的接口定理与非空见证。下一步 IV-VIII-B2：后端连接上的排列 R | [`iv-viii-b1.md`](iv-viii-b1.md) |
 
 | HTTP 标准安全性 HS-IV-H（HS191–HS200） | 拒绝路径：记录的来源、输入范围与消费范围；记录与客户端请求的实际对应；日志长度界与响应决定数量界分别判定（前者成立到 `+1` 且紧，后者在可达运行上被超出）；`Framings` 的规范依据与它唯一的缺口；响应方向前提由 `Framings` 换成 `HeadKnown`；两方向并排的结论。后续：`RespAttrib` 本身是否会在非 `Steady` 的可达运行上失效（HS-O42）、HEAD 盲拒在连接层是否可达（HS-O43）、三项传输与错误语义的审查（HS-O44a–c，交还 HF）、三种意义下的必要性（HS-O41a–c） | `theories/HSRefuse.v`（22 条）、[`hs-iv-h-v1.md`](hs-iv-h-v1.md) |
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
