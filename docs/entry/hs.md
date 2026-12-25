@@ -125,7 +125,7 @@
 
 <!-- entry results-main 1273 -->
 
-- **HTTP 标准安全性 HS-IV-M：允许连接级记录越过请求数的不变量（HS273a）。** `HSFree.client_step_free` 已证 `HFMulti.MInv` 的客户端一侧不需要数量界，服务器一侧只用它保证「将要回答的记录在同一序号上有请求」，而唯一可能没有请求的就是连接自己那条 408，坐在序号 `length (c_sent k)` 上（`HSFree.answer_has_request`）。于是给 `HFMulti.Ahead` 加两种情形：`HSIdle.Crossing`（前方那段是服务器为连接级记录决定的那一组，`u` 是客户端已当作无主字节取走的部分，`T` 是剩下的，并且写方不再 `WOpen`——这不是额外假设，而是因为那条记录是日志最后一条且 `E_idle` 总把连接标为 due，`W_answer` 只能以结束写方的方式回答它）与 `HSIdle.Spent`（那一组的字节已经取尽、服务器也写不了更多，所以前方是空的）。`HSIdle.AheadX`、`HSIdle.MInvX` 由此而来，`HSIdle.minv_minvx` 证明它是 `MInv` 的**推广**，`HSIdle.minvx_fresh` 给出初始状态；**HF 的 `MInv` 与 `Ahead` 原定义一字未动**。客户端各步的归类是机证的：不动请求、记录与 owner 的步原样保留（`HSIdle.crossing_client`、`HSIdle.spent_client`），读取步在这一情形下**不可能发生**（它们要求 owner 处有请求，而这一情形说没有，`HSIdle.crossing_no_read`），`K_extra` 把 `c_in k` 整段取走于是已取走部分变长（`HSIdle.crossing_extra`），`K_start` 在**客户端还没取走该组任何字节**时由 `HFMulti.group_client` 与 `HFMulti.ahead_some` 退回 `Ahead` 本身（`HSIdle.crossing_ahead`）。见 [`hs-iv-m-idle-v1.md`](hs-iv-m-idle-v1.md)。
+- **HTTP 标准安全性 HS-IV-M：允许连接级记录越过请求数的不变量（HS273a）。** `HSFree.client_step_free` 已证 `HFMulti.MInv` 的客户端一侧不需要数量界，服务器一侧只用它保证「将要回答的记录在同一序号上有请求」，而唯一可能没有请求的就是连接自己那条 408，坐在序号 `length (c_sent k)` 上（`HSFree.answer_has_request`）。于是给 `HFMulti.Ahead` 加两种情形：`HSIdle.Crossing`（前方那段是服务器为连接级记录决定的那一组，`u` 是客户端已当作无主字节取走的部分，`T` 是剩下的，并且写方不再 `WOpen`——这不是额外假设，而是因为那条记录是日志最后一条且 `E_idle` 总把连接标为 due，`W_answer` 只能以结束写方的方式回答它）与 `HSIdle.Spent`（那一组的字节已经取尽、服务器也写不了更多，所以前方是空的）。`HSIdle.AheadX`、`HSIdle.MInvX` 由此而来，`HSIdle.minv_minvx` 证明它是 `MInv` 的**推广**，`HSIdle.minvx_fresh` 给出初始状态；**HF 的 `MInv` 与 `Ahead` 原定义一字未动**。客户端各步的归类是机证的：不动请求、记录与 owner 的步原样保留（`HSIdle.crossing_client`、`HSIdle.spent_client`），读取步在这一情形下**不可能发生**（它们要求 owner 处有请求，而这一情形说没有，`HSIdle.crossing_no_read`），`K_extra` 把 `c_in k` 整段取走于是已取走部分变长（`HSIdle.crossing_extra`），`K_start` 在**客户端还没取走该组任何字节**时由 `HFMulti.group_client` 与 `HFMulti.ahead_last` 退回 `Ahead` 本身（`HSIdle.crossing_ahead`）。见 [`hs-iv-m-idle-v1.md`](hs-iv-m-idle-v1.md)。
 
 <!-- entry results-main 1274 -->
 
@@ -137,7 +137,7 @@
 
 <!-- entry results-main 1276 -->
 
-- **HTTP 标准安全性 HS-IV-M：前方的组链可以越过连接自己那条记录（HS273b 的另一半）。** `HFMulti.Later` 的每一节都要求那个序号上有请求，所以 `HFMulti.Ahead` 的第二支串不到连接自己那条 408 之后。`HSIdle.LaterX` 加一个**终止**情形 `LX_idle`：那个序号上没有请求、日志里是 `Idled`、写方已经结束、并且它是链的最后一节。两条都不是额外假设——那条记录是日志最后一条（`HFMulti.conn_log_split`），而 `E_idle` 把连接标为 due，`W_answer` 只能以结束写方的方式回答它。`HSIdle.later_laterX` 说明这是**推广**（HF 的 `Later` 一字未动），`HSIdle.laterX_len`、`HSIdle.laterX_mono` 是基本性质；`laterX_mono` **不允许 `c_sent` 变长**，因为 `LX_idle` 要的「这个序号上没有请求」正是 `K_start` 会破坏的，而那一步由 `HSIdle.idle_group_client` 接手（那条 408 改按新登记的请求读出来，`LX_idle` 变成 `LX_cons`）——这条限制是真实的。由此 `HSIdle.AheadI`（`Ahead` 的第二支，链换成 `LaterX`）、`HSIdle.AheadX1`、`HSIdle.ahead_aheadx1`、`HSIdle.crossing0_aheadx1`、`HSIdle.ahead_aheadi`，**主结论是 `HSIdle.ahead_snoc_idle`**：它是 `HFMulti.ahead_snoc` 的对应物——后者要求被回答的序号上**有**请求，前者要求的恰好是**没有**；`Ahead` 的左支落到 `HSIdle.Crossing0`（非流水线），右支落到 `AheadI`（流水线，链由 `HSIdle.laterX_snoc_idle` 接上一节）。`HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1` 把它接回不变量，`HSIdle.minv_answer_idle` 是 `W_answer` 在那条记录上的整步，**不带任何数量界**（`HFMulti.server_step` 在这一步正是用那个界取出请求的）。见 [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)。
+- **HTTP 标准安全性 HS-IV-M：前方的组链可以越过连接自己那条记录（HS273b 的另一半）。** `HFMulti.Later` 的每一节都要求那个序号上有请求，所以 `HFMulti.Ahead` 的第二支串不到连接自己那条 408 之后。`HSIdle.LaterX` 加一个**终止**情形 `LX_idle`：那个序号上没有请求、日志里是 `Idled`、写方已经结束、并且它是链的最后一节。两条都不是额外假设——那条记录是日志最后一条（`HFMulti.conn_log_split`），而 `E_idle` 把连接标为 due，`W_answer` 只能以结束写方的方式回答它。`HSIdle.later_laterX` 说明这是**推广**（HF 的 `Later` 一字未动），`HSIdle.laterX_len`、`HSIdle.laterX_mono` 是基本性质；`laterX_mono` **不允许 `c_sent` 变长**，因为 `LX_idle` 要的「这个序号上没有请求」正是 `K_start` 会破坏的，而那一步由 `HSIdle.idle_group_client` 接手（那条 408 改按新登记的请求读出来，`LX_idle` 变成 `LX_cons`）——这条限制是真实的。由此 `HSIdle.AheadI`（`Ahead` 的第二支，链换成 `LaterX`）、`HSIdle.AheadX1`、`HSIdle.ahead_aheadx1`、`HSIdle.crossing0_aheadx1`、`HSIdle.ahead_aheadi`，**主结论是 `HSIdle.ahead_snoc_idle`**：它是 `HFMulti.server_step_q` 回答一步的对应物——后者要求被回答的序号上**有**请求，前者要求的恰好是**没有**；`Ahead` 的左支落到 `HSIdle.Crossing0`（非流水线），右支落到 `AheadI`（流水线，链由 `HSIdle.laterX_snoc_idle` 接上一节）。`HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1` 把它接回不变量，`HSIdle.minv_answer_idle` 是 `W_answer` 在那条记录上的整步，**不带任何数量界**（`HFMulti.server_step` 在这一步正是用那个界取出请求的）。见 [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)。
 
 <!-- entry results-main 1277 -->
 
@@ -730,7 +730,7 @@
 
 35. [`hs-iv-m-lax-v1.md`](hs-iv-m-lax-v1.md)：HS274 判定为 NO 的报告。**第 1 节是见证本身**（两个响应的定义、九步运行逐步写出），第 2 节是这条运行落在哪里（`HeadKnown` 空成立、`Steady` 为什么不成立、执行域只差哪一件事），**第 3 节写清楚它说了什么、没说什么**，以及给安全专家的线索，第 4 节是跟着一起判定的 HS275 与 HS277，第 5 节是剩下的收紧版。
 
-36. [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)：HS273b 另一半的报告。第 1 节是 `LaterX` 的终止情形与它为什么不是额外假设，**第 2 节是走进交叉状态的那一步与它和 `HFMulti.ahead_snoc` 的对照**，第 3 节是接回不变量，第 4 节把还差的三件事写成确切命题。
+36. [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)：HS273b 另一半的报告。第 1 节是 `LaterX` 的终止情形与它为什么不是额外假设，**第 2 节是走进交叉状态的那一步与它和 HF 回答一步（现为 `HFMulti.server_step_q`）的对照**，第 3 节是接回不变量，第 4 节把还差的三件事写成确切命题。
 
 37. [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)：HS273d 的报告，也是 HS-IV-M 的收尾。**第 1 节是不变量的四块**（链做成参数、客户端步、服务器步不带数量界、从 `GotInv` 到归属），第 2 节写清楚它说了什么、没说什么（`SentAs` 只是字节级前段，`rsp_sim` 那一层仍需 `Steady`，`RequestAttrib` 仍是 NO），**第 3 节是与 HS274 的对照表**。
 
@@ -1286,7 +1286,7 @@
 | `HSIdle.MInvX`、`HSIdle.minv_minvx` | 允许连接级记录越过请求数的不变量，是 `HFMulti.MInv` 的推广 | 定义 |
 | `HSIdle.crossing_client`、`HSIdle.spent_client`、`HSIdle.crossing_extra` | 不动请求与记录的客户端步保留新情形；`K_extra` 让已取走部分变长 | 逐步检查 |
 | `HSIdle.crossing_no_read` | 这一情形下读取步不可能发生 | owner 处没有请求 |
-| `HSIdle.crossing_ahead` | 客户端登记请求且未取走该组字节时，情形退回 `HFMulti.Ahead` | `HFMulti.group_client` ＋ `HFMulti.ahead_some` ＋ `Framings`（后状态） |
+| `HSIdle.crossing_ahead` | 客户端登记请求且未取走该组字节时，情形退回 `HFMulti.Ahead` | `HFMulti.group_client` ＋ `HFMulti.ahead_last` ＋ `Framings`（后状态） |
 
 | `HSIdle.blank_wrote_nil`、`HSIdle.blank_rhead_nil` | 一组写出的响应前面没有非空的空白前缀 | `Spec.pline` ＋ 状态行非空 |
 | `HSIdle.unowned_blank_nil` | 遵守 `Should` 的客户端取不走那条 408 的任何字节 | `HFAssoc.Unowned` 的三支 |
@@ -1301,7 +1301,7 @@
 | `HSIdle.head_known_not_exception` | **HS275 = NO**，`JRun → StrictAttrib` 也是 NO（HS277 的一半） | `HSAttrib.exception_strict_iff` ＋ `HSAttrib.request_strict_iff` |
 
 | `HSIdle.LaterX`、`HSIdle.later_laterX`、`HSIdle.laterX_len`、`HSIdle.laterX_mono` | 前方的组链推广到末项是连接级记录的情形；`c_sent` 不能变长是真实限制 | 定义 ＋ `HFMulti.Later` 的三条性质 |
-| `HSIdle.laterX_snoc_idle`、`HSIdle.ahead_snoc_idle` | 服务器回答那条 408 的一步：非流水线落到 `HSIdle.Crossing0`，流水线落到 `HSIdle.AheadI` | `HFMulti.ahead_snoc` 的对应物，要求那个序号上**没有**请求 |
+| `HSIdle.laterX_snoc_idle`、`HSIdle.ahead_snoc_idle` | 服务器回答那条 408 的一步：非流水线落到 `HSIdle.Crossing0`，流水线落到 `HSIdle.AheadI` | `HFMulti.server_step_q` 回答一步的对应物，要求那个序号上**没有**请求 |
 | `HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1`、`HSIdle.minv_answer_idle` | 整步接回不变量，不带任何数量界 | `W_answer` 在那条记录上的结果形状 ＋ 写方已结束（显式前提） |
 
 | `HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c` | 把 `HFMulti.read_case` 的链做成参数；两种链的实例都与原定义相等 | HF 的陈述一字未动 |
@@ -1311,8 +1311,8 @@
 | `HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_last` | 那条记录蕴含连接已 due，并且是日志最后一条 | `R1_idle` 只在 `Reading` 下发生 ＋ `HFMulti.conn_log_split` |
 | `HSIdle.server_step_shut`、`HSIdle.minvc_mono`、`HSIdle.server_step_free` | 服务器每一步都保持新不变量，**不带任何数量界** | 上两行 ＋ `HSFree.asked_has_request` |
 | `HSIdle.gotinv_strict`、`HSIdle.jrun_minvc` | `GotInv` 本身就是归属；不变量沿运行成立 | `HFClientConn.KInv` 的 `ki_owns` ＋ `HFMulti.framings_back` |
-| `HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should` | **HS273d／HS274 收紧版 = YES**：遵守 `Should` 的客户端不需要任何数量条件 | 上面各条 |
+| `HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should` | **HS273d／HS274 收紧版 = YES**：遵守 `Should` 的客户端不需要任何数量条件；HF-R4 之后 `ExceptionAttrib` 恰好等价于日志存在条件 `HSIdle.ReadLogged`（提前响应可能在请求记录之前被读到） | 上面各条 |
 | `HSIdle.final_case_c`、`HSIdle.sim_client_step_x` | `HFMulti.final_case` 的链也做成参数；`HSGot` 的语义步改吃 `MInvC` | 读取步在越过情形下由 `HSIdle.crossing_no_read` 排除 |
 | `HSIdle.siminv_should`、`HSIdle.sim_attrib_should`、`HSIdle.sim_attrib_head_should` | **`HSGot.SimAttrib`、`HSGot.SimExact` 也不再需要 `Steady`** | 另加 `HSGot.live`（以关闭定界的组会被读短） |
-| `HSIdle.attrib_should_joint` | **联合判定**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib`、`RequestAttrib ↔ NoIdleRead`、`live → SimAttrib ∧ SimExact` | 上面三行 ＋ `HSAttrib.exception_strict_iff`、`HSAttrib.request_strict_iff` |
+| `HSIdle.attrib_should_joint` | **联合判定**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib ↔ ReadLogged`、`RequestAttrib ↔ NoIdleRead ∧ ReadLogged`、`live → SimAttrib ∧ SimExact`（HF-R4 之后在 `vgroups` 上；`ReadLogged` 是已读响应所在序号有日志记录，`NoPre` 蕴含它） | 上面三行 ＋ `HSAttrib.log_bounds` |
 | `HSIdle.should_not_request_attrib` | **遵守 `Should` 也得不到 `HSAttrib.RequestAttrib`**：`HFMultiEx.idle_crosses` 上 `StrictAttrib` 与 `ExceptionAttrib` 成立而 `NoIdleRead` 失败 | `HFMulti.steady_run` ＋ `HSIdle.strict_attrib_should` |

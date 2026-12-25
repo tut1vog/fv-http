@@ -318,8 +318,10 @@ Proof.
   - exact (gi_last _ _ _ (length said) _ _ G eq_refl O).
 Qed.
 
-Lemma server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
-  s_done s' <= length (c_sent k) -> Framings k s' -> MInv k s -> MInv k s'.
+(** The bound below is used for one thing: a request at the place being
+    answered.  [server_step_q] asks for exactly that. *)
+Lemma server_step_q c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
+  (s_done s < s_done s' -> exists q, nth_error (c_sent k) (s_done s) = Some q) -> Framings k s' -> MInv k s -> MInv k s'.
 Proof.
   intros R H B Fn Dn F [G [Po [Ob P]]]. pose proof (JR_step _ _ _ _ _ R (J_server _ _ _ _ _ H B Fn)) as R'. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
   pose proof (run_inv _ _ _ (fresh_inv d) R2) as [_ Dl (kx & ux & _ & Rs & _) _ _]. pose proof (replies_length _ _ _ _ Rs) as Ls. rewrite length_firstn, Nat.min_l in Ls by exact Dl.
@@ -327,7 +329,7 @@ Proof.
     try (split; [exact G|]; split; [exact Po|]; split; [exact Ob|]; intros Rd; destruct (P Rd) as (cons & T & E1 & E2 & A); exists cons, T; split; [exact E1|]; split; [exact E2|];
          apply (ahead_kept _ _ _ _ A); cbn; auto; congruence; fail).
   - (* answered: the group in place [s_done], begun early or not *)
-    assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by (destruct (nth_error (c_sent k) (s_done s)) eqn:X; [eauto|apply nth_error_None in X; cbn in Dn; lia]).
+    assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by (apply Dn; cbn; lia).
     destruct Q as (q & Q). destruct (group_client _ _ _ _ _ _ _ _ _ _ R' F N Q Rp) as (dd & Wr).
     set (s1 := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (if cl then Halted else s_mode s) (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ ws]) (s_out s) w (if cl then WLast else WOpen) []).
     assert (Wl : wleft s1 = if cl then WLast else WOpen) by reflexivity.
@@ -364,7 +366,7 @@ Proof.
         split; [intros X; destruct (D0 X) as [_ Y]; contradiction|].
         split; [exact (later_snoc' _ _ _ _ _ _ _ _ _ _ _ _ _ L0 Eb Wo Q Ng Wr Dd)|]. rewrite ET, Eo, concat_app. cbn. rewrite !app_nil_r, <- !app_assoc. reflexivity.
   - (* a switch: as an answer *)
-    assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by (destruct (nth_error (c_sent k) (s_done s)) eqn:X; [eauto|apply nth_error_None in X; cbn in Dn; lia]).
+    assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by (apply Dn; cbn; lia).
     destruct Q as (q & Q). destruct (group_client _ _ _ _ _ _ _ _ _ _ R' F N Q Rp) as (dd & Wr).
     set (s1 := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ ws]) (s_out s) w WSwitched []).
     assert (Dd : dd = true -> wleft s1 <> WOpen) by (intros _; discriminate).
@@ -441,6 +443,36 @@ Proof.
   - (* written: the text moves out *)
     split; [exact G|]. split; [exact Po|]. split; [exact Ob|]. intros Rd. destruct (P Rd) as (cons & T & E1 & E2 & A). exists cons, T. split; [exact E1|]. cbn [s_out s_left].
     split; [rewrite <- app_assoc, <- L; exact E2|]. apply (ahead_kept _ _ _ _ A); cbn; auto.
+Qed.
+
+Lemma server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
+  s_done s' <= length (c_sent k) -> Framings k s' -> MInv k s -> MInv k s'.
+Proof.
+  intros R H B Fn Dn. apply (server_step_q c d k s s' R H B Fn). intros Lt.
+  destruct (nth_error (c_sent k) (s_done s)) eqn:X; [eauto|apply nth_error_None in X; lia].
+Qed.
+
+(** Where nothing was decided early the readable groups are the old
+    fields (for invariants stated past HF's own, as HS's). *)
+Lemma vopen_nopre s : s_pre s = [] -> vopen s = [].
+Proof. unfold vopen. intros ->. destruct (pre_final []); reflexivity. Qed.
+Lemma wleft_nopre s : s_pre s = [] -> wleft s = s_write s.
+Proof. intros P. unfold wleft. rewrite (vopen_nopre _ P). reflexivity. Qed.
+(** The client in front of the last group decided, with none of it read. *)
+Lemma ahead_last k s q ws w dd kk : s_pre s = [] -> S (c_owner k) = s_done s -> nth_error (c_sent k) (c_owner k) = Some q ->
+  nth_error (s_said s) (c_owner k) = Some ws -> got_of (c_owner k) (c_got k) = [] -> ws <> [] ->
+  Wrote (req_method q) (offers_upgrade q) ws w dd kk -> (dd = true -> s_write s <> WOpen) -> Ahead k s w.
+Proof.
+  intros P Sj Q W Z N Wr D. unfold Ahead. rewrite (vgroups_nopre _ P), (vdone_nopre _ P), (vopen_nopre _ P), (wleft_nopre _ P). right.
+  split; [lia|]. exists q, ws, ws, w, dd, kk, []. rewrite Z. cbn [length firstn app]. split; [exact Q|]. split; [exact W|].
+  split; [reflexivity|]. split; [exact N|]. split; [exact Wr|]. split; [intros X; split; [reflexivity|exact (D X)]|].
+  split; [apply L_nil; exact Sj|]. cbn. rewrite app_nil_r. reflexivity.
+Qed.
+(** With the write side ended no step changes the readable groups. *)
+Lemma sstep_closed_vgroups d s s' : SStep d s s' -> s_write s <> WOpen -> vgroups s' = vgroups s.
+Proof.
+  intros H O. destruct H as [y E G0|e E Ne|a m z b O0 R0 En|m z O0 R0|a ws w kk cl O0 L N Rp T0 Cc Cd To Sa Pf|a ws w O0 L N Ls' Rp Sa Sw Pf|q r t k0 cl O0 L Mq Dq Pf Ro T0 Ir Cc Cl|v u L O0|G0|G0];
+    try (destruct (O O0)); reflexivity.
 Qed.
 
 (** ** One step of the client *)
