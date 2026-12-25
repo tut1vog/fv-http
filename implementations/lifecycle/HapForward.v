@@ -19,7 +19,7 @@
 
     No axiom. *)
 From Stdlib Require Import List Bool NArith ZArith Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd ReqFwdSp HSSend HapReqLine HapHeaders HapReq HapFull HapFwd.
+From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd ReqFwdSp HSSend HFOctets HapReqLine HapHeaders HapReq HapFull HapFwd.
 From FvHttp Require HFNegotiate DowngradeUnchecked Facts Mono.
 From HapFV Require Import HapOct HapState HapObs HapInc HapIncObs HapDemux HapDemuxSem HapFinal.
 From FvHapBridge Require Import HeadSpec HapHtx HapEmit.
@@ -303,6 +303,17 @@ Proof.
   - exists o. split; [exact HW|]. split; [rewrite Eo; cbn [rec_from hr_line hr_data]; rewrite Em, Et, Ed; reflexivity|]. split; [exact Rd|exact (w_not_ser p _ _ _ G S HD HW)].
 Qed.
 
+(** The same in HF's terms (IV-F111): the octets [o], alone, are the
+    request [a], whatever follows them on the connection. *)
+Lemma octets_all o a c : (forall z, Req strict (o ++ z) a z c) -> ReqOctets strict o a c.
+Proof. intros H. destruct (proj1 (req_octets strict _ _ _ _) (H [])) as (u & E & U). rewrite !app_nil_r in E. rewrite E. exact U. Qed.
+Theorem forward_octets p q y r rest len h : ser_ok q = true -> req_method q <> m_connect -> Completes (ser q ++ y) r rest -> FlagsOf q (r_flags r) -> D (rec_from r len) = DFwd h ->
+  let a := fwd_request p (rec_from r len) in
+  exists o, W p h = Some o /\ ReqOctets strict o a (negb (persistent 1 (req_fields a))) /\ ser_ok a = true /\ FwdCorr q a.
+Proof.
+  intros Ok Nc A F HD a. destruct (forward p _ _ _ _ _ _ Ok Nc A F HD) as (Oa & Co & o & HW & _ & Rd & _). exists o. split; [exact HW|]. split; [exact (octets_all _ _ _ Rd)|]. split; [exact Oa|exact Co].
+Qed.
+
 (** When [D] hands on, in terms of [q]: with the body length noted right,
     everything but the four cases that the domain leaves out, and the two
     that HAProxy refuses. *)
@@ -365,12 +376,12 @@ Theorem forward_held p q y b tr o w : ser_ok q = true -> req_method q <> m_conne
   FlagsOf q (d_flags K w) -> plain_target (req_target q) = true -> hflag F_CONN_UPG (d_flags K w) && hflag F_UPG_HDR (d_flags K w) = false ->
   exists c, rec_of K w = Some c /\
     (D c = DRefuse /\ refused c = true \/
-     exists h x a, D c = DFwd h /\ W p h = Some x /\ ser_ok a = true /\ FwdCorr q a /\ forall z, Req strict (x ++ z) a z (negb (persistent 1 (req_fields a)))).
+     exists h x a, D c = DFwd h /\ W p h = Some x /\ ser_ok a = true /\ FwdCorr q a /\ ReqOctets strict x a (negb (persistent 1 (req_fields a)))).
 Proof.
   intros Ok Nc R G E F Pt Nu. destruct (record_held _ _ _ _ R G) as (r & A & Ef & Er & Lb). rewrite E in A. rewrite Ef in F, Nu.
   assert (Ln : d_body K w = N.of_nat (length (req_body q))).
   { destruct (client_record _ _ _ _ Ok Nc A) as (_ & _ & _ & _ & Ed & _). rewrite <- Ed. apply Lb. destruct F as (_ & s & out & Hi & _ & Ck & _). rewrite Ck. exact (index_all_chnk _ _ _ _ Hi (proj1 (ser_parts q Ok))). }
   rewrite Ln in Er. eexists. split; [exact Er|]. destruct (decides _ _ _ _ Ok Nc A F Pt Nu) as [X|(h & HD)]; [left; exact X|right].
-  destruct (forward p _ _ _ _ _ _ Ok Nc A F HD) as (Oa & Co & x & HW & _ & Rd & _). do 3 eexists. split; [exact HD|]. split; [exact HW|]. split; [exact Oa|]. split; [exact Co|exact Rd].
+  destruct (forward_octets p _ _ _ _ _ _ Ok Nc A F HD) as (x & HW & Rd & Oa & Co). do 3 eexists. split; [exact HD|]. split; [exact HW|]. split; [exact Oa|]. split; [exact Co|exact Rd].
 Qed.
 End CLIENT.

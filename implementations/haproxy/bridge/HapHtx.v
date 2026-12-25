@@ -19,9 +19,12 @@
     does not start from an abstract request, and nothing here mentions the
     grammar, a serialisation, or that the result is a request.
 
-    The body is one DATA block.  HAProxy may hold it in several and gets
-    the later ones after it has begun to write; [HapEmit.wstep] writes any
-    nonempty front part of a block, which covers this. *)
+    The message is complete: the body is one DATA block and HTX_FL_EOM is
+    set.  DATA blocks that arrive while the message is being written, and
+    their being merged or cut again, are not modelled (IV-O384).
+
+    [body_whole_b] in [in_dom] is a test of this model, which keeps
+    records out of its domain; HAProxy makes no such test. *)
 From Stdlib Require Import List Bool NArith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec HapReqLine HapHeaders HapReq.
