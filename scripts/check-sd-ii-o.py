@@ -78,7 +78,7 @@ DOC2 = "docs/sd-ii-o-v2.md"
 
 
 def names_of(x):
-    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.")) else []
+    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.")) else []
     if isinstance(x, list): return [n for y in x for n in names_of(y)]
     if isinstance(x, dict): return [n for y in x.values() for n in names_of(y)]
     return []
@@ -89,7 +89,7 @@ def check2(root=ROOT):
     o = A.load(root, "evidence/sd-ii-o/round2.json")
     ctx = A.Ctx(root)
     doc = open(os.path.join(root, DOC2), encoding="utf-8").read()
-    for x in sorted(set(names_of(o["writer"]) + names_of(o["responses"]))):
+    for x in sorted(set(names_of(o["writer"]) + names_of(o["responses"]) + names_of(o.get("early", {})))):
         if not ctx.declared(x): err(f"{x} is not declared")
         if x.split(".")[-1] not in doc: err(f"{DOC2}: {x} not mentioned")
     for ob in o["obligations"]:

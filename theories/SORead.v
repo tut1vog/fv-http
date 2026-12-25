@@ -356,6 +356,81 @@ Proof.
 Qed.
 
 (** HF's pipeline: the source of both records. *)
+(** ** O-O1-6: an early group, with no answered log entry
+
+    After HF-III-H the client may read a group the server began before
+    the request's record ([W_early]): the group is [vgroups s] at index
+    [s_done s], complete once its final response is in ([vdone]).  Its
+    request may have no record yet, get one later, or never get one (the
+    early response closes, or the request is dropped).  [inst_early]: the
+    source is then the request the client sent in that place, and the
+    responses written early ([PreOk]); no log entry is asked for. *)
+Lemma pre_final_nil : pre_final [] = false.
+Proof. reflexivity. Qed.
+
+Theorem inst_early c d l k s : STRun c d l (k, s) -> Framings k s -> reads k ->
+  forall i a e, In (i, a, e) (recs l) -> i < c_owner k -> s_done s <= i ->
+  i = s_done s /\ pre_final (s_pre s) = true /\
+  exists v0 w q h, GTexts (firstn i (c_sent k)) (s_said s) v0 /\
+    nth_error (c_sent k) i = Some q /\ PreWell (req_method q) (s_pre s) /\ nth_error (vgroups s) i = Some (map fst (s_pre s)) /\
+    Wrote (req_method q) (offers_upgrade q) (map fst (s_pre s)) w false h /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w.
+Proof.
+  intros T F Rk i a e I L Ge. destruct (inst_source _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & q & ws & h & G0 & Nq & Nw & W & B1 & B2 & La & Le).
+  pose proof (strun_steady _ _ _ _ T) as Sy.
+  destruct (conn_ends _ _ _ _ (steady_run _ _ _ Sy)) as (_ & Rs & _). pose proof (said_done _ _ Rs) as Ls.
+  destruct (steady_minv _ _ _ Sy F) as (_ & Po & Ov & _). cbn [fst snd] in Po, Ov.
+  assert (Pf : pre_final (s_pre s) = true) by (unfold vdone in Ov; destruct (pre_final (s_pre s)); [reflexivity|lia]).
+  assert (Ei : i = s_done s) by (unfold vdone in Ov; rewrite Pf in Ov; lia). subst i.
+  assert (Np : s_pre s <> []) by (intros X; rewrite X in Pf; discriminate Pf).
+  assert (Ev : nth_error (vgroups s) (s_done s) = Some (map fst (s_pre s))).
+  { unfold vgroups. rewrite nth_error_app2 by lia. rewrite Ls, Nat.sub_diag. destruct (s_pre s); [contradiction|reflexivity]. }
+  rewrite Ev in Nw. injection Nw as <-.
+  destruct (Po Np) as (q' & Nq' & Pw). rewrite Nq in Nq'. injection Nq' as <-.
+  assert (Fv : firstn (s_done s) (vgroups s) = s_said s).
+  { unfold vgroups. rewrite firstn_app, <- Ls, firstn_all, Nat.sub_diag. cbn [firstn]. apply app_nil_r. }
+  rewrite Fv in G0. split; [reflexivity|]. split; [exact Pf|].
+  exists v0, w, q, h. auto 10.
+Qed.
+
+(** The candidate over [vgroups]: every response the client recorded under
+    request [i] was read from the octets of group [i]; the group is the
+    answer to log entry [i] ([i < s_done s]), or it is the early group of
+    the request the client sent in place [i], whatever its record. *)
+Definition InstAttribV (k : cconn) (s : sconn) (l : list jev) : Prop :=
+  forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
+  exists v0 w ws, GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\ nth_error (vgroups s) i = Some ws /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w /\
+    ((i < s_done s /\ exists x h, nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h) \/
+     (i = s_done s /\ pre_final (s_pre s) = true /\ ws = map fst (s_pre s) /\
+      exists q h, nth_error (c_sent k) i = Some q /\ PreWell (req_method q) (s_pre s) /\ Wrote (req_method q) (offers_upgrade q) ws w false h)).
+
+Theorem inst_attrib_v c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> InstAttribV k s l.
+Proof.
+  intros T F Rk i a e I L.
+  pose proof (strun_steady _ _ _ _ T) as Sy.
+  destruct (conn_ends _ _ _ _ (steady_run _ _ _ Sy)) as (_ & Rs & _). pose proof (said_done _ _ Rs) as Ls.
+  destruct (Nat.lt_ge_cases i (s_done s)) as [Ld|Ge].
+  - destruct (inst_entry _ _ _ _ _ T F Rk _ _ _ I L Ld) as (v0 & w & x & ws & h & G0 & Nx & Nw & Rp & B1 & B2 & La & Le).
+    exists v0, w, ws. rewrite (firstn_vgroups s i Ls ltac:(lia)), (vgroups_below _ _ Ls Ld).
+    split; [exact G0|]. split; [exact Nw|]. split; [exact B1|]. split; [exact B2|]. split; [exact La|]. split; [exact Le|].
+    left. split; [exact Ld|]. exists x, h. auto.
+  - destruct (inst_early _ _ _ _ _ T F Rk _ _ _ I L Ge) as (-> & Pf & v0 & w & q & h & G0 & Nq & Pw & Nw & W & B1 & B2 & La & Le).
+    exists v0, w, (map fst (s_pre s)).
+    assert (Fv : firstn (s_done s) (vgroups s) = s_said s).
+    { unfold vgroups. rewrite firstn_app, <- Ls, firstn_all, Nat.sub_diag. cbn [firstn]. apply app_nil_r. }
+    rewrite Fv. split; [exact G0|]. split; [exact Nw|]. split; [exact B1|]. split; [exact B2|]. split; [exact La|]. split; [exact Le|].
+    right. split; [reflexivity|]. split; [exact Pf|]. split; [reflexivity|]. exists q, h. auto.
+Qed.
+
+(** [InstAttribV] restricts to [InstAttrib] on the answered groups. *)
+Corollary attrib_v_entry k s l i a e : InstAttribV k s l -> In (i, a, e) (recs l) -> i < c_owner k -> i < s_done s ->
+  exists x ws w h, nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h.
+Proof.
+  intros IA I L Ld. destruct (IA _ _ _ I L) as (v0 & w & ws & _ & _ & _ & _ & _ & _ & [(_ & x & h & Nx & Nw & Rp)|(E & _)]); [|lia].
+  exists x, ws, w, h. auto.
+Qed.
+
 From FvHttp Require Import Exec Mono Sound HFDuplexEx HFMultiEx.
 
 Theorem pipeline_inst : exists l, STRun cl2 origin2 l (two_k, two_s) /\ InstAttrib two_k two_s l /\ c_owner two_k = 2.
@@ -392,7 +467,7 @@ Definition l_swap : list jev := [JRec 1 0 (length ok3); JRec 0 (length ok3) (len
 
 Theorem swap_not_inst : ~ InstAttrib two_k two_s l_swap.
 Proof.
-  intros IA. destruct (IA 1 0 (length ok3) ltac:(cbn; left; reflexivity) ltac:(vm_compute; lia)) as (x & ws & w & h & v0 & G0 & _ & _ & _ & B1 & _ & La & _).
+  intros IA. destruct (IA 1 0 (length ok3) ltac:(cbn; left; reflexivity) ltac:(vm_compute; lia) ltac:(vm_compute; lia)) as (x & ws & w & h & v0 & G0 & _ & _ & _ & B1 & _ & La & _).
   cbn [firstn c_sent s_said two_k two_s] in G0. destruct (gtexts_one _ _ _ G0) as (h0 & W0).
   assert (E : v0 = ok3).
   { destruct B1 as (b & Eb). cbn [c_all two_k] in Eb. rewrite <- app_assoc in Eb.
@@ -410,7 +485,7 @@ Proof.
   assert (Wr : Replied (Idled m) [r408] t408 CClose).
   { exists r408, false. split; [reflexivity|]. split; [reflexivity|]. apply bare_refusal. cbn [In]. tauto. }
   exists k, s, m. split; [exact Sy|]. split; [exact Lg|]. split.
-  - intros i a e I L. cbn in I. destruct I as [I|[]]. injection I as <- <- <-.
+  - intros i a e I L Ld. cbn in I. destruct I as [I|[]]. injection I as <- <- <-.
     exists (Idled m), [r408], t408, CClose, []. rewrite Lg, Sd, Sn. cbn [firstn nth_error app].
     split; [constructor|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact Wr|].
     split; [rewrite Ca; exists []; symmetry; apply app_nil_r|]. split; [rewrite So; exists []; symmetry; apply app_nil_r|].
