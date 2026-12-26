@@ -66,6 +66,7 @@
 - **SD-II-P-III：冻结候选 DCore v0.3 的 47 项汇总评价。** 三版本逐项比较：推出违反的单元 SD 1.0 为 15 项，v0.2 为 21 项，v0.3 为 20 项。v0.3 相对 SD 1.0 新增 PH-10、PH-24、PH-29、PH-30、PH-39，没有丢失，新增全在 Kettle 子集（其余来源仍是 4/23）。相对 v0.2 失去 PH-40（证据要求更严格、观察范围）与 PH-42（未迁移），新增 PH-39。17 个只到定义层面的单元中，8 项（PH-03、04、05、07、18，以及限后端连接的 PH-19、20、21）已有直接适用的一般定理 `RCB.ph01_03`，只缺事实表示的审查；其余受历史材料或事实谓词限制。五类未解释语义（目标规范化、响应生命周期、响应字段处理、协议转换与多跳、应用解释与连接上下文）给出了是否属于核心与是否值得修改候选的建议，没有实施。见 [`sd-ii-p-iii.md`](sd-ii-p-iii.md)。
 - **SD-II-Q-I：请求边界单元的严格历史对应。** 冻结的 DCore v0.3 不变，逐项审查 PH-03、04、05、07、18、19、20、21、06 的 $F_h \Rightarrow P_h$，第二步复用 `RCB.ph01_03`（`StartInside`）与 `RCB.boundary_03`（`Straddles`）。`SpansOK` 作为明确声明的表示假设被接受；未经确认的写出、读取或读取完成不能作为表示假设。严格 3 项：PH-05、PH-18，以及限后端连接的 PH-19。条件性 6 项：PH-03 与 PH-07（检查设备 FW-1 的解析视图不等于写方边界，等级待评审确定；PH-03 的 Kettle 事实是假想例子与拼接描述）、PH-04（尾部字段的写方分帧）、PH-20 与 PH-21（后续读取位置是推断）、PH-06（需要提前响应手段，读取完成没有直接陈述）。一般事件谓词非空由 `QHist.start_inside_inhabited`、`QHist.straddles_inhabited` 证明，`QHist.req_straddles` 经 `RCB.boundary_03` 构成违反；单元事实到谓词是人工审查，没有具体历史执行的完整见证。47 项中严格对应由 3 项变为 6 项，Kettle 子集中的严格单元与由 Kettle 自身事实支持的严格单元都由 2 项变为 4 项，相对 SD 1.0 新增的严格对应仍为 0。见 [`sd-ii-q-i.md`](sd-ii-q-i.md)。
 - **SD-II-Q-II：语义、响应与超时单元的严格历史对应。** 冻结的 DCore v0.3 不变，审查 PH-24、10、30、29、39、08、32、33。严格 2 项，都是 v0.3 相对 SD 1.0 新增的单元，都依据 K2021、限降级后的后端连接：PH-24 的内容视图不同（F-035 两方都只看到一个请求但内容起点不同，F-036 后端内容含前端插入的内部字段，`RCB.content_differs_03`），PH-39 的 HEAD 响应越界读取（F-033 与 F-032 支持 SD-II-P-I 的三项观察假设，`RCB.cross_group_03`）。条件性 6 项：PH-10（具体事实的字段是 Host，非 Host 的只有能力陈述）、PH-29（后端接受注入请求行是条件句，安全差异在目标）、PH-30（唯一事实是条件句）、PH-08、PH-32（下一次读取没有事件依据）、PH-33（攻击成功已报告，读取过程没有直接陈述，最接近严格）。F-232 的登记陈述超出引文，只按引文使用。非空成员 `QHist2.content_inhabited`、`QHist2.method_inhabited`、`QHist2.cross_group_inhabited`、`QHist2.resp_cross`。SD-II-Q 结束时严格对应 8 项（P 阶段结束时 3 项），Kettle 子集与 Kettle 自身事实都是 6 项，相对 SD 1.0 新增的严格对应 2 项。见 [`sd-ii-q-ii.md`](sd-ii-q-ii.md)。
+- **SD-II-R 第一轮：通信一致性的最小候选。** DCore v0.3 保留为冻结的比较基线，不再作为 SD 2.0 的默认候选。47 项按冲突所在的协议对象与 HTTP 的职责重新分类：协议层 Desync 且事实充分 22 项（$\mathcal H_{\mathrm{proto}}$），协议层但事实不足 12 项，跨层 5 项（PH-14、15、16、38、53），应用或策略 4 项（PH-11、12、17、46），无法分类 4 项（PH-25、26、27、31）。$\mathcal H_{\mathrm{proto}}$ 中 PH-02、13、22、40、54 是 v0.3 不能表达的。候选 `RHcc.HCC`：存在合法的逻辑通信历史，与写方、读方各自记录的区间、解释、回答关系与归属记录相容；裁决 `HSafe`、`HViol`、`HGap` 两两互斥（`RHcc.verdicts_disjoint`）。单连接上 `RHcc.hcc_local` 证明它等价于请求对齐、语义一致、响应归属三条局部性质，历史由观察唯一确定；`StartInside`、`Straddles`、`TwoInOne` 都推出违反。`theories/RHccEx.v` 的 20 个见证覆盖九个代表性现象、HF 的流水线运行（`RHccEx.pipe_safe`）与关闭、408、100 Continue、拒绝、提前响应、授权改写等正常行为，以及虚构请求、虚构响应、缺少区间证据等过弱检查。表达增益（PH-13、22、40、42、54）来自观察的选择，不来自存在量词。裁决：值得继续，第二轮在两跳上检验共同历史是否多于各跳局部性质加转发关联。见 [`sd-ii-r-v1.md`](sd-ii-r-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -133,6 +134,7 @@
 | SD-II-P-III | 冻结候选 47 项的三版本比较、版本变化解释、17 个定义层面单元的严格对应审查、五类方向建议 | [`sd-ii-p-iii.md`](sd-ii-p-iii.md)、`evidence/sd-ii-p/summary47.json` |
 | SD-II-Q-I | 九个请求边界单元的事实表示审查：严格 3（PH-05、18、19）、条件性 6（PH-03、04、06、07、20、21，PH-03、07 待评审确定）；单元级与来源级 Kettle 统计分开；请求事件谓词的非空性 | `theories/QHist.v`、[`sd-ii-q-i.md`](sd-ii-q-i.md)、`evidence/sd-ii-q/q1.json` |
 | SD-II-Q-II | 八个单元的事实表示审查：严格 2（PH-24、PH-39，相对 SD 1.0 新增）、条件性 6；SD-II-Q 总表：严格 8，Kettle 6，新增单元严格 2 | `theories/QHist2.v`、[`sd-ii-q-ii.md`](sd-ii-q-ii.md)、`evidence/sd-ii-q/q2.json` |
+| SD-II-R 第一轮 | 47 项的协议层范围复核（$\mathcal H_{\mathrm{proto}}$ 22 项）；单连接通信一致性候选 `HCC` 及其与三条局部性质的等价；20 个正反见证 | `theories/RHcc.v`、`theories/RHccEx.v`、[`sd-ii-r-v1.md`](sd-ii-r-v1.md)、`evidence/sd-ii-r/r1.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -202,6 +204,7 @@
 - **其余 23 项评价（SD-II-P-II）**：规范化与应用解释的差异在冻结的单一视图上不可见；PH-22 的已知事实不足以区分纯活性问题与同时存在的边界失步。
 - **请求边界的严格对应（SD-II-Q-I）**：`SpansOK` 是表示假设，不从事实推出；PH-19 只在降级后的后端连接上成立；PH-03、PH-07 的写方角色在冻结材料中没有依据；条件性 6 项缺的事实没有补充；非空性只到一般事件谓词，没有单元的完整形式化见证；严格对应只到边界层面。
 - **语义与响应的严格对应（SD-II-Q-II）**：PH-24、PH-39 只在降级后的后端连接上成立；PH-24 依赖“策略不授权改写内容”的忠实选择；PH-10、29、30 的冻结事实只有机制或能力陈述；PH-33 的升级待评审；F-232 的登记陈述超出引文。
+- **通信一致性候选（SD-II-R 第一轮）**：只覆盖一条 HTTP/1.1 连接，协议转换与缓存命中只投影到后端连接；HF 正常运行只验证了一条具体运行；“组件自己的解释”与“回答关系”在 HF 中没有对应字段；分类的“事实充分”比严格对应宽；见证检验表达能力，不是历史执行的形式化见证。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -324,3 +327,4 @@
 26. [`sd-ii-p-iii.md`](sd-ii-p-iii.md)：SD-II-P-III 汇总报告。第 1 节是 47 项的三版本比较，第 2 节解释版本变化，第 3 节审查 17 个定义层面单元，第 4 节是方向建议。
 27. [`sd-ii-q-i.md`](sd-ii-q-i.md)：SD-II-Q-I 报告（请求边界单元的严格历史对应）。开头是方法与五个问题，第 1 节是九项结果，第 2 节是逐项审查，第 3 节是更新后的统计。非空性从 `theories/QHist.v` 的 `start_inside_inhabited`、`straddles_inhabited` 读起。
 28. [`sd-ii-q-ii.md`](sd-ii-q-ii.md)：SD-II-Q-II 报告。开头是方法与五个问题，第 1 节是八项结果，第 2 节是逐项审查，第 3 节是 SD-II-Q 的总表。非空成员从 `theories/QHist2.v` 的 `content_inhabited`、`cross_group_inhabited` 读起。
+29. [`sd-ii-r-v1.md`](sd-ii-r-v1.md)：SD-II-R 第一轮报告。第 0 节是五个问题，第 1 节是 47 项的协议层范围复核，第 3 节是候选与单连接等价，第 4 节是正常行为与过弱检查，第 5 节是九个代表性现象，第 7 节是裁决。定理从 `theories/RHcc.v` 的 `HCC`、`hcc_local` 读起，见证在 `theories/RHccEx.v`。
