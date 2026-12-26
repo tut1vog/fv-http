@@ -320,6 +320,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-E（SD241–SD250） | 评审有条件通过，SD250（限制并拆分 SD 1.0）已批准，SDII-F25–F29 已整改：SD 1.0 已有可靠性结论的审查，独立来源保证 `OriginSafe`、`UniqueSafe`、`IsoSafe`，三种违反读法的无条件反例与 `ConsHonest` 下的可靠性定理，观察对判定的影响，`R1Exact` 过强的见证，正常行为对照，SD 1.0 的裁决（限制并拆分，已批准） | `theories/SSOrigin.v`、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、`evidence/sd-ii-e/` |
 
 | HTTP 标准安全性 HS-IV-N：HS292（客户端侧条件局部化到一步） | `HSIdle.should_level`、`HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.jrund_jrun`、`HSIdle.should_no_drift`、`HSIdle.should_jrund`、`HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.strict_attrib_head_nodrift`、`HSIdle.exception_attrib_nodrift`、`HSIdle.siminv_nodrift`、`HSIdle.sim_attrib_nodrift`、`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again`、`HSIdle.no_drift_blank`、`HSIdle.no_drift_wait`、`HSIdle.smug_wrote`、`HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 充分条件从合规等级换成一步的禁令，涵盖旧条件且严格更弱 |
+
+| HTTP 标准安全性 HS-IV-N：HS303–HS308（两项义务各自独立表述） | `HSIdle.Keeps`、`HSIdle.keeps_nodrift`、`HSIdle.keeps_refl`、`HSIdle.keeps_blank`、`HSIdle.keeps_wait`、`HSIdle.JRunK`、`HSIdle.jrunk_jrund`、`HSIdle.jrunk_jrun`、`HSIdle.BodyAgrees`、`HSIdle.framings_body_rule`、`HSIdle.head_known_body_agrees`、`HSIdle.local_obligations_strict`、`HSIdle.local_obligations_sim`、`HSIdle.local_obligations_exception`、`HSIdle.plain_both_lax_run`、`HSIdle.local_obligations_not_should`、`HSIdle.head_desync_keeps`、`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough` | 两项义务与合规等级脱钩、联合充分、各自不够且互不蕴涵 |
 | HTTP 语义完整性 SD-II-F（SD251–SD260） | 完成（待最终复核）：事件来源 `OriginEv`、命题 D 的反例与条件性结论、`OriginEv` ⇒ SD 1.0、`ConsumptionOrigin` 的刻画、HS 上的处理与放弃（SD256 的 A、B）、消费与处理的区分、有效授权 `AuthSafe`、命题 E 的反例；SD256、SD260 完成 | `theories/SFOrigin.v`、`theories/SFAuth.v`、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)、`evidence/sd-ii-f/` |
 | HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；固定身份守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 | HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮整改稿：独立、累积、委托三种授权关系；责任覆盖；逐对委托下的可靠性；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `R3int` 推出 `R3dec_live`、`AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
@@ -332,6 +334,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-N（第二轮，字段与内容） | 字段含义取自 HF，按角色要保持的字段，候选 `R3h`；`R3keep` 在字段方向的误判与漏判；字段缺失与空值；差异与一个预先定义决定的联系 | `theories/SNField.v`、[`sd-ii-n-v2.md`](sd-ii-n-v2.md)、`evidence/sd-ii-n/fields.json` |
 | HTTP 语义完整性 SD-II-N（第三轮，来源与提前终止） | 良构记录上 `R1p` 的边界刻画；已发生的失步与读方位置事实的区分，`R1d` 归档为实验候选；HF 拒绝与消费区间；`R7p` 由服务器顺序与客户端最终性推出 | `theories/SNSource.v`、`theories/SNConn.v`、[`sd-ii-n-v3.md`](sd-ii-n-v3.md)、`evidence/sd-ii-n/source.json` |
 | HTTP 语义完整性 SD-II-O（第一轮，事件表示） | 处理记录、消费区间、消息区间、响应记录分开，取自 HF 运行；各条目的消费；边界候选 `R1e`；四类正式对照；408 交叉的判断 | `theories/SOEvent.v`、`theories/SOCtl.v`、[`sd-ii-o-v1.md`](sd-ii-o-v1.md)、`evidence/sd-ii-o/events.json` |
+| HTTP 语义完整性 SD-II-O（第二轮第一部分，写方记录与响应实例来源） | 写方区间取自客户端记录；已登记、已决定、已写出；完整 `WFrec`；每条响应记录的字节来源；按来源的归属候选；提前组的来源与 `EvEarly` | `theories/SOWrite.v`、`theories/SORead.v`、`theories/SOEarly.v`、[`sd-ii-o-v2.md`](sd-ii-o-v2.md)、`evidence/sd-ii-o/round2.json` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
@@ -350,6 +353,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HS-O44 的定义修改 | RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6：FIN 的双端对应、空闲连接与不完整请求、连接级 408 | [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md) |
 | HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
 | HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
+| HTTP 协议形式化 HS-O51 的审查 | RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15：请求限制的协议对象、方法已确定时的定界、拒绝的来源、拒绝与限制的条件集合 | [`hf-o51-v1.md`](hf-o51-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

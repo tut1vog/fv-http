@@ -1,0 +1,220 @@
+{
+ "stage": "SD-II-O round 2, part 1",
+ "report": "docs/sd-ii-o-v2.md",
+ "writer": {
+  "spans": "SOWrite.WSpans",
+  "theorems": [
+   "SOWrite.client_wspans",
+   "SOWrite.wspans_unique",
+   "SOWrite.wspans_octets",
+   "SOWrite.wspans_contig",
+   "SOWrite.wspans_nonempty",
+   "SOWrite.wend_text",
+   "SOWrite.pipeline_wspans"
+  ],
+  "levels": {
+   "registered": "c_sent",
+   "decided": "SOWrite.decided_written",
+   "written": "c_out",
+   "witnesses": [
+    "SOWrite.registered_unwritten",
+    "SOWrite.written_undelivered"
+   ]
+  },
+  "wfrec": "SOWrite.wfrec_run",
+  "boundary": {
+   "definition": "SOWrite.JR1e",
+   "controls": [
+    "SOWrite.pipeline_jr1e",
+    "SOWrite.idle_jr1e"
+   ]
+  }
+ },
+ "responses": {
+  "trace": "SORead.STRun",
+  "label": "SORead.jlab",
+  "faithful": [
+   "SORead.strun_steady",
+   "SORead.steady_strun"
+  ],
+  "records": "SORead.recs",
+  "invariant": "SORead.recs_ok",
+  "source": [
+   "SORead.inst_source",
+   "SORead.inst_entry",
+   "SORead.inst_early"
+  ],
+  "abstract": {
+   "definition": "SORead.InstSrc",
+   "control": "SORead.owner_swap",
+   "values": "SORead.swap_values"
+  },
+  "candidate": {
+   "definition": "SORead.InstAttrib",
+   "holds": "SORead.inst_attrib",
+   "pipeline": "SORead.pipeline_inst",
+   "kind": "SORead.src_kind",
+   "status": "CANDIDATE",
+   "regressions": {
+    "normal": "SORead.pipeline_inst",
+    "instance": "SORead.swap_not_inst",
+    "connection": "SORead.idle_inst"
+   },
+   "binding": "GTexts of the groups before, and the same place in s_out"
+  },
+  "groups": {
+   "read": "HFServerConn.vgroups",
+   "complete": "HFServerConn.vdone",
+   "note": "after HF #690: the groups the client may read include the early group at index s_done"
+  },
+  "candidate_v": {
+   "definition": "SORead.InstAttribV",
+   "holds": "SORead.inst_attrib_v",
+   "restricts": "SORead.attrib_v_entry",
+   "status": "CANDIDATE",
+   "early_branch": "no log entry asked: the request the client sent in place i and PreWell of s_pre"
+  }
+ },
+ "early": {
+  "obligation": "O-O1-6",
+  "depends_on": "HF #690 (merged, cf9d89b7)",
+  "status": "DONE",
+  "event": "SOEvent.sev",
+  "label": "SOEvent.lab",
+  "step": "SOEvent.StepKind",
+  "lemma": "SOEvent.lab_early",
+  "witnesses": [
+   "SOEarly.early_event",
+   "SOEarly.early_close_event"
+  ],
+  "open": "R1_drop after an early final response is still EvQuiet (SOEarly.drop_quiet): O-O2-4",
+  "constructors": "EvEarly of sev; SK_early of StepKind"
+ },
+ "obligations": [
+  {
+   "id": "O-O1-1",
+   "task": "SD359",
+   "status": "OPEN",
+   "text": "JR1e on every joint run without refusals; HS leads"
+  },
+  {
+   "id": "O-O1-4",
+   "task": "SD353",
+   "status": "PARTIAL",
+   "text": "instance source for complete groups done (inst_source), and for the early group (inst_early); rest in O-O2-1"
+  },
+  {
+   "id": "O-O1-5",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "PH-40 response-direction correspondence"
+  },
+  {
+   "id": "O-O1-6",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "EvEarly in SOEvent.lab; SK_early; checked on the HF witnesses (SOEarly)"
+  },
+  {
+   "id": "O-O2-1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "groups ended by the close; client closed after reading"
+  },
+  {
+   "id": "O-O2-2",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "recs_ok, inst_source on vgroups and vdone; inst_early, InstAttribV"
+  },
+  {
+   "id": "O-O2-3",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "drop Steady from inst_source with HS #703 jrun_minvc"
+  },
+  {
+   "id": "O-O2-4",
+   "task": "SD355",
+   "status": "OPEN",
+   "text": "an event for a request dropped after its early final response (R1_drop): the request begun, its processing not complete"
+  },
+  {
+   "id": "O-O2-5",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "a joint run on which the client reads an early group before or without a record (InstAttribV, early branch)"
+  },
+  {
+   "id": "O-O1-2",
+   "task": "SD358",
+   "status": "PARTIAL",
+   "text": "PH-42 faithful migration: wire order, producer index and filed index apart; jexec bridge; InstSrc vs InstAttribV on runs. Only the structural mismatch theorems so far (SOHist)"
+  }
+ ],
+ "questions": {
+  "improved": "InstAttrib (instance and octets); JR1e with the client's spans; WFrec a theorem of HF",
+  "new_meaning": "a swap of the request with the reads in order (owner_swap)",
+  "normal_behaviour": "W_early was labelled EvQuiet: now EvEarly (O-O1-6 closed); registered, decided and written told apart",
+  "historical": "none; recs are the events PH-40 needs",
+  "hs": "wfrec_run, WSpans, JR1e, inst_source, inst_entry, inst_early, InstAttrib, InstAttribV"
+ },
+ "tasks": {
+  "SD352-E": "DONE",
+  "SD352-F": "DONE",
+  "SD352-G": "DONE",
+  "SD353-A": "PARTIAL",
+  "SD353-B": "DONE",
+  "SD353-C": "DONE",
+  "SD354": "OPEN",
+  "SD355": "PARTIAL",
+  "SD357-D": "PARTIAL",
+  "SD357-E": "DONE",
+  "SD357-F": "PARTIAL",
+  "SD356": "OPEN",
+  "SD358": "OPEN",
+  "SD360": "OPEN",
+  "O-SDIIO-1": "OPEN"
+ },
+ "port": {
+  "base": "main cf9d89b7 (HF #690)",
+  "kept": [
+   "SOWrite (all)",
+   "SOEvent trace theorems (statements unchanged)",
+   "SORead.pipeline_inst",
+   "SORead.swap_not_inst",
+   "SORead.idle_inst"
+  ],
+  "changed": {
+   "SORead.RecOK": "vgroups, i <= vdone",
+   "SORead.inst_source": "vgroups",
+   "SORead.inst_entry": "i < s_done",
+   "SORead.InstAttrib": "i < s_done",
+   "SORead.src_kind": "i < s_done",
+   "SOEvent.lab_quiet": "s_pre unchanged",
+   "SOEvent.StepKind": "SK_early"
+  },
+  "nopre": "none"
+ },
+ "history": {
+  "unit": "PH-42",
+  "groups": "SOHist.GSpans",
+  "theorems": [
+   "SOHist.groups_disjoint",
+   "SOHist.misattributed_inst",
+   "SOHist.producer_mismatch_inst",
+   "SOHist.crossed_place"
+  ],
+  "status": "PARTIAL",
+  "note": "SDII-F112: a structural mismatch of producer and filed request, not a reading order; PH-42 stays conditional (SD-II-L)",
+  "withdrawn": "PH-42's violation stays a violation of the new candidate, and HF's runs have none",
+  "open": [
+   "wire order of groups apart from the producer's request index",
+   "bridge from jexec x_prod",
+   "InstSrc against InstAttribV on actual runs"
+  ]
+ },
+ "findings": {
+  "SDII-F112": "DONE: inversion_inst renamed producer_mismatch_inst and repositioned; claim withdrawn; O-O1-2 extended"
+ }
+}
