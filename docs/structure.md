@@ -566,6 +566,9 @@
 | `theories/SOResp.v` | SD-II-O 第二轮第二部分：组内单条响应 `Piece`、按单条响应的候选 `InstAttribR`、`attrib_r_v`；宽松客户端运行上组级成立而单条不成立（`lax_inst_v`、`lax_not_r`）；对照 `pipe_r`、`swap_not_r`；HF 定理 `inst_attrib_r`（不变式 `recs_p`，切分 `wrote_piece`）；加强候选 `InstAttribRV`（`rv_v`、`rv_r`、`inst_attrib_rv`、`body_agrees_rv`），组内序号 `recs_at`，对照 `dup_not_rv`、`eswap_not_rv`、`expect_rv`、`idle408_rv`，`last_read_final`、`rv_one_over_two` |
 | `theories/SONs.v` | SD-II-O 第三轮：`XInv` 在 `JRunK` 上成立（`jrunk_xinvn`，步骤引理 `client_xstepC`、`server_xstepC`）；带标签运行 `KTRun`、`recs_pK`、`inst_pieceK`；组来源 `group_src`；主要保证 `local_obligations_rv`：`KTRun ∧ BodyAgrees ∧ reads ⇒ InstAttribRV`，`jrunk_rv` 为存在性推论 |
 | `theories/SOFour.v` | SD-II-O-FINAL：不预设 `Keeps` 的带标签运行 `JTr`；`jtr_rv`（每步 `Keeps` 时的保证）、`rv_violation_keeps`、`rv_violation_drift`（RV 违反 ⇒ ¬¬ 存在漂移步骤） |
+| `theories/RCCore.v` | SD-II-RC-A：统一执行 `UTr`（`utr_jtr`、`utr_trun`、`utr_jrun`、`jrun_utr`）；安全观察 `alpha`；观察 `obs` 与观察层谓词 `ODCore`、`OViol`、`OJudged`；两组件策略 `polc`；条款 `CReq`、`CSem`、`CResp`；`DCore03`、`Viol03`、`Safe03`、`Gap03`；接口 `creq_iff`、`cresp_guarantee`、`cresp_violation_drift`、`reqviol_jr1e` |
+| `theories/RCWit.v` | SD-II-RC-A 见证：`rc_normal`（两个流水线 GET，`Safe03`）、`rc_violation`（HS274 的运行，只有 `CResp` 失败） |
+| `theories/RCReg.v` | SD-II-RC-A 判定回归（F126–F128）：目标未知与目标、字段违反；未完成组的记录；缺少区间证据 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
