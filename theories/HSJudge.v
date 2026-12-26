@@ -35,26 +35,20 @@ Local Open Scope list_scope.
 
 (** ** HS381: the desync witness is outside all three domains
 
-    [HSIdle.srv_lim] refuses with a 414 when it has read [HSIdle.pre2],
-    the first two octets of a HEAD's request line.  Those two octets are
-    "HE", and with "HE" in, the request line can still be a HEAD's or
-    another's ([HFLimits.he_unfixed]), so the limit has no basis
-    ([HFLimits.Basis414]).  [HFLimits.short_not_ok] is that argument. *)
-Theorem pre2_he : pre2 = B "HE".
-Proof. vm_compute. reflexivity. Qed.
+    That [HSIdle.srv_lim] fails [HFLimits.LimitsOk] is **not new**: it is
+    [HSLimit.head_desync_excluded], proved in HS310a.  That server answers
+    414 once two octets are in, and those two octets are "HE", with which
+    no method is fixed ([HFLimits.he_unfixed]), so the limit it meets has
+    no protocol object behind it ([HFLimits.short_not_ok]).
 
-Theorem lim_pre2_not_ok : ~ LimitsOk lim_pre2.
-Proof.
-  apply (short_not_ok lim_pre2 414); [right; left; reflexivity|].
-  unfold lim_pre2. split; [reflexivity|exact (eq_sym pre2_he)].
-Qed.
-
-Corollary srv_lim_not_ok : ~ LimitsOk (k_lim srv_lim).
-Proof. cbn [k_lim srv_lim]. exact lim_pre2_not_ok. Qed.
+    What is added here is only the step from that to the frozen domains:
+    all three put [HFLimits.LimitsOk] on the configuration, so the
+    exclusion is by the configuration alone, whatever the path. *)
+Theorem srv_lim_not_ok : ~ LimitsOk (k_lim srv_lim).
+Proof. exact (proj1 (proj2 head_desync_excluded)). Qed.
 
 (** So no state of that server is in any of the three domains: they all
-    carry [HFLimits.LimitsOk] on the configuration, which is about the
-    configuration alone. *)
+    carry [HFLimits.LimitsOk] on the configuration. *)
 Theorem desync_not_free b ss : ~ DomFree cl_should srv_lim b ss.
 Proof. intros (Lo & _). exact (srv_lim_not_ok Lo). Qed.
 
@@ -125,11 +119,80 @@ Proof.
   exact (dom_keep_framings_strict c d k s ss (dom_should_keep c d (k, s) ss S) F).
 Qed.
 
+(** ** HS382a (HS-F173): the drifting witness's end state, by any path
+
+    [drifts_km1_km2] rules out that one history, and [HSFixed.DomKeep] is
+    an existential over histories, so it does not yet rule out the state.
+    This does, and for every parameter and every path: the state carries
+    the body rule ([HSIdle.head_known_not_attrib] proves it there), so
+    [dom_keep_framings_strict] would give strict attribution, which fails
+    on it. *)
+Lemma lax_head_known m : HeadKnown km5 (sm4 m).
+Proof.
+  intros i a m' q N Fa Q Hq. pose proof (nth_some_lt _ _ _ Q) as LQ. cbn [c_sent km5 length] in LQ.
+  assert (i = 0) as -> by lia. cbn [nth_error c_sent km5] in Q. injection Q as Eq. subst q.
+  vm_compute in Hq. discriminate.
+Qed.
+
+Lemma lax_not_strict m : ~ StrictAttrib km5 (sm4 m).
+Proof.
+  intros H.
+  assert (Rr : RespRead km5 0 smug_r) by (cbn [RespRead c_got km5 In]; tauto).
+  destruct (H 0 smug_r Rr) as (q & r & _ & (ws & N & I0) & Sa).
+  cbn [nth_error s_said sm4] in N. injection N as <-. cbn [In] in I0. destruct I0 as [<-|[]].
+  destruct Sa as (_ & E2 & _). vm_compute in E2. discriminate E2.
+Qed.
+
+Theorem lax_not_keep m ss : ~ DomKeep cl_lax origin_late (km5, sm4 m) ss.
+Proof.
+  intros D.
+  pose proof (dom_keep_jrund cl_lax origin_late (km5, sm4 m) ss D) as RD.
+  exact (lax_not_strict m
+           (dom_keep_framings_strict cl_lax origin_late km5 (sm4 m) ss D
+              (conn_framings cl_lax origin_late km5 (sm4 m)
+                 (jrund_jrun cl_lax origin_late jfresh (km5, sm4 m) RD) (lax_head_known m)))).
+Qed.
+
+(** ** HS382b (HS-F174): the third witness, excluded by the policy
+
+    [HSLimit.rfc_head_desync] is a third counterexample, independent of
+    the other two: both ends at [Should], no drift, and the corrected
+    refusal path of HF-O51.  Its limits are sound and its client never
+    drifts, so neither HS381's reason nor HS382's applies.  What excludes
+    it is [HFLimits.CloseOn408] -- [HSLimit.rfc_gaps] already states the
+    step that breaks it -- and here that is turned into a statement about
+    the state, by any path: a 408 in the log makes the server halt
+    ([HSTimeout.dom_keep_408_terminal]), and that server is still
+    passing. *)
+Theorem rfc_desync_not_keep ss : ~ DomKeep cl_should origin_late (ek6, es4) ss.
+Proof.
+  intros D.
+  destruct (dom_keep_408_terminal cl_should origin_late ek6 es4 ss as_get D
+              ltac:(cbn [s_log es4 In]; tauto)) as (_ & Hm & _).
+  vm_compute in Hm. discriminate Hm.
+Qed.
+
+Corollary rfc_desync_not_should ss : ~ DomShould cl_should origin_late (ek6, es4) ss.
+Proof.
+  intros S. exact (rfc_desync_not_keep ss (dom_should_keep cl_should origin_late (ek6, es4) ss S)).
+Qed.
+
 (** And a client step the domain allows carries the invariant with no
     level asked of either side: the step condition [DomKeep] puts on its
     own client steps is exactly the one [HSDrift.client_step_idle_nodrift]
-    needs.  So what is left open on [DomKeep] is the framing condition at
-    the indices those runs use, not the level and not the drift. *)
+    needs.
+
+    HS-F175: this does **not** make the client side free.  Three separate
+    things:
+
+    - the client's compliance level is gone (HS375, #730);
+    - the no-drift condition is supplied by the domain itself (here);
+    - [HSMinv.IdleFramings] is still asked of the client step, and the
+      domain does not supply it.  The case where it fails -- an
+      [HFSeq.Idled] entry at a HEAD's index -- is still open.
+
+    And whether the server's level matters to the verdict is open too:
+    [DomShould] adds it to [DomKeep] and nothing here says it is idle. *)
 Theorem keep_client_step c d k k' s ss : DomKeep c d (k, s) ss -> NoDriftStep c k k' ->
   KStep c k k' -> IdleFramings k' s -> MInvC k s -> MInvC k' s.
 Proof.
@@ -148,44 +211,72 @@ Proof.
   exact (JG_client NoDriftStep (BothStep RefusalStep CloseOn408) c d k k' s ss G H Bg Fn Nd).
 Qed.
 
-(** ** HS384: in the seen-refusal domain a disagreeing refusal is a 408
+(** ** HS384 (HS-F176): on [HSAlign.DomKeep400] a disagreeing refusal is a 408
 
-    [HSFixed.path_refusal_method] says that on a [HSFixed.DomKeepSeen]
-    path a logged refusal other than a 408 names the method of the
-    request at its index.  So the mechanism the desync witness uses -- a
-    refusal blind to the method, whose framing the client then reads
-    against its own -- is confined there to the 408, and a 408 ends the
-    connection ([HFLimits.CloseOn408], [HSTimeout.dom_keep_408_terminal]). *)
-Theorem keep_seen_disagree_408 c d k s ss i st f q : DomKeepSeen c d (k, s) ss ->
+    [HSAlign.path_refusal_method_400] is the stronger form: it asks only
+    [HSAlign.Seen400Step], which leaves out one case in place of two --
+    a 400 refused after the read side had closed.  [HSAlign.DomKeep400]
+    carries it, so the statement is made there rather than on
+    [HSFixed.DomKeepSeen], and [HSAlign.dom_keep_seen_400] carries it back
+    to the narrower domain.
+
+    So the mechanism the desync witnesses use -- a refusal blind to the
+    method, whose framing the client then reads against its own -- is
+    confined on that domain to the 408, and a 408 ends the connection
+    ([HFLimits.CloseOn408], [HSTimeout.dom_keep_408_terminal]).  The 400
+    after the read side closed is **not** covered: it is the case
+    [HSAlign.Seen400Step] leaves out, and it stays open. *)
+Theorem keep400_disagree_408 c d k s ss i st f q : DomKeep400 c d (k, s) ss ->
   nth_error (s_log s) i = Some (Refused st f) -> nth_error (c_sent k) i = Some q ->
   f <> req_method q -> st = 408.
 Proof.
   intros (Lo & G) N Q Ne.
   destruct (Nat.eq_dec st 408) as [E|N8]; [exact E|].
-  destruct (Ne (path_refusal_method c d k s ss i st f q Lo
+  destruct (Ne (path_refusal_method_400 c d k s ss i st f q Lo
                   (jpathg_weaken NoDriftStep NoDriftStep
-                     (BothStep (BothStep RefusalStep CloseOn408) SeenRefusalStep)
-                     (BothStep RefusalStep SeenRefusalStep) c d (k, s) ss
+                     (BothStep (BothStep RefusalStep CloseOn408) Seen400Step)
+                     (BothStep RefusalStep Seen400Step) c d (k, s) ss
                      (fun _ _ _ H => H)
                      (fun _ _ _ H => conj (proj1 (proj1 H)) (proj2 H)) G)
                   N N8 Q)).
 Qed.
 
+Corollary keep_seen_disagree_408 c d k s ss i st f q : DomKeepSeen c d (k, s) ss ->
+  nth_error (s_log s) i = Some (Refused st f) -> nth_error (c_sent k) i = Some q ->
+  f <> req_method q -> st = 408.
+Proof.
+  intros D. exact (keep400_disagree_408 c d k s ss i st f q (dom_keep_seen_400 c d (k, s) ss D)).
+Qed.
+
 (** ** HS385: the judgement, as one statement
 
     Nothing here is a verdict on [DomKeep] or [DomShould].  What it says
-    is where the open part is not: not in the level, not in the drift,
-    and not in the known failure, which is outside. *)
+    is where the open part is not: the three known counterexamples are
+    outside, each kept out by a different one of the domain's conditions.
+
+    | witness | kept out by |
+    | HS291's 414 ([HSIdle.should_head_desync]) | [HFLimits.LimitsOk] |
+    | HS274's drift ([HSIdle.head_known_not_attrib]) | [HSClose.NoDriftStep] |
+    | HS310a's 408 ([HSLimit.rfc_head_desync]) | [HFLimits.CloseOn408] |
+
+    That no counterexample exists inside is **not** proved, and is not
+    claimed. *)
 Theorem keep_judgement :
-  (* the failure is outside *)
+  (* HS291's witness: by the configuration, whatever the path *)
   (forall b ss, ~ DomFree cl_should srv_lim b ss) /\
-  (* the [DomFree] witness is kept out by the step condition, not the limits *)
+  (* HS274's witness: its end state, by any path and any parameter *)
+  (forall m ss, ~ DomKeep cl_lax origin_late (km5, sm4 m) ss) /\
+  (* and its limits are sound, so it is the step condition that excludes it *)
   Drifts km1 km2 /\ LimitsOk (k_lim origin_late) /\
+  (* HS310a's witness: its end state, by any path *)
+  (forall ss, ~ DomKeep cl_should origin_late (ek6, es4) ss) /\
   (* and inside, the sufficient condition still closes the question *)
   (forall c d k s ss, DomKeep c d (k, s) ss -> Framings k s -> StrictAttrib k s).
 Proof.
   split; [exact desync_not_free|].
+  split; [exact lax_not_keep|].
   split; [exact drifts_km1_km2|].
   split; [cbn [k_lim origin_late]; exact no_limits_ok|].
+  split; [exact rfc_desync_not_keep|].
   exact (fun c d k s ss K F => dom_keep_framings_strict c d k s ss K F).
 Qed.

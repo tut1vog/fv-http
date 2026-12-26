@@ -49,7 +49,7 @@
 ## 4. 这一条没有说什么
 
 - **没有说这条运行是安全的。** 再走一步，同一个客户端就把被挤占的响应归档成
-  那条 GET 的答案，`GotInv` 随即失败（`HSIdle.lax_adrift` 就是这一族）。
+  那条 GET 的答案，`GotInv` 随即失败（`HSIdle.should_head_desync` 就是这一族）。
   本批只比较两个谓词在同一个状态上的真假，不对这条运行的归宿下判断。
 - 没有说 `MInvC` 的哪一项该去掉。失败的是第四项，但第四项正是客户端那一步用来定位读点的东西；
   去掉它要先有替代条款，那是 HS375 以后的工作。
@@ -77,3 +77,16 @@
 
 - `scripts/check-hs.sh`：45 个文件通过，本文的 `hs-count` 为 1189，冻结陈述未变。
 - `scripts/check-readme-theorems.py`、`scripts/entry-docs.py check-pr`：通过。
+
+## 5. 这一条的适用域（HS-F172）
+
+本批的见证用的是 `HSIdle.srv_lim`，而 `HSLimit.head_desync_excluded` 已证该配置
+不满足 `HFLimits.LimitsOk`，所以它在三个冻结域之外。于是：
+
+| 命题 | 状态 |
+| --- | --- |
+| 一般 `HFConn.JRun` 上完整 `MInvC` 是否过强 | **YES**（本批） |
+| `HSFixed.DomKeep` 上是否过强 | **OPEN** |
+| `HSFixed.DomShould` 上是否过强 | **OPEN** |
+
+不能由域外见证断言冻结域必须放弃完整 `MInvC`。
