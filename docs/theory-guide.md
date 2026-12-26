@@ -586,6 +586,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 23. [`sd-ii-rc-b.md`](sd-ii-rc-b.md)：SD-II-RC-B 冻结报告。开头是五个问题，第 1 节是 F129、F130，第 2 节是 21 个单元的逐项回归，第 4 节是跨组边界裁决，第 8 节是冻结的定义与依赖。定理从 `theories/RCB.v` 的 `ph01_03`、`boundary_03`、`cross_group_03` 读起。
 24. [`sd-ii-p-i.md`](sd-ii-p-i.md)：SD-II-P-I 报告。第 2 节是逐项结果，第 3、4 节按来源拆分 PH-39 与 PH-40，第 5 节是反方向的独立安全含义，第 7 节是统计。
 25. [`sd-ii-p-ii.md`](sd-ii-p-ii.md)：SD-II-P-II 报告。第 1 节是逐项结果，第 3 节是差异来源，第 4 节是 47 项的累计。
+26. [`sd-ii-p-iii.md`](sd-ii-p-iii.md)：SD-II-P-III 汇总报告。第 1 节是 47 项的三版本比较，第 2 节解释版本变化，第 3 节审查 17 个定义层面单元，第 4 节是方向建议。
 <!-- END entry guide-paths -->
 
 

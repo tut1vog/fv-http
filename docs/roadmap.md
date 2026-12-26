@@ -362,6 +362,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | SD-II-RC-B | DCore v0.3 冻结：F129 区间证据唯一性；21 个单元按 $F_h \Rightarrow OViol$ 回归（严格 3、条件性 0、定义层面 16；PH-40 缺口，PH-42 未迁移）；跨组边界不加第四条款；正常对照 | `theories/RCB.v`、`theories/RCReg.v`、[`sd-ii-rc-b.md`](sd-ii-rc-b.md)、`evidence/sd-ii-rc/rc-b.json` |
 | SD-II-P-I | 冻结的 DCore v0.3 对 Kettle 24 项的逐项判定：严格 2、定义层面 14、缺口 2、证据未决 1、后果未定 4、核心范围外 1；逐来源事实、反方向安全含义 | [`sd-ii-p-i.md`](sd-ii-p-i.md)、`evidence/sd-ii-p/kettle24.json` |
 | SD-II-P-II | 冻结的 DCore v0.3 对其余 23 项的判定：严格 1、定义层面 3、未迁移 1、缺口 8、证据未决 7、后果未定 3；47 项累计 | [`sd-ii-p-ii.md`](sd-ii-p-ii.md)、`evidence/sd-ii-p/rest23.json` |
+| SD-II-P-III | 冻结候选 47 项的三版本比较、版本变化解释、17 个定义层面单元的严格对应审查、五类方向建议 | [`sd-ii-p-iii.md`](sd-ii-p-iii.md)、`evidence/sd-ii-p/summary47.json` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
