@@ -13,7 +13,7 @@
     octets no request owns, drops nothing under [HSIdle.Keeps]. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Response RRole H1Ser RSer Server HFContext HFReceive HFOctets HFServerRead HFClientRead HFAssoc HFDuplex
-  HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti HSIdle.
+  HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti HSIdle SORead SOResp.
 Import ListNotations.
 
 Lemma aheadc_le Ch k s T : AheadC Ch k s T -> c_owner k <= vdone s.
@@ -236,3 +236,246 @@ Proof. intros R F. exact (xinvn_xinv _ _ (jrunk_xinvn _ _ _ R F)). Qed.
 
 Corollary body_agrees_xinv c d k s : JRunK c d jfresh (k, s) -> BodyAgrees k s -> XInv k s.
 Proof. intros R B. exact (jrunk_xinv _ _ _ R (proj2 (framings_body_rule k s) B)). Qed.
+
+(** ** Records on runs without drift
+
+    [SORead.STRun] labels the steps of a [Steady] run.  [KTRun] labels the
+    steps of a run in which every client step keeps ([HSIdle.Keeps]): the
+    labelled form of [HSIdle.JRunK], with no bound on the server. *)
+Inductive KTRun (c : ccfg) (d : scfg) : list jev -> cconn * sconn -> Prop :=
+| KT_here : KTRun c d [] jfresh
+| KT_step l b b' : KTRun c d l b -> JStep c d b b' -> Keeps (fst b) (fst b') -> KTRun c d (l ++ [jlab b b']) b'.
+
+Lemma kt_jrunk c d l b : KTRun c d l b -> JRunK c d jfresh b.
+Proof. induction 1 as [|l b b' _ IH H K]; [apply JK_here|exact (JK_step _ _ _ _ _ IH H K)]. Qed.
+
+Lemma jrunk_kt c d b : JRunK c d jfresh b -> exists l, KTRun c d l b.
+Proof. induction 1 as [|b b' _ [l IH] H K]; [exists []; apply KT_here|exists (l ++ [jlab b b']); exact (KT_step _ _ _ _ _ IH H K)]. Qed.
+
+Theorem recs_gotK c d l b : KTRun c d l b -> map (fun x => fst (fst x)) (recs l) = map fst (c_got (fst b)).
+Proof.
+  induction 1 as [|l b b' T IH H Dn]; [reflexivity|].
+  rewrite recs_snoc, map_app, IH.
+  pose proof (jrunk_jrun _ _ _ _ (kt_jrunk _ _ _ _ T)) as R.
+  destruct b as [k s], b' as [k' s']. cbn [fst snd] in *.
+  destruct (conn_ends _ _ _ _ R) as (Rk0 & _ & _). pose proof (krun_inv _ _ _ (cfresh_inv c) Rk0) as KI.
+  inversion H as [k0 k1 s0 S1 B1 F1|k0 s0 s1 S1 B1 F1]; subst.
+  - destruct (kstep_got _ _ _ KI S1) as [(Eg & _)|(r & q & os & x' & ck & _ & _ & _ & _ & _ & _ & Eg & _)].
+    + rewrite jlab_same by exact Eg. cbn. rewrite app_nil_r, Eg. reflexivity.
+    + unfold jlab. cbn [fst]. rewrite Eg, nth_error_app2, Nat.sub_diag by lia. cbn. rewrite map_app. reflexivity.
+  - rewrite jlab_same by reflexivity. cbn. rewrite app_nil_r. reflexivity.
+Qed.
+
+Corollary recs_at_countK c d l k s i : KTRun c d l (k, s) -> length (recs_at i l) = length (got_of i (c_got k)).
+Proof.
+  intros T. pose proof (recs_gotK _ _ _ _ T) as E. cbn [fst] in E.
+  unfold recs_at, got_of. rewrite !length_map, (count_map (fun x => fst (fst x))), (count_map fst), E. reflexivity.
+Qed.
+
+Theorem recs_pK c d l b : KTRun c d l b -> Framings (fst b) (snd b) -> reads (fst b) ->
+  forall i n a e, nth_error (recs_at i l) n = Some (a, e) -> RecP (fst b) (snd b) i n a e.
+Proof.
+  induction 1 as [|l b b' T IH H Dn]; intros F Rk i n a e I; [destruct n; discriminate I|].
+  pose proof (kt_jrunk _ _ _ _ T) as Sy. pose proof (JK_step _ _ _ _ _ Sy H Dn) as Sy'.
+  pose proof (framings_back _ _ _ _ H F) as F0.
+  destruct (jstep_kept _ _ _ _ H) as (_ & _ & Gs & Ow & _). destruct (jstep_streams _ _ _ _ H) as (Ga & _ & _).
+  destruct b as [k s], b' as [k' s']. cbn [fst snd] in *.
+  pose proof (jrunk_jrun _ _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (Rk0 & Rs0 & _). pose proof (krun_inv _ _ _ (cfresh_inv c) Rk0) as KI.
+  rewrite recs_at_snoc in I.
+  inversion H as [k0 k1 s0 S1 B1 F1|k0 s0 s1 S1 B1 F1]; subst.
+  - (* a client step *)
+    pose proof (reads_back _ _ _ S1 Rk) as Rk'. pose proof (kstep_got _ _ _ KI S1) as Kg.
+    assert (Gg : forall j, length (got_of j (c_got k)) <= length (got_of j (c_got k'))).
+    { intros j. destruct Kg as [(Eg & _)|(r & q & os & x' & ck & _ & _ & _ & _ & _ & _ & Eg & _)]; rewrite Eg; [lia|rewrite got_of_app', length_app; lia]. }
+    assert (Keep : forall i n a e, RecP k s' i n a e -> RecP k' s' i n a e).
+    { intros i0 n0 a0 e0 (Lo & q & V0 & l0 & pn & ro & e1 & xs & r' & x' & ck & u & Nq & G & It & Ln & Lg & Wz & Cs & Ex & B & Ea & Ee).
+      split; [lia|]. exists q, V0, l0, pn, ro, e1, xs, r', x', ck, u.
+      assert (Li : i0 < length (c_sent k)) by (apply nth_error_Some; rewrite Nq; discriminate).
+      split; [destruct Gs as (t & Et); rewrite Et, nth_error_app1 by exact Li; exact Nq|].
+      split; [rewrite (firstn_grows i0 (c_sent k) (c_sent k') ltac:(lia) Gs); exact G|]. split; [exact It|]. split; [exact Ln|].
+      split; [specialize (Gg i0); lia|]. split; [exact Wz|]. split; [exact Cs|]. split; [exact Ex|].
+      split; [exact (begins_grows _ _ _ B Ga)|]. split; [exact Ea|exact Ee]. }
+    destruct (Nat.lt_ge_cases n (length (recs_at i l))) as [Lt|Ge].
+    { rewrite nth_error_app1 in I by exact Lt. exact (Keep _ _ _ _ (IH F0 Rk' _ _ _ _ I)). }
+    rewrite nth_error_app2 in I by exact Ge.
+    destruct Kg as [(Eg & _)|(r & q & os & x' & ck & _ & Ew & Cs & Ei & Ea & Es & Eg & Ow1)].
+    + rewrite (jlab_same (k, s') (k', s') Eg) in I. destruct (n - length (recs_at i l)); discriminate I.
+    + unfold jlab in I. cbn [fst] in I. rewrite Eg, nth_error_app2, Nat.sub_diag in I by lia. cbn in I.
+      destruct (Nat.eqb (c_owner k) i) eqn:Ei0; [|destruct (n - length (recs_at i l)); discriminate I].
+      apply Nat.eqb_eq in Ei0. subst i.
+      destruct (n - length (recs_at (c_owner k) l)) as [|n1] eqn:En; [|destruct n1; discriminate I].
+      cbn in I. injection I as <- <-.
+      assert (Enl : n = length (recs_at (c_owner k) l)) by lia.
+      rewrite (recs_at_countK _ _ _ _ _ _ T) in Enl.
+      destruct (jrunk_xinv _ _ _ Sy F0 Rk') as (V0 & pre & E0 & G0 & _ & It). cbn [fst snd] in *.
+      destruct (says_cut _ _ _ _ _ _ _ Cs) as (u & Eu & _).
+      destruct (jrund_minvc _ _ _ (jrunk_jrund _ _ _ _ Sy') F) as [GI0 _]. unfold GotInv, GI in GI0. cbn [fst snd] in GI0.
+      assert (Eo : got_of (c_owner k) (c_got k') = got_of (c_owner k) (c_got k) ++ [r]) by (rewrite Eg, got_of_snoc, Nat.eqb_refl; reflexivity).
+      assert (Ng : got_of (c_owner k) (c_got k') <> []) by (rewrite Eo; intros Z; apply app_eq_nil in Z as [_ Z]; discriminate Z).
+      destruct (GI0 (c_owner k) (or_introl Ng)) as (ws & Nw & Fa & _).
+      destruct (ki_waits _ _ KI) as (done & Wd). pose proof (owner_at _ _ Wd) as Eow.
+      assert (Nq : nth_error (c_sent k) (c_owner k) = Some q) by (rewrite Wd, Ew, Eow, nth_error_app2, Nat.sub_diag by lia; reflexivity).
+      assert (Ln : S n <= length ws).
+      { apply Forall2_length in Fa. rewrite length_firstn, Eo, length_app in Fa. cbn [length] in Fa. lia. }
+      split; [lia|]. exists q, V0, (firstn n ws), pre, (c_role c), (c_end k), (c_in k), r, x', ck, u.
+      split; [rewrite Es; exact Nq|]. split; [rewrite Es; exact G0|]. split; [rewrite Enl; exact (It ws q Nw Nq)|].
+      split; [rewrite length_firstn; lia|].
+      split; [rewrite Eo, length_app; cbn [length]; lia|].
+      split; [exists ws, (skipn n ws); split; [exact Nw|symmetry; apply firstn_skipn]|].
+      split; [exact Cs|]. split; [exact Eu|]. split; [rewrite Ea, E0; exists []; rewrite !app_nil_r; reflexivity|].
+      assert (Ek : c_all k = (V0 ++ pre) ++ c_in k) by (rewrite <- app_assoc; exact E0).
+      split; [rewrite (cpos_app _ _ Ek), length_app; reflexivity|].
+      unfold cpos. rewrite Ea, Ei, E0, Eu, !length_app. lia.
+  - (* a server step *)
+    rewrite jlab_same in I by reflexivity. rewrite app_nil_r in I.
+    destruct (IH F0 Rk _ _ _ _ I) as (Lo & q & V0 & l0 & pn & ro & e1 & xs & r' & x' & ck & u & Nq & G & It & Ln & Lg & (ws & z & Nw & Ez) & Cs & Ex & B & Ea & Ee).
+    pose proof (sstep_vextC _ _ _ _ _ R S1 (jrund_minvc _ _ _ (jrunk_jrund _ _ _ _ Sy) F0)) as Vx.
+    destruct (vext_grows _ _ _ _ _ Vx Nw) as (z' & Nw').
+    split; [exact Lo|]. exists q, V0, l0, pn, ro, e1, xs, r', x', ck, u.
+    split; [exact Nq|]. split; [rewrite (vext_firstn _ _ _ _ Vx Lo); exact G|]. split; [exact It|]. split; [exact Ln|]. split; [exact Lg|].
+    split; [exists (ws ++ z'), (z ++ z'); split; [exact Nw'|rewrite Ez, app_assoc; reflexivity]|].
+    auto.
+Qed.
+
+(** A complete group's text, from the consumed octets ([jrunk_xinv]). *)
+Lemma xinv_group c d k s i : JRunK c d jfresh (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+  exists v0 w q ws h, GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\ nth_error (c_sent k) i = Some q /\
+    nth_error (vgroups s) i = Some ws /\ Wrote (req_method q) (offers_upgrade q) ws w false h /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s).
+Proof.
+  intros R F Rk L. destruct (jrunk_xinv _ _ _ R F Rk) as (V0 & pre & E & Gt & _ & _). cbn [fst snd] in *.
+  destruct (conn_ends _ _ _ _ (jrunk_jrun _ _ _ _ R)) as (_ & _ & _ & (b0 & Eb)).
+  assert (Li : i < length (firstn (c_owner k) (c_sent k))) by (rewrite length_firstn; unfold c_owner in *; lia).
+  destruct (gtexts_split _ _ _ i Gt Li) as (v0 & w & v1 & q & ws & h & E0 & G0 & Nq & Nw & W).
+  rewrite !firstn_firstn, !Nat.min_l in G0 by lia. apply nth_firstn in Nq, Nw.
+  exists v0, w, q, ws, h. split; [exact G0|]. split; [exact Nq|]. split; [exact Nw|]. split; [exact W|].
+  assert (Bc : Begins (v0 ++ w) (c_all k)) by (exists (v1 ++ pre ++ c_in k); rewrite E, E0, <- !app_assoc; reflexivity).
+  split; [exact Bc|]. destruct Bc as (y & Ey). exists (y ++ b0). rewrite Eb, Ey, <- app_assoc. reflexivity.
+Qed.
+
+(** A decided group's source, from the server's own record of what it
+    wrote ([HFServerConn.si_said]), with no bound between server and client. *)
+Lemma group_src d s i : SRun d sfresh s -> i < s_done s ->
+  exists v0 w t a ws h, s_out s ++ s_left s = v0 ++ w ++ t /\ Replies (firstn i (s_log s)) (firstn i (s_said s)) v0 CKeep /\
+    nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\ Replied a ws w h.
+Proof.
+  intros R Li. pose proof (said_done _ _ R) as Ls. destruct (si_said _ _ (run_inv _ _ _ (fresh_inv d) R)) as (k & u & U & P & _).
+  assert (L : i < length (s_said s)) by lia. destruct (replies_split _ _ _ _ _ P L) as (v0 & w & v1 & a & ws & h & E & R0 & Na & Nw & Rp).
+  rewrite firstn_firstn, Nat.min_l in R0 by lia. rewrite nth_error_firstn in Na. destruct (Nat.ltb_spec i (s_done s)); [|lia].
+  exists v0, w, (v1 ++ pre_text (s_pre s)), a, ws, h. split; [rewrite U, E, <- !app_assoc; reflexivity|auto].
+Qed.
+
+(** [HFMulti.replies_gtexts], bounded by the client's requests instead of
+    [s_done <= |c_sent|]. *)
+Lemma replies_gtexts' c d k s n v : JRun c d jfresh (k, s) -> Framings k s -> n <= s_done s -> n <= length (c_sent k) ->
+  Replies (firstn n (s_log s)) (firstn n (s_said s)) v CKeep -> GTexts (firstn n (c_sent k)) (firstn n (s_said s)) v.
+Proof.
+  intros R F. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _). pose proof (said_done _ _ R2) as Ls.
+  revert v. induction n as [|n IH]; intros v Ln Dn P.
+  - cbn in P |- *. inversion P as [|l rs v' a ws w kk _ _ El]; [constructor|destruct l; discriminate El].
+  - destruct (nth_error (s_log s) n) as [a|] eqn:Na; [|apply nth_error_None in Na; pose proof (run_inv _ _ _ (fresh_inv d) R2) as [_ Dl _ _ _]; lia].
+    destruct (nth_error (s_said s) n) as [ws|] eqn:Nw; [|apply nth_error_None in Nw; lia].
+    destruct (nth_error (c_sent k) n) as [q|] eqn:Nq; [|apply nth_error_None in Nq; lia].
+    rewrite (firstn_S_nth _ _ _ Na), (firstn_S_nth _ _ _ Nw) in P. rewrite (firstn_S_nth _ _ _ Nq), (firstn_S_nth _ _ _ Nw).
+    destruct (replies_snoc_inv _ _ _ _ _ _ P) as (v' & w & -> & P' & Rp). destruct (group_client _ _ _ _ _ _ _ _ _ _ R F Na Nq Rp) as (dd & W).
+    destruct dd; [discriminate (wrote_close _ _ _ _ _ W)|]. exact (GT_snoc _ _ _ _ _ _ _ (IH _ ltac:(lia) ltac:(lia) P') W).
+Qed.
+
+Theorem inst_pieceK c d l k s : KTRun c d l (k, s) -> Framings k s -> reads k -> forall i n a e, nth_error (recs_at i l) n = Some (a, e) -> i < c_owner k ->
+  exists q v0 w ws h r p t, nth_error (c_sent k) i = Some q /\ GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\
+    nth_error (vgroups s) i = Some ws /\ Wrote (req_method q) (offers_upgrade q) ws w false h /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ Piece (req_method q) (offers_upgrade q) ws w n r p t /\
+    a = length v0 + length p /\ e = length v0 + length p + length t /\
+    length (recs_at i l) = length ws.
+Proof.
+  intros T F Rk i n a e In0 L.
+  destruct (recs_pK _ _ _ _ T F Rk _ _ _ _ In0) as (_ & q & V0 & l0 & pn & ro & e1 & xs & r' & x' & ck & u & Nq & G & It & Ln & Lg & (ws & z & Nw & Ez) & Cs & Ex & B & Ea & Ee).
+  cbn [fst snd] in *.
+  assert (I : In (i, a, e) (recs l)).
+  { apply nth_error_In in In0. unfold recs_at in In0. apply in_map_iff in In0 as ([[i' a'] e'] & E & Ix).
+    apply filter_In in Ix as [Ix Q]. cbn in E, Q. injection E as -> ->. apply Nat.eqb_eq in Q. subst i'. exact Ix. }
+  destruct (xinv_group _ _ _ _ _ (kt_jrunk _ _ _ _ T) F Rk L) as (v0 & w & q' & ws' & h & G0 & Nq' & Nw' & W & B1 & B2).
+  rewrite Nq in Nq'. injection Nq' as <-. rewrite Nw in Nw'. injection Nw' as <-.
+  assert (BV : Begins V0 (c_all k)) by (destruct B as (y & Ey); exists (pn ++ xs ++ y); rewrite Ey, <- !app_assoc; reflexivity).
+  assert (Bv : Begins v0 (c_all k)) by (destruct B1 as (y & Ey); exists (w ++ y); rewrite Ey, <- app_assoc; reflexivity).
+  pose proof (begins_unique_gtexts _ _ _ _ _ G G0 BV Bv) as <-.
+  destruct (jrund_minvc _ _ _ (jrunk_jrund _ _ _ _ (kt_jrunk _ _ _ _ T)) F) as [GI0 _]. unfold GotInv, GI in GI0. cbn [fst snd] in GI0.
+  destruct (GI0 i (or_intror L)) as (ws1 & Nw1 & _ & Le). rewrite Nw in Nw1. injection Nw1 as <-. specialize (Le L).
+  destruct z as [|r rest]; [rewrite Ez, app_nil_r in Le; lia|].
+  destruct B as (y & Ey). destruct B1 as (y' & Ey').
+  assert (Es : pn ++ (xs ++ y) = w ++ y') by (rewrite Ey in Ey'; rewrite <- !app_assoc in Ey'; apply app_inv_head in Ey'; exact Ey').
+  rewrite Ez in W.
+  destruct (wrote_piece _ _ _ _ _ _ _ _ _ _ _ It W Es) as (t & P & (zz & Ew) & _ & _ & Oc).
+  destruct (Oc eq_refl) as (k0 & U).
+  assert (Et : t ++ (zz ++ y') = xs ++ y).
+  { rewrite Ew in Es. rewrite <- !app_assoc in Es. apply app_inv_head in Es. symmetry. exact Es. }
+  destruct (front_read _ _ _ _ _ _ _ _ _ _ _ _ U Et Cs) as (_ & Ev & _).
+  assert (Etu : t = u).
+  { rewrite Ev, Ex, <- app_assoc in Et. exact (app_inv_tail _ _ _ Et). }
+  subst t. rewrite <- Ez in W, P. rewrite Ln in P.
+  exists q, V0, w, ws, h, r, pn, u.
+  split; [exact Nq|]. split; [exact G0|]. split; [exact Nw|]. split; [exact W|]. split; [exists y'; exact Ey'|]. split; [exact B2|]. split; [exact P|].
+  split; [exact Ea|]. split; [exact Ee|]. rewrite (recs_at_countK _ _ _ _ _ _ T). exact Le.
+Qed.
+
+Theorem inst_attrib_rvK c d l k s : KTRun c d l (k, s) -> Framings k s -> reads k -> InstAttribRV k s l.
+Proof.
+  intros T F Rk i L.
+  pose proof (kt_jrunk _ _ _ _ T) as Sy. pose proof (jrund_minvc _ _ _ (jrunk_jrund _ _ _ _ Sy) F) as Mc.
+  destruct Mc as [GI0 [Po [Ob _]]]. cbn [fst snd] in Po, Ob. unfold GotInv, GI in GI0. cbn [fst snd] in GI0.
+  destruct (GI0 i (or_intror L)) as (ws0 & Nw0 & _ & Le). specialize (Le L).
+  destruct (jrunk_xinv _ _ _ Sy F Rk) as (V & pre & _ & GV & _ & _). cbn [fst snd] in GV.
+  assert (Ne : ws0 <> []).
+  { apply (gtexts_in_nonempty _ _ _ GV).
+    assert (Lg : i < length (vgroups s)) by (apply nth_error_Some; rewrite Nw0; discriminate).
+    rewrite <- (firstn_skipn (c_owner k) (vgroups s)) in Nw0.
+    rewrite nth_error_app1 in Nw0 by (rewrite length_firstn; lia).
+    apply nth_error_In in Nw0. exact Nw0. }
+  assert (C : length (recs_at i l) = length ws0) by (rewrite (recs_at_countK _ _ _ _ _ _ T); exact Le).
+  destruct (nth_error (recs_at i l) 0) as [[a0 e0]|] eqn:N0; [|apply nth_error_None in N0; destruct ws0; [contradiction|cbn in C; lia]].
+  destruct (inst_pieceK _ _ _ _ _ T F Rk _ _ _ _ N0 L) as (q & v0 & w & ws & h & r0 & p0 & t0 & Nq & G & Nw & W & B1 & B2 & _ & _ & _ & Cn).
+  exists q, v0, w, ws, h. split; [exact Nq|]. split; [exact G|]. split; [exact Nw|]. split; [exact W|]. split; [exact B1|]. split; [exact B2|].
+  split; [exact Cn|]. split.
+  - intros n a e N. destruct (inst_pieceK _ _ _ _ _ T F Rk _ _ _ _ N L) as (q' & v0' & w' & ws' & h1 & r & p & t & Nq' & G' & Nw' & W' & B1' & _ & P & Ea & Ee & _).
+    rewrite Nq in Nq'. injection Nq' as <-. rewrite Nw in Nw'. injection Nw' as <-.
+    assert (Bv : Begins v0 (c_all k)) by (destruct B1 as (y & Ey); exists (w ++ y); rewrite Ey, <- app_assoc; reflexivity).
+    assert (Bv' : Begins v0' (c_all k)) by (destruct B1' as (y & Ey); exists (w' ++ y); rewrite Ey, <- app_assoc; reflexivity).
+    pose proof (begins_unique_gtexts _ _ _ _ _ G' G Bv' Bv) as ->.
+    assert (Ew : w' = w).
+    { destruct B1 as (y & Ey). destruct B1' as (y' & Ey'). rewrite Ey in Ey'. rewrite <- !app_assoc in Ey'. apply app_inv_head in Ey'.
+      symmetry. exact (wrote_unique _ _ _ _ _ _ _ _ _ _ W W' Ey'). }
+    subst w'. exists r, p, t. auto.
+  - pose proof (jrunk_jrun _ _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (_ & Rs & _ & (b0 & Eb)). pose proof (said_done _ _ Rs) as Ls.
+    assert (Lc : i < length (c_sent k)) by (apply nth_error_Some; rewrite Nq; discriminate).
+    destruct (Nat.lt_ge_cases i (s_done s)) as [Ld|Ge].
+    + left. split; [exact Ld|].
+      destruct (group_src _ _ _ Rs Ld) as (v0' & w' & t & x & ws' & h' & So & P' & Nx & Nw' & Rp).
+      rewrite <- (vgroups_below _ _ Ls Ld), Nw in Nw'. injection Nw' as <-.
+      pose proof (replies_gtexts' _ _ _ _ i _ R F ltac:(lia) ltac:(lia) P') as G'.
+      rewrite <- (firstn_vgroups s i Ls ltac:(lia)) in G'.
+      destruct B1 as (y & Ey).
+      assert (Es : v0 ++ (w ++ y ++ b0 ++ s_left s) = v0' ++ (w' ++ t)) by (rewrite <- So, Eb, Ey, <- !app_assoc; reflexivity).
+      pose proof (gtexts_unique _ _ _ _ _ _ G G' Es) as <-. apply app_inv_head in Es.
+      destruct (group_client _ _ _ _ _ _ _ _ _ _ R F Nx Nq Rp) as (dd & W').
+      pose proof (wrote_unique _ _ _ _ _ _ _ _ _ _ W W' Es) as <-.
+      exists x, h'. split; [exact Nx|]. split; [rewrite <- (vgroups_below _ _ Ls Ld); exact Nw|exact Rp].
+    + assert (Ei : i = s_done s).
+      { assert (i < vdone s) by lia. unfold vdone in *. destruct (pre_final (s_pre s)); lia. }
+      assert (Pf : pre_final (s_pre s) = true).
+      { destruct (pre_final (s_pre s)) eqn:Pf; [reflexivity|]. unfold vdone in Ob. rewrite Pf in Ob. lia. }
+      assert (Np : s_pre s <> []) by (intros Y; rewrite Y in Pf; discriminate Pf).
+      destruct (Po Np) as (q0 & Q0 & Pw). rewrite <- Ei, Nq in Q0. injection Q0 as <-.
+      assert (Ew : ws = map fst (s_pre s)).
+      { unfold vgroups in Nw. destruct (s_pre s) as [|pe pl]; [contradiction|]. rewrite nth_error_app2, Ls, Ei, Nat.sub_diag in Nw by lia.
+        cbn in Nw. injection Nw as <-. reflexivity. }
+      right. split; [exact Ei|]. split; [exact Pf|]. split; [exact Ew|exact Pw].
+Qed.
+
+
+(** O-O2-3: the main candidate on runs without drift, with no [Steady].
+    The two obligations of HS #711 and the client still reading. *)
+Corollary local_obligations_rv c d l k s : KTRun c d l (k, s) -> BodyAgrees k s -> reads k -> InstAttribRV k s l.
+Proof. intros T B Rk. exact (inst_attrib_rvK _ _ _ _ _ T (proj2 (framings_body_rule k s) B) Rk). Qed.
+
+Corollary jrunk_rv c d k s : JRunK c d jfresh (k, s) -> BodyAgrees k s -> reads k -> exists l, KTRun c d l (k, s) /\ InstAttribRV k s l.
+Proof. intros R B Rk. destruct (jrunk_kt _ _ _ R) as (l & T). exists l. split; [exact T|exact (local_obligations_rv _ _ _ _ _ T B Rk)]. Qed.
