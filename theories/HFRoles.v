@@ -26,27 +26,46 @@
 
     Host named by Connection (IV478, [fq_host_gone]), apart in four
     statements:
-    1. the input: [HostNamed q]: a request in origin-form whose Connection
-       names Host.  Host is a field for every recipient (RFC 9112 §3.2
-       asks a client to send it in every HTTP/1.1 request), so naming it as
-       a connection option is the sender's fault (RFC 9110 §7.6.1: a sender
-       MUST NOT send a connection option for a field meant for all
-       recipients);
+    1. the input: [HostNamed q]: the target has no authority
+       ([ClientReq.uri_authority] is [None]) and Connection names Host.
+       That is not only origin-form: of the four forms of
+       [HFTargetUri.form_of], an asterisk-form target ([OPTIONS *]) and an
+       authority-form one (CONNECT) have none either, and neither has an
+       absolute-form target without "//" ([named_forms]); an
+       absolute-form target with an authority never is ([authority_named]).
+       Whether the sender is at fault is not decided here.  A sender that
+       still sends Host has done what RFC 9112 §3.2 asks of it (Host in
+       every HTTP/1.1 request); naming the field in Connection does not by
+       itself break that.  RFC 9110 §7.6.1 says a sender MUST NOT send a
+       connection option for "a field that is intended for all recipients
+       of the content"; whether Host is such a field is a ruling of
+       interpretation, kept open in the report, not a theorem;
     2. the cleaning: an intermediary removes what Connection names
-       (§7.6.1): a proxy's forwarded request has no Host from the client
-       ([fq_host_gone]);
-    3. whether it may then be sent: not as a proxy's: what is left has no
-       Host and is not a valid HTTP/1.1 request ([host_gone_invalid]), so
-       no forwarding of a proxy's both complies and is valid
-       ([proxy_host_named_unsent]): it answers on its own;
-    4. a source of its own: a gateway sends as a user agent, with the Host
-       of the request it makes ([gateway_host]); a proxy has none, as the
-       target has no authority.
+       (§7.6.1), which holds outright: a proxy's forwarded request has no
+       Host from the client ([fq_host_gone]);
+    3. whether HF's forwarding may then be sent: what is left has no Host
+       and is not a valid HTTP/1.1 request ([host_gone_invalid]), so no
+       forwarding by [HFProxy.FwdReq] is both that relation's and valid
+       ([proxy_host_named_unsent]).  This is unreachable by HF's present
+       definition, not by the RFC: [fq_host_gone] itself asks the output
+       to have no Host.  Answering on its own is HF's conservative
+       handling, not a duty proved from the RFC;
+    4. a source of its own: three things apart: the field cleaned (2),
+       target information that does not come from that field, and a valid
+       Host made from it.  RFC 9112 §3.2.2 has a proxy make Host from an
+       absolute-form target; for the targets of [HostNamed] the request
+       has no such information, and whether a proxy may take it from
+       elsewhere (its configuration) HF does not model.  A gateway sends
+       as a user agent, so its own request has one Host ([gateway_host]);
+       [HFRole.GwReq] does not say where that Host comes from, so no
+       witness of a gateway forwarding a [HostNamed] request with a Host
+       from a named source is given here: that is left to H2.
 
     No axiom. *)
-From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response Proxy Conditional ClientReq HFContext HFClient HFProxy HFRole HFServerConn.
+From Stdlib Require Import String List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response Proxy Conditional ClientReq HFContext HFClient HFProxy HFRole HFServerConn HFUri HFTargetUri.
 Import ListNotations.
+Local Open Scope string_scope.
 
 Inductive endpt := AtClient | AtServer.
 Inductive ikind := IOrigin | IProxy | IGateway.
@@ -96,8 +115,21 @@ Proof. exact (gateway_resp_as_proxy lv px m r r'). Qed.
 (** ** Host named by Connection *)
 Definition HostNamed (q : request) : Prop := uri_authority (req_target q) = None /\ In s_host (conn_options (req_fields q)).
 
+(** 1: which targets have no authority: an origin-form, an asterisk-form
+    and an authority-form target, and an absolute-form one without "//";
+    not an absolute-form target with one. *)
+Lemma named_forms :
+  (uri_authority (B "/") = None /\ form_of s_GET (B "/") = FOrigin) /\
+  (uri_authority (B "*") = None /\ form_of s_OPTIONS (B "*") = FAsterisk) /\
+  (uri_authority (B "a.example:80") = None /\ form_of s_CONNECT (B "a.example:80") = FAuthority) /\
+  (uri_authority (B "urn:x") = None /\ form_of s_GET (B "urn:x") = FAbsolute) /\
+  (uri_authority (B "http://a/") = Some (B "a") /\ form_of s_GET (B "http://a/") = FAbsolute).
+Proof. vm_compute. repeat split. Qed.
+Lemma authority_named q a : uri_authority (req_target q) = Some a -> ~ HostNamed q.
+Proof. intros E [N _]. rewrite E in N. discriminate N. Qed.
+
 (** 2 and 3: cleaned, a proxy's request has no Host, and is no valid
-    HTTP/1.1 request. *)
+    HTTP/1.1 request by HF's relation (not a bar the RFC sets). *)
 Theorem host_gone_invalid lv px q q' : FwdReq lv px q q' -> HostNamed q ->
   field_values s_host (req_fields q') = [] /\ host_ok (snd (req_version q')) (req_fields q') = false.
 Proof.
