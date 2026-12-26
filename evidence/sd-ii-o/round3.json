@@ -1,0 +1,137 @@
+{
+ "stage": "SD-II-O round 3 (O-O2-3)",
+ "report": "docs/sd-ii-o-v4.md",
+ "theorem": {
+  "main": "SONs.local_obligations_rv",
+  "main_role": "the safety guarantee: for every labelled run KTRun c d l (k, s)",
+  "existence": "SONs.jrunk_rv",
+  "existence_role": "a corollary on unlabelled runs: some labelling exists on which RV holds",
+  "labelling": {
+   "exists": "SONs.jrunk_kt",
+   "sound": "SONs.kt_jrunk"
+  },
+  "holds": "SONs.inst_attrib_rvK",
+  "premises": [
+   "HSIdle.Keeps (in KTRun)",
+   "HSIdle.BodyAgrees",
+   "reads"
+  ],
+  "scope": "complete groups (i < c_owner); no Steady"
+ },
+ "consumed": {
+  "invariant": "SONs.XInvN",
+  "theorem": "SONs.jrunk_xinvn",
+  "plain": "SONs.jrunk_xinv",
+  "body": "SONs.body_agrees_xinv",
+  "steps": [
+   "SONs.sstep_vextC",
+   "SONs.read_caseC",
+   "SONs.server_xstepC",
+   "SONs.client_xstepC",
+   "SONs.aheadc_le"
+  ]
+ },
+ "records": {
+  "run": "SONs.KTRun",
+  "to_run": "SONs.kt_jrunk",
+  "from_run": "SONs.jrunk_kt",
+  "count": [
+   "SONs.recs_gotK",
+   "SONs.recs_at_countK"
+  ],
+  "invariant": "SONs.recs_pK",
+  "place": "SONs.inst_pieceK"
+ },
+ "source": {
+  "text": "SONs.xinv_group",
+  "server": "SONs.group_src",
+  "gtexts": "SONs.replies_gtexts_le"
+ },
+ "verdict": {
+  "Steady": "not needed (positive result)",
+  "Keeps": "kept; sufficient with BodyAgrees and reads; HS274 violates both Steady and Keeps (head_known_not_attrib); the old proof excluded it by Steady, this one by Keeps; necessity for RV not proved (lax_not_rv is one record l_lax)",
+  "BodyAgrees": "kept as an explicit premise (HS #714); necessity for RV not proved (HS291 is about value-level attribution)",
+  "reads": "kept (O-O2-1)",
+  "historical": "none new"
+ },
+ "obligations": [
+  {
+   "id": "O-O2-3",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "jrunk_rv: JRunK, BodyAgrees, reads give InstAttribRV without Steady"
+  },
+  {
+   "id": "O-O3-1",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "a non-Steady run reading an Idled group while still reading, or unreachability"
+  },
+  {
+   "id": "O-O3-2",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "on a labelling without Keeps, ~RV gives a step violating Keeps"
+  },
+  {
+   "id": "O-O3-3",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "necessity of BodyAgrees for RV, reusing HS291"
+  },
+  {
+   "id": "O-O2-1",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "groups completed after the client closed (drop reads)"
+  },
+  {
+   "id": "O-O1-5",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "PARTIAL",
+   "text": "cross-group exclusion and the PH-40 bridge"
+  },
+  {
+   "id": "O-O3-4",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "several interims then a final, as a normal control"
+  }
+ ],
+ "questions": {
+  "improved": "InstAttribRV holds on JRunK runs with BodyAgrees and reads, without Steady (jrunk_rv)",
+  "new_meaning": "conditional only: the contrapositive of local_obligations_rv gives ~KTRun; a labelling without Keeps is needed to locate a Keeps violation (O-O3-2)",
+  "normal_behaviour": "a 408 decided before the request (Crossing0) is inside the guarantee, judged normal as in SD357-B",
+  "historical": "none",
+  "hs": "local_obligations_rv (the guarantee), jrunk_xinv, KTRun, jrunk_rv (existence), group_src, replies_gtexts_le"
+ },
+ "tasks": {
+  "SD353": "PARTIAL",
+  "SD356": "OPEN",
+  "SD358": "OPEN"
+ },
+ "necessity": {
+  "status": "OPEN",
+  "needed": "exists c d l k s, KTRun c d l (k, s) /\\ reads k /\\ ~ InstAttribRV k s l, without BodyAgrees",
+  "next": "O-O3-3"
+ },
+ "violation": {
+  "status": "CONDITIONAL",
+  "contrapositive": "BodyAgrees /\\ reads /\\ ~RV -> ~KTRun",
+  "needed": "a labelling of HF runs that does not assume Keeps, on which ~RV gives a step violating Keeps",
+  "next": "O-O3-2"
+ },
+ "corrections": {
+  "F118": "HS274 violates Steady and Keeps; excluded before by Steady, now by Keeps",
+  "F119": "sufficiency proved; necessity of Keeps and BodyAgrees for RV open",
+  "F120": "local_obligations_rv is the guarantee; jrunk_rv an existence corollary",
+  "F121": "the violation reading is conditional on a labelling without Keeps"
+ }
+}

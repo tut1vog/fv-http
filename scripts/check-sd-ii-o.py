@@ -77,10 +77,12 @@ def check(root=ROOT):
 DOC2 = "docs/sd-ii-o-v2.md"
 DOC3 = "docs/sd-ii-o-v3.md"
 J3 = "evidence/sd-ii-o/round2b.json"
+DOC4 = "docs/sd-ii-o-v4.md"
+J4 = "evidence/sd-ii-o/round3.json"
 
 
 def names_of(x):
-    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.", "SOResp.")) else []
+    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.", "SOResp.", "SONs.")) else []
     if isinstance(x, list): return [n for y in x for n in names_of(y)]
     if isinstance(x, dict): return [n for y in x.values() for n in names_of(y)]
     return []
@@ -133,8 +135,33 @@ def check3(root=ROOT):
     return errs
 
 
+def check4(root=ROOT):
+    """Round 3: O-O2-3 without Steady."""
+    errs = []; err = errs.append
+    o = A.load(root, J4)
+    ctx = A.Ctx(root)
+    doc = open(os.path.join(root, DOC4), encoding="utf-8").read()
+    if o.get("report") != DOC4: err(f"round 3: report is not {DOC4}")
+    for x in sorted(set(names_of({k: v for k, v in o.items() if k not in ("obligations", "questions", "tasks")}))):
+        if not ctx.declared(x): err(f"{x} is not declared")
+        if x.split(".")[-1] not in doc: err(f"{DOC4}: {x} not mentioned")
+    for ob in o["obligations"]:
+        if ob.get("status") not in ("OPEN", "PARTIAL", "DONE"): err(f"{ob['id']}: status {ob.get('status')}")
+        if ob.get("priority") not in ("P0", "P1"): err(f"{ob['id']}: priority {ob.get('priority')}")
+        if ob["id"] not in doc: err(f"{DOC4}: {ob['id']} not mentioned")
+    for q in QUESTIONS:
+        if not o["questions"].get(q): err(f"round 3: question {q} not answered")
+    for t, st in o["tasks"].items():
+        if st not in TASK: err(f"round 3: {t}: status {st}")
+        if t not in doc: err(f"{DOC4}: {t} not mentioned")
+    if any("Steady" in x for x in o["theorem"].get("premises", [])): err("round 3: Steady among the premises")
+    if o["theorem"].get("main") != "SONs.local_obligations_rv": err("round 3: the main guarantee is not local_obligations_rv")
+    if not o.get("verdict", {}).get("BodyAgrees"): err("round 3: verdict on BodyAgrees missing")
+    return errs
+
+
 if __name__ == "__main__":
-    e = check() + check2() + check3()
+    e = check() + check2() + check3() + check4()
     for x in e: print("error:", x)
     if e: sys.exit(1)
     print("ok: SD-II-O first and second round registers consistent")
