@@ -1,9 +1,9 @@
 # HTTP 标准安全性 HS-IV-Q（第三至五批）：同一字节起点、读点与组边界，与归纳里框架一致性的位置
 
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSExec HSFixed HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSMinv HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 1144 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSExec HSFixed HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSMinv HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 1147 -->
 
 三件事，机证分别在 `theories/HSPlace.v`（7 条，HS353a、HS354a、HS355a–b）、
-`theories/HSAhead.v`（4 条，HS355c）与 `theories/HSMinv.v`（13 条，HS356–HS358）。
+`theories/HSAhead.v`（7 条，HS355c、HS363）与 `theories/HSMinv.v`（13 条，HS356–HS358）。
 都没有新增执行域。
 
 ## 1. 同一字节起点读出同一个头部（HS355a）
@@ -60,7 +60,29 @@
 
 也就是说，响应归属在读点这一层上，缺的不是「分帧一致」这个前提，而是「不处在交叉态」。
 
-## 4. 归纳里框架一致性用在哪（HS356–HS358）
+## 4. 交叉那一支自己会关掉（HS363）
+
+上一节的二值结论里，交叉是唯一剩下的分支。它关掉的条件在库里已经有：
+`HSIdle.crossing_no_read` 说交叉态在当前序号上**没有**客户端发出的请求
+（`Crossing0` 的第一项就是 `nth_error (c_sent k) (c_owner k) = None`）。
+而客户端要归档一条响应，这一步本身就要从 `c_wait` 取出一个请求，于是在当前序号上必有请求。
+
+`HSAhead.minvc_aheadc` 把这件事写出来：在不变量成立的运行上，只要当前序号上有一个已发出的请求，
+交叉那一支就不成立，剩下的只有 `HSIdle.AheadC`。由此
+
+- `HSAhead.minvc_read_case`：客户端读出的那条记录，**就是该组下一条尚未归档的响应**
+  （`SentAs r r'`，经 `HSIdle.read_case_c`）；
+- `HSAhead.minvc_read_head`：同一件事在字节一层——读点上就是那条响应的头部。
+
+两条的前提里都没有分帧条件，也没有「不处在交叉态」。
+
+**但这不是说归属不再需要分帧一致。** 不变量 `HSIdle.MInvC` 本身仍然是由
+`jrun_minvc`（`obeys (c_lv c) Should` ＋ `HFMulti.Framings`）或
+`jrund_minvc`（不漂移 ＋ `Framings`）得到的。本节搬动的是缺口的位置：
+读点与记录的对应**不再是**待证项，剩下的全部落在「如何在没有 `Framings` 的情况下建立 `MInvC`」上。
+第 5 节说的就是这一条路现在走到哪。
+
+## 5. 归纳里框架一致性用在哪（HS356–HS358）
 
 HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。调整之前得先知道前提用在哪里。
 
@@ -84,7 +106,7 @@ HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。
 所以「豁免一个序号」要清的障碍只剩一处：答复该序号的那一步。
 把它也换成逐序号前提，需要 HS 自己接手那一步的证明——本批**没有**做。
 
-## 5. 判定表的变化
+## 6. 判定表的变化
 
 | 命题 | 上一轮 | 本轮 |
 | --- | --- | --- |
@@ -92,16 +114,20 @@ HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。
 | 起点写成两侧偏移量后的归属与 close 保持 | 未写 | **YES**（`place_head`、`GotAtOffset`、`got_at_offset_head/close/stops`） |
 | 偏移量相等本身 | 未证 | **在 `Ahead` 那一支上成立**（`HSAhead.ahead_read_head`）；剩下的是交叉态 |
 | 读点上的响应是不是该组下一条尚未归档的响应 | 未判定 | **是，除非处在交叉态**（`HSAhead.read_head_or_crossing`，无任何分帧条件） |
-| 交叉态在不漂移的客户端上是否可达 | 未判定 | 仍**未判定**（HS363–HS364） |
+| 当前序号上有已发出请求时交叉是否可能 | 未判定 | **不可能**（`HSAhead.minvc_aheadc`，由 `HSIdle.crossing_no_read`）；于是读点与记录的对应在 `MInvC` 之下无条件成立（`minvc_read_case`、`minvc_read_head`） |
+| `MInvC` 能否在没有 `HFMulti.Framings` 的情况下建立 | 未判定 | 仍**未判定**——缺口整体移到了这里 |
 | 归纳的客户端一侧需要多强的框架一致性 | 未判定 | **只要连接自身记录那些序号**（`client_step_idle`、`MixRun`、`mixrun_strict`） |
 | 归纳的服务器一侧 | 未判定 | 仍需全局条件，但只用在被答复的那个序号（`ServerNeeds`） |
 | `DomKeep`／`DomShould` 严格归属 | OPEN | 仍 OPEN |
 
-## 6. 这些结论说了什么、没说什么
+## 7. 这些结论说了什么、没说什么
 
 - `GotAtOffset` 是**条件，不是定理**。本批证的是「在它之下归属与 close 保持成立」，
   以及它比 `HSRHead.GotAtGroup` 多记了位置。偏移量相等在 `Ahead` 那一支上成立，
   在交叉态上不成立，而**交叉态是否能由不漂移的客户端达到，本批没有判定**。
+- `HSAhead.minvc_read_case`、`minvc_read_head` 的前提里虽然没有分帧条件，
+  但 `HSIdle.MInvC` 本身目前只能由 `jrun_minvc`／`jrund_minvc` 得到，两者都要 `HFMulti.Framings`。
+  这两条**不是**「归属不需要分帧一致」，而是「读点与记录的对应不再是待证项」。
 - `HSAhead.read_head_or_crossing` 只管**读点上的那一条**响应，
   不是对 `c_got k` 里每条记录的陈述；它也要求服务器已经决定了当前序号的那一组
   （`c_owner k < vdone s`），边界上那一支（`HFMulti.vopen` 里提前决定的响应）没有覆盖。
@@ -115,7 +141,7 @@ HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。
 - `client_step_idle` 的证明脚本是 `HSIdle.client_step_x1` 的副本（只改前提与两处用法），
   这是为了不动 HSIdle 已有的陈述；重复是刻意的。
 
-## 7. 检查
+## 8. 检查
 
-- `scripts/check-hs.sh`：41 个文件通过，本文的 `hs-count` 为 1144。
+- `scripts/check-hs.sh`：41 个文件通过，本文的 `hs-count` 为 1147。
 - `scripts/check-readme-theorems.py` 与 `scripts/entry-docs.py`（`generate`／`reset`／`check-pr`）见 PR 描述。

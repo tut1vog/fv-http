@@ -135,3 +135,69 @@ Proof.
     split; [exact Q|]. split; [exact Nw|]. split; [exact Ews|]. split; [exact Wr|].
     split; [exact Er|]. split; [exact Ew|exact Ho].
 Qed.
+
+(** ** While a request is outstanding there is no crossing (HS363)
+
+    [HSIdle.crossing_no_read] says the crossing state has no request at
+    the owner index.  A client that is about to file a response has one,
+    because the step that files takes it from [c_wait].  So on a run the
+    attribution invariant holds of, the crossing disjunct of
+    [read_head_or_crossing] simply closes, and nothing is left to
+    assume. *)
+Lemma minvc_aheadc c d k s q : JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
+  nth_error (c_sent k) (c_owner k) = Some q ->
+  exists consumed T bb, c_all k = consumed ++ c_in k /\ s_out s ++ s_left s = consumed ++ T /\
+    T = c_in k ++ bb /\ AheadC chain_laterX k s T.
+Proof.
+  intros R (_ & _ & _ & P) Rd Q.
+  destruct (P Rd) as (consumed & T & E1 & E2 & [A|C]);
+    [|exfalso; exact (crossing_no_read _ _ _ _ (crossing0_crossing _ _ _ C) Q)].
+  destruct (conn_ends _ _ _ _ R) as (_ & _ & _ & (b & B)).
+  exists consumed, T, (b ++ s_left s).
+  split; [exact E1|]. split; [exact E2|]. split; [|exact A].
+  apply (app_inv_head consumed). rewrite <- E2, B, E1, <- !app_assoc. reflexivity.
+Qed.
+
+(** The record the client builds is sent as the group's next unfiled
+    response -- with no framing condition and no side condition on the
+    run beyond the invariant the attribution theorems already carry. *)
+Theorem minvc_read_case c d k s q r' x' ck :
+  JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
+  nth_error (c_sent k) (c_owner k) = Some q -> c_owner k < vdone s ->
+  ClientSays (c_role c) (c_end k) (req_method q) (c_in k) (CRead r' x' ck) ->
+  exists ws r t, nth_error (vgroups s) (c_owner k) = Some ws /\
+    ws = firstn (length (got_of (c_owner k) (c_got k))) ws ++ r :: t /\ SentAs r r'.
+Proof.
+  intros R M Rd Q Lo Hr.
+  destruct (minvc_aheadc c d k s q R M Rd Q) as (consumed & T & bb & E1 & E2 & ET & A).
+  destruct (read_case_c chain_laterX c k s T bb q r' x' ck Q Lo Hr ET A)
+    as (ws & r & t & W & E & V & _).
+  exists ws, r, t. split; [exact W|]. split; [exact E|exact V].
+Qed.
+
+(** The same at the level of bytes: what lies at the read point is the
+    header of that response. *)
+Theorem minvc_read_head c d k s q r rq eof m2 x2 c2 :
+  JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
+  nth_error (c_sent k) (c_owner k) = Some q -> c_owner k < vdone s ->
+  Resp rq eof m2 (c_in k) r x2 c2 ->
+  exists r0, rsp_version r = rsp_version r0 /\ rsp_status r = rsp_status r0 /\
+    fs_sim (rsp_fields r) (rsp_fields r0) /\
+    says_close (rsp_fields r) = says_close (rsp_fields r0) /\
+    exists ws rest w dd kk rest' u w',
+      nth_error (vgroups s) (c_owner k) = Some ws /\
+      ws = firstn (length (got_of (c_owner k) (c_got k))) ws ++ rest /\
+      Wrote (req_method q) (offers_upgrade q) rest w dd kk /\
+      rest = r0 :: rest' /\ w = u ++ w' /\ HeadOctets u r0.
+Proof.
+  intros R M Rd Q Lo H.
+  destruct (read_head_or_crossing c d k s r rq eof m2 x2 c2 R M Rd Lo H)
+    as [(r0 & Ev & Est & Ef & Ecl & q0 & ws & rest & w & dd & kk & rest' & u & w' & Q0 & Nw & Ews & Wr & Er & Ew & Ho)
+       |(T & C)];
+    [|exfalso; exact (crossing_no_read _ _ _ _ (crossing0_crossing _ _ _ C) Q)].
+  rewrite Q in Q0. injection Q0 as <-.
+  exists r0. split; [exact Ev|]. split; [exact Est|]. split; [exact Ef|]. split; [exact Ecl|].
+  exists ws, rest, w, dd, kk, rest', u, w'.
+  split; [exact Nw|]. split; [exact Ews|]. split; [exact Wr|].
+  split; [exact Er|]. split; [exact Ew|exact Ho].
+Qed.
