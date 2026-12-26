@@ -512,14 +512,12 @@ Proof.
   - apply FR_none; assumption.
 Qed.
 
-(** RFC 9110 §9.3.6: "A CONNECT request message does not have content."
-    Whatever follows its header section belongs to the tunnel (or, if the
-    server refuses the tunnel, to the next request), so Content-Length
-    and Transfer-Encoding in a CONNECT request frame nothing.  They are
-    still checked (RFC 9112 §6.1, §6.3 items 4 and 5 make no exception for
-    CONNECT): an invalid one is rejected, and Transfer-Encoding with
-    Content-Length still forces the connection closed, so a refused tunnel
-    cannot leave recipients disagreeing about the next request. *)
+(** Historical model used by the existing Req proofs. This shortcut
+    checks framing metadata but consumes no body bytes for CONNECT.
+    RFC 9110 §9.3.6 constrains the content, whereas RFC 9112 §6 makes
+    request framing independent of method semantics. For HF use
+    HFH1Detail.FramedRequest and decoded_method. HFIngress.common gives
+    a sufficient condition under which the two readers agree. *)
 Definition ReqBody (p : Profile) (m : bytes) (minor : nat) (fs : list field)
   (x body : bytes) (tr : list field) (x' : bytes) (forced : bool) : Prop :=
   if bytes_eqb m s_CONNECT then body = [] /\ tr = [] /\ x' = x /\ Framing p minor fs forced

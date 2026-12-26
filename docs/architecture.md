@@ -374,6 +374,14 @@ flowchart TD
 | 不变量与性质的强弱，判定（HS-IV-R 第三批） | 已证：存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行；「运行上 `GotInv` 蕴涵 `MInvC`」为假 | `theories/HSStrong.v` | 不含该运行是否安全的判断；替代条款未给出 |
 | 客户端归纳的前提（HS375–HS377） | 已证：客户端那一步只要不漂移与 `IdleFramings`；去掉级别不丢运行；服务器侧接到假设接口 | `theories/HSDrift.v` | 服务器步骤未真正弱化；`IdleFramings` 在 HEAD 重合时失败；覆盖面未变 |
 | 末尾条款与头部一致（HS378–HS380） | 已证：记录无正文时头部一致即给出 `SentAs`；HEAD 序号的条款不依赖分帧（除 101 外） | `theories/HSHeadTail.v` | 「读点就是该响应的起点」是前提而非结论；带正文方法的正文那一半未决 |
+| 三条反例的位置（HS381–HS385） | 已证：414 见证因配置不合规、漂移见证因 `HSClose.NoDriftStep`、408 见证因 `HFLimits.CloseOn408` 而在域外 | `theories/HSJudge.v` | 定位而非判定；域内不存在反例未证 |
+| 分离条款的保持性（HS389–HS391） | 已证：服务器追加与客户端归档／前进都保持 `HSTail.GotInvBut` | `theories/HSKeepBut.v` | 归档序号与离开序号上的条款是前提，不是结论 |
+| 读点与组起点的对应（HS392–HS394） | 已证：未归档时客户端输入与自己那组的octets同起点，收全即给出该序号的 `HSTail.GotAt` | `theories/HSStart.v` | 只收到一部分、已有记录、多条响应的组三种情形未闭合 |
+| 一个分支的运行层闭合（HS395–HS397、HS-F178） | 已证：归档给出恰好一条记录，服务器停下后组仍可带着走，归档与归档并推进两种步骤都有，于是该分支上完整 `HFMulti.GotInv` 与 `HSParse.StrictAttrib` 成立 | `theories/HSFiled.v` | 只是一个分支；前缀条款与覆盖前提仍需别处给出 |
+| 三类情形的归约（HS398–HS400） | 已证：三类由 `HSCases.HeadDecides` 统一判定，拒绝上当且仅当方法是 HEAD | `theories/HSCases.v` | 未判定两类的可达性与闭合都不在范围内 |
+| 分离归纳的合成（HS401–HS402、HS-F178、HS-F182） | 已证：`HSInduct.ButRun` 处处带着分离条款；`Idled`-HEAD 类上 HEAD 那一半已解决；最终响应归档走 `BR_advance`，该步由 `butrun_final_step` 接上 | `theories/HSInduct.v` | 两项义务都开着：步条件是假设，带正文方法拒绝的正文半边未闭合；`keep400_cases` 三类覆盖未减 |
+| 归属条款的正文半边（HS403–HS405、HS-F179–F181） | 已证：`WroteFor`（按客户端方法合法写出）加 `AlignedAt`（字节起点一致）给出 `HFDuplex.SentAs`，正文为前缀关系，对任意方法一致 | `theories/HSBody.v` | 两半前提都无域供给；方法相关的那一半未消掉；随连接结束写出且客户端越过结束点那一支未排除 |
+| 服务器步的归纳义务（HS412–HS414） | 已证：每一个真实 `HFServerConn.SStep` 在拥有者界下都给出 `HSKeepBut.GroupsKeep` | `theories/HSGroups.v` | 该界取自不变量第三项，但不是 `JRun` 的推论（`owner_bound_not_free`）；客户端三个构造子未解决 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
@@ -415,6 +423,10 @@ flowchart TD
 | HF 协议切换与隧道 → HF 连接（HF-III-G） | 已证：HF-III-C 的联合执行是 `GRun` 的一部分，没有新协议字节时反之亦然（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形只投影为两端的运行（`HFSwitch.grun_ends`，反例 `HFSwitchEx.grun_not_jrun`）；服务器的上行边界由 HF-III-C 的 `Sequence` 得到（`HFSwitch.up_split`），下行由 HF-III-D 的 `Replies` 得到（`HFSwitch.down_server`）；`W_switch`、`acts_run`、`trip_conn` 继承 `SwitchOk` | `theories/HFSwitch.v` | 客户端一侧的下行边界（HF-R6）；隧道没有接入代理执行（HF-R7）；两端对应结论的推广 |
 | HF Expect 与提前响应 → HF 连接（HF-III-H1） | 已证：HF-III-E 的服务器义务在连接运行上继承为 `HFExpectConn.ExpectStep`（同一个 `Answered`、`Owed`，回答绑定到当前请求，触发看字节），`x_by` 继承为 `HFExpectConn.EarlyDec`，`Settled` 继承为 `HFExpectConn.ConnSettled`；联合合规运行 `HFExpectConn.EJPath` 投影到 `JRun`（`HFExpectConn.ejpath_jrun`）；不用新步骤的运行就是原来的运行（`HFServerConn.vgroups_nopre`、`vdone_nopre`）；HF-III-D 的 `MInv`、`Ahead` 定义不变，在 `vgroups` 上重新证明 | `theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFMulti.v`、`theories/HFLife.v`、`theories/HFExpectConn.v` | 客户端等待义务不在连接上；「不得等待」按调度假定分档；HS 日志归属需要 `NoPre` |
 | HF 请求限制与提前拒绝 → HF 连接（HS-O51） | 已证：条件集合 `HFLimits.RefusalPath` 是 `SStep` 的运行（`HFLimits.keep_srun`），HF-III-C 到 HF-III-H1 关于 `SRun` 的结论全部继承；`HFDuplex.AnswersFor` 的放宽保持 `HFDuplex.refused_method`、`HFServerConn.idle_framed` 的陈述 | `theories/HFLimits.v` | 方法未确定时拒绝的正文义务属于联合运行 |
+| HF 角色 → HF 代理与网关（HF-III-H2 第 0 部分） | 已证：`HFRoles.Duty` 在代理上就是 `HFProxy.FwdReq`、`FwdResp`，在网关上就是 `HFRole.GwReq`、`GwResp`；`HFServerConn.scfg` 的字段 `k_proxy` 是 `HFRoles.ServerOf` 在服务器一端的取值（`HFRoles.server_proxy`）；`fq_length` 的放宽保持原有转发 | `theories/HFRoles.v`、`theories/HFProxy.v` | 网关义务没有新增内容 |
+| HF 持久连接 → HF 代理双连接 | 两侧保留各自的 Expect 历史，按序号见证关联请求和响应 | `theories/HFInterleave.v`、`theories/HFInterleaveEx.v` | `Steady` 与 `Framings` 是读取来源定理的附加前提 |
+| HF 增量接收 → HF 双连接 | `ReqPart` 和 `RspPart` 按解码后的内容检查写出。响应可在上游完整读取前开始转发 | `theories/HFRelayFlow.v`、`theories/HFRelayFlowEx.v` | 使用者指定消息起点与转换契约 |
+| HF 双连接 → HF 隧道 | 用请求日志和实际读取确定切换位置。两跳传递分别验证 | `theories/HFPositions.v`、`theories/HFCut.v`、`theories/HFTunnelLink.v` | 兼容性由新协议契约提供 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

@@ -78,6 +78,7 @@ HS291 的运行依赖两处：一处是 HF 对 RFC 的过度近似，一处是 H
 - RFC 9112 §3：「A server that receives a request-target longer than any URI it wishes to parse MUST respond with a 414 (URI Too Long) status code.」「It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.」
 - RFC 9110 §15.5.15：414 表示服务器拒绝服务这个请求，「because the target URI is longer than the server is willing to interpret」。
 - RFC 9110 §5.4：「A server that receives a request header field line, field value, or set of fields larger than it wishes to process MUST respond with an appropriate 4xx (Client Error) status code.」
+- RFC 6585 §5：431 表示服务器因请求头字段过大而不愿处理这个请求；可用于字段总体过大，也可用于单个字段过大，后一种情形的响应 SHOULD 指出是哪个字段。§7.3：服务器不必使用 431，受到攻击时可以直接断开连接。
 - RFC 9110 §15.5.14：413 表示「the request content is larger than the server is willing or able to process」。
 - RFC 9110 §15.5.9：408 表示「the server did not receive a complete request message within the time that it was prepared to wait」；客户端有在途请求时可以重发，连接不可用时用新连接。没有关于 close 的要求（RFC 7231 §6.5.7 的那句已删除）。
 - RFC 9110 §9.3.2：「The HEAD method is identical to GET except that the server MUST NOT send content in the response.」
@@ -109,7 +110,7 @@ MethodFixed x m :=
 | 状态 | 必要条件 | 推出 |
 | --- | --- | --- |
 | 414 | `Basis414`：方法已确定；空行与空白之后，有方法、至少一个空白、至少一个目标字节（`TargetBegun`） | 方法已确定，输入不是空白 |
-| 431 | `Basis431`：请求行已完整，其后第一个字节既不是 CR 也不是 LF（字段行已开始） | 同上 |
+| 431（RFC 6585 §5） | `Basis431`：请求行已完整，其后第一个字节既不是 CR 也不是 LF（字段行已开始） | 同上 |
 | 413 | `Basis413`：请求行已完整 | 同上 |
 
 `LimitsOk lim := forall st u, limit st -> LimitExceeded lim st u -> LimitBasis st u`。
@@ -169,7 +170,7 @@ HS291 的见证（`HSIdle.lim_pre2`、`head_desync_run`、`should_head_desync`�
 
 ## 6. 合法性、充分性、可组合性
 
-1. **合法性。** 条件都来自 RFC 9110、RFC 9112 原文的义务：413、414、431 的对象，HEAD 的正文。阈值和超限判断仍由服务器决定。放宽的 `AnswersFor` 允许的是 RFC 要求的选择（§9.3.2、§6.3 第 1 项）。没有为了让 HS 的定理成立而改基础语义，基础关系只放宽了。
+1. **合法性。** 条件都来自规范原文的义务：413、414 的对象（RFC 9110、RFC 9112），431 的对象（RFC 6585 §5，RFC 9110 §5.4），HEAD 的正文（RFC 9110 §9.3.2）。阈值和超限判断仍由服务器决定。放宽的 `AnswersFor` 允许的是 RFC 要求的选择（§9.3.2、§6.3 第 1 项）。没有为了让 HS 的定理成立而改基础语义，基础关系只放宽了。
 2. **充分性。** 证明的是条件的必要性与可满足性，不是「没有排除任何 RFC 允许的行为」：
    - 没有限制的配置在条件集合中（`no_limits_ok`）；
    - 要求的定界总是基础关系允许的（`rfc_answers`）；

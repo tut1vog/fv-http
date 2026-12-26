@@ -89,7 +89,7 @@ Proof.
       rewrite andb_false_r. unfold target_uri. rewrite path_query_pre, P. reflexivity.
     + rewrite (origin_target_uri false m _ V FR). fold v. destruct PN as [(-> & -> & P & Q)|(-> & P)]; [rewrite P, Q; reflexivity|].
       rewrite andb_false_r. rewrite path_query_pre, P. destruct (u_path v); [discriminate P|]. cbn [is_nil]. destruct (u_qry v); reflexivity.
-  - apply (fq_host _ _ _ _ F). rewrite (uri_authority_uri false _ V FR). exact HP.
+  - apply (fq_host _ _ _ _ F). rewrite (host_for_http false _ _ V FR). exact HP.
 Qed.
 Corollary forward_sends lv px w u q q' : Sends ToProxy w u q -> FwdReq lv px q q' ->
   exists u', Sends (next_dest px (req_target q)) true u' q' /\ SameTarget (req_method q) (meant w (req_method q) u) (meant true (req_method q) u') /\

@@ -1,0 +1,142 @@
+source	role	when	rule	status	declaration	note
+9113:section-1	all	说明设计动机	多路复用、字段压缩和二进制分帧旨在降低开销	context	HFH2Frames.project	project示意从交错序列中选取单流，引言未规定性能下限
+9113:section-2	client	建立HTTP/2连接	客户端是发起TCP连接的一方	checked	HFH2StartCompletion.client_opens	两个分支的首个 TCP 建连动作均由客户端发起
+9113:section-2	peer	复用请求响应	每次交换关联独立的流	checked	HFH2Message.exchange	exchange检查fresh并用同一编号投影两个方向
+9113:section-2	server	选择推送	通过PUSH_PROMISE合成请求并在另一流上响应	checked	HFH2StartCompletion.promise_pair	合成请求验证承诺字段，父流和承诺流不同，实际响应按承诺流投影
+9113:section-2.1	all	阅读规范	按启动、分帧与流、帧与错误、HTTP映射理解章节	context	HFH2DetailStack.from_preface	from_preface贯穿多层，目录本身无独立行为要求
+9113:section-2.2	peer	编解码无符号数	按网络字节序高位在前	checked	HFH2Control.u32	u32经u24和u16逐次左移八位并加下一字节，stream_id再清除最高位
+9113:section-2.2	intermediary	解释角色及大写规范词	中介逐跳兼任客户端和服务器，规范词仅全大写适用	context	HFH2Control.u16	数值定义只对应本节的字节序约定，术语用于解读其余各节
+9113:section-3	client	选择协议方案	http依赖带外先验知识，https通过TLS协商，URI本身不指示支持情况	checked	HFH2StartCompletion.scheme_policy	URI 还原源站，明文要求先验知识，TLS 要求 h2 且排除 h2c，两种分支有双向条件
+9113:section-3	client	确定连接端口	沿用HTTP/1.1的http与https默认端口	checked	HFResource.default_port_agrees	共用方案映射和HTTP/1.1默认端口，http为80，https为443。
+9113:section-3.1	peer	TLS中标识HTTP/2	使用字节68、32（十六进制）表示h2	checked	HFH2Control.tls_h2_only	negotiated要求列表包含该两字节且选择值相同
+9113:section-3.1	peer	识别旧升级方式	h2c升级令牌和HTTP2-Settings字段已弃用	checked	HFH2DetailCodes.removed_upgrade	removed_upgrade逐项核对两个Obsoleted条目和仍有效的h2
+9113:section-3.2	client	通过TLS启动HTTP/2	使用ALPN协商h2	checked	HFH2EnvelopeTLS.basic	basic要求TLS分支的negotiated，约束提供和选择的协议标识
+9113:section-3.2-2#1	client	提供ALPN协议	不得发送h2c	checked	HFH2Control.tls_h2_only	tls_h2_only排除整个offers列表含h2c
+9113:section-3.2-2#1	server	选择ALPN协议	不得选择h2c	checked	HFH2Control.tls_h2_only	结论直接排除result等于h2c
+9113:section-3.2-3#1	client	TLS协商完成	必须发送客户端前言	checked	HFH2StartCompletion.tls_writes	协商成功后客户端输出魔串和空 SETTINGS，任意尾串可由对端读回
+9113:section-3.2-3#1	server	TLS协商完成	必须发送服务器前言	checked	HFH2StartCompletion.tls_writes	同一成功分支要求服务端输出空 SETTINGS，任意尾串可由对端读回
+9113:section-3.3	client	明文TCP直连	已知服务器支持时可直接使用HTTP/2	checked	HFH2Control.negotiated	Clear分支要求known，知识依据由调用方提供
+9113:section-3.3	server	明文连接识别	由客户端前言识别HTTP/2	checked	HFH2StartCompletion.clear_reply	明文识别成功当且仅当客户端魔串与首个非 ACK 的 SETTINGS 解析成功
+9113:section-3.3-2#1	peer	TLS连接即使有先验知识	仍须在TLS中协商	checked	HFH2Control.negotiated	TLS分支无known捷径，必须提供并选中h2
+9113:section-3.3-3#1	server	明文直连	必须发服务器前言	checked	HFH2StartCompletion.clear_reply	明文服务器识别后输出自己的空 SETTINGS 前言，失败或等待时不进入该路径
+9113:section-3.4	client	发首批应用数据	先发指定24字节魔串再发初始设置	checked	HFH2Control.preface_exact	preface_exact从成功前言读取得到以prefix开头，Client展开为含四对CRLF的magic
+9113:section-3.4	client	自身前言发出后	可立即发其他帧，收到服务器设置后遵守新值	checked	HFH2Effects.early_then_adjust	客户端前言后可先写，收到服务器前言后续写按有序应用后的六项设置约束，字段节大小保留建议语义
+9113:section-3.4-4#1	client	发送前言魔串后	必须紧接SETTINGS帧	checked	HFH2Control.preface_exact	preface_exact要求紧随prefix的输入读出Settings而非Ack
+9113:section-3.4-4#2	client	选择初始设置	可发送空SETTINGS	checked	HFH2Control.empty_allowed	empty_allowed对任意后缀读出空列表并保留后缀
+9113:section-3.4-6#1	server	发送首帧	必须是可为空的SETTINGS	checked	HFH2Control.preface_exact	服务器prefix为空，成功条件要求从首字节解析Settings且不要求列表非空
+9113:section-3.4-7#1	peer	已发自身前言再收到对端初始设置	必须确认该帧	checked	HFH2ControlSync.settings_now	started时settings_now要求输出单个Ack并应用设置
+9113:section-3.4-7#1	peer	先收到对端初始设置	确认须在自身前言之后	checked	HFH2ControlSync.preface_cross	Adopt累加deferred，Outgoing在Settings后输出相应次数Ack，preface_cross演示交叉次序
+9113:section-3.4-9#1	peer	收到非法前言	必须按连接PROTOCOL_ERROR处理	checked	HFH2StartCompletion.invalid_opening	前言层将每种解析失败含底层帧长错误统一映射为连接 PROTOCOL_ERROR，等待分支除外
+9113:section-3.4-9#2	peer	非法前言	可省略GOAWAY	checked	HFH2Control.goaway_optional	goaway_optional对Protocol给出发送与不发送两种许可
+9113:section-4	peer	连接建立后	可逐帧交换数据	checked	HFH2Envelope.extract	extract从九字节头后取指定长度载荷并保留后缀，输入不足返回Incomplete
+9113:section-4.1	recipient	读取九字节帧头	依次取24位长度、8位类型、8位标志、保留位及31位流号	checked	HFH2Envelope.receive_header	receive_header按字节位置取值，长度只解读前三字节
+9113:section-4.1	sender	组装帧头	长度只计载荷，零号保留给连接级帧	checked	HFH2StartCompletion.roundtrip	合规头约束流号与实际载荷长度，任意后缀可从整个九字节头加载荷后原样取回
+9113:section-4.1-4.2.1#1	sender	对端未提高上限	不得发送超过16384字节的载荷	checked	HFH2Envelope.send_header	no_unannounced_large对默认max_frame推出u24不超过16384，其他值按传入limit检查
+9113:section-4.1-4.4.1#1	recipient	字段块之外收到未知类型	必须忽略并丢弃	checked	HFH2StateErrors.unknown_idle	unsupported将大于9的类型映为Other，unknown_idle保持上下文，仅产生Management
+9113:section-4.1-4.6.2#1	recipient	收帧	必须忽略该类型未定义的标志	checked	HFH2Envelope.receive_header	receive_header按类型与mask逐位相与，未列类型掩码为零
+9113:section-4.1-4.6.2#2	sender	发帧	必须将未用标志清零	checked	HFH2Envelope.sender_bits	sender_bits要求掩码后的值仍等于发送值
+9113:section-4.1-4.8.1#1	sender	编码流号	保留位必须为零	checked	HFH2Envelope.sender_bits	首字节u8值小于128
+9113:section-4.1-4.8.1#2	recipient	解码流号	必须忽略保留位	checked	HFH2Envelope.ignore_reserved	示例比较置位和未置位结果，底层stream_id取模2的31次方，对任意首字节均屏蔽最高位
+9113:section-4.2	peer	通告和使用最大载荷	上限介于16384和16777215之间，允许小帧	checked	HFH2StartCompletion.advertised_range	设置值可应用当且仅当在法定范围内，区间以下的小载荷按类型检查
+9113:section-4.2-2#1	recipient	接收不超过16384字节载荷及另计的九字节头	必须具备接收并最低限度处理能力	checked	HFH2StartCompletion.receive_minimum	九字节头及不超过最低上限的合法载荷可完整进入逐帧处理日志，任意后缀继续处理至等待或错误
+9113:section-4.2-4#1	recipient	合法流号但载荷超过通告上限	必须发送FRAME_SIZE_ERROR	checked	HFH2StartCompletion.size_report	流号合法时超长直接输出相应范围的 FRAME_SIZE_ERROR，连接错先 GOAWAY 后关闭
+9113:section-4.2-4#1	recipient	类型长度越界或必需数据不足	必须发送FRAME_SIZE_ERROR	checked	HFH2Effects.size_first	帧头宽度错按范围输出，剥离填充后优先级或承诺标识不足也发送连接 FRAME_SIZE_ERROR
+9113:section-4.2-4#2	recipient	长度错误可能改变连接状态	必须作为连接错误，包括字段块、SETTINGS及零号流	checked	HFH2Envelope.block_size_scope	block_size_scope逐一覆盖类型1、5、9、4和任意零号流
+9113:section-4.3	sender	形成字段块	每块表示单个字段节，首部含伪字段，临时响应和承诺请求不得另带尾部	checked	HFH2StartCompletion.group_wire	每块仅一个字段事件并检查控制数据和伪字段布局，临时响应和承诺请求没有后续尾部
+9113:section-4.3	recipient	重组字段块	HEADERS或PUSH_PROMISE起始，按序拼接同流CONTINUATION，末帧END_HEADERS	checked	HFH2Frames.run	step累接片段并仅在last时解码，一个完整块产生一个Fields事件
+9113:section-4.3-10#1	sender	分片传送单个字段块	必须连续发送，禁止插入其他类型或其他流的帧	checked	HFH2StartCompletion.sender_fragments	任意数量中间片只生成同流 CONTINUATION，最后一片结束后恰好解码一次
+9113:section-4.3-11#1	recipient	即使准备丢弃字段块	仍须重组和解压，否则连接COMPRESSION_ERROR	checked	HFH2Frames.block	block在last时无跳过分支，必须解码并更新上下文或报连接错误
+9113:section-4.3-12#1	recipient	字段块解码失败	必须作连接COMPRESSION_ERROR	checked	HFH2Frames.decompression_required	decompression_required将完整块decode返回None映到ConnectionError CompressionError
+9113:section-4.3.1	peer	同连接不同流压缩	同向共享上下文，两个方向独立	checked	HFH2DetailFlow.carry_across_streams	carry_across_streams将一次解码的结果传给另一流，apply_block保留反向状态
+9113:section-4.3.1	peer	连接初建	双端编码和解码动态表初始大小均为4096字节	checked	HFH2Hop.start_capacity	两个方向的初始上下文和默认设置同为4096。
+9113:section-4.3.1	encoder	选择动态表大小	解码方以SETTINGS_HEADER_TABLE_SIZE设上限，确认后生效，编码方可在界内更新	checked	HFH2StartCompletion.encoding_bounds	实际编码块中的所有表更新受对端生效上限约束，对端确认同一快照后校验结果一致
+9113:section-4.3.1-4#1	encoder	已确认上限低于当前表容量	下一字段块必须以不超过新上限的大小更新开始	checked	HFH2StartCompletion.sent_shrink	应用设置后按序输出 ACK 与下一块，收缩时首字节须为表更新且其整数不超过新限
+9113:section-4.3.1-4#2	decoder	确认收缩后下一块缺少合规首更新	必须作连接COMPRESSION_ERROR	checked	HFH2StartCompletion.bad_shrink	在 FIFO 确认后，下一整块若缺少合规首更新则帧处理返回连接 COMPRESSION_ERROR
+9113:section-5	peer	同连接交错多流	端点可独立创建、双向使用和关闭流	checked	HFH2State.history	history逐步选择方向和编号，transition按本端视图更新各流
+9113:section-5	recipient	接收交错帧	按接收顺序处理，尤其保持HEADERS与DATA顺序	checked	HFH2StartCompletion.log_order	逐帧日志和原接收关系双向等价，含管理帧的输入顺序与输出事件先后均保留
+9113:section-5.1	peer	空闲流首个HEADERS	客户端发、服务器收时先打开再处理END_STREAM	checked	HFH2State.advance	advance按initiator选Client，ending作用于Open，续帧无独立迁移
+9113:section-5.1	peer	服务器在另一流承诺推送	服务器本地保留、客户端远端保留被承诺流	checked	HFH2StartCompletion.reserve_both	父流状态和新流号分别验证，两端流表实际更新为本地保留及远端保留
+9113:section-5.1	peer	保留流启用或取消	本地保留发首部后远端半闭，远端保留收首部后本地半闭，任一方复位释放保留	checked	HFH2State.advance	两个保留分支先进入对应半闭再应用ending，Reset直达Closed
+9113:section-5.1	peer	开放流收发END_STREAM	发送进入本地半闭，接收进入远端半闭，另一方向结束或复位即关闭	checked	HFH2State.advance	close_end分别处理方向，Reset对开放和半闭均返回Closed
+9113:section-5.1	peer	本地半闭	只可发WINDOW_UPDATE、PRIORITY、RST_STREAM，仍可收对端数据和首部	checked	HFH2State.advance	advance禁止本地方向Headers和Data，允许Remote的这两类操作
+9113:section-5.1	recipient	本地半闭	可忽略迟到的窗口更新，继续接收受控数据时需提供信用	checked	HFH2StartCompletion.accept_half	接收方向可忽略迟到授信，仍可本地提供流信用，授信后按两级余额接收后续 DATA
+9113:section-5.1	sender	开放或远端半闭	发送仍遵守流窗口，远端半闭可停止维护接收窗口	checked	HFH2StartCompletion.live_data	开放或远端半闭仍受发送端两级余额限制，发送时无须读取反向窗口
+9113:section-5.1	peer	进入关闭状态	不再重新开放	checked	HFH2State.closed_terminal	closed_terminal量化任意后续单步及流号，已关闭视图保持Closed
+9113:section-5.1	recipient	关闭信号尚在途中	允许到达的WINDOW_UPDATE和RST_STREAM	checked	HFH2StartCompletion.flexible_late	无确认且可能在途时 WINDOW_UPDATE 与 RST_STREAM 可接收并丢弃
+9113:section-5.1	recipient	流状态规则遇到未知类型	不得单因未知语义判状态错误	checked	HFH2StateErrors.unknown_idle	未知类型在块外按管理事件跳过，块内仍受连续性约束。
+9113:section-5.1-7.2.4#1	recipient	空闲流上收到已定义的非HEADERS、非PRIORITY帧	必须报连接PROTOCOL_ERROR	checked	HFH2StateErrors.bad_idle	bad_idle排除Reserve操作，它表示在另一流上承诺该编号
+9113:section-5.1-7.2.4#2	client	服务器发起的空闲流收到HEADERS	必须报连接PROTOCOL_ERROR	checked	HFH2StateErrors.no_idle_server_headers	no_idle_server_headers对两种END_STREAM值均成立
+9113:section-5.1-7.4.4#1	sender	本地保留	只能发HEADERS、RST_STREAM或PRIORITY	checked	HFH2State.reserved_local_send	reserved_local_send穷举成功操作
+9113:section-5.1-7.4.5#1	recipient	本地保留	可收PRIORITY或WINDOW_UPDATE	checked	HFH2State.advance	advance两种Remote操作均保持ReservedLocal
+9113:section-5.1-7.4.5#2	recipient	本地保留收到除复位、优先级、窗口更新外的已定义操作	必须报连接PROTOCOL_ERROR	checked	HFH2StateErrors.reserved_local_error	reserved_local_error逐一排除三类后推出连接故障
+9113:section-5.1-7.6.4#1	sender	远端保留	只能发复位、窗口更新或优先级帧	checked	HFH2State.reserved_remote_send	reserved_remote_send将成功操作限制为这三类
+9113:section-5.1-7.6.5#1	recipient	远端保留收到除HEADERS、复位、优先级外的已定义操作	必须报连接PROTOCOL_ERROR	checked	HFH2StateErrors.reserved_remote_error	reserved_remote_error排除所有Headers及另外两类例外
+9113:section-5.1-7.12.2#1	recipient	远端半闭收到除窗口更新、优先级、复位外的已定义操作	必须报流级STREAM_CLOSED	checked	HFH2StateErrors.after_remote_end	after_remote_end给出Stream作用域和StreamClosed码
+9113:section-5.1-7.14.3#1	sender	已关闭流常规发送	除PRIORITY外不得发帧	checked	HFH2State.closed_send	closed_send要求操作为Priority且仍关闭，重复复位特例另见5.4.2
+9113:section-5.1-7.14.3#2	recipient	已关闭且排除在途例外	收到非PRIORITY帧可报连接STREAM_CLOSED	checked	HFH2StartCompletion.closed_choices	排除复位在途例外后，非 PRIORITY 可选连接 STREAM_CLOSED，条件双向核对
+9113:section-5.1-7.14.5#1	recipient	开放或本地半闭时发复位后收到可能在途帧	必须最低限度处理再丢弃	checked	HFH2Effects.flight_state	开放或本地半闭复位记录任意已排队序列，成功处理按序保留实际解码和连接效果且不向应用交付
+9113:section-5.1-7.14.5#1	recipient	复位后迟到HEADERS或PUSH_PROMISE	更新压缩状态，承诺还须令目标流远端保留	checked	HFH2StartCompletion.discarded_headers	对完成的字段块更新实际 HPACK 上下文，承诺另写目标流表为远端保留
+9113:section-5.1-7.14.5#1	recipient	复位后迟到DATA	载荷仍计入连接窗口	checked	HFH2StartCompletion.discarded_data	迟到 DATA 即使丢弃也按含填充载荷扣连接余额，流信用不再扣减
+9113:section-5.1-7.14.6#1	recipient	有信号证明对端已见关闭	收到非PRIORITY可报连接PROTOCOL_ERROR	checked	HFH2Effects.ack_after_reset	统一历史中排空旧 ACK 后在复位之后发送设置，收到对应确认可将随后非 PRIORITY 归为连接协议错误
+9113:section-5.1-7.14.6#2	recipient	判断对端已见关闭	不应依靠定时器	checked	HFH2StateErrors.timer_evidence	timer_evidence规定使用计时器必须有偏离理由
+9113:section-5.1-8#1	recipient	无更具体规则且状态未明许已知帧	应报连接PROTOCOL_ERROR	checked	HFH2StartCompletion.unlisted_frame	排除已关闭与远端半闭的专用规则后，接收端未定义迁移当且仅当报连接 PROTOCOL_ERROR
+9113:section-5.1-8#1	peer	任意流状态	PRIORITY均可收发且不改变状态	checked	HFH2State.priority_anywhere	priority_anywhere对任意方向和状态返回原值
+9113:section-5.1.1	peer	选取流号	使用非零31位无符号整数，零供连接控制	checked	HFH2State.proper	proper要求in_range为1至2147483647并核对所有者
+9113:section-5.1.1	peer	新开或保留较高编号	同发起方更小的空闲流立即关闭	checked	HFH2State.skipped	skipped在allocate成立时证明同owner且较小的Idle写成Closed
+9113:section-5.1.1	client	编号用尽	可另建连接承载新流	checked	HFH2Recovery.fresh_client	当前编号空间耗尽时可新建连接，在空记录中从1开始。
+9113:section-5.1.1	server	编号用尽	可发GOAWAY促使客户端新建连接	checked	HFH2Recovery.invite_stops	服务端可发真实的GOAWAY促使对端停止新开流。
+9113:section-5.1.1-1#1	client	发起流	必须用奇数	checked	HFH2State.odd_client	odd_client由proper推出Nat.Odd
+9113:section-5.1.1-1#2	server	发起流	必须用偶数	checked	HFH2State.even_server	even_server由proper推出Nat.Even
+9113:section-5.1.1-2#1	peer	HEADERS开流或PUSH_PROMISE保留流	必须大于同端先前所有开放或保留编号，不能复用	checked	HFH2State.next_id	next_id对seen中同owner逐一严格比较，history_unique保证从空表出发无重复
+9113:section-5.1.1-2#2	recipient	新开或保留操作的流号不合法	必须报连接PROTOCOL_ERROR	checked	HFH2StateErrors.unexpected	unexpected的WrongIdentifier在可迁移但identifier不成立时给出此错，关闭流另走迟到规则
+9113:section-5.1.2	peer	计算并发流数	分发起端统计开放和两种半闭，排除保留流	checked	HFH2State.count_for	count_for按奇偶筛选seen再检查active_state
+9113:section-5.1.2	peer	通告并发限制	限制只约束收到该设置的一方	checked	HFH2StartCompletion.after_concurrency	对端设置迁移写入本地快照，只有本方发起的新激活按自身活动数受其约束
+9113:section-5.1.2	peer	下调上限低于现有活动数	可关闭超额流或等其完成	checked	HFH2StartCompletion.reduced_cap	满额或超限时禁止新激活，已有流可复位或继续至半闭后自然结束
+9113:section-5.1.2-3#1	sender	激活流	必须遵守对端并发上限	checked	HFH2State.no_over_limit	no_over_limit对进入活动态要求may_start，有限上限下要求原计数严格小于限制
+9113:section-5.1.2-3#1	sender	HEADERS自带END_STREAM且随即关闭	仍须检查中间激活时的并发上限	checked	HFH2Audit.opening_limit	opening_limit以Headers假定不结束来核对临时活动态
+9113:section-5.1.2-3#2	recipient	收到HEADERS使活动流超限	必须报流级PROTOCOL_ERROR或REFUSED_STREAM	checked	HFH2StateErrors.over_limit_choice	over_limit_choice对合法编号和空间不足给出两种流故障
+9113:section-5.1.2-3#2	client	远端保留流首部立即结束且超限	短暂超限仍须报两种流错误之一	checked	HFH2Audit.instant_overflow	instant_overflow在Headers真且服务器无名额时推出两种unexpected
+9113:section-5.2	peer	同一连接多路复用	同时按连接和单流实施流控	checked	HFH2StateFlow.may_send	may_send将total和目标流credit同时交给allowed_data
+9113:section-5.2.1	peer	单跳单方向流控	每跳各方向独立，WINDOW_UPDATE分别授信	checked	HFH2StartCompletion.isolated_grant	按跳号和方向索引两级窗口，授信只影响相应索引，另一方向和其他跳保持不变
+9113:section-5.2.1	sender	新连接及新流	两级初始窗口均为65535字节	checked	HFH2StartCompletion.initial_charge	每跳和方向的初始连接与流窗口均为 65535，首次 DATA 后分别扣除完整载荷
+9113:section-5.2.1	sender	区分帧种类	仅DATA消耗信用，控制帧不受窗口阻塞	checked	HFH2StartCompletion.control_free	非 DATA 不查余额且保持信用，DATA 使用两级授信约束
+9113:section-5.2.1-2.3#1	recipient	选择单流信用	可在合法范围内自行增加流窗口	checked	HFH2StateFlow.arbitrary_credit	arbitrary_credit允许任意正增量且结果不超过上界
+9113:section-5.2.1-2.3#1	recipient	选择连接信用	可自行设置合法连接窗口	checked	HFH2StartCompletion.any_connection_credit	连接级任意正增量只要处于法定范围且加后不溢出就授信，流级余额保持
+9113:section-5.2.1-2.3#2	sender	发送非空DATA，即使本端关闭接收流控	仍必须遵守对端流与连接窗口	checked	HFH2StateFlow.sender_observes	sender_observes将完整载荷字节数同时限制在两级余额内
+9113:section-5.2.2	recipient	希望实际关闭自身接收流控	可维持两级窗口为2147483647	checked	HFH2DetailFlow.replenish	replenish从Maximal扣减后分别更新连接和流，恢复两个最大值
+9113:section-5.2.2-4#1	peer	TCP接收缓冲区有可用数据	必须立即读取并处理HTTP/2帧	checked	HFH2Effects.no_delay	缓冲和到达字节在同一离散时刻顺序处理至等待或致命错误，WINDOW_UPDATE 更新后的状态直接用于下一帧
+9113:section-5.2.3	recipient	评估窗口对吞吐的影响	可用窗口应大于带宽时延积，及时更新并平衡资源风险	checked	HFH2Effects.balanced	当次消费归还两级授信，证明剩余缓冲与信用之和满足预算，刻画更新后两级窗口超过带宽时延积的充要条件
+9113:section-5.3	peer	分配带宽和计算资源	上下文和客户端提示可能改善调度性能	context	HFH2DetailFlow.Schedule	Schedule列出调度选择，本节未规定具体算法
+9113:section-5.3.1	peer	回顾RFC7540	优先级信号复杂且各方采用不一	context	HFH2DetailFlow.scheduling_choices	scheduling_choices示意可用旧提示或上下文，历史评价不构成行为要求
+9113:section-5.3.2	peer	仍需传递优先级时	旧方案已弃用，鼓励替代机制，缺少更好信息时仍可采用旧提示	checked	HFH2StartCompletion.alternatives	推荐可用替代机制，无更佳信息且收到旧信号时允许旧提示
+9113:section-5.3.2-5#1	server	没有优先级信号	应用其他上下文确定请求优先级	checked	HFH2StateErrors.priority_policy	priority_policy要求absent时有context或偏离理由
+9113:section-5.3.2-5#2	server	完全没有信号	可推断客户端未实现优先级功能	checked	HFH2StateErrors.absence_freedom	absence_freedom在相同条件下允许NoInference和NoSupport
+9113:section-5.4	peer	分类帧错误	区分单流与连接错误	checked	HFH2StateErrors.report	report按by_scope分别筛选两类错误
+9113:section-5.4-4#1	peer	单帧触发多个故障	可发现多个错误	checked	HFH2StateErrors.report	report以列表表示detected且不限制输入长度
+9113:section-5.4-4#2	peer	单帧处理结果	应至多各报告一个流错误和连接错误	checked	HFH2StateErrors.report	两个by_scope列表长度各至多一，例外需要justified
+9113:section-5.4-5#1	peer	同流曾报告错误	首次报告后阻止新错误报告	checked	HFH2StateErrors.one_stream_report	one_stream_report对prior为Some强制new为None
+9113:section-5.4-5#1	peer	多次GOAWAY	除优雅关闭期间出错外应只报告一种连接错误	checked	HFH2StartCompletion.single_error	正常关闭阶段所有先前 GOAWAY 只能含同一错误码，优雅关闭可例外
+9113:section-5.4-5#2	peer	优雅关闭期间新出错	可在NO_ERROR后补发携新码的GOAWAY	checked	HFH2StartCompletion.graceful_end	优雅关闭 NO_ERROR 之后允许补发带新错误码且边界不增的 GOAWAY，再关闭 TCP
+9113:section-5.4-6#1	peer	发现多个不同故障	可选择报告其中之一，仍须满足连接错误约束	checked	HFH2StateErrors.report	report要求输出有来源且检测非空时输出非空，没有逐一上报要求
+9113:section-5.4-6#2	peer	单帧导致连接错误	必须报告连接错误	checked	HFH2StartCompletion.actual_connection	存在连接错误时从当前检测列表中选择实际连接级原因并输出 GOAWAY，不用升级流错代替
+9113:section-5.4-6#3	peer	选择错误码	可用适用码，通用PROTOCOL_ERROR或INTERNAL_ERROR可替换特定码	checked	HFH2StateErrors.generic_error	generic_error演示连接故障替换，covers的码条件同样适用于流故障
+9113:section-5.4.1	peer	错误阻断帧处理或破坏连接状态	应归为连接错误	checked	HFH2StartCompletion.breaks_connection	阻断处理或破坏状态均使分类为连接级，并校验无两者时保留原有流级分类
+9113:section-5.4.1-2#1	peer	遇到连接错误	应先发含最后成功接收对端流号和错误码的GOAWAY	checked	HFH2StartCompletion.exit_sequence	对端已成功处理流号的最大值充当边界，无流则零，实际原因写入 GOAWAY 并证明更高流未处理
+9113:section-5.4.1-2#2	peer	已为错误发送GOAWAY	必须随后关闭TCP连接	checked	HFH2StartCompletion.exit_sequence	错误 GOAWAY 的下一动作是关闭 TCP
+9113:section-5.4.1-4#1	peer	遇到流错误	可升级为连接错误	checked	HFH2StateErrors.can_escalate	can_escalate对任意码保留原码并提升作用域
+9113:section-5.4.1-4#2	peer	主动结束连接且条件允许	应发送GOAWAY	checked	HFH2StateErrors.connection_end	connection_end在possible时要求goaway为真或有偏离理由
+9113:section-5.4.2	peer	检测到流错误且不升级	发送带故障流号和错误码的RST_STREAM	checked	HFH2Recovery.reset_valid	流级报告使用非零故障流号、类型3及四字节错误码；复位不回送复位。
+9113:section-5.4.2	sender	发送RST_STREAM之后	常规发送就此结束	checked	HFH2StartCompletion.reset_rules	本地复位迁至已关闭，正常发送只允许 PRIORITY，额外复位受独立的迟到条件限制
+9113:section-5.4.2-3#1	recipient	已发复位但对端帧已发送或排队	必须能接收，可忽略但须保留连接状态影响	checked	HFH2Effects.ready_case	任意已排队本流帧有处理结果，迟到控制仍查分片交错，承诺更新表和保留状态，DATA 计连接余额
+9113:section-5.4.2-4#1	sender	同流已发过复位	通常不应再发	checked	HFH2StateErrors.reset_permitted	reset_permitted要求超时迟到条件或偏离理由，且禁止回应复位
+9113:section-5.4.2-4#2	sender	已关闭流超过一个往返时间又收到帧	可追加复位	checked	HFH2StartCompletion.reset_rules	已关闭且距关闭严格超过一个往返时间时允许对非复位帧追加复位
+9113:section-5.4.2-5#1	sender	收到RST_STREAM	不得以RST_STREAM响应	checked	HFH2StateErrors.no_loop	no_loop排除Reset触发的任何复位许可，包括迟到例外
+9113:section-5.4.3	peer	TCP关闭或复位且流仍开放或半闭	受影响的流不能自动重试	checked	HFH2Recovery.interrupted_stream	开放或半闭流单凭TCP中断没有自动重试依据，另有未处理证明时另论。
+9113:section-5.5	peer	扩展帧类型、设置或错误码	扩展仅在单连接内生效，安全的新增元素可无需预协商	checked	HFH2StartCompletion.no_cross_connection	对本连接按扩展编号验证肯定信号，纯新增帧类型、设置键和错误码可无信号
+9113:section-5.5-4#1	recipient	收到未知设置	必须忽略该项	checked	HFH2ControlSettings.skip_unsupported	skip_unsupported证明删除任意位置编号不在1至6中的设置不改变apply_all
+9113:section-5.5-4#1	recipient	收到未知或不支持的其他可扩展值	必须忽略	checked	HFH2StartCompletion.ignore_other	通用值查找对未登记或已登记但未支持的值均忽略，未知错误码可按忽略策略解释
+9113:section-5.5-4#2	recipient	字段块外收到未知或不支持的帧类型	必须丢弃	checked	HFH2StateErrors.unknown_idle	unknown_idle对Other保留上下文和空等待状态，只产生Management
+9113:section-5.5-4#3	recipient	字段块中途插入扩展帧	必须报连接PROTOCOL_ERROR	checked	HFH2StateErrors.unknown_mid_block	unknown_mid_block在存在pending时直接返回ConnectionError ProtocolError
+9113:section-5.5-5#1	extension	设计协议扩展	应避免改动既有或无扩展机制的元素，包括帧布局、消息组合和伪字段	checked	HFH2StartCompletion.prior_agreement	布局、消息组合、伪字段和既有状态等变更均要求偏离理由和正面信号
+9113:section-5.5-6#1	peer	扩展改变既有协议元素或状态	必须在使用之前协商	checked	HFH2Effects.coordinated	双方同连接同编号肯定信号早于共同生效点，两方向在生效后才允许变更
+9113:section-5.5-7#1	extension	用设置协商扩展	必须定义初始值使扩展默认禁用	checked	HFH2StateErrors.extension	extension将setting蕴含disabled列为独立必要条件

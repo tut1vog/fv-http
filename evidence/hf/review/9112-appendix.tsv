@@ -1,0 +1,25 @@
+source	role	when	rule	status	declaration	note
+9112:section-appendix.a	sender	生成请求行或状态行	起始行分别检查方法、目标、版本或版本、状态和原因短语	checked	HFH1DetailEnvelope.start	两个构造分支均验证字节语法，状态行保留第二个空格
+9112:section-appendix.a	sender	生成普通消息	按字段行编码，空行后接定界规则允许的主体	checked	HFH1Sections.fields_then_body	序列化字段与空行后，按对应定界关系读取正文并保留后缀。
+9112:section-appendix.b	gateway	跨 HTTP 和 MIME 传递	仅在对应方向适用下列转换	context	HFH1DetailMime.outgoing	本节概述差异，不能把邮件限制施加于普通 HTTP
+9112:section-appendix.b.1	sender	声明 MIME-Version	可省略，出现时限一个且消息须符合声明的 MIME 版本	checked	HFH1DetailMime.claimed	要求单值及外部 conforms 对同一字段集和内容成立
+9112:section-appendix.b.1	gateway	向严格 MIME 环境导出	可行时保证完整 MIME 符合性	checked	HFH1MimeDate.exporting	即使没有版本声明也需在可行时满足外部版本及格式契约
+9112:section-appendix.b.2	gateway	导出文本至严格 MIME	应按字符集处理换行并规范为 CRLF	checked	HFH1DetailMime.normalizes	字符集转换由外部提供，canonical 处理转换后的 CR、LF、CRLF，保留例外理由
+9112:section-appendix.b.3	gateway	将带 Date 的外部消息引入 HTTP	宜保留合法的同一时刻，否则用 HTTP 日期改写	checked	HFH1MimeDate.incoming_at	源时间由外部日历提供，保留旧式日期用完整接收时刻解释，改写须满足 DateWritten，建议可有理由偏离
+9112:section-appendix.b.4	gateway	导出带 Content-Encoding 的表示	宜改变媒体类型或解码再转发	checked	HFH1DetailMime.outgoing	内容解码或 retype 并改变 Content-Type，保留建议例外
+9112:section-appendix.b.5	gateway	MIME 响应交给 HTTP 客户端	去除 MIME 传输编码字段并恢复数据	checked	HFH1DetailMime.stripped	目标字段值列表为空，实际变换由 mime_decode 给出
+9112:section-appendix.b.5	gateway	向 MIME 发送数据	满足目标传输限制，有益时宜转换并标明编码	checked	HFH1DetailMime.outgoing	safe_transport 不可豁免，benefits 与 protect 由目标协议提供
+9112:section-appendix.b.6	relay	通过 HTTP 传输 MHTML	内容保持不变，内部行长和折行仍按 MHTML 规则处理	checked	HFH1DetailMime.mhtml_transparent	外部 mime_rules 约束内容，接收值与原值相同
+9112:section-appendix.c	reader	查阅版本差异	变更摘要按各分节复核	context	HFH1CoverageSyntax.CrAction	不将历史建议升级为强制接收策略
+9112:section-appendix.c.1	server	使用按名称区分的虚拟主机	宜禁用 HTTP/0.9	checked	HFH1DetailTransport.historical	这是可选的兼容建议策略，不能用作 1.x 请求判定的强制条件
+9112:section-appendix.c.2	reader	迁移 HTTP/1.0	分节说明 Host、连接和传输编码差异	context	HFPersist.Persists	历史材料没有单独的消息生成规则
+9112:section-appendix.c.2.1	server	接收 HTTP/1.1 请求	缺 Host 时报错，绝对形式目标优先	checked	HFH1CoverageWire.host_400	严格头部的 Host 错误进入 Must400，absolute_inbound 独立检查路由优先级
+9112:section-appendix.c.2.1	client	生成 HTTP/1.1 请求	应依据目标生成单一 Host	checked	HFH1CoverageWire.HostFrom	按目标的主机端口生成，无权威部分时给出空值
+9112:section-appendix.c.2.2	client	考虑兼容旧连接协商	不鼓励 Proxy-Connection，经代理不宜启用旧式 keep-alive，使用时注意挂起并停止	checked	HFH1DetailTransport.legacy_advice	建议策略要求监控，已挂起时不再使用，强制代理规则另查正文
+9112:section-appendix.c.2.3	gateway	向 MIME 转发 HTTP 消息	须先解开 HTTP 传输编码	checked	HFH1DetailMime.transport_removed	同一 outgoing 见证要求 hop 解码并去除 Transfer-Encoding
+9112:section-appendix.c.3	reader	对照旧版差异	按新版正文复核 CR、目标、编码及分块行为	context	HFH1CoverageSyntax.bare_never_passes	变更摘要不替代正文，绝对形式优先的更正见 EID8284
+9112:EID7214	parser	十六进制块大小	保留大小写均合法的规则	checked	HFErrata.hex_casing	被拒建议不改变 Grammar.HEXDIG 的两个字母区间
+9112:EID7633	parser	块分隔符	不把普通行的宽松建议直接改成分块语法规则	checked	HFDecode.Chunks	建议被拒，按分块条款单独检查
+9112:EID7744	parser	语法引用 obs-text	使用 0x80 到 0xff	checked	HFErrata.obs_boundaries	核准的是引用位置修正，Grammar.obs_text 取整个区间
+9112:EID8284	recipient	按绝对形式重建目标	以请求目标为准	checked	HFErrata.absolute_priority	核准更正补入变更摘要，结论直接解析请求目标
+9112:EID9284	server	HTTP/1.1 缺 Host	保留缺字段时的错误要求	checked	HFErrata.missing_host	被拒的默认回退提案不覆盖错误规则

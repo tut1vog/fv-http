@@ -17,8 +17,8 @@
       decide.  What RFC 9112 §3, RFC 9110 §5.4 and §15.5.14 do decide is
       that the object exists: [LimitBasis] is that necessary condition,
       not a sufficient one.  414: the request-target has begun after a
-      method that is fixed ([Basis414]); 431: the request line is in and a
-      field line has begun ([Basis431]); 413: the request line is in
+      method that is fixed ([Basis414]); 431 (RFC 6585 §5): the request line
+      is in and a field line has begun ([Basis431]); 413: the request line is in
       ([Basis413]).  [LimitsOk] asks every limit to rest on its object.
       The minimal request line a recipient supports (RFC 9112 §3,
       RECOMMENDED: 8000 octets) is about the request line, not the

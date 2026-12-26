@@ -313,7 +313,7 @@ Proof.
     + split; [apply C; repeat constructor|]. intros _. split; apply L; repeat constructor.
     + intros o x K [<-|[]]. injection K as <-. reflexivity.
     + discriminate.
-    + intros v [<-|[]]. exists (f41_at 2), (f41_at 1). split; [reflexivity|]. split; [reflexivity|]. split; [apply C; repeat constructor|]. symmetry. apply Nat.min_r. apply L. repeat constructor.
+    + intros v [<-|[]]. exists (f41_at 2), (f41_at 1). split; [reflexivity|]. split; [reflexivity|]. split; [apply C; repeat constructor|]. reflexivity.
     + apply le_n.
     + discriminate.
 Qed.
