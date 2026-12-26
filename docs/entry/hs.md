@@ -229,7 +229,7 @@
 <!-- entry results-main 1296 -->
 ### HS-IV-S 第二批：读取位置就是组的起点
 
-见 [`hs-iv-s-start-v1.md`](hs-iv-s-start-v1.md)。`theories/HSStart.v` 兑现 HS-F177 指出的那个前提：客户端从响应自己的起点开始读。绑定本来就在不变量里——`HSIdle.AheadC` 的组内支说客户端前方的字节是服务器为**它所拥有序号上尚未读过那段组**写出的octets再加别的，而 `HSAhead.minvc_aheadc` 说这同一串就是客户端自己的输入再加一截。于是 `HSStart.read_starts_at_group`：该序号上还没归档记录时，客户端的输入与它自己那一组的octets从同一处开始；究竟哪一串是前缀，说的只是它有没有**收全**。`HSRHead.wrote_single_head` 说单条响应的组写出的octets就拼出该响应头部，所以收全时 `HSHeadTail.sentas_of_start` 直接适用（`HSStart.start_sentas`、`run_start_sentas`），归档后 `HSStart.run_start_gotat` 给出该序号上的 `HSTail.GotAt`——正是 `HSKeepBut.gotinvbut_file` 要的那个义务。未闭合的是只收到一部分的那一支、该序号已有记录的情形，以及多于一条响应的组（`HSStart.start_obligations`）。
+见 [`hs-iv-s-start-v1.md`](hs-iv-s-start-v1.md)。`theories/HSStart.v` 兑现 HS-F177 指出的那个前提：客户端从响应自己的起点开始读。绑定本来就在不变量里——`HSIdle.AheadC` 的组内支说客户端前方的字节是服务器为**它所拥有序号上尚未读过那段组**写出的octets再加别的，而 `HSAhead.minvc_aheadc` 说这同一串就是客户端自己的输入再加一截。于是 `HSStart.read_starts_at_group`：该序号上还没归档记录时，客户端的输入与它自己那一组的octets从同一处开始；究竟哪一串是前缀，说的只是它有没有**收全**。`HSRHead.wrote_single_head` 说单条响应的组写出的octets就拼出该响应头部，所以收全时 `HSHeadTail.sentas_of_start` 直接适用（`HSStart.start_sentas`、`run_start_sentas`），归档后 `HSStart.run_start_gotat` 给出该序号上的 `HSTail.GotAt`——正是 `HSKeepBut.gotinvbut_file` 要的那个义务；按 `K_final`，最终响应归档时拥有者序号加一，推进那一步由 `HSStart.run_start_gotat_advance` 给出（HS-F178）。`run_start_sentas` 的前提按 HS-F183 改成**绑定见证**：这一组的某一份写出字节连同「客户端输入覆盖这一份」，不再全称量化所有编码；去掉全称量词后原来的 `JRun` 与 `HSIdle.MInvC` 在那条定理里不起作用，已从陈述里删去，运行的贡献只在 `read_starts_at_group` 与 `start_obligations`。未闭合的是只收到一部分的那一支、该序号已有记录的情形，以及多于一条响应的组（`HSStart.start_obligations`）。
 
 <!-- entry results-main 1297 -->
 ### HS-IV-S 第三批：一个特殊分支在运行层上闭合
@@ -488,8 +488,8 @@
 | --- | --- | --- |
 | `HSStart.read_starts_at_group` | **HS392**：客户端在它拥有的序号上还没归档记录时，其输入与该组的octets从同一处开始（一串是另一串的前缀） | `MInvC`、`reads`、该序号有请求、`c_owner < vdone` |
 | `HSStart.start_sentas` | **HS393**：单条响应的组写出的octets拼出其头部，客户端输入以之开头时解析所得即为该响应 | 方法不带正文（`tunnel` 假、`no_body` 真） |
-| `HSStart.run_start_sentas` | 同上的运行层合成 | 另需「已收全服务器为该组写出的octets」 |
-| `HSStart.run_start_gotat` | **HS394**：归档后得到该序号上的 `HSTail.GotAt`，即 `HSKeepBut.gotinvbut_file` 所要的义务 | 同上 |
+| `HSStart.run_start_sentas` | 同上，前提为**绑定见证**（HS-F183）：该组的某一份写出字节已被客户端输入覆盖 | 不再全称量化所有编码；`JRun` 与 `MInvC` 不参与，已删去 |
+| `HSStart.run_start_gotat`、`run_start_gotat_advance` | **HS394**：归档后得到该序号上的 `HSTail.GotAt`；序号不变对应中间响应，最终响应归档时序号加一（HS-F178） | 同上 |
 | `HSStart.start_obligations` | 把剩下的二选一单列：收全，或只收到一部分 | 后者未闭合 |
 
 <!-- entry results-proved 1448 -->
@@ -1230,7 +1230,7 @@
 - 想把末尾分离的条款沿运行推下去：读 `theories/HSKeepBut.v`。`GroupsKeep` 是服务器那一步要留下的组条件，`gotinvbut_server` 带过服务器步，`gotinvbut_file_advance` 带过客户端步；两处剩下的义务在 `keepbut_obligations` 里写明。
 
 <!-- entry guide-paths 8546 -->
-- 想知道「客户端从响应自己的起点开始读」这件事从哪里来：读 `theories/HSStart.v`。`read_starts_at_group` 从 `HSIdle.AheadC` 的组内支和 `HSAhead.minvc_aheadc` 推出同起点，`run_start_gotat` 把它接到 `HSKeepBut.gotinvbut_file` 的义务上。
+- 想知道「客户端从响应自己的起点开始读」这件事从哪里来：读 `theories/HSStart.v`。`read_starts_at_group` 从 `HSIdle.AheadC` 的组内支和 `HSAhead.minvc_aheadc` 推出同起点，`run_start_gotat` 与 `run_start_gotat_advance` 把它接到 `HSKeepBut.gotinvbut_file`、`gotinvbut_file_advance` 的义务上。
 
 <!-- entry guide-paths 8547 -->
 - 想看分离归纳在运行层上真正闭合的那个分支：读 `theories/HSFiled.v`。`run_file_gotinv` 是成品，`run_file_strict_head` 是它在 HEAD 上的形态（只排除 101），`groups_keep_answer` 处理停下的服务器仍答复 `s_pre` 的那一步。
@@ -2010,7 +2010,7 @@
 <!-- entry theorems-lines 3804 -->
 ### `theories/HSStart.v`
 
-`read_starts_at_group`、`start_sentas`、`run_start_sentas`、`run_start_gotat`、`start_obligations`。
+`read_starts_at_group`、`start_sentas`、`run_start_sentas`、`run_start_gotat`、`run_start_gotat_advance`、`start_obligations`。
 
 <!-- entry theorems-lines 3805 -->
 ### `theories/HSFiled.v`

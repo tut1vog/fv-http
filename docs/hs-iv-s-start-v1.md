@@ -1,4 +1,4 @@
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1244 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1245 -->
 
 # HTTP 标准安全性 HS-IV-S（第二批）：读取位置就是组的起点
 
@@ -24,16 +24,29 @@ HS-F177 指出 `HSHeadTail.gotat_head_index` 缺的那个前提：**客户端是
 所以当客户端的输入以它们开头时，`HSHeadTail.sentas_of_start` 就能用在它在那里解析出来的东西上
 （`HSStart.start_sentas`，纯字节层面，与运行无关）。
 
-`HSStart.run_start_sentas` 是运行层的合成：客户端拥有的那个序号上组只有一条响应、
-它还没归档、它已收全服务器为之写出的octets、而且方法自身不带正文——
-那么它在读点解析出来的就是那条响应。
+`HSStart.run_start_sentas` 把它包装成**绑定见证**的形式（HS-F183 整改）：
+前提是这一组的**某一份**写出字节连同「客户端输入覆盖这一份」，
+而不是原先那条「所有满足 `Wrote` 的编码都被覆盖」的全称前提。
+后者比论证用到的强，也比任何运行能供给的强——运行手里只有它自己的服务器写出的那一份文本。
 
-## 3. 接上分离归纳（HS394）
+去掉全称量词同时暴露出一件事：原来的 `JRun` 与 `HSIdle.MInvC` 在这条定理里**什么也没做**，
+它们只是造出一个见证，而那个见证随后还得由前提自己覆盖。
+所以这两条前提从陈述里删掉了，而不是留着不用；
+运行真正的贡献是 `read_starts_at_group`，它写在第 1 节，也写在 `start_obligations` 里。
+
+## 3. 接上分离归纳（HS394、HS-F178）
 
 记录一旦归档，`HSHeadTail.gotat_single_head` 就把它变成该序号上的 `HSTail.GotAt`
 （`HSStart.run_start_gotat`），而那正是 `HSKeepBut.gotinvbut_file` 对这一步要的东西。
+
+**序号不变的那一步对应的是中间响应**。按 `K_final`，
+最终响应归档时等待队列少一条、发送记录不变，所以可达状态上拥有者序号**加一**。
+`HSStart.run_start_gotat_advance` 给出推进那一步：序号加一之后，
+`HSTail.GotAt` 的第三项不再空成立——它要求这一组被归档到底——
+而只含一条响应的组由那一条记录正好满足。所以推进那一步并不比不推进那一步多要什么。
+
 所以对「组只有一条响应、从它自己的起点读、方法不带正文」这一支，
-分离归纳在该序号上的义务已经**兑现**。
+分离归纳在该序号上的义务已经兑现，**归档与归档并推进两种步骤都有**。
 
 ## 4. 这一批没有给什么
 

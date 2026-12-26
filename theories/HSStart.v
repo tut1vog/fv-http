@@ -66,23 +66,31 @@ Proof.
   exact (sentas_of_start w r z rq eof m2 r2 x2 c2 (wrote_single_head m up r w dd kk Wr) H2 Nt Nb).
 Qed.
 
-(** And the two together, on a run: the client owns an index whose group
-    is one response, it has filed nothing there, it has the whole of what
-    the server wrote for it, and the method carries no body of its own.
-    Then what it parses at its read point is that response. *)
-Theorem run_start_sentas c d k s q r r2 rq eof m2 x2 c2 :
-  JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
-  nth_error (c_sent k) (c_owner k) = Some q -> got_of (c_owner k) (c_got k) = [] ->
-  c_owner k < vdone s -> nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+(** HS-F183: the premise is **one** write of this group, not every
+    encoding of it.
+
+    The first form of this theorem quantified over all [w] with
+    [Wrote ... [r] w dd kk] and asked that the client's input cover each of
+    them.  That is stronger than anything the argument uses, and stronger
+    than anything a run could supply: what a run has is the one text its
+    own server wrote.  So the premise is now a **bound witness** -- some
+    write of this group, together with the client's input covering that
+    write -- which is strictly weaker, and is exactly what
+    [start_sentas] consumes.
+
+    Dropping the universal quantifier also shows what the run was doing
+    here: nothing.  [JRun] and [HSIdle.MInvC] were used only to produce a
+    witness that the premise then had to cover anyway; the run's real
+    contribution is [read_starts_at_group] and it is stated there, and in
+    [start_obligations] below.  So those premises are gone from this
+    statement rather than left standing unused. *)
+Theorem run_start_sentas k q r r2 rq eof m2 x2 c2 :
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof m2 (c_in k) r2 x2 c2 ->
   tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
   SentAs r r2.
 Proof.
-  intros R M Rd Q Eg Lt Nw Hin H2 Nt Nb.
-  destruct (read_starts_at_group c d k s q R M Rd Q Eg Lt) as (ws & w & dd & kk & Nw0 & _ & Wr & _).
-  rewrite Nw in Nw0. injection Nw0 as <-.
-  destruct (Hin w dd kk Wr) as (z & Ec).
+  intros (w & dd & kk & z & Wr & Ec) H2 Nt Nb.
   exact (start_sentas k r r2 w dd kk (req_method q) (offers_upgrade q) z rq eof m2 x2 c2 Wr Ec H2 Nt Nb).
 Qed.
 
@@ -93,20 +101,41 @@ Qed.
     asks of the step.  So for a group of one response, read from its own
     start, by a method that carries no body, the separated induction has
     its obligation at that index discharged. *)
-Theorem run_start_gotat c d k s k' q r r2 rq eof m2 x2 c2 :
-  JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
-  nth_error (c_sent k) (c_owner k) = Some q -> got_of (c_owner k) (c_got k) = [] ->
-  c_owner k < vdone s -> nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+Theorem run_start_gotat k s k' q r r2 rq eof m2 x2 c2 :
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof m2 (c_in k) r2 x2 c2 ->
   tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
   got_of (c_owner k) (c_got k') = [r2] -> c_owner k' = c_owner k ->
   GotAt (c_owner k) k' s.
 Proof.
-  intros R M Rd Q Eg Lt Nw Hin H2 Nt Nb Eg' Eo.
+  intros Nw Hin H2 Nt Nb Eg' Eo.
   exists [r]. split; [exact Nw|]. rewrite Eg'. cbn [length firstn].
-  split; [constructor; [exact (run_start_sentas c d k s q r r2 rq eof m2 x2 c2 R M Rd Q Eg Lt Nw Hin H2 Nt Nb)|constructor]|].
+  split; [constructor; [exact (run_start_sentas k q r r2 rq eof m2 x2 c2 Hin H2 Nt Nb)|constructor]|].
   rewrite Eo. intros Lt'. cbn [length]. reflexivity.
+Qed.
+
+(** HS-F178: the same step when it **moves on**.
+
+    [HFClientConn.K_final] files the record and takes the answered request
+    off the waiting queue, so on a reachable state the owner index grows
+    by one; the step that leaves it where it was is the interim one.  With
+    the owner grown, [HSTail.GotAt]'s third clause is no longer vacuous at
+    this index -- it asks that the group be filed to the end -- and for a
+    group of one response the single record does that.  So the advancing
+    step needs no more than the step that stays. *)
+Theorem run_start_gotat_advance k s k' q r r2 rq eof m2 x2 c2 :
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
+  Resp rq eof m2 (c_in k) r2 x2 c2 ->
+  tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
+  got_of (c_owner k) (c_got k') = [r2] -> c_owner k' = S (c_owner k) ->
+  GotAt (c_owner k) k' s.
+Proof.
+  intros Nw Hin H2 Nt Nb Eg' Eo.
+  exists [r]. split; [exact Nw|]. rewrite Eg'. cbn [length firstn].
+  split; [constructor; [exact (run_start_sentas k q r r2 rq eof m2 x2 c2 Hin H2 Nt Nb)|constructor]|].
+  intros _. cbn [length]. reflexivity.
 Qed.
 
 (** What this batch does **not** give:
