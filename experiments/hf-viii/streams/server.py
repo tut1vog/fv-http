@@ -1,0 +1,649 @@
+"""Independent origin for the byte-event interface."""
+from server_codec import Cursor, Decoder, encode, number
+
+TOKEN = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_\x60|~"
+HEX = b"0123456789abcdefABCDEF"
+PATH = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~!$&'()*+,;=:@/?"
+HOSTS = (b'example.org', b'example.org:443')
+MAGIC = b'PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n'
+REASONS = {100:b'Continue', 200:b'OK', 400:b'Bad Request', 417:b'Expectation Failed',
+           421:b'Misdirected Request', 501:b'Not Implemented', 505:b'HTTP Version Not Supported'}
+MAX = (1 << 31) - 1
+
+
+def fail(code, stream=None, scope='connection'):
+    raise ValueError(f'{scope} {code} stream={stream}')
+
+
+def decimal(n):
+    return str(n).encode()
+
+
+def token(x):
+    return bool(x) and all(c in TOKEN for c in x)
+
+
+def valid_value(x):
+    return x.strip(b' \t') == x and all(c == 9 or 32 <= c != 127 for c in x)
+
+
+def path_ok(m, x):
+    if m == b'CONNECT':
+        return x.lower() == HOSTS[1]
+    if x == b'*':
+        return m == b'OPTIONS'
+    if not x.startswith(b'/'):
+        return False
+    for i, c in enumerate(x):
+        if c not in PATH:
+            if c != 37 or i + 2 >= len(x) or x[i+1] not in HEX or x[i+2] not in HEX:
+                return False
+    return True
+
+
+def values(fs, key):
+    return [v for n, v in fs if n == key]
+
+
+def elements(fs, key):
+    return [s.strip(b' \t').lower() for v in values(fs, key) for s in v.split(b',') if s.strip(b' \t')]
+
+
+def length(fs):
+    vs = values(fs, b'content-length')
+    if not vs:
+        return None
+    if len(vs) != 1 or not vs[0].isdigit():
+        raise ValueError()
+    stripped = vs[0].lstrip(b'0')
+    if len(stripped) > 19:
+        raise ValueError()
+    return int(stripped or b'0')
+
+
+def h1field(line):
+    n, sep, v = line.partition(b':')
+    v = v.strip(b' \t')
+    if not sep or not token(n) or not valid_value(v):
+        raise ValueError()
+    return n.lower(), v
+
+
+def chunk_size(line):
+    i = 0
+    while i < len(line) and line[i] in HEX:
+        i += 1
+    if not i or len(line[:i].lstrip(b'0')) > 16:
+        raise ValueError()
+    size = int(line[:i], 16)
+    while i < len(line):
+        while line[i] in b' \t':
+            i += 1
+        if line[i] != 59:
+            raise ValueError()
+        i += 1
+        while line[i] in b' \t':
+            i += 1
+        start = i
+        while i < len(line) and line[i] in TOKEN:
+            i += 1
+        if i == start:
+            raise ValueError()
+        j = i
+        while j < len(line) and line[j] in b' \t':
+            j += 1
+        if line[j:j+1] != b'=':
+            continue
+        i = j + 1
+        while line[i] in b' \t':
+            i += 1
+        if line[i] == 34:
+            i += 1
+            while line[i] != 34:
+                if line[i] == 92:
+                    i += 1
+                if line[i] != 9 and (line[i] < 32 or line[i] == 127):
+                    raise ValueError()
+                i += 1
+            i += 1
+        else:
+            start = i
+            while i < len(line) and line[i] in TOKEN:
+                i += 1
+            if i == start:
+                raise ValueError()
+    return size
+
+
+def response(m, target, body, status=200):
+    if status == 200 and m not in (b'GET', b'HEAD', b'POST'):
+        status = 501
+    content = (body if m == b'POST' else target) if status == 200 else b''
+    fields = [] if status == 100 else [(b'content-length', decimal(len(content)))]
+    if status == 200:
+        fields.append((b'content-type', b'application/octet-stream'))
+    return status, fields, b'' if m == b'HEAD' else content
+
+
+def h1wire(status, fields, body, close=False):
+    data = b'HTTP/1.1 ' + decimal(status) + b' ' + REASONS[status] + b'\r\n'
+    for n, v in fields:
+        data += n + b': ' + v + b'\r\n'
+    if close:
+        data += b'connection: close\r\n'
+    return None, data + b'\r\n' + body, 'fin' if close else 'open'
+
+
+def frame(k, flags=0, sid=0, data=b''):
+    return len(data).to_bytes(3, 'big') + bytes([k, flags]) + sid.to_bytes(4, 'big') + data
+
+
+def varint(n):
+    for prefix, width in enumerate((1, 2, 4, 8)):
+        shift = width * 8 - 2
+        if n < 1 << shift:
+            return (n | prefix << shift).to_bytes(width, 'big')
+    raise ValueError()
+
+
+def h3frame(k, data):
+    return varint(k) + varint(len(data)) + data
+
+
+class Server:
+    def __init__(self, version):
+        self.v = version
+        self.buffers = {}
+        self.closed = set()
+        self.requests = {}
+        self.decoder = Decoder()
+        self.head = None
+        self.scanned = 0
+        self.h1_draining = False
+        self.chunk = None
+        self.magic = False
+        self.settings = False
+        self.ack = False
+        self.high = 0
+        self.pending = None
+        self.windows = {0:65535}
+        self.initial = 65535
+        self.encoder_capacity = 4096
+        self.pending_minimum = None
+        self.sending = {}
+        self.types = {}
+        self.goaway = None
+        self.max_push = -1
+
+    def start(self):
+        if self.v == 1:
+            return []
+        if self.v == 2:
+            return [(None, frame(4), 'open')]
+        if self.v == 3:
+            return [(3, b'\0' + h3frame(4, b''), 'open')]
+        raise ValueError('version')
+
+    def receive(self, event):
+        sid, data, end = event
+        if sid in self.closed:
+            fail('STREAM_CLOSED', sid)
+        # A response FIN stops request processing. The peer may still
+        # deliver bytes already in flight, followed by its own TCP FIN.
+        if self.v == 1 and self.h1_draining:
+            if end != 'open':
+                self.closed.add(sid)
+            return []
+        self.out = []
+        buf = self.buffers.setdefault(sid, bytearray())
+        buf.extend(data)
+        if self.v == 3:
+            self.h3(sid, buf, end)
+        elif end == 'reset':
+            self.closed.add(None)
+        elif self.v == 1:
+            try:
+                self.h1(buf)
+            except (ValueError, IndexError):
+                self.reject(400)
+            if self.h1_draining:
+                self.buffers.pop(sid, None)
+            elif end == 'fin':
+                if buf or self.head:
+                    self.reject(400)
+                else:
+                    self.out.append((None, b'', 'fin'))
+        else:
+            self.h2(buf)
+            if end == 'fin':
+                if buf or self.pending or not self.settings or self.requests:
+                    fail('PROTOCOL_ERROR incomplete')
+                self.out.append((None, b'', 'fin'))
+        if end != 'open':
+            self.closed.add(sid)
+            self.buffers.pop(sid, None)
+        return self.out
+
+    def reject(self, status):
+        self.out.append(h1wire(*response(None, None, None, status), close=True))
+        self.h1_draining = True
+
+    def h1(self, buf):
+        while True:
+            if self.head is None:
+                stop = buf.find(b'\r\n\r\n', max(0, self.scanned - 3))
+                limit = len(buf) if stop < 0 else stop + 4
+                for i in range(self.scanned, limit):
+                    if buf[i] == 10 and (i == 0 or buf[i-1] != 13):
+                        raise ValueError()
+                if stop < 0:
+                    self.scanned = limit
+                    return
+                self.scanned = 0
+                lines = bytes(buf[:stop]).split(b'\r\n')
+                del buf[:stop+4]
+                m, path, ver = lines[0].split(b' ')
+                if ver != b'HTTP/1.1':
+                    other = (len(ver) == 8 and ver.startswith(b'HTTP/') and ver[5:6].isdigit()
+                             and ver[5] != 49 and ver[6] == 46 and ver[7:].isdigit())
+                    return self.reject(505 if other else 400)
+                fs = [h1field(line) for line in lines[1:]]
+                hosts = values(fs, b'host')
+                if not token(m) or len(hosts) != 1 or not hosts[0]:
+                    raise ValueError()
+                if any(c <= 32 or c in b'@/?#,' for c in hosts[0]):
+                    raise ValueError()
+                if path[:8].lower() == b'https://':
+                    authority, sep, rest = path[8:].partition(b'?')
+                    name, _, suffix = authority.partition(b'/')
+                    if name.lower() not in HOSTS:
+                        return self.reject(421)
+                    path = b'/' + suffix + sep + rest
+                elif hosts[0].lower() not in HOSTS:
+                    return self.reject(421)
+                if not path_ok(m, path):
+                    raise ValueError()
+                count = length(fs)
+                te = elements(fs, b'transfer-encoding')
+                if values(fs, b'transfer-encoding'):
+                    if count is not None or not te or te[-1] != b'chunked' or te.count(b'chunked') != 1:
+                        raise ValueError()
+                    if len(te) > 1:
+                        return self.reject(501)
+                expect = elements(fs, b'expect')
+                if any(x != b'100-continue' for x in expect):
+                    return self.reject(417)
+                if expect and (te or count):
+                    self.out.append(h1wire(100, [], b''))
+                self.head = m, path, count or 0, bool(te), b'close' in elements(fs, b'connection')
+                self.body = bytearray()
+                self.chunk = None
+            m, path, count, chunked, close = self.head
+            if chunked:
+                if self.chunk is None or self.chunk == 0:
+                    stop = buf.find(b'\r\n')
+                    if stop < 0:
+                        return
+                    line = bytes(buf[:stop])
+                    del buf[:stop+2]
+                    if self.chunk is None:
+                        self.chunk = chunk_size(line)
+                        continue
+                    if line:
+                        h1field(line)
+                        continue
+                else:
+                    n = self.chunk
+                    if len(buf) < n + 2:
+                        return
+                    if buf[n:n+2] != b'\r\n':
+                        raise ValueError()
+                    self.body.extend(buf[:n])
+                    del buf[:n+2]
+                    self.chunk = None
+                    continue
+            else:
+                if len(buf) < count:
+                    return
+                self.body = buf[:count]
+                del buf[:count]
+            self.out.append(h1wire(*response(m, path, bytes(self.body)), close=close))
+            self.head = None
+            if close:
+                self.h1_draining = True
+                return
+
+    def malformed(self, sid):
+        self.requests.pop(sid, None)
+        self.windows.pop(sid, None)
+        if self.v == 3:
+            self.closed.add(sid)
+            self.buffers.pop(sid, None)
+        fail('PROTOCOL_ERROR' if self.v == 2 else 'H3_MESSAGE_ERROR', sid, 'stream')
+
+    def headers(self, sid, data, fin=False):
+        try:
+            fs = self.decoder.hpack(data) if self.v == 2 else self.decoder.qpack(data)
+        except (IndexError, ValueError, OverflowError):
+            fail('COMPRESSION_ERROR' if self.v == 2 else 'QPACK_DECOMPRESSION_FAILED', sid)
+        trailer = sid in self.requests
+        pseudo = {}
+        regular = False
+        for n, v in fs:
+            if n != n.lower() or not valid_value(v):
+                self.malformed(sid)
+            if n.startswith(b':'):
+                if trailer or regular or n in pseudo or n not in (b':method', b':path', b':scheme', b':authority'):
+                    self.malformed(sid)
+                pseudo[n] = v
+            else:
+                regular = True
+                if not token(n) or n in (b'connection', b'proxy-connection', b'keep-alive',
+                                         b'transfer-encoding', b'upgrade'):
+                    self.malformed(sid)
+        te = elements(fs, b'te')
+        if values(fs, b'te') and (trailer or (self.v == 2 and not te)
+                                  or any(t != b'trailers' for t in te)):
+            self.malformed(sid)
+        if trailer:
+            if self.requests[sid]['trailers'] or (self.v == 2 and not fin):
+                self.malformed(sid)
+            self.requests[sid]['trailers'] = True
+            return
+        hosts = values(fs, b'host')
+        auth = pseudo.get(b':authority')
+        if len(hosts) > 1 or (auth is None and not hosts):
+            self.malformed(sid)
+        if any(h.lower() not in HOSTS for h in hosts + ([] if auth is None else [auth])):
+            self.malformed(sid)
+        if self.v == 3 and hosts and auth is not None and auth != hosts[0]:
+            self.malformed(sid)
+        m = pseudo.get(b':method', b'')
+        path = pseudo.get(b':path', b'')
+        if m == b'CONNECT':
+            if b':path' in pseudo or b':scheme' in pseudo or not auth:
+                self.malformed(sid)
+            path = auth
+        elif pseudo.get(b':scheme', b'').lower() != b'https':
+            self.malformed(sid)
+        if not token(m) or not path_ok(m, path):
+            self.malformed(sid)
+        try:
+            count = length(fs)
+        except ValueError:
+            self.malformed(sid)
+        expect = elements(fs, b'expect')
+        status = 417 if any(e != b'100-continue' for e in expect) else 200
+        self.requests[sid] = dict(method=m, path=path, body=bytearray(), count=count,
+                                  trailers=False, status=status)
+        if expect and status == 200 and not fin and count != 0:
+            self.reply(sid, 100, [], b'')
+
+    def finish(self, sid):
+        if sid not in self.requests:
+            fail('H3_REQUEST_INCOMPLETE', sid, 'stream')
+        req = self.requests.pop(sid)
+        if req['count'] is not None and len(req['body']) != req['count']:
+            self.malformed(sid)
+        self.reply(sid, *response(req['method'], req['path'], bytes(req['body']), req['status']))
+
+    def reply(self, sid, status, fields, body):
+        section = encode([(b':status', decimal(status))] + fields, self.v == 3)
+        final = status != 100
+        if self.v == 3:
+            data = h3frame(1, section) + (h3frame(0, body) if body else b'')
+            self.out.append((sid, data, 'fin' if final else 'open'))
+        else:
+            # HFHpackTable.signals applies to the next block, even a 100.
+            if self.pending_minimum is not None:
+                updates = number(self.pending_minimum, 5, 32)
+                if self.encoder_capacity != self.pending_minimum:
+                    updates += number(self.encoder_capacity, 5, 32)
+                self.pending_minimum = None
+                section = updates + section
+            self.emit(frame(1, 5 if final and not body else 4, sid, section))
+            if body:
+                self.sending[sid] = memoryview(body)
+                self.flush()
+            elif final:
+                self.windows.pop(sid, None)
+
+    def emit(self, data):
+        self.out.append((None, data, 'open'))
+
+    def flush(self):
+        for sid in list(self.sending):
+            while sid in self.sending:
+                body = self.sending[sid]
+                n = min(16384, self.windows[0], self.windows[sid], len(body))
+                if n <= 0:
+                    break
+                self.emit(frame(0, int(n == len(body)), sid, bytes(body[:n])))
+                self.windows[0] -= n
+                self.windows[sid] -= n
+                if n == len(body):
+                    del self.sending[sid], self.windows[sid]
+                else:
+                    self.sending[sid] = body[n:]
+
+    def h2(self, buf):
+        if not self.magic:
+            if not MAGIC.startswith(buf[:len(MAGIC)]):
+                fail('PROTOCOL_ERROR preface')
+            if len(buf) < len(MAGIC):
+                return
+            del buf[:len(MAGIC)]
+            self.magic = True
+        while len(buf) >= 9:
+            n = int.from_bytes(buf[:3], 'big')
+            k, flags = buf[3:5]
+            sid = int.from_bytes(buf[5:9], 'big') & MAX
+            if not self.settings and (k != 4 or flags & 1):
+                fail('PROTOCOL_ERROR preface', sid)
+            if (k in (0, 1, 2, 3, 5, 9) and not sid) or (k in (4, 6, 7) and sid):
+                fail('PROTOCOL_ERROR', sid)
+            if (self.pending is None) != (k != 9) or (self.pending and self.pending[0] != sid):
+                fail('PROTOCOL_ERROR continuation', sid)
+            minimum = {0:0, 1:5 if flags & 32 else 0, 5:4, 7:8}.get(k, 0)
+            if k in (0, 1, 5) and flags & 8:
+                minimum += 1
+            if (n > 16384 or n < minimum or n != {2:5, 3:4, 6:8, 8:4}.get(k, n)
+                    or (k == 4 and (n % 6 or (flags & 1 and n)))):
+                fail('FRAME_SIZE_ERROR', sid, 'stream' if k in (0, 2) else 'connection')
+            if len(buf) < n + 9:
+                return
+            data = bytes(buf[9:n+9])
+            del buf[:n+9]
+            self.dispatch(sid, k, flags, data)
+
+    def dispatch(self, sid, k, flags, data):
+        fin = bool(flags & 1)
+        if k == 4:
+            if fin:
+                if self.ack:
+                    fail('PROTOCOL_ERROR extra ack')
+                self.ack = True
+                return
+            self.settings = True
+            for i in range(0, len(data), 6):
+                key = int.from_bytes(data[i:i+2], 'big')
+                v = int.from_bytes(data[i+2:i+6], 'big')
+                if (key == 2 and v > 1) or (key == 5 and not 16384 <= v <= 16777215):
+                    fail('PROTOCOL_ERROR settings')
+                if key == 1:
+                    # The peer bounds our encoder, independently of request decoding.
+                    selected = min(4096, v)
+                    if selected != self.encoder_capacity:
+                        self.encoder_capacity = selected
+                        if self.pending_minimum is None or selected < self.pending_minimum:
+                            self.pending_minimum = selected
+                if key == 4:
+                    if v > MAX:
+                        fail('FLOW_CONTROL_ERROR')
+                    for s in self.windows:
+                        if s:
+                            self.windows[s] += v - self.initial
+                            if self.windows[s] > MAX:
+                                fail('FLOW_CONTROL_ERROR', s)
+                    self.initial = v
+            self.emit(frame(4, 1))
+            self.flush()
+        elif k == 6:
+            if not fin:
+                self.emit(frame(6, 1, 0, data))
+        elif k == 7:
+            last = int.from_bytes(data[:4], 'big') & MAX
+            if self.goaway is not None and last > self.goaway:
+                fail('PROTOCOL_ERROR goaway')
+            self.goaway = last
+        elif k == 5:
+            fail('PROTOCOL_ERROR push', sid)
+        elif k in (3, 8):
+            if sid and (sid > self.high or not sid % 2):
+                fail('PROTOCOL_ERROR idle', sid)
+            if k == 3:
+                self.requests.pop(sid, None)
+                self.windows.pop(sid, None)
+                self.sending.pop(sid, None)
+            elif sid in self.windows:
+                inc = int.from_bytes(data, 'big') & MAX
+                if not inc or self.windows[sid] + inc > MAX:
+                    fail('FLOW_CONTROL_ERROR' if inc else 'PROTOCOL_ERROR', sid,
+                         'stream' if sid else 'connection')
+                self.windows[sid] += inc
+                self.flush()
+        elif k in (0, 1, 9):
+            charge = len(data)
+            if k != 9 and flags & 8:
+                if data[0] >= charge:
+                    fail('PROTOCOL_ERROR padding', sid)
+                data = data[1:charge-data[0]]
+            if k == 0:
+                if sid not in self.requests:
+                    fail('STREAM_CLOSED' if sid <= self.high else 'PROTOCOL_ERROR', sid)
+                self.requests[sid]['body'].extend(data)
+                if charge:
+                    self.emit(frame(8, 0, 0, charge.to_bytes(4, 'big')))
+                    if not fin:
+                        self.emit(frame(8, 0, sid, charge.to_bytes(4, 'big')))
+            else:
+                if k == 1:
+                    if sid not in self.requests:
+                        if sid <= self.high or sid % 2 == 0:
+                            fail('PROTOCOL_ERROR identifier', sid)
+                        self.high = sid
+                        self.windows[sid] = self.initial
+                    if flags & 32:
+                        if len(data) < 5:
+                            fail('FRAME_SIZE_ERROR', sid)
+                        data = data[5:]
+                    self.pending = sid, fin, bytearray()
+                _, fin, block = self.pending
+                block.extend(data)
+                if not flags & 4:
+                    return
+                self.pending = None
+                self.headers(sid, block, fin)
+            if fin:
+                self.finish(sid)
+
+    def h3(self, sid, buf, end):
+        if sid < 0 or sid >= 1 << 62 or sid % 2:
+            fail('H3_STREAM_CREATION_ERROR', sid)
+        kind = None
+        if sid % 4 == 2:
+            if sid not in self.types:
+                c = Cursor(buf)
+                try:
+                    kind = c.quic()
+                except IndexError:
+                    return
+                del buf[:c.pos]
+                if kind == 1 or (kind in (0, 2, 3) and kind in self.types.values()):
+                    fail('H3_STREAM_CREATION_ERROR', sid)
+                self.types[sid] = kind
+            kind = self.types[sid]
+            if kind > 3:
+                buf.clear()
+                return
+            if end != 'open':
+                fail('H3_CLOSED_CRITICAL_STREAM', sid)
+            if kind in (2, 3):
+                self.instructions(sid, kind, buf)
+                return
+        while buf:
+            c = Cursor(buf)
+            try:
+                k = c.quic()
+                data = bytes(c.take(c.quic()))
+            except IndexError:
+                if end == 'fin':
+                    fail('H3_FRAME_ERROR', sid)
+                break
+            del buf[:c.pos]
+            if kind == 0:
+                try:
+                    self.control(sid, k, data)
+                except IndexError:
+                    fail('H3_FRAME_ERROR', sid)
+            elif k == 1:
+                if sid in self.requests and self.requests[sid]['trailers']:
+                    fail('H3_FRAME_UNEXPECTED', sid)
+                self.headers(sid, data)
+            elif k == 0:
+                if sid not in self.requests or self.requests[sid]['trailers']:
+                    fail('H3_FRAME_UNEXPECTED', sid)
+                self.requests[sid]['body'].extend(data)
+            elif k in (2, 3, 4, 5, 6, 7, 8, 9, 13):
+                fail('H3_FRAME_UNEXPECTED', sid)
+        if end == 'fin':
+            self.finish(sid)
+        elif end == 'reset':
+            self.requests.pop(sid, None)
+
+    def instructions(self, sid, kind, buf):
+        # No inserts or outstanding dynamic references. Only capacity zero
+        # and stream cancellations can succeed.
+        while buf:
+            c = Cursor(buf)
+            try:
+                if kind == 2:
+                    if buf[0] & 224 != 32 or c.number(5):
+                        raise ValueError()
+                else:
+                    if buf[0] & 192 != 64:
+                        raise ValueError()
+                    c.number(6)
+            except IndexError:
+                return
+            except ValueError:
+                fail('QPACK_ENCODER_STREAM_ERROR' if kind == 2 else 'QPACK_DECODER_STREAM_ERROR', sid)
+            del buf[:c.pos]
+
+    def control(self, sid, k, data):
+        c = Cursor(data)
+        if not self.settings:
+            if k != 4:
+                fail('H3_MISSING_SETTINGS', sid)
+            seen = set()
+            while c.pos < len(data):
+                key = c.quic()
+                c.quic()
+                if key in seen or key in (0, 2, 3, 4, 5):
+                    fail('H3_SETTINGS_ERROR', sid)
+                seen.add(key)
+            self.settings = True
+        elif k in (3, 7, 13):
+            ident = c.quic()
+            if c.pos != len(data):
+                fail('H3_FRAME_ERROR', sid)
+            if k == 7:
+                if self.goaway is not None and ident > self.goaway:
+                    fail('H3_ID_ERROR', sid)
+                self.goaway = ident
+            elif k == 13 and ident >= self.max_push:
+                self.max_push = ident
+            else:
+                fail('H3_ID_ERROR', sid)
+        elif k in (0, 1, 2, 4, 5, 6, 8, 9):
+            fail('H3_FRAME_UNEXPECTED', sid)

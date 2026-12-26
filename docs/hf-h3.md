@@ -85,3 +85,7 @@ HEAD 与 304 的非零长度可能是表示元数据。等价 GET 或 200 的长
 [§4.6](https://www.rfc-editor.org/rfc/rfc9114.html#section-4.6) 与 [§7.2.5](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.5) 区分推送流头中的编号和请求流上的承诺。推送流编号须受通告上限约束且不得重复。多个承诺可重复同一编号，但解压后字段、次序、重数及字节必须相同，发现不同触发 H3_GENERAL_PROTOCOL_ERROR。服务端收到针对从未承诺编号的 CANCEL_PUSH 与客户端因乱序提前收到取消的结果不同。未见承诺的推送流可以缓冲，超出合理等待时间后通常中止并丢弃。
 
 pushable、verify_origin 和 reject_promise 核对请求可缓存性、安全方法、请求内容、尾部及来源授权。cache_push 独立核对实际响应是否可存储。当前推送编号集合、先前承诺列表、身份验证及超时仍为显式输入。还须把这些输入与双端历史、实际缓存和请求关联做逐步一致性证明。
+
+## 传输层编号
+
+[HFH3Transport](../theories/HFH3Transport.v) 将外部依赖 [QUIC §2.1](https://www.rfc-editor.org/rfc/rfc9000.html#section-2.1) 的 62 位流号分解为发起端、方向和同类序号。classified 与 recover 给出正反计算。opens_lower 和 not_reused 使用同类流的已分配数量，包含隐式打开的流。first_uni、recorded 和 request_pair 将编号约束接到 H3 入口。握手、流量控制和真实流分配仍由 QUIC 提供。

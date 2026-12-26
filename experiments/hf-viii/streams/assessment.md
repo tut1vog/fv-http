@@ -1,0 +1,36 @@
+# Independent stream assessment
+
+Run `python3 -B -m unittest -v test_independent` from this directory. Inputs come from INTERFACE.md, the roles and their notes, and the local RFC text and errata. The tests call only the public transport interface. No external peer, network, shared codec or implementation test vectors are used.
+
+## First H1 run before feedback
+
+Ten methods ran. Five passed. Two assertions failed, and four unexpected exceptions occurred across three methods (both proxy directions raised). The following observations concern the initial snapshots only.
+
+* Client sent TE without the TE connection option (RFC 9112 §7.4). An API can decline to advertise trailer handling. This client documents discarding trailers.
+* A leading empty list element before chunked caused the client and both gateway receivers to reject a complete message. RFC 9112 §6.1 uses a list. RFC 9110 §5.6.1.2 requires receivers to ignore a reasonable number of empty members even though senders must avoid them.
+* The gateway forwarded absolute OPTIONS with empty path and no query using / instead of * (RFC 9112 §3.2.4). It correctly decremented a positive Max-Forwards value.
+* At Max-Forwards zero the gateway raised 400 for a valid request. RFC 9110 §7.6.2 requires a final recipient response. The check allows any final status and verifies that no request reaches the origin.
+
+The H1 server passed bytewise chunk extensions, a trailer followed by another request, 100 before content, close, absolute target, HEAD framing and missing Host. Client clean versus abnormal close passed. Verified RFC 9112 erratum 8284 reinforces absolute-form precedence. Higher minor versions, optional transfer codecs and recovery beyond these samples remain outside this pass. These fixtures do not establish general conformance.
+
+## Recheck and binary protocols
+
+All ten initial H1 methods passed unchanged on recheck. The first binary run exposed one server error. After acknowledging SETTINGS_HEADER_TABLE_SIZE zero, the first HEADERS payload began with 00. RFC 9113 §4.3.1 initializes the encoder at 4096 and requires a size update here, even for a literal-only sender. The repaired sender begins that block with 20. The same check passed for the client and both gateway directions.
+
+The following checks use handcrafted frames and independent expected bytes or application results.
+
+* RFC 9113 §§4–6 and 8, RFC 7541 §§4–6 and Appendix C.6.1–2. Check fragmented setup, SETTINGS and PING acknowledgments, unknown frame handling, contiguous CONTINUATION, zero initial stream window and resumption, padded DATA credit, dynamic indexing, Huffman, table reduction and invalid index. The example response pair uses a 256-byte size update and reversed stream completion. The client preserves request identity and the gateway releases H1 results in request order.
+* RFC 9114 §§4–7 and RFC 9204 §§3–4 and Appendix A. Check SETTINGS placement, prohibited parameters, duplicate SETTINGS frames, critical stream closure, unknown types, requests before control arrival, static references, a Huffman literal, trailers, encoder capacity and impossible insert counts. All roles select zero QPACK capacity. No positive dynamic QPACK capability is inferred. Relevant verified corrections reviewed include RFC 9114 errata 7014 and 7780 on path and GOAWAY and RFC 9113 erratum 7013 on empty DATA.
+* Each of the nine gateway pairs exchanges concurrent GET, HEAD and POST with bytewise slicing and again with 69,120 binary octets in chunks of at most 4093. This crosses the initial HTTP/2 connection window in both directions where applicable. Separate fixtures combine 103, final 200 and an earlier reset on the two multiplexed origin protocols for all three client protocols. 502 is the gateway's selected local failure policy. A control test lets outstanding client work finish after GOAWAY. A separate client test rejects declared content that never arrived.
+
+The expanded run exposed another boundary issue. When a complete H1 message with Connection: close arrives separately from a following empty FIN, the server and both gateway directions initially raised a closed-connection exception. Combined delivery succeeded. The interface expressly allows this segmentation. The regression compares delivered bytes for both schedules.
+
+## Limits of this evidence
+
+These are finite in-memory examples. The tests exercise data returned through the interface, with selected error names checked via ValueError. They do not establish complete error precedence, all stream and connection scopes, retry safety, late-frame handling, arbitrary interleaving, transport correctness, production resource use or full compliance. The matrix uses the same three participants and could conceal a shared mistake. Fixed wire fixtures reduce that risk for the named behaviors only. No cache or wall clock is available. Optional push, tunnels, upgrades and independent external implementations were not exercised.
+
+Interim recheck of 27 methods after the server FIN change passed all except the two gateway subcases of test_separate_fin_after_close, pending gateway recheck.
+
+## Final recheck after gateway FIN repair
+
+All 27 test methods passed with no errors, failures or skips. A unittest result listener counted 75 successful subtests within those methods. That count includes 18 full exchanges across nine protocol pairs and two slicing schedules, six informational response and reset combinations, and three close-boundary checks. The server and both gateway directions delivered the same H1 bytes with combined and separate FIN. The test fixtures and assertions were unchanged for this recheck. No discrepancy remained in the exercised cases.
