@@ -42,3 +42,7 @@
 ### 二进制范围与条件请求
 
 [范围实验](assessment.md#binary-ranges)在同一服务上切换完整、单段和多段响应。运行 `python3 -B -m unittest test_ranges_review` 可复查写入、验证器更新、逐字节传送、转发冲突和缺失 Date。三方输入为 civil/ranges，代理另收 civil/conflict。
+
+### HTTP/3 请求取消
+
+[两轮修订与独立评价](assessment.md#quic-cancellation)区分应用取消、对端拒绝和传输层关闭。运行 `python3 -B -m unittest test_cancel_review` 核对三方交互及实际输出的 QUIC 事件。

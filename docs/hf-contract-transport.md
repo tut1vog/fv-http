@@ -39,3 +39,11 @@
 * H1 下游到 H2/H3 上游按 `HFTranslateQueue.key` 记录版本、连接、流号及对应槽位的方法。`terminal : key -> result -> Prop` 必须来自该流终局，`local : slot -> Response.response -> Prop` 必须符合本地失败响应规则。按 `routed`、`verified`、`run` 核对路由、结果和队首释放。测试乱序完成、不同连接同号流、伪造失败和信息响应。
 * 单独使用 run 没有绑定原始请求和实际字段。[HFTranslateLedger.audited](../theories/HFTranslateLedger.v) 逐个核对下游请求与出站目标、接收流上的实际响应和选择保留的字段值。owner 绑定下游序号，no_substitution 排除正文、所选字段或本地回复替换。调用者须提供完整记录和字段保留策略。信息响应、尾部、允许的改写和本地错误选择依据仍须另查。`HFH3Adapt.headers` 的 `bind : nat -> nat -> Prop` 也需来自实际承诺与 push ID 分配。`HFH3Adapt.goaway` 未从入站通知推导出站界限，须另查目标跳处理历史，不能照抄编号。
 * CONNECT 的外部输入 `connected : bytes -> Prop` 绑定目标 authority 与已建立的直连，转发时递归核对上游成功握手。按 `HFTranslateTunnel.ready`、`routed`、`relay` 检查双腿，按 `pending` 测试拒绝和接受前零交付。仅凭目标字符串无法区分同目标并发连接，须由连接和流日志证明归属，另核对双向关闭。
+
+## 6. HTTP/3 取消的交付边界
+
+外部 QUIC 依赖为 [RFC 9000 §3.1](https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1) 的发送状态和 [§3.5](https://www.rfc-editor.org/rfc/rfc9000.html#section-3.5) 的停止请求。每个连接、流和方向分别交付错误码、FIN、确认和丢失事件。适配器须明确 RESET 是由传输自动产生还是由调用方产生。
+
+* 先按 `HFH3StopDelivery.on_stop` 检查实际状态、输出者和输出，再取 `HFH3CancelWire.hear` 的应用视图。Ready 和 Send 必须产生一次 RESET。若由适配器负责，可直接使用 adapter_must_emit。已发 FIN 但尚未确认的数据可延后处理，出现丢失时核对 deferred_loss。即使应用不再读取，QUIC 仍负责统计在途数据的流量控制消耗。
+* 按 `HFH3CancelWire.server_signal` 和 client_signal 核对实际数值。Other 267 仍是拒绝码。使用 trusted_rejection 时须提供同一请求的完整处理历史以及所有相关信号的来源。代理一旦将请求交给可能采取行动的组件，不能把上游的拒绝直接用作自己未处理的证据。
+* [独立复验](../experiments/hf-viii/streams/assessment.md#quic-cancellation)核对适配器负责输出的路径。传输自动回复路径必须另行核对自动事件，避免在 HTTP 层重复发送。

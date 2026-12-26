@@ -43,7 +43,7 @@ source	kind	declarations
 9114:section-5.4	section	HFH3Session.after_loss
 9114:section-5.4-2#1	MUST	HFH3Session.no_goaway_uncertain,HFH3Session.cannot_assume_unsent
 9114:section-8	section	HFH3SessionPolicy.application_error,HFH3SessionPolicy.control_reason,HFH3SessionPolicy.message_wire,HFH3ExtensionUse.separate,HFH3ExtensionUse.report
-9114:section-8.1	section	HFH3SessionPolicy.wire_code,HFH3ExtensionUse.prefer_h1,HFH3ExtensionUse.fallback
+9114:section-8.1	section	HFH3SessionPolicy.wire_code,HFH3ExtensionUse.prefer_h1,HFH3ExtensionUse.fallback,HFH3CancelWire.decode_message,HFH3CancelWire.encode_decode_message
 9114:section-8.1-3#1	SHOULD	HFH3SessionPolicy.normal_choices,HFH3SessionPolicy.with_grease,HFH3ExtensionUse.nonzero,HFH3ExtensionUse.grease_hits
 9114:section-9	section	HFH3SessionPolicy.use_extension,HFH3SessionPolicy.ignore_unknown_value,HFH3ExtensionUse.local_only,HFH3ExtensionUse.active
 9114:section-9-4#1	MUST	HFH3SessionPolicy.ignore_unknown_value

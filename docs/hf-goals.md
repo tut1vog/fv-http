@@ -106,3 +106,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [持续会话集成](../experiments/hf-viii/streams/assessment.md#persistent-service)用同一组角色和连接交错执行跨版本缓存、尾部字段、闰秒日期、写入和范围请求。30 个串行会话包含 618 个已完成事务。并发写入、多源选择及一般范围语义不在这组实验内。
 
 [二进制范围复验](../experiments/hf-viii/streams/assessment.md#binary-ranges)覆盖 528 个持续会话事务。另用原始 HTTP/1.1 输入复验代理移除逐跳字段时的条件冲突、206 元数据丢失和缺失 Date。修订限于 /file 路径，仍须复核其他路径。
+
+[HTTP/3 取消复验](../experiments/hf-viii/streams/assessment.md#quic-cancellation)使用带错误码的双向事件，复核收到 STOP 后由哪一层发送 RESET、部分处理后禁止拒绝以及跨跳请求归属。实验假定无丢包，未与连接关闭并发。

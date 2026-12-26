@@ -30,6 +30,9 @@ PYTHONPATH=../cache python3 -B proxy_ranges_selftest.py
 python3 -B client_drain_selftest.py
 python3 -B server_drain_selftest.py
 python3 -B proxy_drain_selftest.py
+python3 -B client_cancel_selftest.py
+python3 -B server_cancel_selftest.py
+python3 -B proxy_cancel_selftest.py
 cd ../cache
 python3 -B proxy_clock.py
 python3 -B -m unittest discover -s .
