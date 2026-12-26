@@ -78,6 +78,7 @@ class T(unittest.TestCase):
     def test_pass4(self): self.assertEqual(C.check4(self.d), [])
     def test_declared4(self): self.bad4("SONs.nothing is not declared", lambda x: x["records"]["count"].append("SONs.nothing"))
     def test_steady4(self): self.bad4("Steady among the premises", lambda x: x["theorem"]["premises"].append("Steady"))
+    def test_main4(self): self.bad4("main guarantee", lambda x: x["theorem"].update(main="SONs.jrunk_rv"))
     def test_body4(self): self.bad4("verdict on BodyAgrees missing", lambda x: x["verdict"].pop("BodyAgrees"))
 
     def test_pass3(self): self.assertEqual(C.check3(self.d), [])

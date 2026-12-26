@@ -154,7 +154,8 @@ def check4(root=ROOT):
     for t, st in o["tasks"].items():
         if st not in TASK: err(f"round 3: {t}: status {st}")
         if t not in doc: err(f"{DOC4}: {t} not mentioned")
-    if "Steady" in o["theorem"].get("premises", []): err("round 3: Steady among the premises")
+    if any("Steady" in x for x in o["theorem"].get("premises", [])): err("round 3: Steady among the premises")
+    if o["theorem"].get("main") != "SONs.local_obligations_rv": err("round 3: the main guarantee is not local_obligations_rv")
     if not o.get("verdict", {}).get("BodyAgrees"): err("round 3: verdict on BodyAgrees missing")
     return errs
 

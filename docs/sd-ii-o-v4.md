@@ -6,7 +6,18 @@
 
 ## 0. 结论
 
-**`Steady` 可以去掉，这是肯定结论。** `jrunk_rv`：对每条客户端不丢弃无主输入的运行（`HSIdle.JRunK`），只要服务器的分帧依据与客户端在同一位置登记的请求在 `no_body` 上一致（`HSIdle.BodyAgrees`），而且客户端仍在读取（`reads`），这条运行就有带标签的形式（`KTRun`），其上 `InstAttribRV` 成立。不需要 `Steady`，也不需要任何合规等级。`local_obligations_rv` 是同一结论在带标签运行上的陈述，`inst_attrib_rvK` 是它用 `Framings` 的形式。
+**`Steady` 可以去掉，这是肯定结论。** 主要安全保证是 `local_obligations_rv`：对**每一条**带标签运行 `KTRun c d l (k, s)`（每一步客户端步骤都不丢弃无主输入，`HSIdle.Keeps`），只要服务器的分帧依据与客户端在同一位置登记的请求在 `no_body` 上一致（`HSIdle.BodyAgrees`），而且客户端仍在读取（`reads`），这条运行的记录 `l` 满足 `InstAttribRV`。不需要 `Steady`，也不需要任何合规等级。`inst_attrib_rvK` 是它用 `Framings` 的形式。
+
+各定理的定位（F120）：
+
+| 定理 | 定位 |
+| --- | --- |
+| `local_obligations_rv` | 主要安全保证：对所有带标签运行的记录成立 |
+| `jrunk_rv` | 无标签执行的存在性推论：每条 `JRunK` 运行有一种带标签形式，其上成立 |
+| `jrunk_kt` | 执行记录的存在性 |
+| `kt_jrunk` | 带标签执行的真实性：每条 `KTRun` 都是 `HSIdle.JRunK` 运行 |
+
+只引用 `jrunk_rv` 会让人误以为每个终态只需找到一种满足要求的记录解释；安全结论应以 `local_obligations_rv` 为准。
 
 所以在没有 `Steady` 这一额外限制时，足以保证响应归属正确的是三条具体的通信保证：
 
@@ -40,30 +51,41 @@
 ## 2. 这条结论能排除什么，不能排除什么
 
 - **它覆盖 `Crossing0`。** 服务器在客户端请求到来之前决定的组（空闲 408），之后被客户端记在请求名下：只要客户端读完时仍在读取，`InstAttribRV` 就成立，来源是那条 Idled 条目。这与 SD357-B 的裁决一致：连接自己的 408 是允许的归属。
-- **`Steady` 不排除宽松客户端的 HS274 运行，`Keeps` 才排除它。** HS274 中客户端丢弃 408 的头部而不记作响应，这一步违反 `Keeps`（`HSIdle.keeps_step`：在客户端真正能走的步骤上，`Keeps` 与“不漂移”等价）。`lax_not_rv` 说明这条运行上加强候选不成立，本批的定理说明这正是 `Keeps` 被违反的后果。
+- **HS274：原证明用 `Steady` 排除它，新证明用 `Keeps` 排除它（F118 更正）。** HS274 的运行同时违反 `Steady` 和 `Keeps`（`HSIdle.head_known_not_attrib` 明确给出 `~ Steady`）。第二批的定理通过 `Steady` 把它排除在范围外；本批的定理不再要求 `Steady`，仍能通过客户端的 `Keeps` 义务把它排除：客户端丢弃 408 的头部而不记作响应，这一步违反 `Keeps`（`HSIdle.keeps_step`：在客户端真正能走的步骤上，`Keeps` 与“不漂移”等价）。所以旧证明依赖的全局限制，在这一例上可以由一条具体的客户端通信义务解释。`lax_not_rv` 说明这一步的单条记录 `l_lax` 违反加强候选；在去掉 `Keeps` 的完整带标签运行上的同一结论尚未给出。
 - **没有 `BodyAgrees` 时没有保证。** 本批不证明 `InstAttribRV` 在缺少 `BodyAgrees` 时失败；已知的反例是按值的：`HSIdle.head_known_not_attrib`。
 - **非 `Steady` 的运行确实存在**（`HSRefuse.done_can_pass_sent`、`HSAttrib.jrun_not_steady`），但本批没有构造“客户端仍在读取、并且读完了一个 Idled 组”的具体运行；HF 的空闲 408 运行（`HFMultiEx.idle_crosses`）读完后客户端关闭，不满足 `reads`。
 
 ## 3. 证明工具不足与性质不成立的区分
 
-本批没有遇到性质不成立的情形：去掉 `Steady` 后结论仍成立，原来的依赖是证明路线的选择（`steady_xinv`、`group_interval`、`replies_gtexts` 里的界），不是候选性质本身的限制。仍然保留的两个前提都有已知的反例说明它们不可省：`Keeps`（`lax_not_rv`）；`BodyAgrees`（HS #714 说明它推不出来，HS291 说明服务器一侧的义务不能去掉）。
+本批没有遇到性质不成立的情形：去掉 `Steady` 后结论仍成立，原来的依赖是证明路线的选择（`steady_xinv`、`group_interval`、`replies_gtexts` 里的界），不是候选性质本身的限制。仍然保留的两个前提，目前只有**充分性证明**（`local_obligations_rv`）和**相关反例**支持，它们对 `InstAttribRV` 的独立必要性尚未证明（F119 更正）：
+
+| 前提 | 已有结果 | 实际说明的内容 | 对 RV 的必要性 |
+| --- | --- | --- | --- |
+| `Keeps` | `lax_not_rv` | HS274 那一步的单条记录 `l_lax` 违反 RV | 未证明：没有给出去掉 `Keeps` 后完整带标签运行上的 RV 违反 |
+| `BodyAgrees` | HS #714 | 修正后的协议域不能普遍推出 `BodyAgrees` | 未证明 |
+| `BodyAgrees` | HS291 | 缺少服务器义务时，已有的按值归属性质可能失败 | 未证明：需要另外建立与 RV 的对应 |
+
+要说明 `BodyAgrees` 对本定理不可省，需要直接证明存在 `c d l k s` 使 `KTRun c d l (k, s) ∧ reads k ∧ ¬ InstAttribRV k s l`（第四轮 O-O3-3）。
 
 ## 4. 五个问题
 
 1. **改善了哪项安全定义？** 定义不变；`InstAttribRV` 的协议保证从 `STRun ∧ BodyAgrees ∧ reads` 扩大到 `JRunK ∧ BodyAgrees ∧ reads`，不再依赖 `Steady`（`jrunk_rv`）。
-2. **哪种违反获得了新的独立安全意义？** 客户端丢弃无主输入（违反 `Keeps`）：在 `BodyAgrees` 与 `reads` 下，若 `InstAttribRV` 在某条带标签运行上不成立，这条运行必有一步客户端步骤违反 `Keeps`（`local_obligations_rv` 的逆否）。
+2. **哪种违反获得了新的独立安全意义？** 只有条件性的解释（F121 更正）。`KTRun` 本身把 `Keeps` 写进了每一步，所以对 `local_obligations_rv` 取逆否只得到 `BodyAgrees ∧ reads ∧ ¬ RV ⇒ ¬ KTRun`；`¬ KTRun` 也可能意味着这份记录根本不对应合法运行。要得到“RV 违反必然伴随某一步 `Keeps` 违反”，需要先有一种不预设 `Keeps` 的合法带标签执行（例如在 `HFConn.JRun` 上打标签），再在其上证明这一点。这是第四轮 O-O3-2。
 3. **哪些正常行为误判得到解决或被发现？** 连接自己的 408 先于请求决定（`Crossing0`）不再被排除在保证之外；它在保证范围内，并按 SD357-B 被判为正常。
 4. **新增了哪些严格历史对应？** 没有；历史覆盖统计不变。
-5. **HS 获得了哪些可以直接使用的成果？** `jrunk_xinv`（`XInv` 在 `JRunK` 上成立）、`KTRun`、`jrunk_rv`、`local_obligations_rv`、`group_src`、`replies_gtexts_le`。
+5. **HS 获得了哪些可以直接使用的成果？** `local_obligations_rv`（主要安全保证）、`jrunk_xinv`（`XInv` 在 `JRunK` 上成立）、`KTRun`、`jrunk_rv`（存在性推论）、`group_src`、`replies_gtexts_le`。
 
 ## 5. 待证明义务与局限
 
 | 编号 | 优先级 | 状态 | 内容 |
 | --- | --- | --- | --- |
-| O-O2-3 | P0 | 完成 | `jrunk_rv`：`JRunK ∧ BodyAgrees ∧ reads ⇒ InstAttribRV`，不用 `Steady` |
-| O-O2-1 | P1 | 未开始 | 客户端关闭后已完成的响应组（去掉 `reads`） |
+| O-O2-3 | P0 | 完成 | `local_obligations_rv`：`KTRun ∧ BodyAgrees ∧ reads ⇒ InstAttribRV`，不用 `Steady`；`jrunk_rv` 为存在性推论 |
+| O-O3-1 | P0 | 未开始 | 构造非 `Steady`、读完 Idled 组且客户端仍在读取的运行，或证明不可达 |
+| O-O3-2 | P0 | 未开始 | 在不预设 `Keeps` 的合法带标签运行上，证明 RV 违反推出某一步 `Keeps` 违反（F121） |
+| O-O3-3 | P0 | 未开始 | 判断 `BodyAgrees` 对 RV 的必要性，优先复用 HS291（F119） |
+| O-O2-1 | P0 | 未开始 | 客户端关闭后已完成的响应组（去掉 `reads`） |
 | O-O1-5 | P1 | 部分完成 | 跨组的覆盖排除与 PH-40 的严格对应 |
-| O-O3-1 | P1 | 未开始 | 客户端仍在读取并读完一个 Idled 组的具体非 `Steady` 运行；多条临时响应后接最终响应的正常对照 |
+| O-O3-4 | P1 | 未开始 | 多条临时响应后接最终响应的正常对照 |
 
 - 范围只包括完整的响应组；`reads` 仍是前提。
 - `BodyAgrees` 是显式前提，不是正常 HTTP 执行域的事实。
@@ -73,6 +95,6 @@
 
 | 任务 | 状态 |
 | --- | --- |
-| SD353 O-O2-3 去掉 `Steady` | 完成：`jrunk_rv` |
+| SD353 O-O2-3 去掉 `Steady` | 完成：`local_obligations_rv` |
 | SD353 O-O2-1 | 未开始 |
 | SD356、SD358 | 未开始 |
