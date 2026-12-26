@@ -576,6 +576,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 20. [`sd-ii-o-v4.md`](sd-ii-o-v4.md)：SD-II-O 第三轮报告（去掉 `Steady` 后的响应归属）。第 0 节是结论，第 1 节是三项义务。定理从 `theories/SONs.v` 的 `local_obligations_rv`、`jrunk_xinvn` 读起。
 21. [`sd-ii-o-final.md`](sd-ii-o-final.md)：SD-II-O-FINAL 报告。开头是五个问题，第 5 节是 DCore v0.3 候选条款，第 7 节是给 HS 的定理清单与遗留义务。
 22. [`sd-ii-rc-a.md`](sd-ii-rc-a.md)：SD-II-RC-A 报告。第 4 节是 `DCore03` 与违反定义，第 5 节是两个见证。定理从 `theories/RCCore.v` 的 `DCore03`、`Viol03` 和 `theories/RCWit.v` 的 `rc_normal`、`rc_violation` 读起。
+23. [`sd-ii-rc-b.md`](sd-ii-rc-b.md)：SD-II-RC-B 冻结报告。开头是五个问题，第 1 节是 F129、F130，第 2 节是 21 个单元的逐项回归，第 4 节是跨组边界裁决，第 8 节是冻结的定义与依赖。定理从 `theories/RCB.v` 的 `ph01_03`、`boundary_03`、`cross_group_03` 读起。
 <!-- END entry guide-paths -->
 
 
