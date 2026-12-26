@@ -4460,6 +4460,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSKeepBut.v`
 
 `gotat_fits`、`gotat_same`、`gotat_grow`、`GroupsKeep`、`groups_keep_same`、`groups_keep_append`、`gotinvbut_server`、`gotinv_server`、`gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance`、`keepbut_obligations`。
+### `theories/HSStart.v`
+
+`read_starts_at_group`、`start_sentas`、`run_start_sentas`、`run_start_gotat`、`run_start_gotat_advance`、`start_obligations`。
+### `theories/HSFiled.v`
+
+`filed_once`、`filed_elsewhere`、`groups_keep_quiet`、`groups_keep_answer`、`run_file_gotinv`、`owner_advance`、`final_filing_reachable`、`run_file_advance_gotinv`、`run_file_strict`、`run_file_advance_strict`、`run_file_strict_head`。
+### `theories/HSCases.v`
+
+`HeadDecides`、`decides_head`、`refusal_no_body`、`refusal_no_tunnel`、`refusal_decides_iff`、`case_408`、`case_400`、`case_idle_head`、`decides_304`、`decides_204`、`run_file_strict_decides`、`three_classes`。
+### `theories/HSInduct.v`
+
+`gotinvbut_fresh`、`gotinvbut_same`、`ButRun`、`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`、`butrun_strict_quiet`、`butrun_final_step`、`idle_head_decides`、`keep400_idle_head_strict`、`keep400_what_is_left`、`refusal_body_is_the_gap`。
+### `theories/HSBody.v`
+
+`AlignedAt`、`WroteFor`、`StartsAt`、`starts_at_split`、`wrote_for_is_method_relative`、`minvc_starts_at`、`wrote_front`、`starts_at_sentas`、`starts_at_sentas_open`、`starts_at_sentas_prefix`、`starts_at_body`、`refusal_body_closed`、`starts_at_gotat`、`minvc_gotat`、`body_obligation_discharged`、`alignment_is_what_is_left`。
 
 
 ## HTTP 协议形式化 HF-III-C（HF111–HF120）
