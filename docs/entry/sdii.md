@@ -51,6 +51,10 @@
 <!-- entry results-main 1299 -->
 - **HTTP 语义完整性 SD-II-O 第一轮（HF 正式执行上的事件表示）：处理记录与消费区间分开，直接取自 HF 的运行。** 服务器连接的每一步按前后状态打上事件标签（`SOEvent.lab`），带标签的运行与 HF 的运行等价（`SOEvent.trun_srun`、`SOEvent.srun_trun`）；处理记录就是日志（`SOEvent.procs_log`）。`Took` 消费请求自己的字节（`SOEvent.took_span`），`Refused` 不消费或当场越过整条消息（`SOEvent.refused_span`），排出不作记录且总在拒绝之后（`SOEvent.pass_span`），Idled 条目不消费（`SOEvent.idled_span`）。每条记录恰好一个消息区间，读方记录良构在 HF 的每次运行上是定理（`SOEvent.minv_run`、`SOEvent.msgs_wf`）。边界候选 `SOEvent.R1e` 在流水线、拒绝后排出、提前响应后关闭、空闲 408 四类正式对照上都不误判（`SOCtl.pipeline_joint`、`SOCtl.ctl_drain`、`SOCtl.ctl_early`、`SOCtl.ctl_idle`；流水线与空闲是整条连接的运行，另两条是服务器连接的运行）。四项历史边界事实经嵌入在数学上保持，不需要额外前提（`SOEvent.r1e_hist`）。响应按日志顺序（`SOEvent.answers_seq`）。在当前候选下，408 交叉不违反 `R1e` 与中间归属候选 `ExceptionAttrib`，违反来源种类性质 `RequestAttrib`（`SOCtl.idle_judged`）；请求级 408 不是连接级例外（`SOCtl.ctl_408_request`、`SOCtl.kind_not_status`）。`ExceptionAttrib` 只按同编号的值比较，看不出实例交换，`R7p` 能看出（`SOCtl.exception_values`、`SOCtl.swap_r7p`）。见 [`sd-ii-o-v1.md`](sd-ii-o-v1.md)。
 
+
+<!-- entry results-main 1299 -->
+- **HTTP 语义完整性 SD-II-O 第二轮第一部分（写方记录与响应实例来源）：一个请求拿到的是为它产生的那个响应实例，不只是一个与它相等的值。** 写方区间取自客户端的正式发送记录，存在且唯一，每个区间是对应请求的字节（`SOWrite.client_wspans`、`SOWrite.wspans_unique`、`SOWrite.wspans_octets`）；已登记、已决定、已写出三者分开（`SOWrite.decided_written`、`SOWrite.registered_unwritten`、`SOWrite.written_undelivered`）；任意整条连接运行上完整的 `SNSource.WFrec` 是 HF 的定理（`SOWrite.wfrec_run`）。整条连接的带标签运行给出客户端按时间顺序的每条响应记录与它解析的字节（`SORead.STRun`、`SORead.recs`）；记在请求 i 名下、第 i 组已完整的每条响应，都解析自服务器为第 i 条日志条目写出的那组文本内部（`SORead.inst_source`、`SORead.inst_entry`）。读取顺序正常、只交换所记请求的错配，值匹配看不出，按来源的候选 `SORead.InstAttrib`（响应组起点绑定为前面各组的文本之后）看得出，HF 排除它（`SORead.owner_swap`、`SORead.swap_values`、`SORead.inst_attrib`）；候选本身的三条回归是 `SORead.pipeline_inst`、`SORead.swap_not_inst`、`SORead.idle_inst`。移植到 HF #690 之后，客户端可读的组是 `HFServerConn.vgroups`：记在提前组名下的响应，来源是客户端在该位置发送的请求与服务器提前写出的响应，不要求日志条目，请求尚无、之后才有或永远没有 `Took` 都覆盖（`SORead.inst_early`）；两种来源合为候选 `SORead.InstAttribV`（`SORead.inst_attrib_v`）；`W_early` 在事件标签中是独立的 `EvEarly`，不再是 `EvQuiet`（`SOEvent.lab_early`、`SOEarly.early_event`、`SOEarly.early_close_event`）。产生者与所记请求编号错配时 `SORead.InstSrc` 不成立（`SOHist.misattributed_inst`、`SOHist.producer_mismatch_inst`），这是结构定理，没有表示 PH-42 的读取顺序，PH-42 维持条件性对应。见 [`sd-ii-o-v2.md`](sd-ii-o-v2.md)。
+
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
@@ -101,6 +105,10 @@
 
 <!-- entry roadmap-done 2099 -->
 | HTTP 语义完整性 SD-II-O（第一轮，事件表示） | 处理记录、消费区间、消息区间、响应记录分开，取自 HF 运行；各条目的消费；边界候选 `R1e`；四类正式对照；408 交叉的判断 | `theories/SOEvent.v`、`theories/SOCtl.v`、[`sd-ii-o-v1.md`](sd-ii-o-v1.md)、`evidence/sd-ii-o/events.json` |
+
+
+<!-- entry roadmap-done 2099 -->
+| HTTP 语义完整性 SD-II-O（第二轮第一部分，写方记录与响应实例来源） | 写方区间取自客户端记录；已登记、已决定、已写出；完整 `WFrec`；每条响应记录的字节来源；按来源的归属候选；提前组的来源与 `EvEarly` | `theories/SOWrite.v`、`theories/SORead.v`、`theories/SOEarly.v`、[`sd-ii-o-v2.md`](sd-ii-o-v2.md)、`evidence/sd-ii-o/round2.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -155,6 +163,10 @@
 
 <!-- entry limitations-scope 3579 -->
 - **事件表示（SD-II-O 第一轮）**：只有服务器一侧的记录直接取自运行，客户端写出的区间在对照中按具体文本给出；拒绝、排出与提前响应的对照是服务器连接的运行；提前响应只有零消费的形式，真前缀消费是 HF 的粒度抽象，表示不了；`ExceptionAttrib` 不保证响应实例的来源；历史迁移是数学迁移，HF 执行对应未证明；PH-42 没有迁移到新表示；`R1e` 与归属候选未冻结；响应组区间、`R3tc`、`R3h` 与 Dom02 尚未接入；协议归属完整性与内容截断登记为待独立判断的问题。
+
+
+<!-- entry limitations-scope 3579 -->
+- **响应实例来源（SD-II-O 第二轮第一部分）**：`SORead.inst_source` 只覆盖最终状态仍在读取、组以自身结束的情形，以关闭结束的组与客户端读完后关闭的连接未覆盖；提前组的来源只在服务器一侧的见证上检查了事件，客户端读到提前组的整条连接见证尚无；提前最终响应之后 `R1_drop` 的一步仍是 `EvQuiet`（`SOEarly.drop_quiet`）；组内单条响应与写出区间的对应、提前组与后续正式响应的归并尚未研究；任意整条连接运行上的 `SOWrite.JR1e` 由 HS 主导；关闭与执行前缀（SD354）、PH-40 的迁移尚未完成；PH-42 只有产生者与归属编号错配的结构定理（`SOHist.producer_mismatch_inst`），线路顺序与产生者编号的独立表示、`jexec` 桥接、`SORead.InstSrc` 与 `SORead.InstAttribV` 的运行对应都未证明。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -232,6 +244,10 @@
 <!-- entry architecture-relations 7169 -->
 | 事件表示 ↔ HF 服务器运行（SD-II-O 第一轮） | `SOEvent.TRun` 与 `HFServerConn.SRun` 等价（`SOEvent.trun_srun`、`SOEvent.srun_trun`）；处理记录是日志（`SOEvent.procs_log`）；响应按日志顺序（`SOEvent.answers_seq`）；整条连接上的中间归属候选 `HSAttrib.ExceptionAttrib`（`SOCtl.pipeline_joint`、`SOCtl.ctl_idle`），只按值比较（`SOCtl.swap_r7p`） | `theories/SOEvent.v`、`theories/SOCtl.v`、`evidence/sd-ii-o/events.json` | 客户端写出区间的一般对应；响应实例来源；PH-42 |
 
+
+<!-- entry architecture-relations 7169 -->
+| 写方记录、响应实例 ↔ HF 整条连接运行（SD-II-O 第二轮） | 写方区间取自客户端记录（`SOWrite.client_wspans`）；`SNSource.WFrec` 在每条整条连接运行上成立（`SOWrite.wfrec_run`）；带标签的运行与 `HFMulti.Steady` 等价（`SORead.strun_steady`、`SORead.steady_strun`）；每条响应记录解析自同编号日志条目的组文本（`SORead.inst_entry`），或提前组的文本（`SORead.inst_early`） | `theories/SOWrite.v`、`theories/SORead.v`、`theories/SOEarly.v`、`evidence/sd-ii-o/round2.json` | 以关闭结束的组；`R1_drop` 的事件；任意运行上的 `JR1e` |
+
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 语义完整性 SD-II
@@ -255,3 +271,4 @@
 15. [`sd-ii-n-v2.md`](sd-ii-n-v2.md)：SD-II-N 第二轮报告（字段与消息内容）。第 0 节是结论，第 1 节是 `hnf` 与 HF 读法的差别，第 2 节是对照表，第 3 节是按角色要保持的字段，第 4 节是候选 `R3h`，第 6 节是差异与决定，第 7 节是历史回归，第 11 节是评审整改。定理从 `theories/SNField.v` 的 `fwd_misjudged`、`quote_missed`、`ae_missed`、`ae_hop` 读起。
 16. [`sd-ii-n-v3.md`](sd-ii-n-v3.md)：SD-II-N 第三轮报告（消息来源、提前终止与响应归属）。第 0 节是结论，第 2 节是 `R1p` 的来源保证，第 3 节是末次部分读取，第 4 节是响应归属，第 6 节是待证明义务。第 10 节是评审整改，第 11 节是复核整改与阶段闭合。定理从 `theories/SNSource.v` 的 `r1p_boundary`、`r7p_of_parts` 与 `theories/SNConn.v` 的 `refuse_unconsumed`、`unsafe_not_yet` 读起。
 17. [`sd-ii-o-v1.md`](sd-ii-o-v1.md)：SD-II-O 第一轮报告（HF 正式执行上的事件表示）。第 0 节是结论，第 2 节是事件与记录的表，第 3 节是各条目的消费，第 4 节是边界候选，第 6 节是四类正式对照，第 7 节是义务与登记的问题，第 11 节是第一轮评审的修订。定理从 `theories/SOEvent.v` 的 `trun_srun`、`minv_run`、`took_span` 与 `theories/SOCtl.v` 的 `ctl_idle`、`idle_judged` 读起。
+18. [`sd-ii-o-v2.md`](sd-ii-o-v2.md)：SD-II-O 第二轮第一部分报告（写方记录与响应实例来源）。第 0 节是结论，第 1 节是写方记录的层次，第 2 节是完整良构，第 3 节是响应实例来源与值匹配的区别，第 4 节是提前响应的分类审查，第 8b 节是移植到 #690 之后的执行域。定理从 `theories/SOWrite.v` 的 `client_wspans`、`wfrec_run` 与 `theories/SORead.v` 的 `recs_ok`、`inst_source` 读起。

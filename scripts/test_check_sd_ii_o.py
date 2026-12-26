@@ -6,7 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-o.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
 J = "evidence/sd-ii-o/events.json"
-FILES = (J, C.DOC, "evidence/sd-ii-m/core.json")
+J2 = "evidence/sd-ii-o/round2.json"
+FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2)
 
 
 class T(unittest.TestCase):
@@ -44,6 +45,19 @@ class T(unittest.TestCase):
     def test_408_scope(self): self.bad("not limited", lambda x: x["responses"]["judgment"].update(verdict="ALLOWED"))
     def test_mathematical(self): self.bad("PH-40: migration not marked", lambda x: x["regression"]["units"][3].pop("hf_correspondence"))
     def test_finding(self): self.bad("SOCtl.nothing is not declared", lambda x: x["findings"][0]["theorems"].append("SOCtl.nothing"))
+
+    def bad2(self, needle, fn):
+        p = os.path.join(self.d, J2)
+        with open(p, encoding="utf-8") as h: x = json.load(h)
+        fn(x)
+        with open(p, "w", encoding="utf-8") as h: json.dump(x, h, ensure_ascii=False)
+        e = C.check2(self.d)
+        self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def test_pass2(self): self.assertEqual(C.check2(self.d), [])
+    def test_declared2(self): self.bad2("SORead.nothing is not declared", lambda x: x["responses"]["source"].append("SORead.nothing"))
+    def test_obligation2(self): self.bad2("O-O2-9", lambda x: x["obligations"].append({"id": "O-O2-9", "task": "SD353", "status": "OPEN", "text": "t"}))
+    def test_task2(self): self.bad2("SD354: status", lambda x: x["tasks"].update(SD354="SOON"))
 
 if __name__ == "__main__":
     unittest.main()
