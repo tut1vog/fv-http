@@ -3,7 +3,9 @@
     grammar; a successful CONNECT switches to tunnel semantics. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFGiven HFH2Fields HFH2Frames.
-Import ListNotations.
+From Stdlib Require String.
+From FvHttp Require HFUri.
+Import ListNotations String.StringSyntax.
 
 Definition end_stream e := match e with Head fin _ | Chunk fin _ => fin end.
 Definition content e := match e with Head _ _ => [] | Chunk _ d => d end.
@@ -77,10 +79,31 @@ Definition send_length m st fs es (hypothetical : nat) :=
        then not_sent fs \/ numeric fs hypothetical
        else not_sent fs \/ numeric fs (octets es).
 
+(** RFC 9110 §9.3.6 and RFC 9113 §§8.1.1, 8.5. A classic
+    CONNECT request ends at the initial field section. Subsequent
+    DATA belongs to the tunnel, independent of the length field.
+    This projection does not treat END_STREAM as required at handoff. *)
+Definition request_end c m fs fin es :=
+  if bytes_eqb m s_CONNECT then es = []
+  else closing c RequestTrailer fin es /\ check_length fs es.
+
 Definition request c m (fs : list field) (events : list event) :=
   valid c (Request m) fs /\
   exists fin es, events = Head fin fs :: es /\
-    closing c RequestTrailer fin es /\ check_length fs es.
+    request_end c m fs fin es.
+
+Lemma ordinary_end c m fs fin es :
+  m <> s_CONNECT ->
+  (request_end c m fs fin es <-> closing c RequestTrailer fin es /\ check_length fs es).
+Proof.
+  intros M. unfold request_end. destruct (bytes_eqb m s_CONNECT) eqn:E;
+    [now apply bytes_eqb_eq in E|reflexivity].
+Qed.
+
+Theorem connect_head c fs fin :
+  valid c (Request s_CONNECT) fs ->
+  request c s_CONNECT fs [Head fin fs].
+Proof. intros V. split; [exact V|]. exists fin,[]. split; reflexivity. Qed.
 
 Definition informational c (es : list event) :=
   Forall (fun e => exists st fs, e = Head false fs /\
@@ -163,15 +186,15 @@ Proof.
 Qed.
 
 Theorem request_length c m fs events n :
-  request c m fs events -> Announces fs n -> length (body events) = n.
+  m <> s_CONNECT -> request c m fs events -> Announces fs n -> length (body events) = n.
 Proof.
-  intros (_ & fin & es & -> & _ & M) A.
+  intros K (_ & fin & es & -> & R) A. apply (ordinary_end _ _ _ _ _ K) in R as [_ M].
   change (length (body es) = n). rewrite data_sum. symmetry. exact (M _ A).
 Qed.
 
 Theorem request_wrong c m fs events n :
-  Announces fs n -> length (body events) <> n -> ~ request c m fs events.
-Proof. intros A N R. apply N. exact (request_length _ _ _ _ _ R A). Qed.
+  m <> s_CONNECT -> Announces fs n -> length (body events) <> n -> ~ request c m fs events.
+Proof. intros K A N R. apply N. exact (request_length _ _ _ _ _ K R A). Qed.
 
 Theorem response_wrong c m st fs events n :
   no_body m st = false -> Announces fs n ->
@@ -181,7 +204,9 @@ Proof. intros B A N R. apply N. exact (response_length _ _ _ _ _ _ R B A). Qed.
 Theorem no_second_open c m fs fin es other :
   request c m fs (Head fin fs :: es) -> ~ In (Head false other) es.
 Proof.
-  intros (_ & f & xs & E & C & _). injection E as -> ->.
+  intros (_ & f & xs & E & C). injection E as -> ->.
+  unfold request_end in C. destruct (bytes_eqb m s_CONNECT); [subst; simpl; tauto|].
+  destruct C as [C _].
   eapply cannot_continue_headers. exact C.
 Qed.
 
@@ -242,17 +267,23 @@ Definition malformed_response c m es := forall st fs, ~ response c m st fs es.
 Theorem repeated_headers_malformed c fs fin other pre post :
   malformed_request c (Head fin fs :: pre ++ Head false other :: post).
 Proof.
-  intros m g R. destruct R as [V (f & es & E & C & M)].
-  injection E as F G T. subst f g es. apply (cannot_continue_headers _ _ _ _ other C).
-  apply in_or_app. right. left. reflexivity.
+  intros m g [V (f & es & E & C)].
+  injection E as F G T. subst f g es.
+  apply (no_second_open c m fs fin (pre ++ Head false other :: post) other).
+  - split; [exact V|]. eexists. eexists. split; [reflexivity|exact C].
+  - apply in_or_app. right. left. reflexivity.
 Qed.
 
 Theorem mismatch_malformed c fs fin es n :
+  field_values (HFUri.B ":method") fs <> [s_CONNECT] ->
   Announces fs n -> length (body es) <> n ->
   malformed_request c (Head fin fs :: es).
 Proof.
-  intros A N m g [V (f & xs & E & C & M)].
-  injection E as F G T. subst f g xs. apply N. rewrite data_sum. symmetry. apply M. exact A.
+  intros K A N m g [V (f & xs & E & C)].
+  injection E as F G T. subst f g xs.
+  assert (D : m <> s_CONNECT).
+  { intros ->. apply K. exact (proj1 (required _ _ _ V)). }
+  apply (ordinary_end _ _ _ _ _ D) in C as [_ M]. apply N. rewrite data_sum. symmetry. apply M. exact A.
 Qed.
 
 Inductive disposition := StreamProtocolError | Ignore | Accept.

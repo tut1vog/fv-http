@@ -9,3 +9,6 @@ python3 -B proxy_check.py
 python3 -B server_selftest.py
 cd ../cache
 python3 -B -m unittest discover -s .
+cd ../handoff
+python3 -B -m unittest test_exchange
+python3 -B test_assess.py

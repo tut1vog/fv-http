@@ -141,10 +141,23 @@ Definition initial_request ext hop other m fs :=
   layout ext hop RequestHead fs /\ request_control other fs m.
 Definition initial_response ext hop st fs :=
   layout ext hop ResponseHead fs /\ response_control fs st.
+(** CONNECT is defined to have no content. Check its field syntax,
+    but do not compare the declared length to tunnel DATA or to zero. *)
+Definition request_size m fs pieces :=
+  if bytes_eqb m s_CONNECT then
+    field_values s_content_length fs = [] \/
+    exists n, declared (field_values s_content_length fs) n
+  else length_ok fs pieces.
+Lemma ordinary_size m fs pieces : m <> s_CONNECT ->
+  (request_size m fs pieces <-> length_ok fs pieces).
+Proof.
+  intros K. unfold request_size. destruct (bytes_eqb m s_CONNECT) eqn:E;
+    [now apply bytes_eqb_eq in E|reflexivity].
+Qed.
 Definition request_message ext hop other m fs pieces tr :=
   initial_request ext hop other m fs /\ trailers ext hop tr /\
   (m = s_CONNECT -> pieces = [] /\ tr = None) /\
-  length_ok fs pieces.
+  request_size m fs pieces.
 
 Definition interim_message ext hop fs :=
   exists st, initial_response ext hop st fs /\ 100 <= st < 200.

@@ -49,7 +49,7 @@ source	kind	declarations
 9113:section-7	section	HFH2EnvelopeSignals.registry,HFH2DetailCodes.indicates,HFH2DetailCodes.ReasonRead
 9113:section-8	section	HFH2Message.exchange,HFH2DetailWire.request_and_response
 9113:section-8.1	section	HFH2Message.request,HFH2Message.response,HFH2Message.closing,HFH2Message.finish,HFH2AuditSession.session_exchange,HFH2AuditSession.associated
-9113:section-8.1.1	section	HFH2Message.malformed_request,HFH2Message.malformed_response,HFH2Message.reaction
+9113:section-8.1.1	section	HFH2Message.malformed_request,HFH2Message.malformed_response,HFH2Message.reaction,HFH2Message.request_end,HFH2Message.ordinary_end
 9113:section-8.2	section	HFH2Fields.valid,HFH2Fields.send
 9113:section-8.2.1	section	HFH2Fields.minimal,HFH2Fields.generic,HFH2Fields.cannot_waive
 9113:section-8.2.2	section	HFH2Fields.connection_free,HFH2Fields.te_ok
@@ -60,7 +60,7 @@ source	kind	declarations
 9113:section-8.4	section	HFH2Push.send_promise,HFH2Push.delivery
 9113:section-8.4.1	section	HFH2Push.promised,HFH2Push.receive,HFH2Push.reservation
 9113:section-8.4.2	section	HFH2Push.separate_stream,HFH2Push.push_use
-9113:section-8.5	section	HFH2Tunnel.established,HFH2Tunnel.connected,HFH2Tunnel.propagate
+9113:section-8.5	section	HFH2Tunnel.established,HFH2Tunnel.connected,HFH2Tunnel.propagate,HFH2Message.connect_head,HFTranslateTunnel.tunnel_request
 9113:section-8.6	section	HFH2Fields.no_upgrade
 9113:section-8.7	section	HFH2Push.truthful,HFH2Push.retry_sound
 9113:section-8.8	section	HFH2DetailStack.from_preface,HFH2DetailExamples.complex_request

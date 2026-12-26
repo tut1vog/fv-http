@@ -70,8 +70,8 @@ Theorem h2_as_h3 c m fs es ext hop other pieces tr :
   request_message ext hop other m fs pieces tr.
 Proof.
   intros R M I H T B. split; [exact H|]. split; [exact T|]. split; [contradiction|].
-  apply (check_agrees _ _ _ B). split; [exact I|].
-  intros n A. rewrite <- data_sum. symmetry. exact (HFH2Message.request_length _ _ _ _ _ R A).
+  apply (ordinary_size _ _ _ M). apply (check_agrees _ _ _ B). split; [exact I|].
+  intros n A. rewrite <- data_sum. symmetry. exact (HFH2Message.request_length _ _ _ _ _ M R A).
 Qed.
 
 Theorem h2_reply_as_h3 c m st fs es ext hop pieces tr :
@@ -111,8 +111,8 @@ Theorem h3_as_h2 c ext hop other m fs pieces :
   valid c (Request m) fs ->
   HFH2Message.request c m fs (Head false fs :: chunks pieces).
 Proof.
-  intros [_ [_ [_ L]]] _ H. split; [exact H|]. exists false,(chunks pieces).
-  split; [reflexivity|]. split; [apply chunks_finish|].
+  intros [_ [_ [_ L]]] M H. apply (ordinary_size _ _ _ M) in L. split; [exact H|]. exists false,(chunks pieces).
+  split; [reflexivity|]. apply (ordinary_end _ _ _ _ _ M). split; [apply chunks_finish|].
   exact (proj2 (proj1 (check_agrees fs _ _ (eq_sym (chunks_bytes pieces))) L)).
 Qed.
 

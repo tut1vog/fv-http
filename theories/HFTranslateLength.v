@@ -85,10 +85,10 @@ Proof.
   assert (L : length_ok src pieces).
   { apply (check_agrees _ _ _ B). split; [exact (input_syntax _ _ _ D)|].
     intros n A. rewrite <- data_sum. symmetry.
-    exact (HFH2Message.request_length _ _ _ _ _ R A). }
+    exact (HFH2Message.request_length _ _ _ _ _ M R A). }
   pose proof (proj1 (sent_length _ _ _ D L)) as S.
   split; [|exact S]. split; [exact H|]. split; [exact T|].
-  split; [contradiction|now apply exact_received].
+  split; [contradiction|]. apply (ordinary_size _ _ _ M). now apply exact_received.
 Qed.
 
 Theorem to_h2 c ext hop other m src parts tr dst pieces :
@@ -98,12 +98,12 @@ Theorem to_h2 c ext hop other m src parts tr dst pieces :
   HFH2Message.request c m dst (Head false dst :: chunks pieces) /\
   (not_sent dst \/ numeric dst (octets (chunks pieces))).
 Proof.
-  intros [_ [_ [_ L]]] M B D [V _].
+  intros [_ [_ [_ L]]] M B D [V _]. apply (ordinary_size _ _ _ M) in L.
   assert (K : length_ok src pieces).
   { unfold length_ok in *. rewrite !octets_concat in *. now rewrite B. }
   pose proof (proj1 (sent_length _ _ _ D K)) as S. split.
   - split; [exact V|]. exists false,(chunks pieces).
-    split; [reflexivity|]. split; [apply chunks_finish|].
+    split; [reflexivity|]. apply (ordinary_end _ _ _ _ _ M). split; [apply chunks_finish|].
     exact (proj2 (proj1 (check_agrees dst _ _ (eq_sym (chunks_bytes pieces)))
       (exact_received _ _ S))).
   - rewrite <- data_sum, chunks_bytes, <- octets_concat. exact S.

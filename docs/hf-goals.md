@@ -80,3 +80,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [多版本流实验](../experiments/hf-viii/streams/README.md)记录三方共同识别的 QUIC 流号规约缺口、补发材料及九种代理组合的有限复验。
 
 [共享缓存复验](../experiments/hf-viii/cache/README.md)通过独立评价定位了日期解释冲突，记录了两轮规约修订和复验结果。
+
+[经典 CONNECT 实验](../experiments/hf-viii/handoff/README.md)发现并复验了跨版本长度语义、分块拒绝和切换前字节归属问题。

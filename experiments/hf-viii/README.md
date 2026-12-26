@@ -56,3 +56,5 @@ python3 -B experiments/hf-viii/test_review.py -v
 [多版本流实验](streams/README.md)另以三份独立实现检查 H1、H2、H3 及九种代理组合。
 
 [共享缓存复验](cache/README.md)记录两位年份日期判定的规约冲突与修订。
+
+[经典 CONNECT 实验](handoff/README.md)分别验证成功切换、拒绝时继续 HTTP 处理与隧道双向传送。

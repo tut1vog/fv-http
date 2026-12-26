@@ -59,12 +59,13 @@ Proof.
 Qed.
 
 Theorem wrong_length_error ext hop other h bs n why result :
+  field_values method_name h <> [s_CONNECT] ->
   declared (field_values s_content_length h) n -> length (concat bs) <> n ->
   handling ext hop other Request (Headers h :: map Data bs) why result ->
   result = StreamError MessageError \/ (why /\ result = ConnectionError MessageError).
 Proof.
-  intros D N H.
-  specialize (H _ (message_fault _ _ _ _ _ (wrong_length _ _ _ _ _ _ D N))).
+  intros K D N H.
+  specialize (H _ (message_fault _ _ _ _ _ (wrong_length _ _ _ _ _ _ K D N))).
   inversion H; subst; auto.
 Qed.
 
@@ -222,13 +223,14 @@ Record dispatch ext hop other d ev who why result forwarded used answered : Prop
 }.
 
 Theorem proxy_wrong_length ext hop other h bs n why result f u a :
+  field_values method_name h <> [s_CONNECT] ->
   dispatch ext hop other Request (Headers h :: map Data bs)
     ProcessingProxy why result f u a ->
   declared (field_values s_content_length h) n -> length (concat bs) <> n ->
   ~ f.
 Proof.
-  intros [_ D] L N.
-  destruct (D (wrong_length _ _ _ _ _ _ L N)) as [F _ _]. apply F. reflexivity.
+  intros K [_ D] L N.
+  destruct (D (wrong_length _ _ _ _ _ _ K L N)) as [F _ _]. apply F. reflexivity.
 Qed.
 
 Theorem no_extra_reply ext hop other m h bs tr code why result f u a :

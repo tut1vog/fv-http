@@ -214,21 +214,24 @@ Proof.
 Qed.
 
 Theorem request_length ext hop other h bs n :
+  field_values method_name h <> [s_CONNECT] ->
   accepted ext hop other Request (Headers h :: map Data bs) ->
   declared (field_values Grammar.s_content_length h) n ->
   length (concat bs) = n.
 Proof.
-  intros (i & f & p & [[S H]|(tr & S & _)]) D; rewrite single_request in S; [|discriminate].
-  inversion S. subst. destruct H as [_ (m & _ & _ & _ & L)].
+  intros K (i & f & p & [[S H]|(tr & S & _)]) D; rewrite single_request in S; [|discriminate].
+  inversion S. subst. destruct H as [_ (m & [_ [M _]] & _ & _ & L)].
+  assert (N : m <> s_CONNECT) by congruence. apply (ordinary_size _ _ _ N) in L.
   exact (length_exact _ _ _ D L).
 Qed.
 
 Theorem wrong_length ext hop other h bs n :
+  field_values method_name h <> [s_CONNECT] ->
   declared (field_values Grammar.s_content_length h) n ->
   length (concat bs) <> n ->
   malformed ext hop other Request (Headers h :: map Data bs).
 Proof.
-  intros D N. split.
+  intros K D N. split.
   - exists (Content [] h bs). split; [apply single_request|exact I].
-  - intros A. exact (N (request_length _ _ _ _ _ _ A D)).
+  - intros A. exact (N (request_length _ _ _ _ _ _ K A D)).
 Qed.
