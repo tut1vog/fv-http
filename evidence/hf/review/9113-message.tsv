@@ -170,7 +170,7 @@ source	role	when	rule	status	declaration	note
 9113:section-9.2.3	endpoint	TLS1.3握手后	允许票据、密钥更新及与应用无关的新消息	checked	HFH2EnvelopeTLS.post_handshake	post_handshake列举消息，post_send仅排除CertificateRequest。
 9113:section-9.2.3-2#1	server	即使客户端提供握手后认证扩展	禁止发送握手后CertificateRequest	checked	HFH2EnvelopeTLS.no_post_auth	post_send无条件排除该消息。
 9113:section-9.2.3-2#2	client	收到握手后CertificateRequest	必须报PROTOCOL_ERROR连接错误	checked	HFH2MessageCompletion.post_handshake	排除服务端发送并证明客户端收到后立即终止连接，使用注册表中的PROTOCOL_ERROR。
-9113:section-9.2.3-5#1	client	以TLS早期数据发送请求	必须遵守RFC8470指导且假定服务器设置为初始值	checked	HFH2EnvelopeTLS.early_request	follows_8470作为外部前提并要求settings等于defaults。
+9113:section-9.2.3-5#1	client	以TLS早期数据发送请求	必须遵守RFC8470指导且假定服务器设置为初始值	checked	HFH2Early.initiate	按帧字节前缀标记早期请求，检查方法、缺省设置、TLS 重启与 425。转发另用 via 和代理响应规则。
 9113:section-10	endpoint	考虑HTTP/2安全属性	多项安全结论以正确使用TLS为前提	context	HFH2ControlUse.compression	本节交代适用条件，压缩策略的secure参数体现这一前提。
 9113:section-10.1	client	判断服务器是否有权威	HTTP依赖地址定位，HTTPS依赖身份验证	checked	HFAuthority.Authoritative	HTTP允许定位或替代服务，HTTPS还要求Verified与目标关联。
 9113:section-10.2	endpoint	防止跨协议误用	TLS协商h2，明文前言保护有限	context	HFH2Control.negotiated	negotiated区分TLS与事先知晓的明文协议，不推出通用防御结论。

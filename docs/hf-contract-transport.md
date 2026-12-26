@@ -15,7 +15,7 @@
 * TLS 提供 `HFH2EnvelopeTLS.handshake` 中的版本、ALPN 报价及结果、SNI 支持与发送事实、替代信号，另给套件编号、能力、握手后消息、对端证书和地址。域名目标来自请求，偏离建议的理由来自本地决策记录。证书依据可接 `HFExternal.interface`。HTTP 按 `basic`、`tls12`、`suite_choice`、`post_receive` 和 `origin_reuse` 分别检查适用条件。
 * `HFH2Control.negotiated` 要求 TLS 报价含 h2、排除 h2c 且选中 h2。明文 `Clear known` 需有目标支持 H2 的先验依据。按 `HFH2StartCompletion.start` 核对 URI 方案，另按 `HFH2Control.read_preface`、`HFH2FrameCompletion.established`、`HFH2Envelope.extract` 和 `HFH2AuditSession.run` 检查启动、分帧和流状态。TCP 到达顺序不替代 SETTINGS、ACK、窗口和错误范围判断。
 * 验收时用同一 ALPN 成功记录配不合格版本、错误目标和缺失前言分别重放。`start` 单独不检查证书、TLS 能力及前言。部署必须用同一连接的完整证据联查。另测半帧断开和窗口缩小后的 DATA，不能把传输可写当作 HTTP 流量额度。
-* 待补的 HTTP 义务是 `HFH2EnvelopeTLS.early_request` 只要求 `follows_8470 : Prop` 与默认设置。TLS 仅能证明早期数据范围及是否接受。启用时须把请求安全性、代理标记、425 与非早期重试逐项接入，不能令该命题恒真。可参考下节的角色规则，仍需 H2 字节到请求的绑定。
+* 仅用 HFH2EnvelopeTLS.early_request 会留下任意命题 follows_8470。[HFH2Early](../theories/HFH2Early.v) 的 initiate 和 via 分别用于用户代理与转发者。输入是连接前言之后的完整帧序列和实际落入早期数据的前缀长度。annotated 检查每帧边界，按流标记 HEADERS、CONTINUATION 和 DATA，再按原连接次序解压。控制帧不单独标记请求。TLS 拒绝与 HTTP 425 必须分开处理。网关还须结合 HFH3SessionEarly.gateway 和 proxy_response 核对源站支持、等待和转交义务。参见 [RFC 8470 §§3–6](https://www.rfc-editor.org/rfc/rfc8470.html#section-3)。
 
 ## 3. QUIC 与 H3
 
@@ -23,7 +23,7 @@
 * HTTP 按 `HFH3AuditControl.handshake`、`HFH3Session.discovery`、`request_on` 检查版本、报价中的 h3 和目标资格。按 `HFH3Transport.identifiers` 检查编号小于 2^62 与模 4 分类，再由 `first_uni` 读首整数定类型。两端控制流首帧见 `HFH3Session.established`，关键流关闭见 `HFH3Audit.peer_end`。按 `HFH3RequestPath.finished_message` 要求普通完整消息有 NormalFin 和合法事件序列。
 * 逐请求提供 `pieces : list HFH3SessionEarly.level`、握手完成时点、拒绝与重启记录。只要含 ZeroRTT 就按 `HFH3SessionEarly.early` 处理。HTTP 负责 `permitted`、`restart`、`forward`、`gateway`、`retry_425`。核对混合保护级别请求、拒绝后重启和 425 重试，重试不得再次使用早期数据。
 * 恢复时关联同一会话保存的参数、当前 SETTINGS 原始键值对和实际接受结果。`HFH3ControlSettings.compatible` 要求所有旧配置允许的动作在新配置仍合法。`HFH3Resumption.compliant` 合并设置安装、兼容性与 QPACK 容量检查。测试记住非零容量后更改或遗漏容量，分别记录各层诊断。
-* 缺口在于 `valid : parameters -> A -> Prop` 的动作域和判定仍需按启用的 HTTP 功能实例化。取空域会令兼容性空真。关闭早期数据只能覆盖禁用配置。另须用实际事件验证 RESET 后不得补成正常 FIN，跨流换序可接受而同流换序不可接受。`quic_order` 仅描述完整投影，无法独自验证中断轨迹。
+* [HFH3BaseResume.base_ok](../theories/HFH3BaseResume.v) 将 1、6、7 三个基本设置接入兼容性检查。all_limits 核对表容量、阻塞流上限和声明的字段段限额。按禁止降低限额的解释核对设置 6，同时允许发送方有理由地超过建议值。扩展按 combined 加入额外行为，不能以空域消除基本检查。扩展本身的输入完整性仍需单独证明。关闭早期数据只能覆盖禁用配置。另须用实际事件验证 RESET 后不得补成正常 FIN，跨流换序可接受而同流换序不可接受。`quic_order` 仅描述完整投影，无法独自验证中断轨迹。
 
 ## 4. 压缩状态归属
 
@@ -37,5 +37,5 @@
 * 扩展提供者交付版本、编号、语法、默认值、双方能力信号和语义影响。实施方提供按连接及本地处理时点记录的原始协商事件。H2 的 `HFH2StartCompletion.permitted` 对改变核心的操作要求理由与同连接同扩展更早的肯定信号。H3 的 `HFH3ExtensionUse.active` 使用 `settings_signal` 时，`observed : nat -> side -> nat -> nat -> option bool` 按连接、端、扩展、时点查询，两端均须 Some true。
 * 测试跨连接复用信号、单边开启、使用后才同意和未知帧占据首个 SETTINGS 位置。核对 `HFH3SessionPolicy.unknown_not_settings`。缺口在于历史信号的存在无法单独证明当前仍有效，信号提取、撤销及语义变化分类须与具体扩展和实际状态相符。
 * H1 下游到 H2/H3 上游按 `HFTranslateQueue.key` 记录版本、连接、流号及对应槽位的方法。`terminal : key -> result -> Prop` 必须来自该流终局，`local : slot -> Response.response -> Prop` 必须符合本地失败响应规则。按 `routed`、`verified`、`run` 核对路由、结果和队首释放。测试乱序完成、不同连接同号流、伪造失败和信息响应。
-* `run` 的 bind 不要求 `routed`，`represents` 成功分支只比状态和正文，且该历史只含最终响应。仍须连接真实请求、信息响应、字段、尾部和失败原因。`HFH3Adapt.headers` 的 `bind : nat -> nat -> Prop` 也需来自实际承诺与 push ID 分配。`HFH3Adapt.goaway` 未从入站通知推导出站界限，须另查目标跳处理历史，不能照抄编号。
+* 单独使用 run 没有绑定原始请求和实际字段。[HFTranslateLedger.audited](../theories/HFTranslateLedger.v) 逐个核对下游请求与出站目标、接收流上的实际响应和选择保留的字段值。owner 绑定下游序号，no_substitution 排除正文、所选字段或本地回复替换。调用者须提供完整记录和字段保留策略。信息响应、尾部、允许的改写和本地错误选择依据仍须另查。`HFH3Adapt.headers` 的 `bind : nat -> nat -> Prop` 也需来自实际承诺与 push ID 分配。`HFH3Adapt.goaway` 未从入站通知推导出站界限，须另查目标跳处理历史，不能照抄编号。
 * CONNECT 的外部输入 `connected : bytes -> Prop` 绑定目标 authority 与已建立的直连，转发时递归核对上游成功握手。按 `HFTranslateTunnel.ready`、`routed`、`relay` 检查双腿，按 `pending` 测试拒绝和接受前零交付。仅凭目标字符串无法区分同目标并发连接，须由连接和流日志证明归属，另核对双向关闭。

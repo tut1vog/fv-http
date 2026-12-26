@@ -66,6 +66,6 @@ source	kind	declarations
 9113:section-9.2.2-4#1	MUST	HFH2EnvelopeTLS.baseline,HFH2EnvelopeTLS.interoperable
 9113:section-9.2.3-2#1	MUST NOT	HFH2EnvelopeTLS.no_post_auth
 9113:section-9.2.3-2#2	MUST	HFH2EnvelopeTLS.post_receive,HFH2EnvelopeTLS.no_post_auth,HFH2MessageCompletion.post_handshake
-9113:section-9.2.3-5#1	MAY	HFH2EnvelopeTLS.early_request,HFH2EnvelopeTLS.early_defaults
+9113:section-9.2.3-5#1	MAY	HFH2EnvelopeTLS.early_request,HFH2EnvelopeTLS.early_defaults,HFH2Early.annotated,HFH2Early.after_handshake,HFH2Early.decoded,HFH2Early.initiate,HFH2Early.via,HFH2Early.user_agent,HFH2Early.no_unknown,HFH2Early.relay_marker,HFH2Early.retry,HFH2Early.rejected,HFH2Early.via_evidence,HFH2Early.agent_obligation,HFH2Early.first_byte,HFH2Early.mixed_retry,HFH2Early.control_only
 9113:section-appendix.a-1#1	MAY	HFH2EnvelopeTLS.appendix_a,HFH2EnvelopeTLS.prohibited,HFH2EnvelopeTLS.forbidden_optional,HFH2MessageCompletion.appendix_suite,HFH2MessageCompletion.outcome
 9113:EID9175	erratum Held for Document Update Technical 8.3.1	HFTranslateTarget.path_for,HFWebTarget.pathless

@@ -48,7 +48,7 @@ source	kind	declarations
 9114:section-4.2.1-2#2	MUST	HFH3Fields.external_combines,HFH3Fields.cookie_delimiter
 9114:section-4.2.2	section	HFH3Fields.exceeds,HFH3Fields.check_limit,HFH3AuditControl.advertise
 9114:section-4.2.2-1#1	MAY	HFH3Fields.check_limit,HFH3Fields.uncompressed_limit
-9114:section-4.2.2-2#1	SHOULD NOT	HFH3Fields.peer_advice,HFH3Fields.advice_bound
+9114:section-4.2.2-2#1	SHOULD NOT	HFH3Fields.peer_advice,HFH3Fields.advice_bound,HFH3BaseResume.advisory,HFH3BaseResume.override_remains
 9114:section-4.3	section	HFH3Fields.control_line,HFH3Fields.layout
 9114:section-4.3-2#1	MUST NOT	HFH3Fields.control_line,HFH3Fields.no_new_control,HFH3RequestPath.new_control,HFH3RequestPath.negotiated,HFH3ExtensionUse.active
 9114:section-4.3-3#1	MUST NOT	HFH3Fields.allowed_control,HFH3Fields.pseudo_context
@@ -176,9 +176,9 @@ source	kind	declarations
 9114:section-7.2.4.2-6#4	MUST	HFH3ControlSettings.switched
 9114:section-7.2.4.2-7#1	MUST NOT	HFH3ControlSettings.resume_allowed,HFH3ControlSettings.no_uncertain_early
 9114:section-7.2.4.2-8#1	MAY	HFH3ControlEx.compatible_growth
-9114:section-7.2.4.2-8#2	MUST NOT	HFH3ControlSettings.compatible
+9114:section-7.2.4.2-8#2	MUST NOT	HFH3ControlSettings.compatible,HFH3BaseResume.all_limits,HFH3BaseResume.block_budget,HFH3BaseResume.base_ok,HFH3BaseResume.extensions
 9114:section-7.2.4.2-8#3	MUST	HFH3ControlSettings.includes_nondefault,HFH3FrameUse.announced,HFH3FrameUse.resumed,HFH3Resumption.current_values
-9114:section-7.2.4.2-8#4	MUST	HFH3ControlSettings.reduced_limit,HFH3FrameUse.incompatible,HFH3FrameUse.resume_close,HFH3ExtensionUse.incompatible_close,HFH3ExtensionUse.early_handling,HFH3Resumption.diagnostic,HFH3Resumption.stop
+9114:section-7.2.4.2-8#4	MUST	HFH3ControlSettings.reduced_limit,HFH3FrameUse.incompatible,HFH3FrameUse.resume_close,HFH3ExtensionUse.incompatible_close,HFH3ExtensionUse.early_handling,HFH3Resumption.diagnostic,HFH3Resumption.stop,HFH3BaseResume.reduced
 9114:section-7.2.4.2-8#5	MUST	HFH3ControlSettings.missing_nondefault,HFH3FrameUse.omitted,HFH3FrameUse.resume_close,HFH3ExtensionUse.incompatible_close,HFH3ExtensionUse.early_handling,HFH3Resumption.both_codes
 9114:section-7.2.5	section	HFH3Control.promise_sent,HFH3Control.promise_result,HFH3Delivery.promise,HFH3Delivery.processed,HFH3FrameUse.promise_ready,HFH3FrameUse.push_frame,HFH3PushChecked.checked,HFH3PushChecked.unchecked,HFH3PushChecked.excluded,HFH3PushChecked.on_request
 9114:section-7.2.5-5#1	MUST NOT	HFH3Control.promise_sent

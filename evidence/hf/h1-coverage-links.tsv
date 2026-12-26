@@ -104,7 +104,7 @@ source	kind	declarations
 9112:section-9.3-8#1	MUST NOT	HFPersist.proxy_10_closes
 9112:section-9.3.2-1#1	MAY	HFPipe.PRun,HFClientConn.KStep
 9112:section-9.3.2-1#2	MAY	HFPipe.MayProcess,HFPipe.safe_may
-9112:section-9.3.2-1#3	MUST	HFServerConn.server_reply
+9112:section-9.3.2-1#3	MUST	HFServerConn.server_reply,HFTranslateLedger.owner,HFTranslateLedger.no_substitution,HFTranslateLedger.paired,HFTranslateLedger.swapped_rejected
 9112:section-9.3.2-2#1	SHOULD	HFPipe.RetryPlan,HFH1Recovery.sent_retry,HFH1Recovery.finished_retry,HFH1Recovery.all_eligible,HFH1Recovery.still_pending
 9112:section-9.3.2-2#2	MUST NOT	HFPipe.retry_waits,HFPipe.retried_second,HFH1Recovery.second_after_failure,HFH1Recovery.opening,HFH1Recovery.old_retry,HFH1Recovery.explicit_permission
 9112:section-9.3.2-3#1	SHOULD NOT	HFPipe.no_pipe_after_unsafe,HFPipe.Pace,HFH1Recovery.outstanding,HFH1Recovery.paced,HFH1Recovery.after_status,HFH1Recovery.before_reason
