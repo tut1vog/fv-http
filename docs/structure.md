@@ -233,6 +233,7 @@
 | `theories/HFMulti.v` | HF121–HF124：两端的响应逐条关联 `conn_responses`，不变式 `MInv`（[`hf-iii-d-v1.md`](hf-iii-d-v1.md)） |
 | `theories/HFPipe.v` | HF125–HF128：并行处理 `MayProcess`，流水线节奏 `Pace`、`PStep`，重试 `RetryPlan` |
 | `theories/HFMultiEx.v` | HF121–HF128：具体字节上的回归用例与见证 `blind_head` |
+| `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
 | `theories/HFWebTarget.v` | HTTP/2、HTTP/3 请求路径与 authority，转换到 HTTP/1.1 的条件 |

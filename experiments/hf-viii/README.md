@@ -1,0 +1,54 @@
+# HF-VIII 独立实现预实验
+
+**范围仅限 HTTP/1.1 的部分内存接口。** 本次检验三个实施方能否从同一份形式化声明分别写出能互操作的代码，并追踪落差。它没有达到 [HF-L3](../../docs/hf-goals.md)。这里的 Python 实现只用于实验。
+
+## 材料与隔离
+
+实施方分别使用不继承维护者对话的上下文，只允许阅读规约包中的 .v 文件及自己的工作，使用 Python 3 基础字节操作，不得查原始 RFC、其他实现、评价方材料、网络或 HTTP 库。三方共享 API 约定和应用行为。评价方可查原始标准。隔离依赖任务指令和独立上下文，工作区仍然共享，未做文件系统级隔离，也无法排除模型已有的协议知识。
+
+从提交 `8271475f` 复现实验输入。打包程序沿 HF 的导入闭包复制 95 个 HF 模块和 34 个依赖模块，去掉注释以排除内嵌原文、参考链接和实现说明，保留形式定义、证明和例子。包内另有构建配置和 SHA256SUMS。对两个新目录分别生成的清单 SHA-256 均为 `33898c38cdc6a32bfdc5be2a3fda00caf852c3ee940ed441782694a0a64740d9`。实际在独立目录用 Rocq 9.3.0、Stdlib 9.2.0 编译了全部 129 个模块。核对须在构建前执行，因为它也拒绝额外文件。
+
+```sh
+work=$(mktemp -d)
+python3 scripts/hf-bundle.py "$work/spec"
+python3 scripts/hf-bundle.py --verify "$work/spec"
+(
+  cd "$work/spec" || exit 1
+  dune build --root . $(for f in theories/HF*.v; do echo "${f%.v}.vo"; done)
+)
+```
+
+## 角色和可观察结果
+
+| 角色 | 输入和输出 | 实施记录 |
+| --- | --- | --- |
+| A [客户端](client.py) | 生成发给代理的请求，从响应序列返回最终状态、内容及剩余字节 | [客户端记录](client-gaps.md) |
+| B [源服务器](server.py) | 读取一个请求，GET 的表示为 ok，HEAD 与之对应，POST 回显内容 | [服务器记录](server-gaps.md) |
+| C [代理](proxy.py) | 分别转发请求和响应，每次返回已重写的消息及输入余量 | [代理记录](proxy-gaps.md) |
+
+实验限明文 http、普通主机、完整内存输入、GET、HEAD 和 POST。两个转发方向都检查消息余量。应用对所有路径返回相同结果，因此互操作成功不能证明路由选择正确。服务器与代理均假定没有可用日历时钟。计时、TCP、TLS、流量控制及持久连接调度不在本轮接口内。
+
+在仓库根目录运行以下命令。角色自测与跨角色测试分开执行。
+
+```sh
+python3 -B experiments/hf-viii/client.py
+python3 -B experiments/hf-viii/test_interop.py -v
+python3 -B experiments/hf-viii/test_review.py -v
+```
+
+[集成测试](test_interop.py)共 10 组。依据 [RFC 9112 §3.2](https://www.rfc-editor.org/rfc/rfc9112.html#section-3.2)、[§6.3](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3)、[§7.1](https://www.rfc-editor.org/rfc/rfc9112.html#section-7.1)、[RFC 9110 §7.6](https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6) 和 [§15.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.2)设计。另有应用约定和具体实现选择，例如完整输入时本服务器选择发送 100。测试不能把这种选择强加给所有实现。
+
+另设独立评价方，只读三方实现与实施记录，查阅原始 RFC，独立编写[审核用例](test_review.py)，不读取集成测试。[审核报告](review.md)保留初测和复验结果。最终 10 组集成测试与 6 组独立审核测试均通过。
+
+## 发现与复验
+
+| 观察 | 归类 | 处理 |
+| --- | --- | --- |
+| 初版服务器对合法明文绝对目标抛出 ValueError | 实现遗漏。包中已有 Spec.target_ok 和 HFTargetUri | B 仅凭原包扩大处理范围，test_absolute_at_origin 通过 |
+| 初版代理拒绝带引号且含分号的块扩展 | 实现遗漏。包中已有块扩展语法 | C 仅凭原包修复，test_quoted_extension 在两个方向通过 |
+| 代理在两个方向均拒绝 Transfer-Encoding 的单个尾空项 | 实现遗漏。[接收列表规则](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.1.2)在 HFSyntax.Recv、list_elems 中已有对应声明 | C 使用同一规约包修复，独立评价方复验 test_receive_single_empty_list_member 通过 |
+| 客户端和代理都把未定长普通响应的输入结束视为 EOF | 实验接口缺少传输状态 | 必须区分尚可读取、正常 EOF、异常中断，并把结果与 HFClientRead 的判定核对 |
+| 完整缓冲区可见 100 的顺序，无法判断发送是否及时 | 实验接口缺少双工事件 | 需要分步投递请求头、正文、响应与时钟，核对 HFProxyExpect 的触发点及发送证据 |
+| 代理遇到源形式的 Host 被 Connection 指名时选择拒绝 | 尚待审查转发适用条件 | 复核 HFRoles、HFProxy、下一跳 Host 规则，覆盖合法拒绝、重建及目标选择，不能从单一样例推导唯一处理 |
+
+前三项复验保留在回归套件中。迄今没有要求实施方查 RFC 来补代码。其余各角色记录的限制仍须逐一核对。若只有评价方查阅原文才能澄清某个语义，须将它登记为规约缺口、修正规约、重新打包并由独立实施方复验。没有验证的行为不计为通过。
