@@ -18,7 +18,7 @@
   {
    "id": "PH-24",
    "predicate": "content",
-   "verdict": "strict",
+   "verdict": "conditional",
    "core": [
     "F-035",
     "F-036"
@@ -30,17 +30,18 @@
     "CL-018"
    ],
    "other": [],
-   "basis_sources": [
-    "SRC-K2021"
-   ],
+   "basis_sources": [],
    "missing": [
-    "只在降级后的后端连接上成立"
-   ]
+    "内容起点不同不能推出内容字节不等",
+    "来源对应与区间对齐只是推断",
+    "只在降级后的后端连接上"
+   ],
+   "review": "F150"
   },
   {
    "id": "PH-39",
    "predicate": "cross_group",
-   "verdict": "strict",
+   "verdict": "conditional",
    "core": [
     "F-033"
    ],
@@ -53,12 +54,13 @@
    "other": [
     "F-098"
    ],
-   "basis_sources": [
-    "SRC-K2021"
-   ],
+   "basis_sources": [],
    "missing": [
-    "只在降级后的后端连接上成立"
-   ]
+    "部分内容已交付不能推出组已完成或存在消费记录",
+    "记录完成时的连接与读取状态没有依据",
+    "只在降级后的后端连接上"
+   ],
+   "review": "F149"
   },
   {
    "id": "PH-10",
@@ -188,7 +190,7 @@
    "missing": [
     "没有直接陈述超时后的读取"
    ],
-   "review": "upgrade_candidate"
+   "review": "ruled_conditional"
   }
  ],
  "kettle_sources": [
@@ -213,11 +215,11 @@
    "conditional": 6
   },
   "after": {
-   "strict": 8,
-   "kettle": 6,
-   "kettle_own": 6,
-   "new_over_sd10": 2,
-   "conditional": 12
+   "strict": 6,
+   "kettle": 4,
+   "kettle_own": 4,
+   "new_over_sd10": 0,
+   "conditional": 14
   }
  },
  "register_issues": [
@@ -251,9 +253,23 @@
  ],
  "questions": {
   "improved": "8 个单元的 F_h ⇒ P_h 裁决；内容、方法与跨组响应谓词的非空成员",
-  "new_meaning": "v0.3 相对 SD 1.0 新增的 5 个单元中 2 个严格（PH-24、PH-39）",
-  "historical": "新增严格 2 项，条件性 6 项；严格 6→8，相对 SD 1.0 新增的严格 0→2",
-  "blocking": "无；F-232 的登记问题记为 Q-II-3",
+  "new_meaning": "v0.3 相对 SD 1.0 新增的 5 个单元经第二次评审没有严格对应；PH-24、PH-39 暴露出消息角色与边界分歧需要间接表达的问题",
+  "historical": "新增严格 0 项，条件性 8 项；Q 阶段结束时严格 6、条件性 14、Kettle 自身事实 4、相对 SD 1.0 新增 0",
+  "blocking": "无；F149–F151 已整改；F-232 的登记问题记为 Q-II-3",
   "next": "Q 阶段完成，进入 SD-II-R"
- }
+ },
+ "review_744": [
+  {
+   "id": "F149",
+   "status": "DONE"
+  },
+  {
+   "id": "F150",
+   "status": "DONE"
+  },
+  {
+   "id": "F151",
+   "status": "DONE"
+  }
+ ]
 }

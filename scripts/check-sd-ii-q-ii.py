@@ -104,6 +104,10 @@ def check(root=ROOT):
             "new_over_sd10": sum(1 for i in new if i in nov),
             "conditional": b.get("conditional", 0) + sum(1 for u in units.values() if u.get("verdict") == "conditional")}
     if t.get("after") != want: err("totals after do not match the units")
+    for r in o.get("review_744", []):
+        if r.get("status") != "DONE" or r["id"] not in doc: err(f"{r['id']}: review item not done or not in the report")
+    for i, u in units.items():
+        if u.get("review") in ("F149", "F150", "ruled_conditional") and u.get("verdict") == "strict": err(f"{i}: strict against the review ruling")
     for r in o.get("register_issues", []):
         if r.get("fact") not in ev or r.get("fact") not in doc: err(f"register issue {r.get('fact')}")
     for ob in o.get("limits", []):

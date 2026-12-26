@@ -67,7 +67,7 @@ def check(root=ROOT):
             if f in ev and ev[f]["source"] not in srcs: err(f"{i}: core fact {f} not from a source of the unit")
         basis = sorted({ev[f]["source"] for f in u.get("core", []) if f in ev}) if u.get("verdict") == "strict" else []
         if u.get("basis_sources") != basis: err(f"{i}: basis sources are not the sources of its core facts")
-        if u.get("review") == "pending" and u.get("verdict") == "strict": err(f"{i}: strict while its grade is pending review")
+        if u.get("review") in ("pending", "ruled_conditional") and u.get("verdict") == "strict": err(f"{i}: strict while its grade is pending review or ruled conditional")
         for f in u.get("core", []) + u.get("mechanism", []) + u.get("supporting", []) + u.get("rejected", []):
             if f not in ev: err(f"{i}: fact {f} not in the register")
             if f not in doc: err(f"{DOC}: {f} not mentioned")
