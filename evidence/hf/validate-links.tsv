@@ -12,9 +12,9 @@ source	kind	declarations
 9111:section-4.3.1-7.2#1	SHOULD	HFCacheValidateRequest.one_date
 9111:section-4.3.1-7.3#1	MAY	HFCacheValidateRequest.dates_for_range
 9111:section-4.3.2	section	HFCacheValidateRequest.received_conditions,HFCacheValidateRequest.decision,HFCacheValidateRequest.evaluation
-9111:section-4.3.2-2#1	SHOULD	HFCacheValidateRequest.evaluation,HFCacheValidateRequest.tag_before_date,HFCacheValidateRequest.if_range_mismatch
-9111:section-4.3.2-3#1	MUST NOT	HFCacheValidateRequest.cannot_evaluate,HFCacheValidateRequest.no_origin_conditions,HFCacheValidateEx.origin_only_ignored
-9111:section-4.3.2-7#1	SHOULD	HFCacheValidateRequest.date_substitute,HFCacheValidateRequest.cache_rep
+9111:section-4.3.2-2#1	SHOULD	HFCacheValidateRequest.evaluation,HFCacheValidateRequest.tag_before_date,HFCacheValidateRequest.if_range_mismatch,HFCacheAdmission.local_result,HFCacheAdmission.strict_decision,HFCacheAdmission.local_pair
+9111:section-4.3.2-3#1	MUST NOT	HFCacheValidateRequest.cannot_evaluate,HFCacheValidateRequest.no_origin_conditions,HFCacheValidateEx.origin_only_ignored,HFCacheAdmission.local_hit,HFCacheAdmission.no_selection
+9111:section-4.3.2-7#1	SHOULD	HFCacheValidateRequest.date_substitute,HFCacheValidateRequest.cache_rep,HFCacheAdmission.recommended_date
 9111:section-4.3.2-9#1	MAY	HFCacheValidateRequest.combined_request,HFCacheValidateRequest.no_added_tags,HFCacheValidateRequest.add_one,HFCacheValidateEx.merge_request
 9111:section-4.3.2-9#2	MUST NOT	HFCacheValidateRequest.partial_exception,HFCacheValidateRequest.fully_satisfies,HFCacheValidateEx.covered_addition,HFCacheValidateEx.gap_exclusion
 9111:section-4.3.2-9#3	MUST	HFCacheValidateUpdate.union_exchange,HFCacheValidateUpdate.union_reuses_update,HFCacheValidateEx.client_gets_200

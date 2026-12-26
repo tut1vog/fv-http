@@ -37,7 +37,7 @@ source	kind	declarations
 9204:section-3.2.2	section	HFQpackTable.minimal_discard,HFQpackTable.append_fits,HFQpackAudit.first_capacity,HFQpackAudit.insert_resolved
 9204:section-3.2.2-2#1	MUST NOT	HFQpackState.legal_evictions
 9204:section-3.2.2-2#2	MUST	HFQpackTable.insert_too_large,HFQpackAudit.insert_resolved
-9204:section-3.2.3	section	HFQpackTable.resize_fits,HFQpackTable.early_capacity,HFQpackAudit.remembered_capacity,HFQpackAudit.ordinary_zero
+9204:section-3.2.3	section	HFQpackTable.resize_fits,HFQpackTable.early_capacity,HFQpackAudit.remembered_capacity,HFQpackAudit.ordinary_zero,HFH3Resumption.exact_capacity,HFH3Resumption.changed_capacity,HFH3Resumption.both_codes
 9204:section-3.2.3-1#1	MUST NOT	HFQpackTable.increase_over_limit,HFQpackState.update
 9204:section-3.2.3-2#1	MAY	HFQpackEx.decoder_dynamic_limit
 9204:section-3.2.3-2#2	MUST	HFQpackTable.early_nonzero,HFQpackAudit.resumed_setting

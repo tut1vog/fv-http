@@ -249,6 +249,23 @@ class Http3(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'H3_CLOSED_CRITICAL_STREAM'):
                     receive((sid, b'', 'fin'))
 
+    def test_settings_defined_in_h2(self):
+        # RFC 9114 §§7.2.4, 7.2.4.1 and RFC 9113 §6.5.2.
+        # Exercise the DefinedInH2 reading separately from RegistryRow.
+        for identifier in (0, 2, 3, 4, 5):
+            for role, receive in peers(3).items():
+                sid = 2 if role in ('server', 'down') else 3
+                data = b'\0' + h3(4, bytes([identifier, 1]))
+                with self.subTest(role=role, identifier=identifier):
+                    if identifier:
+                        with self.assertRaisesRegex(ValueError, 'H3_SETTINGS_ERROR'):
+                            receive((sid, data, 'open'))
+                    else:
+                        for event in pieces((sid, data, 'open')):
+                            self.assertFalse(receive(event))
+                        with self.assertRaisesRegex(ValueError, 'H3_FRAME_UNEXPECTED'):
+                            receive((sid, h3(4, b''), 'open'))
+
     def test_invalid_control(self):
         for data, code in [(h3(7, b'\0'), 'H3_MISSING_SETTINGS'),
                            (h3(4, b'\x02\0'), 'H3_SETTINGS_ERROR'),

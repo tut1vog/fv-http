@@ -89,7 +89,7 @@ Example priority_absent :
 Proof. split; reflexivity. Qed.
 Theorem no_copied_settings id :
   In id [2;3;4;5] -> prohibited_setting id.
-Proof. intro H. right. exact H. Qed.
+Proof. exact (fun H => H). Qed.
 Definition extension_port (registered depends_on_flags flags_in_payload
     embeds_id uses_target_encoding assumes_total_order : Prop) :=
   registered /\ (depends_on_flags -> flags_in_payload) /\

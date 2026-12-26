@@ -34,3 +34,9 @@ Interim recheck of 27 methods after the server FIN change passed all except the 
 ## Final recheck after gateway FIN repair
 
 All 27 test methods passed with no errors, failures or skips. A unittest result listener counted 75 successful subtests within those methods. That count includes 18 full exchanges across nine protocol pairs and two slicing schedules, six informational response and reset combinations, and three close-boundary checks. The server and both gateway directions delivered the same H1 bytes with combined and separate FIN. The test fixtures and assertions were unchanged for this recheck. No discrepancy remained in the exercised cases.
+
+## SETTINGS follow-up
+
+All three implementations originally rejected identifier 0. RFC 9114 §11.2.2 reserves it, but RFC 9113 §6.5.2 does not define an HTTP/2 setting at 0. EID 8999 is Reported in the source snapshot. The follow-up tests use the DefinedInH2 reading of §7.2.4.1. The formal specification also retains RegistryRow. These tests do not adjudicate the disputed reading.
+
+The three roles separately received the stripped supplements pinned in reproduce.sh and used only their own code and the formal input. The independent test adds 20 subcases across the client, server and both proxy directions. A split SETTINGS containing a single 0 has no output and consumes the first SETTINGS slot. Each identifier from 2 through 5 triggers H3_SETTINGS_ERROR. All 28 methods passed, including the original 27.

@@ -855,7 +855,7 @@ class Client:
             seen = set()
             while c.more():
                 k, v = c.var(), c.var()
-                check(k not in seen and k not in (0, 2, 3, 4, 5), 'H3_SETTINGS_ERROR')
+                check(k not in seen and k not in (2, 3, 4, 5), 'H3_SETTINGS_ERROR')
                 seen.add(k)
             self.settings = True
         elif typ in (3, 7):

@@ -167,3 +167,18 @@ if __name__ == '__main__':
         else:
             raise AssertionError((side, stream))
     print('H1 separate FIN equivalence and H3 directions passed')
+
+    for side, stream in [('down', 2), ('up', 3)]:
+        p = Proxy(3, 3)
+        p.start()
+        assert p.receive(side, (stream, b'\0' + h3(4, b'\0\1'), 'open')) == ([], [])
+        for payload in [bytes((k, 1)) for k in range(2, 6)] + [b'\0\1\0\2']:
+            p = Proxy(3, 3)
+            p.start()
+            try:
+                p.receive(side, (stream, b'\0' + h3(4, payload), 'open'))
+            except ValueError as exc:
+                assert str(exc) == 'connection H3_SETTINGS_ERROR'
+            else:
+                raise AssertionError((side, payload))
+    print('H3 SETTINGS zero, duplicate zero and prohibited identifiers passed')

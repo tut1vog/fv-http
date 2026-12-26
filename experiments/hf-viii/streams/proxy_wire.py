@@ -339,7 +339,7 @@ class Leg:
                 while pos < len(p):
                     k, pos = read(p, pos)
                     _, pos = read(p, pos)
-                    require(k not in (0, 2, 3, 4, 5) and k not in seen,
+                    require(k not in (2, 3, 4, 5) and k not in seen,
                             'connection H3_SETTINGS_ERROR')
                     seen.add(k)
             elif t in (3, 7, 13):

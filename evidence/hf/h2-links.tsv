@@ -63,10 +63,10 @@ source	kind	declarations
 9113:section-6.6-12#2	MUST	HFH2Push.receive_slot,HFH2FrameCompletion.push_commits,HFH2FrameCompletion.take_push
 9113:section-6.6-13#1	MUST	HFH2Push.illegal_id
 9113:section-6.9.1-2#1	MUST NOT	HFH2ControlSettings.allowed_data
-9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data
+9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data,HFH2SendAudit.no_debt_empty,HFH2SendAudit.debt_exception
 9113:section-6.9.2-3#1	MUST	HFH2ControlSettings.signed_delta
 9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt,HFH2Credit.balance,HFH2Credit.adjust_twice
-9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks,HFH2Credit.debt_persists
+9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks,HFH2Credit.debt_persists,HFH2SendAudit.after_reduction,HFH2SendAudit.wait_positive
 9113:section-6.9.2-7#1	MUST	HFH2ControlSettings.window_overflow
 9113:section-6.10-5.2.2#1	MUST	HFH2Frames.contiguous,HFH2FrameCompletion.sender_follows
 9113:section-6.10-5.2.2#2	MUST	HFH2Frames.interleaving
@@ -74,7 +74,7 @@ source	kind	declarations
 9113:section-6.10-7#2	MUST	HFH2Frames.zero_continuation
 9113:section-6.10-8#1	MUST	HFH2Frames.step,HFH2Frames.orphan,HFH2FrameCompletion.no_orphan,HFH2FrameCompletion.origin
 9113:section-6.10-8#2	MUST	HFH2Frames.orphan
-9113:section-8.1-4#1	MAY	HFH2Message.prepend_info,HFH2Message.interim_no_end,HFH2Message.no_unfinished_interim
+9113:section-8.1-4#1	MAY	HFH2Message.prepend_info,HFH2Message.interim_no_end,HFH2Message.no_unfinished_interim,HFH2SendAudit.interim_then_invalid
 9113:section-8.1-6#1	MUST NOT	HFH2Frames.contiguous,HFH2Frames.interleaving
 9113:section-8.1-8#1	MUST NOT	HFH2Message.trailer_clean,HFH2Fields.no_trailer_pseudo
 9113:section-8.1-8#2	MUST	HFH2Message.trailer_clean,HFH2Fields.no_trailer_pseudo

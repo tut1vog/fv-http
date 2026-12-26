@@ -26,11 +26,11 @@ Inductive result :=
 | Failed.
 Inductive verified (s : slot) : result -> Prop :=
 | from_two c n fs es :
-    protocol (channel s) = H2 -> 200 <= n ->
+    protocol (channel s) = H2 -> 200 <= n <= 599 ->
     HFH2Message.response c (verb s) n fs es ->
     verified s (Complete n (body es))
 | from_three ext hop n fs pieces tr :
-    protocol (channel s) = H3 -> 200 <= n ->
+    protocol (channel s) = H3 -> 200 <= n <= 599 ->
     initial_response ext hop n fs -> trailers ext hop tr -> valid_end n tr ->
     response_content (verb s) n fs pieces ->
     verified s (Complete n (concat pieces)).
@@ -40,11 +40,16 @@ Definition represents (local : slot -> Response.response -> Prop) s outcome r :=
   | Complete n data => rsp_status r = n /\ rsp_body r = data
   | Failed => local s r
   end.
+(** RFC 9110 §15. A received three-digit code can be invalid. Neither
+    a copied final response nor a locally generated failure may emit it. *)
 Definition framed s r :=
-  200 <= rsp_status r /\
+  200 <= rsp_status r <= 599 /\
   forall eof tail, Resp rstrict eof (verb s) (rser r ++ tail) r tail CKeep.
 
 Definition arrivals := list (key * result).
+Theorem verified_final s n d : verified s (Complete n d) -> 200 <= n <= 599.
+Proof. intros V. inversion V; assumption. Qed.
+
 Definition history := list (slot * Response.response).
 Definition waiting := list slot.
 Section Route.
@@ -118,6 +123,10 @@ Proof.
   - apply in_app_or in I as [I|[E|[]]]; [eauto|].
     injection E as <- <-. split; [assumption|eauto].
 Qed.
+
+Theorem emitted_final q a h s r : run q a h -> In (s,r) h ->
+  200 <= rsp_status r <= 599.
+Proof. intros H I. exact (proj1 (proj1 (sent _ _ _ H s r I))). Qed.
 
 Theorem provenance q a h s r : run q a h -> In (s,r) h ->
   (terminal (channel s) Failed /\ local s r) \/

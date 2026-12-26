@@ -32,3 +32,7 @@ The implementation used only INTERFACE.md, the supplied theories, and its own fi
 HFPersist.P_close retires the H1 channel at the complete closing message. INTERFACE.md permits the last TCP slice and FIN to be separate. The leg now remembers when the peer still owes a transport end, allowing a subsequent empty FIN to complete the transport with no extra output. This does not allow new message bytes or complete a truncated body. The local test compares the complete event lists for all four combinations of joined and split FIN on the request and reply.
 
 The supplied HFH3Transport supplement's residue, number, identifiers, from_client, from_server and request_pair agree with the existing ID choices. Incoming client unidirectional streams have residue 2, incoming origin unidirectional streams have residue 3, and each request and reply pair uses the same client bidirectional ID on a given hop. No QUIC ID change was needed.
+
+## HTTP/3 SETTINGS identifier zero
+
+I used the supplement's HFH3ControlSettings.receive_under with DefinedInH2. By zero_ignored and zero_not_fatal, a single (0, 1) leaves the parameters unchanged. The previous check treated zero as prohibited, matching RegistryRow. Both legs now ignore zero while tracking it for duplicate detection. The local wire checks cover (0, 1) on each leg and require a connection H3_SETTINGS_ERROR for each prohibited identifier from 2 through 5 and for repeated zero under the existing duplicate_parameter policy.

@@ -92,3 +92,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [角色语义审计](hf-review.md)将原文位置与具体行为分开统计。剩余 partial 和 gap 不能计为已完成。
 
 [双向增量复验](../experiments/hf-viii/duplex/README.md)验证分块请求与 Expect 的组合、错误后终止、条件请求及 426 转发。
+
+[独立抽查后的组合要求](hf-role-composition.md#独立抽查后的组合要求)记录对缓存、转发与推送入口的修正。[三方流实验](../experiments/hf-viii/streams/assessment.md)还检出了三个角色共享的设置解释问题。完整角色实现及外部依赖复核仍是 HF-L3 的验收条件。

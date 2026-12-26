@@ -5,7 +5,7 @@
 #   shards of $CLOSED_SHARD (default 40); every shard keeps all the other
 #   lines in their places, so each Print still follows exactly the
 #   Requires it followed in FILE.v.  The shards are compiled in the
-#   background, at most $CHECK_JOBS (default nproc) at a time.
+#   background, at most $CHECK_JOBS (default online CPU count) at a time.
 # finish_checks  waits for every shard and then, file by file in the
 #   order queued, fails unless every Print of the file answered "Closed
 #   under the global context" and every shard compiled.  It prints
@@ -28,10 +28,10 @@
 # Loading the libraries takes about a second; the Print Assumptions
 # themselves are the cost, so sharding checks the same theorems in the
 # same contexts, side by side instead of one after another.
-CHECK_JOBS=${CHECK_JOBS:-$(nproc)}
+CHECK_JOBS=${CHECK_JOBS:-$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}
 CLOSED_SHARD=${CLOSED_SHARD:-40}
 check_dirs=() check_labels=() check_files=() check_shards=()
-trap 'rm -rf "${check_dirs[@]}"' EXIT
+trap 'if (( ${#check_dirs[@]} )); then rm -rf "${check_dirs[@]}"; fi' EXIT
 
 check_closed() {
   local label=$1 file=$2; shift 2

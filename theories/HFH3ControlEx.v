@@ -81,7 +81,7 @@ Example h2_parameter :
   ingest server NeedSettings [] [x04;x02;x02;x00] Open (Close BadSettings).
 Proof.
   right. exists BadSettings. split; [|reflexivity]. right. split; [|reflexivity].
-  left. apply (forbidden_parameter _ _ _ 2 0); [left|right; left]; reflexivity.
+  left. apply (forbidden_parameter _ _ _ 2 0); [left|left]; reflexivity.
 Qed.
 
 Definition repeated : settings_list := [(6,1);(6,2)].
@@ -144,3 +144,12 @@ Example repeated_push_example :
   push_registration AtClient None [] 0 = Some BadID /\
   push_registration AtClient (Some 0) [] 0 = None.
 Proof. repeat split; reflexivity. Qed.
+
+Example registry_zero_wire :
+  ingest server NeedSettings [] [x04;x02;x00;x01] Open (Advance [] plain).
+Proof.
+  left. exists plain. split; [|reflexivity].
+  left. exists default_value. split; [split|reflexivity].
+  - exact (zero_ignored _ _ 1).
+  - cbn [early_compatible server]. exact I.
+Qed.

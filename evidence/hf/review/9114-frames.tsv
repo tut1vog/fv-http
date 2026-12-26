@@ -230,5 +230,5 @@ source	role	when	rule	status	declaration	note
 9114:EID7702	endpoint	已验证7702	HTTP/2使用部分帧内的填充字段，无独立PADDING帧	checked	HFH2Envelope.padding_sent	padding_sent覆盖DATA、HEADERS与PUSH_PROMISE
 9114:EID7780	endpoint	已验证7780	任一端在非控制流收到GOAWAY均须报H3_FRAME_UNEXPECTED	checked	HFGoaway.off_control	off_control量化双方角色
 9114:EID8190	server	已拒绝8190	客户端GOAWAY传推送ID，不按QUIC流号类别约束	checked	HFGoaway.kind_ok	kind_ok只在客户端接收方向要求模四为零
-9114:EID8999	recipient	已报告8999	区分普通未知设置与HTTP/2禁用标识	checked	HFH3ControlSettings.no_prohibited	no_prohibited拒绝后者，未把报告视为已验证改文
+9114:EID8999	recipient	已报告8999	区分普通未知设置与HTTP/2禁用标识	checked	HFH3ControlSettings.receive_under	2至5必须拒绝。0按HTTP/2实际定义或保留注册表两种读法区分，报告尚未验证
 9114:EID9176	sender	留待文档更新9176	OPTIONS无路径但有查询时保留查询	checked	HFTranslateTarget.path_for	path_for以server_wide限制星号，采用建议解释

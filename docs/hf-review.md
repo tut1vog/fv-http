@@ -41,3 +41,5 @@
 [角色处理路径](hf-role-composition.md)汇总各版本的处理顺序、策略参数和外部依赖。
 
 [信息响应](hf-interim-series.md)验证三个版本都能组合任意数量的可解码信息响应与最终响应。[附录语法](hf-abnf.md)核对 142 条正文产生式和附录展开。
+
+独立抽查覆盖[条件请求和缓存](hf-independent-common.md)、[HTTP/2 和 HPACK](hf-independent-h2.md)、[HTTP/3 和 QPACK](hf-independent-h3.md)。记录保留修正前反例、采用新接口的条件及尚未复核的边界。表中 checked 只计已逐项核对的规则，不能据此推出任意组合都符合要求。

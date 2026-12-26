@@ -76,7 +76,7 @@ HEAD 与 304 的非零长度可能是表示元数据。等价 GET 或 200 的长
 
 ### SETTINGS 与恢复
 
-[HFH3ControlSettings](../theories/HFH3ControlSettings.v) 区分发送方不得重复标识符与接收方可以拒绝重复。[§7.2.4](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.4) 未指定接收端继续时应保留哪一个值。interpreted 允许在已出现的值中选择，这是一组可行解释，未证明涵盖全部容错政策。未知设置保留缺省语义。标识符 1 和 7 的默认值为零，6 默认不限。grease_ignored 排除保留试探标识符的协议作用。按[注册表 3](https://www.rfc-editor.org/rfc/rfc9114.html#section-11.2.2)将 0 和 2 到 5 列为禁用。关于未知和保留标识符的适用顺序及 0 的归类，仍须跟踪 [EID 8999](https://www.rfc-editor.org/errata/eid8999)，本次快照为 Reported，不能视作已生效勘误。
+[HFH3ControlSettings](../theories/HFH3ControlSettings.v) 区分发送方不得重复标识符与接收方可以拒绝重复。[§7.2.4](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.4) 未指定接收端继续时应保留哪一个值。interpreted 允许在已出现的值中选择，这是一组可行解释，未证明涵盖全部容错政策。未知设置保留缺省语义。标识符 1 和 7 的默认值为零，6 默认不限。grease_ignored 排除保留试探标识符的协议作用。默认 DefinedInH2 按 [HTTP/2 已定义项](https://www.rfc-editor.org/rfc/rfc9113.html#section-6.5.2)禁用 2 到 5，忽略单独出现的 0。[注册表 3](https://www.rfc-editor.org/rfc/rfc9114.html#section-11.2.2) 另将 0 列为保留值。send_under 和 receive_under 的 RegistryRow 分支保留连 0 也禁用的解释。关于未知和保留标识符的适用顺序及 0 的归类，仍须跟踪 [EID 8999](https://www.rfc-editor.org/errata/eid8999)，本次快照为 Reported，不能视作已生效勘误。
 
 [§7.2.4.2](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.4.2) 中 1-RTT 使用默认值。0-RTT 先用已存值，未保存则用默认值，收到新设置后切换。compatible 对所有旧设置允许的动作量化。只检查实际到达的少量早期数据不足以证明兼容。服务端无法确定兼容时不得接受早期数据。接受后违反兼容性或遗漏客户端理解的旧非默认设置触发 H3_SETTINGS_ERROR。调用者要将 resumption_check 绑定到 early_compatible，将实际动作约束绑定到 valid，并以 includes_nondefault 核对服务端当前非默认值。通用关系没有实现具体票据或加密操作。
 
@@ -89,3 +89,5 @@ pushable、verify_origin 和 reject_promise 核对请求可缓存性、安全方
 ## 传输层编号
 
 [HFH3Transport](../theories/HFH3Transport.v) 将外部依赖 [QUIC §2.1](https://www.rfc-editor.org/rfc/rfc9000.html#section-2.1) 的 62 位流号分解为发起端、方向和同类序号。classified 与 recover 给出正反计算。opens_lower 和 not_reused 使用同类流的已分配数量，包含隐式打开的流。first_uni、recorded 和 request_pair 将编号约束接到 H3 入口。握手、流量控制和真实流分配仍由 QUIC 提供。
+
+[HFH3Resumption](../theories/HFH3Resumption.v) 适用于服务端已接受早期数据并成功解析设置的情况。把同一份设置列表、安装结果和记忆参数交给 compliant。已记住非零 QPACK 最大容量时须显式发送相同值。省略该项时，both_codes 同时导出 HTTP/3 的 265 和 QPACK 的 514。shutdown 选择其中一项关闭连接，stop 保证不留下活动流。这里没有推导出两条规则间的规范优先级。

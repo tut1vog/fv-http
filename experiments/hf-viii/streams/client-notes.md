@@ -27,3 +27,7 @@ ClientReq.client_ok and HFRequestFields.te_for_one_hop explicitly require the Co
 ## QUIC allocation review
 
 The initial bundle left general QUIC stream allocation unclear. The subsequently supplied HFH3Transport.v resolves this gap. Its residue, number and stream_classes confirm local control and QPACK streams 2, 6, 10 and local request streams 0, 4, 8, continuing in steps of four. request_pair requires the response on the same request stream. first_uni and from_server constrain incoming unidirectional IDs to residue 3. opens_lower permits a higher stream to arrive first. The original choices stand. I added checks for the in_range bound on both incoming and newly allocated IDs. The exact exception for an out-of-range transport event is a local choice. I checked both ID boundaries, wrong directions, out-of-order peer streams and request association.
+
+## HTTP/3 SETTINGS identifier zero review
+
+The earlier client rejected identifier 0, matching the RegistryRow branch of the supplementary HFH3ControlSettings.receive_under. Under the selected DefinedInH2 scope, zero_ignored and zero_not_fatal establish that a lone 0 leaves the settings unchanged and cannot cause SettingsError. I removed 0 from the prohibited list while retaining duplicate detection for all identifiers. Bytewise control-stream checks accepted HFH3ControlEx.registry_zero_wire (04 02 00 01) and 0 alongside 33. Each of 2 through 5, a repeated 0, and 0 followed by 2 produced a connection-level H3_SETTINGS_ERROR.

@@ -629,7 +629,7 @@ class Server:
             while c.pos < len(data):
                 key = c.quic()
                 c.quic()
-                if key in seen or key in (0, 2, 3, 4, 5):
+                if key in seen or key in (2, 3, 4, 5):
                     fail('H3_SETTINGS_ERROR', sid)
                 seen.add(key)
             self.settings = True

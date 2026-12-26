@@ -36,3 +36,9 @@
 [双向收发](../theories/HFH1DuplexPolicy.v)联合核对 HTTP/1.0 错误分帧、转发 426 的必备控制信息和分块上传。即使 HEAD 等响应没有正文，HTTP/1.0 带 Transfer-Encoding 也必须按分帧故障处理，处理后不能再发送请求。处理代理若保留 426，须提供自身的 Upgrade 和连接选项。无法支持升级时的本地错误不能冒充同状态转发。
 
 [HFProxy](../theories/HFProxy.v) 中的 Own 现在区分本跳重新选择的消息分帧与供连接控制的字段。Transfer-Encoding 作为本跳新生成的分帧字段可以不另列同名连接选项，仍须验证来自本跳配置。TE 和 Upgrade 必须声明连接选项。两个角色的独立选择及此次解释见[双向实验](../experiments/hf-viii/duplex/README.md)。
+
+### 独立抽查后的组合要求
+
+* 源站按方法注册信息使用 [registered_processing](../theories/HFCacheAdmission.v)。缓存本地命中时先以 local_hit 绑定同一候选表示和无条件状态，再判断是否求值。对会直接返回 301 或 404 的请求，通配条件不能单独产生 304。参见[条件处理边界](hf-independent-common.md)。
+* 转发队列在接收和发出时都验证最终状态为 200 至 599。解析出三位数不足以许可发送。[HTTP/2 复核](hf-independent-h2.md)另列缩窗后采用 after_reduction 时对空终结帧的处理条件。
+* HTTP/3 使用推送前，依次用 [reply 和 fulfilled](../theories/HFH3PushChecked.v) 关联解码字段、额度、承诺历史和推送流。须提供同一连接上的真实历史。对先到的推送流、冲突和取消，见[推送抽查](hf-independent-h3.md)。接受早期数据后须同时检查[普通设置和 QPACK 容量](hf-h3.md)。

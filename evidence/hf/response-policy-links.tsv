@@ -6,7 +6,7 @@ source	kind	declarations
 9110:section-13.1.1-7#1	MUST	HFConditional.Prec,HFConditional.v1
 9110:section-13.1.1-10#1	MUST NOT	HFProcessing.im_false_not_performed,HFExchange.if_match_protects
 9110:section-13.1.1-10#2	MAY	HFProcessing.allowed_412,HFProcessing.recommended_not_unique
-9110:section-13.1.1-10#3	MAY	HFProcessing.allowed_already,HFResponsePolicyEx.already_applied
+9110:section-13.1.1-10#3	MAY	HFProcessing.allowed_already,HFResponsePolicyEx.already_applied,HFCacheAdmission.registered_processing,HFCacheAdmission.safe_no_exception,HFCacheAdmission.standard_unchanged
 9110:section-13.1.1-12#1	MAY	HFPartial.may_prefer_412
 9110:section-13.1.1-13#1	MAY	HFConditional.hf_conds_im,HFConditional.cache_role_not_origin
 9110:section-13.1.2	section	HFConditional.INM_false,HFProcessing.inm_false_only_304
@@ -31,7 +31,7 @@ source	kind	declarations
 9110:section-13.1.4-10#1	MUST	HFConditional.Prec,HFConditional.v2
 9110:section-13.1.4-13#1	MUST NOT	HFConditional.ius_cases,HFResponsePolicy.no_work_on_failure
 9110:section-13.1.4-13#2	MAY	HFConditional.Prec,HFProcessing.allowed_412
-9110:section-13.1.4-13#3	MAY	HFConditional.Prec,HFProcessing.allowed_already
+9110:section-13.1.4-13#3	MAY	HFConditional.Prec,HFProcessing.allowed_already,HFCacheAdmission.registered_processing,HFCacheAdmission.safe_no_exception,HFCacheAdmission.standard_unchanged
 9110:section-13.1.4-15#1	MAY	HFPartial.may_prefer_412
 9110:section-13.1.4-16#1	MAY	HFConditional.hf_conds_ius,HFConditional.cache_role_not_origin
 9110:section-13.1.5	section	HFConditional.IR_true,HFPartial.IfRangeOk,HFResponsePolicy.if_range_sender
@@ -45,11 +45,11 @@ source	kind	declarations
 9110:section-13.1.5-13#2	SHOULD	HFProcessing.MayIgnore,HFProcessing.exec_recommended
 9110:section-13.2	section	HFConditional.Prec,HFResponsePolicy.schedule
 9110:section-13.2.1	section	HFConditional.Admit,HFResponsePolicy.schedule,HFResponsePolicy.scheduled
-9110:section-13.2.1-1#1	MUST	HFResponsePolicy.schedule,HFResponsePolicy.evaluation_basis,HFMethodsAudit.local_order,HFMethodsCompletion.hit_exec,HFMethodsCompletion.hit_schedule
-9110:section-13.2.1-1#2	MUST	HFResponsePolicy.early,HFProcessing.early_answer_wins,HFResponsePolicyEx.early_error
+9110:section-13.2.1-1#1	MUST	HFResponsePolicy.schedule,HFResponsePolicy.evaluation_basis,HFMethodsAudit.local_order,HFMethodsCompletion.hit_exec,HFMethodsCompletion.hit_schedule,HFCacheAdmission.local_hit,HFCacheAdmission.strict_decision
+9110:section-13.2.1-1#2	MUST	HFResponsePolicy.early,HFProcessing.early_answer_wins,HFResponsePolicyEx.early_error,HFCacheAdmission.ignored_iff,HFCacheAdmission.cached_error,HFCacheAdmission.wildcard_redirect,HFCacheAdmission.local_pair
 9110:section-13.2.1-2#1	MUST NOT	HFProcessing.relay_never_evaluates,HFResponsePolicy.evaluation_basis,HFConditional.admit_role
 9110:section-13.2.1-2#2	MUST	HFProcessing.FwdKeeps,HFProxy.fwd_keeps_conditions
-9110:section-13.2.1-2#3	MUST	HFConditional.Admit,HFConditional.admit_not_connect,HFContext.selects
+9110:section-13.2.1-2#3	MUST	HFConditional.Admit,HFConditional.admit_not_connect,HFContext.selects,HFCacheAdmission.no_selection
 9110:section-13.2.2	section	HFConditional.Prec,HFConditional.prec_total,HFConditionalDate.strict_order,HFConditionalDate.safe_domain,HFConditionalDate.compatible_prec,HFProcessingDate.execAt_level,HFProcessingDate.compatible_processing,HFProcessingDateEx.civil_response,HFMethodsAudit.conditional_order,HFMethodsAudit.extension_position,HFMethodsAudit.custom_condition
 9110:section-13.2.2-2#1	MUST	HFConditional.Prec,HFConditional.prec_should_eval,HFResponsePolicy.evaluation_basis,HFMethodsAudit.local_order,HFMethodsCompletion.third_reply,HFMethodsCompletion.fourth_reply,HFMethodsCompletion.fifth_reply,HFMethodsCompletion.third_step,HFMethodsCompletion.fourth_step,HFMethodsCompletion.fifth_switch,HFMethodsCompletion.range_ignored
 9110:section-14	section	HFProcessing.Processing,HFPartial.RangeAsk
@@ -86,7 +86,7 @@ source	kind	declarations
 9110:section-14.6	section	HFMultipart.ByteRanges,HFResponsePolicyRange.multipart_ranges,HFResponsePolicyRange.mime_encoding,HFResponsePolicyRange.inspect_all
 9110:section-15	section	HFStatus.sclass_of,HFStatus.interpret,HFResponsePolicyStatus.handle
 9110:section-15-4#1	MUST	HFStatus.interpret_class,HFResponsePolicyStatus.unrecognized
-9110:section-15-6#1	SHOULD	HFResponsePolicyStatus.invalid_response,HFResponsePolicyEx.unknown_status
+9110:section-15-6#1	SHOULD	HFResponsePolicyStatus.invalid_response,HFResponsePolicyEx.unknown_status,HFH2SendAudit.invalid_received,HFH2SendAudit.interim_then_invalid,HFH2SendAudit.roundtrip_insufficient,HFTranslateQueue.verified_final,HFTranslateQueue.emitted_final
 9110:section-15.1	section	HFStatus.standard_status,HFStatus.heur_standard,HFResponsePolicyStatus.registration,HFEndAudit.local_phrase,HFEndAudit.interpret_line
 9110:section-15.2	section	HFStatus.InterimOk,HFStatus.Replies,HFResponsePolicyStatus.report
 9110:section-15.2-1#1	MUST NOT	HFResponsePolicyStatus.no_interim_10,HFProxy.interim_none_to_10

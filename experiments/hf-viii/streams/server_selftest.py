@@ -33,6 +33,22 @@ def check_settings():
     assert receive(s, frame(0, 1, 7))[0][9] == 0
 
 
+def check_h3_settings():
+    s = Server(3)
+    s.start()
+    assert s.receive((2, bytes([0, 4, 2, 0, 1]), 'open')) == []
+    assert s.settings
+    for payload in ([2, 1], [3, 1], [4, 1], [5, 1], [0, 1, 0, 2]):
+        s = Server(3)
+        s.start()
+        try:
+            s.receive((2, bytes([0, 4, len(payload), *payload]), 'open'))
+        except ValueError as error:
+            assert 'H3_SETTINGS_ERROR' in str(error)
+        else:
+            raise AssertionError(payload)
+
+
 def check_streams():
     s = Server(3)
     assert s.start()[0][0] == 3
@@ -67,4 +83,5 @@ def check_h1_close():
 if __name__ == '__main__':
     check_h1_close()
     check_settings()
+    check_h3_settings()
     check_streams()

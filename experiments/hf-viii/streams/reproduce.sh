@@ -34,4 +34,10 @@ if sha256(data).hexdigest() != "ace88628636c9ca5120a074bb2bb3803580453520b3442f5
     raise SystemExit("supplement differs")
 Path("supplement").mkdir()
 Path("supplement/HFH3Transport.v").write_bytes(data)
+# Follow-up SETTINGS review.
+for name, digest in {'HFH3ControlSettings.v': '3092dee658d51904512ac2e41748c4da8ebd6742d1e41c40169e0f0faa413ea7', 'HFH3ControlEx.v': '1df3b64790d23d7fd0c24045ce7a94ad3154a3de2746659ec9006f691114c4b2', 'HFH3Transition.v': '0b9442160e925dca3324ef1cc8a41fe90461492d57c749676367b4459c0d0089'}.items():
+    data = strip_notes((source.parent / name).read_text()).encode()
+    if sha256(data).hexdigest() != digest:
+        raise SystemExit(name + " differs")
+    Path("supplement", name).write_bytes(data)
 PY

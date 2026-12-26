@@ -6,11 +6,11 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import HFH3ControlWire HFH3Fields.
 Import ListNotations.
 
-Definition prohibited_setting id := In id [0;2;3;4;5].
+Definition prohibited_setting id := In id [2;3;4;5].
 Definition grease id := exists n, id = reserved_type n.
 Definition base_setting id := In id [1;6;7].
 Definition implemented (extension : nat -> Prop) id :=
-  base_setting id \/ (~ grease id /\ ~ prohibited_setting id /\ extension id).
+  base_setting id \/ (~ grease id /\ ~ prohibited_setting id /\ id <> 0 /\ extension id).
 
 (** Advisory inclusion is independent of the two hard prohibitions. *)
 Definition send_settings (pairs : settings_list) (why : Prop) :=
@@ -166,3 +166,43 @@ Theorem missing_nondefault {A : Type} (valid : parameters -> A -> Prop)
 Proof.
   intros K D E. split; [exact I|]. intros [_ P]. exact (P i K D E).
 Qed.
+
+(** The registry also reserves zero. No HTTP/2 setting with that ID
+    is defined by RFC 9113 §6.5.2. Keep the broader registry reading
+    explicit pending disposition of EID 8999. *)
+Inductive reservation_scope := DefinedInH2 | RegistryRow.
+Definition zero_present pairs := exists v, In (0,v) (pairs : settings_list).
+Definition send_under scope pairs why :=
+  send_settings pairs why /\ (scope = RegistryRow -> ~zero_present pairs).
+Definition receive_under scope ext base pairs out :=
+  match scope with
+  | DefinedInH2 => process_settings ext base pairs out
+  | RegistryRow =>
+      (zero_present pairs /\ out = SettingsError) \/
+      (~zero_present pairs /\ process_settings ext base pairs out)
+  end.
+Theorem zero_no_meaning ext : ~implemented ext 0.
+Proof. unfold implemented,base_setting. cbn. intuition discriminate. Qed.
+Theorem zero_ignored ext base v :
+  receive_under DefinedInH2 ext base [(0,v)] (Applied base).
+Proof.
+  apply install.
+  - intros i n [E|[]]. injection E as <- <-. unfold prohibited_setting. cbn. intuition discriminate.
+  - intros [|i]; split; intros H; try reflexivity. now destruct (zero_no_meaning _ H).
+Qed.
+Theorem zero_not_fatal ext base v :
+  ~receive_under DefinedInH2 ext base [(0,v)] SettingsError.
+Proof.
+  intros H. inversion H as [i n I P|D|]; subst.
+  - destruct I as [E|[]]. injection E as <- <-. unfold prohibited_setting in P.
+    cbn in P. intuition discriminate.
+  - apply D. constructor; [cbn;auto|constructor].
+Qed.
+Theorem registry_zero ext base pairs out :
+  zero_present pairs ->
+  (receive_under RegistryRow ext base pairs out <-> out = SettingsError).
+Proof. cbn [receive_under]. tauto. Qed.
+Theorem other_ids ext base pairs out :
+  ~zero_present pairs ->
+  (receive_under RegistryRow ext base pairs out <-> receive_under DefinedInH2 ext base pairs out).
+Proof. cbn [receive_under]. tauto. Qed.
