@@ -367,7 +367,7 @@ Qed.
 
 (** [HFMulti.replies_gtexts], bounded by the client's requests instead of
     [s_done <= |c_sent|]. *)
-Lemma replies_gtexts' c d k s n v : JRun c d jfresh (k, s) -> Framings k s -> n <= s_done s -> n <= length (c_sent k) ->
+Lemma replies_gtexts_le c d k s n v : JRun c d jfresh (k, s) -> Framings k s -> n <= s_done s -> n <= length (c_sent k) ->
   Replies (firstn n (s_log s)) (firstn n (s_said s)) v CKeep -> GTexts (firstn n (c_sent k)) (firstn n (s_said s)) v.
 Proof.
   intros R F. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _). pose proof (said_done _ _ R2) as Ls.
@@ -451,7 +451,7 @@ Proof.
     + left. split; [exact Ld|].
       destruct (group_src _ _ _ Rs Ld) as (v0' & w' & t & x & ws' & h' & So & P' & Nx & Nw' & Rp).
       rewrite <- (vgroups_below _ _ Ls Ld), Nw in Nw'. injection Nw' as <-.
-      pose proof (replies_gtexts' _ _ _ _ i _ R F ltac:(lia) ltac:(lia) P') as G'.
+      pose proof (replies_gtexts_le _ _ _ _ i _ R F ltac:(lia) ltac:(lia) P') as G'.
       rewrite <- (firstn_vgroups s i Ls ltac:(lia)) in G'.
       destruct B1 as (y & Ey).
       assert (Es : v0 ++ (w ++ y ++ b0 ++ s_left s) = v0' ++ (w' ++ t)) by (rewrite <- So, Eb, Ey, <- !app_assoc; reflexivity).

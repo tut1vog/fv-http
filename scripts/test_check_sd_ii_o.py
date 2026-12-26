@@ -7,7 +7,7 @@ s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
 J = "evidence/sd-ii-o/events.json"
 J2 = "evidence/sd-ii-o/round2.json"
-FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2, C.J3, C.DOC3)
+FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2, C.J3, C.DOC3, C.J4, C.DOC4)
 
 
 class T(unittest.TestCase):
@@ -66,6 +66,19 @@ class T(unittest.TestCase):
         with open(p, "w", encoding="utf-8") as h: json.dump(x, h, ensure_ascii=False)
         e = C.check3(self.d)
         self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def bad4(self, needle, fn):
+        p = os.path.join(self.d, C.J4)
+        with open(p, encoding="utf-8") as h: x = json.load(h)
+        fn(x)
+        with open(p, "w", encoding="utf-8") as h: json.dump(x, h, ensure_ascii=False)
+        e = C.check4(self.d)
+        self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def test_pass4(self): self.assertEqual(C.check4(self.d), [])
+    def test_declared4(self): self.bad4("SONs.nothing is not declared", lambda x: x["records"]["count"].append("SONs.nothing"))
+    def test_steady4(self): self.bad4("Steady among the premises", lambda x: x["theorem"]["premises"].append("Steady"))
+    def test_body4(self): self.bad4("verdict on BodyAgrees missing", lambda x: x["verdict"].pop("BodyAgrees"))
 
     def test_pass3(self): self.assertEqual(C.check3(self.d), [])
     def test_declared3(self): self.bad3("SOResp.nothing is not declared", lambda x: x["candidate"]["controls"].append("SOResp.nothing"))

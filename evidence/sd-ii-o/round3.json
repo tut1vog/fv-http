@@ -1,0 +1,93 @@
+{
+ "stage": "SD-II-O round 3 (O-O2-3)",
+ "report": "docs/sd-ii-o-v4.md",
+ "theorem": {
+  "main": "SONs.jrunk_rv",
+  "labelled": "SONs.local_obligations_rv",
+  "holds": "SONs.inst_attrib_rvK",
+  "premises": [
+   "HSIdle.JRunK",
+   "HSIdle.BodyAgrees",
+   "reads"
+  ],
+  "scope": "complete groups (i < c_owner); no Steady"
+ },
+ "consumed": {
+  "invariant": "SONs.XInvN",
+  "theorem": "SONs.jrunk_xinvn",
+  "plain": "SONs.jrunk_xinv",
+  "body": "SONs.body_agrees_xinv",
+  "steps": [
+   "SONs.sstep_vextC",
+   "SONs.read_caseC",
+   "SONs.server_xstepC",
+   "SONs.client_xstepC",
+   "SONs.aheadc_le"
+  ]
+ },
+ "records": {
+  "run": "SONs.KTRun",
+  "to_run": "SONs.kt_jrunk",
+  "from_run": "SONs.jrunk_kt",
+  "count": [
+   "SONs.recs_gotK",
+   "SONs.recs_at_countK"
+  ],
+  "invariant": "SONs.recs_pK",
+  "place": "SONs.inst_pieceK"
+ },
+ "source": {
+  "text": "SONs.xinv_group",
+  "server": "SONs.group_src",
+  "gtexts": "SONs.replies_gtexts_le"
+ },
+ "verdict": {
+  "Steady": "not needed (positive result)",
+  "Keeps": "kept; HS274 violates it (lax_not_rv)",
+  "BodyAgrees": "kept as an explicit premise (HS #714)",
+  "reads": "kept (O-O2-1)",
+  "historical": "none new"
+ },
+ "obligations": [
+  {
+   "id": "O-O2-3",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "jrunk_rv: JRunK, BodyAgrees, reads give InstAttribRV without Steady"
+  },
+  {
+   "id": "O-O2-1",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "groups completed after the client closed (drop reads)"
+  },
+  {
+   "id": "O-O1-5",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "PARTIAL",
+   "text": "cross-group exclusion and the PH-40 bridge"
+  },
+  {
+   "id": "O-O3-1",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "a concrete non-Steady run reading an Idled group while still reading; several interims then a final"
+  }
+ ],
+ "questions": {
+  "improved": "InstAttribRV holds on JRunK runs with BodyAgrees and reads, without Steady (jrunk_rv)",
+  "new_meaning": "a client dropping unowned input (against Keeps) is the only way left for InstAttribRV to fail under BodyAgrees and reads",
+  "normal_behaviour": "a 408 decided before the request (Crossing0) is inside the guarantee, judged normal as in SD357-B",
+  "historical": "none",
+  "hs": "jrunk_xinv, KTRun, jrunk_rv, local_obligations_rv, group_src, replies_gtexts_le"
+ },
+ "tasks": {
+  "SD353": "PARTIAL",
+  "SD356": "OPEN",
+  "SD358": "OPEN"
+ }
+}

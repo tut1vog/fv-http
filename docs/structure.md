@@ -564,6 +564,7 @@
 | `theories/SORead.v` | SD-II-O 第二轮响应实例来源：带标签的整条连接运行 `STRun`、响应记录 `recs`，`inst_source`、`inst_entry`，`InstSrc`、`owner_swap`，归属候选 `InstAttrib`；移植到 `vgroups` 后的提前组来源 `inst_early` 与候选 `InstAttribV` |
 | `theories/SOHist.v` | SD-II-O 第二轮产生者与归属编号的错配：`GSpans`、`groups_disjoint`、`misattributed_inst`、`producer_mismatch_inst`、`crossed_place`（不是 PH-42 读取顺序的表示） |
 | `theories/SOResp.v` | SD-II-O 第二轮第二部分：组内单条响应 `Piece`、按单条响应的候选 `InstAttribR`、`attrib_r_v`；宽松客户端运行上组级成立而单条不成立（`lax_inst_v`、`lax_not_r`）；对照 `pipe_r`、`swap_not_r`；HF 定理 `inst_attrib_r`（不变式 `recs_p`，切分 `wrote_piece`）；加强候选 `InstAttribRV`（`rv_v`、`rv_r`、`inst_attrib_rv`、`body_agrees_rv`），组内序号 `recs_at`，对照 `dup_not_rv`、`eswap_not_rv`、`expect_rv`、`idle408_rv`，`last_read_final`、`rv_one_over_two` |
+| `theories/SONs.v` | SD-II-O 第三轮：`XInv` 在 `JRunK` 上成立（`jrunk_xinvn`，步骤引理 `client_xstepC`、`server_xstepC`）；带标签运行 `KTRun`、`recs_pK`、`inst_pieceK`；组来源 `group_src`；`jrunk_rv`：`JRunK ∧ BodyAgrees ∧ reads ⇒ InstAttribRV` |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
