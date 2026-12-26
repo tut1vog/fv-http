@@ -264,7 +264,11 @@ Qed.
     no [HeadKnown] assumed.  What stays as an extra condition is exactly
     the two kinds of entry that [HFLimits.RefusalStep] and [LimitsOk] say
     nothing about: a refusal whose status is not a limit, and the
-    connection's own [Idled] record (HS310d). *)
+    connection's own [Idled] record (HS310d).  Only the first of the two
+    is shown below to be non-removable ([rfc_head_desync]); for the second
+    the question is open (HS-F145), because the witness that has such an
+    entry ([head_known_rfc]) fails the client's condition as well, so it
+    does not show that this premise alone cannot go. *)
 Corollary path_head_known c d k s ss : LimitsOk (k_lim d) -> JPathD c d (k, s) ss ->
   (forall i st f, nth_error (s_log s) i = Some (Refused st f) -> limit st) ->
   (forall i m q, nth_error (s_log s) i = Some (Idled m) -> nth_error (c_sent k) i = Some q -> req_method q <> s_HEAD) ->
@@ -570,6 +574,64 @@ Proof.
   intros H. exact (NSt (proj1 (proj1 (request_strict_iff _ _ _ _ J eq_refl) H))).
 Qed.
 
+(** ** The same path with the client left free (HS-F142)
+
+    [JPathD] carries the client's obligation of this round as well.  A
+    verdict about the server's side alone has to leave the client free,
+    and still keep the server path the one the run took: [JPath] is
+    [JPathD] without the no-drift condition, and with nothing else
+    changed.  Every [JPathD] is one ([jpathd_jpath]), so the results below
+    about [JPath] cover the runs of the previous sections too. *)
+Inductive JPath (c : ccfg) (d : scfg) : cconn * sconn -> list sconn -> Prop :=
+| JP_here : JPath c d jfresh [sfresh]
+| JP_client k k' s ss : JPath c d (k, s) ss -> KStep c k k' -> Begins (c_all k') (s_out s) ->
+    FinFrom (c_end k) (c_end k') (WriteEnded s) (c_all k') (s_out s) -> JPath c d (k', s) ss
+| JP_server k s s' ss : JPath c d (k, s) ss -> SStep d s s' -> Begins (s_all s') (c_out k) ->
+    FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) -> RefusalStep d s s' ->
+    JPath c d (k, s') (s' :: ss).
+
+Lemma jpathd_jpath c d b ss : JPathD c d b ss -> JPath c d b ss.
+Proof.
+  intros P. induction P as [|k k' s ss0 P IH H Bg Fn Nd|k s s' ss0 P IH H Bg Fn Rs].
+  - apply JP_here.
+  - exact (JP_client c d k k' s ss0 IH H Bg Fn).
+  - exact (JP_server c d k s s' ss0 IH H Bg Fn Rs).
+Qed.
+
+Lemma jpath_jrun c d b ss : JPath c d b ss -> JRun c d jfresh b.
+Proof.
+  intros P. induction P as [|k k' s ss0 P IH H Bg Fn|k s s' ss0 P IH H Bg Fn Rs]; [apply JR_here| |].
+  - exact (JR_step c d jfresh (k, s) (k', s) IH (J_client c d k k' s H Bg Fn)).
+  - exact (JR_step c d jfresh (k, s) (k, s') IH (J_server c d k s s' H Bg Fn)).
+Qed.
+
+Lemma jpath_head c d b ss : JPath c d b ss -> exists ss0, ss = snd b :: ss0.
+Proof.
+  intros P. induction P as [|k k' s ss0 P IH H Bg Fn|k s s' ss0 P IH H Bg Fn Rs]; cbn [snd] in *.
+  - exists []. reflexivity.
+  - exact IH.
+  - exists ss0. reflexivity.
+Qed.
+
+Lemma jpath_refusal c d b ss : JPath c d b ss -> RefusalPath d ss.
+Proof.
+  intros P. induction P as [|k k' s ss0 P IH H Bg Fn|k s s' ss0 P IH H Bg Fn Rs].
+  - apply KP_one.
+  - exact IH.
+  - destruct (jpath_head c d (k, s) ss0 P) as (ss1 & E). cbn [snd] in E. subst ss0.
+    exact (KP_step RefusalStep d s ss1 s' IH H Rs).
+Qed.
+
+Theorem jpath_rfc c d k s ss : LimitsOk (k_lim d) -> JPath c d (k, s) ss ->
+  RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRun c d jfresh (k, s) /\ SRun d sfresh s.
+Proof.
+  intros Lo P. destruct (jpath_head c d (k, s) ss P) as (ss0 & E). cbn [snd] in E.
+  split; [split; [exact Lo|exact (jpath_refusal c d (k, s) ss P)]|].
+  split; [rewrite E; reflexivity|].
+  split; [exact (jpath_jrun c d (k, s) ss P)|].
+  exact (proj1 (proj2 (conn_ends c d k s (jpath_jrun c d (k, s) ss P)))).
+Qed.
+
 (** ** HS310b: HS274, judged again
 
     HS274's witness ([HSIdle.lax_crossing_run]) is the connection's own
@@ -582,8 +644,7 @@ Qed.
     The proof repeats [HSIdle.lax_crossing_run] with the framing method
     left open, so that the same method serves the run and the path. *)
 Lemma lax_cross_path m : AnswersFor [] m ->
-  JRun cl_lax origin_late jfresh (km5, sm4 m) /\
-  RfcRefusalPath origin_late [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh].
+  JPath cl_lax origin_late (km5, sm4 m) [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh].
 Proof.
   intros Am.
   destruct (idle_framed [] m eq_refl Am) as (NH & NC).
@@ -609,55 +670,50 @@ Proof.
   { refine (W_write origin_late (sm2 m) head408 smug_t _ _); [exact split408|right; left; reflexivity]. }
   assert (S4 : SStep origin_late (sm3 m) (sm4 m)).
   { refine (W_write origin_late (sm3 m) smug_t [] _ _); [symmetry; apply app_nil_r|right; left; reflexivity]. }
-  assert (Pa : RefusalPath origin_late [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh]).
-  { apply (KP_step RefusalStep origin_late (sm3 m) [sm2 m; ref_s2 m; sfresh] (sm4 m));
-      [|exact S4|apply RSsame; reflexivity].
-    apply (KP_step RefusalStep origin_late (sm2 m) [ref_s2 m; sfresh] (sm3 m));
-      [|exact S3|apply RSsame; reflexivity].
-    apply (KP_step RefusalStep origin_late (ref_s2 m) [sfresh] (sm2 m));
-      [|exact S2|apply RSsame; reflexivity].
-    apply (KP_step RefusalStep origin_late sfresh [] (ref_s2 m));
-      [apply KP_one|exact S1|].
-    intros a E. cbn [s_log ref_s2 sfresh] in E. injection E as Ea. subst a. exact I. }
-  (* the joint run: the server writes, the client throws the head away and
-     reads the content as the answer to a request of its own *)
-  assert (R1 : SRun origin_late sfresh (sm3 m)).
-  { eapply SR_step; [eapply SR_step; [eapply SR_step; [apply SR_here|exact S1]|exact S2]|exact S3]. }
-  assert (J3 : JRun cl_lax origin_late jfresh (cfresh, sm3 m)).
-  { apply (lift_server cl_lax origin_late cfresh sfresh (sm3 m) R1); [exists []; reflexivity|apply fin_same]. }
-  assert (J4 : JRun cl_lax origin_late jfresh (km1, sm3 m)).
-  { eapply JR_step; [exact J3|]. apply (J_client cl_lax origin_late cfresh km1 (sm3 m)).
+  assert (RS1 : RefusalStep origin_late sfresh (ref_s2 m)).
+  { intros a E. cbn [s_log ref_s2 sfresh] in E. injection E as Ea. subst a. exact I. }
+  (* the joint path: the server writes its own 408, the client throws the
+     head of it away and reads the content as the answer to a request of
+     its own.  Every server step carries [HFLimits.RefusalStep]. *)
+  assert (P1 : JPath cl_lax origin_late (cfresh, ref_s2 m) [ref_s2 m; sfresh]).
+  { apply (JP_server cl_lax origin_late cfresh sfresh (ref_s2 m) [sfresh] (JP_here cl_lax origin_late));
+      [exact S1|exists []; reflexivity|apply fin_same|exact RS1]. }
+  assert (P2 : JPath cl_lax origin_late (cfresh, sm2 m) [sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_server cl_lax origin_late cfresh (ref_s2 m) (sm2 m) [ref_s2 m; sfresh] P1);
+      [exact S2|exists []; reflexivity|apply fin_same|apply RSsame; reflexivity]. }
+  assert (P3 : JPath cl_lax origin_late (cfresh, sm3 m) [sm3 m; sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_server cl_lax origin_late cfresh (sm2 m) (sm3 m) [sm2 m; ref_s2 m; sfresh] P2);
+      [exact S3|exists []; reflexivity|apply fin_same|apply RSsame; reflexivity]. }
+  assert (P4 : JPath cl_lax origin_late (km1, sm3 m) [sm3 m; sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_client cl_lax origin_late cfresh km1 (sm3 m) _ P3).
     - exact (K_arrive cl_lax cfresh head408 eq_refl ltac:(discriminate)).
     - exists []. rewrite app_nil_r. reflexivity.
     - apply fin_same. }
-  assert (J5 : JRun cl_lax origin_late jfresh (km2, sm3 m)).
-  { eapply JR_step; [exact J4|]. apply (J_client cl_lax origin_late km1 km2 (sm3 m)).
+  assert (P5 : JPath cl_lax origin_late (km2, sm3 m) [sm3 m; sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_client cl_lax origin_late km1 km2 (sm3 m) _ P4).
     - apply (K_extra cl_lax km1 CAdrift); [left; reflexivity|reflexivity| |discriminate].
       apply U_adrift. exact lax_adrift.
     - exists []. rewrite app_nil_r. reflexivity.
     - apply fin_same. }
   assert (V : ReqOctets strict gu gq false) by
     (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
-  assert (J6 : JRun cl_lax origin_late jfresh (km3, sm3 m)).
-  { eapply JR_step; [exact J5|]. apply (J_client cl_lax origin_late km2 km3 (sm3 m)).
+  assert (P6 : JPath cl_lax origin_late (km3, sm3 m) [sm3 m; sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_client cl_lax origin_late km2 km3 (sm3 m) _ P5).
     - exact (K_start cl_lax km2 gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity)).
     - exists []. rewrite app_nil_r. reflexivity.
     - apply fin_same. }
-  assert (J7 : JRun cl_lax origin_late jfresh (km3, sm4 m)).
-  { eapply JR_step; [exact J6|]. apply (J_server cl_lax origin_late km3 (sm3 m) (sm4 m)).
-    - exact S4.
-    - exists []. reflexivity.
-    - apply fin_same. }
-  assert (J8 : JRun cl_lax origin_late jfresh (km4, sm4 m)).
-  { eapply JR_step; [exact J7|]. apply (J_client cl_lax origin_late km3 km4 (sm4 m)).
+  assert (P7 : JPath cl_lax origin_late (km3, sm4 m) [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_server cl_lax origin_late km3 (sm3 m) (sm4 m) [sm3 m; sm2 m; ref_s2 m; sfresh] P6);
+      [exact S4|exists []; reflexivity|apply fin_same|apply RSsame; reflexivity]. }
+  assert (P8 : JPath cl_lax origin_late (km4, sm4 m) [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh]).
+  { apply (JP_client cl_lax origin_late km3 km4 (sm4 m) _ P7).
     - exact (K_arrive cl_lax km3 smug_t eq_refl ltac:(discriminate)).
     - exists []. rewrite app_nil_r. reflexivity.
     - apply fin_same. }
   assert (Cs : ClientSays (c_role cl_lax) (c_end km4) (req_method gq) (c_in km4) (CRead smug_r [] CKeep)).
   { cbn [c_role c_end c_in cl_lax km4]. apply CS_read. rewrite <- (app_nil_r smug_t).
     exact (Resp_mono _ rlenient (rprofile_le_lenient _) _ _ _ _ _ _ (proj2 (smug_octets false) [])). }
-  split; [|split; [cbn [k_lim origin_late]; exact no_limits_ok|exact Pa]].
-  eapply JR_step; [exact J8|]. apply (J_client cl_lax origin_late km4 km5 (sm4 m)).
+  apply (JP_client cl_lax origin_late km4 km5 (sm4 m) _ P8).
   - exact (K_final cl_lax km4 gq [] smug_r [] CKeep ltac:(left; reflexivity) eq_refl Cs ltac:(vm_compute; reflexivity)).
   - exists []. rewrite app_nil_r. reflexivity.
   - apply fin_same.
@@ -668,14 +724,16 @@ Qed.
     stands, and the reason is on the client's side: nothing the server does
     on that run is outside [HFLimits.RfcRefusalPath]. *)
 Theorem head_known_rfc : exists c d k s ss,
-  RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRun c d jfresh (k, s) /\
+  JPath c d (k, s) ss /\ RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRun c d jfresh (k, s) /\
   HeadKnown k s /\ Framings k s /\ BodyAgrees k s /\ live k /\ c_end k <> EFin /\
   (forall i st f, nth_error (s_log s) i <> Some (Refused st f)) /\
   RespRead k 0 smug_r /\ rsp_status smug_r = 200 /\ nth_error (s_said s) 0 = Some [r408b] /\
   ~ StrictAttrib k s /\ ~ SimAttrib k s /\ ~ RespAttrib k s /\ ~ obeys (c_lv c) Should.
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am).
-  destruct (lax_cross_path m Am) as (J & Rfc).
+  pose proof (lax_cross_path m Am) as Pth.
+  destruct (jpath_rfc cl_lax origin_late km5 (sm4 m) _ ltac:(cbn [k_lim origin_late]; exact no_limits_ok) Pth)
+    as (Rfc & Hd & J & _).
   assert (Hk : HeadKnown km5 (sm4 m)).
   { intros i a m' q N Fa Q Hq. pose proof (nth_some_lt _ _ _ Q) as LQ. cbn [c_sent km5 length] in LQ.
     assert (i = 0) as -> by lia. cbn [nth_error c_sent km5] in Q. injection Q as Eq. subst q.
@@ -692,7 +750,7 @@ Proof.
   { intros H. destruct (H 0 smug_r Rr) as (r & D & Sa). pose proof (Ns r D) as St.
     destruct Sa as (_ & E2 & _). rewrite St in E2. vm_compute in E2. discriminate. }
   exists cl_lax, origin_late, km5, (sm4 m), [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh].
-  split; [exact Rfc|]. split; [reflexivity|]. split; [exact J|].
+  split; [exact Pth|]. split; [exact Rfc|]. split; [exact Hd|]. split; [exact J|].
   split; [exact Hk|].
   pose proof (conn_framings cl_lax origin_late km5 (sm4 m) J Hk) as Fr.
   split; [exact Fr|]. split; [exact (proj1 (framings_body_rule _ _) Fr)|].
@@ -725,13 +783,20 @@ Qed.
       That is HF-O51d, and it is what [rfc_head_desync] uses.
     - The connection's own record.  [HFLimits.RefusalEntry] holds of every
       [HFSeq.Idled] record, so [head_known_rfc] is untouched by it.
-    - The close that RFC 9110 SHOULD have with a 408
-      ([HFLimits.CloseOn408]).  It is a condition of its own, and the
-      witness of [rfc_head_desync] does not keep it: the server goes on
-      reading after its 408, which is what lets the client read the
-      content of that 408 as the next response.  Whether the three
-      together -- [LimitsOk], [RefusalStep], [CloseOn408] -- close the gap
-      is open; HS does not claim it either way. *)
+    - The close that goes with a 408 ([HFLimits.CloseOn408]).  This is a
+      policy of its own, not a SHOULD of the current specification
+      (HS-F143): RFC 7231 §6.5.7 recommended sending the "close"
+      connection option with a 408, RFC 9110 §15.5.9, which replaces it,
+      no longer says so, and RFC 9112 §9.6 asks for "close" from a sender
+      that intends to close the connection.  HF-O51 places it
+      accordingly: it is not part of [HFLimits.RfcRefusalPath].  The
+      witness of [rfc_head_desync] does not keep it, since the server goes
+      on reading after its 408 -- which is what lets the client read the
+      content of that 408 as the next response.  What is proved here is
+      that **this witness** does not satisfy it (HS-F144); whether every
+      run of this shape fails it, and whether the three together --
+      [LimitsOk], [RefusalStep], [CloseOn408] -- close the gap, is open,
+      and HS claims neither either way. *)
 Theorem rfc_gaps :
   (forall f, RefusalEntry pre2 (Refused 408 f)) /\
   (forall a x, RefusalEntry x (Idled a)) /\
@@ -774,9 +839,8 @@ Qed.
     HS304 are still mutually non-implying: [rfc_not_body] is one
     direction, this is the other. *)
 Corollary rfc_body_not_enough :
-  ~ (forall c d k s ss, JRun c d jfresh (k, s) -> RfcRefusalPath d ss -> hd_error ss = Some s ->
-       BodyAgrees k s -> StrictAttrib k s).
+  ~ (forall c d k s ss, JPath c d (k, s) ss -> RfcRefusalPath d ss -> BodyAgrees k s -> StrictAttrib k s).
 Proof.
-  intros H. destruct head_known_rfc as (c & d & k & s & ss & Rfc & Hd & J & _ & _ & Ba & _ & _ & _ & _ & _ & _ & NSt & _).
-  exact (NSt (H c d k s ss J Rfc Hd Ba)).
+  intros H. destruct head_known_rfc as (c & d & k & s & ss & Pth & Rfc & _ & _ & _ & _ & Ba & _ & _ & _ & _ & _ & _ & NSt & _).
+  exact (NSt (H c d k s ss Pth Rfc Ba)).
 Qed.

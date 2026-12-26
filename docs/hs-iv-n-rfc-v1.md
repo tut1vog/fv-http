@@ -21,6 +21,17 @@ Inductive JPathD (c : ccfg) (d : scfg) : cconn * sconn -> list sconn -> Prop :=
 
 这就是 `HFConn.JStep`，把本轮的两条条件各挂在该挂的一侧：客户端的每一步不漂移（HS292），服务器的每一步保持 `RefusalStep`。它顺带记下走过的服务器状态，新的在前。
 
+要对**服务器一侧单独**下判定，客户端必须放开，但服务器路径仍然必须是这条运行自己走过的那一串。于是另有一条只保留服务器侧条件的关系（HS-F142）：
+
+```coq
+Inductive JPath (c : ccfg) (d : scfg) : cconn * sconn -> list sconn -> Prop := …
+Lemma jpathd_jpath c d b ss : JPathD c d b ss -> JPath c d b ss.
+Theorem jpath_rfc c d k s ss : LimitsOk (k_lim d) -> JPath c d (k, s) ss ->
+  RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRun c d jfresh (k, s) /\ SRun d sfresh s.
+```
+
+`JPath` 就是 `JPathD` 去掉无漂移那一条、别的一字不改，所以 `HSLimit.jpathd_jpath` 保证前几节关于 `JPath` 的结论把无漂移的运行也盖住。
+
 ```coq
 Theorem jpathd_rfc c d k s ss : LimitsOk (k_lim d) -> JPathD c d (k, s) ss ->
   RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRunD c d jfresh (k, s) /\ JRun c d jfresh (k, s) /\ SRun d sfresh s.
@@ -50,7 +61,7 @@ Corollary path_head_known … : (forall i st f, nth_error (s_log s) i = Some (Re
 Theorem path_strict_limits … : Framings k s /\ StrictAttrib k s /\ (live k -> SimAttrib k s /\ SimExact k s).
 ```
 
-这是 HS310c：客户端一侧的无漂移与服务器一侧的 RFC 条件**合起来**给出严格归属。它的代价写在前提里——日志里的拒绝**都必须是限额拒绝**，连接自身的空闲记录必须不落在 `HEAD` 上。下面两节说明这两个前提去不掉。
+这是 HS310c：客户端一侧的无漂移与服务器一侧的 RFC 条件**合起来**给出严格归属。它的代价写在前提里——日志里的拒绝**都必须是限额拒绝**，连接自身的空闲记录必须不落在 `HEAD` 上。两项前提的必要性**判定不同**（HS-F145）：第一项去不掉，第 4 节给出反例；第二项目前仍是 **OPEN**——第 5 节那条带 `Idled` 记录的见证**同时**违反客户端的无漂移条件，所以它不能说明「在其余前提不变的情况下」这一项去不掉。
 
 ## 3. HS309d：HS291 的原见证被配置本身排除
 
@@ -109,14 +120,17 @@ Corollary rfc_not_strict : … -> StrictAttrib k s).
 
 HS274 的见证是**连接自身的 408**：服务器记的是 `Idled`，从头到尾没有一条 `Refused`。`HFLimits.RefusalEntry` 对 `Idled` 记录无条件成立，服务器又没有限额，所以它的路径**原封不动**留在修正后的执行域里。
 
+判定必须把运行与路径绑在一起说（HS-F142）：下面的 `JPath` 是**同一条**联合运行，服务器的每一步都带着 `RefusalStep`，不是「另有一条到达相同服务器终态的合规路径」。
+
 ```coq
 Lemma lax_cross_path m : AnswersFor [] m ->
-  JRun cl_lax origin_late jfresh (km5, sm4 m) /\
-  RfcRefusalPath origin_late [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh].
+  JPath cl_lax origin_late (km5, sm4 m) [sm4 m; sm3 m; sm2 m; ref_s2 m; sfresh].
 Theorem head_known_rfc : exists c d k s ss,
-  RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRun c d jfresh (k, s) /\
+  JPath c d (k, s) ss /\ RfcRefusalPath d ss /\ hd_error ss = Some s /\ JRun c d jfresh (k, s) /\
   HeadKnown k s /\ Framings k s /\ BodyAgrees k s /\ live k /\ … /\
   ~ StrictAttrib k s /\ ~ SimAttrib k s /\ ~ RespAttrib k s /\ ~ obeys (c_lv c) Should.
+Corollary rfc_body_not_enough :
+  ~ (forall c d k s ss, JPath c d (k, s) ss -> RfcRefusalPath d ss -> BodyAgrees k s -> StrictAttrib k s).
 ```
 
 把这条运行排除在 HS310c 前提之外的是**客户端**那一步，而且是指得出来的一步：它丢掉 408 头部的那一步正是一个漂移步（`HSLimit.idle_cross_drifts`：`Drifts km1 km2`，因而 `~ Keeps km1 km2`）。
@@ -138,16 +152,18 @@ Theorem head_known_rfc : exists c d k s ss,
 
 1. **方法未定时的拒绝。** `"HE"` 进来时，`RefusalEntry` 对 `Refused 408 f` 里的 `f` **没有任何约束**（`forall f, RefusalEntry pre2 (Refused 408 f)`）。这就是 HF-O51d，也是第 4 节见证用的那一处。
 2. **连接自身的记录。** `RefusalEntry` 对每一条 `Idled` 记录无条件成立（`forall a x, RefusalEntry x (Idled a)`），所以第 5 节的见证完全不受它影响。
-3. **408 随附的关闭。** RFC 9110 §15.5.9 要求服务器**宜**在 408 响应里带上 `close`，HF 把它写成一条**独立的**条件 `HFLimits.CloseOn408`，并没有放进 `RfcRefusalPath`。第 4 节的见证不满足它（`~ CloseOn408 origin_late ds1 es2`：那一步之后服务器仍在 `Passing`、`s_due = false`）——服务器答完 408 继续读，正是这一点让客户端能把 408 的正文读成下一条响应。
+3. **408 随附的关闭。** 这是一条**独立策略，不是现行标准的 SHOULD**（HS-F143）：RFC 7231 §6.5.7 曾建议随 408 发送 `close`，取代它的 RFC 9110 §15.5.9 **已经删去**这条建议，而 RFC 9112 §9.6 要求的是「打算关闭连接的发送方宜发送 `close`」。HF 在 #709 里正是这样安置它的——`HFLimits.CloseOn408` 单列，没有放进 `RfcRefusalPath`。第 4 节的见证不满足它（`~ CloseOn408 origin_late ds1 es2`：那一步之后服务器仍在 `Passing`、`s_due = false`）——服务器答完 408 继续读，正是这一点让客户端能把 408 的正文读成下一条响应。
 
-第 3 点值得单说。`W_answer` 有一条前提是「`s_due = true` 且被答的是日志里最后一条时，这一组必须结束连接」，而结束连接的那一组会让客户端在 `K_final` 之后进入 `MClosed`，不再读下一条——也就是说，**如果**把 `CloseOn408` 一并要求，第 4 节这条路线会被堵住。但「三条合起来（`LimitsOk`、`RefusalStep`、`CloseOn408`）是否足够」**本文不作判定**，既没有证明也没有反例：别的状态码、别的时机仍然可能给出同形的错位。这是下一轮的问题。
+第 3 点要把话说准（HS-F144）。本文机证的只有一句：**第 4 节这条具体见证不满足 `CloseOn408`**。从「`s_due = true`」到「客户端进入 `MClosed` 因而不再读下一条」，中间还要经过 `W_answer`（它有一条前提是「`s_due = true` 且被答的是日志里最后一条时，这一组必须结束连接」）、`Told`、响应解析与 `K_final` 这几道语义环节，本轮**没有**把这条链机证出来，所以不能说同类运行全部被排除。更不能说「三条合起来（`LimitsOk`、`RefusalStep`、`CloseOn408`）就足够」：既没有证明也没有反例，别的状态码、别的时机仍然可能给出同形的错位。这些都是下一轮（HS311–HS325）的问题。
 
 ## 7. 本文没有做什么
 
 - 没有改动任何已有定义或陈述，没有给任何已有定理加前提，没有碰冻结文本；HS291 的原判定（NO）**原样保留**，没有因为见证被新域排除而改判。
 - 没有证明 `~ Drifts`、`Keeps`、`BodyAgrees`、`HeadKnown` 中任何一条是**最弱**的条件，也没有判定是否存在统一的不变量或「独立条件的最少数量」（评审要求暂不研究）。
 - 没有把「模型里存在反例」说成「RFC 允许该行为」：第 4 节那张表把两个命题分开写。
-- 没有判定 `LimitsOk ∧ RefusalStep ∧ CloseOn408` 是否足够（第 6 节）。
+- 没有判定 `LimitsOk ∧ RefusalStep ∧ CloseOn408` 是否足够（第 6 节），也没有机证「同类运行全部被 `CloseOn408` 排除」——本文只证了现有见证被排除（HS-F144）。
+- 没有证明 HS310c 第二项前提（`Idled` 不落在 `HEAD` 上）在其余前提不变时去不掉，这一项仍是 **OPEN**（HS-F145）。
+- 没有把「`CloseOn408` 究竟算不算现行 HTTP 标准自身的义务」这个规范解释问题判定下来：它登记在此，等 HF 裁决（HS323；HF 线目前暂停，本轮不向它发任务）。
 - 没有在真实软件或真实环境里复现任何东西：全部结论都是 Rocq 里对模型的陈述。
 
-Rocq 改动：新增 `theories/HSLimit.v`（39 条），其余文件未改。HS 三十四个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 977 -->共有 977 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：新增 `theories/HSLimit.v`（44 条），其余文件未改。HS 三十四个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 982 -->共有 982 条定理、引理与推论，无公理、无未完成证明。
