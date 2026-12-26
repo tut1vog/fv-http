@@ -125,7 +125,6 @@ End Hit.
 
     [checked] has one limit for its whole input. A client can raise the
     limit during a reply, so input has to be cut there. *)
-Module Push.
 Import HFH3PushChecked HFH3Control HFH3PushOrder HFH3ControlWire HFInterimSeries.
 
 Definition raises (a b : option nat) := forall id, within a id -> within b id.
@@ -191,7 +190,6 @@ Proof.
   intros _ [_ [C [S [N [_ (b & E & _ & B)]]]]] F [X|[X|[X|X]]]; try contradiction.
   rewrite F in E. injection E as ->. contradiction.
 Qed.
-End Push.
 
 (** ** HTTP/2 sending
 
