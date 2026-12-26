@@ -1,9 +1,10 @@
-# HTTP 标准安全性 HS-IV-Q（第三、四批）：同一字节起点，与归纳里框架一致性的位置
+# HTTP 标准安全性 HS-IV-Q（第三至五批）：同一字节起点、读点与组边界，与归纳里框架一致性的位置
 
-<!-- hs-count: HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSExec HSFixed HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSMinv HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 1140 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSExec HSFixed HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSMinv HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 1144 -->
 
-两件事，机证分别在 `theories/HSPlace.v`（7 条，HS353a、HS354a、HS355a–b）
-与 `theories/HSMinv.v`（13 条，HS356–HS358）。都没有新增执行域。
+三件事，机证分别在 `theories/HSPlace.v`（7 条，HS353a、HS354a、HS355a–b）、
+`theories/HSAhead.v`（4 条，HS355c）与 `theories/HSMinv.v`（13 条，HS356–HS358）。
+都没有新增执行域。
 
 ## 1. 同一字节起点读出同一个头部（HS355a）
 
@@ -41,7 +42,25 @@
 而是「那一段就在两侧各自的字节里、在这两个偏移量上」。
 **仍然未证的是偏移量相等本身**，这正是客户端漂移会破坏的东西。
 
-## 3. 归纳里框架一致性用在哪（HS356–HS358）
+## 3. 读点就是组边界，除非在交叉态（HS355c）
+
+上一节剩下的是「偏移量是否相等」。**归属定理背后的不变量本来就带着答案**，而且是二值的。
+
+`HSIdle.MInvC` 说客户端消费掉的字节，就是服务器写出字节的同一段前缀（两侧同一个 `consumed`），
+随后要么 `HFMulti.Ahead`——还没到的文本以当前组里客户端尚未归档的那部分开头——
+要么 `HSIdle.Crossing0`，交叉态。
+在第一支上两个偏移量按构造就是相等的：`HSAhead.wrote_first_head` 说一组的文本以它第一条响应的头部开头
+（服务器写出的三种方式逐一验证），于是 `HSPlace.place_head` 直接适用，
+得到 `HSAhead.aheadi_read_head` 与 `ahead_read_head`：
+**客户端在读点上读到的，就是该组下一条尚未归档的响应的头部**。
+
+`HSAhead.read_head_or_crossing` 是二值的形式：在不变量成立的运行上，
+客户端读点上的响应就是该组下一条尚未归档的响应——**除非这条运行处在交叉态**。
+整个陈述里没有任何分帧条件；交叉那一支就是走私本身（`HSIdle.lax_adrift` 是其中的一条运行）。
+
+也就是说，响应归属在读点这一层上，缺的不是「分帧一致」这个前提，而是「不处在交叉态」。
+
+## 4. 归纳里框架一致性用在哪（HS356–HS358）
 
 HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。调整之前得先知道前提用在哪里。
 
@@ -65,21 +84,27 @@ HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。
 所以「豁免一个序号」要清的障碍只剩一处：答复该序号的那一步。
 把它也换成逐序号前提，需要 HS 自己接手那一步的证明——本批**没有**做。
 
-## 4. 判定表的变化
+## 5. 判定表的变化
 
 | 命题 | 上一轮 | 本轮 |
 | --- | --- | --- |
 | 同一起点的两次读取给出同一个头部 | 未证 | **YES**（`HSPlace.head_same_start`，不需读到末尾） |
 | 起点写成两侧偏移量后的归属与 close 保持 | 未写 | **YES**（`place_head`、`GotAtOffset`、`got_at_offset_head/close/stops`） |
-| 偏移量相等本身 | 未证 | 仍**未证**（客户端漂移正是破坏它的东西） |
+| 偏移量相等本身 | 未证 | **在 `Ahead` 那一支上成立**（`HSAhead.ahead_read_head`）；剩下的是交叉态 |
+| 读点上的响应是不是该组下一条尚未归档的响应 | 未判定 | **是，除非处在交叉态**（`HSAhead.read_head_or_crossing`，无任何分帧条件） |
+| 交叉态在不漂移的客户端上是否可达 | 未判定 | 仍**未判定**（HS363–HS364） |
 | 归纳的客户端一侧需要多强的框架一致性 | 未判定 | **只要连接自身记录那些序号**（`client_step_idle`、`MixRun`、`mixrun_strict`） |
 | 归纳的服务器一侧 | 未判定 | 仍需全局条件，但只用在被答复的那个序号（`ServerNeeds`） |
 | `DomKeep`／`DomShould` 严格归属 | OPEN | 仍 OPEN |
 
-## 5. 这些结论说了什么、没说什么
+## 6. 这些结论说了什么、没说什么
 
 - `GotAtOffset` 是**条件，不是定理**。本批证的是「在它之下归属与 close 保持成立」，
-  以及它比 `HSRHead.GotAtGroup` 多记了位置。偏移量相等没有被证明，也没有被证伪。
+  以及它比 `HSRHead.GotAtGroup` 多记了位置。偏移量相等在 `Ahead` 那一支上成立，
+  在交叉态上不成立，而**交叉态是否能由不漂移的客户端达到，本批没有判定**。
+- `HSAhead.read_head_or_crossing` 只管**读点上的那一条**响应，
+  不是对 `c_got k` 里每条记录的陈述；它也要求服务器已经决定了当前序号的那一组
+  （`c_owner k < vdone s`），边界上那一支（`HFMulti.vopen` 里提前决定的响应）没有覆盖。
 - `head_same_start` 只管头部。正文的边界仍然看方法，走私仍然可能——
   它说的是走私不来自头部读错，而来自起点选错。
 - `MixRun` 不是一个新的执行域，它是把「每一步各自需要多强的前提」写出来的记法；
@@ -90,7 +115,7 @@ HS-F156 要求先调整归纳不变量，才能用上「豁免一个序号」。
 - `client_step_idle` 的证明脚本是 `HSIdle.client_step_x1` 的副本（只改前提与两处用法），
   这是为了不动 HSIdle 已有的陈述；重复是刻意的。
 
-## 6. 检查
+## 7. 检查
 
-- `scripts/check-hs.sh`：40 个文件通过，本文的 `hs-count` 为 1140。
+- `scripts/check-hs.sh`：41 个文件通过，本文的 `hs-count` 为 1144。
 - `scripts/check-readme-theorems.py` 与 `scripts/entry-docs.py`（`generate`／`reset`／`check-pr`）见 PR 描述。
