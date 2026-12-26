@@ -31,7 +31,7 @@ source	kind	declarations
 9113:section-6.8-7#1	SHOULD	HFH2EnvelopeSignals.close_policy
 9113:section-6.8-11#1	MUST	HFH2EnvelopeSignals.goaway_stream
 9113:section-6.8-17#1	MAY	HFH2EnvelopeSignals.two_goaways,HFH2EnvelopeSignals.history
-9113:section-6.8-17#2	MUST NOT	HFH2EnvelopeSignals.never_increase
+9113:section-6.8-17#2	MUST NOT	HFH2EnvelopeSignals.never_increase,HFDrainQueue.refusal_persists
 9113:section-6.8-18#1	SHOULD	HFH2EnvelopeSignals.graceful
 9113:section-6.8-18#2	MAY	HFH2EnvelopeSignals.graceful_followup
 9113:section-6.8-19#1	MUST	HFH2EnvelopeSignals.keep_table

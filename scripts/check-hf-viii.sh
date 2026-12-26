@@ -24,6 +24,9 @@ PYTHONPATH=../cache python3 -B proxy_store_selftest.py
 python3 -B client_session_selftest.py
 python3 -B server_session_selftest.py
 PYTHONPATH=../cache python3 -B proxy_session_selftest.py
+python3 -B client_drain_selftest.py
+python3 -B server_drain_selftest.py
+python3 -B proxy_drain_selftest.py
 cd ../cache
 python3 -B proxy_clock.py
 python3 -B -m unittest discover -s .

@@ -56,3 +56,9 @@ h2_as_h3 和 h2_reply_as_h3 要求目标端通过字段及尾字段检查。原�
 [HFTrailerRelay](../theories/HFTrailerRelay.v)补充 HFTranslateTrailers.transfer 的逐行复制规则。实现可以先用 ClearHop 清除本跳指定的字段，再按 TrailerUse 保留、丢弃或依定义合并。relay 另检查本跳实际生成的头部和尾部。一般头部改写和目标协议的完整分帧仍需各自的约束。definitions 要求许可发送且可重复的尾部字段有列表定义。spelling 要求新值满足调用方提供的字段文法。列表重写还要保持有序成员，不能凭空添加字段。normalize_token_line 处理令牌列表允许的空成员和空白。
 
 转发响应时用 relay_response，req 取代理向上游发出的请求。willing 要求下游都愿意接收。accepted 分开描述完整保留和应用处理。promised_members 证明有承诺时不可合并的字段保留全部成员。no_silent_loss 排除一边声明 TE trailers 一边过滤仍有成员的该类字段。没有这项承诺时仍允许丢弃，明确具备合并定义的字段仍可依定义合并。参见[独立复验](../experiments/hf-viii/streams/assessment.md#trailer-fields)。
+
+## 上游关闭与应答槽位
+
+[HFDrainQueue](../theories/HFDrainQueue.v) 保留通知对应的版本和连接。HTTP/2 的 Last 是仍可能处理的最后一个流号，HTTP/3 的 First 是排除的第一个请求流号。同一数值不能直接跨版本复用。assigned 只描述复验采用的连续编号。一般的 excludes 以实际 key 为准，允许跳过流号或使用多条上游连接。
+
+truthful 把对端通知与实际处理及应用分派关联。not_handled 排除界外请求的处理，isolated 保证另一连接上的同号流不受影响。收窄边界时 refusal_persists 保留此前的排除结论。对未重试的 HTTP/1.1 下游队列，consistent 要求完成的源站响应有处理事实。excluded_release 证明界外请求一旦从该队列释放，只能使用经过定界检查的本地失败响应。它不要求立即释放、不指定状态码，也不禁止其他策略另建连接重试。参见[在途请求复验](../experiments/hf-viii/streams/assessment.md#orderly-drain)。

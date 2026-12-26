@@ -40,7 +40,7 @@ source	kind	declarations
 9113:section-6.5.3	section	HFH2ControlSync.progress,HFH2ControlSync.ack_fifo,HFH2FrameCompletion.not_early,HFH2FrameCompletion.timed
 9113:section-6.6	section	HFH2Envelope.promised_sender,HFH2Push.receive,HFH2Recovery.cancel_push,HFH2Recovery.refuse_push,HFH2FrameCompletion.push_commits,HFH2FrameCompletion.take_push,HFH2FrameCompletion.choose_reserved
 9113:section-6.7	section	HFH2EnvelopeSignals.ping_reply,HFH2EnvelopeSignals.ping_echo
-9113:section-6.8	section	HFH2EnvelopeSignals.parse_notice,HFH2EnvelopeSignals.history,HFH2EnvelopeSignals.after_goaway,HFH2Recovery.interrupted_stream,HFH2Recovery.above_boundary,HFH2Recovery.boundary
+9113:section-6.8	section	HFH2EnvelopeSignals.parse_notice,HFH2EnvelopeSignals.history,HFH2EnvelopeSignals.after_goaway,HFH2Recovery.interrupted_stream,HFH2Recovery.above_boundary,HFH2Recovery.boundary,HFDrainQueue.last_inclusive,HFDrainQueue.not_handled,HFDrainQueue.excluded_release
 9113:section-6.9	section	HFH2StateFlow.update,HFH2StateFlow.apply_update,HFH2Credit.local_only,HFH2Credit.receive_update
 9113:section-6.9.1	section	HFH2StateFlow.debit,HFH2StateFlow.both_charged,HFH2Credit.grant,HFH2Credit.connection_only,HFH2Credit.stream_only,HFH2FrameCompletion.returned_stream,HFH2FrameCompletion.returned_connection,HFH2FrameCompletion.release,HFH2FlowHistory.one,HFH2FlowHistory.balances
 9113:section-6.9.2	section	HFH2StateFlow.initial,HFH2ControlSettings.shift,HFH2ControlSettings.signed_delta,HFH2Credit.adjust_settings,HFH2Credit.adjust_twice

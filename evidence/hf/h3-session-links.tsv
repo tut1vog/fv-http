@@ -31,7 +31,7 @@ source	kind	declarations
 9114:section-5.1-1#1	SHOULD	HFH3Session.next_connection,HFH3Session.expired_fresh
 9114:section-5.1-2#1	MAY	HFH3Session.gateway_options
 9114:section-5.1-2#2	SHOULD NOT	HFH3Session.keep_alive
-9114:section-5.2	section	HFH3Session.individual_rejection,HFH3Session.advance_notice,HFH3Session.client_goaway,HFH3Audit.shutdown_step,HFH3Audit.client_cut,HFH3AuditControl.release_options,HFH3Shutdown.retry_boundary,HFH3Shutdown.shrink,HFH3Shutdown.two_notices,HFH3Shutdown.maximum,HFH3Shutdown.may_cancel,HFH3Shutdown.cleanup_one
+9114:section-5.2	section	HFH3Session.individual_rejection,HFH3Session.advance_notice,HFH3Session.client_goaway,HFH3Audit.shutdown_step,HFH3Audit.client_cut,HFH3AuditControl.release_options,HFH3Shutdown.retry_boundary,HFH3Shutdown.shrink,HFH3Shutdown.two_notices,HFH3Shutdown.maximum,HFH3Shutdown.may_cancel,HFH3Shutdown.cleanup_one,HFDrainQueue.first_exclusive,HFDrainQueue.different_edges,HFDrainQueue.isolated,HFDrainQueue.excluded_release
 9114:section-5.2-3#2	MAY	HFH3Session.new_after_goaway
 9114:section-5.2-5.1.3#1	MAY	HFH3Session.individual_rejection
 9114:section-5.2-6#1	SHOULD	HFH3Session.advance_notice

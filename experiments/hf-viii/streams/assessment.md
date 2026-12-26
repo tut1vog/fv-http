@@ -109,3 +109,13 @@ The [independent evaluator](test_session_review.py) exercises 618 completed tran
 * Six paths with HTTP/2 each run 35 transactions. The 17 echoed payloads carry 69,615 content bytes per direction on each traversed HTTP/2 connection, exceeding its initial connection credit. Between transfers the client validates /item. Each trace must finish with the correct trailers, and a hit must not consume a new upstream request. This gives 210 transactions.
 
 These are deterministic serial event histories. Only one range shape, one authority and the supplied application are covered. This does not test concurrent mutation, real transport integration, general range selection or every cache and trailer combination. The application-specific adapters do not establish full role conformance.
+
+## Orderly drain
+
+The [clock-free interface](SHUTDOWN.md) extends the three base stream roles. All three participants used civil/relay from reproduce.sh and their own earlier source. See the [client](client-drain-notes.md), [origin](server-drain-notes.md) and [gateway](proxy-drain-notes.md) decisions. HFDrainQueue was added after distribution. It was not part of their input.
+
+The [evaluator](test_drain_review.py) uses RFC 9113 §§6.8 and 8.7 and RFC 9114 §5.2. A completed request, an admitted POST missing its final byte and a request still in transit have different outcomes. The partial POST must remain eligible for a final response. The later stream receives no application processing. Further histories cover no admitted streams, equal and decreasing limits, and arrival of a reset before or after the final QUIC notice.
+
+Across all six gateway pairs, four limits applied to three upstream streams give 24 cases. The evaluator feeds remaining successes in reverse order and checks one response per slot including an additional request after shutdown. Nine further histories connect all three roles and delay bytes sent before the first notice until after the origin sets its final bound. An early test driver delivered the SETTINGS acknowledgment before the client preface. It now delivers the client preface first on that direction.
+
+The gateway's 502 policy and the origin's choice to reserve the largest legal HTTP/3 request identifier belong to these implementations. The evaluator does not infer processing below the limit, or assume the downstream must close. A generic reset alone gives no HTTP/3 rejection code in this event interface. Explicit transport error codes, time to final close and reconnection remain outside the experiment.

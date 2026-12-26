@@ -34,3 +34,7 @@
 ### 同一持久连接上的多类事务
 
 [组合会话](assessment.md#persistent-service)将以上角色各自集成。运行 `python3 -B -m unittest test_session_review`，在同一连接上穿插缓存、尾部、日期验证、条件写入与单字节范围。三方使用 civil/relay 版本，应用约定见 [SESSION.md](SESSION.md)。
+
+### 两阶段关闭
+
+[关闭复验](assessment.md#orderly-drain)按 [SHUTDOWN.md](SHUTDOWN.md) 在 HTTP/2 和 HTTP/3 上交错关闭通知和在途请求。运行 `python3 -B -m unittest test_drain_review`。三方沿用 civil/relay 版本。

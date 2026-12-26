@@ -39,7 +39,7 @@ source	kind	declarations
 9114:section-5.2-2#2	SHOULD	HFGoaway.cancellation,HFH3Shutdown.continued,HFH3Shutdown.cleanup
 9114:section-5.2-3#1	MUST NOT	HFGoaway.no_new_requests_or_promises
 9114:section-5.2-7#1	MAY	HFGoaway.repeated_then_lower
-9114:section-5.2-7#2	MUST NOT	HFGoaway.send,HFGoaway.sender_accepted,HFGoaway.all_previous
+9114:section-5.2-7#2	MUST NOT	HFGoaway.send,HFGoaway.sender_accepted,HFGoaway.all_previous,HFDrainQueue.refusal_persists
 9114:section-5.2-7#3	MUST	HFGoaway.increased
 9114:section-7.2.6-3#1	MUST	HFGoaway.wrong_stream
 9114:section-7.2.6-5#1	MUST	HFGoaway.off_control
