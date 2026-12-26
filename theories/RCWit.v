@@ -127,15 +127,20 @@ Proof.
   set (o := Obs two_k two_s (uls pipe_u) (ulj pipe_u) (SOWrite.WSpans 0 (c_sent two_k) (SOWrite.ctext two_k))).
   assert (Is : SNTarget.IdentT SNTarget.cxh (SNField.fview_of gq)) by (vm_compute; reflexivity).
   assert (Sv : forall j i, HISem.src (oexec o) 0 j i -> HISem.view (oexec o) 1 j = SNField.fview_of gq /\ HISem.view (oexec o) 0 i = SNField.fview_of gq).
-  { intros j i (_ & Li & w & q & p & _ & N & _). unfold o in *; cbn [oexec HISem.view aview o_k o_ls c_sent two_k length] in *.
+  { intros j i (_ & w & q & p & sp & (_ & _ & Lw) & N & Ns & _).
+    pose proof (proj1 (nth_error_Some w i) ltac:(rewrite Ns; discriminate)) as Li. rewrite Lw in Li.
+    unfold o in *; cbn [oexec HISem.view aview o_k o_ls c_sent two_k length] in *.
     rewrite pipe_tooks in *. split.
     - destruct j as [|[|j]]; cbn in N; [injection N as <- <-; reflexivity|injection N as <- <-; reflexivity|destruct j; discriminate N].
     - destruct i as [|[|i]]; [reflexivity|reflexivity|lia]. }
+  assert (Ok : SpansOK o SOCtl.w2).
+  { split; [exact Ws|split; [intros w' W'; exact (SOWrite.wspans_unique _ _ _ _ _ W' Ws)|reflexivity]]. }
   assert (Se : SNTarget.SourceExists P0 (oexec o)).
   { intros k j Lk Lj. cbn in Lk. assert (k = 0) as -> by lia. unfold o in *; cbn [oexec HISem.msgs amsgs o_ls] in Lj. rewrite pipe_tooks in Lj.
-    exists j. unfold o in *; cbn [oexec HISem.msgs HISem.src amsgs asrc o_k o_ls o_w c_sent two_k length]. split; [cbn in Lj |- *; lia|].
-    split; [reflexivity|]. split; [cbn in Lj |- *; lia|]. exists SOCtl.w2.
-    destruct j as [|[|j]]; [exists gq, 0|exists gq, (length gu)|cbn in Lj; lia]; (split; [exact Ws|split; [vm_compute; reflexivity|reflexivity]]). }
+    exists j. split; [unfold o; cbn in Lj |- *; lia|].
+    split; [reflexivity|]. exists SOCtl.w2.
+    destruct j as [|[|j]]; [exists gq, 0, (0, length gu)|exists gq, (length gu), (length gu, length gu + length gu)|cbn in Lj; lia];
+      (split; [exact Ok|split; [unfold o; vm_compute; reflexivity|split; reflexivity]]). }
   assert (Vq : forall j i, HISem.src (oexec o) 0 j i -> HISem.view (oexec o) 1 j = HISem.view (oexec o) 0 i).
   { intros j i S. destruct (Sv j i S) as (-> & ->). reflexivity. }
   assert (Iq : forall j i, HISem.src (oexec o) 0 j i -> SNTarget.IdentT SNTarget.cxh (HISem.view (oexec o) 0 i)).
@@ -152,7 +157,7 @@ Proof.
       apply (proj1 (forallb_forall (fun y : ustep => Nat.leb (s_done (snd (snd (snd y)))) (length (c_sent (fst (snd (snd y)))))) pipe_u)).
       vm_compute. reflexivity. }
     exact (inst_attrib_rv _ _ _ _ _ (utr_strun _ _ _ _ pipe_utr Fa) F (or_introl eq_refl)).
-  - exists SOCtl.w2. split; [exact Ws|]. intros w' W'. exact (SOWrite.wspans_unique _ _ _ _ _ W' Ws).
+  - exists SOCtl.w2. exact Ok.
   - exact Tj.
   - split; [split; [left; reflexivity|reflexivity]|]. unfold o in *; cbn [o_k o_lj]. vm_compute. reflexivity.
 Qed.
@@ -239,7 +244,7 @@ Proof.
     intros k j i _ Lj; destruct (E0 k j Lj). }
   split; [right; right; split; [split; [left; reflexivity|reflexivity]|exact Nr]|].
   split.
-  { split; [exists [(0, length gu)]; split; [exact W|intros w' W'; exact (SOWrite.wspans_unique _ _ _ _ _ W' W)]|].
+  { split; [exists [(0, length gu)]; split; [exact W|split; [intros w' W'; exact (SOWrite.wspans_unique _ _ _ _ _ W' W)|reflexivity]]|].
     split; [intros k j i _ Lj; destruct (E0 k j Lj)|].
     split; [split; [left; reflexivity|reflexivity]|]. unfold o in *; cbn [o_k o_lj]. vm_compute. reflexivity. }
   split; [|split; [exact (Sc cx)|exact Nr]].

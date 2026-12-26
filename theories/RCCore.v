@@ -123,9 +123,14 @@ Definition tooks (l : list SOEvent.sev) : list (request * nat) :=
 Definition vnone : TwoHop.fview := ([], [], [], []).
 Definition vq (q : option request) : TwoHop.fview := match q with Some q => SNField.fview_of q | None => vnone end.
 
+(** F129: span evidence is usable only when it is unique and has one span
+    per registered request ([SpansOK]); missing or conflicting evidence is
+    a gap.  Sources are read off that evidence, never off a default. *)
+Definition SpansOK (o : obs) (w : list (nat * nat)) : Prop :=
+  o_w o w /\ (forall w', o_w o w' -> w' = w) /\ length w = length (c_sent (o_k o)).
+
 Definition asrc (o : obs) (m j i : nat) : Prop :=
-  m = 0 /\ i < length (c_sent (o_k o)) /\
-  exists w q p, o_w o w /\ nth_error (tooks (o_ls o)) j = Some (q, p) /\ fst (nth i w (0, 0)) = p.
+  m = 0 /\ exists w q p sp, SpansOK o w /\ nth_error (tooks (o_ls o)) j = Some (q, p) /\ nth_error w i = Some sp /\ fst sp = p.
 Definition amsgs (o : obs) (m : nat) : nat :=
   match m with 0 => length (c_sent (o_k o)) | 1 => length (tooks (o_ls o)) | _ => 0 end.
 Definition aview (o : obs) (m j : nat) : TwoHop.fview :=
@@ -166,8 +171,9 @@ Section DCore03.
 
   (** ** RC10-RC12: where each clause judges
 
-      - Request: when the spans are evidenced, uniquely ([ReqJudged]).  No
-        evidence is a gap, never a holding source (F128).
+      - Request: when the span evidence is usable ([SpansOK]: unique, one
+        span per registered request).  Missing or conflicting evidence is a
+        gap, never a holding source nor a violation (F128, F129).
       - Semantics: [SemCore] (source, method, fields, content) whenever
         there is span evidence: without it the correspondence of messages
         cannot be built, and a missing source is a gap, not a violation.  The
@@ -186,7 +192,7 @@ Section DCore03.
   Definition SemCore (e : @HISem.exec TwoHop.fview unit) : Prop :=
     SNTarget.SourceExists P e /\ SNField.MethodKept P e /\ SNField.FieldIntegrity wire P e /\ SNField.ContentIntegrity P e.
 
-  Definition ReqJudged (o : obs) : Prop := exists w, o_w o w /\ forall w', o_w o w' -> w' = w.
+  Definition ReqJudged (o : obs) : Prop := exists w, SpansOK o w.
   Definition SemJudged (o : obs) : Prop := SNTarget.TargetJudged cx P (oexec o).
   Definition RespScope (o : obs) : Prop := reads (o_k o) /\ c_end (o_k o) = EOpen.
   Definition RespJudged (o : obs) : Prop := RespScope o /\ recs_at (c_owner (o_k o)) (o_lj o) = [].
@@ -194,8 +200,8 @@ Section DCore03.
 
   (** ** RC14: a violation is a failure where its clause judges.  Every
       determined failure counts, whatever gaps the observation has. *)
-  Definition ReqViol (o : obs) : Prop := exists w, o_w o w /\ ~ SOEvent.R1e w (o_ls o).
-  Definition SemViol (o : obs) : Prop := (exists w, o_w o w) /\ (~ SemCore (oexec o) \/ ~ SNTarget.TargetIntegrity cx P (oexec o)).
+  Definition ReqViol (o : obs) : Prop := exists w, SpansOK o w /\ ~ SOEvent.R1e w (o_ls o).
+  Definition SemViol (o : obs) : Prop := ReqJudged o /\ (~ SemCore (oexec o) \/ ~ SNTarget.TargetIntegrity cx P (oexec o)).
   Definition RespViol (o : obs) : Prop := RespScope o /\ ~ OResp o.
   Definition OViol (o : obs) : Prop := ReqViol o \/ SemViol o \/ RespViol o.
 
@@ -209,7 +215,7 @@ Section DCore03.
   Theorem oviol_not_dcore o : OViol o -> ~ ODCore o.
   Proof.
     intros V (Rq & Sm & Rs). apply r3h_split in Sm as (Sc & Ti).
-    destruct V as [(w & W & N)|[(_ & [V|V])|(_ & V)]]; auto.
+    destruct V as [(w & (W & _) & N)|[(_ & [V|V])|(_ & V)]]; auto.
   Qed.
   Theorem osafe_not_viol o : OSafe o -> ~ OViol o.
   Proof. intros (D & _) V. exact (oviol_not_dcore o V D). Qed.
@@ -221,30 +227,35 @@ Section DCore03.
   (** On a fully judged observation, no violation means DCore v0.3 cannot fail. *)
   Theorem ojudged_dichotomy o : OJudged o -> ~ OViol o -> ~ ~ ODCore o.
   Proof.
-    intros ((w & W & Uw) & _ & (Sc & _)) NV ND.
-    apply NV. left. exists w. split; [exact W|]. intros R.
-    apply NV. right; left. split; [exists w; exact W|]. left. intros Co.
-    apply NV. right; left. split; [exists w; exact W|]. right. intros Ti.
+    intros ((w & (W & Uw & Lw)) & _ & (Sc & _)) NV ND.
+    assert (Ok : SpansOK o w) by (split; [exact W|split; assumption]).
+    apply NV. left. exists w. split; [exact Ok|]. intros R.
+    apply NV. right; left. split; [exists w; exact Ok|]. left. intros Co.
+    apply NV. right; left. split; [exists w; exact Ok|]. right. intros Ti.
     apply NV. right; right. split; [exact Sc|]. intros Rs.
     apply ND. split; [intros w' W'; rewrite (Uw w' W'); exact R|]. split; [apply r3h_split; split; assumption|exact Rs].
   Qed.
 
   (** F126: a determined target failure is a violation, whatever the other
       messages; F123: a gap in the targets hides no other failure. *)
-  Theorem target_failure_viol o w : o_w o w -> ~ SNTarget.TargetIntegrity cx P (oexec o) -> OViol o.
+  Theorem target_failure_viol o w : SpansOK o w -> ~ SNTarget.TargetIntegrity cx P (oexec o) -> OViol o.
   Proof. intros W N. right; left. split; [exists w; exact W|right; exact N]. Qed.
   Theorem untargeted_still_judged o : ~ SemJudged o -> (ReqViol o \/ SemViol o \/ RespViol o) -> OViol o.
   Proof. intros _ V. exact V. Qed.
   (** F127: a failure at a complete group is a violation, whatever the open group. *)
   Theorem complete_failure_viol o : RespScope o -> ~ OResp o -> OViol o.
   Proof. intros S N. right; right; split; assumption. Qed.
-  (** F128: without span evidence neither the request nor the semantic
-      clause judges or fails: the observation can be a gap, never safe. *)
-  Theorem no_spans_no_req o : (forall w, ~ o_w o w) -> ~ ReqJudged o /\ ~ ReqViol o /\ ~ SemViol o /\ ~ OSafe o.
+  (** F128, F129, F130: without usable span evidence (missing or
+      conflicting) neither the request clause nor the semantic clause,
+      which depends on its sources, can produce a violation or a safe
+      verdict; a determined response failure still counts. *)
+  Theorem no_spans_no_req o : (forall w, ~ SpansOK o w) -> ~ ReqJudged o /\ ~ ReqViol o /\ ~ SemViol o /\ ~ OSafe o.
   Proof.
-    intros N. split; [intros (w & W & _); exact (N w W)|]. split; [intros (w & W & _); exact (N w W)|].
-    split; [intros ((w & W) & _); exact (N w W)|]. intros (_ & (w & W & _) & _). exact (N w W).
+    intros N. split; [intros (w & W); exact (N w W)|]. split; [intros (w & W & _); exact (N w W)|].
+    split; [intros ((w & W) & _); exact (N w W)|]. intros (_ & (w & W) & _). exact (N w W).
   Qed.
+  Theorem conflicting_spans o w1 w2 : o_w o w1 -> o_w o w2 -> w1 <> w2 -> forall w, ~ SpansOK o w.
+  Proof. intros W1 W2 D w (_ & U & _). apply D. rewrite (U w1 W1), (U w2 W2). reflexivity. Qed.
 
   (** ** RC13-RC14 on a unified execution: the same predicates on its observation *)
   Definition CReq (u : list ustep) : Prop := OReq (obs_of u).
@@ -268,17 +279,18 @@ End DCore03.
     clause always judges and its violation is the failure of [JR1e]. *)
 Theorem obs_of_spans c d u k s : UTr c d u (k, s) -> ReqJudged (obs_of u).
 Proof.
-  intros U. pose proof (utr_fin _ _ _ _ U) as E. unfold ReqJudged, obs_of. rewrite <- E. cbn [fst o_w].
+  intros U. pose proof (utr_fin _ _ _ _ U) as E. unfold ReqJudged, SpansOK, obs_of. rewrite <- E. cbn [fst o_w o_k].
   destruct (SOWrite.client_wspans _ _ (proj1 (utr_runs _ _ _ _ _ U))) as (w & W).
-  exists w. split; [exact W|]. intros w' W'. exact (SOWrite.wspans_unique _ _ _ _ _ W' W).
+  exists w. split; [exact W|]. split; [intros w' W'; exact (SOWrite.wspans_unique _ _ _ _ _ W' W)|exact (SOWrite.wspans_len _ _ _ _ W)].
 Qed.
 
 Theorem reqviol_jr1e c d u k s : UTr c d u (k, s) -> ReqViol (obs_of u) <-> ~ SOWrite.JR1e k (uls u).
 Proof.
-  intros U. pose proof (utr_fin _ _ _ _ U) as E. unfold ReqViol, obs_of. rewrite <- E. cbn [fst o_w o_ls].
+  intros U. pose proof (utr_fin _ _ _ _ U) as E. unfold ReqViol, SpansOK, obs_of. rewrite <- E. cbn [fst o_w o_ls o_k].
   destruct (SOWrite.client_wspans _ _ (proj1 (utr_runs _ _ _ _ _ U))) as (w & W). split.
-  - intros (w' & W' & N) J. exact (N (J w' W')).
-  - intros N. exists w. split; [exact W|]. intros R. apply N. intros w' W'. rewrite (SOWrite.wspans_unique _ _ _ _ _ W' W). exact R.
+  - intros (w' & (W' & _) & N) J. exact (N (J w' W')).
+  - intros N. exists w. split; [split; [exact W|split; [intros w' W'; exact (SOWrite.wspans_unique _ _ _ _ _ W' W)|exact (SOWrite.wspans_len _ _ _ _ W)]]|].
+    intros R. apply N. intros w' W'. rewrite (SOWrite.wspans_unique _ _ _ _ _ W' W). exact R.
 Qed.
 
 (** Building a unified execution one step at a time. *)

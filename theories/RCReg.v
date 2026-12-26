@@ -37,11 +37,20 @@ Definition mk2 (c0 c1 s0 s1 : request) (lj : list jev) (ow : list (nat * nat) ->
   Obs (kw c0 c1) sfresh [SOEvent.EvEntry (Took s0) 0 1; SOEvent.EvEntry (Took s1) 1 2] lj ow.
 Definition sp2 (c0 c1 s0 s1 : request) : obs := mk2 c0 c1 s0 s1 [] (fun w => w = w12).
 
+Lemma ok12 c0 c1 s0 s1 lj : SpansOK (mk2 c0 c1 s0 s1 lj (fun w => w = w12)) w12.
+Proof. split; [reflexivity|split; [intros w' E; exact E|reflexivity]]. Qed.
+
 Lemma mk2_src c0 c1 s0 s1 lj j i : HISem.src (oexec (mk2 c0 c1 s0 s1 lj (fun w => w = w12))) 0 j i -> (j = 0 /\ i = 0) \/ (j = 1 /\ i = 1).
 Proof.
-  intros (_ & Li & w & q & p & -> & N & E). cbn in Li.
+  intros (_ & w & q & p & sp & (Ew & _) & N & Ns & E). cbn in Ew. subst w.
   destruct j as [|[|j]]; cbn in N; [injection N as <- <-|injection N as <- <-|destruct j; discriminate N];
-  destruct i as [|[|i]]; cbn in E; try lia; auto.
+  (destruct i as [|[|i]]; cbn in Ns; [injection Ns as <-|injection Ns as <-|destruct i; discriminate Ns]); cbn in E; try lia; auto.
+Qed.
+
+Lemma mk2_src_jj c0 c1 s0 s1 lj j : j < 2 -> HISem.src (oexec (mk2 c0 c1 s0 s1 lj (fun w => w = w12))) 0 j j.
+Proof.
+  intros L. split; [reflexivity|]. exists w12.
+  destruct j as [|[|j]]; [exists s0, 0, (0, 1)|exists s1, 1, (1, 2)|lia]; (split; [apply ok12|split; [reflexivity|split; reflexivity]]).
 Qed.
 
 Lemma mk2_msgs c0 c1 s0 s1 lj ow k j : j < HISem.msgs (oexec (mk2 c0 c1 s0 s1 lj ow)) (S k) -> k = 0 /\ j < 2.
@@ -55,7 +64,7 @@ Proof. split; reflexivity. Qed.
 (** The request part of every regression with spans: judged and holding. *)
 Lemma sp2_req c0 c1 s0 s1 lj : OReq (mk2 c0 c1 s0 s1 lj (fun w => w = w12)) /\ ReqJudged (mk2 c0 c1 s0 s1 lj (fun w => w = w12)).
 Proof.
-  split; [|exists w12; split; [reflexivity|intros w' E; exact E]].
+  split; [|exists w12; apply ok12].
   intros w ->. unfold SOEvent.R1e. change (SOEvent.msgs (o_ls (mk2 c0 c1 s0 s1 lj (fun w => w = w12)))) with w12.
   apply SOCtl.r1p_self; [constructor; [intros [E|[]]; discriminate E|constructor; [intros []|constructor]]|].
   intros [|[|i]] [|[|j]] L1 L2; cbn in *; lia.
@@ -73,8 +82,7 @@ Proof.
   { intros j i S. destruct (mk2_src _ _ _ _ _ _ _ S) as [(-> & ->)|(-> & ->)]; reflexivity. }
   split.
   { intros k j Lk Lj. destruct (mk2_msgs _ _ _ _ _ _ _ _ Lj) as (-> & L). exists j. split; [cbn; lia|].
-    split; [reflexivity|]. split; [cbn; lia|]. exists w12.
-    destruct j as [|[|j]]; [exists c0, 0|exists c1, 1|lia]; (split; [reflexivity|split; reflexivity]). }
+    exact (mk2_src_jj _ _ _ _ _ _ L). }
   split; [intros k j i Lk _ S _; cbn in Lk; assert (k = 0) as -> by lia; rewrite (V j i S); reflexivity|].
   split.
   { intros k j i Lk _ S I. cbn in Lk; assert (k = 0) as -> by lia. rewrite (V j i S). split; [exact I|].
@@ -108,35 +116,35 @@ Theorem reg_t_gap : OGap cx0 t0 (sp2 qn qa qn qa).
 Proof.
   destruct (sp2_req qn qa qn qa []) as (Rq & _). destruct (sp2_resp qn qa qn qa (fun w => w = w12)) as (Rs & _).
   pose proof (same_sem t0 qn qa) as Sm. apply (r3h_split cx0 t0) in Sm as (Sc & Ti). split.
-  - intros [(w & W & N)|[(_ & [V|V])|(_ & V)]]; [exact (N (Rq w W))|exact (V Sc)|exact (V Ti)|exact (V Rs)].
+  - intros [(w & W & N)|[(_ & [V|V])|(_ & V)]]; [exact (N (Rq w (proj1 W)))|exact (V Sc)|exact (V Ti)|exact (V Rs)].
   - intros (_ & Tj & _). apply noident_n. apply (Tj 0 0 0); [cbn; lia|cbn; lia|].
-    split; [reflexivity|]. split; [cbn; lia|]. exists w12, qn, 0. split; [reflexivity|split; reflexivity].
+    exact (mk2_src_jj _ _ _ _ _ 0 ltac:(lia)).
 Qed.
 
 (** 3. One target without identity, the other's target changed: a violation. *)
 Theorem reg_t_viol : OViol cx0 t0 (sp2 qn qa qn qb) /\ ~ SemJudged cx0 t0 (sp2 qn qa qn qb).
 Proof.
   split.
-  - apply (target_failure_viol cx0 t0 (sp2 qn qa qn qb) w12 eq_refl). intros Ti.
+  - apply (target_failure_viol cx0 t0 (sp2 qn qa qn qb) w12 (ok12 _ _ _ _ _)). intros Ti.
     assert (S11 : HISem.src (oexec (sp2 qn qa qn qb)) 0 1 1).
-    { split; [reflexivity|]. split; [cbn; lia|]. exists w12, qb, 1. split; [reflexivity|split; reflexivity]. }
+    { exact (mk2_src_jj _ _ _ _ _ 1 ltac:(lia)). }
     destruct (Ti 0 1 1 ltac:(cbn; lia) ltac:(cbn; lia) S11 ident_a) as (_ & C).
     specialize (C _ _ eq_refl eq_refl SNTarget.CP (fun G => G)). vm_compute in C. discriminate C.
   - intros Tj. apply noident_n. apply (Tj 0 0 0); [cbn; lia|cbn; lia|].
-    split; [reflexivity|]. split; [cbn; lia|]. exists w12, qn, 0. split; [reflexivity|split; reflexivity].
+    exact (mk2_src_jj _ _ _ _ _ 0 ltac:(lia)).
 Qed.
 
 (** 4. One target without identity, a field of the other changed: a violation. *)
 Theorem reg_f_viol : OViol cx0 t0 (sp2 qn qx1 qn qx2) /\ ~ SemJudged cx0 t0 (sp2 qn qx1 qn qx2).
 Proof.
   split.
-  - right; left. split; [exists w12; reflexivity|]. left. intros (_ & _ & Fi & _).
+  - right; left. split; [exists w12; apply ok12|]. left. intros (_ & _ & Fi & _).
     assert (S11 : HISem.src (oexec (sp2 qn qx1 qn qx2)) 0 1 1).
-    { split; [reflexivity|]. split; [cbn; lia|]. exists w12, qx2, 1. split; [reflexivity|split; reflexivity]. }
+    { exact (mk2_src_jj _ _ _ _ _ 1 ltac:(lia)). }
     pose proof (Fi 0 1 1 (B "x-a") ltac:(cbn; lia) ltac:(cbn; lia) S11 ltac:(vm_compute; discriminate) eq_refl (fun G => G)) as K.
     vm_compute in K. discriminate K.
   - intros Tj. apply noident_n. apply (Tj 0 0 0); [cbn; lia|cbn; lia|].
-    split; [reflexivity|]. split; [cbn; lia|]. exists w12, qn, 0. split; [reflexivity|split; reflexivity].
+    exact (mk2_src_jj _ _ _ _ _ 0 ltac:(lia)).
 Qed.
 
 (** ** F127 *)
@@ -150,7 +158,7 @@ Proof.
   destruct (sp2_req qa qa qa qa l_open) as (Rq & _).
   assert (Sm : SNField.R3h cx0 wire (polc t0) (oexec (mk2 qa qa qa qa l_open (fun w => w = w12)))) by exact (same_sem t0 qa qa).
   apply (r3h_split cx0 t0) in Sm as (Sc & Ti). split.
-  - intros [(w & W & N)|[(_ & [V|V])|(_ & V)]]; [exact (N (Rq w W))|exact (V Sc)|exact (V Ti)|apply V; intros i L; cbn in L; lia].
+  - intros [(w & W & N)|[(_ & [V|V])|(_ & V)]]; [exact (N (Rq w (proj1 W)))|exact (V Sc)|exact (V Ti)|apply V; intros i L; cbn in L; lia].
   - intros (_ & _ & _ & E). discriminate E.
 Qed.
 
@@ -169,9 +177,27 @@ Qed.
 Definition o_nospans : obs := mk2 qa qa qa qa [] (fun _ => False).
 Theorem reg_nospans : OReq o_nospans /\ ~ ReqJudged o_nospans /\ OGap cx0 t0 o_nospans.
 Proof.
-  destruct (no_spans_no_req cx0 t0 o_nospans (fun w F => F)) as (NJ & NV & NS & _).
+  destruct (no_spans_no_req cx0 t0 o_nospans (fun w F => proj1 F)) as (NJ & NV & NS & _).
   destruct (sp2_resp qa qa qa qa (fun _ => False)) as (Rs & _).
   split; [intros w []|]. split; [exact NJ|]. split.
   - intros [V|[V|(_ & V)]]; [exact (NV V)|exact (NS V)|exact (V Rs)].
   - intros (J & _). exact (NJ J).
 Qed.
+
+(** ** F129: conflicting span evidence *)
+Definition w13 : list (nat * nat) := [(0, 1); (1, 3)].
+Definition o_conflict : obs := mk2 qa qa qa qa [] (fun w => w = w12 \/ w = w13).
+Theorem reg_conflict : ~ ReqJudged o_conflict /\ ~ ReqViol o_conflict /\ OGap cx0 t0 o_conflict.
+Proof.
+  pose proof (conflicting_spans o_conflict w12 w13 (or_introl eq_refl) (or_intror eq_refl) ltac:(discriminate)) as N.
+  destruct (no_spans_no_req cx0 t0 o_conflict N) as (NJ & NV & NS & _).
+  destruct (sp2_resp qa qa qa qa (fun w => w = w12 \/ w = w13)) as (Rs & _).
+  split; [exact NJ|]. split; [exact NV|]. split.
+  - intros [V|[V|(_ & V)]]; [exact (NV V)|exact (NS V)|exact (V Rs)].
+  - intros (J & _). exact (NJ J).
+Qed.
+
+(** F130: without span evidence a determined response failure still
+    counts ([reg_open_viol]: no span evidence there). *)
+Lemma reg_open_viol_nospans : forall w, ~ o_w o_lax_open w.
+Proof. intros w F. exact F. Qed.

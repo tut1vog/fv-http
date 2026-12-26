@@ -60,6 +60,7 @@
 - **HTTP 语义完整性 SD-II-O 第三轮（O-O2-3）：响应归属不需要 `Steady`。** 主要安全保证 `SONs.local_obligations_rv`：对每条带标签运行 `SONs.KTRun`（每步客户端不丢弃无主输入，`HSIdle.Keeps`），若服务器分帧与登记请求在 `no_body` 上一致（`HSIdle.BodyAgrees`，显式前提，HS #714 说明它不能普遍推出）且客户端仍在读取，则其记录在完整组上满足 `SOResp.InstAttribRV`，不需要 `Steady`；`SONs.jrunk_rv` 是无标签执行上的存在性推论。依据：已消费字节的分解在 `JRunK` 上成立（`SONs.jrunk_xinv`），组来源取自服务器的写出记录（`SONs.group_src`）。HS274 同时违反 `Steady` 与 `Keeps`：旧证明用 `Steady` 排除它，新证明用 `Keeps` 排除它。两项前提目前只有充分性证明，对 RV 的必要性与“RV 违反必伴随 `Keeps` 违反”尚未证明。见 [`sd-ii-o-v4.md`](sd-ii-o-v4.md)。
 - **HTTP 语义完整性 SD-II-O-FINAL：DCore v0.3 候选条款。** 对同一条 HF 联合运行 `(k, s)`，候选为请求来源 `SOWrite.JR1e`、消息语义 `R3h`（经执行到观察的映射 α）与响应归属 `SOResp.InstAttribRV` 的合取，三者取自同一次运行的服务器事件轨迹与联合标签；执行域只要求 HF 联合运行，`Keeps`、`BodyAgrees` 定位为协议义务，只出现在 `SONs.local_obligations_rv` 等协议定理中，`reads` 与完整组是观察限制。未完成组、以关闭结束的组和客户端关闭后的状态不作判断（O-O2-1 边界）。`SOFour.rv_violation_drift`：在不预设 `Keeps` 的带标签运行 `SOFour.JTr` 上，RV 违反时不可能所有客户端步骤都不漂移。没有阻塞 RC 的遗留项。见 [`sd-ii-o-final.md`](sd-ii-o-final.md)。
 - **SD-II-RC-A：DCore v0.3 的 Rocq 定义。** `RCCore.DCore03 cx P u = CReq ∧ CSem ∧ CResp` 作用于一条统一执行 `RCCore.UTr`（每步标明动作的一端），最终状态、服务器轨迹、联合标签与安全观察 α 都是同一个 `u` 的函数（`RCCore.utr_jtr`、`RCCore.utr_trun`、`RCCore.utr_jrun`、`RCCore.jrun_utr`）。谓词先在观察 `RCCore.obs` 上定义；违反 `RCCore.Viol03` 是任何已确定的条款失败（目标按消息判断，完整组的失败不受未完成组影响），完全可判断还要求区间证据唯一、所有目标身份可确定、未完成组没有记录，否则记为缺口 `RCCore.Gap03`；策略由 `RCCore.polc` 固定为两组件（F125–F128，回归在 `theories/RCReg.v`）。正常见证 `RCWit.rc_normal`（两个流水线 GET，全部可判断且成立）与违反见证 `RCWit.rc_violation`（HS274 的运行，只有响应归属失败，客户端不遵守 `Should`）都在 HF 联合运行上。观察层形式 `RCCore.ODCore` 供实现与历史事实直接评价；`RCCore.dcore_obs` 只是 HF 投影一致性，外部事实的忠实对应需另行建立。见 [`sd-ii-rc-a.md`](sd-ii-rc-a.md)。
+- **SD-II-RC-B：DCore v0.3 的回归与冻结。** 历史回归的目标改为 $F_h \Rightarrow$ `RCCore.OViol`。外部区间证据须唯一并与登记请求一一对应（`RCCore.SpansOK`，F129）；证据缺失或冲突时，请求来源和依赖来源的语义条款不产生违反，也不能判为安全，响应归属的确定违反仍然有效（`RCCore.no_spans_no_req`、`RCReg.reg_conflict`）。21 个单元逐项迁移：PH-01、PH-09/23 的事件谓词直接构成 `OViol`（`RCB.ph01_03`、`RCB.ph09_03`），16 个定义层面单元由 `RCB.boundary_03` 与 `RCB.method_differs_03`、`RCB.content_differs_03`、`RCB.wire_field_differs_03` 覆盖。PH-40 的严格对应撤回：它的历史事实是读到连接关闭，落在 `RespScope` 之外，登记为缺口；`RCB.ph40_03` 只是 `RespScope` 内组内覆盖的排除（F131）。PH-42 的旧条件性证据保留，`OViol` 形式未迁移（F132）。v0.3 的统计是严格 3、条件性 0、定义层面 16（v0.2 为 4、1、16）。跨组响应边界已由 `CResp` 覆盖，不增加第四条款（`RCB.cross_group_03`）；请求条款相对其他条款的独立性未建立（F133）。steady 且分帧一致的正常运行不产生响应违反（`RCB.steady_no_resp_viol`）。DCore v0.3 由此冻结，下一阶段是 SD-II-P-I。见 [`sd-ii-rc-b.md`](sd-ii-rc-b.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -121,6 +122,7 @@
 | HTTP 语义完整性 SD-II-O（第三轮，O-O2-3） | `InstAttribRV` 在 `KTRun ∧ BodyAgrees ∧ reads` 的所有带标签运行上成立，不需要 `Steady`；前提的必要性未证明 | `theories/SONs.v`、[`sd-ii-o-v4.md`](sd-ii-o-v4.md)、`evidence/sd-ii-o/round3.json` |
 | HTTP 语义完整性 SD-II-O-FINAL | DCore v0.3 候选：同一执行上的 `JR1e ∧ R3h ∧ InstAttribRV`；RV 违反蕴含漂移步骤的双重否定存在 | `theories/SOFour.v`、[`sd-ii-o-final.md`](sd-ii-o-final.md)、`evidence/sd-ii-o/final.json` |
 | SD-II-RC-A | `DCore03` 在同一统一执行上的定义、违反与三种裁决；正常与违反见证均为 HF 联合运行 | `theories/RCCore.v`、`theories/RCWit.v`、`theories/RCReg.v`、[`sd-ii-rc-a.md`](sd-ii-rc-a.md)、`evidence/sd-ii-rc/rc-a.json` |
+| SD-II-RC-B | DCore v0.3 冻结：F129 区间证据唯一性；21 个单元按 $F_h \Rightarrow OViol$ 回归（严格 3、条件性 0、定义层面 16；PH-40 缺口，PH-42 未迁移）；跨组边界不加第四条款；正常对照 | `theories/RCB.v`、`theories/RCReg.v`、[`sd-ii-rc-b.md`](sd-ii-rc-b.md)、`evidence/sd-ii-rc/rc-b.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -185,6 +187,7 @@
 - **去掉 `Steady` 的响应归属（SD-II-O 第三轮）**：`SONs.local_obligations_rv` 只覆盖完整组；`Keeps`、`BodyAgrees` 对 RV 的必要性未证明，违反方向只有条件性解释；仍需 `reads` 与显式前提 `HSIdle.BodyAgrees`；没有构造客户端仍在读取并读完 Idled 组的具体非 `Steady` 运行；关闭后完成的组（O-O2-1）与 PH-40 跨组对应未做。
 - **DCore v0.3 候选（SD-II-O-FINAL）**：只是条款建议，统一执行域、α 与违反定义尚未在 Rocq 中写出（SD-II-RC）；请求侧在每条联合运行上的 `JR1e`（O-O1-1）与多跳对应（O-SDIIO-1）未证明；`SOFour.rv_violation_drift` 只有双重否定形式，没有非空违反见证；三个条款取自同一条联合执行目前是设计要求，Rocq 绑定留给 RC（O-RC-1）；`R3h` 的目标条款在输入目标身份无法确定时不作判断，需接入 `SNTarget.TargetJudged`（O-RC-2）；`WSpans` 描述的是已确定的请求文本（含未写出字节），不是实际写出。
 - **DCore v0.3（SD-II-RC-A）**：只覆盖一条 HTTP/1.1 连接；21 个单元尚未在 `DCore03` 上逐项回归，跨组响应边界与多跳观察对应留给 RC-B；请求来源违反只有定义，语义违反只有观察层回归，HF 可达的违反见证尚未构造；`RespScope` 内不出现以关闭定界的完整组尚无一般证明（O-RC-7）。
+- **DCore v0.3 冻结（SD-II-RC-B）**：多跳观察对应未形式化，依赖代理改写的现象在单连接核心上判为缺口（O-RC-5）；HF 可达的请求与语义违反见证未构造（O-RC-6）；`RespScope` 内不出现以关闭定界的完整组没有一般证明，只排除了客户端看到输入结束之后的状态（O-RC-7）；`CReq` 在每条运行上成立未证明（O-O1-1）；PH-40 在 v0.3 上是缺口，PH-42 未迁移；请求条款的独立性未建立；排出、提前关闭、空闲 408 对照只有条款层面的证据。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -271,6 +274,7 @@
 | 响应归属 ↔ HS 的两项局部义务（SD-II-O 第三轮） | `SONs.local_obligations_rv`：`SONs.KTRun ∧ HSIdle.BodyAgrees ∧ reads ⇒ SOResp.InstAttribRV`，不用 `Steady`（`SONs.jrunk_rv` 为存在性推论）；`SONs.jrunk_xinv` 把 `HFMulti.XInv` 推广到 `JRunK` | `theories/SONs.v`、`evidence/sd-ii-o/round3.json` | 关闭后的组；`BodyAgrees` 不能普遍推出 |
 | RV 违反 ↔ 客户端漂移（SD-II-O-FINAL） | `SOFour.rv_violation_drift`：`SOFour.JTr ∧ BodyAgrees ∧ reads ∧ ¬InstAttribRV ⇒ ¬¬∃` 漂移步骤；`SOFour.jtr_rv` 为带每步 `Keeps` 的保证 | `theories/SOFour.v`、`evidence/sd-ii-o/final.json` | 非空违反见证未构造 |
 | DCore03 ↔ HF 联合运行（SD-II-RC-A） | `RCCore.utr_jrun`、`RCCore.jrun_utr`；`RCCore.cresp_guarantee`（每步 `Keeps`、`BodyAgrees`、`reads` ⇒ `CResp`）；`RCCore.creq_iff`（`CReq ↔ R1e`）；`RCCore.dcore_obs`（HF 投影与观察层 `ODCore` 一致）、`RCCore.reqviol_jr1e` | `theories/RCCore.v`、`evidence/sd-ii-rc/rc-a.json` | `CReq` 在每条运行上成立（O-O1-1）未证明 |
+| 历史现象 ↔ `OViol`（SD-II-RC-B） | `RCB.ph01_03`、`RCB.ph09_03`、`RCB.boundary_03`；`RespScope` 内的组内与跨组排除 `RCB.ph40_03`、`RCB.cross_group_03`（不是 PH-40 的历史对应）；steady 运行是统一执行（`RCB.steady_utr`），不产生响应违反（`RCB.steady_no_resp_viol`） | `theories/RCB.v`、`evidence/sd-ii-rc/rc-b.json` | 多跳对应（O-RC-5）；PH-40 缺口；PH-42 未迁移 |
 
 <!-- entry guide-paths 8600 -->
 
@@ -300,3 +304,4 @@
 20. [`sd-ii-o-v4.md`](sd-ii-o-v4.md)：SD-II-O 第三轮报告（去掉 `Steady` 后的响应归属）。第 0 节是结论，第 1 节是三项义务。定理从 `theories/SONs.v` 的 `local_obligations_rv`、`jrunk_xinvn` 读起。
 21. [`sd-ii-o-final.md`](sd-ii-o-final.md)：SD-II-O-FINAL 报告。开头是五个问题，第 5 节是 DCore v0.3 候选条款，第 7 节是给 HS 的定理清单与遗留义务。
 22. [`sd-ii-rc-a.md`](sd-ii-rc-a.md)：SD-II-RC-A 报告。第 4 节是 `DCore03` 与违反定义，第 5 节是两个见证。定理从 `theories/RCCore.v` 的 `DCore03`、`Viol03` 和 `theories/RCWit.v` 的 `rc_normal`、`rc_violation` 读起。
+23. [`sd-ii-rc-b.md`](sd-ii-rc-b.md)：SD-II-RC-B 冻结报告。开头是五个问题，第 1 节是 F129、F130，第 2 节是 21 个单元的逐项回归，第 4 节是跨组边界裁决，第 8 节是冻结的定义与依赖。定理从 `theories/RCB.v` 的 `ph01_03`、`boundary_03`、`cross_group_03` 读起。
