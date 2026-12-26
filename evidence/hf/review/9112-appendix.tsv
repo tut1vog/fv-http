@@ -1,6 +1,6 @@
 source	role	when	rule	status	declaration	note
 9112:section-appendix.a	sender	生成请求行或状态行	起始行分别检查方法、目标、版本或版本、状态和原因短语	checked	HFH1DetailEnvelope.start	两个构造分支均验证字节语法，状态行保留第二个空格
-9112:section-appendix.a	sender	生成普通消息	按字段行编码，空行后接定界规则允许的主体	partial	HFH1DetailEnvelope.message	覆盖整体拼接，未对照汇总语法逐项证明所有产生式与导入规则等价
+9112:section-appendix.a	sender	生成普通消息	按字段行编码，空行后接定界规则允许的主体	checked	HFH1Sections.fields_then_body	序列化字段与空行后，按对应定界关系读取正文并保留后缀。
 9112:section-appendix.b	gateway	跨 HTTP 和 MIME 传递	仅在对应方向适用下列转换	context	HFH1DetailMime.outgoing	本节概述差异，不能把邮件限制施加于普通 HTTP
 9112:section-appendix.b.1	sender	声明 MIME-Version	可省略，出现时限一个且消息须符合声明的 MIME 版本	checked	HFH1DetailMime.claimed	要求单值及外部 conforms 对同一字段集和内容成立
 9112:section-appendix.b.1	gateway	向严格 MIME 环境导出	可行时保证完整 MIME 符合性	checked	HFH1MimeDate.exporting	即使没有版本声明也需在可行时满足外部版本及格式契约

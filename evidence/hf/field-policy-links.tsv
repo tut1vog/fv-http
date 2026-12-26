@@ -53,8 +53,8 @@ source	kind	declarations
 9110:section-6.2-7#2	MUST NOT	HFVersion.ServerVersion
 9110:section-6.2-8#1	SHOULD	HFVersion.ReadAs,HFVersion.later_minor
 9110:section-6.3	section	HFMessage.message,HFField.LinesOk
-9110:section-6.4	section	HFMessage.response_msg,HFRepr.HasContent
-9110:section-6.4.1	section	HFRepr.Carries,HFTarget.ContentFree,HFCoreAudit.put_request,HFCoreAudit.no_content_frames,HFCoreAudit.post_request,HFCoreAudit.connect_tunnel
+9110:section-6.4	section	HFMessage.response_msg,HFRepr.HasContent,HFCoreCompletion.chunk_content,HFCoreCompletion.stream_data,HFCoreCompletion.quic_data
+9110:section-6.4.1	section	HFRepr.Carries,HFTarget.ContentFree,HFCoreAudit.put_request,HFCoreAudit.no_content_frames,HFCoreAudit.post_request,HFCoreAudit.connect_tunnel,HFCoreCompletion.message_content,HFCoreCompletion.empty_reset,HFCoreCompletion.ordinary_error
 9110:section-6.4.2	section	HFFieldPolicyMeaning.RequestMeaning,HFFieldPolicyMeaning.ResponseMeaning
 9110:section-6.5	section	HFTrailer.TrailerGen,HFTrailer.TrailerUse
 9110:section-6.5.1	section	HFTranslateTrailers.transfer,HFTranslateTrailers.willing,HFTranslateTrailers.unknown_not_generated,HFTranslateTrailers.unknown_stays_separate,HFTrailer.permitted,HFTrailer.not_merged
@@ -143,7 +143,7 @@ source	kind	declarations
 9110:section-8.4.1.1	section	HFFieldPolicyMeaning.StandardCodings,HFRepr.old_names
 9110:section-8.4.1.1-1#1	SHOULD	HFRepr.coding_name,HFRepr.old_names
 9110:section-8.4.1.2	section	HFFieldPolicyMeaning.StandardCodings,HFFieldPolicyMeaning.deflate_roundtrip
-9110:section-8.4.1.3	section	HFFieldPolicyMeaning.StandardCodings,HFRepr.old_names
+9110:section-8.4.1.3	section	HFFieldPolicyMeaning.StandardCodings,HFRepr.old_names,HFCoreCompletion.gzip_checked,HFCoreCompletion.crc_check,HFCoreCompletion.distance_in_history,HFCoreCompletion.overlapping,HFExternal.receive_gzip,HFExternal.format,HFExternal.header,HFExternal.reserved_flags
 9110:section-8.4.1.3-1#1	SHOULD	HFRepr.coding_name,HFRepr.old_names
 9110:section-8.5	section	HFFieldPolicyRepresentation.AudienceFor,HFRepr.LanguageSent,HFCoreAudit.intended,HFCoreAudit.all_if_absent
 9110:section-8.5-6#1	MAY	HFRepr.LanguageSent,HFRepr.treaty

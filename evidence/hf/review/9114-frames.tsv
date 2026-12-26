@@ -1,6 +1,6 @@
 source	role	when	rule	status	declaration	note
-9114:section-6	endpoint	QUIC流映射	字节按流内顺序交付，流间无全序	partial	HFH3Control.streams	streams登记唯一编号和角色，未刻画字节传输顺序
-9114:section-6.1	client	发起请求	客户端双向流承载请求及对应响应，编号0、4、8等	partial	HFH3Control.bidirectional	bidirectional检查发起方，未绑定请求响应及编号序列
+9114:section-6	endpoint	QUIC流映射	字节按流内顺序交付，流间无全序	checked	HFH3Transition.quic_order	同流字节投影保持，跨流重排有见证。
+9114:section-6.1	client	发起请求	客户端双向流承载请求及对应响应，编号0、4、8等	checked	HFH3Transport.request_pair	请求响应同属客户端双向流，按模四分类及还原序号。
 9114:section-6.1-2#1	server	开放请求流	并发数与初始窗口宜均非零	checked	HFH3Control.transport_bidi	transport_bidi要求两值为正或偏离理由
 9114:section-6.1-2#2	server	配置并发	宜至少允许100条请求流	checked	HFH3Control.transport_bidi	单独检查100下界与例外
 9114:section-6.1-3#1	client	收到服务端发起的双向流	未协商相关扩展须报H3_STREAM_CREATION_ERROR	checked	HFH3Control.bidirectional	AtClient按negotiated判定
@@ -24,26 +24,26 @@ source	role	when	rule	status	declaration	note
 9114:section-6.2.1-2#5	recipient	收到控制流	禁止要求对端关闭	checked	HFH3Control.critical_duty	critical_duty排除asked_to_stop
 9114:section-6.2.1-2#6	recipient	控制流任一关闭	须报H3_CLOSED_CRITICAL_STREAM	checked	HFH3Control.critical_end	critical_end对关键类型返回ClosedCritical
 9114:section-6.2.1-3#1	endpoint	分配控制流窗口	宜给足额度以避免阻塞	checked	HFH3Control.control_credit	control_credit要求外部充足性或偏离理由
-9114:section-6.2.2	client	推送流头	类型1之后为推送ID，随后可有信息响应及单一最终响应	partial	HFH3Control.push_registration	push_registration只检查角色、ID上限和重复
+9114:section-6.2.2	client	推送流头	类型1之后为推送ID，随后可有信息响应及单一最终响应	checked	HFH3FrameUse.push_stream	解析类型及推送编号后，在服务端单向流上核对响应序列。
 9114:section-6.2.2-3#1	server	收到客户端发起的推送流	须报H3_STREAM_CREATION_ERROR	checked	HFH3Control.client_never_pushes	register在服务端只允许拒绝
 9114:section-6.2.2-5#1	client	未读完整推送流头	不宜终止读取	checked	HFH3Control.pre_push_id	pre_push_id要求未中止或理由
-9114:section-6.2.2-6#1	server	发出推送流头	同一推送ID只用一次	partial	HFH3Control.push_registration	push_registration仅从接收方检查used
+9114:section-6.2.2-6#1	server	发出推送流头	同一推送ID只用一次	checked	HFH3FrameUse.never_again	已发送的编号即使又出现其他推送也不能再次开流。
 9114:section-6.2.2-6#2	client	不同推送流头重复ID	须报H3_ID_ERROR	checked	HFH3Control.duplicate_push	duplicate_push命中已用列表即拒绝
 9114:section-6.2.3	recipient	保留单向流	31N+33无协议含义	checked	HFH3Control.unknown_reserved	unknown_reserved在合法扩展表下归为IgnoreStream
 9114:section-6.2.3-1#1	sender	连接空闲	也可发送保留流	checked	HFH3AuditControl.idle_padding	空闲时可发保留类型流，按约定结束，接收者识别为忽略类型。
 9114:section-6.2.3-1#2	recipient	收到保留流	不得赋予语义	checked	HFH3Control.unknown_reserved	unknown_reserved强制归类为忽略流
 9114:section-6.2.3-2#1	sender	结束保留流	可正常结束或复位	checked	HFH3Control.pad_end	pad_end允许Fin和受约束的Reset
 9114:section-6.2.3-2#2	sender	复位保留流	宜用H3_NO_ERROR或保留码	checked	HFH3Control.pad_end	允许256、保留值或偏离理由
-9114:section-7	recipient	帧跨QUIC包	可将未完整帧留至后续输入	partial	HFH3ControlWire.read_one	read_one返回More，未在此键串接分包轨迹
+9114:section-7	recipient	帧跨QUIC包	可将未完整帧留至后续输入	checked	HFH3FrameUse.resume	保留前缀再拼接与连续读取结果一致。
 9114:section-7.1	recipient	解析帧头	类型与长度均为变长整数，后取指定字节数	checked	HFH3ControlWire.envelope_exact	envelope_exact保留帧后剩余数据
-9114:section-7.1-5#1	sender	编码载荷	必须恰含指定字段	partial	HFH3ControlWire.decode	decode验证接收格式，未链接全部发送编码
-9114:section-7.1-5#2	recipient	载荷多余或截短	须报连接H3_FRAME_ERROR	partial	HFH3ControlWire.read_one	read_one把解码失败映射为FrameError，字段块内容仍需QPACK判断
-9114:section-7.1-5#3	recipient	多重长度表示	须交叉核对一致性	partial	HFH3ControlWire.singleton_exact	singleton_exact只处理单整数耗尽，未穷尽扩展嵌套布局
+9114:section-7.1-5#1	sender	编码载荷	必须恰含指定字段	checked	HFH3FrameUse.encoded	发送映像恰好耗尽一帧，解码得到指定字段。
+9114:section-7.1-5#2	recipient	载荷多余或截短	须报连接H3_FRAME_ERROR	checked	HFH3ExtensionUse.bad_payload	已知帧载荷无法解码时关闭连接并发送 262，压缩解码另判。
+9114:section-7.1-5#3	recipient	多重长度表示	须交叉核对一致性	checked	HFH3FrameUse.nested	按已知布局分解完整载荷，各层显式长度与对应子结构编码的实际长度相等。
 9114:section-7.1-6#1	recipient	正常FIN而末帧截短	须报H3_FRAME_ERROR	checked	HFH3ControlWire.truncated	truncated区分非空残段与正常结束
 9114:section-7.1-6#1	recipient	帧中途突发复位	允许在任意点中断	checked	HFH3ControlWire.truncated	对非空不完整帧，Reset返回Aborted而非FrameError
 9114:section-7.2	recipient	分派帧	按帧类型、角色和流类型决定可用位置	checked	HFH3Control.placement	placement逐构造分类
 9114:section-7.2.1	recipient	收到DATA	仅可在请求或推送流承载消息内容	checked	HFH3Control.placement	FData分支仅接受Requested和Pushed
-9114:section-7.2.1-2#1	sender	发送DATA	必须关联具体HTTP请求或响应	partial	HFH3Control.placement	placement仅限制流类型，未检查消息序列
+9114:section-7.2.1-2#1	sender	发送DATA	必须关联具体HTTP请求或响应	checked	HFH3FrameUse.data_in_message	DATA 仅在请求或推送流，消息序列要求已进入对应初始首部的内容阶段。
 9114:section-7.2.1-2#2	recipient	控制流收到DATA	须报H3_FRAME_UNEXPECTED	checked	HFH3Control.no_message_on_control	no_message_on_control拒绝FData
 9114:section-7.2.2	sender	HEADERS只承载于消息流	仅可发在请求或推送流	checked	HFH3Control.placement	placement限制FHeaders位置
 9114:section-7.2.2	recipient	收到HEADERS	解释为QPACK编码的字段段	checked	HFH3Delivery.headers	类型1载荷必须通过QPACK区段解析并经解码器生成字段事件。
@@ -61,7 +61,7 @@ source	role	when	rule	status	declaration	note
 9114:section-7.2.3-7#1	recipient	取消ID超过当前许可	须报H3_ID_ERROR	checked	HFH3Control.transition	活跃控制流上cancel_ok失败进入Fatal错误
 9114:section-7.2.3-8#1	server	收到尚未承诺ID的取消	须报H3_ID_ERROR	checked	HFH3Control.transition	transition要求服务端本地承诺列表包含该ID
 9114:section-7.2.4	endpoint	同一控制流设置生效后	连接内保持已收到的设置	checked	HFH3Control.settings_stable	settings_stable限制后续成功轨迹
-9114:section-7.2.4	endpoint	收发设置	分方向独立公告，允许扩展另定义协商语义	partial	HFH3Control.control_trace	control_trace刻画单向接收，未描述扩展生效时机
+9114:section-7.2.4	endpoint	收发设置	分方向独立公告，允许扩展另定义协商语义	checked	HFH3ExtensionUse.two_directions	单向设置独立，采用设置协商的扩展要求双方在使用之前已表明同意。
 9114:section-7.2.4-2#1	endpoint	每条控制流开始	必须以SETTINGS开头	checked	HFH3Control.sender_start	sender_start固定首帧
 9114:section-7.2.4-2#2	sender	后续控制帧	禁止再发SETTINGS	checked	HFH3Control.no_later_settings	no_later_settings排除后续发送
 9114:section-7.2.4-2#3	recipient	收到第二个SETTINGS	须报H3_FRAME_UNEXPECTED	checked	HFH3Control.repeated_settings	Active状态直接Fatal
@@ -76,7 +76,7 @@ source	role	when	rule	status	declaration	note
 9114:section-7.2.4.1-3#2	recipient	保留测试设置	禁止赋予语义	checked	HFH3ControlSettings.grease_ignored	grease_ignored不改变默认视图
 9114:section-7.2.4.1-5#1	sender	无HTTP/3对应项的HTTP/2保留设置	禁止发送	checked	HFH3ControlSettings.forbidden_not_sent	forbidden_not_sent排除禁用表
 9114:section-7.2.4.1-5#2	recipient	收到禁用设置	须报H3_SETTINGS_ERROR	checked	HFH3ControlSettings.no_prohibited	process_settings仅有错误结果可包含禁用项
-9114:section-7.2.4.2	endpoint	建立设置初值	服务端和普通客户端用默认值，早期数据客户端用记忆值	partial	HFH3ControlSettings.current	current按模式取值，未强制按端点选择模式
+9114:section-7.2.4.2	endpoint	建立设置初值	服务端和普通客户端用默认值，早期数据客户端用记忆值	checked	HFH3FrameUse.first_values	服务端和普通客户端用默认值，早期客户端有记忆时使用记忆值。
 9114:section-7.2.4.2-1#1	sender	发送请求或帧	不得违反当前已知对端设置	checked	HFH3ControlSettings.send_permitted	send_permitted依当前视图检查外部valid
 9114:section-7.2.4.2-2#1	endpoint	尚未收到设置	宜按初值发送消息	checked	HFH3ControlSettings.initial_progress	initial_progress要求use_initial或理由
 9114:section-7.2.4.2-3#1	endpoint	发送本端SETTINGS	不得依赖先收到对端数据	checked	HFH3ControlSettings.timely_settings	timely_settings否定waits_for_peer
@@ -91,10 +91,10 @@ source	role	when	rule	status	declaration	note
 9114:section-7.2.4.2-7#1	server	无法判定早期设置兼容	禁止接受0-RTT	checked	HFH3ControlSettings.resume_allowed	resume_allowed要求可判定且所有旧合法行为仍合法
 9114:section-7.2.4.2-8#1	server	接受0-RTT	可随后公告不同但兼容的设置	checked	HFH3ControlEx.compatible_growth	compatible_growth展示放宽上限
 9114:section-7.2.4.2-8#2	server	接受0-RTT	禁止收紧到使旧合法行为失效	checked	HFH3ControlSettings.compatible	compatible量化所有旧合法项
-9114:section-7.2.4.2-8#3	server	接受0-RTT	设置帧须包含所有非默认项	partial	HFH3ControlSettings.includes_nondefault	includes_nondefault只检查给定视图及已实现标识，未绑定发送帧与新视图
-9114:section-7.2.4.2-8#4	client	接受早期数据后发现不兼容设置	须报H3_SETTINGS_ERROR	partial	HFH3ControlSettings.reduced_limit	reduced_limit推出resumption_error，未在本键绑定连接关闭
-9114:section-7.2.4.2-8#5	client	接受早期数据后遗漏原有已知非默认设置	须报H3_SETTINGS_ERROR	partial	HFH3ControlSettings.missing_nondefault	missing_nondefault给出违规判定，未在本键绑定关闭
-9114:section-7.2.5	server	承诺推送	在请求流上携带推送ID与QPACK编码请求字段	partial	HFH3Control.promise_sent	promise_sent限制ID和解码结果，未绑定QPACK及流位置
+9114:section-7.2.4.2-8#3	server	接受0-RTT	设置帧须包含所有非默认项	checked	HFH3FrameUse.announced	发送设置、解析后的新视图及记忆中非默认项的显式出现同时核对。
+9114:section-7.2.4.2-8#4	client	接受早期数据后发现不兼容设置	须报H3_SETTINGS_ERROR	checked	HFH3ExtensionUse.incompatible_close	接受早期数据后不兼容导致关闭整个连接，发送 265。
+9114:section-7.2.4.2-8#5	client	接受早期数据后遗漏原有已知非默认设置	须报H3_SETTINGS_ERROR	checked	HFH3ExtensionUse.incompatible_close	接受早期数据后漏报非默认项导致检查失败并关闭，发送 265。
+9114:section-7.2.5	server	承诺推送	在请求流上携带推送ID与QPACK编码请求字段	checked	HFH3FrameUse.promise_ready	在客户端双向流解析推送编号并经 QPACK 满足依赖后交付承诺。
 9114:section-7.2.5-5#1	server	承诺推送	ID不得超过客户端公告上限	checked	HFH3Control.promise_sent	promise_sent要求within，尚无上限时不成立
 9114:section-7.2.5-5#2	client	收到超限承诺	须报H3_ID_ERROR	checked	HFH3Control.promise_result	promise_result要求BadID
 9114:section-7.2.5-6#1	server	同一资源被多次引用	可重复使用相同推送ID	checked	HFH3Control.consistent	consistent不要求ID唯一
@@ -102,53 +102,53 @@ source	role	when	rule	status	declaration	note
 9114:section-7.2.5-6#3	server	重复承诺同一ID	每项名称和值须精确相同	checked	HFH3Control.consistent	consistent按原始字节对列表全等
 9114:section-7.2.5-6#4	client	多次收到同ID承诺	宜比较请求字段段	checked	HFH3Control.compare_promise	compare_promise要求compared或理由
 9114:section-7.2.5-6#5	client	检出合法范围内同ID字段不一致	须报H3_GENERAL_PROTOCOL_ERROR	checked	HFH3Control.promise_changed	promise_changed以noticed为真推出GeneralProtocol
-9114:section-7.2.5-6#6	client	重复承诺字段完全一致	宜与所有发出承诺的流关联	partial	HFH3Control.compare_promise	compare_promise以associated作外部事实，未量化流列表
+9114:section-7.2.5-6#6	client	重复承诺字段完全一致	宜与所有发出承诺的流关联	checked	HFH3PushOrder.associations	通过推送编号筛出全部承诺流，对该集合施加关联建议。
 9114:section-7.2.5-7#1	server	长时间间隔后	宜避免复用推送ID	checked	HFH3Control.promise_sent	promise_sent要求长间隔给出理由
 9114:section-7.2.5-8#1	client	控制流收到推送承诺	须报H3_FRAME_UNEXPECTED	checked	HFH3Control.placement_error	placement_error仅允许在请求流接收
-9114:section-7.2.5-9#1	client	本端发送帧	禁止发送PUSH_PROMISE	partial	HFH3Control.no_client_promise	no_client_promise只证明服务端接收路径拒绝
+9114:section-7.2.5-9#1	client	本端发送帧	禁止发送PUSH_PROMISE	checked	HFH3FrameUse.promise_side	仅允许服务端在请求流发送。
 9114:section-7.2.5-9#2	server	收到推送承诺	须报H3_FRAME_UNEXPECTED	checked	HFH3Control.no_client_promise	no_client_promise对所有流类型均拒绝
 9114:section-7.2.6	recipient	收到合法GOAWAY	启动优雅关闭，帧本身不关闭连接	checked	HFH3Control.goaway_update	goaway_update保留Active并记录截止编号
 9114:section-7.2.6	recipient	后续GOAWAY	截止编号不得增大	checked	HFH3Control.goaway_increase	goaway_increase导致Fatal错误
 9114:section-7.2.6-3#1	client	服务端GOAWAY携带非客户端双向流号	须报H3_ID_ERROR	checked	HFGoaway.wrong_stream	wrong_stream拒绝非四的倍数
 9114:section-7.2.6-5#1	endpoint	非控制流收到GOAWAY	须报H3_FRAME_UNEXPECTED	checked	HFGoaway.off_control	off_control按已验证勘误对双方生效
 9114:section-7.2.7	client	更新推送额度	可首次设置或增大最大推送ID	checked	HFH3Control.increase	max_update允许None或非递减值
-9114:section-7.2.7	server	尚未收到最大推送ID	不能发起推送	partial	HFH3Control.increase	increase仅记录上限变化，未将初值与发送动作绑定
+9114:section-7.2.7	server	尚未收到最大推送ID	不能发起推送	checked	HFH3FrameUse.no_limit	尚无上限许可时不能开始发送推送流。
 9114:section-7.2.7-2#1	recipient	非控制流收到MAX_PUSH_ID	须报H3_FRAME_UNEXPECTED	checked	HFH3Control.placement_error	placement_error按流与方向检查
-9114:section-7.2.7-3#1	server	发送控制帧	禁止发送MAX_PUSH_ID	partial	HFH3Control.no_server_maximum	no_server_maximum只证明客户端接收时拒绝
+9114:section-7.2.7-3#1	server	发送控制帧	禁止发送MAX_PUSH_ID	checked	HFH3FrameUse.maximum_side	仅允许客户端在控制流发送。
 9114:section-7.2.7-3#2	client	收到MAX_PUSH_ID	须报H3_FRAME_UNEXPECTED	checked	HFH3Control.no_server_maximum	no_server_maximum对所有流成立
 9114:section-7.2.7-6#1	server	新MAX_PUSH_ID小于此前上限	须报H3_ID_ERROR	checked	HFH3Control.max_decrease	max_decrease拒绝严格降低
 9114:section-7.2.8	recipient	识别31N+33帧	任意载荷均作为未知帧处理	checked	HFH3ControlWire.reserved_frame	reserved_frame对任意n和pl返回FUnknown
-9114:section-7.2.8-1#1	sender	允许HTTP帧的流	均可发送保留测试帧	partial	HFH3ControlWire.reserved_frame	reserved_frame只证明解码结果，未约束允许位置和发送
-9114:section-7.2.8-1#2	recipient	接收保留测试帧	不得赋予语义	partial	HFH3Control.late_unknown	late_unknown证明设置后的控制状态不变，未覆盖请求与推送流
+9114:section-7.2.8-1#1	sender	允许HTTP帧的流	均可发送保留测试帧	checked	HFH3FrameUse.reserved_allowed	双方可在允许未知帧的位置发送，控制流首帧仍须为设置，推送流另受开流方约束。
+9114:section-7.2.8-1#2	recipient	接收保留测试帧	不得赋予语义	checked	HFH3FrameUse.reserved_neutral	消息序列中擦除保留帧不改变扫描结果，控制流设置之后也忽略。
 9114:section-7.2.8-3#1	sender	已废弃的HTTP/2保留帧	禁止发送	checked	HFH3Control.reserved_never_sent	reserved_never_sent证明FProhibited在任意位置不合法
-9114:section-7.2.8-3#2	recipient	收到被禁止的HTTP/2保留帧	须报H3_FRAME_UNEXPECTED	partial	HFH3ControlEx.h2_frame	h2_frame只演示控制流帧型6
+9114:section-7.2.8-3#2	recipient	收到被禁止的HTTP/2保留帧	须报H3_FRAME_UNEXPECTED	checked	HFH3FrameUse.prohibited	列举四种禁用帧型，所有流位置均为连接错误 261。
 9114:section-8	recipient	控制流故障	将控制层原因映射为相应应用错误	checked	HFH3SessionPolicy.control_reason	control_reason区分建流、关键流关闭、帧、ID及设置错误
-9114:section-8	endpoint	终止流或连接	使用QUIC应用错误码，与HTTP响应状态分开	partial	HFH3SessionPolicy.message_wire	message_wire编码消息故障，未绑定QUIC终止行为
+9114:section-8	endpoint	终止流或连接	使用QUIC应用错误码，与HTTP响应状态分开	checked	HFH3ExtensionUse.separate	流终止和连接关闭使用应用错误码，均与 HTTP 状态区分。
 9114:section-8-4#1	endpoint	单流错误	可视情况升级为连接错误	checked	HFH3Lifecycle.report	report允许原样上报或同原因升级，不能降级
 9114:section-8-5#1	recipient	上下文异常或错误码未知	必须等同于H3_NO_ERROR	checked	HFH3Lifecycle.mapped_error	mapped_error在上下文不识别时返回NoError
 9114:section-8.1	endpoint	编码17种基础应用错误	0x100至0x110依次对应规范码	checked	HFH3SessionPolicy.wire_code	wire_code逐项核对正常、协议、内部、流、帧、负载、ID、设置、请求、隧道和回退
-9114:section-8.1	recipient	H3_VERSION_FALLBACK	对端宜改用HTTP/1.1重试	partial	HFH3SessionPolicy.wire_code	wire_code只给272，未约束重试行为
-9114:section-8.1-3#1	sender	原拟发H3_NO_ERROR	宜以非零概率使用保留错误码	partial	HFH3SessionPolicy.normal_choices	normal_choices要求候选包含保留值或理由，未建模实际概率
-9114:section-9	endpoint	扩展作用域	仅对当前连接有效	partial	HFH3SessionPolicy.use_extension	use_extension依赖协商事实，未绑定连接身份
+9114:section-8.1	recipient	H3_VERSION_FALLBACK	对端宜改用HTTP/1.1重试	checked	HFH3ExtensionUse.prefer_h1	272 建议改用 HTTP/1.1，自动重试仍须满足请求重试条件。
+9114:section-8.1-3#1	sender	原拟发H3_NO_ERROR	宜以非零概率使用保留错误码	checked	HFH3ExtensionUse.nonzero	无例外时在有限等概率票集中保留码命中数为正，重复票允许非均匀分配。
+9114:section-9	endpoint	扩展作用域	仅对当前连接有效	checked	HFH3ExtensionUse.local_only	仅同一连接、同一扩展的先前协商可用于改变现有语义。
 9114:section-9-4#1	recipient	不支持的普通帧或设置	必须忽略且不改变状态	checked	HFH3SessionPolicy.ignore_unknown_value	ignore_unknown_value对普通帧和设置返回NoStateChange
 9114:section-9-4#1	recipient	未知错误码	按无错误处理	checked	HFH3SessionPolicy.ignore_unknown_value	ErrorCode分支要求TreatAsNormal
 9114:section-9-4#2	recipient	未知单向流类型	必须丢弃数据或终止读取	checked	HFH3SessionPolicy.ignore_unknown_value	StreamTypeId只允许AbortRead或Discard
-9114:section-9-4#3	recipient	特定位置必须出现已知帧	未知帧不能代替，宜视为错误	partial	HFH3SessionPolicy.unknown_not_settings	unknown_not_settings覆盖首SETTINGS，未涵盖扩展强制位置
+9114:section-9-4#3	recipient	特定位置必须出现已知帧	未知帧不能代替，宜视为错误	checked	HFH3ExtensionUse.unknown_required	任一指定位置都要求识别的帧型，未知不能替代且建议报错。
 9114:section-9-5#1	endpoint	扩展改变既有语义	必须在使用前协商	checked	HFH3SessionPolicy.use_extension	use_extension要求negotiated
 9114:section-9-6#1	designer	以设置协商扩展	任一端省略时默认关闭	checked	HFH3SessionPolicy.default_off	default_off对双方缺省给出否定
 9114:section-10	endpoint	安全考虑	HTTP/3还依赖底层QUIC安全属性	context	HFH3SessionPolicy.compression	compression只涉及压缩相关风险
 9114:section-10.1	client	检查服务端权限	依HTTP源权限决定请求连接	checked	HFH3Session.request_on	request_on对HTTPS要求Acceptable及发现依据
-9114:section-10.2	endpoint	防止协议混淆	应用数据处理前通过ALPN明确协议	partial	HFH3Session.negotiated	negotiated验证选中已提出的h3，未链接先后顺序
-9114:section-10.3	intermediary	向HTTP/1.1转换	禁止转译含非法字段名的消息	partial	HFH3Fields.layout	layout保证字段有效性，未绑定代理写出动作
-9114:section-10.3-1#1	recipient	请求或响应字段名非法	必须判为畸形	partial	HFH3Fields.ordinary_line	ordinary_line检查小写及field_name，未链接畸形裁决
-9114:section-10.3-2#1	recipient	请求或响应字段值含禁用字符	必须判为畸形	partial	HFH3Fields.ordinary_line	ordinary_line要求field_value，未链接畸形裁决
+9114:section-10.2	endpoint	防止协议混淆	应用数据处理前通过ALPN明确协议	checked	HFH3ExtensionUse.protocol_first	应用处理事件均晚于明确选中所提议的 h3。
+9114:section-10.3	intermediary	向HTTP/1.1转换	禁止转译含非法字段名的消息	checked	HFH3RequestPath.no_translation	任一节内普通字段名非法均阻止处理代理转发。
+9114:section-10.3-1#1	recipient	请求或响应字段名非法	必须判为畸形	checked	HFH3RequestPath.invalid_line	含大写或违反名称语法的普通字段导致畸形，覆盖信息响应及尾部。
+9114:section-10.3-2#1	recipient	请求或响应字段值含禁用字符	必须判为畸形	checked	HFH3RequestPath.invalid_line	普通字段值不符合语法即畸形，覆盖信息响应及尾部。
 9114:section-10.4	client	处理推送响应	应拒绝源站无权提供的推送	checked	HFH3Control.reject_promise	缺少权威性时建议取消并禁止使用或缓存。
 9114:section-10.4-3#1	server	多租户共享服务	必须禁止租户推送其无权提供的资源	checked	HFH3SessionPolicy.no_cross_tenant	no_cross_tenant对资源与租户逐对检查
 9114:section-10.5	endpoint	资源负担	关注并发推送、未知元素及字段压缩	context	HFH3SessionPolicy.monitor	monitor列出三个观测对象
 9114:section-10.5-2#1	client	接受推送	宜限制同时发放的推送ID数量	checked	HFH3SessionPolicy.push_budget	push_budget要求有限预算或理由
 9114:section-10.5-7#1	endpoint	易耗资源的功能	宜追踪并设置使用上限	checked	HFH3SessionPolicy.monitor	monitor对每种usage要求跟踪且限制或说明例外
 9114:section-10.5-7#2	endpoint	发现可疑活动	可用H3_EXCESSIVE_LOAD结束连接	checked	HFH3SessionPolicy.on_suspicion	on_suspicion允许继续处理或按过载终止
-9114:section-10.5.1	intermediary	字段段上限逐跳不同	可传递大小建议但无强制义务	partial	HFH3SessionPolicy.field_override	field_override只涉及单跳发送建议
+9114:section-10.5.1	intermediary	字段段上限逐跳不同	可传递大小建议但无强制义务	checked	HFH3ExtensionUse.relay_optional	相邻跳的建议值可以传递，也允许完全省略。
 9114:section-10.5.1	server	请求字段段过大	可返回431	checked	HFH3Fields.check_limit	服务器超过本地处理上限时允许431。
 9114:section-10.5.1	client	响应字段段过大	可以丢弃无法处理的响应	checked	HFH3Fields.check_limit	客户端超过本地处理上限时允许丢弃。
 9114:section-10.5.1-2#1	sender	超出对端建议字段段大小	允许承担拒绝风险继续发送	checked	HFH3SessionPolicy.advisory_only	advisory_only给出有理由的超限发送
@@ -160,7 +160,7 @@ source	role	when	rule	status	declaration	note
 9114:section-10.8	recipient	嵌套长度	先按外层精确切分帧体	checked	HFH3ControlWire.envelope_exact	envelope_exact保留下一帧后缀
 9114:section-10.8-1#1	recipient	单整数帧	核对载荷恰为一个变长整数	checked	HFH3ControlWire.singleton_exact	singleton_exact要求无剩余
 9114:section-10.8-1#1	recipient	设置帧	核对载荷恰由成对变长整数覆盖	checked	HFH3ControlWire.exact_pairs	exact_pairs双向等价于完整平铺
-9114:section-10.8-1#1	recipient	其余含嵌套长度的字段	还须核对每一内部长度	partial	HFH3ControlWire.envelope_exact	envelope_exact只检查外层，未链接所有QPACK或扩展内部布局
+9114:section-10.8-1#1	recipient	其余含嵌套长度的字段	还须核对每一内部长度	checked	HFH3FrameUse.nested	外部布局规定字段分区，逐层核对含长度前缀的子结构，外层帧长度等于完整映像长度。
 9114:section-10.9	endpoint	识别早期请求	QUIC流任一片段使用0-RTT即为早期数据	checked	HFH3SessionEarly.early	early检查片段列表成员
 9114:section-10.9-1#1	client	发送早期请求	仅安全方法或有额外依据才允许	checked	HFH3SessionEarly.permitted	permitted以请求级证据限制方法
 9114:section-10.9-1#1	client	早期数据被拒绝	应按新请求重启并重发或放弃	checked	HFH3SessionEarly.restart	restart区分放弃和重发
@@ -180,12 +180,12 @@ source	role	when	rule	status	declaration	note
 9114:section-11	registry	建立HTTP/3登记体系	登记h3及扩展码点	context	HFH3Session.alpn_h3	注册机构背景，运行协商另列
 9114:section-11.1	registry	登记HTTP/3应用协议	标识h3为0x68和0x33	checked	HFH3Session.alpn_h3	alpn_h3给出两字节
 9114:section-11.2	registry	管理永久登记	低于64需标准行动或IESG批准，其余需规范	checked	HFH3SessionPolicy.registration	procedure按边界区分授权路径
-9114:section-11.2	registry	初始分配	永久登记，IETF为控制者且联系HTTP工作组	partial	HFH3SessionPolicy.registration	registration只检查属性，未绑定具体组织或初始条目
+9114:section-11.2	registry	初始分配	永久登记，IETF为控制者且联系HTTP工作组	checked	HFH3ExtensionUse.founding	逐类列出初始编号及永久、IETF 控制和 HTTP 工作组联系要求。
 9114:section-11.2.1	registry	帧型空间	62位并遵循分段永久登记程序	checked	HFH3SessionPolicy.registration	registration约束码点与procedure
 9114:section-11.2.1-2#1	registrant	选择帧类型	宜尽力避免与HTTP/2相同值的无关操作冲突	checked	HFH3SessionPolicy.avoid_overlap	avoid_overlap要求努力或理由
 9114:section-11.2.1-2#2	reviewer	帧型冲突且无关	可拒绝登记	checked	HFH3SessionPolicy.collision	collision在FrameType分支要求冲突与无关
 9114:section-11.2.1-3#1	registrant	永久帧登记	必须提供帧名称或标签	checked	HFH3SessionPolicy.registration_fields	registration_fields推出mandatory_registration中的非空选项
-9114:section-11.2.1-5#1	designer	定义帧	须描述布局、语义和可选部分	partial	HFH3SessionPolicy.mandatory_registration	mandatory_registration包含三项，registration只在永久登记时强制
+9114:section-11.2.1-5#1	designer	定义帧	须描述布局、语义和可选部分	checked	HFH3ExtensionUse.provisional_layout	帧规范的布局、语义与条件字段要求不依赖永久登记状态。
 9114:section-11.2.1-8#1	registry	帧型31N+33	禁止分配	checked	HFH3SessionPolicy.listed	listed逐点否定assigned
 9114:section-11.2.1-8#2	registry	帧型31N+33	禁止列入已分配表	checked	HFH3SessionPolicy.listed	listed逐点否定in_list
 9114:section-11.2.2	registry	设置空间	62位并遵循分段永久登记程序	checked	HFH3SessionPolicy.registration	registration限制码点上界及永久审批
@@ -211,14 +211,14 @@ source	role	when	rule	status	declaration	note
 9114:section-appendix.a.1	client	并发推送控制	用MAX_PUSH_ID另外约束推送	checked	HFH3Control.max_update	max_update独立于QUIC流额度
 9114:section-appendix.a.2	designer	迁移帧协议	不可依赖跨流总序	checked	HFH3Transition.across_streams	across_streams允许不同流互换到达次序
 9114:section-appendix.a.2.1	designer	比较优先级	基础HTTP/3无优先级信号	checked	HFH3Transition.priority_absent	priority_absent标出该差异
-9114:section-appendix.a.2.2	endpoint	迁移字段压缩	HPACK依赖全序，QPACK将表更新移至单向流	partial	HFHpack.in_order	in_order只涉及同一上下文编码解码，未统一证明两协议动态表时序
+9114:section-appendix.a.2.2	endpoint	迁移字段压缩	HPACK依赖全序，QPACK将表更新移至单向流	checked	HFH3Adapt.table_order	同一字段序列经有序 HPACK 上下文解码，再依 QPACK 编码器表发送，未交付的单向流指令可重放恢复同表。
 9114:section-appendix.a.2.2	recipient	QPACK字段块先于所需更新到达	可阻塞并取消	checked	HFH3TransitionEx.b4_receive	b4_receive给出等待与取消后处理指令的实例
 9114:section-appendix.a.2.3	endpoint	HTTP/2流控	仅DATA载荷计入	checked	HFH3Transition.h2_charge	h2_charge仅对类型零返回长度
 9114:section-appendix.a.2.3	endpoint	HTTP/3流控	所有帧头与载荷均计入	checked	HFH3Transition.charge_includes_header	charge_includes_header覆盖完整帧字节数
 9114:section-appendix.a.2.4	designer	移植帧扩展	重新登记，按需将标志放入载荷，更新编号编码并去除全序依赖	checked	HFH3Transition.extension_port	extension_port分别限制四项条件
 9114:section-appendix.a.2.5	designer	HTTP/2帧迁移	生命周期、PING和窗口管理移交QUIC	checked	HFH3Transition.frame_change	frame_change分别转为QuicReset、QuicPing和QuicCredit
 9114:section-appendix.a.2.5	designer	复用类型码3	HTTP/3中表示取消推送，不可按复位解释	checked	HFH3Transition.reset_collision	reset_collision核对此冲突
-9114:section-appendix.a.2.5	designer	迁移DATA、HEADERS、GOAWAY和承诺帧	去除旧填充、优先级和错误码并区分推送ID	partial	HFH3Transition.frame_change	frame_change仅归类适配操作，未实现逐字节转译
+9114:section-appendix.a.2.5	designer	迁移DATA、HEADERS、GOAWAY和承诺帧	去除旧填充、优先级和错误码并区分推送ID	checked	HFH3Adapt.stripped	按帧型核对去填充、移除优先级、字段重压缩、独立推送编号及仅携带新截止值的 GOAWAY 映像。
 9114:section-appendix.a.3	designer	设置迁移	用QPACK、推送ID及QUIC参数替代部分设置，6保留为字段段上限	checked	HFH3Transition.settings_change	settings_change逐项映射六种标识
 9114:section-appendix.a.3	sender	本端设置发送后	不得再发送更新	checked	HFH3Control.no_later_settings	no_later_settings禁止后续设置帧
 9114:section-appendix.a.4	intermediary	错误码转换	根据上下文选择逻辑对应项，不能直接复制数值	checked	HFH3Transition.logical	logical区分应用、压缩、仅传输层及无对应项

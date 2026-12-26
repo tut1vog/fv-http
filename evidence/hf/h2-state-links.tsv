@@ -8,44 +8,44 @@ source	kind	declarations
 9113:section-5.1-7.6.5#1	MUST	HFH2StateErrors.reserved_remote_error
 9113:section-5.1-7.12.2#1	MUST	HFH2StateErrors.after_remote_end
 9113:section-5.1-7.14.3#1	MUST NOT	HFH2State.closed_send
-9113:section-5.1-7.14.3#2	MAY	HFH2StateErrors.closed_choices
-9113:section-5.1-7.14.5#1	MUST	HFH2StateErrors.in_flight,HFH2StateErrors.promise_after_reset,HFH2StateErrors.charge_after_reset
-9113:section-5.1-7.14.6#1	MAY	HFH2StateErrors.late
+9113:section-5.1-7.14.3#2	MAY	HFH2StateErrors.closed_choices,HFH2StartCompletion.closed_choices
+9113:section-5.1-7.14.5#1	MUST	HFH2StateErrors.in_flight,HFH2StateErrors.promise_after_reset,HFH2StateErrors.charge_after_reset,HFH2StartCompletion.race_discard,HFH2StartCompletion.after_reset,HFH2StartCompletion.race,HFH2StartCompletion.discarded_headers,HFH2StartCompletion.discarded_promise,HFH2StartCompletion.discard_after_reset,HFH2StartCompletion.discarded_data,HFH2StartCompletion.absorb,HFH2Effects.flight_state,HFH2Effects.flight,HFH2Effects.ready_case,HFH2Effects.in_flight_obligation,HFH2Effects.drain_run
+9113:section-5.1-7.14.6#1	MAY	HFH2StateErrors.late,HFH2StartCompletion.ordered_ack,HFH2StartCompletion.witnessed,HFH2StartCompletion.reset_barrier,HFH2Effects.ack_after_reset,HFH2Effects.synchronized,HFH2Effects.post_confirmation
 9113:section-5.1-7.14.6#2	SHOULD NOT	HFH2StateErrors.timer_evidence
-9113:section-5.1-8#1	SHOULD	HFH2StateErrors.unlisted,HFH2State.priority_anywhere
+9113:section-5.1-8#1	SHOULD	HFH2StateErrors.unlisted,HFH2State.priority_anywhere,HFH2StartCompletion.unlisted_frame,HFH2StartCompletion.state_error
 9113:section-5.1.1-1#1	MUST	HFH2State.odd_client
 9113:section-5.1.1-1#2	MUST	HFH2State.even_server
 9113:section-5.1.1-2#1	MUST	HFH2State.next_id,HFH2State.larger,HFH2State.skipped,HFH2State.history_unique
 9113:section-5.1.1-2#2	MUST	HFH2StateErrors.unexpected,HFH2StateErrors.no_step_on_error
 9113:section-5.1.2-3#1	MUST NOT	HFH2State.no_over_limit,HFH2Audit.opening_limit
 9113:section-5.1.2-3#2	MUST	HFH2StateErrors.over_limit_choice,HFH2StateEx.cannot_activate,HFH2Audit.instant_overflow
-9113:section-5.2.1-2.3#1	MAY	HFH2StateFlow.arbitrary_credit
+9113:section-5.2.1-2.3#1	MAY	HFH2StateFlow.arbitrary_credit,HFH2StartCompletion.any_connection_credit
 9113:section-5.2.1-2.3#2	MUST	HFH2StateFlow.sender_observes,HFH2StateFlow.both_charged
-9113:section-5.2.2-4#1	MUST	HFH2StateFlow.read_now
+9113:section-5.2.2-4#1	MUST	HFH2StateFlow.read_now,HFH2StartCompletion.immediate,HFH2StartCompletion.pumped,HFH2StartCompletion.pump_total,HFH2StartCompletion.tick,HFH2Effects.no_delay,HFH2Effects.process,HFH2Effects.credit_before_next
 9113:section-5.3.2-5#1	SHOULD	HFH2StateErrors.priority_policy
 9113:section-5.3.2-5#2	MAY	HFH2StateErrors.absence_freedom
 9113:section-5.4-4#1	MAY	HFH2StateErrors.report
 9113:section-5.4-4#2	SHOULD	HFH2StateErrors.report
-9113:section-5.4-5#1	SHOULD	HFH2StateErrors.consistency,HFH2StateErrors.one_stream_report
-9113:section-5.4-5#2	MAY	HFH2StateErrors.graceful_error
+9113:section-5.4-5#1	SHOULD	HFH2StateErrors.consistency,HFH2StateErrors.one_stream_report,HFH2StartCompletion.single_error,HFH2StartCompletion.finish_trace
+9113:section-5.4-5#2	MAY	HFH2StateErrors.graceful_error,HFH2StartCompletion.graceful_end,HFH2StartCompletion.additional_error
 9113:section-5.4-6#1	MAY	HFH2StateErrors.covers,HFH2StateErrors.report
-9113:section-5.4-6#2	MUST	HFH2StateErrors.must_report_connection,HFH2StateErrors.no_demote
+9113:section-5.4-6#2	MUST	HFH2StateErrors.must_report_connection,HFH2StateErrors.no_demote,HFH2StartCompletion.actual_connection,HFH2StartCompletion.report_origin,HFH2StartCompletion.report_frame
 9113:section-5.4-6#3	MAY	HFH2StateErrors.generic_error
-9113:section-5.4.1-2#1	SHOULD	HFH2StateErrors.connection_end
-9113:section-5.4.1-2#2	MUST	HFH2StateErrors.shutdown
+9113:section-5.4.1-2#1	SHOULD	HFH2StateErrors.connection_end,HFH2StartCompletion.exit_sequence,HFH2StartCompletion.actual_connection,HFH2StartCompletion.upper_bound
+9113:section-5.4.1-2#2	MUST	HFH2StateErrors.shutdown,HFH2StartCompletion.exit_sequence,HFH2StartCompletion.error_exit
 9113:section-5.4.1-4#1	MAY	HFH2StateErrors.can_escalate
 9113:section-5.4.1-4#2	SHOULD	HFH2StateErrors.connection_end
-9113:section-5.4.2-3#1	MUST	HFH2StateErrors.in_flight
+9113:section-5.4.2-3#1	MUST	HFH2StateErrors.in_flight,HFH2StartCompletion.discard_after_reset,HFH2StartCompletion.absorb,HFH2StartCompletion.race_discard,HFH2Effects.ready_case,HFH2Effects.flight_state,HFH2Effects.ignore_control,HFH2Effects.fragmented_promise,HFH2Effects.queued_closed_data
 9113:section-5.4.2-4#1	SHOULD NOT	HFH2StateErrors.reset_permitted
-9113:section-5.4.2-4#2	MAY	HFH2StateErrors.late_reset
+9113:section-5.4.2-4#2	MAY	HFH2StateErrors.late_reset,HFH2StartCompletion.reset_rules,HFH2StartCompletion.repeat_reset
 9113:section-5.4.2-5#1	MUST NOT	HFH2StateErrors.no_loop
-9113:section-5.5-4#1	MUST	HFH2ControlSettings.skip_unsupported,HFH2Control.reserved_and_unused
+9113:section-5.5-4#1	MUST	HFH2ControlSettings.skip_unsupported,HFH2Control.reserved_and_unused,HFH2StartCompletion.ignore_other,HFH2StartCompletion.unknown_reason
 9113:section-5.5-4#2	MUST	HFH2StateErrors.unknown_idle
 9113:section-5.5-4#3	MUST	HFH2StateErrors.unknown_mid_block
-9113:section-5.5-5#1	SHOULD	HFH2StateErrors.extension
-9113:section-5.5-6#1	MUST	HFH2StateErrors.agreement_required
+9113:section-5.5-5#1	SHOULD	HFH2StateErrors.extension,HFH2StartCompletion.prior_agreement,HFH2StartCompletion.changes_core,HFH2StartCompletion.addition
+9113:section-5.5-6#1	MUST	HFH2StateErrors.agreement_required,HFH2StartCompletion.prior_agreement,HFH2StartCompletion.no_cross_connection,HFH2Effects.coordinated,HFH2Effects.shared_switch,HFH2Effects.allowed_change
 9113:section-5.5-7#1	MUST	HFH2StateErrors.extension
-9113:section-6.1-10#1	MUST	HFH2StateErrors.after_remote_end,HFH2State.half_remote_restricted
+9113:section-6.1-10#1	MUST	HFH2StateErrors.after_remote_end,HFH2State.half_remote_restricted,HFH2FrameCompletion.data_fault,HFH2FrameCompletion.remote_data,HFH2FrameCompletion.closed_data,HFH2Effects.data_effect,HFH2Effects.queued_closed_data,HFH2Effects.closed_without_race,HFH2Effects.post_confirmation
 9113:section-6.4-5#1	MUST NOT	HFH2State.closed_send,HFH2State.stays_closed
 9113:section-6.4-5#2	MUST	HFH2StateErrors.in_flight
 9113:section-6.4-6#1	MUST	HFH2StateErrors.reset_nonzero,HFH2Recovery.reset_valid
@@ -53,11 +53,11 @@ source	kind	declarations
 9113:section-6.4-7#1	MUST NOT	HFH2State.reset_idle
 9113:section-6.4-7#2	MUST	HFH2StateErrors.bad_idle
 9113:section-6.4-8#1	MUST	HFH2StateErrors.reset_width
-9113:section-6.9-4#1	MUST	HFH2StateFlow.process_nondata
+9113:section-6.9-4#1	MUST	HFH2StateFlow.process_nondata,HFH2FrameCompletion.processed,HFH2FrameCompletion.nonflow
 9113:section-6.9-4#2	MAY	HFH2StateFlow.nondata
 9113:section-6.9-9#1	MUST	HFH2StateFlow.increment_zero
 9113:section-6.9-9#2	MUST	HFH2StateFlow.increment_zero
-9113:section-6.9-10#1	MUST NOT	HFH2StateFlow.half_closed_update,HFH2StateErrors.late_update
+9113:section-6.9-10#1	MUST NOT	HFH2StateFlow.half_closed_update,HFH2StateErrors.late_update,HFH2FrameCompletion.closed_window
 9113:section-6.9-11#1	MUST	HFH2StateFlow.receipt,HFH2StateFlow.errored_data_charged
 9113:section-6.9-12#1	MUST	HFH2StateFlow.update_length
 9113:section-6.9.1-7#1	MUST NOT	HFH2StateFlow.apply_update

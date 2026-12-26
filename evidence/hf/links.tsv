@@ -11,32 +11,32 @@ source	kind	declarations
 9113:section-8.3.1-2.3.1#1	MUST NOT	HFWebTarget.authority_wins
 9113:section-8.3.1-2.3.2#1	MUST	HFWebTarget.h2_direct
 9113:section-8.3.1-2.3.2#2	MUST NOT	HFWebTarget.h2_direct
-9113:section-8.3.1-2.3.3#1	MUST NOT	HFWebTarget.h2_direct
+9113:section-8.3.1-2.3.3#1	MUST NOT	HFWebTarget.h2_direct,HFH2MessageCompletion.same_entity,HFH2MessageCompletion.scheme_agreement,HFH2MessageCompletion.web_faithful
 9113:section-8.3.1-2.3.3#2	SHOULD	HFWebTarget.h2_server,HFWebTarget.proxy_mismatch
-9113:section-8.3.1-2.3.3#3	MUST	HFWebTarget.h2_server
+9113:section-8.3.1-2.3.3#3	MUST	HFWebTarget.h2_server,HFH2MessageCompletion.non_origin,HFH2MessageCompletion.scheme_agreement,HFH2MessageCompletion.web_faithful
 9113:section-8.3.1-2.3.4#1	MUST	HFWebTarget.h2_forward
 9113:section-8.3.1-2.3.4#2	MUST NOT	HFWebTarget.h2_forward
 9113:section-8.3.1-2.3.5#1	MUST	HFWebTarget.h2_generate_host,HFWebTarget.translated_target
 9113:section-8.3.1-2.3.6#1	MAY	HFWebTarget.retain_or_drop
 9113:section-8.3.1-2.3.8#1	MUST NOT	HFWebTarget.web_authority,HFWebTarget.no_userinfo
 9113:section-8.3.1-2.4.2#1	MUST NOT	HFWebTarget.path_nonempty
-9113:section-8.3.1-2.4.2#2	MUST	HFWebTarget.pathless,HFWebTarget.pathless_valid
-9113:section-8.3.1-2.4.3.1#1	MUST	HFWebTarget.options_star
-9113:section-8.3.1-3#1	MUST	HFWebTarget.web_control,HFWebTarget.one_path,HFWebTarget.connect_omits
+9113:section-8.3.1-2.4.2#2	MUST	HFWebTarget.pathless,HFWebTarget.pathless_valid,HFH2MessageCompletion.slash,HFH2MessageCompletion.web_query
+9113:section-8.3.1-2.4.3.1#1	MUST	HFWebTarget.options_star,HFH2MessageCompletion.options_versions
+9113:section-8.3.1-3#1	MUST	HFWebTarget.web_control,HFWebTarget.one_path,HFWebTarget.connect_omits,HFH2MessageCompletion.required_values,HFH2MessageCompletion.missing_request
 9114:section-4.3.1-2.10.1#1	MUST NOT	HFWebTarget.web_authority,HFWebTarget.no_userinfo
 9114:section-4.3.1-2.12.1#1	MUST	HFWebTarget.h3_from_method_form,HFWebTarget.method_form_host
 9114:section-4.3.1-2.12.1#2	SHOULD	HFWebTarget.h3_direct
 9114:section-4.3.1-2.12.1#3	MUST	HFWebTarget.h3_to_h1,HFWebTarget.h3_host_copy
 9114:section-4.3.1-2.16.1#1	MUST NOT	HFWebTarget.path_nonempty
-9114:section-4.3.1-2.16.1#2	MUST	HFWebTarget.pathless,HFWebTarget.pathless_valid
-9114:section-4.3.1-3#1	MUST	HFWebTarget.web_control,HFWebTarget.one_path,HFWebTarget.connect_omits
+9114:section-4.3.1-2.16.1#2	MUST	HFWebTarget.pathless,HFWebTarget.pathless_valid,HFH3RequestPath.retain_query,HFH3RequestPath.path_for
+9114:section-4.3.1-3#1	MUST	HFWebTarget.web_control,HFWebTarget.one_path,HFWebTarget.connect_omits,HFH3RequestPath.ordinary_controls
 9114:section-4.3.1-4#1	MUST	HFWebTarget.h3_required
 9114:section-4.3.1-4#2	MUST NOT	HFWebTarget.h3_required
 9114:section-4.3.1-4#3	MUST	HFWebTarget.h3_conflict
 9114:section-4.3.1-4#4	MUST NOT	HFWebTarget.h3_optional_absent
 9114:section-5.2-1#1	MAY	HFGoaway.zero_allowed,HFGoaway.none_processed
 9114:section-5.2-2#1	SHOULD	HFGoaway.cancellation
-9114:section-5.2-2#2	SHOULD	HFGoaway.cancellation
+9114:section-5.2-2#2	SHOULD	HFGoaway.cancellation,HFH3Shutdown.continued,HFH3Shutdown.cleanup
 9114:section-5.2-3#1	MUST NOT	HFGoaway.no_new_requests_or_promises
 9114:section-5.2-7#1	MAY	HFGoaway.repeated_then_lower
 9114:section-5.2-7#2	MUST NOT	HFGoaway.send,HFGoaway.sender_accepted,HFGoaway.all_previous
@@ -48,5 +48,5 @@ source	kind	declarations
 9110:section-10.1.1-17#1	MUST	HFProxyExpect.due,HFProxyExpect.handled,HFProxyExpect.mapped_header,HFProxyExpectEx.handled_pair,HFIngressExpect.proxy_boundary,HFIngressExpect.content_boundary,HFIngressExpectEx.upstream_continue,HFIngressExpectEx.immediate_final
 9110:section-10.1.1-19#1	MAY	HFProxyExpect.local_continue,HFProxyExpect.both_choices,HFProxyExpect.permission_only,HFIngressExpect.no_resend,HFIngressExpect.local_prompt,HFIngressExpect.relay_source,HFIngressExpectEx.proxy_local
 9110:section-5.6.1.1-1#1	MUST NOT	HFSyntax.Send,HFSyntax.SendList,HFCoreAudit.no_empty_member
-9110:section-5.6.1.2-1#1	MUST	HFSyntax.Recv,HFSyntax.recv_reads,HFCoreAudit.read_with_empty_slots
+9110:section-5.6.1.2-1#1	MUST	HFSyntax.Recv,HFSyntax.recv_reads,HFCoreAudit.read_with_empty_slots,HFCoreCompletion.budgeted_members,HFCoreCompletion.split_bound
 9110:section-5.6.1.2-1#2	MUST	HFSyntax.Recv,HFSyntax.recv_iff,HFSyntax.respaced

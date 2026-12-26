@@ -52,7 +52,15 @@ check_closed() {
       s=0; rocq c "$@" "$shard" > "$shard.log" 2>&1 || s=$?; echo "$s" > "$shard.status"
       continue
     fi
-    while [ "$(jobs -rp | wc -l)" -ge "$CHECK_JOBS" ]; do wait -n || true; done
+    while [ "$(jobs -rp | wc -l)" -ge "$CHECK_JOBS" ]; do
+      # macOS ships Bash 3.2. Before 4.3, wait for the current batch
+      # instead of spinning on the unsupported wait -n option.
+      if ((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 3))); then
+        wait -n || true
+      else
+        wait || true
+      fi
+    done
     { s=0; rocq c "$@" "$shard" > "$shard.log" 2>&1 || s=$?; echo "$s" > "$shard.status"; } &
   done
 }

@@ -1,0 +1,30 @@
+# 从角色约束到完整处理路径
+
+下列入口按处理顺序组合。带有实现策略参数的证明只约束选定的路径。例如客户端可以通过不同的调度实现关闭义务，判断依据是所有已结束连接上的事件顺序。若用这些路径做合规证明，应同时检查输入事件是否包含所有实际动作。
+
+## HTTP/1.1
+
+1. [目标与路由](../theories/HFH1Routing.v)先区分直接请求和代理形式。绝对形式可直接到达源站。即使没有成功构造目标，重复、非法或要求但缺少的 Host 仍触发错误。无 authority 的绝对目标不得继承旧 Host。使用配置回退时须满足上下文一致性。
+2. [字段使用时序](../theories/HFH1FieldTiming.v)从起始行后扫描，折行修复结果须先于使用或转发。拒绝和替换路径分别处理请求和上游响应。[消息分段](../theories/HFH1Sections.v)连接首部边界、分块、声明长度和余量。分块尚未收全与文法已不可能成立要分开。注册的变换必须在声明的运输条件下保留表示。
+3. [关闭复核](hf-h1-close-audit.md)提供具体状态机上的可执行步骤。[生命周期](../theories/HFH1Lifetime.v)对完成的连接另加约束。客户端观察到关闭信号即停止发送请求，读完对应响应后关闭。服务端发完相应响应后启动关闭。传输已经丢失时进入恢复路径。仅证明存在一条会关闭的执行不足以核验所有调度。
+4. 连接池的 `linked` 同时核对标识与运行状态。新建、复用、单步推进和退出分别用 `acquired`、`linked_step` 和 `disconnected`。调用方必须保留实际请求位置，恢复时检查未完成位置和重试资格。报告失败是一项可行结果，规约没有承诺重连成功。
+
+## HTTP/2 与 HTTP/3
+
+- HTTP/2 从[建连](hf-h2-start-completion.md)进入[帧与设置](hf-h2-frame-completion.md)，再检查[状态副作用](hf-h2-effects.md)与[消息](hf-h2-message-completion.md)。两端各自维持方向状态。
+- HTTP/3 的[推送与来源](../theories/HFH3PushOrder.v)对替代目的地仍使用原始源的权威性。通过[帧处理](../theories/HFH3FrameUse.v)核验完整映像和续读。扩展定义必须提供完整的字段分区，不能把含长度的已知子结构当成任意字节串。未知帧不满足要求已知帧的位置。
+- [请求与隧道](../theories/HFH3RequestPath.v)分别处理普通 FIN、复位、隧道开放和 TCP 失败。畸形普通字段禁止处理代理转发。[关闭](../theories/HFH3Shutdown.v)区分请求取消、GOAWAY 截止、整连接终止和传输包顺序。
+- [扩展与错误](../theories/HFH3ExtensionUse.v)只允许本连接内已完成的协商改变既有语义。双向设置是可选协商方式。非零概率示例使用有重复票的有限选择。建议传递大小和版本回退与本地限额、自动重试资格分开核对。
+- [帧适配](../theories/HFH3Adapt.v)描述保留字段顺序的映像，转发仍需经过逐跳改写。输入的 HPACK 上下文与输出的 QPACK 上下文相互独立，后者的未到达指令由编码器流重放。GOAWAY 的截止值按下一跳已处理的位置另算，不能直接照抄另一版本的编号。
+
+## 公共语义和外部边界
+
+[核心](hf-core-completion.md)、[方法和条件](hf-methods-completion.md)、[范围和状态](hf-end-completion.md)按角色分别复核。[缓存组合](hf-cache-completion.md)与[缓存动作](hf-cache-duties.md)还要求对每次交付和副本操作检查授权。[QPACK](hf-qpack-completion.md)补充反馈及错误处置。
+
+[扩展设计](../theories/HFDesigner.v)区分设计者、登记专家和接收者。文档证据针对具体条款。已注册本身不能证明内容满足条款。实现者不因普通字段未登记而自行拒收。[部署策略](../theories/HFDeployment.v)给出可选的保护措施和有界乘加检查，采样范围、测得的分配量、保密性、用户界面可达性由部署核实。
+
+[外部接口](../theories/HFExternal.v)连接下列输入。
+
+- 字段定义为每个引用指定语法位置和片段许可。字段作者负责标全 URI 槽位，`generated` 按实际产生的字节逐一检查。
+- 服务身份验证器负责证书解析、信任锚、链验证、IDNA 和 [RFC 6125 §6](https://www.rfc-editor.org/rfc/rfc6125.html#section-6) 的 DNS 匹配，输出带类型的标识。HTTP 层从请求源构造参考身份。二进制 IP 地址不得由 DNS 名代替。证书失败时还要执行 HFAuthority 对各类客户端的处置要求。
+- [RFC 1951](https://www.rfc-editor.org/rfc/rfc1951.html) 块解码器提供精确消费边界和符号序列。[RFC 1952](https://www.rfc-editor.org/rfc/rfc1952.html) 成员的可选字段、标识、头校验、LZ77 回溯复制、数据校验和长度由 `header`、`members` 和 `format` 联合约束。此处未验证具体外部库。

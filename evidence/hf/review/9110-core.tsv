@@ -8,13 +8,13 @@ source	role	when	rule	status	declaration	note
 9110:section-2.2-5#2	sender	生成元素或备选语法	不得使用仅为其他角色保留的形式	checked	HFConformance.wrong_role	所有当前角色均未获准时不能生成。
 9110:section-2.2-7#1	recipient	已知对端实现有错	可仅针对故障实现调整行为	checked	HFConformance.scoped	有效输入的Workaround要求该对端对应的determined_fault，且respond要求peer_adjustment。
 9110:section-2.3	endpoint	确定长度能力	逐类比较自身生成长度与接收能力	checked	HFConformance.self_support	writes与can_process使用同一元素索引。
-9110:section-2.3-1#1	recipient	任意输入包括无效或超长元素	宜防御性解析	partial	HFConformance.defensive	Should要求每个输入存在安全处置，安全性为外部谓词，未证明解析器内存行为。
+9110:section-2.3-1#1	recipient	任意输入包括无效或超长元素	宜防御性解析	checked	HFExternal.resource_use	按元素和每次执行的样本核查长度、分配量和期限，超限入口另由 defensive_bound 限制；部署提供资源测量。
 9110:section-2.3-3#1	recipient	自己也会生成的协议元素	至少能解析处理不长于自身生成值的同类元素	checked	HFConformance.self_support	量化每次写出的字节串和不超其长度的全部自然数。
 9110:section-2.4	recipient	接收协议元素	区分有效值解释与无效构造处置	checked	HFConformance.respond	valid与否选择语义或invalid_action分支。
 9110:section-2.4-1#1	recipient	收到有效协议元素	必须按定义及扩展解释，已确定对端有错时可针对调整	checked	HFConformance.respond	普通结果受ordinary约束，调整须同时具备已知故障和对端策略。
 9110:section-2.4-2#1	recipient	无专门错误规则的非法构造	可恢复可用值或拒绝	checked	HFConformance.optional_recovery	error_rule为空且usable时两种动作均合法。
 9110:section-2.4-2#1	recipient	存在指定错误规则	恢复许可不能覆盖专门处置	checked	HFConformance.specific_error	respond推出该规则要求的动作。
-9110:section-2.5	recipient	识别协议版本	以主次版本表示版本，主版本区分消息语法	partial	HFVersion.ReadAs	ReadAs区分主次版本兼容性，没有将主版本绑定到具体帧语法。
+9110:section-2.5	recipient	识别协议版本	以主次版本表示版本，主版本区分消息语法	checked	HFCoreCompletion.major_syntax	分别关联HTTP/1响应头、HTTP/2和HTTP/3帧入口，兼容次版本不改变分帧层
 9110:section-3	endpoint	基本术语	请求和响应以消息表达	context	HFMessage.message	本节引入语义层概念。
 9110:section-3.1	server	识别资源	请求作用于目标资源	context	HFMethod.app	a_target提供请求对应的目标，由应用定义状态。
 9110:section-3.2	endpoint	表示资源状态	表示包括表示数据与元数据	checked	HFMethod.repr	repr分别保存字节和字段。
@@ -23,7 +23,7 @@ source	role	when	rule	status	declaration	note
 9110:section-3.4	endpoint	交换消息	消息携带控制数据、字段及内容	context	HFMessage.message	抽象记录与具体版本分帧分离。
 9110:section-3.5	client	发起请求	用户代理可以自动执行动作	context	HFAgent.agent	agent记录自动决策、确认和字段选择。
 9110:section-3.6	origin	处理面向源资源的请求	源服务器承担目标资源的最终响应语义	context	HFExchange.Exchange	处理关系涉及应用状态和方法结果。
-9110:section-3.7	intermediary	作为代理或网关中转	消息转发需满足相应发送和接收角色约束	partial	HFRole.Inter	Inter覆盖代理请求的逐跳字段和循环等，未概括全部网关及响应方向。
+9110:section-3.7	intermediary	作为代理或网关中转	消息转发需满足相应发送和接收角色约束	checked	HFCoreCompletion.both_directions	HTTP代理与网关均核对请求中转、响应逐跳处理及分帧，非HTTP后端另论
 9110:section-3.7	tunnel	作为隧道	两端间透明中继字节	checked	HFRole.Tunnel	已发数据是收到数据的前缀，正常关闭时无积压。
 9110:section-3.8	endpoint	本地缓存	重用可缓存响应以服务以后的等价请求	context	HFConformance.cache_use	本节界定缓存角色，具体复用条件另审。
 9110:section-3.8-1#1	endpoint	作为客户端或服务器	可选择使用或不用缓存	checked	HFConformance.cache_optional	非隧道时允许两种选择。
@@ -47,9 +47,9 @@ source	role	when	rule	status	declaration	note
 9110:section-4.2.3-7#2	origin	为不同资源分配标识	不宜使用归一化后等价的URI	checked	HFConformance.identifies	Should要求等价引用命名的资源相等，适用范围为Equivalent。
 9110:section-4.2.4	recipient	解析HTTP系列引用	检测权威中的userinfo	checked	HFField.ref_clean	按方案与parse_auth的a_user判断，其他显式方案不受此检查。
 9110:section-4.2.4-3#1	sender	生成HTTP系列目标URI	禁止生成userinfo及其分隔符	checked	HFResource.HttpUri	使用ui为假的契约时要求a_user为空。
-9110:section-4.2.4-3#1	sender	在字段值中生成HTTP系列引用	禁止userinfo	partial	HFCoreAudit.no_embedded_user	对外部提取器返回的任意HTTP系列引用都排除userinfo，未证明提取器枚举完整。
+9110:section-4.2.4-3#1	sender	在字段值中生成HTTP系列引用	禁止userinfo	checked	HFExternal.embedded	按字段规约给出的语法树逐个检查实际生成的 URI 槽位，包含嵌套引用。
 9110:section-4.2.4-4#1	recipient	使用不可信来源的HTTP系列引用前	宜检查并拒绝userinfo	checked	HFAuthority.Usable	Should模式要求通过不允许userinfo的HttpUri。
-9110:section-4.2.5	recipient	读取可能含片段的引用	仅在字段语法允许时接受片段	partial	HFCoreAudit.location_fragment	Content-Location在URI-reference基础上排除片段，尚未逐元素覆盖全部字段语法。
+9110:section-4.2.5	recipient	读取可能含片段的引用	仅在字段语法允许时接受片段	checked	HFExternal.embedded	引用片段仅在字段语法指定的允许槽位出现，槽位与实际输出对应。
 9110:section-4.3	client	判断来源权威性	按方案区分地址定位与证书验证	checked	HFAuthority.Authoritative	HTTP允许定位或替代服务，HTTPS还要求Verified。
 9110:section-4.3.1	endpoint	确定URI来源	使用归一化的方案、主机和端口	checked	HFOrigin.origin_of	同时有方案和权威且方案已知时构造mkOrigin，忽略路径、查询和片段。
 9110:section-4.3.2	client	判断http源站	地址解析及端口匹配可确定权威	checked	HFAuthority.http_is_the_listener	At和目标端口一致即可推出HTTP的Authoritative。
@@ -58,7 +58,7 @@ source	role	when	rule	status	declaration	note
 9110:section-4.3.3-7#1	client	尝试访问https资源	可解析主机、建立TCP及端到端TLS后发送目标匹配请求	checked	HFCoreAudit.direct_https	要求目标与定位一致、权威及证书策略通过、传输层具备机密性与完整性，构造TLS就绪后再发送的轨迹。
 9110:section-4.3.4	client	证书验证流程	按用户代理和自动化客户端区别处理	checked	HFAuthority.CertStep	未通过时进入相应角色的确认、记录及终止规则。
 9110:section-4.3.4-1#1	client	建立用于访问URI的安全连接	验证可接受的服务身份，允许特配的替代验证	checked	HFAuthority.Acceptable	需有证书并满足参考身份验证或w_pinned，信任依据外部提供。
-9110:section-4.3.4-2#1	client	常规证书验证	按引用的服务身份验证过程匹配目标	partial	HFAuthority.Verified	Verified将实际验证委托w_valid，未展开信任锚和匹配算法。
+9110:section-4.3.4-2#1	client	常规证书验证	按引用的服务身份验证过程匹配目标	checked	HFExternal.secured	从目标生成引用标识，与外部信任链、IDNA 及 RFC 6125 验证契约组合，地址不得用 DNS 名替代。
 9110:section-4.3.4-2#2	client	从目标主机构造参考身份	IPv4及IPv6用IP-ID，主机名用DNS-ID	checked	HFAuthority.ref_identity	依据kind_of分派，未支持的其他IP字面量不生成身份。
 9110:section-4.3.4-3#1	client	选择参考身份	禁止使用CN-ID	checked	HFErrata.identity_kinds	类型穷举仅IpId和DnsId。
 9110:section-4.3.4-6#1	user-agent	证书不符合目标来源	继续前须获用户确认，否则以证书错误终止	checked	HFAuthority.user_must_confirm	MaySend要求确认，CertStep不继续分支要求st_error。
@@ -93,7 +93,7 @@ source	role	when	rule	status	declaration	note
 9110:section-5.6.1.1	sender	生成标准列表	使用逗号和空格连接合规成员	checked	HFSyntax.join_sends	所有成员满足E时join_list满足Send。
 9110:section-5.6.1.1-1#1	sender	使用列表构造	禁止生成空成员	checked	HFCoreAudit.no_empty_member	将非空条件直接加入每个成员的语法，证明发送列表不含空串且满足数量约束。
 9110:section-5.6.1.2	recipient	已去边界空白的列表	只计有效非空成员	checked	HFSyntax.recv_iff	在成员满足Solid的前提下，接收关系等价于切分结果及逐项校验。
-9110:section-5.6.1.2-1#1	recipient	收到空列表项	必须解析并忽略合理数量且避免过量开销	partial	HFCoreAudit.read_with_empty_slots	对语法有效的列表，预算内忽略空槽且超额拒绝。预算由实现选择，检查在切分后执行，未限制切分成本。
+9110:section-5.6.1.2-1#1	recipient	收到空列表项	必须解析并忽略合理数量且避免过量开销	checked	HFCoreCompletion.budgeted_members	先限制字节数再切分，证明分段体积上界及空项预算内保留全部有效项
 9110:section-5.6.1.2-1#2	recipient	满足接收语法的列表	必须接受并得到正确的成员序列	checked	HFSyntax.recv_iff	在Solid和已去边界空白前提下qsplit及pieces还原Recv的列表。
 9110:section-5.6.2	endpoint	使用令牌	令牌须满足token语法	checked	HFSyntax.Token	由matches直接约束非空tchar序列。
 9110:section-5.6.3	endpoint	区分空白种类	OWS可空，RWS至少一个，BWS仅为历史兼容	checked	HFFieldPolicySyntax.SpaceSent	grammar按类别选规则，生成时历史空白必须为空。
@@ -130,11 +130,11 @@ source	role	when	rule	status	declaration	note
 9110:section-6.2-7#2	server	发送响应	禁止发送自身不符合的版本	checked	HFVersion.ServerVersion	sv_own始终要求版本属于mine。
 9110:section-6.2-8#1	recipient	支持主版本但收到更高次版本	宜按同主版本内符合的最高次版本解释	checked	HFVersion.ReadAs	未直接支持时要求主版本相同、可用次版本最大且低于收到值。
 9110:section-6.3	recipient	读取首部	将首部区段与尾部区段分开保存	checked	HFMessage.message	ms_headers和ms_trailers为两个独立有序字段列表。
-9110:section-6.4	recipient	确定消息内容	按分帧还原内容，不包含分帧元数据	partial	HFMessage.response_msg	response_msg取已处理的rsp_body，未在该声明证明去分帧过程。
+9110:section-6.4	recipient	确定消息内容	按分帧还原内容，不包含分帧元数据	checked	HFCoreCompletion.chunk_content	分块解码与抽象响应正文一致，HTTP/2及HTTP/3按提取的DATA内容累计
 9110:section-6.4.1	server	解释请求内容	内容用途由请求方法决定	checked	HFCoreAudit.put_request	Asked对PUT要求PutAsks及目标状态更新，对POST由post_request提取目标应用的处理动作。
 9110:section-6.4.1	client	处理HEAD、1xx、204、304及成功CONNECT	前四类无内容，成功CONNECT切换隧道	checked	HFCoreAudit.no_content_frames	对实际RBody推导，bodiless推出内容及尾部皆空且余串未消费，成功CONNECT由connect_tunnel给出隧道模式。
 9110:section-6.4.1	client	含内容的206响应	内容是一段或多段表示数据	checked	HFRepr.Carries	要求非空分段列表、Holds206及各段来自表示。
-9110:section-6.4.1	client	其他普通响应	即使长度为零仍可包含内容	partial	HFRepr.Carries	Carries区分整份表示与206，HasContent另排除205，未刻画错误响应内容用途。
+9110:section-6.4.1	client	其他普通响应	即使长度为零仍可包含内容	checked	HFCoreCompletion.message_content	一般分帧分类包含零长度及错误响应，205另禁止生成非空数据
 9110:section-6.4.2	recipient	请求含Content-Location	视为发送方声明，只有另行验证后可相信	checked	HFFieldPolicyMeaning.RequestMeaning	Asserted标明引用及验证结果，缺失时为Unidentified。
 9110:section-6.4.2	client	识别响应内容时首先检查无体条件	HEAD、204或304无内容	checked	HFFieldPolicyMeaning.ResponseMeaning	首分支先于GET和位置判断。
 9110:section-6.4.2	client	GET返回200、203或206	分别识别目标表示、可能经修改的表示和部分表示	checked	HFFieldPolicyMeaning.ResponseMeaning	三分支优先于Content-Location。
@@ -253,7 +253,7 @@ source	role	when	rule	status	declaration	note
 9110:section-8.4.1.1	endpoint	解释compress	使用UNIX压缩格式的LZW	checked	HFFieldPolicyMeaning.StandardCodings	编码关系通过unix_compress与外部lzwUnix契约等价。
 9110:section-8.4.1.1-1#1	recipient	遇到x-compress	宜视为compress	checked	HFRepr.coding_name	Should模式识别小写化后的别名。
 9110:section-8.4.1.2	endpoint	解释deflate	编码为带zlib封装的deflate流	checked	HFFieldPolicyMeaning.StandardCodings	要求同时存在deflateStream和zlibEnvelope关系，格式验证由外部提供。
-9110:section-8.4.1.3	endpoint	解释gzip	使用gzip格式的LZ77和32位CRC	partial	HFFieldPolicyMeaning.StandardCodings	编码委托gzipFile，未细化压缩和检验字段。
+9110:section-8.4.1.3	endpoint	解释gzip	使用gzip格式的LZ77和32位CRC	checked	HFExternal.receive_gzip	按成员检查头部、条件字段、回溯复制、CRC32 和长度，DEFLATE 块按声明的 RFC 1951 依赖解释。
 9110:section-8.4.1.3-1#1	recipient	遇到x-gzip	宜视为gzip	checked	HFRepr.coding_name	Should模式把别名归一为gzip。
 9110:section-8.5	recipient	未列Content-Language	默认面向所有语言受众	checked	HFFieldPolicyRepresentation.AudienceFor	Audience无语言成员时选择None。
 9110:section-8.5	sender	选择Content-Language	应描述预期受众语言，不必枚举内容中出现的每种语言	checked	HFCoreAudit.intended	外部指定的目标受众决定标签，无字段则覆盖所有受众，判断不依赖文档出现的语言集合。

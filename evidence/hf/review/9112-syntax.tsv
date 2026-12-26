@@ -4,19 +4,19 @@ source	role	when	rule	status	declaration	note
 9112:section-2	peer	客户端与服务器通信	以消息交换信息	context	HFH1DetailEnvelope.message	本节引入消息概念，具体结构见下一节
 9112:section-2.1	sender	构造请求或响应	起始行后接CRLF、零或多条带CRLF的字段行、空行和可选正文	checked	HFH1DetailEnvelope.message	start按方向选行，Forall2逐行对应字段，末尾拼接空行和可为空的字节串
 9112:section-2.1	recipient	划定消息边界	请求和响应分别应用正文长度算法	checked	HFOctets.rsp_octets_or_close	响应按请求方法区分自定界和关闭定界，请求侧request_octets分离已消费前缀
-9112:section-2.2	recipient	常规解析流程	先读起始行及字段到空行，再依头部确定正文并按长度或关闭读取	partial	HFH1Detail.core_sound	framed_core成功推出Head和Body，未在此结论覆盖响应的关闭定界
+9112:section-2.2	recipient	常规解析流程	先读起始行及字段到空行，再依头部确定正文并按长度或关闭读取	checked	HFH1Sections.response_boundary	从完整请求与响应得出起始行、字段与主体交界，按实际定界读取，关闭定界另需正常结束。
 9112:section-2.2-2#1	recipient	解析消息	必须按兼容US-ASCII的八位组序列划分协议元素	checked	HFOctets.ReqOctets	Req与对应的Resp直接在bytes上切分，ASCII分隔符按字节比较，无预先字符解码
 9112:section-2.2-3#1	recipient	读取起始行或字段行	可接受单LF并忽略紧邻的前置CR	checked	HFOctets.line_cut	split_lf后strip_cr，缺CR时受blf控制，lf_optional对照两种设置
 9112:section-2.2-4#1	sender	生成内容以外的协议元素	不得产生未紧跟LF的CR	checked	HFH1CoverageSyntax.SentLines	每条非内容行要求Clean排除CR和LF，拼装时仅追加成对CRLF
 9112:section-2.2-4#2	recipient	非内容行出现裸CR	必须判该元素无效或在处理及转发前逐个替换为SP	checked	HFH1CoverageSyntax.CrAction	BadCR返回None，FixCR逐字节映射，NoCR有无CR前提，适用于已切行输入
 9112:section-2.2-5#1	agent	发送HTTP/1.1请求	不得在请求前后附加额外CRLF	checked	HFH1CoverageSyntax.RequestBoundary	两侧额外字节都限定为空，ReqSent将整段限定为头部和已分帧的正文
-9112:section-2.2-5#2	agent	用CRLF结束请求正文	必须把末尾两字节计入正文长度	partial	HFH1SyntaxReview.ending_count	实际计长结束事件要求通告值包含末尾两个字节，分块消息另受分块规则约束
+9112:section-2.2-5#2	agent	用CRLF结束请求正文	必须把末尾两字节计入正文长度	checked	HFH1Sections.crlf_chunks	定长时总数含末尾两字节，分块时末尾CRLF作为数据计入解码内容。
 9112:section-2.2-6#1	server	等待请求行时先收到空行	应至少忽略一条CRLF	checked	HFH1CoverageSyntax.IgnoreBlanks	推荐策略下限为一，blank递归识别整对CRLF，未规定必须忽略全部
 9112:section-2.2-7#1	sender	起始行到首字段之间	不得插入空白	checked	HFH1CoverageSyntax.FirstSent	非空字段序列的第一行不得以SP或HTAB开头，字段行合法性另由line_of保证
 9112:section-2.2-8#1	recipient	首个字段之前出现空白开头的行	必须拒绝或整行丢弃并继续跳过连续此类行至首字段或字段结束	checked	HFH1CoverageSyntax.Prefield	RejectFields与递归SkipFields互为选择，空列表结束，首个非空白开头的行保留
-9112:section-2.2-9#1	server	仅听取请求或起始行看似请求且排除容错例外后文法仍错	应回复400并关闭连接	partial	HFH1CoverageSyntax.BadGrammar	Should同时限定400和关闭，未从输入推导监听模式、文法错误及例外是否成立
+9112:section-2.2-9#1	server	仅听取请求或起始行看似请求且排除容错例外后文法仍错	应回复400并关闭连接	checked	HFH1Sections.grammar_duty	专用或按起始行判作请求的监听者，首部文法或分块文法确定失败时建议 400 并关闭。
 9112:section-2.3	sender	写入HTTP/1.x起始行	版本区分大小写，HTTP/后主次版本各一位数字并以点分隔	checked	HFH1DetailEnvelope.start	起始行两个分支都检查 Grammar.HTTP_version，RStr 区分大小写，各接一个 DIGIT
-9112:section-2.3	sender	对端版本未知或为1.0	使用兼容特性直至通过配置或收到消息确认支持1.1	partial	HFVersion.ClientVersion	server参数参与主版本选择，未据此限制发出的新特性集合
+9112:section-2.3	sender	对端版本未知或为1.0	使用兼容特性直至通过配置或收到消息确认支持1.1	checked	HFH1Routing.compatible	无配置且只收到1.0时，实际使用的功能须逐项向后兼容，功能分类由相应功能的发送规则给出。
 9112:section-2.3-5#1	intermediary	处理并转发消息且非隧道	必须发自身收发均符合的版本，仅为解决上游问题可有意降级	checked	HFH1CoverageSyntax.ForwardVersion	sent须属于mine且等于normal或在workaround时不高于normal，符合版本集和变通原因由调用方提供
 9112:section-2.3-6#1	server	对1.1请求已知或怀疑客户端错误且不能处理较新响应	可发送1.0响应	checked	HFH1CoverageSyntax.Downgrade	规定asked和sent版本、支持1.0及suspectLater为真
 9112:section-2.3-6#2	server	考虑上述降级	除非由具体客户端属性触发，否则不应降级	checked	HFH1CoverageSyntax.attribute_exception	同一可疑客户端缺少特定属性时Must允许而Should排除
@@ -29,35 +29,35 @@ source	role	when	rule	status	declaration	note
 9112:section-3-5#1	recipient	设置请求行接收容量	建议至少支持8000八位组	checked	HFLimits.LineSupport	取n为8000时，触发414的前缀不能扩展为长度不超过8000的合法请求行
 9112:section-3.1	sender	指定请求方法	方法必须符合token语法	checked	HFH1DetailEnvelope.start	Ask 要求 matches method_r，Grammar.method_r 定义为 token
 9112:section-3.1	recipient	识别请求方法	方法区分大小写	checked	HFH1DetailEnvelope.same_method	直接按字节相等，case_distinction区分GET和get，classify按原方法查询
-9112:section-3.2	client	从目标URI导出请求目标	按方法和是否经过代理选取四种形式，目标内不允许空白	partial	HFTargetUri.form_rule	四个分支引用无空白的URI或星号文法，form_of按方法及首字节分类，未携带代理目的地
+9112:section-3.2	client	从目标URI导出请求目标	按方法和是否经过代理选取四种形式，目标内不允许空白	checked	HFH1Routing.choose	普通请求按下一跳区分路径和绝对URI，另处理CONNECT与全站OPTIONS；文法排除空白。
 9112:section-3.2	server	完整1.x请求头存在Host等强制拒绝错误	首次处理需落实400，不能先接纳请求	checked	HFIngressChecked.mandatory	detects将检测器联系到头部错误，mandatory在lenient_req检测为真时限制first_action为拒绝400
 9112:section-3.2-4#1	recipient	请求行无效	应回复400或用正确编码的目标作301重定向	checked	HFH1CoverageSyntax.BadRequestLine	Should只接受400或带encodedLocation真值的301，编码正确性作为输入
 9112:section-3.2-4#2	recipient	请求行无效	不应在无重定向的情况下自动纠正后处理	checked	HFH1CoverageSyntax.BadRequestLine	Should同时要求silentlyProcessed为假，独立于选用哪种应答
 9112:section-3.2-5#1	client	发送任何HTTP/1.1请求	必须发送Host	checked	HFH1CoverageWire.HostFrom	字段值列表固定为单元素，即使目标缺少authority也保留一个值
 9112:section-3.2-5#2	client	URI带authority	Host必须逐字等于去掉userinfo及其@的authority	checked	HFResource.host_port	parse_auth后只用原host与可选端口print_hp重组，HostFrom要求该精确值
 9112:section-3.2-5#3	client	authority缺失或未定义	必须发送空值Host	checked	HFH1CoverageWire.absent_authority	u_auth为None时字段值列表为单个空字节串
-9112:section-3.2-6#1	server	1.1请求缺Host或任意请求有重复或无效Host	必须回复400	partial	HFH1CoverageWire.host_400	只从严格1.1头、有效目标和host_ok失败推出Must400，only_400仍容许限额拒绝，强化入口见章节行
+9112:section-3.2-6#1	server	1.1请求缺Host或任意请求有重复或无效Host	必须回复400	checked	HFH1Routing.reject_host	在已经读到请求头的判定点，非零次版本缺Host、重复或非法值均要求400。
 9112:section-3.2.1	client	使用origin-form	由绝对路径及可选问号和查询组成	checked	HFTargetUri.origin_slash	origin_form匹配蕴含首字节为斜线，direct的path_query保留可选查询
 9112:section-3.2.1-3#1	client	直连源站且非CONNECT或全站OPTIONS	必须仅发送目标的绝对路径和查询	checked	HFH1CoverageWire.direct	ToOrigin排除两例外后等于path_query，Sends将参数绑定至目标URI
 9112:section-3.2.1-3#2	client	origin-form的原路径为空	必须用斜线作路径	checked	HFH1CoverageWire.slash_when_empty	首字节固定为斜线，Some查询保留问号及其值
-9112:section-3.2.2	client	使用absolute-form	目标为绝对URI	partial	HFH1CoverageWire.via_proxy	target_uri按方案、双斜线前缀、authority及路径查询构造，未覆盖无authority的绝对URI
+9112:section-3.2.2	client	使用absolute-form	目标为绝对URI	checked	HFH1Routing.proxy_absolute	以完整URI组件发送，含无authority的绝对URI实例。
 9112:section-3.2.2	proxy	收到绝对形式请求	可由有效缓存服务或代为向下一跳请求	context	HFH1CoverageWire.absolute_inbound	这里只说明代理角色，缓存与转发条件另见语义及缓存规范
-9112:section-3.2.2-1#1	client	发给代理且非CONNECT或全站OPTIONS	必须发送绝对形式的目标URI	partial	HFH1CoverageWire.via_proxy	ToProxy两项排除后生成target_uri，仅直接支持带authority的分层URI
+9112:section-3.2.2-1#1	client	发给代理且非CONNECT或全站OPTIONS	必须发送绝对形式的目标URI	checked	HFH1Routing.proxy_absolute	代理方向排除两类例外，目标是原URI的打印且可还原所给组件。
 9112:section-3.2.2-6#1	client	HTTP/1.1以绝对形式发送请求	仍必须带Host	checked	HFH1CoverageWire.HostFrom	不按形式豁免，Sends的se_target对代理方向同样要求唯一Host
 9112:section-3.2.2-7#1	proxy	收到绝对形式目标	必须忽略旧Host并换用目标中的主机信息	checked	HFH1SyntaxReview.forward_absolute	FwdReq 与 relay_req 都在绝对形式重建单一 Host，没有 authority 时生成空值，原 Host 不参与选择
 9112:section-3.2.2-7#2	proxy	转发绝对形式请求	必须按收到的目标生成新Host，不能沿用原值	checked	HFH1SyntaxReview.forward_absolute	FwdReq 与 relay_req 都在绝对形式重建单一 Host，没有 authority 时生成空值，原 Host 不参与选择
 9112:section-3.2.2-8#1	origin	收到绝对形式目标	必须忽略Host并取目标内主机信息，无authority时不从Host补入	checked	HFH1CoverageWire.absolute_inbound	target_of直接返回parse_ref结果，不读取字段，结论限于该重建函数
-9112:section-3.2.2-9#1	server	请求使用合法绝对形式	必须接受该形式，包括直连源站	partial	HFH1SyntaxReview.accepts_absolute	证明语法与目标检查允许绝对形式，业务策略是否按形式拒绝尚未约束
+9112:section-3.2.2-9#1	server	请求使用合法绝对形式	必须接受该形式，包括直连源站	checked	HFH1Routing.direct_absolute	任何入站上下文均识别合法绝对形式并解析目标，是否有权服务另行判定。
 9112:section-3.2.3	client	选择authority-form	仅CONNECT可用，格式为uri-host、冒号和端口	checked	HFH1SyntaxReview.reserved_forms	target_ok 将 authority 形式限于 CONNECT，接收端另检查端口有效性
 9112:section-3.2.3-3#1	client	经代理建立CONNECT隧道	必须只发目的主机和端口，URI省略端口时使用方案默认端口	checked	HFH1SyntaxReview.tunnel_valid	从 HTTP(S) URI 构造含端口目标，未显式提供时使用方案端口，证明通过目标检查且与源一致
 9112:section-3.2.4	client	选择星号形式	仅用于全站OPTIONS	checked	HFH1SyntaxReview.reserved_forms	target_ok 成立时 FAsterisk 必须使用 OPTIONS，生成时由全站请求选择星号
 9112:section-3.2.4-3#1	client	针对整个服务器发OPTIONS	必须只用星号作为目标，经代理的绝对形式另有末跳规则	checked	HFH1CoverageWire.wide_target	ToOrigin输出单字节2A，ToProxy输出无路径查询的方案和authority
-9112:section-3.2.4-5#1	proxy	末跳转发绝对形式OPTIONS且路径为空并无查询	必须向源站发送星号目标	partial	HFH1SyntaxReview.last_star	末跳已分类绝对目标用 options_override 判定，空查询不等于缺少查询，旧 origin_target 仍限 HTTP(S)
+9112:section-3.2.4-5#1	proxy	末跳转发绝对形式OPTIONS且路径为空并无查询	必须向源站发送星号目标	checked	HFH1Routing.last_options	末跳改为直连时，路径为空且无查询的OPTIONS生成星号，检验不依赖方案。
 9112:section-3.3	server	目标为绝对形式	直接解析目标URI各组件	checked	HFTargetUri.target_of	FAbsolute分支只用parse_ref，不拼接连接信息
 9112:section-3.3	server	其他形式的方案选择	优先配置或可信网关给定方案，否则安全连接用https，其余用http	checked	HFTargetUri.target_of	in_scheme先取in_fixed再按in_secured选择，网关可信性由环境保证
-9112:section-3.3	server	重建非绝对形式的authority	authority-form用目标，其余用Host，缺失、空或无效时按空处理	partial	HFTargetUri.target_of	FAuthority直接用目标，host_field要求单值，但named_auth按host_of非空判断，未校验完整Host文法
+9112:section-3.3	server	重建非绝对形式的authority	authority-form用目标，其余用Host，缺失、空或无效时按空处理	checked	HFH1Routing.raw_authority	先按形式选取来源，单个Host验证失败时权威部分按空处理，Host错误响应另须执行。
 9112:section-3.3	server	重建非绝对形式的路径与查询	authority和星号形式两者均空，其余沿用目标路径和查询	checked	HFTargetUri.target_of	两个分支写入空路径和None，FOrigin按首个问号切分
-9112:section-3.3	server	方案要求非空authority但其为空	可拒绝或在进一步处理前使用与连接上下文一致的配置默认值	partial	HFTargetUri.target_of	named_auth返回in_default或None，未将该配置与连接一致性谓词绑定
+9112:section-3.3	server	方案要求非空authority但其为空	可拒绝或在进一步处理前使用与连接上下文一致的配置默认值	checked	HFH1Routing.named_fallback	配置须匹配入站上下文；可拒绝或使用一致的非空默认值，不能豁免Host错误检查。
 9112:section-3.3-13#1	server	上下文唯一确定authority时	可将该身份用作默认值，安全连接应避免可能与意图不同的默认名	checked	HFH1CoverageSyntax.SafeFallback	None允许不用默认值，Some要求满足上下文且所有候选相等，safe_unique证明选择唯一
 9112:section-4	server	构造响应首行	版本、三位数字状态码及可选短语之间保留两个单SP，短语仅含HTAB、SP、VCHAR或obs-text	checked	HFH1DetailEnvelope.start	Answer约束版本和三位数字，reason_phrase用零次或多次匹配合并可选性，StatusWire插入两处分隔
 9112:section-4	recipient	解释后续响应	认识状态码时按该码处理，未知时按类别解释	checked	HFStatus.interpret	识别时返回原值，否则取所属类别的 x00，interpret_class 证明保持类别
@@ -67,13 +67,13 @@ source	role	when	rule	status	declaration	note
 9112:section-4-9#2	server	原因短语省略时	仍必须发送状态码后的SP	checked	HFH1CoverageSyntax.absent_reason	空短语构造结果以单个SP结尾并满足严格文法
 9112:section-5	sender	生成字段行	字段名后紧接冒号，值的两端均可有OWS	checked	HFH1DetailEnvelope.line_of	field_name匹配后直接接COLON，field_line_rest检查两侧OWS及内部内容，末尾CRLF
 9112:section-5	recipient	比较字段名	字段名不区分大小写	checked	HFH1DetailEnvelope.same_field	两个名称各取lower后比较，不对值折叠大小写
-9112:section-5.1	recipient	读取字段区	先按通用文法拆行，稍后才按各字段含义解释	partial	HFH1DetailEnvelope.line_of	名称和值用统一文法拆分，未约束后续解释的执行时序
+9112:section-5.1	recipient	读取字段区	先按通用文法拆行，稍后才按各字段含义解释	checked	HFH1FieldTiming.processed	字段块交付投影先保留通用事件，规范化后才能使用或转发其值。
 9112:section-5.1	sender	输出字段名与冒号之间	不允许空白，冒号后若加前导空白则偏好单个SP	checked	HFH1DetailEnvelope.line_of	名称与冒号直接拼接，后方接受OWS，单空格仅为格式偏好
 9112:section-5.1	recipient	提取字段值	排除首尾OWS	checked	HFH1DetailEnvelope.line_of	存储值等于trim后的冒号后字节串，内部空白仍保留
 9112:section-5.1-2#1	server	请求头字段名到冒号间有空白	必须拒绝并回复400	checked	HFIngressLines.gap_priority	对已到达的1.x字段行，合法名称后非空SP或HTAB串触发lines_checked唯一拒绝400，无需等后续字段完成
 9112:section-5.1-2#2	proxy	响应字段名到冒号间有空白	必须在下游转发前删除这些空白	checked	HFH1CoverageSyntax.StripColon	输入间隙逐字节限SP或HTAB，输出直接拼名称、冒号和值，保留冒号后原值
 9112:section-5.2	recipient	识别旧式字段折行	折行由OWS、CRLF和至少一个SP或HTAB组成，常规消息已弃用	checked	HFH1DetailEnvelope.unfold_value	Fold分别匹配OWS和RWS并递归处理剩余字节，Single要求无换行
 9112:section-5.2-3#1	sender	生成带折行的消息	除为封装于message/http而生成外不得使用折行	checked	HFH1CoverageSyntax.MayGenerateFold	许可谓词恰为目的地等于MessageHttp
-9112:section-5.2-4#1	server	请求在message/http之外出现折行	必须回复400或在解释和转发前逐处换为至少一个SP，宜附拒绝原因	partial	HFIngressLines.fold_choices	对可达续行限定400或展开，replay逐处插入正数SP并约束读出字段，未约束转发时序或错误说明
-9112:section-5.2-5#1	proxy	代理或网关收到message/http外的响应折行	必须丢弃并改回502或在解释和转发前逐处换为至少一个SP，宜附拒绝原因	partial	HFH1CoverageSyntax.gateway_alternatives	ResponseProxy只允许DiscardReply 502或Joined结果，未把分段前提连接到响应扫描及实际下游发送
+9112:section-5.2-4#1	server	请求在message/http之外出现折行	必须回复400或在解释和转发前逐处换为至少一个SP，宜附拒绝原因	checked	HFH1FieldTiming.request_fold	收到续行后建议拒绝时说明原因；否则解释和转发只能使用逐处展开的字段。
+9112:section-5.2-5#1	proxy	代理或网关收到message/http外的响应折行	必须丢弃并改回502或在解释和转发前逐处换为至少一个SP，宜附拒绝原因	checked	HFH1FieldTiming.proxy_fold	从响应状态行后开始扫描，丢弃时替换为502并建议解释，否则仅可使用逐处展开的字段。
 9112:section-5.2-6#1	agent	用户代理收到message/http外的响应折行	必须在解释字段值前逐处换为至少一个SP	checked	HFH1CoverageSyntax.mandatory_replace	对已拆分的ResponseAgent输入只能Interpret经Joined递归替换的值，每处空格数为S k

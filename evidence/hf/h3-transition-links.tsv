@@ -2,7 +2,7 @@ source	kind	declarations
 9114:section-1	section	HFH3Transition.transport_services,HFH3Lifecycle.exchange
 9114:section-1.1	section	HFH1CoverageSyntax.SentLines,HFH2Envelope.receive_header,HFH3Transition.tcp_order
 9114:section-1.2	section	HFH3Transition.transport_services,HFH3Transition.quic_order,HFH3AuditControl.controlled,HFH3AuditControl.admissible
-9114:section-2	section	HFH3Session.negotiated,HFH3Control.session,HFH3Lifecycle.exchange,HFQpackBridge.deliver_fields
+9114:section-2	section	HFH3Session.negotiated,HFH3Control.session,HFH3Lifecycle.exchange,HFQpackBridge.deliver_fields,HFH3Audit.observed,HFH3Audit.receiver_log
 9114:section-2.2	section	HFH3ControlWire.take_integer,HFH3ControlWire.envelope,HFH3Lifecycle.fault
 9114:section-4	section	HFH3Lifecycle.exchange,HFH3Lifecycle.pushed,HFH3Lifecycle.relay_tunnel
 9114:section-10.11	section	HFH3Transition.distinguish,HFH3Transition.correlated
@@ -11,10 +11,10 @@ source	kind	declarations
 9114:section-appendix.a.1	section	HFH3Transition.awaiting_ack,HFH3Control.transport_bidi,HFH3Control.max_update
 9114:section-appendix.a.2	section	HFH3Transition.frame_change,HFH3Transition.across_streams
 9114:section-appendix.a.2.1	section	HFH3Transition.priority_absent
-9114:section-appendix.a.2.2	section	HFHpack.in_order,HFQpackEx.blocked_prefix,HFH3TransitionEx.b4_receive
+9114:section-appendix.a.2.2	section	HFHpack.in_order,HFQpackEx.blocked_prefix,HFH3TransitionEx.b4_receive,HFH3Adapt.table_order,HFH3Adapt.recompress,HFH3Adapt.protected_marks
 9114:section-appendix.a.2.3	section	HFH3Transition.h2_charge,HFH3Transition.charge_includes_header,HFH3Transition.non_data_charge
 9114:section-appendix.a.2.4	section	HFH3Transition.extension_port,HFH3Transition.larger_spaces
-9114:section-appendix.a.2.5	section	HFH3Transition.frame_change,HFH3Transition.reset_collision,HFH3ControlWire.decode
+9114:section-appendix.a.2.5	section	HFH3Transition.frame_change,HFH3Transition.reset_collision,HFH3ControlWire.decode,HFH3Adapt.stripped,HFH3Adapt.headers,HFH3Adapt.push_mapping,HFH3Adapt.no_diagnostics
 9114:section-appendix.a.3	section	HFH3Transition.settings_change,HFH3Transition.no_copied_settings,HFH3Control.no_later_settings
 9114:section-appendix.a.4	section	HFH3Transition.logical,HFH3Transition.disjoint,HFH3Transition.detailed_errors
 9114:section-appendix.a.4.1	section	HFH3Transition.indication,HFH3Transition.refusal_options,HFH3Transition.cancellation_reverse,HFH3Transition.refusal_two_hops,HFH3Transition.no_demotion
@@ -25,7 +25,7 @@ source	kind	declarations
 9204:section-7.1.1	section	HFH3TransitionPolicy.whole_index,HFH3TransitionPolicy.shared_use,HFQpackAudit.origin_isolation
 9204:section-7.1.2	section	HFH3TransitionPolicy.private_separation,HFH3TransitionPolicy.public_share,HFH3TransitionPolicy.literal_independent,HFQpackAudit.penalize_variants
 9204:section-7.2	section	HFH3TransitionPolicy.static_context,HFHpackWire.huffman
-9204:section-7.3	section	HFH3TransitionPolicy.accounting,HFH3TransitionPolicy.local_limits,HFH3TransitionPolicy.pressure_choices
+9204:section-7.3	section	HFH3TransitionPolicy.accounting,HFH3TransitionPolicy.local_limits,HFH3TransitionPolicy.pressure_choices,HFQpackCompletion.pending_bound,HFQpackCompletion.feedback_pressure
 9204:section-8	section	HFH3TransitionPolicy.qpack
 9204:section-8.1	section	HFH3TransitionPolicy.registered_default,HFQpackBridge.no_settings
 9204:section-8.2	section	HFH3TransitionPolicy.both_senders

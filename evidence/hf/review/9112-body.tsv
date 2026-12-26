@@ -18,7 +18,7 @@ source	role	when	rule	status	declaration	note
 9112:section-6.1-15#2	server	对上述双字段请求作出响应	无论拒绝或处理，响应后必须关闭连接	checked	HFServerRead.suspect_closes	Suspect涵盖双字段，非等待裁决的连接后继只能为Stop。
 9112:section-6.1-16#1	server	收到含传输编码的HTTP/1.0请求	即使有长度也必须视为分帧故障并在处理后关闭	checked	HFH1Receive.server_fault	由版本及编码字段触发故障标记与停止复用，与长度字段无关。
 9112:section-6.1-16#1	client	收到含传输编码的HTTP/1.0响应	即使有长度也必须视为分帧故障并在处理后关闭	checked	HFH1Receive.client_fault	即使无正文也由版本和编码字段触发故障标记并终止读取。
-9112:section-6.2	recipient	无Transfer-Encoding且有Content-Length	十进制八位组数在有内容时定界，无内容时指示所选表示大小	partial	HFH1TransferEnd.like_get	区分定长正文和元数据的表示长度，仍需结合具体所选表示验证。
+9112:section-6.2	recipient	无Transfer-Encoding且有Content-Length	十进制八位组数在有内容时定界，无内容时指示所选表示大小	checked	HFH1Sections.count_received	有效长度按十进制确定实际读取数量，元数据分支另用like_get约束所选表示长度。
 9112:section-6.2-2#1	sender	含Transfer-Encoding的消息	禁止同时发送Content-Length	checked	HFLengthPolicy.exclusive	存在长度字段蕴含传输编码字段列表为空。
 9112:section-6.3	client	HEAD响应或1xx、204、304	首部后首个空行即结束，忽略定界字段且无消息体或尾部	checked	HFOctets.rsp_kind	KEmpty和KSwitch的ReadsAs均返回空体空尾并保留后续字节。
 9112:section-6.3	client	CONNECT成功响应	首部空行后立即进入隧道	checked	HFOctets.rsp_kind	tunnel在CONNECT的2xx上直接选择KSwitch。
@@ -53,8 +53,8 @@ source	role	when	rule	status	declaration	note
 9112:section-7.1-6#1	recipient	chunked编码带参数	宜视为错误	checked	HFH1TransferUse.extra_parameters	按单项检测分号，标准分块编码存在参数时建议作为错误处理。
 9112:section-7.1.1	recipient	读取块大小后面的扩展	允许零个或多个以分号起始的扩展，名称为token，可带token或引号串值	checked	HFDecode.size_ext	chunk_ext语法包含BWS和可选值，span在普通及全零大小之后分离扩展。
 9112:section-7.1.1	server	收到请求的块扩展	宜按服务限制扩展总长度，超限宜给出适当4xx	checked	HFH1TransferEnd.complete_line_limit	扩展限额作用于已收到的完整大小行，例证覆盖尚未收到数据或尾部的时刻。
-9112:section-7.1.1-4#1	recipient	收到无法识别的合法扩展	必须忽略该扩展	partial	HFH1CoverageTransfer.extension_ignored	正长块的解码值与扩展无关，全零末块仅有size_ext分离结论，未约束其他副作用。
-9112:section-7.1.2	recipient	分块消息末尾	尾部由零行或多行字段组成，每行以CRLF结束	partial	HFTrailer.TrailerUse	按解析后的字段列表处理，行语法和终止符由外部Chunked的Fields检查。
+9112:section-7.1.1-4#1	recipient	收到无法识别的合法扩展	必须忽略该扩展	checked	HFH1Sections.ignore_unknown	任意位置插入未知扩展都不改变应用观察，末块同样适用。
+9112:section-7.1.2	recipient	分块消息末尾	尾部由零行或多行字段组成，每行以CRLF结束	checked	HFH1Sections.trailer_lines	合法字段列表逐行追加CRLF，含空表的末尾空行，严格文法读回并保留后缀。
 9112:section-7.1.2-3#1	recipient	移除分块编码	可逐个保留或丢弃收到的尾部字段	checked	HFTrailer.TrailerUse	TU_keep与TU_drop按字段递归，可混合选择。
 9112:section-7.1.2-3#2	recipient	决定保留尾部字段	必须与首部字段分开保存或转发，或按许可合并	checked	HFTrailer.use_keep	证明可原样另存，所用TrailerUse对每个未丢弃项仅有TU_keep与TU_merge两个分支。
 9112:section-7.1.2-3#3	recipient	拟将尾部字段并入首部	除非字段定义明确许可且给出安全合并方法，否则禁止合并	checked	HFTrailer.not_merged	无合并规则的字段值保持不变，TU_merge要求字段定义提供how并按其结果更新。
@@ -66,15 +66,15 @@ source	role	when	rule	status	declaration	note
 9112:section-7.3-2#1	registrant	登记传输编码	必须提供名称、描述和规范文本指针	checked	HFH1CoverageTransfer.Register	required要求coding、description和specification三个字段均非空。
 9112:section-7.3-4#1	registrant	名称与内容编码重叠	除非变换相同，否则禁止同名	checked	HFH1CoverageTransfer.Register	compatible对已知小写名称要求所有输入输出对上的变换关系等价。
 9112:section-7.3-5#1	registrant	新登记传输编码	宜避免定义名为q的参数，不区分大小写	checked	HFH1CoverageTransfer.Register	avoid_rank在Should级排除lower后的q，capital_q亦验证大写形式。
-9112:section-7.3-6#1	registrant	添加命名空间值	必须符合传输编码用途	partial	HFH1CoverageTransfer.Register	仅要求外部transferPurpose为真，未据变换判断用途。
+9112:section-7.3-6#1	registrant	添加命名空间值	必须符合传输编码用途	checked	HFH1Sections.transfer_registration	每跳变换须满足运输环境的安全条件，解码恢复内容，表示元数据保持，另须通过 IETF 审核。
 9112:section-7.4	server	TE为空或缺失	可接受的传输编码仅有chunked，始终可不使用传输编码	checked	HFH1TransferUse.no_offers	空列表只准分块或不使用传输编码。
 9112:section-7.4	client	TE含独立的trailers关键字	表明发送者不会丢弃尾部字段	checked	HFH1TransferUse.promise	请求声明接受尾部时，解码的尾部须保留或按已定义规则合并。
-9112:section-7.4	server	解读TE权重	零表示不可接受，0.001到1表示由低到高的偏好	checked	HFH1TransferUse.no_offers	空列表只准分块或不使用传输编码。
+9112:section-7.4	server	解读TE权重	零表示不可接受，0.001到1表示由低到高的偏好	checked	HFH1TransferUse.preference_range	合法正权重按千分位比较，零排除，不指定同权重的选择。
 9112:section-7.4-2#1	client	发送TE	禁止列出chunked，HTTP/1.1接收者始终接受它	checked	HFH1CodingRegistry.implicit_chunked	ClientReq 排除 TE 中的 chunked，te_takes 对任意列表均允许接收该编码
 9112:section-7.4-5#1	client	可接受多个传输编码	可用大小写不敏感的q参数标记偏好	checked	HFRequestFields.TCoding	TC_plain允许不加权，TC_weight用is_q和qvalue读取零至一的千分位权重。
 9112:section-7.4-8#1	sender	发送TE字段	必须同时在Connection列出TE选项	checked	HFRequestFields.te_for_one_hop	对ClientReq证明TE字段非空列表蕴含连接选项含规范化的te。
-9112:section-8	client	首部空行到达前响应终止且状态含义依赖字段	不可假定已传达完整语义，可能需重发请求	partial	HFClientRead.ClientTells	不完整裁决报告Part而非Whole，未建模状态含义依赖和重试判断。
+9112:section-8	client	首部空行到达前响应终止且状态含义依赖字段	不可假定已传达完整语义，可能需重发请求	checked	HFH1Sections.lost_semantics	字段决定状态含义而响应头中断时不可视作完整，若自动重试仍检查方法和重试历史。
 9112:section-8	client	分块未收到终止零块或按长度定界但未收足	应判为不完整	checked	HFSend.rsp_cut_recorded	对合法发送的非空截断前缀，StillOpen涵盖分块未结束及长度不足，终止时给出CIncomplete和Part。
 9112:section-8	client	响应按关闭定界且首部完整	正常关闭表示完整，底层报错则仍不完整	checked	HFH1Receive.by_close_complete	按关闭定界时区分正常结束与底层错误，异常结束记录不完整。
 9112:section-8-1#1	server	收到不完整请求	关闭连接前可回复错误，也可直接关闭	checked	HFH1CoverageTransfer.EndRequest	可选仅ClosePeer或先回复400至599再ClosePeer。
-9112:section-8-2#1	client	收到不完整响应，包括提前关闭或分块解码失败	必须记录为不完整	partial	HFH1Receive.chunk_error	完整头部后覆盖任意以分块结尾的编码序列及解码中断，部分头部仍需结合接收路径核对。
+9112:section-8-2#1	client	收到不完整响应，包括提前关闭或分块解码失败	必须记录为不完整	checked	HFH1FieldTiming.log_partial	非空且尚能继续的部分头部在终止时标记不完整，完整头部后按定界处理长度欠缺、关闭故障或分块失败。

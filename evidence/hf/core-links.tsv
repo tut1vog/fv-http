@@ -6,16 +6,16 @@ source	kind	declarations
 9110:section-2.2-5#2	MUST NOT	HFConformance.wrong_role
 9110:section-2.2-7#1	MAY	HFConformance.scoped
 9110:section-2.3	section	HFConformance.self_support
-9110:section-2.3-1#1	SHOULD	HFConformance.defensive
+9110:section-2.3-1#1	SHOULD	HFConformance.defensive,HFCoreCompletion.defensive_bound,HFCoreCompletion.skip_oversize,HFExternal.resource_use
 9110:section-2.3-3#1	MUST	HFConformance.self_support,HFConformance.bound_exact
 9110:section-2.4	section	HFConformance.respond
 9110:section-2.4-1#1	MUST	HFConformance.respond
 9110:section-2.4-2#1	MAY	HFConformance.optional_recovery,HFConformance.specific_error
-9110:section-2.5	section	HFVersion.ReadAs
+9110:section-2.5	section	HFVersion.ReadAs,HFCoreCompletion.major_syntax,HFCoreCompletion.framing
 9110:section-3.3	section	HFRoles.ServerOf,HFConformance.connection_inference
 9110:section-3.3-5#1	MUST NOT	HFConformance.connection_inference,HFConformance.separate_requests
 9110:section-3.4	section	HFMessage.message
-9110:section-3.7	section	HFRole.Inter,HFRole.Tunnel
+9110:section-3.7	section	HFRole.Inter,HFRole.Tunnel,HFCoreCompletion.both_directions,HFCoreCompletion.intermediate
 9110:section-3.8	section	HFConformance.cache_use
 9110:section-3.8-1#1	MAY	HFConformance.cache_use,HFConformance.cache_optional
 9110:section-4	section	HFUri.uref
@@ -33,9 +33,9 @@ source	kind	declarations
 9110:section-4.2.3-7#1	MAY	HFOrigin.canonical_ident
 9110:section-4.2.3-7#2	SHOULD NOT	HFConformance.identifies,HFConformance.normalized_resource
 9110:section-4.2.4	section	HFField.ref_clean
-9110:section-4.2.4-3#1	MUST NOT	HFField.CleanRefs,HFResource.HttpUri,HFCoreAudit.no_embedded_user
+9110:section-4.2.4-3#1	MUST NOT	HFField.CleanRefs,HFResource.HttpUri,HFCoreAudit.no_embedded_user,HFCoreCompletion.no_builtin_user,HFCoreCompletion.extension_occurrence,HFExternal.embedded,HFExternal.exact_slot
 9110:section-4.2.4-4#1	SHOULD	HFAuthority.Usable
-9110:section-4.2.5	section	HFUri.redirect_fragment,HFStatus.uri_reference,HFCoreAudit.location_fragment
+9110:section-4.2.5	section	HFUri.redirect_fragment,HFStatus.uri_reference,HFCoreAudit.location_fragment,HFCoreCompletion.restrict_fragment,HFCoreCompletion.extension_occurrence,HFExternal.embedded,HFExternal.generated
 9110:section-4.3	section	HFAuthority.Authoritative
 9110:section-4.3.1	section	HFOrigin.origin_of
 9110:section-4.3.2	section	HFAuthority.http_is_the_listener
@@ -44,7 +44,7 @@ source	kind	declarations
 9110:section-4.3.3-7#1	MAY	HFAuthority.Located,HFAuthority.Authoritative,HFCoreAudit.direct_https
 9110:section-4.3.4	section	HFAuthority.CertStep,HFAuthority.AutoOk
 9110:section-4.3.4-1#1	MUST	HFAuthority.MaySend,HFAuthority.Acceptable
-9110:section-4.3.4-2#1	MUST	HFAuthority.Verified
+9110:section-4.3.4-2#1	MUST	HFAuthority.Verified,HFCoreCompletion.verified_host,HFCoreCompletion.verified_address,HFCoreCompletion.validation_contract,HFExternal.secured,HFExternal.interface,HFExternal.acceptable,HFExternal.no_dns_for_ip
 9110:section-4.3.4-2#2	MUST	HFAuthority.ref_identity
 9110:section-4.3.4-3#1	MUST NOT	HFErrata.identity_kinds
 9110:section-4.3.4-6#1	MUST	HFAuthority.user_must_confirm
@@ -61,23 +61,23 @@ source	kind	declarations
 9110:section-16.2.1	section	HFRegistry.status_entry,HFEndAudit.ietf_admission,HFEndAudit.approved
 9110:section-16.2.1-2#1	MUST	HFRegistry.status_entry,HFEndAudit.code_submission
 9110:section-16.3	section	HFRegistry.field_entry
-9110:section-16.3.1	section	HFRegistry.field_ok,HFEndAudit.expert_admission,HFEndAudit.approved
+9110:section-16.3.1	section	HFRegistry.field_ok,HFEndAudit.expert_admission,HFEndAudit.approved,HFEndCompletion.reviewed_field,HFEndCompletion.nonstandard_field,HFDesigner.expert_action,HFDesigner.promotion,HFDesigner.cannot_erase,HFDesigner.requestable,HFDesigner.on_behalf
 9110:section-16.3.1-6.2#1	MUST	HFRegistry.field_ok
 9110:section-16.3.1-6.2#2	SHOULD	HFRegistry.registration_name,HFRegistry.field_ok
-9110:section-16.3.2.1	section	HFRegistry.design,HFEndAudit.concise,HFEndAudit.avoid_x
+9110:section-16.3.2.1	section	HFRegistry.design,HFEndAudit.concise,HFEndAudit.avoid_x,HFEndCompletion.no_prefix_rule,HFEndCompletion.explicit_dispatch
 9110:section-16.3.2.1-3#1	SHOULD	HFRegistry.design_name,HFRegistry.design
 9110:section-16.3.2.1-3#2	SHOULD	HFRegistry.design
 9110:section-16.4	section	HFRegistry.auth_ok
 9110:section-16.4.1	section	HFRegistry.auth_entry,HFEndAudit.ietf_admission,HFEndAudit.approved
 9110:section-16.4.1-2#1	MUST	HFRegistry.auth_entry
-9110:section-16.4.2	section	HFRegistry.independent,HFRegistry.reserved,HFEndAudit.scheme_advice,HFEndAudit.scheme_notes,HFEndAudit.custom_credentials
+9110:section-16.4.2	section	HFRegistry.independent,HFRegistry.reserved,HFEndAudit.scheme_advice,HFEndAudit.scheme_notes,HFEndAudit.custom_credentials,HFEndCompletion.generic_parameter,HFEndCompletion.parameter_read,HFDesigner.scheme_contract,HFDesigner.shared_grammar
 9110:section-16.4.2-2.1.1#1	MUST	HFRegistry.independent,HFRegistry.same_input
 9110:section-16.4.2-2.2.1#1	MUST NOT	HFRegistry.reserved,HFRegistry.mixed_case
 9110:section-16.5	section	HFRegistry.range_unit
 9110:section-16.5.1	section	HFRegistry.named_entry,HFEndAudit.ietf_admission,HFEndAudit.approved
 9110:section-16.5.1-2#1	MUST	HFRegistry.named_entry,HFRegistry.range_unit
 9110:section-16.6	section	HFRegistry.coding
-9110:section-16.6.1	section	HFRegistry.overlap
+9110:section-16.6.1	section	HFRegistry.overlap,HFEndCompletion.coding_review,HFEndCompletion.coding_admission
 9110:section-16.6.1-2#1	MUST	HFRegistry.named_entry,HFRegistry.coding
 9110:section-16.6.1-4#1	MUST NOT	HFRegistry.overlap
 9110:section-16.6.1-5#1	MUST	HFRegistry.coding,HFRegistry.review
@@ -89,19 +89,19 @@ source	kind	declarations
 9110:section-16.7-4.7#1	MAY	HFRegistry.record_change,HFRegistry.retained,HFEndAudit.query_keeps_old,HFEndAudit.lookup_history
 9110:section-16.7-4.8#1	MAY	HFRegistry.reassigned,HFRegistry.record_change
 9110:EID7105	erratum Verified Editorial B.1.	HFErrata.identity_kinds
-9110:EID7107	erratum Rejected Technical 6.5.1	HFTrailer.not_merged
+9110:EID7107	erratum Rejected Technical 6.5.1	HFTrailer.not_merged,HFH1Sections.trailer_lines
 9110:EID7109	erratum Verified Editorial 15.4.9	HFErrata.permanent
 9110:EID7138	erratum Verified Technical 12.5.1	HFErrata.accept_level,HFAccept.rfc_table
 9110:EID7306	erratum Verified Technical 14.1.1	HFErrata.extension_ows,HFErrata.byte_ranges_ows
 9110:EID7419	erratum Verified Technical 8.3.2	HFErrata.independent_dimensions,HFNegotiate.charset_of
 9110:EID7530	erratum Rejected Editorial 15.5.2.	HFStatus.Holds,HFStatus.ErrorFields
-9110:EID7599	erratum Rejected Technical 6.4.1	HFErrata.reset_no_content,HFStatus.Framed
-9110:EID7870	erratum Rejected Technical 8.6	HFLengthPolicy.forward_value
+9110:EID7599	erratum Rejected Technical 6.4.1	HFErrata.reset_no_content,HFStatus.Framed,HFEndCompletion.reset_framing
+9110:EID7870	erratum Rejected Technical 8.6	HFLengthPolicy.forward_value,HFEndCompletion.sent_length,HFEndCompletion.request_length,HFLengthPolicy.repair,HFLengthPolicy.known_wrong
 9110:EID8138	erratum Rejected Technical 15.4	HFAgent.Intervenes
-9110:EID8268	erratum Verified Editorial B.2	HFTargetUri.target_of
+9110:EID8268	erratum Verified Editorial B.2	HFTargetUri.target_of,HFEndCompletion.change_ownership,HFEndCompletion.changes9110
 9110:EID8459	erratum Rejected Technical 15	HFStatus.recv_class,HFStatus.interpret
-9110:EID9162	erratum Rejected Technical 5.2	HFField.combined_elems
-9110:EID9164	erratum Rejected Editorial Appendix A	HFSyntax.Send,HFSyntax.Recv
+9110:EID9162	erratum Rejected Technical 5.2	HFField.combined_elems,HFEndCompletion.optional_space,HFEndCompletion.comma_only
+9110:EID9164	erratum Rejected Editorial Appendix A	HFSyntax.Send,HFSyntax.Recv,HFEndCompletion.expand_list
 9114:EID7238	erratum Rejected Technical 4.2.2	HFH3Fields.peer_advice,HFH3SessionPolicy.advisory_only
 9204:EID7277	erratum Held for Document Update Technical Appendix A	HFErrata.unchanged_indices
 9114:EID8190	erratum Rejected Technical 7.2.6	HFGoaway.push_not_stream,HFGoaway.kind_ok

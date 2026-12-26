@@ -2,13 +2,13 @@ source	kind	declarations
 9111:section-1	section	HFCachePolicyStore.enabled,HFCachePolicyStore.any_participant
 9111:section-1-2#1	MAY	HFCachePolicyStore.any_participant
 9111:section-1.2	section	HFSyntax.Send,HFSyntax.Recv,HFCachePolicy.element
-9111:section-1.2.1	section	HFCachePolicy.surface,HFCachePolicy.accepts,HFCachePolicyWire.read_surface
+9111:section-1.2.1	section	HFCachePolicy.surface,HFCachePolicy.accepts,HFCachePolicyWire.read_surface,HFCacheCompletion.import_fields,HFCacheCompletion.import_ows,HFCacheCompletion.directive_equiv
 9111:section-2	section	HFCachePolicyStore.optional,HFCachePolicyStore.store,HFCachePolicyUse.key_matches
 9111:section-2-2#1	OPTIONAL	HFCachePolicyStore.optional,HFCachePolicyStore.store
-9111:section-3	section	HFCachePolicyStore.admission,HFCachePolicyStore.store,HFCachePolicyStore.admitted
+9111:section-3	section	HFCachePolicyStore.admission,HFCachePolicyStore.store,HFCachePolicyStore.admitted,HFCacheCompletion.exception_evidence,HFCacheCompletion.release_required,HFCacheCompletion.extra_basis
 9111:section-3-1#1	MUST NOT	HFCachePolicyStore.admission,HFCachePolicyStore.always_final,HFCachePolicyStore.post_explicit,HFCachePolicyStore.unrecognized_method
-9111:section-4	section	HFCachePolicyUse.permission_to_use,HFCachePolicyUse.through,HFCachePolicyUse.collapse,HFCacheValidate.select,HFCacheAudit.retry_required,HFCacheAudit.batch,HFCacheAudit.shared_eligible,HFCacheAudit.empty_group_loses_request
-9111:section-4-1#1	MUST NOT	HFCachePolicyUse.permission_to_use,HFCachePolicyUse.must_match,HFCachePolicyUse.ordinary_hit,HFCachePolicyUse.real_update,HFCacheAudit.serve,HFCacheAudit.confirmed,HFCacheAudit.actual_validation,HFCacheAudit.qualified_result,HFCacheAudit.validated_hit
+9111:section-4	section	HFCachePolicyUse.permission_to_use,HFCachePolicyUse.through,HFCachePolicyUse.collapse,HFCacheValidate.select,HFCacheAudit.retry_required,HFCacheAudit.batch,HFCacheAudit.shared_eligible,HFCacheAudit.empty_group_loses_request,HFCacheCompletion.waiting_client,HFCacheCompletion.dispatch,HFCacheCompletion.dispatched_valid
+9111:section-4-1#1	MUST NOT	HFCachePolicyUse.permission_to_use,HFCachePolicyUse.must_match,HFCachePolicyUse.ordinary_hit,HFCachePolicyUse.real_update,HFCacheAudit.serve,HFCacheAudit.confirmed,HFCacheAudit.actual_validation,HFCacheAudit.qualified_result,HFCacheAudit.validated_hit,HFCacheCompletion.unqualified_hit,HFCacheCompletion.alternatives,HFCacheCompletion.ordinary
 9111:section-4-5#1	MUST	HFCachePolicyUse.through,HFCachePolicyUse.no_early_reply,HFCachePolicyUse.unknown_write
 9111:section-5	section	HFCachePolicy.field_registry,HFCachePolicy.registry
 9111:section-5.2	section	HFCachePolicy.surface,HFCachePolicy.send,HFCachePolicyWire.read_surface,HFCachePolicyWire.field_reader,HFCachePolicy.both_spellings
@@ -27,7 +27,7 @@ source	kind	declarations
 9111:section-5.2.1.7	section	HFCachePolicyUse.only_cached,HFCachePolicyEx.advisory_timeout
 9111:section-5.2.1.7-1#1	SHOULD	HFCachePolicyUse.honored,HFCachePolicyEx.advisory_timeout
 9111:section-5.2.2	section	HFCachePolicy.responses,HFCachePolicy.applies_response,HFCachePolicyStore.admission,HFCachePolicyUse.direct
-9111:section-5.2.2-1#1	MUST	HFCachePolicy.applies_response,HFCachePolicyStore.admission,HFCachePolicyUse.condition,HFCachePolicy.content_policy
+9111:section-5.2.2-1#1	MUST	HFCachePolicy.applies_response,HFCachePolicyStore.admission,HFCachePolicyUse.condition,HFCachePolicy.content_policy,HFCacheCompletion.duties,HFCacheCompletion.new_no_transform,HFCacheCompletion.blocked_copy,HFCacheCompletion.offline_miss,HFCacheDuties.response_duties,HFCacheDuties.trace_law,HFCacheDuties.trace_standard,HFCacheDuties.unvalidated_rule,HFCacheDuties.save_rules,HFCacheDuties.serve_rules,HFCacheDuties.refused_rules,HFCacheDuties.registered,HFCacheDuties.lawful,HFCacheDuties.action
 9111:section-5.2.2.1	section	HFCacheAgeFresh.maxage_first,HFCacheAgeFresh.fresh_at
 9111:section-5.2.2.1-4#1	MUST NOT	HFCachePolicy.syntax,HFCachePolicy.forbid_quoted
 9111:section-5.2.2.2	section	HFCacheAgeServe.forbids_stale,HFCacheAgeServe.offline_duty,HFCacheAudit.risk_iff,HFCacheAudit.origin_advice
@@ -55,7 +55,7 @@ source	kind	declarations
 9111:section-5.4	section	HFCachePolicy.field_registry,HFCachePolicyEx.deprecated_fields
 9111:section-5.5	section	HFCachePolicy.field_registry,HFCachePolicy.warn_code_registry,HFCachePolicyEx.deprecated_fields
 9111:section-6	section	HFCachePolicyEx.replay,HFCachePolicyEx.expired_history,HFCacheAudit.app_advice,HFCacheAudit.hidden_policy
-9111:section-7	section	HFCachePolicyEx.purge,HFCachePolicyEx.purged,HFCacheAudit.locked,HFCacheAudit.other_user_empty,HFCacheAudit.user_purge,HFCacheAudit.no_foreign_erase,HFCacheAudit.unlocked_leaks
+9111:section-7	section	HFCachePolicyEx.purge,HFCachePolicyEx.purged,HFCacheAudit.locked,HFCacheAudit.other_user_empty,HFCacheAudit.user_purge,HFCacheAudit.no_foreign_erase,HFCacheAudit.unlocked_leaks,HFCacheCompletion.private_after_clear,HFCacheCompletion.protected,HFCacheCompletion.user_control,HFCacheCompletion.clear_all,HFCacheCompletion.hidden_after_clear,HFCacheDuties.protected_read,HFCacheDuties.all_media,HFCacheDuties.untrusted_media,HFCacheDuties.unauthorized_empty,HFCacheDuties.cross_tenant,HFCacheDuties.purge_everywhere,HFCacheDuties.no_unprotected_replica,HFCacheDuties.expose
 9111:section-7.1	section	HFCachePolicyEx.trusted_write,HFCachePolicyEx.no_insertion
 9111:section-7.2	section	HFCachePolicyEx.partition,HFCachePolicyEx.double_key
 9111:section-7.3	section	HFCachePolicyEx.cookie_survives,HFCacheAudit.origin_advice,HFCacheAudit.cookie_without_control,HFCacheAudit.controlled_cookie
@@ -63,6 +63,6 @@ source	kind	declarations
 9111:section-8.1	section	HFCachePolicy.field_registry
 9111:section-8.2	section	HFCachePolicy.registry,HFCachePolicy.requests,HFCachePolicy.responses
 9111:section-8.3	section	HFCachePolicy.warn_code_registry
-9111:section-appendix.a	section	HFCachePolicy.receive,HFCachePolicy.send,HFCachePolicyWire.field_reader,HFCacheAge.parse,HFCacheAgeFresh.origin_expires
+9111:section-appendix.a	section	HFCachePolicy.receive,HFCachePolicy.send,HFCachePolicyWire.field_reader,HFCacheAge.parse,HFCacheAgeFresh.origin_expires,HFCacheCompletion.expanded_list,HFCacheCompletion.expanded_received,HFCacheCompletion.import_fields,HFCacheCompletion.directive_equiv
 9111:section-appendix.b	section	HFCacheRangeInvalidation.invalidate,HFCacheAge.cap,HFCachePolicy.warn_code_registry
-9111:EID9166	erratum Held for Document Update Technical 5.2.3	HFCachePolicyStore.active,HFCachePolicyStore.override,HFCachePolicyStore.fallback
+9111:EID9166	erratum Held for Document Update Technical 5.2.3	HFCachePolicyStore.active,HFCachePolicyStore.override,HFCachePolicyStore.fallback,HFCacheCompletion.field_key,HFCacheCompletion.extension_fallback,HFCacheCompletion.other_field

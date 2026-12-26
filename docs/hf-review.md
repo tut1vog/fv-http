@@ -37,3 +37,5 @@
 [多路复用复核](hf-multiplex-review.md)说明流级错误、窗口记账、推送缓存和交付先后。公共语义按[核心与表示](hf-core-audit.md)、[方法和条件](hf-methods-audit.md)、[范围、状态与注册](hf-end-audit.md)分别核对。
 
 七份原文合计 2083 个已关联位置都已有角色记录。常规检查还以 `--no-gaps` 阻止找不到相应行为的行通过。审查者若发现新的缺口应如实标为 gap 并补齐相应语义。局部覆盖必须保留 partial，最终检查仍用 `--strict`。
+
+[角色处理路径](hf-role-composition.md)汇总各版本的处理顺序、策略参数和外部依赖。

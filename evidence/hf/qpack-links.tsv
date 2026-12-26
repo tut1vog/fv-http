@@ -5,7 +5,7 @@ source	kind	declarations
 9204:section-2.1-3#1	MUST	HFQpackState.emit_order
 9204:section-2.1.1	section	HFQpackState.evictable,HFQpackState.legal_evictions
 9204:section-2.1.1-3#1	MUST NOT	HFQpackState.referenced_stays,HFQpackState.unacknowledged_stays
-9204:section-2.1.1.1	section	HFQpackTable.duplicate_permitted
+9204:section-2.1.1.1	section	HFQpackTable.duplicate_permitted,HFQpackCompletion.fresh_copy
 9204:section-2.1.2	section	HFQpackState.blocked_iff,HFQpackState.potential_bound
 9204:section-2.1.2-4#1	MUST	HFQpackState.potential_bound
 9204:section-2.1.2-4#2	MUST	HFQpackDecode.excess_blocked,HFQpackAudit.blocked_error
@@ -31,7 +31,7 @@ source	kind	declarations
 9204:section-3.1	section	HFQpackTable.static_bound
 9204:section-3.1-4#1	MUST	HFQpackTable.static_failure,HFQpackAudit.bad_static
 9204:section-3.1-4#2	MUST	HFQpackTable.static_failure,HFQpackAudit.bad_static
-9204:section-3.2	section	HFQpackTable.lookup,HFQpackTable.inserted
+9204:section-3.2	section	HFQpackTable.lookup,HFQpackTable.inserted,HFQpackCompletion.fifo_update,HFQpackCompletion.initial_fifo
 9204:section-3.2-2#1	MUST NOT	HFQpackTable.duplicate_permitted
 9204:section-3.2.1	section	HFQpackTable.cost,HFQpackTable.used_append
 9204:section-3.2.2	section	HFQpackTable.minimal_discard,HFQpackTable.append_fits,HFQpackAudit.first_capacity,HFQpackAudit.insert_resolved
@@ -49,7 +49,7 @@ source	kind	declarations
 9204:section-4	section	HFQpackWire.parse_section,HFQpackWire.read_instruction,HFQpackWire.read_feedback
 9204:section-4.1	section	HFQpackWire.number,HFQpackWire.read_line
 9204:section-4.1.1	section	HFQpackWire.number_shorter
-9204:section-4.1.1-2#1	MUST	HFQpackWire.integer_range,HFQpackBridge.supporting_range,HFQpackAudit.range_62
+9204:section-4.1.1-2#1	MUST	HFQpackWire.integer_range,HFQpackBridge.supporting_range,HFQpackAudit.range_62,HFQpackCompletion.canonical_range,HFQpackCompletion.arbitrary_representation,HFQpackCompletion.compact_bound
 9204:section-4.1.2	section	HFQpackWire.literal_line,HFQpackWire.name_line
 9204:section-4.3	section	HFQpackTable.instruction,HFQpackWire.read_instruction,HFQpackInput.encoder_slice,HFQpackInput.instruction_commit,HFQpackTransit.fragment_safe
 9204:section-4.3.1	section	HFQpackTable.increase_over_limit,HFQpackAudit.capacity_tag,HFQpackAudit.capacity_no_ack
@@ -81,14 +81,14 @@ source	kind	declarations
 9204:section-4.5.6	section	HFQpackWire.literal_line,HFQpackEx.field_wires,HFQpackAudit.literal_tag
 9204:section-5	section	HFQpackBridge.from_local,HFQpackBridge.from_peer
 9204:section-6	section	HFQpackBridge.error_code,HFQpackInput.error_name
-9204:section-7.1.3	section	HFQpackSection.protect
+9204:section-7.1.3	section	HFQpackSection.protect,HFQpackCompletion.private_field
 9204:section-7.1.3-3#1	MUST NOT	HFQpackSection.protect
 9204:section-7.1.3-3#2	MUST	HFQpackBridge.mark_survives
 9204:section-7.1.3-3#3	MUST	HFQpackSection.hpack_protection
-9204:section-7.4	section	HFQpackWire.resource_limits,HFQpackWire.oversize,HFQpackInput.encoded_bound
-9204:section-7.4-2#1	SHOULD	HFQpackWire.resource_limits
-9204:section-7.4-3#1	MUST	HFQpackWire.oversize,HFQpackInput.instruction_fault,HFQpackAudit.numeric_overflow
+9204:section-7.4	section	HFQpackWire.resource_limits,HFQpackWire.oversize,HFQpackInput.encoded_bound,HFQpackCompletion.literal_limits
+9204:section-7.4-2#1	SHOULD	HFQpackWire.resource_limits,HFQpackCompletion.largest_literal,HFQpackCompletion.sized
+9204:section-7.4-3#1	MUST	HFQpackWire.oversize,HFQpackInput.instruction_fault,HFQpackAudit.numeric_overflow,HFQpackCompletion.limit_failure,HFQpackCompletion.checked_literal
 9204:section-appendix.a	section	HFQpackTable.static_bound
 9204:section-appendix.b.2	section	HFQpackEx.blocked_prefix,HFQpackEx.ack_wire,HFQpackEx.decoder_trace
-9204:section-appendix.c	section	HFQpackSection.dynamic_name_count,HFQpackSection.dynamic_field_count
+9204:section-appendix.c	section	HFQpackSection.dynamic_name_count,HFQpackSection.dynamic_field_count,HFQpackCompletion.emitted_prefix,HFQpackCompletion.encode_one,HFQpackCompletion.single_pass,HFQpackCompletion.pass_count,HFQpackCompletion.at_base_correct,HFQpackCompletion.prefix_roundtrip,HFQpackCompletion.no_dynamic
 9204:EID8410	erratum Verified Technical Appendix C	HFQpackSection.dynamic_name_count,HFQpackSection.dynamic_field_count,HFQpackEx.required_name_and_value
