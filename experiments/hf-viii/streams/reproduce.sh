@@ -177,3 +177,14 @@ from pathlib import Path
 if sha256(Path("extended/SHA256SUMS").read_bytes()).hexdigest() != "acdaa2a7de8f317765f0150faee07a1d5ea0bb9384a2a40d3d9ef40dccebcee5":
     raise SystemExit("extended civil review input differs")
 PY
+
+# The trailer participants started with the extended clock tree.
+cp "$root/theories/HFTrailerRelay.v" theories/
+python3 scripts/hf-bundle.py relay
+python3 scripts/hf-bundle.py --verify relay
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("relay/SHA256SUMS").read_bytes()).hexdigest() != "888328cbab2b7a72234feff408735ea42937d91c2715385c9e7cba82278132a6":
+    raise SystemExit("trailer review input differs")
+PY

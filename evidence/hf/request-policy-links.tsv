@@ -79,7 +79,7 @@ source	kind	declarations
 9110:section-10.1.3-9#1	SHOULD NOT	HFRequestFields.RefererOk,HFRequestFields.referer_examples
 9110:section-10.1.3-9#2	MUST NOT	HFRequestFields.secure_stays
 9110:section-10.1.3-10#1	SHOULD NOT	HFRequestFields.RefererKept,HFRequestFields.referer_forwarded
-9110:section-10.1.4	section	HFRequestFields.TeSent,HFRequestFields.te_read,HFRequestFields.te_wants,HFMethodsCompletion.trailers_kept
+9110:section-10.1.4	section	HFRequestFields.TeSent,HFRequestFields.te_read,HFRequestFields.te_wants,HFMethodsCompletion.trailers_kept,HFTrailerRelay.intact,HFTrailerRelay.promised_members,HFTrailerRelay.no_silent_loss
 9110:section-10.1.4-6#1	MUST	HFRequestFields.te_for_one_hop
 9110:section-10.1.5	section	HFRequestFields.UserAgentOk,HFRequestFields.Software
 9110:section-10.1.5-1#1	SHOULD	HFRequestFields.UserAgentOk

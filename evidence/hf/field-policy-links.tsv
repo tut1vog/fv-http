@@ -56,13 +56,13 @@ source	kind	declarations
 9110:section-6.4	section	HFMessage.response_msg,HFRepr.HasContent,HFCoreCompletion.chunk_content,HFCoreCompletion.stream_data,HFCoreCompletion.quic_data
 9110:section-6.4.1	section	HFRepr.Carries,HFTarget.ContentFree,HFCoreAudit.put_request,HFCoreAudit.no_content_frames,HFCoreAudit.post_request,HFCoreAudit.connect_tunnel,HFCoreCompletion.message_content,HFCoreCompletion.empty_reset,HFCoreCompletion.ordinary_error
 9110:section-6.4.2	section	HFFieldPolicyMeaning.RequestMeaning,HFFieldPolicyMeaning.ResponseMeaning
-9110:section-6.5	section	HFTrailer.TrailerGen,HFTrailer.TrailerUse
-9110:section-6.5.1	section	HFTranslateTrailers.transfer,HFTranslateTrailers.willing,HFTranslateTrailers.unknown_not_generated,HFTranslateTrailers.unknown_stays_separate,HFTrailer.permitted,HFTrailer.not_merged
+9110:section-6.5	section	HFTrailer.TrailerGen,HFTrailer.TrailerUse,HFTrailerRelay.relay,HFTrailerRelay.destination_framing
+9110:section-6.5.1	section	HFTranslateTrailers.transfer,HFTranslateTrailers.willing,HFTranslateTrailers.unknown_not_generated,HFTranslateTrailers.unknown_stays_separate,HFTrailer.permitted,HFTrailer.not_merged,HFTrailerRelay.accepted,HFTrailerRelay.relay_response,HFTrailerRelay.ordinary
 9110:section-6.5.1-2#1	MUST NOT	HFTrailer.TrailerGen,HFTrailer.permitted
-9110:section-6.5.1-3#1	MUST NOT	HFTrailer.TrailerUse,HFTrailer.not_merged
+9110:section-6.5.1-3#1	MUST NOT	HFTrailer.TrailerUse,HFTrailer.not_merged,HFTrailerRelay.separate
 9110:section-6.5.1-5#1	SHOULD NOT	HFTrailer.TrailerGen
 9110:section-6.5.2	section	HFFieldPolicySyntax.TrailerDefinition,HFTrailer.kept_order,HFFieldPolicySyntax.SeparateTrailers
-9110:section-6.5.2-2#1	MUST	HFFieldPolicySyntax.TrailerDefinition,HFTrailer.MessageLinesOk
+9110:section-6.5.2-2#1	MUST	HFFieldPolicySyntax.TrailerDefinition,HFTrailer.MessageLinesOk,HFTrailerRelay.definitions,HFTrailerRelay.repeated,HFTrailerRelay.member_order
 9110:section-6.5.2-3#1	MAY	HFFieldPolicySyntax.SeparateTrailers,HFTrailer.use_keep
 9110:section-6.6	section	HFGenerate.OriginDate,HFTrailer.announce
 9110:section-6.6.1	section	HFGenerate.OriginDate,HFFieldPolicyDate.MissingDate
@@ -93,7 +93,7 @@ source	kind	declarations
 9110:section-7.6	section	HFProxy.FwdReq,HFProxy.FwdResp,HFFieldPolicyRoute.NoLoop
 9110:section-7.6-3#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.HopOk
 9110:section-7.6-4#1	MUST NOT	HFFieldPolicyRoute.NoLoop,HFProxy.LoopOk,HFProxy.no_second_pass
-9110:section-7.6.1	section	HFFieldPolicyRoute.Listed,HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFFieldPolicyRoute.KnownHop
+9110:section-7.6.1	section	HFFieldPolicyRoute.Listed,HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFFieldPolicyRoute.KnownHop,HFTrailerRelay.hop_removed
 9110:section-7.6.1-4#1	MUST	HFFieldPolicyRoute.Listed,HFH1DuplexPolicy.control_option,HFH1DuplexPolicy.te_control
 9110:section-7.6.1-5#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.TrailersOk,HFH1DuplexPolicy.required_downstream,HFGatewayHost.removed,HFGatewayHost.cleanup
 9110:section-7.6.1-7#1	SHOULD	HFFieldPolicyRoute.KnownHop,HFProxy.hop_known,HFCoreAudit.regenerated_after,HFH1DuplexPolicy.local_chunked,HFH1DuplexPolicy.streamed,HFProxy.own_enabled

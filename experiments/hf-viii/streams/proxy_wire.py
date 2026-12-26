@@ -106,9 +106,11 @@ class Leg:
         head = None if rest else msg.forward(src, self.v, early)
         body = b'' if early else bytes(msg.body)
         done = not (early or msg.info)
+        tail = msg.outgoing_trailers if done else ()
         if self.v == 1:
-            if rest and msg.size is None:
-                body = ((b'%x\r\n' % len(body) + body + b'\r\n') if body else b'') + b'0\r\n\r\n'
+            if (rest and msg.size is None) or (done and msg.send_chunked):
+                body = ((b'%x\r\n' % len(body) + body + b'\r\n') if body else b'') + b'0\r\n'
+                body += b''.join(k+b': '+v+b'\r\n' for k, v in tail) + b'\r\n'
             if head or body:
                 close = self.down and self.close_after == sid and done
                 if close:
@@ -119,40 +121,49 @@ class Leg:
             data = h3(1, pack(3, head)) if head else b''
             if body:
                 data += h3(0, body)
+            if tail:
+                data += h3(1, pack(3, tail))
             self.emit(data, sid, 'fin' if done else 'open')
             return
         if sid not in self.windows:
             self.open_stream(sid)
         if head:
-            raw = pack(2, head)
-            if self.resize is not None:
-                raw = integer(self.resize, 5, 32) + raw
-                self.resize = None
-            for i in range(0, len(raw), 16384):
-                flags = (4 if i+16384 >= len(raw) else 0) | int(not i and done and not body)
-                self.emit(h2(9 if i else 1, sid, flags, raw[i:i+16384]))
-        if body or rest:
-            self.pending[sid] = memoryview(body)
+            self.send_headers(sid, head, done and not body and not tail)
+        if body or (rest and not tail):
+            self.pending[sid] = memoryview(body), tail
             self.flush()
         elif done:
+            if tail:
+                self.send_headers(sid, tail, True)
             self.end_stream(sid, True)
+
+    def send_headers(self, sid, fields, final):
+        raw = pack(2, fields)
+        if self.resize is not None:
+            raw = integer(self.resize, 5, 32) + raw
+            self.resize = None
+        for i in range(0, len(raw), 16384):
+            flags = (4 if i+16384 >= len(raw) else 0) | int(not i and final)
+            self.emit(h2(9 if i else 1, sid, flags, raw[i:i+16384]))
 
     def flush(self):
         for sid in list(self.pending):
             while sid in self.pending:
-                body = self.pending[sid]
+                body, tail = self.pending[sid]
                 n = min(16384, self.conn, self.windows[sid], len(body))
                 if n <= 0 and body:
                     break
                 n = max(n, 0)
                 self.conn -= n
                 self.windows[sid] -= n
-                self.emit(h2(0, sid, int(n == len(body)), bytes(body[:n])))
+                self.emit(h2(0, sid, int(n == len(body) and not tail), bytes(body[:n])))
                 if n == len(body):
                     del self.pending[sid]
+                    if tail:
+                        self.send_headers(sid, tail, True)
                     self.end_stream(sid, True)
                 else:
-                    self.pending[sid] = body[n:]
+                    self.pending[sid] = body[n:], tail
 
     def configure(self, data):
         for pos in range(0, len(data), 6):

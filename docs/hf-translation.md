@@ -50,3 +50,9 @@ h2_as_h3 和 h2_reply_as_h3 要求目标端通过字段及尾字段检查。原�
 [HFTranslateTrailers](../theories/HFTranslateTrailers.v) 分开处理下游意愿、原字段转发授权和新字段生成。Connection 指定的名字从两个区段移除，保留字段保持同名顺序。未知字段不得无依据地合并到首部。授权、字段定义和目标协议校验需由调用方提供。完整响应还受 [204](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5) 与 [304](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.5) 约束。HFH2Message.trailer_free 和 HFH3Message.valid_end 排除这两个状态下的尾部区段，包括空尾部。零长度 DATA 的内容长度为零，不能据此推断允许发送尾部。
 
 [经典 CONNECT](hf-translate-tunnel.md)将三种握手的请求边界和隧道数据接到同一转发关系。
+
+## 已知尾部列表的重写与保留
+
+[HFTrailerRelay](../theories/HFTrailerRelay.v)补充 HFTranslateTrailers.transfer 的逐行复制规则。实现可以先用 ClearHop 清除本跳指定的字段，再按 TrailerUse 保留、丢弃或依定义合并。relay 另检查本跳实际生成的头部和尾部。一般头部改写和目标协议的完整分帧仍需各自的约束。definitions 要求许可发送且可重复的尾部字段有列表定义。spelling 要求新值满足调用方提供的字段文法。列表重写还要保持有序成员，不能凭空添加字段。normalize_token_line 处理令牌列表允许的空成员和空白。
+
+转发响应时用 relay_response，req 取代理向上游发出的请求。willing 要求下游都愿意接收。accepted 分开描述完整保留和应用处理。promised_members 证明有承诺时不可合并的字段保留全部成员。no_silent_loss 排除一边声明 TE trailers 一边过滤仍有成员的该类字段。没有这项承诺时仍允许丢弃，明确具备合并定义的字段仍可依定义合并。参见[独立复验](../experiments/hf-viii/streams/assessment.md#trailer-fields)。

@@ -344,6 +344,10 @@ class Server:
         self.out.append(h1wire(*response(None, None, None, status), close=True))
         self.h1_draining = True
 
+    def receive_trailers(self, sid, fields):
+        # Default application discards validated trailer fields.
+        pass
+
     def h1(self, buf):
         while True:
             if self.head is None:
@@ -394,7 +398,7 @@ class Server:
                         self.chunk = chunk_size(line)
                         continue
                     if line:
-                        h1field(line)
+                        self.receive_trailers(None, [h1field(line)])
                         continue
                 else:
                     n = self.chunk
@@ -466,6 +470,7 @@ class Server:
             if req['method'] == b'CONNECT' or req['trailers'] or (self.v == 2 and not fin):
                 self.malformed(sid)
             self.requests[sid]['trailers'] = True
+            self.receive_trailers(sid, fs)
             return
         try:
             m, path, served = web_target(self.v, pseudo, values(fs, b'host'))
@@ -498,6 +503,9 @@ class Server:
             return  # Already answered, no request content to measure.
         if req['count'] is not None and len(req['body']) != req['count']:
             self.malformed(sid)
+        self.complete_request(sid, req)
+
+    def complete_request(self, sid, req):
         self.reply(sid, *self.respond(req['method'], req['path'], req['fields'],
                                       bytes(req['body']), req['status']))
 
@@ -508,19 +516,29 @@ class Server:
             data = h3frame(1, section) + (h3frame(0, body) if body else b'')
             self.out.append((sid, data, 'fin' if final else 'open'))
         else:
-            # HFHpackTable.signals applies to the next block, even a 100.
-            if self.pending_minimum is not None:
-                updates = number(self.pending_minimum, 5, 32)
-                if self.encoder_capacity != self.pending_minimum:
-                    updates += number(self.encoder_capacity, 5, 32)
-                self.pending_minimum = None
-                section = updates + section
-            self.emit(frame(1, 5 if final and not body else 4, sid, section))
+            self.emit_headers(sid, section, final and not body)
             if body:
                 self.sending[sid] = memoryview(body)
                 self.flush()
             elif final:
                 self.windows.pop(sid, None)
+
+    def emit_headers(self, sid, section, final):
+        # HFHpackTable.signals applies to the next block, even a 100.
+        if self.pending_minimum is not None:
+            updates = number(self.pending_minimum, 5, 32)
+            if self.encoder_capacity != self.pending_minimum:
+                updates += number(self.encoder_capacity, 5, 32)
+            self.pending_minimum = None
+            section = updates + section
+        for offset in range(0, len(section), 16384):
+            flags = int(final and offset == 0)
+            if offset + 16384 >= len(section):
+                flags |= 4
+            self.emit(frame(9 if offset else 1, flags, sid, section[offset:offset+16384]))
+
+    def emit_data(self, sid, data, final):
+        self.emit(frame(0, int(final), sid, data))
 
     def emit(self, data):
         self.out.append((None, data, 'open'))
@@ -532,7 +550,7 @@ class Server:
                 n = min(16384, self.windows[0], self.windows[sid], len(body))
                 if n <= 0:
                     break
-                self.emit(frame(0, int(n == len(body)), sid, bytes(body[:n])))
+                self.emit_data(sid, bytes(body[:n]), n == len(body))
                 self.windows[0] -= n
                 self.windows[sid] -= n
                 if n == len(body):

@@ -48,5 +48,5 @@ source	kind	declarations
 9110:section-10.1.1-17#1	MUST	HFProxyExpect.due,HFProxyExpect.handled,HFProxyExpect.mapped_header,HFProxyExpectEx.handled_pair,HFIngressExpect.proxy_boundary,HFIngressExpect.content_boundary,HFIngressExpectEx.upstream_continue,HFIngressExpectEx.immediate_final,HFH1DuplexPolicy.streamed
 9110:section-10.1.1-19#1	MAY	HFProxyExpect.local_continue,HFProxyExpect.both_choices,HFProxyExpect.permission_only,HFIngressExpect.no_resend,HFIngressExpect.local_prompt,HFIngressExpect.relay_source,HFIngressExpectEx.proxy_local
 9110:section-5.6.1.1-1#1	MUST NOT	HFSyntax.Send,HFSyntax.SendList,HFCoreAudit.no_empty_member
-9110:section-5.6.1.2-1#1	MUST	HFSyntax.Recv,HFSyntax.recv_reads,HFCoreAudit.read_with_empty_slots,HFCoreCompletion.budgeted_members,HFCoreCompletion.split_bound
+9110:section-5.6.1.2-1#1	MUST	HFSyntax.Recv,HFSyntax.recv_reads,HFCoreAudit.read_with_empty_slots,HFCoreCompletion.budgeted_members,HFCoreCompletion.split_bound,HFTrailerRelay.normalize_token_line,HFTrailerRelay.empty_members
 9110:section-5.6.1.2-1#2	MUST	HFSyntax.Recv,HFSyntax.recv_iff,HFSyntax.respaced

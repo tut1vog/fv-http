@@ -26,3 +26,7 @@
 实施者以 bd9fca9c 的 345 模块包为输入。复现实验的 authority/spec 保存共同输入，authority/supplement 依次提供固定网关来源、HTTP/2 接收投影及同源拼写变换。只有代理实施者接收了这三份补充。初始判断和补充复核分别见[代理记录](proxy-notes.md)。[独立评价](test_authority_review.py)用固定 HPACK、QPACK 字节和三方逐字节互通复核。范围仍为单一 HTTPS 来源。
 
 [Clocked cache transactions](assessment.md#clocked-cache-transactions) join the three stream roles to a mutable origin and shared cache. Run `python3 -B -m unittest test_store_review` here. The repository's `scripts/check-hf-viii.sh` also runs the separate role self-tests.
+
+### 跨版本尾部字段
+
+[应用约定](TRAILERS.md)定义可重复、不可合并到头部的 Trace-Step 列表扩展。三方分别使用 reproduce.sh 生成的 civil/extended 和本角色代码。复验时代理另用 civil/relay。运行 `python3 -B -m unittest test_trail_review` 检查[跨版本互操作、保留承诺和列表处理](assessment.md#trailer-fields)。

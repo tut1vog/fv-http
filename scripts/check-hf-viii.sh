@@ -17,6 +17,9 @@ python3 -B proxy_connect.py
 python3 -B server_connect.py
 python3 -B client_store_selftest.py
 python3 -B server_store_selftest.py
+python3 -B client_trail_selftest.py
+python3 -B server_trail_selftest.py
+python3 -B proxy_trail_selftest.py
 PYTHONPATH=../cache python3 -B proxy_store_selftest.py
 cd ../cache
 python3 -B proxy_clock.py

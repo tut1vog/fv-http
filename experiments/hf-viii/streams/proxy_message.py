@@ -189,6 +189,15 @@ def bodyless(method, st):
 
 
 class Message:
+    outgoing_trailers = ()
+    send_chunked = False
+
+    def receive_trailers(self, fields):
+        check_trailers(fields)
+
+    def prepare_fields(self, fs, dst, early):
+        return fs
+
     def __init__(self, method, fields, st=0, path=b'', auth=HOST):
         self.method, self.fields, self.st = method, fields, st
         self.path, self.auth = path, auth
@@ -241,6 +250,7 @@ class Message:
             fs.append((CL, decimal(size)))
         elif early and dst == 1:
             fs.append((TE, b'chunked'))
+        fs = self.prepare_fields(fs, dst, early)
         if dst == 1:
             if self.st:
                 start = b'HTTP/1.1 ' + decimal(self.st) + b' '

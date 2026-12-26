@@ -2,14 +2,16 @@
 if __package__:
     from .proxy_wire import Leg, StreamFault, h2, word
     from .proxy_message import (Message, TE, HEX, require, request_line, lines, clean,
-                                items, status, split_fields, check_trailers)
+                                items, status, split_fields)
 else:
     from proxy_wire import Leg, StreamFault, h2, word
     from proxy_message import (Message, TE, HEX, require, request_line, lines, clean,
-                               items, status, split_fields, check_trailers)
+                               items, status, split_fields)
 
 
 class Proxy:
+    message_type = Message
+
     def __init__(self, down_version, up_version):
         self.down = Leg(self, down_version, True)
         self.up = Leg(self, up_version, False)
@@ -237,16 +239,16 @@ class Proxy:
                 msg = leg.active[sid]
                 require(not msg.refused, 'unexpected CONNECT trailers')
                 require(not msg.trailers and (leg.v == 3 or final))
-                check_trailers(fs)
+                msg.receive_trailers(fs)
                 msg.trailers = True
                 return
             if leg.down:
                 method = ps.get(b':method', b'')
                 path, auth = request_line(method, ps.get(b':path', b''), fs, ps, leg.v)
-                msg = Message(method, fs, path=path, auth=auth)
+                msg = self.message_type(method, fs, path=path, auth=auth)
             else:
                 require(set(ps) == {b':status'})
-                msg = Message(self.routes[sid][1].method, fs, status(ps[b':status']))
+                msg = self.message_type(self.routes[sid][1].method, fs, status(ps[b':status']))
             self.before_body(leg, sid, msg, final)
         except ValueError as exc:
             if leg.v == 2:
@@ -272,12 +274,12 @@ class Proxy:
                 if leg.down:
                     require(c == b'HTTP/1.1')
                     path, auth = request_line(a, second, fs, upstream=self.up.v)
-                    msg = Message(a, fs, path=path, auth=auth)
+                    msg = self.message_type(a, fs, path=path, auth=auth)
                     if b'close' in items(fs, b'connection'):
                         leg.close_after = sid
                 else:
                     require(a == b'HTTP/1.1' and clean(c) and sid in self.routes)
-                    msg = Message(self.routes[sid][1].method, fs, status(second))
+                    msg = self.message_type(self.routes[sid][1].method, fs, status(second))
                 raw_coding = items(fs, TE)
                 coding = [c for c in raw_coding if c]
                 require(not raw_coding or coding == [b'chunked'], 'unsupported transfer coding')
@@ -331,7 +333,7 @@ def chunks(msg, buf):
             pos = buf.find(b'\r\n\r\n')
             if pos < 0:
                 return False
-            check_trailers(lines(bytes(buf[:pos]).split(b'\r\n')))
+            msg.receive_trailers(lines(bytes(buf[:pos]).split(b'\r\n')))
             del buf[:pos+4]
             return True
         if len(buf) < n + 2:

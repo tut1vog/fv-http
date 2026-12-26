@@ -100,3 +100,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [带时钟的三方缓存复验](../experiments/hf-viii/streams/assessment.md#clocked-cache-transactions)覆盖三种直连和九种代理组合，核对验证请求、304 与 200 的选择、Age 和写入失效。实验限定单个未完成事务与单一表示。
 
 [日期比较复验](../experiments/hf-viii/streams/assessment.md#civil-clock-follow-up)把原始修改时间、公开验证器和源站条件结果关联起来。[缓存复验](../experiments/hf-viii/cache/assessment.md#civil-comparisons)另查验证生成、304 目标、HEAD 更新和闰秒前后变体的选择。
+
+[尾部字段复验](../experiments/hf-viii/streams/assessment.md#trailer-fields)将请求的 TE 声明与响应尾部的保留义务关联。代理选择不承诺上游完整保留，客户端分别记录接收字段和应用结果。该实验限定一种自定义列表字段。
