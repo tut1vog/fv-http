@@ -37,7 +37,11 @@ Local Open Scope list_scope.
     [HSIdle.head_desync_run] proves the run to its last state; the state
     one step before it is what this file is about, so the script to it is
     repeated here (the original keeps it as a local [assert]). *)
-Lemma head_desync_mid : JRun cl_should srv_lim jfresh (dk5, ds4).
+(** HS-F184: the run is split one step before the filing, so that the
+    state before the client's [HFClientConn.K_final] and the step itself
+    are each available on their own.  [head_desync_mid] is the two put
+    back together. *)
+Lemma head_desync_at4 : JRun cl_should srv_lim jfresh (dk4, ds4).
 Proof.
   assert (V : ReqOctets strict gu gq false) by
     (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
@@ -93,15 +97,23 @@ Proof.
     - exact (K_arrive cl_should dk3 t414body eq_refl ltac:(discriminate)).
     - exists []. rewrite app_nil_r. reflexivity.
     - apply fin_same. }
+  exact J8.
+Qed.
+
+(** The step itself: the client reads the 414's header and files it as the
+    answer to its HEAD, which takes that request off the waiting queue. *)
+Lemma head_desync_step45 : JStep cl_should srv_lim (dk4, ds4) (dk5, ds4).
+Proof.
   assert (Cs1 : ClientSays (c_role cl_should) (c_end dk4) (req_method head_q) (c_in dk4) (CRead r414head smug_t CKeep)).
   { cbn [c_role c_end c_in cl_should dk4]. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. }
-  assert (J9 : JRun cl_should srv_lim jfresh (dk5, ds4)).
-  { eapply JR_step; [exact J8|]. apply (J_client cl_should srv_lim dk4 dk5 ds4).
-    - exact (K_final cl_should dk4 head_q [gq] r414head smug_t CKeep ltac:(left; reflexivity) eq_refl Cs1 ltac:(vm_compute; reflexivity)).
-    - exists []. rewrite app_nil_r. reflexivity.
-    - apply fin_same. }
-  exact J9.
+  apply (J_client cl_should srv_lim dk4 dk5 ds4).
+  - exact (K_final cl_should dk4 head_q [gq] r414head smug_t CKeep ltac:(left; reflexivity) eq_refl Cs1 ltac:(vm_compute; reflexivity)).
+  - exists []. rewrite app_nil_r. reflexivity.
+  - apply fin_same.
 Qed.
+
+Lemma head_desync_mid : JRun cl_should srv_lim jfresh (dk5, ds4).
+Proof. exact (JR_step _ _ _ _ _ head_desync_at4 head_desync_step45). Qed.
 
 (** ** The record the client holds is the one the server decided *)
 Lemma desync_sentas : SentAs r414body r414head.
