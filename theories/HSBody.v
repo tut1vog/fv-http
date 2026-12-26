@@ -12,8 +12,11 @@
 
     The gap is an artefact of the route.  [HFDuplex.front_read] already
     says that a client reading at the front of a **whole** response the
-    server wrote reads that response, body and all, and the server's
-    [HFDuplex.Wrote] carries the whole of it, not just its header.  What
+    server wrote reads that response -- head and body, not just the head
+    -- and the server's [HFDuplex.Wrote] carries the whole of it.  What
+    [HFDuplex.SentAs] then asserts about the body is a **prefix**
+    relation, not equality (HS-F180): the client's body is an initial
+    segment of the body the server settled on.  What
     that lemma needs is one thing: that the octets the server wrote for
     the group and the octets the client has in **begin at the same
     place**.  HS392 proved exactly that from [HSIdle.MInvC].
@@ -35,20 +38,54 @@ From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 Local Open Scope list_scope.
 
-(** ** HS403: the alignment, on its own
+(** ** HS403: the two halves of the premise, kept apart
 
-    [StartsAt k s q ws w dd kk] is HS392's conclusion with nothing
-    existentially hidden: the group the client owns is [ws], the server
-    wrote [w] for it, and [w] and the client's input begin at the same
-    place -- one of the two is a prefix of the other.
+    HS-F179: the first form of this file put one name, [StartsAt], on two
+    different things, and the report then called it "no framing, no
+    method".  That was wrong.  There are three properties here and they
+    must not be run together:
 
-    It says nothing about framing, nothing about a level, nothing about
-    an execution domain, and nothing about the method. *)
-Definition StartsAt (k : cconn) (s : sconn) (q : request)
+    - **the byte position**: the client's read point and the octets the
+      server wrote for the group begin at the same place ([AlignedAt]);
+    - **a write under the server's own framing**: the server produced the
+      group by its own rules -- this file never says this on its own;
+    - **a write under the client's request method**: the same group is a
+      legal [HFDuplex.Wrote] for [req_method q] ([WroteFor]).
+
+    [WroteFor] is the third, and it is a **method-relative framing
+    condition** -- the part of [HSIdle.MInvC] that HS-F168 pointed at as
+    possibly too strong.  [HFDuplex.front_read] uses one method parameter
+    for both the write and the read, so nothing here is free of it.
+
+    So what this batch proves is: where the group has a legal write under
+    the **client's** request method, and the input prefix lines up, the
+    clause follows for every method and every status.  It does **not**
+    prove that byte alignment alone gives body attribution when the two
+    sides frame by different methods; that is untouched. *)
+Definition AlignedAt (k : cconn) (w : bytes) : Prop :=
+  (exists z, c_in k = w ++ z) \/ (exists z, w = c_in k ++ z).
+
+Definition WroteFor (k : cconn) (s : sconn) (q : request)
     (ws : list response) (w : bytes) (dd : bool) (kk : conn) : Prop :=
   nth_error (vgroups s) (c_owner k) = Some ws /\ ws <> [] /\
-  Wrote (req_method q) (offers_upgrade q) ws w dd kk /\
-  ((exists z, c_in k = w ++ z) \/ (exists z, w = c_in k ++ z)).
+  Wrote (req_method q) (offers_upgrade q) ws w dd kk.
+
+Definition StartsAt (k : cconn) (s : sconn) (q : request)
+    (ws : list response) (w : bytes) (dd : bool) (kk : conn) : Prop :=
+  WroteFor k s q ws w dd kk /\ AlignedAt k w.
+
+(** The split, said as an equation, so that no later statement can quietly
+    count the method-relative half as part of the byte-position half. *)
+Theorem starts_at_split k s q ws w dd kk :
+  StartsAt k s q ws w dd kk <-> (WroteFor k s q ws w dd kk /\ AlignedAt k w).
+Proof. split; intros H; exact H. Qed.
+
+(** And the half that is method-relative, named on its own: it is the one
+    that mentions [req_method q], and it is the one no execution domain is
+    shown to supply. *)
+Theorem wrote_for_is_method_relative k s q ws w dd kk :
+  WroteFor k s q ws w dd kk -> Wrote (req_method q) (offers_upgrade q) ws w dd kk.
+Proof. intros (_ & _ & W). exact W. Qed.
 
 (** HS392 is where it comes from. *)
 Theorem minvc_starts_at c d k s q : JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
@@ -58,7 +95,8 @@ Theorem minvc_starts_at c d k s q : JRun c d jfresh (k, s) -> MInvC k s -> reads
 Proof.
   intros R M Rd Q Eg Lt.
   destruct (read_starts_at_group c d k s q R M Rd Q Eg Lt) as (ws & w & dd & kk & Nw & Ne & Wr & D).
-  exists ws, w, dd, kk. split; [exact Nw|]. split; [exact Ne|]. split; [exact Wr|exact D].
+  exists ws, w, dd, kk. split; [|exact D].
+  split; [exact Nw|]. split; [exact Ne|exact Wr].
 Qed.
 
 (** The first response of a group, and the octets the server wrote for it.
@@ -78,8 +116,10 @@ Proof.
 Qed.
 
 (** HS403: what the client reads at an aligned read point is the group's
-    first response -- **whole**, by [HFDuplex.SentAs], body included.  No
-    condition on the method, so none on the status either.
+    first response, by [HFDuplex.SentAs]: the head agrees semantically and
+    the client's body is a **prefix** of the body the server settled on
+    (HS-F180 -- not equality).  No condition on the method, so none on the
+    status either.
 
     The one case left out is a group written off the connection's end with
     the client holding octets past that end; [HSIdle.AheadC] rules it out
@@ -91,7 +131,7 @@ Theorem starts_at_sentas ro e k s q ws w dd kk r' x' ck :
   (exists r t, ws = r :: t /\ SentAs r r') \/
   (dd = true /\ exists z, c_in k = w ++ z /\ z <> []).
 Proof.
-  intros (Nw & Ne & Wr & D) Hr.
+  intros ((Nw & Ne & Wr) & D) Hr.
   destruct (wrote_front _ _ _ _ _ _ Wr) as (r & t & Ews & [(u & w' & k0 & Ew & U)|(C & Et & Ed)]).
   - left. exists r, t. split; [exact Ews|].
     assert (E : exists v b, u ++ v = c_in k ++ b).
@@ -180,7 +220,7 @@ Theorem starts_at_gotat ro e k k' s q ws w kk r' x' ck :
 Proof.
   intros S Hr Eg Eg' Eo.
   destruct (starts_at_sentas_open ro e k s q ws w kk r' x' ck S Hr) as (r & t & Ews & V).
-  exists ws. split; [exact (proj1 S)|].
+  exists ws. split; [exact (proj1 (proj1 S))|].
   rewrite (filed_once (c_owner k) k k' r' Eg Eg'). cbn [length firstn].
   rewrite Ews. cbn [firstn].
   split; [constructor; [exact V|constructor]|].
@@ -209,15 +249,21 @@ Qed.
 
 (** ** HS405: where the two obligations stand
 
-    The first is discharged: at an aligned read point the whole clause
-    holds, for every method and every status.  What is left of it is the
-    alignment itself -- [StartsAt] -- and that is a property of the read
-    point, not of the response.
+    The first is discharged **in this form**: where the group has a legal
+    write under the client's request method and the read point lines up,
+    the clause holds for every method and every status, with the body as a
+    prefix.  What is left of it is the premise itself, and HS-F179 says
+    that premise is two things, not one: the byte position ([AlignedAt])
+    and the method-relative write ([WroteFor]).
 
-    The second is untouched.  [HSInduct.ButRun]'s client step is exactly
-    what [starts_at_gotat] supplies, so a run whose read points are all
-    aligned and whose server steps all keep the groups is a [ButRun]; but
-    **no domain is shown to give either**.  [StartsAt] is proved here only
+    The second is untouched, and HS-F181 corrects how the first form of
+    this file put it.  [starts_at_gotat] supplies **one constructor's
+    obligation at one index**; it does not give [GotAt -> ButRun], which
+    does not hold on its own -- that still needs the path, the server
+    steps' [HSKeepBut.GroupsKeep], every filing step, and the exempt
+    index.  So "every link is machine-checked" is withdrawn: what is
+    machine-checked is each link's **statement of what to supply**.  And
+    **no domain is shown to give any of them**.  [StartsAt] is proved here only
     from [HSIdle.MInvC] ([minvc_starts_at]), and [MInvC] itself is not
     proved on the domains: HS-IV-R showed it too strong on a general
     [HFConn.JRun], on a witness whose server configuration lies outside the

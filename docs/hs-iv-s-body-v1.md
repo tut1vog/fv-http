@@ -1,4 +1,4 @@
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1284 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1292 -->
 
 # HTTP 标准安全性 HS-IV-S（第六批）：正文那一半，以及它其实不需要方法分类
 
@@ -24,23 +24,44 @@ HS392（`HSStart.read_starts_at_group`）证的恰好就是这件事。
 所以本文把这件事单独命名，证明它就是归属条款需要的全部，
 并且**不带任何方法条件**地给出条款——于是也不带任何状态码条件。
 
-## 2. 对齐前提（HS403）
+## 2. 前提的两半，分开摆（HS403、HS-F179）
+
+上一版把**两件不同的事**叫成一个名字 `StartsAt`，报告还写它「不提分帧、不提方法」。
+**那是错的。** 这里有三条性质，不能混在一起：
+
+| 性质 | 含义 | 本文的处理 |
+| --- | --- | --- |
+| 字节起点一致 | 客户端读点与服务器为这一组写出的字节从同一处开始 | `HSBody.AlignedAt` |
+| 按服务器自己的分帧依据写出 | 服务器用它自己的规则产生这一组 | 本文从不单独陈述 |
+| 按客户端请求方法合法写出 | 同一组满足 `req_method q` 的 `HFDuplex.Wrote` | `HSBody.WroteFor` |
 
 ```
-StartsAt k s q ws w dd kk :=
+AlignedAt k w := (exists z, c_in k = w ++ z) \/ (exists z, w = c_in k ++ z)
+
+WroteFor k s q ws w dd kk :=
   nth_error (vgroups s) (c_owner k) = Some ws /\ ws <> [] /\
-  Wrote (req_method q) (offers_upgrade q) ws w dd kk /\
-  ((exists z, c_in k = w ++ z) \/ (exists z, w = c_in k ++ z))
+  Wrote (req_method q) (offers_upgrade q) ws w dd kk
+
+StartsAt k s q ws w dd kk := WroteFor k s q ws w dd kk /\ AlignedAt k w
 ```
 
-这是 HS392 的结论，什么都没有藏在存在量词里。
-它不提分帧、不提等级、不提执行域、不提方法。
+`HSBody.starts_at_split` 把这条拆分写成等式，
+`HSBody.wrote_for_is_method_relative` 单独点出带 `req_method q` 的那一半。
+**`WroteFor` 是一条方法相关的分帧条件**——正是 HS-F168 指出的、
+`HSIdle.MInvC` 内部可能过强的那一部分。
+`HFDuplex.front_read` 本身对写出与读取用的也是同一个方法参数，
+所以这里没有任何东西摆脱得了它。
+
+所以本文的正确结论是：**在响应组相对于客户端请求方法具有合法写出解释、
+并且输入前缀对齐等条件成立时，可以统一证明不同方法和状态码下的 `SentAs`。**
+**尚未证明**服务器与客户端使用不同分帧依据时，单凭字节起点一致就能得到正文归属。
 
 - `minvc_starts_at`：`HSIdle.MInvC` 给出它（就是 HS392）。
 - `wrote_front`：一组的第一条响应与它的字节——要么是 `w` 开头处的一条完整响应，
   要么这一组就是那条随连接结束的响应。
 - `starts_at_sentas`：对齐之后，客户端读到的就是这一组的第一条响应，
-  **整条**，按 `HFDuplex.SentAs`，含正文。唯一漏掉的情形是：
+  按 `HFDuplex.SentAs`：**头部语义一致，客户端正文是服务器决定正文的前缀**
+  （HS-F180：是前缀关系，不是相等）。唯一漏掉的情形是：
   这一组的字节随连接结束写出，而客户端手里还有越过那个结束点的字节
   （`HSIdle.AheadC` 用写侧的附带条件排除它，`StartsAt` 不带这种条件）。
 - `starts_at_sentas_open`：这一组不是随连接结束写出的（`dd = false`），则无漏。
@@ -65,15 +86,21 @@ StartsAt k s q ws w dd kk :=
 
 | 义务 | 状态 |
 | --- | --- |
-| 一：答复带正文方法的拒绝，其 `SentAs` 的正文那一半 | **已兑现**（`body_obligation_discharged`），代价是一条对齐前提 |
+| 一：答复带正文方法的拒绝，其 `SentAs` 的正文那一半 | **在这一形式下已兑现**（`body_obligation_discharged`）：代价是方法相关的 `WroteFor` 加上字节对齐 `AlignedAt` 两条前提，结论里的正文是前缀关系 |
 | 二：冻结执行域的运行是不是都是 `HSInduct.ButRun` | **仍未完成** |
 
 第一项现在**换了形状而不是消失**：条款本身对任意方法、任意状态码都成立，
-剩下的是**对齐前提自己**（`StartsAt`），而那是读点的性质，不是响应的性质。
+剩下的是**前提自己**，而按 HS-F179 那是**两件事**——
+字节位置（`AlignedAt`）与方法相关的写出关系（`WroteFor`）。
+不允许把后者改个名字算进「起点对齐已解决」。
 
-第二项一点没动。`alignment_is_what_is_left` 把链条摆出来：
-`StartsAt` → `GotAt` → `ButRun` → `StrictAttrib` 每一环都已机证，
-而**第一环没有任何域供给它**。本文只从 `HSIdle.MInvC` 证出 `StartsAt`
+第二项一点没动，而且上一版说它的方式要**撤回**（HS-F181）。
+`starts_at_gotat` 给出的是**一个构造子在一个序号上的义务**，
+它**不**给出 `GotAt → ButRun`——那一步并不单独成立，
+还需要路径、服务器步的 `HSKeepBut.GroupsKeep`、每一个归档步骤以及豁免序号的处理。
+所以「`StartsAt` → `GotAt` → `ButRun` → `StrictAttrib` 每一环都已机证」这句撤回：
+机证的是每一环**要供给什么**的陈述。
+而**没有任何域供给其中任何一环**。本文只从 `HSIdle.MInvC` 证出 `StartsAt`
 （`minvc_starts_at`），而 `MInvC` 自己在域上**没有判定**：HS-IV-R 证的是它在一般
 `HFConn.JRun` 上过强，那条见证的服务器配置落在冻结域之外（HS-F172），
 所以它在 `HSFixed.DomKeep` 与 `HSFixed.DomShould` 上成不成立，两个方向都还开着。
@@ -84,9 +111,10 @@ StartsAt k s q ws w dd kk :=
 
 ## 5. 这一批没有做什么
 
-- 没有证明任何域供给 `StartsAt`。`MInvC` 蕴涵它，反过来没有证，
+- 没有证明任何域供给 `StartsAt` 的任一半。`MInvC` 蕴涵它，反过来没有证，
   `StartsAt` 是否严格更弱也没有证——本文只说明它的**陈述**里不含
-  `HSIdle.AheadC` 的链条条件与 `Ch` 参数。
+  `HSIdle.AheadC` 的链条条件与 `Ch` 参数。方法相关的 `WroteFor`
+  仍然是 `MInvC` 里 HS-F168 点过的那一部分，**没有被消掉**。
 - 没有排除「随连接结束写出的一组，客户端手里还有越过结束点的字节」这一情形，
   只把它隔离成 `dd = true` 的那一支。
 - 没有碰第二项义务。
