@@ -304,3 +304,131 @@ Proof.
     [intros c0 k0 k' Hp; exact Hp|].
   intros d0 s0 s' ((Hq & _) & Sn). exact (conj Hq Sn).
 Qed.
+
+(** ** HS-F160: what each segment is
+
+    [ReadTrace] says the consumed octets split into segments, but not
+    which record each one is of, nor which kind of step consumed it, so
+    the two splittings are not yet matched up.  The trace below keeps
+    that: each segment is one of three things -- a response the client
+    read and filed, with the number and the record it filed
+    ([CS_got]); a response it refused and skipped over ([CS_skipped]);
+    or octets it dropped as unowned ([CS_dropped]).  The interim and the
+    final ones are told apart by the record's own status
+    ([Response.interim]), so three tags are enough.
+
+    What is still missing is the one thing [HSRHead.GotPlaced] names: the
+    octet interval each segment occupies, matched against the server's
+    group boundaries.  That is the next round's work, and SD-II's
+    [SOResp.Piece] is where the group side of it already is. *)
+Inductive CSeg (lv : level) (k : cconn) : bytes -> Prop :=
+| CS_got i r u : In (i, r) (c_got k) -> ChunkHead u -> CSeg lv k u
+| CS_skipped u : ChunkHead u -> CSeg lv k u
+| CS_dropped u n : Unowned lv u n -> n <> CStop -> CSeg lv k u.
+
+Definition CTrace (c : ccfg) (k : cconn) : Prop :=
+  exists us, c_all k = concat us ++ c_in k /\ Forall (CSeg (c_lv c) k) us.
+
+Lemma cseg_seg lv k u : CSeg lv k u -> Seg lv u.
+Proof.
+  destruct 1 as [i r u0 _ Ch|u0 Ch|u0 n Un Nn];
+    [left; exact Ch|left; exact Ch|right; exists n; exact (conj Un Nn)].
+Qed.
+
+Lemma ctrace_readtrace c k : CTrace c k -> ReadTrace c k.
+Proof.
+  intros (us & E & F). exists us. split; [exact E|].
+  refine (Forall_impl _ _ F). intros u H. exact (cseg_seg _ _ _ H).
+Qed.
+
+(** Records are only added, so a segment stays a segment of the next
+    state. *)
+Lemma kstep_got c k k' : KStep c k k' -> exists gs, c_got k' = c_got k ++ gs.
+Proof.
+  destruct 1 as [y Eo Em|e Eo Ne|q u cl Em El Eo Ro Sa Ew|v u Rd El
+                |q os r x' ck Rd Ew Cs Fi|q os r x' ck Rd Ew Cs Fi|q os st x' Rd Ew Cs Sk
+                |n Rd Ew Un Nn|Em|];
+    cbn [c_got]; try (exists []; symmetry; apply app_nil_r).
+  - exists [(c_owner k, r)]. reflexivity.
+  - exists [(c_owner k, r)]. reflexivity.
+  - destruct (interim_up (offers_upgrade q) st); cbn [c_got]; exists []; symmetry; apply app_nil_r.
+Qed.
+
+Lemma cseg_mono lv k k' u : (exists gs, c_got k' = c_got k ++ gs) -> CSeg lv k u -> CSeg lv k' u.
+Proof.
+  intros (gs & Eg). destruct 1 as [i r u0 I0 Ch|u0 Ch|u0 n Un Nn];
+    [exact (CS_got lv k' i r u0 ltac:(rewrite Eg; apply in_or_app; left; exact I0) Ch)
+    |exact (CS_skipped lv k' u0 Ch)|exact (CS_dropped lv k' u0 n Un Nn)].
+Qed.
+
+Lemma ctrace_fresh c : CTrace c cfresh.
+Proof. exists []. split; [reflexivity|exact (Forall_nil _)]. Qed.
+
+Lemma ctrace_step c k k' : CTrace c k -> KStep c k k' -> CTrace c k'.
+Proof.
+  intros (us & E & F0) H.
+  assert (F : Forall (CSeg (c_lv c) k') us)
+    by (refine (Forall_impl _ _ F0); intros u X; exact (cseg_mono _ k k' u (kstep_got c k k' H) X)).
+  assert (keep : forall a i, a = c_all k -> i = c_in k -> exists vs, a = concat vs ++ i /\ Forall (CSeg (c_lv c) k') vs)
+    by (intros a i -> ->; exists us; split; [exact E|exact F]).
+  destruct H as [y Eo Em|e Eo Ne|q u cl Em El Eo Ro Sa Ew|v u Rd El
+                |q os r x' ck Rd Ew Cs Fi|q os r x' ck Rd Ew Cs Fi|q os st x' Rd Ew Cs Sk
+                |n Rd Ew Un Nn|Em|];
+    cbn [c_all c_in] in *.
+  - exists us. cbn [c_all c_in]. split; [rewrite E; rewrite <- app_assoc; reflexivity|exact F].
+  - exact (keep _ _ eq_refl eq_refl).
+  - exact (keep _ _ eq_refl eq_refl).
+  - exact (keep _ _ eq_refl eq_refl).
+  - inversion Cs as [r0 x0 c0 Hr| | | | |]; subst.
+    destruct (resp_chunk _ _ _ _ _ _ _ Hr) as (u & Eu & Ch).
+    exists (us ++ [u]). cbn [c_all c_in]. split; [rewrite E, Eu, concat_app; cbn [concat]; rewrite app_nil_r, app_assoc; reflexivity|].
+    refine (proj2 (Forall_app _ _ _) (conj F (Forall_cons _ _ (Forall_nil _)))).
+    refine (CS_got _ _ (c_owner k) r u _ Ch). cbn [c_got]. apply in_or_app. right. left. reflexivity.
+  - inversion Cs as [r0 x0 c0 Hr| | | | |]; subst.
+    destruct (resp_chunk _ _ _ _ _ _ _ Hr) as (u & Eu & Ch).
+    exists (us ++ [u]). cbn [c_all c_in]. split; [rewrite E, Eu, concat_app; cbn [concat]; rewrite app_nil_r, app_assoc; reflexivity|].
+    refine (proj2 (Forall_app _ _ _) (conj F (Forall_cons _ _ (Forall_nil _)))).
+    refine (CS_got _ _ (c_owner k) r u _ Ch). cbn [c_got]. apply in_or_app. right. left. reflexivity.
+  - destruct (skipped_chunk _ _ _ _ Sk) as (u & Eu & Ch).
+    destruct (interim_up (offers_upgrade q) st); cbn [c_all c_in];
+      (exists (us ++ [u]); cbn [c_all c_in]; split;
+       [rewrite E, Eu, concat_app; cbn [concat]; rewrite app_nil_r, app_assoc; reflexivity
+       |exact (proj2 (Forall_app _ _ _) (conj F (Forall_cons _ (CS_skipped _ _ u Ch) (Forall_nil _))))]).
+  - exists (us ++ [c_in k]). cbn [c_all c_in]. split;
+      [rewrite E, concat_app; cbn [concat]; rewrite !app_nil_r; reflexivity
+      |exact (proj2 (Forall_app _ _ _) (conj F (Forall_cons _ (CS_dropped _ _ (c_in k) n Un Nn) (Forall_nil _))))].
+  - exact (keep _ _ eq_refl eq_refl).
+  - exact (keep _ _ eq_refl eq_refl).
+Qed.
+
+Theorem client_ctrace c k : KRun c cfresh k -> CTrace c k.
+Proof.
+  induction 1 as [|k1 k2 _ IH S1]; [exact (ctrace_fresh c)|exact (ctrace_step c k1 k2 IH S1)].
+Qed.
+
+(** ** HS-F162: the two sources of a 400 at the end of a connection
+
+    [Seen400Step] lets a 400 through only where the read side is still
+    open, and the §8 permission is one reason a 400 may be made after it
+    has closed -- but not the only one: [HFServerRead.ServerSays] refuses
+    through [HFServerRead.Refusal] as well, and that constructor says
+    nothing about the ending.  So the two are kept apart here, and only
+    the §8 one is the question HS323 hands to HF. *)
+Theorem close_400_cases d e x f : MayRefuse d e x 400 f ->
+  Refusal (k_lim d) (k_lv d) x 400 \/ (e <> EOpen /\ NoRequest x /\ ReqBegun (k_lv d) x).
+Proof.
+  intros My. destruct (refusal_or_closing d e x 400 f My) as [Rf|(Ne & Nr & _)];
+    [left; exact Rf|right]. split; [exact Ne|]. split; [exact Nr|].
+  exact (proj2 (proj2 (proj2 My))).
+Qed.
+
+(** An ordinary refusal of 400 does not need the read side at all, so it
+    is not the §8 case: on octets that are a prefix of a request, or hold
+    one, it was decided with the request-line in. *)
+Theorem close_400_ordinary lim lv u q cl x w rest : ReqOctets strict u q cl -> x ++ w = u ++ rest ->
+  Refusal lim lv x 400 -> exists m t v x1, ReqStart lenient_req x (m, t, v) x1.
+Proof.
+  intros Ro E Rf.
+  exact (refusal_line lim lv u q cl x w rest 400 Ro E Rf
+           ltac:(intros [X|[X|X]]; discriminate X) ltac:(discriminate)).
+Qed.
