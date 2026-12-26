@@ -5,7 +5,7 @@ import importlib.util, json, os, shutil, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-p-i.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
-FILES = (C.J, C.DOC, C.HIST, C.RCB)
+FILES = (C.J, C.DOC, C.HIST, C.RCB, C.EV)
 
 
 class T(unittest.TestCase):
@@ -39,6 +39,9 @@ class T(unittest.TestCase):
     def test_strict(self): self.bad("PH-40: strict but not strict in RC-B", lambda x: self.unit(x, "PH-40").update(v03="strict", theorem="RCB.ph40_03"))
     def test_count(self): self.bad("count definition", lambda x: x["counts"].update(definition=15))
     def test_anchor(self): self.bad("anchor not named", lambda x: x.update(anchor="0000000"))
+    def test_fact_source(self): self.bad("fact F-098 is from SRC-K2025", lambda x: self.unit(x, "PH-39")["facts"][1].update(source="SRC-K2021"))
+    def test_fact_kettle(self): self.bad("F-119 explains but is not from a Kettle", lambda x: self.unit(x, "PH-40")["facts"][1].update(use="explained"))
+    def test_reverse(self): self.bad("reverse table incomplete", lambda x: x["reverse"].pop())
     def test_question(self): self.bad("question next not answered", lambda x: x["questions"].pop("next"))
 
 

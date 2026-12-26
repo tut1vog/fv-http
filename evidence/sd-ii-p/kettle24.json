@@ -29,7 +29,19 @@
    "h2": false,
    "v01_core": "OPEN",
    "v03": "evidence_open",
-   "reason": "来源事实不足以确定 StartInside 或 Straddles"
+   "reason": "来源事实不足以确定 StartInside 或 Straddles",
+   "facts": [
+    {
+     "id": "F-000",
+     "source": "SRC-K2019",
+     "use": "evidence_open"
+    },
+    {
+     "id": "F-005",
+     "source": "SRC-K2019",
+     "use": "evidence_open"
+    }
+   ]
   },
   {
    "id": "PH-03",
@@ -100,8 +112,20 @@
    ],
    "h2": false,
    "v01_core": "NOT_EXPLAINED",
-   "v03": "not_desync",
-   "reason": "三个条款都成立；问题是逐请求授权（SKHist.u2_first_only）"
+   "v03": "outside_core",
+   "reason": "已确认的主要机制属于连接上下文授权检查，按 SD-II-K 的范围裁决不纳入 Desync 核心；SKHist.u2_first_only 说明这类违反可与核心性质共存；未在历史执行上建立 OSafe",
+   "facts": [
+    {
+     "id": "F-048",
+     "source": "SRC-K2022",
+     "use": "outside_core"
+    },
+    {
+     "id": "F-049",
+     "source": "SRC-K2022",
+     "use": "outside_core"
+    }
+   ]
   },
   {
    "id": "PH-12",
@@ -212,7 +236,16 @@
    "h2": true,
    "v01_core": "OPEN",
    "v03": "gap",
-   "reason": "协议转换步骤，单连接核心之外（O-RC-5）"
+   "reason": "协议转换步骤，单连接核心之外（O-RC-5）",
+   "facts": [
+    {
+     "id": "F-039",
+     "source": "SRC-K2021",
+     "use": "gap",
+     "gap": "conversion_step"
+    }
+   ],
+   "v01_note": "v0.1 OPEN 的原因是执行域，不是证据"
   },
   {
    "id": "PH-28",
@@ -286,7 +319,26 @@
    "v01_core": "CONDITIONAL_FACT",
    "v03": "definition",
    "theorem": "RCB.cross_group_03",
-   "reading": "CrossGroupO"
+   "reading": "CrossGroupO",
+   "facts": [
+    {
+     "id": "F-033",
+     "source": "SRC-K2021",
+     "use": "explained"
+    },
+    {
+     "id": "F-098",
+     "source": "SRC-K2025",
+     "use": "not_explained",
+     "why": "没有确认已完成的消费记录（上游死锁）"
+    }
+   ],
+   "assumptions": [
+    "i < c_owner (o_k o)：客户端侧完成了对第 i 组的归属记录",
+    "RespScope：reads ∧ c_end = EOpen",
+    "记录终点越过第 i 组写出文本末尾"
+   ],
+   "scope": "部分来源（K2021 F-033）获得定义层面解释"
   },
   {
    "id": "PH-40",
@@ -297,14 +349,47 @@
    "h2": false,
    "v01_core": "ENTAILED",
    "v03": "gap",
-   "reason": "关闭定界，RespScope 之外（F131、O-RC-7）"
+   "reason": "Kettle 2025 F-100 属于响应字段处理语义（候选语义覆盖缺口，是否属于 Desync 核心待裁决）；CRLF2026 F-119/F-120 是关闭定界观察（RespScope 之外，O-RC-7）",
+   "gaps": [
+    "response_field_processing",
+    "close_delimited"
+   ],
+   "facts": [
+    {
+     "id": "F-100",
+     "source": "SRC-K2025",
+     "use": "gap",
+     "gap": "response_field_processing"
+    },
+    {
+     "id": "F-119",
+     "source": "SRC-CRLF2026",
+     "use": "gap",
+     "gap": "close_delimited",
+     "kettle": false
+    },
+    {
+     "id": "F-120",
+     "source": "SRC-CRLF2026",
+     "use": "gap",
+     "gap": "close_delimited",
+     "kettle": false
+    },
+    {
+     "id": "F-123",
+     "source": "SRC-CRLF2026",
+     "use": "gap",
+     "gap": "response_field_processing",
+     "kettle": false
+    }
+   ]
   }
  ],
  "counts": {
   "strict": 2,
   "evidence_open": 1,
   "definition": 14,
-  "not_desync": 1,
+  "outside_core": 1,
   "no_consequence": 4,
   "gap": 2,
   "total": 24
@@ -331,13 +416,101 @@
    "id": "P-I-3",
    "status": "OPEN",
    "blocking": false
+  },
+  {
+   "id": "P-I-4",
+   "status": "OPEN",
+   "blocking": false
   }
  ],
  "questions": {
   "improved": "冻结的 v0.3 在固定提交上对 Kettle 24 项逐项判定",
-  "new_meaning": "不能解释的项按观察范围、单连接范围、证据、性质划分四类原因；PH-39 不再需要后续写出的事实条件",
-  "historical": "严格 2（PH-01、PH-23），定义层面 14，缺口 2，证据未决 1，后果未定 4，不属于 Desync 1",
+  "new_meaning": "每篇论文的事实逐条判定；未解释的原因：执行或观察范围（PH-27、PH-40 的 CRLF2026 事实）、响应字段处理语义（PH-40 的 K2025 F-100）、证据、核心范围外的连接上下文授权（PH-11）",
+  "historical": "严格 2（PH-01、PH-23），定义层面 14（PH-39 只依据 K2021 F-033），缺口 2，证据未决 1，后果未定 4，核心范围外 1",
   "blocking": "无",
-  "next": "SD-II-P-II：关闭定界观察（PH-40）与 HTTP/2 降级多跳表示（PH-27）"
+  "next": "SD-II-P-II：固定 1915812 评价其余 23 项，暂停定义修改；P-III 汇总 47 项后再决定研究方向"
+ },
+ "reverse": [
+  {
+   "kind": "request_start",
+   "guarantee": [
+    "SMCore.R1p",
+    "SNSource.r1p_boundary",
+    "SOWrite.wfrec_run"
+   ],
+   "structural": "SMCore.r1p_violation",
+   "unproven": "跨用户字节被当作请求处理的后果",
+   "limits": [
+    "SpansOK",
+    "WFrec",
+    "SNSource.empty_spurious",
+    "SNSource.dup_spurious",
+    "F133"
+   ]
+  },
+  {
+   "kind": "request_straddle",
+   "guarantee": [
+    "SNSource.r1p_boundary"
+   ],
+   "structural": "SMCore.r1p_violation",
+   "unproven": "同上",
+   "limits": [
+    "SpansOK"
+   ]
+  },
+  {
+   "kind": "method",
+   "guarantee": [
+    "RCCore.SemCore"
+   ],
+   "structural": "RCCore.SemCore",
+   "unproven": "具体授权或路由决策差异",
+   "limits": [
+    "RCCore.polc"
+   ]
+  },
+  {
+   "kind": "field",
+   "guarantee": [
+    "SNField.field_decision"
+   ],
+   "structural": "RCCore.SemCore",
+   "unproven": "给定 HTTP 决策的差异（SDII-F95）",
+   "limits": [
+    "HIHttp.hnf"
+   ]
+  },
+  {
+   "kind": "content",
+   "guarantee": [
+    "SNField.content_decision"
+   ],
+   "structural": "RCCore.SemCore",
+   "unproven": "同上",
+   "limits": [
+    "RCCore.aview"
+   ]
+  },
+  {
+   "kind": "response",
+   "guarantee": [
+    "SOResp.InstAttribRV",
+    "SOResp.rv_one_over_two"
+   ],
+   "structural": "RCB.CrossGroupO",
+   "unproven": "字节属于另一用户的响应；HF 上只有 RCCore.cresp_violation_drift 的双重否定",
+   "limits": [
+    "RespScope",
+    "RCCore.cresp_violation_drift"
+   ]
+  }
+ ],
+ "review_731": {
+  "F134": "DONE",
+  "F135": "DONE",
+  "F136": "DONE",
+  "F137": "DONE",
+  "F138": "DONE"
  }
 }
