@@ -11,25 +11,31 @@
     [HSFixed.DomKeep] the framing of a refusal is settled by the domain's
     own conditions wherever the server had the request-line in
     ([HSFixed.path_refusal_method], [HSFixed.refusal_line]), so the only
-    entries left are the two that a timeout makes: a [Refused 408] and an
-    [HFSeq.Idled] at an index the client sent a HEAD at.  Those two are
+    entries left are the ones a timeout makes: a [Refused 408] and an
+    [HFSeq.Idled] at an index the client sent a HEAD at, with the late
+    400 of [HSAlign.Seen400Step] a third class on [HSFixed.DomKeep]
+    (HS-F170).  Those two are
     exactly the gap [HSAlign.dom_keep_400_strict] excludes by hypothesis.
 
     What is proved here: on these domains a 408 is terminal in the log
     ([HFLimits.late_halts] through [dom_keep_408_terminal]), and the
     verdict, stated with every premise it actually has, is
     [keep400_noidlehead_strict_or_timeout].  [keep400_cases] turns that
-    into a classification of what is left.
+    into a covering of the cases -- a covering, not a split into
+    exclusive ones (HS-F171).
 
     What is NOT proved, and was claimed too widely in the first version
     of this file (HS-F165 to HS-F169):
 
     - The disjunction is about [HSAlign.DomKeep400] together with
       [NoIdleHead], not about [HSFixed.DomKeep].  Three classes of run
-      stay outside it: a request's own 408 refusal, an [Idled] at an
+      are left unsettled: a request's own 408 refusal, an [Idled] at an
       index the client sent a HEAD at, and a 400 made after the read
-      side closed, which is what [HSAlign.Seen400Step] guards and
-      [HSFixed.DomKeep] does not give (HS-F165).
+      side closed -- [HSAlign.Seen400Step] is what rules the third out,
+      and [HSFixed.DomKeep] does not give it (HS-F165, HS-F170).
+    - [keep400_cases] covers the cases; its three disjuncts are NOT
+      proved exclusive, and [Terminal408] can hold alongside
+      [HSParse.StrictAttrib] (HS-F171).
     - A halted server appends no further log entry, and that is all
       [dom_keep_408_log_closed] says.  [HFServerConn.W_answer] and
       [HFServerConn.W_write] still let it answer records already
@@ -161,12 +167,11 @@ Qed.
 
     Whether the client sent a HEAD at an index the connection idled at is
     decidable, so [NoIdleHead] can be dropped from the premises and the
-    verdict read as a three-way split.  The classes are the ones HS-F165
-    names, less the third: a 400 made after the read side closed is
-    outside [HSAlign.DomKeep400] to begin with, since
-    [HSAlign.Seen400Step] is what admits it, so on
-    [HSFixed.DomKeep] it stays a fourth class and no theorem here covers
-    it. *)
+    cases covered three ways.  They are the classes HS-F165 names, less
+    the third: a 400 made after the read side closed is ruled out of
+    [HSAlign.DomKeep400] by [HSAlign.Seen400Step], so on
+    [HSFixed.DomKeep] it stays a class of its own that no theorem here
+    covers.  The three disjuncts are not proved exclusive (HS-F171). *)
 Definition idle_head_b (k : cconn) (s : sconn) : bool :=
   existsb (fun i => match nth_error (s_log s) i, nth_error (c_sent k) i with
                     | Some (Idled _), Some q => bytes_eqb (req_method q) s_HEAD

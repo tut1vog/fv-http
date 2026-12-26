@@ -20,8 +20,10 @@
   **仍然带着** `Seen400Step` 路径与 `NoIdleHead` 两个前提。
 - `HSTimeout.keep400_cases`（HS366）：客户端是否在连接空转的那个序号上发过 HEAD 是可判定的
   （`idle_head_b`、`idle_head_b_true`、`idle_head_b_false`），
-  于是上面的 `NoIdleHead` 可以从前提里去掉，判定写成三分：
+  于是上面的 `NoIdleHead` 可以从前提里去掉，得到**三分覆盖**：
   归属成立、`Terminal408`、或者 `IdleHead`。
+  这是**情形覆盖**，三支**没有**证明互斥（HS-F171）：`Terminal408` 与 `StrictAttrib` 可以同时成立，
+  所以不要把它说成「归属已完成二值判定」。
 
 ## 2. 适用域：没有证明的是什么（HS-F165）
 
@@ -33,12 +35,12 @@
 
 > `DomKeep400 ∧ NoIdleHead ⟹ (Framings ∧ StrictAttrib) ∨ Terminal408`。
 
-两者之间，冻结域上仍有三类情形没有覆盖：
+冻结域上**尚未解决的情形共三类**（HS-F170；若把已证归属成立的普通情形也算上，则总共四类）：
 
 1. **请求级的 408 拒绝**——不是连接自己的空转，而是对某条请求的 408。
 2. **`Idled` 与 HEAD 序号重合**（`HSTimeout.IdleHead`）。
-3. **读侧结束后的 400 拒绝**——`HSAlign.Seen400Step` 正是用来容纳它的路径条件，
-   而 `HSFixed.DomKeep` 并不给出这个条件，所以在 `DomKeep` 上它是第四类，
+3. **读侧结束后的 400 拒绝**——`HSAlign.Seen400Step` 的作用是**排除**这一类，
+   而 `HSFixed.DomKeep` 并不给出这个条件，所以在 `DomKeep` 上这一类仍然存在，
    `keep400_cases` 也不覆盖它。
 
 ## 3. 「日志不再增长」不等于「不再写出响应」（HS-F166）
@@ -99,8 +101,8 @@ HS 不改 HF 的文件，所以弱化本身在这里写成**假设**：`HSTimeou
 
 | 问题 | 状态 |
 | --- | --- |
-| `DomKeep400 ∧ NoIdleHead` 上的归属 | **已证**为二值（`keep400_noidlehead_strict_or_timeout`） |
-| `DomKeep400` 上的情形分类 | **已证**为三分（`keep400_cases`） |
+| `DomKeep400 ∧ NoIdleHead` 上的归属 | **已证**为析取（`keep400_noidlehead_strict_or_timeout`；两支不互斥） |
+| `DomKeep400` 上的情形分类 | **已证三分覆盖**（`keep400_cases`，三支未证互斥，HS-F171） |
 | `DomKeep`／`DomShould` 上的严格归属 | 仍 **OPEN**，四类情形未覆盖（第 2 节） |
 | 408 是日志最后一条 | **已证** |
 | 408 之后不再写出响应或字节 | **未证**（第 3 节） |
