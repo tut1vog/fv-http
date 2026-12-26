@@ -37,6 +37,10 @@ class T(unittest.TestCase):
     def test_source(self): self.bad("core fact F-148 not from a source", lambda x: self.unit(x, "PH-19").update(core=["F-148"]))
     def test_cond(self): self.bad("PH-04: conditional without", lambda x: self.unit(x, "PH-04").update(missing=[]))
     def test_totals(self): self.bad("totals after", lambda x: x["totals"]["after"].update(strict=9))
+    def test_basis(self): self.bad("PH-05: basis sources", lambda x: self.unit(x, "PH-05").update(basis_sources=["SRC-WATCHFIRE2005"]))
+    def test_pending(self): self.bad("PH-07: strict while its grade is pending", lambda x: self.unit(x, "PH-07").update(verdict="strict", basis_sources=["SRC-WATCHFIRE2005"]))
+    def test_kettle_own(self): self.bad("totals after", lambda x: x["totals"]["after"].update(kettle_own=5))
+    def test_prior(self): self.bad("prior strict units differ", lambda x: x["prior_strict"].pop())
     def test_question(self): self.bad("question next not answered", lambda x: x["questions"].pop("next"))
 
 

@@ -7,8 +7,9 @@ Checked: the units are exactly the nine of SD-II-Q-I, each a definition-level un
 evidence/sd-ii-p/summary47.json; every cited fact and claim exists, the core facts come from a source
 of the unit, and every fact and claim of a unit is named in the report; the theorem for OViol matches
 the event predicate; the non-emptiness theorem and the QHist theorems are defined in theories/QHist.v;
-a strict unit with a missing fact is allowed only as a recorded scope limit, a conditional unit lists
-what is missing; the totals match the units and the frozen strict count; the anchor is that of
+a conditional unit lists what is missing and a unit whose grade is pending review is not strict; the
+basis sources of a strict unit are the sources of its core facts, and the Kettle counts are taken both
+by unit (Kettle subset) and by source (Kettle's own facts); the totals match the units and the frozen strict count; the anchor is that of
 SD-II-P; every limit appears in the report; the five questions are answered.
 """
 import importlib.util, os, re, sys
@@ -64,7 +65,10 @@ def check(root=ROOT):
         srcs = set(hu.get(i, {}).get("sources", []))
         for f in u.get("core", []):
             if f in ev and ev[f]["source"] not in srcs: err(f"{i}: core fact {f} not from a source of the unit")
-        for f in u.get("core", []) + u.get("mechanism", []) + u.get("supporting", []):
+        basis = sorted({ev[f]["source"] for f in u.get("core", []) if f in ev}) if u.get("verdict") == "strict" else []
+        if u.get("basis_sources") != basis: err(f"{i}: basis sources are not the sources of its core facts")
+        if u.get("review") == "pending" and u.get("verdict") == "strict": err(f"{i}: strict while its grade is pending review")
+        for f in u.get("core", []) + u.get("mechanism", []) + u.get("supporting", []) + u.get("rejected", []):
             if f not in ev: err(f"{i}: fact {f} not in the register")
             if f not in doc: err(f"{DOC}: {f} not mentioned")
         for c in u.get("claims", []):
@@ -72,15 +76,22 @@ def check(root=ROOT):
             if c not in doc: err(f"{DOC}: {c} not mentioned")
         if u.get("verdict") == "conditional" and not u.get("missing"): err(f"{i}: conditional without missing facts")
         if i not in doc: err(f"{DOC}: {i} not mentioned")
-    strict0 = sum(1 for u in su.values() if u.get("v03") == "strict")
-    k0 = sum(1 for u in su.values() if u.get("v03") == "strict" and u.get("kettle"))
+    ks = set(o.get("kettle_sources", []))
+    prior = {u["id"]: u for u in o.get("prior_strict", [])}
+    if set(prior) != {i for i, u in su.items() if u.get("v03") == "strict"}: err("prior strict units differ from SD-II-P")
+    strict0 = len(prior)
+    k0 = sum(1 for i in prior if su.get(i, {}).get("kettle"))
+    ko0 = sum(1 for u in prior.values() if ks & set(u.get("basis_sources", [])))
     new = [i for i, u in units.items() if u.get("verdict") == "strict"]
     nk = sum(1 for i in new if su.get(i, {}).get("kettle"))
+    nko = sum(1 for i in new if ks & set(units[i].get("basis_sources", [])))
     t = o.get("totals", {})
-    if t.get("before") != {"strict": strict0, "kettle": k0}: err("totals before do not match SD-II-P")
+    if t.get("before") != {"strict": strict0, "kettle": k0, "kettle_own": ko0}: err("totals before do not match SD-II-P")
     a = t.get("after", {})
-    if [a.get("strict"), a.get("kettle"), a.get("conditional")] != [strict0 + len(new), k0 + nk, sum(1 for u in units.values() if u.get("verdict") == "conditional")]:
+    if [a.get("strict"), a.get("kettle"), a.get("kettle_own"), a.get("conditional")] != [strict0 + len(new), k0 + nk, ko0 + nko, sum(1 for u in units.values() if u.get("verdict") == "conditional")]:
         err("totals after do not match the units")
+    for r in o.get("review_743", []):
+        if r.get("status") != "DONE" or r["id"] not in doc: err(f"{r['id']}: review item not done or not in the report")
     for ob in o.get("limits", []):
         if ob.get("status") not in STATUS: err(f"{ob['id']}: status {ob.get('status')}")
         if ob["id"] not in doc: err(f"{DOC}: {ob['id']} not mentioned")
