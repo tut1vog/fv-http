@@ -4375,6 +4375,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSRHead.server_last_head_sent` | **HS-F158**：该组文本已写完时，分解落在真正写出的 `s_out s` 上 | `s_left s = []` |
 | `HSRHead.interim_up_not_101`、`is_final_not_101`、`interim_high`、`refusal_final`、`close_kept_final_hf` | **HS-F159**：`Response.interim` 与 `HFAssoc.is_final` 只在 101 上不同；本轮涉及的拒绝与 408 上两种判定一致 | 状态码不小于 400 |
 
+## HTTP 标准安全性 HS-IV-Q（第二批）：客户端读取轨迹与守卫的判定（HS353、HS359–HS360）
+
+见 [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAlign.rbody_cut`、`resp_chunk`、`skipped_chunk` | 客户端读出的每条响应都从手上字节的开头切下一段，段首是它的头部 | 对 `Response.RBody` 的五个构造子逐一处理；不限 profile，也不限是否到末尾 |
+| `HSAlign.ChunkHead`、`Seg`、`ReadTrace`、`client_read_trace` | **HS353（客户端一半）**：已读过的字节 `c_all k = concat us ++ c_in k` 切成「读出的响应 ＋ 按 `HFAssoc.Unowned` 丢弃」的序列 | 对客户端运行的十个构造子归纳 |
+| `HSAlign.client_read_trace_should` | `Should` 级客户端丢掉的段都是空白的 | `U_close` 被 `n <> CStop` 排除，`U_adrift` 要求不遵守 `Should` |
+| `HSAlign.mayrefuse_nonempty`、`step_request_ne` | **HS359**：守卫「输入非空」是免费的——`HFServerConn.MayRefuse` 本就含 `HFServerRead.ReqBegun`，而桥接只用它得到这一件事 | `HSLimit.step_request_exists` 的证明末尾只需要与空输入矛盾 |
+| `HSAlign.any_refusal_method` | **HS360**：§8 那一支只带 400 或 408，所以其他状态码上「读侧仍开」这个守卫用不上 | `HSFixed.refusal_or_closing` ＋ `HSFixed.refusal_line` |
+| `HSAlign.Seen400Step`、`seen_of_seen400`、`path_refusal_method_400`、`path_head_known_400`、`path_strict_400` | **HS360**：守卫缩成一条「状态码不是 400，或读侧仍开」，HS332 的三条结论原样成立 | 比 `HSFixed.SeenRefusalStep` 弱 |
+| `HSAlign.DomKeep400`、`dom_keep_seen_400`、`dom_keep_400_strict` | **HS360**：相应执行域上的 YES；HS-F151 的第三类收缩为「读侧关闭后的 400 拒绝」 | 仍要「没有 408 拒绝」与「`Idled` 不落在 HEAD 序号上」 |
+| `HSAlign.CSeg`、`CTrace`、`cseg_seg`、`ctrace_readtrace`、`kstep_got`、`cseg_mono`、`client_ctrace` | **HS-F160**：每段带上标签——读出并归档（带序号与记录）、跳过、丢弃；区间仍未记 | 归档只增不减 |
+| `HSAlign.close_400_cases`、`close_400_ordinary` | **HS-F162**：读侧关闭后的 400 分两支——普通拒绝（与结束状态无关，仍在读出请求行之后）与 §8 那一支（必带 `NoRequest` 与 `ReqBegun`） | `HFServerRead.ServerSays` 的两条拒绝来源 |
+
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
 
