@@ -181,6 +181,28 @@ Section HccI.
     destruct (nth_error w j) as [(s, v)|]; [|discriminate]. cbn in N1, N2. injection N1 as ->. injection N2 as ->. reflexivity.
   Qed.
 
+  (** With the writer's messages known, the history is [mkHI]. *)
+  Lemma local_mkHI o w : iw o = Some w -> ObsWF o -> Known o w -> ILAlign o w /\ ILSem o w /\ LRespI o w ->
+    ValidI (mkHI o w) /\ CompatWI o (mkHI o w) /\ CompatRI o (mkHI o w).
+  Proof.
+    intros Ew Wf Kn.
+    intros ((Al & Pa) & Sm & Rs). split; [|split; [split; [|split]|split; [|split]]].
+    + unfold ValidI. rewrite mkHI_sp. exact (proj1 Wf w Ew).
+    + intros w' E. rewrite Ew in E. injection E as <-. split; symmetry; [apply mkHI_sp|apply mkHI_val].
+    + intros i Ne. destruct (recs_at (ic o) i) as [|r rs] eqn:Er; [contradiction|].
+      assert (Li : i < length w).
+      { destruct (Nat.lt_ge_cases i (length w)) as [Li|Li]; [exact Li|].
+        rewrite (recs_at_out _ _ _ (proj2 Kn) Li) in Er. discriminate. }
+      rewrite mkHI_len, mkHI_resp by exact Kn. rewrite <- Er. split; [exact Li|exact (proj1 (Rs i Li))].
+    + intros i k s I Lk. rewrite mkHI_resp by exact Kn. pose proof (proj2 Kn k s I).
+      exact (proj2 (Rs i ltac:(lia)) k s I Lk).
+    + intros j sp v N. destruct (Al j sp v N) as (v0 & Nw). exists v0, (inst_at (ig o) j).
+      split; [rewrite mkHI_nth, Nw; reflexivity|exact (Sm j sp v sp v0 N Nw)].
+    + intros sp Ps. destruct (Pa sp Ps) as (sp0 & v0 & Nw & A & B). exists sp0, v0, (inst_at (ig o) (length (ir o))).
+      split; [rewrite mkHI_nth, Nw; reflexivity|split; assumption].
+    + intros j. symmetry. exact (mkHI_resp o w j Kn).
+  Qed.
+
   Theorem hcci_local o w : iw o = Some w -> ObsWF o -> Known o w -> (HCCI o <-> ILAlign o w /\ ILSem o w /\ LRespI o w).
   Proof.
     intros Ew Wf Kn. split.
@@ -196,22 +218,12 @@ Section HccI.
         * destruct (recs_at (ic o) i) as [|r rs] eqn:Er; [apply prefix_nil|].
           rewrite <- Er. apply Cp. rewrite Er. discriminate.
         * intros k s I Lk. exact (Cm i k s I Lk).
-    - intros ((Al & Pa) & Sm & Rs). exists (mkHI o w). split; [|split; [split; [|split]|split; [|split]]].
-      + unfold ValidI. rewrite mkHI_sp. exact (proj1 Wf w Ew).
-      + intros w' E. rewrite Ew in E. injection E as <-. split; symmetry; [apply mkHI_sp|apply mkHI_val].
-      + intros i Ne. destruct (recs_at (ic o) i) as [|r rs] eqn:Er; [contradiction|].
-        assert (Li : i < length w).
-        { destruct (Nat.lt_ge_cases i (length w)) as [Li|Li]; [exact Li|].
-          rewrite (recs_at_out _ _ _ (proj2 Kn) Li) in Er. discriminate. }
-        rewrite mkHI_len, mkHI_resp by exact Kn. rewrite <- Er. split; [exact Li|exact (proj1 (Rs i Li))].
-      + intros i k s I Lk. rewrite mkHI_resp by exact Kn. pose proof (proj2 Kn k s I).
-        exact (proj2 (Rs i ltac:(lia)) k s I Lk).
-      + intros j sp v N. destruct (Al j sp v N) as (v0 & Nw). exists v0, (inst_at (ig o) j).
-        split; [rewrite mkHI_nth, Nw; reflexivity|exact (Sm j sp v sp v0 N Nw)].
-      + intros sp Ps. destruct (Pa sp Ps) as (sp0 & v0 & Nw & A & B). exists sp0, v0, (inst_at (ig o) (length (ir o))).
-        split; [rewrite mkHI_nth, Nw; reflexivity|split; assumption].
-      + intros j. symmetry. exact (mkHI_resp o w j Kn).
+    - intros L. exists (mkHI o w). exact (local_mkHI o w Ew Wf Kn L).
   Qed.
+
+  Corollary hcci_mkHI o w : iw o = Some w -> ObsWF o -> Known o w -> HCCI o ->
+    ValidI (mkHI o w) /\ CompatWI o (mkHI o w) /\ CompatRI o (mkHI o w).
+  Proof. intros Ew Wf Kn S. exact (local_mkHI o w Ew Wf Kn (proj1 (hcci_local o w Ew Wf Kn) S)). Qed.
 
   (** ** From a violation to a concrete response conflict (F154)
 
