@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md): the life of one request in
+# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md), IV-IX-A (docs/iv-ix-a.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
@@ -54,7 +54,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")
-                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
+                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -78,7 +78,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 599 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 760 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \

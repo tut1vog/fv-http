@@ -9,6 +9,10 @@ and conditional units of evidence/sd-ii-m/core.json at their levels, and a unit 
 says why; every obligation names a task and appears in the report; all five review questions are
 answered; every task has a status and appears in the report; every theorem and definition is
 declared and named in the report.
+
+The second round's register (docs/sd-ii-o-v2.md, evidence/sd-ii-o/round2.json) is checked the same
+way: every theorem and definition is declared and named in its report, every obligation and task
+is in the report with a status, and all five questions are answered.
 """
 import importlib.util, os, sys
 
@@ -70,8 +74,37 @@ def check(root=ROOT):
     return errs
 
 
+DOC2 = "docs/sd-ii-o-v2.md"
+
+
+def names_of(x):
+    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.")) else []
+    if isinstance(x, list): return [n for y in x for n in names_of(y)]
+    if isinstance(x, dict): return [n for y in x.values() for n in names_of(y)]
+    return []
+
+
+def check2(root=ROOT):
+    errs = []; err = errs.append
+    o = A.load(root, "evidence/sd-ii-o/round2.json")
+    ctx = A.Ctx(root)
+    doc = open(os.path.join(root, DOC2), encoding="utf-8").read()
+    for x in sorted(set(names_of(o["writer"]) + names_of(o["responses"]) + names_of(o.get("early", {})) + names_of(o.get("history", {})))):
+        if not ctx.declared(x): err(f"{x} is not declared")
+        if x.split(".")[-1] not in doc: err(f"{DOC2}: {x} not mentioned")
+    for ob in o["obligations"]:
+        if ob.get("status") not in ("OPEN", "PARTIAL", "DONE"): err(f"{ob['id']}: status {ob.get('status')}")
+        if ob["id"] not in doc: err(f"{DOC2}: {ob['id']} not mentioned")
+    for q in QUESTIONS:
+        if not o["questions"].get(q): err(f"round 2: question {q} not answered")
+    for t, st in o["tasks"].items():
+        if st not in TASK: err(f"round 2: {t}: status {st}")
+        if t not in doc: err(f"{DOC2}: {t} not mentioned")
+    return errs
+
+
 if __name__ == "__main__":
-    e = check()
+    e = check() + check2()
     for x in e: print("error:", x)
     if e: sys.exit(1)
-    print("ok: SD-II-O first round register consistent")
+    print("ok: SD-II-O first and second round registers consistent")

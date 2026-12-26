@@ -171,6 +171,7 @@ HS-O44 涉及的协议语义修正继续由 HF 负责，本轮没有写协议义
 | HF 状态 | 连接中的模式 | 是否产生条目 | 依据 |
 | --- | --- | --- | --- |
 | `Next r`（读完一条请求） | `Reading`：下一条消息从读方所在位置开始 | 下一步可以 | `entry_from_reading` |
+| 读完头部、内容未读（HF-R4，#690 之后） | `Bodying q`：读完内容时作出条目（`R1_rest`） | 下一步可以 | `entry_from_reading`（结论为 `Reading` 或 `Bodying q`） |
 | `Next x`（`ST_wait`，等待输入） | 不是 `Reads1` 的一步，状态不变 | 否 | `HFServerRead.ST_wait` |
 | `Drain` | `Passing`：被拒绝的消息还没有全部到达 | 否 | `passing_no_entry`、`drain_prefix` |
 | `Stop` | `Halted` | 否 | `HFSeq.halted_stays` |
