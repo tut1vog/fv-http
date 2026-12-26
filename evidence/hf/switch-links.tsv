@@ -1,0 +1,15 @@
+source	kind	declarations
+9110:section-7.8	section	HFRenegotiate.outcome,HFRenegotiate.same_request,HFSwitchJoinEx.upgrade_join
+9110:section-7.8-2#1	MAY	HFRenegotiate.invitation,HFRenegotiateEx.invitation_down
+9110:section-7.8-2#2	MAY	HFRenegotiate.ignore_allowed,HFSwitchEx.early_read_as_http
+9110:section-7.8-4#1	SHOULD	HFRenegotiate.comparison,HFDuplex.SameProto
+9110:section-7.8-5#1	MUST	HFRenegotiate.accepted,HFRenegotiate.nonempty_present
+9110:section-7.8-5#2	MUST	HFRenegotiate.upgrade_switch,HFSwitch.Layered
+9110:section-7.8-5#3	MUST NOT	HFRenegotiate.accepted,HFDuplex.SwitchOk
+9110:section-7.8-5#4	MAY	HFRenegotiateEx.two_hops
+9110:section-7.8-6#1	MUST	HFRenegotiate.required_advertised
+9110:section-7.8-7#1	MAY	HFRenegotiate.outcome
+9110:section-7.8-11#1	MUST NOT	HFRenegotiate.continuation,HFRenegotiate.accepted
+9110:section-7.8-14#1	MUST	HFRenegotiate.header,HFRenegotiate.regenerated
+9110:section-7.8-14#2	MUST	HFRenegotiate.old_ignored,HFRenegotiate.new_enough
+9110:section-7.8-15#1	MUST	HFRenegotiate.accepted,HFRenegotiate.upgrade_switch

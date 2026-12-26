@@ -239,6 +239,12 @@
 | `theories/HFWebTarget.v` | HTTP/2、HTTP/3 请求路径与 authority，转换到 HTTP/1.1 的条件 |
 | `theories/HFGoaway.v` | HTTP/3 GOAWAY 双端位置、编号及单调性 |
 | `theories/HFProxyExpect.v`、`theories/HFProxyExpectEx.v` | [持久连接上代理的 Expect 义务与实际发送](hf-iii-h2-v1.md#9-持久连接上代理的-expect-义务) |
+| `theories/HFRenegotiate.v`、`theories/HFRenegotiateEx.v` | [逐跳协商与自有 Upgrade 字段](hf-iii-h2-v1.md#101-逐跳-upgrade) |
+| `theories/HFSwitchPath.v`、`theories/HFSwitchJoin.v`、`theories/HFSwitchJoinEx.v` | [两条空连接到 CONNECT 或 Upgrade](hf-iii-h2-v1.md#102-从两条空连接到原样中继) |
+| `theories/HFJoinedRelay.v`、`theories/HFJoinedRelayEx.v` | [保持切换来源的双向中继](hf-iii-h2-v1.md#102-从两条空连接到原样中继) |
+| `theories/HFH2*.v`、`docs/hf-h2.md` | [HTTP/2 帧、字段、消息、推送和隧道](hf-h2.md) |
+| `theories/HFH3*.v`、`docs/hf-h3.md` | [HTTP/3 字段、消息、帧序列和生命周期](hf-h3.md) |
+| `theories/HFCacheRange*.v`、`docs/hf-cache-range.md` | [缓存片段、更新与失效](hf-cache-range.md) |
 | `theories/HFInterleave.v` | HTTP/1.1 中间节点两条持久连接的交错与来源追溯（[HF-III-H2](hf-iii-h2-v1.md)） |
 | `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |
 | `theories/HFRelayFlow.v` | HF-R5 双向正文前缀、流式响应与实际读取的衔接（[HF-III-H2](hf-iii-h2-v1.md)） |

@@ -1,0 +1,94 @@
+source	kind	declarations
+9113:section-4.3-10#1	MUST	HFH2Frames.contiguous,HFH2Frames.interleaving
+9113:section-4.3-11#1	MUST	HFH2Frames.block,HFH2Frames.decompression_required
+9113:section-4.3-12#1	MUST	HFH2Frames.decompression_required
+9113:section-6.1-2#1	MAY	HFH2Frames.unpad
+9113:section-6.1-5.6#1	MUST	HFH2Frames.pad_sender,HFH2Frames.sender_padding_ok
+9113:section-6.1-5.6#2	MAY	HFH2Frames.nonzero_padding
+9113:section-6.1-9#1	MUST	HFH2Frames.zero_data
+9113:section-6.1-9#2	MUST	HFH2Frames.zero_data
+9113:section-6.1-11#1	MUST	HFH2Frames.bad_pad,HFH2Frames.pad_error
+9113:section-6.2-6.6.2#1	MUST	HFH2Frames.contiguous,HFH2Frames.end_stream_waits
+9113:section-6.2-6.6.2#2	MUST	HFH2Frames.interleaving
+9113:section-6.2-8#1	MUST	HFH2Frames.zero_headers
+9113:section-6.2-8#2	MUST	HFH2Frames.zero_headers
+9113:section-6.6-6.4.2#1	MUST	HFH2Frames.contiguous
+9113:section-6.6-6.4.2#2	MUST	HFH2Frames.interleaving
+9113:section-6.6-9#1	MUST NOT	HFH2Push.send_promise
+9113:section-6.6-9#2	MUST	HFH2Push.disabled_after_ack
+9113:section-6.6-11#1	MUST NOT	HFH2Push.send_promise
+9113:section-6.6-11#2	MUST	HFH2Push.legal_id
+9113:section-6.6-11#3	MUST	HFH2Push.legal_id
+9113:section-6.6-12#1	MUST	HFH2Push.receive_slot,HFH2Push.receive
+9113:section-6.6-12#2	MUST	HFH2Push.receive_slot
+9113:section-6.6-13#1	MUST	HFH2Push.illegal_id
+9113:section-6.10-5.2.2#1	MUST	HFH2Frames.contiguous
+9113:section-6.10-5.2.2#2	MUST	HFH2Frames.interleaving
+9113:section-6.10-7#1	MUST	HFH2Frames.zero_continuation
+9113:section-6.10-7#2	MUST	HFH2Frames.zero_continuation
+9113:section-6.10-8#1	MUST	HFH2Frames.step,HFH2Frames.orphan
+9113:section-6.10-8#2	MUST	HFH2Frames.orphan
+9113:section-8.1-4#1	MAY	HFH2Message.prepend_info,HFH2Message.interim_no_end,HFH2Message.no_unfinished_interim
+9113:section-8.1-6#1	MUST NOT	HFH2Frames.contiguous,HFH2Frames.interleaving
+9113:section-8.1-8#1	MUST NOT	HFH2Message.trailer_clean,HFH2Fields.no_trailer_pseudo
+9113:section-8.1-8#2	MUST	HFH2Message.trailer_clean,HFH2Fields.no_trailer_pseudo
+9113:section-8.1-9#1	MUST	HFH2Message.repeated_headers_malformed,HFH2Message.cannot_continue_headers
+9113:section-8.1-11#1	MAY	HFH2Message.may_abort
+9113:section-8.1-11#2	MUST NOT	HFH2Message.reset_alone,HFH2Message.other_reason_allowed
+9113:section-8.1.1-2#1	MAY	HFH2Message.match_content,HFH2Message.head_nonzero,HFH2Message.no_content_204
+9113:section-8.1.1-3#1	MUST NOT	HFH2Message.no_forward
+9113:section-8.1.1-3#2	MUST	HFH2Message.reaction,HFH2Message.client_reject
+9113:section-8.1.1-4#1	MAY	HFH2Message.optional_reply
+9113:section-8.1.1-4#2	MUST NOT	HFH2Message.client_reject
+9113:section-8.1.1-5#1	MAY	HFH2Message.independent,HFH2Message.early
+9113:section-8.2-2#1	MUST	HFH2Fields.constructed
+9113:section-8.2.1-1#1	SHOULD	HFH2Fields.generic,HFH2Fields.checked_line,HFH2Fields.validate_more
+9113:section-8.2.1-2#1	MUST	HFH2Fields.minimal,HFH2Fields.cannot_waive
+9113:section-8.2.1-3.1#1	MUST NOT	HFH2Fields.names_visible
+9113:section-8.2.1-3.2#1	MUST NOT	HFH2Fields.names_visible,HFH2Fields.double_colon
+9113:section-8.2.1-3.3#1	MUST NOT	HFH2Fields.values_clean
+9113:section-8.2.1-3.4#1	MUST NOT	HFH2Fields.good_edge,HFH2Fields.minimal,HFH2Fields.trailing_space
+9113:section-8.2.1-5#1	MUST	HFH2Fields.fails_minimum,HFH2Message.bad_section_invalid
+9113:section-8.2.1-5#2	MUST NOT	HFH2Fields.fails_minimum,HFH2Message.no_forward
+9113:section-8.2.1-6#1	SHOULD	HFH2Message.recommended_bad_request
+9113:section-8.2.2-1#1	MUST NOT	HFH2Fields.send,HFH2Fields.connection_free
+9113:section-8.2.2-1#2	MUST	HFH2Fields.prohibited
+9113:section-8.2.2-2#1	MAY	HFH2Fields.trailers_allowed
+9113:section-8.2.2-2#2	MUST NOT	HFH2Fields.te_request,HFH2Fields.no_response_te
+9113:section-8.2.2-3#1	MUST	HFH2Fields.from_h1,HFH2Fields.drop_nominated
+9113:section-8.2.3-2#1	MAY	HFH2Fields.cookie_groups,HFH2Fields.separated
+9113:section-8.2.3-2#2	MUST	HFH2Fields.non_h2_cookies,HFH2Fields.cookie_rejoin,HFH2Fields.combined
+9113:section-8.3-2#1	MUST NOT	HFH2Fields.authorized,HFH2Fields.layout
+9113:section-8.3-3#1	MUST NOT	HFH2Fields.standard,HFH2Fields.only_authorized
+9113:section-8.3-3#2	MUST NOT	HFH2Fields.standard,HFH2Fields.only_authorized
+9113:section-8.3-3#3	MUST NOT	HFH2Fields.no_trailer_pseudo
+9113:section-8.3-3#4	MUST	HFH2Fields.valid,HFH2Fields.control,HFH2Fields.only_authorized
+9113:section-8.3-4#1	MUST	HFH2Fields.pseudo_first
+9113:section-8.3-4#2	MUST	HFH2Fields.pseudo_first,HFH2Examples.late_method
+9113:section-8.3-5#1	MUST NOT	HFH2Fields.no_repeat
+9113:section-8.3-5#2	MUST	HFH2Fields.no_repeat,HFH2Examples.repeated_method
+9113:section-8.3.2-1#1	MUST	HFH2Fields.status_required,HFH2Fields.status_unique
+9113:section-8.4-5#1	MUST	HFH2Push.promised,HFH2Push.send_promise
+9113:section-8.4-5#2	MUST	HFH2Push.refusal,HFH2Push.promised_zero,HFH2Push.known_safe
+9113:section-8.4-7#1	MUST NOT	HFH2Push.no_storage
+9113:section-8.4-7#2	MAY	HFH2Push.optional_delivery
+9113:section-8.4-8#1	MUST	HFH2Push.promise_auth
+9113:section-8.4-8#2	MUST	HFH2Push.refusal,HFH2Push.promise_auth
+9113:section-8.4-10#1	MUST	HFH2Push.server_receives_push
+9113:section-8.4.1-4#1	MUST	HFH2Push.send_promise
+9113:section-8.4.1-4#2	MUST	HFH2Push.promised,HFH2Push.known_safe
+9113:section-8.4.1-4#3	MUST	HFH2Push.refusal
+9113:section-8.4.1-5#1	SHOULD	HFH2Push.announce_before
+9113:section-8.4.1-7#1	MUST NOT	HFH2Push.client_cannot_push
+9113:section-8.4.1-8#1	MUST	HFH2Push.send_promise
+9113:section-8.4.2-2#1	SHOULD NOT	HFH2Push.avoid_duplicate
+9113:section-8.4.2-5#1	MUST	HFH2Push.delivery
+9113:section-8.5-3.2#1	MUST	HFH2Fields.classic_connect,HFH2Tunnel.tunnel_target
+9113:section-8.5-6#1	MUST NOT	HFH2Tunnel.connected_restriction
+9113:section-8.5-6#2	MUST	HFH2Tunnel.invalid_stream
+9113:section-8.5-8#1	MUST	HFH2Tunnel.reset_tcp
+9113:section-8.7-4#1	MAY	HFH2Push.unprocessed_retry,HFH2Push.retry_post
+9113:section-8.7-5#1	MUST NOT	HFH2Push.truthful,HFH2Push.retry_sound
+9113:section-8.7-5#2	MUST NOT	HFH2Push.cannot_refuse
+9113:section-8.7-5#3	MUST	HFH2Push.last_includes
+9113:EID7013	erratum Verified Editorial 6.1	HFH2Message.empty_data_end,HFH2Message.exactly_last

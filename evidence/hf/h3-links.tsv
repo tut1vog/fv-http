@@ -1,0 +1,78 @@
+source	kind	declarations
+9114:section-4.1	section	HFH3Lifecycle.exchange,HFH3Frames.scan,HFH3Examples.paired_exchange
+9114:section-4.1-1#1	MUST	HFH3Lifecycle.exchange,HFH3Lifecycle.exchange_method,HFH3Frames.single_request,HFH3Frames.second_request
+9114:section-4.1-3#1	MUST	HFH3Frames.second_message,HFH3Frames.second_request,HFH3Frames.second_response
+9114:section-4.1-7#1	MUST	HFH3Lifecycle.detected,HFH3Lifecycle.after_trailer_error,HFH3Frames.no_data_before_headers
+9114:section-4.1-8#1	MAY	HFH3Frames.promise_anywhere,HFH3Examples.paired_exchange
+9114:section-4.1-8#2	MUST	HFH3Frames.promise_on_push,HFH3Lifecycle.detected
+9114:section-4.1-9#1	MAY	HFH3Frames.unknown_anywhere
+9114:section-4.1-11#1	MUST NOT	HFH3Fields.no_transfer_encoding
+9114:section-4.1-12#1	MAY	HFH3Frames.response_series,HFH3Examples.pushed_interim,HFH3Frames.second_response
+9114:section-4.1-13#1	MUST	HFH3Lifecycle.finished,HFH3Lifecycle.ordinary_fin
+9114:section-4.1-13#2	MUST NOT	HFH3Lifecycle.finished,HFH3Lifecycle.ordinary_fin
+9114:section-4.1-13#3	MUST	HFH3Lifecycle.finished
+9114:section-4.1-14#1	SHOULD	HFH3Lifecycle.incremental
+9114:section-4.1-14#2	SHOULD	HFH3Lifecycle.incomplete
+9114:section-4.1-15#1	MAY	HFH3Lifecycle.early,HFH3Lifecycle.early_stop_allowed
+9114:section-4.1-15#2	SHOULD	HFH3Lifecycle.early
+9114:section-4.1-15#3	MUST NOT	HFH3Lifecycle.discard,HFH3Lifecycle.keep_complete
+9114:section-4.1-15#4	SHOULD	HFH3Lifecycle.keep_sending
+9114:section-4.1.1	section	HFH3Lifecycle.cancellation,HFH3Lifecycle.server_code,HFH3Lifecycle.client_code
+9114:section-4.1.1-1#1	MAY	HFH3Lifecycle.cancellation
+9114:section-4.1.1-1#2	RECOMMENDED	HFH3Lifecycle.server_preference
+9114:section-4.1.1-2#1	SHOULD	HFH3Lifecycle.terminate_open
+9114:section-4.1.1-3#1	SHOULD	HFH3Lifecycle.server_code,HFH3Lifecycle.application_not_seen
+9114:section-4.1.1-4#1	MUST NOT	HFH3Lifecycle.never_reject_after_processing
+9114:section-4.1.1-4#2	SHOULD	HFH3Lifecycle.server_code
+9114:section-4.1.1-5#1	SHOULD	HFH3Lifecycle.client_code
+9114:section-4.1.1-5#2	MAY	HFH3Lifecycle.peer_rejection
+9114:section-4.1.1-5#3	MUST NOT	HFH3Lifecycle.echo_only
+9114:section-4.1.1-6#1	MAY	HFH3Lifecycle.complete_choice
+9114:section-4.1.1-6#2	SHOULD NOT	HFH3Lifecycle.after_cancel
+9114:section-4.1.1-6#3	SHOULD NOT	HFH3Lifecycle.automatic_retry,HFH3Lifecycle.rejected_retry
+9114:section-4.1.2	section	HFH3Frames.malformed,HFH3Message.length_exact,HFH3Lifecycle.wrong_length_error,HFH3Message.head_metadata,HFH3Message.not_modified
+9114:section-4.1.2-4#1	MUST NOT	HFH3Lifecycle.dispatch,HFH3Lifecycle.proxy_wrong_length
+9114:section-4.1.2-4#2	MUST	HFH3Lifecycle.detected,HFH3Lifecycle.handling,HFH3Lifecycle.wrong_length_error
+9114:section-4.1.2-5#1	MAY	HFH3Lifecycle.rejected_use,HFH3Lifecycle.server_options
+9114:section-4.1.2-5#2	MUST NOT	HFH3Lifecycle.dispatch,HFH3Lifecycle.no_extra_reply
+9114:section-4.2	section	HFH3Fields.layout
+9114:section-4.2-2#1	MUST	HFH3Fields.encode_names,HFH3Fields.name_encoded
+9114:section-4.2-2#2	MUST	HFH3Fields.lowercase_required,HFH3Examples.disallowed_name
+9114:section-4.2-3#1	MUST NOT	HFH3Fields.ordinary_line,HFH3Message.generated_request,HFH3Message.generated_final
+9114:section-4.2-3#2	MUST	HFH3Fields.ordinary_line,HFH3Fields.no_transfer_encoding
+9114:section-4.2-4#1	MAY	HFH3Examples.te_allowed
+9114:section-4.2-4#2	MUST NOT	HFH3Fields.te_exception,HFH3Fields.te_request_only
+9114:section-4.2-5#1	MUST	HFH3Fields.kept_from_h1,HFH3Fields.nominated_removed
+9114:section-4.2.1	section	HFH3Lifecycle.ready,HFH3Lifecycle.blocked,HFH3Fields.cookie_export
+9114:section-4.2.1-2#1	MAY	HFH3Fields.cookie_split,HFH3Fields.split_possible
+9114:section-4.2.1-2#2	MUST	HFH3Fields.external_combines,HFH3Fields.cookie_delimiter
+9114:section-4.2.2	section	HFH3Fields.exceeds,HFH3Fields.check_limit
+9114:section-4.2.2-1#1	MAY	HFH3Fields.check_limit,HFH3Fields.uncompressed_limit
+9114:section-4.2.2-2#1	SHOULD NOT	HFH3Fields.peer_advice,HFH3Fields.advice_bound
+9114:section-4.3	section	HFH3Fields.control_line,HFH3Fields.layout
+9114:section-4.3-2#1	MUST NOT	HFH3Fields.control_line,HFH3Fields.no_new_control
+9114:section-4.3-3#1	MUST NOT	HFH3Fields.allowed_control,HFH3Fields.pseudo_context
+9114:section-4.3-3#2	MUST NOT	HFH3Fields.allowed_control,HFH3Fields.pseudo_context
+9114:section-4.3-3#3	MUST NOT	HFH3Fields.pseudo_context,HFH3Message.invalid_trailer
+9114:section-4.3-3#4	MUST	HFH3Fields.control_line,HFH3Fields.request_control,HFH3Fields.response_control
+9114:section-4.3-4#1	MUST	HFH3Fields.layout,HFH3Fields.pseudo_before_regular
+9114:section-4.3-4#2	MUST	HFH3Fields.layout,HFH3Fields.pseudo_before_regular
+9114:section-4.3.1	section	HFH3Fields.request_control,HFH3Fields.web_projection,HFH3Fields.connect_target
+9114:section-4.3.2	section	HFH3Fields.response_control,HFH3Fields.status_unique
+9114:section-4.3.2-1#1	MUST	HFH3Fields.response_control,HFH3Fields.missing_status
+9114:section-4.4	section	HFH3Fields.connect_target,HFH3Lifecycle.relay_tunnel,HFH3Lifecycle.teardown
+9114:section-4.4-3#1	MUST	HFH3Fields.connect_target,HFH3Fields.connect_endpoint
+9114:section-4.4-8#1	MAY	HFH3Lifecycle.explicit_extension
+9114:section-4.4-8#2	MUST	HFH3Lifecycle.tunnel_frame_rule,HFH3Lifecycle.invalid_tunnel_prefix
+9114:section-4.4-9#1	SHOULD NOT	HFH3Lifecycle.teardown,HFH3Lifecycle.half_close
+9114:section-4.4-11#1	MUST	HFH3Lifecycle.failed,HFH3Lifecycle.teardown
+9114:section-4.4-11#2	MUST	HFH3Lifecycle.reset_closes,HFH3Lifecycle.teardown
+9114:section-4.4-11#3	SHOULD	HFH3Lifecycle.teardown
+9114:section-4.4-11#4	SHOULD	HFH3Lifecycle.teardown
+9114:section-4.4-12#1	SHOULD	HFH3Lifecycle.restrict_connect
+9114:section-4.5	section	HFH3Fields.no_switching
+9114:section-8-4#1	MAY	HFH3Lifecycle.report,HFH3Lifecycle.escalation_choice
+9114:section-8-5#1	MUST	HFH3Lifecycle.mapped_error
+9114:section-10.3	section	HFH3Fields.layout,HFH3Fields.ordinary_line
+9114:section-10.3-1#1	MUST	HFH3Fields.ordinary_line,HFH3Fields.layout
+9114:section-10.3-2#1	MUST	HFH3Fields.ordinary_line,HFH3Fields.layout

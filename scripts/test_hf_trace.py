@@ -45,6 +45,13 @@ class Trace(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         validate()
                 links.write_text(header + row)
+                extra = base / "other-links.tsv"
+                extra.write_text(header + row)
+                with self.assertRaisesRegex(ValueError, key):
+                    validate()
+                extra.write_text("bad header")
+                with self.assertRaisesRegex(ValueError, "bad header"):
+                    validate()
                 index.write_text("")
                 with self.assertRaisesRegex(ValueError, "inventory differs"):
                     validate()

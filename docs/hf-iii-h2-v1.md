@@ -11,7 +11,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。第 1 部分（第 6 节）把持久连接和按消息分派的义务接在一起。这里的 H2 是 HF-III-H 的子阶段，协议仍是 HTTP/1.1。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheStorage HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFCut HFCutEx HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFGoaway HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFProcessing HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget = 2822 -->共 2822 条，全部不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheRange HFCacheRangeEx HFCacheRangeHeaders HFCacheRangeInvalidation HFCacheRangeUnion HFCacheStorage HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFCut HFCutEx HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFGoaway HFH2Examples HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Tunnel HFH3Examples HFH3Fields HFH3Frames HFH3Lifecycle HFH3Message HFIncr HFInterleave HFInterleaveEx HFJoinedRelay HFJoinedRelayEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFProcessing HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRenegotiate HFRenegotiateEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSwitchJoin HFSwitchJoinEx HFSwitchPath HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget = 3168 -->共 3168 条，全部不含公理。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -230,3 +230,22 @@ Via 的强度（§7.6.3）：
 [HFProxyExpectEx](../theories/HFProxyExpectEx.v) 的 handled_pair 从读头后的状态继续，将改写后的请求头发送给下一跳。两个正文仍在各自队列。queued_only_fails 排除只排队的同一示例。
 
 仍须在整条执行中逐次提取触发区间，检查本地响应的实际生成点、连接中断和最终响应在读完请求后才完成写入的情形。当前区间见证没有建立全运行的及时性或活性。未找到这种见证不能据此判定所有其他运行非法。
+
+## 10. 一次完整切换与双向中继
+
+### 10.1 逐跳 Upgrade
+
+第 8 节中的“丢弃 Upgrade”只适用于具体构造器。重新核对 [HFProxy](../theories/HFProxy.v) 后，关系 HopOk 还允许生成本跳自己的选项。只要上一跳 Connection 指名了 Upgrade，代理发往下一跳的同名字段就必须来自自身配置并由自己的 Connection 指名。即使值碰巧相同，证明仍须给出生成依据。两个方向分别由 [upstream_own 和 downstream_own](../theories/HFRenegotiate.v) 核对。
+
+按 [RFC 9110 §7.8](https://www.rfc-editor.org/rfc/rfc9110.html#section-7.8)，请求的偏好顺序和 101 的协议层顺序各自独立。接收者可忽略邀请，也可以选择非首选协议。426 必须列出可接受的协议。普通响应可为未来的请求做广告。HTTP/1.0 的邀请在服务器侧没有可选项。101 前按需先给出 100，且切换不能使原请求失去处理机会。same_request 说明新协议仍然要在原传输上回答原请求。名称比较建议、协议层次、可处理语义、传输身份和新协议的应答关系分别作为接口参数。客户端开始发送其他协议字节的条件由 EarlyOk 约束。
+
+[双跳例子](../theories/HFRenegotiateEx.v)中，客户端依次提出 y 和 x-early，代理只提出 x-early，两跳分别切换。two_hops 同时给出请求和响应的转发证据，wire_pair 检验四份文本。这里用的 x-early 是明确给定的测试协议，不能从本例推断任意新协议都能处理 GET。
+
+### 10.2 从两条空连接到原样中继
+
+1. [HFSwitchPath](../theories/HFSwitchPath.v) 把一条连接展开为排队、写出、到达、解析、选择切换、写响应、收到响应、读取响应八步。ready 分别列明每个实例的定界、持久性和切换前提。
+2. [HFSwitchJoin](../theories/HFSwitchJoin.v) 在下游解析后推进上游直到响应已经读出，再推进下游。每一步保留 chain 的角色、顺序、来源和字节位置检查。whole 对本例整次写出的策略检查两份完整序列化文本。该见证不限制其他代理分段、流式或提前写出。
+3. [HFSwitchJoinEx](../theories/HFSwitchJoinEx.v) 的 connect_join 用两级代理的 CONNECT 和 200 完成同一代理的 joined。upgrade_join 采用上一小节的两次 101。分别检查目标相同及协议栈相同。两者由 start_bridge 附着到各自的切换状态。
+4. [HFJoinedRelay](../theories/HFJoinedRelay.v) 用 continues 保留实际入口。anchored 把任何后续状态追溯至指定的 joined，origin_bytes 从 TRun 得到两个方向的前缀约束。[HFJoinedRelayEx](../theories/HFJoinedRelayEx.v) 的 connect_transfer 和 upgrade_transfer 允许任意两段字节，构造它们经代理送达两端的运行。对 Upgrade，此结论仅指传输层能搬运给定字节，新协议能否接受它们取决于其自身契约。
+
+至此，第 8 节中缺失的同一代理联合见证已有两个实例。尚未由此证明任意中断、任意流水线深度、所有切换时机下都能完成转发。隧道关闭的尝试义务见 [RFC 9110 §9.3.6](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.6) 对应的 HFSwitch.tunnel_flushed。单个成功例子不能排除连接失败。

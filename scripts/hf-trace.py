@@ -72,6 +72,14 @@ def inventory(folder):
             "inventory.tsv": index}
 
 
+def linked_rows():
+    for path in [BASE / "links.tsv", *sorted(BASE.glob("*-links.tsv"))]:
+        lines = path.read_text().splitlines()
+        if not lines or lines[0] != "source\tkind\tdeclarations":
+            raise ValueError(f"bad header: {path}")
+        yield from lines[1:]
+
+
 def validate():
     checksum = hashlib.sha256((BASE / "inventory.tsv").read_bytes()).hexdigest()
     if (BASE / "sources.sha256").read_text().splitlines()[-1] != checksum + "  inventory.tsv":
@@ -89,9 +97,9 @@ def validate():
             raise ValueError(kind)
         totals[category] += 1
     reviewed = set()
-    for line in (BASE / "links.tsv").read_text().splitlines()[1:]:
+    for line in linked_rows():
         key, expected, names = line.split("\t")
-        if key in reviewed or ids[key] != expected or expected == "term":
+        if key in reviewed or ids.get(key) != expected or expected == "term":
             raise ValueError(key)
         reviewed.add(key)
         for name in names.split(","):
@@ -99,7 +107,7 @@ def validate():
             if not re.fullmatch(r"HF\w+", module) or not re.fullmatch(r"\w+", ident):
                 raise ValueError(name)
             src = (ROOT / "theories" / (module + ".v")).read_text()
-            if not re.search(r"^(?:Definition|Theorem|Lemma|Record|Inductive|Example) "
+            if not re.search(r"^(?:Definition|Theorem|Lemma|Record|Inductive|Example|Fixpoint|Corollary) "
                              + ident + r"\b", src, re.M):
                 raise ValueError("missing declaration " + name)
     print(dict(totals), "linked:", len(reviewed),
