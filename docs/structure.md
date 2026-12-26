@@ -607,6 +607,7 @@
 | `theories/RCReg.v` | SD-II-RC-A/B 判定回归（F126–F129）：目标未知与目标、字段违反；未完成组的记录；缺少或冲突的区间证据（`reg_conflict`） |
 | `theories/RCB.v` | SD-II-RC-B：历史单元在 DCore v0.3 观察上构成 `OViol`（`ph01_03`、`ph09_03`、`boundary_03`、`method_differs_03`、`content_differs_03`、`wire_field_differs_03`）；`RespScope` 内的组内与跨组排除 `ph40_03`、`cross_group_03`；正常对照 `steady_utr`、`steady_no_resp_viol`、`no_took_sem`；请求来源对照 `req_start_inside`、`req_two_in_one`、`req_aligned` |
 | `theories/QHist.v` | SD-II-Q-I：请求事件谓词在 DCore v0.3 观察上非空（`start_inside_inhabited`、`straddles_inhabited`），`Straddles` 成员经 `RCB.boundary_03` 构成违反（`req_straddles`） |
+| `theories/QHist2.v` | SD-II-Q-II：内容、方法与跨组响应谓词在 DCore v0.3 观察上非空（`content_inhabited`、`method_inhabited`、`cross_group_inhabited`），跨组成员构成违反（`resp_cross`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
