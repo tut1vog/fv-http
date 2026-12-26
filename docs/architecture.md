@@ -353,6 +353,8 @@ flowchart TD
 | 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292、HS303–HS310），`HeadKnown` 是否最弱，以及 414 提前拒绝的规范依据（HS-O51，交 HF） |
 
 | 客户端的合规等级 ⇄ 不变量的保持（HS292） | 已证：整段归纳只有 `K_extra` 一支用到 `obeys … Should`，换成一步的禁令后结论不变（`HSIdle.client_step_nodrift`、`HSIdle.strict_attrib_nodrift`），且新条件涵盖旧条件（`HSIdle.should_jrund`）并严格更弱（`HSIdle.nodrift_not_should`） | `theories/HSIdle.v` | `~ Drifts` 是否最弱；`KStep` 若新增构造子要重查足迹 |
+
+| 两项局部义务 ⇄ 响应归属（HS303–HS308） | 已证：客户端义务写成只看连接状态的 `HSIdle.Keeps`（服务器的每一步自动满足，`HSIdle.keeps_refl`），服务器义务写成正文规则的一致性 `HSIdle.BodyAgrees` 并与 `HFMulti.Framings` 等价（`HSIdle.framings_body_rule`），两项联合推出严格归属且前提无合规等级（`HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception`），两侧都在 `Must` 级时仍成立（`HSIdle.local_obligations_not_should`），各自单独不够且互不蕴涵（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`） | `theories/HSIdle.v` | 各自是否最弱；是否存在同时蕴涵两者的统一不变量；HS-O51 的裁决如何改变满足 `BodyAgrees` 的执行域 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
