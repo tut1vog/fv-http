@@ -6,17 +6,23 @@
 
 规约输入是 RFC 7541、9110、9111、9112、9113、9114、9204 及[固定勘误快照](hf-trace.md)。实施者使用剥离注释的 Rocq 包、应用与事件接口、自己的实现和明确许可的依赖。最终复核包有 372 个模块，清单 SHA-256 为 `e1dd4a987e95573766fe4ea8c84c306d53d44af2a3e7f618f3904da2f8ca11b8`。已在独立目录核对清单并从头构建全部模块。
 
-合规实现须把[通用外部契约](hf-contract-common.md)和[传输契约](hf-contract-transport.md)绑定到真实输入。比如证书身份、接收时刻、当前表示、上游请求归属、处理历史和首条关闭通知到达时的分配数都须按同一执行取值。各层声明的组合顺序见[角色处理入口](hf-role-composition.md)。局部证明中的策略参数不得擅自作为所有实现的义务。
+四个角色各自必须使用的规约入口以[最终角色入口清单](hf-role-entry.md)为准，清单中的名字由 Rocq 核对。合规实现须把[通用外部契约](hf-contract-common.md)和[传输契约](hf-contract-transport.md)绑定到真实输入。比如证书身份、接收时刻、当前表示、上游请求归属、处理历史和首条关闭通知到达时的分配数都须按同一执行取值。各层声明的组合顺序见[角色处理入口](hf-role-composition.md)。局部证明中的策略参数不得擅自作为所有实现的义务。
+
+### 版本与历史材料
+
+规约的验收基线是 PR #725 的提交 `99dac0b6f946cbaf7f8c4e0920f0e74f518e7177`。最终整改（HF-F114 至 HF-F117）在此基础上只新增 [HFH2DebtHistory](../theories/HFH2DebtHistory.v) 与 [HFReviewCompose](../theories/HFReviewCompose.v)，没有改动基线中已有的任何 `theories/HF*.v`。前者把负窗口的严格读法定为默认判定，因此合规判断比基线更严。三个独立实现的发送路径都通过了按这一读法编写的随机交错测试。
+
+各轮实验的规约输入连同基线版本都存入[固定输入归档](../experiments/hf-viii/frozen/README.md)，全新检出即可重建，不依赖 Git 历史或当前规约。
 
 ## 判定依据
 
 | 层次 | 结果 | 证据 |
 | --- | --- | --- |
 | HF-L1 | 登记范围内 100% 处置 | [来源清单](hf-trace.md)中的 1305 个关键词位置、742 个章节入口、36 条勘误全部关联，共 2083 个位置。另列 45 个编辑性入口。142 项 ABNF 产生式一致。 |
-| HF-L2 | 经逐项审查及独立复核通过 | [角色审查](hf-review.md)有 2495 条已核对规则和 113 条背景记录，无 partial 或 gap。Rocq 解析 4198 个关联声明，6095 条定理、引理和例子均在全局上下文下闭合。独立复核的依据与修订见下表。 |
+| HF-L2 | 经逐项审查、独立复核及[定向复核](hf-final-review.md)通过 | [角色审查](hf-review.md)有 2495 条已核对规则和 113 条背景记录，无 partial 或 gap。Rocq 解析 4202 个关联声明，6156 条定理、引理和例子均在全局上下文下闭合。独立复核的依据与修订见下表。 |
 | HF-L3 | 三方独立实现与复验通过 | 实施者分别实现[客户端](../experiments/hf-viii/streams/client_service.py)、[服务器](../experiments/hf-viii/streams/server_service.py)和[代理](../experiments/hf-viii/streams/proxy_service.py)。评价方使用原文和独立字节样例。35 个专项验收方法及 47 个集成重放方法全部通过，另有[关闭矩阵](../experiments/hf-viii/streams/test_accept_close_matrix.py)覆盖 344 组交付。 |
 
-HF-VIII 全套回归运行 323 个 unittest 方法，另含三方自测。统计由不同检查产生，存在重叠。来源位置覆盖率不表示测试覆盖率。独立评价与负例复测提供实现充分性的实证，不能从编译成功或条目计数单独推出这一结论。
+HF-VIII 全套回归运行 325 个 unittest 方法，另含三方自测。统计由不同检查产生，存在重叠。来源位置覆盖率不表示测试覆盖率。独立评价与负例复测提供实现充分性的实证，不能从编译成功或条目计数单独推出这一结论。
 
 | 范围 | 译规复核或契约 | 独立实现证据 |
 | --- | --- | --- |
@@ -30,6 +36,7 @@ HF-VIII 全套回归运行 323 个 unittest 方法，另含三方自测。统计
 
 - QUIC 流号、民用时刻与闰秒、尾部字段承诺、取消时的错误码及复位责任等问题均有修订及再次交付记录。实际输入以[各轮清单](../experiments/hf-viii/streams/reproduce.sh)为准。最后一次独立译规复核另查条件行合并、错误码方向、真实通知前序，三方以 civil/reviewed 复核本角色。
 - 规约已有规则而实施方遗漏的行为单独修复。包括折行展开、等待 100 时的转发、未标记表示的条件、取消写入后的旧副本、只匹配代理新增标签的 304、禁止的尾部区段及 103 的关闭时点。[独立复审记录](../experiments/hf-viii/streams/assessment.md#independent-service-review)保留最初失败和复测结果。
+- 抽查后补写的接口由他人[定向复核](hf-final-review.md)。RFC 9113 §6.9.2 负窗口按严格读法判定，另一种读法及理由一并保留。
 - 本轮无已知仍需查原始 HTTP RFC 才能解决的未结语义问题。发现新反例时须按相同标准重开对应义务、修订并重新独立验证。
 
 ## 适用边界
@@ -45,8 +52,8 @@ python3 scripts/hf-trace.py --report --require keyword --require section --requi
 python3 scripts/hf-abnf.py "$RFC_DIR/rfc9110.xml"
 python3 scripts/hf-review.py --strict
 bash scripts/check-hf.sh
-bash experiments/hf-viii/streams/reproduce.sh
+bash experiments/hf-viii/reproduce-all.sh
 bash scripts/check-hf-viii.sh
 ```
 
-独立构建步骤见[材料说明](../experiments/hf-viii/streams/README.md#独立评价与复现)。重建早期录入材料需要保留 Git 历史。
+独立构建步骤见[材料说明](../experiments/hf-viii/streams/README.md#独立评价与复现)。重建早期录入材料只读取固定输入归档。归档与原提交的逐字节比较由 `freeze.py compare` 给出，这一项需要保留原提交。

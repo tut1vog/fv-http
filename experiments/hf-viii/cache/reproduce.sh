@@ -2,13 +2,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 root=$PWD
+frozen=$root/experiments/hf-viii/frozen/freeze.py
 work=$(mktemp -d)
 echo "Reproduction directory $work"
-git archive 92f3bfc41a7a9ece99509a9e2b04e54a3f44716d -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories | tar -xf - -C "$work"
+# Supplements come from the accepted version, not from the working tree.
+accepted=$work.accepted
+trap 'rm -rf "$accepted"' EXIT
+python3 -B "$frozen" extract accepted "$accepted"
+python3 -B "$frozen" extract cache "$work"
 cd "$work"
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
-python3 - "$root" <<'PY'
+python3 - "$root" "$accepted" <<'PY'
 from hashlib import sha256
 from pathlib import Path
 import runpy
@@ -21,7 +26,7 @@ strip = runpy.run_path("scripts/hf-bundle.py")["without_notes"]
 Path("final").mkdir()
 for line in (root / "experiments/hf-viii/cache/supplement.sha256").read_text().splitlines():
     digest, name = line.split()
-    data = strip((root / "theories" / name).read_text()).encode()
+    data = strip((Path(sys.argv[2]) / "theories" / name).read_text()).encode()
     if sha256(data).hexdigest() != digest:
         raise SystemExit(f"final input differs for {name}")
     (Path("final") / name).write_bytes(data)
@@ -29,13 +34,10 @@ PY
 
 # Fresh standalone input used for the full-timestamp decision review.
 mkdir receipt
-git -C "$root" archive 093c76c12512d3c74effc30a9bebfbbfdf6b6e5d -- \
-    scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C receipt
+python3 -B "$frozen" extract early receipt
 cd receipt
 mkdir baseline
-git -C "$root" archive d0946f416a82a275fd3e89874d7cc686ee64c049 -- theories |
-    tar -xf - -C baseline
+python3 -B "$frozen" extract store baseline
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
 python3 - baseline <<'PY'

@@ -1,7 +1,7 @@
 <!-- HTTP 协议形式化 HF：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1295 -->
-- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选；目前尚未达到。见 [`hf-goals.md`](hf-goals.md)。
+- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选。技术验收与最终整改已完成，见[验收记录](hf-acceptance.md)，HF-M2 由项目负责人作最终批准。目标见 [`hf-goals.md`](hf-goals.md)。
 
 <!-- entry results-main 1300 -->
 - **HTTP 协议形式化 HF-I-A（HF01–HF10）。** HF 把 HTTP 核心协议的规范性语义写成 Rocq 定义，独立于请求走私研究。第一轮把 RFC 9110 的条件请求、范围请求与 200、206、304、412、416 的生成规则合成一个规范关系 `HFProcessing.Processing`，分 MUST 与 SHOULD 两级（另有对缓存义务的宽松读法），保留 RFC 允许的多种行为。由已有定义组合成的参考算法在两级上都可靠（`HFProcessing.exec_recommended`、`HFProcessing.exec_sound`）；上下文良构、基础响应至多一个 Content-Type 时关系非空，且关系不是函数。`Conditional.eval_pre` 的裁决与独立写出的 §13.2.2 双向对应。过程中发现旧定义有四处与 RFC 不符，已在原模块修正。规范关系对 RFC 文字的忠实性由逐条追溯和评审支持，不是定理。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
@@ -83,6 +83,8 @@
 - **HTTP/1.1 接收入口。** [方法无关的定界和连续输入](hf-ingress.md)限定早期 CONNECT 证明的适用范围。另见 [HTTP/1.1 封装](hf-h1-detail.md)与 [HTTP/2 从前言到响应的见证](hf-h2-detail.md)。
 - **HF 来源核对。** [七份 RFC 的位置索引和勘误](hf-trace.md)核对 1305 个关键词位置、742 个章节入口与 36 条勘误的声明。索引不能替代逐项语义审查及独立实现验证。
 - **HTTP/1.1 消息起点与协议切换。** `HFPositions.every_request` 和 `HFPositions.every_response` 从运行证据定位转发消息。`HFCut.client_boundary` 在保留无主输入等条件下给出客户端的切换位置。`HFTunnelLink.through` 把逐跳切换边界与隧道盲转发相接。见[第 8 节](hf-iii-h2-v1.md#8-消息定位与切换)。
+- **HF 最终角色入口。** [入口清单](hf-role-entry.md)对客户端、服务器、代理和网关分别说明合规判定要组合哪些规约、哪些定义只供局部证明、哪些参数由实现选择、哪些条件由外部提供。补写接口的[定向独立复核](hf-final-review.md)以定理连接到原有角色关系。
+- **HTTP/2 负窗口的默认判定。** `HFH2DebtHistory.sender_complies` 在交错的 SETTINGS、WINDOW_UPDATE 与 DATA 上按 RFC 9113 §6.9.2 的严格读法判断发送方。从未负债的零窗口允许空的终结 DATA，负债后恰好回到零仍然禁止，恢复为正后重新允许。宽松读法由 `HFH2FlowHistory.history` 保留。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -216,6 +218,7 @@
 | HTTP 协议形式化 HF-III-H2 第 1 部分 | 持久连接交错、请求头转发和有条件的响应追溯。流式转发见第 2 部分，后续仍需代理 Expect 时序和隧道接续 | [第 6 节](hf-iii-h2-v1.md#6-双连接执行) |
 | HTTP 协议形式化 HF-III-H2 第 2 部分 | 双向正文流式转发和已读来源核对。剩余工作包括消息区间的覆盖、转换契约与中断处理 | [第 7 节](hf-iii-h2-v1.md#7-双向流式转发) |
 | HTTP 协议形式化 HF-III-H2 第 3 部分 | 消息定位与客户端切换边界。已建立隧道接续接口，仍需端到端角色见证和中断覆盖 | [第 8 节](hf-iii-h2-v1.md#8-消息定位与切换) |
+| HTTP 协议形式化 HF 最终整改（HF-F114–HF-F117） | 补写接口的定向复核、负窗口严格判定、四个角色的入口清单、实验输入固定归档。HF-M2 待最终批准 | [`hf-final-review.md`](hf-final-review.md)、[`hf-role-entry.md`](hf-role-entry.md) |
 <!-- entry theorems-lines 3700 -->
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
@@ -699,6 +702,9 @@
 | `HFRelayFlow.resolved` | 引用的读取位置均已存在时，当前状态满足基于实际读取的转发关系 | `live` 路径，各个响应均有相应读取或本地来源 |
 | `HFPositions.every_request`、`HFPositions.every_response`、`HFPositions.read_position` | 每个排队请求及被转发响应都有字节起点，读取位置可回溯到相应输入缓冲区 | 带位置检查的双连接运行 |
 | `HFCut.client_boundary` | 已消费的响应恰好到服务器 HTTP 输出末尾，剩余字节来自新协议 | 请求均已接收为 Took，日志不超过发送数，客户端保留无主输入，服务器已写完且两端已切换 |
+| `HFH2DebtHistory.strict_history`、`HFH2DebtHistory.audit_iff` | 严格的负债历史都满足宽松读法，可执行判定与关系一致 | 活动流集合固定的区间 |
+| `HFH2DebtHistory.complying_data`、`HFH2DebtHistory.negative_silent` | 判为合规的连接日志中，每个 DATA 帧都在没有负债且额度足够时发出 | 起始标记与窗口一致，日志完整 |
+| `HFReviewCompose.hit_verdict`、`HFReviewCompose.raised_midway` | 缓存命中的条件结果与通用裁决一致；推送额度中途增大时可分段接续 | 条件适用；两段之间解码器与承诺历史不变 |
 | `HFTunnelLink.start_bridge`、`HFTunnelLink.through` | 从匹配的切换位置接入隧道，两个方向分别给出来源 | 已建立的匹配握手、协议契约与逐跳切换条件 |
 
 <!-- entry limitations-scope 3600 -->
@@ -773,6 +779,8 @@
 - **HTTP 协议形式化（HF-III-H2 第 0 部分）**：Connection 点名 Host 时，「没有既满足 `HFProxy.FwdReq` 又合法的转发」是 HF 定义推出的不可达性，不是 RFC 规定的；HF 没有证明 RFC 排除了独立重建 Host 的所有方式，「代理自己回应」只是模型的保守处置；Host 的独立来源（代理的配置、网关的目标选择）没有形式化，`HFRole.GwReq` 不表达网关请求中 Host 的来源，因此没有网关为这类请求生成合法请求的见证；RFC 9110 §7.6.1 是否直接禁止把 Host 点名为连接选项，登记为解释决定；`HFInterleave.run` 已接入角色与转发义务，多消息偏移与隧道接续见第 3 部分，仍缺本地响应策略的通用实例化。见 [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)。
 - **HF-R5** 的证明按给定消息和起点成立。第 2 部分的接口不能单独推出所有消息均已对应，第 3 部分提供按日志定位的接口，也没有证明可为任意未完成的上游响应选出合规的完整响应计划。
 - **HF-R6、HF-R7** 已覆盖保留无主输入的客户端切换，以及两跳盲转发。拒绝日志、切换前发送的新协议数据和完整代理握手的可达性仍需独立检查。
+- **HTTP/2 负窗口判定**：只判断已经发生的发送是否合规，不证明每种调度最终都能发完。SETTINGS 增大初始窗口使流窗口变为正数，也算还清负债，RFC 文字只提到 WINDOW_UPDATE，这是解释决定。见[入口清单第 6 节](hf-role-entry.md#6-http2-负窗口的判定口径)。
+- **HF 角色入口清单**：没有把各入口合成一个统一谓词，也没有定理断言某个角色的全部入口可以同时满足。`HFProxy.FwdReq` 与 `HFProcessing.FwdKeeps` 的逐行相等比 RFC 严，合并字段行时按 `HFRelayScope.preserved` 或 `HFField.Combines` 判断。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
@@ -861,3 +869,4 @@
 21. [双连接执行](hf-iii-h2-v1.md#6-双连接执行)：从 `HFInterleaveEx.expect_relay` 的两个 POST 请求头开始，依次读 `HFInterleave.run`、`HFInterleave.sent_downstream` 和 `HFInterleave.read_source`。
 22. [双向流式转发](hf-iii-h2-v1.md#7-双向流式转发)：先对照 `HFRelayFlowEx.before_complete` 和 `HFRelayFlowEx.second_waits`，再读 `HFRelayFlow.copied`、`HFRelayFlow.stream` 与 `HFRelayFlow.resolved`。
 23. [消息定位与切换](hf-iii-h2-v1.md#8-消息定位与切换)：先读 `HFPositions.chain` 和 `HFCutEx.crossed_cut`，再读 `HFTunnelLink.joined`、`HFTunnelLink.bridge` 与 `HFTunnelLinkEx.relay_both`。
+24. [最终角色入口清单](hf-role-entry.md)：实现者先读第 1 节的公共部分，再读自己角色一节。负窗口的判定从 `HFH2DebtHistory.sender_complies` 与 `HFH2DebtHistory.zero_after_debt` 读起。

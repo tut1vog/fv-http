@@ -1,5 +1,7 @@
 # 从角色约束到完整处理路径
 
+每个角色最终必须使用哪些入口，以[最终角色入口清单](hf-role-entry.md)为准。本文说明这些入口怎样衔接。
+
 下列入口按处理顺序组合。带有实现策略参数的证明只约束选定的路径。例如客户端可以通过不同的调度实现关闭义务，判断依据是所有已结束连接上的事件顺序。若用这些路径做合规证明，应同时检查输入事件是否包含所有实际动作。
 
 ## HTTP/1.1
@@ -40,10 +42,10 @@
 ### 独立抽查后的组合要求
 
 * 源站按方法注册信息使用 [registered_processing](../theories/HFCacheAdmission.v)。缓存本地命中时先以 local_hit 绑定同一候选表示和无条件状态，再判断是否求值。对会直接返回 301 或 404 的请求，通配条件不能单独产生 304。参见[条件处理边界](hf-independent-common.md)。
-* 转发队列在接收和发出时都验证最终状态为 200 至 599。解析出三位数不足以许可发送。[HTTP/2 复核](hf-independent-h2.md)另列缩窗后采用 after_reduction 时对空终结帧的处理条件。
+* 转发队列在接收和发出时都验证最终状态为 200 至 599。解析出三位数不足以许可发送。[HTTP/2 复核](hf-independent-h2.md)另列缩窗后对空终结帧的处理条件。默认合规判定使用 [HFH2DebtHistory](../theories/HFH2DebtHistory.v) 的 sender_complies，after_reduction 只适用于一次缩窗后没有新设置的区间。
 * HTTP/3 使用推送前，依次用 [reply 和 fulfilled](../theories/HFH3PushChecked.v) 关联解码字段、额度、承诺历史和推送流。须提供同一连接上的真实历史。对先到的推送流、冲突和取消，见[推送抽查](hf-independent-h3.md)。接受早期数据后须同时检查[普通设置和 QPACK 容量](hf-h3.md)。
 
-[HTTP/2 流量历史](../theories/HFH2FlowHistory.v)的 history 描述一跳、一个发送方向、活动流集合固定期间的成功事件。成员变化时结束区间，保留连接余额和仍然活动的流余额，新流使用当时的初始值。先做帧、流状态、设置有效性和错误处理，再核算成功步骤。balances 将任意交错的窗口增量、设置变化和 DATA 消费归并为连接及单流的净变化。blocked 排除负债时的非空 DATA。空终结帧另见前述解释分支。[四条发送路径复验](../experiments/hf-viii/streams/assessment.md#flow-control-follow-up)采用了不同的补额策略。
+[HTTP/2 流量历史](../theories/HFH2FlowHistory.v)的 history 描述一跳、一个发送方向、活动流集合固定期间的成功事件。成员变化时结束区间，保留连接余额和仍然活动的流余额，新流使用当时的初始值。先做帧、流状态、设置有效性和错误处理，再核算成功步骤。balances 将任意交错的窗口增量、设置变化和 DATA 消费归并为连接及单流的净变化。blocked 排除负债时的非空 DATA。它采用宽松读法，允许负窗口下的空终结帧，因此只用于核算余额。合规判定改用 HFH2DebtHistory 的严格历史，strict_history 证明严格历史都满足这里的 history。[四条发送路径复验](../experiments/hf-viii/streams/assessment.md#flow-control-follow-up)采用了不同的补额策略。
 
 ### 目标来源与字段清理
 

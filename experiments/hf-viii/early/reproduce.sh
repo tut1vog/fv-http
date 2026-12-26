@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
+frozen=$PWD/experiments/hf-viii/frozen/freeze.py
 work=$(mktemp -d)
 echo "Reproduction directory $work"
-git archive 093c76c12512d3c74effc30a9bebfbbfdf6b6e5d -- \
-    scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C "$work"
+python3 -B "$frozen" extract early "$work"
 cd "$work"
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec

@@ -1,6 +1,6 @@
 # HF 独立抽查记录 · RFC 9110 与 RFC 9111
 
-抽查以 RFC Editor 发布的 [9110 XML](https://www.rfc-editor.org/rfc/rfc9110.xml) 和 [9111 XML](https://www.rfc-editor.org/rfc/rfc9111.xml) 为准。先读规则及例外，再沿 Rocq 定义检查调用方能取到哪些结果。以下保留修正前的判断。审查者随后编写了补充接口，因此对新代码的验证属于自检。范围限于下列路径，未逐条复核两个 RFC，也没有运行具体缓存实现。
+抽查以 RFC Editor 发布的 [9110 XML](https://www.rfc-editor.org/rfc/rfc9110.xml) 和 [9111 XML](https://www.rfc-editor.org/rfc/rfc9111.xml) 为准。先读规则及例外，再沿 Rocq 定义检查调用方能取到哪些结果。以下保留修正前的判断。审查者随后编写了补充接口，因此对新代码的验证当时属于自检，后来已由他人[定向复核](hf-final-review.md)。范围限于下列路径，未逐条复核两个 RFC，也没有运行具体缓存实现。
 
 ## 修正前发现
 
