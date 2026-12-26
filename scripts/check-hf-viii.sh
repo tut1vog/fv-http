@@ -14,3 +14,5 @@ python3 -B -m unittest test_exchange
 python3 -B test_assess.py
 cd ../qpack
 python3 -B -m unittest discover -s .
+cd ../hpack
+python3 -B -m unittest discover -s .

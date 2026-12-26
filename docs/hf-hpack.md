@@ -23,3 +23,9 @@ may_use 和 conceal 是可选的发送策略。前者按动态表条目的来源
 ## 连接上的压缩状态
 
 [HFH2Compression](../theories/HFH2Compression.v) 把 SETTINGS 确认队列与接收方向的 HPACK 上下文放在同一状态。invariant 检查解码上限与已确认设置一致。first_after_ack 证明收缩后若表容量超限，下一次成功解码必须以足够小的更新开始。received_unlimited 只对有限资源策略已成功接收的结果作比较。transmit 约束对应收发双方的上下文。
+
+## 两次字段块之间的逐出
+
+[HFHpackReplay](../theories/HFHpackReplay.v) 的 choices 记录确认设置和本地容量选择。每次选择必须处在当时的上限内。该发送策略只在实际容量变化时记一条记录。即使下次发送前上限恢复，逐出的条目也不会恢复。same_eviction 证明对任意容量序列，逐次调整和只应用 scheduled 给出的信号留下完全相同的表。peer_state 证明接收端在有限限额下成功解码后，最终表等于按发送者的全部容量变化和字段插入次序得到的表。synchronized 将这个结论应用于实际选择历史。
+
+send 是可用的发送策略，不能把它当作接收器验证发送者未公开历史的条件。对冗余的前导更新仍用 receive 的约束。[独立双端实验](../experiments/hf-viii/hpack/README.md)复验了连续设置和表项保留。

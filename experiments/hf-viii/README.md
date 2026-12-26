@@ -60,3 +60,5 @@ python3 -B experiments/hf-viii/test_review.py -v
 [经典 CONNECT 实验](handoff/README.md)分别验证成功切换、拒绝时继续 HTTP 处理与隧道双向传送。
 
 [QPACK 双端实验](qpack/README.md)覆盖独立的动态编码、解码、分片反馈与重排。
+
+[HPACK 双端实验](hpack/README.md)复验动态表容量变化，并与 QPACK 进行逐字段转码。

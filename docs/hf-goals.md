@@ -84,3 +84,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [经典 CONNECT 实验](../experiments/hf-viii/handoff/README.md)发现并复验了跨版本长度语义、分块拒绝和切换前字节归属问题。
 
 [QPACK 实验](../experiments/hf-viii/qpack/README.md)补充了指令流分片和标记交付规约，并复验双端重排。
+
+[HPACK 双端实验](../experiments/hf-viii/hpack/README.md)复核多次调整容量的逐出语义和两种压缩格式间的标记保留。

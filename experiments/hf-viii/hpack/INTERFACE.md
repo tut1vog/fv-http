@@ -1,0 +1,9 @@
+# Independent HPACK direction
+
+Implementers may read only this interface, the supplied anonymous Rocq sources and their own new files. No external texts, other project files, network or HTTP/compression libraries. Use Python 3 bytes and standard data structures. Transcribe data from the theories where needed. Write encoder.py or decoder.py, optional role-prefixed helpers and role-notes.md here. Record sources, choices, limits and unresolved questions. Do not guess silently.
+
+One direction per pair of instances. Encoder() and Decoder() start at HTTP/2 defaults. Both have settings(maximum) called at the same synchronization point after a table-size setting takes effect, in order. Zero or multiple changes may occur between blocks. The harness supplies legal setting values. In addition Encoder.resize(n) selects an actual size in range, possibly several times between blocks. The encoder should initially use the default and follow settings at their maximum until explicitly resized. After a resize, settings changes may clamp the selected size. No other operations between fragments.
+
+Encoder.encode(fields) returns one complete compressed block as bytes. Exercise dynamic indexing of fitting unfamiliar unmarked fields and indexed reuse when safe. Decoder.feed(fragment, final) takes bytes, returns None until final=True, then returns the complete ordered list. Empty fragments are possible. Each field is (name_bytes, value_bytes, never_index_bool). Preserve true marks through re-encoding. Decoder must accept all legal representations within its documented implementation limits, independent of encoder choices. Validate compression only. On compression failure raise ValueError with the HTTP/2 error code as an integer, at or before the final call. No reuse after failure.
+
+The independent evaluator reads the original standards and interface. Keep implementation goals and protocol requirements distinct. No actual transport.

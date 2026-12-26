@@ -17,10 +17,10 @@ source	kind	declarations
 7541:3.2-L467#1	MUST	HFHpack.parse,HFHpack.apply_field
 7541:section-4	section	HFHpackTable.fit
 7541:section-4.1	section	HFHpackTable.cost
-7541:section-4.2	section	HFHpackTable.scheduled,HFHpack.required_shrink
-7541:4.2-L535#1	MUST	HFHpack.encode,HFHpackTable.scheduled
+7541:section-4.2	section	HFHpackTable.scheduled,HFHpack.required_shrink,HFHpackReplay.send,HFHpackReplay.synchronized
+7541:4.2-L535#1	MUST	HFHpack.encode,HFHpackTable.scheduled,HFHpackReplay.choices_valid
 7541:4.2-L540#1	MUST	HFHpack.parse,HFHpack.late_change
-7541:4.2-L547#1	MUST	HFHpackTable.minimum_signalled,HFHpackTable.final_signalled,HFHpackTable.at_most_two
+7541:4.2-L547#1	MUST	HFHpackTable.minimum_signalled,HFHpackTable.final_signalled,HFHpackTable.at_most_two,HFHpackReplay.same_eviction,HFHpackReplay.peer_state
 7541:section-4.3	section	HFHpackTable.oldest_first
 7541:section-4.4	section	HFHpackTable.insert,HFHpackTable.oversize_clears
 7541:section-5	section	HFHpackWire.integer,HFHpackWire.literal
