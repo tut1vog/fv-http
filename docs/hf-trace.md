@@ -1,0 +1,47 @@
+# HF 规范索引与跨版本核对
+
+[验收标准](hf-goals.md)要求逐项复核语义。这里的数字统计来源位置，不能当成合规率。原有阶段报告仍保留各自的结论。
+
+## 从原文定位到声明
+
+[来源清单](../evidence/hf/inventory.tsv)覆盖 [RFC 7541](https://www.rfc-editor.org/rfc/rfc7541.txt)、[9110](https://www.rfc-editor.org/rfc/rfc9110.xml)、[9111](https://www.rfc-editor.org/rfc/rfc9111.xml)、[9112](https://www.rfc-editor.org/rfc/rfc9112.xml)、[9113](https://www.rfc-editor.org/rfc/rfc9113.xml)、[9114](https://www.rfc-editor.org/rfc/rfc9114.xml)、[9204](https://www.rfc-editor.org/rfc/rfc9204.xml) 和 [RFC Editor 勘误快照](https://www.rfc-editor.org/errata.json)。在独立实现实验中，这些原文和链接只供规约维护者及评价方使用。
+
+- XML 锚点是父元素的 pn，井号后为其中直接子元素 bcp14 的序号，从 1 开始。7541 使用节号、原始文本行号和行内序号，换页符不另起一行。
+- 76 个术语表用例单列。其余 1305 个关键词位置可能包含引文、多个义务或同一要求的重复。787 个节位置供复核语法、表格、无关键词的约束、示例和附录。节和关键词可以重叠。
+- 36 条勘误中有 13 条 Verified、6 条 Held for Document Update、1 条 Reported、16 条 Rejected。保留被拒条目以备追溯，不能直接把建议改文当成协议要求。
+- [声明映射](../evidence/hf/links.tsv)只表示可以从该处开始核对。首批 46 个位置涉及缓存、请求控制数据和 GOAWAY。其余 2082 个位置尚未在新索引中关联，包括已经有旧报告的条目。不得据此推断尚缺 2082 项义务，也不能把已有映射自动标成完成。
+- 还须逐节拆出角色、条件、时序、错误作用域及例外，复核外部依赖和旧追溯表。漏标的规范用语或跨行的文本关键词可能逃过扫描。离线检查仅验证清单摘要、键唯一、类别一致和声明存在。声明含义及适用范围由独立审查核实。
+
+### 复现
+
+运行 `python3 scripts/hf-trace.py` 可离线检查。用以下命令比对原始快照。任一 RFC 或相关勘误记录变动都会导致比对失败。先审阅差异，再用同一命令加 `--write` 更新清单和[摘要](../evidence/hf/sources.sha256)，逐项检查旧映射有无偏移。勘误摘要取排序键后的单条 JSON 记录，其他 RFC 的勘误变化不影响本检查。
+
+```sh
+sources=$(mktemp -d)
+for name in rfc7541.txt rfc9110.xml rfc9111.xml rfc9112.xml rfc9113.xml rfc9114.xml rfc9204.xml
+do
+  curl -fsSL "https://www.rfc-editor.org/rfc/$name" -o "$sources/$name"
+done
+curl -fsSL https://www.rfc-editor.org/errata.json -o "$sources/errata.json"
+python3 scripts/hf-trace.py --sources "$sources"
+```
+
+## 已接入的语义与前提
+
+### 缓存
+
+[HFCacheStorage](../theories/HFCacheStorage.v) 按[请求 no-store](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.1.5)、[响应 no-store](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5) 和 [must-understand](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.3)区分如下行为。
+
+1. 两类缓存都要逐份检查当前请求和新响应的所有片段。请求指令不追溯清除已经用于命中的旧条目。生效的响应指令还排除用该响应满足其他请求。
+2. 禁止有意写入非易失介质。转发后仍在内存中的每一份副本都要尽快尽力移除。环境须完整列举副本、转发时刻和实际尝试，给出当时资源调度下何时可尽快尝试。没有尝试会违反约束，无法从义务推出物理擦除成功。
+3. 发送端建议成对给出两个响应指令。接收端实现 must-understand 且理解并遵守对应状态的缓存规则时，通常忽略响应 no-store。偏离建议须有适用理由并理解后果。请求指令独立生效。普通选择连接到 Cache.may_store，额外选择由 disposition 表达。缓存准入、命中、内存及 I/O 事件尚待接成完整运行。
+
+### 请求与转换
+
+[HFWebTarget](../theories/HFWebTarget.v) 对照 [HTTP/2 §8.3.1](https://www.rfc-editor.org/rfc/rfc9113.html#section-8.3.1)、[HTTP/3 §4.3.1](https://www.rfc-editor.org/rfc/rfc9114.html#section-4.3.1) 和 [EID 7014](https://www.rfc-editor.org/errata/eid7014)。普通 HTTP(S) 路径使用 absolute-path 加可选查询，允许连续斜线，校验百分号编码。无路径且无查询时 OPTIONS 使用星号，其余普通方法使用斜线。经典 CONNECT 单独检查省略字段。未处理其他方案、扩展 CONNECT、缺省路径带查询的生成。
+
+归一化函数由调用者根据 URI 方案提供，源服务器有自己的比较选择。HTTP/2 的目标选择、服务器遇到冲突时的建议、代理保留 Host 的许可和重新生成时的替换义务分开检查。HTTP/3 对必需授权信息的方案校验字段存在性、非空及双字段同值。translated_target 在不改变目标且目标自身无 authority 的前提下证明 HTTP/1.1 目标检查及有效 authority。输入是已解码的字段投影，仍须接上完整字段顺序、重复检查、压缩和消息运行。
+
+### HTTP/3 关闭
+
+[HFGoaway](../theories/HFGoaway.v) 对照 [§5.2](https://www.rfc-editor.org/rfc/rfc9114.html#section-5.2)、[§7.2.6](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.6) 和 [EID 7780](https://www.rfc-editor.org/errata/eid7780)。两个接收角色都检查控制流位置。客户端检查请求流编号，服务器接收推送编号。每个方向分别维护最新上界，允许相等或下降，达到上界即拒绝。收到后停止新请求或新推送承诺。显式取消建议适用于当时及后续到达的被拒绝项。输入已完成 QUIC 整数解码，尚须把这些判断接到帧流、传输取消和连接终止事件。

@@ -1,0 +1,47 @@
+source	kind	declarations
+9111:section-5.2.1.5-1#1	MUST NOT	HFCacheStorage.fragment,HFCacheStorage.ordinary_admission,HFCacheStorage.prior_unaffected
+9111:section-5.2.1.5-1#2	MUST NOT	HFCacheStorage.respectful,HFCacheStorage.any_part
+9111:section-5.2.1.5-1#3	MUST	HFCacheStorage.respectful,HFCacheStorage.missing_attempt
+9111:section-5.2.2.3-2#1	SHOULD	HFCacheStorage.paired
+9111:section-5.2.2.3-2#2	SHOULD	HFCacheStorage.disposition,HFCacheStorage.normal_choice,HFCacheStorage.justified_stricter
+9111:section-5.2.2.5-1#1	MUST NOT	HFCacheStorage.fragment,HFCacheStorage.ordinary_admission
+9111:section-5.2.2.5-1#2	MUST NOT	HFCacheStorage.response_reuse
+9111:section-5.2.2.5-2#1	MUST NOT	HFCacheStorage.respectful,HFCacheStorage.any_part
+9111:section-5.2.2.5-2#2	MUST	HFCacheStorage.respectful,HFCacheStorage.missing_attempt
+9113:section-8.3.1-2.3.1#1	MUST NOT	HFWebTarget.authority_wins
+9113:section-8.3.1-2.3.2#1	MUST	HFWebTarget.h2_direct
+9113:section-8.3.1-2.3.2#2	MUST NOT	HFWebTarget.h2_direct
+9113:section-8.3.1-2.3.3#1	MUST NOT	HFWebTarget.h2_direct
+9113:section-8.3.1-2.3.3#2	SHOULD	HFWebTarget.h2_server,HFWebTarget.proxy_mismatch
+9113:section-8.3.1-2.3.3#3	MUST	HFWebTarget.h2_server
+9113:section-8.3.1-2.3.4#1	MUST	HFWebTarget.h2_forward
+9113:section-8.3.1-2.3.4#2	MUST NOT	HFWebTarget.h2_forward
+9113:section-8.3.1-2.3.5#1	MUST	HFWebTarget.h2_generate_host,HFWebTarget.translated_target
+9113:section-8.3.1-2.3.6#1	MAY	HFWebTarget.retain_or_drop
+9113:section-8.3.1-2.3.8#1	MUST NOT	HFWebTarget.web_authority,HFWebTarget.no_userinfo
+9113:section-8.3.1-2.4.2#1	MUST NOT	HFWebTarget.path_nonempty
+9113:section-8.3.1-2.4.2#2	MUST	HFWebTarget.pathless,HFWebTarget.pathless_valid
+9113:section-8.3.1-2.4.3.1#1	MUST	HFWebTarget.options_star
+9113:section-8.3.1-3#1	MUST	HFWebTarget.web_control,HFWebTarget.one_path,HFWebTarget.connect_omits
+9114:section-4.3.1-2.10.1#1	MUST NOT	HFWebTarget.web_authority,HFWebTarget.no_userinfo
+9114:section-4.3.1-2.12.1#1	MUST	HFWebTarget.h3_from_method_form,HFWebTarget.method_form_host
+9114:section-4.3.1-2.12.1#2	SHOULD	HFWebTarget.h3_direct
+9114:section-4.3.1-2.12.1#3	MUST	HFWebTarget.h3_to_h1,HFWebTarget.h3_host_copy
+9114:section-4.3.1-2.16.1#1	MUST NOT	HFWebTarget.path_nonempty
+9114:section-4.3.1-2.16.1#2	MUST	HFWebTarget.pathless,HFWebTarget.pathless_valid
+9114:section-4.3.1-3#1	MUST	HFWebTarget.web_control,HFWebTarget.one_path,HFWebTarget.connect_omits
+9114:section-4.3.1-4#1	MUST	HFWebTarget.h3_required
+9114:section-4.3.1-4#2	MUST NOT	HFWebTarget.h3_required
+9114:section-4.3.1-4#3	MUST	HFWebTarget.h3_conflict
+9114:section-4.3.1-4#4	MUST NOT	HFWebTarget.h3_optional_absent
+9114:section-5.2-1#1	MAY	HFGoaway.zero_allowed,HFGoaway.none_processed
+9114:section-5.2-2#1	SHOULD	HFGoaway.cancellation
+9114:section-5.2-2#2	SHOULD	HFGoaway.cancellation
+9114:section-5.2-3#1	MUST NOT	HFGoaway.no_new_requests_or_promises
+9114:section-5.2-7#1	MAY	HFGoaway.repeated_then_lower
+9114:section-5.2-7#2	MUST NOT	HFGoaway.send,HFGoaway.sender_accepted,HFGoaway.all_previous
+9114:section-5.2-7#3	MUST	HFGoaway.increased
+9114:section-7.2.6-3#1	MUST	HFGoaway.wrong_stream
+9114:section-7.2.6-5#1	MUST	HFGoaway.off_control
+9114:EID7014	erratum Verified Technical 4.3.1	HFWebTarget.web_path,HFWebTarget.double_slash
+9114:EID7780	erratum Verified Technical 7.2.6	HFGoaway.off_control

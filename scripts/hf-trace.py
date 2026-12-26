@@ -1,0 +1,127 @@
+"""Inventory RFC sources without treating keyword counting as semantic review."""
+import argparse
+import collections
+import hashlib
+import json
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "evidence/hf"
+FAMILIES = {"7541": "HPACK", "9110": "Semantics", "9111": "Cache",
+            "9112": "H1", "9113": "H2", "9114": "H3", "9204": "QPACK"}
+WORD = re.compile(r"\b(?:MUST NOT|SHOULD NOT|SHALL NOT|NOT RECOMMENDED|"
+                  r"MUST|SHOULD|SHALL|REQUIRED|RECOMMENDED|MAY|OPTIONAL)\b")
+HEADING = re.compile(r"^(?:Appendix )?((?:\d+|[A-Z])(?:\.\d+)*)\.  ")
+
+
+def xml_items(data):
+    root = ET.fromstring(data)
+    count = 0
+    for node in root.iter():
+        if node.tag == "section":
+            yield node.attrib["pn"], "section"
+        for i, mark in enumerate(node.findall("bcp14"), 1):
+            count += 1
+            if not WORD.fullmatch(mark.text):
+                raise ValueError(mark.text)
+            kind = "term" if "The key words" in "".join(node.itertext()) else mark.text
+            yield f'{node.attrib["pn"]}#{i}', kind
+    if count != len(list(root.iter("bcp14"))):
+        raise ValueError("unlocated XML keyword")
+
+
+def text_items(data):
+    section = None
+    for n, line in enumerate(data.decode().split("\n"), 1):
+        heading = HEADING.match(line)
+        if heading:
+            section = heading[1]
+            yield "section-" + section, "section"
+        for i, match in enumerate(WORD.finditer(line), 1):
+            if not section:
+                raise ValueError("unlocated text keyword")
+            yield f"{section}-L{n}#{i}", "term" if section == "1.2" else match[0]
+
+
+def inventory(folder):
+    pins = []
+    rows = []
+    for number, family in FAMILIES.items():
+        name = "rfc" + number + (".txt" if number == "7541" else ".xml")
+        data = (folder / name).read_bytes()
+        pins.append(hashlib.sha256(data).hexdigest() + "  " + name)
+        items = text_items if number == "7541" else xml_items
+        for key, kind in items(data):
+            rows.append((number + ":" + key, family, kind))
+    for e in sorted(json.loads((folder / "errata.json").read_bytes()),
+                    key=lambda e: int(e["errata_id"])):
+        n = e["doc-id"].removeprefix("RFC")
+        if n not in FAMILIES:
+            continue
+        key = n + ":EID" + e["errata_id"]
+        digest = hashlib.sha256(json.dumps(e, sort_keys=True).encode()).hexdigest()
+        pins.append(digest + "  " + key)
+        kind = " ".join(("erratum", e["errata_status_code"], e["errata_type_code"],
+                         " ".join((e["section"] or "-").split()) or "-"))
+        rows.append((key, FAMILIES[n], kind))
+    index = "source\tfamily\tkind\n" + "".join("\t".join(row) + "\n" for row in rows)
+    pins.append(hashlib.sha256(index.encode()).hexdigest() + "  inventory.tsv")
+    return {"sources.sha256": "\n".join(pins) + "\n",
+            "inventory.tsv": index}
+
+
+def validate():
+    checksum = hashlib.sha256((BASE / "inventory.tsv").read_bytes()).hexdigest()
+    if (BASE / "sources.sha256").read_text().splitlines()[-1] != checksum + "  inventory.tsv":
+        raise ValueError("inventory differs from source extraction")
+    ids = {}
+    totals = collections.Counter()
+    for line in (BASE / "inventory.tsv").read_text().splitlines()[1:]:
+        key, family, kind = line.split("\t")
+        n, anchor = key.split(":")
+        if not anchor or family != FAMILIES[n] or key in ids:
+            raise ValueError(key)
+        ids[key] = kind
+        category = kind.split()[0] if not WORD.fullmatch(kind) else "keyword"
+        if category not in ("keyword", "term", "section", "erratum"):
+            raise ValueError(kind)
+        totals[category] += 1
+    reviewed = set()
+    for line in (BASE / "links.tsv").read_text().splitlines()[1:]:
+        key, expected, names = line.split("\t")
+        if key in reviewed or ids[key] != expected or expected == "term":
+            raise ValueError(key)
+        reviewed.add(key)
+        for name in names.split(","):
+            module, ident = name.split(".")
+            if not re.fullmatch(r"HF\w+", module) or not re.fullmatch(r"\w+", ident):
+                raise ValueError(name)
+            src = (ROOT / "theories" / (module + ".v")).read_text()
+            if not re.search(r"^(?:Definition|Theorem|Lemma|Record|Inductive|Example) "
+                             + ident + r"\b", src, re.M):
+                raise ValueError("missing declaration " + name)
+    print(dict(totals), "linked:", len(reviewed),
+          "unlinked (excluding terminology):", len(ids) - totals["term"] - len(reviewed))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", type=Path, help="verify against downloaded originals")
+    parser.add_argument("--write", action="store_true", help="refresh after source review")
+    args = parser.parse_args()
+    if args.write and not args.sources:
+        parser.error("--write requires --sources")
+    if args.sources:
+        for filename, data in inventory(args.sources).items():
+            path = BASE / filename
+            if args.write:
+                path.write_text(data)
+            elif path.read_text() != data:
+                parser.error("source drift: " + filename)
+    validate()
+
+
+if __name__ == "__main__":
+    main()
