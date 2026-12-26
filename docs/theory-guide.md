@@ -599,6 +599,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 25. [`sd-ii-p-ii.md`](sd-ii-p-ii.md)：SD-II-P-II 报告。第 1 节是逐项结果，第 3 节是差异来源，第 4 节是 47 项的累计。
 26. [`sd-ii-p-iii.md`](sd-ii-p-iii.md)：SD-II-P-III 汇总报告。第 1 节是 47 项的三版本比较，第 2 节解释版本变化，第 3 节审查 17 个定义层面单元，第 4 节是方向建议。
 27. [`sd-ii-q-i.md`](sd-ii-q-i.md)：SD-II-Q-I 报告（请求边界单元的严格历史对应）。开头是方法与五个问题，第 1 节是九项结果，第 2 节是逐项审查，第 3 节是更新后的统计。非空性从 `theories/QHist.v` 的 `start_inside_inhabited`、`straddles_inhabited` 读起。
+28. [`sd-ii-q-ii.md`](sd-ii-q-ii.md)：SD-II-Q-II 报告。开头是方法与五个问题，第 1 节是八项结果，第 2 节是逐项审查，第 3 节是 SD-II-Q 的总表。非空成员从 `theories/QHist2.v` 的 `content_inhabited`、`cross_group_inhabited` 读起。
+29. [`sd-ii-r-v1.md`](sd-ii-r-v1.md)：SD-II-R 第一轮报告。第 0 节是五个问题，第 1 节是 47 项的协议层范围复核，第 3 节是候选与单连接等价，第 4 节是正常行为与过弱检查，第 5 节是九个代表性现象，第 7 节是裁决，第 9 节是交叉评审第四节的五个单元与三个问题，第 10 节是第二次评审整改（F152–F157）。整改后的候选从 `theories/RHccI.v` 的 `HCCI`、`hcci_local`、`resp_conflict` 读起。定理从 `theories/RHcc.v` 的 `HCC`、`hcc_local` 读起，见证在 `theories/RHccEx.v`。
+30. [`sd-ii-r-v2.md`](sd-ii-r-v2.md)：SD-II-R 第二轮报告。第 0 节是五个问题，第 2 节是两跳历史与结果 B，第 3 节是正常行为与过弱检查，第 4 节是八个历史单元，第 5 节是裁决。定理从 `theories/RHop2.v` 的 `HCC2`、`hcc2_local`、`hcc2_e2e` 读起，见证在 `theories/RHop2Ex.v`。
 <!-- END entry guide-paths -->
 
 
