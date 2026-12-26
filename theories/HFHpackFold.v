@@ -4,70 +4,6 @@ From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes HFHpackWire HFHpackTable HFHpack HFHpackLimits.
 Import ListNotations.
 
-Section Consumer.
-Context {A : Type}.
-Variable consume : A -> marked -> A.
-
-(** [first] is the first capacity update, if any. Incremental updates
-    to the table and application state occur in wire order. *)
-Fixpoint fold_block fuel p maximum (start : bool) first t x (acc : A)
-    : option (table * option N * A) :=
-  match x, fuel with
-  | [], _ => Some (t,first,acc)
-  | _, 0 => None
-  | h::tail, S n =>
-    if update h then
-      if start then
-        match integer (size_bound p) 5 x with
-        | Some (k,y) =>
-            if N.leb k maximum then
-              fold_block n p maximum true
-                (match first with None => Some k | Some a => Some a end)
-                (resize k t) y acc
-            else None
-        | None => None end
-      else None
-    else match read_field p t h tail with
-         | Some (f,y) => fold_block n p maximum false first
-             (apply_field f t) y (consume acc f)
-         | None => None end
-  end.
-
-Definition summarize first acc r :=
-  (final r, match first with Some k => Some k | None => hd_error (changes r) end,
-   fold_left consume (fields r) acc).
-
-Theorem fold_parse fuel p maximum : forall start first t x acc,
-  fold_block fuel p maximum start first t x acc =
-  option_map (summarize first acc) (parse fuel p maximum start t x).
-Proof.
-  induction fuel as [|n IH]; intros s f t [|h xs] a;
-    try (destruct f; reflexivity).
-  cbn [fold_block parse]. destruct (update h).
-  - destruct s; [|reflexivity].
-    destruct (integer _ _ _) as [[k y]|]; [|reflexivity].
-    destruct (N.leb _ _); [|reflexivity]. rewrite IH.
-    destruct (parse _ _ _ _ _ _); destruct f; reflexivity.
-  - destruct (read_field _ _ _ _) as [[m y]|]; [|reflexivity].
-    rewrite IH. destruct (parse _ _ _ _ _ _); reflexivity.
-Qed.
-
-Definition read p c x acc :=
-  match fold_block (length x) p (ceiling c) true None (current c) x acc with
-  | Some (t,k,a) =>
-    if obeys c (match k with Some n => [n] | None => [] end)
-    then Some (Context t (ceiling c) (ceiling c),a) else None
-  | None => None end.
-
-Theorem same_result p c x acc :
-  read p c x acc =
-  option_map (fun r => (next c r, fold_left consume (fields r) acc)) (receive p c x).
-Proof.
-  unfold read, receive. rewrite fold_parse.
-  destruct (parse _ _ _ _ _ _) as [[t [|k ks] fs]|]; [| |reflexivity]; unfold obeys; destruct (N.ltb _ _); cbn; try destruct (N.leb _ _); reflexivity.
-Qed.
-End Consumer.
-
 (** Bound the work spent on a single integer before decoding its value.
     [cut] checks at most the configured number of encoded octets. *)
 Fixpoint cut fuel (x : bytes) :=
@@ -115,6 +51,126 @@ Proof.
   cbn [permitted_prefix]. destruct (N.eqb _ _); [|reflexivity].
   rewrite (proj2 (cut_complete _ _ _ _ _ R f) ltac:(cbn [length] in B; apply rest_shorter in R; lia)). reflexivity.
 Qed.
+
+
+(** Keep unlimited configurations as mathematical models. A deployed
+    [bounded] policy takes the guarded branch for all four uses. *)
+Definition guarded l w x :=
+  match value_limit l, byte_limit l with
+  | Some n, Some k => checked_integer n k w x
+  | _,_ => integer l w x end.
+Lemma guarded_exact l w x : guarded l w x = integer l w x.
+Proof. destruct l as [[n|] [k|]]; try reflexivity. apply precheck_exact. Qed.
+
+Definition guarded_literal p (prefix : nat) (x : bytes) :=
+  match x, guarded p prefix x with
+  | h :: _, Some (n,rest) =>
+      if N.leb n (N.of_nat (length rest)) then
+        let encoded := firstn (N.to_nat n) rest in
+        match (if flag h (N.of_nat prefix) then huffman encoded else Some encoded) with
+        | Some v => Some (v,skipn (N.to_nat n) rest)
+        | None => None end
+      else None
+  | _,_ => None
+  end.
+Definition guarded_name p t width x :=
+  match guarded (index_bound p) width x with
+  | Some (N0,y) => guarded_literal (name_bound p) 7 y
+  | Some (i,y) => option_map (fun f => (fst f,y)) (lookup t i)
+  | None => None
+  end.
+Definition guarded_field p t h tail : option (marked * bytes) :=
+  let x := h :: tail in
+  if flag h 7 then
+    match guarded (index_bound p) 7 x with
+    | Some (i,y) => option_map (fun f => ((f,Indexed),y)) (lookup t i)
+    | None => None end
+  else
+    let inc := flag h 6 in
+    match guarded_name p t (if inc then 6 else 4) x with
+    | Some (k,y) =>
+        option_map (fun v => (((k,fst v),if inc then Incremental
+                   else if flag h 4 then Never else Without),snd v))
+                   (guarded_literal (value_bound p) 7 y)
+    | None => None end.
+
+Lemma guarded_literal_exact l w x : guarded_literal l w x = literal l w x.
+Proof. unfold guarded_literal,literal. destruct x; [reflexivity|]. now rewrite guarded_exact. Qed.
+Lemma guarded_name_exact p t w x : guarded_name p t w x = name p t w x.
+Proof.
+  unfold guarded_name,name. rewrite guarded_exact.
+  destruct (integer _ _ _) as [[[|i] y]|]; try reflexivity. apply guarded_literal_exact.
+Qed.
+Lemma guarded_field_exact p t h xs : guarded_field p t h xs = read_field p t h xs.
+Proof.
+  unfold guarded_field,read_field. cbv zeta. rewrite guarded_exact,guarded_name_exact.
+  destruct (flag h 7); [reflexivity|]. destruct (name _ _ _ _) as [[k y]|]; [|reflexivity].
+  now rewrite guarded_literal_exact.
+Qed.
+
+Section Consumer.
+Context {A : Type}.
+Variable consume : A -> marked -> A.
+
+(** [first] is the first capacity update, if any. Incremental updates
+    to the table and application state occur in wire order. *)
+Fixpoint fold_block fuel p maximum (start : bool) first t x (acc : A)
+    : option (table * option N * A) :=
+  match x, fuel with
+  | [], _ => Some (t,first,acc)
+  | _, 0 => None
+  | h::tail, S n =>
+    if update h then
+      if start then
+        match guarded (size_bound p) 5 x with
+        | Some (k,y) =>
+            if N.leb k maximum then
+              fold_block n p maximum true
+                (match first with None => Some k | Some a => Some a end)
+                (resize k t) y acc
+            else None
+        | None => None end
+      else None
+    else match guarded_field p t h tail with
+         | Some (f,y) => fold_block n p maximum false first
+             (apply_field f t) y (consume acc f)
+         | None => None end
+  end.
+
+Definition summarize first acc r :=
+  (final r, match first with Some k => Some k | None => hd_error (changes r) end,
+   fold_left consume (fields r) acc).
+
+Theorem fold_parse fuel p maximum : forall start first t x acc,
+  fold_block fuel p maximum start first t x acc =
+  option_map (summarize first acc) (parse fuel p maximum start t x).
+Proof.
+  induction fuel as [|n IH]; intros s f t [|h xs] a;
+    try (destruct f; reflexivity).
+  cbn [fold_block parse]. destruct (update h).
+  - destruct s; [|reflexivity].
+    rewrite guarded_exact. destruct (integer _ _ _) as [[k y]|]; [|reflexivity].
+    destruct (N.leb _ _); [|reflexivity]. rewrite IH.
+    destruct (parse _ _ _ _ _ _); destruct f; reflexivity.
+  - rewrite guarded_field_exact. destruct (read_field _ _ _ _) as [[m y]|]; [|reflexivity].
+    rewrite IH. destruct (parse _ _ _ _ _ _); reflexivity.
+Qed.
+
+Definition read p c x acc :=
+  match fold_block (length x) p (ceiling c) true None (current c) x acc with
+  | Some (t,k,a) =>
+    if obeys c (match k with Some n => [n] | None => [] end)
+    then Some (Context t (ceiling c) (ceiling c),a) else None
+  | None => None end.
+
+Theorem same_result p c x acc :
+  read p c x acc =
+  option_map (fun r => (next c r, fold_left consume (fields r) acc)) (receive p c x).
+Proof.
+  unfold read, receive. rewrite fold_parse.
+  destruct (parse _ _ _ _ _ _) as [[t [|k ks] fs]|]; [| |reflexivity]; unfold obeys; destruct (N.ltb _ _); cbn; try destruct (N.leb _ _); reflexivity.
+Qed.
+End Consumer.
 
 Definition append_one (seen : list marked) f := seen ++ [f].
 Lemma append_many fs seen : fold_left append_one fs seen = seen ++ fs.

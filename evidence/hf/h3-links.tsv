@@ -1,5 +1,5 @@
 source	kind	declarations
-9114:section-4.1	section	HFH3Lifecycle.exchange,HFH3Frames.scan,HFH3Examples.paired_exchange,HFH3Audit.paired,HFH3Audit.same_carrier,HFH3Audit.one_response
+9114:section-4.1	section	HFH3Lifecycle.exchange,HFH3Frames.scan,HFH3Examples.paired_exchange,HFH3Audit.paired,HFH3Audit.same_carrier,HFH3Audit.one_response,HFH3Delivery.processed,HFH3Delivery.blocked,HFH3Delivery.consume,HFH3Delivery.cancelled,HFH3Delivery.prior
 9114:section-4.1-1#1	MUST	HFH3Lifecycle.exchange,HFH3Lifecycle.exchange_method,HFH3Frames.single_request,HFH3Frames.second_request
 9114:section-4.1-3#1	MUST	HFH3Frames.second_message,HFH3Frames.second_request,HFH3Frames.second_response
 9114:section-4.1-7#1	MUST	HFH3Lifecycle.detected,HFH3Lifecycle.after_trailer_error,HFH3Frames.no_data_before_headers
@@ -46,7 +46,7 @@ source	kind	declarations
 9114:section-4.2.1	section	HFH3Lifecycle.ready,HFH3Lifecycle.blocked,HFH3Fields.cookie_export
 9114:section-4.2.1-2#1	MAY	HFH3Fields.cookie_split,HFH3Fields.split_possible
 9114:section-4.2.1-2#2	MUST	HFH3Fields.external_combines,HFH3Fields.cookie_delimiter
-9114:section-4.2.2	section	HFH3Fields.exceeds,HFH3Fields.check_limit
+9114:section-4.2.2	section	HFH3Fields.exceeds,HFH3Fields.check_limit,HFH3AuditControl.advertise
 9114:section-4.2.2-1#1	MAY	HFH3Fields.check_limit,HFH3Fields.uncompressed_limit
 9114:section-4.2.2-2#1	SHOULD NOT	HFH3Fields.peer_advice,HFH3Fields.advice_bound
 9114:section-4.3	section	HFH3Fields.control_line,HFH3Fields.layout
@@ -57,8 +57,8 @@ source	kind	declarations
 9114:section-4.3-3#4	MUST	HFH3Fields.control_line,HFH3Fields.request_control,HFH3Fields.response_control
 9114:section-4.3-4#1	MUST	HFH3Fields.layout,HFH3Fields.pseudo_before_regular
 9114:section-4.3-4#2	MUST	HFH3Fields.layout,HFH3Fields.pseudo_before_regular
-9114:section-4.3.1	section	HFH3Fields.request_control,HFH3Fields.web_projection,HFH3Fields.connect_target
-9114:section-4.3.2	section	HFH3Fields.response_control,HFH3Fields.status_unique
+9114:section-4.3.1	section	HFH3Fields.request_control,HFH3Fields.web_projection,HFH3Fields.connect_target,HFMultiplexPolicy.h3_implicit,HFMultiplexPolicy.implicit_version
+9114:section-4.3.2	section	HFH3Fields.response_control,HFH3Fields.status_unique,HFMultiplexPolicy.h3_implicit,HFMultiplexPolicy.implicit_version
 9114:section-4.3.2-1#1	MUST	HFH3Fields.response_control,HFH3Fields.missing_status
 9114:section-4.4	section	HFH3Fields.connect_target,HFH3Lifecycle.relay_tunnel,HFH3Lifecycle.teardown,HFTranslateTunnel.not_http,HFTranslateTunnel.no_early_delivery
 9114:section-4.4-3#1	MUST	HFH3Fields.connect_target,HFH3Fields.connect_endpoint
@@ -70,13 +70,13 @@ source	kind	declarations
 9114:section-4.4-11#3	SHOULD	HFH3Lifecycle.teardown
 9114:section-4.4-11#4	SHOULD	HFH3Lifecycle.teardown
 9114:section-4.4-12#1	SHOULD	HFH3Lifecycle.restrict_connect
-9114:section-4.5	section	HFH3Fields.no_switching
+9114:section-4.5	section	HFH3Fields.no_switching,HFH3AuditControl.no_upgrade
 9114:section-8-4#1	MAY	HFH3Lifecycle.report,HFH3Lifecycle.escalation_choice
 9114:section-8-5#1	MUST	HFH3Lifecycle.mapped_error
 9114:section-10.3	section	HFH3Fields.layout,HFH3Fields.ordinary_line
 9114:section-10.3-1#1	MUST	HFH3Fields.ordinary_line,HFH3Fields.layout
 9114:section-10.3-2#1	MUST	HFH3Fields.ordinary_line,HFH3Fields.layout
-9114:section-4.6	section	HFH3Control.pushable,HFH3Control.promise_sent,HFH3Control.push_registration
+9114:section-4.6	section	HFH3Control.pushable,HFH3Control.promise_sent,HFH3Control.push_registration,HFMultiplexPolicy.h3_arrival,HFMultiplexPolicy.push_store,HFMultiplexPolicy.timing_difference,HFH3AuditControl.both_cancel,HFH3AuditControl.cancel_sent,HFH3AuditControl.late_code,HFH3AuditControl.stop_late
 9114:section-4.6-3#1	SHOULD	HFH3Control.sequential
 9114:section-4.6-3#2	MUST	HFH3Control.push_limit
 9114:section-4.6-4#1	MUST	HFH3Control.consistent
@@ -89,7 +89,7 @@ source	kind	declarations
 9114:section-4.6-10#2	MUST NOT	HFH3Control.unverified_origin
 9114:section-4.6-11#1	MAY	HFH3Control.associated_use
 9114:section-4.6-12#1	SHOULD	HFH3Control.prefer_initial
-9114:section-4.6-13#1	SHOULD	HFH3Control.wait_for_promise
+9114:section-4.6-13#1	SHOULD	HFH3Control.wait_for_promise,HFH3AuditControl.waiting_bound,HFH3AuditControl.waiting
 9114:section-4.6-16#1	MUST NOT	HFH3Control.cache_push
 9114:section-4.6-16#2	MAY	HFH3Control.separate_app
 9114:section-6	section	HFH3Control.streams,HFH3Control.session
@@ -122,7 +122,7 @@ source	kind	declarations
 9114:section-6.2.2-6#1	MUST	HFH3Control.push_registration
 9114:section-6.2.2-6#2	MUST	HFH3Control.duplicate_push
 9114:section-6.2.3	section	HFH3Control.unknown_reserved
-9114:section-6.2.3-1#1	MAY	HFH3Control.reserved_idle
+9114:section-6.2.3-1#1	MAY	HFH3Control.reserved_idle,HFH3AuditControl.idle_padding,HFH3AuditControl.reserved_send
 9114:section-6.2.3-1#2	MUST NOT	HFH3Control.unknown_reserved,HFH3Control.ignore_unknown
 9114:section-6.2.3-2#1	MAY	HFH3Control.pad_end
 9114:section-6.2.3-2#2	SHOULD	HFH3Control.pad_end
@@ -136,9 +136,9 @@ source	kind	declarations
 9114:section-7.2.1	section	HFH3Control.placement
 9114:section-7.2.1-2#1	MUST	HFH3Control.placement
 9114:section-7.2.1-2#2	MUST	HFH3Control.no_message_on_control
-9114:section-7.2.2	section	HFH3Control.placement
+9114:section-7.2.2	section	HFH3Control.placement,HFH3Delivery.headers,HFH3Delivery.processed
 9114:section-7.2.2-3#1	MUST	HFH3Control.no_message_on_control
-9114:section-7.2.3	section	HFH3Control.cancel_valid,HFH3Control.cancel_ok
+9114:section-7.2.3	section	HFH3Control.cancel_valid,HFH3Control.cancel_ok,HFH3AuditControl.cancel_sent,HFH3AuditControl.cancel_frame
 9114:section-7.2.3-2#1	SHOULD	HFH3Control.on_cancel
 9114:section-7.2.3-2#2	SHOULD	HFH3Control.on_cancel
 9114:section-7.2.3-2#3	MAY	HFH3Control.after_sent
@@ -180,7 +180,7 @@ source	kind	declarations
 9114:section-7.2.4.2-8#3	MUST	HFH3ControlSettings.includes_nondefault
 9114:section-7.2.4.2-8#4	MUST	HFH3ControlSettings.reduced_limit
 9114:section-7.2.4.2-8#5	MUST	HFH3ControlSettings.missing_nondefault
-9114:section-7.2.5	section	HFH3Control.promise_sent,HFH3Control.promise_result
+9114:section-7.2.5	section	HFH3Control.promise_sent,HFH3Control.promise_result,HFH3Delivery.promise,HFH3Delivery.processed
 9114:section-7.2.5-5#1	MUST NOT	HFH3Control.promise_sent
 9114:section-7.2.5-5#2	MUST	HFH3Control.promise_result
 9114:section-7.2.5-6#1	MAY	HFH3Control.consistent

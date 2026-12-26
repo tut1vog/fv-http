@@ -40,7 +40,7 @@ def read_reviews(folder, links):
     return rows
 
 
-def check(links, rows, required, show_open=False, strict=False):
+def check(links, rows, required, show_open=False, strict=False, no_gaps=False):
     failures = []
     for number in sorted({key.split(":")[0] for key in links}):
         keys = sorted(k for k in links if k.startswith(number + ":"))
@@ -55,6 +55,8 @@ def check(links, rows, required, show_open=False, strict=False):
               "rows", *(f"{s}={counts[s]}" for s in STATUSES))
         if missing and (number in required or strict):
             failures.append(f"{number}: {len(missing)} unreviewed including {missing[0]}")
+        if no_gaps and not strict and counts["gap"]:
+            failures.append(f"{number}: {counts['gap']} rules missing corresponding behavior")
         if strict and (counts["partial"] or counts["gap"]):
             failures.append(f"{number}: open rules")
     return failures
@@ -64,12 +66,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require", action="append", choices=TRACE["FAMILIES"], default=[])
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--no-gaps", action="store_true", help="fail on gaps, report partial rows")
     parser.add_argument("--strict", action="store_true", help="require all RFCs and no open rows")
     args = parser.parse_args()
     TRACE["validate"](require=("keyword", "section", "erratum"))
     links = {key: (kind, names.split(",")) for key, kind, names in
              (line.split("\t") for line in TRACE["linked_rows"]())}
     reviews = read_reviews(TRACE["BASE"] / "review", links)
-    errors = check(links, reviews, args.require, args.open, args.strict)
+    errors = check(links, reviews, args.require, args.open, args.strict, args.no_gaps)
     if errors:
         raise SystemExit("\n".join(errors))

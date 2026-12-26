@@ -47,12 +47,12 @@ source	kind	declarations
 9112:section-6.1-4#1	MUST	HFDecode.chunks_decode,HFOctets.ReadsAs
 9112:section-6.1-4#2	MUST NOT	HFSend.once,HFSend.ReqFraming,HFSend.RspFraming
 9112:section-6.1-4#3	MUST	HFH1CoverageTransfer.req_last
-9112:section-6.1-4#4	MUST	HFH1CoverageTransfer.rsp_last,HFOctets.rsp_kind_reads
+9112:section-6.1-4#4	MUST	HFH1CoverageTransfer.rsp_last,HFOctets.rsp_kind_reads,HFH1TransferEnd.chunk_or_close,HFH1TransferEnd.terminated
 9112:section-6.1-8#1	MAY	HFH1CoverageTransfer.Recode
-9112:section-6.1-9#1	MAY	HFH1CoverageTransfer.MetadataCoding
+9112:section-6.1-9#1	MAY	HFH1CoverageTransfer.MetadataCoding,HFH1TransferEnd.metadata_transfer,HFH1TransferEnd.no_metadata_body,HFH1TransferEnd.like_get
 9112:section-6.1-10#1	MUST NOT	HFSend.RspFraming
 9112:section-6.1-10#2	MUST NOT	HFSend.RspFraming
-9112:section-6.1-11#1	SHOULD	HFH1CoverageTransfer.UnknownCoding
+9112:section-6.1-11#1	SHOULD	HFH1CoverageTransfer.UnknownCoding,HFH1TransferEnd.unfamiliar,HFH1TransferEnd.unsupported
 9112:section-6.1-13#1	MUST NOT	HFH1CoverageTransfer.req_last
 9112:section-6.1-13#2	MUST NOT	HFSend.RspFraming
 9112:section-6.1-15#1	MAY	HFH1CoverageTransfer.MixedRequest,HFH1CoverageTransfer.te_first,HFServerRead.Suspect
@@ -68,13 +68,13 @@ source	kind	declarations
 9112:section-6.3-2.6#1	MUST	HFH1CoverageTransfer.ShortEnd,HFClientRead.incomplete_stops,HFH1Receive.short_actions,HFH1Receive.too_short,HFH1Receive.missing_octets,HFH1Receive.request_short,HFH1Receive.response_short,HFH1Receive.timed_short
 9112:section-6.3-3#1	SHOULD	HFSend.framing_close_avoided
 9112:section-6.3-5#1	MAY	HFH1CoverageTransfer.NeedLength,HFH1CoverageTransfer.LengthOption,HFH1CoverageTransfer.not_411_with_length
-9112:section-6.3-6#1	SHOULD	HFSend.ReqFraming
+9112:section-6.3-6#1	SHOULD	HFSend.ReqFraming,HFH1TransferEnd.counted_request,HFH1TransferEnd.prefer_count
 9112:section-6.3-7#1	MUST	HFSend.ReqSent,HFSend.Puts,HFSend.ReqFraming
 9112:section-6.3-7#2	MUST NOT	HFH1CoverageTransfer.req_last
 9112:section-6.3-8#1	MAY	HFH1CoverageTransfer.AfterLast
 9112:section-6.3-8#2	MUST NOT	HFH1CoverageTransfer.no_extra
-9112:section-7.1-1#1	OPTIONAL	HFDecode.Chunks,HFTrailer.TrailerUse
-9112:section-7.1-4#1	MUST	HFDecode.chunks_decode,HFDecode.decoded_iff
+9112:section-7.1-1#1	OPTIONAL	HFDecode.Chunks,HFTrailer.TrailerUse,HFH1TransferEnd.sender_chunks
+9112:section-7.1-4#1	MUST	HFDecode.chunks_decode,HFDecode.decoded_iff,HFH1TransferEnd.decoded_all,HFH1TransferEnd.sender_chunks
 9112:section-7.1-5#1	MUST	HFH1CoverageTransfer.checked,HFH1CoverageTransfer.exact_size,HFH1CoverageTransfer.refuse_overflow
 9112:section-7.1-6#1	SHOULD	HFH1CoverageTransfer.ParameterError,HFH1TransferUse.extra_parameters,HFH1TransferUse.check_params
 9112:section-7.1.1-4#1	MUST	HFH1CoverageTransfer.extension_ignored,HFDecode.size_ext

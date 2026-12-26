@@ -40,6 +40,14 @@ class Review(unittest.TestCase):
         self.assertFalse(self.check(rows, strict=False))
         self.assertTrue(self.check(rows))
 
+    def test_no_gaps_keeps_partial_distinct(self):
+        with redirect_stdout(StringIO()):
+            for status in ("partial", "gap"):
+                rows = self.read(ROW[:4] + [status] + ROW[5:])
+                errors = REVIEW["check"](LINKS, rows, ["9112"], no_gaps=True)
+                self.assertEqual(bool(errors), status == "gap")
+                self.assertTrue(self.check(rows))
+
     def test_missing(self):
         self.assertTrue(self.check({}, strict=False))
         self.assertFalse(self.check(self.read(ROW)))

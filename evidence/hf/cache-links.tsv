@@ -1,7 +1,7 @@
 source	kind	declarations
-9110:section-15.3.7.3	section	HFCacheRangeUnion.process,HFCacheRangeUnion.merge
+9110:section-15.3.7.3	section	HFCacheRangeUnion.process,HFCacheRangeUnion.merge,HFEndAudit.complete_replacement,HFEndAudit.client_copies
 9110:section-15.3.7.3-2#1	MAY	HFCacheRangeUnion.compatible,HFCacheRangeUnion.common_tag,HFCacheRangeUnion.merge
-9110:section-15.3.7.3-4#1	MUST	HFCacheRangeUnion.all_206_fields,HFCacheRangeUnion.all_206_range
+9110:section-15.3.7.3-4#1	MUST	HFCacheRangeUnion.all_206_fields,HFCacheRangeUnion.all_206_range,HFEndAudit.overlay_fields,HFEndAudit.preserve_range,HFEndAudit.client_fields
 9110:section-15.3.7.3-5#1	MUST	HFCacheRangeUnion.whole_only,HFCacheRangeUnion.complete_exact
 9110:section-15.3.7.3-5#2	MUST	HFCacheRangeUnion.process,HFCacheRangeUnion.prefix_flag,HFCacheRangeUnion.separate_marked
 9111:section-3.1	section	HFCacheRangeHeaders.storage_ok,HFCacheRangeHeaders.record_fields,HFCacheAudit.screened,HFCacheAudit.no_named_storage,HFCacheAudit.unfiltered_private

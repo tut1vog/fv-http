@@ -48,7 +48,7 @@ source	kind	declarations
 9113:section-6.1-10#1	MUST	HFH2StateErrors.after_remote_end,HFH2State.half_remote_restricted
 9113:section-6.4-5#1	MUST NOT	HFH2State.closed_send,HFH2State.stays_closed
 9113:section-6.4-5#2	MUST	HFH2StateErrors.in_flight
-9113:section-6.4-6#1	MUST	HFH2StateErrors.reset_nonzero
+9113:section-6.4-6#1	MUST	HFH2StateErrors.reset_nonzero,HFH2Recovery.reset_valid
 9113:section-6.4-6#2	MUST	HFH2StateErrors.reset_nonzero
 9113:section-6.4-7#1	MUST NOT	HFH2State.reset_idle
 9113:section-6.4-7#2	MUST	HFH2StateErrors.bad_idle
@@ -61,7 +61,7 @@ source	kind	declarations
 9113:section-6.9-11#1	MUST	HFH2StateFlow.receipt,HFH2StateFlow.errored_data_charged
 9113:section-6.9-12#1	MUST	HFH2StateFlow.update_length
 9113:section-6.9.1-7#1	MUST NOT	HFH2StateFlow.apply_update
-9113:section-6.9.1-7#2	MUST	HFH2StateFlow.connection_overflow,HFH2StateFlow.stream_overflow
+9113:section-6.9.1-7#2	MUST	HFH2StateFlow.connection_overflow,HFH2StateFlow.stream_overflow,HFH2Credit.stream_report,HFH2Credit.flow_reset,HFH2Credit.connection_report,HFH2Credit.overflow_output
 9113:section-6.9.3-1#1	MUST	HFH2StateFlow.in_flight
 9113:section-6.9.3-2#1	MAY	HFH2StateFlow.after_reduction
-9113:section-6.9.3-2#2	MAY	HFH2StateFlow.after_reduction
+9113:section-6.9.3-2#2	MAY	HFH2StateFlow.after_reduction,HFH2Credit.reset_for_flow

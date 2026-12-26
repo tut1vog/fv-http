@@ -18,3 +18,9 @@
 `ExtensionPolicy` 是可叠加的服务约束。限额是否合理、哪个 4xx 适用由服务决定。证明针对成功分帧的请求，不保证在收到超限前缀时立即中断读取，也不改变原有解析器对畸形或未完成输入的处理。
 
 [HFH1CodingRegistry](../theories/HFH1CodingRegistry.v) 将登记项与外部 IETF Review 的批准和用途认定绑定。registered 约束新名称。announced 在 Transfer-Encoding 和 TE 中按小写名称核对登记，排除 trailers 协商标记。implicit_chunked 同时证明发送的 TE 不列出 chunked，而接收能力判断始终包括它。
+
+## 发送结束与接收前缀
+
+[HFH1TransferEnd](../theories/HFH1TransferEnd.v) 把预知长度、实际内容、发送编码项和终止动作联系起来。压缩及扩展变换按条目顺序消费完整参数，最终分块可携带空或非空尾部；最后一项不是分块时必须关闭。HEAD 或 GET 的 304 所描述的变换来自所选表示对应的无条件 GET，禁止发送编码字段的状态优先。请求同时携带两种定界字段时，定界优先级和建议报错并存。
+
+`complete_line_limit` 将建议级限额应用到已收到的完整大小行。示例分别在尚未收到正长块数据和零块后的空行时计算扩展量。它不规定收到行内第几个字节时必须停止读取。`decoded_all` 证明完整文法判定成立时，增量解码的最大前缀恰是全部数据，不能用该前缀单独判断结束。

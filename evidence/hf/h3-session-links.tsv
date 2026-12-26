@@ -10,13 +10,13 @@ source	kind	declarations
 9114:section-3.1.1-4#1	MAY	HFH3Session.alternate,HFH3Session.discovery
 9114:section-3.1.2	section	HFH3Session.other_scheme,HFH3Session.no_plain_direct
 9114:section-3.1.2-2#1	MUST	HFH3Session.willing,HFH3Session.no_plain_direct,HFH3Session.other_scheme
-9114:section-3.2	section	HFH3Session.negotiated,HFH3Session.indicate,HFH3Session.established
+9114:section-3.2	section	HFH3Session.negotiated,HFH3Session.indicate,HFH3Session.established,HFH3AuditControl.version_one,HFH3AuditControl.handshake
 9114:section-3.2-1#1	MAY	HFH3Session.quic_version
 9114:section-3.2-2#1	MUST	HFH3Session.indicate
 9114:section-3.2-2#2	MUST	HFH3Session.domain_name_signal,HFH3Session.alternative_signal
 9114:section-3.2-3#1	MAY	HFH3Session.additional_protocol
 9114:section-3.2-4#1	MUST	HFH3Session.established,HFH3Session.settings_each
-9114:section-3.3	section	HFH3Session.reuse,HFH3Session.parallel_connections
+9114:section-3.3	section	HFH3Session.reuse,HFH3Session.parallel_connections,HFMultiplexPolicy.client_advice,HFMultiplexPolicy.reuse_expected,HFMultiplexPolicy.server_advice,HFMultiplexPolicy.idle_close,HFAuthority.other_origin_refused,HFAuthority.RouteOk
 9114:section-3.3-2#1	MAY	HFH3Session.can_coalesce
 9114:section-3.3-2#2	MUST	HFH3Session.reuse
 9114:section-3.3-3#1	MUST NOT	HFH3Session.must_not_reuse
@@ -31,7 +31,7 @@ source	kind	declarations
 9114:section-5.1-1#1	SHOULD	HFH3Session.next_connection,HFH3Session.expired_fresh
 9114:section-5.1-2#1	MAY	HFH3Session.gateway_options
 9114:section-5.1-2#2	SHOULD NOT	HFH3Session.keep_alive
-9114:section-5.2	section	HFH3Session.individual_rejection,HFH3Session.advance_notice,HFH3Session.client_goaway,HFH3Audit.shutdown_step,HFH3Audit.client_cut
+9114:section-5.2	section	HFH3Session.individual_rejection,HFH3Session.advance_notice,HFH3Session.client_goaway,HFH3Audit.shutdown_step,HFH3Audit.client_cut,HFH3AuditControl.release_options
 9114:section-5.2-3#2	MAY	HFH3Session.new_after_goaway
 9114:section-5.2-5.1.3#1	MAY	HFH3Session.individual_rejection
 9114:section-5.2-6#1	SHOULD	HFH3Session.advance_notice
@@ -53,13 +53,13 @@ source	kind	declarations
 9114:section-9-6#1	MUST	HFH3SessionPolicy.default_off,HFH3SessionPolicy.no_unilateral_change
 9114:section-10.1	section	HFH3Session.request_on,HFH3Session.origin_check
 9114:section-10.2	section	HFH3Session.negotiated
-9114:section-10.4	section	HFH3SessionPolicy.push_authority
+9114:section-10.4	section	HFH3SessionPolicy.push_authority,HFH3Control.reject_promise
 9114:section-10.4-3#1	MUST	HFH3SessionPolicy.no_cross_tenant,HFH3SessionPolicy.push_authority
 9114:section-10.5	section	HFH3SessionPolicy.monitor,HFH3SessionPolicy.push_budget,HFH3SessionPolicy.on_suspicion
 9114:section-10.5-2#1	SHOULD	HFH3SessionPolicy.push_budget
 9114:section-10.5-7#1	SHOULD	HFH3SessionPolicy.monitor
 9114:section-10.5-7#2	MAY	HFH3SessionPolicy.on_suspicion,HFH3SessionPolicy.load_options
-9114:section-10.5.1	section	HFH3SessionPolicy.field_override
+9114:section-10.5.1	section	HFH3SessionPolicy.field_override,HFH3Fields.check_limit
 9114:section-10.5.1-2#1	MAY	HFH3SessionPolicy.advisory_only
 9114:section-10.5.2	section	HFH3SessionPolicy.connect_grant,HFH3SessionPolicy.delay_or_grant
 9114:section-10.6	section	HFH3SessionPolicy.compression
@@ -88,7 +88,7 @@ source	kind	declarations
 9114:section-11.2.2-4.4.1#1	SHOULD	HFH3SessionPolicy.default_restrictive
 9114:section-11.2.2-8#1	MUST NOT	HFH3SessionPolicy.listed,HFH3SessionPolicy.reserved_unavailable
 9114:section-11.2.2-8#2	MUST NOT	HFH3SessionPolicy.listed,HFH3SessionPolicy.reserved_unavailable
-9114:section-11.2.3	section	HFH3SessionPolicy.mandatory_registration,HFH3SessionPolicy.registration
+9114:section-11.2.3	section	HFH3SessionPolicy.mandatory_registration,HFH3SessionPolicy.registration,HFH3AuditControl.duplicate_error,HFH3AuditControl.reuse_advice
 9114:section-11.2.3-2#1	MAY	HFH3SessionPolicy.collision,HFH3SessionPolicy.conflict_optional
 9114:section-11.2.3-3#1	MUST	HFH3SessionPolicy.registration_fields,HFH3SessionPolicy.mandatory_registration
 9114:section-11.2.3-7#1	MUST NOT	HFH3SessionPolicy.listed,HFH3SessionPolicy.reserved_unavailable

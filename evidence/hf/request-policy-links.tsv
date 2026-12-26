@@ -1,6 +1,6 @@
 source	kind	declarations
 9110:section-9	section	HFMethod.MethodSem,HFClient.ClientReq
-9110:section-9.1	section	HFMethod.standard_methods,HFMethod.ServerOk,HFMethod.RefusalCode
+9110:section-9.1	section	HFMethod.standard_methods,HFMethod.ServerOk,HFMethod.RefusalCode,HFMethodsAudit.standard_spelling,HFMethodsAudit.case_sensitive,HFMethodsAudit.method_record,HFMethodsAudit.registrations
 9110:section-9.1-9#1	MUST	HFMethod.general_knows_get,HFRequestPolicy.server_policy
 9110:section-9.1-9#2	OPTIONAL	HFRequestPolicy.optional_methods
 9110:section-9.1-10#1	SHOULD	HFMethod.RefusalCode,HFMethod.StageOk
@@ -13,23 +13,23 @@ source	kind	declarations
 9110:section-9.2.2-4#1	SHOULD NOT	HFRequestPolicy.automatic,HFClient.retry_post_client
 9110:section-9.2.2-7#1	MUST NOT	HFRequestPolicy.unapplied_insufficient,HFRequestPolicy.distinct_readings,HFRequestPolicy.conservative
 9110:section-9.2.2-7#2	SHOULD NOT	HFRequestPolicy.no_second,HFClient.no_retry_of_retry
-9110:section-9.2.3	section	HFMethod.stored_method_cacheable,HFCachePolicyStore.method_rule
+9110:section-9.2.3	section	HFMethod.stored_method_cacheable,HFCachePolicyStore.method_rule,HFMethodsAudit.saved_method,HFMethodsAudit.reuse_checks,HFExtension.method_design
 9110:section-9.3	section	HFMethod.Answers,HFMethod.Effect
-9110:section-9.3.1	section	HFMethod.get_200,HFClient.ContentOk
+9110:section-9.3.1	section	HFMethod.get_200,HFClient.ContentOk,HFMethodsAudit.target_independent,HFMethodsAudit.get_range,HFPartial.range_ask_ok
 9110:section-9.3.1-6#1	SHOULD NOT	HFClient.ContentOk,HFTarget.no_content_methods
 9110:section-9.3.1-6#2	SHOULD NOT	HFRequestPolicy.reliance,HFRequestPolicy.no_private_requirement
-9110:section-9.3.1-7#1	MAY	HFRequestPolicy.read_choices,HFCachePolicyUse.compatible
-9110:section-9.3.2	section	HFMethod.HeadOf,HFMethod.head_like_get
+9110:section-9.3.1-7#1	MAY	HFRequestPolicy.read_choices,HFCachePolicyUse.compatible,HFMethodsAudit.reuse_checks,HFCachePolicyUse.permission_to_use
+9110:section-9.3.2	section	HFMethod.HeadOf,HFMethod.head_like_get,HFMethodsAudit.target_independent
 9110:section-9.3.2-1#1	MUST NOT	HFMethod.HeadOf,HFStatus.Framed
 9110:section-9.3.2-2#1	SHOULD	HFMethod.HeadOf
 9110:section-9.3.2-2#2	MAY	HFMethod.HeadOf,HFMethod.app
 9110:section-9.3.2-3#1	SHOULD NOT	HFClient.ContentOk,HFTarget.no_content_methods
 9110:section-9.3.2-3#2	SHOULD NOT	HFRequestPolicy.reliance,HFRequestPolicy.no_private_requirement
-9110:section-9.3.2-4#1	MAY	HFRequestPolicy.read_choices,HFCachePolicyUse.compatible
-9110:section-9.3.3	section	HFMethod.Answers,HFCachePolicyStore.post_explicit,HFRequestPolicy.reuse_as
+9110:section-9.3.2-4#1	MAY	HFRequestPolicy.read_choices,HFCachePolicyUse.compatible,HFMethodsAudit.reuse_checks,HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_agrees,HFCacheValidateUpdate.head_conflict
+9110:section-9.3.3	section	HFMethod.Answers,HFCachePolicyStore.post_explicit,HFRequestPolicy.reuse_as,HFMethod.post_exceptions,HFMethodsAudit.post_requirements
 9110:section-9.3.3-4#1	SHOULD	HFRequestPolicy.post_creation,HFRequestPolicy.primary_location,HFMethod.CreatedBy
 9110:section-9.3.3-6#1	MAY	HFRequestPolicy.see_other,HFRequestPolicy.post_redirect_open,HFMethod.Answers
-9110:section-9.3.4	section	HFMethod.PutAsks,HFMethod.put_success
+9110:section-9.3.4	section	HFMethod.PutAsks,HFMethod.put_success,HFMethodsAudit.not_storable,HFMethodsAudit.write_invalidates
 9110:section-9.3.4-2#1	MUST	HFMethod.put_success,HFMethod.Answers
 9110:section-9.3.4-2#2	MUST	HFMethod.Answers,HFMethod.put_success
 9110:section-9.3.4-3#1	SHOULD	HFRequestPolicy.put_review,HFMethod.PutFits
@@ -39,23 +39,23 @@ source	kind	declarations
 9110:section-9.3.4-10#1	SHOULD	HFRequestPolicy.choose_target
 9110:section-9.3.4-10#2	MUST	HFMethod.MovedOk,HFMethod.StageOk
 9110:section-9.3.4-10#3	MAY	HFRequestPolicy.moved_choice,HFAgent.Redirects
-9110:section-9.3.5	section	HFMethod.delete_success,HFRequestPolicy.delete_reply
+9110:section-9.3.5	section	HFMethod.delete_success,HFRequestPolicy.delete_reply,HFMethodsAudit.not_storable,HFMethodsAudit.write_invalidates,HFMethodsAudit.target_independent
 9110:section-9.3.5-4#1	SHOULD	HFRequestPolicy.delete_reply,HFRequestPolicy.distinct_delete,HFMethod.Answers
 9110:section-9.3.5-6#1	SHOULD NOT	HFClient.ContentOk,HFTarget.no_content_methods
 9110:section-9.3.5-6#2	SHOULD NOT	HFRequestPolicy.reliance,HFRequestPolicy.no_private_requirement
-9110:section-9.3.7	section	HFClient.OptionsOk,HFMethod.ShowsOptions
+9110:section-9.3.7	section	HFClient.OptionsOk,HFMethod.ShowsOptions,HFMethodsAudit.not_storable,HFMethodsAudit.options_scope,HFTargetUri.server_wide,HFTarget.options_shows
 9110:section-9.3.7-4#1	SHOULD	HFMethod.ShowsOptions,HFMethod.Answers
 9110:section-9.3.7-5#1	MAY	HFClient.MaxForwardsOk,HFRequestPolicyFields.choose_hop
 9110:section-9.3.7-5#2	MUST NOT	HFProxy.MfOk
 9110:section-9.3.7-6#1	MUST	HFClient.OptionsOk
-9110:section-9.3.8	section	HFClient.TraceOk,HFMethod.ReflectOk,HFMethod.Answers
+9110:section-9.3.8	section	HFClient.TraceOk,HFMethod.ReflectOk,HFMethod.Answers,HFMethodsAudit.not_storable,HFMethodsAudit.trace_limit,HFTarget.trace_reflects
 9110:section-9.3.8-1#1	SHOULD	HFMethod.Answers,HFMethod.ReflectOk,HFMethod.message_http_reflects
-9110:section-9.3.8-2#1	MUST NOT	HFClient.TraceOk
+9110:section-9.3.8-2#1	MUST NOT	HFClient.TraceOk,HFMethodsAudit.no_sensitive_trace
 9110:section-9.3.8-2#2	SHOULD	HFMethod.ReflectOk,HFMethod.drop_sensitive
 9110:section-9.3.8-4#1	MUST NOT	HFClient.client_trace
 9110:section-10	section	HFRequestFields.RequestContext,HFResponseFields.ResponseContext
 9110:section-10.1	section	HFRequestFields.RequestContext
-9110:section-10.1.1	section	HFRequestFields.Expectation,HFRequestFields.HeadAct,HFRequestPolicyFields.origin_head,HFIngressReview.proxy_choice,HFIngressReview.origin_choice,HFIngressCheckedEx.respond_before_wait
+9110:section-10.1.1	section	HFRequestFields.Expectation,HFRequestFields.HeadAct,HFRequestPolicyFields.origin_head,HFIngressReview.proxy_choice,HFIngressReview.origin_choice,HFIngressCheckedEx.respond_before_wait,HFRequestFields.expects_meant,HFRequestFields.is_continue,HFRequestFields.continue_text
 9110:section-10.1.1-5#1	MAY	HFRequestFields.unknown_refused
 9110:section-10.1.1-11.1#1	MUST NOT	HFRequestPolicyFields.generated_continue,HFRequestPolicyFields.sender_expect
 9110:section-10.1.1-11.2#1	MUST	HFRequestFields.WaitOk,HFRequestPolicyFields.sender_expect
@@ -101,11 +101,11 @@ source	kind	declarations
 9110:section-10.2.4-6#1	SHOULD NOT	HFRequestPolicyFields.identifier
 9110:section-10.2.4-6#2	SHOULD	HFRequestPolicyFields.identifier
 9110:section-11	section	HFAuth.Challenges,HFAccess.Challenged,HFAccess.SentAuth
-9110:section-11.1	section	HFAuth.scheme,HFAuth.SameChal
+9110:section-11.1	section	HFAuth.scheme,HFAuth.SameChal,HFMethodsAudit.scheme_record,HFMethodsAudit.registrations
 9110:section-11.2	section	HFAuth.AuthParam,HFAuth.token68
 9110:section-11.2-4#1	MUST	HFAuth.OnceEach,HFAuth.Distinct,HFAuth.Challenges,HFAuth.twice_not_sent
 9110:section-11.3	section	HFAuth.Challenges,HFAuth.Creds,HFAccess.Answered
-9110:section-11.4	section	HFAccess.Challenged,HFAccess.challenge_applies
+9110:section-11.4	section	HFAccess.Challenged,HFAccess.challenge_applies,HFMethodsAudit.highest_known,HFAccess.Picks
 9110:section-11.4-3#1	SHOULD	HFAccess.at_origin,HFAccess.Challenged,HFAccess.challenge_applies
 9110:section-11.4-4#1	SHOULD	HFAccess.at_proxy,HFAccess.Challenged,HFAccess.proxy_stops
 9110:section-11.5	section	HFAccess.Within,HFAccess.SentAuth
@@ -118,7 +118,7 @@ source	kind	declarations
 9110:section-11.6.1-4#1	MUST NOT	HFRequestPolicyFields.preserved
 9110:section-11.6.2	section	HFAccess.SentAuth,HFAuth.Creds
 9110:section-11.6.2-4#1	MUST NOT	HFRequestPolicyFields.preserved_auth,HFAccess.proxy_leaves
-9110:section-11.6.3	section	HFAccess.InfoOk,HFAccess.at_origin,HFProxy.untouched
+9110:section-11.6.3	section	HFAccess.InfoOk,HFAccess.at_origin,HFProxy.untouched,HFMethodsAudit.auth_info_unchanged
 9110:section-11.7	section	HFAccess.at_proxy,HFAccess.ProxyStep
 9110:section-11.7.1	section	HFAccess.Challenged,HFAccess.at_proxy
 9110:section-11.7.1-1#1	MUST	HFAccess.challenged_field,HFAccess.at_proxy,HFRequestPolicyFields.challenge_needed
@@ -129,25 +129,25 @@ source	kind	declarations
 9110:section-12.1	section	HFNegotiate.wishes_of,HFNegotiated.AskBy
 9110:section-12.1-2#1	MAY	HFNegotiated.may_ask,HFNegotiated.ask_sendable
 9110:section-12.2	section	HFNegotiated.ListTrue,HFNegotiated.reactive_trip
-9110:section-12.3	section	HFNegotiated.Refuses415,HFNegotiated.retry_accepted
+9110:section-12.3	section	HFNegotiated.Refuses415,HFNegotiated.retry_accepted,HFMethodsAudit.response_preferences,HFMethodsAudit.preferred_type
 9110:section-12.4	section	HFAccept.Rated,HFNegotiate.wishes_of
 9110:section-12.4.1	section	HFNegotiate.absent_fits,HFNegotiate.by_406,HFNegotiate.ignores
-9110:section-12.4.2	section	HFRequestFields.qvalue,HFRequestFields.weight_bound,HFAccept.weight_written
+9110:section-12.4.2	section	HFRequestFields.qvalue,HFRequestFields.weight_bound,HFAccept.weight_written,HFMethodsAudit.quality_defaults,HFNegotiate.fitb_weigh,HFAccept.weight_of,HFRequestFields.is_q
 9110:section-12.4.2-4#1	MUST NOT	HFRequestPolicyFields.q_precision,HFRequestPolicyFields.no_fourth_digit
 9110:section-12.4.3	section	HFAccept.over_star,HFAccept.unnamed_weight,HFVary.star_no_match
 9110:section-12.5	section	HFNegotiated.ask_fields,HFVary.VarySent
-9110:section-12.5.1	section	HFAccept.AcceptField,HFAccept.TypeWeight,HFAccept.rfc_precedence
+9110:section-12.5.1	section	HFAccept.AcceptField,HFAccept.TypeWeight,HFAccept.rfc_precedence,HFMethodsAudit.preferred_type,HFMethodsAudit.replace_defaults,HFMethodsAudit.configurable
 9110:section-12.5.1-6#1	SHOULD	HFAccept.AcceptSent,HFAccept.AcceptStrict
 9110:section-12.5.1-6#2	SHOULD	HFAccept.AcceptMember,HFAccept.accept_member_read
 9110:section-12.5.2	section	HFAccept.CharsetField,HFAccept.CharsetWeight
 9110:section-12.5.2-3#1	MAY	HFAccept.PrefSent,HFAccept.rfc_charsets
-9110:section-12.5.3	section	HFAccept.EncodingField,HFAccept.CodingsWeight
+9110:section-12.5.3	section	HFAccept.EncodingField,HFAccept.CodingsWeight,HFMethodsAudit.highest_positive,HFMethodsAudit.chosen_gzip,HFMethodsAudit.coding_refusal
 9110:section-12.5.3-6#1	MAY	HFAccept.PrefSent,HFAccept.rfc_codings
 9110:section-12.5.3-12#1	SHOULD	HFNegotiate.PlainDue,HFNegotiate.NegotiatesBy,HFAccept.identity_excluded
 9110:section-12.5.3-15#1	MUST NOT	HFNegotiated.Refuses415,HFNegotiated.tells_apart
-9110:section-12.5.4	section	HFAccept.LanguageField,HFAccept.LanguageWeight,HFAccept.LanguageAsked
+9110:section-12.5.4	section	HFAccept.LanguageField,HFAccept.LanguageWeight,HFAccept.LanguageAsked,HFMethodsAudit.warn_unmatched,HFMethodsAudit.english_fallback
 9110:section-12.5.4-9#1	MUST NOT	HFAccept.LanguageAsked,HFNegotiated.ask_control,HFNegotiated.ex_control
-9110:section-12.5.5	section	HFVary.Matches,HFVary.VarySent,HFRequestPolicyFields.vary_permission
+9110:section-12.5.5	section	HFVary.Matches,HFVary.VarySent,HFRequestPolicyFields.vary_permission,HFNegotiated.negotiated_vary_match,HFVary.SelectedBy
 9110:section-12.5.5-4#1	MUST NOT	HFVary.VarySent
 9110:section-12.5.5-9.1.1#1	MUST NOT	HFRequestPolicyFields.vary_mismatch,HFRequestPolicyFields.wildcard_validation,HFVary.Matches
 9110:section-12.5.5-10#1	SHOULD	HFVary.VarySent

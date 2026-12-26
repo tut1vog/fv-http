@@ -31,7 +31,7 @@ source	role	when	rule	status	declaration	note
 7541:4.2-L535#1	encoder	本地选择或确认新上限时	所选容量必须小于等于当时协议上限	checked	HFHpackReplay.choices_valid	choices的每次选择检查生效后的ceiling，允许相等。
 7541:4.2-L540#1	encoder	容量改变后	必须在下一块开头发更新	checked	HFHpackAudit.next_sent_block	块间容量变化后下个发送块必须以更新开头。
 7541:4.2-L540#1	decoder	首个字段之后	遇到大小更新须拒绝	checked	HFHpack.late_change	字段令start变为false，后续更新立即失败。
-7541:4.2-L540#1	encoder	HTTP/2设置改变	更新须在设置确认后发送	partial	HFHpackAudit.encoder_ack	已启动会话确认后按历史约束下一块，未覆盖启动前延迟确认。
+7541:4.2-L540#1	encoder	HTTP/2设置改变	更新须在设置确认后发送	checked	HFHpackControl.startup_ack	启动前收到设置时不能先写字段块，首个本地设置后补发确认，选择改变时下一块从更新开始。
 7541:4.2-L547#1	encoder	两块间多次改变容量	必须通报期间最小值	checked	HFHpackTable.minimum_signalled	非空历史的最小值属于scheduled输出。
 7541:4.2-L547#1	encoder	两块间容量有变化	最后通报最终值	checked	HFHpackTable.final_signalled	输出末项等于历史末项，最小值与末值相同时可合并。
 7541:4.2-L547#1	encoder	两块之间有多次调整	同一块至多发两次大小更新	checked	HFHpackTable.at_most_two	对scheduled的两种构造均给出长度上界。
@@ -64,14 +64,14 @@ source	role	when	rule	status	declaration	note
 7541:6.2.3-L978#1	encoder	再次编码先前标为Never的字段	必须始终采用该字面量形式	checked	HFHpack.retained	列表改写提供前后位置对应，每个仍转发的Never实例必须保持Never。
 7541:6.2.3-L981#1	intermediary	转发已接收的Never字段	必须在输出对应位置保留Never	checked	HFHpack.retained	对reencode中由copies指定且两端存在的出现位置成立，复制映射由转发者提供。
 7541:section-6.3	decoder	前三位为001	以五位前缀读取新容量并调整动态表	checked	HFHpackAudit.update_wire	检查001与五位前缀，先更新再解析后续字节。
-7541:section-6.3	decoder	HTTP/2计算容量上限	取最近一次收到且已确认的表大小设置	partial	HFHpackAudit.first_after_confirmation	确认后若上限降低，下一块须满足新的限制，确认时序仍依赖控制层。
+7541:section-6.3	decoder	HTTP/2计算容量上限	取最近一次收到且已确认的表大小设置	checked	HFHpackControl.confirmed_limit	每个可达状态的解码上限等于按序确认的最近设置。
 7541:6.3-L1015#1	encoder	通报新容量	必须不超过协议上限	checked	HFHpackAudit.sent_within_limit	每个发送更新均受生效上限约束。
 7541:6.3-L1017#1	decoder	新容量超过协议上限	必须解码失败	checked	HFHpack.over_ceiling	解析出五位前缀整数后，严格大于ceiling即返回None。
 7541:6.3-L1017#1	decoder	HTTP/2完整块解压失败	连接级报告压缩错误	checked	HFHpack.connection_fault	receive失败时完整块交给帧层得到ConnectionError和CompressionError。
 7541:section-7	endpoint	安全考虑	关注压缩泄漏及资源开销	context	HFHpackLimits.accepts	有界接收只是资源策略的一部分。
 7541:section-7.1	encoder	多主体共享压缩上下文	可控制字段且能观察长度的主体可能推测表内信息	context	HFHpackLimits.may_use	描述长度泄漏风险，索引授权策略未对长度观测建模。
-7541:section-7.1.1	intermediary	多个客户的请求或多个源的响应共用连接	区分互不信任的主体，避免跨主体访问私有表项	partial	HFHpackAudit.private_origin	标签随插入、缩容更新，私有项仅同主体可见，来源划分仍靠调用者。
-7541:section-7.1.1	browser	不同源在同一连接发起请求	须将不同源视为互不信任的主体	partial	HFHpackAudit.private_origin	标签随插入、缩容更新，私有项仅同主体可见，来源划分仍靠调用者。
+7541:section-7.1.1	intermediary	多个客户的请求或多个源的响应共用连接	区分互不信任的主体，避免跨主体访问私有表项	checked	HFHpackAudit.private_origin	中间节点以客户或来源为主体标记动态项，其他主体不能访问私有项；主体身份由外部给出。
+7541:section-7.1.1	browser	不同源在同一连接发起请求	须将不同源视为互不信任的主体	checked	HFHpackControl.distinct_sources	来源由URI求得，不同来源若可共同访问一个动态项，其标签必为公开。
 7541:section-7.1.2	application	需要字段保密时	可使用高熵字段值来降低猜中概率	checked	HFHpackFold.entropy_policy	可按应用提供的熵下界与阈值筛选值，不假定分布或规定阈值。
 7541:section-7.1.2	encoder	按构造者隔离动态项	可按来源限制取用并允许公开条目	checked	HFHpackAudit.public_origin	区分公开与仅所有者可用的条目。
 7541:section-7.1.2	encoder	字段来源不明	可在多次不同取值后停止比较动态表	checked	HFHpackFold.bypass	按同名不同值计数，达到可依值长调整的阈值后直接选择Never，不再比较动态表。
@@ -84,7 +84,7 @@ source	role	when	rule	status	declaration	note
 7541:section-7.3	endpoint	控制临时内存	可逐字段处理而不保留完整列表，应用另有需要时可保留	checked	HFHpackFold.same_result	累加器逐字段处理，与完整解析后按序折叠等价。
 7541:section-7.4	decoder	实现接受策略	为各种整数设置数值和编码长度上限	checked	HFHpackLimits.bounded	索引、名称长度、值长度、表大小四类均要求两个有限界，accepts排除arbitrary。
 7541:section-7.4	decoder	接收名称或值	限制字符串字面量长度	checked	HFHpackLimits.accepted_literal	用声明的编码字节数检查长度，并证明与实际消耗一致。
-7541:section-7.4	decoder	处理超长整数	避免计算超大值或过长表示引起资源问题	partial	HFHpackFold.precheck_exact	单个整数在运算前限制前缀扫描，与原有限配置等价，未统一到所有解析路径。
+7541:section-7.4	decoder	处理超长整数	避免计算超大值或过长表示引起资源问题	checked	HFHpackFold.same_result	有界路径先限制整数扫描再计算，索引、名称和值长以及大小更新均已接入，整体结果与原解析一致。
 7541:section-A	decoder	使用静态表	按附录A的索引固定61个名值对	checked	HFHpackTable.static_count	证明长度为61，另用gen-hpack.py从RFC重生成并逐字节比对HpackTables.v一致。
 7541:section-B	decoder	使用静态Huffman码	逐项识别256个字节码与EOS	checked	HFHpackWire.all_codes	从RFC重生成的码表一致，find_code依次得到0到256。
 7541:section-C	decoder	示例范围	覆盖整数、字段、请求与响应示例	context	HFHpackEx.blocks	列表按顺序传递上下文，返回各块的字段列表。

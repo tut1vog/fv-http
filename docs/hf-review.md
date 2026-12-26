@@ -16,7 +16,7 @@
 首轮核对覆盖 213 个位置，拆出 262 行。发现旧代理对没有 authority 的绝对形式会沿用旧 Host、早期最终响应的 close 信号不受部分路径检查、分块扩展未累加长度、传输半关闭未与 HTTP 定界分离。修订入口如下。
 
 - [起始行和代理](hf-h1-syntax-review.md)包含绝对形式的生成和转发证明。
-- [传输编码](hf-h1-transfer-review.md)包含注册和扩展限额。完整服务还要将限额接到读取前缀。
+- [传输编码](hf-h1-transfer-review.md)包含注册和扩展限额。大小行完整时可在数据到达前检查限额。
 - [持久连接](hf-h1-persistence-review.md)说明早期响应、1.0 中间响应和读完或关闭的范围。
 - [传输事件与网关](hf-h1-transport-review.md)区分外部传输保证和 HTTP 自身的义务。
 
@@ -31,3 +31,9 @@
 - [QPACK](hf-qpack-audit.md)核对反馈指令往返、早期数据、阻塞上限以及不同流上的错误归属。
 
 `scripts/check-hf.sh` 逐份要求已纳入检查的原文位置齐全。每行状态的实时统计以 `python3 scripts/hf-review.py` 为准。新增链接不能自动把对应行改为 checked。
+
+## 跨版本与公共语义
+
+[多路复用复核](hf-multiplex-review.md)说明流级错误、窗口记账、推送缓存和交付先后。公共语义按[核心与表示](hf-core-audit.md)、[方法和条件](hf-methods-audit.md)、[范围、状态与注册](hf-end-audit.md)分别核对。
+
+七份原文合计 2083 个已关联位置都已有角色记录。常规检查还以 `--no-gaps` 阻止找不到相应行为的行通过。审查者若发现新的缺口应如实标为 gap 并补齐相应语义。局部覆盖必须保留 partial，最终检查仍用 `--strict`。

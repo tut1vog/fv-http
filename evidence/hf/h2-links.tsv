@@ -54,7 +54,7 @@ source	kind	declarations
 9113:section-6.5.3-3#1	MAY	HFH2ControlSync.timeout_optional
 9113:section-6.6-6.4.2#1	MUST	HFH2Frames.contiguous
 9113:section-6.6-6.4.2#2	MUST	HFH2Frames.interleaving
-9113:section-6.6-9#1	MUST NOT	HFH2Push.send_promise
+9113:section-6.6-9#1	MUST NOT	HFH2Push.send_promise,HFMultiplexPolicy.disabled
 9113:section-6.6-9#2	MUST	HFH2Push.disabled_after_ack
 9113:section-6.6-11#1	MUST NOT	HFH2Push.send_promise
 9113:section-6.6-11#2	MUST	HFH2Push.legal_id
@@ -65,8 +65,8 @@ source	kind	declarations
 9113:section-6.9.1-2#1	MUST NOT	HFH2ControlSettings.allowed_data
 9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data
 9113:section-6.9.2-3#1	MUST	HFH2ControlSettings.signed_delta
-9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt
-9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks
+9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt,HFH2Credit.balance,HFH2Credit.adjust_twice
+9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks,HFH2Credit.debt_persists
 9113:section-6.9.2-7#1	MUST	HFH2ControlSettings.window_overflow
 9113:section-6.10-5.2.2#1	MUST	HFH2Frames.contiguous
 9113:section-6.10-5.2.2#2	MUST	HFH2Frames.interleaving

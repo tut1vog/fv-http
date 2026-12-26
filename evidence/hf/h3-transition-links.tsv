@@ -1,7 +1,7 @@
 source	kind	declarations
 9114:section-1	section	HFH3Transition.transport_services,HFH3Lifecycle.exchange
 9114:section-1.1	section	HFH1CoverageSyntax.SentLines,HFH2Envelope.receive_header,HFH3Transition.tcp_order
-9114:section-1.2	section	HFH3Transition.transport_services,HFH3Transition.quic_order
+9114:section-1.2	section	HFH3Transition.transport_services,HFH3Transition.quic_order,HFH3AuditControl.controlled,HFH3AuditControl.admissible
 9114:section-2	section	HFH3Session.negotiated,HFH3Control.session,HFH3Lifecycle.exchange,HFQpackBridge.deliver_fields
 9114:section-2.2	section	HFH3ControlWire.take_integer,HFH3ControlWire.envelope,HFH3Lifecycle.fault
 9114:section-4	section	HFH3Lifecycle.exchange,HFH3Lifecycle.pushed,HFH3Lifecycle.relay_tunnel
