@@ -1,0 +1,343 @@
+{
+ "stage": "SD-II-P-I",
+ "report": "docs/sd-ii-p-i.md",
+ "anchor": "1915812dfedd118acce46729529300ff8c9f02be",
+ "frozen": "RCCore.DCore03",
+ "verdict": "RCCore.OViol",
+ "source": "evidence/sd-ii-k/history.json",
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "kettle": [
+    "SRC-K2019",
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "strict",
+   "theorem": "RCB.ph01_03",
+   "reading": "StartInside"
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "kettle": [
+    "SRC-K2019"
+   ],
+   "h2": false,
+   "v01_core": "OPEN",
+   "v03": "evidence_open",
+   "reason": "来源事实不足以确定 StartInside 或 Straddles"
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "kettle": [
+    "SRC-K2019"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside"
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "kettle": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside"
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "Straddles"
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside"
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.wire_field_differs_03",
+   "reading": "field"
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "h2": false,
+   "v01_core": "NOT_EXPLAINED",
+   "v03": "not_desync",
+   "reason": "三个条款都成立；问题是逐请求授权（SKHist.u2_first_only）"
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "h2": false,
+   "v01_core": "UNDETERMINED",
+   "v03": "no_consequence",
+   "reason": "没有已确认的安全后果"
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "kettle": [
+    "SRC-K2021",
+    "SRC-K2022"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "kettle": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "strict",
+   "theorem": "RCB.ph09_03",
+   "reading": "TwoInOne",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.content_differs_03",
+   "reading": "content",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "UNDETERMINED",
+   "v03": "no_consequence",
+   "reason": "没有已确认的安全后果"
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "UNDETERMINED",
+   "v03": "no_consequence",
+   "reason": "没有已确认的安全后果"
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "OPEN",
+   "v03": "gap",
+   "reason": "协议转换步骤，单连接核心之外（O-RC-5）"
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "UNDETERMINED",
+   "v03": "no_consequence",
+   "reason": "没有已确认的安全后果"
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.method_differs_03",
+   "reading": "method",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "h2": true,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.wire_field_differs_03",
+   "reading": "field",
+   "hop": "backend connection"
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside"
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "definition",
+   "theorem": "RCB.boundary_03",
+   "reading": "StartInside"
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "kettle": [
+    "SRC-K2021",
+    "SRC-K2025"
+   ],
+   "h2": false,
+   "v01_core": "CONDITIONAL_FACT",
+   "v03": "definition",
+   "theorem": "RCB.cross_group_03",
+   "reading": "CrossGroupO"
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "h2": false,
+   "v01_core": "ENTAILED",
+   "v03": "gap",
+   "reason": "关闭定界，RespScope 之外（F131、O-RC-7）"
+  }
+ ],
+ "counts": {
+  "strict": 2,
+  "evidence_open": 1,
+  "definition": 14,
+  "not_desync": 1,
+  "no_consequence": 4,
+  "gap": 2,
+  "total": 24
+ },
+ "v01_counts": {
+  "ENTAILED": 16,
+  "OPEN": 2,
+  "NOT_EXPLAINED": 1,
+  "UNDETERMINED": 4,
+  "CONDITIONAL_FACT": 1
+ },
+ "limits": [
+  {
+   "id": "P-I-1",
+   "status": "OPEN",
+   "blocking": false
+  },
+  {
+   "id": "P-I-2",
+   "status": "OPEN",
+   "blocking": false
+  },
+  {
+   "id": "P-I-3",
+   "status": "OPEN",
+   "blocking": false
+  }
+ ],
+ "questions": {
+  "improved": "冻结的 v0.3 在固定提交上对 Kettle 24 项逐项判定",
+  "new_meaning": "不能解释的项按观察范围、单连接范围、证据、性质划分四类原因；PH-39 不再需要后续写出的事实条件",
+  "historical": "严格 2（PH-01、PH-23），定义层面 14，缺口 2，证据未决 1，后果未定 4，不属于 Desync 1",
+  "blocking": "无",
+  "next": "SD-II-P-II：关闭定界观察（PH-40）与 HTTP/2 降级多跳表示（PH-27）"
+ }
+}
