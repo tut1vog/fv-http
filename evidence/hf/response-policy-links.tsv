@@ -6,7 +6,7 @@ source	kind	declarations
 9110:section-13.1.1-7#1	MUST	HFConditional.Prec,HFConditional.v1
 9110:section-13.1.1-10#1	MUST NOT	HFProcessing.im_false_not_performed,HFExchange.if_match_protects
 9110:section-13.1.1-10#2	MAY	HFProcessing.allowed_412,HFProcessing.recommended_not_unique
-9110:section-13.1.1-10#3	MAY	HFProcessing.allowed_already,HFResponsePolicyEx.already_applied,HFCacheAdmission.registered_processing,HFCacheAdmission.safe_no_exception,HFCacheAdmission.standard_unchanged
+9110:section-13.1.1-10#3	MAY	HFProcessing.allowed_already,HFResponsePolicyEx.already_applied,HFCacheAdmission.registered_processing,HFCacheAdmission.safe_no_exception,HFCacheAdmission.standard_unchanged,HFRegisteredDate.processing,HFRegisteredDate.compatible_case,HFRegisteredDate.standard,HFRegisteredDate.safe
 9110:section-13.1.1-12#1	MAY	HFPartial.may_prefer_412
 9110:section-13.1.1-13#1	MAY	HFConditional.hf_conds_im,HFConditional.cache_role_not_origin
 9110:section-13.1.2	section	HFConditional.INM_false,HFProcessing.inm_false_only_304
@@ -31,7 +31,7 @@ source	kind	declarations
 9110:section-13.1.4-10#1	MUST	HFConditional.Prec,HFConditional.v2
 9110:section-13.1.4-13#1	MUST NOT	HFConditional.ius_cases,HFResponsePolicy.no_work_on_failure
 9110:section-13.1.4-13#2	MAY	HFConditional.Prec,HFProcessing.allowed_412
-9110:section-13.1.4-13#3	MAY	HFConditional.Prec,HFProcessing.allowed_already,HFCacheAdmission.registered_processing,HFCacheAdmission.safe_no_exception,HFCacheAdmission.standard_unchanged
+9110:section-13.1.4-13#3	MAY	HFConditional.Prec,HFProcessing.allowed_already,HFCacheAdmission.registered_processing,HFCacheAdmission.safe_no_exception,HFCacheAdmission.standard_unchanged,HFRegisteredDate.processing,HFRegisteredDate.safe,HFRegisteredDate.unknown
 9110:section-13.1.4-15#1	MAY	HFPartial.may_prefer_412
 9110:section-13.1.4-16#1	MAY	HFConditional.hf_conds_ius,HFConditional.cache_role_not_origin
 9110:section-13.1.5	section	HFConditional.IR_true,HFPartial.IfRangeOk,HFResponsePolicy.if_range_sender

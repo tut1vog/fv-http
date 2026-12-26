@@ -3,8 +3,10 @@ from server_codec import Cursor, Decoder, encode, number
 
 TOKEN = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_\x60|~"
 HEX = b"0123456789abcdefABCDEF"
-PATH = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~!$&'()*+,;=:@/?"
-HOSTS = (b'example.org', b'example.org:443')
+UNRESERVED = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"
+REG = UNRESERVED + b"!$&'()*+,;="
+PATH = REG + b':@/?'
+ORIGIN = (b'example.org', b'443')
 MAGIC = b'PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n'
 REASONS = {100:b'Continue', 200:b'OK', 400:b'Bad Request', 417:b'Expectation Failed',
            421:b'Misdirected Request', 501:b'Not Implemented', 505:b'HTTP Version Not Supported'}
@@ -27,9 +29,108 @@ def valid_value(x):
     return x.strip(b' \t') == x and all(c == 9 or 32 <= c != 127 for c in x)
 
 
-def path_ok(m, x):
+def ip_literal(x):
+    if x[:1].lower() == b'v':
+        version, _, tail = x[1:].partition(b'.')
+        return (bool(version and tail) and all(c in HEX for c in version)
+                and all(c in REG + b':' for c in tail))
+    if b'.' in x:
+        prefix, colon, suffix = x.rpartition(b':')
+        parts = suffix.split(b'.')
+        if not colon or len(parts) != 4 or not all(
+                1 <= len(p) <= 3 and p.isdigit() and int(p) <= 255
+                and (len(p) == 1 or p[0] != 48) for p in parts):
+            return False
+        x = prefix + b':0:0'
+    left, gap, right = x.partition(b'::')
+    words = (left.split(b':') if left else []) + (right.split(b':') if right else [])
+    return ((len(words) < 8 if gap else len(words) == 8)
+            and all(1 <= len(w) <= 4 and all(c in HEX for c in w) for w in words))
+
+
+def authority_key(raw, scheme=b'https', *, allow_empty=False, connect=False):
+    # Grammar.host_value permits an empty reg-name. Web targets require host_ne.
+    if raw.startswith(b'['):
+        end = raw.find(b']')
+        if end < 0 or not ip_literal(raw[1:end]):
+            raise ValueError()
+        host = raw[:end+1].lower()
+        tail = raw[end+1:]
+        if tail and not tail.startswith(b':'):
+            raise ValueError()
+        port = tail[1:]
+    else:
+        name, _, port = raw.partition(b':')
+        buf = bytearray()
+        i = 0
+        while i < len(name):
+            if name[i] in REG:
+                buf.append(name[i])
+                i += 1
+            elif name[i] == 37 and i+2 < len(name) and name[i+1] in HEX and name[i+2] in HEX:
+                octet = int(name[i+1:i+3], 16)
+                if octet in UNRESERVED:
+                    buf.append(octet)
+                else:
+                    buf.extend(name[i:i+3])
+                i += 3
+            else:
+                raise ValueError()
+        host = bytes(buf).lower()
+    if (not host and not allow_empty) or (port and not port.isdigit()):
+        raise ValueError()
+    # Keep decimal text to avoid an unbounded integer conversion.
+    if port:
+        port = port.lstrip(b'0') or b'0'
+    if connect and (not port or port == b'0' or len(port) > 5 or int(port) > 65535):
+        raise ValueError()
+    return host, port or (b'443' if scheme == b'https' else b'80')
+
+
+def h1_target(m, target, hosts):
+    if not token(m) or len(hosts) != 1:
+        raise ValueError()
+    key = authority_key(hosts[0], allow_empty=True)
     if m == b'CONNECT':
-        return x.lower() == HOSTS[1]
+        return target, authority_key(target, connect=True) == ORIGIN
+    scheme = b'https'
+    if target.lower().startswith((b'https://', b'http://')):
+        scheme, _, rest = target.partition(b'://')
+        scheme = scheme.lower()
+        before_query, sep, query = rest.partition(b'?')
+        authority, _, suffix = before_query.partition(b'/')
+        key = authority_key(authority, scheme)
+        target = b'/' + suffix + sep + query
+    if not key[0] or not path_ok(m, target):
+        raise ValueError()
+    return target, scheme == b'https' and key == ORIGIN
+
+
+def web_target(version, pseudo, hosts):
+    m = pseudo.get(b':method', b'')
+    auth = pseudo.get(b':authority')
+    path = pseudo.get(b':path', b'')
+    scheme = pseudo.get(b':scheme', b'https').lower()
+    if not token(m) or len(hosts) > 1 or (auth is None and not hosts):
+        raise ValueError()
+    if m == b'CONNECT':
+        if auth is None or b':path' in pseudo or b':scheme' in pseudo:
+            raise ValueError()
+        path = auth
+    elif (b':scheme' not in pseudo or scheme not in (b'http', b'https')
+          or not path_ok(m, path)):
+        raise ValueError()
+    source = auth if auth is not None else hosts[0]
+    key = authority_key(source, scheme, connect=m == b'CONNECT')
+    if hosts and auth is not None:
+        if version == 3 and auth != hosts[0]:
+            raise ValueError()
+        if authority_key(hosts[0], scheme) != key:
+            raise ValueError()
+    return m, path, scheme == b'https' and key == ORIGIN
+
+
+def path_ok(m, x):
     if x == b'*':
         return m == b'OPTIONS'
     if not x.startswith(b'/'):
@@ -259,21 +360,9 @@ class Server:
                              and ver[5] != 49 and ver[6] == 46 and ver[7:].isdigit())
                     return self.reject(505 if other else 400)
                 fs = [h1field(line) for line in lines[1:]]
-                hosts = values(fs, b'host')
-                if not token(m) or len(hosts) != 1 or not hosts[0]:
-                    raise ValueError()
-                if any(c <= 32 or c in b'@/?#,' for c in hosts[0]):
-                    raise ValueError()
-                if path[:8].lower() == b'https://':
-                    authority, sep, rest = path[8:].partition(b'?')
-                    name, _, suffix = authority.partition(b'/')
-                    if name.lower() not in HOSTS:
-                        return self.reject(421)
-                    path = b'/' + suffix + sep + rest
-                elif hosts[0].lower() not in HOSTS:
+                path, served = h1_target(m, path, values(fs, b'host'))
+                if not served:
                     return self.reject(421)
-                if not path_ok(m, path):
-                    raise ValueError()
                 count = length(fs)
                 te = elements(fs, b'transfer-encoding')
                 if values(fs, b'transfer-encoding'):
@@ -369,43 +458,40 @@ class Server:
                                   or any(t != b'trailers' for t in te)):
             self.malformed(sid)
         if trailer:
-            if self.requests[sid]['trailers'] or (self.v == 2 and not fin):
+            req = self.requests[sid]
+            if req['method'] == b'CONNECT' or req['trailers'] or (self.v == 2 and not fin):
                 self.malformed(sid)
             self.requests[sid]['trailers'] = True
             return
-        hosts = values(fs, b'host')
-        auth = pseudo.get(b':authority')
-        if len(hosts) > 1 or (auth is None and not hosts):
-            self.malformed(sid)
-        if any(h.lower() not in HOSTS for h in hosts + ([] if auth is None else [auth])):
-            self.malformed(sid)
-        if self.v == 3 and hosts and auth is not None and auth != hosts[0]:
-            self.malformed(sid)
-        m = pseudo.get(b':method', b'')
-        path = pseudo.get(b':path', b'')
-        if m == b'CONNECT':
-            if b':path' in pseudo or b':scheme' in pseudo or not auth:
-                self.malformed(sid)
-            path = auth
-        elif pseudo.get(b':scheme', b'').lower() != b'https':
-            self.malformed(sid)
-        if not token(m) or not path_ok(m, path):
-            self.malformed(sid)
         try:
+            m, path, served = web_target(self.v, pseudo, values(fs, b'host'))
             count = length(fs)
         except ValueError:
             self.malformed(sid)
         expect = elements(fs, b'expect')
         status = 417 if any(e != b'100-continue' for e in expect) else 200
+        if not served:
+            status = 421
         self.requests[sid] = dict(method=m, path=path, body=bytearray(), count=count,
                                   trailers=False, status=status)
-        if expect and status == 200 and not fin and count != 0:
+        if m == b'CONNECT':
+            # The request ends at HEADERS. Keep the peer's half open only
+            # to drain in-flight DATA and account for H2 receive credit.
+            self.reply(sid, *response(m, path, b'', status))
+        elif expect and status == 200 and not fin and count != 0:
             self.reply(sid, 100, [], b'')
+
+    def request_data(self, sid, data):
+        req = self.requests[sid]
+        if req['method'] != b'CONNECT':
+            req['body'].extend(data)
 
     def finish(self, sid):
         if sid not in self.requests:
             fail('H3_REQUEST_INCOMPLETE', sid, 'stream')
         req = self.requests.pop(sid)
+        if req['method'] == b'CONNECT':
+            return  # Already answered, no request content to measure.
         if req['count'] is not None and len(req['body']) != req['count']:
             self.malformed(sid)
         self.reply(sid, *response(req['method'], req['path'], bytes(req['body']), req['status']))
@@ -564,7 +650,7 @@ class Server:
                 if charge > self.incoming[sid]:
                     raise StreamFault(3)
                 self.incoming[sid] -= charge
-                self.requests[sid]['body'].extend(data)
+                self.request_data(sid, data)
             else:
                 if k == 1:
                     if sid not in self.requests and sid not in self.reset_sent and sid not in self.sending:
@@ -636,7 +722,7 @@ class Server:
             elif k == 0:
                 if sid not in self.requests or self.requests[sid]['trailers']:
                     fail('H3_FRAME_UNEXPECTED', sid)
-                self.requests[sid]['body'].extend(data)
+                self.request_data(sid, data)
             elif k in (2, 3, 4, 5, 6, 7, 8, 9, 13):
                 fail('H3_FRAME_UNEXPECTED', sid)
         if end == 'fin':

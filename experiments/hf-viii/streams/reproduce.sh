@@ -56,3 +56,39 @@ from pathlib import Path
 if sha256(Path('spec/SHA256SUMS').read_bytes()).hexdigest() != 'ed2e821da0e5b2c8acbc03a98c9eb7d6e99e4c2d370359097b8a6906f076edb5':
     raise SystemExit('flow input differs')
 PY
+
+# Authority review. Keep the proxy supplements separate from the shared input.
+cd "$work"
+mkdir authority
+git -C "$root" archive bd9fca9c289faf70532e5d7c96759a89d86f41a7 -- \
+    scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
+    tar -xf - -C authority
+cd authority
+python3 scripts/hf-bundle.py spec
+python3 scripts/hf-bundle.py --verify spec
+python3 - "$root" <<'PY'
+from hashlib import sha256
+from pathlib import Path
+import runpy
+import sys
+
+if sha256(Path("spec/SHA256SUMS").read_bytes()).hexdigest() != "e0e0aedd36a46b165d4b70dabed34bd54f421574d1966b858452d23f87b9b33e":
+    raise SystemExit("authority input differs")
+strip_notes = runpy.run_path("scripts/hf-bundle.py")["without_notes"]
+Path("supplement").mkdir()
+for name, digest in [
+    ("HFGatewayHost.v", "ee835fbc370162f8d5d5bcd5659a60a6f9b33aa53e0139987baa9e347b7cdf2d"),
+    ("HFTranslateIngress.v", "5de1ac8ae08ba3eae31d04ba8f43749fe9d9fc0a690334440f1457bc58c60d00"),
+    ("HFGatewayProjection.v", "5ef6446d479ab4bc773aa5e8a10342195d32a7948a2b76e4bc52342f6942f627"),
+]:
+    source = (Path(sys.argv[1]) / "theories" / name).read_text()
+    # The separate two-section cleanup lemma came after distribution.
+    if name == "HFGatewayHost.v":
+        source = source.split("\nFrom FvHttp Require HFFieldPolicyRoute.")[0]
+    elif name == "HFTranslateIngress.v":
+        source = source.split("\n(** Successful forwarding after")[0]
+    data = strip_notes(source).encode()
+    if sha256(data).hexdigest() != digest:
+        raise SystemExit(name + " differs")
+    Path("supplement", name).write_bytes(data)
+PY

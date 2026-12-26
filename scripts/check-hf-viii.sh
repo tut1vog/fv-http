@@ -10,6 +10,11 @@ python3 -B server_selftest.py
 python3 -B client_flow.py
 python3 -B server_flow.py
 python3 -B proxy_flow.py
+python3 -B client_authority.py
+python3 -B server_authority.py
+python3 -B proxy_authority.py
+python3 -B proxy_connect.py
+python3 -B server_connect.py
 cd ../cache
 python3 -B -m unittest discover -s .
 cd ../handoff

@@ -57,7 +57,7 @@ source	kind	declarations
 9114:section-4.3-3#4	MUST	HFH3Fields.control_line,HFH3Fields.request_control,HFH3Fields.response_control,HFH3RequestPath.invalid_control,HFH3RequestPath.bad_section
 9114:section-4.3-4#1	MUST	HFH3Fields.layout,HFH3Fields.pseudo_before_regular
 9114:section-4.3-4#2	MUST	HFH3Fields.layout,HFH3Fields.pseudo_before_regular
-9114:section-4.3.1	section	HFH3Fields.request_control,HFH3Fields.web_projection,HFH3Fields.connect_target,HFMultiplexPolicy.h3_implicit,HFMultiplexPolicy.implicit_version,HFH3RequestPath.from_uri,HFH3RequestPath.path_for
+9114:section-4.3.1	section	HFH3Fields.request_control,HFH3Fields.web_projection,HFH3Fields.connect_target,HFMultiplexPolicy.h3_implicit,HFMultiplexPolicy.implicit_version,HFH3RequestPath.from_uri,HFH3RequestPath.path_for,HFGatewayProjection.no_method_form,HFGatewayProjection.variant
 9114:section-4.3.2	section	HFH3Fields.response_control,HFH3Fields.status_unique,HFMultiplexPolicy.h3_implicit,HFMultiplexPolicy.implicit_version
 9114:section-4.3.2-1#1	MUST	HFH3Fields.response_control,HFH3Fields.missing_status
 9114:section-4.4	section	HFH3Fields.connect_target,HFH3Lifecycle.relay_tunnel,HFH3Lifecycle.teardown,HFTranslateTunnel.not_http,HFTranslateTunnel.no_early_delivery,HFH3RequestPath.tunnel_open,HFH3RequestPath.opening,HFH3RequestPath.invalid_control,HFH3RequestPath.target_before_reply,HFH3RequestPath.established,HFH3RequestPath.tcp_abort,HFH3RequestPath.failure

@@ -145,6 +145,11 @@ class Proxy:
             self.reply(self.routes[sid][0], msg)
             return
         leg.active[sid] = msg
+        if leg.down and leg.v != 1 and msg.method == b'CONNECT':
+            # The head completes CONNECT. Keep only the receive half open.
+            msg.refused = True
+            self.fail(sid, msg, 501)
+            return
         if msg.max_forwards == 0:
             if msg.method == b'OPTIONS':
                 fields = [(b'allow', b'GET, HEAD, POST, OPTIONS')]
@@ -164,7 +169,8 @@ class Proxy:
             raise ValueError(f'stream {sid} {reason}')
         msg = leg.active.pop(sid)
         try:
-            msg.finish()
+            if not msg.refused:
+                msg.finish()
         except ValueError as exc:
             if leg.v == 2:
                 raise StreamFault(1) from exc
@@ -179,7 +185,7 @@ class Proxy:
             if not leg.down:
                 leg.reader += 1
         if leg.down:
-            if msg.max_forwards == 0:
+            if msg.refused or msg.max_forwards == 0:
                 return  # Answered locally at the head, any body has been drained.
             if msg.method == b'CONNECT':
                 self.fail(sid, msg, 501)
@@ -210,7 +216,9 @@ class Proxy:
         err = 'H3_FRAME_UNEXPECTED' if leg.v == 3 else 'PROTOCOL_ERROR'
         require(sid in leg.active and not leg.active[sid].trailers,
                 f'connection {err} stream {sid}')
-        leg.active[sid].body.extend(payload)
+        msg = leg.active[sid]
+        if not msg.refused:
+            msg.body.extend(payload)
 
     def headers(self, leg, sid, fields, final):
         require(sid not in leg.closed, f'stream {sid} STREAM_CLOSED')
@@ -227,13 +235,14 @@ class Proxy:
             ps, fs = split_fields(fields, leg.down, sid in leg.active)
             if sid in leg.active:
                 msg = leg.active[sid]
+                require(not msg.refused, 'unexpected CONNECT trailers')
                 require(not msg.trailers and (leg.v == 3 or final))
                 check_trailers(fs)
                 msg.trailers = True
                 return
             if leg.down:
                 method = ps.get(b':method', b'')
-                path, auth = request_line(method, ps.get(b':path', b''), fs, ps)
+                path, auth = request_line(method, ps.get(b':path', b''), fs, ps, leg.v)
                 msg = Message(method, fs, path=path, auth=auth)
             else:
                 require(set(ps) == {b':status'})
@@ -262,7 +271,7 @@ class Proxy:
                 a, second, c = parts
                 if leg.down:
                     require(c == b'HTTP/1.1')
-                    path, auth = request_line(a, second, fs)
+                    path, auth = request_line(a, second, fs, upstream=self.up.v)
                     msg = Message(a, fs, path=path, auth=auth)
                     if b'close' in items(fs, b'connection'):
                         leg.close_after = sid

@@ -44,3 +44,9 @@
 * HTTP/3 使用推送前，依次用 [reply 和 fulfilled](../theories/HFH3PushChecked.v) 关联解码字段、额度、承诺历史和推送流。须提供同一连接上的真实历史。对先到的推送流、冲突和取消，见[推送抽查](hf-independent-h3.md)。接受早期数据后须同时检查[普通设置和 QPACK 容量](hf-h3.md)。
 
 [HTTP/2 流量历史](../theories/HFH2FlowHistory.v)的 history 描述一跳、一个发送方向、活动流集合固定期间的成功事件。成员变化时结束区间，保留连接余额和仍然活动的流余额，新流使用当时的初始值。先做帧、流状态、设置有效性和错误处理，再核算成功步骤。balances 将任意交错的窗口增量、设置变化和 DATA 消费归并为连接及单流的净变化。blocked 排除负债时的非空 DATA。空终结帧另见前述解释分支。[四条发送路径复验](../experiments/hf-viii/streams/assessment.md#flow-control-follow-up)采用了不同的补额策略。
+
+### 目标来源与字段清理
+
+* HTTP/1.1 先校验 Host 数量及语法，再按原目标形式确定来源。绝对形式的 authority 优先。连接选项点名的首部和尾部均须移除。对 origin-form 被点名的 Host，[HFRoles](../theories/HFRoles.v) 给出普通 FwdReq 的限制。[HFGatewayHost](../theories/HFGatewayHost.v) 的 routed 另给出固定反向网关策略。先按入站目标和接受条件决定是否提供服务，再由路由配置给出下游 Host。cleanup 核对两个字段区段清理后的空值和新请求的独立来源。
+* 对同源不同拼写，[HFGatewayProjection](../theories/HFGatewayProjection.v) 同时核对原目标、替换后的 URI、来源等价、路径、查询和星号形式约束。variant 给出 A:443 到 a 的 HTTPS 示例。这条路径仅处理控制数据，不能跳过原字段校验。H3 的方法专用目标禁止生成 :authority，星号请求使用普通 Host，见 HFTranslateTarget.h3_asterisk。
+* [HFTranslateIngress](../theories/HFTranslateIngress.v) 的 checked_forward 用于 HTTP/2 到 HTTP/1.1 的原目标转发。原字段列表先满足接收约束和两种来源的 HTTP(S) 语法。只运行 forward 会遗漏 Host 中的 userinfo。仅有一个 Host 且无 :authority 时，view 在目标计算中补出控制数据。不得回写收到的压缩块或把这个接收例外用于直接生成请求。双值冲突时，非源站按方案归一化。继续处理需有偏离理由，即使继续也优先使用 :authority。wire 核对 HTTP/1.1 序列化，其他字段、消息体、逐跳和路由许可仍分开核对。

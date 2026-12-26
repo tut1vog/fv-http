@@ -49,7 +49,7 @@ python3 -B experiments/hf-viii/test_review.py -v
 | 代理在两个方向均拒绝 Transfer-Encoding 的单个尾空项 | 实现遗漏。[接收列表规则](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.1.2)在 HFSyntax.Recv、list_elems 中已有对应声明 | C 使用同一规约包修复，独立评价方复验 test_receive_single_empty_list_member 通过 |
 | 客户端和代理都把未定长普通响应的输入结束视为 EOF | 实验接口缺少传输状态 | 必须区分尚可读取、正常 EOF、异常中断，并把结果与 HFClientRead 的判定核对 |
 | 完整缓冲区可见 100 的顺序，无法判断发送是否及时 | 实验接口缺少双工事件 | 需要分步投递请求头、正文、响应与时钟，核对 HFProxyExpect 的触发点及发送证据 |
-| 代理遇到源形式的 Host 被 Connection 指名时选择拒绝 | 尚待审查转发适用条件 | 复核 HFRoles、HFProxy、下一跳 Host 规则，覆盖合法拒绝、重建及目标选择，不能从单一样例推导唯一处理 |
+| 代理遇到源形式的 Host 被 Connection 指名时选择拒绝 | 已区分角色 | FwdReq 下没有合法输出，固定反向网关可用配置重建。见[目标来源与字段清理](../../docs/hf-role-composition.md#目标来源与字段清理) |
 
 前三项复验保留在回归套件中。迄今没有要求实施方查 RFC 来补代码。其余各角色记录的限制仍须逐一核对。若只有评价方查阅原文才能澄清某个语义，须将它登记为规约缺口、修正规约、重新打包并由独立实施方复验。没有验证的行为不计为通过。
 

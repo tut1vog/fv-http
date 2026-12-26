@@ -94,3 +94,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [双向增量复验](../experiments/hf-viii/duplex/README.md)验证分块请求与 Expect 的组合、错误后终止、条件请求及 426 转发。
 
 [独立抽查后的组合要求](hf-role-composition.md#独立抽查后的组合要求)记录对缓存、转发与推送入口的修正。[三方流实验](../experiments/hf-viii/streams/assessment.md)还检出了三个角色共享的设置解释问题。完整角色实现及外部依赖复核仍是 HF-L3 的验收条件。
+
+[共用语义依赖](hf-contract-common.md)和[传输与转换依赖](hf-contract-transport.md)区分外部实现证据和仍需由 HTTP 规约约束的组合条件。[目标来源复验](../experiments/hf-viii/streams/assessment.md#authority-follow-up)包含只收到 CONNECT 头部时的拒绝路径。

@@ -608,11 +608,17 @@ class Client:
 
     def request(self, method, target, fields, body):
         check(not self.closed and self.cut is None, 'connection closing')
+        # HFH3RequestPath.path_for distinguishes no query from an empty query.
+        if target == b'':
+            target = b'*' if method == b'OPTIONS' else b'/'
+        elif target.startswith(b'?'):
+            target = b'/' + target
         check(token(method) and method != b'CONNECT' and
               (origin(target) or method == b'OPTIONS' and target == b'*'), 'invalid request')
         fs = []
         supplied = [(k.lower(), v) for k, v in fields]
         check(values(supplied, b'host') in ([], [AUTHORITY]), 'authority mismatch')
+        check(b'host' not in items(supplied, b'connection'), 'Host named by Connection')
         check(length(supplied, 'length mismatch', None) in (None, len(body)), 'length mismatch')
         for n, v in supplied:
             check(valid(n, v) and n != TE, 'invalid field')

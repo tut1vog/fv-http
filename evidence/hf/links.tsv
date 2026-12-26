@@ -8,15 +8,15 @@ source	kind	declarations
 9111:section-5.2.2.5-1#2	MUST NOT	HFCacheStorage.response_reuse
 9111:section-5.2.2.5-2#1	MUST NOT	HFCacheStorage.respectful,HFCacheStorage.any_part
 9111:section-5.2.2.5-2#2	MUST	HFCacheStorage.respectful,HFCacheStorage.missing_attempt
-9113:section-8.3.1-2.3.1#1	MUST NOT	HFWebTarget.authority_wins
+9113:section-8.3.1-2.3.1#1	MUST NOT	HFWebTarget.authority_wins,HFTranslateIngress.view,HFTranslateIngress.explicit_first,HFTranslateIngress.incoming,HFTranslateIngress.host_only
 9113:section-8.3.1-2.3.2#1	MUST	HFWebTarget.h2_direct
 9113:section-8.3.1-2.3.2#2	MUST NOT	HFWebTarget.h2_direct
 9113:section-8.3.1-2.3.3#1	MUST NOT	HFWebTarget.h2_direct,HFH2MessageCompletion.same_entity,HFH2MessageCompletion.scheme_agreement,HFH2MessageCompletion.web_faithful
 9113:section-8.3.1-2.3.3#2	SHOULD	HFWebTarget.h2_server,HFWebTarget.proxy_mismatch
-9113:section-8.3.1-2.3.3#3	MUST	HFWebTarget.h2_server,HFH2MessageCompletion.non_origin,HFH2MessageCompletion.scheme_agreement,HFH2MessageCompletion.web_faithful
-9113:section-8.3.1-2.3.4#1	MUST	HFWebTarget.h2_forward
+9113:section-8.3.1-2.3.3#3	MUST	HFWebTarget.h2_server,HFH2MessageCompletion.non_origin,HFH2MessageCompletion.scheme_agreement,HFH2MessageCompletion.web_faithful,HFTranslateIngress.conflict,HFTranslateIngress.forward
+9113:section-8.3.1-2.3.4#1	MUST	HFWebTarget.h2_forward,HFTranslateIngress.inbound_only,HFGatewayProjection.target_preserved,HFGatewayProjection.variant
 9113:section-8.3.1-2.3.4#2	MUST NOT	HFWebTarget.h2_forward
-9113:section-8.3.1-2.3.5#1	MUST	HFWebTarget.h2_generate_host,HFWebTarget.translated_target
+9113:section-8.3.1-2.3.5#1	MUST	HFWebTarget.h2_generate_host,HFWebTarget.translated_target,HFTranslateIngress.make,HFTranslateIngress.fallback,HFTranslateIngress.selected,HFTranslateIngress.wire,HFTranslateIngress.forwarded
 9113:section-8.3.1-2.3.6#1	MAY	HFWebTarget.retain_or_drop
 9113:section-8.3.1-2.3.8#1	MUST NOT	HFWebTarget.web_authority,HFWebTarget.no_userinfo
 9113:section-8.3.1-2.4.2#1	MUST NOT	HFWebTarget.path_nonempty

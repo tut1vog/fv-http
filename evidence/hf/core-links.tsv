@@ -15,7 +15,7 @@ source	kind	declarations
 9110:section-3.3	section	HFRoles.ServerOf,HFConformance.connection_inference
 9110:section-3.3-5#1	MUST NOT	HFConformance.connection_inference,HFConformance.separate_requests
 9110:section-3.4	section	HFMessage.message
-9110:section-3.7	section	HFRole.Inter,HFRole.Tunnel,HFCoreCompletion.both_directions,HFCoreCompletion.intermediate
+9110:section-3.7	section	HFRole.Inter,HFRole.Tunnel,HFCoreCompletion.both_directions,HFCoreCompletion.intermediate,HFGatewayHost.routed,HFGatewayHost.relay,HFGatewayHost.two_hosts,HFGatewayProjection.gateway,HFGatewayProjection.fixed
 9110:section-3.8	section	HFConformance.cache_use
 9110:section-3.8-1#1	MAY	HFConformance.cache_use,HFConformance.cache_optional
 9110:section-4	section	HFUri.uref
@@ -44,7 +44,7 @@ source	kind	declarations
 9110:section-4.3.3-7#1	MAY	HFAuthority.Located,HFAuthority.Authoritative,HFCoreAudit.direct_https
 9110:section-4.3.4	section	HFAuthority.CertStep,HFAuthority.AutoOk
 9110:section-4.3.4-1#1	MUST	HFAuthority.MaySend,HFAuthority.Acceptable
-9110:section-4.3.4-2#1	MUST	HFAuthority.Verified,HFCoreCompletion.verified_host,HFCoreCompletion.verified_address,HFCoreCompletion.validation_contract,HFExternal.secured,HFExternal.interface,HFExternal.acceptable,HFExternal.no_dns_for_ip
+9110:section-4.3.4-2#1	MUST	HFAuthority.Verified,HFCoreCompletion.verified_host,HFCoreCompletion.verified_address,HFCoreCompletion.validation_contract,HFExternal.secured,HFExternal.interface,HFExternal.acceptable,HFExternal.no_dns_for_ip,HFExternalChecks.core_check,HFExternalChecks.verified_dns
 9110:section-4.3.4-2#2	MUST	HFAuthority.ref_identity
 9110:section-4.3.4-3#1	MUST NOT	HFErrata.identity_kinds
 9110:section-4.3.4-6#1	MUST	HFAuthority.user_must_confirm

@@ -10,7 +10,7 @@
 
 ## 结果与边界
 
-在根目录运行 `bash scripts/check-hf-viii.sh`，分别测试早期 H1 实验和本目录。当前实验包含以下两组检查。
+在根目录运行 `bash scripts/check-hf-viii.sh`，分别测试早期 H1 实验和本目录。初期两组检查如下，后续复验另列。
 
 * [联调](test_channels.py)覆盖三个版本的直连、九种代理组合、逆序响应、窗口更新和 Expect，共 5 个测试方法。
 * [独立评价](test_independent.py)现包含 28 个测试方法，涵盖 95 个子用例。初次运行暴露了 TE 的连接声明、Transfer-Encoding 中空列表项、OPTIONS 目标与转发次数、设置确认后压缩表收缩、关闭连接时 FIN 单独到达等问题。修复后原用例全部通过。实现方自测另计。
@@ -20,3 +20,7 @@
 ### HTTP/2 双向流量控制
 
 三位实施者分别读取 a3ca129d 的 344 模块去注释包、角色接口和自己既有的代码及记录。运行 reproduce.sh 后，单独的 flow/spec 目录为此次输入。三方自行选择补额时机及排队策略。[独立评价](test_flow_review.py) 在四条发送路径检查负信用、流与连接上限、错误作用域，并复验大消息在六种通道中的并发传输。[评价记录](assessment.md#flow-control-follow-up)说明实验策略和未决边界。新补的 [HFH2FlowHistory](../../../theories/HFH2FlowHistory.v) 在实验输入冻结后编写。
+
+### 请求目标与 Host
+
+实施者以 bd9fca9c 的 345 模块包为输入。复现实验的 authority/spec 保存共同输入，authority/supplement 依次提供固定网关来源、HTTP/2 接收投影及同源拼写变换。只有代理实施者接收了这三份补充。初始判断和补充复核分别见[代理记录](proxy-notes.md)。[独立评价](test_authority_review.py)用固定 HPACK、QPACK 字节和三方逐字节互通复核。范围仍为单一 HTTPS 来源。

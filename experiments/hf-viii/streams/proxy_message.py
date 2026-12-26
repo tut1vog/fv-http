@@ -6,7 +6,8 @@ HOPS = {TE, b'connection', b'proxy-connection', b'keep-alive', b'upgrade'}
 DIGITS = b'0123456789'
 HEX = DIGITS + b'abcdefABCDEF'
 TOKEN = DIGITS + b'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&\'*+-.^_`|~'
-PATH = TOKEN.replace(b'#', b'').replace(b'`', b'') + b'()/,:;=?@'
+REG = DIGITS + b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-._~!$&'()*+,;="
+PATH = REG + b'%/:?@'
 
 
 def require(ok, reason='malformed message'):
@@ -73,46 +74,108 @@ def check_trailers(fields):
         require(k not in HOPS | {CL, b'host', b'te', b'trailer'}, 'forbidden trailer')
 
 
-def target(method, path, auth):
+def literal(ip):
+    # Grammar.IP_literal, including an optional IPv4 tail.
+    if ip[:1].lower() == b'v':
+        version, _, address = ip[1:].partition(b'.')
+        return (version and all(c in HEX for c in version) and address and
+                all(c in REG + b':' for c in address))
+    if b'.' in ip:
+        prefix, colon, tail = ip.rpartition(b':')
+        octets = tail.split(b'.')
+        if not colon or len(octets) != 4 or not all(
+                1 <= len(o) <= 3 and o.isdigit() and decimal(int(o)) == o and
+                int(o) <= 255 for o in octets):
+            return False
+        ip = prefix + b':0:0'
+    left, compressed, right = ip.partition(b'::')
+    parts = (left.split(b':') if left else []) + (right.split(b':') if right else [])
+    return ((len(parts) < 8 if compressed else len(parts) == 8) and
+            all(1 <= len(p) <= 4 and all(c in HEX for c in p) for p in parts))
+
+
+def host_value(raw):
+    # Syntax applies even to a Host superseded by an absolute target.
+    if raw.startswith(b'['):
+        ip, end, suffix = raw[1:].partition(b']')
+        require(end and literal(ip) and (not suffix or suffix.startswith(b':')))
+        host, port = b'[' + ip + b']', suffix[1:]
+    else:
+        name, _, port = raw.partition(b':')
+        host = bytearray()
+        i = 0
+        while i < len(name):
+            if name[i] == 37:
+                require(i+2 < len(name) and name[i+1] in HEX and name[i+2] in HEX)
+                host.append(int(name[i+1:i+3], 16))
+                i += 3
+            else:
+                require(name[i] in REG)
+                host.append(name[i])
+                i += 1
+    require(not port or port.isdigit())
+    return bytes(host).lower(), port
+
+
+def check_origin(auth, connect=False):
+    name, port = host_value(auth)
+    # Only one allowed origin. All its name bytes are unreserved.
+    require(name == HOST and ((not port and not connect) or port.lstrip(b'0') == b'443'),
+            'misdirected request')
+
+
+def request_line(method, path, fields, pseudo=None, version=1, upstream=1):
     require(token(method), 'invalid method')
-    require(auth.lower() in (HOST, HOST + b':443'), 'misdirected request')
-    if method == b'CONNECT':
-        return auth
-    if path == b'*' and method == b'OPTIONS':
-        return path
-    require(path.startswith(b'/'), 'invalid target')
-    for i, c in enumerate(path):
-        require(c in PATH, 'invalid target byte')
-        if c == 37:
-            require(i+2 < len(path) and path[i+1] in HEX and path[i+2] in HEX)
-    return path
-
-
-def request_line(method, path, fields, pseudo=None):
     hosts = values(fields, b'host')
     require(len(hosts) <= 1)
-    auth = hosts[0] if hosts else b''
+    connect = method == b'CONNECT'
     if pseudo is None:
-        require(auth)
-        if path[:8].lower() == b'https://':
+        require(hosts)
+        auth = hosts[0]
+        if connect:
+            host_value(auth)
+            auth = path
+        elif path[:8].lower() == b'https://':
+            host_value(auth)
             net, sep, query = path[8:].partition(b'?')
             auth, slash, rest = net.partition(b'/')
             if method == b'OPTIONS' and not slash and not sep:
                 path = b'*'
             else:
                 path = b'/' + rest + sep + query
-        elif method == b'CONNECT':
-            auth = path
+        elif ((upstream == 1 and path.startswith(b'/')) or
+              b'host' in items(fields, b'connection')):
+            # Check the incoming route before regenerating from gateway config.
+            check_origin(auth)
+            auth = HOST
     else:
         require(set(pseudo) <= {b':method', b':path', b':authority', b':scheme'})
-        if method == b'CONNECT':
+        if connect:
             require(set(pseudo) == {b':method', b':authority'})
         else:
             require(pseudo.get(b':scheme', b'').lower() == b'https')
-        if auth and b':authority' in pseudo:
-            require(auth.lower() == pseudo[b':authority'].lower())
-        auth = pseudo.get(b':authority', auth)
-    return target(method, path, auth), auth
+        require(hosts or b':authority' in pseudo)
+        if b':authority' in pseudo:
+            auth = pseudo[b':authority']
+            if hosts:
+                if version == 3:
+                    require(auth == hosts[0], 'authority conflict')
+                else:
+                    # Both values must identify our single HTTPS origin.
+                    check_origin(hosts[0])
+        else:
+            auth = hosts[0]
+    check_origin(auth, connect)
+    if connect:
+        return auth, auth
+    if path == b'*' and method == b'OPTIONS':
+        return path, auth
+    require(path.startswith(b'/'), 'invalid target')
+    for i, c in enumerate(path):
+        require(c in PATH, 'invalid target byte')
+        if c == 37:
+            require(i+2 < len(path) and path[i+1] in HEX and path[i+2] in HEX)
+    return path, auth
 
 
 def status(code):
@@ -135,6 +198,7 @@ class Message:
         self.empty = bodyless(method, st)
         self.info = 0 < st < 200
         self.started = False
+        self.refused = False
         self.max_forwards = None
         if not st and method in (b'OPTIONS', b'TRACE'):
             mf = values(fields, b'max-forwards')

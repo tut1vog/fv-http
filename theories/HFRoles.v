@@ -49,13 +49,10 @@
     4. a source of its own: three things apart: the field cleaned (2),
        target information that does not come from that field, and a valid
        Host made from it.  RFC 9112 §3.2.2 has a proxy make Host from an
-       absolute-form target; for the targets of [HostNamed] the request
-       has no such information, and whether a proxy may take it from
-       elsewhere (its configuration) HF does not model.  A gateway sends
-       as a user agent, so its own request has one Host ([gateway_host]);
-       [HFRole.GwReq] does not say where that Host comes from, so no
-       witness of a gateway forwarding a [HostNamed] request with a Host
-       from a named source is given here: that is left to H2.
+       absolute-form target. CONNECT also carries its endpoint in the
+       request target. A gateway sends as a user agent ([gateway_host]).
+       For a configured reverse route with origin-form input, see
+       HFGatewayHost.two_hosts and HFGatewayHost.cleanup.
 
     No axiom. *)
 From Stdlib Require Import String List Bool Arith Lia.
