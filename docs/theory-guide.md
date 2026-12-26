@@ -597,6 +597,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 24. [`sd-ii-p-i.md`](sd-ii-p-i.md)：SD-II-P-I 报告。第 2 节是逐项结果，第 3、4 节按来源拆分 PH-39 与 PH-40，第 5 节是反方向的独立安全含义，第 7 节是统计。
 25. [`sd-ii-p-ii.md`](sd-ii-p-ii.md)：SD-II-P-II 报告。第 1 节是逐项结果，第 3 节是差异来源，第 4 节是 47 项的累计。
 26. [`sd-ii-p-iii.md`](sd-ii-p-iii.md)：SD-II-P-III 汇总报告。第 1 节是 47 项的三版本比较，第 2 节解释版本变化，第 3 节审查 17 个定义层面单元，第 4 节是方向建议。
+27. [`sd-ii-q-i.md`](sd-ii-q-i.md)：SD-II-Q-I 报告（请求边界单元的严格历史对应）。开头是方法与五个问题，第 1 节是九项结果，第 2 节是逐项审查，第 3 节是更新后的统计。非空性从 `theories/QHist.v` 的 `start_inside_inhabited`、`straddles_inhabited` 读起。
 <!-- END entry guide-paths -->
 
 
