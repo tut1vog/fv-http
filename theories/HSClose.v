@@ -184,9 +184,11 @@ Qed.
 
 (** The connection's own record is answered the same way, and it is
     always due and always last ([HSIdle.jrun_idle_due],
-    [HSIdle.jrun_idle_last]), so no condition at all is needed for it: on
+    [HSIdle.jrun_idle_last]), so no extra policy is needed for it: on
     every joint run, a server that follows the SHOULD of RFC 9112 §9.6
-    ends the connection with the 408 it decided for itself. *)
+    ends the connection with the 408 it decided for itself.  That SHOULD
+    is still a premise of the statement -- what falls away is
+    [HFLimits.CloseOn408], not the server's level (HS-F147). *)
 Theorem idle_answer_closes c d k s s' m ws :
   JRun c d jfresh (k, s) -> obeys (k_lv d) Should -> SStep d s s' ->
   nth_error (s_log s) (s_done s) = Some (Idled m) ->
@@ -414,6 +416,186 @@ Proof.
   exists c, d, k, s, ss.
   split; [exact Oc|]. split; [exact Od|]. split; [exact P|]. split; [exact Rfc|].
   split; [exact NC|]. split; [exact NB|exact NSt].
+Qed.
+
+(** ** HS321 and HS322 for the first domain, as a two-valued answer (HS-F146)
+
+    The first question of this round splits by what is asked of the
+    client, and the widest of the three domains is settled here.
+    [HFLimits.CloseOn408] constrains one step shape only -- the one that
+    logs a [HFSeq.Refused] 408 -- so a run whose log never holds such an
+    entry carries the policy everywhere, and can be upgraded without
+    being looked at again. *)
+Lemma jpathg_add_close P Q c d b ss : JPathG P Q c d b ss ->
+  (forall i f, nth_error (s_log (snd b)) i <> Some (Refused 408 f)) ->
+  JPathG P (BothStep Q CloseOn408) c d b ss.
+Proof.
+  intros G. induction G as [|k k' s ss0 G IH H Bg Fn Hp|k s s' ss0 G IH H Bg Fn Hq]; cbn [snd]; intros Nr.
+  - apply JG_here.
+  - exact (JG_client P (BothStep Q CloseOn408) c d k k' s ss0 (IH Nr) H Bg Fn Hp).
+  - assert (Nr0 : forall i f, nth_error (s_log s) i <> Some (Refused 408 f)).
+    { intros i f N. apply (Nr i f).
+      destruct (HFLimits.sstep_log d s s' H) as [E|(a & E)]; rewrite E; [exact N|].
+      rewrite nth_error_app1 by exact (nth_some_lt _ _ _ N). exact N. }
+    refine (JG_server P (BothStep Q CloseOn408) c d k s s' ss0 (IH Nr0) H Bg Fn (conj Hq _)).
+    intros f E. exfalso. apply (Nr (length (s_log s)) f).
+    rewrite E, nth_error_app2 by lia. rewrite Nat.sub_diag. reflexivity.
+Qed.
+
+(** The witness of HS310b is such a run: its log holds the connection's
+    own record and nothing else ([HSLimit.head_known_rfc]).  So on the
+    corrected subdomain with the policy added and nothing asked of the
+    client, strict attribution still fails -- the verdict is NO, and it
+    needs no new witness. *)
+Theorem close_policy_free_client : exists c d k s ss,
+  LimitsOk (k_lim d) /\ RfcRefusalPath d ss /\
+  JPathG AnyStep (BothStep RefusalStep CloseOn408) c d (k, s) ss /\
+  JPath c d (k, s) ss /\ JRun c d jfresh (k, s) /\
+  HeadKnown k s /\ Framings k s /\ BodyAgrees k s /\
+  ~ StrictAttrib k s /\ ~ SimAttrib k s /\ ~ RespAttrib k s /\ ~ obeys (c_lv c) Should.
+Proof.
+  destruct head_known_rfc as (c & d & k & s & ss & Pth & Rfc & _ & J & Hk & Fr & Bd & _ & _ & Nr
+    & _ & _ & _ & NSt & NSA & NRA & Nob).
+  exists c, d, k, s, ss.
+  split; [exact (proj1 Rfc)|]. split; [exact Rfc|].
+  split.
+  { apply jpathg_add_close; [exact (proj2 (jpathg_jpath c d (k, s) ss) Pth)|].
+    cbn [snd]. intros i f. exact (Nr i 408 f). }
+  split; [exact Pth|]. split; [exact J|]. split; [exact Hk|]. split; [exact Fr|]. split; [exact Bd|].
+  split; [exact NSt|]. split; [exact NSA|]. split; [exact NRA|exact Nob].
+Qed.
+
+Corollary close_policy_not_strict :
+  ~ (forall c d k s ss, LimitsOk (k_lim d) ->
+       JPathG AnyStep (BothStep RefusalStep CloseOn408) c d (k, s) ss -> StrictAttrib k s).
+Proof.
+  intros H. destruct close_policy_free_client as (c & d & k & s & ss & Lo & _ & G & _ & _ & _ & _ & _ & NSt & _).
+  exact (NSt (H c d k s ss Lo G)).
+Qed.
+
+(** What stays open is therefore the narrower pair: the same domain with
+    [HSIdle.Keeps] (or [NoDriftStep]) on the client, at any server level
+    and at a [Should] server.  The witness above cannot answer either,
+    because its client drifts ([HSLimit.idle_cross_drifts]) and does not
+    obey the SHOULD it breaks. *)
+
+(** ** HS333 to HS336, named here and not proved (HS-F147)
+
+    [HS315] is about the response the server sends; [HS316] is about the
+    response the client files.  Between them sits a property that this
+    development has not proved and does not assume: that the close the
+    server declared is still there in what the client files at that
+    index.  It cannot be taken from the attribution theorems, which have
+    [HFMulti.Framings] as a premise -- the very condition that fails on
+    the runs at issue -- so it is named and left for the next round. *)
+Definition CloseKept (k : cconn) (s : sconn) : Prop :=
+  forall i ws r, nth_error (s_said s) i = Some ws -> In (i, r) (c_got k) ->
+    says_close (rsp_fields (last ws none_yet)) = true -> says_close (rsp_fields r) = true.
+
+(** What it would buy, once proved: it is exactly the step from HS315 to
+    HS316, and nothing else is missing between them. *)
+Theorem close_kept_stops c k s i ws r : KRun c cfresh k -> CloseKept k s ->
+  nth_error (s_said s) i = Some ws -> says_close (rsp_fields (last ws none_yet)) = true ->
+  In (i, r) (c_got k) -> ~ reads k.
+Proof. intros R Ck N Cl I0. exact (close_stops_client c k i r R I0 (Ck i ws r N I0 Cl)). Qed.
+
+(** ** HS323 inside the model (HS-F150): what a refusal may be while the
+    method is still open
+
+    Two questions were run together under HS323.  Whether the current
+    [HFServerRead.Refusal] allows a refusal that is neither a limit
+    status nor 408 while no method is fixed is a question about the
+    present definitions, and HS can answer it; whether the specification
+    ought to allow one is HF's.  The first is started here.
+
+    A server reading a joint run has a prefix of what the client wrote,
+    and the client writes whole requests ([HFOctets.ReqOctets] at
+    [Spec.strict]).  Two of the nine ways to refuse are shut out by that
+    alone, because both say that nothing more can make a request: the
+    rest of the request is exactly what can. *)
+Lemma prefix_not_hopeless u q cl x : ReqOctets strict u q cl -> Begins x u -> ~ Hopeless x.
+Proof.
+  intros Ro (z & Eu) Hp. apply Hp.
+  pose proof (proj2 Ro ([] : bytes)) as R. cbv beta in R.
+  rewrite Eu, <- app_assoc in R. exists (z ++ []), q, [], cl. exact R.
+Qed.
+
+Lemma prefix_not_bad_line u q cl x : ReqOctets strict u q cl -> Begins x u -> ~ BadRequestLine x.
+Proof.
+  intros Ro (z & Eu) Bd. apply Bd.
+  pose proof (proj2 Ro ([] : bytes)) as R. cbv beta in R.
+  rewrite Eu, <- app_assoc in R.
+  inversion R as [x0 m t maj minor fs x1 body tr x' forced close Hd]; subst.
+  destruct (Head_start strict _ _ _ _ Hd) as (x2 & S0).
+  inversion S0 as [x3 x4 rl x5 Sk|x3 c0 x4 rl E0 Rl]; [discriminate Sk|].
+  exists (z ++ []), c0, x2, (m, t, (1, minor)). split; [exact E0|exact Rl].
+Qed.
+
+Corollary pre2_not_hopeless : ~ Hopeless pre2 /\ ~ BadRequestLine pre2.
+Proof.
+  assert (Bg : Begins pre2 head_u) by (exists pre_rest; exact head_u_split).
+  split; [exact (prefix_not_hopeless head_u head_q false pre2 head_u_octets Bg)
+         |exact (prefix_not_bad_line head_u head_q false pre2 head_u_octets Bg)].
+Qed.
+
+(** So on such an input the refusals left are the five named ones, 408,
+    and the three limit statuses. *)
+Theorem prefix_refusal_cases lim lv u q cl x st : ReqOctets strict u q cl -> Begins x u ->
+  Refusal lim lv x st ->
+  (st = 411 /\ LengthRequired x) \/ (st = 400 /\ EmptyHost x) \/
+  (st = 501 /\ UnimplementedMethod x) \/ (st = 417 /\ ExpectOther x) \/
+  (st = 408 /\ ~ exists r rest close, Req strict x r rest close) \/ limit st.
+Proof.
+  intros Ro Bg Rf. pose proof (prefix_not_hopeless u q cl x Ro Bg) as NH.
+  pose proof (prefix_not_bad_line u q cl x Ro Bg) as NB.
+  cbn [Allowed] in Rf.
+  destruct (proj1 Rf) as [(_ & Hp & _)|[Lr|[(_ & Bd)|[Eh|[Um|[Ex|[Ei|Li]]]]]]].
+  - destruct (NH Hp).
+  - left. exact Lr.
+  - destruct (NB Bd).
+  - right. left. exact Eh.
+  - right. right. left. exact Um.
+  - right. right. right. left. exact Ex.
+  - right. right. right. right. left. exact Ei.
+  - right. right. right. right. right. unfold limit. tauto.
+Qed.
+
+(** Of the five, two fix the method by themselves, so
+    [HFLimits.RefusalStep] does constrain how their framing is chosen: a
+    request-line has been read in both cases
+    ([HFLimits.method_fixed_start]). *)
+Lemma unimplemented_fixed x : UnimplementedMethod x -> exists m, MethodFixed x m.
+Proof.
+  intros (c & x1 & m & t & v & E0 & Rl & _ & _).
+  exists m. exact (method_fixed_start x m t v x1 (RS_line lenient_req x c x1 (m, t, v) E0 Rl)).
+Qed.
+
+Lemma expect_other_fixed x : ExpectOther x -> exists m, MethodFixed x m.
+Proof.
+  intros (rl & fs & x1 & Hd & _).
+  destruct (Head_start lenient_req _ _ _ _ Hd) as (x2 & S0).
+  destruct rl as ((m & t) & v). exists m. exact (method_fixed_start x m t v x2 S0).
+Qed.
+
+(** What is left of the model-internal half of HS323: 411 and the 400
+    for an empty host.  They are the only refusals of a prefix of a
+    well-formed request that are neither a limit status nor 408 and that
+    are not yet known to fix the method.  Settling those two is HS329 to
+    HS332; the question of what the specification ought to allow stays
+    with HF. *)
+Theorem refusal_open_cases lim lv u q cl x st : ReqOctets strict u q cl -> Begins x u ->
+  Refusal lim lv x st -> ~ limit st -> st <> 408 -> (exists m, MethodFixed x m) \/
+  (st = 411 /\ LengthRequired x) \/ (st = 400 /\ EmptyHost x).
+Proof.
+  intros Ro Bg Rf Nl N8.
+  destruct (prefix_refusal_cases lim lv u q cl x st Ro Bg Rf)
+    as [Lr|[Eh|[(_ & Um)|[(_ & Ex)|[(E8 & _)|Li]]]]].
+  - right. left. exact Lr.
+  - right. right. exact Eh.
+  - left. exact (unimplemented_fixed x Um).
+  - left. exact (expect_other_fixed x Ex).
+  - destruct (N8 E8).
+  - destruct (Nl Li).
 Qed.
 
 (** ** HS323 and HS325: what is settled, and what is handed on
