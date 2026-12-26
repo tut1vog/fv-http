@@ -2212,6 +2212,23 @@ Proof. intros K (Wq & Bl & Ek). apply K. subst k'. cbn [c_in c_got]. auto. Qed.
 Lemma keeps_refl k : Keeps k k.
 Proof. intros (_ & Bl & Ek & _). rewrite Ek in Bl. vm_compute in Bl. discriminate. Qed.
 
+(** HS-F139: on a step the client can actually take, the two readings
+    are the same condition, so the restatement takes nothing away.  Only
+    [HFClientConn.K_extra] can have the footprint: every other
+    constructor either keeps a request waiting or leaves the input where
+    it was, and a step that empties a non-blank input leaves nothing of
+    it in [c_got]. *)
+Lemma keeps_step c k k' : KStep c k k' -> (Keeps k k' <-> ~ Drifts k k').
+Proof.
+  intros H. split; [exact (keeps_nodrift k k')|].
+  intros Nd (Wq & Bl & Ei & Eg).
+  destruct H as [y E0 M0|e E0 Ne|q u cl M0 L0 Rq Sa Wc|v u Rd L0|q os r x' ck Rd Wq0 Hr Fi|q os r x' ck Rd Wq0 Hr Fi|q os st x' Rd Wq0 Hr Sk|n Rd Wq0 Un Nn|M0|];
+    cbn [c_in c_wait c_got] in Ei, Eg |- *; try (rewrite Wq in Wq0; discriminate Wq0);
+    try (rewrite Ei in Bl; vm_compute in Bl; discriminate Bl).
+  - destruct (app_eq_nil _ _ Ei) as (E1 & _). rewrite E1 in Bl. vm_compute in Bl. discriminate Bl.
+  - exact (Nd (conj Wq (conj Bl eq_refl))).
+Qed.
+
 Lemma keeps_blank k k' : blank (c_in k) = true -> Keeps k k'.
 Proof. intros Bl (_ & Bf & _). rewrite Bl in Bf. discriminate. Qed.
 
@@ -2230,6 +2247,16 @@ Qed.
 
 Lemma jrunk_jrun c d a b : JRunK c d a b -> JRun c d a b.
 Proof. intros R. exact (jrund_jrun c d a b (jrunk_jrund c d a b R)). Qed.
+(** So the runs the two conditions allow are the same runs (HS-F139). *)
+Theorem jrunk_jrund_iff c d a b : JRunK c d a b <-> JRunD c d a b.
+Proof.
+  split; [exact (jrunk_jrund c d a b)|].
+  intros R. induction R as [|b1 b2 R IH S1 Nd]; [apply JK_here|].
+  eapply JK_step; [exact IH|exact S1|].
+  destruct S1 as [k k' s0 H _ _|k s0 s0' _ _ _]; cbn [fst snd] in Nd |- *; [|apply keeps_refl].
+  exact (proj2 (keeps_step c k k' H) Nd).
+Qed.
+
 
 (** The server's obligation (HS304) is the rule [HFMulti.Framings] was
     built for: whether a response may carry content.  [Response.no_body]
@@ -2468,4 +2495,19 @@ Proof.
   destruct head_known_not_attrib as (c & d & k & s & R & Hk & Lv & _ & _ & _ & _ & _ & _ & _ & NSt & _ & _ & _ & Nb).
   exists c, d, k, s. split; [exact Nb|]. split; [exact R|].
   split; [exact (head_known_body_agrees c d k s R Hk)|]. split; [exact Lv|exact NSt].
+Qed.
+
+(** HS-F140: neither obligation implies the other, as two corollaries to
+    quote.  The first is read off the HS291 run, the second follows from
+    [local_obligations_strict]: were the HS274 run one that keeps, that
+    run would have strict attribution, and it does not. *)
+Corollary jrunk_not_body : ~ (forall c d k s, JRunK c d jfresh (k, s) -> BodyAgrees k s).
+Proof.
+  intros H. destruct keeps_not_enough as (c & d & k & s & _ & J & Nb & _). exact (Nb (H c d k s J)).
+Qed.
+
+Corollary body_not_jrunk : ~ (forall c d k s, JRun c d jfresh (k, s) -> BodyAgrees k s -> JRunK c d jfresh (k, s)).
+Proof.
+  intros H. destruct body_rule_not_enough as (c & d & k & s & _ & R & B & _ & NSt).
+  exact (NSt (local_obligations_strict c d k s (H c d k s R B) B)).
 Qed.
