@@ -81,42 +81,114 @@ Qed.
     index already satisfies the separated clause.  Then after it files,
     the whole of [HFMulti.GotInv] holds -- with no condition on framing,
     on the client's level, or on the execution domain. *)
-Theorem run_file_gotinv c d k k' s q r r2 rq eof m2 x2 c2 :
-  JRun c d jfresh (k, s) -> MInvC k s -> reads k ->
-  nth_error (c_sent k) (c_owner k) = Some q -> got_of (c_owner k) (c_got k) = [] ->
-  c_owner k < vdone s -> nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+Theorem run_file_gotinv k k' s q r r2 rq eof m2 x2 c2 :
+  got_of (c_owner k) (c_got k) = [] ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof m2 (c_in k) r2 x2 c2 ->
   tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
   GotInvBut (c_owner k) k s ->
   c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = c_owner k ->
   GotInv k' s.
 Proof.
-  intros R M Rd Q Eg Lt Nw Hin H2 Nt Nb B Eg' Eo.
+  intros Eg Nw Hin H2 Nt Nb B Eg' Eo.
   assert (G1 : got_of (c_owner k) (c_got k') = [r2]) by exact (filed_once (c_owner k) k k' r2 Eg Eg').
   assert (Bk : GotInvBut (c_owner k) k' s)
     by exact (gotinvbut_file (c_owner k) k k' s r2 B Eg' Eo ltac:(intros Ne; destruct (Ne eq_refl))).
   apply (gotinv_of_but (c_owner k) k' s Bk). intros _.
-  exact (run_start_gotat c d k s k' q r r2 rq eof m2 x2 c2 R M Rd Q Eg Lt Nw Hin H2 Nt Nb G1 Eo).
+  exact (run_start_gotat k s k' q r r2 rq eof m2 x2 c2 Nw Hin H2 Nt Nb G1 Eo).
+Qed.
+
+(** ** HS-F178: the step that files a **final** response
+
+    [HFClientConn.c_owner] is [length (c_sent) - length (c_wait)], and
+    [K_final] takes the answered request off the waiting queue while
+    leaving the sent list alone.  So on any state whose sent list ends
+    with its waiting queue -- which [HFClientConn.KInv] carries as
+    [ki_waits] -- filing a final response moves the owner index on by one.
+    The step that leaves the index where it was is the **interim** one.
+    [owner_advance] is that arithmetic, with the queue invariant as its
+    only premise. *)
+Lemma owner_advance k k' q os : (exists done, c_sent k = done ++ c_wait k) ->
+  c_wait k = q :: os -> c_sent k' = c_sent k -> c_wait k' = os ->
+  c_owner k' = S (c_owner k).
+Proof.
+  intros (done & W) Ew Es Ew'. unfold c_owner.
+  rewrite Es, Ew', W, Ew, !length_app. cbn [length]. lia.
+Qed.
+
+(** A reachable state where it happens, so the premise is not vacuous:
+    in [HSIdle]'s crossing run the client files the smuggled response at
+    index 0 and moves on to index 1, and in the HEAD desync run it files
+    at index 0 and then at index 1.  Both are whole runs, not states
+    assembled by hand. *)
+Theorem final_filing_reachable :
+  (c_got km5 = c_got km4 ++ [(c_owner km4, smug_r)] /\ c_owner km5 = S (c_owner km4) /\
+   exists m, JRun cl_lax origin_late jfresh (km5, sm4 m)) /\
+  (c_got dk5 = c_got dk4 ++ [(c_owner dk4, r414head)] /\ c_owner dk5 = S (c_owner dk4) /\
+   JRun cl_should srv_lim jfresh (dk6, ds4)).
+Proof.
+  split; (split; [vm_compute; reflexivity|]); split; try (vm_compute; reflexivity).
+  - exact lax_crossing_run.
+  - exact head_desync_run.
+Qed.
+
+(** The clause at the index for that step.  Nothing in the argument
+    changes: what changes is that [HSTail.GotAt]'s third clause is now
+    live at this index, and a group of one response filed once satisfies
+    it ([HSStart.run_start_gotat_advance]).  The prefix clause is carried
+    by [HSKeepBut.gotinvbut_file_advance]. *)
+Theorem run_file_advance_gotinv k k' s q r r2 rq eof m2 x2 c2 :
+  got_of (c_owner k) (c_got k) = [] ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
+  Resp rq eof m2 (c_in k) r2 x2 c2 ->
+  tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
+  GotInvBut (c_owner k) k s ->
+  c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = S (c_owner k) ->
+  GotInv k' s.
+Proof.
+  intros Eg Nw Hin H2 Nt Nb B Eg' Eo.
+  assert (G1 : got_of (c_owner k) (c_got k') = [r2]) by exact (filed_once (c_owner k) k k' r2 Eg Eg').
+  assert (Bk : GotInvBut (c_owner k) k' s)
+    by exact (gotinvbut_file_advance (c_owner k) k k' s r2 B Eg' Eo ltac:(intros Ne; destruct (Ne eq_refl))).
+  apply (gotinv_of_but (c_owner k) k' s Bk). intros _.
+  exact (run_start_gotat_advance k s k' q r r2 rq eof m2 x2 c2 Nw Hin H2 Nt Nb G1 Eo).
 Qed.
 
 (** The same with the exempt index named, which is the form the induction
     uses: the prefix is carried by [HSKeepBut], the index is discharged
     here, and [HSIdle.gotinv_strict] turns the result into attribution. *)
 Corollary run_file_strict c d k k' s q r r2 rq eof m2 x2 c2 :
-  JRun c d jfresh (k, s) -> JRun c d jfresh (k', s) -> MInvC k s -> reads k ->
-  nth_error (c_sent k) (c_owner k) = Some q -> got_of (c_owner k) (c_got k) = [] ->
-  c_owner k < vdone s -> nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+  JRun c d jfresh (k', s) -> got_of (c_owner k) (c_got k) = [] ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof m2 (c_in k) r2 x2 c2 ->
   tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
   GotInvBut (c_owner k) k s ->
   c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = c_owner k ->
   StrictAttrib k' s.
 Proof.
-  intros R R' M Rd Q Eg Lt Nw Hin H2 Nt Nb B Eg' Eo.
+  intros R' Eg Nw Hin H2 Nt Nb B Eg' Eo.
   exact (gotinv_strict c d k' s R'
-           (run_file_gotinv c d k k' s q r r2 rq eof m2 x2 c2 R M Rd Q Eg Lt Nw Hin H2 Nt Nb B Eg' Eo)).
+           (run_file_gotinv k k' s q r r2 rq eof m2 x2 c2 Eg Nw Hin H2 Nt Nb B Eg' Eo)).
+Qed.
+
+(** And the same for the step that moves on, which is the one a final
+    response actually takes ([owner_advance]). *)
+Corollary run_file_advance_strict c d k k' s q r r2 rq eof m2 x2 c2 :
+  JRun c d jfresh (k', s) -> got_of (c_owner k) (c_got k) = [] ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
+  Resp rq eof m2 (c_in k) r2 x2 c2 ->
+  tunnel m2 (rsp_status r2) = false -> no_body m2 (rsp_status r2) = true ->
+  GotInvBut (c_owner k) k s ->
+  c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = S (c_owner k) ->
+  StrictAttrib k' s.
+Proof.
+  intros R' Eg Nw Hin H2 Nt Nb B Eg' Eo.
+  exact (gotinv_strict c d k' s R'
+           (run_file_advance_gotinv k k' s q r r2 rq eof m2 x2 c2 Eg Nw Hin H2 Nt Nb B Eg' Eo)).
 Qed.
 
 (** And for a HEAD it is the method condition that is free: a HEAD carries
@@ -124,18 +196,20 @@ Qed.
     a tunnel of any method is 101 ([HSHeadTail.head_no_body],
     [head_not_tunnel]). *)
 Corollary run_file_strict_head c d k k' s q r r2 rq eof x2 c2 :
-  JRun c d jfresh (k, s) -> JRun c d jfresh (k', s) -> MInvC k s -> reads k ->
-  nth_error (c_sent k) (c_owner k) = Some q -> got_of (c_owner k) (c_got k) = [] ->
-  c_owner k < vdone s -> nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+  JRun c d jfresh (k', s) -> got_of (c_owner k) (c_got k) = [] ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof s_HEAD (c_in k) r2 x2 c2 -> rsp_status r2 <> 101 ->
   GotInvBut (c_owner k) k s ->
-  c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = c_owner k ->
+  c_got k' = c_got k ++ [(c_owner k, r2)] ->
+  (c_owner k' = c_owner k \/ c_owner k' = S (c_owner k)) ->
   StrictAttrib k' s.
 Proof.
-  intros R R' M Rd Q Eg Lt Nw Hin H2 N1 B Eg' Eo.
-  exact (run_file_strict c d k k' s q r r2 rq eof s_HEAD x2 c2 R R' M Rd Q Eg Lt Nw Hin H2
-           (head_not_tunnel (rsp_status r2) N1) (head_no_body (rsp_status r2)) B Eg' Eo).
+  intros R' Eg Nw Hin H2 N1 B Eg' [Eo|Eo].
+  - exact (run_file_strict c d k k' s q r r2 rq eof s_HEAD x2 c2 R' Eg Nw Hin H2
+             (head_not_tunnel (rsp_status r2) N1) (head_no_body (rsp_status r2)) B Eg' Eo).
+  - exact (run_file_advance_strict c d k k' s q r r2 rq eof s_HEAD x2 c2 R' Eg Nw Hin H2
+             (head_not_tunnel (rsp_status r2) N1) (head_no_body (rsp_status r2)) B Eg' Eo).
 Qed.
 
 (** What is still outside this branch: a group of more than one response,
