@@ -4226,6 +4226,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFResponseFields.retry_read`、`HFResponseFields.retry_comes` | Retry-After 的两种写法各有唯一含义；等待总会结束 | 后者要求字段合法 |
 | `HFResponseFields.err_fields`、`HFRegress.hf_d14` | 参考的错误响应符合本轮对响应字段的全部要求；旧写法的 Retry-After 没有读法 | 前者要求方法名合法 |
 
+## HTTP 标准安全性 HS-IV-N：两项义务各自独立表述（HS303–HS308）
+
+见 [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdle.Keeps`、`HSIdle.keeps_nodrift`、`HSIdle.keeps_refl` | 客户端义务只看两个连接状态自己的字段，服务器的每一步自动满足 | `blank []` 为真 |
+| `HSIdle.JRunK`、`HSIdle.jrunk_jrund`、`HSIdle.jrunk_jrun` | 逐步满足该义务的运行接到 HS292 的 `JRunD` 上 | `HSIdle.keeps_nodrift` |
+| `HSIdle.BodyAgrees`、`HSIdle.framings_body_rule` | 服务器义务写成正文规则的一致性，与 `HFMulti.Framings` **等价** | `Response.no_body` 取 `st = 200` |
+| `HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception` | 两项义务联合推出严格归属、相似归属与 `ExceptionAttrib ⟺ ReadLogged`，前提里没有合规等级 | `HSIdle.strict_attrib_nodrift`、`sim_attrib_nodrift` |
+| `HSIdle.plain_both_lax_run`、`HSIdle.local_obligations_not_should` | 两侧都在 `Must` 级的正常交换上归属成立 | `HFConn.JStep` 逐步 ＋ `HSIdle.keeps_wait` |
+| `HSIdle.head_desync_keeps`、`HSIdle.keeps_not_enough` | HS291 的运行每一步都 `Keeps`，坏的是服务器的分帧依据 | `HSIdle.head_desync_run` 同一列步骤 |
+| `HSIdle.body_rule_not_enough` | HS274 的运行有 `BodyAgrees`，坏的是客户端丢字节 | `HSIdle.head_known_not_attrib` ＋ `HSIdle.head_known_body_agrees` |
+
 ## HTTP 协议形式化 HF-II-E（HF81–HF90）
 
 见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
