@@ -155,6 +155,10 @@
 
 - **HTTP 标准安全性 HS-IV-N：HS303–HS308——两项义务各自写成可独立审查的协议性质。** HS292 与 HS291 的陈述还绑在本开发自己的概念上（`HSIdle.Drifts` 是对 `HFClientConn.KStep` 的足迹刻画，`HFMulti.Framings` 直接点名 `HEAD`），本轮各换一种写法。客户端一侧是 `HSIdle.Keeps`：**没有任何一条自己的请求在等的、并且不是空白的输入，不会凭空消失而不被记成一条响应**——只看两个连接状态自己的字段（待读输入、等待队列、已记录的响应），不提合规等级、不提不变量、不提构造子；`HSIdle.keeps_refl` 说明服务器的每一步自动满足它，所以这条义务只落在客户端自己的步骤上，`HSIdle.JRunK` 是逐步满足它的运行（`HSIdle.jrunk_jrund`）。重新表述**没有缩小**已经证明安全的运行域：在客户端真能走的一步上两种读法是同一个条件（`HSIdle.keeps_step`），于是两种运行关系等价（`HSIdle.jrunk_jrund_iff`，HS-F139）。服务器一侧是 `HSIdle.BodyAgrees`：服务器分帧用的方法与客户端在该序号上发出的方法，对**响应能不能带正文**（`Response.no_body`，RFC 9112 §6.3 第 1 条、RFC 9110 §9.3.2）在每个状态码上判断一致——`HSIdle.framings_body_rule` 机证它与 `Framings` **等价**（反向取 `st = 200` 即可），所以这是同一条义务的规范说法，不是加强也不是削弱。它同时读 `s_log` 与 `c_sent`，**是一条跨端条件**，而且 `HFMulti.framed` 只对 `Refused` 与 `Idled` 给出方法，所以准确的名字是**拒绝及空闲响应的跨端分帧一致性条件**（HS-F138）；只依赖服务器自身状态的充分条件由 HS309 从 `HFLimits.LimitsOk` 与 `RefusalStep` 往下推。两项联合推出归属，前提里**没有任何合规等级**：`HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception`（后者按 #690 写成 `ExceptionAttrib ⟺ ReadLogged`）。`HSIdle.local_obligations_not_should` 把**两侧**的等级都换成 `Must`（`HSIdle.plain_both_lax_run`，八步，每步都 `Keeps`），归属仍然成立——这证明的是整体 `Should` 等级**并非必要前提**，不是「两项义务与等级无关」（HS-F140）。各自单独都不够，而且是**互不蕴涵**：`HSIdle.keeps_not_enough`（HS291 的运行每一步都 `Keeps`，`HSIdle.head_desync_keeps`，坏的是服务器的分帧依据）与 `HSIdle.body_rule_not_enough`（HS274 的运行有 `HeadKnown` 因而有 `BodyAgrees`，坏的是客户端丢字节）。两条互不蕴涵各有一条显式推论可引（`HSIdle.jrunk_not_body`、`HSIdle.body_not_jrunk`）。互不蕴涵**不等于**「至少必须有两个独立条件」，后者仍不作判定。判定按执行域分开（HS-F141）：两项联合充分在原始 `JRun` 域与 #709 限制后的执行域上都是 YES，而三条 NO（`Keeps` 单独、`BodyAgrees` 单独、互不蕴涵）只对原始域成立，在新执行域上**待重判**（HS310a、HS310b）——`HFLimits.short_not_ok` 已机证 HS291 的原见证不满足 `LimitsOk`，但排除一个反例不等于全称命题成立。见 [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)。
 
+<!-- entry results-main 1281 -->
+
+- **HTTP 标准安全性 HS-IV-N：HS309–HS310——修正后的执行域上，响应归属仍然要一条跨端条件。** HF-O51（#709）在执行语义之上加了两条自带规范依据的条件（`HFLimits.LimitsOk`：限额必须落在它所针对的协议对象上；`HFLimits.RefusalStep`：八位组已定下方法时拒绝必须按那个方法分帧），本轮在新执行域上重判 HS291 与 HS274。先把条件绑在**同一条联合运行**上：`HSLimit.JPathD` 就是 `HFConn.JStep`，客户端的每一步不漂移、服务器的每一步保持 `RefusalStep`，并记下实际走过的服务器状态；`HSLimit.jpathd_rfc` 证明记下的那串状态确实是 `HFLimits.RfcRefusalPath`、它的头就是当前服务器状态，并接回 `JRunD`、`JRun`、`SRun`（HS309a，满足「必须对应实际联合运行中的服务器步骤」的要求）。HF 留下的那一层桥接在客户端一侧接上：`HSLimit.limit_refusal_method`、`path_limit_method` 证明**限额拒绝的分帧方法就是客户端在该序号上发出的请求的方法**（用 `HFConn.conn_split` ＋ `HFServerConn.server_log` ＋ `HFSeq.sequence_boundary` 定出读点，再用 `HFClientConn.client_texts`、`texts_nth`、`texts_unique` 消去前缀，`HSLimit.step_request_start`、`step_request_exists`），于是得到服务器一侧的充分条件 `HSLimit.path_head_known` 与合成判定 `HSLimit.path_strict_limits`（`Framings ∧ StrictAttrib ∧ (live → SimAttrib ∧ SimExact)`，HS309b、HS309c、HS310c）。**HS309d**：HS291 的原见证被**配置本身**排除——`HSIdle.srv_lim` 在两个八位组处宣告 414，而那两个八位组是 `"HE"`，此刻没有方法被定下，`HFLimits.short_not_ok` 给出 `~ LimitsOk`，于是这台服务器的任何路径都不是 `RfcRefusalPath`（`HSLimit.head_desync_excluded`）。**HS310a：重判仍然是 NO。** 新见证把 414 换成 RFC 9110 §15.5.9 的 408：服务器 `HSRefuse.origin_late` **没有任何限额**（`LimitsOk` 自动成立），两个八位组进来时没有请求完成所以可以答 408 并继续读（`HSLimit.may_wait_pre2`、`refusal_408_pre2`、`ends_408`），日志项按 GET 分帧而 `"HE"` 不定方法所以 `RefusalEntry` 也自动成立。十步运行 `HSLimit.rfc_desync_path` 与 HS291 同形，`HSLimit.rfc_head_desync` 的结论里两侧都是 `Should`、客户端一步都没有漂移、服务器每一步都满足 `RefusalStep`、限额满足 `LimitsOk`，而 `Framings`、`BodyAgrees`、`HeadKnown` 与五条归属命题同时失败，并专门留了一条 `~ limit st` 说明这条拒绝不是限额拒绝、第 2 节的桥接对它说不上话；请求方向的边界安全照旧保留（`~ ChainSmuggling`）。于是本轮那个核心问题有了答案：**修正后的协议语义本身推不出 `BodyAgrees`**（`HSLimit.rfc_not_body`、`rfc_not_strict`）。**HS310b：HS274 也仍然是 NO。** 它的见证只记 `Idled`，`RefusalEntry` 对 `Idled` 无条件成立，服务器又没有限额，所以服务器路径原封不动留在新域里（`HSLimit.lax_cross_path`、`head_known_rfc`，该运行上 `HeadKnown`、`Framings`、`BodyAgrees` 都成立而归属失败，`rfc_body_not_enough`）；把它排除在合成判定之外的是客户端那一步，而且指得出来：丢掉 408 头部的那一步正是漂移步（`HSLimit.idle_cross_drifts`）。**HS310d**：三处留口各有机证见证（`HSLimit.rfc_gaps`）——方法未定时的拒绝（`RefusalEntry` 对分帧方法毫无约束，即 HF-O51d）、连接自身的 `Idled` 记录、以及 RFC 9110 §15.5.9 那条随 408 关闭的 SHOULD（HF 写成独立条件 `HFLimits.CloseOn408`，不在 `RfcRefusalPath` 里，本轮见证不满足它）。判定的域分开写：`∃ e ∈ HF ∧ RfcRefusalPath ∧ NoDrift. ¬StrictAttrib(e)` **已证**，`∃ e ∈ RFCConformingHTTP. ¬StrictAttrib(e)` **尚未证明**，两者不可合并。见 [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)。
+
 
 
 
@@ -289,6 +293,10 @@
 <!-- entry results-proved 1431 -->
 
 - HS303–HS308：两项局部义务各自写成了不依赖本开发概念的协议性质（`HSIdle.Keeps`、`HSIdle.BodyAgrees`），`HSIdle.framings_body_rule` 证明后者与 `HFMulti.Framings` 等价，`HSIdle.local_obligations_strict` 证明两项联合推出严格归属且前提里没有合规等级，`HSIdle.local_obligations_not_should` 给出两侧都在 `Must` 级的见证。各自单独不够且互不蕴涵（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`）；是否存在一条统一的不变量同时蕴涵两者仍未判定。
+
+<!-- entry results-proved 1432 -->
+
+- HS309–HS310：修正后的执行域（`HFLimits.LimitsOk` ＋ `RefusalStep`，绑在实际联合运行的服务器步骤上，`HSLimit.JPathD`、`jpathd_rfc`）上重判完毕。**合成判定成立**：`HSLimit.path_limit_method` 把限额拒绝的分帧方法接到客户端发出的方法上，`HSLimit.path_head_known`、`path_strict_limits` 给出 `Framings ∧ StrictAttrib ∧ (live → SimAttrib ∧ SimExact)`。**两条单独充分仍然是 NO**：`HSLimit.head_desync_excluded` 证明 HS291 的原见证被配置排除，但 `HSLimit.rfc_head_desync` 用 408 给出新见证（两侧 `Should`、无漂移、`RfcRefusalPath`、`LimitsOk`，而归属与 `BodyAgrees` 同时失败），`HSLimit.head_known_rfc` 说明 HS274 的服务器路径完全在新域内。于是 `HSLimit.rfc_not_body`：**HTTP/1.1 修正后的语义本身推不出跨端分帧一致性**。留口三处见 `HSLimit.rfc_gaps`；`LimitsOk ∧ RefusalStep ∧ CloseOn408` 是否足够未作判定。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -445,6 +453,10 @@
 
 | HTTP 标准安全性 HS-IV-N：HS303–HS308（两项义务各自独立表述） | `HSIdle.Keeps`、`HSIdle.keeps_nodrift`、`HSIdle.keeps_refl`、`HSIdle.keeps_blank`、`HSIdle.keeps_wait`、`HSIdle.JRunK`、`HSIdle.jrunk_jrund`、`HSIdle.jrunk_jrun`、`HSIdle.BodyAgrees`、`HSIdle.framings_body_rule`、`HSIdle.head_known_body_agrees`、`HSIdle.local_obligations_strict`、`HSIdle.local_obligations_sim`、`HSIdle.local_obligations_exception`、`HSIdle.plain_both_lax_run`、`HSIdle.local_obligations_not_should`、`HSIdle.head_desync_keeps`、`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough` | 两项义务与合规等级脱钩、联合充分、各自不够且互不蕴涵 |
 
+<!-- entry roadmap-done 2081 -->
+
+| HTTP 标准安全性 HS-IV-N（HS309–HS310） | 把 HF-O51 的两条条件绑在实际联合运行的服务器步骤上（`HSLimit.JPathD`、`jpathd_rfc`）；限额拒绝的分帧方法与客户端发出的方法一致（`path_limit_method`）；合成判定 `path_strict_limits`；HS291 原见证被配置排除（`head_desync_excluded`）；新执行域上 HS291 与 HS274 **重判仍为 NO**（`rfc_head_desync`、`head_known_rfc`，核心推论 `rfc_not_body`）；三处留口 `rfc_gaps`；`scripts/check-hs.sh` | [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md) |
+
 
 
 
@@ -566,6 +578,10 @@
 <!-- entry limitations-scope 3458 -->
 
 - **HTTP 标准安全性 HS-IV-N（HS303–HS308 的边界）**：`HSIdle.Keeps` 与 `HSIdle.BodyAgrees` 是**可独立审查**的写法，不是**最弱**的条件——本轮没有研究各自一侧能不能再弱。两条「单独不够」的判定说明两项义务**互不蕴涵**（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`），但这**不等于**「至少必须有两个独立条件」：是否存在第三条、同时蕴涵两者的统一不变量仍未判定。`BodyAgrees` 是**跨端**条件（同时读 `s_log` 与 `c_sent`），服务器单凭自身状态验证不了，而且只约束拒绝与空闲响应（`framed` 对 `Took` 返回 `None`），HS-F138 要求照此称呼它。`BodyAgrees` 的陈述不预设 HS-O51 的裁决——无论 HF 怎样限制 `limits`，这条义务的写法都不变，变的是哪些执行满足它；#709 合入后，三条 NO（`Keeps` 单独充分、`BodyAgrees` 单独充分、互不蕴涵）只对原始 `JRun` 域成立，新执行域上待重判（HS310a、HS310b，HS-F141）。`Keeps` 是对两个连续状态的条件，`HSIdle.JRunK` 要求它逐步成立；它不排除客户端在**别的**意义上失去字节（例如连接被关闭后剩余输出未读，见 `HSAnswer.resp_closed_may_write`）。
+
+<!-- entry limitations-scope 3459 -->
+
+- **HTTP 标准安全性 HS-IV-N（HS309–HS310 的边界）**：重判结论说的仍然是「**模型允许**」，不是「实现如此」——没有任何证据说真实服务器会把一段完整响应文本放进 408 的正文里。必须区分两个命题：`∃ e ∈ HF ∧ RfcRefusalPath ∧ NoDrift. ¬StrictAttrib(e)` **已证**（`HSLimit.rfc_head_desync`），`∃ e ∈ RFCConformingHTTP. ¬StrictAttrib(e)` **尚未证明**，两者不可合并；见证里 408 这条拒绝本身有规范依据，按 GET 分帧之所以在模型里通过，是因为此刻没有方法被定下、`HFLimits.RefusalEntry` 对它没有约束（HF-O51d）。`HSLimit.path_strict_limits` 的代价写在前提里：日志里的拒绝**都必须是限额拒绝**，连接自身的 `Idled` 记录必须不落在 `HEAD` 上——这两个前提本轮证明去不掉。RFC 9110 §15.5.9 随 408 关闭的 SHOULD 由 HF 写成**独立条件** `HFLimits.CloseOn408`，不在 `RfcRefusalPath` 里，本轮见证不满足它；`W_answer` 的前提说明要求它会堵住这一条路线，但**「`LimitsOk ∧ RefusalStep ∧ CloseOn408` 是否足够」本轮既没有证明也没有反例**。HS291 的原判定（NO）原样保留，没有因为原见证被新域排除而改判。仍然没有证明 `~ Drifts`、`Keeps`、`BodyAgrees`、`HeadKnown` 中任何一条是**最弱**的条件，也没有判定是否存在统一的不变量或独立条件的最少数量（评审要求暂不研究）。
 
 
 
@@ -705,6 +721,10 @@
 
 | 两项局部义务 ⇄ 响应归属（HS303–HS308） | 已证：客户端义务写成只看连接状态的 `HSIdle.Keeps`（服务器的每一步自动满足，`HSIdle.keeps_refl`），服务器义务写成正文规则的一致性 `HSIdle.BodyAgrees` 并与 `HFMulti.Framings` 等价（`HSIdle.framings_body_rule`），两项联合推出严格归属且前提无合规等级（`HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception`），两侧都在 `Must` 级时仍成立（`HSIdle.local_obligations_not_should`），各自单独不够且互不蕴涵（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`） | `theories/HSIdle.v` | 各自是否最弱；是否存在同时蕴涵两者的统一不变量；HS-O51 的裁决如何改变满足 `BodyAgrees` 的执行域 |
 
+<!-- entry architecture-relations 7117 -->
+
+| HF 的规范条件 ⇄ 响应归属（HS309–HS310） | 已证：把 `HFLimits.LimitsOk` 与 `RefusalStep` 绑在实际联合运行走过的服务器状态上（`HSLimit.JPathD`、`jpathd_rfc`），限额拒绝的分帧方法等于客户端在该序号上发出的方法（`HSLimit.path_limit_method`），由此合成严格归属（`HSLimit.path_strict_limits`）；但两条条件**单独**都不够——新执行域上 HS291（`HSLimit.rfc_head_desync`，408 见证）与 HS274（`HSLimit.head_known_rfc`）重判仍为 NO，核心推论 `HSLimit.rfc_not_body`：修正后的协议语义本身推不出跨端分帧一致性 | `theories/HSLimit.v` | 方法未定时拒绝的分帧依据（HF-O51d）；连接自身的 `Idled` 记录；`CloseOn408` 一并要求后是否足够 |
+
 
 
 
@@ -807,6 +827,10 @@
 <!-- entry guide-paths 8530 -->
 
 41. [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)：HS303–HS308 的报告。第 1 节是客户端义务 `Keeps` 的协议写法与「服务器每一步自动满足」，第 2 节是服务器义务 `BodyAgrees` 与它同 `Framings` 的等价证明，第 3 节是两项联合的三条结论，第 4 节是两侧都在 `Must` 级的见证，**第 5 节是「各自单独都不够、但互不蕴涵不等于必须恰好两条」的判定表**，第 6 节是边界。
+
+<!-- entry guide-paths 8531 -->
+
+42. [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)：HS309–HS310 的报告。第 1 节是把 HF 的两条条件绑在同一条联合运行上的 `JPathD`，第 2 节是限额拒绝与客户端请求之间的桥接和合成判定，第 3 节是 HS291 原见证被配置排除，**第 4 节是新执行域上 408 见证与「修正后的语义推不出 `BodyAgrees`」的答案**，第 5 节是 HS274 的重判与那张填满的判定表，第 6 节是仍然留口的三处（含 `CloseOn408`），第 7 节是边界。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1414,3 +1438,20 @@
 | `HSIdle.plain_both_lax_run`、`HSIdle.local_obligations_not_should` | 两侧都在 `Must` 级的正常交换上归属成立 | `HFConn.JStep` 逐步 ＋ `HSIdle.keeps_wait` |
 | `HSIdle.head_desync_keeps`、`HSIdle.keeps_not_enough` | HS291 的运行每一步都 `Keeps`，坏的是服务器的分帧依据 | `HSIdle.head_desync_run` 同一列步骤 |
 | `HSIdle.body_rule_not_enough` | HS274 的运行有 `BodyAgrees`，坏的是客户端丢字节 | `HSIdle.head_known_not_attrib` ＋ `HSIdle.head_known_body_agrees` |
+
+<!-- entry theorems-lines 3780 -->
+
+## HTTP 标准安全性 HS-IV-N：修正后执行域上的重判（HS309–HS310）
+
+见 [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSLimit.JPathD`、`HSLimit.jpathd_refusal`、`HSLimit.jpathd_head`、`HSLimit.jpathd_rfc` | 本轮两条条件绑在实际联合运行走过的服务器状态上，并接回 `JRunD`、`JRun`、`SRun` | `HFLimits.LimitsOk` ＋ 每一步的 `RefusalStep` |
+| `HSLimit.step_request_start`、`HSLimit.step_request_exists`、`HSLimit.limit_refusal_method`、`HSLimit.path_limit_method` | 限额拒绝的分帧方法就是客户端在该序号上发出的请求的方法 | `HFConn.conn_split` ＋ `HFServerConn.server_log` ＋ `HFSeq.sequence_boundary`、`texts_unique` |
+| `HSLimit.path_head_known`、`HSLimit.path_strict_limits` | 合成判定：客户端无漂移 ＋ 服务器侧 RFC 条件 ⟹ `Framings ∧ StrictAttrib ∧ (live → SimAttrib ∧ SimExact)` | 日志里的拒绝都是限额拒绝，`Idled` 不落在 `HEAD` 上 |
+| `HSLimit.pre2_he`、`HSLimit.head_desync_excluded` | **HS309d**：HS291 的原见证被配置本身排除 | `HFLimits.he_unfixed` ＋ `short_not_ok` |
+| `HSLimit.may_wait_pre2`、`refusal_408_pre2`、`ends_408`、`rfc_desync_path`、`rfc_head_desync` | **HS310a**：新执行域上重判 HS291，仍为 **NO**（408 见证，两侧 `Should`、无漂移、`RfcRefusalPath`） | `HFServerRead.MayWait` ＋ `E_waits` ＋ `HFLimits.no_limits_ok` |
+| `HSLimit.rfc_not_body`、`HSLimit.rfc_not_strict` | 修正后的协议语义**本身推不出**跨端分帧一致性与严格归属 | `HSLimit.rfc_head_desync` |
+| `HSLimit.lax_cross_path`、`HSLimit.head_known_rfc`、`idle_cross_drifts`、`rfc_body_not_enough` | **HS310b**：HS274 的服务器路径原封不动留在新域内，排除它的是客户端那一步漂移 | `HFLimits.RefusalEntry` 对 `Idled` 无条件成立 |
+| `HSLimit.rfc_gaps` | **HS310d**：三处留口——方法未定时的拒绝、连接自身的记录、`CloseOn408` | `HFLimits.he_unfixed`、`W_answer` 的前提 |
