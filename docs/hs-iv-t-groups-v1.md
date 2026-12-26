@@ -1,8 +1,13 @@
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1301 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1303 -->
 
 # HTTP 标准安全性 HS-IV-T（第一批）：服务器步的义务由真实转换推出
 
-机证在 `theories/HSGroups.v`（HS412–HS414，9 条）。没有新增执行域。
+机证在 `theories/HSGroups.v`（HS412–HS414，11 条）。没有新增执行域。
+
+**本文不主张满足本轮验收要求的第三项。** 用户的原文是「无附加条件推出」，
+而本文的结果仍以 `c_owner k <= vdone s` 为前提，所以准确的说法是
+**在该前提下由真实转换推出**。而且这条前提在一般运行上**不是白给的**：
+第 5 节给出反例。
 
 HS-IV-T 的 HS406–HS411 是 HS-F178 到 HS-F183 的整改，已经随 #737–#742 交付。
 本文是 HS412–HS414：**逐个证明服务器转换满足所需的 `HSKeepBut.GroupsKeep`**。
@@ -15,9 +20,9 @@ HS397 只证了两种服务器：不再写出任何东西的（`HSFiled.groups_k
 以及答复已登记在 `s_pre` 里的记录的（`HSFiled.groups_keep_answer`）。
 
 本文把它对**每一个** `HFServerConn.SStep` 证出来，
-而且除了一条**当前不变量本来就带着的**前提之外不要任何条件：
-客户端不拥有服务器尚未完成的序号（`c_owner k <= vdone s`，
-它是 `HFMulti.MInv` 与 `HSIdle.MInvC` 的**第三项**）。
+前提只有一条——客户端不拥有服务器尚未完成的序号（`c_owner k <= vdone s`）。
+这条前提是 `HFMulti.MInv` 与 `HSIdle.MInvC` 的**第三项**，
+所以在带不变量的运行上它不是新条件；但它**不是** `HFConn.JRun` 的推论（第 5 节）。
 
 ## 2. 服务器步的形状（HS412）
 
@@ -55,16 +60,30 @@ HS397 只证了两种服务器：不再写出任何东西的（`HSFiled.groups_k
 `HSGroups.server_obligation_settled` 把结论写成最直接的形式：
 客户端走过的序号上，那个组在这一步之后**一字不差**。
 
-## 5. 这一批没有解决什么
+## 5. 前提不是白给的
+
+`HSGroups.owner_bound_not_free`：`HFConn.JRun` **给不出**这条界。
+在 `HSIdle` 的 HEAD 失步运行里，客户端把 414 的头部当作自己 HEAD 的答案、
+把 414 的正文当作流水线那条 GET 的答案，于是它拥有序号 2，
+而服务器只完成了一个组——`vdone ds4 = 1 < 2 = c_owner dk6`，机器算出来的。
+
+所以本文**没有**把服务器步的义务「无附加条件」地从转换推出来，
+而是**在这条前提下**推出来的。`HSGroups.server_step_under_bound`
+把两种形态并排写出：给定界时成立，给定 `MInvC` 时成立。
+
+这条反例不判定的事：`HSIdle.srv_lim` 落在冻结执行域之外（HS-F172），
+所以 `HSFixed.DomKeep` 与 `HSFixed.DomShould` 给不给这条界，两个方向都还开着。
+
+## 6. 这一批没有解决什么
 
 - **客户端的三个构造子**（`BR_file`、`BR_advance`、`BR_move`）。
   它们的义务是拥有者序号上的那条条款，也就是 HS415–HS417；
   `HSBody.starts_at_gotat` 只从一条**没有任何域供给**的前提给出它。
 - **拥有者界 `c_owner k <= vdone s` 本身**，在不带 `MInv` 或 `MInvC` 的运行上。
-  本文把它当前提，没有证明它由 `HFConn.JRun` 单独推出。
+  第 5 节证明它**不**由 `HFConn.JRun` 单独推出；它在冻结域上成不成立仍然开着。
 - `HSFixed.DomKeep` 与 `HSFixed.DomShould` 的任何判定。
 
-## 6. 检查
+## 7. 检查
 
 - `scripts/check-hs.sh`：55 个文件通过，本文的 `hs-count` 见页首，冻结陈述未变。
 - `scripts/check-readme-theorems.py`、`scripts/entry-docs.py check-pr`：通过。

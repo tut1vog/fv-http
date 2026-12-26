@@ -177,7 +177,9 @@ Qed.
       HS417, and [HSBody.starts_at_gotat] supplies it only from a premise
       no domain is shown to give;
     - the owner bound [c_owner k <= vdone s] itself on a run that does not
-      already carry [HFMulti.MInv] or [HSIdle.MInvC];
+      already carry [HFMulti.MInv] or [HSIdle.MInvC].  It does **not**
+      follow from [HFConn.JRun] alone, and the witness is already in the
+      development: see [owner_bound_not_free] below;
     - anything about [HSFixed.DomKeep] or [HSFixed.DomShould]. *)
 Theorem server_obligation_settled d k s s' : SRun d sfresh s -> SStep d s s' ->
   c_owner k <= vdone s -> GroupsKeep k s s' /\
@@ -188,4 +190,34 @@ Proof.
   intros i ws N Lo.
   destruct (sstep_groups_keep d k s s' R St Ob i ws N) as (ext & N' & E).
   rewrite (E Lo), app_nil_r in N'. exact N'.
+Qed.
+
+(** ** HS414 (the premise is not free)
+
+    [HFConn.JRun] does not give the owner bound.  In [HSIdle]'s HEAD
+    desync run the client has taken the 414's header as the answer to its
+    HEAD and the 414's content as the answer to its pipelined GET, so it
+    owns index 2, while the server has finished one group.  So the premise
+    of [sstep_groups_keep] is a real premise on a general run, and this
+    batch does **not** derive the server step's obligation from the
+    transition with no premise at all -- it derives it **under that
+    premise**.
+
+    What the witness does not settle: [HSIdle.srv_lim] lies outside the
+    frozen execution domain (HS-F172), so whether [HSFixed.DomKeep] or
+    [HSFixed.DomShould] gives the bound is open in both directions. *)
+Theorem owner_bound_not_free :
+  JRun cl_should srv_lim jfresh (dk6, ds4) /\ vdone ds4 < c_owner dk6.
+Proof. split; [exact head_desync_run|vm_compute; lia]. Qed.
+
+(** So the honest form of HS414: the obligation is a theorem about the
+    step **given** the bound, and the bound is supplied by the invariant,
+    not by the run. *)
+Corollary server_step_under_bound d k s s' : SRun d sfresh s -> SStep d s s' ->
+  (c_owner k <= vdone s -> GroupsKeep k s s') /\
+  (MInvC k s -> GroupsKeep k s s').
+Proof.
+  intros R St. split; [intros Ob|intros M].
+  - exact (sstep_groups_keep d k s s' R St Ob).
+  - exact (minvc_groups_keep d k s s' R St M).
 Qed.
