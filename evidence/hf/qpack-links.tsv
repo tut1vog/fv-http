@@ -1,5 +1,5 @@
 source	kind	declarations
-9204:section-2	section	HFQpackDecode.encoder_invariant,HFQpackDecode.decoder_invariant
+9204:section-2	section	HFQpackDecode.encoder_invariant,HFQpackDecode.decoder_invariant,HFQpackTransit.in_transit,HFQpackTransit.synchronized,HFQpackTransit.never_ahead
 9204:section-2.1	section	HFQpackState.update,HFQpackState.emit
 9204:section-2.1-2#1	MAY	HFQpackTable.instruction,HFQpackState.update
 9204:section-2.1-3#1	MUST	HFQpackState.emit_order
@@ -12,7 +12,7 @@ source	kind	declarations
 9204:section-2.1.3	section	HFQpackState.enough_credit
 9204:section-2.1.3-4#1	SHOULD NOT	HFQpackState.enough_credit
 9204:section-2.1.4	section	HFQpackState.respond,HFQpackDecode.signal_known
-9204:section-2.2	section	HFQpackSection.decode_section,HFQpackBridge.deliver_fields,HFH3Audit.promise_ack,HFH3Audit.blocked_head,HFH3Audit.no_blocked_completion
+9204:section-2.2	section	HFQpackSection.decode_section,HFQpackBridge.deliver_fields,HFH3Audit.promise_ack,HFH3Audit.blocked_head,HFH3Audit.no_blocked_completion,HFQpackInput.marked_delivery,HFQpackInput.marked_projection
 9204:section-2.2-2#1	MUST	HFQpackSection.preserves_order,HFQpackWire.wire_order
 9204:section-2.2.1	section	HFQpackState.stream_ready,HFQpackBridge.references_processed
 9204:section-2.2.1-2#1	SHOULD	HFQpackDecode.retain_window
@@ -51,7 +51,7 @@ source	kind	declarations
 9204:section-4.1.1	section	HFQpackWire.number_shorter
 9204:section-4.1.1-2#1	MUST	HFQpackWire.integer_range,HFQpackBridge.supporting_range
 9204:section-4.1.2	section	HFQpackWire.literal_line,HFQpackWire.name_line
-9204:section-4.3	section	HFQpackTable.instruction,HFQpackWire.read_instruction
+9204:section-4.3	section	HFQpackTable.instruction,HFQpackWire.read_instruction,HFQpackInput.encoder_slice,HFQpackInput.instruction_commit,HFQpackTransit.fragment_safe
 9204:section-4.3.1	section	HFQpackTable.increase_over_limit
 9204:section-4.3.1-3#1	MUST	HFQpackState.update
 9204:section-4.3.1-3#2	MUST	HFQpackTable.increase_over_limit
@@ -59,7 +59,7 @@ source	kind	declarations
 9204:section-4.3.2	section	HFQpackTable.resolve,HFQpackEx.insert_name_wire
 9204:section-4.3.3	section	HFQpackWire.read_instruction,HFQpackEx.instruction_wires
 9204:section-4.3.4	section	HFQpackTable.duplicate_permitted
-9204:section-4.4	section	HFQpackWire.read_feedback
+9204:section-4.4	section	HFQpackWire.read_feedback,HFQpackInput.decoder_slice,HFQpackInput.feedback_commit
 9204:section-4.4.1	section	HFQpackState.first_spec,HFQpackEx.stream_ack_is_fifo
 9204:section-4.4.1-4#1	MUST	HFQpackState.spurious_ack
 9204:section-4.4.2	section	HFQpackState.cancellation
@@ -80,14 +80,14 @@ source	kind	declarations
 9204:section-4.5.5	section	HFQpackWire.name_line,HFQpackEx.field_wires
 9204:section-4.5.6	section	HFQpackWire.literal_line,HFQpackEx.field_wires
 9204:section-5	section	HFQpackBridge.from_local,HFQpackBridge.from_peer
-9204:section-6	section	HFQpackBridge.error_code
+9204:section-6	section	HFQpackBridge.error_code,HFQpackInput.error_name
 9204:section-7.1.3	section	HFQpackSection.protect
 9204:section-7.1.3-3#1	MUST NOT	HFQpackSection.protect
 9204:section-7.1.3-3#2	MUST	HFQpackBridge.mark_survives
 9204:section-7.1.3-3#3	MUST	HFQpackSection.hpack_protection
-9204:section-7.4	section	HFQpackWire.resource_limits,HFQpackWire.oversize
+9204:section-7.4	section	HFQpackWire.resource_limits,HFQpackWire.oversize,HFQpackInput.encoded_bound
 9204:section-7.4-2#1	SHOULD	HFQpackWire.resource_limits
-9204:section-7.4-3#1	MUST	HFQpackWire.oversize
+9204:section-7.4-3#1	MUST	HFQpackWire.oversize,HFQpackInput.instruction_fault
 9204:section-appendix.a	section	HFQpackTable.static_bound
 9204:section-appendix.b.2	section	HFQpackEx.blocked_prefix,HFQpackEx.ack_wire,HFQpackEx.decoder_trace
 9204:section-appendix.c	section	HFQpackSection.dynamic_name_count,HFQpackSection.dynamic_field_count

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Separate interpreters keep the two experiments' module namespaces apart.
+# Separate interpreters keep the experiments' module namespaces apart.
 set -euo pipefail
 cd "$(dirname "$0")/../experiments/hf-viii"
 python3 -B -m unittest discover -s .
@@ -12,3 +12,5 @@ python3 -B -m unittest discover -s .
 cd ../handoff
 python3 -B -m unittest test_exchange
 python3 -B test_assess.py
+cd ../qpack
+python3 -B -m unittest discover -s .

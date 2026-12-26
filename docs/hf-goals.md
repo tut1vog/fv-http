@@ -82,3 +82,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [共享缓存复验](../experiments/hf-viii/cache/README.md)通过独立评价定位了日期解释冲突，记录了两轮规约修订和复验结果。
 
 [经典 CONNECT 实验](../experiments/hf-viii/handoff/README.md)发现并复验了跨版本长度语义、分块拒绝和切换前字节归属问题。
+
+[QPACK 实验](../experiments/hf-viii/qpack/README.md)补充了指令流分片和标记交付规约，并复验双端重排。
