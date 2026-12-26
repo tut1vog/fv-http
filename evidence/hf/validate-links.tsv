@@ -1,0 +1,34 @@
+source	kind	declarations
+9111:section-3.5	section	HFCacheValidate.authorized,HFCacheValidate.grants
+9111:section-3.5-1#1	MUST NOT	HFCacheValidate.grant_required,HFCacheValidate.proxy_revalidate_insufficient,HFCacheValidateEx.authorization_public,HFCacheValidateEx.authorization_denied
+9111:section-4-8#1	MUST	HFCacheValidate.select,HFCacheValidate.newest_on_tie
+9111:section-4.1	section	HFCacheValidate.variant,HFCacheValidate.select
+9111:section-4.1-1#1	MUST NOT	HFCacheValidate.chosen_matches,HFCacheValidate.absence,HFCacheValidate.wildcard,HFCacheValidate.none_matching,HFCacheValidateEx.empty_not_absent
+9111:section-4.1-6#1	MAY	HFCacheValidate.score,HFCacheValidate.better,HFCacheValidate.newest_on_tie
+9111:section-4.1-7#1	SHOULD	HFCacheValidate.recommended,HFCacheValidate.prefer_explicit
+9111:section-4.3	section	HFCacheValidateRequest.generating,HFCacheValidateUpdate.validation,HFCacheValidateUpdate.outcome
+9111:section-4.3.1	section	HFCacheValidateRequest.start_from,HFCacheValidateRequest.conditions_only,HFCacheValidateRequest.copies_nominated
+9111:section-4.3.1-7.1#1	MUST	HFCacheValidateRequest.carries,HFCacheValidateRequest.generating,HFCacheValidateRequest.weak_requires_list
+9111:section-4.3.1-7.2#1	SHOULD	HFCacheValidateRequest.one_date
+9111:section-4.3.1-7.3#1	MAY	HFCacheValidateRequest.dates_for_range
+9111:section-4.3.2	section	HFCacheValidateRequest.received_conditions,HFCacheValidateRequest.decision,HFCacheValidateRequest.evaluation
+9111:section-4.3.2-2#1	SHOULD	HFCacheValidateRequest.evaluation,HFCacheValidateRequest.tag_before_date,HFCacheValidateRequest.if_range_mismatch
+9111:section-4.3.2-3#1	MUST NOT	HFCacheValidateRequest.cannot_evaluate,HFCacheValidateRequest.no_origin_conditions,HFCacheValidateEx.origin_only_ignored
+9111:section-4.3.2-7#1	SHOULD	HFCacheValidateRequest.date_substitute,HFCacheValidateRequest.cache_rep
+9111:section-4.3.2-9#1	MAY	HFCacheValidateRequest.combined_request,HFCacheValidateRequest.no_added_tags,HFCacheValidateRequest.add_one,HFCacheValidateEx.merge_request
+9111:section-4.3.2-9#2	MUST NOT	HFCacheValidateRequest.partial_exception,HFCacheValidateRequest.fully_satisfies,HFCacheValidateEx.covered_addition,HFCacheValidateEx.gap_exclusion
+9111:section-4.3.2-9#3	MUST	HFCacheValidateUpdate.union_exchange,HFCacheValidateUpdate.union_reuses_update,HFCacheValidateEx.client_gets_200
+9111:section-4.3.3	section	HFCacheValidateUpdate.outcome,HFCacheValidateUpdate.server_failure
+9111:section-4.3.3-2.2#1	MUST	HFCacheValidateUpdate.full_used
+9111:section-4.3.3-2.2#2	MAY	HFCacheValidateUpdate.store_optional
+9111:section-4.3.4	section	HFCacheValidateUpdate.targets,HFCacheValidateUpdate.weak_latest,HFCacheValidateUpdate.bare_singleton,HFCacheValidateUpdate.changed_applicable
+9111:section-4.3.4-4.1#1	MUST NOT	HFCacheValidateUpdate.strong_exactly,HFCacheValidateUpdate.no_strong_fallback,HFCacheValidateEx.all_strong
+9111:section-4.3.4-5#1	MUST	HFCacheValidateUpdate.each_updated,HFCacheValidateUpdate.changed_only
+9111:section-4.3.5	section	HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_effect
+9111:section-4.3.5-2#1	SHOULD	HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_effect
+9111:section-4.3.5-3#1	SHOULD	HFCacheValidateUpdate.head_matches,HFCacheValidateUpdate.head_agrees
+9111:section-4.3.5-3#2	SHOULD	HFCacheValidateUpdate.head_conflict,HFCacheValidateEx.head_changed
+9111:section-4.3.5-4#1	MUST	HFCacheValidateUpdate.head_updated
+9111:EID7695	erratum Rejected Technical 4.3.2	HFCacheValidateRequest.no_origin_conditions,HFCacheValidateEx.origin_only_ignored
+9111:EID9004	erratum Rejected Technical 3.5	HFCacheValidate.grants,HFCacheValidate.proxy_revalidate_insufficient
+9111:EID9185	erratum Rejected Technical 4.3.4	HFCacheValidateUpdate.changed_applicable,HFCacheValidateUpdate.only_initial
