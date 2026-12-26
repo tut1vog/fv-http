@@ -1,4 +1,4 @@
-# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0、1、2 部分）
+# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0 至 3 部分）
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。HF-III-H2 的范围由 #690 复审第五节给出：
 
@@ -11,7 +11,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。第 1 部分（第 6 节）把持久连接和按消息分派的义务接在一起。这里的 H2 是 HF-III-H 的子阶段，协议仍是 HTTP/1.1。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2721 -->共 2721 条，全部不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFCut HFCutEx HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2776 -->共 2776 条，全部不含公理。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -187,3 +187,33 @@ Via 的强度（§7.6.3）：
 ### 7.5 本地检查
 
 沿用第 6.3 节的临时兼容副本，`scripts/check-hf.sh` 通过。84 个 HF 模块共 2721 条结果，本部分新增 43 条。两个流式转发模块与工作树逐字一致。Rocq 9.3 原生构建仍待验证。
+
+## 8. 消息定位与切换
+
+### 8.1 HF-R5 多消息定位
+
+第 7 节的按列表检查保留作局部定理。`HFPositions.chain` 给出按运行定位的入口，无须选择消息列表。每一步都需要 `indexed`，其中包含 `live`。内容不变时取 `identity_flow`，转换时必须另外给出对应契约。
+
+| 位置 | 推导 | RFC 依据与边界 |
+| --- | --- | --- |
+| 请求 | `request_index` 按发送方的 `Texts` 切开实际已写与待写串。`request_unique` 证明给定序号的位置唯一。`every_request` 对上游每个排队请求给出两个起点 | RFC 9112 §9.2、§9.3.2。用 route 对应序号，不要求两个序号相等 |
+| 下游响应 | `response_index` 先定位响应组，再按组内序号切开 1xx 和最终响应。提前响应直接取 s_pre 中先前各响应的文本长度。`every_response` 给每个 Relayed 项提供位置证据 | RFC 9110 §15.2。位置存在性不蕴含所有必须转发的 1xx 都已转发 |
+| 上游读取 | `records` 只在读取记录实际增长时绑定位置，`read_position` 重建前一步的输入后缀。`pending_content` 表明尚未读完的响应必须从当前输入取正文 | RFC 9112 §6.3、§9.2。跳过的响应可能移动输入游标，不能用读取记录数代替字节位置 |
+
+对照用例包含双端请求头的可达运行、首字节尚未到达时的排除，以及两个流水线请求和响应中第二条的非零偏移。位置定理从 `chain` 提取每个转发项的契约证据。它们不把契约本身当成从任意 HTTP 运行得到的结论。
+
+### 8.2 HF-R6 客户端切换边界
+
+`HFCut.client_boundary` 处理 RFC 9110 §7.8、§9.3.6、§15.2.2 以及 RFC 9112 §6.3。服务器已决定切换且 HTTP 输出队列已空，客户端已切换。服务器日志全部为收到的请求，条数不超过客户端发送数。客户端具有 `retained` 读取历史，即不在无待答请求时丢弃非空输入。`K_skip` 仍在步关系中，由严格发送文本排除对当前有效响应的拒绝。
+
+在这些条件下，客户端收到的字节恰为服务器 HTTP 输出接客户端缓冲区。剩余缓冲区是新协议输出的前缀。最后一次读取与服务器最后一组的最后一条响应满足 `rsp_sim`，序号为服务器最后一项。证明用 `matching` 从实际请求文本建立对应，以 `wire` 描述后续响应。临时响应保持序号，最终响应递增，切换响应之后的数据不再解析为 HTTP。`crossed_cut` 允许 CONNECT 响应和任意后缀一起到达。`upgrade_wire` 只验证含流水线请求的 101 序列。拒绝项、空闲响应和无主输入丢弃的完整分类仍待处理。
+
+### 8.3 HF-R7 隧道接续
+
+`HFTunnelLink.joined` 以两条连接的中间节点已切换为前提。下游最后响应引用上游触发切换的实际读取。新协议的兼容性由外部契约说明。双方输入尚未结束时，`start_bridge` 将两个缓冲区交给隧道，保留已到达的剩余字节。每次变化都校验两个输入、两个输出及两个结束信号。`through` 组合逐跳边界和盲转发，得到两端的前缀关系。`shut_bytes` 表明关闭后隧道的四条字节流不再变化。
+
+`relay_both` 对任意两个方向的数据构造两条已建立 CONNECT 连接的转发，`relay_origins` 验证来源。这个见证始于两次已建立的握手。尚未构造从同一个代理的完整 `chain` 到 `joined` 的见证。现有 `HFProxy` 处理逐跳字段时丢弃 Upgrade，仍须独立形式化逐跳重新协商、直接开通原始连接以及切换前发送新协议数据的处理。不能把这几类行为判为 RFC 禁止。
+
+### 8.4 回归
+
+在临时前缀构建 Rocq 9.3.0 和 Stdlib 9.2.0，使用 OCaml 4.14.2 与 dune 3.23.1。直接对工作树运行 `scripts/check-hf.sh` 通过。90 个 HF 模块共 2776 条结果，新增 55 条。此前两部分均已在原始语法上复验。此构建未复现 Nix 的全部依赖版本。

@@ -237,6 +237,12 @@
 | `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |
 | `theories/HFRelayFlow.v` | HF-R5 双向正文前缀、流式响应与实际读取的衔接（[HF-III-H2](hf-iii-h2-v1.md)） |
 | `theories/HFRelayFlowEx.v` | HF-R5 提前响应、按字节转发、改变分块及负例 |
+| `theories/HFPositions.v` | 请求、响应的线上起点与读取游标（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFPositionsEx.v` | 按位置检查的请求头见证和流水线第二条消息的位置（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFCut.v` | 客户端切换响应的消费边界（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFCutEx.v` | CONNECT 共同到达和 Upgrade 流的示例（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFTunnelLink.v` | 双连接向隧道交接与双向字节来源（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFTunnelLinkEx.v` | 两条建立后的 CONNECT 连接双向中继（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
