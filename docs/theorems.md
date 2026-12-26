@@ -4414,6 +4414,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSTimeout.v`
 
 `jpathg_keep`、`dom_keep_408_terminal`、`dom_keep_408_log_closed`、`NoIdleHead`、`IdleHead`、`Terminal408`、`no_idle_head_iff`、`keep400_noidlehead_strict_or_timeout`、`should400_noidlehead_strict_or_timeout`、`idle_head_b`、`idle_head_b_false`、`idle_head_b_true`、`keep400_cases`、`ServerNeedsPre`、`server_needs_pre_of_framings`、`ServerStepLocal`、`server_step_local_holds_of_framings`、`LocRun`、`locrun_jrun`、`locrun_minvc`、`locrun_strict`、`aheadi_wrote`、`aheadc_wrote`、`idle_head_breaks_framings`。
+### `theories/HSNeed.v`
+
+`idle_head_minvc`、`need_not_framings`、`strict_needs_only_gotinv`、`minvc_gotinv`、`GotInvKept`、`gotinv_kept_of_minvc`、`minvc_at_idle_head`、`gotinv_server_same`、`gotinv_client_same`、`gotinv_server_quiet`。
+### `theories/HSTail.v`
+
+`GotAt`、`GotInvBut`、`gotinv_at`、`gotinv_but`、`gotinv_tail`、`gotinv_of_but`、`gotinv_of_but_quiet`、`gotinv_tail_free`、`idle_head_gotinv_split`、`idle_head_but`、`gotinv_split_roundtrip`。
+### `theories/HSStrong.v`
+
+`head_desync_mid`、`desync_sentas`、`desync_gotinv`、`desync_strict`、`desync_not_minvc`、`strict_without_minvc`、`gotinv_not_minvc`。
 
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
@@ -4439,6 +4448,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小；`after_head` 只分解成功的读取 |
 | `HFIncr.judged_408`、`HFIncr.peer_fault_read`、`HFIncr.fault_abandon_read` | 只有超时可以回答 408；对方关闭、故障与放弃读到的相同，区别在谁停止 | 超时是外部事件 |
 | `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送；构造的是 `Wrote`，完整的 `Trip` 还要其余前提 |
+### `theories/HSDrift.v`
+
+`client_step_idle_nodrift`、`MixRunD`、`mixrund_jrun`、`mixrund_minvc`、`mixrund_strict`、`LocRunD`、`locrund_jrun`、`locrund_minvc`、`locrund_strict`、`mixrun_mixrund`。
+### `theories/HSHeadTail.v`
+
+`sentas_of_head`、`sentas_split`、`resp_body_nil`、`head_octets_reason`、`sentas_of_start`、`gotat_single_head`、`gotinv_tail_head`、`head_no_body`、`head_not_tunnel`、`gotat_head_index`。
 
 
 ## HTTP 协议形式化 HF-III-C（HF111–HF120）
