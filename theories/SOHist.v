@@ -12,13 +12,21 @@
       another request breaks [SORead.InstSrc].  This is the inversion in
       the new representation: [InstSrc] says the producer and the request
       a record is filed under are the same.
-    - [inversion_inst]: two records read in order whose producers are in
-      the other order break [InstSrc] if they are filed in the order they
-      were read.  So PH-42's violation stays a violation of the new
-      candidate; [SORead.inst_attrib] says HF's runs have none.
+    - [producer_mismatch_inst] (SDII-F112): two records filed under
+      requests [i0 < i1] whose octets lie in the groups of producers
+      [p1 < p0], the other order, break [InstSrc].  This is a structural
+      fact on the mismatch of producer and filed request, not a reading
+      order: [rs] is used only through [In], and on tiled groups the
+      octets of the second record lie before those of the first
+      ([crossed_place]), so the order of the two on the wire is that of
+      the producers, not of the filed requests.
 
-    What is not proved is the bridge from [jexec] itself (its [x_prod] to
-    the places here): O-O1-2 stays open for that part. *)
+    Not proved: that PH-42's reading order is represented here (the order
+    of the groups on the wire and the request each was produced for are
+    one index in [GSpans]; O-O1-2 asks for them apart), the bridge from
+    [jexec] ([x_prod]), and any correspondence between [InstSrc] and
+    [SORead.InstAttribV] on actual runs.  PH-42 keeps its conditional
+    historical correspondence (SD-II-L). *)
 
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import SMCore SNSource SORead.
@@ -42,8 +50,9 @@ Proof.
   - pose proof (groups_disjoint g G j i ltac:(lia) Li). lia.
 Qed.
 
-(** Read in order, produced in the other order, filed in the order read. *)
-Theorem inversion_inst g rs i0 a0 e0 i1 a1 e1 p0 p1 : GSpans g ->
+(** Filed under [i0 < i1], produced by [p1 < p0]: a mismatch of producer
+    and filed request (SDII-F112: not a reading order). *)
+Theorem producer_mismatch_inst g rs i0 a0 e0 i1 a1 e1 p0 p1 : GSpans g ->
   In (i0, a0, e0) rs -> In (i1, a1, e1) rs -> a0 < e0 -> a1 < e1 -> i0 < i1 -> i1 < length g ->
   p0 < length g -> p1 < length g -> p1 < p0 ->
   fst (nth p0 g (0, 0)) <= a0 -> e0 <= snd (nth p0 g (0, 0)) -> fst (nth p1 g (0, 0)) <= a1 -> e1 <= snd (nth p1 g (0, 0)) ->
@@ -55,3 +64,9 @@ Proof.
     apply (misattributed_inst g rs i1 p1 a1 e1 G I1 A1 L1 P1 ltac:(lia) B1 C1).
   - exact (misattributed_inst g rs i0 p0 a0 e0 G I0 A0 ltac:(lia) P0 N0 B0 C0).
 Qed.
+
+(** On tiled groups, producers [p1 < p0] put the second record's octets
+    before the first's: the wire order follows the producers. *)
+Lemma crossed_place g a0 e1 p0 p1 : GSpans g -> p0 < length g -> p1 < p0 ->
+  fst (nth p0 g (0, 0)) <= a0 -> e1 <= snd (nth p1 g (0, 0)) -> e1 <= a0.
+Proof. intros G P0 Pp B0 C1. pose proof (groups_disjoint g G p1 p0 Pp P0). lia. Qed.

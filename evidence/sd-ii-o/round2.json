@@ -149,7 +149,7 @@
    "id": "O-O1-2",
    "task": "SD358",
    "status": "PARTIAL",
-   "text": "PH-42 through InstSrc: inversion breaks InstSrc (SOHist); bridge from jexec open"
+   "text": "PH-42 faithful migration: wire order, producer index and filed index apart; jexec bridge; InstSrc vs InstAttribV on runs. Only the structural mismatch theorems so far (SOHist)"
   }
  ],
  "questions": {
@@ -202,9 +202,19 @@
   "theorems": [
    "SOHist.groups_disjoint",
    "SOHist.misattributed_inst",
-   "SOHist.inversion_inst"
+   "SOHist.producer_mismatch_inst",
+   "SOHist.crossed_place"
   ],
   "status": "PARTIAL",
-  "note": "the inversion breaks InstSrc; the bridge from jexec x_prod is O-O1-2"
+  "note": "SDII-F112: a structural mismatch of producer and filed request, not a reading order; PH-42 stays conditional (SD-II-L)",
+  "withdrawn": "PH-42's violation stays a violation of the new candidate, and HF's runs have none",
+  "open": [
+   "wire order of groups apart from the producer's request index",
+   "bridge from jexec x_prod",
+   "InstSrc against InstAttribV on actual runs"
+  ]
+ },
+ "findings": {
+  "SDII-F112": "DONE: inversion_inst renamed producer_mismatch_inst and repositioned; claim withdrawn; O-O1-2 extended"
  }
 }

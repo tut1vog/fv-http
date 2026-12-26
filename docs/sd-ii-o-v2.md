@@ -2,7 +2,7 @@
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-第一轮验收时提出的核心问题是：服务器产生多个响应时，能否证明客户端交付的每一个响应确实来源于相应的那一次请求处理，而不只是存在一个内容相同、编号相同的响应。本部分回答这个问题在 HF 上已经可以证明的部分，并补上写方记录。源码是 `theories/SOWrite.v`（写方区间与完整良构）、`theories/SORead.v`（响应实例来源）、`theories/SOEarly.v`（提前响应事件的检查）与 `theories/SOHist.v`（PH-42 在新记录上），登记是 `evidence/sd-ii-o/round2.json`。全部定理在全局上下文下闭合（Print Assumptions）。
+第一轮验收时提出的核心问题是：服务器产生多个响应时，能否证明客户端交付的每一个响应确实来源于相应的那一次请求处理，而不只是存在一个内容相同、编号相同的响应。本部分回答这个问题在 HF 上已经可以证明的部分，并补上写方记录。源码是 `theories/SOWrite.v`（写方区间与完整良构）、`theories/SORead.v`（响应实例来源）、`theories/SOEarly.v`（提前响应事件的检查）与 `theories/SOHist.v`（产生者与归属编号的错配），登记是 `evidence/sd-ii-o/round2.json`。全部定理在全局上下文下闭合（Print Assumptions）。
 
 ## 0. 结论
 
@@ -67,15 +67,16 @@
 5. **对 `SORead` 的影响。** `inst_source` 只覆盖已经并入 `s_said` 的完整组。提前组在并入之前，客户端可能已经读完它（最终响应已到），这时 `recs_ok` 需要改用 `HFMulti.vgroups`。登记为 O-O2-2。
 6. **正式对照。** HF 将在 #690 中加入三组见证（先 100 后读内容、提前最终响应后读完或放弃内容、带关闭的提前最终响应），见证名确定后建立对应。
 
-## 4a. PH-42 在新记录上（SD357-F）
+## 4a. 产生者与归属编号的错配（SD357-F，SDII-F112 修正）
 
 PH-42（`SMCore.inversion_r7p`）是响应队列倒置：按某一顺序读到的两个响应，是为相反顺序的请求产生的。`jexec` 中产生者是一个字段（`x_prod`）；在 `SORead` 的记录上它是一个位置：服务器的各组文本首尾相接地铺满输出（`SOHist.GSpans`），一条记录的产生者就是包含它字节的那一组。
 
 - `groups_disjoint`：两组的区间不重叠。
 - `misattributed_inst`：一条记录的字节落在另一个请求的组里，`InstSrc` 不成立。这就是新表示中的倒置：`InstSrc` 要求产生者与所记请求相同。
-- `inversion_inst`：两条记录按读取顺序记在递增的请求名下，而产生者顺序相反，`InstSrc` 不成立。
+- `producer_mismatch_inst`（原名 `inversion_inst`）：两条记录记在请求 $i_0 < i_1$ 名下，字节分别落在产生者 $p_1 < p_0$ 的组里，`InstSrc` 不成立。这是产生者编号与归属编号错配的结构定理，不是读取顺序的定理：`rs` 只经 `In` 使用，没有规定两条记录的先后。
+- `crossed_place`：在首尾相接的组上，$p_1 < p_0$ 使第二条记录的字节位于第一条之前（$e_1 \le a_0$）。所以线路上的出现顺序跟随产生者，不跟随所记的请求；若再要求第一条记录的字节在前，前提矛盾。
 
-所以 PH-42 的违反在新候选上仍是违反，而 `inst_attrib` 说 HF 的运行中没有这种违反。从 `jexec` 的 `x_prod` 到这里的位置的桥接没有证明，O-O1-2 的这一部分仍然开放。这里的组仍按整组计；组内单条响应与写出区间的对应是第二部分的后续义务。
+**F112 撤回的表述。** 此前写的“PH-42 的违反在新候选上仍是违反，而 `inst_attrib` 说 HF 的运行中没有这种违反”超出了证明，撤回。没有证明的有三件：PH-42 的读取顺序倒置在这里得到表示（`GSpans` 中响应组的线路顺序与它为哪个请求产生是同一个下标，需要分开表示，登记进 O-O1-2）；从 `jexec` 的 `x_prod` 到这里的位置的桥接；`InstSrc` 与 `InstAttribV` 在实际运行上的对应。PH-42 维持 SD-II-L 的条件性历史对应，不登记为已完成新候选迁移。这里的组仍按整组计；组内单条响应与写出区间的对应是第二部分的后续义务。
 
 ## 5. 待证明义务
 
@@ -90,14 +91,14 @@ PH-42（`SMCore.inversion_r7p`）是响应队列倒置：按某一顺序读到�
 | O-O2-3 | SD353 | 用 HS #703 的 `jrun_minvc` 去掉 `inst_source` 对 `Steady`（`STRun`）的依赖 |
 | O-O2-4 | SD355 | 提前最终响应之后 `R1_drop` 放弃内容：这一步仍是 `EvQuiet`（`drop_quiet`），“请求已开始、处理未完成”需要自己的事件 |
 | O-O2-5 | SD353 | 客户端在请求有记录之前或永远没有记录时读到提前组的整条连接见证（`InstAttribV` 的提前分支）；现有 HF 见证只有服务器一侧 |
-| O-O1-2 | SD358 | PH-42 迁移：倒置在新记录上破坏 `InstSrc`（第 4a 节）；从 `jexec` 的桥接未证明 |
+| O-O1-2 | SD358 | PH-42 的忠实迁移：需要分开表示响应组的线路顺序、产生者请求编号与客户端所记请求编号；`jexec` 桥接；`InstSrc` 与 `InstAttribV` 的运行对应。现有的只是错配的结构定理（第 4a 节） |
 
 ## 6. 五个问题
 
 1. **改善了哪项安全定义？** 响应归属：新增按来源的候选 `InstAttrib`，它比较实例与字节，而不只是同编号的值；边界一侧，写方区间取自客户端记录（`JR1e`），`WFrec` 成为 HF 的定理。
 2. **哪种违反获得了新的独立安全意义？** 读取顺序正常、只交换所记请求的响应错配（`owner_swap`）：值匹配看不出，`InstSrc` 看得出，HF 排除它。
 3. **哪些正常行为误判得到解决或被发现？** `SOEvent.lab` 把 `W_early` 归为 `EvQuiet` 的漏记已解决（`EvEarly`，第 8b 节）；尚无日志条目、或永远不会有日志条目的请求，其提前组不再被排除在实例来源之外（`inst_early`）。仍未解决：`R1_drop` 之后的一步仍是 `EvQuiet`（O-O2-4）。已登记、已决定、已写出不一致的正常运行（`registered_unwritten`、`written_undelivered`）不再需要额外假设。
-4. **新增了哪些严格历史对应？** 没有。PH-42 的倒置在新记录上破坏 `InstSrc`（`inversion_inst`），但从 `jexec` 的桥接未证明，不计为新的严格对应。`recs` 是 PH-40 响应方向对应所需的事件，迁移本身仍是 O-O1-5。
+4. **新增了哪些严格历史对应？** 没有。`producer_mismatch_inst` 只是产生者与归属编号错配的结构定理，没有表示 PH-42 的读取顺序（F112），PH-42 维持条件性对应。`recs` 是 PH-40 响应方向对应所需的事件，迁移本身仍是 O-O1-5。
 5. **HS 获得了哪些可以直接使用的成果？** `wfrec_run`、`WSpans`、`JR1e`（O-O1-1 的接口），`inst_source`、`inst_entry`、`inst_early`、`InstAttrib`、`InstAttribV`（与 `HSGot.SimAttrib` 的序号依据互补：后者按序号比较值，前者给出字节来源）。
 
 ## 7. 局限
@@ -159,5 +160,5 @@ PH-42（`SMCore.inversion_r7p`）是响应队列倒置：按某一顺序读到�
 | SD355 提前响应的正式语义 | 部分完成：`EvEarly`、`inst_early`、`InstAttribV`（第 8b 节）；`R1_drop` 的事件见 O-O2-4 |
 | SD357-D 正式归属候选 | 部分完成：`InstAttrib`、`inst_attrib`，`InstAttribV`、`inst_attrib_v`；未冻结 |
 | SD357-E 请求级与连接级 408 | 完成：`src_kind` |
-| SD357-F PH-42 迁移 | 部分完成：`misattributed_inst`、`inversion_inst`；`jexec` 桥接未证明 |
+| SD357-F PH-42 迁移 | 部分完成：错配的结构定理 `misattributed_inst`、`producer_mismatch_inst`、`crossed_place`；读取顺序的表示、`jexec` 桥接与 `InstAttribV` 对应未证明 |
 | SD356、SD358、SD360、O-SDIIO-1 | 未开始 |
