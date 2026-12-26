@@ -292,7 +292,11 @@ Qed.
 
 (** O-O2-6: on every labelled HF run the client is still reading, each
     record of a complete group is exactly the text of one response of it. *)
-Theorem inst_attrib_r c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> InstAttribR k s l.
+Theorem inst_piece c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
+  exists v0 w ws m up j r p t, GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\ nth_error (vgroups s) i = Some ws /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ Piece m up ws w j r p t /\
+    a = length v0 + length p /\ e = length v0 + length p + length t /\
+    S j <= length (got_of i (c_got k)) /\ length (got_of i (c_got k)) = length ws.
 Proof.
   intros T F Rk i a e I L.
   destruct (recs_p _ _ _ _ T F Rk _ _ _ I) as (_ & q & V0 & l0 & pn & ro & e1 & xs & r' & x' & ck & u & Nq & G & It & Lg & (ws & z & Nw & Ez) & Cs & Ex & B & Ea & Ee).
@@ -317,11 +321,54 @@ Proof.
   { rewrite Ev, Ex, <- app_assoc in Et. exact (app_inv_tail _ _ _ Et). }
   subst t. rewrite <- Ez in W, P.
   exists V0, w, ws, (req_method q), (offers_upgrade q), (length l0), r, pn, u.
-  split; [exact G0|]. split; [exact Nw|]. split; [exists y'; exact Ey'|]. split; [exact B2|]. split; [exact P|]. split; [exact Ea|exact Ee].
+  split; [exact G0|]. split; [exact Nw|]. split; [exists y'; exact Ey'|]. split; [exact B2|]. split; [exact P|]. split; [exact Ea|]. split; [exact Ee|]. split; [exact Lg|exact Le].
+Qed.
+
+Theorem inst_attrib_r c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> InstAttribR k s l.
+Proof.
+  intros T F Rk i a e I L. destruct (inst_piece _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & ws & m & up & j & r & p & t & G & N & B1 & B2 & P & Ea & Ee & _).
+  exists v0, w, ws, m, up, j, r, p, t. auto 10.
 Qed.
 
 Corollary pipeline_r : exists l, STRun cl2 origin2 l (two_k, two_s) /\ InstAttribR two_k two_s l.
 Proof.
   destruct two_done as (Sy & F & _). destruct (steady_strun _ _ _ Sy) as (l & T).
   exists l. split; [exact T|exact (inst_attrib_r _ _ _ _ _ T F (or_introl eq_refl))].
+Qed.
+
+(** ** Toward O-O1-5 (PH-40): which pieces are interim *)
+Lemma piece_index m up ws w j r p t : Piece m up ws w j r p t -> nth_error ws j = Some r.
+Proof. induction 1; cbn; auto. Qed.
+
+Lemma piece_interim m up ws w j r p t : Piece m up ws w j r p t -> S j < length ws -> interim (rsp_status r) = true.
+Proof.
+  induction 1 as [r w d k _|r u k0 ws w _ I0 _|r u k0 ws w j r' p t _ _ _ IH]; cbn [length]; intros L.
+  - lia.
+  - exact I0.
+  - apply IH. lia.
+Qed.
+
+Lemma piece_last m up ws w j r p t : Piece m up ws w j r p t -> S j = length ws -> interim (rsp_status r) = false.
+Proof.
+  induction 1 as [r w d k W|r u k0 ws w _ _ Ne|r u k0 ws w j r' p t _ _ _ IH]; cbn [length]; intros L.
+  - remember [r] as L0 eqn:EL in W. destruct W as [r' u' k' _ I'|r' u' C|r' u' k1 ws' w' d' k'' _ _ _ W'].
+    + injection EL as <-. exact I'.
+    + injection EL as <-. exact (proj1 (byclose_final _ _ _ C)).
+    + injection EL as _ ->. destruct (wrote_nonempty _ _ _ _ _ _ W' eq_refl).
+  - destruct ws; [contradiction|cbn in L; lia].
+  - apply IH. lia.
+Qed.
+
+(** PH-40 on the new records: the client's last record under a complete
+    group (as many records as responses it took there) is the text of the
+    group's final response, never an interim one; every earlier record is
+    an interim response. *)
+Theorem last_read_final c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
+  exists ws w m up j r p t, nth_error (vgroups s) i = Some ws /\ Piece m up ws w j r p t /\ nth_error ws j = Some r /\
+    (S j = length (got_of i (c_got k)) -> interim (rsp_status r) = false) /\
+    (S j < length (got_of i (c_got k)) -> interim (rsp_status r) = true).
+Proof.
+  intros T F Rk i a e I L. destruct (inst_piece _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & ws & m & up & j & r & p & t & _ & N & _ & _ & P & _ & _ & Lg & Le).
+  exists ws, w, m, up, j, r, p, t. split; [exact N|]. split; [exact P|]. split; [exact (piece_index _ _ _ _ _ _ _ _ P)|].
+  split; intros X; [apply (piece_last _ _ _ _ _ _ _ _ P)|apply (piece_interim _ _ _ _ _ _ _ _ P)]; lia.
 Qed.

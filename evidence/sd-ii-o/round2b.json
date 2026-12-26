@@ -21,7 +21,8 @@
    "SOResp.vext_grows",
    "SOResp.vext_firstn"
   ],
-  "pipeline": "SOResp.pipeline_r"
+  "pipeline": "SOResp.pipeline_r",
+  "counted": "SOResp.inst_piece"
  },
  "lax": {
   "run": "HSIdle.lax_crossing_run",
@@ -75,8 +76,8 @@
    "id": "O-O1-5",
    "priority": "P0",
    "task": "SD353",
-   "status": "OPEN",
-   "text": "PH-40 through Piece: an interim response taken as final"
+   "status": "PARTIAL",
+   "text": "last_read_final; the bridge to SLHist.ph40_core open"
   },
   {
    "id": "O-O2-7",
@@ -106,5 +107,15 @@
   "SD354": "OPEN",
   "SD356": "OPEN",
   "SD358": "OPEN"
+ },
+ "ph40": {
+  "theorem": "SOResp.last_read_final",
+  "lemmas": [
+   "SOResp.piece_index",
+   "SOResp.piece_interim",
+   "SOResp.piece_last"
+  ],
+  "status": "PARTIAL",
+  "note": "positional form on HF runs; correspondence to SLHist.ph40_core not proved"
  }
 }
