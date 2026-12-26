@@ -68,7 +68,14 @@ Theorem server_step_local : ServerStepLocal.
 这样做的原因是 `HSIdle` 被三十多个文件引用，改它的签名会牵动整条链，
 而要消除的那个接口假设在新文件里就能消除干净。
 
-## 5. 检查
+## 5. 分支里的那次合并
+
+这条分支上有一次 `origin/main` 的合并，为的是用上 #733 的
+`HFMulti.server_step_at`：本线前面几个 PR 是在 #733 合入之前拉出来的。
+合并之后库里生成的入口文档（`docs/results.md` 等六个）按 main 当时的内容复位，
+本 PR 自己只改 `docs/entry/hs.md`。
+
+## 6. 检查
 
 - 逐文件编译：`theories/HSFramed.vo` 通过。
 - `scripts/check-hs.sh`：58 个文件通过，1339 条，本文的 `hs-count` 见页首，冻结陈述未变。
