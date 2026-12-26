@@ -1,10 +1,10 @@
 """One independent reverse proxy per pair of established channels."""
 if __package__:
-    from .proxy_wire import Leg, h2, word
+    from .proxy_wire import Leg, StreamFault, h2, word
     from .proxy_message import (Message, TE, HEX, require, request_line, lines, clean,
                                 items, status, split_fields, check_trailers)
 else:
-    from proxy_wire import Leg, h2, word
+    from proxy_wire import Leg, StreamFault, h2, word
     from proxy_message import (Message, TE, HEX, require, request_line, lines, clean,
                                items, status, split_fields, check_trailers)
 
@@ -78,7 +78,8 @@ class Proxy:
     def pump(self):
         leg = self.up
         while self.queue and self.busy is None:
-            if len(self.routes) >= leg.limit and not leg.eof and leg.goaway == 1 << 62:
+            active = len(leg.windows) if leg.v == 2 else len(self.routes)
+            if active >= leg.limit and not leg.eof and leg.goaway == 1 << 62:
                 break
             sid, msg = self.queue.pop(0)
             if sid in self.cancelled:
@@ -112,6 +113,10 @@ class Proxy:
         leg.active.pop(sid, None)
         leg.pending.pop(sid, None)
         leg.closed.add(sid)
+        if leg.v == 2:
+            leg.windows.pop(sid, None)
+            leg.rx_windows.pop(sid, None)
+            leg.sent_end.discard(sid)
         if not leg.down:
             if sid in self.routes:
                 self.fail(*self.routes.pop(sid))
@@ -161,9 +166,14 @@ class Proxy:
         try:
             msg.finish()
         except ValueError as exc:
+            if leg.v == 2:
+                raise StreamFault(1) from exc
             error = 'H3_MESSAGE_ERROR' if leg.v == 3 else 'PROTOCOL_ERROR'
             raise ValueError(f'stream {sid} {error} {exc}') from None
-        leg.closed.add(sid)
+        if leg.v == 2:
+            leg.end_stream(sid, False)
+        else:
+            leg.closed.add(sid)
         if leg.v == 1:
             leg.serial += int(leg.down)
             if not leg.down:
@@ -184,6 +194,10 @@ class Proxy:
         else:
             key, req = self.routes.pop(sid)
             self.reply(key, msg)
+            if leg.v == 2 and req.started:
+                # An early final arrived before the Expect body was available.
+                leg.emit(h2(3, sid, 0, word(8)))
+                self.reset(leg, sid)
             if self.busy == sid:
                 # An early final response leaves the H1 request boundary uncertain.
                 self.busy = None
@@ -191,8 +205,8 @@ class Proxy:
         self.pump()
 
     def data(self, leg, sid, payload):
-        if leg.v == 2 and sid in leg.closed:
-            raise ValueError(f'stream {sid} STREAM_CLOSED')
+        if leg.v == 2 and sid not in leg.active:
+            raise StreamFault(1)
         err = 'H3_FRAME_UNEXPECTED' if leg.v == 3 else 'PROTOCOL_ERROR'
         require(sid in leg.active and not leg.active[sid].trailers,
                 f'connection {err} stream {sid}')
@@ -208,7 +222,7 @@ class Proxy:
         if leg.v == 2 and leg.down and sid not in leg.active:
             require(sid > leg.last, 'connection PROTOCOL_ERROR')
             leg.last = sid
-            leg.windows[sid] = leg.initial
+            leg.open_stream(sid)
         try:
             ps, fs = split_fields(fields, leg.down, sid in leg.active)
             if sid in leg.active:
@@ -226,6 +240,8 @@ class Proxy:
                 msg = Message(self.routes[sid][1].method, fs, status(ps[b':status']))
             self.before_body(leg, sid, msg, final)
         except ValueError as exc:
+            if leg.v == 2:
+                raise StreamFault(1) from exc
             err = 'H3_MESSAGE_ERROR' if leg.v == 3 else 'PROTOCOL_ERROR'
             raise ValueError(f'stream {sid} {err} {exc}') from None
 

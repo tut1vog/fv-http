@@ -41,3 +41,18 @@ for name, digest in {'HFH3ControlSettings.v': '3092dee658d51904512ac2e41748c4da8
         raise SystemExit(name + " differs")
     Path("supplement", name).write_bytes(data)
 PY
+
+# Independent HTTP/2 flow-control follow-up, with its own frozen input.
+mkdir flow
+git -C "$root" archive a3ca129d41a8edb0f4dfda7c98ef3d75ed6a6e69 -- \
+    scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
+    tar -xf - -C flow
+cd flow
+python3 scripts/hf-bundle.py spec
+python3 scripts/hf-bundle.py --verify spec
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path('spec/SHA256SUMS').read_bytes()).hexdigest() != 'ed2e821da0e5b2c8acbc03a98c9eb7d6e99e4c2d370359097b8a6906f076edb5':
+    raise SystemExit('flow input differs')
+PY

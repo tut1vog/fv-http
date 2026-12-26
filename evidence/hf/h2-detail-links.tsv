@@ -42,7 +42,7 @@ source	kind	declarations
 9113:section-6.7	section	HFH2EnvelopeSignals.ping_reply,HFH2EnvelopeSignals.ping_echo
 9113:section-6.8	section	HFH2EnvelopeSignals.parse_notice,HFH2EnvelopeSignals.history,HFH2EnvelopeSignals.after_goaway,HFH2Recovery.interrupted_stream,HFH2Recovery.above_boundary,HFH2Recovery.boundary
 9113:section-6.9	section	HFH2StateFlow.update,HFH2StateFlow.apply_update,HFH2Credit.local_only,HFH2Credit.receive_update
-9113:section-6.9.1	section	HFH2StateFlow.debit,HFH2StateFlow.both_charged,HFH2Credit.grant,HFH2Credit.connection_only,HFH2Credit.stream_only,HFH2FrameCompletion.returned_stream,HFH2FrameCompletion.returned_connection,HFH2FrameCompletion.release
+9113:section-6.9.1	section	HFH2StateFlow.debit,HFH2StateFlow.both_charged,HFH2Credit.grant,HFH2Credit.connection_only,HFH2Credit.stream_only,HFH2FrameCompletion.returned_stream,HFH2FrameCompletion.returned_connection,HFH2FrameCompletion.release,HFH2FlowHistory.one,HFH2FlowHistory.balances
 9113:section-6.9.2	section	HFH2StateFlow.initial,HFH2ControlSettings.shift,HFH2ControlSettings.signed_delta,HFH2Credit.adjust_settings,HFH2Credit.adjust_twice
 9113:section-6.9.3	section	HFH2StateFlow.reduced,HFH2StateFlow.in_flight,HFH2FrameCompletion.reserve_sufficient,HFH2FrameCompletion.prepared_after_cut,HFH2FrameCompletion.reserve_bytes
 9113:section-6.10	section	HFH2Frames.contiguous,HFH2Frames.fragmented,HFH2FrameCompletion.receive_fragments,HFH2FrameCompletion.arbitrary_fragments,HFH2FrameCompletion.same_run

@@ -429,7 +429,11 @@ class Boundaries(unittest.TestCase):
             c.request(b'GET', b'/', [], b'')
             if version == 2:
                 event = tcp(h2(4) + h2(1, 5, 1, bytes.fromhex('88 0f 0d 01 32')))
-                error = 'PROTOCOL_ERROR'
+                control, replies = c.receive(event)
+                self.assertEqual(replies, [])
+                self.assertEqual(list(frames(wire(control))),
+                                 [(4, 1, 0, b''), (3, 0, 1, (1).to_bytes(4, 'big'))])
+                continue
             else:
                 event = (0, h3(1, bytes.fromhex('0000 d9 54 01 32')), 'fin')
                 error = 'H3_MESSAGE_ERROR'

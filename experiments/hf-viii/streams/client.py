@@ -213,6 +213,8 @@ TE = b'transfer-encoding'
 HOP = {TE, b'connection', b'proxy-connection', b'keep-alive', b'upgrade'}
 CRLF = b'\r\n'
 MAX_WIN = (1 << 31) - 1
+DEFAULT_WIN = 65535
+RESET_CODES = {"PROTOCOL_ERROR": 1, "FLOW_CONTROL_ERROR": 3, "FRAME_SIZE_ERROR": 6}
 
 
 def check(ok, code='PROTOCOL_ERROR', sid=None):
@@ -585,7 +587,8 @@ class Client:
         self.cut = None
         self.pack = Hpack()
         self.cont = None
-        self.window = self.initial = 65535
+        self.window = self.initial = DEFAULT_WIN
+        self.receive_window = DEFAULT_WIN
         self.concurrent = MAX_WIN
         self.waiting = []
         self.streams = {}
@@ -666,17 +669,32 @@ class Client:
             if not self.settings:
                 check(t == 4 and not (f & 1))
             check(not (t in (0, 1, 2, 3, 5, 9) and not s or t in (4, 6, 7) and s))
-            minimum = {0: bool(f & 8), 1: bool(f & 8) + 5*bool(f & 32),
+            # DATA size faults are stream-local. Consume and charge before reset.
+            minimum = {1: bool(f & 8) + 5*bool(f & 32),
                        5: 4 + bool(f & 8), 7: 8}.get(t, 0)
-            check(minimum <= n <= 16384 and n == {2: 5, 3: 4, 6: 8, 8: 4}.get(t, n)
+            check(t == 0 or minimum <= n <= 16384 and n == {2: 5, 3: 4, 6: 8, 8: 4}.get(t, n)
                   and (t != 4 or (n == 0 if f & 1 else n % 6 == 0)),
                   'FRAME_SIZE_ERROR', s if s and t not in (1, 3, 4, 5, 6, 7, 8, 9) else None)
             if len(self.buf) < 9+n:
                 break
             data = bytes(self.buf[9:9+n])
             del self.buf[:9+n]
-            self.read2(t, f, s, data, out, replies)
+            try:
+                self.read2(t, f, s, data, out, replies)
+            except ValueError as error:
+                if not s or error.args[1:] != ('stream', s) or error.args[0] not in RESET_CODES:
+                    raise
+                self.active.pop(s, None)
+                out.extend(frame(3, 0, s, RESET_CODES[error.args[0]].to_bytes(4, 'big')))
         if not self.closed:
+            # A grant in this return value cannot authorize earlier input.
+            if self.receive_window < DEFAULT_WIN:
+                out.extend(frame(8, 0, 0, (DEFAULT_WIN - self.receive_window).to_bytes(4, 'big')))
+                self.receive_window = DEFAULT_WIN
+            for s, r in self.active.items():
+                if r.receive_window <= DEFAULT_WIN // 2:
+                    out.extend(frame(8, 0, s, (DEFAULT_WIN - r.receive_window).to_bytes(4, 'big')))
+                    r.receive_window = DEFAULT_WIN
             out.extend(self.flush())
         return tcp(out), replies
 
@@ -734,6 +752,7 @@ class Client:
             s = 2*i+1
             r = self.active[s] = Reply(i, method, 2, s)
             r.window = self.initial
+            r.receive_window = DEFAULT_WIN
             r.remaining = memoryview(body)
             block = self.pack.encode(fields)
             for p in range(0, len(block), 16384):
@@ -757,9 +776,10 @@ class Client:
             self.concurrent = v
         elif k == 4:
             check(v <= MAX_WIN, 'FLOW_CONTROL_ERROR')
+            shift = v - self.initial
+            check(all(r.window + shift <= MAX_WIN for r in self.active.values()), 'FLOW_CONTROL_ERROR')
             for r in self.active.values():
-                r.window += v - self.initial
-                check(r.window <= MAX_WIN, 'FLOW_CONTROL_ERROR')
+                r.window += shift
             self.initial = v
         elif k == 5:
             check(16384 <= v <= 16777215)
@@ -798,31 +818,34 @@ class Client:
             check(s % 2 and s < 2*(self.count-len(self.waiting)))
         r = self.active.get(s)
         if t == 8:
+            if s and not r:
+                return  # Late update on a closed stream.
             delta = uint(data) & MAX_WIN
             check(delta, 'PROTOCOL_ERROR', s or None)
             if not s:
+                check(self.window + delta <= MAX_WIN, 'FLOW_CONTROL_ERROR')
                 self.window += delta
-                check(self.window <= MAX_WIN, 'FLOW_CONTROL_ERROR')
-            elif r:
+            else:
+                check(r.window + delta <= MAX_WIN, 'FLOW_CONTROL_ERROR', s)
                 r.window += delta
-                check(r.window <= MAX_WIN, 'FLOW_CONTROL_ERROR', s)
             return
         if t == 3:
             self.active.pop(s, None)
             return
-        if not r:
-            check(self.cut is not None and s > self.cut, 'STREAM_CLOSED', s)
+        # Discard late frames while preserving shared credit and HPACK state.
         fin = bool(f & 1)
-        charge = len(data)
+        if t == 0:
+            charge = len(data)
+            check(charge <= self.receive_window, 'FLOW_CONTROL_ERROR')
+            self.receive_window -= charge
+            check(int(bool(f & 8)) <= charge <= 16384, 'FRAME_SIZE_ERROR', s)
+            if r:
+                check(charge <= r.receive_window, 'FLOW_CONTROL_ERROR', s)
+                r.receive_window -= charge
         if t in (0, 1) and f & 8:
             check(data[0] < len(data))
             data = data[1:len(data)-data[0]]
         if t == 0:
-            if charge:
-                credit = charge.to_bytes(4, 'big')
-                out.extend(frame(8, 0, 0, credit))
-                if not fin and r:
-                    out.extend(frame(8, 0, s, credit))
             if r:
                 r.add(data)
         else:

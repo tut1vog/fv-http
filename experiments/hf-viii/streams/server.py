@@ -150,6 +150,10 @@ def h3frame(k, data):
     return varint(k) + varint(len(data)) + data
 
 
+class StreamFault(Exception):
+    """HTTP/2 error reported by RST_STREAM without interrupting the batch."""
+
+
 class Server:
     def __init__(self, version):
         self.v = version
@@ -166,7 +170,9 @@ class Server:
         self.ack = False
         self.high = 0
         self.pending = None
-        self.windows = {0:65535}
+        self.windows = {0:65535}  # response credit from the peer
+        self.incoming = {0:65535}  # request credit granted to the peer
+        self.reset_sent = set()
         self.initial = 65535
         self.encoder_capacity = 4096
         self.pending_minimum = None
@@ -215,8 +221,13 @@ class Server:
                     self.out.append((None, b'', 'fin'))
         else:
             self.h2(buf)
+            # The peer cannot have spent grants generated during this call.
+            for i, remaining in self.incoming.items():
+                if remaining < 65535:
+                    self.emit(frame(8, 0, i, (65535 - remaining).to_bytes(4, 'big')))
+                    self.incoming[i] = 65535
             if end == 'fin':
-                if buf or self.pending or not self.settings or self.requests:
+                if buf or self.pending or not self.settings or self.requests or self.sending:
                     fail('PROTOCOL_ERROR incomplete')
                 self.out.append((None, b'', 'fin'))
         if end != 'open':
@@ -313,19 +324,31 @@ class Server:
                 self.h1_draining = True
                 return
 
-    def malformed(self, sid):
+    def retire(self, sid):
         self.requests.pop(sid, None)
         self.windows.pop(sid, None)
-        if self.v == 3:
-            self.closed.add(sid)
-            self.buffers.pop(sid, None)
-        fail('PROTOCOL_ERROR' if self.v == 2 else 'H3_MESSAGE_ERROR', sid, 'stream')
+        self.incoming.pop(sid, None)
+        self.sending.pop(sid, None)
+
+    def malformed(self, sid):
+        if self.v == 2:
+            raise StreamFault(1)
+        self.requests.pop(sid, None)
+        self.closed.add(sid)
+        self.buffers.pop(sid, None)
+        fail('H3_MESSAGE_ERROR', sid, 'stream')
 
     def headers(self, sid, data, fin=False):
         try:
             fs = self.decoder.hpack(data) if self.v == 2 else self.decoder.qpack(data)
         except (IndexError, ValueError, OverflowError):
             fail('COMPRESSION_ERROR' if self.v == 2 else 'QPACK_DECOMPRESSION_FAILED', sid)
+        # Decode queued sections even on a reset stream to preserve HPACK state.
+        if self.v == 2:
+            if sid in self.reset_sent:
+                return
+            if sid in self.sending:
+                raise StreamFault(5)
         trailer = sid in self.requests
         pseudo = {}
         regular = False
@@ -447,14 +470,28 @@ class Server:
             minimum = {0:0, 1:5 if flags & 32 else 0, 5:4, 7:8}.get(k, 0)
             if k in (0, 1, 5) and flags & 8:
                 minimum += 1
-            if (n > 16384 or n < minimum or n != {2:5, 3:4, 6:8, 8:4}.get(k, n)
-                    or (k == 4 and (n % 6 or (flags & 1 and n)))):
-                fail('FRAME_SIZE_ERROR', sid, 'stream' if k in (0, 2) else 'connection')
+            bad_size = (n > 16384 or n < minimum or n != {2:5, 3:4, 6:8, 8:4}.get(k, n)
+                        or (k == 4 and (n % 6 or (flags & 1 and n))))
+            if bad_size and (not sid or k in (1, 3, 4, 5, 6, 7, 8, 9)):
+                fail('FRAME_SIZE_ERROR', sid)
+            if k == 0 and n > self.incoming[0]:
+                fail('FLOW_CONTROL_ERROR', 0)
             if len(buf) < n + 9:
                 return
             data = bytes(buf[9:n+9])
             del buf[:n+9]
-            self.dispatch(sid, k, flags, data)
+            # HFH2StateFlow.receipt includes padding and discarded DATA.
+            if k == 0:
+                self.incoming[0] -= n
+            try:
+                if bad_size:
+                    raise StreamFault(6)
+                self.dispatch(sid, k, flags, data)
+            except StreamFault as fault:
+                self.retire(sid)
+                if sid not in self.reset_sent:
+                    self.emit(frame(3, 0, sid, fault.args[0].to_bytes(4, 'big')))
+                    self.reset_sent.add(sid)
 
     def dispatch(self, sid, k, flags, data):
         fin = bool(flags & 1)
@@ -479,12 +516,11 @@ class Server:
                             self.pending_minimum = selected
                 if key == 4:
                     if v > MAX:
-                        fail('FLOW_CONTROL_ERROR')
-                    for s in self.windows:
-                        if s:
-                            self.windows[s] += v - self.initial
-                            if self.windows[s] > MAX:
-                                fail('FLOW_CONTROL_ERROR', s)
+                        fail('FLOW_CONTROL_ERROR', 0)
+                    shifted = {s: w + v - self.initial for s, w in self.windows.items() if s}
+                    if any(w > MAX for w in shifted.values()):
+                        fail('FLOW_CONTROL_ERROR', 0)
+                    self.windows.update(shifted)
                     self.initial = v
             self.emit(frame(4, 1))
             self.flush()
@@ -502,14 +538,14 @@ class Server:
             if sid and (sid > self.high or not sid % 2):
                 fail('PROTOCOL_ERROR idle', sid)
             if k == 3:
-                self.requests.pop(sid, None)
-                self.windows.pop(sid, None)
-                self.sending.pop(sid, None)
+                self.retire(sid)
+                self.reset_sent.discard(sid)
             elif sid in self.windows:
                 inc = int.from_bytes(data, 'big') & MAX
                 if not inc or self.windows[sid] + inc > MAX:
-                    fail('FLOW_CONTROL_ERROR' if inc else 'PROTOCOL_ERROR', sid,
-                         'stream' if sid else 'connection')
+                    if sid:
+                        raise StreamFault(3 if inc else 1)
+                    fail('FLOW_CONTROL_ERROR' if inc else 'PROTOCOL_ERROR', 0)
                 self.windows[sid] += inc
                 self.flush()
         elif k in (0, 1, 9):
@@ -519,20 +555,24 @@ class Server:
                     fail('PROTOCOL_ERROR padding', sid)
                 data = data[1:charge-data[0]]
             if k == 0:
+                if sid in self.reset_sent:
+                    return  # possible queued DATA after a local reset
+                if sid in self.sending:
+                    raise StreamFault(5)  # HalfRemote
                 if sid not in self.requests:
-                    fail('STREAM_CLOSED' if sid <= self.high else 'PROTOCOL_ERROR', sid)
+                    fail('STREAM_CLOSED' if sid <= self.high and sid % 2 else 'PROTOCOL_ERROR', sid)
+                if charge > self.incoming[sid]:
+                    raise StreamFault(3)
+                self.incoming[sid] -= charge
                 self.requests[sid]['body'].extend(data)
-                if charge:
-                    self.emit(frame(8, 0, 0, charge.to_bytes(4, 'big')))
-                    if not fin:
-                        self.emit(frame(8, 0, sid, charge.to_bytes(4, 'big')))
             else:
                 if k == 1:
-                    if sid not in self.requests:
+                    if sid not in self.requests and sid not in self.reset_sent and sid not in self.sending:
                         if sid <= self.high or sid % 2 == 0:
                             fail('PROTOCOL_ERROR identifier', sid)
                         self.high = sid
                         self.windows[sid] = self.initial
+                        self.incoming[sid] = 65535
                     if flags & 32:
                         if len(data) < 5:
                             fail('FRAME_SIZE_ERROR', sid)
@@ -544,7 +584,10 @@ class Server:
                     return
                 self.pending = None
                 self.headers(sid, block, fin)
+                if sid in self.reset_sent:
+                    return
             if fin:
+                self.incoming.pop(sid)
                 self.finish(sid)
 
     def h3(self, sid, buf, end):

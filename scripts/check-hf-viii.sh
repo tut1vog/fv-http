@@ -7,6 +7,9 @@ cd streams
 python3 -B -m unittest discover -s .
 python3 -B proxy_check.py
 python3 -B server_selftest.py
+python3 -B client_flow.py
+python3 -B server_flow.py
+python3 -B proxy_flow.py
 cd ../cache
 python3 -B -m unittest discover -s .
 cd ../handoff

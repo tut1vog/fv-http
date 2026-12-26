@@ -41,6 +41,12 @@ def h3(typ, data):
     return var(typ) + var(len(data)) + data
 
 
+class StreamFault(ValueError):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
 class Leg:
     def __init__(self, owner, v, down):
         self.owner, self.v, self.down = owner, v, down
@@ -55,7 +61,12 @@ class Leg:
         self.last = 0
         self.limit = 1 << 62
         self.conn = self.initial = 65535
+        # Keep send windows until BOTH halves close, including idle senders.
         self.windows = {}
+        self.sent_end = set()
+        self.rx_conn = 65535
+        self.rx_windows = {}
+        self.consumed = {}
         self.pending = {}
         self.resize = None
         self.capacity = 4096
@@ -75,6 +86,20 @@ class Leg:
             self.emit(h2(4, 0, 0) if self.down else MAGIC + h2(4, 0, 0, b'\0\2' + word(0)))
         if self.v == 3:
             self.emit(b'\0' + h3(4, b''), 3 if self.down else 2)
+
+    def open_stream(self, sid):
+        self.windows[sid] = self.initial
+        self.rx_windows[sid] = 65535
+
+    def end_stream(self, sid, local):
+        if local:
+            self.sent_end.add(sid)
+        else:
+            self.closed.add(sid)
+            self.rx_windows.pop(sid, None)
+        if sid in self.closed and sid in self.sent_end:
+            self.windows.pop(sid, None)
+            self.sent_end.remove(sid)
 
     def send(self, sid, msg, src, early=False, rest=False):
         # The second call for a split request carries only the verified body.
@@ -96,7 +121,8 @@ class Leg:
                 data += h3(0, body)
             self.emit(data, sid, 'fin' if done else 'open')
             return
-        self.windows.setdefault(sid, self.initial)
+        if sid not in self.windows:
+            self.open_stream(sid)
         if head:
             raw = pack(2, head)
             if self.resize is not None:
@@ -108,6 +134,8 @@ class Leg:
         if body or rest:
             self.pending[sid] = memoryview(body)
             self.flush()
+        elif done:
+            self.end_stream(sid, True)
 
     def flush(self):
         for sid in list(self.pending):
@@ -122,6 +150,7 @@ class Leg:
                 self.emit(h2(0, sid, int(n == len(body)), bytes(body[:n])))
                 if n == len(body):
                     del self.pending[sid]
+                    self.end_stream(sid, True)
                 else:
                     self.pending[sid] = body[n:]
 
@@ -136,11 +165,9 @@ class Leg:
                 self.limit = n
             if k == 4:
                 require(n <= MAX, 'connection FLOW_CONTROL_ERROR')
-                for sid in self.windows:
-                    if sid in self.closed and sid not in self.pending:
-                        continue
-                    self.windows[sid] += n-self.initial
-                    require(self.windows[sid] <= MAX, 'connection FLOW_CONTROL_ERROR')
+                shifted = {sid: w + n - self.initial for sid, w in self.windows.items()}
+                require(all(w <= MAX for w in shifted.values()), 'connection FLOW_CONTROL_ERROR')
+                self.windows = shifted
                 self.initial = n
             if k == 5:
                 require(16384 <= n <= 16777215, 'connection PROTOCOL_ERROR')
@@ -166,10 +193,44 @@ class Leg:
                 break
             pl = bytes(b[9:9+n])
             del b[:9+n]
-            self.frame2(typ, flags, sid, pl)
+            try:
+                self.frame2(typ, flags, sid, pl)
+            except StreamFault as fault:
+                self.emit(h2(3, sid, 0, word(fault.code)))
+                self.owner.reset(self, sid)
+        self.release_credit()
         if end == 'fin':
             require(not b and self.cont is None and self.settings, 'connection PROTOCOL_ERROR')
             self.owner.lost(self)
+
+    def receive_data(self, sid, payload, charge, final):
+        require(charge <= self.rx_conn, 'connection FLOW_CONTROL_ERROR')
+        self.rx_conn -= charge
+        if charge:
+            self.consumed[sid] = self.consumed.get(sid, 0) + charge
+        if sid in self.closed:
+            if sid in self.windows:  # HalfRemote
+                raise StreamFault(5)
+            return  # Discard late DATA, keeping the connection debit.
+        require(sid in self.rx_windows, 'connection PROTOCOL_ERROR')
+        if charge > self.rx_windows[sid]:
+            raise StreamFault(3)
+        self.rx_windows[sid] -= charge
+        self.owner.data(self, sid, payload)
+        if final:
+            self.owner.finish(self, sid)
+
+    def release_credit(self):
+        # The peer can use these grants only after receive() returns.
+        total = sum(self.consumed.values())
+        if total:
+            self.emit(h2(8, 0, 0, word(total)))
+            self.rx_conn += total
+        for sid, n in self.consumed.items():
+            if sid in self.rx_windows:
+                self.emit(h2(8, sid, 0, word(n)))
+                self.rx_windows[sid] += n
+        self.consumed.clear()
 
     def frame2(self, t, f, s, p):
         protocol = 'connection PROTOCOL_ERROR'
@@ -201,21 +262,26 @@ class Leg:
         elif t == 8:
             require(len(p) == 4, size)
             inc = num(p) & MAX
-            scope = f'stream {s}' if s else 'connection'
-            require(inc, scope + ' PROTOCOL_ERROR')
             if not s:
+                require(inc, protocol)
+                require(self.conn + inc <= MAX, 'connection FLOW_CONTROL_ERROR')
                 self.conn += inc
-                require(self.conn <= MAX, 'connection FLOW_CONTROL_ERROR')
             elif s in self.windows:
+                if not inc:
+                    raise StreamFault(1)
+                if self.windows[s] + inc > MAX:
+                    raise StreamFault(3)
                 self.windows[s] += inc
-                require(self.windows[s] <= MAX, scope + ' FLOW_CONTROL_ERROR')
             else:
                 require(s in self.closed, protocol)
+                return
             self.flush()
+            self.owner.pump()
         elif t == 3:
             require(len(p) == 4, size)
             require(s in self.windows or s in self.closed, protocol)
-            self.owner.reset(self, s)
+            if s in self.windows:
+                self.owner.reset(self, s)
         elif t == 2:
             require(len(p) == 5, f'stream {s} FRAME_SIZE_ERROR')
             require(num(p[:4]) & MAX != s, f'stream {s} PROTOCOL_ERROR')
@@ -229,13 +295,7 @@ class Leg:
                 require(p[0] < len(p), protocol)
                 p = p[1:len(p)-p[0]]
             if t == 0:
-                self.owner.data(self, s, p)
-                if charge:
-                    self.emit(h2(8, 0, 0, word(charge)))
-                    if not f & 1:
-                        self.emit(h2(8, s, 0, word(charge)))
-                if f & 1:
-                    self.owner.finish(self, s)
+                self.receive_data(s, p, charge, bool(f & 1))
                 return
             if t == 1:
                 if f & 32:
@@ -247,7 +307,12 @@ class Leg:
             if f & 4:
                 _, final, raw = self.cont
                 self.cont = None
-                self.owner.headers(self, s, self.decoder.decode(2, bytes(raw)), final)
+                fields = self.decoder.decode(2, bytes(raw))
+                if s in self.closed:
+                    if s in self.windows:
+                        raise StreamFault(5)
+                    return
+                self.owner.headers(self, s, fields, final)
                 if final:
                     self.owner.finish(self, s)
 
