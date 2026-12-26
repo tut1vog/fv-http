@@ -33,7 +33,7 @@ Proof.
   split; [exact complete_get|].
   split; [exact valid_empty|]. split; [lia|]. split; [reflexivity|].
   exists [],true,[]. split; [reflexivity|]. split; [constructor|].
-  split; reflexivity.
+  split; [reflexivity|]. split; [unfold trailer_free; simpl; tauto|reflexivity].
 Qed.
 
 Definition upload := [Head false post; Chunk false [x61]; Chunk true [x62]].
@@ -50,7 +50,7 @@ Proof.
   split; [exact valid_ok|]. split; [lia|]. split; [reflexivity|].
   exists [],false,[Chunk true [x61;x62]]. split; [reflexivity|].
   split; [constructor|]. split; [apply LastData|].
-  change (check_length ok [Chunk true [x61;x62]]).
+  split; [unfold trailer_free; lia|]. change (check_length ok [Chunk true [x61;x62]]).
   intros n [_ [_ F]]. inversion F; subst. reflexivity.
 Qed.
 Example nonfinal_first :

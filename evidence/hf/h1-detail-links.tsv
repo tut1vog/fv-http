@@ -20,7 +20,7 @@ source	kind	declarations
 9112:section-6	section	HFH1Detail.method_independent,HFH1Detail.decoded_method,HFH1Detail.chunked_consumes,HFOctets.rsp_kind,HFIngress.common,HFIngress.completed_connect
 9112:section-6.1	section	HFSend.ReqFraming,HFSend.RspFraming,HFH1CoverageTransfer.MixedRequest,HFH1CoverageTransfer.MixedForward
 9112:section-6.2	section	HFLengthPolicy.exclusive,HFLengthPolicy.forward_value
-9112:section-6.3	section	HFH1Detail.request_kind,HFH1Detail.FramedRequest,HFOctets.rsp_kind,HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.AfterLast,HFIngress.boundaries,HFIngressRun.same_boundary
+9112:section-6.3	section	HFH1Detail.request_kind,HFH1Detail.FramedRequest,HFOctets.rsp_kind,HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.AfterLast,HFIngress.boundaries,HFIngressRun.same_boundary,HFIngressDecision.decision,HFIngressDecision.read_safe
 9112:section-7	section	HFH1DetailTransfer.coding_table,HFH1DetailTransfer.lookup,HFH1CoverageTransfer.Recode
 9112:section-7.1	section	HFDecode.Decodes,HFDecode.Chunks,HFDecode.decoded_iff,HFH1DetailTransfer.dechunk
 9112:section-7.1.1	section	HFDecode.size_ext,HFH1CoverageTransfer.extension_ignored

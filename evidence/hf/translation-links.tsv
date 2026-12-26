@@ -1,5 +1,5 @@
 source	kind	declarations
-9110:section-8.6	section	HFLengthPolicy.ua_length,HFLengthPolicy.response_length,HFLengthPolicy.forward_value
+9110:section-8.6	section	HFLengthPolicy.ua_length,HFLengthPolicy.response_length,HFLengthPolicy.forward_value,HFTranslateLength.relay,HFTranslateLength.sent_length,HFTranslateLength.reply_to_h2,HFTranslateLength.reply_to_h3
 9110:section-8.6-5#1	SHOULD	HFLengthPolicy.ua_length,HFLengthPolicy.expected_zero
 9110:section-8.6-5#2	SHOULD NOT	HFLengthPolicy.ua_length,HFLengthPolicy.no_surprise
 9110:section-8.6-6#1	MAY	HFLengthPolicy.chosen_metadata,HFLengthPolicy.omitted_metadata

@@ -4,7 +4,7 @@
     promised-request checks. Unknown includes reserved types without
     a negotiated meaning. CONNECT tunnel traffic uses HFH3Lifecycle. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Spec HFH3Fields HFH3Message.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response HFH3Fields HFH3Message.
 Import ListNotations.
 
 Inductive direction := Request | Reply (method : bytes) | Push (method : bytes).
@@ -13,6 +13,7 @@ Inductive event :=
 | Data (payload : bytes)
 | Promise
 | Unknown
+| Extension (permitted_http permitted_tunnel : bool)
 | InvalidPlacement.
 
 Inductive phase :=
@@ -29,11 +30,33 @@ Definition informational fs :=
 Definition next_is_interim d fs :=
   match d with Request => false | _ => informational fs end.
 
+(** The phase is determined by the stored initial section. The test
+    recognizes a single syntactically valid 2xx status. Acceptance
+    separately validates the entire field section in its context. *)
+Definition switches d fs :=
+  match d, field_values status_name fs with
+  | Reply m, [v] => bytes_eqb m s_CONNECT && matchb status_code v &&
+      (200 <=? decimal_value v) && (decimal_value v <? 300)
+  | _, _ => false end.
+Definition switched d s :=
+  match s with Content _ fs _ => switches d fs | _ => false end.
+Lemma switch_valid fs st : response_control fs st -> 200 <= st < 300 ->
+  switches (Reply s_CONNECT) fs = true.
+Proof.
+  intros (v&E&M&V&_) [L U]. unfold switches. rewrite E, V.
+  apply matchb_spec in M. apply Nat.leb_le in L. apply Nat.ltb_lt in U.
+  now rewrite M, L, U.
+Qed.
+
 Definition step d s f : option phase :=
   match f with
   | Unknown => Some s
   | InvalidPlacement => None
-  | Promise => match d with Reply _ => Some s | _ => None end
+  | Extension http tunnel =>
+      if (if switched d s then tunnel else http) then Some s else None
+  | Promise => match d with
+      | Reply _ => if switched d s then None else Some s
+      | _ => None end
   | Data b =>
       match s with
       | Content is_ h bs => Some (Content is_ h (bs ++ [b]))
@@ -44,7 +67,7 @@ Definition step d s f : option phase :=
       | Await is_ =>
           if next_is_interim d h then Some (Await (is_ ++ [h]))
           else Some (Content is_ h [])
-      | Content is_ h0 bs => Some (Ended is_ h0 bs h)
+      | Content is_ h0 bs => if switches d h0 then None else Some (Ended is_ h0 bs h)
       | Ended _ _ _ _ => None
       end
   end.
@@ -73,8 +96,13 @@ Theorem unknown_anywhere d a b :
 Proof. unfold scan. rewrite !resume. destruct (consume d (Await []) a); reflexivity. Qed.
 
 Theorem promise_anywhere m a b :
+  (forall s, scan (Reply m) a = Some s -> switched (Reply m) s = false) ->
   scan (Reply m) (a ++ Promise :: b) = scan (Reply m) (a ++ b).
-Proof. unfold scan. rewrite !resume. destruct (consume (Reply m) (Await []) a); reflexivity. Qed.
+Proof.
+  unfold scan. intros H. rewrite !resume.
+  destruct (consume (Reply m) (Await []) a) as [s|]; [|reflexivity].
+  cbn [consume step]. now rewrite (H s eq_refl).
+Qed.
 
 Theorem promise_on_push m a b : scan (Push m) (a ++ Promise :: b) = None.
 Proof. unfold scan. rewrite resume. destruct (consume (Push m) (Await []) a); reflexivity. Qed.
@@ -178,11 +206,11 @@ Proof.
 Qed.
 
 Theorem second_response ext hop other m h bs tr code :
-  informational h = false -> In (status_name,code) tr ->
+  informational h = false -> switches (Reply m) h = false -> In (status_name,code) tr ->
   malformed ext hop other (Reply m) (Headers h :: map Data bs ++ [Headers tr]).
 Proof.
-  intros F I. eapply second_message; [|exact I|reflexivity].
-  unfold scan. cbn [consume step next_is_interim]. rewrite F, resume, gather. reflexivity.
+  intros F N I. eapply second_message; [|exact I|reflexivity].
+  unfold scan. cbn [consume step next_is_interim]. rewrite F, resume, gather. cbn [consume step]. now rewrite N.
 Qed.
 
 Theorem request_length ext hop other h bs n :

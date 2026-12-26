@@ -102,7 +102,7 @@ source	kind	declarations
 9110:section-15.3.2	section	HFMethod.CreatedBy,HFAgent.Tells
 9110:section-15.3.3	section	HFMethod.accepted_not_completed,HFMethod.accepted_may_have_begun
 9110:section-15.3.4	section	HFResponsePolicyStatus.transformation,HFProxy.FwdResp
-9110:section-15.3.5	section	HFResponsePolicyStatus.no_payload,HFStatus.Framed,HFMethod.put_success
+9110:section-15.3.5	section	HFResponsePolicyStatus.no_payload,HFStatus.Framed,HFMethod.put_success,HFH2Message.forbidden_trailer,HFH3Message.no_final_trailer
 9110:section-15.3.6	section	HFResponsePolicyStatus.reset_empty,HFStatus.Framed
 9110:section-15.3.6-3#1	MUST NOT	HFResponsePolicyStatus.reset_empty
 9110:section-15.3.7	section	HFProcessing.Gen206,HFReceive.Holds206
@@ -141,7 +141,7 @@ source	kind	declarations
 9110:section-15.4.3-2#2	MAY	HFAgent.Redirects,HFAgent.redirect_req
 9110:section-15.4.3-3.1#1	MAY	HFStatus.MethodFollows,HFStatus.follow_changes_post
 9110:section-15.4.4	section	HFStatus.RedirectOk,HFAgent.see_other_retrieves
-9110:section-15.4.5	section	HFProcessing.Gen304,HFResponsePolicyStatus.metadata304,HFResponsePolicyStatus.forward304
+9110:section-15.4.5	section	HFProcessing.Gen304,HFResponsePolicyStatus.metadata304,HFResponsePolicyStatus.forward304,HFH2Message.forbidden_trailer,HFH3Message.no_final_trailer
 9110:section-15.4.5-2#1	MUST	HFProcessing.Gen304,HFProcessing.SameFields
 9110:section-15.4.5-4#1	SHOULD NOT	HFResponsePolicyStatus.metadata304,HFProcessing.Gen304
 9110:section-15.4.5-5#1	SHOULD	HFResponsePolicyStatus.client_not_modified,HFResponsePolicyStatus.forward304

@@ -12,8 +12,8 @@ source	kind	declarations
 9113:section-4.3-10#1	MUST	HFH2Frames.contiguous,HFH2Frames.interleaving
 9113:section-4.3-11#1	MUST	HFH2Frames.block,HFH2Frames.decompression_required
 9113:section-4.3-12#1	MUST	HFH2Frames.decompression_required
-9113:section-4.3.1-4#1	MUST	HFH2ControlSync.after_shrink
-9113:section-4.3.1-4#2	MUST	HFH2ControlSync.shrink_needs_update
+9113:section-4.3.1-4#1	MUST	HFH2ControlSync.after_shrink,HFH2Compression.acknowledged,HFH2Compression.applied_before_reply
+9113:section-4.3.1-4#2	MUST	HFH2ControlSync.shrink_needs_update,HFH2Compression.first_after_ack
 9113:section-6.1-2#1	MAY	HFH2Frames.unpad
 9113:section-6.1-5.6#1	MUST	HFH2Frames.pad_sender,HFH2Frames.sender_padding_ok
 9113:section-6.1-5.6#2	MAY	HFH2Frames.nonzero_padding

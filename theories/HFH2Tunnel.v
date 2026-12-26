@@ -10,7 +10,7 @@ From FvHttp Require Import HFUri.
 
 Definition established (tcp_open : bytes -> Prop) q st r host :=
   valid base (Request s_CONNECT) q /\
-  field_values (B ":authority") q = [host] /\ tcp_open host /\
+  field_values (B ":authority") q = [host] /\ port_ok host = true /\ tcp_open host /\
   valid base (Response st) r /\ 200 <= st < 300.
 
 Theorem tunnel_target tcp q st r host :
@@ -21,6 +21,20 @@ Proof.
   intros [Q [A _]]. destruct (classic_connect _ Q) as (S & P & v & E & H).
   rewrite A in E. injection E as <-. auto.
 Qed.
+
+(** RFC 9110 §9.3.6. Parsing a syntactically valid authority is
+    insufficient for a successful connection, even if [tcp_open] is
+    supplied by a permissive transport model. *)
+Theorem established_port tcp q st r host :
+  established tcp q st r host -> 1 <= target_port host <= 65535.
+Proof.
+  intros [_ [_ [P _]]]. unfold port_ok in P.
+  rewrite andb_true_iff, !Nat.leb_le in P. exact P.
+Qed.
+
+Theorem reject_bad_port tcp q st r host :
+  port_ok host = false -> ~ established tcp q st r host.
+Proof. intros E [_ [_ [P _]]]. congruence. Qed.
 
 Inductive packet :=
 | TunnelData (fin : bool) (data : bytes)

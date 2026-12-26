@@ -63,3 +63,5 @@ python3 scripts/hf-trace.py --sources "$sources"
 ### 列表空项
 
 [HFSyntax](../theories/HFSyntax.v) 区分[发送语法和接收语法](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.1)。recv_reads 在元素满足相应语法前提下忽略空项。实际实现仍要给出合理的资源上限。HF-VIII 的[独立复验](../experiments/hf-viii/review.md)覆盖一个尾空项，不能据此确定任意数量空项的接收策略。
+
+[跨版本复核](hf-review-translation.md)记录响应尾部、CONNECT 阶段、星号目标、长度修复和端口检查的差异及修订。

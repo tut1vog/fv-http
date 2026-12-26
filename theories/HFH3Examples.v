@@ -69,7 +69,7 @@ Proof.
   - split; [exact answer_layout|]. exists (B "200").
     split; [reflexivity|]. split; [apply matchb_spec; reflexivity|].
     split; [reflexivity|]. lia.
-  - split; [lia|]. split; [exact I|]. right. split; [intros [E _]; discriminate|].
+  - split; [lia|]. split; [exact I|]. split; [now intros _|]. right. split; [intros [E _]; discriminate|].
     right. split; [unfold no_content; intuition (discriminate || lia)|].
     right. exact answer_declared.
 Qed.

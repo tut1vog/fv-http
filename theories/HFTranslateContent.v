@@ -77,11 +77,11 @@ Qed.
 Theorem h2_reply_as_h3 c m st fs es ext hop pieces tr :
   HFH2Message.response c m st fs es -> 200 <= st ->
   (no_body m st = false -> interpretable fs) ->
-  initial_response ext hop st fs -> trailers ext hop tr ->
+  initial_response ext hop st fs -> trailers ext hop tr -> valid_end st tr ->
   concat pieces = body es -> final_message ext hop m fs pieces tr.
 Proof.
-  intros R L I H T B. exists st. split; [exact H|]. split; [exact L|].
-  split; [exact T|]. right.
+  intros R L I H T End B. exists st. split; [exact H|]. split; [exact L|].
+  split; [exact T|]. split; [exact End|]. right.
   assert (N : ~ tunnel_reply m st).
   { intros X. destruct R as [_ [_ [F _]]]. pose proof (proj2 (same_tunnel m st) (or_introl X)). congruence. }
   apply (response_agrees _ _ _ _ _ N B). split; [|exact I].
@@ -126,6 +126,8 @@ Proof.
   - apply not_true_iff_false. rewrite same_tunnel. intuition lia.
   - exists [],false,(chunks pieces). split; [reflexivity|].
     split; [constructor|]. split; [apply chunks_finish|].
+    split.
+    { clear. intros _ f fields. induction pieces; cbn; intuition discriminate. }
     exact (proj1 (proj1 (response_agrees _ _ _ _ _ N (eq_sym (chunks_bytes pieces))) C)).
 Qed.
 

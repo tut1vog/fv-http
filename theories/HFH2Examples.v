@@ -62,7 +62,7 @@ Proof.
   - constructor; [|constructor]. exists 103,hints. split; [reflexivity|].
     split; [exact valid_hints|lia].
   - split; [apply Nonfinal, LastTrailer, valid_etag|].
-    change (check_length ok [Chunk false (B "hi");Head true etag]).
+    split; [unfold trailer_free; lia|]. change (check_length ok [Chunk false (B "hi");Head true etag]).
     intros n [_ [_ F]]. inversion F; subst. reflexivity.
 Qed.
 

@@ -11,14 +11,21 @@ Definition value f fs v := field_values f fs = [v].
 Definition path_for m u :=
   if server_wide m u then [x2a] else path_query (u_path u) (u_qry u).
 
-Definition authority_for ver m u a fs :=
+(** RFC 9114 §4.3.1. For HTTP(S), either source may carry the
+    authority, and both must agree when present. *)
+Definition authority_for ver a fs :=
   match ver with
   | H2 => value authority_name fs a
-  | H3 => if server_wide m u
-          then field_values authority_name fs = [] /\ value s_host fs a
-          else value authority_name fs a \/
-            (field_values authority_name fs = [] /\ value s_host fs a)
+  | H3 => (value authority_name fs a /\
+             (field_values s_host fs = [] \/ value s_host fs a)) \/
+          (field_values authority_name fs = [] /\ value s_host fs a)
   end.
+
+(** Only the original HTTP/1.1 target form triggers omission. Classic
+    CONNECT uses its own control projection outside [projected]. *)
+Definition source_form ver q fs :=
+  ver = H3 -> form_of (req_method q) (req_target q) = FAsterisk ->
+  field_values authority_name fs = [].
 
 (** The input target is reconstructed *before* translating. In
     particular, Host cannot replace the absolute-form authority. *)
@@ -28,11 +35,11 @@ Record projected ver m u fs : Prop := {
   method_field : value method_name fs m;
   scheme_field : exists s, u_sch u = Some s /\ value HFH3Fields.scheme_name fs s;
   path_field : value path_name fs (path_for m u);
-  route_field : exists a, host_port u = Some a /\ authority_for ver m u a fs
+  route_field : exists a, host_port u = Some a /\ authority_for ver a fs
 }.
 
 Definition from_one cx q ver fs :=
-  exists u, target_of cx q = Some u /\ projected ver (req_method q) u fs.
+  exists u, target_of cx q = Some u /\ projected ver (req_method q) u fs /\ source_form ver q fs.
 
 Definition to_one ver m u fs dest q :=
   projected ver m u fs /\ req_method q = m /\ Sends dest true u q.
@@ -53,12 +60,12 @@ Proof.
 Qed.
 
 Theorem one_roundtrip cx q ver fs u d out next_cx :
-  target_of cx q = Some u -> to_one ver (req_method q) u fs d out ->
+  source_form ver q fs -> target_of cx q = Some u -> to_one ver (req_method q) u fs d out ->
   (d = ToOrigin -> forall s, u_sch u = Some s -> scheme_of s = Some (in_scheme next_cx)) ->
   from_one cx q ver fs /\ exists v, target_of next_cx out = Some v /\
     SameTarget (req_method q) u v /\ HttpUri false v.
 Proof.
-  intros T [P [M S]] C. split; [exists u; auto|].
+  intros F T [P [M S]] C. split; [exists u; auto|].
   destruct (target_kept _ _ _ _ _ S C) as (v & V & [E W] & H).
   exists v. split; [exact V|]. split; [|exact H].
   unfold Equivalent in E. rewrite M, meant_same in E. rewrite M,wide_meant in W.
@@ -82,19 +89,25 @@ Proof.
   intros [P R] V _ b E. injection E as <-.
   destruct (route_field _ _ _ _ P) as (hp & H & F).
   unfold authority_for in F. unfold value in *.
-  assert (hp = a) by (destruct (server_wide m u); intuition congruence).
+  assert (hp = a) by (intuition congruence).
   subst hp. eapply selected_host; [split; eassumption|exact H].
 Qed.
 
-Theorem h3_asterisk m u fs :
-  projected H3 m u fs -> server_wide m u = true ->
-  field_values authority_name fs = [] /\ value path_name fs [x2a] /\
-    exists a, host_port u = Some a /\ value s_host fs a.
+Theorem h3_agreement m u fs a h :
+  projected H3 m u fs -> value authority_name fs a -> value s_host fs h -> a = h.
 Proof.
-  intros P W. destruct (route_field _ _ _ _ P) as (a & H & F).
-  pose proof (path_field _ _ _ _ P) as R.
-  unfold authority_for in F. unfold path_for in R. rewrite W in F,R.
-  destruct F as [A V]. split; [exact A|]. split; [exact R|exists a; auto].
+  intros P A H. destruct (route_field _ _ _ _ P) as (hp & _ & F).
+  unfold authority_for, value in *. intuition congruence.
+Qed.
+
+Theorem h3_asterisk cx q fs :
+  from_one cx q H3 fs -> form_of (req_method q) (req_target q) = FAsterisk ->
+  field_values authority_name fs = [] /\ exists a, value s_host fs a.
+Proof.
+  intros (u & _ & P & S) F. specialize (S eq_refl F). split; [exact S|].
+  destruct (route_field _ _ _ _ P) as (a & _ & [[A _]|[_ H]]).
+  - unfold value in A. congruence.
+  - exists a. exact H.
 Qed.
 
 (** A single canonical request to an origin. Calling this constructor
@@ -121,3 +134,38 @@ Proof.
     + change (a :: field_values s_host rest = [a]). rewrite R. reflexivity.
   - exact (not_connect _ _ _ _ P).
 Qed.
+
+(** A native HTTP/3 OPTIONS * can use :authority. The resulting
+    HTTP/1.1 request has to be translated back using Host instead. *)
+From Stdlib Require String.
+Import String.StringSyntax.
+Section AsteriskExample.
+Local Definition wide_uri := parse_ref (B "https://a").
+Local Definition star_fields n :=
+  [(method_name,s_OPTIONS); (HFH3Fields.scheme_name,s_https);
+   (path_name,[x2a]); (n,B "a")].
+Local Definition star_request := towards_origin s_OPTIONS wide_uri (B "a") [] [].
+
+Example asterisk_directions :
+  to_one H3 s_OPTIONS wide_uri (star_fields authority_name) ToOrigin star_request /\
+  from_one (mkIn None true None) star_request H3 (star_fields s_host) /\
+  ~ from_one (mkIn None true None) star_request H3 (star_fields authority_name).
+Proof.
+  assert (P : forall n, n = authority_name \/ n = s_host ->
+            projected H3 s_OPTIONS wide_uri (star_fields n)).
+  { intros n N. constructor.
+    - apply http_uri_ok_iff. vm_compute. reflexivity.
+    - discriminate.
+    - destruct N as [-> | ->]; reflexivity.
+    - exists s_https. destruct N as [-> | ->]; split; reflexivity.
+    - destruct N as [-> | ->]; reflexivity.
+    - exists (B "a"). split; [reflexivity|]. destruct N as [-> | ->].
+      + left. split; [reflexivity|left; reflexivity].
+      + right. split; reflexivity. }
+  split; [apply made_origin; [apply P; auto|reflexivity|reflexivity]|].
+  split.
+  - exists wide_uri. split; [reflexivity|]. split; [apply P; auto|].
+    intros _ _. reflexivity.
+  - intros F. destruct (h3_asterisk _ _ _ F eq_refl) as [E _]. discriminate.
+Qed.
+End AsteriskExample.

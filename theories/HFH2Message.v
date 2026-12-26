@@ -86,11 +86,24 @@ Definition informational c (es : list event) :=
   Forall (fun e => exists st fs, e = Head false fs /\
     valid c (Response st) fs /\ 100 <= st < 200) es.
 
+(** RFC 9110 §§15.3.5, 15.4.5. Empty DATA and a trailer section
+    are distinct events even when both contribute zero content bytes. *)
+Definition trailer_free st es :=
+  st = 204 \/ st = 304 ->
+  forall fin fields, ~ In (Head fin fields) es.
+
 Definition response c m st fs (events : list event) :=
   valid c (Response st) fs /\ ~ (100 <= st < 200) /\ tunnel m st = false /\
   exists infos fin es, events = infos ++ Head fin fs :: es /\
     informational c infos /\ closing c ResponseTrailer fin es /\
-    match_content m st fs es.
+    trailer_free st es /\ match_content m st fs es.
+
+Theorem forbidden_trailer st before fin fields after :
+  st = 204 \/ st = 304 ->
+  ~ trailer_free st (before ++ Head fin fields :: after).
+Proof.
+  intros S H. apply (H S fin fields). apply in_or_app. right. now left.
+Qed.
 
 Definition fresh used (i : nat) := ~ In i used /\ i <> 0.
 Definition exchange c used i m st req rsp out back :=
@@ -135,7 +148,7 @@ Theorem response_length c m st fs events n :
   response c m st fs events -> no_body m st = false ->
   Announces fs n -> length (body events) = n.
 Proof.
-  intros (_ & _ & _ & infos & fin & es & -> & H & _ & M) B A.
+  intros (_ & _ & _ & infos & fin & es & -> & H & _ & _ & M) B A.
   unfold match_content in M. rewrite B in M.
   unfold body. rewrite flat_map_app. pose proof (info_no_content _ _ H) as I. unfold body in I. rewrite I.
   change (length (body es) = n). rewrite data_sum. symmetry. exact (M _ A).
@@ -144,7 +157,7 @@ Qed.
 Theorem no_response_body c m st fs events :
   response c m st fs events -> no_body m st = true -> body events = [].
 Proof.
-  intros (_ & _ & _ & infos & fin & es & -> & H & _ & M) B.
+  intros (_ & _ & _ & infos & fin & es & -> & H & _ & _ & M) B.
   unfold match_content in M. rewrite B in M. unfold body.
   rewrite flat_map_app. pose proof (info_no_content _ _ H) as I. unfold body in I. rewrite I. exact M.
 Qed.

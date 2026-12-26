@@ -44,3 +44,7 @@ h2_as_h3 和 h2_reply_as_h3 要求目标端通过字段及尾字段检查。原�
 ## 尚待组合
 
 仍需把字段分组许可、错误和中止、流式长度核对、隧道、压缩状态及各跳生命周期绑定到同一运行。仅凭其中任一定理不能判定整个转换合规。
+
+## 尾部字段
+
+[HFTranslateTrailers](../theories/HFTranslateTrailers.v) 分开处理下游意愿、原字段转发授权和新字段生成。Connection 指定的名字从两个区段移除，保留字段保持同名顺序。未知字段不得无依据地合并到首部。授权、字段定义和目标协议校验需由调用方提供。完整响应还受 [204](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5) 与 [304](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.5) 约束。HFH2Message.trailer_free 和 HFH3Message.valid_end 排除这两个状态下的尾部区段，包括空尾部。零长度 DATA 的内容长度为零，不能据此推断允许发送尾部。

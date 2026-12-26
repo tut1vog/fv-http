@@ -31,7 +31,7 @@ Inductive verified (s : slot) : result -> Prop :=
     verified s (Complete n (body es))
 | from_three ext hop n fs pieces tr :
     protocol (channel s) = H3 -> 200 <= n ->
-    initial_response ext hop n fs -> trailers ext hop tr ->
+    initial_response ext hop n fs -> trailers ext hop tr -> valid_end n tr ->
     response_content (verb s) n fs pieces ->
     verified s (Complete n (concat pieces)).
 

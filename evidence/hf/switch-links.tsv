@@ -15,7 +15,7 @@ source	kind	declarations
 9110:section-7.8-15#1	MUST	HFRenegotiate.accepted,HFRenegotiate.upgrade_switch
 9110:section-9.3.6	section	HFDirectTunnel.success,HFSwitchJoinEx.connect_join,HFJoinedRelayEx.connect_transfer
 9110:section-9.3.6-2#1	MUST	HFDirectTunnel.destination,HFDirectTunnel.no_default
-9110:section-9.3.6-4#1	MUST	HFDirectTunnel.target_check,HFDirectTunnel.bounded,HFMethod.connect_success
+9110:section-9.3.6-4#1	MUST	HFDirectTunnel.target_check,HFDirectTunnel.bounded,HFMethod.connect_success,HFH2Tunnel.established_port,HFH2Tunnel.reject_bad_port
 9110:section-9.3.6-6#1	MAY	HFDirectTunnel.no_origin_requirement,HFDirectTunnel.unsupported
 9110:section-9.3.6-8#1	MUST	HFSwitch.tunnel_flushed,HFSwitch.tunnel_closed,HFDirectTunnel.flushed
 9110:section-9.3.6-11#1	SHOULD	HFDirectTunnel.proxy_restricted

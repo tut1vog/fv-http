@@ -19,3 +19,7 @@
 [HFHpackLimits](../theories/HFHpackLimits.v) 对应 [RFC 7541 §7.4](https://www.rfc-editor.org/rfc/rfc7541.html#section-7.4)。部署接收器的 accepts 要求四种整数均给出有限的值上限与编码长度上限，名称和值分别限制字符串长度。arbitrary 只用于数学判断及测试。accepted_literal 核对实际消耗的字符串字节数，state_bound 给出表项个数上界。实现应在累加和分配前检查限制，规约中的任意精度 N 运算不保证实现的内存消耗。
 
 may_use 和 conceal 是可选的发送策略。前者按动态表条目的来源限制跨域引用，后者为选中的敏感字段使用 Never。使用者需要将来源列表随插入和逐出同步维护。协议接收方无须假设发送方选择了这样的策略。[跨协议保留](hf-translation.md#不可索引标记)另有强制条件。
+
+## 连接上的压缩状态
+
+[HFH2Compression](../theories/HFH2Compression.v) 把 SETTINGS 确认队列与接收方向的 HPACK 上下文放在同一状态。invariant 检查解码上限与已确认设置一致。first_after_ack 证明收缩后若表容量超限，下一次成功解码必须以足够小的更新开始。received_unlimited 只对有限资源策略已成功接收的结果作比较。transmit 约束对应收发双方的上下文。

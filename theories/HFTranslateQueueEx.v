@@ -27,15 +27,15 @@ Theorem same_route :
 Proof.
   split; split; try reflexivity.
   - exact (proj1 (proj2 direct_route)).
-  - exists target. split; [reflexivity|]. destruct projection as [A B C D E [a [F G]]].
+  - exists target. split; [reflexivity|]. split; [|intros _; discriminate]. destruct projection as [A B C D E [a [F G]]].
     constructor; try assumption. exists a. split; [assumption|].
-    left. exact G.
+    left. split; [exact G|left; reflexivity].
 Qed.
 
 Lemma valid_second : verified second done2.
 Proof.
   change (verified second (Complete 200 (concat [B "x";B "y"]))).
-  apply (from_three second unextended no_hop 200 answer _ None); [reflexivity|lia| |exact I|].
+  apply (from_three second unextended no_hop 200 answer _ None); [reflexivity|lia| |exact I|now intros _|].
   - split; [exact answer_layout|]. exists (B "200").
     split; [reflexivity|]. split; [apply matchb_spec; reflexivity|].
     split; [reflexivity|]. lia.

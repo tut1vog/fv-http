@@ -30,7 +30,7 @@ Theorem direct_route :
   (forall tail, Req strict (ser direct ++ tail) direct tail false).
 Proof.
   split; [apply made_origin; [exact projection|reflexivity|reflexivity]|].
-  split; [exists target; split; [reflexivity|exact projection]|].
+  split; [exists target; split; [reflexivity|split; [exact projection|discriminate]]|].
   intros tail. exact (ser_roundtrip direct tail ltac:(vm_compute; reflexivity)).
 Qed.
 
@@ -56,7 +56,7 @@ Proof.
   split; [exact valid_ok|]. split; [lia|]. split; [reflexivity|].
   exists [],false,[Chunk true (B "ab")]. split; [reflexivity|].
   split; [constructor|]. split; [constructor|].
-  change (check_length ok [Chunk true (B "ab")]).
+  split; [unfold trailer_free; lia|]. change (check_length ok [Chunk true (B "ab")]).
   intros n [_ [_ F]]. inversion F; subst. reflexivity.
 Qed.
 
@@ -75,6 +75,7 @@ Proof.
       split; [reflexivity|]. split; [apply matchb_spec; reflexivity|].
       split; [reflexivity|]. lia.
     + exact I.
+    + now intros _.
     + reflexivity.
 Qed.
 
@@ -83,7 +84,7 @@ Theorem back_to_two :
   body (Head false ok :: chunks parts) = body two.
 Proof.
   split; [|reflexivity]. apply h3_reply_as_h2; [lia|exact valid_ok|].
-  destruct answer_valid as (st & [_ C] & _ & _ & [T|L]).
+  destruct answer_valid as (st & [_ C] & _ & _ & _ & [T|L]).
   - destruct T as [[E _] _]. discriminate.
   - destruct C as (v & V & _ & D & _). change ([B "200"] = [v]) in V.
     injection V as <-. subst st. exact L.

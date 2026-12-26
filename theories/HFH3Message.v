@@ -148,16 +148,28 @@ Definition request_message ext hop other m fs pieces tr :=
 
 Definition interim_message ext hop fs :=
   exists st, initial_response ext hop st fs /\ 100 <= st < 200.
+(** RFC 9110 §§15.3.5 and 15.4.5, including an empty trailer section. *)
+Definition valid_end st (tr : option (list field)) :=
+  st = 204 \/ st = 304 -> tr = None.
+
 Definition final_message ext hop m fs pieces tr :=
   exists st, initial_response ext hop st fs /\ 200 <= st /\
-    trailers ext hop tr /\
+    trailers ext hop tr /\ valid_end st tr /\
     ((tunnel_reply m st /\ tr = None) \/ response_content m st fs pieces).
+
+Theorem no_final_trailer ext hop m fs pieces fields st :
+  response_control fs st -> st = 204 \/ st = 304 ->
+  ~ final_message ext hop m fs pieces (Some fields).
+Proof.
+  intros P S (k & [_ H] & _ & _ & V & _).
+  rewrite (status_unique _ _ _ H P) in V. specialize (V S). discriminate.
+Qed.
 
 Theorem successful_tunnel ext hop fs pieces tr st :
   final_message ext hop s_CONNECT fs pieces tr ->
   response_control fs st -> 200 <= st < 300 -> tr = None.
 Proof.
-  intros (k & [_ H] & _ & _ & [[_ E]|[N _]]) P S; [exact E|].
+  intros (k & [_ H] & _ & _ & _ & [[_ E]|[N _]]) P S; [exact E|].
   pose proof (status_unique _ _ _ H P) as K. subst k. exfalso. apply N. split; auto.
 Qed.
 

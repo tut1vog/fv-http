@@ -63,7 +63,7 @@ source	kind	declarations
 9114:section-4.4	section	HFH3Fields.connect_target,HFH3Lifecycle.relay_tunnel,HFH3Lifecycle.teardown
 9114:section-4.4-3#1	MUST	HFH3Fields.connect_target,HFH3Fields.connect_endpoint
 9114:section-4.4-8#1	MAY	HFH3Lifecycle.explicit_extension
-9114:section-4.4-8#2	MUST	HFH3Lifecycle.tunnel_frame_rule,HFH3Lifecycle.invalid_tunnel_prefix
+9114:section-4.4-8#2	MUST	HFH3Lifecycle.tunnel_frame_rule,HFH3Lifecycle.invalid_tunnel_prefix,HFH3Lifecycle.tunnel_failure,HFH3Lifecycle.tunnel_handling,HFH3Lifecycle.exchange_tunnel,HFH3Lifecycle.both_directions,HFH3Lifecycle.connected_reply,HFH3TunnelEx.no_promise,HFH3TunnelEx.no_headers,HFH3TunnelEx.duplex
 9114:section-4.4-9#1	SHOULD NOT	HFH3Lifecycle.teardown,HFH3Lifecycle.half_close
 9114:section-4.4-11#1	MUST	HFH3Lifecycle.failed,HFH3Lifecycle.teardown
 9114:section-4.4-11#2	MUST	HFH3Lifecycle.reset_closes,HFH3Lifecycle.teardown

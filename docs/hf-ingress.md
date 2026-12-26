@@ -18,4 +18,4 @@
 
 Spec.ReqBody 和 HFOctets.req_kind 的旧 CONNECT 特例只检查定界字段，直接将头部后的输入交出。该路径仅用于解释早期结果，不能作为通用接收算法。HFIngress.compatible 给出充分条件，普通方法直接适用，CONNECT 需要没有 Transfer-Encoding 且所有参与定界的 Content-Length 数值都是零。common 证明在该域中两个请求关系等价。accepted_sequence 把全部接受且兼容的前缀接到旧 HFSeq.Sequence 的停止状态。没有把旧连接定理无条件推广到域外。
 
-尚需把拒绝判定、提前响应、切换双方的实际状态和代理的多连接调度全部接到新版入口。尤其不能用旧 Req 判定新版未完成的 CONNECT 可以继续读取。解码器、拒绝许可和握手状态均需实现在部署时提供，不能以任意真值代替这些判断。
+[新版接收判定](hf-ingress-decision.md)已覆盖拒绝、等待与提前响应。仍需把切换双方的实际状态和代理的多连接调度接到新版入口。尤其不能用旧 Req 判定新版未完成的 CONNECT 可以继续读取。解码器、拒绝许可和握手状态均需实现在部署时提供，不能以任意真值代替这些判断。
