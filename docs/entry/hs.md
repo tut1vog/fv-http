@@ -244,7 +244,7 @@
 <!-- entry results-main 1299 -->
 ### HS-IV-S 第五批：分离归纳合成，以及它还要什么
 
-见 [`hs-iv-s-induct-v1.md`](hs-iv-s-induct-v1.md)。`theories/HSInduct.v` 把本轮四个零件装进一个归纳 `ButRun`：服务器步要 `HSKeepBut.GroupsKeep`，客户端步在归档于豁免序号时什么都不要、否则要那里的条款，**不要 `HFMulti.Framings`、不要级别、不要执行域**（`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`）；豁免序号上什么都没归档且客户端没走过它时，归纳独自就给出严格归属（`butrun_strict_quiet`）。在 `HSAlign.DomKeep400` 上，`HSTimeout.keep400_cases` 那三类里的第三类——`Idled` 落在 HEAD 的序号——被判定掉了：那里的方法就是 HEAD，头部决定整个条款（`HSInduct.idle_head_decides`、`keep400_idle_head_strict`）。于是本轮没有任何结果兑现的义务有**两项**，本轮不主张只剩一项：一是**答复带正文方法的拒绝，其 `HFDuplex.SentAs` 的正文那一半**（`HSInduct.refusal_body_is_the_gap`），附带的问题是这条义务咬人的状态在那两个域里是否可达；二是**冻结执行域的运行是不是都是 `ButRun`**——步条件是本文的假设，不是 `DomKeep` 或 `DomShould` 的推论，所以 `butrun_strict` 是条件定理。`DomShould` 与 `DomKeep` 同时卡在这两项上。
+见 [`hs-iv-s-induct-v1.md`](hs-iv-s-induct-v1.md)。`theories/HSInduct.v` 把本轮四个零件装进一个归纳 `ButRun`：服务器步要 `HSKeepBut.GroupsKeep`，客户端步在归档于豁免序号时什么都不要、否则要那里的条款，**不要 `HFMulti.Framings`、不要级别、不要执行域**（`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`）；豁免序号上什么都没归档且客户端没走过它时，归纳独自就给出严格归属（`butrun_strict_quiet`）。在 `HSAlign.DomKeep400` 上，`HSTimeout.keep400_cases` 那三类里的第三类——`Idled` 落在 HEAD 的序号——只解决了 **HEAD 对应的那一半正文义务**：那里的方法就是 HEAD，头部决定整个条款（`HSInduct.idle_head_decides`、`keep400_idle_head_strict`）；按 HS-F182 这不是该类的完整运行层判定，`keep400_cases` 的三类覆盖照旧保留，一个待证分支都没有删。**HS-F178**：`K_final` 把被答复的请求移出等待队列而不动发送记录，所以最终响应归档时拥有者序号加一，400 与 408 走的是 `BR_advance` 而不是 `BR_file`，这一步由 `HSInduct.butrun_final_step` 接上（一个构造子在一个序号上的义务，不是归纳的覆盖性）。于是本轮没有任何结果兑现的义务有**两项**，本轮不主张只剩一项：一是**答复带正文方法的拒绝，其 `HFDuplex.SentAs` 的正文那一半**（`HSInduct.refusal_body_is_the_gap`），附带的问题是这条义务咬人的状态在那两个域里是否可达；二是**冻结执行域的运行是不是都是 `ButRun`**——步条件是本文的假设，不是 `DomKeep` 或 `DomShould` 的推论，所以 `butrun_strict` 是条件定理。`DomShould` 与 `DomKeep` 同时卡在这两项上。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
@@ -1237,7 +1237,7 @@
 | 三类情形的归约（HS398–HS400） | 已证：三类由 `HSCases.HeadDecides` 统一判定，拒绝上当且仅当方法是 HEAD | `theories/HSCases.v` | 未判定两类的可达性与闭合都不在范围内 |
 
 <!-- entry architecture-relations 7135 -->
-| 分离归纳的合成（HS401–HS402） | 已证：`HSInduct.ButRun` 处处带着分离条款，`Idled`-HEAD 类已判定 | `theories/HSInduct.v` | 两项义务都开着：步条件是假设，带正文方法拒绝的正文半边未闭合 |
+| 分离归纳的合成（HS401–HS402、HS-F178、HS-F182） | 已证：`HSInduct.ButRun` 处处带着分离条款；`Idled`-HEAD 类上 HEAD 那一半已解决；最终响应归档走 `BR_advance`，该步由 `butrun_final_step` 接上 | `theories/HSInduct.v` | 两项义务都开着：步条件是假设，带正文方法拒绝的正文半边未闭合；`keep400_cases` 三类覆盖未减 |
 
 <!-- entry guide-paths 8532 -->
 
@@ -2086,5 +2086,5 @@
 <!-- entry theorems-lines 3807 -->
 ### `theories/HSInduct.v`
 
-`gotinvbut_fresh`、`gotinvbut_same`、`ButRun`、`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`、`butrun_strict_quiet`、`idle_head_decides`、`keep400_idle_head_strict`、`keep400_what_is_left`、`refusal_body_is_the_gap`。
+`gotinvbut_fresh`、`gotinvbut_same`、`ButRun`、`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`、`butrun_strict_quiet`、`butrun_final_step`、`idle_head_decides`、`keep400_idle_head_strict`、`keep400_what_is_left`、`refusal_body_is_the_gap`。
 

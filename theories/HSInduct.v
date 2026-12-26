@@ -105,6 +105,29 @@ Proof.
            (gotinv_of_but_quiet n k s (butrun_gotinvbut c d n (k, s) Br) Z Le)).
 Qed.
 
+(** HS-F178: a step that files a **final** response is a [BR_advance], and
+    its obligation is discharged by the same argument as the step that
+    stays.  [HFClientConn.K_final] moves the owner index on by one
+    ([HSFiled.owner_advance]), so this -- not [BR_file] -- is the
+    constructor a 400 or a 408 takes.
+
+    This is one constructor's obligation at one index, not the induction's
+    coverage: it says what to supply, not that a domain supplies it. *)
+Theorem butrun_final_step c d n k k' s q r r2 rq eof m2 x2 c2 :
+  ButRun c d n (k, s) -> JStep c d (k, s) (k', s) ->
+  got_of (c_owner k) (c_got k) = [] ->
+  c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = S (c_owner k) ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
+  Resp rq eof m2 (c_in k) r2 x2 c2 -> HeadDecides m2 (rsp_status r2) ->
+  ButRun c d n (k', s).
+Proof.
+  intros Br St Eg Eg' Eo Nw Hin H2 (Nt & Nb).
+  refine (BR_advance c d n k k' s r2 Br St Eg' Eo (fun _ => _)).
+  exact (run_start_gotat_advance k s k' q r r2 rq eof m2 x2 c2 Nw Hin H2 Nt Nb
+           (filed_once (c_owner k) k k' r2 Eg Eg') Eo).
+Qed.
+
 (** ** HS402: where [HSFixed.DomShould] stands
 
     [HSTimeout.keep400_cases] covers [HSAlign.DomKeep400] in three: strict
@@ -116,29 +139,37 @@ Theorem idle_head_decides k s i m q st : nth_error (s_log s) i = Some (Idled m) 
   HeadDecides (req_method q) st.
 Proof. intros _ _ Eq N. rewrite Eq. exact (decides_head st N). Qed.
 
-(** So on that domain the classification has one class fewer than it
-    looks: the [Idled]-at-a-HEAD class is a class where the clause is
-    decidable by the head, and the premises it needs are
-    [HSFiled.run_file_strict]'s, at that one index. *)
-Corollary keep400_idle_head_strict c d k k' s ss q r r2 rq eof x2 c2 i m :
-  DomKeep400 c d (k, s) ss ->
+(** HS-F182: what this settles on that domain is **the HEAD's half of the
+    body obligation at that one index**, not the class.  The method there
+    is a HEAD, so the head of the response settles the whole clause; but
+    the premises below are still [HSFiled.run_file_strict]'s, at that one
+    index, and [HSTimeout.keep400_cases]'s three-way cover stands with
+    every one of its branches still to be proved.  Nothing here removes a
+    class from that cover.
+
+    The step is also **local**: [HSAlign.DomKeep400] was a premise of the
+    first form of this corollary only because the theorem it calls wanted
+    a [HFConn.JRun] for the state before the step, and that theorem no
+    longer does (HS-F183).  So the domain is gone from the statement
+    rather than left standing unused; what the domain decides is which
+    classification this answers, not this step. *)
+Corollary keep400_idle_head_strict k k' s q r r2 rq eof x2 c2 i m :
   nth_error (s_log s) i = Some (Idled m) -> nth_error (c_sent k) i = Some q ->
   req_method q = s_HEAD -> i = c_owner k ->
-  JRun c d jfresh (k', s) -> MInvC k s -> reads k ->
-  got_of (c_owner k) (c_got k) = [] -> c_owner k < vdone s ->
-  nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+  (exists c0 d0, JRun c0 d0 jfresh (k', s)) ->
+  got_of i (c_got k) = [] ->
+  nth_error (vgroups s) i = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof (req_method q) (c_in k) r2 x2 c2 -> rsp_status r2 <> 101 ->
-  GotInvBut (c_owner k) k s ->
-  c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = c_owner k ->
+  GotInvBut i k s ->
+  c_got k' = c_got k ++ [(i, r2)] ->
+  (c_owner k' = c_owner k \/ c_owner k' = S (c_owner k)) ->
   StrictAttrib k' s.
 Proof.
-  intros D Nl Q Eq Ei R' M Rd Eg Lt Nw Hin H2 N1 B Eg' Eo.
-  assert (Qo : nth_error (c_sent k) (c_owner k) = Some q) by (rewrite <- Ei; exact Q).
-  refine (run_file_strict_decides c d k k' s q r r2 rq eof (req_method q) x2 c2
-            (jpathg_jrun NoDriftStep (BothStep (BothStep RefusalStep CloseOn408) Seen400Step)
-               c d (k, s) ss (proj2 D))
-            R' M Rd Qo Eg Lt Nw Hin H2 _ B Eg' Eo).
+  intros Nl Q Eq Ei (c0 & d0 & R') Eg Nw Hin H2 N1 B Eg' Eo.
+  rewrite Ei in Eg, Nw, B, Eg'.
+  refine (run_file_strict_decides c0 d0 k k' s q r r2 rq eof (req_method q) x2 c2
+            R' Eg Nw Hin H2 _ B Eg' Eo).
   exact (idle_head_decides k s i m q (rsp_status r2) Nl Q Eq N1).
 Qed.
 
