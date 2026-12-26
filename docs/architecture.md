@@ -381,6 +381,7 @@ flowchart TD
 | 三类情形的归约（HS398–HS400） | 已证：三类由 `HSCases.HeadDecides` 统一判定，拒绝上当且仅当方法是 HEAD | `theories/HSCases.v` | 未判定两类的可达性与闭合都不在范围内 |
 | 分离归纳的合成（HS401–HS402、HS-F178、HS-F182） | 已证：`HSInduct.ButRun` 处处带着分离条款；`Idled`-HEAD 类上 HEAD 那一半已解决；最终响应归档走 `BR_advance`，该步由 `butrun_final_step` 接上 | `theories/HSInduct.v` | 两项义务都开着：步条件是假设，带正文方法拒绝的正文半边未闭合；`keep400_cases` 三类覆盖未减 |
 | 归属条款的正文半边（HS403–HS405、HS-F179–F181） | 已证：`WroteFor`（按客户端方法合法写出）加 `AlignedAt`（字节起点一致）给出 `HFDuplex.SentAs`，正文为前缀关系，对任意方法一致 | `theories/HSBody.v` | 两半前提都无域供给；方法相关的那一半未消掉；随连接结束写出且客户端越过结束点那一支未排除 |
+| 服务器步的归纳义务（HS412–HS414） | 已证：每一个真实 `HFServerConn.SStep` 在拥有者界下都给出 `HSKeepBut.GroupsKeep` | `theories/HSGroups.v` | 该界取自不变量第三项，但不是 `JRun` 的推论（`owner_bound_not_free`）；客户端三个构造子未解决 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
