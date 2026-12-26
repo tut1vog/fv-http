@@ -50,3 +50,13 @@
 ### 集成入口
 
 运行 `python3 -B -m unittest test_service_review` 验证 [ServiceClient、ServiceServer 和 ServiceProxy](assessment.md#integrated-service)。入口同时保留持久连接、时钟、范围、缓存、尾部字段、多路复用关闭和 QUIC 取消处理。输入为 civil/stop，客户端和代理另收 civil/status。
+
+### 独立评价与复现
+
+[合规复审](assessment.md#independent-service-review)包含 9110 的通用行为、[共享缓存](accept-cache.md)、[HTTP/1.1](accept-h1.md)、[HTTP/2 与 HPACK](accept-h2.md)、[HTTP/3 与 QPACK](accept-h3.md)及[跨版本尾部检查](test_accept_translation.py)。角色自测、原始实验和对集成入口重放的 47 个测试方法分开执行。
+
+在仓库根目录运行 `bash experiments/hf-viii/streams/reproduce.sh`，最后的 civil/reviewed 含 372 个去注释模块。清单 SHA-256 为 `e1dd4a987e95573766fe4ea8c84c306d53d44af2a3e7f618f3904da2f8ca11b8`。在该目录的独立副本中先执行 `shasum -a 256 -c SHA256SUMS`，再执行下列命令可验证每个模块的编译。此版本已在 Rocq 9.3.0 下独立构建。
+
+```sh
+dune build -j 6 $(for module in theories/*.v; do printf '%so\n' "$module"; done)
+```

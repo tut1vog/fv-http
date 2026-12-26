@@ -161,9 +161,11 @@ class ServiceClient(RangeClient):
             if status >= 200:
                 del self.active[i]
                 self.record(fields, trailers)
-                if i == self._close_index:
-                    self._fin_sent = True
-                    return
+            # K_interim closes on a peer close, even before a final. Our
+            # own request's close instead waits for that request's final.
+            if b'close' in conn or (status >= 200 and i == self._close_index):
+                self._fin_sent = True
+                return
         if b:
             self._fin_sent = True
 

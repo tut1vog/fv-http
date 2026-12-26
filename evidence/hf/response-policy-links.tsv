@@ -44,7 +44,7 @@ source	kind	declarations
 9110:section-13.1.5-13#1	MUST	HFResponsePolicy.failed_if_range,HFProcessing.RangeGate,HFConditionalInstant.exact_match
 9110:section-13.1.5-13#2	SHOULD	HFProcessing.MayIgnore,HFProcessing.exec_recommended
 9110:section-13.2	section	HFConditional.Prec,HFResponsePolicy.schedule
-9110:section-13.2.1	section	HFConditional.Admit,HFResponsePolicy.schedule,HFResponsePolicy.scheduled,HFRelayConflict.relay,HFRelayConflict.no_silent_drop,HFRelayConflict.unblocked
+9110:section-13.2.1	section	HFConditional.Admit,HFResponsePolicy.schedule,HFResponsePolicy.scheduled,HFRelayConflict.relay,HFRelayConflict.no_silent_drop,HFRelayConflict.unblocked,HFRelayScope.conditions,HFRelayScope.exact_suffices
 9110:section-13.2.1-1#1	MUST	HFResponsePolicy.schedule,HFResponsePolicy.evaluation_basis,HFMethodsAudit.local_order,HFMethodsCompletion.hit_exec,HFMethodsCompletion.hit_schedule,HFCacheAdmission.local_hit,HFCacheAdmission.strict_decision,HFCacheReceiptDecision.ignores_redirect
 9110:section-13.2.1-1#2	MUST	HFResponsePolicy.early,HFProcessing.early_answer_wins,HFResponsePolicyEx.early_error,HFCacheAdmission.ignored_iff,HFCacheAdmission.cached_error,HFCacheAdmission.wildcard_redirect,HFCacheAdmission.local_pair
 9110:section-13.2.1-2#1	MUST NOT	HFProcessing.relay_never_evaluates,HFResponsePolicy.evaluation_basis,HFConditional.admit_role

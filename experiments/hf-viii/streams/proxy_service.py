@@ -2,13 +2,13 @@
 from cache_proxy import render
 
 if __package__:
-    from .proxy import Proxy, items, Leg
+    from .proxy import Proxy, items, Leg, StreamFault
     from .proxy_pack import Reader
     from .proxy_cancel import CancelProxy, CANCELLED, REJECTED
     from .proxy_ranges import RangeProxy, RangeMessage, CONDITIONS
     from .proxy_trail import TrailProxy
 else:
-    from proxy import Proxy, items, Leg
+    from proxy import Proxy, items, Leg, StreamFault
     from proxy_pack import Reader
     from proxy_cancel import CancelProxy, CANCELLED, REJECTED
     from proxy_ranges import RangeProxy, RangeMessage, CONDITIONS
@@ -44,7 +44,11 @@ class ServiceLeg(Leg):
 
     def quic(self, sid, data, end):
         self.decoder.sid = sid
-        super().quic(sid, data, end)
+        try:
+            super().quic(sid, data, end)
+        except StreamFault as fault:
+            self.emit(b'', sid, ('stop', fault.code))
+            self.owner.reset(self, sid)
 
     def send(self, sid, msg, src, early=False, rest=False):
         if self.v == 1 and rest and msg.send_chunked:
@@ -76,6 +80,9 @@ class ServiceProxy(CancelProxy, RangeProxy):
 
     def receive(self, side, event):
         leg = {'down': self.down, 'up': self.up}[side]
+        if leg is self.up and leg.v == 1 and leg.eof and leg.goaway == 0:
+            # The peer may still deliver bytes coalesced with its final FIN.
+            return self.drain()
         if leg.v == 3:
             return super().receive(side, event)
         return Proxy.receive(self, side, event)
@@ -111,6 +118,9 @@ class ServiceProxy(CancelProxy, RangeProxy):
             self.write_reset.add(uid)
 
     def finish(self, leg, sid):
+        if (leg.down and self.up.v == 1 and self.up.goaway == 0
+                and sid in leg.active and leg.active[sid].started):
+            leg.active[sid].refused = True
         if leg.down and getattr(leg.active.get(sid), 'uid', None) in self.write_reset:
             # STOP terminated the origin write. A final reply can still arrive.
             leg.active[sid].refused = True
@@ -119,6 +129,13 @@ class ServiceProxy(CancelProxy, RangeProxy):
                 self.stop_upload(sid, CANCELLED)
 
         super().finish(leg, sid)
+
+    def headers(self, leg, sid, fields, final):
+        # Even an empty trailer section is forbidden on 204 and 304. Check
+        # after decompression but before filtering or updating a cache entry.
+        if not leg.down and sid in leg.active and leg.active[sid].st in (204, 304):
+            raise StreamFault(1 if leg.v == 2 else 270)
+        super().headers(leg, sid, fields, final)
 
     def before_body(self, leg, sid, msg, final):
         if leg.down:
@@ -142,6 +159,11 @@ class ServiceProxy(CancelProxy, RangeProxy):
             if req.path == b'/item' and req.method == b'POST' and 200 <= msg.st < 400:
                 self.cache.db.pop(req.path, None)
         TrailProxy.before_body(self, leg, sid, msg, final)
+        if leg is self.up and leg.v == 1 and leg.goaway == 0 and msg.info:
+            # K_interim closes without consuming the pending final slot.
+            # Discard coalesced later responses before the parser loops.
+            leg.buf[None].clear()
+            self.lost(leg)
 
     def pump(self):
         # A blocked H2 queue can precede the one serial cache transaction.

@@ -37,6 +37,31 @@ assert not c.receive((None, empty, 'open'))[0]
 assert c.receive((None, empty, 'open'))[0] == fin
 stops(c)
 
+for peer_close in (False, True):
+    hints = b'HTTP/1.1 103 Early Hints\r\n'
+    hints += b'Connection: close\r\n\r\n' if peer_close else b'\r\n'
+    wire = empty + hints + empty
+    for split in range(len(wire) + 1):
+        c = start(1)
+        c.request(b'GET', b'/last', [(b'connection', b'close')], b'')
+        events, replies = c.receive((None, wire[:split], 'open'))
+        terminal = len(empty + hints) if peer_close else len(wire)
+        assert events == (fin if split >= terminal else [])
+        more, rest = c.receive((None, wire[split:], 'open'))
+        assert events + more == fin
+        expected = [(0, 200), (1, 103)] + ([] if peer_close else [(1, 200)])
+        assert [reply[:2] for reply in replies + rest] == expected
+        assert len(c.sections) == (1 if peer_close else 2)
+        assert c.receive((None, empty, 'fin')) == ([], [])
+        stops(c)
+
+c = start(1)
+c.request(b'GET', b'/queued', [], b'')
+closing = b'HTTP/1.1 103 Early Hints\r\nConnection: close\r\n\r\n'
+out, replies = c.receive((None, closing + empty + empty, 'open'))
+assert out == fin and [r[:2] for r in replies] == [(0, 103)]
+assert not c.sections and not c.active
+
 for tail, end in [(b'Content-Length: x\r\n\r\n', 'open'),
                   (b'Content-Length: 2, 3\r\n\r\n', 'open'),
                   (b'Content-Length: 3\r\n\r\na', 'fin'),

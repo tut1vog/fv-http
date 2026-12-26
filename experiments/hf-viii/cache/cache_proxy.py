@@ -499,8 +499,18 @@ class Cache:
             changes = self.refresh(path, hits, h, now, received, cc)
             if sent_q == q or matches_client(q, one(h, b'etag')):
                 return reply
+            # A 304 for a cache-only member of an augmented client list
+            # requires the refreshed full response. Ordinary validation
+            # without a client list can still select a requested interval.
+            tag = one(h, b'etag')
+            combined = (values(q, b'if-none-match') and tag is not None and
+                        values(sent_q, b'if-none-match') != values(q, b'if-none-match'))
             for old, new in zip(hits, changes):
                 if old in pool and new.covers(method, q):
+                    if combined:
+                        if old.status != 200 or weak(old.tag) != weak(tag):
+                            continue
+                        return 200, new.h + [VIA], b'' if method == b'HEAD' else old.data
                     return new.answer(method, q, now, validated=True)
             return None
 

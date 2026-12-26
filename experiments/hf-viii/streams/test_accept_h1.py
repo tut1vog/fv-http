@@ -168,6 +168,30 @@ class HTTP11(unittest.TestCase):
         self.assertFalse(c.receive(tcp(b'HTTP/1.1 103 Early Hints\r\n\r\n'))[0])
         self.assertEqual(c.receive(tcp(OK + ONE + b'x'))[0], [tcp(b'', 'fin')])
 
+    def test_close_on_informational(self):
+        info = b'HTTP/1.1 103 Early Hints\r\nConnection: close\r\n\r\n'
+        for split in (False, True):
+            for more in (b'', OK + ONE + b'x'):
+                with self.subTest(split=split, more=more):
+                    c, p = client(), gateway()
+                    p.receive('down', tcp(GET))
+                    if split:
+                        self.assertEqual(c.receive(tcp(info[:-1])), ([], []))
+                        self.assertEqual(p.receive('up', tcp(info[:-1])), ([], []))
+                    incoming = tcp((info[-1:] if split else info) + more)
+                    events, replies = c.receive(incoming)
+                    self.assertEqual(events, [tcp(b'', 'fin')])
+                    self.assertEqual([(i, status) for i, status, _, _ in replies], [(0, 103)])
+                    with self.assertRaises(ValueError):
+                        c.request(b'GET', b'/next', [], b'')
+                    down, up = p.receive('up', incoming)
+                    self.assertEqual(up, [tcp(b'', 'fin')])
+                    data = wire(down)
+                    self.assertNotIn(b'HTTP/1.1 200 ', data)
+                    self.assertEqual(data.count(b'HTTP/1.1 502 '), 1)
+                    if b'HTTP/1.1 103 ' in data:
+                        self.assertLess(data.index(b'HTTP/1.1 103 '), data.index(b'HTTP/1.1 502 '))
+
     def test_gateway_peer_close(self):
         p = gateway()
         p.receive('down', tcp(GET))

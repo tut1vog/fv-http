@@ -101,3 +101,36 @@ ServiceClient writes. Earlier experiments are unchanged.
 Run `python3 -B client_accept_selftest.py` for synthetic fragmented inputs,
 HTTP/1.1 close ordering and invalid framing, application cookie views and
 QPACK scopes including continued work after stream failure.
+
+## Final formal recheck
+
+HFRelayScope.conditions and no_conflicting_option govern relay output.
+This client preserves caller condition lines individually and generates no
+Connection nomination for them. Explicit caller nominations remain possible
+on HTTP/1.1 for conflict tests. The receiving gateway decides whether it can
+forward them. HTTP/2 and HTTP/3 prohibit Connection in the request.
+
+HFDrainHistory.honest, ordered and no_new agree with the existing first
+notice admission stop and nonincreasing limits. Keep assuming an honest
+sender. HFH3SignalPolicy.reject_only_before_work and unknown_closes agree
+with accepting 267 from the server on either signal and taking unknown
+codes as closure of just the addressed direction without rejection evidence.
+The client's own actions supply no such evidence. Lossless deferred_stop
+precludes a later loss-driven reset in this service.
+
+No repair needed. Both integrated client scripts passed again. Additional
+client-only checks passed for repeated If-Match lines in every version,
+unknown and recognized signals during drain, and the earlier drain suite
+run against ServiceClient in HTTP/2 and HTTP/3.
+
+## Informational close
+
+HFClientConn.K_interim and close_got_shut make a peer's explicit close
+terminal even on a 103. Deliver the informational reply to its current
+owner and emit FIN immediately. Discard subsequent bytes, including any
+coalesced final. A locally requested close followed by an ordinary 103
+remains quiet until that request's final under K_final and
+HFH1CloseAudit.final_after_own_close. The acceptance script tests every
+two-slice boundary across a prior reply, hints and a final in both cases.
+It also checks a closing 103 with two requests outstanding and no local
+close. No informational reply creates a final trailer observation.

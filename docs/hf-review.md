@@ -36,10 +36,12 @@
 
 [多路复用复核](hf-multiplex-review.md)说明流级错误、窗口记账、推送缓存和交付先后。公共语义按[核心与表示](hf-core-audit.md)、[方法和条件](hf-methods-audit.md)、[范围、状态与注册](hf-end-audit.md)分别核对。
 
-七份原文合计 2083 个已关联位置，拆出 2490 条已核对的规则和 113 条背景记录。常规检查已启用 `--strict`，缺失、partial 和 gap 均会失败。发现新问题时仍须如实登记并补齐。独立实验的限制和争议另见[实验记录](../experiments/hf-viii/README.md)，此统计不包含尚未归类的实验观察。
+七份原文合计 2083 个已关联位置，拆出 2495 条已核对的规则和 113 条背景记录。常规检查已启用 `--strict`，缺失、partial 和 gap 均会失败。发现新问题时仍须如实登记并补齐。独立实验的限制和争议另见[实验记录](../experiments/hf-viii/README.md)，此统计不包含尚未归类的实验观察。
 
 [角色处理路径](hf-role-composition.md)汇总各版本的处理顺序、策略参数和外部依赖。
 
 [信息响应](hf-interim-series.md)验证三个版本都能组合任意数量的可解码信息响应与最终响应。[附录语法](hf-abnf.md)核对 142 条正文产生式和附录展开。
 
 独立抽查覆盖[条件请求和缓存](hf-independent-common.md)、[HTTP/2 和 HPACK](hf-independent-h2.md)、[HTTP/3 和 QPACK](hf-independent-h3.md)。记录保留修正前反例、采用新接口的条件及尚未复核的边界。表中 checked 只计已逐项核对的规则，不能据此推出任意组合都符合要求。
+
+[条件转发和失效复核](hf-independent-relay-status.md)核对逐跳清理、条件合并、206 元数据和取消后的缓存状态。[取消和关停复核](hf-independent-cancel.md)区分 STOP 与 RESET、传输输出和 HTTP 证据，核对 GOAWAY 真实前序。两份报告均保留初版反例和修订后的判断。组合时以 HFRelayScope.conditions、HFH3SignalPolicy.delivered 和 HFDrainHistory.audited 为相应入口。较窄的旧谓词只适用于报告列出的策略或局部证明。

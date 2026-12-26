@@ -251,3 +251,13 @@ from pathlib import Path
 if sha256(Path("status/SHA256SUMS").read_bytes()).hexdigest() != "addf1a5fbe75b2fbc2a5b6962db4db6dcb6735caf1b611c32d28ddcd114be76f":
     raise SystemExit("cache status input differs")
 PY
+
+cp "$root"/theories/{HFRelayScope,HFDrainHistory,HFH3SignalPolicy}.v theories/
+python3 scripts/hf-bundle.py reviewed
+python3 scripts/hf-bundle.py --verify reviewed
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("reviewed/SHA256SUMS").read_bytes()).hexdigest() != "e1dd4a987e95573766fe4ea8c84c306d53d44af2a3e7f618f3904da2f8ca11b8":
+    raise SystemExit("independent review revision differs")
+PY

@@ -73,9 +73,11 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 
 ## 6. 现状
 
-以上是目标，尚未达到。各阶段报告的追溯表中，「部分」「未覆盖」的条目都写有后续归属；它们是 HF-L3 尚缺的部分，不能靠登记理由关闭。
+[技术验收记录](hf-acceptance.md)汇总七份 RFC 和已声明外部契约范围内的 HF-L1、HF-L2、HF-L3 通过意见及复现方法。早期报告所列缺口按后续来源映射、角色审查和独立复验追踪。新增反例仍须按原标准处理。
 
-[来源核对](hf-trace.md)记录七份 RFC 的 1305 个规范关键词位置、742 个章节入口和 36 条勘误的声明映射。[角色审查](hf-review.md)已覆盖以上位置，严格检查通过。仍须结合独立实现复核[请求定界的兼容范围](hf-ingress.md)等跨模块行为。[HF-VIII 预实验](../experiments/hf-viii/README.md)记录 HTTP/1.1 三个独立实现的有限互操作结果及待复验问题。两者均不构成最终验收。
+## 7. 各轮验证记录
+
+[来源核对](hf-trace.md)记录七份 RFC 的 1305 个规范关键词位置、742 个章节入口和 36 条勘误的声明映射。[角色审查](hf-review.md)已覆盖以上位置，严格检查通过。后续结合独立实现复核[请求定界的兼容范围](hf-ingress.md)等跨模块行为。[HF-VIII 预实验](../experiments/hf-viii/README.md)记录 HTTP/1.1 三个独立实现的有限互操作结果及待复验问题。两者均不构成最终验收。
 
 [多版本流实验](../experiments/hf-viii/streams/README.md)记录三方共同识别的 QUIC 流号规约缺口、补发材料及九种代理组合的有限复验。
 
@@ -105,8 +107,10 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 
 [持续会话集成](../experiments/hf-viii/streams/assessment.md#persistent-service)用同一组角色和连接交错执行跨版本缓存、尾部字段、闰秒日期、写入和范围请求。30 个串行会话包含 618 个已完成事务。并发写入、多源选择及一般范围语义不在这组实验内。
 
-[二进制范围复验](../experiments/hf-viii/streams/assessment.md#binary-ranges)覆盖 528 个持续会话事务。另用原始 HTTP/1.1 输入复验代理移除逐跳字段时的条件冲突、206 元数据丢失和缺失 Date。修订限于 /file 路径，仍须复核其他路径。
+[二进制范围复验](../experiments/hf-viii/streams/assessment.md#binary-ranges)覆盖 528 个持续会话事务。另用原始 HTTP/1.1 输入复验代理移除逐跳字段时的条件冲突、206 元数据丢失和缺失 Date。本轮修订限于 /file，其他路径见下一轮。
 
 [HTTP/3 取消复验](../experiments/hf-viii/streams/assessment.md#quic-cancellation)使用带错误码的双向事件，复核收到 STOP 后由哪一层发送 RESET、部分处理后禁止拒绝以及跨跳请求归属。实验假定无丢包，未与连接关闭并发。
 
 [三方集成复验](../experiments/hf-viii/streams/assessment.md#integrated-service)使用同一组入口重复持久会话和范围实验，并把缺失 Date、冲突条件检查扩展至五条应用路径。复验发现取消写入后仍可能对旧标签返回 304。[状态接收规约](../theories/HFCacheStatusDelivery.v)和客户端、代理修订已通过复测。仍限定已验证的单一来源与串行写入。
+
+[独立合规复审](../experiments/hf-viii/streams/assessment.md#independent-service-review)对三方集成入口分版本测试并复验。条件字段合并、取消码的方向及通知前序的译规问题分别见[转发复核](hf-independent-relay-status.md)和[关停复核](hf-independent-cancel.md)。最终复验包可由 streams/reproduce.sh 恢复到 civil/reviewed。
