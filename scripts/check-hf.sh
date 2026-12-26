@@ -19,6 +19,7 @@ fi
 
 tmp=$(mktemp -d)
 python3 scripts/hf-trace.py --require erratum --require keyword --require section --rocq "$tmp/CheckTrace.v"
+python3 scripts/hf-review.py --require 9112
 python3 scripts/hf-imports.py --self-test
 python3 scripts/hf-imports.py
 

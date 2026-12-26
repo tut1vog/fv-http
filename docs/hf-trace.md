@@ -74,3 +74,5 @@ python3 scripts/hf-trace.py --sources "$sources"
 - [H2 会话](hf-h2-audit.md)核对 END_STREAM 前的并发计数、流状态和消息归属。
 - [H3 会话](hf-h3-audit.md)核对 QPACK 阻塞、字段承载流和事务唯一性。
 - [条件请求](hf-conditional-date.md)与[缓存验证](hf-cache-validate-date.md)核对相同日期输入在多处处理的结果。
+
+[按角色复核](hf-review.md)另行检查来源键下的条件、行为与例外，并保留尚未覆盖的情况。

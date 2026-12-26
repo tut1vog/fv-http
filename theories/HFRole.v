@@ -163,10 +163,10 @@ Theorem completed_host lv px n q q' a h p : FwdNamed lv px n q q' -> HttpUri fal
   field_values s_host (req_fields q') = [print_hp h p] \/ (nm_full n h = false /\ field_values s_host (req_fields q') = [print_hp (h ++ x2e :: nm_domain n) p]).
 Proof.
   intros (q0 & C & F) V0 FR A P. destruct C as [|b u H B K N _ V].
-  - left. apply (fq_host _ _ _ _ F). rewrite (uri_authority_uri false _ V0 FR). unfold host_port. rewrite A, P. reflexivity.
+  - left. apply (fq_host _ _ _ _ F). rewrite (host_for_http false _ _ V0 FR). unfold host_port. rewrite A, P. reflexivity.
   - right. subst u. assert (b = a) as -> by congruence. rewrite P in *. cbn [a_host a_port] in *. split; [exact N|].
     apply (fq_host _ _ _ _ F). cbn [retarget req_target]. pose proof (parse_print _ (http_uwf _ _ V)) as R.
-    rewrite (uri_authority_uri false); [|rewrite R; exact V|rewrite R; unfold with_domain; rewrite A; exact FR].
+    rewrite (host_for_http false); [|rewrite R; exact V|rewrite R; unfold with_domain; rewrite A; exact FR].
     rewrite R. destruct V as [_ (b & B' & O & _ & U) _ _]. unfold with_domain in *. rewrite A, P in *. cbn [u_auth a_host a_port] in *. injection B' as <-.
     unfold host_port. cbn [u_auth]. f_equal. rewrite <- (print_parse_auth (print_hp _ p)) at 3. unfold print_auth. rewrite (U eq_refl). reflexivity.
 Qed.

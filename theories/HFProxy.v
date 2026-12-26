@@ -18,6 +18,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Proxy LastHop Conditional Range Cache Origin Server ClientReq
   HFContext HFConditional HFProcessing HFStatus HFMethod HFResource HFVia.
+From FvHttp Require HFTargetUri HFUri.
 Import ListNotations.
 
 (** ** The proxy, as its owner configures it *)
@@ -129,8 +130,24 @@ Definition MfOk (px : proxy) (q q' : request) : Prop :=
     its own name is not in Via yet. *)
 Definition via_by (px : proxy) (e : bytes) : bool := match via_rcv e with Some b => bytes_eqb b (px_name px) | None => false end.
 Definition seen_by (px : proxy) (fs : list field) : bool := existsb (via_by px) (via_elems (field_values s_via_n fs)).
+(** Absolute-form always replaces Host, including the empty value
+    when the URI has no authority. Other forms retain the old rule. *)
+Definition forward_host m t :=
+  match HFTargetUri.form_of m t with
+  | HFTargetUri.FAbsolute =>
+      Some (match host_port (HFUri.parse_ref t) with Some a => a | None => [] end)
+  | _ => uri_authority t
+  end.
+Lemma host_for_http ui m t :
+  HttpUri ui (HFUri.parse_ref t) -> HFUri.u_frag (HFUri.parse_ref t) = None ->
+  forward_host m t = host_port (HFUri.parse_ref t).
+Proof.
+  intros H F. unfold forward_host. rewrite (uri_authority_uri _ _ H F).
+  destruct (hu_auth _ _ H) as (a & A & _).
+  unfold host_port. rewrite A. destruct (HFTargetUri.form_of m t); reflexivity.
+Qed.
 Definition authority_of (q : request) : bytes :=
-  match uri_authority (req_target q) with Some a => a | None => match effective_authority q with Some a => a | None => [] end end.
+  match forward_host (req_method q) (req_target q) with Some a => a | None => match effective_authority q with Some a => a | None => [] end end.
 (** An origin server is asked over HTTP for http and https resources; a
     target of another scheme goes to another proxy. *)
 Definition next_scheme (px : proxy) (t : bytes) : bool :=
@@ -153,10 +170,10 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_target : req_target q' = next_target px q;
   fq_version : req_version q' = (1, 1);         (* its own, §2.5 *)
   (* RFC 9112 §3.2.2: the host of the target, whatever its scheme, without userinfo *)
-  fq_host : forall a, uri_authority (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
-  fq_host_kept : uri_authority (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
+  fq_host : forall a, forward_host (req_method q) (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
+  fq_host_kept : forward_host (req_method q) (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = field_values s_host (req_fields q);
-  fq_host_gone : uri_authority (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
+  fq_host_gone : forward_host (req_method q) (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = [];   (* no valid request; it is not sent *)
   fq_hop : HopOk lv px remade_req (req_fields q) (req_fields q');
   fq_proxy_auth : HopAuth px (req_fields q) (req_fields q') s_proxy_authorization;
@@ -435,11 +452,11 @@ Definition mf_cap (px : proxy) (q : request) : option (request * list field) :=
 
 (** The Host it writes (HF-D7). *)
 Definition host_set (q : request) : request :=
-  match uri_authority (req_target q) with
+  match forward_host (req_method q) (req_target q) with
   | Some a => mkRequest (req_method q) (req_target q) (req_version q) ((s_Host, a) :: Proxy.drop_named s_host (req_fields q)) (req_body q) (req_trailers q)
   | None => q
   end.
-Lemma host_set_host q a : uri_authority (req_target q) = Some a -> field_values s_host (req_fields (host_set q)) = [a].
+Lemma host_set_host q a : forward_host (req_method q) (req_target q) = Some a -> field_values s_host (req_fields (host_set q)) = [a].
 Proof.
   intros E. unfold host_set. rewrite E. cbn [req_fields].
   change ((s_Host, a) :: Proxy.drop_named s_host (req_fields q)) with ([(s_Host, a)] ++ Proxy.drop_named s_host (req_fields q)).
@@ -496,10 +513,10 @@ Qed.
 
 Lemma host_set_rest q : req_method (host_set q) = req_method q /\ req_version (host_set q) = req_version q /\
   req_body (host_set q) = req_body q.
-Proof. unfold host_set. destruct (uri_authority (req_target q)); auto. Qed.
+Proof. unfold host_set. destruct (forward_host (req_method q) (req_target q)); auto. Qed.
 Lemma host_set_other q n : n <> s_host -> field_values n (req_fields (host_set q)) = field_values n (req_fields q).
 Proof.
-  intros N. unfold host_set. destruct (uri_authority (req_target q)); [|reflexivity]. cbn [req_fields].
+  intros N. unfold host_set. destruct (forward_host (req_method q) (req_target q)); [|reflexivity]. cbn [req_fields].
   change ((s_Host, b) :: Proxy.drop_named s_host (req_fields q)) with ([(s_Host, b)] ++ Proxy.drop_named s_host (req_fields q)).
   rewrite field_values_app, fv_drop_other, fv_one by exact N. change (lower s_Host) with s_host.
   rewrite (eqb_neq _ n (not_eq_sym N)). reflexivity.
@@ -608,7 +625,7 @@ Proof.
   - reflexivity.
   - reflexivity.
   - intros a E. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, fwd_values, OP. change (bytes_eqb s_via_n s_host) with false.
-    change (bytes_eqb s_content_length s_host) with false. rewrite <- T1 in E. rewrite (host_set_host q1 a E).
+    change (bytes_eqb s_content_length s_host) with false. rewrite <- T1, <- M1 in E. rewrite (host_set_host q1 a E).
     destruct (hop (conn_options (req_fields q)) s_host) eqn:HH; [|destruct (is_nil _); reflexivity].
     exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host HH) in SO by discriminate. discriminate SO.
   - intros E NI. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, fwd_values, OP. change (bytes_eqb s_via_n s_host) with false.
@@ -616,7 +633,7 @@ Proof.
     replace (hop (conn_options (req_fields q)) s_host) with false.
     2: { symmetry. apply not_true_iff_false. rewrite hop_spec. intros [I|I]; [|exact (NI I)]. cbn in I.
          repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
-    unfold host_set. rewrite T1, E, (proj1 (MO s_host ltac:(discriminate))).
+    unfold host_set. rewrite T1, M1, E, (proj1 (MO s_host ltac:(discriminate))).
     destruct (is_nil _); apply app_nil_r.
   - intros _ I. exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host) in SO;
       [discriminate SO|apply hop_spec; right; exact I|discriminate|discriminate].

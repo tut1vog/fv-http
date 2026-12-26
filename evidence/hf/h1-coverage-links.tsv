@@ -4,7 +4,7 @@ source	kind	declarations
 9112:section-2.2-4#1	MUST NOT	HFH1CoverageSyntax.SentLines,HFH1CoverageSyntax.Clean
 9112:section-2.2-4#2	MUST	HFH1CoverageSyntax.CrAction,HFH1CoverageSyntax.cleaned,HFH1CoverageSyntax.bare_never_passes
 9112:section-2.2-5#1	MUST NOT	HFH1CoverageSyntax.RequestBoundary,HFSend.ReqSent
-9112:section-2.2-5#2	MUST	HFH1CoverageSyntax.counted_crlf,HFSend.framing_count
+9112:section-2.2-5#2	MUST	HFH1CoverageSyntax.counted_crlf,HFSend.framing_count,HFH1SyntaxReview.ending_count,HFH1SyntaxReview.extra_unannounced,HFH1SyntaxReview.two_counted
 9112:section-2.2-6#1	SHOULD	HFH1CoverageSyntax.IgnoreBlanks,HFServerRead.blank
 9112:section-2.2-7#1	MUST NOT	HFH1CoverageSyntax.FirstSent
 9112:section-2.2-8#1	MUST	HFH1CoverageSyntax.Prefield,HFH1CoverageSyntax.skipped,HFIngressLines.scan,HFIngressLinesEx.boundaries
@@ -13,8 +13,8 @@ source	kind	declarations
 9112:section-2.3-6#1	MAY	HFH1CoverageSyntax.Downgrade
 9112:section-2.3-6#2	SHOULD NOT	HFH1CoverageSyntax.Downgrade,HFH1CoverageSyntax.attribute_exception
 9112:section-3-3#1	MAY	HFH1CoverageWire.request_spaces
-9112:section-3-4#1	SHOULD	HFH1CoverageSyntax.ExcessMethod
-9112:section-3-4#2	MUST	HFH1CoverageSyntax.ExcessTarget,HFLimits.Basis414
+9112:section-3-4#1	SHOULD	HFH1CoverageSyntax.ExcessMethod,HFH1SyntaxReview.method_overflow,HFH1SyntaxReview.competing_limits
+9112:section-3-4#2	MUST	HFH1CoverageSyntax.ExcessTarget,HFLimits.Basis414,HFH1SyntaxReview.target_overflow,HFH1SyntaxReview.competing_limits
 9112:section-3-5#1	RECOMMENDED	HFH1CoverageSyntax.RequestLineRange,HFLimits.LineSupport
 9112:section-3.2-4#1	SHOULD	HFH1CoverageSyntax.BadRequestLine
 9112:section-3.2-4#2	SHOULD NOT	HFH1CoverageSyntax.BadRequestLine
@@ -26,13 +26,13 @@ source	kind	declarations
 9112:section-3.2.1-3#2	MUST	HFH1CoverageWire.slash_when_empty
 9112:section-3.2.2-1#1	MUST	HFH1CoverageWire.via_proxy
 9112:section-3.2.2-6#1	MUST	HFH1CoverageWire.HostFrom,HFTargetUri.Sends
-9112:section-3.2.2-7#1	MUST	HFH1CoverageWire.absolute_inbound,HFProxy.host_set
-9112:section-3.2.2-7#2	MUST	HFProxy.host_set_host,HFH1CoverageWire.HostFrom
+9112:section-3.2.2-7#1	MUST	HFH1CoverageWire.absolute_inbound,HFProxy.host_set,HFH1SyntaxReview.forward_absolute,HFH1SyntaxReview.relay_absolute,HFH1SyntaxReview.regenerated,HFH1SyntaxReview.no_authority,HFH1SyntaxReview.foreign_target
+9112:section-3.2.2-7#2	MUST	HFProxy.host_set_host,HFH1CoverageWire.HostFrom,HFH1SyntaxReview.forward_absolute,HFH1SyntaxReview.relay_absolute,HFH1SyntaxReview.regenerated,HFH1SyntaxReview.no_authority,HFH1SyntaxReview.foreign_target
 9112:section-3.2.2-8#1	MUST	HFH1CoverageWire.absolute_inbound
-9112:section-3.2.2-9#1	MUST	HFH1CoverageWire.absolute_inbound,HFTargetUri.absolute_read
-9112:section-3.2.3-3#1	MUST	HFH1CoverageWire.connect_only
+9112:section-3.2.2-9#1	MUST	HFH1CoverageWire.absolute_inbound,HFTargetUri.absolute_read,HFH1SyntaxReview.accepts_absolute
+9112:section-3.2.3-3#1	MUST	HFH1CoverageWire.connect_only,HFH1SyntaxReview.tunnel_valid,HFH1SyntaxReview.omitted_port,HFH1SyntaxReview.connect_examples
 9112:section-3.2.4-3#1	MUST	HFH1CoverageWire.wide_target
-9112:section-3.2.4-5#1	MUST	HFH1CoverageWire.last_options,HFProxy.next_target
+9112:section-3.2.4-5#1	MUST	HFH1CoverageWire.last_options,HFProxy.next_target,HFH1SyntaxReview.last_star,HFH1SyntaxReview.options_examples
 9112:section-3.3-13#1	MAY	HFH1CoverageSyntax.SafeFallback,HFH1CoverageSyntax.safe_unique,HFTargetUri.named_auth
 9112:section-4-1#1	OPTIONAL	HFH1CoverageSyntax.StatusWire,HFH1CoverageSyntax.absent_reason
 9112:section-4-3#1	MAY	HFH1CoverageWire.status_spaces
@@ -86,7 +86,7 @@ source	kind	declarations
 9112:section-7.3-4#1	MUST NOT	HFH1CoverageTransfer.Register
 9112:section-7.3-5#1	SHOULD NOT	HFH1CoverageTransfer.Register,HFH1CoverageTransfer.capital_q
 9112:section-7.3-6#1	MUST	HFH1CoverageTransfer.Register
-9112:section-7.4-2#1	MUST NOT	HFRequestFields.TeSent,HFRequestFields.TeStrict
+9112:section-7.4-2#1	MUST NOT	HFRequestFields.TeSent,HFRequestFields.TeStrict,HFH1CodingRegistry.implicit_chunked,HFH1TransferReview.te_excludes_chunked
 9112:section-7.4-5#1	MAY	HFRequestFields.qvalue,HFRequestFields.TCoding
 9112:section-7.4-8#1	MUST	HFRequestFields.te_for_one_hop
 9112:section-8-1#1	MAY	HFH1CoverageTransfer.EndRequest,HFH1CoverageTransfer.IncompleteRequest,HFServerRead.Refusal
@@ -97,9 +97,9 @@ source	kind	declarations
 9112:section-9.2-3#2	SHOULD	HFAssoc.unowned_should
 9112:section-9.3-1#1	SHOULD	HFH1CoverageLifecycle.SupportPersistence
 9112:section-9.3-4#1	MUST	HFPersist.SaysAlways,HFClientConn.KStep
-9112:section-9.3-5#1	MUST	HFH1CoverageLifecycle.ServerSignal,HFServerConn.SStep
-9112:section-9.3-6#1	MAY	HFClientConn.KStep,HFPersist.Persists,HFIngressReuse.permit,HFIngressTransaction.paired_final
-9112:section-9.3-7#1	MUST	HFServerConn.server_reads_on,HFH1CoverageLifecycle.ReuseAfterBody,HFIngressReuse.position,HFIngressReuse.cursor,HFIngressTransaction.observed_frames,HFIngressTransaction.reuse_at
+9112:section-9.3-5#1	MUST	HFH1CoverageLifecycle.ServerSignal,HFServerConn.SStep,HFH1PersistenceReview.server_signal,HFH1PersistenceReview.early_signal
+9112:section-9.3-6#1	MAY	HFClientConn.KStep,HFPersist.Persists,HFIngressReuse.permit,HFIngressTransaction.paired_final,HFH1PersistenceReview.no_more_after_10,HFH1PersistenceReview.may_start,HFH1PersistenceReview.no_further_start
+9112:section-9.3-7#1	MUST	HFServerConn.server_reads_on,HFH1CoverageLifecycle.ReuseAfterBody,HFIngressReuse.position,HFIngressReuse.cursor,HFIngressTransaction.observed_frames,HFIngressTransaction.reuse_at,HFH1PersistenceReview.drain_or_close,HFH1PersistenceReview.drain_prefix,HFH1PersistenceReview.unread_after_final
 9112:section-9.3-7#2	MUST	HFH1CoverageLifecycle.ReuseAfterBody,HFClientConn.KStep,HFIngressReuse.position,HFIngressReuse.cursor
 9112:section-9.3-8#1	MUST NOT	HFPersist.proxy_10_closes
 9112:section-9.3.2-1#1	MAY	HFPipe.PRun,HFClientConn.KStep

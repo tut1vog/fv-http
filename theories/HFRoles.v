@@ -26,13 +26,9 @@
 
     Host named by Connection (IV478, [fq_host_gone]), apart in four
     statements:
-    1. the input: [HostNamed q]: the target has no authority
-       ([ClientReq.uri_authority] is [None]) and Connection names Host.
-       That is not only origin-form: of the four forms of
-       [HFTargetUri.form_of], an asterisk-form target ([OPTIONS *]) and an
-       authority-form one (CONNECT) have none either, and neither has an
-       absolute-form target without "//" ([named_forms]); an
-       absolute-form target with an authority never is ([authority_named]).
+    1. [HostNamed q]: the target leaves Host unchanged and Connection
+       names Host. Absolute-form always regenerates it, even when
+       [uri_authority] is None. See [named_forms] for the distinction.
        Whether the sender is at fault is not decided here.  A sender that
        still sends Host has done what RFC 9112 §3.2 asks of it (Host in
        every HTTP/1.1 request); naming the field in Connection does not by
@@ -113,7 +109,7 @@ Theorem proxy_gateway_resp lv px cl m qq r r' : Duty IProxy MResp lv px cl m qq 
 Proof. exact (gateway_resp_as_proxy lv px m r r'). Qed.
 
 (** ** Host named by Connection *)
-Definition HostNamed (q : request) : Prop := uri_authority (req_target q) = None /\ In s_host (conn_options (req_fields q)).
+Definition HostNamed (q : request) : Prop := forward_host (req_method q) (req_target q) = None /\ In s_host (conn_options (req_fields q)).
 
 (** 1: which targets have no authority: an origin-form, an asterisk-form
     and an authority-form target, and an absolute-form one without "//";
@@ -126,7 +122,7 @@ Lemma named_forms :
   (uri_authority (B "http://a/") = Some (B "a") /\ form_of s_GET (B "http://a/") = FAbsolute).
 Proof. vm_compute. repeat split. Qed.
 Lemma authority_named q a : uri_authority (req_target q) = Some a -> ~ HostNamed q.
-Proof. intros E [N _]. rewrite E in N. discriminate N. Qed.
+Proof. intros E [N _]. unfold forward_host in N. rewrite E in N. destruct (form_of _ _) in N; discriminate. Qed.
 
 (** 2 and 3: cleaned, a proxy's request has no Host, and is no valid
     HTTP/1.1 request by HF's relation (not a bar the RFC sets). *)

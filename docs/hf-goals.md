@@ -88,3 +88,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [HPACK 双端实验](../experiments/hf-viii/hpack/README.md)复核多次调整容量的逐出语义和两种压缩格式间的标记保留。
 
 [H1 事务复核](hf-ingress-transaction.md)连接字段行、Expect、完整读取、逐次复用和客户端错误归属。
+
+[角色语义审计](hf-review.md)将原文位置与具体行为分开统计。剩余 partial 和 gap 不能计为已完成。
