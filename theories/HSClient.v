@@ -95,10 +95,16 @@ Qed.
     to strongest:
 
     - the two byte strings are prefix-comparable -- [HSBody.AlignedAt];
-    - they begin at the same offset of the connection -- [SameStart];
-    - the record the client parsed came from that write -- which is the
-      correspondence SD-II needs, and is not a statement about bytes at
-      all ([HSTail.GotAt] is where it is carried).
+    - the byte string sits at the client's own consumption offset --
+      [SameStart].  Note what [SameStart] does **not** pin down
+      (HS-F191): it reads [s_out s ++ s_left s], which includes bytes not
+      written yet, and it does not tie [w] to the write of any particular
+      group;
+    - the record the client parsed and the record the server decided
+      agree at the same index -- [HSTail.GotAt], which is a semantic
+      correspondence and **not** an identity of write and read events.
+      That last identity, which SD-II's instance correspondence needs, is
+      not proved anywhere in this development.
 
     [SameStart] implies [AlignedAt] on a connection whose client has read
     a prefix of what the server wrote.  Nothing here proves the converse,
@@ -118,8 +124,8 @@ Proof.
   - right. exists l. exact E1.
 Qed.
 
-(** So the only part of the three that [HSBody.starts_at_sentas] uses is
-    the first, and the only part [SameStart] adds is the offset. *)
+(** So [HSBody.starts_at_sentas] uses the first reading only, and
+    [SameStart] adds the offset and nothing else. *)
 Theorem aligned_is_the_weak_reading k s w :
   SameStart k s w -> Begins (c_all k) (s_out s) -> AlignedAt k w.
 Proof. intros S B. exact (same_start_aligned k s w B S). Qed.
@@ -162,6 +168,14 @@ Proof.
   intros _. reflexivity.
 Qed.
 
+(** A list is not its own extension by one entry: the filing step really
+    does change what the client holds. *)
+Lemma snoc_neq {A} (l : list A) (a : A) : l ++ [a] <> l.
+Proof.
+  intros E. assert (L : length (l ++ [a]) = length l) by (rewrite E; reflexivity).
+  rewrite length_app in L. cbn [length] in L. lia.
+Qed.
+
 (** ** HS415 to HS417: every client step is one of the four
 
     The classification is read off [HFClientConn.KStep] itself.  Three
@@ -169,12 +183,14 @@ Qed.
 
     - [K_interim] files under the owner's index and leaves it ([BR_file]);
     - [K_final] files and moves the index on ([BR_advance]);
-    - [K_skip] either does nothing at all, when the status is an upgrade
-      kept open, or moves the index on without filing ([BR_move]).
+    - [K_skip] splits on [HFClientRead.interim_up]: with [true] the
+      refusal leaves the request waiting and nothing changes at all, with
+      [false] it moves the index on without filing ([BR_move]).
 
-    Every other constructor changes neither ([BR_quiet]).  [K_start]
-    appends to the sent list and to the waiting queue at once, which is
-    why it does not move the owner. *)
+    The other **seven** constructors ([K_arrive], [K_end], [K_start],
+    [K_write], [K_extra], [K_quiet], [K_close]) change neither
+    ([BR_quiet]).  [K_start] appends to the sent list and to the waiting
+    queue at once, which is why it does not move the owner. *)
 Theorem kstep_got_owner c k k' : KStep c k k' ->
   (exists done, c_sent k = done ++ c_wait k) ->
   (c_got k' = c_got k /\ c_owner k' = c_owner k)
@@ -226,39 +242,91 @@ Qed.
 
 (** ** HS417: one real step, either side
 
-    With HS414 for the server side this is the whole step case of the
-    separated induction.  Nothing is assumed about the run beyond the two
-    things the review has been asking to see named: the owner bound, which
-    is the third component of [HFMulti.MInv] and [HSIdle.MInvC] and which
-    [HSGroups.owner_bound_not_free] shows a bare [HFConn.JRun] does not
-    give, and the clause at the owner's index at a step that files or
-    moves on, which is HS-F181's remaining obligation. *)
+    HS-F189: the premises are asked for **by the shape of the step**, not
+    of every step at once.  A server step asks for
+    [HSKeepBut.GroupsKeep] (HS414 and HS-F187 give sufficient conditions
+    for it); a client step asks for the clause at the owner's index only
+    when it actually files a response or moves the index on.  A step that
+    changes neither -- [HFClientConn.K_quiet] from [HFConn.jfresh], say --
+    asks for nothing, which the uniform form could not express: there
+    [HSTail.GotAt 0] fails outright, because the server has no group yet.
+
+    These are two **sufficient** conditions, one per side.  Nothing here
+    says they are necessary (HS-F190). *)
 Theorem butrun_step c d n k k' s s' : ButRun c d n (k, s) ->
+  JStep c d (k, s) (k', s') ->
+  (SStep d s s' -> GroupsKeep k s s') ->
+  ((c_got k' <> c_got k \/ c_owner k' <> c_owner k) ->
+     c_owner k <> n -> GotAt (c_owner k) k' s') ->
+  ButRun c d n (k', s').
+Proof.
+  intros Br St Gk Hn.
+  inversion St as [k0 k1 s0 Ks Bg Ff|k0 s0 s1 Ss Bg Ff]; subst.
+  - assert (Q : exists done, c_sent k = done ++ c_wait k)
+      by exact (jrun_queue _ _ _ _ (butrun_jrun _ _ _ _ Br)).
+    destruct (kstep_got_owner _ _ _ Ks Q)
+      as [(Eg & Eo)|[(r & Eg & Eo)|[(r & Eg & Eo)|(Eg & Eo)]]].
+    + exact (BR_quiet _ _ _ _ _ _ Br St Eg Eo).
+    + refine (BR_file _ _ _ _ _ _ r Br St Eg Eo _).
+      intros Nn. apply Hn; [left; rewrite Eg; apply snoc_neq|exact Nn].
+    + refine (BR_advance _ _ _ _ _ _ r Br St Eg Eo _).
+      intros Nn. apply Hn; [right; rewrite Eo; apply Nat.neq_succ_diag_l|exact Nn].
+    + refine (BR_move _ _ _ _ _ _ Br St Eg Eo _).
+      intros Nn. apply Hn; [right; rewrite Eo; apply Nat.neq_succ_diag_l|exact Nn].
+  - exact (BR_server _ _ _ _ _ _ Br St (Gk Ss)).
+Qed.
+
+(** The uniform form of HS414 and HS416, derived from it: the owner bound
+    gives the server guard through [HSGroups.sstep_groups_keep], and the
+    unguarded clause gives the client one. *)
+Corollary butrun_step_bound c d n k k' s s' : ButRun c d n (k, s) ->
   JStep c d (k, s) (k', s') ->
   c_owner k <= vdone s ->
   (c_owner k <> n -> GotAt (c_owner k) k' s') ->
   ButRun c d n (k', s').
 Proof.
-  intros Br St Ob Hn.
-  inversion St as [k0 k1 s0 Ks Bg Ff|k0 s0 s1 Ss Bg Ff]; subst.
-  - exact (butrun_client_step _ _ _ _ _ _ Br St Hn).
-  - exact (butrun_server_step _ _ _ _ _ _ Br St Ob).
+  intros Br St Ob Hn. apply (butrun_step c d n k k' s s' Br St).
+  - intros Ss. destruct (conn_ends c d k s (butrun_jrun _ _ _ _ Br)) as (_ & R2 & _).
+    exact (sstep_groups_keep d k s s' R2 Ss Ob).
+  - intros _ Nn. exact (Hn Nn).
+Qed.
+
+(** HS-F189's regression: the quiet step out of [HFConn.jfresh] extends
+    the induction with **no** clause at the owner's index, for every
+    exempt index. *)
+Theorem quiet_from_fresh c d n :
+  exists k', JStep c d jfresh (k', sfresh) /\ ButRun c d n (k', sfresh).
+Proof.
+  pose (k' := mkCconn (c_all cfresh) (c_in cfresh) (c_end cfresh) (c_sent cfresh)
+                (c_wait cfresh) (c_got cfresh) (c_out cfresh) (c_left cfresh) MQuiet).
+  assert (St : JStep c d jfresh (k', sfresh)).
+  { apply (J_client c d cfresh k' sfresh).
+    - exact (K_quiet c cfresh eq_refl).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  exists k'. split; [exact St|].
+  apply (butrun_step c d n cfresh k' sfresh sfresh (BR_here c d n) St).
+  - intros _. apply groups_keep_quiet; reflexivity.
+  - intros [E|E]; exfalso; apply E; reflexivity.
 Qed.
 
 (** ** What is left, said exactly
 
     [HSInduct.butrun_jrun] sends [ButRun] into [HFConn.JRun];
-    [butrun_step] sends a [JRun] step back, under the two conditions
-    above.  So the separated induction is not a weaker object than the
-    run: it is the run with those two conditions attached at each step,
-    and HS418 to HS425 are about discharging them on the frozen domains,
-    not about the induction's shape. *)
+    [butrun_step] sends a [JRun] step back, **given** the two sufficient
+    conditions above.  HS-F190: that is all the machine checks.  Their
+    necessity is not proved, and [HSInduct.BR_server] in particular asks
+    for [HSKeepBut.GroupsKeep] itself and not for the owner bound, so the
+    bound is one way to get the server guard, not the guard.  HS418 to
+    HS425 are about discharging the two conditions on the frozen domains. *)
 Theorem step_obligations_named c d n k k' s s' :
   ButRun c d n (k, s) -> JStep c d (k, s) (k', s') ->
-  (c_owner k <= vdone s /\ (c_owner k <> n -> GotAt (c_owner k) k' s')) ->
+  ((SStep d s s' -> GroupsKeep k s s') /\
+   ((c_got k' <> c_got k \/ c_owner k' <> c_owner k) ->
+      c_owner k <> n -> GotAt (c_owner k) k' s')) ->
   ButRun c d n (k', s') /\ JRun c d jfresh (k', s').
 Proof.
-  intros Br St (Ob & Hn).
-  assert (B' : ButRun c d n (k', s')) by exact (butrun_step c d n k k' s s' Br St Ob Hn).
+  intros Br St (Gk & Hn).
+  assert (B' : ButRun c d n (k', s')) by exact (butrun_step c d n k k' s s' Br St Gk Hn).
   split; [exact B'|exact (butrun_jrun c d n (k', s') B')].
 Qed.
