@@ -234,7 +234,7 @@
 <!-- entry results-main 1297 -->
 ### HS-IV-S 第三批：一个特殊分支在运行层上闭合
 
-见 [`hs-iv-s-filed-v1.md`](hs-iv-s-filed-v1.md)。`theories/HSFiled.v` 补上第二批留下的两个前提，并把分离归纳的一个分支在运行层闭合。记录数量：`HSStart.read_starts_at_group` 要那个序号上一条记录也没有，`HSHeadTail.gotat_single_head` 要恰好一条，差的就是客户端自己那一步归档，而它正好放进一条（`HSFiled.filed_once`、`filed_elsewhere`）。服务器停下之后：不再写出东西的服务器把组原样留着（`HSFiled.groups_keep_quiet`），而 HS-F166 指出停下的服务器仍可答复已登记在 `s_pre` 里的记录——那会把虚的最后一组变成实的，最后一组因此变长，只要客户端还没走过那个序号，它仍是一个 `HSKeepBut.GroupsKeep`（`HSFiled.groups_keep_answer`）。合起来：`HSFiled.run_file_gotinv` 给出完整的 `HFMulti.GotInv`，`run_file_strict` 给出 `HSParse.StrictAttrib`，`run_file_strict_head` 对 HEAD 把方法那一侧的条件变成白给（只排除 101）——**不要分帧条件、不要客户端等级、不要执行域**。
+见 [`hs-iv-s-filed-v1.md`](hs-iv-s-filed-v1.md)。`theories/HSFiled.v` 补上第二批留下的两个前提，并把分离归纳的一个分支在运行层闭合。记录数量：`HSStart.read_starts_at_group` 要那个序号上一条记录也没有，`HSHeadTail.gotat_single_head` 要恰好一条，差的就是客户端自己那一步归档，而它正好放进一条（`HSFiled.filed_once`、`filed_elsewhere`）。服务器停下之后：不再写出东西的服务器把组原样留着（`HSFiled.groups_keep_quiet`），而 HS-F166 指出停下的服务器仍可答复已登记在 `s_pre` 里的记录——那会把虚的最后一组变成实的，最后一组因此变长，只要客户端还没走过那个序号，它仍是一个 `HSKeepBut.GroupsKeep`（`HSFiled.groups_keep_answer`）。合起来：`HSFiled.run_file_gotinv` 给出完整的 `HFMulti.GotInv`，`run_file_strict` 给出 `HSParse.StrictAttrib`，`run_file_strict_head` 对 HEAD 把方法那一侧的条件变成白给（只排除 101）——**不要分帧条件、不要客户端等级、不要执行域**（覆盖前提按 HS-F183 改为绑定见证，`JRun` 与 `MInvC` 不参与，已从陈述里删去）。**HS-F178**：上一版三条定理都要求拥有者序号不变，而按 `K_final`（等待队列少一条、发送记录不动）那对应的是**中间响应**，**最终响应**归档时序号加一，400 与 408 都是最终响应。补齐的是 `HSFiled.owner_advance`（那条算术，前提只是 `HFClientConn.KInv` 本来就带的队列不变量）、`final_filing_reachable`（`HSIdle` 的交错运行与 HEAD 失步运行里各有一次实际发生的最终响应归档，整条运行可达）、`run_file_advance_gotinv`、`run_file_advance_strict`（前缀由 `HSKeepBut.gotinvbut_file_advance` 带着，序号上那一条由 `HSStart.run_start_gotat_advance` 给出：序号加一之后 `HSTail.GotAt` 的第三项不再空成立，而只含一条响应的组由那一条记录正好满足），`run_file_strict_head` 现在两种步骤都覆盖。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
@@ -500,9 +500,12 @@
 | `HSFiled.filed_once`、`filed_elsewhere` | **HS395**：归档前为空、归档一条则恰好一条；在别的序号归档则该序号数量不动 | 无 |
 | `HSFiled.groups_keep_quiet` | **HS396**：不再写出东西的服务器把组原样留着 | `s_said`、`s_pre` 不变 |
 | `HSFiled.groups_keep_answer` | 停下的服务器答复 `s_pre` 里的记录时最后一组变长，仍是 `HSKeepBut.GroupsKeep` | 客户端尚未走过该序号 |
-| `HSFiled.run_file_gotinv` | **HS397**：组只含一条响应、从自己起点读、方法不带正文、前缀条款已成立，则归档后完整 `HFMulti.GotInv` 成立 | 无分帧条件、无等级、无执行域 |
+| `HSFiled.run_file_gotinv` | **HS397**：组只含一条响应、从自己起点读、方法不带正文、前缀条款已成立，则归档后完整 `HFMulti.GotInv` 成立 | 无分帧条件、无等级、无执行域；覆盖前提为绑定见证（HS-F183） |
 | `HSFiled.run_file_strict` | 同上再经 `HSIdle.gotinv_strict` 给出 `HSParse.StrictAttrib` | 同上 |
-| `HSFiled.run_file_strict_head` | 对 HEAD，方法那一侧的条件是白给的 | 仅排除 `rsp_status = 101` |
+| `HSFiled.owner_advance` | **HS-F178**：最终响应归档时拥有者序号加一；序号不变的那一步对应中间响应 | 只需 `KInv` 的队列不变量 |
+| `HSFiled.final_filing_reachable` | 两条实际可达运行里各有一次最终响应归档并推进序号 | 非空实例，机器计算 |
+| `HSFiled.run_file_advance_gotinv`、`run_file_advance_strict` | 推进那一步的条款与严格归属 | 同 `run_file_gotinv`，另用 `gotinvbut_file_advance` |
+| `HSFiled.run_file_strict_head` | 对 HEAD，方法那一侧的条件是白给的；两种步骤都覆盖 | 仅排除 `rsp_status = 101` |
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -1182,7 +1185,7 @@
 | 读点与组起点的对应（HS392–HS394） | 已证：未归档时客户端输入与自己那组的octets同起点，收全即给出该序号的 `HSTail.GotAt` | `theories/HSStart.v` | 只收到一部分、已有记录、多条响应的组三种情形未闭合 |
 
 <!-- entry architecture-relations 7133 -->
-| 一个分支的运行层闭合（HS395–HS397） | 已证：归档给出恰好一条记录，服务器停下后组仍可带着走，于是该分支上完整 `HFMulti.GotInv` 与 `HSParse.StrictAttrib` 成立 | `theories/HSFiled.v` | 只是一个分支；前缀条款仍需别处给出 |
+| 一个分支的运行层闭合（HS395–HS397、HS-F178） | 已证：归档给出恰好一条记录，服务器停下后组仍可带着走，归档与归档并推进两种步骤都有，于是该分支上完整 `HFMulti.GotInv` 与 `HSParse.StrictAttrib` 成立 | `theories/HSFiled.v` | 只是一个分支；前缀条款与覆盖前提仍需别处给出 |
 
 <!-- entry guide-paths 8532 -->
 
@@ -1233,7 +1236,7 @@
 - 想知道「客户端从响应自己的起点开始读」这件事从哪里来：读 `theories/HSStart.v`。`read_starts_at_group` 从 `HSIdle.AheadC` 的组内支和 `HSAhead.minvc_aheadc` 推出同起点，`run_start_gotat` 与 `run_start_gotat_advance` 把它接到 `HSKeepBut.gotinvbut_file`、`gotinvbut_file_advance` 的义务上。
 
 <!-- entry guide-paths 8547 -->
-- 想看分离归纳在运行层上真正闭合的那个分支：读 `theories/HSFiled.v`。`run_file_gotinv` 是成品，`run_file_strict_head` 是它在 HEAD 上的形态（只排除 101），`groups_keep_answer` 处理停下的服务器仍答复 `s_pre` 的那一步。
+- 想看分离归纳在运行层上真正闭合的那个分支：读 `theories/HSFiled.v`。`run_file_gotinv` 与 `run_file_advance_gotinv` 是成品（后者是最终响应归档并推进序号的那一步，见 `owner_advance` 与 `final_filing_reachable`），`run_file_strict_head` 是它在 HEAD 上的形态（只排除 101），`groups_keep_answer` 处理停下的服务器仍答复 `s_pre` 的那一步。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -2015,5 +2018,5 @@
 <!-- entry theorems-lines 3805 -->
 ### `theories/HSFiled.v`
 
-`filed_once`、`filed_elsewhere`、`groups_keep_quiet`、`groups_keep_answer`、`run_file_gotinv`、`run_file_strict`、`run_file_strict_head`。
+`filed_once`、`filed_elsewhere`、`groups_keep_quiet`、`groups_keep_answer`、`run_file_gotinv`、`owner_advance`、`final_filing_reachable`、`run_file_advance_gotinv`、`run_file_strict`、`run_file_advance_strict`、`run_file_strict_head`。
 
