@@ -179,3 +179,17 @@ RFC 9112 的勘误在 HF-III-A 核对过，本阶段没有重新核对。
 | 依赖影响 | HS、SD-II 与 IV 引用的模块都没有变化 |
 | 适用范围 | 不变 |
 | 回归结果 | HF 的全部文件重新编译，`scripts/check-hf.sh` 通过 |
+
+## HS-O52：分帧一致条件的局部版本
+
+`HFMulti.group_client` 与 `HFMulti.server_step_q` 原先要求 `Framings k s`，即日志中每个位置都分帧一致。证明实际只用到一个位置，现在把它单独陈述。原有定理的陈述都保留，由局部版本推出。没有改变 HF 的语义，也没有增加合规条件。
+
+| 声明 | 前提 |
+| --- | --- |
+| `HFMulti.FramedAt i k s` | `Framings` 限制到位置 `i`，`HFMulti.framed_everywhere` 证明 `Framings` 等价于每个位置都成立 |
+| `HFMulti.group_client_at` | 只要求被读取的位置 `i` |
+| `HFMulti.server_step_at` | 仅当这一步增加了 `s_done` 时，要求 `FramedAt (s_done s) k s'` |
+
+位置取回答之前的 `s_done s`，日志取回答之后的状态 `s'`。回答完成后 `s_done s'` 已经指向下一个位置，用它会检查错误的记录。不回答请求的步骤不需要任何分帧条件。
+
+被回答的位置本身仍须一致，这个条件没有去掉。若服务器按 HEAD 为该位置定界，而客户端发送的是别的方法，这里的结论不适用。HS 需要的最后一个位置可以不一致的情形，要由 HS 自己处理。

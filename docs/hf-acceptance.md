@@ -10,7 +10,7 @@
 
 ### 版本与历史材料
 
-规约的验收基线是 PR #725 的提交 `99dac0b6f946cbaf7f8c4e0920f0e74f518e7177`。最终整改（HF-F114 至 HF-F117）在此基础上只新增 [HFH2DebtHistory](../theories/HFH2DebtHistory.v) 与 [HFReviewCompose](../theories/HFReviewCompose.v)，没有改动基线中已有的任何 `theories/HF*.v`。前者把负窗口的严格读法定为默认判定，因此合规判断比基线更严。三个独立实现的发送路径都通过了按这一读法编写的随机交错测试。
+规约的验收基线是 PR #725 的提交 `99dac0b6f946cbaf7f8c4e0920f0e74f518e7177`。最终整改（HF-F114 至 HF-F117）在此基础上只新增 [HFH2DebtHistory](../theories/HFH2DebtHistory.v) 与 [HFReviewCompose](../theories/HFReviewCompose.v)，没有改动基线中已有的任何 `theories/HF*.v`。前者把负窗口的严格读法定为默认判定，因此合规判断比基线更严。三个独立实现的发送路径都通过了按这一读法编写的随机交错测试。之后的 [HS-O52](hf-iii-d-v1.md#hs-o52分帧一致条件的局部版本) 在 HFMulti 中增加了较弱前提的引理，原定义与原定理的陈述不变，不影响合规判定。
 
 各轮实验的规约输入连同基线版本都存入[固定输入归档](../experiments/hf-viii/frozen/README.md)，全新检出即可重建，不依赖 Git 历史或当前规约。
 
@@ -19,7 +19,7 @@
 | 层次 | 结果 | 证据 |
 | --- | --- | --- |
 | HF-L1 | 登记范围内 100% 处置 | [来源清单](hf-trace.md)中的 1305 个关键词位置、742 个章节入口、36 条勘误全部关联，共 2083 个位置。另列 45 个编辑性入口。142 项 ABNF 产生式一致。 |
-| HF-L2 | 经逐项审查、独立复核及[定向复核](hf-final-review.md)通过 | [角色审查](hf-review.md)有 2495 条已核对规则和 113 条背景记录，无 partial 或 gap。Rocq 解析 4202 个关联声明，6156 条定理、引理和例子均在全局上下文下闭合。独立复核的依据与修订见下表。 |
+| HF-L2 | 经逐项审查、独立复核及[定向复核](hf-final-review.md)通过 | [角色审查](hf-review.md)有 2495 条已核对规则和 113 条背景记录，无 partial 或 gap。Rocq 解析 4202 个关联声明，6159 条定理、引理和例子均在全局上下文下闭合。独立复核的依据与修订见下表。 |
 | HF-L3 | 三方独立实现与复验通过 | 实施者分别实现[客户端](../experiments/hf-viii/streams/client_service.py)、[服务器](../experiments/hf-viii/streams/server_service.py)和[代理](../experiments/hf-viii/streams/proxy_service.py)。评价方使用原文和独立字节样例。35 个专项验收方法及 47 个集成重放方法全部通过，另有[关闭矩阵](../experiments/hf-viii/streams/test_accept_close_matrix.py)覆盖 344 组交付。 |
 
 HF-VIII 全套回归运行 325 个 unittest 方法，另含三方自测。统计由不同检查产生，存在重叠。来源位置覆盖率不表示测试覆盖率。独立评价与负例复测提供实现充分性的实证，不能从编译成功或条目计数单独推出这一结论。
