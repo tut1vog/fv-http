@@ -14,7 +14,7 @@
 
 ### 复现
 
-运行 `python3 scripts/hf-trace.py` 可离线检查。用以下命令比对原始快照。任一 RFC 或相关勘误记录变动都会导致比对失败。先审阅差异，再用同一命令加 `--write` 更新清单和[摘要](../evidence/hf/sources.sha256)，逐项检查旧映射有无偏移。勘误摘要取排序键后的单条 JSON 记录，其他 RFC 的勘误变化不影响本检查。
+运行 `python3 scripts/hf-trace.py` 可离线检查。用以下命令比对原始快照。任一 RFC 或相关勘误记录变动都会导致比对失败。该命令还会重新生成 HPACK 的静态数据，与 HpackTables 逐字节比较，并从 RFC 9204 附录 A 提取 99 项静态表，与 QpackStatic 的索引、名称和值逐项比较。先审阅差异，再用同一命令加 `--write` 更新清单和[摘要](../evidence/hf/sources.sha256)，逐项检查旧映射有无偏移。勘误摘要取排序键后的单条 JSON 记录，其他 RFC 的勘误变化不影响本检查。
 
 ```sh
 sources=$(mktemp -d)

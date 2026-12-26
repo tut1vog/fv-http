@@ -76,3 +76,140 @@ source	kind	declarations
 9114:section-10.3	section	HFH3Fields.layout,HFH3Fields.ordinary_line
 9114:section-10.3-1#1	MUST	HFH3Fields.ordinary_line,HFH3Fields.layout
 9114:section-10.3-2#1	MUST	HFH3Fields.ordinary_line,HFH3Fields.layout
+9114:section-4.6	section	HFH3Control.pushable,HFH3Control.promise_sent,HFH3Control.push_registration
+9114:section-4.6-3#1	SHOULD	HFH3Control.sequential
+9114:section-4.6-3#2	MUST	HFH3Control.push_limit
+9114:section-4.6-4#1	MUST	HFH3Control.consistent
+9114:section-4.6-4#2	MUST	HFH3Control.promise_changed
+9114:section-4.6-7#1	MAY	HFH3Control.pushable
+9114:section-4.6-9#1	MUST	HFH3Control.pushable
+9114:section-4.6-9#2	MUST	HFH3Control.verify_origin
+9114:section-4.6-9#3	MUST NOT	HFH3Control.verify_origin,HFH3Control.unverified_origin
+9114:section-4.6-10#1	SHOULD	HFH3Control.reject_promise
+9114:section-4.6-10#2	MUST NOT	HFH3Control.unverified_origin
+9114:section-4.6-11#1	MAY	HFH3Control.associated_use
+9114:section-4.6-12#1	SHOULD	HFH3Control.prefer_initial
+9114:section-4.6-13#1	SHOULD	HFH3Control.wait_for_promise
+9114:section-4.6-16#1	MUST NOT	HFH3Control.cache_push
+9114:section-4.6-16#2	MAY	HFH3Control.separate_app
+9114:section-6	section	HFH3Control.streams,HFH3Control.session
+9114:section-6.1	section	HFH3Control.bidirectional,HFH3Control.transport_bidi
+9114:section-6.1-2#1	SHOULD	HFH3Control.transport_bidi
+9114:section-6.1-2#2	SHOULD	HFH3Control.transport_bidi
+9114:section-6.1-3#1	MUST	HFH3Control.bidirectional
+9114:section-6.2	section	HFH3Control.read_type,HFH3Control.classify
+9114:section-6.2-5#1	MUST	HFH3Control.three_required
+9114:section-6.2-5#2	SHOULD	HFH3Control.transport_uni
+9114:section-6.2-6#1	SHOULD	HFH3Control.critical_first
+9114:section-6.2-7#1	MUST	HFH3Control.ignore_unknown,HFH3Control.ignore_choices
+9114:section-6.2-7#2	SHOULD	HFH3Control.ignore_unknown
+9114:section-6.2-7#3	MUST NOT	HFH3Control.ignore_unknown
+9114:section-6.2-8#1	SHOULD NOT	HFH3Control.pre_type
+9114:section-6.2-9#1	MAY	HFH3Control.opt_in
+9114:section-6.2-9#2	MUST NOT	HFH3Control.send_type
+9114:section-6.2-10#1	MUST	HFH3Control.premature_end,HFH3ControlEx.split_header
+9114:section-6.2.1	section	HFH3Control.one_control,HFH3Control.exactly_one,HFH3Control.never_fin
+9114:section-6.2.1-2#1	MUST	HFH3Control.sender_start
+9114:section-6.2.1-2#2	MUST	HFH3Control.first_missing
+9114:section-6.2.1-2#3	MUST	HFH3Control.duplicate_control
+9114:section-6.2.1-2#4	MUST NOT	HFH3Control.critical_duty
+9114:section-6.2.1-2#5	MUST NOT	HFH3Control.critical_duty
+9114:section-6.2.1-2#6	MUST	HFH3Control.critical_end,HFH3Control.never_fin
+9114:section-6.2.1-3#1	SHOULD	HFH3Control.control_credit
+9114:section-6.2.2	section	HFH3Control.push_registration
+9114:section-6.2.2-3#1	MUST	HFH3Control.client_never_pushes
+9114:section-6.2.2-5#1	SHOULD NOT	HFH3Control.pre_push_id
+9114:section-6.2.2-6#1	MUST	HFH3Control.push_registration
+9114:section-6.2.2-6#2	MUST	HFH3Control.duplicate_push
+9114:section-6.2.3	section	HFH3Control.unknown_reserved
+9114:section-6.2.3-1#1	MAY	HFH3Control.reserved_idle
+9114:section-6.2.3-1#2	MUST NOT	HFH3Control.unknown_reserved,HFH3Control.ignore_unknown
+9114:section-6.2.3-2#1	MAY	HFH3Control.pad_end
+9114:section-6.2.3-2#2	SHOULD	HFH3Control.pad_end
+9114:section-7	section	HFH3Control.placement,HFH3ControlWire.read_one
+9114:section-7.1	section	HFH3ControlWire.envelope_exact,HFH3ControlWire.exact_next
+9114:section-7.1-5#1	MUST	HFH3ControlWire.decode
+9114:section-7.1-5#2	MUST	HFH3ControlWire.read_one,HFH3ControlEx.bad_integer
+9114:section-7.1-5#3	MUST	HFH3ControlWire.singleton_exact,HFH3ControlWire.exact_pairs
+9114:section-7.1-6#1	MUST	HFH3ControlWire.truncated,HFH3ControlEx.incomplete_control
+9114:section-7.2	section	HFH3Control.placement
+9114:section-7.2.1	section	HFH3Control.placement
+9114:section-7.2.1-2#1	MUST	HFH3Control.placement
+9114:section-7.2.1-2#2	MUST	HFH3Control.no_message_on_control
+9114:section-7.2.2	section	HFH3Control.placement
+9114:section-7.2.2-3#1	MUST	HFH3Control.no_message_on_control
+9114:section-7.2.3	section	HFH3Control.cancel_valid,HFH3Control.cancel_ok
+9114:section-7.2.3-2#1	SHOULD	HFH3Control.on_cancel
+9114:section-7.2.3-2#2	SHOULD	HFH3Control.on_cancel
+9114:section-7.2.3-2#3	MAY	HFH3Control.after_sent
+9114:section-7.2.3-2#4	MAY	HFH3Control.after_sent
+9114:section-7.2.3-3#1	SHOULD	HFH3Control.notify_cancel
+9114:section-7.2.3-4#1	SHOULD NOT	HFH3Control.cancel_before_stream
+9114:section-7.2.3-4#2	SHOULD	HFH3Control.late_push
+9114:section-7.2.3-5#1	MUST	HFH3Control.placement_error
+9114:section-7.2.3-7#1	MUST	HFH3Control.cancel_valid,HFH3Control.transition
+9114:section-7.2.3-8#1	MUST	HFH3Control.reordered_cancel,HFH3Control.transition
+9114:section-7.2.4	section	HFH3Control.control_trace,HFH3Control.settings_stable
+9114:section-7.2.4-2#1	MUST	HFH3Control.sender_start
+9114:section-7.2.4-2#2	MUST NOT	HFH3Control.no_later_settings
+9114:section-7.2.4-2#3	MUST	HFH3Control.repeated_settings
+9114:section-7.2.4-3#1	MUST NOT	HFH3Control.only_control
+9114:section-7.2.4-3#2	MUST	HFH3Control.placement_error
+9114:section-7.2.4-6#1	MUST NOT	HFH3ControlSettings.never_repeat
+9114:section-7.2.4-6#2	MAY	HFH3ControlEx.duplicate_bad,HFH3ControlEx.receiver_freedom
+9114:section-7.2.4-9#1	MUST	HFH3ControlSettings.unknown_ignored
+9114:section-7.2.4.1	section	HFH3ControlSettings.implemented,HFH3ControlSettings.default_value
+9114:section-7.2.4.1-3#1	SHOULD	HFH3ControlSettings.send_settings
+9114:section-7.2.4.1-3#2	MUST NOT	HFH3ControlSettings.grease_ignored
+9114:section-7.2.4.1-5#1	MUST NOT	HFH3ControlSettings.forbidden_not_sent
+9114:section-7.2.4.1-5#2	MUST	HFH3ControlSettings.no_prohibited,HFH3ControlEx.h2_parameter
+9114:section-7.2.4.2	section	HFH3ControlSettings.current,HFH3ControlSettings.send_permitted
+9114:section-7.2.4.2-1#1	MUST NOT	HFH3ControlSettings.send_permitted
+9114:section-7.2.4.2-2#1	SHOULD	HFH3ControlSettings.initial_progress
+9114:section-7.2.4.2-3#1	MUST NOT	HFH3ControlSettings.timely_settings
+9114:section-7.2.4.2-3#2	MUST	HFH3ControlSettings.timely_settings
+9114:section-7.2.4.2-5#1	SHOULD NOT	HFH3ControlSettings.initial_progress
+9114:section-7.2.4.2-5#2	SHOULD	HFH3ControlSettings.initial_progress
+9114:section-7.2.4.2-6#1	SHOULD	HFH3ControlSettings.save_settings
+9114:section-7.2.4.2-6#2	MAY	HFH3ControlSettings.save_settings
+9114:section-7.2.4.2-6#3	MUST	HFH3ControlSettings.remembered,HFH3ControlSettings.fallback
+9114:section-7.2.4.2-6#4	MUST	HFH3ControlSettings.switched
+9114:section-7.2.4.2-7#1	MUST NOT	HFH3ControlSettings.resume_allowed,HFH3ControlSettings.no_uncertain_early
+9114:section-7.2.4.2-8#1	MAY	HFH3ControlEx.compatible_growth
+9114:section-7.2.4.2-8#2	MUST NOT	HFH3ControlSettings.compatible
+9114:section-7.2.4.2-8#3	MUST	HFH3ControlSettings.includes_nondefault
+9114:section-7.2.4.2-8#4	MUST	HFH3ControlSettings.reduced_limit
+9114:section-7.2.4.2-8#5	MUST	HFH3ControlSettings.missing_nondefault
+9114:section-7.2.5	section	HFH3Control.promise_sent,HFH3Control.promise_result
+9114:section-7.2.5-5#1	MUST NOT	HFH3Control.promise_sent
+9114:section-7.2.5-5#2	MUST	HFH3Control.promise_result
+9114:section-7.2.5-6#1	MAY	HFH3Control.consistent
+9114:section-7.2.5-6#2	MUST	HFH3Control.promise_sent
+9114:section-7.2.5-6#3	MUST	HFH3Control.consistent
+9114:section-7.2.5-6#4	SHOULD	HFH3Control.compare_promise
+9114:section-7.2.5-6#5	MUST	HFH3Control.promise_changed
+9114:section-7.2.5-6#6	SHOULD	HFH3Control.compare_promise
+9114:section-7.2.5-7#1	SHOULD	HFH3Control.promise_sent
+9114:section-7.2.5-8#1	MUST	HFH3Control.placement_error
+9114:section-7.2.5-9#1	MUST NOT	HFH3Control.no_client_promise
+9114:section-7.2.5-9#2	MUST	HFH3Control.no_client_promise
+9114:section-7.2.6	section	HFH3Control.goaway_update,HFH3Control.goaway_increase
+9114:section-7.2.7	section	HFH3Control.increase,HFH3Control.max_update
+9114:section-7.2.7-2#1	MUST	HFH3Control.placement_error
+9114:section-7.2.7-3#1	MUST NOT	HFH3Control.no_server_maximum
+9114:section-7.2.7-3#2	MUST	HFH3Control.no_server_maximum
+9114:section-7.2.7-6#1	MUST	HFH3Control.max_decrease
+9114:section-7.2.8	section	HFH3ControlWire.reserved_frame
+9114:section-7.2.8-1#1	MAY	HFH3ControlWire.reserved_frame
+9114:section-7.2.8-1#2	MUST NOT	HFH3Control.late_unknown
+9114:section-7.2.8-3#1	MUST NOT	HFH3Control.reserved_never_sent
+9114:section-7.2.8-3#2	MUST	HFH3ControlEx.h2_frame
+9204:section-4.2	section	HFH3Control.qpack_open,HFH3Control.register
+9204:section-4.2-3#1	MUST	HFH3Control.unique_critical
+9204:section-4.2-3#2	MUST	HFH3Control.registering_critical
+9204:section-4.2-4#1	MUST NOT	HFH3Control.critical_duty
+9204:section-4.2-4#2	MUST NOT	HFH3Control.critical_duty
+9204:section-4.2-4#3	MUST	HFH3Control.critical_end
+9204:section-4.2-5#1	MAY	HFH3Control.optional_streams
+9204:section-4.2-6#1	MAY	HFH3Control.optional_streams
+9204:section-4.2-7#1	MUST	HFH3Control.allow_qpack

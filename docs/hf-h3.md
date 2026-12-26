@@ -53,3 +53,35 @@ HEAD 与 304 的非零长度可能是表示元数据。等价 GET 或 200 的长
 - 连接 CONNECT 的建立、成功状态、切换位置和隧道两向流量，验证建连失败、建立中提前到达的数据及双向中断。
 - 补齐其他方案、扩展协商、重复字段的逐字段规则和转换前后语义。自然数表示排除算术溢出，尚未给出具体实现的资源策略。
 - 覆核非关键词段落及其余勘误，并执行独立的 HTTP/3 实现实验。现有 [HTTP/1.1 预实验](../experiments/hf-viii/README.md) 不覆盖本层。
+
+## 6. 控制流、连接与推送
+
+以下四个模块补充前述消息层，共 80 条定理和例证。[控制流例证](../theories/HFH3ControlEx.v)覆盖非最短变长整数、截断、分段 SETTINGS、参数重复的三种接收结果、MAX_PUSH_ID 和恢复前后设置变化。审查入口见[按来源定位的索引](../evidence/hf/h3-links.tsv)。
+
+### 流的登记和终止
+
+[HFH3Control](../theories/HFH3Control.v) 依据 [RFC 9114 §6](https://www.rfc-editor.org/rfc/rfc9114.html#section-6) 和 [RFC 9204 §4.2](https://www.rfc-editor.org/rfc/rfc9204.html#section-4.2) 为每个对端分别维护流登记表。QUIC 提供已验证的发起端、方向和流号。未协商相应扩展时，客户端收到服务端发起的双向流触发 H3_STREAM_CREATION_ERROR。单向流按第一个变长整数区分控制流、推送流和 QPACK 的编码、解码流。只有服务端可以发起推送流。
+
+- 收到类型前的结束可被容忍。未知类型只能停止读取或丢弃后续数据，不能据此报连接错误。保留类型无语义。会改变已有组件行为的扩展须先知道对端支持。
+- 每一侧启动一条控制流。QPACK 编码和解码流各至多一条，在不用编码流或解码器的动态表最大容量为零等相应条件下可以省略。两端仍须至少允许对方发起三条单向流。控制流和两类 QPACK 流都属于关键流。unique_critical 证明每一类已登记的关键流号唯一。重复建立触发 H3_STREAM_CREATION_ERROR，关闭已识别的关键流触发 H3_CLOSED_CRITICAL_STREAM。
+- sender_start、critical_duty 和 timely_settings 核对发送端启动、关闭和时机。session 将控制流号、每步的连接上下文及控制流帧历史关联。上下文固定对端角色、设置注册表和恢复兼容性，允许本端通告的推送上限及已发承诺随运行变化。它们需要从本端实际发送历史取得。
+
+### 从字节到控制状态
+
+[HFH3ControlWire](../theories/HFH3ControlWire.v) 根据 [QUIC §16](https://www.rfc-editor.org/rfc/rfc9000.html#section-16) 的首字节高两位选取 1、2、4、8 字节宽度。envelope_exact 证明帧负载长度和未消费后缀，exact_pairs 证明 SETTINGS 解码恰好消费全部标识符和值。GOAWAY、CANCEL_PUSH 和 MAX_PUSH_ID 都要求负载恰为一个整数。PUSH_PROMISE 的整数之后是待解压字段块。DATA 的全部负载是数据，HEADERS 的全部负载是待解压字段块。不能把任意字节都视作 QPACK 成功。
+
+[§7.1](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.1) 的增量入口 read_one 每步最多交付一帧。ingest 对控制流保留未完成的输入和旧状态，下一次合并新字节。成功读取后在剩余字节上继续并保留结束标志。正常 FIN 截断帧触发 H3_FRAME_ERROR，而重置没有这种帧级含义。关键流本身的关闭仍然出错。wire_progress 证明交付后未消费字节数严格下降。这里使用自然数规约，直接在 Rocq 展开极大的数值会有资源代价。
+
+[§7.2](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2) 的控制流从 NeedSettings 开始。首帧若非 SETTINGS，触发 H3_MISSING_SETTINGS。成功安装后进入 Active，后续 SETTINGS 触发 H3_FRAME_UNEXPECTED。exactly_one 证明成功的非空控制历史恰有一帧 SETTINGS 且必为第一帧。未知帧只能在满足首帧约束后忽略。HTTP/2 专属保留帧触发 H3_FRAME_UNEXPECTED。GOAWAY 使用 HFGoaway 的方向和上界检查。MAX_PUSH_ID 只能从客户端发出，且不能降低。存在多个同时可检测错误时，代码按当前解码层先后核对，尚未刻画所有可能的检测次序。
+
+### SETTINGS 与恢复
+
+[HFH3ControlSettings](../theories/HFH3ControlSettings.v) 区分发送方不得重复标识符与接收方可以拒绝重复。[§7.2.4](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.4) 未指定接收端继续时应保留哪一个值。interpreted 允许在已出现的值中选择，这是一组可行解释，未证明涵盖全部容错政策。未知设置保留缺省语义。标识符 1 和 7 的默认值为零，6 默认不限。grease_ignored 排除保留试探标识符的协议作用。按[注册表 3](https://www.rfc-editor.org/rfc/rfc9114.html#section-11.2.2)将 0 和 2 到 5 列为禁用。关于未知和保留标识符的适用顺序及 0 的归类，仍须跟踪 [EID 8999](https://www.rfc-editor.org/errata/eid8999)，本次快照为 Reported，不能视作已生效勘误。
+
+[§7.2.4.2](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.4.2) 中 1-RTT 使用默认值。0-RTT 先用已存值，未保存则用默认值，收到新设置后切换。compatible 对所有旧设置允许的动作量化。只检查实际到达的少量早期数据不足以证明兼容。服务端无法确定兼容时不得接受早期数据。接受后违反兼容性或遗漏客户端理解的旧非默认设置触发 H3_SETTINGS_ERROR。调用者要将 resumption_check 绑定到 early_compatible，将实际动作约束绑定到 valid，并以 includes_nondefault 核对服务端当前非默认值。通用关系没有实现具体票据或加密操作。
+
+### 推送
+
+[§4.6](https://www.rfc-editor.org/rfc/rfc9114.html#section-4.6) 与 [§7.2.5](https://www.rfc-editor.org/rfc/rfc9114.html#section-7.2.5) 区分推送流头中的编号和请求流上的承诺。推送流编号须受通告上限约束且不得重复。多个承诺可重复同一编号，但解压后字段、次序、重数及字节必须相同，发现不同触发 H3_GENERAL_PROTOCOL_ERROR。服务端收到针对从未承诺编号的 CANCEL_PUSH 与客户端因乱序提前收到取消的结果不同。未见承诺的推送流可以缓冲，超出合理等待时间后通常中止并丢弃。
+
+pushable、verify_origin 和 reject_promise 核对请求可缓存性、安全方法、请求内容、尾部及来源授权。cache_push 独立核对实际响应是否可存储。当前推送编号集合、先前承诺列表、身份验证及超时仍为显式输入。还须把这些输入与双端历史、实际缓存和请求关联做逐步一致性证明。

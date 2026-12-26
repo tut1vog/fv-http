@@ -245,6 +245,9 @@
 | `theories/HFH2*.v`、`docs/hf-h2.md` | [HTTP/2 帧、字段、消息、推送和隧道](hf-h2.md) |
 | `theories/HFH3*.v`、`docs/hf-h3.md` | [HTTP/3 字段、消息、帧序列和生命周期](hf-h3.md) |
 | `theories/HFCacheRange*.v`、`docs/hf-cache-range.md` | [缓存片段、更新与失效](hf-cache-range.md) |
+| `theories/HFDirectTunnel*.v` | [直接 CONNECT 到传输端点](hf-iii-h2-v1.md#103-不经过上游-http-的-connect) |
+| `theories/HFTranslate*.v`、`theories/HFLengthPolicy.v` | [跨协议目标、字段与内容](hf-translation.md) |
+| `theories/HFCacheAge*.v`、`docs/hf-cache-age.md` | [缓存年龄与新鲜度](hf-cache-age.md) |
 | `theories/HFInterleave.v` | HTTP/1.1 中间节点两条持久连接的交错与来源追溯（[HF-III-H2](hf-iii-h2-v1.md)） |
 | `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |
 | `theories/HFRelayFlow.v` | HF-R5 双向正文前缀、流式响应与实际读取的衔接（[HF-III-H2](hf-iii-h2-v1.md)） |

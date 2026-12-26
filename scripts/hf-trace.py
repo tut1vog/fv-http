@@ -5,6 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +45,35 @@ def text_items(data):
             if not section:
                 raise ValueError("unlocated text keyword")
             yield f"{section}-L{n}#{i}", "term" if section == "1.2" else match[0]
+
+
+def static_tables(folder):
+    """Compare local protocol constants with the supplied RFC snapshots."""
+    tables = subprocess.check_output([sys.executable, "-I", ROOT / "scripts/gen-hpack.py",
+                                      folder / "rfc7541.txt"])
+    if tables != (ROOT / "theories/HpackTables.v").read_bytes():
+        raise ValueError("HPACK static data differ from RFC 7541")
+
+    xml = ET.parse(folder / "rfc9204.xml")
+    rows = xml.findall('.//table[@pn="table-4"]/tbody/tr')
+    expected = [[str(i), *["".join(c.itertext()).strip() for c in row.findall("td")[1:]]]
+                for i, row in enumerate(rows)]
+    if len(expected) != 99 or any(row.findtext("td").strip() != str(i)
+                                  for i, row in enumerate(rows)):
+        raise ValueError("QPACK missing or reordered RFC table")
+    data = (ROOT / "theories/QpackStatic.v").read_text()
+    data = re.sub(r"\(\*.*?\*\)", "", data, flags=re.S)
+    found = []
+    for left, right in re.findall(r"\(\[([^\]]*)\],\s*\[([^\]]*)\]\)", data):
+        entry = [str(len(found))]
+        for value in (left, right):
+            octets = value.split(";") if value else []
+            if not all(re.fullmatch(r"x[0-9a-f]{2}", b.strip()) for b in octets):
+                raise ValueError("invalid QPACK literal")
+            entry.append(bytes(int(b.strip()[1:], 16) for b in octets).decode("ascii"))
+        found.append(entry)
+    if found != expected:
+        raise ValueError("QPACK static data differ from RFC 9204")
 
 
 def inventory(folder):
@@ -122,6 +153,7 @@ def main():
     if args.write and not args.sources:
         parser.error("--write requires --sources")
     if args.sources:
+        static_tables(args.sources)
         for filename, data in inventory(args.sources).items():
             path = BASE / filename
             if args.write:

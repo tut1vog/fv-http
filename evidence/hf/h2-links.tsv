@@ -1,7 +1,19 @@
 source	kind	declarations
+9113:section-3.2-2#1	MUST NOT	HFH2Control.tls_h2_only
+9113:section-3.2-3#1	MUST	HFH2Control.read_preface_at,HFH2ControlSync.first_sent
+9113:section-3.3-2#1	MUST	HFH2Control.negotiated
+9113:section-3.3-3#1	MUST	HFH2Control.prefix,HFH2ControlSync.first_sent
+9113:section-3.4-4#1	MUST	HFH2Control.preface_exact,HFH2Control.magic_len
+9113:section-3.4-4#2	MAY	HFH2Control.empty_allowed
+9113:section-3.4-6#1	MUST	HFH2Control.preface_exact
+9113:section-3.4-7#1	MUST	HFH2ControlSync.preface_cross,HFH2ControlSync.settings_now
+9113:section-3.4-9#1	MUST	HFH2Control.read_preface_at,HFH2Control.invalid_first,HFH2Control.wrong_type
+9113:section-3.4-9#2	MAY	HFH2Control.goaway_optional
 9113:section-4.3-10#1	MUST	HFH2Frames.contiguous,HFH2Frames.interleaving
 9113:section-4.3-11#1	MUST	HFH2Frames.block,HFH2Frames.decompression_required
 9113:section-4.3-12#1	MUST	HFH2Frames.decompression_required
+9113:section-4.3.1-4#1	MUST	HFH2ControlSync.after_shrink
+9113:section-4.3.1-4#2	MUST	HFH2ControlSync.shrink_needs_update
 9113:section-6.1-2#1	MAY	HFH2Frames.unpad
 9113:section-6.1-5.6#1	MUST	HFH2Frames.pad_sender,HFH2Frames.sender_padding_ok
 9113:section-6.1-5.6#2	MAY	HFH2Frames.nonzero_padding
@@ -12,6 +24,34 @@ source	kind	declarations
 9113:section-6.2-6.6.2#2	MUST	HFH2Frames.interleaving
 9113:section-6.2-8#1	MUST	HFH2Frames.zero_headers
 9113:section-6.2-8#2	MUST	HFH2Frames.zero_headers
+9113:section-6.5-3#1	MUST	HFH2ControlSync.first_sent
+9113:section-6.5-3#2	MAY	HFH2ControlSync.progress
+9113:section-6.5-3#3	MUST	HFH2ControlSettings.set_one
+9113:section-6.5-6.2#1	MUST	HFH2Control.ack_empty,HFH2Control.ack_frame
+9113:section-6.5-6.2#2	MUST	HFH2Control.ack_nonempty
+9113:section-6.5-7#1	MUST	HFH2Control.stream_id,HFH2Control.read_settings
+9113:section-6.5-7#2	MUST	HFH2Control.wrong_stream
+9113:section-6.5-8#1	MUST	HFH2Control.need,HFH2Control.short_eof
+9113:section-6.5-9#1	MUST	HFH2Control.settings_width,HFH2Control.bad_length
+9113:section-6.5.2-2.4.1#1	MUST NOT	HFH2ControlSettings.disabled_push,HFH2ControlSync.disable_from_wire
+9113:section-6.5.2-2.4.1#2	MUST	HFH2ControlSync.acknowledged_disable,HFH2Push.disabled_after_ack
+9113:section-6.5.2-2.4.2#1	MUST	HFH2ControlSettings.bad_enable
+9113:section-6.5.2-2.4.3#1	MUST NOT	HFH2ControlSettings.server_push_zero
+9113:section-6.5.2-2.4.3#2	MAY	HFH2ControlSettings.server_omits
+9113:section-6.5.2-2.4.3#3	MUST	HFH2ControlSettings.server_push_zero
+9113:section-6.5.2-2.4.3#4	MUST	HFH2ControlSettings.server_push_zero,HFH2ControlSync.fault_stops
+9113:section-6.5.2-2.6.2#1	SHOULD NOT	HFH2ControlSettings.may_start,HFH2ControlSettings.zero_exhausted
+9113:section-6.5.2-2.6.2#2	SHOULD	HFH2ControlSettings.short_zero
+9113:section-6.5.2-2.8.3#1	MUST	HFH2ControlSettings.window_limit
+9113:section-6.5.2-2.10.2#1	MUST	HFH2ControlSettings.frame_limits
+9113:section-6.5.2-2.10.2#2	MUST	HFH2ControlSettings.bad_frame
+9113:section-6.5.2-2.12.2#1	MAY	HFH2ControlSettings.stricter_local
+9113:section-6.5.2-3#1	MUST	HFH2ControlSettings.unknown
+9113:section-6.5.3-1#1	MUST	HFH2ControlSync.wire_effect
+9113:section-6.5.3-2#1	MUST	HFH2ControlSettings.ordered,HFH2ControlSettings.intermediate_error
+9113:section-6.5.3-2#2	MUST	HFH2ControlSettings.skip_unsupported
+9113:section-6.5.3-2#3	MUST	HFH2ControlSync.settings_now,HFH2ControlSync.ack_fifo
+9113:section-6.5.3-3#1	MAY	HFH2ControlSync.timeout_optional
 9113:section-6.6-6.4.2#1	MUST	HFH2Frames.contiguous
 9113:section-6.6-6.4.2#2	MUST	HFH2Frames.interleaving
 9113:section-6.6-9#1	MUST NOT	HFH2Push.send_promise
@@ -22,6 +62,12 @@ source	kind	declarations
 9113:section-6.6-12#1	MUST	HFH2Push.receive_slot,HFH2Push.receive
 9113:section-6.6-12#2	MUST	HFH2Push.receive_slot
 9113:section-6.6-13#1	MUST	HFH2Push.illegal_id
+9113:section-6.9.1-2#1	MUST NOT	HFH2ControlSettings.allowed_data
+9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data
+9113:section-6.9.2-3#1	MUST	HFH2ControlSettings.signed_delta
+9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt
+9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks
+9113:section-6.9.2-7#1	MUST	HFH2ControlSettings.window_overflow
 9113:section-6.10-5.2.2#1	MUST	HFH2Frames.contiguous
 9113:section-6.10-5.2.2#2	MUST	HFH2Frames.interleaving
 9113:section-6.10-7#1	MUST	HFH2Frames.zero_continuation
@@ -91,4 +137,18 @@ source	kind	declarations
 9113:section-8.7-5#1	MUST NOT	HFH2Push.truthful,HFH2Push.retry_sound
 9113:section-8.7-5#2	MUST NOT	HFH2Push.cannot_refuse
 9113:section-8.7-5#3	MUST	HFH2Push.last_includes
+9113:section-10.3-1#1	MUST	HFH2ControlUse.validation_before
+9113:section-10.3-4#1	MUST	HFH2ControlUse.never_preserved
+9113:section-10.4-3#1	MUST	HFH2ControlUse.tenant_policy
+9113:section-10.4-4#1	MUST NOT	HFH2ControlUse.unauthorized_no_use
+9113:section-10.5-2#1	SHOULD	HFH2ControlUse.reserved_budget
+9113:section-10.5-6#1	SHOULD	HFH2ControlUse.tracking
+9113:section-10.5-6#2	MAY	HFH2ControlUse.connection_choice
+9113:section-10.5.1-2#1	MAY	HFH2ControlSettings.may_exceed
+9113:section-10.5.1-3#1	MUST	HFH2ControlUse.cannot_skip,HFH2ControlUse.local_431
+9113:section-10.6-3#1	MUST NOT	HFH2ControlUse.mixed_needs_separation
+9113:section-10.6-3#2	MUST NOT	HFH2ControlUse.no_unknown_source
+9113:section-10.6-3#3	MUST NOT	HFH2ControlUse.no_generic_stream
+9113:section-10.7-5#1	SHOULD	HFH2ControlUse.retain_data_by_default
+9113:section-10.7-5#2	MAY	HFH2ControlUse.may_drop_field_padding
 9113:EID7013	erratum Verified Editorial 6.1	HFH2Message.empty_data_end,HFH2Message.exactly_last

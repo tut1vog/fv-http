@@ -21,3 +21,16 @@
 ## 验收边界
 
 上述六个模块共 112 条证明与示例，已使用 Rocq 9.3.0 分模块编译。仍需把二进制帧包络、HPACK 表、连接与流的生命周期、流量窗口、错误优先级和双工时序合成一次可检查的完整运行。缺少的输入假设包括实际协商记录、安全方法与缓存资格、Cookie 语法、权威性、应用在给定前缀后的决策及服务器实际处理记录。当前没有对所有合法行为的完备性证明，也没有 HTTP/2 独立实现验证。
+
+## 连接前言与 SETTINGS
+
+[HFH2Control](../theories/HFH2Control.v) 对照 [RFC 9113 §3](https://www.rfc-editor.org/rfc/rfc9113.html#section-3)。TLS 必须通过 ALPN 协商 h2，客户端不提供 h2c。明文连接的已知支持事实由配置等带外渠道提供。双方都要发送前言。客户端以 magic 的 24 字节开始，随后发送 SETTINGS。服务器首帧就是 SETTINGS。首帧可以没有参数。对方的首批参数要在发出本端前言后确认，不能以 ACK 充当首次通告。
+
+- read_preface_at 接受当前有效的最大帧载荷。read_preface 取默认值 16384。接收时先匹配角色前缀，再读九字节帧头。流号的保留位及无关标志位忽略。无效前言按连接级 PROTOCOL_ERROR 处理，可省略 GOAWAY。帧有专门的长度错误规则时按 FRAME_SIZE_ERROR 处理。尚未结束的短输入等待读取，明确 EOF 时不完整的 SETTINGS 按 PROTOCOL_ERROR 处理。
+- [§6.5](https://www.rfc-editor.org/rfc/rfc9113.html#section-6.5) 的每项设置是网络字节序的 16 位编号和 32 位值。长度不是 6 的倍数、非空 ACK 或超过上限均触发连接级 FRAME_SIZE_ERROR。流号非零触发连接级 PROTOCOL_ERROR。多个独立错误同时出现时，函数给出一种检查顺序，未证明这是唯一合法顺序。
+- [HFH2ControlSettings](../theories/HFH2ControlSettings.v) 使用 Z 表示线上整数及活动流的有符号发送窗口。编号 1 至 6 对应压缩表容量、允许推送、并发上限、初始流窗口、帧载荷上限、字段列表建议上限。初始值依次为 4096、1、无限、65535、16384、无限。服务器显式通告推送参数只能为零。并发上限零仍采用普通计数判断。字段大小按未压缩的名称和值长度之和再加每行 32 字节。可发送超过建议值的字段块，也可按更低的实际限制处理。
+- apply_all 按出现顺序逐项替换，未知或不支持的扩展编号忽略。中间值产生的错误不能由最后一次赋值抵消。初始窗口变化会同时调整所有活动流窗口的差值，不调整连接窗口。任何窗口超过 2147483647 均导致连接级 FLOW_CONTROL_ERROR。负债保留为负数，不得按零截断。无可用窗口时仍保留 [§6.9.1](https://www.rfc-editor.org/rfc/rfc9113.html#section-6.9.1) 的零长度终止 DATA 例外。
+- [HFH2ControlSync](../theories/HFH2ControlSync.v) 以接收完整帧和应用参数为一个原子步骤。effective 立即改变，若已发送本地前言则同时发出 ACK。尚未发出前言时，确认暂存至首次通告之后。advertised 为本端最近通告，confirmed 是已知对端已应用的快照。确认依先进先出次序移除最老未确认通告，ACK 不再引发 ACK。合理等待时间取决于实际处理延迟，逾期后可以继续等或报 SETTINGS_TIMEOUT。wire_effect 和 disable_from_wire 展示对线上帧的应用。after_shrink 检查压缩层提供的下一块首个表大小更新。
+- [HFH2ControlUse](../theories/HFH2ControlUse.v) 按 [§10](https://www.rfc-editor.org/rfc/rfc9113.html#section-10) 记录转发前验证、必须移除或替换字段的来源、租户推送权限、资源限制、超大字段的解码状态、压缩隔离和填充选择。丢弃超大字段块时仍需解码，除非关闭连接。资源预算、内容来源和权限判断由部署环境给出。
+
+以上四个模块共 68 条证明与示例。progress 处理完整事件，调用者须在帧到达后尽快调度，不得以任意延迟满足原子步骤。并发上限、压缩容量、活动流窗口和确认生效时点还需连接到实际流事件与 HPACK 解码过程。这里没有对无对应未确认通告的 ACK 赋予未经标准指定的错误类型。TLS 配置条件由后续第 9 节审查提供。
