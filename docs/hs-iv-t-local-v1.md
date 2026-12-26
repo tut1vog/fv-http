@@ -1,4 +1,4 @@
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1329 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1332 -->
 
 # HTTP 标准安全性 HS-IV-T（第三批）：序号界到底用在哪一步
 
@@ -115,6 +115,6 @@ Theorem keep_failure_needs_unfinished_early d k s s' :
 ## 7. 检查
 
 - 逐文件编译：`theories/HSLocal.vo` 通过。
-- `scripts/check-hs.sh`：57 个文件通过，1329 条，本文的 `hs-count` 见页首，冻结陈述未变。
+- `scripts/check-hs.sh`：57 个文件通过，1332 条，本文的 `hs-count` 见页首，冻结陈述未变。
 - `check-readme-theorems.py`、`entry-docs.py check-pr`：通过。
 - 没有公理，没有 `Admitted`。
