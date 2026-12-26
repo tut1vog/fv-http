@@ -1,8 +1,8 @@
 # HTTP 标准安全性 HS-IV-Q（第一批）：响应头的唯一性与跨端关闭保持
 
-<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSExec HSFixed HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 1084 -->
+<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSExec HSFixed HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSLimit HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 1095 -->
 
-本文是 HS-IV-Q 的第一批，机证全部在 `theories/HSRHead.v`（27 条陈述，无公理）。
+本文是 HS-IV-Q 的第一批，机证全部在 `theories/HSRHead.v`（38 条陈述，无公理）。
 覆盖 HS346–HS355，即评审定的最高优先级那一段；HS356–HS365 不在本文内。
 
 本轮一条新的执行域也没有增加。这一点是刻意的：上一轮的判定表已经说明，
@@ -88,8 +88,11 @@ HS352 把两件事合起来：`HSRHead.ReadAligned` 把「客户端在该序号�
 `HSRHead.replied_wrote` 把 `HFServerConn.Replied` 的三支（`Took`、`Refused`、`Idled`）统一成一个 `Wrote`。
 
 **HS355** 是服务器那一半的结论：`HSRHead.server_last_head`——
-对任何服务器运行已经写出的任何一组，`s_out s ++ s_left s` 里确实有一段字节，
+对任何服务器运行已经决定的任何一组，`s_out s ++ s_left s` 里确实有一段字节，
 以该组最后一条响应的头部开头。**这里没有假设任何分帧一致性**，它出自写出那一步本身。
+要注意这里分解的是**已决定的响应文本**，其中 `s_left s` 的部分还没有送出线路；
+真正已经写出的是 `s_out s`。`HSRHead.server_last_head_sent` 把结论限制到后者
+（当该组的文本已经写完，即 `s_left s = []` 时），本文其余各处说「服务器输出」时都应按这个区分读。
 
 于是剩下的条件只剩客户端那一半：`HSRHead.GotAtGroup`——
 客户端在序号 `i` 上归档的记录，是在该组最后一条响应的字节上读出的。
@@ -106,16 +109,55 @@ HS352 把两件事合起来：`HSRHead.ReadAligned` 把「客户端在该序号�
 | 头部不受后来字节影响 | 未证 | **YES**（`HSRHead.rhead_more`、`rhead_prefix_one`） |
 | 服务器写出的 close ＝ 客户端读出的 close（字节对齐时） | 只能借归属定理，循环 | **YES，非循环**（`HSRHead.written_close_kept`、`head_octets_close`） |
 | `HSClose.CloseKept` 的中间响应部分 | 写在条件里 | 可撤（`HSRHead.close_kept_final`） |
-| 服务器输出里存在该组最后一条响应的头部字节 | 未证 | **YES**（`HSRHead.server_last_head`） |
+| 已决定的响应文本里存在该组最后一条响应的头部字节 | 未证 | **YES**（`HSRHead.server_last_head`；写完时落在 `s_out s` 上，`server_last_head_sent`） |
+| 客户端记录与组内响应按位置对应 | 未提 | 条件写法已给出（`HSRHead.GotAtPiece`、`GotPlaced`），对应结论成立 |
 | 跨端关闭保持本身（`DomKeep`／`DomShould`） | OPEN | 仍 **OPEN**，但缺口收缩为 `HSRHead.GotAtGroup` 一条字节位置条件 |
 | 严格响应归属在 `DomKeep`／`DomShould` 上 | OPEN | 仍 **OPEN**（HS356–HS365） |
 
-## 6. 这些结论说了什么、没说什么
+## 6. 整改：按组内位置对应，而不是按「最后一条」（HS-F157、HS-F158）
+
+`GotAtGroup` 要求同一序号下的**每一条**客户端记录都读自该组最后一条响应。
+客户端的 `K_interim` 同样会往 `c_got` 里写记录，所以一组里既有中间响应又有最终响应时，
+这个条件会要求中间响应与最终响应状态码相同——显然过强。
+原条件与它给出的结论都保留（第 2、4 节用到的是最终响应那一侧），
+这里另给按位置的对应，这才是完整归属要用的。
+
+位置本身不必新造：SD-II 的 `SOResp.Piece` 就是它——一组写出的文本 `w` 里第 `j` 条响应 `r0`，
+它前面中间响应的文本 `p`，它自己的字节 `t`。本文证的是
+`HSRHead.piece_head`：无论服务器用哪一种方式写出（`HFOctets.RspOctets` 两支或 `HFOctets.ByClose`），
+`t` 都以 `r0` 的头部开头（单条一组的情形是 `HSRHead.wrote_single_head`）。
+于是 `HSRHead.GotAtPiece` 与 `got_at_piece_head`：
+客户端在该序号上的每条记录与**它自己那一条**组内响应在版本、状态码、字段语义与 close 声明上一致。
+
+`GotAtGroup` 与 `GotAtPiece` 都只说「存在这样一段字节」，没有说这段字节在运行里的位置。
+`HSRHead.GotPlaced` 把位置一并写进去，四项都保留，沿用 `SOResp.InstAttribR` 的形状：
+组在服务器已写文本里的起点（`HFMulti.GTexts` 给出前面各组的文本 `v0`）、
+响应在组内的起点（`Piece` 的 `p`）、组的文本同时是两侧字节的开头
+（`Begins (v0 ++ w) (s_out s)` 与 `Begins (v0 ++ w) (c_all k)`）、以及客户端读出该记录的那一点。
+`HSRHead.got_placed_piece`、`got_placed_head` 说明它蕴涵上面那条，结论不变。
+**全局的 `GotAtGroup` 不再作为下一轮必须证明的目标**，下一轮要做的是这些位置之间的区间对应。
+
+## 7. 整改：哪些响应算最终响应（HS-F159）
+
+`CloseKeptFinal` 用 `Response.interim` 为假判定「最终」，HF 的 `HFAssoc.is_final` 用的是
+`Response.interim_up`，后者还会把「请求没有提出 Upgrade 时收到的 101」当成可跳过的中间响应。
+两者**只在 101 上不同**：`HSRHead.interim_up_not_101` 给出状态码不是 101 时二者相等，
+`HSRHead.is_final_not_101` 把它写成 `is_final` 的形式。
+本轮涉及的响应是拒绝与连接自身的 408，状态码都不小于 400，
+`HSRHead.interim_high` 与 `refusal_final` 给出两种判定在它们上一致（都判为最终），
+`HSRHead.close_kept_final_hf` 则直接按 HF 的判定重述结论。
+也就是说，这里的「最终」用哪一种读法都一样；101 的差别留给以后真正涉及升级的情形。
+
+## 8. 这些结论说了什么、没说什么
 
 - 头部唯一性**不覆盖正文**。方法在正文边界上起的作用一点没有被削弱，
   `Response.resp_unique` 仍然只对同一方法成立，本文也没有试图推广它。
-- `HSRHead.GotAtGroup` 是一个**条件，不是定理**。本文证的是在它之下关闭保持与头部归属成立，
-  以及服务器那一半（`server_last_head`）无条件成立。
+- `HSRHead.GotAtGroup` 是一个**条件，不是定理**，而且它只说「存在一段满足两侧解析关系的字节」，
+  **没有**把那段字节与 `s_out`、`c_all` 或客户端真实的读点绑在一起（HS-F158）；
+  `GotPlaced` 是把位置写全的版本，本文同样只证了「在它之下结论成立」。
+  本文证的是在这些条件之下关闭保持与头部归属成立，
+  以及服务器那一半（`server_last_head`）无条件成立——而它分解的是已决定的响应文本，
+  不是已经写出的那一段（`server_last_head_sent` 才是后者）。
   客户端那一半——归档时 `c_in k` 的起点正好落在该组最后一条响应的头部——**本文没有证**。
   它需要客户端已读位置与服务器已写位置之间的对应，而这正是 HS353 任务里「避免预设完整 `Framings`」的那一句所指；
   本文把它从一个关于 close 的缺口变成一个关于偏移量的缺口，没有把它填上。
@@ -128,8 +170,8 @@ HS352 把两件事合起来：`HSRHead.ReadAligned` 把「客户端在该序号�
 - 本轮没有研究最弱条件、统一不变量或独立条件的最少数量，也没有为缺失的协议语义另建替代定义，
   更没有改动 HF 的任何定义。
 
-## 7. 检查
+## 9. 检查
 
 - `dune build`：全库通过。
-- `scripts/check-hs.sh`：37 个文件、1634 条直接导入无禁用前缀，闭包内 301 个非 HS 模块都在 `origin/main`，冻结文件未变，本文的 `hs-count` 为 1084。
+- `scripts/check-hs.sh`：37 个文件通过，本文的 `hs-count` 为 1095。
 - `scripts/check-readme-theorems.py` 与 `scripts/entry-docs.py`（`generate`／`reset`／`check-pr`）见 PR 描述。
