@@ -12,6 +12,12 @@
 - [公共声明映射](../evidence/hf/links.tsv)与[切换](../evidence/hf/switch-links.tsv)、[缓存](../evidence/hf/cache-links.tsv)、[HTTP/2](../evidence/hf/h2-links.tsv)、[HTTP/3](../evidence/hf/h3-links.tsv)分表一起验证。每个来源键只能出现一次，同一条目关联的多个声明置于同一行。运行检查可查看已关联和未关联的位置总数。位置可能对应已有旧报告，关联并不表示通过审查。
 - 还须逐节拆出角色、条件、时序、错误作用域及例外，复核外部依赖和旧追溯表。漏标的规范用语或跨行的文本关键词可能逃过扫描。离线检查仅验证清单摘要、键唯一、类别一致和声明存在。声明含义及适用范围由独立审查核实。
 
+### 按来源检查
+
+`python3 scripts/hf-trace.py --report` 分列关键词、勘误和各节的映射数与总数。`--pending` 按原文顺序列出待复核位置。41 个单列位置包括出版信息、目录、作者、致谢、索引、纯要求用语说明及 7541 参考文献。分类仅适用于明列的节，不能隐藏其中的任何关键词或勘误。位置总计仍包括这 41 节。断言 `--require erratum` 已接入 HF 回归。可叠加 `--require keyword` 或 `--require section`。这些检查不评价声明是否充分，也不免除逐节阅读。
+
+[通用合规与勘误](hf-conformance.md)说明已核准更正及保留原规则的理由。各协议补充入口见 [HTTP/1.1](hf-h1-coverage.md)、[HTTP/2](hf-h2-envelope.md)、[HTTP/3](hf-h3-session.md) 和[缓存策略](hf-cache-policy.md)。
+
 ### 复现
 
 运行 `python3 scripts/hf-trace.py` 可离线检查。用以下命令比对原始快照。任一 RFC 或相关勘误记录变动都会导致比对失败。该命令还会重新生成 HPACK 的静态数据，与 HpackTables 逐字节比较，并从 RFC 9204 附录 A 提取 99 项静态表，与 QpackStatic 的索引、名称和值逐项比较。先审阅差异，再用同一命令加 `--write` 更新清单和[摘要](../evidence/hf/sources.sha256)，逐项检查旧映射有无偏移。勘误摘要取排序键后的单条 JSON 记录，其他 RFC 的勘误变化不影响本检查。

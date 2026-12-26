@@ -111,7 +111,24 @@ def linked_rows():
         yield from lines[1:]
 
 
-def validate():
+# Only editorial locations known not to define protocol behavior.
+# Never use this classification for keyword positions or errata.
+BACK_MATTER = {"9110": "cde", "9111": "cde", "9112": "def",
+               "9113": "cde", "9114": "bcd", "9204": "de"}
+
+
+def editorial(key):
+    number, anchor = key.split(":")
+    if number == "7541":
+        return anchor in ("section-1.2", "section-8", "section-8.1", "section-8.2")
+    if anchor in ("section-boilerplate.1", "section-boilerplate.2", "section-toc.1"):
+        return True
+    if number in ("9111", "9112") and anchor == "section-1.1":
+        return True
+    return anchor in {"section-appendix." + c for c in BACK_MATTER[number]}
+
+
+def validate(*, report=False, pending=False, require=()):
     checksum = hashlib.sha256((BASE / "inventory.tsv").read_bytes()).hexdigest()
     if (BASE / "sources.sha256").read_text().splitlines()[-1] != checksum + "  inventory.tsv":
         raise ValueError("inventory differs from source extraction")
@@ -141,6 +158,35 @@ def validate():
             if not re.search(r"^(?:Definition|Theorem|Lemma|Record|Inductive|Example|Fixpoint|Corollary) "
                              + ident + r"\b", src, re.M):
                 raise ValueError("missing declaration " + name)
+    counts = collections.defaultdict(collections.Counter)
+    gaps = []
+    for key, kind in ids.items():
+        if kind == "term":
+            continue
+        family = key.split(":")[0]
+        category = kind.split()[0] if not WORD.fullmatch(kind) else "keyword"
+        if category == "section" and editorial(key):
+            if key in reviewed:
+                raise ValueError("editorial section linked to protocol: " + key)
+            counts[family]["editorial"] += 1
+            continue
+        counts[family][category] += 1
+        if key in reviewed:
+            counts[family][category + "_linked"] += 1
+        else:
+            gaps.append((key, kind, category))
+    if report:
+        print("RFC\tkeywords\terrata\tsections\teditorial")
+        for n in sorted(counts):
+            row = counts[n]
+            print(n, *(f"{row[k + '_linked']}/{row[k]}" for k in
+                       ("keyword", "erratum", "section")), row["editorial"], sep="\t")
+    if pending:
+        for key, kind, _ in gaps:
+            print(key, kind, sep="\t")
+    missed = [key for key, _, category in gaps if category in require]
+    if missed:
+        raise ValueError(f"{len(missed)} required mappings missing, first: {missed[0]}")
     print(dict(totals), "linked:", len(reviewed),
           "unlinked (excluding terminology):", len(ids) - totals["term"] - len(reviewed))
 
@@ -149,6 +195,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", type=Path, help="verify against downloaded originals")
     parser.add_argument("--write", action="store_true", help="refresh after source review")
+    parser.add_argument("--report", action="store_true", help="break down by RFC and source kind")
+    parser.add_argument("--pending", action="store_true", help="list locations needing review")
+    parser.add_argument("--require", action="append", default=[],
+                        choices=["keyword", "erratum", "section"],
+                        help="fail on unlinked non-editorial locations of this kind")
     args = parser.parse_args()
     if args.write and not args.sources:
         parser.error("--write requires --sources")
@@ -160,7 +211,7 @@ def main():
                 path.write_text(data)
             elif path.read_text() != data:
                 parser.error("source drift: " + filename)
-    validate()
+    validate(report=args.report, pending=args.pending, require=args.require)
 
 
 if __name__ == "__main__":

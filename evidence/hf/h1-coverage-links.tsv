@@ -1,0 +1,138 @@
+source	kind	declarations
+9112:section-2.2-2#1	MUST	HFOctets.ReqOctets,HFOctets.RspOctets
+9112:section-2.2-3#1	MAY	HFH1CoverageSyntax.lf_optional,HFOctets.line_cut
+9112:section-2.2-4#1	MUST NOT	HFH1CoverageSyntax.SentLines,HFH1CoverageSyntax.Clean
+9112:section-2.2-4#2	MUST	HFH1CoverageSyntax.CrAction,HFH1CoverageSyntax.cleaned,HFH1CoverageSyntax.bare_never_passes
+9112:section-2.2-5#1	MUST NOT	HFH1CoverageSyntax.RequestBoundary,HFSend.ReqSent
+9112:section-2.2-5#2	MUST	HFH1CoverageSyntax.counted_crlf,HFSend.framing_count
+9112:section-2.2-6#1	SHOULD	HFH1CoverageSyntax.IgnoreBlanks,HFServerRead.blank
+9112:section-2.2-7#1	MUST NOT	HFH1CoverageSyntax.FirstSent
+9112:section-2.2-8#1	MUST	HFH1CoverageSyntax.Prefield,HFH1CoverageSyntax.skipped
+9112:section-2.2-9#1	SHOULD	HFH1CoverageSyntax.BadGrammar,HFServerRead.Refusal
+9112:section-2.3-5#1	MUST	HFH1CoverageSyntax.ForwardVersion,HFVersion.ServerVersion,HFVersion.ClientVersion
+9112:section-2.3-6#1	MAY	HFH1CoverageSyntax.Downgrade
+9112:section-2.3-6#2	SHOULD NOT	HFH1CoverageSyntax.Downgrade,HFH1CoverageSyntax.attribute_exception
+9112:section-3-3#1	MAY	HFH1CoverageWire.request_spaces
+9112:section-3-4#1	SHOULD	HFH1CoverageSyntax.ExcessMethod
+9112:section-3-4#2	MUST	HFH1CoverageSyntax.ExcessTarget,HFLimits.Basis414
+9112:section-3-5#1	RECOMMENDED	HFH1CoverageSyntax.RequestLineRange,HFLimits.LineSupport
+9112:section-3.2-4#1	SHOULD	HFH1CoverageSyntax.BadRequestLine
+9112:section-3.2-4#2	SHOULD NOT	HFH1CoverageSyntax.BadRequestLine
+9112:section-3.2-5#1	MUST	HFH1CoverageWire.HostFrom,HFH1CoverageWire.host_single
+9112:section-3.2-5#2	MUST	HFH1CoverageWire.HostFrom,HFResource.host_port
+9112:section-3.2-5#3	MUST	HFH1CoverageWire.absent_authority
+9112:section-3.2-6#1	MUST	HFH1CoverageWire.host_400,HFServerRead.only_400
+9112:section-3.2.1-3#1	MUST	HFH1CoverageWire.direct,HFTargetUri.Sends
+9112:section-3.2.1-3#2	MUST	HFH1CoverageWire.slash_when_empty
+9112:section-3.2.2-1#1	MUST	HFH1CoverageWire.via_proxy
+9112:section-3.2.2-6#1	MUST	HFH1CoverageWire.HostFrom,HFTargetUri.Sends
+9112:section-3.2.2-7#1	MUST	HFH1CoverageWire.absolute_inbound,HFProxy.host_set
+9112:section-3.2.2-7#2	MUST	HFProxy.host_set_host,HFH1CoverageWire.HostFrom
+9112:section-3.2.2-8#1	MUST	HFH1CoverageWire.absolute_inbound
+9112:section-3.2.2-9#1	MUST	HFH1CoverageWire.absolute_inbound,HFTargetUri.absolute_read
+9112:section-3.2.3-3#1	MUST	HFH1CoverageWire.connect_only
+9112:section-3.2.4-3#1	MUST	HFH1CoverageWire.wide_target
+9112:section-3.2.4-5#1	MUST	HFH1CoverageWire.last_options,HFProxy.next_target
+9112:section-3.3-13#1	MAY	HFH1CoverageSyntax.SafeFallback,HFH1CoverageSyntax.safe_unique,HFTargetUri.named_auth
+9112:section-4-1#1	OPTIONAL	HFH1CoverageSyntax.StatusWire,HFH1CoverageSyntax.absent_reason
+9112:section-4-3#1	MAY	HFH1CoverageWire.status_spaces
+9112:section-4-9#1	SHOULD	HFH1CoverageSyntax.IgnoreReason
+9112:section-4-9#2	MUST	HFH1CoverageSyntax.absent_reason
+9112:section-5.1-2#1	MUST	HFServerRead.space_colon_status
+9112:section-5.1-2#2	MUST	HFH1CoverageSyntax.StripColon,HFH1CoverageSyntax.no_colon_gap
+9112:section-5.2-3#1	MUST NOT	HFH1CoverageSyntax.MayGenerateFold
+9112:section-5.2-4#1	MUST	HFH1CoverageSyntax.OnFold,HFH1CoverageSyntax.Joined
+9112:section-5.2-5#1	MUST	HFH1CoverageSyntax.gateway_alternatives,HFH1CoverageSyntax.space_choices
+9112:section-5.2-6#1	MUST	HFH1CoverageSyntax.mandatory_replace
+9112:section-6.1-4#1	MUST	HFDecode.chunks_decode,HFOctets.ReadsAs
+9112:section-6.1-4#2	MUST NOT	HFSend.once,HFSend.ReqFraming,HFSend.RspFraming
+9112:section-6.1-4#3	MUST	HFH1CoverageTransfer.req_last
+9112:section-6.1-4#4	MUST	HFH1CoverageTransfer.rsp_last,HFOctets.rsp_kind_reads
+9112:section-6.1-8#1	MAY	HFH1CoverageTransfer.Recode
+9112:section-6.1-9#1	MAY	HFH1CoverageTransfer.MetadataCoding
+9112:section-6.1-10#1	MUST NOT	HFSend.RspFraming
+9112:section-6.1-10#2	MUST NOT	HFSend.RspFraming
+9112:section-6.1-11#1	SHOULD	HFH1CoverageTransfer.UnknownCoding
+9112:section-6.1-13#1	MUST NOT	HFH1CoverageTransfer.req_last
+9112:section-6.1-13#2	MUST NOT	HFSend.RspFraming
+9112:section-6.1-15#1	MAY	HFH1CoverageTransfer.MixedRequest,HFH1CoverageTransfer.te_first,HFServerRead.Suspect
+9112:section-6.1-15#2	MUST	HFH1CoverageTransfer.MixedRequest,HFServerRead.suspect_closes
+9112:section-6.1-16#1	MUST	HFH1CoverageTransfer.Faulty10,HFServerRead.faulty_closes,HFClientRead.client_faulty
+9112:section-6.3-2.2#1	MUST	HFH1CoverageTransfer.switch_ignores
+9112:section-6.3-2.3#1	MUST	HFH1CoverageTransfer.MixedForward,HFH1CoverageTransfer.discarded_before_recode
+9112:section-6.3-2.4.3#1	MUST	HFH1CoverageTransfer.BadRequestCoding,HFH1CoverageTransfer.Fatal,HFDuplexEx.te_last_closes
+9112:section-6.3-2.5#1	MUST	HFH1CoverageTransfer.Unrecoverable,HFGiven.Announces,HFH1CoverageTransfer.equal_list_never_fatal
+9112:section-6.3-2.5#2	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFH1CoverageTransfer.fatal_closed
+9112:section-6.3-2.5#3	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFClientRead.broken_told
+9112:section-6.3-2.5#4	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFClientRead.ClientTells
+9112:section-6.3-2.6#1	MUST	HFH1CoverageTransfer.ShortEnd,HFClientRead.incomplete_stops
+9112:section-6.3-3#1	SHOULD	HFSend.framing_close_avoided
+9112:section-6.3-5#1	MAY	HFH1CoverageTransfer.NeedLength,HFH1CoverageTransfer.LengthOption,HFH1CoverageTransfer.not_411_with_length
+9112:section-6.3-6#1	SHOULD	HFSend.ReqFraming
+9112:section-6.3-7#1	MUST	HFSend.ReqSent,HFSend.Puts,HFSend.ReqFraming
+9112:section-6.3-7#2	MUST NOT	HFH1CoverageTransfer.req_last
+9112:section-6.3-8#1	MAY	HFH1CoverageTransfer.AfterLast
+9112:section-6.3-8#2	MUST NOT	HFH1CoverageTransfer.no_extra
+9112:section-7.1-1#1	OPTIONAL	HFDecode.Chunks,HFTrailer.TrailerUse
+9112:section-7.1-4#1	MUST	HFDecode.chunks_decode,HFDecode.decoded_iff
+9112:section-7.1-5#1	MUST	HFH1CoverageTransfer.checked,HFH1CoverageTransfer.exact_size,HFH1CoverageTransfer.refuse_overflow
+9112:section-7.1-6#1	SHOULD	HFH1CoverageTransfer.ParameterError
+9112:section-7.1.1-4#1	MUST	HFH1CoverageTransfer.extension_ignored,HFDecode.size_ext
+9112:section-7.1.2-3#1	MAY	HFTrailer.TrailerUse,HFTrailer.choices_stand
+9112:section-7.1.2-3#2	MUST	HFTrailer.use_keep,HFTrailer.use_discard
+9112:section-7.1.2-3#3	MUST NOT	HFTrailer.not_merged,HFTrailer.may_merge
+9112:section-7.2-3#1	SHOULD	HFH1CoverageTransfer.ParameterError
+9112:section-7.3-2#1	MUST	HFH1CoverageTransfer.registration,HFH1CoverageTransfer.Register
+9112:section-7.3-4#1	MUST NOT	HFH1CoverageTransfer.Register
+9112:section-7.3-5#1	SHOULD NOT	HFH1CoverageTransfer.Register,HFH1CoverageTransfer.capital_q
+9112:section-7.3-6#1	MUST	HFH1CoverageTransfer.Register
+9112:section-7.4-2#1	MUST NOT	HFRequestFields.TeSent,HFRequestFields.TeStrict
+9112:section-7.4-5#1	MAY	HFRequestFields.qvalue,HFRequestFields.TCoding
+9112:section-7.4-8#1	MUST	HFRequestFields.te_for_one_hop
+9112:section-8-1#1	MAY	HFH1CoverageTransfer.EndRequest,HFH1CoverageTransfer.IncompleteRequest,HFServerRead.Refusal
+9112:section-8-2#1	MUST	HFClientRead.ClientTells,HFSend.rsp_cut_recorded
+9112:section-9.2-2#1	MUST	HFClientConn.KInv,HFClientConn.client_waits
+9112:section-9.2-2#2	MUST	HFClientConn.owner_at,HFAssoc.answers_owner
+9112:section-9.2-3#1	MUST NOT	HFAssoc.no_owner,HFClientConn.unasked_not_read
+9112:section-9.2-3#2	SHOULD	HFAssoc.unowned_should
+9112:section-9.3-1#1	SHOULD	HFH1CoverageLifecycle.SupportPersistence
+9112:section-9.3-4#1	MUST	HFPersist.SaysAlways,HFClientConn.KStep
+9112:section-9.3-5#1	MUST	HFH1CoverageLifecycle.ServerSignal,HFServerConn.SStep
+9112:section-9.3-6#1	MAY	HFClientConn.KStep,HFPersist.Persists
+9112:section-9.3-7#1	MUST	HFServerConn.server_reads_on,HFH1CoverageLifecycle.ReuseAfterBody
+9112:section-9.3-7#2	MUST	HFH1CoverageLifecycle.ReuseAfterBody,HFClientConn.KStep
+9112:section-9.3-8#1	MUST NOT	HFPersist.proxy_10_closes
+9112:section-9.3.2-1#1	MAY	HFPipe.PRun,HFClientConn.KStep
+9112:section-9.3.2-1#2	MAY	HFPipe.MayProcess,HFPipe.safe_may
+9112:section-9.3.2-1#3	MUST	HFServerConn.server_reply
+9112:section-9.3.2-2#1	SHOULD	HFPipe.RetryPlan
+9112:section-9.3.2-2#2	MUST NOT	HFPipe.retry_waits,HFPipe.retried_second
+9112:section-9.3.2-3#1	SHOULD NOT	HFPipe.no_pipe_after_unsafe,HFPipe.Pace
+9112:section-9.3.2-4#1	MAY	HFH1CoverageLifecycle.PipelineInbound
+9112:section-9.3.2-4#2	MAY	HFH1CoverageLifecycle.RelayRecovery,HFH1CoverageLifecycle.relay_no_retry
+9112:section-9.3.2-4#3	SHOULD	HFH1CoverageLifecycle.RelayRecovery,HFH1CoverageLifecycle.relay_fallback
+9112:section-9.5-2#1	SHOULD	HFH1CoverageLifecycle.Timeout
+9112:section-9.5-2#2	SHOULD	HFH1CoverageLifecycle.Monitor
+9112:section-9.5-3#1	MAY	HFH1CoverageLifecycle.transport
+9112:section-9.5-4#1	SHOULD	HFH1CoverageLifecycle.Overload
+9112:section-9.5-5#1	SHOULD	HFH1CoverageLifecycle.Sending
+9112:section-9.5-5#2	SHOULD	HFH1CoverageLifecycle.cease
+9112:section-9.6-1#1	SHOULD	HFH1CoverageLifecycle.CloseHint
+9112:section-9.6-5#1	MUST NOT	HFClientConn.close_sent_last,HFH1CoverageLifecycle.ClientAfterClose
+9112:section-9.6-5#2	MUST	HFClientConn.close_sent_closes,HFH1CoverageLifecycle.last_means_shut
+9112:section-9.6-6#1	MUST	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.due_closes
+9112:section-9.6-6#2	SHOULD	HFH1CoverageLifecycle.CloseHint
+9112:section-9.6-6#3	MUST NOT	HFServerConn.request_halts
+9112:section-9.6-7#1	MUST	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.close_said_closes
+9112:section-9.6-7#2	MUST NOT	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.server_shut
+9112:section-9.6-8#1	MUST	HFClientConn.close_got_shut,HFClientConn.closed_ends
+9112:section-9.6-8#2	SHOULD NOT	HFH1CoverageLifecycle.PendingAfterClose
+9112:section-9.7-2#1	MUST	HFH1CoverageLifecycle.HttpOverTls,HFH1CoverageLifecycle.tls_only
+9112:section-9.8-4#1	SHOULD	HFH1CoverageLifecycle.CompleteAtEnd,HFH1CoverageLifecycle.full_count
+9112:section-9.8-7#1	SHOULD	HFH1CoverageLifecycle.GracefulRecovery,HFH1CoverageLifecycle.tls_fin,HFClientRead.byclose_lost
+9112:section-9.8-8#1	MUST	HFH1CoverageLifecycle.ClientShutdown,HFH1CoverageLifecycle.client_alert
+9112:section-9.8-8#2	MAY	HFH1CoverageLifecycle.ClientShutdown,HFH1CoverageLifecycle.quick_shutdown
+9112:section-9.8-9#1	SHOULD	HFH1CoverageLifecycle.Prepared
+9112:section-9.8-10#1	MUST	HFH1CoverageLifecycle.ServerShutdown,HFH1CoverageLifecycle.server_attempt
+9112:section-9.8-10#2	MAY	HFH1CoverageLifecycle.quick_shutdown
+9112:section-10.1-1#1	MUST	HFH1CoverageSyntax.mandatory_replace,HFH1CoverageSyntax.Joined

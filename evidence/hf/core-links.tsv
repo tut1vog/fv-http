@@ -1,0 +1,114 @@
+source	kind	declarations
+9110:section-2	section	HFConformance.generates,HFConformance.respond
+9110:section-2.1	section	HFSyntax.Send,HFSyntax.Recv
+9110:section-2.2	section	HFConformance.wrong_role,HFConformance.scoped
+9110:section-2.2-5#1	MUST NOT	HFConformance.generates
+9110:section-2.2-5#2	MUST NOT	HFConformance.wrong_role
+9110:section-2.2-7#1	MAY	HFConformance.scoped
+9110:section-2.3	section	HFConformance.self_support
+9110:section-2.3-1#1	SHOULD	HFConformance.defensive
+9110:section-2.3-3#1	MUST	HFConformance.self_support,HFConformance.bound_exact
+9110:section-2.4	section	HFConformance.respond
+9110:section-2.4-1#1	MUST	HFConformance.respond
+9110:section-2.4-2#1	MAY	HFConformance.optional_recovery,HFConformance.specific_error
+9110:section-2.5	section	HFVersion.ReadAs
+9110:section-3.3	section	HFRoles.ServerOf,HFConformance.connection_inference
+9110:section-3.3-5#1	MUST NOT	HFConformance.connection_inference,HFConformance.separate_requests
+9110:section-3.4	section	HFMessage.message
+9110:section-3.7	section	HFRole.Inter,HFRole.Tunnel
+9110:section-3.8	section	HFConformance.cache_use
+9110:section-3.8-1#1	MAY	HFConformance.cache_use,HFConformance.cache_optional
+9110:section-4	section	HFUri.uref
+9110:section-4.1	section	HFUri.parse_ref,HFField.UriSupport
+9110:section-4.1-5#1	RECOMMENDED	HFField.UriSupport
+9110:section-4.2	section	HFResource.HttpUri
+9110:section-4.2.1	section	HFResource.port_of_scheme,HFResource.HttpUri
+9110:section-4.2.1-4#1	MUST NOT	HFResource.HttpUri
+9110:section-4.2.1-4#2	MUST	HFResource.http_uri_ok_iff,HFAuthority.Usable
+9110:section-4.2.2	section	HFResource.HttpUri,HFAuthority.never_in_clear
+9110:section-4.2.2-4#1	MUST NOT	HFResource.HttpUri
+9110:section-4.2.2-4#2	MUST	HFResource.http_uri_ok_iff,HFAuthority.Usable
+9110:section-4.2.2-6#1	MUST	HFAuthority.never_in_clear
+9110:section-4.2.3	section	HFOrigin.Equivalent,HFOrigin.canonical_ident
+9110:section-4.2.3-7#1	MAY	HFOrigin.canonical_ident
+9110:section-4.2.3-7#2	SHOULD NOT	HFConformance.identifies,HFConformance.normalized_resource
+9110:section-4.2.4	section	HFField.ref_clean
+9110:section-4.2.4-3#1	MUST NOT	HFField.CleanRefs,HFResource.HttpUri
+9110:section-4.2.4-4#1	SHOULD	HFAuthority.Usable
+9110:section-4.2.5	section	HFUri.redirect_fragment,HFStatus.uri_reference
+9110:section-4.3	section	HFAuthority.Authoritative
+9110:section-4.3.1	section	HFOrigin.origin_of
+9110:section-4.3.2	section	HFAuthority.http_is_the_listener
+9110:section-4.3.2-3#1	MAY	HFAuthority.http_is_the_listener
+9110:section-4.3.3	section	HFAuthority.https_needs_certificate
+9110:section-4.3.3-7#1	MAY	HFAuthority.Located,HFAuthority.Authoritative
+9110:section-4.3.4	section	HFAuthority.CertStep,HFAuthority.AutoOk
+9110:section-4.3.4-1#1	MUST	HFAuthority.MaySend,HFAuthority.Acceptable
+9110:section-4.3.4-2#1	MUST	HFAuthority.Verified
+9110:section-4.3.4-2#2	MUST	HFAuthority.ref_identity
+9110:section-4.3.4-3#1	MUST NOT	HFErrata.identity_kinds
+9110:section-4.3.4-6#1	MUST	HFAuthority.user_must_confirm
+9110:section-4.3.4-6#2	MUST	HFAuthority.CertStep
+9110:section-4.3.4-6#3	SHOULD	HFAuthority.CertStep
+9110:section-4.3.4-6#4	MAY	HFAuthority.set_check
+9110:section-4.3.4-6#5	MUST	HFAuthority.can_enable
+9110:section-4.3.5	section	HFAuthority.ip_id_length,HFAuthority.future_not_verified
+9110:section-16	section	HFRegistry.review
+9110:section-16.1	section	HFRegistry.method_ok
+9110:section-16.1.1	section	HFRegistry.method_entry
+9110:section-16.1.1-2#1	MUST	HFRegistry.method_entry
+9110:section-16.2	section	HFRegistry.status_ok
+9110:section-16.2.1	section	HFRegistry.status_entry
+9110:section-16.2.1-2#1	MUST	HFRegistry.status_entry
+9110:section-16.3	section	HFRegistry.field_entry
+9110:section-16.3.1	section	HFRegistry.field_ok
+9110:section-16.3.1-6.2#1	MUST	HFRegistry.field_ok
+9110:section-16.3.1-6.2#2	SHOULD	HFRegistry.registration_name,HFRegistry.field_ok
+9110:section-16.3.2.1	section	HFRegistry.design
+9110:section-16.3.2.1-3#1	SHOULD	HFRegistry.design_name,HFRegistry.design
+9110:section-16.3.2.1-3#2	SHOULD	HFRegistry.design
+9110:section-16.4	section	HFRegistry.auth_ok
+9110:section-16.4.1	section	HFRegistry.auth_entry
+9110:section-16.4.1-2#1	MUST	HFRegistry.auth_entry
+9110:section-16.4.2	section	HFRegistry.independent,HFRegistry.reserved
+9110:section-16.4.2-2.1.1#1	MUST	HFRegistry.independent,HFRegistry.same_input
+9110:section-16.4.2-2.2.1#1	MUST NOT	HFRegistry.reserved,HFRegistry.mixed_case
+9110:section-16.5	section	HFRegistry.range_unit
+9110:section-16.5.1	section	HFRegistry.named_entry
+9110:section-16.5.1-2#1	MUST	HFRegistry.named_entry,HFRegistry.range_unit
+9110:section-16.6	section	HFRegistry.coding
+9110:section-16.6.1	section	HFRegistry.overlap
+9110:section-16.6.1-2#1	MUST	HFRegistry.named_entry,HFRegistry.coding
+9110:section-16.6.1-4#1	MUST NOT	HFRegistry.overlap
+9110:section-16.6.1-5#1	MUST	HFRegistry.coding,HFRegistry.review
+9110:section-16.7	section	HFRegistry.record_change,HFRegistry.never_reused
+9110:section-16.7-4.3#1	MUST	HFRegistry.upgrade_ok
+9110:section-16.7-4.4#1	MUST	HFRegistry.upgrade_ok
+9110:section-16.7-4.5#1	MAY	HFRegistry.upgrade
+9110:section-16.7-4.6#1	SHOULD	HFRegistry.upgrade_ok
+9110:section-16.7-4.7#1	MAY	HFRegistry.record_change,HFRegistry.retained
+9110:section-16.7-4.8#1	MAY	HFRegistry.reassigned,HFRegistry.record_change
+9110:EID7105	erratum Verified Editorial B.1.	HFErrata.identity_kinds
+9110:EID7107	erratum Rejected Technical 6.5.1	HFTrailer.not_merged
+9110:EID7109	erratum Verified Editorial 15.4.9	HFErrata.permanent
+9110:EID7138	erratum Verified Technical 12.5.1	HFErrata.accept_level,HFAccept.rfc_table
+9110:EID7306	erratum Verified Technical 14.1.1	HFErrata.extension_ows,HFErrata.byte_ranges_ows
+9110:EID7419	erratum Verified Technical 8.3.2	HFErrata.independent_dimensions,HFNegotiate.charset_of
+9110:EID7530	erratum Rejected Editorial 15.5.2.	HFStatus.Holds,HFStatus.ErrorFields
+9110:EID7599	erratum Rejected Technical 6.4.1	HFErrata.reset_no_content,HFStatus.Framed
+9110:EID7870	erratum Rejected Technical 8.6	HFLengthPolicy.forward_value
+9110:EID8138	erratum Rejected Technical 15.4	HFAgent.Intervenes
+9110:EID8268	erratum Verified Editorial B.2	HFTargetUri.target_of
+9110:EID8459	erratum Rejected Technical 15	HFStatus.recv_class,HFStatus.interpret
+9110:EID9162	erratum Rejected Technical 5.2	HFField.combined_elems
+9110:EID9164	erratum Rejected Editorial Appendix A	HFSyntax.Send,HFSyntax.Recv
+9114:EID7238	erratum Rejected Technical 4.2.2	HFH3Fields.peer_advice,HFH3SessionPolicy.advisory_only
+9204:EID7277	erratum Held for Document Update Technical Appendix A	HFErrata.unchanged_indices
+9114:EID8190	erratum Rejected Technical 7.2.6	HFGoaway.push_not_stream,HFGoaway.kind_ok
+9114:EID8999	erratum Reported Technical 7.2.4	HFH3ControlSettings.no_prohibited,HFH3ControlSettings.unknown_ignored
+9114:EID9176	erratum Held for Document Update Technical 4.3.1	HFErrata.options_query,HFTranslateTarget.path_for
+9112:EID7214	erratum Rejected Technical 1.2	HFErrata.hex_casing
+9112:EID7633	erratum Rejected Technical 2.2	HFDecode.Chunks,HFH1CoverageSyntax.lf_optional
+9112:EID7744	erratum Verified Editorial 1.2	HFErrata.obs_boundaries
+9112:EID8284	erratum Verified Editorial C.3	HFErrata.absolute_priority,HFTargetUri.target_of
+9112:EID9284	erratum Rejected Technical 3.3	HFErrata.missing_host,HFH1CoverageWire.HostFrom

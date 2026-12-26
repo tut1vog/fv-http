@@ -33,7 +33,7 @@ Definition read1 (x : ctx) (v : bytes) : reading :=
   | RInvalid => RdInvalid
   | ROther =>
       match split_first x3d v with
-      | Some (u, s) => match x_other x (lower u) s with
+      | Some (u, s) => match x_other x (lower u) (ltrim s) with
                        | UUnknown => RdUnknown | UInvalid => RdInvalid | UUnsupported => RdOther end
       | None => RdInvalid
       end
@@ -353,7 +353,7 @@ Qed.
 Lemma reading_valid x v l : read1 x v = RdBytes l -> parse_ranges v = RBytes l.
 Proof.
   unfold read1. destruct (parse_ranges v) as [k| |]; [congruence| |discriminate].
-  destruct (split_first x3d v) as [[u s]|]; [|discriminate]. destruct (x_other x (lower u) s); discriminate.
+  destruct (split_first x3d v) as [[u s]|]; [|discriminate]. destruct (x_other x (lower u) (ltrim s)); discriminate.
 Qed.
 
 (** [Range.resolve] selects exactly the bytes of the RFC's definition. *)

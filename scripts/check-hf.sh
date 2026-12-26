@@ -17,7 +17,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Parameter|Conjecture)\b' theories/HF*
   exit 1
 fi
 
-python3 scripts/hf-trace.py
+python3 scripts/hf-trace.py --require erratum
 python3 scripts/hf-imports.py --self-test
 python3 scripts/hf-imports.py
 

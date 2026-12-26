@@ -39,6 +39,13 @@ class Trace(unittest.TestCase):
             digest = hashlib.sha256(index.read_bytes()).hexdigest()
             (base / "sources.sha256").write_text(digest + "  inventory.tsv\n")
             with patch.dict(validate.__globals__, BASE=base):
+                links.write_text(header)
+                validate(require=["erratum"])
+                with self.assertRaisesRegex(ValueError, "required mappings missing"):
+                    validate(require=["keyword"])
+                self.assertTrue(TRACE["editorial"]("9111:section-appendix.c"))
+                self.assertFalse(TRACE["editorial"]("9111:section-appendix.a"))
+                self.assertFalse(TRACE["editorial"]("9111:section-1.1-1#1"))
                 for bad in (row + row, row.replace("MUST", "MAY"),
                             row.replace("storage", "unknown_declaration")):
                     links.write_text(header + bad)

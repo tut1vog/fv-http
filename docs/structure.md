@@ -250,6 +250,9 @@
 | `theories/HFHpack*.v`、`theories/HFQpack*.v` | [HPACK](hf-hpack.md) 与 [QPACK](hf-qpack.md) |
 | `theories/HFH2State*.v`、`theories/HFH2Envelope*.v` | [HTTP/2 流状态](hf-h2-state.md)与[帧约束](hf-h2-envelope.md) |
 | `theories/HFCacheValidate*.v` | [缓存再验证](hf-cache-validate.md) |
+| `theories/HFConformance.v`、`theories/HFRegistry.v`、`theories/HFErrata.v` | [通用合规与勘误](hf-conformance.md) |
+| `theories/HFH1Coverage*.v`、`theories/HFH3Session*.v` | [HTTP/1.1](hf-h1-coverage.md)和[HTTP/3 会话](hf-h3-session.md) |
+| `theories/HFCachePolicy*.v` | [缓存策略](hf-cache-policy.md) |
 | `theories/HFCacheAge*.v`、`docs/hf-cache-age.md` | [缓存年龄与新鲜度](hf-cache-age.md) |
 | `theories/HFInterleave.v` | HTTP/1.1 中间节点两条持久连接的交错与来源追溯（[HF-III-H2](hf-iii-h2-v1.md)） |
 | `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |
