@@ -1,12 +1,13 @@
 <!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSJoint HSJudge HSKeep HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStrong HSTail HSTimeout HSTrack HSTrip = 1228 -->
 
-# HTTP 标准安全性 HS-IV-R（第六批）：三条反例都不在冻结域里
+# HTTP 标准安全性 HS-IV-R（第六批）：三条反例都不在 DomKeep 与 DomShould 内
 
 机证在 `theories/HSJudge.v`（HS381–HS385）。没有新增执行域。
 
 冻结的三个域里，`HSFixed.DomFree` 已判 NO，`HSFixed.DomKeep` 与 `HSFixed.DomShould`
 一直标着 OPEN。这一批不去猜那两个判定，而是去查**已知的反例分别在哪里**。
-答案是：三条都不在 `DomKeep` 里，而且**各自被域的一个不同条件挡住**。
+答案是：三条都不在 `DomKeep`（因而也不在 `DomShould`）里，而且**各自被域的一个不同条件挡住**。
+注意 HS274 的那条**仍然属于 `DomFree`**——那正是 `DomFree` 判 NO 的根据。
 
 | 已知反例 | 被哪个条件排除 |
 | --- | --- |
