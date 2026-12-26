@@ -119,6 +119,10 @@ BACK_MATTER = {"9110": "cde", "9111": "cde", "9112": "def",
 
 def editorial(key):
     number, anchor = key.split(":")
+    if number == "9114" and anchor == "section-2.1":
+        return True  # Document organization
+    if number == "9110" and anchor in ("section-1.1", "section-1.2", "section-1.4"):
+        return True  # Purpose, history and list of superseded documents
     if number == "7541":
         return anchor in ("section-1.2", "section-8", "section-8.1", "section-8.2")
     if anchor in ("section-boilerplate.1", "section-boilerplate.2", "section-toc.1"):
@@ -145,6 +149,8 @@ def validate(*, report=False, pending=False, require=()):
             raise ValueError(kind)
         totals[category] += 1
     reviewed = set()
+    declarations = set()
+    sources = {}
     for line in linked_rows():
         key, expected, names = line.split("\t")
         if key in reviewed or ids.get(key) != expected or expected == "term":
@@ -154,7 +160,10 @@ def validate(*, report=False, pending=False, require=()):
             module, ident = name.split(".")
             if not re.fullmatch(r"HF\w+", module) or not re.fullmatch(r"\w+", ident):
                 raise ValueError(name)
-            src = (ROOT / "theories" / (module + ".v")).read_text()
+            if module not in sources:
+                sources[module] = (ROOT / "theories" / (module + ".v")).read_text()
+            src = sources[module]
+            declarations.add(name)
             if not re.search(r"^(?:Definition|Theorem|Lemma|Record|Inductive|Example|Fixpoint|Corollary) "
                              + ident + r"\b", src, re.M):
                 raise ValueError("missing declaration " + name)
@@ -188,7 +197,15 @@ def validate(*, report=False, pending=False, require=()):
     if missed:
         raise ValueError(f"{len(missed)} required mappings missing, first: {missed[0]}")
     print(dict(totals), "linked:", len(reviewed),
-          "unlinked (excluding terminology):", len(ids) - totals["term"] - len(reviewed))
+          "editorial:", sum(c["editorial"] for c in counts.values()),
+          "pending:", len(gaps))
+    return declarations
+
+
+def rocq_file(declarations):
+    modules = sorted({n.split(".")[0] for n in declarations})
+    return ("From FvHttp Require " + " ".join(modules) + ".\n" +
+            "".join(f"Check {name}.\n" for name in sorted(declarations)))
 
 
 def main():
@@ -200,6 +217,7 @@ def main():
     parser.add_argument("--require", action="append", default=[],
                         choices=["keyword", "erratum", "section"],
                         help="fail on unlinked non-editorial locations of this kind")
+    parser.add_argument("--rocq", type=Path, help="write type checks for referenced declarations")
     args = parser.parse_args()
     if args.write and not args.sources:
         parser.error("--write requires --sources")
@@ -211,7 +229,10 @@ def main():
                 path.write_text(data)
             elif path.read_text() != data:
                 parser.error("source drift: " + filename)
-    validate(report=args.report, pending=args.pending, require=args.require)
+    declarations = validate(report=args.report, pending=args.pending, require=args.require)
+    if args.rocq:
+        with args.rocq.open("x") as output:
+            output.write(rocq_file(declarations))
 
 
 if __name__ == "__main__":

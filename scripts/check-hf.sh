@@ -17,12 +17,14 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Parameter|Conjecture)\b' theories/HF*
   exit 1
 fi
 
-python3 scripts/hf-trace.py --require erratum --require keyword
+tmp=$(mktemp -d)
+python3 scripts/hf-trace.py --require erratum --require keyword --require section --rocq "$tmp/CheckTrace.v"
 python3 scripts/hf-imports.py --self-test
 python3 scripts/hf-imports.py
 
 dune build $(for f in theories/HF*.v; do echo "./${f%.v}.vo"; done)
-tmp=$(mktemp -d)
+rocq c -R _build/default/theories FvHttp "$tmp/CheckTrace.v" > "$tmp/CheckTrace.log"
+echo "hf-trace: $(grep -c '^Check ' "$tmp/CheckTrace.v") linked declarations checked by Rocq"
 {
   echo "From FvHttp Require $(for f in theories/HF*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
   for f in theories/HF*.v; do

@@ -29,3 +29,9 @@
 | 9114 与 9204 | 7238 与 8190 被拒绝，限制仍逐跳适用，发往服务器的 GOAWAY 使用推送 ID。8999 处于报告状态，已禁止的 SETTINGS 编号先走专门错误规则。9176 与 9113 的 9175 待更新，OPTIONS 仅在无路径也无查询时映射到星号。7277 待更新，保留 QPACK 表 73 的 FALSE 和 74 的 TRUE。 |
 
 其余勘误见[缓存策略](hf-cache-policy.md)、[再验证](hf-cache-validate.md)、[HTTP/2](hf-h2.md)、[HTTP/3](hf-h3.md)、[会话](hf-h3-session.md)、[HPACK](hf-hpack.md) 和 [QPACK](hf-qpack.md)。来源位置全部可定位仍不足以判定 HF-L2 或 HF-L3。
+
+## 实现建议和部署边界
+
+[HFExtension](../theories/HFExtension.v) 给出 [RFC 9110 §16](https://www.rfc-editor.org/rfc/rfc9110.html#section-16) 给扩展作者的设计检查。新方法需要说明请求内容、缓存、条件及部分响应。字段设计可检查编码回读和合并后解释是否相同。扩展范围单位应说明表示编码和中继对位置的影响。内容编码宜从数据本身恢复参数。coding_table 和 ranges 区分保留值、别名和正式项。登记和设计建议均不把不认识的扩展自动变为协议错误。
+
+[HFPrivacy](../theories/HFPrivacy.v) 把 [§17](https://www.rfc-editor.org/rfc/rfc9110.html#section-17) 讨论的若干部署选择写成可核查的接口。路径映射在完成平台解析后核对对象许可。传给下游解释器或日志的值依赖目标语法正确转义。字段名映射要考虑不同拼写映射到同一环境变量的情形。日志保留期、向应用暴露的字段和凭据复用信任由部署决定。含敏感片段的来源可通过显式空片段阻止跨站重定向继承。隐私模式变化可清空缓存。不能仅凭一条 HTTP 消息推出这些平台约束均已执行，也不能将这些选择提升为所有 HTTP 收件人的强制拒绝规则。

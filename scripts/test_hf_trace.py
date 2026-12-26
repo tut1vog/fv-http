@@ -26,6 +26,14 @@ class Trace(unittest.TestCase):
             ("section-2.1", "section"), ("2.1-L3#1", "MUST NOT"),
             ("2.1-L3#2", "MAY"), ("section-A", "section")])
 
+    def test_rocq_project(self):
+        checks = TRACE["rocq_file"]({"HFWebTarget.syntax", "HFWebTarget.pathless",
+                                     "HFCacheStorage.storage"})
+        self.assertEqual(checks.splitlines(), [
+            "From FvHttp Require HFCacheStorage HFWebTarget.",
+            "Check HFCacheStorage.storage.", "Check HFWebTarget.pathless.",
+            "Check HFWebTarget.syntax."])
+
     def test_source_and_link_failures(self):
         validate = TRACE["validate"]
         with tempfile.TemporaryDirectory() as tmp:
