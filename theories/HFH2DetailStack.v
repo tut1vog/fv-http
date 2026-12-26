@@ -37,6 +37,7 @@ Definition finished := write client_side 1 Closed.
 Lemma sent_headers :
   transition Client defaults blank Local 1 (Headers true) client_side.
 Proof.
+  split; [|intros intermediate ht _; exact I].
   apply (Take _ _ _ _ _ _ HalfLocal); [reflexivity| |].
   - split; [unfold in_range; lia|]. intros _.
     split; [split; [unfold in_range; lia|reflexivity]|]. intros j I. contradiction.
@@ -45,6 +46,7 @@ Qed.
 Lemma final_headers :
   transition Client defaults client_side Remote 1 (Headers true) finished.
 Proof.
+  split; [|intros intermediate ht _; exact I].
   apply (Take _ _ _ _ _ _ Closed); [reflexivity| |].
   - split; [unfold in_range; lia|discriminate].
   - intros _. exact I.

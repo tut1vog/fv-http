@@ -14,9 +14,9 @@ source	kind	declarations
 9113:section-4.3	section	HFH2Frames.run,HFH2DetailWire.decode_space,HFHpack.connection_fault
 9113:section-4.3.1	section	HFH2DetailFlow.carry_across_streams,HFH2DetailFlow.directions_independent,HFHpack.required_shrink
 9113:section-5	section	HFH2State.transition,HFH2State.history,HFH2Frames.project
-9113:section-5.1	section	HFH2State.advance,HFH2State.closed_terminal,HFH2StateErrors.late
+9113:section-5.1	section	HFH2State.advance,HFH2State.closed_terminal,HFH2StateErrors.late,HFH2State.activation,HFH2AuditSession.no_reopen_after_reset
 9113:section-5.1.1	section	HFH2State.owner,HFH2State.proper,HFH2State.next_id,HFH2State.skipped
-9113:section-5.1.2	section	HFH2State.space,HFH2State.count_for,HFH2State.no_over_limit
+9113:section-5.1.2	section	HFH2State.space,HFH2State.count_for,HFH2State.no_over_limit,HFH2Audit.instant_overflow,HFH2AuditEx.instant_close,HFH2AuditEx.slot_available
 9113:section-5.2	section	HFH2StateFlow.windows,HFH2StateFlow.may_send
 9113:section-5.2.1	section	HFH2StateFlow.both_charged,HFH2StateFlow.separate_stream
 9113:section-5.2.2	section	HFH2StateFlow.read_now,HFH2DetailFlow.replenish
@@ -48,7 +48,7 @@ source	kind	declarations
 9113:section-6.10	section	HFH2Frames.contiguous,HFH2Frames.fragmented
 9113:section-7	section	HFH2EnvelopeSignals.registry,HFH2DetailCodes.indicates,HFH2DetailCodes.ReasonRead
 9113:section-8	section	HFH2Message.exchange,HFH2DetailWire.request_and_response
-9113:section-8.1	section	HFH2Message.request,HFH2Message.response,HFH2Message.closing,HFH2Message.finish
+9113:section-8.1	section	HFH2Message.request,HFH2Message.response,HFH2Message.closing,HFH2Message.finish,HFH2AuditSession.session_exchange,HFH2AuditSession.associated
 9113:section-8.1.1	section	HFH2Message.malformed_request,HFH2Message.malformed_response,HFH2Message.reaction
 9113:section-8.2	section	HFH2Fields.valid,HFH2Fields.send
 9113:section-8.2.1	section	HFH2Fields.minimal,HFH2Fields.generic,HFH2Fields.cannot_waive

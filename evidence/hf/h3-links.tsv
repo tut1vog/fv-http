@@ -1,5 +1,5 @@
 source	kind	declarations
-9114:section-4.1	section	HFH3Lifecycle.exchange,HFH3Frames.scan,HFH3Examples.paired_exchange
+9114:section-4.1	section	HFH3Lifecycle.exchange,HFH3Frames.scan,HFH3Examples.paired_exchange,HFH3Audit.paired,HFH3Audit.same_carrier,HFH3Audit.one_response
 9114:section-4.1-1#1	MUST	HFH3Lifecycle.exchange,HFH3Lifecycle.exchange_method,HFH3Frames.single_request,HFH3Frames.second_request
 9114:section-4.1-3#1	MUST	HFH3Frames.second_message,HFH3Frames.second_request,HFH3Frames.second_response
 9114:section-4.1-7#1	MUST	HFH3Lifecycle.detected,HFH3Lifecycle.after_trailer_error,HFH3Frames.no_data_before_headers
@@ -97,7 +97,7 @@ source	kind	declarations
 9114:section-6.1-2#1	SHOULD	HFH3Control.transport_bidi
 9114:section-6.1-2#2	SHOULD	HFH3Control.transport_bidi
 9114:section-6.1-3#1	MUST	HFH3Control.bidirectional
-9114:section-6.2	section	HFH3Transport.first_uni,HFH3Transport.recorded,HFH3Transport.stream_classes,HFH3Control.read_type,HFH3Control.classify
+9114:section-6.2	section	HFH3Transport.first_uni,HFH3Transport.recorded,HFH3Transport.stream_classes,HFH3Control.read_type,HFH3Control.classify,HFH3Audit.critical_lost,HFH3Audit.push_distinct
 9114:section-6.2-5#1	MUST	HFH3Control.three_required
 9114:section-6.2-5#2	SHOULD	HFH3Control.transport_uni
 9114:section-6.2-6#1	SHOULD	HFH3Control.critical_first

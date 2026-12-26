@@ -24,12 +24,16 @@ Inductive unexpected who v b i op : fault -> Prop :=
 | OverLimit t why :
     advance who (view b i) Remote op = Some t -> identifier who Remote b i t ->
     ~ space v b i t -> (why = ProtocolError \/ why = Refused) ->
+    unexpected who v b i op (Stream,why)
+| OpeningLimit t why :
+    advance who (view b i) Remote op = Some t -> identifier who Remote b i t ->
+    ~ activation who v b Remote i op -> (why = ProtocolError \/ why = Refused) ->
     unexpected who v b i op (Stream,why).
 
 Theorem no_step_on_error who v b i op f :
   unexpected who v b i op f -> forall next, ~ transition who v b Remote i op next.
 Proof.
-  intros E next T. inversion T as [t A I S]; subst.
+  intros E next [T P]. inversion T as [t A I S]; subst.
   inversion E; subst; congruence.
 Qed.
 

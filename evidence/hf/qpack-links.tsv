@@ -12,7 +12,7 @@ source	kind	declarations
 9204:section-2.1.3	section	HFQpackState.enough_credit
 9204:section-2.1.3-4#1	SHOULD NOT	HFQpackState.enough_credit
 9204:section-2.1.4	section	HFQpackState.respond,HFQpackDecode.signal_known
-9204:section-2.2	section	HFQpackSection.decode_section,HFQpackBridge.deliver_fields
+9204:section-2.2	section	HFQpackSection.decode_section,HFQpackBridge.deliver_fields,HFH3Audit.promise_ack,HFH3Audit.blocked_head,HFH3Audit.no_blocked_completion
 9204:section-2.2-2#1	MUST	HFQpackSection.preserves_order,HFQpackWire.wire_order
 9204:section-2.2.1	section	HFQpackState.stream_ready,HFQpackBridge.references_processed
 9204:section-2.2.1-2#1	SHOULD	HFQpackDecode.retain_window

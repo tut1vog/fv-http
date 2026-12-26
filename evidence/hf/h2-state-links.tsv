@@ -17,8 +17,8 @@ source	kind	declarations
 9113:section-5.1.1-1#2	MUST	HFH2State.even_server
 9113:section-5.1.1-2#1	MUST	HFH2State.next_id,HFH2State.larger,HFH2State.skipped,HFH2State.history_unique
 9113:section-5.1.1-2#2	MUST	HFH2StateErrors.unexpected,HFH2StateErrors.no_step_on_error
-9113:section-5.1.2-3#1	MUST NOT	HFH2State.no_over_limit
-9113:section-5.1.2-3#2	MUST	HFH2StateErrors.over_limit_choice,HFH2StateEx.cannot_activate
+9113:section-5.1.2-3#1	MUST NOT	HFH2State.no_over_limit,HFH2Audit.opening_limit
+9113:section-5.1.2-3#2	MUST	HFH2StateErrors.over_limit_choice,HFH2StateEx.cannot_activate,HFH2Audit.instant_overflow
 9113:section-5.2.1-2.3#1	MAY	HFH2StateFlow.arbitrary_credit
 9113:section-5.2.1-2.3#2	MUST	HFH2StateFlow.sender_observes,HFH2StateFlow.both_charged
 9113:section-5.2.2-4#1	MUST	HFH2StateFlow.read_now

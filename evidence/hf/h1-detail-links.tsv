@@ -7,7 +7,7 @@ source	kind	declarations
 9112:section-2.3	section	HFVersion.ClientVersion,HFVersion.ServerVersion,HFH1CoverageSyntax.ForwardVersion,HFH1CoverageSyntax.Downgrade
 9112:section-3	section	HFH1DetailEnvelope.start,HFH1CoverageWire.request_spaces,HFH1CoverageSyntax.BadRequestLine,HFH1CoverageSyntax.RequestLineRange
 9112:section-3.1	section	HFH1DetailEnvelope.same_method,HFH1DetailEnvelope.case_distinction,HFMethod.classify
-9112:section-3.2	section	HFTargetUri.form_of,HFTargetUri.form_rule,HFH1CoverageWire.HostFrom,HFH1CoverageWire.host_400
+9112:section-3.2	section	HFTargetUri.form_of,HFTargetUri.form_rule,HFH1CoverageWire.HostFrom,HFH1CoverageWire.host_400,HFIngressChecked.detects,HFIngressChecked.mandatory,HFIngressCheckedEx.first_refusal
 9112:section-3.2.1	section	HFH1CoverageWire.direct,HFH1CoverageWire.slash_when_empty,HFTargetUri.origin_slash
 9112:section-3.2.2	section	HFH1CoverageWire.via_proxy,HFH1CoverageWire.absolute_inbound,HFProxy.host_set
 9112:section-3.2.3	section	HFH1CoverageWire.ConnectTarget,HFH1CoverageWire.connect_only
@@ -20,7 +20,7 @@ source	kind	declarations
 9112:section-6	section	HFH1Detail.method_independent,HFH1Detail.decoded_method,HFH1Detail.chunked_consumes,HFOctets.rsp_kind,HFIngress.common,HFIngress.completed_connect
 9112:section-6.1	section	HFSend.ReqFraming,HFSend.RspFraming,HFH1CoverageTransfer.MixedRequest,HFH1CoverageTransfer.MixedForward
 9112:section-6.2	section	HFLengthPolicy.exclusive,HFLengthPolicy.forward_value
-9112:section-6.3	section	HFH1Detail.request_kind,HFH1Detail.FramedRequest,HFOctets.rsp_kind,HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.AfterLast,HFIngress.boundaries,HFIngressRun.same_boundary,HFIngressDecision.decision,HFIngressDecision.read_safe,HFIngressTotal.body_failed,HFIngressSwitchEx.no_cut_at_head
+9112:section-6.3	section	HFH1Detail.request_kind,HFH1Detail.FramedRequest,HFOctets.rsp_kind,HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.AfterLast,HFIngress.boundaries,HFIngressRun.same_boundary,HFIngressDecision.decision,HFIngressDecision.read_safe,HFIngressTotal.body_failed,HFIngressSwitchEx.no_cut_at_head,HFIngressReview.framing_error,HFIngressChecked.total
 9112:section-7	section	HFH1DetailTransfer.coding_table,HFH1DetailTransfer.lookup,HFH1CoverageTransfer.Recode
 9112:section-7.1	section	HFDecode.Decodes,HFDecode.Chunks,HFDecode.decoded_iff,HFH1DetailTransfer.dechunk
 9112:section-7.1.1	section	HFDecode.size_ext,HFH1CoverageTransfer.extension_ignored
@@ -33,7 +33,7 @@ source	kind	declarations
 9112:section-9	section	HFH1DetailTransport.established,HFH1DetailTransport.duplex,HFClientConn.KRun,HFServerConn.SRun
 9112:section-9.1	section	HFH1DetailTransport.one_transport,HFH1DetailTransport.in_order
 9112:section-9.2	section	HFAssoc.Answers,HFAssoc.answers_owner,HFClientConn.client_owner,HFTranslateQueue.ordered_read,HFTranslateQueue.provenance
-9112:section-9.3	section	HFPersist.Persists,HFPersist.proxy_10_closes,HFH1CoverageLifecycle.ReuseAfterBody,HFIngress.accepted_sequence,HFIngressRun.handed_off,HFIngressEx.both_messages,HFIngressJoint.replay,HFIngressJoint.both,HFIngressJointEx.drained_before_next
+9112:section-9.3	section	HFPersist.Persists,HFPersist.proxy_10_closes,HFH1CoverageLifecycle.ReuseAfterBody,HFIngress.accepted_sequence,HFIngressRun.handed_off,HFIngressEx.both_messages,HFIngressJoint.replay,HFIngressJoint.both,HFIngressJointEx.drained_before_next,HFIngressReview.neither_close,HFIngressReview.dangerous_no_reuse
 9112:section-9.3.1	section	HFClient.MayRetry,HFClient.History,HFClient.no_retry_of_retry
 9112:section-9.3.2	section	HFH1CoverageLifecycle.PipelineInbound,HFH1CoverageLifecycle.RelayRecovery,HFClientConn.KRun,HFServerConn.SRun
 9112:section-9.4	section	HFH1DetailTransport.within,HFH1DetailTransport.at_capacity,HFH1DetailTransport.arbitrary_parallelism

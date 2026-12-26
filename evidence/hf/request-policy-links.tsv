@@ -55,7 +55,7 @@ source	kind	declarations
 9110:section-9.3.8-4#1	MUST NOT	HFClient.client_trace
 9110:section-10	section	HFRequestFields.RequestContext,HFResponseFields.ResponseContext
 9110:section-10.1	section	HFRequestFields.RequestContext
-9110:section-10.1.1	section	HFRequestFields.Expectation,HFRequestFields.HeadAct,HFRequestPolicyFields.origin_head
+9110:section-10.1.1	section	HFRequestFields.Expectation,HFRequestFields.HeadAct,HFRequestPolicyFields.origin_head,HFIngressReview.proxy_choice,HFIngressReview.origin_choice,HFIngressCheckedEx.respond_before_wait
 9110:section-10.1.1-5#1	MAY	HFRequestFields.unknown_refused
 9110:section-10.1.1-11.1#1	MUST NOT	HFRequestPolicyFields.generated_continue,HFRequestPolicyFields.sender_expect
 9110:section-10.1.1-11.2#1	MUST	HFRequestFields.WaitOk,HFRequestPolicyFields.sender_expect

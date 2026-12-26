@@ -179,12 +179,24 @@ Definition identifier who d b i t :=
   in_range i /\
   (allocate (view b i) t = true -> next_id (initiator who d) (seen b) i).
 
-Inductive transition who v (b : book) d i op : book -> Prop :=
+(** Endpoint projection alone does not observe the intermediate state
+    after HEADERS but before END_STREAM. Use transition for admission. *)
+Inductive endpoint_step who v (b : book) d i op : book -> Prop :=
 | Take t :
     advance who (view b i) d op = Some t ->
     identifier who d b i t ->
     space v b i t ->
-    transition who v b d i op (write b i t).
+    endpoint_step who v b d i op (write b i t).
+
+Definition activation who v b d i op :=
+  match op with
+  | Headers _ => forall t, advance who (view b i) d (Headers false) = Some t ->
+                  space v b i t
+  | _ => True
+  end.
+
+Definition transition who v b d i op n :=
+  endpoint_step who v b d i op n /\ activation who v b d i op.
 
 Theorem reserve_exempt v b i : space v b i ReservedLocal /\ space v b i ReservedRemote.
 Proof. unfold space, enters. cbn [active_state]. intuition discriminate. Qed.
@@ -193,12 +205,12 @@ Theorem no_over_limit who v b d i op next :
   transition who v b d i op next ->
   enters (view b i) (view next i) ->
   may_start v (count_for (owner i) b).
-Proof. intros T. inversion T; subst. rewrite write_here. auto. Qed.
+Proof. intros [T _]. inversion T; subst. rewrite write_here. auto. Qed.
 
 Theorem unique_seen who v b d i op next :
   transition who v b d i op next -> NoDup (seen b) -> NoDup (seen next).
 Proof.
-  intros T N. inversion T as [t A [_ ID] S]; subst. cbn [write seen].
+  intros [T _] N. inversion T as [t A [_ ID] S]; subst. cbn [write seen].
   destruct (allocate (view b i) t) eqn:E; [|exact N].
   constructor; [apply (not_reused _ _ _ (ID eq_refl))|exact N].
 Qed.
@@ -215,7 +227,7 @@ Proof. intros H. remember blank as a. induction H; subst; [constructor|].
 Theorem closed_terminal who v b d i op next j :
   view b j = Closed -> transition who v b d i op next -> view next j = Closed.
 Proof.
-  intros C H. inversion H as [t A _ _]; subst.
+  intros C [H _]. inversion H as [t A _ _]; subst.
   destruct (Nat.eq_dec j i) as [->|N].
   - rewrite C in A. rewrite write_here. destruct op; cbn [advance] in A; congruence.
   - cbn [view write]. rewrite (proj2 (Nat.eqb_neq _ _) N), C.

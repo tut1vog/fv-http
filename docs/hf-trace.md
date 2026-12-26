@@ -67,3 +67,10 @@ python3 scripts/hf-trace.py --sources "$sources"
 [跨版本复核](hf-review-translation.md)记录响应尾部、CONNECT 阶段、星号目标、长度修复和端口检查的差异及修订。
 
 原始 XML 比对另扫描 bcp14 之外的大写规范用词，包括内联元素后的文本。七份来源中的六份 XML 只发现 RFC 9111 两段对 no-store 义务的重复引语，位置是 §5.2.1.5 第 1 段和 §5.2.2.5 第 2 段。仅限该位置的这段引语可以略过，段落内实际义务仍逐项核对。这项检查无法发现没有大写关键词的义务。
+
+## 跨层复核
+
+- [H1 接收](hf-ingress-review.md)检查识别头部后的拒绝、等待与复用。
+- [H2 会话](hf-h2-audit.md)核对 END_STREAM 前的并发计数、流状态和消息归属。
+- [H3 会话](hf-h3-audit.md)核对 QPACK 阻塞、字段承载流和事务唯一性。
+- [条件请求](hf-conditional-date.md)与[缓存验证](hf-cache-validate-date.md)核对相同日期输入在多处处理的结果。

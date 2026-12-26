@@ -210,5 +210,5 @@ source	kind	declarations
 9110:section-15.6.4	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFResponsePolicyStatus.overloaded_optional
 9110:section-15.6.4-1#1	MAY	HFResponsePolicyStatus.overloaded_optional,HFResponseFields.RetryOk
 9110:section-15.6.5	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
-9110:section-15.6.6	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.Owes
+9110:section-15.6.6	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.Owes,HFIngressReview.strict_choice
 9110:section-15.6.6-1#1	SHOULD	HFAgent.Owes,HFAgent.Tells,HFAgent.tells_content

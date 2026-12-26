@@ -12,6 +12,7 @@ Definition zero := Values 4096 1 (Some 0%Z) 65535 16384 None.
 
 Lemma first : transition Client defaults blank Local 3 (Headers true) req.
 Proof.
+  split; [|intros intermediate ht _; exact I].
   apply (Take _ _ _ _ _ _ HalfLocal); [reflexivity| |].
   - split; [unfold in_range; lia|]. intros _.
     split; [split; [unfold in_range; lia|reflexivity]|]. intros j I. contradiction.
@@ -20,6 +21,7 @@ Qed.
 
 Lemma complete : transition Client defaults req Remote 3 (Headers true) done.
 Proof.
+  split; [|intros intermediate ht _; exact I].
   apply (Take _ _ _ _ _ _ Closed); [reflexivity| |].
   - split; [unfold in_range; lia|discriminate].
   - intros _. exact I.
@@ -36,6 +38,7 @@ Qed.
 
 Lemma zero_reservation : transition Client zero req Remote 2 Reserve reserved.
 Proof.
+  split; [|exact I].
   apply (Take _ _ _ _ _ _ ReservedRemote); [reflexivity| |exact (proj2 (reserve_exempt _ _ _))].
   split; [unfold in_range; lia|]. intros _.
   split; [split; [unfold in_range; lia|reflexivity]|].
@@ -59,6 +62,7 @@ Qed.
 
 Lemma activated : transition Client defaults reserved Remote 2 (Headers false) pushed.
 Proof.
+  split; [|intros intermediate ht _; exact I].
   apply (Take _ _ _ _ _ _ HalfLocal); [reflexivity| |].
   - split; [unfold in_range; lia|discriminate].
   - intros _. exact I.
@@ -76,6 +80,7 @@ Example late_data :
   unexpected Client defaults req 3 (Data false) (Stream,StreamClosed) -> False.
 Proof.
   intros H. eapply (no_step_on_error _ _ _ _ _ _ H (write req 3 HalfLocal)).
+  split; [|exact I].
   apply (Take _ _ _ _ _ _ HalfLocal); [reflexivity| |].
   - split; [unfold in_range; lia|discriminate].
   - intros _. exact I.
