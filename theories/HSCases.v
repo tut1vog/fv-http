@@ -118,17 +118,18 @@ Qed.
     ([HSStrong.strict_without_minvc]) is a reachable state where the
     client has in fact mis-split a refusal's body. *)
 Corollary run_file_strict_decides c d k k' s q r r2 rq eof m2 x2 c2 :
-  JRun c d jfresh (k, s) -> JRun c d jfresh (k', s) -> MInvC k s -> reads k ->
-  nth_error (c_sent k) (c_owner k) = Some q -> got_of (c_owner k) (c_got k) = [] ->
-  c_owner k < vdone s -> nth_error (vgroups s) (c_owner k) = Some [r] ->
-  (forall w dd kk, Wrote (req_method q) (offers_upgrade q) [r] w dd kk -> exists z, c_in k = w ++ z) ->
+  JRun c d jfresh (k', s) -> got_of (c_owner k) (c_got k) = [] ->
+  nth_error (vgroups s) (c_owner k) = Some [r] ->
+  (exists w dd kk z, Wrote (req_method q) (offers_upgrade q) [r] w dd kk /\ c_in k = w ++ z) ->
   Resp rq eof m2 (c_in k) r2 x2 c2 -> HeadDecides m2 (rsp_status r2) ->
   GotInvBut (c_owner k) k s ->
-  c_got k' = c_got k ++ [(c_owner k, r2)] -> c_owner k' = c_owner k ->
+  c_got k' = c_got k ++ [(c_owner k, r2)] ->
+  (c_owner k' = c_owner k \/ c_owner k' = S (c_owner k)) ->
   StrictAttrib k' s.
 Proof.
-  intros R R' M Rd Q Eg Lt Nw Hin H2 (Nt & Nb) B Eg' Eo.
-  exact (run_file_strict c d k k' s q r r2 rq eof m2 x2 c2 R R' M Rd Q Eg Lt Nw Hin H2 Nt Nb B Eg' Eo).
+  intros R' Eg Nw Hin H2 (Nt & Nb) B Eg' [Eo|Eo].
+  - exact (run_file_strict c d k k' s q r r2 rq eof m2 x2 c2 R' Eg Nw Hin H2 Nt Nb B Eg' Eo).
+  - exact (run_file_advance_strict c d k k' s q r r2 rq eof m2 x2 c2 R' Eg Nw Hin H2 Nt Nb B Eg' Eo).
 Qed.
 
 (** The table.  Read it as: at a refusal the head decides for a HEAD and

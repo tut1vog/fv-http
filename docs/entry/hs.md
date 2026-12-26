@@ -239,7 +239,7 @@
 <!-- entry results-main 1298 -->
 ### HS-IV-S 第四批：三类情形由同一个谓词判定
 
-见 [`hs-iv-s-cases-v1.md`](hs-iv-s-cases-v1.md)。HS-F170 留下的三类情形——请求级 408、`Idled` 与 HEAD 重合、读侧结束之后的 400——**不是三个问题**。`HSFiled.run_file_strict` 在这样一个序号上闭合条款的条件是「头部就决定整个 `HFDuplex.SentAs`」，而这成立当且仅当客户端留下的记录不带正文，那是方法与状态码的可判定性质。`theories/HSCases.v` 把它写成 `HeadDecides`：HEAD 在除 101 外的每个状态码上都判定（`decides_head`），而在一个拒绝上（≥ 300 且非 304）**HEAD 是唯一做到的方法**（`refusal_decides_iff`）。于是请求级 408 与读侧结束后的 400 都是「当且仅当方法是 HEAD」（`case_408`、`case_400`），而 `Idled` 与 HEAD 重合那一类**直接解决**（`case_idle_head`）。304 要单独剔出，因为它 ≥ 300 却不带正文，任何方法都判定（`decides_304`）。谓词成立时条款在运行层闭合（`run_file_strict_decides`）；不成立时缺的是 `SentAs` 的**正文那一半**，与分帧无关。
+见 [`hs-iv-s-cases-v1.md`](hs-iv-s-cases-v1.md)。HS-F170 留下的三类情形——请求级 408、`Idled` 与 HEAD 重合、读侧结束之后的 400——**不是三个问题**。`HSFiled.run_file_strict` 在这样一个序号上闭合条款的条件是「头部就决定整个 `HFDuplex.SentAs`」，而这成立当且仅当客户端留下的记录不带正文，那是方法与状态码的可判定性质。`theories/HSCases.v` 把它写成 `HeadDecides`：HEAD 在除 101 外的每个状态码上都判定（`decides_head`），而在一个拒绝上（≥ 300 且非 304）**HEAD 是唯一做到的方法**（`refusal_decides_iff`）。于是请求级 408 与读侧结束后的 400 都是「当且仅当方法是 HEAD」（`case_408`、`case_400`），而 `Idled` 与 HEAD 重合那一类里，**HEAD 对应的那一半正文义务**由 `case_idle_head` 给出（按 HS-F182，这不是该类的完整运行层判定：`HSTimeout.keep400_cases` 的三类覆盖照旧保留，一个待证分支都没有删）。304 要单独剔出，因为它 ≥ 300 却不带正文，任何方法都判定（`decides_304`）。谓词成立时条款在运行层闭合（`run_file_strict_decides`）；不成立时缺的是 `SentAs` 的**正文那一半**，与分帧无关。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
@@ -521,7 +521,7 @@
 | `HSCases.refusal_no_body`、`refusal_no_tunnel`、`refusal_decides_iff` | 在拒绝上（状态码 ≥ 300 且非 304），满足该谓词**当且仅当**方法是 HEAD | 需排除 304 |
 | `HSCases.decides_304`、`decides_204` | 304 上任何方法都判定；204 上任何非 CONNECT 的方法都判定 | 无／`m` 非 CONNECT |
 | `HSCases.case_408`、`case_400`、`case_idle_head` | **HS399**：请求级 408 与读侧结束后的 400 都是「当且仅当 HEAD」；`Idled` 与 HEAD 重合那一类直接成立 | 无 |
-| `HSCases.run_file_strict_decides` | **HS400**：谓词成立时该序号上的条款在运行层闭合 | 同 `HSFiled.run_file_strict` |
+| `HSCases.run_file_strict_decides` | **HS400**：谓词成立时该序号上的条款在运行层闭合；归档与归档并推进两种步骤都覆盖（HS-F178） | 同 `HSFiled.run_file_strict` |
 | `HSCases.three_classes` | 三类的答案合成一条 | 不断言未判定两类的可达性 |
 
 <!-- entry roadmap-done 2040 -->
