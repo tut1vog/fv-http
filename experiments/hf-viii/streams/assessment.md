@@ -62,3 +62,15 @@ Review also found that comparing parsed authorities alone can mask userinfo in H
 ## Pipeline audit
 
 The [three-request queue test](test_queue_review.py) covers both multiplexed upstream protocols, every completion permutation, and either no reset or one reset at each position. Each of the 48 schedules carries three informational responses. All successful final responses have the same status and length. The evaluator compares distinct content and ordered duplicate field values after each completion, including when no additional output should be visible yet. These tests exercise the gateway's local 502 policy. The formal ledger covers final releases and leaves interim ordering to the informational response rules.
+
+## Clocked cache transactions
+
+Three separate implementers received the [application contract](CACHE.md), the event interface, their own previous role files and the stripped 356-module tree from d0946f41. The proxy also had its own earlier cache. The store step in [reproduce.sh](reproduce.sh) checks the input manifest. See the [client](client-store-notes.md), [origin](server-store-notes.md) and [proxy](proxy-store-notes.md) decisions.
+
+The [evaluator](test_store_review.py) runs three histories on three direct paths and nine gateway pairs, with original events and byte splits. All 72 histories passed. The observer records origin status codes without changing the replies. The roles exchange bytes and transport events only.
+
+* Reads exercise private validation, shared hits, expiry at ten seconds, validation and subsequent reuse with Age 2.
+* Writes exercise weak versus strong If-Match, a failed write, replacement, target invalidation, HEAD and weak or wildcard If-None-Match.
+* With an unrelated client tag at expiry the direct origin returns 200. The gateway adds its own validator, receives 304 and supplies 200 with the stored bytes and updated Date. A conditional HEAD then obtains 304 with Age 1. The history ends with a failed wildcard exclusion and a successful wildcard requirement.
+
+The evaluation follows RFC 9110 §§13 and 15.4.5 and RFC 9111 §§4–4.4. Cache selection, union, retention and local Via naming are choices of these roles. The assertions exercise those choices. One outstanding transaction, a fixed authority and one complete variant with no link delay leave concurrency, multiple representations and in-flight failures untested here.

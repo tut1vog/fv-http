@@ -8,7 +8,8 @@ REG = UNRESERVED + b"!$&'()*+,;="
 PATH = REG + b':@/?'
 ORIGIN = (b'example.org', b'443')
 MAGIC = b'PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n'
-REASONS = {100:b'Continue', 200:b'OK', 400:b'Bad Request', 417:b'Expectation Failed',
+REASONS = {100:b'Continue', 200:b'OK', 304:b'Not Modified', 400:b'Bad Request',
+           412:b'Precondition Failed', 417:b'Expectation Failed',
            421:b'Misdirected Request', 501:b'Not Implemented', 505:b'HTTP Version Not Supported'}
 MAX = (1 << 31) - 1
 
@@ -256,6 +257,9 @@ class StreamFault(Exception):
 
 
 class Server:
+    def respond(self, method, path, fields, body, status=200):
+        return response(method, path, body, status)
+
     def __init__(self, version):
         self.v = version
         self.buffers = {}
@@ -375,10 +379,10 @@ class Server:
                     return self.reject(417)
                 if expect and (te or count):
                     self.out.append(h1wire(100, [], b''))
-                self.head = m, path, count or 0, bool(te), b'close' in elements(fs, b'connection')
+                self.head = m, path, count or 0, bool(te), fs, b'close' in elements(fs, b'connection')
                 self.body = bytearray()
                 self.chunk = None
-            m, path, count, chunked, close = self.head
+            m, path, count, chunked, fs, close = self.head
             if chunked:
                 if self.chunk is None or self.chunk == 0:
                     stop = buf.find(b'\r\n')
@@ -407,7 +411,7 @@ class Server:
                     return
                 self.body = buf[:count]
                 del buf[:count]
-            self.out.append(h1wire(*response(m, path, bytes(self.body)), close=close))
+            self.out.append(h1wire(*self.respond(m, path, fs, bytes(self.body)), close=close))
             self.head = None
             if close:
                 self.h1_draining = True
@@ -473,7 +477,7 @@ class Server:
         if not served:
             status = 421
         self.requests[sid] = dict(method=m, path=path, body=bytearray(), count=count,
-                                  trailers=False, status=status)
+                                  trailers=False, status=status, fields=fs)
         if m == b'CONNECT':
             # The request ends at HEADERS. Keep the peer's half open only
             # to drain in-flight DATA and account for H2 receive credit.
@@ -494,7 +498,8 @@ class Server:
             return  # Already answered, no request content to measure.
         if req['count'] is not None and len(req['body']) != req['count']:
             self.malformed(sid)
-        self.reply(sid, *response(req['method'], req['path'], bytes(req['body']), req['status']))
+        self.reply(sid, *self.respond(req['method'], req['path'], req['fields'],
+                                      bytes(req['body']), req['status']))
 
     def reply(self, sid, status, fields, body):
         section = encode([(b':status', decimal(status))] + fields, self.v == 3)

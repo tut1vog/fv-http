@@ -92,3 +92,18 @@ for name, digest in [
         raise SystemExit(name + " differs")
     Path("supplement", name).write_bytes(data)
 PY
+
+cd "$work"
+mkdir store
+git -C "$root" archive d0946f416a82a275fd3e89874d7cc686ee64c049 -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
+    tar -xf - -C store
+cd store
+python3 scripts/hf-bundle.py spec
+python3 scripts/hf-bundle.py --verify spec
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+
+if sha256(Path('spec/SHA256SUMS').read_bytes()).hexdigest() != 'c9c432ae4155255d995dc2a544d8100d390fd1f9b034194a7cfb60b6f7f67c6b':
+    raise SystemExit('store experiment input differs')
+PY
