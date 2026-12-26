@@ -70,6 +70,8 @@ class T(unittest.TestCase):
     def test_pass3(self): self.assertEqual(C.check3(self.d), [])
     def test_declared3(self): self.bad3("SOResp.nothing is not declared", lambda x: x["candidate"]["controls"].append("SOResp.nothing"))
     def test_priority3(self): self.bad3("priority", lambda x: x["obligations"][0].pop("priority"))
+    def test_strengthened3(self): self.bad3("strengthened: holds missing", lambda x: x["strengthened"].pop("holds"))
+    def test_verdict3(self): self.bad3("verdict on InstAttribV missing", lambda x: x.pop("verdict"))
     def test_question3(self): self.bad3("question hs", lambda x: x["questions"].update(hs=""))
 
 if __name__ == "__main__":

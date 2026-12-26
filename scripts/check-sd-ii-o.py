@@ -124,6 +124,12 @@ def check3(root=ROOT):
     for t, st in o["tasks"].items():
         if st not in TASK: err(f"round 2b: {t}: status {st}")
         if t not in doc: err(f"{DOC3}: {t} not mentioned")
+    # F113: the strengthened candidate states what it implies, where it holds and its controls
+    sv = o.get("strengthened", {})
+    for key in ("definition", "implies", "holds", "controls"):
+        if not sv.get(key): err(f"round 2b: strengthened: {key} missing")
+    if "SORead.InstAttribV" not in o.get("verdict", {}).get("InstAttribRV", "") and "InstAttribV" not in o.get("verdict", {}):
+        err("round 2b: verdict on InstAttribV missing")
     return errs
 
 

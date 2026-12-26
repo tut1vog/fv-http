@@ -1,12 +1,12 @@
 {
- "stage": "SD-II-O round 2, part 2, batch 1",
+ "stage": "SD-II-O round 2, part 2, batches 1-2 (#713 first review: F113-F115, O-O2-3)",
  "report": "docs/sd-ii-o-v3.md",
  "candidate": {
   "definition": "SOResp.InstAttribR",
   "piece": "SOResp.Piece",
   "within": "SOResp.piece_within",
   "stronger": "SOResp.attrib_r_v",
-  "status": "CANDIDATE",
+  "status": "CANDIDATE (per record); its strengthened form is SOResp.InstAttribRV",
   "controls": [
    "SOResp.pipe_r",
    "SOResp.swap_not_r"
@@ -41,9 +41,43 @@
   ],
   "hs": "HSIdle.jrun_minvc",
   "gap": "HSAttrib.jrun_not_steady",
-  "verdict": "no XInv counterpart allowing Crossing0 in HS #703; jrun_minvc needs a client obeying Should"
+  "verdict": "no XInv counterpart allowing Crossing0 in HS #703; jrun_minvc needs a client obeying Should",
+  "hs711": {
+   "client": "HSIdle.Keeps",
+   "server": "HSIdle.BodyAgrees",
+   "rule": "HSIdle.framings_body_rule",
+   "proved": "SOResp.body_agrees_rv",
+   "lacks": [
+    "a past invariant on JRunK runs: consumed octets = GTexts of the first c_owner groups ++ IText of the read interims (counterpart of HFMulti.steady_xinv)",
+    "Wrote under the Idled entry's method carried to req_method q under BodyAgrees (Crossing0 writes with m)",
+    "records on non-Steady runs: SORead.STRun labels only steps with s_done <= |c_sent|",
+    "a counterpart of HFMulti.group_interval for the first source branch"
+   ],
+   "note": "HS #714 (open): BodyAgrees is not derivable on HF's corrected domain (rfc_not_body); it stays a premise"
+  }
  },
  "obligations": [
+  {
+   "id": "F113",
+   "priority": "P0",
+   "task": "SD353-C",
+   "status": "DONE",
+   "text": "InstAttribRV: shared witnesses, source kept, request bound; rv_v, inst_attrib_rv"
+  },
+  {
+   "id": "F114",
+   "priority": "P0",
+   "task": "SD353-C",
+   "status": "DONE",
+   "text": "recs_at, inst_piece by place, piece_det, piece_order, count; controls dup, eswap, expect; last_read_final keeps a, e, n"
+  },
+  {
+   "id": "F115",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "PH-40 claim withdrawn; rv_one_over_two"
+  },
   {
    "id": "O-O2-6",
    "priority": "P0",
@@ -55,8 +89,8 @@
    "id": "O-O2-3",
    "priority": "P0",
    "task": "SD353",
-   "status": "OPEN",
-   "text": "a reading invariant allowing Crossing0, to drop Steady"
+   "status": "PARTIAL",
+   "text": "body_agrees_rv: BodyAgrees in place of Framings; Steady and reads stay; what HS lacks is listed in steady_review.hs711"
   },
   {
    "id": "O-O2-1",
@@ -77,7 +111,7 @@
    "priority": "P0",
    "task": "SD353",
    "status": "PARTIAL",
-   "text": "last_read_final; the bridge to SLHist.ph40_core open"
+   "text": "basis SLHist.OneOverTwo; rv_one_over_two within a group; across groups and the bridge to ph40_core open"
   },
   {
    "id": "O-O2-7",
@@ -95,11 +129,11 @@
   }
  ],
  "questions": {
-  "improved": "InstAttribR (per response) refines InstAttribV (per group): attrib_r_v; a theorem of HF: inst_attrib_r",
-  "new_meaning": "a response parsed from another response's content (lax_inst_v, lax_not_r)",
-  "normal_behaviour": "the group-level candidate accepts that mismatch; InstAttribR holds on every HF run in scope (inst_attrib_r)",
-  "historical": "none",
-  "hs": "Piece, InstAttribR, attrib_r_v, inst_attrib_r, the verdict on HS274's run, the O-O2-3 review"
+  "improved": "InstAttribRV: per group, one set of witnesses for text, source and records, bound to the request sent; implies InstAttribV (rv_v) and InstAttribR (rv_r); a theorem of HF (inst_attrib_rv)",
+  "new_meaning": "records out of order or duplicated within a group (eswap_not_rv, dup_not_rv), which per-record InstAttribR accepts (eswap_r, dup_r)",
+  "normal_behaviour": "a 100 before the final response (expect_rv), the pipeline (pipeline_rv) and the 408 read whole (idle408_rv) pass",
+  "historical": "none; last_read_final withdrawn as PH-40's form",
+  "hs": "InstAttribRV, inst_attrib_rv, body_agrees_rv, the list of what O-O2-3 still needs from HS"
  },
  "tasks": {
   "SD353-C": "DONE",
@@ -109,13 +143,73 @@
   "SD358": "OPEN"
  },
  "ph40": {
+  "basis": "SLHist.OneOverTwo",
+  "within_group": "SOResp.rv_one_over_two",
+  "helper": "SOResp.piece_inside_piece",
+  "status": "PARTIAL",
+  "withdrawn": "last_read_final as the positional form of PH-40",
+  "note": "no record holds two response texts of its own group; across groups and the bridge to SLHist.ph40_core not proved; no new strict correspondence"
+ },
+ "strengthened": {
+  "definition": "SOResp.InstAttribRV",
+  "status": "CANDIDATE",
+  "review": "F113, F114",
+  "binding": "the method and upgrade of nth (c_sent k) i, the request the client sent at that place",
+  "shared": "one q, v0, w, ws, h per group for its text, its source and every record under it",
+  "implies": [
+   "SOResp.rv_v",
+   "SOResp.rv_r"
+  ],
+  "holds": "SOResp.inst_attrib_rv",
+  "scope": "STRun, Framings (or HSIdle.BodyAgrees), reads, complete groups (i < c_owner)",
+  "body_agrees": "SOResp.body_agrees_rv",
+  "position": [
+   "SOResp.recs_at",
+   "SOResp.recs_got",
+   "SOResp.recs_at_count",
+   "SOResp.inst_piece",
+   "SOResp.piece_det",
+   "SOResp.piece_order",
+   "SOResp.piece_nonempty",
+   "SOResp.piece_zero",
+   "SOResp.rv_increasing",
+   "SOResp.gtexts_in_nonempty"
+  ],
+  "controls": {
+   "pipeline": "SOResp.pipeline_rv",
+   "swap": "SOResp.swap_not_rv",
+   "hs274": [
+    "SOResp.lax_inst_v",
+    "SOResp.lax_not_rv"
+   ],
+   "idle408": "SOResp.idle408_rv",
+   "duplicate": [
+    "SOResp.dup_r",
+    "SOResp.dup_not_rv"
+   ],
+   "group_swap": [
+    "SOResp.eswap_r",
+    "SOResp.eswap_not_rv"
+   ],
+   "interim": "SOResp.expect_rv"
+  },
+  "well_formed": "on HF runs the count and the order come from SOResp.recs_got and HFMulti.GotInv; the candidate itself requires them, and the duplicate and group-swap controls are on given records"
+ },
+ "final": {
   "theorem": "SOResp.last_read_final",
+  "from_candidate": "SOResp.rv_last_final",
   "lemmas": [
    "SOResp.piece_index",
    "SOResp.piece_interim",
    "SOResp.piece_last"
   ],
-  "status": "PARTIAL",
-  "note": "positional form on HF runs; correspondence to SLHist.ph40_core not proved"
+  "note": "keeps q, the place n, a and e; a result on finality, not the form of PH-40 (F115)"
+ },
+ "verdict": {
+  "InstAttribV": "kept: the group and source guarantee",
+  "InstAttribR": "kept: the per-record form",
+  "InstAttribRV": "proposed to replace InstAttribV as the main candidate (implies it, rv_v; a theorem of HF in the same scope); for review",
+  "DCore": "v0.3 not frozen",
+  "historical": "none new"
  }
 }

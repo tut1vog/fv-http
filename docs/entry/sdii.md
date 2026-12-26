@@ -56,7 +56,7 @@
 - **HTTP 语义完整性 SD-II-O 第二轮第一部分（写方记录与响应实例来源）：一个请求拿到的是为它产生的那个响应实例，不只是一个与它相等的值。** 写方区间取自客户端的正式发送记录，存在且唯一，每个区间是对应请求的字节（`SOWrite.client_wspans`、`SOWrite.wspans_unique`、`SOWrite.wspans_octets`）；已登记、已决定、已写出三者分开（`SOWrite.decided_written`、`SOWrite.registered_unwritten`、`SOWrite.written_undelivered`）；任意整条连接运行上完整的 `SNSource.WFrec` 是 HF 的定理（`SOWrite.wfrec_run`）。整条连接的带标签运行给出客户端按时间顺序的每条响应记录与它解析的字节（`SORead.STRun`、`SORead.recs`）；记在请求 i 名下、第 i 组已完整的每条响应，都解析自服务器为第 i 条日志条目写出的那组文本内部（`SORead.inst_source`、`SORead.inst_entry`）。读取顺序正常、只交换所记请求的错配，值匹配看不出，按来源的候选 `SORead.InstAttrib`（响应组起点绑定为前面各组的文本之后）看得出，HF 排除它（`SORead.owner_swap`、`SORead.swap_values`、`SORead.inst_attrib`）；候选本身的三条回归是 `SORead.pipeline_inst`、`SORead.swap_not_inst`、`SORead.idle_inst`。移植到 HF #690 之后，客户端可读的组是 `HFServerConn.vgroups`：记在提前组名下的响应，来源是客户端在该位置发送的请求与服务器提前写出的响应，不要求日志条目，请求尚无、之后才有或永远没有 `Took` 都覆盖（`SORead.inst_early`）；两种来源合为候选 `SORead.InstAttribV`（`SORead.inst_attrib_v`）；`W_early` 在事件标签中是独立的 `EvEarly`，不再是 `EvQuiet`（`SOEvent.lab_early`、`SOEarly.early_event`、`SOEarly.early_close_event`）。产生者与所记请求编号错配时 `SORead.InstSrc` 不成立（`SOHist.misattributed_inst`、`SOHist.producer_mismatch_inst`），这是结构定理，没有表示 PH-42 的读取顺序，PH-42 维持条件性对应。见 [`sd-ii-o-v2.md`](sd-ii-o-v2.md)。
 
 <!-- entry results-main 1299 -->
-- **HTTP 语义完整性 SD-II-O 第二轮第二部分第一批（组内单条响应的来源）：响应组的来源正确，不等于组内每条响应的来源正确。** 在 HS 的宽松客户端交叉运行上，服务器唯一的组是连接自己的 408，它的内容是一条 200 的文本；客户端把这条 200 记在自己的请求下，记录的字节在第 0 组文本之内，组级候选 `SORead.InstAttribV` 成立（`SOResp.lax_inst_v`）。按单条响应的候选 `SOResp.InstAttribR` 要求记录恰好是组内某一条响应的文本（`SOResp.Piece`），在这条运行上不成立（`SOResp.lax_not_r`），并蕴含组级包含（`SOResp.attrib_r_v`）；它是 HF 的定理：每条客户端仍在读取的带标签运行上，完整组下的每条记录恰好是该组一条响应的文本（`SOResp.inst_attrib_r`、`SOResp.recs_p`、`SOResp.wrote_piece`）；实例交换不满足它（`SOResp.swap_not_r`）。客户端在一组下的最后一条记录恰好是该组最终响应的文本，之前的都是临时响应（`SOResp.last_read_final`）：PH-40 的“临时响应当作最终响应”在 HF 运行上按字节位置不发生，与历史谓词的对应未建立。去掉 `Steady` 的审查：HS #703 的 `HSIdle.jrun_minvc` 没有给出允许 `Crossing0` 的读取不变式，且只对遵守 `Should` 的客户端成立。见 [`sd-ii-o-v3.md`](sd-ii-o-v3.md)。
+- **HTTP 语义完整性 SD-II-O 第二轮第二部分第一批（组内单条响应的来源）：响应组的来源正确，不等于组内每条响应的来源正确。** 在 HS 的宽松客户端交叉运行上，服务器唯一的组是连接自己的 408，它的内容是一条 200 的文本；客户端把这条 200 记在自己的请求下，记录的字节在第 0 组文本之内，组级候选 `SORead.InstAttribV` 成立（`SOResp.lax_inst_v`）。按单条响应的候选 `SOResp.InstAttribR` 要求记录恰好是组内某一条响应的文本（`SOResp.Piece`），在这条运行上不成立（`SOResp.lax_not_r`），并蕴含组级包含（`SOResp.attrib_r_v`）；它是 HF 的定理：每条客户端仍在读取的带标签运行上，完整组下的每条记录恰好是该组一条响应的文本（`SOResp.inst_attrib_r`、`SOResp.recs_p`、`SOResp.wrote_piece`）；实例交换不满足它（`SOResp.swap_not_r`）。第二批（#713 首轮评审）：加强候选 `SOResp.InstAttribRV` 让每个完整组的文本、来源和组内每条记录共享同一组见证，并绑定到客户端在该位置实际发出的请求；它蕴含完整的 `InstAttribV`（`SOResp.rv_v`）和 `InstAttribR`（`SOResp.rv_r`），并在相同范围内是 HF 的定理（`SOResp.inst_attrib_rv`）。组内第 $n$ 条记录是第 $n$ 条响应的文本，记录数等于组长（`SOResp.recs_at`、`SOResp.inst_piece`、`SOResp.piece_det`、`SOResp.piece_order`）；重复记录与组内交换满足 `InstAttribR` 而不满足加强候选（`SOResp.dup_not_rv`、`SOResp.eswap_not_rv`），先 100 后最终响应通过（`SOResp.expect_rv`）。`SOResp.last_read_final` 保留请求、位置与区间，是关于最终响应的结论；第一批称它为 PH-40 位置形式的说法已撤回，PH-40 的事实基础仍是 `SLHist.OneOverTwo`，组内一条记录不能覆盖两条响应的文本（`SOResp.rv_one_over_two`），跨组与历史谓词的对应未建立。O-O2-3：`SOResp.body_agrees_rv` 用 HS #711 的 `HSIdle.BodyAgrees` 替代 `Framings`；去掉 `Steady` 还缺已消费字节的分解、方法转换、非 `Steady` 运行的记录与已回答组的区间。见 [`sd-ii-o-v3.md`](sd-ii-o-v3.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -114,7 +114,7 @@
 | HTTP 语义完整性 SD-II-O（第二轮第一部分，写方记录与响应实例来源） | 写方区间取自客户端记录；已登记、已决定、已写出；完整 `WFrec`；每条响应记录的字节来源；按来源的归属候选；提前组的来源与 `EvEarly` | `theories/SOWrite.v`、`theories/SORead.v`、`theories/SOEarly.v`、[`sd-ii-o-v2.md`](sd-ii-o-v2.md)、`evidence/sd-ii-o/round2.json` |
 
 <!-- entry roadmap-done 2099 -->
-| HTTP 语义完整性 SD-II-O（第二轮第二部分第一批，组内单条响应） | 组级候选接受从另一条响应内容中解析出的响应；按单条响应的候选 `InstAttribR` 及其 HF 定理；去掉 `Steady` 的审查 | `theories/SOResp.v`、[`sd-ii-o-v3.md`](sd-ii-o-v3.md)、`evidence/sd-ii-o/round2b.json` |
+| HTTP 语义完整性 SD-II-O（第二轮第二部分第一、二批，组内单条响应） | 组级候选接受从另一条响应内容中解析出的响应；按单条响应的候选 `InstAttribR`、共享见证的加强候选 `InstAttribRV` 及其 HF 定理；组内记录与响应一一按序对应；去掉 `Steady` 的审查与缺口 | `theories/SOResp.v`、[`sd-ii-o-v3.md`](sd-ii-o-v3.md)、`evidence/sd-ii-o/round2b.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -175,7 +175,7 @@
 - **响应实例来源（SD-II-O 第二轮第一部分）**：`SORead.inst_source` 只覆盖最终状态仍在读取、组以自身结束的情形，以关闭结束的组与客户端读完后关闭的连接未覆盖；提前组的来源只在服务器一侧的见证上检查了事件，客户端读到提前组的整条连接见证尚无；提前最终响应之后 `R1_drop` 的一步仍是 `EvQuiet`（`SOEarly.drop_quiet`）；组内单条响应与写出区间的对应、提前组与后续正式响应的归并尚未研究；任意整条连接运行上的 `SOWrite.JR1e` 由 HS 主导；关闭与执行前缀（SD354）、PH-40 的迁移尚未完成；PH-42 只有产生者与归属编号错配的结构定理（`SOHist.producer_mismatch_inst`），线路顺序与产生者编号的独立表示、`jexec` 桥接、`SORead.InstSrc` 与 `SORead.InstAttribV` 的运行对应都未证明。
 
 <!-- entry limitations-scope 3579 -->
-- **组内单条响应（SD-II-O 第二轮第二部分第一批）**：`SOResp.inst_attrib_r` 的范围与 `SORead.inst_attrib_v` 相同（`Steady`、`Framings`、客户端仍在读取、完整且以自身结束的组）；`SOResp.lax_inst_v` 的运行不是 `Steady` 的运行，客户端不遵守 `Should`，不与已证明的 HF 保证矛盾；去掉 `Steady` 仍需允许 `Crossing0` 的读取不变式；关闭定界的组、PH-42 的忠实迁移、PH-40 的响应方向对应未开始；HF #709 的执行域修订没有据此重审。
+- **组内单条响应（SD-II-O 第二轮第二部分第一批）**：`SOResp.inst_attrib_r` 的范围与 `SORead.inst_attrib_v` 相同（`Steady`、`Framings`、客户端仍在读取、完整且以自身结束的组）；`SOResp.lax_inst_v` 的运行不是 `Steady` 的运行，客户端不遵守 `Should`，不与已证明的 HF 保证矛盾；`SOResp.inst_attrib_rv`、`SOResp.body_agrees_rv` 的范围相同；去掉 `Steady` 仍缺四项事实（已消费字节的分解、方法转换、非 `Steady` 运行的记录、已回答组的区间）；重复记录、组内交换与 408 整条读取是给定记录上的对照；关闭定界的组、PH-42 的忠实迁移未开始，PH-40 只有组内情形（`SOResp.rv_one_over_two`）；HF #709 的执行域修订没有据此重审。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -258,7 +258,7 @@
 | 写方记录、响应实例 ↔ HF 整条连接运行（SD-II-O 第二轮） | 写方区间取自客户端记录（`SOWrite.client_wspans`）；`SNSource.WFrec` 在每条整条连接运行上成立（`SOWrite.wfrec_run`）；带标签的运行与 `HFMulti.Steady` 等价（`SORead.strun_steady`、`SORead.steady_strun`）；每条响应记录解析自同编号日志条目的组文本（`SORead.inst_entry`），或提前组的文本（`SORead.inst_early`） | `theories/SOWrite.v`、`theories/SORead.v`、`theories/SOEarly.v`、`evidence/sd-ii-o/round2.json` | 以关闭结束的组；`R1_drop` 的事件；任意运行上的 `JR1e` |
 
 <!-- entry architecture-relations 7169 -->
-| 单条响应 ↔ HF 响应组的写出文本（SD-II-O 第二轮第二部分） | `SOResp.Piece` 把一组的写出文本按临时与最终响应切开；`SOResp.InstAttribR` 蕴含组级包含（`SOResp.attrib_r_v`），在 HF 运行上成立（`SOResp.inst_attrib_r`） | `theories/SOResp.v`、`evidence/sd-ii-o/round2b.json` | 以关闭结束的组；不遵守 `Should` 的客户端；去掉 `Steady` |
+| 单条响应 ↔ HF 响应组的写出文本（SD-II-O 第二轮第二部分） | `SOResp.Piece` 把一组的写出文本按临时与最终响应切开；`SOResp.InstAttribR` 蕴含组级包含（`SOResp.attrib_r_v`），在 HF 运行上成立（`SOResp.inst_attrib_r`）；加强候选 `SOResp.InstAttribRV` 共享组的见证并绑定请求，蕴含 `InstAttribV`（`SOResp.rv_v`），在 HF 运行上成立（`SOResp.inst_attrib_rv`） | `theories/SOResp.v`、`evidence/sd-ii-o/round2b.json` | 以关闭结束的组；不遵守 `Should` 的客户端；去掉 `Steady` |
 
 <!-- entry guide-paths 8600 -->
 
@@ -284,4 +284,4 @@
 16. [`sd-ii-n-v3.md`](sd-ii-n-v3.md)：SD-II-N 第三轮报告（消息来源、提前终止与响应归属）。第 0 节是结论，第 2 节是 `R1p` 的来源保证，第 3 节是末次部分读取，第 4 节是响应归属，第 6 节是待证明义务。第 10 节是评审整改，第 11 节是复核整改与阶段闭合。定理从 `theories/SNSource.v` 的 `r1p_boundary`、`r7p_of_parts` 与 `theories/SNConn.v` 的 `refuse_unconsumed`、`unsafe_not_yet` 读起。
 17. [`sd-ii-o-v1.md`](sd-ii-o-v1.md)：SD-II-O 第一轮报告（HF 正式执行上的事件表示）。第 0 节是结论，第 2 节是事件与记录的表，第 3 节是各条目的消费，第 4 节是边界候选，第 6 节是四类正式对照，第 7 节是义务与登记的问题，第 11 节是第一轮评审的修订。定理从 `theories/SOEvent.v` 的 `trun_srun`、`minv_run`、`took_span` 与 `theories/SOCtl.v` 的 `ctl_idle`、`idle_judged` 读起。
 18. [`sd-ii-o-v2.md`](sd-ii-o-v2.md)：SD-II-O 第二轮第一部分报告（写方记录与响应实例来源）。第 0 节是结论，第 1 节是写方记录的层次，第 2 节是完整良构，第 3 节是响应实例来源与值匹配的区别，第 4 节是提前响应的分类审查，第 8b 节是移植到 #690 之后的执行域。定理从 `theories/SOWrite.v` 的 `client_wspans`、`wfrec_run` 与 `theories/SORead.v` 的 `recs_ok`、`inst_source` 读起。
-19. [`sd-ii-o-v3.md`](sd-ii-o-v3.md)：SD-II-O 第二轮第二部分第一批报告（组内单条响应的来源与 `Steady` 的审查）。第 0 节是结论，第 1 节是宽松客户端运行，第 2 节是 O-O2-3 的审查。定理从 `theories/SOResp.v` 的 `lax_inst_v`、`lax_not_r` 读起。
+19. [`sd-ii-o-v3.md`](sd-ii-o-v3.md)：SD-II-O 第二轮第二部分第一批报告（组内单条响应的来源与 `Steady` 的审查）。第 0 节是结论，第 1 节是宽松客户端运行，第 2 节是 O-O2-3 的审查；第 7–12 节是第二批（#713 首轮评审：F113–F115、O-O2-3）。定理从 `theories/SOResp.v` 的 `lax_inst_v`、`lax_not_r` 读起，第二批从 `InstAttribRV`、`inst_attrib_rv` 读起。
