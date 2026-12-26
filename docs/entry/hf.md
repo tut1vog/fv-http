@@ -1,7 +1,7 @@
 <!-- HTTP 协议形式化 HF：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1295 -->
-- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选。技术验收与最终整改已完成，见[验收记录](hf-acceptance.md)，HF-M2 由项目负责人作最终批准。目标见 [`hf-goals.md`](hf-goals.md)。
+- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选。项目负责人已于 2026-12-26 批准 HF-M2，HF 闭合并转入维护模式，见[验收记录](hf-acceptance.md#最终批准)。目标见 [`hf-goals.md`](hf-goals.md)。
 
 <!-- entry results-main 1300 -->
 - **HTTP 协议形式化 HF-I-A（HF01–HF10）。** HF 把 HTTP 核心协议的规范性语义写成 Rocq 定义，独立于请求走私研究。第一轮把 RFC 9110 的条件请求、范围请求与 200、206、304、412、416 的生成规则合成一个规范关系 `HFProcessing.Processing`，分 MUST 与 SHOULD 两级（另有对缓存义务的宽松读法），保留 RFC 允许的多种行为。由已有定义组合成的参考算法在两级上都可靠（`HFProcessing.exec_recommended`、`HFProcessing.exec_sound`）；上下文良构、基础响应至多一个 Content-Type 时关系非空，且关系不是函数。`Conditional.eval_pre` 的裁决与独立写出的 §13.2.2 双向对应。过程中发现旧定义有四处与 RFC 不符，已在原模块修正。规范关系对 RFC 文字的忠实性由逐条追溯和评审支持，不是定理。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
@@ -218,7 +218,7 @@
 | HTTP 协议形式化 HF-III-H2 第 1 部分 | 持久连接交错、请求头转发和有条件的响应追溯。流式转发见第 2 部分，后续仍需代理 Expect 时序和隧道接续 | [第 6 节](hf-iii-h2-v1.md#6-双连接执行) |
 | HTTP 协议形式化 HF-III-H2 第 2 部分 | 双向正文流式转发和已读来源核对。剩余工作包括消息区间的覆盖、转换契约与中断处理 | [第 7 节](hf-iii-h2-v1.md#7-双向流式转发) |
 | HTTP 协议形式化 HF-III-H2 第 3 部分 | 消息定位与客户端切换边界。已建立隧道接续接口，仍需端到端角色见证和中断覆盖 | [第 8 节](hf-iii-h2-v1.md#8-消息定位与切换) |
-| HTTP 协议形式化 HF 最终整改（HF-F114–HF-F117） | 补写接口的定向复核、负窗口严格判定、四个角色的入口清单、实验输入固定归档。HF-M2 待最终批准 | [`hf-final-review.md`](hf-final-review.md)、[`hf-role-entry.md`](hf-role-entry.md) |
+| HTTP 协议形式化 HF 最终整改（HF-F114–HF-F117） | 补写接口的定向复核、负窗口严格判定、四个角色的入口清单、实验输入固定归档。HF-M2 已批准，HF 闭合 | [`hf-final-review.md`](hf-final-review.md)、[`hf-role-entry.md`](hf-role-entry.md) |
 <!-- entry theorems-lines 3700 -->
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
