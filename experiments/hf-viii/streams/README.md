@@ -46,3 +46,7 @@
 ### HTTP/3 请求取消
 
 [两轮修订与独立评价](assessment.md#quic-cancellation)区分应用取消、对端拒绝和传输层关闭。运行 `python3 -B -m unittest test_cancel_review` 核对三方交互及实际输出的 QUIC 事件。
+
+### 集成入口
+
+运行 `python3 -B -m unittest test_service_review` 验证 [ServiceClient、ServiceServer 和 ServiceProxy](assessment.md#integrated-service)。入口同时保留持久连接、时钟、范围、缓存、尾部字段、多路复用关闭和 QUIC 取消处理。输入为 civil/stop，客户端和代理另收 civil/status。

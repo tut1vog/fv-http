@@ -310,3 +310,4 @@ source	role	when	rule	status	declaration	note
 9110:section-8.8.3.3	origin	对内容编码进行协商时	编码后数据不同的变体不能共享同一强标签	checked	HFFieldPolicyRepresentation.encoded_variant_distinct	VariantTags及数据不同推出strong_cmp为假。
 9110:section-6.5.2-2#1	intermediary	重发已知扩展，头部和尾部合计至少两行且有尾部行	不能仅凭非列表的重复例外许可发送	checked	HFTrailerRelay.repeated	由实际发出的两区段还原重复条件，并通过字段定义推出KList。
 9110:section-8.8.2.1-4#2	origin	元数据为闰秒后的下一分钟起点，消息生成时间仍在闰秒	不能因投影秒数相同而使用未来时刻	checked	HFConditionalInstant.last_modified	逐年与年内完整分量排序，HFValidator.lm_stamp与LastModSent都取同一裁定。
+9110:section-6.6.1	intermediary	有时钟且转发缺少Date的响应	记录接收时刻并在转发中保留补入的日期	checked	HFRelayConflict.receipt_date	分开接收、补入及其他逐跳改写，核对最终值对应接收时刻。

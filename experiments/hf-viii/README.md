@@ -11,6 +11,7 @@ HF-VIII 以独立实现检验规约能否支撑客户端、服务器和代理互
 | [时钟与可变资源](streams/assessment.md#clocked-cache-transactions) | 三种直连与九种代理路径、验证和失效 | 固定源、单变体、串行事务 |
 | [修改日期](streams/assessment.md#civil-clock-follow-up)和[缓存](cache/assessment.md#civil-comparisons) | 日期生成、闰秒、304、HEAD 与 Age | 完整民用时刻由调用方提供，未验证外部时钟 |
 | [尾部字段](streams/assessment.md#trailer-fields) | 空列表成员、逐跳清除、保留承诺与完成时机 | 一种已知列表扩展，串行应用接口 |
+| [三方集成入口](streams/assessment.md#integrated-service) | 同一会话中的范围、缓存、取消、关闭及写入失效 | 已建立通道、一个来源、串行写入 |
 
 以下材料与隔离说明首先描述首轮 HTTP/1.1 实验。后续实验索引见文末。
 

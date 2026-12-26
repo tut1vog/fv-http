@@ -108,3 +108,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [二进制范围复验](../experiments/hf-viii/streams/assessment.md#binary-ranges)覆盖 528 个持续会话事务。另用原始 HTTP/1.1 输入复验代理移除逐跳字段时的条件冲突、206 元数据丢失和缺失 Date。修订限于 /file 路径，仍须复核其他路径。
 
 [HTTP/3 取消复验](../experiments/hf-viii/streams/assessment.md#quic-cancellation)使用带错误码的双向事件，复核收到 STOP 后由哪一层发送 RESET、部分处理后禁止拒绝以及跨跳请求归属。实验假定无丢包，未与连接关闭并发。
+
+[三方集成复验](../experiments/hf-viii/streams/assessment.md#integrated-service)使用同一组入口重复持久会话和范围实验，并把缺失 Date、冲突条件检查扩展至五条应用路径。复验发现取消写入后仍可能对旧标签返回 304。[状态接收规约](../theories/HFCacheStatusDelivery.v)和客户端、代理修订已通过复测。仍限定已验证的单一来源与串行写入。

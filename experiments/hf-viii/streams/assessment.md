@@ -141,3 +141,19 @@ Three independent participants used [CANCEL.md](CANCEL.md) and their previous ro
 The [evaluator](test_cancel_review.py) runs 16 server abort histories with and without a gateway, delivered whole or fragmented, either ordering and both progress states. Other checks cover client cancellation, incomplete responses, an explicit count of transport resets, out-of-order requests with different stream numbers on each leg, and repeated individual codes. A forwarded request cannot be labeled unprocessed just because the next hop is no longer interested. The gateway chooses a local 502 on upstream cancellation. The client never automatically retries.
 
 These tests assume a reliable delivery schedule with no loss callback, established connections and static QPACK. They do not simulate timer expiry, real QUIC retransmission, blocked dynamic references, or arbitration with simultaneous connection shutdown.
+
+## Integrated service
+
+Each participant used [SERVICE.md](SERVICE.md), their earlier sources and the civil/stop package. The client and gateway later received civil/status. The [client](client-service-notes.md), [origin](server-service-notes.md) and [gateway](proxy-service-notes.md) retain separate implementations. The evaluator uses [test_service_review.py](test_service_review.py) and the earlier session and binary assertions without restarting the channels.
+
+The same entry points handle application state, framing, validation, trailers, ranges, multiplexed shutdown and QUIC cancellation. Three direct paths and nine ordered gateway pairs each execute 39 consecutive transactions under whole and byte-wise delivery. These 936 transactions repeat the earlier application sequences on the integrated roles. They are not 936 distinct requirements. Other histories check local cache availability after upstream shutdown, final response association, canceled validation, missing Date and conflicting conditions across all five routes.
+
+### Canceled writes
+
+RFC 9111 §4.4 triggers invalidation when the cache receives the status of an unsafe operation. An initial H3 to H1 run populated /item, sent POST and held the successful response. The client canceled, the gateway drained the H1 response, and the next read got a local 304 for the old tag. The client's copy remained alpha even though the origin had committed changed. A subsequent completed response on the canceled slot had been excluded from the cache callback.
+
+HFCacheStatusDelivery separates the status received by a cache from delivery to the user and body completion. Its projection uses the original upstream exchange key. In the absence of insertion or revalidation, a later cancellation cannot make a surviving invalidated variant usable without validation. Before receipt, a gateway may independently evict an uncertain entry. Such eviction is a local policy. The private cache likewise distinguishes received status from a result observed only at the gateway.
+
+Ten write histories exercise the direct path and the gateway before receipt, part way through the upstream response, and part way through client receipt where applicable. The successful status must invalidate a prior private copy when the client observed that status. The application must never see an incomplete reply as complete. All ten subsequent reads obtained the changed representation. Four separate validation histories retain the previous copy across safe cancellation.
+
+Scope remains one verified authority and one mutable transaction at a time. Expectations about local 400, 502, eager eviction and dropping partial results describe the selected implementations. The harness supplies reliable established channels. Production TLS and QUIC, arbitrary interleavings of writes, and the full registered field and extension space have not been independently tested here.

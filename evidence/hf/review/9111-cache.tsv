@@ -213,3 +213,4 @@ source	role	when	rule	status	declaration	note
 9111:section-4.3.4	cache	多个弱匹配候选的响应日期仅相差闰秒	选择实际日期最近的一项	checked	HFCacheInstantUpdate.weak_order	同一弱标签的两个副本中只选择零点，不能按投影相等任选。
 9111:section-4.3.5	cache	HEAD和原GET的Last-Modified字段按各自接收时间求值后不同	没有例外理由时不能作匹配更新	checked	HFCacheInstantUpdate.head_changed	不强制删除，保留判旧与失效选择。
 9111:section-4.4-2#1	cache	写入后同目标另有可保存的新响应	新条目不能使未验证的旧变体恢复直接复用	checked	HFCacheMutation.subsequent_use	先对全部旧变体应用失效，再插入新副本。后续服务同一目标时检查新保存或验证事实。
+9111:section-4.4-2#1	cache	已收到不安全方法的非错误状态后下游取消或正文中断	旧变体不能因未交付完整响应而免于失效	checked	HFCacheStatusDelivery.cancelled_write	按派发记录确定目标，失效投影内任意后续传输事件均不能取消后续验证义务。

@@ -292,3 +292,5 @@ source	role	when	rule	status	declaration	note
 9110:EID8459	recipient	已拒绝8459	仍只承认100至599有效，其他按服务器错误类	checked	HFStatus.recv_class	recv_class在无类别时回退
 9110:EID9162	recipient	已拒绝9162	不强制所有合并字段都使用逗号加空格	checked	HFEndCompletion.optional_space	对引号闭合的列表字段，纯逗号和逗号加空格均保持解析元素
 9110:EID9164	recipient	已拒绝9164	保留列表展开说明，不追加规范化文本	checked	HFEndCompletion.expand_list	已核对附录原文仅说明按5.6.1展开列表，证明通用发送语法等价，未附加规范化要求
+9110:section-15.3.7.1	intermediary	单段206的Content-Range被逐跳清理	清理后若无多段封装则无法定位响应	checked	HFRelayPartial.lost_single	以字段清理结果对照Holds206所需的两种描述。
+9110:section-15.3.7.2	intermediary	多段206的Content-Type被逐跳清理	外层无Content-Range时不可再按原有多段响应解释	checked	HFRelayPartial.lost_multipart	请求位置不能替代响应中的边界及每段位置。

@@ -213,3 +213,6 @@ source	role	when	rule	status	declaration	note
 9114:section-5.4	peer	传输指示连接终止	可能由对端关闭、传输错误或网络中断引起	context	HFH3Session.after_loss	after_loss关注终止后请求处理状态，无须分别模拟原因
 9114:section-5.4-2#1	client	未收到GOAWAY即断连且请求部分发送	必须假定可能已处理	checked	HFH3Session.no_goaway_uncertain	no_goaway_uncertain给出PartlySent对应MaybeProcessed，after_loss要求与status_of相等
 9114:section-5.4-2#1	client	未收到GOAWAY即断连且请求全部发送	必须假定可能已处理	checked	HFH3Session.cannot_assume_unsent	cannot_assume_unsent对所有非Unsent排除NotProcessed
+9114:section-4.1.1-4#1	server	经传输适配器选择实际发送的取消码	处理后禁止以数值267表示拒绝	checked	HFH3CancelWire.cannot_disguise_rejection	以实际编码检查Other构造的同值错误。
+9114:section-4.1.1-4#1	server	可写且由适配器回应对端停止请求	已处理时自动选择响应码也不能使用拒绝码	checked	HFH3StopDelivery.processed_no_rejection	传输输出者、发送状态与实际错误码联合检查。
+9114:section-4.1.1-6#3	client	由同流信号推断请求未执行	只有可信拒绝证据支持该推断	checked	HFH3CancelWire.trusted_rejection	在初始无证据且所有信号均满足服务器义务的前提下检查拒绝码与处理历史。

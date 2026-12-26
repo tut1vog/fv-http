@@ -241,3 +241,13 @@ from pathlib import Path
 if sha256(Path("stop/SHA256SUMS").read_bytes()).hexdigest() != "07db7fd5a337d171957f2a52ac43eca1e0672766536d8f188762196af02f2eb4":
     raise SystemExit("QUIC sender state revision differs")
 PY
+
+cp "$root/theories/HFCacheStatusDelivery.v" theories/
+python3 scripts/hf-bundle.py status
+python3 scripts/hf-bundle.py --verify status
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("status/SHA256SUMS").read_bytes()).hexdigest() != "addf1a5fbe75b2fbc2a5b6962db4db6dcb6735caf1b611c32d28ddcd114be76f":
+    raise SystemExit("cache status input differs")
+PY

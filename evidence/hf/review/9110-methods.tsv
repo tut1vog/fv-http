@@ -272,3 +272,4 @@ source	role	when	rule	status	declaration	note
 9110:section-13.1.2	recipient	If-None-Match星号后又有一个空字段行	合并后不再是单独星号	checked	HFConditional.extra_line_after_star	区分字段行之间的分隔符和解析器最后添加的分隔符。
 9110:section-13.1.4-13#1	origin	无If-Match且未执行过写操作，修改时刻晚于条件日期	不得因闰秒和下一分钟的秒数相同而放行	checked	HFConditionalInstant.stale_write	精确时刻比较为Lt时，已准入且没有已执行例外的处理只能给出412。
 9110:section-13.1.5-13#1	recipient	If-Range使用强修改日期	相邻闰秒和下一分钟不能视为同一时刻	checked	HFConditionalInstant.exact_match	合法时间的Eq当且仅当六个分量相同。不相等时不开放范围。
+9110:section-13.2.1	intermediary	不能充当缓存且Connection指定了实际存在的条件字段	不允许在清理该字段后静默转发无条件请求	checked	HFRelayConflict.no_silent_drop	无权重新生成该字段时无法同时满足逐跳清理和条件保留，未强制特定错误码。
