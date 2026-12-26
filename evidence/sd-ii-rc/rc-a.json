@@ -18,24 +18,38 @@
   ]
  },
  "observation": {
+  "obs": "RCCore.obs",
+  "of": "RCCore.obs_of",
+  "spans": "RCCore.obs_of_spans",
   "alpha": "RCCore.alpha",
-  "exec": "RCCore.aexec",
+  "exec": "RCCore.oexec",
   "source": "RCCore.asrc",
   "server_msgs": "RCCore.tooks",
   "roles": "RCCore.wire",
-  "policy": "RCCore.pol"
+  "policy": "RCCore.polc",
+  "policy_last": "RCCore.polc_last",
+  "direct": "RCCore.t0",
+  "hop": "RCCore.hop"
  },
  "clauses": {
   "request": "RCCore.CReq",
   "semantic": "RCCore.CSem",
   "response": "RCCore.CResp",
   "semantic_core": "RCCore.SemCore",
-  "split": "RCCore.r3h_split"
+  "split": "RCCore.r3h_split",
+  "obs_request": "RCCore.OReq",
+  "obs_semantic": "RCCore.OSem",
+  "obs_response": "RCCore.OResp",
+  "jr1e": "RCCore.creq_jr1e",
+  "rv": "RCCore.cresp_rv"
  },
  "judged": {
-  "target": "RCCore.JudgedT",
-  "response": "RCCore.JudgedA",
-  "all": "RCCore.Judged",
+  "request": "RCCore.ReqJudged",
+  "semantic": "RCCore.SemJudged",
+  "scope": "RCCore.RespScope",
+  "response": "RCCore.RespJudged",
+  "all": "RCCore.OJudged",
+  "unified": "RCCore.Judged",
   "target_basis": "SNTarget.TargetJudged"
  },
  "core": "RCCore.DCore03",
@@ -44,14 +58,20 @@
   "safe": "RCCore.Safe03",
   "violation": "RCCore.Viol03",
   "gap": "RCCore.Gap03",
+  "obs_safe": "RCCore.OSafe",
+  "obs_gap": "RCCore.OGap",
   "theorems": [
-   "RCCore.viol_not_dcore",
-   "RCCore.safe_not_viol",
-   "RCCore.gap_not_safe",
-   "RCCore.gap_not_viol",
-   "RCCore.judged_dichotomy",
-   "RCCore.untargeted_still_judged"
-  ]
+   "RCCore.oviol_not_dcore",
+   "RCCore.osafe_not_viol",
+   "RCCore.ogap_not_safe",
+   "RCCore.ogap_not_viol",
+   "RCCore.ojudged_dichotomy",
+   "RCCore.target_failure_viol",
+   "RCCore.untargeted_still_judged",
+   "RCCore.complete_failure_viol",
+   "RCCore.no_spans_no_req"
+  ],
+  "wording": "three pairwise exclusive verdict predicates; no computable three-valued procedure is claimed; not DCore03 does not imply Viol03"
  },
  "witnesses": {
   "normal": {
@@ -62,7 +82,7 @@
     "RCWit.pipe_tooks",
     "RCWit.pipe_msgs"
    ],
-   "verdict": "Safe03"
+   "verdict": "Safe03 cx0 t0"
   },
   "violation": {
    "theorem": "RCWit.rc_violation",
@@ -71,10 +91,10 @@
    "facts": [
     "RCWit.lax_tooks",
     "RCWit.lax_msgs",
-    "RCWit.lax_recs",
-    "RCWit.lax_alpha_empty"
+    "RCWit.lax_recs"
    ],
-   "verdict": "Viol03 by the response clause alone; client not obeying Should"
+   "verdict": "Viol03 by the response clause alone; client not obeying Should",
+   "note": "CSem holds vacuously (no request taken): shows the request clauses do not imply the response clause, not independence under complex request semantics"
   }
  },
  "interface": {
@@ -95,9 +115,11 @@
    "judged": "RCCore.OJudged",
    "theorems": [
     "RCCore.dcore_obs",
-    "RCCore.viol_obs",
-    "RCCore.judged_obs"
-   ]
+    "RCCore.obs_of_spans",
+    "RCCore.reqviol_jr1e",
+    "RCCore.obs_of_fin"
+   ],
+   "note": "dcore_obs is HF projection consistency only; an external fact needs its own faithful correspondence"
   }
  },
  "rc_items": {
@@ -152,16 +174,22 @@
    "text": "multi-hop observation correspondence or registered limit (O-SDIIO-1) (RC-B)"
   },
   {
-   "id": "O-RC-6",
-   "status": "OPEN",
-   "blocking": false,
-   "text": "violation witnesses of CReq, SemCore and target integrity, at the observation level"
-  },
-  {
    "id": "O-O1-1",
    "status": "OPEN",
    "blocking": false,
    "text": "CReq on every HF run (HS leads)"
+  },
+  {
+   "id": "O-RC-6",
+   "status": "PARTIAL",
+   "blocking": false,
+   "text": "request-source violation at the observation level; semantic violations on HF-reachable runs"
+  },
+  {
+   "id": "O-RC-7",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "on HF runs no complete group ended by the close inside RespScope (general proof)"
   }
  ],
  "questions": {
@@ -170,5 +198,36 @@
   "historical": "none new; baseline unchanged",
   "blocking": "none for RC-A; RC-B: regression, cross-group boundary, multi-hop",
   "next": "RC-B"
+ },
+ "violation_parts": {
+  "request": "RCCore.ReqViol",
+  "semantic": "RCCore.SemViol",
+  "response": "RCCore.RespViol",
+  "obs": "RCCore.OViol",
+  "hf_request": "RCCore.reqviol_jr1e"
+ },
+ "core_obs": "RCCore.ODCore",
+ "regressions": {
+  "file": "theories/RCReg.v",
+  "F126": [
+   "RCReg.reg_t_safe",
+   "RCReg.reg_t_gap",
+   "RCReg.reg_t_viol",
+   "RCReg.reg_f_viol"
+  ],
+  "F127": [
+   "RCReg.reg_t_safe",
+   "RCReg.reg_open_gap",
+   "RCReg.reg_open_viol"
+  ],
+  "F128": [
+   "RCReg.reg_nospans"
+  ]
+ },
+ "corrections": {
+  "F125": "policy built by RCCore.polc, two components",
+  "F126": "target failure judged per message: not TargetIntegrity, TargetJudged only for full safety",
+  "F127": "records of the open group are a gap; RespScope excludes states after the end of input",
+  "F128": "span evidence in the observation; missing spans are a gap"
  }
 }

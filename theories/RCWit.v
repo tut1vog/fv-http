@@ -22,11 +22,8 @@ From FvHttp Require SOEvent SOWrite SOCtl TwoHop HIHttp HISem HIAdmit HFTargetUr
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
-(** ** The context: a direct connection, nothing granted *)
-Definition P0 : pol :=
-  @HISem.Policy TwoHop.fview HIHttp.ha (list bytes) unit 1 HIHttp.hnf
-    (fun _ => @HISem.Step TwoHop.fview HIHttp.ha (fun v => v) (fun _ => False))
-    (fun _ _ _ => False) (fun _ _ _ => False) (fun _ _ => False).
+(** ** The context: a direct connection, nothing granted ([RCCore.t0]) *)
+Definition P0 : pol := polc t0.
 Definition cx0 : nat -> HFTargetUri.inbound := fun _ => SNTarget.cxh.
 
 (** Where both ends see the same message, [R3h] holds and judges. *)
@@ -122,41 +119,42 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma pipe_msgs : SOEvent.msgs (uls pipe_u) = SOCtl.w2.
 Proof. vm_compute. reflexivity. Qed.
 
-Theorem rc_normal : UTr cl2 origin2 pipe_u (two_k, two_s) /\ Safe03 cx0 P0 pipe_u.
+Theorem rc_normal : UTr cl2 origin2 pipe_u (two_k, two_s) /\ Safe03 cx0 t0 pipe_u.
 Proof.
   split; [exact pipe_utr|].
   assert (Ws := SOWrite.pipeline_wspans).
+  unfold Safe03. rewrite (obs_of_fin _ _ _ pipe_fin).
+  set (o := Obs two_k two_s (uls pipe_u) (ulj pipe_u) (SOWrite.WSpans 0 (c_sent two_k) (SOWrite.ctext two_k))).
   assert (Is : SNTarget.IdentT SNTarget.cxh (SNField.fview_of gq)) by (vm_compute; reflexivity).
-  assert (Sv : forall j i, HISem.src (alpha pipe_u) 0 j i -> HISem.view (alpha pipe_u) 1 j = SNField.fview_of gq /\ HISem.view (alpha pipe_u) 0 i = SNField.fview_of gq).
-  { intros j i (_ & Li & w & q & p & _ & N & _). cbn [alpha aexec HISem.view aview] in *. rewrite pipe_fin in *. cbn [fst c_sent two_k length] in *.
+  assert (Sv : forall j i, HISem.src (oexec o) 0 j i -> HISem.view (oexec o) 1 j = SNField.fview_of gq /\ HISem.view (oexec o) 0 i = SNField.fview_of gq).
+  { intros j i (_ & Li & w & q & p & _ & N & _). unfold o in *; cbn [oexec HISem.view aview o_k o_ls c_sent two_k length] in *.
     rewrite pipe_tooks in *. split.
     - destruct j as [|[|j]]; cbn in N; [injection N as <- <-; reflexivity|injection N as <- <-; reflexivity|destruct j; discriminate N].
     - destruct i as [|[|i]]; [reflexivity|reflexivity|lia]. }
-  assert (Se : SNTarget.SourceExists P0 (alpha pipe_u)).
-  { intros k j Lk Lj. cbn in Lk. assert (k = 0) as -> by lia. cbn [alpha aexec HISem.msgs amsgs] in Lj. rewrite pipe_tooks in Lj.
-    exists j. cbn [alpha aexec HISem.msgs HISem.src amsgs asrc]. rewrite pipe_fin. cbn [fst c_sent two_k length]. split; [cbn in Lj |- *; lia|].
+  assert (Se : SNTarget.SourceExists P0 (oexec o)).
+  { intros k j Lk Lj. cbn in Lk. assert (k = 0) as -> by lia. unfold o in *; cbn [oexec HISem.msgs amsgs o_ls] in Lj. rewrite pipe_tooks in Lj.
+    exists j. unfold o in *; cbn [oexec HISem.msgs HISem.src amsgs asrc o_k o_ls o_w c_sent two_k length]. split; [cbn in Lj |- *; lia|].
     split; [reflexivity|]. split; [cbn in Lj |- *; lia|]. exists SOCtl.w2.
-    destruct j as [|[|j]]; [exists gq, 0|exists gq, (length gu)|cbn in Lj; lia]; rewrite pipe_tooks; (split; [exact Ws|split; reflexivity]). }
-  assert (Vq : forall j i, HISem.src (alpha pipe_u) 0 j i -> HISem.view (alpha pipe_u) 1 j = HISem.view (alpha pipe_u) 0 i).
+    destruct j as [|[|j]]; [exists gq, 0|exists gq, (length gu)|cbn in Lj; lia]; (split; [exact Ws|split; [vm_compute; reflexivity|reflexivity]]). }
+  assert (Vq : forall j i, HISem.src (oexec o) 0 j i -> HISem.view (oexec o) 1 j = HISem.view (oexec o) 0 i).
   { intros j i S. destruct (Sv j i S) as (-> & ->). reflexivity. }
-  assert (Iq : forall j i, HISem.src (alpha pipe_u) 0 j i -> SNTarget.IdentT SNTarget.cxh (HISem.view (alpha pipe_u) 0 i)).
+  assert (Iq : forall j i, HISem.src (oexec o) 0 j i -> SNTarget.IdentT SNTarget.cxh (HISem.view (oexec o) 0 i)).
   { intros j i S. destruct (Sv j i S) as (_ & ->). exact Is. }
-  destruct (r3h_same SNTarget.cxh P0 (alpha pipe_u) eq_refl Se Vq Iq) as (R3 & Tj).
-  split; [split; [|split]|split].
-  - unfold CReq. rewrite pipe_fin. cbn [fst].
-    apply (proj2 (SOWrite.jr1e_iff _ _ _ _ (proj1 (utr_runs _ _ _ _ _ pipe_utr)) Ws)).
-    unfold SOEvent.R1e. rewrite pipe_msgs. apply SOCtl.r1p_self.
+  destruct (r3h_same SNTarget.cxh P0 (oexec o) eq_refl Se Vq Iq) as (R3 & Tj).
+  split; [split; [|split]|split; [|split]].
+  - intros w W. rewrite (SOWrite.wspans_unique _ _ _ _ _ W Ws). unfold SOEvent.R1e. unfold o in *; cbn [o_ls]. rewrite pipe_msgs. apply SOCtl.r1p_self.
     + unfold SOCtl.w2. constructor; [intros [E|[]]; vm_compute in E; discriminate E|constructor; [intros []|constructor]].
     + intros [|[|i]] [|[|j]] L1 L2; vm_compute in L2 |- *; lia.
   - exact R3.
-  - unfold CResp. rewrite pipe_fin. cbn [fst snd]. destruct two_done as (_ & F & _).
+  - unfold OResp. unfold o in *; cbn [o_k o_s o_lj]. destruct two_done as (_ & F & _).
     assert (Fa : Forall (fun y : ustep => s_done (snd (snd (snd y))) <= length (c_sent (fst (snd (snd y))))) pipe_u).
     { apply Forall_forall. intros y Hy. apply Nat.leb_le. revert y Hy.
       apply (proj1 (forallb_forall (fun y : ustep => Nat.leb (s_done (snd (snd (snd y)))) (length (c_sent (fst (snd (snd y)))))) pipe_u)).
       vm_compute. reflexivity. }
     exact (inst_attrib_rv _ _ _ _ _ (utr_strun _ _ _ _ pipe_utr Fa) F (or_introl eq_refl)).
+  - exists SOCtl.w2. split; [exact Ws|]. intros w' W'. exact (SOWrite.wspans_unique _ _ _ _ _ W' Ws).
   - exact Tj.
-  - unfold JudgedA. rewrite pipe_fin. left. reflexivity.
+  - split; [split; [left; reflexivity|reflexivity]|]. unfold o in *; cbn [o_k o_lj]. vm_compute. reflexivity.
 Qed.
 
 (** ** RC16: the run of HS274 *)
@@ -220,31 +218,32 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma lax_recs m : recs (ulj (lax_u m)) = recs l_lax.
 Proof. vm_compute. reflexivity. Qed.
 
-(** The server took no request: the semantic clause has nothing to
-    compare and judges the whole run, whatever the context. *)
-Lemma lax_alpha_empty m k j : j < HISem.msgs (alpha (lax_u m)) (S k) -> False.
-Proof. cbn [alpha aexec HISem.msgs amsgs]. destruct k; [rewrite lax_tooks; cbn; lia|cbn; lia]. Qed.
-
-Theorem rc_violation : exists m, UTr cl_lax origin_late (lax_u m) (km5, sm4 m) /\ forall cx (P : pol),
-  Viol03 cx P (lax_u m) /\ Judged cx P (lax_u m) /\
-  CReq (lax_u m) /\ CSem cx P (lax_u m) /\ ~ CResp (lax_u m).
+Theorem rc_violation : exists m, UTr cl_lax origin_late (lax_u m) (km5, sm4 m) /\ forall cx (t : hop),
+  Viol03 cx t (lax_u m) /\ Judged cx t (lax_u m) /\
+  CReq (lax_u m) /\ CSem cx t (lax_u m) /\ ~ CResp (lax_u m).
 Proof.
-  destruct lax_utr as (m & U). exists m. split; [exact U|]. intros cx P.
-  assert (Nr : ~ CResp (lax_u m)).
-  { unfold CResp. rewrite lax_fin. cbn [fst snd]. intros RV. exact (lax_not_rv m (rv_recs _ _ _ _ (lax_recs m) RV)). }
-  assert (Ja : JudgedA (lax_u m)) by (unfold JudgedA; rewrite lax_fin; left; reflexivity).
-  assert (Jt : JudgedT cx P (lax_u m)) by (intros k j i _ Lj _; destruct (lax_alpha_empty m k j Lj)).
-  split; [right; right; right; split; assumption|]. split; [split; assumption|].
+  destruct lax_utr as (m & U). exists m. split; [exact U|]. intros cx t.
+  assert (W : SOWrite.WSpans 0 (c_sent km5) (SOWrite.ctext km5) [(0, length gu)]) by exact (SOWrite.ws_one _ _ _ SOWrite.gq_octets).
+  unfold Viol03, Judged, CReq, CSem, CResp. rewrite (obs_of_fin _ _ _ (lax_fin m)).
+  set (o := Obs km5 (sm4 m) (uls (lax_u m)) (ulj (lax_u m)) (SOWrite.WSpans 0 (c_sent km5) (SOWrite.ctext km5))).
+  assert (E0 : forall k j, j < HISem.msgs (oexec o) (S k) -> False).
+  { intros k j L. unfold o in *; cbn [oexec HISem.msgs amsgs o_ls] in L. destruct k; [rewrite lax_tooks in L; cbn in L; lia|cbn in L; lia]. }
+  assert (Nr : ~ OResp o).
+  { unfold OResp. unfold o in *; cbn [o_k o_s o_lj]. intros RV. apply (lax_not_rv m). refine (rv_recs _ _ _ _ _ RV).
+    intros i L. cbn in L. assert (i = 0) as -> by lia. vm_compute. reflexivity. }
+  assert (Sc : forall cx', SNField.R3h cx' wire (polc t) (oexec o)).
+  { intros cx'. split; [intros k j _ Lj; destruct (E0 k j Lj)|].
+    split; [intros k j i _ Lj; destruct (E0 k j Lj)|].
+    split; [intros k j i _ Lj; destruct (E0 k j Lj)|].
+    split; [intros k j i n _ Lj; destruct (E0 k j Lj)|].
+    intros k j i _ Lj; destruct (E0 k j Lj). }
+  split; [right; right; split; [split; [left; reflexivity|reflexivity]|exact Nr]|].
   split.
-  { unfold CReq. rewrite lax_fin. cbn [fst].
-    assert (W : SOWrite.WSpans 0 (c_sent km5) (SOWrite.ctext km5) [(0, length gu)]) by exact (SOWrite.ws_one _ _ _ SOWrite.gq_octets).
-    apply (proj2 (SOWrite.jr1e_iff _ _ _ _ (proj1 (utr_runs _ _ _ _ _ U)) W)).
-    unfold SOEvent.R1e. rewrite lax_msgs. split; [constructor; [intros []|constructor]|].
-    split; [intros [|i] [|j] L1 L2; cbn in *; lia|]. split; [cbn; lia|]. intros j L. cbn in L. lia. }
-  split; [|exact Nr].
-  split; [intros k j Lk Lj; destruct (lax_alpha_empty m k j Lj)|].
-  split; [intros k j i Lk Lj; destruct (lax_alpha_empty m k j Lj)|].
-  split; [intros k j i Lk Lj; destruct (lax_alpha_empty m k j Lj)|].
-  split; [intros k j i n Lk Lj; destruct (lax_alpha_empty m k j Lj)|].
-  intros k j i Lk Lj; destruct (lax_alpha_empty m k j Lj).
+  { split; [exists [(0, length gu)]; split; [exact W|intros w' W'; exact (SOWrite.wspans_unique _ _ _ _ _ W' W)]|].
+    split; [intros k j i _ Lj; destruct (E0 k j Lj)|].
+    split; [split; [left; reflexivity|reflexivity]|]. unfold o in *; cbn [o_k o_lj]. vm_compute. reflexivity. }
+  split; [|split; [exact (Sc cx)|exact Nr]].
+  intros w W'. unfold o in *; cbn [o_w o_ls] in *. rewrite (SOWrite.wspans_unique _ _ _ _ _ W' W).
+  unfold SOEvent.R1e. rewrite lax_msgs. split; [constructor; [intros []|constructor]|].
+  split; [intros [|i] [|j] L1 L2; cbn in *; lia|]. split; [cbn; lia|]. intros j L. cbn in L. lia.
 Qed.

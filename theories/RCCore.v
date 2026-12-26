@@ -17,7 +17,7 @@
     The domain asks for nothing else: no [Steady], [Keeps] or
     [BodyAgrees].  Those stay premises of the protocol theorems. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes Spec Response Server HFContext HFSeq HFServerConn HFClientConn HFConn HFMulti HSIdle SORead SOResp SONs SOFour.
+From FvHttp Require Import Bytes Spec Response Server HFContext HFSeq HFServerRead HFServerConn HFClientConn HFConn HFMulti HSIdle SORead SOResp SONs SOFour.
 From FvHttp Require SOEvent SOWrite TwoHop HIHttp HISem HIAdmit HFTargetUri SNTarget SNField.
 Import ListNotations.
 
@@ -91,112 +91,195 @@ Qed.
 Corollary utr_runs c d u k s : UTr c d u (k, s) -> KRun c cfresh k /\ SRun d sfresh s.
 Proof. intros U. destruct (conn_ends _ _ _ _ (utr_jrun _ _ _ _ U)) as (K & S & _). split; assumption. Qed.
 
-(** ** RC05-RC06: the security observation of the run
+(** ** RC05-RC06: observations and the security observation
 
-    Component 0 is the client, component 1 the server.  Component 0's
-    messages are the registered requests [c_sent]; component 1's are the
-    requests the server took, in the order of the trace, with the position
-    where each began.  Message [j] of the server comes from message [i] of
-    the client iff it began where the [i]-th span of the client's fixed
-    text begins.  The relation is built from the two span observations
-    alone: it does not presuppose [SOWrite.JR1e] (F124), so a run whose
-    request source is violated still has an observation. *)
+    An observation ([obs]) holds what the three clauses read: the client's
+    state (registered requests, records), the server's state (log, decided
+    groups, written bytes), the server's event trace, the client's record
+    labels, and the evidence for the client's message spans ([o_w]).  An HF
+    unified execution gives one by [obs_of]: its spans are the [WSpans] of
+    the client's fixed text, which exist and are unique on every HF run
+    ([obs_of_spans]).  A historical fact or an implementation trace gives
+    one by its own correspondence, with spans from its own evidence or none
+    at all (F128): [dcore_obs] only says that the HF projection is the same
+    predicate; a faithful correspondence of an external fact is still to be
+    established on its own.
+
+    Component 0 of the security observation is the client, component 1 the
+    server.  Component 0's messages are the registered requests; component
+    1's are the requests the server took, in the order of the trace, with
+    the position where each began.  Message [j] of the server comes from
+    message [i] of the client iff it began where the [i]-th span begins.
+    The relation is built from the span evidence alone: it does not
+    presuppose that the request source holds (F124). *)
+Record obs := Obs { o_k : cconn; o_s : sconn; o_ls : list SOEvent.sev; o_lj : list jev; o_w : list (nat * nat) -> Prop }.
+
+Definition obs_of (u : list ustep) : obs :=
+  Obs (fst (ufin u)) (snd (ufin u)) (uls u) (ulj u) (SOWrite.WSpans 0 (c_sent (fst (ufin u))) (SOWrite.ctext (fst (ufin u)))).
+
 Definition tooks (l : list SOEvent.sev) : list (request * nat) :=
   flat_map (fun e => match e with SOEvent.EvEntry (Took q) p _ => [(q, p)] | _ => [] end) l.
 
 Definition vnone : TwoHop.fview := ([], [], [], []).
 Definition vq (q : option request) : TwoHop.fview := match q with Some q => SNField.fview_of q | None => vnone end.
 
-Definition asrc (k : cconn) (ls : list SOEvent.sev) (m j i : nat) : Prop :=
-  m = 0 /\ i < length (c_sent k) /\
-  exists w q p, SOWrite.WSpans 0 (c_sent k) (SOWrite.ctext k) w /\ nth_error (tooks ls) j = Some (q, p) /\ fst (nth i w (0, 0)) = p.
+Definition asrc (o : obs) (m j i : nat) : Prop :=
+  m = 0 /\ i < length (c_sent (o_k o)) /\
+  exists w q p, o_w o w /\ nth_error (tooks (o_ls o)) j = Some (q, p) /\ fst (nth i w (0, 0)) = p.
+Definition amsgs (o : obs) (m : nat) : nat :=
+  match m with 0 => length (c_sent (o_k o)) | 1 => length (tooks (o_ls o)) | _ => 0 end.
+Definition aview (o : obs) (m j : nat) : TwoHop.fview :=
+  match m with 0 => vq (nth_error (c_sent (o_k o)) j) | _ => vq (option_map fst (nth_error (tooks (o_ls o)) j)) end.
 
-Definition amsgs (k : cconn) (ls : list SOEvent.sev) (m : nat) : nat :=
-  match m with 0 => length (c_sent k) | 1 => length (tooks ls) | _ => 0 end.
-Definition aview (k : cconn) (ls : list SOEvent.sev) (m j : nat) : TwoHop.fview :=
-  match m with 0 => vq (nth_error (c_sent k) j) | _ => vq (option_map fst (nth_error (tooks ls) j)) end.
+Definition oexec (o : obs) : @HISem.exec TwoHop.fview unit :=
+  HISem.Exec (amsgs o) (asrc o) (aview o) (fun _ _ => False) (fun _ _ _ _ => False).
+Definition alpha (u : list ustep) : @HISem.exec TwoHop.fview unit := oexec (obs_of u).
 
-Definition aexec (k : cconn) (ls : list SOEvent.sev) : @HISem.exec TwoHop.fview unit :=
-  HISem.Exec (amsgs k ls) (asrc k ls) (aview k ls) (fun _ _ => False) (fun _ _ _ _ => False).
-
-Definition alpha (u : list ustep) : @HISem.exec TwoHop.fview unit := aexec (fst (ufin u)) (uls u).
-
-(** RC06: the context is fixed before the run: one wire hop, the inbound
-    form of each component ([cx]) and an authorization policy [P] with two
-    components.  On a direct connection nothing is granted ([P0]); a
-    policy that grants an aspect is a premise of the evaluation, not one
-    of its conclusions. *)
+(** RC06 (F125): the context is fixed before the run.  One wire hop
+    ([wire]), the inbound form of each component ([cx]), and the
+    authorization of the one hop ([t]: its edit and the aspects granted to
+    it).  The policy always has exactly two components ([polc_last]): no
+    choice of context can empty the semantic clause.  On a direct
+    connection nothing is granted ([t0]); any other [t] is fixed before the
+    evaluation, not chosen case by case, and that it holds is a premise of
+    the evaluation, not one of its conclusions. *)
 Definition wire : nat -> HIAdmit.role := fun _ => HIAdmit.Wire.
 Definition pol : Type := @HISem.policy TwoHop.fview HIHttp.ha (list bytes) unit.
+Definition hop : Type := @HISem.step TwoHop.fview HIHttp.ha.
+Definition polc (t : hop) : pol :=
+  @HISem.Policy TwoHop.fview HIHttp.ha (list bytes) unit 1 HIHttp.hnf (fun _ => t)
+    (fun _ _ _ => False) (fun _ _ _ => False) (fun _ _ => False).
+Definition t0 : hop := @HISem.Step TwoHop.fview HIHttp.ha (fun v => v) (fun _ => False).
+
+Lemma polc_last t : HISem.p_last (polc t) = 1.
+Proof. reflexivity. Qed.
 
 Section DCore03.
-  Variables (cx : nat -> HFTargetUri.inbound) (P : pol).
+  Variables (cx : nat -> HFTargetUri.inbound) (t : hop).
+  Let P := polc t.
 
-  (** ** RC07-RC09: the three clauses, all read off one unified execution *)
-  Definition CReq (u : list ustep) : Prop := SOWrite.JR1e (fst (ufin u)) (uls u).
-  Definition CSem (u : list ustep) : Prop := SNField.R3h cx wire P (alpha u).
-  Definition CResp (u : list ustep) : Prop := InstAttribRV (fst (ufin u)) (snd (ufin u)) (ulj u).
+  (** ** RC07-RC09, RC13: the three clauses and DCore v0.3 on an observation *)
+  Definition OReq (o : obs) : Prop := forall w, o_w o w -> SOEvent.R1e w (o_ls o).
+  Definition OSem (o : obs) : Prop := SNField.R3h cx wire P (oexec o).
+  Definition OResp (o : obs) : Prop := InstAttribRV (o_k o) (o_s o) (o_lj o).
+  Definition ODCore (o : obs) : Prop := OReq o /\ OSem o /\ OResp o.
 
-  (** ** RC13: DCore v0.3 *)
-  Definition DCore03 (u : list ustep) : Prop := CReq u /\ CSem u /\ CResp u.
+  (** ** RC10-RC12: where each clause judges
 
-  (** ** RC10-RC12: where each clause can judge
-
-      - [CReq]: always.
-      - [CSem] without its target part: always.  Its target part
-        ([SNTarget.TargetIntegrity]) only judges a hop whose input target
-        has an identity ([SNTarget.IdentT], not [SNTarget.Compliant]); it
-        judges the run iff [SNTarget.TargetJudged] (RC11, F123).
-      - [CResp]: only while the client still reads ([reads]); it only
-        speaks of groups complete before [c_owner], ended by themselves
-        ([GTexts]).  Groups not yet complete, groups ended by the close and
-        states after the client closed are not judged (RC12, O-O2-1). *)
+      - Request: when the spans are evidenced, uniquely ([ReqJudged]).  No
+        evidence is a gap, never a holding source (F128).
+      - Semantics: [SemCore] (source, method, fields, content) whenever
+        there is span evidence: without it the correspondence of messages
+        cannot be built, and a missing source is a gap, not a violation.  The
+        target part ([SNTarget.TargetIntegrity]) judges each message whose
+        input target has an identity ([SNTarget.IdentT], not
+        [SNTarget.Compliant]) on its own: a failure there is a violation
+        whatever the other messages are (F126).  The run is fully judged
+        only if every message is ([SNTarget.TargetJudged]).
+      - Responses: only while the client still reads and has not seen the
+        end of its input ([RespScope]); the clause speaks of groups complete
+        before [c_owner] and ended by themselves.  A failure there is a
+        violation even if a later group is incomplete.  The run is fully
+        judged only if the client has no record yet for the group still open
+        ([RespJudged], F127): records of an incomplete group, groups ended by
+        the close and states after the client saw the end are gaps. *)
   Definition SemCore (e : @HISem.exec TwoHop.fview unit) : Prop :=
     SNTarget.SourceExists P e /\ SNField.MethodKept P e /\ SNField.FieldIntegrity wire P e /\ SNField.ContentIntegrity P e.
-  Definition JudgedT (u : list ustep) : Prop := SNTarget.TargetJudged cx P (alpha u).
-  Definition JudgedA (u : list ustep) : Prop := reads (fst (ufin u)).
-  Definition Judged (u : list ustep) : Prop := JudgedT u /\ JudgedA u.
+
+  Definition ReqJudged (o : obs) : Prop := exists w, o_w o w /\ forall w', o_w o w' -> w' = w.
+  Definition SemJudged (o : obs) : Prop := SNTarget.TargetJudged cx P (oexec o).
+  Definition RespScope (o : obs) : Prop := reads (o_k o) /\ c_end (o_k o) = EOpen.
+  Definition RespJudged (o : obs) : Prop := RespScope o /\ recs_at (c_owner (o_k o)) (o_lj o) = [].
+  Definition OJudged (o : obs) : Prop := ReqJudged o /\ SemJudged o /\ RespJudged o.
+
+  (** ** RC14: a violation is a failure where its clause judges.  Every
+      determined failure counts, whatever gaps the observation has. *)
+  Definition ReqViol (o : obs) : Prop := exists w, o_w o w /\ ~ SOEvent.R1e w (o_ls o).
+  Definition SemViol (o : obs) : Prop := (exists w, o_w o w) /\ (~ SemCore (oexec o) \/ ~ SNTarget.TargetIntegrity cx P (oexec o)).
+  Definition RespViol (o : obs) : Prop := RespScope o /\ ~ OResp o.
+  Definition OViol (o : obs) : Prop := ReqViol o \/ SemViol o \/ RespViol o.
+
+  (** Three pairwise exclusive verdicts: safe, violation, gap. *)
+  Definition OSafe (o : obs) : Prop := ODCore o /\ OJudged o.
+  Definition OGap (o : obs) : Prop := ~ OViol o /\ ~ OJudged o.
 
   Lemma r3h_split e : SNField.R3h cx wire P e <-> SemCore e /\ SNTarget.TargetIntegrity cx P e.
   Proof. unfold SNField.R3h, SemCore. tauto. Qed.
 
-  (** ** RC14: a violation is a judged clause that fails.  A target that
-      cannot be judged does not hide the failure of another clause. *)
-  Definition Viol03 (u : list ustep) : Prop :=
-    ~ CReq u \/ ~ SemCore (alpha u) \/ (JudgedT u /\ ~ SNTarget.TargetIntegrity cx P (alpha u)) \/ (JudgedA u /\ ~ CResp u).
-
-  (** The three verdicts: safe (every clause judged and holding), a
-      violation, and a gap (no judged clause fails, some clause not judged). *)
-  Definition Safe03 (u : list ustep) : Prop := DCore03 u /\ Judged u.
-  Definition Gap03 (u : list ustep) : Prop := ~ Viol03 u /\ ~ Judged u.
-
-  Theorem viol_not_dcore u : Viol03 u -> ~ DCore03 u.
-  Proof. intros V (Rq & Sm & Rs). apply r3h_split in Sm as (Sc & Ti). destruct V as [V|[V|[(_ & V)|(_ & V)]]]; auto. Qed.
-
-  Theorem safe_not_viol u : Safe03 u -> ~ Viol03 u.
-  Proof. intros (D & _) V. exact (viol_not_dcore u V D). Qed.
-
-  Theorem gap_not_safe u : Gap03 u -> ~ Safe03 u.
+  Theorem oviol_not_dcore o : OViol o -> ~ ODCore o.
+  Proof.
+    intros V (Rq & Sm & Rs). apply r3h_split in Sm as (Sc & Ti).
+    destruct V as [(w & W & N)|[(_ & [V|V])|(_ & V)]]; auto.
+  Qed.
+  Theorem osafe_not_viol o : OSafe o -> ~ OViol o.
+  Proof. intros (D & _) V. exact (oviol_not_dcore o V D). Qed.
+  Theorem ogap_not_safe o : OGap o -> ~ OSafe o.
   Proof. intros (_ & NJ) (_ & J). exact (NJ J). Qed.
-
-  Theorem gap_not_viol u : Gap03 u -> ~ Viol03 u.
+  Theorem ogap_not_viol o : OGap o -> ~ OViol o.
   Proof. intros (N & _). exact N. Qed.
 
-  (** On a judged run, no violation means DCore v0.3 cannot fail. *)
-  Theorem judged_dichotomy u : Judged u -> ~ Viol03 u -> ~ ~ DCore03 u.
+  (** On a fully judged observation, no violation means DCore v0.3 cannot fail. *)
+  Theorem ojudged_dichotomy o : OJudged o -> ~ OViol o -> ~ ~ ODCore o.
   Proof.
-    intros (Jt & Ja) NV ND. apply NV. left. intros Rq. apply NV. right; left. intros Sc.
-    apply NV. right; right; left. split; [exact Jt|]. intros Ti.
-    apply NV. right; right; right. split; [exact Ja|]. intros Rs.
-    apply ND. split; [exact Rq|]. split; [apply r3h_split; split; assumption|exact Rs].
+    intros ((w & W & Uw) & _ & (Sc & _)) NV ND.
+    apply NV. left. exists w. split; [exact W|]. intros R.
+    apply NV. right; left. split; [exists w; exact W|]. left. intros Co.
+    apply NV. right; left. split; [exists w; exact W|]. right. intros Ti.
+    apply NV. right; right. split; [exact Sc|]. intros Rs.
+    apply ND. split; [intros w' W'; rewrite (Uw w' W'); exact R|]. split; [apply r3h_split; split; assumption|exact Rs].
   Qed.
 
-  (** F123: a target without identity hides nothing else. *)
-  Theorem untargeted_still_judged u : ~ JudgedT u -> (~ CReq u \/ ~ SemCore (alpha u) \/ (JudgedA u /\ ~ CResp u)) -> Viol03 u.
-  Proof. intros _ [V|[V|V]]; unfold Viol03; tauto. Qed.
+  (** F126: a determined target failure is a violation, whatever the other
+      messages; F123: a gap in the targets hides no other failure. *)
+  Theorem target_failure_viol o w : o_w o w -> ~ SNTarget.TargetIntegrity cx P (oexec o) -> OViol o.
+  Proof. intros W N. right; left. split; [exists w; exact W|right; exact N]. Qed.
+  Theorem untargeted_still_judged o : ~ SemJudged o -> (ReqViol o \/ SemViol o \/ RespViol o) -> OViol o.
+  Proof. intros _ V. exact V. Qed.
+  (** F127: a failure at a complete group is a violation, whatever the open group. *)
+  Theorem complete_failure_viol o : RespScope o -> ~ OResp o -> OViol o.
+  Proof. intros S N. right; right; split; assumption. Qed.
+  (** F128: without span evidence neither the request nor the semantic
+      clause judges or fails: the observation can be a gap, never safe. *)
+  Theorem no_spans_no_req o : (forall w, ~ o_w o w) -> ~ ReqJudged o /\ ~ ReqViol o /\ ~ SemViol o /\ ~ OSafe o.
+  Proof.
+    intros N. split; [intros (w & W & _); exact (N w W)|]. split; [intros (w & W & _); exact (N w W)|].
+    split; [intros ((w & W) & _); exact (N w W)|]. intros (_ & (w & W & _) & _). exact (N w W).
+  Qed.
+
+  (** ** RC13-RC14 on a unified execution: the same predicates on its observation *)
+  Definition CReq (u : list ustep) : Prop := OReq (obs_of u).
+  Definition CSem (u : list ustep) : Prop := OSem (obs_of u).
+  Definition CResp (u : list ustep) : Prop := OResp (obs_of u).
+  Definition DCore03 (u : list ustep) : Prop := ODCore (obs_of u).
+  Definition Viol03 (u : list ustep) : Prop := OViol (obs_of u).
+  Definition Judged (u : list ustep) : Prop := OJudged (obs_of u).
+  Definition Safe03 (u : list ustep) : Prop := OSafe (obs_of u).
+  Definition Gap03 (u : list ustep) : Prop := OGap (obs_of u).
+
+  Lemma creq_jr1e u : CReq u <-> SOWrite.JR1e (fst (ufin u)) (uls u).
+  Proof. reflexivity. Qed.
+  Lemma cresp_rv u : CResp u <-> InstAttribRV (fst (ufin u)) (snd (ufin u)) (ulj u).
+  Proof. reflexivity. Qed.
 End DCore03.
 
 (** ** RC17: what HS and IV can cite *)
+
+(** On an HF run the span evidence exists and is unique, so the request
+    clause always judges and its violation is the failure of [JR1e]. *)
+Theorem obs_of_spans c d u k s : UTr c d u (k, s) -> ReqJudged (obs_of u).
+Proof.
+  intros U. pose proof (utr_fin _ _ _ _ U) as E. unfold ReqJudged, obs_of. rewrite <- E. cbn [fst o_w].
+  destruct (SOWrite.client_wspans _ _ (proj1 (utr_runs _ _ _ _ _ U))) as (w & W).
+  exists w. split; [exact W|]. intros w' W'. exact (SOWrite.wspans_unique _ _ _ _ _ W' W).
+Qed.
+
+Theorem reqviol_jr1e c d u k s : UTr c d u (k, s) -> ReqViol (obs_of u) <-> ~ SOWrite.JR1e k (uls u).
+Proof.
+  intros U. pose proof (utr_fin _ _ _ _ U) as E. unfold ReqViol, obs_of. rewrite <- E. cbn [fst o_w o_ls].
+  destruct (SOWrite.client_wspans _ _ (proj1 (utr_runs _ _ _ _ _ U))) as (w & W). split.
+  - intros (w' & W' & N) J. exact (N (J w' W')).
+  - intros N. exists w. split; [exact W|]. intros R. apply N. intros w' W'. rewrite (SOWrite.wspans_unique _ _ _ _ _ W' W). exact R.
+Qed.
 
 (** Building a unified execution one step at a time. *)
 Lemma U_cli c d u k s k' : UTr c d u (k, s) -> KStep c k k' -> Begins (c_all k') (s_out s) ->
@@ -207,9 +290,9 @@ Lemma U_srv c d u k s s' : UTr c d u (k, s) -> SStep d s s' -> Begins (s_all s')
   FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) -> UTr c d (u ++ [(SSrv, ((k, s), (k, s')))]) (k, s').
 Proof. intros U S B F. apply (U_step _ _ _ _ _ _ U). cbn. auto. Qed.
 
-(** The response clause only reads the client's records. *)
-Lemma rv_recs k s l l' : recs l = recs l' -> InstAttribRV k s l -> InstAttribRV k s l'.
-Proof. intros E RV i L. unfold recs_at. rewrite <- E. exact (RV i L). Qed.
+(** The response clause reads the records of complete groups only. *)
+Lemma rv_recs k s l l' : (forall i, i < c_owner k -> recs_at i l = recs_at i l') -> InstAttribRV k s l -> InstAttribRV k s l'.
+Proof. intros E RV i L. rewrite <- (E i L). exact (RV i L). Qed.
 
 (** HF's steady theorem, on a unified execution whose server never
     decides past the requests the client registered. *)
@@ -222,14 +305,14 @@ Proof.
 Qed.
 
 Section Interface.
-  Variables (cx : nat -> HFTargetUri.inbound) (P : pol).
+  Variables (cx : nat -> HFTargetUri.inbound) (t : hop).
 
-  (** Request side: on a unified execution [CReq] is [R1e] against the
-      spans of the client's fixed text (HS: O-O1-1 asks for it on every run). *)
+  (** Request side: [CReq] is [R1e] against the spans of the client's fixed
+      text (HS: O-O1-1 asks for it on every run). *)
   Theorem creq_iff c d u k s w : UTr c d u (k, s) -> SOWrite.WSpans 0 (c_sent k) (SOWrite.ctext k) w ->
     (CReq u <-> SOEvent.R1e w (uls u)).
   Proof.
-    intros U W. unfold CReq. rewrite <- (utr_fin _ _ _ _ U). cbn [fst].
+    intros U W. rewrite creq_jr1e. rewrite <- (utr_fin _ _ _ _ U). cbn [fst].
     exact (SOWrite.jr1e_iff c k (uls u) w (proj1 (utr_runs _ _ _ _ _ U)) W).
   Qed.
 
@@ -237,52 +320,26 @@ Section Interface.
       [BodyAgrees] are premises of the guarantee, not of the domain. *)
   Theorem cresp_guarantee c d u k s : UTr c d u (k, s) -> Forall StepKeeps (map snd u) -> BodyAgrees k s -> reads k -> CResp u.
   Proof.
-    intros U F B R. unfold CResp. rewrite <- (utr_fin _ _ _ _ U). cbn [fst snd].
+    intros U F B R. rewrite cresp_rv. rewrite <- (utr_fin _ _ _ _ U). cbn [fst snd].
     exact (jtr_rv _ _ _ _ _ _ (utr_jtr _ _ _ _ U) F B R).
   Qed.
 
-  (** And its violation side: on the same execution, a judged failure of
-      [CResp] under [BodyAgrees] cannot come with no drifting client step. *)
+  (** And its violation side: on the same execution, a failure of [CResp]
+      under [BodyAgrees] cannot come with no drifting client step. *)
   Theorem cresp_violation_drift c d u k s : UTr c d u (k, s) -> BodyAgrees k s -> reads k -> ~ CResp u ->
     ~ ~ exists y, In y u /\ KStep c (fst (fst (snd y))) (fst (snd (snd y))) /\ Drifts (fst (fst (snd y))) (fst (snd (snd y))).
   Proof.
-    intros U B R N E. unfold CResp in N. rewrite <- (utr_fin _ _ _ _ U) in N. cbn [fst snd] in N.
+    intros U B R N E. rewrite cresp_rv in N. rewrite <- (utr_fin _ _ _ _ U) in N. cbn [fst snd] in N.
     apply (rv_violation_drift _ _ _ _ _ _ (utr_jtr _ _ _ _ U) B R N). intros (x & I & K & D).
     apply E. apply in_map_iff in I as (y & <- & I). exists y. auto.
   Qed.
+
+  (** [dcore_obs]: DCore v0.3 on an HF run is the observation predicate on
+      its HF projection.  Nothing more: an external fact needs its own
+      faithful correspondence to an observation. *)
+  Theorem dcore_obs u : DCore03 cx t u <-> ODCore cx t (obs_of u).
+  Proof. reflexivity. Qed.
 End Interface.
 
-(** ** RC17: the same predicate on observations
-
-    The clauses only read four observations: the client's state (its
-    registered requests, fixed text and records), the server's state (its
-    log, decided groups and written bytes), the server's event trace and
-    the client's record labels.  [ODCore] states DCore v0.3 on such a tuple.
-    An HF run gives it by [obs_of] ([dcore_obs]); a historical fact or an
-    implementation trace gives it by its own correspondence (IV), with no
-    claim that the ends behave as HF prescribes.  Execution admission (an
-    HF run, for protocol theorems) and protocol compliance (what HF
-    prescribes for the ends) stay apart. *)
-Definition obs : Type := (cconn * sconn * list SOEvent.sev * list jev)%type.
-Definition obs_of (u : list ustep) : obs := (fst (ufin u), snd (ufin u), uls u, ulj u).
-
-Section Obs.
-  Variables (cx : nat -> HFTargetUri.inbound) (P : pol).
-
-  Definition ODCore (o : obs) : Prop :=
-    match o with (k, s, ls, lj) => SOWrite.JR1e k ls /\ SNField.R3h cx wire P (aexec k ls) /\ InstAttribRV k s lj end.
-  Definition OViol (o : obs) : Prop :=
-    match o with (k, s, ls, lj) =>
-      ~ SOWrite.JR1e k ls \/ ~ SemCore P (aexec k ls) \/
-      (SNTarget.TargetJudged cx P (aexec k ls) /\ ~ SNTarget.TargetIntegrity cx P (aexec k ls)) \/
-      (reads k /\ ~ InstAttribRV k s lj) end.
-  Definition OJudged (o : obs) : Prop :=
-    match o with (k, _, ls, _) => SNTarget.TargetJudged cx P (aexec k ls) /\ reads k end.
-
-  Theorem dcore_obs u : DCore03 cx P u <-> ODCore (obs_of u).
-  Proof. unfold DCore03, CReq, CSem, CResp, alpha, ODCore, obs_of. tauto. Qed.
-  Theorem viol_obs u : Viol03 cx P u <-> OViol (obs_of u).
-  Proof. unfold Viol03, CReq, CResp, JudgedT, JudgedA, alpha, OViol, obs_of. tauto. Qed.
-  Theorem judged_obs u : Judged cx P u <-> OJudged (obs_of u).
-  Proof. unfold Judged, JudgedT, JudgedA, alpha, OJudged, obs_of. tauto. Qed.
-End Obs.
+Lemma obs_of_fin u k s : ufin u = (k, s) -> obs_of u = Obs k s (uls u) (ulj u) (SOWrite.WSpans 0 (c_sent k) (SOWrite.ctext k)).
+Proof. unfold obs_of. intros ->. reflexivity. Qed.

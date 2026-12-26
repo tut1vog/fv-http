@@ -22,7 +22,7 @@ STATUS = {"OPEN", "PARTIAL", "DONE"}
 
 
 def names_of(x):
-    if isinstance(x, str): return [x] if x.startswith(("RCCore.", "RCWit.", "SNTarget.")) else []
+    if isinstance(x, str): return [x] if x.startswith(("RCCore.", "RCWit.", "RCReg.", "SNTarget.")) else []
     if isinstance(x, list): return [n for y in x for n in names_of(y)]
     if isinstance(x, dict): return [n for y in x.values() for n in names_of(y)]
     return []
