@@ -410,7 +410,9 @@ Proof. intros N R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & _ & _ & L 
     and once it is answered the server writes nothing more for this
     connection but that text, and closes ([idled_closes]). *)
 Lemma idle_framed x a : blank x = true -> AnswersFor x a -> a <> s_HEAD /\ a <> s_CONNECT.
-Proof. intros B [_ A]. apply A. intros m' t v x1. exact (blank_no_start _ _ _ _ B). Qed.
+Proof.
+  intros B [_ A]. destruct A as [X|(Bf & _)]; [intros m' t v x1; exact (blank_no_start _ _ _ _ B)|exact X|congruence].
+Qed.
 Theorem log_idled c s a : SRun c sfresh s -> In (Idled a) (s_log s) -> exists x, blank x = true /\ k_late c x /\ AnswersFor x a.
 Proof.
   induction 1 as [|s1 s2 _ IH H]; [intros []|]. intros I0.
