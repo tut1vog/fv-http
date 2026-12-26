@@ -36,6 +36,10 @@ python3 -B proxy_cancel_selftest.py
 python3 -B client_service_selftest.py
 python3 -B server_service_selftest.py
 PYTHONPATH=../cache python3 -B proxy_service_selftest.py
+python3 -B client_accept_selftest.py
+python3 -B server_accept_selftest.py
+PYTHONPATH=../cache python3 -B proxy_accept_selftest.py
+python3 -B check_service.py
 cd ../cache
 python3 -B proxy_clock.py
 python3 -B -m unittest discover -s .

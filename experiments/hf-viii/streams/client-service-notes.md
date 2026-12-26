@@ -66,3 +66,38 @@ including the next request's validator and replacement content where the
 connection survives. The earlier StoreClient test helper assumes a stable
 copy through every pre-final byte. That assumption no longer applies to
 ServiceClient writes. Earlier experiments are unchanged.
+
+## Acceptance review
+
+* For HTTP/1.1 responses use Spec.F_obs_fold with one space between trimmed
+  fragments in each initial or trailer section. Require a preceding field.
+  Parse chunk payloads by size without unfolding their bytes. The integrated
+  reader now handles the header section directly so it can invalidate on
+  status and close admission before content is complete. Use
+  HFH1CloseAudit.cease_on_head and final_after_own_close. A request carrying
+  close may be queued behind earlier requests, so remember its number. Emit
+  one empty FIN after the matching final, on a terminal framing failure
+  (including bad Content-Length), or in response to transport FIN. Drop
+  incomplete and outstanding messages without trailer observations. Preserve
+  previously completed replies in the same input. Transport reset is already
+  terminal, so no FIN follows it. Close-delimited bodies still require clean
+  FIN. No extra wait for Expect, no replacement connection.
+* HFH2Fields.non_h2_cookies, HFH3Fields.cookie_export OtherContext and
+  HFField.cookies_not_combined guide the generic application view. Join
+  repeated Cookie values with semicolon and space at the first occurrence
+  within each section. Keep Set-Cookie lines separate. Invalid names or
+  values remain subject to ordinary validation.
+* HFQpackWire.oversize, HFQpackAudit.numeric_overflow and range_62 distinguish
+  integer resource limits from ordinary malformed sections. Keep the existing
+  ten-octet prefixed-integer budget, covering the required 62 bits. On a
+  decompression exception recheck field frames for a prefixed integer
+  exceeding that budget. Report QPACK_DECOMPRESSION_FAILED scoped to the
+  request stream and retire its reader in that case. Other decompression
+  failures remain connection errors. HFQpackInput.instruction_fault selects
+  the connection error for the actual encoder or decoder stream. The probe
+  covers the accepted static-only grammar. It does not support dynamic
+  references or recover a malformed field section.
+
+Run `python3 -B client_accept_selftest.py` for synthetic fragmented inputs,
+HTTP/1.1 close ordering and invalid framing, application cookie views and
+QPACK scopes including continued work after stream failure.

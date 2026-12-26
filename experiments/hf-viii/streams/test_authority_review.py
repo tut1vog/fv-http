@@ -49,13 +49,24 @@ class AuthorityReview(unittest.TestCase):
                 self.assertIn(b'\r\nhost: example.org\r\n', raw)
                 self.assertTrue(origin(1, e).endswith(b'/?'))
 
+    def refused_h1(self, event):
+        p = Proxy(1, 1)
+        p.start()
+        try:
+            down, up = p.receive('down', event)
+        except ValueError as error:
+            self.assertIn('connection 400', str(error))
+        else:
+            self.assertFalse(up)
+            self.assertTrue(wire(down).startswith(b'HTTP/1.1 400 '))
+            self.assertEqual(down[-1][2], 'fin')
+
     def test_absolute_bad_host(self):
         for fields in (b'', b'Host: bad@name\r\n', b'Host: a\r\nHost: b\r\n'):
             with self.subTest(fields=fields):
                 e = tcp(b'GET https://example.org/ HTTP/1.1\r\n' + fields + b'\r\n')
                 self.assertTrue(origin(1, e).startswith(b'HTTP/1.1 400 '))
-                with self.assertRaises(ValueError):
-                    forward(1, e)
+                self.refused_h1(e)
 
     def test_gateway(self):
         def named(host):
@@ -65,8 +76,7 @@ class AuthorityReview(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertIn(b'\r\nhost: example.org\r\n', a.lower())
         self.assertNotIn(b'x-hop', a.lower())
-        with self.assertRaises(ValueError):
-            forward(1, named(b'other.invalid'))
+        self.refused_h1(named(b'other.invalid'))
 
     def test_multiplexed(self):
         for v in (2, 3):
