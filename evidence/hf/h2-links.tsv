@@ -63,10 +63,10 @@ source	kind	declarations
 9113:section-6.6-12#2	MUST	HFH2Push.receive_slot,HFH2FrameCompletion.push_commits,HFH2FrameCompletion.take_push
 9113:section-6.6-13#1	MUST	HFH2Push.illegal_id
 9113:section-6.9.1-2#1	MUST NOT	HFH2ControlSettings.allowed_data
-9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data,HFH2SendAudit.no_debt_empty,HFH2SendAudit.debt_exception
+9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data,HFH2SendAudit.no_debt_empty,HFH2SendAudit.debt_exception,HFH2DebtHistory.zero_never_owed
 9113:section-6.9.2-3#1	MUST	HFH2ControlSettings.signed_delta,HFH2FlowHistory.step,HFH2FlowHistory.history
-9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt,HFH2Credit.balance,HFH2Credit.adjust_twice,HFH2FlowHistory.blocked,HFH2FlowHistory.interleaving
-9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks,HFH2Credit.debt_persists,HFH2SendAudit.after_reduction,HFH2SendAudit.wait_positive
+9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt,HFH2Credit.balance,HFH2Credit.adjust_twice,HFH2FlowHistory.blocked,HFH2FlowHistory.interleaving,HFH2DebtHistory.strict_history
+9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks,HFH2Credit.debt_persists,HFH2SendAudit.after_reduction,HFH2SendAudit.wait_positive,HFH2DebtHistory.sender_complies,HFH2DebtHistory.debt_waits
 9113:section-6.9.2-7#1	MUST	HFH2ControlSettings.window_overflow,HFH2FlowHistory.overflow
 9113:section-6.10-5.2.2#1	MUST	HFH2Frames.contiguous,HFH2FrameCompletion.sender_follows
 9113:section-6.10-5.2.2#2	MUST	HFH2Frames.interleaving

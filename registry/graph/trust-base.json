@@ -2,7 +2,7 @@
  "schema": "ar-trust-base/1",
  "note": "由 scripts/ar-graph.py write 生成，不要手改。每条资产的八个问题的机器答案（docs/ar-ii.md 第 4 节）。",
  "as_of": "88e553a",
- "machine_evidence_git_head": "4529fe6",
+ "machine_evidence_git_head": "f1331af6",
  "assets": {
   "AR-HTTP-0001": {
    "id": "AR-HTTP-0001",
@@ -79,15 +79,15 @@
     "transitive_count": 2593,
     "transitive_modules": 87,
     "statement_closure_repository": 331,
-    "inputs_fingerprint": "17340fe1715f0cbcada61b1fd56ae9c4b6f90a7fd09c0db289fb30daae57e108"
+    "inputs_fingerprint": "4636831d20e9d498da0dccab613ab4a96e885fd49767ef6184c0502ada41d6ee"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -223,7 +223,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -328,15 +328,15 @@
     "transitive_count": 2389,
     "transitive_modules": 83,
     "statement_closure_repository": 249,
-    "inputs_fingerprint": "f2290e205f326e31aadae62145d2b62933e5746ccde592d9e1068337808977d9"
+    "inputs_fingerprint": "207a4c41f237c21b79fc40035ec9475d965b2c4a11a1be91859662a3bfe172fb"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -477,7 +477,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -631,15 +631,15 @@
     "transitive_count": 2430,
     "transitive_modules": 84,
     "statement_closure_repository": 308,
-    "inputs_fingerprint": "8a807b580e4a812851d3cf8d23bcd16def2eb68c47caab5e114120bd72adf4ae"
+    "inputs_fingerprint": "04ba79f13e977219662b4e654f6c8f95820f41b0d68463e796ad4bb09692c53c"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -761,7 +761,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -852,15 +852,15 @@
     "transitive_count": 275,
     "transitive_modules": 17,
     "statement_closure_repository": 250,
-    "inputs_fingerprint": "49926b7f452ac83c4543fdb6bf07b7dba41a5ff804e31fbb7182ffb158fe6cb5"
+    "inputs_fingerprint": "9318627a7f71b2b63771e1934cd5c5e542a7edf5719d3c7e5cecb179d3aa5948"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -977,7 +977,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1083,15 +1083,15 @@
     "transitive_count": 3142,
     "transitive_modules": 120,
     "statement_closure_repository": 370,
-    "inputs_fingerprint": "b0380ec62b28ae126c1a228f66b6b0d16a2ca15049b1376c0300ebb5e7697e3f"
+    "inputs_fingerprint": "a9590bbbea22060b825d091cd9578234e88fc82a34d2ada617d73a6a07924678"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -1191,7 +1191,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1288,8 +1288,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -1349,7 +1349,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1426,8 +1426,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -1524,7 +1524,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1597,8 +1597,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -1662,7 +1662,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1753,15 +1753,15 @@
     "transitive_count": 340,
     "transitive_modules": 30,
     "statement_closure_repository": 308,
-    "inputs_fingerprint": "151678ae53af3df17950f1f38bf83faf4b69a32c388bbea6c1af6d48745f8c3f"
+    "inputs_fingerprint": "a0dc38bee23251d770106bee041b4ceceea4b76139a13a0da7a77726d47563e6"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -1893,7 +1893,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2034,15 +2034,15 @@
     "transitive_count": 492,
     "transitive_modules": 37,
     "statement_closure_repository": 308,
-    "inputs_fingerprint": "99d23a2107ac14fe181a6985aad15c33e52a04d84b00c50349dbb90ef2cf8320"
+    "inputs_fingerprint": "065f9b66b78d47fb16521e37fbd620abbbef7f3787c2fce3d58d3a54501800c7"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -2151,7 +2151,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2272,15 +2272,15 @@
     "transitive_count": 2419,
     "transitive_modules": 87,
     "statement_closure_repository": 250,
-    "inputs_fingerprint": "aac84b3946783b090dd94c709cb0e1086d0334f27ac6978ed1f6dd28fcbb8088"
+    "inputs_fingerprint": "a0344df08c189ed7cebf4b33915f438778118cb2ad664afd6f5f1fc586526b76"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -2386,7 +2386,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2502,8 +2502,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -2582,7 +2582,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2690,8 +2690,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -2709,7 +2709,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2796,15 +2796,15 @@
     "transitive_count": 1835,
     "transitive_modules": 75,
     "statement_closure_repository": 91,
-    "inputs_fingerprint": "5a2c1bbd2cff145af24c916dbd2769adcc77c288bf9de2cba82c361dfe83a134"
+    "inputs_fingerprint": "7e2f5b37e53ba3734971e2302cf0446f3943373c14f1c871a6e770c869d72a91"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -2836,7 +2836,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2925,15 +2925,15 @@
     "transitive_count": 1839,
     "transitive_modules": 77,
     "statement_closure_repository": 83,
-    "inputs_fingerprint": "67a52ab25a2fbac8206d01f23abe08893f0f715b232741e4f62aef8b4efccac1"
+    "inputs_fingerprint": "97374828470de75a71e33bc3e9e42984705e7f65ae0571ec91da5ac74c3e50b4"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -2971,7 +2971,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3029,8 +3029,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3048,7 +3048,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3113,8 +3113,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3132,7 +3132,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3192,15 +3192,15 @@
     "transitive_count": 60,
     "transitive_modules": 12,
     "statement_closure_repository": 41,
-    "inputs_fingerprint": "2c8670ab891a3be1d4a9e319d507394eaa27e4ef516fd88d6957289d135f14db"
+    "inputs_fingerprint": "cb212457529a8ac775e06cad9c74ae12a46cab3ce45e5920b5f40df293a3ee5e"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3233,7 +3233,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3333,15 +3333,15 @@
     "transitive_count": 2072,
     "transitive_modules": 95,
     "statement_closure_repository": 155,
-    "inputs_fingerprint": "642d3c4d0ba580a4024631a9419d98734eb050b3b6ea4f704231f31c1b85d875"
+    "inputs_fingerprint": "349169152e684d52cab08c62f7e54cb5d7da3cb810878d41443b768134cdd3af"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3427,7 +3427,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3514,8 +3514,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3533,7 +3533,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3610,8 +3610,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3651,7 +3651,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3716,8 +3716,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3757,7 +3757,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3828,8 +3828,8 @@
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -3915,7 +3915,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4015,15 +4015,15 @@
     "transitive_count": 2603,
     "transitive_modules": 94,
     "statement_closure_repository": 312,
-    "inputs_fingerprint": "464688cf2782856f98ca8526de53ae7a06083491977326a4ab683d7b3be9ef3c"
+    "inputs_fingerprint": "7ebf7a637ef5b796527c40fa0cfb943f6c7b40e6be65c38f584be96447f3d934"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -4201,7 +4201,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4363,15 +4363,15 @@
     "transitive_count": 2481,
     "transitive_modules": 90,
     "statement_closure_repository": 333,
-    "inputs_fingerprint": "f381c9c5752e774e12323b408e2e6e450b19bd5e8fa3f25e4b6421b5293c5811"
+    "inputs_fingerprint": "ca02baaa6b7eee44bf54da9328619afc356247aadc5745cae3f5b866a41c8542"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -4506,7 +4506,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4621,15 +4621,15 @@
     "transitive_count": 2698,
     "transitive_modules": 105,
     "statement_closure_repository": 307,
-    "inputs_fingerprint": "460d0cd416d03c33bd305996ecf36cfcc0bcf4f03b816faf2423f2457f940cd8"
+    "inputs_fingerprint": "81c5634f1636fd11ee7a9579401eab0705d9ef956488025201d9d887052c1efb"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -4782,7 +4782,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4889,15 +4889,15 @@
     "transitive_count": 1907,
     "transitive_modules": 71,
     "statement_closure_repository": 89,
-    "inputs_fingerprint": "8ba89401d76473b146e97d022f32f64b9aace39ec10a3b40adc9fefbab7c58bb"
+    "inputs_fingerprint": "60ebd260cc79e834b675bf021e36a88706922ef4a1ecb14ac9ff1d94b3d9bb24"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -5036,7 +5036,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5227,15 +5227,15 @@
     "transitive_count": 2201,
     "transitive_modules": 79,
     "statement_closure_repository": 252,
-    "inputs_fingerprint": "9de43ad7d058edd3b845bb12cb930580f3de667448087ad16577d66729d14827"
+    "inputs_fingerprint": "4bede740c66bd2128a48243dabbc6ca2c34d6ba2790393bd1a2935e3fb208401"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -5444,7 +5444,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5628,15 +5628,15 @@
     "transitive_count": 6755,
     "transitive_modules": 251,
     "statement_closure_repository": 1086,
-    "inputs_fingerprint": "c6a107dbad873f423dcc5aa71da1fa6b1cfcfb8f0b1143ffa0bbda559d388748"
+    "inputs_fingerprint": "276de3562abaff5e422f21d227b83daee0e6ed1a176e1fa66a549bca10b09680"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -6010,7 +6010,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -6449,15 +6449,15 @@
     "transitive_count": 2542,
     "transitive_modules": 92,
     "statement_closure_repository": 328,
-    "inputs_fingerprint": "98689ee23f1f6e34019eaaba393233e33bb5a6b21c7f858fbd9b23e0450b4a83"
+    "inputs_fingerprint": "9047588de1b7a62629c2f8d26c3cc6304c1e65556a971c0d303f9d3d50ef2cf3"
    },
    "axioms": {
     "status": "CLOSED",
     "used": [],
     "environment_not_used": [
      "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
+     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
+     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
     ],
     "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
    },
@@ -6645,7 +6645,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "4529fe6",
+      "git_head": "f1331af6",
       "freshness": "FRESH",
       "citable_now": true
      }

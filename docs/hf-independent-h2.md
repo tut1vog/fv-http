@@ -1,6 +1,6 @@
 # HF 独立抽查 · HTTP/2 与 HPACK
 
-本次先按本地 RFC 9113 XML、RFC 7541 文本及 RFC 9110 §15 追踪定义和组合，再核对已有条目。审查者未参与这些定义的原始实现。下文分开记录初判和审查后由同一审查者补写的修正。修正尚需独立复核。范围限于下列路径，不据此推断全部 RFC 条款或实际服务器已通过验收。
+本次先按本地 RFC 9113 XML、RFC 7541 文本及 RFC 9110 §15 追踪定义和组合，再核对已有条目。审查者未参与这些定义的原始实现。下文分开记录初判和审查后由同一审查者补写的修正。这些修正后来已由他人[定向复核](hf-final-review.md)。范围限于下列路径，不据此推断全部 RFC 条款或实际服务器已通过验收。
 
 ## 初判与反例
 
@@ -11,7 +11,7 @@
 ## 修正与回归
 
 - 队列的 HTTP/2、HTTP/3 完成结果和 HTTP/1.1 输出均检查 200 到 599。`verified_final` 与 `emitted_final` 分别覆盖入队判断和实际放行历史，后者包含本地生成的失败响应。[HFH2SendAudit](../theories/HFH2SendAudit.v) 的 `parsed_600`、`interim_then_invalid` 和 `roundtrip_insufficient` 保留反例。`invalid_received` 给出无偏离理由时按 500 解释的一个合法选择，并排除原码生成和成功转发。消息层仍能表示收到的越界三位码。缺失、重复、非三位或 101 由字段规则处理。网关如何选择本地错误和响应内容仍由 `terminal` 与 `local` 策略决定。
-- 保留原零长度例外，新增可选的 `after_reduction`。以一次缩窗后的账本为起点，区间内仅处理 WINDOW_UPDATE。`wait_positive` 证明原余额为负且累计本流授信仍不能使其为正时，连空终结帧也不能发。`debt_exception` 和 `no_debt_empty` 区分负债与从未欠账的零额度。跨越下一次 SETTINGS 时须重新核对历史，未证明任意交错调度下的完整策略。
+- 保留原零长度例外，新增可选的 `after_reduction`。以一次缩窗后的账本为起点，区间内仅处理 WINDOW_UPDATE。`wait_positive` 证明原余额为负且累计本流授信仍不能使其为正时，连空终结帧也不能发。`debt_exception` 和 `no_debt_empty` 区分负债与从未欠账的零额度。跨越下一次 SETTINGS 时须重新核对历史，本接口没有给出任意交错调度下的完整策略。跨越 SETTINGS 的严格判定现由 [HFH2DebtHistory](../theories/HFH2DebtHistory.v) 给出，并作为默认的合规判定。
 - 使用 Rocq 9.3，在独立临时目录复制已有依赖后依次编译 `HFTranslateQueue.v`、`HFTranslateQueueEx.v`、`HFH2SendAudit.v`。原两条请求按序放行的正例和新增反例均通过。可在项目根目录运行 `dune build theories/HFTranslateQueueEx.vo theories/HFH2SendAudit.vo` 复验。
 
 ## 其他抽查路径与前提

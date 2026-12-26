@@ -132,7 +132,7 @@ source	role	when	rule	status	declaration	note
 9113:section-6.9.1	sender	已发送DATA	双窗口扣减实际载荷，不计九字节帧头	checked	HFH2StateFlow.both_charged	both_charged以载荷长度更新连接和指定流
 9113:section-6.9.1	recipient	消费数据释放空间	分别更新流与连接窗口，宜避免过小增量	checked	HFH2FrameCompletion.returned_stream	消费量受缓冲总量限制，两个窗口独立合批，增量与剩余额之和守恒
 9113:section-6.9.1-2#1	sender	发送非空DATA	不得超过任一可用窗口	checked	HFH2ControlSettings.allowed_data	allowed_data同时要求两个上限
-9113:section-6.9.1-2#2	sender	双窗口无空间	仍可发送带END_STREAM的零长DATA	checked	HFH2ControlSettings.allowed_data	独立的零长度终结分支无需信用额
+9113:section-6.9.1-2#2	sender	双窗口无空间	仍可发送带END_STREAM的零长DATA	checked	HFH2ControlSettings.allowed_data	独立的零长度终结分支无需信用额。流窗口有未还清的负债时以6.9.2-4#2为准
 9113:section-6.9.1-7#1	sender	接收窗口增量	禁止窗口超过2^31−1	checked	HFH2StateFlow.apply_update	apply_update在加和超界时拒绝更新
 9113:section-6.9.1-7#2	sender	流窗口溢出	须发RST_STREAM并报FLOW_CONTROL_ERROR	checked	HFH2Credit.stream_report	窗口越界时要求在故障流发送类型3和流控错误码。
 9113:section-6.9.1-7#2	sender	连接窗口溢出	须发GOAWAY并报FLOW_CONTROL_ERROR	checked	HFH2Credit.connection_report	连接越界时要求在流零发送GOAWAY和流控错误码。
@@ -140,7 +140,7 @@ source	role	when	rule	status	declaration	note
 9113:section-6.9.2	endpoint	调整初始窗口	SETTINGS只改变流窗口，连接窗口仅能由WINDOW_UPDATE增信	checked	HFH2Credit.adjust_settings	设置变化对流列表按差额平移，连接额度不变。
 9113:section-6.9.2-3#1	recipient	收到新的初始窗口值	须将差值应用到维护的每一流窗口	checked	HFH2ControlSettings.signed_delta	signed_delta对active逐项加新值减旧值
 9113:section-6.9.2-4#1	sender	初始窗口缩小出现负数	必须保留负额度	checked	HFH2Credit.balance	有符号平移后更新累加不截断负债。
-9113:section-6.9.2-4#2	sender	流窗口为负	必须等更新恢复正数后再发受控帧	checked	HFH2Credit.debt_persists	仅有增信的区间内，仍负债时只能发送空结束帧，连接增信不冲销流负债。
+9113:section-6.9.2-4#2	sender	流窗口为负	必须等更新恢复正数后再发受控帧	checked	HFH2DebtHistory.sender_complies	默认取严格读法，负债还清前空结束帧也不能发，恰好恢复到零仍算未还清。宽松读法见HFH2FlowHistory。
 9113:section-6.9.2-7#1	recipient	调整后任一流窗口超过上限	须报连接FLOW_CONTROL_ERROR	checked	HFH2ControlSettings.window_overflow	window_overflow由任一活动项超界推出失败
 9113:section-6.9.3	recipient	降低流窗口	应保留处理旧额度在途数据的能力	checked	HFH2FrameCompletion.reserve_sufficient	缩窗前双窗口的较小非负额度足以接收在途载荷，超出新限的部分受缩减量限制
 9113:section-6.9.3-1#1	recipient	已发送较小窗口设置	必须准备接收对端此前发出的超新限数据	checked	HFH2StateFlow.in_flight	in_flight两种处理选择均要求prepared

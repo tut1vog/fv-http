@@ -62,7 +62,7 @@ Definition Escaped (lv : level) (where_ : context) (b : byte) :=
   end).
 Definition PairValue (raw : bytes) (b : byte) :=
   raw = [x5c;b] /\ matches quoted_pair raw.
-Lemma pair_unique raw a b : PairValue raw a -> PairValue raw b -> a = b.
+Lemma quoted_pair_unique raw a b : PairValue raw a -> PairValue raw b -> a = b.
 Proof. intros [A _] [B _]. congruence. Qed.
 Lemma comment_no_quote b : Escaped Should InComment b -> b <> x22.
 Proof. intros [_ E]. specialize (E eq_refl). simpl in E. intuition congruence. Qed.

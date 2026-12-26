@@ -23,12 +23,15 @@ python3 scripts/hf-review.py --strict
 python3 scripts/test_hf_abnf.py
 python3 scripts/test_hf_trace.py
 python3 scripts/test_hf_review.py
+python3 scripts/hf-entries.py --self-test
+python3 scripts/hf-entries.py --rocq "$tmp/CheckEntries.v"
 python3 scripts/hf-imports.py --self-test
 python3 scripts/hf-imports.py
 
 dune build $(for f in theories/HF*.v; do echo "./${f%.v}.vo"; done)
 rocq c -R _build/default/theories FvHttp "$tmp/CheckTrace.v" > "$tmp/CheckTrace.log"
 echo "hf-trace: $(grep -c '^Check ' "$tmp/CheckTrace.v") linked declarations checked by Rocq"
+rocq c -R _build/default/theories FvHttp "$tmp/CheckEntries.v" > "$tmp/CheckEntries.log"
 {
   echo "From FvHttp Require $(for f in theories/HF*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
   for f in theories/HF*.v; do

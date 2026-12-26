@@ -2,6 +2,7 @@
 # Separate interpreters keep the experiments' module namespaces apart.
 set -euo pipefail
 cd "$(dirname "$0")/../experiments/hf-viii"
+bash reproduce-all.sh
 python3 -B -m unittest discover -s .
 cd streams
 python3 -B -m unittest discover -s .

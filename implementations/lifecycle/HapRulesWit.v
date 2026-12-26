@@ -132,7 +132,7 @@ Proof.
 Qed.
 Theorem te_unnamed lv px : field_values s_te_n (req_fields (out r_te 0)) = [b "trailers"] /\ ~ HopOk lv px remade_req (req_fields q_te) (req_fields (out r_te 0)).
 Proof.
-  split; [vm_compute; reflexivity|]. intros (_ & _ & H). destruct (H s_te_n ltac:(vm_compute; tauto)) as [X|[(_ & X)|(_ & X & _)]]; vm_compute in X; [discriminate X|exact X|discriminate X].
+  split; [vm_compute; reflexivity|]. intros (_ & _ & H). destruct (H s_te_n ltac:(vm_compute; tauto)) as [X|[(_ & X)|(_ & X & _)]]; vm_compute in X; [discriminate X|destruct X as [X|[X _]]; [exact X|discriminate X]|discriminate X].
 Qed.
 (** The proxy "p" that is itself the authority "a", and sees its own name. *)
 Definition px_self_a : proxy := mkPx (b "p") (fun _ => false) (bytes_eqb (b "a")) 9 has_us (bytes_eqb s_close) (fun _ => []) (fun _ _ => false) false None.

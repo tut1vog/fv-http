@@ -3,10 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 root=$PWD
-rev=feb81e37eaf56f122e22861ea7c2299a0d629e7c
+frozen=$root/experiments/hf-viii/frozen/freeze.py
 work=$(mktemp -d)
 echo "Reproduction directory $work"
-git archive "$rev" -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories | tar -xf - -C "$work"
+# Supplements come from the accepted version, not from the working tree.
+accepted=$work.accepted
+trap 'rm -rf "$accepted"' EXIT
+python3 -B "$frozen" extract accepted "$accepted"
+python3 -B "$frozen" extract streams "$work"
 cd "$work"
 # Four final blank lines were removed just before committing.
 for name in Date Meaning Route Syntax; do
@@ -21,7 +25,7 @@ if sha256(Path("spec/SHA256SUMS").read_bytes()).hexdigest() != "0b65ebc5fe6d6654
     raise SystemExit("experiment input differs")
 PY
 # The three roles received this separately after reporting the same gap.
-python3 - "$root" <<'PY'
+python3 - "$accepted" <<'PY'
 from hashlib import sha256
 from pathlib import Path
 import runpy
@@ -44,9 +48,7 @@ PY
 
 # Independent HTTP/2 flow-control follow-up, with its own frozen input.
 mkdir flow
-git -C "$root" archive a3ca129d41a8edb0f4dfda7c98ef3d75ed6a6e69 -- \
-    scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C flow
+python3 -B "$frozen" extract flow flow
 cd flow
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
@@ -60,13 +62,11 @@ PY
 # Authority review. Keep the proxy supplements separate from the shared input.
 cd "$work"
 mkdir authority
-git -C "$root" archive bd9fca9c289faf70532e5d7c96759a89d86f41a7 -- \
-    scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C authority
+python3 -B "$frozen" extract authority authority
 cd authority
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
-python3 - "$root" <<'PY'
+python3 - "$accepted" <<'PY'
 from hashlib import sha256
 from pathlib import Path
 import runpy
@@ -95,8 +95,7 @@ PY
 
 cd "$work"
 mkdir store
-git -C "$root" archive d0946f416a82a275fd3e89874d7cc686ee64c049 -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C store
+python3 -B "$frozen" extract store store
 cd store
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
@@ -109,7 +108,7 @@ if sha256(Path('spec/SHA256SUMS').read_bytes()).hexdigest() != 'c9c432ae4155255d
 PY
 
 # Replacement sources for the wildcard and validation age review.
-python3 - "$root" <<'PY'
+python3 - "$accepted" <<'PY'
 from hashlib import sha256
 from pathlib import Path
 import runpy
@@ -132,8 +131,7 @@ PY
 
 cd "$work"
 mkdir civil
-git -C "$root" archive 552d2b60b6933f34dd9830b8dc62408917809e42 -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C civil
+python3 -B "$frozen" extract civil civil
 cd civil
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
@@ -147,8 +145,7 @@ PY
 # Before the origin wiring and cache comparison supplements, three
 # examples still lived in the Leap module. Restore that exact scope.
 mkdir earlier
-git -C "$root" archive 552d2b60b6933f34dd9830b8dc62408917809e42 -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
-    tar -xf - -C earlier
+python3 -B "$frozen" extract civil earlier
 cd earlier
 mv theories/HFOriginInstant.v theories/HFCacheInstant.v ..
 python3 - <<'PY'
@@ -168,7 +165,7 @@ PY
 
 # Rebuild the final clock package from the 360-module tree and both additions.
 cd "$work/civil"
-cp "$root"/theories/HFCacheInstant{Generate,Update}.v theories/
+cp "$accepted"/theories/HFCacheInstant{Generate,Update}.v theories/
 python3 scripts/hf-bundle.py extended
 python3 scripts/hf-bundle.py --verify extended
 python3 - <<'PY'
@@ -179,7 +176,7 @@ if sha256(Path("extended/SHA256SUMS").read_bytes()).hexdigest() != "acdaa2a7de8f
 PY
 
 # The trailer participants started with the extended clock tree.
-cp "$root/theories/HFTrailerRelay.v" theories/
+cp "$accepted/theories/HFTrailerRelay.v" theories/
 python3 scripts/hf-bundle.py relay
 python3 scripts/hf-bundle.py --verify relay
 python3 - <<'PY'
@@ -190,7 +187,7 @@ if sha256(Path("relay/SHA256SUMS").read_bytes()).hexdigest() != "888328cbab2b7a7
 PY
 
 # Range service uses the preceding package and the drain queue.
-cp "$root/theories/HFDrainQueue.v" theories/
+cp "$accepted/theories/HFDrainQueue.v" theories/
 python3 scripts/hf-bundle.py ranges
 python3 scripts/hf-bundle.py --verify ranges
 python3 - <<'PY'
@@ -201,7 +198,7 @@ if sha256(Path("ranges/SHA256SUMS").read_bytes()).hexdigest() != "d16990ba0c1729
 PY
 
 # Follow-up package for the independent proxy.
-cp "$root/theories/HFRelayConflict.v" theories/
+cp "$accepted/theories/HFRelayConflict.v" theories/
 python3 scripts/hf-bundle.py conflict
 python3 scripts/hf-bundle.py --verify conflict
 python3 - <<'PY'
@@ -212,7 +209,7 @@ if sha256(Path("conflict/SHA256SUMS").read_bytes()).hexdigest() != "28dbf171dc2b
 PY
 
 # QUIC signal experiment.
-cp "$root/theories/HFRelayPartial.v" theories/
+cp "$accepted/theories/HFRelayPartial.v" theories/
 python3 scripts/hf-bundle.py cancel
 python3 scripts/hf-bundle.py --verify cancel
 python3 - <<'PY'
@@ -222,7 +219,7 @@ if sha256(Path("cancel/SHA256SUMS").read_bytes()).hexdigest() != "06f7ddb3567a54
     raise SystemExit("QUIC signal input differs")
 PY
 
-cp "$root/theories/HFH3CancelWire.v" theories/
+cp "$accepted/theories/HFH3CancelWire.v" theories/
 python3 scripts/hf-bundle.py signals
 python3 scripts/hf-bundle.py --verify signals
 python3 - <<'PY'
@@ -232,7 +229,7 @@ if sha256(Path("signals/SHA256SUMS").read_bytes()).hexdigest() != "73627eac46854
     raise SystemExit("QUIC receiver revision differs")
 PY
 
-cp "$root/theories/HFH3StopDelivery.v" theories/
+cp "$accepted/theories/HFH3StopDelivery.v" theories/
 python3 scripts/hf-bundle.py stop
 python3 scripts/hf-bundle.py --verify stop
 python3 - <<'PY'
@@ -242,7 +239,7 @@ if sha256(Path("stop/SHA256SUMS").read_bytes()).hexdigest() != "07db7fd5a337d171
     raise SystemExit("QUIC sender state revision differs")
 PY
 
-cp "$root/theories/HFCacheStatusDelivery.v" theories/
+cp "$accepted/theories/HFCacheStatusDelivery.v" theories/
 python3 scripts/hf-bundle.py status
 python3 scripts/hf-bundle.py --verify status
 python3 - <<'PY'
@@ -252,7 +249,7 @@ if sha256(Path("status/SHA256SUMS").read_bytes()).hexdigest() != "addf1a5fbe75b2
     raise SystemExit("cache status input differs")
 PY
 
-cp "$root"/theories/{HFRelayScope,HFDrainHistory,HFH3SignalPolicy}.v theories/
+cp "$accepted"/theories/{HFRelayScope,HFDrainHistory,HFH3SignalPolicy}.v theories/
 python3 scripts/hf-bundle.py reviewed
 python3 scripts/hf-bundle.py --verify reviewed
 python3 - <<'PY'

@@ -4,7 +4,7 @@
 
 三名独立代理分别编写[客户端](client-notes.md)、[服务器](server-notes.md)和[反向代理](proxy-notes.md)。各自只获准使用[接口合同](INTERFACE.md)、去除说明的 Rocq 输入与自己的文件。未向实现方提供 RFC、其他实现、HTTP 库或评价用例。隔离依靠独立会话和阅读约束，未设置文件系统访问控制。评价方另用 RFC 和固定线格式进行[独立评价](assessment.md)。联调发现的问题只向实现方描述现象。
 
-在仓库根目录运行 `bash experiments/hf-viii/streams/reproduce.sh` 可从历史提交恢复 192 个 HF 模块与 36 个基础模块，校验文件清单并另写补充文件。原始清单的 SHA-256 为 `0b65ebc5fe6d6654b14c8af2a88ad0622787b28b99ffaebe89d169f601e3825b`。该快照已独立构建，后续新增规约未倒算为实验输入。
+在仓库根目录运行 `bash experiments/hf-viii/streams/reproduce.sh` 可从[固定输入](../frozen/README.md)恢复 192 个 HF 模块与 36 个基础模块，校验文件清单并另写补充文件。原始清单的 SHA-256 为 `0b65ebc5fe6d6654b14c8af2a88ad0622787b28b99ffaebe89d169f601e3825b`。该快照已独立构建，后续新增规约未倒算为实验输入。
 
 三方都指出 QUIC 流号的分配依据缺失。补发去除注释的 [HFH3Transport](../../../theories/HFH3Transport.v)，SHA-256 为 `ace88628636c9ca5120a074bb2bb3803580453520b3442f57581ca2cd047efcc`。三方重新核对发起端和方向，客户端增加编号范围检查。传输层仍负责可靠性、连接建立、流额度和对端身份。
 
@@ -19,7 +19,7 @@
 
 ### HTTP/2 双向流量控制
 
-三位实施者分别读取 a3ca129d 的 344 模块去注释包、角色接口和自己既有的代码及记录。运行 reproduce.sh 后，单独的 flow/spec 目录为此次输入。三方自行选择补额时机及排队策略。[独立评价](test_flow_review.py) 在四条发送路径检查负信用、流与连接上限、错误作用域，并复验大消息在六种通道中的并发传输。[评价记录](assessment.md#flow-control-follow-up)说明实验策略和未决边界。新补的 [HFH2FlowHistory](../../../theories/HFH2FlowHistory.v) 在实验输入冻结后编写。
+三位实施者分别读取 a3ca129d 的 344 模块去注释包、角色接口和自己既有的代码及记录。运行 reproduce.sh 后，单独的 flow/spec 目录为此次输入。三方自行选择补额时机及排队策略。[独立评价](test_flow_review.py) 在四条发送路径检查负信用、流与连接上限、错误作用域，并复验大消息在六种通道中的并发传输。[评价记录](assessment.md#flow-control-follow-up)说明实验策略和未决边界。新补的 [HFH2FlowHistory](../../../theories/HFH2FlowHistory.v) 在实验输入冻结后编写。[负债历史复验](test_debt_review.py)按 RFC 9113 §6.9.2 的严格读法，用独立写成的判定器随机交错 SETTINGS、WINDOW_UPDATE 与 DATA，检查同样的四条发送路径，没有发现违规。
 
 ### 请求目标与 Host
 
