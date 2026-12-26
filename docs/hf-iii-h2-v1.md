@@ -1,4 +1,4 @@
-# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0、1 部分）
+# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0、1、2 部分）
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。HF-III-H2 的范围由 #690 复审第五节给出：
 
@@ -11,7 +11,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。第 1 部分（第 6 节）把持久连接和按消息分派的义务接在一起。这里的 H2 是 HF-III-H 的子阶段，协议仍是 HTTP/1.1。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2678 -->共 2678 条，全部不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2721 -->共 2721 条，全部不含公理。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -136,8 +136,54 @@ Via 的强度（§7.6.3）：
 
 `HFInterleaveEx.expect_relay` 使用 HF-III-F 的两份 POST 文本。客户端只写出带 Expect 的 absolute-form 请求头，代理读头、改为 origin-form、加 Via，再向上游写头。两侧的正文 xy 仍完整留在各自的发送队列中。此时下游既没有请求日志条目也没有本地 100。这是运行前缀，能继续的义务仍需单独证明。
 
-当前关系覆盖具有完整上游读取证据的响应转发。它不覆盖先转发响应头、后读完正文的执行，也未阻止请求正文提前写出。HF-R5 仍需把每步的正文到达量与写出量连接起来，单独处理允许的转换。`local_ok` 由使用者提供，在每个后继状态上重新检查，本阶段没有给出通用的本地应答规则。还需处理代理 Expect 的时序、重试与响应顺序、HF-R7 的 CONNECT 和 Upgrade 接续。以上限制均不能作为 RFC 排除其他行为的依据。
+第 1 部分的 `run` 覆盖具有完整上游读取证据的响应转发。它不覆盖先转发响应头、后读完正文的执行，也未阻止请求正文提前写出。第 7 节引入独立的流式关系，保留 `run` 供整条读取的研究使用。`local_ok` 由使用者提供，在每个后继状态上重新检查，本阶段没有给出通用的本地应答规则。还需处理代理 Expect 的时序、重试与响应顺序、HF-R7 的 CONNECT 和 Upgrade 接续。以上限制均不能作为 RFC 排除其他行为的依据。
 
 ### 6.3 本地检查
 
 在临时副本中将既有依赖的 Rocq 9.3 语法 `Abbreviation` 换为 9.1.1 可解析的 `Notation`。两个新增模块与工作树逐字一致。`scripts/check-hf.sh` 在该副本中通过，82 个 HF 模块共 2678 条结果，新增 15 条。仓库固定的 9.3 工具链尚待复验。
+
+## 7. 双向流式转发
+
+### 7.1 内容与时序
+
+[RFC 9110 §7.6](https://www.rfc-editor.org/rfc/rfc9110.html#section-7.6) 允许增量处理或转发，也允许缓冲。发送方无法要求对端每收到一段就向下一跳写出。`HFRelayFlow` 因此只在写出时检查可用内容，不设最小写出量或最大缓冲时间。
+
+| 方向 | 输入 | 输出 | 解码依据 |
+| --- | --- | --- | --- |
+| 请求 | 下游服务器的 `s_all` | 上游客户端的 `c_out` | `ReqPart` |
+| 响应 | 上游客户端的 `c_all` | 下游服务器的 `s_out` | `RspPart`，带对应请求的方法 |
+
+每个 `span` 指定两侧消息在连接字节流中的起点。两个起点可以不同。`copied` 要求输出能解码的每个正文前缀都可以从输入解码出来。这里沿用 [RFC 9112 §6.3](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3) 的消息定界和 [§7.1](https://www.rfc-editor.org/rfc/rfc9112.html#section-7.1) 的分块解码。重写头部、改变分块大小都可能改变线上字节数。只比较长度也不能防止字节被换成别的值。
+
+- `request_cut`、`response_cut` 证明，在 `ReqSent`、`RspSent` 给出的发送边界上，检查全部前缀等价于检查已经发出的完整正文片段。`request_completion`、`response_completion` 给出输入最终成功解析时的正文前缀结论。
+- `stream` 每步只推进一条连接。`on_write` 检查本步输出变化的各个 `span`，`kept` 从输入增长和契约单调性推出每个可达状态都满足契约。`streamed` 将其应用到保持内容的转发。`both_paths` 保留两条连接各自的 Expect 历史。
+- [RFC 9110 §7.7](https://www.rfc-editor.org/rfc/rfc9110.html#section-7.7) 的内容转换另用契约 C 描述。定理 `kept` 需要该契约在输入增长时保持成立，且允许空输入空输出。转换的许可仍由消息层检查。本阶段没有给出所有转换的契约。
+
+### 7.2 读完之前的来源
+
+第 6 节的 `aligned` 要求上游响应已经进入 `c_got`。新关系 `live` 还允许使用 `pending`。此时请求必须是当前等待队列的首项，预留的位置必须恰好等于已有读取数，响应头已能从 `c_in` 解析，候选响应满足转发义务。候选响应的正文属于数学见证。它不能证明正文已经到达，写出的字节仍受独立的内容约束。
+
+`actual_read` 证明一旦指定位置有了读取记录，就只能用实际记录解释该位置。`resolved` 将结论推广到所有引用均已兑现的状态，此时得到 `aligned`。较早的状态可能仍不满足 `aligned`，因此不能由此推出整段历史属于第 6 节的 `run`。
+
+### 7.3 具体运行
+
+`HFRelayFlowEx` 使用两个 POST 请求头。下游的目标为 absolute-form，上游为 origin-form 并增加 Via。响应含三个正文字节 abc，下游响应也增加 Via。
+
+| 见证 | 观察 |
+| --- | --- |
+| `request_waits`、`request_progress` | 请求头已到时，旧关系可写出 x，加入正文约束后不能。收到 x 后即可写出，y 仍在发送队列，请求尚未进入日志 |
+| `before_complete` | 上游只发出响应头和 a，代理已向下游发出改写后的响应头和 a。上游读取记录仍为空，完整读取模型无法容纳此状态 |
+| `second_waits`、`changed_octet` | 单侧步骤和候选来源允许写出 ab，正文约束拒绝。等长替换为 b 也被拒绝 |
+| `read_rest`、`finish_relay` | 上游继续写出 bc，代理读到完整响应，再写出剩余字节。当前状态满足 `aligned` |
+| `resegment` | 五字节块只收到前三字节 hel 时，就可以把这三个字节重分为独立的块。该见证只验证正文规则 |
+
+### 7.4 尚未覆盖
+
+1. 两条具体运行各自登记一个方向的 `span`，起点均为零。一般定理接受任意列表，包括空列表。仍需从多请求运行、临时响应和实际发送边界构造全部对应区间，并证明无遗漏、无错配。仅有 `stream` 不能推出完整的代理合规性。
+2. `pending` 要求响应头与候选字段相等。尚未覆盖不同字段表示之间的等价关系、途中改变计划和所有允许的转换。接收方完整解析前，候选正文与实际到达正文不一定一致。
+3. [RFC 9112 §8](https://www.rfc-editor.org/rfc/rfc9112.html#section-8) 的中断和未完成消息处理仍需与已写出的前缀、关闭和缓存义务联合验证。前缀证据不能用于证明消息已经完成。
+4. 代理 Expect 的及时处理、重试许可、1xx 顺序及隧道接续仍须单独验收。HF-R5 保持部分覆盖。
+
+### 7.5 本地检查
+
+沿用第 6.3 节的临时兼容副本，`scripts/check-hf.sh` 通过。84 个 HF 模块共 2721 条结果，本部分新增 43 条。两个流式转发模块与工作树逐字一致。Rocq 9.3 原生构建仍待验证。
