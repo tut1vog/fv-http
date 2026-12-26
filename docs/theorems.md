@@ -4333,6 +4333,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSClose.unimplemented_fixed`、`expect_other_fixed`、`refusal_open_cases` | **HS323（模型内部）**：501 与 417 自带已读出的请求行，方法已定；非限额非 408 且方法未定的拒绝只剩 411 与空 Host 的 400 | `HFLimits.method_fixed_start` |
 | `HSClose.sd_two_directions` | **HS324**：同一条运行上请求方向安全而响应归属失败 | `HSLimit.rfc_head_desync` ＋ `HSJoint.hs_conn_no` |
 
+## HTTP 标准安全性 HS-IV-P：严格响应归属的前提（HS326–HS345）
+
+见 [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSFixed.DomFree`、`DomKeep`、`DomShould`、`dom_should_keep`、`dom_keep_free`、`dom_free_run` | **HS326**：三个执行域及其包含关系，服务器路径就是这条运行自己的 | 都带修正域与 `HFLimits.CloseOn408`，差别在客户端条件与服务器等级 |
+| `HSFixed.dom_should_nonvacuous`、`dom_keep_nonvacuous` | **HS327**：三档都不空 | HS319 的见证落在最窄那一档 |
+| `HSFixed.dom_free_not_strict` | **HS328**：对客户端无要求时，严格归属为 **NO** | HS-IV-O 的见证 |
+| `HSFixed.refusal_or_closing` | **HS329**：一条拒绝要么经 `Spec.Allowed`，要么是 §8 在连接收尾时对不完整请求的许可 | `HFServerRead.ServerSays` 的两支 |
+| `HSFixed.text_req`、`text_not_hopeless`、`text_not_bad_line`、`reqline_req`、`reqstart_req`、`refusal_line` | **HS330**：联合运行里，既非限额也非 408 的 `Allowed` 拒绝必定在读出完整请求行之后做出 | 服务器输入是客户端完整严格请求的前缀或包含它；`Spec.ws_colon_at` 在起始行位置为假 |
+| `HSFixed.mayrefuse_line_method`、`open_refusal_method` | **HS331**：输入里有完整请求行时，`HFDuplex.AnswersFor` 直接把分帧钉死 | 不需额外条件 |
+| `HSFixed.SeenRefusalStep`、`path_refusal_method`、`path_head_known_seen`、`path_strict_seen` | **HS332**：HS310c 的前提从「每条拒绝都是限额状态」放宽成「没有 408 拒绝」 | 两个守卫：读侧仍开、确实收到字节；限额状态不需要它们 |
+| `HSFixed.close_not_kept` | **HS333**：跨端关闭保持在 `DomFree` 上**不成立**——服务器声明 close，客户端在同序号归档了 200（不漂移的两档仍 OPEN） | `DomFree` 的那条运行，日志里没有任何 `Refused`，客户端漂移 |
+| `HSFixed.GotDecided`、`got_decided_close_kept` | **HS334、HS335**：精确形式的归属反过来蕴涵关闭保持，故它不能作为证明归属的杠杆 | —— |
+| `HSFixed.HeadKnownBut`、`head_known_but_head`、`head_known_but_none`、`head_known_but_equiv`、`but_not_enough` | **HS337–HS340**：豁免一个序号只有在那里压着 HEAD 时才真放宽，而那正是争议见证的形状——放宽有实质内容，该方向未被证伪 | 逐序号陈述的 `HeadKnown`；现有归属定理以整体 `Framings` 为前提故套不上 |
+| `HSFixed.DomKeepSeen`、`dom_keep_seen_keep`、`dom_keep_seen_nonvacuous`、`dom_keep_seen_strict` | **HS341**：在 `DomKeepSeen` 上还能坏事的只剩 408 拒绝与 HEAD 序号上的连接自身记录；`DomKeep` 另有不满足守卫的拒绝一类 | 两个守卫加在服务器步骤上；`dom_keep_seen_keep` 只是单向 |
+| `HSFixed.close408_stops_filing` | **HS342**：`Should` 级服务器 ＋ 关闭保持 ⟹ 客户端此后一条都不再归档 | 关闭保持是其中唯一未证的前提 |
+| `HSFixed.dom_free_should_not_strict` | **HS343**：服务器遵守 §9.6 的 SHOULD 弥补不了一个漂移的客户端（不漂移时是否起作用仍 OPEN） | `HSRefuse.origin_late` 的等级就是 `Should` |
+| `HSFixed.sd_rv_same_hole` | **HS344**：SD-II 的 `SOResp.InstAttribRV` 败在同一个见证上，整条读完 408 的客户端满足它；两条线的适用域并不相同 | `SOResp.inst_attrib_rv` 还要求带标签运行与 `reads`；两项转移结论列为待验证 |
+
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
 
