@@ -1,0 +1,399 @@
+{
+ "stage": "SD-II-RC-B",
+ "report": "docs/sd-ii-rc-b.md",
+ "target": "F_h => OViol",
+ "frozen": {
+  "core": "RCCore.DCore03",
+  "violation": "RCCore.Viol03",
+  "safe": "RCCore.Safe03",
+  "gap": "RCCore.Gap03",
+  "obs": [
+   "RCCore.ODCore",
+   "RCCore.OViol",
+   "RCCore.OSafe",
+   "RCCore.OGap"
+  ],
+  "context": [
+   "RCCore.polc",
+   "RCCore.t0",
+   "RCCore.wire"
+  ],
+  "depends": [
+   "SOWrite.JR1e",
+   "SOEvent.R1e",
+   "SNField.R3h",
+   "SNTarget.TargetIntegrity",
+   "SNTarget.TargetJudged",
+   "SOResp.InstAttribRV",
+   "HFConn.JStep"
+  ],
+  "commit": "the merge of this PR into main"
+ },
+ "f129": {
+  "evidence": "RCCore.SpansOK",
+  "source": "RCCore.asrc",
+  "conflict": "RCCore.conflicting_spans",
+  "no_spans": "RCCore.no_spans_no_req",
+  "hf": "RCCore.obs_of_spans",
+  "regressions": [
+   "RCReg.reg_nospans",
+   "RCReg.reg_conflict",
+   "RCReg.reg_open_viol",
+   "RCReg.reg_open_viol_nospans"
+  ]
+ },
+ "units": [
+  {
+   "id": "PH-01",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.ph01_03",
+   "hf": "RCB.ph01_03_hf",
+   "premises": [
+    "SpansOK"
+   ],
+   "level": "historical",
+   "change": "无"
+  },
+  {
+   "id": "PH-03",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-04",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-05",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-06",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "Straddles"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-07",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-08",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-09",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.ph09_03",
+   "premises": [
+    "SpansOK"
+   ],
+   "level": "historical",
+   "change": "无"
+  },
+  {
+   "id": "PH-10",
+   "v02_clause": "R3keep",
+   "v03": "RCB.wire_field_differs_03",
+   "premises": [
+    "SpansOK",
+    "field not granted"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-18",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-19",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-20",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-21",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-23",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.ph09_03",
+   "premises": [
+    "SpansOK"
+   ],
+   "level": "historical",
+   "change": "无"
+  },
+  {
+   "id": "PH-24",
+   "v02_clause": "R3keep",
+   "v03": "RCB.content_differs_03",
+   "premises": [
+    "SpansOK",
+    "content not granted"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-29",
+   "v02_clause": "R3keep",
+   "v03": "RCB.method_differs_03",
+   "premises": [
+    "SpansOK",
+    "method not granted"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-30",
+   "v02_clause": "R3keep",
+   "v03": "RCB.wire_field_differs_03",
+   "premises": [
+    "SpansOK",
+    "field not granted"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-32",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-33",
+   "v02_clause": "R1t（请求）",
+   "v03": "RCB.boundary_03",
+   "premises": [
+    "SpansOK",
+    "Excl",
+    "NonEmptyReads",
+    "StartInside"
+   ],
+   "level": "definition",
+   "change": "无"
+  },
+  {
+   "id": "PH-40",
+   "v02_clause": "R1t（响应）",
+   "v03": "RCB.ph40_03",
+   "event": "RCB.OneOverTwoO",
+   "premises": [
+    "RespScope"
+   ],
+   "level": "historical",
+   "change": "无（增加 RespScope 前提）"
+  },
+  {
+   "id": "PH-42",
+   "v02_clause": "R7p",
+   "v03": null,
+   "premises": [
+    "记录位置单调（传输层事实）"
+   ],
+   "level": "conditional",
+   "change": "无"
+  }
+ ],
+ "counts": {
+  "historical": 4,
+  "conditional": 1,
+  "definition": 16,
+  "total": 21
+ },
+ "controls": {
+  "pipeline": "RCWit.rc_normal",
+  "steady": "RCB.steady_no_resp_viol",
+  "steady_run": "RCB.steady_utr",
+  "no_took": "RCB.no_took_sem",
+  "aligned": "RCB.req_aligned"
+ },
+ "cross_group": {
+  "ruling": "no fourth clause",
+  "theorem": "RCB.cross_group_03",
+  "event": "RCB.CrossGroupO"
+ },
+ "contrasts": {
+  "request": [
+   "RCB.req_start_inside",
+   "RCB.req_two_in_one"
+  ],
+  "semantic": [
+   "RCReg.reg_t_viol",
+   "RCReg.reg_f_viol"
+  ],
+  "response": "RCWit.rc_violation"
+ },
+ "interface": [
+  "RCCore.creq_iff",
+  "RCCore.cresp_guarantee",
+  "RCCore.cresp_violation_drift",
+  "RCCore.obs_of_spans",
+  "RCCore.reqviol_jr1e",
+  "RCB.steady_no_resp_viol",
+  "RCB.no_took_sem",
+  "RCB.boundary_03",
+  "RCB.method_differs_03",
+  "RCB.content_differs_03",
+  "RCB.wire_field_differs_03",
+  "RCB.ph40_03",
+  "RCB.cross_group_03"
+ ],
+ "rc_items": {
+  "RC19": "DONE",
+  "RC20": "DONE",
+  "RC21": "DONE",
+  "RC22": "DONE",
+  "RC23": "DONE",
+  "RC24": "DONE",
+  "RC25": "DONE",
+  "RC26": "DONE",
+  "RC27": "DONE",
+  "RC28": "DONE",
+  "RC29": "DONE",
+  "RC30": "DONE",
+  "RC31": "DONE",
+  "RC32": "DONE",
+  "RC33": "PARTIAL",
+  "RC34": "DONE",
+  "RC35": "DONE",
+  "RC36": "DONE",
+  "RC37": "DONE",
+  "RC38": "DONE"
+ },
+ "limits": [
+  {
+   "id": "O-RC-5",
+   "status": "OPEN",
+   "blocking": false
+  },
+  {
+   "id": "O-RC-6",
+   "status": "PARTIAL",
+   "blocking": false
+  },
+  {
+   "id": "O-RC-7",
+   "status": "OPEN",
+   "blocking": false
+  },
+  {
+   "id": "O-O1-1",
+   "status": "OPEN",
+   "blocking": false
+  },
+  {
+   "id": "PH-42",
+   "status": "PARTIAL",
+   "blocking": false
+  }
+ ],
+ "questions": {
+  "improved": "21 个单元按 F_h ⇒ OViol 重新检查；跨组边界由 CResp 覆盖；定义冻结",
+  "new_meaning": "F129：区间证据缺失或冲突时不产生请求违反，也不建立虚假来源；F130 措辞",
+  "historical": "严格 4（PH-01/09/23/40，PH-40 增加 RespScope 前提）、条件性 1（PH-42）、定义层面 16",
+  "blocking": "无；O-RC-5、O-RC-6、O-RC-7、O-O1-1、PH-42 登记为非阻塞限制",
+  "next": "冻结 DCore v0.3，进入 SD-II-P-I"
+ }
+}
