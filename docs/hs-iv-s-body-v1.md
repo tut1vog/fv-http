@@ -74,7 +74,10 @@ StartsAt k s q ws w dd kk :=
 第二项一点没动。`alignment_is_what_is_left` 把链条摆出来：
 `StartsAt` → `GotAt` → `ButRun` → `StrictAttrib` 每一环都已机证，
 而**第一环没有任何域供给它**。本文只从 `HSIdle.MInvC` 证出 `StartsAt`
-（`minvc_starts_at`），而 `MInvC` 正是 HS-IV-R 已证在冻结域的部分运行上拿不到的那个不变量。
+（`minvc_starts_at`），而 `MInvC` 自己在域上**没有判定**：HS-IV-R 证的是它在一般
+`HFConn.JRun` 上过强，那条见证的服务器配置落在冻结域之外（HS-F172），
+所以它在 `HSFixed.DomKeep` 与 `HSFixed.DomShould` 上成不成立，两个方向都还开着。
+本批**没有**给出任何域内见证。
 
 所以 `HSFixed.DomKeep` 与 `HSFixed.DomShould` **仍然 OPEN**，
 卡的位置从「正文那一半」移到了「对齐前提」。这是个更小的缺口，不是零。

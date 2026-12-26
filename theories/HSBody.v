@@ -218,8 +218,11 @@ Qed.
     what [starts_at_gotat] supplies, so a run whose read points are all
     aligned and whose server steps all keep the groups is a [ButRun]; but
     **no domain is shown to give either**.  [StartsAt] is proved here only
-    from [HSIdle.MInvC] ([minvc_starts_at]), and [MInvC] is the invariant
-    HS-IV-R showed is not available on every run of the frozen domains. *)
+    from [HSIdle.MInvC] ([minvc_starts_at]), and [MInvC] itself is not
+    proved on the domains: HS-IV-R showed it too strong on a general
+    [HFConn.JRun], on a witness whose server configuration lies outside the
+    frozen domain, so whether it holds on [HSFixed.DomKeep] and
+    [HSFixed.DomShould] is open in both directions. *)
 Theorem body_obligation_discharged ro e k s q ws w kk r' x' ck :
   StartsAt k s q ws w false kk ->
   ClientSays ro e (req_method q) (c_in k) (CRead r' x' ck) ->
