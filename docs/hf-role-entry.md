@@ -163,7 +163,7 @@ RFC 9113 §6.9.2 要求 SETTINGS 使流窗口变为负数后，发送方在窗�
 
 - `HFH2DebtHistory.sender_complies` 读一条连接一个发送方向上交错的开流、结束、SETTINGS、WINDOW_UPDATE 和 DATA，自行记录每个流是否仍有未还清的负债。`HFH2DebtHistory.strict` 是同一判定在活动流固定的区间上的关系形式。
 - 宽松读法保留为 `HFH2FlowHistory.history`，它把 §6.9.1 的例外也用于负窗口。严格历史都满足宽松读法（`HFH2DebtHistory.strict_history`），反过来不成立（`HFH2DebtHistory.readings_differ`）。按宽松读法发送的实现会被默认判定拒绝，接收方不能仅凭这一点判定连接出错。
-- §6.9.2 只提到用 WINDOW_UPDATE 等待恢复。HF 把 SETTINGS 增大初始窗口、使该流窗口变为正数也算作还清（`HFH2DebtHistory.settings_repay`），因为此时对端没有义务再发 WINDOW_UPDATE，坚持等待可能永远停住。愿意继续等待的实现同样合规。
+- §6.9.2 只提到用 WINDOW_UPDATE 等待恢复。HF 把 SETTINGS 增大初始窗口、使该流窗口变为正数也算作还清（`HFH2DebtHistory.settings_repay`），因为此时对端没有义务再发 WINDOW_UPDATE，坚持等待可能永远停住。愿意继续等待的实现同样合规。这是有依据的协议解释，RFC 没有明文规定这一例外，已在[最终批准](hf-acceptance.md#最终批准)中确定为默认解释。SETTINGS 不能恢复连接级窗口的额度。
 - 判定只说明已经发生的发送是否合规，不证明每种调度最终都能发完。
 
 ## 7. 清单没有声称的内容
