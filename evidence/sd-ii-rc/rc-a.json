@@ -1,0 +1,174 @@
+{
+ "stage": "SD-II-RC-A",
+ "report": "docs/sd-ii-rc-a.md",
+ "scope": "one HTTP/1.1 connection, HF client and HF server (HFConn.JStep)",
+ "execution": {
+  "run": "RCCore.UTr",
+  "legal": "RCCore.ULegal",
+  "final": "RCCore.ufin",
+  "labels": "RCCore.ulj",
+  "trace": "RCCore.uls",
+  "theorems": [
+   "RCCore.utr_fin",
+   "RCCore.utr_jtr",
+   "RCCore.utr_trun",
+   "RCCore.utr_jrun",
+   "RCCore.jrun_utr",
+   "RCCore.utr_runs"
+  ]
+ },
+ "observation": {
+  "alpha": "RCCore.alpha",
+  "exec": "RCCore.aexec",
+  "source": "RCCore.asrc",
+  "server_msgs": "RCCore.tooks",
+  "roles": "RCCore.wire",
+  "policy": "RCCore.pol"
+ },
+ "clauses": {
+  "request": "RCCore.CReq",
+  "semantic": "RCCore.CSem",
+  "response": "RCCore.CResp",
+  "semantic_core": "RCCore.SemCore",
+  "split": "RCCore.r3h_split"
+ },
+ "judged": {
+  "target": "RCCore.JudgedT",
+  "response": "RCCore.JudgedA",
+  "all": "RCCore.Judged",
+  "target_basis": "SNTarget.TargetJudged"
+ },
+ "core": "RCCore.DCore03",
+ "violation": "RCCore.Viol03",
+ "verdicts": {
+  "safe": "RCCore.Safe03",
+  "violation": "RCCore.Viol03",
+  "gap": "RCCore.Gap03",
+  "theorems": [
+   "RCCore.viol_not_dcore",
+   "RCCore.safe_not_viol",
+   "RCCore.gap_not_safe",
+   "RCCore.gap_not_viol",
+   "RCCore.judged_dichotomy",
+   "RCCore.untargeted_still_judged"
+  ]
+ },
+ "witnesses": {
+  "normal": {
+   "theorem": "RCWit.rc_normal",
+   "run": "RCWit.pipe_u",
+   "legal": "RCWit.pipe_utr",
+   "facts": [
+    "RCWit.pipe_tooks",
+    "RCWit.pipe_msgs"
+   ],
+   "verdict": "Safe03"
+  },
+  "violation": {
+   "theorem": "RCWit.rc_violation",
+   "run": "RCWit.lax_u",
+   "legal": "RCWit.lax_utr",
+   "facts": [
+    "RCWit.lax_tooks",
+    "RCWit.lax_msgs",
+    "RCWit.lax_recs",
+    "RCWit.lax_alpha_empty"
+   ],
+   "verdict": "Viol03 by the response clause alone; client not obeying Should"
+  }
+ },
+ "interface": {
+  "request": "RCCore.creq_iff",
+  "response": "RCCore.cresp_guarantee",
+  "drift": "RCCore.cresp_violation_drift",
+  "build": [
+   "RCCore.U_cli",
+   "RCCore.U_srv",
+   "RCCore.utr_strun",
+   "RCCore.rv_recs"
+  ],
+  "observations": {
+   "obs": "RCCore.obs",
+   "of": "RCCore.obs_of",
+   "core": "RCCore.ODCore",
+   "violation": "RCCore.OViol",
+   "judged": "RCCore.OJudged",
+   "theorems": [
+    "RCCore.dcore_obs",
+    "RCCore.viol_obs",
+    "RCCore.judged_obs"
+   ]
+  }
+ },
+ "rc_items": {
+  "RC01": "DONE",
+  "RC02": "DONE",
+  "RC03": "DONE",
+  "RC04": "DONE",
+  "RC05": "DONE",
+  "RC06": "DONE",
+  "RC07": "DONE",
+  "RC08": "DONE",
+  "RC09": "DONE",
+  "RC10": "DONE",
+  "RC11": "DONE",
+  "RC12": "DONE",
+  "RC13": "DONE",
+  "RC14": "DONE",
+  "RC15": "DONE",
+  "RC16": "DONE",
+  "RC17": "DONE",
+  "RC18": "DONE"
+ },
+ "obligations": [
+  {
+   "id": "O-RC-1",
+   "status": "DONE",
+   "blocking": false,
+   "text": "(k, s, ls, lj, alpha) from one HF joint run"
+  },
+  {
+   "id": "O-RC-2",
+   "status": "DONE",
+   "blocking": false,
+   "text": "target identity undecided: TargetJudged; other clauses still judged"
+  },
+  {
+   "id": "O-RC-3",
+   "status": "OPEN",
+   "blocking": true,
+   "text": "the 21 units on DCore03 (RC-B)"
+  },
+  {
+   "id": "O-RC-4",
+   "status": "OPEN",
+   "blocking": true,
+   "text": "cross-group response boundary (O-O1-5) (RC-B)"
+  },
+  {
+   "id": "O-RC-5",
+   "status": "OPEN",
+   "blocking": true,
+   "text": "multi-hop observation correspondence or registered limit (O-SDIIO-1) (RC-B)"
+  },
+  {
+   "id": "O-RC-6",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "violation witnesses of CReq, SemCore and target integrity, at the observation level"
+  },
+  {
+   "id": "O-O1-1",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "CReq on every HF run (HS leads)"
+  }
+ ],
+ "questions": {
+  "improved": "DCore03 in Rocq on one unified execution; violation, judged ranges, three verdicts",
+  "new_meaning": "admission and compliance apart; observation-level ODCore; target identity undecided",
+  "historical": "none new; baseline unchanged",
+  "blocking": "none for RC-A; RC-B: regression, cross-group boundary, multi-hop",
+  "next": "RC-B"
+ }
+}
