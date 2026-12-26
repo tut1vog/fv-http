@@ -1,4 +1,4 @@
-# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0 部分：IV478 的三项移交）
+# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0、1 部分）
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。HF-III-H2 的范围由 #690 复审第五节给出：
 
@@ -9,9 +9,9 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 - CONNECT、Upgrade 与隧道（HF-R7）；
 - 跨阶段组合。
 
-本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。H2 的其余部分尚未开始。按用户安排，本 PR 在 H2-0 这个可以停下的点上提交。
+本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。第 1 部分（第 6 节）把持久连接和按消息分派的义务接在一起。这里的 H2 是 HF-III-H 的子阶段，协议仍是 HTTP/1.1。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2663 -->共 2663 条，全部不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2678 -->共 2678 条，全部不含公理。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -114,5 +114,30 @@ Via 的强度（§7.6.3）：
 ## 5. 合法性、充分性、可组合性
 
 1. **合法性。** `fq_length` 回到 RFC 9110 §8.6 的文字。Host 的四段陈述中，清理义务对应 RFC 9110 §7.6.1，Host 的存在义务对应 RFC 9112 §3.2，absolute-form 的 Host 重建对应 RFC 9112 §3.2.2；§7.6.1 是否直接禁止点名 Host，是登记的解释决定，不是定理。从 HF 定义推出的不可达性（第 2 节第 3 段）与 RFC 规定的不可达性分开陈述。Via 的两种强度对应 §7.6.3。
-2. **充分性。** `fq_length` 的放宽不排除任何原有转发。角色区分只把已有的 `FwdReq`、`FwdResp`、`GwReq`、`GwResp` 放到同一个入口，没有给出新的网关行为。没有证明网关的义务是完整的：例如网关对 Host 的改写自由，仍按 `HFRole.GwReq` 的用户代理义务处理，`GwReq` 也不表达 Host 的来源。Host 的独立重建没有形式化，是部分覆盖。`endpt` 目前只有类型定义，没有参与 `Duty`，双连接执行时必须接入。
-3. **可组合性。** `Duty` 是 H2 代理联合执行的入口：下游一端的服务器配置由 `ServerOf` 决定，转发的每条消息由 `Duty` 决定。H2 的双连接模型将在这上面搭建。
+2. **充分性。** `fq_length` 的放宽不排除任何原有转发。角色区分只把已有的 `FwdReq`、`FwdResp`、`GwReq`、`GwResp` 放到同一个入口，没有给出新的网关行为。没有证明网关的义务是完整的：例如网关对 Host 的改写自由，仍按 `HFRole.GwReq` 的用户代理义务处理，`GwReq` 也不表达 Host 的来源。Host 的独立重建没有形式化，是部分覆盖。`endpt` 在第 0 部分只有类型定义，没有参与 `Duty`，双连接执行时必须接入。
+3. **可组合性。** `Duty` 是 H2 代理联合执行的入口：下游一端的服务器配置由 `ServerOf` 决定，转发的每条消息由 `Duty` 决定。双连接的接入见第 6 节。
+
+## 6. 双连接执行
+
+### 6.1 运行与证据
+
+`HFInterleave.v` 的 `run p a b` 描述一对持久连接的有限前缀。下游连接为 `a`，中间节点是服务器，上游连接为 `b`，中间节点是客户端。`roles` 把配置与代理或网关的身份对齐。`forward` 根据方向检查两个端点，再调用 `HFRoles.Duty`。每一步只推进一条连接，另一条保持原状。两侧可以使用不同的提前决策契约和 Expect 时间条件。
+
+| 对应问题 | 形式化证据 | 边界 |
+| --- | --- | --- |
+| RFC 9110 §3.7、§10.1.1，两侧的角色和提前响应 | `projections` 将双连接运行投影为两条 `EJPath`，`connections` 给出两条 `JRun` | `proxy_free` 只解除源服务器的特定义务，尚未表达代理必须及时回答或转发的义务 |
+| RFC 9112 §9.2、§9.3，多个请求与连接复用 | `route j` 是上游请求 j 对应的下游序号。由 `sent_downstream` 得到下游客户端在该序号排队的请求及其方法、目标和版本 | `K_start` 是排队。实际写出由 `K_write` 单独表示。允许序号不同，尚未验证重试许可 |
+| RFC 9110 §7.6.3、§15.2，转发与临时响应 | `origin i h` 在下游第 i 组第 h 个响应上记录本地生成或上游请求序号与读取位置。`proxy_source` 要求已经读到属于该请求的响应，转发须满足 `FwdResp` | 保留 `vgroups` 中尚未并入日志的提前响应。没有证明所有应当转发的 1xx 已按序转发 |
+| RFC 9112 §9.2，客户端实际读取的响应来源 | `read_source` 在两侧分别使用 `conn_responses`，沿下游 `SentAs`、`FwdResp`、上游 `SentAs` 回溯，或给出本地契约 | 两条连接分别要求 `Steady` 与 `Framings`。`SentAs` 允许正文前缀。结论只保证存在来源，未证明唯一性 |
+
+`route` 与 `origin` 是整条运行共用的见证，不能在后续步骤更换。每步都检查 `aligned`。请求进入日志后用 `Took` 中的实际请求检查义务。在此之前可使用同一序号曾出现的 `Bodying` 状态。即使随后放弃正文，`historical` 也能把曾经读到的头部追溯至仍在发送记录中的请求。头部阶段的请求值可以携带预选的正文，不能由此推断正文已经到达。
+
+### 6.2 可达性与未覆盖项
+
+`HFInterleaveEx.expect_relay` 使用 HF-III-F 的两份 POST 文本。客户端只写出带 Expect 的 absolute-form 请求头，代理读头、改为 origin-form、加 Via，再向上游写头。两侧的正文 xy 仍完整留在各自的发送队列中。此时下游既没有请求日志条目也没有本地 100。这是运行前缀，能继续的义务仍需单独证明。
+
+当前关系覆盖具有完整上游读取证据的响应转发。它不覆盖先转发响应头、后读完正文的执行，也未阻止请求正文提前写出。HF-R5 仍需把每步的正文到达量与写出量连接起来，单独处理允许的转换。`local_ok` 由使用者提供，在每个后继状态上重新检查，本阶段没有给出通用的本地应答规则。还需处理代理 Expect 的时序、重试与响应顺序、HF-R7 的 CONNECT 和 Upgrade 接续。以上限制均不能作为 RFC 排除其他行为的依据。
+
+### 6.3 本地检查
+
+在临时副本中将既有依赖的 Rocq 9.3 语法 `Abbreviation` 换为 9.1.1 可解析的 `Notation`。两个新增模块与工作树逐字一致。`scripts/check-hf.sh` 在该副本中通过，82 个 HF 模块共 2678 条结果，新增 15 条。仓库固定的 9.3 工具链尚待复验。
