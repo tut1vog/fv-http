@@ -159,6 +159,10 @@
 
 - **HTTP 标准安全性 HS-IV-N：HS309–HS310——修正后的执行域上，响应归属仍然要一条跨端条件。** HF-O51（#709）在执行语义之上加了两条自带规范依据的条件（`HFLimits.LimitsOk`：限额必须落在它所针对的协议对象上；`HFLimits.RefusalStep`：八位组已定下方法时拒绝必须按那个方法分帧），本轮在新执行域上重判 HS291 与 HS274。先把条件绑在**同一条联合运行**上：`HSLimit.JPathD` 就是 `HFConn.JStep`，客户端的每一步不漂移、服务器的每一步保持 `RefusalStep`，并记下实际走过的服务器状态；`HSLimit.jpathd_rfc` 证明记下的那串状态确实是 `HFLimits.RfcRefusalPath`、它的头就是当前服务器状态，并接回 `JRunD`、`JRun`、`SRun`（HS309a，满足「必须对应实际联合运行中的服务器步骤」的要求）。HF 留下的那一层桥接在客户端一侧接上：`HSLimit.limit_refusal_method`、`path_limit_method` 证明**限额拒绝的分帧方法就是客户端在该序号上发出的请求的方法**（用 `HFConn.conn_split` ＋ `HFServerConn.server_log` ＋ `HFSeq.sequence_boundary` 定出读点，再用 `HFClientConn.client_texts`、`texts_nth`、`texts_unique` 消去前缀，`HSLimit.step_request_start`、`step_request_exists`），于是得到服务器一侧的充分条件 `HSLimit.path_head_known` 与合成判定 `HSLimit.path_strict_limits`（`Framings ∧ StrictAttrib ∧ (live → SimAttrib ∧ SimExact)`，HS309b、HS309c、HS310c）。**HS309d**：HS291 的原见证被**配置本身**排除——`HSIdle.srv_lim` 在两个八位组处宣告 414，而那两个八位组是 `"HE"`，此刻没有方法被定下，`HFLimits.short_not_ok` 给出 `~ LimitsOk`，于是这台服务器的任何路径都不是 `RfcRefusalPath`（`HSLimit.head_desync_excluded`）。**HS310a：重判仍然是 NO。** 新见证把 414 换成 RFC 9110 §15.5.9 的 408：服务器 `HSRefuse.origin_late` **没有任何限额**（`LimitsOk` 自动成立），两个八位组进来时没有请求完成所以可以答 408 并继续读（`HSLimit.may_wait_pre2`、`refusal_408_pre2`、`ends_408`），日志项按 GET 分帧而 `"HE"` 不定方法所以 `RefusalEntry` 也自动成立。十步运行 `HSLimit.rfc_desync_path` 与 HS291 同形，`HSLimit.rfc_head_desync` 的结论里两侧都是 `Should`、客户端一步都没有漂移、服务器每一步都满足 `RefusalStep`、限额满足 `LimitsOk`，而 `Framings`、`BodyAgrees`、`HeadKnown` 与五条归属命题同时失败，并专门留了一条 `~ limit st` 说明这条拒绝不是限额拒绝、第 2 节的桥接对它说不上话；请求方向的边界安全照旧保留（`~ ChainSmuggling`）。于是本轮那个核心问题有了答案：**修正后的协议语义本身推不出 `BodyAgrees`**（`HSLimit.rfc_not_body`、`rfc_not_strict`）。**HS310b：HS274 也仍然是 NO。** 它的见证只记 `Idled`，`RefusalEntry` 对 `Idled` 无条件成立，服务器又没有限额，所以服务器路径原封不动留在新域里。判定与路径绑在同一条运行上（HS-F142）：`HSLimit.JPath` 是 `JPathD` **去掉无漂移那一条**、别的一字不改的联合路径关系（`HSLimit.jpathd_jpath`、`jpath_rfc`），`HSLimit.lax_cross_path`、`head_known_rfc`、`rfc_body_not_enough` 都按它陈述，所以服务器的每一步都带着 `RefusalStep`，而不是「另有一条到达相同服务器终态的合规路径」；该运行上 `HeadKnown`、`Framings`、`BodyAgrees` 都成立而归属失败。把它排除在合成判定之外的是客户端那一步，而且指得出来：丢掉 408 头部的那一步正是漂移步（`HSLimit.idle_cross_drifts`）。**HS310d**：三处留口各有机证见证（`HSLimit.rfc_gaps`）——方法未定时的拒绝（`RefusalEntry` 对分帧方法毫无约束，即 HF-O51d）、连接自身的 `Idled` 记录、以及 408 随附的关闭——这是一条**独立策略，不是现行标准的 SHOULD**（HS-F143：RFC 7231 §6.5.7 曾建议随 408 发送 `close`，取代它的 RFC 9110 §15.5.9 已删去该建议，RFC 9112 §9.6 要求的是「打算关闭连接的发送方宜发送 `close`」），HF 在 #709 里正是把它单列为 `HFLimits.CloseOn408` 而没有放进 `RfcRefusalPath`；本轮机证的只有「**这一条具体见证**不满足它」，同类运行是否全部被排除**不作判定**（HS-F144）。判定的域分开写：`∃ e ∈ HF ∧ RfcRefusalPath ∧ NoDrift. ¬StrictAttrib(e)` **已证**，`∃ e ∈ RFCConformingHTTP. ¬StrictAttrib(e)` **尚未证明**，两者不可合并。见 [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)。
 
+<!-- entry results-main 1282 -->
+
+- **HTTP 标准安全性 HS-IV-O：HS311–HS325——关闭语义封上了 408 那条路线，但它是策略不是标准义务。** 本轮把条件变成路径关系的参数：`HSClose.JPathG`（客户端条件 `P`、服务器条件 `Q` 各作一个参数），`HSClose.jpathg_jpathd`、`jpathg_jpath` 证明 HS309–HS310 的两条关系都是它的**双向**实例，`jpathg_weaken`、`jpathg_both_left/right`、`jpathg_close_refusal`、`jpathg_both_jpath/jpathd` 给出条件的弱化与拆分，于是判定从不离开它所针对的那条运行（HS311–HS313）。关闭条件的效果机证成链：`HFLimits.CloseOn408` 在做出 408 那一步把读取停下；`HSClose.halted_step`、`halted_run` 证明**读取停下之后日志永不再增长**（`HFSeq.Reads1` 里产生记录的构造子都从 `Reading` 或 `Bodying` 出发，从 `Halted` 只有 `R1_halt` 且它不产生记录），所以那条 408 永远是最后一条（HS320）；于是答复它时 `W_answer` 必然走到「这一组结束连接」那一支（`HSClose.answer_due_closes`、`refusal_answer_closes`、`close408_group_closes`，HS314），`Should` 级服务器还必须在该组最后一条响应里声明 close（`HFDuplex.Told`，HS315）；拒绝不可能用隧道组答复，`W_switch` 不是出口（`HFSwitch.refused_not_tunnel`、`HFServerConn.idled_no_tunnel`）。客户端一侧**不需要任何附加条件**：`HSClose.close_stops_client`、`stopped_files_nothing`、`close_stops_filing` 证明它一旦归档了声明 close 的响应，自己的不变量（`ki_told`）就把它放进 `MClosed`／`MSwitched`，此后任何一步都不再归档任何响应（HS316）。连接自身的记录更强：`HSClose.idle_answer_closes` 说它**无需任何条件**就会结束连接，因为它总是 due 且总是最后一条（`HSIdle.jrun_idle_due`、`jrun_idle_last`）。另一面是 `HSClose.idle_head_breaks`：`Idled` 记录是在空白输入上做出的（`HFServerConn.log_idled`）因而不按 HEAD 分帧（`idle_framed`），只要有 HEAD 落在它的序号上，`HeadKnown`、`Framings`、`BodyAgrees` 必然同时失败，而且不需要客户端一侧的任何条件（HS317、HS318）。由此**关闭 HS-F145 的 OPEN，答案是「必要」**：`HSClose.idle_head_path`、`idle_head_witness`、`idle_premise_needed` 给出一条**无漂移**见证（两端 `Should`，服务器每一步同时满足 `RefusalStep` 与 `CloseOn408`，日志里没有任何 `Refused`），`HSLimit.path_strict_limits` 第二项前提去掉就不成立；注意失败的是**条件**而非归属，该运行上客户端尚未归档任何响应，`StrictAttrib` 成立（HS319）。**第一个问题（修正域 ＋ `CloseOn408` 能否推出严格归属）判定为 OPEN**：HS310a 的见证确实被排除（它把 408 留着不关，`HSLimit.rfc_gaps`），但「同类运行全部被排除」未机证（HS-F144），既不是限额状态也不是 408 的拒绝能否在方法未定时做出未判定（交 HF，HS323），不带 `Framings` 前提的归属归纳也没有做。**第二个问题**有明确答案：`LimitsOk` 与 `RefusalStep` 属于标准自身，`CloseOn408` 是**额外安全策略而非现行标准的 SHOULD**（HS-F143），`Told` 只在 `Should` 级服务器上起作用——凡用到 `CloseOn408` 的结论都只是关于「遵守该策略的服务器」的结论，不是关于 HTTP/1.1 的结论。HS324 把同一条运行上的两个方向交付 SD-II（`HSClose.sd_two_directions`：请求方向 `~ ChainSmuggling` 与响应方向 `~ StrictAttrib ∧ ~ BodyAgrees` 同时成立），说明已有的请求边界安全结论覆盖不了响应语义失步。见 [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)。
+
 
 
 
@@ -297,6 +301,10 @@
 <!-- entry results-proved 1432 -->
 
 - HS309–HS310：修正后的执行域（`HFLimits.LimitsOk` ＋ `RefusalStep`，绑在实际联合运行的服务器步骤上，`HSLimit.JPathD`、`jpathd_rfc`）上重判完毕。**合成判定成立**：`HSLimit.path_limit_method` 把限额拒绝的分帧方法接到客户端发出的方法上，`HSLimit.path_head_known`、`path_strict_limits` 给出 `Framings ∧ StrictAttrib ∧ (live → SimAttrib ∧ SimExact)`。**两条单独充分仍然是 NO**：`HSLimit.head_desync_excluded` 证明 HS291 的原见证被配置排除，但 `HSLimit.rfc_head_desync` 用 408 给出新见证（两侧 `Should`、无漂移、`RfcRefusalPath`、`LimitsOk`，而归属与 `BodyAgrees` 同时失败），`HSLimit.head_known_rfc` 说明 HS274 的服务器路径完全在新域内（按 `HSLimit.JPath` 陈述，与运行绑在一起，`jpathd_jpath`）。于是 `HSLimit.rfc_not_body`：**HTTP/1.1 修正后的语义本身推不出跨端分帧一致性**。留口三处见 `HSLimit.rfc_gaps`；`CloseOn408` 是独立策略而非现行标准的 SHOULD，本轮只证了现有见证不满足它，`LimitsOk ∧ RefusalStep ∧ CloseOn408` 是否足够未作判定。
+
+<!-- entry results-proved 1433 -->
+
+- HS311–HS325：条件作为参数的统一路径关系（`HSClose.JPathG` 与两条双向实例），关闭语义的完整链条（`halted_step`／`halted_run` ⟹ 408 永远是最后一条 ⟹ `answer_due_closes`／`close408_group_closes` 强制结束连接 ⟹ `Should` 级声明 close ⟹ `close_stops_filing` 客户端不再归档），连接自身记录的两面（`idle_answer_closes` 无条件结束连接；`idle_head_breaks` 必然破坏跨端分帧条件），以及 **HS-F145 的 OPEN 关闭**：`idle_premise_needed` 证明 `HSLimit.path_strict_limits` 第二项前提不可删。修正域 ＋ `CloseOn408` 能否推出严格归属仍为 **OPEN**（缺口定位为三件具体的事）。`CloseOn408` 属于**额外安全策略**，不是现行标准的 SHOULD。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -457,6 +465,10 @@
 
 | HTTP 标准安全性 HS-IV-N（HS309–HS310） | 把 HF-O51 的两条条件绑在实际联合运行的服务器步骤上（`HSLimit.JPathD`、`jpathd_rfc`）；限额拒绝的分帧方法与客户端发出的方法一致（`path_limit_method`）；合成判定 `path_strict_limits`；HS291 原见证被配置排除（`head_desync_excluded`）；新执行域上 HS291 与 HS274 **重判仍为 NO**（`rfc_head_desync`、`head_known_rfc`，后者按只保留服务器侧条件的 `JPath` 陈述，核心推论 `rfc_not_body`）；三处留口 `rfc_gaps`；`scripts/check-hs.sh` | [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md) |
 
+<!-- entry roadmap-done 2082 -->
+
+| HTTP 标准安全性 HS-IV-O（HS311–HS325） | 条件作参数的统一路径关系 `JPathG` 与双向实例；`CloseOn408` 的完整效果链（日志冻结 ⟹ 408 必为最后一条 ⟹ 答复组必须结束连接 ⟹ `Should` 级声明 close ⟹ 客户端不再归档）；`idle_answer_closes` 无条件结束连接；`idle_head_breaks` 与 `idle_premise_needed`（**HS-F145 的 OPEN 关闭，答案「必要」**）；第一个问题判定为 OPEN 并定位三处缺口；前提性质清点（`CloseOn408` 是策略不是标准义务）；HS324 向 SD-II 交付同一运行上的两个方向；`scripts/check-hs.sh` | [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md) |
+
 
 
 
@@ -582,6 +594,10 @@
 <!-- entry limitations-scope 3459 -->
 
 - **HTTP 标准安全性 HS-IV-N（HS309–HS310 的边界）**：重判结论说的仍然是「**模型允许**」，不是「实现如此」——没有任何证据说真实服务器会把一段完整响应文本放进 408 的正文里。必须区分两个命题：`∃ e ∈ HF ∧ RfcRefusalPath ∧ NoDrift. ¬StrictAttrib(e)` **已证**（`HSLimit.rfc_head_desync`），`∃ e ∈ RFCConformingHTTP. ¬StrictAttrib(e)` **尚未证明**，两者不可合并；见证里 408 这条拒绝本身有规范依据，按 GET 分帧之所以在模型里通过，是因为此刻没有方法被定下、`HFLimits.RefusalEntry` 对它没有约束（HF-O51d）。`HSLimit.path_strict_limits` 的代价写在前提里：日志里的拒绝**都必须是限额拒绝**，连接自身的 `Idled` 记录必须不落在 `HEAD` 上——两项的必要性判定**不同**（HS-F145）：第一项有反例所以去不掉（`HSLimit.rfc_head_desync`），第二项仍是 **OPEN**，因为带 `Idled` 记录的那条见证同时违反客户端的无漂移条件，不能说明在其余前提不变时这一项去不掉。408 随附的关闭是一条**独立策略，不是现行标准的 SHOULD**（HS-F143：RFC 7231 §6.5.7 曾建议，取代它的 RFC 9110 §15.5.9 已删去，RFC 9112 §9.6 只对「打算关闭连接的发送方」提出该建议），HF 把它单列为 `HFLimits.CloseOn408` 而不在 `RfcRefusalPath` 里；本轮机证的只有「**现有见证**不满足它」（HS-F144），从 `s_due = true` 到客户端进入 `MClosed` 还要经过 `W_answer`、`Told`、响应解析与 `K_final` 几道环节，本轮没有机证这条链，所以**不能**说同类运行全部被排除，更不能说**「`LimitsOk ∧ RefusalStep ∧ CloseOn408` 足够」**——既没有证明也没有反例。此外，「`CloseOn408` 算不算现行 HTTP 标准自身的义务」是规范解释问题，登记等 HF 裁决（HS323）。HS291 的原判定（NO）原样保留，没有因为原见证被新域排除而改判。仍然没有证明 `~ Drifts`、`Keeps`、`BodyAgrees`、`HeadKnown` 中任何一条是**最弱**的条件，也没有判定是否存在统一的不变量或独立条件的最少数量（评审要求暂不研究）。
+
+<!-- entry limitations-scope 3460 -->
+
+- **HTTP 标准安全性 HS-IV-O（HS311–HS325 的边界）**：本轮**没有**判定「修正域 ＋ `CloseOn408` ⟹ 严格响应归属」，它仍是 **OPEN**。已机证的是那条效果链（日志冻结、答复组必须结束连接、`Should` 级声明 close、客户端此后不再归档）加上「HS310a 的见证不满足 `CloseOn408`」，**不是**「满足 `CloseOn408` 的运行里不存在同形见证」（HS-F144 的要求仍然适用）。缺口有三：既非限额状态也非 408 的拒绝能否在方法未定时做出（规范解释问题，登记为 HS323 交 HF，HF 线暂停故只登记）、同类运行是否全部被排除、以及不带 `Framings` 前提的归属归纳（要重做 `HSIdle.MInvC` 那条归纳）。前提的性质必须摆在明处：`HFLimits.CloseOn408` 是**额外安全策略**，不是现行标准的 SHOULD（HS-F143），`HFDuplex.Told` 只在 `Should` 级服务器上起作用，所以凡用到它们的结论都是关于「遵守该策略／该等级的服务器」的结论，不是关于 HTTP/1.1 本身的结论——把安全性质写进执行域不算证明。HS319 关闭了 HS-F145 的 OPEN，但要注意它证明的是**条件**不可删（`Framings` 失败），**不是**该运行上归属失败：那条运行里客户端尚未归档任何响应，`StrictAttrib` 成立。`HSClose.halted_step` 是对 `HFSeq.Reads1` 当前构造子的逐支检查，HF 若新增构造子需要重查。
 
 
 
@@ -725,6 +741,10 @@
 
 | HF 的规范条件 ⇄ 响应归属（HS309–HS310） | 已证：把 `HFLimits.LimitsOk` 与 `RefusalStep` 绑在实际联合运行走过的服务器状态上（`HSLimit.JPathD`、`jpathd_rfc`），限额拒绝的分帧方法等于客户端在该序号上发出的方法（`HSLimit.path_limit_method`），由此合成严格归属（`HSLimit.path_strict_limits`）；但两条条件**单独**都不够——新执行域上 HS291（`HSLimit.rfc_head_desync`，408 见证）与 HS274（`HSLimit.head_known_rfc`，按只保留服务器侧条件的 `HSLimit.JPath` 陈述，`jpathd_jpath` 保证覆盖无漂移的运行）重判仍为 NO，核心推论 `HSLimit.rfc_not_body`：修正后的协议语义本身推不出跨端分帧一致性 | `theories/HSLimit.v` | 方法未定时拒绝的分帧依据（HF-O51d）；连接自身的 `Idled` 记录（该前提的必要性 OPEN）；`CloseOn408` 一并要求后是否足够，以及它算不算标准自身的义务（HS323） |
 
+<!-- entry architecture-relations 7118 -->
+
+| 关闭策略 ⇄ 响应归属（HS311–HS325） | 已证：条件作参数的统一路径关系（`HSClose.JPathG` 与 `jpathg_jpathd`／`jpathg_jpath` 双向实例）；`HFLimits.CloseOn408` 的效果链——读取停下后日志冻结（`halted_step`、`halted_run`）⟹ 408 永为最后一条 ⟹ 答复组必须结束连接（`answer_due_closes`、`close408_group_closes`）⟹ `Should` 级服务器声明 close（`HFDuplex.Told`）⟹ 客户端不再归档任何响应（`close_stops_filing`）；连接自身记录无条件结束连接（`idle_answer_closes`），但落在 HEAD 序号上必然破坏跨端分帧条件（`idle_head_breaks`、`idle_premise_needed`） | `theories/HSClose.v` | 修正域 ＋ `CloseOn408` 是否足够（OPEN）；非限额非 408 的拒绝能否在方法未定时做出（HS323 交 HF）；不带 `Framings` 前提的归属归纳 |
+
 
 
 
@@ -831,6 +851,10 @@
 <!-- entry guide-paths 8531 -->
 
 42. [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)：HS309–HS310 的报告。第 1 节是把 HF 的两条条件绑在同一条联合运行上的 `JPathD` 与只保留服务器侧条件的 `JPath`，第 2 节是限额拒绝与客户端请求之间的桥接和合成判定，第 3 节是 HS291 原见证被配置排除，**第 4 节是新执行域上 408 见证与「修正后的语义推不出 `BodyAgrees`」的答案**，第 5 节是 HS274 的重判与那张填满的判定表，第 6 节是仍然留口的三处（含 `CloseOn408`），第 7 节是边界。
+
+<!-- entry guide-paths 8532 -->
+
+43. [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)：HS311–HS325 的报告。第 1 节是条件作参数的 `JPathG`，第 2–3 节是关闭条件对服务器与对客户端各做了什么，第 4 节是「读取停下之后日志不再增长」，第 5 节是连接自身记录与 **HS-F145 那个 OPEN 的关闭**，**第 6 节是第一个问题判定为 OPEN 与三处缺口的定位**，**第 7 节是前提性质的清点表（哪些是标准自身的义务、哪些是额外策略）**，第 8 节是交付 SD-II 的两个方向，第 9 节是 HS323 与边界。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1456,3 +1480,20 @@
 | `HSLimit.JPath`、`HSLimit.jpathd_jpath`、`HSLimit.jpath_rfc` | 只保留服务器侧条件的联合路径关系，覆盖无漂移的运行 | `JPathD` 去掉无漂移那一条 |
 | `HSLimit.lax_cross_path`、`HSLimit.head_known_rfc`、`idle_cross_drifts`、`rfc_body_not_enough` | **HS310b**：HS274 的服务器路径原封不动留在新域内（与运行绑在同一条 `JPath` 上），排除它的是客户端那一步漂移 | `HFLimits.RefusalEntry` 对 `Idled` 无条件成立 |
 | `HSLimit.rfc_gaps` | **HS310d**：三处留口——方法未定时的拒绝、连接自身的记录、`CloseOn408`（独立策略，非现行标准的 SHOULD；只证了现有见证不满足它） | `HFLimits.he_unfixed` ＋ `RefusalEntry` 对 `Idled` 成立 |
+
+<!-- entry theorems-lines 3790 -->
+
+## HTTP 标准安全性 HS-IV-O：关闭语义与前提性质（HS311–HS325）
+
+见 [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSClose.JPathG`、`HSClose.jpathg_jpathd`、`HSClose.jpathg_jpath` | 条件作参数的统一联合路径关系，HS309–HS310 的两条关系都是它的双向实例 | 逐构造子对应 |
+| `HSClose.jpathg_weaken`、`jpathg_both_left`、`jpathg_both_right`、`jpathg_close_refusal`、`jpathg_both_jpath` | 条件可弱化、可合并、可拆分，判定不离开所针对的运行 | 归纳 |
+| `HSClose.halted_step`、`HSClose.halted_run` | **HS320**：读取停下之后日志、模式与所欠的都不再变 | `HFSeq.Reads1` 产生记录的构造子都从 `Reading` 或 `Bodying` 出发 |
+| `HSClose.answer_due_closes`、`refusal_answer_closes`、`idle_answer_closes`、`close408_group_closes` | **HS314、HS315**：答复一条 due 且最后的记录必须结束连接，`Should` 级服务器还要声明 close | `W_answer` 的前提 ＋ `HFDuplex.Told` ＋ 拒绝不可能用隧道组答复 |
+| `HSClose.close_stops_client`、`stopped_files_nothing`、`close_stops_filing` | **HS316**：客户端归档声明 close 的响应后不再归档任何响应 | `HFClientConn.KInv` 的 `ki_told` ＋ 归档三支都要 `reads` |
+| `HSClose.idle_head_breaks` | **HS317、HS318**：`Idled` 落在 HEAD 序号上必然破坏 `HeadKnown`／`Framings`／`BodyAgrees` | `HFServerConn.log_idled` ＋ `idle_framed` |
+| `HSClose.idle_head_path`、`idle_head_witness`、`idle_premise_needed` | **HS319**：HS310c 第二项前提不可删（HS-F145 的 OPEN 关闭） | 无漂移见证，服务器每一步同时满足 `RefusalStep` 与 `CloseOn408` |
+| `HSClose.sd_two_directions` | **HS324**：同一条运行上请求方向安全而响应归属失败 | `HSLimit.rfc_head_desync` ＋ `HSJoint.hs_conn_no` |
