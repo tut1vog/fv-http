@@ -90,7 +90,7 @@
 
 ## 7. 结论（第二批）
 
-1. **F113：加强候选 `InstAttribRV`。** 对每个完整组 $i <$ `c_owner`，存在一组共享见证 `q v0 w ws h`：`q` 是客户端在位置 $i$ 实际发出的请求（`nth_error (c_sent k) i = Some q`），组的文本 `w` 按 `q` 的方法和升级上下文写出（`Wrote (req_method q) (offers_upgrade q) ws w false h`），起点 `v0` 由前 $i$ 组绑定（`GTexts`），客户端与服务器两侧都以 `v0 ++ w` 开头；该组名下的记录数等于 `ws` 的长度；第 $n$ 条记录恰好是第 $n$ 条响应的文本（`Piece … ws w n r p t`，区间 $[|v_0|+|p|,\ |v_0|+|p|+|t|)$）；来源条件与 `InstAttribV` 相同（日志第 $i$ 条的回答 `Replied x ws w h'`，或请求的提前响应 `PreWell`），并且用的是同一个 `ws`、`w`。量词结构是“对每组，存在一组见证，对该组每条记录”，不是两个各自量化的性质的合取。
+1. **F113：加强候选 `InstAttribRV`。** 对每个完整组 $i <$ `c_owner`，存在一组共享见证 `q v0 w ws h`：`q` 是客户端在位置 $i$ 登记的请求（`nth_error (c_sent k) i = Some q`；客户端实际写出的字节与它的对应需要另外的写出对应证明），组的文本 `w` 按 `q` 的方法和升级上下文写出（`Wrote (req_method q) (offers_upgrade q) ws w false h`），起点 `v0` 由前 $i$ 组绑定（`GTexts`），客户端与服务器两侧都以 `v0 ++ w` 开头；该组名下的记录数等于 `ws` 的长度；第 $n$ 条记录恰好是第 $n$ 条响应的文本（`Piece … ws w n r p t`，区间 $[|v_0|+|p|,\ |v_0|+|p|+|t|)$）；来源条件与 `InstAttribV` 相同（日志第 $i$ 条的回答 `Replied x ws w h'`，或请求的提前响应 `PreWell`），并且用的是同一个 `ws`、`w`。量词结构是“对每组，存在一组见证，对该组每条记录”，不是两个各自量化的性质的合取。
 2. **`InstAttribRV` 蕴含完整的 `InstAttribV`（`rv_v`）和 `InstAttribR`（`rv_r`）。** `rv_v` 给出 `InstAttribV` 的全部内容，包括来源的两个分支；区间非空由 `piece_nonempty` 得到。
 3. **`InstAttribRV` 是 HF 的定理（`inst_attrib_rv`），范围与 `SORead.inst_attrib_v` 相同。** 证明：由 `HFMulti.steady_xinv` 的 `GTexts` 与 `gtexts_in_nonempty` 得到组非空，由 `recs_at_count` 与 `HFMulti.GotInv` 得到记录数等于组长，所以第 0 条记录存在；在它上面用 `inst_piece` 取出见证；其余各条记录的见证由 `SORead.begins_unique_gtexts` 与 `HFDuplex.wrote_unique` 归一到同一组；来源的第一分支由 `HFMulti.group_interval` 得到并用 `wrote_unique` 归一，第二分支由 `SORead.inst_early` 得到。
 4. **F114：组内记录序号与响应序号一致。** `recs_at i l` 是 `recs l` 中请求 $i$ 名下的记录，按记录顺序排列。`recs_got`：记录的请求编号与客户端的 `c_got` 一一对应；`recs_at_count`：$i$ 名下的记录数等于客户端在 $i$ 名下取得的响应数。`inst_piece`：第 $n$ 条记录是第 $n$ 条响应的文本。`piece_det`：每个位置只有一种分解；`piece_order`：位置靠前的响应文本在前；`rv_increasing`：在候选下，组内记录按位置严格前后排列。
@@ -129,7 +129,7 @@
 
 研究的问题：一次读取覆盖两条完整响应的文本，是否必然违反加强候选？
 
-- **同一组内：是。** `rv_one_over_two`：在 `InstAttribRV` 下，对组内任意两个位置 $j_0 < j_1$，记录区间不能同时包含两条响应的文本区间（`inside'` 与 `SLHist.inside` 同义）。证明用 `piece_inside_piece`：记录恰好是第 $n$ 条响应的文本，而组内响应的文本非空且按位置前后排列，所以包含在其中的响应文本只能是第 $n$ 条。
+- **同一组内：是（第三批按 F116 加强了陈述，见第 13 节）。** `rv_one_over_two`：在 `InstAttribRV` 下，对组内任意两个位置 $j_0 < j_1$，记录区间不能同时包含两条响应的文本区间（`inside'` 与 `SLHist.inside` 同义）。证明用 `piece_inside_piece`：记录恰好是第 $n$ 条响应的文本，而组内响应的文本非空且按位置前后排列，所以包含在其中的响应文本只能是第 $n$ 条。
 - **跨组：未证明。** 由 `rv_v`，记录落在本组文本之内；要说它碰不到后一组，还需要“后一组的文本从 $|v_0|+|w|$ 之后开始”这一 `GTexts` 前缀引理，本批没有写。
 - **与 `SLHist.ph40_core` 的对应：未建立。** 需要把 `x_sw` 的写出区间对应到响应文本、`x_cr` 的读取区间对应到记录，本批没有做。所以不新增严格历史对应，统计不变。
 
@@ -139,18 +139,22 @@ HS #711 把两项义务各自写成协议性质：客户端的 `HSIdle.Keeps`（
 
 已证明：`body_agrees_rv`：`STRun ∧ BodyAgrees ∧ reads ⇒ InstAttribRV`。`BodyAgrees` 等价于 `Framings`（`HSIdle.framings_body_rule`），所以在带标签运行上服务器的义务只需 `BodyAgrees`。`Keeps` 在这里不需要，因为带标签运行已经是 `Steady` 的。
 
-`JRunK ∧ BodyAgrees ⇒ InstAttribRV`（不带 `Steady`）没有证明。HS 目前缺下面四项，每一项都对应 `inst_attrib_rv` 证明里的一步：
+`JRunK ∧ BodyAgrees ⇒ InstAttribRV`（不带 `Steady`）没有证明。第二批列出四项缺口；按第二批复审（F117）重核后如下（第三批，第 13 节）：
 
-1. **已消费字节的分解。** `HFMulti.steady_xinv` 给出客户端已消费的字节等于前 `c_owner` 组的文本（`GTexts`）加上本组已读临时响应的文本（`IText`）。HS 的 `HSIdle.jrun_minvc`（`MInvC`）只给出已消费部分之后还剩什么（`AheadC` 或 `Crossing0`），没有已消费部分的分解。
-2. **方法的转换。** `Crossing0` 中组文本按 Idled 条目的方法 `m` 写出（`Wrote m false ws T`），候选要求按客户端请求的方法 `req_method q` 写出。`BodyAgrees` 给出两者的 `no_body` 一致，但还缺一条“`Wrote` 只经由 `no_body`（及 CONNECT 的隧道判断）依赖方法”的引理。HS #714（待评审）说明在 HF 修正后的执行域上 `BodyAgrees` 推不出来（`rfc_not_body`），所以它保留为前提。
-3. **非 `Steady` 运行上的记录。** `SORead.STRun` 只给满足 $s\_done \le |c\_sent|$ 的步骤打标签，非 `Steady` 的 `JRunK` 运行还没有记录列表。这是 SD-II 自己的任务。
-4. **已回答组的区间。** 来源的第一分支用 `HFMulti.group_interval`，它需要 `Steady`；HS 没有对应。
+| 事实 | 对应的证明步骤 | 重核后的判断 | 责任 |
+| --- | --- | --- | --- |
+| 1. 已消费字节的分解 | `HFMulti.steady_xinv` 给出已消费字节 = 前 `c_owner` 组的文本（`GTexts`）++ 本组已读临时响应（`IText`）；`HSIdle.jrun_minvc`（`MInvC`）只给出已消费部分之后剩下的（`AheadC` 或 `Crossing0`） | 当前证明路线仍缺 | SD-II 与 HS 协调 |
+| 2. Idled 组的方法转换 | `Crossing0` 中的 408 按 Idled 条目的方法 `m` 写出，候选要求按登记请求的方法 | 已有专用引理 `HSIdle.idle_group_client`，已接入：`idle_wrote_body`、`crossing0_wrote_body`（第二批称“缺一条引理”有误，撤回） | SD-II |
+| 3. 非 `Steady` 运行上的记录 | `SORead.STRun` 只给满足 $s\_done \le |c\_sent|$ 的步骤打标签 | 仍缺 | SD-II |
+| 4. 已回答组的区间 | 来源第一分支用 `HFMulti.group_interval`，它需要 `Steady` | 需要去除 `Steady` 依赖 | SD-II 与 HS 协调 |
+
+HS #714（待评审）说明在 HF 修正后的执行域上 `BodyAgrees` 不能普遍推出（`rfc_not_body`），所以它保留为显式前提，不写入正常 HTTP 执行域。
 
 `reads` 保留：客户端关闭后（例如 `idle_crosses` 的结尾）不在范围内，属于 O-O2-1。本批没有整体复制 HS 的不变式。
 
 ## 12. 五个问题（第二批）与裁决
 
-1. **改善了哪项安全定义？** 响应归属：`InstAttribRV` 把组文本、来源和组内每条记录绑定到同一组见证，并绑定到客户端实际发出的请求；它蕴含 `InstAttribV`（`rv_v`）和 `InstAttribR`（`rv_r`），并且是 HF 的定理（`inst_attrib_rv`）。
+1. **改善了哪项安全定义？** 响应归属：`InstAttribRV` 把组文本、来源和组内每条记录绑定到同一组见证，并绑定到客户端在该位置登记的请求；它蕴含 `InstAttribV`（`rv_v`）和 `InstAttribR`（`rv_r`），并且是 HF 的定理（`inst_attrib_rv`）。
 2. **哪种违反获得了新的独立安全意义？** 组内记录的重复与错序：每条记录单独看都是本组某条响应的文本（`dup_r`、`eswap_r`），但记录与响应不是一一对应、按序对应（`dup_not_rv`、`eswap_not_rv`）。
 3. **哪些正常行为误判得到解决或被发现？** 流水线、先 100 后最终响应、整条读取的 408 都通过（`pipeline_rv`、`expect_rv`、`idle408_rv`）；`inst_attrib_rv` 说明在其范围内没有新的误判。未发现新的误判。
 4. **新增了哪些严格历史对应？** 没有。PH-40 位置形式的说法已撤回（第 10 节）。
@@ -182,3 +186,44 @@ HS #711 把两项义务各自写成协议性质：客户端的 `HSIdle.Keeps`（
 - 重复记录、组内交换、`idle408_rv` 是给定记录或给定客户端状态上的对照。
 - 跨组的 `OneOverTwo` 与 `ph40_core` 的对应未证明。
 - SD356、SD358 与 HS291、HF #709 的交叉审查本批没有做。
+
+---
+
+# 第三批：第二批复审的整改（F116、F117）
+
+复审裁决：`InstAttribRV` 作为 SD353 的主要响应归属候选，`InstAttribR`、`InstAttribV` 保留为弱性质及回归对照；不冻结为最终 R7。目前成立的协议定理的范围是 `STRun ∧ BodyAgrees ∧ reads ⇒ InstAttribRV`（`body_agrees_rv`；`inst_attrib_rv` 用 `Framings`），其中 `Steady` 仍在，且只约束完整组（$i <$ `c_owner`）。
+
+## 13. F116、F117
+
+**F116（P0）：`rv_one_over_two` 的结论不再允许空见证。** 第二批的陈述只给出 `q`、`ws` 与“`v0 ++ w` 是服务器输出的前缀”，调用者可以取 `v0 = w = []`：空文本上没有任何 `Piece`，后面的全称命题就真空成立。现在结论保留同一组见证 `q v0 w ws h r p t` 的全部绑定：
+
+- `GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0`：组起点；
+- `Wrote (req_method q) (offers_upgrade q) ws w false h`：组文本；
+- `Begins (v0 ++ w) (c_all k)`、`Begins (v0 ++ w) (s_out s)`：两侧前缀；
+- 当前第 $n$ 条记录的 `Piece … ws w n r p t`，以及 $a = |v_0|+|p|$、$e = |v_0|+|p|+|t|$；
+- 在这同一组见证下，组内任意两个位置 $j_0<j_1$ 的响应文本不能都在记录区间内。
+
+由 `Wrote` 与 `Piece` 的绑定，`w` 非空、第 $n$ 条响应的文本非空（`piece_nonempty`），全称命题不再真空。证明路线不变。
+
+**F117（P1）：Idled 组的方法转换已接入。** `idle_wrote_body`：在 `BodyAgrees`、日志第 $i$ 条为 `Idled m`、客户端在 $i$ 登记了 `q`、组为单条 408 时，`Wrote m false ws w dd kk` 推出 `Wrote (req_method q) (offers_upgrade q) ws w dd kk`；它由 `HSIdle.idle_group_client` 与 `HSIdle.framings_body_rule` 得到，没有新前提。`crossing0_wrote_body`：对 `Crossing0 k s T`，在客户端随后登记了 `q` 的状态 `k'` 上（`Crossing0` 自身要求 $k$ 在该位置还没有登记请求，与 `HSIdle.crossing0_ahead` 的用法相同），组文本按 `q` 的方法写出。缺口表已按复审修改（第 11 节）。
+
+措辞：第 7、12 节与入口文档中“客户端实际发出的请求”统一改为“客户端在该位置登记的请求”；客户端实际写出的字节与登记请求的对应需要另外的写出对应证明。
+
+## 14. 五个问题（第三批）
+
+1. **改善了哪项安全定义？** 没有新定义；`rv_one_over_two` 的结论现在与候选的见证绑定一致，可供 PH-40 的严格对应使用。
+2. **哪种违反获得了新的独立安全意义？** 无新增。
+3. **哪些正常行为误判得到解决或被发现？** 发现并修正了一个定理陈述的真空缺陷（F116）；不涉及正常行为的判定。
+4. **新增了哪些严格历史对应？** 没有；历史覆盖统计不变。
+5. **HS 获得了哪些可以直接使用的成果？** 加强的 `rv_one_over_two`；`idle_wrote_body`、`crossing0_wrote_body`；重核后的 O-O2-3 依赖表。
+
+### 待证明义务（第三批更新）
+
+| 编号 | 优先级 | 状态 | 内容 |
+| --- | --- | --- | --- |
+| F116 | P0 | 完成 | 加强 `rv_one_over_two` 的结论 |
+| F117 | P1 | 完成 | `idle_wrote_body`、`crossing0_wrote_body`；依赖表重核；措辞统一 |
+| O-O2-3 | P0 | 部分完成 | 缺口 1、3、4（第 11 节）；下一批：非 `Steady` 带标签运行与 HF 运行的对应，`JRunK ∧ BodyAgrees ∧ reads` 能否推出 RV |
+| O-O2-1 | P0 | 未开始 | 客户端关闭后已完成的响应组 |
+| O-O1-5 | P1 | 部分完成 | 跨组覆盖排除与 PH-40 对应 |
+| — | P1 | 未开始 | 多条临时响应后接最终响应的正常对照 |

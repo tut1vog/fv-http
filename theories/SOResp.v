@@ -730,15 +730,18 @@ Proof.
 Qed.
 
 Theorem rv_one_over_two k s l i n a e : InstAttribRV k s l -> i < c_owner k -> nth_error (recs_at i l) n = Some (a, e) ->
-  exists q v0 w ws, nth_error (c_sent k) i = Some q /\ nth_error (vgroups s) i = Some ws /\ Begins (v0 ++ w) (s_out s) /\
+  exists q v0 w ws h r p t, nth_error (c_sent k) i = Some q /\ GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\
+    nth_error (vgroups s) i = Some ws /\ Wrote (req_method q) (offers_upgrade q) ws w false h /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\
+    Piece (req_method q) (offers_upgrade q) ws w n r p t /\ a = length v0 + length p /\ e = length v0 + length p + length t /\
     forall j0 j1 r0 p0 t0 r1 p1 t1, j0 < j1 ->
       Piece (req_method q) (offers_upgrade q) ws w j0 r0 p0 t0 -> Piece (req_method q) (offers_upgrade q) ws w j1 r1 p1 t1 ->
       ~ (inside' (length v0 + length p0, length v0 + length p0 + length t0) (a, e) /\
          inside' (length v0 + length p1, length v0 + length p1 + length t1) (a, e)).
 Proof.
-  intros RV L N. destruct (RV i L) as (q & v0 & w & ws & h & Nq & _ & Nw & _ & _ & B2 & _ & Pc & _).
-  destruct (Pc _ _ _ N) as (r & p & t & P & -> & ->).
-  exists q, v0, w, ws. split; [exact Nq|]. split; [exact Nw|]. split; [exact B2|].
+  intros RV L N. destruct (RV i L) as (q & v0 & w & ws & h & Nq & G & Nw & W & B1 & B2 & _ & Pc & _).
+  destruct (Pc _ _ _ N) as (r & p & t & P & Ea & Ee).
+  exists q, v0, w, ws, h, r, p, t. do 9 (split; [assumption|]). subst a e.
   intros j0 j1 r0 p0 t0 r1 p1 t1 Lt P0 P1 (I0 & I1).
   pose proof (piece_inside_piece _ _ _ _ _ _ _ _ _ _ _ _ _ P0 P I0).
   pose proof (piece_inside_piece _ _ _ _ _ _ _ _ _ _ _ _ _ P1 P I1). lia.
@@ -754,3 +757,25 @@ Qed.
     section on O-O2-3). *)
 Theorem body_agrees_rv c d l k s : STRun c d l (k, s) -> BodyAgrees k s -> reads k -> InstAttribRV k s l.
 Proof. intros T B Rk. exact (inst_attrib_rv _ _ _ _ _ T (proj2 (framings_body_rule k s) B) Rk). Qed.
+
+(** F117: the method of an [Idled] group, under the server's obligation.
+    In [HSIdle.Crossing0] the group is one 408 written with the method [m]
+    of the [Idled] entry; [HSIdle.idle_group_client] carries it to the
+    method and upgrade of the request registered at that place, and
+    [HSIdle.framings_body_rule] gives its premise from [BodyAgrees]. *)
+Lemma idle_wrote_body k s i m q ws w dd kk r : BodyAgrees k s -> nth_error (s_log s) i = Some (Idled m) ->
+  nth_error (c_sent k) i = Some q -> ws = [r] -> rsp_status r = 408 -> Wrote m false ws w dd kk ->
+  Wrote (req_method q) (offers_upgrade q) ws w dd kk.
+Proof. intros B. exact (idle_group_client k s i m q ws w dd kk r (proj2 (framings_body_rule k s) B)). Qed.
+
+(** [Crossing0] is a state before the client has registered a request at
+    the place ([nth_error (c_sent k) (c_owner k) = None]); the conversion is
+    for a later client state [k'] that has registered [q] there, as in
+    [HSIdle.crossing0_ahead]. *)
+Corollary crossing0_wrote_body k k' s T q : BodyAgrees k' s -> Crossing0 k s T -> nth_error (c_sent k') (c_owner k) = Some q ->
+  exists ws, nth_error (vgroups s) (c_owner k) = Some ws /\ exists dd kk, Wrote (req_method q) (offers_upgrade q) ws T dd kk.
+Proof.
+  intros B (_ & _ & _ & _ & Pn & m & ws & r & dd & kk & Na & Nw & Ews & St & Wr) Q.
+  exists ws. split; [rewrite (vgroups_nopre _ Pn); exact Nw|]. exists dd, kk.
+  exact (idle_wrote_body _ _ _ _ _ _ _ _ _ _ B Na Q Ews St Wr).
+Qed.
