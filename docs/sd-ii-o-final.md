@@ -25,9 +25,15 @@
 
 ### 1.2 HF 中的提交、读取、消费与放弃（第 2 项）
 
+（F122）登记、确定文本与实际写出是三个不同的观察：`WSpans` 描述的是已确定文本中的区间，不是实际写出的字节。
+
 | 事件 | HF 中的对象 | 状态 |
 | --- | --- | --- |
-| 提交（客户端写出） | `SOWrite.WSpans 0 (c_sent k) (ctext k) w`：客户端记录的请求与写出文本给出写方区间 | 已证明存在且唯一（`SOWrite.client_wspans`、`SOWrite.wspans_unique`） |
+| 登记（客户端） | `c_sent k`：已登记的请求 | HF 客户端状态 |
+| 确定文本 | `SOWrite.ctext k = c_out k ++ c_left k`：已确定的请求文本，包含尚未写出的字节 | 定义 |
+| 消息区间 | `SOWrite.WSpans 0 (c_sent k) (ctext k) w`：已确定文本中的消息区间 | 已证明存在且唯一（`SOWrite.client_wspans`、`SOWrite.wspans_unique`） |
+| 实际写出 | `c_out k`：客户端实际写出的字节 | `SOWrite.registered_unwritten`：请求已登记、区间已确定、`c_out` 为空的合法状态 |
+| 服务器收到 | `s_all s`：服务器实际收到的字节，`HFConn.J_server` 要求它是 `c_out k` 的前缀 | HF 联合步骤 |
 | 读取与消费（服务器） | `SOEvent.msgs l`：服务器事件轨迹中被当作消息处理的区间 | 已证明连续、非空（`SOEvent.msgs_wf`），与日志条目对应（`SOEvent.took_span`、`SOEvent.refused_span`） |
 | 放弃与排出 | `EvPass`、`EvQuiet`、Idled 条目（区间为空，`SOEvent.idled_span`） | 不进入 `msgs`，所以不影响 `R1e` |
 | 提前响应 | `EvEarly`（`SOEarly.early_event`） | 已在 HF 见证上检验 |
@@ -38,12 +44,12 @@ SD-II-M 与 SD-II-O 第一轮的四个正常对照（`SOCtl.ctl_pipeline`、`ctl
 
 ### 1.4 HF 直接给出的信息与外部假设（第 4 项）
 
-- **HF 直接给出：** 写方区间（`WSpans`）、服务器事件轨迹与消息区间（`TRun`、`msgs`）、日志条目、响应组与其文本（`vgroups`、`Replies`）、客户端记录（`c_got`、`jlab` 记录）。
+- **HF 直接给出：** 已登记请求（`c_sent`）、已确定文本中的消息区间（`WSpans`）、实际写出（`c_out`）与服务器收到的字节（`s_all`）、服务器事件轨迹与消息区间（`TRun`、`msgs`）、日志条目、响应组与其文本（`vgroups`、`Replies`）、客户端记录（`c_got`、`jlab` 记录）。
 - **仍依赖外部：** `R1e` 在每条联合运行上成立的协议定理（O-O1-1，由 HS 主导，开放）；多跳执行中“下一条线路的写方观察就是代理写出的消息”（O-SDIIO-1）。
 
 ### 1.5 建议（第 5 项）
 
-请求来源采用 `R1e`，输入取自同一条 HF 执行：写方区间 `w` 由客户端记录给出（`SOWrite.JR1e k l` 把 `w` 固定为 `WSpans 0 (c_sent k) (ctext k)` 的唯一解），读方由服务器事件轨迹 `l` 给出。`R1p` 作为基础，`R1t`、`R1d` 保留为回归。
+请求来源采用 `R1e`，输入取自同一条 HF 执行：消息区间 `w` 取自客户端已确定的请求文本（`SOWrite.JR1e k l` 把 `w` 固定为 `WSpans 0 (c_sent k) (ctext k)` 的唯一解；`ctext` 包含尚未写出的字节，`JR1e` 的定义不变），读方由服务器事件轨迹 `l` 给出。`R1p` 作为基础，`R1t`、`R1d` 保留为回归。
 
 ## 2. O-F2：响应方向收尾（第 6–11 项）
 
@@ -91,7 +97,9 @@ SD-II-M 与 SD-II-O 第一轮的四个正常对照（`SOCtl.ctl_pipeline`、`ctl
 | 名称 | 内容 |
 | --- | --- |
 | `SOFour.JTr` | 带每步状态对的联合运行，不预设 `Keeps` |
-| `SOFour.jtr_jrun`、`SOFour.kt_jtr`、`SOFour.strun_jtr`、`SOFour.jtr_kt` | 与 `HFConn.JRun`、`SONs.KTRun` 的往返（`jtr_kt` 需要每步 `StepKeeps`） |
+| `SOFour.jtr_jrun` | 单向投影：`JTr ⇒ HFConn.JRun`（丢掉标签） |
+| `SOFour.kt_jtr`、`SOFour.jtr_kt` | 与 `SONs.KTRun` 的往返：`KTRun ⇒ ∃ t, JTr ∧ Forall StepKeeps t`，反向需要每步 `StepKeeps` |
+| `SOFour.strun_jtr` | 单向：`STRun ⇒ ∃ t, JTr` |
 | `SOFour.jtr_rv` | `JTr ∧ Forall StepKeeps ∧ BodyAgrees ∧ reads ⇒ InstAttribRV` |
 | `SOFour.rv_violation_keeps` | RV 违反 ⇒ 不是每步都满足 `StepKeeps` |
 | `SOFour.jtr_steps`、`SOFour.not_forall_stable`、`SOFour.stepkeeps_stable` | 辅助引理 |
@@ -115,7 +123,7 @@ SD-II-M 与 SD-II-O 第一轮的四个正常对照（`SOCtl.ctl_pipeline`、`ctl
 
 ### 3.2 接口与限制（第 13–15 项）
 
-- **接口：** `R3h` 需要的输入是同一条执行上的消息视图与来源关系。对一条 HF 连接，α 取两步：第 0 步是客户端登记的请求（`c_sent k`），第 1 步是服务器日志中 `Took` 条目读到的请求，来源关系由 `R1e` 的区间对应给出。多跳时每一跳是一条 HF 连接，代理写出的消息与下一跳客户端登记的请求相同。
+- **接口：** `R3h` 需要的输入是同一条执行上的消息视图与来源关系。对一条 HF 连接，α 取两步：第 0 步是客户端登记的请求（`c_sent k`），第 1 步是服务器日志中 `Took` 条目读到的请求，来源关系由区间观察（`WSpans` 与 `msgs`）直接构造，不以 `JR1e` 成立为前提（第 5 节）。目标身份无法确定的情形见第 5 节（F123）。多跳时每一跳是一条 HF 连接，代理写出的消息与下一跳客户端登记的请求相同。
 - **O-SDIIO-1（第 13 项）：** 代理重新生成的字段由下一跳承担安全保证，需要证明下一跳存在、角色绑定正确、代理写出的消息对应下一跳的写方观察。本阶段没有证明，登记为非阻塞项，交给 RC 的多跳 α 与 IV。
 - **与 HF 合法行为的冲突（第 14 项）：** 已知没有。SD-II-N 的字段与消息语义对照（`R3h` 区分 Host 与连接选项字段，`covered` 依角色）已消除 `R3keep` 的误判；`R3keep` 保留为旧版回归。
 - **直接引用 HF 与 SD-II 独立陈述（第 15 项）：** 方法、目标的解析与字段的规范化直接引用 HF（`HFTargetUri`、`HFRequestFields` 等）；“未授权部分保持”的安全陈述由 SD-II 独立给出。
@@ -142,11 +150,13 @@ $$
 
 | 条款 | 共享的对象 | 不可判断时 |
 | --- | --- | --- |
-| `JR1e k ls` | 客户端记录 `k`（写方区间）、服务器轨迹 `ls` | 无 |
-| `R3h (α (b, ls))` | `k` 的请求、`s` 的日志条目、`ls` 给出的来源 | 多跳对应缺失时只作单跳判断 |
+| `JR1e k ls` | 客户端记录 `k`（已确定文本中的消息区间）、服务器轨迹 `ls` | 无 |
+| `R3h (α (b, ls))` | `k` 的请求、`s` 的日志条目、`ls` 给出的来源 | 多跳对应缺失时只作单跳判断；输入目标身份无法确定（非 `SNTarget.IdentT`）时目标条款不作判断（F123） |
 | `InstAttribRV k s lj` | `k`、`s`、`lj` | 未完成组、以关闭结束的组、客户端关闭后：不判断（第 2.2 节） |
 
-- **同一执行（第一条要求）：** 三个条款都由同一个 `(k, s)` 与同一次运行的两套标签决定，不另选见证。
+- **同一执行（第一条要求，F124：目前是设计要求）：** 三个条款应由同一个 `(k, s)` 与同一次运行的两套标签决定，不另选见证。本 PR 没有在 Rocq 中建立“`ls` 与 `lj` 来自同一条联合执行”的对应：`SOFour.jtr_jrun` 只给出 `JTr` 到 `JRun` 的投影，`TRun` 是服务器单侧的运行。RC 的交付义务是从同一条 HF 联合执行构造 `(k, s, ls, lj, α)`（O-RC-1）。只是最终状态相同的两条运行不能视作同一次执行。
+- **α 的来源关系不依赖 `JR1e`（F124）：** `R3h` 所需的来源关系由区间观察（`WSpans` 与 `msgs`）和对应事实直接构造，不以 `JR1e` 成立为前提；否则请求来源违反时语义观察无法构造。
+- **目标身份不可判断（F123）：** `SNTarget.TargetIntegrity` 只约束输入目标满足 `SNTarget.IdentT` 的跳，身份无法确定时该蕴含真空成立。RC 接入 `SNTarget.TargetJudged`，把非 `TargetJudged` 的执行的目标条款记为不可判断；`IdentT`（身份可确定）与 `SNTarget.Compliant`（符合规范形式）保持区分；目标条款不可判断时，其他已经能够确定的条款（来源、方法、字段、内容、`JR1e`、`InstAttribRV`）的违反照常计入。冻结前必须完成（O-RC-2）。
 - **不提前写入安全保证（第二条要求）：** 执行域只要求 HF 联合运行；`Keeps`、`BodyAgrees` 只出现在 `SONs.local_obligations_rv` 这类协议定理中。
 - **保留无法判断的原意（第三条要求）：** 违反定义为三个条款中某一个在其可判断范围内不成立；范围外的情形单独登记为判断缺口。
 - **响应侧是否需要第四项：** 暂不增加。`InstAttribRV` 已包含响应实例来源（`Replied`、`PreWell` 分支）。需要 RC 检查的两处遗漏：未完成组（`IText` 已有描述，可考虑加入“已读临时响应是本组前缀”的条款）与跨组边界（O-O1-5，组内覆盖排除已有 `SOResp.rv_one_over_two`）。
@@ -177,7 +187,7 @@ HS 要陈述的目标是：对每条准入的 HF 执行，`DCore_{0.3}` 在其�
 
 ### 7.2 IV 需要的实现证据（第 17 项）
 
-对一个实现（或一对实现组成的两跳），IV 需要给出：写方区间（实现写出的请求边界）、服务器处理的消息区间、日志条目与响应组文本、客户端（或前端）记录的响应及其区间；多跳时还需要代理写出的消息与下一跳登记请求的对应（O-SDIIO-1）。这些正是第 5 节三个条款的输入。
+对一个实现（或一对实现组成的两跳），IV 需要分别给出：已登记的请求、已确定的请求文本及其中的消息区间、实际写出的字节（三者可以不同，见第 1.2 节），服务器实际收到的字节、服务器处理的消息区间、日志条目与响应组文本、客户端（或前端）记录的响应及其区间；多跳时还需要代理写出的消息与下一跳登记请求的对应（O-SDIIO-1）。这些正是第 5 节三个条款的输入。
 
 ### 7.3 遗留义务（第 18 项）
 
@@ -193,6 +203,8 @@ HS 要陈述的目标是：对每条准入的 HF 执行，`DCore_{0.3}` 在其�
 | O-O1-5 | PH-40 跨组对应：移交 RC 回归与 P 阶段 | 否 |
 | O-O2-4 | `R1_drop` 的显式事件 | 否 |
 | O-O2-7 | `EvAnswer`、带最终响应的 `EvEarly` 与 `vdone` 的计数对应 | 否 |
+| O-RC-1 | 从同一条 HF 联合执行构造 `(k, s, ls, lj, α)`（F124） | 否；RC 交付 |
+| O-RC-2 | 目标身份不可判断：接入 `TargetJudged`，不屏蔽其他条款的违反（F123） | 否；冻结前完成 |
 
 ### 7.4 本阶段结束（第 20 项）
 

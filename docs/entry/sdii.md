@@ -181,7 +181,7 @@
 <!-- entry limitations-scope 3579 -->
 - **组内单条响应（SD-II-O 第二轮第二部分第一批）**：`SOResp.inst_attrib_r` 的范围与 `SORead.inst_attrib_v` 相同（`Steady`、`Framings`、客户端仍在读取、完整且以自身结束的组）；`SOResp.lax_inst_v` 的运行不是 `Steady` 的运行，客户端不遵守 `Should`，不与已证明的 HF 保证矛盾；`SOResp.inst_attrib_rv`、`SOResp.body_agrees_rv` 的范围相同；去掉 `Steady` 仍缺三项事实（已消费字节的分解、非 `Steady` 运行的记录、已回答组区间的 `Steady` 依赖）；`BodyAgrees` 保留为显式前提；重复记录、组内交换与 408 整条读取是给定记录上的对照；关闭定界的组、PH-42 的忠实迁移未开始，PH-40 只有组内情形（`SOResp.rv_one_over_two`）；HF #709 的执行域修订没有据此重审。
 - **去掉 `Steady` 的响应归属（SD-II-O 第三轮）**：`SONs.local_obligations_rv` 只覆盖完整组；`Keeps`、`BodyAgrees` 对 RV 的必要性未证明，违反方向只有条件性解释；仍需 `reads` 与显式前提 `HSIdle.BodyAgrees`；没有构造客户端仍在读取并读完 Idled 组的具体非 `Steady` 运行；关闭后完成的组（O-O2-1）与 PH-40 跨组对应未做。
-- **DCore v0.3 候选（SD-II-O-FINAL）**：只是条款建议，统一执行域、α 与违反定义尚未在 Rocq 中写出（SD-II-RC）；请求侧在每条联合运行上的 `JR1e`（O-O1-1）与多跳对应（O-SDIIO-1）未证明；`SOFour.rv_violation_drift` 只有双重否定形式，没有非空违反见证。
+- **DCore v0.3 候选（SD-II-O-FINAL）**：只是条款建议，统一执行域、α 与违反定义尚未在 Rocq 中写出（SD-II-RC）；请求侧在每条联合运行上的 `JR1e`（O-O1-1）与多跳对应（O-SDIIO-1）未证明；`SOFour.rv_violation_drift` 只有双重否定形式，没有非空违反见证；三个条款取自同一条联合执行目前是设计要求，Rocq 绑定留给 RC（O-RC-1）；`R3h` 的目标条款在输入目标身份无法确定时不作判断，需接入 `SNTarget.TargetJudged`（O-RC-2）；`WSpans` 描述的是已确定的请求文本（含未写出字节），不是实际写出。
 
 <!-- entry theorems-lines 3620 -->
 

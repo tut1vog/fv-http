@@ -5,14 +5,16 @@
   "request": "SOWrite.JR1e",
   "semantic": "R3h (SNField) on alpha(b, ls)",
   "attribution": "SOResp.InstAttribRV",
-  "same_execution": "one HF joint run b = (k, s), its server trace ls and joint labels lj",
+  "same_execution": "design requirement: one HF joint run b = (k, s), its server trace ls and joint labels lj; the Rocq binding is O-RC-1",
   "domain": "HFConn.JRun; no Steady, Keeps or BodyAgrees",
   "undecided": [
    "groups not yet complete",
    "groups ended by the close",
    "states after the client closed",
-   "multi-hop without O-SDIIO-1"
-  ]
+   "multi-hop without O-SDIIO-1",
+   "target clause when the input target has no identity (not SNTarget.TargetJudged); other clauses still judged"
+  ],
+  "alpha_sources": "built from WSpans and msgs, not from a proof of JR1e"
  },
  "request": {
   "R1p": "SMCore.R1p",
@@ -28,7 +30,15 @@
    "SOEvent.took_span",
    "SOEvent.idled_span",
    "SOEvent.r1e_embed"
-  ]
+  ],
+  "observations": {
+   "registered": "c_sent",
+   "fixed text": "SOWrite.ctext",
+   "spans": "SOWrite.WSpans",
+   "written": "c_out",
+   "received": "s_all",
+   "witness": "SOWrite.registered_unwritten"
+  }
  },
  "response": {
   "choice": "SOResp.InstAttribRV",
@@ -159,6 +169,22 @@
    "status": "OPEN",
    "blocking": false,
    "text": "EvAnswer, a final EvEarly and vdone counted once"
+  },
+  {
+   "id": "O-RC-1",
+   "priority": "P1",
+   "task": "SD358",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "build (k, s, ls, lj, alpha) from one HF joint run (F124)"
+  },
+  {
+   "id": "O-RC-2",
+   "priority": "P1",
+   "task": "SD356",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "target identity undecided: TargetJudged; do not hide other violations; before the freeze (F123)"
   }
  ],
  "questions": {
@@ -173,5 +199,16 @@
   "SD356": "PARTIAL",
   "SD358": "PARTIAL"
  },
- "next": "SD-II-RC"
+ "next": "SD-II-RC",
+ "semantic_target": {
+  "judged": "SNTarget.TargetJudged",
+  "identity": "SNTarget.IdentT",
+  "compliant": "SNTarget.Compliant",
+  "integrity": "SNTarget.TargetIntegrity"
+ },
+ "corrections": {
+  "F122": "registered, fixed text and written bytes kept apart",
+  "F123": "target identity undecided case",
+  "F124": "same execution is a design requirement; alpha does not presuppose JR1e"
+ }
 }
