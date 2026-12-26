@@ -417,6 +417,10 @@ flowchart TD
 | HF 协议切换与隧道 → HF 连接（HF-III-G） | 已证：HF-III-C 的联合执行是 `GRun` 的一部分，没有新协议字节时反之亦然（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形只投影为两端的运行（`HFSwitch.grun_ends`，反例 `HFSwitchEx.grun_not_jrun`）；服务器的上行边界由 HF-III-C 的 `Sequence` 得到（`HFSwitch.up_split`），下行由 HF-III-D 的 `Replies` 得到（`HFSwitch.down_server`）；`W_switch`、`acts_run`、`trip_conn` 继承 `SwitchOk` | `theories/HFSwitch.v` | 客户端一侧的下行边界（HF-R6）；隧道没有接入代理执行（HF-R7）；两端对应结论的推广 |
 | HF Expect 与提前响应 → HF 连接（HF-III-H1） | 已证：HF-III-E 的服务器义务在连接运行上继承为 `HFExpectConn.ExpectStep`（同一个 `Answered`、`Owed`，回答绑定到当前请求，触发看字节），`x_by` 继承为 `HFExpectConn.EarlyDec`，`Settled` 继承为 `HFExpectConn.ConnSettled`；联合合规运行 `HFExpectConn.EJPath` 投影到 `JRun`（`HFExpectConn.ejpath_jrun`）；不用新步骤的运行就是原来的运行（`HFServerConn.vgroups_nopre`、`vdone_nopre`）；HF-III-D 的 `MInv`、`Ahead` 定义不变，在 `vgroups` 上重新证明 | `theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFMulti.v`、`theories/HFLife.v`、`theories/HFExpectConn.v` | 客户端等待义务不在连接上；「不得等待」按调度假定分档；HS 日志归属需要 `NoPre` |
 | HF 请求限制与提前拒绝 → HF 连接（HS-O51） | 已证：条件集合 `HFLimits.RefusalPath` 是 `SStep` 的运行（`HFLimits.keep_srun`），HF-III-C 到 HF-III-H1 关于 `SRun` 的结论全部继承；`HFDuplex.AnswersFor` 的放宽保持 `HFDuplex.refused_method`、`HFServerConn.idle_framed` 的陈述 | `theories/HFLimits.v` | 方法未确定时拒绝的正文义务属于联合运行 |
+| HF 角色 → HF 代理与网关（HF-III-H2 第 0 部分） | 已证：`HFRoles.Duty` 在代理上就是 `HFProxy.FwdReq`、`FwdResp`，在网关上就是 `HFRole.GwReq`、`GwResp`；`HFServerConn.scfg` 的字段 `k_proxy` 是 `HFRoles.ServerOf` 在服务器一端的取值（`HFRoles.server_proxy`）；`fq_length` 的放宽保持原有转发 | `theories/HFRoles.v`、`theories/HFProxy.v` | 网关义务没有新增内容 |
+| HF 持久连接 → HF 代理双连接 | 两侧保留各自的 Expect 历史，按序号见证关联请求和响应 | `theories/HFInterleave.v`、`theories/HFInterleaveEx.v` | `Steady` 与 `Framings` 是读取来源定理的附加前提 |
+| HF 增量接收 → HF 双连接 | `ReqPart` 和 `RspPart` 按解码后的内容检查写出。响应可在上游完整读取前开始转发 | `theories/HFRelayFlow.v`、`theories/HFRelayFlowEx.v` | 使用者指定消息起点与转换契约 |
+| HF 双连接 → HF 隧道 | 用请求日志和实际读取确定切换位置。两跳传递分别验证 | `theories/HFPositions.v`、`theories/HFCut.v`、`theories/HFTunnelLink.v` | 兼容性由新协议契约提供 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
