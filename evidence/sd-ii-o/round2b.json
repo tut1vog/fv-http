@@ -1,0 +1,100 @@
+{
+ "stage": "SD-II-O round 2, part 2, batch 1",
+ "report": "docs/sd-ii-o-v3.md",
+ "candidate": {
+  "definition": "SOResp.InstAttribR",
+  "piece": "SOResp.Piece",
+  "within": "SOResp.piece_within",
+  "stronger": "SOResp.attrib_r_v",
+  "status": "CANDIDATE",
+  "controls": [
+   "SOResp.pipe_r",
+   "SOResp.swap_not_r"
+  ],
+  "scope": "given records only; no general theorem (O-O2-6)"
+ },
+ "lax": {
+  "run": "HSIdle.lax_crossing_run",
+  "label": "SOResp.lax_label",
+  "group_level": "SOResp.lax_inst_v",
+  "response_level": "SOResp.lax_not_r",
+  "value_level": "HSIdle.head_known_not_attrib",
+  "verdict": "InstAttribV holds, InstAttribR fails: a response parsed from inside another response's content"
+ },
+ "steady_review": {
+  "obligation": "O-O2-3",
+  "needs": [
+   "HFMulti.steady_xinv",
+   "HFMulti.steady_minv",
+   "HFMulti.group_interval"
+  ],
+  "hs": "HSIdle.jrun_minvc",
+  "gap": "HSAttrib.jrun_not_steady",
+  "verdict": "no XInv counterpart allowing Crossing0 in HS #703; jrun_minvc needs a client obeying Should"
+ },
+ "obligations": [
+  {
+   "id": "O-O2-6",
+   "priority": "P0",
+   "task": "SD353-C",
+   "status": "OPEN",
+   "text": "InstAttribR on HF runs"
+  },
+  {
+   "id": "O-O2-3",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "a reading invariant allowing Crossing0, to drop Steady"
+  },
+  {
+   "id": "O-O2-1",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "groups ended by the close; client closed after reading"
+  },
+  {
+   "id": "O-O1-2",
+   "priority": "P0",
+   "task": "SD358",
+   "status": "OPEN",
+   "text": "PH-42: wire order, producer index and filed index apart"
+  },
+  {
+   "id": "O-O1-5",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "PH-40 through Piece: an interim response taken as final"
+  },
+  {
+   "id": "O-O2-7",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "EvAnswer, a final EvEarly and vdone counted once"
+  },
+  {
+   "id": "O-O2-4",
+   "priority": "P1",
+   "task": "SD355",
+   "status": "OPEN",
+   "text": "an event for R1_drop"
+  }
+ ],
+ "questions": {
+  "improved": "InstAttribR (per response) refines InstAttribV (per group): attrib_r_v",
+  "new_meaning": "a response parsed from another response's content (lax_inst_v, lax_not_r)",
+  "normal_behaviour": "the group-level candidate accepts that mismatch; InstAttribR passes the pipeline (pipe_r); general HF runs open",
+  "historical": "none",
+  "hs": "Piece, InstAttribR, attrib_r_v, the verdict on HS274's run, the O-O2-3 review"
+ },
+ "tasks": {
+  "SD353-C": "PARTIAL",
+  "SD353": "PARTIAL",
+  "SD354": "OPEN",
+  "SD356": "OPEN",
+  "SD358": "OPEN"
+ }
+}
