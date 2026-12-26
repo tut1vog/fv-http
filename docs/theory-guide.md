@@ -521,6 +521,18 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 44. [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md)：HS326–HS345 的报告。第 1 节是三个执行域与最宽那一档的判定，**第 2 节是本轮主结果——拒绝条件的分类与 HS310c 前提的放宽**，第 3 节是跨端关闭保持在宽域上的 NO、不漂移两档的 OPEN，以及那条响应层引理的非循环路线，第 4 节是「只豁免末尾记录」放宽到什么程度、为什么现有归纳套不上，第 5 节把 `DomKeep` 与 `DomKeepSeen` 的剩余义务分开记，第 6 节是服务器等级弥补不了漂移的客户端（不漂移时的作用仍 OPEN），第 7 节是与 SD-II `InstAttribRV` 的共享见证与适用域差别，**第 8 节是三个问题的回答与判定表**，第 9 节是边界。
 
+45. [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md)：HS346–HS355 的报告，HS-IV-Q 的第一批。**第 1 节是头部这一层为什么能绕开分帧**（`Response.RHead` 不含方法参数，四步机证路线），第 2 节是跨端关闭保持的非循环证明，第 3 节是 `CloseKept` 只保留最终响应那部分，**第 4 节是服务器一侧对齐义务的消解与剩下的 `GotAtGroup`**，第 5 节是判定表的变化，**第 6 节写清楚说了什么、没说什么**（正文不在内、客户端读取位置未证、与 `HSFixed.close_not_kept` 的反例不矛盾），第 7 节是检查。
+
+46. [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)：HS353 客户端一半与 HS359–HS360 的报告。第 1 节是客户端读取轨迹（十个构造子的归纳与两条切段引理），**第 2 节写清楚剩下的只有边界对齐、且它不该再被当作 `Framings` 的替身**，第 3 节是「输入非空」这个守卫为什么免费，**第 4 节是「读侧仍开」只在 400 上需要与 `Seen400Step`**，第 5 节是判定表的变化，第 6 节写清楚说了什么、没说什么，第 7 节是检查。
+
+47. [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)：HS353a、HS354a、HS355a–b 与 HS356–HS358 的报告。**第 1 节是「同一字节起点读出同一个头部」**（两种情形的分法，以及为什么不需要读到末尾），第 2 节把起点写成两侧偏移量并给出带区间的条件 `GotAtOffset`，**第 3 节是归纳里框架一致性用在哪**（客户端只需连接自身记录、服务器只用在被答复的序号、`MixRun`），第 4 节是判定表，**第 5 节写清楚说了什么、没说什么**（偏移量相等未证、`MixRun` 不是执行域、服务器那一步没做、副本是刻意的），第 6 节是检查。
+- 想知道**两个冻结域上到底还差什么**：读 `theories/HSTimeout.v`。它先用 `jpathg_keep` 把域的路径条件读成 `HFLimits.KeepPath`，经 `HFLimits.late_halts` 得到 408 在日志里的终局性，再把判定写成带全部前提的二值形式与三分分类（`keep400_cases`）。文件开头按 HS-F165 到 HS-F169 列出了**没有**证明的五件事，读结论前先读那一段。
+- 想知道**现有不变量是不是比安全性质更强**：读 `theories/HSNeed.v`。`need_not_framings` 给出 `Framings` 失败而归属成立的见证，`strict_needs_only_gotinv` 指出性质只用到 `GotInv`，`gotinv_*_same` 指出哪些步骤根本动不了它。
+- 想把**末尾那一条响应单独处理**：读 `theories/HSTail.v`。`gotinv_split_roundtrip` 给出按序号的拆分与合回，`gotinv_of_but_quiet` 给出末尾条款为空的两个条件，`idle_head_but` 是超时项落在这个形状里的例子。
+- 想知道**现有不变量是否过强**的判定：读 `theories/HSStrong.v`。`head_desync_mid` 提出 HEAD 失步那条运行的中间状态，`desync_gotinv` 与 `desync_not_minvc` 在同一状态上把性质与不变量分开，`gotinv_not_minvc` 给出否定结论。
+- 想看**客户端归纳最少需要什么**：读 `theories/HSDrift.v`。`client_step_idle_nodrift` 是不要级别的客户端步骤，`mixrund_minvc` 是由它得到的无条件不变量，`mixrun_mixrund` 说明去掉级别不丢运行。
+- 想给**末尾那一条响应**找一个不依赖分帧的条款：读 `theories/HSHeadTail.v`。`sentas_split` 把 `SentAs` 拆成头部与正文两半，`sentas_of_head` 说记录无正文时只剩头部，`gotat_head_index` 是 HEAD 序号上的成品（只排除 101）。
+
 ### HTTP 协议形式化 HF
 
 ### HTTP 语义完整性 SD-II
@@ -567,6 +579,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 18. [`sd-ii-o-v2.md`](sd-ii-o-v2.md)：SD-II-O 第二轮第一部分报告（写方记录与响应实例来源）。第 0 节是结论，第 1 节是写方记录的层次，第 2 节是完整良构，第 3 节是响应实例来源与值匹配的区别，第 4 节是提前响应的分类审查，第 8b 节是移植到 #690 之后的执行域。定理从 `theories/SOWrite.v` 的 `client_wspans`、`wfrec_run` 与 `theories/SORead.v` 的 `recs_ok`、`inst_source` 读起。
 19. [`sd-ii-o-v3.md`](sd-ii-o-v3.md)：SD-II-O 第二轮第二部分第一批报告（组内单条响应的来源与 `Steady` 的审查）。第 0 节是结论，第 1 节是宽松客户端运行，第 2 节是 O-O2-3 的审查；第 7–12 节是第二批（#713 首轮评审：F113–F115、O-O2-3）。定理从 `theories/SOResp.v` 的 `lax_inst_v`、`lax_not_r` 读起，第二批从 `InstAttribRV`、`inst_attrib_rv` 读起。
 20. [`sd-ii-o-v4.md`](sd-ii-o-v4.md)：SD-II-O 第三轮报告（去掉 `Steady` 后的响应归属）。第 0 节是结论，第 1 节是三项义务。定理从 `theories/SONs.v` 的 `local_obligations_rv`、`jrunk_xinvn` 读起。
+21. [`sd-ii-o-final.md`](sd-ii-o-final.md)：SD-II-O-FINAL 报告。开头是五个问题，第 5 节是 DCore v0.3 候选条款，第 7 节是给 HS 的定理清单与遗留义务。
+22. [`sd-ii-rc-a.md`](sd-ii-rc-a.md)：SD-II-RC-A 报告。第 4 节是 `DCore03` 与违反定义，第 5 节是两个见证。定理从 `theories/RCCore.v` 的 `DCore03`、`Viol03` 和 `theories/RCWit.v` 的 `rc_normal`、`rc_violation` 读起。
+23. [`sd-ii-rc-b.md`](sd-ii-rc-b.md)：SD-II-RC-B 冻结报告。开头是五个问题，第 1 节是 F129、F130，第 2 节是 21 个单元的逐项回归，第 4 节是跨组边界裁决，第 8 节是冻结的定义与依赖。定理从 `theories/RCB.v` 的 `ph01_03`、`boundary_03`、`cross_group_03` 读起。
 <!-- END entry guide-paths -->
 
 

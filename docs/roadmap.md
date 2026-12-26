@@ -330,11 +330,23 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；固定身份守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 
 | HTTP 标准安全性 HS-IV-P（HS326–HS345） | 三个执行域的冻结、包含关系与非空性；拒绝条件分类（两支拒绝路线、`Allowed` 那支必定已读出请求行）与 **HS310c 前提放宽为「没有 408 拒绝」**；跨端关闭保持在宽域上的反例与它对精确归属的依赖（不漂移两档 OPEN）；「只豁免末尾记录」的放宽等价性（方向未证伪）；服务器等级弥补不了漂移的客户端；与 SD-II `InstAttribRV` 共享见证（适用域不同）；`DomKeepSeen` ＋ 两条记录条件为 YES，`DomKeep`／`DomShould` 仍 OPEN；`scripts/check-hs.sh` | [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md) |
+
+| HTTP 标准安全性 HS-IV-Q（第一批，HS346–HS355） | 响应头在方法与 profile 之外唯一、字段语义一致、前缀保持；跨端 close 保持的非循环证明；`CloseKept` 只针对最终响应的切分；服务器一侧对齐义务无条件成立，剩余缺口收缩为客户端读取位置 `GotAtGroup`；`scripts/check-hs.sh` | [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md) |
 | HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮整改稿：独立、累积、委托三种授权关系；责任覆盖；逐对委托下的可靠性；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `R3int` 推出 `R3dec_live`、`AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
+
+| HTTP 标准安全性 HS-IV-Q（第二批，HS353 客户端一半、HS359–HS360） | 客户端读取轨迹（`Replies` 的客户端对应物）与 `Should` 客户端的空白丢弃段；两个守卫的判定——「输入非空」免费、「读侧仍开」只在 400 上需要，HS-F151 第三类收缩为 §8 那一支；`scripts/check-hs.sh` | [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md) |
+
+| HTTP 标准安全性 HS-IV-Q（第三、四批，HS353a／HS354a／HS355a–b／HS356–HS358） | 同一字节起点读出同一个头部与它的偏移量形式；带区间的归属条件 `GotAtOffset` 及其结论；归纳中框架一致性的使用位置（客户端只需连接自身记录、服务器只用在被答复的序号）；`scripts/check-hs.sh` | [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md) |
 | HTTP 语义完整性 SD-II-I（SD286–SD295） | 闭合：检查义务 `CheckDuty` 与授权结果的分离；路径内与必经检查；违反事实；`Covered`、`Backed`、`AuthDelChk`、`AuthChk2` 的保证；来源良构；R6 候选 `R6c` 及其在联合运行上的正常对照 | `theories/SIChk.v`、[`sd-ii-i-v1.md`](sd-ii-i-v1.md)、`evidence/sd-ii-i/` |
+- **HS-IV-Q 第六批（HS364、HS366，按 F165–F169 修订）**：408 在域上是日志的最后一条；`DomKeep400` 与 `NoIdleHead` 之下判定二值，`DomKeep400` 上情形三分（`keep400_cases`）。第一版放宽了的说法已逐条收回：冻结域上仍有四类未覆盖情形，「日志不再增长」不等于「不再写出响应」，分帧局部化要取转换前序号且不闭合目标，不变量自身仍要求按客户端方法的合法写出，客户端那一侧还欠两项。见 [`hs-iv-q-timeout-v1.md`](hs-iv-q-timeout-v1.md)。
 | HTTP 语义完整性 SD-II-J（SD296–SD305） | 闭合：联合候选 `SH1`（SD305 裁决为 v0.1）与对象绑定 `Bind`（表示一致与对象一致）；从被处理对象出发的保证；四项成立而对象不一致的见证；联合运行上的绑定、响应与被处理视图的对应；`u0` 上的成立性与违反 | `theories/SJJoint.v`、[`sd-ii-j-v1.md`](sd-ii-j-v1.md)、`evidence/sd-ii-j/` |
+- **HS-IV-R 第一批（HS369–HS371）**：分帧条件对不变量与严格归属都不必要（`HSNeed.need_not_framings`）；性质只用到 `GotInv`；`GotInv` 的破坏面缩到归档步骤与答复步骤。见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。
+- **HS-IV-R 第二批（HS372–HS374）**：`GotInv` 按序号拆分与合回；末尾序号无记录且未被走过时该条款为空；超时项正是这个形状。见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。
 | HTTP 语义完整性 SD-II-K（SD306–SD320） | 闭合：证据分层（定义层、形式化见证、历史蕴含）与定义覆盖缺口；Kettle 公开研究与历史单元的对应；SD 1.0 与 SH1 的逐单元覆盖；不足的分类；流水线、首请求校验、普通漏检三个联合运行对照；Desync 核心候选 `DCore` | `theories/SKHist.v`、[`sd-ii-k-v1.md`](sd-ii-k-v1.md)、`evidence/sd-ii-k/` |
+- **HS-IV-R 第三批**：判定「存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行」为**是**（`HSStrong.strict_without_minvc`），并否定「运行上 `GotInv` 蕴涵 `MInvC`」（`gotinv_not_minvc`）；同时修正 HS-F170、HS-F171。见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。
+- **HS-IV-R 第四批（HS375–HS377）**：客户端归纳不再需要 `Should`，只要不漂移（`HSDrift.mixrund_minvc`），且去掉级别不丢运行；`LocRunD` 把服务器那一侧接到 HS-O52 的假设接口上。见 [`hs-iv-r-drift-v1.md`](hs-iv-r-drift-v1.md)。
 | HTTP 语义完整性 SD-II-L（SD321–SD330） | 对应要求（事实谓词、表示约定、非空、正常运行）；四个形式化见证的五问审查；四类一般性数学蕴含与五个单元的历史对应（四项限定范围、一项条件性）；可信基础；后果方向；缺失按证据、语义、定义、对应、证明分类；三层统计 | `theories/SLHist.v`、[`sd-ii-l-v1.md`](sd-ii-l-v1.md)、`evidence/sd-ii-l/` |
+- **HS-IV-R 第五批（HS378–HS380）**：末尾序号上的条款在记录无正文时由头部一致给出，HEAD 序号因此不依赖服务器的定界（除 101 外）。见 [`hs-iv-r-headtail-v1.md`](hs-iv-r-headtail-v1.md)。
 | HTTP 语义完整性 SD-II-M（SD331–SD340） | 闭合：`DCore` 各条款的命题 A、命题 B；精确消费、消费来源、提交来源与终止的区分；`Authorized`、`Bind` 移入执行域前提；执行域非空；DCore v0.2 候选与历史对应回归、21 项逐项登记 | `theories/SMCore.v`、[`sd-ii-m-v1.md`](sd-ii-m-v1.md)、`evidence/sd-ii-m/` |
 | HTTP 语义完整性 SD-II-N（SD344–SD347，第一轮） | 请求目标：`R3keep` 违反可靠性与保证两个方向的反例；按组成部分授权的候选 `R3tc`（HF 目标身份、定义域、三部分拆分）；转发一致性 `fwd_ok`；`R3tdecl` 为辅助规约 | `theories/SNTarget.v`、[`sd-ii-n-v1.md`](sd-ii-n-v1.md)、`evidence/sd-ii-n/` |
 | HTTP 语义完整性 SD-II-N（第二轮，字段与内容） | 字段含义取自 HF，按角色要保持的字段，候选 `R3h`；`R3keep` 在字段方向的误判与漏判；字段缺失与空值；差异与一个预先定义决定的联系 | `theories/SNField.v`、[`sd-ii-n-v2.md`](sd-ii-n-v2.md)、`evidence/sd-ii-n/fields.json` |
@@ -343,6 +355,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-O（第二轮第一部分，写方记录与响应实例来源） | 写方区间取自客户端记录；已登记、已决定、已写出；完整 `WFrec`；每条响应记录的字节来源；按来源的归属候选；提前组的来源与 `EvEarly` | `theories/SOWrite.v`、`theories/SORead.v`、`theories/SOEarly.v`、[`sd-ii-o-v2.md`](sd-ii-o-v2.md)、`evidence/sd-ii-o/round2.json` |
 | HTTP 语义完整性 SD-II-O（第二轮第二部分第一、二批，组内单条响应） | 组级候选接受从另一条响应内容中解析出的响应；按单条响应的候选 `InstAttribR`、共享见证的加强候选 `InstAttribRV` 及其 HF 定理；组内记录与响应一一按序对应；去掉 `Steady` 的审查与缺口 | `theories/SOResp.v`、[`sd-ii-o-v3.md`](sd-ii-o-v3.md)、`evidence/sd-ii-o/round2b.json` |
 | HTTP 语义完整性 SD-II-O（第三轮，O-O2-3） | `InstAttribRV` 在 `KTRun ∧ BodyAgrees ∧ reads` 的所有带标签运行上成立，不需要 `Steady`；前提的必要性未证明 | `theories/SONs.v`、[`sd-ii-o-v4.md`](sd-ii-o-v4.md)、`evidence/sd-ii-o/round3.json` |
+| HTTP 语义完整性 SD-II-O-FINAL | DCore v0.3 候选：同一执行上的 `JR1e ∧ R3h ∧ InstAttribRV`；RV 违反蕴含漂移步骤的双重否定存在 | `theories/SOFour.v`、[`sd-ii-o-final.md`](sd-ii-o-final.md)、`evidence/sd-ii-o/final.json` |
+| SD-II-RC-A | `DCore03` 在同一统一执行上的定义、违反与三种裁决；正常与违反见证均为 HF 联合运行 | `theories/RCCore.v`、`theories/RCWit.v`、`theories/RCReg.v`、[`sd-ii-rc-a.md`](sd-ii-rc-a.md)、`evidence/sd-ii-rc/rc-a.json` |
+| SD-II-RC-B | DCore v0.3 冻结：F129 区间证据唯一性；21 个单元按 $F_h \Rightarrow OViol$ 回归（严格 3、条件性 0、定义层面 16；PH-40 缺口，PH-42 未迁移）；跨组边界不加第四条款；正常对照 | `theories/RCB.v`、`theories/RCReg.v`、[`sd-ii-rc-b.md`](sd-ii-rc-b.md)、`evidence/sd-ii-rc/rc-b.json` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |

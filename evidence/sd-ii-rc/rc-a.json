@@ -1,0 +1,233 @@
+{
+ "stage": "SD-II-RC-A",
+ "report": "docs/sd-ii-rc-a.md",
+ "scope": "one HTTP/1.1 connection, HF client and HF server (HFConn.JStep)",
+ "execution": {
+  "run": "RCCore.UTr",
+  "legal": "RCCore.ULegal",
+  "final": "RCCore.ufin",
+  "labels": "RCCore.ulj",
+  "trace": "RCCore.uls",
+  "theorems": [
+   "RCCore.utr_fin",
+   "RCCore.utr_jtr",
+   "RCCore.utr_trun",
+   "RCCore.utr_jrun",
+   "RCCore.jrun_utr",
+   "RCCore.utr_runs"
+  ]
+ },
+ "observation": {
+  "obs": "RCCore.obs",
+  "of": "RCCore.obs_of",
+  "spans": "RCCore.obs_of_spans",
+  "alpha": "RCCore.alpha",
+  "exec": "RCCore.oexec",
+  "source": "RCCore.asrc",
+  "server_msgs": "RCCore.tooks",
+  "roles": "RCCore.wire",
+  "policy": "RCCore.polc",
+  "policy_last": "RCCore.polc_last",
+  "direct": "RCCore.t0",
+  "hop": "RCCore.hop"
+ },
+ "clauses": {
+  "request": "RCCore.CReq",
+  "semantic": "RCCore.CSem",
+  "response": "RCCore.CResp",
+  "semantic_core": "RCCore.SemCore",
+  "split": "RCCore.r3h_split",
+  "obs_request": "RCCore.OReq",
+  "obs_semantic": "RCCore.OSem",
+  "obs_response": "RCCore.OResp",
+  "jr1e": "RCCore.creq_jr1e",
+  "rv": "RCCore.cresp_rv"
+ },
+ "judged": {
+  "request": "RCCore.ReqJudged",
+  "semantic": "RCCore.SemJudged",
+  "scope": "RCCore.RespScope",
+  "response": "RCCore.RespJudged",
+  "all": "RCCore.OJudged",
+  "unified": "RCCore.Judged",
+  "target_basis": "SNTarget.TargetJudged"
+ },
+ "core": "RCCore.DCore03",
+ "violation": "RCCore.Viol03",
+ "verdicts": {
+  "safe": "RCCore.Safe03",
+  "violation": "RCCore.Viol03",
+  "gap": "RCCore.Gap03",
+  "obs_safe": "RCCore.OSafe",
+  "obs_gap": "RCCore.OGap",
+  "theorems": [
+   "RCCore.oviol_not_dcore",
+   "RCCore.osafe_not_viol",
+   "RCCore.ogap_not_safe",
+   "RCCore.ogap_not_viol",
+   "RCCore.ojudged_dichotomy",
+   "RCCore.target_failure_viol",
+   "RCCore.untargeted_still_judged",
+   "RCCore.complete_failure_viol",
+   "RCCore.no_spans_no_req"
+  ],
+  "wording": "three pairwise exclusive verdict predicates; no computable three-valued procedure is claimed; not DCore03 does not imply Viol03"
+ },
+ "witnesses": {
+  "normal": {
+   "theorem": "RCWit.rc_normal",
+   "run": "RCWit.pipe_u",
+   "legal": "RCWit.pipe_utr",
+   "facts": [
+    "RCWit.pipe_tooks",
+    "RCWit.pipe_msgs"
+   ],
+   "verdict": "Safe03 cx0 t0"
+  },
+  "violation": {
+   "theorem": "RCWit.rc_violation",
+   "run": "RCWit.lax_u",
+   "legal": "RCWit.lax_utr",
+   "facts": [
+    "RCWit.lax_tooks",
+    "RCWit.lax_msgs",
+    "RCWit.lax_recs"
+   ],
+   "verdict": "Viol03 by the response clause alone; client not obeying Should",
+   "note": "CSem holds vacuously (no request taken): shows the request clauses do not imply the response clause, not independence under complex request semantics"
+  }
+ },
+ "interface": {
+  "request": "RCCore.creq_iff",
+  "response": "RCCore.cresp_guarantee",
+  "drift": "RCCore.cresp_violation_drift",
+  "build": [
+   "RCCore.U_cli",
+   "RCCore.U_srv",
+   "RCCore.utr_strun",
+   "RCCore.rv_recs"
+  ],
+  "observations": {
+   "obs": "RCCore.obs",
+   "of": "RCCore.obs_of",
+   "core": "RCCore.ODCore",
+   "violation": "RCCore.OViol",
+   "judged": "RCCore.OJudged",
+   "theorems": [
+    "RCCore.dcore_obs",
+    "RCCore.obs_of_spans",
+    "RCCore.reqviol_jr1e",
+    "RCCore.obs_of_fin"
+   ],
+   "note": "dcore_obs is HF projection consistency only; an external fact needs its own faithful correspondence"
+  }
+ },
+ "rc_items": {
+  "RC01": "DONE",
+  "RC02": "DONE",
+  "RC03": "DONE",
+  "RC04": "DONE",
+  "RC05": "DONE",
+  "RC06": "DONE",
+  "RC07": "DONE",
+  "RC08": "DONE",
+  "RC09": "DONE",
+  "RC10": "DONE",
+  "RC11": "DONE",
+  "RC12": "DONE",
+  "RC13": "DONE",
+  "RC14": "DONE",
+  "RC15": "DONE",
+  "RC16": "DONE",
+  "RC17": "DONE",
+  "RC18": "DONE"
+ },
+ "obligations": [
+  {
+   "id": "O-RC-1",
+   "status": "DONE",
+   "blocking": false,
+   "text": "(k, s, ls, lj, alpha) from one HF joint run"
+  },
+  {
+   "id": "O-RC-2",
+   "status": "DONE",
+   "blocking": false,
+   "text": "target identity undecided: TargetJudged; other clauses still judged"
+  },
+  {
+   "id": "O-RC-3",
+   "status": "OPEN",
+   "blocking": true,
+   "text": "the 21 units on DCore03 (RC-B)"
+  },
+  {
+   "id": "O-RC-4",
+   "status": "OPEN",
+   "blocking": true,
+   "text": "cross-group response boundary (O-O1-5) (RC-B)"
+  },
+  {
+   "id": "O-RC-5",
+   "status": "OPEN",
+   "blocking": true,
+   "text": "multi-hop observation correspondence or registered limit (O-SDIIO-1) (RC-B)"
+  },
+  {
+   "id": "O-O1-1",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "CReq on every HF run (HS leads)"
+  },
+  {
+   "id": "O-RC-6",
+   "status": "PARTIAL",
+   "blocking": false,
+   "text": "request-source violation at the observation level; semantic violations on HF-reachable runs"
+  },
+  {
+   "id": "O-RC-7",
+   "status": "OPEN",
+   "blocking": false,
+   "text": "on HF runs no complete group ended by the close inside RespScope (general proof)"
+  }
+ ],
+ "questions": {
+  "improved": "DCore03 in Rocq on one unified execution; violation, judged ranges, three verdicts",
+  "new_meaning": "admission and compliance apart; observation-level ODCore; target identity undecided",
+  "historical": "none new; baseline unchanged",
+  "blocking": "none for RC-A; RC-B: regression, cross-group boundary, multi-hop",
+  "next": "RC-B"
+ },
+ "violation_parts": {
+  "request": "RCCore.ReqViol",
+  "semantic": "RCCore.SemViol",
+  "response": "RCCore.RespViol",
+  "obs": "RCCore.OViol",
+  "hf_request": "RCCore.reqviol_jr1e"
+ },
+ "core_obs": "RCCore.ODCore",
+ "regressions": {
+  "file": "theories/RCReg.v",
+  "F126": [
+   "RCReg.reg_t_safe",
+   "RCReg.reg_t_gap",
+   "RCReg.reg_t_viol",
+   "RCReg.reg_f_viol"
+  ],
+  "F127": [
+   "RCReg.reg_t_safe",
+   "RCReg.reg_open_gap",
+   "RCReg.reg_open_viol"
+  ],
+  "F128": [
+   "RCReg.reg_nospans"
+  ]
+ },
+ "corrections": {
+  "F125": "policy built by RCCore.polc, two components",
+  "F126": "target failure judged per message: not TargetIntegrity, TargetJudged only for full safety",
+  "F127": "records of the open group are a gap; RespScope excludes states after the end of input",
+  "F128": "span evidence in the observation; missing spans are a gap"
+ }
+}

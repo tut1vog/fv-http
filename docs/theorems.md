@@ -4354,6 +4354,76 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSFixed.dom_free_should_not_strict` | **HS343**：服务器遵守 §9.6 的 SHOULD 弥补不了一个漂移的客户端（不漂移时是否起作用仍 OPEN） | `HSRefuse.origin_late` 的等级就是 `Should` |
 | `HSFixed.sd_rv_same_hole` | **HS344**：SD-II 的 `SOResp.InstAttribRV` 败在同一个见证上，整条读完 408 的客户端满足它；两条线的适用域并不相同 | `SOResp.inst_attrib_rv` 还要求带标签运行与 `reads`；两项转移结论列为待验证 |
 
+## HTTP 标准安全性 HS-IV-Q（第一批）：响应头的唯一性与跨端关闭保持（HS346–HS355）
+
+见 [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSRHead.rhead_one`、`HSRHead.rhead_field_values`、`HSRHead.rhead_says_close` | **HS346、HS347**：同一串字节上的两次响应头解析，版本、状态码、原因短语与剩余输入都相同，字段相似，字段取值语义与 close 声明相同 | `Response.RHead` 的定义不含请求方法；`Response.RHead_mono` ＋ `Response.rhead_exec_complete` ＋ `SpRun.fs_sim` |
+| `HSRHead.resp_head_one` | **HS347**：两次 `Response.Resp` 方法不同、profile 不同、是否到末尾不同，仍给出同一个头部（正文不在内） | 同上，经 `Rs_intro` 的头部分量 |
+| `HSRHead.pline_more`、`fields_more`、`rhead_more`、`rhead_prefix_one` | **HS348、HS349**：头部不受后来字节影响；前缀上读出的头部就是任何扩展上读出的头部 | 对 `Fields` 的五个构造子逐一搬运 |
+| `HSRHead.written_close_kept`、`written_close_stops` | **HS350**：服务器按 `RSer.rser` 写出的 close，就是客户端在那串字节上读出的 close，**不经任何归属定理** | `RSer.rser_ok` ＋ `RSer.rser_roundtrip` ＋ HS346 |
+| `HSRHead.CloseKeptFinal`、`close_kept_final`、`close_final_stops`、`close_final_stops_filing` | **HS351、HS352（HS-F152）**：`HSClose.CloseKept` 中间响应那部分义务从未被用过，可以撤掉 | 一条带 close 的记录即足以停下客户端 |
+| `HSRHead.ReadAligned`、`aligned_close_kept`、`aligned_close_final` | **HS352**：剩下的不是关于 close 的问题，而是关于字节位置的问题 | 把「记录读自该组最后一条响应的字节」单列为条件 |
+| `HSRHead.HeadOctets`、`rspoctets_head`、`byclose_head`、`head_octets_close` | **HS353**：服务器放上线路的两种方式都给出「那串字节以该响应头部开头」，在其上读出的响应与它头部一致 | `HFOctets.RspOctets` 与 `HFOctets.ByClose` 两支 |
+| `HSRHead.wrote_last`、`wrote_nonnil`、`last_cons_ne`、`replied_wrote`、`replies_split` | **HS354**：一组的字节以该组最后一条响应的头部字节结尾，并在已写出的文本里占一段 | 对 `HFDuplex.Wrote` 与 `HFServerConn.Replies` 归纳 |
+| `HSRHead.server_last_head` | **HS355**：服务器一侧的对齐义务无条件成立，**不假设任何分帧一致性** | `HFServerConn.SInv` 的 `si_said` |
+| `HSRHead.GotAtGroup`、`got_at_group_kept`、`got_at_group_stops`、`got_at_group_head` | **HS355**：客户端读取位置条件之下，完整的 `HSClose.CloseKept`、408 链条结论与状态码／字段归属都成立，全程不用 `HFMulti.Framings`（该条件本身未证） | 客户端在该序号上的记录读自该组最后一条响应的头部字节 |
+| `HSRHead.wrote_single_head`、`piece_head`、`GotAtPiece`、`got_at_piece_head` | **HS-F157**：按组内位置的对应——每条记录只与它自己那一条组内响应一致，中间响应不再被要求与最终响应相同 | `SOResp.Piece` ＋ 服务器写出的三种方式 |
+| `HSRHead.GotPlaced`、`got_placed_piece`、`got_placed_head` | **HS-F158**：把四项位置写全（组的起点、组内起点、两侧字节的开头、客户端读点），结论不变 | 沿用 `SOResp.InstAttribR` 的形状 |
+| `HSRHead.server_last_head_sent` | **HS-F158**：该组文本已写完时，分解落在真正写出的 `s_out s` 上 | `s_left s = []` |
+| `HSRHead.interim_up_not_101`、`is_final_not_101`、`interim_high`、`refusal_final`、`close_kept_final_hf` | **HS-F159**：`Response.interim` 与 `HFAssoc.is_final` 只在 101 上不同；本轮涉及的拒绝与 408 上两种判定一致 | 状态码不小于 400 |
+
+## HTTP 标准安全性 HS-IV-Q（第二批）：客户端读取轨迹与守卫的判定（HS353、HS359–HS360）
+
+见 [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAlign.rbody_cut`、`resp_chunk`、`skipped_chunk` | 客户端读出的每条响应都从手上字节的开头切下一段，段首是它的头部 | 对 `Response.RBody` 的五个构造子逐一处理；不限 profile，也不限是否到末尾 |
+| `HSAlign.ChunkHead`、`Seg`、`ReadTrace`、`client_read_trace` | **HS353（客户端一半）**：已读过的字节 `c_all k = concat us ++ c_in k` 切成「读出的响应 ＋ 按 `HFAssoc.Unowned` 丢弃」的序列 | 对客户端运行的十个构造子归纳 |
+| `HSAlign.client_read_trace_should` | `Should` 级客户端丢掉的段都是空白的 | `U_close` 被 `n <> CStop` 排除，`U_adrift` 要求不遵守 `Should` |
+| `HSAlign.mayrefuse_nonempty`、`step_request_ne` | **HS359**：守卫「输入非空」是免费的——`HFServerConn.MayRefuse` 本就含 `HFServerRead.ReqBegun`，而桥接只用它得到这一件事 | `HSLimit.step_request_exists` 的证明末尾只需要与空输入矛盾 |
+| `HSAlign.any_refusal_method` | **HS360**：§8 那一支只带 400 或 408，所以其他状态码上「读侧仍开」这个守卫用不上 | `HSFixed.refusal_or_closing` ＋ `HSFixed.refusal_line` |
+| `HSAlign.Seen400Step`、`seen_of_seen400`、`path_refusal_method_400`、`path_head_known_400`、`path_strict_400` | **HS360**：守卫缩成一条「状态码不是 400，或读侧仍开」，HS332 的三条结论原样成立 | 比 `HSFixed.SeenRefusalStep` 弱 |
+| `HSAlign.DomKeep400`、`dom_keep_seen_400`、`dom_keep_400_strict` | **HS360**：相应执行域上的 YES；HS-F151 的第三类收缩为「读侧关闭后的 400 拒绝」 | 仍要「没有 408 拒绝」与「`Idled` 不落在 HEAD 序号上」 |
+| `HSAlign.CSeg`、`CTrace`、`cseg_seg`、`ctrace_readtrace`、`kstep_got`、`cseg_mono`、`client_ctrace` | **HS-F160**：每段带上标签——读出并归档（带序号与记录）、跳过、丢弃；区间仍未记 | 归档只增不减 |
+| `HSAlign.close_400_cases`、`close_400_ordinary` | **HS-F162**：读侧关闭后的 400 分两支——普通拒绝（与结束状态无关，仍在读出请求行之后）与 §8 那一支（必带 `NoRequest` 与 `ReqBegun`） | `HFServerRead.ServerSays` 的两条拒绝来源 |
+
+## HTTP 标准安全性 HS-IV-Q（第三、四批）：同一字节起点与归纳的前提位置（HS353a、HS354a、HS355a–b、HS356–HS358）
+
+见 [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAhead.wrote_first_head`、`aheadi_read_head`、`ahead_read_head` | **HS355c**：不变量的 `HFMulti.Ahead` 那一支上两个偏移量按构造相等，所以客户端在读点上读到的就是该组下一条尚未归档的响应的头部 | 服务器已决定当前序号那一组（`c_owner k < vdone s`） |
+| `HSAhead.minvc_aheadc`、`minvc_read_case`、`minvc_read_head` | **HS363**：当前序号上有已发出的请求时交叉态不成立（`HSIdle.crossing_no_read`），而归档一条响应的那一步本身就提供这样的请求；于是在 `HSIdle.MInvC` 之下，客户端读出的记录就是该组下一条尚未归档的响应（`SentAs`），字节一层上读点就是它的头部 | `HSIdle.MInvC`（其自身仍由 `HFMulti.Framings` 得到） |
+| `HSAhead.read_head_or_crossing` | **HS355c（二值）**：读点上的响应就是该组下一条尚未归档的响应，**除非这条运行处在 `HSIdle.Crossing0` 交叉态**；陈述里没有任何分帧条件 | `HSIdle.MInvC` ＋ `reads k` |
+| HS-F163 的限定 | 同一起点上头部语义一致**不**蕴涵后续读点一致：方法相关的正文定界差异仍可能让下一次读取的起点分开，这里不给出任何关于全部走私或全部语义失步的成因判定 | — |
+| HS-F164 的限定 | `HSPlace.GotAtOffset` 里存在量化的 `w`、`pp` 尚未绑定服务器实际输出中该组的区间，`p1` 也未绑定产生该记录的消费事件；当前读点的对应已证（`HSAhead.minvc_read_case`），任意历史记录的实际区间来源未由 `GotAtOffset` 单独证明 | — |
+| `HSPlace.begins_common`、`prefix_at_length` | 同一串字节的两个开头总有一个是另一个的开头；等长的前缀相同 | `app_eq_app` |
+| `HSPlace.head_same_start` | **HS355a**：两次读取从同一个字节开始，就读出同一个头部——版本、状态码一致，字段语义相似，close 声明相同 | 不需读到末尾、不需同一 profile、不需方法共识，不用 `HFMulti.Framings` |
+| `HSPlace.place_head` | **HS355b**：写成偏移量——客户端读点与服务器响应起点的偏移量相等时结论成立 | `HFConn.conn_ends` 的 `Begins (c_all k) (s_out s)` |
+| `HSPlace.GotAtOffset`、`got_at_offset_head` | **HS353a、HS354a**：带区间的条件（组起点、组内起点、客户端读点、偏移量关系），每条记录与它自己那一条组内响应一致 | 组内位置用 `SOResp.Piece`；偏移量相等本身未证 |
+| `HSPlace.got_at_offset_close`、`got_at_offset_stops` | 服务器声明的 close 就是客户端读到的 close，客户端此后不再归档 | 接 `HSClose.close_stops_client` |
+| `HSMinv.FramingsAt`、`framings_at`、`IdleFramings`、`framings_idle`、`idle_framings_but` | **HS356**：逐序号的框架一致性，以及只管连接自身记录那些序号的版本 | —— |
+| `HSMinv.idle_group_client_idle`、`crossing0_ahead_idle`、`fill_framings_idle`、`aheadc_client_fill_idle`、`client_step_idle` | **HS356、HS357**：归纳的客户端一侧只用到连接自身记录那些序号上的一致 | 脚本是 `HSIdle.client_step_x1` 的副本，HSIdle 未改 |
+| `HSMinv.MixRun`、`mixrun_jrun`、`mixrun_minvc`、`mixrun_strict` | **HS357**：客户端步只要求弱前提、服务器步要求全局前提的运行，照样带着 `HSIdle.MInvC` 并给出严格归属 | `HSIdle.jrun_minvc` 是每步都要全局前提的特例 |
+| `HSMinv.ServerNeeds`、`server_needs_of_framings`、`mix_client_but` | **HS358**：服务器一侧的用处定位在它答复的那个序号；被豁免的序号上没有连接自身记录时，客户端各步对它毫无要求 | `HFMulti.group_client` 仍取全局条件，逐序号化未做 |
+### `theories/HSTimeout.v`
+
+`jpathg_keep`、`dom_keep_408_terminal`、`dom_keep_408_log_closed`、`NoIdleHead`、`IdleHead`、`Terminal408`、`no_idle_head_iff`、`keep400_noidlehead_strict_or_timeout`、`should400_noidlehead_strict_or_timeout`、`idle_head_b`、`idle_head_b_false`、`idle_head_b_true`、`keep400_cases`、`ServerNeedsPre`、`server_needs_pre_of_framings`、`ServerStepLocal`、`server_step_local_holds_of_framings`、`LocRun`、`locrun_jrun`、`locrun_minvc`、`locrun_strict`、`aheadi_wrote`、`aheadc_wrote`、`idle_head_breaks_framings`。
+### `theories/HSNeed.v`
+
+`idle_head_minvc`、`need_not_framings`、`strict_needs_only_gotinv`、`minvc_gotinv`、`GotInvKept`、`gotinv_kept_of_minvc`、`minvc_at_idle_head`、`gotinv_server_same`、`gotinv_client_same`、`gotinv_server_quiet`。
+### `theories/HSTail.v`
+
+`GotAt`、`GotInvBut`、`gotinv_at`、`gotinv_but`、`gotinv_tail`、`gotinv_of_but`、`gotinv_of_but_quiet`、`gotinv_tail_free`、`idle_head_gotinv_split`、`idle_head_but`、`gotinv_split_roundtrip`。
+### `theories/HSStrong.v`
+
+`head_desync_mid`、`desync_sentas`、`desync_gotinv`、`desync_strict`、`desync_not_minvc`、`strict_without_minvc`、`gotinv_not_minvc`。
+
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
 
@@ -4378,6 +4448,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小；`after_head` 只分解成功的读取 |
 | `HFIncr.judged_408`、`HFIncr.peer_fault_read`、`HFIncr.fault_abandon_read` | 只有超时可以回答 408；对方关闭、故障与放弃读到的相同，区别在谁停止 | 超时是外部事件 |
 | `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送；构造的是 `Wrote`，完整的 `Trip` 还要其余前提 |
+### `theories/HSDrift.v`
+
+`client_step_idle_nodrift`、`MixRunD`、`mixrund_jrun`、`mixrund_minvc`、`mixrund_strict`、`LocRunD`、`locrund_jrun`、`locrund_minvc`、`locrund_strict`、`mixrun_mixrund`。
+### `theories/HSHeadTail.v`
+
+`sentas_of_head`、`sentas_split`、`resp_body_nil`、`head_octets_reason`、`sentas_of_start`、`gotat_single_head`、`gotinv_tail_head`、`head_no_body`、`head_not_tunnel`、`gotat_head_index`。
 
 
 ## HTTP 协议形式化 HF-III-C（HF111–HF120）

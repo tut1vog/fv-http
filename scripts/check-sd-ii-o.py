@@ -79,10 +79,12 @@ DOC3 = "docs/sd-ii-o-v3.md"
 J3 = "evidence/sd-ii-o/round2b.json"
 DOC4 = "docs/sd-ii-o-v4.md"
 J4 = "evidence/sd-ii-o/round3.json"
+DOC5 = "docs/sd-ii-o-final.md"
+J5 = "evidence/sd-ii-o/final.json"
 
 
 def names_of(x):
-    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.", "SOResp.", "SONs.")) else []
+    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.", "SOResp.", "SONs.", "SOFour.")) else []
     if isinstance(x, list): return [n for y in x for n in names_of(y)]
     if isinstance(x, dict): return [n for y in x.values() for n in names_of(y)]
     return []
@@ -160,8 +162,35 @@ def check4(root=ROOT):
     return errs
 
 
+def check5(root=ROOT):
+    """SD-II-O-FINAL: the candidate on one execution, the obligations and what blocks RC."""
+    errs = []; err = errs.append
+    o = A.load(root, J5)
+    ctx = A.Ctx(root)
+    doc = open(os.path.join(root, DOC5), encoding="utf-8").read()
+    if o.get("report") != DOC5: err(f"final: report is not {DOC5}")
+    for x in sorted(set(names_of({k: v for k, v in o.items() if k not in ("obligations", "questions", "tasks")}))):
+        if not ctx.declared(x): err(f"{x} is not declared")
+        if x.split(".")[-1] not in doc: err(f"{DOC5}: {x} not mentioned")
+    for key in ("request", "semantic", "attribution", "same_execution", "domain", "undecided"):
+        if not o["candidate"].get(key): err(f"final: candidate {key} missing")
+    for bad in ("Keeps", "BodyAgrees", "Steady"):
+        if bad in o["candidate"]["domain"].split(";")[0]: err(f"final: {bad} in the domain")
+    for ob in o["obligations"]:
+        if ob.get("status") not in ("OPEN", "PARTIAL", "DONE"): err(f"{ob['id']}: status {ob.get('status')}")
+        if ob.get("priority") not in ("P0", "P1"): err(f"{ob['id']}: priority {ob.get('priority')}")
+        if not isinstance(ob.get("blocking"), bool): err(f"{ob['id']}: blocking not stated")
+        if ob["id"] not in doc: err(f"{DOC5}: {ob['id']} not mentioned")
+    for q in QUESTIONS:
+        if not o["questions"].get(q): err(f"final: question {q} not answered")
+    for t, st in o["tasks"].items():
+        if st not in TASK: err(f"final: {t}: status {st}")
+        if t not in doc: err(f"{DOC5}: {t} not mentioned")
+    return errs
+
+
 if __name__ == "__main__":
-    e = check() + check2() + check3() + check4()
+    e = check() + check2() + check3() + check4() + check5()
     for x in e: print("error:", x)
     if e: sys.exit(1)
     print("ok: SD-II-O first and second round registers consistent")
