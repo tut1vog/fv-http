@@ -38,3 +38,7 @@
 ### 两阶段关闭
 
 [关闭复验](assessment.md#orderly-drain)按 [SHUTDOWN.md](SHUTDOWN.md) 在 HTTP/2 和 HTTP/3 上交错关闭通知和在途请求。运行 `python3 -B -m unittest test_drain_review`。三方沿用 civil/relay 版本。
+
+### 二进制范围与条件请求
+
+[范围实验](assessment.md#binary-ranges)在同一服务上切换完整、单段和多段响应。运行 `python3 -B -m unittest test_ranges_review` 可复查写入、验证器更新、逐字节传送、转发冲突和缺失 Date。三方输入为 civil/ranges，代理另收 civil/conflict。

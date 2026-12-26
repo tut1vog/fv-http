@@ -188,3 +188,25 @@ from pathlib import Path
 if sha256(Path("relay/SHA256SUMS").read_bytes()).hexdigest() != "888328cbab2b7a72234feff408735ea42937d91c2715385c9e7cba82278132a6":
     raise SystemExit("trailer review input differs")
 PY
+
+# Range service uses the preceding package and the drain queue.
+cp "$root/theories/HFDrainQueue.v" theories/
+python3 scripts/hf-bundle.py ranges
+python3 scripts/hf-bundle.py --verify ranges
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("ranges/SHA256SUMS").read_bytes()).hexdigest() != "d16990ba0c1729077df249a3a5533a4228fe2f0e64dcbb578be5aeb06412db3d":
+    raise SystemExit("range review input differs")
+PY
+
+# Follow-up package for the independent proxy.
+cp "$root/theories/HFRelayConflict.v" theories/
+python3 scripts/hf-bundle.py conflict
+python3 scripts/hf-bundle.py --verify conflict
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("conflict/SHA256SUMS").read_bytes()).hexdigest() != "28dbf171dc2b6799905251771581e0cc3ee271e43550f825980fafa9f97f415a":
+    raise SystemExit("proxy revision input differs")
+PY

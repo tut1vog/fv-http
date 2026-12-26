@@ -104,3 +104,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [尾部字段复验](../experiments/hf-viii/streams/assessment.md#trailer-fields)将请求的 TE 声明与响应尾部的保留义务关联。代理选择不承诺上游完整保留，客户端分别记录接收字段和应用结果。该实验限定一种自定义列表字段。
 
 [持续会话集成](../experiments/hf-viii/streams/assessment.md#persistent-service)用同一组角色和连接交错执行跨版本缓存、尾部字段、闰秒日期、写入和范围请求。30 个串行会话包含 618 个已完成事务。并发写入、多源选择及一般范围语义不在这组实验内。
+
+[二进制范围复验](../experiments/hf-viii/streams/assessment.md#binary-ranges)覆盖 528 个持续会话事务。另用原始 HTTP/1.1 输入复验代理移除逐跳字段时的条件冲突、206 元数据丢失和缺失 Date。修订限于 /file 路径，仍须复核其他路径。

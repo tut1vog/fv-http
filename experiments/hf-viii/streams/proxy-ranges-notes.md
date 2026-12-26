@@ -1,0 +1,31 @@
+# RangeProxy
+
+SessionProxy.pump already sends every exact /file target straight to Proxy.pump. With one transaction at a time, StoreProxy.reply has no pending cache exchange for that route. RangeProxy therefore only names the inherited behavior. There is no cache lookup, cache validation, storage, time conversion, multipart parsing, range sorting or body transformation on this route.
+
+HFProcessing.FwdKeeps and relay_never_evaluates with HFContext.cond_names support preserving the method and all five conditional fields. Keep Range even for unknown units. HFProxy.EndToEnd, FwdReq.fq_fields and FwdResp.fr_fields, fr_status, fr_body and fr_length guide Message.forward. Preserve repeated lines in order, Content-Range including unsatisfied lengths, validators, no-store and any supplied Content-Type including the case-sensitive boundary. Never infer a missing media type for an If-Range response. Forward status and content unchanged, including binary MIME framing. Rebuild hop framing and Via as usual. A HEAD length can describe a body absent on this hop.
+
+Limits and gaps
+
+* HFProxy.HopOk strips Connection nominations. HFProcessing.FwdKeeps separately preserves conditionals. For conflicting HTTP/1 input such as Connection naming If-Match, I found no combined decision for rejection versus dropping the condition. This implementation inherits removal, which could lose a precondition or a partial response field. Assume application fields are end-to-end as in this service. The proxy does not validate whether the resulting body matches a range request.
+* HFProxy.FwdResp is expressed for HTTP/1.1. Apply its field and content rules across the existing version adapters. Assume the reliable origin supplies Date. The inherited non-cache route does not fill missing Date as fr_dated would require for a clocked proxy. No additional MIME definition is needed by the relay. The synthetic test uses the supplied delimiter convention.
+* Prior session limits still apply. The tests use only proxy codecs and synthetic endpoints. They verify relay behavior independently of origin policy, client parsing and cross-role interoperability.
+
+From streams, run `PYTHONPATH=../cache python3 -B proxy_ranges_selftest.py`. Nine exchanges passed on each of nine pairs with byte-fragmented input, mixed multipart, suffix, 416, full fallback, repeated conditions, 304, HEAD, failed and successful PUT and binary GET. The previous proxy_session_selftest.py also passed all pairs.
+
+## Repair with HFRelayConflict
+
+This supersedes the two /file limits above concerning condition removal and absent Date. Only /file gains these changes. The mixed session, cache and trace routes retain their old behavior.
+
+HFRelayConflict.conflict, removed_first, requires_own and no_silent_drop rule out forwarding a nominated, present condition when the proxy cannot generate it. This proxy owns none of the five conditions. Reject locally with 400 at receipt of the request head before Expect can send anything upstream. Drain framed input through the inherited refusal path. The theorem precludes relay but does not choose the rejection status. Apply the same policy to a present nominated Range so a selected interval cannot silently become a full request. This extends the theorem by policy even to unknown units. Nominations of absent fields are harmless. HFRelayConflict.unblocked covers ordinary end-to-end forwarding. Connection is already prohibited on the multiplexed legs. The repair concerns request conditions, not arbitrary contradictory response nominations such as Connection naming Content-Range.
+
+HFRelayConflict.receipt_date and HFFieldPolicyDate.MissingDate require recording receipt time and sending its rendering for missing Date. Record now when the complete response header section arrives, including interim responses. The session clock is constant during a transaction. RangeMessage.prepare_fields appends the role's cache_proxy.render result after the ordinary hop filter if no Date remains, so a nominated Date cannot suppress generation. Leave an existing end-to-end Date unchanged, including the keep choice under InvalidDate. Local 400 responses also carry the current Date.
+
+From streams run `PYTHONPATH=../cache python3 -B proxy_ranges_selftest.py`. The same nine pairs now verify date generation and preservation. Raw HTTP/1 input tests exercise six conflicts per upstream version, no upstream allocation even with Expect, draining and reuse, absent nominations and unrelated removal. One extra split response advances the clock after its head to distinguish receipt from later serialization. The range suite and prior session suite passed, including a rerun of the mixed session with RangeProxy substituted.
+
+## HTTP/1 origin response conflicts
+
+This supersedes the response nomination limit above for the two essential 206 fields. HFProcessing.Gen206 requires Content-Range for a single interval or multipart/byteranges Content-Type with its boundary for a multipart body. HFProxy.HopOk prevents retaining a nominated field this relay does not own. For /file 206 from an HTTP/1 origin, a present nominated Content-Range or a nominated multipart/byteranges Content-Type now results in a local empty 502 with no-store and the receipt date. The choice of 502 is policy. The ordinary finish path consumes and checks the full upstream framing before reply substitutes the failure. No origin content or validators accompany that error.
+
+Match the media type case-insensitively before parameters. Keep the actual boundary spelling untouched on success. An absent nomination target does not trigger failure. Ordinary single-part Content-Type is not the multipart delimiter field. The relay does not otherwise audit the origin's range or MIME syntax. Other paths and statuses keep the existing behavior.
+
+The same proxy_ranges_selftest.py invocation now also runs four consecutive chunked origin responses for each downstream version. Both failures wait for the zero chunk and leave no active route. Subsequent multipart and single-part replies preserve their bodies, ETag and required fields despite unrelated nominations. These checks, the nine-pair range test and the mixed session run with RangeProxy passed.
