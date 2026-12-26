@@ -22,12 +22,12 @@
   {
    "id": "PH-02",
    "cls": "A",
-   "facts_sufficient": "yes",
+   "facts_sufficient": "partial",
    "basis": [
     "F-202",
     "F-203"
    ],
-   "reason": "转发者与源站对同一传输编码字段得出不同分帧",
+   "reason": "转发者与源站对「,chunked」的处理不同；两条都是分别测试单个组件的机制陈述，没有同一次通信（F156）",
    "v03": "evidence_open"
   },
   {
@@ -43,12 +43,12 @@
   {
    "id": "PH-04",
    "cls": "A",
-   "facts_sufficient": "yes",
+   "facts_sufficient": "partial",
    "basis": [
     "F-197",
     "F-198"
    ],
-   "reason": "转发者接受并转发单独 CR，Node.js 把它当作块行结束",
+   "reason": "转发者接受并转发单独 CR，Node.js 把它当作块行结束；单个组件的机制陈述，没有同一次通信（F156）",
    "v03": "definition"
   },
   {
@@ -512,9 +512,7 @@
  ],
  "h_proto": [
   "PH-01",
-  "PH-02",
   "PH-03",
-  "PH-04",
   "PH-05",
   "PH-06",
   "PH-07",
@@ -535,8 +533,8 @@
   "PH-54"
  ],
  "counts": {
-  "A_yes": 22,
-  "A_partial": 12,
+  "A_yes": 20,
+  "A_partial": 14,
   "B": 5,
   "C": 4,
   "U": 4
@@ -563,7 +561,8 @@
   {
    "id": "PH-13",
    "witnesses": [
-    "RHccEx.v_host"
+    "RHccEx.v_host",
+    "RHccIEx.v_host_raw"
    ]
   },
   {
@@ -592,7 +591,9 @@
    "witnesses": [
     "RHccEx.v_close",
     "RHccEx.n_close",
-    "RHccEx.n_continue"
+    "RHccEx.n_continue",
+    "RHccIEx.v_100_close_cross",
+    "RHccIEx.n_100_final"
    ]
   },
   {
@@ -664,12 +665,27 @@
   {
    "id": "R-I-8",
    "status": "OPEN"
+  },
+  {
+   "id": "R-I-9",
+   "status": "OPEN"
+  },
+  {
+   "id": "R-I-10",
+   "status": "OPEN"
+  },
+  {
+   "id": "R-I-11",
+   "status": "OPEN"
+  },
+  {
+   "id": "R-I-12",
+   "status": "OPEN"
   }
  ],
  "h_proto_v03": [
   "PH-01",
   "PH-03",
-  "PH-04",
   "PH-05",
   "PH-06",
   "PH-07",
@@ -743,5 +759,109 @@
   "division_role_attribution": "yes_single_connection",
   "less_internal_state": "four_of_five",
   "normal_behaviour": "close_early_normalization_yes_conversion_no"
- }
+ },
+ "h_proto_frozen": false,
+ "gain": [
+  {
+   "id": "PH-02",
+   "cat": "b",
+   "note": "facts thin: separate components"
+  },
+  {
+   "id": "PH-13",
+   "cat": "a",
+   "note": "each component's own selection"
+  },
+  {
+   "id": "PH-22",
+   "cat": "b",
+   "note": "Straddles, RCB.boundary_03"
+  },
+  {
+   "id": "PH-40",
+   "cat": "a",
+   "note": "cross-group close-delimited variant only"
+  },
+  {
+   "id": "PH-54",
+   "cat": "a",
+   "note": "potential; no concrete independent selection"
+  }
+ ],
+ "review_747_2": [
+  {
+   "id": "F152",
+   "status": "done",
+   "witnesses": [
+    "RHccIEx.n_100_final",
+    "RHccIEx.n_100_reading",
+    "RHccIEx.v_dup",
+    "RHccIEx.v_rev",
+    "RHccIEx.v_overlap",
+    "RHccIEx.v_merged",
+    "RHccIEx.old_accepts",
+    "RHccIEx.old_groups_overlap",
+    "RHccIEx.i_groups_overlap"
+   ]
+  },
+  {
+   "id": "F153",
+   "status": "done",
+   "witnesses": [
+    "RHccIEx.n_100_two",
+    "RHccIEx.v_100_merged",
+    "RHccIEx.v_100_as_final",
+    "RHccIEx.v_100_close_cross"
+   ]
+  },
+  {
+   "id": "F154",
+   "status": "done",
+   "witnesses": [
+    "RHccIEx.empty_ill"
+   ]
+  },
+  {
+   "id": "F155",
+   "status": "done",
+   "witnesses": [
+    "RHccIEx.ph03_x",
+    "RHccIEx.ph07_x"
+   ]
+  },
+  {
+   "id": "F156",
+   "status": "done",
+   "witnesses": []
+  },
+  {
+   "id": "F157",
+   "status": "done",
+   "witnesses": [
+    "RHccIEx.n_norm",
+    "RHccIEx.v_norm_bad",
+    "RHccIEx.n_fwd",
+    "RHccIEx.v_fwd_body",
+    "RHccIEx.v_host_raw",
+    "RHccIEx.n_host_raw"
+   ]
+  }
+ ],
+ "theorems_i": [
+  "RHccI.HCCI",
+  "RHccI.ObsWF",
+  "RHccI.iverdicts_disjoint",
+  "RHccI.hcci_local",
+  "RHccI.LRespI",
+  "RHccI.mismatch_not_hcci",
+  "RHccI.skipped_not_hcci",
+  "RHccI.resp_conflict",
+  "RHccI.HCCIx",
+  "RHccI.hccix_nil",
+  "RHccI.hccix_irrelevant",
+  "RHccI.hccix_mono",
+  "RHccI.xviol_base",
+  "RHccI.xparse_start_inside",
+  "RHccI.xparse_two_in_one"
+ ]
 }

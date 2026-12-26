@@ -42,6 +42,12 @@ class T(unittest.TestCase):
     def test_qgrade(self): self.bad("PH-24: grade strict differs", lambda x: next(u for u in x["q_units"] if u["id"] == "PH-24").update(q_grade="strict"))
     def test_qwitness(self): self.bad("PH-33: witness RHccEx.nothing", lambda x: next(u for u in x["q_units"] if u["id"] == "PH-33")["witnesses"].append("RHccEx.nothing"))
     def test_questions(self): self.bad("three questions", lambda x: x["questions"].pop("normal_behaviour"))
+    def test_gaincat(self): self.bad("PH-22: gain category", lambda x: next(g for g in x["gain"] if g["id"] == "PH-22").update(cat="z"))
+    def test_gain_a(self): self.bad("PH-02: category a but", lambda x: [x.update(units=x["units"]), next(u for u in x["units"] if u["id"] == "PH-02").update(v03="definition"), next(g for g in x["gain"] if g["id"] == "PH-02").update(cat="a")])
+    def test_gain_d(self): self.bad("PH-13: category d without", lambda x: next(g for g in x["gain"] if g["id"] == "PH-13").update(cat="d"))
+    def test_frozen(self): self.bad("marked frozen", lambda x: x.update(h_proto_frozen=True))
+    def test_review2(self): self.bad("F152-F157", lambda x: x["review_747_2"].pop())
+    def test_review2_wit(self): self.bad("F153: witness RHccIEx.nothing", lambda x: next(f for f in x["review_747_2"] if f["id"] == "F153")["witnesses"].append("RHccIEx.nothing"))
     def test_theorem(self): self.bad("RHcc.nothing: not defined", lambda x: x["theorems"].append("RHcc.nothing"))
 
 

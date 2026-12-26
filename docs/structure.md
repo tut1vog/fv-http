@@ -574,6 +574,8 @@
 | `theories/QHist2.v` | SD-II-Q-II：内容、方法与跨组响应谓词在 DCore v0.3 观察上非空（`content_inhabited`、`method_inhabited`、`cross_group_inhabited`），跨组成员构成违反（`resp_cross`） |
 | `theories/RHcc.v` | SD-II-R：单连接的通信一致性候选 `HCC`（逻辑通信历史与写方、读方观察相容）、三种裁决（`verdicts_disjoint`、`unknown_not_safe`）、与三条局部性质的等价 `hcc_local`、请求事件谓词推出违反（`hcc_no_start_inside`、`hcc_no_straddles`、`hcc_no_two_in_one`）；其他组件的划分 `HCCx`（`parse_start_inside`、`parse_two_in_one`）；`one_message_differs` |
 | `theories/RHccEx.v` | SD-II-R：`HCC` 的见证：九个代表性现象（`v_start_inside`、`v_host`、`v_content`、`v_cross`、`v_close`、`v_order` 等）、HF 流水线运行 `pipe_safe`、正常行为（`n_close`、`n_408`、`n_continue`、`n_reject`、`n_early`、`n_rewrite`）、过弱检查（`g_nospans`、`v_invented_req`、`v_invented_resp`）；交叉评审第四节（`v_parse_ph03`、`v_parse_ph07`、`n_parse_agree`、`v_role`、`n_role`、`v_cross_partial`） |
+| `theories/RHccI.v` | SD-II-R 第二次评审整改：按响应实例的候选 `HCCI`、观察良构 `ObsWF` 与四种裁决（`iverdicts_disjoint`）、局部等价 `hcci_local`、违反化为响应冲突 `resp_conflict`、带组件观察的统一判定 `HCCIx`（`hccix_irrelevant`、`hccix_mono`、`xparse_start_inside`） |
+| `theories/RHccIEx.v` | `HCCI` 的对照：F152 的四种记录（`v_dup`、`v_rev`、`v_overlap`、`v_merged`）与第一版的接受（`old_accepts`）；PH-40（`n_100_final`、`v_100_close_cross`）；`empty_ill`；PH-03、07 的统一判定（`ph03_x`、`ph07_x`）；SD-II-N 与 HF 的合法改写（`n_norm`、`n_fwd`）；PH-13 的原始字段（`v_host_raw`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

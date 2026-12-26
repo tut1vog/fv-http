@@ -25,7 +25,11 @@ J = "evidence/sd-ii-r/r1.json"
 SUM = "evidence/sd-ii-p/summary47.json"
 EV = "evidence/eval/evidence.json"
 HIST = "evidence/sd-ii-k/history.json"
-FILES = {"RHcc": "theories/RHcc.v", "RHccEx": "theories/RHccEx.v"}
+FILES = {"RHcc": "theories/RHcc.v", "RHccEx": "theories/RHccEx.v", "RHccI": "theories/RHccI.v", "RHccIEx": "theories/RHccIEx.v"}
+WIT = ("RHccEx.", "RHccIEx.")
+GAIN = {"PH-02", "PH-13", "PH-22", "PH-40", "PH-54"}
+CATS = {"a", "b", "c", "d"}
+REVIEW2 = {"F152", "F153", "F154", "F155", "F156", "F157"}
 SUF = {"A": {"yes", "partial"}, "B": {"yes", "partial"}, "C": {"n/a"}, "U": {"no"}}
 REP = {"PH-01", "PH-05", "PH-09", "PH-13", "PH-19", "PH-24", "PH-39", "PH-40", "PH-42"}
 STATUS = {"OPEN", "PARTIAL", "DONE"}
@@ -43,7 +47,7 @@ def defined(root, name):
     p = FILES.get(mod)
     if not p: return False
     txt = open(os.path.join(root, p), encoding="utf-8").read()
-    return re.search(rf"^\s*(?:Theorem|Lemma|Definition)\s+{re.escape(n)}\b", txt, re.M) is not None
+    return re.search(rf"^\s*(?:Theorem|Lemma|Definition|Record)\s+{re.escape(n)}\b", txt, re.M) is not None
 
 
 def check(root=ROOT):
@@ -81,11 +85,11 @@ def check(root=ROOT):
     if set(rep) != REP: err("representative units are not the nine of the review")
     for r in rep.values():
         for t in r.get("witnesses", []):
-            if not t.startswith("RHccEx.") or not defined(root, t): err(f"{r['id']}: witness {t} not defined")
+            if not t.startswith(WIT) or not defined(root, t): err(f"{r['id']}: witness {t} not defined")
             if t not in doc: err(f"{DOC}: {t} not mentioned")
     for key in ("normal", "too_weak"):
         for t in o.get(key, []):
-            if not t.startswith("RHccEx.") or not defined(root, t): err(f"{key}: {t} not defined")
+            if not t.startswith(WIT) or not defined(root, t): err(f"{key}: {t} not defined")
             if t not in doc: err(f"{DOC}: {t} not mentioned")
     for t in o.get("theorems", []):
         if not t.startswith("RHcc.") or not defined(root, t): err(f"{t}: not defined in theories/RHcc.v")
@@ -102,10 +106,30 @@ def check(root=ROOT):
         if not u.get("v03_needs") or not u.get("remains"): err(f"{i}: no v0.3 need or remaining dependence")
         if not u.get("witnesses"): err(f"{i}: no witness")
         for t in u.get("witnesses", []):
-            if not t.startswith("RHccEx.") or not defined(root, t): err(f"{i}: witness {t} not defined")
+            if not t.startswith(WIT) or not defined(root, t): err(f"{i}: witness {t} not defined")
             if t not in sec9: err(f"{DOC}: {t} not in section 9")
         if i not in sec9: err(f"{DOC}: {i} not in section 9")
     if set(o.get("questions", {})) != QUESTIONS or not all(o.get("questions", {}).values()): err("the three questions are not all answered")
+    sec10 = doc.split("## 10.", 1)[1] if "## 10." in doc else ""
+    if not sec10: err(f"{DOC}: no section 10 on the second review")
+    if o.get("h_proto_frozen") is not False: err("the protocol-level working set is marked frozen")
+    gn = {g["id"]: g for g in o.get("gain", [])}
+    if set(gn) != GAIN: err("expressiveness units are not PH-02, 13, 22, 40, 54")
+    for i, g in gn.items():
+        if g.get("cat") not in CATS: err(f"{i}: gain category {g.get('cat')}")
+        if g.get("cat") == "a" and units.get(i, {}).get("v03") in ("strict", "definition"): err(f"{i}: category a but v0.3 reaches it")
+        if g.get("cat") == "d" and qg.get(i) != "strict": err(f"{i}: category d without a strict correspondence")
+        if i not in sec10: err(f"{DOC}: {i} not in section 10")
+    rv = {f["id"]: f for f in o.get("review_747_2", [])}
+    if set(rv) != REVIEW2: err("second-review fixes are not F152-F157")
+    for i, f in rv.items():
+        if f.get("status") not in ("done", "open"): err(f"{i}: status {f.get('status')}")
+        if i not in sec10: err(f"{DOC}: {i} not in section 10")
+        for t in f.get("witnesses", []):
+            if not t.startswith(WIT) or not defined(root, t): err(f"{i}: witness {t} not defined")
+            if t not in sec10: err(f"{DOC}: {t} not in section 10")
+    for t in o.get("theorems_i", []):
+        if not t.startswith("RHccI.") or not defined(root, t): err(f"{t}: not defined in theories/RHccI.v")
     for ob in o.get("limits", []):
         if ob.get("status") not in STATUS: err(f"{ob['id']}: status {ob.get('status')}")
         if ob["id"] not in doc: err(f"{DOC}: {ob['id']} not mentioned")
