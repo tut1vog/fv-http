@@ -94,9 +94,9 @@ source	kind	declarations
 9110:section-7.6-3#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.HopOk
 9110:section-7.6-4#1	MUST NOT	HFFieldPolicyRoute.NoLoop,HFProxy.LoopOk,HFProxy.no_second_pass
 9110:section-7.6.1	section	HFFieldPolicyRoute.Listed,HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFFieldPolicyRoute.KnownHop
-9110:section-7.6.1-4#1	MUST	HFFieldPolicyRoute.Listed
-9110:section-7.6.1-5#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.TrailersOk
-9110:section-7.6.1-7#1	SHOULD	HFFieldPolicyRoute.KnownHop,HFProxy.hop_known,HFCoreAudit.regenerated_after
+9110:section-7.6.1-4#1	MUST	HFFieldPolicyRoute.Listed,HFH1DuplexPolicy.control_option,HFH1DuplexPolicy.te_control
+9110:section-7.6.1-5#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.TrailersOk,HFH1DuplexPolicy.required_downstream
+9110:section-7.6.1-7#1	SHOULD	HFFieldPolicyRoute.KnownHop,HFProxy.hop_known,HFCoreAudit.regenerated_after,HFH1DuplexPolicy.local_chunked,HFH1DuplexPolicy.streamed,HFProxy.own_enabled
 9110:section-7.6.1-9#1	MUST NOT	HFRepr.OptScopeWith
 9110:section-7.6.2	section	HFFieldPolicyRoute.MaxForwards,HFProxy.MfOk
 9110:section-7.6.2-4#1	MUST	HFFieldPolicyRoute.MaxForwards,HFProxy.MfOk

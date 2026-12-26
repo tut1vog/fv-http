@@ -90,3 +90,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [H1 事务复核](hf-ingress-transaction.md)连接字段行、Expect、完整读取、逐次复用和客户端错误归属。
 
 [角色语义审计](hf-review.md)将原文位置与具体行为分开统计。剩余 partial 和 gap 不能计为已完成。
+
+[双向增量复验](../experiments/hf-viii/duplex/README.md)验证分块请求与 Expect 的组合、错误后终止、条件请求及 426 转发。

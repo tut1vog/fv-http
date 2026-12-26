@@ -25,9 +25,9 @@ Lemma generated fs tail remade :
 Proof.
   intros E T. unfold HopOk. rewrite E. destruct T as [->| ->];
     (split; [change (forall o, In o [s_upgrade] -> px_own active o = true); intros o [<-|[]]; reflexivity|];
-     split; [intros n [<-|[]] _; right; split; [reflexivity|left; reflexivity]|];
+     split; [intros n [<-|[]] _; right; split; [reflexivity|left; left; reflexivity]|];
      intros n [<-|[<-|[<-|[<-|[<-|[]]]]]]; try (left; reflexivity);
-     right; left; split; [reflexivity|left; reflexivity]).
+     right; left; split; [reflexivity|left; left; reflexivity]).
 Qed.
 
 Lemma unchanged_fields fs v n :

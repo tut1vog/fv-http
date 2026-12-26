@@ -200,7 +200,7 @@ source	kind	declarations
 9110:section-15.5.20-3#1	MUST NOT	HFResponsePolicyStatus.misdirected_not_proxy,HFResponsePolicyEx.proxy_rejected
 9110:section-15.5.21	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
 9110:section-15.5.22	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFStatus.ErrorFields
-9110:section-15.5.22-1#1	MUST	HFStatus.ErrorFields,HFStatus.Required,HFEndCompletion.required_protocol,HFEndCompletion.upgrade_required
+9110:section-15.5.22-1#1	MUST	HFStatus.ErrorFields,HFStatus.Required,HFEndCompletion.required_protocol,HFEndCompletion.upgrade_required,HFH1DuplexPolicy.required_downstream,HFH1DuplexPolicy.cannot_strip,HFH1DuplexPolicy.relayed
 9110:section-15.6	section	HFStatus.ErrorOk,HFStatus.situations,HFAgent.Explains,HFAgent.ReactOk
 9110:section-15.6-1#1	SHOULD	HFAgent.Explains,HFAgent.explains_explained
 9110:section-15.6-1#2	SHOULD	HFAgent.ReactOk,HFAgent.episode_all_shown

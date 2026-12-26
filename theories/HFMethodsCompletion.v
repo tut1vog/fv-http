@@ -322,7 +322,7 @@ Proof.
   - apply mem_In in M. destruct (fr_hop _ _ _ _ _ F) as [X [Y _]].
     assert (N : ~ In n remade_resp).
     { destruct I as [<-|[<-|[<-|[]]]]; unfold remade_resp; cbn [In]; intuition discriminate. }
-    destruct (Y n M N) as [A|A]; [auto|right; split; [exact A|apply X,A]].
+    destruct (Y n M N) as [A|A]; [auto|right; split; [exact A|eapply own_enabled; eauto]].
   - apply (fr_untouched _ _ _ _ _ F); [exact I|].
     intros K. apply mem_In in K. congruence.
 Qed.

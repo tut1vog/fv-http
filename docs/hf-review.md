@@ -9,7 +9,7 @@
 | gap | 当前链接中找不到对应行为。说明应区分规约本身缺失与链接遗漏。 |
 | context | 章节背景，不单独施加协议义务。关键词和勘误不能用此状态。 |
 
-运行 `python3 scripts/hf-review.py --require 9112` 核对 RFC 9112 的全部来源位置都有记录，每行引用对应键下的单个声明。运行 `python3 scripts/hf-review.py --open` 查看仍标为 partial 或 gap 的规则。运行 `python3 scripts/hf-review.py --strict` 要求七份原文全部位置均有审查且无上述两类未结行。还可运行 `python3 scripts/test_hf_review.py` 验证负例。三个模式都不检测自然语言含义、遗漏拆分或实际实现符合性。不能把任何一个模式的通过当作 HF 终验。
+运行 `python3 scripts/hf-review.py --require 9112` 核对 RFC 9112 的全部来源位置都有记录，每行引用对应键下的单个声明。运行 `python3 scripts/hf-review.py --open` 查看仍标为 partial 或 gap 的规则。运行 `python3 scripts/hf-review.py --strict` 要求七份原文全部位置均有审查且无上述两类未结行。还可运行 `python3 scripts/test_hf_review.py` 验证负例。这些模式都不检测自然语言含义、遗漏拆分或实际实现符合性。不能把任何一个模式的通过当作 HF 终验。
 
 ## HTTP/1.1
 

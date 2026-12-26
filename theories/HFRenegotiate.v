@@ -135,7 +135,7 @@ Theorem regenerated lv px remade fs fs' :
 Proof.
   intros [A [B _]] N I P. destruct (B _ I N) as [E|[E J]].
   - contradiction.
-  - exact (conj E (conj J (A _ J))).
+  - destruct J as [J|[D _]]; [exact (conj E (conj J (A _ J)))|discriminate].
 Qed.
 
 Theorem upstream_own lv px q u :
@@ -143,7 +143,7 @@ Theorem upstream_own lv px q u :
   Own px (req_fields u) s_upgrade.
 Proof.
   intros F N P. destruct (regenerated _ _ _ _ _ (fq_hop _ _ _ _ F)
-    ltac:(cbn; intuition discriminate) N P) as [E [J _]]. exact (conj E J).
+    ltac:(cbn; intuition discriminate) N P) as [E [J _]]. exact (conj E (or_introl J)).
 Qed.
 
 Theorem downstream_own lv px m r s :
@@ -151,5 +151,5 @@ Theorem downstream_own lv px m r s :
   Own px (rsp_fields s) s_upgrade.
 Proof.
   intros F N P. destruct (regenerated _ _ _ _ _ (fr_hop _ _ _ _ _ F)
-    ltac:(cbn; intuition discriminate) N P) as [E [J _]]. exact (conj E J).
+    ltac:(cbn; intuition discriminate) N P) as [E [J _]]. exact (conj E (or_introl J)).
 Qed.

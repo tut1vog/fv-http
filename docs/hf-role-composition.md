@@ -30,3 +30,9 @@
 - 字段定义为每个引用指定语法位置和片段许可。字段作者负责标全 URI 槽位，`generated` 按实际产生的字节逐一检查。
 - 服务身份验证器负责证书解析、信任锚、链验证、IDNA 和 [RFC 6125 §6](https://www.rfc-editor.org/rfc/rfc6125.html#section-6) 的 DNS 匹配，输出带类型的标识。HTTP 层从请求源构造参考身份。二进制 IP 地址不得由 DNS 名代替。证书失败时还要执行 HFAuthority 对各类客户端的处置要求。
 - [RFC 1951](https://www.rfc-editor.org/rfc/rfc1951.html) 块解码器提供精确消费边界和符号序列。[RFC 1952](https://www.rfc-editor.org/rfc/rfc1952.html) 成员的可选字段、标识、头校验、LZ77 回溯复制、数据校验和长度由 `header`、`members` 和 `format` 联合约束。此处未验证具体外部库。
+
+## 双向实验后补充的约束
+
+[双向收发](../theories/HFH1DuplexPolicy.v)联合核对 HTTP/1.0 错误分帧、转发 426 的必备控制信息和分块上传。即使 HEAD 等响应没有正文，HTTP/1.0 带 Transfer-Encoding 也必须按分帧故障处理，处理后不能再发送请求。处理代理若保留 426，须提供自身的 Upgrade 和连接选项。无法支持升级时的本地错误不能冒充同状态转发。
+
+[HFProxy](../theories/HFProxy.v) 中的 Own 现在区分本跳重新选择的消息分帧与供连接控制的字段。Transfer-Encoding 作为本跳新生成的分帧字段可以不另列同名连接选项，仍须验证来自本跳配置。TE 和 Upgrade 必须声明连接选项。两个角色的独立选择及此次解释见[双向实验](../experiments/hf-viii/duplex/README.md)。

@@ -45,7 +45,7 @@ source	kind	declarations
 9114:section-7.2.6-5#1	MUST	HFGoaway.off_control
 9114:EID7014	erratum Verified Technical 4.3.1	HFWebTarget.web_path,HFWebTarget.double_slash
 9114:EID7780	erratum Verified Technical 7.2.6	HFGoaway.off_control
-9110:section-10.1.1-17#1	MUST	HFProxyExpect.due,HFProxyExpect.handled,HFProxyExpect.mapped_header,HFProxyExpectEx.handled_pair,HFIngressExpect.proxy_boundary,HFIngressExpect.content_boundary,HFIngressExpectEx.upstream_continue,HFIngressExpectEx.immediate_final
+9110:section-10.1.1-17#1	MUST	HFProxyExpect.due,HFProxyExpect.handled,HFProxyExpect.mapped_header,HFProxyExpectEx.handled_pair,HFIngressExpect.proxy_boundary,HFIngressExpect.content_boundary,HFIngressExpectEx.upstream_continue,HFIngressExpectEx.immediate_final,HFH1DuplexPolicy.streamed
 9110:section-10.1.1-19#1	MAY	HFProxyExpect.local_continue,HFProxyExpect.both_choices,HFProxyExpect.permission_only,HFIngressExpect.no_resend,HFIngressExpect.local_prompt,HFIngressExpect.relay_source,HFIngressExpectEx.proxy_local
 9110:section-5.6.1.1-1#1	MUST NOT	HFSyntax.Send,HFSyntax.SendList,HFCoreAudit.no_empty_member
 9110:section-5.6.1.2-1#1	MUST	HFSyntax.Recv,HFSyntax.recv_reads,HFCoreAudit.read_with_empty_slots,HFCoreCompletion.budgeted_members,HFCoreCompletion.split_bound

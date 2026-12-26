@@ -16,3 +16,5 @@ cd ../qpack
 python3 -B -m unittest discover -s .
 cd ../hpack
 python3 -B -m unittest discover -s .
+cd ../duplex
+python3 -B -m unittest discover -s .

@@ -61,9 +61,16 @@ Definition EndToEnd (px : proxy) (remade opts : list bytes) (n : bytes) : Prop :
 (** Where the field [n] of the forwarded message comes from.  A field the
     received Connection names is removed; if one of that name is sent, it
     is the proxy's own, made from its configuration and not from what it
-    received, and announced by its own Connection (§7.6.1). *)
+    received. Control fields must be announced in Connection (§7.6.1).
+    Transfer-Encoding used for message framing is distinct from the TE
+    control field. It is regenerated, but need not be an option. *)
 Definition Own (px : proxy) (fs' : list field) (n : bytes) : Prop :=
-  field_values n fs' = px_gen px n /\ In n (conn_options fs').
+  field_values n fs' = px_gen px n /\
+  (In n (conn_options fs') \/ (n = s_transfer_encoding /\ px_own px n = true)).
+Lemma own_enabled px fs n :
+  (forall o, In o (conn_options fs) -> px_own px o = true) ->
+  Own px fs n -> px_own px n = true.
+Proof. intros P [_ [I|[_ E]]]; auto. Qed.
 Definition Kept (fs fs' : list field) (n : bytes) : Prop :=
   field_values n fs' = field_values n fs /\ ~ In n (conn_options fs).
 
@@ -239,13 +246,13 @@ Proof.
 Qed.
 
 (** What Connection named does not get through: a field of that name is
-    the proxy's own and is announced as such.  It does not depend on the
+    the proxy's own and controls are announced as such.  It does not depend on the
     value received. *)
 Theorem named_is_own lv px q q' n : FwdReq lv px q q' -> In n (conn_options (req_fields q)) -> ~ In n remade_req ->
   field_values n (req_fields q') = [] \/ (Own px (req_fields q') n /\ px_own px n = true).
 Proof.
   intros F O R. destruct (fq_hop _ _ _ _ F) as (H1 & H2 & _). destruct (H2 n O R) as [E|E]; [left; exact E|].
-  right. split; [exact E|]. apply H1, E.
+  right. split; [exact E|]. eapply own_enabled; eauto.
 Qed.
 (** *** What follows for any proxy *)
 
@@ -386,7 +393,7 @@ Theorem named_is_own_resp lv px m r r' n : FwdResp lv px m r r' -> In n (conn_op
   field_values n (rsp_fields r') = [] \/ (Own px (rsp_fields r') n /\ px_own px n = true).
 Proof.
   intros F O R. destruct (fr_hop _ _ _ _ _ F) as (H1 & H2 & _). destruct (H2 n O R) as [E|E]; [left; exact E|].
-  right. split; [exact E|]. apply H1, E.
+  right. split; [exact E|]. eapply own_enabled; eauto.
 Qed.
 
 (** The one final response is the last, on both sides, and nothing is

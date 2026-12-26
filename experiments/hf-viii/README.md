@@ -62,3 +62,5 @@ python3 -B experiments/hf-viii/test_review.py -v
 [QPACK 双端实验](qpack/README.md)覆盖独立的动态编码、解码、分片反馈与重排。
 
 [HPACK 双端实验](hpack/README.md)复验动态表容量变化，并与 QPACK 进行逐字段转码。
+
+[双向增量实验](duplex/README.md)另以独立三方检验等待、定界、提前响应、错误后关闭及连接复用。
