@@ -46,3 +46,11 @@
 * [HFExternalChecks](../theories/HFExternalChecks.v) 的 verified_dns 直接保留 IDNA 输入、转换产物与外部 DNS 核验关系。仅当这条关系能推出原主机名上的 dns_match 时，core_check 才可接到旧的 validation_contract。部署者仍须交付信任链、标识提取和转换正确性的独立证据。
 * 对严格解码器还需 strict_decoder。decode_exact 核对多层逆序解码与编码关系的双向等价。gzip_exact 与 unrecognized 在 format 成立时排除无成员解析的输入被严格接受。兼容恢复和资源中止须单独标识。外部格式关系本身仍须验证。
 * [HFRegisteredDate.processing](../theories/HFRegisteredDate.v) 将完整民用时刻与方法登记放在同一判定中。safe 和 unknown 排除安全方法与未登记扩展的已执行例外，standard 保持标准方法的原语义，compatible_case 给出可退回年份接口的精确前提。
+
+## 逐字段时钟的接入
+
+[HFCacheReceiptDecision](../theories/HFCacheReceiptDecision.v) 的 choice 用各自 Date 的接收时间比较候选。rep_at 独立读取 Last-Modified，缺失时的 Date 回退不能成为强日期。hit 同时绑定所选条目、原本会得到的状态、请求条件的接收时刻和条件求值。single_instant 核对所有时刻相同时与原判定一致。
+
+[HFCacheReceiptGenerate](../theories/HFCacheReceiptGenerate.v) 的 generating 用保存的字段时间解释日期，并按生成时刻核对发出的条件。仅有片段时可以选择不追加标签，不能以局部内容满足合并分支的完整响应义务。[HFCacheValidateRequest](../theories/HFCacheValidateRequest.v) 的 present_list 先判字段存在，再解析标签列表。
+
+[HFCacheReceiptServe](../theories/HFCacheReceiptServe.v) 的 served 用于没有通过重新验证取得许可的直接复用。它要求相同的条目、未失效的槽位、逐字段寿命和实际输出的 Age。不能靠传入恒真的 validated 获得许可。same_clock_direct 给出可复用原接口的条件。304 更新另用 validation_result 检查接收历史。实际存储快照是否完整、应用是否使用已验证的正文和输出字段仍需用实现事件核对。见[独立复验](../experiments/hf-viii/cache/README.md)。

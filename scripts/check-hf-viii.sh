@@ -16,6 +16,7 @@ python3 -B proxy_authority.py
 python3 -B proxy_connect.py
 python3 -B server_connect.py
 cd ../cache
+python3 -B proxy_clock.py
 python3 -B -m unittest discover -s .
 cd ../handoff
 python3 -B -m unittest test_exchange

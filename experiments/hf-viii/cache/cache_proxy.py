@@ -238,20 +238,28 @@ def admission(method, path, q, status, h):
     return omit(h, private | OMIT)
 
 
+DATE_FIELDS = (b'date', b'last-modified', b'expires')
+
+
 class Entry:
-    def __init__(self, method, q, status, h, data, sent, received):
+    def __init__(self, method, q, status, h, data, sent, received, clocks=None):
         self.method, self.q, self.status = method, list(q), status
-        self.h, self.data = h, data
+        self.h, self.data, self.received = h, data, received
         self.cc = directives(h)
         self.vary = {v.lower() for v in members(values(h, b'vary'))}
         self.tag = one(h, b'etag')
-        self.lm = date(one(h, b'last-modified'), received)
-        self.date = date(one(h, b'date'), received, received)
+        # A refresh resets age timing but only replaced fields get new clocks.
+        self.clocks = {n: (clocks or {}).get(n, received) for n in DATE_FIELDS
+                       if values(h, n)}
+        self.lm = self.read(b'last-modified')
+        self.date = self.read(b'date', received)
         age = number(next(members(values(h, b'age')), None), 0)
-        self.received = received
         self.initial = max(received - self.date, age + received - sent)
         self.life = self.lifetime()
         self.start, self.total = 0, len(data)
+
+    def read(self, name, fallback=None):
+        return date(one(self.h, name), self.clocks.get(name, self.received), fallback)
 
     def lifetime(self):
         for n in (b's-maxage', b'max-age'):
@@ -259,7 +267,7 @@ class Entry:
                 args = self.cc[n]
                 return number(args[0], 0) if len(args) == 1 else 0
         if values(self.h, b'expires'):
-            return max(0, date(one(self.h, b'expires'), self.received, self.date) - self.date)
+            return max(0, self.read(b'expires', self.date) - self.date)
         return max(0, (self.date - self.lm)//10) if self.lm is not None else 0
 
     def fits(self, method, q):
@@ -323,7 +331,7 @@ class Entry:
         if not validated:
             h = omit(h, qualified(self.cc, b'no-cache') | {b'age'})
             h.append((b'age', b'%d' % self.age(now)))
-        if self.status in (200, 206):
+        if 200 <= self.status < 300 or self.status == 412:
             ims = date(one(q, b'if-modified-since'), now)
             lm = self.lm if self.lm is not None else self.date
             if (matches_client(q, self.tag) if values(q, b'if-none-match')
@@ -365,6 +373,7 @@ class Entry:
                 if stop > end:
                     self.data += e.data[end-e.start:]
                     end = stop
+                self.clocks = {**e.clocks, **self.clocks}
                 self.h = replace(e.h, omit(self.h, {b'content-range', b'content-length'}))
         self.h = omit(self.h, {b'content-range', b'content-length'})
         if self.start == 0 and end == self.total:
@@ -389,15 +398,20 @@ def targets(pool, h, now):
     return []
 
 
-def validation_request(q, e):
-    if e is None or b'*' in members(values(q, b'if-none-match'), False):
+def validation_request(method, q, e):
+    client_tags = values(q, b'if-none-match')
+    if e is None or b'*' in members(client_tags, False):
+        return q
+    # present_list distinguishes [] from [b'']. Decline a list union for
+    # fragments, but allow ordinary generated validation when absent.
+    if e.status == 206 and client_tags:
         return q
     out = list(q)
-    if e.tag and not matches_client(q, e.tag):
+    if e.tag and e.tag not in members(client_tags, False):
         out.append((b'if-none-match', e.tag))
     if e.lm is not None:
-        lm = one(e.h, b'last-modified')
-        if not values(q, b'range'):
+        lm = render(e.lm)
+        if method != b'GET' or not values(q, b'range'):
             if not values(q, b'if-modified-since'):
                 out.append((b'if-modified-since', lm))
         elif not e.tag and not values(q, b'if-unmodified-since'):
@@ -413,14 +427,16 @@ class Cache:
         updated = []
         db = self.db.get(path, [])
         for old in pool:
-            merged = replace(old.h, omit(h, OMIT | {b'content-length'}))
-            new = Entry(old.method, old.q, old.status, merged, old.data, sent, received)
+            incoming = omit(h, OMIT | {b'content-length'})
+            merged = replace(old.h, incoming)
+            clocks = {n: t for n, t in old.clocks.items() if not values(incoming, n)}
+            new = Entry(old.method, old.q, old.status, merged, old.data, sent, received, clocks)
             new.start, new.total = old.start, old.total
             updated.append(new)
             db.remove(old)
             kept = admission(old.method, path, old.q, old.status, merged)
             if kept is not None and b'no-store' not in request_cc:
-                saved = Entry(old.method, old.q, old.status, kept, old.data, sent, received)
+                saved = Entry(old.method, old.q, old.status, kept, old.data, sent, received, clocks)
                 saved.start, saved.total = old.start, old.total
                 db.append(saved)
         return updated
@@ -438,7 +454,9 @@ class Cache:
             return 504, [(b'date', render(now))], b''
 
         candidate = candidates[0] if candidates else None
-        sent_q = validation_request(q, candidate)
+        sent_q = validation_request(method, q, candidate)
+        if candidate and not candidate.fits(method, sent_q):
+            sent_q = q
         result = fetch(method, path, sent_q + [VIA], body)
         if result is None:
             for e in candidates:
@@ -451,8 +469,9 @@ class Cache:
         status, fields, data, elapsed = result
         received = now + elapsed
         h = omit(fields, OMIT)
-        if date(one(h, b'date'), received) is None:
-            h = replace(h, [(b'date', render(received))])
+        # Date the received message before using it for storage or refresh.
+        if not values(h, b'date'):
+            h.append((b'date', render(received)))
         reply = status, h + [VIA], b'' if method == b'HEAD' or status == 304 else data
         if method not in (b'GET', b'HEAD') and 200 <= status < 400:
             self.db.pop(path, None)
@@ -460,21 +479,24 @@ class Cache:
                 self.db.pop(resolve(path, loc), None)
 
         if status == 304:
-            hits = targets([e for e in pool if e.fits(method, sent_q)], h, received)
+            eligible = [e for e in reversed(self.db.get(path, [])) if e.fits(method, sent_q)]
+            hits = targets(eligible, h, received)
             changes = self.refresh(path, hits, h, now, received, cc)
             if sent_q == q or matches_client(q, one(h, b'etag')):
                 return reply
-            for new in changes:
-                if new.covers(method, q):
-                    return new.answer(method, q, received, validated=True)
+            for old, new in zip(hits, changes):
+                if old in pool and new.covers(method, q):
+                    return new.answer(method, q, now, validated=True)
             return None
 
         if method == b'HEAD' and status == 200:
             for e in pool:
                 if e.method != b'GET':
                     continue
-                if all(not values(h, n) or values(h, n) == values(e.h, n)
-                       for n in (b'etag', b'last-modified', b'content-length')):
+                lm = date(one(h, b'last-modified'), received)
+                same_lm = not values(h, b'last-modified') or (lm is not None and lm == e.lm)
+                if same_lm and all(not values(h, n) or values(h, n) == values(e.h, n)
+                                   for n in (b'etag', b'content-length')):
                     self.refresh(path, [e], h, now, received, cc)
                 else:
                     self.db[path].remove(e)
@@ -488,7 +510,7 @@ class Cache:
                 merged = admission(method, path, q, entry.status, entry.h)
                 if merged is None:
                     return reply
-                saved = Entry(method, q, entry.status, merged, entry.data, now, received)
+                saved = Entry(method, q, entry.status, merged, entry.data, now, received, entry.clocks)
                 saved.start, saved.total = entry.start, entry.total
                 entry = saved
             db = self.db.setdefault(path, [])

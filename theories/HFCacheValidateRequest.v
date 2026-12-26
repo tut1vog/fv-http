@@ -171,11 +171,30 @@ Definition union cfg trusted q db client tags :=
   forall t, In t tags -> In t client \/
     exists h, In h db /\ eligible_tag cfg trusted q h /\ stored_etag (metadata h) = Some t.
 
+(** RFC 9111 §4.3.2. An empty list parser result is also returned
+    for an absent field. Only a physically present client list can be
+    combined. Generating a cache's own validator remains separate. *)
+Definition present_list q :=
+  match field_values s_if_none_match (req_fields q) with
+  | [] => None
+  | vs => etag_list vs
+  end.
+
 Definition combined_request cfg trusted q db client forwarded :=
-  etag_list (field_values s_if_none_match (req_fields q)) = Some (Some client) /\
+  present_list q = Some (Some client) /\
   conditions_only q forwarded /\
-  exists tags, etag_list (field_values s_if_none_match (req_fields forwarded)) = Some (Some tags) /\
+  exists tags, present_list forwarded = Some (Some tags) /\
     union cfg trusted q db client tags.
+
+Theorem absent_not_combined cfg trusted q db client forwarded :
+  field_values s_if_none_match (req_fields q) = [] ->
+  ~combined_request cfg trusted q db client forwarded.
+Proof. intros N [P _]. unfold present_list in P. rewrite N in P. discriminate. Qed.
+
+Example absence_distinct :
+  etag_list [] = Some (Some []) /\
+  present_list (mkRequest s_GET [x2f] (1,1) [] [] []) = None.
+Proof. split; reflexivity. Qed.
 
 Theorem no_added_tags cfg trusted q db client : union cfg trusted q db client client.
 Proof. unfold union. auto. Qed.
