@@ -13,3 +13,9 @@
 [附录 C 测试](../theories/HFHpackEx.v) 包括四个单字段块、两组连续请求、两组容量 256 的连续响应、有无 Huffman 的对照和错误用例。附录的响应从已经同步的容量开始。拒绝错误、解码成功及字段语义合法是三个独立判断。
 
 [来源对照](../evidence/hf/hpack-links.tsv) 包含两项待更新编辑勘误。[4574](https://www.rfc-editor.org/errata/eid4574) 提醒静态表未按名称排序，按索引保留原顺序。[5094](https://www.rfc-editor.org/errata/eid5094) 提醒容量也用前缀整数，单独设 `size_bound`。两项均不更改线格式。当前尚未证明任意场景下代理映射完整，也未完成跨角色独立实现验收。
+
+## 实现上限
+
+[HFHpackLimits](../theories/HFHpackLimits.v) 对应 [RFC 7541 §7.4](https://www.rfc-editor.org/rfc/rfc7541.html#section-7.4)。部署接收器的 accepts 要求四种整数均给出有限的值上限与编码长度上限，名称和值分别限制字符串长度。arbitrary 只用于数学判断及测试。accepted_literal 核对实际消耗的字符串字节数，state_bound 给出表项个数上界。实现应在累加和分配前检查限制，规约中的任意精度 N 运算不保证实现的内存消耗。
+
+may_use 和 conceal 是可选的发送策略。前者按动态表条目的来源限制跨域引用，后者为选中的敏感字段使用 Never。使用者需要将来源列表随插入和逐出同步维护。协议接收方无须假设发送方选择了这样的策略。[跨协议保留](hf-translation.md#不可索引标记)另有强制条件。

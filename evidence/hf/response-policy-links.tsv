@@ -1,0 +1,214 @@
+source	kind	declarations
+9110:section-13	section	HFConditional.Prec,HFProcessing.Processing,HFResponsePolicy.schedule
+9110:section-13.1	section	HFConditional.Names,HFConditional.DateIs,HFConditional.RangeOpen,HFResponsePolicy.tag_condition,HFResponsePolicy.wildcard_separate
+9110:section-13.1.1	section	HFConditional.IM_true,HFProcessing.im_false_not_performed
+9110:section-13.1.1-2#1	MUST	HFConditional.StrongEq,HFConditional.strong_cmp_spec,HFConditional.IM_true
+9110:section-13.1.1-7#1	MUST	HFConditional.Prec,HFConditional.v1
+9110:section-13.1.1-10#1	MUST NOT	HFProcessing.im_false_not_performed,HFExchange.if_match_protects
+9110:section-13.1.1-10#2	MAY	HFProcessing.allowed_412,HFProcessing.recommended_not_unique
+9110:section-13.1.1-10#3	MAY	HFProcessing.allowed_already,HFResponsePolicyEx.already_applied
+9110:section-13.1.1-12#1	MAY	HFPartial.may_prefer_412
+9110:section-13.1.1-13#1	MAY	HFConditional.hf_conds_im,HFConditional.cache_role_not_origin
+9110:section-13.1.2	section	HFConditional.INM_false,HFProcessing.inm_false_only_304
+9110:section-13.1.2-2#1	MUST	HFConditional.WeakEq,HFConditional.weak_cmp_spec,HFConditional.INM_false
+9110:section-13.1.2-6#1	SHOULD	HFPartial.Revalidates,HFPartial.revalidates_all
+9110:section-13.1.2-8#1	MUST	HFConditional.Prec,HFConditional.v3
+9110:section-13.1.2-11#1	MUST NOT	HFExchange.if_none_match_protects,HFResponsePolicy.no_work_on_failure
+9110:section-13.1.2-11#2	MUST	HFConditional.Prec,HFProcessing.inm_false_only_304,HFProcessing.allowed_412
+9110:section-13.1.3	section	HFConditional.IMS_applies,HFConditional.ims_cases
+9110:section-13.1.3-5#1	MUST	HFConditional.v3,HFConditional.Prec
+9110:section-13.1.3-6#1	MUST	HFConditional.DateIs,HFConditional.IMS_applies,HFConditional.date_field_spec
+9110:section-13.1.3-7#1	MUST	HFConditional.IMS_applies,HFConditional.ims_cases
+9110:section-13.1.3-8#1	MUST	HFResponsePolicy.since_at_origin
+9110:section-13.1.3-12#1	SHOULD	HFConditional.Prec,HFConditional.ims_cases
+9110:section-13.1.3-15#1	SHOULD NOT	HFConditional.prec_should_iff,HFConditional.v4,HFConditional.prec_must_char
+9110:section-13.1.3-15#2	SHOULD	HFConditional.ims_cases,HFProcessing.allowed_304
+9110:section-13.1.4	section	HFConditional.IUS_applies,HFConditional.ius_cases
+9110:section-13.1.4-5#1	MUST	HFConditional.Prec,HFConditional.v1
+9110:section-13.1.4-6#1	MUST	HFConditional.DateIs,HFConditional.date_field_spec
+9110:section-13.1.4-7#1	MUST	HFConditional.IUS_applies,HFConditional.ius_cases
+9110:section-13.1.4-8#1	MUST	HFResponsePolicy.until_at_origin
+9110:section-13.1.4-10#1	MUST	HFConditional.Prec,HFConditional.v2
+9110:section-13.1.4-13#1	MUST NOT	HFConditional.ius_cases,HFResponsePolicy.no_work_on_failure
+9110:section-13.1.4-13#2	MAY	HFConditional.Prec,HFProcessing.allowed_412
+9110:section-13.1.4-13#3	MAY	HFConditional.Prec,HFProcessing.allowed_already
+9110:section-13.1.4-15#1	MAY	HFPartial.may_prefer_412
+9110:section-13.1.4-16#1	MAY	HFConditional.hf_conds_ius,HFConditional.cache_role_not_origin
+9110:section-13.1.5	section	HFConditional.IR_true,HFPartial.IfRangeOk,HFResponsePolicy.if_range_sender
+9110:section-13.1.5-6#1	MUST NOT	HFPartial.IfRangeOk,HFPartial.range_ask_ok
+9110:section-13.1.5-6#2	MUST	HFResponsePolicy.ignore_if_range,HFConditional.RangeOpen
+9110:section-13.1.5-6#3	MUST	HFResponsePolicy.ignore_if_range,HFProcessing.RangeGate
+9110:section-13.1.5-7#1	MUST NOT	HFPartial.IfRangeOk,HFResponsePolicy.no_weak
+9110:section-13.1.5-7#2	MUST NOT	HFPartial.IfRangeOk,HFPartial.if_range_line
+9110:section-13.1.5-8#1	MUST	HFConditional.Prec,HFConditional.IR_true,HFConditional.step5_spec
+9110:section-13.1.5-13#1	MUST	HFResponsePolicy.failed_if_range,HFProcessing.RangeGate
+9110:section-13.1.5-13#2	SHOULD	HFProcessing.MayIgnore,HFProcessing.exec_recommended
+9110:section-13.2	section	HFConditional.Prec,HFResponsePolicy.schedule
+9110:section-13.2.1	section	HFConditional.Admit,HFResponsePolicy.schedule,HFResponsePolicy.scheduled
+9110:section-13.2.1-1#1	MUST	HFResponsePolicy.schedule,HFResponsePolicy.evaluation_basis
+9110:section-13.2.1-1#2	MUST	HFResponsePolicy.early,HFProcessing.early_answer_wins,HFResponsePolicyEx.early_error
+9110:section-13.2.1-2#1	MUST NOT	HFProcessing.relay_never_evaluates,HFResponsePolicy.evaluation_basis,HFConditional.admit_role
+9110:section-13.2.1-2#2	MUST	HFProcessing.FwdKeeps,HFProxy.fwd_keeps_conditions
+9110:section-13.2.1-2#3	MUST	HFConditional.Admit,HFConditional.admit_not_connect,HFContext.selects
+9110:section-13.2.2	section	HFConditional.Prec,HFConditional.prec_total
+9110:section-13.2.2-2#1	MUST	HFConditional.Prec,HFConditional.prec_should_eval,HFResponsePolicy.evaluation_basis
+9110:section-14	section	HFProcessing.Processing,HFPartial.RangeAsk
+9110:section-14-2#1	OPTIONAL	HFProcessing.RangeGate,HFProcessing.allowed_not_unique
+9110:section-14.1	section	HFResponsePolicyRange.range_unit,HFResponsePolicyRange.specifier
+9110:section-14.1.1	section	HFResponsePolicyRange.syntax,HFResponsePolicyRange.member,HFResponsePolicyRange.all_defined,HFResponsePolicyRange.satisfiable_by
+9110:section-14.1.2	section	HFResponsePolicyRange.byte_syntax,HFProcessing.SpecSat,HFProcessing.SelByte,HFProcessing.resolve_bytes,HFResponsePolicyEx.positive_suffix_zero_length
+9110:section-14.1.2-13#1	MUST	HFResponsePolicyRange.exact_position,HFResponsePolicyRange.no_wrap,HFResponsePolicyEx.position_over_64_bits
+9110:section-14.2	section	HFProcessing.Reading,HFProcessing.RangeGate,HFProcessing.Refusable,HFProcessing.Processing
+9110:section-14.2-3#1	MAY	HFProcessing.allowed_not_unique,HFProcessing.MayIgnore
+9110:section-14.2-4#1	MUST	HFConditional.RangeOpen,HFProcessing.RangeGate
+9110:section-14.2-5#1	MUST	HFProcessing.unknown_unit_ignored
+9110:section-14.2-5#2	MAY	HFProcessing.FwdKeeps
+9110:section-14.2-6#1	MAY	HFProcessing.excessive,HFProcessing.MayIgnore,HFProcessing.Refusable,HFProcessing.reject_only_invalid
+9110:section-14.2-6#2	SHOULD NOT	HFPartial.RangeAsk,HFPartial.wasteful,HFPartial.plan
+9110:section-14.2-7#1	MAY	HFProcessing.MayIgnore
+9110:section-14.2-8#1	SHOULD	HFPartial.RangeAsk,HFPartial.range_ask_ok
+9110:section-14.2-11#1	SHOULD	HFProcessing.RecommendedProcessing,HFProcessing.allowed_206,HFProcessing.exec_recommended
+9110:section-14.2-13#1	SHOULD	HFProcessing.Refusable,HFProcessing.allowed_416,HFProcessing.exec_recommended
+9110:section-14.3	section	HFResponsePolicyRange.unit_advertisement,HFResponsePolicyRange.ask,HFResponsePolicyRange.read_reply
+9110:section-14.3-6#1	MAY	HFResponsePolicyRange.optional_advice
+9110:section-14.3-7#1	MUST NOT	HFResponsePolicyRange.no_promise,HFPartial.Learns,HFResponsePolicyEx.advice_only
+9110:section-14.3-8#1	MAY	HFResponsePolicyRange.none_allowed
+9110:section-14.3-11#1	MAY	HFResponsePolicyRange.trailer_allowed,HFTrailer.std_permitted
+9110:section-14.4	section	HFMultipart.RangeText,HFResponsePolicyRange.on_content
+9110:section-14.4-3#1	MUST NOT	HFResponsePolicyRange.unknown_unit,HFResponsePolicyRange.on_content
+9110:section-14.4-3#2	SHOULD	HFResponsePolicyRange.unknown_unit,HFResponsePolicyEx.unrecognized
+9110:section-14.4-4#1	MUST	HFResponsePolicyRange.non_put_ignored,HFMethod.put_kind
+9110:section-14.4-5#1	SHOULD	HFResponsePolicyRange.complete_size,HFMultipart.RangeField
+9110:section-14.4-10#1	MUST NOT	HFResponsePolicyRange.invalid_range,HFResponsePolicyEx.reversed
+9110:section-14.4-11#1	SHOULD	HFProcessing.Gen416,HFProcessing.allowed_416
+9110:section-14.5	section	HFMethod.PutAsks,HFMethod.patched,HFMethod.place_of,HFResponsePolicyRange.put_policy
+9110:section-14.5-2#1	SHOULD	HFResponsePolicyRange.partial_unsupported
+9110:section-14.6	section	HFMultipart.ByteRanges,HFResponsePolicyRange.multipart_ranges,HFResponsePolicyRange.mime_encoding,HFResponsePolicyRange.inspect_all
+9110:section-15	section	HFStatus.sclass_of,HFStatus.interpret,HFResponsePolicyStatus.handle
+9110:section-15-4#1	MUST	HFStatus.interpret_class,HFResponsePolicyStatus.unrecognized
+9110:section-15-6#1	SHOULD	HFResponsePolicyStatus.invalid_response,HFResponsePolicyEx.unknown_status
+9110:section-15.1	section	HFStatus.standard_status,HFStatus.heur_standard,HFResponsePolicyStatus.registration
+9110:section-15.2	section	HFStatus.InterimOk,HFStatus.Replies,HFResponsePolicyStatus.report
+9110:section-15.2-1#1	MUST NOT	HFResponsePolicyStatus.no_interim_10,HFProxy.interim_none_to_10
+9110:section-15.2-3#1	MUST	HFReceive.Sees,HFReceive.direct_sees,HFStatus.Replies
+9110:section-15.2-3#2	MAY	HFResponsePolicyStatus.report,HFResponsePolicyStatus.retain_final,HFResponsePolicyEx.informational_choice
+9110:section-15.2-4#1	MUST	HFProxy.FwdAll,HFProxy.interim_all_forwarded
+9110:section-15.2.1	section	HFProxy.expects,HFProxy.proxy_asked
+9110:section-15.2.2	section	HFStatus.mode_after,HFStatus.InterimOk
+9110:section-15.2.2-1#1	MUST	HFResponsePolicyStatus.upgrade_names
+9110:section-15.3	section	HFMethod.Effect,HFMethod.success_done
+9110:section-15.3.1	section	HFMethod.get_200,HFMethod.head_like_get,HFResponsePolicyStatus.validators
+9110:section-15.3.1-5#1	SHOULD	HFResponsePolicyStatus.validators_sent,HFResponsePolicyStatus.validators
+9110:section-15.3.2	section	HFMethod.CreatedBy,HFAgent.Tells
+9110:section-15.3.3	section	HFMethod.accepted_not_completed,HFMethod.accepted_may_have_begun
+9110:section-15.3.4	section	HFResponsePolicyStatus.transformation,HFProxy.FwdResp
+9110:section-15.3.5	section	HFResponsePolicyStatus.no_payload,HFStatus.Framed,HFMethod.put_success
+9110:section-15.3.6	section	HFResponsePolicyStatus.reset_empty,HFStatus.Framed
+9110:section-15.3.6-3#1	MUST NOT	HFResponsePolicyStatus.reset_empty
+9110:section-15.3.7	section	HFProcessing.Gen206,HFReceive.Holds206
+9110:section-15.3.7-3#1	MUST	HFReceive.gen206_read,HFPartial.Learns,HFReceive.holds_one
+9110:section-15.3.7-4#1	MUST	HFProcessing.Gen206,HFProcessing.SameFields
+9110:section-15.3.7-6#1	SHOULD NOT	HFProcessing.Gen206,HFResponsePolicyStatus.metadata206
+9110:section-15.3.7-6#2	MUST	HFProcessing.Gen206,HFResponsePolicyStatus.metadata206
+9110:section-15.3.7.1	section	HFProcessing.Gen206,HFMultipart.RangeField
+9110:section-15.3.7.1-1#1	MUST	HFProcessing.Gen206,HFMultipart.range_field_read
+9110:section-15.3.7.2	section	HFProcessing.Gen206,HFMultipart.PartFor,HFResponsePolicyRange.multipart_ranges
+9110:section-15.3.7.2-1#1	MUST	HFProcessing.Gen206,HFMultipart.ByteRanges
+9110:section-15.3.7.2-1#2	MUST NOT	HFProcessing.Gen206,HFReceive.legal_read
+9110:section-15.3.7.2-2#1	MUST	HFMultipart.PartFor,HFMultipart.RangeField
+9110:section-15.3.7.2-2#2	SHOULD	HFMultipart.PartFor
+9110:section-15.3.7.2-4#1	MAY	HFProcessing.PartOK,HFProcessing.Requested
+9110:section-15.3.7.2-5#1	MUST NOT	HFProcessing.Gen206
+9110:section-15.3.7.2-5#2	MAY	HFProcessing.Gen206,HFMultipart.multi_one
+9110:section-15.3.7.2-5#3	MUST NOT	HFPartial.RangeAsk,HFPartial.range_ask_ok
+9110:section-15.3.7.2-6#1	SHOULD	HFProcessing.OrderOK,HFProcessing.Gen206
+9110:section-15.3.7.2-6#2	MUST	HFReceive.PartOf,HFReceive.Holds206,HFReceive.legal_read
+9110:section-15.4	section	HFStatus.RedirectOk,HFAgent.Redirects,HFAgent.Intervenes
+9110:section-15.4-4#1	MAY	HFAgent.Redirects,HFAgent.redirect_req_ok
+9110:section-15.4-5#1	SHOULD	HFAgent.Redirects,HFAgent.redirect_req,HFAccess.redirect_creds
+9110:section-15.4-7#1	SHOULD	HFAgent.Intervenes,HFAgent.visited_intervenes,HFAgent.limit_intervenes
+9110:section-15.4.1	section	HFStatus.RedirectOk,HFResponsePolicyStatus.alternatives,HFAgent.MayChoose
+9110:section-15.4.1-2#1	SHOULD	HFStatus.RedirectOk,HFStatus.OneLocation
+9110:section-15.4.1-2#2	MAY	HFAgent.Redirects
+9110:section-15.4.1-3#1	SHOULD	HFResponsePolicyStatus.alternatives,HFResponsePolicyStatus.choices_present
+9110:section-15.4.1-3#2	MAY	HFAgent.MayChoose
+9110:section-15.4.2	section	HFStatus.RedirectOk,HFStatus.MethodFollows
+9110:section-15.4.2-2#1	SHOULD	HFStatus.RedirectOk,HFStatus.OneLocation
+9110:section-15.4.2-2#2	MAY	HFAgent.Redirects,HFAgent.redirect_req
+9110:section-15.4.2-3.1#1	MAY	HFStatus.MethodFollows,HFStatus.follow_changes_post
+9110:section-15.4.3	section	HFStatus.RedirectOk,HFStatus.MethodFollows
+9110:section-15.4.3-2#1	SHOULD	HFStatus.RedirectOk,HFStatus.OneLocation
+9110:section-15.4.3-2#2	MAY	HFAgent.Redirects,HFAgent.redirect_req
+9110:section-15.4.3-3.1#1	MAY	HFStatus.MethodFollows,HFStatus.follow_changes_post
+9110:section-15.4.4	section	HFStatus.RedirectOk,HFAgent.see_other_retrieves
+9110:section-15.4.5	section	HFProcessing.Gen304,HFResponsePolicyStatus.metadata304,HFResponsePolicyStatus.forward304
+9110:section-15.4.5-2#1	MUST	HFProcessing.Gen304,HFProcessing.SameFields
+9110:section-15.4.5-4#1	SHOULD NOT	HFResponsePolicyStatus.metadata304,HFProcessing.Gen304
+9110:section-15.4.5-5#1	SHOULD	HFResponsePolicyStatus.client_not_modified,HFResponsePolicyStatus.forward304
+9110:section-15.4.6	section	HFResponsePolicyStatus.registration,HFStatus.RedirectOk
+9110:section-15.4.7	section	HFResponsePolicyStatus.registration,HFStatus.RedirectOk
+9110:section-15.4.8	section	HFStatus.RedirectOk,HFStatus.follow_keeps_method
+9110:section-15.4.8-1#1	MUST NOT	HFStatus.follow_keeps_method,HFAgent.redirects_follow
+9110:section-15.4.8-2#1	SHOULD	HFStatus.RedirectOk,HFStatus.OneLocation
+9110:section-15.4.8-2#2	MAY	HFAgent.Redirects,HFAgent.redirect_req
+9110:section-15.4.9	section	HFStatus.RedirectOk,HFStatus.follow_keeps_method
+9110:section-15.4.9-2#1	SHOULD	HFStatus.RedirectOk,HFStatus.OneLocation
+9110:section-15.4.9-2#2	MAY	HFAgent.Redirects,HFAgent.redirect_req
+9110:section-15.5	section	HFStatus.ErrorOk,HFStatus.situations,HFAgent.Explains,HFAgent.ReactOk
+9110:section-15.5-1#1	SHOULD	HFAgent.Explains,HFAgent.explains_explained
+9110:section-15.5-1#2	SHOULD	HFAgent.ReactOk,HFAgent.episode_all_shown
+9110:section-15.5.1	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.5.2	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFStatus.ErrorFields,HFAgent.Recovers,HFAgent.ReactOk
+9110:section-15.5.2-1#1	MUST	HFStatus.ErrorFields,HFAccess.Challenged
+9110:section-15.5.2-2#1	MAY	HFAgent.Recovers,HFAccess.Answered
+9110:section-15.5.2-2#2	SHOULD	HFAgent.ReactOk,HFAgent.challenged_again
+9110:section-15.5.3	section	HFResponsePolicyStatus.registration
+9110:section-15.5.4	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.forbidden_not_again,HFAgent.Recovers
+9110:section-15.5.4-2#1	SHOULD NOT	HFAgent.forbidden_not_again
+9110:section-15.5.4-2#2	MAY	HFAgent.Recovers
+9110:section-15.5.4-3#1	MAY	HFStatus.Holds,HFAccess.auth_forbidden
+9110:section-15.5.5	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.5.6	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFStatus.ErrorFields
+9110:section-15.5.6-1#1	MUST	HFStatus.ErrorFields,HFResponseFields.allow_405
+9110:section-15.5.7	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFResponsePolicyStatus.alternatives,HFAgent.MayChoose
+9110:section-15.5.7-2#1	SHOULD	HFResponsePolicyStatus.alternatives,HFAgent.Tells
+9110:section-15.5.7-2#2	MAY	HFAgent.MayChoose
+9110:section-15.5.8	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFStatus.ErrorFields,HFAgent.Recovers
+9110:section-15.5.8-1#1	MUST	HFStatus.ErrorFields,HFAccess.Challenged
+9110:section-15.5.8-1#2	MAY	HFAgent.Recovers,HFAgent.proxy_auth_keeps
+9110:section-15.5.9	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.Recovers
+9110:section-15.5.9-2#1	MAY	HFAgent.Recovers
+9110:section-15.5.10	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.Tells
+9110:section-15.5.10-1#1	SHOULD	HFAgent.Tells,HFAgent.Owes
+9110:section-15.5.11	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.5.12	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.Recovers
+9110:section-15.5.12-1#1	MAY	HFAgent.Recovers
+9110:section-15.5.13	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFProcessing.allowed_412
+9110:section-15.5.14	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFResponsePolicyStatus.stream_reset,HFResponsePolicyStatus.no_stream_reset,HFResponsePolicyStatus.after_retry,HFAgent.Recovers
+9110:section-15.5.14-1#1	MAY	HFResponsePolicyStatus.stream_reset,HFResponsePolicyStatus.oversized
+9110:section-15.5.14-1#2	MAY	HFResponsePolicyStatus.no_stream_reset,HFResponsePolicyStatus.oversized
+9110:section-15.5.14-2#1	SHOULD	HFResponsePolicyStatus.after_retry,HFResponseFields.retry_413
+9110:section-15.5.14-2#2	MAY	HFAgent.Recovers,HFResponseFields.Waited
+9110:section-15.5.15	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.5.16	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFNegotiated.Refuses415
+9110:section-15.5.17	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFProcessing.Gen416
+9110:section-15.5.17-3#1	SHOULD	HFProcessing.Gen416,HFProcessing.allowed_416
+9110:section-15.5.18	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.retry_417
+9110:section-15.5.19	section	HFResponsePolicyStatus.registration
+9110:section-15.5.20	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.misdirected_any,HFResponsePolicyStatus.misdirected_not_proxy
+9110:section-15.5.20-2#1	MAY	HFAgent.misdirected_any
+9110:section-15.5.20-3#1	MUST NOT	HFResponsePolicyStatus.misdirected_not_proxy,HFResponsePolicyEx.proxy_rejected
+9110:section-15.5.21	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.5.22	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFStatus.ErrorFields
+9110:section-15.5.22-1#1	MUST	HFStatus.ErrorFields,HFStatus.Required
+9110:section-15.6	section	HFStatus.ErrorOk,HFStatus.situations,HFAgent.Explains,HFAgent.ReactOk
+9110:section-15.6-1#1	SHOULD	HFAgent.Explains,HFAgent.explains_explained
+9110:section-15.6-1#2	SHOULD	HFAgent.ReactOk,HFAgent.episode_all_shown
+9110:section-15.6.1	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.6.2	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.6.3	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.6.4	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFResponsePolicyStatus.overloaded_optional
+9110:section-15.6.4-1#1	MAY	HFResponsePolicyStatus.overloaded_optional,HFResponseFields.RetryOk
+9110:section-15.6.5	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk
+9110:section-15.6.6	section	HFStatus.situation_of,HFStatus.Holds,HFStatus.ErrorOk,HFAgent.Owes
+9110:section-15.6.6-1#1	SHOULD	HFAgent.Owes,HFAgent.Tells,HFAgent.tells_content

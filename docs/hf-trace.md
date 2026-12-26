@@ -14,7 +14,7 @@
 
 ### 按来源检查
 
-`python3 scripts/hf-trace.py --report` 分列关键词、勘误和各节的映射数与总数。`--pending` 按原文顺序列出待复核位置。41 个单列位置包括出版信息、目录、作者、致谢、索引、纯要求用语说明及 7541 参考文献。分类仅适用于明列的节，不能隐藏其中的任何关键词或勘误。位置总计仍包括这 41 节。断言 `--require erratum` 已接入 HF 回归。可叠加 `--require keyword` 或 `--require section`。这些检查不评价声明是否充分，也不免除逐节阅读。
+`python3 scripts/hf-trace.py --report` 分列关键词、勘误和各节的映射数与总数。`--pending` 按原文顺序列出待复核位置。41 个单列位置包括出版信息、目录、作者、致谢、索引、纯要求用语说明及 7541 参考文献。分类仅适用于明列的节，不能隐藏其中的任何关键词或勘误。位置总计仍包括这 41 节。HF 回归要求全部 1305 个关键词与 36 个勘误均有声明映射，使用 `--require erratum --require keyword`。另可用 `--require section` 检查各节。这些检查不评价声明是否充分，也不免除逐节阅读。
 
 [通用合规与勘误](hf-conformance.md)说明已核准更正及保留原规则的理由。各协议补充入口见 [HTTP/1.1](hf-h1-coverage.md)、[HTTP/2](hf-h2-envelope.md)、[HTTP/3](hf-h3-session.md) 和[缓存策略](hf-cache-policy.md)。
 
@@ -33,6 +33,10 @@ python3 scripts/hf-trace.py --sources "$sources"
 ```
 
 ## 已接入的语义与前提
+
+### 消息语义
+
+[字段与表示](hf-field-policy.md)、[请求与协商](hf-request-policy.md)、[条件、范围与响应](hf-response-policy.md)分别补充 RFC 9110 §§5–8、9–12 和 13–15。映射覆盖只定位对应声明。例如旧日期接口仅有年份，处理 50 年的临界值须使用 HFFieldPolicyDate.ReadDate 的完整时间输入。
 
 ### 缓存
 

@@ -253,6 +253,8 @@
 | `theories/HFConformance.v`、`theories/HFRegistry.v`、`theories/HFErrata.v` | [通用合规与勘误](hf-conformance.md) |
 | `theories/HFH1Coverage*.v`、`theories/HFH3Session*.v` | [HTTP/1.1](hf-h1-coverage.md)和[HTTP/3 会话](hf-h3-session.md) |
 | `theories/HFCachePolicy*.v` | [缓存策略](hf-cache-policy.md) |
+| `theories/HFFieldPolicy*.v`、`theories/HFRequestPolicy*.v`、`theories/HFResponsePolicy*.v` | [字段](hf-field-policy.md)、[请求](hf-request-policy.md)和[响应](hf-response-policy.md) |
+| `theories/HFH3Transition*.v` | [HTTP/3 转换](hf-h3-transition.md) |
 | `theories/HFCacheAge*.v`、`docs/hf-cache-age.md` | [缓存年龄与新鲜度](hf-cache-age.md) |
 | `theories/HFInterleave.v` | HTTP/1.1 中间节点两条持久连接的交错与来源追溯（[HF-III-H2](hf-iii-h2-v1.md)） |
 | `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |

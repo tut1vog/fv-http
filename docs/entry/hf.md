@@ -79,6 +79,7 @@
 - **HF 版本转换。** [请求目标、字段和消息内容](hf-translation.md)连接三个版本的消息约束。另见[直接 CONNECT](hf-iii-h2-v1.md#103-不经过上游-http-的-connect)和[缓存年龄](hf-cache-age.md)。
 - **HF 字段压缩、连接与缓存。** [HPACK](hf-hpack.md) 和 [QPACK](hf-qpack.md) 处理字段块。另见 HTTP/2 的[流状态](hf-h2-state.md)与[帧约束](hf-h2-envelope.md)、[缓存再验证](hf-cache-validate.md)。
 - **HF 通用合规。** [发送与接收、扩展登记和勘误](hf-conformance.md)连接到 [HTTP/1.1](hf-h1-coverage.md)、[HTTP/3 会话](hf-h3-session.md)与[缓存策略](hf-cache-policy.md)。
+- **HF 消息语义。** 对照[字段](hf-field-policy.md)、[请求](hf-request-policy.md)、[响应](hf-response-policy.md)、[跨协议响应顺序](hf-translation.md#多路响应回到同一-http11-连接)与[HTTP/3 转换](hf-h3-transition.md)。
 - **HF 来源核对。** [七份 RFC 的位置索引和勘误](hf-trace.md)连接到缓存存储、HTTP/2 与 HTTP/3 请求目标、HTTP/3 GOAWAY 的部分形式化声明。索引不能替代逐项语义审查及独立实现验证。
 - **HTTP/1.1 消息起点与协议切换。** `HFPositions.every_request` 和 `HFPositions.every_response` 从运行证据定位转发消息。`HFCut.client_boundary` 在保留无主输入等条件下给出客户端的切换位置。`HFTunnelLink.through` 把逐跳切换边界与隧道盲转发相接。见[第 8 节](hf-iii-h2-v1.md#8-消息定位与切换)。
 

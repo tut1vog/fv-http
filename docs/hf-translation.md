@@ -29,6 +29,18 @@ h2_as_h3 和 h2_reply_as_h3 要求目标端通过字段及尾字段检查。原�
 
 [HFTranslateEx](../theories/HFTranslateEx.v) 中 direct_route 连接 HTTPS 目标、HTTP/2 控制字段和 HTTP/1.1 解析。to_three 与 back_to_two 分别核对两个方向，h1_answer 将相同的内容重新序列化为 HTTP/1.1，严格解析时任意后继字节都原样保留。其余例子覆盖查询、OPTIONS、逐跳删除与同值重复长度。各例均为消息投影，未证明三条具有同时序和路由配置的完整连接端到端等价。
 
+## 多路响应回到同一 HTTP/1.1 连接
+
+[HFTranslateQueue](../theories/HFTranslateQueue.v) 对应 [RFC 9112 §9.2](https://www.rfc-editor.org/rfc/rfc9112.html#section-9.2)。队列依下游请求顺序登记，每项分别绑定方法和由协议、连接代次及流号组成的键。bind 表示分配，不决定上游请求的实际发送顺序。arrive 可按任意顺序记录已完成的上游结果。release 只消耗队首。失败后可以停在未完成状态，产生本地响应则另需错误策略，不能跳过失败项而用下一个结果顶替。
+
+* unique_channels 和 one_result 分别证明流不会被跨请求复用以及每条流至多有一个终局记录。provenance 对输出逐项给出同一键的失败和本地决策，或通过 HTTP/2 或 HTTP/3 消息判断的原始状态码与内容。
+* ordered_read 证明完整串行化的响应可以按各自的方法逐条解析，任意后缀均保留。[两个请求的见证](../theories/HFTranslateQueueEx.v)中 HTTP/3 流 0 的 xy 先到，HTTP/2 流 1 的 ab 后到。前一时刻不能交付队首。两者均到达后，下游依次读到 ab 和 xy。
+* 此投影只约束身份转发的普通、可持续定界的最终响应。terminal 需要外部运行提供流与结果的关联。它没有把上游所有帧、重试、本地响应策略和下游全部请求的目标校验封装成一次连接运行。
+
+## 不可索引标记
+
+[HFTranslateMarks](../theories/HFTranslateMarks.v) 在过滤逐跳字段并转为小写时保留每次出现的独立标记。covers 要求保留部分逐项对应，不能用空映射略过保密义务。same_projection 与 complete 核对字段投影，to_hpack 与 to_qpack 核对目的端的编码形式，can_copy 给出全字面量 QPACK 的可行构造。即使名称和值完全相同，把两个出现位置的标记交换也可能违规。此处只处理一对一复制。合并、拆分和重新生成的字段还须单独检查。
+
 ## 尚待组合
 
-多路到单路的调度、字段分组合并的逐字段许可、错误和中止的跨版本传播、流式长度核对、CONNECT 隧道及压缩状态仍需同一运行上的组合证明。仅凭其中任一定理不能判定整个转换合规。
+仍需把字段分组许可、错误和中止、流式长度核对、隧道、压缩状态及各跳生命周期绑定到同一运行。仅凭其中任一定理不能判定整个转换合规。

@@ -40,7 +40,7 @@ class Trace(unittest.TestCase):
             (base / "sources.sha256").write_text(digest + "  inventory.tsv\n")
             with patch.dict(validate.__globals__, BASE=base):
                 links.write_text(header)
-                validate(require=["erratum"])
+                validate(require=["erratum", "section"])
                 with self.assertRaisesRegex(ValueError, "required mappings missing"):
                     validate(require=["keyword"])
                 self.assertTrue(TRACE["editorial"]("9111:section-appendix.c"))
