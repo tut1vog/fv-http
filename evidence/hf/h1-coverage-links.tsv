@@ -46,14 +46,14 @@ source	kind	declarations
 9112:section-5.2-6#1	MUST	HFH1CoverageSyntax.mandatory_replace
 9112:section-6.1-4#1	MUST	HFDecode.chunks_decode,HFOctets.ReadsAs
 9112:section-6.1-4#2	MUST NOT	HFSend.once,HFSend.ReqFraming,HFSend.RspFraming
-9112:section-6.1-4#3	MUST	HFH1CoverageTransfer.req_last
+9112:section-6.1-4#3	MUST	HFH1CoverageTransfer.req_last,HFClientStream.capable
 9112:section-6.1-4#4	MUST	HFH1CoverageTransfer.rsp_last,HFOctets.rsp_kind_reads,HFH1TransferEnd.chunk_or_close,HFH1TransferEnd.terminated
 9112:section-6.1-8#1	MAY	HFH1CoverageTransfer.Recode
 9112:section-6.1-9#1	MAY	HFH1CoverageTransfer.MetadataCoding,HFH1TransferEnd.metadata_transfer,HFH1TransferEnd.no_metadata_body,HFH1TransferEnd.like_get
 9112:section-6.1-10#1	MUST NOT	HFSend.RspFraming
 9112:section-6.1-10#2	MUST NOT	HFSend.RspFraming
 9112:section-6.1-11#1	SHOULD	HFH1CoverageTransfer.UnknownCoding,HFH1TransferEnd.unfamiliar,HFH1TransferEnd.unsupported
-9112:section-6.1-13#1	MUST NOT	HFH1CoverageTransfer.req_last
+9112:section-6.1-13#1	MUST NOT	HFH1CoverageTransfer.req_last,HFClientStream.capable,HFClientStream.chunked_client
 9112:section-6.1-13#2	MUST NOT	HFSend.RspFraming
 9112:section-6.1-15#1	MAY	HFH1CoverageTransfer.MixedRequest,HFH1CoverageTransfer.te_first,HFServerRead.Suspect
 9112:section-6.1-15#2	MUST	HFH1CoverageTransfer.MixedRequest,HFServerRead.suspect_closes

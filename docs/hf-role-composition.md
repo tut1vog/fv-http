@@ -9,6 +9,8 @@
 3. [关闭复核](hf-h1-close-audit.md)提供具体状态机上的可执行步骤。[生命周期](../theories/HFH1Lifetime.v)对完成的连接另加约束。客户端观察到关闭信号即停止发送请求，读完对应响应后关闭。服务端发完相应响应后启动关闭。传输已经丢失时进入恢复路径。仅证明存在一条会关闭的执行不足以核验所有调度。
 4. 连接池的 `linked` 同时核对标识与运行状态。新建、复用、单步推进和退出分别用 `acquired`、`linked_step` 和 `disconnected`。调用方必须保留实际请求位置，恢复时检查未完成位置和重试资格。报告失败是一项可行结果，规约没有承诺重连成功。
 
+5. [客户端流式发送](../theories/HFClientStream.v)的 `fixed` 分离旧的定长序列化限制和请求角色条件。`outgoing` 在 HTTP/1.1 上复用角色条件和分帧规则，`plan` 给出可交给 Expect 状态机的分段，`exchange` 保留等待、释放与超时约束。分块必须已知下一跳支持，长度已知时使用单一分块编码偏离推荐路径。该定义只解决发送与等待的组合，尾部许可、其他传输编码及字段级约束仍须另查。
+
 ## HTTP/2 与 HTTP/3
 
 - HTTP/2 从[建连](hf-h2-start-completion.md)进入[帧与设置](hf-h2-frame-completion.md)，再检查[状态副作用](hf-h2-effects.md)与[消息](hf-h2-message-completion.md)。两端各自维持方向状态。

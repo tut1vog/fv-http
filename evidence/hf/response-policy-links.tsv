@@ -90,7 +90,7 @@ source	kind	declarations
 9110:section-15.1	section	HFStatus.standard_status,HFStatus.heur_standard,HFResponsePolicyStatus.registration,HFEndAudit.local_phrase,HFEndAudit.interpret_line
 9110:section-15.2	section	HFStatus.InterimOk,HFStatus.Replies,HFResponsePolicyStatus.report
 9110:section-15.2-1#1	MUST NOT	HFResponsePolicyStatus.no_interim_10,HFProxy.interim_none_to_10
-9110:section-15.2-3#1	MUST	HFReceive.Sees,HFReceive.direct_sees,HFStatus.Replies,HFEndCompletion.consume_interim,HFEndCompletion.final_message
+9110:section-15.2-3#1	MUST	HFReceive.Sees,HFReceive.direct_sees,HFStatus.Replies,HFEndCompletion.consume_interim,HFEndCompletion.final_message,HFInterimSeries.all_versions,HFInterimSeries.http1_series,HFInterimSeries.http2_series,HFInterimSeries.qpack_series,HFInterimSeries.http3_series,HFInterimSeries.h2_single,HFInterimSeries.h2_fragments,HFInterimSeries.suffix2,HFInterimSeries.suffix3,HFInterimSeries.add_series,HFInterimSeries.any_count1,HFInterimSeries.any_count2,HFInterimSeries.any_count3
 9110:section-15.2-3#2	MAY	HFResponsePolicyStatus.report,HFResponsePolicyStatus.retain_final,HFResponsePolicyEx.informational_choice
 9110:section-15.2-4#1	MUST	HFProxy.FwdAll,HFProxy.interim_all_forwarded
 9110:section-15.2.1	section	HFProxy.expects,HFProxy.proxy_asked,HFEndCompletion.continue_final,HFEndCompletion.continuing

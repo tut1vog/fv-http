@@ -46,7 +46,7 @@ source	role	when	rule	status	declaration	note
 9110:section-15.1	sender	状态行原因短语	可替换为本地文本或省略	checked	HFEndAudit.local_phrase	已解析状态行替换或省略短语不改变handle
 9110:section-15.2	client	读取响应序列	信息响应先于最终响应，101单独切换	checked	HFStatus.Replies	Replies区分最终、切换和递归信息响应
 9110:section-15.2-1#1	server	HTTP/1.0客户端	禁止发送1xx	checked	HFResponsePolicyStatus.no_interim_10	no_interim_10排除InterimOk
-9110:section-15.2-3#1	client	意外或连续1xx	必须能解析最终响应前的一条或多条信息响应	partial	HFEndCompletion.consume_interim	任意个已解析非101信息响应可组成合法序列并找到最终响应，未逐线证明各版本完整解码
+9110:section-15.2-3#1	client	意外或连续1xx	必须能解析最终响应前的一条或多条信息响应	checked	HFInterimSeries.all_versions	各版本从可解码的信息响应字节段组合至最终响应，不依赖 Expect，任意条 103 后接 204 均有实际字节见证。
 9110:section-15.2-3#2	user-agent	解析到意外1xx	可以忽略	checked	HFResponsePolicyStatus.report	report只允许忽略非101且非预期的信息响应
 9110:section-15.2-4#1	proxy	接收1xx	除代理自己要求生成者外必须转发	checked	HFProxy.FwdAll	FwdAll逐项处理转发及本端例外
 9110:section-15.2.1	server	生成100	初步收到请求且未拒绝，仍预期最终响应	checked	HFEndCompletion.continue_final	头部已收且未拒绝，100须有后续最终响应，给出合法两步序列
