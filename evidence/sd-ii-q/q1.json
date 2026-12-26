@@ -42,7 +42,7 @@
     "F-146",
     "F-147"
    ],
-   "review": "pending",
+   "review": "ruled_conditional",
    "basis_sources": []
   },
   {
@@ -90,7 +90,7 @@
    "missing": [
     "防火墙是否作为写方把整个输入写成一条报文，没有依据"
    ],
-   "review": "pending",
+   "review": "ruled_conditional",
    "basis_sources": []
   },
   {
@@ -286,7 +286,7 @@
  "questions": {
   "improved": "9 个请求边界单元有了 F_h ⇒ P_h 的逐项裁决，第二步复用冻结定理",
   "new_meaning": "区分直接陈述读取位置、需要推断读取位置与需要附加机制三种情况",
-  "historical": "新增严格 3 项（PH-05、18、19），条件性 6 项（PH-03、04、06、07、20、21）；PH-03、PH-07 的等级待评审确定",
+  "historical": "新增严格 3 项（PH-05、18、19），条件性 6 项（PH-03、04、06、07、20、21）；PH-03、PH-07 经第二次评审维持条件性",
   "blocking": "无",
   "next": "进入 SD-II-Q-II"
  },
@@ -333,5 +333,10 @@
    "id": "F148",
    "status": "DONE"
   }
- ]
+ ],
+ "review_743_2": {
+  "ruling": "FW-1 不认定为写方，PH-03、PH-07 维持条件性",
+  "strict": 6,
+  "kettle_own": 4
+ }
 }
