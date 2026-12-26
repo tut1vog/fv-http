@@ -7,7 +7,7 @@ s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
 J = "evidence/sd-ii-o/events.json"
 J2 = "evidence/sd-ii-o/round2.json"
-FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2, C.J3, C.DOC3, C.J4, C.DOC4)
+FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2, C.J3, C.DOC3, C.J4, C.DOC4, C.J5, C.DOC5)
 
 
 class T(unittest.TestCase):
@@ -74,6 +74,19 @@ class T(unittest.TestCase):
         with open(p, "w", encoding="utf-8") as h: json.dump(x, h, ensure_ascii=False)
         e = C.check4(self.d)
         self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def bad5(self, needle, fn):
+        p = os.path.join(self.d, C.J5)
+        with open(p, encoding="utf-8") as h: x = json.load(h)
+        fn(x)
+        with open(p, "w", encoding="utf-8") as h: json.dump(x, h, ensure_ascii=False)
+        e = C.check5(self.d)
+        self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def test_pass5(self): self.assertEqual(C.check5(self.d), [])
+    def test_domain5(self): self.bad5("Keeps in the domain", lambda x: x["candidate"].update(domain="HFConn.JRun with Keeps"))
+    def test_blocking5(self): self.bad5("blocking not stated", lambda x: x["obligations"][0].pop("blocking"))
+    def test_undecided5(self): self.bad5("candidate undecided missing", lambda x: x["candidate"].update(undecided=[]))
 
     def test_pass4(self): self.assertEqual(C.check4(self.d), [])
     def test_declared4(self): self.bad4("SONs.nothing is not declared", lambda x: x["records"]["count"].append("SONs.nothing"))
