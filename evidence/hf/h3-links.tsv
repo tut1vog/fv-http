@@ -205,11 +205,11 @@ source	kind	declarations
 9114:section-7.2.8-3#1	MUST NOT	HFH3Control.reserved_never_sent
 9114:section-7.2.8-3#2	MUST	HFH3ControlEx.h2_frame
 9204:section-4.2	section	HFH3Control.qpack_open,HFH3Control.register
-9204:section-4.2-3#1	MUST	HFH3Control.unique_critical
-9204:section-4.2-3#2	MUST	HFH3Control.registering_critical
+9204:section-4.2-3#1	MUST	HFH3Control.unique_critical,HFQpackAudit.one_outgoing
+9204:section-4.2-3#2	MUST	HFH3Control.registering_critical,HFQpackAudit.duplicate_stream
 9204:section-4.2-4#1	MUST NOT	HFH3Control.critical_duty
 9204:section-4.2-4#2	MUST NOT	HFH3Control.critical_duty
-9204:section-4.2-4#3	MUST	HFH3Control.critical_end
+9204:section-4.2-4#3	MUST	HFH3Control.critical_end,HFQpackAudit.closed_stream
 9204:section-4.2-5#1	MAY	HFH3Control.optional_streams
 9204:section-4.2-6#1	MAY	HFH3Control.optional_streams
 9204:section-4.2-7#1	MUST	HFH3Control.allow_qpack

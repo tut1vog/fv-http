@@ -1,7 +1,7 @@
 source	kind	declarations
 9111:section-3.5	section	HFCacheValidate.authorized,HFCacheValidate.grants
 9111:section-3.5-1#1	MUST NOT	HFCacheValidate.grant_required,HFCacheValidate.proxy_revalidate_insufficient,HFCacheValidateEx.authorization_public,HFCacheValidateEx.authorization_denied
-9111:section-4-8#1	MUST	HFCacheValidate.select,HFCacheValidate.newest_on_tie
+9111:section-4-8#1	MUST	HFCacheValidate.select,HFCacheValidate.newest_on_tie,HFCacheAudit.clarify,HFCacheAudit.clarify_preserves,HFCacheAudit.clarify_zero,HFCacheAudit.clarify_no_cache
 9111:section-4.1	section	HFCacheValidate.variant,HFCacheValidate.select
 9111:section-4.1-1#1	MUST NOT	HFCacheValidate.chosen_matches,HFCacheValidate.absence,HFCacheValidate.wildcard,HFCacheValidate.none_matching,HFCacheValidateEx.empty_not_absent
 9111:section-4.1-6#1	MAY	HFCacheValidate.score,HFCacheValidate.better,HFCacheValidate.newest_on_tie

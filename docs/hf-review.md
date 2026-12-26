@@ -21,3 +21,13 @@
 - [传输事件与网关](hf-h1-transport-review.md)区分外部传输保证和 HTTP 自身的义务。
 
 这些工作仍需结合[事务与日志](hf-ingress-transaction.md)和其他原文的角色条件。审核资料供维护者和评价方使用，不提供给 HF-VIII 盲测实现者。
+
+[终止、编码和重试](hf-h1-recovery.md)补充了按方向执行的终止规则、尾部交付和失败后各下游独立的关闭时序。
+
+## 缓存和字段压缩
+
+- [缓存](hf-cache-audit.md)核对范围覆盖、合并请求、成功验证、控制指令和私有缓存访问。
+- [HPACK](hf-hpack-audit.md)核对双向表、设置确认、转发标记和有界整数读取。
+- [QPACK](hf-qpack-audit.md)核对反馈指令往返、早期数据、阻塞上限以及不同流上的错误归属。
+
+`scripts/check-hf.sh` 逐份要求已纳入检查的原文位置齐全。每行状态的实时统计以 `python3 scripts/hf-review.py` 为准。新增链接不能自动把对应行改为 checked。
