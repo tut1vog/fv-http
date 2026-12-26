@@ -7,3 +7,5 @@ cd streams
 python3 -B -m unittest discover -s .
 python3 -B proxy_check.py
 python3 -B server_selftest.py
+cd ../cache
+python3 -B -m unittest discover -s .

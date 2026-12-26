@@ -39,12 +39,14 @@ Example invalid_first :
   ordinary Exact [(s_age,B "3");(s_age,B "4")] = 3.
 Proof. vm_compute. repeat split. Qed.
 
-Definition no_extra : circumstances := Context True False False False False False
-  (standard_calendar (mkCfg false true false false 2026 0 true true true None))
+(** Ten seconds after the formal epoch, so the timeline stays small. *)
+Definition wall := mkCivil 0 1 1 0 0 10.
+Definition no_extra : circumstances := Context True False False False False False wall
+  (standard_calendar wall (mkCfg false true false false 0 0 true true true None))
   [] False (fun _ _ => False).
-Definition local_cache := mkCfg false true false false 2026 0 true true true None.
+Definition local_cache := mkCfg false true false false 0 0 true true true None.
 Definition local_policy := Policy Exact 1 TakeFirst (fun _ => 0)
-  (standard_calendar local_cache []) false.
+  (standard_calendar wall local_cache []) false.
 Definition directives := [(s_cache_control,B "max-age=21");(s_age,B "6, 7")].
 Definition object := mkSt (B "http://a/") s_GET [] 200 directives 5 10.
 Definition ignore_preferences := Preferences false false false.
@@ -56,7 +58,7 @@ Proof.
   constructor.
   - exact I.
   - reflexivity.
-  - apply ordinary_date. reflexivity.
+  - split; [reflexivity|apply ordinary_date; reflexivity].
   - reflexivity.
   - split; discriminate.
   - left. reflexivity.
@@ -71,7 +73,7 @@ Qed.
 
 Definition private_age := [(s_cache_control,B "s-maxage=1, max-age=30");(s_expires,B "0")].
 Definition shared_policy := Policy Exact 1 TakeFirst (fun _ => 0)
-  (standard_calendar local_cache []) true.
+  (standard_calendar wall local_cache []) true.
 Definition duplicate_age := [(s_cache_control,B "max-age=8, max-age=10")].
 
 Example policy_sensitive :
@@ -79,7 +81,7 @@ Example policy_sensitive :
   lifetime_source local_policy private_age 8 = Some 30 /\
   lifetime_source local_policy duplicate_age 8 = Some 8 /\
   lifetime_source (Policy Exact 1 TreatStale (fun _ => 0)
-    (standard_calendar local_cache []) false) duplicate_age 8 = Some 0.
+    (standard_calendar wall local_cache []) false) duplicate_age 8 = Some 0.
 Proof. repeat split; reflexivity. Qed.
 
 Example rounded_expiry :
@@ -125,4 +127,15 @@ Example associated_expires :
 Proof.
   intros v V. right. right. change (In v [B "stamp"]) in V.
   destruct V as [<-|[]]. reflexivity.
+Qed.
+
+Example old_expires read z reason exception :
+  date_policy (mkCivil 2023 11 14 22 13 20)
+    (mkCfg false true false false 2023 0 true true true None)
+    reason exception read ->
+  read z (B "Wednesday, 14-Nov-73 22:13:21 GMT") =
+    Some (N.of_nat (to_seconds (mkCivil 1973 11 14 22 13 21))).
+Proof.
+  intros H. eapply decoded_date; [exact H|].
+  exact HFFieldPolicyDate.one_second_later.
 Qed.

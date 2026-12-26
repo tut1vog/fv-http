@@ -78,3 +78,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [来源核对](hf-trace.md)记录七份 RFC 的 1305 个规范关键词位置、742 个章节入口和 36 条勘误的声明映射。逐项语义审查仍在进行，详见[请求定界的兼容范围](hf-ingress.md)。[HF-VIII 预实验](../experiments/hf-viii/README.md)记录 HTTP/1.1 三个独立实现的有限互操作结果及待复验问题。两者均不构成最终验收。
 
 [多版本流实验](../experiments/hf-viii/streams/README.md)记录三方共同识别的 QUIC 流号规约缺口、补发材料及九种代理组合的有限复验。
+
+[共享缓存复验](../experiments/hf-viii/cache/README.md)通过独立评价定位了日期解释冲突，记录了两轮规约修订和复验结果。

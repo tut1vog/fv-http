@@ -20,6 +20,18 @@ class Trace(unittest.TestCase):
             ("section-1", "section"), ("section-1-1#1", "term"),
             ("section-1-2#1", "MUST NOT"), ("section-1-2#2", "SHOULD")])
 
+    def test_unmarked_keywords(self):
+        xml = TRACE["xml_items"]
+        paragraph = b'<t pn="section-5.2.1.5-1">"MUST NOT\n  store" <bcp14>MUST</bcp14></t>'
+        self.assertEqual(list(xml(paragraph, "9111")), [("section-5.2.1.5-1#1", "MUST")])
+        for sample in (paragraph.replace(b"</t>", b" MAY</t>"),
+                       b"<t><em>recipient</em> SHOULD NOT proceed</t>",
+                       b"<t>SHALL NOT</t>"):
+            with self.assertRaisesRegex(ValueError, "unmarked keyword"):
+                list(xml(sample, "9111"))
+        with self.assertRaisesRegex(ValueError, "unmarked keyword"):
+            list(xml(paragraph, "9110"))
+
     def test_form_feed_is_not_a_line(self):
         text = b"2.1.  Foo\n\x0c\n   MUST NOT and MAY.\nAppendix A.  Bar"
         self.assertEqual(list(TRACE["text_items"](text)), [

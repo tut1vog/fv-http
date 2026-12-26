@@ -18,10 +18,25 @@ WORD = re.compile(r"\b(?:MUST NOT|SHOULD NOT|SHALL NOT|NOT RECOMMENDED|"
 HEADING = re.compile(r"^(?:Appendix )?((?:\d+|[A-Z])(?:\.\d+)*)\.  ")
 
 
-def xml_items(data):
+# These two quoted strings repeat an immediately surrounding obligation.
+# Do not exempt the rest of either paragraph from the scan.
+QUOTED = {("9111", "section-5.2.1.5-1"), ("9111", "section-5.2.2.5-2")}
+
+
+def xml_items(data, number=None):
     root = ET.fromstring(data)
     count = 0
     for node in root.iter():
+        # ElementTree keeps the words following inline markup in child.tail.
+        # Check the prose separately from the tagged keywords.
+        plain = ([] if node.tag == "bcp14" else [node.text]) + [child.tail for child in node]
+        prose = " ".join(" ".join(part or "" for part in plain).split())
+        pn = node.get("pn")
+        if (number, pn) in QUOTED:
+            prose = prose.replace('"MUST NOT store"', "", 1)
+        unmarked = WORD.search(prose)
+        if unmarked:
+            raise ValueError(f"unmarked keyword {number}:{pn} {unmarked[0]}")
         if node.tag == "section":
             yield node.attrib["pn"], "section"
         for i, mark in enumerate(node.findall("bcp14"), 1):
@@ -83,8 +98,8 @@ def inventory(folder):
         name = "rfc" + number + (".txt" if number == "7541" else ".xml")
         data = (folder / name).read_bytes()
         pins.append(hashlib.sha256(data).hexdigest() + "  " + name)
-        items = text_items if number == "7541" else xml_items
-        for key, kind in items(data):
+        items = text_items(data) if number == "7541" else xml_items(data, number)
+        for key, kind in items:
             rows.append((number + ":" + key, family, kind))
     for e in sorted(json.loads((folder / "errata.json").read_bytes()),
                     key=lambda e: int(e["errata_id"])):

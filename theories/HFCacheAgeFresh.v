@@ -1,7 +1,7 @@
 (** RFC 9111 §§4.2, 4.2.1, 4.2.2, 5.3. Freshness policy depends on
     cache type, available timing data and explicit implementation choices. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
-From FvHttp Require Import Bytes Grammar Spec Conditional Cache HFCacheAge.
+From FvHttp Require Import Bytes Grammar Spec Conditional Cache HFCacheAge HFFieldPolicyDate.
 Import ListNotations.
 Local Open Scope N_scope.
 
@@ -9,40 +9,41 @@ Local Open Scope N_scope.
     it does not change the HTTP interpretation. The zone setting is
     never an input to arithmetic on UTC seconds. *)
 Definition calendar := bytes -> bytes -> option N.
-Definition standard_calendar c : calendar :=
-  fun _ v => option_map N.of_nat (cache_date c v).
+Definition standard_calendar (now : civil) c : calendar :=
+  fun _ v => option_map (fun d => N.of_nat (to_seconds d))
+    (ReadDate now (if k_date_ci c then canon_case v else v)).
 
-Definition date_policy c (case_reason : Prop)
+Definition date_policy now c (case_reason : Prop)
     (exception : bytes -> N -> Prop) (read : calendar) :=
-  (k_date_ci c = true \/ case_reason) /\
+  (civil_ok now = true /\ c_year now = k_year c /\ (k_date_ci c = true \/ case_reason)) /\
   (forall z z' v, read z v = read z' v) /\
-  (forall z v, read z v = standard_calendar c z v \/
-     (standard_calendar c z v = None /\ exists n, read z v = Some n /\ exception v n)).
+  (forall z v, read z v = standard_calendar now c z v \/
+     (standard_calendar now c z v = None /\ exists n, read z v = Some n /\ exception v n)).
 
-Theorem ordinary_date c : k_date_ci c = true ->
-  date_policy c False (fun _ _ => False) (standard_calendar c).
+Theorem ordinary_date now c : civil_ok now = true -> c_year now = k_year c -> k_date_ci c = true ->
+  date_policy now c False (fun _ _ => False) (standard_calendar now c).
 Proof.
-  intros H. split; [auto|]. split; [reflexivity|]. intros. left. reflexivity.
+  intros V Y H. split; [auto|]. split; [reflexivity|]. intros. left. reflexivity.
 Qed.
 
-Theorem ordinary_case c z z' v v' :
+Theorem ordinary_case now c z z' v v' :
   k_date_ci c = true -> lower v = lower v' ->
-  standard_calendar c z v = standard_calendar c z' v'.
+  standard_calendar now c z v = standard_calendar now c z' v'.
 Proof.
-  intros K E. unfold standard_calendar. rewrite (date_case_insensitive _ _ _ K E). reflexivity.
+  intros K E. unfold standard_calendar, canon_case. rewrite K,E. reflexivity.
 Qed.
 
-Theorem no_local_zone c reason exception read :
-  date_policy c reason exception read ->
+Theorem no_local_zone now c reason exception read :
+  date_policy now c reason exception read ->
   forall z z' v, read z v = read z' v.
 Proof. intros [_ [H _]]. exact H. Qed.
 
-Theorem unsupported_zone c reason read v z :
-  date_policy c reason (fun _ _ => False) read ->
-  cache_date c v = None -> read z v = None.
+Theorem unsupported_zone now c reason read v z :
+  date_policy now c reason (fun _ _ => False) read ->
+  standard_calendar now c z v = None -> read z v = None.
 Proof.
   intros [_ [_ R]] U. destruct (R z v) as [E|[_ (n & H & F)]]; [|contradiction].
-  rewrite E. unfold standard_calendar. rewrite U. reflexivity.
+  now rewrite E.
 Qed.
 
 (** General obligation, independent of a particular clock grid. *)
@@ -229,3 +230,15 @@ Proof. unfold fresh_at. lia. Qed.
 Theorem classified allowed result age :
   allowed -> fresh_at result age \/ stale_at allowed result age.
 Proof. unfold fresh_at, stale_at. destruct result; cbn [duration]; intuition lia. Qed.
+
+(** A successfully read timestamp cannot be overridden by a date
+    exception, including at the obsolete two-digit-century boundary. *)
+Theorem decoded_date now c reason exception read z v d :
+  date_policy now c reason exception read ->
+  ReadDate now (if k_date_ci c then canon_case v else v) = Some d ->
+  read z v = Some (N.of_nat (to_seconds d)).
+Proof.
+  intros [_ [_ P]] D. specialize (P z v).
+  unfold standard_calendar in P. rewrite D in P. cbn [option_map] in P.
+  destruct P as [H|[E _]]; [exact H|discriminate].
+Qed.

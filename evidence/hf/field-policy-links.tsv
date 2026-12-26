@@ -41,7 +41,7 @@ source	kind	declarations
 9110:section-5.6.7-7#1	MUST	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.historic,HFFieldPolicyDate.three_readers
 9110:section-5.6.7-7#2	MUST	HFFieldPolicyDate.DateWritten,HFFieldPolicyDate.date_reads
 9110:section-5.6.7-17#1	MUST NOT	HFFieldPolicyDate.DateWritten
-9110:section-5.6.7-18#1	MUST	HFFieldPolicyDate.resolve,HFFieldPolicyDate.previous_year,HFFieldPolicyDate.boundary
+9110:section-5.6.7-18#1	MUST	HFFieldPolicyDate.resolve,HFFieldPolicyDate.previous_year,HFFieldPolicyDate.boundary,HFFieldPolicyDate.rank_correct,HFFieldPolicyDate.one_second_later,HFCacheAgeFresh.decoded_date,HFCacheAgeEx.old_expires
 9110:section-6	section	HFMessage.message,HFFieldPolicySyntax.Retained
 9110:section-6-6#1	MUST	HFFieldPolicySyntax.Retained,HFClientConn.owner_at
 9110:section-6.1	section	HFMessage.complete,HFMessage.close_delimited,HFMessage.length_incomplete

@@ -37,3 +37,11 @@ date_policy 默认按不区分大小写的 HTTP 日期读取，只接受语法�
 ## 尚需接入的事实
 
 时钟读数、有效扩展、是否断网、外部许可和偏离建议的依据由调用方提供。内部时间早于请求发起等异常情况要先恢复到有序时间线。模型没有从真实时钟事件证明这一点。日期解析沿用已有 HTTP 日期规约。没有覆盖所有非法指令的恢复算法、扩展的重写语义或真实存储失效后的网络验证事件。通过本节的检查仅说明年龄与新鲜度部分满足所列前提。
+
+## 以接收时刻为准的日历
+
+[共享缓存实验](../experiments/hf-viii/cache/README.md)发现，仅有当前年份不足以遵守 [RFC 9110 §5.6.7](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.7) 的五十年限制。standard_calendar 现在按大小写策略规范化后调用 HFFieldPolicyDate.ReadDate。rank_correct 证明二进制比较与月、日、时、分、秒的排列一致。decoded_date 要求即使实现有例外处理，也必须保留成功读取的值。old_expires 复现超过界线一秒的实际案例。
+
+HFCacheAgeServe.dated 将 received_utc 固定到 s_resp_time。抽象时间以公历 0000 年 1 月 1 日为原点。输入 Unix 秒数时须统一加上 Conditional.unix_offset，比较年龄时相同偏移相消。日期以接收时刻解释，保存后不因一次后续复用跨过五十年阈值而改变。校验多个保存时间不同的条目时需要分别保留接收上下文。
+
+另见[不同接收时刻的组合](hf-cache-validate-date.md#不同接收时刻的组合)和[条件请求处理入口](hf-conditional-date.md)。

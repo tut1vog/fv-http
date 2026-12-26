@@ -27,6 +27,14 @@ move 描述读取位置的变化。Pending 和非最终的头部动作不消费�
 
 [HFIngressDecisionLegacy](../theories/HFIngressDecisionLegacy.v) 的 read_iff 对 compatible 请求成立。拒绝依据涉及所有未来扩展，says_iff 另要求给当前输入任意续接都无法读出 CONNECT 头部，且跳过一个开头空行后也满足该条件。已读出普通方法头部时可用 known_method 建立此条件。ordinary_exists 在该域内迁移旧判定的存在性。early_sequence 对应 Q_head。legacy_pass 还要求在作出拒绝的前缀上满足上述条件，并提供排空和持久连接证据。
 
-discarded 可以描述 Host 错误等没有有效请求记录时的纯语法排空。HFIngressRun 日志仍只记录完整 FramedRequest，故此类排空不能直接作为 Resume。尚未证明新版判定对任意前缀的存在性，也未把头部动作与双向响应日志、上游调度或握手状态合并为完整的连接实现。
+discarded 可以描述 Host 错误等没有有效请求记录时的纯语法排空。HFIngressRun 日志仍只记录完整 FramedRequest，故此类排空不能直接作为 Resume。下述进展证明适用于任意前缀。判定存在性不保证每个头部动作都有完整的发送、上游调度与握手证据。
 
 [见证](../theories/HFIngressDecisionEx.v)覆盖头部后发送 100、禁止静默等待、内容到达前正常关闭、完整读取以及缺失 Host 的 400 判定。
+
+## 任意输入上的判定与日志
+
+[HFIngressTotal.progress](../theories/HFIngressTotal.v) 对任意字节前缀、连接结束方式、限制及建议层次构造一个允许的判定。旧读者只用于判断是否已具备可读的头部。其成功分支重新对头部后的字节执行 body_exec，包含 CONNECT。body_failed 排除任何未来续接恢复，body_wait 排除已经结束或确定无效的分块。对拒绝见证选取 400，对读取见证允许读后关闭，其他许可仍由 decision 描述。此处只处理读取，不替代方法、版本、语义或最终错误回复的义务。
+
+[HFIngressJoint](../theories/HFIngressJoint.v) 的 replay 把任意新版 prefix 转为逐条 Process 的判定轨迹。both 从代理两侧的实际运行恢复各自的输入和剩余字节，同时保留消息来源。两侧可以采用不同解码器。由旧日志转入的条件是全部条目成功读取、方法与旧定界相容，并为每项给出解码和继续使用 HTTP 的证据。[提前响应见证](../theories/HFIngressJointEx.v)中，服务器先输出最终响应，仍须读取第一条请求的两个内容字节才能读下一条请求。重放只恢复边界，实际发送和到达的顺序由原路径保留。
+
+[切换证明](hf-ingress-switch.md)另行处理超出旧兼容域的请求。代理两侧同时存在拒绝排空、非兼容切换及多条在途请求时，不能直接应用 both。

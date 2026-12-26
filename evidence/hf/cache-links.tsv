@@ -11,7 +11,7 @@ source	kind	declarations
 9111:section-3.1-2.4#1	MUST NOT	HFCacheRangeHeaders.proxy_specific,HFCacheRangeHeaders.proxy_needs_key
 9111:section-3.1-3#1	MAY	HFCacheRangeHeaders.record_fields
 9111:section-3.1-3#2	MUST NOT	HFCacheRangeHeaders.trailer_separation
-9111:section-3.2	section	HFCacheRangeHeaders.refresh,HFCacheRangeHeaders.refresh_ok
+9111:section-3.2	section	HFCacheRangeHeaders.refresh,HFCacheRangeHeaders.refresh_ok,HFCacheReceipt.changed,HFCacheReceipt.unchanged,HFCacheReceipt.retained_lm
 9111:section-3.2-2#1	MUST	HFCacheRangeHeaders.replaced,HFCacheRangeHeaders.retained,HFCacheRangeHeaders.preserve_length
 9111:section-3.2-4#1	MAY	HFCacheRangeHeaders.discretionary,HFCacheRangeHeaders.omission_reason
 9111:section-3.2-4#2	SHOULD	HFCacheRangeHeaders.discretionary,HFCacheRangeHeaders.omission_reason
@@ -34,7 +34,7 @@ source	kind	declarations
 9111:section-1.2.2-3#1	MUST	HFCacheAge.overflow_value,HFCacheAge.overflow_sum,HFCacheAge.residence_overflow,HFCacheAgeEx.parse_boundary,HFCacheAgeEx.overflow_after_receipt
 9111:section-4-4#1	MUST	HFCacheAge.emit,HFCacheAge.one_age,HFCacheAgeServe.hit_age
 9111:section-4-9#1	MUST	HFCacheAgeServe.clockless,HFCacheAgeServe.hit_age
-9111:section-4.2	section	HFCacheAgeFresh.fresh_at,HFCacheAgeFresh.stale_at,HFCacheAgeFresh.equality_not_fresh,HFCacheAgeServe.preferred,HFCacheAgeServe.optional_preferences
+9111:section-4.2	section	HFCacheAgeFresh.fresh_at,HFCacheAgeFresh.stale_at,HFCacheAgeFresh.equality_not_fresh,HFCacheAgeServe.preferred,HFCacheAgeServe.optional_preferences,HFCacheAgeServe.dated,HFCacheAgeFresh.standard_calendar,HFCacheReceipt.same_lifetime,HFCacheReceipt.same_series
 9111:section-4.2-13.1#1	SHOULD	HFCacheAgeFresh.date_policy,HFCacheAgeFresh.ordinary_case
 9111:section-4.2-13.2#1	MUST	HFCacheAgeFresh.nearest_before,HFCacheAgeFresh.nearest_tick,HFCacheAgeFresh.expires
 9111:section-4.2-13.3#1	MUST NOT	HFCacheAgeFresh.no_local_zone,HFCacheAgeServe.no_zone_effect

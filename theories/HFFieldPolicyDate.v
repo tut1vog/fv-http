@@ -1,5 +1,5 @@
 (** RFC 9110 §§5.6.7, 6.6.1 and 8.8.2.1. *)
-From Stdlib Require Import List Bool Arith Lia.
+From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Conditional Cache Origin HFContext HFUri.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
@@ -25,9 +25,15 @@ Proof. repeat split; reflexivity. Qed.
     Compare month, day and time directly, including seconds = 60. *)
 Definition calendarKey (c : civil) :=
   (((c_month c * 32 + c_day c) * 24 + c_hour c) * 60 + c_min c) * 61 + c_sec c.
+(** Use binary arithmetic when executing the comparison. *)
+Definition rank (c : civil) :=
+  ((((N.of_nat (c_month c) * 32 + N.of_nat (c_day c)) * 24 +
+     N.of_nat (c_hour c)) * 60 + N.of_nat (c_min c)) * 61 + N.of_nat (c_sec c))%N.
+Lemma rank_correct c : rank c = N.of_nat (calendarKey c).
+Proof. unfold rank, calendarKey. repeat first [rewrite Nat2N.inj_add | rewrite Nat2N.inj_mul]. reflexivity. Qed.
 Definition beyond (now c : civil) :=
   (c_year now + 50 <? c_year c) ||
-  ((c_year now + 50 =? c_year c) && (calendarKey now <? calendarKey c)).
+  ((c_year now + 50 =? c_year c) && (rank now <? rank c)%N).
 Definition resolve (now c : civil) :=
   if beyond now c then
     mkCivil (c_year c - 100) (c_month c) (c_day c) (c_hour c) (c_min c) (c_sec c)
@@ -63,7 +69,10 @@ Definition ReadDate (now : civil) (x : bytes) :=
 Lemma boundary now c :
   c_year c = c_year now + 50 -> calendarKey now < calendarKey c ->
   beyond now c = true.
-Proof. intros Y H. unfold beyond. rewrite Y,Nat.eqb_refl,(proj2 (Nat.ltb_lt _ _) H). apply Bool.orb_true_r. Qed.
+Proof.
+  intros Y H. unfold beyond. rewrite Y,Nat.eqb_refl, !rank_correct.
+  apply Bool.orb_true_iff. right. apply N.ltb_lt. lia.
+Qed.
 
 (** Receipt observations apply when a clock is available. An absent
     field is recorded even when there is no cache or forwarding step. *)
@@ -91,3 +100,16 @@ Definition Acquired (lv : level) (feasible : nat -> Prop) (dateTime chosen : nat
 Lemma closest lv feasible t c : lv = Should -> feasible t ->
   Acquired lv feasible t c -> c = t.
 Proof. intros -> H [_ N]. specialize (N eq_refl t H). unfold gap in N. lia. Qed.
+
+Example at_limit :
+  ReadDate (mkCivil 2023 11 14 22 13 20) (B "Tuesday, 14-Nov-73 22:13:20 GMT") =
+    Some (mkCivil 2073 11 14 22 13 20).
+Proof. vm_compute. reflexivity. Qed.
+Example one_second_later :
+  ReadDate (mkCivil 2023 11 14 22 13 20) (B "Wednesday, 14-Nov-73 22:13:21 GMT") =
+    Some (mkCivil 1973 11 14 22 13 21).
+Proof. vm_compute. reflexivity. Qed.
+Example leap_century :
+  ReadDate (mkCivil 2050 1 1 0 0 0) (B "Tuesday, 29-Feb-00 00:00:00 GMT") =
+    Some (mkCivil 2000 2 29 0 0 0).
+Proof. vm_compute. reflexivity. Qed.

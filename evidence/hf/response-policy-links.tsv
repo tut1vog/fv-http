@@ -50,7 +50,7 @@ source	kind	declarations
 9110:section-13.2.1-2#1	MUST NOT	HFProcessing.relay_never_evaluates,HFResponsePolicy.evaluation_basis,HFConditional.admit_role
 9110:section-13.2.1-2#2	MUST	HFProcessing.FwdKeeps,HFProxy.fwd_keeps_conditions
 9110:section-13.2.1-2#3	MUST	HFConditional.Admit,HFConditional.admit_not_connect,HFContext.selects
-9110:section-13.2.2	section	HFConditional.Prec,HFConditional.prec_total
+9110:section-13.2.2	section	HFConditional.Prec,HFConditional.prec_total,HFConditionalDate.strict_order,HFConditionalDate.safe_domain,HFConditionalDate.compatible_prec,HFProcessingDate.execAt_level,HFProcessingDate.compatible_processing,HFProcessingDateEx.civil_response
 9110:section-13.2.2-2#1	MUST	HFConditional.Prec,HFConditional.prec_should_eval,HFResponsePolicy.evaluation_basis
 9110:section-14	section	HFProcessing.Processing,HFPartial.RangeAsk
 9110:section-14-2#1	OPTIONAL	HFProcessing.RangeGate,HFProcessing.allowed_not_unique

@@ -1,7 +1,7 @@
 (** RFC 9111 §§4, 4.2.4, 5.1, 5.2. Reusing a previously stored
     response without validation, subject to other selection rules. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
-From FvHttp Require Import Bytes Grammar Spec Cache HFCacheAge HFCacheAgeFresh.
+From FvHttp Require Import Bytes Grammar Spec Conditional Cache HFCacheAge HFCacheAgeFresh.
 Import ListNotations.
 Local Open Scope N_scope.
 
@@ -142,16 +142,22 @@ Record circumstances := Context {
   additional_ban : Prop;
   list_reason : Prop;
   invalid_reason : Prop;
+  received_utc : civil;
   date_reader : calendar;
   zone : bytes;
   case_reason : Prop;
   date_exception : bytes -> N -> Prop
 }.
 
+(** All times in a cache use the same UTC epoch as Conditional.to_seconds. *)
+Definition dated ctx c st :=
+  to_seconds (received_utc ctx) = s_resp_time st /\
+  date_policy (received_utc ctx) c (case_reason ctx) (date_exception ctx) (date_reader ctx).
+
 Record hit ctx p c q st instant model pref value life out : Prop := Hit {
   candidate_ok : other ctx;
   agree_shared : shared p = k_shared c;
-  date_discipline : date_policy c (case_reason ctx) (date_exception ctx) (date_reader ctx);
+  date_discipline : dated ctx c st;
   uses_calendar : calendar_read p = date_reader ctx (zone ctx);
   valid_times : ordered (timeline p st instant);
   age_input : interpretation (arithmetic p) (s_resp st)
@@ -178,15 +184,15 @@ Proof.
   intros H. destruct H as [_ _ _ _ _ _ _ _ [K _] _ O]. auto.
 Qed.
 
-Theorem no_zone_effect p c st instant reader reason exception z z' :
-  date_policy c reason exception reader ->
+Theorem no_zone_effect now p c st instant reader reason exception z z' :
+  date_policy now c reason exception reader ->
   let at_zone := fun loc =>
     Policy (arithmetic p) (tick p) (duplicate p) (recovery p) (reader loc) (shared p) in
   timeline (at_zone z) st instant = timeline (at_zone z') st instant /\
   lifetime_source (at_zone z) (s_resp st) (N.of_nat (s_resp_time st)) =
   lifetime_source (at_zone z') (s_resp st) (N.of_nat (s_resp_time st)).
 Proof.
-  intros D at_zone. pose proof (no_local_zone _ _ _ _ D z z') as E.
+  intros D at_zone. pose proof (no_local_zone _ _ _ _ _ D z z') as E.
   split.
   - unfold timeline, date_or_received, at_zone. cbn [calendar_read].
     destruct (field_values s_date (s_resp st)) as [|d [|]]; try reflexivity.

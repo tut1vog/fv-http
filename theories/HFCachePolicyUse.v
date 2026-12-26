@@ -45,7 +45,7 @@ Definition direct ext ctx p c q st instant model pref v life out :=
   let t := timeline p st instant in
   let a := current (arithmetic p) model t v in
   other ctx /\ shared p = k_shared c /\
-  date_policy c (case_reason ctx) (date_exception ctx) (date_reader ctx) /\
+  dated ctx c st /\
   calendar_read p = date_reader ctx (zone ctx) /\ ordered t /\
   interpretation (arithmetic p) (s_resp st) (list_reason ctx) (invalid_reason ctx) v /\
   cap (arithmetic p) v = v /\
