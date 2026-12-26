@@ -64,3 +64,5 @@ python3 -B experiments/hf-viii/test_review.py -v
 [HPACK 双端实验](hpack/README.md)复验动态表容量变化，并与 QPACK 进行逐字段转码。
 
 [双向增量实验](duplex/README.md)另以独立三方检验等待、定界、提前响应、错误后关闭及连接复用。
+
+[早期数据复验](early/README.md)覆盖 HTTP/2 请求字节归属、HTTP/3 设置恢复、转发标记及 425 处置。

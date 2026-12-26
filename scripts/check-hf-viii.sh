@@ -26,3 +26,8 @@ cd ../hpack
 python3 -B -m unittest discover -s .
 cd ../duplex
 python3 -B -m unittest discover -s .
+cd ../early
+python3 -B -m unittest discover -s .
+python3 -B client_selftest.py
+python3 -B server_selftest.py
+python3 -B proxy_selftest.py
