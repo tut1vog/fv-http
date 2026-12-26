@@ -129,3 +129,51 @@ for key, digest in [
         raise SystemExit("store supplement differs for " + name)
     Path("supplement", name).write_bytes(data)
 PY
+
+cd "$work"
+mkdir civil
+git -C "$root" archive 552d2b60b6933f34dd9830b8dc62408917809e42 -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
+    tar -xf - -C civil
+cd civil
+python3 scripts/hf-bundle.py spec
+python3 scripts/hf-bundle.py --verify spec
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("spec/SHA256SUMS").read_bytes()).hexdigest() != "9f555a6b78ef9fc6efad678220e5e6108832e02e36f7afa8b18edead32e81d1a":
+    raise SystemExit("civil review input differs")
+PY
+
+# Before the origin wiring and cache comparison supplements, three
+# examples still lived in the Leap module. Restore that exact scope.
+mkdir earlier
+git -C "$root" archive 552d2b60b6933f34dd9830b8dc62408917809e42 -- scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
+    tar -xf - -C earlier
+cd earlier
+mv theories/HFOriginInstant.v theories/HFCacheInstant.v ..
+python3 - <<'PY'
+from pathlib import Path
+p = Path("theories/HFConditionalInstant.v")
+s = p.read_text().replace("End Leap.\nImport Leap.\nExample boundary", "Example boundary")
+p.write_text(s.replace("(** Compatibility with the coarse", "End Leap.\n\n(** Compatibility with the coarse").replace("Qed.\n\nEnd Leap.", "Qed.\nEnd Leap."))
+PY
+python3 scripts/hf-bundle.py spec
+python3 scripts/hf-bundle.py --verify spec
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("spec/SHA256SUMS").read_bytes()).hexdigest() != "8ca266068399da9068a042b413e893048dfa202b21df819342b8a73f04b80075":
+    raise SystemExit("initial UTC review input differs")
+PY
+
+# Rebuild the final clock package from the 360-module tree and both additions.
+cd "$work/civil"
+cp "$root"/theories/HFCacheInstant{Generate,Update}.v theories/
+python3 scripts/hf-bundle.py extended
+python3 scripts/hf-bundle.py --verify extended
+python3 - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("extended/SHA256SUMS").read_bytes()).hexdigest() != "acdaa2a7de8f317765f0150faee07a1d5ea0bb9384a2a40d3d9ef40dccebcee5":
+    raise SystemExit("extended civil review input differs")
+PY

@@ -37,7 +37,7 @@ source	kind	declarations
 9110:section-5.6.4-5#2	SHOULD NOT	HFFieldPolicySyntax.Escaped,HFFieldPolicySyntax.comment_no_quote
 9110:section-5.6.5	section	HFVia.Inner,HFVia.Comment,HFFieldPolicySyntax.Escaped,HFCoreAudit.no_comment
 9110:section-5.6.6	section	HFSyntax.Params,HFSyntax.params_read,HFSyntax.BadParam,HFCoreAudit.parameter_case
-9110:section-5.6.7	section	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.DateWritten,HFCacheReceiptDecision.boundary,HFConditionalInstant.order,HFConditionalInstant.earlier_in_year,HFConditionalInstant.boundary
+9110:section-5.6.7	section	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.DateWritten,HFCacheReceiptDecision.boundary,HFConditionalInstant.order,HFConditionalInstant.earlier_in_year,HFConditionalInstant.boundary,HFCacheInstantGenerate.changed_date,HFCacheInstantGenerate.next_minute_not_interchangeable
 9110:section-5.6.7-7#1	MUST	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.historic,HFFieldPolicyDate.three_readers
 9110:section-5.6.7-7#2	MUST	HFFieldPolicyDate.DateWritten,HFFieldPolicyDate.date_reads
 9110:section-5.6.7-17#1	MUST NOT	HFFieldPolicyDate.DateWritten

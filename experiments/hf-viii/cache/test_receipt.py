@@ -146,3 +146,24 @@ class CalendarComparison(Fixture):
         self.seed(reply(0, b'max-age=0', [(b'last-modified', old)]))
         self.ask(1, reply(1, extra=[(b'last-modified', new)], data=b''), method=b'HEAD')
         self.require_new(2)
+
+    def test_304_selects_only_matching_date(self):
+        old = b'Sat, 31 Dec 2016 23:59:60 GMT'
+        new = b'Sun, 01 Jan 2017 00:00:00 GMT'
+        for current, matches in ((old, True), (new, False)):
+            with self.subTest(current=current):
+                self.cache = Cache()
+                self.seed(reply(0, b'max-age=0', [(b'last-modified', old)]))
+                upstream = reply(1, extra=[(b'last-modified', current)], status=304, data=b'')
+                response = self.ask(1, upstream, [(IMS, new)])
+                self.assertEqual(response[0], 304)
+                self.assertEqual(values(self.calls[0][2], IMS), [new])
+                following = self.ask(2, reply(2, data=b'new'))
+                self.assertEqual(bool(self.calls), not matches)
+                self.assertEqual(following[2], b'old' if matches else b'new')
+
+    def test_range_validation_keeps_leap_second(self):
+        old = b'Sat, 31 Dec 2016 23:59:60 GMT'
+        self.seed(reply(0, b'max-age=0', [(b'last-modified', old)]))
+        self.require_new(1, headers=[(b'range', b'bytes=0-0')])
+        self.assertEqual(values(self.calls[0][2], b'if-unmodified-since'), [old])

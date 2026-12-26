@@ -34,3 +34,7 @@ series 和 lifetime 分别使用 Date 与 Expires 的接收上下文。两者在
 ## 区分闰秒和下一分钟
 
 [HFCacheInstant](../theories/HFCacheInstant.v) 处理命中时的日期条件与候选排序。arrival 保存每条记录最近一次接收的完整时间。arrived 核对其来自初次接收或实际刷新。Last-Modified、Date 继续按各自的字段接收时间解释。Date 或接收时刻可以为 If-Modified-Since 提供后备值，但不能充当 If-Range 的强修改日期。latest_date、modified_at_midnight 和 exact_range 区分 2016 年末闰秒与下一分钟。served 将实际条件结果、同一条目、年龄与可复用性一起检查。只有满足 recorded、ordered_dates、safe 等兼容前提时，才能通过 served_same 沿用原有秒数比较。持续时间仍由缓存年龄策略单独计算。
+
+[验证请求生成](../theories/HFCacheInstantGenerate.v)按接收时确定的完整日历值检查发出的验证器。supplies 区分原样保留的请求值与新生成的值。仅有一个无标签条目且不是子范围时，exact_date 要求提供同一修改时刻。changed_date 要求改写后使用 IMF-fixdate。仅转发冲突的客户端条件时，不可把它当成缓存已发起对该条目的验证。
+
+[验证后的更新](../theories/HFCacheInstantUpdate.v)沿用各字段的接收时间。304 含强验证器时更新所有强匹配，只有弱验证器时从匹配项中选日期最近的一项。没有验证器时保留唯一无验证器条目的规则。validation_same 给出可改用秒数投影的前提。对于 HEAD，head_equal 用本次接收时间读取新值，用原接收时间读取旧值。ETag 与长度的比较仍由调用方提供。head_changed 保留有理由偏离建议的空间，no_head_refresh 展示没有例外理由时，两个相邻时刻不能相互刷新。

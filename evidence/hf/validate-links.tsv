@@ -7,10 +7,10 @@ source	kind	declarations
 9111:section-4.1-6#1	MAY	HFCacheValidate.score,HFCacheValidate.better,HFCacheValidate.newest_on_tie
 9111:section-4.1-7#1	SHOULD	HFCacheValidate.recommended,HFCacheValidate.prefer_explicit
 9111:section-4.3	section	HFCacheValidateRequest.generating,HFCacheValidateUpdate.validation,HFCacheValidateUpdate.outcome
-9111:section-4.3.1	section	HFCacheValidateRequest.start_from,HFCacheValidateRequest.conditions_only,HFCacheValidateRequest.copies_nominated,HFCacheReceiptGenerate.generating,HFCacheReceiptGenerate.conflicting_date
+9111:section-4.3.1	section	HFCacheValidateRequest.start_from,HFCacheValidateRequest.conditions_only,HFCacheValidateRequest.copies_nominated,HFCacheReceiptGenerate.generating,HFCacheReceiptGenerate.conflicting_date,HFCacheInstantGenerate.generating,HFCacheInstantGenerate.only_date
 9111:section-4.3.1-7.1#1	MUST	HFCacheValidateRequest.carries,HFCacheValidateRequest.generating,HFCacheValidateRequest.weak_requires_list
-9111:section-4.3.1-7.2#1	SHOULD	HFCacheValidateRequest.one_date
-9111:section-4.3.1-7.3#1	MAY	HFCacheValidateRequest.dates_for_range
+9111:section-4.3.1-7.2#1	SHOULD	HFCacheValidateRequest.one_date,HFCacheInstantGenerate.exact_date,HFCacheInstantGenerate.supplies
+9111:section-4.3.1-7.3#1	MAY	HFCacheValidateRequest.dates_for_range,HFCacheInstantGenerate.date_path
 9111:section-4.3.2	section	HFCacheValidateRequest.received_conditions,HFCacheValidateRequest.decision,HFCacheValidateRequest.evaluation,HFCacheInstant.evaluate,HFCacheInstant.evaluation_same
 9111:section-4.3.2-2#1	SHOULD	HFCacheValidateRequest.evaluation,HFCacheValidateRequest.tag_before_date,HFCacheValidateRequest.if_range_mismatch,HFCacheAdmission.local_result,HFCacheAdmission.strict_decision,HFCacheAdmission.local_pair,HFCacheReceiptDecision.hit,HFCacheReceiptDecision.applied,HFCacheReceiptDecision.single_instant,HFCacheReceiptDecision.weak_fallback
 9111:section-4.3.2-3#1	MUST NOT	HFCacheValidateRequest.cannot_evaluate,HFCacheValidateRequest.no_origin_conditions,HFCacheValidateEx.origin_only_ignored,HFCacheAdmission.local_hit,HFCacheAdmission.no_selection
@@ -21,10 +21,10 @@ source	kind	declarations
 9111:section-4.3.3	section	HFCacheValidateUpdate.outcome,HFCacheValidateUpdate.server_failure,HFCacheReview.fallback5xx,HFCacheReview.fallback_checked
 9111:section-4.3.3-2.2#1	MUST	HFCacheValidateUpdate.full_used
 9111:section-4.3.3-2.2#2	MAY	HFCacheValidateUpdate.store_optional
-9111:section-4.3.4	section	HFCacheValidateUpdate.targets,HFCacheValidateUpdate.weak_latest,HFCacheValidateUpdate.bare_singleton,HFCacheValidateUpdate.changed_applicable,HFCacheReview.reuse304,HFCacheReview.post304,HFCacheReview.blocked304,HFCacheValidateDate.validation_agrees,HFCacheValidateDate.weak_newest,HFCacheReceipt.validation,HFCacheReceipt.preserved,HFCacheReceipt.single_weak,HFCacheReceipt.all_strong,HFCacheReceiptDecision.validation_result,HFCacheReceiptServe.requires_validation,HFCacheReceipt.update,HFCacheReceiptServe.absent_after_update
+9111:section-4.3.4	section	HFCacheValidateUpdate.targets,HFCacheValidateUpdate.weak_latest,HFCacheValidateUpdate.bare_singleton,HFCacheValidateUpdate.changed_applicable,HFCacheReview.reuse304,HFCacheReview.post304,HFCacheReview.blocked304,HFCacheValidateDate.validation_agrees,HFCacheValidateDate.weak_newest,HFCacheReceipt.validation,HFCacheReceipt.preserved,HFCacheReceipt.single_weak,HFCacheReceipt.all_strong,HFCacheReceiptDecision.validation_result,HFCacheReceiptServe.requires_validation,HFCacheReceipt.update,HFCacheReceiptServe.absent_after_update,HFCacheInstantUpdate.validation,HFCacheInstantUpdate.all_strong,HFCacheInstantUpdate.single_weak,HFCacheInstantUpdate.preserved,HFCacheInstantUpdate.validation_same,HFCacheInstantUpdate.distinct_validators,HFCacheInstantUpdate.weak_order
 9111:section-4.3.4-4.1#1	MUST NOT	HFCacheValidateUpdate.strong_exactly,HFCacheValidateUpdate.no_strong_fallback,HFCacheValidateEx.all_strong
 9111:section-4.3.4-5#1	MUST	HFCacheValidateUpdate.each_updated,HFCacheValidateUpdate.changed_only
-9111:section-4.3.5	section	HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_effect
+9111:section-4.3.5	section	HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_effect,HFCacheInstantUpdate.head_batch,HFCacheInstantUpdate.head_updated_at,HFCacheInstantUpdate.head_changed,HFCacheInstantUpdate.head_same,HFCacheInstantUpdate.no_head_refresh
 9111:section-4.3.5-2#1	SHOULD	HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_effect
 9111:section-4.3.5-3#1	SHOULD	HFCacheValidateUpdate.head_matches,HFCacheValidateUpdate.head_agrees
 9111:section-4.3.5-3#2	SHOULD	HFCacheValidateUpdate.head_conflict,HFCacheValidateEx.head_changed

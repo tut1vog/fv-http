@@ -115,3 +115,25 @@ The full proxy_clock.py suite passed for GET and HEAD conditions, supplied and
 generated Date, generated validators, matching and distinct HEAD and 304
 updates, equal-score variants, date If-Range and Age. An independent round
 trip checked second 60 at all 1,440 minute boundaries of 31 December 2016.
+
+## Civil update and generation review
+
+The latest distribution closes the civil comparison gap above for this
+adapter. HFCacheInstantUpdate.head_equal reads the two Last-Modified fields
+at their respective receipts. Removing a GET entry on unequal civil times is
+the Invalidated outcome of head_changed. For a 304, same_time compares civil
+values and newest ranks weak matches by civil Date. Under the adapter's
+untrusted modification clock, strong matches still require a strong tag.
+The previous seconds-only comparison is applicable under the compatibility
+conditions in targets_same and head_same.
+
+HFCacheInstantGenerate.supplies, exact_date and changed_date require the
+exact civil instant and IMF rendering when a date is newly supplied.
+render_civil preserves second 60 in generated If-Modified-Since and in
+If-Unmodified-Since on an untagged range request. Forwarding an existing
+conflicting client date alone makes no claim of generated validation.
+
+No Python change was needed. The full proxy_clock.py suite passed. Additional
+in-memory checks confirmed that a weak tag shared by two variants refreshed
+the midnight variant even when the leap-second variant was inserted last,
+and that generated range validation retained 23:59:60.

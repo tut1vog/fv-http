@@ -98,3 +98,5 @@ RFC 9110 其余条目的收尾（含全部勘误的核查）、完整的缓存�
 [共用语义依赖](hf-contract-common.md)和[传输与转换依赖](hf-contract-transport.md)区分外部实现证据和仍需由 HTTP 规约约束的组合条件。[目标来源复验](../experiments/hf-viii/streams/assessment.md#authority-follow-up)包含只收到 CONNECT 头部时的拒绝路径。
 
 [带时钟的三方缓存复验](../experiments/hf-viii/streams/assessment.md#clocked-cache-transactions)覆盖三种直连和九种代理组合，核对验证请求、304 与 200 的选择、Age 和写入失效。实验限定单个未完成事务与单一表示。
+
+[日期比较复验](../experiments/hf-viii/streams/assessment.md#civil-clock-follow-up)把原始修改时间、公开验证器和源站条件结果关联起来。[缓存复验](../experiments/hf-viii/cache/assessment.md#civil-comparisons)另查验证生成、304 目标、HEAD 更新和闰秒前后变体的选择。
