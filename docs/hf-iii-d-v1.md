@@ -182,7 +182,7 @@ RFC 9112 的勘误在 HF-III-A 核对过，本阶段没有重新核对。
 
 ## HS-O52：分帧一致条件的局部版本
 
-`HFMulti.group_client` 与 `HFMulti.server_step_q` 原先要求 `Framings k s`，即日志中每个位置都分帧一致。证明实际只用到一个位置，现在把它单独陈述。原有定理的陈述都保留，由局部版本推出。没有改变 HF 的语义，也没有增加合规条件。
+`HFMulti.group_client` 要求 `Framings k s`，`HFMulti.server_step_q` 对这一步之后的状态要求 `Framings k s'`，即日志中每个位置都分帧一致。证明实际只用到一个位置，现在把它单独陈述。原有定理的陈述都保留，由局部版本推出。没有改变 HF 的语义，也没有增加合规条件。
 
 | 声明 | 前提 |
 | --- | --- |
