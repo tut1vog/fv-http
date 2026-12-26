@@ -515,6 +515,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 41. [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)：HS303–HS308 的报告。第 1 节是客户端义务 `Keeps` 的协议写法与「服务器每一步自动满足」，第 2 节是服务器义务 `BodyAgrees` 与它同 `Framings` 的等价证明，第 3 节是两项联合的三条结论，第 4 节是两侧都在 `Must` 级的见证，**第 5 节是「各自单独都不够、但互不蕴涵不等于必须恰好两条」的判定表**，第 6 节是边界。
 3. [`sc-iii-v1.md`](sc-iii-v1.md)：SC-III 报告。第 2 节是执行级与系统级的关系矩阵，第 3 节是 SD 1.0 在 π 上的终点刻画，第 4 节是来源族，第 7 节是合规 MDEV 的逆向与补充条件，第 9 节是 HO 对齐与实例化条件，第 10 节是分层与路线裁决。定理从 `theories/SCChar.v` 的 `sd10_aligned`、`sd10_srcby` 读起，再读 `theories/SCDev.v` 的 `mdev_pair_iff` 、`theories/SCInt.v` 的 `ri_pair_iff` 与 `theories/SCCore.v` 的 `ri_srcby`、`sdh2_ri`。
 
+42. [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)：HS309–HS310 的报告。第 1 节是把 HF 的两条条件绑在同一条联合运行上的 `JPathD` 与只保留服务器侧条件的 `JPath`，第 2 节是限额拒绝与客户端请求之间的桥接和合成判定，第 3 节是 HS291 原见证被配置排除，**第 4 节是新执行域上 408 见证与「修正后的语义推不出 `BodyAgrees`」的答案**，第 5 节是 HS274 的重判与那张填满的判定表，第 6 节是仍然留口的三处（含 `CloseOn408`），第 7 节是边界。
+
 ### HTTP 协议形式化 HF
 
 ### HTTP 语义完整性 SD-II

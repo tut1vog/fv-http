@@ -4269,6 +4269,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFNegotiated.tells_apart`、`HFNegotiated.retry_accepted` | 客户端能得知 415 的实际原因是否为编码；按 Accept-Encoding 改用编码后不会再因此被拒绝 | 响应满足 `Refuses415` |
 | `HFNegotiated.ex_trips`、`HFNegotiated.ex_refused`、`HFNegotiated.ex_short_vary` | 两次成功的协商与一次 406；漏掉语言的 Vary 会造成错误的复用 | 具体见证 |
 
+## HTTP 标准安全性 HS-IV-N：修正后执行域上的重判（HS309–HS310）
+
+见 [`hs-iv-n-rfc-v1.md`](hs-iv-n-rfc-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSLimit.JPathD`、`HSLimit.jpathd_refusal`、`HSLimit.jpathd_head`、`HSLimit.jpathd_rfc` | 本轮两条条件绑在实际联合运行走过的服务器状态上，并接回 `JRunD`、`JRun`、`SRun` | `HFLimits.LimitsOk` ＋ 每一步的 `RefusalStep` |
+| `HSLimit.step_request_start`、`HSLimit.step_request_exists`、`HSLimit.limit_refusal_method`、`HSLimit.path_limit_method` | 限额拒绝的分帧方法就是客户端在该序号上发出的请求的方法 | `HFConn.conn_split` ＋ `HFServerConn.server_log` ＋ `HFSeq.sequence_boundary`、`texts_unique` |
+| `HSLimit.path_head_known`、`HSLimit.path_strict_limits` | 合成判定：客户端无漂移 ＋ 服务器侧 RFC 条件 ⟹ `Framings ∧ StrictAttrib ∧ (live → SimAttrib ∧ SimExact)` | 日志里的拒绝都是限额拒绝，`Idled` 不落在 `HEAD` 上 |
+| `HSLimit.pre2_he`、`HSLimit.head_desync_excluded` | **HS309d**：HS291 的原见证被配置本身排除 | `HFLimits.he_unfixed` ＋ `short_not_ok` |
+| `HSLimit.may_wait_pre2`、`refusal_408_pre2`、`ends_408`、`rfc_desync_path`、`rfc_head_desync` | **HS310a**：新执行域上重判 HS291，仍为 **NO**（408 见证，两侧 `Should`、无漂移、`RfcRefusalPath`） | `HFServerRead.MayWait` ＋ `E_waits` ＋ `HFLimits.no_limits_ok` |
+| `HSLimit.rfc_not_body`、`HSLimit.rfc_not_strict` | 修正后的协议语义**本身推不出**跨端分帧一致性与严格归属 | `HSLimit.rfc_head_desync` |
+| `HSLimit.JPath`、`HSLimit.jpathd_jpath`、`HSLimit.jpath_rfc` | 只保留服务器侧条件的联合路径关系，覆盖无漂移的运行 | `JPathD` 去掉无漂移那一条 |
+| `HSLimit.lax_cross_path`、`HSLimit.head_known_rfc`、`idle_cross_drifts`、`rfc_body_not_enough` | **HS310b**：HS274 的服务器路径原封不动留在新域内（与运行绑在同一条 `JPath` 上），排除它的是客户端那一步漂移 | `HFLimits.RefusalEntry` 对 `Idled` 无条件成立 |
+| `HSLimit.rfc_gaps` | **HS310d**：三处留口——方法未定时的拒绝、连接自身的记录、`CloseOn408`（独立策略，非现行标准的 SHOULD；只证了现有见证不满足它） | `HFLimits.he_unfixed` ＋ `RefusalEntry` 对 `Idled` 成立 |
+
 
 ## HTTP 协议形式化 HF-III-A（HF91–HF100）
 
