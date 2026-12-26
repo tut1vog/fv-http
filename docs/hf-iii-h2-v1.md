@@ -11,7 +11,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。第 1 部分（第 6 节）把持久连接和按消息分派的义务接在一起。这里的 H2 是 HF-III-H 的子阶段，协议仍是 HTTP/1.1。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheStorage HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFCut HFCutEx HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFGoaway HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget = 2813 -->共 2813 条，全部不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheStorage HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFCut HFCutEx HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFGoaway HFIncr HFInterleave HFInterleaveEx HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFProcessing HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRelayFlow HFRelayFlowEx HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget = 2822 -->共 2822 条，全部不含公理。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -217,3 +217,16 @@ Via 的强度（§7.6.3）：
 ### 8.4 回归
 
 在临时前缀构建 Rocq 9.3.0 和 Stdlib 9.2.0，使用 OCaml 4.14.2 与 dune 3.23.1。直接对工作树运行 `scripts/check-hf.sh` 通过。90 个 HF 模块共 2776 条结果，新增 55 条。此前两部分均已在原始语法上复验。此构建未复现 Nix 的全部依赖版本。
+
+## 9. 持久连接上代理的 Expect 义务
+
+[HFProxyExpect](../theories/HFProxyExpect.v)核对 [RFC 9110 §10.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.1.1) 第 17 至 19 段。核对单位是从识别完整请求头开始的一段运行。原有服务器 ExpectStep 对代理放行，不能据此断言代理已经作出处理。
+
+- 在合法定界的前提下，due 检查代理角色、Bodying、版本、期望和内容指示。长度为零不触发。分块消息即使最终没有数据也有分块定界。头后有剩余字节仍可触发，代理不能套用源服务器已经收到正文时的例外。
+- interval 从已有 chain 继续，沿用相同路由表、读位置和内容契约。extends_chain 证明终点仍然满足这些约束。
+- handled 有两条路径。final_now 核对同一未完成请求的提前最终响应已写完，状态依据接口只接收方法、目标和字段。是否及时由调度环境按本次区间判定。forward_now 从上游实际输出中的对应消息起点校验完整请求行和头字段。transmitted 排除没有写入进展的执行，mapped_header 找到相应的下游位置及内容契约。
+- 相信下一跳只支持 HTTP/1.0 时可立即生成本地 100。belief 来自配置或以往交互。permission_only 证明只出现临时响应时，仍然需要上游的发送证据。
+
+[HFProxyExpectEx](../theories/HFProxyExpectEx.v) 的 handled_pair 从读头后的状态继续，将改写后的请求头发送给下一跳。两个正文仍在各自队列。queued_only_fails 排除只排队的同一示例。
+
+仍须在整条执行中逐次提取触发区间，检查本地响应的实际生成点、连接中断和最终响应在读完请求后才完成写入的情形。当前区间见证没有建立全运行的及时性或活性。未找到这种见证不能据此判定所有其他运行非法。
