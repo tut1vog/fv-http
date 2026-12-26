@@ -49,7 +49,7 @@ HF 运行上的结论不受影响：`RCCore.obs_of_spans` 现在给出 `SpansOK`
 | PH-24 | R3keep（内容） | `RCB.content_differs_03` | 同上，内容未授权 | 定义层面（保持） |
 | PH-10、PH-30 | R3keep（线路跳上 Host 以外的字段） | `RCB.wire_field_differs_03` | 同上，字段未授权 | 定义层面（保持） |
 | PH-40 | R1t（响应） | 数学命题 `RCB.ph40_03`：`RespScope ∧ RCB.OneOverTwoO` ⇒ `OViol`（`OneOverTwoO` 指一条记录覆盖某个完整组写出文本中的两个响应）。它不是 PH-40 的历史对应，见下文 | 冻结事实没有给出 `RespScope`、同一完整组与组文本位置 | 缺口（v0.2 为严格；F131 撤回） |
-| PH-42 | R7p | 没有迁移到 `OViol`：`Inversion` ⇒ v0.2 违反已有定理（`SLHist.ph42_core`），`Inversion` ⇒ `OViol` 未证明 | 冻结事实对 `Inversion` 的支持仍是条件性的 | 未迁移（v0.2 为条件性；F132） |
+| PH-42 | R7p | 没有迁移到 `OViol`：`Inversion` ⇒ 旧候选违反已有定理（v0.1 `SLHist.ph42_core`，v0.2 `SMCore.ph42_02`、`SMCore.ph42_02t`），`Inversion` ⇒ `OViol` 未证明 | 冻结事实对 `Inversion` 的支持仍是条件性的 | 未迁移（v0.2 为条件性；F132） |
 
 统计（F132）：
 

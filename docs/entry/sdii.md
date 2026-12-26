@@ -62,6 +62,7 @@
 - **SD-II-RC-A：DCore v0.3 的 Rocq 定义。** `RCCore.DCore03 cx P u = CReq ∧ CSem ∧ CResp` 作用于一条统一执行 `RCCore.UTr`（每步标明动作的一端），最终状态、服务器轨迹、联合标签与安全观察 α 都是同一个 `u` 的函数（`RCCore.utr_jtr`、`RCCore.utr_trun`、`RCCore.utr_jrun`、`RCCore.jrun_utr`）。谓词先在观察 `RCCore.obs` 上定义；违反 `RCCore.Viol03` 是任何已确定的条款失败（目标按消息判断，完整组的失败不受未完成组影响），完全可判断还要求区间证据唯一、所有目标身份可确定、未完成组没有记录，否则记为缺口 `RCCore.Gap03`；策略由 `RCCore.polc` 固定为两组件（F125–F128，回归在 `theories/RCReg.v`）。正常见证 `RCWit.rc_normal`（两个流水线 GET，全部可判断且成立）与违反见证 `RCWit.rc_violation`（HS274 的运行，只有响应归属失败，客户端不遵守 `Should`）都在 HF 联合运行上。观察层形式 `RCCore.ODCore` 供实现与历史事实直接评价；`RCCore.dcore_obs` 只是 HF 投影一致性，外部事实的忠实对应需另行建立。见 [`sd-ii-rc-a.md`](sd-ii-rc-a.md)。
 - **SD-II-RC-B：DCore v0.3 的回归与冻结。** 历史回归的目标改为 $F_h \Rightarrow$ `RCCore.OViol`。外部区间证据须唯一并与登记请求一一对应（`RCCore.SpansOK`，F129）；证据缺失或冲突时，请求来源和依赖来源的语义条款不产生违反，也不能判为安全，响应归属的确定违反仍然有效（`RCCore.no_spans_no_req`、`RCReg.reg_conflict`）。21 个单元逐项迁移：PH-01、PH-09/23 的事件谓词直接构成 `OViol`（`RCB.ph01_03`、`RCB.ph09_03`），16 个定义层面单元由 `RCB.boundary_03` 与 `RCB.method_differs_03`、`RCB.content_differs_03`、`RCB.wire_field_differs_03` 覆盖。PH-40 的严格对应撤回：它的历史事实是读到连接关闭，落在 `RespScope` 之外，登记为缺口；`RCB.ph40_03` 只是 `RespScope` 内组内覆盖的排除（F131）。PH-42 的旧条件性证据保留，`OViol` 形式未迁移（F132）。v0.3 的统计是严格 3、条件性 0、定义层面 16（v0.2 为 4、1、16）。跨组响应边界已由 `CResp` 覆盖，不增加第四条款（`RCB.cross_group_03`）；请求条款相对其他条款的独立性未建立（F133）。steady 且分帧一致的正常运行不产生响应违反（`RCB.steady_no_resp_viol`）。DCore v0.3 由此冻结，下一阶段是 SD-II-P-I。见 [`sd-ii-rc-b.md`](sd-ii-rc-b.md)。
 - **SD-II-P-I：冻结的 DCore v0.3 对 Kettle 24 个现象的评价。** 锚点是冻结提交 `1915812`（#722），不修改任何定义，统计 $F_h \Rightarrow$ `RCCore.OViol`，来源事实逐来源区分。严格 2 项（PH-01 `RCB.ph01_03`；PH-23 `RCB.ph09_03`，只在降级后的后端连接上）。定义层面 14 项：请求边界 `RCB.boundary_03`，降级后端连接上的方法、内容、字段差异，以及 PH-39。PH-39 只依据 Kettle 2021 的 F-033，由 `RCB.cross_group_03` 推出，带三项观察假设；Kettle 2025 的 F-098 没有确认已完成的记录。未解释 8 项：PH-40 的 Kettle 2025 事实 F-100 属于响应字段处理语义，CRLF2026 的 F-119 属于关闭定界观察；PH-27 是协议转换步骤；PH-02 证据未决；PH-12、PH-25、PH-26、PH-28 后果未定；PH-11 是连接上下文授权，按范围裁决不纳入核心。每类违反都给出了反方向的已知结论（`SNSource.r1p_boundary`、`SNField.content_decision`、`SNField.field_decision`、`SOResp.rv_one_over_two`）。覆盖数量与 v0.1 相同（16），组成与证据基础不同。见 [`sd-ii-p-i.md`](sd-ii-p-i.md)。
+- **SD-II-P-II：冻结的 DCore v0.3 对其余 23 个现象的评价。** 锚点仍是 `1915812`，定义修改暂停。严格 1 项（PH-09，CRLF2026，`RCB.ph09_03`），定义层面 3 项（PH-04、PH-07、PH-18，`RCB.boundary_03`），PH-42 未迁移。缺口 8 项：规范化 PH-13 至 PH-16（两方字节与视图相同，`CSem` 成立）；应用解释 PH-17、PH-53（冻结的策略固定为 `HIHttp.hnf`，v0.1 的外部参数位置不存在）；单连接之外的 PH-31、PH-38。证据未决 7 项，后果未定 3 项。47 项累计：严格 3、定义层面 17、未迁移 1、缺口 10、证据未决 8、后果未定 7、核心范围外 1。v0.1 推出 21 项，v0.3 推出 20 项。见 [`sd-ii-p-ii.md`](sd-ii-p-ii.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -125,6 +126,7 @@
 | SD-II-RC-A | `DCore03` 在同一统一执行上的定义、违反与三种裁决；正常与违反见证均为 HF 联合运行 | `theories/RCCore.v`、`theories/RCWit.v`、`theories/RCReg.v`、[`sd-ii-rc-a.md`](sd-ii-rc-a.md)、`evidence/sd-ii-rc/rc-a.json` |
 | SD-II-RC-B | DCore v0.3 冻结：F129 区间证据唯一性；21 个单元按 $F_h \Rightarrow OViol$ 回归（严格 3、条件性 0、定义层面 16；PH-40 缺口，PH-42 未迁移）；跨组边界不加第四条款；正常对照 | `theories/RCB.v`、`theories/RCReg.v`、[`sd-ii-rc-b.md`](sd-ii-rc-b.md)、`evidence/sd-ii-rc/rc-b.json` |
 | SD-II-P-I | 冻结的 DCore v0.3 对 Kettle 24 项的逐项判定：严格 2、定义层面 14、缺口 2、证据未决 1、后果未定 4、核心范围外 1；逐来源事实、反方向安全含义 | [`sd-ii-p-i.md`](sd-ii-p-i.md)、`evidence/sd-ii-p/kettle24.json` |
+| SD-II-P-II | 冻结的 DCore v0.3 对其余 23 项的判定：严格 1、定义层面 3、未迁移 1、缺口 8、证据未决 7、后果未定 3；47 项累计 | [`sd-ii-p-ii.md`](sd-ii-p-ii.md)、`evidence/sd-ii-p/rest23.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -191,6 +193,7 @@
 - **DCore v0.3（SD-II-RC-A）**：只覆盖一条 HTTP/1.1 连接；21 个单元尚未在 `DCore03` 上逐项回归，跨组响应边界与多跳观察对应留给 RC-B；请求来源违反只有定义，语义违反只有观察层回归，HF 可达的违反见证尚未构造；`RespScope` 内不出现以关闭定界的完整组尚无一般证明（O-RC-7）。
 - **DCore v0.3 冻结（SD-II-RC-B）**：多跳观察对应未形式化，依赖代理改写的现象在单连接核心上判为缺口（O-RC-5）；HF 可达的请求与语义违反见证未构造（O-RC-6）；`RespScope` 内不出现以关闭定界的完整组没有一般证明，只排除了客户端看到输入结束之后的状态（O-RC-7）；`CReq` 在每条运行上成立未证明（O-O1-1）；PH-40 在 v0.3 上是缺口，PH-42 未迁移；请求条款的独立性未建立；排出、提前关闭、空闲 408 对照只有条款层面的证据。
 - **Kettle 24 项评价（SD-II-P-I）**：定义层面的 14 项没有逐字节的历史事实表示；HTTP/2 相关单元只在后端连接上评价（O-RC-5）；PH-40 有两项缺口，即响应字段处理语义（F-100）与关闭定界观察（F-119，O-RC-7）；PH-39 的读法依赖观察假设；反方向只证明了独立通信保证失效，进一步的安全影响没有证明。
+- **其余 23 项评价（SD-II-P-II）**：规范化与应用解释的差异在冻结的单一视图上不可见；PH-22 的已知事实不足以区分纯活性问题与同时存在的边界失步。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -309,3 +312,4 @@
 22. [`sd-ii-rc-a.md`](sd-ii-rc-a.md)：SD-II-RC-A 报告。第 4 节是 `DCore03` 与违反定义，第 5 节是两个见证。定理从 `theories/RCCore.v` 的 `DCore03`、`Viol03` 和 `theories/RCWit.v` 的 `rc_normal`、`rc_violation` 读起。
 23. [`sd-ii-rc-b.md`](sd-ii-rc-b.md)：SD-II-RC-B 冻结报告。开头是五个问题，第 1 节是 F129、F130，第 2 节是 21 个单元的逐项回归，第 4 节是跨组边界裁决，第 8 节是冻结的定义与依赖。定理从 `theories/RCB.v` 的 `ph01_03`、`boundary_03`、`cross_group_03` 读起。
 24. [`sd-ii-p-i.md`](sd-ii-p-i.md)：SD-II-P-I 报告。第 2 节是逐项结果，第 3、4 节按来源拆分 PH-39 与 PH-40，第 5 节是反方向的独立安全含义，第 7 节是统计。
+25. [`sd-ii-p-ii.md`](sd-ii-p-ii.md)：SD-II-P-II 报告。第 1 节是逐项结果，第 3 节是差异来源，第 4 节是 47 项的累计。

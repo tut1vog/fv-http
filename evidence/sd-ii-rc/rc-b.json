@@ -317,8 +317,8 @@
    "v02_level": "conditional",
    "v03_level": null,
    "migration": "not_migrated",
-   "reason": "Inversion ⇒ v0.2 违反已有（SLHist.ph42_core）；Inversion ⇒ OViol 未证明；事实支持仍为条件性（F132）",
-   "v02_basis": "SLHist.ph42_core"
+   "reason": "Inversion ⇒ 旧候选违反已有（v0.1 SLHist.ph42_core，v0.2 SMCore.ph42_02、SMCore.ph42_02t）；Inversion ⇒ OViol 未证明；事实支持仍为条件性（F132）",
+   "v02_basis": "SMCore.ph42_02"
   }
  ],
  "counts": {
