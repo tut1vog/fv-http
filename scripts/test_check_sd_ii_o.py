@@ -7,7 +7,7 @@ s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
 J = "evidence/sd-ii-o/events.json"
 J2 = "evidence/sd-ii-o/round2.json"
-FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2)
+FILES = (J, C.DOC, "evidence/sd-ii-m/core.json", J2, C.DOC2, C.J3, C.DOC3)
 
 
 class T(unittest.TestCase):
@@ -58,6 +58,21 @@ class T(unittest.TestCase):
     def test_declared2(self): self.bad2("SORead.nothing is not declared", lambda x: x["responses"]["source"].append("SORead.nothing"))
     def test_obligation2(self): self.bad2("O-O2-9", lambda x: x["obligations"].append({"id": "O-O2-9", "task": "SD353", "status": "OPEN", "text": "t"}))
     def test_task2(self): self.bad2("SD354: status", lambda x: x["tasks"].update(SD354="SOON"))
+
+    def bad3(self, needle, fn):
+        p = os.path.join(self.d, C.J3)
+        with open(p, encoding="utf-8") as h: x = json.load(h)
+        fn(x)
+        with open(p, "w", encoding="utf-8") as h: json.dump(x, h, ensure_ascii=False)
+        e = C.check3(self.d)
+        self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def test_pass3(self): self.assertEqual(C.check3(self.d), [])
+    def test_declared3(self): self.bad3("SOResp.nothing is not declared", lambda x: x["candidate"]["controls"].append("SOResp.nothing"))
+    def test_priority3(self): self.bad3("priority", lambda x: x["obligations"][0].pop("priority"))
+    def test_strengthened3(self): self.bad3("strengthened: holds missing", lambda x: x["strengthened"].pop("holds"))
+    def test_verdict3(self): self.bad3("verdict on InstAttribV missing", lambda x: x.pop("verdict"))
+    def test_question3(self): self.bad3("question hs", lambda x: x["questions"].update(hs=""))
 
 if __name__ == "__main__":
     unittest.main()

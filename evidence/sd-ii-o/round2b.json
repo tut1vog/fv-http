@@ -1,0 +1,251 @@
+{
+ "stage": "SD-II-O round 2, part 2, batches 1-3 (#713 reviews: F113-F117, O-O2-3)",
+ "report": "docs/sd-ii-o-v3.md",
+ "candidate": {
+  "definition": "SOResp.InstAttribR",
+  "piece": "SOResp.Piece",
+  "within": "SOResp.piece_within",
+  "stronger": "SOResp.attrib_r_v",
+  "status": "CANDIDATE (per record); its strengthened form is SOResp.InstAttribRV",
+  "controls": [
+   "SOResp.pipe_r",
+   "SOResp.swap_not_r"
+  ],
+  "scope": "STRun, Framings, reads, complete groups ended by themselves (i < c_owner)",
+  "holds": "SOResp.inst_attrib_r",
+  "invariant": "SOResp.recs_p",
+  "cut": [
+   "SOResp.wrote_cut",
+   "SOResp.wrote_piece",
+   "SOResp.piece_lift",
+   "SOResp.vext_grows",
+   "SOResp.vext_firstn"
+  ],
+  "pipeline": "SOResp.pipeline_r",
+  "counted": "SOResp.inst_piece"
+ },
+ "lax": {
+  "run": "HSIdle.lax_crossing_run",
+  "label": "SOResp.lax_label",
+  "group_level": "SOResp.lax_inst_v",
+  "response_level": "SOResp.lax_not_r",
+  "value_level": "HSIdle.head_known_not_attrib",
+  "verdict": "InstAttribV holds, InstAttribR fails: a response parsed from inside another response's content"
+ },
+ "steady_review": {
+  "obligation": "O-O2-3",
+  "needs": [
+   "HFMulti.steady_xinv",
+   "HFMulti.steady_minv",
+   "HFMulti.group_interval"
+  ],
+  "hs": "HSIdle.jrun_minvc",
+  "gap": "HSAttrib.jrun_not_steady",
+  "verdict": "no XInv counterpart allowing Crossing0 in HS #703; jrun_minvc needs a client obeying Should",
+  "hs711": {
+   "client": "HSIdle.Keeps",
+   "server": "HSIdle.BodyAgrees",
+   "rule": "HSIdle.framings_body_rule",
+   "proved": "SOResp.body_agrees_rv",
+   "lacks": [
+    {
+     "fact": "decomposition of the consumed octets (counterpart of HFMulti.steady_xinv)",
+     "judgement": "missing on the current route",
+     "owner": "SD-II with HS"
+    },
+    {
+     "fact": "method of an Idled group",
+     "judgement": "existing lemma, now used",
+     "owner": "SD-II",
+     "by": [
+      "HSIdle.idle_group_client",
+      "SOResp.idle_wrote_body",
+      "SOResp.crossing0_wrote_body"
+     ]
+    },
+    {
+     "fact": "records on non-Steady runs (SORead.STRun labels only s_done <= |c_sent|)",
+     "judgement": "missing",
+     "owner": "SD-II"
+    },
+    {
+     "fact": "interval of an answered group (HFMulti.group_interval needs Steady)",
+     "judgement": "Steady to be removed",
+     "owner": "SD-II with HS"
+    }
+   ],
+   "note": "HS #714 (open): BodyAgrees is not derivable in general on HF's corrected domain (rfc_not_body); it stays an explicit premise, not part of the normal HTTP domain"
+  }
+ },
+ "obligations": [
+  {
+   "id": "F113",
+   "priority": "P0",
+   "task": "SD353-C",
+   "status": "DONE",
+   "text": "InstAttribRV: shared witnesses, source kept, request bound; rv_v, inst_attrib_rv"
+  },
+  {
+   "id": "F114",
+   "priority": "P0",
+   "task": "SD353-C",
+   "status": "DONE",
+   "text": "recs_at, inst_piece by place, piece_det, piece_order, count; controls dup, eswap, expect; last_read_final keeps a, e, n"
+  },
+  {
+   "id": "F116",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "rv_one_over_two keeps the witnesses' bindings and the record's Piece: no empty witness"
+  },
+  {
+   "id": "F117",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "idle_wrote_body, crossing0_wrote_body; dependency table rechecked; registered request"
+  },
+  {
+   "id": "F115",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "DONE",
+   "text": "PH-40 claim withdrawn; the within-group exclusion accepted with F116"
+  },
+  {
+   "id": "O-O2-6",
+   "priority": "P0",
+   "task": "SD353-C",
+   "status": "DONE",
+   "text": "inst_attrib_r: InstAttribR on HF runs, in the scope of inst_attrib_v"
+  },
+  {
+   "id": "O-O2-3",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "PARTIAL",
+   "text": "body_agrees_rv; Idled method conversion wired in; still missing: consumed-octet decomposition, non-Steady records, group_interval without Steady"
+  },
+  {
+   "id": "O-O2-1",
+   "priority": "P0",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "groups ended by the close; client closed after reading"
+  },
+  {
+   "id": "O-O1-2",
+   "priority": "P0",
+   "task": "SD358",
+   "status": "OPEN",
+   "text": "PH-42: wire order, producer index and filed index apart"
+  },
+  {
+   "id": "O-O1-5",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "PARTIAL",
+   "text": "within group: rv_one_over_two (F116); across groups and the PH-40 bridge open"
+  },
+  {
+   "id": "O-O2-7",
+   "priority": "P1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "EvAnswer, a final EvEarly and vdone counted once"
+  },
+  {
+   "id": "O-O2-4",
+   "priority": "P1",
+   "task": "SD355",
+   "status": "OPEN",
+   "text": "an event for R1_drop"
+  }
+ ],
+ "questions": {
+  "improved": "InstAttribRV: per group, one set of witnesses for text, source and records, bound to the request sent; implies InstAttribV (rv_v) and InstAttribR (rv_r); a theorem of HF (inst_attrib_rv)",
+  "new_meaning": "records out of order or duplicated within a group (eswap_not_rv, dup_not_rv), which per-record InstAttribR accepts (eswap_r, dup_r)",
+  "normal_behaviour": "a 100 before the final response (expect_rv), the pipeline (pipeline_rv) and the 408 read whole (idle408_rv) pass",
+  "historical": "none; last_read_final withdrawn as PH-40's form",
+  "hs": "InstAttribRV, inst_attrib_rv, body_agrees_rv, the strengthened rv_one_over_two, idle_wrote_body, the rechecked O-O2-3 table"
+ },
+ "tasks": {
+  "SD353-C": "DONE",
+  "SD353": "PARTIAL",
+  "SD354": "OPEN",
+  "SD356": "OPEN",
+  "SD358": "OPEN"
+ },
+ "ph40": {
+  "basis": "SLHist.OneOverTwo",
+  "within_group": "SOResp.rv_one_over_two",
+  "helper": "SOResp.piece_inside_piece",
+  "status": "PARTIAL",
+  "withdrawn": "last_read_final as the positional form of PH-40",
+  "note": "no record holds two response texts of its own group; across groups and the bridge to SLHist.ph40_core not proved; no new strict correspondence",
+  "f116": "the conclusion keeps GTexts, Wrote, both prefixes, the record's own Piece and interval: no empty witness"
+ },
+ "strengthened": {
+  "definition": "SOResp.InstAttribRV",
+  "status": "MAIN CANDIDATE (SD353); not frozen as R7",
+  "review": "F113, F114",
+  "binding": "the method and upgrade of nth (c_sent k) i, the request the client registered at that place; the octets it wrote need a separate write correspondence",
+  "shared": "one q, v0, w, ws, h per group for its text, its source and every record under it",
+  "implies": [
+   "SOResp.rv_v",
+   "SOResp.rv_r"
+  ],
+  "holds": "SOResp.inst_attrib_rv",
+  "scope": "STRun (Steady), BodyAgrees (or Framings), reads; complete groups only (i < c_owner)",
+  "body_agrees": "SOResp.body_agrees_rv",
+  "position": [
+   "SOResp.recs_at",
+   "SOResp.recs_got",
+   "SOResp.recs_at_count",
+   "SOResp.inst_piece",
+   "SOResp.piece_det",
+   "SOResp.piece_order",
+   "SOResp.piece_nonempty",
+   "SOResp.piece_zero",
+   "SOResp.rv_increasing",
+   "SOResp.gtexts_in_nonempty"
+  ],
+  "controls": {
+   "pipeline": "SOResp.pipeline_rv",
+   "swap": "SOResp.swap_not_rv",
+   "hs274": [
+    "SOResp.lax_inst_v",
+    "SOResp.lax_not_rv"
+   ],
+   "idle408": "SOResp.idle408_rv",
+   "duplicate": [
+    "SOResp.dup_r",
+    "SOResp.dup_not_rv"
+   ],
+   "group_swap": [
+    "SOResp.eswap_r",
+    "SOResp.eswap_not_rv"
+   ],
+   "interim": "SOResp.expect_rv"
+  },
+  "well_formed": "on HF runs the count and the order come from SOResp.recs_got and HFMulti.GotInv; the candidate itself requires them, and the duplicate and group-swap controls are on given records"
+ },
+ "final": {
+  "theorem": "SOResp.last_read_final",
+  "from_candidate": "SOResp.rv_last_final",
+  "lemmas": [
+   "SOResp.piece_index",
+   "SOResp.piece_interim",
+   "SOResp.piece_last"
+  ],
+  "note": "keeps q, the place n, a and e; a result on finality, not the form of PH-40 (F115)"
+ },
+ "verdict": {
+  "InstAttribRV": "approved as the main candidate of SD353, replacing InstAttribR and InstAttribV; not frozen as the final R7",
+  "InstAttribR": "kept as a weaker property and regression control",
+  "InstAttribV": "kept as a weaker property (group and source) and regression control",
+  "DCore": "v0.3 not frozen",
+  "historical": "none new; statistics unchanged"
+ }
+}

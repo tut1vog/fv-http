@@ -75,10 +75,12 @@ def check(root=ROOT):
 
 
 DOC2 = "docs/sd-ii-o-v2.md"
+DOC3 = "docs/sd-ii-o-v3.md"
+J3 = "evidence/sd-ii-o/round2b.json"
 
 
 def names_of(x):
-    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.")) else []
+    if isinstance(x, str): return [x] if x.startswith(("SOWrite.", "SORead.", "SOEvent.", "SOCtl.", "SOEarly.", "SOHist.", "SOResp.")) else []
     if isinstance(x, list): return [n for y in x for n in names_of(y)]
     if isinstance(x, dict): return [n for y in x.values() for n in names_of(y)]
     return []
@@ -103,8 +105,36 @@ def check2(root=ROOT):
     return errs
 
 
+def check3(root=ROOT):
+    """Round 2, part 2: the same rules on round2b.json and its report."""
+    errs = []; err = errs.append
+    o = A.load(root, J3)
+    ctx = A.Ctx(root)
+    doc = open(os.path.join(root, DOC3), encoding="utf-8").read()
+    if o.get("report") != DOC3: err(f"round 2b: report is not {DOC3}")
+    for x in sorted(set(names_of({k: v for k, v in o.items() if k not in ("obligations", "questions", "tasks")}))):
+        if not ctx.declared(x): err(f"{x} is not declared")
+        if x.split(".")[-1] not in doc: err(f"{DOC3}: {x} not mentioned")
+    for ob in o["obligations"]:
+        if ob.get("status") not in ("OPEN", "PARTIAL", "DONE"): err(f"{ob['id']}: status {ob.get('status')}")
+        if ob.get("priority") not in ("P0", "P1"): err(f"{ob['id']}: priority {ob.get('priority')}")
+        if ob["id"] not in doc: err(f"{DOC3}: {ob['id']} not mentioned")
+    for q in QUESTIONS:
+        if not o["questions"].get(q): err(f"round 2b: question {q} not answered")
+    for t, st in o["tasks"].items():
+        if st not in TASK: err(f"round 2b: {t}: status {st}")
+        if t not in doc: err(f"{DOC3}: {t} not mentioned")
+    # F113: the strengthened candidate states what it implies, where it holds and its controls
+    sv = o.get("strengthened", {})
+    for key in ("definition", "implies", "holds", "controls"):
+        if not sv.get(key): err(f"round 2b: strengthened: {key} missing")
+    if "SORead.InstAttribV" not in o.get("verdict", {}).get("InstAttribRV", "") and "InstAttribV" not in o.get("verdict", {}):
+        err("round 2b: verdict on InstAttribV missing")
+    return errs
+
+
 if __name__ == "__main__":
-    e = check() + check2()
+    e = check() + check2() + check3()
     for x in e: print("error:", x)
     if e: sys.exit(1)
     print("ok: SD-II-O first and second round registers consistent")
