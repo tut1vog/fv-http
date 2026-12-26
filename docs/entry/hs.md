@@ -180,6 +180,10 @@
 
 - **HTTP 标准安全性 HS-IV-Q（第二批）：客户端读取轨迹，以及 HS332 两个守卫的判定。** `HFClientConn.KInv` 的 `ki_suffix` 只说未读的尾巴是已到字节的后缀，对已读过的那一段什么也没说；`HSAlign.client_read_trace` 把它补上——任何客户端运行里 `c_all k = concat us ++ c_in k`，每段要么是客户端在那里读出的一条响应的开头（`HSAlign.ChunkHead`，经 `HSAlign.resp_chunk`、`skipped_chunk`，由 `HFOctets.rhead_cut` 与 `HSAlign.rbody_cut` 对 `Response.RBody` 五个构造子逐一取出；`HFOctets.rsp_octets` 只覆盖未到末尾的情形，故单独证），要么是按 `HFAssoc.Unowned` 丢掉的一段，而 `Should` 级客户端丢掉的段都是空白的（`client_read_trace_should`）。这是 `HFServerConn.Replies` 的客户端对应物。**每一段是什么**（HS-F160）：`HSAlign.CSeg`、`CTrace`、`client_ctrace` 给每段打上三种标签——`CS_got i r`（读出并归档，带序号与记录）、`CS_skipped`（拒收后跳过）、`CS_dropped`（按 `HFAssoc.Unowned` 丢弃），中间与最终由记录自己的状态码分辨（归档只增不减：`kstep_got`、`cseg_mono`）。但**每段占据的字节区间仍然没有记下**，所以两条切分还谈不上对上，区间与组边界的对应是下一轮的事（复用 `SOResp.Piece` 与 `HSRHead.GotPlaced`），也不应把它当作 `HFMulti.Framings` 的替身写进执行域。**两个守卫的判定**：`HSFixed.SeenRefusalStep` 的第二条（输入非空白）**可以整个去掉**，但要说准（HS-F161）：非空与非空白并不等价（`[CR; LF]` 非空却空白），证的是桥接从来只用到非空（`HSLimit.step_request_exists` 末尾推出空输入再矛盾，空白性从未进入，于是 `HSAlign.step_request_ne` 换成 `s_in s <> []` 结论不变），而非空是免费的——每步拒绝都带 `HFServerConn.MayRefuse`，其中本就含 `HFServerRead.ReqBegun`，前半即输入非空（`HSAlign.mayrefuse_nonempty`）；第一条（读侧仍开）**只在状态码为 400 时需要**，因为 `HSFixed.refusal_or_closing` 的 §8 那一支只带 400 或 408（`HSAlign.any_refusal_method`）。守卫因此缩成 `HSAlign.Seen400Step`，HS332 的三条结论与 HS341 的 YES 原样搬过去（`seen_of_seen400`、`path_refusal_method_400`、`path_head_known_400`、`path_strict_400`、`DomKeep400`、`dom_keep_seen_400`、`dom_keep_400_strict`），**HS-F151 的第三类收缩为一种情形**：读侧关闭后的 400 拒绝；其中只有 §8 那一支是 HS323 交 HF 裁决的问题，普通拒绝（经 `HFServerRead.Refusal`）对连接结束状态没有要求，两者分开写在 `HSAlign.close_400_cases` 与 `close_400_ordinary`（HS-F162）。见 [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)。
 
+<!-- entry results-main 1286 -->
+
+- **HTTP 标准安全性 HS-IV-Q（第三、四批）：同一字节起点读出同一个头部，以及归纳里框架一致性的位置。** 前三批把响应归属收缩成「客户端读出该记录的那一点是不是服务器那条响应的起点」。`HSPlace.begins_common`（经 `app_eq_app`）说同一串字节的两个开头总有一个是另一个的开头，于是两侧的头部解析按哪边更长分两种情形，各用一次 `HSRHead.head_octets_close` 或 `rhead_prefix_one`，得到 **`HSPlace.head_same_start`：起点相同就读出同一个头部**——不要求客户端读到服务器那条响应的末尾、不要求同一 profile、不要求对请求方法有共识，也完全不用 `HFMulti.Framings`；正文不在内，这正是它不需要「读到末尾」的原因，也说明走私不来自头部读错而来自**起点选错**。`HSPlace.place_head` 把它写成两侧偏移量（等长前缀相同是 `prefix_at_length`，已收字节是已写字节的开头来自 `HFConn.conn_ends`），`HSPlace.GotAtOffset` 是带区间的条件，HS-F158 的四项都在里面（组起点、组内起点用 `SOResp.Piece`、客户端读点、偏移量关系），`got_at_offset_head`／`got_at_offset_close`／`got_at_offset_stops` 给出每条记录与**它自己那一条**组内响应的一致以及接到 `HSClose.close_stops_client` 的结论；**偏移量相等**在不变量的 `HFMulti.Ahead` 那一支上按构造成立（`HSAhead.wrote_first_head`、`aheadi_read_head`、`ahead_read_head`），于是 `HSAhead.read_head_or_crossing` 给出二值结论：**读点上的响应就是该组下一条尚未归档的响应，除非运行处在 `HSIdle.Crossing0` 交叉态**，陈述里没有任何分帧条件——也就是说这一层的**定理签名**缺的不是「分帧一致」而是「不在交叉态」——不变量 `HSIdle.AheadC` 的内部仍然要求剩余响应组能按客户端请求的方法解释为合法写出，签名上去掉 `Framings` 不等于不变量不再要求方法分帧一致；交叉那一支在当前序号上有已发出请求时自己会关掉（HS363）。**归纳里框架一致性用在哪**（HS356–HS358）：`HSMinv.FramingsAt` 是逐序号版本，`IdleFramings` 只要求连接自身记录（`Idled`）那些序号——**客户端一侧只用到后者**（`idle_group_client_idle`、`crossing0_ahead_idle`、`fill_framings_idle`、`aheadc_client_fill_idle`、`client_step_idle`，脚本是 `HSIdle.client_step_x1` 的副本，HSIdle 未改），`MixRun`、`mixrun_minvc`、`mixrun_strict` 说明这样的运行照样带着 `HSIdle.MInvC` 并给出严格归属，`HSIdle.jrun_minvc` 是每步都要全局条件的特例；**服务器一侧仍要全局条件，但也只用在它答复的那个序号**（`HFMulti.group_client`，`HSMinv.ServerNeeds`），`mix_client_but` 说明被豁免的序号上没有连接自身记录时客户端各步对它毫无要求。见 [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -329,6 +333,10 @@
 <!-- entry results-proved 1436 -->
 
 - HS353（客户端一半的结构）、HS359、HS360：客户端已读过的字节切成「读出的响应 ＋ 丢弃段」的序列（`HSAlign.client_read_trace`），`Should` 客户端的丢弃段都空白（`client_read_trace_should`）；每段的种类、归档段的序号与记录都记了下来（`CSeg`、`CTrace`、`client_ctrace`），区间未记；原守卫（非空白）可以去掉，因为桥接只用到非空而非空免费（`mayrefuse_nonempty`、`step_request_ne`，非空与非空白不等价）；守卫「读侧仍开」只在状态码 400 上需要（`any_refusal_method`、`Seen400Step`），HS332 与 HS341 的结论原样成立（`path_strict_400`、`dom_keep_400_strict`）。边界对齐与 `DomKeep`／`DomShould` 的判定仍 OPEN。
+
+<!-- entry results-proved 1437 -->
+
+- HS353a、HS354a、HS355a–b、HS356–HS358：同一字节起点的两次读取给出同一个头部（`HSPlace.head_same_start`，不需读到末尾、不需同一 profile、不需方法共识）；写成两侧偏移量后的归属与 close 保持（`place_head`、`GotAtOffset`、`got_at_offset_head`、`got_at_offset_close`、`got_at_offset_stops`）；归纳的客户端一侧只需要连接自身记录那些序号上的框架一致（`HSMinv.client_step_idle`、`MixRun`、`mixrun_strict`），服务器一侧仍需全局条件但只用在被答复的那个序号（`ServerNeeds`、`mix_client_but`）。偏移量相等本身、服务器那一步的逐序号化、`DomKeep`／`DomShould` 的判定仍 OPEN。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -510,6 +518,10 @@
 
 | HTTP 标准安全性 HS-IV-Q（第二批，HS353 客户端一半、HS359–HS360） | 客户端读取轨迹（`Replies` 的客户端对应物）与 `Should` 客户端的空白丢弃段；两个守卫的判定——「输入非空」免费、「读侧仍开」只在 400 上需要，HS-F151 第三类收缩为 §8 那一支；`scripts/check-hs.sh` | [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md) |
 
+<!-- entry roadmap-done 2086 -->
+
+| HTTP 标准安全性 HS-IV-Q（第三、四批，HS353a／HS354a／HS355a–b／HS356–HS358） | 同一字节起点读出同一个头部与它的偏移量形式；带区间的归属条件 `GotAtOffset` 及其结论；归纳中框架一致性的使用位置（客户端只需连接自身记录、服务器只用在被答复的序号）；`scripts/check-hs.sh` | [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md) |
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -646,6 +658,10 @@
 <!-- entry limitations-scope 3463 -->
 
 - **HTTP 标准安全性 HS-IV-Q 第二批（HS353 客户端一半、HS359–HS360 的边界）**：`HSAlign.client_read_trace` 是关于**状态**的；带标签的 `CTrace` 记下了每段的种类与归档段的序号、记录（HS-F160），但**没有**记下每段占据的字节区间，所以两条切分谈不上已经对上——跳过的响应与丢弃段仍不进 `c_got`。**区间对应仍未证**：客户端第 `i` 条记录所在的段与服务器第 `i` 组最后一条响应的字节是否同一段，正是分帧一致性在做的事，不可能无条件成立，也不应再被当作 `HFMulti.Framings` 的替身写进执行域；本轮只把两边的切分都准备好。非空与非空白不等价（HS-F161）：本轮证的是桥接只用到非空、而非空免费，因此原来那条非空白守卫可以移除，不是「非空白本身被推出」；这一点只对已检查的那一处用法成立（`HSLimit.step_request_exists` 的空输入矛盾）。读侧关闭后的 400 里，普通拒绝与 §8 那一支必须分开（HS-F162，`HSAlign.close_400_cases`），不能都算作 `SS_incomplete`。守卫「读侧仍开」**既没有被证伪也没有被证明**：本轮只证它在 400 以外用不上，读侧关闭后的 400 拒绝在模型里是否可达、规范是否允许，都没有判定（§8 那一支，HS323 交 HF）。`HSAlign.DomKeep400` 上的 YES 与 `HSFixed.dom_keep_seen_strict` 一样仍要「没有 408 拒绝」与「`Idled` 不落在 HEAD 序号上」两条记录条件。
+
+<!-- entry limitations-scope 3464 -->
+
+- **HTTP 标准安全性 HS-IV-Q 第三、四批的边界**：`HSPlace.GotAtOffset` 是**条件，不是定理**——本批证的是「在它之下归属与 close 保持成立」，偏移量相等在 `HFMulti.Ahead` 那一支上成立，在交叉态上不成立，**当前序号上有已发出请求时交叉不成立**（`HSAhead.minvc_aheadc`，由 `HSIdle.crossing_no_read`），于是读点与记录的对应在 `HSIdle.MInvC` 之下无条件成立；但 `MInvC` 自身目前只能由 `jrun_minvc`／`jrund_minvc` 得到，两者都要 `HFMulti.Framings`，所以这不是「归属不需要分帧一致」，而是缺口整体移到了「如何在没有 `Framings` 的情况下建立 `MInvC`」；`HSAhead.read_head_or_crossing` 只管读点上的那一条响应，并要求服务器已决定当前序号那一组，边界上提前决定的响应（`HFMulti.vopen`）那一支没有覆盖。`HSPlace.head_same_start` 只管头部：正文边界仍然看方法，走私仍然可能，它说的是走私不来自头部读错而来自起点选错。`HSMinv.MixRun` **不是新的执行域**，只是把「每一步各自需要多强的前提」写出来的记法，最终判定仍针对冻结的 `HSFixed.DomKeep` 与 `DomShould`，本批没有给执行域添加任何限制。服务器那一步的逐序号化**没有做**（`HFMulti.group_client` 仍取全局条件），所以「豁免一个序号 ＋ 别的终止条件 ⟹ 严格归属」仍未判定，HS337–HS340 的方向仍只是方向。`HSMinv.client_step_idle` 的脚本是 `HSIdle.client_step_x1` 的副本（只改前提与两处用法），为的是不动 HSIdle 已有的陈述，重复是刻意的。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -907,6 +923,11 @@
 
 | 客户端读取轨迹 ⇄ 守卫的判定（HS353 客户端一半、HS359–HS360） | 已证：客户端已读过的字节切成「读出的响应 ＋ 丢弃段」的序列（`HSAlign.ReadTrace`、`client_read_trace`、`resp_chunk`、`skipped_chunk`、`rbody_cut`），`Should` 客户端的丢弃段都空白（`client_read_trace_should`）；守卫「输入非空」免费（`mayrefuse_nonempty`、`step_request_ne`）；守卫「读侧仍开」只在 400 上需要（`any_refusal_method`、`Seen400Step`、`seen_of_seen400`）与搬过去的 HS332、HS341（`path_refusal_method_400`、`path_head_known_400`、`path_strict_400`、`DomKeep400`、`dom_keep_400_strict`） | `theories/HSAlign.v` | 段与 `c_got` 记录的对应（未记账）；边界对齐（未证）；读侧关闭后的 400 拒绝是否可达与规范是否允许（HS323 交 HF）；`DomKeep`／`DomShould` 的判定仍 OPEN |
 
+<!-- entry architecture-relations 7122 -->
+
+| 字节起点 ⇄ 响应归属（HS353a、HS354a、HS355a–c） | 已证：同一串字节的两个开头可比（`HSPlace.begins_common`、`prefix_at_length`）；同一起点读出同一个头部（`head_same_start`，不需读到末尾）；偏移量形式（`place_head`）；带区间的条件与其结论（`GotAtOffset`、`got_at_offset_head`、`got_at_offset_close`、`got_at_offset_stops`）；不变量的 `HFMulti.Ahead` 支上读点就是组内下一条响应的起点，二值结论「除非处在交叉态」（`HSAhead.wrote_first_head`、`aheadi_read_head`、`ahead_read_head`、`read_head_or_crossing`）；当前序号上有已发出请求时交叉不成立，于是读点与记录的对应在 `MInvC` 之下无条件成立（`minvc_aheadc`、`minvc_read_case`、`minvc_read_head`） | `theories/HSPlace.v`、`theories/HSAhead.v` | `MInvC` 自身仍由 `HFMulti.Framings` 得到（未判定能否去掉）；边界上提前决定的响应那一支未覆盖；正文边界仍看方法 |
+| 归纳 ⇄ 框架一致性的使用位置（HS356–HS358） | 已证：逐序号版本与只管连接自身记录的版本（`HSMinv.FramingsAt`、`IdleFramings`、`framings_at`、`framings_idle`、`idle_framings_but`）；客户端一侧只需后者（`idle_group_client_idle`、`crossing0_ahead_idle`、`fill_framings_idle`、`aheadc_client_fill_idle`、`client_step_idle`）；混合运行照样给出严格归属（`MixRun`、`mixrun_jrun`、`mixrun_minvc`、`mixrun_strict`）；服务器一侧的用处定位在被答复的序号（`ServerNeeds`、`mix_client_but`） | `theories/HSMinv.v` | 服务器那一步的逐序号化（未做，`HFMulti.group_client` 仍取全局条件）；HS337–HS340 仍未判定 |
+
 <!-- entry guide-paths 8532 -->
 
 43. [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)：HS311–HS325 的报告。第 1 节是条件作参数的 `JPathG`，第 2–3 节是关闭条件对服务器与对客户端各做了什么，第 4 节是「读取停下之后日志不再增长」，第 5 节是连接自身记录与 **HS-F145 那个 OPEN 的关闭**，**第 6 节把第一个问题按客户端条件拆成三档（第一档 NO，另两档 OPEN），并分开说 408 路线上成立与未成立的四件事**，**第 7 节是前提身份的三层清点表（规范原文／HF 的形式化解释／HS 的充分条件）**，第 8 节是交付 SD-II 的两个方向，**第 9 节是 HS323 的两半与边界**。
@@ -923,6 +944,10 @@
 <!-- entry guide-paths 8535 -->
 
 46. [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)：HS353 客户端一半与 HS359–HS360 的报告。第 1 节是客户端读取轨迹（十个构造子的归纳与两条切段引理），**第 2 节写清楚剩下的只有边界对齐、且它不该再被当作 `Framings` 的替身**，第 3 节是「输入非空」这个守卫为什么免费，**第 4 节是「读侧仍开」只在 400 上需要与 `Seen400Step`**，第 5 节是判定表的变化，第 6 节写清楚说了什么、没说什么，第 7 节是检查。
+
+<!-- entry guide-paths 8536 -->
+
+47. [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)：HS353a、HS354a、HS355a–b 与 HS356–HS358 的报告。**第 1 节是「同一字节起点读出同一个头部」**（两种情形的分法，以及为什么不需要读到末尾），第 2 节把起点写成两侧偏移量并给出带区间的条件 `GotAtOffset`，**第 3 节是归纳里框架一致性用在哪**（客户端只需连接自身记录、服务器只用在被答复的序号、`MixRun`），第 4 节是判定表，**第 5 节写清楚说了什么、没说什么**（偏移量相等未证、`MixRun` 不是执行域、服务器那一步没做、副本是刻意的），第 6 节是检查。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1633,3 +1658,26 @@
 | `HSAlign.DomKeep400`、`dom_keep_seen_400`、`dom_keep_400_strict` | **HS360**：相应执行域上的 YES；HS-F151 的第三类收缩为「读侧关闭后的 400 拒绝」 | 仍要「没有 408 拒绝」与「`Idled` 不落在 HEAD 序号上」 |
 | `HSAlign.CSeg`、`CTrace`、`cseg_seg`、`ctrace_readtrace`、`kstep_got`、`cseg_mono`、`client_ctrace` | **HS-F160**：每段带上标签——读出并归档（带序号与记录）、跳过、丢弃；区间仍未记 | 归档只增不减 |
 | `HSAlign.close_400_cases`、`close_400_ordinary` | **HS-F162**：读侧关闭后的 400 分两支——普通拒绝（与结束状态无关，仍在读出请求行之后）与 §8 那一支（必带 `NoRequest` 与 `ReqBegun`） | `HFServerRead.ServerSays` 的两条拒绝来源 |
+
+<!-- entry theorems-lines 3794 -->
+
+## HTTP 标准安全性 HS-IV-Q（第三、四批）：同一字节起点与归纳的前提位置（HS353a、HS354a、HS355a–b、HS356–HS358）
+
+见 [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAhead.wrote_first_head`、`aheadi_read_head`、`ahead_read_head` | **HS355c**：不变量的 `HFMulti.Ahead` 那一支上两个偏移量按构造相等，所以客户端在读点上读到的就是该组下一条尚未归档的响应的头部 | 服务器已决定当前序号那一组（`c_owner k < vdone s`） |
+| `HSAhead.minvc_aheadc`、`minvc_read_case`、`minvc_read_head` | **HS363**：当前序号上有已发出的请求时交叉态不成立（`HSIdle.crossing_no_read`），而归档一条响应的那一步本身就提供这样的请求；于是在 `HSIdle.MInvC` 之下，客户端读出的记录就是该组下一条尚未归档的响应（`SentAs`），字节一层上读点就是它的头部 | `HSIdle.MInvC`（其自身仍由 `HFMulti.Framings` 得到） |
+| `HSAhead.read_head_or_crossing` | **HS355c（二值）**：读点上的响应就是该组下一条尚未归档的响应，**除非这条运行处在 `HSIdle.Crossing0` 交叉态**；陈述里没有任何分帧条件 | `HSIdle.MInvC` ＋ `reads k` |
+| HS-F163 的限定 | 同一起点上头部语义一致**不**蕴涵后续读点一致：方法相关的正文定界差异仍可能让下一次读取的起点分开，这里不给出任何关于全部走私或全部语义失步的成因判定 | — |
+| HS-F164 的限定 | `HSPlace.GotAtOffset` 里存在量化的 `w`、`pp` 尚未绑定服务器实际输出中该组的区间，`p1` 也未绑定产生该记录的消费事件；当前读点的对应已证（`HSAhead.minvc_read_case`），任意历史记录的实际区间来源未由 `GotAtOffset` 单独证明 | — |
+| `HSPlace.begins_common`、`prefix_at_length` | 同一串字节的两个开头总有一个是另一个的开头；等长的前缀相同 | `app_eq_app` |
+| `HSPlace.head_same_start` | **HS355a**：两次读取从同一个字节开始，就读出同一个头部——版本、状态码一致，字段语义相似，close 声明相同 | 不需读到末尾、不需同一 profile、不需方法共识，不用 `HFMulti.Framings` |
+| `HSPlace.place_head` | **HS355b**：写成偏移量——客户端读点与服务器响应起点的偏移量相等时结论成立 | `HFConn.conn_ends` 的 `Begins (c_all k) (s_out s)` |
+| `HSPlace.GotAtOffset`、`got_at_offset_head` | **HS353a、HS354a**：带区间的条件（组起点、组内起点、客户端读点、偏移量关系），每条记录与它自己那一条组内响应一致 | 组内位置用 `SOResp.Piece`；偏移量相等本身未证 |
+| `HSPlace.got_at_offset_close`、`got_at_offset_stops` | 服务器声明的 close 就是客户端读到的 close，客户端此后不再归档 | 接 `HSClose.close_stops_client` |
+| `HSMinv.FramingsAt`、`framings_at`、`IdleFramings`、`framings_idle`、`idle_framings_but` | **HS356**：逐序号的框架一致性，以及只管连接自身记录那些序号的版本 | —— |
+| `HSMinv.idle_group_client_idle`、`crossing0_ahead_idle`、`fill_framings_idle`、`aheadc_client_fill_idle`、`client_step_idle` | **HS356、HS357**：归纳的客户端一侧只用到连接自身记录那些序号上的一致 | 脚本是 `HSIdle.client_step_x1` 的副本，HSIdle 未改 |
+| `HSMinv.MixRun`、`mixrun_jrun`、`mixrun_minvc`、`mixrun_strict` | **HS357**：客户端步只要求弱前提、服务器步要求全局前提的运行，照样带着 `HSIdle.MInvC` 并给出严格归属 | `HSIdle.jrun_minvc` 是每步都要全局前提的特例 |
+| `HSMinv.ServerNeeds`、`server_needs_of_framings`、`mix_client_but` | **HS358**：服务器一侧的用处定位在它答复的那个序号；被豁免的序号上没有连接自身记录时，客户端各步对它毫无要求 | `HFMulti.group_client` 仍取全局条件，逐序号化未做 |
