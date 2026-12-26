@@ -160,8 +160,11 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
     field_values s_host (req_fields q') = [];   (* no valid request; it is not sent *)
   fq_hop : HopOk lv px remade_req (req_fields q) (req_fields q');
   fq_proxy_auth : HopAuth px (req_fields q) (req_fields q') s_proxy_authorization;
+  (* RFC 9110 §8.6: 1*DIGIT, and the value is the length of the content;
+     leading zeros are not excluded (IV478, H2-0).  The canonical decimal a
+     sender of HF's makes is the stronger [canon_length] *)
   fq_length : field_values s_content_length (req_fields q') = [] \/
-    field_values s_content_length (req_fields q') = [dec (length (req_body q'))];
+    exists v, field_values s_content_length (req_fields q') = [v] /\ matches content_length v /\ decimal_value v = length (req_body q');
   fq_fields : forall n, EndToEnd px remade_req (conn_options (req_fields q)) n ->
     field_values n (req_fields q') = field_values n (req_fields q);
   (* §11.6.2: whatever it is configured to block *)
@@ -172,6 +175,18 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_body : px_transforms px = false -> req_body q' = req_body q;
   fq_trailers : TrailersOk px (conn_options (req_fields q)) (req_trailers q) (req_trailers q')
 }.
+
+(** The canonical decimal that HF's own senders write (IV478): stronger than
+    [fq_length], which RFC 9110 §8.6 asks for. *)
+Definition canon_length (q' : request) : Prop :=
+  field_values s_content_length (req_fields q') = [] \/ field_values s_content_length (req_fields q') = [dec (length (req_body q'))].
+Lemma canon_length_ok q' : canon_length q' -> field_values s_content_length (req_fields q') = [] \/
+  exists v, field_values s_content_length (req_fields q') = [v] /\ matches content_length v /\ decimal_value v = length (req_body q').
+Proof. intros [E|E]; [left; exact E|right; exists (dec (length (req_body q'))); split; [exact E|apply dec_ok]]. Qed.
+(** Not the other way: "05" is a length of 5 (RFC 9110 §8.6 has no rule
+    against leading zeros) but not the canonical text. *)
+Lemma leading_zero_length : matches content_length [x30; x35] /\ decimal_value [x30; x35] = 5 /\ [x30; x35] <> dec 5.
+Proof. split; [apply matchb_spec; vm_compute; reflexivity|split; [reflexivity|vm_compute; discriminate]]. Qed.
 
 Theorem fwd_req_obeys a b px q q' : obeys a b -> FwdReq a px q q' -> FwdReq b px q q'.
 Proof.
@@ -620,7 +635,7 @@ Proof.
     rewrite (FV s_proxy_authorization) by discriminate. destruct (is_nil _); apply app_nil_r.
   - rewrite field_values_app, (proj2 (MO s_content_length ltac:(discriminate))), app_nil_r, fwd_values, OP.
     rewrite (proj2 (hop_spec _ s_content_length)) by (left; cbn; tauto). change (bytes_eqb s_via_n s_content_length) with false.
-    change (bytes_eqb s_content_length s_content_length) with true. destruct (is_nil _); [left|right]; reflexivity.
+    change (bytes_eqb s_content_length s_content_length) with true. destruct (is_nil _); [left; reflexivity|right; eexists; split; [reflexivity|apply dec_ok]].
   - intros n EE. pose proof (hop_false _ _ _ _ EE) as HF. destruct EE as (_ & _ & R & _). cbn in R.
     rewrite field_values_app, (proj2 (MO n ltac:(intros ->; tauto))), app_nil_r, fwd_values, OP, HF by (cbn; tauto).
     rewrite (eqb_neq s_via_n n), (eqb_neq s_content_length n), (FV n) by (intros X; apply R; subst; tauto).

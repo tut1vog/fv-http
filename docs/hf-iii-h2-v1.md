@@ -1,0 +1,118 @@
+# HTTP 协议形式化 HF-III-H2：代理联合执行（第 0 部分：IV478 的三项移交）
+
+HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。HF-III-H2 的范围由 #690 复审第五节给出：
+
+- 代理双连接；
+- 请求与响应的流式转发（HF-R5）；
+- Expect 与提前响应接入代理执行；
+- 响应来源；
+- CONNECT、Upgrade 与隧道（HF-R7）；
+- 跨阶段组合。
+
+本文件先记录第 0 部分（H2-0）。它处理 IV-IX-B 评审第三节交给 HF 的三项：fq_length、fq_host_gone、代理与网关的角色区分。H2 的其余部分尚未开始。按用户安排，本 PR 在 H2-0 这个可以停下的点上提交。
+
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2663 -->共 2663 条，全部不含公理。
+
+| 文件 | 内容 |
+| --- | --- |
+| `theories/HFProxy.v` | `fq_length` 改为 RFC 9110 §8.6 的形式；新增 `canon_length`、`canon_length_ok`、`leading_zero_length` |
+| `theories/HFRoles.v`（新） | 端角色 `endpt`、中间组件种类 `ikind`、消息方向 `mdir`；按种类与方向分派的义务 `Duty`；Via 的两种强度；Host 被 Connection 点名时的四段陈述 |
+| `theories/HFGenerate.v`、`theories/SNField.v` | 拆开 `fq_length` 的两处证明随之调整，陈述不变 |
+
+## 0.1 首次评审（12-26 02:24）的整改
+
+本轮有两组编号相同的评审意见，分开登记：
+
+- HS-O51 终审（#709）的 F108、F109，在这里登记为 **HF-F112**、**HF-F113**；
+- #712 评审的 F108 到 F111，保留原编号。
+
+| 编号 | 来源 | 问题 | 整改 |
+| --- | --- | --- | --- |
+| HF-F108 | #712 | `HostNamed` 不等价于 origin-form | 注释与报告改为「目标没有 authority」。第 2 节逐一交代四种目标形式，复用 `HFTargetUri.form_of`。新增回归 `HFRoles.named_forms`（origin-form 与 asterisk-form 都没有 authority，但形式不同；authority-form 与没有 `//` 的 absolute-form 也没有）与 `HFRoles.authority_named`。原定理保留 |
+| HF-F109 | #712 | 输入违规的依据，在代码注释、报告与给 IV 的交接中说法不一 | 三处统一为：仍发送 Host 的发送方不因点名而违反 RFC 9112 §3.2；§7.6.1 是否直接禁止，登记为解释决定；中间节点的清理义务成立；IV 的 `MODEL-DIFFERENCE` 不变 |
+| HF-F110 | #712 | 「代理只能自己回应」不能从现有定理推出 | `host_gone_invalid`、`proxy_host_named_unsent` 保留，改述为 HF 转发关系与合法输出不兼容；「自己回应」改为模型的保守处置。原字段被清理、独立目标信息可用、重新生成合法 Host 三个概念分开；独立重建登记为部分覆盖 |
+| HF-F111 | #712 | 网关 Host 缺少非空见证 | `HFRole.GwReq` 不表达 Host 的来源，所以登记缺口，留给 H2。`endpt` 尚未接入 `Duty`，一并登记 |
+| HF-F112 | #709 终审 F108 | 431 的规范来源 | `hf-o51-v1.md` 补 RFC 6585 §5（已核对原文：431 表示服务器因请求头字段过大而不愿处理，可用于字段总体过大，也可用于单个字段过大）。`Basis431` 保留为必要条件 |
+| HF-F113 | #709 终审 F109 | PR 描述的充分性表述 | 已在 #709 的 PR 描述中改正，旧名称一并替换；报告第 6 节原本就是正确的表述 |
+
+## 1. fq_length（移交一）
+
+RFC 9110 §8.6 规定 Content-Length 的语法是 `1*DIGIT`，值是内容的十进制长度，没有禁止前导零。原 `fq_length` 要求转发的长度文本等于规范十进制表示 `dec`，这比 RFC 强。
+
+新的要求是：要么没有 Content-Length，要么恰好一个值 `v`，满足 `matches content_length v` 且 `decimal_value v = length (req_body q')`。原来的要求保留为 `canon_length`，即 HF 自己的发送器写出的更强性质：
+
+- `canon_length_ok`：前者推出后者；
+- `leading_zero_length`：`05` 是合法的长度 5，但不是规范文本。
+
+这是一次放宽，原来满足 `FwdReq` 的转发仍然满足。
+
+## 2. fq_host_gone（移交二）
+
+`HostNamed q` 的意思是：请求目标没有 authority（`ClientReq.uri_authority` 为 `None`），并且 Connection 点名了 Host。它不等于 origin-form。按 `HFTargetUri.form_of` 的四种形式（`HFRoles.named_forms`）：
+
+| 形式 | 目标有没有 authority | 能否 `HostNamed` |
+| --- | --- | --- |
+| origin-form（`/`） | 没有 | 能 |
+| asterisk-form（`OPTIONS *`） | 没有 | 能 |
+| authority-form（CONNECT `a.example:80`） | `uri_authority` 只认 `//`，所以没有 | 能。CONNECT 经代理是隧道（HF-III-G），不是 `FwdReq` 的转发，这里只登记，不讨论 |
+| absolute-form，没有 `//`（`urn:x`） | 没有 | 能 |
+| absolute-form，有 authority（`http://a/`） | 有 | 不能（`HFRoles.authority_named`） |
+
+RFC 9112 §3.2.2 要求发往代理的普通请求用 absolute-form，CONNECT 与服务器级 OPTIONS 各有例外。所以在代理一侧，`HostNamed` 的常见情形恰好是目标里没有可用于生成 Host 的 authority 的那几种。原来的较一般的定理全部保留，适用于上表中所有「能」的行。
+
+分四段陈述：
+
+1. **输入方是否违规：不作判定。**
+   - 发送方仍然发送了 Host，就满足了 RFC 9112 §3.2 的要求（每个 HTTP/1.1 请求都有 Host）。只凭 Host 被 Connection 点名，不能判定它违反 §3.2。
+   - RFC 9110 §7.6.1 说发送方 MUST NOT 把「面向内容所有接收者的字段」列为连接选项，原文的例子是 Cache-Control。Host 是不是这种字段，登记为解释决定：依据是 Host 承载目标 URI 的 authority，对整条链都有意义；不确定之处是 §7.6.1 说的是「内容」的接收者，而 Host 描述的是请求目标。HF 不把它写成定理。
+   - IV 的 `MODEL-DIFFERENCE` 分类保持不变。
+2. **中间节点的清理：成立。** 中间节点移除 Connection 点名的字段（§7.6.1）。代理转发的请求里没有来自客户端的 Host（`fq_host_gone`）。
+3. **HF 的转发关系与合法输出不兼容。** 剩下的请求没有 Host，不满足 `host_ok`（`host_gone_invalid`）。所以没有一个既满足 `FwdReq` 又满足 `host_ok` 的转发（`proxy_host_named_unsent`）。这个不可达性来自 HF 当前的定义：`fq_host_gone` 本身就要求输出没有 Host。它不是 RFC 规定的不可达性。HF 没有证明 RFC 排除了所有独立重建 Host 的方式，也没有证明代理必须发送本地响应。「代理自己回应」只是当前 HF 模型的保守处置。
+4. **独立的目标来源：部分覆盖。** 这里有三个分开的概念：
+   - 原字段被清理（第 2 段）；
+   - 不来自这个字段的目标信息是否可用；
+   - 用它重新生成合法的 Host。
+
+   RFC 9112 §3.2.2 规定，代理收到 absolute-form 请求时，忽略收到的 Host，按请求目标生成新的 Host。对 `HostNamed` 的目标，请求里没有这种信息。代理能否从别处取得（例如配置），HF 没有建模。网关以用户代理身份发请求，它自己的请求恰好有一个 Host（`gateway_host`）。但 `HFRole.GwReq` 没有说这个 Host 从哪里来，所以无法写出「在给定独立目标来源时，网关为 `HostNamed` 请求生成满足 `GwReq` 的请求」的见证。这个缺口登记下来，留给 H2 的双连接执行（第 0.1 节 HF-F111）。
+
+`FwdReq` 的定义没有改，改的是陈述方式：清理后的结果不再被读作「合规的转发」，也不读作「RFC 要求代理自己回应」。
+
+## 3. 代理与网关（移交三）
+
+三个概念分开表达：
+
+- `endpt`：一方在连接上是客户端还是服务器（两端分别是 `HFClientConn`、`HFServerConn`）；
+- `ikind`：一方在链路中是源服务器、代理还是网关（RFC 9110 §3.7）；
+- `mdir`：消息是请求还是响应。
+
+`HFServerConn.k_proxy` 只表示第二项在服务器一端的取值，即这个服务器是不是代理（`ServerOf`、`is_proxy`）。它决定 RFC 9112 §9.3、RFC 9110 §10.1.1 给「代理」的规则。网关对它的客户端是源服务器（§3.7），所以服务器一端取 `k_proxy = false`（`server_proxy`）。
+
+`Duty k d` 按种类与方向分派：
+
+| 种类 | 请求 | 响应 |
+| --- | --- | --- |
+| 代理 | `HFProxy.FwdReq` | `HFProxy.FwdResp` |
+| 网关 | `HFRole.GwReq`（中间节点的共同义务，并且向下一跳是用户代理） | `HFRole.GwResp` |
+| 源服务器 | 不转发 | 不转发 |
+
+Via 的强度（§7.6.3）：
+
+- 每个中间节点都给请求加 Via（`requests_signed`）；
+- 代理给每个响应加 Via（`responses_signed`）；
+- 网关可以不加（`gateway_may_not_sign`）。
+
+代理能做的转发，网关在请求是用户代理可以发出的请求时也能做（`proxy_gateway_req`、`proxy_gateway_resp`）。网关的义务在 HF-II-A 已有（`HFRole`），本部分没有新的网关语义，只是把它与代理在同一个入口下分开。
+
+## 4. 影响说明
+
+| 范围 | 变化 | 影响 | 处理 |
+| --- | --- | --- | --- |
+| `HFProxy.fq_length` | 放宽 | 构造 `FwdReq` 的证明在这一项给出数字串与数值；拆开它的证明多一个存在量词 | `HFProxy`、`HFGenerate`、`SNField` 已改，陈述不变；`HFProxy` 的 93 个反向依赖已编译 |
+| IV（`implementations/lifecycle/HapRules.v`、`HapLength.v`） | `HapRules.forward_iff` 的证明有两处要由 `rule_length` 的规范十进制推出放宽后的条件 | 陈述不变；IV 定理数目不变（760） | 两处各加一次 `HFProxy.canon_length_ok`；`HapLength` 的注释改为 `canon_length`。IV 文档中「`fq_length` 的十进制文本强于 RFC」一项（`docs/iv-ix-b.md`、`docs/iv-ix-final.md`）由 IV 更新 |
+| `fq_host_gone`、`k_proxy` | 定义不变 | 无 | 新的陈述在 `HFRoles` |
+
+## 5. 合法性、充分性、可组合性
+
+1. **合法性。** `fq_length` 回到 RFC 9110 §8.6 的文字。Host 的四段陈述中，清理义务对应 RFC 9110 §7.6.1，Host 的存在义务对应 RFC 9112 §3.2，absolute-form 的 Host 重建对应 RFC 9112 §3.2.2；§7.6.1 是否直接禁止点名 Host，是登记的解释决定，不是定理。从 HF 定义推出的不可达性（第 2 节第 3 段）与 RFC 规定的不可达性分开陈述。Via 的两种强度对应 §7.6.3。
+2. **充分性。** `fq_length` 的放宽不排除任何原有转发。角色区分只把已有的 `FwdReq`、`FwdResp`、`GwReq`、`GwResp` 放到同一个入口，没有给出新的网关行为。没有证明网关的义务是完整的：例如网关对 Host 的改写自由，仍按 `HFRole.GwReq` 的用户代理义务处理，`GwReq` 也不表达 Host 的来源。Host 的独立重建没有形式化，是部分覆盖。`endpt` 目前只有类型定义，没有参与 `Duty`，双连接执行时必须接入。
+3. **可组合性。** `Duty` 是 H2 代理联合执行的入口：下游一端的服务器配置由 `ServerOf` 决定，转发的每条消息由 `Duty` 决定。H2 的双连接模型将在这上面搭建。
