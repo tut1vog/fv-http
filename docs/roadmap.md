@@ -330,6 +330,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；固定身份守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 
 | HTTP 标准安全性 HS-IV-P（HS326–HS345） | 三个执行域的冻结、包含关系与非空性；拒绝条件分类（两支拒绝路线、`Allowed` 那支必定已读出请求行）与 **HS310c 前提放宽为「没有 408 拒绝」**；跨端关闭保持在宽域上的反例与它对精确归属的依赖（不漂移两档 OPEN）；「只豁免末尾记录」的放宽等价性（方向未证伪）；服务器等级弥补不了漂移的客户端；与 SD-II `InstAttribRV` 共享见证（适用域不同）；`DomKeepSeen` ＋ 两条记录条件为 YES，`DomKeep`／`DomShould` 仍 OPEN；`scripts/check-hs.sh` | [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md) |
+
+| HTTP 标准安全性 HS-IV-Q（第一批，HS346–HS355） | 响应头在方法与 profile 之外唯一、字段语义一致、前缀保持；跨端 close 保持的非循环证明；`CloseKept` 只针对最终响应的切分；服务器一侧对齐义务无条件成立，剩余缺口收缩为客户端读取位置 `GotAtGroup`；`scripts/check-hs.sh` | [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md) |
 | HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮整改稿：独立、累积、委托三种授权关系；责任覆盖；逐对委托下的可靠性；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `R3int` 推出 `R3dec_live`、`AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
 | HTTP 语义完整性 SD-II-I（SD286–SD295） | 闭合：检查义务 `CheckDuty` 与授权结果的分离；路径内与必经检查；违反事实；`Covered`、`Backed`、`AuthDelChk`、`AuthChk2` 的保证；来源良构；R6 候选 `R6c` 及其在联合运行上的正常对照 | `theories/SIChk.v`、[`sd-ii-i-v1.md`](sd-ii-i-v1.md)、`evidence/sd-ii-i/` |
 | HTTP 语义完整性 SD-II-J（SD296–SD305） | 闭合：联合候选 `SH1`（SD305 裁决为 v0.1）与对象绑定 `Bind`（表示一致与对象一致）；从被处理对象出发的保证；四项成立而对象不一致的见证；联合运行上的绑定、响应与被处理视图的对应；`u0` 上的成立性与违反 | `theories/SJJoint.v`、[`sd-ii-j-v1.md`](sd-ii-j-v1.md)、`evidence/sd-ii-j/` |

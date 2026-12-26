@@ -4354,6 +4354,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSFixed.dom_free_should_not_strict` | **HS343**：服务器遵守 §9.6 的 SHOULD 弥补不了一个漂移的客户端（不漂移时是否起作用仍 OPEN） | `HSRefuse.origin_late` 的等级就是 `Should` |
 | `HSFixed.sd_rv_same_hole` | **HS344**：SD-II 的 `SOResp.InstAttribRV` 败在同一个见证上，整条读完 408 的客户端满足它；两条线的适用域并不相同 | `SOResp.inst_attrib_rv` 还要求带标签运行与 `reads`；两项转移结论列为待验证 |
 
+## HTTP 标准安全性 HS-IV-Q（第一批）：响应头的唯一性与跨端关闭保持（HS346–HS355）
+
+见 [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSRHead.rhead_one`、`HSRHead.rhead_field_values`、`HSRHead.rhead_says_close` | **HS346、HS347**：同一串字节上的两次响应头解析，版本、状态码、原因短语与剩余输入都相同，字段相似，字段取值语义与 close 声明相同 | `Response.RHead` 的定义不含请求方法；`Response.RHead_mono` ＋ `Response.rhead_exec_complete` ＋ `SpRun.fs_sim` |
+| `HSRHead.resp_head_one` | **HS347**：两次 `Response.Resp` 方法不同、profile 不同、是否到末尾不同，仍给出同一个头部（正文不在内） | 同上，经 `Rs_intro` 的头部分量 |
+| `HSRHead.pline_more`、`fields_more`、`rhead_more`、`rhead_prefix_one` | **HS348、HS349**：头部不受后来字节影响；前缀上读出的头部就是任何扩展上读出的头部 | 对 `Fields` 的五个构造子逐一搬运 |
+| `HSRHead.written_close_kept`、`written_close_stops` | **HS350**：服务器按 `RSer.rser` 写出的 close，就是客户端在那串字节上读出的 close，**不经任何归属定理** | `RSer.rser_ok` ＋ `RSer.rser_roundtrip` ＋ HS346 |
+| `HSRHead.CloseKeptFinal`、`close_kept_final`、`close_final_stops`、`close_final_stops_filing` | **HS351、HS352（HS-F152）**：`HSClose.CloseKept` 中间响应那部分义务从未被用过，可以撤掉 | 一条带 close 的记录即足以停下客户端 |
+| `HSRHead.ReadAligned`、`aligned_close_kept`、`aligned_close_final` | **HS352**：剩下的不是关于 close 的问题，而是关于字节位置的问题 | 把「记录读自该组最后一条响应的字节」单列为条件 |
+| `HSRHead.HeadOctets`、`rspoctets_head`、`byclose_head`、`head_octets_close` | **HS353**：服务器放上线路的两种方式都给出「那串字节以该响应头部开头」，在其上读出的响应与它头部一致 | `HFOctets.RspOctets` 与 `HFOctets.ByClose` 两支 |
+| `HSRHead.wrote_last`、`wrote_nonnil`、`last_cons_ne`、`replied_wrote`、`replies_split` | **HS354**：一组的字节以该组最后一条响应的头部字节结尾，并在已写出的文本里占一段 | 对 `HFDuplex.Wrote` 与 `HFServerConn.Replies` 归纳 |
+| `HSRHead.server_last_head` | **HS355**：服务器一侧的对齐义务无条件成立，**不假设任何分帧一致性** | `HFServerConn.SInv` 的 `si_said` |
+| `HSRHead.GotAtGroup`、`got_at_group_kept`、`got_at_group_stops`、`got_at_group_head` | **HS355**：客户端读取位置条件之下，完整的 `HSClose.CloseKept`、408 链条结论与状态码／字段归属都成立，全程不用 `HFMulti.Framings`（该条件本身未证） | 客户端在该序号上的记录读自该组最后一条响应的头部字节 |
+| `HSRHead.wrote_single_head`、`piece_head`、`GotAtPiece`、`got_at_piece_head` | **HS-F157**：按组内位置的对应——每条记录只与它自己那一条组内响应一致，中间响应不再被要求与最终响应相同 | `SOResp.Piece` ＋ 服务器写出的三种方式 |
+| `HSRHead.GotPlaced`、`got_placed_piece`、`got_placed_head` | **HS-F158**：把四项位置写全（组的起点、组内起点、两侧字节的开头、客户端读点），结论不变 | 沿用 `SOResp.InstAttribR` 的形状 |
+| `HSRHead.server_last_head_sent` | **HS-F158**：该组文本已写完时，分解落在真正写出的 `s_out s` 上 | `s_left s = []` |
+| `HSRHead.interim_up_not_101`、`is_final_not_101`、`interim_high`、`refusal_final`、`close_kept_final_hf` | **HS-F159**：`Response.interim` 与 `HFAssoc.is_final` 只在 101 上不同；本轮涉及的拒绝与 408 上两种判定一致 | 状态码不小于 400 |
+
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
 
