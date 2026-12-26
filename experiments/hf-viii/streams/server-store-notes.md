@@ -14,6 +14,12 @@ choices. No transport parser or compression state is shared across instances.
   and omits a validator. GET and HEAD use max-age=10 for both cache types
   (Cache.lifetime, HFCacheAgeFresh.lifetime_source). HEAD retains GET length.
 * Conditional.read_etag, read_tags and etag_list determine list syntax.
+  In the revised etag_list the only comma allowed after a wildcard is
+  the synthetic final separator. Joining lines with commas between them
+  therefore requires exactly one star after trimming spaces and tabs.
+  A trailing comma or an extra empty line invalidates the wildcard.
+  Empty members around quoted tags remain valid (HFConditional.wildcard_only,
+  comma_after_star, extra_line_after_star and empty_around_tag).
   Conditional.eval_pre and step34, HFConditional.StrongEq and WeakEq give
   If-Match priority and strong comparison, then weak If-None-Match comparison.
   Malformed lists match nothing, including a valid prefix followed by junk.

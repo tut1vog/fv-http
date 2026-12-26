@@ -37,7 +37,7 @@ source	kind	declarations
 9110:section-5.6.4-5#2	SHOULD NOT	HFFieldPolicySyntax.Escaped,HFFieldPolicySyntax.comment_no_quote
 9110:section-5.6.5	section	HFVia.Inner,HFVia.Comment,HFFieldPolicySyntax.Escaped,HFCoreAudit.no_comment
 9110:section-5.6.6	section	HFSyntax.Params,HFSyntax.params_read,HFSyntax.BadParam,HFCoreAudit.parameter_case
-9110:section-5.6.7	section	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.DateWritten,HFCacheReceiptDecision.boundary
+9110:section-5.6.7	section	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.DateWritten,HFCacheReceiptDecision.boundary,HFConditionalInstant.order,HFConditionalInstant.earlier_in_year,HFConditionalInstant.boundary
 9110:section-5.6.7-7#1	MUST	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.historic,HFFieldPolicyDate.three_readers
 9110:section-5.6.7-7#2	MUST	HFFieldPolicyDate.DateWritten,HFFieldPolicyDate.date_reads
 9110:section-5.6.7-17#1	MUST NOT	HFFieldPolicyDate.DateWritten
@@ -158,13 +158,13 @@ source	kind	declarations
 9110:section-8.8.1	section	HFValidator.TagsMarked,HFValidator.WeakGroups
 9110:section-8.8.1-7#1	SHOULD	HFValidator.WeakGroups
 9110:section-8.8.2	section	HFValidator.LastMod
-9110:section-8.8.2.1	section	HFValidator.LastModSent,HFFieldPolicyDate.Acquired
+9110:section-8.8.2.1	section	HFValidator.LastModSent,HFFieldPolicyDate.Acquired,HFOriginInstant.exchange,HFOriginInstant.shared_value,HFOriginInstant.future_metadata
 9110:section-8.8.2.1-1#1	SHOULD	HFValidator.LastModSent
 9110:section-8.8.2.1-3#1	SHOULD	HFFieldPolicyDate.Acquired,HFFieldPolicyDate.closest
-9110:section-8.8.2.1-4#1	MUST NOT	HFValidator.lm_not_after_date
-9110:section-8.8.2.1-4#2	MUST	HFValidator.LastModSent,HFValidator.lm_stamp_ok
+9110:section-8.8.2.1-4#1	MUST NOT	HFValidator.lm_not_after_date,HFConditionalInstant.no_future
+9110:section-8.8.2.1-4#2	MUST	HFValidator.LastModSent,HFValidator.lm_stamp_ok,HFConditionalInstant.last_modified,HFConditionalInstant.last_modified_seconds,HFValidator.modified_valid
 9110:section-8.8.2.1-5#1	MUST NOT	HFFieldPolicyRepresentation.clockless_unassigned
-9110:section-8.8.2.2	section	HFFieldPolicyMeaning.DeducedStrong,HFValidator.lm_strong_same
+9110:section-8.8.2.2	section	HFFieldPolicyMeaning.DeducedStrong,HFValidator.lm_strong_same,HFCacheInstant.strong_same
 9110:section-8.8.3	section	HFValidator.TagSent,HFFieldPolicyRepresentation.TagSections
 9110:section-8.8.3-7#1	MUST	HFFieldPolicyRepresentation.nonstrong_marked,HFValidator.TagSent
 9110:section-8.8.3-8#1	MAY	HFFieldPolicyRepresentation.TagSections,HFTrailer.etag_in_trailer,HFCoreAudit.early_tag

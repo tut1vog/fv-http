@@ -33,9 +33,12 @@ git -C "$root" archive 093c76c12512d3c74effc30a9bebfbbfdf6b6e5d -- \
     scripts/hf-bundle.py scripts/hf-imports.py scripts/hs-imports.py dune-project theories |
     tar -xf - -C receipt
 cd receipt
+mkdir baseline
+git -C "$root" archive d0946f416a82a275fd3e89874d7cc686ee64c049 -- theories |
+    tar -xf - -C baseline
 python3 scripts/hf-bundle.py spec
 python3 scripts/hf-bundle.py --verify spec
-python3 - "$root" <<'PY'
+python3 - baseline <<'PY'
 import runpy
 import sys
 from pathlib import Path

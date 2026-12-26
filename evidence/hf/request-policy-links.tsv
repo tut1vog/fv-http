@@ -26,7 +26,7 @@ source	kind	declarations
 9110:section-9.3.2-3#1	SHOULD NOT	HFClient.ContentOk,HFTarget.no_content_methods
 9110:section-9.3.2-3#2	SHOULD NOT	HFRequestPolicy.reliance,HFRequestPolicy.no_private_requirement
 9110:section-9.3.2-4#1	MAY	HFRequestPolicy.read_choices,HFCachePolicyUse.compatible,HFMethodsAudit.reuse_checks,HFCacheValidateUpdate.head_batch,HFCacheValidateUpdate.head_agrees,HFCacheValidateUpdate.head_conflict
-9110:section-9.3.3	section	HFMethod.Answers,HFCachePolicyStore.post_explicit,HFRequestPolicy.reuse_as,HFMethod.post_exceptions,HFMethodsAudit.post_requirements
+9110:section-9.3.3	section	HFMethod.Answers,HFCachePolicyStore.post_explicit,HFRequestPolicy.reuse_as,HFMethod.post_exceptions,HFMethodsAudit.post_requirements,HFCachePolicyStore.saved_post_target
 9110:section-9.3.3-4#1	SHOULD	HFRequestPolicy.post_creation,HFRequestPolicy.primary_location,HFMethod.CreatedBy
 9110:section-9.3.3-6#1	MAY	HFRequestPolicy.see_other,HFRequestPolicy.post_redirect_open,HFMethod.Answers
 9110:section-9.3.4	section	HFMethod.PutAsks,HFMethod.put_success,HFMethodsAudit.not_storable,HFMethodsAudit.write_invalidates

@@ -108,11 +108,13 @@ Definition admission impl ext r st kept ignore reason :=
   check ext st Authorization (grant_policy ext r st) /\
   check ext st Basis (basis impl ext c st).
 
-(** A 304 can refresh stored responses, never create a standalone entry.
+(** As in validation, [req_target q] here is the resolved target URI.
+    A 304 can refresh stored responses, never create a standalone entry.
     Partial storage must additionally satisfy [retain]. *)
 Definition original q resp st :=
   req_method q = s_req_method st /\ req_fields q = s_req st /\
-  status resp = s_status st /\ rfields resp = s_resp st.
+  status resp = s_status st /\ rfields resp = s_resp st /\
+  req_target q = s_uri st.
 Inductive store impl ext r st policy ignore reason cap q resp (ended : bool) :
     option (list field * option entry) -> Prop :=
 | Decline : store impl ext r st policy ignore reason cap q resp ended None
@@ -127,6 +129,11 @@ Inductive store impl ext r st policy ignore reason cap q resp (ended : bool) :
     headers e = store_headers policy (s_resp st) ->
     retain (admission impl ext r st (headers e) ignore reason) cap q resp true ended e ->
     store impl ext r st policy ignore reason cap q resp ended (Some (headers e, Some e)).
+
+Theorem saved_exchange impl ext r st policy ignore reason cap q resp ended fs part :
+  store impl ext r st policy ignore reason cap q resp ended (Some (fs,part)) ->
+  original q resp st.
+Proof. intros H. inversion H; assumption. Qed.
 
 Theorem admitted impl ext r st policy ignore reason cap q resp ended fs part :
   store impl ext r st policy ignore reason cap q resp ended (Some (fs,part)) ->
@@ -143,6 +150,19 @@ Theorem post_explicit impl r st kept ignore reason :
 Proof.
   intros [H _] M. apply base_only in H. exact (proj1 (proj2 (proj2 H) M)).
 Qed.
+Theorem saved_post_target impl r st policy ignore reason cap q resp ended fs part :
+  store impl standard r st policy ignore reason cap q resp ended (Some (fs,part)) ->
+  req_method q = s_POST_h ->
+  s_uri st = req_target q /\ explicit_info (config r) (rfields resp) /\
+  exists loc, field_values s_content_location (rfields resp) = [loc] /\
+    same_location impl loc (req_target q).
+Proof.
+  intros S P. pose proof S as E. apply saved_exchange in E.
+  destruct E as (M & _ & _ & F & T). apply admitted in S.
+  destruct S as [A _]. apply base_only in A. rewrite F,T. split; [reflexivity|].
+  apply (proj2 (proj2 A)). congruence.
+Qed.
+
 Theorem unrecognized_method impl c st :
   is_standard_method (s_req_method st) = false -> methods impl (s_req_method st) = None ->
   ~ method_rule impl c st.

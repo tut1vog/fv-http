@@ -139,3 +139,17 @@ class StoreReview(unittest.TestCase):
                     for check in (self.check_reads, self.check_writes, self.check_validation):
                         with self.subTest(down=down, up=up, stride=stride, scenario=check.__name__):
                             check(Channel(down, up, stride))
+
+    def test_origin_wildcard_policy(self):
+        # The origin's selected malformed-field policy is under test.
+        # A list of tags still tolerates empty members.
+        match = b'if-match'
+        for version in (1, 2, 3):
+            with self.subTest(version=version):
+                t = Channel(version, None, 1)
+                for fields in ([(match, b'*,')], [(match, b'*'), (match, b'')]):
+                    self.assertEqual(t.exchange(0, b'POST', fields, b'bad')[0], 412)
+                self.assertEqual(t.exchange(1, b'GET', [(INM, b'*,')])[0:3:2],
+                                 (200, b'alpha'))
+                valid = t.exchange(2, b'POST', [(match, b', "1",')], b'new')
+                self.assertEqual((valid[0], valid[2]), (200, b'new'))

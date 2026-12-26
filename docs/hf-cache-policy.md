@@ -60,3 +60,11 @@
 ## 验证边界
 
 admission、permission_to_use、through、storage、select 和字段转发各检查不同事件，调用者需将同一真实事务和配置传给它们。外部输入包括时钟、传输和存储观察、用户和来源身份、目标 URI 解析、扩展方法与字段定义、实际支持的状态和指令、偏离建议的理由。验证成功、扩展授权和例外不能凭空设真。本文没有证明任一实际缓存实现满足这些关系，也没有将所有操作合并成并发执行器。前言、版权、目录、关键词解释、致谢、索引和作者信息不产生新的缓存操作。
+
+## 跨事务的写入和年龄
+
+缓存接口接收已解析的目标 URI。调用方先把请求的目标转换成该 URI，再用同一表示建立存储记录。HFCachePolicyStore.saved_exchange 对完整和部分保存都要求该目标等于存储键中的 URI。saved_post_target 将标准 POST 的显式新鲜度和 Content-Location 检查连回这次请求。URI 的等价比较仍由 same_location 负责。
+
+HFCacheMutation.received 描述一次收到响应的状态变化。调用方提供唯一事务号、真实请求表、返回事件和对应响应。write_order 检查不安全方法在本地应答前已向上游发送并收到响应。先对旧集合应用失效规则，再选择是否存入本次响应。surviving_target 覆盖同一目标的所有旧变体。subsequent_use 要求后续服务使用新存入的条目，或为旧条目提供有效验证证据。post_without_storage 展示即使本次不保存，旧变体仍然要移除或标记。并发操作需另给真实顺序和验证来源。
+
+验证后应使用 HFCacheReceiptServe.reuse。字段合并保留的旧 Age 不再参与最近一轮计时。same_clock_direct 只有在最近消息和合并字段的 Age 输入也相同时才能回到旧 direct 关系。参见[跨轮复验](../experiments/hf-viii/cache/assessment.md#age-after-validation)。

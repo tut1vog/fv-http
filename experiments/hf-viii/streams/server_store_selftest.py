@@ -1,7 +1,7 @@
 """Fragmented transactions on each StoreServer transport."""
 from server import MAGIC, decimal, frame, h1wire, h3frame
 from server_codec import encode
-from server_store import StoreServer, http_date
+from server_store import StoreServer, http_date, matches
 
 
 def check(version):
@@ -64,6 +64,10 @@ def check(version):
     transaction(b'HEAD', 200, (full, b''))
     transaction(b'GET', 304, (meta, b''), [(inm, b'"x,y"'), (inm, b', W/"1",')])
     transaction(b'HEAD', 304, (meta, b''), [(inm, b'*')])
+    transaction(b'GET', 304, (meta, b''), [(inm, b''), (inm, b'"1"'), (inm, b'')])
+    for lines in ([b'*,'], [b'*', b''], [b'', b'*'], [b',*'], [b'*, "1"'], [b',,']):
+        transaction(b'GET', 200, (full, b'alpha'), [(inm, line) for line in lines])
+        transaction(b'POST', 412, failed, [(im, line) for line in lines], b'bad')
     transaction(b'GET', 412, failed, [(im, b'W/"1"'), (inm, b'*')])
     transaction(b'POST', 412, failed, [(im, b'"1", broken')], b'bad')
     transaction(b'POST', 412, failed, [(im, b'*'), (inm, b'W/"1"')], b'bad')
@@ -82,6 +86,7 @@ def check(version):
 
 
 if __name__ == '__main__':
+    assert matches([b' *\t'], b'"1"', strong=True)
     assert http_date(1709251199) == b'Thu, 29 Feb 2024 23:59:59 GMT'
     assert http_date(1709251200) == b'Fri, 01 Mar 2024 00:00:00 GMT'
     assert http_date(1893455999) == b'Mon, 31 Dec 2029 23:59:59 GMT'

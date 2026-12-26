@@ -63,3 +63,55 @@ Run `python3 -B proxy_clock.py` in this directory. Checks passed for generated a
 ### Client list presence revision
 
 HFCacheValidateRequest.present_list checks field presence before invoking Conditional.etag_list. The raw parser still maps no values to an empty list, but absence_distinct and absent_not_combined now exclude absent fields from combined_request. The adapter tests the list of field values before splitting members. A single empty value is present and permits a union. For a fragment the adapter declines that union, preserving the original empty field. Absence permits ordinary generated validation under HFCacheReceiptGenerate.generating. For a covered interval the cache can now send its own tag, refresh on a matching 304 and serve just the held 206 interval. A subsequent full only-if-cached request still misses. On a fresh hit an empty list suppresses If-Modified-Since whereas an absent field leaves that test active. These cases passed in proxy_clock.py.
+
+## Latest response and Age
+
+The revised HFCacheReceipt.initial and update distinguish latest from fields.
+HFCacheReceiptServe.reuse interprets Age from latest. In absent_after_update
+the input is zero when an update omits Age. The former Entry constructor
+read merged fields, so the previous Age 50 survived a 304 without Age.
+With one second of validation delay and one second of residence it produced
+52 instead of 2 and advanced the next expiry by 50 seconds.
+
+Entry now calculates initial age at construction using the latest message
+for Age on updates, including the stored copy and combined fragments. The
+conservative calculation still takes the maximum of apparent age and incoming
+Age plus delay. The field-specific clocks and merged headers remain intact.
+HFCacheValidateUpdate.answer_304 still uses the merged fields for the immediate
+full answer to a cache-only validation. Direct reuse emits one recalculated
+Age. This distinction matters when the merged headers retain a previous Age.
+
+The new proxy_clock.py check failed before the change and passed afterward.
+It exercises GET and HEAD 304, matching HEAD 200, omitted and supplied Age,
+the final fresh second, exact expiry, repeated updates, earlier Date and
+adjacent 206 fragments. The stream proxy's nine version pairs passed too.
+
+## Civil ordering at a leap second
+
+HFCacheInstant.field, modified, evaluate, before and latest use
+HFConditionalInstant.order. The previous integer projection conflated
+23:59:60 with the following midnight. A representation modified at midnight
+incorrectly yielded 304 for an earlier leap-second If-Modified-Since.
+The added proxy_clock.py assertions reproduced the failure before the change.
+
+Date now decodes to an ordered tuple of year, zero-based month, day, hour,
+minute and second. This preserves second 60 for comparison and generated
+validators. The weekday comes from the start of that minute. Date fallback
+uses the receipt clock when needed. Only arithmetic such as Age and lifetime
+uses projected seconds. The integer interface cannot express a leap-second
+arrival distinctly. A numeric arrival at the overlap means the next minute.
+The tests include synthetic civil labels accepted by the grammar, without
+assuming an external leap-second schedule.
+
+HFCacheInstant covers hit decisions and selection. HFCacheValidateDate.head_equal
+and HFCacheReceipt.same_time still compare projected seconds. For a collision
+I choose stricter civil equality for HEAD refresh and date-based 304 targeting
+to avoid associating an older body with a different modification instant.
+This diverges from those projected comparisons at the collision. Strong tag
+targeting is unchanged. The interface still supplies no trusted modification
+clock, so a date If-Range cannot trigger a partial response.
+
+The full proxy_clock.py suite passed for GET and HEAD conditions, supplied and
+generated Date, generated validators, matching and distinct HEAD and 304
+updates, equal-score variants, date If-Range and Age. An independent round
+trip checked second 60 at all 1,440 minute boundaries of 31 December 2016.

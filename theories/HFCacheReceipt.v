@@ -6,14 +6,15 @@ From FvHttp Require Import Bytes Grammar Spec Conditional Cache CacheMore HFCont
   HFCacheValidateUpdate HFCacheValidateDate HFCacheAge HFCacheAgeFresh HFCacheAgeServe.
 Import ListNotations.
 
-Record entry := Item { value : stored; received : bytes -> civil }.
-Definition initial s t := Item s (fun _ => t).
+Record entry := Item { value : stored; received : bytes -> civil;
+  latest : list field }.
+Definition initial s t := Item s (fun _ => t) (s_resp s).
 Definition replace p fs n :=
   if skipped p n then false else
   match field_values n fs with [] => false | _ => true end.
 Definition update p fs old sent t :=
   Item (refreshed p fs (value old) sent (to_seconds t))
-    (fun n => if replace p fs n then t else received old n).
+    (fun n => if replace p fs n then t else received old n) fs.
 
 Inductive history : entry -> Prop :=
 | first s t : civil_ok t = true -> s_resp_time s = to_seconds t ->

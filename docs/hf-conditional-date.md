@@ -41,3 +41,13 @@ RFC 9110 §5.6.7（`section-5.6.7-18`）要求接收方在解释 RFC 850 两位�
 `VFail true` 保留已完成操作的例外资格。`VGo true` 表示通过范围条件，后续仍需检查范围能否满足。反例使用符号时间戳及 `stamp_increase` 的严格单调性，避免直接展开巨大的自然数秒数。
 
 `HFProcessingDateEx.civil_response` 把第一行的条件接到基础状态为 200 的处理入口。旧 `exec` 得到 304，新 `execAt` 选择基础响应 200。由 `changed_response` 可知，此时新版 Should 关系允许该 200，并排除所有 304 结果。
+
+## 闰秒和日期相等
+
+当比较涉及闰秒时，按整数秒比较可能把相邻两个时刻判为相等。对于已准入的源站请求，使用 [HFConditionalInstant.processing](../theories/HFConditionalInstant.v) 和 run，传入有效的当前时间及选定表示的完整修改时刻。ready 要求这个时刻的秒数投影和原上下文一致。调用方必须保留修改时刻的来源，从整数秒无法反推唯一值。
+
+order 先比较年，再比较年内日历顺序。exact_match 证明在有效输入上相等当且仅当六个时间分量相同。order_seconds 仅给出非严格单调性。这个比较键不用于计算持续时间。HFValidator.LastModSent 和 lm_stamp 也使用完整时刻裁定修改时间是否超过报文生成时间。last_modified_seconds 证明投影仍等于两个秒数的最小值。
+
+以 2016 年末闰秒和 2017 年元旦零点为例，表示在零点修改。若条件日期为前一秒，则未执行过的条件 PUT 返回 412，条件 GET 返回正文，带日期 If-Range 的 GET 返回完整正文。若修改时刻就是闰秒，强日期可开放范围，条件 GET 可返回 304。HFConditionalInstant.responses 核对这五种结果。run_sound 将执行选择接回处理关系，agrees 在判定一致时接回 execAt。未准入的请求、注册方法的额外限制和缓存命中应分别遵守对应的处理规则。
+
+[HFOriginInstant.exchange](../theories/HFOriginInstant.v) 是有时钟且修改时间可确定的源站策略。独立实现方指出，单看 ready 无法判断条件判定的 lm 是否与实际生成的 Last-Modified 一致。现在 selected 从生成时间和原始修改时间得到公开验证器，shared_value 将其同时绑定到首部生成和比较，execute 给出完整调用。fs 是基础表示可生成的修改日期字段，最终各状态的发送要求另行适用。比较时钟与消息生成时钟可分开传入。此策略不强制其他实现使用相同的元数据来源。

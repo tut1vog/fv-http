@@ -30,3 +30,7 @@
 validation 按初选条件依序取出候选，再将新响应的验证器与各条目原有的时间解释比较。all_strong 给出强匹配的全部更新对象。single_weak 对弱匹配给出唯一被选中的条目，且其响应日期不早于其余匹配项。preserved 将实际更新对追溯到旧数据库，并证明新条目的字段接收历史和响应时刻成立。存储许可、授权和实际响应发送仍需另行校验。
 
 series 和 lifetime 分别使用 Date 与 Expires 的接收上下文。两者在各自输入上与单一日历读取一致时，same_series、same_lifetime 允许复用原有时间线和寿命证明。单次接收由 single_receipt 直接满足。跨多次更新且解释不同的情况不能径直套用单一日历的 hit。
+
+## 区分闰秒和下一分钟
+
+[HFCacheInstant](../theories/HFCacheInstant.v) 处理命中时的日期条件与候选排序。arrival 保存每条记录最近一次接收的完整时间。arrived 核对其来自初次接收或实际刷新。Last-Modified、Date 继续按各自的字段接收时间解释。Date 或接收时刻可以为 If-Modified-Since 提供后备值，但不能充当 If-Range 的强修改日期。latest_date、modified_at_midnight 和 exact_range 区分 2016 年末闰秒与下一分钟。served 将实际条件结果、同一条目、年龄与可复用性一起检查。只有满足 recorded、ordered_dates、safe 等兼容前提时，才能通过 served_same 沿用原有秒数比较。持续时间仍由缓存年龄策略单独计算。

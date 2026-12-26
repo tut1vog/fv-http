@@ -31,6 +31,39 @@ class Session:
         return reply
 
 
+def age_after_update():
+    for method, code in ((b'GET', 304), (b'HEAD', 304), (b'HEAD', 200)):
+        for incoming, expected in (([], 2), ([(b'age', b'7')], 9)):
+            s = Session()
+            s.ask(0, response=(200, [TAG, FRESH, (b'age', b'50')], b'a', 0))
+            assert values(s.ask(1)[1], b'age') == [b'51']
+            # At expiry the validating message has one second of delay.
+            reply = s.ask(10, response=(code, [TAG] + incoming, b'', 1), method=method)
+            assert reply[0] == 200 and reply[2] == (b'a' if method == b'GET' else b'')
+            _, h, data = s.ask(12)
+            assert data == b'a' and values(h, b'age') == [b'%d' % expected]
+            # Last fresh second and exact expiry depend on the new Age source.
+            expiry = 12 + 60 - expected
+            assert values(s.ask(expiry - 1)[1], b'age') == [b'59']
+            s.ask(expiry, response=(304, [TAG], b'', 0))
+            assert values(s.ask(expiry + 1)[1], b'age') == [b'1']
+
+    # Combining adjacent partial responses also merges older fields.
+    s = Session()
+    for t, i, body, extra in ((0, b'0-1', b'ab', [(b'age', b'50')]),
+                              (1, b'2-3', b'cd', [])):
+        fields = [TAG, FRESH, (b'content-range', b'bytes ' + i + b'/4')] + extra
+        s.ask(t, [(b'range', b'bytes=' + i)], (206, fields, body, 0))
+    status, h, data = s.ask(2)
+    assert (status, data, values(h, b'age')) == (200, b'abcd', [b'1'])
+
+    # An earlier Date can still dominate zero incoming Age plus delay.
+    s = Session()
+    s.ask(0, response=(200, [TAG, FRESH, (b'age', b'90')], b'a', 0))
+    s.ask(10, response=(304, [TAG, (b'date', NOW)], b'', 1))
+    assert values(s.ask(12)[1], b'age') == [b'12']
+
+
 def fields():
     s = Session()
     s.ask(0, response=(200, [TAG, LM, EXP], b'a', 0))
@@ -79,6 +112,49 @@ def conditions():
     assert s.ask(0, [CHECK, IMS], (304, [TAG], b'', 2))[0] == 200
     assert s.ask(3, [CHECK, (b'if-none-match', b'W/"a"')], (304, [TAG], b'', 0))[0] == 304
     assert values(s.calls[-1], b'if-none-match') == [b'W/"a"', b'"a"']
+
+
+def leap_boundary():
+    # HFCacheInstant.modified_at_midnight and exact_range, with trusted=false.
+    midnight = 1483228800 - T
+    second = b'Sat, 31 Dec 2016 23:59:60 GMT'
+    s = Session()
+    s.ask(midnight, response=(200, [FRESH, (b'last-modified', render(T + midnight))], b'ab', 0))
+    assert s.ask(midnight + 1, [(b'if-modified-since', second)])[0] == 200
+    s = Session()
+    s.ask(midnight, response=(200, [FRESH, (b'last-modified', second)], b'ab', 0))
+    assert s.ask(midnight + 1, [(b'range', b'bytes=0-0'), (b'if-range', second)])[2] == b'ab'
+
+    leap = b'Wed, 31 Dec 2025 23:59:60 GMT'
+    for earlier, later in ((leap, NOW), (b'Thu, 01 Jan 2026 00:00:60 GMT', render(T + 60))):
+        for name in (b'last-modified', b'date'):
+            for stored, condition, expected in ((later, earlier, 200), (earlier, later, 304),
+                                                (earlier, earlier, 304)):
+                s = Session()
+                s.ask(0, response=(200, [FRESH, (name, stored)], b'a', 0))
+                for method in (b'GET', b'HEAD'):
+                    status, h, data = s.ask(1, [(b'if-modified-since', condition)], method=method)
+                    assert status == expected
+                    assert data == (b'a' if method == b'GET' and status == 200 else b'')
+                    assert one(h, b'age') == b'1'
+
+    s = Session()
+    s.ask(0, response=(200, [FRESH], b'a', 0))
+    assert s.ask(1, [(b'if-modified-since', leap)])[0] == 200
+
+    for code, method in ((200, b'HEAD'), (304, b'GET')):
+        for updated, matches in ((leap, True), (NOW, False)):
+            s = Session()
+            s.ask(0, response=(200, [(b'last-modified', leap)], b'a', 0))
+            s.ask(1, response=(code, [FRESH, (b'last-modified', updated)], b'', 0), method=method)
+            assert one(s.calls[-1], b'if-modified-since') == leap
+            assert s.ask(2, [(b'cache-control', b'only-if-cached')])[0] == (200 if matches else 504)
+
+    # Both variants fit. The earlier Date was inserted last.
+    s = Session()
+    for vary, stamp, data in ((b'x', NOW, b'new'), (b'y', leap, b'old')):
+        s.ask(0, [CHECK], (200, [FRESH, (b'vary', vary), (b'date', stamp)], data, 0))
+    assert s.ask(1)[2] == b'new'
 
 
 def validators():
@@ -135,8 +211,10 @@ def generation():
 
 
 if __name__ == '__main__':
+    age_after_update()
     fields()
     conditions()
+    leap_boundary()
     validators()
     generation()
     print('proxy clock checks passed')

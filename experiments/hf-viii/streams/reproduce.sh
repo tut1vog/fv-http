@@ -107,3 +107,25 @@ from pathlib import Path
 if sha256(Path('spec/SHA256SUMS').read_bytes()).hexdigest() != 'c9c432ae4155255d995dc2a544d8100d390fd1f9b034194a7cfb60b6f7f67c6b':
     raise SystemExit('store experiment input differs')
 PY
+
+# Replacement sources for the wildcard and validation age review.
+python3 - "$root" <<'PY'
+from hashlib import sha256
+from pathlib import Path
+import runpy
+import sys
+
+strip = runpy.run_path("scripts/hf-bundle.py")["without_notes"]
+Path("supplement").mkdir()
+for key, digest in [
+    ("Conditional", "d8b805aee8e8bd55854e2c7923b30c47f22cb7ac41dc745373f656c90dd98d19"),
+    ("HFConditional", "d9ac6982d64f4eb2506adf5e31e7562eac65f444b356e29fd7be002d90ed76af"),
+    ("HFCacheReceipt", "bbeb097fe7cf127b0d7c30529e3f6fb80e5a4e263cab655977894921759f0376"),
+    ("HFCacheReceiptServe", "dbbc649a57e35312fabcb536ff3cbaca762814bccd3e82da00f36aff0530cec5"),
+]:
+    name = key + ".v"
+    data = strip((Path(sys.argv[1]) / "theories" / name).read_text()).encode()
+    if sha256(data).hexdigest() != digest:
+        raise SystemExit("store supplement differs for " + name)
+    Path("supplement", name).write_bytes(data)
+PY

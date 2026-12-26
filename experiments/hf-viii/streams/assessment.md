@@ -74,3 +74,9 @@ The [evaluator](test_store_review.py) runs three histories on three direct paths
 * With an unrelated client tag at expiry the direct origin returns 200. The gateway adds its own validator, receives 304 and supplies 200 with the stored bytes and updated Date. A conditional HEAD then obtains 304 with Age 1. The history ends with a failed wildcard exclusion and a successful wildcard requirement.
 
 The evaluation follows RFC 9110 §§13 and 15.4.5 and RFC 9111 §§4–4.4. Cache selection, union, retention and local Via naming are choices of these roles. The assertions exercise those choices. One outstanding transaction, a fixed authority and one complete variant with no link delay leave concurrency, multiple representations and in-flight failures untested here.
+
+### Wildcard follow-up
+
+The former parser appended a separator to each field and then skipped all separators after a wildcard. This accepted both a trailing comma and an additional empty line. RFC 9110 §§13.1.1–2 give the wildcard its own grammar alternative. Ignoring empty list members applies to lists of entity-tags. The new parser accepts just the synthetic final separator after optional whitespace. The server participant received the two replacement conditional modules under store/supplement. The proxy participant used the four replacement modules for the [age review](../cache/assessment.md#age-after-validation).
+
+All three direct origins, with byte splits, returned 412 for the two malformed If-Match cases, continued a GET with malformed If-None-Match, and accepted an actual matching tag surrounded by empty members. This tests consistency with the selected invalid-input behavior. It does not establish a mandatory recovery choice for every recipient.

@@ -96,3 +96,53 @@ class Receipt(Fixture):
         if self.calls:
             self.skipTest('declined reuse after 304')
         self.assertEqual((out[0], out[2]), (200, b'old'))
+
+
+class ValidationAge(Fixture):
+    def check_latest(self, method, incoming, expected):
+        self.seed(reply(0, b'max-age=120', [TAG, (b'age', b'90')]))
+        code = 304 if method == b'GET' else 200
+        update = reply(101, b'max-age=120', [TAG] + incoming, code, b'', delay=1)
+        self.ask(100, update, method=method)
+        self.assertTrue(self.calls)
+        hit = self.ask(102, reply(102, data=b'new'))
+        self.assertFalse(self.calls, 'this experiment exercises the retained entry')
+        self.assertEqual((hit[0], hit[2]), (200, b'old'))
+        self.assertEqual(values(hit[1], b'age'), [expected])
+
+    def test_304_age(self):
+        self.check_latest(b'GET', [], b'2')
+
+    def test_head_age(self):
+        self.check_latest(b'HEAD', [], b'2')
+
+    def test_304_with_age(self):
+        self.check_latest(b'GET', [(b'age', b'7')], b'9')
+
+
+class CalendarComparison(Fixture):
+    def test_leap_second_order(self):
+        inserted = b'Sat, 31 Dec 2016 23:59:60 GMT'
+        midnight = b'Sun, 01 Jan 2017 00:00:00 GMT'
+        for lm, ims, status in [(midnight, inserted, 200), (inserted, inserted, 304),
+                                (inserted, midnight, 304), (midnight, midnight, 304)]:
+            with self.subTest(lm=lm, ims=ims):
+                self.cache = Cache()
+                self.seed(reply(0, extra=[(b'last-modified', lm)]))
+                result = self.ask(1, None, [(IMS, ims)])
+                self.assertFalse(self.calls)
+                self.assertEqual((result[0], result[2]),
+                                 (status, b'old' if status == 200 else b''))
+
+    def test_leap_second_sent_intact(self):
+        stored = b'Sat, 31 Dec 2016 23:59:60 GMT'
+        self.seed(reply(0, b'max-age=0', [(b'last-modified', stored)]))
+        self.require_new(1)
+        self.assertEqual(values(self.calls[0][2], IMS), [stored])
+
+    def test_head_must_not_freshen_another_version(self):
+        old = b'Sat, 31 Dec 2016 23:59:60 GMT'
+        new = b'Sun, 01 Jan 2017 00:00:00 GMT'
+        self.seed(reply(0, b'max-age=0', [(b'last-modified', old)]))
+        self.ask(1, reply(1, extra=[(b'last-modified', new)], data=b''), method=b'HEAD')
+        self.require_new(2)

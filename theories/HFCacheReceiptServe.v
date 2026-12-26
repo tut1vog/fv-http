@@ -33,20 +33,22 @@ Definition reuse ctx p c q e instant model pref v life out :=
   let t := R.series c e instant in
   let a := current (arithmetic p) model t v in
   R.history e /\ other ctx /\ shared p = k_shared c /\ ordered t /\
-  interpretation (arithmetic p) (R.fields e) (list_reason ctx) (invalid_reason ctx) v /\
+  interpretation (arithmetic p) (R.latest e) (list_reason ctx) (invalid_reason ctx) v /\
   cap (arithmetic p) v = v /\
   duration_at p c e (eligible c st (extra_heuristic ctx)) life /\
   k_clock c = true /\ condition standard ctx (arithmetic p) c q st out life a /\
   preferred (arithmetic p) pref q a life /\ field_values s_age out = [wire a].
 
 Theorem same_clock_direct ctx p c q e instant model pref v life out :
+  field_values s_age (R.latest e) = field_values s_age (R.fields e) ->
   dated ctx c (R.value e) -> calendar_read p = date_reader ctx (zone ctx) ->
   R.same_reading p c e s_date -> R.same_reading p c e s_expires ->
   reuse ctx p c q e instant model pref v life out ->
   direct standard ctx p c q (R.value e) instant model pref v life out.
 Proof.
-  intros D0 C A B H. unfold reuse in H. rewrite (R.same_series p c e instant A) in H.
+  intros Age D0 C A B H. unfold reuse in H. rewrite (R.same_series p c e instant A) in H.
   destruct H as (_&O&S&T&I&K&L&F). unfold direct. cbn zeta.
+  unfold interpretation in I. rewrite Age in I.
   split; [exact O|]. split; [exact S|]. split; [exact D0|]. split; [exact C|].
   split; [exact T|]. split; [exact I|]. split; [exact K|]. split; [|exact F].
   exact (common_clock _ _ _ _ _ A B L).
@@ -88,3 +90,17 @@ Proof.
   split; [exact E|]. split; [exact V|]. intros L A.
   exact (proj2 (D.applied _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ H L A)).
 Qed.
+
+(** RFC 9111 §4.2.3. The validation response supplies age_value,
+    even when a previous Age survives the stored header merge. *)
+Theorem absent_after_update ctx p c q policy fs old sent t instant model pref v life out :
+  field_values s_age fs = [] ->
+  reuse ctx p c q (R.update policy fs old sent t) instant model pref v life out ->
+  v = 0%N.
+Proof.
+  intros A (_&_&_&_&I&_). exact (absent_age _ fs _ _ _ A I).
+Qed.
+Example restarted_age :
+  let time := Times 100 101 101 102 in
+  forall model, current HFCacheAge.Exact model time 0 = 2%N /\ current HFCacheAge.Exact model time 90 = 92%N.
+Proof. cbv zeta. intros []; split; reflexivity. Qed.

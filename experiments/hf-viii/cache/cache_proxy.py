@@ -111,8 +111,20 @@ def civil(t):
     return y, i, day+1, s//3600, s//60 % 60, s % 60
 
 
+def seconds(instant):
+    # Duration arithmetic projects :60 and the next :00 to the same second.
+    y, i, day, hh, mm, ss = instant
+    days = year_start(y) + sum(month_lengths(y)[:i]) + day - 1
+    return days * 86400 + hh * 3600 + mm * 60 + ss
+
+
 def render(t):
-    y, i, day, hh, mm, ss = civil(t)
+    return render_civil(civil(t))
+
+
+def render_civil(instant):
+    y, i, day, hh, mm, ss = instant
+    t = seconds(instant) - ss
     return b'%s, %02d %s %04d %02d:%02d:%02d GMT' % (
         DAYS[(t//86400+3) % 7], day, MONTHS[i], y, hh, mm, ss)
 
@@ -160,7 +172,7 @@ def date(v, now, fallback=None):
             lengths = month_lengths(y)
             if d > lengths[month]:
                 return fallback
-        return (year_start(y) + sum(lengths[:month]) + d-1)*86400 + h*3600 + m*60 + s
+        return y, month, d, h, m, s
     except ValueError:
         return fallback
 
@@ -242,7 +254,7 @@ DATE_FIELDS = (b'date', b'last-modified', b'expires')
 
 
 class Entry:
-    def __init__(self, method, q, status, h, data, sent, received, clocks=None):
+    def __init__(self, method, q, status, h, data, sent, received, clocks=None, latest=None):
         self.method, self.q, self.status = method, list(q), status
         self.h, self.data, self.received = h, data, received
         self.cc = directives(h)
@@ -252,9 +264,12 @@ class Entry:
         self.clocks = {n: (clocks or {}).get(n, received) for n in DATE_FIELDS
                        if values(h, n)}
         self.lm = self.read(b'last-modified')
-        self.date = self.read(b'date', received)
-        age = number(next(members(values(h, b'age')), None), 0)
-        self.initial = max(received - self.date, age + received - sent)
+        self.date = self.read(b'date', civil(received))
+        # A refresh may retain Age in merged fields. Only the latest
+        # message contributes the Age input for this request/receipt pair.
+        source = h if latest is None else latest
+        age = number(next(members(values(source, b'age')), None), 0)
+        self.initial = max(received - seconds(self.date), age + received - sent)
         self.life = self.lifetime()
         self.start, self.total = 0, len(data)
 
@@ -267,8 +282,8 @@ class Entry:
                 args = self.cc[n]
                 return number(args[0], 0) if len(args) == 1 else 0
         if values(self.h, b'expires'):
-            return max(0, self.read(b'expires', self.date) - self.date)
-        return max(0, (self.date - self.lm)//10) if self.lm is not None else 0
+            return max(0, seconds(self.read(b'expires', self.date)) - seconds(self.date))
+        return max(0, (seconds(self.date) - seconds(self.lm))//10) if self.lm is not None else 0
 
     def fits(self, method, q):
         return (method in (b'GET', b'HEAD') and (method == b'HEAD' or self.method != b'HEAD')
@@ -410,7 +425,7 @@ def validation_request(method, q, e):
     if e.tag and e.tag not in members(client_tags, False):
         out.append((b'if-none-match', e.tag))
     if e.lm is not None:
-        lm = render(e.lm)
+        lm = render_civil(e.lm)
         if method != b'GET' or not values(q, b'range'):
             if not values(q, b'if-modified-since'):
                 out.append((b'if-modified-since', lm))
@@ -430,13 +445,13 @@ class Cache:
             incoming = omit(h, OMIT | {b'content-length'})
             merged = replace(old.h, incoming)
             clocks = {n: t for n, t in old.clocks.items() if not values(incoming, n)}
-            new = Entry(old.method, old.q, old.status, merged, old.data, sent, received, clocks)
+            new = Entry(old.method, old.q, old.status, merged, old.data, sent, received, clocks, latest=h)
             new.start, new.total = old.start, old.total
             updated.append(new)
             db.remove(old)
             kept = admission(old.method, path, old.q, old.status, merged)
             if kept is not None and b'no-store' not in request_cc:
-                saved = Entry(old.method, old.q, old.status, kept, old.data, sent, received, clocks)
+                saved = Entry(old.method, old.q, old.status, kept, old.data, sent, received, clocks, latest=h)
                 saved.start, saved.total = old.start, old.total
                 db.append(saved)
         return updated
@@ -510,7 +525,7 @@ class Cache:
                 merged = admission(method, path, q, entry.status, entry.h)
                 if merged is None:
                     return reply
-                saved = Entry(method, q, entry.status, merged, entry.data, now, received, entry.clocks)
+                saved = Entry(method, q, entry.status, merged, entry.data, now, received, entry.clocks, latest=h)
                 saved.start, saved.total = entry.start, entry.total
                 entry = saved
             db = self.db.setdefault(path, [])

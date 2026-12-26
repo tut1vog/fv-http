@@ -24,9 +24,9 @@ def http_date(now):
 
 def matches(lines, tag, *, strong):
     """Conditional.etag_list on an existing representation with a strong tag."""
-    raw = b','.join(lines).lstrip(b' \t')
-    if raw.startswith(b'*'):
-        return not raw[1:].strip(b' \t,')
+    raw = b','.join(lines).strip(b' \t')
+    if raw == b'*':
+        return True
     i = 0
     found = False
     while i < len(raw):
