@@ -667,3 +667,15 @@ Proof.
     repeat split; intros; try congruence; try (destruct E as [E1 E2]; try discriminate (E1 eq_refl); discriminate (E2 eq_refl));
     cbn in H; congruence.
 Qed.
+
+(** RFC 9110 §§13.1.1–2. Empty list members do not turn a wildcard
+    into a list of entity-tags. Recovery of invalid input is separate. *)
+Example wildcard_only : etag_list [[x20;x2a;x09]] = Some None.
+Proof. reflexivity. Qed.
+Example comma_after_star : etag_list [[x2a;x2c]] = None.
+Proof. reflexivity. Qed.
+Example extra_line_after_star : etag_list [[x2a];[]] = None.
+Proof. reflexivity. Qed.
+Example empty_around_tag :
+  etag_list [[];[x22;x61;x22];[]] = etag_list [[x22;x61;x22]].
+Proof. reflexivity. Qed.

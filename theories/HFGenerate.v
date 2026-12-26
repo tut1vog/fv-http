@@ -162,7 +162,7 @@ Proof.
   intros NK R L n K. pose proof (relay_req_ok px q q' NK R) as F. pose proof (relay_req_ser _ _ _ R) as SO. apply ser_ok_host_one in SO.
   destruct (bytes_eqb s_via_n n) eqn:EV; [apply bytes_eqb_eq in EV; subst n; destruct au; vm_compute; reflexivity|].
   destruct (bytes_eqb s_host n) eqn:EH; [apply bytes_eqb_eq in EH; subst n; exfalso; destruct (field_values s_host (req_fields q')) as [|? [|? ?]]; cbn in K; try lia; discriminate SO|].
-  destruct (bytes_eqb s_content_length n) eqn:EC; [apply bytes_eqb_eq in EC; subst n; exfalso; destruct (fq_length _ _ _ _ F) as [E|E]; rewrite E in K; cbn in K; lia|].
+  destruct (bytes_eqb s_content_length n) eqn:EC; [apply bytes_eqb_eq in EC; subst n; exfalso; destruct (fq_length _ _ _ _ F) as [E|(v & E & _)]; rewrite E in K; cbn in K; lia|].
   unfold relay_req in R. destruct (_ && _ && _ && _); [|discriminate R]. destruct (mf_cap px q) as [[q1 new]|] eqn:MC; [|discriminate R]. cbv zeta in R. destruct (ser_ok _); [|discriminate R].
   injection R as <-. cbn [req_fields fwd] in K. rewrite field_values_app, fwd_values, EV, EC in K.
   assert (NH : n <> s_host) by (intros ->; discriminate EH). rewrite (host_set_other q1 n NH) in K.

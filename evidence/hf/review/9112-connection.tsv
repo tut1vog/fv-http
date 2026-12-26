@@ -1,0 +1,82 @@
+source	role	when	rule	status	declaration	note
+9112:section-9	transport	承载 HTTP 双向消息时	假定可靠且各方向按序交付，底层分段方式不在规范范围内	checked	HFH1DetailTransport.duplex	两个方向分别比较拼接字节，接收串是发送串前缀，完成时无剩余
+9112:section-9	endpoint	管理连接时	预期维护状态、建连或复用、处理消息、识别失败并关闭	checked	HFH1Lifetime.linked	建连时绑定新状态，复用时保留原状态，按标识推进合法执行，故障后同时移除连接和状态。
+9112:section-9.1	endpoint	HTTP 连接已建立时	每条 HTTP 连接对应一条底层连接，建立细节另定	checked	HFH1DetailTransport.one_transport	已建立的绑定表内同一 HTTP 标识的两条记录必有相同传输标识
+9112:section-9.2	client	同一请求有多条响应时	按顺序归属，最终响应前可有多个信息响应	checked	HFAssoc.Answers	中间响应保持队首和编号，普通最终响应移除队首，协商的 101 进入切换分支
+9112:section-9.2-2#1	client	同一连接有多条未完成请求时	必须按发送顺序维护待答列表	checked	HFClientConn.client_waits	从初态可达的待答队列等于已发列表跳过已结项前缀后的后缀
+9112:section-9.2-2#2	client	多条请求待答且收到响应时	必须关联到最早尚无最终响应的请求，普通 1xx 不推进队列	checked	HFAssoc.answers_owner	响应编号为起始序号加此前最终响应数，并有对应已发请求，协商的 101 结束 HTTP 处理
+9112:section-9.2-3#1	client	无待答请求却收到数据时	不得把数据当成有效响应	checked	HFAssoc.no_owner	空队列只能产生空响应列表且保留原字节，K_start 也禁止把积存字节留给新请求
+9112:section-9.2-3#2	client	无待答请求却收到数据时	应关闭连接，若全为一个或多个 CRLF 则可丢弃	checked	HFAssoc.unowned_should	非空输入的 blank 仅匹配连续 CRLF，其他输入在 Should 下只能选 CStop
+9112:section-9.3	recipient	据最近收到的 HTTP/1.x 消息判断持久性时	close 优先禁用，否则 1.1 及以上默认保持，1.0 仅在有 keep-alive、愿意接受且非代理或收到响应时可保持	checked	HFPersist.Persists	四个分支以次版本及选项判定，1.0 可用 P_other 拒绝，代理收到请求时不能选 P_10
+9112:section-9.3	endpoint	保持连接以承载后续消息时	每条消息都需要不依赖关连接的自身长度	checked	HFH1CloseAudit.reusable_boundaries	开放连接的发送列表中每条请求可接任意后缀，所有已读响应含临时响应均无需 EOF 定界
+9112:section-9.3-1#1	endpoint	实现 HTTP 时	应支持持久连接	checked	HFH1CoverageLifecycle.SupportPersistence	Should 级明确要求支持标志为真
+9112:section-9.3-4#1	client	不支持持久连接时	每个请求都必须发送 close 选项	checked	HFClientConn.KStep	每次 K_start 均检查 SaysAlways，禁用持久性时要求请求字段含 close
+9112:section-9.3-5#1	server	不支持持久连接时	每个非 1xx 响应都必须发送 close 选项	checked	HFH1PersistenceReview.server_signal	使用 server_path 核对所有已入队的响应和提前响应，非持久服务器在非 1xx 上发送 close，不能仅用 SStep
+9112:section-9.3-6#1	client	在持久连接上追加请求时	可连续发送，直至发出或收到 close，或收到无 keep-alive 的 1.0 响应	checked	HFH1PersistenceReview.no_more_after_10	client_step 将历史接收的 HTTP/1.0 中间响应也计入禁发条件，保留未触发停止时的流水线许可
+9112:section-9.3-7#1	server	为请求发送响应后	必须读完请求体，否则须在响应后关闭连接	checked	HFH1PersistenceReview.drain_or_close	在 SRun 上从未完成正文到 ConnSettled 必须读完或关闭，不蕴含所有执行都会落定
+9112:section-9.3-7#2	client	打算复用连接发后续请求时	必须读完整个响应体	checked	HFH1CoverageLifecycle.ReuseAfterBody	复用直接蕴含读完，position 对获准复用的交换给出已消费的响应字节及剩余输入
+9112:section-9.3-8#1	proxy	代理服务器面对 HTTP/1.0 客户端时	不得保持持久连接，即使请求有 keep-alive	checked	HFPersist.proxy_10_closes	代理、接收请求、次版本零三个参数固定后，任何字段下结果均为假
+9112:section-9.3.1	client	连接可能异步中断时	宜预备恢复，待答请求自动重试条件见 RFC 9110	checked	HFH1Lifetime.prepared	按每个未完成请求建立恢复方案，自动重试检查资格，无法恢复时允许报告失败。
+9112:section-9.3.2	client	考虑自动重试流水线时	幂等性关系到失败后是否可以自动重试	context	HFClientConn.KRun	连接轨迹记录请求与响应，本段解释幂等性的重要性，具体重试条件见前节及下列条目
+9112:section-9.3.2-1#1	client	支持持久连接时	可在先前请求尚未收到响应时发送后续请求	checked	HFClientConn.KStep	K_start 在发送模式、前一请求已写完且连接开放时允许向非空待答队列追加
+9112:section-9.3.2-1#2	server	流水线序列中全部方法均安全时	可并行处理各请求	checked	HFPipe.safe_may	所有请求分类均安全时任意符合开始和结束约束的调度均获准
+9112:section-9.3.2-1#3	server	发送流水线请求的响应时	无论如何调度都必须按收到请求的顺序发送	checked	HFServerConn.server_reply	第 i 组回复对应接收日志第 i 项，W_answer 按 s_done 取项且要求先前字节已写完
+9112:section-9.3.2-2#1	client	连接在收到全部流水线响应前关闭时	应重试未答请求，自动重试仍受 RFC 9110 限制	checked	HFH1Recovery.sent_retry	完成重试时按原位置把每个符合条件的请求关联到新连接的写出字节，若再次中断则保留未发后缀。
+9112:section-9.3.2-2#2	client	重试失败连接上的流水线且服务端未在最后完整响应中明确关闭时	新连接建立后不得立即再流水线发送	checked	HFH1Recovery.second_after_failure	失败连接重试的第二次写入必须等待，最后完整响应明确关闭时可另选流水线策略。
+9112:section-9.3.2-3#1	agent	非幂等方法的最终响应状态码尚未到达时	不应继续流水线发送，除非能检测并恢复序列的部分失败	checked	HFH1Recovery.outstanding	检查仍待状态码的请求，允许状态码先于原因短语到达，另保留可恢复例外。
+9112:section-9.3.2-4#1	intermediary	收到流水线请求并向源站方向转发时	可沿持久连接继续流水线转发	checked	HFH1CoverageLifecycle.PipelineInbound	两个输入为真时 ParallelForward 与串行转发均可选
+9112:section-9.3.2-4#2	intermediary	向源站的连接在响应到达前失败时	可尝试重试全部方法均幂等的一系列未答请求	checked	HFH1CoverageLifecycle.RelayRecovery	Attempt 只接受待答序列的非空有序子序列，并逐项验证幂等性
+9112:section-9.3.2-4#3	intermediary	流水线转发失败而不按幂等条件重试时	应先转发所有已收到的响应，再关闭相应客户端连接	checked	HFH1Recovery.before_close	逐连接投影要求转发已收到的响应再关闭，各连接可交错。
+9112:section-9.4	client	对同一服务器并发建连时	宜保守限制同时打开的连接数，规范不指定统一上限	checked	HFH1DetailTransport.within	按对端分别计数并使用可配置上限，at_capacity 禁止满额再开，arbitrary_parallelism 允许任意规模
+9112:section-9.4	server	客户端并发连接过多时	过多连接可能造成拥塞或触发拒绝，未规定拒绝阈值	context	HFH1DetailTransport.arbitrary_parallelism	任意并发数量均有绑定示例，未将资源风险设为固定限制
+9112:section-9.5	endpoint	维持空闲持久连接时	不要求设置超时，也不规定时长	checked	HFH1CoverageLifecycle.Timeout	仅对选择超时后的关闭方式加条件，没有计时器或时长下限
+9112:section-9.5-2#1	endpoint	客户端或服务器决定超时时	应有序关闭连接	checked	HFH1CoverageLifecycle.Timeout	在超时情景下 Should 要求 graceful 为真，关闭细节由传输层提供
+9112:section-9.5-2#2	endpoint	连接仍开放时	应持续监测对方关闭信号并适当响应	checked	HFH1CoverageLifecycle.Monitor	对每个开放时刻要求已观察，有关闭信号时还要求作出反应
+9112:section-9.5-3#1	endpoint	客户端、服务器或代理处于任意状态时	随时可关闭传输连接，即使对方正在发送	checked	HFH1CoverageLifecycle.transport	Disconnect 允许从任意状态转入 None，无空闲或角色前提
+9112:section-9.5-4#1	server	临时过载但仍可维持连接时	应保持持久连接并用底层流控缓解过载，避免断连促使重试	checked	HFH1CoverageLifecycle.Overload	Should 且 canPersist 时同时要求 sustained 与 useFlowControl
+9112:section-9.5-5#1	client	正在发送请求体时	应在发送期间监测连接上的错误响应	checked	HFH1CloseAudit.probes_before_write	监测策略每一步含写请求体前均检查当前输入，状态行探针对 4xx 和 5xx 的识别双向成立
+9112:section-9.5-5#2	client	响应表明服务器不愿接收正文且正在关闭连接时	应立即停止发送正文并关闭本端	checked	HFH1CoverageLifecycle.cease	在复合条件成立后，Should 要求后续字节为空且本端已关闭
+9112:section-9.6	sender	发送 Connection 的 close 选项时	表示完成响应后将关闭连接，Close 字段名另行保留	checked	HFH1Lifetime.server_lifetime	完整生命周期以对应答复为界，客户端关闭、服务端发起关闭，外部断连单列。
+9112:section-9.6	server	为避免 TCP 立即全关造成最后响应丢失时	常见方式为先关闭写端，继续读至对端关闭或确认收到最后响应，再全关	context	HFH1CoverageLifecycle.ServerAfterClose	仅记录是否启动关闭，分阶段关闭是传输层实践说明
+9112:section-9.6	server	收到客户端 TCP 半关闭时	不能据此界定请求结束或推断客户端不再需要响应	checked	HFH1Channel.half_close	半关闭保留请求的读取条件、待答队列和写能力，不能令未完成请求变得完整
+9112:section-9.6-1#1	sender	打算关闭连接时	应在 Connection 字段中发送 close 选项	checked	HFH1CoverageLifecycle.CloseHint	Should 且 intendsClose 为真时要求 says_close 成立
+9112:section-9.6-5#1	client	已发送含 close 的请求时	不得在该连接发送更多请求	checked	HFClientConn.close_sent_last	含 close 的请求必位于已发列表末尾，且模式不再是 MSend
+9112:section-9.6-5#2	client	读完自身含 close 请求对应的最终响应时	必须关闭连接	checked	HFH1Lifetime.client_done	按请求和最终响应配对，含切换，完整执行须有关闭或传输已丢失。
+9112:section-9.6-6#1	server	收到含 close 的请求时	必须在发出该请求的最终响应后启动关闭	checked	HFH1Lifetime.after_reply	匹配最终响应后要求发起关闭且不能开始后续处理，包含提前和切换答复。
+9112:section-9.6-6#2	server	收到含 close 请求后发送本连接上的最终响应时	应在该最终响应中发送 close 选项	checked	HFH1Lifetime.final_signal	推荐层对所有对应最终答复要求 close，强制层允许例外。
+9112:section-9.6-6#3	server	接收含 close 的请求后	不得再处理该连接上收到的后续请求	checked	HFServerConn.request_halts	含 close 的请求不满足 ReqPersists，已接收的该项只能在日志末尾，模式为 Halted
+9112:section-9.6-7#1	server	发送带 close 的响应时	必须在该响应发送后启动关闭	checked	HFH1Lifetime.after_reply	发出含 close 的答复后须发起关闭，传输已丢失除外。
+9112:section-9.6-7#2	server	已发送 close 选项时	不得再处理该连接收到的后续请求	checked	HFIngressReuse.reply_close	在已配对且完成的交换中，后继服务端运行不能再扩展请求日志，server_shut 给出 Halted 后的保持性
+9112:section-9.6-8#1	client	收到含 close 的响应时	必须停止发请求并在读完该响应后关闭连接	checked	HFH1Lifetime.cease	收到含 close 的首部后既不能开始新请求也不能继续写请求，读完后须关闭。
+9112:section-9.6-8#2	client	收到 close 时已发出额外的流水线请求	不应假定服务器会处理这些请求	checked	HFH1CoverageLifecycle.PendingAfterClose	Should 下假定已处理的待答请求列表必须为空
+9112:section-9.7	client	初始化 HTTP over TLS 时	HTTP 客户端作为 TLS 客户端连接相应端口并发送 ClientHello，握手完成后可发首个请求	checked	HFH1Channel.first_request	客户端按所选端口连接和发送 ClientHello，握手成功后传输，直接 HTTPS 还要核对位置和认证
+9112:section-9.7	endpoint	TLS 连接已就绪时	HTTP 消息照常处理，仍可复用持久连接	context	HFH1CoverageLifecycle.HttpOverTls	抽取 HTTP 字节后不引入 TLS 特有的持久性规则
+9112:section-9.7-2#1	endpoint	通过 TLS 发送 HTTP 数据时	全部 HTTP 数据必须作为 TLS 应用数据发送	checked	HFH1CoverageLifecycle.HttpOverTls	承载 HTTP 的记录必须全部为 AppData，负载拼接恰为 HTTP 字节串，不约束其他 TLS 控制记录
+9112:section-9.8	endpoint	正常 TLS 关闭或提前单方关闭时	有效关闭告警表示没有后续数据，未等到对方告警时需检查 HTTP 定界以判断截断	checked	HFH1Channel.after_alert	有效告警后无新 HTTP 交付，无告警中断时关闭定界消息只能拒绝或标记不完整
+9112:section-9.8	client	响应靠关闭定界且无 chunked 或 Content-Length 时	只有收到有效关闭告警才能视为完整	checked	HFH1CoverageLifecycle.CompleteAtEnd	ByClosure 分支要求 done 为真蕴含 alert 为真，byclose_lost 将丢失结束信号的读结果限为不完整或拒绝
+9112:section-9.8-4#1	client	遇到不完整 TLS 关闭且已经收足 Content-Length 所示字节或收到 chunked 终止零块时	应把对应请求视为已完成	checked	HFH1CoverageLifecycle.CompleteAtEnd	无告警且为 Should 时，Fixed 已收量不小于声明量和 Chunks true 两支均要求完成，尾字段校验独立
+9112:section-9.8-7#1	client	发现不完整的 TLS 关闭时	应妥善恢复	checked	HFH1Lifetime.lost_pending	失警后逐一处置未答项，允许报告失败，重试须合规且不得重发已完成项。
+9112:section-9.8-8#1	client	主动关闭 TLS 连接前	必须先发送关闭告警	checked	HFH1CoverageLifecycle.client_alert	两种允许的客户端关闭轨迹均以 SentAlert 开头且后有 LocalClose
+9112:section-9.8-8#2	client	不再期望收到数据时	可在发送告警后直接关闭，无需等待服务器告警	checked	HFH1CoverageLifecycle.ClientShutdown	NoMore 要求 expectMore 为假并允许直接关闭，WaitForPeer 仍可选
+9112:section-9.8-9#1	server	客户端可能不等待对端告警就关闭时	应准备好处理客户端的不完整关闭	checked	HFH1CloseAudit.incomplete_peer	缺少告警可经 W_end 转入 ELost，完整读取条件不变，已开始而缺少严格完整请求时可回复 400
+9112:section-9.8-10#1	server	关闭 TLS 连接前	必须尝试发起关闭告警交换，不要求发送必然成功	checked	HFH1CoverageLifecycle.ServerShutdown	三种轨迹均先 AttemptAlert，FailedAlert 允许尝试失败后关闭
+9112:section-9.8-10#2	server	已经发送关闭告警后	可不等待客户端告警而直接关闭	checked	HFH1CoverageLifecycle.quick_shutdown	服务端示例依次尝试、发送告警和本端关闭，未插入等待步骤
+9112:section-10	endpoint	将 HTTP 消息作为数据封装时	引出两种媒体类型，约束分别见两个子节	context	HFH1DetailEnvelope.message_http	本节标题没有额外的封装要求
+9112:section-10.1	sender	使用 message/http 封装时	可封装一条请求或响应，须满足 MIME 行长限制且只可用 7bit、8bit 或 binary	checked	HFH1CloseAudit.envelope_bound	单条封装对三种编码均逐行限制 998 字节，区分 7bit、8bit 与 binary 可用字节并计入末行
+9112:section-10.1	recipient	读取 message/http 的 version 与 msgtype 时	两参数均可省略，省略时可由首行确定版本及请求或响应类型	checked	HFH1DetailEnvelope.message_http	parameters_fit 只约束已声明的参数，unfold_message 的 start 将方向和版本绑定到首行
+9112:section-10.1	sender	受 MIME 行长度限制时	允许在 message/http 字段值中使用 obs-fold	checked	HFH1DetailEnvelope.unfold_message	embedded 的 Fold 分支识别可选空白、CRLF 和必需空白，consume_tail 另处理分块尾字段
+9112:section-10.1-1#1	recipient	消费 message/http 中的旧式折行时	必须将每处折行替换为一个或多个 SP	checked	HFH1CoverageSyntax.mandatory_replace	MessageHttp 分支只能解释 Joined 值，递归连接每处插入 S k 个空格
+9112:section-10.2	sender	使用 application/http 封装时	可承载一条或多条同向的二进制 HTTP 消息，不得混合请求和响应	checked	HFH1DetailEnvelope.application_http	列表非空，所有后项方向同首项，sequence 按方法逐项定界，输入等于各项字节拼接
+9112:section-10.2	recipient	解释 application/http 参数时	version 和 msgtype 可省略，可由正文首行推断	checked	HFH1DetailEnvelope.application_http	参数可缺省，声明版本时约束全部项，方向由首项和同向条件确定
+9112:section-10.2	sender	通过电子邮件传输 application/http 时	要求采用适当的 Content-Transfer-Encoding	checked	HFH1CloseAudit.mail_binary	对真实应用管线给出逐字节 quoted-printable 编码、安全行和还原证明，已有安全行亦可选 7bit
+9112:section-11	endpoint	评估 HTTP 消息语法及解析风险时	说明本节讨论范围，语义、内容和路由安全另见 RFC 9110	context	HFH1DetailTransport.protected_hop	传输保护仅是下列风险之一，本节引言未新增义务
+9112:section-11.1	server	将应用数据写入响应字段时	建议由核心库统一过滤非法字节并防止应用直写，单靠过滤请求中的编码换行不足	checked	HFH1Lifetime.only_core	字段输出仅允许经核心序列化，排除应用直接写入并逐行检查行界。
+9112:section-11.2	recipient	多个接收方可能对同一请求解析不一致时	解释请求走私风险，具体定界要求见第 6.3 节	context	HFH1Detail.request_one_cut	在两个 FramedRequest 都成立的范围内证明剩余字节一致且请求相似，未断言任意实现都一致
+9112:section-11.3	endpoint	判断传输中消息的完整性时	HTTP 依靠底层检错和定界，HTTPS 提供抗篡改保护但仍须防止关闭造成截断	context	HFH1DetailTransport.protected_hop	完整性作为 HTTPS 的传输假设提供，明文没有该保证，关闭定界另见第 9.8 节
+9112:section-11.3	agent	显示敏感信息且检测到不完整、过期或损坏时	示例建议提示用户，也可拒收或特殊处理	context	HFH1DetailTransport.no_silent_partial	示例策略排除静默显示不完整的敏感内容，并非所有用户代理的统一义务
+9112:section-11.4	endpoint	资源需要保密连接时	保密依赖底层传输，可由 HTTPS 方案或客户端配置选择	context	HFH1DetailTransport.https_protected	在 protected_hop 假设下推出保密与完整，未从消息语法推导加密能力
+9112:section-12	registry	登记本节各项时	变更控制方为 IETF	context	HFH1DetailTransfer.fields	链接指向各注册表内容，未记录变更控制方，属于管理信息
+9112:section-12.1	registry	核对永久字段名登记时	Close 为保留名称，MIME-Version 和 Transfer-Encoding 为永久字段	checked	HFH1DetailTransfer.fields	三项分别标记 PermanentReserved、Permanent、Permanent，名称以小写表示
+9112:section-12.2	registry	核对媒体类型更新时	登记 message/http 和 application/http，详情见第 10 节	checked	HFH1DetailTransfer.media_types	列表恰含两个媒体类型名称，参数与编码限制另见对应子节
+9112:section-12.3	registry	核对传输编码登记时	chunked、compress、deflate、gzip 为现有编码，trailers 保留，x-compress 和 x-gzip 为已弃用别名	checked	HFH1DetailTransfer.coding_table	四项 Current 的格式对应，trailers 为 Reserved，两个 Alias 指向原格式且声明注释明确为弃用别名
+9112:section-12.4	registry	核对 HTTP/1.1 的 ALPN 标识时	标识为小写 http/1.1 的八个字节	checked	HFH1DetailTransfer.alpn_id	逐字节等于十六进制 68 74 74 70 2f 31 2e 31

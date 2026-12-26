@@ -1,0 +1,94 @@
+source	kind	declarations
+9204:section-2	section	HFQpackDecode.encoder_invariant,HFQpackDecode.decoder_invariant,HFQpackTransit.in_transit,HFQpackTransit.synchronized,HFQpackTransit.never_ahead
+9204:section-2.1	section	HFQpackState.update,HFQpackState.emit
+9204:section-2.1-2#1	MAY	HFQpackTable.instruction,HFQpackState.update
+9204:section-2.1-3#1	MUST	HFQpackState.emit_order
+9204:section-2.1.1	section	HFQpackState.evictable,HFQpackState.legal_evictions
+9204:section-2.1.1-3#1	MUST NOT	HFQpackState.referenced_stays,HFQpackState.unacknowledged_stays
+9204:section-2.1.1.1	section	HFQpackTable.duplicate_permitted,HFQpackCompletion.fresh_copy
+9204:section-2.1.2	section	HFQpackState.blocked_iff,HFQpackState.potential_bound
+9204:section-2.1.2-4#1	MUST	HFQpackState.potential_bound
+9204:section-2.1.2-4#2	MUST	HFQpackDecode.excess_blocked,HFQpackAudit.blocked_error
+9204:section-2.1.3	section	HFQpackState.enough_credit
+9204:section-2.1.3-4#1	SHOULD NOT	HFQpackState.enough_credit
+9204:section-2.1.4	section	HFQpackState.respond,HFQpackDecode.signal_known,HFQpackAudit.increment_generated
+9204:section-2.2	section	HFQpackSection.decode_section,HFQpackBridge.deliver_fields,HFH3Audit.promise_ack,HFH3Audit.blocked_head,HFH3Audit.no_blocked_completion,HFQpackInput.marked_delivery,HFQpackInput.marked_projection
+9204:section-2.2-2#1	MUST	HFQpackSection.preserves_order,HFQpackWire.wire_order
+9204:section-2.2.1	section	HFQpackState.stream_ready,HFQpackBridge.references_processed
+9204:section-2.2.1-2#1	SHOULD	HFQpackDecode.retain_window
+9204:section-2.2.1-3#1	MUST	HFQpackSection.below_minimum,HFQpackAudit.low_count
+9204:section-2.2.1-3#2	MAY	HFQpackSection.higher_choice,HFQpackAudit.high_count
+9204:section-2.2.2	section	HFQpackDecode.decoder_step
+9204:section-2.2.2.1	section	HFQpackDecode.report_nonzero,HFQpackState.first_spec,HFQpackAudit.ack_generated
+9204:section-2.2.2.1-1#1	MUST	HFQpackBridge.dynamic_ack,HFQpackDecode.report_nonzero
+9204:section-2.2.2.2	section	HFQpackDecode.emit_cancel,HFQpackDecode.cancel_no_information,HFQpackAudit.reset_cancel,HFQpackAudit.cancellation_received
+9204:section-2.2.2.2-1#1	MAY	HFQpackDecode.emit_cancel,HFQpackDecode.mandatory_cancel
+9204:section-2.2.2.3	section	HFQpackDecode.decoder_step,HFQpackAudit.increment_generated
+9204:section-2.2.3	section	HFQpackTable.resident,HFQpackSection.evicted_failure
+9204:section-2.2.3-1#1	MUST	HFQpackSection.evicted_failure,HFQpackSection.out_of_declaration,HFQpackAudit.bad_reference
+9204:section-2.2.3-2#1	MUST	HFQpackTable.evicted_ref,HFQpackAudit.evicted_instruction
+9204:section-3	section	HFQpackTable.table,HFQpackAudit.source_table
+9204:section-3.1	section	HFQpackTable.static_bound
+9204:section-3.1-4#1	MUST	HFQpackTable.static_failure,HFQpackAudit.bad_static
+9204:section-3.1-4#2	MUST	HFQpackTable.static_failure,HFQpackAudit.bad_static
+9204:section-3.2	section	HFQpackTable.lookup,HFQpackTable.inserted,HFQpackCompletion.fifo_update,HFQpackCompletion.initial_fifo
+9204:section-3.2-2#1	MUST NOT	HFQpackTable.duplicate_permitted
+9204:section-3.2.1	section	HFQpackTable.cost,HFQpackTable.used_append
+9204:section-3.2.2	section	HFQpackTable.minimal_discard,HFQpackTable.append_fits,HFQpackAudit.first_capacity,HFQpackAudit.insert_resolved
+9204:section-3.2.2-2#1	MUST NOT	HFQpackState.legal_evictions
+9204:section-3.2.2-2#2	MUST	HFQpackTable.insert_too_large,HFQpackAudit.insert_resolved
+9204:section-3.2.3	section	HFQpackTable.resize_fits,HFQpackTable.early_capacity,HFQpackAudit.remembered_capacity,HFQpackAudit.ordinary_zero,HFH3Resumption.exact_capacity,HFH3Resumption.changed_capacity,HFH3Resumption.both_codes,HFH3BaseResume.remembered_capacity
+9204:section-3.2.3-1#1	MUST NOT	HFQpackTable.increase_over_limit,HFQpackState.update
+9204:section-3.2.3-2#1	MAY	HFQpackEx.decoder_dynamic_limit
+9204:section-3.2.3-2#2	MUST	HFQpackTable.early_nonzero,HFQpackAudit.resumed_setting
+9204:section-3.2.3-4#1	MUST NOT	HFQpackState.zero_no_instructions
+9204:section-3.2.3-4#2	MUST NOT	HFQpackState.zero_no_instructions
+9204:section-3.2.4	section	HFQpackTable.new_index,HFQpackTable.retained
+9204:section-3.2.5	section	HFQpackTable.encoder_ref,HFQpackSection.dynamic_index
+9204:section-3.2.6	section	HFQpackSection.dynamic_index,HFQpackEx.blocked_prefix
+9204:section-4	section	HFQpackWire.parse_section,HFQpackWire.read_instruction,HFQpackWire.read_feedback
+9204:section-4.1	section	HFQpackWire.number,HFQpackWire.read_line
+9204:section-4.1.1	section	HFQpackWire.number_shorter
+9204:section-4.1.1-2#1	MUST	HFQpackWire.integer_range,HFQpackBridge.supporting_range,HFQpackAudit.range_62,HFQpackCompletion.canonical_range,HFQpackCompletion.arbitrary_representation,HFQpackCompletion.compact_bound
+9204:section-4.1.2	section	HFQpackWire.literal_line,HFQpackWire.name_line
+9204:section-4.3	section	HFQpackTable.instruction,HFQpackWire.read_instruction,HFQpackInput.encoder_slice,HFQpackInput.instruction_commit,HFQpackTransit.fragment_safe
+9204:section-4.3.1	section	HFQpackTable.increase_over_limit,HFQpackAudit.capacity_tag,HFQpackAudit.capacity_no_ack
+9204:section-4.3.1-3#1	MUST	HFQpackState.update
+9204:section-4.3.1-3#2	MUST	HFQpackTable.increase_over_limit,HFQpackAudit.excessive_capacity
+9204:section-4.3.1-4#1	MUST NOT	HFQpackState.referenced_stays,HFQpackState.legal_evictions
+9204:section-4.3.2	section	HFQpackTable.resolve,HFQpackEx.insert_name_wire,HFQpackAudit.insert_name_tag
+9204:section-4.3.3	section	HFQpackWire.read_instruction,HFQpackEx.instruction_wires
+9204:section-4.3.4	section	HFQpackTable.duplicate_permitted,HFQpackAudit.duplicate_tag
+9204:section-4.4	section	HFQpackWire.read_feedback,HFQpackInput.decoder_slice,HFQpackInput.feedback_commit
+9204:section-4.4.1	section	HFQpackState.first_spec,HFQpackEx.stream_ack_is_fifo,HFQpackAudit.ack_generated,HFQpackAudit.feedback_roundtrip
+9204:section-4.4.1-4#1	MUST	HFQpackState.spurious_ack,HFQpackAudit.no_pending_ack
+9204:section-4.4.2	section	HFQpackState.cancellation,HFQpackAudit.reset_cancel,HFQpackAudit.cancellation_received,HFQpackAudit.feedback_roundtrip
+9204:section-4.4.3	section	HFQpackState.respond,HFQpackAudit.increment_generated,HFQpackAudit.feedback_roundtrip
+9204:section-4.4.3-3#1	MUST	HFQpackState.invalid_increment,HFQpackAudit.invalid_increase
+9204:section-4.5	section	HFQpackWire.read_line,HFQpackWire.parses,HFQpackWire.enough_fuel,HFQpackWire.lines_sound
+9204:section-4.5.1	section	HFQpackWire.parse_section,HFQpackSection.from_prefix
+9204:section-4.5.1.1	section	HFQpackSection.encode_required,HFQpackSection.reconstruct,HFQpackEx.wrapped
+9204:section-4.5.1.1-8#1	MUST	HFQpackSection.reconstruct,HFQpackSection.zero_code,HFQpackSection.zero_table,HFQpackAudit.bad_prefix
+9204:section-4.5.1.2	section	HFQpackSection.section_base
+9204:section-4.5.1.2-5#1	MUST NOT	HFQpackSection.invalid_base,HFQpackAudit.sent_base
+9204:section-4.5.1.2-5#2	MUST	HFQpackSection.invalid_base
+9204:section-4.5.2	section	HFQpackWire.index_line,HFQpackEx.field_wires,HFQpackAudit.indexed_tag
+9204:section-4.5.3	section	HFQpackWire.read_line,HFQpackEx.blocked_prefix
+9204:section-4.5.4	section	HFQpackWire.name_line,HFQpackAudit.named_tag
+9204:section-4.5.4-3#1	MUST	HFQpackSection.no_reindex
+9204:section-4.5.4-3#2	MUST	HFQpackBridge.mark_survives
+9204:section-4.5.5	section	HFQpackWire.name_line,HFQpackEx.field_wires,HFQpackAudit.post_name_tag
+9204:section-4.5.6	section	HFQpackWire.literal_line,HFQpackEx.field_wires,HFQpackAudit.literal_tag
+9204:section-5	section	HFQpackBridge.from_local,HFQpackBridge.from_peer
+9204:section-6	section	HFQpackBridge.error_code,HFQpackInput.error_name
+9204:section-7.1.3	section	HFQpackSection.protect,HFQpackCompletion.private_field
+9204:section-7.1.3-3#1	MUST NOT	HFQpackSection.protect
+9204:section-7.1.3-3#2	MUST	HFQpackBridge.mark_survives
+9204:section-7.1.3-3#3	MUST	HFQpackSection.hpack_protection
+9204:section-7.4	section	HFQpackWire.resource_limits,HFQpackWire.oversize,HFQpackInput.encoded_bound,HFQpackCompletion.literal_limits
+9204:section-7.4-2#1	SHOULD	HFQpackWire.resource_limits,HFQpackCompletion.largest_literal,HFQpackCompletion.sized
+9204:section-7.4-3#1	MUST	HFQpackWire.oversize,HFQpackInput.instruction_fault,HFQpackAudit.numeric_overflow,HFQpackCompletion.limit_failure,HFQpackCompletion.checked_literal
+9204:section-appendix.a	section	HFQpackTable.static_bound
+9204:section-appendix.b.2	section	HFQpackEx.blocked_prefix,HFQpackEx.ack_wire,HFQpackEx.decoder_trace
+9204:section-appendix.c	section	HFQpackSection.dynamic_name_count,HFQpackSection.dynamic_field_count,HFQpackCompletion.emitted_prefix,HFQpackCompletion.encode_one,HFQpackCompletion.single_pass,HFQpackCompletion.pass_count,HFQpackCompletion.at_base_correct,HFQpackCompletion.prefix_roundtrip,HFQpackCompletion.no_dynamic
+9204:EID8410	erratum Verified Technical Appendix C	HFQpackSection.dynamic_name_count,HFQpackSection.dynamic_field_count,HFQpackEx.required_name_and_value

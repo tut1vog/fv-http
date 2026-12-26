@@ -233,6 +233,42 @@
 | `theories/HFMulti.v` | HF121–HF124：两端的响应逐条关联 `conn_responses`，不变式 `MInv`（[`hf-iii-d-v1.md`](hf-iii-d-v1.md)） |
 | `theories/HFPipe.v` | HF125–HF128：并行处理 `MayProcess`，流水线节奏 `Pace`、`PStep`，重试 `RetryPlan` |
 | `theories/HFMultiEx.v` | HF121–HF128：具体字节上的回归用例与见证 `blind_head` |
+| `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
+| `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
+| `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
+| `theories/HFWebTarget.v` | HTTP/2、HTTP/3 请求路径与 authority，转换到 HTTP/1.1 的条件 |
+| `theories/HFGoaway.v` | HTTP/3 GOAWAY 双端位置、编号及单调性 |
+| `theories/HFProxyExpect.v`、`theories/HFProxyExpectEx.v` | [持久连接上代理的 Expect 义务与实际发送](hf-iii-h2-v1.md#9-持久连接上代理的-expect-义务) |
+| `theories/HFRenegotiate.v`、`theories/HFRenegotiateEx.v` | [逐跳协商与自有 Upgrade 字段](hf-iii-h2-v1.md#101-逐跳-upgrade) |
+| `theories/HFSwitchPath.v`、`theories/HFSwitchJoin.v`、`theories/HFSwitchJoinEx.v` | [两条空连接到 CONNECT 或 Upgrade](hf-iii-h2-v1.md#102-从两条空连接到原样中继) |
+| `theories/HFJoinedRelay.v`、`theories/HFJoinedRelayEx.v` | [保持切换来源的双向中继](hf-iii-h2-v1.md#102-从两条空连接到原样中继) |
+| `theories/HFH2*.v`、`docs/hf-h2.md` | [HTTP/2 帧、字段、消息、推送和隧道](hf-h2.md) |
+| `theories/HFH3*.v`、`docs/hf-h3.md` | [HTTP/3 字段、消息、帧序列和生命周期](hf-h3.md) |
+| `theories/HFCacheRange*.v`、`docs/hf-cache-range.md` | [缓存片段、更新与失效](hf-cache-range.md) |
+| `theories/HFDirectTunnel*.v` | [直接 CONNECT 到传输端点](hf-iii-h2-v1.md#103-不经过上游-http-的-connect) |
+| `theories/HFTranslate*.v`、`theories/HFLengthPolicy.v` | [跨协议目标、字段与内容](hf-translation.md) |
+| `theories/HFHpack*.v`、`theories/HFQpack*.v` | [HPACK](hf-hpack.md) 与 [QPACK](hf-qpack.md) |
+| `theories/HFH2State*.v`、`theories/HFH2Envelope*.v` | [HTTP/2 流状态](hf-h2-state.md)与[帧约束](hf-h2-envelope.md) |
+| `theories/HFCacheValidate*.v` | [缓存再验证](hf-cache-validate.md) |
+| `theories/HFConformance.v`、`theories/HFRegistry.v`、`theories/HFErrata.v` | [通用合规与勘误](hf-conformance.md) |
+| `theories/HFH1Coverage*.v`、`theories/HFH3Session*.v` | [HTTP/1.1](hf-h1-coverage.md)和[HTTP/3 会话](hf-h3-session.md) |
+| `theories/HFCachePolicy*.v` | [缓存策略](hf-cache-policy.md) |
+| `theories/HFFieldPolicy*.v`、`theories/HFRequestPolicy*.v`、`theories/HFResponsePolicy*.v` | [字段](hf-field-policy.md)、[请求](hf-request-policy.md)和[响应](hf-response-policy.md) |
+| `theories/HFH3Transition*.v` | [HTTP/3 转换](hf-h3-transition.md) |
+| `theories/HFIngress*.v`、`theories/HFH1Detail*.v` | [HTTP/1.1 请求入口](hf-ingress.md)与[封装和传输](hf-h1-detail.md) |
+| `theories/HFH2Detail*.v` | [HTTP/2 字节见证](hf-h2-detail.md) |
+| `theories/HFExtension.v`、`theories/HFPrivacy.v` | [扩展与部署约束](hf-conformance.md) |
+| `theories/HFCacheAge*.v`、`docs/hf-cache-age.md` | [缓存年龄与新鲜度](hf-cache-age.md) |
+| `theories/HFInterleave.v` | HTTP/1.1 中间节点两条持久连接的交错与来源追溯（[HF-III-H2](hf-iii-h2-v1.md)） |
+| `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |
+| `theories/HFRelayFlow.v` | HF-R5 双向正文前缀、流式响应与实际读取的衔接（[HF-III-H2](hf-iii-h2-v1.md)） |
+| `theories/HFRelayFlowEx.v` | HF-R5 提前响应、按字节转发、改变分块及负例 |
+| `theories/HFPositions.v` | 请求、响应的线上起点与读取游标（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFPositionsEx.v` | 按位置检查的请求头见证和流水线第二条消息的位置（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFCut.v` | 客户端切换响应的消费边界（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFCutEx.v` | CONNECT 共同到达和 Upgrade 流的示例（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFTunnelLink.v` | 双连接向隧道交接与双向字节来源（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFTunnelLinkEx.v` | 两条建立后的 CONNECT 连接双向中继（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |

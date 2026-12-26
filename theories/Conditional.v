@@ -340,7 +340,9 @@ Fixpoint read_tags (fuel : nat) (u : bytes) : option (list etag) :=
 Definition etag_list (vals : list bytes) : option (option (list etag)) :=
   let u := concat (map (fun v => v ++ [COMMA]) vals) in
   match skip_ows u with
-  | b :: r => if byte_eqb b x2a && match skip_ows_commas r with [] => true | _ => false end
+  | b :: r => if byte_eqb b x2a && (* The final comma is a parser sentinel. No other
+                 comma belongs to the standalone wildcard alternative. *)
+              match skip_ows r with [c] => byte_eqb c COMMA | _ => false end
               then Some None
               else option_map Some (read_tags (S (length u)) u)
   | [] => Some (Some [])

@@ -1,0 +1,67 @@
+source	kind	declarations
+9110:section-15.3.7.3	section	HFCacheRangeUnion.process,HFCacheRangeUnion.merge,HFEndAudit.complete_replacement,HFEndAudit.client_copies
+9110:section-15.3.7.3-2#1	MAY	HFCacheRangeUnion.compatible,HFCacheRangeUnion.common_tag,HFCacheRangeUnion.merge
+9110:section-15.3.7.3-4#1	MUST	HFCacheRangeUnion.all_206_fields,HFCacheRangeUnion.all_206_range,HFEndAudit.overlay_fields,HFEndAudit.preserve_range,HFEndAudit.client_fields
+9110:section-15.3.7.3-5#1	MUST	HFCacheRangeUnion.whole_only,HFCacheRangeUnion.complete_exact
+9110:section-15.3.7.3-5#2	MUST	HFCacheRangeUnion.process,HFCacheRangeUnion.prefix_flag,HFCacheRangeUnion.separate_marked
+9111:section-3.1	section	HFCacheRangeHeaders.storage_ok,HFCacheRangeHeaders.record_fields,HFCacheAudit.screened,HFCacheAudit.no_named_storage,HFCacheAudit.unfiltered_private,HFCacheCompletion.waiver,HFCacheCompletion.standard_fields,HFCacheCompletion.saved_restrictions
+9111:section-3.1-1#1	MUST	HFCacheRangeHeaders.required_stored
+9111:section-3.1-2.1#1	MAY	HFCacheRangeHeaders.hop_field,HFCacheRangeHeaders.storage_ok
+9111:section-3.1-2.2#1	MAY	HFCacheRangeHeaders.storage_ok,HFCacheRangeHeaders.field_policy
+9111:section-3.1-2.4#1	MUST NOT	HFCacheRangeHeaders.proxy_specific,HFCacheRangeHeaders.proxy_needs_key
+9111:section-3.1-3#1	MAY	HFCacheRangeHeaders.record_fields
+9111:section-3.1-3#2	MUST NOT	HFCacheRangeHeaders.trailer_separation
+9111:section-3.2	section	HFCacheRangeHeaders.refresh,HFCacheRangeHeaders.refresh_ok,HFCacheReceipt.changed,HFCacheReceipt.unchanged,HFCacheReceipt.retained_lm,HFCacheReceiptDecision.unchanged_lm,HFCacheReceiptDecision.retained,HFCacheReceiptGenerate.refreshed_clock
+9111:section-3.2-2#1	MUST	HFCacheRangeHeaders.replaced,HFCacheRangeHeaders.retained,HFCacheRangeHeaders.preserve_length
+9111:section-3.2-4#1	MAY	HFCacheRangeHeaders.discretionary,HFCacheRangeHeaders.omission_reason
+9111:section-3.2-4#2	SHOULD	HFCacheRangeHeaders.discretionary,HFCacheRangeHeaders.omission_reason
+9111:section-3.2-6#1	MAY	HFCacheRangeHeaders.discretionary,HFCacheRangeHeaders.refresh_ok
+9111:section-3.3	section	HFCacheRange.permitted,HFCacheRange.retain,HFCacheRange.answer
+9111:section-3.3-1#1	MAY	HFCacheRange.explicitly_incomplete,HFCacheRangeEx.optional_storage
+9111:section-3.3-1#2	MAY	HFCacheRange.extracted,HFCacheRangeEx.stored_206
+9111:section-3.3-1#3	MUST NOT	HFCacheRange.unknown_prohibits,HFCacheRange.both_fields_required,HFCacheRangeEx.foreign_unit_rejected
+9111:section-3.3-2#1	MAY	HFCacheRangeUnion.fill,HFCacheRangeUnion.filled_content,HFCacheRangeEx.successful_fill
+9111:section-3.3-2#2	MUST NOT	HFCacheRange.partial_use,HFCacheRange.gap_blocks,HFCacheRange.no_whole_from_fragment,HFCacheRangeEx.answer_one_octet,HFCacheAudit.returned_interval,HFCacheAudit.range_reply,HFCacheAudit.range_refines,HFCacheAudit.wrong_interval,HFCacheAudit.second_requested,HFCacheCompletion.coalesced_coverage,HFCacheCompletion.cluster,HFCacheCompletion.adjacent
+9111:section-3.3-2#3	MUST NOT	HFCacheRange.partial_marked,HFCacheRangeUnion.separate_marked
+9111:section-3.4	section	HFCacheRangeUnion.compatible,HFCacheRangeUnion.merge
+9111:section-3.4-1#1	MAY	HFCacheRangeUnion.strong,HFCacheRangeUnion.merge,HFCacheRangeUnion.union_octet,HFCacheRangeUnion.complete_exact
+9111:section-3.4-2#1	MUST	HFCacheRangeUnion.refreshed,HFCacheRangeUnion.updated_all,HFCacheRangeHeaders.refresh
+9111:section-4.4	section	HFCacheRangeInvalidation.event,HFCacheRangeInvalidation.every_variant,HFCacheRangeInvalidation.must_revalidate,HFCacheMutation.consistent_after,HFCacheMutation.post_without_storage,HFCacheStatusDelivery.observation,HFCacheStatusDelivery.step,HFCacheStatusDelivery.run,HFCacheStatusDelivery.project
+9111:section-4.4-2#1	MUST	HFCacheRangeInvalidation.non_error,HFCacheRangeInvalidation.unknown_unsafe,HFCacheRangeInvalidation.always_target,HFCacheRangeInvalidation.every_variant,HFCacheMutation.surviving_target,HFCacheMutation.subsequent_use,HFCacheStatusDelivery.received_status,HFCacheStatusDelivery.cancelled_write
+9111:section-4.4-3#1	MAY	HFCacheRangeInvalidation.optional_target,HFCacheRangeInvalidation.suggested,HFCacheRangeInvalidation.suggested_not_mandatory
+9111:section-4.4-3#2	MUST NOT	HFCacheRangeInvalidation.never_cross_origin,HFCacheRangeInvalidation.other_origin_untouched
+9111:section-1.2.2	section	HFCacheAge.precision,HFCacheAge.cap,HFCacheAge.parse,HFCacheAudit.at_least_31,HFCacheAudit.wide,HFCacheAudit.small_word
+9111:section-1.2.2-3#1	MUST	HFCacheAge.overflow_value,HFCacheAge.overflow_sum,HFCacheAge.residence_overflow,HFCacheAgeEx.parse_boundary,HFCacheAgeEx.overflow_after_receipt
+9111:section-4-4#1	MUST	HFCacheAge.emit,HFCacheAge.one_age,HFCacheAgeServe.hit_age
+9111:section-4-9#1	MUST	HFCacheAgeServe.clockless,HFCacheAgeServe.hit_age
+9111:section-4.2	section	HFCacheAgeFresh.fresh_at,HFCacheAgeFresh.stale_at,HFCacheAgeFresh.equality_not_fresh,HFCacheAgeServe.preferred,HFCacheAgeServe.optional_preferences,HFCacheAgeServe.dated,HFCacheAgeFresh.standard_calendar,HFCacheReceipt.same_lifetime,HFCacheReceipt.same_series,HFCacheReceiptServe.duration_at,HFCacheReceiptServe.priority_at,HFCacheReceiptServe.common_clock,HFCacheReceiptServe.same_clock_direct,HFCacheInstant.served,HFCacheInstant.binding,HFCacheInstant.served_same
+9111:section-4.2-13.1#1	SHOULD	HFCacheAgeFresh.date_policy,HFCacheAgeFresh.ordinary_case
+9111:section-4.2-13.2#1	MUST	HFCacheAgeFresh.nearest_before,HFCacheAgeFresh.nearest_tick,HFCacheAgeFresh.expires
+9111:section-4.2-13.3#1	MUST NOT	HFCacheAgeFresh.no_local_zone,HFCacheAgeServe.no_zone_effect
+9111:section-4.2-13.4#1	SHOULD	HFCacheAgeFresh.unsupported_zone,HFCacheAgeFresh.date_policy
+9111:section-4.2.1	section	HFCacheAgeFresh.lifetime_source,HFCacheAgeFresh.s_maxage_first,HFCacheAgeFresh.maxage_first,HFCacheAgeFresh.receipt_fallback,HFCacheAgeFresh.duplicate_zero,HFCacheAgeFresh.duplicate_first,HFCacheAudit.malformed_stale,HFCacheAudit.strict_lifetime
+9111:section-4.2.2	section	HFCacheAgeFresh.determine,HFCacheAgeFresh.eligible,HFCacheAudit.origin_advice,HFCacheAudit.query_without_directives,HFCacheAudit.bounded_estimate,HFCacheAudit.tenth,HFCacheAudit.estimate_allowed,HFCacheAudit.future_not_fresh
+9111:section-4.2.2-1#1	MAY	HFCacheAgeFresh.optional_heuristic
+9111:section-4.2.2-2#1	MUST NOT	HFCacheAgeFresh.explicit_exclusive,HFCacheAgeFresh.heuristic_gate
+9111:section-4.2.3	section	HFCacheAge.times,HFCacheAge.current,HFCacheAge.legacy_current,HFCacheReceipt.entry,HFCacheReceiptServe.absent_after_update,HFCacheReceiptServe.restarted_age
+9111:section-4.2.3-5.2#1	MUST	HFCacheAge.corrected,HFCacheAge.request_based,HFCacheAge.both_include_delay
+9111:section-4.2.3-7#1	MAY	HFCacheAge.estimator,HFCacheAge.old_paths,HFCacheAgeEx.two_initial_ages
+9111:section-4.2.4	section	HFCacheAgeServe.gate,HFCacheAgeServe.permission,HFCacheAgeServe.forbids_stale
+9111:section-4.2.4-2#1	MUST NOT	HFCacheAgeServe.stale_requires,HFCacheAgeServe.disconnected_still_bound,HFCacheAgeServe.shared_revalidate,HFCacheAgeServe.unqualified
+9111:section-4.2.4-3#1	MUST NOT	HFCacheAgeServe.stale_without_permission,HFCacheAgeServe.client_allows,HFCacheAgeEx.stale_past_bound
+9111:section-5.1	section	HFCacheAge.ordinary,HFCacheAge.interpretation,HFCacheAge.round_trip,HFCacheAge.provenance,HFCacheReceiptServe.clock_and_age,HFCacheReceiptServe.absent_after_update
+9111:section-5.1-4#1	SHOULD	HFCacheAge.recommended,HFCacheAge.first_only
+9111:section-5.1-5#1	SHOULD	HFCacheAge.ignore_bad,HFCacheAge.absent_age
+9111:section-5.2.2.2-1#1	MUST NOT	HFCacheAgeServe.disconnected_still_bound
+9111:section-5.2.2.2-2#1	MUST NOT	HFCacheAgeServe.disconnected_still_bound,HFCacheAgeEx.prohibition_wins
+9111:section-5.2.2.2-2#2	MUST	HFCacheAgeServe.offline_duty,HFCacheAgeServe.disconnected_error
+9111:section-5.2.2.2-2#3	SHOULD	HFCacheAgeServe.offline_504
+9111:section-5.2.2.4-3#1	MUST NOT	HFCacheAgeServe.unqualified,HFCacheAgeServe.no_cache_ok
+9111:section-5.2.2.4-5#1	MAY	HFCacheAgeServe.qualified_drop,HFCacheAgeServe.no_cache_ok,HFCacheAudit.remove_or_replace,HFCacheAudit.qualified_result,HFCacheAudit.inherited_no_cache
+9111:section-5.2.2.8-1#1	MUST NOT	HFCacheAgeServe.shared_revalidate
+9111:section-5.2.2.10-4#1	MUST NOT	HFCacheAgeServe.shared_revalidate
+9111:section-5.3	section	HFCacheAgeFresh.expires,HFCacheAgeFresh.origin_expires
+9111:section-5.3-7#1	MUST	HFCacheAgeFresh.invalid_expires,HFCacheAgeEx.invalid_expiration
+9111:section-5.3-8#1	MUST	HFCacheAgeFresh.maxage_first
+9111:section-5.3-8#2	MUST	HFCacheAgeFresh.s_maxage_first
+9111:section-5.3-9#1	MUST NOT	HFCacheAgeFresh.no_clock_rule,HFCacheAgeEx.associated_expires

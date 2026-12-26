@@ -18,6 +18,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Proxy LastHop Conditional Range Cache Origin Server ClientReq
   HFContext HFConditional HFProcessing HFStatus HFMethod HFResource HFVia.
+From FvHttp Require HFTargetUri HFUri.
 Import ListNotations.
 
 (** ** The proxy, as its owner configures it *)
@@ -60,9 +61,16 @@ Definition EndToEnd (px : proxy) (remade opts : list bytes) (n : bytes) : Prop :
 (** Where the field [n] of the forwarded message comes from.  A field the
     received Connection names is removed; if one of that name is sent, it
     is the proxy's own, made from its configuration and not from what it
-    received, and announced by its own Connection (§7.6.1). *)
+    received. Control fields must be announced in Connection (§7.6.1).
+    Transfer-Encoding used for message framing is distinct from the TE
+    control field. It is regenerated, but need not be an option. *)
 Definition Own (px : proxy) (fs' : list field) (n : bytes) : Prop :=
-  field_values n fs' = px_gen px n /\ In n (conn_options fs').
+  field_values n fs' = px_gen px n /\
+  (In n (conn_options fs') \/ (n = s_transfer_encoding /\ px_own px n = true)).
+Lemma own_enabled px fs n :
+  (forall o, In o (conn_options fs) -> px_own px o = true) ->
+  Own px fs n -> px_own px n = true.
+Proof. intros P [_ [I|[_ E]]]; auto. Qed.
 Definition Kept (fs fs' : list field) (n : bytes) : Prop :=
   field_values n fs' = field_values n fs /\ ~ In n (conn_options fs).
 
@@ -129,8 +137,24 @@ Definition MfOk (px : proxy) (q q' : request) : Prop :=
     its own name is not in Via yet. *)
 Definition via_by (px : proxy) (e : bytes) : bool := match via_rcv e with Some b => bytes_eqb b (px_name px) | None => false end.
 Definition seen_by (px : proxy) (fs : list field) : bool := existsb (via_by px) (via_elems (field_values s_via_n fs)).
+(** Absolute-form always replaces Host, including the empty value
+    when the URI has no authority. Other forms retain the old rule. *)
+Definition forward_host m t :=
+  match HFTargetUri.form_of m t with
+  | HFTargetUri.FAbsolute =>
+      Some (match host_port (HFUri.parse_ref t) with Some a => a | None => [] end)
+  | _ => uri_authority t
+  end.
+Lemma host_for_http ui m t :
+  HttpUri ui (HFUri.parse_ref t) -> HFUri.u_frag (HFUri.parse_ref t) = None ->
+  forward_host m t = host_port (HFUri.parse_ref t).
+Proof.
+  intros H F. unfold forward_host. rewrite (uri_authority_uri _ _ H F).
+  destruct (hu_auth _ _ H) as (a & A & _).
+  unfold host_port. rewrite A. destruct (HFTargetUri.form_of m t); reflexivity.
+Qed.
 Definition authority_of (q : request) : bytes :=
-  match uri_authority (req_target q) with Some a => a | None => match effective_authority q with Some a => a | None => [] end end.
+  match forward_host (req_method q) (req_target q) with Some a => a | None => match effective_authority q with Some a => a | None => [] end end.
 (** An origin server is asked over HTTP for http and https resources; a
     target of another scheme goes to another proxy. *)
 Definition next_scheme (px : proxy) (t : bytes) : bool :=
@@ -153,15 +177,18 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_target : req_target q' = next_target px q;
   fq_version : req_version q' = (1, 1);         (* its own, §2.5 *)
   (* RFC 9112 §3.2.2: the host of the target, whatever its scheme, without userinfo *)
-  fq_host : forall a, uri_authority (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
-  fq_host_kept : uri_authority (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
+  fq_host : forall a, forward_host (req_method q) (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
+  fq_host_kept : forward_host (req_method q) (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = field_values s_host (req_fields q);
-  fq_host_gone : uri_authority (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
+  fq_host_gone : forward_host (req_method q) (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = [];   (* no valid request; it is not sent *)
   fq_hop : HopOk lv px remade_req (req_fields q) (req_fields q');
   fq_proxy_auth : HopAuth px (req_fields q) (req_fields q') s_proxy_authorization;
+  (* RFC 9110 §8.6: 1*DIGIT, and the value is the length of the content;
+     leading zeros are not excluded (IV478, H2-0).  The canonical decimal a
+     sender of HF's makes is the stronger [canon_length] *)
   fq_length : field_values s_content_length (req_fields q') = [] \/
-    field_values s_content_length (req_fields q') = [dec (length (req_body q'))];
+    exists v, field_values s_content_length (req_fields q') = [v] /\ matches content_length v /\ decimal_value v = length (req_body q');
   fq_fields : forall n, EndToEnd px remade_req (conn_options (req_fields q)) n ->
     field_values n (req_fields q') = field_values n (req_fields q);
   (* §11.6.2: whatever it is configured to block *)
@@ -172,6 +199,18 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_body : px_transforms px = false -> req_body q' = req_body q;
   fq_trailers : TrailersOk px (conn_options (req_fields q)) (req_trailers q) (req_trailers q')
 }.
+
+(** The canonical decimal that HF's own senders write (IV478): stronger than
+    [fq_length], which RFC 9110 §8.6 asks for. *)
+Definition canon_length (q' : request) : Prop :=
+  field_values s_content_length (req_fields q') = [] \/ field_values s_content_length (req_fields q') = [dec (length (req_body q'))].
+Lemma canon_length_ok q' : canon_length q' -> field_values s_content_length (req_fields q') = [] \/
+  exists v, field_values s_content_length (req_fields q') = [v] /\ matches content_length v /\ decimal_value v = length (req_body q').
+Proof. intros [E|E]; [left; exact E|right; exists (dec (length (req_body q'))); split; [exact E|apply dec_ok]]. Qed.
+(** Not the other way: "05" is a length of 5 (RFC 9110 §8.6 has no rule
+    against leading zeros) but not the canonical text. *)
+Lemma leading_zero_length : matches content_length [x30; x35] /\ decimal_value [x30; x35] = 5 /\ [x30; x35] <> dec 5.
+Proof. split; [apply matchb_spec; vm_compute; reflexivity|split; [reflexivity|vm_compute; discriminate]]. Qed.
 
 Theorem fwd_req_obeys a b px q q' : obeys a b -> FwdReq a px q q' -> FwdReq b px q q'.
 Proof.
@@ -207,13 +246,13 @@ Proof.
 Qed.
 
 (** What Connection named does not get through: a field of that name is
-    the proxy's own and is announced as such.  It does not depend on the
+    the proxy's own and controls are announced as such.  It does not depend on the
     value received. *)
 Theorem named_is_own lv px q q' n : FwdReq lv px q q' -> In n (conn_options (req_fields q)) -> ~ In n remade_req ->
   field_values n (req_fields q') = [] \/ (Own px (req_fields q') n /\ px_own px n = true).
 Proof.
   intros F O R. destruct (fq_hop _ _ _ _ F) as (H1 & H2 & _). destruct (H2 n O R) as [E|E]; [left; exact E|].
-  right. split; [exact E|]. apply H1, E.
+  right. split; [exact E|]. eapply own_enabled; eauto.
 Qed.
 (** *** What follows for any proxy *)
 
@@ -354,7 +393,7 @@ Theorem named_is_own_resp lv px m r r' n : FwdResp lv px m r r' -> In n (conn_op
   field_values n (rsp_fields r') = [] \/ (Own px (rsp_fields r') n /\ px_own px n = true).
 Proof.
   intros F O R. destruct (fr_hop _ _ _ _ _ F) as (H1 & H2 & _). destruct (H2 n O R) as [E|E]; [left; exact E|].
-  right. split; [exact E|]. apply H1, E.
+  right. split; [exact E|]. eapply own_enabled; eauto.
 Qed.
 
 (** The one final response is the last, on both sides, and nothing is
@@ -420,11 +459,11 @@ Definition mf_cap (px : proxy) (q : request) : option (request * list field) :=
 
 (** The Host it writes (HF-D7). *)
 Definition host_set (q : request) : request :=
-  match uri_authority (req_target q) with
+  match forward_host (req_method q) (req_target q) with
   | Some a => mkRequest (req_method q) (req_target q) (req_version q) ((s_Host, a) :: Proxy.drop_named s_host (req_fields q)) (req_body q) (req_trailers q)
   | None => q
   end.
-Lemma host_set_host q a : uri_authority (req_target q) = Some a -> field_values s_host (req_fields (host_set q)) = [a].
+Lemma host_set_host q a : forward_host (req_method q) (req_target q) = Some a -> field_values s_host (req_fields (host_set q)) = [a].
 Proof.
   intros E. unfold host_set. rewrite E. cbn [req_fields].
   change ((s_Host, a) :: Proxy.drop_named s_host (req_fields q)) with ([(s_Host, a)] ++ Proxy.drop_named s_host (req_fields q)).
@@ -481,10 +520,10 @@ Qed.
 
 Lemma host_set_rest q : req_method (host_set q) = req_method q /\ req_version (host_set q) = req_version q /\
   req_body (host_set q) = req_body q.
-Proof. unfold host_set. destruct (uri_authority (req_target q)); auto. Qed.
+Proof. unfold host_set. destruct (forward_host (req_method q) (req_target q)); auto. Qed.
 Lemma host_set_other q n : n <> s_host -> field_values n (req_fields (host_set q)) = field_values n (req_fields q).
 Proof.
-  intros N. unfold host_set. destruct (uri_authority (req_target q)); [|reflexivity]. cbn [req_fields].
+  intros N. unfold host_set. destruct (forward_host (req_method q) (req_target q)); [|reflexivity]. cbn [req_fields].
   change ((s_Host, b) :: Proxy.drop_named s_host (req_fields q)) with ([(s_Host, b)] ++ Proxy.drop_named s_host (req_fields q)).
   rewrite field_values_app, fv_drop_other, fv_one by exact N. change (lower s_Host) with s_host.
   rewrite (eqb_neq _ n (not_eq_sym N)). reflexivity.
@@ -593,7 +632,7 @@ Proof.
   - reflexivity.
   - reflexivity.
   - intros a E. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, fwd_values, OP. change (bytes_eqb s_via_n s_host) with false.
-    change (bytes_eqb s_content_length s_host) with false. rewrite <- T1 in E. rewrite (host_set_host q1 a E).
+    change (bytes_eqb s_content_length s_host) with false. rewrite <- T1, <- M1 in E. rewrite (host_set_host q1 a E).
     destruct (hop (conn_options (req_fields q)) s_host) eqn:HH; [|destruct (is_nil _); reflexivity].
     exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host HH) in SO by discriminate. discriminate SO.
   - intros E NI. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, fwd_values, OP. change (bytes_eqb s_via_n s_host) with false.
@@ -601,7 +640,7 @@ Proof.
     replace (hop (conn_options (req_fields q)) s_host) with false.
     2: { symmetry. apply not_true_iff_false. rewrite hop_spec. intros [I|I]; [|exact (NI I)]. cbn in I.
          repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
-    unfold host_set. rewrite T1, E, (proj1 (MO s_host ltac:(discriminate))).
+    unfold host_set. rewrite T1, M1, E, (proj1 (MO s_host ltac:(discriminate))).
     destruct (is_nil _); apply app_nil_r.
   - intros _ I. exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host) in SO;
       [discriminate SO|apply hop_spec; right; exact I|discriminate|discriminate].
@@ -620,7 +659,7 @@ Proof.
     rewrite (FV s_proxy_authorization) by discriminate. destruct (is_nil _); apply app_nil_r.
   - rewrite field_values_app, (proj2 (MO s_content_length ltac:(discriminate))), app_nil_r, fwd_values, OP.
     rewrite (proj2 (hop_spec _ s_content_length)) by (left; cbn; tauto). change (bytes_eqb s_via_n s_content_length) with false.
-    change (bytes_eqb s_content_length s_content_length) with true. destruct (is_nil _); [left|right]; reflexivity.
+    change (bytes_eqb s_content_length s_content_length) with true. destruct (is_nil _); [left; reflexivity|right; eexists; split; [reflexivity|apply dec_ok]].
   - intros n EE. pose proof (hop_false _ _ _ _ EE) as HF. destruct EE as (_ & _ & R & _). cbn in R.
     rewrite field_values_app, (proj2 (MO n ltac:(intros ->; tauto))), app_nil_r, fwd_values, OP, HF by (cbn; tauto).
     rewrite (eqb_neq s_via_n n), (eqb_neq s_content_length n), (FV n) by (intros X; apply R; subst; tauto).

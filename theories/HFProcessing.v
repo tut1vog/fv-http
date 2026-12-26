@@ -33,7 +33,7 @@ Definition read1 (x : ctx) (v : bytes) : reading :=
   | RInvalid => RdInvalid
   | ROther =>
       match split_first x3d v with
-      | Some (u, s) => match x_other x (lower u) s with
+      | Some (u, s) => match x_other x (lower u) (ltrim s) with
                        | UUnknown => RdUnknown | UInvalid => RdInvalid | UUnsupported => RdOther end
       | None => RdInvalid
       end
@@ -353,7 +353,7 @@ Qed.
 Lemma reading_valid x v l : read1 x v = RdBytes l -> parse_ranges v = RBytes l.
 Proof.
   unfold read1. destruct (parse_ranges v) as [k| |]; [congruence| |discriminate].
-  destruct (split_first x3d v) as [[u s]|]; [|discriminate]. destruct (x_other x (lower u) s); discriminate.
+  destruct (split_first x3d v) as [[u s]|]; [|discriminate]. destruct (x_other x (lower u) (ltrim s)); discriminate.
 Qed.
 
 (** [Range.resolve] selects exactly the bytes of the RFC's definition. *)
@@ -623,42 +623,59 @@ Proof. intros -> L H1 H2. exact (err_framed (mkRequest s_GET [] (1, 1) [] [] [])
 Lemma note_explained lv q st fs : Explained lv q (mkResp st fs note).
 Proof. intros _ _. discriminate. Qed.
 
-Lemma exec_range_sound lv x q bnd h b : wf x q -> Admit x q -> Prec lv x q S1 (VGo h) -> x_base x b -> one_ctype b ->
-  (lv = Should -> Chosen x q bnd b) -> Processing lv x q (exec_range x q bnd h b).
+(** Range processing depends only on the decision to honor Range,
+    the method and the presence of Range. This interface also accepts
+    a decision made with a full civil clock. *)
+Inductive RangeResult (lv : level) (x : ctx) (q : request) (b : bool) : outcome -> Prop :=
+| RR_perform r : x_base x r ->
+    (lv = Should -> MayIgnore x q b r) -> RangeResult lv x q b (OPerform r)
+| RR_206 base l parts multi r : x_base x base -> RangeGate x b base ->
+    Reading x q (RdBytes l) -> x_bytes x = true -> Gen206 lv x q l base parts multi r ->
+    Framed (req_method q) r -> RangeResult lv x q b (OPartial r)
+| RR_416 base R r : x_base x base -> RangeGate x b base ->
+    Reading x q R -> Refusable x R -> Gen416 lv x R r ->
+    Framed (req_method q) r -> Explained lv q r -> RangeResult lv x q b (OUnsat r)
+| RR_reject base : x_base x base -> RangeGate x b base ->
+    Reading x q RdInvalid -> RangeResult lv x q b OReject.
+
+Lemma exec_range_result lv x q bnd h b :
+  (h = true -> req_method q = s_GET /\ present s_range q) ->
+  x_base x b -> one_ctype b -> (lv = Should -> Chosen x q bnd b) ->
+  RangeResult lv x q h (exec_range x q bnd h b).
 Proof.
-  intros W A P B C CH. unfold exec_range.
+  intros P B C CH. unfold exec_range.
   destruct (negb (h && (status b =? 200) && x_range x)) eqn:G; cbn [orb].
-  { eapply AP_perform; eauto. intros _. left. intros (-> & S & R). rewrite S, R in G. discriminate. }
+  { eapply RR_perform; eauto. intros _. left. intros (-> & S & R). rewrite S, R in G. discriminate. }
   apply negb_false_iff, andb_true_iff in G as [G G3]. apply andb_true_iff in G as [G1 G2]. subst h.
   apply Nat.eqb_eq in G2.
   destruct (x_data x) as [|c0 data] eqn:D; cbn [is_nil_list].
-  { eapply AP_perform; eauto. intros _. right. left. exact D. }
+  { eapply RR_perform; eauto. intros _. right. left. exact D. }
   rewrite <- D. assert (Len : 0 < length (x_data x)) by (rewrite D; cbn; lia). clear c0 data D.
   assert (Gate : RangeGate x true b) by (repeat split; assumption).
-  destruct (go_open _ _ _ _ P eq_refl) as (M & Pr & _).
+  destruct (P eq_refl) as [M Pr].
   destruct (field_values s_range (req_fields q)) as [|v [|w vs]] eqn:V; [elim (Pr V)| |].
-  2: { eapply AP_perform; eauto. intros _. right. right. left. exists RdInvalid. unfold Reading. rewrite V. auto. }
+  2: { eapply RR_perform; eauto. intros _. right. right. left. exists RdInvalid. unfold Reading. rewrite V. auto. }
   assert (Rd : Reading x q (read1 x v)) by (unfold Reading; rewrite V; reflexivity).
   destruct (read1 x v) as [l| | |] eqn:R1.
   - pose proof (reading_valid _ _ _ R1) as Pv. destruct (parse_ranges_valid _ _ Pv) as [_ Vl].
     destruct (x_bytes x) eqn:Xb.
-    2: { eapply AP_416; eauto using unsat_416, note_explained; [right; exists l; auto|].
+    2: { eapply RR_416; eauto using unsat_416, note_explained; [right; exists l; auto|].
          apply note_framed; [exact M|lia|reflexivity|reflexivity]. }
     unfold range_decision. rewrite M. cbn [andb negb]. replace (bytes_eqb s_GET s_GET) with true by reflexivity.
     cbn [negb]. rewrite Pv. destruct (length (x_data x) =? 0) eqn:Z; [apply Nat.eqb_eq in Z; lia|].
     destruct (satisfiable (length (x_data x)) l) as [|r rs] eqn:S.
-    + eapply AP_416; eauto using unsat_416, note_explained;
+    + eapply RR_416; eauto using unsat_416, note_explained;
         [|apply note_framed; [exact M|lia|reflexivity|reflexivity]].
       right. exists l. split; [reflexivity|]. right. left. apply satisfiable_nil; assumption.
     + rewrite <- S. destruct (_ || _) eqn:BO.
-      2:{ apply orb_false_iff in BO as [BO1 BO2]. apply Nat.eqb_neq in BO1. eapply AP_perform; eauto. intros E. right. right. right.
+      2:{ apply orb_false_iff in BO as [BO1 BO2]. apply Nat.eqb_neq in BO1. eapply RR_perform; eauto. intros E. right. right. right.
           exists l. split; [exact Rd|]. split; [exact BO1|]. destruct (CH E l Rd BO1) as [X|X]; [congruence|exact X]. }
       unfold resp206.
       destruct (resp_206_parts (presentb s_if_range q) (rfields b)
         (if presentb s_if_range q && (length (satisfiable (length (x_data x)) l) =? 1) then None else ctype_of b)
         bnd (x_data x) (satisfiable (length (x_data x)) l)) as [fs body] eqn:E.
       assert (G206 : Gen206 lv x q l b (satisfiable (length (x_data x)) l)
-        (negb (length (satisfiable (length (x_data x)) l) =? 1)) (mkResp 206 fs body)); [|eapply AP_206; eauto using gen206_framed].
+        (negb (length (satisfiable (length (x_data x)) l) =? 1)) (mkResp 206 fs body)); [|eapply RR_206; eauto using gen206_framed].
       eapply resp_206_ok; [rewrite S; discriminate|exact C| | | | | |exact E].
       * apply presentb_spec.
       * intros _. apply presentb_spec.
@@ -666,10 +683,20 @@ Proof.
         apply Nat.eqb_neq in H. rewrite H, andb_false_r. reflexivity.
       * intros _ H1 H2. apply presentb_spec in H1. rewrite H1, H2. reflexivity.
       * intros H. apply Nat.eqb_neq in H. rewrite H in *. rewrite andb_false_r. exact BO.
-  - eapply AP_416; eauto using note_explained; [left; reflexivity|split; [reflexivity|discriminate]|].
+  - eapply RR_416; eauto using note_explained; [left; reflexivity|split; [reflexivity|discriminate]|].
     apply note_framed; [exact M|lia|reflexivity|reflexivity].
-  - eapply AP_perform; eauto. intros _. right. right. left. exists RdInvalid. auto.
-  - eapply AP_perform; eauto. intros _. right. right. left. exists RdUnknown. auto.
+  - eapply RR_perform; eauto. intros _. right. right. left. exists RdInvalid. auto.
+  - eapply RR_perform; eauto. intros _. right. right. left. exists RdUnknown. auto.
+Qed.
+
+Lemma exec_range_sound lv x q bnd h b : wf x q -> Admit x q -> Prec lv x q S1 (VGo h) -> x_base x b -> one_ctype b ->
+  (lv = Should -> Chosen x q bnd b) -> Processing lv x q (exec_range x q bnd h b).
+Proof.
+  intros _ A P B C CH.
+  assert (G : h = true -> req_method q = s_GET /\ present s_range q).
+  { intros E. destruct (go_open _ _ _ _ P E) as (M & Pr & _). auto. }
+  pose proof (exec_range_result lv x q bnd h b G B C CH) as R.
+  inversion R; subst; eauto using AP_perform, AP_206, AP_416, AP_reject.
 Qed.
 
 Lemma fwd_keeps_refl x q : FwdKeeps x q q.

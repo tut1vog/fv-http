@@ -224,7 +224,9 @@ Definition coded_kind (fs : list field) (other none : kind) : kind :=
   end.
 (** Items 1 to 8 of §6.3 in their order: Transfer-Encoding before
     Content-Length; a request with neither has no content, a response
-    with neither ends with the connection. *)
+    with neither ends with the connection. [req_kind] follows the old
+    [ReqBody] convention for CONNECT. [HFH1Detail.request_kind] is the
+    method-independent HTTP/1.1 framing judgment. *)
 Definition req_kind (m : bytes) (fs : list field) : kind := if bytes_eqb m s_CONNECT then KEmpty else coded_kind fs KFault KEmpty.
 Definition rsp_kind (m : bytes) (st : nat) (fs : list field) : kind :=
   if tunnel m st then KSwitch else if no_body m st then KEmpty else coded_kind fs KClosing KClosing.

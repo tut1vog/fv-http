@@ -1,0 +1,16 @@
+source	kind	declarations
+9110:section-8.6	section	HFLengthPolicy.ua_length,HFLengthPolicy.response_length,HFLengthPolicy.forward_value,HFTranslateLength.relay,HFTranslateLength.sent_length,HFTranslateLength.reply_to_h2,HFTranslateLength.reply_to_h3
+9110:section-8.6-5#1	SHOULD	HFLengthPolicy.ua_length,HFLengthPolicy.expected_zero
+9110:section-8.6-5#2	SHOULD NOT	HFLengthPolicy.ua_length,HFLengthPolicy.no_surprise
+9110:section-8.6-6#1	MAY	HFLengthPolicy.chosen_metadata,HFLengthPolicy.omitted_metadata
+9110:section-8.6-6#2	MUST NOT	HFLengthPolicy.truthful_metadata
+9110:section-8.6-7#1	MAY	HFLengthPolicy.chosen_metadata,HFLengthPolicy.omitted_metadata
+9110:section-8.6-7#2	MUST NOT	HFLengthPolicy.truthful_metadata,HFProcessing.allowed_304_length
+9110:section-8.6-8#1	MUST NOT	HFLengthPolicy.response_length,HFH3Message.forbidden_length
+9110:section-8.6-8#2	MUST NOT	HFLengthPolicy.no_2xx_connect
+9110:section-8.6-9#1	SHOULD	HFLengthPolicy.origin_known
+9110:section-8.6-10#1	MUST	HFLengthPolicy.no_wrap,HFLengthPolicy.too_large
+9110:section-8.6-12#1	MUST NOT	HFLengthPolicy.known_wrong
+9110:section-8.6-13#1	MUST NOT	HFLengthPolicy.one_good_value
+9110:section-8.6-13#2	MAY	HFLengthPolicy.repair,HFTranslateEx.recovery
+9112:section-6.2-2#1	MUST NOT	HFLengthPolicy.exclusive
