@@ -1,4 +1,4 @@
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSCases HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1262 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBridge HSCases HSChain HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFree HSGot HSHead HSHeadTail HSIdle HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1267 -->
 
 # HTTP 标准安全性 HS-IV-S（第四批）：三类情形由同一个谓词判定
 
@@ -34,11 +34,14 @@ HS-F170 留下三类状态，在冻结域内充分条件可能失败：**请求�
 | 读侧结束后的 400 | **当且仅当方法是 HEAD** | `HSCases.case_400` |
 | `Idled` 与 HEAD 重合 | **是** | `HSCases.case_idle_head` |
 
-第三类是**直接解决掉的**：那一类本来就是「记录为 HEAD 而定的」，而 HEAD 判定。
+第三类上**HEAD 对应的那一半正文义务**由此解决：那一类本来就是「记录为 HEAD 而定的」，而 HEAD 判定。
+按 HS-F182，这不等于该类的完整运行层判定——`HSTimeout.keep400_cases` 的三类覆盖照旧保留，
+一个待证分支都没有删。
 
 ## 3. 判定（HS400）
 
-- `HSCases.run_file_strict_decides`：谓词成立时，该序号上的条款在**运行层**上闭合
+- `HSCases.run_file_strict_decides`：谓词成立时，该序号上的条款在**运行层**上闭合，
+  归档与归档并推进两种步骤都覆盖（HS-F178）
   （即 `HSFiled.run_file_strict`，把它那两个条件换成这个谓词）。
 - `HSCases.three_classes`：三行并成一条。
 
