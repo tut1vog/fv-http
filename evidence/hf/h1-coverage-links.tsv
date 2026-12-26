@@ -1,13 +1,13 @@
 source	kind	declarations
 9112:section-2.2-2#1	MUST	HFOctets.ReqOctets,HFOctets.RspOctets
-9112:section-2.2-3#1	MAY	HFH1CoverageSyntax.lf_optional,HFOctets.line_cut
+9112:section-2.2-3#1	MAY	HFH1CoverageSyntax.lf_optional,HFOctets.line_cut,HFIngressLines.event_source
 9112:section-2.2-4#1	MUST NOT	HFH1CoverageSyntax.SentLines,HFH1CoverageSyntax.Clean
 9112:section-2.2-4#2	MUST	HFH1CoverageSyntax.CrAction,HFH1CoverageSyntax.cleaned,HFH1CoverageSyntax.bare_never_passes
 9112:section-2.2-5#1	MUST NOT	HFH1CoverageSyntax.RequestBoundary,HFSend.ReqSent
 9112:section-2.2-5#2	MUST	HFH1CoverageSyntax.counted_crlf,HFSend.framing_count
 9112:section-2.2-6#1	SHOULD	HFH1CoverageSyntax.IgnoreBlanks,HFServerRead.blank
 9112:section-2.2-7#1	MUST NOT	HFH1CoverageSyntax.FirstSent
-9112:section-2.2-8#1	MUST	HFH1CoverageSyntax.Prefield,HFH1CoverageSyntax.skipped
+9112:section-2.2-8#1	MUST	HFH1CoverageSyntax.Prefield,HFH1CoverageSyntax.skipped,HFIngressLines.scan,HFIngressLinesEx.boundaries
 9112:section-2.2-9#1	SHOULD	HFH1CoverageSyntax.BadGrammar,HFServerRead.Refusal
 9112:section-2.3-5#1	MUST	HFH1CoverageSyntax.ForwardVersion,HFVersion.ServerVersion,HFVersion.ClientVersion
 9112:section-2.3-6#1	MAY	HFH1CoverageSyntax.Downgrade
@@ -38,10 +38,10 @@ source	kind	declarations
 9112:section-4-3#1	MAY	HFH1CoverageWire.status_spaces
 9112:section-4-9#1	SHOULD	HFH1CoverageSyntax.IgnoreReason
 9112:section-4-9#2	MUST	HFH1CoverageSyntax.absent_reason
-9112:section-5.1-2#1	MUST	HFServerRead.space_colon_status
+9112:section-5.1-2#1	MUST	HFServerRead.space_colon_status,HFIngressLines.gap_priority,HFIngressLinesEx.require_reply
 9112:section-5.1-2#2	MUST	HFH1CoverageSyntax.StripColon,HFH1CoverageSyntax.no_colon_gap
 9112:section-5.2-3#1	MUST NOT	HFH1CoverageSyntax.MayGenerateFold
-9112:section-5.2-4#1	MUST	HFH1CoverageSyntax.OnFold,HFH1CoverageSyntax.Joined
+9112:section-5.2-4#1	MUST	HFH1CoverageSyntax.OnFold,HFH1CoverageSyntax.Joined,HFIngressLines.fold_choices,HFIngressLines.replay
 9112:section-5.2-5#1	MUST	HFH1CoverageSyntax.gateway_alternatives,HFH1CoverageSyntax.space_choices
 9112:section-5.2-6#1	MUST	HFH1CoverageSyntax.mandatory_replace
 9112:section-6.1-4#1	MUST	HFDecode.chunks_decode,HFOctets.ReadsAs
@@ -61,10 +61,10 @@ source	kind	declarations
 9112:section-6.3-2.2#1	MUST	HFH1CoverageTransfer.switch_ignores
 9112:section-6.3-2.3#1	MUST	HFH1CoverageTransfer.MixedForward,HFH1CoverageTransfer.discarded_before_recode
 9112:section-6.3-2.4.3#1	MUST	HFH1CoverageTransfer.BadRequestCoding,HFH1CoverageTransfer.Fatal,HFDuplexEx.te_last_closes
-9112:section-6.3-2.5#1	MUST	HFH1CoverageTransfer.Unrecoverable,HFGiven.Announces,HFH1CoverageTransfer.equal_list_never_fatal
+9112:section-6.3-2.5#1	MUST	HFH1CoverageTransfer.Unrecoverable,HFGiven.Announces,HFH1CoverageTransfer.equal_list_never_fatal,HFIngressResponse.identified,HFIngressResponse.irrevocable,HFIngressResponse.different_methods
 9112:section-6.3-2.5#2	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFH1CoverageTransfer.fatal_closed
-9112:section-6.3-2.5#3	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFClientRead.broken_told
-9112:section-6.3-2.5#4	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFClientRead.ClientTells
+9112:section-6.3-2.5#3	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFClientRead.broken_told,HFIngressResponse.attributed,HFIngressResponse.no_later_delivery,HFIngressResponse.can_finish
+9112:section-6.3-2.5#4	MUST	HFH1CoverageTransfer.LengthError,HFH1CoverageTransfer.Fatal,HFClientRead.ClientTells,HFIngressResponse.disposition,HFIngressResponse.no_skip,HFIngressResponse.attributed
 9112:section-6.3-2.6#1	MUST	HFH1CoverageTransfer.ShortEnd,HFClientRead.incomplete_stops
 9112:section-6.3-3#1	SHOULD	HFSend.framing_close_avoided
 9112:section-6.3-5#1	MAY	HFH1CoverageTransfer.NeedLength,HFH1CoverageTransfer.LengthOption,HFH1CoverageTransfer.not_411_with_length
@@ -98,9 +98,9 @@ source	kind	declarations
 9112:section-9.3-1#1	SHOULD	HFH1CoverageLifecycle.SupportPersistence
 9112:section-9.3-4#1	MUST	HFPersist.SaysAlways,HFClientConn.KStep
 9112:section-9.3-5#1	MUST	HFH1CoverageLifecycle.ServerSignal,HFServerConn.SStep
-9112:section-9.3-6#1	MAY	HFClientConn.KStep,HFPersist.Persists
-9112:section-9.3-7#1	MUST	HFServerConn.server_reads_on,HFH1CoverageLifecycle.ReuseAfterBody
-9112:section-9.3-7#2	MUST	HFH1CoverageLifecycle.ReuseAfterBody,HFClientConn.KStep
+9112:section-9.3-6#1	MAY	HFClientConn.KStep,HFPersist.Persists,HFIngressReuse.permit,HFIngressTransaction.paired_final
+9112:section-9.3-7#1	MUST	HFServerConn.server_reads_on,HFH1CoverageLifecycle.ReuseAfterBody,HFIngressReuse.position,HFIngressReuse.cursor,HFIngressTransaction.observed_frames,HFIngressTransaction.reuse_at
+9112:section-9.3-7#2	MUST	HFH1CoverageLifecycle.ReuseAfterBody,HFClientConn.KStep,HFIngressReuse.position,HFIngressReuse.cursor
 9112:section-9.3-8#1	MUST NOT	HFPersist.proxy_10_closes
 9112:section-9.3.2-1#1	MAY	HFPipe.PRun,HFClientConn.KStep
 9112:section-9.3.2-1#2	MAY	HFPipe.MayProcess,HFPipe.safe_may
@@ -118,14 +118,14 @@ source	kind	declarations
 9112:section-9.5-5#1	SHOULD	HFH1CoverageLifecycle.Sending
 9112:section-9.5-5#2	SHOULD	HFH1CoverageLifecycle.cease
 9112:section-9.6-1#1	SHOULD	HFH1CoverageLifecycle.CloseHint
-9112:section-9.6-5#1	MUST NOT	HFClientConn.close_sent_last,HFH1CoverageLifecycle.ClientAfterClose
-9112:section-9.6-5#2	MUST	HFClientConn.close_sent_closes,HFH1CoverageLifecycle.last_means_shut
-9112:section-9.6-6#1	MUST	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.due_closes
+9112:section-9.6-5#1	MUST NOT	HFClientConn.close_sent_last,HFH1CoverageLifecycle.ClientAfterClose,HFIngressReuse.request_close
+9112:section-9.6-5#2	MUST	HFClientConn.close_sent_closes,HFH1CoverageLifecycle.last_means_shut,HFIngressReuse.request_close
+9112:section-9.6-6#1	MUST	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.due_closes,HFIngressReuse.request_close
 9112:section-9.6-6#2	SHOULD	HFH1CoverageLifecycle.CloseHint
-9112:section-9.6-6#3	MUST NOT	HFServerConn.request_halts
-9112:section-9.6-7#1	MUST	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.close_said_closes
-9112:section-9.6-7#2	MUST NOT	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.server_shut
-9112:section-9.6-8#1	MUST	HFClientConn.close_got_shut,HFClientConn.closed_ends
+9112:section-9.6-6#3	MUST NOT	HFServerConn.request_halts,HFIngressReuse.request_close
+9112:section-9.6-7#1	MUST	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.close_said_closes,HFIngressReuse.reply_close
+9112:section-9.6-7#2	MUST NOT	HFH1CoverageLifecycle.ServerAfterClose,HFServerConn.server_shut,HFIngressReuse.reply_close
+9112:section-9.6-8#1	MUST	HFClientConn.close_got_shut,HFClientConn.closed_ends,HFIngressReuse.reply_close
 9112:section-9.6-8#2	SHOULD NOT	HFH1CoverageLifecycle.PendingAfterClose
 9112:section-9.7-2#1	MUST	HFH1CoverageLifecycle.HttpOverTls,HFH1CoverageLifecycle.tls_only
 9112:section-9.8-4#1	SHOULD	HFH1CoverageLifecycle.CompleteAtEnd,HFH1CoverageLifecycle.full_count

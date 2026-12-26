@@ -32,3 +32,7 @@ RFC 9112 已核准的 EID 7744、8284 分别校正 obs-text 引用和绝对形�
 [HFIngressChecked](../theories/HFIngressChecked.v) 的 detect 直接用所选头部语法和燃料上限读取，numbers 核对非空的十进制数列表与相同数值。detects 在允许不同空白展开的等价头部上证明结果，total 去掉了 checked_progress 所需的外部判定。read 给出完整读取和 FramedRequest 的等价条件。首次在宽松接收端判断时，first_action 将 disposition、silent_wait 和 immediate 放在同一入口。mandatory 排除已识别错误后静默离开或按 Expect 继续。no_delay 检查尚未回答时不能以 SWait 代替应有的动作。
 
 [示例](../theories/HFIngressCheckedEx.v)比较同一字节串在两种语法下的识别，验证首次动作的状态码与 100 响应选择。解析存在性不等于任意时序下完整交换的存在性，首次动作后仍需使用连接历史和回复规则。
+
+## 后续组合
+
+[字段行](hf-ingress-lines.md)、[Expect 实际事件](hf-ingress-expect.md)和[按位置核对复用](hf-ingress-reuse.md)分别补充上文的边界。[完整事务与响应归属](hf-ingress-transaction.md)说明何时可将它们组合，及如何核对无效响应长度后的停止、丢弃和 502。

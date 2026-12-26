@@ -62,12 +62,12 @@ source	kind	declarations
 9110:section-10.1.1-11.3#1	MAY	HFRequestPolicyFields.no_fixed_delay,HFExpect.held_until
 9110:section-10.1.1-11.3#2	SHOULD NOT	HFRequestPolicyFields.before_continue,HFRequestFields.WaitOk
 9110:section-10.1.1-11.4#1	SHOULD	HFAgent.episode_417,HFAgent.retry_417
-9110:section-10.1.1-13.1#1	MUST	HFRequestPolicyFields.v10_ignores,HFRequestFields.head_old
-9110:section-10.1.1-13.2#1	MAY	HFRequestPolicyFields.may_skip,HFExpect.readon_early
-9110:section-10.1.1-13.3#1	MUST	HFRequestPolicyFields.terminal,HFRequestPolicyFields.may_interrupt,HFRequestFields.continue_then
-9110:section-10.1.1-13.4#1	SHOULD	HFRequestPolicyFields.early_final,HFRequestPolicyFields.told_before_end
-9110:section-10.1.1-14#1	MUST	HFRequestPolicyFields.origin_head,HFRequestPolicyFields.immediate_required
-9110:section-10.1.1-16#1	MUST NOT	HFRequestFields.head_not_waiting,HFExpect.owed_answered,HFRequestPolicyFields.origin_head
+9110:section-10.1.1-13.1#1	MUST	HFRequestPolicyFields.v10_ignores,HFRequestFields.head_old,HFIngressExpect.v10_free,HFIngressExpect.v10_silent
+9110:section-10.1.1-13.2#1	MAY	HFRequestPolicyFields.may_skip,HFExpect.readon_early,HFIngressExpect.content_arrived,HFIngressExpectEx.body_with_head
+9110:section-10.1.1-13.3#1	MUST	HFRequestPolicyFields.terminal,HFRequestPolicyFields.may_interrupt,HFRequestFields.continue_then,HFIngressExpect.final_required,HFIngressExpect.can_interrupt,HFIngressExpectEx.needs_final,HFIngressExpectEx.successful
+9110:section-10.1.1-13.4#1	SHOULD	HFRequestPolicyFields.early_final,HFRequestPolicyFields.told_before_end,HFIngressExpect.final_once
+9110:section-10.1.1-14#1	MUST	HFRequestPolicyFields.origin_head,HFRequestPolicyFields.immediate_required,HFIngressExpect.origin_boundary,HFIngressExpectEx.immediate_final,HFIngressTransactionEx.exchange_ok
+9110:section-10.1.1-16#1	MUST NOT	HFRequestFields.head_not_waiting,HFExpect.owed_answered,HFRequestPolicyFields.origin_head,HFIngressExpect.content_boundary,HFIngressExpect.cannot_coalesce,HFIngressExpectEx.wait_after,HFIngressExpectEx.no_repeat
 9110:section-10.1.2	section	HFRequestFields.FromOk,HFRequestFields.Blind
 9110:section-10.1.2-5#1	SHOULD NOT	HFRequestPolicyFields.from_contact,HFRequestFields.FromOk
 9110:section-10.1.2-6#1	SHOULD	HFRequestPolicyFields.from_contact,HFRequestPolicyFields.unconfigured_robot
