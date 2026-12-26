@@ -8,8 +8,9 @@
 
 1. **`InstAttribV` 不区分组内的单条响应（SD353-C）。** HS 的宽松客户端交叉运行（`HSIdle.lax_crossing_run`，HS274）中，服务器唯一的响应组是连接自己的 408，它的内容恰好是一条 200 的文本（`HSIdle.r408b`）。宽松客户端丢弃 408 的头部，把内容里的 200 记在自己的请求 0 名下。这条记录的字节落在第 0 组的文本内部，第 0 组也正是第 0 条日志条目（Idled）的回答，所以 `InstAttribV` 在这一步的记录上成立（`lax_inst_v`；这一步的标签由 `lax_label` 给出）。客户端拿到的 200 是服务器从未决定的响应。
 2. **按单条响应的候选 `InstAttribR`。** 要求每条记录的字节恰好是所在组中某一条响应的文本：`Piece m up ws w j r p t` 说第 $j$ 条响应 `r` 的文本是 `t`，前面是它之前各条临时响应的文本 `p`；记录的区间必须是 $[|v_0|+|p|,\ |v_0|+|p|+|t|)$。`lax_not_r`：在上述运行中它不成立，因为第 0 组只有一条最终响应（408），文本从组的起点开始，而记录从 408 的头部之后开始。
-3. **`InstAttribR` 比 `InstAttribV` 强。** 一条响应的文本总在组文本之内（`piece_within`）。`attrib_r_v`：`InstAttribR` 给出 `InstAttribV` 的组内包含（起点绑定 `GTexts`、两侧字节前缀、区间落在组文本内）。对照：流水线的两条记录满足它（`pipe_r`）；`SORead.swap_not_inst` 的交换不满足它（`swap_not_r`）。两条对照都在给定记录上检验。
-4. **O-O2-3 的审查结论：去掉 `Steady` 不只是换一个证明。** 见第 2 节。
+3. **`InstAttribR` 是 HF 的定理（O-O2-6）。** `inst_attrib_r`：在每条客户端仍在读取的带标签 HF 运行上，记在完整组名下的每条记录，都恰好是该组某一条响应的文本，位置就是它之前各条临时响应的文本之后。证明的三部分：记录不变式 `recs_p`（记录时客户端已消费前几组文本加本组已读临时响应的文本 `IText`，记下客户端自己的解析 `ClientSays`；之后组只在末尾增长，`vext_grows`、`vext_firstn`）；切分引理 `wrote_cut`、`piece_lift`、`wrote_piece`（借助共同的字节流，由 `HFMulti.rsp_text_unique` 把组文本在已读的临时响应处切开）；`HFDuplex.front_read`（客户端用宽松解析读出的文本就是服务器用严格格式写出的那一条）。`pipeline_r`：流水线的实际运行满足它。
+4. **`InstAttribR` 比 `InstAttribV` 强。** 一条响应的文本总在组文本之内（`piece_within`）。`attrib_r_v`：`InstAttribR` 给出 `InstAttribV` 的组内包含（起点绑定 `GTexts`、两侧字节前缀、区间落在组文本内）。对照：流水线的两条记录满足它（`pipe_r`）；`SORead.swap_not_inst` 的交换不满足它（`swap_not_r`）。两条对照都在给定记录上检验。
+5. **O-O2-3 的审查结论：去掉 `Steady` 不只是换一个证明。** 见第 2 节。
 
 ## 1. 宽松客户端运行（SD353-C）
 
@@ -48,7 +49,7 @@
 
 | 编号 | 优先级 | 任务 | 内容 |
 | --- | --- | --- | --- |
-| O-O2-6 | P0 | SD353-C | `InstAttribR` 在 HF 的运行上成立（逐条响应的读取不变式：客户端解析的文本就是服务器那一条响应的文本，跨严格与宽松两种解析） |
+| O-O2-6 | P0 | SD353-C | 完成：`inst_attrib_r`。范围与 `SORead.inst_attrib_v` 相同：`STRun`、`Framings`、客户端仍在读取、记录的组已完整（$i <$ `c_owner`） |
 | O-O2-3 | P0 | SD353 | 对遵守 `Should` 的客户端，允许 `Crossing0` 的读取不变式，去掉 `Steady`（第 2 节） |
 | O-O2-1 | P0 | SD353 | 以关闭结束的组与客户端读完后关闭的连接（未开始） |
 | O-O1-2 | P0 | SD358 | PH-42 的忠实迁移：线路顺序、产生者编号、所记编号分开表示（未开始） |
@@ -58,15 +59,15 @@
 
 ## 4. 五个问题
 
-1. **改善了哪项安全定义？** 响应归属：从组级的 `InstAttribV` 细化为单条响应级的 `InstAttribR`，后者蕴含前者的组内包含（`attrib_r_v`）。
+1. **改善了哪项安全定义？** 响应归属：从组级的 `InstAttribV` 细化为单条响应级的 `InstAttribR`，后者蕴含前者的组内包含（`attrib_r_v`），并且是 HF 的定理（`inst_attrib_r`）。建议以它替代 `InstAttribV` 作为主要归属候选（需评审）。
 2. **哪种违反获得了新的独立安全意义？** 从另一条响应的内容中解析出的响应：组级来源正确，单条响应来源错误（`lax_inst_v`、`lax_not_r`）。它也是按值归属能看出、组级来源看不出的错配。
-3. **哪些正常行为误判得到解决或被发现？** 发现组级候选会把这种错配判为正常（`lax_inst_v`）。`InstAttribR` 在正常流水线上成立（`pipe_r`），没有发现新的正常行为误判；一般 HF 运行上未证明（O-O2-6）。
+3. **哪些正常行为误判得到解决或被发现？** 发现组级候选会把这种错配判为正常（`lax_inst_v`）。`InstAttribR` 在每条 HF 运行上成立（`inst_attrib_r`），所以收紧到单条响应没有引入新的正常行为误判（在其范围内）。
 4. **新增了哪些严格历史对应？** 没有。
-5. **HS 获得了哪些可以直接使用的成果？** `Piece`、`InstAttribR`、`attrib_r_v`；对 HS274 运行的来源判断（`lax_inst_v`、`lax_not_r`）；O-O2-3 的审查结论（第 2 节）。
+5. **HS 获得了哪些可以直接使用的成果？** `Piece`、`InstAttribR`、`attrib_r_v`、`inst_attrib_r`；对 HS274 运行的来源判断（`lax_inst_v`、`lax_not_r`）；O-O2-3 的审查结论（第 2 节）。
 
 ## 5. 局限
 
-- `InstAttribR` 只在给定记录上检验了三条对照，没有一般定理（O-O2-6）。
+- `inst_attrib_r` 的范围与 `SORead.inst_attrib_v` 相同：依赖 `STRun`（`Steady`）、`Framings`、客户端仍在读取，只覆盖已完整、以自身结束的组；以关闭结束的组与关闭后的客户端仍是 O-O2-1。`swap_not_r`、`lax_not_r` 在给定记录上检验。
 - `lax_inst_v` 的记录是最后一步的标签，没有从整条带标签运行读出全部记录（这条运行不是 `Steady`，`SORead.STRun` 不覆盖它）。
 - HF #709 修订了执行域，本批没有据此重新审查；交叉审查时要分开判断形式化执行中是否发生安全违反、执行是否在 RFC 限定域内。
 - DCore v0.3 不冻结。
@@ -75,7 +76,7 @@
 
 | 任务 | 状态 |
 | --- | --- |
-| SD353-C 组内单条响应的字节来源 | 部分完成：`InstAttribR`、`lax_not_r`、`pipe_r`、`swap_not_r`；一般定理未证明 |
+| SD353-C 组内单条响应的字节来源 | 完成（`Steady`、仍在读取、完整组的范围内）：`InstAttribR`、`inst_attrib_r`、`pipeline_r`、`lax_not_r`、`swap_not_r` |
 | SD353 O-O2-3 去掉 `Steady` | 部分完成：审查（第 2 节）；证明未做 |
 | SD354 | 未开始 |
 | SD356、SD358 | 未开始 |

@@ -11,7 +11,17 @@
    "SOResp.pipe_r",
    "SOResp.swap_not_r"
   ],
-  "scope": "given records only; no general theorem (O-O2-6)"
+  "scope": "STRun, Framings, reads, complete groups ended by themselves (i < c_owner)",
+  "holds": "SOResp.inst_attrib_r",
+  "invariant": "SOResp.recs_p",
+  "cut": [
+   "SOResp.wrote_cut",
+   "SOResp.wrote_piece",
+   "SOResp.piece_lift",
+   "SOResp.vext_grows",
+   "SOResp.vext_firstn"
+  ],
+  "pipeline": "SOResp.pipeline_r"
  },
  "lax": {
   "run": "HSIdle.lax_crossing_run",
@@ -37,8 +47,8 @@
    "id": "O-O2-6",
    "priority": "P0",
    "task": "SD353-C",
-   "status": "OPEN",
-   "text": "InstAttribR on HF runs"
+   "status": "DONE",
+   "text": "inst_attrib_r: InstAttribR on HF runs, in the scope of inst_attrib_v"
   },
   {
    "id": "O-O2-3",
@@ -84,14 +94,14 @@
   }
  ],
  "questions": {
-  "improved": "InstAttribR (per response) refines InstAttribV (per group): attrib_r_v",
+  "improved": "InstAttribR (per response) refines InstAttribV (per group): attrib_r_v; a theorem of HF: inst_attrib_r",
   "new_meaning": "a response parsed from another response's content (lax_inst_v, lax_not_r)",
-  "normal_behaviour": "the group-level candidate accepts that mismatch; InstAttribR passes the pipeline (pipe_r); general HF runs open",
+  "normal_behaviour": "the group-level candidate accepts that mismatch; InstAttribR holds on every HF run in scope (inst_attrib_r)",
   "historical": "none",
-  "hs": "Piece, InstAttribR, attrib_r_v, the verdict on HS274's run, the O-O2-3 review"
+  "hs": "Piece, InstAttribR, attrib_r_v, inst_attrib_r, the verdict on HS274's run, the O-O2-3 review"
  },
  "tasks": {
-  "SD353-C": "PARTIAL",
+  "SD353-C": "DONE",
   "SD353": "PARTIAL",
   "SD354": "OPEN",
   "SD356": "OPEN",
