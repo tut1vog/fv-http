@@ -569,7 +569,7 @@
 | `theories/RCCore.v` | SD-II-RC-A：统一执行 `UTr`（`utr_jtr`、`utr_trun`、`utr_jrun`、`jrun_utr`）；安全观察 `alpha`；观察 `obs` 与观察层谓词 `ODCore`、`OViol`、`OJudged`；两组件策略 `polc`；条款 `CReq`、`CSem`、`CResp`；`DCore03`、`Viol03`、`Safe03`、`Gap03`；接口 `creq_iff`、`cresp_guarantee`、`cresp_violation_drift`、`reqviol_jr1e` |
 | `theories/RCWit.v` | SD-II-RC-A 见证：`rc_normal`（两个流水线 GET，`Safe03`）、`rc_violation`（HS274 的运行，只有 `CResp` 失败） |
 | `theories/RCReg.v` | SD-II-RC-A/B 判定回归（F126–F129）：目标未知与目标、字段违反；未完成组的记录；缺少或冲突的区间证据（`reg_conflict`） |
-| `theories/RCB.v` | SD-II-RC-B：21 个历史单元在 DCore v0.3 观察上构成 `OViol`（`ph01_03`、`ph09_03`、`boundary_03`、`method_differs_03`、`content_differs_03`、`wire_field_differs_03`、`ph40_03`）；跨组边界 `cross_group_03`；正常对照 `steady_utr`、`steady_no_resp_viol`、`no_took_sem`；请求来源对照 `req_start_inside`、`req_two_in_one`、`req_aligned` |
+| `theories/RCB.v` | SD-II-RC-B：历史单元在 DCore v0.3 观察上构成 `OViol`（`ph01_03`、`ph09_03`、`boundary_03`、`method_differs_03`、`content_differs_03`、`wire_field_differs_03`）；`RespScope` 内的组内与跨组排除 `ph40_03`、`cross_group_03`；正常对照 `steady_utr`、`steady_no_resp_viol`、`no_took_sem`；请求来源对照 `req_start_inside`、`req_two_in_one`、`req_aligned` |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

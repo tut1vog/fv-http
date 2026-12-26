@@ -5,8 +5,8 @@
 
 Checked: every Rocq name of the register is declared and named in the report; the items RC19-RC38
 each have a status and appear in the report; the 21 historical units of SD-II-M are all there, each
-with a v0.3 theorem unless it is conditional, and the level counts match the units; no unit is
-raised above its SD-II-M level; the frozen core is RCCore.DCore03; every limit has a status, says
+either migrated (with a v0.3 level and theorem) or registered as a gap or as not migrated (with a
+reason), and the counts match the units; no migrated unit is raised above its SD-II-M level; the frozen core is RCCore.DCore03; every limit has a status, says
 whether it blocks, and appears in the report; the five questions are answered.
 """
 import importlib.util, os, sys
@@ -21,7 +21,7 @@ CORE = "evidence/sd-ii-m/core.json"
 QUESTIONS = ["improved", "new_meaning", "historical", "blocking", "next"]
 STATUS = {"OPEN", "PARTIAL", "DONE"}
 RANK = {"conditional": 0, "definition": 1, "historical": 2}
-PREFIX = ("RCCore.", "RCWit.", "RCReg.", "RCB.", "SNTarget.", "SNField.", "SOWrite.", "SOEvent.", "SOResp.", "HFConn.")
+PREFIX = ("RCCore.", "RCWit.", "RCReg.", "RCB.", "SNTarget.", "SNField.", "SOWrite.", "SOEvent.", "SOResp.", "HFConn.", "SLHist.")
 
 
 def names_of(x):
@@ -53,15 +53,22 @@ def check(root=ROOT):
     for i in sorted(set(units) - set(old)): err(f"{i}: not a SD-II-M unit")
     counts = {}
     for i, u in units.items():
-        lv = u.get("level")
-        if lv not in RANK: err(f"{i}: level {lv}"); continue
-        counts[lv] = counts.get(lv, 0) + 1
-        if lv != "conditional" and not u.get("v03"): err(f"{i}: no v0.3 theorem")
-        if i in old and RANK[lv] > RANK.get(old[i].get("v01_level"), 0): err(f"{i}: level raised")
+        lv = u.get("v03_level")
+        if lv is None:
+            mig = u.get("migration")
+            if mig not in ("gap", "not_migrated"): err(f"{i}: no v0.3 level and migration {mig}"); continue
+            if not u.get("reason"): err(f"{i}: {mig} without a reason")
+            counts[mig] = counts.get(mig, 0) + 1
+        else:
+            if lv not in RANK: err(f"{i}: level {lv}"); continue
+            if u.get("migration") != "migrated": err(f"{i}: has a v0.3 level but is not migrated")
+            if not u.get("v03"): err(f"{i}: no v0.3 theorem")
+            if i in old and RANK[lv] > RANK.get(old[i].get("v01_level"), 0): err(f"{i}: level raised")
+            counts[lv] = counts.get(lv, 0) + 1
         if i not in doc: err(f"{DOC}: {i} not mentioned")
     c = o.get("counts", {})
-    for lv in RANK:
-        if c.get(lv, 0) != counts.get(lv, 0): err(f"count {lv} is {c.get(lv)}, units give {counts.get(lv, 0)}")
+    for k in list(RANK) + ["gap", "not_migrated"]:
+        if c.get(k, 0) != counts.get(k, 0): err(f"count {k} is {c.get(k)}, units give {counts.get(k, 0)}")
     if c.get("total") != len(units): err("total does not match the units")
     for ob in o.get("limits", []):
         if ob.get("status") not in STATUS: err(f"{ob['id']}: status {ob.get('status')}")

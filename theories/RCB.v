@@ -68,8 +68,10 @@ Section Strict.
     destruct (Se 0 0 ltac:(cbn; lia) M) as (i & _ & Si). exact (D i Si (F 0 0 i n ltac:(cbn; lia) M Si H eq_refl G)).
   Qed.
 
-  (** PH-40 (F-119): one client record over two responses of a complete
-      group, located in the group's written text as the server wrote it. *)
+  (** Within a complete group, one client record over two responses of
+      the group, located in the group's written text as the server wrote it.
+      This has the shape of PH-40 but is not its historical correspondence:
+      the frozen fact reads up to the close, outside [RespScope] (F131). *)
   Definition OneOverTwoO (o : obs) (i a e : nat) : Prop :=
     i < c_owner (o_k o) /\ In (a, e) (recs_at i (o_lj o)) /\
     exists q v0 w ws h j0 j1 r0 p0 t0 r1 p1 t1,

@@ -51,8 +51,9 @@
    "premises": [
     "SpansOK"
    ],
-   "level": "historical",
-   "change": "无"
+   "v02_level": "historical",
+   "v03_level": "historical",
+   "migration": "migrated"
   },
   {
    "id": "PH-03",
@@ -64,8 +65,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-04",
@@ -77,8 +79,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-05",
@@ -90,8 +93,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-06",
@@ -103,8 +107,9 @@
     "NonEmptyReads",
     "Straddles"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-07",
@@ -116,8 +121,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-08",
@@ -129,8 +135,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-09",
@@ -139,8 +146,9 @@
    "premises": [
     "SpansOK"
    ],
-   "level": "historical",
-   "change": "无"
+   "v02_level": "historical",
+   "v03_level": "historical",
+   "migration": "migrated"
   },
   {
    "id": "PH-10",
@@ -150,8 +158,9 @@
     "SpansOK",
     "field not granted"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-18",
@@ -163,8 +172,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-19",
@@ -176,8 +186,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-20",
@@ -189,8 +200,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-21",
@@ -202,8 +214,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-23",
@@ -212,8 +225,9 @@
    "premises": [
     "SpansOK"
    ],
-   "level": "historical",
-   "change": "无"
+   "v02_level": "historical",
+   "v03_level": "historical",
+   "migration": "migrated"
   },
   {
    "id": "PH-24",
@@ -223,8 +237,9 @@
     "SpansOK",
     "content not granted"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-29",
@@ -234,8 +249,9 @@
     "SpansOK",
     "method not granted"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-30",
@@ -245,8 +261,9 @@
     "SpansOK",
     "field not granted"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-32",
@@ -258,8 +275,9 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-33",
@@ -271,19 +289,23 @@
     "NonEmptyReads",
     "StartInside"
    ],
-   "level": "definition",
-   "change": "无"
+   "v02_level": "definition",
+   "v03_level": "definition",
+   "migration": "migrated"
   },
   {
    "id": "PH-40",
    "v02_clause": "R1t（响应）",
-   "v03": "RCB.ph40_03",
    "event": "RCB.OneOverTwoO",
    "premises": [
     "RespScope"
    ],
-   "level": "historical",
-   "change": "无（增加 RespScope 前提）"
+   "v02_level": "historical",
+   "v03_level": null,
+   "migration": "gap",
+   "theorem": "RCB.ph40_03",
+   "v03": null,
+   "reason": "冻结事实（读到连接关闭）与 RespScope（reads、EOpen）冲突，同一完整组与组文本位置未建立；ph40_03 只是 RespScope 内的数学命题（F131）"
   },
   {
    "id": "PH-42",
@@ -292,14 +314,19 @@
    "premises": [
     "记录位置单调（传输层事实）"
    ],
-   "level": "conditional",
-   "change": "无"
+   "v02_level": "conditional",
+   "v03_level": null,
+   "migration": "not_migrated",
+   "reason": "Inversion ⇒ v0.2 违反已有（SLHist.ph42_core）；Inversion ⇒ OViol 未证明；事实支持仍为条件性（F132）",
+   "v02_basis": "SLHist.ph42_core"
   }
  ],
  "counts": {
-  "historical": 4,
-  "conditional": 1,
+  "historical": 3,
+  "conditional": 0,
   "definition": 16,
+  "gap": 1,
+  "not_migrated": 1,
   "total": 21
  },
  "controls": {
@@ -312,7 +339,12 @@
  "cross_group": {
   "ruling": "no fourth clause",
   "theorem": "RCB.cross_group_03",
-  "event": "RCB.CrossGroupO"
+  "event": "RCB.CrossGroupO",
+  "scope": "the record ends past its own group's text; the next group need not exist",
+  "closes": [
+   "O-RC-4",
+   "O-O1-5"
+  ]
  },
  "contrasts": {
   "request": [
@@ -323,7 +355,9 @@
    "RCReg.reg_t_viol",
    "RCReg.reg_f_viol"
   ],
-  "response": "RCWit.rc_violation"
+  "response": "RCWit.rc_violation",
+  "request_note": "request witnesses may also break SourceExists; independence of the request clause not established (F133)",
+  "semantic_req": "RCReg.sp2_req"
  },
  "interface": [
   "RCCore.creq_iff",
@@ -387,13 +421,29 @@
    "id": "PH-42",
    "status": "PARTIAL",
    "blocking": false
+  },
+  {
+   "id": "PH-40",
+   "status": "OPEN",
+   "blocking": false
   }
  ],
  "questions": {
   "improved": "21 个单元按 F_h ⇒ OViol 重新检查；跨组边界由 CResp 覆盖；定义冻结",
   "new_meaning": "F129：区间证据缺失或冲突时不产生请求违反，也不建立虚假来源；F130 措辞",
-  "historical": "严格 4（PH-01/09/23/40，PH-40 增加 RespScope 前提）、条件性 1（PH-42）、定义层面 16",
-  "blocking": "无；O-RC-5、O-RC-6、O-RC-7、O-O1-1、PH-42 登记为非阻塞限制",
+  "historical": "v0.3：严格 3（PH-01/09/23）、条件性 0、定义层面 16；PH-40 缺口（F131），PH-42 未迁移（F132）；v0.2 为 4、1、16",
+  "blocking": "无；O-RC-5、O-RC-6、O-RC-7、O-O1-1、PH-40、PH-42 登记为非阻塞限制",
   "next": "冻结 DCore v0.3，进入 SD-II-P-I"
+ },
+ "counts_v02": {
+  "historical": 4,
+  "conditional": 1,
+  "definition": 16,
+  "total": 21
+ },
+ "review_722": {
+  "F131": "DONE",
+  "F132": "DONE",
+  "F133": "DONE"
  }
 }
