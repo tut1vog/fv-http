@@ -869,4 +869,4 @@
 21. [双连接执行](hf-iii-h2-v1.md#6-双连接执行)：从 `HFInterleaveEx.expect_relay` 的两个 POST 请求头开始，依次读 `HFInterleave.run`、`HFInterleave.sent_downstream` 和 `HFInterleave.read_source`。
 22. [双向流式转发](hf-iii-h2-v1.md#7-双向流式转发)：先对照 `HFRelayFlowEx.before_complete` 和 `HFRelayFlowEx.second_waits`，再读 `HFRelayFlow.copied`、`HFRelayFlow.stream` 与 `HFRelayFlow.resolved`。
 23. [消息定位与切换](hf-iii-h2-v1.md#8-消息定位与切换)：先读 `HFPositions.chain` 和 `HFCutEx.crossed_cut`，再读 `HFTunnelLink.joined`、`HFTunnelLink.bridge` 与 `HFTunnelLinkEx.relay_both`。
-24. [最终角色入口清单](hf-role-entry.md)：实现者先读第 1 节的公共部分，再读自己角色一节。负窗口的判定从 `HFH2DebtHistory.sender_complies` 与 `HFH2DebtHistory.zero_after_debt` 读起。
+24. [最终角色入口清单](hf-role-entry.md)：实现者先读第 1 节的公共部分，再读自己角色一节。负窗口的判定从 `HFH2DebtHistory.sender_complies` 与 `HFH2DebtHistory.after_reduction_iff` 读起。

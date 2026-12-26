@@ -32,7 +32,7 @@ source	kind	declarations
 9110:section-5.6.3-5#2	MUST	HFFieldPolicySyntax.remove_bws
 9110:section-5.6.3-6#1	MAY	HFFieldPolicySyntax.SpaceRead
 9110:section-5.6.4	section	HFSyntax.Quoted,HFSyntax.quoted_iff,HFFieldPolicySyntax.PairValue
-9110:section-5.6.4-3#1	MUST	HFFieldPolicySyntax.PairValue,HFFieldPolicySyntax.pair_unique,HFSyntax.quoted_reads
+9110:section-5.6.4-3#1	MUST	HFFieldPolicySyntax.PairValue,HFFieldPolicySyntax.quoted_pair_unique,HFSyntax.quoted_reads
 9110:section-5.6.4-5#1	SHOULD NOT	HFFieldPolicySyntax.Escaped
 9110:section-5.6.4-5#2	SHOULD NOT	HFFieldPolicySyntax.Escaped,HFFieldPolicySyntax.comment_no_quote
 9110:section-5.6.5	section	HFVia.Inner,HFVia.Comment,HFFieldPolicySyntax.Escaped,HFCoreAudit.no_comment
