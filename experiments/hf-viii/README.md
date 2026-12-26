@@ -1,6 +1,18 @@
 # HF-VIII 独立实现预实验
 
-**范围仅限 HTTP/1.1 的部分内存接口。** 本次检验三个实施方能否从同一份形式化声明分别写出能互操作的代码，并追踪落差。它没有达到 [HF-L3](../../docs/hf-goals.md)。这里的 Python 实现只用于实验。
+HF-VIII 以独立实现检验规约能否支撑客户端、服务器和代理互操作。首轮仅覆盖 HTTP/1.1 的部分内存接口。后续各轮分别扩展多版本流、共享缓存、字段压缩、协议切换和早期数据。各轮范围与输入不同，不能合计为完整 [HF-L3](../../docs/hf-goals.md) 验收。这里的 Python 实现只用于实验。
+
+## 回归入口
+
+在仓库根目录运行 `bash scripts/check-hf-viii.sh`。PR 检查的 lines-2 组会执行同一脚本并报告失败。各组用独立 Python 进程运行，避免相同模块名互相影响。该脚本执行角色自测与独立评价用例，不重建历史输入。复现盲测包需按各目录的复现脚本另行核对。
+
+| 复验 | 核对重点 | 范围限制 |
+| --- | --- | --- |
+| [时钟与可变资源](streams/assessment.md#clocked-cache-transactions) | 三种直连与九种代理路径、验证和失效 | 固定源、单变体、串行事务 |
+| [修改日期](streams/assessment.md#civil-clock-follow-up)和[缓存](cache/assessment.md#civil-comparisons) | 日期生成、闰秒、304、HEAD 与 Age | 完整民用时刻由调用方提供，未验证外部时钟 |
+| [尾部字段](streams/assessment.md#trailer-fields) | 空列表成员、逐跳清除、保留承诺与完成时机 | 一种已知列表扩展，串行应用接口 |
+
+以下材料与隔离说明首先描述首轮 HTTP/1.1 实验。后续实验索引见文末。
 
 ## 材料与隔离
 

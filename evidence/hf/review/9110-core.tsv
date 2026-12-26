@@ -308,3 +308,5 @@ source	role	when	rule	status	declaration	note
 9110:section-8.8.3.2	recipient	强比较	两标签均非弱且不透明值逐字节相同才相等	checked	HFConditional.strong_cmp_spec	布尔比较与StrongEq等价。
 9110:section-8.8.3.2	recipient	弱比较	只比较不透明值，忽略弱标记	checked	HFConditional.weak_cmp_spec	布尔比较与WeakEq等价。
 9110:section-8.8.3.3	origin	对内容编码进行协商时	编码后数据不同的变体不能共享同一强标签	checked	HFFieldPolicyRepresentation.encoded_variant_distinct	VariantTags及数据不同推出strong_cmp为假。
+9110:section-6.5.2-2#1	intermediary	重发已知扩展，头部和尾部合计至少两行且有尾部行	不能仅凭非列表的重复例外许可发送	checked	HFTrailerRelay.repeated	由实际发出的两区段还原重复条件，并通过字段定义推出KList。
+9110:section-8.8.2.1-4#2	origin	元数据为闰秒后的下一分钟起点，消息生成时间仍在闰秒	不能因投影秒数相同而使用未来时刻	checked	HFConditionalInstant.last_modified	逐年与年内完整分量排序，HFValidator.lm_stamp与LastModSent都取同一裁定。

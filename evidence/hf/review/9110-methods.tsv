@@ -267,3 +267,8 @@ source	role	when	rule	status	declaration	note
 9110:section-13.2.2-2#1	recipient	步骤四GET或HEAD无If-None-Match且有If-Modified-Since	成功到五，失败304	checked	HFMethodsCompletion.fourth_reply	缺If-None-Match且日期适用时，实际执行器在有更新时转第五步，无更新时生成304。
 9110:section-13.2.2-2#1	recipient	步骤五GET同时带Range与If-Range	匹配且范围适用答206，否则忽略范围答200	checked	HFMethodsCompletion.fifth_reply	基础响应200时，匹配且可满足的字节范围与可用边界生成206，不匹配或忽略范围时维持200，不可满足另走416。
 9110:section-13.2.2-2#1	recipient	步骤六无其他条件阻止	执行方法并依结果回应	checked	HFResponsePolicy.evaluation_basis	evaluation_basis要求follows，非范围VGo对应OPerform
+9110:section-10.1.4	intermediary	代理在上游请求声明trailers	不可无声丢弃仍有成员且不能合并的响应尾部字段	checked	HFTrailerRelay.no_silent_loss	清除本跳指定字段后，保留承诺和列表重写仍须保持有序成员。下游声明不自动替代上游承诺。
+9110:section-13.1.1	origin	识别If-Match的独立星号	星号不属于可跳过空成员的实体标签列表	checked	HFConditional.comma_after_star	尾逗号使输入不匹配星号分支。无效输入的恢复策略另行处理。
+9110:section-13.1.2	recipient	If-None-Match星号后又有一个空字段行	合并后不再是单独星号	checked	HFConditional.extra_line_after_star	区分字段行之间的分隔符和解析器最后添加的分隔符。
+9110:section-13.1.4-13#1	origin	无If-Match且未执行过写操作，修改时刻晚于条件日期	不得因闰秒和下一分钟的秒数相同而放行	checked	HFConditionalInstant.stale_write	精确时刻比较为Lt时，已准入且没有已执行例外的处理只能给出412。
+9110:section-13.1.5-13#1	recipient	If-Range使用强修改日期	相邻闰秒和下一分钟不能视为同一时刻	checked	HFConditionalInstant.exact_match	合法时间的Eq当且仅当六个分量相同。不相等时不开放范围。
