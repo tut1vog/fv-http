@@ -370,13 +370,17 @@ Proof.
   intros Lv. exact (sim_attrib_nodrift c d k s RD Fr Lv).
 Qed.
 
-(** ** HS333: the close the server declared is not kept by itself
+(** ** HS333: on the widest domain the close is not kept
 
-    [HSClose.CloseKept] is not a theorem.  On the run of HS328 the server
-    wrote one group, a 408 that says "close", and the client filed a 200
-    at that index -- it read the response inside the 408's body.  The
-    policy does not help: that run carries it (its log holds no
-    [HFSeq.Refused] entry at all). *)
+    [HSClose.CloseKept] fails on [DomFree], and on [DomFree] with a
+    [Should] server ([dom_free_should_not_strict] below).  On the run of
+    HS328 the server wrote one group, a 408 that says "close", and the
+    client filed a 200 at that index -- it read the response inside the
+    408's body.  The policy does not help: that run carries it (its log
+    holds no [HFSeq.Refused] entry at all).
+
+    The witness drifts, so this says nothing about [DomKeep] or
+    [DomShould]: there the property is open (HS-F152). *)
 Theorem close_not_kept : exists c d k s ss,
   DomFree c d (k, s) ss /\ ~ CloseKept k s /\ ~ StrictAttrib k s.
 Proof.
@@ -397,8 +401,17 @@ Qed.
     every filed response is the one group the server wrote at that index
     keeps the close trivially -- so it cannot be had from the
     attribution theorems without circularity.  What it needs instead is
-    agreement between the two sides' readings of the same header, which
-    is a property of the response layer, not of attribution. *)
+    agreement between the two sides' readings of the same header.  That
+    is HS's own work, not a question for HF: [Response.RHead] does not
+    mention the request method at all, and the pattern for such a proof
+    is already in [Response.v] ([Response.RHead_mono],
+    [Response.rhead_exec_complete] on one input, [SpRun.field_values_sim]).
+    It is HS346 to HS349 (HS-F154).
+
+    [HSClose.CloseKept] as it stands also asks for more than the chain
+    needs: it carries the close of a group's last response to every
+    record the client filed at that index, interim ones included.  The
+    statement to aim for is about the final response (HS-F152). *)
 Definition GotDecided (k : cconn) (s : sconn) : Prop :=
   forall i r, In (i, r) (c_got k) -> nth_error (s_said s) i = Some [r].
 
@@ -407,7 +420,7 @@ Proof.
   intros Gd i ws r N I0 Cl. rewrite (Gd i r I0) in N. injection N as <-. cbn [last] in Cl. exact Cl.
 Qed.
 
-(** ** HS337 to HS340: exempting the last record buys nothing
+(** ** HS337 to HS340: what exempting one record does and does not do
 
     The attribution results take [HFMulti.Framings] as a premise, and
     [HSRefuse.HeadKnown] is what gives it on a run
@@ -437,10 +450,13 @@ Proof.
 Qed.
 
 (** So the runs the relaxation adds are exactly those with a HEAD at the
-    exempt index -- which is the witness family itself, and on it the
-    conclusion is what is being asked for.  Reusing the existing
-    induction therefore cannot settle the question; what is left is the
-    induction of [HSIdle] itself, redone index by index. *)
+    exempt index: [but_not_enough] shows the relaxation is real there,
+    and that is the witness family.  What does not follow is a verdict:
+    the existing induction takes [HFMulti.Framings] whole, so it cannot
+    be applied to those runs as it stands.  Whether [HeadKnownBut]
+    together with a condition at the exempt index gives attribution is
+    open, and the way to it is the induction of [HSIdle] with the
+    invariant adjusted (HS356 to HS358, HS-F156). *)
 Theorem but_not_enough : exists c d k s ss,
   DomShould c d (k, s) ss /\ HeadKnownBut 0 k s /\ ~ HeadKnown k s /\ obeys (c_lv c) Should.
 Proof.
@@ -459,13 +475,18 @@ Proof.
   exact NH.
 Qed.
 
-(** ** HS343: what the server's level does, and what it does not
+(** ** HS343: the level does not make up for a client that drifts
 
     The verdict of HS328 holds at a server that follows the SHOULD of
-    §9.6: the run of [HSLimit.lax_cross_path] is at [HSDomain.origin_late],
-    whose level is [Should].  So the level is not what is missing -- it
-    forces the close to be declared (HS315), and the declaration alone
-    does not reach the client's filing (HS333). *)
+    §9.6: the run of [HSLimit.lax_cross_path] is at
+    [HSRefuse.origin_late], whose level is [Should].  So the level does
+    not make up for a client that drifts -- it forces the close to be
+    declared (HS315), and the declaration alone does not reach that
+    client's filing (HS333).
+
+    What this does not answer: whether the level makes a difference once
+    the client does not drift, that is between [DomKeep] and
+    [DomShould].  That is open (HS-F153). *)
 Theorem dom_free_should_not_strict : exists c d k s ss,
   DomFree c d (k, s) ss /\ obeys (k_lv d) Should /\ ~ obeys (c_lv c) Should /\
   ~ StrictAttrib k s /\ ~ CloseKept k s.
@@ -493,12 +514,17 @@ Qed.
 
 (** ** HS344: the same hole, in SD-II's response instance
 
-    [SOResp.InstAttribRV] is the response-side instance SD-II carries,
-    and it is proved from the same premise ([SOResp.inst_attrib_rv] takes
-    [HFMulti.Framings]) and fails on the same state
-    ([SOResp.lax_not_rv]).  On the same server state, a client that read
+    [SOResp.InstAttribRV] is the response-side instance SD-II carries.
+    It uses [HFMulti.Framings] as well, and fails on the same state
+    ([SOResp.lax_not_rv]); on that same server state, a client that read
     the 408 whole satisfies it ([SOResp.idle408_rv]), so what fails is
-    the client's reading, not the server's record. *)
+    the client's reading, not the server's record.
+
+    The two domains are not the same, though: [SOResp.inst_attrib_rv]
+    also asks for a labelled run and for [HFClientConn.reads].  That
+    [SOResp.InstAttribRV] must fail wherever HS cannot establish
+    [HFMulti.Framings], and that a weaker condition in HS would carry
+    over to SD-II unchanged, are both unproved (HS-F155). *)
 Theorem sd_rv_same_hole : exists m,
   ~ InstAttribRV km5 (sm4 m) l_lax /\ InstAttribRV k408 (sm4 m) l408 /\ InstAttribV km5 (sm4 m) l_lax.
 Proof.
@@ -508,10 +534,12 @@ Qed.
 
 (** ** HS341: the domain with a client that does not drift
 
-    With the two guards of HS332 added to the server's steps, the
-    corrected subdomain carries attribution except at two kinds of
-    entry: a 408 refusal, and the connection's own record where a HEAD
-    sits at its index. *)
+    With the two guards of HS332 added to the server's steps, what is
+    left is two kinds of entry: a 408 refusal, and the connection's own
+    record where a HEAD sits at its index.  This is a statement about
+    [DomKeepSeen], not about [DomKeep]: the latter has a third kind of
+    its own, the refusals that do not satisfy the guards, and whether
+    the guards follow from it is open (HS-F151, HS359, HS360). *)
 Definition DomKeepSeen (c : ccfg) (d : scfg) (b : cconn * sconn) (ss : list sconn) : Prop :=
   LimitsOk (k_lim d) /\
   JPathG NoDriftStep (BothStep (BothStep RefusalStep CloseOn408) SeenRefusalStep) c d b ss.
