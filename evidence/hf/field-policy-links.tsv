@@ -1,0 +1,174 @@
+source	kind	declarations
+9110:section-5	section	HFField.LinesOk,HFField.Takes,HFField.name_ok
+9110:section-5.1	section	HFField.SameName,HFField.names_case,HFFieldPolicySyntax.UnknownHeader
+9110:section-5.1-6#1	MUST	HFFieldPolicySyntax.UnknownHeader,HFField.unknown_req_forwarded,HFField.unknown_resp_forwarded
+9110:section-5.1-6#2	SHOULD	HFField.Ignores,HFField.ignore_unknown
+9110:section-5.2	section	HFField.combined,HFFieldPolicySyntax.JoinValues
+9110:section-5.3	section	HFField.Combines,HFFieldPolicySyntax.ValueOrder,HFFieldPolicySyntax.HeaderGate,HFRelayScope.grouping,HFRelayScope.preserved,HFRelayScope.join_two_tags
+9110:section-5.3-1#1	MAY	HFFieldPolicySyntax.CombineLine,HFFieldPolicySyntax.JoinValues,HFField.Combines
+9110:section-5.3-2#1	MUST NOT	HFFieldPolicySyntax.ValueOrder,HFFieldPolicySyntax.cannot_reverse,HFField.order_counts,HFCoreAudit.regroup_order
+9110:section-5.3-3#1	MUST NOT	HFTrailer.MessageLinesOk,HFField.LinesOk,HFField.cookies_not_combined
+9110:section-5.3-6#1	MUST NOT	HFFieldPolicySyntax.HeaderGate
+9110:section-5.4	section	HFField.ServerLimit,HFField.ClientDrops
+9110:section-5.4-2#1	MUST	HFField.ServerLimit,HFField.limit_decided
+9110:section-5.4-3#1	MAY	HFField.ClientDrops,HFField.DropContract,HFField.drops_same
+9110:section-5.5	section	HFField.Takes,HFFieldPolicySyntax.SafeTake
+9110:section-5.5-3#1	MUST	HFField.takes_legal,HFField.line_takes
+9110:section-5.5-4#1	SHOULD	HFFieldPolicySyntax.FieldAlphabet
+9110:section-5.5-4#2	SHOULD	HFField.takes_opaque
+9110:section-5.5-5#1	MUST	HFField.Takes,HFField.takes_clean
+9110:section-5.5-5#2	MAY	HFFieldPolicySyntax.SafeTake,HFFieldPolicySyntax.no_unsafe_ctl
+9110:section-5.6	section	HFSyntax.Solid,HFSyntax.Tail,HFSyntax.Params
+9110:section-5.6.1	section	HFSyntax.SendList,HFSyntax.Recv,HFCoreAudit.list_sent,HFCoreAudit.arity
+9110:section-5.6.1.1	section	HFSyntax.Send,HFSyntax.join_sends
+9110:section-5.6.1.2	section	HFSyntax.Recv,HFSyntax.recv_iff
+9110:section-5.6.2	section	HFSyntax.Token
+9110:section-5.6.3	section	HFFieldPolicySyntax.SpaceSent,HFFieldPolicySyntax.SpaceRead
+9110:section-5.6.3-2#1	SHOULD	HFFieldPolicySyntax.SpaceSent
+9110:section-5.6.3-2#2	SHOULD NOT	HFFieldPolicySyntax.SpaceSent
+9110:section-5.6.3-3#1	SHOULD	HFFieldPolicySyntax.SpaceSent
+9110:section-5.6.3-4#1	MAY	HFFieldPolicySyntax.SpaceRead
+9110:section-5.6.3-5#1	MUST NOT	HFFieldPolicySyntax.no_bws
+9110:section-5.6.3-5#2	MUST	HFFieldPolicySyntax.remove_bws
+9110:section-5.6.3-6#1	MAY	HFFieldPolicySyntax.SpaceRead
+9110:section-5.6.4	section	HFSyntax.Quoted,HFSyntax.quoted_iff,HFFieldPolicySyntax.PairValue
+9110:section-5.6.4-3#1	MUST	HFFieldPolicySyntax.PairValue,HFFieldPolicySyntax.pair_unique,HFSyntax.quoted_reads
+9110:section-5.6.4-5#1	SHOULD NOT	HFFieldPolicySyntax.Escaped
+9110:section-5.6.4-5#2	SHOULD NOT	HFFieldPolicySyntax.Escaped,HFFieldPolicySyntax.comment_no_quote
+9110:section-5.6.5	section	HFVia.Inner,HFVia.Comment,HFFieldPolicySyntax.Escaped,HFCoreAudit.no_comment
+9110:section-5.6.6	section	HFSyntax.Params,HFSyntax.params_read,HFSyntax.BadParam,HFCoreAudit.parameter_case
+9110:section-5.6.7	section	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.DateWritten,HFCacheReceiptDecision.boundary,HFConditionalInstant.order,HFConditionalInstant.earlier_in_year,HFConditionalInstant.boundary,HFCacheInstantGenerate.changed_date,HFCacheInstantGenerate.next_minute_not_interchangeable
+9110:section-5.6.7-7#1	MUST	HFFieldPolicyDate.ReadDate,HFFieldPolicyDate.historic,HFFieldPolicyDate.three_readers
+9110:section-5.6.7-7#2	MUST	HFFieldPolicyDate.DateWritten,HFFieldPolicyDate.date_reads
+9110:section-5.6.7-17#1	MUST NOT	HFFieldPolicyDate.DateWritten
+9110:section-5.6.7-18#1	MUST	HFFieldPolicyDate.resolve,HFFieldPolicyDate.previous_year,HFFieldPolicyDate.boundary,HFFieldPolicyDate.rank_correct,HFFieldPolicyDate.one_second_later,HFCacheAgeFresh.decoded_date,HFCacheAgeEx.old_expires
+9110:section-6	section	HFMessage.message,HFFieldPolicySyntax.Retained
+9110:section-6-6#1	MUST	HFFieldPolicySyntax.Retained,HFClientConn.owner_at
+9110:section-6.1	section	HFMessage.complete,HFMessage.close_delimited,HFMessage.length_incomplete
+9110:section-6.2	section	HFMessage.control,HFVersion.ClientVersion,HFVersion.ServerVersion
+9110:section-6.2-5#1	SHOULD	HFVersion.ClientVersion,HFVersion.client_version_exists
+9110:section-6.2-5#2	MUST NOT	HFVersion.ClientVersion
+9110:section-6.2-6#1	MAY	HFVersion.ClientVersion,HFCoreAudit.downgrade_witness,HFCoreAudit.choose_version
+9110:section-6.2-7#1	SHOULD	HFVersion.ServerVersion,HFVersion.server_version_exists
+9110:section-6.2-7#2	MUST NOT	HFVersion.ServerVersion
+9110:section-6.2-8#1	SHOULD	HFVersion.ReadAs,HFVersion.later_minor
+9110:section-6.3	section	HFMessage.message,HFField.LinesOk
+9110:section-6.4	section	HFMessage.response_msg,HFRepr.HasContent,HFCoreCompletion.chunk_content,HFCoreCompletion.stream_data,HFCoreCompletion.quic_data
+9110:section-6.4.1	section	HFRepr.Carries,HFTarget.ContentFree,HFCoreAudit.put_request,HFCoreAudit.no_content_frames,HFCoreAudit.post_request,HFCoreAudit.connect_tunnel,HFCoreCompletion.message_content,HFCoreCompletion.empty_reset,HFCoreCompletion.ordinary_error
+9110:section-6.4.2	section	HFFieldPolicyMeaning.RequestMeaning,HFFieldPolicyMeaning.ResponseMeaning
+9110:section-6.5	section	HFTrailer.TrailerGen,HFTrailer.TrailerUse,HFTrailerRelay.relay,HFTrailerRelay.destination_framing
+9110:section-6.5.1	section	HFTranslateTrailers.transfer,HFTranslateTrailers.willing,HFTranslateTrailers.unknown_not_generated,HFTranslateTrailers.unknown_stays_separate,HFTrailer.permitted,HFTrailer.not_merged,HFTrailerRelay.accepted,HFTrailerRelay.relay_response,HFTrailerRelay.ordinary
+9110:section-6.5.1-2#1	MUST NOT	HFTrailer.TrailerGen,HFTrailer.permitted
+9110:section-6.5.1-3#1	MUST NOT	HFTrailer.TrailerUse,HFTrailer.not_merged,HFTrailerRelay.separate
+9110:section-6.5.1-5#1	SHOULD NOT	HFTrailer.TrailerGen
+9110:section-6.5.2	section	HFFieldPolicySyntax.TrailerDefinition,HFTrailer.kept_order,HFFieldPolicySyntax.SeparateTrailers
+9110:section-6.5.2-2#1	MUST	HFFieldPolicySyntax.TrailerDefinition,HFTrailer.MessageLinesOk,HFTrailerRelay.definitions,HFTrailerRelay.repeated,HFTrailerRelay.member_order
+9110:section-6.5.2-3#1	MAY	HFFieldPolicySyntax.SeparateTrailers,HFTrailer.use_keep
+9110:section-6.6	section	HFGenerate.OriginDate,HFTrailer.announce
+9110:section-6.6.1	section	HFGenerate.OriginDate,HFFieldPolicyDate.MissingDate,HFRelayConflict.dated,HFRelayConflict.receipt_date
+9110:section-6.6.1-5#1	SHOULD	HFGenerate.OriginDate,HFCoreAudit.best_date
+9110:section-6.6.1-6#1	MUST	HFGenerate.OriginDate
+9110:section-6.6.1-6#2	MAY	HFGenerate.OriginDate
+9110:section-6.6.1-7#1	MUST NOT	HFGenerate.OriginDate
+9110:section-6.6.1-8#1	MUST	HFFieldPolicyDate.MissingDate,HFFieldPolicyDate.recorded_on_relay,HFCacheReceiptGenerate.dated_list,HFCacheReceiptGenerate.dated_append
+9110:section-6.6.1-9#1	MAY	HFFieldPolicyDate.InvalidDate
+9110:section-6.6.1-10#1	MAY	HFFieldPolicyDate.AgentDate,HFGenerate.agent_date
+9110:section-6.6.2	section	HFTrailer.announced,HFTrailer.TrailerGen
+9110:section-6.6.2-4#1	SHOULD	HFTrailer.TrailerGen,HFTrailer.announced
+9110:section-7	section	HFRouted.Leads,HFRouted.TripOn
+9110:section-7.1	section	HFTargetUri.target_of,HFFieldPolicyRoute.ProperTarget,HFCoreAudit.absolute_target
+9110:section-7.1-6#1	MUST NOT	HFFieldPolicyRoute.ProperTarget,HFTargetUri.form_ok
+9110:section-7.2	section	HFFieldPolicyRoute.HostSent,HFH1CoverageWire.HostFrom,HFTranslateIngress.checked_forward,HFTranslateIngress.invalid_host,HFTranslateIngress.reject_userinfo,HFTranslateIngress.checked_example
+9110:section-7.2-4#1	MUST	HFFieldPolicyRoute.HostSent,HFFieldPolicyRoute.missing_host
+9110:section-7.2-4#2	SHOULD	HFFieldPolicyRoute.HostSent
+9110:section-7.3	section	HFFieldPolicyMeaning.Routing
+9110:section-7.3.1	section	HFFieldPolicyMeaning.Routing,HFCoreAudit.cache_route
+9110:section-7.3.2	section	HFFieldPolicyMeaning.proxy_target,HFRouted.relay_target
+9110:section-7.3.3	section	HFFieldPolicyMeaning.Routing,HFRouted.direct_target,HFAuthority.Authoritative,HFCoreAudit.secure_both_ways
+9110:section-7.4	section	HFAuthority.RouteOk,HFFieldPolicyRoute.OriginAdmission
+9110:section-7.4-3#1	MUST	HFFieldPolicyRoute.OriginAdmission,HFAuthority.RouteOk
+9110:section-7.4-3#2	MUST	HFFieldPolicyRoute.reject_wrong_origin,HFAuthority.served_secured
+9110:section-7.5	section	HFAssoc.Answers,HFClientConn.owner_at,HFFieldPolicyRoute.ContinueSending
+9110:section-7.5-3#1	SHOULD	HFFieldPolicyRoute.ContinueSending
+9110:section-7.6	section	HFProxy.FwdReq,HFProxy.FwdResp,HFFieldPolicyRoute.NoLoop
+9110:section-7.6-3#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.HopOk
+9110:section-7.6-4#1	MUST NOT	HFFieldPolicyRoute.NoLoop,HFProxy.LoopOk,HFProxy.no_second_pass
+9110:section-7.6.1	section	HFFieldPolicyRoute.Listed,HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFFieldPolicyRoute.KnownHop,HFTrailerRelay.hop_removed,HFRelayConflict.conflict,HFRelayConflict.removed_first,HFRelayConflict.requires_own,HFRelayScope.no_conflicting_option,HFRelayScope.conditions
+9110:section-7.6.1-4#1	MUST	HFFieldPolicyRoute.Listed,HFH1DuplexPolicy.control_option,HFH1DuplexPolicy.te_control
+9110:section-7.6.1-5#1	MUST	HFFieldPolicyRoute.Removed,HFFieldPolicyRoute.both_sections,HFProxy.TrailersOk,HFH1DuplexPolicy.required_downstream,HFGatewayHost.removed,HFGatewayHost.cleanup
+9110:section-7.6.1-7#1	SHOULD	HFFieldPolicyRoute.KnownHop,HFProxy.hop_known,HFCoreAudit.regenerated_after,HFH1DuplexPolicy.local_chunked,HFH1DuplexPolicy.streamed,HFProxy.own_enabled
+9110:section-7.6.1-9#1	MUST NOT	HFRepr.OptScopeWith
+9110:section-7.6.2	section	HFFieldPolicyRoute.MaxForwards,HFProxy.MfOk
+9110:section-7.6.2-4#1	MUST	HFFieldPolicyRoute.MaxForwards,HFProxy.MfOk
+9110:section-7.6.2-4#2	MUST NOT	HFFieldPolicyRoute.must_stop,HFProxy.max_forwards_zero
+9110:section-7.6.2-4#3	MUST	HFFieldPolicyRoute.must_stop
+9110:section-7.6.2-4#4	MUST	HFFieldPolicyRoute.MaxForwards,HFProxy.mf_cap_spec
+9110:section-7.6.2-5#1	MAY	HFFieldPolicyRoute.MaxForwards
+9110:section-7.6.3	section	HFFieldPolicyRoute.ViaRequired,HFProxy.ViaOk,HFFieldPolicyRoute.Collapse
+9110:section-7.6.3-4#1	MUST	HFFieldPolicyRoute.ViaRequired,HFProxy.ViaOk
+9110:section-7.6.3-4#2	MUST	HFFieldPolicyRoute.ViaRequired,HFProxy.ViaOk,HFCoreAudit.gateway_last,HFCoreAudit.inbound_gateway
+9110:section-7.6.3-4#3	MAY	HFFieldPolicyRoute.ViaRequired,HFFieldPolicyRoute.gateway_choice
+9110:section-7.6.3-6#1	MAY	HFFieldPolicyRoute.ByName
+9110:section-7.6.3-6#2	MAY	HFFieldPolicyRoute.ViaPort
+9110:section-7.6.3-7#1	MAY	HFVia.ViaMember,HFVia.Comment
+9110:section-7.6.3-7#2	MAY	HFFieldPolicyRoute.ViaComment
+9110:section-7.6.3-10#1	SHOULD NOT	HFFieldPolicyRoute.Firewall,HFCoreAudit.hide_inside
+9110:section-7.6.3-10#2	SHOULD	HFFieldPolicyRoute.Firewall
+9110:section-7.6.3-11#1	MAY	HFFieldPolicyRoute.Collapse,HFProxy.ViaEdit
+9110:section-7.6.3-15#1	SHOULD NOT	HFFieldPolicyRoute.pseudonyms,HFFieldPolicyRoute.Collapse
+9110:section-7.6.3-15#2	MUST NOT	HFFieldPolicyRoute.same_protocol
+9110:section-7.7	section	HFFieldPolicyRoute.PathEdit,HFFieldPolicyRoute.HostEdit,HFFieldPolicyRoute.Transform,HFFieldPolicyRoute.ProtectedEdit
+9110:section-7.7-3#1	MAY	HFFieldPolicyRoute.HostEdit
+9110:section-7.7-3#2	MUST NOT	HFFieldPolicyRoute.qualified_unchanged
+9110:section-7.7-4#1	MUST NOT	HFFieldPolicyRoute.PathEdit,HFProxy.next_target
+9110:section-7.7-5#1	MUST NOT	HFFieldPolicyRoute.Transform,HFFieldPolicyRoute.unchanged,HFProxy.no_transform_kept
+9110:section-7.7-6#1	MAY	HFFieldPolicyRoute.Transform,HFFieldPolicyRoute.changed
+9110:section-7.7-7#1	SHOULD NOT	HFFieldPolicyRoute.ProtectedEdit
+9110:section-8	section	HFRepr.meta_names,HFRepr.Applied
+9110:section-8.1	section	HFRepr.representation_data
+9110:section-8.2	section	HFRepr.SameMeta,HFRepr.combine_rep,HFCoreAudit.metadata_only
+9110:section-8.3	section	HFMedia.CtypeSent,HFMedia.TypeTaken
+9110:section-8.3-5#1	SHOULD	HFMedia.CtypeSent
+9110:section-8.3-5#2	MAY	HFMedia.TypeTaken,HFMedia.octet_stream
+9110:section-8.3.1	section	HFMedia.MediaText,HFMedia.media_iff,HFCoreAudit.media_case
+9110:section-8.3.1-4#1	MAY	HFMedia.MediaText,HFMedia.params_rule
+9110:section-8.3.2	section	HFMedia.CharsetIs,HFMedia.charset_same,HFCoreAudit.registration_case,HFCoreAudit.charset_policy
+9110:section-8.3.3	section	HFFieldPolicyRepresentation.MultipartSent,HFMultipart.MultiBody,HFCoreAudit.multipart_boundary
+9110:section-8.3.3-1#1	MUST	HFFieldPolicyRepresentation.MultipartSent,HFFieldPolicyRepresentation.break_before_part
+9110:section-8.4	section	HFRepr.EncodingSent,HFFieldPolicyRepresentation.UnsupportedCoding,HFCoreAudit.extra_only,HFCoreAudit.coded_metadata,HFCoreAudit.coded_rep,HFExternalChecks.decode_exact
+9110:section-8.4-5#1	MUST	HFRepr.EncodingSent,HFFieldPolicyRepresentation.encoding_required
+9110:section-8.4-5#2	SHOULD NOT	HFRepr.EncodingSent
+9110:section-8.4-9#1	MAY	HFFieldPolicyRepresentation.UnsupportedCoding,HFRepr.CodingRefused
+9110:section-8.4.1	section	HFFieldPolicyMeaning.StandardCodings,HFRepr.coding_name
+9110:section-8.4.1.1	section	HFFieldPolicyMeaning.StandardCodings,HFRepr.old_names
+9110:section-8.4.1.1-1#1	SHOULD	HFRepr.coding_name,HFRepr.old_names
+9110:section-8.4.1.2	section	HFFieldPolicyMeaning.StandardCodings,HFFieldPolicyMeaning.deflate_roundtrip
+9110:section-8.4.1.3	section	HFFieldPolicyMeaning.StandardCodings,HFRepr.old_names,HFCoreCompletion.gzip_checked,HFCoreCompletion.crc_check,HFCoreCompletion.distance_in_history,HFCoreCompletion.overlapping,HFExternal.receive_gzip,HFExternal.format,HFExternal.header,HFExternal.reserved_flags,HFExternalChecks.strict_decoder,HFExternalChecks.gzip_exact,HFExternalChecks.unrecognized
+9110:section-8.4.1.3-1#1	SHOULD	HFRepr.coding_name,HFRepr.old_names
+9110:section-8.5	section	HFFieldPolicyRepresentation.AudienceFor,HFRepr.LanguageSent,HFCoreAudit.intended,HFCoreAudit.all_if_absent
+9110:section-8.5-6#1	MAY	HFRepr.LanguageSent,HFRepr.treaty
+9110:section-8.5-9#1	MAY	HFFieldPolicyRepresentation.AudienceFor,HFFieldPolicyRepresentation.any_media
+9110:section-8.5.1	section	HFRepr.is_language,HFRepr.langtag,HFRepr.grandfathered
+9110:section-8.7	section	HFRepr.LocationTrue,HFFieldPolicyRepresentation.LocationUse,HFCoreAudit.distinct_requires_owner,HFCoreAudit.created_current,HFCoreAudit.original_reference,HFCoreAudit.created_target,HFCoreAudit.source_link,HFCoreAudit.created_location
+9110:section-8.7-5#1	MAY	HFRepr.ContentFor,HFRepr.location_saves_get
+9110:section-8.7-9#1	MUST	HFFieldPolicyRepresentation.LocationUse,HFFieldPolicyRepresentation.cannot_store,HFRepr.ContextOnly
+9110:section-8.7-9#2	MAY	HFFieldPolicyRepresentation.auxiliary_ok
+9110:section-8.7-9#3	MUST NOT	HFFieldPolicyRepresentation.LocationUse,HFRepr.context_not_stored
+9110:section-8.8	section	HFValidator.TagSent,HFValidator.LastModSent
+9110:section-8.8.1	section	HFValidator.TagsMarked,HFValidator.WeakGroups
+9110:section-8.8.1-7#1	SHOULD	HFValidator.WeakGroups
+9110:section-8.8.2	section	HFValidator.LastMod
+9110:section-8.8.2.1	section	HFValidator.LastModSent,HFFieldPolicyDate.Acquired,HFOriginInstant.exchange,HFOriginInstant.shared_value,HFOriginInstant.future_metadata
+9110:section-8.8.2.1-1#1	SHOULD	HFValidator.LastModSent
+9110:section-8.8.2.1-3#1	SHOULD	HFFieldPolicyDate.Acquired,HFFieldPolicyDate.closest
+9110:section-8.8.2.1-4#1	MUST NOT	HFValidator.lm_not_after_date,HFConditionalInstant.no_future
+9110:section-8.8.2.1-4#2	MUST	HFValidator.LastModSent,HFValidator.lm_stamp_ok,HFConditionalInstant.last_modified,HFConditionalInstant.last_modified_seconds,HFValidator.modified_valid
+9110:section-8.8.2.1-5#1	MUST NOT	HFFieldPolicyRepresentation.clockless_unassigned
+9110:section-8.8.2.2	section	HFFieldPolicyMeaning.DeducedStrong,HFValidator.lm_strong_same,HFCacheInstant.strong_same
+9110:section-8.8.3	section	HFValidator.TagSent,HFFieldPolicyRepresentation.TagSections
+9110:section-8.8.3-7#1	MUST	HFFieldPolicyRepresentation.nonstrong_marked,HFValidator.TagSent
+9110:section-8.8.3-8#1	MAY	HFFieldPolicyRepresentation.TagSections,HFTrailer.etag_in_trailer,HFCoreAudit.early_tag
+9110:section-8.8.3.1	section	HFValidator.tag_stamp_ok
+9110:section-8.8.3.1-3#1	SHOULD	HFValidator.TagSent,HFValidator.tag_stamp_ok
+9110:section-8.8.3.2	section	HFConditional.strong_cmp_spec,HFConditional.weak_cmp_spec
+9110:section-8.8.3.3	section	HFFieldPolicyRepresentation.encoded_variant_distinct,HFFieldPolicyRepresentation.negotiated_variants

@@ -58,7 +58,7 @@ Record ctx := mkCtx {
   x_applied : bool;                   (* the requested change appears to be applied already *)
   x_range : bool;                     (* Range is supported for the target *)
   x_bytes : bool;                     (* ... with the bytes unit *)
-  x_other : bytes -> bytes -> ounit;  (* the other units: unit name, range-set *)
+  x_other : bytes -> bytes -> ounit;  (* the other units: unit name, range-set after OWS (EID 7306) *)
   x_small : list (nat * nat) -> bool; (* "many small ranges", §14.2 *)
   x_gap : nat;                        (* overhead of a part, §15.3.7.2 *)
   x_uri : bytes;                      (* the target URI *)

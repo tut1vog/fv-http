@@ -1,0 +1,154 @@
+source	kind	declarations
+9113:section-3.2-2#1	MUST NOT	HFH2Control.tls_h2_only
+9113:section-3.2-3#1	MUST	HFH2Control.read_preface_at,HFH2ControlSync.first_sent,HFH2StartCompletion.tls_writes,HFH2StartCompletion.begin_connection
+9113:section-3.3-2#1	MUST	HFH2Control.negotiated
+9113:section-3.3-3#1	MUST	HFH2Control.prefix,HFH2ControlSync.first_sent,HFH2StartCompletion.clear_reply,HFH2StartCompletion.recognize
+9113:section-3.4-4#1	MUST	HFH2Control.preface_exact,HFH2Control.magic_len
+9113:section-3.4-4#2	MAY	HFH2Control.empty_allowed
+9113:section-3.4-6#1	MUST	HFH2Control.preface_exact
+9113:section-3.4-7#1	MUST	HFH2ControlSync.preface_cross,HFH2ControlSync.settings_now
+9113:section-3.4-9#1	MUST	HFH2Control.read_preface_at,HFH2Control.invalid_first,HFH2Control.wrong_type,HFH2StartCompletion.invalid_opening,HFH2StartCompletion.opening_fault
+9113:section-3.4-9#2	MAY	HFH2Control.goaway_optional
+9113:section-4.3-10#1	MUST	HFH2Frames.contiguous,HFH2Frames.interleaving,HFH2StartCompletion.sender_fragments,HFH2StartCompletion.transmit_block,HFH2StartCompletion.continue_ok
+9113:section-4.3-11#1	MUST	HFH2Frames.block,HFH2Frames.decompression_required
+9113:section-4.3-12#1	MUST	HFH2Frames.decompression_required
+9113:section-4.3.1-4#1	MUST	HFH2ControlSync.after_shrink,HFH2Compression.acknowledged,HFH2Compression.applied_before_reply,HFH2StartCompletion.sent_shrink,HFH2StartCompletion.after_setting,HFH2StartCompletion.ack_both
+9113:section-4.3.1-4#2	MUST	HFH2ControlSync.shrink_needs_update,HFH2Compression.first_after_ack,HFH2StartCompletion.bad_shrink,HFH2StartCompletion.starts_update
+9113:section-6.1-2#1	MAY	HFH2Frames.unpad
+9113:section-6.1-5.6#1	MUST	HFH2Frames.pad_sender,HFH2Frames.sender_padding_ok
+9113:section-6.1-5.6#2	MAY	HFH2Frames.nonzero_padding,HFH2FrameCompletion.bad_padding
+9113:section-6.1-9#1	MUST	HFH2Frames.zero_data,HFH2FrameCompletion.sender_nonzero,HFH2FrameCompletion.all_nonzero
+9113:section-6.1-9#2	MUST	HFH2Frames.zero_data
+9113:section-6.1-11#1	MUST	HFH2Frames.bad_pad,HFH2Frames.pad_error
+9113:section-6.2-6.6.2#1	MUST	HFH2Frames.contiguous,HFH2Frames.end_stream_waits,HFH2FrameCompletion.sender_follows,HFH2FrameCompletion.complete_tail
+9113:section-6.2-6.6.2#2	MUST	HFH2Frames.interleaving
+9113:section-6.2-8#1	MUST	HFH2Frames.zero_headers,HFH2FrameCompletion.sender_nonzero
+9113:section-6.2-8#2	MUST	HFH2Frames.zero_headers
+9113:section-6.5-3#1	MUST	HFH2ControlSync.first_sent,HFH2FrameCompletion.both_start,HFH2FrameCompletion.first_write
+9113:section-6.5-3#2	MAY	HFH2ControlSync.progress
+9113:section-6.5-3#3	MUST	HFH2ControlSettings.set_one,HFH2FrameCompletion.effective_six,HFH2FrameCompletion.six_settings
+9113:section-6.5-6.2#1	MUST	HFH2Control.ack_empty,HFH2Control.ack_frame,HFH2FrameCompletion.ack_zero_length,HFH2FrameCompletion.sent_settings,HFH2FrameCompletion.emitted
+9113:section-6.5-6.2#2	MUST	HFH2Control.ack_nonempty,HFH2FrameCompletion.width_error
+9113:section-6.5-7#1	MUST	HFH2Control.stream_id,HFH2Control.read_settings,HFH2FrameCompletion.sent_settings,HFH2FrameCompletion.emitted
+9113:section-6.5-7#2	MUST	HFH2Control.wrong_stream,HFH2FrameCompletion.stream_error
+9113:section-6.5-8#1	MUST	HFH2Control.need,HFH2Control.short_eof,HFH2FrameCompletion.incomplete_header,HFH2FrameCompletion.truncated,HFH2Effects.setting_protocol,HFH2Effects.short_setting,HFH2Effects.truncated_setting,HFH2Effects.setting_wire_failure,HFH2Effects.parameter_error,HFH2Effects.protocol_exit
+9113:section-6.5-9#1	MUST	HFH2Control.settings_width,HFH2Control.bad_length,HFH2FrameCompletion.width_error
+9113:section-6.5.2-2.4.1#1	MUST NOT	HFH2ControlSettings.disabled_push,HFH2ControlSync.disable_from_wire
+9113:section-6.5.2-2.4.1#2	MUST	HFH2ControlSync.acknowledged_disable,HFH2Push.disabled_after_ack
+9113:section-6.5.2-2.4.2#1	MUST	HFH2ControlSettings.bad_enable
+9113:section-6.5.2-2.4.3#1	MUST NOT	HFH2ControlSettings.server_push_zero
+9113:section-6.5.2-2.4.3#2	MAY	HFH2ControlSettings.server_omits
+9113:section-6.5.2-2.4.3#3	MUST	HFH2ControlSettings.server_push_zero
+9113:section-6.5.2-2.4.3#4	MUST	HFH2ControlSettings.server_push_zero,HFH2ControlSync.fault_stops
+9113:section-6.5.2-2.6.2#1	SHOULD NOT	HFH2ControlSettings.may_start,HFH2ControlSettings.zero_exhausted
+9113:section-6.5.2-2.6.2#2	SHOULD	HFH2ControlSettings.short_zero
+9113:section-6.5.2-2.8.3#1	MUST	HFH2ControlSettings.window_limit
+9113:section-6.5.2-2.10.2#1	MUST	HFH2ControlSettings.frame_limits
+9113:section-6.5.2-2.10.2#2	MUST	HFH2ControlSettings.bad_frame
+9113:section-6.5.2-2.12.2#1	MAY	HFH2ControlSettings.stricter_local
+9113:section-6.5.2-3#1	MUST	HFH2ControlSettings.unknown
+9113:section-6.5.3-1#1	MUST	HFH2ControlSync.wire_effect
+9113:section-6.5.3-2#1	MUST	HFH2ControlSettings.ordered,HFH2ControlSettings.intermediate_error,HFH2FrameCompletion.atomic
+9113:section-6.5.3-2#2	MUST	HFH2ControlSettings.skip_unsupported
+9113:section-6.5.3-2#3	MUST	HFH2ControlSync.settings_now,HFH2ControlSync.ack_fifo,HFH2FrameCompletion.deferred_ack,HFH2FrameCompletion.first_write
+9113:section-6.5.3-3#1	MAY	HFH2ControlSync.timeout_optional
+9113:section-6.6-6.4.2#1	MUST	HFH2Frames.contiguous,HFH2FrameCompletion.sender_follows
+9113:section-6.6-6.4.2#2	MUST	HFH2Frames.interleaving
+9113:section-6.6-9#1	MUST NOT	HFH2Push.send_promise,HFMultiplexPolicy.disabled
+9113:section-6.6-9#2	MUST	HFH2Push.disabled_after_ack
+9113:section-6.6-11#1	MUST NOT	HFH2Push.send_promise
+9113:section-6.6-11#2	MUST	HFH2Push.legal_id,HFH2FrameCompletion.announced_id,HFH2FrameCompletion.announcement
+9113:section-6.6-11#3	MUST	HFH2Push.legal_id
+9113:section-6.6-12#1	MUST	HFH2Push.receive_slot,HFH2Push.receive
+9113:section-6.6-12#2	MUST	HFH2Push.receive_slot,HFH2FrameCompletion.push_commits,HFH2FrameCompletion.take_push
+9113:section-6.6-13#1	MUST	HFH2Push.illegal_id
+9113:section-6.9.1-2#1	MUST NOT	HFH2ControlSettings.allowed_data
+9113:section-6.9.1-2#2	MAY	HFH2ControlSettings.allowed_data,HFH2SendAudit.no_debt_empty,HFH2SendAudit.debt_exception
+9113:section-6.9.2-3#1	MUST	HFH2ControlSettings.signed_delta,HFH2FlowHistory.step,HFH2FlowHistory.history
+9113:section-6.9.2-4#1	MUST	HFH2ControlSettings.signed_debt,HFH2Credit.balance,HFH2Credit.adjust_twice,HFH2FlowHistory.blocked,HFH2FlowHistory.interleaving
+9113:section-6.9.2-4#2	MUST NOT	HFH2ControlSettings.debt_blocks,HFH2Credit.debt_persists,HFH2SendAudit.after_reduction,HFH2SendAudit.wait_positive
+9113:section-6.9.2-7#1	MUST	HFH2ControlSettings.window_overflow,HFH2FlowHistory.overflow
+9113:section-6.10-5.2.2#1	MUST	HFH2Frames.contiguous,HFH2FrameCompletion.sender_follows
+9113:section-6.10-5.2.2#2	MUST	HFH2Frames.interleaving
+9113:section-6.10-7#1	MUST	HFH2Frames.zero_continuation,HFH2FrameCompletion.sender_nonzero
+9113:section-6.10-7#2	MUST	HFH2Frames.zero_continuation
+9113:section-6.10-8#1	MUST	HFH2Frames.step,HFH2Frames.orphan,HFH2FrameCompletion.no_orphan,HFH2FrameCompletion.origin
+9113:section-6.10-8#2	MUST	HFH2Frames.orphan
+9113:section-8.1-4#1	MAY	HFH2Message.prepend_info,HFH2Message.interim_no_end,HFH2Message.no_unfinished_interim,HFH2SendAudit.interim_then_invalid
+9113:section-8.1-6#1	MUST NOT	HFH2Frames.contiguous,HFH2Frames.interleaving
+9113:section-8.1-8#1	MUST NOT	HFH2Message.trailer_clean,HFH2Fields.no_trailer_pseudo
+9113:section-8.1-8#2	MUST	HFH2Message.trailer_clean,HFH2Fields.no_trailer_pseudo
+9113:section-8.1-9#1	MUST	HFH2Message.repeated_headers_malformed,HFH2Message.cannot_continue_headers
+9113:section-8.1-11#1	MAY	HFH2Message.may_abort,HFH2MessageCompletion.after_answer,HFH2MessageCompletion.open_response,HFH2MessageCompletion.early_trace
+9113:section-8.1-11#2	MUST NOT	HFH2Message.reset_alone,HFH2Message.other_reason_allowed
+9113:section-8.1.1-2#1	MAY	HFH2Message.match_content,HFH2Message.head_nonzero,HFH2Message.no_content_204
+9113:section-8.1.1-3#1	MUST NOT	HFH2Message.no_forward
+9113:section-8.1.1-3#2	MUST	HFH2Message.reaction,HFH2Message.client_reject
+9113:section-8.1.1-4#1	MAY	HFH2Message.optional_reply
+9113:section-8.1.1-4#2	MUST NOT	HFH2Message.client_reject
+9113:section-8.1.1-5#1	MAY	HFH2Message.independent,HFH2Message.early,HFH2MessageCompletion.independent_answer,HFH2MessageCompletion.full_independent
+9113:section-8.2-2#1	MUST	HFH2Fields.constructed
+9113:section-8.2.1-1#1	SHOULD	HFH2Fields.generic,HFH2Fields.checked_line,HFH2Fields.validate_more
+9113:section-8.2.1-2#1	MUST	HFH2Fields.minimal,HFH2Fields.cannot_waive
+9113:section-8.2.1-3.1#1	MUST NOT	HFH2Fields.names_visible
+9113:section-8.2.1-3.2#1	MUST NOT	HFH2Fields.names_visible,HFH2Fields.double_colon
+9113:section-8.2.1-3.3#1	MUST NOT	HFH2Fields.values_clean
+9113:section-8.2.1-3.4#1	MUST NOT	HFH2Fields.good_edge,HFH2Fields.minimal,HFH2Fields.trailing_space
+9113:section-8.2.1-5#1	MUST	HFH2Fields.fails_minimum,HFH2Message.bad_section_invalid
+9113:section-8.2.1-5#2	MUST NOT	HFH2Fields.fails_minimum,HFH2Message.no_forward
+9113:section-8.2.1-6#1	SHOULD	HFH2Message.recommended_bad_request
+9113:section-8.2.2-1#1	MUST NOT	HFH2Fields.send,HFH2Fields.connection_free
+9113:section-8.2.2-1#2	MUST	HFH2Fields.prohibited
+9113:section-8.2.2-2#1	MAY	HFH2Fields.trailers_allowed
+9113:section-8.2.2-2#2	MUST NOT	HFH2Fields.te_request,HFH2Fields.no_response_te
+9113:section-8.2.2-3#1	MUST	HFH2Fields.from_h1,HFH2Fields.drop_nominated
+9113:section-8.2.3-2#1	MAY	HFH2Fields.cookie_groups,HFH2Fields.separated
+9113:section-8.2.3-2#2	MUST	HFH2Fields.non_h2_cookies,HFH2Fields.cookie_rejoin,HFH2Fields.combined
+9113:section-8.3-2#1	MUST NOT	HFH2Fields.authorized,HFH2Fields.layout
+9113:section-8.3-3#1	MUST NOT	HFH2Fields.standard,HFH2Fields.only_authorized
+9113:section-8.3-3#2	MUST NOT	HFH2Fields.standard,HFH2Fields.only_authorized
+9113:section-8.3-3#3	MUST NOT	HFH2Fields.no_trailer_pseudo
+9113:section-8.3-3#4	MUST	HFH2Fields.valid,HFH2Fields.control,HFH2Fields.only_authorized
+9113:section-8.3-4#1	MUST	HFH2Fields.pseudo_first
+9113:section-8.3-4#2	MUST	HFH2Fields.pseudo_first,HFH2Examples.late_method
+9113:section-8.3-5#1	MUST NOT	HFH2Fields.no_repeat
+9113:section-8.3-5#2	MUST	HFH2Fields.no_repeat,HFH2Examples.repeated_method
+9113:section-8.3.2-1#1	MUST	HFH2Fields.status_required,HFH2Fields.status_unique
+9113:section-8.4-5#1	MUST	HFH2Push.promised,HFH2Push.send_promise
+9113:section-8.4-5#2	MUST	HFH2Push.refusal,HFH2Push.promised_zero,HFH2Push.known_safe
+9113:section-8.4-7#1	MUST NOT	HFH2Push.no_storage
+9113:section-8.4-7#2	MAY	HFH2Push.optional_delivery
+9113:section-8.4-8#1	MUST	HFH2Push.promise_auth
+9113:section-8.4-8#2	MUST	HFH2Push.refusal,HFH2Push.promise_auth
+9113:section-8.4-10#1	MUST	HFH2Push.server_receives_push
+9113:section-8.4.1-4#1	MUST	HFH2Push.send_promise
+9113:section-8.4.1-4#2	MUST	HFH2Push.promised,HFH2Push.known_safe
+9113:section-8.4.1-4#3	MUST	HFH2Push.refusal
+9113:section-8.4.1-5#1	SHOULD	HFH2Push.announce_before
+9113:section-8.4.1-7#1	MUST NOT	HFH2Push.client_cannot_push
+9113:section-8.4.1-8#1	MUST	HFH2Push.send_promise
+9113:section-8.4.2-2#1	SHOULD NOT	HFH2Push.avoid_duplicate
+9113:section-8.4.2-5#1	MUST	HFH2Push.delivery
+9113:section-8.5-3.2#1	MUST	HFH2Fields.classic_connect,HFH2Tunnel.tunnel_target
+9113:section-8.5-6#1	MUST NOT	HFH2Tunnel.connected_restriction
+9113:section-8.5-6#2	MUST	HFH2Tunnel.invalid_stream
+9113:section-8.5-8#1	MUST	HFH2Tunnel.reset_tcp
+9113:section-8.7-4#1	MAY	HFH2Push.unprocessed_retry,HFH2Push.retry_post
+9113:section-8.7-5#1	MUST NOT	HFH2Push.truthful,HFH2Push.retry_sound
+9113:section-8.7-5#2	MUST NOT	HFH2Push.cannot_refuse
+9113:section-8.7-5#3	MUST	HFH2Push.last_includes
+9113:section-10.3-1#1	MUST	HFH2ControlUse.validation_before
+9113:section-10.3-4#1	MUST	HFH2ControlUse.never_preserved,HFH2MessageCompletion.removal,HFH2MessageCompletion.safe_rewrite
+9113:section-10.4-3#1	MUST	HFH2ControlUse.tenant_policy
+9113:section-10.4-4#1	MUST NOT	HFH2ControlUse.unauthorized_no_use
+9113:section-10.5-2#1	SHOULD	HFH2ControlUse.reserved_budget
+9113:section-10.5-6#1	SHOULD	HFH2ControlUse.tracking
+9113:section-10.5-6#2	MAY	HFH2ControlUse.connection_choice
+9113:section-10.5.1-2#1	MAY	HFH2ControlSettings.may_exceed
+9113:section-10.5.1-3#1	MUST	HFH2ControlUse.cannot_skip,HFH2ControlUse.local_431
+9113:section-10.6-3#1	MUST NOT	HFH2ControlUse.mixed_needs_separation
+9113:section-10.6-3#2	MUST NOT	HFH2ControlUse.no_unknown_source
+9113:section-10.6-3#3	MUST NOT	HFH2ControlUse.no_generic_stream
+9113:section-10.7-5#1	SHOULD	HFH2ControlUse.retain_data_by_default
+9113:section-10.7-5#2	MAY	HFH2ControlUse.may_drop_field_padding
+9113:EID7013	erratum Verified Editorial 6.1	HFH2Message.empty_data_end,HFH2Message.exactly_last
