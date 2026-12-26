@@ -226,6 +226,11 @@
 
 见 [`hs-iv-s-keepbut-v1.md`](hs-iv-s-keepbut-v1.md)。`theories/HSKeepBut.v` 给出 `HSTail.GotInvBut` 的两条保持性。关键观察是 `HSTail.GotAt` 把记录对到组的**前缀**上，所以组至少和记录一样长（`HSKeepBut.gotat_fits`），取前缀的位置不会随组变长而移动（`gotat_same`、`gotat_grow`）。服务器一步留下的东西写成 `HSKeepBut.GroupsKeep`：客户端在对的每一组都还在、可以更长，而客户端已经做完的序号原封不动；组不变或末尾追加都满足它（`groups_keep_same`、`groups_keep_append`），而这就足以带过一步（`gotinvbut_server`），完整的 `HFMulti.GotInv` 也一样（`gotinv_server`）。客户端一步最多在它拥有的序号上归档一条记录，并可能把拥有者前进一格（`gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance`）：其他序号直接过去，归档的那个序号和**离开**的那个序号上条款要重新建立，后者还要完整成立而不只是前缀。那两处在本批里是**前提不是结论**（`keepbut_obligations`）。
 
+<!-- entry results-main 1296 -->
+### HS-IV-S 第二批：读取位置就是组的起点
+
+见 [`hs-iv-s-start-v1.md`](hs-iv-s-start-v1.md)。`theories/HSStart.v` 兑现 HS-F177 指出的那个前提：客户端从响应自己的起点开始读。绑定本来就在不变量里——`HSIdle.AheadC` 的组内支说客户端前方的字节是服务器为**它所拥有序号上尚未读过那段组**写出的octets再加别的，而 `HSAhead.minvc_aheadc` 说这同一串就是客户端自己的输入再加一截。于是 `HSStart.read_starts_at_group`：该序号上还没归档记录时，客户端的输入与它自己那一组的octets从同一处开始；究竟哪一串是前缀，说的只是它有没有**收全**。`HSRHead.wrote_single_head` 说单条响应的组写出的octets就拼出该响应头部，所以收全时 `HSHeadTail.sentas_of_start` 直接适用（`HSStart.start_sentas`、`run_start_sentas`），归档后 `HSStart.run_start_gotat` 给出该序号上的 `HSTail.GotAt`——正是 `HSKeepBut.gotinvbut_file` 要的那个义务；按 `K_final`，最终响应归档时拥有者序号加一，推进那一步由 `HSStart.run_start_gotat_advance` 给出（HS-F178）。`run_start_sentas` 的前提按 HS-F183 改成**绑定见证**：这一组的某一份写出字节连同「客户端输入覆盖这一份」，不再全称量化所有编码；去掉全称量词后原来的 `JRun` 与 `HSIdle.MInvC` 在那条定理里不起作用，已从陈述里删去，运行的贡献只在 `read_starts_at_group` 与 `start_obligations`。未闭合的是只收到一部分的那一支、该序号已有记录的情形，以及多于一条响应的组（`HSStart.start_obligations`）。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -471,6 +476,17 @@
 | `HSKeepBut.gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance` | **HS391**：客户端归档一条、拥有者前进一格，或两者同时；其他序号的条款直接过去 | 归档序号与离开序号上的条款是**前提** |
 | `HSKeepBut.keepbut_obligations` | 两条保持性并排，并写明剩下的义务形状 | 不闭合豁免序号 |
 
+<!-- entry results-proved 1447 -->
+### HS-IV-S 第二批（HS392–HS394）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSStart.read_starts_at_group` | **HS392**：客户端在它拥有的序号上还没归档记录时，其输入与该组的octets从同一处开始（一串是另一串的前缀） | `MInvC`、`reads`、该序号有请求、`c_owner < vdone` |
+| `HSStart.start_sentas` | **HS393**：单条响应的组写出的octets拼出其头部，客户端输入以之开头时解析所得即为该响应 | 方法不带正文（`tunnel` 假、`no_body` 真） |
+| `HSStart.run_start_sentas` | 同上，前提为**绑定见证**（HS-F183）：该组的某一份写出字节已被客户端输入覆盖 | 不再全称量化所有编码；`JRun` 与 `MInvC` 不参与，已删去 |
+| `HSStart.run_start_gotat`、`run_start_gotat_advance` | **HS394**：归档后得到该序号上的 `HSTail.GotAt`；序号不变对应中间响应，最终响应归档时序号加一（HS-F178） | 同上 |
+| `HSStart.start_obligations` | 把剩下的二选一单列：收全，或只收到一部分 | 后者未闭合 |
+
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
 
@@ -679,6 +695,9 @@
 <!-- entry roadmap-done 2095 -->
 - **HS-IV-S 第一批（HS389–HS391）**：`HSTail.GotInvBut` 的服务器侧与客户端侧保持性已证，分离归纳的两条腿到位。见 [`hs-iv-s-keepbut-v1.md`](hs-iv-s-keepbut-v1.md)。
 
+<!-- entry roadmap-done 2096 -->
+- **HS-IV-S 第二批（HS392–HS394）**：读取位置与服务器组起点的对应已绑到实际消费区间上，HS-F177 的第三条前提对「单条响应、不带正文方法」这一支已兑现。见 [`hs-iv-s-start-v1.md`](hs-iv-s-start-v1.md)。
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -843,6 +862,9 @@
 
 <!-- entry limitations-scope 3473 -->
 - **HS-IV-S 第一批**：归档序号上的条款、以及拥有者**离开**的那个序号上的完整条款，在 `theories/HSKeepBut.v` 里都是前提而非结论；本批不说它们从哪里来。`HSHeadTail.gotat_head_index` 是一个来源，但它自己还有三个要由实际运行建立的前提——组内只有一条响应、客户端该序号只有一条记录、两侧解析有共同起点——这是 HS-F177 记下的未完成事项，尚未与实际消费区间绑定。
+
+<!-- entry limitations-scope 3474 -->
+- **HS-IV-S 第二批**：`HSStart.read_starts_at_group` 的二选一只闭合了一支。客户端只收到服务器写出的**一部分**时，读点仍是组的起点，但还解析不出完整头部，这一支没有闭合。该序号上**已有记录**的情形不在范围内（HS392 要 `got_of` 为空，那才使未读那段就是整组；更靠后的响应要落在 `HSRHead.GotAtPiece` 那一段上）。多于一条响应的组也不在范围内，`HSRHead.wrote_single_head` 只管一条。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -1133,6 +1155,9 @@
 <!-- entry architecture-relations 7131 -->
 | 分离条款的保持性（HS389–HS391） | 已证：服务器追加与客户端归档／前进都保持 `HSTail.GotInvBut` | `theories/HSKeepBut.v` | 归档序号与离开序号上的条款是前提，不是结论 |
 
+<!-- entry architecture-relations 7132 -->
+| 读点与组起点的对应（HS392–HS394） | 已证：未归档时客户端输入与自己那组的octets同起点，收全即给出该序号的 `HSTail.GotAt` | `theories/HSStart.v` | 只收到一部分、已有记录、多条响应的组三种情形未闭合 |
+
 <!-- entry guide-paths 8532 -->
 
 43. [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)：HS311–HS325 的报告。第 1 节是条件作参数的 `JPathG`，第 2–3 节是关闭条件对服务器与对客户端各做了什么，第 4 节是「读取停下之后日志不再增长」，第 5 节是连接自身记录与 **HS-F145 那个 OPEN 的关闭**，**第 6 节把第一个问题按客户端条件拆成三档（第一档 NO，另两档 OPEN），并分开说 408 路线上成立与未成立的四件事**，**第 7 节是前提身份的三层清点表（规范原文／HF 的形式化解释／HS 的充分条件）**，第 8 节是交付 SD-II 的两个方向，**第 9 节是 HS323 的两半与边界**。
@@ -1177,6 +1202,9 @@
 
 <!-- entry guide-paths 8545 -->
 - 想把末尾分离的条款沿运行推下去：读 `theories/HSKeepBut.v`。`GroupsKeep` 是服务器那一步要留下的组条件，`gotinvbut_server` 带过服务器步，`gotinvbut_file_advance` 带过客户端步；两处剩下的义务在 `keepbut_obligations` 里写明。
+
+<!-- entry guide-paths 8546 -->
+- 想知道「客户端从响应自己的起点开始读」这件事从哪里来：读 `theories/HSStart.v`。`read_starts_at_group` 从 `HSIdle.AheadC` 的组内支和 `HSAhead.minvc_aheadc` 推出同起点，`run_start_gotat` 与 `run_start_gotat_advance` 把它接到 `HSKeepBut.gotinvbut_file`、`gotinvbut_file_advance` 的义务上。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1949,4 +1977,9 @@
 ### `theories/HSKeepBut.v`
 
 `gotat_fits`、`gotat_same`、`gotat_grow`、`GroupsKeep`、`groups_keep_same`、`groups_keep_append`、`gotinvbut_server`、`gotinv_server`、`gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance`、`keepbut_obligations`。
+
+<!-- entry theorems-lines 3804 -->
+### `theories/HSStart.v`
+
+`read_starts_at_group`、`start_sentas`、`run_start_sentas`、`run_start_gotat`、`run_start_gotat_advance`、`start_obligations`。
 
