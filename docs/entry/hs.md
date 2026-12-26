@@ -259,7 +259,7 @@
 <!-- entry results-main 1302 -->
 ### HS-IV-T 第二批：客户端自己的每一步
 
-见 [`hs-iv-t-client-v1.md`](hs-iv-t-client-v1.md)。`theories/HSClient.v` 把 `HSInduct.ButRun` 剩下的三个客户端构造子接到真实转换上，并整改 HS-F184、HS-F186。**HS-F184**：`jrun_final_step` 把四件事写进同一条陈述——任何可达联合状态上，客户端只要真的读出一份最终响应，那一步就存在，并且既把记录归在拥有者序号下、又把序号推进一位；推进来自 `K_final` 的形状加上运行自带的队列事实（`jrun_queue`，取自 `HFClientConn.client_waits`，不是假设）。评审点名的那个见证按要求写成四项并列的 `final_filing_step`（`dk4` 到 `dk5`），为此 `HSStrong.head_desync_mid` 拆成 `head_desync_at4` 与 `head_desync_step45`，原陈述一字未改。**HS-F186**：`SameStart` 把「实际消费起点相同」写成定义，`same_start_aligned` 证明它蕴涵 `HSBody.AlignedAt`，反方向没有证且按文本重复的理由不该成立，所以要「同一次写出」的结论不能只拿前缀可比。**HS408–HS411**：`starts_at_gotat_advance` 补上序号推进那一支的 `HSTail.GotAt`，关键是 `wrote_tail_nil`——`HFDuplex.Wrote` 的首响应不是中间响应时它后面就没有别的响应，于是那一组恰好一条，末项成立。**HS415–HS417**：`kstep_got_owner` 证明十个客户端构造子对归档与序号只有四种形状，恰好是 `BR_quiet`、`BR_file`、`BR_advance`、`BR_move`（`K_interim` 归档不动序号、`K_final` 归档且推进、`K_skip` 按升级是否保持开着分成不动与只推进两支、其余六个什么都不动，`K_start` 同时往发送记录和等待队列各加一条所以序号不变）；`butrun_client_step` 由此给出客户端一步，前提里没有服务器侧的任何条件，对不改变归档与序号的步连序号处的条款都不要。与上一批的 `HSGroups.butrun_server_step` 合起来就是 `butrun_step`：**一步真实联合转换延长分离归纳，只要拥有者界与归档（或推进）那一步在拥有者序号处的条款**。`step_obligations_named` 把它和 `HSInduct.butrun_jrun` 并起来说：`ButRun` 不是比运行更弱的另一个对象，而是运行外加逐步的这两项条件。两项条件本批都没有消除：拥有者界已证不由 `HFConn.JRun` 推出（`HSGroups.owner_bound_not_free`），序号处的条款只在 `HSBody.StartsAt` 下给出而它的 `WroteFor` 半边在冻结域上是否可得仍然 OPEN。
+见 [`hs-iv-t-client-v1.md`](hs-iv-t-client-v1.md)。`theories/HSClient.v` 把 `HSInduct.ButRun` 剩下的三个客户端构造子接到真实转换上，并整改 HS-F184、HS-F186。**HS-F184**：`jrun_final_step` 把四件事写进同一条陈述——任何可达联合状态上，客户端只要真的读出一份最终响应，那一步就存在，并且既把记录归在拥有者序号下、又把序号推进一位；推进来自 `K_final` 的形状加上运行自带的队列事实（`jrun_queue`，取自 `HFClientConn.client_waits`，不是假设）。评审点名的那个见证按要求写成四项并列的 `final_filing_step`（`dk4` 到 `dk5`），为此 `HSStrong.head_desync_mid` 拆成 `head_desync_at4` 与 `head_desync_step45`，原陈述一字未改。**HS-F186**：`SameStart` 把「实际消费起点相同」写成定义，`same_start_aligned` 证明它蕴涵 `HSBody.AlignedAt`，反方向没有证且按文本重复的理由不该成立，所以要「同一次写出」的结论不能只拿前缀可比。**HS408–HS411**：`starts_at_gotat_advance` 补上序号推进那一支的 `HSTail.GotAt`，关键是 `wrote_tail_nil`——`HFDuplex.Wrote` 的首响应不是中间响应时它后面就没有别的响应，于是那一组恰好一条，末项成立。**HS415–HS417**：`kstep_got_owner` 证明十个客户端构造子对归档与序号只有四种形状，恰好是 `BR_quiet`、`BR_file`、`BR_advance`、`BR_move`（`K_interim` 归档不动序号、`K_final` 归档且推进、`K_skip` 按升级是否保持开着分成不动与只推进两支、其余六个什么都不动，`K_start` 同时往发送记录和等待队列各加一条所以序号不变）；`butrun_client_step` 由此给出客户端一步，前提里没有服务器侧的任何条件，对不改变归档与序号的步连序号处的条款都不要。与上一批的 `HSGroups.butrun_server_step` 合起来就是 `butrun_step`，它的前提**按转换类型分配**（HS-F189）：服务器步要 `HSKeepBut.GroupsKeep`，客户端步只在真的归档或推进序号时才要拥有者序号处的条款，什么都不改的步什么都不要——从 `HFConn.jfresh` 走一步 `K_quiet` 并取 `n = 1` 时 `GotAt 0` 根本不成立，而这一步照样成立（回归证明 `quiet_from_fresh`）；原来那条统一形式保留为推论 `butrun_step_bound`。**这两项是逐步的充分条件，不是等价刻画**（HS-F190）：机证支持的只有「`ButRun` 推出 `HFConn.JRun`」和「给定这两项条件可以延长一步」，必要性没有证，而且 `BR_server` 本来就直接要 `GroupsKeep`、并不要拥有者界。两项条件本批都没有消除：拥有者界已证不由 `JRun` 推出（`HSGroups.owner_bound_not_free`），序号处的条款只在 `HSBody.StartsAt` 下给出而它的 `WroteFor` 半边在冻结域上是否可得仍然 OPEN。按 HS-F191，`SameStart` 读的是 `s_out s ++ s_left s`（含尚未写出的部分）且没有把字节串绑定到某个响应组的写出事件，`HSTail.GotAt` 给的是同序号记录的语义对应，**实际写出事件与读取事件的来源对应尚未证明**。
 
 <!-- entry results-main 1303 -->
 ### HS-IV-T 第三批：序号界到底用在哪一步
@@ -603,8 +603,10 @@
 | `HSClient.starts_at_gotat_advance` | **HS408–HS411**：序号推进那一支的 `HSTail.GotAt` | `HSBody.StartsAt` 与记录非中间响应 |
 | `HSClient.kstep_got_owner` | **HS415**：客户端每一步对归档与序号只有四种形状 | 队列事实（由运行给出） |
 | `HSClient.butrun_client_step` | **HS416**：客户端一步延长 `HSInduct.ButRun` | 仅拥有者序号处的条款 |
-| `HSClient.butrun_step` | **HS417**：任一侧的一步都延长分离归纳 | 拥有者界与该条款 |
-| `HSClient.step_obligations_named` | `ButRun` 就是运行加上逐步的这两项条件 | 同上 |
+| `HSClient.butrun_step` | **HS417**：任一侧的一步都延长分离归纳 | 按类型分配：服务器守卫与真正归档时的条款 |
+| `HSClient.butrun_step_bound` | 同上的统一形式 | 拥有者界与该条款 |
+| `HSClient.quiet_from_fresh` | 从 `jfresh` 的静默步无需任何条款 | 无 |
+| `HSClient.step_obligations_named` | 两项逐步**充分**条件（必要性未证） | 同上 |
 
 <!-- entry results-proved 1454 -->
 ### HS-IV-T 第三批（HS-F187、HS-F188）
@@ -851,7 +853,7 @@
 - **HS-IV-T 第一批（HS412–HS414）**：`HSInduct.ButRun` 的服务器步义务已由每一个真实 `HFServerConn.SStep` **在拥有者界这一前提下**推出；该界是 `MInv`／`MInvC` 的第三项，但不是 `HFConn.JRun` 的推论（`HSGroups.owner_bound_not_free`），所以本批不主张「无附加条件推出」。见 [`hs-iv-t-groups-v1.md`](hs-iv-t-groups-v1.md)。
 
 <!-- entry roadmap-done 2102 -->
-- **HS-IV-T 第二批（HS406–HS417）**：客户端的三个构造子已由真实 `HFClientConn.KStep` 接入分离归纳（`HSClient.kstep_got_owner`、`HSClient.butrun_client_step`），与服务器那一个合成 `HSClient.butrun_step`；HS-F184 的最终归档实例改为运行、相邻 `JStep` 与两条等式并列，HS-F186 的三层语义分清，序号推进那一支的 `GotAt` 补齐。见 [`hs-iv-t-client-v1.md`](hs-iv-t-client-v1.md)。
+- **HS-IV-T 第二批（HS406–HS417）**：客户端的三个构造子已由真实 `HFClientConn.KStep` 接入分离归纳（`HSClient.kstep_got_owner`、`HSClient.butrun_client_step`），与服务器那一个合成 `HSClient.butrun_step`（前提按转换类型分配，两项为充分条件）；HS-F184 的最终归档实例改为运行、相邻 `JStep` 与两条等式并列，HS-F186 的三层语义分清，序号推进那一支的 `GotAt` 补齐。见 [`hs-iv-t-client-v1.md`](hs-iv-t-client-v1.md)。
 
 <!-- entry roadmap-done 2103 -->
 - **HS-IV-T 第三批（HS-F187、HS-F188）**：服务器步的序号界需求已局部化到「扩展未完成的提前响应组」这一种转换，其余三种形状无条件成立且不需要服务器可达性（`HSLocal.sstep_groups_keep_local`）；反例状态上归属仍然保持，序号界失败与归属保持失败已分开登记（`HSLocal.owner_bound_failure_is_not_keep_failure`）。见 [`hs-iv-t-local-v1.md`](hs-iv-t-local-v1.md)。
@@ -1353,7 +1355,7 @@
 | 服务器步的归纳义务（HS412–HS414） | 已证：每一个真实 `HFServerConn.SStep` 在拥有者界下都给出 `HSKeepBut.GroupsKeep` | `theories/HSGroups.v` | 该界取自不变量第三项，但不是 `JRun` 的推论（`owner_bound_not_free`）；客户端三个构造子未解决 |
 
 <!-- entry architecture-relations 7138 -->
-| 客户端步的归纳义务（HS415–HS417） | 已证：每一个真实 `HFClientConn.KStep` 落在四个客户端构造子之一，`HSClient.butrun_step` 是两侧合起来的一步 | `theories/HSClient.v` | 逐步仍要拥有者界与拥有者序号处的条款；后者只在 `HSBody.StartsAt` 下给出 |
+| 客户端步的归纳义务（HS415–HS417） | 已证：每一个真实 `HFClientConn.KStep` 落在四个客户端构造子之一，`HSClient.butrun_step` 是两侧合起来的一步，前提按转换类型分配 | `theories/HSClient.v` | 两项是充分条件而非等价刻画；服务器守卫与拥有者序号处的条款都未在冻结域上判定 |
 
 <!-- entry architecture-relations 7139 -->
 | 服务器步义务的局部化（F187、F188） | 已证：四种转换形状里只有「扩展未完成的提前响应组」可能需要序号界，其余三种无条件成立且不需要 `SRun` | `theories/HSLocal.v` | 那一种形状在冻结域上出不出现仍 OPEN；反例不说明归属会失败 |
@@ -1422,7 +1424,7 @@
 - 想看归纳义务**真的由 HF 转换推出**的那一条：读 `theories/HSGroups.v`。`sstep_said_pre` 是十个构造子的形状，`vgroups_grow_at` 是无前提的单调性，`sstep_groups_keep` 是义务本身，`butrun_server_step` 是它接到 `HSInduct.ButRun` 上的形态，`owner_bound_not_free` 是「那条前提不是白给的」那个反例。
 
 <!-- entry guide-paths 8552 -->
-- 想看**客户端的步**怎么接进分离归纳：读 `theories/HSClient.v`。`kstep_got_owner` 是十个客户端构造子到四种形状的分类，`butrun_client_step` 是客户端一步，`butrun_step` 是两侧合起来的一步，`step_obligations_named` 是「`ButRun` 就是运行加上逐步的两项条件」。同一个文件里 `jrun_final_step` 与 `final_filing_step` 是 HS-F184 要的那条绑定陈述，`SameStart` 与 `same_start_aligned` 是 HS-F186 的语义边界。
+- 想看**客户端的步**怎么接进分离归纳：读 `theories/HSClient.v`。`kstep_got_owner` 是十个客户端构造子到四种形状的分类，`butrun_client_step` 是客户端一步，`butrun_step` 是两侧合起来的一步（前提按转换类型分配），`quiet_from_fresh` 是从 `jfresh` 出发的静默步回归，`step_obligations_named` 是两项逐步充分条件的陈述。同一个文件里 `jrun_final_step` 与 `final_filing_step` 是 HS-F184 要的那条绑定陈述，`SameStart` 与 `same_start_aligned` 是 HS-F186 的语义边界。
 
 <!-- entry guide-paths 8553 -->
 - 想知道**序号界到底用在哪一步**：读 `theories/HSLocal.v`。`groups_keep_pre_nil` 与 `groups_keep_pre_final` 是两种无条件成立的情形，`sstep_groups_keep_local` 是局部化后的义务，`keep_failure_needs_unfinished_early` 是「要出问题只能出在未完成的提前响应组上」，`owner_bound_failure_is_not_keep_failure` 是 HS-F188 要求分开登记的那两件事。
@@ -2232,7 +2234,7 @@
 <!-- entry theorems-lines 3810 -->
 ### `theories/HSClient.v`
 
-`jrun_queue`、`jrun_final_step`、`final_filing_step`、`SameStart`、`same_start_aligned`、`aligned_is_the_weak_reading`、`wrote_tail_nil`、`starts_at_gotat_advance`、`kstep_got_owner`、`butrun_client_step`、`butrun_step`、`step_obligations_named`。
+`jrun_queue`、`jrun_final_step`、`final_filing_step`、`SameStart`、`same_start_aligned`、`aligned_is_the_weak_reading`、`wrote_tail_nil`、`starts_at_gotat_advance`、`snoc_neq`、`kstep_got_owner`、`butrun_client_step`、`butrun_step`、`butrun_step_bound`、`quiet_from_fresh`、`step_obligations_named`。
 
 <!-- entry theorems-lines 3811 -->
 ### `theories/HSLocal.v`
