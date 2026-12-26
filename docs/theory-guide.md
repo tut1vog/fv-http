@@ -533,6 +533,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看**客户端归纳最少需要什么**：读 `theories/HSDrift.v`。`client_step_idle_nodrift` 是不要级别的客户端步骤，`mixrund_minvc` 是由它得到的无条件不变量，`mixrun_mixrund` 说明去掉级别不丢运行。
 - 想给**末尾那一条响应**找一个不依赖分帧的条款：读 `theories/HSHeadTail.v`。`sentas_split` 把 `SentAs` 拆成头部与正文两半，`sentas_of_head` 说记录无正文时只剩头部，`gotat_head_index` 是 HEAD 序号上的成品（只排除 101）。
 - 想知道 `DomKeep`、`DomShould` 的判定**为什么**还开着：读 `theories/HSJudge.v`。`desync_not_free`、`lax_not_keep`、`rfc_desync_not_keep` 分别把三条已知反例排除在域外，三者用的是域的三个不同条件；`keep_judgement` 把它们和域内已证的部分合在一处。
+- 想把末尾分离的条款沿运行推下去：读 `theories/HSKeepBut.v`。`GroupsKeep` 是服务器那一步要留下的组条件，`gotinvbut_server` 带过服务器步，`gotinvbut_file_advance` 带过客户端步；两处剩下的义务在 `keepbut_obligations` 里写明。
 
 ### HTTP 协议形式化 HF
 

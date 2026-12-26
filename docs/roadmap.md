@@ -349,6 +349,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - **HS-IV-R 第五批（HS378–HS380）**：末尾序号上的条款在记录无正文时由头部一致给出，HEAD 序号因此不依赖服务器的定界（除 101 外）。见 [`hs-iv-r-headtail-v1.md`](hs-iv-r-headtail-v1.md)。
 - **HS-IV-R 第六批（HS381–HS385）**：三条已知反例都被证明在冻结域之外，各由一个不同条件排除；`DomKeep` 与 `DomShould` 的判定仍开。见 [`hs-iv-r-judge-v1.md`](hs-iv-r-judge-v1.md)。
 | HTTP 语义完整性 SD-II-M（SD331–SD340） | 闭合：`DCore` 各条款的命题 A、命题 B；精确消费、消费来源、提交来源与终止的区分；`Authorized`、`Bind` 移入执行域前提；执行域非空；DCore v0.2 候选与历史对应回归、21 项逐项登记 | `theories/SMCore.v`、[`sd-ii-m-v1.md`](sd-ii-m-v1.md)、`evidence/sd-ii-m/` |
+- **HS-IV-S 第一批（HS389–HS391）**：`HSTail.GotInvBut` 的服务器侧与客户端侧保持性已证，分离归纳的两条腿到位。见 [`hs-iv-s-keepbut-v1.md`](hs-iv-s-keepbut-v1.md)。
 | HTTP 语义完整性 SD-II-N（SD344–SD347，第一轮） | 请求目标：`R3keep` 违反可靠性与保证两个方向的反例；按组成部分授权的候选 `R3tc`（HF 目标身份、定义域、三部分拆分）；转发一致性 `fwd_ok`；`R3tdecl` 为辅助规约 | `theories/SNTarget.v`、[`sd-ii-n-v1.md`](sd-ii-n-v1.md)、`evidence/sd-ii-n/` |
 | HTTP 语义完整性 SD-II-N（第二轮，字段与内容） | 字段含义取自 HF，按角色要保持的字段，候选 `R3h`；`R3keep` 在字段方向的误判与漏判；字段缺失与空值；差异与一个预先定义决定的联系 | `theories/SNField.v`、[`sd-ii-n-v2.md`](sd-ii-n-v2.md)、`evidence/sd-ii-n/fields.json` |
 | HTTP 语义完整性 SD-II-N（第三轮，来源与提前终止） | 良构记录上 `R1p` 的边界刻画；已发生的失步与读方位置事实的区分，`R1d` 归档为实验候选；HF 拒绝与消费区间；`R7p` 由服务器顺序与客户端最终性推出 | `theories/SNSource.v`、`theories/SNConn.v`、[`sd-ii-n-v3.md`](sd-ii-n-v3.md)、`evidence/sd-ii-n/source.json` |

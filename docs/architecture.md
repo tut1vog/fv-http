@@ -375,6 +375,7 @@ flowchart TD
 | 客户端归纳的前提（HS375–HS377） | 已证：客户端那一步只要不漂移与 `IdleFramings`；去掉级别不丢运行；服务器侧接到假设接口 | `theories/HSDrift.v` | 服务器步骤未真正弱化；`IdleFramings` 在 HEAD 重合时失败；覆盖面未变 |
 | 末尾条款与头部一致（HS378–HS380） | 已证：记录无正文时头部一致即给出 `SentAs`；HEAD 序号的条款不依赖分帧（除 101 外） | `theories/HSHeadTail.v` | 「读点就是该响应的起点」是前提而非结论；带正文方法的正文那一半未决 |
 | 三条反例的位置（HS381–HS385） | 已证：414 见证因配置不合规、漂移见证因 `HSClose.NoDriftStep`、408 见证因 `HFLimits.CloseOn408` 而在域外 | `theories/HSJudge.v` | 定位而非判定；域内不存在反例未证 |
+| 分离条款的保持性（HS389–HS391） | 已证：服务器追加与客户端归档／前进都保持 `HSTail.GotInvBut` | `theories/HSKeepBut.v` | 归档序号与离开序号上的条款是前提，不是结论 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
