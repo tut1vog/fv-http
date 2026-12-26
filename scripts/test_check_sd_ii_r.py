@@ -5,7 +5,7 @@ import importlib.util, json, os, shutil, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-r.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
-FILES = (C.J, C.DOC, C.SUM, C.EV, C.HIST) + tuple(C.FILES.values())
+FILES = (C.J, C.DOC, C.SUM, C.EV, C.HIST) + C.QREG + tuple(C.FILES.values())
 
 
 class T(unittest.TestCase):
@@ -38,6 +38,10 @@ class T(unittest.TestCase):
     def test_hproto(self): self.bad("protocol-level subset", lambda x: x["h_proto"].pop())
     def test_rep(self): self.bad("nine of the review", lambda x: x["representative"].pop())
     def test_witness(self): self.bad("witness RHccEx.nothing not defined", lambda x: x["representative"][0]["witnesses"].append("RHccEx.nothing"))
+    def test_qunits(self): self.bad("not PH-03, 07, 24, 33, 39", lambda x: x["q_units"].pop())
+    def test_qgrade(self): self.bad("PH-24: grade strict differs", lambda x: next(u for u in x["q_units"] if u["id"] == "PH-24").update(q_grade="strict"))
+    def test_qwitness(self): self.bad("PH-33: witness RHccEx.nothing", lambda x: next(u for u in x["q_units"] if u["id"] == "PH-33")["witnesses"].append("RHccEx.nothing"))
+    def test_questions(self): self.bad("three questions", lambda x: x["questions"].pop("normal_behaviour"))
     def test_theorem(self): self.bad("RHcc.nothing: not defined", lambda x: x["theorems"].append("RHcc.nothing"))
 
 

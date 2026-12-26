@@ -216,6 +216,73 @@ Section Hcc.
     - subst. lia.
     - pose proof (Ex j1 k C Lk). lia.
   Qed.
+
+  (** ** Other components' message divisions (PH-03, PH-07)
+
+      A component that does not write on the connection, such as a
+      transparent firewall, still divides the same bytes into messages, and
+      acts on that division.  [HCCx o xs]: one history agrees with the writer,
+      the reader and every such division in [xs] (each a prefix of the
+      logical requests).  No writer span is needed for these units: the
+      evidence is two parse views ([hw o = None] is allowed). *)
+  Definition Aligned (a l : list span) : Prop := forall j, j < length a -> j < length l /\ nth j a d0 = nth j l d0.
+
+  Definition HCCx (o : hobs) (xs : list (list span)) : Prop :=
+    exists H, Valid H /\ CompatW o H /\ CompatR o H /\ Forall (fun x => Aligned x (map lsp H)) xs.
+
+  Lemma hccx_hcc o xs : HCCx o xs -> HCC o.
+  Proof. intros (H & V0 & W & R & _). exists H. split; [exact V0|split; assumption]. Qed.
+
+  Lemma reads_aligned o H : CompatR o H -> Aligned (map fst (hr o)) (map lsp H).
+  Proof.
+    intros (R & _) j L. rewrite length_map in L. destruct (nth_error (hr o) j) as [(sp, v)|] eqn:N; [|apply nth_error_None in N; lia].
+    destruct (R j sp v N) as (v0 & g & Nh & _).
+    assert (Nl : nth_error (map lsp H) j = Some sp) by (rewrite nth_error_map, Nh; reflexivity).
+    split; [apply nth_error_Some; rewrite Nl; discriminate|].
+    rewrite (nth_error_nth _ _ _ Nl). apply nth_error_nth. rewrite nth_error_map, N. reflexivity.
+  Qed.
+
+  Lemma aligned_no_start_inside l x r : H1Joint.Excl l -> SMCore.NonEmptyReads l -> Aligned x l -> Aligned r l -> ~ SLHist.StartInside x r.
+  Proof.
+    intros Ex Ne Ax Ar (j & k & Lj & Lk & Nr & A & B). destruct (Ar j Lj) as (Lr & Er). destruct (Ax k Lk) as (Lx & Ex').
+    rewrite Er in Nr, A, B. rewrite Ex' in A, B.
+    destruct (Nat.lt_trichotomy k j) as [C|[C|C]]; [pose proof (Ex k j C Lr); lia|subst; lia|pose proof (Ex j k C Lx); lia].
+  Qed.
+
+  Lemma aligned_no_two_in_one l x r : H1Joint.Excl l -> SMCore.NonEmptyReads l -> Aligned x l -> Aligned r l -> ~ SLHist.TwoInOne x r.
+  Proof.
+    intros Ex Ne Ax Ar (k & j0 & j1 & (L01 & L1) & Lk & (A0 & B0 & C0) & (A1 & B1 & C1)).
+    destruct (Ar j0 ltac:(lia)) as (Lr0 & E0). destruct (Ar j1 L1) as (Lr1 & E1). destruct (Ax k Lk) as (Lx & Ek).
+    rewrite E0 in A0, B0, C0. rewrite E1 in A1, B1, C1. rewrite Ek in A0, B0, A1, B1.
+    pose proof (Ex j0 j1 L01 Lr1) as X01.
+    destruct (Nat.lt_trichotomy k j1) as [C|[C|C]]; [pose proof (Ex k j1 C Lr1); lia|subst; lia|pose proof (Ex j1 k C Lx); lia].
+  Qed.
+
+  (** Two parse views of the same bytes: a division [x] in which a read of
+      the reader starts strictly inside one of [x]'s messages (PH-03), or in
+      which two reads fall inside one (PH-07), is a violation without any
+      writer span. *)
+  Theorem parse_start_inside o x : SLHist.StartInside x (map fst (hr o)) -> ~ HCCx o [x].
+  Proof.
+    intros S (H & (Ex & Ne) & _ & R & F). apply Forall_cons_iff in F as (Ax & _).
+    exact (aligned_no_start_inside _ _ _ Ex Ne Ax (reads_aligned o H R) S).
+  Qed.
+
+  Theorem parse_two_in_one o x : SLHist.TwoInOne x (map fst (hr o)) -> ~ HCCx o [x].
+  Proof.
+    intros S (H & (Ex & Ne) & _ & R & F). apply Forall_cons_iff in F as (Ax & _).
+    exact (aligned_no_two_in_one _ _ _ Ex Ne Ax (reads_aligned o H R) S).
+  Qed.
+
+  (** ** Message roles (PH-24): one message on each side, interpreted
+      differently, is a violation whatever the two intervals are. *)
+  Theorem one_message_differs o s s' v v' : (forall a b, ok a b -> a = b) -> hw o = Some [(s, v)] -> hr o = [(s', v')] -> v <> v' -> ~ HCC o.
+  Proof.
+    intros Ok Ew Er D (H & _ & (W & _) & (R & _)). destruct (W _ Ew) as (Sp & Vl).
+    rewrite Er in R. destruct (R 0 s' v' eq_refl) as (v0 & g & N & O). apply Ok in O. subst v0.
+    destruct H as [|y H]; [discriminate N|]. cbn in N. injection N as N. subst y. cbn in Vl. unfold lval in Vl. cbn in Vl.
+    injection Vl as E _. exact (D E).
+  Qed.
 End Hcc.
 
 Arguments HObs {V}.

@@ -237,3 +237,58 @@ Proof.
   - intros [|[|j]] g N; cbn in N; [injection N as <-; left; reflexivity|injection N as <-; right; left; reflexivity|destruct j; discriminate].
   - intros g j [E'|[E'|[]]]; injection E' as <- <-; reflexivity.
 Qed.
+
+(** ** The units that DCore v0.3 can only reach with extra internal state
+
+    PH-03, PH-07: two parse views of the same bytes, the firewall's and the
+    server's; no writer span ([hw = None]). *)
+Theorem v_parse_ph03 : ~ HCCx eq (HObs None [((0, 3), va); ((3, 6), va)] None [] []) [[(0, 6)]].
+Proof. apply parse_start_inside. exists 1, 0. vm_compute. lia. Qed.
+
+Theorem v_parse_ph07 : ~ HCCx eq (HObs None [((0, 2), va); ((2, 4), va)] None [] []) [[(0, 4)]].
+Proof. apply parse_two_in_one. exists 0, 0, 1. vm_compute. lia. Qed.
+
+(** The firewall's division agrees with the server's: consistent, and still
+    a gap, not safe, since nothing is known of the writer. *)
+Theorem n_parse_agree : HCCx eq (HObs None w24 None [] []) [[(0, 2); (2, 4)]] /\ HGap eq (HObs None w24 None [] []).
+Proof.
+  assert (S : HCCx eq (HObs None w24 None [] []) [[(0, 2); (2, 4)]]).
+  { exists [((0, 2), va, @None span); ((2, 4), va, @None span)].
+    split; [split; [intros [|[|?]] [|[|?]]; cbn; lia|intros [|[|?]]; cbn; lia]|].
+    split; [split; [intros w E; discriminate E|intros i a e []]|].
+    split; [split; [|split; [|split]]|].
+    - intros [|[|j]] sp v N; cbn in N; [injection N as <- <-|injection N as <- <-|destruct j; discriminate];
+        (exists va, None; split; reflexivity).
+    - intros sp N. discriminate N.
+    - intros [|[|j]] g N; cbn in N; [discriminate|discriminate|destruct j; discriminate].
+    - intros g j [].
+    - constructor; [intros [|[|j]] L; cbn in L |- *; [split; [lia|reflexivity]|split; [lia|reflexivity]|lia]|constructor]. }
+  split; [exact S|split; [reflexivity|exact (hccx_hcc _ _ _ S)]].
+Qed.
+
+(** PH-24: the interpretation is the message role, here the offset at
+    which each side takes the content to start.  One message on each side
+    and different roles is a violation, whatever the two intervals. *)
+Theorem v_role s s' : ~ HCC eq (HObs (Some [(s, 6)]) [(s', 10)] None [] []).
+Proof. apply (one_message_differs eq _ s s' 6 10); [intros a b E; exact E|reflexivity|reflexivity|discriminate]. Qed.
+
+Theorem n_role : HSafe eq (HObs (Some [((0, 20), 6)]) [((0, 20), 6)] None [] []).
+Proof.
+  split; [eexists; reflexivity|]. exists [((0, 20), 6, @None span)].
+  split; [split; [intros [|?] [|?]; cbn; lia|intros [|?]; cbn; lia]|].
+  split; [split; [intros w E; injection E as <-; split; reflexivity|intros i a e []]|].
+  split; [|split; [|split]].
+  - intros [|j] sp v N; cbn in N; [injection N as <- <-; exists 6, None; split; reflexivity|destruct j; discriminate].
+  - intros sp N. discriminate N.
+  - intros [|j] g N; cbn in N; [discriminate|destruct j; discriminate].
+  - intros g j [].
+Qed.
+
+(** PH-39 without a complete group or [RespScope]: the front end delivered
+    as the HEAD response part of the next group (bytes 5 to 7 of the group
+    5 to 9). *)
+Theorem v_cross_partial : ~ HCC eq (HObs (Some w24) w24 None [((0, 5), Some 0); ((5, 9), Some 1)] [(0, (0, 7))]).
+Proof.
+  apply (resp_outside _ 0 0 7 (0, 5)); [left; reflexivity|lia| |cbn; lia].
+  intros g' [E|[E|[]]]; injection E; intros; subst; [reflexivity|discriminate].
+Qed.

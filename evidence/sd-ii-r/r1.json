@@ -575,13 +575,16 @@
   {
    "id": "PH-24",
    "witnesses": [
-    "RHccEx.v_content"
+    "RHccEx.v_content",
+    "RHccEx.v_role",
+    "RHccEx.n_role"
    ]
   },
   {
    "id": "PH-39",
    "witnesses": [
-    "RHccEx.v_cross"
+    "RHccEx.v_cross",
+    "RHccEx.v_cross_partial"
    ]
   },
   {
@@ -622,7 +625,11 @@
   "RHcc.hcc_no_straddles",
   "RHcc.hcc_no_two_in_one",
   "RHcc.verdicts_disjoint",
-  "RHcc.unknown_not_safe"
+  "RHcc.unknown_not_safe",
+  "RHcc.HCCx",
+  "RHcc.parse_start_inside",
+  "RHcc.parse_two_in_one",
+  "RHcc.one_message_differs"
  ],
  "verdict": "continue_multi_hop",
  "limits": [
@@ -649,6 +656,14 @@
   {
    "id": "R-I-6",
    "status": "OPEN"
+  },
+  {
+   "id": "R-I-7",
+   "status": "OPEN"
+  },
+  {
+   "id": "R-I-8",
+   "status": "OPEN"
   }
  ],
  "h_proto_v03": [
@@ -669,5 +684,64 @@
   "PH-32",
   "PH-33",
   "PH-39"
- ]
+ ],
+ "q_units": [
+  {
+   "id": "PH-03",
+   "q_grade": "conditional",
+   "witnesses": [
+    "RHccEx.v_parse_ph03",
+    "RHccEx.n_parse_agree"
+   ],
+   "v03_needs": "writer role of FW-1",
+   "reduced": "yes",
+   "remains": "two divisions over the same bytes (R-I-7)"
+  },
+  {
+   "id": "PH-07",
+   "q_grade": "conditional",
+   "witnesses": [
+    "RHccEx.v_parse_ph07"
+   ],
+   "v03_needs": "writer role of the firewall",
+   "reduced": "yes",
+   "remains": "two divisions over the same bytes (R-I-7)"
+  },
+  {
+   "id": "PH-24",
+   "q_grade": "conditional",
+   "witnesses": [
+    "RHccEx.v_role",
+    "RHccEx.n_role"
+   ],
+   "v03_needs": "content bytes differ",
+   "reduced": "yes",
+   "remains": "backend connection only; content start as the value (R-I-8)"
+  },
+  {
+   "id": "PH-33",
+   "q_grade": "conditional",
+   "witnesses": [
+    "RHccEx.v_two_in_one"
+   ],
+   "v03_needs": "start of the next read",
+   "reduced": "no",
+   "remains": "the reader's division is itself an observation"
+  },
+  {
+   "id": "PH-39",
+   "q_grade": "conditional",
+   "witnesses": [
+    "RHccEx.v_cross_partial"
+   ],
+   "v03_needs": "complete group, record and RespScope",
+   "reduced": "partial",
+   "remains": "the reader's group boundary (R-I-8)"
+  }
+ ],
+ "questions": {
+  "division_role_attribution": "yes_single_connection",
+  "less_internal_state": "four_of_five",
+  "normal_behaviour": "close_early_normalization_yes_conversion_no"
+ }
 }

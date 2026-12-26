@@ -10,6 +10,9 @@ report; the counts and the confirmed protocol-level subset (A with sufficient fa
 as does the part of it DCore v0.3 reaches; the nine representative units are those of the review and
 each witness, normal check and too-weak check is a theorem of theories/RHccEx.v, each listed theorem
 of theories/RHcc.v is defined; the anchor is the frozen one; every limit appears in the report.
+The units of section 4 of the SD-II-Q cross review (PH-03, 07, 24, 33, 39) each carry the grade the
+SD-II-Q registers give them, witnesses defined in theories/RHccEx.v and named in section 9, and an
+answer whether the dependence on unrecorded state is reduced; the three questions are answered.
 """
 import importlib.util, os, re, sys
 
@@ -26,6 +29,10 @@ FILES = {"RHcc": "theories/RHcc.v", "RHccEx": "theories/RHccEx.v"}
 SUF = {"A": {"yes", "partial"}, "B": {"yes", "partial"}, "C": {"n/a"}, "U": {"no"}}
 REP = {"PH-01", "PH-05", "PH-09", "PH-13", "PH-19", "PH-24", "PH-39", "PH-40", "PH-42"}
 STATUS = {"OPEN", "PARTIAL", "DONE"}
+QU = {"PH-03", "PH-07", "PH-24", "PH-33", "PH-39"}
+QREG = ("evidence/sd-ii-q/q1.json", "evidence/sd-ii-q/q2.json")
+QUESTIONS = {"division_role_attribution", "less_internal_state", "normal_behaviour"}
+REDUCED = {"yes", "partial", "no"}
 
 
 def items(x, key): return x[key] if isinstance(x, dict) else x
@@ -82,6 +89,23 @@ def check(root=ROOT):
             if t not in doc: err(f"{DOC}: {t} not mentioned")
     for t in o.get("theorems", []):
         if not t.startswith("RHcc.") or not defined(root, t): err(f"{t}: not defined in theories/RHcc.v")
+    qg = {}
+    for f in QREG:
+        for u in A.load(root, f).get("units", []): qg[u["id"]] = u.get("verdict")
+    sec9 = doc.split("## 9.", 1)[1] if "## 9." in doc else ""
+    if not sec9: err(f"{DOC}: no section 9 on the cross review")
+    qu = {u["id"]: u for u in o.get("q_units", [])}
+    if set(qu) != QU: err("cross-review units are not PH-03, 07, 24, 33, 39")
+    for i, u in qu.items():
+        if u.get("q_grade") != qg.get(i): err(f"{i}: grade {u.get('q_grade')} differs from the SD-II-Q register ({qg.get(i)})")
+        if u.get("reduced") not in REDUCED: err(f"{i}: reduced {u.get('reduced')}")
+        if not u.get("v03_needs") or not u.get("remains"): err(f"{i}: no v0.3 need or remaining dependence")
+        if not u.get("witnesses"): err(f"{i}: no witness")
+        for t in u.get("witnesses", []):
+            if not t.startswith("RHccEx.") or not defined(root, t): err(f"{i}: witness {t} not defined")
+            if t not in sec9: err(f"{DOC}: {t} not in section 9")
+        if i not in sec9: err(f"{DOC}: {i} not in section 9")
+    if set(o.get("questions", {})) != QUESTIONS or not all(o.get("questions", {}).values()): err("the three questions are not all answered")
     for ob in o.get("limits", []):
         if ob.get("status") not in STATUS: err(f"{ob['id']}: status {ob.get('status')}")
         if ob["id"] not in doc: err(f"{DOC}: {ob['id']} not mentioned")
