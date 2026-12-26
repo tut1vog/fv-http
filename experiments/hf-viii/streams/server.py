@@ -8,7 +8,7 @@ REG = UNRESERVED + b"!$&'()*+,;="
 PATH = REG + b':@/?'
 ORIGIN = (b'example.org', b'443')
 MAGIC = b'PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n'
-REASONS = {100:b'Continue', 200:b'OK', 304:b'Not Modified', 400:b'Bad Request',
+REASONS = {100:b'Continue', 200:b'OK', 206:b'Partial Content', 304:b'Not Modified', 400:b'Bad Request',
            412:b'Precondition Failed', 417:b'Expectation Failed',
            421:b'Misdirected Request', 501:b'Not Implemented', 505:b'HTTP Version Not Supported'}
 MAX = (1 << 31) - 1

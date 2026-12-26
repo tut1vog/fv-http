@@ -38,7 +38,7 @@ class StoreProxy(Proxy):
                 except NeedOrigin as miss:
                     method, path, fields, body = miss.args
                     require(fields[-1] == VIA)
-                    forwarded = Message(method, fields[:-1], path=path, auth=req.auth)
+                    forwarded = self.message_type(method, fields[:-1], path=path, auth=req.auth)
                     forwarded.body.extend(body)
                     self.pending_exchange = sid, args, miss.args
                     self.queue[0] = sid, forwarded

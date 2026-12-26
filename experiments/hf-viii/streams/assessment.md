@@ -98,3 +98,14 @@ The path matrix has three direct and nine proxied paths. Each runs both whole ev
 Two problems emerged in the proxy. It rejected a list with one empty member and offered TE trailers upstream while discarding unknown extensions. The first conflicted with the list reader. The second also exposed an ambiguity in the experiment's original discard instruction. A follow-up separated the endpoint's application view from the received section and made the proxy's forwarding scope explicit. The client now retains the whole received section, and the proxy declines the upstream offer while still announcing its own outgoing trailers.
 
 The proxy independently reviewed the 363-module package with HFTrailerRelay. Its list normalization now has a separate specification from the original literal-copy rule. The new relation binds a response to the willingness indicated on the corresponding request. The test does not require arbitrary relays to support this extension, preserve every token without a promise, or use the chosen casing and spacing. It does not test a general field registry or concurrent application callbacks.
+
+## Persistent service
+
+The same three role contexts then combined their own earlier implementations under [one service contract](SESSION.md). The final input was civil/relay from reproduce.sh. This is a follow-up using prior role code. The [client](client-session-notes.md), [origin](server-session-notes.md) and [proxy](proxy-session-notes.md) use one transport per leg throughout each run. The proxy uses the shared cache only for /item.
+
+The [independent evaluator](test_session_review.py) exercises 618 completed transactions in 30 sessions. Every path passed.
+
+* Three direct versions and nine ordered gateway pairs each run a 17-request history twice, whole and byte-split. The observer checks content and status, request index, Date, validators, Content-Range, trailer visibility, private copy and upstream contact. The sequence interleaves a shared cache hit, a validation at expiry, a failed conditional PUT after a successful one, repeated tokens, an empty POST and a later GET. The leap second and following midnight yield different If-Range results. This gives 408 transactions.
+* Six paths with HTTP/2 each run 35 transactions. The 17 echoed payloads carry 69,615 content bytes per direction on each traversed HTTP/2 connection, exceeding its initial connection credit. Between transfers the client validates /item. Each trace must finish with the correct trailers, and a hit must not consume a new upstream request. This gives 210 transactions.
+
+These are deterministic serial event histories. Only one range shape, one authority and the supplied application are covered. This does not test concurrent mutation, real transport integration, general range selection or every cache and trailer combination. The application-specific adapters do not establish full role conformance.

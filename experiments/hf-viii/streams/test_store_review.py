@@ -33,12 +33,16 @@ class ObservedServer(StoreServer):
 
 
 class Channel(Transport):
+    client_type = StoreClient
+    server_type = ObservedServer
+    proxy_type = StoreProxy
+
     def __init__(self, down, up, stride):
         self.stride = stride
         self.upstream = up or down
-        self.client = StoreClient(down)
-        self.server = ObservedServer(self.upstream)
-        self.proxy = StoreProxy(down, up) if up else None
+        self.client = self.client_type(down)
+        self.server = self.server_type(self.upstream)
+        self.proxy = self.proxy_type(down, up) if up else None
         self.inbox = deque()
         self.held = []
         self.replies = []

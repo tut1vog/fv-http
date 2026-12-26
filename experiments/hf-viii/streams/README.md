@@ -30,3 +30,7 @@
 ### 跨版本尾部字段
 
 [应用约定](TRAILERS.md)定义可重复、不可合并到头部的 Trace-Step 列表扩展。三方分别使用 reproduce.sh 生成的 civil/extended 和本角色代码。复验时代理另用 civil/relay。运行 `python3 -B -m unittest test_trail_review` 检查[跨版本互操作、保留承诺和列表处理](assessment.md#trailer-fields)。
+
+### 同一持久连接上的多类事务
+
+[组合会话](assessment.md#persistent-service)将以上角色各自集成。运行 `python3 -B -m unittest test_session_review`，在同一连接上穿插缓存、尾部、日期验证、条件写入与单字节范围。三方使用 civil/relay 版本，应用约定见 [SESSION.md](SESSION.md)。
