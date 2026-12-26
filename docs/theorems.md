@@ -4314,6 +4314,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFDuplex.direct_compliant`、`HFDuplex.compliant_sees` | HF-I-D 的直接往返是完整的合规交换；客户端读到的就是应用给出的回答 | 中间响应不带 `close`；其余见定理 |
 | `HFDuplexEx.hf_r1` | Host 为 `a%zz` 的请求只能被拒绝，回答 400；看到错误之前已触及长度上限时例外 | 具体字节 |
 
+## HTTP 标准安全性 HS-IV-O：关闭语义与前提性质（HS311–HS325）
+
+见 [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSClose.JPathG`、`HSClose.jpathg_jpathd`、`HSClose.jpathg_jpath` | 条件作参数的统一联合路径关系，HS309–HS310 的两条关系都是它的双向实例 | 逐构造子对应 |
+| `HSClose.jpathg_weaken`、`jpathg_both_left`、`jpathg_both_right`、`jpathg_close_refusal`、`jpathg_both_jpath` | 条件可弱化、可合并、可拆分，判定不离开所针对的运行 | 归纳 |
+| `HSClose.halted_step`、`HSClose.halted_run` | **HS320**：读取停下之后日志、模式与所欠的都不再变 | `HFSeq.Reads1` 产生记录的构造子都从 `Reading` 或 `Bodying` 出发 |
+| `HSClose.answer_due_closes`、`refusal_answer_closes`、`idle_answer_closes`、`close408_group_closes` | **HS314、HS315**：答复一条 due 且最后的记录必须结束连接，`Should` 级服务器还要声明 close | `W_answer` 的前提 ＋ `HFDuplex.Told` ＋ 拒绝不可能用隧道组答复 |
+| `HSClose.close_stops_client`、`stopped_files_nothing`、`close_stops_filing` | **HS316**：客户端归档声明 close 的响应后不再归档任何响应 | `HFClientConn.KInv` 的 `ki_told` ＋ 归档三支都要 `reads` |
+| `HSClose.idle_head_breaks` | **HS317、HS318**：`Idled` 落在 HEAD 序号上必然破坏 `HeadKnown`／`Framings`／`BodyAgrees` | `HFServerConn.log_idled` ＋ `idle_framed` |
+| `HSClose.idle_head_path`、`idle_head_witness`、`idle_premise_needed` | **HS319**：HS310c 第二项前提不可删（HS-F145 的 OPEN 关闭） | 无漂移见证，服务器每一步同时满足 `RefusalStep` 与 `CloseOn408` |
+| `HSClose.jpathg_add_close`、`close_policy_free_client`、`close_policy_not_strict` | **HS321、HS322（HS-F146）**：修正域 ＋ `CloseOn408`、对客户端无任何要求时，严格归属为 **NO** | 策略只约束追加 `Refused` 408 那一步，见证日志里没有这种记录 |
+| `HSClose.CloseKept`、`HSClose.close_kept_stops` | **HS-F147**：跨端关闭声明保持被命名，它正好是 HS315 到 HS316 之间缺的那一步（**该性质本身未证**） | 不借以 `HFMulti.Framings` 为前提的归属定理 |
+| `HSClose.prefix_not_hopeless`、`prefix_not_bad_line`、`pre2_not_hopeless`、`prefix_refusal_cases` | **HS323（模型内部，HS-F150）**：完整严格请求的前缀上，`HFServerRead.Hopeless` 与 `Spec.BadRequestLine` 那两支拒绝都不可用 | `HFOctets.ReqOctets` 在 `Spec.strict` 上的回读 |
+| `HSClose.unimplemented_fixed`、`expect_other_fixed`、`refusal_open_cases` | **HS323（模型内部）**：501 与 417 自带已读出的请求行，方法已定；非限额非 408 且方法未定的拒绝只剩 411 与空 Host 的 400 | `HFLimits.method_fixed_start` |
+| `HSClose.sd_two_directions` | **HS324**：同一条运行上请求方向安全而响应归属失败 | `HSLimit.rfc_head_desync` ＋ `HSJoint.hs_conn_no` |
+
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
 
