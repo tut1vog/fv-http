@@ -33,7 +33,7 @@
     }
    ],
    "theorem": "RCB.ph09_03",
-   "reading": "TwoInOne"
+   "reading": "TwoInOne：一次写出、两次读取（F139）"
   },
   {
    "id": "PH-04",
@@ -132,7 +132,12 @@
      "use": "not_explained"
     }
    ],
-   "reason": "Inversion ⇒ OViol 未证明（F132）；SOResp.swap_not_r、SOResp.eswap_not_rv 只是构造的运行"
+   "reason": "Inversion ⇒ OViol 未证明（F132）；特定记录交换对照 SOResp.swap_not_r、SOResp.eswap_not_rv 违反相关候选，不是历史蕴含；生产次序有证据缺口（F141）",
+   "old_basis": {
+    "v0.1": "SLHist.ph42_core",
+    "v0.2": "SMCore.ph42_02",
+    "v0.2t": "SMCore.ph42_02t"
+   }
   },
   {
    "id": "PH-13",
@@ -286,7 +291,7 @@
      "use": "evidence_open"
     }
    ],
-   "reason": "单一来源；确认的结局是从未处理，没有完成的读取（活性问题）"
+   "reason": "单一来源；后续请求未得到独立处理，并有将其解释为内容的事实描述；尚未建立足以判断提交来源违反的完整读取区间及处理状态，无法区分纯活性问题与同时存在的边界失步（F140）"
   },
   {
    "id": "PH-34",
@@ -459,5 +464,10 @@
   "historical": "严格 1（PH-09），定义层面 3，未迁移 1，缺口 8，证据未决 7，后果未定 3",
   "blocking": "无",
   "next": "SD-II-P-III：汇总 47 项并裁决研究方向"
+ },
+ "review_735": {
+  "F139": "DONE",
+  "F140": "DONE",
+  "F141": "DONE"
  }
 }
