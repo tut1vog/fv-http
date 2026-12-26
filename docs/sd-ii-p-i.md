@@ -48,10 +48,10 @@
 | PH-19 | H2.CL | K2021 | ENTAILED | 定义层面 | `RCB.boundary_03` | 读作 `StartInside`；在后端连接上评价 |
 | PH-20 | H2.TE | K2021、K2022 | ENTAILED | 定义层面 | `RCB.boundary_03` | 同上 |
 | PH-21 | H2.0 | K2022、K2025 | ENTAILED | 定义层面 | `RCB.boundary_03` | 同上 |
-| PH-10 | 字段对前端不可见、对后端可见 | K2025 | ENTAILED | 定义层面 | `RCB.wire_field_differs_03` | `SpansOK`；字段未授权 |
+| PH-10 | 字段对前端不可见、对后端可见 | K2025 | ENTAILED | 定义层面 | `RCB.wire_field_differs_03` | `SpansOK`；字段未授权；只覆盖非 Host 变体，Host 变体为条件性（SD-II-N 第 6 节） |
 | PH-24 | 降级后内容起点不同 | K2021 | ENTAILED | 定义层面 | `RCB.content_differs_03` | 同上，内容未授权；在后端连接上评价 |
 | PH-29 | `:method` 中的空格注入请求行 | K2021 | ENTAILED | 定义层面 | `RCB.method_differs_03` | 同上，方法未授权 |
-| PH-30 | 以空格开头的字段名在降级后成为续行 | K2021 | ENTAILED | 定义层面 | `RCB.wire_field_differs_03` | 同上，字段未授权 |
+| PH-30 | 以空格开头的字段名在降级后成为续行 | K2021 | ENTAILED | 定义层面 | `RCB.wire_field_differs_03` | 同上，字段未授权；只覆盖非 Host 变体 |
 | PH-39 | 前端按 HEAD 响应的 Content-Length 读取不存在的内容 | K2021、K2025 | CONDITIONAL_FACT | 定义层面（只依据 K2021 F-033） | `RCB.cross_group_03` | 观察假设见第 3 节；K2025 F-098 单独登记为没有确认已完成的消费记录 |
 | PH-40 | 前端把 100 Continue 当作最终响应 | K2025（另有非 Kettle 的 CRLF2026） | ENTAILED | 缺口 | — | 两项不同的缺口，见第 4 节 |
 | PH-27 | `:scheme` 被用于拼接 URL | K2021 | OPEN（执行域） | 缺口 | — | F-039：差异产生在 HTTP/2 到 HTTP/1.1 的转换步骤，单连接核心看不到这一步（O-RC-5） |
