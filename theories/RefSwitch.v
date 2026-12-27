@@ -157,6 +157,17 @@ Proof.
   - rewrite app_assoc. apply IH. eapply trun_trans; [exact R|apply echo_step].
 Qed.
 
+Lemma connect_indicates q : req_method q = s_CONNECT -> connect_payload q = false ->
+  HFIngressDecisionRun.indicates (req_fields q) = false.
+Proof.
+  intros M C. apply payload_compatible in C. destruct (C M) as [T Z].
+  unfold HFIngressDecisionRun.indicates, HFH1Detail.request_kind, HFOctets.coded_kind.
+  rewrite T. destruct (field_values s_content_length (req_fields q)) eqn:L; [reflexivity|].
+  rewrite <- L in *. destruct (existsb _ _) eqn:X; [|reflexivity].
+  apply existsb_exists in X as (d & I & X). rewrite Forall_forall in Z.
+  rewrite (Z d I) in X. discriminate.
+Qed.
+
 Lemma switch_owes_nothing q : policy q = None ->
   (req_method q = s_CONNECT \/ can_upgrade q = true) -> owes_100 q None = false.
 Proof.
@@ -165,14 +176,7 @@ Proof.
     { unfold policy in P. destruct (destination q); try discriminate.
       destruct (connect_payload q); [|reflexivity].
       destruct (supported _), (bytes_eqb (req_method q) s_CONNECT && _); discriminate. }
-    apply payload_compatible in C. destruct (C M) as [T Z].
-    unfold owes_100, HFIngressDecisionRun.indicates, HFH1Detail.request_kind, HFOctets.coded_kind.
-    rewrite T. destruct (field_values s_content_length (req_fields q)) eqn:L.
-    + now rewrite andb_false_r.
-    + replace (existsb _ _) with false; [now rewrite andb_false_r|]. symmetry.
-      rewrite <- L in *. destruct (existsb _ _) eqn:X; [|reflexivity].
-      apply existsb_exists in X as (d & I & X). rewrite Forall_forall in Z.
-      rewrite (Z d I) in X. discriminate.
+    unfold owes_100. now rewrite (connect_indicates _ M C), andb_false_r.
   - unfold can_upgrade in A. rewrite !andb_true_iff in A.
     destruct A as [[[[_ E] _] _] _]. apply negb_true_iff in E.
     unfold owes_100. now rewrite E.

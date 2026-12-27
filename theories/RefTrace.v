@@ -9,54 +9,8 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec Exec Sound Complete Prefix Response SpRun Mono HFExact
   HFContext HFOctets HFStatus HFServerRead HFSeq HFGiven HFH1Detail HFIngress HFIngressRun HFIngressDecision
   HFRequestPolicyFields HFIngressDecisionRun HFIngressReview HFIngressChecked HFIngressLines HFIngressExpect HFIngressTransaction.
-From FvHttp Require Import RefPolicy RefServer RefRender RefLife RefIngress.
+From FvHttp Require Import RefPolicy RefServer RefRender RefLife RefSwitch RefIngress RefVerdict.
 Import ListNotations.
-
-(** ** The head a request was read with *)
-
-Definition head_of x rl fs d := head_loop lenient_req (S (length x)) x = Ok (rl,fs) d.
-Definition line_of q := (req_method q,req_target q,req_version q).
-
-Lemma head_more x y rl fs d : head_of x rl fs d -> head_of (x ++ y) rl fs (d ++ y).
-Proof.
-  unfold head_of. intros H.
-  rewrite (head_loop_prefix lenient_req (S (length x)) (S (length (x ++ y))) x y).
-  - now rewrite H.
-  - rewrite length_app. lia.
-  - now rewrite H.
-Qed.
-Lemma head_found x rl fs d : Head lenient_req x rl fs d -> exists gs, head_of x rl gs d.
-Proof.
-  intros H. destruct (head_loop_complete _ _ _ _ _ H (S (length x)) ltac:(lia)) as (gs & E & _).
-  exists gs. exact E.
-Qed.
-Lemma head_real x rl fs d : head_of x rl fs d -> Head lenient_req x rl fs d.
-Proof. apply head_loop_sound. Qed.
-
-Lemma read_req e x q z c : server_says reader e x = SRead q z c -> Req reader x q z c.
-Proof.
-  unfold server_says. destruct (spec reader x) eqn:E; [|discriminate|destruct e; try destruct (blank x); discriminate].
-  intros [= -> -> ->]. now apply spec_accept.
-Qed.
-
-Lemma read_open e x q z c : server_says reader e x = SRead q z c ->
-  server_says reader EOpen x = SRead q z c.
-Proof.
-  unfold server_says. destruct (spec reader x); [auto|discriminate|destruct e; try destruct (blank x); discriminate].
-Qed.
-Lemma read_head e x q z c : server_says reader e x = SRead q z c ->
-  exists d, head_of x (line_of q) (req_fields q) d.
-Proof.
-  unfold server_says. destruct (spec reader x) eqn:E; [|discriminate|destruct e; try destruct (blank x); discriminate].
-  intros [= -> -> ->]. revert E. unfold spec, exec_fuel.
-  destruct (early _ _ _); [discriminate|]. unfold exec_core, head_of.
-  destruct (head_same (S (length x)) x) as [[H _]|[H _]]; rewrite H; [|discriminate].
-  destruct (head_loop lenient_req _ x) as [[[[m t] [j v]] fs] d| | |]; try discriminate.
-  intros A. exists d. revert A.
-  repeat match goal with |- context [if ?b then _ else _] => destruct b; try discriminate end.
-  destruct (req_body_exec _ _ _ _ _ _) as [[[b tr] f] r| | |]; try discriminate.
-  cbn [res_map]. intros [= <- _ _]. reflexivity.
-Qed.
 
 Lemma preview_head x h : preview x = Some h ->
   exists d, head_of x (line_of h) (req_fields h) d /\ h = bare h.
@@ -96,12 +50,15 @@ Qed.
 
 (** ** Nothing is owed where the program goes on reading *)
 
-Lemma header_preview x y q d e z c : header x q d -> 1 <= snd (req_version q) ->
-  server_says reader e (x ++ y) = SRead q z c -> preview x = Some (bare q).
+Definition reads x q := exists d, head_of x (line_of q) (req_fields q) d.
+Lemma read_reads e x q z c : server_says reader e x = SRead q z c -> reads x q.
+Proof. apply read_head. Qed.
+
+Lemma header_preview x y q d : header x q d -> 1 <= snd (req_version q) ->
+  reads (x ++ y) q -> preview x = Some (bare q).
 Proof.
-  intros (H & J & T & O & C & _) V E.
+  intros (H & J & T & O & C & _) V (d' & K).
   destruct (head_found _ _ _ _ H) as (fs & G).
-  destruct (read_head _ _ _ _ _ E) as (d' & K).
   pose proof (head_more _ y _ _ _ G) as M. unfold head_of in M,K. rewrite M in K.
   injection K as E1 _. subst fs. unfold preview, head_of in *. rewrite G.
   destruct (req_version q) as [j v] eqn:W. cbn [fst snd] in *. subst j.
@@ -119,11 +76,10 @@ Proof.
   - destruct (owes_100 a None); [discriminate|]. destruct n; discriminate.
 Qed.
 
-Lemma quiet_free x y q e z c : drive EOpen x None = Pull ->
-  server_says reader e (x ++ y) = SRead q z c -> ~ due x q.
+Lemma quiet_free x y q : drive EOpen x None = Pull -> reads (x ++ y) q -> ~ due x q.
 Proof.
   intros D E (d & H & (X & V & _) & _).
-  pose proof (pull_silent _ q D (header_preview _ _ _ _ _ _ _ H V E)) as F.
+  pose proof (pull_silent _ q D (header_preview _ _ _ _ H V E)) as F.
   change (expects_continue q = true) in X. congruence.
 Qed.
 
@@ -228,7 +184,7 @@ End Ticks.
 Definition quiet b ps := forall pre y post, ps = pre ++ y :: post ->
   drive EOpen (b ++ concat pre) None = Pull.
 Definition expecting x h := expects_continue h = true /\ 1 <= snd (req_version h) /\
-  exists d, head_of x (line_of h) (req_fields h) d.
+  req_method h <> s_CONNECT /\ reads x h.
 Definition pending b x (p : option request) ps qs :=
   quiet b ps /\ x = b ++ concat ps ++ concat qs /\
   match p with
@@ -270,23 +226,30 @@ Proof.
     intros _. now apply negb_false_iff.
 Qed.
 
-Lemma recognized b ps qs p x q e z c d : pending b x p ps qs ->
-  server_says reader e x = SRead q z c -> header x q d -> connect_payload q = false ->
-  owes_100 q p = false ->
+Lemma same_head x y q h : reads x h -> reads (x ++ y) q -> bare q = bare h.
+Proof.
+  intros (d & G) (d' & J). pose proof (head_more _ y _ _ _ G) as M.
+  unfold head_of in M,J. rewrite M in J. injection J as J1 J2 J3 J4 _. unfold bare. congruence.
+Qed.
+Lemma pending_reads b x ps qs p : pending b x p ps qs -> forall q h, p = Some h -> reads x q -> bare q = bare h.
+Proof.
+  intros (_ & X & P) q h -> R. destruct P as (_ & _ & _ & G). rewrite X, app_assoc in R.
+  exact (same_head _ _ _ _ G R).
+Qed.
+
+Lemma recognized b ps qs p x q d : pending b x p ps qs -> reads x q -> header x q d ->
+  (p = None -> ~ due x q) ->
   exists pre post, ps ++ qs = pre ++ post /\ recognition q b pre (b ++ concat pre) /\
     (p <> None -> post = qs) /\
     story (b ++ concat pre) q (arriving post (sent p)) /\
     paid None (b ++ concat pre) q (arriving post (sent p)).
 Proof.
-  intros (Q & X & P) E H K O. rewrite app_assoc in X. destruct p as [h|].
-  - destruct P as (A & V & d0 & G).
+  intros (Q & X & P) E H K. rewrite app_assoc in X. destruct p as [h|].
+  - destruct P as (A & V & _ & G). rewrite X in E. pose proof (same_head _ _ _ _ G E) as B.
+    destruct G as (d0 & G).
     assert (H0 : header (b ++ concat ps) q d0).
     { rewrite X in H. exact (earlier_header _ _ _ _ _ _ _ H (head_real _ _ _ _ G)). }
     destruct (first_head q ps b (ex_intro _ _ H0)) as (pre & post & F & R).
-    assert (B : bare q = bare h).
-    { destruct (read_head _ _ _ _ _ E) as (d' & J). pose proof (head_more _ (concat qs) _ _ _ G) as M.
-      rewrite <- X in M. unfold head_of in M,J. rewrite M in J. injection J as J1 J2 J3 J4 _.
-      unfold bare. congruence. }
     assert (A' : expects_continue q = true) by (change (expects_continue (bare q) = true); now rewrite B).
     assert (V' : 1 <= snd (req_version q)) by (change (1 <= snd (req_version (bare q))); now rewrite B).
     destruct post as [|y post].
@@ -299,17 +262,17 @@ Proof.
       assert (Y : paid None (b ++ concat ps) q [Local100]) by (right; intros _; left; now left).
       split; [apply arriving_story; [exact S|intros [N|[]]; discriminate|auto]|now apply arriving_paid].
     + exfalso. destruct (recognition_header _ _ _ _ R) as (d1 & H1).
-      rewrite X, F, <- app_assoc, split_more in E.
-      pose proof (pull_silent _ _ (Q _ _ _ F) (header_preview _ _ _ _ _ _ _ H1 V' E)). congruence.
+      rewrite F, <- app_assoc, split_more in E.
+      pose proof (pull_silent _ _ (Q _ _ _ F) (header_preview _ _ _ _ H1 V' E)). congruence.
   - subst qs. cbn [concat] in X. rewrite app_nil_r in X |- *.
     destruct (first_head q ps b) as (pre & post & F & R); [rewrite <- X; eauto|].
     exists pre,post. split; [exact F|]. split; [exact R|]. split; [congruence|].
     destruct (recognition_header _ _ _ _ R) as (d1 & H1).
     assert (N : ~ due (b ++ concat pre) q).
     { destruct post as [|y post].
-      - rewrite app_nil_r in F. subst pre. rewrite <- X. exact (whole_free _ _ _ _ _ E K O).
+      - rewrite app_nil_r in F. subst pre. rewrite <- X. exact (K eq_refl).
       - rewrite X, F in E. rewrite <- (app_nil_r (concat (pre ++ _))), split_more in E.
-        exact (quiet_free _ _ _ _ _ _ (Q _ _ _ F) E). }
+        exact (quiet_free _ _ _ (Q _ _ _ F) E). }
     assert (Y : paid None (b ++ concat pre) q []) by (right; tauto).
     split; [apply arriving_story; [econstructor; exact H1|tauto|auto]|now apply arriving_paid].
 Qed.
@@ -344,7 +307,8 @@ Theorem served b x p ps qs q z e c f r u : pending b x p ps qs ->
 Proof.
   intros P E K O A. pose proof (proj1 (payload_compatible q) K) as C.
   destruct (read_header _ _ _ _ _ E C) as (d & H).
-  destruct (recognized _ _ _ _ _ _ _ _ _ _ P E H K O) as (pre & post & F & R & _ & S & Y).
+  destruct (recognized _ _ _ _ _ _ _ P (read_reads _ _ _ _ _ E) H) as (pre & post & F & R & _ & S & Y);
+    [intros ->; exact (whole_free _ _ _ _ _ E K O)|].
   pose proof (Req_mono _ _ (profile_le_lenient_req reader eq_refl) _ _ _ _ (read_req _ _ _ _ _ E)) as Q.
   destruct (reply_range _ _ _ _ A) as [B1 B2].
   assert (L : says_close (rsp_fields r) = c).
@@ -384,6 +348,11 @@ Proof.
     rewrite app_assoc. fold x0. now rewrite <- collected.
 Qed.
 
+Lemma waits_open e x : server_says reader e x = SWait -> server_says reader EOpen x = SWait.
+Proof.
+  unfold server_says. destruct (spec reader x); try discriminate. reflexivity.
+Qed.
+
 (** ** What the program does next *)
 
 Inductive does f e x p : bytes -> cont -> Prop :=
@@ -408,9 +377,10 @@ Proof.
   - unfold dispatch. destruct (reply q (connection_close q c)) as [[r u] k] eqn:D.
     destruct (owes_100 q p) eqn:O.
     + destruct p; [discriminate|]. unfold hundred_with. rewrite hundred_same. intros [= <- <-].
-      unfold owes_100 in O. rewrite !andb_true_iff in O. destruct O as [[[[X _] V] _] _].
+      unfold owes_100 in O. rewrite !andb_true_iff in O. destruct O as [[[[X N] V] I] _].
       apply Do_continue; [reflexivity|]. split; [exact X|]. split; [now apply Nat.leb_le|].
-      exact (read_head _ _ _ _ _ E).
+      split; [|exact (read_head _ _ _ _ _ E)]. intros M. apply negb_true_iff in N.
+      rewrite (connect_indicates _ M N) in I. discriminate.
     + destruct (reply_good _ _ _ _ _ D) as [_ [[-> _]|[-> _]]].
       * pose proof (Do_answer f e x p q z c r u E O D) as X. cbv zeta in X.
         destruct (connection_close q c); intros [= <- <-]; exact X.
@@ -423,7 +393,8 @@ Proof.
     + destruct (expects_continue q) eqn:X; [|discriminate]. injection A as <- <-.
       rewrite hundred_same. intros [= <- <-]. apply Do_continue; [reflexivity|].
       split; [exact X|]. split; [exact (proj2 (preview_sound _ _ P))|].
-      destruct (preview_head _ _ P) as (d & H & _). eauto.
+      destruct (preview_head _ _ P) as (d & H & _). split; [|exists d; exact H].
+      destruct (waiting_header_of _ _ _ _ (waits_open _ _ E) H) as (q' & L & _ & _ & M). injection L as L _ _. congruence.
 Qed.
 
 (** ** Runs of the loop *)
