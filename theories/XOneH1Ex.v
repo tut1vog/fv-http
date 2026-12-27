@@ -24,7 +24,9 @@
     | the same on HF's run [HFMultiEx.idle_crosses] | [h1b_hf_idle] | Safe |
     | the same 408 without the close | [h1b_idle_open] | Viol |
     | a connection-level 200 taken for the request | [h1b_conn_200] | Viol |
-    | HCC v1's [HCCv1Ex.v_hs274]: the client's response record not the written interval | [h1b_hs274] | Viol |
+    | the same 408, the client's view disagreeing on the close flag, the content, the fields (F228) | [h1b_idle_close], [h1b_idle_body], [h1b_idle_field] | Viol |
+    | the same 408, the client's view with those components unknown (F228) | [h1b_idle_unknown] | Gap |
+    | HS274's interval shape ([HCCv1Ex.v_hs274]): the client's response record not the written interval | [h1b_hs274] | Viol |
     | same interval, same attribution, another response content | [h1b_body] | Viol |
     | two requests read as one (PH-23 shape) | [h1b_two_in_one] | Viol |
     | the second request read from inside the first (PH-01 shape) | [h1b_inside] | Viol |
@@ -224,7 +226,8 @@ Definition idle (st : nat) (cl : bool) (rd : span) : hobs :=
 Lemma idle_res : Res408 (idle 408 true (0, 5)) 0.
 Proof.
   exists [], ((0, 5), Some 0, resp 408 [] (Some (B "GET")) true), [], ((0, 5), None, resp 408 [] None true).
-  repeat split; try reflexivity; try (right; reflexivity); try (cbn; lia); try (intros x []); try (intros j L; lia).
+  repeat match goal with |- _ /\ _ => split end; try reflexivity; try (right; reflexivity); try (right; vm_compute; reflexivity); try (cbn; lia); try (intros x []); try (intros j L; lia);
+    try (cbn [bval snd]; first [exact (hok_me _ _ _ _) | unfold rspv; apply hok_me']); try (eexists; split; [cbn; left; reflexivity|reflexivity]).
 Qed.
 
 Theorem h1b_idle : HSafe (idle 408 true (0, 5)).
@@ -267,8 +270,10 @@ Proof.
   cbn in E. injection E as <-. vm_compute in M. discriminate M.
 Qed.
 
-(** HCC v1's [v_hs274]: the client's record of the response is not the
-    interval the server wrote. *)
+(** The interval shape of HS274 (HCC v1's [v_hs274]): the client's
+    record of the response is not the interval the server wrote.  A
+    constructed observation of that shape, not a projection of HS274's
+    HF execution onto HCC-X1. *)
 Theorem h1b_hs274 : HViol (idle 408 true (2, 5)).
 Proof.
   apply boundary_viol; [hwf|right]. split; [reflexivity|left].
@@ -439,7 +444,8 @@ Lemma idle_hf_res : Res408 idle_hf 0.
 Proof.
   exists [], ((0, length (RSer.rser HFMultiEx.r408)), Some 0, rspv (Some (B "GET")) HFMultiEx.r408), [],
     ((0, length (RSer.rser HFMultiEx.r408)), None, rspv None HFMultiEx.r408).
-  repeat split; try reflexivity; try (right; vm_compute; reflexivity); try (cbn; lia); try (intros x []); try (intros j L; lia).
+  repeat match goal with |- _ /\ _ => split end; try reflexivity; try (right; vm_compute; reflexivity); try (cbn; lia); try (intros x []); try (intros j L; lia);
+    try (cbn [bval snd]; first [exact (hok_me _ _ _ _) | unfold rspv; apply hok_me']); try (eexists; split; [cbn; left; reflexivity|reflexivity]).
 Qed.
 
 Lemma idle_hf_safe : HSafe idle_hf.
@@ -464,4 +470,65 @@ Proof.
   exists k, s. split; [exact Sy|split; [rewrite Ca, So; reflexivity|]].
   replace (h1b_of k s) with idle_hf; [exact idle_hf_safe|].
   unfold h1b_of, took, took_at, XOneH13.said, XOneH13.h1_cq, XOneH13.h1_crs. rewrite Lg, Sd, Sn, Cg, Cm. vm_compute. reflexivity.
+Qed.
+
+(** ** F228: the 408 exception covers the attribution alone
+
+    The client takes the server's own 408 for its request, at the same
+    interval, with a view that disagrees with the server's in a known
+    component: the close flag, the content, the fields.  Each is a
+    violation: the resolution needs the two views to agree
+    ([XOneH1B.res408_view]).  A client view with those components
+    unknown is no conflict, and not complete: a gap.  Under the
+    definition reviewed at b8fb3f55 (without [hok] in [Res408]) the
+    close-flag case was judged safe. *)
+Definition idlev (cv : hv) : hobs :=
+  HObs (BDir [((0, 10), Some 0, qa)] [] None true true)
+       (BDir [((0, 5), None, resp 408 [] None true)] [((0, 5), Some 0, cv)] None true true)
+       [] fin1 fin1 [] [] External External true.
+
+Lemma idlev_conflict cv : HWF (idlev cv) -> ~ hok (resp 408 [] None true) cv -> HViol (idlev cv).
+Proof.
+  intros W N. apply conn_misattr_viol; [exact W| |].
+  - exists (Rd 0 (Some 0) (Some (0, 0)) cv), (Wr (0, 0) None (resp 408 [] None true)).
+    split; [vm_compute; left; reflexivity|split; [vm_compute; left; reflexivity|split; [reflexivity|discriminate]]].
+  - intros k R. destruct (res408_view _ _ R) as (pre & z & prew & y & Er & Ew & O).
+    destruct prew as [|a t]; [|destruct t; discriminate Ew]. destruct pre as [|b u]; [|destruct u; discriminate Er].
+    cbn in Ew, Er. injection Ew as <-. injection Er as <-. exact (N O).
+Qed.
+
+Definition cv_close : hv := resp 408 [] (Some (B "GET")) false.
+Definition cv_body : hv := resp 408 (B "x") (Some (B "GET")) true.
+Definition cv_field : hv := HV (Some QFinal) (Some (H1Ser.dec 408)) None (Some [(B "Content-Length", B "0"); (B "Retry-After", B "1")]) (Some []) (Some []) None (Some (B "GET")) (Some (Len 0)) (Some true).
+Definition cv_unknown : hv := HV (Some QFinal) (Some (H1Ser.dec 408)) None None None None None (Some (B "GET")) (Some (Len 0)) (Some true).
+
+Theorem h1b_idle_close : HViol (idlev cv_close).
+Proof.
+  apply idlev_conflict; [hwf|]. intros (_ & _ & _ & _ & _ & _ & _ & _ & _ & L). specialize (L _ _ eq_refl eq_refl). discriminate L.
+Qed.
+
+Theorem h1b_idle_body : HViol (idlev cv_body).
+Proof.
+  apply idlev_conflict; [hwf|]. intros (_ & _ & _ & _ & C & _). specialize (C _ _ eq_refl eq_refl). discriminate C.
+Qed.
+
+Theorem h1b_idle_field : HViol (idlev cv_field).
+Proof.
+  apply idlev_conflict; [hwf|]. intros (_ & _ & _ & F & _). specialize (F _ _ eq_refl eq_refl (B "retry-after")). vm_compute in F. discriminate F.
+Qed.
+
+Lemma idlev_res : Res408 (idlev cv_unknown) 0.
+Proof.
+  exists [], ((0, 5), Some 0, cv_unknown), [], ((0, 5), None, resp 408 [] None true).
+  repeat match goal with |- _ /\ _ => split end; try reflexivity; try (right; reflexivity); try (cbn; lia); try (intros x []); try (intros j L; lia);
+    try (eexists; split; [cbn; left; reflexivity|reflexivity]).
+  repeat split; intros a b E F; cbn in E, F; congruence.
+Qed.
+
+Theorem h1b_idle_unknown : HGap (idlev cv_unknown).
+Proof.
+  split; [hwf|split].
+  - apply (res408_consistent _ 0 idlev_res). noconf0.
+  - intros ((_ & _ & _ & _ & _ & _ & _ & _ & (_ & F)) & _).
+    destruct (F (Rd 0 (Some 0) (Some (0, 0)) cv_unknown) ltac:(vm_compute; left; reflexivity)) as (_ & _ & Fl & _). apply Fl. reflexivity.
 Qed.

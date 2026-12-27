@@ -35,9 +35,14 @@
       [StatOK], [FinalOK]): a response the server wrote for no exchange,
       the last it wrote, a 408 with the connection closed after it, taken
       by the client as its last take, for the first exchange the server
-      never read, every earlier exchange with its final response, is
-      resolved ([Res408]): the observation is consistent if it is
-      consistent without that take ([strip]).  Nothing else lets a
+      never read, which the client wrote, every earlier exchange with its
+      final response, is resolved ([Res408]).  F228: the exception is
+      for the attribution alone: the client's view of the 408 must agree
+      with the server's ([hok], content, fields, delimitation, close), the
+      take must be the only take of those octets, and its exchange must be
+      one the client wrote, so that removing the take ([strip]) removes
+      only its misattribution ([res408_view]); the observation is then
+      consistent if it is consistent without that take.  Nothing else lets a
       response written for no exchange be taken for one
       ([conn_misattr_viol]).  A connection-level response the client never
       took is excused once the client saw the connection close ([hclose]).
@@ -212,6 +217,7 @@ Definition Res408 (o : hobs) (k : nat) : Prop :=
     br (hr o) = pre ++ [z] /\ bp (hr o) = None /\ bkey z = Some k /\
     bw (hr o) = prew ++ [y] /\ bkey y = None /\ bsp y = bsp z /\
     h1m (bval y) = Some s408 /\ (h1m (bval z) = None \/ h1m (bval z) = Some s408) /\ h1cl (bval y) = Some true /\
+    hok (bval y) (bval z) /\ (forall x, In x pre -> bsp x <> bsp z) /\ (exists x, In x (bw (hq o)) /\ bkey x = Some k) /\
     brc (hq o) = true /\ bp (hq o) = None /\ length (br (hq o)) = k /\ k < length (bw (hq o)) /\
     (forall x, In x pre -> bkey x <> Some k) /\
     (forall j, j < k -> exists x, In x pre /\ bkey x = Some j /\ hfinal (bval x) = true).
@@ -307,6 +313,12 @@ Proof. intros W C. split; [exact W|split; [right; right; right; left; exact C|in
     consistent without the resolved take. *)
 Theorem res408_consistent o k : Res408 o k -> ~ HConflict0 (strip o) -> ~ HConflict o.
 Proof. intros R N (_ & S). exact (N (S k R)). Qed.
+
+(** F228: a resolved take agrees with the written 408 in every known
+    component; a take whose view conflicts with it is never resolved. *)
+Theorem res408_view o k : Res408 o k ->
+  exists pre z prew y, br (hr o) = pre ++ [z] /\ bw (hr o) = prew ++ [y] /\ hok (bval y) (bval z).
+Proof. intros (pre & z & prew & y & Er & _ & _ & Ew & _ & _ & _ & _ & _ & O & _). exists pre, z, prew, y. auto. Qed.
 
 (** No other response written for no exchange may be taken for one. *)
 Theorem conn_misattr_viol o : HWF o -> Misattr (rsp (xone o)) -> (forall k, ~ Res408 o k) -> HViol o.

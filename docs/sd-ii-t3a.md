@@ -8,7 +8,7 @@
 - `theories/XOneH1Hist.v`：HCC v1 历史推导所用的每个谓词在 HCC-X1 上的回归（T53–T60）；
 - `theories/XOneH1Ex.v`：正常流水线、提前响应、正常关闭、连接级 408、HS274、PH-54 等对照，其中两项在 HF 执行上。
 
-首轮评审后按 F223–F227 做了一次定向整改（见“定向整改：F223–F227”一节），本文其余部分已按整改后的定义改写。所有新定理闭合于全局上下文（`Print Assumptions` 检查 133 条，均为 Closed under the global context）。
+首轮评审后按 F223–F227 做了一次定向整改，定向复审后按 F228 再做一次（见“定向整改”两节），本文其余部分已按整改后的定义改写。所有新定理闭合于全局上下文（`Print Assumptions` 检查 140 条，均为 Closed under the global context）。
 
 ## 六个问题
 
@@ -53,6 +53,23 @@
 | F225 | H1 响应视图复用 HCC v1 的 `rview`，没有字段、正文、尾部字段，相对 HCC-X1 的 `view1` 退化 | H1 视图改为 HCC-X1 `view1` 的各分量（角色、方法或状态码、目标、字段、正文、尾部字段，比较方式与 `XOneView.vok1` 相同），每个分量可以未知，旁边加 H1 定界证据（请求的内容起点、响应所答的方法、响应的定界方式与关闭标志），`XOneH1B.hok_v1`。HCC v1 的视图嵌入时，它不观察的分量记为未知（`XOneH1B.HQ`、`XOneH1B.HR`），PH-39、PH-40 的边界违反不受影响 | `XOneH1Ex.h1b_body`（同一区间、同一归属、正文不同，Viol） |
 | F226 | 构造的观察标为 `FromHF`，没有执行对应；`alpha` 也标为 `FromHF` | 构造的观察改标 `External`，并在文件头说明是人工写出的观察；`alpha` 改标 `External`，明确只作为历史违反的迁移接口。新增从 HF 连接记录抽取的 `XOneH1Ex.h1b_of`，正常流水线接到 `HFMultiEx.two_done`，空闲 408 接到 `HFMultiEx.idle_crosses` | `XOneH1Ex.h1b_hf_pipeline`、`XOneH1Ex.h1b_hf_idle`、`XOneH1Ex.h1b_hf_octets` |
 | F227 | 报告中几处结论范围不准 | 提前响应、408、PH-18、PH-40、PH-54 与 H1 实例定位按评审改写（本文各节） | — |
+
+## 定向整改：F228
+
+**问题。** F223 的消解条款在满足 `Res408` 时检查去掉被消解取得之后的观察（`XOneH1B.strip`）。去掉这次取得，同时去掉了它的全部检查，包括它与写出的 408 之间的内容兼容性。评审给出的反例已经机证：在 `b8fb3f55` 的定义下，服务器的 408 带关闭标志、客户端对同一区间、同一 408 的视图不带关闭标志，观察判 `HSafe`（证明脚本闭合于全局上下文，未提交，因为整改后的定义下它不再成立；整改后同一观察判 Viol，见 `XOneH1Ex.h1b_idle_close`）。
+
+**整改。** 例外只覆盖归属差异。`XOneH1B.Res408` 增加三个条件：客户端的视图与服务器写出的 408 视图相容（`XOneH1B.hok`，即内容、字段、尾部字段、定界与关闭标志在双方已知时一致）；这是对这段字节的唯一一次取得（不会因去掉它而掩盖重复交付）；被归给的事务是客户端写出的事务（不会掩盖客户端方向的孤立响应）。于是去掉这次取得，去掉的只是它的错误归属（`XOneH1B.res408_view`）。
+
+| 对照 | 定理 | 裁决 |
+| --- | --- | --- |
+| HF 的 `idle_crosses` | `XOneH1Ex.h1b_hf_idle` | Safe |
+| 同一区间、同一 408，关闭语义冲突 | `XOneH1Ex.h1b_idle_close` | Viol |
+| 同一区间、同一 408，正文冲突 | `XOneH1Ex.h1b_idle_body` | Viol |
+| 同一区间、同一 408，字段冲突 | `XOneH1Ex.h1b_idle_field` | Viol |
+| 客户端视图的字段、正文、尾部字段未知，没有已知冲突 | `XOneH1Ex.h1b_idle_unknown` | Gap |
+| HS274 的区间错位形态 | `XOneH1Ex.h1b_hs274` | Viol |
+
+`XOneH1Ex.h1b_hs274` 是人工写出的、具有 HS274 区间错位形态的观察，证明的是这一形态判 Viol，不是 HS274 的 HF 执行到 HCC-X1 的完整投影。
 
 **为什么重叠的部分读取判 Viol 而不是 Ill。** 读方把同一段字节放进两条消息，这是读方的消息划分自相矛盾。HCC v1 把同样的记录判为良构，再经 `RHccI.CompatRI` 判为不一致；这里取同样的分类，回归定理就不需要新增前提。空的或终点早于起点的部分读取不是一次读取，判 Ill。两者都不能得到 Safe。
 
@@ -170,14 +187,16 @@ HCC v1 用相等比较目标视图，已知与未知身份并存即判 Viol（S3
 | HCC v1 的 `n_idle`：服务器什么也没读，它的 408 被客户端取得并归给在途请求 | `XOneH1Ex.h1b_idle` | Safe |
 | 同上，HF 执行 `HFMultiEx.idle_crosses` | `XOneH1Ex.h1b_hf_idle` | Safe |
 | 同一 408，服务器没有在它之后关闭连接 | `XOneH1Ex.h1b_idle_open` | Viol |
+| 同一 408，客户端视图的关闭标志、正文或字段与服务器冲突 | `XOneH1Ex.h1b_idle_close`、`XOneH1Ex.h1b_idle_body`、`XOneH1Ex.h1b_idle_field` | Viol |
+| 同一 408，客户端视图的字段、正文、尾部字段未知 | `XOneH1Ex.h1b_idle_unknown` | Gap |
 | 连接级 200 被归给请求 | `XOneH1Ex.h1b_conn_200` | Viol |
-| HCC v1 的 `v_hs274`：客户端记录的响应区间不是写出的区间 | `XOneH1Ex.h1b_hs274` | Viol |
+| HS274 的区间错位形态（HCC v1 的 `v_hs274`）：客户端记录的响应区间不是写出的区间；不是 HS274 执行的投影 | `XOneH1Ex.h1b_hs274` | Viol |
 | 同一区间、同一归属，响应正文不同 | `XOneH1Ex.h1b_body` | Viol |
 | 两个请求读成一个 | `XOneH1Ex.h1b_two_in_one` | Viol |
 | 第二个请求从第一个请求内部开始读 | `XOneH1Ex.h1b_inside` | Viol |
 | PH-54 的已知与未知目标 | `XOneH1Ex.h1b_det_undet` | Gap |
 
-正常流水线、提前响应、正常关闭、两种连接级 408 都不判 Viol。HCC v1 已批准的正常对照（`docs/sd-ii-sfinal.md` 的“正常行为与过强判定”）中，流水线（`HCCv1Ex.n_pipeline`）与空闲连接上的 408（`HCCv1Ex.n_idle`）在 HCC-X1 上同样判 Safe，HS274（`HCCv1Ex.v_hs274`）同样判 Viol；“第二个请求仍在读，读取从它的起点开始”（`SHist3Ex.cpart`）对应的部分读取从消息开头开始，不触发边界条款，最多判 Gap。
+正常流水线、提前响应、正常关闭、两种连接级 408 都不判 Viol。HCC v1 已批准的正常对照（`docs/sd-ii-sfinal.md` 的“正常行为与过强判定”）中，流水线（`HCCv1Ex.n_pipeline`）与空闲连接上的 408（`HCCv1Ex.n_idle`）在 HCC-X1 上同样判 Safe，HS274 的区间错位形态（`HCCv1Ex.v_hs274`）同样判 Viol；“第二个请求仍在读，读取从它的起点开始”（`SHist3Ex.cpart`）对应的部分读取从消息开头开始，不触发边界条款，最多判 Gap。
 
 **HF 执行上的抽取。** `XOneH1Ex.h1b_of` 从 HF 的连接记录取出观察：客户端发出的请求（`c_sent`）与它读到的响应及其归属（`c_got`），服务器的日志（`s_log`：`Took` 是读到的请求，`Idled` 是连接自己的 408）与它为每个日志项写出的响应（`s_said`）；为 `Idled` 写出的响应没有事务。HF 不记录它解析的每条消息在字节流中的起止位置，所以区间取共同坐标：按顺序累加每条消息的规范序列化长度，两侧相同。这样 HF 执行上的边界条款不被检验；检验的是其余判断，并且两侧实际交换的字节一致（`XOneH1Ex.h1b_hf_octets`、`XOneH1Ex.h1b_hf_idle` 中的 `c_all = s_out`）。H2、H3 与 T24 的实例不受影响：它们直接在 HCC-X1 上判定，本轮没有修改 `theories/XOne.v`、`theories/XOneDec.v`、`theories/XOneEx.v`、`theories/XOneH2.v`、`theories/XOneH13.v`，这些文件的定理照常编译。
 
@@ -186,7 +205,7 @@ HCC v1 用相等比较目标视图，已知与未知身份并存即判 Viol（S3
 - T3A-1：`alpha` 不含生命周期，只用于搬运违反；HCC v1 的正常对照中只有流水线、`n_idle` 与 HS274 有直接对应的 HCC-X1 观察。
 - T3A-2：带部分读取的观察不完成；要对提前响应给出完整裁决，观察须含剩余内容被消费或丢弃的证据（第四节）。
 - T3A-3：客户端未取得的连接级响应，在客户端看到连接关闭后可以不被取得，不检查状态码。这只影响完成性，不影响冲突。连接级响应被取得并归给请求，只有 `XOneH1B.Res408` 一种情形不是冲突。
-- T3A-7：HF 执行的抽取 `XOneH1Ex.h1b_of` 用规范序列化长度作为区间，边界条款在 HF 执行上没有被检验；日志中的 `Refused` 项不抽取，出现时服务器的读记录登记为不完整。
+- T3A-7：HF 执行的抽取 `XOneH1Ex.h1b_of` 用规范序列化长度作为区间，边界条款在 HF 执行上没有被检验；日志中的 `Refused` 项不抽取，出现时服务器的读记录登记为不完整。边界方面须区分三个层次：历史事实表示上的边界违反证明（第三节，已完成）；HF 具体执行上的候选裁决（`XOneH1Ex.h1b_hf_pipeline`、`XOneH1Ex.h1b_hf_idle`，已完成，边界条款未被检验）；HF 实际消费区间到 HCC-X1 的一般对应证明（未做，不在 T-III-B 之前要求）。
 - T3A-8：PH-32 的回归定理 `XOneH1Hist.x_body_next_o` 以客户端一跳的 `ObsWF` 与 `IpOK` 为前提，两者都由 HCC v1 的 `WF` 给出，没有另写从 `HCCv1.WF` 出发的包装定理。
 - T3A-4：边界条款、部分读取与组件划分是 H1 专门条款；H2、H3 上没有对应条款（它们的实例边界由帧与流给出）。
 - T3A-5：PH-19、PH-24 仍只解释降级后的 H1 一跳，PH-18 只解释进入 Pingora 的 H1 一跳；H2 一侧与转换本身属于 T-III-B。
