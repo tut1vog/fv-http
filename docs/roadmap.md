@@ -390,6 +390,15 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - **HS442–HS450**：服务器步对响应组逐点单调，因此服务器步与不归档的客户端步都保持严格归属；整条运行的归属与逐步条件 `FileOk` 等价，归属只可能在归档的那一步丢失。「冻结域强制 `FileOk`」判为 **NO**（HS-F203），原目标——两个域上的严格归属——仍为 OPEN。见 [`hs-iv-v-keep-v1.md`](hs-iv-v-keep-v1.md)。
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
 - **HS-IV-V 方向验收**：[`hs-iv-v-review-v1.md`](hs-iv-v-review-v1.md) 汇总了到 HS450 为止的最强结论（`HSMain.hs_h1_no` 之外，还要一并看已接入 HF 联合执行的 `HSJoint.hs_conn_no` 与 `HSJoint.hs_conn_out_no`）、四条尚缺的具体命题（G1 冻结域上的严格归属——旧目标下的条件性成果、G2 归档步的来源对应、G3 无 obs-fold 时字段值是否完全相等、G4 HF 到 HCC 的观察投影）、已有的合规见证与反例，以及每项缺口对 HCC 义务的直接价值。`HSKeepStrict.FileOk`、G2 的实例来源对应与 `RHccI.LRespI` 三者**没有证明等价**（HS-F205）：`FileOk` 只要求同序号存在内容相符的服务器决定，不记录写出事件的身份。
+- **HS451–HS453**：HS-V 的候选版本（#755 后的 `RHccI`）、执行域三层（`ExecBase`／`ExecRfc`／`ExecPolicy`，策略层含已裁决为额外部署策略的 `CloseOn408`）与解释策略（完整 `request` ＋ `SpRun.req_sim`，G3 一并登记）就此固定。见 [`hs-v-a-fix-v1.md`](hs-v-a-fix-v1.md)。
+- **HS454–HS457**：请求侧投影做完——区间来自 `HSJoint.ncut`／`conn_write_at`／`conn_read_at`，忠实性机证，并从 `HFConn.JRun` 单独推出请求侧的 `RHccI.ILAlign` 与 `RHccI.ILSem`。部分读取（`ip`）与拒绝之后的完整读取两种情形写明排除，留给 HS457 剩余与 HS463。见 [`hs-v-a-req-v1.md`](hs-v-a-req-v1.md)。
+- **HS458**：响应实例的字节区间补齐（HS-F96 与 SD-II F152 登记的缺口），划分来自 `HFDuplex.Wrote` 自身，并以候选的 `RHccI.inst_at` 复述。响应侧投影的其余部分（整条连接的 `ig`、客户端记录 `ic`）仍在 HS459–HS460。见 [`hs-v-a-resp-v1.md`](hs-v-a-resp-v1.md)。
+- **HS459**：整条连接的响应区间列表（`ig`）从 `HFMulti.GTexts` 归纳构造并证忠实。连接级响应与未写完的组明确排除在条件之外（HS462），客户端记录 `ic` 待 HS460。见 [`hs-v-a-ig-v1.md`](hs-v-a-ig-v1.md)。
+- **HS460**：客户端响应记录的区间（`ic` 的单组形态）证毕，并给出 `RHccI.LRespI` 在该序号上的两个合取项。记录本身不被当作已完成的读取：区间只取自客户端已越过、服务器已写完的组。见 [`hs-v-a-ic-v1.md`](hs-v-a-ic-v1.md)。
+- **HS461**：`RHccI.ObsWF` 的请求侧两个分量与单组的 `RHccI.Known` 证毕，依据是 HF 自己的切点（`HSJoint.ncut`、`Texts`）。拼成整条连接的观察留给 HS462–HS463。见 [`hs-v-a-wf-v1.md`](hs-v-a-wf-v1.md)。
+- **HS462**：连接级响应的投影定下来了——标 `None`，而且这是由 `IgTagOk`（标签必须指向真的读到过的请求）推出的，不是约定；同时更正了 HS459 遗漏的标签条件。候选在这种观察上的 `¬HCCI` 判定按 SD-II 属 R-III-7 候选误判。见 [`hs-v-a-none-v1.md`](hs-v-a-none-v1.md)。
+- **HS463**：HS454–HS462 的零件拼成一次执行的一份观察，并在「所有组都被读为请求、都已写完读完、无部分读取」这一类执行上证出 `RHccI.HCCI`（`conn_projection`、`conn_projection_safe`）——本线第一个正面的 HCC 判定。见 [`hs-v-a-conn-v1.md`](hs-v-a-conn-v1.md)。
+- **HS464–HS465**：正常执行（单请求、流水线）判安全的具体见证，以及空闲 408 上「无走私 ∧ 严格归属 ∧ `¬HCCI`」的联合反例；同时声明该反例不可转移到已冻结的 HCC v1。HS-V-A 收束。见 [`hs-v-a-regression-v1.md`](hs-v-a-regression-v1.md)。
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
 | HTTP 协议形式化 HF-I-D（HF31–HF40） | 请求处理前置检查、代理转发、Max-Forwards、客户端接收、URI 解析、自动重定向、错误响应、单代理完整往返、HF-I 的逐项归属 | [`hf-i-d-v1.md`](hf-i-d-v1.md) |
 | HTTP 协议形式化 HF-II-A（HF41–HF50） | RFC 9110 §4、§7：URI、规范化、origin、目标确定、权威性、中间组件角色、消息路由、逐条追溯 | [`hf-ii-a-v1.md`](hf-ii-a-v1.md) |

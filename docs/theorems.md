@@ -4581,6 +4581,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSKeepStrict.v`
 
 `sstep_groups_grow`、`sstep_respdecided`、`sstep_strict`、`srun_strict`、`kstep_strict_nofile`、`strict_lost_only_when_filing`、`jstep_strict`、`strict_run`、`strict_all_fileok`、`fileok_iff_strict`、`idle_head_keeps`、`not_fileok_cl_should`、`dom_keep_not_fileok`、`dom_keep_fileok_no`、`dom_should_fileok_no`。
+### `theories/HSHccFix.v`
+
+`hok_refl`、`hok_sym`、`hok_trans`、`hverdicts_disjoint`、`hcci_parts`、`exec_policy_rfc`、`exec_rfc_base`、`exec_policy_base`、`dom_keep_policy`、`dom_should_policy`、`exec_layers_nonempty`。
+### `theories/HSProjReq.v`
+
+`withspans_nth`、`withspans_length`、`iw_of_nth`、`iw_of_faithful`、`took_prefix_nth`、`ir_of_nth`、`ir_of_faithful`、`took_prefix_all`、`ir_of_complete`、`bodying_not_reqproj`、`proj_align`、`proj_sem`、`proj_request_side`、`reqproj_nonvacuous`。
 
 
 ## HTTP 协议形式化 HF-III-D（HF121–HF130）
@@ -4605,6 +4611,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFPipe.prun_krun` | 满足节奏规则的运行是 HF-III-C 的客户端运行 | 无 |
 | `HFPipe.retry_post` | 重试计划中的 POST 要求客户端知道其语义幂等或它从未被应用 | SHOULD 级 |
 | `HFMultiEx.blind_head`、`HFMultiEx.blind_close_stops` | 按错误方法分帧的拒绝使后续响应错位；带 `close` 时不会 | 具体字节 |
+### `theories/HSProjResp.v`
+
+`byclose_nonempty`、`rsptext_nonempty`、`wrote_chunks`、`spans_of_nth`、`spans_of_nonempty`、`spans_of_seq`、`concat_split`、`firstn_snoc`、`resp_instance_spans`、`inst_at_tagged`、`inst_at_tagged_other`、`group_inst_count`。
+### `theories/HSProjIg.v`
+
+`inst_at_app`、`excl_app`、`nonempty_app`、`spans_of_le`、`spans_of_pos`、`slice_app`、`gtexts_ig`、`resp_span_ig`。
+### `theories/HSProjIc.v`
+
+`forall2_nth_l`、`recs_at_tagged`、`recs_at_tagged_other`、`group_records_spans`、`group_lrespi_at`。
+### `theories/HSProjWf.v`
+
+`withspans_fst_nth`、`qspan_seq`、`iw_of_seq`、`took_prefix_bound`、`ir_of_seq`、`reqproj_obswf`、`iw_of_length`、`owner_le`、`group_known`。
+### `theories/HSProjNone.v`
+
+`took_prefix_stops`、`idle_no_read`、`idle_forces_none`、`igspec_tagok`、`lrespi_fails`、`idle_record_breaks_lrespi`、`idle_record_not_hcci`。
+### `theories/HSProjConn.v`
+
+`nth_error_firstn_lt`、`respspan_gtexts`、`ic_of_snd`、`recs_at_ic_of`、`conn_projection`、`conn_projection_safe`。
+### `theories/HSProjEx.v`、`theories/HSProjDiff.v`
+
+`two_reads`、`two_headknown`、`two_nopartial`、`two_safe`、`one_done`、`one_safe`；`sent_as_same`、`idle_joint`、`idle_not_hcci`、`idle_no_smuggling`。
 
 
 ## HTTP 协议形式化 HF-III-E（HF131–HF140）
