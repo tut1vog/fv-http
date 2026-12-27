@@ -4997,9 +4997,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务的已证子集 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站 |
-| `RefHFConforms.ref_aborts` | 放弃连接的那一步或有依据，或是单独标明的 HTTP/2 内部失败。HTTP/3 的错误码与对端实际发来的内容相符 | HTTP/2 或 HTTP/3 执行放弃了连接 |
-| `RefH2Abort.why_exact`、`RefH2Abort.goes_on` | HTTP/2 的一步没有放弃原因，恰好等价于它成功 | 任意状态与输入 |
+| `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务的已证子集 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站，HTTP/2 目标已知支持明文 HTTP/2 |
+| `RefHFConforms.ref_aborts` | 放弃连接的那一步有依据，写在对端发来的内容上。HTTP/2 的依据分为三类，不都是对端违规。HTTP/3 的错误码与对端实际发来的内容相符 | HTTP/2 或 HTTP/3 执行放弃了连接 |
+| `RefH2Safe.never_stuck` | HTTP/2 程序没有内部失败，自己写出的每一帧都通过 HF 的审计 | 任意输入 |
+| `RefHFConforms.http2_conforms` | HTTP/2 客户端和源站的每次执行在每个时刻都满足 `ProvedConformance`，包括已被放弃的执行 | 客户端的连接通向目标源站，该源站已知支持明文 HTTP/2，对端任意 |
+| `RefH2Abort.blame_shown`、`RefH2Abort.no_false_blame` | 归咎于对端时有不依赖审计的 HF 证据，其余情形 GOAWAY 只报 INTERNAL_ERROR | 任意一次放弃 |
+| `RefH2Conform.server_prompt`、`RefH2Ex.connect_beside_get` | 源站等待输入时，每条完整的请求和每个已收到头部的 CONNECT 都已开始回答；CONNECT 得到 403 而同一连接上的 GET 照常完成的一次执行 | 任意输入；后者是具体执行 |
+| `RefH2Abort.runs_end`、`RefH2Abort.farewell_truthful` | HTTP/2 放弃连接时最后写出的是带错误码的 GOAWAY，它所报的流号之上没有处理过任何流 | 任意输入，对端完全不说 HTTP/2 时不发 GOAWAY |
+| `RefH2Conform.mux_reports`、`RefH2Conform.mux_closes` | 客户端停止前恰好报告一次，每条请求为完整的响应、复位、未处理或不明之一，各自符合实际发生的事 | 任意输入，包括连接失败 |
+| `RefH2Ex.two_streams_served` | HTTP/2 客户端与源站之间一次具体的完整执行 | 无 |
 | `RefHFConforms.ref_lives` | 不会放弃连接，HTTP/3 源站回答每个应当回答的请求 | 输入满足 `SupportedInput` |
 | `RefHFConforms.aborted_order` | 放弃连接之后不再有动作，此前发出的内容有序合规 | 执行放弃了连接 |
 | `RefHFConforms.http1_conforms` | HTTP/1.1 源站、客户端和代理的每次执行满足 `ProvedConformance`，不会放弃连接 | 客户端的连接通向目标源站，其余无条件 |
@@ -5017,7 +5023,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefUserSend.client_exchange` | 客户端与任意服务器之间的等待、提前响应与分段发送 | 单条请求 |
 | `RefRelay.relay_runs`、`RefRelay.relayed_origin` | 代理两侧是 HF 的连接执行，每个响应来自对应的上游响应，或者是代理自己的回答 | 任意输入 |
 | `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |
-| `RefH2Conform.mux_conforms`、`RefH3Conform.h3_conforms` | 帧、流状态、压缩、流量控制和消息检查 | HTTP/2 要求没有放弃连接，HTTP/3 无条件 |
+| `RefH2Conform.mux_conforms`、`RefH3Conform.h3_conforms` | 帧、流状态、压缩、流量控制和消息检查 | 任意输入 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
