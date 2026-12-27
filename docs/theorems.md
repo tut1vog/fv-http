@@ -3830,6 +3830,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccJointWit.ngx_head`、`HccJointWit.hap_head`、`HccJointWit.head_place`、`HccJointWit.head_joint`、`HccJointWit.head_both` | HEAD 与 POST 的双向执行，两个流先后在同一地址，判定是 `Safe` | 函数模型的运行 |
 | `HccJointWit.head_forgotten` | 把 HEAD 的响应当作 POST 的响应读取，会多取两个字节 | 字节层 |
 
+## 具体实现验证 IV-X-D2：未完成读取的实现语义（IV691–IV720）
+
+见 [`iv-x-d2.md`](iv-x-d2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapPartial.partial`、`HapPartial.seen_none` | HAProxy 已检查与已交出的字节在当前请求之内；没有头部调用时为零 | IV-O411；不是 CONNECT，没有 Transfer-Encoding，没有拒绝 |
+| `HapPartial.ahead_fits`、`HapPartial.ahead_received` | 未完成读取的区间非空，从最后一个完成的请求的末尾开始，在客户端的下一条消息与已收到的字节之内 | 同上 |
+| `NgxPartial.partial_in` | nginx 的 `b->pos` 在当前请求之内，头部区中严格在末尾之前 | 没有拒绝或截断，正文按长度读取 |
+| `NgxPartial.carried` | 保持连接时留给下一个对象的，是前一个请求之后已读入的字节 | 继承的交接合同 |
+| `NgxPartial.ngx_ip_in` | 第三个请求的未完成读取在写方的第三条消息之内 | 两个已接受的请求；同上 |
+| `HccPartial.client_reading`、`HccPartial.server_reading`、`HccPartial.server_place` | 两侧的 `IpOK` 与 `Fits`；nginx 正在读取的消息已有字节发出 | `HccJoint.Joint` 与 `HccPartial.Reading` |
+| `HccPartial.silent_client`、`HccPartial.silent_server` | 区间是 `None` 的准确条件 | 无 |
+| `HccPartial.partial_verdict`、`HccPartial.partial_exists` | HCC v1 的良构、一致与判定，两个 `ip` 由状态给出；这样的观察存在 | P1、P3、P4、P6、P7、P10、P11，IV-O394 至 IV-O396、IV-O401a、IV-O401c、IV-O405、IV-O408 至 IV-O411 |
+| `HccPartial.numbers_free` | 不同的合法编号给出相同的 `ip` 与相同的判定 | 同上 |
+| `MachStop.mach_stops`、`HeadInc.mach_inc_stops` | 仍在等待的头部调用没有越过第一个空行 | 标签机；没有改写过的执行 |
+| `HccPartialWit.partial_run` | 两侧各停在请求中途的二十种状态，条件同时成立，判定是 `Safe` | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。

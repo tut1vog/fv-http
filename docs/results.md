@@ -942,6 +942,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjIg.resp_span_ig` | 一个组之前的那些组已经有忠实的 `ig` | `HSAnswer.RespSpan` |
 | `HSProjIg.slice_app` | 区间上的字节不因后续写入而改变 | 区间落在已写出的部分内 |
 | `HSProjIg.excl_app`、`nonempty_app` | 两段区间拼接后仍是对连接的顺序使用 | 后段都在前段之后 |
+- IV691–IV720（IV-X-D2）：HCC v1 的两个未完成读取 `ip` 由 HAProxy 与 nginx 自己的解析状态算出，已到达但没有读取的字节不计入（`HapPartial.hap_ip`、`NgxPartial.ngx_ip`）。区间非空、在写方的下一条消息之内都是定理（`HccPartial.client_reading`、`HccPartial.server_reading`），因此主定理不再以 IV-O391、IV-O392 为前提（`HccPartial.partial_verdict`）。同一次执行的不同编号给出相同的判定（`HccPartial.numbers_free`）。新增前提 IV-O411：HAProxy 仍在等待的头部解析没有越过第一个空行，对标签机已证明（`MachStop.mach_stops`）
 ### HS460（客户端响应记录的区间）
 
 | 定理 | 结论 | 条件 |
