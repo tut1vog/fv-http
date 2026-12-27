@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1349 -->
+### HS544–HS545：运行在记下最后一条记录处分解，裁掉之后的历史由较早状态给出
+
+见 [`hs-v-c-split-v1.md`](hs-v-c-split-v1.md)。`run_split_last_record`：若运行自身标签给出的归档是 `cpre ++ [(i, sp)]`，则这条运行经过一个归档恰为 `cpre` 的状态，并从那里走到末状态；证明就是直接归纳，一步要么记下一条记录要么不记（`ic_ev_snoc`），所以归档一次只长一条。**这条引理不说那个较早状态是一条正常连接**——那仍要 `HSSafe4.Normal`，其中含归属。`strip_hcci`：设较早状态的观察与末状态的观察只差写方多出若干**服务器从未读过**的请求，则前者被判 `RHccI.HCCI` 就给出 `RHccI.HCCI qok (strip o cpre)`；用到 `seq_app_left`（`RHccI.Seq` 对前缀封闭，因为 `H1Joint.Excl` 与 `SMCore.NonEmptyReads` 只对小于长度的下标说话）与 `hcci_iw_app`（把 `HSPrefix.hcci_snoc_none` 迭代到整条未读尾巴）。于是这一项剩下的运行侧义务只有「较早状态的投影被判 `HCCI`」，也就是 `HSSafe4.conn_projection_gs`，而它要 `HFMulti.Framings`——与 `RResolve.Resolves0` 归约到的是同一件事：响应归属。
+
 <!-- entry results-main 1348 -->
 ### HS543：408 例外的整包条件是排除违反所必需的
 
@@ -1050,6 +1055,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1499 -->
+- HS544–HS545（HS-V-C，运行的分解）：归档一次只长一条（`ic_ev_snoc`）、运行必经过归档恰为前缀的状态（`run_split_last_record`、`run_split_pair`）、`RHccI.Seq` 对前缀封闭（`seq_app_left`）、未读请求可整条追加（`hcci_iw_app`）、裁掉之后的历史由较早状态的裁决给出（`strip_hcci`）。
+
 <!-- entry results-proved 1498 -->
 - HS543（HS-V-C，必需性，只及于例外的整包条件，不及于推出它的前提）：普通路线在该形状上必然失败（`lrespi_fails_q`、`inst_at_above`、`tail_breaks_plain`、`tail_breaks_plainx`）、一致性只能来自例外（`cons_needs_resolves`）、例外整包失败即为违反（`tail_viol_without_resolves`）、低于 200 的前缀状态码一次否掉所有解（`low_status_tail_viol`）。
 
@@ -1420,8 +1428,11 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2150 -->
+- HS-V-C 第十五轮（HS544–HS545）：`RHccI.HCCI qok (strip o c)` 从「整条运行上的未知」收成「较早状态的投影被判 `HCCI`」加两条接缝。下一步是那两条接缝（`HSProjReq.qspan` 对追加字节的稳定性、读方请求表在末尾步骤中不变），以及 `RResp5.Agree` 的运行侧。
+
 <!-- entry roadmap-done 2149 -->
-- HS-V-C 第十四轮（HS543）：408 例外的整包条件由「我们这条路线的充分条件」定性为「排除 `HCCv1.Viol` 所必需的条件」；`HFMulti.Framings` 与 `HFMulti.Steady` 是否必需仍为 OPEN。下一步是运行在记下 `HFServerConn.Idled` 的那一步处分解，把 `RHccI.HCCI qok (strip o c)` 接到运行上。
+- HS-V-C 第十四轮（HS543）：408 例外的整包条件由「我们这条路线的充分条件」定性为「排除 `HCCv1.Viol` 所必需的条件」；`HFMulti.Framings` 与 `HFMulti.Steady` 是否必需仍为 OPEN。下一步是运行在记下 `Idled` 的那一步处分解，把 `RHccI.HCCI qok (strip o c)` 接到运行上。
 
 <!-- entry roadmap-done 2148 -->
 - HS-V-C 第十三轮（HS536–HS542）：五项义务里 `RResolve.Resolves0` 从任意该形状的执行推出，`RResolve.StatOK` 与 `RResolve.FinalOK` 的运行侧也已证；`RHccI.HCCI qok (strip o c)` 与 `RResp5.Agree` 未动。下一步是响应归属——`HSBoth.DomBoth` 推不出 `HFMulti.Framings`，要么补它，要么走不依赖它的路线。
@@ -1749,6 +1760,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3528 -->
+- **两条接缝还没接上**（`theories/HSSplit.v`）：`HSSplit.strip_hcci` 要「末状态的请求表是较早状态的请求表加上未读请求」，而 `HSProjReq.qspan` 由 `ncut` 算在整条字节串上，所以需要一条「在已有请求的范围内 `ncut (v ++ z) i = ncut v i`」的引理；还要「从较早状态到末状态读方的请求表不变」，因为那几步里服务器只记下一条 `Idled`，没有新的 `Took`。两条都未证。
 
 <!-- entry limitations-scope 3527 -->
 - **一处已登记的可能误判，运行侧未证**：前缀里一条状态码低于 200 的响应加上末尾连接级响应，HCC v1 判 `HCCv1.Viol`（`HSNeeded.low_status_tail_viol`），而这种状态码在语法上合法（`HSResolve.final_status_needs_range`）。HF 的执行能否走到这样一份观察尚未证明——本项目的参考服务器不写这种状态码——所以这不是一条已证的候选误判，只是一处登记。
@@ -2206,6 +2220,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7183 -->
+- `theories/HSSplit.v` 把 `theories/HSPrefix.v` 的 `hcci_snoc_none` 与 `theories/HSBoth.v` 的 `hcci_transfer` 接到运行的分解上，不碰候选，也不碰 `theories/HSResolve.v` 的前提。它与 `theories/HSResolve.v` 的分工是：那边把 `RResolve.Resolves0` 归约到归属，这边把 `RHccI.HCCI qok (strip o c)` 归约到同一件事。
+
 <!-- entry architecture-relations 7182 -->
 - `theories/HSNeeded.v` 只用候选自己的结构：`RHccI.hcci_local` 把 `RHccI.HCCI` 换成三项（其中 `RHccI.LRespI` 是失败的那项），`RHop5.HCCIxR` 的两支给出「例外是唯一出路」，`HSPrefix.resolves_unique` 把「对每个解都失败」收成「对唯一解失败」。它不碰运行，也不碰 `theories/HSResolve.v` 的前提。
 
@@ -2409,6 +2426,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8598 -->
+- 想知道「裁掉连接级那条记录之后的历史由谁负责」：读 `theories/HSSplit.v` 的 `run_split_last_record` 与 `strip_hcci`——由客户端填那条记录之前的那个状态负责，加上服务器从未读过的那些请求。
 
 <!-- entry guide-paths 8597 -->
 - 想知道「某项前提缺了会怎样」：读 `theories/HSNeeded.v` 的 `tail_viol_without_resolves`——在这种形状上，例外整包失败的裁决是违反，不是空白。所以 `theories/HSResolve.v` 里写在前提上的那些条件是必需条件，不是便利。
@@ -3385,6 +3405,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3856 -->
+### `theories/HSSplit.v`
+
+`ic_ev_snoc`、`run_split_last_record`、`run_split_pair`、`seq_app_left`、`hcci_iw_app`、`strip_hcci`。
 
 <!-- entry theorems-lines 3855 -->
 ### `theories/HSNeeded.v`
