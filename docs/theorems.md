@@ -4882,6 +4882,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSPrefix.v`
 
 `OneTail`、`hcci_snoc_none`、`resolves_unique`、`tail_prefix_match`、`tail_resolved_empty`、`tail_wf`、`tail_complete`、`tail_cons`、`tail_safe`、`tail_safe_known`、`tail_noviol`、`idle_tail_iff`、`after_tail_iff`。
+### `theories/HSDomRun.v`
+
+`refusal_took`、`refusal_idled`、`ss_after`、`after_path`、`after_exec_rfc`、`after_dom_both`、`ss_idle`、`idle_path`、`idle_exec_rfc`、`idle_dom_both`、`tag_at`、`tags_srv`、`tags_srv_tagok`、`after_ig_tags`、`after_ig_tagok`、`idle_ig_tags`、`idle_ig_tagok`、`after_responses_from_sides`、`after_views_from_sides`、`after_methods_from_client`、`after_statok`、`after_finalok`、`after_agree`、`dom_both_after`、`dom_both_idle`。
+### `theories/HSResolve.v`
+
+`recs_at_snoc`、`inst_at_none`、`prefix_tables`、`prefix_nonempty`、`resolves_of_run`、`idled_is_408`、`statok_from_server`、`lastr_nth`、`last_record_final`、`final_status`、`finalok_of_run`、`final_status_needs_range`、`dom_both_framings_no`。
+### `theories/HSNeeded.v`
+
+`lrespi_fails_q`、`inst_at_above`、`tail_breaks_plain`、`tail_breaks_plainx`、`cons_needs_resolves`、`tail_viol_without_resolves`、`low_status_tail_viol`。
+### `theories/HSSplit.v`
+
+`ic_ev_snoc`、`run_split_last_record`、`run_split_pair`、`seq_app_left`、`hcci_iw_app`、`strip_hcci`。
+### `theories/HSBrief.v`
+
+`plainly_jstep`、`plainly_run`、`run_split_before_idle`、`idle_prefix_minv`、`idle_prefix_gotinv`、`plainly_no_refusal`、`after_prefix_gotinv`、`gotinv_recorded`、`idle_prefix_records`、`noidled_back`、`brief_xinv`、`idle_prefix_invs`、`Attrib`、`framings_attrib`、`brief_attrib`、`dom_both_tail_noviol`。
 
 ## HTTP 协议形式化 HF-III-G（HF151–HF160）
 

@@ -593,6 +593,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「HTTP 标准自身（双方都遵守 SHOULD、没有额外部署策略）能保证什么」：读 `theories/HSBoth.v` 的 `DomBoth` 定义与 `dom_both_safe_no`，再读 `cross_not_both`——它说明为什么「全部非 Viol」这一格在这个域上还空着，而不是像 `HSHccFix.ExecRfc` 那样已被 HS274 的运行判为 NO。
 - 想看 HCC v1 的 408 例外到底要求什么：读 `theories/HSAfter.v` 的 `after_resolves` 与 `after_strip`——前者在 `i = 1` 上逐条给出 `RResolve.Resolves0` 的八项条件，后者给出拿掉那条解决记录之后剩下的历史；再对比 `theories/HSSafe6.v` 的 `oidle_resolves`，那里同样的条件是空满足。
 - 想知道「前缀多长都不影响什么」：读 `theories/HSPrefix.v` 的 `tail_safe`，它的前提里只有三处提到前缀（`RResolve.strip` 上的候选判断、状态表、`Resolves0` 自己的两项），没有一处数长度；再读 `tail_noviol`，它说明排除违反比判安全少要三类条件。
+- 想知道「某条具体运行到底在哪个执行域里」：读 `theories/HSDomRun.v` 的 `after_dom_both` 与 `idle_dom_both`，再读同文件开头对 `HFLimits.RefusalStep` 为什么在这两条运行上是平凡情形的说明——归属本身不等于那项义务有分量。
+- 想知道「离 `DomBoth` 上全部非 `Viol` 还差什么」：读 `theories/HSResolve.v` 开头的五项义务表与 `dom_both_framings_no`，答案是响应归属；再读 `final_status_needs_range`，它说明 `RResolve.FinalOK` 另有一项标准语法不保证的预设。
+- 想知道「某项前提缺了会怎样」：读 `theories/HSNeeded.v` 的 `tail_viol_without_resolves`——在这种形状上，例外整包失败的裁决是违反，不是空白。所以 `theories/HSResolve.v` 里写在前提上的那些条件是必需条件，不是便利。
+- 想知道「裁掉连接级那条记录之后的历史由谁负责」：读 `theories/HSSplit.v` 的 `run_split_last_record` 与 `strip_hcci`——由客户端填那条记录之前的那个状态负责，加上服务器从未读过的那些请求。
+- 想知道「响应归属除了 `HFMulti.Framings` 还能怎么来」：读 `theories/HSBrief.v` 的 `brief_attrib`——拒绝的分帧本身够用，前提是每次拒绝只写一条空正文响应，且这一段里没有服务器自己的空闲 408；`idle_prefix_invs` 把它落到末尾是 408 的运行的前缀上。要知道现在卡在哪，读同文件的 `dom_both_tail_noviol` 与它上面那段注释。
 
 ### HTTP 协议形式化 HF
 
