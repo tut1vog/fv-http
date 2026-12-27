@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1329 -->
+### HS490（装配，第二部分）：按组造表
+
+见 [`hs-v-b-asm-v1.md`](hs-v-b-asm-v1.md)。一条连接的区间按组来，`gtable` 就是按组的走法。本轮的新结果是**区间互不相同**：HCC v1 要表是区间的函数，而 `seq_nodup` 说明 `RHccI.Seq`（依次排开且非空）蕴含 `NoDup`，于是表是函数与值无关（`tag_unique`、`gtable_fun`）。其余：区间正是各组区间顺次接起来（`gtable_spans`）、表项是某组的区间与该组某条响应的视图加该组请求的方法（`one_group_in`、`gtable_meth`）、视图在分帧判定给出边界处完整（`gtable_full`）、区间与写方实例一一覆盖（`gtable_within`、`gtable_onto`）、结束决定只落在最后一组的最后一个区间（`gtable_close`）。两个组件对每条响应持有同一个视图时，两张表是同一个列表（`gtable_ext`），于是 `RResp5.Agree rokc` 由函数性加自反性得到（`gtable_agree`）。
+
 <!-- entry results-main 1328 -->
 ### HS490（装配，第一部分）：两侧何时相符，表是什么形状
 
@@ -940,6 +945,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1480 -->
+- HS490（HS-V-B，装配第二部分）：依次排开且非空的区间两两不同（`seq_nodup`），故按组造出的视图表是区间的函数（`gtable_fun`）；该表满足 HCC v1 对 `ConnFull`、`EndWF` 与 `ConnWF` 中除方法对接外的各项（`gtable_spans`、`gtable_full`、`gtable_within`、`gtable_onto`、`gtable_close`），两个组件视图相同时两表相等并相符（`gtable_ext`、`gtable_agree`）。
+
 <!-- entry results-proved 1479 -->
 - HS490（HS-V-B，装配第一部分）：客户端内容完整时两个组件对同一条响应持有同一个视图（`sent_rv_eq`、`sent_rokc`），否则只有按计数分帧的内容边界可能不符（`sentas_bnd_nolen`、`sent_rokc_nolen`）；一张按区间走出来的视图表满足 HCC v1 对表的各项要求（`vtab_fun`、`vtab_spans`、`vtab_full`、`vtab_meth`、`vtab_close`）。
 
@@ -1253,6 +1261,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2130 -->
+- HS-V-B 第十一轮（HS490 装配第二部分）：按组造表的走法写出，HCC v1 对表的各项在装配层证完，只剩沿运行填输入。
+
 <!-- entry roadmap-done 2129 -->
 - HS-V-B 第十轮（HS490 装配第一部分）：两侧视图相符的界线划清，响应视图表的形状证完。
 
@@ -1522,6 +1533,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3507 -->
+- 装配层证到的是「表满足 HCC v1 对表的要求」，不是「运行上这些要求成立」：`gtable` 的区间、方法与响应仍由运行提供，`ConnWF` 中「视图的方法与请求视图的方法相符」还需要运行给出区间的标号（哪个区间属于哪个请求）。
 
 <!-- entry limitations-scope 3506 -->
 - 两个组件对一条响应的视图只在客户端拿到内容完整时相符；否则按 `sentas_bnd_nolen` 只剩按计数分帧的内容边界这一处可能不符，而这一处是否构成候选误判还没有判断——要先分清它属于 HF 投影、候选语义还是执行域差异。装配 `vtab` 的三个输入还要给 `HSProjSeq.gs_build` 一个输出每组响应与请求的版本，并把 `RHccI.Seq` 推成区间的 `NoDup`。
@@ -1913,6 +1927,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7164 -->
+- `theories/HSAsm.v`（HS490 装配第二部分）在 `theories/HSVtab.v` 之上按组造表：`one_group` 用 `H1Joint.spans_of` 与 `HSProjResp.ilens` 定一组的区间，`gtable` 把各组接起来并只给最后一组传结束决定；它对 `RHccI` 的使用只有 `RHccI.Seq`（经 `seq_nodup` 转成 `NoDup`），对运行没有依赖。
+
 <!-- entry architecture-relations 7163 -->
 - `theories/HSRok.v` 与 `theories/HSVtab.v`（HS490 装配第一部分）夹在 `theories/HSRview.v` 与装配之间：前者把 `HFDuplex.SentAs` 与 `RResp5.rokc` 的关系定清楚，后者给出造表的走法 `vtab` 并证出 HCC v1 对表的各项要求；两者都不依赖任何 HF 运行，运行只负责提供区间、方法与响应。
 
@@ -2059,6 +2076,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8579 -->
+- 想看响应视图表怎样造出来：读 [`hs-v-b-asm-v1.md`](hs-v-b-asm-v1.md) 的第一问，再看 `theories/HSAsm.v` 的 `gtable` 与 `gtable_close`，以及 `gtable_ext` 为什么能把两个组件的表变成同一个列表。
 
 <!-- entry guide-paths 8578 -->
 - 想看两个组件的响应视图什么时候相符：读 [`hs-v-b-rok-v1.md`](hs-v-b-rok-v1.md) 的第一问，再看 `theories/HSRok.v` 的 `sent_rokc`（内容完整）与 `sent_rokc_nolen`（只拿到开头时仍相符的情形），对照 `HSRview.sent_not_rokc` 的见证。
@@ -2978,6 +2998,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3837 -->
+### `theories/HSAsm.v`
+
+`seq_nodup`、`tag_unique`、`nth_error_repeat_some`、`one_group_spans`、`one_group_in`、`gtable_spans`、`gtable_in`、`gtable_fun`、`gtable_within`、`gtable_onto`、`gtable_meth`、`gtable_full`、`f2_at`、`vtab_ext`、`one_group_ext`、`gtable_ext`、`gtable_agree`、`lastsp_app`、`lastsp_in`、`nodup_app_disjoint`、`one_group_nonempty`、`gtable_nonempty`、`gtable_close`。
 
 <!-- entry theorems-lines 3836 -->
 ### `theories/HSRok.v` 与 `theories/HSVtab.v`
