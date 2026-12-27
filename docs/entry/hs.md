@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1324 -->
+### HS485–HS486：两侧的表各自良构，F208 闭合
+
+见 [`hs-v-b-seq-v1.md`](hs-v-b-seq-v1.md)。**读方**：客户端自己的记录表满足 `RHccI.ObsWF` 对读方的要求（`ic_ev_seq`）——不重叠这一条对运行归纳证明，因为记录是以该步前后的已消费位置记下的（`SORead.jlab`）而已消费位置从不后退（`SORead.kstep_cpos`，给出 `ic_ev_excl`），非空来自 `SORead.RecOK`（`ic_ev_nonempty`）。**写方**：一条运行的各组首尾相接（`respspan_zero`、`respspan_chain`，经 `HFMulti.gtexts_unique`），据此造出带 `chained` 的组数据（`gs_build`），`HSProjJoin.ig_of` 的区间因此也是 `RHccI.Seq`（`ig_of_excl`、`ig_of_nonempty`、`ig_of_within`、`chunks_positive`），且表里只有请求级实例、标号都在已完成的范围内（`ig_no_none`、`ig_tags`）。**连接一级**：在与 HS463 相同的执行条件下，存在一个观察，写方表来自服务器自己的组、读方表来自客户端自己的读取事件、两者在每个实例上相等，`RHccI.ObsWF`、`RHccI.Known`、`RHccI.HCCI` 全部成立，候选判安全（`tables_of_run`、`conn_projection_ev`、`conn_projection_ev_safe`）。**F208 由此闭合**：两表的相等是定理，不是定义。
+
 <!-- entry results-main 1323 -->
 ### HS475：响应视图接到冻结的 HCC v1
 
@@ -915,6 +920,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1475 -->
+- HS485–HS486（HS-V-B，F208 闭合）：读方记录表与写方实例表各自满足 `RHccI.ObsWF`（`ic_ev_seq`、`ic_ev_excl`、`ic_ev_nonempty`、`ig_of_excl`、`ig_of_nonempty`、`ig_tags`、`ig_no_none`），组首尾相接（`respspan_zero`、`respspan_chain`、`gs_build`），连接一级的观察由两侧独立产生并相等，候选判安全（`tables_of_run`、`conn_projection_ev`、`conn_projection_ev_safe`）。
+
 <!-- entry results-proved 1474 -->
 - HS475（HS-V-B）：HCC v1 的响应视图由 HF 自己的数据建出且忠实（`rv_faithful`、`rv_role`、`rv_close_last`），内容边界等于 HF 的分帧判定（`rv_bnd_nobody`、`rv_bnd_close`、`rv_bnd_len`、`rv_interim_nobody`、`interim_no_body`、`interim_not_tunnel`、`rv_full`），方法与请求视图对接（`rv_meth_qv`）；`HFDuplex.SentAs` 给出 `RResp5.rfwdc` 而非 `RResp5.rokc`，差额有模型见证（`sent_rfwdc`、`sent_not_rokc`）。
 
@@ -1213,6 +1221,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2125 -->
+- HS-V-B 第六轮（HS485–HS486）：F208 在连接一级闭合——两侧的表各自良构、各自独立产生，相等由定理给出。
+
 <!-- entry roadmap-done 2124 -->
 - HS-V-B 第五轮（HS475）：响应侧视图接到冻结的 HCC v1，边界取自 HF 自己的分帧判定，并登记「决定好的响应」与「已写出的那一段」之间的差额。
 
@@ -1467,6 +1478,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3502 -->
+- F208 闭合后仍留下的是执行域：`conn_projection_ev` 的前提与 HS463 相同（日志全是 `Took`、服务器无部分读取、无提前响应），另加 `SORead.STRun`、`HFMulti.Framings`、`HFClientConn.reads` 与「客户端归档的请求号不超过最后一个已完成的组」。拒绝与部分读取的投影仍是 OPEN。而且这一结论是在 HS-V-A 的候选（`RHccI.HCCI`，值类型 `Spec.request`）上证的，换到冻结的 HCC v1 上还要装配视图表并消除 `HSHcc1.one_safe` 清单里的其余各项。
 
 <!-- entry limitations-scope 3501 -->
 - 响应视图的内容边界只覆盖 HF 分帧判定的四种结果：`KSwitch`（101 或 CONNECT 的 2xx，连接离开 HTTP/1.1）与 `KFault`（判不出分帧）在 `RResp5.bnd` 里没有对应的值，视图因此不完整；按冻结时的规矩这只给出 `Gap` 的可能，不是 `Viol`。另外，同一区间上「服务器决定好的响应」与「它已写出的那一段」是两个视图（`sent_not_rokc`），装配观察时必须说明取的是哪一个并给出依据，HS475 本身没有做这个选择。
@@ -1843,6 +1857,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7160 -->
+- `theories/HSProjSeq.v`（HS485–HS486）是两侧表良构性的那一层：读方一侧由 `SORead.jlab` 与 `SORead.kstep_cpos` 证出 `ic_ev_seq`，写方一侧由 `respspan_chain` 与 `theories/HSProjJoin.v` 的 `ig_of` 证出 `RHccI.Seq`，最后 `conn_projection_ev` 用 `theories/HSProjConn.v` 的 `proj_align`、`proj_sem` 与本层的两表相等重证 HS463 的结论，不再使用 `HSProjConn.ic_of`。
+
 <!-- entry architecture-relations 7159 -->
 - `theories/HSRview.v`（HS475）把 HF 的响应与 `theories/HCCv1.v` 固定的响应视图接起来：`rv_of` 造 `RResp5.rview`，边界经 `HFOctets.rsp_kind` 与 `Response.no_body`、`Response.tunnel`，方法经 `rv_meth_qv` 接到 `theories/HSQview.v` 的 `qv_of`，差额由 `HFDuplex.SentAs` 一侧的两条结果登记。
 
@@ -1977,6 +1994,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8575 -->
+- 想看 F208 怎样闭合：读 [`hs-v-b-seq-v1.md`](hs-v-b-seq-v1.md) 的第二问，再看 `theories/HSProjSeq.v` 的 `ic_ev_seq`（读方）与 `gs_build`（写方），最后是 `conn_projection_ev`，它的 `ig` 与 `ic` 分别来自两侧自己的数据。
 
 <!-- entry guide-paths 8574 -->
 - 想看响应视图怎样接上 HCC v1：读 [`hs-v-b-rview-v1.md`](hs-v-b-rview-v1.md) 的「这一段差额是什么」，再看 `theories/HSRview.v` 的 `rv_of` 与 `rv_interim_nobody`，最后是 `sent_rfwdc` 与 `sent_not_rokc`。
@@ -2884,6 +2904,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3832 -->
+### `theories/HSProjSeq.v`
+
+`map_snd_ic_ev`、`ic_ev_excl`、`ic_ev_nonempty`、`ic_ev_seq`；`gend_app`、`chained_app`、`gend_ge`、`respspan_zero`、`respspan_chain`、`firstn_s_nth`、`gs_build`；`map_fst_tagged`、`spans_of_le`、`spans_of_pos`、`nonempty_in`、`in_tagged`、`ig_of_within`、`ig_of_excl`、`ig_of_nonempty`、`ig_tags`、`ig_no_none`、`chunks_positive`；`tables_of_run`、`conn_projection_ev`、`conn_projection_ev_safe`。
 
 <!-- entry theorems-lines 3831 -->
 ### `theories/HSRview.v`
