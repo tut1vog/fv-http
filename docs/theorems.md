@@ -3924,6 +3924,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SFOrigin.content_not_origin`、`SFOrigin.cons_origin`、`SFOrigin.close_not_origin` | 内容一致推不出事件来源一致；`ConsHonest` 下可以；回答后关闭的读取有两个来源 | 来源由字节的产生与消费定义；PAIR 执行与 `pi` |
 | `SFAuth.auth_not_gated`、`SFAuth.gated_auth` | 满足有效授权 `AuthSafe` 而违反 R6 的运行；`R3dec_strict` 下 R6 推出 `AuthSafe` | SD-II-D 的运行 `u0`；策略守卫为真 |
 
+## 具体实现验证 IV-X-D3-B1-R：正文晚到后的 nginx 连接复用（IV771–IV800）
+
+见 [`iv-x-d3b1r.md`](iv-x-d3b1r.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxLate.reader_exact`、`NgxLate.reader_same` | 缓冲区中的字节加上读到的字节，等于取走的正文加上剩下的字节；剩下的与分段方式无关 | IV-O418 |
+| `NgxLate.reader_tight` | 正文有一部分是后来读到的时，结束时两个缓冲区都是空的 | IV-O418，读取长度有 C 代码中的上界 |
+| `NgxLate.no_lag` | 正文晚到的执行的终态，也由先读到相同字节的执行到达 | `SpecBodyEnd.copied_ok`（C 合同） |
+| `NgxLateRun.brought`、`NgxLateRun.old_runs` | 每个新执行旁边有一个 `NgxInterim` 的执行，响应、编号、字节与当前对象相同；先前的执行都在内。不保持时间次序 | 对 `Expect` 的检查只看请求字段 |
+| `NgxLateNext.exchange`、`NgxLateNext.exchange_text` | `R_0 ++ D = M ++ R_1`，`D` 是从请求开始到请求结束读到的全部字节，`M` 是请求的完整文本，下一个请求从 `R_1` 开始 | 后者要求连接上是合法请求 |
+| `NgxLateNext.same_next` | 交接时已经取得的完整字节序列相同，下一个请求就得到相同的字节 | 同上 |
+| `HccLate.late_order`、`HccLate.old_grun` | 三方时序中，每个接收方只有发送方已给出的字节；先前的执行都在内 | 无 |
+| `HccLate.late_ngx`、`HccLate.late_partial` | nginx 已读的内容与未完成读取的区间 | 同 `HccFeed.feed_ngx`、`HccFeed.feed_partial` |
+| `HccLate.late_interim`、`HccLate.late_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
+| `HccLateWit.both_wait`、`HccLateWit.both_safe` | 两个请求在同一条后端连接上各自等到 100 才发送正文；同一终态的五种观察都是 `Safe` | 函数模型的运行 |
+| `HccLateWit.both_order` | 对这个客户端的每个执行：HAProxy 有某个正文的字节时，它的输出已经含有对应的 100 | 客户端策略 `Waits2` |
+| `HccLateWit.read_ahead` | 一次读取同时带来正文与下一个请求的 20 个字节，下一个请求从这些字节开始 | 没有读取上界的模型；定长正文在 C 代码中不出现 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。

@@ -1030,6 +1030,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjNone.igspec_tagok` | HS459 的列表何时满足 `IgTagOk` | 覆盖的每个组序号在日志里都是 `Took` |
 | `HSProjNone.lrespi_fails` | 某序号没有实例而有客户端记录时 `RHccI.LRespI` 不成立 | — |
 | `HSProjNone.idle_record_not_hcci` | 同样的观察判 `¬HCCI`（按 SD-II 属 R-III-7 候选误判） | 写方已知、`ObsWF`、`Known`、`IgTagOk`、该序号是 `Idled`、客户端有记录 |
+- IV771–IV800（IV-X-D3-B1-R）：定长请求的正文在头部之后才到达 nginx 时，读完它之后仍可在同一条连接上处理下一个请求，下一个请求恰好从上一个请求的结尾开始。正文读取、消费与剩余字节的关系由程序步骤推出，不是前提（`NgxLate.reader_exact`、`NgxLateNext.exchange`、`NgxLateNext.exchange_text`），已取得的字节序列相同时，分段方式不改变交接结果（`NgxLateNext.same_next`）。先前的响应归属、读取区间与 HCC v1 判定继续适用（`NgxLateRun.brought`、`HccLate.late_observed`）。见证中两个请求在同一条后端连接上各自等到 100 才发送正文（`HccLateWit.both_wait`）。新增源码阅读前提 IV-O418
 ### HS463（整条连接的观察）
 
 | 定理 | 结论 | 条件 |
