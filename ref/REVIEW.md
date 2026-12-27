@@ -1,0 +1,53 @@
+# REF-M1 独立验收记录
+
+## 本轮可复现实验
+
+2026-12-27 在本机回环运行。构建与命令见 [README](README.md)。实现工作与以下黑盒验收分开，外部软件不进入 Rocq 定义或提取路径。
+
+| 客户端 | 服务端 | 本轮结果 |
+| --- | --- | --- |
+| REF | REF | 通过二进制正文、双向 chunked 与 trailer、流水线与顺序复用、HEAD、100、提前 413、CONNECT、101 |
+| Python 3.14.7 http.client | REF | 通过同一 socket 的 GET、分块 POST 回显及缺失 Host 的 400 |
+| curl 8.7.1 | REF | 通过 Expect 上传、复用计数、缺失 Host 的 400 |
+| REF | Python 3.14.7 http.server | 通过同连接 GET、二进制 POST、分块响应及 404 |
+| REF | Node.js 24.23.0 node:http | 通过同连接 GET、POST、100、分块正文、响应 trailer 及 404 |
+
+原始 TCP 测试另覆盖 103 与最终响应的同一归属、FIN 定界、截断、请求错误、关闭后的尾部不再消费、100 后正文错误。流式测试在 stdout 给出前三字节前暂不发送其余字节。互操作成功不证明 HF 忠实于 RFC。
+
+## 独立审查与修复
+
+两名分离上下文的审查代理在实现之后对照原始 RFC，并分别记录了[接收侧](AUDIT-READ.md)和[发送侧](AUDIT-SEND.md)的初审、分类及复验。实现者据 HF 定义处理反馈，原始审查文档独立保存。这里的独立性是任务与上下文隔离，未取得外部人员签字。先前的失败记录用于追溯，以各报告后续复验为准。
+
+- 原怀疑 100 之后无法回应正文错误。HF 已有 W_early，现由 `after_continue` 给出构造。Bodying 使用最终正文的存在性见证，由 `earlier_head` 与 `push_with` 支持，无需实现预知未来。
+- 接收侧 READ-04、05 涉及 HFClientRead.MayKeep、Spec.ReqBody 与 HFServerRead.Passed。独立审查者当时新增 HFEndpointRead 作为保守扩展。SinglePoll 禁止疑似异常响应后继续复用，EndpointServe 约束 CONNECT 风险输入。`connect_boundary` 证明放行时与普通分帧的边界一致。原通用关系仍然较宽，使用这些关系的其他程序不能自动获得此保证。HF 最终验收后，这两项已由 `HFH1DuplexPolicy`、`HFIngressDecision` 覆盖，REF-F01 改用这些定义并删除了 HFEndpointRead。CONNECT 只接受单一规范零值原是该扩展的选择，现已放宽为任何写法的零。
+- 发送侧修正了 GET 表示与 101 后履约、405 的 Allow、直连目标、415 的编码判据和提前拒收说明。测试和证明包含独立复验的反例。显式分块请求在预知长度时保留 Must 级别，选择依据和局限见 README。
+
+## 验收口径
+
+首个里程碑仅包括明文 HTTP/1.1 的双端研究实现。判据与证明入口见 [README](README.md)。核查对象为提取核心的有限运行、支持域进展和具体验收场景。独立审查未发现该限定域内剩余的关键阻断项。没有验证多条响应被运行时合并或跳过、系统调用的精化、完整 EPath 时序、未支持编码的解码、代理或其他版本。若扩大协议域、改变提取映射或允许绕过 guarded_poll 和 connection_close，须重新验收。
+
+## 复查索引
+
+| 标准 | 证据 |
+| --- | --- |
+| S1 | 以 HF 既有定义、可计算函数和证明为实现依据。原始条文的比对记录由独立代理撰写。 |
+| S2 | `ref/build.sh` 提取 OCaml 程序，`ref/main.ml` 驱动真实 TCP。 |
+| S3 | `reference_sound`、`online_sound`、`server_execution`、`rendered_checked`、`poll_checked`。消息和执行对应关系及可信边界见 README。 |
+| S4 | `post_round`、`post_joint`、`chunk_round`、`paced_pipeline`、`safe_expect_transfer`、`safe_early_transfer`、`safe_switch`。 |
+| S5 | 双端构造与解析、字段和定界、分块与 trailer、复用和归属、1xx 和提前响应、错误关闭、切换与前缀交付。各项的证明入口见 README，真实字节场景见 `test.py`。 |
+| S6 | 上表五组回环实验，外部参与者不在构建依赖中。 |
+| S7 | 两份独立审查记录、RefEndpoint、RefIngress 和反例回归。 |
+
+## REF-VI 至 REF-IX 集成复验
+
+2026-12-27，分支 `ref/http11`。统一可执行文件的本机 SHA-256 为 `8d27cac5a051a384081e99b4efc909ebd714adf0614cd96af6a84830019062eb`。该摘要标识本机这次构建，未要求其他工具链逐位相同。Rocq 内核复查 35 个 REF 模块和依赖。43 条关键定理的 `Print Assumptions` 均无额外公理。复查清单见 [Assumptions.v](Assumptions.v)。
+
+| 测试 | 本次结果 |
+| --- | --- |
+| Python http.client、curl → REF Proxy → REF Server | 通过。定长、分块、二进制、Via、复用、绝对形式目标 |
+| REF Client → REF Proxy → REF Server 和本地原始字节对端 | 通过。流水线、1.0 关闭、417、循环拒绝、错误上游、逐跳字段移除、103 与最终响应 |
+| REF HTTP/2 双端、Node.js HTTP/2 双向交叉 | 通过。并发 GET、HEAD、POST、不同流正文、明文服务拒绝 https 目标。后一测试会打印一次预期的超域拒绝 |
+| REF HTTP/3 双端 | 通过。真实 QUIC/TLS、IP 证书、三条并发流、4097 字节正文、错误 authority 拒绝。未用独立 HTTP/3 软件交叉验证 |
+| 单消息转换 | 通过。六个有向版本组合下的请求和响应、正文回读、截断拒绝、空主机名拒绝 |
+
+各阶段范围、依赖及命令见 [MULTIPROTOCOL.md](MULTIPROTOCOL.md)。[独立对照审查](AUDIT-MUX.md) 的静态复核和上述动态检查分开执行。复核后还增加了 `scoped_progress`、证书 IP SAN 校验以及 `proxy_series`。
