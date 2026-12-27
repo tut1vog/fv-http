@@ -14,7 +14,9 @@
     there is a domain, [Dom], and it is a real restriction:
     - every field name is of letters, digits and "-", and none is
       Connection, Upgrade or TE ([dom_name]);
-    - HF can make the target's identity ([SNTarget.IdentT]).
+    - HF can make the target's identity ([SNTarget.IdentT]): origin-form,
+      which is what the first claim is for, and absolute-form; not "*"
+      ([star_out]), authority-form, CONNECT.
     It is asked of the client's requests only; for what HAProxy writes it is
     proved ([sent_names]).
 
@@ -55,6 +57,15 @@ Definition dom_name (n : bytes) : bool := NgxHF.kept_name n && negb (SNField.mem
 Record Dom (cx : HFTargetUri.inbound) (q : request) : Prop := mkDom {
   dm_names : forallb (fun f : field => dom_name (fst f)) (req_fields q) = true;
   dm_target : SNTarget.IdentT cx (fview_of q) }.
+
+(** The asterisk form has no identity in HCC v1, so it is outside [Dom],
+    whatever the method.  The results of IV-X-A to IV-X-C2 that do not use
+    HCC v1 keep it. *)
+Lemma star_out cx q : req_target q = [x2a] -> ~ Dom cx q.
+Proof.
+  intros E [_ I]. unfold SNTarget.IdentT, SNTarget.tclass_of, SNTarget.supported, fview_of, HFTargetUri.form_of in I. rewrite E in I.
+  destruct (req_method q) as [|b1 l]; [vm_compute in I; discriminate I|]. revert I. destruct (bytes_eqb (b1 :: l) s_CONNECT); cbn; discriminate.
+Qed.
 
 Lemma alnum_us n : NgxHF.kept_name n = true -> has_us n = false.
 Proof.

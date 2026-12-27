@@ -89,6 +89,19 @@ Proof using G Sq LW.
   - intros (Ee & El). rewrite <- LW in El. pose proof (seq_nth pl _ _ s Sq E El) as Ei. rewrite Ei in F. rewrite (En r F), Eb in Ee. exact Ee.
 Qed.
 
+(** If the last response does not show what it announces, the end decision
+    is not known.  [ends_after] is then [false], but nothing rests on it:
+    either value will do. *)
+Theorem end_free rend : Last_only -> (forall r, nth_error W (length W - 1) = Some r -> mC r = None) -> EndWF mC o (fst p) rend.
+Proof using G Sq LW.
+  clear Co LR. intros Lo No s a r b I Iv Eb. destruct (in_views _ _ _ _ Iv) as (i & E & F). assert (Li : i < length W) by (apply nth_error_Some; congruence).
+  assert (Np : pl <> []) by (intros ->; destruct i; discriminate E).
+  assert (La : last_resp o = Some s <-> nth_error pl (length pl - 1) = Some s) by (unfold last_resp; rewrite G; exact (last_made pl Np s)). rewrite La.
+  split.
+  - intros ->. pose proof (Lo i r F Eb) as Lt. assert (Ei : i = length W - 1) by lia. rewrite Ei in F. pose proof (No r F). congruence.
+  - intros (_ & El). rewrite <- LW in El. pose proof (seq_nth pl _ _ s Sq E El) as Ei. rewrite Ei in F. pose proof (No r F). congruence.
+Qed.
+
 (** And the condition is needed: without it no end decision will do. *)
 Theorem end_needs rend : EndWF mC o (fst p) rend -> Last_only.
 Proof using G Sq LW.

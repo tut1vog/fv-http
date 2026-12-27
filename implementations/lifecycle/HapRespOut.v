@@ -163,10 +163,12 @@ Section READ.
 Variables (ka : bool) (m why : bytes) (r : resp).
 Hypotheses (O : Out_ok r) (W : reason_ok why = true) (F : Fits_m m r) (Nc : bytes_eqb m s_CONNECT = false).
 (** By the strict reader, with the fields as written; and by any profile. *)
-Theorem put_client eof x : exists c, Response.Resp rstrict eof m (hap_text ka why r ++ x) (mkResponse (1, 1) (rp_code r) (put_reason (rp_code r) why) (put_fields ka r) (rp_body r) []) x c.
+Theorem put_client_at eof x : Response.Resp rstrict eof m (hap_text ka why r ++ x) (mkResponse (1, 1) (rp_code r) (put_reason (rp_code r) why) (put_fields ka r) (rp_body r) []) x (if persistent 1 (put_fields ka r) then CKeep else CClose).
 Proof.
-  destruct (oo_code _ O) as (Hc & _). apply text_resp; [exact Hc|exact (put_reason_ok _ _ W)|exact (put_field_ok ka r O)|exact (put_no_te ka r)|apply no_tunnel; [lia|exact Nc]|exact (put_frame ka m r O F)].
+  destruct (oo_code _ O) as (Hc & _). apply text_resp_at; [exact Hc|exact (put_reason_ok _ _ W)|exact (put_field_ok ka r O)|exact (put_no_te ka r)|apply no_tunnel; [lia|exact Nc]|exact (put_frame ka m r O F)].
 Qed.
+Theorem put_client eof x : exists c, Response.Resp rstrict eof m (hap_text ka why r ++ x) (mkResponse (1, 1) (rp_code r) (put_reason (rp_code r) why) (put_fields ka r) (rp_body r) []) x c.
+Proof. eexists. apply put_client_at. Qed.
 Theorem put_status rp eof x : exists v c, spec_resp rp eof m (hap_text ka why r ++ x) = RAccept v x c /\ rsp_status v = rp_code r /\ rsp_reason v = put_reason (rp_code r) why /\ rsp_body v = rp_body r.
 Proof.
   destruct (oo_code _ O) as (Hc & _). apply text_client; [exact Hc|exact (put_reason_ok _ _ W)|exact (put_field_ok ka r O)|exact (put_no_te ka r)|apply no_tunnel; [lia|exact Nc]|exact (put_frame ka m r O F)].

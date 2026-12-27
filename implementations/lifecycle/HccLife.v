@@ -18,6 +18,8 @@
       model does not look into them;
     - [CliView]: the client, by [Response.spec_resp] on the octets it
       received, for the method of its own request with that number.
+    - [client_goes], [client_stops]: a client that goes on only after a
+      response which does not announce the end ([cl_run]) reads these.
     That they agree is proved, not put in: [agree_up], [agree_client],
     [relay_views] (IV617 to IV619).
 
@@ -83,6 +85,40 @@ Proof.
   assert (E : field_values s_connection (rp_fields (value_of m r)) = []).
   { cbn [value_of rp_fields]. unfold kept_fields. rewrite !field_values_app, (plain_values _ _ ltac:(right; right; reflexivity) Pr), (plain_values _ _ ltac:(right; right; reflexivity) Mi), (plain_values _ _ ltac:(right; right; reflexivity) Po). reflexivity. }
   rewrite E. destruct ka; reflexivity.
+Qed.
+
+(** ** A client that stops (IV-F155)
+
+    [NgxToClient.cl_places] reads one response after the other whatever they
+    say.  This client goes on only if the parse of the response before says
+    that the connection does ([Response.CKeep], RFC 9112 9.3). *)
+Definition CanContinue (c : conn) : bool := match c with CKeep => true | _ => false end.
+Fixpoint cl_run (eof : bool) (w : bytes) (ms : list bytes) (pos : nat) : list (nat * nat) :=
+  match ms with
+  | [] => []
+  | m :: ms' => match spec_resp rstrict eof m (skipn pos w) with RAccept _ rest c => let q := length w - length rest in (pos, q) :: (if CanContinue c then cl_run eof w ms' q else []) | _ => [] end
+  end.
+Lemma cl_run_all eof w ms : forall a (ok : nat -> Prop), length (cl_places rstrict eof w ms a) = length ms ->
+  (forall i m p, nth_error ms i = Some m -> nth_error (cl_places rstrict eof w ms a) i = Some p -> exists v rest c, spec_resp rstrict eof m (skipn (fst p) w) = RAccept v rest c /\ (CanContinue c = true <-> ok i)) ->
+  (cl_run eof w ms a = cl_places rstrict eof w ms a <-> forall i, S i < length ms -> ok i).
+Proof.
+  induction ms as [|m ms IH]; intros a ok L F; [split; [intros _ i Li; cbn in Li; lia|reflexivity]|]. cbn [cl_run cl_places] in *. destruct (spec_resp rstrict eof m (skipn a w)) as [v rest c| |] eqn:E; try discriminate L. cbn zeta in *. set (q := length w - length rest) in *.
+  destruct (F 0 m (a, q) eq_refl eq_refl) as (v' & rest' & c' & E' & Ok). cbn [fst] in E'. rewrite E in E'. injection E' as <- <- <-. injection L as L. pose proof (IH q (fun i => ok (S i)) L (fun i m' p Em Ep => F (S i) m' p Em Ep)) as I.
+  destruct (CanContinue c) eqn:Cc.
+  - split; [intros X; injection X as X|intros X; f_equal; apply I; intros i Li; apply X; cbn; lia]. intros [|i] Li; [apply Ok; reflexivity|]. apply (proj1 I X). cbn in Li. lia.
+  - destruct ms as [|m1 ms]; [split; [intros _ i Li; cbn in Li; lia|reflexivity]|]. split.
+    + intros X. destruct (cl_places rstrict eof w (m1 :: ms) q); [discriminate L|discriminate X].
+    + intros X. pose proof (proj2 Ok (X 0 ltac:(cbn; lia))). discriminate.
+Qed.
+(** Going on is what the fields say. *)
+Lemma spec_keeps eof m x r rest c : Response.Resp rstrict eof m x r rest c -> c = (if persistent 1 (rsp_fields r) then CKeep else CClose) -> rsp_version r = (1, 1) ->
+  exists r' c', spec_resp rstrict eof m x = RAccept r' rest c' /\ rsp_sim r r' /\ CanContinue c' = persistent 1 (rsp_fields r).
+Proof.
+  intros R Ec Vr. destruct (spec_resp_complete _ _ _ _ _ _ _ R) as (r' & c' & E & Sm). exists r', c'. split; [exact E|]. split; [exact Sm|]. destruct R as [x0 maj minor st rs fs x1 body tr x' c0 c Hh Hmaj Hb Hc]. cbn [rsp_version rsp_fields] in *. injection Vr as -> ->.
+  assert (Lx : length x0 < S (length x0)) by lia. destruct (rhead_exec_complete _ _ _ _ _ _ _ Hh _ Lx) as (fs' & Eh & Hs). destruct (rbody_exec_complete _ _ _ _ _ _ fs' _ _ _ _ _ Hb Hs (S (length x0))) as (tr' & Eb & _); [pose proof (RHead_length _ _ _ _ _ _ _ Hh); lia|].
+  unfold spec_resp, resp_exec in E. rewrite Eh in E. cbn [Exec.res_map negb Nat.eqb] in E. rewrite Eb in E. cbn [Exec.res_map] in E. injection E as _ Ek. pose proof (Client.persistent_sim 1 _ _ Hs) as Ps. rewrite <- Ek. destruct (persistent 1 fs) eqn:Pf; subst c.
+  - destruct c0; try discriminate Hc. cbn [conn_exec]. rewrite <- Ps. reflexivity.
+  - destruct c0; [cbn [conn_exec]; rewrite <- Ps; reflexivity|reflexivity|discriminate Hc].
 Qed.
 
 (** ** Two verdicts on a map of views *)
@@ -262,6 +298,42 @@ Proof.
   destruct (wr_from x) as [(m, r)|] eqn:Ef; [|destruct (Al i x Li Ex Ef)].
   destruct (relayed_read K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t H y z n ds Rz Ey Hd Rn Wi i m w more ltac:(exists x, r; auto) Ew x Ex Lp) as (q & _ & k & _ & Eq & _ & _ & _ & _ & Rd).
   destruct (Rd rstrict false) as (v & cl & E & _). eexists. exists q, false, v, (skipn (snd (wr_at x)) w), cl. auto.
+Qed.
+
+(** *** The client obeys what is announced (IV-F155)
+
+    It reads the first [c] responses, stopping where it is told to, exactly
+    if none of them but the last announced the end.  That is what IV-O404
+    says of the writer; so no response is read after an announced end, and
+    IV-O404 is the only thing asked for. *)
+Lemma put_goes eof i x v : i < c -> nth_error (y_wr y) i = Some x -> wr_from x <> None -> snd (wr_at x) <= length w -> nth_error Wc i = Some v ->
+  exists q r cl, nth_error qs i = Some q /\ spec_resp rstrict eof (req_method q) (skipn (fst (wr_at x)) w) = RAccept r (skipn (snd (wr_at x)) w) cl /\ (CanContinue cl = true <-> rclose v <> Some true).
+Proof.
+  intros Li Ex Nx Lw Ev. destruct Vc as (Lv & Av). pose proof (Av i x v Ex Ev) as Pv. destruct (wr_from x) as [(m, r)|] eqn:Ef; [|destruct (Nx eq_refl)]. destruct (put_view i x m r v Ex Ef Pv) as (q & d & k & ka & Eq & _ & _ & Nc & Ok & -> & At & ->).
+  assert (Sn' : fst (wr_at x) <= snd (wr_at x)) by (eapply wr_span; eassumption).
+  assert (Cut : skipn (fst (wr_at x)) w = hap_text ka (nr_why k) (value_of (req_method q) k) ++ skipn (snd (wr_at x)) w).
+  { rewrite (cut_place w _ Sn' Lw), <- At. f_equal. unfold HapRespOut.at_place. rewrite Ew, skipn_app, firstn_app, length_skipn. replace (snd (wr_at x) - fst (wr_at x) - (length w - fst (wr_at x))) with 0 by lia. cbn [firstn]. rewrite app_nil_r. reflexivity. }
+  pose proof (put_client_at ka (req_method q) (nr_why k) _ (value_out (req_method q) k Ok) (no_why _ Ok) (value_fits (req_method q) k Ok) Nc eof (skipn (snd (wr_at x)) w)) as Rd. rewrite <- Cut in Rd.
+  destruct (spec_keeps _ _ _ _ _ _ Rd eq_refl eq_refl) as (r2 & c2 & E2 & _ & Cc). cbn [rsp_fields] in Cc. rewrite (put_persistent ka _ k Ok) in Cc. exists q, r2, c2. split; [exact Eq|]. split; [exact E2|]. rewrite Cc. cbn. destruct ka; cbn; split; congruence.
+Qed.
+Theorem client_goes eof : c <= length (y_wr y) -> (forall i x, i < c -> nth_error (y_wr y) i = Some x -> wr_from x <> None) ->
+  (cl_run eof w (map req_method (firstn c qs)) 0 = firstn c cpl <-> forall i v, S i < c -> nth_error Wc i = Some v -> rclose v <> Some true).
+Proof.
+  intros Lc Al. assert (Aw : forall i x, i < c -> nth_error (y_wr y) i = Some x -> wr_from x <> None /\ snd (wr_at x) <= length w).
+  { intros i x Li Ex. split; [exact (Al i x Li Ex)|]. apply (Ar i). rewrite nth_error_firstn. apply Nat.ltb_lt in Li. rewrite Li. exact (map_nth_error wr_at _ _ Ex). }
+  pose proof (client_places K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t H y z n ds Rz Ey Hd Rn Wi rstrict eof c w more Ew Lc Aw) as Cp.
+  assert (Lq : length (map req_method (firstn c qs)) = c) by (rewrite length_map, firstn_length_le; [reflexivity|pose proof wr_le; lia]).
+  rewrite <- Cp. rewrite (cl_run_all eof w _ 0 (fun i => forall v, nth_error Wc i = Some v -> rclose v <> Some true)).
+  - rewrite Lq. split; intros X i; [intros v Li; exact (X i Li v)|intros Li v; exact (X i v Li)].
+  - rewrite Cp, Lq, firstn_length_le; [reflexivity|rewrite length_map; exact Lc].
+  - intros i m p Em Ep. rewrite Cp in Ep. assert (Li : i < c) by (rewrite <- Lq; apply nth_error_Some; congruence). rewrite nth_error_firstn in Ep. pose proof (proj2 (Nat.ltb_lt _ _) Li) as Lb. rewrite Lb, nth_error_map in Ep. destruct (nth_error (y_wr y) i) as [x|] eqn:Ex; [|discriminate Ep]. injection Ep as <-.
+    destruct (Aw i x Li Ex) as (Nx & Lx). destruct (nth_error Wc i) as [v|] eqn:Ev; [|apply nth_error_None in Ev; pose proof len_wc as Lw; rewrite length_map in Lw; lia].
+    destruct (put_goes eof i x v Li Ex Nx Lx Ev) as (q & r & cl & Eq & E & G). rewrite nth_error_map, nth_error_firstn, Lb, Eq in Em. injection Em as <-. exists r, (skipn (snd (wr_at x)) w), cl. split; [exact E|]. rewrite G. split; [intros Q v' E'; injection E' as <-; exact Q|intros Q; exact (Q v eq_refl)].
+Qed.
+Corollary client_stops eof : c <= length (y_wr y) -> (forall i x, i < c -> nth_error (y_wr y) i = Some x -> wr_from x <> None) -> Last_only rclose Wc ->
+  ic o = taken_as (cl_run eof w (map req_method (firstn c qs)) 0).
+Proof.
+  intros Lc Al Lo. rewrite ic_cl. f_equal. symmetry. apply (client_goes eof Lc Al). intros i v Li Ev Q. pose proof (Lo i v Ev Q) as X. pose proof len_wc as Lw. rewrite length_map in Lw. lia.
 Qed.
 
 (** *** Begun reads that were observed
