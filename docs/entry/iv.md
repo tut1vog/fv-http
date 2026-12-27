@@ -412,7 +412,7 @@
 | 具体实现验证 IV-X-C2 之二 | HCC v1 的 `Safe` 以 P1 至 P9 为条件，其中 HAProxy 的响应路径、nginx 的响应控制与文本是源码阅读得到的函数模型。宣布关闭的响应是连接上的最后一个是前提 IV-O404，它是良构的必要条件（`HccLife.hcc_needs`）；IV-X-C3 已由两个程序的控制状态推出它。两跳共用目标标识的环境参数是部署前提 IV-O405。请求的字段名限于字母、数字和“-”，不含 Connection、Upgrade、TE；`*` 在域外（`HccView.star_out`）。HAProxy 自己生成的响应没有视图，得到 `Gap`。HCC v1 不包含内容完整性，它的限制 R-V-17、R-V-18 原样继承 | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HEAD 只有字节层的见证（`HccCloseWit.head_or_not`），没有双向执行。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
+| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HAProxy 自己生成的响应写出什么 Connection 字段没有文本层的证明，只有控制状态上的次序。HEAD 的双向执行未完成，只有字节层的回归（`HccCloseWit.head_or_not`）。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
