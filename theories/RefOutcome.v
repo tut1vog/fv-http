@@ -121,7 +121,7 @@ Proof.
 Qed.
 
 Theorem next_action f t e x p ps qs w n : pending (buffer t) x p ps qs ->
-  drive_with f e x p = Push w n -> ending_with f t e x p ps qs w n.
+  drive_with f e x p = Output w n -> ending_with f t e x p ps qs w n.
 Proof.
   intros P D. destruct (push_does _ _ _ _ _ _ D) as [q -> X|q -> E Pr U|q z c r u E Ow cl A|q z c r u -> E Ow A|st E].
   - apply (X_continue _ _ _ _ _ _ _ q ps); [reflexivity|exact X|].

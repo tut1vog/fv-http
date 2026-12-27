@@ -70,7 +70,7 @@ Definition honours q :=
 Definition ref_proto := HFSwitch.mkProto (fun _ => False) (fun _ => False)
   (fun _ => False) honours (fun _ _ => False).
 
-Theorem service_open f e x p w z : drive_with f e x p = Push w (Handoff z) ->
+Theorem service_open f e x p w z : drive_with f e x p = Output w (Handoff z) ->
   exists q r v, server e x = Send (Some q) r v (Switched z) /\
     opening e x = initial_record q /\ HFSwitch.p_honor ref_proto q.
 Proof.

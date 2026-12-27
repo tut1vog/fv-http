@@ -115,7 +115,7 @@ Theorem post_round d b z :
   exists u header w r,
     build_safe (list_byte_of_string "POST") (list_byte_of_string "/")
       (list_byte_of_string "a") b false false false = Some (u,header) /\
-    run_server d EOpen (u ++ z) None = Push w (Again z None) /\
+    run_server d EOpen (u ++ z) None = Output w (Again z None) /\
     OriginDate Should (date_clock d) 200 (rsp_fields r) /\
     let t := guarded_poll (fold_left paced_client [Start u; Sent (length u); Input w] cfresh) in
     let k := fst t in snd t = Some (0,r) /\
@@ -134,7 +134,7 @@ Proof.
 Qed.
 
 Lemma dated_joint d u w :
-  run_server d EOpen u None = Push w (Again [] None) ->
+  run_server d EOpen u None = Output w (Again [] None) ->
   let k := client (client cfresh (Start u)) (Sent (length u)) in
   c_out k = u -> c_all k = [] ->
   Duplex (fold_left paced_client [Start u; Sent (length u); Input w; Poll] cfresh)

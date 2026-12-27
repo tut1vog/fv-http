@@ -48,7 +48,7 @@ let serve fd =
   let rec loop e x pending delivered =
     match run_server (timestamp ()) e x pending with
     | Disconnect -> ()
-    | Push (wire,n) ->
+    | Output (wire,n) ->
         send fd wire;
         (match n with
          | Again (rest,p) -> loop e rest p (if p = None then 0 else delivered)
@@ -164,35 +164,31 @@ let h2_client host port m path count =
     connect fd (ADDR_INET ((gethostbyname host).h_addr_list.(0),port));
     multiplex fd client)
 
-(* Length-delimited octets on local pipes only. No QUIC framing here. *)
-let get_blob n = octets (really_input_string Stdlib.stdin (int_of_string n))
-let put_blob tag b =
-  let s = string b in Printf.printf "%s %d\n%s%!" tag (String.length s) s
-let h3_worker server authority =
-  let st = ref ref3_empty in
-  let command cmd =
-    match String.split_on_char ' ' cmd with
-    | ["control"] -> put_blob "wire" ref3_control
-    | ["check";n] -> put_blob (if ref3_control_ok (get_blob n) then "ok" else "reject") []
-    | ["request";m;an;bn] when not server && (m="GET" || m="POST") ->
-        let a = get_blob an in
-        put_blob "wire" (unwrap (ref3_request (m="POST") a (get_blob bn)))
-    | ["step";id;fin;n] ->
-        let sid = Big.of_string id in
-        if Big.sign sid < 0 then failwith "negative stream";
-        let next,act = scoped_step server (octets authority) !st sid (get_blob n) (fin="1") in
-        st := next;
-        (match act with
-        | H3Wait -> put_blob "wait" []
-        | H3Write w -> put_blob "write" w
-        | H3Done b -> put_blob "done" b
-        | H3Reject -> put_blob "reject" [])
-    | _ -> failwith "bad QUIC adapter command"
-  in
-  let rec loop () = match input_line Stdlib.stdin with
-    | line -> command line; loop ()
+(* One QUIC connection. Events come on standard input and the controller's
+   actions go to standard output, as length-delimited octets on local
+   pipes. The other end of the pipes, quic.py, carries the actions out. *)
+let h3_worker server authority jobs =
+  let blob n = octets (really_input_string Stdlib.stdin (int_of_string n)) in
+  let rec job n = if n = 0 then [] else
+    match String.split_on_char ' ' (input_line Stdlib.stdin) with
+    | ["job";("GET"|"POST" as m);n'] -> let b = blob n' in (m="POST",b) :: job (n-1)
+    | _ -> failwith "bad job" in
+  let put tag b = let s = string b in Printf.printf "%s %d\n%s" tag (String.length s) s in
+  let show = function
+    | H3Send (id,b,fin) -> put (Printf.sprintf "send %s %d" (Big.to_string id) (Bool.to_int fin)) b
+    | H3Give bs -> List.iter (put "give") bs
+    | H3Close code -> Printf.printf "close %s\n" (Big.to_string code) in
+  let event line = match String.split_on_char ' ' line with
+    | ["begin";n] -> H3Begin (blob n)
+    | ["came";id;fin;n] -> H3Came { r3_sid = Big.of_string id; r3_data = blob n; r3_fin = (fin="1") }
+    | ["ends"] -> H3Ends
+    | _ -> failwith "bad event" in
+  let rec loop c = match input_line Stdlib.stdin with
+    | line ->
+        let c,actions = conn3_did c (event line) in
+        List.iter show actions; Printf.printf "end\n%!"; loop c
     | exception End_of_file -> ()
-  in loop ()
+  in loop (conn3_open server (octets authority) (job jobs))
 
 let () =
   Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
@@ -213,7 +209,8 @@ let () =
       listen_local (proxy (int_of_string up)) (int_of_string p)
   | [_;"h2-server";p] -> listen_local h2_server (int_of_string p)
   | [_;"h2-client";host;p;m;path;n] -> h2_client host (int_of_string p) m path (int_of_string n)
-  | [_;"quic-worker";("server"|"client" as mode);authority] -> h3_worker (mode="server") authority
+  | [_;"quic-worker";"server";authority] -> h3_worker true authority 0
+  | [_;"quic-worker";"client";authority;n] -> h3_worker false authority (int_of_string n)
   | _::"client"::host::p::m::t::flags ->
       let has s = List.mem s flags in
       let count = List.fold_left (fun n f ->

@@ -9,14 +9,14 @@ Definition timestamp (d : option civil) : renderer :=
 Definition run_server d := drive_with (timestamp d).
 
 Theorem timed_execution d k a e o x p w n : Duplex k a e o (Await x p) ->
-  run_server d e x p = Push w n -> Duplex k a e o (Writing w n).
+  run_server d e x p = Output w n -> Duplex k a e o (Writing w n).
 Proof. intros H D. exact (EmitWith (timestamp d) _ _ _ _ _ _ _ _ H D). Qed.
 Theorem timed_end d e x p : run_server d e x p = Pull -> e = EOpen.
 Proof. intros H. apply (no_wait_after_end e x p). now apply (pull_independent (timestamp d)). Qed.
 Theorem timed_progress d m t h b z e : domain m t h b ->
   let r := echo false (echo_body (fixed m t h b)) in
   run_server d e (ser (fixed m t h b) ++ z) None =
-    Push (dated_wire d r (rser r)) (Again z None) /\
+    Output (dated_wire d r (rser r)) (Again z None) /\
   OriginDate Should (date_clock d) 200 (rsp_fields (dated d r)).
 Proof.
   intros D r. pose proof (ordinary_policy _ _ _ _ D) as A. split.

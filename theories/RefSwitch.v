@@ -89,13 +89,13 @@ Proof.
     exact (wrote_tunnel _ _ _ _ _ W).
 Qed.
 
-Lemma wait_no_handoff f x p w z : wait_with f x p <> Push w (Handoff z).
+Lemma wait_no_handoff f x p w z : wait_with f x p <> Output w (Handoff z).
 Proof.
   unfold wait_with. destruct p; [discriminate|].
   destruct (preview x); [|discriminate]. destruct (early_reply x) as [[ans []]|]; discriminate.
 Qed.
 
-Theorem drive_switch f e x p w z : drive_with f e x p = Push w (Handoff z) ->
+Theorem drive_switch f e x p w z : drive_with f e x p = Output w (Handoff z) ->
   p = None /\ exists u q cl r v, x = u ++ z /\ ReqOctets lenient_req u q cl /\
     reply q cl = (r,v,CTunnel) /\ authorized q r /\ w = wire f r v /\
     HFSwitch.Switched q [message f r] /\
@@ -119,7 +119,7 @@ Proof.
 Qed.
 
 Theorem handoff_boundary f a e x o p w z : tracks a e x o p ->
-  drive_with f e x p = Push w (Handoff z) ->
+  drive_with f e x p = Output w (Handoff z) ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_out s = o ++ w /\
     s_in s = z /\ s_write s = WSwitched /\ SwitchedOn s /\
     forall t, SRun origin s t -> WOver (s_write t) /\ s_log t = s_log s /\ s_said t = s_said s.
@@ -188,7 +188,7 @@ Theorem switch_selected f e x q z cl :
   server_says reader e x = SRead q z cl -> policy q = None ->
   (req_method q = s_CONNECT \/ can_upgrade q = true) ->
   let r := if bytes_eqb (req_method q) s_CONNECT then empty_ok false else upgrade in
-  drive_with f e x None = Push (wire f r (rser r)) (Handoff z).
+  drive_with f e x None = Output (wire f r (rser r)) (Handoff z).
 Proof.
   intros E P U. pose proof (switch_owes_nothing _ P U) as W.
   unfold drive_with,server,dispatch,reply. rewrite E,P.

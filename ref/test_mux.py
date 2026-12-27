@@ -168,8 +168,31 @@ def h3():
     from ipaddress import ip_address
     a = b"127.0.0.1:7777"
     wrong = convert("request", 1, 3, b"GET / HTTP/1.1\r\nHost:a\r\n\r\n")
-    cmd = f"step 0 1 {len(wrong)}\n".encode() + wrong
-    assert subprocess.check_output([EXE, "quic-worker", "server", a], input=cmd) == b"reject 0\n"
+    good = convert("request", 1, 3, b"GET / HTTP/1.1\r\nHost:" + a + b"\r\n\r\n")
+    begin, control = b"begin 2\nh3", b"\x00\x04\x00"
+    def came(sid, data, fin=1):
+        return b"came %d %d %d\n" % (sid, fin, len(data)) + data
+    hello = b"send 3 0 3\n" + control + b"end\n"
+    def server(*events):
+        out = subprocess.check_output([EXE, "quic-worker", "server", a], input=b"".join(events))
+        assert out.startswith(hello) or events[0] != begin
+        return out.removeprefix(hello)
+    reject, quiet = b"close 257\nend\n", b"end\n"
+    answer = server(begin, came(2, control, 0), came(0, good))
+    assert answer.startswith(quiet + b"send 0 1 ") and answer.endswith(b"REF" + quiet), answer
+    # However the octets are cut, and with the request before the control stream.
+    assert server(begin, came(0, good[:5], 0), came(0, good[5:]), came(2, control[:1], 0), came(2, control[1:], 0)) == quiet*2 + answer
+    for bad in [(came(2, control, 0), came(0, wrong)),          # another authority
+                (came(2, control, 0), came(0, good[:-1])),      # cut short
+                (came(2, control, 0), came(0, good), came(0, b"x")),  # after FIN
+                (came(2, control, 0), came(1, good)),           # a server's stream
+                (came(2, control, 0), came(2, b"", 1)),         # the control stream ends
+                (came(2, control, 0), came(2, control[1:], 0)), # second SETTINGS
+                (came(2, b"\x00\x07\x01\x00", 0),),              # no SETTINGS first
+                (came(0, good), b"ends\n")]:
+        assert server(begin, *bad).endswith(reject), bad
+        assert server(begin, *bad, came(0, good)).endswith(reject + quiet), bad
+    assert server(b"begin 2\nh2") == reject
     with tempfile.TemporaryDirectory() as tmp:
         key, cert = Path(tmp)/"key.pem", Path(tmp)/"cert.pem"
         k = ec.generate_private_key(ec.SECP256R1())

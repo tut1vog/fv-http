@@ -306,7 +306,7 @@ Definition last_ok d e x w (a : option (request * response)) :=
 
 Theorem server_last d evs e x p w xs ws t ps qs s ss rs : Run clocked evs e x p ->
   server_conforms evs e x p xs ws t ps qs s ss rs ->
-  drive_with (timestamp d) e x p = Push w Last ->
+  drive_with (timestamp d) e x p = Output w Last ->
   ending_with (timestamp d) t e x p ps qs w Last /\
   exists a, last_ok d e x w a /\ server_lifetime Should (life rs ++ last_events a).
 Proof.
@@ -330,7 +330,7 @@ Qed.
     for its form, the log still holds complete requests only; if one is,
     [refused_path] applies. *)
 Theorem last_path d evs e x p w n : Run clocked evs e x p ->
-  drive_with (timestamp d) e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
+  drive_with (timestamp d) e x p = Output w n -> (n = Last \/ exists z, n = Handoff z) ->
   (forall st, server_says reader e x <> SRefuse (Some st)) ->
   exists s ss, RfcRefusalPath origin (s :: ss) /\ s_all s = got evs /\ s_out s = put evs ++ w /\
     represents e n s.

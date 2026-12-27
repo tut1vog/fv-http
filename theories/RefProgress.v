@@ -34,7 +34,7 @@ Proof.
 Qed.
 
 Lemma ordinary_drive q z : ordinary q ->
-    drive EOpen (ser q ++ z) None = Push (rser (result q)) (Again z None).
+    drive EOpen (ser q ++ z) None = Output (rser (result q)) (Again z None).
 Proof.
   intros (m & t & h & b & -> & D & _). now apply pipeline_progress.
 Qed.
@@ -60,7 +60,7 @@ Qed.
 
 Lemma request_front q x y z : ordinary q -> x ++ y = ser q ++ z ->
     (drive EOpen x None = Pull /\ y <> []) \/
-    exists rest, drive EOpen x None = Push (rser (result q)) (Again rest None) /\
+    exists rest, drive EOpen x None = Output (rser (result q)) (Again rest None) /\
       rest ++ y = z.
 Proof.
   intros D E. pose proof (ordinary_read q z D) as A. rewrite <- E in A.
@@ -99,7 +99,7 @@ Fixpoint serve_batch (budget : nat) (x : bytes) (pieces : list bytes) : option b
   | S n =>
     match drive EOpen x None with
     | Pull => match pieces with [] => None | p :: ps => serve_batch n (x ++ p) ps end
-    | Push w (Again z None) => option_map (app w) (serve_batch n z pieces)
+    | Output w (Again z None) => option_map (app w) (serve_batch n z pieces)
     | _ => None
     end
   end.

@@ -86,7 +86,7 @@ Qed.
 Definition chunk_wire_out d b := dated_wire d (chunk_message false b) (chunk_text false b).
 Theorem chunk_server d b z : b <> [] ->
   run_server d EOpen (chunk_input b ++ z) None =
-  Push (chunk_wire_out d b) (Again z None).
+  Output (chunk_wire_out d b) (Again z None).
 Proof.
   intros H. unfold run_server,drive_with,server,server_says. rewrite chunk_read.
   unfold dispatch,reply. assert (A : policy (chunk_request b) = None) by reflexivity.
@@ -112,7 +112,7 @@ Theorem chunk_round d b z : b <> [] ->
   exists u n w r c,
     build_safe (B "POST") (B "/chunk") (B "a") b true false false = Some (u,n) /\
     check_q u = Some (chunk_request b) /\
-    run_server d EOpen (u ++ z) None = Push w (Again z None) /\
+    run_server d EOpen (u ++ z) None = Output w (Again z None) /\
     client_says RoleUA EOpen (B "POST") w = CRead r [] c /\
     rsp_status r = 200 /\ rsp_body r = b /\ rsp_trailers r = trailers.
 Proof.

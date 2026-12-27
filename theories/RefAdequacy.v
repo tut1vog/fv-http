@@ -72,7 +72,7 @@ Qed.
 
 Theorem pipeline_progress m t h b z e : domain m t h b ->
   drive e (ser (fixed m t h b) ++ z) None =
-    Push (rser (echo false (echo_body (fixed m t h b)))) (Again z None).
+    Output (rser (echo false (echo_body (fixed m t h b)))) (Again z None).
 Proof.
   intros D. pose proof (ordinary_policy _ _ _ _ D) as A. destruct D as (O & C & H & T & _).
   unfold drive,server,server_says. rewrite (persistent_read _ _ O C eq_refl).
@@ -176,7 +176,7 @@ Qed.
 Theorem exchange_progress m t h b z : domain m t h b ->
   exists u header w,
     build m t h b false false false = Some (u,header) /\
-    drive EOpen (u ++ z) None = Push w (Again z None) /\
+    drive EOpen (u ++ z) None = Output w (Again z None) /\
     let k := fold_left client [Start u; Sent (length u); Input w; Poll] cfresh in
     c_out k = u /\ c_got k = [(0,echo false (echo_body (fixed m t h b)))] /\
     c_wait k = [] /\ ready k = true.

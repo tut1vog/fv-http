@@ -29,7 +29,7 @@ Definition in_flight k a e o w n :=
   | _ => pending k a e o w n
   end.
 
-Lemma stage_with f k a e x o p w n : reading k a e x o p -> drive_with f e x p = Push w n ->
+Lemma stage_with f k a e x o p w n : reading k a e x o p -> drive_with f e x p = Output w n ->
   in_flight k a e o w n.
 Proof.
   intros H D. pose proof (push_with _ f _ _ _ _ _ _ _ H D) as P.
@@ -40,7 +40,7 @@ Proof.
   destruct P as [A B]. split; [exact A|]. intros q Q. apply L,B,Q.
 Qed.
 
-Lemma stage k a e x o p w n : reading k a e x o p -> drive e x p = Push w n ->
+Lemma stage k a e x o p w n : reading k a e x o p -> drive e x p = Output w n ->
   in_flight k a e o w n.
 Proof. exact (stage_with original _ _ _ _ _ _ _ _). Qed.
 
@@ -179,9 +179,9 @@ Inductive Duplex : cconn -> bytes -> ending -> bytes -> phase -> Prop :=
     Duplex k (a ++ y) EOpen o (Await (x ++ y) p)
 | EndIn k a o x p e : Duplex k a EOpen o (Await x p) -> drive EOpen x p = Pull ->
     (e = EFin -> c_mode k = MClosed /\ a = c_out k) -> Duplex k a e o (Await x p)
-| Emit k a e o x p w n : Duplex k a e o (Await x p) -> drive e x p = Push w n ->
+| Emit k a e o x p w n : Duplex k a e o (Await x p) -> drive e x p = Output w n ->
     Duplex k a e o (Writing w n)
-| EmitWith f k a e o x p w n : Duplex k a e o (Await x p) -> drive_with f e x p = Push w n ->
+| EmitWith f k a e o x p w n : Duplex k a e o (Await x p) -> drive_with f e x p = Output w n ->
     Duplex k a e o (Writing w n)
 | BytesOut k a e o v u n : Duplex k a e o (Writing (v ++ u) n) ->
     Duplex k a e (o ++ v) (Writing u n)

@@ -369,7 +369,7 @@ Inductive does f e x p : bytes -> cont -> Prop :=
 Lemma hundred_same f : wire f interim100 (rser interim100) = rser interim100.
 Proof. exact (proj2 (same_information f interim100 (rser interim100) ltac:(cbn [interim100 rsp_status]; lia))). Qed.
 
-Theorem push_does f e x p w n : drive_with f e x p = Push w n -> does f e x p w n.
+Theorem push_does f e x p w n : drive_with f e x p = Output w n -> does f e x p w n.
 Proof.
   unfold drive_with, server.
   destruct (server_says reader e x) as [q z c|[st|]| |] eqn:E; try discriminate.
@@ -419,7 +419,7 @@ Inductive Run : list event -> ending -> bytes -> option request -> Prop :=
 | Go : Run [] EOpen [] None
 | Go_read evs x p y : Run evs EOpen x p -> drive EOpen x p = Pull -> Run (evs ++ [Got y]) EOpen (x ++ y) p
 | Go_end evs x p e : Run evs EOpen x p -> drive EOpen x p = Pull -> e <> EOpen -> Run (evs ++ [Eof e]) e x p
-| Go_put f evs e x p w z h : R f -> Run evs e x p -> drive_with f e x p = Push w (Again z h) ->
+| Go_put f evs e x p w z h : R f -> Run evs e x p -> drive_with f e x p = Output w (Again z h) ->
     Run (evs ++ [Put w]) e z h.
 
 Theorem run_running evs e x p : Run evs e x p -> Running (got evs) e x (put evs) p.

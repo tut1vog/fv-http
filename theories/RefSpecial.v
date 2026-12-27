@@ -166,7 +166,7 @@ Qed.
 Theorem early_final h b :
   let q := upload (list_byte_of_string "/early") h b in
   ser_ok q = true -> b <> [] ->
-  drive EOpen (ser (header q)) None = Push (rser early413) Last /\
+  drive EOpen (ser (header q)) None = Output (rser early413) Last /\
   let k := fold_left client (send_header q ++ [Input (rser early413); Poll]) cfresh in
     c_mode k = MClosed /\ c_wait k = [] /\ c_got k = [(0,early413)] /\
     c_out k = ser (header q) /\ c_left k = b.
@@ -201,9 +201,9 @@ Theorem continue_then_echo t h b z :
   ser_ok q = true -> permitted_target q -> b <> [] ->
   bytes_eqb t (list_byte_of_string "/early") = false -> bytes_eqb t (list_byte_of_string "/chunk") = false ->
   drive EOpen (ser (header q)) None =
-    Push (rser interim100) (Again (ser (header q)) (Some (header q))) /\
+    Output (rser interim100) (Again (ser (header q)) (Some (header q))) /\
   drive EOpen (ser (header q) ++ (b ++ z)) (Some (header q)) =
-    Push (rser (echo false b)) (Again z None) /\
+    Output (rser (echo false b)) (Again z None) /\
   let k := fold_left client (continued q) cfresh in
     c_out k = ser q /\ c_got k = [(0,interim100);(0,echo false b)] /\
     c_wait k = [] /\ ready k = true.
@@ -228,8 +228,8 @@ Theorem truncated_request e x p :
   e <> EOpen -> blank x = false ->
   (forall q z c, ~ Req lenient_req x q z c) ->
   exists st, In st [400;501;505] /\
-    drive e x None = Push (rser (bare_answer st)) Last /\
-    drive e x (Some p) = Push (rser (bare_answer st)) Last.
+    drive e x None = Output (rser (bare_answer st)) Last /\
+    drive e x (Some p) = Output (rser (bare_answer st)) Last.
 Proof.
   intros E B N. unfold drive,server.
   pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
@@ -243,7 +243,7 @@ Qed.
 Theorem truncated_upload t h b e p :
   ser_ok (upload t h b) = true -> b <> [] -> e <> EOpen ->
   let x := ser (header (upload t h b)) in
-  drive e x None = Push (rser (bare_answer 400)) Last /\ drive e x (Some p) = Push (rser (bare_answer 400)) Last.
+  drive e x None = Output (rser (bare_answer 400)) Last /\ drive e x (Some p) = Output (rser (bare_answer 400)) Last.
 Proof.
   intros O N E x. pose proof (before_upload _ _ _ O N) as W. fold x in W.
   assert (D : blank x = false).
@@ -289,7 +289,7 @@ Qed.
 Lemma switch_input c t h z : ser_ok (switch_request c t h) = true ->
   permitted_target (switch_request c t h) ->
   drive EOpen (ser (switch_request c t h) ++ z) None =
-    Push (rser (switch_response c)) (Handoff z).
+    Output (rser (switch_response c)) (Handoff z).
 Proof.
   intros O P. destruct (reads_self reader _ O z) as (cl & A).
   unfold drive,server,server_says. rewrite A.
@@ -318,7 +318,7 @@ Qed.
 Theorem switch_progress c t h z y :
   let q := switch_request c t h in let r := switch_response c in
   ser_ok q = true -> permitted_target q ->
-  drive EOpen (ser q ++ z) None = Push (rser r) (Handoff z) /\
+  drive EOpen (ser q ++ z) None = Output (rser r) (Handoff z) /\
   let k := fold_left paced_client
     [Start (ser q); Sent (length (ser q)); Input (rser r ++ y); Poll] cfresh in
   c_mode k = MSwitched /\ c_in k = y /\ c_wait k = [] /\ c_got k = [(0,r)].
@@ -391,9 +391,9 @@ Theorem safe_expect_transfer b z : b <> [] ->
   build_safe (list_byte_of_string "POST") (list_byte_of_string "/") (list_byte_of_string "a") b false true false =
     Some (ser q,length (ser (header q))) /\
   drive EOpen (ser (header q)) None =
-    Push (rser interim100) (Again (ser (header q)) (Some (header q))) /\
+    Output (rser interim100) (Again (ser (header q)) (Some (header q))) /\
   drive EOpen (ser (header q) ++ (b ++ z)) (Some (header q)) =
-    Push (rser (echo false b)) (Again z None) /\
+    Output (rser (echo false b)) (Again z None) /\
   let k := fold_left paced_client (continued q) cfresh in
     c_out k = ser q /\ c_got k = [(0,interim100);(0,echo false b)] /\
     c_wait k = [] /\ ready k = true.
@@ -408,7 +408,7 @@ Theorem safe_early_transfer b : b <> [] ->
   let q := upload (list_byte_of_string "/early") (list_byte_of_string "a") b in
   build_safe (list_byte_of_string "POST") (list_byte_of_string "/early") (list_byte_of_string "a") b false true false =
     Some (ser q,length (ser (header q))) /\
-  drive EOpen (ser (header q)) None = Push (rser early413) Last /\
+  drive EOpen (ser (header q)) None = Output (rser early413) Last /\
   let k := fold_left paced_client (send_header q ++ [Input (rser early413); Poll]) cfresh in
     c_mode k = MClosed /\ c_wait k = [] /\ c_got k = [(0,early413)] /\
     c_out k = ser (header q) /\ c_left k = b.
@@ -425,7 +425,7 @@ Definition switch_build c :=
 Theorem safe_switch c z y :
   let q := switch_request c (list_byte_of_string "/") (list_byte_of_string "a") in let r := switch_response c in
   switch_build c = Some (ser q,length (ser (header q))) /\
-  drive EOpen (ser q ++ z) None = Push (rser r) (Handoff z) /\
+  drive EOpen (ser q ++ z) None = Output (rser r) (Handoff z) /\
   let k := fold_left paced_client
     [Start (ser q); Sent (length (ser q)); Input (rser r ++ y); Poll] cfresh in
   c_mode k = MSwitched /\ c_in k = y /\ c_wait k = [] /\ c_got k = [(0,r)].

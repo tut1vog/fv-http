@@ -7,24 +7,24 @@ Import ListNotations.
 
 Definition origin := mkScfg false true no_limits Should (fun _ => False).
 Inductive cont := Again (x : bytes) (p : option request) | Last | Handoff (z : bytes).
-Inductive action := Pull | Push (w : bytes) (n : cont) | Disconnect.
+Inductive action := Pull | Output (w : bytes) (n : cont) | Disconnect.
 Definition wait_with f x (p : option request) :=
   match p with
   | Some _ => Pull
   | None =>
     match preview x, early_reply x with
-    | Some q, Some (r,true) => Push (wire f r (rser r)) Last
+    | Some q, Some (r,true) => Output (wire f r (rser r)) Last
     | Some q, Some (r,false) =>
-        Push (wire f r (rser r)) (Again x (Some q))
+        Output (wire f r (rser r)) (Again x (Some q))
     | _, _ => Pull
     end
   end.
 Definition on_wait := Eval cbv beta delta [wait_with] in wait_with original.
 Definition route p w n :=
   match n with
-  | Next z => Push w (Again z None)
-  | Stop => Push w Last
-  | Switched z => match p : option request with None => Push w (Handoff z) | _ => Disconnect end
+  | Next z => Output w (Again z None)
+  | Stop => Output w Last
+  | Switched z => match p : option request with None => Output w (Handoff z) | _ => Disconnect end
   | _ => Disconnect
   end.
 (** An expectation is answered even when the content turns out to be
@@ -36,12 +36,12 @@ Definition owes_100 q (p : option request) :=
   | None => expects_continue q && negb (connect_payload q) && (1 <=? snd (req_version q)) &&
       HFIngressDecisionRun.indicates (req_fields q) && is_nil_list (req_body q)
   end.
-Definition hundred_with f x q := Push (wire f interim100 (rser interim100)) (Again x (Some q)).
+Definition hundred_with f x q := Output (wire f interim100 (rser interim100)) (Again x (Some q)).
 Definition drive_with f e x p :=
   match server e x with
   | Finish => Disconnect
   | ReadMore => wait_with f x p
-  | Send None r w _ => Push (wire f r w) Last
+  | Send None r w _ => Output (wire f r w) Last
   | Send (Some q) r w n => if owes_100 q p then hundred_with f x q else route p (wire f r w) n
   end.
 
@@ -49,7 +49,7 @@ Definition drive e x p :=
   match server e x with
   | Finish => Disconnect
   | ReadMore => on_wait x p
-  | Send None _ w _ => Push w Last
+  | Send None _ w _ => Output w Last
   | Send (Some q) _ w n => if owes_100 q p then hundred_with original x q else route p w n
   end.
 Lemma unadorned e x p : drive e x p = drive_with original e x p.
@@ -301,7 +301,7 @@ Definition produced_from a e x o w n :=
   | _ => emitted_from a e x o w n
   end.
 
-Theorem push_with f a e x o p w n : tracks_from a e x o p -> drive_with f e x p = Push w n ->
+Theorem push_with f a e x o p w n : tracks_from a e x o p -> drive_with f e x p = Output w n ->
   produced_from a e x o w n.
 Proof.
   intros B. unfold drive_with,server.
@@ -343,7 +343,7 @@ Proof.
       rewrite Z in V. exact (send_early f _ _ _ _ _ _ _ _ _ Q V A).
 Qed.
 
-Theorem push_from a e x o p w n : tracks_from a e x o p -> drive e x p = Push w n ->
+Theorem push_from a e x o p w n : tracks_from a e x o p -> drive e x p = Output w n ->
   produced_from a e x o w n.
 Proof. exact (push_with original _ _ _ _ _ _ _). Qed.
 
@@ -403,9 +403,9 @@ Inductive Running : bytes -> ending -> bytes -> bytes -> option request -> Prop 
     Running (a ++ y) EOpen (x ++ y) o p
 | End a x o p e : Running a EOpen x o p -> drive EOpen x p = Pull ->
     Running a e x o p
-| Flush a e x o p w z h : Running a e x o p -> drive e x p = Push w (Again z h) ->
+| Flush a e x o p w z h : Running a e x o p -> drive e x p = Output w (Again z h) ->
     Running a e z (o ++ w) h
-| FlushWith f a e x o p w z h : Running a e x o p -> drive_with f e x p = Push w (Again z h) ->
+| FlushWith f a e x o p w z h : Running a e x o p -> drive_with f e x p = Output w (Again z h) ->
     Running a e z (o ++ w) h.
 
 Theorem running_sound a e x o p : Running a e x o p -> tracks a e x o p.
@@ -428,7 +428,7 @@ Proof.
   intros R. destruct (logged_execution _ _ _ _ _ R) as (s & S & A & I & E & O & _). exists s. auto.
 Qed.
 Theorem interrupted_with f a e x o p w n v u : Running a e x o p ->
-  drive_with f e x p = Push w n -> w = v ++ u ->
+  drive_with f e x p = Output w n -> w = v ++ u ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_out s = o ++ v /\ s_left s = u.
 Proof.
   intros R E F. pose proof (push_with reached f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
@@ -446,7 +446,7 @@ Proof.
   exists t. split; [eapply srun_trans; eauto|]. auto.
 Qed.
 Theorem terminal_log f a e x o p w n : Running a e x o p ->
-  drive_with f e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
+  drive_with f e x p = Output w n -> (n = Last \/ exists z, n = Handoff z) ->
   (forall st, server_says reader e x <> SRefuse (Some st)) ->
   exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t /\ only_taken (s_log t).
 Proof.
@@ -457,7 +457,7 @@ Proof.
   exists t. do 4 (split; [assumption|]). apply T5. destruct n; auto.
 Qed.
 Theorem terminal_write_with f a e x o p w n : Running a e x o p ->
-  drive_with f e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
+  drive_with f e x p = Output w n -> (n = Last \/ exists z, n = Handoff z) ->
   exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t.
 Proof.
   intros R E N. cut (emitted a e x o w n).

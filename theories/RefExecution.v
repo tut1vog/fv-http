@@ -43,7 +43,7 @@ Inductive Execution : list client_event -> bytes -> ending -> bytes -> phase -> 
     (e = EFin -> let k := fold_left online es cfresh in c_mode k = MClosed /\ a = c_out k) ->
     Execution es a e o (Await x p)
 | Respond es a e o x p d w n : Execution es a e o (Await x p) ->
-    run_server d e x p = Push w n -> Execution es a e o (Writing w n)
+    run_server d e x p = Output w n -> Execution es a e o (Writing w n)
 | Write es a e o v u n : Execution es a e o (Writing (v ++ u) n) ->
     Execution es a e (o ++ v) (Writing u n)
 | Ready es a e o z p : Execution es a e o (Writing [] (Again z p)) ->
