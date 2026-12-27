@@ -1,4 +1,5 @@
 From Stdlib Require Import ZArith Extraction ExtrOcamlBasic ExtrOcamlChar Arith.
+From FvHttp Require Abnf RefMatch.
 From FvHttp Require Import RefDesk RefH3Run RefH2Run RefRelay RefUser RefBridgeWire RefH2 RefH3 RefProxy RefCore RefTimed RefLife RefStream RefOutbound RefTransport RefClient RefServer RSer HFClientConn HFServerConn.
 
 
@@ -34,4 +35,9 @@ Extract Constant Pos.of_succ_nat =>
      if Ref_nat.is_odd x then XI q else XO q in fun n -> pos (Ref_nat.succ n))".
 Extraction Language OCaml.
 Set Warnings "-extraction-default-directory".
+(* RefMatch.quick_ok: quick is Abnf.matchb, in time linear in the word. *)
+Extraction "Ref_match.ml" RefMatch.quick.
+Extract Inductive Abnf.rule => "Ref_match.rule"
+  ["Ref_match.REps" "Ref_match.RRange" "Ref_match.RSeq" "Ref_match.RAlt" "Ref_match.RStar"].
+Extract Constant Abnf.matchb => "Ref_match.quick".
 Extraction "Ref_http.ml" bridge_request_as bridge_response relay_open relay_next relay_did desk_open desk_decide desk_next desk_did desk_shown user_session user_next user_did arriving mux_server mux_client mux_next mux_did mux_shown conn3_open conn3_did.

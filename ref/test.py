@@ -6,6 +6,7 @@ import select
 import socket
 import subprocess
 import sys
+import time
 
 EXE = Path(sys.argv[1]).resolve()
 HOST = "127.0.0.1"
@@ -90,6 +91,10 @@ def policy_test(port):
     check(b"POST / HTTP/1.1\r\nHost:a\r\nTransfer-Encoding:gzip,chunked\r\n\r\n0\r\n\r\n", 501)
     check(b"POST / HTTP/1.1\r\nHost:a\r\nContent-Encoding:gzip\r\n\r\n", 415)
     check(b"POST / HTTP/1.1\r\nHost:a\r\nExpect:other\r\n\r\n", 417)
+    # a long field value takes no more than linear time to check
+    start = time.monotonic()
+    check(b"GET / HTTP/1.1\r\nHost:a\r\nUser-Agent:" + b"a b"*700 + b"\r\n\r\n", 200)
+    assert time.monotonic() - start < 5
     wire = check(b"GET /chunk HTTP/1.0\r\nHost:a\r\n\r\n", 200)
     assert b"transfer-encoding" not in wire.lower()
     assert b"allow:" in check(b"TRACE / HTTP/1.1\r\nHost:a\r\n\r\n", 405).lower()

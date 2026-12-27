@@ -9,6 +9,7 @@
 | Rocq 内核与标准库 | 证明有效。`rocq check` 复查全部 REF 模块及其依赖，`Print Assumptions` 确认没有公理 | 定理不成立 |
 | Rocq 提取器 | 提取的 OCaml 程序与 Rocq 函数同义 | 运行的不是证明过的函数 |
 | [ExtractRef.v](ExtractRef.v) 的映射 | 自然数和整数对应 Zarith 的 `Z.t`，字节对应 `char`，布尔值、列表和选项对应 OCaml 同类 | 算术或字节值出错 |
+| 语法匹配的替换 | 提取时用 `RefMatch.quick` 代替 HF 的 `Abnf.matchb`。`RefMatch.quick_ok` 证明两者对任何规则和字节串相等，需要相信的只是替换语句本身 | 语法判断出错 |
 | [ref_nat.ml](ref_nat.ml) | 手写的自然数分支函数，零和后继分别处理 | 同上 |
 | Zarith 与 GMP | 任意精度算术正确 | 同上 |
 | OCaml 编译器与运行时 | 字节码程序按 OCaml 语义运行。栈溢出时当前连接结束，不会继续输出 | 任意 |
