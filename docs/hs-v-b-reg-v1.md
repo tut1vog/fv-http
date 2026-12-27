@@ -1,0 +1,45 @@
+# HS-V-B：三组回归在 HCC v1 上，接到 HF 自己的执行（HS478–HS480）
+
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFramed HSFree HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1689 -->
+
+`theories/HCCv1Ex.v` 已经有这三组的抽象见证（`n_idle`、`v_hs274`、`g_target`），但那是在手写的观察上。本轮把它们接到 HF 自己的执行上：观察的每个分量都取自运行的数据，判定随之而来。HS-V-B 的任务表到此做完。
+
+## 本轮四问
+
+**1. 本轮从 HF 协议执行本身新增证明了什么？**
+
+**HS478（空闲 408，判安全）**。`idle_hcc1_safe`：在 `HFMultiEx.idle_crosses` 这条运行上——客户端发一个 GET，服务器没读它就答 408（记录是 `Idled`），客户端把这条 408 归档在自己的请求下——HCC v1 判 `Safe`。观察是运行自己的：`iw` 是客户端的请求，`ir` 是空的（服务器一条也没读出来），`ip` 是 `None`，`ig` 的那一条区间是服务器写出的那条响应、不带标号（它不是为任何请求生成的，HS462 与 `HSIdle.idle_forces_none`），`ic` 是客户端为请求 0 记下的那条读取。写方对这条响应的视图不带方法，因为服务器从来没读到过方法——这正是 HCC v1 的 `HCCv1.lfull` 不要求方法、而读方一侧的 `rfullc` 要求的原因。判安全走的是 `RResolve.Resolves0` 的 408 例外分支（`oidle_resolves`、`oidle_strip`、`oidle_hccixr`）。
+
+**HS479（HS274 的运行，判冲突）**。`hs274_hcc1_viol`：在 `HSIdle.lax_crossing_run` 这条运行上——客户端把从 408 自己的正文里读出来的 200 归档在请求 0 下——HCC v1 判 `Viol`。关键是区间：客户端记下的区间落在服务器写出的那条响应的内部，起点在 408 的正文处，与响应自己的区间不同；408 例外要求两者是同一个区间（`Resolves0` 的 `ic o = c ++ [(i, s)]` 与 `ig o = g ++ [(s, None)]` 用的是同一个 `s`），而普通分支要求客户端的记录是写方实例的前缀，写方在请求 0 上没有实例（`ocross_not_hccixr`）。
+
+**HS480（目标身份不可确定，判间隙）**。`idle_gap_views`：目标类别不是 `SNTarget.TIdent` 时，同一条连接的判定是 `Gap`——良构与一致都成立，只有完整性不成立。`undet_not_complete`、`undet_not_safe`、`undet_not_safe_run` 把这一条写成对任何 HS 形状的观察都成立的引理：只要写方视图里有一个请求的目标类别不是 `TIdent`，`Views qfull` 就不成立，于是观察不完整，因而不安全——HS490 的 `TargetDet` 前提不是某一种形状的产物。按 F208，这个前提只加在 `Safe` 一侧；本轮的 `Viol` 结论（HS479）没有带这个前提。
+
+**2. 本轮消除了 HCC 的哪一项具体证明义务？**
+
+本轮不消除义务，而是把三项判定从抽象观察搬到 HF 的执行上。顺带把 HS478 的判定拆成三块独立的引理（`idle_wf_views`、`idle_complete_views`、`idle_cons_views`），这正是 HS480 能分出两档的原因：良构与一致不依赖目标身份，只有完整性依赖。
+
+**3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
+
+是，三项：
+- `HFMultiEx.idle_crosses` 在 HCC v1 下 **Safe**（此前只有抽象见证，且旧版候选上的反例按 R-III-7 不转移）；
+- HS274 的运行在 HCC v1 下 **Viol**；
+- 目标身份不可确定时 **Gap**（不是 Viol）。
+
+**4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
+
+`Normal` 域之外的五类执行不变（见 [`hs-v-b-wire-v1.md`](hs-v-b-wire-v1.md)）。HS478 的运行说明域外并不都是坏消息：空闲 408 在域外（服务器没读出请求，HS490 的 `S n = s_done s` 这一类条件不适用），但 HCC v1 仍判它安全。接下来值得做的是把这两套结论合起来：给出一条同时覆盖「正常连接」与「连接自身的 408」的定理。
+
+## F196 的两档
+
+按 F196 与 SD-II-S-FINAL 的 F208，目标不可确定分两档，本轮只对第一档给出定理：
+
+1. **两侧是同一个无身份视图**：判定是 `Gap` 且不是 `Viol`（`idle_gap_views`）。HS 的投影总是两侧各自记下视图，所以落在这一档。
+2. **一方没有记录目标视图**：`agree` 不产生冲突，因此也不是 `Viol`。HS 的投影里两侧都记录视图，这一档在 HS 的执行上不出现，故本轮不给定理；它是候选一侧（`SHist3Ex.f196_undet_same`）的事。
+
+## 这一轮的结果（`theories/HSSafe6.v` 24 条）
+
+`rv_conn_lfull`、`seq_nil`、`seq_one`、`oidle_xobswf`、`oidle_resolves`、`oidle_strip`、`oidle_hccixr`、`idle_wf_views`、`idle_complete_views`、`idle_cons_views`、`idle_safe_views`、`r408_bnd`、`t408_pos`、`idle_hcc1_safe`、`ocross_not_hccixr`、`cross_viol`、`head408_pos`、`smug_t_pos`、`hs274_hcc1_viol`、`not_views_undet`、`undet_not_complete`、`undet_not_safe`、`idle_gap_views`、`undet_not_safe_run`。
+
+## 下一步
+
+HS-V-B 的任务表（HS466–HS490）到此做完。下一步由评审决定；技术上最直接的两件事是：把「正常连接」与「连接自身的 408」两套结论合成一条定理，以及按 `Normal` 的五个限制逐条往外推。
