@@ -642,6 +642,8 @@
 | `theories/XH1.v` | SD-II-T-I：HF 的 HTTP/1.1 客户端连接（`c_got` 按序号归属）导出归属观察，`second_unanswered` 判 Gap |
 | `theories/XH2.v` | SD-II-T-I：HF 的 HTTP/2 真实执行（双流两种完成次序、103 中间响应、提前响应、取消）及其归属裁决 |
 | `theories/XH3.v` | SD-II-T-I：HF 的 HTTP/3 请求流 0、4 的 `exchange` 及其归属裁决 |
+| `theories/XH3J.v` | SD-II-T-I（F202）：同一 HTTP/3 连接的两个事务，两个端点的 QPACK 日志（`HFH3Audit.completed_set`，`two_rows`）及其观察 |
+| `theories/XInst.v` | SD-II-T-I（F200）：带响应实例身份的历史，HCC-X0 的实例表达缺口 `x0_instance_gap`、`misattributed_ambiguous` |
 | `theories/XCand.v` | SD-II-T-I：初步候选 HCC-X0（每条消息的方法、目标、内容视图；目标只在两方身份都已确定时比较） |
 | `theories/XRun.v` | SD-II-T-I：由 HF 消息计算视图，HCC-X0 在 H1、H2、H3 的 HF 实例上的裁决 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
