@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1342 -->
+### HS511–HS515：SHOULD 域无条件给出两级归属，严格归属由 OPEN 转 YES
+
+见 [`hs-v-c-should-v1.md`](hs-v-c-should-v1.md)。`theories/HSShould.v` 做的是那唯一空格的正面一半。`HSFixed.DomKeep` 对客户端只要求不漂移，但在 `HFClientConn.KStep` 的十个构造子上，唯一可能丢掉未记录输入的步骤是 `K_extra`，而它的结果状态恰好是 `HSIdle.Drifts` 的形状，所以域拿到的其实是「每步都保留」：`dom_keep_jrund`、`dom_keep_jrunk` 顺着 `HSClose.jpathg_jpathd`、`HSLimit.jpathd_jrund`、`HSIdle.jrunk_jrund_iff` 把路径变成 `HSIdle.JRunK`。由此得到两级归属，都不要求连接正常：**序号一级** `dom_keep_strict`（`DomKeep` ＋ `HFMulti.Framings` ⟹ `HSParse.StrictAttrib`，即客户端在序号 i 上归档的响应正是服务器在同一序号决定的那条——HS274 上失效的那条性质），**区间一级** `dom_keep_rv`（再加客户端仍在读 ⟹ 存在标注使 `SOResp.InstAttribRV` 成立：序号 i 名下的记录就是第 i 组的那些响应，按组内位置一条条对上，条数相等）。`dom_should_strict`、`dom_should_rv`、`dom_should_attributes` 是冻结域上的推论，`cross_not_keeps` 确认 HS274 的见证确实被排除。**与 HS-IV 的关系**：HS-IV-P 把严格归属在这两个域上记为 OPEN（HS-F151），当时需要 `HSFixed.SeenRefusalStep` 与「日志里没有 408 拒绝」两个守卫——那两个守卫是用来导出 `Framings` 的；把 `Framings` 当作前提后两者都不需要，所以**性质本身不再未决，未决的只剩「`Framings` 在这个域上从哪来」**。`dom_should_noviol_normal` 把 HS-V-B 的主定理接到域上：正常连接上判 `Safe`，因而不是 `Viol`。**那一格现在缺的是非正常连接**：从两级归属到 HCC v1 的一致性要经过组表（`HSSafe4.conn_projection_gs`），组表需要正常连接那组条件，所以这个域上若真有违反，它必须出在有未答复记录、部分读取、未读字节或只读到一部分的组上，而不会出在归属上。
+
 <!-- entry results-main 1341 -->
 ### HS506–HS510：四层域上的十二格判定，只剩一格
 
@@ -1005,6 +1010,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1492 -->
+- HS511–HS515（HS-V-C，SHOULD 域的正面一半）：`DomKeep` 的路径是每步保留的运行（`dom_keep_jrund`、`dom_keep_jrunk`），由此无条件得到序号一级的严格归属（`dom_keep_strict`、`dom_should_strict`）与区间一级的归属（`dom_keep_rv`、`dom_should_rv`、`dom_should_attributes`），HS274 的见证被该域排除（`cross_not_keeps`），正常连接上的判定接到域上（`dom_should_noviol_normal`）。严格归属在 `DomKeep`／`DomShould` 上由 OPEN 转 **YES（以 `Framings` 为前提）**。
+
 <!-- entry results-proved 1491 -->
 - HS506–HS510（HS-V-C，层级归属与判定）：HS274 的违反运行是 `ExecPolicy`／`ExecRfc` 的路径（`cross_path`、`cross_policy`、`cross_rfc`），其关键客户端步骤是漂移（`cross_drifts`），两层的「全部非 Viol」判为 **NO**（`exec_rfc_noviol_no`）；HS500 的间隙运行是 `HSFixed.DomKeep`／`DomShould` 的路径（`opts_path`、`opts_keep`、`opts_should`），`DomShould`、`ExecPolicy`、`ExecRfc` 的「全部 Safe」判为 **NO**、「存在 Gap」判为 **YES**（`dom_should_safe_no`、`policy_safe_no`）。四层十二格只剩 `DomShould → forall e, ~ Viol` 一格。
 
@@ -1354,6 +1362,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2143 -->
+- HS-V-C 第八轮（HS511–HS515）：冻结 SHOULD 域上的两级归属无条件成立，严格归属由 OPEN 转 YES；那唯一的空格收紧为「只可能出在非正常连接上」。下一步是非正常连接的投影（它们是否必然判 `Ill` 而不是 `Viol`），以及 HS516–HS520。
+
 <!-- entry roadmap-done 2142 -->
 - HS-V-C 第七轮（HS506–HS510）：两条见证的层级归属做完，服务器侧三层的六格与 SHOULD 域的两格一并判定，十二格只剩 `DomShould → forall e, ~ Viol`。HS511–HS520 承接原定的「正常请求前缀之后的连接级 408」。
 
@@ -1662,6 +1673,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3521 -->
+- **严格归属在 `DomKeep`／`DomShould` 上以 `Framings` 为前提**（`dom_keep_strict`、`dom_should_strict`）：性质本身不再未决，但两端对 HEAD 一致这件事在这个域上从什么条件推出仍未判定（HS-F151 收缩后的剩余部分）。另外 `SentAs` 只给前缀（F217 的另一半），所以序号一级的归属不保证客户端读到的与服务器写出的完全相同；两级归属合起来排除的是「归档到错误序号」与「区间错位」，不排除「只读到前缀」。`DomShould → forall e, ~ Viol` 仍 OPEN，但已收紧为只可能出在非正常连接上（未答复的记录、部分读取、未读字节、只读到一部分的组）。
 
 <!-- entry limitations-scope 3520 -->
 - **SHOULD 域上「全部 Safe」为 NO 的读法**：见证是 `OPTIONS *` 的连接级 408（`dom_should_safe_no`），判成 `Gap` 的原因是候选做不出星号形式目标的身份（F221 的 `TUnsupported`），**不是**协议缺陷，也**不**触动 HS-IV 关于请求方向 `SDCore.ChainSmuggling` 的冻结结论。即：即使双方都遵守 SHOULD，HCC v1 也不是对所有合法 HTTP/1.1 请求都给得出判定。另一方面，`DomShould → forall e, ~ Viol` 仍 OPEN，而且是四层十二格里唯一还空着的一格——已知的违反见证靠客户端的漂移步骤（`cross_drifts`），正好被该域的不漂移条件挡在门外。
@@ -2095,6 +2109,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7176 -->
+- `theories/HSShould.v` 不新证任何底层事实：它把 `theories/HSClose.v`、`theories/HSLimit.v` 的路径桥接与 `theories/HSIdle.v` 的 `jrunk_jrund_iff`、`strict_attrib_nodrift` 接到 `theories/HSFixed.v` 的冻结域上，再接 `theories/SONs.v` 的 `jrunk_rv`（SD-II-O 的区间一级归属）与 `theories/HSSafe4.v` 的 `run_normal_safe`。它与 `theories/HSFixed.v` 的 `dom_keep_seen_strict` 的差别只在前提：那条用两个守卫导出 `Framings`，这条直接以 `Framings` 为前提，因而不需要守卫，也不排除 408 拒绝。
+
 <!-- entry architecture-relations 7175 -->
 - `theories/HSLayers.v` 把 `theories/HSEvent.v` 与 `theories/HSGap.v` 的两条运行按 `theories/HSClose.v` 的 `JPathG` 再重建一次，这回换上更强的步骤性质（客户端 `NoDriftStep`、服务器 `BothStep RefusalStep CloseOn408`），因此同一条运行同时具有 `HSHccFix.ExecRfc`、`ExecPolicy` 与 `HSFixed.DomKeep`、`DomShould` 的形态；判定部分只调用 `HSDomains.opts_gap_at`、`HSEvent.cross_viol_gen` 与 `HCCv1.verdicts_disjoint`，不新证任何裁决。
 
@@ -2277,6 +2294,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8591 -->
+- 想知道「客户端守规矩时标准给了什么」：读 `theories/HSShould.v` 的 `dom_should_attributes`——两级归属（序号一级 `HSParse.StrictAttrib`、区间一级 `SOResp.InstAttribRV`）在冻结的 SHOULD 域上无条件成立，只要两端对 HEAD 一致、客户端仍在读；再读报告末尾那一节，它说清楚了那唯一空格现在只可能出在非正常连接上。
 
 <!-- entry guide-paths 8590 -->
 - 想一眼看到「标准本身还剩什么没判」：读 [`hs-v-c-layers-v1.md`](hs-v-c-layers-v1.md) 的十二格表——四层域乘三项命题，只有 `DomShould → forall e, ~ Viol` 还空着；再读 `theories/HSLayers.v` 的 `cross_drifts`，它说明已知的那条违反见证为什么进不了这一格。
@@ -3232,6 +3252,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3849 -->
+### `theories/HSShould.v`
+
+`dom_keep_jrund`、`dom_keep_jrunk`、`dom_keep_strict`、`dom_should_strict`、`dom_keep_rv`、`dom_should_rv`、`cross_not_keeps`、`dom_should_noviol_normal`、`dom_should_attributes`。
 
 <!-- entry theorems-lines 3848 -->
 ### `theories/HSLayers.v`
