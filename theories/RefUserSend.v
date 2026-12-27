@@ -142,6 +142,6 @@ Proof.
 Qed.
 Theorem single_session m t h b chunk expect up w n serial :
   build_safe m t h b chunk expect up = Some (w,n) ->
-  session m t h b chunk expect up 1 serial =
+  user_session m t h b chunk expect up 1 serial =
     user_open [w] (serial || negb (can_pipeline m)) (if expect then Some n else None).
-Proof. unfold session. intros ->. reflexivity. Qed.
+Proof. unfold user_session. intros ->. reflexivity. Qed.

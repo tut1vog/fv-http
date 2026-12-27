@@ -14,7 +14,7 @@ Record user := mkUser {
 Definition with_conn u k := mkUser k (u_todo u) (u_serial u) (u_hold u) (u_fault u).
 
 Inductive command :=
-| Write (w : bytes) | Read (timed : bool)
+| Write (w : bytes) | Listen (timed : bool)
 | Report (i : nat) (r : response) (complete : bool)
 | Finished (switched : bool) | Broken.
 Inductive outcome := Wrote (n : nat) | Came (y : bytes) | Gone (e : ending) | TimedOut.
@@ -36,7 +36,7 @@ Definition user_receive u :=
     | Some (i,r) => (Report i r (negb (unsafe_reuse r)),
         mkUser t (u_todo u) (u_serial u) (if rsp_status r =? 100 then None else u_hold u) (unsafe_reuse r))
     | None => match c_mode t with
-        | MSend | MQuiet => (Read (match u_hold u with Some _ => true | None => false end), with_conn u t)
+        | MSend | MQuiet => (Listen (match u_hold u with Some _ => true | None => false end), with_conn u t)
         | _ => over (with_conn u t) Broken end
     end
   end.
@@ -120,7 +120,7 @@ Proof. induction 1; [constructor|]. eapply pace_trans; [eassumption|now apply st
 (** The whole command line request: [count] copies of one request.  A
     method that is not idempotent waits for each answer (RFC 9112 §9.3.2);
     a request that expects 100 or switches is sent once. *)
-Definition session m t h b chunk expect up count serial :=
+Definition user_session m t h b chunk expect up count serial :=
   match build_safe m t h b chunk expect up with
   | Some (w,n) =>
       if (1 <=? count) && ((count =? 1) || negb (expect || up || bytes_eqb m s_CONNECT)) then

@@ -67,6 +67,20 @@ def proxy():
                 answer = down.makefile("rb").read().lower()
                 assert b" 103 " in answer and answer.endswith(b"ok") and b"x-drop" not in answer
                 assert answer.count(b"via:1.1 ref") == 2
+                # The connection ends here, and only the last response says so.
+                first, last = answer.split(b"http/1.1 200", 1)
+                assert b"connection:close" in last and b"connection:close" not in first
+            # An interim response that announces the end has no successor.
+            with socket.create_connection((HOST, p), timeout=6) as down:
+                down.sendall(b"GET / HTTP/1.1\r\nHost:a\r\nConnection:close\r\n\r\n")
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(6)
+                    assert peer.recv(4096)
+                    peer.sendall(b"HTTP/1.1 103 Early Hints\r\nConnection: close\r\n\r\n"
+                                 b"HTTP/1.1 200 OK\r\nContent-Length:2\r\n\r\nok")
+                    answer = down.makefile("rb").read()
+                assert answer.startswith(b"HTTP/1.1 502 ") and b"103" not in answer
     print("PASS proxy, curl and Python, binary, chunking, Via, reuse, loop and errors", flush=True)
 
 
@@ -86,6 +100,15 @@ def h2():
         secure = convert("request", 1, 2, b"GET / HTTP/1.1\r\nHost:a\r\n\r\n")
         rejected = exchange(p, [secure])
         assert rejected == b"\x00\x00\x00\x04\x00\x00\x00\x00\x00"
+        # SETTINGS and PING are answered in order, whatever the cuts.
+        empty = b"\x00\x00\x00\x04\x00\x00\x00\x00\x00"
+        ping = b"\x00\x00\x08\x06\x00\x00\x00\x00\x00REFPING!"
+        text = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + empty + ping
+        due = empty + empty[:4] + b"\x01" + empty[5:] + ping[:4] + b"\x01" + ping[5:]
+        for cut in ([text], [text[:30], text[30:44], text[44:]]):
+            assert exchange(p, cut) == due
+        # DATA on an idle stream ends the connection without an answer.
+        assert exchange(p, [text, b"\x00\x00\x00\x00\x01\x00\x00\x00\x01"]).startswith(empty)
         print("PASS HTTP/2 REF streams", flush=True)
         node = """
 const c = require('node:http2').connect('http://127.0.0.1:' + process.argv[1]);

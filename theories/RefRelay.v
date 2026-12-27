@@ -25,7 +25,7 @@ Inductive phase :=
 | Hearing (q : request) (tail : bytes) (last : bool) (e : ending) (x : bytes)
 | Finishing.
 Record relay := mkRelay { r_down : bytes; r_dend : ending; r_out : bytes; r_phase : phase }.
-Inductive order := Dial | WriteDown (w : bytes) | WriteUp (w : bytes) | ReadDown | ReadUp | Release | Proceed | Done.
+Inductive order := Dial | WriteDown (w : bytes) | WriteUp (w : bytes) | ReadDown | ReadUp | Release | Proceed | Quit.
 Inductive report :=
 | Connected | Unreachable | SentDown (n : nat) | SentUp (n : nat)
 | FromDown (y : bytes) | DownEnds (e : ending) | FromUp (y : bytes) | UpEnds (e : ending).
@@ -37,7 +37,7 @@ Definition relay_next r : order * relay :=
   | _ :: _ => (WriteDown (r_out r), r)
   | [] =>
     match r_phase r with
-    | Finishing => (Done, r)
+    | Finishing => (Quit, r)
     | Calling _ _ _ _ => (Dial, r)
     | Asking q u tail last =>
         match u with [] => (Proceed, say [] (Hearing q tail last EOpen [])) | _ => (WriteUp u, r) end

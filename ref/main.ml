@@ -80,7 +80,7 @@ let listen_local serve port = with_socket (fun sock ->
    one second clock and prints what is reported. *)
 let run host port method_ target body chunk expect up count sequential =
   let authority = host ^ ":" ^ string_of_int port in
-  let user = match session (octets method_) (octets target) (octets authority)
+  let user = match user_session (octets method_) (octets target) (octets authority)
                      (octets body) chunk expect up (Big.of_int count) sequential with
     | Some u -> u | None -> failwith "unsupported request" in
   with_socket (fun fd ->
@@ -96,7 +96,7 @@ let run host port method_ target body chunk expect up count sequential =
       | Write w,u ->
           let s = string w in
           loop (user_did u (Wrote (Big.of_int (write_piece fd s 0 (String.length s)))))
-      | Read timed,u ->
+      | Listen timed,u ->
           Option.iter stream (arriving u);
           loop (user_did u (
             if timed && select [fd] [] [] 1. = ([],[],[]) then TimedOut
@@ -127,7 +127,7 @@ let proxy port fd =
   let rec loop r =
     let order,r = relay_next r in
     match order with
-    | Done -> ()
+    | Quit -> ()
     | Proceed -> loop r
     | Release -> hang (); loop r
     | Dial -> loop (relay_did r (dial ()))
@@ -140,53 +140,29 @@ let proxy port fd =
 
 let unwrap = function Some x -> x | None -> failwith "outside supported protocol domain"
 
-(* The verified HTTP/2 machine reports cumulative control and data bytes.
-   Check each prefix before writing any newly produced suffix. *)
-let incremental fd =
-  let sent = ref "" in
-  fun bytes ->
-    let s = string bytes in
-    if not (String.starts_with ~prefix:!sent s) then failwith "output changed";
-    let off = String.length !sent in
-    send fd (octets (String.sub s off (String.length s - off)));
-    sent := s
+(* Both HTTP/2 programs follow the extracted controller. *)
+let rec multiplex fd m =
+  match mux_next m with
+  | H2Write w -> let s = string w in
+      multiplex fd (mux_did m (H2Wrote (Big.of_int (write_piece fd s 0 (String.length s)))))
+  | H2Read -> multiplex fd (mux_did m (match read_piece fd with EOpen,y -> H2Came y | _ -> H2Gone))
+  | H2Report rs ->
+      List.iter (fun ((sid,st),b) ->
+        Printf.eprintf "stream=%s status=%s\n%!" (Big.to_string sid) (Big.to_string st);
+        print_string (string b)) rs;
+      multiplex fd (mux_shown m)
+  | H2Finished -> ()
+  | H2Broken -> failwith "outside supported protocol domain"
 
-let h2_server fd =
-  let control = incremental fd and payload = incremental fd in
-  send fd h2_hello;
-  let rec read_all x =
-    match read_piece fd with
-    | EOpen,y ->
-        let x = x @ y in
-        let ack,out = unwrap (h2_serve x) in
-        control ack; payload out; read_all x
-    | _ -> ()
-  in read_all []
+let h2_server fd = multiplex fd (unwrap mux_server)
 
 let h2_client host port m path count =
-  if count < 1 || count > 32 then failwith "use 1..32 streams";
   let body = if m = "POST" then octets (In_channel.input_all Stdlib.stdin) else [] in
   let a = octets (host ^ ":" ^ string_of_int port) in
-  let jobs = List.init count (fun _ -> ((octets m,a),octets path),body) in
-  let req = unwrap (h2_open jobs) in
+  let client = unwrap (mux_client (List.init count (fun _ -> ((octets m,a),octets path),body))) in
   with_socket (fun fd ->
     connect fd (ADDR_INET ((gethostbyname host).h_addr_list.(0),port));
-    send fd req;
-    let control = incremental fd in
-    let rec read_all x =
-      match read_piece fd with
-      | EOpen,y ->
-          let x = x @ y in
-          let ack,rs = unwrap (h2_read jobs x) in
-          control ack;
-          if List.length rs < count then read_all x else (
-            let ordered = List.sort (fun ((i,_),_) ((j,_),_) -> Big.compare i j) rs in
-            List.iteri (fun i ((sid,st),b) ->
-              if i >= count || not (Big.equal sid (Big.of_int (2*i+1))) then failwith "stream mismatch";
-              Printf.eprintf "stream=%s status=%s\n%!" (Big.to_string sid) (Big.to_string st);
-              print_string (string b)) ordered)
-      | _ -> failwith "incomplete HTTP/2 exchange"
-    in read_all [])
+    multiplex fd client)
 
 (* Length-delimited octets on local pipes only. No QUIC framing here. *)
 let get_blob n = octets (really_input_string Stdlib.stdin (int_of_string n))

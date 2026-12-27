@@ -11,9 +11,6 @@ From FvHttp Require Import Bytes Spec Response Origin HFUri HFH2Fields HFH2Frame
   HFHpackWire HFHpackTable HFHpack HFHpackLimits HFH2State HFH2EnvelopeSignals HFH2AuditSession RefH2Message.
 From FvHttp Require HFH2Envelope HFH2ControlSync HFH2Compression HFH2DebtHistory HFHpackAudit HFH2Audit.
 Import ListNotations String.StringSyntax.
-Module E := HFH2Envelope.
-Module D := HFH2DebtHistory.
-Module C := HFH2ControlSync.
 
 Definition lim : HFHpack.policy :=
   let b := HFHpackWire.Bound (Some 65536%N) (Some 8) in HFHpack.Policy b b b b.
@@ -26,17 +23,17 @@ Inductive debt := AckSettings (table : N) | Pong (pl : bytes).
 Record watch := Watch {
   w_snap : snapshot;
   w_seen : list observation;
-  w_flow : D.sender;
-  w_ctl : C.session;
+  w_flow : HFH2DebtHistory.sender;
+  w_ctl : HFH2ControlSync.session;
   w_in : HFHpack.context;
   w_out : HFHpack.context;
   w_part_in : option pending;
   w_part_out : option pending;
   w_due : list debt
 }.
-Definition watch0 := Watch HFH2AuditSession.start [] D.fresh C.fresh HFHpack.initial HFHpack.initial None None [].
+Definition watch0 := Watch HFH2AuditSession.start [] HFH2DebtHistory.fresh HFH2ControlSync.fresh HFHpack.initial HFHpack.initial None None [].
 
-Definition way d := match d with Local => D.Out | Remote => D.In_ end.
+Definition way d := match d with Local => HFH2DebtHistory.Out | Remote => HFH2DebtHistory.In_ end.
 Definition streams_of w := streams (w_snap w).
 Definition idle b i := match view b i with Idle => true | _ => false end.
 Definition shut b i := match view b i with HFH2Push.Closed => true | _ => false end.
@@ -75,18 +72,18 @@ Fixpoint goes who s os :=
     that stream. This endpoint sends neither resets nor promises nor
     GOAWAY, and gives up the connection when it receives one of the first
     two. *)
-Definition seen_as d (h : E.header) pl item b : option (list observation) :=
+Definition seen_as d (h : HFH2Envelope.header) pl item b : option (list observation) :=
   match item with
   | None => Some []
   | Some (i,e) =>
       match e with
       | Management =>
-          if (E.kind h =? 2)%Z then Some [Control d i Priority]
-          else if (E.kind h =? 8)%Z then
+          if (HFH2Envelope.kind h =? 2)%Z then Some [Control d i Priority]
+          else if (HFH2Envelope.kind h =? 8)%Z then
             if (i =? 0) || (remote d && shut b i) then Some [] else Some [Control d i Update]
-          else if (E.kind h =? 7)%Z then
+          else if (HFH2Envelope.kind h =? 7)%Z then
             if remote d then option_map (fun g => [Drain g]) (parse_notice pl) else None
-          else if (E.kind h =? 3)%Z || (E.kind h =? 5)%Z then None else Some []
+          else if (HFH2Envelope.kind h =? 3)%Z || (HFH2Envelope.kind h =? 5)%Z then None else Some []
       | Fields (Promise _) _ => None
       | _ => Some [Frame d i e]
       end
@@ -94,37 +91,37 @@ Definition seen_as d (h : E.header) pl item b : option (list observation) :=
 
 (** ** Settings and the answers they require *)
 Definition nothing (pl : bytes) := match pl with [] => true | _ => false end.
-Definition settle who d (h : E.header) pl (c : C.session) inn out due :
-    option (C.session * HFHpack.context * HFHpack.context * list debt) :=
-  if (E.kind h =? 4)%Z then
+Definition settle who d (h : HFH2Envelope.header) pl (c : HFH2ControlSync.session) inn out due :
+    option (HFH2ControlSync.session * HFHpack.context * HFHpack.context * list debt) :=
+  if (HFH2Envelope.kind h =? 4)%Z then
     match d with
     | Remote =>
-        if E.ack h then
-          match C.awaiting c with
-          | v :: vs => if C.received c && nothing pl then Some (C.confirm c v vs, acknowledge inn (HFH2Compression.limit v), out, due) else None
+        if HFH2Envelope.ack h then
+          match HFH2ControlSync.awaiting c with
+          | v :: vs => if HFH2ControlSync.received c && nothing pl then Some (HFH2ControlSync.confirm c v vs, acknowledge inn (HFH2Compression.limit v), out, due) else None
           | [] => None end
         else
           match parameters pl with
           | Some ps =>
-              match apply_all (other who) (C.effective c) ps with
-              | Applied t => if C.started c && (4096 <=? HFH2ControlSettings.capacity (peer t))%Z then Some (C.adopt c t, inn, out, due ++ [AckSettings (HFH2Compression.limit (peer t))]) else None
+              match apply_all (other who) (HFH2ControlSync.effective c) ps with
+              | Applied t => if HFH2ControlSync.started c && (4096 <=? HFH2ControlSettings.capacity (peer t))%Z then Some (HFH2ControlSync.adopt c t, inn, out, due ++ [AckSettings (HFH2Compression.limit (peer t))]) else None
               | _ => None end
           | None => None end
     | Local =>
         if nothing pl then
-          if E.ack h then
+          if HFH2Envelope.ack h then
             match due with
-            | AckSettings k :: rest => if C.started c then Some (c, inn, acknowledge out k, rest) else None
+            | AckSettings k :: rest => if HFH2ControlSync.started c then Some (c, inn, acknowledge out k, rest) else None
             | _ => None end
-          else if negb (C.started c) then Some (C.publish c (C.advertised c), inn, out, due) else None
+          else if negb (HFH2ControlSync.started c) then Some (HFH2ControlSync.publish c (HFH2ControlSync.advertised c), inn, out, due) else None
         else None
     end
-  else if match d with Local => C.started c | Remote => C.received c end then
-    if (E.kind h =? 6)%Z then
+  else if match d with Local => HFH2ControlSync.started c | Remote => HFH2ControlSync.received c end then
+    if (HFH2Envelope.kind h =? 6)%Z then
       match d with
-      | Remote => Some (c, inn, out, if E.ack h then due else due ++ [Pong pl])
+      | Remote => Some (c, inn, out, if HFH2Envelope.ack h then due else due ++ [Pong pl])
       | Local => match due with
-                 | Pong p :: rest => if E.ack h && bytes_eqb p pl then Some (c,inn,out,rest) else None
+                 | Pong p :: rest => if HFH2Envelope.ack h && bytes_eqb p pl then Some (c,inn,out,rest) else None
                  | _ => None end
       end
     else Some (c,inn,out,due)
@@ -158,12 +155,12 @@ Definition speaks who (o : observation) :=
   match o with Frame Local _ (Fields _ fs) => sent_section who fs | _ => true end.
 
 (** ** One frame *)
-Definition opens (h : E.header) b :=
-  let i := Z.to_nat (E.sid h) in
-  if (E.kind h =? 1)%Z && idle b i then [D.Opens i] else [].
-Definition observe who app d (h : E.header) (pl : bytes) (w : watch) : option watch :=
-  if match E.check 16384 h with None => true | _ => false end && (E.size h =? Z.of_nat (length pl))%Z then
-  match E.to_block true h pl with
+Definition opens (h : HFH2Envelope.header) b :=
+  let i := Z.to_nat (HFH2Envelope.sid h) in
+  if (HFH2Envelope.kind h =? 1)%Z && idle b i then [HFH2DebtHistory.Opens i] else [].
+Definition observe who app d (h : HFH2Envelope.header) (pl : bytes) (w : watch) : option watch :=
+  if match HFH2Envelope.check 16384 h with None => true | _ => false end && (HFH2Envelope.size h =? Z.of_nat (length pl))%Z then
+  match HFH2Envelope.to_block true h pl with
   | inl _ => None
   | inr f =>
       let ctx := match d with Local => w_out w | Remote => w_in w end in
@@ -173,8 +170,8 @@ Definition observe who app d (h : E.header) (pl : bytes) (w : watch) : option wa
           let ci := match d with Local => w_in w | Remote => ctx' end in
           let co := match d with Local => ctx' | Remote => w_out w end in
           match settle who d h pl (w_ctl w) ci co (w_due w), seen_as d h pl item (streams_of w),
-                D.run (w_flow w) (opens h (streams_of w) ++ [D.Frame (way d) h pl]) with
-          | Some (c,ci',co',due), Some os, D.Fine u =>
+                HFH2DebtHistory.run (w_flow w) (opens h (streams_of w) ++ [HFH2DebtHistory.Frame (way d) h pl]) with
+          | Some (c,ci',co',due), Some os, HFH2DebtHistory.Fine u =>
               match goes who (w_snap w) os with
               | Some s =>
                   let all := w_seen w ++ os in
@@ -190,11 +187,11 @@ Definition observe who app d (h : E.header) (pl : bytes) (w : watch) : option wa
   else None.
 
 Record passed who app d h pl w w' : Prop := {
-  pa_envelope : E.check 16384 h = None /\ E.size h = Z.of_nat (length pl);
+  pa_envelope : HFH2Envelope.check 16384 h = None /\ HFH2Envelope.size h = Z.of_nat (length pl);
   (** The frame continues the open field block or stands outside one, and
       a completed block is decoded with the table of this direction. *)
   pa_frame : exists f ctx item os,
-    E.to_block true h pl = inr f /\
+    HFH2Envelope.to_block true h pl = inr f /\
     HFH2Frames.step (HFHpack.decode lim) true (match d with Local => w_out w | Remote => w_in w end)
       (match d with Local => w_part_out w | Remote => w_part_in w end) f =
       Advanced ctx (match d with Local => w_part_out w' | Remote => w_part_in w' end) item /\
@@ -205,16 +202,16 @@ Record passed who app d h pl w w' : Prop := {
     w_seen w' = w_seen w ++ os /\ goes who (w_snap w) os = Some (w_snap w') /\
     judges who app (w_snap w') (w_seen w') os = true /\ forallb (speaks who) os = true;
   pa_part : match d with Local => w_part_in w' = w_part_in w | Remote => w_part_out w' = w_part_out w end;
-  pa_flow : D.run (w_flow w) (opens h (streams_of w) ++ [D.Frame (way d) h pl]) = D.Fine (w_flow w') }.
+  pa_flow : HFH2DebtHistory.run (w_flow w) (opens h (streams_of w) ++ [HFH2DebtHistory.Frame (way d) h pl]) = HFH2DebtHistory.Fine (w_flow w') }.
 
 Theorem observed who app d h pl w w' : observe who app d h pl w = Some w' -> passed who app d h pl w w'.
 Proof.
   unfold observe. destruct (_ && _) eqn:V; [|discriminate]. apply andb_true_iff in V as [V Z0]. apply Z.eqb_eq in Z0.
-  destruct (E.check _ _) eqn:K; [discriminate|]. destruct (E.to_block _ _ _) as [|f] eqn:B; [discriminate|].
+  destruct (HFH2Envelope.check _ _) eqn:K; [discriminate|]. destruct (HFH2Envelope.to_block _ _ _) as [|f] eqn:B; [discriminate|].
   destruct (HFH2Frames.step _ _ _ _ _) as [ctx part item|] eqn:S; [|discriminate].
   destruct (settle _ _ _ _ _ _ _ _) as [[[[c ci] co] due]|] eqn:T; [|discriminate].
   destruct (seen_as _ _ _ _ _) as [os|] eqn:O; [|discriminate].
-  destruct (D.run _ _) as [u| | |] eqn:F; try discriminate.
+  destruct (HFH2DebtHistory.run _ _) as [u| | |] eqn:F; try discriminate.
   destruct (goes _ _ _) as [s|] eqn:G; [|discriminate].
   destruct (judges _ _ _ _ _ && _) eqn:J; [|discriminate]. apply andb_true_iff in J as [J J']. intros [= <-].
   constructor; cbn; auto.
@@ -223,24 +220,24 @@ Proof.
 Qed.
 
 (** ** Runs *)
-Definition packet := (direction * E.header * bytes)%type.
+Definition packet := (direction * HFH2Envelope.header * bytes)%type.
 Inductive Kept who app : list packet -> watch -> Prop :=
 | K_start : Kept who app [] watch0
 | K_step l w d h pl w' : Kept who app l w -> passed who app d h pl w w' -> Kept who app (l ++ [(d,h,pl)]) w'.
 
 (** *** Flow control *)
-Definition framed (x : D.item) := match x with D.Frame _ _ _ => true | _ => false end.
-Definition as_item (p : packet) := let '(d,h,pl) := p in D.Frame (way d) h pl.
-Lemma fresh_sane : D.sane D.fresh.
-Proof. split; [exact D.start_agrees|]. split; [cbn; lia|intros i []]. Qed.
+Definition framed (x : HFH2DebtHistory.item) := match x with HFH2DebtHistory.Frame _ _ _ => true | _ => false end.
+Definition as_item (p : packet) := let '(d,h,pl) := p in HFH2DebtHistory.Frame (way d) h pl.
+Lemma fresh_sane : HFH2DebtHistory.sane HFH2DebtHistory.fresh.
+Proof. split; [exact HFH2DebtHistory.start_agrees|]. split; [cbn; lia|intros i []]. Qed.
 Theorem kept_flow who app l w : Kept who app l w ->
-  exists items, filter framed items = map as_item l /\ D.run D.fresh items = D.Fine (w_flow w) /\ D.sender_complies D.fresh items.
+  exists items, filter framed items = map as_item l /\ HFH2DebtHistory.run HFH2DebtHistory.fresh items = HFH2DebtHistory.Fine (w_flow w) /\ HFH2DebtHistory.sender_complies HFH2DebtHistory.fresh items.
 Proof.
-  intros K. assert (H : exists items, filter framed items = map as_item l /\ D.run D.fresh items = D.Fine (w_flow w)).
+  intros K. assert (H : exists items, filter framed items = map as_item l /\ HFH2DebtHistory.run HFH2DebtHistory.fresh items = HFH2DebtHistory.Fine (w_flow w)).
   { induction K as [|l w d h pl w' K (xs & F & R) P]; [exists []; auto|].
-    exists (xs ++ opens h (streams_of w) ++ [D.Frame (way d) h pl]). split.
+    exists (xs ++ opens h (streams_of w) ++ [HFH2DebtHistory.Frame (way d) h pl]). split.
     - rewrite !filter_app, F, map_app. f_equal. unfold opens. now destruct (_ && _).
-    - rewrite D.run_app, R. exact (pa_flow _ _ _ _ _ _ _ P). }
+    - rewrite HFH2DebtHistory.run_app, R. exact (pa_flow _ _ _ _ _ _ _ P). }
   destruct H as (xs & F & R). exists xs. split; [exact F|]. split; [exact R|].
   split; [exact fresh_sane|]. rewrite R. split; discriminate.
 Qed.
@@ -410,14 +407,18 @@ Proof.
       intros x X; apply in_app_or in X as [X|[<-|[]]]; auto.
 Qed.
 
+(** The method and the status code the exchange on stream [i] names. *)
+Definition labelled who i os m st :=
+  only (field_values (HFUri.B ":method") (head_fields (request_of who i os))) = Some m /\
+  exists c, only (field_values (HFUri.B ":status") (head_fields (reply_of who i os))) = Some c /\ decimal_value c = st.
 Lemma judged_split who app i os : judged who app i os = true -> exists m st rq rp,
   HFH2Message.request base m rq (request_of who i os) /\ HFH2Message.response base m st rp (reply_of who i os) /\
   app m (body (request_of who i os)) st (body (reply_of who i os)) = true /\
-  exists fin l, request_of who i os = Head fin rq :: l.
+  (exists fin l, request_of who i os = Head fin rq :: l) /\ labelled who i os m st.
 Proof.
-  unfold judged. destruct (only _) as [m|]; [|discriminate]. destruct (only _) as [c|]; [|discriminate].
+  unfold judged, labelled. destruct (only _) as [m|]; [|discriminate]. destruct (only _) as [c|]; [|discriminate].
   rewrite !andb_true_iff. intros [[Q R] A]. apply requested_ok in Q as (rq & Q & X). apply responded_ok in R as (rp & R & _).
-  exists m, (decimal_value c), rq, rp. auto.
+  exists m, (decimal_value c), rq, rp. eauto 10.
 Qed.
 Lemma started_on who s o t i : go who s o = Some t -> frame_on i o -> i <> 0.
 Proof.
@@ -438,9 +439,9 @@ Qed.
 Theorem over_exchange who app i os a s : over who app i os a s -> exists m st rq rp,
   HFH2Message.exchange base [] i m st rq rp (half (asking who) a) (half (replying who) a) /\
   app m (body (project i (half (asking who) a))) st (body (project i (half (replying who) a))) = true /\
-  request_of who i os = request_of who i a /\ reply_of who i os = reply_of who i a.
+  request_of who i os = request_of who i a /\ reply_of who i os = reply_of who i a /\ labelled who i a m st.
 Proof.
-  intros [(r & E & N) G C J O]. destruct (judged_split _ _ _ _ J) as (m & st & rq & rp & Q & R & A & fin & l & X).
+  intros [(r & E & N) G C J O]. destruct (judged_split _ _ _ _ J) as (m & st & rq & rp & Q & R & A & (fin & l & X) & Y0).
   exists m, st, rq, rp. split; [split; [|split; assumption]|].
   - split; [intros []|]. apply project_in in X as (u & I). apply half_in, in_split in I as (b & c & I). subst a.
     rewrite goes_app in G. destruct (goes _ _ b) as [t|]; [|discriminate]. cbn [goes] in G.
@@ -451,7 +452,7 @@ Proof.
       apply project_in in P as (u & I). apply half_in in I. apply (N _ I). do 2 eexists. reflexivity. }
     assert (H : forall d, project i (half d (a ++ r)) = project i (half d a)).
     { intros d. unfold project, half in *. rewrite !flat_map_app. rewrite (Z d). apply app_nil_r. }
-    split; apply H.
+    split; [apply H|]. split; [apply H|exact Y0].
 Qed.
 
 (** For the client, the whole audited exchange, from the opening frame on. *)
@@ -499,9 +500,9 @@ Qed.
 Lemma goes_real s os t : goes Client s os = Some t -> HFH2AuditSession.run open_limits s os t.
 Proof. intros G. apply (goes_run s os [] s t (HFH2AuditSession.Done _ _) G). Qed.
 Theorem over_session app i os a s : over Client app i os a s -> exists prefix b m st rq rp,
-  a = prefix ++ b /\ HFH2AuditSession.session_exchange open_limits base prefix i m st rq rp b s.
+  a = prefix ++ b /\ HFH2AuditSession.session_exchange open_limits base prefix i m st rq rp b s /\ labelled Client i a m st.
 Proof.
-  intros [_ G C J O]. destruct (judged_split _ _ _ _ J) as (m & st & rq & rp & Q & R & A & fin & l & X).
+  intros [_ G C J O]. destruct (judged_split _ _ _ _ J) as (m & st & rq & rp & Q & R & A & (fin & l & X) & Y0).
   pose proof X as Y. apply project_in in Y as (u & I). apply half_in in I. apply first_mine in I as (pre & v & tail & E & N).
   subst a. pose proof G as G0. rewrite goes_app in G. destruct (goes _ _ pre) as [t|] eqn:P; [|discriminate].
   pose proof G as G'. cbn [goes] in G'. destruct (go Client t _) as [z|] eqn:G1; [|discriminate].
@@ -531,7 +532,7 @@ Proof.
   assert (H : forall d, project i (half d (pre ++ Frame Local i v :: tail)) = project i (half d (Frame Local i v :: tail))).
   { intros d. unfold project, half in *. rewrite !flat_map_app. now rewrite (Z d). }
   unfold request_of, reply_of in *. cbn [asking replying] in *. rewrite H in *.
-  exists pre, (Frame Local i v :: tail), m, st, rq, rp. split; [reflexivity|]. exists t. split; [now apply goes_real|].
+  exists pre, (Frame Local i v :: tail), m, st, rq, rp. split; [reflexivity|]. split; [|exact Y0]. exists t. split; [now apply goes_real|].
   split; [exact V|]. split.
   { unfold half, project in X. cbn [flat_map Datatypes.app] in X. unfold for_stream at 1 in X. cbn [fst snd] in X. rewrite Nat.eqb_refl in X.
     pose proof G1 as H1. cbn [go] in H1. destruct v as [[f|id] fs|f y k|]; try discriminate.
@@ -568,37 +569,37 @@ Proof.
   - destruct (unpad _ _ _); [|discriminate]. intros [= <- _ _]. now left.
   - intros [= <- _ _]. now left.
 Qed.
-Lemma settings_apart h pl f : E.to_block true h pl = inr f -> E.kind h = 4%Z -> exists i, f = Other i.
-Proof. intros B K. unfold E.to_block in B. rewrite K in B. injection B as <-. eauto. Qed.
+Lemma settings_apart h pl f : HFH2Envelope.to_block true h pl = inr f -> HFH2Envelope.kind h = 4%Z -> exists i, f = Other i.
+Proof. intros B K. unfold HFH2Envelope.to_block in B. rewrite K in B. injection B as <-. eauto. Qed.
 
 Lemma settled who d h pl c inn out due c' inn' out' due' :
   settle who d h pl c inn out due = Some (c',inn',out',due') ->
-  (exists e ws, C.progress who c e ws c' /\ inn' = HFH2Compression.advance e c' inn /\
-    (E.kind h <> 4%Z -> forall x, HFH2Compression.advance e c' x = x)) /\
+  (exists e ws, HFH2ControlSync.progress who c e ws c' /\ inn' = HFH2Compression.advance e c' inn /\
+    (HFH2Envelope.kind h <> 4%Z -> forall x, HFH2Compression.advance e c' x = x)) /\
   (out' = out \/ exists k, out' = acknowledge out k) /\
-  (E.kind h <> 4%Z -> d = Remote -> C.received c' = true).
+  (HFH2Envelope.kind h <> 4%Z -> d = Remote -> HFH2ControlSync.received c' = true).
 Proof.
-  unfold settle. destruct (Z.eqb_spec (E.kind h) 4) as [K|K].
+  unfold settle. destruct (Z.eqb_spec (HFH2Envelope.kind h) 4) as [K|K].
   - destruct d.
-    + destruct (nothing pl); [|discriminate]. destruct (E.ack h).
-      * destruct due as [|[k|p] rest]; try discriminate. destruct (C.started c) eqn:S; [|discriminate].
-        intros [= <- <- <- _]. split; [exists C.SendOther, []; split; [now constructor|split; [reflexivity|contradiction]]|]. split; [eauto|contradiction].
+    + destruct (nothing pl); [|discriminate]. destruct (HFH2Envelope.ack h).
+      * destruct due as [|[k|p] rest]; try discriminate. destruct (HFH2ControlSync.started c) eqn:S; [|discriminate].
+        intros [= <- <- <- _]. split; [exists HFH2ControlSync.SendOther, []; split; [now constructor|split; [reflexivity|contradiction]]|]. split; [eauto|contradiction].
       * destruct (negb _); [|discriminate]. intros [= <- <- <- _]. split; [|split; [now left|contradiction]].
-        do 2 eexists. split; [eapply (C.Outgoing who c [] (State (C.advertised c) [])); reflexivity|split; [reflexivity|contradiction]].
-    + destruct (E.ack h).
-      * destruct (C.awaiting c) as [|v vs] eqn:A; [discriminate|]. destruct (C.received c && _) eqn:R; [|discriminate].
+        do 2 eexists. split; [eapply (HFH2ControlSync.Outgoing who c [] (State (HFH2ControlSync.advertised c) [])); reflexivity|split; [reflexivity|contradiction]].
+    + destruct (HFH2Envelope.ack h).
+      * destruct (HFH2ControlSync.awaiting c) as [|v vs] eqn:A; [discriminate|]. destruct (HFH2ControlSync.received c && _) eqn:R; [|discriminate].
         apply andb_true_iff in R as [R _]. intros [= <- <- <- _]. split; [|split; [now left|contradiction]].
-        do 2 eexists. split; [eapply C.Confirm; eassumption|split; [reflexivity|contradiction]].
+        do 2 eexists. split; [eapply HFH2ControlSync.Confirm; eassumption|split; [reflexivity|contradiction]].
       * destruct (parameters pl) as [ps|]; [|discriminate]. destruct (apply_all _ _ _) as [t|] eqn:A; [|discriminate].
         destruct (_ && _); [|discriminate]. intros [= <- <- <- _]. split; [|split; [now left|contradiction]].
-        do 2 eexists. split; [eapply C.Adopt; eassumption|split; [reflexivity|contradiction]].
-  - assert (P : forall c0 i0 o0 d0, Some (c,inn,out,d0) = Some (c0,i0,o0,due') -> match d with Local => C.started c | Remote => C.received c end = true ->
-      (exists e ws, C.progress who c e ws c0 /\ i0 = HFH2Compression.advance e c0 inn /\ (E.kind h <> 4%Z -> forall x, HFH2Compression.advance e c0 x = x)) /\ (o0 = out \/ exists k, o0 = acknowledge out k) /\
-      (E.kind h <> 4%Z -> d = Remote -> C.received c0 = true)).
+        do 2 eexists. split; [eapply HFH2ControlSync.Adopt; eassumption|split; [reflexivity|contradiction]].
+  - assert (P : forall c0 i0 o0 d0, Some (c,inn,out,d0) = Some (c0,i0,o0,due') -> match d with Local => HFH2ControlSync.started c | Remote => HFH2ControlSync.received c end = true ->
+      (exists e ws, HFH2ControlSync.progress who c e ws c0 /\ i0 = HFH2Compression.advance e c0 inn /\ (HFH2Envelope.kind h <> 4%Z -> forall x, HFH2Compression.advance e c0 x = x)) /\ (o0 = out \/ exists k, o0 = acknowledge out k) /\
+      (HFH2Envelope.kind h <> 4%Z -> d = Remote -> HFH2ControlSync.received c0 = true)).
     { intros c0 i0 o0 d0 [= <- <- <- _] R. split; [|split; [now left|intros _ ->; exact R]].
-      destruct d; [exists C.SendOther|exists C.ReceiveOther]; exists []; (split; [now constructor|split; reflexivity]). }
-    destruct (match d with Local => C.started c | Remote => C.received c end) eqn:R; [|discriminate].
-    destruct (Z.eqb (E.kind h) 6).
+      destruct d; [exists HFH2ControlSync.SendOther|exists HFH2ControlSync.ReceiveOther]; exists []; (split; [now constructor|split; reflexivity]). }
+    destruct (match d with Local => HFH2ControlSync.started c | Remote => HFH2ControlSync.received c end) eqn:R; [|discriminate].
+    destruct (Z.eqb (HFH2Envelope.kind h) 6).
     + destruct d; [|intros H; exact (P _ _ _ _ H eq_refl)]. destruct due as [|[k|p] rest]; try discriminate.
       destruct (_ && _); [|discriminate]. intros H; exact (P _ _ _ _ H eq_refl).
     + intros H; exact (P _ _ _ _ H eq_refl).
@@ -615,7 +616,7 @@ Proof.
   - eapply HFH2Compression.Step; [exact IH|]. exact (HFH2Compression.ControlStep who lim (HFH2Compression.Pair (w_ctl w) (w_in w)) e ws (w_ctl w') G).
   - destruct (table_step _ _ _ _ _ _ S) as [->|(x & r & V & -> & O)].
     + eapply HFH2Compression.Step; [exact IH|]. exact (HFH2Compression.ControlStep who lim (HFH2Compression.Pair (w_ctl w) (w_in w)) e ws (w_ctl w') G).
-    + assert (N : E.kind h <> 4%Z) by (intros Q; destruct (settings_apart _ _ _ B Q) as (i & ->); exact (O i eq_refl)).
+    + assert (N : HFH2Envelope.kind h <> 4%Z) by (intros Q; destruct (settings_apart _ _ _ B Q) as (i & ->); exact (O i eq_refl)).
       specialize (R N eq_refl).
       specialize (U N). rewrite U.
       eapply HFH2Compression.Step; [eapply HFH2Compression.Step; [exact IH|]|].
@@ -652,35 +653,35 @@ Qed.
 Definition owing (x : debt) := match x with AckSettings _ => None | Pong p => Some p end.
 Definition wanted (p : packet) : list (option bytes) :=
   match p with
-  | (Remote,h,pl) => if (E.kind h =? 4)%Z then if E.ack h then [] else [None]
-                     else if (E.kind h =? 6)%Z then if E.ack h then [] else [Some pl] else []
+  | (Remote,h,pl) => if (HFH2Envelope.kind h =? 4)%Z then if HFH2Envelope.ack h then [] else [None]
+                     else if (HFH2Envelope.kind h =? 6)%Z then if HFH2Envelope.ack h then [] else [Some pl] else []
   | _ => [] end.
 Definition given (p : packet) : list (option bytes) :=
   match p with
-  | (Local,h,pl) => if (E.kind h =? 4)%Z then if E.ack h then [None] else []
-                    else if (E.kind h =? 6)%Z then [Some pl] else []
+  | (Local,h,pl) => if (HFH2Envelope.kind h =? 4)%Z then if HFH2Envelope.ack h then [None] else []
+                    else if (HFH2Envelope.kind h =? 6)%Z then [Some pl] else []
   | _ => [] end.
 Theorem kept_answers who app l w : Kept who app l w -> flat_map wanted l = flat_map given l ++ map owing (w_due w).
 Proof.
   induction 1 as [|l w d h pl w' K IH P]; [reflexivity|].
   destruct (pa_frame _ _ _ _ _ _ _ P) as (f & c & it & os & _ & _ & T & _).
   rewrite !flat_map_app, IH, <- !app_assoc. f_equal. cbn [flat_map wanted given]. rewrite !app_nil_r.
-  unfold settle in T. destruct (Z.eqb (E.kind h) 4) eqn:K4.
+  unfold settle in T. destruct (Z.eqb (HFH2Envelope.kind h) 4) eqn:K4.
   - destruct d; cbn [wanted given]; rewrite ?K4.
-    + destruct (nothing pl); [|discriminate]. destruct (E.ack h).
-      * destruct (w_due w) as [|[k|p] rest]; try discriminate. destruct (C.started _); [|discriminate].
+    + destruct (nothing pl); [|discriminate]. destruct (HFH2Envelope.ack h).
+      * destruct (w_due w) as [|[k|p] rest]; try discriminate. destruct (HFH2ControlSync.started _); [|discriminate].
         injection T as _ _ _ <-. cbn. now rewrite app_nil_r.
       * destruct (negb _); [|discriminate]. injection T as _ _ _ <-. now rewrite app_nil_r.
-    + destruct (E.ack h).
-      * destruct (C.awaiting _); [discriminate|]. destruct (_ && _); [|discriminate]. injection T as _ _ _ <-. now rewrite app_nil_r.
+    + destruct (HFH2Envelope.ack h).
+      * destruct (HFH2ControlSync.awaiting _); [discriminate|]. destruct (_ && _); [|discriminate]. injection T as _ _ _ <-. now rewrite app_nil_r.
       * destruct (parameters pl); [|discriminate]. destruct (apply_all _ _ _); [|discriminate].
         destruct (_ && _); [|discriminate]. injection T as _ _ _ <-. now rewrite map_app.
-  - destruct (match d with Local => C.started _ | Remote => C.received _ end); [|discriminate].
-    destruct (Z.eqb (E.kind h) 6) eqn:K6.
+  - destruct (match d with Local => HFH2ControlSync.started _ | Remote => HFH2ControlSync.received _ end); [|discriminate].
+    destruct (Z.eqb (HFH2Envelope.kind h) 6) eqn:K6.
     + destruct d; cbn [wanted given]; rewrite ?K4, ?K6.
-      * destruct (w_due w) as [|[k|p] rest]; try discriminate. destruct (E.ack h && _) eqn:A; [|discriminate].
+      * destruct (w_due w) as [|[k|p] rest]; try discriminate. destruct (HFH2Envelope.ack h && _) eqn:A; [|discriminate].
         apply andb_true_iff in A as [_ A]. apply bytes_eqb_eq in A as ->. injection T as _ _ _ <-. cbn. now rewrite app_nil_r.
-      * injection T as _ _ _ <-. destruct (E.ack h); [now rewrite app_nil_r|now rewrite map_app].
+      * injection T as _ _ _ <-. destruct (HFH2Envelope.ack h); [now rewrite app_nil_r|now rewrite map_app].
     + injection T as _ _ _ <-. destruct d; cbn [wanted given]; rewrite ?K4, ?K6; now rewrite app_nil_r.
 Qed.
 

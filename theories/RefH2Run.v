@@ -5,7 +5,7 @@ From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec H2Msg HFUri HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Control HFH2State HFH2AuditSession
   RefH2 RefH2Message RefH2Watch.
-From FvHttp Require HFH2Envelope HFH2StartCompletion HFHpack.
+From FvHttp Require HFH2Envelope.
 Import ListNotations String.StringSyntax.
 
 (** ** Frames on the wire *)
@@ -13,39 +13,39 @@ Fixpoint hear_frames fuel who app (x : bytes) w : option (watch * bytes) :=
   match fuel with
   | 0 => None
   | S n =>
-      match E.extract 16384 x with
-      | E.Incomplete => Some (w,x)
-      | E.Error _ => None
-      | E.Packet h pl rest => match observe who app Remote h pl w with Some v => hear_frames n who app rest v | None => None end
+      match HFH2Envelope.extract 16384 x with
+      | HFH2Envelope.Incomplete => Some (w,x)
+      | HFH2Envelope.Error _ => None
+      | HFH2Envelope.Packet h pl rest => match observe who app Remote h pl w with Some v => hear_frames n who app rest v | None => None end
       end
   end.
 (** A sender leaves undefined flags and the reserved bit unset. *)
 Definition tidy (x : bytes) :=
   match x with
-  | _::_::_::ty::fl::i::_ => (Z.land (u8 fl) (E.mask (u8 ty)) =? u8 fl)%Z && (u8 i <? 128)%Z
+  | _::_::_::ty::fl::i::_ => (Z.land (u8 fl) (HFH2Envelope.mask (u8 ty)) =? u8 fl)%Z && (u8 i <? 128)%Z
   | _ => false end.
 Fixpoint say_frames fuel who app (x : bytes) w : option watch :=
   match x, fuel with
   | [], _ => Some w
   | _, 0 => None
   | _, S n =>
-      match E.extract 16384 x with
-      | E.Packet h pl rest => if tidy x then match observe who app Local h pl w with Some v => say_frames n who app rest v | None => None end else None
+      match HFH2Envelope.extract 16384 x with
+      | HFH2Envelope.Packet h pl rest => if tidy x then match observe who app Local h pl w with Some v => say_frames n who app rest v | None => None end else None
       | _ => None end
   end.
 
-Inductive carried : bytes -> list (E.header * bytes) -> bytes -> Prop :=
+Inductive carried : bytes -> list (HFH2Envelope.header * bytes) -> bytes -> Prop :=
 | Ca_none x : carried x [] x
-| Ca_next x h pl rest ps y : E.extract 16384 x = E.Packet h pl rest -> carried rest ps y -> carried x ((h,pl) :: ps) y.
+| Ca_next x h pl rest ps y : HFH2Envelope.extract 16384 x = HFH2Envelope.Packet h pl rest -> carried rest ps y -> carried x ((h,pl) :: ps) y.
 Definition side d (l : list packet) := flat_map (fun p => let '(e,h,pl) := p in
   match d,e with Local,Local | Remote,Remote => [(h,pl)] | _,_ => [] end) l.
 Lemma side_app d a b : side d (a ++ b) = side d a ++ side d b.
 Proof. apply flat_map_app. Qed.
 
-Lemma extract_more x y h pl rest : E.extract 16384 x = E.Packet h pl rest -> E.extract 16384 (x ++ y) = E.Packet h pl (rest ++ y).
+Lemma extract_more x y h pl rest : HFH2Envelope.extract 16384 x = HFH2Envelope.Packet h pl rest -> HFH2Envelope.extract 16384 (x ++ y) = HFH2Envelope.Packet h pl (rest ++ y).
 Proof.
-  destruct x as [|a [|b [|c [|t [|f [|i [|j [|k [|l x]]]]]]]]]; try discriminate. cbn [app E.extract].
-  destruct (E.check _ _); [discriminate|]. cbv zeta. rewrite length_app. set (n := Z.to_nat _).
+  destruct x as [|a [|b [|c [|t [|f [|i [|j [|k [|l x]]]]]]]]]; try discriminate. cbn [app HFH2Envelope.extract].
+  destruct (HFH2Envelope.check _ _); [discriminate|]. cbv zeta. rewrite length_app. set (n := Z.to_nat _).
   destruct (Nat.ltb (length x) n) eqn:L; [discriminate|]. apply Nat.ltb_ge in L.
   assert (L' : Nat.ltb (length x + length y) n = false) by (apply Nat.ltb_ge; lia). rewrite L'. intros [= <- <- <-].
   rewrite firstn_app, skipn_app. replace (n - length x) with 0 by lia. cbn [firstn skipn]. now rewrite app_nil_r.
@@ -59,7 +59,7 @@ Lemma heard_frames who app fuel : forall x w v r, hear_frames fuel who app x w =
   exists ps, carried x ps r /\ Kept who app (l ++ map (fun p => (Remote,fst p,snd p)) ps) v.
 Proof.
   induction fuel as [|n IH]; intros x w v r H l K; cbn [hear_frames] in H; [discriminate|].
-  destruct (E.extract _ _) as [| |h pl rest] eqn:X; [|discriminate|].
+  destruct (HFH2Envelope.extract _ _) as [| |h pl rest] eqn:X; [|discriminate|].
   - injection H as <- <-. exists []. split; [constructor|]. cbn. now rewrite app_nil_r.
   - destruct (observe _ _ _ _ _ _) as [u|] eqn:O; [|discriminate]. apply observed in O.
     destruct (IH _ _ _ _ H _ (K_step _ _ _ _ _ _ _ _ K O)) as (ps & C & K').
@@ -70,7 +70,7 @@ Lemma said_frames who app fuel : forall x w v, say_frames fuel who app x w = Som
 Proof.
   induction fuel as [|n IH]; intros x w v H l K; destruct x as [|b x]; cbn [say_frames] in H; try discriminate.
   1,2: injection H as <-; exists []; split; [constructor|cbn; now rewrite app_nil_r].
-  destruct (E.extract _ _) as [| |h pl rest] eqn:X; try discriminate. destruct (tidy _); [|discriminate].
+  destruct (HFH2Envelope.extract _ _) as [| |h pl rest] eqn:X; try discriminate. destruct (tidy _); [|discriminate].
   destruct (observe _ _ _ _ _ _) as [u|] eqn:O; [|discriminate]. apply observed in O.
   destruct (IH _ _ _ H _ (K_step _ _ _ _ _ _ _ _ K O)) as (ps & C & K').
   exists ((h,pl) :: ps). split; [econstructor; eauto|]. rewrite <- app_assoc in K'. exact K'.
@@ -145,8 +145,8 @@ Proof.
 Qed.
 
 (** ** The controller *)
-Inductive order := Write (w : bytes) | Read | Report (rs : list (nat * nat * bytes)) | Finished | Broken.
-Inductive outcome := Wrote (n : nat) | Came (y : bytes) | Gone.
+Inductive order := H2Write (w : bytes) | H2Read | H2Report (rs : list (nat * nat * bytes)) | H2Finished | H2Broken.
+Inductive outcome := H2Wrote (n : nat) | H2Came (y : bytes) | H2Gone.
 Inductive phase := Live | Done | Failed.
 Record mux := Mux {
   m_who : endpoint; m_jobs : list h2_job; m_link : link;
@@ -209,21 +209,21 @@ Definition mux_step m y : option mux :=
 Definition mux_did m (o : outcome) : mux :=
   match m_phase m, o with
   | Failed, _ => m
-  | ph, Wrote n =>
+  | ph, H2Wrote n =>
       let k := m_link m in
       Mux (m_who m) (m_jobs m) (Link (k_watch k) (k_heard k) (k_magic k) (k_rest k) (k_said k) (skipn n (k_left k))) (m_ctl m) (m_pay m) (m_show m) ph
-  | Live, Came y => match k_left (m_link m), mux_step m y with [], Some n => n | _,_ => fail m end
-  | Live, Gone => match m_who m with
+  | Live, H2Came y => match k_left (m_link m), mux_step m y with [], Some n => n | _,_ => fail m end
+  | Live, H2Gone => match m_who m with
                   | Server => Mux (m_who m) (m_jobs m) (m_link m) (m_ctl m) (m_pay m) [] Done
                   | Client => fail m end
   | Done, _ => m
   end.
 Definition mux_next m : order :=
   match m_phase m, k_left (m_link m) with
-  | Failed, _ => Broken
-  | _, (_ :: _) as w => Write w
-  | Live, [] => Read
-  | Done, [] => match m_show m with [] => Finished | rs => Report rs end
+  | Failed, _ => H2Broken
+  | _, (_ :: _) as w => H2Write w
+  | Live, [] => H2Read
+  | Done, [] => match m_show m with [] => H2Finished | rs => H2Report rs end
   end.
 (** The report is shown once. *)
 Definition mux_shown m := Mux (m_who m) (m_jobs m) (m_link m) (m_ctl m) (m_pay m) [] (m_phase m).
@@ -242,10 +242,10 @@ Definition mux_client jobs : option mux :=
 Inductive act := Out (w : bytes) | Inn (y : bytes) | End | Show (rs : list (nat * nat * bytes)).
 Inductive runs m0 : list act -> mux -> Prop :=
 | R_open : runs m0 [] m0
-| R_write t m w n : runs m0 t m -> mux_next m = Write w -> n <= length w -> runs m0 (t ++ [Out (firstn n w)]) (mux_did m (Wrote n))
-| R_read t m y : runs m0 t m -> mux_next m = Read -> runs m0 (t ++ [Inn y]) (mux_did m (Came y))
-| R_gone t m : runs m0 t m -> mux_next m = Read -> runs m0 (t ++ [End]) (mux_did m Gone)
-| R_show t m rs : runs m0 t m -> mux_next m = Report rs -> runs m0 (t ++ [Show rs]) (mux_shown m).
+| R_write t m w n : runs m0 t m -> mux_next m = H2Write w -> n <= length w -> runs m0 (t ++ [Out (firstn n w)]) (mux_did m (H2Wrote n))
+| R_read t m y : runs m0 t m -> mux_next m = H2Read -> runs m0 (t ++ [Inn y]) (mux_did m (H2Came y))
+| R_gone t m : runs m0 t m -> mux_next m = H2Read -> runs m0 (t ++ [End]) (mux_did m H2Gone)
+| R_show t m rs : runs m0 t m -> mux_next m = H2Report rs -> runs m0 (t ++ [Show rs]) (mux_shown m).
 Definition opened m := mux_server = Some m \/ exists jobs, mux_client jobs = Some m.
 Definition wrote (t : list act) := flat_map (fun a => match a with Out w => w | _ => [] end) t.
 Definition came (t : list act) := flat_map (fun a => match a with Inn y => y | _ => [] end) t.
@@ -339,7 +339,7 @@ Proof.
   all: destruct IH as [K A B]; unfold mux_next in N; unfold wrote, came in *.
   - assert (E : k_left (m_link m) = w /\ m_phase m <> Failed) by (destruct (m_phase m), (k_left (m_link m)); try discriminate; try (destruct (m_show m); discriminate); injection N as <-; split; auto; discriminate).
     destruct E as [E P].
-    assert (F : mux_did m (Wrote n) = Mux (m_who m) (m_jobs m) (Link (k_watch (m_link m)) (k_heard (m_link m)) (k_magic (m_link m)) (k_rest (m_link m)) (k_said (m_link m)) (skipn n (k_left (m_link m)))) (m_ctl m) (m_pay m) (m_show m) (m_phase m)).
+    assert (F : mux_did m (H2Wrote n) = Mux (m_who m) (m_jobs m) (Link (k_watch (m_link m)) (k_heard (m_link m)) (k_magic (m_link m)) (k_rest (m_link m)) (k_said (m_link m)) (skipn n (k_left (m_link m)))) (m_ctl m) (m_pay m) (m_show m) (m_phase m)).
     { unfold mux_did. destruct (m_phase m); [reflexivity|reflexivity|contradiction]. }
     rewrite F. constructor; cbn [m_who m_link m_phase k_left k_said k_heard].
     + destruct K as [(l & K1 & K2)]. constructor. exists l. exact (conj K1 K2).
