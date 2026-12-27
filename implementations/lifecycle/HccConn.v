@@ -90,8 +90,8 @@ Proof using G Sq LW.
 Qed.
 
 (** If the last response does not show what it announces, the end decision
-    is not known.  [ends_after] is then [false], but nothing rests on it:
-    either value will do. *)
+    is not known.  [ends_after] is then [false], but [EndWF]
+    holds with either value. *)
 Theorem end_free rend : Last_only -> (forall r, nth_error W (length W - 1) = Some r -> mC r = None) -> EndWF mC o (fst p) rend.
 Proof using G Sq LW.
   clear Co LR. intros Lo No s a r b I Iv Eb. destruct (in_views _ _ _ _ Iv) as (i & E & F). assert (Li : i < length W) by (apply nth_error_Some; congruence).

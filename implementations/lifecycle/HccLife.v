@@ -33,7 +33,7 @@
       nothing itself and every request the client wrote has a target that HF
       can identify;
     - [hcc_safe], [hcc_viol], [hcc_gap]: so which of the verdicts it gets;
-    - [hcc_observed]: if the begun reads are what really arrived, it is
+    - [hcc_observed]: if the begun reads are recorded at the octets that arrived, it is
       consistent, and only completeness is open.
     No axiom. *)
 From Stdlib Require Import List Bool NArith ZArith Lia.
@@ -373,7 +373,8 @@ Proof.
   - exact Iu.
 Qed.
 
-(** IV-O404 cannot be left out: else HCC v1 calls the observation ill-formed. *)
+(** IV-O404 is necessary for this observation to be well-formed.  Whether
+    the program gives it is another question (IV-F158). *)
 Theorem hcc_needs : HCCv1.WF hcc_obs -> Last_only rclose Wu /\ Last_only rclose Wc.
 Proof.
   intros ((_ & _ & Fc & (_ & Eu') & _) & _). split; [exact (end_needs rclose (vm f (up e2)) upl (length (y_rd y)) Wu Ru ig_up seq_up len_wu _ Eu')|].
@@ -451,8 +452,8 @@ Theorem hcc_gap : Fits (client_all qs us vs) (length qs) (ip o) -> Fits ups 2 (i
 Proof. intros F1 F2 N. split; [exact hcc_wf|]. split; [intros A; apply N, hcc_complete, A|apply hcc_consistent; auto]. Qed.
 Theorem hcc_viol : HCCv1.Viol hcc_obs <-> ~ (Fits (client_all qs us vs) (length qs) (ip o) /\ Fits ups 2 (ip (up e2))).
 Proof. unfold HCCv1.Viol. rewrite hcc_consistent. pose proof hcc_wf. tauto. Qed.
-(** What was observed truthfully is consistent; what is left is only
-    whether it is complete. *)
+(** With begun reads recorded at these places it is consistent; what is
+    left is only whether it is complete. *)
 Theorem hcc_observed : Begun_client -> Begun_server -> HCCv1.Consistent hcc_obs /\ (All_relayed /\ All_ident -> HCCv1.Safe hcc_obs) /\ (~ (All_relayed /\ All_ident) -> HCCv1.Gap hcc_obs).
 Proof. intros B1 B2. destruct (begun_c B1) as (_ & F1), (begun_s B2) as (_ & F2). split; [apply hcc_consistent; auto|]. split; [intros (A & I); exact (hcc_safe F1 F2 A I)|exact (hcc_gap F1 F2)]. Qed.
 End Hops.
