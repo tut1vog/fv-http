@@ -346,8 +346,13 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1351 -->
+### HS551–HS555：第二条归属路线真的接进了现有定理
+
+见 [`hs-v-c-path-v1.md`](hs-v-c-path-v1.md)。上一轮说剩下的是把现有定理「按 `HSBrief.Attrib` 改写」，这句话不成立：`SOResp.recs_p` 不是在末状态用一次 `HFMulti.Framings`，它沿执行回溯（`HFMulti.framings_back`），再在一步的两端各取一次 `HFMulti.MInv` 与 `HFMulti.XInv`，只知道末状态的那对不变式喂不动那个归纳。所以要参数化的不是不变式，而是归纳携带的东西：**一个可回溯的不变量来源**。`HSPath.recs_p_src` 把它作为参数（一条回溯律、一条「稳定状态上给出那对不变式」的律），证明就是 `SOResp.recs_p` 的证明把那三处换掉，其余一字未改——这本身就是结论：`HFMulti.Framings` 进入那个归纳只是作为这样一个来源。两条路线都是这样的来源（`HSPath.framings_src`、`HSPath.brief_src`，后者的回溯律由 `HSBrief.plainly_jstep` 与 `HSPath.noidled_jstep` 拼成），于是同一条归属定理有了两个实例：`HSPath.recs_p_framings` 逐字重证 `SOResp.recs_p`，`HSPath.recs_p_brief` 给出同样结论而**前提里没有任何一方对分帧依据的一致要求**。`HSPath.idle_prefix_recs` 落到本线关心的运行上：末尾是连接级 408 的运行，在服务器写出那条 408 之前的前缀上，记录的归属由第二条路线给出。`SORead.inst_source`、`SOResp.inst_piece`、`SOResp.inst_attrib_r` 在 SD-II-O 线自己的文件里，仍按 `HFMulti.Framings` 陈述，本文件不改别人线的定理。
+
 <!-- entry results-main 1350 -->
-### HS546–HS549：不依赖 Framings 的归属，覆盖响应级那一半
+### HS546–HS550：不依赖 Framings 的归属，响应级与区间级
 
 见 [`hs-v-c-brief-v1.md`](hs-v-c-brief-v1.md)。本项目此前只有一条路通到响应归属——`HFMulti.Framings`，而 `HSBoth.DomBoth` 不给它。REF-X 的 `RefRefusals.brief_minv` 是另一条：`HFMulti.Steady`、`RefRefusals.plainly`（每次拒绝恰由一条无 Transfer-Encoding、Content-Length 为 0 的响应答复）与 `HFMulti.NoIdled` 给出 `HFMulti.MInv`，**前提里没有任何「两端对请求方法认识一致」的条件**。它的 `NoIdled` 排除连接级 408 本身，但不排除它之前的前缀。`run_split_before_idle` 在服务器记下 `Idled` 的那一步处分解运行（用 `HFLimits.sstep_log` 直接归纳；这与 `HSSplit.run_split_last_record` 按客户端归档分解不是同一处），`plainly_jstep`／`plainly_run` 把拒绝的分帧条件沿运行向前回溯，`idle_prefix_minv`／`idle_prefix_gotinv` 在那个较早状态上得到 `HFMulti.GotInv`，`after_prefix_gotinv` 说明 HS516 的见证满足条件（它不记录任何拒绝，`plainly` 是平凡情形）。`gotinv_recorded` 与 `idle_prefix_records` 把 `HSResolve.prefix_nonempty` 的内容在前缀上做成**不依赖 `Framings`** 的版本。**区间级那一半也走通了（HS550）**：读 `HFMulti.steady_xinv` 的证明会发现 `Framings` 在那里只用来在每个状态上取得 `HFMulti.MInv`，然后交给 `HFMulti.client_xstep` 与 `HFMulti.server_xstep`，所以换成 `plainly` 加 `HFMulti.NoIdled` 同一个归纳照样走通（`brief_xinv`、`noidled_back`）。于是 `framings_attrib` 与 `brief_attrib` 给出同一结论的两条路（`Attrib k s` 即 `HFMulti.MInv` 与 `HFMulti.XInv` 的合取），`idle_prefix_invs` 把两者都落到前缀状态上。**但还不能直接插进现有定理**：`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables` 与 `SOResp` 那一族都按 `Framings` **陈述**，要用第二条路必须把它们改写成按 `Attrib` 陈述，本轮没有做。`dom_both_tail_noviol` 把现状写成一条定理：五项义务成立就给出 `~ HCCv1.Viol`，而域的前提在证明里根本没用到——这是现状的记录，不是朝主命题迈出的一步。
 
@@ -1060,6 +1065,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1501 -->
+### 归属不再只有一条路：`HSPath.recs_p_brief`
+
+一条原本依赖 `HFMulti.Framings` 的真实归属定理现在可以走第二条路：只要服务器每次拒绝都只写一条空正文响应（`RefRefusals.plainly`）、这一段里没有服务器自己的空闲 408（`HFMulti.NoIdled`）、运行是 `HFMulti.Steady` 的且客户端仍在读，客户端每条记录就落在对应请求的分组里（`SOResp.RecP`）。两端对请求方法认识一致这项条件不出现在前提里。`HSPath.recs_p_framings` 同时说明这不是换掉了结论：第一条路线逐字重证出 `SOResp.recs_p`。
+
 <!-- entry results-proved 1500 -->
 - HS546–HS550（HS-V-C，不依赖 Framings 的归属）：运行在服务器记下 `Idled` 处分解（`run_split_before_idle`）、拒绝的分帧条件沿运行回溯（`plainly_jstep`、`plainly_run`、`noidled_back`）、前缀的 `HFMulti.MInv` 与 `HFMulti.GotInv`（`idle_prefix_minv`、`idle_prefix_gotinv`）、HS516 的见证满足条件（`plainly_no_refusal`、`after_prefix_gotinv`）、归属不变式自己给出记录存在性（`gotinv_recorded`、`idle_prefix_records`）、区间不变式同样不需要 `Framings`（`brief_xinv`）、两条路通向同一对不变式（`Attrib`、`framings_attrib`、`brief_attrib`、`idle_prefix_invs`）、现状写成一条定理（`dom_both_tail_noviol`）。
 
@@ -1436,6 +1446,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2152 -->
+- HS551–HS555（HS-V-C，把第二条路线接进去）：按 HS-F238 重做——参数化「可回溯的不变量来源」而不是不变式（`HSPath.recs_p_src`）、两条路线各作为一个实例（`HSPath.framings_src`、`HSPath.brief_src`、`HSPath.noidled_jstep`、`HSPath.brief_jstep`）、同一条归属定理的两个版本（`HSPath.recs_p_framings`、`HSPath.recs_p_brief`）、落到连接级 408 之前的前缀上（`HSPath.idle_prefix_recs`）。
+
 <!-- entry roadmap-done 2151 -->
 - HS-V-C 第十六轮（HS546–HS550）：响应级与区间级归属都有了不依赖 `HFMulti.Framings` 的路线（REF-X 的 `RefRefusals.brief_minv`、本轮的 `brief_xinv` 与运行分解），两条路通向同一对不变式 `Attrib`。主命题 `∀e∈DomBoth, ¬HCCv1.Viol(e)` 仍为 OPEN，五项义务在全域上逐项仍为 OPEN（见 `hs-v-c-brief-v1.md` 的判定表）。下一步是把 `HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables` 与 `SOResp` 一族按 `Attrib` 改写，第二条路才能插进去。
 
@@ -1771,6 +1784,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3530 -->
+- **第二条路线只接进了归属链条的第一环**：`HSPath.recs_p_brief` 不要 `HFMulti.Framings`，但 `HSResolve.prefix_tables` 还要 `SORead.inst_source` 那一侧，而 `SORead.inst_source`、`SOResp.inst_piece`、`SOResp.inst_attrib_r` 在 SD-II-O 线自己的文件里仍按 `HFMulti.Framings` 陈述。`HSPath.recs_p_src` 的抽象正是它们各自需要的那一条，但本线不改别人线的定理，所以 `theories/HSPath.v` 里是一份改写副本，长久的做法是那条线把自己的定理参数化。
+- **`RefRefusals.plainly` 在 HS 这边仍是附加条件**，不是协议义务：它来自参考实现对拒绝响应形状的选择，`HSBoth.DomBoth` 是否推出它尚未判定。所以第二条路线目前给出的是一项附加条件下的归属定理。
 
 <!-- entry limitations-scope 3529 -->
 - **不依赖 `HFMulti.Framings` 的路线还插不进现有定理**：`theories/HSBrief.v` 证明了两条路都通向 `HFMulti.MInv` 与 `HFMulti.XInv` 的合取（`framings_attrib`、`brief_attrib`），但本项目自己的定理——`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables`、`SOResp` 一族——都按 `HFMulti.Framings` **陈述**，必须改写成按那对不变式陈述，第二条路才能用上。改写是机械工作，尚未做。
@@ -2235,6 +2252,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7185 -->
+`theories/HSPath.v` 把 `SOResp.recs_p` 的前提参数化成「一个可回溯的不变量来源」：一条沿 `HFConn.JStep` 回溯的律，加一条「在 `HFMulti.Steady` 的状态上给出 `HSBrief.Attrib`」的律。`HFMulti.Framings`（配 `HFMulti.framings_back`）与 `HSPath.Brief`（配 `HSBrief.plainly_jstep`、`HSPath.noidled_jstep`）各是一个实例，所以 `SOResp` 那条归属定理与 REF-X 的拒绝分帧条件在这里接上。它依赖 `theories/HSBrief.v` 的 `Attrib` 与两条供给定理，并经 `HSBrief.run_split_before_idle` 落到连接级 408 之前的前缀。
+
 <!-- entry architecture-relations 7184 -->
 - `theories/HSBrief.v` 是 HS 第一处直接用 REF 线成果的文件：它只从 `theories/RefRefusals.v` 取 `brief_minv`、`plainly` 与 `plainly_back`，其余都是本线自己的运行分解。它不改 REF 与 HF 的任何文件，也不改 `theories/HSResolve.v` 的前提——那边仍按 `Framings` 陈述，这边给出另一条到归属的路。
 
@@ -2444,6 +2464,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8600 -->
+- 想知道「一条按 `HFMulti.Framings` 陈述的定理要怎样才能改用别的前提」：读 `theories/HSPath.v` 的 `recs_p_src` 与它上面那段注释——要换的不是末状态的不变式，而是归纳沿运行携带的那个条件。
 
 <!-- entry guide-paths 8599 -->
 - 想知道「响应归属除了 `HFMulti.Framings` 还能怎么来」：读 `theories/HSBrief.v` 的 `brief_attrib`——拒绝的分帧本身够用，前提是每次拒绝只写一条空正文响应，且这一段里没有服务器自己的空闲 408；`idle_prefix_invs` 把它落到末尾是 408 的运行的前缀上。要知道现在卡在哪，读同文件的 `dom_both_tail_noviol` 与它上面那段注释。
@@ -3426,6 +3449,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3858 -->
+### `theories/HSPath.v`
+
+`recs_p_src`、`framings_src`、`Brief`、`noidled_jstep`、`brief_jstep`、`brief_src`、`recs_p_framings`、`recs_p_brief`、`idle_prefix_recs`。
 
 <!-- entry theorems-lines 3857 -->
 ### `theories/HSBrief.v`

@@ -1,6 +1,6 @@
-# HS-V-C：不依赖 Framings 的归属（HS546–HS549）
+# HS-V-C：不依赖 Framings 的归属（HS546–HS550）
 
-**文件**：`theories/HSBrief.v`（8 条）。**任务**：HS536–HS545 把两项义务都压到同一个瓶颈上——响应归属，而本项目此前只有一条路通到它：`HFMulti.Framings`，`HSBoth.DomBoth` 不给（`HSResolve.dom_both_framings_no`）。HS543 又说明 `Framings` 未必必需。所以换一条路和补上它同样合法。
+**文件**：`theories/HSBrief.v`（16 条）。**任务**：HS536–HS545 把两项义务都压到同一个瓶颈上——响应归属，而本项目此前只有一条路通到它：`HFMulti.Framings`，`HSBoth.DomBoth` 不给（`HSResolve.dom_both_framings_no`）。HS543 又说明 `Framings` 未必必需。所以换一条路和补上它同样合法。
 
 ## 用的是 REF-X 的成果
 
@@ -20,7 +20,7 @@
 
 `idle_prefix_minv`：在那个较早状态上套 REF-X 的定理，得到 `HFMulti.MInv`；`idle_prefix_gotinv` 取出 `HFMulti.GotInv`。**前提里只有 `plainly` 与前缀无空闲 408，没有 `Framings`。**
 
-`after_prefix_gotinv`：本线的 HS516 见证满足条件——它根本不记录任何拒绝，所以 `plainly` 是平凡情形（`plainly_no_refusal`）。这条见证上，前缀的归属因此不再需要两端对请求方法的一致认识。
+`after_prefix_gotinv`：本线的单请求前缀见证（HS521–HS523）满足条件——它根本不记录任何拒绝，所以 `plainly` 是平凡情形（`plainly_no_refusal`）。这条见证上，前缀的归属因此不再需要两端对请求方法的一致认识。
 
 ## HS549：真正被搬掉的一块
 
@@ -56,7 +56,7 @@ Steady + plainly + NoIdled   ⟹ Attrib
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
-没有。五项义务的判定不变；变的是瓶颈的结构：响应级归属现在有两条路（`Framings`，或 `plainly` 加前缀无空闲 408），区间级归属仍只有一条。
+没有。五项义务的判定不变；变的是瓶颈的结构：响应级与区间级归属现在都有两条路（`Framings`，或 `plainly` 加前缀无空闲 408），见下面的 HS550 一节。但两条路都只通到那对不变式，本项目现有的归属定理仍按 `Framings` **陈述**，所以这一轮还没有把第二条路插进任何一条定理。
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
@@ -65,18 +65,18 @@ Steady + plainly + NoIdled   ⟹ Attrib
 3. `RResp5.Agree` 的运行侧（F214–F217）。
 4. F231 的区间布局；`HFMulti.Steady` 在 `HSBoth.DomBoth` 上的地位——注意 `plainly` 路线也要 `Steady`。
 
-## HS550：五项义务的逐项判定
+## HS550：五项义务的逐项判定（限于末尾是连接级 408 的目标子域）
 
-主命题 `∀e∈DomBoth, ¬HCCv1.Viol(e)` 仍是 **OPEN**。`dom_both_tail_noviol` 把现状写成一条定理：五项义务成立就给出 `¬Viol`，而**域的前提在证明里根本没用到**——这是现状的记录，不是朝命题迈出的一步。
+下表只说末尾是连接级 408 的那个目标子域，不是 `HSBoth.DomBoth` 上的全部执行；主命题 `∀e∈DomBoth, ¬HCCv1.Viol(e)` 仍是 **OPEN**。`dom_both_tail_noviol` 把现状写成一条定理：五项义务成立就给出 `¬Viol`，而**域的前提在证明里根本没用到**——这是现状的记录，不是朝命题迈出的一步。
 
 | 证明义务 | 具体运行上 | `DomBoth` 全域 | 缺的是什么 |
 |---|---|---|---|
-| `RResolve.Resolves0` | YES | **OPEN** | `HSResolve.resolves_of_run` 要 `Framings` 与 `Steady`；归属现在有两条路通向 `Attrib`，但 `prefix_tables` 还按 `Framings` 陈述 |
+| `RResolve.Resolves0` | YES | **OPEN** | `HSResolve.resolves_of_run` 要 `Framings` 与 `Steady`；归属现在有两条路通向 `Attrib`，但 `prefix_tables` 还按 `Framings` 陈述。`DomBoth ⇒ Framings` 是 NO（`HSResolve.dom_both_framings_no`），而 `DomBoth ⇒ Steady` 与目标子域上的前缀 `Steady` 都尚未判定 |
 | `RHccI.HCCI qok (strip o c)` | YES | **OPEN** | `HSSplit.strip_hcci` 把它归约到较早状态的投影；还差 `HSSafe4.conn_projection_gs` 的归属前提，加两条接缝 |
 | `RResolve.StatOK` | YES | **OPEN** | 运行侧已证（`HSResolve.idled_is_408`）；缺状态表与服务器状态码的对应（F231 的状态表部分） |
 | `RResolve.FinalOK` | YES | **OPEN** | 运行侧已证（`HSResolve.last_record_final`）；缺同上的对应，以及状态码范围——而该范围语法不保证（`HSResolve.final_status_needs_range`） |
 | `RResp5.Agree` | YES | **OPEN** | 完全未动；视图忠实性 F214–F217 |
 
-按 HS543：这五项**整体**是排除 `Viol` 所必需的，所以上表每一行都不能略过；而 `Framings` 与 `Steady` 本身是否必需仍为 OPEN，因此补它们不是唯一出路。
+按 HS543：在那条定理的适用形状里，排除 `Viol` 需要存在一组满足例外条件的参数，所以上表每一行都不能略过；这不等于说任意 `DomBoth` 执行都必须经过 408 消解，也不等于说任何预先选定的参数都必须满足消解条件。`Framings` 与 `Steady` 本身是否必需仍为 OPEN，因此补它们不是唯一出路。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSNeeded HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSSplit HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1899 -->
+另外要分清两条定理的前提：`HSPrefix.tail_safe` 要的是全部四项历史与状态条件加视图一致性，再加该前缀自身被判 `HCCI`；`HSPrefix.tail_noviol` 要的是那五项，不要前缀的 `Safe`。
