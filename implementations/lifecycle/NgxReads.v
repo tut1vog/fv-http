@@ -26,7 +26,8 @@ From FvHapBridge Require HeadSpec HapNext HapHtx HapEmit HapBack.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVLife Require HapForward HapBackConn HapOptions HapMany HapSafe HapOrigin.
 From IVLife Require Import NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxTwoSafe HapToNgx.
-From IVLife Require Import HapFwdRec HapFwdObs HapReads HapFwdHops.
+From IVLife Require HapFwdC.
+From IVLife Require Import HapFwdRec HapFwdObs HapReads.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.

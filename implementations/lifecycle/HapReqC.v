@@ -36,7 +36,7 @@ From FvHapBridge Require HeadSpec HapNext HapHtx HapEmit HapBack.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVLife Require ConnSafe HapForward HapBackConn HapOptions HapMany HapSafe HapOrigin.
 From IVLife Require Import NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxTwoSafe HapToNgx.
-From IVLife Require Import HapFwdRec HapFwdObs HapFwdC HapReads NgxReads HapFwdHops ReqProj.
+From IVLife Require Import HapFwdRec HapFwdObs HapFwdC HapReads NgxReads HapFwdHops HapFwdKeeps ReqProj.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -184,6 +184,12 @@ Proof.
 Qed.
 Lemma sees_fwd : ReqFwdC HapForward.FwdCorr e2.
 Proof. pose proof sees_shows as Sh. destruct H. eapply req_fwdc; try eassumption. exact (run_bound K _ _ ho_run). Qed.
+(** The same for the stronger relation of IV558. *)
+Theorem sees_more : ReqFwdC FwdMore e2.
+Proof.
+  pose proof sees_shows as Sh. assert (R : ReqFwdC FwdMore e2 <-> forall k n x q a, k < j -> Ent k n x q a -> FwdMore q a) by (destruct H; eapply relation_iff; try eassumption; exact (run_bound K _ _ ho_run)).
+  apply R. intros k n x q a _ [_ _ _ _ S0]. destruct (HapOptions.source_sent K Kok Kq C cap OK QOK HR Hcap _ _ _ S0) as (c & _ & S). exact (sent_more _ _ _ _ S).
+Qed.
 Lemma sees_first : ReqHCCI Held o <-> Fits (client_all qs us vs) (length qs) (ip o).
 Proof. destruct Se as [_ T Ew Er _ _ _ _]. destruct H. eapply first_hop; eassumption. Qed.
 
