@@ -44,8 +44,8 @@
    "level": "conditional",
    "boundary": false,
    "premise": "the front-end's record for the HEAD request is formed",
-   "proposed": "strict",
-   "control": "SHist1Ex.c39"
+   "control": "SHist1Ex.c39",
+   "review": "F188: the shared prefix is not supported by F-033; a general crossing record result is next"
   },
   {
    "id": "PH-23-F026",
@@ -67,10 +67,8 @@
   {
    "id": "PH-13",
    "facts": [
-    "F-213",
     "F-214",
-    "F-215",
-    "F-216"
+    "F-215"
    ],
    "predicate": "SHist1.TargetSplit",
    "derivation": "SHist1.ph13",
@@ -78,8 +76,8 @@
    "level": "conditional",
    "boundary": false,
    "premise": "Ident(first) != Ident(second)",
-   "proposed": "strict",
-   "control": "SHist1Ex.c13"
+   "control": "SHist1Ex.c13",
+   "review": "F187: F-216's 'another host' is the curator's reading; F-213 not confirmed as the same exchange"
   },
   {
    "id": "PH-40",
@@ -121,7 +119,7 @@
  "limits": [
   {
    "id": "S1-1",
-   "status": "OPEN"
+   "status": "DONE"
   },
   {
    "id": "S1-2",
