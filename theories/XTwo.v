@@ -46,6 +46,8 @@
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require Import Bytes Spec HFUri RCore5 RHop4 SFinal XOneView XOneH1B XOne.
 From FvHttp Require RField5 SNField HFProxy Grammar.
+From Stdlib Require String.
+Import String.StringSyntax.
 Import ListNotations.
 
 Inductive src := Relayed (i : iid) | Local.
@@ -62,21 +64,30 @@ Arguments Proto {H V}. Arguments po {H V}. Arguments pwf {H V}. Arguments pconf 
 
 Definition JSafe {H V} (P : proto H V) (h : H) : Prop := pwf P h /\ ~ pconf P h /\ pcomp P h.
 
+(** What the proxy did with an upstream response instance it took and
+    did not relay (F231): replaced it by a response of its own, on a
+    basis of its own ([Replaced]), or abandoned it because the exchange
+    ended on hop A ([Abandoned]).  A taken final response with neither a
+    relay nor a disposition has an unknown fate. *)
+Inductive disp := Replaced | Abandoned.
+
 Record two {HA HB : Type} := Two {
   ta : HA; tb : HB;
   fq : list (nat * nat); fqc : bool;
   fo : list nat;
-  fr : list (iid * src); frc : bool }.
+  fr : list (iid * src); frc : bool;
+  fx : list nat;               (** A exchanges whose 100-continue expectation the proxy took over, on its own basis *)
+  fd : list (iid * disp) }.    (** dispositions of taken, unrelayed B response instances *)
 Arguments two : clear implicits.
 Arguments Two {HA HB}.
 
 Record judge (HA HB VA VB : Type) := Judge {
   PA : proto HA VA; PB : proto HB VB;
   fwdq : VA -> VB -> Prop; fwdqx : VA -> VB -> Prop; fwdr : VB -> VA -> Prop;
-  interimA : VA -> bool; finalA : VA -> bool }.
+  continueA : VA -> bool; finalA : VA -> bool; finalB : VB -> bool }.
 Arguments Judge {HA HB VA VB}.
 Arguments PA {HA HB VA VB}. Arguments PB {HA HB VA VB}. Arguments fwdq {HA HB VA VB}. Arguments fwdqx {HA HB VA VB}.
-Arguments fwdr {HA HB VA VB}. Arguments interimA {HA HB VA VB}. Arguments finalA {HA HB VA VB}.
+Arguments fwdr {HA HB VA VB}. Arguments continueA {HA HB VA VB}. Arguments finalA {HA HB VA VB}. Arguments finalB {HA HB VA VB}.
 
 Section Two.
   Context {HA HB VA VB : Type} (J : judge HA HB VA VB).
@@ -85,19 +96,33 @@ Section Two.
   Definition oa (t : two) := po (PA J) (ta t).
   Definition ob (t : two) := po (PB J) (tb t).
 
-  (** The proxy answered exchange [kA]'s expectation itself: it wrote an
-      interim response of its own for [kA] on hop A. *)
+  (** The proxy took over exchange [kA]'s 100-continue expectation: it
+      records a basis for doing so ([fx]; for example HF's §10.1.1
+      permission [HFProxyExpect.local_continue]) and wrote a 100
+      (Continue) of its own for [kA] on hop A.  Another interim status
+      (103) does not answer the expectation (F230). *)
   Definition Handled (t : two) (kA : nat) : Prop :=
-    exists y, In y (w (rsp (oa t))) /\ wk y = Some kA /\ In (wi y, Local) (fr t) /\ interimA J (wv y) = true.
+    In kA (fx t) /\
+    exists y, In y (w (rsp (oa t))) /\ wk y = Some kA /\ In (wi y, Local) (fr t) /\ continueA J (wv y) = true.
 
   Definition HopConf (t : two) : Prop := pconf (PA J) (ta t) \/ pconf (PB J) (tb t).
 
   (** The request the proxy read for [kA] and the request it wrote for
-      [kB] are not related by the conversion. *)
+      [kB] are not related by the conversion, even with the 100-continue
+      expectation removed: a change of meaning. *)
   Definition ConvQ (t : two) : Prop :=
     exists kA kB x y, In (kA, kB) (fq t) /\ In x (r (rqs (oa t))) /\ rk x = Some kA /\
       In y (w (rqs (ob t))) /\ wk y = Some kB /\
-      ~ fwdq J (rv x) (wv y) /\ ~ (fwdqx J (rv x) (wv y) /\ Handled t kA).
+      ~ fwdq J (rv x) (wv y) /\ ~ fwdqx J (rv x) (wv y).
+
+  (** The expectation removed and nothing else changed, but not taken
+      over by the proxy.  Not a conflict: without an independent safety
+      basis it is an open obligation, and the observation is not complete
+      ([TComplete], F230). *)
+  Definition ExpectOpen (t : two) : Prop :=
+    exists kA kB x y, In (kA, kB) (fq t) /\ In x (r (rqs (oa t))) /\ rk x = Some kA /\
+      In y (w (rqs (ob t))) /\ wk y = Some kB /\
+      ~ fwdq J (rv x) (wv y) /\ fwdqx J (rv x) (wv y) /\ ~ Handled t kA.
 
   (** A response relayed from what the proxy took on B, changed. *)
   Definition ConvR (t : two) : Prop :=
@@ -110,6 +135,11 @@ Section Two.
     fqc t = true /\
     exists y i x kA kB, In y (w (rsp (oa t))) /\ wk y = Some kA /\ In (wi y, Relayed i) (fr t) /\
       In x (r (rsp (ob t))) /\ rs x = Some i /\ rk x = Some kB /\ ~ In (kA, kB) (fq t).
+
+  (** One upstream instance relayed twice: delivered twice (F231). *)
+  Definition DupRelay (t : two) : Prop :=
+    exists y y' i, In y (w (rsp (oa t))) /\ In y' (w (rsp (oa t))) /\ wi y <> wi y' /\
+      In (wi y, Relayed i) (fr t) /\ In (wi y', Relayed i) (fr t).
 
   (** A relayed source the proxy never took on B (its read record complete). *)
   Definition Unrelayed (t : two) : Prop :=
@@ -131,12 +161,12 @@ Section Two.
     exists kB, In kB (wkeys (rqs (ob t))) /\ ~ In kB (map snd (fq t)) /\ ~ In kB (fo t).
 
   Definition TConflict (t : two) : Prop :=
-    HopConf t \/ ConvQ t \/ ConvR t \/ Assoc t \/ Unrelayed t \/ Dangling t \/ Orphan t.
+    HopConf t \/ ConvQ t \/ ConvR t \/ Assoc t \/ Unrelayed t \/ Dangling t \/ Orphan t \/ DupRelay t.
 
   (** The three kinds, apart. *)
   Definition KDesync t := HopConf t.
   Definition KConv t := ConvQ t \/ ConvR t.
-  Definition KAssoc t := Assoc t \/ Unrelayed t \/ Dangling t \/ Orphan t.
+  Definition KAssoc t := Assoc t \/ Unrelayed t \/ Dangling t \/ Orphan t \/ DupRelay t.
   Theorem tconflict_kinds t : TConflict t <-> KDesync t \/ KConv t \/ KAssoc t.
   Proof. unfold TConflict, KDesync, KConv, KAssoc. tauto. Qed.
 
@@ -145,15 +175,27 @@ Section Two.
   Definition TWF (t : two) : Prop :=
     pwf (PA J) (ta t) /\ pwf (PB J) (tb t) /\ NoDup (map fst (fr t)) /\ NoDup (fq t).
 
+  (** The fate of a taken upstream final response is known: relayed, or
+      replaced on the proxy's basis, or abandoned with its exchange ended
+      on A (aborted by either side of hop A). *)
+  Definition Disposed (t : two) (x : @rrec VB) : Prop :=
+    forall i, rs x = Some i ->
+      (exists y, In y (w (rsp (oa t))) /\ In (wi y, Relayed i) (fr t)) \/ In (i, Replaced) (fd t) \/
+      (In (i, Abandoned) (fd t) /\ exists kA kB, rk x = Some kB /\ In (kA, kB) (fq t) /\
+         (lookup (sr (oa t)) kA = Some Aborted \/ lookup (cr (oa t)) kA = Some Aborted)).
+
   (** Complete: both hops complete, both proxy records complete, every
-      response the proxy wrote on A with its source, and every request it
-      read on A forwarded or answered by a final response of its own. *)
+      response the proxy wrote on A with its source, every request it read
+      on A forwarded or answered by a final response of its own, no open
+      expectation, and every taken upstream final response disposed of. *)
   Definition TComplete (t : two) : Prop :=
     pcomp (PA J) (ta t) /\ pcomp (PB J) (tb t) /\ fqc t = true /\ frc t = true /\
     (forall y, In y (w (rsp (oa t))) -> exists s, In (wi y, s) (fr t)) /\
     (forall kA, In kA (rkeys (rqs (oa t))) ->
        (exists kB, In (kA, kB) (fq t)) \/
-       (exists y, In y (w (rsp (oa t))) /\ wk y = Some kA /\ In (wi y, Local) (fr t) /\ finalA J (wv y) = true)).
+       (exists y, In y (w (rsp (oa t))) /\ wk y = Some kA /\ In (wi y, Local) (fr t) /\ finalA J (wv y) = true)) /\
+    ~ ExpectOpen t /\
+    (forall x, In x (r (rsp (ob t))) -> finalB J (rv x) = true -> Disposed t x).
 
   Definition TSafe t := TWF t /\ ~ TConflict t /\ TComplete t.
   Definition TViol t := TWF t /\ TConflict t.
@@ -176,27 +218,49 @@ Section Two.
 
   (** Safe from its parts. *)
   Theorem tsafe_of t : TWF t -> ~ HopConf t -> ~ ConvQ t -> ~ ConvR t -> ~ Assoc t -> ~ Unrelayed t ->
-    ~ Dangling t -> ~ Orphan t -> TComplete t -> TSafe t.
-  Proof. intros W A B C D E F G H. split; [exact W|split; [|exact H]]. unfold TConflict. tauto. Qed.
-
-  (** The meaning of [Assoc] (with true records): the client was given,
-      for exchange [kA], a response the origin wrote for an exchange
-      [kB] the proxy did not forward [kA] as, and the proxy's forwarding
-      record is complete, so [kA] was not forwarded as [kB]. *)
-  Theorem assoc_means t : Assoc t ->
-    exists y i x kA kB, In y (w (rsp (oa t))) /\ wk y = Some kA /\ In (wi y, Relayed i) (fr t) /\
-      In x (r (rsp (ob t))) /\ rs x = Some i /\ rk x = Some kB /\ fqc t = true /\ ~ In (kA, kB) (fq t).
-  Proof. intros (F & y & i & x & kA & kB & A & B & C & D & E & G & H). exists y, i, x, kA, kB. auto 10. Qed.
+    ~ Dangling t -> ~ Orphan t -> ~ DupRelay t -> TComplete t -> TSafe t.
+  Proof. intros W A B C D E F G G' H. split; [exact W|split; [|exact H]]. unfold TConflict. tauto. Qed.
 
   (** Without the forwarding record complete, no association conflict. *)
   Theorem assoc_needs_record t : fqc t = false -> ~ Assoc t.
   Proof. intros E (F & _). congruence. Qed.
 
-  (** The expectation removed without the proxy answering it is a
-      conversion conflict; with the proxy's own interim it is not. *)
-  Theorem expect_unhandled t kA kB x y : In (kA, kB) (fq t) -> In x (r (rqs (oa t))) -> rk x = Some kA ->
-    In y (w (rqs (ob t))) -> wk y = Some kB -> ~ fwdq J (rv x) (wv y) -> ~ Handled t kA -> ConvQ t.
-  Proof. intros F X K Y L N H. exists kA, kB, x, y. repeat split; auto. intros (_ & H'). exact (H H'). Qed.
+  (** An unknown fate is a gap, never a violation by itself. *)
+  Theorem undisposed_gap t x : In x (r (rsp (ob t))) -> finalB J (rv x) = true -> ~ Disposed t x -> ~ TComplete t.
+  Proof. intros X F N (_ & _ & _ & _ & _ & _ & _ & D). exact (N (D x X F)). Qed.
+
+  (** The expectation removed, nothing else changed and not taken over:
+      not complete, and not a conflict on that account. *)
+  Theorem expect_open_gap t : ExpectOpen t -> ~ TComplete t.
+  Proof. intros E (_ & _ & _ & _ & _ & _ & N & _). exact (N E). Qed.
+
+  (** ** What an association conflict means for the client (F234)
+      With hop A free of misattribution on responses and every response
+      instance the proxy wrote taken by the client, and hop B free of
+      misattribution with every take traced to the origin's writes, an
+      association conflict means: the client took, for exchange [kA], an
+      instance the proxy relayed from an instance the origin wrote for
+      exchange [kB], and the proxy did not forward [kA] as [kB]. *)
+  Theorem assoc_delivered t :
+    ~ Misattr (rsp (oa t)) -> (forall y, In y (w (rsp (oa t))) -> exists x, In x (r (rsp (oa t))) /\ rs x = Some (wi y)) ->
+    ~ Misattr (rsp (ob t)) -> (forall x i, In x (r (rsp (ob t))) -> rs x = Some i -> In i (map wi (w (rsp (ob t))))) ->
+    Assoc t ->
+    exists c y i x z kA kB,
+      In c (r (rsp (oa t))) /\ rk c = Some kA /\ rs c = Some (wi y) /\      (** the client took it, for kA *)
+      In y (w (rsp (oa t))) /\ In (wi y, Relayed i) (fr t) /\               (** the proxy wrote it, relayed from i *)
+      In x (r (rsp (ob t))) /\ rs x = Some i /\                            (** the proxy took i *)
+      In z (w (rsp (ob t))) /\ wi z = i /\ wk z = Some kB /\                (** the origin wrote i for kB *)
+      fqc t = true /\ ~ In (kA, kB) (fq t).                                 (** kA was not forwarded as kB *)
+  Proof.
+    intros MA TA MB TB (F & y & i & x & kA & kB & Y & K & I & X & S & L & N).
+    destruct (TA y Y) as (c & C & Sc).
+    assert (Kc : rk c = Some kA).
+    { destruct (okey_dec (rk c) (wk y)) as [E|E]; [congruence|]. exfalso. apply MA. exists c, y. auto. }
+    pose proof (TB x i X S) as Z. apply in_map_iff in Z as (z & Wz & Z).
+    assert (Kz : wk z = Some kB).
+    { destruct (okey_dec (rk x) (wk z)) as [E|E]; [congruence|]. exfalso. apply MB. exists x, z. rewrite Wz. auto. }
+    exists c, y, i, x, z, kA, kB. auto 20.
+  Qed.
 End Two.
 
 (** ** Hops of each protocol
@@ -221,8 +285,11 @@ Definition fwd1 (a b : view1) : Prop :=
   agree (fun f g => RField5.fkept (RField5.opts_of f) f g) (vf a) (vf b) /\ agree eq (vc a) (vc b) /\
   agree (fun f g => g = [] \/ RField5.fkept [] f g) (vtr a) (vtr b).
 
-Definition drop_expect (fs : list field) : list field :=
-  filter (fun f => negb (Bytes.bytes_eqb (lower (fst f)) Grammar.s_expect)) fs.
+(** Only the 100-continue expectation is removed; any other expectation
+    stays and must be kept (F230). *)
+Definition s_100c : bytes := HFUri.B "100-continue".
+Definition is_100c (f : field) : bool := Bytes.bytes_eqb (lower (fst f)) Grammar.s_expect && Bytes.bytes_eqb (lower (snd f)) s_100c.
+Definition drop_expect (fs : list field) : list field := filter (fun f => negb (is_100c f)) fs.
 Definition unexpect (a : view1) : view1 := V1 (vrole a) (vm a) (vt a) (option_map drop_expect (vf a)) (vc a) (vtr a).
 (** The expectation removed: the conversion of the request without its
     Expect fields. *)
@@ -272,9 +339,11 @@ Section Inst.
   Context {HA HB VA VB : Type} (A : proto HA VA) (B : proto HB VB) (pa : VA -> option view1) (pb : VB -> option view1).
   Definition is_interim (p : option view1) : bool := match p with Some x => match vrole x with QInterim => true | _ => false end | None => false end.
   Definition is_final (p : option view1) : bool := match p with Some x => final1 x | None => false end.
+  Definition is_continue (p : option view1) : bool :=
+    match p with Some x => match vrole x, vm x with QInterim, Some m => Bytes.bytes_eqb m (HFUri.B "100") | _, _ => false end | None => false end.
   (** The judge of a pair of protocols. *)
   Definition jd : judge HA HB VA VB :=
-    Judge A B (lift pa pb fwd1) (lift pa pb fwd1x) (lift pb pa fwd1) (fun v => is_interim (pa v)) (fun v => is_final (pa v)).
+    Judge A B (lift pa pb fwd1) (lift pa pb fwd1x) (lift pb pa fwd1) (fun v => is_continue (pa v)) (fun v => is_final (pa v)) (fun v => is_final (pb v)).
 End Inst.
 
 

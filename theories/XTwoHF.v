@@ -66,7 +66,7 @@ Definition ahop (sid : nat) (v : view1) : @obs view1 :=
       [(sid, Ended)] [] [(sid, Ended)] [] External External.
 
 Definition dtwo (sid : nat) (v : view1) (wr rd : list request) : two (@obs view1) hobs :=
-  Two (ahop sid v) (bhop wr rd) [(sid, 0)] true [] [] true.
+  Two (ahop sid v) (bhop wr rd) [(sid, 0)] true [] [] true [] [].
 
 (** HTTP/2 or HTTP/3 to HTTP/1.1. *)
 Definition J21 := jd x1p h1p p1 v1of.
@@ -125,7 +125,9 @@ Ltac ph19_body sid := refine (conj _ (conj _ (conj _ (conj _ _)))); [> twf | cbn
     [ let a := fresh "a" in let b := fresh "b" in let A := fresh "A" in let B := fresh "B" in let F := fresh "F" in
       intros (a & b & A & B & F); injection A as <-; vm_compute in B; injection B as <-;
       revert F; apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate]
-    | let y := fresh "y" in let Y := fresh "Y" in intros (_ & y & Y & _); destruct Y ]
+    | let a := fresh "a" in let b := fresh "b" in let A := fresh "A" in let B := fresh "B" in let F := fresh "F" in
+      intros (a & b & A & B & F); injection A as <-; vm_compute in B; injection B as <-;
+      revert F; unfold fwd1x; apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate] ]
   | split; [reflexivity|split; [reflexivity|]]; exists 1; split; [vm_compute; tauto|cbn; split; let H := fresh "H" in intros H; inl; lia] ].
 
 Lemma ph19_shape sid : sid = 0 \/ sid = 1 -> let t := dtwo sid ph19_va ph19_wr ph19_rd in
@@ -148,7 +150,7 @@ Qed.
 
 (** ** The contrast: the content-length recomputed *)
 Ltac base_body := split; [twf|];
-  let H := fresh "H" in intros [H|[H|[H|[H|[H|[H|H]]]]]];
+  let H := fresh "H" in intros [H|[H|[H|[H|[H|[H|[H|H]]]]]]];
   [> destruct H as [H|H]; revert H; cbn; [x1noconf|hnoconf]
   | let kA := fresh in let kB := fresh in let x := fresh in let y := fresh in let F := fresh in let X := fresh in
     let K := fresh in let Y := fresh in let L := fresh in let N := fresh in
@@ -166,7 +168,8 @@ Ltac base_body := split; [twf|];
   | let Y := fresh in destruct H as (_ & ? & ? & ? & ? & ? & Y & _); destruct Y
   | let Y := fresh in destruct H as (_ & ? & ? & Y & _); destruct Y
   | let F := fresh in let N := fresh in destruct H as (? & ? & F & [(_ & N)|(_ & N)]); destruct F as [F|[]]; injection F as <- <-; apply N; vm_compute; tauto
-  | let K := fresh in let N := fresh in destruct H as (_ & _ & ? & K & N & _); vm_compute in K; inl; apply N; left; reflexivity ].
+  | let K := fresh in let N := fresh in destruct H as (_ & _ & ? & K & N & _); vm_compute in K; inl; apply N; left; reflexivity
+  | let Y := fresh in destruct H as (? & ? & ? & Y & _); destruct Y ].
 
 Lemma base_shape sid : sid = 0 \/ sid = 1 -> let t := dtwo sid ph19_va base_wr base_rd in TWF J21 t /\ ~ TConflict J21 t.
 Proof. intros S t. subst t. destruct S as [->| ->]; base_body. Qed.
@@ -241,7 +244,7 @@ Definition ph23_a : @obs view1 :=
       [(1, Ended); (3, Ended)] [(1, Ended); (3, Ended)] [(1, Ended); (3, Ended)] [(1, Ended); (3, Ended)] External External.
 
 Definition ph23 : two (@obs view1) hobs :=
-  Two ph23_a ph23_b [(1, 0); (3, 2)] true [] [((1, 0), Relayed (0, 0)); ((3, 0), Relayed (0, 1))] true.
+  Two ph23_a ph23_b [(1, 0); (3, 2)] true [] [((1, 0), Relayed (0, 0)); ((3, 0), Relayed (0, 1))] true [] [].
 
 Theorem t78_ph23_chain : TViol J21 ph23 /\ ~ pconf x1p (ta ph23) /\ ConvQ J21 ph23 /\ Orphan J21 ph23 /\ pconf h1p (tb ph23) /\
   KDesync J21 ph23 /\ KConv J21 ph23 /\ KAssoc J21 ph23.
@@ -253,7 +256,8 @@ Proof.
     split.
     - intros (a & b & A & B & F). injection A as <-. vm_compute in B. injection B as <-.
       revert F. apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate].
-    - intros (_ & y & Y & K & I & _). vm_compute in Y. destruct Y as [<-|[<-|[]]]; cbn in I; destruct I as [I|[I|[]]]; discriminate I. }
+    - intros (a & b & A & B & F). injection A as <-. vm_compute in B. injection B as <-.
+      revert F. unfold fwd1x. apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate]. }
   assert (O : Orphan J21 ph23).
   { split; [reflexivity|split; [reflexivity|]]. exists 1. split; [vm_compute; tauto|cbn; split; intros H; inl; lia]. }
   assert (D : pconf h1p (tb ph23)).
@@ -263,13 +267,53 @@ Proof.
     - intros k (pre & z & prew & y & _ & _ & _ & E & Ky & _). apply (f_equal (@rev _)) in E. rewrite rev_app_distr in E.
       cbn in E. injection E as <- _. discriminate Ky. }
   split; [split; [exact W|left; right; exact D]|].
-  split; [cbn; x1noconf|split; [exact C|split; [exact O|split; [exact D|split; [right; exact D|split; [left; exact C|right; right; right; exact O]]]]]].
+  split; [cbn; x1noconf|split; [exact C|split; [exact O|split; [exact D|split; [right; exact D|split; [left; exact C|right; right; right; left; exact O]]]]]].
 Qed.
 
-Theorem t78_f026 : exists y i z, In y (w (rsp (oa J21 ph23))) /\ wk y = Some 3 /\ In (wi y, Relayed i) (fr ph23) /\
+Theorem t78_f026 : exists c y i z, In c (r (rsp (oa J21 ph23))) /\ rk c = Some 3 /\ rs c = Some (wi y) /\
+  In y (w (rsp (oa J21 ph23))) /\ wk y = Some 3 /\ In (wi y, Relayed i) (fr ph23) /\
+  (exists x, In x (r (rsp (ob J21 ph23))) /\ rs x = Some i /\ rk x = Some 2) /\
   In z (w (rsp (ob J21 ph23))) /\ wi z = i /\ wk z = Some 1 /\ ~ In 1 (map snd (fq ph23)) /\ ~ In 1 (fo ph23).
 Proof.
-  exists (Wr (3, 0) (Some 3) f1x), (0, 1), (Wr (0, 1) (Some 1) (r200 false)).
-  split; [vm_compute; tauto|split; [reflexivity|split; [cbn; tauto|split; [vm_compute; tauto|split; [reflexivity|split; [reflexivity|]]]]]].
-  cbn. split; intros H; inl; lia.
+  exists (Rd 1 (Some 3) (Some (3, 0)) f1x), (Wr (3, 0) (Some 3) f1x), (0, 1), (Wr (0, 1) (Some 1) (r200 false)).
+  split; [vm_compute; tauto|split; [reflexivity|split; [reflexivity|]]].
+  split; [vm_compute; tauto|split; [reflexivity|split; [cbn; tauto|split; [|split; [vm_compute; tauto|split; [reflexivity|split; [reflexivity|]]]]]]].
+  - exists (Rd 1 (Some 2) (Some (0, 1)) (r200 false)). split; [vm_compute; tauto|split; reflexivity].
+  - cbn. split; intros H; inl; lia.
+Qed.
+
+(** ** F229: what each PH-19 conflict needs
+    The conversion conflict needs only that the proxy forwarded the
+    stream as one of the exchanges its bytes encode, whichever, with any
+    forwarding, provenance or own-request records, complete or not: it
+    comes from the translation itself.  The orphan needs the proxy's
+    records besides: a complete forwarding record and no claim of the
+    other exchange as the proxy's own. *)
+Theorem ph19_convq_any sid kB fq fqc fo fr frc fx fd : sid = 0 \/ sid = 1 -> In (sid, kB) fq -> kB = 0 \/ kB = 1 ->
+  ConvQ J21 (Two (ahop sid ph19_va) (bhop ph19_wr ph19_rd) fq fqc fo fr frc fx fd).
+Proof.
+  intros S F K. exists sid, kB, (Rd 0 (Some sid) (Some (sid, 0)) ph19_va).
+  destruct S as [->| ->]; destruct K as [->| ->]; eexists;
+  (split; [exact F|split; [left; reflexivity|split; [reflexivity|first [split; [vm_compute; left; reflexivity|split; [reflexivity|]] | split; [vm_compute; right; left; reflexivity|split; [reflexivity|]]]]]]);
+  (split; [intros (a & b & A & B & G); injection A as <-; vm_compute in B; injection B as <-;
+           revert G; apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate]
+          |intros (a & b & A & B & G); injection A as <-; vm_compute in B; injection B as <-;
+           revert G; unfold fwd1x; apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate]]).
+Qed.
+
+Theorem ph19_orphan_needs sid fq fqc fo fr frc fx fd :
+  Orphan J21 (Two (ahop sid ph19_va) (bhop ph19_wr ph19_rd) fq fqc fo fr frc fx fd) ->
+  fqc = true /\ exists kB, (kB = 0 \/ kB = 1) /\ ~ In kB (map snd fq) /\ ~ In kB fo.
+Proof.
+  intros (F & _ & kB & K & N & M). split; [exact F|]. exists kB. split; [|split; assumption].
+  vm_compute in K. inl; auto.
+Qed.
+
+(** The two apart: the same translation, the proxy claiming the second
+    exchange as its own, is a conversion conflict without an orphan. *)
+Theorem ph19_conv_without_orphan :
+  let t := Two (ahop 1 ph19_va) (bhop ph19_wr ph19_rd) [(1, 0)] true [1] [] true [] [] in ConvQ J21 t /\ ~ Orphan J21 t.
+Proof.
+  intros t. split; [apply ph19_convq_any with (kB := 0); auto; left; reflexivity|].
+  intros O. destruct (ph19_orphan_needs _ _ _ _ _ _ _ _ O) as (_ & kB & K & N & M). destruct K as [->| ->]; [apply N; left; reflexivity|apply M; left; reflexivity].
 Qed.
