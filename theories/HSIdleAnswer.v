@@ -142,9 +142,17 @@ Qed.
 
 (** ** HS426 to HS428: the client's record at such an index
 
-    Whatever the client filed there is a 408 as well -- not because of how
-    the server framed it, but because [HFDuplex.SentAs] carries the status
-    across.  And past the owner's index it has filed exactly one. *)
+    **Under [HFMulti.GotInv]** whatever the client filed there is a 408 as
+    well -- not because of how the server framed it, but because
+    [HFDuplex.SentAs] carries the status across.  And past the owner's
+    index it has filed exactly one.
+
+    HS-F198: the invariant is a premise of all three, and these proofs use
+    its [HFDuplex.SentAs] correspondence, so they are conditional
+    analyses, not an independent account of where the record came from.
+    On the frozen domains the same statements are OPEN, and
+    [HSIdle.gotinv_strict] shows why that is not a small gap: from
+    [HFMulti.GotInv] the whole attribution goal already follows. *)
 Theorem idle_record_408 d k s i m r2 : SRun d sfresh s ->
   nth_error (s_log s) i = Some (Idled m) -> i < length (s_said s) ->
   GotInv k s -> got_of i (c_got k) = [r2] -> rsp_status r2 = 408.
@@ -193,10 +201,11 @@ Qed.
 
 (** ** HS429 and HS430: a record where the server has no group
 
-    Under the invariant this cannot happen at all, so the question
-    "could the client have filed at an index the server has not answered"
-    has the same answer as "does the run keep the invariant" -- which is
-    where the remaining work is, not here. *)
+    Under the invariant this cannot happen at all.  Only that: the
+    implication below runs one way, from the invariant to the group, so it
+    does not say that the two questions -- "could the client have filed at
+    an index the server has not answered" and "does the run keep the
+    invariant" -- are the same question (HS-F199). *)
 Theorem filed_needs_group i k s : GotInv k s -> got_of i (c_got k) <> [] ->
   exists ws, nth_error (vgroups s) i = Some ws.
 Proof.
@@ -206,7 +215,10 @@ Qed.
 
 (** And the other direction of the same point, which is what HS-F195 said
     was missing: from the shape of the group alone nothing follows about
-    the client, because the client may have filed nothing there. *)
+    the client, because the client may have filed nothing there.  In the
+    state below there is no group at all, so it shows only that much;
+    [group_single_without_filing] below is the witness that has the group
+    **and** an empty record list (HS-F199). *)
 Theorem group_says_nothing_of_the_client : exists c d m,
   JRun c d jfresh (dk3, ref_s2 m) /\ IdleHead dk3 (ref_s2 m) /\
   (forall i, got_of i (c_got dk3) = []).
@@ -221,4 +233,51 @@ Proof.
   - exists 0, m, head_q. split; [reflexivity|].
     split; [vm_compute; reflexivity|vm_compute; reflexivity].
   - intros i. unfold got_of. cbn [c_got dk3 filter map]. reflexivity.
+Qed.
+
+(** ** HS-F199: a group whose index the client has not filed
+
+    [group_says_nothing_of_the_client] above has no response group at all,
+    so it cannot show a run where [HSIdleHead.HeadGroupSingle] holds while
+    the client has filed nothing.  This one can: one more server step --
+    the [HFServerConn.W_answer] of [HSRefuse.ref_run] -- decides the group,
+    so index 0 has its single 408 and its head octets, while the client's
+    record list is still empty and attribution holds vacuously. *)
+Lemma idle_head_answered m : AnswersFor [] m ->
+  JRun cl_should origin_late jfresh (dk3, ref_s3 m).
+Proof.
+  intros Am.
+  pose proof (idle_head_path m Am) as G.
+  pose proof (jpathg_both_jpathd cl_should origin_late (dk3, ref_s2 m) [ref_s2 m; sfresh] G) as PD.
+  destruct (jpathd_rfc cl_should origin_late dk3 (ref_s2 m) _
+              ltac:(cbn [k_lim origin_late]; exact no_limits_ok) PD) as (_ & _ & _ & J & _).
+  refine (JR_step _ _ _ _ _ J (J_server cl_should origin_late dk3 (ref_s2 m) (ref_s3 m) _ _ _)).
+  - refine (W_answer origin_late (ref_s2 m) (Idled m) [bare_answer 408] (rser (bare_answer 408)) CClose true
+              eq_refl eq_refl eq_refl _ _ _ _ _ _ _).
+    + exists (bare_answer 408), false. split; [reflexivity|]. split; [reflexivity|].
+      apply bare_refusal. cbn [In]. tauto.
+    + discriminate.
+    + intros _. reflexivity.
+    + intros _ _. reflexivity.
+    + intros _ _. vm_compute. reflexivity.
+    + intros D. discriminate D.
+    + intros D. discriminate D.
+  - exists (c_out dk3). reflexivity.
+  - apply fin_same.
+Qed.
+
+Theorem group_single_without_filing : exists c d k s,
+  JRun c d jfresh (k, s) /\ IdleHead k s /\ HeadGroupSingle 0 s /\
+  got_of 0 (c_got k) = [] /\ StrictAttrib k s.
+Proof.
+  destruct (answers_for ([] : bytes)) as (m & Am).
+  pose proof (idle_head_answered m Am) as J.
+  destruct (conn_ends _ _ _ _ J) as (_ & R2 & _).
+  exists cl_should, origin_late, dk3, (ref_s3 m).
+  split; [exact J|].
+  split; [exists 0, m, head_q; split; [reflexivity|split; [vm_compute; reflexivity|vm_compute; reflexivity]]|].
+  split; [exact (head_group_single_replied origin_late (ref_s3 m) 0 m R2 eq_refl
+                   ltac:(cbn [s_said ref_s3 length]; lia))|].
+  split; [unfold got_of; cbn [c_got dk3 filter map]; reflexivity|].
+  intros i r' I0. cbn [RespRead c_got dk3 In] in I0. destruct I0.
 Qed.
