@@ -127,7 +127,7 @@ IV-O397 没有说 HAProxy 在哪里切分字节，也没有说哪个流读到哪
 | 上游 `ig` | `HapRespObs.up_ig`：服务器接口的记录 |
 | 客户端 `ic` | `HapRespObs.cl_ic`：客户端接口的记录 |
 
-`SeesResp.sr_after` 另外要求服务器只回答它已接受的请求。
+`HapRespObs.sr_after` 另外要求服务器只回答它已接受的请求。
 
 **IV583 到 IV585：对接 R-IV。** `HapRespHop4.hop4_of` 把同一观察写成 `RHop4.hop4`，取 `fo = []`、`fl` 为 HAProxy 自己生成的响应、`fqc = frc = true`。`HapRespHop4.wf4` 证明它满足 `WF4`；`HapRespHop4.cons4` 证明它满足 `Cons4`，当且仅当两个未完成的读取位置正确。
 

@@ -869,6 +869,7 @@
 | `docs/iv-ix-final.md` | IV-IX-FINAL 总报告：HAProxy 到 nginx 请求方向（IV-VIII、IV-IX）的冻结接口、执行域、被定理取代的假设、可信前提、可以与不能引用的说法、闭合状态 |
 | `docs/iv-x-a.md` | IV-X-A 报告：HAProxy 的执行记录与 SD-II 转发关联 `FwdC` 前三项的对应，六个关口问题，IV-O390 的责任划分，移交 SD-II 的内容 |
 | `docs/iv-x-b.md` | IV-X-B 报告：HAProxy 到 nginx 同一次执行上的两跳请求一致性与转发一致性，未完成读取的证据缺口，SD-II-R-III 适配，`FwdCorr` 的粒度，完整 `HCC` 的剩余证据 |
+| `docs/iv-x-c1.md` | IV-X-C1 报告：HAProxy 响应的归属与回传，新增前提的责任表，规则关闭后的反例，有条件的完整 `HCC2` 与 SD-II-R-IV 适配，IV590 关口 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；与 `h1/` 一起构建 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
