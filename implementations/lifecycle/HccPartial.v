@@ -224,7 +224,7 @@ Proof.
     assert (Sn : SeesNgx y n o e2 c) by (split; assumption).
     exists o, e2, Wu, Wc, Rc. split.
     + repeat (split; [first [assumption|rewrite <- Pl; assumption]|]). split; [rewrite Ef; exact P1|exact P2].
-    + intros eof. rewrite <- Pl. eapply (client_reads K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t H y (p_out p) k a n kn an ds Hr Ey Hd Hn Wi (on_wire p) vs o e2 c Se (proj1 Lk) Lj w more Wc Ew Ar Vc eof); [|exact Al]. rewrite <- (length_map wr_is), Hl. exact Lc.
+    + intros eof. rewrite <- Pl. eapply (client_reads K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t H y (p_out p) k ay n kn an ds Hr Ey Hd Hn Wi (on_wire p) vs o e2 c Se (proj1 Lk) Lj w more Wc Ew Ar Vc eof); [|exact Al]. rewrite <- (length_map wr_is), Hl. exact Lc.
 Qed.
 (** IV717: another numbering of the same run changes neither what was
     written and read on the client connection, nor either interval, nor the
