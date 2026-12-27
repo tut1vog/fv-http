@@ -118,3 +118,27 @@ Theorem idle_head_gap_is_the_pre_group d k s i m q r2 :
 - 与之独立的是运行层的 `HFMulti.GotInv` 缺口：在冻结域上如何取得它，
   或如何绕开它直接建立 `HSParse.StrictAttrib`。这是本分支真正剩下的问题。
 - 起点对应（HS-F186、HS-F191 的第二与第四层）仍未证，与本批无关但仍是总缺口。
+
+## 8. 本轮四问（HS436 起的固定格式）
+
+**一、本轮从 HF 协议执行本身新增证明了什么？**
+一条纯 HF 语义的否定：在**任何** `HFConn.JRun` 上，只要某个 HEAD 的序号上已有空闲记录，
+`HSMinv.IdleFramings` 就失败（`idle_head_not_idle_framings`，支点是 `HFServerConn.idle_framed`，
+不要求域、不要求不变量）。由它得出 `HSDrift.LocRunD` 在该状态之后接不了客户端步。
+
+**二、本轮成果消除了 HCC 的哪一项具体证明义务？如果没有，为什么仍值得继续？**
+没有消除任何一项，而且它是一个**负面**结果：`LocRunD` 这条路线从该状态起走不通。
+仍值得的理由是它关掉了一条路：HS-V 不必再尝试用 `IdleFramings` 覆盖这一支，
+而「空闲记录永远不是为 HEAD 定界的」这条 HF 事实，在 HS-V-A 提取服务器响应实例、
+区分连接级响应与请求级响应时会直接用到。
+
+**三、本轮是否改变了任何安全命题的 YES / NO / OPEN 判定？**
+是：`IdleHead ⇒ ¬IdleFramings`（在 `JRun` 上）判为 **YES**。
+`DomShould`、`DomKeep` 的 `IdleHead` 分支仍为 **OPEN**，而且按 HS-F201，
+本轮**没有**使这个缺口收窄。
+
+**四、距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
+第一是在冻结域上取得 `HFMulti.GotInv`，或绕开它直接建立 `HSParse.StrictAttrib`——
+`HSIdle.gotinv_strict` 表明前者一旦拿到，目标就已达成，所以这是整个分支的核心障碍。
+第二是一条待机证的纯服务器命题：`s_done` 处的条目若是 `Idled m`，是否必有 `s_pre s = []`。
+第三是 HF 运行到 HCC 观察的投影尚未开始，响应实例的区间与顺序证据还没有来源。
