@@ -167,7 +167,7 @@ Qed.
 (** ** The jobs and their answers *)
 Definition reply_to (j : job) := decide (ask_fields j) (content_of j).
 Definition jobs_fine (jobs : list job) := forallb job_ok jobs = true /\ (Z.of_nat (length jobs) < 1073741824)%Z.
-Notation asks jobs := (RefH2.numbered 1 jobs).
+Local Abbreviation asks jobs := (RefH2.numbered 1 jobs).
 Lemma job_facts j : job_ok j = true -> exists m, field_values (HFUri.B ":method") (ask_fields j) = [m] /\ section_ok (Request m) (ask_fields j) = true /\ bytes_eqb m s_CONNECT = false /\
   fits_block (ask_fields j) /\ is_connect (ask_fields j) = false /\ awaits (ask_fields j) = false.
 Proof.
