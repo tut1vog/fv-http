@@ -4963,6 +4963,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefOriginConform.origin_holds` | 源站的一次执行同时对应一个接收会话和一条服务器状态序列，拒绝路径、期待、生命期和处理次序都是后者的结论 | 任意输入 |
 | `RefRelayConform.relay_holds` | 代理的一次执行对应一个两侧连接的状态，含下游会话与状态序列、每条上游连接及其生命期 | 任意输入 |
 | `RefRelayConform.joint_holds` | 代理与客户端、多个上游服务器的联合执行，对每条上游连接都是一次 `HFInterleave.run` | 对端是 HF 机器的任意执行 |
+| `RefClosed.closed_joint`、`RefHFConforms.closed_conforms` | 客户端、代理和各上游源站三个 REF 程序共同运行，每次执行都是 HF 机器的一次联合执行，三个角色各自合规 | 任意调度、切分和中断，客户端部分需连接通向目标 |
+| `RefClosed.closed_answers`、`RefClosed.closed_answers_get` | 用户收到的每个响应是代理自己的回答，或者由源站为同一条请求写出，结论保留组编号、组内序号和两处实际写出的证据 | 没有 HEAD 在方法读出前被拒绝（REF-R1）；用户不发 HEAD 时无条件 |
+| `RefEntries.trailers_dropped`、`RefClosed.closed_trailers` | 代理转发的响应满足 `relay_response` | 当且仅当输出的字段行没有违规重复；封闭系统内无条件 |
+| `RefRelayConform.all_decided`、`RefOriginConform.origin_holds` | 整个执行历史中，代理转发的每条请求和每个响应都有目标、字段段、尾部和 206 的结论，源站的每个最终响应都有交换或拒绝的结论 | 任意输入 |
 | `RefIncomplete.user_cut`、`RefIncomplete.relay_cut`、`RefIncomplete.desk_cut`、`RefIncomplete.relay_down_course` | 中断的消息记为不完整，不交付、不转发、不处理，并关闭连接 | 头部已收齐，请求不是 CONNECT |
 | `RefWalk.walk_completed`、`RefWalk.walk_unfinished` | 每条已开始的请求都有最终响应时，实际事件序列满足 `HFPipe.MayProcess`。否则只有最后一条没有结束，此前的请求构成完整的处理次序 | 源站与代理下游的任意状态序列 |
 | `RefClosing.close_decided`、`RefClosing.leaves_only` | 带 `close` 的请求得到响应后，源站不再读取，只写完响应便停止，CONNECT 不进入隧道 | 任意方法，已缓冲的后续内容任意 |
