@@ -619,13 +619,14 @@
 | `theories/RHop4.v` | SD-II-R 第四轮：逐实例回传的两跳观察 `hop4`、引用有效性（`WF4`）、`Cons4`、`Complete4` 与四种裁决、逐实例端到端保证（`e2e4`、`e2e4_proc`）、单连接特例 `single4_verdicts`、固定核心观察 `cview` 与 `core_safe_full` |
 | `theories/RHop4Ex.v` | `RHop4` 的见证：100 的回传与合法省略（`t_relay_100`、`t_own_100`）、合并与错归（`t_merge`、`t_next`）、非法省略（`t_omit_not_own`、`t_omit_final`）、执行前缀（`t_pending`）、来源缺失（`t_src_missing`、`t_partial_relay`）、不完整记录中的冲突（`t_merge_partial`、`t_next_partial`）、悬空引用（`t_dangle_conn`、`t_dangle_req`、`t_dangle_fo`、`t_fo_fq`）、解释粒度（`t_coarse`）、PH-13 与 PH-54（`ph13_c`、`ph54_c`）、正常代理行为（`t_local4`、`t_shared4`、`t_retry4`） |
 | `theories/RResolve.v` | 连接级 408 终止在途请求（R-III-7）：`Resolves0`、`HCCIR`、四种裁决（`rverdicts_disjoint`）、没有连接级响应时裁决不变（`hccir_no_conn`）、回归对照（`idle_safe`、`v_lax`、`v_200`、`g_status`、`i_status`、`v_not_ended`、`n_pipe`、`v_pipe`、`v_span`、`v_read`） |
-| `theories/RCore5.v` | SD-II-R 第五轮（进行中）：核心观察中的目标身份 `tview`（SD-II-N 的类别与 `HFOrigin.ident_of` 身份）、`cview5`、`cok5`；scheme 与查询分开目标（`scheme_kept`、`query_kept`），两种请求形式同一目标（`forms_agree`） |
-| `theories/RHop5.v` | SD-II-R 第五轮（进行中）：408 例外并入两跳候选，`hop5`、逐跳 `HCCIxR`、回传来源 `Proc` 或连接级实例（`relay_source`、`ConnInst`）、四种裁决、第四轮是特例（`lift_verdicts`） |
+| `theories/RCore5.v` | SD-II-R 第五轮：核心观察中的目标身份 `tview`（SD-II-N 的类别与 `HFOrigin.ident_of` 身份）、`cview5`、`cok5`；scheme 与查询分开目标（`scheme_kept`、`query_kept`），两种请求形式同一目标（`forms_agree`） |
+| `theories/RHop5.v` | SD-II-R 第五轮：408 例外并入两跳候选，`hop5`、逐跳 `HCCIxR`、回传来源 `Proc` 或连接级实例（`relay_source`、`ConnInst`）、四种裁决、第四轮是特例（`lift_verdicts`） |
 | `theories/RHop5Ex.v` | `RHop5` 的见证：上游空闲 408 终止代理的在途请求（`t_up408`）、普通响应仍要求 `Proc`（`v_up_plain`）、第四轮裁决的保持（`lift_relay_100`、`lift_merge`） |
-| `theories/RResp5.v` | SD-II-R 第五轮（进行中）：响应观察，`rhop`、逐连接响应视图、`ConnWF`（方法绑定）、`Agree`、`RelayV`、四种裁决、与第五轮的关系（`viol5_violv`、`safev_safe5`、`bare_cons`）、具体视图 `rview` |
+| `theories/RResp5.v` | SD-II-R 第五轮：响应观察，`rhop`、逐连接响应视图、`ConnWF`（方法绑定）、`Agree`、`RelayV`、四种裁决、与第五轮的关系（`viol5_violv`、`safev_safe5`、`bare_cons`）、具体视图 `rview` |
 | `theories/RResp5Ex.v` | `RResp5` 的见证：视图一致（`s_views`）、无视图（`g_bare`）、读到关闭的 100（`v_bnd`）、中间响应变最终（`v_role`）、逐跳改写成帧（`v_reframe_ok`）、方法矛盾（`i_meth`） |
-| `theories/RField5.v` | SD-II-R 第五轮（进行中）：请求视图的字段值、内容与 Trailer，复用 `SNField.FKeep` 与 `SNField.e2e`（`qview`、`qok`、`qfwd`、`fwd_conflict`），对照：合法合并、引号内空格、固定逐跳名单的误判、只比名字的漏判 |
-| `theories/RPrefix5.v` | SD-II-R 第五轮（进行中）：客户端记录的执行前缀（`hcci_cprefix`、`cprefix_viol`，以及去掉顺序条件后的反例 `unordered_prefix`）、提前响应（`early_ok`、`early_desync`）、本地回答、共享获取、重试与重新验证在第五轮保持安全 |
+| `theories/RField5.v` | SD-II-R 第五轮：请求视图的字段值、内容与 Trailer，复用 `SNField.FKeep` 与 `SNField.e2e`（`qview`、`qok`、`qfwd`、`fwd_conflict`），对照：合法合并、引号内空格、固定逐跳名单的误判、只比名字的漏判 |
+| `theories/RPrefix5.v` | SD-II-R 第五轮：客户端记录的执行前缀（`hcci_cprefix`、`cprefix_viol`，以及去掉顺序条件后的反例 `unordered_prefix`）、提前响应（`early_ok`、`early_desync`）、本地回答、共享获取、重试与重新验证在第五轮保持安全 |
+| `theories/RHist5.v` | SD-II-R 第五轮：PH-01、PH-09、PH-23 从 SD-II-L 的历史事件表示到统一裁决（`Rep`、`ph23_viol5`、`ph23_violv`、`ph01_viol5`），非空实例，F-026 后果单独陈述（`ph23_consequence`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
