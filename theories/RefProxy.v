@@ -1,7 +1,8 @@
 (** A fixed upstream reverse proxy. Received authorities never select a socket.
     One fresh upstream connection per request, in downstream order. *)
 From Stdlib Require Import List Bool Arith Strings.String.
-From FvHttp Require Import RefLife RefCalendar RefTimed RefTransport HFProxy HFAuthority.
+From FvHttp Require Import RefLife RefCalendar RefTimed RefTransport RefIngress RefEndpoint HFProxy HFAuthority.
+From FvHttp Require HFIngress HFIngressRun HFIngressDecision HFIngressLines HFH1Receive.
 Import ListNotations.
 Local Abbreviation B := list_byte_of_string.
 
@@ -138,20 +139,57 @@ Proof.
 Qed.
 
 (** Buffering this hop requires a whole request. Do not generate a 100
-    on behalf of an HTTP/1.1 upstream. End an unsupported expectation now. *)
+    on behalf of an HTTP/1.1 upstream. End an unsupported expectation now.
+    A CONNECT is not forwarded, and its content, if it announces any, is
+    not waited for: the head alone is answered and the connection ends. *)
 Definition proxy_early x :=
   match preview x with
-  | Some q => if expects_continue q then Some (reject_proxy q 417) else None
+  | Some q => if expects_continue q then Some (reject_proxy q 417)
+              else if bytes_eqb (req_method q) s_CONNECT then Some (reject_proxy q 403) else None
   | None => None end.
 Theorem proxy_early_ok x w : proxy_early x = Some w ->
-  exists q, HeadOf x q /\ expects_continue q = true /\ 1 <= snd (req_version q) /\
-    RspOctets rstrict (req_method q) w (reject_response (req_method q) 417) CClose.
+  exists q st, HeadOf x q /\ 1 <= snd (req_version q) /\
+    (expects_continue q = true /\ st = 417 \/ req_method q = s_CONNECT /\ st = 403) /\
+    RspOctets rstrict (req_method q) w (reject_response (req_method q) st) CClose.
 Proof.
   unfold proxy_early. destruct (preview x) as [q|] eqn:E; [|discriminate].
-  destruct (expects_continue q) eqn:M; [|discriminate]. intros [= <-].
   destruct (preview_sound _ _ E) as [H V].
-  exists q. split; [exact H|]. split; [exact M|]. split; [exact V|].
-  apply (proj1 (proxy_error_wire _ _ (or_intror (or_introl eq_refl)))).
+  destruct (expects_continue q) eqn:M; [|destruct (bytes_eqb _ _) eqn:C; [|discriminate]];
+    intros [= <-]; exists q; eexists; (split; [exact H|]); (split; [exact V|]);
+    [split; [left; auto|]|split; [right; split; [now apply bytes_eqb_eq|reflexivity]|]];
+    apply proxy_error_wire; cbn; auto.
+Qed.
+
+(** The downstream side as a server of HF-M2: what is forwarded was read
+    by [HFIngressDecision.decision] and by [HFIngressLines.lines_checked],
+    and a request with doubtful framing ends the connection. *)
+Theorem proxy_read_checked e x q u z cl : proxy_in e x = Forward q u z cl ->
+  (exists c, HFIngressDecision.decision no_limits Should e x (SRead q z c) /\
+    HFIngressLines.lines_checked lenient_req (fun _ => False) no_limits Should e x (SRead q z c)) /\
+  HFH1Receive.after_request q cl (if cl then HFIngressRun.Ended else HFIngressRun.Open).
+Proof.
+  intros F. destruct (proxy_forward _ _ _ _ _ _ F) as [_ [G _]].
+  assert (C : HFIngress.compatible q).
+  { intros M. unfold eligible in G. rewrite M in G. destruct (destination q); discriminate. }
+  assert (R : exists c, server_says reader e x = SRead q z c /\ cl = px_close q c).
+  { unfold proxy_in in F. destruct (server_says _ _ _) as [b y k|[s|]| |]; try discriminate.
+    destruct (expects_continue b); [discriminate|]. destruct (eligible b); [|discriminate].
+    destruct (relay_req _ b); [|discriminate]. injection F as -> _ -> <-. eauto. }
+  destruct R as (c & R & ->). split.
+  - exists c. split; [|now apply read_checked_lines].
+    pose proof (verdict_decided no_limits Should e x) as W. rewrite R in W. exact (W C).
+  - intros [V _]. unfold px_close. rewrite V. cbn. rewrite orb_true_r. auto.
+Qed.
+(** The upstream side: a response with doubtful framing is not relayed. *)
+Theorem proxy_reply_checked q e x w z again : proxy_out q e x = Deliver w z again ->
+  exists r k, client_says RoleProxy e (req_method q) x = CRead r z k /\
+    ~ HFH1Receive.old_transfer (rsp_version r) (rsp_fields r).
+Proof.
+  unfold proxy_out. destruct (client_says _ _ _ _) as [r y k| | | |]; try discriminate.
+  destruct (tunnel _ _ || unsafe_reuse r) eqn:U; [discriminate|]. apply orb_false_iff in U as [_ U].
+  destruct (relay_resp _ _ _); [|discriminate]. intros P. exists r,k. split.
+  - destruct (interim _); injection P as _ -> _; reflexivity.
+  - intros O. apply old_unsafe in O. congruence.
 Qed.
 
 From FvHttp Require Import HFReceive HFProcessing RefAdequacy RefRound.
