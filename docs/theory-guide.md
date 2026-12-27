@@ -476,6 +476,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 47. [`iv-x-c3.md`](iv-x-c3.md)：IV-X-C3 报告。先读 IV632 的四种事实与 IV658 的非等价审查，再读 `implementations/lifecycle/NgxClose.v` 的 `crun`、`implementations/lifecycle/HapClose.v` 的 `hrun` 与 `implementations/lifecycle/HccClose.v` 的 `closed_observed`。前置阅读是 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
 48. [`iv-x-d1.md`](iv-x-d1.md)：IV-X-D1 报告。先读 IV662 的共同字段表与 IV671 的指针表，再读 `implementations/lifecycle/NgxJoint.v` 的 `jstep`、`implementations/lifecycle/HapPtr.v` 的 `pstep` 与 `implementations/lifecycle/HccJoint.v` 的 `Joint`。前置阅读是 [`iv-x-c3.md`](iv-x-c3.md)。
 49. [`iv-x-d2.md`](iv-x-d2.md)：IV-X-D2 报告。先读 IV693 的五种事实与 IV719 的状态表，再读 `implementations/lifecycle/HapPartial.v` 的 `hap_ip`、`implementations/lifecycle/NgxPartial.v` 的 `ngx_ip` 与 `implementations/lifecycle/HccPartial.v` 的 `Reading`。前置阅读是 [`iv-x-d1.md`](iv-x-d1.md)。
+50. [`iv-x-d3a.md`](iv-x-d3a.md)：IV-X-D3-A 报告。先读 IV723 的三类信息性响应与 IV729 的执行域，再读 `implementations/lifecycle/NgxInterim.v` 的 `istep`、`implementations/lifecycle/HapInterim.v` 的 `qstep` 与 `implementations/lifecycle/HccInterim.v` 的 `IJoint`。前置阅读是 [`iv-x-d2.md`](iv-x-d2.md)。
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
 

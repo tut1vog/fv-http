@@ -972,6 +972,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjIc.group_records_spans` | 已完成组上客户端记录与服务器实例携带同一张区间表，条数一致、逐条 `SentAs`，区间在未读尾巴前结束 | `JRun`、`HeadKnown`、`Steady`、`reads`、`i < c_owner k`、`i < s_done s` |
 | `HSProjIc.group_lrespi_at` | `RHccI.LRespI` 在该序号上的两个合取项成立 | 同上 |
 | `HSProjIc.recs_at_tagged`、`recs_at_tagged_other` | 客户端记录按序号取回正确的区间表 | — |
+- IV721–IV740（IV-X-D3-A）：同一个请求可以有多个响应事件，已经发生的最终响应归属仍然唯一。nginx 生成的 `100 Continue` 由 HAProxy 回传给同一个请求（`HccInterim.relayed_for`），事务不提前结束（`HapInterim.stays`），客户端在最终响应之后才进入下一个请求（`HccInterim.client_events`）。两个程序的事件只由连接上的字节对应，前提不比较编号（`HccInterim.matched`）。含 100 的观察由冻结的 HCC v1 直接判定（`HccInterim.interim_observed`）。代理自己的回答与回传的响应属于同一请求时，HCC v1 没有记录方式（`HccExpand.mixed_hcc`）。新增源码阅读前提 IV-O412、IV-O413
 ### HS461（`ObsWF` 的请求侧与 `Known`）
 
 | 定理 | 结论 | 条件 |
