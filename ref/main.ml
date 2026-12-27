@@ -111,41 +111,32 @@ let run host port method_ target body chunk expect up count sequential =
       | Broken,_ -> failwith "response incomplete or refused"
     in loop user)
 
-(* A single fixed loopback peer. Each upstream transaction finishes before
-   the next one begins, including for pipelined downstream input. *)
+(* The proxy's controller gives the orders. Here are only the two sockets:
+   the peer is one fixed loopback port, and a new connection for each Dial. *)
 let proxy port fd =
-  let relay q u =
-    let rec read_reply peer e x =
-      match proxy_out q e x with
-      | MoreUp ->
-          if e <> EOpen then failwith "unexpected upstream EOF";
-          let e',y = read_piece peer in read_reply peer e' (x @ y)
-      | FailedUp -> false
-      | Deliver (wire,z,again) ->
-          send fd wire;
-          if again then read_reply peer e z else true
-    in
-    with_socket (fun peer ->
-      try
-        connect peer (ADDR_INET (inet_addr_loopback,port));
-        send peer u;
-        read_reply peer EOpen []
-      with Unix_error (_,("connect"|"read"),_) -> false)
-  in
-  let rec next e x =
-    match proxy_in e x with
-    | EndDown -> ()
-    | Local wire -> send fd wire
-    | MoreDown ->
-        (match proxy_early x with
-         | Some msg -> send fd msg
-         | None ->
-             if e <> EOpen then failwith "unexpected downstream EOF";
-             let e',y = read_piece fd in next e' (x @ y))
-    | Forward (q,u,tail,last) ->
-        if relay q u then (if not last then next e tail)
-        else send fd (unavailable q)
-  in next EOpen []
+  let peer = ref None in
+  let hang () = Option.iter close !peer; peer := None in
+  let up () = Option.get !peer in
+  let dial () =
+    let s = socket PF_INET SOCK_STREAM 0 in
+    peer := Some s;
+    setsockopt_float s SO_RCVTIMEO 10.; setsockopt_float s SO_SNDTIMEO 10.;
+    match connect s (ADDR_INET (inet_addr_loopback,port)) with
+    | () -> Connected | exception Unix_error _ -> Unreachable in
+  let write fd w = let s = string w in write_piece fd s 0 (String.length s) in
+  let rec loop r =
+    let order,r = relay_next r in
+    match order with
+    | Done -> ()
+    | Proceed -> loop r
+    | Release -> hang (); loop r
+    | Dial -> loop (relay_did r (dial ()))
+    | WriteDown w -> loop (relay_did r (SentDown (Big.of_int (write fd w))))
+    | WriteUp w -> loop (relay_did r (match write (up ()) w with
+        | n -> SentUp (Big.of_int n) | exception (Unix_error _ | Failure _) -> UpEnds ELost))
+    | ReadDown -> loop (relay_did r (match read_piece fd with EOpen,y -> FromDown y | e,_ -> DownEnds e))
+    | ReadUp -> loop (relay_did r (match read_piece (up ()) with EOpen,y -> FromUp y | e,_ -> UpEnds e))
+  in Fun.protect ~finally:hang (fun () -> loop relay_open)
 
 let unwrap = function Some x -> x | None -> failwith "outside supported protocol domain"
 
