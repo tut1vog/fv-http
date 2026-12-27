@@ -3759,6 +3759,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapRelayRules.equal_answers`、`HapRespWit.answered_twice` | 相同请求与相同响应的见证，全部前提同时成立 | 函数模型的运行 |
 | `HapRelayRules.undone`、`HapRelayRules.skipped`、`HapRelayRules.left_over`、`HapRelayRules.late_excess`、`HapRespWit.undone_seen` | 关闭规则或违反服务器接口时错误归属的执行 | 函数模型的运行，不是真实程序的行为 |
 
+## 具体实现验证 IV-X-C2（IV591–IV610、IV621–IV629）
+
+见 [`iv-x-c2.md`](iv-x-c2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxRespGen.gen_source`、`NgxRespGen.gen_order`、`NgxRespGen.gen_step`、`NgxRespGen.gen_bound` | nginx 的每个响应有唯一的请求对象；次序相同；每个响应在请求接受之后才开始；数目不超过已接受的请求 | `NgxRespGen.nrun`，四条规则打开 |
+| `NgxRespGen.gen_octets`、`NgxRespGen.gen_bound_early` | 内核取走的字节是响应文本的前缀；允许提前回答时至多多出一个响应 | 同上；第二条不需要 `g_wait` |
+| `NgxRespText.ngx_reads`、`NgxRespText.ngx_client` | HAProxy 与 RFC 客户端把 nginx 的响应文本读成同一个状态码与正文 | `NgxRespText.nresp_ok`，方法不是 CONNECT |
+| `NgxServed.log_method`、`NgxServed.served_made`、`NgxServed.relayed_made` | HAProxy 与 nginx 记得的方法相同；`HapRespSrc.Served` 成立；回传的响应是 nginx 持有该请求时生成的 | `HapToNgx.Hops`、`NgxReads.Holds`、`NgxRespGen.nrun`、`NgxServed.Wire` |
+| `NgxServed.history_ngx`、`NgxServed.wf4_ngx`、`NgxServed.cons4_ngx` | IV-X-C1 的 `HCC2`、`WF4`、`Cons4`，不含服务器接口 | 同上，加 `HapReqC.Sees`、`NgxServed.SeesNgx` |
+| `HapRespOut.put_kept`、`HapRespOut.put_values`、`HapRespOut.put_length` | HAProxy 写出的响应保持除三个字段外的全部字段，保持内容长度 | 函数模型，没有执行域限制 |
+| `HapRespOut.put_fields_ok`、`HapRespOut.put_client`、`HapRespOut.put_status` | 字段的变化只有小写名与至多一个 `connection: close`；RFC 客户端读回状态码、正文与这些字段 | `HapRespOut.Out_ok`、`HapRespOut.Fits_m` |
+| `HapRespOut.z_run`、`HapRespOut.z_len`、`HapRespOut.z_at` | 带字节的执行是原来执行的受限精化；区间是这些字节的位置；回传的响应所在区间是它的文本 | `HapRespOut.zrun` |
+| `NgxToClient.relayed_octets`、`NgxToClient.relayed_read`、`NgxToClient.relayed_fields` | 客户端以请求 `j` 的方法读回 nginx 为该请求生成的状态码、正文与字段，并停在下一个响应开始处 | `NgxServed.served_made` 的条件，`HapRespOut.zrun`，响应已到达 |
+| `NgxToClient.client_places`、`NgxToClient.took_ok` | 按次序读取的 RFC 客户端找到 HAProxy 写出响应的位置 | 同上，前 `c` 个响应都是回传的 |
+| `NgxRespGenWit.two_made`、`NgxToClientWit.both_ways`、`NgxToClientWit.sizes`、`NgxToClientWit.other_content` | 全部前提同时成立的见证；内容不同时观察相同 | 函数模型的运行 |
+| `NgxRespGenWit.made_twice`、`NgxRespGenWit.none_made`、`NgxRespGenWit.lost`、`NgxRespGenWit.early` | 每条规则关闭后的执行 | 函数模型的运行，不是真实程序的行为 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。

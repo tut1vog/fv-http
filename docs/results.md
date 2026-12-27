@@ -842,6 +842,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSKeepStrict.dom_keep_fileok_no`、`dom_should_fileok_no` | **HS-F203**：「域强制 `FileOk`」判为 **NO** | 无 |
 | `HSKeepStrict.idle_head_keeps` | 空闲记录那几步不改变归属 | 无 |
 | `HSFixed.DomShould`、`HSFixed.DomKeep` 的 `IdleHead` 分支 | **OPEN**，缺口＝域是否强制 `FileOk` | — |
+- IV591–IV610、IV621–IV629（IV-X-C2）：从 nginx 的响应生成到客户端的读取。nginx 的响应与它接受的请求按序逐一对应，由请求对象与写出事件推出（`NgxRespGen.gen_source`），IV-X-C1 的服务器接口因此成为定理（`NgxServed.served_made`）。HAProxy 写给客户端的字节是读到的响应的函数，按 RFC 9112 读取的客户端读回 nginx 生成的状态码、正文与字段（`NgxToClient.relayed_read`）。内容相同与不同的两类执行在 SD-II 的观察中相同，所以观察不确定内容，内容保持单独陈述，并以 IV-O399b 为条件。限于两个请求与定长的单个最终响应，两个程序都是源码阅读得到的函数模型
 ### HS451–HS453（HS-V 的接口固定）
 
 | 定理 | 结论 | 条件 |
