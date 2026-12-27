@@ -627,6 +627,8 @@
 | `theories/RField5.v` | SD-II-R 第五轮：请求视图的字段值、内容与 Trailer，复用 `SNField.FKeep` 与 `SNField.e2e`（`qview`、`qok`、`qfwd`、`fwd_conflict`），对照：合法合并、引号内空格、固定逐跳名单的误判、只比名字的漏判 |
 | `theories/RPrefix5.v` | SD-II-R 第五轮：客户端记录的执行前缀（`hcci_cprefix`、`cprefix_viol`，以及去掉顺序条件后的反例 `unordered_prefix`）、提前响应（`early_ok`、`early_desync`）、本地回答、共享获取、重试与重新验证在第五轮保持安全 |
 | `theories/RHist5.v` | SD-II-R 第五轮：PH-01、PH-09、PH-23 从 SD-II-L 的历史事件表示到统一裁决（`Rep`、`ph23_viol5`、`ph23_violv`、`ph01_viol5`），非空实例，F-026 后果单独陈述（`ph23_consequence`） |
+| `theories/RFreeze5.v` | SD-II-R 第五轮：整合候选上的 408 竞态与 HS274（`idle5`、`hs274_5`、`idle5_no_end`），没有连接级响应时不一致的客户端一跳即违反（`client_violv`），PH-39（`ph39_5`） |
+| `theories/RInteg5.v` | SD-II-R 第五轮：所有层在同一具体观察上（`qview` 请求、HF 端到端转发、408 例外与终止、响应视图）：正常回传（`i_safe`）、改端到端字段（`i_value`）、改状态码（`i_status`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

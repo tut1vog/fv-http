@@ -61,8 +61,12 @@ Section Resp5.
       nth_error (uinst (hx e) k) n = Some s -> nth_error (cinst (hx e) (fst a) (snd a)) m = Some s' ->
       In (s, ra) (snd (uvw e)) -> In (s', rb) (fst (cvw_at e (fst a))) -> rfwd ra rb.
 
+  (** A connection-level response was generated for no request: its
+      writer's view needs no method, so it must exist but need not be
+      [rfull]. *)
   Definition ConnFull (o : @iobs V) (p : vpair) : Prop :=
-    (forall s j, In (s, j) (ig o) -> exists r, In (s, r) (fst p) /\ rfull r) /\
+    (forall s j, In (s, Some j) (ig o) -> exists r, In (s, r) (fst p) /\ rfull r) /\
+    (forall s, In (s, None) (ig o) -> exists r, In (s, r) (fst p)) /\
     (forall i s, In (i, s) (ic o) -> exists r, In (s, r) (snd p) /\ rfull r).
 
   (** R-V-1: one representation of termination.  The responder's view
@@ -74,10 +78,17 @@ Section Resp5.
   Definition EndWF (o : @iobs V) (wv : list (span * R)) (rend : bool) : Prop :=
     forall s a r b, In (s, a) (ig o) -> In (s, r) wv -> mC r = Some b -> (b = true <-> rend = true /\ last_resp o = Some s).
 
+  (** R-V-9 (IV-X-B, IV-F139): a partial read is a nonempty interval
+      that starts before it ends.  [RHccI.CompatRI] only places it at the
+      next request; that it lies within the octets actually received is
+      the implementation's, i.e. IV's, obligation. *)
+  Definition IpOK (o : @iobs V) : Prop := forall sp, ip o = Some sp -> fst sp < snd sp.
+
   Definition WFV (e : rhop) : Prop :=
     WF5 (h5 e) /\ length (cvw e) <= length (cs (hx e)) /\
     (forall c o xs, nth_error (cs (hx e)) c = Some (o, xs) -> ConnWF o (cvw_at e c) /\ EndWF o (fst (cvw_at e c)) (fst (crs_at (h5 e) c))) /\
-    ConnWF (up (hx e)) (uvw e) /\ EndWF (up (hx e)) (fst (uvw e)) (fst (urs (h5 e))).
+    (ConnWF (up (hx e)) (uvw e) /\ EndWF (up (hx e)) (fst (uvw e)) (fst (urs (h5 e)))) /\
+    (forall c o xs, nth_error (cs (hx e)) c = Some (o, xs) -> IpOK o) /\ IpOK (up (hx e)).
 
   Definition ConsV (e : rhop) : Prop :=
     Cons5 ok1 ok2 fwdok (h5 e) /\ (forall c, Agree (cvw_at e c)) /\ Agree (uvw e) /\ RelayV e.
@@ -134,10 +145,11 @@ Section Resp5.
   Lemma cvw_bare x c : cvw_at (bare x) c = ([], []).
   Proof. unfold cvw_at. cbn. destruct c; reflexivity. Qed.
 
-  Theorem bare_wf x : WFV (bare x) <-> WF5 x.
+  Theorem bare_wf x : WFV (bare x) <-> WF5 x /\ (forall c o xs, nth_error (cs (h4 x)) c = Some (o, xs) -> IpOK o) /\ IpOK (up (h4 x)).
   Proof.
-    split; [intros (W & _); exact W|intros W].
-    split; [exact W|split; [cbn; lia|split; [intros c o xs _; rewrite cvw_bare; split; [apply connwf_nil|intros s a r b _ []]|split; [apply connwf_nil|intros s a r b _ []]]]].
+    split; [intros (W & _ & _ & _ & I1 & I2); exact (conj W (conj I1 I2))|intros (W & I1 & I2)].
+    split; [exact W|split; [cbn; lia|split; [intros c o xs _; rewrite cvw_bare; split; [apply connwf_nil|intros s a r b _ []]|]]].
+    split; [split; [apply connwf_nil|intros s a r b _ []]|split; [exact I1|exact I2]].
   Qed.
 
   Theorem bare_cons x : ConsV (bare x) <-> Cons5 ok1 ok2 fwdok x.
@@ -151,7 +163,7 @@ Section Resp5.
       safe, at best a gap. *)
   Theorem bare_not_complete x : forall s, In (s, None) (ig (up (h4 x))) \/ (exists j, In (s, Some j) (ig (up (h4 x)))) -> ~ CompleteV (bare x).
   Proof.
-    intros s Hs (_ & _ & (G & _)). destruct Hs as [I|(j & I)]; destruct (G s _ I) as (r & [] & _).
+    intros s Hs (_ & _ & (G & G0 & _)). destruct Hs as [I|(j & I)]; [destruct (G0 s I) as (r & [])|destruct (G s _ I) as (r & [] & _)].
   Qed.
 End Resp5.
 

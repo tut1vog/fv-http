@@ -44,7 +44,15 @@
   "RHop5.complete_final",
   "RHop5.conn_unrecorded",
   "RHop5.conn_inst_resolves",
-  "RResp5.EndWF"
+  "RResp5.EndWF",
+  "RResp5.IpOK",
+  "RResp5.WFV",
+  "RResp5.ConsV",
+  "RResp5.CompleteV",
+  "RResp5.SafeV",
+  "RResp5.rokc",
+  "RResp5.rfwdc",
+  "RFreeze5.client_violv"
  ],
  "resolve5": [
   {
@@ -418,92 +426,113 @@
   "full_chain": 3
  },
  "hcc_frozen": false,
- "freeze_ready": false,
+ "freeze_ready": true,
  "fifth_clause": false,
  "limits": [
   {
    "id": "R-V-1",
-   "status": "DONE"
+   "status": "DONE",
+   "blocks_freeze": true
   },
   {
    "id": "R-V-2",
-   "status": "OPEN"
+   "status": "DONE",
+   "blocks_freeze": true
   },
   {
    "id": "R-V-3",
-   "status": "OPEN"
+   "status": "DONE",
+   "blocks_freeze": true
   },
   {
    "id": "R-V-4",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-V-5",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-V-6",
-   "status": "DONE"
+   "status": "DONE",
+   "blocks_freeze": true
   },
   {
    "id": "R-V-7",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-V-8",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-V-9",
-   "status": "OPEN"
+   "status": "DONE",
+   "blocks_freeze": true
   },
   {
    "id": "R-V-10",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-1",
-   "status": "DONE"
+   "status": "DONE",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-2",
-   "status": "PARTIAL"
+   "status": "PARTIAL",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-3",
-   "status": "PARTIAL"
+   "status": "PARTIAL",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-4",
-   "status": "DONE"
+   "status": "DONE",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-5",
-   "status": "PARTIAL"
+   "status": "PARTIAL",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-6",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-7",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-8",
-   "status": "OPEN"
+   "status": "OPEN",
+   "blocks_freeze": false
   },
   {
    "id": "R-IV-9",
-   "status": "DONE"
+   "status": "DONE",
+   "blocks_freeze": false
   },
   {
    "id": "R-III-1",
-   "status": "PARTIAL"
+   "status": "PARTIAL",
+   "blocks_freeze": false
   },
   {
    "id": "R-III-9",
-   "status": "PARTIAL"
+   "status": "PARTIAL",
+   "blocks_freeze": false
   }
  ],
  "f175": [
@@ -531,6 +560,45 @@
    "case": "unknown",
    "witness": "RResolve.g_pipe_final",
    "verdict": "Gap"
+  }
+ ],
+ "integrated": [
+  {
+   "case": "normal",
+   "witness": "RInteg5.i_safe",
+   "verdict": "Safe"
+  },
+  {
+   "case": "field_value",
+   "witness": "RInteg5.i_value",
+   "verdict": "Viol"
+  },
+  {
+   "case": "status_relay",
+   "witness": "RInteg5.i_status",
+   "verdict": "Viol"
+  }
+ ],
+ "race": [
+  {
+   "case": "idle_crosses",
+   "witness": "RFreeze5.idle5",
+   "verdict": "Safe"
+  },
+  {
+   "case": "hs274",
+   "witness": "RFreeze5.hs274_5",
+   "verdict": "Viol"
+  },
+  {
+   "case": "no_end",
+   "witness": "RFreeze5.idle5_no_end",
+   "verdict": "Ill"
+  },
+  {
+   "case": "ph39",
+   "witness": "RFreeze5.ph39_5",
+   "verdict": "Viol"
   }
  ]
 }

@@ -69,14 +69,14 @@ Lemma wf_ev a b c d a' b' c' d' :
 Proof.
   intros. split; [exact (proj1 lift_relay_100)|split; [cbn; lia|split]].
   - intros [|c0] o xs N; [cbn in N; injection N as <- <-; split; [apply cwf; assumption|apply ewf; assumption]|destruct c0; discriminate N].
-  - split; [apply cwf; assumption|apply ewf; assumption].
+  - split; [split; [apply cwf; assumption|apply ewf; assumption]|split; [intros [|c0] o xs N; [cbn in N; injection N as <- <-; intros sp E; discriminate E|destruct c0; discriminate N]|intros sp E; discriminate E]].
 Qed.
 
 Lemma cvw_ev pc pu c : c <> 0 -> cvw_at (ev pc pu) c = ([], []).
 Proof. intros N. destruct c as [|[|c]]; [lia|reflexivity|reflexivity]. Qed.
 
 Lemma full_v (a b c d : rview) : rfullc a -> rfullc b -> rfullc c -> rfullc d -> ConnFull rfullc co2 (vl a b, vl c d).
-Proof. intros. split; [intros s j I|intros i s I]; cl; eexists; (split; [inn|assumption]). Qed.
+Proof. intros. split; [intros s j I|split; [intros s I|intros i s I]]; cl; eexists; first [split; [inn|assumption]|inn]. Qed.
 
 Lemma v100_full : rfullc v100.
 Proof. repeat split; discriminate. Qed.
@@ -97,7 +97,7 @@ Qed.
 
 Theorem g_bare : GapV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth rclose (bare (lift x100)).
 Proof.
-  split; [apply bare_wf; exact (proj1 lift_relay_100)|split].
+  split; [apply bare_wf; split; [exact (proj1 lift_relay_100)|split; [intros [|c0] o xs N; [cbn in N; injection N as <- <-; intros sp E; discriminate E|destruct c0; discriminate N]|intros sp E; discriminate E]]|split].
   - eapply bare_not_complete with (s := (0, 2)). right. exists 0. inn.
   - apply bare_cons. exact (proj2 (proj2 lift_relay_100)).
 Qed.

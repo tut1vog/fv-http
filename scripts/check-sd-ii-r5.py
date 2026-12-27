@@ -10,8 +10,9 @@ response rows have the expected verdicts (a missing view is a gap, never safe); 
 include the legal combination judged the same and the quoted-space compression judged different;
 the normal behaviours are all Safe; every full chain names a theorem of RHist5 and only units whose
 historical fact SD-II-L registers on jexec (PH-01, PH-09, PH-23) carry one, each of them strict;
-the counts are derived from the units; HCC is not frozen, the candidate is not declared ready to
-freeze, no fifth clause is added; every limit appears in the report.
+the counts are derived from the units; HCC is not frozen (the freeze is the review's decision), the candidate is declared ready to freeze
+only when no limit marked blocks_freeze is open, no fifth clause is added; the integrated and race rows
+have the expected verdicts; every limit appears in the report.
 """
 import json, os, re, sys
 
@@ -20,8 +21,10 @@ DOC = "docs/sd-ii-r-v5.md"
 J = "evidence/sd-ii-r/r5.json"
 ANCHOR = "1915812dfedd118acce46729529300ff8c9f02be"
 FILES = {m: f"theories/{m}.v" for m in
-         ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve")}
+         ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve", "RFreeze5", "RInteg5")}
 RES5 = {"up408_relayed": "Safe", "plain_unread": "Viol", "lift_relay": "Safe", "lift_merge": "Viol"}
+INTEG = {"normal": "Safe", "field_value": "Viol", "status_relay": "Viol"}
+RACE = {"idle_crosses": "Safe", "hs274": "Viol", "no_end": "Ill", "ph39": "Viol"}
 F175 = {"final_200": "Safe", "final_100_200": "Safe", "only_100": "Viol", "none": "Viol", "unknown": "Gap"}
 RESP = {"agree": "Safe", "bare": "Gap", "boundary": "Viol", "role": "Viol", "reframe": "Safe", "method": "Ill", "close": "Ill"}
 FIELDS = {"combine": "same", "quote": "differs"}
@@ -57,7 +60,7 @@ def check(root=ROOT):
             if k not in rs: err(f"{key} {k}: missing"); continue
             if rs[k].get(field) != v: err(f"{key} {k}: {field} {rs[k].get(field)}")
         for k, c in rs.items(): named(c.get("witness"), f"{key} {k}")
-    rows("f175", F175); rows("resolve5", RES5); rows("response", RESP); rows("fields", FIELDS, "result", exact=False)
+    rows("integrated", INTEG); rows("race", RACE); rows("f175", F175); rows("resolve5", RES5); rows("response", RESP); rows("fields", FIELDS, "result", exact=False)
     rows("target", {"scheme": "differs", "forms": "same"}, "result", exact=False)
     for c in o.get("prefix", []): named(c.get("witness"), f"prefix {c['case']}")
     for c in o.get("normal", []):
@@ -79,7 +82,10 @@ def check(root=ROOT):
            "strict": sum(1 for u in us if u.get("strict")), "full_chain": sum(1 for u in us if u.get("full_chain"))}
     if o.get("counts") != cnt: err(f"counts {o.get('counts')} differ from the units {cnt}")
     if o.get("hcc_frozen") is not False: err("HCC marked frozen")
-    if o.get("freeze_ready") is not False: err("the candidate is declared ready to freeze")
+    fr = o.get("freeze_ready")
+    if fr not in (True, False): err("freeze_ready is not a boolean")
+    if fr and any(ob.get("blocks_freeze") and ob.get("status") != "DONE" for ob in o.get("limits", [])):
+        err("the candidate is declared ready to freeze with a blocking limit open")
     if o.get("fifth_clause") is not False: err("a fifth clause is added")
     for ob in o.get("limits", []):
         if ob.get("status") not in STATUS: err(f"{ob['id']}: status {ob.get('status')}")

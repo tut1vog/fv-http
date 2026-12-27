@@ -38,7 +38,12 @@ class T(unittest.TestCase):
     def test_chain_unit(self): self.bad("PH-05: full chain without", lambda x: self.unit(x, "PH-05").update(full_chain="RHist5.ph01_viol5"))
     def test_chain_strict(self): self.bad("PH-23: full chain on a unit that is not strict", lambda x: self.unit(x, "PH-23").update(strict=False))
     def test_counts(self): self.bad("counts", lambda x: x["counts"].update(full_chain=4))
-    def test_freeze(self): self.bad("ready to freeze", lambda x: x.update(freeze_ready=True))
+    def test_freeze(self):
+        def f(x):
+            next(l for l in x["limits"] if l["id"] == "R-V-2").update(status="OPEN")
+        self.bad("blocking limit open", f)
+    def test_race(self): self.bad("race idle_crosses: verdict", lambda x: self.row(x, "race", "idle_crosses").update(verdict="Viol"))
+    def test_integ(self): self.bad("integrated field_value: verdict", lambda x: self.row(x, "integrated", "field_value").update(verdict="Safe"))
     def test_frozen(self): self.bad("HCC marked frozen", lambda x: x.update(hcc_frozen=True))
     def test_limit(self): self.bad("R-V-99 not mentioned", lambda x: x["limits"].append({"id": "R-V-99", "status": "OPEN"}))
 
