@@ -19,10 +19,14 @@
 | 接收请求时的边界与处理 | `HFIngressDecision.decision`、`HFIngressTransaction.session` |
 | 长度限制与拒绝 | `HFLimits.RfcRefusalPath` |
 | 接收响应与不可恢复的分帧错误 | `HFClientRead.ClientSays`、`HFIngressResponse.fatal_header` |
+| 异常分帧消息处理完之后的处置 | 收到请求用 `HFH1Receive.after_request`，收到响应用 `HFH1Receive.after_response`，与客户端连接的衔接用 `HFH1DuplexPolicy.processed` |
+| 接收中断或解码失败时的记录与关闭 | `HFH1Receive.record_end` |
 | 连接执行 | 客户端一侧 `HFClientConn.KRun`，服务器一侧 `HFServerConn.SRun` |
 | 关闭与请求停止 | `HFH1Lifetime.client_lifetime`、`HFH1Lifetime.server_lifetime` |
 | 流水线与重试 | `HFPipe.MayProcess`、`HFPipe.Pace`、`HFPipe.RetryPlan` |
 | Expect 与提前响应 | 客户端 `HFClientStream.exchange`，服务器 `HFExpectConn.EPath` |
+
+处置一行不能省略。HTTP/1.0 消息带 Transfer-Encoding 时，按 RFC 9112 §6.1 一律视为分帧错误，处理完就关闭连接，HEAD 的响应以及 204、304 这类没有正文的响应也不例外。只看消息边界会漏掉这一条，因为无正文响应的边界不依赖分帧字段。`HFH1DuplexPolicy.fault_blocks_reuse` 证明满足处置条件后，同一连接不会再发出请求。
 
 ### 1.2 HTTP/2
 
@@ -69,6 +73,7 @@ HTTP/2 和 HTTP/3 的连接维持建议共用 `HFMultiplexPolicy.client_advice` 
 **仅局部或回归使用**
 
 - `HFServerRead.limits` 允许任意输入上的拒绝，是有意的过度近似，判定合规要加 `HFLimits.RfcRefusalPath`。
+- `HFClientRead.MayKeep` 对没有正文的响应不检查分帧字段，`HFClientConn.KRun` 因此允许带 Transfer-Encoding 的 HTTP/1.0 响应之后继续复用。判定能否复用要加上 `HFH1DuplexPolicy.processed`。
 - `HFIngress` 之前的读取关系 `HFServerRead.ServerSays` 对成帧的 CONNECT 请求没有给出版本相关的边界，判定用 `HFIngressDecision.decision`。`HFIngressDecisionLegacy` 只证明两者何时一致。
 - `HFH2FlowHistory.history` 是 RFC 9113 §6.9 的宽松读法，用于核对余额。`HFH2SendAudit.after_reduction` 只覆盖一次缩窗之后没有新 SETTINGS 的区间。`HFH2ControlSettings.allowed_data` 只看单个时刻。
 - `HFH2EnvelopeTLS.early_request` 带有一个任意命题，判定早期数据要用上表中的入口。
@@ -87,12 +92,12 @@ HTTP/2 和 HTTP/3 的连接维持建议共用 `HFMultiplexPolicy.client_advice` 
 **1. 必须组合的入口**
 
 - 请求内容：`HFClientStream.outgoing` 检查角色条件与分帧，它包含的 `HFClientStream.duties` 复用 `HFClient.ClientReq` 中除固定写法以外的条件。HTTP/2 和 HTTP/3 用 `HFH2Fields.send` 与 `HFH3Fields.request_control` 生成控制数据，再按 `HFTranslateTarget.projected` 对应同一目标。
-- 目标与权威：`HFTargetUri.Sends` 检查 CONNECT 以外的请求的目标形式与 Host，CONNECT 的目标用 `HFFieldPolicyRoute.ProperTarget` 与 `HFTargetUri.form_rule`。`HFAuthority.MaySend` 检查能否在这条通道上发送。把响应当作权威回答使用时，才须满足 `HFAuthority.AuthoritativeAnswer`，经普通代理得到的 http 响应可以使用，但不能据此称为权威。
+- 目标与权威：`HFTargetUri.Sends` 检查 CONNECT 以外的请求的目标形式与 Host，CONNECT 的目标用 `HFFieldPolicyRoute.ProperTarget` 与 `HFTargetUri.form_rule`，它的 Host 用 `HFH1CoverageWire.HostFrom` 按原 URI 的权威部分核对，`HFRequestFields.TargetSaid` 的 CONNECT 分支不检查 Host。`HFAuthority.MaySend` 检查能否在这条通道上发送。把响应当作权威回答使用时，才须满足 `HFAuthority.AuthoritativeAnswer`，经普通代理得到的 http 响应可以使用，但不能据此称为权威。
 - 重试与自动动作：`HFClient.MayRetry`、`HFClient.MayPerform`，加上 `HFPipe.RetryPlan`。协议保证请求未被处理时，不受幂等性限制，改用 `HFH2Push.unprocessed_retry` 或 `HFH3Shutdown.retry` 判断。
 - 认证：`HFAccess.SentAuth` 检查凭据是否只用于所属的保护空间。
 - 响应：按版本使用第 1 节的接收入口。206 用 `HFReceive.Holds206`，尾部怎样并入头部由 `HFTrailer.TrailerUse` 限定。
 
-**2. 仅局部或回归使用**　`HFClient.ClientReq` 固定了定长正文的序列化方式，合法的分块上传不满足它，判定时用 `HFClientStream.outgoing`。`HFClient.Tries` 只描述一串尝试的后果。`HFTurn.Turn` 和 `HFReceive.Direct` 是往返的存在性与正确性证明，不是逐步判定。
+**2. 仅局部或回归使用**　`HFClient.ClientReq` 固定了定长正文的序列化方式，合法的分块上传不满足它，判定时用 `HFClientStream.outgoing`。这两个入口都不检查没有内容时是否宜发 Content-Length，这条建议见 `HFLengthPolicy.ua_length`。`HFClient.Tries` 只描述一串尝试的后果。`HFTurn.Turn` 和 `HFReceive.Direct` 是往返的存在性与正确性证明，不是逐步判定。
 
 **3. 合法的实现选择**　正文定长还是分块、分块大小、等待 100 的时限、是否流水线、并发流数量、是否接受推送、是否自动跟随重定向、连接关闭与重试的时机，以及记录 `HFClient.client` 中关于对端能力的判断。
 
@@ -107,7 +112,7 @@ HTTP/2 和 HTTP/3 的连接维持建议共用 `HFMultiplexPolicy.client_advice` 
 - 内容协商与表示：`HFNegotiate.Negotiates`、`HFRepr.EncodingSent`。日期由 `HFGenerate.OriginDate` 约束，强弱标签由 `HFValidator.TagsMarked` 约束。有时钟且能确定修改时间的源站，另用 `HFOriginInstant.exchange` 核对 Last-Modified 与条件比较使用同一时刻，没有修改时间的动态资源不适用。尾部由 `HFTrailer.TrailerGen` 约束。
 - 认证：`HFAccess.Challenged` 与 `HFAccess.AuthExchange`。
 - 分帧与归属：HTTP/1.1 用 `HFStatus.Framed` 和 `HFServerConn.SRun`，每个响应归属一条请求记录。HTTP/2 和 HTTP/3 的响应归属由流给出。
-- 切换与 CONNECT：`HFSwitch.SwitchedOn`、`HFIngressSwitch` 模块，直接连接目标时用 `HFDirectTunnel.connected`。
+- 切换与 CONNECT：`HFSwitch.SwitchedOn`、`HFIngressSwitch` 模块，直接连接目标时用 `HFDirectTunnel.connected`。选择 Upgrade 时另用 `HFRenegotiate.accepted`，它要求新协议能够履行原请求。
 - 关停与取消：发出的 GOAWAY 按第 1 节检查，HTTP/3 主动取消用 `HFH3SignalPolicy.origin_action`。
 
 **2. 仅局部或回归使用**　`HFProcessing.Processing` 单独使用时不查方法登记，非空性由参考算法 `HFProcessing.exec` 证明，不要求实现与它一致。`HFMulti.Steady` 与 `HFMulti.Framings` 是证明响应对应关系的前提，不是服务器的义务。`HFTrip.CheckedDirect` 只用于往返证明。

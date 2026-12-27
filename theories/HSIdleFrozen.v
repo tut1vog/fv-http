@@ -145,12 +145,14 @@ Proof.
   exact (idle_index_strict d k s i m q r2 R Nl Lt Gi Q Eg).
 Qed.
 
-(** ** HS434 and HS435: the route is ruled out, and the gap is one group
+(** ** HS434 and HS435: where the route stops, and a case split
 
-    First, the negative half is not "unknown" but proved: the
-    [HSDrift.LocRunD] route cannot serve this branch at all, in any
-    domain, because the state that defines the branch refutes that
-    route's own client condition. *)
+    First, the negative half is not "unknown" but proved, with the scope
+    HS-F200 asks for: **from this state on**, the [HSDrift.LocRunD] route
+    has no client step available, because the state that defines the
+    branch refutes that route's own client condition.  The prefix of the
+    run before that state is untouched, and [HSDrift.LocRunD] applies to
+    it as before. *)
 Theorem idle_head_rules_out_locrund_route c d k s :
   JRun c d jfresh (k, s) -> IdleHead k s -> ~ IdleFramings k s.
 Proof.

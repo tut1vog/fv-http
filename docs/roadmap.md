@@ -373,6 +373,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | SD-II-R 第一轮 | 47 项的协议层范围复核（工作集合 $\mathcal H_{\mathrm{proto}}$ 20 项，不冻结）；单连接通信一致性候选 `HCC` 及其与三条局部性质的等价；其他组件的划分 `HCCx`；26 个正反见证；交叉评审第四节的五个单元与三个问题；第二次评审整改：按实例的 `HCCI`、观察良构、统一判定，工作集合 20 项 | `theories/RHcc.v`、`theories/RHccEx.v`、`theories/RHccI.v`、`theories/RHccIEx.v`、[`sd-ii-r-v1.md`](sd-ii-r-v1.md)、`evidence/sd-ii-r/r1.json` |
 | SD-II-R 第二轮 | 两跳共同历史 `HCC2` 与逐跳 `HCCI` 加转发关联 `FwdC` 的等价（结果 B）；逐跳一致不足的见证；端到端保证与 F-026 | `theories/RHop2.v`、`theories/RHop2Ex.v`、[`sd-ii-r-v2.md`](sd-ii-r-v2.md)、`evidence/sd-ii-r/r2.json` |
 | SD-II-R 第三轮 | 统一的四种裁决与记录完整性；端到端保证 `e2e3`；代理正常行为对照；20 项工作集合的重新评价与六项严格对应的保持；R75 裁决材料 | `theories/RHop3.v`、`theories/RHop3Ex.v`、[`sd-ii-r-v3.md`](sd-ii-r-v3.md)、`evidence/sd-ii-r/r3.json` |
+| SD-II-R 第四轮 | 固定核心观察与解释完整性；逐实例回传与合法省略 100；代理记录的引用有效性；连接级 408 的终止作用；给 HS、IV 的接口；R100 冻结条件 | `theories/RHop4.v`、`theories/RHop4Ex.v`、`theories/RResolve.v`、[`sd-ii-r-v4.md`](sd-ii-r-v4.md)、`evidence/sd-ii-r/r4.json` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 - **HS-IV-S 第六批（HS403–HS405）**：HS402 两项义务里的第一项在这一形式下已兑现，归属条款对任意方法、任意状态码成立（正文为前缀关系），代价是**两条**前提——方法相关的 `HSBody.WroteFor` 与字节位置 `HSBody.AlignedAt`；缺口从「正文那一半」移到这两半。见 [`hs-iv-s-body-v1.md`](hs-iv-s-body-v1.md)。
 - **HS-IV-T 第一批（HS412–HS414）**：`HSInduct.ButRun` 的服务器步义务已由每一个真实 `HFServerConn.SStep` **在拥有者界这一前提下**推出；该界是 `MInv`／`MInvC` 的第三项，但不是 `HFConn.JRun` 的推论（`HSGroups.owner_bound_not_free`），所以本批不主张「无附加条件推出」。见 [`hs-iv-t-groups-v1.md`](hs-iv-t-groups-v1.md)。
@@ -382,7 +383,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - **HS418–HS420**：Idled–HEAD 分支在给定 `HSIdleHead.HeadReadAt` 时的运行层归属已证，且不需要方法相关的写出条件；归结方向的说法按 HS-F195 更正，该分支整体判定仍为 OPEN。见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。
 - **HS421–HS430**：空闲序号的服务器侧与客户端侧都已判定（已答复时那一组是单条 408 且有头部字节；客户端记录也必是 408，越过时恰好一条），无条件的 `HeadGroupSingle` 判为 NO；HS-F193 到 HS-F196 的整改一并完成。见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。
 - **HS431–HS435**：空闲 HEAD 序号上 `HSMinv.IdleFramings` 必然失败，于是 `HSDrift.LocRunD` 在该状态上不能再接客户端步（冻结），这条路线从该状态起也不能继续覆盖该分支；`HSFixed.DomShould`、`HSFixed.DomKeep` 的 `IdleHead` 分支仍为 OPEN，缺口未收窄（HS-F201）。见 [`hs-iv-u-idle-frozen-v1.md`](hs-iv-u-idle-frozen-v1.md)。
+- **HS438–HS441**：空闲记录与同序号的提前响应组被证明不可能并存（纯服务器命题，只要 `HFServerConn.SRun`），#754 析取的右支因此被排除，`idle_record_408` 的序号界前提被消去。见 [`hs-iv-v-pre-v1.md`](hs-iv-v-pre-v1.md)。
+- **HS442–HS450**：服务器步对响应组逐点单调，因此服务器步与不归档的客户端步都保持严格归属；整条运行的归属与逐步条件 `FileOk` 等价，归属只可能在归档的那一步丢失。「冻结域强制 `FileOk`」判为 **NO**（HS-F203），原目标——两个域上的严格归属——仍为 OPEN。见 [`hs-iv-v-keep-v1.md`](hs-iv-v-keep-v1.md)。
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
+- **HS-IV-V 方向验收**：[`hs-iv-v-review-v1.md`](hs-iv-v-review-v1.md) 汇总了到 HS450 为止的最强结论（`HSMain.hs_h1_no` 之外，还要一并看已接入 HF 联合执行的 `HSJoint.hs_conn_no` 与 `HSJoint.hs_conn_out_no`）、四条尚缺的具体命题（G1 冻结域上的严格归属——旧目标下的条件性成果、G2 归档步的来源对应、G3 无 obs-fold 时字段值是否完全相等、G4 HF 到 HCC 的观察投影）、已有的合规见证与反例，以及每项缺口对 HCC 义务的直接价值。`HSKeepStrict.FileOk`、G2 的实例来源对应与 `RHccI.LRespI` 三者**没有证明等价**（HS-F205）：`FileOk` 只要求同序号存在内容相符的服务器决定，不记录写出事件的身份。
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
 | HTTP 协议形式化 HF-I-D（HF31–HF40） | 请求处理前置检查、代理转发、Max-Forwards、客户端接收、URI 解析、自动重定向、错误响应、单代理完整往返、HF-I 的逐项归属 | [`hf-i-d-v1.md`](hf-i-d-v1.md) |
 | HTTP 协议形式化 HF-II-A（HF41–HF50） | RFC 9110 §4、§7：URI、规范化、origin、目标确定、权威性、中间组件角色、消息路由、逐条追溯 | [`hf-ii-a-v1.md`](hf-ii-a-v1.md) |

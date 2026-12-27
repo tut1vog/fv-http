@@ -389,6 +389,8 @@ flowchart TD
 | Idled–HEAD 分支的运行层（HS418–HS420） | 已证：给定 `HSIdleHead.HeadReadAt`，该序号的条款、归档那一步与整条运行的严格归属都成立，且不需要方法相关写出条件 | `theories/HSIdleHead.v` | 归结方向只有 `HeadReadAt` 推出 `HeadGroupSingle`（HS-F195）；该分支整体判定仍 OPEN |
 | 空闲序号两侧的判定（HS421–HS430） | 已证：已答复时那一组是单条 408 且其字节以它的头部开头；客户端在该序号的记录必是 408，越过时恰好一条；无响应组的序号上在不变量下不可能有归档 | `theories/HSIdleAnswer.v` | 无条件 `HeadGroupSingle` 为 NO；起点对应与整条运行的保持仍 OPEN |
 | 空闲 HEAD 之后的运行（HS431–HS435） | 已证：空闲 HEAD 序号上 `HSMinv.IdleFramings` 必失败，`HSDrift.LocRunD` 在该状态上接不了客户端步，该路线从该状态起也不能继续覆盖这一分支 | `theories/HSIdleFrozen.v` | 两个冻结域的该分支仍 OPEN，缺口是如何取得 `HFMulti.GotInv` |
+| 空闲记录与提前响应组（HS438–HS441） | 已证：`Idled` 在前沿时 `s_pre` 必空，于是 `vgroups = s_said`，空闲序号上的归档必落在 `s_said` 之内 | `theories/HSIdlePre.v` | 结论仍以 `HFMulti.GotInv` 为前提，冻结域的判定未变 |
+| 沿运行的保持（HS442–HS450） | 已证：响应组沿服务器步逐点增长，服务器步与不归档的客户端步都保持严格归属，整条运行的归属与单步条件 `FileOk` 等价；「冻结域强制 `FileOk`」为 NO | `theories/HSKeepStrict.v` | 两个域上的严格归属仍 OPEN，且不能经由 `FileOk` 归结 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
