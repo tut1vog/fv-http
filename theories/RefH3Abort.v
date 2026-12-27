@@ -513,3 +513,32 @@ Proof.
   - destruct (N _ X Y) as [d' ->]. now apply (Z d').
   - rewrite H in H'. injection H' as <- <- <-. exact (V' V I).
 Qed.
+
+(** An instance: a control stream and one GET. *)
+Definition get_a : bytes := match ref3_request false (HFUri.B "a") [] with Some w => w | None => [] end.
+Definition one_get := [H3Begin alpn_h3; H3Came (mkDelivery 2 ref3_control false); H3Came (mkDelivery 0 get_a true)].
+Lemma one_get_brought id : brought id one_get = if id =? 2 then ref3_control else if id =? 0 then get_a else [].
+Proof. unfold brought, one_get. cbn [flat_map came_in r3_sid r3_data app]. rewrite app_nil_r. destruct id as [|[|[|id]]]; try reflexivity; apply app_nil_r. Qed.
+Lemma get_a_heard : exists fs q ps, heard 0 get_a = Some (fs,q,ps) /\ scan Request q <> None /\ served (HFUri.B "a") q = true.
+Proof. destruct (heard 0 get_a) as [[[fs q] ps]|] eqn:E; vm_compute in E; [|discriminate]. exists fs,q,ps. injection E as <- <- <-. split; [reflexivity|]. split; [vm_compute; discriminate|vm_compute; reflexivity]. Qed.
+Example one_get_supported : SupportedInput one_get /\ to_answer (HFUri.B "a") one_get 0.
+Proof.
+  destruct get_a_heard as (fs & q & ps & H & Sc & V).
+  assert (Fi : forall id e, In e one_get -> finishes id e -> id = 0).
+  { intros id e I (d & -> & <- & F). destruct I as [I|[I|[I|[]]]]; [discriminate|injection I as <-; discriminate|injection I as <-; reflexivity]. }
+  split; [constructor|].
+  - eexists. split; [reflexivity|]. constructor; [|constructor; [|constructor]]; cbn; [left; split; [vm_compute; reflexivity|reflexivity]|right; reflexivity].
+  - intros l d m E F. destruct l as [|? [|? [|? [|]]]]; try discriminate E; injection E; intros; subst; try discriminate; reflexivity.
+  - intros id k rest Iu T. rewrite one_get_brought in *. destruct (Nat.eqb_spec id 2) as [->|N].
+    + assert (T' : typed ref3_control Control [x04;x00]) by (vm_compute; reflexivity). destruct (typed_same _ _ _ _ _ T T') as [-> ->]. split.
+      * split; [intros ps0 z R; assert (Z : ps0 = []) by (vm_compute in R; congruence); subst; constructor|].
+        pose proof (drink_right 2 AtServer NeedSettings [x04;x00]) as D. change (drink 2 AtServer NeedSettings [x04;x00]) with (@inl (control_state * bytes) failure (Active (view_of []) None None,[])) in D.
+        eexists _,_,_. split; [exact D|reflexivity].
+      * intros _. split; [intros e I [C|[k C]]; [discriminate (Fi _ _ I C)|subst e; destruct I as [I|[I|[I|[]]]]; discriminate]|].
+        intros id' rest' [_ I2] T2. rewrite one_get_brought in T2. destruct (Nat.eqb_spec id' 2); [assumption|]. destruct (Nat.eqb_spec id' 0) as [->|]; [discriminate I2|discriminate T2].
+    + destruct Iu as [_ Iu]. destruct (Nat.eqb_spec id 0) as [->|]; [discriminate Iu|discriminate T].
+  - intros id e _ I F. rewrite (Fi _ _ I F). exists fs,q,ps. split; [exact H|exact Sc].
+  - split; [split; [vm_compute; reflexivity|reflexivity]|]. split; [eexists; split; [right; right; left; reflexivity|eexists; repeat split]|]. split.
+    + intros e [<-|[<-|[<-|[]]]] C; [destruct C|eauto|eauto].
+    + exists fs,q,ps. split; [exact H|exact V].
+Qed.
