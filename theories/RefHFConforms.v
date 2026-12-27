@@ -1,12 +1,18 @@
 (** Every execution of the reference programs, in the supported domain and
-    under the stated conditions on its surroundings, meets HF's final
-    entries for its role.
+    under the stated conditions on its surroundings, meets those of HF's
+    final entries that are collected in [ProvedConformance].
+
+    [ProvedConformance] is not all that HF asks of these roles.  It is the
+    part with a proof.  The entries that apply to these programs and have
+    no proof, or only part of one, are listed in ref/CONFORMANCE.md under
+    their own heading, and scripts/ref-conformance.py keeps that list equal
+    to the verdicts; the theorem below says nothing about them.
 
     An execution is a run of one connection controller: any octets from
     the peer, cut and delayed in any way, ended at any point, and any
     division of the writes. The entries collected here are those of
-    docs/hf-role-entry.md that apply; ref/CONFORMANCE.md goes through that
-    list and says why the others do not. *)
+    docs/hf-role-entry.md that apply and are proved; ref/CONFORMANCE.md goes
+    through that list, name by name. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH3 RefH3Audit RefH3Run RefH3Conform RefH2Watch.
@@ -120,14 +126,19 @@ End User1.
 (** ** HTTP/1.1 proxy *)
 Module Relay1.
 Import HFContext HFServerRead HFClientRead HFServerConn HFClientConn HFInterleave HFProxy RefProxy RefRelay.
-Record conforms (r : relay) : Prop := {
+Record conforms (t : list event) (r : relay) : Prop := {
   (** Both sides are runs of HF's connections; each request goes upstream
       once at most, on a connection of its own, and each answer comes from
-      there or is one of the proxy's own. *)
-  p1_world : exists w, relays w /\ tracks r w /\ SRun hop sfresh (w_srv w) /\
+      there or is one of the proxy's own. The connections of this world
+      carried the octets of [t], which is all that happened. *)
+  p1_world : exists w, relays w /\ Corresponds t r w /\ SRun hop sfresh (w_srv w) /\
     (forall c i k, nth_error (w_ups w) c = Some (i,k) -> KRun upc cfresh k) /\ Linked w /\
     forall below above, srv below = hop -> cli above = upc -> forall c i k peer past, nth_error (w_ups w) c = Some (i,k) ->
       roles (link_to below above w c i) /\ aligned (link_to below above w c i) (here w) (Pt k peer past);
+  (** The same from the octets alone: the requests as they are read from
+      what came, the connection each was sent on, and the source of every
+      response in what was written. *)
+  p1_history : ProxyHistory (ledger t) (r_out r);
   (** Reading downstream, and what is made of a request. *)
   p1_request : forall q u z cl, proxy_in (r_dend r) (r_down r) = Forward q u z cl ->
     (exists c, HFIngressDecision.decision no_limits Should (r_dend r) (r_down r) (SRead q z c) /\
@@ -138,11 +149,12 @@ Record conforms (r : relay) : Prop := {
   p1_response : forall q tail last e x w z again, r_phase r = Hearing q tail last e x -> proxy_out q last e x = Deliver w z again ->
     exists s a k c, ClientSays RoleProxy e (req_method q) x (CRead s z k) /\ ~ HFH1Receive.old_transfer (rsp_version s) (rsp_fields s) /\
       FwdResp Should gateway (req_method q) s a /\ RspOctets rstrict (req_method q) (rser a) a c }.
-Theorem holds r : RRun r -> conforms r.
+Theorem holds t r : RelayExec t r -> conforms t r.
 Proof.
   intros R. constructor.
-  - destruct (relay_runs _ R) as (w & W & T). exists w. split; [exact W|]. split; [exact T|]. split; [now apply relays_down|]. split; [now apply relays_up|].
+  - destruct (relay_history _ _ R) as (w & W & T). exists w. split; [exact W|]. split; [exact T|]. split; [now apply relays_down|]. split; [now apply relays_up|].
     split; [now apply relays_linked|]. intros below above B A c i k peer past N. now apply upstream_aligned.
+  - now apply proxy_history.
   - intros q u z cl E. destruct (proxy_read_checked _ _ _ _ _ _ E) as [A B]. split; [exact A|]. split; [exact B|].
     destruct (proxy_forward _ _ _ _ _ _ E) as (_ & _ & a & c & F & O & _). eauto.
   - intros q tail last e x w z again _ E. destruct (proxy_back _ _ _ _ _ _ _ E) as (s & a & k & c & _ & F & _ & _ & _ & O & _ & _ & _ & S & U).
@@ -154,7 +166,7 @@ End Relay1.
 Inductive execution :=
 | Server1 (t : list RefDesk.desk_event) (k : RefDesk.desk)
 | Client1 (m t h b : bytes) (chunk expect up : bool) (count : nat) (serial : bool) (u : RefUser.user)
-| Proxy1 (r : RefRelay.relay)
+| Proxy1 (t : list RefRelay.event) (r : RefRelay.relay)
 | Mux2 (m0 : RefH2Run.mux) (t : list RefH2Run.act) (m : RefH2Run.mux)
 | Quic3 (server : bool) (name : bytes) (jobs : list RefH3Run.job3) (t : RefH3Run.trace3) (c : RefH3Run.conn3).
 Definition RefExec e :=
@@ -162,7 +174,7 @@ Definition RefExec e :=
   | Server1 t k => RefDesk.attends t k
   | Client1 m t h b chunk expect up count serial u =>
       exists u0, RefUser.user_session m t h b chunk expect up count serial = Some u0 /\ RefUser.URun u0 u
-  | Proxy1 r => RefRelay.RRun r
+  | Proxy1 t r => RefRelay.RelayExec t r
   | Mux2 m0 t m => RefH2Run.opened m0 /\ RefH2Run.runs m0 t m
   | Quic3 server name jobs t c => RefH3Run.runs3 (RefH3Run.conn3_open server name jobs) t c end.
 (** Over HTTP/1.1 every input and every accepted command is supported.
@@ -187,12 +199,12 @@ Definition EnvOK e :=
   | Quic3 server _ _ _ _ => HFOrigin.o_scheme o = HFResource.Https /\ Verified W ch o /\ (server = false -> Located W ch o /\ ch_host ch = HFOrigin.o_host o)
   | _ => True end.
 Definition may_ask := MaySend Should W UserAgent (mkStep true false false false) ch o /\ Authoritative W ch o.
-Definition HFConforms e :=
+Definition ProvedConformance e :=
   match e with
   | Server1 t _ => Origin1.conforms (RefDesk.in_of t) (RefDesk.out_of t)
   | Client1 m t h b chunk expect up count serial u => may_ask /\
       exists u0, RefUser.user_session m t h b chunk expect up count serial = Some u0 /\ User1.conforms m t h b chunk expect up count u0 u
-  | Proxy1 r => Relay1.conforms r
+  | Proxy1 t r => Relay1.conforms t r
   | Mux2 _ t m =>
       (exists l, RefH2Conform.H2Conforms (RefH2Run.m_who m) (RefH2Run.wrote t ++ RefH2Run.k_left (RefH2Run.m_link m)) (RefH2Run.came t) l) /\
       (RefH2Run.m_who m = HFH2Control.Client -> may_ask /\ forall rs, RefH2Run.mux_next m = RefH2Run.H2Report rs ->
@@ -216,9 +228,9 @@ Proof.
   - unfold Authoritative. rewrite S. split; [exact V|now left].
   - split; [left; split; [exact S|exact L]|]. split; [intros _; exact I|intros _; exact A].
 Qed.
-Theorem ref_conforms e : RefExec e -> Supported e -> EnvOK e -> HFConforms e.
+Theorem ref_conforms e : RefExec e -> Supported e -> EnvOK e -> ProvedConformance e.
 Proof.
-  destruct e as [t k|m t h b chunk expect up count serial u|r|m0 t m|server name jobs t c]; cbn [RefExec Supported EnvOK HFConforms].
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Supported EnvOK ProvedConformance].
   - intros A _ _. now apply (Origin1.holds t k).
   - intros (u0 & O & R) _ [P _]. split; [now apply plain_asks|]. exists u0. split; [exact O|]. exact (User1.holds _ _ _ _ _ _ _ _ _ _ _ O R).
   - intros R _ _. now apply Relay1.holds.
@@ -241,7 +253,7 @@ Theorem unsupported e : RefExec e -> ~ Supported e ->
   | Quic3 server _ _ t c => RefH3Conform.H3Conforms server t (RefH3Run.c_rows c) /\ forall x, RefH3Run.conn3_did c x = (c,[])
   | _ => False end.
 Proof.
-  destruct e as [t k|m t h b chunk expect up count serial u|r|m0 t m|server name jobs t c]; cbn [RefExec Supported]; try tauto.
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Supported]; try tauto.
   - intros [O R] N. assert (F : RefH2Run.m_phase m = RefH2Run.Failed) by (destruct (RefH2Run.m_phase m); try reflexivity; exfalso; apply N; discriminate).
     split; [exact (proj2 (RefH2Conform.mux_stops m RefH2Run.H2Gone F))|]. split; [intros x; exact (proj1 (RefH2Conform.mux_stops m x F))|].
     exact (RefH2Conform.mux_failed _ _ _ O R F).

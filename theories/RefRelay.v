@@ -805,6 +805,15 @@ Inductive RelayExec : list event -> relay -> Prop :=
 | RX_open : RelayExec [] relay_open
 | RX_next t r : RelayExec t r -> RelayExec t (snd (relay_next r))
 | RX_did t r o ev : RelayExec t r -> tells (fst (relay_next r)) o ev -> RelayExec (t ++ [ev]) (relay_did r o).
+(** At every moment of an execution, not only at its end: what holds of
+    all executions holds of this one after each of its events. *)
+Theorem exec_earlier t ev r : RelayExec (t ++ [ev]) r -> exists r0 o, RelayExec t r0 /\ tells (fst (relay_next r0)) o ev.
+Proof.
+  intros H. remember (t ++ [ev]) as u eqn:U. revert t ev U. induction H as [|u r H IH|u r o e H IH T]; intros t ev U.
+  - destruct t; discriminate.
+  - exact (IH _ _ U).
+  - apply app_inj_tail in U as [-> ->]. eauto.
+Qed.
 Lemma exec_runs t r : RelayExec t r -> RRun r.
 Proof. induction 1; constructor; assumption. Qed.
 
