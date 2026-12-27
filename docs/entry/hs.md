@@ -346,6 +346,26 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1343 -->
+### HS516–HS520：整改、「域推不出 `Framings`」，以及真正的双方 SHOULD 域
+
+见 [`hs-v-c-fix-v1.md`](hs-v-c-fix-v1.md)。`theories/HSBoth.v` 做三件事。**一、前提不可得（HS-F223）**：`HSClose.idle_head_witness` 是一条两端都在 `Should`、客户端不漂移、服务器走拒绝路径、满足 `HFLimits.CloseOn408` 且限制合理的运行，而它上面 `HFMulti.Framings` 不成立（服务器还没读到那条 HEAD 请求）；`dom_should_not_framings`、`dom_keep_not_framings` 是见证形式，`dom_should_framings_no`、`dom_keep_framings_no` 是全称否定形式。所以不该再尝试从冻结域推出 `Framings`，剩余义务是直接处理前提失败的运行。**二、正常连接的忠实版本（HS-F225）**：`ProjObs` 把 HS490 的投影契约写成谓词（写方请求及其视图、读方读到的请求、无部分读取、客户端记录来自运行自身的标注、每个请求名下的实例表恰为其记录），`hcci_transfer` 指出候选只通过 `RHccI.inst_at` 读 `ig`，于是 `normal_proj_hcci` 给出：正常连接的**每一份**满足契约的观察都满足 `RHccI.HCCI`，与响应实例的排列无关。`normal_proj_noviol` 由此给出判定，`normal_proj_viol_views` 把剩余口子说死：正常连接上若真有违反，只能是两端对某条响应自身视图的分歧，不可能是通信历史本身对不上。**三、双方 SHOULD 域（HS-F227）**：`DomBoth` ＝ `HSHccFix.ExecRfc` ＋ 两端都在 `Should`，不含 `HFLimits.CloseOn408`，也不对客户端步骤加协议以外的条件；`dom_should_both` 说明冻结域（客户端也在 `Should` 时）落在其中，`dom_both_nonvacuous` 给非空性，`dom_both_safe_no`、`dom_both_no_safe_universal` 用 `OPTIONS *` 的连接级 408 判定「全部 Safe」为 **NO**、「存在 Gap」为 **YES**，`cross_not_both` 说明 HS274 的见证进不了这个域（它的客户端只在 `Must`），所以「全部非 Viol」在这里仍是 **OPEN**。
+
+判定表现在是五行：
+
+| 执行域 | 全部 Safe | 全部非 Viol | 存在 Gap |
+| --- | --- | --- | --- |
+| `HSHccFix.ExecBase` | NO | NO | YES |
+| `HSHccFix.ExecRfc` | NO | NO | YES |
+| `HSHccFix.ExecPolicy` | NO | NO | YES |
+| `HSBoth.DomBoth`（双方 SHOULD，无额外策略） | NO | OPEN | YES |
+| `HSFixed.DomShould`（冻结域） | NO | OPEN | YES |
+
+<!-- entry results-main 1342 -->
+### HS511–HS515：冻结 SHOULD 域上两级归属的前提与范围
+
+见 [`hs-v-c-should-v1.md`](hs-v-c-should-v1.md)。`theories/HSShould.v` 做的是那唯一空格的正面一半。`HSFixed.DomKeep` 对客户端只要求不漂移，但在 `HFClientConn.KStep` 的十个构造子上，唯一可能丢掉未记录输入的步骤是 `K_extra`，而它的结果状态恰好是 `HSIdle.Drifts` 的形状，所以域拿到的其实是「每步都保留」：`dom_keep_jrunk` 顺着 `HSJudge.dom_keep_jrund` 与 `HSIdle.jrunk_jrund_iff` 把路径变成 `HSIdle.JRunK`。**序号一级的归属不是本轮的新结果**（HS-F222）：`HSJudge.dom_keep_framings_strict`、`HSJudge.dom_should_framings_strict` 早已给出同一条带 `HFMulti.Framings` 前提的定理，本轮只是调用它们；没有前提的 `DomKeep → StrictAttrib`、`DomShould → StrictAttrib` 仍是 OPEN。本轮真正新增的是**区间一级** `dom_keep_rv`（`DomKeep` ＋ `Framings` ＋客户端仍在读 ⟹ 存在标注使 `SOResp.InstAttribRV` 成立：序号 i 名下的记录就是第 i 组的那些响应，按组内位置一条条对上），其适用范围按 `SOResp.InstAttribRV` 自己的量化读（HS-F224）：只覆盖客户端已经越过的序号（`HFClientConn.c_owner`），当前序号上的部分归档、客户端已关闭、两端分帧不一致都不在其内。`dom_should_noviol_normal` 把 HS-V-B 的主定理接到域上，但它断言的是「存在一份安全观察」，不是「任何投影都不违反」——忠实版本见 HS516–HS520 的 `HSBoth.normal_proj_hcci`。`cross_not_keeps` 确认 HS274 的见证确实被该域排除。
+
 <!-- entry results-main 1341 -->
 ### HS506–HS510：四层域上的十二格判定，只剩一格
 
@@ -1005,6 +1025,12 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1493 -->
+- HS516–HS520（HS-V-C，评审整改）：冻结域推不出 `HFMulti.Framings`（`dom_should_not_framings`、`dom_keep_not_framings`、`dom_should_framings_no`、`dom_keep_framings_no`）；正常连接的每一份忠实投影都满足候选，违反只可能出在响应视图的分歧上（`ProjObs`、`hcci_transfer`、`normal_proj_hcci`、`normal_proj_noviol`、`normal_proj_viol_views`）；真正的双方 SHOULD 域单列出来并判定两格（`DomBoth`、`dom_should_both`、`dom_both_nonvacuous`、`dom_both_safe_no`、`dom_both_no_safe_universal`、`cross_not_both`）。
+
+<!-- entry results-proved 1492 -->
+- HS511–HS515（HS-V-C，冻结 SHOULD 域的正面一半）：`DomKeep` 的路径是每步保留的运行（`dom_keep_jrunk`），区间一级的归属第一次搬到冻结域上（`dom_keep_rv`、`dom_should_rv`、`dom_should_attributes`），HS274 的见证被该域排除（`cross_not_keeps`），正常连接上存在一份安全观察（`dom_should_noviol_normal`）。序号一级的严格归属沿用 `HSJudge.dom_keep_framings_strict`、`HSJudge.dom_should_framings_strict`，判定未变：带 `Framings` 前提为 YES，不带前提仍 OPEN。
+
 <!-- entry results-proved 1491 -->
 - HS506–HS510（HS-V-C，层级归属与判定）：HS274 的违反运行是 `ExecPolicy`／`ExecRfc` 的路径（`cross_path`、`cross_policy`、`cross_rfc`），其关键客户端步骤是漂移（`cross_drifts`），两层的「全部非 Viol」判为 **NO**（`exec_rfc_noviol_no`）；HS500 的间隙运行是 `HSFixed.DomKeep`／`DomShould` 的路径（`opts_path`、`opts_keep`、`opts_should`），`DomShould`、`ExecPolicy`、`ExecRfc` 的「全部 Safe」判为 **NO**、「存在 Gap」判为 **YES**（`dom_should_safe_no`、`policy_safe_no`）。四层十二格只剩 `DomShould → forall e, ~ Viol` 一格。
 
@@ -1354,6 +1380,12 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2144 -->
+- HS-V-C 第九轮（HS516–HS520）：按评审整改 F222–F227，撤回「严格归属转 YES」，证明冻结域推不出 `Framings`，把正常连接的结论改成对每一份忠实投影成立的形式，并单列不含额外策略的双方 SHOULD 域。下一步是 HS521–HS530：任意有限正常请求前缀之后的连接级 408，零长度前缀作为特例。
+
+<!-- entry roadmap-done 2143 -->
+- HS-V-C 第八轮（HS511–HS515）：冻结 SHOULD 域上区间一级的归属成立，序号一级沿用 `HSJudge` 的已有条件定理，判定表未变。
+
 <!-- entry roadmap-done 2142 -->
 - HS-V-C 第七轮（HS506–HS510）：两条见证的层级归属做完，服务器侧三层的六格与 SHOULD 域的两格一并判定，十二格只剩 `DomShould → forall e, ~ Viol`。HS511–HS520 承接原定的「正常请求前缀之后的连接级 408」。
 
@@ -1662,6 +1694,12 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3522 -->
+- **双方 SHOULD 域的「全部非 Viol」仍 OPEN**（`HSBoth.DomBoth`）：已知的违反见证（HS274）客户端只在 `Must`，被 `cross_not_both` 挡在域外，所以那一格既没有证明也没有反例。另外 `normal_proj_noviol` 只覆盖正常连接，而且它对响应视图仍要求两端一致（`RResp5.Agree`）——视图本身是否就是两端各自的真实视图，属 F214–F217 的投影忠实性义务，未关闭。按 HS-F226，不走「把未答复记录、部分读取、未读字节判为 `RHccI.ObsWF` 不成立」的路线：那些都可能是合法执行的中间状态。
+
+<!-- entry limitations-scope 3521 -->
+- **两级归属都以 `HFMulti.Framings` 为前提，而这个前提在域上不成立**（`HSJudge.dom_keep_framings_strict`、`dom_keep_rv`；`HSBoth.dom_should_framings_no`、`HSBoth.dom_keep_framings_no`）：所以不带前提的 `DomKeep → StrictAttrib`、`DomShould → StrictAttrib` 仍是 OPEN，而且**不可能**靠从域里推出 `Framings` 来关闭。区间一级的结论只覆盖客户端已越过的序号（HS-F224）。另外 `SentAs` 只给前缀（F217 的另一半），所以序号一级的归属不保证客户端读到的与服务器写出的完全相同。
 
 <!-- entry limitations-scope 3520 -->
 - **SHOULD 域上「全部 Safe」为 NO 的读法**：见证是 `OPTIONS *` 的连接级 408（`dom_should_safe_no`），判成 `Gap` 的原因是候选做不出星号形式目标的身份（F221 的 `TUnsupported`），**不是**协议缺陷，也**不**触动 HS-IV 关于请求方向 `SDCore.ChainSmuggling` 的冻结结论。即：即使双方都遵守 SHOULD，HCC v1 也不是对所有合法 HTTP/1.1 请求都给得出判定。另一方面，`DomShould → forall e, ~ Viol` 仍 OPEN，而且是四层十二格里唯一还空着的一格——已知的违反见证靠客户端的漂移步骤（`cross_drifts`），正好被该域的不漂移条件挡在门外。
@@ -2095,6 +2133,12 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7177 -->
+- `theories/HSBoth.v` 位于 `theories/HSShould.v` 之上，只依赖已有层：见证取自 `theories/HSClose.v` 的 `idle_head_witness`（HS-IV 为这个目的建的那条运行）与 `theories/HSLayers.v` 的 `dom_should_safe_no`，正常连接的结论改写自 `theories/HSSafe4.v` 的 `conn_projection_gs` 与 `theories/HSOne.v` 的 `hcci_qviews`，判定仍只调用 `HSHcc1.one_cons` 与 `RHccI.hccix_nil`。`DomBoth` 是新定义，但它不替换 `HSFixed.DomShould`：两者并列登记。
+
+<!-- entry architecture-relations 7176 -->
+- `theories/HSShould.v` 不新证任何底层事实：序号一级的归属直接调用 `theories/HSJudge.v` 的 `dom_keep_framings_strict`、`dom_should_framings_strict`，区间一级接 `theories/SONs.v` 的 `jrunk_rv`（SD-II-O 的结论），正常连接接 `theories/HSSafe4.v` 的 `run_normal_safe`。`theories/HSBoth.v` 在它之上只做三件事：把「域推不出 `Framings`」写成定理、把正常连接的结论改写成对每一份忠实投影都成立的形式、单列不含额外策略的双方 SHOULD 域。
+
 <!-- entry architecture-relations 7175 -->
 - `theories/HSLayers.v` 把 `theories/HSEvent.v` 与 `theories/HSGap.v` 的两条运行按 `theories/HSClose.v` 的 `JPathG` 再重建一次，这回换上更强的步骤性质（客户端 `NoDriftStep`、服务器 `BothStep RefusalStep CloseOn408`），因此同一条运行同时具有 `HSHccFix.ExecRfc`、`ExecPolicy` 与 `HSFixed.DomKeep`、`DomShould` 的形态；判定部分只调用 `HSDomains.opts_gap_at`、`HSEvent.cross_viol_gen` 与 `HCCv1.verdicts_disjoint`，不新证任何裁决。
 
@@ -2277,6 +2321,12 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8592 -->
+- 想知道「HTTP 标准自身（双方都遵守 SHOULD、没有额外部署策略）能保证什么」：读 `theories/HSBoth.v` 的 `DomBoth` 定义与 `dom_both_safe_no`，再读 `cross_not_both`——它说明为什么「全部非 Viol」这一格在这个域上还空着，而不是像 `HSHccFix.ExecRfc` 那样已被 HS274 的运行判为 NO。
+
+<!-- entry guide-paths 8591 -->
+- 想知道「客户端守规矩时标准给了什么」：读 `theories/HSShould.v` 的 `dom_should_attributes`——两级归属在冻结 SHOULD 域上成立，但都要先有「两端对 HEAD 一致」（`HFMulti.Framings`）与客户端仍在读；再读 `theories/HSBoth.v` 的 `dom_should_framings_no`，它证明这个前提在该域上不成立，所以剩下的义务是直接处理前提失败的运行。
 
 <!-- entry guide-paths 8590 -->
 - 想一眼看到「标准本身还剩什么没判」：读 [`hs-v-c-layers-v1.md`](hs-v-c-layers-v1.md) 的十二格表——四层域乘三项命题，只有 `DomShould → forall e, ~ Viol` 还空着；再读 `theories/HSLayers.v` 的 `cross_drifts`，它说明已知的那条违反见证为什么进不了这一格。
@@ -3232,6 +3282,16 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3850 -->
+### `theories/HSBoth.v`
+
+`ProjObs`、`DomBoth`、`dom_should_not_framings`、`dom_keep_not_framings`、`dom_should_framings_no`、`dom_keep_framings_no`、`hcci_transfer`、`normal_proj_hcci`、`normal_proj_noviol`、`normal_proj_viol_views`、`dom_both_rfc`、`dom_should_both`、`dom_both_nonvacuous`、`dom_both_safe_no`、`dom_both_no_safe_universal`、`cross_not_both`。
+
+<!-- entry theorems-lines 3849 -->
+### `theories/HSShould.v`
+
+`dom_keep_jrunk`、`dom_keep_rv`、`dom_should_rv`、`cross_not_keeps`、`dom_should_noviol_normal`、`dom_should_attributes`。
 
 <!-- entry theorems-lines 3848 -->
 ### `theories/HSLayers.v`
