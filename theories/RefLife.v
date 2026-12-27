@@ -174,34 +174,34 @@ Proof.
 Qed.
 
 (** The refusal, logged for any method that the octets leave possible. *)
+Definition refused_at a x e l (g : list (list response)) o st m := mkSconn a x e (l ++ [Refused st m]) Halted true (length l) g o [] WOpen [].
+Definition refused_said f a x e l g o st m :=
+  mkSconn a x e (l ++ [Refused st m]) Halted true (S (length l)) (g ++ [[message f (bare_answer st)]]) o (wire f (bare_answer st) (rser (bare_answer st))) WLast [].
 Lemma refused_steps f a x e l g o st m : server_says reader e x = SRefuse (Some st) -> AnswersFor x m ->
-  exists t u, SStep origin (cursor a x e l g o None) t /\ s_log t = l ++ [Refused st m] /\
-    SStep origin t u /\ s_log u = s_log t /\ s_left u = wire f (bare_answer st) (rser (bare_answer st)) /\
-    s_end u = e /\ s_all u = a /\ s_out u = o /\ s_write u = WLast.
+  SStep origin (cursor a x e l g o None) (refused_at a x e l g o st m) /\
+  SStep origin (refused_at a x e l g o st m) (refused_said f a x e l g o st m).
 Proof.
   intros E M. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   rewrite E in H. destruct (says_status _ _ _ _ E) as (j & J & I). injection J as <-.
   assert (B : ReqBegun Should x).
   { destruct (begun_dec Should x) as [D|[->|[_ ->]]]; [exact D|destruct e; discriminate|destruct e; discriminate]. }
-  set (t := mkSconn a x e (l ++ [Refused st m]) Halted true (length l) g o [] WOpen []).
-  assert (T : SStep origin (cursor a x e l g o None) t).
-  { apply (W_take origin (cursor a x e l g o None) (Refused st m) Halted x true eq_refl).
-    - apply R1_refuse; [exists x,[],e; rewrite app_nil_r; auto|left; auto].
-    - apply E_stops. split; [exact H|]. split; [exact M|]. split; [|exact B].
-      intros D. destruct I as [I|[I|[I|[]]]]; subst st; discriminate. }
-  pose proof (rendered_wrote f _ _ _ _ _ (bare_wrote m false st I)) as WR.
-  pose proof (W_answer origin t (Refused st m) [message f (bare_answer st)] (wire f (bare_answer st) (rser (bare_answer st))) CClose true
-    eq_refl eq_refl (idx l _) (ex_intro _ _ (ex_intro _ false (conj eq_refl (conj (same_status f (bare_answer st)) WR))))
-    ltac:(discriminate) ltac:(auto) ltac:(auto) ltac:(intros _ _; cbn [s_pre map app last t]; rewrite same_close; reflexivity)
-    ltac:(discriminate) ltac:(discriminate)) as A.
-  exists t. eexists. split; [exact T|]. split; [reflexivity|]. split; [exact A|]. repeat split; reflexivity.
+  split.
+  - apply (W_take origin (cursor a x e l g o None) (Refused st m) Halted x true eq_refl).
+    + apply R1_refuse; [exists x,[],e; rewrite app_nil_r; auto|left; auto].
+    + apply E_stops. split; [exact H|]. split; [exact M|]. split; [|exact B].
+      intros D. destruct I as [I|[I|[I|[]]]]; subst st; discriminate.
+  - pose proof (rendered_wrote f _ _ _ _ _ (bare_wrote m false st I)) as WR.
+    exact (W_answer origin (refused_at a x e l g o st m) (Refused st m) [message f (bare_answer st)] (wire f (bare_answer st) (rser (bare_answer st))) CClose true
+      eq_refl eq_refl (idx l _) (ex_intro _ _ (ex_intro _ false (conj eq_refl (conj (same_status f (bare_answer st)) WR))))
+      ltac:(discriminate) ltac:(auto) ltac:(auto) ltac:(intros _ _; cbn [refused_at s_pre map app last]; rewrite same_close; reflexivity)
+      ltac:(discriminate) ltac:(discriminate)).
 Qed.
 Lemma refusal f a x e l g o st : server_says reader e x = SRefuse (Some st) ->
   queued (cursor a x e l g o None) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
 Proof.
   intros E. destruct (answers_for x) as (m & M).
-  destruct (refused_steps f a x e l g o st m E M) as (t & u & T & _ & U & _ & L & En & Al & Ou & Wr).
-  exists u. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact U]|].
+  destruct (refused_steps f a x e l g o st m E M) as (T & U).
+  exists (refused_said f a x e l g o st m). split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact U]|].
   split; [intros _ N; destruct (N eq_refl _ E)|]. repeat split; auto.
 Qed.
 

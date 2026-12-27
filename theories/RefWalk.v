@@ -426,26 +426,30 @@ Proof.
 Qed.
 (** The requests begun are the requests in the log, and possibly one whose
     content never came. *)
-Theorem walk_begun c dec s ss : Walk c dec (s :: ss) -> all_taken (s_log s) ->
-  (s_mode s = Reading \/ s_mode s = Passing -> map Took (begun_in (s :: ss)) = s_log s) /\
-  (forall q, s_mode s = Bodying q -> map Took (begun_in (s :: ss)) = s_log s ++ [Took q]) /\
-  (map Took (begun_in (s :: ss)) = s_log s \/ exists q, map Took (begun_in (s :: ss)) = s_log s ++ [Took q]).
+Definition taken_of (l : list entry) := flat_map (fun a => match a with Took q => [q] | _ => [] end) l.
+Lemma taken_app l m : taken_of (l ++ m) = taken_of l ++ taken_of m.
+Proof. apply flat_map_app. Qed.
+Lemma taken_all qs : taken_of (map Took qs) = qs.
+Proof. induction qs as [|q qs IH]; [reflexivity|]. cbn. now rewrite <- IH at 2. Qed.
+Theorem walk_begun c dec s ss : Walk c dec (s :: ss) ->
+  (s_mode s = Reading \/ s_mode s = Passing -> begun_in (s :: ss) = taken_of (s_log s)) /\
+  (forall q, s_mode s = Bodying q -> begun_in (s :: ss) = taken_of (s_log s) ++ [q]) /\
+  (begun_in (s :: ss) = taken_of (s_log s) \/ exists q, begun_in (s :: ss) = taken_of (s_log s) ++ [q]).
 Proof.
-  remember (s :: ss) as l eqn:E. intros W. revert s ss E. induction W as [|s0 ss0 s' W IH H C X]; intros s ss E T; injection E as <- <-.
+  remember (s :: ss) as l eqn:E. intros W. revert s ss E. induction W as [|s0 ss0 s' W IH H C X]; intros s ss E; injection E as <- <-.
   { cbn. repeat split; auto. discriminate. }
-  specialize (IH _ _ eq_refl).
-  assert (Bg : map Took (begun_in (s' :: s0 :: ss0)) = map Took (begun_in (s0 :: ss0)) ++ map Took (begun s0 s')) by (unfold begun_in; rewrite along_step; apply map_app).
-  rewrite Bg. clear Bg W C X.
-  destruct (grows_one _ _ _ H) as [(Lg & G)|(a & Lg & _ & _ & _ & Nb & G)]; rewrite Lg in T |- *.
-  - destruct (IH T) as (R & Bd & Al). destruct G as [(B & Mo)|(q & B & M & M')]; rewrite B; cbn [map]; rewrite ?app_nil_r.
+  destruct (IH _ _ eq_refl) as (R & Bd & Al).
+  assert (Bg : begun_in (s' :: s0 :: ss0) = begun_in (s0 :: ss0) ++ begun s0 s') by apply along_step.
+  rewrite Bg. clear Bg W C X IH.
+  destruct (grows_one _ _ _ H) as [(Lg & G)|(a & Lg & _ & _ & _ & Nb & G)]; rewrite Lg.
+  - destruct G as [(B & Mo)|(q & B & M & M')]; rewrite B; rewrite ?app_nil_r.
     + split; [|split; [|exact Al]].
       * intros M. apply R. destruct Mo as [Mo|[Mo|[Mo _]]]; [rewrite <- Mo; exact M|rewrite Mo in M; destruct M; discriminate|auto].
       * intros q M. destruct Mo as [Mo|[Mo|[_ Mo]]]; rewrite Mo in M; try discriminate M. exact (Bd _ M).
     + rewrite (R (or_introl M)), M'. split; [intros [Z|Z]; discriminate Z|]. split; [intros q0 [= <-]; reflexivity|eauto].
-  - apply Forall_app in T as [T Ta]. destruct (IH T) as (R & Bd & Al).
-    assert (Eq : map Took (begun_in (s0 :: ss0)) ++ map Took (begun s0 s') = s_log s0 ++ [a]).
-    { destruct G as [(_ & _ & Na)|(q & -> & [[B M]|[B M]])]; rewrite ?B.
-      - inversion Ta as [|? ? [q Q] _]. destruct (Na _ Q).
+  - assert (Eq : begun_in (s0 :: ss0) ++ begun s0 s' = taken_of (s_log s0 ++ [a])).
+    { rewrite taken_app. destruct G as [(-> & M & Na)|(q & -> & [[-> M]|[-> M]])].
+      - rewrite (R (or_introl M)). destruct a as [q| |]; [destruct (Na q eq_refl)|reflexivity|reflexivity].
       - rewrite (R (or_introl M)). reflexivity.
       - rewrite (Bd _ M). apply app_nil_r. }
     split; [auto|]. split; [|auto]. intros q M. destruct (Nb _ M).
