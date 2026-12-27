@@ -3723,6 +3723,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapFwdHops.hops_fwdc` | 请求方向总定理中的两个请求就是转发记录的前两项 | `HapToNgx.Hops` 等，同 `HapToNgxFinal.request_direction` |
 | `HapFwdHops.twins_seen`、`HapFwdHops.three_cuts`、`HapFwdHops.equal_case` | 相同请求、未完成的写出与相等成立的见证 | 函数模型的运行 |
 
+## 具体实现验证 IV-X-B（IV531–IV560）
+
+见 [`iv-x-b.md`](iv-x-b.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ReqProj.hcci_req`、`ReqProj.hcci_split`、`ReqProj.hcc2_split`、`ReqProj.req2_local` | `HCCI`、`HCC2` 的请求投影；原定义等于投影加响应条件；两跳的投影等于每跳的投影加 `ReqFwdC` | 蕴含无条件；等价需要写方已知，拆分另需 `ObsWF`、`Known` 或 `Known2` |
+| `HapReads.places_reads`、`HapReads.hap_reads`、`HapReads.unread` | HAProxy 的读取记录；第 `n` 个读取在客户端第 `n` 个请求处，内容满足 `HapReads.Held`；剩余字节是后续文本的前缀 | `HapSafe` 的执行域与读取合同 |
+| `NgxReads.takes_one`、`NgxReads.ngx_texts`、`NgxReads.holds_values`、`NgxReads.behind` | nginx 持有的请求唯一；两个区间与内容对应 HAProxy 的前两个消息；后续消息的到达状态 | `HapToNgx.Hops` 等 |
+| `HapReqC.first_hop`、`HapReqC.second_hop` | 每一跳的请求一致，当且仅当未完成的读取位于下一个消息处 | 第一跳不需要服务器；第二跳需要 `HapToNgx.Hops` 等与 `2 <= j` |
+| `HapReqC.request_history` | 两跳请求一致与请求转发一致在同一次执行上成立，条件同上 | `HapToNgx.Hops` 等，`HapReqC.Sees` |
+| `HapReqC.chain`、`HapReqC.origin_chain` | nginx 的每个读取有唯一的客户端来源，内容逐段对应 | 同上 |
+| `HapReqC.whole_rest` | `HCC2` 恰好还要求响应条款 | 同上，加 `Known2` 与两个位置条件 |
+| `HapReqHop3.lift_values`、`HapReqHop3.lift_iff`、`HapReqHop3.cuts` | `RHop3.Cons3` 的转发值条款成立，其余条款是每跳的 `HCCIx` 与响应；转发记录落后于写方时不良构，超前时不被发现 | `fo` 为空依赖 IV-O390 |
+| `HapFwdKeeps.decisions_kept`、`HapFwdKeeps.end_to_end` | 定界、目标、列出的转发决定与 100 (Continue) 的期待在转发前后相同 | `ser_ok` 与 `FwdCorr`；到 nginx 另需 `NgxHF.Corresponds` |
+| `HapFwdKeeps.persistence_open`、`HapFwdKeeps.persistence_free`、`HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free`、`HapFwdKeeps.underscore_free` | 同一输入的两个合法输出可以有不同的持久性；关系不约束后三类字段 | `FwdCorr`；第一条是具体见证 |
+| `HapFwdKeeps.sent_more`、`HapFwdKeeps.more_persistence` | HAProxy 的消息满足更强的关系 `HapFwdKeeps.FwdMore`；保持连接只取决于 HAProxy 是否加 `close` | `HapOptions.Sent` |
+| `HapReqWit.suffix_history` | 主定理的见证与 `ip` 位置错误的反例 | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。
