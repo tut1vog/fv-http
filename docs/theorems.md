@@ -3706,6 +3706,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapToNgxFinal.request_direction` | 对同一组请求与同一条 HF 运行，内容、边界、来源、次序、持久条件、第二跳的边界安全同时成立，转发义务的分类适用 | `HapToNgx.Hops`，以及 HAProxy 读取合同、容量上界、nginx 初始化、缓冲区与 `Calls` 合同，客户端支持持久连接，服务器不是代理；完整列表见报告 |
 | `HapToNgxFinal.safe_not_forwarding` | 一条第二跳运行边界安全，取走的两个请求都不满足完整的 `FwdReq` | 函数模型的运行；代理配置取 `HapRulesWit.px0` |
 
+## 具体实现验证 IV-X-A（IV501–IV530）
+
+见 [`iv-x-a.md`](iv-x-a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapFwdRec.fwds_step`、`HapFwdRec.fwds_source`、`HapFwdRec.fates` | 转发记录只由附着产生；每一项来自该序号的客户端请求；每个读完的请求恰好处于四种状态之一 | `HapOrigin.xrun`；来源另需读取合同与标志字的含义 |
+| `HapFwdRec.fwds_once`、`HapFwdRec.fwds_order` | 不重复，次序相同 | `HapOrigin.xrun` |
+| `HapFwdObs.up_text`、`HapFwdObs.up_seq`、`HapFwdObs.kernel_phase` | 上游写方记录的值就是其区间中文本的内容；区间有序不相交；只有最后一个已开始的消息可以是部分的 | `HapFwdRec.Bound` 与读取合同 |
+| `HapFwdC.req_fwdc`、`HapFwdC.fwdc_iff` | `FwdC` 的前三项在 `FwdCorr` 下成立，`FwdC` 等价于第四项；任意有限个请求，任意截取处 | 同上 |
+| `HapFwdC.cut_together` | 前三项成立当且仅当两份记录在同一处截取 | 同上 |
+| `HapFwdC.relation_iff`、`HapFwdC.equal_not`、`HapFwdC.rules_never` | 前三项对关系 `T` 成立当且仅当 `T` 对每一对成立；相等与 `FwdReq` 一般不成立 | 同上；`kept` 选出的字段名不是小写；`Via` 中没有该代理 |
+| `HapFwdC.known_rest`、`HapFwdC.hcc2_rest` | `Known2` 与 `HCC2` 的剩余条件 | 同上，一条客户端连接，客户端的写方记录恰好是读完的请求 |
+| `HapFwdRules.loose_bound`、`HapFwdRules.strange_uncovered`、`HapFwdRules.mixed_wrong`、`HapFwdRules.again_twice` | 没有“只附着一次”时前三项仍成立；另两条规则去掉后各有一个反例 | 函数模型的运行 |
+| `HapFwdHops.hops_fwdc` | 请求方向总定理中的两个请求就是转发记录的前两项 | `HapToNgx.Hops` 等，同 `HapToNgxFinal.request_direction` |
+| `HapFwdHops.twins_seen`、`HapFwdHops.three_cuts`、`HapFwdHops.equal_case` | 相同请求、未完成的写出与相等成立的见证 | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。
@@ -4391,6 +4408,39 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSAlign.CSeg`、`CTrace`、`cseg_seg`、`ctrace_readtrace`、`kstep_got`、`cseg_mono`、`client_ctrace` | **HS-F160**：每段带上标签——读出并归档（带序号与记录）、跳过、丢弃；区间仍未记 | 归档只增不减 |
 | `HSAlign.close_400_cases`、`close_400_ordinary` | **HS-F162**：读侧关闭后的 400 分两支——普通拒绝（与结束状态无关，仍在读出请求行之后）与 §8 那一支（必带 `NoRequest` 与 `ReqBegun`） | `HFServerRead.ServerSays` 的两条拒绝来源 |
 
+## HTTP 标准安全性 HS-IV-Q（第三、四批）：同一字节起点与归纳的前提位置（HS353a、HS354a、HS355a–b、HS356–HS358）
+
+见 [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAhead.wrote_first_head`、`aheadi_read_head`、`ahead_read_head` | **HS355c**：不变量的 `HFMulti.Ahead` 那一支上两个偏移量按构造相等，所以客户端在读点上读到的就是该组下一条尚未归档的响应的头部 | 服务器已决定当前序号那一组（`c_owner k < vdone s`） |
+| `HSAhead.minvc_aheadc`、`minvc_read_case`、`minvc_read_head` | **HS363**：当前序号上有已发出的请求时交叉态不成立（`HSIdle.crossing_no_read`），而归档一条响应的那一步本身就提供这样的请求；于是在 `HSIdle.MInvC` 之下，客户端读出的记录就是该组下一条尚未归档的响应（`SentAs`），字节一层上读点就是它的头部 | `HSIdle.MInvC`（其自身仍由 `HFMulti.Framings` 得到） |
+| `HSAhead.read_head_or_crossing` | **HS355c（二值）**：读点上的响应就是该组下一条尚未归档的响应，**除非这条运行处在 `HSIdle.Crossing0` 交叉态**；陈述里没有任何分帧条件 | `HSIdle.MInvC` ＋ `reads k` |
+| HS-F163 的限定 | 同一起点上头部语义一致**不**蕴涵后续读点一致：方法相关的正文定界差异仍可能让下一次读取的起点分开，这里不给出任何关于全部走私或全部语义失步的成因判定 | — |
+| HS-F164 的限定 | `HSPlace.GotAtOffset` 里存在量化的 `w`、`pp` 尚未绑定服务器实际输出中该组的区间，`p1` 也未绑定产生该记录的消费事件；当前读点的对应已证（`HSAhead.minvc_read_case`），任意历史记录的实际区间来源未由 `GotAtOffset` 单独证明 | — |
+| `HSPlace.begins_common`、`prefix_at_length` | 同一串字节的两个开头总有一个是另一个的开头；等长的前缀相同 | `app_eq_app` |
+| `HSPlace.head_same_start` | **HS355a**：两次读取从同一个字节开始，就读出同一个头部——版本、状态码一致，字段语义相似，close 声明相同 | 不需读到末尾、不需同一 profile、不需方法共识，不用 `HFMulti.Framings` |
+| `HSPlace.place_head` | **HS355b**：写成偏移量——客户端读点与服务器响应起点的偏移量相等时结论成立 | `HFConn.conn_ends` 的 `Begins (c_all k) (s_out s)` |
+| `HSPlace.GotAtOffset`、`got_at_offset_head` | **HS353a、HS354a**：带区间的条件（组起点、组内起点、客户端读点、偏移量关系），每条记录与它自己那一条组内响应一致 | 组内位置用 `SOResp.Piece`；偏移量相等本身未证 |
+| `HSPlace.got_at_offset_close`、`got_at_offset_stops` | 服务器声明的 close 就是客户端读到的 close，客户端此后不再归档 | 接 `HSClose.close_stops_client` |
+| `HSMinv.FramingsAt`、`framings_at`、`IdleFramings`、`framings_idle`、`idle_framings_but` | **HS356**：逐序号的框架一致性，以及只管连接自身记录那些序号的版本 | —— |
+| `HSMinv.idle_group_client_idle`、`crossing0_ahead_idle`、`fill_framings_idle`、`aheadc_client_fill_idle`、`client_step_idle` | **HS356、HS357**：归纳的客户端一侧只用到连接自身记录那些序号上的一致 | 脚本是 `HSIdle.client_step_x1` 的副本，HSIdle 未改 |
+| `HSMinv.MixRun`、`mixrun_jrun`、`mixrun_minvc`、`mixrun_strict` | **HS357**：客户端步只要求弱前提、服务器步要求全局前提的运行，照样带着 `HSIdle.MInvC` 并给出严格归属 | `HSIdle.jrun_minvc` 是每步都要全局前提的特例 |
+| `HSMinv.ServerNeeds`、`server_needs_of_framings`、`mix_client_but` | **HS358**：服务器一侧的用处定位在它答复的那个序号；被豁免的序号上没有连接自身记录时，客户端各步对它毫无要求 | `HFMulti.group_client` 仍取全局条件，逐序号化未做 |
+### `theories/HSTimeout.v`
+
+`jpathg_keep`、`dom_keep_408_terminal`、`dom_keep_408_log_closed`、`NoIdleHead`、`IdleHead`、`Terminal408`、`no_idle_head_iff`、`keep400_noidlehead_strict_or_timeout`、`should400_noidlehead_strict_or_timeout`、`idle_head_b`、`idle_head_b_false`、`idle_head_b_true`、`keep400_cases`、`ServerNeedsPre`、`server_needs_pre_of_framings`、`ServerStepLocal`、`server_step_local_holds_of_framings`、`LocRun`、`locrun_jrun`、`locrun_minvc`、`locrun_strict`、`aheadi_wrote`、`aheadc_wrote`、`idle_head_breaks_framings`。
+### `theories/HSNeed.v`
+
+`idle_head_minvc`、`need_not_framings`、`strict_needs_only_gotinv`、`minvc_gotinv`、`GotInvKept`、`gotinv_kept_of_minvc`、`minvc_at_idle_head`、`gotinv_server_same`、`gotinv_client_same`、`gotinv_server_quiet`。
+### `theories/HSTail.v`
+
+`GotAt`、`GotInvBut`、`gotinv_at`、`gotinv_but`、`gotinv_tail`、`gotinv_of_but`、`gotinv_of_but_quiet`、`gotinv_tail_free`、`idle_head_gotinv_split`、`idle_head_but`、`gotinv_split_roundtrip`。
+### `theories/HSStrong.v`
+
+`head_desync_mid`、`desync_sentas`、`desync_gotinv`、`desync_strict`、`desync_not_minvc`、`strict_without_minvc`、`gotinv_not_minvc`。
+
 
 ## HTTP 协议形式化 HF-III-B（HF101–HF110）
 
@@ -4415,6 +4465,36 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小；`after_head` 只分解成功的读取 |
 | `HFIncr.judged_408`、`HFIncr.peer_fault_read`、`HFIncr.fault_abandon_read` | 只有超时可以回答 408；对方关闭、故障与放弃读到的相同，区别在谁停止 | 超时是外部事件 |
 | `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送；构造的是 `Wrote`，完整的 `Trip` 还要其余前提 |
+### `theories/HSDrift.v`
+
+`client_step_idle_nodrift`、`MixRunD`、`mixrund_jrun`、`mixrund_minvc`、`mixrund_strict`、`LocRunD`、`locrund_jrun`、`locrund_minvc`、`locrund_strict`、`mixrun_mixrund`。
+### `theories/HSHeadTail.v`
+
+`sentas_of_head`、`sentas_split`、`resp_body_nil`、`head_octets_reason`、`sentas_of_start`、`gotat_single_head`、`gotinv_tail_head`、`head_no_body`、`head_not_tunnel`、`gotat_head_index`。
+### `theories/HSJudge.v`
+
+`srv_lim_not_ok`、`desync_not_free`、`desync_not_keep`、`desync_not_should`、`head_desync_outside`、`drifts_km1_km2`、`km1_km2_not_nodrift`、`two_causes`、`dom_keep_jrund`、`dom_keep_framings_strict`、`dom_should_framings_strict`、`lax_head_known`、`lax_not_strict`、`lax_not_keep`、`rfc_desync_not_keep`、`rfc_desync_not_should`、`keep_client_step`、`keep_client_stays`、`keep400_disagree_408`、`keep_seen_disagree_408`、`keep_judgement`。
+### `theories/HSKeepBut.v`
+
+`gotat_fits`、`gotat_same`、`gotat_grow`、`GroupsKeep`、`groups_keep_same`、`groups_keep_append`、`gotinvbut_server`、`gotinv_server`、`gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance`、`keepbut_obligations`。
+### `theories/HSStart.v`
+
+`read_starts_at_group`、`start_sentas`、`run_start_sentas`、`run_start_gotat`、`run_start_gotat_advance`、`start_obligations`。
+### `theories/HSFiled.v`
+
+`filed_once`、`filed_elsewhere`、`groups_keep_quiet`、`groups_keep_answer`、`run_file_gotinv`、`owner_advance`、`final_filing_reachable`、`run_file_advance_gotinv`、`run_file_strict`、`run_file_advance_strict`、`run_file_strict_head`。
+### `theories/HSCases.v`
+
+`HeadDecides`、`decides_head`、`refusal_no_body`、`refusal_no_tunnel`、`refusal_decides_iff`、`case_408`、`case_400`、`case_idle_head`、`decides_304`、`decides_204`、`run_file_strict_decides`、`three_classes`。
+### `theories/HSInduct.v`
+
+`gotinvbut_fresh`、`gotinvbut_same`、`ButRun`、`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`、`butrun_strict_quiet`、`butrun_final_step`、`idle_head_decides`、`keep400_idle_head_strict`、`keep400_what_is_left`、`refusal_body_is_the_gap`。
+### `theories/HSBody.v`
+
+`AlignedAt`、`WroteFor`、`StartsAt`、`starts_at_split`、`wrote_for_is_method_relative`、`minvc_starts_at`、`wrote_front`、`starts_at_sentas`、`starts_at_sentas_open`、`starts_at_sentas_prefix`、`starts_at_body`、`refusal_body_closed`、`starts_at_gotat`、`minvc_gotat`、`body_obligation_discharged`、`alignment_is_what_is_left`。
+### `theories/HSGroups.v`
+
+`sstep_said_pre`、`vgroups_grow_at`、`sstep_groups_keep`、`minvc_groups_keep`、`minv_groups_keep`、`jstep_server_groups_keep`、`butrun_server_step`、`butrun_server_step_minvc`、`server_obligation_settled`、`owner_bound_not_free`、`server_step_under_bound`。
 
 
 ## HTTP 协议形式化 HF-III-C（HF111–HF120）
@@ -4441,6 +4521,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFServerConn.log_judged`、`HFServerConn.never_late_408` | 记录中的 408 都有超时依据 | 配置给出超时前提 `k_late` |
 | `HFClientConn.unasked_dropped` | 没有请求等待时到达的数据，在发起下一个请求之前已经丢弃 | 无 |
 | `HFSeq.sequence_boundary`、`HFSeq.sequence_agree_at`、`HFServerConn.log_refused_at` | 两个读取者读过相同项数后停在同一位置；实际运行中的拒绝保留当时的输入、连接状态与方法 | 无 |
+### `theories/HSClient.v`
+
+`jrun_queue`、`jrun_final_step`、`final_filing_step`、`SameStart`、`same_start_aligned`、`aligned_is_the_weak_reading`、`wrote_tail_nil`、`starts_at_gotat_advance`、`snoc_neq`、`kstep_got_owner`、`butrun_client_step`、`butrun_step`、`butrun_step_bound`、`quiet_from_fresh`、`step_obligations_named`。
+### `theories/HSLocal.v`
+
+`sstep_said_grow`、`vgroups_keep_said`、`groups_keep_pre_nil`、`sstep_said_pre_final`、`groups_keep_pre_final`、`groups_keep_owner_said`、`sstep_groups_keep_local`、`sstep_groups_keep_sharp`、`jstep_groups_keep_local`、`butrun_server_step_local`、`butrun_step_local`、`owner_bound_failure_is_not_keep_failure`、`keep_failure_needs_unfinished_early`。
+### `theories/HSFramed.v`
+
+`step_local`、`server_step_local`、`locrun_minvc_now`、`locrun_strict_now`、`locrund_minvc_now`、`locrund_strict_now`、`strict_without_interface`。
+### `theories/HSIdleHead.v`
+
+`HeadReadAt`、`HeadGroupSingle`、`head_read_group`、`head_read_gotat`、`butrun_head_file`、`butrun_head_strict`、`idle_head_run_strict`、`idle_head_obligation_named`。
+### `theories/HSIdleAnswer.v`
+
+`vgroups_tail_one`、`groups_keep_owner_said_at`、`butrun_step_local_guarded`、`head_group_single_not_necessary`、`replied_idle_group`、`head_group_single_replied`、`idle_record_408`、`idle_record_single`、`idle_index_strict`、`filed_needs_group`、`group_says_nothing_of_the_client`、`idle_head_answered`、`group_single_without_filing`。
+### `theories/HSIdleFrozen.v`
+
+`idle_head_not_idle_framings`、`kstep_sent_at`、`locrund_no_client_step_at_idle_head`、`locrund_idle_head_frozen`、`locrund_idle_head_strict`、`locrund_idle_head_is_frozen`、`idle_head_rules_out_locrund_route`、`idle_head_gap_is_the_pre_group`。
 
 
 ## HTTP 协议形式化 HF-III-D（HF121–HF130）
@@ -4577,6 +4675,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFLimits.late_halts` | 可选策略之下，请求级 408 是最后一条记录，之后不再读取，连接到期关闭 | `CloseOn408` |
 | `HFLimits.no_limits_ok`、`HFLimits.rfc_answers`、`HFLimits.refusal_quiet` | 没有限制的配置满足 `LimitsOk`；要求的定界总是基础关系允许的；不记录拒绝的步骤不受约束 | 无 |
 | `HFLimits.he_unfixed`、`HFLimits.short_not_ok` | 只收到 `HE` 时方法不确定；在那里成立的限制没有对象 | 具体字节 |
+
+## HTTP 协议形式化 HF-III-H2 第 0 部分
+
+见 [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFProxy.canon_length_ok`、`HFProxy.leading_zero_length` | 规范十进制长度推出 RFC 9110 §8.6 的长度条件；`05` 是合法的长度 5，但不是规范文本 | 无 |
+| `HFRoles.named_forms`、`HFRoles.authority_named` | origin-form、asterisk-form、authority-form 与没有 `//` 的 absolute-form 目标都没有 authority；有 authority 的目标不满足 `HostNamed` | 具体字节 |
+| `HFRoles.host_gone_invalid`、`HFRoles.proxy_host_named_unsent` | 目标没有 authority、Connection 点名 Host 时，HF 的代理转发关系清理后的请求没有 Host，不满足 `host_ok`；没有既满足 `FwdReq` 又满足 `host_ok` 的转发（HF 定义推出的不可达性，不是 RFC 规定的） | `HostNamed` |
+| `HFRoles.gateway_host` | 网关以用户代理身份发出的请求恰好有一个 Host（`GwReq` 不表达它的来源） | `GwReq` |
+| `HFRoles.server_proxy`、`HFRoles.proxy_gateway_req`、`HFRoles.proxy_gateway_resp` | 网关与源服务器在服务器一端取 `k_proxy = false`；代理的转发在用户代理可发的请求上也是网关的转发 | 无 |
+| `HFRoles.requests_signed`、`HFRoles.responses_signed`、`HFRoles.gateway_may_not_sign` | 中间节点给每个请求加 Via；代理给每个响应加 Via；网关的响应可以不加 | 无 |
+| `HFInterleave.projections`、`HFInterleave.sent_downstream` | 两侧各自满足 Expect 路径，上游排队的请求可追溯到下游发送方 | 双连接运行 |
+| `HFInterleave.read_source` | 下游读到的响应有本地依据或经转发关系追溯到上游服务器响应组 | 代理运行，两侧各有 `Steady`、`Framings` |
+| `HFRelayFlow.streamed`、`HFRelayFlow.request_cut`、`HFRelayFlow.response_cut` | 不转换内容时，每个已登记消息写出的可解码正文前缀都已到达 | 两侧消息起点已给定，发送边界等价性分别要求 `ReqSent` 或 `RspSent` |
+| `HFRelayFlow.resolved` | 引用的读取位置均已存在时，当前状态满足基于实际读取的转发关系 | `live` 路径，各个响应均有相应读取或本地来源 |
+| `HFPositions.every_request`、`HFPositions.every_response`、`HFPositions.read_position` | 每个排队请求及被转发响应都有字节起点，读取位置可回溯到相应输入缓冲区 | 带位置检查的双连接运行 |
+| `HFCut.client_boundary` | 已消费的响应恰好到服务器 HTTP 输出末尾，剩余字节来自新协议 | 请求均已接收为 Took，日志不超过发送数，客户端保留无主输入，服务器已写完且两端已切换 |
+| `HFMulti.group_client_at`、`HFMulti.server_step_at` | 服务器回答一步保持联合不变量时，只需被回答的位置分帧一致 | 该位置的一致性不可省去，客户端已发送对应请求 |
+| `HFH2DebtHistory.strict_history`、`HFH2DebtHistory.audit_iff` | 严格的负债历史都满足宽松读法，可执行判定与关系一致 | 活动流集合固定的区间 |
+| `HFH2DebtHistory.complying_data`、`HFH2DebtHistory.negative_silent` | 判为合规的连接日志中，每个 DATA 帧都在没有负债且额度足够时发出 | 起始标记与窗口一致，日志完整 |
+| `HFReviewCompose.hit_verdict`、`HFReviewCompose.raised_midway` | 缓存命中的条件结果与通用裁决一致；推送额度中途增大时可分段接续 | 条件适用；两段之间解码器与承诺历史不变 |
+| `HFTunnelLink.start_bridge`、`HFTunnelLink.through` | 从匹配的切换位置接入隧道，两个方向分别给出来源 | 已建立的匹配握手、协议契约与逐跳切换条件 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

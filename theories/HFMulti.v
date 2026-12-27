@@ -53,6 +53,12 @@ Qed.
 Definition framed (a : entry) : option bytes := match a with Took _ => None | Refused _ m => Some m | Idled m => Some m end.
 Definition Framings (k : cconn) (s : sconn) : Prop :=
   forall i a m q, nth_error (s_log s) i = Some a -> framed a = Some m -> nth_error (c_sent k) i = Some q -> bytes_eqb m s_HEAD = bytes_eqb (req_method q) s_HEAD.
+(** The same at one place. A step of the server that answers a request
+    needs it at that place only (HS-O52). *)
+Definition FramedAt (i : nat) (k : cconn) (s : sconn) : Prop :=
+  forall a m q, nth_error (s_log s) i = Some a -> framed a = Some m -> nth_error (c_sent k) i = Some q -> bytes_eqb m s_HEAD = bytes_eqb (req_method q) s_HEAD.
+Lemma framed_everywhere k s : Framings k s <-> forall i, FramedAt i k s.
+Proof. split; [intros F i a m q; exact (F i a m q)|intros F i a m q; exact (F i a m q)]. Qed.
 
 Inductive Steady (c : ccfg) (d : scfg) : cconn * sconn -> Prop :=
 | SY_here : Steady c d jfresh
@@ -88,7 +94,7 @@ Proof.
 Qed.
 
 (** ** Each place, as the client's method reads it *)
-Lemma group_client c d k s i a q ws w kk : JRun c d jfresh (k, s) -> Framings k s -> nth_error (s_log s) i = Some a -> nth_error (c_sent k) i = Some q ->
+Lemma group_client_at c d k s i a q ws w kk : JRun c d jfresh (k, s) -> FramedAt i k s -> nth_error (s_log s) i = Some a -> nth_error (c_sent k) i = Some q ->
   Replied a ws w kk -> exists dd, Wrote (req_method q) (offers_upgrade q) ws w dd kk.
 Proof.
   intros R F N Q Rp. destruct a as [q'|st m|m].
@@ -97,13 +103,16 @@ Proof.
   - destruct Rp as (r & dd & -> & St & W). exists dd. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
     destruct (refused_in _ _ _ _ _ _ _ _ _ (server_log _ _ R2) (nth_error_In _ _ N)) as (y & u & v & e & _ & _ & H). pose proof (refused_status _ _ _ _ _ H) as I0.
     destruct (refused_framing m _ I0) as [T1 N1]. destruct (refused_framing (req_method q) _ I0) as [T2 N2]. rewrite <- St in *.
-    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ _ N eq_refl Q)| |exact W].
+    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ N eq_refl Q)| |exact W].
     intros E. rewrite E in I0. cbn [In] in I0. repeat (destruct I0 as [I0|I0]; [discriminate I0|]). exact I0.
   - destruct Rp as (r & dd & -> & St & W). exists dd.
     destruct (refused_framing m 408 ltac:(cbn; tauto)) as [T1 N1]. destruct (refused_framing (req_method q) 408 ltac:(cbn; tauto)) as [T2 N2]. rewrite <- St in *.
-    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ _ N eq_refl Q)| |exact W].
+    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ N eq_refl Q)| |exact W].
     intros E. rewrite St in E. discriminate E.
 Qed.
+Lemma group_client c d k s i a q ws w kk : JRun c d jfresh (k, s) -> Framings k s -> nth_error (s_log s) i = Some a -> nth_error (c_sent k) i = Some q ->
+  Replied a ws w kk -> exists dd, Wrote (req_method q) (offers_upgrade q) ws w dd kk.
+Proof. intros R F. exact (group_client_at c d k s i a q ws w kk R (F i)). Qed.
 
 (** ** What is still to come *)
 
@@ -319,9 +328,15 @@ Proof.
 Qed.
 
 (** The bound below is used for one thing: a request at the place being
-    answered.  [server_step_q] asks for exactly that. *)
-Lemma server_step_q c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
-  (s_done s < s_done s' -> exists q, nth_error (c_sent k) (s_done s) = Some q) -> Framings k s' -> MInv k s -> MInv k s'.
+    answered.  [server_step_q] asks for exactly that.
+
+    [server_step_at] asks for the agreement of framing at that place too,
+    and only there. An answer takes the place [s_done s] of the state
+    BEFORE the step, while the entry is read in the log of the state
+    after it; at any later place, the last one included, the two sides
+    may differ. A step that answers nothing asks for no agreement. *)
+Lemma server_step_at c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
+  (s_done s < s_done s' -> exists q, nth_error (c_sent k) (s_done s) = Some q) -> (s_done s < s_done s' -> FramedAt (s_done s) k s') -> MInv k s -> MInv k s'.
 Proof.
   intros R H B Fn Dn F [G [Po [Ob P]]]. pose proof (JR_step _ _ _ _ _ R (J_server _ _ _ _ _ H B Fn)) as R'. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
   pose proof (run_inv _ _ _ (fresh_inv d) R2) as [_ Dl (kx & ux & _ & Rs & _) _ _]. pose proof (replies_length _ _ _ _ Rs) as Ls. rewrite length_firstn, Nat.min_l in Ls by exact Dl.
@@ -330,7 +345,7 @@ Proof.
          apply (ahead_kept _ _ _ _ A); cbn; auto; congruence; fail).
   - (* answered: the group in place [s_done], begun early or not *)
     assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by (apply Dn; cbn; lia).
-    destruct Q as (q & Q). destruct (group_client _ _ _ _ _ _ _ _ _ _ R' F N Q Rp) as (dd & Wr).
+    destruct Q as (q & Q). destruct (group_client_at _ _ _ _ _ _ _ _ _ _ R' (F ltac:(cbn; lia)) N Q Rp) as (dd & Wr).
     set (s1 := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (if cl then Halted else s_mode s) (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ ws]) (s_out s) w (if cl then WLast else WOpen) []).
     assert (Wl : wleft s1 = if cl then WLast else WOpen) by reflexivity.
     assert (Dd : dd = true -> wleft s1 <> WOpen) by (intros X; subst dd; rewrite Wl, (Cc (wrote_close _ _ _ _ _ Wr)); discriminate).
@@ -367,7 +382,7 @@ Proof.
         split; [exact (later_snoc' _ _ _ _ _ _ _ _ _ _ _ _ _ L0 Eb Wo Q Ng Wr Dd)|]. rewrite ET, Eo, concat_app. cbn. rewrite !app_nil_r, <- !app_assoc. reflexivity.
   - (* a switch: as an answer *)
     assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by (apply Dn; cbn; lia).
-    destruct Q as (q & Q). destruct (group_client _ _ _ _ _ _ _ _ _ _ R' F N Q Rp) as (dd & Wr).
+    destruct Q as (q & Q). destruct (group_client_at _ _ _ _ _ _ _ _ _ _ R' (F ltac:(cbn; lia)) N Q Rp) as (dd & Wr).
     set (s1 := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ ws]) (s_out s) w WSwitched []).
     assert (Dd : dd = true -> wleft s1 <> WOpen) by (intros _; discriminate).
     rewrite (vdone_open _ Pf) in Ob. assert (Wo : wleft s = WOpen) by exact (wleft_open _ O).
@@ -444,6 +459,9 @@ Proof.
     split; [exact G|]. split; [exact Po|]. split; [exact Ob|]. intros Rd. destruct (P Rd) as (cons & T & E1 & E2 & A). exists cons, T. split; [exact E1|]. cbn [s_out s_left].
     split; [rewrite <- app_assoc, <- L; exact E2|]. apply (ahead_kept _ _ _ _ A); cbn; auto.
 Qed.
+Lemma server_step_q c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
+  (s_done s < s_done s' -> exists q, nth_error (c_sent k) (s_done s) = Some q) -> Framings k s' -> MInv k s -> MInv k s'.
+Proof. intros R H B Fn Dn F. exact (server_step_at c d k s s' R H B Fn Dn (fun _ => F (s_done s))). Qed.
 
 Lemma server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
   s_done s' <= length (c_sent k) -> Framings k s' -> MInv k s -> MInv k s'.

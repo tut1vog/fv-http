@@ -404,7 +404,7 @@ Section Witness.
     R3h (fun _ => cxh) (fun _ => HIAdmit.Proxy) (hpol hid g d rn) (e2 (fview_of q0) (fview_of qb)) /\
     ~ R3h (fun _ => cxh) (fun _ => HIAdmit.Wire) (hpol hid g d rn) (e2 (fview_of q0) (fview_of qb)).
   Proof.
-    split; [intros F; destruct (HFProxy.fq_length _ _ _ _ F) as [E|E]; vm_compute in E; discriminate E|split].
+    split; [intros F; destruct (HFProxy.fq_length _ _ _ _ F) as [E|(v & E & _ & D)]; vm_compute in E; [discriminate E|injection E as <-; vm_compute in D; discriminate D]|split].
     - split; [apply src_ex|split; [|split; [|split]]].
       + intros k j i Lk Lj Si _. destruct (src2 _ _ _ _ _ Lk Lj Si) as (-> & -> & ->). vm_compute. reflexivity.
       + apply ti_same; vm_compute; reflexivity.

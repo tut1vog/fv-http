@@ -127,6 +127,13 @@ Definition Originated (lv : level) (k : clock) (org : option civil) : Prop :=
   | Clock a b, Some o => civil_ok o = true /\ (lv = Should -> to_seconds a <= to_seconds o <= to_seconds b)
   | _, _ => False
   end.
+From FvHttp Require HFConditionalInstant.
+Lemma modified_valid o m : civil_ok o = true -> civil_ok m = true ->
+  civil_ok (HFConditionalInstant.last_modified o m) = true.
+Proof.
+  unfold HFConditionalInstant.last_modified.
+  destruct (HFConditionalInstant.order m o); auto.
+Qed.
 (** [meta]: when the representation last changed, as far as the server can
     say; [assigned]: another system, with a clock, has set it. *)
 Record LastModSent (lv : level) (k : clock) (org : option civil) (assigned : bool) (meta : option civil) (fs : list field) : Prop := mkLastModSent {
@@ -134,7 +141,7 @@ Record LastModSent (lv : level) (k : clock) (org : option civil) (assigned : boo
   lm_date : forall o d, org = Some o -> In d (field_values s_date fs) -> d = imf_render o;
   lm_none : k = NoClock -> assigned = false -> field_values s_last_modified fs = [];
   lm_value : forall v, In v (field_values s_last_modified fs) -> exists m t, meta = Some m /\ v = imf_render t /\ civil_ok t = true /\
-    to_seconds t = match org with Some o => Nat.min (to_seconds m) (to_seconds o) | None => to_seconds m end;   (* a time in the future is replaced *)
+    t = match org with Some o => HFConditionalInstant.last_modified o m | None => m end;   (* a time in the future is replaced *)
   lm_one : length (field_values s_last_modified fs) <= 1;
   lm_sent : lv = Should -> meta <> None -> k <> NoClock \/ assigned = true -> field_values s_last_modified fs <> []
 }.
@@ -150,13 +157,14 @@ Theorem lm_not_after_date lv lv' k org assigned meta st fs v d y : OriginDate lv
 Proof.
   intros O L I J. destruct (lm_value _ _ _ _ _ _ L v I) as (m & t & _ & -> & K & X). pose proof (lm_org _ _ _ _ _ _ L) as G. destruct k as [|a b].
   - rewrite (od_none _ _ _ _ O eq_refl) in J. destruct J.
-  - destruct org as [o|]; [|destruct G]. rewrite (lm_date _ _ _ _ _ _ L o d eq_refl J), (imf_read y t K), (imf_read y o (proj1 G)). eexists. eexists. split; [reflexivity|]. split; [reflexivity|]. rewrite X. apply Nat.le_min_r.
+  - destruct org as [o|]; [|destruct G]. rewrite (lm_date _ _ _ _ _ _ L o d eq_refl J), (imf_read y t K), (imf_read y o (proj1 G)). eexists. eexists. split; [reflexivity|]. split; [reflexivity|]. rewrite X in K |- *.
+    apply HFConditionalInstant.order_seconds; [exact K|exact (proj1 G)|apply HFConditionalInstant.no_future].
 Qed.
 Definition lm_stamp (org : option civil) (assigned : bool) (meta : option civil) : list field :=
   match meta with
   | None => []
   | Some m => match org with
-      | Some o => [(s_last_modified, imf_render (if to_seconds m <=? to_seconds o then m else o))]
+      | Some o => [(s_last_modified, imf_render (HFConditionalInstant.last_modified o m))]
       | None => if assigned then [(s_last_modified, imf_render m)] else []
       end
   end.
@@ -170,9 +178,8 @@ Proof.
   2: { split; [exact G|exact DA|rewrite NO; reflexivity|rewrite NO; intros v []|rewrite NO; exact (Nat.le_0_l 1)|intros _ N; destruct (N eq_refl)]. }
   specialize (M m eq_refl). destruct org as [o|]; [|destruct assigned].
   - destruct k as [|a b]; [destruct G|]. split; [exact G|exact DA|discriminate|rewrite FV|rewrite FV; exact (le_n 1)|rewrite FV; discriminate].
-    intros v [<-|[]]. exists m. destruct G as [K _]. destruct (to_seconds m <=? to_seconds o) eqn:E.
-    + apply Nat.leb_le in E. exists m. split; [reflexivity|]. split; [reflexivity|]. split; [exact M|]. symmetry. exact (Nat.min_l _ _ E).
-    + apply Nat.leb_gt, Nat.lt_le_incl in E. exists o. split; [reflexivity|]. split; [reflexivity|]. split; [exact K|]. symmetry. exact (Nat.min_r _ _ E).
+    intros v [<-|[]]. exists m. destruct G as [K _]. exists (HFConditionalInstant.last_modified o m).
+    repeat split. now apply modified_valid.
   - split; [exact G|exact DA|discriminate|rewrite FV|rewrite FV; exact (le_n 1)|rewrite FV; discriminate]. intros v [<-|[]]. exists m, m. split; [reflexivity|]. split; [reflexivity|]. split; [exact M|reflexivity].
   - destruct k as [|a b]; [|destruct G]. split; [exact G|exact DA|rewrite NO; reflexivity|rewrite NO; intros v []|rewrite NO; exact (Nat.le_0_l 1)|]. intros _ _ [H|H]; [destruct (H eq_refl)|discriminate H].
 Qed.
@@ -332,7 +339,7 @@ Proof.
   - destruct (ab_tag a) as [[o st]|]; [|constructor]. constructor; [|constructor]. apply fit_field; [vm_compute; reflexivity|apply fit_etag; exact (TG o st eq_refl)].
   - assert (D : forall t, civil_ok t = true -> field_ok (s_last_modified, imf_render t) = true).
     { intros t O. pose proof (date_field_ok t O) as X. unfold field_ok in X |- *. cbn [fst snd] in X |- *. rewrite !andb_true_iff in X |- *. destruct X as [[_ X] Y]. split; [split; [vm_compute; reflexivity|exact X]|exact Y]. }
-    unfold lm_stamp. destruct (ab_changed a) as [m|]; [|constructor]. destruct k as [|x y]; cbn [sent_at]; [destruct (ab_assigned a); [|constructor]|]; (constructor; [|constructor]); apply D; [exact (M m eq_refl)|]. destruct (_ <=? _); [exact (M m eq_refl)|exact (proj1 K)].
+    unfold lm_stamp. destruct (ab_changed a) as [m|]; [|constructor]. destruct k as [|x y]; cbn [sent_at]; [destruct (ab_assigned a); [|constructor]|]; (constructor; [|constructor]); apply D; [exact (M m eq_refl)|]. apply modified_valid; [exact (proj1 K)|exact (M m eq_refl)].
 Qed.
 (** On a direct trip the client gets the data back in the type it has,
     with the tag and the time as they were sent. *)

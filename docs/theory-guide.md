@@ -465,6 +465,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 39. [`iv-ix-a.md`](iv-ix-a.md)：第二跳的 HF 连接运行。先读“输出为什么持久”与 `implementations/lifecycle/HapKeep.v`，再读 `implementations/lifecycle/NgxTextHF.v`（任意文本）与 `implementations/lifecycle/HapToNgxHF.v`（组合）。
 40. [`iv-ix-b.md`](iv-ix-b.md)：HAProxy 的转发与 HF 的 18 项代理义务。先读义务状态表，再读 `implementations/lifecycle/HapRules.v`；连接选项的改写见 `implementations/lifecycle/HapOptions.v`，反例与见证见 `implementations/lifecycle/HapRulesWit.v`。
 41. [`iv-ix-final.md`](iv-ix-final.md)：HAProxy 到 nginx 请求方向的总报告，IV-VIII 与 IV-IX 的入口。只想引用结论时从这里开始，总陈述在 `implementations/lifecycle/HapToNgxFinal.v`。
+42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
 
 20. [`hs-iv-g-v1.md`](hs-iv-g-v1.md)：HS-IV-G 报告。第 0 节是四问答复，第 1 节是结果与来源对照，**第 5 节写明已证的充分条件与没有证的必要性（按 HS-F87、HS-F88 整改过）**，第 6.5 节逐条登记归属性质的强度边界，第 8 节是 OPEN。
 21. [`hs-iv-h-v1.md`](hs-iv-h-v1.md)：HS-IV-H 报告。第 0 节是四个问题的答案，第 1 节是结果与来源对照，第 3 节是 `Framings` 的规范依据与它唯一的缺口，**第 4、5 节是两个计数界的分别判定与那条见证说明了什么、没说明什么**，第 7 节是二值结论现在的样子，第 10 节是 OPEN。
@@ -525,6 +526,28 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 46. [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)：HS353 客户端一半与 HS359–HS360 的报告。第 1 节是客户端读取轨迹（十个构造子的归纳与两条切段引理），**第 2 节写清楚剩下的只有边界对齐、且它不该再被当作 `Framings` 的替身**，第 3 节是「输入非空」这个守卫为什么免费，**第 4 节是「读侧仍开」只在 400 上需要与 `Seen400Step`**，第 5 节是判定表的变化，第 6 节写清楚说了什么、没说什么，第 7 节是检查。
 
+47. [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)：HS353a、HS354a、HS355a–b 与 HS356–HS358 的报告。**第 1 节是「同一字节起点读出同一个头部」**（两种情形的分法，以及为什么不需要读到末尾），第 2 节把起点写成两侧偏移量并给出带区间的条件 `GotAtOffset`，**第 3 节是归纳里框架一致性用在哪**（客户端只需连接自身记录、服务器只用在被答复的序号、`MixRun`），第 4 节是判定表，**第 5 节写清楚说了什么、没说什么**（偏移量相等未证、`MixRun` 不是执行域、服务器那一步没做、副本是刻意的），第 6 节是检查。
+- 想知道**两个冻结域上到底还差什么**：读 `theories/HSTimeout.v`。它先用 `jpathg_keep` 把域的路径条件读成 `HFLimits.KeepPath`，经 `HFLimits.late_halts` 得到 408 在日志里的终局性，再把判定写成带全部前提的二值形式与三分分类（`keep400_cases`）。文件开头按 HS-F165 到 HS-F169 列出了**没有**证明的五件事，读结论前先读那一段。
+- 想知道**现有不变量是不是比安全性质更强**：读 `theories/HSNeed.v`。`need_not_framings` 给出 `Framings` 失败而归属成立的见证，`strict_needs_only_gotinv` 指出性质只用到 `GotInv`，`gotinv_*_same` 指出哪些步骤根本动不了它。
+- 想把**末尾那一条响应单独处理**：读 `theories/HSTail.v`。`gotinv_split_roundtrip` 给出按序号的拆分与合回，`gotinv_of_but_quiet` 给出末尾条款为空的两个条件，`idle_head_but` 是超时项落在这个形状里的例子。
+- 想知道**现有不变量是否过强**的判定：读 `theories/HSStrong.v`。`head_desync_mid` 提出 HEAD 失步那条运行的中间状态，`desync_gotinv` 与 `desync_not_minvc` 在同一状态上把性质与不变量分开，`gotinv_not_minvc` 给出否定结论。
+- 想看**客户端归纳最少需要什么**：读 `theories/HSDrift.v`。`client_step_idle_nodrift` 是不要级别的客户端步骤，`mixrund_minvc` 是由它得到的无条件不变量，`mixrun_mixrund` 说明去掉级别不丢运行。
+- 想给**末尾那一条响应**找一个不依赖分帧的条款：读 `theories/HSHeadTail.v`。`sentas_split` 把 `SentAs` 拆成头部与正文两半，`sentas_of_head` 说记录无正文时只剩头部，`gotat_head_index` 是 HEAD 序号上的成品（只排除 101）。
+- 想知道 `DomKeep`、`DomShould` 的判定**为什么**还开着：读 `theories/HSJudge.v`。`desync_not_free`、`lax_not_keep`、`rfc_desync_not_keep` 分别把三条已知反例排除在域外，三者用的是域的三个不同条件；`keep_judgement` 把它们和域内已证的部分合在一处。
+- 想把末尾分离的条款沿运行推下去：读 `theories/HSKeepBut.v`。`GroupsKeep` 是服务器那一步要留下的组条件，`gotinvbut_server` 带过服务器步，`gotinvbut_file_advance` 带过客户端步；两处剩下的义务在 `keepbut_obligations` 里写明。
+- 想知道「客户端从响应自己的起点开始读」这件事从哪里来：读 `theories/HSStart.v`。`read_starts_at_group` 从 `HSIdle.AheadC` 的组内支和 `HSAhead.minvc_aheadc` 推出同起点，`run_start_gotat` 与 `run_start_gotat_advance` 把它接到 `HSKeepBut.gotinvbut_file`、`gotinvbut_file_advance` 的义务上。
+- 想看分离归纳在运行层上真正闭合的那个分支：读 `theories/HSFiled.v`。`run_file_gotinv` 与 `run_file_advance_gotinv` 是成品（后者是最终响应归档并推进序号的那一步，见 `owner_advance` 与 `final_filing_reachable`），`run_file_strict_head` 是它在 HEAD 上的形态（只排除 101），`groups_keep_answer` 处理停下的服务器仍答复 `s_pre` 的那一步。
+- 想知道 HS-F170 那三类情形各自是什么状态：读 `theories/HSCases.v`。`HeadDecides` 是判定它们的谓词，`refusal_decides_iff` 说在拒绝上只有 HEAD 满足它，`three_classes` 是那张表。
+- 想看冻结域判定所需证明的**形状**：读 `theories/HSInduct.v`。`ButRun` 是那条归纳，`butrun_strict` 是它配上豁免序号条款后的成品，`refusal_body_is_the_gap` 点名剩下两项义务里的第一项。
+- 想看归属条款**为什么不需要按方法分类**：读 `theories/HSBody.v`。`AlignedAt` 与 `WroteFor` 是前提的两半（后者是方法相关的那一半，`starts_at_split` 写明拆分），`starts_at_sentas` 是由两半得到的条款（正文为前缀），`refusal_body_closed` 是带正文方法拒绝上的那一句，`alignment_is_what_is_left` 是缺口。
+- 想看归纳义务**真的由 HF 转换推出**的那一条：读 `theories/HSGroups.v`。`sstep_said_pre` 是十个构造子的形状，`vgroups_grow_at` 是无前提的单调性，`sstep_groups_keep` 是义务本身，`butrun_server_step` 是它接到 `HSInduct.ButRun` 上的形态，`owner_bound_not_free` 是「那条前提不是白给的」那个反例。
+- 想看**客户端的步**怎么接进分离归纳：读 `theories/HSClient.v`。`kstep_got_owner` 是十个客户端构造子到四种形状的分类，`butrun_client_step` 是客户端一步，`butrun_step` 是两侧合起来的一步（前提按转换类型分配），`quiet_from_fresh` 是从 `jfresh` 出发的静默步回归，`step_obligations_named` 是两项逐步充分条件的陈述。同一个文件里 `jrun_final_step` 与 `final_filing_step` 是 HS-F184 要的那条绑定陈述，`SameStart` 与 `same_start_aligned` 是 HS-F186 的语义边界。
+- 想知道**序号界到底用在哪一步**：读 `theories/HSLocal.v`。`groups_keep_pre_nil` 与 `groups_keep_pre_final` 是两种无条件成立的情形，`sstep_groups_keep_local` 是局部化后的义务，`keep_failure_needs_unfinished_early` 是「要出问题只能出在未完成的提前响应组上」，`owner_bound_failure_is_not_keep_failure` 是 HS-F188 要求分开登记的那两件事。
+- 想看 HS-O52 怎么接进来：读 `theories/HSFramed.v`。`server_step_local` 是接口命题的证明，四条 `_now` 推论是去掉前提之后的原陈述，`strict_without_interface` 是其中最强的一条。
+- 想看 Idled–HEAD 这一支还差什么：读 `theories/HSIdleHead.v`。`HeadReadAt` 是这一支需要的全部，`butrun_head_file` 是不带方法条件的归档步，`butrun_head_strict` 是运行层结论，`HeadGroupSingle` 与 `idle_head_obligation_named` 是留下的那条义务。
+- 想看空闲序号两侧各判成了什么：读 `theories/HSIdleAnswer.v`。`head_group_single_not_necessary` 是无条件要求那一组存在的反例，`replied_idle_group` 是已答复时那一组的形状（单条、408、头部字节），`idle_record_408` 与 `idle_record_single` 是客户端那边的判定，`filed_needs_group` 是「没有响应组就不可能有归档」（单向），`group_single_without_filing` 是「那一组在而客户端没归档」的可达见证，`butrun_step_local_guarded` 与 `groups_keep_owner_said_at` 是接口整改。注意带 `HFMulti.GotInv` 的那几条都是条件性的（HS-F198）。
+- 想看服务器空闲掉一个 HEAD 之后会怎样：读 `theories/HSIdleFrozen.v`。`idle_head_not_idle_framings` 是支点（任何运行上该条件都失败），`locrund_idle_head_is_frozen` 是冻结结论，`idle_head_rules_out_locrund_route` 是「这条路线从该状态起走不通」的负面结果，`idle_head_gap_is_the_pre_group` 是一个带 `HFMulti.GotInv` 的情形二分（条件性的，不是对冻结命题的归结）。
+
 ### HTTP 协议形式化 HF
 
 ### HTTP 语义完整性 SD-II
@@ -550,6 +573,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 17. [`hf-iii-g-v1.md`](hf-iii-g-v1.md)：HF-III-G 报告。先读 `theories/HFDuplex.v` 的 `SwitchOk` 与 `theories/HFServerConn.v` 的 `W_switch`，再读 `theories/HFSwitch.v` 的 `server_switch`、`client_switch`、`server_over`，然后读 `proto`、`EarlyOk`、`GStep`、`grun_jrun` 与第 4 节的边界，最后读 `theories/HFSwitchEx.v` 的见证与第 5 节的 `TStep`；第 9 节是首次评审的整改对照。
 18. [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)：HF-III-H1 报告。先读 `theories/HFSeq.v` 的 `R1_head`、`R1_rest`、`R1_drop` 与 `theories/HFServerConn.v` 的 `W_early`、`vgroups`、`vdone`，再读 `theories/HFMulti.v` 的 `Decided`、`Written` 与 `theories/HFLife.v`，然后读 `theories/HFExpectConn.v` 的 `HeadAlone`、`AnsweredNow`、`Owes`、`ExpectStep`、`EPath`、`EJPath`、`ConnSettled`、`bodying_next`，最后读 `theories/HFExpectConnEx.v` 的见证；第 0.1 节是首次评审的整改；第 5 节是给 HS、SD-II、IV 的兼容清单。
 19. [`hf-o51-v1.md`](hf-o51-v1.md)：HS-O51 审查报告。先读第 0 节的结论与逐项裁决，再读 `theories/HFDuplex.v` 的 `MethodFixed` 与 `AnswersFor`，然后读 `theories/HFLimits.v` 的 `LimitExceeded`、`LimitBasis`、`RefusalEntry`、`RfcRefusalPath` 与 `refusal_source`，最后读第 4 节 #706 的回归材料。
+20. [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)：HF-III-H2 第 0 部分的报告。先读第 1 节与 `theories/HFProxy.v` 的 `fq_length`、`canon_length`，再读 `theories/HFRoles.v` 的 `ikind`、`ServerOf`、`Duty`，最后读第 2 节 Host 的四段陈述。
+21. [双连接执行](hf-iii-h2-v1.md#6-双连接执行)：从 `HFInterleaveEx.expect_relay` 的两个 POST 请求头开始，依次读 `HFInterleave.run`、`HFInterleave.sent_downstream` 和 `HFInterleave.read_source`。
+22. [双向流式转发](hf-iii-h2-v1.md#7-双向流式转发)：先对照 `HFRelayFlowEx.before_complete` 和 `HFRelayFlowEx.second_waits`，再读 `HFRelayFlow.copied`、`HFRelayFlow.stream` 与 `HFRelayFlow.resolved`。
+23. [消息定位与切换](hf-iii-h2-v1.md#8-消息定位与切换)：先读 `HFPositions.chain` 和 `HFCutEx.crossed_cut`，再读 `HFTunnelLink.joined`、`HFTunnelLink.bridge` 与 `HFTunnelLinkEx.relay_both`。
+24. [最终角色入口清单](hf-role-entry.md)：实现者先读第 1 节的公共部分，再读自己角色一节。负窗口的判定从 `HFH2DebtHistory.sender_complies` 与 `HFH2DebtHistory.after_reduction_iff` 读起。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。
@@ -572,6 +600,16 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 19. [`sd-ii-o-v3.md`](sd-ii-o-v3.md)：SD-II-O 第二轮第二部分第一批报告（组内单条响应的来源与 `Steady` 的审查）。第 0 节是结论，第 1 节是宽松客户端运行，第 2 节是 O-O2-3 的审查；第 7–12 节是第二批（#713 首轮评审：F113–F115、O-O2-3）。定理从 `theories/SOResp.v` 的 `lax_inst_v`、`lax_not_r` 读起，第二批从 `InstAttribRV`、`inst_attrib_rv` 读起。
 20. [`sd-ii-o-v4.md`](sd-ii-o-v4.md)：SD-II-O 第三轮报告（去掉 `Steady` 后的响应归属）。第 0 节是结论，第 1 节是三项义务。定理从 `theories/SONs.v` 的 `local_obligations_rv`、`jrunk_xinvn` 读起。
 21. [`sd-ii-o-final.md`](sd-ii-o-final.md)：SD-II-O-FINAL 报告。开头是五个问题，第 5 节是 DCore v0.3 候选条款，第 7 节是给 HS 的定理清单与遗留义务。
+22. [`sd-ii-rc-a.md`](sd-ii-rc-a.md)：SD-II-RC-A 报告。第 4 节是 `DCore03` 与违反定义，第 5 节是两个见证。定理从 `theories/RCCore.v` 的 `DCore03`、`Viol03` 和 `theories/RCWit.v` 的 `rc_normal`、`rc_violation` 读起。
+23. [`sd-ii-rc-b.md`](sd-ii-rc-b.md)：SD-II-RC-B 冻结报告。开头是五个问题，第 1 节是 F129、F130，第 2 节是 21 个单元的逐项回归，第 4 节是跨组边界裁决，第 8 节是冻结的定义与依赖。定理从 `theories/RCB.v` 的 `ph01_03`、`boundary_03`、`cross_group_03` 读起。
+24. [`sd-ii-p-i.md`](sd-ii-p-i.md)：SD-II-P-I 报告。第 2 节是逐项结果，第 3、4 节按来源拆分 PH-39 与 PH-40，第 5 节是反方向的独立安全含义，第 7 节是统计。
+25. [`sd-ii-p-ii.md`](sd-ii-p-ii.md)：SD-II-P-II 报告。第 1 节是逐项结果，第 3 节是差异来源，第 4 节是 47 项的累计。
+26. [`sd-ii-p-iii.md`](sd-ii-p-iii.md)：SD-II-P-III 汇总报告。第 1 节是 47 项的三版本比较，第 2 节解释版本变化，第 3 节审查 17 个定义层面单元，第 4 节是方向建议。
+27. [`sd-ii-q-i.md`](sd-ii-q-i.md)：SD-II-Q-I 报告（请求边界单元的严格历史对应）。开头是方法与五个问题，第 1 节是九项结果，第 2 节是逐项审查，第 3 节是更新后的统计。非空性从 `theories/QHist.v` 的 `start_inside_inhabited`、`straddles_inhabited` 读起。
+28. [`sd-ii-q-ii.md`](sd-ii-q-ii.md)：SD-II-Q-II 报告。开头是方法与五个问题，第 1 节是八项结果，第 2 节是逐项审查，第 3 节是 SD-II-Q 的总表。非空成员从 `theories/QHist2.v` 的 `content_inhabited`、`cross_group_inhabited` 读起。
+29. [`sd-ii-r-v1.md`](sd-ii-r-v1.md)：SD-II-R 第一轮报告。第 0 节是五个问题，第 1 节是 47 项的协议层范围复核，第 3 节是候选与单连接等价，第 4 节是正常行为与过弱检查，第 5 节是九个代表性现象，第 7 节是裁决，第 9 节是交叉评审第四节的五个单元与三个问题，第 10 节是第二次评审整改（F152–F157）。整改后的候选从 `theories/RHccI.v` 的 `HCCI`、`hcci_local`、`resp_conflict` 读起。定理从 `theories/RHcc.v` 的 `HCC`、`hcc_local` 读起，见证在 `theories/RHccEx.v`。
+30. [`sd-ii-r-v2.md`](sd-ii-r-v2.md)：SD-II-R 第二轮报告。第 0 节是五个问题，第 2 节是两跳历史与结果 B，第 3 节是正常行为与过弱检查，第 4 节是八个历史单元，第 5 节是裁决。定理从 `theories/RHop2.v` 的 `HCC2`、`hcc2_local`、`hcc2_e2e` 读起，见证在 `theories/RHop2Ex.v`。
+31. [`sd-ii-r-v3.md`](sd-ii-r-v3.md)：SD-II-R 第三轮报告。第 1 节是统一裁决与记录完整性，第 2 节是端到端保证，第 3 节是代理记录的来源与 IV 的义务，第 6 节是工作集合与严格对应，第 7 节回答六个问题。定理从 `theories/RHop3.v` 的 `Cons3`、`e2e3`、`single_verdicts` 读起，见证在 `theories/RHop3Ex.v`。
 <!-- END entry guide-paths -->
 
 

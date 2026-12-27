@@ -220,5 +220,5 @@ Theorem own_te lv px q q' : FwdReq lv px q q' -> lv = Should -> wants_trailers (
   mem s_trailers (map lower (list_elems (px_gen px s_te_n))) = true /\ In s_te_n (conn_options (req_fields q')).
 Proof.
   intros F -> W. destruct (fq_hop _ _ _ _ F) as (_ & _ & H). unfold wants_trailers, elems_lower in W. destruct (H s_te_n ltac:(cbn; tauto)) as [E|[[E I]|[N _]]]; [rewrite E in W; discriminate W| |congruence].
-  rewrite E in W. auto.
+  rewrite E in W. destruct I as [I|[D _]]; [auto|discriminate].
 Qed.

@@ -27,6 +27,13 @@ def run(groups, event, failing=(), changed=None, **kw):
 
 
 class Tests(unittest.TestCase):
+    def test_hf_experiment_changes_run_interop(self):
+        command = "scripts/check-hf-viii.sh"
+        for path in ("experiments/hf-viii/streams/proxy.py", "theories/HFTrailerRelay.v"):
+            bad, _, seen, _ = run(["lines-2"], "pull_request", [command], changed={path})
+            self.assertEqual(seen.count(command), 1)
+            self.assertTrue(bad)
+
     def test_a_failure_never_stops_the_others(self):
         for g, cs in P.GROUPS.items():
             for level, cmd, *when in cs:

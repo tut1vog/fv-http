@@ -73,7 +73,7 @@ GROUPS = {
     ],
     # research lines, with their freezes
     "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf", "p3", "mt")],
-    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "pes-audit", "check-iv", "check-iv-hf", "check-iv-life")] + [
+    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "pes-audit", "check-iv", "check-iv-hf", "check-iv-life")] + [
         ("block", "scripts/check-legacy.sh"),                            # docs/legacy-proof-audit.md
         ("block", "scripts/check-e2e.sh"),                         # docs/assurance-e2e.md
         ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
@@ -145,6 +145,26 @@ GROUPS = {
         ("report", "python3 scripts/test_check_sd_ii_n3.py"),
         ("report", "python3 scripts/check-sd-ii-o.py"),                  # docs/sd-ii-o-v1.md
         ("report", "python3 scripts/test_check_sd_ii_o.py"),
+        ("report", "python3 scripts/check-sd-ii-rc.py"),                 # docs/sd-ii-rc-a.md
+        ("report", "python3 scripts/test_check_sd_ii_rc.py"),
+        ("report", "python3 scripts/check-sd-ii-rc-b.py"),               # docs/sd-ii-rc-b.md
+        ("report", "python3 scripts/test_check_sd_ii_rc_b.py"),
+        ("report", "python3 scripts/check-sd-ii-p-i.py"),                # docs/sd-ii-p-i.md
+        ("report", "python3 scripts/test_check_sd_ii_p_i.py"),
+        ("report", "python3 scripts/check-sd-ii-p-ii.py"),               # docs/sd-ii-p-ii.md
+        ("report", "python3 scripts/test_check_sd_ii_p_ii.py"),
+        ("report", "python3 scripts/check-sd-ii-p-iii.py"),              # docs/sd-ii-p-iii.md
+        ("report", "python3 scripts/test_check_sd_ii_p_iii.py"),
+        ("report", "python3 scripts/check-sd-ii-q-i.py"),               # docs/sd-ii-q-i.md
+        ("report", "python3 scripts/test_check_sd_ii_q_i.py"),
+        ("report", "python3 scripts/check-sd-ii-q-ii.py"),              # docs/sd-ii-q-ii.md
+        ("report", "python3 scripts/test_check_sd_ii_q_ii.py"),
+        ("report", "python3 scripts/check-sd-ii-r.py"),                 # docs/sd-ii-r-v1.md
+        ("report", "python3 scripts/test_check_sd_ii_r.py"),
+        ("report", "python3 scripts/check-sd-ii-r2.py"),                # docs/sd-ii-r-v2.md
+        ("report", "python3 scripts/test_check_sd_ii_r2.py"),
+        ("report", "python3 scripts/check-sd-ii-r3.py"),                # docs/sd-ii-r-v3.md
+        ("report", "python3 scripts/test_check_sd_ii_r3.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
         ("report", "python3 scripts/test_check_eb.py", "jd_tests"),
         ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md

@@ -196,21 +196,95 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 语义完整性 SD-II-H（SD276–SD285，首轮整改稿）：哪个组件的授权使最终处理合法。** 继承 `SGSem.backed_nontrivial` 的否定结果（旧决定失效不推出最终授权失效）。策略给出组件的责任、限制与委托，区分独立授权 `SHAuth.AuthInd`、累积授权 `SHAuth.AuthCum` 与委托授权 `SHAuth.AuthDel`：同一执行在独立授权下合法、在累积授权下不合法、有委托时合法（`SHAuth.backed_three`）。把委托读作重新检查资格时 `R3dec_live` 推出委托授权（`SHAuth.live_deleg`），但 `p_renews` 不能表达逐对委托（`SHAuth.renews_coarser`）；累积授权下限制完备时旧决定失效即违规（`SHAuth.lost_cum_violation`）。责任为空时累积与委托授权平凡成立，需要责任覆盖 `SHAuth.RespCover`（`SHAuth.resp_empty`）；重新检查只在逐对委托下被授予时，`R3dec_live` 推出逐对委托授权且替代者实际检查（`SHAuth.live_deleg_pair`）。恒等传输的联合运行上 `R3int` 推出 `R3dec_live`（`SHAuth.h1_live`），正常对照 `SHAuth.auth_control_live`。见 [`sd-ii-h-v1.md`](sd-ii-h-v1.md)。
 
 - **HTTP 标准安全性 HS-IV-Q（第二批）：客户端读取轨迹，以及 HS332 两个守卫的判定。** `HFClientConn.KInv` 的 `ki_suffix` 只说未读的尾巴是已到字节的后缀，对已读过的那一段什么也没说；`HSAlign.client_read_trace` 把它补上——任何客户端运行里 `c_all k = concat us ++ c_in k`，每段要么是客户端在那里读出的一条响应的开头（`HSAlign.ChunkHead`，经 `HSAlign.resp_chunk`、`skipped_chunk`，由 `HFOctets.rhead_cut` 与 `HSAlign.rbody_cut` 对 `Response.RBody` 五个构造子逐一取出；`HFOctets.rsp_octets` 只覆盖未到末尾的情形，故单独证），要么是按 `HFAssoc.Unowned` 丢掉的一段，而 `Should` 级客户端丢掉的段都是空白的（`client_read_trace_should`）。这是 `HFServerConn.Replies` 的客户端对应物。**每一段是什么**（HS-F160）：`HSAlign.CSeg`、`CTrace`、`client_ctrace` 给每段打上三种标签——`CS_got i r`（读出并归档，带序号与记录）、`CS_skipped`（拒收后跳过）、`CS_dropped`（按 `HFAssoc.Unowned` 丢弃），中间与最终由记录自己的状态码分辨（归档只增不减：`kstep_got`、`cseg_mono`）。但**每段占据的字节区间仍然没有记下**，所以两条切分还谈不上对上，区间与组边界的对应是下一轮的事（复用 `SOResp.Piece` 与 `HSRHead.GotPlaced`），也不应把它当作 `HFMulti.Framings` 的替身写进执行域。**两个守卫的判定**：`HSFixed.SeenRefusalStep` 的第二条（输入非空白）**可以整个去掉**，但要说准（HS-F161）：非空与非空白并不等价（`[CR; LF]` 非空却空白），证的是桥接从来只用到非空（`HSLimit.step_request_exists` 末尾推出空输入再矛盾，空白性从未进入，于是 `HSAlign.step_request_ne` 换成 `s_in s <> []` 结论不变），而非空是免费的——每步拒绝都带 `HFServerConn.MayRefuse`，其中本就含 `HFServerRead.ReqBegun`，前半即输入非空（`HSAlign.mayrefuse_nonempty`）；第一条（读侧仍开）**只在状态码为 400 时需要**，因为 `HSFixed.refusal_or_closing` 的 §8 那一支只带 400 或 408（`HSAlign.any_refusal_method`）。守卫因此缩成 `HSAlign.Seen400Step`，HS332 的三条结论与 HS341 的 YES 原样搬过去（`seen_of_seen400`、`path_refusal_method_400`、`path_head_known_400`、`path_strict_400`、`DomKeep400`、`dom_keep_seen_400`、`dom_keep_400_strict`），**HS-F151 的第三类收缩为一种情形**：读侧关闭后的 400 拒绝；其中只有 §8 那一支是 HS323 交 HF 裁决的问题，普通拒绝（经 `HFServerRead.Refusal`）对连接结束状态没有要求，两者分开写在 `HSAlign.close_400_cases` 与 `close_400_ordinary`（HS-F162）。见 [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md)。
+
+- **HTTP 标准安全性 HS-IV-Q（第三、四批）：同一字节起点读出同一个头部，以及归纳里框架一致性的位置。** 前三批把响应归属收缩成「客户端读出该记录的那一点是不是服务器那条响应的起点」。`HSPlace.begins_common`（经 `app_eq_app`）说同一串字节的两个开头总有一个是另一个的开头，于是两侧的头部解析按哪边更长分两种情形，各用一次 `HSRHead.head_octets_close` 或 `rhead_prefix_one`，得到 **`HSPlace.head_same_start`：起点相同就读出同一个头部**——不要求客户端读到服务器那条响应的末尾、不要求同一 profile、不要求对请求方法有共识，也完全不用 `HFMulti.Framings`；正文不在内，这正是它不需要「读到末尾」的原因，也说明走私不来自头部读错而来自**起点选错**。`HSPlace.place_head` 把它写成两侧偏移量（等长前缀相同是 `prefix_at_length`，已收字节是已写字节的开头来自 `HFConn.conn_ends`），`HSPlace.GotAtOffset` 是带区间的条件，HS-F158 的四项都在里面（组起点、组内起点用 `SOResp.Piece`、客户端读点、偏移量关系），`got_at_offset_head`／`got_at_offset_close`／`got_at_offset_stops` 给出每条记录与**它自己那一条**组内响应的一致以及接到 `HSClose.close_stops_client` 的结论；**偏移量相等**在不变量的 `HFMulti.Ahead` 那一支上按构造成立（`HSAhead.wrote_first_head`、`aheadi_read_head`、`ahead_read_head`），于是 `HSAhead.read_head_or_crossing` 给出二值结论：**读点上的响应就是该组下一条尚未归档的响应，除非运行处在 `HSIdle.Crossing0` 交叉态**，陈述里没有任何分帧条件——也就是说这一层的**定理签名**缺的不是「分帧一致」而是「不在交叉态」——不变量 `HSIdle.AheadC` 的内部仍然要求剩余响应组能按客户端请求的方法解释为合法写出，签名上去掉 `Framings` 不等于不变量不再要求方法分帧一致；交叉那一支在当前序号上有已发出请求时自己会关掉（HS363）。**归纳里框架一致性用在哪**（HS356–HS358）：`HSMinv.FramingsAt` 是逐序号版本，`IdleFramings` 只要求连接自身记录（`Idled`）那些序号——**客户端一侧只用到后者**（`idle_group_client_idle`、`crossing0_ahead_idle`、`fill_framings_idle`、`aheadc_client_fill_idle`、`client_step_idle`，脚本是 `HSIdle.client_step_x1` 的副本，HSIdle 未改），`MixRun`、`mixrun_minvc`、`mixrun_strict` 说明这样的运行照样带着 `HSIdle.MInvC` 并给出严格归属，`HSIdle.jrun_minvc` 是每步都要全局条件的特例；**服务器一侧仍要全局条件，但也只用在它答复的那个序号**（`HFMulti.group_client`，`HSMinv.ServerNeeds`），`mix_client_but` 说明被豁免的序号上没有连接自身记录时客户端各步对它毫无要求。见 [`hs-iv-q-place-v1.md`](hs-iv-q-place-v1.md)。
 - **HTTP 语义完整性 SD-II-I（SD286–SD295，闭合）：授权结果与检查义务，R6 候选 v0.1。** 检查义务 `SIChk.CheckDuty`（策略指定的强制检查在每个被处理对象的路上都执行过）独立于授权结果：授权结果成立而强制检查未执行（`SIChk.result_without_checks`），遗漏强制检查即违反义务（`SIChk.duty_violation`）。联合运行 `u0` 上只要求前端检查时义务成立、要求后端重复时不成立（`SIChk.u0_one_check`、`SIChk.u0_no_repeat`）。R6 候选 v0.1 `SIChk.R6c`（责任覆盖 ∧ 路径内检查义务 ∧ 委托授权）在 `u0` 上成立（`SIChk.u0_r6c`）。原 R6 的全局 `Gated` 在一般执行上只单向推出检查义务（`SIChk.gated_duty`），在联合运行上与前端强制的义务等价（`SIChk.hx_gated_duty`）。必经检查 `SIChk.ThroughDuty` 与路径内检查分离（`SIChk.duty_not_through`）；三项违反事实各自推出对应组成部分不成立（`SIChk.missing_duty`、`SIChk.noresp_cover`、`SIChk.unauth_del`）。见 [`sd-ii-i-v1.md`](sd-ii-i-v1.md)。
+### HS-IV-Q 第六批（按 F165–F169 修订）：两个冻结域上还剩哪些情形
+
+见 [`hs-iv-q-timeout-v1.md`](hs-iv-q-timeout-v1.md)。`theories/HSTimeout.v` 给出：408 在域上是**日志的**最后一条（`dom_keep_408_terminal`）；在 **`HSAlign.DomKeep400` 与 `NoIdleHead` 之下**判定是二值的（`keep400_noidlehead_strict_or_timeout`）；客户端是否在空转序号上发过 HEAD 可判定，于是得到**三分覆盖**（HS366，`keep400_cases`：归属成立、`Terminal408`、`IdleHead`；三支未证互斥，`Terminal408` 与 `StrictAttrib` 可同时成立，HS-F171）。
+
+同时逐条收回第一版放宽了的说法：没有证明 `DomKeep ⟹ StrictAttrib ∨ Terminal408`，冻结域上**尚未解决的情形共三类**：请求级 408、`Idled` 与 HEAD 序号重合、读侧结束后的 400；`Seen400Step` 的作用是**排除**第三类，而 `DomKeep` 不给出它（HS-F165、HS-F170）；「日志不再增长」不等于「不再写出响应或字节」，`W_answer`／`W_write` 对停下的服务器仍可用（HS-F166）；分帧条件的局部化只能取答复**转换前**的序号（`ServerNeedsPre`），而且局部化之后仍要求该序号一致，所以不闭合目标（HS-F167）；`HSIdle.AheadC` 内部带着按客户端方法的 `Wrote`（`aheadi_wrote`、`aheadc_wrote`），签名去掉 `Framings` 不等于不变量去掉它（HS-F168）；客户端那一侧还欠「只要求不漂移」与「`IdleFramings` 在 HEAD 重合时失败」两项（`idle_head_breaks_framings`，HS-F169）。剩余工作不是一项义务。
 - **HTTP 语义完整性 SD-II-J（SD296–SD305，闭合）：HTTP/1.1 联合安全候选 v0.1。** 联合候选 `SJJoint.SH1` 把 R1（`SJJoint.R1o`）、R3（`SJJoint.R3s`）、R6（`SIChk.R6c`）、R7（`H1Joint.R7j`）放在同一对事件层与视图层执行上，并要求对象绑定 `SJJoint.Bind`。四项都成立、两层形状一致而对象不一致时，被授权的对象与被归属响应的请求不同（`SJJoint.split_binding`，抽象见证）；一般执行上绑定只约束序号、来源与处理状态，不约束内容。联合运行上绑定对每次运行成立（`SJJoint.h1_bind`），两端视图就是运行中的写出与读取（`SJJoint.h1_views`），归给请求的响应是后端对同一被处理视图的回答（`SJJoint.h1_resp_view`），`SH1` 只可能因 `R3int` 或 `R6c` 失效（`SJJoint.sh1_h1`，两组件、一跳、恒等传输、按次序回答的执行域）；`u0` 满足 `SH1`（`SJJoint.sh1_u0`）。见 [`sd-ii-j-v1.md`](sd-ii-j-v1.md)。
+### HS-IV-R 第一批：不变量比要证的性质更强
+
+见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。`theories/HSNeed.v` 把分帧条件、不变量与要证的性质在同一个状态上分开：在 `HSFixed.but_not_enough` 的那条 `HSFixed.DomShould` 运行上（两侧 `Should`、客户端不漂移、连接自己的 408 落在 HEAD 序号上），`HFMulti.Framings` 失败，而 `HSIdle.MInvC`、`HFMulti.GotInv` 与 `HSParse.StrictAttrib` 全都成立（`idle_head_minvc`、`need_not_framings`）。所以**分帧条件对不变量和严格归属都不是必要的**——它是归纳走通所需，不是状态所满足。又：性质只用到不变量的第一项（`strict_needs_only_gotinv`），其余三项服务于步骤；要去掉它们得先判定「运行上 `GotInv` 是否蕴涵 `MInvC`」，本批未判定。`GotInv` 只提到组、记录与序号，所以三者不变的步骤保持它（`gotinv_server_same`、`gotinv_server_quiet`、`gotinv_client_same`），工作面缩到归档步骤与答复步骤。
+### HS-IV-R 第二批：正常前缀与末尾那一条分开
+
+见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。`HFMulti.GotInv` 本来就是逐序号陈述的，所以 `theories/HSTail.v` 把它按一个序号拆成 `GotAt n` 与 `GotInvBut n`，并给出往返（`gotinv_split_roundtrip`）。真正有用的是 HS373：客户端在那个序号上**没有归档记录**且 `c_owner k <= n` 时，该序号上的条款是空的，整个 `GotInv` 由前缀给出，对那个序号的响应组、分帧与方法没有任何要求（`gotinv_of_but_quiet`、`gotinv_tail_free`）。HS-IV-Q 的超时项正是这个形状（`idle_head_gotinv_split`、`idle_head_but`），这也解释了 `HSNeed.idle_head_minvc` 为何按定义即可算出。拆分是重写而非减弱，步骤仍取完整 `HSIdle.MInvC`。
 - **HTTP 语义完整性 SD-II-K（SD306–SD320，闭合）：历史安全语义对应。** 在冻结的 47 个现象上，定义层面 SD 1.0 推出违反 15 个，`SJJoint.SH1` 推出 21 个（新增 PH-10、PH-24、PH-29、PH-30、PH-40、PH-42；其中 4 项有形式化见证，没有一项达到历史蕴含），Kettle 主论文来源的 24 个中分别为 11 个与 16 个。SH1 也把与语义失步无关的普通授权错误判为违反（`SJJoint.sh1_unchecked`、`SKHist.u2_unchecked`）。评审批准拆分：Desync 核心候选 `SKHist.DCore`（DCore v0.1 candidate，`SKHist.sh1_split`）保留全部 21 项直接覆盖，排除这两个对照（`SKHist.controls_core`），违反可靠性尚未独立成立；PH-11 单列为连接上下文安全。见 [`sd-ii-k-v1.md`](sd-ii-k-v1.md)。
+### HS-IV-R 第三批：现有不变量确实过强
+
+见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。评审要求直接回答的问题——**是否存在满足 `HSParse.StrictAttrib` 却不满足完整 `HSIdle.MInvC` 的可达运行**——答案是**存在**。见证是 `HSIdle.head_desync_run` 的倒数第二个状态 `(dk5, ds4)`：客户端已把 414 的头部当作自己 HEAD 请求的整条答案归档，还没把它的正文当作流水线那条 GET 的答案读走。那里 `HFMulti.GotInv` 与 `StrictAttrib` 成立（`desync_gotinv`、`desync_strict`），而 `MInvC` 的第四项失败（`desync_not_minvc`）：客户端正好在服务器前沿上，`AheadC` 只剩前沿那一支、要求前方文本为空，实际却是 414 的正文；交叉那一支由 `HSIdle.crossing_no_read` 关掉。由此 `HSNeed.GotInvKept` 的前提被**否定**（`gotinv_not_minvc`），携带完整 `MInvC` 的归纳不可能判定每一条满足性质的运行，只能走 `theories/HSTail.v` 的分离路线。**这不说明那条运行是安全的**：再走一步 `GotInv` 就失败（`HSIdle.lax_adrift` 一族）。本批同时修正 HS-F170（统一为三类尚未解决的情形，`Seen400Step` 是排除第三类）与 HS-F171（`keep400_cases` 是三分覆盖，未证互斥）。
+### HS-IV-R 第四批：客户端那一侧不再需要级别
+
+见 [`hs-iv-r-drift-v1.md`](hs-iv-r-drift-v1.md)。HS-F169 的第一项补上了：`theories/HSDrift.v` 把 `HSIdle.client_step_nodrift` 里的 `HFMulti.Framings` 换成 `HSMinv.IdleFramings`（`client_step_idle_nodrift`，脚本照搬、两处改走 `HSMinv` 的弱化引理，原定理不动），于是 `MixRunD` 的客户端那一步只要**不漂移**与 `IdleFramings`，`mixrund_minvc`、`mixrund_strict` **无条件**给出不变量与严格归属——前提里没有 `obeys (c_lv c) Should`；有级别的运行是它的实例（`mixrun_mixrund`，经 `HSIdle.should_no_drift`），所以去掉级别不丢运行。`LocRunD` 再把服务器那一侧换成 `HSTimeout.ServerNeedsPre`，在 `ServerStepLocal` 假设之下不变量既不要级别也不要全局分帧条件。服务器那一步仍未被真正弱化（HS-O52 在 HF），`IdleFramings` 在 `Idled` 与 HEAD 相遇时失败这一项也仍未处理（HS-F169 第二项）。
 - **HTTP 语义完整性 SD-II-L（SD321–SD330，闭合）：历史安全事实与 `DCore` 的严格对应。** 审查 SD-II-K 的四个形式化见证：都只证明结构相似，PH-40 的见证 `H1Joint.j_interim_as_final` 与来源报告的现象不对应，撤回为证据。建立了四类一般性数学蕴含：报文位置或响应次序的事件谓词，任何满足它的执行都违反 `DCore`（`SLHist.ph01_core`、`SLHist.ph09_core`、`SLHist.ph40_core`、`SLHist.ph42_core`），每类都有成员，任何联合运行都不满足它（`SLHist.ph01_not_h1` 等）。对应 5 个历史单元：PH-01、PH-09、PH-23、PH-40 在明确声明的历史事实表示下得到限定在边界层面的历史对应，PH-42 的逆序前提没有冻结证据支持，为条件性；直接使用 Kettle 历史事实的 2 个（PH-01、PH-23）。历史资料到数学表示的忠实性是经过审查的外部依据；没有完整证明任何历史漏洞的全部安全后果；PH-40 的敏感响应字段（CL-063）登记为未决需求 `ResponseSemanticProcessing`。见 [`sd-ii-l-v1.md`](sd-ii-l-v1.md)。
+### HS-IV-R 第五批：末尾那一条靠头部就够
+
+见 [`hs-iv-r-headtail-v1.md`](hs-iv-r-headtail-v1.md)。`theories/HSHeadTail.v` 给出末尾序号上那个「够弱又够强」的条款，适用于自身不带正文的方法：`HFDuplex.SentAs` 的两半由 `sentas_split` 明写，而记录正文为空时第二半自动成立（`sentas_of_head`），客户端为不带正文的方法读出的记录确实无正文（`resp_body_nil`）；共同起点给出含**原因短语**的头部一致（`head_octets_reason`，补上 `HSRHead.head_octets_close` 丢掉的那一项）。于是 `sentas_of_start`、`gotat_single_head`、`gotinv_tail_head`：组内只有一条响应、客户端只归档一条且从那条响应的起点读时，`HSTail.GotAt` 成立，**没有任何分帧条件**。HEAD 正是这样的方法（`head_no_body`），只需排除 101——`Response.tunnel` 的第二支与方法无关（`head_not_tunnel`、`gotat_head_index`）。本批**依赖**「客户端从响应自己的起点开始读」这一前提，而那正是 `HSStrong` 见证族再走一步时失败的东西；带正文的方法的正文那一半未解决（HS380）。
+### HS-IV-R 第六批：三条反例都不在 DomKeep 与 DomShould 内
+
+见 [`hs-iv-r-judge-v1.md`](hs-iv-r-judge-v1.md)。`theories/HSJudge.v` 不去猜 `HSFixed.DomKeep` 与 `HSFixed.DomShould` 的判定，而是查明已知的三条反例分别在哪里：三条都不在 `DomKeep` 里，而且**各自被域的一个不同条件挡住**——HS291 的 414 见证被 `HFLimits.LimitsOk` 挡（这一条本身是既有结果 `HSLimit.head_desync_excluded`，本批只把它推到域上：`HSJudge.desync_not_free`、`head_desync_outside`），HS274 的漂移见证被 `HSClose.NoDriftStep` 挡（`HSJudge.drifts_km1_km2`；并且 `lax_not_keep` 对任意参数任意路径排除了它的终态，而不只是那一条历史），HS310a 的请求级 408 见证被 `HFLimits.CloseOn408` 挡（`HSJudge.rfc_desync_not_keep`，用 `HSTimeout.dom_keep_408_terminal`）。域内：`DomKeep` 的路径就是从不漂移的运行（`HSJudge.dom_keep_jrund`），客户端的等级要求已消除、无漂移由域直接提供，但 `HSMinv.IdleFramings` 仍要，其失败情形仍开；与请求方法不符的拒绝在 `HSAlign.DomKeep400` 上只可能是 408（`HSJudge.keep400_disagree_408`），读侧结束后的 400 未覆盖。这是一个定位，**不是**判定：域内不存在反例这件事没有被证明。
 - **HTTP 语义完整性 SD-II-M（SD331–SD340，闭合）：`DCore` 违反的独立安全意义。** 逐条款审查命题 A（合法执行是否违反）与命题 B（违反是否推出独立事实）。五个条款都存在过度约束风险，已有抽象分离见证或策略、表示层面的论证，合法协议执行上的普遍误判尚未完整建立：`Authorized` 只涉及策略（`SMCore.unauth_core`、`SMCore.u2_unauth`），`Bind` 在忠实观察下按构造成立（`SMCore.bindp_faithful`），按 RFC 条款应当允许的提前响应后关闭的抽象记录违反 `R1o` 与 `R7j`（`SMCore.early_legit`），`R3sem` 分解为语义一致 `SMCore.R3keep` 与按声明改变（`SMCore.r3sem_char`）。DCore v0.2 主要候选是收紧形式 `SMCore.DCore02t`（结构性质 `SMCore.DCore02` 作为中间工具） 用 `SMCore.R1t`（读取非空，末次部分读取只在关闭时允许，`SMCore.early_close`）与按位置的归属 `SMCore.R7p`，执行域 `SMCore.Dom02` = `HIAdmit.Admissible` ∧ `Bindp`，不排除任何事件记录（`SMCore.dom02_any`、`SMCore.facts_in_dom`），联合运行满足它（`SMCore.dom02_h1`、`SMCore.core02t_h1`）。四项限定历史对应与 PH-42 的条件性对应全部保持（`SMCore.ph01_02t` 等），其余 16 项逐项登记。见 [`sd-ii-m-v1.md`](sd-ii-m-v1.md)。
-- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选；目前尚未达到。见 [`hf-goals.md`](hf-goals.md)。
+- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选。项目负责人已于 2026-12-26 批准 HF-M2，HF 闭合并转入维护模式，见[验收记录](hf-acceptance.md#最终批准)。目标见 [`hf-goals.md`](hf-goals.md)。
+### HS-IV-S 第一批：分离后的条款能沿运行保持
+
+见 [`hs-iv-s-keepbut-v1.md`](hs-iv-s-keepbut-v1.md)。`theories/HSKeepBut.v` 给出 `HSTail.GotInvBut` 的两条保持性。关键观察是 `HSTail.GotAt` 把记录对到组的**前缀**上，所以组至少和记录一样长（`HSKeepBut.gotat_fits`），取前缀的位置不会随组变长而移动（`gotat_same`、`gotat_grow`）。服务器一步留下的东西写成 `HSKeepBut.GroupsKeep`：客户端在对的每一组都还在、可以更长，而客户端已经做完的序号原封不动；组不变或末尾追加都满足它（`groups_keep_same`、`groups_keep_append`），而这就足以带过一步（`gotinvbut_server`），完整的 `HFMulti.GotInv` 也一样（`gotinv_server`）。客户端一步最多在它拥有的序号上归档一条记录，并可能把拥有者前进一格（`gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance`）：其他序号直接过去，归档的那个序号和**离开**的那个序号上条款要重新建立，后者还要完整成立而不只是前缀。那两处在本批里是**前提不是结论**（`keepbut_obligations`）。
+### HS-IV-S 第二批：读取位置就是组的起点
+
+见 [`hs-iv-s-start-v1.md`](hs-iv-s-start-v1.md)。`theories/HSStart.v` 兑现 HS-F177 指出的那个前提：客户端从响应自己的起点开始读。绑定本来就在不变量里——`HSIdle.AheadC` 的组内支说客户端前方的字节是服务器为**它所拥有序号上尚未读过那段组**写出的octets再加别的，而 `HSAhead.minvc_aheadc` 说这同一串就是客户端自己的输入再加一截。于是 `HSStart.read_starts_at_group`：该序号上还没归档记录时，客户端的输入与它自己那一组的octets从同一处开始；究竟哪一串是前缀，说的只是它有没有**收全**。`HSRHead.wrote_single_head` 说单条响应的组写出的octets就拼出该响应头部，所以收全时 `HSHeadTail.sentas_of_start` 直接适用（`HSStart.start_sentas`、`run_start_sentas`），归档后 `HSStart.run_start_gotat` 给出该序号上的 `HSTail.GotAt`——正是 `HSKeepBut.gotinvbut_file` 要的那个义务；按 `K_final`，最终响应归档时拥有者序号加一，推进那一步由 `HSStart.run_start_gotat_advance` 给出（HS-F178）。`run_start_sentas` 的前提按 HS-F183 改成**绑定见证**：这一组的某一份写出字节连同「客户端输入覆盖这一份」，不再全称量化所有编码；去掉全称量词后原来的 `JRun` 与 `HSIdle.MInvC` 在那条定理里不起作用，已从陈述里删去，运行的贡献只在 `read_starts_at_group` 与 `start_obligations`。未闭合的是只收到一部分的那一支、该序号已有记录的情形，以及多于一条响应的组（`HSStart.start_obligations`）。
 - **HTTP 语义完整性 SD-II-N 第一轮（SD344–SD347，请求目标，第二次整改稿）：`R3keep` 的独立安全语义。** 两个方向都不成立：四种 URI 等价的改变违反 `R3keep`（`SNTarget.r3keep_not_violation`），`http` 改为 `https` 满足 `R3keep` 与 `R3sem` 而指向另一资源（`SNTarget.r3keep_not_guarantee`）。修订候选 `SNTarget.R3tc` = `SourceExists` ∧ `NonTargetKept` ∧ `TargetIntegrity`，目标身份复用 HF 的 `target_of`、`ident_of`（`SNTarget.hident`；身份可确定 `SNTarget.IdentT` 与协议合规 `SNTarget.Compliant` 分开，未判断的跳由 `SNTarget.TargetJudged` 标出），按方案、权威、路径、查询分别授权（`SNTarget.gT`）：首轮 `R3t` 授权过宽（`SNTarget.tgranted_too_wide`），`R3tc` 改正五个对照（`SNTarget.r3tc_fixes`），无授权组成部分沿链保持（`SNTarget.r3tc_chain`）。代理转发的一致性按方向由 `SNTarget.fwd_ok` 表达（`SNTarget.fwd_cases`）。`R3keep` 与 `R3tc` 互不蕴含（`SNTarget.keep_tc_apart`）。`R3tc` 是请求目标主候选，`R3t` 淘汰，`R3tdecl` 保留为辅助规约。历史覆盖基线不变。见 [`sd-ii-n-v1.md`](sd-ii-n-v1.md)。
+### HS-IV-S 第三批：一个特殊分支在运行层上闭合
+
+见 [`hs-iv-s-filed-v1.md`](hs-iv-s-filed-v1.md)。`theories/HSFiled.v` 补上第二批留下的两个前提，并把分离归纳的一个分支在运行层闭合。记录数量：`HSStart.read_starts_at_group` 要那个序号上一条记录也没有，`HSHeadTail.gotat_single_head` 要恰好一条，差的就是客户端自己那一步归档，而它正好放进一条（`HSFiled.filed_once`、`filed_elsewhere`）。服务器停下之后：不再写出东西的服务器把组原样留着（`HSFiled.groups_keep_quiet`），而 HS-F166 指出停下的服务器仍可答复已登记在 `s_pre` 里的记录——那会把虚的最后一组变成实的，最后一组因此变长，只要客户端还没走过那个序号，它仍是一个 `HSKeepBut.GroupsKeep`（`HSFiled.groups_keep_answer`）。合起来：`HSFiled.run_file_gotinv` 给出完整的 `HFMulti.GotInv`，`run_file_strict` 给出 `HSParse.StrictAttrib`，`run_file_strict_head` 对 HEAD 把方法那一侧的条件变成白给（只排除 101）——**不要分帧条件、不要客户端等级、不要执行域**（覆盖前提按 HS-F183 改为绑定见证，`JRun` 与 `MInvC` 不参与，已从陈述里删去）。**HS-F178**：上一版三条定理都要求拥有者序号不变，而按 `K_final`（等待队列少一条、发送记录不动）那对应的是**中间响应**，**最终响应**归档时序号加一，400 与 408 都是最终响应。补齐的是 `HSFiled.owner_advance`（那条算术，前提只是 `HFClientConn.KInv` 本来就带的队列不变量）、`final_filing_reachable`（`HSIdle` 的交错运行与 HEAD 失步运行里各有一次实际发生的最终响应归档，整条运行可达）、`run_file_advance_gotinv`、`run_file_advance_strict`（前缀由 `HSKeepBut.gotinvbut_file_advance` 带着，序号上那一条由 `HSStart.run_start_gotat_advance` 给出：序号加一之后 `HSTail.GotAt` 的第三项不再空成立，而只含一条响应的组由那一条记录正好满足），`run_file_strict_head` 现在两种步骤都覆盖。
 - **HTTP 语义完整性 SD-II-N 第二轮（字段与消息内容）：`R3keep` 非目标部分的独立安全语义。** 字段含义取自 HF（列表字段按成员，其他字段逐字节，`SNField.FKeep`），内容取 HF 的 `ms_content`。`hnf` 两头都错：接收方合并两行违反 `R3keep` 而含义不变（`SNField.combine_misjudged`），引号字符串内空白改变满足 `R3keep` 而值已改变（`SNField.quote_missed`）；HF 自己的合法代理转发对一切 Proxy 可接纳策略都违反 `R3keep`（`SNField.fwd_misjudged`）。候选 `SNField.R3h` 按角色区分要保持的字段，线路一跳上包括分帧字段（`SNField.wire_te`），与 `R3keep` 互不蕴含（`SNField.keep_h_apart`）。评审整改：只比较列表成员会把 Accept-Encoding 的缺失与空值看成相同，而 RFC 9110 §12.5.3 给两者不同含义（`SNField.ae_missed`），修订后的 `FKeep` 对这类字段另外比较是否存在，正常的多行合并仍被接受（`SNField.ae_combine`）。`SNField.content_decision`、`SNField.field_decision` 只是观察可区分性；对预先定义的内容编码协商决定，`R3h` 保持它（`SNField.ae_hop`），字段差异不一定改变它（`SNField.ae_dup`），没有证明安全授权失效。代理重新生成的字段在代理一跳上不比较（`SNField.regen_unchecked`）。给 HS：`SNField.fwdreq_keeps`、`SNField.ae_hop`。见 [`sd-ii-n-v2.md`](sd-ii-n-v2.md)。
+### HS-IV-S 第四批：三类情形由同一个谓词判定
+
+见 [`hs-iv-s-cases-v1.md`](hs-iv-s-cases-v1.md)。HS-F170 留下的三类情形——请求级 408、`Idled` 与 HEAD 重合、读侧结束之后的 400——**不是三个问题**。`HSFiled.run_file_strict` 在这样一个序号上闭合条款的条件是「头部就决定整个 `HFDuplex.SentAs`」，而这成立当且仅当客户端留下的记录不带正文，那是方法与状态码的可判定性质。`theories/HSCases.v` 把它写成 `HeadDecides`：HEAD 在除 101 外的每个状态码上都判定（`decides_head`），而在一个拒绝上（≥ 300 且非 304）**HEAD 是唯一做到的方法**（`refusal_decides_iff`）。于是请求级 408 与读侧结束后的 400 都是「当且仅当方法是 HEAD」（`case_408`、`case_400`），而 `Idled` 与 HEAD 重合那一类里，**HEAD 对应的那一半正文义务**由 `case_idle_head` 给出（按 HS-F182，这不是该类的完整运行层判定：`HSTimeout.keep400_cases` 的三类覆盖照旧保留，一个待证分支都没有删）。304 要单独剔出，因为它 ≥ 300 却不带正文，任何方法都判定（`decides_304`）。谓词成立时条款在运行层闭合（`run_file_strict_decides`）；不成立时缺的是 `SentAs` 的**正文那一半**，与分帧无关。
 - **HTTP 语义完整性 SD-II-N 第三轮（消息来源、提前终止与响应归属）：`R1p`、`R1t`、`R7p` 能否区分正常中断与真正的失步。** 在良构记录（`SNSource.WFrec`：顺序读写、无空消息、不读未写出的字节）上，`R1p` 的违反恰好是读起点落在写内部（`SLHist.StartInside`）或读跨过写的起点（`SNSource.Straddles`）（`SNSource.r1p_boundary`、`SNSource.boundary_r1p`）；其余违反是记录良构问题（`SNSource.empty_spurious` 等）。这是消息边界完整性的违反，尚不是安全授权失效。读方处在 `Reading` 只是允许继续读，随时可以停下（`SNConn.halt_anywhere`）：只有后续读确实从写内部开始，失步才已发生，`R1p` 准确描述这一点；读方站在写方消息内部只是一个位置事实，与已发生的失步不同（`SNConn.unsafe_not_yet`），是否存在 HF 允许的失步延续没有证明；`SNSource.R1d` 归档为实验候选。HF 的拒绝可以不消费字节（`SNConn.refuse_unconsumed`；从 `HFServerConn.sfresh` 出发的连接运行见 `SNConn.srun_refuse_unconsumed`，拒绝、等待、排出见 `SNConn.srun_refuse_wait_drain`），“每个条目一个非空消费区间”表示不了它（`SNConn.no_span_for`），响应按日志条目归属（`SNConn.answer_by_entry`），所以处理记录与消费区间需要分开表示；用户已批准在 SD-II-O 中修改 DCore 的底层事件表示。HF 的 `HFSeq.entry` 中的 Idled 条目不处理请求而产生 408，`R7p` 的修订须容纳它（义务 O-N3-5）。在 `WF` 下，两侧 `R1p`、`H1Joint.ServerOrder` 与 `H1Joint.ClientFinal` 推出 `R7p`（`SNSource.r7p_of_parts`），反之不然（`SNConn.final_differs_ok`）；把临时响应当作最终响应导致错误交付（`SNSource.interim_misread`）。见 [`sd-ii-n-v3.md`](sd-ii-n-v3.md)。
+### HS-IV-S 第五批：分离归纳合成，以及它还要什么
+
+见 [`hs-iv-s-induct-v1.md`](hs-iv-s-induct-v1.md)。`theories/HSInduct.v` 把本轮四个零件装进一个归纳 `ButRun`：服务器步要 `HSKeepBut.GroupsKeep`，客户端步在归档于豁免序号时什么都不要、否则要那里的条款，**不要 `HFMulti.Framings`、不要级别、不要执行域**（`butrun_jrun`、`butrun_gotinvbut`、`butrun_gotinv`、`butrun_strict`）；豁免序号上什么都没归档且客户端没走过它时，归纳独自就给出严格归属（`butrun_strict_quiet`）。在 `HSAlign.DomKeep400` 上，`HSTimeout.keep400_cases` 那三类里的第三类——`Idled` 落在 HEAD 的序号——只解决了 **HEAD 对应的那一半正文义务**：那里的方法就是 HEAD，头部决定整个条款（`HSInduct.idle_head_decides`、`keep400_idle_head_strict`）；按 HS-F182 这不是该类的完整运行层判定，`keep400_cases` 的三类覆盖照旧保留，一个待证分支都没有删。**HS-F178**：`K_final` 把被答复的请求移出等待队列而不动发送记录，所以最终响应归档时拥有者序号加一，400 与 408 走的是 `BR_advance` 而不是 `BR_file`，这一步由 `HSInduct.butrun_final_step` 接上（一个构造子在一个序号上的义务，不是归纳的覆盖性）。于是本轮没有任何结果兑现的义务有**两项**，本轮不主张只剩一项：一是**答复带正文方法的拒绝，其 `HFDuplex.SentAs` 的正文那一半**（`HSInduct.refusal_body_is_the_gap`），附带的问题是这条义务咬人的状态在那两个域里是否可达；二是**冻结执行域的运行是不是都是 `ButRun`**——步条件是本文的假设，不是 `DomKeep` 或 `DomShould` 的推论，所以 `butrun_strict` 是条件定理。`DomShould` 与 `DomKeep` 同时卡在这两项上。
 - **HTTP 语义完整性 SD-II-O 第一轮（HF 正式执行上的事件表示）：处理记录与消费区间分开，直接取自 HF 的运行。** 服务器连接的每一步按前后状态打上事件标签（`SOEvent.lab`），带标签的运行与 HF 的运行等价（`SOEvent.trun_srun`、`SOEvent.srun_trun`）；处理记录就是日志（`SOEvent.procs_log`）。`Took` 消费请求自己的字节（`SOEvent.took_span`），`Refused` 不消费或当场越过整条消息（`SOEvent.refused_span`），排出不作记录且总在拒绝之后（`SOEvent.pass_span`），Idled 条目不消费（`SOEvent.idled_span`）。每条记录恰好一个消息区间，读方记录良构在 HF 的每次运行上是定理（`SOEvent.minv_run`、`SOEvent.msgs_wf`）。边界候选 `SOEvent.R1e` 在流水线、拒绝后排出、提前响应后关闭、空闲 408 四类正式对照上都不误判（`SOCtl.pipeline_joint`、`SOCtl.ctl_drain`、`SOCtl.ctl_early`、`SOCtl.ctl_idle`；流水线与空闲是整条连接的运行，另两条是服务器连接的运行）。四项历史边界事实经嵌入在数学上保持，不需要额外前提（`SOEvent.r1e_hist`）。响应按日志顺序（`SOEvent.answers_seq`）。在当前候选下，408 交叉不违反 `R1e` 与中间归属候选 `ExceptionAttrib`，违反来源种类性质 `RequestAttrib`（`SOCtl.idle_judged`）；请求级 408 不是连接级例外（`SOCtl.ctl_408_request`、`SOCtl.kind_not_status`）。`ExceptionAttrib` 只按同编号的值比较，看不出实例交换，`R7p` 能看出（`SOCtl.exception_values`、`SOCtl.swap_r7p`）。见 [`sd-ii-o-v1.md`](sd-ii-o-v1.md)。
 - **HTTP 语义完整性 SD-II-O 第二轮第一部分（写方记录与响应实例来源）：一个请求拿到的是为它产生的那个响应实例，不只是一个与它相等的值。** 写方区间取自客户端的正式发送记录，存在且唯一，每个区间是对应请求的字节（`SOWrite.client_wspans`、`SOWrite.wspans_unique`、`SOWrite.wspans_octets`）；已登记、已决定、已写出三者分开（`SOWrite.decided_written`、`SOWrite.registered_unwritten`、`SOWrite.written_undelivered`）；任意整条连接运行上完整的 `SNSource.WFrec` 是 HF 的定理（`SOWrite.wfrec_run`）。整条连接的带标签运行给出客户端按时间顺序的每条响应记录与它解析的字节（`SORead.STRun`、`SORead.recs`）；记在请求 i 名下、第 i 组已完整的每条响应，都解析自服务器为第 i 条日志条目写出的那组文本内部（`SORead.inst_source`、`SORead.inst_entry`）。读取顺序正常、只交换所记请求的错配，值匹配看不出，按来源的候选 `SORead.InstAttrib`（响应组起点绑定为前面各组的文本之后）看得出，HF 排除它（`SORead.owner_swap`、`SORead.swap_values`、`SORead.inst_attrib`）；候选本身的三条回归是 `SORead.pipeline_inst`、`SORead.swap_not_inst`、`SORead.idle_inst`。移植到 HF #690 之后，客户端可读的组是 `HFServerConn.vgroups`：记在提前组名下的响应，来源是客户端在该位置发送的请求与服务器提前写出的响应，不要求日志条目，请求尚无、之后才有或永远没有 `Took` 都覆盖（`SORead.inst_early`）；两种来源合为候选 `SORead.InstAttribV`（`SORead.inst_attrib_v`）；`W_early` 在事件标签中是独立的 `EvEarly`，不再是 `EvQuiet`（`SOEvent.lab_early`、`SOEarly.early_event`、`SOEarly.early_close_event`）。产生者与所记请求编号错配时 `SORead.InstSrc` 不成立（`SOHist.misattributed_inst`、`SOHist.producer_mismatch_inst`），这是结构定理，没有表示 PH-42 的读取顺序，PH-42 维持条件性对应。见 [`sd-ii-o-v2.md`](sd-ii-o-v2.md)。
 - **HTTP 语义完整性 SD-II-O 第二轮第二部分第一批（组内单条响应的来源）：响应组的来源正确，不等于组内每条响应的来源正确。** 在 HS 的宽松客户端交叉运行上，服务器唯一的组是连接自己的 408，它的内容是一条 200 的文本；客户端把这条 200 记在自己的请求下，记录的字节在第 0 组文本之内，组级候选 `SORead.InstAttribV` 成立（`SOResp.lax_inst_v`）。按单条响应的候选 `SOResp.InstAttribR` 要求记录恰好是组内某一条响应的文本（`SOResp.Piece`），在这条运行上不成立（`SOResp.lax_not_r`），并蕴含组级包含（`SOResp.attrib_r_v`）；它是 HF 的定理：每条客户端仍在读取的带标签运行上，完整组下的每条记录恰好是该组一条响应的文本（`SOResp.inst_attrib_r`、`SOResp.recs_p`、`SOResp.wrote_piece`）；实例交换不满足它（`SOResp.swap_not_r`）。第二批（#713 首轮评审）：加强候选 `SOResp.InstAttribRV` 让每个完整组的文本、来源和组内每条记录共享同一组见证，并绑定到客户端在该位置登记的请求；它蕴含完整的 `InstAttribV`（`SOResp.rv_v`）和 `InstAttribR`（`SOResp.rv_r`），并在相同范围内是 HF 的定理（`SOResp.inst_attrib_rv`）。组内第 $n$ 条记录是第 $n$ 条响应的文本，记录数等于组长（`SOResp.recs_at`、`SOResp.inst_piece`、`SOResp.piece_det`、`SOResp.piece_order`）；重复记录与组内交换满足 `InstAttribR` 而不满足加强候选（`SOResp.dup_not_rv`、`SOResp.eswap_not_rv`），先 100 后最终响应通过（`SOResp.expect_rv`）。`SOResp.last_read_final` 保留请求、位置与区间，是关于最终响应的结论；第一批称它为 PH-40 位置形式的说法已撤回，PH-40 的事实基础仍是 `SLHist.OneOverTwo`，在加强候选的同一组见证下，组内一条记录不能覆盖两条响应的文本（`SOResp.rv_one_over_two`，第三批按 F116 去掉了空见证），跨组与历史谓词的对应未建立。O-O2-3：`SOResp.body_agrees_rv` 用 HS #711 的 `HSIdle.BodyAgrees` 替代 `Framings`；Idled 组的方法转换已由 `HSIdle.idle_group_client` 接入（`SOResp.idle_wrote_body`、`SOResp.crossing0_wrote_body`）；去掉 `Steady` 还缺已消费字节的分解、非 `Steady` 运行的记录与已回答组区间的 `Steady` 依赖。成立的协议定理范围是 `STRun ∧ BodyAgrees ∧ reads`，只约束完整组。见 [`sd-ii-o-v3.md`](sd-ii-o-v3.md)。
 - **HTTP 语义完整性 SD-II-O 第三轮（O-O2-3）：响应归属不需要 `Steady`。** 主要安全保证 `SONs.local_obligations_rv`：对每条带标签运行 `SONs.KTRun`（每步客户端不丢弃无主输入，`HSIdle.Keeps`），若服务器分帧与登记请求在 `no_body` 上一致（`HSIdle.BodyAgrees`，显式前提，HS #714 说明它不能普遍推出）且客户端仍在读取，则其记录在完整组上满足 `SOResp.InstAttribRV`，不需要 `Steady`；`SONs.jrunk_rv` 是无标签执行上的存在性推论。依据：已消费字节的分解在 `JRunK` 上成立（`SONs.jrunk_xinv`），组来源取自服务器的写出记录（`SONs.group_src`）。HS274 同时违反 `Steady` 与 `Keeps`：旧证明用 `Steady` 排除它，新证明用 `Keeps` 排除它。两项前提目前只有充分性证明，对 RV 的必要性与“RV 违反必伴随 `Keeps` 违反”尚未证明。见 [`sd-ii-o-v4.md`](sd-ii-o-v4.md)。
 - **HTTP 语义完整性 SD-II-O-FINAL：DCore v0.3 候选条款。** 对同一条 HF 联合运行 `(k, s)`，候选为请求来源 `SOWrite.JR1e`、消息语义 `R3h`（经执行到观察的映射 α）与响应归属 `SOResp.InstAttribRV` 的合取，三者取自同一次运行的服务器事件轨迹与联合标签；执行域只要求 HF 联合运行，`Keeps`、`BodyAgrees` 定位为协议义务，只出现在 `SONs.local_obligations_rv` 等协议定理中，`reads` 与完整组是观察限制。未完成组、以关闭结束的组和客户端关闭后的状态不作判断（O-O2-1 边界）。`SOFour.rv_violation_drift`：在不预设 `Keeps` 的带标签运行 `SOFour.JTr` 上，RV 违反时不可能所有客户端步骤都不漂移。没有阻塞 RC 的遗留项。见 [`sd-ii-o-final.md`](sd-ii-o-final.md)。
+- **SD-II-RC-A：DCore v0.3 的 Rocq 定义。** `RCCore.DCore03 cx P u = CReq ∧ CSem ∧ CResp` 作用于一条统一执行 `RCCore.UTr`（每步标明动作的一端），最终状态、服务器轨迹、联合标签与安全观察 α 都是同一个 `u` 的函数（`RCCore.utr_jtr`、`RCCore.utr_trun`、`RCCore.utr_jrun`、`RCCore.jrun_utr`）。谓词先在观察 `RCCore.obs` 上定义；违反 `RCCore.Viol03` 是任何已确定的条款失败（目标按消息判断，完整组的失败不受未完成组影响），完全可判断还要求区间证据唯一、所有目标身份可确定、未完成组没有记录，否则记为缺口 `RCCore.Gap03`；策略由 `RCCore.polc` 固定为两组件（F125–F128，回归在 `theories/RCReg.v`）。正常见证 `RCWit.rc_normal`（两个流水线 GET，全部可判断且成立）与违反见证 `RCWit.rc_violation`（HS274 的运行，只有响应归属失败，客户端不遵守 `Should`）都在 HF 联合运行上。观察层形式 `RCCore.ODCore` 供实现与历史事实直接评价；`RCCore.dcore_obs` 只是 HF 投影一致性，外部事实的忠实对应需另行建立。见 [`sd-ii-rc-a.md`](sd-ii-rc-a.md)。
+- **SD-II-RC-B：DCore v0.3 的回归与冻结。** 历史回归的目标改为 $F_h \Rightarrow$ `RCCore.OViol`。外部区间证据须唯一并与登记请求一一对应（`RCCore.SpansOK`，F129）；证据缺失或冲突时，请求来源和依赖来源的语义条款不产生违反，也不能判为安全，响应归属的确定违反仍然有效（`RCCore.no_spans_no_req`、`RCReg.reg_conflict`）。21 个单元逐项迁移：PH-01、PH-09/23 的事件谓词直接构成 `OViol`（`RCB.ph01_03`、`RCB.ph09_03`），16 个定义层面单元由 `RCB.boundary_03` 与 `RCB.method_differs_03`、`RCB.content_differs_03`、`RCB.wire_field_differs_03` 覆盖。PH-40 的严格对应撤回：它的历史事实是读到连接关闭，落在 `RespScope` 之外，登记为缺口；`RCB.ph40_03` 只是 `RespScope` 内组内覆盖的排除（F131）。PH-42 的旧条件性证据保留，`OViol` 形式未迁移（F132）。v0.3 的统计是严格 3、条件性 0、定义层面 16（v0.2 为 4、1、16）。跨组响应边界已由 `CResp` 覆盖，不增加第四条款（`RCB.cross_group_03`）；请求条款相对其他条款的独立性未建立（F133）。steady 且分帧一致的正常运行不产生响应违反（`RCB.steady_no_resp_viol`）。DCore v0.3 由此冻结，下一阶段是 SD-II-P-I。见 [`sd-ii-rc-b.md`](sd-ii-rc-b.md)。
+- **SD-II-P-I：冻结的 DCore v0.3 对 Kettle 24 个现象的评价。** 锚点是冻结提交 `1915812`（#722），不修改任何定义，统计 $F_h \Rightarrow$ `RCCore.OViol`，来源事实逐来源区分。严格 2 项（PH-01 `RCB.ph01_03`；PH-23 `RCB.ph09_03`，只在降级后的后端连接上）。定义层面 14 项：请求边界 `RCB.boundary_03`，降级后端连接上的方法、内容、字段差异，以及 PH-39。PH-39 只依据 Kettle 2021 的 F-033，由 `RCB.cross_group_03` 推出，带三项观察假设；Kettle 2025 的 F-098 没有确认已完成的记录。未解释 8 项：PH-40 的 Kettle 2025 事实 F-100 属于响应字段处理语义，CRLF2026 的 F-119 属于关闭定界观察；PH-27 是协议转换步骤；PH-02 证据未决；PH-12、PH-25、PH-26、PH-28 后果未定；PH-11 是连接上下文授权，按范围裁决不纳入核心。每类违反都给出了反方向的已知结论（`SNSource.r1p_boundary`、`SNField.content_decision`、`SNField.field_decision`、`SOResp.rv_one_over_two`）。覆盖数量与 v0.1 相同（16），组成与证据基础不同。见 [`sd-ii-p-i.md`](sd-ii-p-i.md)。
+- **SD-II-P-II：冻结的 DCore v0.3 对其余 23 个现象的评价。** 锚点仍是 `1915812`，定义修改暂停。严格 1 项（PH-09，CRLF2026，`RCB.ph09_03`），定义层面 3 项（PH-04、PH-07、PH-18，`RCB.boundary_03`），PH-42 未迁移。缺口 8 项：规范化 PH-13 至 PH-16（两方字节与视图相同，`CSem` 成立）；应用解释 PH-17、PH-53（冻结的策略固定为 `HIHttp.hnf`，v0.1 的外部参数位置不存在）；单连接之外的 PH-31、PH-38。证据未决 7 项，后果未定 3 项。47 项累计：严格 3、定义层面 17、未迁移 1、缺口 10、证据未决 8、后果未定 7、核心范围外 1。v0.1 推出 21 项，v0.3 推出 20 项。见 [`sd-ii-p-ii.md`](sd-ii-p-ii.md)。
+- **SD-II-P-III：冻结候选 DCore v0.3 的 47 项汇总评价。** 三版本逐项比较：推出违反的单元 SD 1.0 为 15 项，v0.2 为 21 项，v0.3 为 20 项。v0.3 相对 SD 1.0 新增 PH-10、PH-24、PH-29、PH-30、PH-39，没有丢失，新增全在 Kettle 子集（其余来源仍是 4/23）。相对 v0.2 失去 PH-40（证据要求更严格、观察范围）与 PH-42（未迁移），新增 PH-39。17 个只到定义层面的单元中，8 项（PH-03、04、05、07、18，以及限后端连接的 PH-19、20、21）已有直接适用的一般定理 `RCB.ph01_03`，只缺事实表示的审查；其余受历史材料或事实谓词限制。五类未解释语义（目标规范化、响应生命周期、响应字段处理、协议转换与多跳、应用解释与连接上下文）给出了是否属于核心与是否值得修改候选的建议，没有实施。见 [`sd-ii-p-iii.md`](sd-ii-p-iii.md)。
+- **SD-II-Q-I：请求边界单元的严格历史对应。** 冻结的 DCore v0.3 不变，逐项审查 PH-03、04、05、07、18、19、20、21、06 的 $F_h \Rightarrow P_h$，第二步复用 `RCB.ph01_03`（`StartInside`）与 `RCB.boundary_03`（`Straddles`）。`SpansOK` 作为明确声明的表示假设被接受；未经确认的写出、读取或读取完成不能作为表示假设。严格 3 项：PH-05、PH-18，以及限后端连接的 PH-19。条件性 6 项：PH-03 与 PH-07（检查设备 FW-1 的解析视图不等于写方边界，第二次评审维持条件性；PH-03 的 Kettle 事实是假想例子与拼接描述）、PH-04（尾部字段的写方分帧）、PH-20 与 PH-21（后续读取位置是推断）、PH-06（需要提前响应手段，读取完成没有直接陈述）。一般事件谓词非空由 `QHist.start_inside_inhabited`、`QHist.straddles_inhabited` 证明，`QHist.req_straddles` 经 `RCB.boundary_03` 构成违反；单元事实到谓词是人工审查，没有具体历史执行的完整见证。47 项中严格对应由 3 项变为 6 项，Kettle 子集中的严格单元与由 Kettle 自身事实支持的严格单元都由 2 项变为 4 项，相对 SD 1.0 新增的严格对应仍为 0。见 [`sd-ii-q-i.md`](sd-ii-q-i.md)。
+- **SD-II-Q-II：语义、响应与超时单元的严格历史对应。** 冻结的 DCore v0.3 不变，审查 PH-24、10、30、29、39、08、32、33，经第二次评审 8 项都是条件性，没有新增严格对应。PH-24：F-035、F-036 确认两方内容起点不同、内部字段在后端成为内容，但 `RCB.content_differs_03` 需要的内容字节不等没有冻结依据（F150）。PH-39：F-033 确认响应超读与跨边界交付，但 `RCB.cross_group_03` 需要的完整组、归属记录与 `RespScope` 不能由部分交付推出（F149）。PH-10、29、30 的事实只有机制或能力陈述；PH-08、32、33 缺下一次读取的事件依据（PH-33 的攻击成功不确定读取起点）。F-232 的登记陈述超出引文，只按引文使用。非空成员 `QHist2.content_inhabited`、`QHist2.method_inhabited`、`QHist2.cross_group_inhabited`、`QHist2.resp_cross` 只说明一般谓词非空。SD-II-Q 结束时严格对应 6 项、条件性 14 项，由 Kettle 自身事实支持的严格对应 4 项，相对 SD 1.0 新增的严格对应 0 项。历史事实描述的消息角色与边界分歧，v0.3 需要通过内容值不等或完整观察状态间接表达，这一问题移交 SD-II-R。见 [`sd-ii-q-ii.md`](sd-ii-q-ii.md)。
+- **SD-II-R 第一轮：通信一致性的最小候选。** DCore v0.3 保留为冻结的比较基线，不再作为 SD 2.0 的默认候选。47 项按冲突所在的协议对象与 HTTP 的职责重新分类：协议层 Desync 且事实充分 20 项（工作集合 $\mathcal H_{\mathrm{proto}}$，不冻结；PH-02、04 的事实只是单个组件的机制陈述，经第二次评审移出），协议层但事实不足 14 项，跨层 5 项（PH-14、15、16、38、53），应用或策略 4 项（PH-11、12、17、46），无法分类 4 项（PH-25、26、27、31）。候选 `RHcc.HCC`：存在合法的逻辑通信历史，与写方、读方各自记录的区间、解释、回答关系与归属记录相容；裁决 `HSafe`、`HViol`、`HGap` 两两互斥（`RHcc.verdicts_disjoint`）。单连接上 `RHcc.hcc_local` 证明它等价于请求对齐、语义一致、响应归属三条局部性质，历史由观察唯一确定；`StartInside`、`Straddles`、`TwoInOne` 都推出违反。其他组件（如透明防火墙）的消息划分也作为观察（`RHcc.HCCx`）：两种划分冲突即违反，不需要该组件是写方（`RHcc.parse_start_inside`、`RHcc.parse_two_in_one`）；每方一条消息而解释不同即违反，与两方区间无关（`RHcc.one_message_differs`）。`theories/RHccEx.v` 的 26 个见证覆盖九个代表性现象、HF 的流水线运行（`RHccEx.pipe_safe`）与关闭、408、100 Continue、拒绝、提前响应、授权改写等正常行为，以及虚构请求、虚构响应、缺少区间证据等过弱检查。表达增益来自观察的选择，不来自存在量词；按四类重新判断，旧定义确实不能表达的只有 PH-13 与 PH-40 的以关闭为界的跨组变体，PH-22 由 `RCB.boundary_03` 已能表达，PH-54 是未完成的潜在增益，没有一项获得严格对应。按 SD-II-Q 交叉评审第四节检验 PH-03、07、24、33、39（等级都仍是条件性）：候选不再需要 FW-1 的写方角色（PH-03、07）、内容字节不等（PH-24，`RHccEx.v_role`）、组完成与 `RespScope`（PH-39，`RHccEx.v_cross_partial`），但不减少 PH-33 对下一次读取的依赖，PH-39 仍需响应组边界；代理转换在单连接上不能容纳。第二次评审整改（F152–F157）：响应归属改为按响应实例的 `RHccI.HCCI`（重复、颠倒、重叠的记录是不良构的观察 `IIll`，两条响应被合并是违反 `IViol`，第一版 `RHcc.HCC` 都接受，`RHccIEx.old_accepts`）；观察良构 `RHccI.ObsWF` 与候选分开；写方区间已知时 `RHccI.hcci_local` 给出局部等价，`RHccI.resp_conflict` 把违反化为具体请求上的响应实例冲突；额外组件的划分只在是协议或安全决定且作用于同一段字节时进入统一判定（`RHccI.HCCIx`，PH-03 从缺口变为违反，`RHccIEx.ph03_x`）；PH-40 的冻结事实只支持以关闭为界的跨组变体（`RHccIEx.v_100_close_cross`）；正常行为改用 SD-II-N 的 `SNTarget.fwd_ok` 与 HF 的 `HFProxy.FwdReq`（`RHccIEx.n_norm`、`RHccIEx.n_fwd`），PH-13 由同一原始 Host 字段的两种选择规则得出（`RHccIEx.v_host_raw`）。HCC 不冻结。裁决：值得继续，第二轮在两跳上检验共同历史是否多于各跳局部性质加转发关联。见 [`sd-ii-r-v1.md`](sd-ii-r-v1.md)。
+- **SD-II-R 第二轮：两跳上的共同通信历史。** 一个代理读若干客户端连接、写一条上游连接；除各跳观察外，代理记录自己的转发（客户端请求作为哪个上游请求转发）与回传（为客户端请求写出的响应回传哪个上游请求的响应），这是它作为中间组件的职责（RFC 9110 §3.7、§7.6）。两跳共同历史 `RHop2.HCC2`：每一跳一份逻辑历史、各跳相容、转发关联在历史上成立。结果 B：每一跳写方已知时，`RHop2.hcc2_local` 证明它恰好等价于逐跳的 `RHccI.HCCI` 加转发关联 `RHop2.FwdC`（转发的值满足事先固定的 `fwdok`，每个上游请求恰好来自一个客户端请求，只沿转发关系回传）。逐跳一致不足以保证联合一致（`RHop2Ex.v2_swap`）。`RHop2.hcc2_e2e` 给出端到端保证：回传给客户端请求的响应由源站为从它转发、并被源站读到的上游请求写出；F-026（每个用户收到上一个用户请求的响应）是这一保证的失败，而每个用户的连接都一致（`RHop2Ex.f026`）。正常行为：按序转发、HF 的 `HFProxy.FwdReq` 作为转发关系、缓存命中、提前终止（`RHop2Ex.n2_pipe`、`RHop2Ex.n2_fwd_hf`、`RHop2Ex.n2_cache`、`RHop2Ex.n2_early`）。没有回传记录时回传错位被接受（`RHop2Ex.n2_swap_unrecorded`），所以转发关系必须是观察。建议最终定义写成逐跳 `HCCI` 加 `FwdC` 的合取，共同历史作为安全解释；HCC 不冻结，没有新增严格对应。见 [`sd-ii-r-v2.md`](sd-ii-r-v2.md)。
+- **SD-II-R 第三轮：候选收敛与历史检验。** 单连接、额外解析组件与两跳用同一组四种裁决 `RHop3.Safe3`、`RHop3.Viol3`、`RHop3.Gap3`、`RHop3.Ill3`，两两互斥，单连接是特例（`RHop3.single_verdicts`）。代理的记录与完整性声明进入裁决：回传来源未知是缺口（`RHop3Ex.t_unknown`），转发记录缺失且未声明完整也是缺口（`RHop3Ex.t_unfwd`），完整记录中的错配不论回传记录是否完整都是违反（`RHop3Ex.t_partial`），声明完整而缺来源是不良构的观察。端到端保证 `RHop3.e2e3` 从客户端实际取得的响应出发，按位置对应上游响应实例；上游写方已知时源站处理过来源请求（`RHop3.e2e3_proc`）。响应内容确实来自那条上游响应是代理回传记录本身的含义，由 IV 证明。重试、共享获取、代理自己的重新验证、本地错误、部分转发后的提前作答都判为安全，第二轮的转发唯一性从核心中去掉。请求边界定理直接迁移到 `HCCI`（`RHop3.hcci_no_start_inside`、`RHop3.hcci_no_two_in_one`），观察良构时到达统一裁决（`RHop3.single_start_inside_viol`）。DCore v0.3 的六项严格对应在局部事件谓词层面都保持，没有新增；到统一裁决还缺观察良构的表示义务。两个已知缺陷：裁决依赖记录的解释粒度（`RHop3Ex.coarse_safe`），回传计数误判合法丢弃 1xx 的代理（`RHop3Ex.t_drop_1xx`）。建议继续以这个候选为基础，冻结前先修正这两项。见 [`sd-ii-r-v3.md`](sd-ii-r-v3.md)。
 - **HTTP 协议形式化 HF-I-A（HF01–HF10）。** HF 把 HTTP 核心协议的规范性语义写成 Rocq 定义，独立于请求走私研究。第一轮把 RFC 9110 的条件请求、范围请求与 200、206、304、412、416 的生成规则合成一个规范关系 `HFProcessing.Processing`，分 MUST 与 SHOULD 两级（另有对缓存义务的宽松读法），保留 RFC 允许的多种行为。由已有定义组合成的参考算法在两级上都可靠（`HFProcessing.exec_recommended`、`HFProcessing.exec_sound`）；上下文良构、基础响应至多一个 Content-Type 时关系非空，且关系不是函数。`Conditional.eval_pre` 的裁决与独立写出的 §13.2.2 双向对应。过程中发现旧定义有四处与 RFC 不符，已在原模块修正。规范关系对 RFC 文字的忠实性由逐条追溯和评审支持，不是定理。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
+### HS-IV-S 第六批：正文那一半，以及它其实不需要方法分类
+
+见 [`hs-iv-s-body-v1.md`](hs-iv-s-body-v1.md)。HS402 列的两项义务里，**第一项已兑现**，而且兑现它用不上 HS393–HS400 为它准备的零件。那些批次是从头部走到归属条款的，于是条款要求正文能由头部单独定死（`HSCases.HeadDecides`），而答复带正文方法的拒绝给不出这件事——缺口是**路线造成的**。`HFDuplex.front_read` 本来就说，客户端在服务器写出的**整条**响应开头处读到的就是那条响应、连正文一起，它要的只有一件事：服务器为这一组写出的字节与客户端已读进来的字节**从同一位置开始**，而这正是 HS392 证过的。`theories/HSBody.v` 把前提**拆成两半**（HS-F179，上一版用一个名字 `StartsAt` 盖住了两件事，并错误地说它「不提分帧、不提方法」）：字节起点一致 `AlignedAt`，与**按客户端请求方法合法写出** `WroteFor`；`starts_at_split` 把拆分写成等式，`wrote_for_is_method_relative` 点出带 `req_method q` 的那一半——它是一条**方法相关的分帧条件**，正是 HS-F168 指出的 `HSIdle.MInvC` 内部可能过强的部分，`HFDuplex.front_read` 对写出与读取用的也是同一个方法参数，所以这里没有东西摆脱得了它。证明 `HSIdle.MInvC` 给出 `StartsAt`（`minvc_starts_at`），并由它给出 `HFDuplex.SentAs`：**头部语义一致，客户端正文是服务器决定正文的前缀**（HS-F180：是前缀关系，不是相等），对任意方法、任意状态码一致（`wrote_front`、`starts_at_sentas`、`starts_at_sentas_open`、`starts_at_sentas_prefix`、`starts_at_body`）；唯一漏掉的是「这一组随连接结束写出、客户端手里还有越过结束点的字节」那一支。**尚未证明**服务器与客户端使用不同分帧依据时，单凭字节起点一致就能得到正文归属。于是 `refusal_body_closed` 在状态码 ≥ 300（非 304）、方法不是 HEAD 时同时给出两件事：头部**确实**定不下正文（`HSInduct.refusal_body_is_the_gap` 原样引用），而条款**照样成立**。分离归纳那一步要的 `HSTail.GotAt` 也由对齐前提单独给出（`starts_at_gotat`），运行层的 `minvc_gotat` 取代 `HSStart.run_start_gotat`：方法条件换成的是对这一组写出方式的条件。第二项义务一点没动，而且上一版说它的方式按 HS-F181 **撤回**：`starts_at_gotat` 给出的是**一个构造子在一个序号上的义务**，它不给出 `GotAt → ButRun`——那一步并不单独成立，还需要路径、服务器步的 `HSKeepBut.GroupsKeep`、每一个归档步骤与豁免序号的处理；所以「每一环都已机证」这句撤回，机证的是每一环**要供给什么**的陈述，而**没有任何域供给其中任何一环**。所以 `HSFixed.DomKeep` 与 `HSFixed.DomShould` 仍然 OPEN，卡的位置从「正文那一半」移到了**前提的两半**：字节位置与方法相关的写出关系。
+### HS-IV-T 第一批：服务器步的义务由真实转换推出
+
+见 [`hs-iv-t-groups-v1.md`](hs-iv-t-groups-v1.md)。HS-F181 指出 `HSInduct.ButRun` 是一条**条件**归纳：它的服务器步要 `HSKeepBut.GroupsKeep`，而此前没有任何结果把它从**真实转换**推出来（HS397 只证了两种服务器：不再写出任何东西的、以及答复已登记在 `s_pre` 里的记录的）。`theories/HSGroups.v` 把它对**每一个** `HFServerConn.SStep` 证出来：`sstep_said_pre` 说十个构造子里七个既不动 `s_said` 也不动 `s_pre`，`W_early` 往 `s_pre` 追加一条，`W_answer` 与 `W_switch` 把 `s_pre` 合成 `s_said` 的一个新组，没有别的；于是 `vgroups_grow_at` **不带任何前提**地给出「步前指到一个组的序号，步后仍指到同一个组、后面至多多出几条响应」。义务的第二半按 `vdone` 分段：低于 `vdone` 的组由 `HFMulti.sstep_vstable` 保证这一步一点没动，不低于 `vdone` 的组客户端还没走过，那一项空成立。所以 `sstep_groups_keep` 的唯一前提是 `c_owner k <= vdone s`，而那是 `HFMulti.MInv` 与 `HSIdle.MInvC` 的**第三项**，于是带不变量的运行上它不是新条件（`minvc_groups_keep`、`minv_groups_keep`）；`jstep_server_groups_keep` 是它在联合层的形态，`butrun_server_step` 把 `BR_server` 的义务从「对运行的假设」变成「**在该前提下**关于这一步的定理」。**这条前提不是白给的**：`owner_bound_not_free` 证明 `HFConn.JRun` 给不出它——HEAD 失步运行里客户端拥有序号 2 而服务器只完成一个组（`vdone ds4 = 1 < 2 = c_owner dk6`）；所以本批**不主张**「无附加条件推出」，`server_step_under_bound` 把两种形态并排写出。那条反例的服务器配置落在冻结域之外（HS-F172），所以两个域给不给这条界仍然开着。仍未解决：客户端的三个构造子（HS415–HS417）、拥有者界在冻结域上的判定、以及两个域的任何判定。
+### HS-IV-T 第二批：客户端自己的每一步
+
+见 [`hs-iv-t-client-v1.md`](hs-iv-t-client-v1.md)。`theories/HSClient.v` 把 `HSInduct.ButRun` 剩下的三个客户端构造子接到真实转换上，并整改 HS-F184、HS-F186。**HS-F184**：`jrun_final_step` 把四件事写进同一条陈述——任何可达联合状态上，客户端只要真的读出一份最终响应，那一步就存在，并且既把记录归在拥有者序号下、又把序号推进一位；推进来自 `K_final` 的形状加上运行自带的队列事实（`jrun_queue`，取自 `HFClientConn.client_waits`，不是假设）。评审点名的那个见证按要求写成四项并列的 `final_filing_step`（`dk4` 到 `dk5`），为此 `HSStrong.head_desync_mid` 拆成 `head_desync_at4` 与 `head_desync_step45`，原陈述一字未改。**HS-F186**：`SameStart` 把「实际消费起点相同」写成定义，`same_start_aligned` 证明它蕴涵 `HSBody.AlignedAt`，反方向没有证且按文本重复的理由不该成立，所以要「同一次写出」的结论不能只拿前缀可比。**HS408–HS411**：`starts_at_gotat_advance` 补上序号推进那一支的 `HSTail.GotAt`，关键是 `wrote_tail_nil`——`HFDuplex.Wrote` 的首响应不是中间响应时它后面就没有别的响应，于是那一组恰好一条，末项成立。**HS415–HS417**：`kstep_got_owner` 证明十个客户端构造子对归档与序号只有四种形状，恰好是 `BR_quiet`、`BR_file`、`BR_advance`、`BR_move`（`K_interim` 归档不动序号、`K_final` 归档且推进、`K_skip` 按升级是否保持开着分成不动与只推进两支、其余六个什么都不动，`K_start` 同时往发送记录和等待队列各加一条所以序号不变）；`butrun_client_step` 由此给出客户端一步，前提里没有服务器侧的任何条件，对不改变归档与序号的步连序号处的条款都不要。与上一批的 `HSGroups.butrun_server_step` 合起来就是 `butrun_step`，它的前提**按转换类型分配**（HS-F189）：服务器步要 `HSKeepBut.GroupsKeep`，客户端步只在真的归档或推进序号时才要拥有者序号处的条款，什么都不改的步什么都不要——从 `HFConn.jfresh` 走一步 `K_quiet` 并取 `n = 1` 时 `GotAt 0` 根本不成立，而这一步照样成立（回归证明 `quiet_from_fresh`）；原来那条统一形式保留为推论 `butrun_step_bound`。**这两项是逐步的充分条件，不是等价刻画**（HS-F190）：机证支持的只有「`ButRun` 推出 `HFConn.JRun`」和「给定这两项条件可以延长一步」，必要性没有证，而且 `BR_server` 本来就直接要 `GroupsKeep`、并不要拥有者界。两项条件本批都没有消除：拥有者界已证不由 `JRun` 推出（`HSGroups.owner_bound_not_free`），序号处的条款只在 `HSBody.StartsAt` 下给出而它的 `WroteFor` 半边在冻结域上是否可得仍然 OPEN。按 HS-F191，`SameStart` 读的是 `s_out s ++ s_left s`（含尚未写出的部分）且没有把字节串绑定到某个响应组的写出事件，`HSTail.GotAt` 给的是同序号记录的语义对应，**实际写出事件与读取事件的来源对应尚未证明**。
+### HS-IV-T 第三批：序号界到底用在哪一步
+
+见 [`hs-iv-t-local-v1.md`](hs-iv-t-local-v1.md)。`theories/HSLocal.v` 把 HS414 的那条前提按转换形状局部化。四种形状里只有一种可能出问题：`s_said` 与 `s_pre` 都不变的、新开一个提前响应组的、把已完成的提前组原样登记成正式组的，都不需要序号界；只有**扩展一个已存在但未完成的提前组**才可能需要。`groups_keep_pre_nil`：`s_pre s = []` 时所有组都在 `s_said` 里，而 `sstep_said_grow` 说一步只往 `s_said` 后面追加，于是 `vgroups_keep_said` 给出「`s_said` 以内的索引步前步后指到同一个组」，**没有序号界也没有 `HFServerConn.SRun`**。`groups_keep_pre_final`：`pre_final (s_pre s) = true` 时 `W_early` 与 `W_switch` 被它们自己的前提挡住，`W_answer` 由 HF-R4 只是把那一组原样登记，所以 `sstep_said_pre_final` 的两种形状都使 `vgroups` 一字不变，同样什么都不要。合起来是 `sstep_groups_keep_local`：前提只在 `s_pre` 非空且未完成时被用到，界的右端是 `length (s_said s)`（可达状态上等于 `vdone s`，见 `sstep_groups_keep_sharp`），而且**整条定理不再需要 `SRun`**——HS414 用 `HFMulti.sstep_vstable` 处理低于 `vdone` 的组，那条要可达性，这里换成纯粹的形状事实。联合层的 `jstep_groups_keep_local` 连 `HFConn.JRun` 都不要（`HSGroups.jstep_server_groups_keep` 是要的），归纳层是 `butrun_server_step_local` 与 `butrun_step_local`。HS-F188 按要求写成定理 `owner_bound_failure_is_not_keep_failure`：HS413 的反例只证伪「`JRun` 给出序号界」，**在同一个状态上任何服务器转换都仍然保持归属**（`s_pre ds4 = []`），所以没有任何结果说服务器步本身会破坏归属；`keep_failure_needs_unfinished_early` 进一步说，要出问题必须有一个可达状态带着**未完成的提前响应组而客户端已经越过它**，这一点仍然 OPEN。
+### HS-O52 接入：服务器步的接口假设消除
+
+见 [`hs-o52-settled-v1.md`](hs-o52-settled-v1.md)。HF-O52 在 HF 一侧已关闭（`HFMulti.server_step_at`：跨一次服务器转换保持联合不变量，只在答复序号真的推进时要求那个序号上的分帧一致）。`theories/HSFramed.v` 把 `HSTimeout.ServerStepLocal` 正式证出来（`server_step_local`），证明分三段：写侧已关闭时由 `HSIdle.server_step_shut` 白给；被答复的位置上有请求时由 HF 自己的 `server_step_at` 做，再经 `HSIdle.minv_minvc` 换回 `HSIdle.MInvC`（`HFMulti.MInv` 与 `MInvC` 之间的转换证明按评审要求保留）；那里没有提前决定的东西时，`MInvC` 的第二分量迫使 `s_pre s = []`，于是只能答复连接自身的记录，`W_answer` 与 `W_switch` 两支用 `HSIdle.ahead_snoc_idle` 手工处理。于是四条推论不再带接口前提：`locrun_minvc_now`、`locrun_strict_now`、`locrund_minvc_now`、`locrund_strict_now`，其中最强的一条单独写成 `strict_without_interface`——**客户端步只要不漂移、服务器步只要在它答复的那个序号上分帧一致，就有严格响应归属**。消除的是接口假设而不是证明义务：`HSTimeout.ServerNeedsPre` 就是 `HSMinv.FramingsAt (s_done s) k s'`，它仍是 `LocRun`、`LocRunD` 的转换条件，冻结域上是否可得没有回答；HS-F172 关于 `MInvC` 在 `HSFixed.DomKeep`、`HSFixed.DomShould` 上是否过强的问题原样留着。`HSIdle` 一字未动，原因与代价写在报告第 4 节。
+### HS418–HS420：Idled–HEAD 分支归结为服务器那一组的形状
+
+见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。`theories/HSIdleHead.v` 处理 `HSTimeout.keep400_cases` 留下的三类之一——客户端在某序号发了 HEAD 而服务器在那里留下 `Idled` 条目。**这一类并没有被判定掉**；被判定的是它归结为什么。`HeadReadAt` 把需要的东西写成一条：服务器在那个序号上的那一组是单独一条且写出的就是一个头部，客户端在那里恰好归档了一条、按 HEAD 解析且不是 101。由它直接得到：`head_read_gotat`（**HS418**，序号处的条款成立，理由是 HS-IV-R 的 `HSHeadTail.gotat_head_index`——客户端那份记录没有正文可争，`HSHeadTail.head_no_body`，分帧唯一可能起作用的 101 被 `HSHeadTail.head_not_tunnel` 排除）；`butrun_head_file`（**HS419**，在 HEAD 序号上归档的一步延长分离归纳，**没有对齐前提、没有 `HSBody.StartsAt`、不带 `HFDuplex.Wrote`**，也不管这一步是否推进序号，因为 `HSClient.butrun_step` 只要序号处的条款）；`butrun_head_strict`（**HS420**，豁免序号就是 HEAD 序号时整条运行严格归属），`idle_head_run_strict` 再把它和 `HSInduct.butrun_strict_quiet` 合起来覆盖两边。`idle_head_obligation_named` 证的是 `HeadReadAt` 蕴涵 `HeadGroupSingle` 与那条条款，**不是反过来**（HS-F195 更正：这一支并没有归结为 `HeadGroupSingle` 一条义务，`HeadReadAt` 还要求客户端恰好归档一条、用同一段头部字节解析、状态码非 101，运行层结论另外还要 `ButRun`）；另外 `HSRHead.HeadOctets` 只说字节以那条响应的头部开头、后面还可以有剩余，并不要求响应没有正文（HS-F196 更正，原先「带正文的拒绝不是这种形状」撤回）。
+### HS421–HS430：空闲序号的两侧都判了
+
+见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。`theories/HSIdleAnswer.v` 把 #752 的三条意见整改掉，并把两个判定正式机证。**HS423**：无条件要求 `HSIdleHead.HeadGroupSingle` 是 **NO**——`HSClose.idle_head_path` 走到的终态 `HSRefuse.ref_s2 m` 日志是 `[Idled m]`、`s_said` 与 `s_pre` 都空，于是 `HFServerConn.vgroups` 是空表，任何序号上都没有响应组，而那条运行可达且严格归属成立（客户端什么都没归档），所以它不是这一支安全性的必要条件（`head_group_single_not_necessary`）；`group_says_nothing_of_the_client` 用同一个见证说明光看服务器那一组的形状推不出客户端那边的事，但那个状态根本没有响应组，所以只说明了一半（HS-F199）；补上的见证是 `group_single_without_filing`（由 `idle_head_answered` 再走一步服务器的 `W_answer` 到 `HSRefuse.ref_s3 m`）：序号 0 上有了那一组单条 408 和它的头部字节，而客户端的记录表仍是空的。**HS424–425**：服务器已经答复该序号时 **YES**——`HFServerConn.Replied (Idled m)` 的定义本身就要求「一条响应、状态 408、按条目记下的定界方法写出」，配上 `HFServerConn.server_reply` 与 `HSRHead.wrote_single_head` 得 `replied_idle_group`：那一组是单条、408、且写出的字节以它的头部开头，一点新假设都没加。**HS426–428**：**在 `HFMulti.GotInv` 之下**，客户端在该序号上归档的记录也必定是 408（`idle_record_408`，由 `HFDuplex.SentAs` 把状态码带过来，与服务器怎么分帧无关），越过该序号时恰好一条（`idle_record_single`），该序号上严格归属的条款成立且来源就是服务器那条 408（`idle_index_strict`）。按 HS-F198，这三条都是条件性分析：对应关系本身来自不变量，换成冻结域同样的命题是 **OPEN**，而 `HSIdle.gotinv_strict` 说明一旦拿到 `GotInv`，整个严格归属目标就已经达成。**HS429–430**：`filed_needs_group` 说在 `GotInv` 之下，没有响应组的序号上不可能有归档；蕴涵是单向的，不能据此说「尚未答复的序号上是否可能已有归档」与「这条运行保不保持不变量」是同一个问题（HS-F199）。**HS421（HS-F193）**：`butrun_step_local_guarded` 把 #748 的两个守卫带进局部化的服务器条件，`groups_keep_owner_said_at` 再把序号界的前提从「存在未完成的提前响应组」收紧为「这一步真的改动了前沿那一组」。
+### HS431–HS435：服务器空闲掉一个 HEAD 之后，客户端就停在那里
+
+见 [`hs-iv-u-idle-frozen-v1.md`](hs-iv-u-idle-frozen-v1.md)。`theories/HSIdleFrozen.v` 把 `HFServerConn.idle_framed`（空白输入上的记录永远不是为 HEAD 定界的）用到 `HSMinv.IdleFramings` 上：在任何 `HFConn.JRun` 里，只要某个 HEAD 的序号上已有空闲记录，这个条件就失败（`idle_head_not_idle_framings`，不要求域、不要求不变量）。**HS431–HS432**：`LD_client` 的最后一个前提正是它，而客户端的请求表只增不减，所以那条运行**不能再接客户端步**（`locrund_no_client_step_at_idle_head`、`locrund_idle_head_frozen`、`locrund_idle_head_is_frozen`）。**HS433**：必须按原方向读：证的是**路线自己的客户端条件失败**，不是「该序号上的归属成立」；同一件事反过来还是一个负面结果，`LocRunD` 路线从该状态起不能继续覆盖这一分支（`idle_head_rules_out_locrund_route`）。按 HS-F200 还要限定范围：这只管该状态**之后**，既没有说客户端此前没在那个序号归档过，也没有让运行前缀作废——前缀那一段照样适用 `LocRunD` 和它已建立的不变量。**HS434–HS435**：`HSFixed.DomShould` 与 `HSFixed.DomKeep` 都不要求 `IdleFramings`，所以仍是 **OPEN**，而且缺口没有收窄（HS-F201）：`idle_head_gap_is_the_pre_group` 以 `HFMulti.GotInv` 为前提，而 `HSIdle.gotinv_strict` 从这个不变量就能推出整个严格归属目标，所以那条析取是条件性的情形二分，不是把冻结命题归结到 `s_pre`；它的右支也只说提前响应组存在，没有给出 `pre_final (s_pre s) = false`。两个域真正剩下的问题是如何在它们上面取得 `GotInv`，或绕开它直接建立 `HSParse.StrictAttrib`。
 - **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）；任何路径给出的最终响应都满足分帧约束（`HFExchange.exchange_framed`）。4xx 本身不表示资源不变，只有定义上表明请求未被执行的状态码才有这一结论。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
 - **HTTP 协议形式化 HF-I-C（HF21–HF30）。** 请求一侧：客户端可以发送的请求 `HFClient.ClientReq`，客户端与代理各自的自动重试规则，以及 PUT、OPTIONS、TRACE 的其余义务。在所要求的变化这一层，幂等请求的丢失尝试不论没有执行还是完整执行，再执行一次都与只执行一次相同（`HFClient.retry_as_asked`）。请求生成、读取与回答合并为一次往返 `HFTurn.Turn`，客户端可以发送的请求都有遵守全部 SHOULD 的回答（`HFTurn.turn_nonempty`，前提见报告）。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
 - **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
@@ -238,7 +312,21 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 
 - **HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）。** 持久连接上每一次交换的 Expect、提前响应、请求消费与放弃（RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6）。服务器可以先读请求的头部（`HFSeq.Reads1` 的 `R1_head`），之后读完内容才记录这个请求（`R1_rest`），也可以停止读取（`R1_drop`）；在读内容之前可以决定并写出 1xx 或最终响应（`HFServerConn.SStep` 的 `W_early`），它们和之后的响应合成这个请求的一个响应组。客户端可能在请求被记录之前，甚至在一个永远不会被记录的请求上读到响应，所以连接层的字节区间与生命周期改为在 `HFServerConn.vgroups`、`vdone` 上陈述；不用新步骤的运行就是原来的运行。源服务器读内容这一步的 100-continue 义务是运行上的谓词 `HFExpectConn.EPath`（不是 Expect 的完整合规定义）：请求的头部曾经单独出现在输入中（`HFExpectConn.HeadAlone`，不论用哪条读法），读它的内容之前必须已经为这个请求（`HFExpectConn.AnsweredNow`，前一个请求的 100 不算）决定 100 或最终响应；时机分三档（`HFExpectConn.elevel`：内容消费前、内容到达前、并已写出），后两档需要调度假定，只有第一档时对「不得等待」是部分覆盖；提前最终响应只依赖请求头（`HFExpectConn.EarlyDec`，外部关系）。这一义务不会让服务器卡住（`HFExpectConn.can_answer`），代理不受约束（`HFExpectConn.proxy_free`），等待内容的服务器不合规（`HFExpectConnEx.waiting_breaks`）；整条连接的合规运行 `HFExpectConn.EJPath` 是 `JRun`，它的服务器步骤构成 `EPath`（`HFExpectConn.ejpath_epath`）；完成契约 `HFExpectConn.ConnSettled` 要求提前回答而未记录的请求以关闭收束（`HFExpectConn.settled_dropped`）。下一个请求只在读完整个请求、且请求允许连接继续时开始读；关闭的提前最终响应与停止读取之后不再有记录（`HFExpectConn.bodying_next`、`HFExpectConn.halted_fixed`）。读到自定界的最终响应时，不论之后关闭还是切换，这一组已经全部写出，字节区间此后保持（`HFLife.final_written`、`HFLife.final_written_closed`、`HFLife.final_kept`、`HFLife.final_kept_closed`）。见 [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)。
 
-- **HTTP 协议形式化 HS-O51 的审查（请求限制与提前拒绝）。** 按 HS291 交叉评审交给 HF 的审查项，依据 RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15 独立裁决。任意的 `HFServerRead.limits` 是过度近似：超限判断是服务器的外部契约（`HFLimits.LimitExceeded`），但 414、431、413 的协议对象必须已经出现，分别是请求目标已开始、字段行已开始、请求行已完整（`HFLimits.LimitBasis`）。`HFDuplex.AnswersFor` 原来把请求行未完整等同于方法未知，排除了对目标很长的 HEAD 按 HEAD 定界的 414，现已放宽为允许按已确定的方法定界（`HFDuplex.MethodFixed`），原有运行全部保留。基础关系之外，给出拒绝与限制的条件集合 `HFLimits.RfcRefusalPath`（不是完整的 RFC 合规服务器执行域）：日志第 `i` 条拒绝可以追到产生它的步骤与输入（`HFLimits.refusal_source`），限制拒绝按报文的方法定界，HEAD 没有正文（`HFLimits.rfc_limit_head`），有一条实际触发 414 的运行（`HFLimits.limit_run`），HS291 的配置不在其中（`HFLimits.short_not_ok`）。RFC 9110 没有要求请求级 408 关闭，关闭是可选策略 `HFLimits.CloseOn408`。方法未确定时拒绝正文的义务属于联合运行，由 HS 的 `HeadKnown` 承载。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
+- **HTTP 协议形式化 HS-O51 的审查（请求限制与提前拒绝）。** 按 HS291 交叉评审交给 HF 的审查项，依据 RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15，RFC 6585 §5 独立裁决。任意的 `HFServerRead.limits` 是过度近似：超限判断是服务器的外部契约（`HFLimits.LimitExceeded`），但 414、431、413 的协议对象必须已经出现，分别是请求目标已开始、字段行已开始、请求行已完整（`HFLimits.LimitBasis`）。`HFDuplex.AnswersFor` 原来把请求行未完整等同于方法未知，排除了对目标很长的 HEAD 按 HEAD 定界的 414，现已放宽为允许按已确定的方法定界（`HFDuplex.MethodFixed`），原有运行全部保留。基础关系之外，给出拒绝与限制的条件集合 `HFLimits.RfcRefusalPath`（不是完整的 RFC 合规服务器执行域）：日志第 `i` 条拒绝可以追到产生它的步骤与输入（`HFLimits.refusal_source`），限制拒绝按报文的方法定界，HEAD 没有正文（`HFLimits.rfc_limit_head`），有一条实际触发 414 的运行（`HFLimits.limit_run`），HS291 的配置不在其中（`HFLimits.short_not_ok`）。RFC 9110 没有要求请求级 408 关闭，关闭是可选策略 `HFLimits.CloseOn408`。方法未确定时拒绝正文的义务属于联合运行，由 HS 的 `HeadKnown` 承载。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
+
+- **HTTP 协议形式化 HF-III-H2 第 0 部分（IV478 的三项移交）。** 代理转发的长度条件 `HFProxy.FwdReq` 的 `fq_length` 回到 RFC 9110 §8.6：长度文本合乎 `1*DIGIT`、数值等于正文长度，前导零允许（`HFProxy.leading_zero_length`），原来的规范十进制要求保留为发送器的更强性质 `HFProxy.canon_length`。目标没有 authority、Connection 点名 Host 时（不只是 origin-form，见 `HFRoles.named_forms`）分四段陈述：发送方是否违规不作判定，§7.6.1 是否直接禁止登记为解释决定；中间节点的清理义务成立；清理后 HF 的转发关系与合法输出不兼容（`HFRoles.host_gone_invalid`、`HFRoles.proxy_host_named_unsent`），这是 HF 定义推出的不可达性，不是 RFC 规定的，「代理自己回应」只是模型的保守处置；网关以用户代理身份有自己的 Host（`HFRoles.gateway_host`），但 Host 的独立来源没有形式化。端角色、代理或网关、消息方向分为三个概念（`HFRoles.endpt`、`HFRoles.ikind`、`HFRoles.mdir`），转发义务按后两者分派（`HFRoles.Duty`），Via 的强度按 RFC 9110 §7.6.3 区分（`HFRoles.responses_signed`、`HFRoles.gateway_may_not_sign`）。见 [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)。
+- **HTTP/1.1 代理双连接。** `HFInterleaveEx.expect_relay` 展示了代理在两端都没有写出正文时转发请求头。两侧分别满足 `Steady` 和 `Framings` 时，`HFInterleave.read_source` 将下游读到的响应追溯到本地契约或上游服务器的响应组。见[第 6 节](hf-iii-h2-v1.md#6-双连接执行)。
+- **HTTP/1.1 流式转发。** 在已知请求和响应起点时，`HFRelayFlow.streamed` 约束不改变内容的转发。`HFRelayFlowEx.before_complete` 给出先转发首字节的运行，`HFRelayFlowEx.finish_relay` 给出后续完整转发与来源核对。见[第 7 节](hf-iii-h2-v1.md#7-双向流式转发)。
+- **HF 消息层与缓存。** [HTTP/2](hf-h2.md) 和 [HTTP/3](hf-h3.md) 各自核对字段、数据帧与正常消息边界。[HTTP/1.1 逐跳切换](hf-iii-h2-v1.md#10-一次完整切换与双向中继)给出 CONNECT 和 Upgrade 的代理联合见证。[缓存更新](hf-cache-range.md)覆盖片段与失效。
+- **HF 版本转换。** [请求目标、字段和消息内容](hf-translation.md)连接三个版本的消息约束。另见[直接 CONNECT](hf-iii-h2-v1.md#103-不经过上游-http-的-connect)和[缓存年龄](hf-cache-age.md)。
+- **HF 字段压缩、连接与缓存。** [HPACK](hf-hpack.md) 和 [QPACK](hf-qpack.md) 处理字段块。另见 HTTP/2 的[流状态](hf-h2-state.md)与[帧约束](hf-h2-envelope.md)、[缓存再验证](hf-cache-validate.md)。
+- **HF 通用合规。** [发送与接收、扩展登记和勘误](hf-conformance.md)连接到 [HTTP/1.1](hf-h1-coverage.md)、[HTTP/3 会话](hf-h3-session.md)与[缓存策略](hf-cache-policy.md)。
+- **HF 消息语义。** 对照[字段](hf-field-policy.md)、[请求](hf-request-policy.md)、[响应](hf-response-policy.md)、[跨协议响应顺序](hf-translation.md#多路响应回到同一-http11-连接)与[HTTP/3 转换](hf-h3-transition.md)。
+- **HTTP/1.1 接收入口。** [方法无关的定界和连续输入](hf-ingress.md)限定早期 CONNECT 证明的适用范围。另见 [HTTP/1.1 封装](hf-h1-detail.md)与 [HTTP/2 从前言到响应的见证](hf-h2-detail.md)。
+- **HF 来源核对。** [七份 RFC 的位置索引和勘误](hf-trace.md)核对 1305 个关键词位置、742 个章节入口与 36 条勘误的声明。索引不能替代逐项语义审查及独立实现验证。
+- **HTTP/1.1 消息起点与协议切换。** `HFPositions.every_request` 和 `HFPositions.every_response` 从运行证据定位转发消息。`HFCut.client_boundary` 在保留无主输入等条件下给出客户端的切换位置。`HFTunnelLink.through` 把逐跳切换边界与隧道盲转发相接。见[第 8 节](hf-iii-h2-v1.md#8-消息定位与切换)。
+- **HF 最终角色入口。** [入口清单](hf-role-entry.md)对客户端、服务器、代理和网关分别说明合规判定要组合哪些规约、哪些定义只供局部证明、哪些参数由实现选择、哪些条件由外部提供。补写接口的[定向独立复核](hf-final-review.md)以定理连接到原有角色关系。
+- **HTTP/2 负窗口的默认判定。** `HFH2DebtHistory.sender_complies` 在交错的 SETTINGS、WINDOW_UPDATE 与 DATA 上按 RFC 9113 §6.9.2 的严格读法判断发送方。从未负债的零窗口允许空的终结 DATA，负债后恰好回到零仍然禁止，恢复为正后重新允许。宽松读法由 `HFH2FlowHistory.history` 保留。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -445,29 +533,250 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 
 - HS353（客户端一半的结构）、HS359、HS360：客户端已读过的字节切成「读出的响应 ＋ 丢弃段」的序列（`HSAlign.client_read_trace`），`Should` 客户端的丢弃段都空白（`client_read_trace_should`）；每段的种类、归档段的序号与记录都记了下来（`CSeg`、`CTrace`、`client_ctrace`），区间未记；原守卫（非空白）可以去掉，因为桥接只用到非空而非空免费（`mayrefuse_nonempty`、`step_request_ne`，非空与非空白不等价）；守卫「读侧仍开」只在状态码 400 上需要（`any_refusal_method`、`Seen400Step`），HS332 与 HS341 的结论原样成立（`path_strict_400`、`dom_keep_400_strict`）。边界对齐与 `DomKeep`／`DomShould` 的判定仍 OPEN。
 - IV191–IV200（IV-VI-B）：一个请求在两份实现语义中的生命周期。nginx 接受时，已收到的字节恰好是头部段、正文与后续字节依次相接（`NgxLife.accept_parts`）；HAProxy 收到的字节或已被请求的某个阶段用掉，或原样留着，改写的范围由等待与撤销的历史给出（`HapLife.owned_history`、`HapLife.past_content`）。解析完成、交给处理程序、读完与返回是不同的步骤，各有见证。以“请求读取完成”为提交时，连接上首个被接受的请求在 HS 中是一次提交，区间就是客户端写出的请求（`LifeHS.ngx_client`；`LifeHS.hap_client` 以头部读法为前提，见 IV-VII-A）；这不涉及应用的处理，也不推广到多个请求。放弃字节、响应与关闭在两份语义中都没有事件，无法观察；没有提交的字节不能当作被放弃
+
+- HS353a、HS354a、HS355a–b、HS356–HS358：同一字节起点的两次读取给出同一个头部（`HSPlace.head_same_start`，不需读到末尾、不需同一 profile、不需方法共识）；写成两侧偏移量后的归属与 close 保持（`place_head`、`GotAtOffset`、`got_at_offset_head`、`got_at_offset_close`、`got_at_offset_stops`）；归纳的客户端一侧只需要连接自身记录那些序号上的框架一致（`HSMinv.client_step_idle`、`MixRun`、`mixrun_strict`），服务器一侧仍需全局条件但只用在被答复的那个序号（`ServerNeeds`、`mix_client_but`）。偏移量相等本身、服务器那一步的逐序号化、`DomKeep`／`DomShould` 的判定仍 OPEN。
 - IV201–IV210（IV-VI-C）：同一连接上的两个请求，有条件。如果实现复用连接时，后一个状态是全新的请求加上前一个请求剩下的字节（`NgxReuse.Reuse`、`HapReuse.HReuse`，**没有对真实程序证明**），并且客户端按请求划分逻辑写入、两个请求都被接受，那么两个请求都保持客户端写出的内容与消费位置，两个解析完成事件分别对应两次不同的逻辑写入，`ProcOrigin` 成立且不是空真（`ConnHS.ngx_two`、`ConnHS.hap_two`）。有两个请求的具体运行。响应、次序与应用的处理没有陈述
 - IV211–IV220（IV-VI-D1）：nginx 的后续请求从缓冲区中间开始时，每一步都对应从开头开始的单请求运行，结束时显示的请求相同（`NgxEntry.entry_refines`、`NgxEntry.shows_same`）。此前这只有人工审查。复用条件因此去掉两项要求，两个请求的定理在较弱的条件下成立（`ConnHS.ngx_two_in`）。nginx 复用时到达这个状态**仍然没有证明**
+### HS-IV-Q 第六批（HS364、HS366，按 F165–F169 修订）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTimeout.jpathg_keep` | 把路径条件作为参数，从 `HSClose.JPathG` 读出服务器那一侧的 `HFLimits.KeepPath` | 无 |
+| `HSTimeout.dom_keep_408_terminal` | **HS364**：`HSFixed.DomKeep` 上日志里的 408 是**日志的**最后一条，连接 `Halted` 且待关 | 域自带的 `HFLimits.CloseOn408`（按 HS-F143 是策略而非现行 RFC 的 SHOULD 合规要求） |
+| `HSTimeout.dom_keep_408_log_closed` | 停下来的服务器不再追加请求日志。**不**蕴涵不再产生响应、不再写出字节或客户端不再归档：`W_answer`、`W_write` 仍可用（HS-F166） | 同上 |
+| `HSTimeout.keep400_noidlehead_strict_or_timeout`、`should400_noidlehead_strict_or_timeout` | 在 `HSAlign.DomKeep400` 与 `NoIdleHead` 之下，要么 `HFMulti.Framings` 与 `StrictAttrib`（`live` 时并 `SimAttrib`／`SimExact`）成立，要么 `Terminal408`。**不是**关于 `DomKeep`／`DomShould` 本身的判定（HS-F165） | `DomKeep400`（即 `DomKeep` 加 `Seen400Step`）与 `NoIdleHead` |
+| `HSTimeout.keep400_cases` | **HS366**：`idle_head_b` 可判定，于是 `DomKeep400` 上得到三分**覆盖**——归属成立、`Terminal408`、`IdleHead`；三支**未证互斥**（HS-F171） | `DomKeep400`；读侧结束后的 400 由 `Seen400Step` 排除，在 `DomKeep` 上仍是一类 |
+| `HSTimeout.ServerNeedsPre`、`server_needs_pre_of_framings`、`ServerStepLocal`、`LocRun`、`locrun_minvc`、`locrun_strict` | **HS-F167**：局部化要取答复转换前的序号；弱化本身作为假设 `ServerStepLocal`（HS 不改 HF 文件），在它之下客户端步骤只要 `IdleFramings`、服务器步骤只要 `ServerNeedsPre` 就保持不变量与严格归属 | 假设 `ServerStepLocal`；客户端 `Should`。局部化仍要求答复序号一致，故不闭合目标 |
+| `HSTimeout.aheadi_wrote`、`aheadc_wrote` | **HS-F168**：`HSIdle.AheadC` 内部要求剩余响应组能按客户端请求的方法合法写出，所以签名上去掉 `Framings` 不等于不变量去掉方法分帧一致 | 无 |
+| `HSTimeout.idle_head_breaks_framings` | **HS-F169**：`Idled m` 落在客户端发 HEAD 的序号上且 `m` 不是 HEAD 时，`HSMinv.IdleFramings` 失败 | 无 |
 - IV221–IV230（IV-VI-D2）：nginx 新请求的初始化由 C 源码证明。`ngx_http_create_request`（从 1.31.10 逐字切出，结构体与位域完整）的每次返回，要么是 `NULL`，要么是一个头部字段、消息长度、传输编码、连接选项、`r->keepalive` 与解析状态都是初值的请求（`CreateRun.create_request_init`）。前提是全局环境（`InitRun.Unit`）、一个只谈区域与清零、不提字段的分配合同、连接与日志的区域条件（`CreateRun.Entry`），以及固定的配置与 ABI；有具体分配器与具体执行说明结论不是空真（`InitWit.init_run_exact`）。初始字段因此有了独立的 C 级依据；同一次执行返回的内存怎样成为解析入口的状态还没有证明，`ConnHS.ngx_two_init` 仍以 `IR_model` 与 `TwoInit` 为前提。剩余字节的交接见 IV-VI-D3；决定保持连接的路径**仍然没有证明**
+### HS-IV-R 第一批（HS369–HS371）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSNeed.idle_head_minvc` | 空转-HEAD 状态上 `HSIdle.MInvC` 成立（四项按定义算出） | 无 |
+| `HSNeed.need_not_framings` | **HS369**：存在 `HSFixed.DomShould` 的运行，其上 `~ Framings`、`~ HeadKnown`，而 `MInvC`、`GotInv`、`StrictAttrib` 成立；分帧条件对两者都不必要 | 无（见证） |
+| `HSNeed.strict_needs_only_gotinv`、`minvc_gotinv` | **HS370**：`StrictAttrib` 只需 `HFMulti.GotInv`，`MInvC` 其余三项是步骤要的 | 联合运行 |
+| `HSNeed.GotInvKept`、`gotinv_kept_of_minvc` | 若能证「运行上 `GotInv` 蕴涵 `MInvC`」，客户端那一步就只需保持 `GotInv`；该前提**未判定** | 客户端 `Should`，`HSMinv.IdleFramings` |
+| `HSNeed.gotinv_server_same`、`gotinv_server_quiet`、`gotinv_client_same` | **HS371**：不改组、不改已归档记录与序号的步骤保持 `GotInv`，于是只剩归档步骤与答复步骤要操心 | 无 |
 - IV231–IV240（IV-VI-D3）：nginx 跨请求的缓冲区交接由 C 源码证明。对完整函数 `ngx_http_set_keepalive`（从 1.31.10 逐字切出），如果调用时缓冲区还有没消费的字节，在外部函数满足指定内存保持合同的条件下，每次返回的调用要么经过 `ngx_http_close_connection`，要么 `ngx_http_process_request_line(rev)` 首先读到的就是这些字节，新请求的字段都是初值（`Handoff.keep_handoff`）。普通缓冲区与大缓冲区两条路径都覆盖，各有一次具体执行（`HandWit.hand_paths`）。三个外部函数只以“写哪些位置”的合同出现。两个请求的定理因此改为引用这个合同（`ConnHS.ngx_two_hand`）。第一个请求的剩余字节已在该缓冲区里由 IV-VI-D4 部分给出；连接选择复用、事件循环的交付仍是前提，IV-O204-1 **没有闭合**
 - SC01–SC07（SC-I）：TD-Σ 的 `SD_pair` 与 SD 1.0 互不蕴含及其共同充分核心；四项 TD-L2 主张在 SD 1.0 上的实例结论（L2-1 双向，L2-2 截断对照，L2-3 两跳对照，L2-4 两种后端）与安全侧的族结论；RFC 接收方剩余字节的后缀性质；局部执行到 HS 冻结协议执行的覆盖构造、`hs_proto_no` 的迁移、违例观察的不可覆盖性与写方或读方归因；`kw` 与 L2-3 客户端请求是 `SpecSends`。全部不含公理。
+### HS-IV-R 第二批（HS372–HS374）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTail.GotAt`、`GotInvBut`、`gotinv_at`、`gotinv_but`、`gotinv_tail`、`gotinv_of_but`、`gotinv_split_roundtrip` | **HS372**：`GotInv` 按一个序号拆成「该序号的条款」与「其余序号的合取」，并能合回 | 无（重写，不是减弱） |
+| `HSTail.gotinv_of_but_quiet`、`gotinv_tail_free` | **HS373**：序号 `n` 上没有归档记录且 `c_owner k <= n` 时，`GotInv` 由前缀给出，对该序号的组、分帧、方法无任何要求 | 两项都不能省 |
+| `HSTail.idle_head_gotinv_split`、`idle_head_but` | **HS374**：空转-HEAD 状态对每个 `n` 都有 `GotInvBut n`，那里的 `GotInv` 不依赖任何响应组 | 无 |
 - IV241–IV250（IV-VI-D4）：从请求正文结束到保持连接，剩余字节的连续性由 C 源码证明，覆盖两类强度不同的路径。没有正文，或 `Content-Length` 正文已全部在缓冲区中并由 `ngx_http_discard_request_body` 跳过时，`ngx_http_set_keepalive` 看到的字节恰好是头部与正文之后的字节，消费位置由该函数的执行推出（`BodyEnd.body_handoff`）；正文读入独立缓冲区时，以正文读取器已正确给出剩余字节为前提，`ngx_http_copy_pipelined_header` 把多读的字节完整地接回，包括更换缓冲区的两条路径（`BodyEnd.copy_handoff`）。正文为 `abc` 的一次执行与三条复制路径的执行说明前提可以成立（`BodyWit.kept_run`、`BodyWit.copied_runs`）。两个请求的定理因此在这两类路径上不再以 `Left` 为前提（`ConnHS.ngx_two_body`），换成头部解析器或正文读取器出口与 C 内存的对应条件。分块正文的过滤器、正文结束到保持连接之间相关内存保持不变（`BodyEnd.Held`）仍是前提，IV-O204-1 **没有闭合**
 - SC11–SC19（SC-II）：#605 读方流与 π 读方终点的条数相等；SD 1.0 的计数界（读方报文多于写方报文即违例）及 `Excess` 到 SD 1.0 违例；视图紧致时 `SD_pair` 推出 SD 1.0，`be_spec` 与 `be_xspec` 在 `qw_ok_ctl` 上紧致；MPAIR、MDEV 可构造子域上 SD 1.0 不推出 `SD_pair`；关闭感知观察对不关闭读方与 π 相同、在关闭型读方上消去 SC-I 的反例；共同必要性质 `NoExcess`。全部不含公理。
+### HS-IV-R 第三批（优先问题的判定）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSStrong.head_desync_mid` | 到 HEAD 失步中间状态 `(dk5, ds4)` 的联合运行（原先只存在于 `HSIdle.head_desync_run` 内部） | 无 |
+| `HSStrong.desync_sentas`、`desync_gotinv`、`desync_strict` | 该状态上客户端手上的记录正是服务器决定的那条，`HFMulti.GotInv` 与 `HSParse.StrictAttrib` 成立 | 无 |
+| `HSStrong.desync_not_minvc` | 同一状态上 `HSIdle.MInvC` **不成立**：客户端在前沿上，`AheadC` 的前沿支要求前方文本为空，而实际是 414 的正文；交叉支由 `crossing_no_read` 关掉 | 无 |
+| `HSStrong.strict_without_minvc` | **存在**满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行 | 无 |
+| `HSStrong.gotinv_not_minvc` | 「运行上 `GotInv` 蕴涵 `MInvC`」为**假**，即 `HSNeed.GotInvKept` 的前提被否定 | 无 |
 - IV251–IV260（IV-VI-D5）：nginx 的解析器出口与下一请求的解析入口接上了前三轮的 C 证明，限于普通缓冲区与已完整到达的定长正文。请求行循环的合同在任意缓冲区起点都给出调用者语义的运行与内存对应（`SemEntry.line_exit_at`），一直到头部的空行（`SemEntry.entry_to_exit`）；`ngx_http_set_keepalive` 返回后整个缓冲区不变（`NextBuf.keep_buffer`），因此下一请求的循环不变式在前一个请求结束处成立（`Verif_process_line_new.line_inv_next`）。两个请求的定理不再以 `NgxBody.InPlace` 为前提（`ConnHS.ngx_two_exit`）：正文之后的字节由推导得到，并且存在一条不再读取就完成正文的运行；没有证明所有运行都不再读取。空行到正文入口之间的 `ngx_http_process_request_header` 由 `NgxExit.prh_exit` 接上。有一个起点为 26、正文为 `abc` 的组合见证（`ExitWit.joined`）。两个 C 单元与调用者语义看到同一块内存、`content_length_n` 等于解析出的长度、`BodyEnd.Held` 与控制路径仍是前提，IV-O204-1 **没有闭合**
 - SC21–SC29（SC-III）：π 上 SD 1.0 的终点刻画及其正反形式等价；来源分配族与 `NoExcess` 的等价；数量、边界、内容八种组合的归类；`Exact` 与 SD 1.0 的关系；合规 MDEV 上逆向蕴含不成立（系统级）与 `SD_pair` 的等价刻画；SD 1.0 推出 `SD_pair` 的条件；关闭感知观察的单侧保守性；`spec_view_mr` 与 `be_spec`、`ngx_mr` 与 `be_ngx` 的一般对应（HO-2、HO-4）；任意读方上的计数界及 MH2、MBRW、MTIME、MSD 的实例；`RequestIntegrity` 在 PAIR 上的分解、它推出的单射来源与计数界，以及 MH2 实例。全部不含公理。
+### HS-IV-R 第四批（HS375–HS377）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSDrift.client_step_idle_nodrift` | **HS375**：客户端那一步在**不漂移**与 `HSMinv.IdleFramings` 之下保持 `HSIdle.MInvC`（原 `HSIdle.client_step_nodrift` 不动） | 不漂移；`IdleFramings` |
+| `HSDrift.MixRunD`、`mixrund_minvc`、`mixrund_strict` | **HS376**：客户端只要不漂移与 `IdleFramings`、服务器仍取完整 `Framings` 的运行，**无条件**保持不变量并给出严格归属 | 无（不再要求客户端 `Should`） |
+| `HSDrift.mixrun_mixrund` | 有级别的运行是 `MixRunD` 的实例，去掉级别不丢运行 | `obeys (c_lv c) Should` |
+| `HSDrift.LocRunD`、`locrund_minvc`、`locrund_strict` | **HS377**：服务器那一侧换成 `HSTimeout.ServerNeedsPre` 后，在 `ServerStepLocal` 假设之下不变量既不要级别也不要全局分帧条件 | 假设 `ServerStepLocal`；仍要求读到与答复的那些序号一致 |
 - IV261–IV270（IV-VI-D6）：nginx 同一连接上两个请求的主定理（`NgxTwoHS.ngx_two_requests`）。对调用者语义中每一个给定的执行，如果它与 C 记录相符、被调函数满足合同，两个请求在 `Corresponds` 的观察范围内与客户端写出的相同，结束位置一致，HS 中的两次提交各自恰好覆盖一次写出。第一个请求可以从任意偏移开始，正文须已全部在缓冲区中；第二个请求可以继续读取。第一段运行在正文入口后没有再读入字节时，两段输入首尾相接，HS 从第一个请求连续走到第二个（`NgxTwoHS.ngx_two_requests_continuous`）。有两个完整请求都被接受的见证（`TwoWit.two_accepted`）。这**不是**关于任意 C 执行的定理：C 代码到调用者语义仍是分段的存在性结论，对应条件是前提。剩余的可信前提冻结为四份清单，IV-O204-1 **没有闭合**
+### HS-IV-R 第五批（HS378–HS380）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSHeadTail.sentas_split` | `HFDuplex.SentAs` 等价于「头部四项一致」与「记录正文是响应正文的前缀」两半 | 无 |
+| `HSHeadTail.sentas_of_head`、`resp_body_nil` | **HS378**：记录正文为空时头部一致即给出 `SentAs`；不带正文的方法读出的记录确实无正文 | `tunnel = false`、`no_body = true` |
+| `HSHeadTail.head_octets_reason` | 共同起点给出版本、状态码、**原因短语**、字段语义四项一致（`HSRHead.head_octets_close` 缺原因短语） | 无 |
+| `HSHeadTail.sentas_of_start`、`gotat_single_head`、`gotinv_tail_head` | **HS379**：组内一条响应、客户端一条记录、从该响应起点读、方法不带正文 ⇒ `HSTail.GotAt`；接上分离即得完整 `HFMulti.GotInv` | 无分帧条件；要求读点就是该响应的起点 |
+| `HSHeadTail.head_no_body`、`head_not_tunnel`、`gotat_head_index` | HEAD 恒为不带正文的方法；`Response.tunnel` 的 101 那一支与方法无关，故 HEAD 序号上的条款只需排除 101 | `rsp_status r2 <> 101` |
 - IV271–IV280（IV-VI-E）：nginx 在一条连接上读取两个请求，对应到 HF 服务器的运行 `HFServerConn.SRun`（`NgxTwoHF.ngx_two_taken`）。对每个给定的连续双请求执行，如果第一个请求允许连接保持（`ReqPersists false q1`），HF 服务器有一条运行读入相同的字节，依次取走两个请求，每次剩余的字节与 nginx 相同；HF 状态由 nginx 状态、当前阶段与此前的消费记录算出，路径上每个状态都有对应。这个条件是充要的（`NgxTwoHF.ngx_two_taken_iff`）：先一行 `close`、后一行 `keep-alive` 时 nginx 模型接受两个请求，而 HF 的服务器一旦取走第一个就不能继续（`HFWit.dev_kept_open`）。这是实现模型与 HF 的差异，不能由此推出安全性质被违反。限于非代理、请求方向；响应、拒绝与关闭没有实现证据，IV-VI-D 冻结的可信前提仍然适用
+### HS-IV-R 第六批（HS381–HS385）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSJudge.srv_lim_not_ok`、`desync_not_free`、`desync_not_keep`、`desync_not_should`、`head_desync_outside` | **HS381**：414 见证的服务器配置不合规（引 `HSLimit.head_desync_excluded`），故其**任何**状态都不在三个冻结域里 | 无 |
+| `HSJudge.drifts_km1_km2`、`km1_km2_not_nodrift`、`two_causes` | **HS382**：漂移见证的限制是合规的，被挡住的是客户端第一步 | 无 |
+| `HSJudge.lax_head_known`、`lax_not_strict`、`lax_not_keep` | **HS382a**：该见证的**终态**被排除，对任意参数与任意路径——它满足体裁规则，而 `dom_keep_framings_strict` 会给出它所没有的严格归属 | 无 |
+| `HSJudge.rfc_desync_not_keep`、`rfc_desync_not_should` | **HS382b**：请求级 408 见证的终态被 `HFLimits.CloseOn408` 排除，对任意路径 | 无 |
+| `HSJudge.dom_keep_jrund`、`dom_keep_framings_strict`、`dom_should_framings_strict`、`keep_client_step`、`keep_client_stays` | **HS383**：`DomKeep` 的路径是从不漂移的运行；客户端等级已消除，无漂移由域提供 | `IdleFramings` 仍要 |
+| `HSJudge.keep400_disagree_408`、`keep_seen_disagree_408` | **HS384**：在 `HSAlign.DomKeep400` 上，与请求方法不符的拒绝记录必是 408 | 读侧结束后的 400 未覆盖 |
+| `HSJudge.keep_judgement` | **HS385**：三条排除与域内已证部分合成一条 | 不是判定 |
 - IV281–IV290（IV-VI-F）：HS 的请求方向安全性质转移到 nginx 的双请求执行。观察由 nginx 的接受位置与客户端的文本构造，不含 HF 或 HS 的结论；它等于一条合法 HF 连接运行 `JRun` 的观察，因此没有链式走私。没有剩余输入时客户端运行由定理给出（`NgxTwoSafe.ngx_two_safe_drained`）；nginx 已读入后续字节时，要求客户端运行覆盖全部到达的字节（`NgxTwoSafe.ngx_two_safe`）。给定写方的文本划分时，不经过 HF 也能得到没有走私，且不需要 `ReqPersists`（`NgxTwoSafe.ngx_two_safe_direct`）；因此存在不符合 HF 持久连接义务、但在指定写方边界下满足这条性质的执行（`SafeWit.dev_safe`）。只涉及客户端与 nginx 之间的一跳，不涉及代理与后端；IV-VI-D 冻结的可信前提仍然适用
+### HS-IV-S 第一批（HS389–HS391）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSKeepBut.gotat_fits` | **HS389**：`HSTail.GotAt` 蕴含组至少和该序号的记录一样长 | 无 |
+| `HSKeepBut.gotat_same`、`gotat_grow` | 组不变条款直接过；组变长仍对得上前缀，但客户端已做完的序号上组不许变长 | 无 |
+| `HSKeepBut.GroupsKeep`、`groups_keep_same`、`groups_keep_append` | **HS390**：一步服务器动作留下的组条件；组不变或末尾追加都满足它 | 无 |
+| `HSKeepBut.gotinvbut_server`、`gotinv_server` | 分离后的条款与完整 `HFMulti.GotInv` 都能带过这样一步 | 无分帧条件 |
+| `HSKeepBut.gotinvbut_file`、`gotinvbut_advance`、`gotinvbut_file_advance` | **HS391**：客户端归档一条、拥有者前进一格，或两者同时；其他序号的条款直接过去 | 归档序号与离开序号上的条款是**前提** |
+| `HSKeepBut.keepbut_obligations` | 两条保持性并排，并写明剩下的义务形状 | 不闭合豁免序号 |
 - IV291–IV310（IV-VII-A、IV-VII-B）：HAProxy 在一条连接上读取任意多个请求（`HapMany.hap_conn`）。对每个给定的连接执行，收到的字节恰好是客户端依次写出的各个请求，再加上缓冲区剩余；每个请求保存的内容与客户端的对应，HS 有一条执行，各次提交依次是客户端的各次写出。此前的两个前提都已换成更小的合同：头部读法在上层定理中是接口前提 `HeadReads`，在标签机侧是定理，以字段值函数与解析后检查的合同为条件（`HeadMain.mach_reads`），CONNECT 除外，有反例（`HeadCon.connect_differs`）；复用条件 `HReuse` 由 `h1s_destroy`、`h1_recv`、`h1s_new` 的函数模型推出（`HapReuse.reuse_derived`）。请求完成即已完整收到（`LifeHS.hap_whole`）。在模型中，HAProxy 只有在请求已读完时才继续读取；请求与各个响应也都允许保持连接，这一部分以连接模式的历史存在为条件（`HapMode.goes_on`；历史由 IV-VII-C 给出）。只涉及前端的请求方向；函数模型由阅读源码得到，没有新增 C 证明；转发与后端没有覆盖
+### HS-IV-S 第二批（HS392–HS394）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSStart.read_starts_at_group` | **HS392**：客户端在它拥有的序号上还没归档记录时，其输入与该组的octets从同一处开始（一串是另一串的前缀） | `MInvC`、`reads`、该序号有请求、`c_owner < vdone` |
+| `HSStart.start_sentas` | **HS393**：单条响应的组写出的octets拼出其头部，客户端输入以之开头时解析所得即为该响应 | 方法不带正文（`tunnel` 假、`no_body` 真） |
+| `HSStart.run_start_sentas` | 同上，前提为**绑定见证**（HS-F183）：该组的某一份写出字节已被客户端输入覆盖 | 不再全称量化所有编码；`JRun` 与 `MInvC` 不参与，已删去 |
+| `HSStart.run_start_gotat`、`run_start_gotat_advance` | **HS394**：归档后得到该序号上的 `HSTail.GotAt`；序号不变对应中间响应，最终响应归档时序号加一（HS-F178） | 同上 |
+| `HSStart.start_obligations` | 把剩下的二选一单列：收全，或只收到一部分 | 后者未闭合 |
 - IV311–IV330（IV-VII-C）：HAProxy 在一条连接上读取任意多个请求时，每个后面还有请求的请求都满足 RFC 9112 §9.3 的持久条件，这是结论而不是前提（`HapServer.kept_reqs_persist`）；HF 的服务器有一条运行恰好取走这些请求，每个请求之后的位置与剩余字节都和 HAProxy 的缓冲区相同（`HapServer.hap_server`、`HapServer.hap_conform`）。每次复用的连接模式历史由流的运行构造（`HapStream.tracked`）；标签机的 `close`、`keep-alive` 与版本标志等于参考标志，以字段值函数的合同为条件（`HeadMain.mach_flags`）。nginx 一侧相同的条件必须另加。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，请求侧保持连接判定与 HF 的代理持久条件有差异，实际复用尚未证明（`HapHFConn.old_client`）。连接模式的函数模型由阅读源码得到；不涉及响应内容、转发与后端
+### HS-IV-S 第三批（HS395–HS397）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSFiled.filed_once`、`filed_elsewhere` | **HS395**：归档前为空、归档一条则恰好一条；在别的序号归档则该序号数量不动 | 无 |
+| `HSFiled.groups_keep_quiet` | **HS396**：不再写出东西的服务器把组原样留着 | `s_said`、`s_pre` 不变 |
+| `HSFiled.groups_keep_answer` | 停下的服务器答复 `s_pre` 里的记录时最后一组变长，仍是 `HSKeepBut.GroupsKeep` | 客户端尚未走过该序号 |
+| `HSFiled.run_file_gotinv` | **HS397**：组只含一条响应、从自己起点读、方法不带正文、前缀条款已成立，则归档后完整 `HFMulti.GotInv` 成立 | 无分帧条件、无等级、无执行域；覆盖前提为绑定见证（HS-F183） |
+| `HSFiled.run_file_strict` | 同上再经 `HSIdle.gotinv_strict` 给出 `HSParse.StrictAttrib` | 同上 |
+| `HSFiled.owner_advance` | **HS-F178**：最终响应归档时拥有者序号加一；序号不变的那一步对应中间响应 | 只需 `KInv` 的队列不变量 |
+| `HSFiled.final_filing_reachable` | 两条实际可达运行里各有一次最终响应归档并推进序号 | 非空实例，机器计算 |
+| `HSFiled.run_file_advance_gotinv`、`run_file_advance_strict` | 推进那一步的条款与严格归属 | 同 `run_file_gotinv`，另用 `gotinvbut_file_advance` |
+| `HSFiled.run_file_strict_head` | 对 HEAD，方法那一侧的条件是白给的；两种步骤都覆盖 | 仅排除 `rsp_status = 101` |
 - IV331–IV350（IV-VII-D）：HS 的请求方向安全性质转移到 HAProxy 的一条连接，请求数任意有限。观察只由 HAProxy 收到的字节数与缓冲区长度构造，它等于一条合法 HF 连接运行的观察，因此没有链式走私，且每个完成的请求都已完整写出（`HapSafe.hap_safe`）。没有剩余输入，或剩余输入是后续请求的开头且没有越过 `close` 时，客户端运行由定理给出（`HapSafe.hap_safe_texts`）。给定写方划分时，不经过 HF 也得到同一结论，且不需要连接模式与连接标志的证据（`HapSafe.hap_safe_direct`）；存在不符合持久连接义务、但边界安全的模型执行（`HapSafeWit.mode_free`）。只涉及客户端与 HAProxy 之间的一跳；IV-VII-C 的可信前提仍然适用
+### HS-IV-S 第四批（HS398–HS400）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSCases.HeadDecides`、`decides_head` | **HS398**：判定条款的谓词；HEAD 在除 101 外的每个状态码上都满足它 | 无 |
+| `HSCases.refusal_no_body`、`refusal_no_tunnel`、`refusal_decides_iff` | 在拒绝上（状态码 ≥ 300 且非 304），满足该谓词**当且仅当**方法是 HEAD | 需排除 304 |
+| `HSCases.decides_304`、`decides_204` | 304 上任何方法都判定；204 上任何非 CONNECT 的方法都判定 | 无／`m` 非 CONNECT |
+| `HSCases.case_408`、`case_400`、`case_idle_head` | **HS399**：请求级 408 与读侧结束后的 400 都是「当且仅当 HEAD」；`Idled` 与 HEAD 重合那一类直接成立 | 无 |
+| `HSCases.run_file_strict_decides` | **HS400**：谓词成立时该序号上的条款在运行层闭合；归档与归档并推进两种步骤都覆盖（HS-F178） | 同 `HSFiled.run_file_strict` |
+| `HSCases.three_classes` | 三类的答案合成一条 | 不断言未判定两类的可达性 |
 - IV351–IV362（IV-VII-FINAL）：HAProxy 连接级结论的冻结，没有新增定理。核心引用为 `HapMany.hap_conn`、`HapServer.hap_conform`、`HapSafe.hap_safe` 与 `HapSafe.hap_safe_direct`；`HapServer.ConnM` 推出 `HapMany.Conn`，反方向为假（`HapSafeWit.mode_free`，是较弱的调用者模型的反例，不是真实 HAProxy 的行为）。给出 HAProxy 到 nginx 的组合所缺的最小语义：转发决定、后端写出与后端连接上的排列
+### HS-IV-S 第五批（HS401–HS402）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSInduct.gotinvbut_fresh`、`gotinvbut_same` | 起点处分离条款空成立；记录与拥有者都不动时转移 | 无 |
+| `HSInduct.ButRun`、`butrun_jrun`、`butrun_gotinvbut` | **HS401**：每一步都保住分离条款的运行，确为 `HFConn.JRun`，且处处带着 `HSTail.GotInvBut` | 步条件是假设，非由域推出 |
+| `HSInduct.butrun_gotinv`、`butrun_strict` | 配上豁免序号的条款即得完整 `HFMulti.GotInv` 与 `HSParse.StrictAttrib` | 豁免序号条款为前提 |
+| `HSInduct.butrun_strict_quiet` | 豁免序号上无归档且客户端未走过它时，归纳独自给出严格归属 | 无 |
+| `HSInduct.idle_head_decides`、`keep400_idle_head_strict` | **HS402**：`Idled` 落在 HEAD 序号那一类，头部决定整个条款；条款由 `HSFiled.run_file_strict` 在该序号的前提给出 | `rsp_status <> 101` |
+| `HSInduct.keep400_what_is_left`、`refusal_body_is_the_gap` | 剩下的唯一义务是答复带正文方法的拒绝的正文那一半 | 不断言其可达性 |
 - IV363–IV382（IV-VIII-A）：HAProxy 转发一个请求的两个环节，转发决定 D 与写出 W，是读源码得到的函数模型。对它们证明：输出由严格 RFC 语法读成恰好一个请求，满足 `ser_ok`，方法、目标、正文与保留字段的值和次序同客户端请求相同（`HapForward.forward`）；任何部分输出都是完整输出的前缀（`HapOutput.written_prefix`）。输出写成 `名称: 值`，不在 `H1Ser.ser` 的像里（`HapOutput.w_not_ser`）
+### HS-IV-S 第六批（HS403–HS405）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSBody.AlignedAt`、`WroteFor`、`StartsAt`、`starts_at_split`、`wrote_for_is_method_relative` | **HS403**：前提拆成字节起点一致与**按客户端请求方法合法写出**两半（HS-F179） | 后一半是方法相关的分帧条件，未消掉 |
+| `HSBody.minvc_starts_at` | `HSIdle.MInvC` 给出 `StartsAt` | 就是 HS392 的结论 |
+| `HSBody.wrote_front` | 一组的第一条响应与它的字节：要么是完整响应，要么这一组随连接结束 | 无 |
+| `HSBody.starts_at_sentas` | 对齐之后客户端读到的就是这一组第一条响应：头部语义一致、客户端正文是服务器决定正文的**前缀**（HS-F180） | 漏掉「随连接结束写出且客户端越过结束点」一支 |
+| `HSBody.starts_at_sentas_open`、`starts_at_sentas_prefix`、`starts_at_body` | 该组不随连接结束、或客户端只读进前缀时无漏；正文那一半单独摘出 | 无方法条件、无状态码条件 |
+| `HSBody.refusal_body_closed` | **HS404**：带正文方法的拒绝上头部定不下正文，而条款照样成立 | `dd = false` |
+| `HSBody.starts_at_gotat`、`minvc_gotat` | 分离归纳那一步的 `HSTail.GotAt` 由对齐前提单独给出，取代 `HSStart.run_start_gotat` | 取代的是方法条件，换成该组写出方式的条件 |
+| `HSBody.body_obligation_discharged`、`alignment_is_what_is_left` | **HS405**：第一项义务在这一形式下已兑现；每一环只机证了「要供给什么」，`GotAt → ButRun` 不单独成立（HS-F181） | 第二项义务未动；无域供给任一环 |
 - IV383–IV394（IV-VIII-B1）：nginx 的双请求读取与直接边界安全推广到任意两个合法的请求文本（`NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct`），原来关于 `ser q` 的定理成为特例。由此 HAProxy 函数模型写出的字节可以原样作为 nginx 的输入（`HapNgx.hap_ngx_two`），前提是后端连接上的字节按这个次序排列
+### HS-IV-T 第一批（HS412–HS414）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSGroups.sstep_said_pre` | **HS412**：十个服务器构造子对 `s_said`、`s_pre` 只有三种形状 | 无 |
+| `HSGroups.vgroups_grow_at` | 步前指到一个组的序号步后仍指到它，至多多出几条响应 | **无前提** |
+| `HSGroups.sstep_groups_keep` | **HS413**：可达状态上任何一步都给出 `HSKeepBut.GroupsKeep` | 以 `c_owner k <= vdone s` 为前提 |
+| `HSGroups.minvc_groups_keep`、`minv_groups_keep` | 带 `HSIdle.MInvC` 或 `HFMulti.MInv` 时该义务无条件 | 前提取自不变量第三项 |
+| `HSGroups.jstep_server_groups_keep` | 联合层：不动客户端的 `JStep` 保住组 | 同上 |
+| `HSGroups.butrun_server_step`、`butrun_server_step_minvc` | **HS414**：`BR_server` 的义务是**在该前提下**关于这一步的定理 | 同上 |
+| `HSGroups.owner_bound_not_free` | 该前提不是 `HFConn.JRun` 的推论：HEAD 失步运行里 `vdone ds4 = 1 < 2 = c_owner dk6` | 该见证的服务器配置在冻结域外（HS-F172） |
+| `HSGroups.server_step_under_bound` | 两种形态并排：给定界时成立，给定 `MInvC` 时成立 | — |
+| `HSGroups.server_obligation_settled` | 客户端走过的序号上那个组在这一步后一字不差 | 同上 |
 - IV395–IV412（IV-VIII-B2）：HAProxy 一条后端连接的函数模型（附着、写入缓冲区、发送、出错、分离、复用）。对任意有限运行与任意多个请求证明：内核接受的字节是若干完整请求首尾相接，再加至多一个真前缀，每个完整请求合法并对应一个客户端请求（`HapBackConn.hap_sent`）。连接复用的条件取自源码，不是假设
+### HS-IV-T 第二批（HS406–HS417）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSClient.jrun_queue` | 等待队列是发送记录的后缀 | 只要 `HFConn.JRun` |
+| `HSClient.jrun_final_step` | **HS406**：真实最终读取的那一步存在，归档在拥有者序号下且序号推进一位 | 只要 `JRun` 与该读取 |
+| `HSClient.final_filing_step` | 评审点名的见证，运行、相邻 `JStep` 与两条等式并列 | 无（具体见证） |
+| `HSClient.same_start_aligned` | **HS407**：消费起点相同蕴涵前缀可比 | 客户端读到的是服务器写出的前缀 |
+| `HSClient.wrote_tail_nil` | 首响应不是中间响应时，这次写出只有这一条 | 无 |
+| `HSClient.starts_at_gotat_advance` | **HS408–HS411**：序号推进那一支的 `HSTail.GotAt` | `HSBody.StartsAt` 与记录非中间响应 |
+| `HSClient.kstep_got_owner` | **HS415**：客户端每一步对归档与序号只有四种形状 | 队列事实（由运行给出） |
+| `HSClient.butrun_client_step` | **HS416**：客户端一步延长 `HSInduct.ButRun` | 仅拥有者序号处的条款 |
+| `HSClient.butrun_step` | **HS417**：任一侧的一步都延长分离归纳 | 按类型分配：服务器守卫与真正归档时的条款 |
+| `HSClient.butrun_step_bound` | 同上的统一形式 | 拥有者界与该条款 |
+| `HSClient.quiet_from_fresh` | 从 `jfresh` 的静默步无需任何条款 | 无 |
+| `HSClient.step_obligations_named` | 两项逐步**充分**条件（必要性未证） | 同上 |
 - IV413–IV442（IV-VIII-C）：一条客户端连接上的两个请求经过 HAProxy 的函数模型后，由 nginx 在同一条连接上接受，三组结论分别成立：方法、目标、版本、正文与双方保留的字段对应（`HapToNgx.content`）；边界恰好是 HAProxy 实际写出的文本长度（`HapToNgx.boundaries`）；每个接受的请求追溯到唯一的客户端请求序号，不重复，次序保持（`HapToNgx.origins`），两个内容相同的请求也能区分（`HapToNgxWit.post_twice`）。两个请求完整到达由 nginx 的接受推出，不是前提（`HapToNgx.covers`）。流从客户端连接到后端连接的调度规则仍是前提
+### HS-IV-T 第三批（HS-F187、HS-F188）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSLocal.sstep_said_grow` | 一步只往 `s_said` 后面追加 | 无 |
+| `HSLocal.vgroups_keep_said` | `s_said` 以内的索引步前步后指到同一个组 | 无 |
+| `HSLocal.groups_keep_pre_nil` | **F187a**：没有提前开始的组时义务成立 | 无界、无 `SRun` |
+| `HSLocal.sstep_said_pre_final` | 提前组已完成时转换只有两种形状 | 无 |
+| `HSLocal.groups_keep_pre_final` | **F187b**：提前组已完成时义务成立 | 无界、无 `SRun` |
+| `HSLocal.groups_keep_owner_said` | 客户端没越过 `s_said` 时义务成立 | 仅该界 |
+| `HSLocal.sstep_groups_keep_local` | **F187**：界只在 `s_pre` 非空且未完成时被用到 | 无 `SRun` |
+| `HSLocal.sstep_groups_keep_sharp` | 同上，界写成 `vdone` 的形态 | `SRun` |
+| `HSLocal.jstep_groups_keep_local` | 联合层形态 | **不要 `JRun`** |
+| `HSLocal.butrun_step_local` | HS417 的局部化版本 | 局部界与序号处的条款 |
+| `HSLocal.owner_bound_failure_is_not_keep_failure` | **F188**：反例状态上任何服务器转换仍保持归属 | 无 |
+| `HSLocal.keep_failure_needs_unfinished_early` | 要出问题必须有未完成提前组且客户端已越过 | 无 |
 - IV443–IV456（IV-IX-A）：HAProxy 与 nginx 之间的连接也是一条 HF 连接运行。HF 客户端写出的恰好是内核从 HAProxy 接受的字节，HF 服务器从 HAProxy 的实际文本中取走两个请求，每次停在 nginx 停下的位置（`HapToNgxHF.second_hop_run`）。所需的持久条件不是前提：后端连接被复用时，前面的每个请求都允许连接保持，由复用条件与 `Connection` 的重写推出，请求数任意（`HapKeep.reused_persists`）。第一跳与第二跳的 HF 运行并列成立，取走的请求内容与来源对应（`HapToNgxHF.both_hops_run`）。为此 nginx 到 HF 的定理推广到任意合法文本（`NgxTextHF.ngx_texts_taken`）。这不是完整的 HF 代理运行，不涉及响应
+### HS-O52 接入
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSFramed.server_step_local` | `HSTimeout.ServerStepLocal` 成立 | 无（HF 的 `server_step_at`） |
+| `HSFramed.locrun_minvc_now` | `LocRun` 上不变量成立 | `obeys (c_lv c) Should` |
+| `HSFramed.locrun_strict_now` | `LocRun` 上严格归属 | 同上 |
+| `HSFramed.locrund_minvc_now` | `LocRunD` 上不变量成立 | 无 |
+| `HSFramed.strict_without_interface` | 不漂移的客户端步加答复序号处分帧一致，给出严格归属 | 无外部接口假设 |
 - IV457–IV486（IV-IX-B）：HAProxy 的函数模型与 HF 对代理转发请求的 18 项义务（`HFProxy.FwdReq`）逐项核对。十项对任何配置都成立（`HapRules.rules_kept`、`HapRules.rule_length`），三项给出条件，四项有已证明的差异：不加 `Via`、不更新 `Max-Forwards`、保留 `Connection` 点名的字段、`Host` 被点名时仍保留。请求的 `Via` 中没有该代理时，任何配置都不满足 `FwdReq`（`HapRules.never_forwarded`）；对满足 `HapRules.Simple` 的请求与代理配置，在输出记录中补充该代理的 `Via` 成员后，`FwdReq` 的全部义务成立（`HapRules.only_via`），这是对请求记录的结论，不是另一条运行。结论适用于第二跳 HF 运行取走的两个请求（`HapToNgxRules.hop_sent`）。边界安全不以这些义务为前提，也推不出完整的 `FwdReq`；没有逐项证明独立性。这些差异以 HF 的形式化为参照，不是对真实部署或 RFC 不符合的结论
+### HS418–HS420（Idled–HEAD 分支）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdleHead.head_read_gotat` | **HS418**：HEAD 序号处的条款由头部给出 | `HeadReadAt` |
+| `HSIdleHead.butrun_head_file` | **HS419**：该序号上归档的一步延长分离归纳 | 无方法相关写出条件 |
+| `HSIdleHead.butrun_head_strict` | **HS420**：豁免序号为 HEAD 序号时整条运行严格归属 | `HeadReadAt` |
+| `HSIdleHead.idle_head_run_strict` | 两种情况合起来覆盖该分支 | `HeadReadAt` 或该序号空且未越过 |
+| `HSIdleHead.idle_head_obligation_named` | 剩余义务就是 `HeadGroupSingle` | — |
 - IV487–IV500（IV-IX-FINAL）：HAProxy 到 nginx 请求方向闭合。对同一组两个请求与同一条第二跳 HF 运行，内容、边界、来源、次序、持久条件与边界安全同时成立（`HapToNgxFinal.request_direction`）。同一条运行可以边界安全而两个请求都不满足 HF 的完整转发义务（`HapToNgxFinal.safe_not_forwarding`），所以逐跳验证消息边界不能替代对中间组件转发行为的验证；没有逐项证明每条义务与边界安全独立
+### HS421–HS430（空闲序号两侧）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdleAnswer.groups_keep_owner_said_at` | 序号界只在真的改动前沿那一组时才要 | 无 |
+| `HSIdleAnswer.butrun_step_local_guarded` | **HS421**：局部服务器条件 + #748 的守卫 | 按转换类型 |
+| `HSIdleAnswer.head_group_single_not_necessary` | **HS423**：无条件 `HeadGroupSingle` 为 NO（可达、严格归属、无任何响应组） | 无 |
+| `HSIdleAnswer.replied_idle_group` | **HS424–425**：已答复的空闲序号上那一组是单条、408、头部字节 | `SRun` |
+| `HSIdleAnswer.head_group_single_replied` | 同上，写成 `HeadGroupSingle` 的形态 | `SRun` |
+| `HSIdleAnswer.group_single_without_filing` | **HS-F199**：`HeadGroupSingle` 成立而客户端未归档的可达见证 | 无 |
+| `HSIdleAnswer.idle_record_408` | **HS426**：客户端在该序号的记录是 408（条件性，HS-F198） | `GotInv` |
+| `HSIdleAnswer.idle_record_single` | **HS427**：越过该序号时恰好一条 | `GotInv` |
+| `HSIdleAnswer.idle_index_strict` | **HS428**：该序号上严格归属的条款，来源是那条 408 | `GotInv` |
+| `HSIdleAnswer.filed_needs_group` | **HS429–430**：无响应组的序号上不可能有归档（单向蕴涵） | `GotInv` |
+| 冻结域上该序号的客户端记录必为 408 | **OPEN** | — |
+- IV501–IV530（IV-X-A）：HAProxy 函数模型的执行自身给出 SD-II 所需的转发记录。记录由附着步骤产生，不参考下游的读取；以 `FwdCorr` 为对应关系，`RHop2.FwdC` 的前三项对任意有限个请求成立，未发送、部分发送与未被读取的请求都在内（`HapFwdC.req_fwdc`）。转发记录与上游写方记录必须在同一处截取（`HapFwdC.cut_together`）。以相等或 HF 的 `FwdReq` 为对应关系时一般不成立。编号层面的关联仍依赖流的调度规则（IV-O390），响应方向没有涉及
+### HS431–HS435（空闲 HEAD 之后的运行）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdleFrozen.idle_head_not_idle_framings` | 空闲 HEAD 序号上 `HSMinv.IdleFramings` 失败 | `JRun` |
+| `HSIdleFrozen.kstep_sent_at` | 客户端步保留已发请求在原序号 | `KStep` |
+| `HSIdleFrozen.locrund_no_client_step_at_idle_head` | **HS431**：该状态上客户端步不满足 `LD_client` 末项 | `JRun` + 该步其余前提 |
+| `HSIdleFrozen.locrund_idle_head_frozen` | **HS432**：写成 `HSDrift.LocRunD` 的形态 | `LocRunD` |
+| `HSIdleFrozen.locrund_idle_head_is_frozen` | **HS433**：以 `HSTimeout.IdleHead` 为前提的形态 | `LocRunD` |
+| `HSIdleFrozen.idle_head_rules_out_locrund_route` | 该路线从该状态起不能继续覆盖这一分支（负面结果） | `JRun` |
+| `HSIdleFrozen.idle_head_gap_is_the_pre_group` | 条件性的情形二分，不是对冻结命题的归结（HS-F201） | `SRun` + `GotInv` |
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。
@@ -497,6 +806,11 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF-R3、HF-R4（HF-III-H1）：请求先读头部再读内容；提前响应与响应组的合并；客户端可读组 `vgroups` 上的联合不变量与字节区间；源服务器在连接运行上读内容这一步的 Expect 义务（回答绑定当前请求、按字节触发、三档时机、提前决定的外部契约）、不阻塞与角色差异；整条连接的合规运行与完成契约；上一次交换的结束状态与下一次的开始；读完即关闭、读完即切换时的区间保持；具体字节上的见证与反向回归。全部不含公理。
 
 - HS-O51 的审查：超限的外部契约与协议对象的必要条件；方法已确定时的定界；按日志序号的拒绝来源；条件集合中限制拒绝的定界与 HEAD 无正文；实际触发 414 的运行；请求级 408 关闭的可选策略；HS291 配置的回归。全部不含公理。
+
+- HF-III-H2 第 0 部分：代理转发长度条件回到 RFC 9110 §8.6；Connection 点名 Host 时的四段陈述与四种目标形式的区分；端角色、代理或网关、消息方向的区分与义务分派；Via 的两种强度。全部不含公理。
+- HF-III-H2 第 1 部分：双连接运行的两侧投影、跨请求序号的来源追溯和正文前转发 Expect 请求头的见证。
+- HF-III-H2 第 2 部分：双向正文前缀约束、流式响应来源与完整读取的衔接。具体运行覆盖提前写出、等待后续字节、完成转发和改变分块。
+- HF-III-H2 第 3 部分：多消息转发位置、已记录读取的游标、切换响应与新协议数据共同到达、两跳隧道来源和关闭后的字节稳定性。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

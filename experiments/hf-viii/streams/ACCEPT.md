@@ -1,0 +1,5 @@
+# Independent service review
+
+Preserve the SERVICE.md API. The current formal package is civil/status (369 modules). As before, use only one's own role sources, own notes, supplied interface documents and formal input. No RFC, evaluator implementation, other roles, web or HTTP library. Repair the service entry points and add self-tests in ROLE_service_selftest.py or ROLE_accept_selftest.py. Append review decisions and gaps to ROLE-service-notes.md. No commits.
+
+The application on any ordinary GET/HEAD path selects an existing untagged representation of its path (other than /file, /clock and /item). The trace and ordinary POST handlers echo without selecting or changing that GET representation. The client may wait after sending Expect request headers. The upstream does not require support for HTTP/1.0. Channel events faithfully preserve each emitted FIN and all response fields through message completion. Connection draining can overlap a fresh application request. There is no replacement connection within this API. For protocol errors retain the documented scope and error reporting contract.

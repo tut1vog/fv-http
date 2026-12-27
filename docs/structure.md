@@ -233,6 +233,42 @@
 | `theories/HFMulti.v` | HF121–HF124：两端的响应逐条关联 `conn_responses`，不变式 `MInv`（[`hf-iii-d-v1.md`](hf-iii-d-v1.md)） |
 | `theories/HFPipe.v` | HF125–HF128：并行处理 `MayProcess`，流水线节奏 `Pace`、`PStep`，重试 `RetryPlan` |
 | `theories/HFMultiEx.v` | HF121–HF128：具体字节上的回归用例与见证 `blind_head` |
+| `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
+| `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
+| `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
+| `theories/HFWebTarget.v` | HTTP/2、HTTP/3 请求路径与 authority，转换到 HTTP/1.1 的条件 |
+| `theories/HFGoaway.v` | HTTP/3 GOAWAY 双端位置、编号及单调性 |
+| `theories/HFProxyExpect.v`、`theories/HFProxyExpectEx.v` | [持久连接上代理的 Expect 义务与实际发送](hf-iii-h2-v1.md#9-持久连接上代理的-expect-义务) |
+| `theories/HFRenegotiate.v`、`theories/HFRenegotiateEx.v` | [逐跳协商与自有 Upgrade 字段](hf-iii-h2-v1.md#101-逐跳-upgrade) |
+| `theories/HFSwitchPath.v`、`theories/HFSwitchJoin.v`、`theories/HFSwitchJoinEx.v` | [两条空连接到 CONNECT 或 Upgrade](hf-iii-h2-v1.md#102-从两条空连接到原样中继) |
+| `theories/HFJoinedRelay.v`、`theories/HFJoinedRelayEx.v` | [保持切换来源的双向中继](hf-iii-h2-v1.md#102-从两条空连接到原样中继) |
+| `theories/HFH2*.v`、`docs/hf-h2.md` | [HTTP/2 帧、字段、消息、推送和隧道](hf-h2.md) |
+| `theories/HFH3*.v`、`docs/hf-h3.md` | [HTTP/3 字段、消息、帧序列和生命周期](hf-h3.md) |
+| `theories/HFCacheRange*.v`、`docs/hf-cache-range.md` | [缓存片段、更新与失效](hf-cache-range.md) |
+| `theories/HFDirectTunnel*.v` | [直接 CONNECT 到传输端点](hf-iii-h2-v1.md#103-不经过上游-http-的-connect) |
+| `theories/HFTranslate*.v`、`theories/HFLengthPolicy.v` | [跨协议目标、字段与内容](hf-translation.md) |
+| `theories/HFHpack*.v`、`theories/HFQpack*.v` | [HPACK](hf-hpack.md) 与 [QPACK](hf-qpack.md) |
+| `theories/HFH2State*.v`、`theories/HFH2Envelope*.v` | [HTTP/2 流状态](hf-h2-state.md)与[帧约束](hf-h2-envelope.md) |
+| `theories/HFCacheValidate*.v` | [缓存再验证](hf-cache-validate.md) |
+| `theories/HFConformance.v`、`theories/HFRegistry.v`、`theories/HFErrata.v` | [通用合规与勘误](hf-conformance.md) |
+| `theories/HFH1Coverage*.v`、`theories/HFH3Session*.v` | [HTTP/1.1](hf-h1-coverage.md)和[HTTP/3 会话](hf-h3-session.md) |
+| `theories/HFCachePolicy*.v` | [缓存策略](hf-cache-policy.md) |
+| `theories/HFFieldPolicy*.v`、`theories/HFRequestPolicy*.v`、`theories/HFResponsePolicy*.v` | [字段](hf-field-policy.md)、[请求](hf-request-policy.md)和[响应](hf-response-policy.md) |
+| `theories/HFH3Transition*.v` | [HTTP/3 转换](hf-h3-transition.md) |
+| `theories/HFIngress*.v`、`theories/HFH1Detail*.v` | [HTTP/1.1 请求入口](hf-ingress.md)与[封装和传输](hf-h1-detail.md) |
+| `theories/HFH2Detail*.v` | [HTTP/2 字节见证](hf-h2-detail.md) |
+| `theories/HFExtension.v`、`theories/HFPrivacy.v` | [扩展与部署约束](hf-conformance.md) |
+| `theories/HFCacheAge*.v`、`docs/hf-cache-age.md` | [缓存年龄与新鲜度](hf-cache-age.md) |
+| `theories/HFInterleave.v` | HTTP/1.1 中间节点两条持久连接的交错与来源追溯（[HF-III-H2](hf-iii-h2-v1.md)） |
+| `theories/HFInterleaveEx.v` | Expect 请求头先于正文转发的双连接见证 |
+| `theories/HFRelayFlow.v` | HF-R5 双向正文前缀、流式响应与实际读取的衔接（[HF-III-H2](hf-iii-h2-v1.md)） |
+| `theories/HFRelayFlowEx.v` | HF-R5 提前响应、按字节转发、改变分块及负例 |
+| `theories/HFPositions.v` | 请求、响应的线上起点与读取游标（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFPositionsEx.v` | 按位置检查的请求头见证和流水线第二条消息的位置（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFCut.v` | 客户端切换响应的消费边界（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFCutEx.v` | CONNECT 共同到达和 Upgrade 流的示例（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFTunnelLink.v` | 双连接向隧道交接与双向字节来源（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
+| `theories/HFTunnelLinkEx.v` | 两条建立后的 CONNECT 连接双向中继（[集成报告](hf-iii-h2-v1.md#8-消息定位与切换)） |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
@@ -566,6 +602,20 @@
 | `theories/SOResp.v` | SD-II-O 第二轮第二部分：组内单条响应 `Piece`、按单条响应的候选 `InstAttribR`、`attrib_r_v`；宽松客户端运行上组级成立而单条不成立（`lax_inst_v`、`lax_not_r`）；对照 `pipe_r`、`swap_not_r`；HF 定理 `inst_attrib_r`（不变式 `recs_p`，切分 `wrote_piece`）；加强候选 `InstAttribRV`（`rv_v`、`rv_r`、`inst_attrib_rv`、`body_agrees_rv`），组内序号 `recs_at`，对照 `dup_not_rv`、`eswap_not_rv`、`expect_rv`、`idle408_rv`，`last_read_final`、`rv_one_over_two` |
 | `theories/SONs.v` | SD-II-O 第三轮：`XInv` 在 `JRunK` 上成立（`jrunk_xinvn`，步骤引理 `client_xstepC`、`server_xstepC`）；带标签运行 `KTRun`、`recs_pK`、`inst_pieceK`；组来源 `group_src`；主要保证 `local_obligations_rv`：`KTRun ∧ BodyAgrees ∧ reads ⇒ InstAttribRV`，`jrunk_rv` 为存在性推论 |
 | `theories/SOFour.v` | SD-II-O-FINAL：不预设 `Keeps` 的带标签运行 `JTr`；`jtr_rv`（每步 `Keeps` 时的保证）、`rv_violation_keeps`、`rv_violation_drift`（RV 违反 ⇒ ¬¬ 存在漂移步骤） |
+| `theories/RCCore.v` | SD-II-RC-A：统一执行 `UTr`（`utr_jtr`、`utr_trun`、`utr_jrun`、`jrun_utr`）；安全观察 `alpha`；观察 `obs` 与观察层谓词 `ODCore`、`OViol`、`OJudged`；两组件策略 `polc`；条款 `CReq`、`CSem`、`CResp`；`DCore03`、`Viol03`、`Safe03`、`Gap03`；接口 `creq_iff`、`cresp_guarantee`、`cresp_violation_drift`、`reqviol_jr1e` |
+| `theories/RCWit.v` | SD-II-RC-A 见证：`rc_normal`（两个流水线 GET，`Safe03`）、`rc_violation`（HS274 的运行，只有 `CResp` 失败） |
+| `theories/RCReg.v` | SD-II-RC-A/B 判定回归（F126–F129）：目标未知与目标、字段违反；未完成组的记录；缺少或冲突的区间证据（`reg_conflict`） |
+| `theories/RCB.v` | SD-II-RC-B：历史单元在 DCore v0.3 观察上构成 `OViol`（`ph01_03`、`ph09_03`、`boundary_03`、`method_differs_03`、`content_differs_03`、`wire_field_differs_03`）；`RespScope` 内的组内与跨组排除 `ph40_03`、`cross_group_03`；正常对照 `steady_utr`、`steady_no_resp_viol`、`no_took_sem`；请求来源对照 `req_start_inside`、`req_two_in_one`、`req_aligned` |
+| `theories/QHist.v` | SD-II-Q-I：请求事件谓词在 DCore v0.3 观察上非空（`start_inside_inhabited`、`straddles_inhabited`），`Straddles` 成员经 `RCB.boundary_03` 构成违反（`req_straddles`） |
+| `theories/QHist2.v` | SD-II-Q-II：内容、方法与跨组响应谓词在 DCore v0.3 观察上非空（`content_inhabited`、`method_inhabited`、`cross_group_inhabited`），跨组成员构成违反（`resp_cross`） |
+| `theories/RHcc.v` | SD-II-R：单连接的通信一致性候选 `HCC`（逻辑通信历史与写方、读方观察相容）、三种裁决（`verdicts_disjoint`、`unknown_not_safe`）、与三条局部性质的等价 `hcc_local`、请求事件谓词推出违反（`hcc_no_start_inside`、`hcc_no_straddles`、`hcc_no_two_in_one`）；其他组件的划分 `HCCx`（`parse_start_inside`、`parse_two_in_one`）；`one_message_differs` |
+| `theories/RHccEx.v` | SD-II-R：`HCC` 的见证：九个代表性现象（`v_start_inside`、`v_host`、`v_content`、`v_cross`、`v_close`、`v_order` 等）、HF 流水线运行 `pipe_safe`、正常行为（`n_close`、`n_408`、`n_continue`、`n_reject`、`n_early`、`n_rewrite`）、过弱检查（`g_nospans`、`v_invented_req`、`v_invented_resp`）；交叉评审第四节（`v_parse_ph03`、`v_parse_ph07`、`n_parse_agree`、`v_role`、`n_role`、`v_cross_partial`） |
+| `theories/RHccI.v` | SD-II-R 第二次评审整改：按响应实例的候选 `HCCI`、观察良构 `ObsWF` 与四种裁决（`iverdicts_disjoint`）、局部等价 `hcci_local`、违反化为响应冲突 `resp_conflict`、带组件观察的统一判定 `HCCIx`（`hccix_irrelevant`、`hccix_mono`、`xparse_start_inside`） |
+| `theories/RHccIEx.v` | `HCCI` 的对照：F152 的四种记录（`v_dup`、`v_rev`、`v_overlap`、`v_merged`）与第一版的接受（`old_accepts`）；PH-40（`n_100_final`、`v_100_close_cross`）；`empty_ill`；PH-03、07 的统一判定（`ph03_x`、`ph07_x`）；SD-II-N 与 HF 的合法改写（`n_norm`、`n_fwd`）；PH-13 的原始字段（`v_host_raw`） |
+| `theories/RHop2.v` | SD-II-R 第二轮：两跳共同历史 `HCC2`、转发关联 `FwdC`、与逐跳 `HCCI` 加 `FwdC` 的等价 `hcc2_local`、端到端保证 `E2E` 与 `hcc2_e2e`、违反的传递（`hop2_up_viol`、`hop2_cs_viol`） |
+| `theories/RHop2Ex.v` | `HCC2` 的见证：正常转发与 HF 转发（`n2_pipe`、`n2_fwd_hf`）、缓存命中与提前终止（`n2_cache`、`n2_early`）、逐跳一致而联合不一致（`v2_swap`）、未记录的回传（`n2_swap_unrecorded`）、F-026（`f026`）、PH-13 与 PH-40 的传递（`ph13_2`、`ph40_2`） |
+| `theories/RHop3.v` | SD-II-R 第三轮：带代理记录与完整性声明的两跳观察 `hop3`、统一的四种裁决与互斥（`verdicts3_disjoint`）、端到端保证 `e2e3` 与 `e2e3_proc`、单连接特例 `single_verdicts`、请求边界定理在 `HCCI` 上的迁移（`hcci_no_start_inside`、`hcci_no_straddles`、`hcci_no_two_in_one`）及到统一裁决的一步（`single_start_inside_viol`、`single_two_in_one_viol`） |
+| `theories/RHop3Ex.v` | 统一裁决的见证：本地响应、正常转发、错配、未知来源、部分记录冲突、转发记录缺失（`t_local`、`t_pipe`、`t_swap`、`t_unknown`、`t_partial`、`t_unfwd`）、重试、共享获取、重新验证、提前作答（`t_retry`、`t_shared`、`t_reval`、`t_early_fwd`）、F-026（`t_f026`）、历史回归（`v_si_i`、`v_tio_i`、`v_role_i`、`v_cross_i`）、两个已知缺陷（`coarse_safe`、`t_drop_1xx`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
@@ -814,11 +864,12 @@
 | `docs/iv-ix-a.md` | IV-IX-A 报告：HAProxy 到 nginx 的连接作为 HF 连接运行，任意文本的读取、输出持久的推导、两跳并列、见证、可信前提与关口 |
 | `docs/iv-ix-b.md` | IV-IX-B 报告：HAProxy 转发的请求与 HF 代理义务 `FwdReq` 的 18 项逐项核对，状态表、差异与反例、交还 HF 的问题、可信前提与关口 |
 | `docs/iv-ix-final.md` | IV-IX-FINAL 总报告：HAProxy 到 nginx 请求方向（IV-VIII、IV-IX）的冻结接口、执行域、被定理取代的假设、可信前提、可以与不能引用的说法、闭合状态 |
+| `docs/iv-x-a.md` | IV-X-A 报告：HAProxy 的执行记录与 SD-II 转发关联 `FwdC` 前三项的对应，六个关口问题，IV-O390 的责任划分，移交 SD-II 的内容 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；与 `h1/` 一起构建 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV500：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`HapMany` 是 HAProxy 一条连接上的任意多个请求，`HapServer` 把它对应到 HF 的服务器运行，`ConnSafe` 是与实现无关的客户端与联合运行接口，`HapSafe` 把 HS 的安全性质转移到它，`HapOutput` 证明 HAProxy 写给服务器的字节是哪一个请求，`HapForward` 把它与客户端请求对应，`HapNgx` 把这些字节原样作为 nginx 的输入，`HapBackConn` 证明多个请求在一条后端连接上的排列，`HapOrigin` 把后端消息绑定到客户端请求的序号，`HapToNgx` 证明两个请求从客户端到 nginx 的端到端对应，`HapKeep` 证明被复用的后端连接上前面的请求都持久，`NgxTextHF` 把 nginx 到 HF 的对应推广到任意合法文本，`HapToNgxHF` 给出第二跳的 HF 连接运行，`HapOptions` 给出输出的连接选项，`HapLength` 证明长度字段的文本，`HapRules` 逐项核对 HF 的代理转发义务，`HapToNgxRules` 把它接到两跳的运行，`HapToNgxFinal` 把请求方向的结论合成一条陈述，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit`、`HapServerWit`、`HapSafeWit`、`HapForwardWit`、`HapNgxWit`、`HapBackWit`、`HapToNgxWit`、`HapToNgxHFWit`、`HapRulesWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV530：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`HapMany` 是 HAProxy 一条连接上的任意多个请求，`HapServer` 把它对应到 HF 的服务器运行，`ConnSafe` 是与实现无关的客户端与联合运行接口，`HapSafe` 把 HS 的安全性质转移到它，`HapOutput` 证明 HAProxy 写给服务器的字节是哪一个请求，`HapForward` 把它与客户端请求对应，`HapNgx` 把这些字节原样作为 nginx 的输入，`HapBackConn` 证明多个请求在一条后端连接上的排列，`HapOrigin` 把后端消息绑定到客户端请求的序号，`HapToNgx` 证明两个请求从客户端到 nginx 的端到端对应，`HapKeep` 证明被复用的后端连接上前面的请求都持久，`NgxTextHF` 把 nginx 到 HF 的对应推广到任意合法文本，`HapToNgxHF` 给出第二跳的 HF 连接运行，`HapOptions` 给出输出的连接选项，`HapLength` 证明长度字段的文本，`HapRules` 逐项核对 HF 的代理转发义务，`HapToNgxRules` 把它接到两跳的运行，`HapToNgxFinal` 把请求方向的结论合成一条陈述，`HapFwdRec` 从附着步骤提取转发记录，`HapFwdObs` 给出两份写方记录，`HapFwdC` 把它们对应到 SD-II 的 `FwdC`，`HapFwdRules` 划分调度规则的责任，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit`、`HapServerWit`、`HapSafeWit`、`HapForwardWit`、`HapNgxWit`、`HapBackWit`、`HapToNgxWit`、`HapToNgxHFWit`、`HapRulesWit` 是见证，`HapFwdHops` 含与 nginx 同一次执行的对接和见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
