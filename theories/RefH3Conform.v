@@ -151,6 +151,33 @@ Proof.
   rewrite E. split; reflexivity.
 Qed.
 
+(** The server answers for its own https authority only. *)
+Theorem h3_addressed name jobs t c : runs3 (conn3_open true name jobs) t c -> Forall (fun r => addressed name (asked_events r) = true) (c_rows c).
+Proof.
+  revert t c. assert (Q : forall c d c' a, c_server c = true -> request_step c d = Some (c',a) ->
+    Forall (fun r => addressed (c_name c) (asked_events r) = true) (c_rows c) -> c_server c' = true /\ c_name c' = c_name c /\ Forall (fun r => addressed (c_name c) (asked_events r) = true) (c_rows c')).
+  { clear. intros c d c' a V E F. unfold request_step in E. destruct (scoped_step _ _ _ _ _ _) as [m act]. destruct (taken _ _); [discriminate|]. rewrite V in E.
+    destruct act as [|w|b|]; try discriminate; [injection E as <- <-; auto|].
+    destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|] eqn:H; [|discriminate]. destruct (heard _ w) as [[[f2 x] p2]|]; [|discriminate].
+    destruct (named _ q) eqn:N; [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-.
+    split; [exact V|]. split; [reflexivity|]. cbn [with_row c_rows]. apply Forall_app. split; [exact F|]. constructor; [|constructor].
+    unfold asked_events. cbn [r_id r_asked]. rewrite H. unfold named in N. destruct (addressed _ q); [reflexivity|discriminate]. }
+  assert (K : forall ds c c' a, c_server c = true -> catch_up c ds = Some (c',a) ->
+    Forall (fun r => addressed (c_name c) (asked_events r) = true) (c_rows c) -> Forall (fun r => addressed (c_name c) (asked_events r) = true) (c_rows c')).
+  { induction ds as [|d ds IH]; intros c c' a V E F; cbn [catch_up] in E; [injection E as <- <-; exact F|].
+    destruct (request_step c d) as [[c1 x]|] eqn:R; [|discriminate]. destruct (catch_up c1 ds) as [[c2 b]|] eqn:Z; [|discriminate]. injection E as <- _. cbn [fst].
+    destruct (Q _ _ _ _ V R F) as (V1 & N1 & F1). rewrite <- N1 in F1 |- *. exact (IH _ _ _ V1 Z F1). }
+  intros t c R. induction R as [|t c e R IH]; [constructor|]. destruct (run3_state _ _ _ _ _ R) as (_ & V & N & _ & _).
+  unfold conn3_did. destruct (c_dead c); [exact IH|]. destruct (conn3_step c e) as [[c' a]|] eqn:E; cbn [fst]; [|exact IH]. rewrite <- N in IH |- *.
+  destruct e as [p|d|]; cbn [conn3_step] in E; [| |discriminate].
+  - destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
+  - destruct (negb _); [discriminate|]. destruct (_ =? _).
+    + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
+      * destruct (c_ready c); [injection E as <- <-; exact IH|]. unfold admit in E. cbv zeta in E. rewrite V in E. refine (K _ _ _ _ _ E IH). reflexivity.
+      * destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
+    + destruct (client_bidi _); [|discriminate]. destruct (c_ready c); [exact (proj2 (proj2 (Q _ _ _ _ V E IH)))|]. injection E as <- <-. exact IH.
+Qed.
+
 (** ** What the client hands over *)
 Definition paired c := forall r, In r (c_rows c) -> exists o, In o (c_own c) /\ r_id r = o_id o /\ r_method r = ref3_method (fst (o_job o)) /\ r_asked r = o_wire o.
 Definition told c (a : list action3) := forall bs, In (H3Give bs) a -> answers3 (c_own c) (c_rows c) = Some bs /\ c_ready c = true.
@@ -266,7 +293,7 @@ Proof.
   intros E. destruct (c_server c).
   - destruct act as [|w|b|]; try discriminate; [injection E as <- <-; exact (W eq_refl)|].
     destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 x] p2]|]; [|discriminate].
-    destruct (named q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-. now apply R.
+    destruct (named _ q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-. now apply R.
   - destruct (find _ _); [|discriminate]. destruct act as [|w|b|]; try discriminate; [injection E as <- <-; exact (W eq_refl)|].
     cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-. now apply R.
 Qed.

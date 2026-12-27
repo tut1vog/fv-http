@@ -59,7 +59,7 @@ Inductive stands (i o : bytes) : desk -> Prop :=
     got evs ++ more = i -> more = sent ++ rest -> put evs ++ (w ++ opening e x ++ z) ++ sent = o -> stands i o (Putting rest Echoing)
 | S_echo evs e x p d w z more : switched d e x p w z evs ->
     got evs ++ more = i -> put evs ++ (w ++ opening e x ++ z) ++ more = o -> stands i o Echo
-| S_over : stands i o Over.
+| S_over k : k <> Over -> stands i o k -> stands i o Over.
 Lemma out_snoc t v : out_of (t ++ [v]) = out_of t ++ match v with EvOut b => b | _ => [] end.
 Proof. unfold out_of. rewrite map_app, concat_app. cbn. now rewrite app_nil_r. Qed.
 Lemma in_snoc t v : in_of (t ++ [v]) = in_of t ++ match v with EvIn b => b | _ => [] end.
@@ -74,30 +74,30 @@ Theorem desk_runs t k : attends t k -> stands (in_of t) (out_of t) k.
 Proof.
   induction 1 as [|t k d _ IH|t k w n _ IH N L|t k y _ IH N|t k e _ IH N E].
   - eapply (S_look _ _ []); [constructor|reflexivity|reflexivity].
-  - destruct IH as [evs e x p R G P|evs x p R D G P|evs e x p d' w n sent rest R D G W P|evs e x p d' w z more sent rest S G M P|evs e x p d' w z more S G P|]; cbn [desk_decide].
-    + destruct (run_server d e x p) as [|w n|] eqn:D.
+  - destruct IH as [evs e x p R G P|evs x p R D G P|evs e x p d' w n sent rest R D G W P|evs e x p d' w z more sent rest S G M P|evs e x p d' w z more S G P|k0 N0 IH0]; cbn [desk_decide].
+    + pose proof (S_look _ _ _ _ _ _ R G P) as Z. destruct (run_server d e x p) as [|w n|] eqn:D.
       * pose proof (timed_end _ _ _ _ D). subst e. eapply S_await; eauto. now apply (pull_independent (timestamp d)).
       * eapply (S_putting _ _ _ _ _ _ _ _ _ []); [exact R|exact D|exact G|reflexivity|]. now rewrite app_nil_r.
-      * constructor.
+      * eapply S_over; [|exact Z]; discriminate.
     + econstructor; eauto.
     + destruct rest as [|b rest]; [|eapply S_putting; eauto]. rewrite app_nil_r in W. destruct n as [z h| |z]; cbn [then_ settle whole] in *.
       * subst sent. destruct (got_put evs w) as [A B]. eapply (S_look _ _ (evs ++ [Put w])); [|congruence|congruence].
         eapply Go_put; [|exact R|exact D]. now exists d'.
-      * constructor.
+      * eapply (S_over _ _ (Putting [] Leave)); [discriminate|]. refine (S_putting _ _ evs e x p d' w Last w [] R D G _ _); cbn [whole]; [now rewrite app_nil_r|congruence].
       * eapply (S_echo _ _ evs _ _ _ _ _ _ []); [split; [exact R|exact D]|rewrite app_nil_r; exact G|]. rewrite app_nil_r. congruence.
     + destruct rest as [|b rest]; [|eapply S_echoing; eauto]. rewrite app_nil_r in M. subst sent. eapply S_echo; eauto.
     + eapply S_echo; eauto.
-    + constructor.
-  - rewrite in_snoc, out_snoc, app_nil_r. destruct IH as [evs e x p R G P|evs x p R D G P|evs e x p d' w' n' sent rest R D G W P|evs e x p d' w' z more sent rest S G M P|evs e x p d' w' z more S G P|];
+    + eapply S_over; eauto.
+  - rewrite in_snoc, out_snoc, app_nil_r. destruct IH as [evs e x p R G P|evs x p R D G P|evs e x p d' w' n' sent rest R D G W P|evs e x p d' w' z more sent rest S G M P|evs e x p d' w' z more S G P|k0 N0 IH0];
       cbn [desk_next] in N; try discriminate; (destruct rest as [|b rest]; [discriminate|]); injection N as <-; cbn [desk_did].
     + eapply S_putting; [exact R|exact D|exact G| |rewrite app_assoc; f_equal; exact P]. now rewrite <- app_assoc, firstn_skipn.
     + eapply S_echoing; [exact S|exact G| |rewrite <- P, <- !app_assoc; reflexivity]. now rewrite <- app_assoc, firstn_skipn.
-  - rewrite in_snoc, out_snoc, app_nil_r. destruct IH as [evs e x p R G P|evs x p R D G P|evs e x p d' w' n' sent rest R D G W P|evs e x p d' w' z more sent rest S G M P|evs e x p d' w' z more S G P|];
+  - rewrite in_snoc, out_snoc, app_nil_r. destruct IH as [evs e x p R G P|evs x p R D G P|evs e x p d' w' n' sent rest R D G W P|evs e x p d' w' z more sent rest S G M P|evs e x p d' w' z more S G P|k0 N0 IH0];
       cbn [desk_next] in N; try discriminate; try (destruct rest; discriminate); cbn [desk_did].
     + eapply (S_look _ _ (evs ++ [Got y])); [now apply Go_read|now rewrite got_app, got_one, G|now rewrite put_app, put_one, app_nil_r].
     + eapply (S_echoing _ _ evs _ _ _ _ _ _ (more ++ y) more y); [exact S|now rewrite app_assoc, G|reflexivity|exact P].
-  - rewrite in_snoc, out_snoc, !app_nil_r. destruct IH as [evs e' x p R G P|evs x p R D G P|evs e' x p d' w' n' sent rest R D G W P|evs e' x p d' w' z more sent rest S G M P|evs e' x p d' w' z more S G P|];
-      cbn [desk_next] in N; try discriminate; try (destruct rest; discriminate); cbn [desk_did]; [|constructor].
+  - rewrite in_snoc, out_snoc, !app_nil_r. destruct IH as [evs e' x p R G P|evs x p R D G P|evs e' x p d' w' n' sent rest R D G W P|evs e' x p d' w' z more sent rest S G M P|evs e' x p d' w' z more S G P|k0 N0 IH0];
+      cbn [desk_next] in N; try discriminate; try (destruct rest; discriminate); cbn [desk_did]; [|eapply S_over; [|eapply S_echo; eauto]; discriminate].
     assert (X : stands (in_of t) (out_of t) (Look e x p)).
     { eapply (S_look _ _ (evs ++ [Eof e])); [now apply Go_end|now rewrite got_app, got_one, app_nil_r|now rewrite put_app, put_one, app_nil_r]. }
     destruct e; [congruence|exact X|exact X].
@@ -111,4 +111,23 @@ Corollary desk_last t rest : attends t (Putting rest Leave) -> exists evs e x p 
 Proof.
   intros A. apply desk_runs in A. remember (Putting rest Leave) as k eqn:K. destruct A as [| |evs e x p d w n sent r R D G W P| | |]; try discriminate.
   injection K as -> T. destruct n; try discriminate. cbn [whole] in W. exists evs,e,x,p,d,w,sent. auto.
+Qed.
+
+(** The same without the state: what a connection has read and written,
+    also when it is over. *)
+Inductive attended i o : Prop :=
+| At_run evs e x p : Run clocked evs e x p -> got evs = i -> put evs = o -> attended i o
+| At_output evs e x p d w n sent rest : Run clocked evs e x p -> run_server d e x p = Output w n -> got evs = i ->
+    whole e x n w = sent ++ rest -> put evs ++ sent = o -> attended i o
+| At_echo evs e x p d w z more sent rest : switched d e x p w z evs ->
+    got evs ++ more = i -> more = sent ++ rest -> put evs ++ (w ++ opening e x ++ z) ++ sent = o -> attended i o.
+Theorem desk_attended t k : attends t k -> attended (in_of t) (out_of t).
+Proof.
+  intros A. apply desk_runs in A. induction A.
+  - eapply At_run; eauto.
+  - eapply At_run; eauto.
+  - eapply At_output; eauto.
+  - eapply At_echo; eauto.
+  - eapply (At_echo _ _ _ _ _ _ _ _ _ more more []); eauto. now rewrite app_nil_r.
+  - assumption.
 Qed.

@@ -3,6 +3,7 @@
     a request may go out and what answers it is decided here. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
+From FvHttp Require Exec.
 From FvHttp Require Import Bytes Grammar Spec Response HFUri H3Stream2 HFH3ControlWire HFH3ControlSettings HFH3Control HFH3Fields HFH3Frames
   HFH3Transport HFH3Audit HFH3Session RefH2 RefH3 RefMuxPolicy RefH3Message RefH3Audit.
 Import ListNotations String.StringSyntax.
@@ -31,8 +32,15 @@ Definition peer_control server := number (opposite (side3 server)) Uni 0.
 Definition serve3 (server : bool) (m asked answered : bytes) :=
   negb server || (if bytes_eqb m (ref3_method true) then bytes_eqb answered asked
                   else bytes_eqb m (ref3_method false) && bytes_eqb answered (HFUri.B "REF")).
-Definition named (es : list event) :=
-  match es with Headers h :: _ => match field_values method_name h with [m] => Some m | _ => None end | _ => None end.
+Definition addressed name (es : list event) :=
+  match es with
+  | Headers h :: _ => Exec.bytes_list_eqb (field_values authority_name h) [name] && Exec.bytes_list_eqb (field_values scheme_name h) [HFUri.B "https"]
+  | _ => false end.
+(** The method of a request for this server, by its own https URI. *)
+Definition named name (es : list event) :=
+  if addressed name es then
+    match es with Headers h :: _ => match field_values method_name h with [m] => Some m | _ => None end | _ => None end
+  else None.
 Definition taken rows id := existsb (fun r => r_id r =? id) rows.
 Definition seen_by c d := match ref3_buffer (c_mux c) (r3_sid d) with Some pre => pre ++ r3_data d | None => [] end.
 Definition with_mux c m := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_ready c) (c_ctl c) (c_early c) m (c_own c) (c_rows c) (c_dead c).
@@ -49,7 +57,7 @@ Definition request_step c d : option (conn3 * list action3) :=
     | H3Write w =>
         match heard id (seen_by c d), heard id w with
         | Some (_,q,_), Some (_,a,_) =>
-            match named q with
+            match named (c_name c) q with
             | Some meth => let r := Row id meth (seen_by c d) w (contents a) in
                 if row_ok (serve3 true) r then Some (with_row c m r, [H3Send id w true]) else None
             | None => None end
@@ -227,7 +235,7 @@ Proof.
   - destruct act as [|w|b|]; try discriminate.
     + injection E as <- <-. split; [exact (W eq_refl)|]. apply Z0.
     + destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a] p2]|]; [|discriminate].
-      destruct (named q) as [meth|]; [|discriminate]. cbv zeta in E. destruct (row_ok _ _) eqn:K; [|discriminate]. injection E as <- <-.
+      destruct (named _ q) as [meth|]; [|discriminate]. cbv zeta in E. destruct (row_ok _ _) eqn:K; [|discriminate]. injection E as <- <-.
       split; [|apply Z1]. apply R; try reflexivity; [exact K| |discriminate|].
       * intros id N. cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (not_eq_sym N)).
       * cbn [r_id r_asked r_answered sent_by flat_map]. rewrite Nat.eqb_refl, (Gs eq_refl _ CB F), app_nil_r. split; reflexivity.
@@ -244,7 +252,7 @@ Proof.
   destruct (c_server c).
   - destruct act as [|w|b|]; try discriminate; [now injection E as _ <-|].
     destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a] p2]|]; [|discriminate].
-    destruct (named q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as _ <-.
+    destruct (named _ q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as _ <-.
     cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (not_eq_sym N)).
   - destruct (find _ _); [|discriminate]. destruct act; try discriminate; [now injection E as _ <-|].
     cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as _ <-. apply sent_give.
@@ -526,7 +534,7 @@ Proof.
   destruct (c_server c) eqn:V.
   - destruct act as [|w|b|]; try discriminate; [injection E as <- <-; exact W|].
     destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a] p2]|]; [|discriminate].
-    destruct (named q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-.
+    destruct (named _ q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-.
     apply R; [reflexivity|eapply scoped_ends; eauto|]. right. exists w. now left.
   - destruct (find _ _) as [o|] eqn:Q; [|discriminate]. apply find_some in Q as [Io Q]. apply Nat.eqb_eq in Q.
     destruct act as [|w|b|]; try discriminate; [injection E as <- <-; exact W|].
@@ -547,7 +555,7 @@ Proof.
     { unfold request_step in R. destruct (scoped_step _ _ _ _ _ _) as [m act]. destruct (taken _ _); [discriminate|].
       destruct (c_server c) eqn:V; [destruct act as [|w|w|]; try discriminate; [injection R as <- _; exact V|]|].
       - destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a2] p2]|]; [|discriminate].
-        destruct (named q); [|discriminate]. cbv zeta in R. destruct (row_ok _ _); [|discriminate]. injection R as <- _. exact V.
+        destruct (named _ q); [|discriminate]. cbv zeta in R. destruct (row_ok _ _); [|discriminate]. injection R as <- _. exact V.
       - destruct (find _ _); [|discriminate]. destruct act as [|w|w|]; try discriminate; [injection R as <- _; exact V|].
         cbv zeta in R. destruct (row_ok _ _); [|discriminate]. injection R as <- _. exact V. }
     pose proof (request_ends _ _ _ _ _ _ R F1 H) as H'. rewrite <- V in H'.
