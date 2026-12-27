@@ -23,13 +23,18 @@ _build/ref-http h2-client 127.0.0.1 8082 GET / 3
 printf hello | _build/ref-http h2-client 127.0.0.1 8082 POST / 4
 ```
 
-使用明文先验连接。支持 GET、HEAD、POST。客户端先发多条流的 HEADERS，再按相反顺序发送非空 DATA。输出按流号排序。服务端支持多流输入，首部按连接顺序通过 HPACK 处理，按流组装。[RefH2Run](../theories/RefH2Run.v) 的控制器决定何时读写，每一帧在发送和接收时都经过 HF 的检查。
+使用明文先验连接，由用户保证对端支持 HTTP/2。支持 GET、HEAD、POST。服务端把每条请求的字段段读成它所表示的请求，由 HTTP/1.1 的同一个源站回答，所以方法、目标、条件和错误状态的处理与之相同。POST 带有 `Expect: 100-continue` 时立即回 100。合法的 CONNECT 收到头部就在该流上回 4xx，不建立隧道，同一连接上的其他请求照常完成。
 
-客户端每批 1 至 32 条流。单次发出的 DATA 最多 16384 字节，各方向本批正文合计最多 65535 字节，单个头块须能放进一个支持的帧，发送字段名和值分别短于 127 字节。接收范围包括流号不超过 255、对端初始流窗口至少 16384、表容量至少 4096 的会话。不提供 TLS、推送、RESET 恢复或通用窗口调度，遇到此范围之外的输入时控制器放弃连接。[RefH2Conform](../theories/RefH2Conform.v) 的 `mux_conforms`、`mux_reports` 和 `mux_failed` 覆盖任意执行。`client_targets` 证明发出的每条请求都指向用户给出的目标。[RefH2Abort](../theories/RefH2Abort.v) 的 `gives_up` 给出放弃连接的原因，区分对端字节不被接受、超出声明的限制和程序的内部失败。
+[RefH2Run](../theories/RefH2Run.v) 的控制器只有一个状态，就是 HF 审计对已经过帧的记录。收到的帧逐个审计，接下来说什么由这个状态算出：先是欠下的 SETTINGS 确认、PING 答复和窗口补充，再是某条流的下一段内容。它遵守对端的窗口、并发上限和 GOAWAY，接受 103 等中间响应、流复位和尾部。客户端关闭推送，收到对端的 SETTINGS 之后才发出第一条请求。这比 RFC 9113 §3.4 的要求晚一步，换来的是不会因超过并发上限而被拒绝。
 
-- [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 的 `open_checked`、`serve_checked`、`read_checked`、`receive_exact` 连接 HF 字节、帧、状态、流控、设置、HPACK 和消息检查。另有前缀、明文目标及发送检查。
-- [RefH2Flow](../theories/RefH2Flow.v) 的 `server_complies` 和 `client_complies` 证明双方发出的每个 DATA 都满足 `HFH2DebtHistory.sender_complies`。服务端日志中对端的帧与己方答复可任意交错，只要求答复在该流开启之后。
-- [RefH2Send](../theories/RefH2Send.v) 的 `batch_progress` 和 `service_progress` 分别证明支持批次的构造和合规 POST 队列的服务端进展。[RefH2Progress](../theories/RefH2Progress.v) 的 `h2_interleaved` 证明两个任意单字节 POST 的双向交错交换，流 3 先于流 1 完成，响应归属及正文均准确。[RefH2Date](../theories/RefH2Date.v) 检查无钟配置。
+客户端对每条请求输出 `stream=1 status=200` 这样的一行，或者 `reset`、`unprocessed`、`lost`。连接中途失败时也先输出这些结果，再说明原因。有请求没有得到回答时，进程以失败退出。放弃连接时写出带错误码的 GOAWAY，原因分为对端违反协议、超出本程序的限制和没有通过审计三类，只有第一类归咎于对端。
+
+- [RefH2Conform](../theories/RefH2Conform.v) 的 `http2_holds` 和 [RefHFConforms](../theories/RefHFConforms.v) 的 `http2_conforms` 对任意执行给出全部结论，[RefH2Watch](../theories/RefH2Watch.v) 是审计层，[RefH2Wire](../theories/RefH2Wire.v) 是编码器，[RefH2App](../theories/RefH2App.v) 连接到 HTTP/1.1 的源站。
+- [RefH2Safe](../theories/RefH2Safe.v) 的 `never_stuck` 证明程序没有内部失败，[RefH2Abort](../theories/RefH2Abort.v) 给出放弃连接的依据和 GOAWAY 的含义，[RefH2Fault](../theories/RefH2Fault.v) 把依据分为三类。
+- [RefH2Ex](../theories/RefH2Ex.v) 是具体的执行：两个程序之间的两条流、CONNECT 与 GET 共存、失败时保留结果，以及三类放弃的例子。
+- [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 是最初的单消息读写函数，现在只用于 REF-IX 的消息转换。原先针对旧调度器的四个文件（流量、发送、进展、无钟配置）已删除，结论由上面各项代替。旧调度器在支持批次上的进展定理没有对应的新定理。
+
+剩余的限制见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
 
 ## REF-VIII · HTTP/3
 
