@@ -38,7 +38,7 @@
 | H2、H3 不同流上的响应被错误归属 | Viol | Viol | `XStream.h2_swapped_viol`、`XStream.h3_swapped_viol` |
 | 合法的流取消 | Safe 或观察缺口 | Safe（取消记录在观察中）；未记录取消则为 Gap | `XStream.h2_cancel_safe`、`XStream.h2_missing_gap` |
 | 缺失关键归属证据 | Gap | Gap | `XStream.h2_unrecorded_gap` |
-| 合法的提前响应 | Safe 或观察缺口 | 未做 | — |
+| 合法的提前响应 | Safe 或观察缺口 | Gap，观察缺口是“部分读取的请求”：服务器没有读完请求就回答并取消，本观察只能记成未记录的请求视图 | `XStream.h2_early_gap` |
 | 已知目标身份与未知目标身份并存 | 按独立事实判断 | 未做；HCC v1 上的结论见 S-FINAL（S3-5） | — |
 
 最关键的一对是 `XStream.h2_reverse_safe` 与 `XStream.h2_swapped_viol`：两者写出同样的响应、次序也相同（`XStream.same_writes`），只在客户端的归属上不同。所以接受逆序完成没有丢掉归属完整性，拒绝错误归属也没有依赖全局顺序。
@@ -65,5 +65,5 @@ HTTP/1.1 的情形说明顺序在哪里：H1 的键就是位置，服务器把�
 | --- | --- | --- |
 | T1-1 | T01–T20 清单、六个评审问题与 G1–G10 原文尚未取得 | OPEN |
 | T1-2 | `XStream` 的视图是抽象的；尚未从 HF 的 H2、H3 执行导出观察 | OPEN |
-| T1-3 | 提前响应与“已知、未知目标并存”的对照未做 | OPEN |
+| T1-3 | “已知、未知目标并存”的对照未做；提前响应只到 Gap，部分读取的请求不在观察中 | OPEN |
 | T1-4 | 只有一跳；转发事务一致（相邻通信之间的转发与回传）未表示 | OPEN |

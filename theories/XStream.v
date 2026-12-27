@@ -223,3 +223,23 @@ Proof.
     + exists r3. split; [left; reflexivity|intros x y _ E; discriminate E].
     + exists r1. split; [right; left; reflexivity|apply vok_refl].
 Qed.
+
+(** A legal early response: the server answers stream 3 (for instance
+    413) before reading the whole request, and cancels the rest.  The
+    observation has no partially read request: the server's view of the
+    request is not recorded, so the verdict is a gap, with the
+    observation gap named, not safe. *)
+Definition h2_early : xobs := XObs reqs [(1, q1); (3, None)] [(1, r1); (3, r3)] [(1, r1); (3, r3)] [].
+
+Theorem h2_early_gap : XGap vok vfull h2_early /\ ~ XViol vok h2_early.
+Proof.
+  assert (G : XGap vok vfull h2_early).
+  { split; [xwf|split].
+    - intros (_ & _ & F). apply (F (3, None)); [cbn; intuition|reflexivity].
+    - split.
+      + intros k v I. cbn in I. destruct I as [E|[E|[]]]; injection E as <- <-.
+        * exists q1. split; [left; reflexivity|apply vok_refl].
+        * exists q3. split; [right; left; reflexivity|intros x y _ E; discriminate E].
+      + intros k r I. exists r. split; [exact I|apply vok_refl]. }
+  split; [exact G|intros V; exact (proj2 (proj2 (xverdicts_disjoint vok vfull h2_early)) (conj V G))].
+Qed.
