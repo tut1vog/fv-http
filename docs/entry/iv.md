@@ -365,7 +365,7 @@
 | 具体实现验证 IV-IX-B | 只核对请求方向，对象是没有配置规则的函数模型，不是真实部署。分块编码、trailer、absolute-form、协议升级不在执行域内，`fq_coding` 与 `fq_trailers` 因此是空真。`fq_via`、`fq_max`、`fq_hop`、`fq_host_gone` 不成立；`fq_loop` 需要部署信息。`fq_length` 的文本要求依赖 HAProxy 拒绝前导零的固定配置。响应方向与流式转发仍开放（IV-O386） | [`iv-ix-b.md`](iv-ix-b.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-A | 对象是 HAProxy 的函数模型，一条客户端连接与一条后端连接，请求方向。转发记录中的编号来自流的调度规则（IV-O390），覆盖性直接依赖“没有其他来源的附着”，真实的共享连接池不满足它。只证明 `FwdC` 的前三项；第四项与 `Known2` 的响应部分没有模型，`HCC2` 没有证明。`fwdok` 取 `FwdCorr`，不表示代理符合 HF 的转发规则。引用的是 SD-II-R-II 的定义 | [`iv-x-a.md`](iv-x-a.md) |
+| 具体实现验证 IV-X-A | 对象是 HAProxy 的函数模型，一条客户端连接与一条后端连接，请求方向。转发记录中的编号来自流的调度规则（IV-O390），来源覆盖依赖“没有其他来源的附着”，真实的共享连接池不满足它。只证明 `FwdC` 的前三项；第四项与 `Known2` 的响应部分没有模型，`HCC2` 没有证明。`fwdok` 取 `FwdCorr`，只比较 `HapForward.kept` 选出的字段，不表示代理符合 HF 的转发规则。引用的是 SD-II-R-II 的定义 | [`iv-x-a.md`](iv-x-a.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -1292,8 +1292,8 @@
 | `HapFwdObs.up_text`、`HapFwdObs.up_seq`、`HapFwdObs.kernel_phase` | 上游写方记录的值就是其区间中文本的内容；区间有序不相交；只有最后一个已开始的消息可以是部分的 | `HapFwdRec.Bound` 与读取合同 |
 | `HapFwdC.req_fwdc`、`HapFwdC.fwdc_iff` | `FwdC` 的前三项在 `FwdCorr` 下成立，`FwdC` 等价于第四项；任意有限个请求，任意截取处 | 同上 |
 | `HapFwdC.cut_together` | 前三项成立当且仅当两份记录在同一处截取 | 同上 |
-| `HapFwdC.relation_iff`、`HapFwdC.equal_not`、`HapFwdC.rules_never` | 前三项对关系 `T` 成立当且仅当 `T` 对每一对成立；相等与 `FwdReq` 一般不成立 | 同上；字段名不是小写；`Via` 中没有该代理 |
-| `HapFwdC.known_rest`、`HapFwdC.hcc2_rest` | `Known2` 与 `HCC2` 的剩余条件 | 同上，一条客户端连接 |
+| `HapFwdC.relation_iff`、`HapFwdC.equal_not`、`HapFwdC.rules_never` | 前三项对关系 `T` 成立当且仅当 `T` 对每一对成立；相等与 `FwdReq` 一般不成立 | 同上；`kept` 选出的字段名不是小写；`Via` 中没有该代理 |
+| `HapFwdC.known_rest`、`HapFwdC.hcc2_rest` | `Known2` 与 `HCC2` 的剩余条件 | 同上，一条客户端连接，客户端的写方记录恰好是读完的请求 |
 | `HapFwdRules.loose_bound`、`HapFwdRules.strange_uncovered`、`HapFwdRules.mixed_wrong`、`HapFwdRules.again_twice` | 没有“只附着一次”时前三项仍成立；另两条规则去掉后各有一个反例 | 函数模型的运行 |
 | `HapFwdHops.hops_fwdc` | 请求方向总定理中的两个请求就是转发记录的前两项 | `HapToNgx.Hops` 等，同 `HapToNgxFinal.request_direction` |
 | `HapFwdHops.twins_seen`、`HapFwdHops.three_cuts`、`HapFwdHops.equal_case` | 相同请求、未完成的写出与相等成立的见证 | 函数模型的运行 |

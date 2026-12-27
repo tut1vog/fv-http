@@ -17,7 +17,10 @@
 # - HapFwdRec and HapFwdObs, which make the forwarding record and the writes
 #   of HAProxy, load neither SD-II nor nginx nor its bridge; only the adapter
 #   HapFwdC and its examples HapFwdHops load the two-hop observation
-#   (RHccI, RHop2), and nothing else of SD-II;
+#   (RHccI, RHop2), and nothing else of SD-II.  That is about what a file
+#   names itself.  What the results use through all files is checked after the
+#   build: no constant of nginx's model or bridge or of the two hops in their
+#   statements and proofs, and for the records none of SD-II (IV-F137);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -91,10 +94,30 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 820 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 859 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife
+
+# what the forwarding record and the main theorem use, through every file (IV-F137)
+args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV -R _build/default/common/compcert compcert.lib
+  -R _build/default/implementations/nginx/bridge FvNgxBridge -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge
+  -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
+uses() {  # uses NAME FORBIDDEN CONSTANT...
+  local name=$1 no=$2 c; shift 2
+  { echo "From IVLife Require HapFwdC."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
+  # an empty list or another format must not pass
+  grep -q "^HapOrigin\.x_who :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
+  if grep -E "^($no)\.[A-Za-z_0-9'.]+ :" "$tmp/$name.out"; then
+    echo "error: $name uses these" >&2; exit 1
+  fi
+  echo "ok: $name uses nothing of $(echo "$no" | tr '|' '\n' | wc -l) modules"
+}
+ngx=$(ls implementations/nginx/model/*.v implementations/nginx/bridge/*.v implementations/conformance/Ngx*.v $dir/Ngx*.v $dir/HapNgx*.v $dir/HapToNgx*.v | sed 's!.*/!!; s!\.v$!!' | paste -sd'|')
+sd2=$(ls theories/RH*.v | sed 's!.*/!!; s!\.v$!!' | paste -sd'|')
+uses ForwardingRecord "$ngx|$sd2" HapFwdRec.fwds HapFwdRec.fwds_step HapFwdRec.fwds_source HapFwdRec.fates HapFwdObs.up_w HapFwdObs.up_text HapFwdObs.up_cut
+uses ForwardingClauses "$ngx" HapFwdC.req_fwdc HapFwdC.cut_together
 
 finish_checks

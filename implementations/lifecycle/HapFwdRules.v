@@ -16,16 +16,20 @@
     - [loose_bound]: [Bound] holds without the third rule.  So nothing that
       [HapFwdC] says of [FwdC] rests on "no second copy";
     - [again_twice]: but then one request can have two messages;
-    - [strange_uncovered]: without the first rule there is a message with no
-      entry, so the third clause of [FwdC] rests on it;
+    - [strange_uncovered]: without the first rule there is an attached
+      message with no entry;
     - [mixed_wrong]: without the second there is an entry whose message is
-      not the decision on the request of its number, so the first clause
-      rests on it.
+      not the decision on the request of its number.
+
+    Both say that [Bound], and so the tie between the record and the messages,
+    fails.  They do not say that a clause of [FwdC] is false of some
+    observation: that needs an observation to go with them, and the value
+    [HapFwdObs.val] is itself computed from the number (IV-F133).
 
     The second clause of [FwdC], one source for each message, rests on none
     of them: the record notes one number for each attachment
-    ([HapFwdRec.fwds_one]).  So the first and the third clause are, in what
-    concerns the numbers, consequences of rules that are premises; what is
+    ([HapFwdRec.fwds_one]).  So what the first and the third clause
+    say of the numbers comes from rules that are premises; what is
     proved from the C models is what the request of a number and its
     message are.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.

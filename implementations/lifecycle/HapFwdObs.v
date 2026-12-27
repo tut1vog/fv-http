@@ -24,7 +24,9 @@
       the server has read or accepted.
 
     [val] is a function of HAProxy's record: it uses neither the client's
-    list of requests nor anything of the server.  The place of a message
+    list of requests nor anything of the server.  It does use the number in
+    [x_who], as the forwarding record does; that it is what the message's own
+    text says is [up_text] (IV-F132).  The place of a message
     that has begun is the place of its whole text; a part of it may not have
     been sent.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
