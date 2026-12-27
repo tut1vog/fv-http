@@ -437,6 +437,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS-V-C 第五轮（HS501–HS505）：执行域关系与成员资格核对完成，三条全称命题判为 NO；`ExecRfc → ~ Viol`、SHOULD 域与策略域仍 OPEN。下一步是 HS506–HS520（正常请求前缀之后的连接级 408）。
 - HS-V-C 第六轮（HS-F219）：三条连接级回归的记录区间与两端结束标志改由运行自身给出，F219 关闭；`ExecBase → ~ Viol` 由 OPEN 改判 NO。下一步是 `ExecRfc → ~ Viol`（把 HS274 的运行重建成带 `HFLimits.RefusalStep` 的路径）与 HS506–HS520。
 - HS-V-C 第七轮（HS506–HS510）：两条见证的层级归属做完，服务器侧三层的六格与 SHOULD 域的两格一并判定，十二格只剩 `DomShould → forall e, ~ Viol`。HS511–HS520 承接原定的「正常请求前缀之后的连接级 408」。
+- HS-V-C 第八轮（HS511–HS515）：冻结 SHOULD 域上区间一级的归属成立，序号一级沿用 `HSJudge` 的已有条件定理，判定表未变。
+- HS-V-C 第九轮（HS516–HS520）：按评审整改 F222–F227，撤回「严格归属转 YES」，证明冻结域推不出 `Framings`，把正常连接的结论改成对每一份忠实投影成立的形式，并单列不含额外策略的双方 SHOULD 域。下一步是 HS521–HS530：任意有限正常请求前缀之后的连接级 408，零长度前缀作为特例。
+- HS-V-C 第十轮（HS521–HS523）：n = 1 的具体见证做完——一次完整交换之后的连接级 408 被判安全，408 例外第一次不是空满足。下一步 HS524–HS530：把它推广到任意有限正常请求前缀，并让零长度前缀（HS478）成为同一条定理的特例。
+- HS-V-C 第十一轮（HS524–HS530）：任意有限前缀之后的连接级 408 由一条定理覆盖，零长度前缀与单请求前缀成为它的两个实例；`Safe` 与 `~ Viol`、`FinalOK` 与 `FinalKnown` 分开登记。下一步按评审第五节，首要命题是 `HSBoth.DomBoth` 上的「全部非 Viol」。
 | HTTP 协议形式化 HF-II-B（HF51–HF60） | RFC 9110 §5、§6：字段定义、通用文法、多行组合、扩展、限制、抽象消息、版本、trailer、Date、消息生成、逐条追溯 | [`hf-ii-b-v1.md`](hf-ii-b-v1.md) |
 | HTTP 协议形式化 HF-II-C（HF61–HF70） | RFC 9110 §8：表示、媒体类型、字符集、内容编码、语言、位置、长度、验证器、multipart、逐条追溯 | [`hf-ii-c-v1.md`](hf-ii-c-v1.md) |
 | HTTP 协议形式化 HF-II-D（HF71–HF80） | RFC 9110 §10、§11：Expect、From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server、认证文法与各角色的认证义务、逐条追溯 | [`hf-ii-d-v1.md`](hf-ii-d-v1.md) |
