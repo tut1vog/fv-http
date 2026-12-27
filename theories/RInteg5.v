@@ -21,7 +21,7 @@ Import String.StringSyntax.
 Import ListNotations.
 
 Definition tv : tview := tview_of SNTarget.cxh (get (B "/x") (B "a")).
-Definition qr (fs : list field) : qview := QV (Some (B "GET")) (Some tv) (Some fs) (Some []) (Some []).
+Definition qr (fs : list field) : qview := QV (Some (B "GET")) (Some tv) (Some fs) (Some []) (Some []) (Some 4).
 Definition qa : qview := qr rd.
 Definition qb (x : bytes) : qview := qr [(B "Host", B "a"); (B "X-A", x)].
 
@@ -32,11 +32,11 @@ Lemma qok_refl a : qok a a.
 Proof.
   split; [intros p q E F; congruence|split; [intros p q E F; congruence|split; [intros p q E F; rewrite E in F; injection F as <-; apply fsame_refl|split]]].
   - intros p q E F; congruence.
-  - intros p q E F; rewrite E in F; injection F as <-; apply fsame_refl.
+  - split; [intros p q E F; rewrite E in F; injection F as <-; apply fsame_refl|intros p q E F; congruence].
 Qed.
 
 Lemma qr_full fs : qfull (qr fs).
-Proof. repeat split; discriminate. Qed.
+Proof. split; [discriminate|split; [eexists _, _; split; [reflexivity|split; vm_compute; reflexivity]|repeat split; discriminate]]. Qed.
 
 Lemma fwd_ab : qfwd qa (qb (B "1")).
 Proof.

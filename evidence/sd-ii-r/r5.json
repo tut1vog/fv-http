@@ -52,7 +52,23 @@
   "RResp5.SafeV",
   "RResp5.rokc",
   "RResp5.rfwdc",
-  "RFreeze5.client_violv"
+  "RFreeze5.client_violv",
+  "HCCv1.StatWF",
+  "HCCv1.ConnLevelFull",
+  "HCCv1.AddsExpect",
+  "HCCv1.fwd1",
+  "HCCv1.ExpectTie",
+  "HCCv1.unsupported",
+  "HCCv1.undetermined",
+  "HCCv1.viol_of_cons5",
+  "HCCv1.ph23",
+  "HCCv1.ph01",
+  "HCCv1.client_viol",
+  "HCCv1.safe_of_safev",
+  "HCCv1.viol_unowned",
+  "HCCv1.stat_ill_client",
+  "HCCv1.stat_ill_up",
+  "HCCv1Ex.g_target_class"
  ],
  "resolve5": [
   {
@@ -491,7 +507,7 @@
   },
   {
    "id": "R-IV-3",
-   "status": "PARTIAL",
+   "status": "DONE",
    "blocks_freeze": false
   },
   {
@@ -532,6 +548,36 @@
   {
    "id": "R-III-9",
    "status": "PARTIAL",
+   "blocks_freeze": false
+  },
+  {
+   "id": "R-V-11",
+   "status": "DONE",
+   "blocks_freeze": true
+  },
+  {
+   "id": "R-V-12",
+   "status": "DONE",
+   "blocks_freeze": true
+  },
+  {
+   "id": "R-V-13",
+   "status": "DONE",
+   "blocks_freeze": true
+  },
+  {
+   "id": "R-V-14",
+   "status": "DONE",
+   "blocks_freeze": false
+  },
+  {
+   "id": "R-V-15",
+   "status": "DONE",
+   "blocks_freeze": true
+  },
+  {
+   "id": "R-V-16",
+   "status": "DONE",
    "blocks_freeze": false
   }
  ],
@@ -600,5 +646,126 @@
    "witness": "RFreeze5.ph39_5",
    "verdict": "Viol"
   }
- ]
+ ],
+ "final": [
+  {
+   "case": "pipeline",
+   "witness": "HCCv1Ex.n_pipeline",
+   "verdict": "Safe"
+  },
+  {
+   "case": "proxy_fields",
+   "witness": "HCCv1Ex.n_fields",
+   "verdict": "Safe"
+  },
+  {
+   "case": "field_value",
+   "witness": "HCCv1Ex.v_value",
+   "verdict": "Viol"
+  },
+  {
+   "case": "status_relay",
+   "witness": "HCCv1Ex.v_relay_status",
+   "verdict": "Viol"
+  },
+  {
+   "case": "own_100",
+   "witness": "HCCv1Ex.n_own100",
+   "verdict": "Safe"
+  },
+  {
+   "case": "expect_unowned",
+   "witness": "HCCv1Ex.v_expect_unowned",
+   "verdict": "Viol"
+  },
+  {
+   "case": "idle_crosses",
+   "witness": "HCCv1Ex.n_idle",
+   "verdict": "Safe"
+  },
+  {
+   "case": "hs274",
+   "witness": "HCCv1Ex.v_hs274",
+   "verdict": "Viol"
+  },
+  {
+   "case": "ph24_same",
+   "witness": "HCCv1Ex.n_ph24",
+   "verdict": "Safe"
+  },
+  {
+   "case": "ph24_role",
+   "witness": "HCCv1Ex.v_ph24",
+   "verdict": "Viol"
+  },
+  {
+   "case": "ph39",
+   "witness": "HCCv1Ex.v_ph39",
+   "verdict": "Viol"
+  },
+  {
+   "case": "ph23",
+   "witness": "HCCv1Ex.v_ph23",
+   "verdict": "Viol"
+  },
+  {
+   "case": "ph01",
+   "witness": "HCCv1Ex.v_ph01",
+   "verdict": "Viol"
+  },
+  {
+   "case": "status_missing",
+   "witness": "HCCv1Ex.g_status",
+   "verdict": "Gap"
+  },
+  {
+   "case": "status_same_component",
+   "witness": "HCCv1Ex.i_status",
+   "verdict": "Ill"
+  },
+  {
+   "case": "final_as_100",
+   "witness": "HCCv1Ex.i_ust",
+   "verdict": "Ill"
+  },
+  {
+   "case": "status_components",
+   "witness": "HCCv1Ex.v_status",
+   "verdict": "Viol"
+  },
+  {
+   "case": "target_undetermined",
+   "witness": "HCCv1Ex.g_target",
+   "verdict": "Gap"
+  }
+ ],
+ "entry": {
+  "module": "HCCv1",
+  "names": [
+   "HCCv1.Observation",
+   "HCCv1.WF",
+   "HCCv1.Complete",
+   "HCCv1.Consistent",
+   "HCCv1.Safe",
+   "HCCv1.Viol",
+   "HCCv1.Gap",
+   "HCCv1.Ill"
+  ],
+  "disjoint": "HCCv1.verdicts_disjoint"
+ },
+ "history": {
+  "baseline": 47,
+  "working_set": 20,
+  "local_strict": 6,
+  "to_fifth_judgement": 3,
+  "rechecked_on_entry": 3,
+  "new_strict_non_boundary": 0,
+  "rechecked": [
+   "HCCv1.ph23",
+   "HCCv1.ph01",
+   "HCCv1Ex.v_ph23",
+   "HCCv1Ex.v_ph01"
+  ],
+  "consequence_round": 3
+ }
 }

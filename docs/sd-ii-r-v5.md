@@ -2,15 +2,15 @@
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-本轮按 #758 的评审（R100 裁决）进行，范围是 R101–R130。登记在 `evidence/sd-ii-r/r5.json`，由 `scripts/check-sd-ii-r5.py` 检查。冻结基线锚点仍是 `1915812dfedd118acce46729529300ff8c9f02be`。不开展一般多跳理论、可判定性、最小性或新的评价体系。
+本轮按 #758 的评审（R100 裁决）进行，范围是 R101–R130，以及 #762 评审的 SD-II-R-FINAL（F176–F181，见第 SD-II-R-FINAL 节）。登记在 `evidence/sd-ii-r/r5.json`，由 `scripts/check-sd-ii-r5.py` 检查。冻结基线锚点仍是 `1915812dfedd118acce46729529300ff8c9f02be`。不开展一般多跳理论、可判定性、最小性或新的评价体系。
 
 ## 五个问题
 
-1. **本轮使统一的安全定义向前推进了什么？** 第四轮的三块（两跳候选、单连接上的 408 例外、核心观察）合成一个候选：`RHop5` 把 408 例外与终止决定并入逐跳判断，回传来源是 `Proc ∨ ConnInst`；`RResp5` 给出响应观察；`RField5` 用 SD-II-N 的字段比较与 HF 的端到端关系替换只比名字的字段分量和固定的逐跳名单；`RCore5` 把目标身份固定为 HF 的 origin、路径与查询。每一层只增加条件，第四轮的裁决作为特例保留（`RHop5.lift_verdicts`、`RResp5.viol5_violv`、`RResp5.bare_cons`）。
-2. **本轮解决了哪项现实 HTTP 语义或安全定义问题？** 上游对空闲连接的 408 可以终止代理的在途事务而不要求源站读过请求（`RHop5Ex.t_up408`），普通响应仍要求 `Proc`（`RHop5Ex.v_up_plain`）；两行 Accept 的合法合并不误判，引号内空格被压缩能识别（`RField5.combine_same`、`RField5.quote_differs`）；第四轮固定名单的误判与只比名字的漏判（`RField5.fixed_list_misjudged`、`RField5.value_change_missed`）；`http` 与 `https` 是不同目标（`RCore5.scheme_kept`）；区间恰好重合时 PH-40 式的边界解释冲突也能判出（`RResp5Ex.v_bnd`）；提前响应是安全的，把请求余下部分当新请求读是违反（`RPrefix5.early_ok`、`RPrefix5.early_desync`）。
-3. **本轮新增或保留了哪些严格历史解释？** 六项严格对应保持在事件谓词层面。新增完整链条三项：PH-01、PH-09、PH-23 从 SD-II-L 的历史事件表示（`H1Joint.jexec` 上的 `SLHist.StartInside`、`SLHist.TwoInOne`）一直推到统一候选的 Viol（`RHist5.ph01_viol5`、`RHist5.ph23_viol5`、`RHist5.ph23_violv`），前提不涉及任何客户端连接或回传，并有非空的实例（`RHist5.ph01_inhabited`、`RHist5.ph23_inhabited`）。F-026 的端到端后果单独陈述，不作前提（`RHist5.ph23_consequence`）。
-4. **距离当前阶段交付还剩哪些真正的阻塞项？** 没有。R101–R130 都已完成，第四轮复审的 F175 也已完成。冻结审查时发现的六项缺口都已关闭：终止状态只有一处表示（R-V-1）；所有层在同一具体观察上实例化（R-V-2，`RInteg5.i_safe`）；`idle_crosses`、HS274、PH-39 在整合候选上有见证（R-V-3，`RFreeze5`）；连接级实例只能是起终止作用的 408（R-V-6）；未完成读取的区间进入观察良构性（R-V-9）。剩下的限制都已明确登记，属于适用范围、IV 的观察真实性或历史证据不足，不阻塞冻结（第 R130 节）。
-5. **下一轮是否可以进入下一个阶段？** 可以。建议按 R130 节冻结候选 `HCC v1`：整合候选 `RResp5.SafeV`、`ViolV`、`GapV`、`IllV`，并以 `RField5.qview`、`RResp5.rview` 作为请求与响应视图。是否冻结由评审决定，本 PR 不把 HCC 标为已冻结。冻结之后，SD-II 的下一阶段是把 HS 与 IV 的结论接到冻结的定义上。
+1. **本轮使统一的安全定义向前推进了什么？** 第四轮的三块（两跳候选、单连接上的 408 例外、核心观察）合成一个候选，并在 SD-II-R-FINAL 中收为唯一的正式入口 `HCCv1`：`HCCv1.Observation`、`HCCv1.WF`、`HCCv1.Complete`、`HCCv1.Consistent` 与 `HCCv1.Safe`、`HCCv1.Viol`、`HCCv1.Gap`、`HCCv1.Ill`，视图、方法与终止的提取都已固定。`RHop5` 把 408 例外与终止决定并入逐跳判断，回传来源是 `Proc ∨ ConnInst`；`RResp5` 给出响应观察；`RField5` 用 SD-II-N 的字段比较与 HF 的端到端关系替换只比名字的字段分量和固定的逐跳名单；`RCore5` 把目标身份固定为 HF 的 origin、路径与查询。每一层只增加条件，第四轮的裁决作为特例保留（`RHop5.lift_verdicts`、`RResp5.viol5_violv`、`RResp5.bare_cons`）。
+2. **本轮解决了哪项现实 HTTP 语义或安全定义问题？** 上游对空闲连接的 408 可以终止代理的在途事务而不要求源站读过请求（`RHop5Ex.t_up408`），普通响应仍要求 `Proc`（`RHop5Ex.v_up_plain`）；两行 Accept 的合法合并不误判，引号内空格被压缩能识别（`RField5.combine_same`、`RField5.quote_differs`）；`http` 与 `https` 是不同目标（`RCore5.scheme_kept`）；提前响应是安全的，把请求余下部分当新请求读是违反（`RPrefix5.early_ok`、`RPrefix5.early_desync`）。SD-II-R-FINAL 又解决了四处：同一组件对同一响应只能记一个状态码，组件之间不一致是违反（F176，`HCCv1.StatWF`）；请求内容起点恢复为视图分量，PH-24 的消息角色冲突重新可判（F177）；代理自己加上 `Expect: 100-continue` 并省略 100 是安全的，而且只在代理自己作出这一决定时才被允许（F178，`HCCv1.ExpectTie`、`HCCv1Ex.n_own100`、`HCCv1Ex.v_expect_unowned`）；目标身份无法确定时不算完整（F179，`HCCv1Ex.g_target`）。
+3. **本轮新增或保留了哪些严格历史解释？** 六项严格对应保持在事件谓词层面。其中三项（PH-01、PH-09、PH-23）从 SD-II-L 的历史事件表示（`H1Joint.jexec` 上的 `SLHist.StartInside`、`SLHist.TwoInOne`）推到了第五轮的联合判定，并在 `HCCv1` 上重新证明（`HCCv1.ph23`、`HCCv1.ph01`），有 `HCCv1` 上的非空实例（`HCCv1Ex.v_ph23`、`HCCv1Ex.v_ph01`）。PH-09 复用 PH-23 的谓词。F-026 的端到端后果引用第三轮的 `RHop3Ex.t_f026`（`RHist5.ph23_consequence`），不是第五轮的新结果。本轮没有新增严格的非边界历史对应。统计见第 F181 节。
+4. **距离当前阶段交付还剩哪些真正的阻塞项？** 没有。R101–R130 与 F175 已完成；#762 评审列为阻塞冻结的 F176、F177、F178、F180 已完成，F179、F181 也已完成。剩下的限制都已明确登记，属于适用范围、IV 的观察真实性或历史证据不足；评审已把它们裁定为不阻塞冻结（第 R130 节与冻结清单）。
+5. **下一轮是否可以进入下一个阶段？** 可以。建议把 `HCCv1` 冻结为 HCC v1（冻结清单见 SD-II-R-FINAL 节）。是否冻结由用户的定向验收决定，本 PR 不把 HCC 标为已冻结。冻结之后，SD-II 的下一阶段是把 HS 与 IV 的结论接到 `HCCv1` 上。
 
 **每增加一项通信观察，都要说明它如何帮助辨别参与组件之间的消息身份、协议解释或事务归属冲突**（评审第七节）。不把 HCC 扩成一般的 HTTP 正确性规约。
 
@@ -20,12 +20,13 @@
 | --- | --- | --- |
 | R101–R105 | F170–F174（#758 上完成；F173 在本轮） | F170–F172、F174 完成；F173 见下 |
 | R106–R110 | 408 例外、终止决定与逐实例归属并入统一候选：区分 `GeneratedFor`、`Resolves`、`RelayedFrom`；上游连接级 408 没有 `Proc` 时仍可终止代理的在途事务，同步检查 `Cons4` 的 `Proc` 与 `e2e4_proc` 的范围 | 候选与首批对照完成，见下 |
-| R111–R115 | 响应观察：实例身份与区间、状态码、关联请求方法、内容角色与边界、安全相关字段、终止状态、回传来源；优先 PH-39、PH-40、HS274、`idle_crosses` | 观察与首批对照完成；PH-39、HS274、`idle_crosses` 的见证未做，见下 |
+| R111–R115 | 响应观察：实例身份与区间、状态码、关联请求方法、内容角色与边界、安全相关字段、终止状态、回传来源；优先 PH-39、PH-40、HS274、`idle_crosses` | 完成；PH-39、HS274、`idle_crosses` 的见证在 `HCCv1Ex` 上（见 SD-II-R-FINAL 节） |
 | R116–R120 | 目标身份、字段值、内容与 Trailer：复用 SD-II-N；多行字段合法合并不误判，引号内空格被压缩能识别；逐跳字段名单改由 HF 转发关系给出 | 完成（目标身份见 R116 节，字段、内容与 Trailer 见 R117–R120 节） |
 | R121–R124 | 执行前缀、提前响应、共享获取、重试与重新验证 | 完成，见下 |
 | R125–R127 | 工作集合复核；PH-23 从已审查的历史事件表示推到统一违反裁决，并分开请求边界事实与 F-026 端到端后果 | 完成，见下 |
 | R128–R129 | HS、IV 可直接引用的正式接口 | 完成，见下 |
-| R130 | 冻结条件审查 | 完成：尚不具备，见下 |
+| R130 | 冻结条件审查 | 完成：具备冻结条件，入口为 `HCCv1`，见 R130 节与冻结清单 |
+| F176–F181 | #762 评审：状态码绑定、消息角色、代理自加 Expect、目标不可确定、单一正式入口、历史统计校准 | 完成，见 SD-II-R-FINAL 节 |
 
 ## R116（F173）：目标身份
 
@@ -136,7 +137,7 @@ PH-39、HS274、`idle_crosses` 在整合候选上的见证见 R-V-2、R-V-3 节�
 
 ## R117–R120：字段值、内容与 Trailer
 
-`theories/RField5.v`：请求视图 `RField5.qview` 有五个分量：方法、目标（R116 的 `tview`）、字段、内容、Trailer。比较都复用 SD-II-N：
+`theories/RField5.v`：请求视图 `RField5.qview` 有六个分量：方法、目标（R116 的 `tview`）、字段、内容、Trailer、内容起点（F177）。比较都复用 SD-II-N：
 
 - 同一连接上（`RField5.qok`），字段按 HF 的读法比较（`SNField.FKeep`，对每个字段名）：列表字段比成员，非列表字段逐字节比值。内容是去掉传输编码之后的内容；Trailer 与字段同样比较。
 - 跨代理回传（`RField5.qfwd`），必须保持的字段由 HF 的端到端关系给出（`SNField.e2e`）：不被收到的 Connection 点名，不是已知的逐跳字段，也不是 HF 的代理重新生成的字段。第四轮的固定名单 `RHop4.hop_names` 不再使用。
@@ -157,7 +158,7 @@ PH-39、HS274、`idle_crosses` 在整合候选上的见证见 R-V-2、R-V-3 节�
 
 它帮助辨别的是**消息身份**与**协议解释**的冲突：同样的字节被读成不同的字段，或者回传改变了下一跳被要求做的事。这一层不规定组件该怎样处理字段。
 
-限制：`opts_of` 只按 Connection 的成员（转成小写）计算选项；把 `qview` 代入具体的 `hop5` 观察的见证还没有做，目前由 `fwd_conflict` 给出一般的结论；回传时改变内容的授权（RFC 9110 §7.7，`SNField.ContentIntegrity` 中的授权）不在 `qfwd` 中，所以改变内容的代理在这里一律判为违反。
+限制：`opts_of` 只按 Connection 的成员（转成小写）计算选项；把 `qview` 代入具体观察的见证在 `RInteg5` 与 `HCCv1Ex` 中；回传时改变内容的授权（RFC 9110 §7.7，`SNField.ContentIntegrity` 中的授权）不在 `qfwd` 中，所以改变内容的代理在这里一律判为违反。
 
 ## R121–R124：执行前缀、提前响应与正常代理行为
 
@@ -205,7 +206,7 @@ PH-39、HS274、`idle_crosses` 在整合候选上的见证见 R-V-2、R-V-3 节�
 | PH-40 | 新增解释层面的事件形状 `RResp5Ex.v_bnd`；严格对应仍是缺口（F131） |
 | PH-13 | 目标身份改用 `RCore5.tview`，`RCore5.host_choice` 给出同一冲突 |
 
-计数：事件形状 15 项，具体见证 8 项，严格对应 6 项，其中完整链条 3 项。
+计数：事件形状 15 项，具体见证 8 项，严格对应 6 项，其中 3 项已建立到第五轮联合判定。完整统计见第 F181 节。
 
 ## R128–R129：给 HS 与 IV 的接口
 
@@ -235,13 +236,13 @@ HS-V 的两项裁决（R-III-7 与 ILSem 策略）不变。`idle_crosses` 的终
 | `pexp`、`ust`、`fe` | 代理自己要求的 100、上游响应的状态码、已结束的事务 | 第四轮 |
 | `crs`、`urs` | 每一跳的终止决定与连接级响应的状态码 | 本轮 |
 | `cvw`、`uvw` | 每条连接上响应方写出的与请求方记下的响应视图 | 本轮 |
-| `qview` 的各分量 | 方法、目标、字段、去掉传输编码后的内容、Trailer | 本轮 |
+| `qview` 的各分量 | 方法、目标、字段、去掉传输编码后的内容、Trailer、内容起点 | 本轮 |
 
 IV-X-A 在 #756 中指出的写方部分写出（`place` 与 `b_sent` 之分）仍未表示（R-IV-6）。
 
 ## R-V-2、R-V-3：整合候选上的完整对照
 
-**R-V-2，所有层在同一具体观察上**（`theories/RInteg5.v`）。请求视图是 `RField5.qview`，包括方法、`RCore5` 的目标身份、按 `SNField.FKeep` 比较的字段、内容与 Trailer。回传按 `RField5.qfwd` 判断，两跳候选带 408 例外与终止决定，响应视图是 `RResp5.rview`。客户端发出带 `Connection: x-o`、`X-O: 1`、`X-A: 1` 的 GET。代理去掉选项后转发，源站回答 200，代理回传。
+**R-V-2，所有层在同一具体观察上**（`theories/RInteg5.v`）。请求视图是 `RField5.qview`，包括方法、`RCore5` 的目标身份、按 `SNField.FKeep` 比较的字段、内容、Trailer 与内容起点。回传按 `RField5.qfwd` 判断，两跳候选带 408 例外与终止决定，响应视图是 `RResp5.rview`。客户端发出带 `Connection: x-o`、`X-O: 1`、`X-A: 1` 的 GET。代理去掉选项后转发，源站回答 200，代理回传。
 
 | 情形 | 见证 | 裁决 |
 | --- | --- | --- |
@@ -264,20 +265,20 @@ IV-X-A 在 #756 中指出的写方部分写出（`place` 与 `b_sent` 之分）�
 
 ## R130：冻结条件审查
 
-**具备冻结条件，建议冻结为 HCC v1。** 冻结的对象：
+**具备冻结条件，建议冻结为 HCC v1。** 冻结的对象是唯一的正式入口 `HCCv1`（SD-II-R-FINAL 节）。它由下面这些部分组成：
 
 | 部分 | 定义 |
 | --- | --- |
-| 观察与良构性 | `RHop5.hop5` 加 `RResp5.rhop`；`RResp5.WFV`（含 `RHop5.WF5`、`RResp5.ConnWF`、`RResp5.EndWF`、`RResp5.IpOK`） |
-| 一致性 | `RResp5.ConsV`：逐跳 `RHop5.HCCIxR`（`HCCIx` 或带最终性的 408 例外）、转发与逐实例回传关联、回传来源 `Proc ∨ ConnInst`、同一连接上的视图一致 `RResp5.Agree`、回传保留安全字段 `RResp5.RelayV` |
-| 完整性 | `RResp5.CompleteV` |
-| 裁决 | `RResp5.SafeV`、`RResp5.ViolV`、`RResp5.GapV`、`RResp5.IllV`，两两互斥（`RResp5.verdictsv_disjoint`） |
-| 视图实例 | 请求 `RField5.qview`，比较用 `RField5.qok`、`RField5.qfwd`；响应 `RResp5.rview`，比较用 `RResp5.rokc`、`RResp5.rfwdc` |
+| 观察与良构性 | `HCCv1.Observation`（`RResp5.rhop`）；`HCCv1.WF` = `RResp5.WFV`（含 `RHop5.WF5`、`RResp5.ConnWF`、`RResp5.EndWF`、`RResp5.IpOK`）加 `HCCv1.StatWF` |
+| 一致性 | `HCCv1.Consistent` = `RResp5.ConsV`（转发关系为 `HCCv1.fwd1`）加 `HCCv1.ExpectTie`。`RResp5.ConsV`：逐跳 `RHop5.HCCIxR`（`HCCIx` 或带最终性的 408 例外）、转发与逐实例回传关联、回传来源 `Proc ∨ ConnInst`、同一连接上的视图一致 `RResp5.Agree`、回传保留安全字段 `RResp5.RelayV` |
+| 完整性 | `HCCv1.Complete` = `RResp5.CompleteV`（请求用 `RField5.qfull`，响应用 `RResp5.rfullc`）加 `HCCv1.ConnLevelFull` |
+| 裁决 | `HCCv1.Safe`、`HCCv1.Viol`、`HCCv1.Gap`、`HCCv1.Ill`，两两互斥（`HCCv1.verdicts_disjoint`）；它们建立在 `RResp5.SafeV`、`RResp5.ViolV`、`RResp5.GapV`、`RResp5.IllV` 之上（`RResp5.verdictsv_disjoint`） |
+| 视图实例 | 请求 `RField5.qview`，比较用 `RField5.qok`、`RField5.qfwd`（`HCCv1.fwd1` 在此之上允许代理自己的 Expect）；响应 `RResp5.rview`，比较用 `RResp5.rokc`、`RResp5.rfwdc` |
 
 理由：
 
 - 第四轮复审列出的 P0 项都已完成：R-IV-1、R-IV-2（包括 F175）、R-IV-3、F173。P1 项也都已完成：R-III-9 迁移了三项严格对应，HS、IV 的接口已经对齐，20 项工作集合已经回归。
-- 冻结审查中发现的 R-V-1、R-V-2、R-V-3、R-V-6、R-V-9 都已关闭。
+- 冻结审查中发现的 R-V-1、R-V-2、R-V-3、R-V-6、R-V-9 都已关闭；#762 评审的 F176–F181 都已关闭（R-V-11 到 R-V-16）。
 - 每一层都保持了第四轮的结论（`RHop5.lift_verdicts`、`RResp5.viol5_violv`），候选结构从第三轮起没有改变。
 - 剩下的限制分三类，按 #758 复审的说法都可以作为明确限制保留：
   - 适用范围：R-V-4、R-V-7、R-V-8、R-IV-7；
@@ -285,6 +286,89 @@ IV-X-A 在 #756 中指出的写方部分写出（`place` 与 `b_sent` 之分）�
   - 历史证据不足：R-V-5、R-III-9 的其余三项、R-III-1。
 
 冻结后不再改动定义。新的现象如果需要新的观察分量，就作为 HCC v1 之外的扩展单独评审。
+
+## SD-II-R-FINAL：F176–F181（#762 评审）
+
+`theories/HCCv1.v` 是唯一的正式入口，`theories/HCCv1Ex.v` 是其上的关键回归。HS 与 IV 以后只引用这个入口。
+
+**入口。**
+
+| 名称 | 定义 |
+| --- | --- |
+| `HCCv1.Observation` | `RResp5.rhop`，请求视图 `RField5.qview`，响应视图 `RResp5.rview` |
+| `HCCv1.WF` | `RResp5.WFV`（方法提取 `qm`、`rmeth`，终止提取 `rclose`）加 `HCCv1.StatWF` |
+| `HCCv1.Complete` | `RResp5.CompleteV`（`RField5.qfull`、`RResp5.rfullc`）加 `HCCv1.ConnLevelFull` |
+| `HCCv1.Consistent` | `RResp5.ConsV`（连接上 `RField5.qok`，回传 `HCCv1.fwd1`，响应 `RResp5.rokc`、`RResp5.rfwdc`）加 `HCCv1.ExpectTie` |
+| `HCCv1.Safe`、`HCCv1.Viol`、`HCCv1.Gap`、`HCCv1.Ill` | `WF ∧ Complete ∧ Consistent`、`WF ∧ ¬Consistent`、`WF ∧ ¬Complete ∧ Consistent`、`¬WF`；两两互斥（`HCCv1.verdicts_disjoint`） |
+
+适用范围：HTTP/1.1，一个代理，一条上游连接，HF 能确定身份的目标。CONNECT、authority 形式与 asterisk 形式在域外，这是明确的域声明：这类目标的视图永远不完整（`HCCv1.unsupported`）。
+
+**F176，状态码绑定。** 状态码出现在三处：`RHop5` 的 `crs`、`urs`（终止决定与连接级响应），`RHop4` 的 `ust`（代理记下的上游状态码），以及 `RResp5.rview` 的 `rs`。本轮不合并它们，而是在良构性中加上同一组件、同一实例的一致条件 `HCCv1.StatWF`：请求方在 `crs`、`urs` 中记下的状态码就是它对同一响应的视图中的 `rs`；代理在 `ust` 中为上游第 `n` 个响应记下的状态码就是它对该响应的视图中的 `rs`。另外，`RResp5.ConnFull` 对连接级响应只要求有视图，本轮加上 `HCCv1.ConnLevelFull`：连接级响应可以不知道方法，但状态码、角色、边界与终止都必须已知。
+
+**F177，消息角色。** `RField5.qview` 恢复了第三轮 `cview` 中的内容起点（`qs`），同一连接上必须一致（`RField5.qok`），回传时不比较（逐跳成帧）。PH-24 的正反对照在 `HCCv1` 上重新证明。
+
+**F178，代理自加 Expect。** 回传关系 `HCCv1.fwd1` 是 `RField5.qfwd`，或者是：客户端的请求没有 Expect，代理转发的请求的 Expect 恰好是 `100-continue`，去掉 Expect 后满足 `qfwd`（`HCCv1.AddsExpect`）。`HCCv1.ExpectTie` 把这一放宽绑定到代理自己的决定：转发不满足 `qfwd` 时，这个上游请求必须在 `pexp` 中；在 `pexp` 中的请求必须是代理自己加上了 Expect。没有使用无条件的 Expect 忽略名单。
+
+**F179，目标不可确定。** `RField5.qfull` 要求目标的类别是 `TIdent` 且身份已知。`Some (TV TUnsupported None)` 与 `TNoAuth` 都不完整（`HCCv1.unsupported`、`HCCv1.undetermined`）。域内的不可确定目标在没有其他冲突时判为 Gap（`HCCv1Ex.g_target`，两个 Host 字段，`HCCv1Ex.g_target_class`）。
+
+**F180，关键回归都在 `HCCv1` 上。**
+
+| 对照 | 见证 | 裁决 |
+| --- | --- | --- |
+| 正常的流水线请求：客户端在一条连接上连发两个 GET，代理按序转发、回传两个 200 | `HCCv1Ex.n_pipeline` | Safe |
+| 合法的代理字段处理：去掉 Connection 指名的选项，保留端到端字段 | `HCCv1Ex.n_fields` | Safe |
+| 代理改动端到端字段 | `HCCv1Ex.v_value` | Viol |
+| 代理把 200 回传为 204 | `HCCv1Ex.v_relay_status` | Viol |
+| 代理自己加上 `Expect: 100-continue`，上游回 100 与最终响应，代理只回传最终响应（F178） | `HCCv1Ex.n_own100` | Safe |
+| 同样的 Expect，但 `pexp` 中没有代理的决定 | `HCCv1Ex.v_expect_unowned` | Viol |
+| `idle_crosses`：408 的登记与视图一致 | `HCCv1Ex.n_idle` | Safe |
+| HS274 | `HCCv1Ex.v_hs274` | Viol |
+| PH-24：写方与读方的内容起点一致 | `HCCv1Ex.n_ph24` | Safe |
+| PH-24：同一区间，内容起点不同（消息角色冲突） | `HCCv1Ex.v_ph24` | Viol |
+| PH-39：跨组读取 | `HCCv1Ex.v_ph39` | Viol |
+| PH-23：一次写出被读成两个请求 | `HCCv1Ex.v_ph23`（一般定理 `HCCv1.ph23`） | Viol |
+| PH-01：读取起点落在写出之内 | `HCCv1Ex.v_ph01`（一般定理 `HCCv1.ph01`） | Viol |
+| 例外需要的状态码缺失 | `HCCv1Ex.g_status` | Gap |
+| 同一组件对同一响应登记 408、视图却是 200 | `HCCv1Ex.i_status` | Ill |
+| 代理把上游的最终响应登记为 100 | `HCCv1Ex.i_ust` | Ill |
+| 两个组件对同一响应的状态码不一致 | `HCCv1Ex.v_status` | Viol |
+| 目标身份不可确定 | `HCCv1Ex.g_target` | Gap |
+
+一般结论：`HCCv1.safe_of_safev`（`RResp5` 上的 Safe 在状态码绑定、连接级完整且没有代理自加 Expect 时就是 `HCCv1` 上的 Safe），`HCCv1.viol_of_cons5`，`HCCv1.viol_unowned`，`HCCv1.stat_ill_client`，`HCCv1.stat_ill_up`，`HCCv1.client_viol`。
+
+## F181：历史统计
+
+| 项目 | 数量 | 说明 |
+| --- | --- | --- |
+| 历史基准 | 47 | SD-II-L 的历史基准 |
+| 协议层工作集合 | 20 | `units` |
+| 局部严格对应 | 6 | 事件谓词层面 |
+| 已建立到第五轮联合判定的历史机制 | 3 | PH-01、PH-09、PH-23 |
+| 已在最终冻结实例完整复核 | 3 | PH-01、PH-09、PH-23 在 `HCCv1` 上（`HCCv1.ph01`、`HCCv1.ph23`），有 `qview`、`rview` 上的非空实例（`HCCv1Ex.v_ph01`、`HCCv1Ex.v_ph23`） |
+| 新增严格的非边界历史对应 | 0 | |
+
+校准：
+
+- PH-23 有 `RHist5.ph23_violv`（响应层的 Viol）。PH-09 复用 PH-23 的谓词，没有单独的定理。PH-01 给出第五轮的 Viol（`RHist5.ph01_viol5`），再经 `RResp5.viol5_violv` 提升；在 `HCCv1` 上两者都由 `HCCv1.viol_of_cons5` 得到。
+- `RHist5` 的非空实例（`RHist5.ph23_inhabited`、`RHist5.ph01_inhabited`）用的是第三轮的视图 `RHccIEx.fv`，不在 `qview`、`rview` 上。`qview`、`rview` 上的非空实例是本轮的 `HCCv1Ex.v_ph23`、`HCCv1Ex.v_ph01`。
+- `RHist5.ph23_consequence` 就是第三轮的 `RHop3Ex.t_f026`，不是第五轮的新结果。
+
+## 冻结清单
+
+| 检查项 | 状态 |
+| --- | --- |
+| 唯一正式入口 `HCCv1`，名称为 Observation、WF、Complete、Consistent、Safe、Viol、Gap、Ill | 完成 |
+| 视图、方法提取、终止提取都已固定，不再是参数 | 完成 |
+| 四种裁决两两互斥（`HCCv1.verdicts_disjoint`） | 完成 |
+| F176 状态码绑定与连接级完整，五项对照 | 完成 |
+| F177 内容起点与 PH-24 正反对照 | 完成 |
+| F178 代理自加 Expect 与反例 | 完成 |
+| F179 不可确定目标与域外声明 | 完成 |
+| F180 关键回归都在 `HCCv1` 上 | 完成 |
+| F181 历史统计与报告校准 | 完成 |
+| 所有定理不依赖公理（Print Assumptions：Closed under the global context） | 完成 |
+| 不阻塞冻结的限制都已登记：IV 观察真实性、HS 全域、PH-05/18/19、全部历史的严格解释、HTTP/1.0、敏感响应字段、所有内容变换、多上游、H2/H3、可判定性与最小性 | 完成 |
+| HCC 标为已冻结 | 留给用户的定向验收 |
 
 ## 限制
 
@@ -300,9 +384,15 @@ IV-X-A 在 #756 中指出的写方部分写出（`place` 与 `b_sent` 之分）�
 | R-V-8 | 响应视图没有响应字段（如 CL-063、F-123 的敏感响应字段） | OPEN |
 | R-V-9 | 未完成读取的良构性（IV-X-B 移交，IV-F139）：整合候选要求区间非空、起点在终点之前（`RResp5.IpOK`）；区间是否在实际收到的字节之内由 IV 证明 | DONE |
 | R-V-10 | 转发关系的粒度（IV-X-B 移交，IV558）：`FwdCorr` 在 `ser_ok` 下保持定界、正文、目标、下一跳、环路判断、Max-Forwards、100-continue 期待，不确定持久连接，不约束 Upgrade、TE、带下划线的字段。本轮的 `RField5.qfwd` 与此一致：持久连接与升级是逐跳决定（`rclose`、`rbnd` 不要求跨跳相同，Upgrade、TE 是 HF 的已知逐跳字段）。带下划线的字段在 `qfwd` 中按普通端到端字段比较，比 `FwdCorr` 严格；`FwdMore` 不作为通用转发定义 | OPEN |
+| R-V-11 | F176：同一组件对同一响应实例只记一个状态码（`HCCv1.StatWF`）；连接级响应除方法外都必须已知（`HCCv1.ConnLevelFull`） | DONE |
+| R-V-12 | F177：请求内容起点作为视图分量，PH-24 正反对照在 `HCCv1` 上（`HCCv1Ex.n_ph24`、`HCCv1Ex.v_ph24`） | DONE |
+| R-V-13 | F178：代理自加 Expect 由 `pexp` 决定（`HCCv1.ExpectTie`、`HCCv1Ex.n_own100`） | DONE |
+| R-V-14 | F179：目标身份不可确定时不完整（`RField5.qfull`、`HCCv1.undetermined`、`HCCv1Ex.g_target`）；CONNECT、authority 与 asterisk 形式在域外（`HCCv1.unsupported`） | DONE |
+| R-V-15 | F180：唯一正式入口 `HCCv1` 与其上的关键回归（`HCCv1Ex`） | DONE |
+| R-V-16 | F181：历史统计与报告校准 | DONE |
 | R-IV-1 | 408 例外并入两跳（`RHop5`） | DONE |
 | R-IV-2 | 响应观察（`RResp5`）与 408 例外的最终性（F175）；响应字段仍缺（R-V-8） | PARTIAL |
-| R-IV-3 | 字段值的比较方式（`RField5`）；未在具体两跳观察上实例化（R-V-2） | PARTIAL |
+| R-IV-3 | 字段值的比较方式（`RField5`），已在具体两跳观察上实例化（`RInteg5`、`HCCv1Ex`） | DONE |
 | R-IV-4 | 固定逐跳名单改为 HF 的端到端关系（`RField5.qfwd`） | DONE |
 | R-IV-5 | 重新验证在第五轮重做（`RPrefix5.reval5`）；部分转发后的提前作答只在单连接上（`RPrefix5.early_ok`） | PARTIAL |
 | R-IV-6 | 写方部分写出未表示 | OPEN |

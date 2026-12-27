@@ -12,7 +12,8 @@ the normal behaviours are all Safe; every full chain names a theorem of RHist5 a
 historical fact SD-II-L registers on jexec (PH-01, PH-09, PH-23) carry one, each of them strict;
 the counts are derived from the units; HCC is not frozen (the freeze is the review's decision), the candidate is declared ready to freeze
 only when no limit marked blocks_freeze is open, no fifth clause is added; the integrated and race rows
-have the expected verdicts; every limit appears in the report.
+have the expected verdicts; the entry is HCCv1 with its eight names, the SD-II-R-FINAL rows are
+witnessed on HCCv1 with the expected verdicts, the history statistics are the reviewed ones; every limit appears in the report.
 """
 import json, os, re, sys
 
@@ -21,13 +22,19 @@ DOC = "docs/sd-ii-r-v5.md"
 J = "evidence/sd-ii-r/r5.json"
 ANCHOR = "1915812dfedd118acce46729529300ff8c9f02be"
 FILES = {m: f"theories/{m}.v" for m in
-         ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve", "RFreeze5", "RInteg5")}
+         ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve", "RFreeze5", "RInteg5", "HCCv1", "HCCv1Ex")}
 RES5 = {"up408_relayed": "Safe", "plain_unread": "Viol", "lift_relay": "Safe", "lift_merge": "Viol"}
 INTEG = {"normal": "Safe", "field_value": "Viol", "status_relay": "Viol"}
 RACE = {"idle_crosses": "Safe", "hs274": "Viol", "no_end": "Ill", "ph39": "Viol"}
 F175 = {"final_200": "Safe", "final_100_200": "Safe", "only_100": "Viol", "none": "Viol", "unknown": "Gap"}
 RESP = {"agree": "Safe", "bare": "Gap", "boundary": "Viol", "role": "Viol", "reframe": "Safe", "method": "Ill", "close": "Ill"}
 FIELDS = {"combine": "same", "quote": "differs"}
+FINAL = {"pipeline": "Safe", "proxy_fields": "Safe", "field_value": "Viol", "status_relay": "Viol", "own_100": "Safe",
+         "expect_unowned": "Viol", "idle_crosses": "Safe", "hs274": "Viol", "ph24_same": "Safe", "ph24_role": "Viol", "ph39": "Viol",
+         "ph23": "Viol", "ph01": "Viol", "status_missing": "Gap", "status_same_component": "Ill", "final_as_100": "Ill",
+         "status_components": "Viol", "target_undetermined": "Gap"}
+ENTRY = ["HCCv1." + n for n in ("Observation", "WF", "Complete", "Consistent", "Safe", "Viol", "Gap", "Ill")]
+HISTORY = {"baseline": 47, "working_set": 20, "local_strict": 6, "to_fifth_judgement": 3, "new_strict_non_boundary": 0}
 CHAIN = {"PH-01", "PH-09", "PH-23"}
 STATUS = {"OPEN", "PARTIAL", "DONE"}
 
@@ -60,6 +67,18 @@ def check(root=ROOT):
             if k not in rs: err(f"{key} {k}: missing"); continue
             if rs[k].get(field) != v: err(f"{key} {k}: {field} {rs[k].get(field)}")
         for k, c in rs.items(): named(c.get("witness"), f"{key} {k}")
+    rows("final", FINAL)
+    for c in o.get("final", []):
+        if not (c.get("witness") or "").startswith("HCCv1Ex."): err(f"final {c['case']}: witness not on HCCv1")
+    en = o.get("entry", {})
+    if en.get("module") != "HCCv1" or en.get("names") != ENTRY: err("entry is not HCCv1 with the eight names")
+    for t in en.get("names", []) + [en.get("disjoint")]: named(t, "entry")
+    hi = o.get("history", {})
+    for k, v in HISTORY.items():
+        if hi.get(k) != v: err(f"history {k}: {hi.get(k)}, not {v}")
+    if hi.get("rechecked_on_entry") != len([u for u in o.get("units", []) if u.get("full_chain")]): err("history rechecked_on_entry differs from the full chains")
+    for t in hi.get("rechecked", []): named(t, "history")
+    if hi.get("consequence_round") != 3: err("history: the F-026 consequence is not the third round's")
     rows("integrated", INTEG); rows("race", RACE); rows("f175", F175); rows("resolve5", RES5); rows("response", RESP); rows("fields", FIELDS, "result", exact=False)
     rows("target", {"scheme": "differs", "forms": "same"}, "result", exact=False)
     for c in o.get("prefix", []): named(c.get("witness"), f"prefix {c['case']}")

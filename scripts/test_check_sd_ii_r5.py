@@ -44,6 +44,10 @@ class T(unittest.TestCase):
         self.bad("blocking limit open", f)
     def test_race(self): self.bad("race idle_crosses: verdict", lambda x: self.row(x, "race", "idle_crosses").update(verdict="Viol"))
     def test_integ(self): self.bad("integrated field_value: verdict", lambda x: self.row(x, "integrated", "field_value").update(verdict="Safe"))
+    def test_final(self): self.bad("final own_100: verdict", lambda x: self.row(x, "final", "own_100").update(verdict="Viol"))
+    def test_final_entry(self): self.bad("witness not on HCCv1", lambda x: self.row(x, "final", "ph39").update(witness="RFreeze5.ph39_5"))
+    def test_entry(self): self.bad("entry is not HCCv1", lambda x: x["entry"]["names"].pop())
+    def test_history(self): self.bad("history new_strict_non_boundary", lambda x: x["history"].update(new_strict_non_boundary=1))
     def test_frozen(self): self.bad("HCC marked frozen", lambda x: x.update(hcc_frozen=True))
     def test_limit(self): self.bad("R-V-99 not mentioned", lambda x: x["limits"].append({"id": "R-V-99", "status": "OPEN"}))
 

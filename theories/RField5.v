@@ -24,13 +24,19 @@
     a component processes fields correctly. *)
 From Stdlib Require Import List Arith Lia Bool.
 From FvHttp Require Import Bytes Spec HFUri RHccI RHop4 RHop5 RCore5.
-From FvHttp Require SNField HFField RHop3.
+From FvHttp Require SNField HFField RHop3 SNTarget.
 From Stdlib Require String.
 Import String.StringSyntax.
 Import ListNotations.
 
+(** F177: [qs] is the start of the content relative to the start of the
+    message as the component framed it (the fourth round's [cr]): the
+    message role of the octets.  PH-24 (F-035) is a disagreement on it
+    with neither content value established ([RHop3Ex.v_role_i]).  It is
+    compared on one connection; a relay reframes, so it is not compared
+    across one. *)
 Record qview := QV {
-  qm : option bytes; qt : option tview; qf : option (list field); qc : option bytes; qtr : option (list field) }.
+  qm : option bytes; qt : option tview; qf : option (list field); qc : option bytes; qtr : option (list field); qs : option nat }.
 
 Definition fsame (fs fs' : list field) : Prop := forall n, SNField.FKeep n fs fs'.
 
@@ -42,14 +48,20 @@ Definition fkept (opts : list bytes) (fs fs' : list field) : Prop := forall n, S
 (** On one connection. *)
 Definition qok (a b : qview) : Prop :=
   agree eq (qm a) (qm b) /\ agree eq (qt a) (qt b) /\ agree fsame (qf a) (qf b) /\
-  agree eq (qc a) (qc b) /\ agree fsame (qtr a) (qtr b).
+  agree eq (qc a) (qc b) /\ agree fsame (qtr a) (qtr b) /\ agree eq (qs a) (qs b).
 
 (** Across a relay: the read view [a] and the written view [b]. *)
 Definition qfwd (a b : qview) : Prop :=
   agree eq (qm a) (qm b) /\ agree eq (qt a) (qt b) /\ agree (fun fs fs' => fkept (opts_of fs) fs fs') (qf a) (qf b) /\
   agree eq (qc a) (qc b) /\ agree (fkept []) (qtr a) (qtr b).
 
-Definition qfull (a : qview) : Prop := qm a <> None /\ qt a <> None /\ qf a <> None /\ qc a <> None /\ qtr a <> None.
+(** F179: the target must be a determined identity, not merely a class:
+    a target whose class is observed but whose identity HF cannot make
+    ([SNTarget.TNoAuth], or out of the domain) leaves the observation
+    incomplete. *)
+Definition qfull (a : qview) : Prop :=
+  qm a <> None /\ (exists t i, qt a = Some t /\ tcls t = SNTarget.TIdent /\ tid t = Some i) /\
+  qf a <> None /\ qc a <> None /\ qtr a <> None /\ qs a <> None.
 
 Definition QSafe := Safe5 qok qok qfwd qfull.
 Definition QViol := Viol5 qok qok qfwd.
@@ -141,7 +153,7 @@ Theorem added_field : ~ fkept (opts_of [h_a]) [h_a] [h_a; (B "X-A", B "1")].
 Proof. intros K. specialize (K (B "x-a") ltac:(vm_compute; reflexivity)). vm_compute in K. discriminate K. Qed.
 
 (** ** Content and trailers *)
-Definition qv (fs : list field) (c : bytes) (tr : list field) : qview := QV (Some (B "GET")) None (Some fs) (Some c) (Some tr).
+Definition qv (fs : list field) (c : bytes) (tr : list field) : qview := QV (Some (B "GET")) None (Some fs) (Some c) (Some tr) (Some 0).
 
 (** Content is compared after the transfer coding is removed: the same
     content framed by a length or chunked is the same view. *)
@@ -149,7 +161,7 @@ Theorem content_differs : ~ qok (qv [h_a] (B "ab") []) (qv [h_a] (B "ax") []).
 Proof. intros (_ & _ & _ & C & _). specialize (C _ _ eq_refl eq_refl). discriminate C. Qed.
 
 Theorem trailer_differs : ~ qok (qv [h_a] [] [(B "X-T", B "1")]) (qv [h_a] [] [(B "X-T", B "2")]).
-Proof. intros (_ & _ & _ & _ & T). specialize (T _ _ eq_refl eq_refl (B "x-t")). vm_compute in T. discriminate T. Qed.
+Proof. intros (_ & _ & _ & _ & T & _). specialize (T _ _ eq_refl eq_refl (B "x-t")). vm_compute in T. discriminate T. Qed.
 
 Theorem trailer_relay_ok : qfwd (qv rd (B "ab") [(B "X-T", B "1")]) (qv [h_a; (B "X-A", B "1")] (B "ab") [(B "X-T", B "1")]).
 Proof.
