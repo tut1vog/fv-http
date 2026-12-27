@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1352 -->
+### HS556–HS560：两次运行分解接到同一条运行上
+
+见 [`hs-v-c-pair-v1.md`](hs-v-c-pair-v1.md)。`HSSplit.run_split_last_record` 与 `HSBrief.run_split_before_idle` 各是自己的存在命题，合起来只有两个状态而没有任何关系（HS-F237）。`HSPair.split_both` 是一次归纳，结论里两个状态在同一条运行上，先后关系定死：客户端的一步归档记录而不动服务器日志，服务器的一步写日志而 `SORead.jlab` 是 `JNone`，所以两个事件是不同的两步，归纳每一步只会落在三种情形之一（是归档那一步、是写下 `Idled` 那一步、或两个事件都在更早的前缀里）。**是哪一种次序仍是析取**：要排除第二支需要「末尾那条记录就是这条 408 的记录」，那又回到响应归属。`HSPair.split_both_invs` 回答第三个问题：日志为 `lg` 的那个状态上，只要拒绝都是一条空正文响应且 `lg` 里没有更早的空闲 408，`HSBrief.Attrib` 就成立，前提里没有 `HFMulti.Framings`；而写下 `Idled` 之后第二条路线什么也给不出。第四个问题（`HSSplit.strip_hcci` 要的 `RHccI.inst_at` 逐序号相等）归约成只关于客户端归档的一件事：`HSPair.inst_at_same`、`HSPair.inst_at_same_below` 证明在每个状态的表与该状态记录相符的前提下，两张表在 `j < i` 上相等，而 `j = i` 正是那条新记录落的地方。
+
 <!-- entry results-main 1351 -->
 ### HS551–HS555：第二条归属路线真的接进了现有定理
 
@@ -1065,6 +1070,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1502 -->
+### 两次分解在同一条运行上，且先后确定：`HSPair.split_both`
+
+任何带运行自身标签的稳定运行，若服务器日志末尾是连接级 408、客户端归档末尾是一条记录，则这条运行上存在两个状态，一个的日志恰为那条 408 之前的部分，一个的归档恰为末记录之前的部分，二者之间有 `HFConn.JRun`，末状态又从后者可达。证明只用执行的步骤结构，不用任何归属条件。
+
 <!-- entry results-proved 1501 -->
 ### 归属不再只有一条路：`HSPath.recs_p_brief`
 
@@ -1446,6 +1456,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2153 -->
+- HS556–HS560（HS-V-C，接通两次分解）：两个分解点落到同一条运行上并定出先后（`HSPair.split_both`、`HSPair.split_both_order`）、较早状态上的不变量不要 `Framings`（`HSPair.split_both_invs`）、`HSSplit.strip_hcci` 要的服务器表逐序号相等归约成客户端归档的一件事并证完组合部分（`HSPair.recs_at_snoc_other`、`HSPair.inst_at_same`、`HSPair.inst_at_same_below`）。
+
 <!-- entry roadmap-done 2152 -->
 - HS551–HS555（HS-V-C，把第二条路线接进去）：按 HS-F238 重做——参数化「可回溯的不变量来源」而不是不变式（`HSPath.recs_p_src`）、两条路线各作为一个实例（`HSPath.framings_src`、`HSPath.brief_src`、`HSPath.noidled_jstep`、`HSPath.brief_jstep`）、同一条归属定理的两个版本（`HSPath.recs_p_framings`、`HSPath.recs_p_brief`）、落到连接级 408 之前的前缀上（`HSPath.idle_prefix_recs`）。
 
@@ -1784,6 +1797,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3531 -->
+- **两个分解点的次序仍是析取**：`HSPair.split_both` 给出两个状态在同一条运行上，但哪一支成立尚未判定；要排除「客户端先归档、服务器后写 408」那一支，需要「末尾那条记录就是这条 408 的记录」，而那是响应归属。
+- **写下 `Idled` 之后第二条路线失效**：`HFMulti.NoIdled` 在那之后不成立，所以 408 之后的那一段只能靠 `HFMulti.Framings`。
 
 <!-- entry limitations-scope 3530 -->
 - **第二条路线只接进了归属链条的第一环**：`HSPath.recs_p_brief` 不要 `HFMulti.Framings`，但 `HSResolve.prefix_tables` 还要 `SORead.inst_source` 那一侧，而 `SORead.inst_source`、`SOResp.inst_piece`、`SOResp.inst_attrib_r` 在 SD-II-O 线自己的文件里仍按 `HFMulti.Framings` 陈述。`HSPath.recs_p_src` 的抽象正是它们各自需要的那一条，但本线不改别人线的定理，所以 `theories/HSPath.v` 里是一份改写副本，长久的做法是那条线把自己的定理参数化。
@@ -2252,6 +2269,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7186 -->
+`theories/HSPair.v` 把 `theories/HSSplit.v` 与 `theories/HSBrief.v` 的两处分解接到一起：一次归纳同时给出两个分解点，并用 `SORead.jlab` 在服务器步骤上为 `JNone`、以及 `HFLimits.sstep_log` 的两种情形，证明两个事件是不同的两步。它再经 `HSBrief.brief_attrib` 给出较早状态上的 `HSBrief.Attrib`，并把 `HSSplit.strip_hcci` 要的 `RHccI.inst_at` 相等归约到 `HSProjSeq.tables_of_run` 的结论上。
+
 <!-- entry architecture-relations 7185 -->
 `theories/HSPath.v` 把 `SOResp.recs_p` 的前提参数化成「一个可回溯的不变量来源」：一条沿 `HFConn.JStep` 回溯的律，加一条「在 `HFMulti.Steady` 的状态上给出 `HSBrief.Attrib`」的律。`HFMulti.Framings`（配 `HFMulti.framings_back`）与 `HSPath.Brief`（配 `HSBrief.plainly_jstep`、`HSPath.noidled_jstep`）各是一个实例，所以 `SOResp` 那条归属定理与 REF-X 的拒绝分帧条件在这里接上。它依赖 `theories/HSBrief.v` 的 `Attrib` 与两条供给定理，并经 `HSBrief.run_split_before_idle` 落到连接级 408 之前的前缀。
 
@@ -2464,6 +2484,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8601 -->
+- 想知道「同一条运行上两个分解点谁在前」：读 `theories/HSPair.v` 的 `split_both_order`——两支都在，哪一支成立还没判定。
 
 <!-- entry guide-paths 8600 -->
 - 想知道「一条按 `HFMulti.Framings` 陈述的定理要怎样才能改用别的前提」：读 `theories/HSPath.v` 的 `recs_p_src` 与它上面那段注释——要换的不是末状态的不变式，而是归纳沿运行携带的那个条件。
@@ -3449,6 +3472,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3859 -->
+### `theories/HSPair.v`
+
+`split_both`、`split_both_order`、`split_both_invs`、`recs_at_snoc_other`、`inst_at_same`、`inst_at_same_below`。
 
 <!-- entry theorems-lines 3858 -->
 ### `theories/HSPath.v`
