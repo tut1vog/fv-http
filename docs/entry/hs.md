@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1332 -->
+### HS476–HS477：HS490 的域非空，见证绑定完整观察
+
+见 [`hs-v-b-wit-v1.md`](hs-v-b-wit-v1.md)。`one_normal` 与 `two_normal` 在 HS464 用过的两条具体运行上验完 `HSSafe4.Normal` 的每一项——单次交换与双请求流水线——`one_safe_v1`、`two_safe_v1` 由此给出 HCC v1 的 `Safe` 判定，于是 HS490 的主定理不是空真的。每一项都在具体状态上算过：响应的分帧判定给出边界、客户端的归档与服务器写出的响应逐条相同、请求的值正规性与目标身份从请求本身算出。同时按 F211 把 HS490 的结论加强为绑定完整观察：`ip` 是 `None`，`ic` 是客户端自己的记录事件，写方在每个请求上的实例恰好是那些记录。
+
 <!-- entry results-main 1331 -->
 ### HS490：正常连接上，HCC v1 判协议执行安全
 
@@ -955,6 +960,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1483 -->
+- HS476–HS477（HS-V-B，见证一组）：`HSSafe4.Normal` 在两条具体的 HF 运行上成立，HCC v1 判它们安全（`one_normal`、`one_safe_v1`、`two_normal`、`two_safe_v1`）；所需的值正规性、目标身份与分帧边界都从请求与响应本身算出（`gq_qn`、`gq_target`、`ok3_bnd`）。
+
 <!-- entry results-proved 1482 -->
 - HS490（HS-V-B，装配完成）：在 `Normal` 这个域上，HF 的执行经忠实投影后被 HCC v1 判 `Safe`（`run_hcc1_safe`、`run_normal_safe`）；运行给出的分组同时提供候选的区间与两侧的响应（`conn_projection_gs`），区间的标号因而唯一确定它属于哪个请求（`in_inst_at`、`in_recs_at`、`recs_at_in`），两个组件的响应在内容完整时给出同一视图（`f2_rv`、`f2_both`）。
 
@@ -1277,6 +1285,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2133 -->
+- HS-V-B 第十四轮（HS476–HS477）：HS490 的域在两条具体运行上非空，见证按 F211 绑定完整观察；本组还剩 HS478–HS480 三项。
+
 <!-- entry roadmap-done 2132 -->
 - HS-V-B 第十三轮（HS490 装配完成）：条件安全定理证完，`∀e∈𝓔_HF, Safe_HCCv1(α(e))` 在 `Normal` 域上从 OPEN 变为 YES；下一步是 HS476–HS480 的见证一组。
 
@@ -1555,6 +1566,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3510 -->
+- 具体见证目前只有两条运行（单次交换与双请求流水线），都用同一个请求与同一条响应；`Normal` 在更一般的请求、字段与分帧方式上是否可满足，没有额外见证。`HFMultiEx.idle_crosses`、HS274 与目标不可确定三组在 HCC v1 上的判定还没有接到 HF 的执行上（HS478–HS480），`theories/HCCv1Ex.v` 里只有它们的抽象见证。
 
 <!-- entry limitations-scope 3509 -->
 - HS490 的条件安全定理只覆盖 `Normal` 这个域，整个 `𝓔_HF` 上的判定仍然 OPEN。`Normal` 排除的是：分帧判定不给内容边界的连接（`KSwitch` 的协议升级与 `KFault` 的分帧冲突）、客户端内容不完整的连接（此时两侧只有按计数分帧的 `rbnd` 可能不同，是否构成候选误判待 SD-II 裁决）、服务器有半条读取的连接、字段值里有连续 SP 的请求，以及目标身份未确定的连接（`Safe` 需要视图完整，按 F208 这一条不加到 `¬Viol` 一侧）。
@@ -1955,6 +1969,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7167 -->
+- `theories/HSSafe5.v` 把 `theories/HSSafe4.v` 的条件安全定理接到 `theories/HFMultiEx.v` 与 `theories/HSProjEx.v` 的具体运行上；它用 `SORead.steady_strun` 把 `HFMulti.Steady` 的见证升为带事件的运行，再用 `HSProjRead.ic_ev_labels` 把客户端记录的标号限在那些请求上，除此之外不新增对投影层的依赖。
+
 <!-- entry architecture-relations 7166 -->
 - `theories/HSSafe4.v` 是 HS-V-B 的汇流点：它同时依赖候选一侧（`theories/HSOne.v` 的归约）、装配层（`theories/HSAsm.v`、`theories/HSSafe1.v`）与 HF 运行（`theories/HSProjSeq.v`、`theories/HSSafe3.v`）。它重做了一遍 `HSProjSeq.conn_projection_ev` 的构造（`conn_projection_gs`），只为把那里用过而没有导出的分组交出来；除此之外不改动投影层的任何文件。
 
@@ -2110,6 +2127,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8582 -->
+- 想确认 HS490 不是空真的：读 `theories/HSSafe5.v` 的 `one_normal`，它逐项验 `HSSafe4.Normal`；再读 `one_safe_v1`，它把整个观察绑到那次执行上（`ip`、`ic` 与写方实例都在结论里）。
 
 <!-- entry guide-paths 8581 -->
 - 想看「协议执行本身被判安全」这条定理的域有多大：读 `theories/HSSafe4.v` 的 `Normal`，十二个合取项就是全部前提，每一项都写在运行自己的数据上；再读 [`hs-v-b-wire-v1.md`](hs-v-b-wire-v1.md) 的第四问，那里逐条说明每个限制排除了什么以及怎样消除。
@@ -3038,6 +3058,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3840 -->
+### `theories/HSSafe5.v`
+
+`map_snd_withspans`、`gq_qn`、`gq_target`、`ok3_bnd`、`one_normal`、`one_safe_v1`、`two_normal`、`two_safe_v1`。
 
 <!-- entry theorems-lines 3839 -->
 ### `theories/HSSafe4.v`
