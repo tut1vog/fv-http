@@ -26,7 +26,7 @@
     [hrun s z k a]: a run of [HapRespOut.zrun], with the mode [k] of the
     front end at work ([true]: [WANT_KAL]); [a] is a record of the past, for
     each response written the mode when its header was made.  No step looks
-    at [a], nor at a response written before.  [crules] as in [NgxClose].
+    at [a], nor at a response written before.  [CloseRules.crules] as in [NgxClose].
 
     Results:
     - [hrun_z]: such a run is one of [zrun];
@@ -38,7 +38,7 @@
     the socket is closed.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes.
-From IVLife Require Import HapSafe HapRelay HapRespOut NgxClose.
+From IVLife Require Import HapSafe HapRelay HapRespOut CloseRules.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.

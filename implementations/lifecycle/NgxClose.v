@@ -25,7 +25,7 @@
     the time its header was made.  No step looks at [a], nor at what a
     response before announced.
 
-    [crules]: the three facts can be switched off, one by one
+    [CloseRules.crules]: the three facts can be switched off, one by one
     ([HccCloseWit]):
     - [c_head]: the header says what the bit is;
     - [c_down]: the bit is given a value once, then only cleared;
@@ -43,13 +43,10 @@
     closed at once if not, or that a response is ever made.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes.
-From IVLife Require Import NgxRespGen.
+From IVLife Require Import NgxRespGen CloseRules.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
-
-Record crules := CRules { c_head : bool; c_down : bool; c_use : bool }.
-Definition as_read : crules := CRules true true true.
 
 Lemma nstep_more g n (T T' : nat -> bytes -> Prop) s s' : (forall i t, T i t -> T' i t) -> nstep g n T s s' -> nstep g n T' s s'.
 Proof. intros M S. destruct S; try (econstructor; eassumption). eapply NHead; try eassumption. apply M. eassumption. Qed.
