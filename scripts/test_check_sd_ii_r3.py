@@ -38,6 +38,9 @@ class T(unittest.TestCase):
     def test_kept(self): self.bad("not kept", lambda x: x["dcore_strict_kept"].pop())
     def test_new(self): self.bad("strict correspondences added", lambda x: x.update(strict_new=1))
     def test_questions(self): self.bad("six questions", lambda x: x["questions"].pop("q6"))
+    def test_pred(self): self.bad("PH-32: predicate TwoInOne differs", lambda x: self.unit(x, "PH-32").update(predicate="TwoInOne"))
+    def test_counts(self): self.bad("counts", lambda x: x["counts"].update(either=20))
+    def test_f164(self): self.bad("F158 unforwarded: verdict", lambda x: next(c for c in x["f158"] if c["case"] == "unforwarded").update(verdict="Viol"))
     def test_frozen(self): self.bad("HCC marked frozen", lambda x: x.update(hcc_frozen=True))
     def test_fifth(self): self.bad("fifth clause", lambda x: x.update(fifth_clause=True))
 

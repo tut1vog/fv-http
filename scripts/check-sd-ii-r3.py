@@ -20,7 +20,10 @@ R1 = "evidence/sd-ii-r/r1.json"
 QREG = ("evidence/sd-ii-q/q1.json", "evidence/sd-ii-q/q2.json")
 ANCHOR = "1915812dfedd118acce46729529300ff8c9f02be"
 FILES = {"RHop3": "theories/RHop3.v", "RHop3Ex": "theories/RHop3Ex.v", "RHccIEx": "theories/RHccIEx.v"}
-F158 = {"local": "Safe", "forward_relay": "Safe", "mismatch": "Viol", "unknown": "Gap", "unknown_claimed": "Ill", "partial_conflict": "Viol"}
+F158 = {"local": "Safe", "forward_relay": "Safe", "mismatch": "Viol", "unknown": "Gap", "unknown_claimed": "Ill", "partial_conflict": "Viol",
+        "unforwarded": "Gap", "unforwarded_claimed": "Ill"}
+QPRED = {"start_inside": "StartInside", "StartInside": "StartInside", "Straddles": "Straddles"}
+SHAPES = {"StartInside", "Straddles", "TwoInOne", "semantic"}
 F161 = {"retry", "shared_fetch", "revalidation", "local_error", "early_after_forward"}
 VS = {"same", "new", "less_state", "potential"}
 STATUS = {"OPEN", "PARTIAL", "DONE"}
@@ -61,16 +64,25 @@ def check(root=ROOT):
     hp = set(load(root, R1).get("h_proto", []))
     us = {u["id"]: u for u in o.get("units", [])}
     if set(us) != hp: err("units are not the protocol-level working set")
-    qs = set()
+    qs = set(); qp = {}
     for f in QREG:
+        for u in load(root, f).get("units", []):
+            if u.get("predicate") in QPRED: qp[u["id"]] = QPRED[u["predicate"]]
         qs |= {u["id"] for u in load(root, f).get("units", []) if u.get("verdict") == "strict"}
         qs |= {u["id"] for u in load(root, f).get("prior_strict", []) or []}
     for i, u in us.items():
         if u.get("vs_dcore") not in VS: err(f"{i}: comparison {u.get('vs_dcore')}")
         if u.get("strict") != (i in qs): err(f"{i}: strict {u.get('strict')} differs from the Q stage")
         if u.get("witness"): named(u["witness"], i)
-        elif u.get("vs_dcore") != "potential" and not u.get("shape"): err(f"{i}: no witness")
+        elif u.get("vs_dcore") != "potential": err(f"{i}: no witness")
+        if i in qp and u.get("predicate") != qp[i]: err(f"{i}: predicate {u.get('predicate')} differs from the Q stage ({qp[i]})")
+        if u.get("predicate") not in SHAPES | {None}: err(f"{i}: predicate {u.get('predicate')}")
         if i not in doc: err(f"{DOC}: {i} not mentioned")
+    c = o.get("counts", {})
+    shp = sum(1 for u in us.values() if u.get("predicate")); con = sum(1 for u in us.values() if u.get("concrete"))
+    eit = sum(1 for u in us.values() if u.get("predicate") or u.get("concrete"))
+    if c != {"shape": shp, "concrete": con, "strict": len(qs), "either": eit}: err(f"counts {c} differ from the units")
+    if o.get("strict_level") != "event_predicate": err("strict level is not limited to the event predicates")
     if sorted(o.get("dcore_strict", [])) != sorted(qs): err("DCore strict units are not the Q-stage strict units")
     if sorted(o.get("dcore_strict_kept", [])) != sorted(qs): err("a DCore strict unit is not kept")
     if o.get("strict_new") != 0: err("strict correspondences added")

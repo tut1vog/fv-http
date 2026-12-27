@@ -96,12 +96,15 @@ Section Hop3.
     (frc e = true -> forall c i o xs, nth_error (cs e) c = Some (o, xs) -> inst_at (ig o) i <> [] ->
        (exists k, In ((c, i), k) (fr e)) \/ In (c, i) (fl e)).
 
-  (** Determinate consistency: what is recorded agrees. *)
+  (** Determinate consistency: what is recorded agrees.  A relay without
+      a forwarding record is a conflict only when the forwarding record is
+      claimed complete (F164): a missing entry of an incomplete record is
+      missing evidence, not evidence that the forwarding did not happen. *)
   Definition Cons3 (e : hop3) : Prop :=
     (forall c o xs, nth_error (cs e) c = Some (o, xs) -> HCCIx ok1 o xs) /\ HCCIx ok2 (up e) (ux e) /\
     (forall c i k o xs v v', In ((c, i), k) (fq e) -> nth_error (cs e) c = Some (o, xs) ->
        option_map snd (nth_error (wof o) i) = Some v -> pval e k = Some v' -> fwdok v v') /\
-    (forall a k, In (a, k) (fr e) -> In (a, k) (fq e)) /\
+    (forall a k, In (a, k) (fr e) -> fqc e = true -> In (a, k) (fq e)) /\
     (forall c i k o xs, In ((c, i), k) (fr e) -> nth_error (cs e) c = Some (o, xs) ->
        length (inst_at (ig o) i) = length (recs_at (ic (up e)) k)) /\
     (forall a k, In (a, k) (fr e) -> ~ In a (fl e)) /\
@@ -148,7 +151,7 @@ Section Hop3.
 
   Theorem e2e3 e : Cons3 e -> forall c i k o xs n s,
     In ((c, i), k) (fr e) -> nth_error (cs e) c = Some (o, xs) -> nth_error (recs_at (ic o) i) n = Some s ->
-    exists s', nth_error (recs_at (ic (up e)) k) n = Some s' /\ In (s', Some k) (ig (up e)) /\ In ((c, i), k) (fq e) /\
+    exists s', nth_error (recs_at (ic (up e)) k) n = Some s' /\ In (s', Some k) (ig (up e)) /\ (fqc e = true -> In ((c, i), k) (fq e)) /\
       (forall sp v, nth_error (wof (up e)) k = Some (sp, v) -> Proc (up e) k sp).
   Proof.
     intros (Cc & Cu & _ & Rq & Rn & _ & Rp) c i k o xs n s I Nc N.
@@ -160,9 +163,50 @@ Section Hop3.
     split; [exact (Rq _ _ I)|]. intros sp v Nw. exact (Rp _ _ sp v I Nw).
   Qed.
 
-  (** A recorded relay mismatch is a violation whatever is complete. *)
-  Theorem relay_unforwarded e a k : WF3 e -> In (a, k) (fr e) -> ~ In (a, k) (fq e) -> Viol3 e.
-  Proof. intros W I N. split; [exact W|]. intros (_ & _ & _ & Rq & _). exact (N (Rq a k I)). Qed.
+  (** F165: with the proxy's upstream messages known, the request [k] the
+      client's response is relayed from was written, and the origin read
+      it or was reading it.  What Rocq derives stops at positions: that the
+      octets of [s] carry the content of [s'] is the record [fr] itself,
+      whose truth is IV's obligation. *)
+  Lemma hccix_written {W} (ok : W -> W -> Prop) (o : @iobs W) xs w k n s : HCCIx ok o xs -> iw o = Some w ->
+    nth_error (recs_at (ic o) k) n = Some s -> exists sp v, nth_error w k = Some (sp, v).
+  Proof.
+    intros (H & _ & (Cw & Cp & _) & _) Ew N.
+    assert (Ne : recs_at (ic o) k <> []) by (intros E; rewrite E in N; destruct n; discriminate).
+    destruct (Cp k Ne) as (L & _). destruct (Cw w Ew) as (Ef & _).
+    assert (Lw : length w = length H) by (rewrite <- (length_map fst w), Ef, length_map; reflexivity).
+    destruct (nth_error w k) as [(sp, v)|] eqn:Nw; [exists sp, v; reflexivity|apply nth_error_None in Nw; lia].
+  Qed.
+
+  Theorem e2e3_proc e w : Cons3 e -> iw (up e) = Some w -> forall c i k o xs n s,
+    In ((c, i), k) (fr e) -> nth_error (cs e) c = Some (o, xs) -> nth_error (recs_at (ic o) i) n = Some s ->
+    exists s' sp v, nth_error (recs_at (ic (up e)) k) n = Some s' /\ In (s', Some k) (ig (up e)) /\
+      nth_error w k = Some (sp, v) /\ Proc (up e) k sp.
+  Proof.
+    intros C Ew c i k o xs n s I Nc N.
+    destruct (e2e3 e C c i k o xs n s I Nc N) as (s' & Ns & G & _ & P).
+    destruct C as (_ & Cu & _).
+    destruct (hccix_written ok2 _ _ w k n s' Cu Ew Ns) as (sp & v & Nw).
+    exists s', sp, v. split; [exact Ns|]. split; [exact G|]. split; [exact Nw|].
+    apply (P sp v). unfold wof. rewrite Ew. exact Nw.
+  Qed.
+
+  (** F167: from an event predicate to the unified verdict.  The step from
+      [~ HCCI] to [Viol3] needs the observation to be well formed, which
+      the historical facts do not give by themselves. *)
+  Lemma hccix_hcci {W} (ok : W -> W -> Prop) o xs : HCCIx ok o xs -> HCCI ok o.
+  Proof. induction xs as [|x xs IH]; intros X; [apply hccix_nil; exact X|exact (IH (hccix_mono ok o x xs X))]. Qed.
+
+  Theorem up_not_hcci_viol e : WF3 e -> ~ HCCI ok2 (up e) -> Viol3 e.
+  Proof. intros W N. split; [exact W|]. intros (_ & Cu & _). exact (N (hccix_hcci ok2 _ _ Cu)). Qed.
+
+  Theorem client_not_hcci_viol e c o xs : WF3 e -> nth_error (cs e) c = Some (o, xs) -> ~ HCCI ok1 o -> Viol3 e.
+  Proof. intros W Nc N. split; [exact W|]. intros (Cc & _). exact (N (hccix_hcci ok1 _ _ (Cc c o xs Nc))). Qed.
+
+  (** A recorded relay mismatch is a violation whatever the relay record's
+      completeness, once the forwarding record is claimed complete. *)
+  Theorem relay_unforwarded e a k : WF3 e -> fqc e = true -> In (a, k) (fr e) -> ~ In (a, k) (fq e) -> Viol3 e.
+  Proof. intros W Q I N. split; [exact W|]. intros (_ & _ & _ & Rq & _). exact (N (Rq a k I Q)). Qed.
 
   (** ** R57–R60: one connection is the special case *)
   Definition single (o : @iobs V) (xs : list cobs) : hop3 := Hop3 [] o xs [] (seq 0 (length (wof o))) [] [] true true.
@@ -196,5 +240,21 @@ Section Hop3.
       split; [intros (W & N & C); split; [exact W|split; [destruct (iw o) as [w|]; [exfalso; apply N; exists w; reflexivity|reflexivity]|exact C]]|].
       intros (W & N & C). split; [exact W|split; [intros (w & E); rewrite N in E; discriminate E|exact C]].
     - unfold Ill3, XIll. rewrite single_wf. tauto.
+  Qed.
+
+  (** F167: the event predicates of the strict units reach the unified
+      verdict on a well-formed observation with the writer known. *)
+  Theorem single_start_inside_viol o xs w : iw o = Some w -> XObsWF o xs ->
+    SLHist.StartInside (map fst w) (map fst (ir o)) -> Viol3 (single o xs).
+  Proof.
+    intros Ew X S. apply up_not_hcci_viol; [apply single_wf; exact X|]. intros Hc.
+    exact (hcci_no_start_inside ok2 o w Ew Hc S).
+  Qed.
+
+  Theorem single_two_in_one_viol o xs w : iw o = Some w -> XObsWF o xs ->
+    SLHist.TwoInOne (map fst w) (map fst (ir o)) -> Viol3 (single o xs).
+  Proof.
+    intros Ew X S. apply up_not_hcci_viol; [apply single_wf; exact X|]. intros Hc.
+    exact (hcci_no_two_in_one ok2 o w Ew Hc S).
   Qed.
 End Hop3.

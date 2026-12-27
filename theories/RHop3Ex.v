@@ -4,7 +4,8 @@
       Safe), forwarding and relay ([t_pipe], Safe), a recorded mismatch
       ([t_swap], Viol), an unknown relay source ([t_unknown], Gap; claimed
       complete it is ill-formed, [t_unknown_claimed]), an incomplete record
-      that already holds a mismatch ([t_partial], Viol).
+      that already holds a mismatch ([t_partial], Viol); F164, the forwarding
+      record missing and not claimed complete ([t_unfwd], Gap).
     - F161: a retry ([t_retry]), a shared fetch ([t_shared]), a
       revalidation the proxy starts itself ([t_reval]), an early response
       to a partly forwarded request ([t_early_fwd]): all Safe.  A relay
@@ -89,7 +90,7 @@ Proof.
   split; [apply pipe_wf, pipe_src; intros [|[|c]] L; [exists 0; left; reflexivity|exists 1; right; left; reflexivity|lia]|split].
   - split; [conn ltac:(eexists; reflexivity)|split; [eexists; reflexivity|split; reflexivity]].
   - split; [conn ltac:(exact (proj2 u0_x))|split; [exact (proj2 up2_x)|]].
-    split; [valt|split; [intros a k I; exact I|split; [|split; [|]]]].
+    split; [valt|split; [intros a k I _; exact I|split; [|split; [|]]]].
     + intros c i k o xs I N. inl; cbn in N; injection N as <- <-; reflexivity.
     + intros a k I L. inl; discriminate.
     + intros a k sp v I Nw. inl; cbn in Nw; injection Nw as <- <-; left; eexists; reflexivity.
@@ -97,7 +98,7 @@ Qed.
 
 Theorem t_swap : Viol3 eq eq eq (Hop3 [(u0, []); (u0, [])] up2 [] f2 [] sw [] true true).
 Proof.
-  apply (relay_unforwarded eq eq eq _ (0, 0) 1).
+  apply (relay_unforwarded eq eq eq _ (0, 0) 1); [| reflexivity | |].
   - apply pipe_wf, pipe_src. intros [|[|c]] L; [exists 1; left; reflexivity|exists 0; right; left; reflexivity|lia].
   - left. reflexivity.
   - intros I. inl; discriminate.
@@ -121,10 +122,35 @@ Qed.
 
 Theorem t_partial : Viol3 eq eq eq (Hop3 [(u0, []); (u0, [])] up2 [] f2 [] [((0, 0), 1)] [] true false).
 Proof.
-  apply (relay_unforwarded eq eq eq _ (0, 0) 1); [|left; reflexivity|intros I; inl; discriminate].
+  apply (relay_unforwarded eq eq eq _ (0, 0) 1); [|reflexivity|left; reflexivity|intros I; inl; discriminate].
   split; [conn ltac:(exact (proj1 u0_x))|split; [exact (proj1 up2_x)|split]].
   - intros _ [|[|k]] L; cbn in L; [right; exists (0, 0); left; reflexivity|right; exists (1, 0); right; left; reflexivity|lia].
   - intros E. discriminate E.
+Qed.
+
+(** F164: the other direction.  The proxy forwarded and relayed as in
+    [t_pipe]; the relay record is complete, the forwarding record is
+    missing and not claimed complete.  Missing evidence: a gap, not a
+    violation.  Claimed complete, the same records are ill-formed
+    ([t_unfwd_claimed]), and a complete forwarding record that names
+    another request is a violation ([t_swap]). *)
+Theorem t_unfwd : Gap3 eq eq eq (Hop3 [(u0, []); (u0, [])] up2 [] [] [] f2 [] false true).
+Proof.
+  split; [|split].
+  - split; [conn ltac:(exact (proj1 u0_x))|split; [exact (proj1 up2_x)|split]].
+    + intros E. discriminate E.
+    + intros _ c i o xs N Ne. left. refine (pipe_src f2 _ c i o xs N Ne). intros [|[|c']] L; [exists 0; left; reflexivity|exists 1; right; left; reflexivity|lia].
+  - intros (_ & _ & E & _). discriminate E.
+  - split; [conn ltac:(exact (proj2 u0_x))|split; [exact (proj2 up2_x)|]].
+    split; [intros c i k o xs v v' []|split; [intros a k _ E; discriminate E|split; [|split; [|]]]].
+    + intros c i k o xs I N. inl; cbn in N; injection N as <- <-; reflexivity.
+    + intros a k I L. inl; discriminate.
+    + intros a k sp v I Nw. inl; cbn in Nw; injection Nw as <- <-; left; eexists; reflexivity.
+Qed.
+
+Theorem t_unfwd_claimed : Ill3 (Hop3 [(u0, []); (u0, [])] up2 [] [] [] f2 [] true true).
+Proof.
+  intros (_ & _ & P & _). destruct (P eq_refl 0 ltac:(cbn; lia)) as [[]|(a & [])].
 Qed.
 
 (** ** F161 *)
@@ -136,7 +162,7 @@ Proof.
     + intros _ c i o xs N. destruct c as [|c]; cbn in N; [injection N as <- <-|destruct c; discriminate N]. inst0 i. intros _. left. exists 1. left. reflexivity.
   - split; [conn ltac:(eexists; reflexivity)|split; [eexists; reflexivity|split; reflexivity]].
   - split; [conn ltac:(exact (proj2 u0_x))|split; [exact (proj2 up2_x)|]].
-    split; [valt|split; [intros a k I; inl; right; left; reflexivity|split; [|split]]].
+    split; [valt|split; [intros a k I _; inl; right; left; reflexivity|split; [|split]]].
     + intros c i k o xs I N. inl; cbn in N; injection N as <- <-; reflexivity.
     + intros a k I L. inl; destruct L.
     + intros a k sp v I Nw. inl; cbn in Nw; injection Nw as <- <-; left; eexists; reflexivity.
@@ -151,7 +177,7 @@ Proof.
         inst0 i; intros _; left; exists 0; [left|right; left]; reflexivity.
   - split; [conn ltac:(eexists; reflexivity)|split; [eexists; reflexivity|split; reflexivity]].
   - split; [conn ltac:(exact (proj2 u0_x))|split; [exact (proj2 u0_x)|]].
-    split; [valt|split; [intros a k I; exact I|split; [|split]]].
+    split; [valt|split; [intros a k I _; exact I|split; [|split]]].
     + intros c i k o xs I N. inl; cbn in N; injection N as <- <-; reflexivity.
     + intros a k I L. destruct L.
     + intros a k sp v I Nw. inl; cbn in Nw; injection Nw as <- <-; left; eexists; reflexivity.
@@ -188,7 +214,7 @@ Proof.
     + intros _ c i o xs N. destruct c as [|c]; cbn in N; [injection N as <- <-|destruct c; discriminate N]. inst0 i. intros _. left. exists 0. left. reflexivity.
   - split; [conn ltac:(eexists; reflexivity)|split; [eexists; reflexivity|split; reflexivity]].
   - split; [conn ltac:(exact (proj2 u0_x))|split; [exact (proj2 upp_x)|]].
-    split; [valt|split; [intros a k I; exact I|split; [|split]]].
+    split; [valt|split; [intros a k I _; exact I|split; [|split]]].
     + intros c i k o xs I N. inl; cbn in N; injection N as <- <-; reflexivity.
     + intros a k I L. destruct L.
     + intros a k sp v I Nw. inl; cbn in Nw; injection Nw as <- <-. right. split; [reflexivity|exists (0, 2); split; reflexivity].

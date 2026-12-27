@@ -17,7 +17,13 @@
   "RHop3.hcci_no_start_inside",
   "RHop3.hcci_no_straddles",
   "RHop3.hcci_no_two_in_one",
-  "RHop3.Proc"
+  "RHop3.Proc",
+  "RHop3.e2e3_proc",
+  "RHop3.hccix_written",
+  "RHop3.single_start_inside_viol",
+  "RHop3.single_two_in_one_viol",
+  "RHop3.up_not_hcci_viol",
+  "RHop3.client_not_hcci_viol"
  ],
  "f158": [
   {
@@ -49,6 +55,16 @@
    "case": "partial_conflict",
    "witness": "RHop3Ex.t_partial",
    "verdict": "Viol"
+  },
+  {
+   "case": "unforwarded",
+   "witness": "RHop3Ex.t_unfwd",
+   "verdict": "Gap"
+  },
+  {
+   "case": "unforwarded_claimed",
+   "witness": "RHop3Ex.t_unfwd_claimed",
+   "verdict": "Ill"
   }
  ],
  "f161": [
@@ -99,122 +115,161 @@
    "id": "PH-01",
    "witness": "RHop3Ex.v_si_i",
    "strict": true,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-03",
    "witness": "RHop3Ex.ph03_u",
    "strict": false,
-   "vs_dcore": "less_state"
+   "vs_dcore": "less_state",
+   "predicate": "StartInside",
+   "concrete": true
   },
   {
    "id": "PH-05",
    "witness": "RHop3Ex.v_si_i",
    "strict": true,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-06",
    "witness": "RHop3Ex.v_str_i",
    "strict": false,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "Straddles",
+   "concrete": false
   },
   {
    "id": "PH-07",
    "witness": "RHccIEx.ph07_x",
    "strict": false,
-   "vs_dcore": "less_state"
+   "vs_dcore": "less_state",
+   "predicate": "StartInside",
+   "concrete": true
   },
   {
    "id": "PH-09",
    "witness": "RHop3Ex.v_tio_i",
    "strict": true,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "TwoInOne",
+   "concrete": false
   },
   {
    "id": "PH-10",
-   "witness": null,
+   "witness": "RHccIEx.sem_not_hcci",
    "strict": false,
    "vs_dcore": "same",
-   "shape": "semantic_field_set"
+   "predicate": "semantic",
+   "concrete": false
   },
   {
    "id": "PH-13",
    "witness": "RHccIEx.v_host_raw",
    "strict": false,
-   "vs_dcore": "new"
+   "vs_dcore": "new",
+   "predicate": null,
+   "concrete": true
   },
   {
    "id": "PH-18",
    "witness": "RHop3Ex.v_si_i",
    "strict": true,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-19",
    "witness": "RHop3Ex.v_si_i",
    "strict": true,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-20",
    "witness": "RHop3Ex.v_si_i",
    "strict": false,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-21",
    "witness": "RHop3Ex.v_si_i",
    "strict": false,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-22",
    "witness": "RHop3Ex.v_str_i",
    "strict": false,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "Straddles",
+   "concrete": false
   },
   {
    "id": "PH-23",
    "witness": "RHop3Ex.t_f026",
    "strict": true,
-   "vs_dcore": "new"
+   "vs_dcore": "new",
+   "predicate": "TwoInOne",
+   "concrete": true
   },
   {
    "id": "PH-24",
    "witness": "RHop3Ex.v_role_i",
    "strict": false,
-   "vs_dcore": "less_state"
+   "vs_dcore": "less_state",
+   "predicate": null,
+   "concrete": true
   },
   {
    "id": "PH-32",
    "witness": "RHop3Ex.v_tio_i",
    "strict": false,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-33",
    "witness": "RHop3Ex.v_tio_i",
    "strict": false,
-   "vs_dcore": "same"
+   "vs_dcore": "same",
+   "predicate": "StartInside",
+   "concrete": false
   },
   {
    "id": "PH-39",
    "witness": "RHop3Ex.v_cross_i",
    "strict": false,
-   "vs_dcore": "less_state"
+   "vs_dcore": "less_state",
+   "predicate": null,
+   "concrete": true
   },
   {
    "id": "PH-40",
    "witness": "RHccIEx.v_100_close_cross",
    "strict": false,
-   "vs_dcore": "new"
+   "vs_dcore": "new",
+   "predicate": null,
+   "concrete": true
   },
   {
    "id": "PH-54",
    "witness": null,
    "strict": false,
-   "vs_dcore": "potential"
+   "vs_dcore": "potential",
+   "predicate": null,
+   "concrete": false
   }
  ],
  "dcore_strict": [
@@ -279,6 +334,29 @@
   {
    "id": "R-III-6",
    "status": "OPEN"
+  },
+  {
+   "id": "R-III-7",
+   "status": "OPEN"
+  },
+  {
+   "id": "R-III-8",
+   "status": "OPEN"
   }
- ]
+ ],
+ "counts": {
+  "shape": 15,
+  "concrete": 7,
+  "strict": 6,
+  "either": 19
+ },
+ "strict_level": "event_predicate",
+ "review_755": {
+  "F164": "DONE",
+  "F165": "DONE",
+  "F167": "DONE",
+  "F168": "DONE",
+  "F166": "R-IV",
+  "F169": "R-IV"
+ }
 }
