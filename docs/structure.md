@@ -631,8 +631,8 @@
 | `theories/RInteg5.v` | SD-II-R 第五轮：所有层在同一具体观察上（`qview` 请求、HF 端到端转发、408 例外与终止、响应视图）：正常回传（`i_safe`）、改端到端字段（`i_value`）、改状态码（`i_status`） |
 | `theories/HCCv1.v` | SD-II-R-FINAL：HCC v1 的唯一正式入口（`Observation`、`WF`、`Complete`、`Consistent`、`Safe`、`Viol`、`Gap`、`Ill`，`verdicts_disjoint`）；状态码绑定（`StatWF`）、连接级完整（`ConnLevelFull`）、代理自加 Expect（`fwd1`、`ExpectTie`）、域外与不可确定目标（`unsupported`、`undetermined`）；PH-23、PH-01（`ph23`、`ph01`） |
 | `theories/HCCv1Ex.v` | SD-II-R-FINAL：`HCCv1` 上的关键回归：流水线、字段处理、自加 Expect、`idle_crosses` 安全，HS274、PH-24、PH-39、PH-23、PH-01 违反，状态码缺失、矛盾与不一致，目标不可确定 |
-| `theories/SHist1.v` | SD-II-S 第一轮：冻结的 HCC v1 上的历史事实谓词与推导：PH-24 内容起点分歧（`RoleSplit`、`ph24`）、PH-13 目标选择（`TargetSplit`、`ph13`）、PH-39 响应超读（`OverRead`、`ph39`，`over_not_hccixr`）、PH-40 中间响应读到关闭（`InterimToClose`、`ph40`）、F-026 回传错位（`Misrelay`、`f026`），对照（`controls`） |
-| `theories/SHist1Ex.v` | SD-II-S 第一轮：上述事实在良构 HCC v1 观察上的非空实例 |
+| `theories/SHist1.v` | SD-II-S 第一轮：冻结的 HCC v1 上的历史事实谓词与推导：PH-24 内容起点分歧（`RoleSplit`、`ph24`）、PH-13 目标选择（`TargetSplit`、`ph13`）、PH-39 响应超读（`OverRead`、`ph39`，`over_not_hccixr`）、PH-40 中间响应冲突（`InterimToClose`、`InterimOver`、`ph40_conflict`）、F-026 回传错位（`Misrelay`、`f026`），对照（`controls`） |
+| `theories/SHist1Ex.v` | SD-II-S 第一轮：上述事实在良构 HCC v1 观察上的非空实例，针对性正常对照（`c24`、`c13`、`c39`、`c40`、`c026`），F-026 的上游失步表示（`f026_upstream`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

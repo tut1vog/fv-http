@@ -28,8 +28,10 @@
    "predicate": "SHist1.RoleSplit",
    "derivation": "SHist1.ph24",
    "inhabited": "SHist1Ex.ph24_inhabited",
-   "level": "strict_pending",
-   "boundary": false
+   "level": "strict",
+   "boundary": false,
+   "ruling": "approved; downgraded HTTP/1.1 hop, local numbering of the exchange",
+   "control": "SHist1Ex.c24"
   },
   {
    "id": "PH-39",
@@ -39,8 +41,11 @@
    "predicate": "SHist1.OverRead",
    "derivation": "SHist1.ph39",
    "inhabited": "SHist1Ex.ph39_inhabited",
-   "level": "strict_pending",
-   "boundary": false
+   "level": "conditional",
+   "boundary": false,
+   "premise": "the front-end's record for the HEAD request is formed",
+   "proposed": "strict",
+   "control": "SHist1Ex.c39"
   },
   {
    "id": "PH-23-F026",
@@ -54,35 +59,45 @@
    "derivation": "SHist1.f026",
    "inhabited": "SHist1Ex.f026_inhabited",
    "level": "conditional",
-   "premise": "fqc",
-   "boundary": false
+   "premise": "per-read answers and in-order relay (not only fqc)",
+   "boundary": false,
+   "upstream": "SHist1Ex.f026_upstream",
+   "control": "SHist1Ex.c026"
   },
   {
    "id": "PH-13",
    "facts": [
+    "F-213",
     "F-214",
-    "F-215"
+    "F-215",
+    "F-216"
    ],
    "predicate": "SHist1.TargetSplit",
    "derivation": "SHist1.ph13",
    "inhabited": "SHist1Ex.ph13_inhabited",
-   "level": "strict_pending",
-   "boundary": false
+   "level": "conditional",
+   "boundary": false,
+   "premise": "Ident(first) != Ident(second)",
+   "proposed": "strict",
+   "control": "SHist1Ex.c13"
   },
   {
    "id": "PH-40",
    "facts": [
-    "F-119"
+    "F-119",
+    "F-120"
    ],
-   "predicate": "SHist1.InterimToClose",
-   "derivation": "SHist1.ph40",
-   "inhabited": "SHist1Ex.ph40_inhabited",
-   "level": "strict_pending",
+   "predicate": "SHist1.InterimConflict",
+   "derivation": "SHist1.ph40_conflict",
+   "inhabited": "SHist1Ex.ph40x_inhabited",
+   "level": "conditional",
    "boundary": false,
    "excluded": [
     "F-123",
     "CL-063"
-   ]
+   ],
+   "premise": "the back-end's view of the response is a 100",
+   "control": "SHist1Ex.c40"
   }
  ],
  "controls": "SHist1.controls",
@@ -90,12 +105,18 @@
   "SHist1.role_not_hcci",
   "SHist1.role_not_hccixr",
   "SHist1.over_not_hcci",
-  "SHist1.over_not_hccixr"
+  "SHist1.over_not_hccixr",
+  "SHist1.snoc_split",
+  "SHist1.no_over",
+  "SHist1.ph40",
+  "SHist1.ph40_over",
+  "SHist1Ex.consistent_eu"
  ],
  "counts": {
   "evaluated": 5,
-  "strict_pending": 4,
-  "conditional": 1
+  "strict": 1,
+  "strict_pending": 0,
+  "conditional": 4
  },
  "limits": [
   {
@@ -116,7 +137,18 @@
   },
   {
    "id": "S1-5",
+   "status": "DONE"
+  },
+  {
+   "id": "S1-6",
    "status": "OPEN"
   }
- ]
+ ],
+ "statistics": {
+  "baseline": 47,
+  "working_set": 20,
+  "rechecked_strict": 4,
+  "strict_non_boundary": 1,
+  "new_vs_sd1": 1
+ }
 }

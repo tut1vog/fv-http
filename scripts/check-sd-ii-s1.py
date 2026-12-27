@@ -6,9 +6,10 @@
 Checked: HCC v1 is the frozen one (the anchor names the #762 merge and the reviewed commit, both in
 the report, and the entry and every candidate file it rests on still has the SHA-256 recorded at the
 anchor); the five first-round units are exactly PH-24, PH-39, PH-23-F026, PH-13, PH-40, each citing
-frozen facts of evidence/eval/evidence.json, with its predicate, derivation and inhabitation defined
-in SHist1/SHist1Ex and named in the report; the F-026 unit is conditional and names its premise; the
-counts follow from the units; every limit appears in the report.
+frozen facts of evidence/eval/evidence.json, with its predicate, derivation, inhabitation and targeted
+control defined in SHist1/SHist1Ex and named in the report; only units the review approved are strict,
+every conditional unit names its premise (the F-026 unit is conditional); the counts and the history
+statistics follow from the units; every limit appears in the report.
 """
 import hashlib, json, os, re, sys
 
@@ -21,7 +22,8 @@ REVIEWED = "0bd617f5718b2e6ee2dda0e9a19eb24073121613"
 FROZEN = ("HCCv1", "RField5", "RResp5", "RHop5", "RHop4", "RResolve", "RCore5", "RHccI")
 UNITS = {"PH-24", "PH-39", "PH-23-F026", "PH-13", "PH-40"}
 FILES = {m: f"theories/{m}.v" for m in ("SHist1", "SHist1Ex", "HCCv1", "HCCv1Ex", "RHccI", "RResp5", "RHist5", "RHop3Ex", "RHop4Ex")}
-LEVELS = {"strict_pending", "conditional"}
+LEVELS = {"strict", "strict_pending", "conditional"}
+STRICT = {"PH-24"}  # approved by the review of #776
 
 
 def defined(root, name):
@@ -58,11 +60,19 @@ def check(root=ROOT):
         if not u.get("facts") or any(f not in facts for f in u["facts"]): err(f"{u['id']}: a fact is not a frozen fact")
         for k in ("predicate", "derivation", "inhabited"): named(u.get(k), f"{u['id']} {k}")
         if u["id"] == "PH-23-F026" and (u.get("level") != "conditional" or not u.get("premise")): err("PH-23-F026: not conditional with its premise")
+        if u.get("level") == "strict" and u["id"] not in STRICT: err(f"{u['id']}: strict without the review's approval")
+        if u.get("level") == "conditional" and not u.get("premise"): err(f"{u['id']}: conditional without its premise")
+        if u.get("control"): named(u["control"], f"{u['id']} control")
+        else: err(f"{u['id']}: no targeted control")
+        if u.get("upstream"): named(u["upstream"], f"{u['id']} upstream")
     named(o.get("controls"), "controls")
     for t in o.get("lemmas", []): named(t, "lemmas")
-    cnt = {"evaluated": len(us), "strict_pending": sum(u.get("level") == "strict_pending" for u in us),
+    cnt = {"evaluated": len(us), "strict": sum(u.get("level") == "strict" for u in us), "strict_pending": sum(u.get("level") == "strict_pending" for u in us),
            "conditional": sum(u.get("level") == "conditional" for u in us)}
     if o.get("counts") != cnt: err(f"counts {o.get('counts')} differ from the units {cnt}")
+    st = o.get("statistics", {})
+    exp = {"baseline": 47, "working_set": 20, "rechecked_strict": 3 + cnt["strict"], "strict_non_boundary": cnt["strict"], "new_vs_sd1": cnt["strict"]}
+    if st != exp: err(f"statistics {st} differ from {exp}")
     for ob in o.get("limits", []):
         if ob["id"] not in doc: err(f"{DOC}: {ob['id']} not mentioned")
     return errs
