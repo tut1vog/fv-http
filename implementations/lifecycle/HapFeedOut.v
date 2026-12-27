@@ -62,6 +62,21 @@ Theorem put_grows K Sg kf cap s l s' l' : sstep K Sg kf cap s l s' l' ->
 Proof.
   intros S. destruct S; unfold p_of; cbn [s_q q_p]; try (exists [], []; rewrite !app_nil_r; auto; fail). eapply prog_more. eassumption.
 Qed.
+(** What the kernel accepted is a front part of what was put. *)
+Definition Kept_order (b : bst) : Prop := b_put b = b_sent b ++ b_lost b ++ b_buf b /\ (b_err b = false -> b_lost b = []).
+Lemma back_order b v b' : bstep b v b' -> Kept_order b -> Kept_order b'.
+Proof.
+  intros S (I1 & I2). destruct S; split; cbn [b_put b_sent b_lost b_buf b_err] in *; auto; try discriminate.
+  - rewrite I1, <- !app_assoc. reflexivity.
+  - rewrite I1, H, (I2 H1). cbn [app]. apply app_assoc.
+  - rewrite app_nil_r. exact I1.
+  - rewrite I1, H0. reflexivity.
+Qed.
+Theorem sent_order K Sg kf cap x s l : slog K Sg kf cap x s l -> Kept_order (p_back (p_of K s)).
+Proof.
+  induction 1 as [|s l s' l' R IH S]; [split; reflexivity|]. destruct S; unfold p_of in *; cbn [s_q q_p with_heap took gave p_back] in *; try exact IH.
+  destruct H; cbn [p_back] in *; try exact IH; eapply back_order; eassumption.
+Qed.
 
 Section OUT.
 Variables (K : Type) (Sg : istages K) (kf : K -> N) (cap : nat) (x : dst K).

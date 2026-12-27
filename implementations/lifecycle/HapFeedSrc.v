@@ -175,6 +175,9 @@ Proof.
     + exists B1, q1, v1, tr1. split; [exact I2|]. split; [exact I3|]. split; [exact I4|]. cbn [map]. rewrite xs_cons, <- (app_assoc (ser q)), <- I5, !app_assoc. f_equal. f_equal. exact E1.
 Qed.
 
+Lemma kept_at M x g tr y : Log K Q (no_undo K) kf cap M cap x g tr y -> forall i, In i g -> exists c c' d e w', At K kf c (i_end i) /\ Next cap c d e c' /\ At K kf c' w'.
+Proof. intros L. remember cap as cap' eqn:Ec in L at 2. revert Ec. induction L as [|cap' x tr w m c d e' c' w' g tr2 y S _ A N A' Lc _ IH]; intros -> i I; [destruct I|]. destruct I as [<-|I]; [cbn; eauto 10|exact (IH eq_refl i I)]. Qed.
+
 (** ** The premise of [HapFeedOut] *)
 Variables (qs : list request) (B : octs) (s : sst K) (l : lst) (z v : bytes).
 Hypotheses (Pq : Forall Plain qs) (LB : length B <= cap) (R : slog K Q kf cap (begin K Q false B) s l).
@@ -210,6 +213,19 @@ Proof.
       destruct (now_held Ro) as (q & lin0 & _ & Eq & H & _). eauto. }
   destruct X as (q & lin0 & Eq & H). rewrite (he_line _ _ _ H) in El. injection El as ->. rewrite Forall_forall in Pq. destruct (Pq q (nth_error_In _ _ Eq)) as (Ok & _).
   exact (proj1 (held_good _ _ _ Ok H (Fl _ _ _ En Eq Ro) (d_data K w0))).
+Qed.
+
+(** The messages of earlier requests are requests by the grammar. *)
+Theorem earlier_octets done : Earlier K f done -> Forall (fun m => exists a c, ReqOctets strict (text m) a c) done.
+Proof.
+  intros (ns & F & _). induction F as [|n [p h] ns done (w0 & lin & En & El & Dc) _ IH]; constructor; [|exact IH]. cbn [snd] in Dc.
+  destruct (front_exe _ _ _ _ _ _ _ R) as (Ef & X). unfold Exe in X. cbn [to_exec x_start x_kept x_steps x_end] in X. rewrite Ef in X.
+  destruct (front_reads _ _ _ _ _ X false B qs v z eq_refl LB Lq Pq Wr) as (F2 & _). destruct (forall2_at _ _ _ F2 _ _ En) as (q & Eq & lin0 & H & _). rewrite nth_error_firstn in Eq. destruct (n <? _); [|discriminate Eq].
+  rewrite (he_line _ _ _ H) in El. injection El as ->. pose proof Pq as Pq1. rewrite Forall_forall in Pq1. destruct (Pq1 q (nth_error_In _ _ Eq)) as (Ok & _).
+  assert (Sd : d_st K w0 = MDone).
+  { pose proof (nth_error_In _ _ En) as I. apply in_map_iff in I as (i & <- & I). destruct (kept_at _ _ _ _ _ X i I) as (c & c' & d0 & e & w' & A & N & A'). assert (IO' : InitOk K Q kf) by (destruct IO; constructor; assumption). exact (proj1 (next_start K Q kf IO' cap c _ d0 e c' w' A N A')). }
+  assert (Fq : FlagsOf q (d_flags K w0)) by (apply (Fl n w0 q); [rewrite nth_error_app1; [exact En|apply nth_error_Some; congruence]|exact Eq|right; exact Sd]).
+  destruct (held_good _ _ _ Ok H Fq (d_data K w0)) as (G & Sn & _). destruct (w_request p _ _ G Sn Dc) as (_ & o & HW & _ & Rd). do 2 eexists. unfold text. cbn [fst snd]. rewrite HW. exact (octets_all _ _ _ Rd).
 Qed.
 
 (** ** IV751 to IV756, together *)
