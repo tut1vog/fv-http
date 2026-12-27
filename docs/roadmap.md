@@ -384,6 +384,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | SD-II-S 第一轮 | 冻结的 HCC v1 上的历史解释：PH-24 严格对应（已批准）；PH-13、PH-39、PH-40、PH-23 的 F-026 条件对应 | `theories/SHist1.v`、`theories/SHist1Ex.v`、[`sd-ii-s1.md`](sd-ii-s1.md)、`evidence/sd-ii-s/s1.json` |
 | SD-II-S 第二轮 | 工作集合其余 13 个单元在 HCC v1 上：PH-05、PH-18、PH-19、PH-10 严格（已批准，严格对应共 8 项），其余条件对应 | `theories/SHist2.v`、`theories/SHist2Ex.v`、[`sd-ii-s2.md`](sd-ii-s2.md)、`evidence/sd-ii-s/s2.json` |
 | SD-II-S 第三轮 | 进行中的读取、响应记录跨界、目标身份证据、47 项总表 | `theories/SHist3.v`、`theories/SHist3Ex.v`、[`sd-ii-s3.md`](sd-ii-s3.md)、`evidence/sd-ii-s/s3.json` |
+| SD-II-S-FINAL | 回归基准、Kettle 24 逐项说明、47 项三候选比较、正常行为与误判、HS/IV 接口、HCC v1 修订建议 | `theories/SFinal.v`、[`sd-ii-sfinal.md`](sd-ii-sfinal.md)、`scripts/check-sd-ii-sfinal.py` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 - **HS-IV-S 第六批（HS403–HS405）**：HS402 两项义务里的第一项在这一形式下已兑现，归属条款对任意方法、任意状态码成立（正文为前缀关系），代价是**两条**前提——方法相关的 `HSBody.WroteFor` 与字节位置 `HSBody.AlignedAt`；缺口从「正文那一半」移到这两半。见 [`hs-iv-s-body-v1.md`](hs-iv-s-body-v1.md)。
 - **HS-IV-T 第一批（HS412–HS414）**：`HSInduct.ButRun` 的服务器步义务已由每一个真实 `HFServerConn.SStep` **在拥有者界这一前提下**推出；该界是 `MInv`／`MInvC` 的第三项，但不是 `HFConn.JRun` 的推论（`HSGroups.owner_bound_not_free`），所以本批不主张「无附加条件推出」。见 [`hs-iv-t-groups-v1.md`](hs-iv-t-groups-v1.md)。
