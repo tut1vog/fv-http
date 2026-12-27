@@ -1,13 +1,13 @@
 (** A fixed upstream reverse proxy. Received authorities never select a socket.
     One fresh upstream connection per request, in downstream order. *)
 From Stdlib Require Import List Bool Arith Strings.String.
-From FvHttp Require Import RefLife RefCalendar RefTimed RefTransport RefIngress RefEndpoint HFProxy HFAuthority.
+From FvHttp Require Import RefLife RefCalendar RefTimed RefTransport RefIngress RefEndpoint LastHop HFStatus HFProxy HFAuthority.
 From FvHttp Require HFIngress HFIngressRun HFIngressDecision HFIngressLines HFH1Receive.
 Import ListNotations.
 Local Abbreviation B := list_byte_of_string.
 
 Definition gateway := mkPx (B "ref") (fun _ => false) (fun _ => false) 64
-  (fun _ => false) (fun _ => false) (fun _ => []) (fun _ _ => false) false None.
+  (fun _ => false) (bytes_eqb s_close) (fun _ => []) (fun _ _ => false) false None.
 Lemma gateway_name : NameOk gateway.
 Proof. reflexivity. Qed.
 
@@ -58,44 +58,109 @@ Proof.
   intros t. apply ser_roundtrip. exact (relay_req_ser _ _ _ F).
 Qed.
 
+(** The last response of a downstream connection says so (RFC 9112 §9.6). *)
+Definition closing r := mkResponse (rsp_version r) (rsp_status r) (rsp_reason r)
+  ((s_connection,s_close) :: rsp_fields r) (rsp_body r) (rsp_trailers r).
+Definition relayed_as (last : bool) r := if last && negb (interim (rsp_status r)) then closing r else r.
+Lemma closing_values r n : n <> s_connection -> field_values n (rsp_fields (closing r)) = field_values n (rsp_fields r).
+Proof.
+  intros N. unfold closing, field_values. cbn [rsp_fields filter fst]. change (lower s_connection) with s_connection.
+  destruct (bytes_eqb s_connection n) eqn:E; [apply bytes_eqb_eq in E; congruence|reflexivity].
+Qed.
+Lemma closing_ser m r : rser_ok m r = true -> rser_ok m (closing r) = true.
+Proof.
+  unfold rser_ok, rframe_ok, cl_fwd_ok, cl_ok. rewrite !closing_values by discriminate.
+  cbn [closing rsp_version rsp_status rsp_reason rsp_fields rsp_body rsp_trailers forallb].
+  change (field_ok (s_connection,s_close)) with true. exact (fun H => H).
+Qed.
+Lemma relayed_silent r a m : relay_resp gateway m r = Some a -> field_values s_connection (rsp_fields a) = [].
+Proof.
+  unfold relay_resp. cbn [gateway px_clock px_name]. destruct (_ && _); [|discriminate]. intros [= <-].
+  apply rfwd_fields_no_connection.
+Qed.
+Theorem closing_forward m r a : relay_resp gateway m r = Some a -> FwdResp Should gateway m r a ->
+  FwdResp Should gateway m r (closing a).
+Proof.
+  intros Rl F. pose proof (relayed_silent _ _ _ Rl) as Q.
+  assert (V : forall n, n <> s_connection -> field_values n (rsp_fields (closing a)) = field_values n (rsp_fields a))
+    by (intros; now apply closing_values).
+  assert (Cn : conn_options (rsp_fields (closing a)) = [s_close]).
+  { unfold conn_options. change (field_values s_connection (rsp_fields (closing a))) with (s_close :: field_values s_connection (rsp_fields a)).
+    rewrite Q. reflexivity. }
+  destruct F as [A1 A2 A3 (H1 & H2 & H3) A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15]. constructor; try assumption.
+  - split; [|split].
+    + rewrite Cn. intros o [<-|[]]. reflexivity.
+    + intros n I R. assert (N : n <> s_connection) by (intros ->; apply R; cbn; tauto). rewrite (V n N).
+      destruct (H2 n I R) as [E|[E [O|[E1 O]]]]; [left; exact E| |].
+      * unfold conn_options in O. rewrite Q in O. destruct O.
+      * right. split; [rewrite (V n N); exact E|right; auto].
+    + intros n I. assert (N : n <> s_connection) by (intros ->; cbn in I; repeat destruct I as [I|I]; try discriminate; exact I). rewrite (V n N).
+      destruct (H3 n I) as [E|[[E [O|[E1 O]]]|[E _]]]; [left; exact E| | |contradiction].
+      * unfold conn_options in O. rewrite Q in O. destruct O.
+      * right. left. split; [rewrite (V n N); exact E|right; auto].
+  - intros n E. rewrite V; [now apply A5|]. intros ->. destruct E as (_ & _ & E & _). apply E. cbn. tauto.
+  - intros n I E. rewrite V; [now apply A6|]. intros ->. cbn in I. repeat destruct I as [I|I]; try discriminate; exact I.
+  - intros n I. unfold HopAuth, Kept. rewrite V; [now apply A7|]. intros ->. cbn in I. repeat destruct I as [I|I]; try discriminate; exact I.
+  - destruct A14 as [X Y Z]. unfold values in Y, Z. cbn [to_resp status rfields rbody] in Y, Z.
+    constructor; [exact X|..]; unfold values, cl_ok; change (rfields (to_resp (closing a))) with (rsp_fields (closing a));
+      rewrite !closing_values by discriminate; [exact Y|exact Z].
+Qed.
+
 Inductive outbound_action :=
 | MoreUp | FailedUp
 | Deliver (wire residual:bytes) (again:bool).
-Definition proxy_out q e x :=
+(** A 1xx that says "close" ends the upstream connection (RFC 9112 §9.6),
+    so no final response can follow it. *)
+Definition unusable m r := tunnel m (rsp_status r) || unsafe_reuse r ||
+  (interim (rsp_status r) && says_close (rsp_fields r)).
+Definition proxy_out q last e x :=
   let m := req_method q in
   match client_says RoleProxy e m x with
   | CRead r z k =>
-    if tunnel m (rsp_status r) || unsafe_reuse r then FailedUp else
+    if unusable m r then FailedUp else
     match relay_resp gateway m r with
     | None => FailedUp
     | Some a =>
       if interim (rsp_status r) then
         Deliver (if 1 <=? snd (req_version q) then rser a else []) z true
-      else Deliver (rser a) z false end
+      else Deliver (rser (relayed_as last a)) z false end
   | CWait => MoreUp
   | _ => FailedUp end.
 
-Theorem proxy_back q e x w z again : proxy_out q e x = Deliver w z again ->
+Lemma lasting fs : persistent 1 fs = negb (says_close fs).
+Proof. unfold persistent, says_close. apply andb_true_r. Qed.
+Theorem proxy_back q last e x w z again : proxy_out q last e x = Deliver w z again ->
   let m := req_method q in
   exists r a k c, Resp rlenient (finished e) m x r z k /\ FwdResp Should gateway m r a /\
     rsp_body a = rsp_body r /\ rsp_status a = rsp_status r /\
     again = interim (rsp_status r) /\
     RspOctets rstrict m (rser a) a c /\
-    w = (if again && (snd (req_version q) =? 0) then [] else rser a).
+    w = (if again && (snd (req_version q) =? 0) then [] else rser a) /\
+    says_close (rsp_fields a) = last && negb again /\ c = (if last && negb again then CClose else CKeep) /\
+    ClientSays RoleProxy e m x (CRead r z k) /\ unusable m r = false.
 Proof.
   unfold proxy_out. set (m:=req_method q).
   pose proof (client_says_ok RoleProxy e m x) as S.
   destruct (client_says _ _ _ _) as [r y k| | | |]; try discriminate.
-  destruct (_ || _); [discriminate|].
+  destruct (unusable m r) eqn:Un; [discriminate|].
   destruct (relay_resp _ _ _) as [a|] eqn:E; [|discriminate].
   assert (H : Resp rlenient (finished e) m x r y k) by (inversion S; assumption).
   pose proof (relay_resp_ok _ _ _ _ gateway_name (Resp_bodiless _ _ _ _ _ _ _ H) E) as A.
   assert (D : rsp_body a = rsp_body r) by (destruct (fr_body _ _ _ _ _ A) as [B0|[B0 _]]; [exact B0|discriminate]).
   assert (T : rsp_status a = rsp_status r) by (destruct (fr_status _ _ _ _ _ A) as [B0|[B0 _]]; [exact B0|discriminate]).
-  pose proof (octets_of _ _ (relay_resp_ser _ _ _ _ E)) as O.
-  destruct (interim _) eqn:I; intros [= <- <- <-];
-    exists r,a,k; eexists; repeat (split; [first [eassumption|symmetry; assumption]|]).
-  all: destruct (snd (req_version q)); reflexivity.
+  pose proof (relayed_silent _ _ _ E) as Q.
+  assert (Sa : says_close (rsp_fields a) = false) by (unfold says_close, conn_options; rewrite Q; reflexivity).
+  assert (Tn : tunnel m (rsp_status r) = false) by (unfold unusable in Un; now destruct (tunnel _ _)).
+  assert (Ka : RspOctets rstrict m (rser a) a CKeep).
+  { pose proof (octets_of _ _ (relay_resp_ser _ _ _ _ E)) as O. rewrite T, Tn, lasting, Sa in O. exact O. }
+  destruct (interim (rsp_status r)) eqn:I; intros [= <- <- <-].
+  - exists r,a,k,CKeep. rewrite Sa, andb_false_r. repeat (split; [first [assumption|reflexivity|symmetry; assumption]|]).
+    split; [destruct (snd (req_version q)); reflexivity|]. auto.
+  - unfold relayed_as. rewrite T, I. cbn [negb andb]. rewrite andb_true_r. destruct last; [|exists r,a,k,CKeep; rewrite Sa; auto 13].
+    assert (Sc : says_close (rsp_fields (closing a)) = true).
+    { unfold says_close, conn_options. change (field_values s_connection (rsp_fields (closing a))) with (s_close :: field_values s_connection (rsp_fields a)). rewrite Q. reflexivity. }
+    pose proof (octets_of _ _ (closing_ser _ _ (relay_resp_ser _ _ _ _ E))) as O. rewrite lasting, Sc in O. cbn [closing rsp_status] in O. rewrite T, Tn in O.
+    exists r,(closing a),k,CClose. split; [exact H|]. split; [exact (closing_forward _ _ _ E A)|]. auto 12.
 Qed.
 
 Lemma proxy_wait e x : proxy_in e x = MoreDown -> e = EOpen.
@@ -105,11 +170,11 @@ Proof.
   - destruct (expects_continue q); [discriminate|]. destruct (eligible q); [destruct (relay_req _ _)|]; discriminate.
   - inversion R; auto.
 Qed.
-Lemma upstream_wait q e x : proxy_out q e x = MoreUp -> e = EOpen.
+Lemma upstream_wait q last e x : proxy_out q last e x = MoreUp -> e = EOpen.
 Proof.
   pose proof (client_says_ok RoleProxy e (req_method q) x) as R.
   unfold proxy_out. destruct (client_says _ _ _ _) as [r z k| | | |]; try discriminate.
-  - destruct (_ || _); [discriminate|]. destruct (relay_resp _ _ _); [destruct (interim _)|]; discriminate.
+  - destruct (unusable _ _); [discriminate|]. destruct (relay_resp _ _ _); [destruct (interim _)|]; discriminate.
   - inversion R; auto.
 Qed.
 
@@ -181,12 +246,12 @@ Proof.
   - intros [V _]. unfold px_close. rewrite V. cbn. rewrite orb_true_r. auto.
 Qed.
 (** The upstream side: a response with doubtful framing is not relayed. *)
-Theorem proxy_reply_checked q e x w z again : proxy_out q e x = Deliver w z again ->
+Theorem proxy_reply_checked q last e x w z again : proxy_out q last e x = Deliver w z again ->
   exists r k, client_says RoleProxy e (req_method q) x = CRead r z k /\
     ~ HFH1Receive.old_transfer (rsp_version r) (rsp_fields r).
 Proof.
   unfold proxy_out. destruct (client_says _ _ _ _) as [r y k| | | |]; try discriminate.
-  destruct (tunnel _ _ || unsafe_reuse r) eqn:U; [discriminate|]. apply orb_false_iff in U as [_ U].
+  destruct (unusable _ r) eqn:U; [discriminate|]. unfold unusable in U. rewrite !orb_false_iff in U. destruct U as [[_ U] _].
   destruct (relay_resp _ _ _); [|discriminate]. intros P. exists r,k. split.
   - destruct (interim _); injection P as _ -> _; reflexivity.
   - intros O. apply old_unsafe in O. congruence.
@@ -227,7 +292,7 @@ Proof.
   unfold a. rewrite relay_post_ok. reflexivity.
 Qed.
 Theorem proxy_echo b z :
-  proxy_out (post_query b) EOpen (rser (echo false b) ++ z) =
+  proxy_out (post_query b) false EOpen (rser (echo false b) ++ z) =
     Deliver (rser (relayed_echo b)) z false.
 Proof.
   unfold proxy_out. change (req_method (post_query b)) with (B "POST").
@@ -244,29 +309,29 @@ Qed.
 (** Evidence from the adapter is just the sequence of upstream reads,
     with all pending bytes carried across each read. A final response
     returns to the downstream loop and discards upstream excess bytes. *)
-Inductive CompleteRelay (q:request) : ending -> bytes -> bytes -> Prop :=
+Inductive CompleteRelay (q:request) (last:bool) : ending -> bytes -> bytes -> Prop :=
 | Extra e x y w :
-    proxy_out q EOpen x = MoreUp -> CompleteRelay q e (x ++ y) w ->
-    CompleteRelay q EOpen x w
+    proxy_out q last EOpen x = MoreUp -> CompleteRelay q last e (x ++ y) w ->
+    CompleteRelay q last EOpen x w
 | Info e x w z rest :
-    proxy_out q e x = Deliver w z true -> CompleteRelay q e z rest ->
-    CompleteRelay q e x (w ++ rest)
+    proxy_out q last e x = Deliver w z true -> CompleteRelay q last e z rest ->
+    CompleteRelay q last e x (w ++ rest)
 | Final e x w z :
-    proxy_out q e x = Deliver w z false -> CompleteRelay q e x w.
+    proxy_out q last e x = Deliver w z false -> CompleteRelay q last e x w.
 
-Theorem proxy_series q e x w : CompleteRelay q e x w ->
+Theorem proxy_series q last e x w : CompleteRelay q last e x w ->
   exists rs ys, FwdAll Should gateway (snd (req_version q)) false (req_method q) rs ys /\
     w = flat_map rser ys /\ Forall (fun a => exists c,
       RspOctets rstrict (req_method q) (rser a) a c) ys.
 Proof.
   induction 1 as [e x y w H T I|e x w z rest H T I|e x w z H]; [exact I| |].
-  - destruct (proxy_back _ _ _ _ _ _ H) as (r & a & k & c & R & A & _ & _ & M & O & W).
+  - destruct (proxy_back _ _ _ _ _ _ _ H) as (r & a & k & c & R & A & _ & _ & M & O & W & _).
     destruct I as (rs & ys & F & -> & L). symmetry in M.
     destruct (snd (req_version q)) as [|v] eqn:V.
     + exists (r::rs),ys. split; [eapply FA_dropped; eauto|]. now rewrite W.
     + exists (r::rs),(a::ys). split; [apply FA_interim; auto using le_n_S, Nat.le_0_l|].
       rewrite W. split; [reflexivity|constructor; eauto].
-  - destruct (proxy_back _ _ _ _ _ _ H) as (r & a & k & c & R & A & _ & _ & M & O & W).
+  - destruct (proxy_back _ _ _ _ _ _ _ H) as (r & a & k & c & R & A & _ & _ & M & O & W & _).
     exists [r],[a]. split; [apply FA_final; auto|]. rewrite W.
     split; [cbn [flat_map]; now rewrite app_nil_r|constructor; [eauto|constructor]].
 Qed.

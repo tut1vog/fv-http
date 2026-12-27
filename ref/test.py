@@ -64,6 +64,10 @@ def self_test(port):
         s.shutdown(socket.SHUT_WR)
         final = f.read()
         assert final.startswith(b"HTTP/1.1 400 ") and b"connection:close" in final.lower(), final
+    # Octets that came with the head are not content yet: 100 is still owed.
+    wire = exchange(port, [b"POST / HTTP/1.1\r\nHost:a\r\nExpect:100-continue\r\n"
+                           b"Transfer-Encoding:chunked\r\n\r\n0\r\n\r\n"])
+    assert wire.startswith(b"HTTP/1.1 100 ") and b"\r\n\r\nHTTP/1.1 200 " in wire, wire
     head = b"POST / HTTP/1.1\r\nHost:a\r\nTransfer-Encoding:chunked\r\n\r\n"
     msg = head + b"2\r\n12\r\n1\r\n3\r\n0\r\nx-ref:ok\r\n\r\n"
     last = b"GET / HTTP/1.1\r\nHost:a\r\nConnection:close\r\n\r\n"
