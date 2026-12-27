@@ -73,10 +73,15 @@ Definition represents e n s :=
   | Last => s_write s = WLast
   | Handoff z => s_write s = WSwitched /\ s_in s = z
   end.
-(** While the loop goes on its log holds complete requests only. *)
+(** The log holds complete requests only, until a message that has not
+    been answered with a 100 is refused; the loop does not go on then. *)
 Definition only_taken l := Forall (fun a => exists q, a = Took q) l.
 Definition growth s t n :=
-  only_taken (s_log s) -> match n with Again _ _ => only_taken (s_log t) | _ => True end.
+  only_taken (s_log s) ->
+  match n with
+  | Again _ _ => True
+  | _ => s_mode s = Reading -> forall st, server_says reader (s_end s) (s_in s) <> SRefuse (Some st)
+  end -> only_taken (s_log t).
 Definition queued s e w n :=
   exists t, SRun origin s t /\ growth s t n /\ s_left t = w /\ s_end t = s_end s /\ s_all t = s_all s /\ s_out t = s_out s /\
     (s_write t = WOpen \/ s_write t = WLast \/ s_write t = WSwitched) /\
@@ -146,7 +151,7 @@ Proof.
     ltac:(destruct cl; congruence || discriminate) (fun D _ => D) T
     ltac:(discriminate) ltac:(destruct p; discriminate)) as A.
   eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact (take_step _ _ _ _ _ _ _ _ _ _ P R)]|exact A]|].
-  split; [intros G; destruct cl; [exact I|]; apply Forall_app; split; [exact G|]; constructor; [eauto|constructor]|].
+  split; [intros G _; destruct cl; (apply Forall_app; split; [exact G|]; constructor; [eauto|constructor])|].
   do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [destruct cl; cbn; auto|].
   destruct cl; [reflexivity|].
   exists a,(l ++ [Took q]),(g ++ [map fst (pre p) ++ [r]]),(o ++ w).
@@ -164,15 +169,18 @@ Proof.
   pose proof (W_switch origin t (Took q) [r] w eq_refl eq_refl (idx l _) L
     (group_ok None _ _ _ _ W) ltac:(discriminate) ltac:(intros q' [= <-]; exact S) eq_refl) as A.
   eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact (take_step _ _ _ _ _ _ _ _ _ _ P R)]|exact A]|].
+  split; [intros G _; apply Forall_app; split; [exact G|]; constructor; [eauto|constructor]|].
   repeat split; auto.
 Qed.
 
-Lemma refusal f a x e l g o st : server_says reader e x = SRefuse (Some st) ->
-  queued (cursor a x e l g o None) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
+(** The refusal, logged for any method that the octets leave possible. *)
+Lemma refused_steps f a x e l g o st m : server_says reader e x = SRefuse (Some st) -> AnswersFor x m ->
+  exists t u, SStep origin (cursor a x e l g o None) t /\ s_log t = l ++ [Refused st m] /\
+    SStep origin t u /\ s_log u = s_log t /\ s_left u = wire f (bare_answer st) (rser (bare_answer st)) /\
+    s_end u = e /\ s_all u = a /\ s_out u = o /\ s_write u = WLast.
 Proof.
-  intros E. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
+  intros E M. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   rewrite E in H. destruct (says_status _ _ _ _ E) as (j & J & I). injection J as <-.
-  destruct (answers_for x) as (m & M).
   assert (B : ReqBegun Should x).
   { destruct (begun_dec Should x) as [D|[->|[_ ->]]]; [exact D|destruct e; discriminate|destruct e; discriminate]. }
   set (t := mkSconn a x e (l ++ [Refused st m]) Halted true (length l) g o [] WOpen []).
@@ -186,8 +194,15 @@ Proof.
     eq_refl eq_refl (idx l _) (ex_intro _ _ (ex_intro _ false (conj eq_refl (conj (same_status f (bare_answer st)) WR))))
     ltac:(discriminate) ltac:(auto) ltac:(auto) ltac:(intros _ _; cbn [s_pre map app last t]; rewrite same_close; reflexivity)
     ltac:(discriminate) ltac:(discriminate)) as A.
-  eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
-  repeat split; auto.
+  exists t. eexists. split; [exact T|]. split; [reflexivity|]. split; [exact A|]. repeat split; reflexivity.
+Qed.
+Lemma refusal f a x e l g o st : server_says reader e x = SRefuse (Some st) ->
+  queued (cursor a x e l g o None) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
+Proof.
+  intros E. destruct (answers_for x) as (m & M).
+  destruct (refused_steps f a x e l g o st m E M) as (t & u & T & _ & U & _ & L & En & Al & Ou & Wr).
+  exists u. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact U]|].
+  split; [intros _ N; destruct (N eq_refl _ E)|]. repeat split; auto.
 Qed.
 
 (** A header can be used with the eventual body in HF's Bodying state.
@@ -225,13 +240,13 @@ Proof.
       ltac:(discriminate) ltac:(rewrite same_status; discriminate) ltac:(auto)
       ltac:(intros _; split; [intros _ _; cbn [s_pre t map app last]; rewrite same_close; reflexivity|discriminate])) as A.
     eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
-    repeat split; auto.
+    split; [intros G _; exact G|]. repeat split; auto.
   - injection E as <- <-.
     rewrite (proj2 (same_information f interim100 (rser interim100) ltac:(cbn [interim100 rsp_status]; lia))).
     pose proof (W_early origin t q _ _ _ false eq_refl eq_refl eq_refl eq_refl eq_refl (hundred _)
       ltac:(discriminate) ltac:(intros _; split; [exact V|split; reflexivity])
       ltac:(discriminate) ltac:(discriminate)) as A.
-    eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|]. split; [intros G; exact G|].
+    eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|]. split; [intros G _; exact G|].
     do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [left; reflexivity|].
     exists a,l,g,(o ++ rser interim100). reflexivity.
 Qed.
@@ -246,7 +261,7 @@ Proof.
   pose proof (W_early origin t q _ _ _ false eq_refl eq_refl eq_refl eq_refl eq_refl (hundred _)
     ltac:(discriminate) ltac:(intros _; split; [exact V|split; reflexivity])
     ltac:(discriminate) ltac:(discriminate)) as A.
-  eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|]. split; [intros G; exact G|].
+  eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|]. split; [intros G _; exact G|].
   do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [left; reflexivity|].
   exists a,l,g,(o ++ rser interim100). reflexivity.
 Qed.
@@ -265,7 +280,7 @@ Proof.
     eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ K)
     ltac:(discriminate) ltac:(rewrite same_status; destruct I as [<-|[<-|[<-|[]]]]; discriminate)
     ltac:(auto) ltac:(intros _; split; [intros _ _; cbn [cursor s_pre pre map app last]; rewrite same_close; reflexivity|discriminate])) as A.
-  eexists. split; [eapply SR_step; [constructor|exact A]|]. repeat split; auto.
+  eexists. split; [eapply SR_step; [constructor|exact A]|]. split; [intros G _; exact G|]. repeat split; auto.
 Qed.
 
 (** Parametric history permits the same local proof to be lifted to a
@@ -363,18 +378,20 @@ Qed.
 
 Lemma delivered a e x o w n : emitted a e x o w n ->
   exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t /\
-    match n with Again _ _ => only_taken (s_log t) | _ => True end.
+    (match n with Again _ _ => True | _ => forall st, server_says reader e x <> SRefuse (Some st) end ->
+     only_taken (s_log t)).
 Proof.
   intros (l & g & h & (R & T0) & Q).
   destruct (write_prefix _ _ _ _ Q w [] (eq_sym (app_nil_r _))) as (t & T & Gr & A & O & _ & N).
-  exists t. split; [eapply srun_trans; eauto|]. repeat (split; [auto|]). exact (Gr T0).
+  exists t. split; [eapply srun_trans; eauto|]. repeat (split; [auto|]). 
+  intros N0. apply Gr; [exact T0|]. destruct n; [exact I|intros _; exact N0..].
 Qed.
 Lemma resume a e x o w z p : produced a e x o w (Again z p) ->
   tracks a e z (o ++ w) p.
 Proof.
   assert (D : forall h, emitted a e x o w (Again z h) -> live a e z (o ++ w) h).
   { intros h E. destruct (delivered _ _ _ _ _ _ E) as (t & R & A & O & (b & l & g & y & ->) & T).
-    cbn [cursor s_all s_out] in A,O. subst. exists l,g. split; [exact R|exact T]. }
+    cbn [cursor s_all s_out] in A,O. subst. exists l,g. split; [exact R|exact (T I)]. }
   destruct p; [intros [H F]; split; [exact H|intros q Q; apply D,F,Q]|apply D].
 Qed.
 
@@ -427,6 +444,17 @@ Proof.
   intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L & _).
   destruct (drop_connection (cursor a x e l g o p) ltac:(discriminate)) as (t & T & G & O).
   exists t. split; [eapply srun_trans; eauto|]. auto.
+Qed.
+Theorem terminal_log f a e x o p w n : Running a e x o p ->
+  drive_with f e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
+  (forall st, server_says reader e x <> SRefuse (Some st)) ->
+  exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t /\ only_taken (s_log t).
+Proof.
+  intros R E N Nr. assert (M : emitted a e x o w n).
+  { pose proof (push_with reached f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
+    destruct N as [->|[z ->]]; exact P. }
+  destruct (delivered _ _ _ _ _ _ M) as (t & T1 & T2 & T3 & T4 & T5).
+  exists t. do 4 (split; [assumption|]). apply T5. destruct n; auto.
 Qed.
 Theorem terminal_write_with f a e x o p w n : Running a e x o p ->
   drive_with f e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
