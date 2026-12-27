@@ -116,11 +116,59 @@ def policy_test(port):
     for request, status in [(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\n\r\n", 200),
                             (b"GET / HTTP/1.1\r\nHost:a\r\nConnection:upgrade\r\nUpgrade:ref\r\n\r\n", 101)]:
         assert check(request + tail, status).split(b"\r\n\r\n", 1)[1] == (b"REF" if status == 101 else b"") + tail
+    # A request that says "close" is answered with it (RFC 9112 section 9.6),
+    # and there is no switch for it.
+    wire = check(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\nConnection:close\r\n\r\n", 403)
+    assert b"connection:close" in wire.lower(), wire
+    wire = check(b"GET / HTTP/1.1\r\nHost:a\r\nConnection:upgrade, close\r\nUpgrade:ref\r\n\r\n" + tail, 200)
+    assert b"connection:close" in wire.lower() and wire.endswith(b"REF"), wire
+    # A request that breaks off is refused, and nothing after it is served.
+    wire = check(b"POST / HTTP/1.1\r\nHost:a\r\nContent-Length:5\r\n\r\nab", 400)
+    assert b"connection:close" in wire.lower() and wire.count(b"HTTP/1.1 ") == 1, wire
     for args in ["GET / --stdin", "TRACE / --stdin", "CONNECT a:80 --stdin",
                  "GET http://other/", f"GET http://127.0.0.1:{port}/", f"GET https://127.0.0.1:{port}/", "GET / --expect"]:
         assert b"unsupported request" in client(port, args, b"x", ok=False)[1]
     assert client(port, "POST / --stdin --count=2", b"ok")[0] == b"okok"
     print("PASS routing, preconditions, framing, timestamp, switching, outbound policy")
+
+
+def server_closes(port):
+    # The client never ends its side here: it is the server that must close.
+    # What came with the request, or comes while it answers, is not returned.
+    tail = b"not-http\x00\xff"
+    connect = b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\n"
+    upgrade = b"GET / HTTP/1.1\r\nHost:a\r\nUpgrade:ref\r\nConnection:upgrade"
+    for request, status in [(connect + b"Connection:close\r\n\r\n", 403),
+                            (connect + b"Connection:x-a, Close\r\n\r\n", 403),
+                            (upgrade + b", close\r\n\r\n", 200),
+                            (b"GET / HTTP/1.1\r\nHost:a\r\nConnection:close\r\n\r\n", 200)]:
+        for behind in [b"", tail, b"GET / HTTP/1.1\r\nHost:a\r\n\r\n"]:
+            with socket.create_connection((HOST, port), timeout=5) as s:
+                s.sendall(request + behind)
+                wire = b""
+                while True:  # a timeout here means that it did not close
+                    try:
+                        part = s.recv(4096)
+                    except ConnectionResetError:  # closed with octets unread
+                        break
+                    if not part:
+                        break
+                    wire += part
+            assert wire.startswith(b"HTTP/1.1 %d " % status), (request, wire)
+            assert wire.count(b"HTTP/1.1 ") == 1 and b"connection:close" in wire.lower(), wire
+            assert tail not in wire and wire.split(b"\r\n\r\n", 1)[1] == (b"REF" if status == 200 else b"403"), wire
+    # Without "close" the connection stays, and each octet comes back.
+    for request, status, first in [(connect + b"\r\n", 200, b""), (upgrade + b"\r\n\r\n", 101, b"REF")]:
+        with socket.create_connection((HOST, port), timeout=5) as s:
+            f = s.makefile("rb")
+            s.sendall(request + tail)
+            assert f.readline().startswith(b"HTTP/1.1 %d " % status)
+            while f.readline() != b"\r\n":
+                pass
+            assert f.read(len(first + tail)) == first + tail
+            s.sendall(b"more")
+            assert f.read(4) == b"more"
+    print("PASS server closes by itself after close, tunnel and upgrade otherwise")
 
 
 def reuse_after_head():
@@ -196,3 +244,4 @@ if __name__ == "__main__":
     with running(EXE, "server", "0") as port:
         self_test(port)
         policy_test(port)
+        server_closes(port)

@@ -54,7 +54,7 @@ Proof.
 Qed.
 
 Definition authorized q r :=
-  policy q = None /\
+  policy q = None /\ says_close (req_fields q) = false /\
   ((req_method q = s_CONNECT /\ req_target q = local_address /\ r = empty_ok false /\
     MethodSem service_app Should tt q tt (as_resp r)) \/
    (req_method q <> s_CONNECT /\ r = upgrade /\
@@ -77,12 +77,12 @@ Proof.
   - unfold reply in E. destruct (policy q) eqn:P; [destruct cl; discriminate|].
     split; [exact P|]. destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C.
     + injection E as <- _. apply bytes_eqb_eq in C. pose proof (local_connect q P C) as T.
-      left. split; [exact C|]. split; [exact T|]. split; [reflexivity|now apply connect_semantics].
+      split; [exact (accepted_lasting q P C)|]. left. split; [exact C|]. split; [exact T|]. split; [reflexivity|now apply connect_semantics].
     + destruct (can_upgrade q) eqn:U.
-      * injection E as <- _. right. split.
+      * injection E as <- _. split; [unfold can_upgrade in U; destruct (says_close (req_fields q)); [discriminate U|reflexivity]|]. right. split.
         -- intros M. rewrite M in C. discriminate.
         -- unfold can_upgrade in U. rewrite !andb_true_iff in U.
-           destruct U as [[[[V X] A] B] O]. apply Nat.leb_le in V. apply negb_true_iff in X.
+           destruct U as [[[[[_ V] X] A] B] O]. apply Nat.leb_le in V. apply negb_true_iff in X.
            repeat split; auto using member_true.
       * destruct (bytes_eqb (req_method q) s_HEAD), cl; try discriminate; destruct (_ && _); discriminate.
   - split; [|exact W]. split; [destruct G as [[K _]|[_ S]]; [destruct cl; discriminate|exact S]|].
@@ -178,7 +178,7 @@ Proof.
       destruct (supported _), (bytes_eqb (req_method q) s_CONNECT && _); discriminate. }
     unfold owes_100. now rewrite (connect_indicates _ M C), andb_false_r.
   - unfold can_upgrade in A. rewrite !andb_true_iff in A.
-    destruct A as [[[[_ E] _] _] _]. apply negb_true_iff in E.
+    destruct A as [[[[[_ _] E] _] _] _]. apply negb_true_iff in E.
     unfold owes_100. now rewrite E.
 Qed.
 

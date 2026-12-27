@@ -30,9 +30,11 @@ Proof.
   unfold connect_payload. cbn [bare req_method].
   now rewrite (bare_value s_transfer_encoding q ltac:(out)), (bare_value s_content_length q ltac:(out)).
 Qed.
+Lemma bare_close q : says_close (req_fields (bare q)) = says_close (req_fields q).
+Proof. unfold says_close, conn_options. now rewrite (bare_value s_connection q ltac:(out)). Qed.
 Lemma bare_reason q s : reason q s -> reason (bare q) s.
 Proof.
-  unfold reason, misplaced. rewrite bare_destination, bare_coding, bare_content, bare_expect, bare_payload. exact (fun H => H).
+  unfold reason, misplaced. rewrite bare_destination, bare_coding, bare_content, bare_expect, bare_payload, bare_close. exact (fun H => H).
 Qed.
 
 (** ** Refusals decided before the method is looked at *)
@@ -155,7 +157,7 @@ Proof.
     match type of P with (if ?b then _ else _) = _ => destruct b eqn:B end.
     { injection P as <-. left. split; [reflexivity|]. unfold reason. do 5 right. left.
       apply andb_true_iff in B as [B1 B2]. apply bytes_eqb_eq in B1.
-      split; [reflexivity|]. split; [exact B1|]. intros X. rewrite X in B2. discriminate. }
+      split; [reflexivity|]. split; [exact B1|]. apply orb_true_iff in B2 as [B2|B2]; [left|right; exact B2]. intros X. rewrite X in B2. discriminate. }
     destruct (connect_payload q) eqn:C.
     { injection P as <-. left. split; [reflexivity|]. unfold reason. do 4 right. left. auto. }
     destruct (coding_ok (req_fields q)) eqn:K; cbn [negb] in P;

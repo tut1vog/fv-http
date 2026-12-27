@@ -33,5 +33,5 @@ Proof.
   intros D. apply dated_origin. unfold reply in D.
   destruct (policy q) as [f|]; [injection D as <- _ _; destruct f,cl; reflexivity|].
   destruct (bytes_eqb (req_method q) s_CONNECT), (can_upgrade q), (bytes_eqb (req_method q) s_HEAD), (bytes_eqb (req_target q) (String.list_byte_of_string "/chunk") && (1 <=? snd (req_version q))) in D;
-    injection D as <- _ _; destruct cl; reflexivity.
+    injection D as <- _ _; destruct cl; try reflexivity; destruct (says_close (req_fields q)); reflexivity.
 Qed.

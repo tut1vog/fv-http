@@ -10,7 +10,11 @@ Definition echo cl b := mkResponse (1,1) 200 []
 Definition empty_ok cl := mkResponse (1,1) 200 [] (close_fields cl) [] [].
 Definition upgrade := mkResponse (1,1) 101 []
   [(s_connection,s_upgrade);(s_upgrade,B "ref")] [] [].
+(** Not for a request that says "close": the answer has to say so as well
+    (RFC 9112 §9.6), and a connection that goes on as another protocol
+    does not close. *)
 Definition can_upgrade q :=
+  negb (says_close (req_fields q)) &&
   (1 <=? snd (req_version q)) && negb (expects_continue q) &&
   mem s_upgrade (conn_options (req_fields q)) &&
   mem (B "ref") (protos (req_fields q)) && offers_upgrade q.
@@ -38,7 +42,7 @@ Definition reply q cl :=
   | Some p => let r := problem_reply (req_method q) cl p in (r,rser r,keep cl)
   | None =>
   let m := req_method q in
-  if bytes_eqb m s_CONNECT then (empty_ok false, rser (empty_ok false), CTunnel)
+  if bytes_eqb m s_CONNECT then (empty_ok false,rser (empty_ok false),CTunnel)
   else if can_upgrade q then (upgrade,rser upgrade,CTunnel)
   else if bytes_eqb m s_HEAD then (empty_ok cl,rser (empty_ok cl),keep cl)
   else let b := echo_body q in
@@ -72,7 +76,7 @@ Qed.
 Lemma upgrade_good q cl : can_upgrade q = true ->
   good q cl upgrade (rser upgrade) CTunnel.
 Proof.
-  unfold can_upgrade. rewrite !andb_true_iff. intros [[[[V E] _] P] U].
+  unfold can_upgrade. rewrite !andb_true_iff. intros [[[[[_ V] E] _] P] U].
   apply Nat.leb_le in V. apply negb_true_iff in E.
   split.
   - apply W_final; [|reflexivity|auto].
@@ -152,6 +156,16 @@ Proof.
     + destruct (bytes_eqb (req_target q) _ && _) ; [|intros [= <- <- <-]; now apply plain_good].
       intros [= <- <- <-]. split; [|left; destruct cl; split; reflexivity].
       apply W_final; [now apply chunk_wire|reflexivity|discriminate].
+Qed.
+
+(** Whatever the answer, it says "close" where the request does. *)
+Lemma reply_says q cl r w k : reply q cl = (r,w,k) -> says_close (req_fields q) = true -> cl = true -> says_close (rsp_fields r) = true.
+Proof.
+  unfold reply. intros E S ->. destruct (policy q) as [f|] eqn:P; [injection E as <- _ _; now destruct f|].
+  destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C; [apply bytes_eqb_eq in C; rewrite (accepted_lasting q P C) in S; discriminate S|].
+  destruct (can_upgrade q) eqn:U; [unfold can_upgrade in U; rewrite S in U; discriminate U|].
+  destruct (bytes_eqb (req_method q) s_HEAD); [injection E as <- _ _; reflexivity|].
+  destruct (_ && _); injection E as <- _ _; reflexivity.
 Qed.
 
 Inductive decision :=

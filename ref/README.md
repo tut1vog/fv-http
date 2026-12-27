@@ -48,7 +48,7 @@ _build/ref-http client 127.0.0.1 8080 GET / --upgrade
 - 服务端只监听 IPv4 回环，单线程。对本机明文站点使用 HF 路由和条件求值。GET 返回固定表示 `REF`，HEAD 无正文，POST 回显非空字节串，空串返回 `REF`。常规资源允许 GET、HEAD、POST。默认定长，`/chunk` 在 HTTP/1.1 下分块，附带可丢弃的 `x-ref:done`，不把 trailer 合入首部。只处理未编码内容及 identity。没有验证器，忽略可选范围请求。Date 取自 UTC 时钟。
 - 对仍需追加读取的 POST，`/early` 不接受进一步上传，发 413 和说明后关闭。已完整收到就正常处理。这是应用拒收策略，不表示存在固定容量上限。其他通过预览的请求有相应 Expect 时可收到一次 100。100 后分块错误会发最终错误并关闭。客户端 `--expect` 先发送头部，收到 100 或等待一秒仍无可读字节时继续。提前最终响应结束等待。
 - 客户端直连 IPv4 HTTP 源站，拒绝绝对形式目标。默认只在待答方法幂等时流水线，`--sequential` 逐个等待。Expect、CONNECT、Upgrade 限一次。使用 `--chunk` 表示调用者已知对端支持该功能，显式选择测试分块和 trailer。CLI 已缓存正文，长度已知时该选项满足 `ReqFraming Must`，不满足 `Should`。普通发送遵循 `Should`。
-- CONNECT 仅接通内置 `a:80` 回显服务，不向外建立连接。CONNECT 声明的内容长度为零时照常接通，零的写法不限（如 `00`、`0, 0`）。声明了非零长度或 Transfer-Encoding 时只看头部就回 400 并关闭。协议 `ref` 在 101 后先发起始请求对应的表示，再回显交接余串和后续字节。客户端在 HTTP 阶段结束时报告 switched 并交还控制权，CLI 随后关闭。M1 仅覆盖上述 HTTP/1.1 双端。其余入口的支持域单独列出。
+- CONNECT 仅接通内置 `a:80` 回显服务，不向外建立连接。CONNECT 声明的内容长度为零时照常接通，零的写法不限（如 `00`、`0, 0`）。声明了非零长度或 Transfer-Encoding 时只看头部就回 400 并关闭。带 `Connection: close` 的 CONNECT 回 403 并关闭，不接通，请求之后的字节不回显。协议 `ref` 在 101 后先发起始请求对应的表示，再回显交接余串和后续字节。客户端在 HTTP 阶段结束时报告 switched 并交还控制权，CLI 随后关闭。M1 仅覆盖上述 HTTP/1.1 双端。其余入口的支持域单独列出。
 
 ## REF-M1 证明入口
 
@@ -66,6 +66,20 @@ _build/ref-http client 127.0.0.1 8080 GET / --upgrade
 | [RefRound](../theories/RefRound.v)、[RefAdequacy](../theories/RefAdequacy.v) | `post_round` 对任意时钟、正文及尾流给出 build_safe、run_server、guarded_poll 的严格结果，归属 0、200、正文、尾流保留且可再发。`post_joint` 给出对应 JRun。`domain` 定义更广的常规请求域。 |
 | [RefChunk](../theories/RefChunk.v) | `chunk_round` 对任意非空正文、时间戳与请求尾流，证明实际分块构造、服务端复用、客户端读出 200、逐字节正文和准确的 trailer。未在该定理中断言客户端复用。 |
 | [RefProgress](../theories/RefProgress.v)、[RefSpecial](../theories/RefSpecial.v) | `paced_pipeline` 对任意长度合规流水线、任意写入切分和双向输入切分给出有序归属与复用。另证 100 后上传、提前最终答复、截断、错误、CONNECT 与 101 的进展和余串。 |
+
+## REF-X：HTTP/1.1 的完整执行
+
+REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个角色给出一条陈述，所有结论针对同一次执行，合在 `RefHFConforms.http1_conforms` 中。
+
+| 文件 | 可核验的结论 |
+| --- | --- |
+| [RefWalk](../theories/RefWalk.v)、[RefMethod](../theories/RefMethod.v) | `Walk` 是 HF 服务器机器的一条状态序列，每步遵守拒绝、期待和取出新请求的条件。`walk_gives` 从它推出拒绝路径、`EPath`、生命期和处理次序。 |
+| [RefOriginRun](../theories/RefOriginRun.v)、[RefOriginConform](../theories/RefOriginConform.v) | 源站的任意执行，包括写到一半、切换协议之后和关闭之后，都有这样一条序列，与接收会话的请求和响应逐条相同（`origin_holds`）。 |
+| [RefUserLife](../theories/RefUserLife.v) | 客户端的发送节奏与生命期来自同一条序列（`user_life`）。 |
+| [RefRelaySession](../theories/RefRelaySession.v)、[RefRelayConform](../theories/RefRelayConform.v) | 代理下游的会话，每条请求与同号的上游连接绑定。`relay_holds` 把两侧连接和实际收发的内容合为一条陈述。 |
+| [RefRelayJoint](../theories/RefRelayJoint.v) | `joint_runs`：代理与任意合规的客户端和多个上游服务器交错运行，对每条上游连接都是一次 `HFInterleave.run`。 |
+| [RefIncomplete](../theories/RefIncomplete.v) | 中断的消息在三个角色中的记录与关闭。 |
+| [RefH1Ex](../theories/RefH1Ex.v) | 客户端、代理和源站的一次具体联合执行，中断的例子，以及生命期不接受的次序。 |
 
 ## 与 HF 最终入口的对应
 

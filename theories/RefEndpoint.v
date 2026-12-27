@@ -79,7 +79,7 @@ Proof.
     { unfold connect_payload. rewrite M. destruct (field_values s_transfer_encoding _); [contradiction|reflexivity]. }
     unfold policy in P. rewrite C in P. destruct (destination q); try discriminate.
     repeat match type of P with context [if ?b then Some _ else _] => destruct b; try discriminate end.
-  - unfold can_upgrade in E. rewrite V in E. cbn [snd Nat.leb andb] in E.
+  - unfold can_upgrade in E. rewrite V in E. cbn [snd Nat.leb andb] in E. rewrite andb_false_r in E. cbn [andb] in E.
     destruct (bytes_eqb _ s_HEAD); [discriminate|]. rewrite andb_false_r in E. discriminate.
 Qed.
 
