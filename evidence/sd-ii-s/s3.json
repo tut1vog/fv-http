@@ -1,0 +1,610 @@
+{
+ "stage": "SD-II-S-3",
+ "report": "docs/sd-ii-s3.md",
+ "anchor": {
+  "merge": "2a69a5a54c4176b9418e89d1a96b7df80cf93d5f",
+  "reviewed": "0bd617f5718b2e6ee2dda0e9a19eb24073121613",
+  "files": {
+   "theories/HCCv1.v": "902e45397a9ea5fda79f4c505bfc163bac5c8a4cfb601f878011003ce418195d",
+   "theories/RField5.v": "4aead8658319f13c8ffcff8f74312136966efd648d23db5a104ee8b976c44164",
+   "theories/RResp5.v": "e93da03a5c4f9b5569e0ec6627456ba9de70c84e7742897263288c395086abe0",
+   "theories/RHop5.v": "e6402f836303ee09ac3454a0d11710d81383463c08c3b61c0059b19ed65165c6",
+   "theories/RHop4.v": "849540a768e7234b1a6505429a1bda847cda493cfed4e2c740418a15e336f578",
+   "theories/RResolve.v": "b8f8d78d0c5840f497496665e85c3a47df4cd77130b334810ac60e0129355be7",
+   "theories/RCore5.v": "6ca740659c3970daac508c8cd0c858087b5b48c0b3701a05e1212eba9a9f9aa9",
+   "theories/RHccI.v": "dee050648f6a9c99706157a778d97862d2c3fdf310a0b9ac6157f14bb5bc9ac3"
+  }
+ },
+ "entry": "HCCv1",
+ "candidate_changed": false,
+ "hcc_v2": false,
+ "controls": "SHist3.controls3",
+ "lemmas": [
+  "SHist3.seq_no_inside",
+  "SHist3.record_inst",
+  "SHist3.partial_in",
+  "SHist3.read_inside_starts",
+  "SHist3.read_over_crosses",
+  "SHist3.cross_not_hccixr",
+  "SHist3.inside_not_hccixr",
+  "SHist3.crosses_not_hccixr",
+  "SHist3Ex.wf_exp",
+  "SHist3Ex.raw_undetermined"
+ ],
+ "units": [
+  {
+   "id": "PH-39",
+   "facts": [
+    "F-033"
+   ],
+   "predicate": "SHist3.OverReadNext",
+   "derivation": "SHist3.ph39_next",
+   "inhabited": "SHist3Ex.ph39_next_inhabited",
+   "control": "SHist3Ex.c39x",
+   "level": "conditional",
+   "proposed": "strict",
+   "premise": "awaiting review (F188 done)"
+  },
+  {
+   "id": "PH-40-cross",
+   "unit": "PH-40",
+   "facts": [
+    "F-119",
+    "F-120"
+   ],
+   "predicate": "SHist3.CrossRecord",
+   "derivation": "SHist3.cross_record",
+   "inhabited": "SHist3Ex.ph40_cross",
+   "control": "SHist3Ex.c39x",
+   "level": "conditional",
+   "proposed": "strict",
+   "premise": "awaiting review"
+  },
+  {
+   "id": "PH-22",
+   "facts": [
+    "F-176",
+    "F-177"
+   ],
+   "predicate": "SHist3.Crosses",
+   "derivation": "SHist3.crosses",
+   "inhabited": "SHist3Ex.ph22_inhabited",
+   "control": "SHist3Ex.cpart",
+   "level": "conditional",
+   "proposed": "strict",
+   "premise": "awaiting review"
+  },
+  {
+   "id": "PH-06",
+   "facts": [
+    "F-091",
+    "F-092",
+    "F-095",
+    "F-096"
+   ],
+   "predicate": "SHist3.Crosses",
+   "derivation": "SHist3.crosses",
+   "inhabited": "SHist3Ex.ph22_inhabited",
+   "control": "SHist3Ex.cpart",
+   "level": "conditional",
+   "premise": "the front-end wrote its next request while the back-end's read was in progress"
+  },
+  {
+   "id": "PH-33-Varnish",
+   "unit": "PH-33",
+   "facts": [
+    "F-073"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph33v_inhabited",
+   "control": "SHist3Ex.c33",
+   "level": "conditional",
+   "proposed": "strict",
+   "premise": "awaiting review"
+  },
+  {
+   "id": "PH-33-Apache",
+   "unit": "PH-33",
+   "facts": [
+    "F-074",
+    "F-077"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph33v_inhabited",
+   "control": "SHist3Ex.c33",
+   "level": "conditional",
+   "premise": "Apache reads as F-073 says Varnish does; not stated"
+  },
+  {
+   "id": "PH-05-19-partial",
+   "unit": "PH-05",
+   "facts": [
+    "F-058",
+    "F-018"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph05p_inhabited",
+   "control": "SHist3Ex.cpart",
+   "level": "conditional",
+   "proposed": "strict",
+   "premise": "scope extension of PH-05, PH-19 to an unfinished next read; awaiting review"
+  },
+  {
+   "id": "PH-54-hist",
+   "unit": "PH-54",
+   "facts": [
+    "F-224",
+    "F-225"
+   ],
+   "predicate": "SHist1.TargetSplit",
+   "derivation": "SHist2.ph54",
+   "inhabited": "SHist3Ex.ph54_hist_inhabited",
+   "control": "SHist3Ex.ph54_raw",
+   "level": "conditional",
+   "premise": "topology and outcome not in the frozen facts"
+  }
+ ],
+ "ph13": {
+  "level": "conditional",
+  "f213_same_exchange": false,
+  "direct_basis_in_source": true,
+  "in_frozen_facts": false,
+  "needs": "user approval to register the source sentences"
+ },
+ "approved_strict": [
+  "PH-01",
+  "PH-05",
+  "PH-09",
+  "PH-10",
+  "PH-18",
+  "PH-19",
+  "PH-23",
+  "PH-24"
+ ],
+ "table47": [
+  {
+   "id": "PH-01",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "strict",
+   "hcc": "strict",
+   "theorem": "HCCv1.ph01",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-02",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "evidence_open",
+   "theorem": null,
+   "why": "证据未决（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-03",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional",
+   "theorem": "SHist2.component_split",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-05",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "strict",
+   "theorem": "SHist2.body_next",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-06",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional",
+   "theorem": "SHist3.crosses",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-08",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "shape",
+   "theorem": "SHist3.starts_inside",
+   "why": "F-073、F-232：后续字节被解析为下一个请求"
+  },
+  {
+   "id": "PH-10",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "definition",
+   "hcc": "strict",
+   "theorem": "SHist2.field_split",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-11",
+   "kettle": true,
+   "sd10": "REFUTED",
+   "v03": "outside_core",
+   "hcc": "outside_core",
+   "theorem": null,
+   "why": "连接上下文授权，范围外"
+  },
+  {
+   "id": "PH-12",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "no_consequence",
+   "theorem": null,
+   "why": "后果未定（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-19",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "strict",
+   "theorem": "SHist2.early_cut",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-20",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional",
+   "theorem": "SHist2.early_cut",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-21",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional",
+   "theorem": "SHist2.body_next",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-23",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "strict",
+   "hcc": "strict",
+   "theorem": "HCCv1.ph23",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-24",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "definition",
+   "hcc": "strict",
+   "theorem": "SHist1.ph24",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-25",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "no_consequence",
+   "theorem": null,
+   "why": "后果未定（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-26",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "no_consequence",
+   "theorem": null,
+   "why": "后果未定（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-27",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "not_expressed",
+   "theorem": null,
+   "why": "HCC v1 观察分量之外（协议转换步骤、内容格式或缓存语义）"
+  },
+  {
+   "id": "PH-28",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "no_consequence",
+   "theorem": null,
+   "why": "后果未定（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-29",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "definition",
+   "hcc": "shape",
+   "theorem": "SHist1.role_not_hccixr",
+   "why": "方法分量 qm 不同"
+  },
+  {
+   "id": "PH-30",
+   "kettle": true,
+   "sd10": "OPEN",
+   "v03": "definition",
+   "hcc": "shape",
+   "theorem": "SHist2.field_split",
+   "why": "F-045：续行改写其他字段"
+  },
+  {
+   "id": "PH-32",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional",
+   "theorem": "SHist2.body_next_client",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-33",
+   "kettle": true,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional_proposed",
+   "theorem": "SHist3.starts_inside",
+   "why": "第三轮提请严格"
+  },
+  {
+   "id": "PH-39",
+   "kettle": true,
+   "sd10": "PARTIAL",
+   "v03": "definition",
+   "hcc": "conditional_proposed",
+   "theorem": "SHist3.ph39_next",
+   "why": "第三轮提请严格"
+  },
+  {
+   "id": "PH-40",
+   "kettle": true,
+   "sd10": "PARTIAL",
+   "v03": "gap",
+   "hcc": "conditional_proposed",
+   "theorem": "SHist3.cross_record",
+   "why": "第三轮提请严格"
+  },
+  {
+   "id": "PH-09",
+   "kettle": false,
+   "sd10": "ENTAILED",
+   "v03": "strict",
+   "hcc": "strict",
+   "theorem": "HCCv1.ph23",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-04",
+   "kettle": false,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "shape",
+   "theorem": "SHist3.starts_inside",
+   "why": "F-242：其余部分被当作新请求"
+  },
+  {
+   "id": "PH-07",
+   "kettle": false,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "conditional",
+   "theorem": "SHist2.component_split",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-18",
+   "kettle": false,
+   "sd10": "ENTAILED",
+   "v03": "definition",
+   "hcc": "strict",
+   "theorem": "SHist2.body_next",
+   "why": "已批准"
+  },
+  {
+   "id": "PH-42",
+   "kettle": false,
+   "sd10": "REFUTED",
+   "v03": "not_migrated",
+   "hcc": "shape",
+   "theorem": "RHccI.mismatch_not_hcci",
+   "why": "响应次序：记录与实例不对应"
+  },
+  {
+   "id": "PH-13",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "conditional",
+   "theorem": "SHist1.ph13",
+   "why": "见第二轮“不严格的原因”"
+  },
+  {
+   "id": "PH-14",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "shape",
+   "theorem": "SHist1.ph13",
+   "why": "目标身份含路径"
+  },
+  {
+   "id": "PH-15",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "shape",
+   "theorem": "SHist1.ph13",
+   "why": "目标身份含路径"
+  },
+  {
+   "id": "PH-16",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "shape",
+   "theorem": "SHist1.ph13",
+   "why": "目标身份含路径"
+  },
+  {
+   "id": "PH-17",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "not_expressed",
+   "theorem": null,
+   "why": "HCC v1 观察分量之外（协议转换步骤、内容格式或缓存语义）"
+  },
+  {
+   "id": "PH-53",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "shape",
+   "theorem": "SHist1.ph13",
+   "why": "目标身份含路径"
+  },
+  {
+   "id": "PH-31",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "not_expressed",
+   "theorem": null,
+   "why": "HCC v1 观察分量之外（协议转换步骤、内容格式或缓存语义）"
+  },
+  {
+   "id": "PH-38",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "gap",
+   "hcc": "not_expressed",
+   "theorem": null,
+   "why": "HCC v1 观察分量之外（协议转换步骤、内容格式或缓存语义）"
+  },
+  {
+   "id": "PH-22",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "conditional_proposed",
+   "theorem": "SHist3.crosses",
+   "why": "第三轮提请严格"
+  },
+  {
+   "id": "PH-34",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "evidence_open",
+   "theorem": null,
+   "why": "证据未决（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-35",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "evidence_open",
+   "theorem": null,
+   "why": "证据未决（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-36",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "evidence_open",
+   "theorem": null,
+   "why": "证据未决（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-37",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "evidence_open",
+   "theorem": null,
+   "why": "证据未决（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-41",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "shape",
+   "theorem": "SHist3.cross_record",
+   "why": "前端读取越过响应结尾"
+  },
+  {
+   "id": "PH-43",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "evidence_open",
+   "hcc": "evidence_open",
+   "theorem": null,
+   "why": "证据未决（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-44",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "no_consequence",
+   "theorem": null,
+   "why": "后果未定（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-46",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "no_consequence",
+   "theorem": null,
+   "why": "后果未定（同 DCore v0.3 的判定）"
+  },
+  {
+   "id": "PH-54",
+   "kettle": false,
+   "sd10": "OPEN",
+   "v03": "no_consequence",
+   "hcc": "conditional",
+   "theorem": "SHist2.ph54",
+   "why": "见第二轮“不严格的原因”"
+  }
+ ],
+ "limits": [
+  {
+   "id": "S3-1",
+   "status": "OPEN"
+  },
+  {
+   "id": "S3-2",
+   "status": "OPEN"
+  },
+  {
+   "id": "S3-3",
+   "status": "OPEN"
+  },
+  {
+   "id": "S3-4",
+   "status": "OPEN"
+  }
+ ]
+}

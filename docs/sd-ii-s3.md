@@ -19,7 +19,7 @@
 
 `SHist3.CrossRecordO`：写方有一条响应记录 `(i, s)`，读方有一个响应实例 `t`（任意标记），`fst s < fst t < snd s`。
 
-推导 `SHist3.cross_record`：在 HCC v1 下，每条记录都是读方的一个响应实例（`SHist3.record_inst`：记录是该请求响应的前缀，而该请求的响应就是读方为它生成的实例）。在 408 例外下，最后一条记录是连接级响应，也是读方的一个实例。读方的实例互不重叠（`RHccI.ObsWF`），一个实例不能从另一个实例内部开始（`SHist3.seq_no_inside`）。这里不需要此前的响应正确对应，也不需要共同前缀。
+推导 `SHist3.cross_record`：在 HCC v1 下，每条记录都是读方的一个响应实例（`SHist3.record_inst`：记录是该请求响应的前缀，而该请求的响应就是读方为它生成的实例）。在 408 例外下，最后一条记录是连接级响应，也是读方的一个实例。读方的实例互不重叠（`RHccI.ObsWF`），一个实例不能从另一个实例内部开始（`SHist3.seq_no_inside`）。这里不需要此前的响应正确对应，也不需要共同前缀。408 例外的情形是 `SHist3.cross_not_hccixr`。`SHist3.controls3` 给出 Safe 观察上三个事实都不成立（只由互斥得到，不代替针对性对照）。
 
 | 单元 | 事实谓词 | 推导 | 非空 | 对照 |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@
 - `SHist3.StartsInsideO`：某次读取的起点严格落在某条写出的请求内部。
 - `SHist3.CrossesO`：某次读取越过某条写出的请求的起点。
 
-推导 `SHist3.starts_inside`、`SHist3.crosses`（客户端一跳 `SHist3.starts_inside_client`）。HCC v1 已经约束进行中的读取：它从历史中下一个请求的起点开始，终点不超过该请求的终点（`RHccI.CompatRI` 第二条；`ILAlign` 的局部形式）。所以进行中的读取若从写出的请求内部开始，或越过下一条写出的起点，就与历史矛盾（`SHist3.partial_in`）。408 例外不改读取。第二轮的形状是它们的特例（`SHist3.read_inside_starts`、`SHist3.read_over_crosses`）。
+推导 `SHist3.starts_inside`、`SHist3.crosses`（客户端一跳 `SHist3.starts_inside_client`）。HCC v1 已经约束进行中的读取：它从历史中下一个请求的起点开始，终点不超过该请求的终点（`RHccI.CompatRI` 第二条；`ILAlign` 的局部形式）。所以进行中的读取若从写出的请求内部开始，或越过下一条写出的起点，就与历史矛盾（`SHist3.partial_in`）。408 例外不改读取（`SHist3.inside_not_hccixr`、`SHist3.crosses_not_hccixr`）。进行中的读取须不空，带它的观察用 `SHist3Ex.wf_exp` 证明良构。第二轮的形状是它们的特例（`SHist3.read_inside_starts`、`SHist3.read_over_crosses`）。
 
 | 单元 | 事实 | 谓词 | 非空 | 对照 | 本轮 |
 | --- | --- | --- | --- | --- | --- |

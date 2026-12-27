@@ -635,6 +635,8 @@
 | `theories/SHist1Ex.v` | SD-II-S 第一轮：上述事实在良构 HCC v1 观察上的非空实例，针对性正常对照（`c24`、`c13`、`c39`、`c40`、`c026`），F-026 的上游失步表示（`f026_upstream`） |
 | `theories/SHist2.v` | SD-II-S 第二轮：HCC v1 上的边界形状（`ReadInside`、`ReadOver`，`read_inside`、`read_over`）、PH-05/PH-18 内容当作下一个请求（`BodyAsNext`、`body_next`、`body_next_client`）、PH-19/PH-33 提前截断（`EarlyCut`、`early_cut`）、PH-03/PH-07 组件划分（`ComponentSplit`、`component_split`）、PH-10 字段列表（`FieldSplit`、`field_split`）、PH-54（`ph54`），对照（`controls2`） |
 | `theories/SHist2Ex.v` | SD-II-S 第二轮：带组件的单跳观察（`ex`、`wf_ex`、`consistent_ex`），各单元的非空实例与针对性对照，PH-10 的第二个见证（`ph10b_inhabited`），固定目标身份接受空主机（`empty_host`、`empty_host_https`） |
+| `theories/SHist3.v` | SD-II-S 第三轮：完成或进行中的读取从写出内部开始、越过写出起点（`StartsInside`、`Crosses`，`starts_inside`、`crosses`），响应记录越过响应实例（`CrossRecord`、`cross_record`，PH-39 的 `OverReadNext`、`ph39_next`），对照（`controls3`） |
+| `theories/SHist3Ex.v` | SD-II-S 第三轮：PH-22、PH-05/PH-19 未读完、PH-33（Varnish）、PH-39、PH-40 跨组的非空实例，针对性对照（`cpart`、`c33`、`c39x`），PH-54 历史请求（`ph54_hist_inhabited`、`raw_undetermined`、`ph54_raw`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
