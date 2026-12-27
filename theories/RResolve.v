@@ -39,50 +39,85 @@ Section Resolve.
   Definition strip (o : @iobs V) (c : list (nat * span)) : @iobs V := IObs (iw o) (ir o) (ip o) (ig o) c.
 
   (** The writer's last record resolves request [i] by the connection-level
-      response [s]; [rst]: the statuses the writer parsed. *)
-  Definition Resolves (o : @iobs V) (rst : list (span * nat)) (c : list (nat * span)) (i : nat) (s : span) : Prop :=
-    (exists g, ig o = g ++ [(s, None)]) /\ ic o = c ++ [(i, s)] /\
+      response [s].  [rend]: the server decided to end the connection (in
+      HF, [Halted] with [WLast] once [Idled] is logged); the FIN need not
+      have arrived.  F172: every earlier request was answered and the
+      writer took all of its responses, so the exception cannot hide a
+      pending request of a pipeline. *)
+  Definition Resolves0 (o : @iobs V) (rend : bool) (c : list (nat * span)) (i : nat) (s : span) : Prop :=
+    rend = true /\ (exists g, ig o = g ++ [(s, None)]) /\ ic o = c ++ [(i, s)] /\
     i = length (ir o) /\ ip o = None /\
-    In (s, 408) rst /\
-    (forall w, iw o = Some w -> i < length w) /\ recs_at c i = [].
+    (forall w, iw o = Some w -> i < length w) /\ recs_at c i = [] /\
+    (forall j, j < i -> inst_at (ig o) j <> [] /\ recs_at c j = inst_at (ig o) j).
 
-  Definition HCCIR (o : @iobs V) (rst : list (span * nat)) : Prop :=
-    HCCI ok o \/ exists c i s, Resolves o rst c i s /\ HCCI ok (strip o c).
+  (** The statuses the writer parsed: [StatOK] says no other status is
+      recorded for [s] (an unknown status is allowed), [In (s, 408)] that
+      the 408 is known. *)
+  Definition StatOK (rst : list (span * nat)) (s : span) : Prop := forall st, In (s, st) rst -> st = 408.
 
-  Definition RSafe o rst : Prop := ObsWF o /\ (exists w, iw o = Some w) /\ HCCIR o rst.
-  Definition RViol o rst : Prop := ObsWF o /\ ~ HCCIR o rst.
-  Definition RGap o rst : Prop := ObsWF o /\ iw o = None /\ HCCIR o rst.
-  Definition RIll (o : @iobs V) : Prop := ~ ObsWF o.
+  Definition HCCIR (o : @iobs V) (rend : bool) (rst : list (span * nat)) : Prop :=
+    HCCI ok o \/ exists c i s, Resolves0 o rend c i s /\ HCCI ok (strip o c) /\ StatOK rst s /\ In (s, 408) rst.
+  Definition HCCIRw (o : @iobs V) (rend : bool) (rst : list (span * nat)) : Prop :=
+    HCCI ok o \/ exists c i s, Resolves0 o rend c i s /\ HCCI ok (strip o c) /\ StatOK rst s.
+
+  Definition WFR (o : @iobs V) (rst : list (span * nat)) : Prop :=
+    ObsWF o /\ forall x s1 s2, In (x, s1) rst -> In (x, s2) rst -> s1 = s2.
+
+  Definition RSafe o rend rst : Prop := WFR o rst /\ (exists w, iw o = Some w) /\ HCCIR o rend rst.
+  Definition RViol o rend rst : Prop := WFR o rst /\ ~ HCCIRw o rend rst.
+  Definition RGap o rend rst : Prop := WFR o rst /\ ~ ((exists w, iw o = Some w) /\ HCCIR o rend rst) /\ HCCIRw o rend rst.
+  Definition RIll o rst : Prop := ~ WFR o rst.
+
+  Lemma hccir_w o rend rst : HCCIR o rend rst -> HCCIRw o rend rst.
+  Proof. intros [H|(c & i & s & R & H & S & _)]; [left; exact H|right; exists c, i, s; auto]. Qed.
+
+  Theorem rverdicts_disjoint o rend rst :
+    ~ (RSafe o rend rst /\ RViol o rend rst) /\ ~ (RSafe o rend rst /\ RGap o rend rst) /\
+    ~ (RViol o rend rst /\ RGap o rend rst) /\ ~ (RIll o rst /\ (RSafe o rend rst \/ RViol o rend rst \/ RGap o rend rst)).
+  Proof.
+    split; [intros ((_ & _ & H) & (_ & N)); exact (N (hccir_w _ _ _ H))|].
+    split; [intros ((_ & K & H) & (_ & N & _)); exact (N (conj K H))|].
+    split; [intros ((_ & N) & (_ & _ & H)); exact (N H)|].
+    intros (I & [(W & _)|[(W & _)|(W & _)]]); exact (I W).
+  Qed.
 
   (** Without a connection-level response the exception never applies:
       every verdict of [HCCI] stands. *)
-  Theorem hccir_no_conn o rst : (forall s, ~ In (s, None) (ig o)) -> HCCIR o rst <-> HCCI ok o.
+  Theorem hccir_no_conn o rend rst : (forall s, ~ In (s, None) (ig o)) ->
+    (HCCIR o rend rst <-> HCCI ok o) /\ (HCCIRw o rend rst <-> HCCI ok o).
   Proof.
-    intros N. split; [|intros H; left; exact H].
-    intros [H|(c & i & s & ((g & E) & _) & _)]; [exact H|].
-    exfalso. apply (N s). rewrite E. apply in_or_app. right. left. reflexivity.
+    intros N. assert (X : forall c i s, ~ Resolves0 o rend c i s).
+    { intros c i s (_ & (g & E) & _). apply (N s). rewrite E. apply in_or_app. right. left. reflexivity. }
+    split; (split; [intros [H|(c & i & s & R & _)]; [exact H|destruct (X c i s R)]|intros H; left; exact H]).
   Qed.
 
-  Theorem rviol_of_iviol o rst : (forall s, ~ In (s, None) (ig o)) -> IViol ok o -> RViol o rst.
-  Proof. intros N (W & Nh). split; [exact W|]. rewrite (hccir_no_conn o rst N). exact Nh. Qed.
-
-  (** (d): only a 408 resolves. *)
-  Theorem resolves_408 o rst c i s : Resolves o rst c i s -> (forall s' st, In (s', st) rst -> s' = s -> st <> 408) -> False.
-  Proof. intros (_ & _ & _ & _ & R & _) N. exact (N s 408 R eq_refl eq_refl). Qed.
+  Theorem rviol_of_iviol o rend rst : (forall s, ~ In (s, None) (ig o)) -> (forall x s1 s2, In (x, s1) rst -> In (x, s2) rst -> s1 = s2) ->
+    IViol ok o -> RViol o rend rst.
+  Proof. intros N F (W & Nh). split; [split; [exact W|exact F]|]. rewrite (proj2 (hccir_no_conn o rend rst N)). exact Nh. Qed.
 
   (** (a): a request the server read is never resolved this way. *)
-  Theorem resolves_unread o rst c i s : Resolves o rst c i s -> forall sp v, nth_error (ir o) i <> Some (sp, v).
-  Proof. intros (_ & _ & -> & _) sp v E. assert (L : length (ir o) < length (ir o)) by (apply nth_error_Some; rewrite E; discriminate). lia. Qed.
+  Theorem resolves_unread o rend c i s : Resolves0 o rend c i s -> forall sp v, nth_error (ir o) i <> Some (sp, v).
+  Proof. intros (_ & _ & _ & -> & _) sp v E. assert (L : length (ir o) < length (ir o)) by (apply nth_error_Some; rewrite E; discriminate). lia. Qed.
+
+  (** Termination: without the server's decision to end, no exception. *)
+  Theorem resolves_ended o c i s : Resolves0 o false c i s -> False.
+  Proof. intros (E & _). discriminate E. Qed.
 End Resolve.
 
-(** ** Controls (the review's six rows) *)
+(** ** Controls *)
 Section Controls.
   Definition w0 : list (span * unit) := [((0, 4), tt)].
-  (** [idle_crosses] and [idle_shut]: the server read nothing; its 408
-      occupies (0, 3); the client took exactly it for its GET. *)
+  (** [idle_crosses] and [idle_shut], abstractly: the server read nothing;
+      its 408 occupies (0, 3); the client took exactly it for its GET.
+      The intervals are an abstract shape: the projection of the HF run
+      itself is HS-V's (see [hs-v-rulings.md]). *)
   Definition oidle (c : list (nat * span)) : @iobs unit := IObs (Some w0) [] None [((0, 3), None)] c.
   Definition r408 : list (span * nat) := [((0, 3), 408)].
   Definition r200 : list (span * nat) := [((0, 3), 200)].
+  Definition rboth : list (span * nat) := [((0, 3), 408); ((0, 3), 200)].
+
+  Lemma fun_one (r : list (span * nat)) : (r = [] \/ exists x st, r = [(x, st)]) -> forall x s1 s2, In (x, s1) r -> In (x, s2) r -> s1 = s2.
+  Proof. intros [->|(y & st & ->)] x s1 s2 I J; [destruct I|]. destruct I as [I|[]], J as [J|[]]. injection I as _ <-. injection J as _ <-. reflexivity. Qed.
 
   Lemma oidle_wf c : (c = [] \/ c = [(0, (0, 3))] \/ c = [(0, (0, 2))] \/ c = [(0, (2, 3))]) -> ObsWF (oidle c).
   Proof.
@@ -101,21 +136,11 @@ Section Controls.
       split; [intros sp E; discriminate E|intros [|[|j]]; reflexivity].
   Qed.
 
-  Theorem idle_safe : RSafe eq (oidle [(0, (0, 3))]) r408 /\ ~ HCCI eq (oidle [(0, (0, 3))]).
+  Lemma idle_res : Resolves0 (oidle [(0, (0, 3))]) true [] 0 (0, 3).
   Proof.
-    split.
-    - split; [apply oidle_wf; tauto|split; [eexists; reflexivity|right]].
-      exists [], 0, (0, 3). split; [|exact strip_hcci].
-      split; [exists []; reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]].
-      split; [left; reflexivity|split; [intros w E; injection E as <-; cbn; lia|reflexivity]].
-    - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
-      specialize (Cr 0). destruct (Cw 0 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
+    split; [reflexivity|split; [exists []; reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
+    split; [intros w E; injection E as <-; cbn; lia|split; [reflexivity|intros j L; lia]].
   Qed.
-
-  (** The exception needs all of (a)–(f): each row below breaks one. *)
-  Lemma no_resolve_hcci (o : @iobs unit) (rst : list (span * nat)) :
-    (forall c i s, ~ Resolves o rst c i s) -> ~ HCCI eq o -> ~ HCCIR eq o rst.
-  Proof. intros N H [Hc|(c & i & s & R & _)]; [exact (H Hc)|exact (N c i s R)]. Qed.
 
   Lemma idle_not_hcci c s : c = [(0, s)] -> ~ HCCI (@eq unit) (oidle c).
   Proof.
@@ -123,42 +148,115 @@ Section Controls.
     specialize (Cr 0). destruct (Cw 0 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
   Qed.
 
+  Theorem idle_safe : RSafe eq (oidle [(0, (0, 3))]) true r408 /\ ~ HCCI eq (oidle [(0, (0, 3))]).
+  Proof.
+    split; [|exact (idle_not_hcci _ _ eq_refl)].
+    split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|split; [eexists; reflexivity|right]].
+    exists [], 0, (0, 3). split; [exact idle_res|split; [exact strip_hcci|split; [|left; reflexivity]]].
+    intros st [E|[]]. injection E as <-. reflexivity.
+  Qed.
+
+  Lemma no_resolve (o : @iobs unit) rend rst : (forall c i s, Resolves0 o rend c i s -> HCCI eq (strip o c) -> StatOK rst s -> False) ->
+    ~ HCCI eq o -> ~ HCCIRw eq o rend rst.
+  Proof. intros N H [Hc|(c & i & s & R & Hs & S)]; [exact (H Hc)|exact (N c i s R Hs S)]. Qed.
+
   Lemma app_single_inv {A} (l : list A) x y : [y] = l ++ [x] -> l = [] /\ x = y.
   Proof. intros E. destruct l as [|a l]; [injection E as ->; split; reflexivity|destruct l; discriminate E]. Qed.
 
-  (** An ordinary 200 filed under a request the server never processed. *)
-  Theorem v_200 : RViol eq (oidle [(0, (0, 3))]) r200.
+  (** Status: an ordinary 200 is a violation; an unknown status, a gap;
+      two statuses for one response, an ill-formed record. *)
+  Theorem v_200 : RViol eq (oidle [(0, (0, 3))]) true r200.
   Proof.
-    split; [apply oidle_wf; tauto|]. apply no_resolve_hcci; [|exact (idle_not_hcci _ _ eq_refl)].
-    intros c i s (_ & _ & _ & _ & R & _). destruct R as [E|[]]. discriminate E.
+    split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
+    apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)].
+    intros c i s (_ & (g & Eg) & _) _ S. cbn in Eg. apply app_single_inv in Eg as (_ & Eg). injection Eg as Es. subst s.
+    specialize (S 200 (or_introl eq_refl)). discriminate S.
+  Qed.
+
+  Theorem g_status : RGap eq (oidle [(0, (0, 3))]) true [].
+  Proof.
+    split; [split; [apply oidle_wf; tauto|apply fun_one; left; reflexivity]|split].
+    - intros (_ & [H|(c & i & s & _ & _ & _ & [])]). exact (idle_not_hcci _ _ eq_refl H).
+    - right. exists [], 0, (0, 3). split; [exact idle_res|split; [exact strip_hcci|intros st []]].
+  Qed.
+
+  Theorem i_status : RIll (oidle [(0, (0, 3))]) rboth.
+  Proof. intros (_ & F). specialize (F (0, 3) 408 200 (or_introl eq_refl) (or_intror (or_introl eq_refl))). discriminate F. Qed.
+
+  (** Termination: the same records without the server's decision to end. *)
+  Theorem v_not_ended : RViol eq (oidle [(0, (0, 3))]) false r408.
+  Proof.
+    split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
+    apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)]. intros c i s R _ _. exact (resolves_ended _ _ _ _ R).
   Qed.
 
   (** HS274: the client drops the 408's head and reads the rest as another
       response; and a client record whose interval is not the 408's. *)
-  Theorem v_lax : RViol eq (oidle [(0, (2, 3))]) r408.
+  Theorem v_lax : RViol eq (oidle [(0, (2, 3))]) true r408.
   Proof.
-    split; [apply oidle_wf; tauto|]. apply no_resolve_hcci; [|exact (idle_not_hcci _ _ eq_refl)].
-    intros c i s ((g & Eg) & Ec & _). cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
+    split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
+    apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)].
+    intros c i s (_ & (g & Eg) & Ec & _) _ _. cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
     injection Eg as Es. subst s. injection Ec as _ E. discriminate E.
   Qed.
 
-  Theorem v_span : RViol eq (oidle [(0, (0, 2))]) r408.
+  Theorem v_span : RViol eq (oidle [(0, (0, 2))]) true r408.
   Proof.
-    split; [apply oidle_wf; tauto|]. apply no_resolve_hcci; [|exact (idle_not_hcci _ _ eq_refl)].
-    intros c i s ((g & Eg) & Ec & _). cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
+    split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
+    apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)].
+    intros c i s (_ & (g & Eg) & Ec & _) _ _. cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
     injection Eg as Es. subst s. injection Ec as _ E. discriminate E.
   Qed.
 
   (** (a): the server had read the GET when it wrote the connection's 408. *)
   Definition oread : @iobs unit := IObs (Some w0) w0 None [((4, 7), None)] [(0, (4, 7))].
 
-  Theorem v_read : ~ HCCIR eq oread r408.
+  Theorem v_read : ~ HCCIRw eq oread true r408.
   Proof.
-    apply no_resolve_hcci.
-    - intros c i s (_ & Ec & Ei & _). cbn in Ei, Ec. subst i.
+    apply no_resolve.
+    - intros c i s (_ & _ & Ec & Ei & _) _ _. cbn in Ei, Ec. subst i.
       apply app_single_inv in Ec as (_ & E). discriminate E.
     - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
       specialize (Cr 0). destruct (Cw 0 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
+  Qed.
+
+  (** F172, pipelines.  Two requests; the server read the first.  If it
+      answered it and the client took the answer, its 408 may resolve the
+      second ([n_pipe]).  If the first is still unanswered, the 408 filed
+      under the second hides it: a violation ([v_pipe]). *)
+  Definition w2 : list (span * unit) := [((0, 4), tt); ((4, 8), tt)].
+  Definition opipe : @iobs unit := IObs (Some w2) [((0, 4), tt)] None [((0, 2), Some 0); ((2, 5), None)] [(0, (0, 2)); (1, (2, 5))].
+  Definition opend : @iobs unit := IObs (Some w2) [((0, 4), tt)] None [((0, 3), None)] [(1, (0, 3))].
+  Definition rp : list (span * nat) := [((2, 5), 408)].
+
+  Theorem n_pipe : RSafe eq opipe true rp /\ ~ HCCI eq opipe.
+  Proof.
+    split.
+    - split; [split; [|apply fun_one; right; eexists _, _; reflexivity]|split; [eexists; reflexivity|right]].
+      + split; [intros w E; injection E as <-; split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]|].
+        split; [split; [intros [|j] [|k]; cbn; lia|intros [|k]; cbn; lia]|].
+        split; (split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]).
+      + exists [(0, (0, 2))], 1, (2, 5). split; [|split; [|split; [intros st [E|[]]; injection E as <-; reflexivity|left; reflexivity]]].
+        * split; [reflexivity|split; [exists [((0, 2), Some 0)]; reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
+          split; [intros w E; injection E as <-; cbn; lia|split; [reflexivity|]].
+          intros [|j] L; [|lia]. split; [discriminate|reflexivity].
+        * exists [((0, 4), tt, [(0, 2)]); ((4, 8), tt, [])]. split; [split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]|split].
+          -- split; [intros w E; injection E as <-; split; reflexivity|].
+             split; [intros [|[|i]] N; cbn in N |- *; [split; [lia|reflexivity]|exfalso; apply N; reflexivity|exfalso; apply N; reflexivity]|].
+             intros i k s [E|[]] L. injection E as <- _. lia.
+          -- split; [intros [|j] sp v N; cbn in N; [injection N as <- <-; eexists _, _; split; reflexivity|destruct j; discriminate]|].
+             split; [intros sp E; discriminate E|intros [|[|[|j]]]; reflexivity].
+    - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
+      specialize (Cr 1). destruct (Cw 1 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
+  Qed.
+
+  Theorem v_pipe : ~ HCCIRw eq opend true [((0, 3), 408)].
+  Proof.
+    apply no_resolve.
+    - intros c i s (_ & _ & _ & Ei & _ & _ & _ & P) _ _. cbn in Ei. subst i.
+      destruct (P 0 ltac:(lia)) as (N & _). apply N. reflexivity.
+    - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
+      specialize (Cr 1). destruct (Cw 1 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
   Qed.
 End Controls.
 

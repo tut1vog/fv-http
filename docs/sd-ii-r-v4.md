@@ -49,7 +49,7 @@
 - 不合并：同一客户端响应只有一个来源（`RHop4.relay_merge`）；
 - 不重复：同一上游实例不写成同一事务的两条响应；
 - 保序：同一事务的回传按上游实例的顺序；
-- 不静默丢弃：回传了 $k$ 的事务，必须取得 $k$ 的每一条上游响应；例外只有一种：代理自己要求生成了这条响应（`pexp`），且它是 100（`RHop4.relay_drop`）；
+- 不静默丢弃：回传了 $k$ 的事务，必须取得 $k$ 的每一条上游响应；例外只有一种：代理自己要求生成了这条响应（`pexp`），且它是 100（`RHop4.relay_drop`）。这一项只在回传记录声明完整（`frc = true`，F170）且事务已经结束（`RHop4.Ended`，F171）时判断；
 - 只沿转发关系回传（`fqc = true` 时）、回传与本地作答互斥、回传来源被源站处理过（`RHop3.Proc`）。
 
 状态码是代理自己的记录 `ust`。未知的状态码是证据缺失：要判断是否合法省略，需要知道被省略实例的状态码，这一项属于 `RHop4.Complete4`。
@@ -62,9 +62,27 @@
 | 100、200 | 最终响应归给下一事务 | `RHop4Ex.t_next` | Viol |
 | 来源记录缺失 | 无法确定对应 | `RHop4Ex.t_src_missing` | Gap |
 | 代理没有要求的 100 | 省略 | `RHop4Ex.t_omit_not_own` | Viol |
-| 100、200，代理要求了 100 | 省略 200 | `RHop4Ex.t_omit_final` | Viol |
+| 100、200，代理要求了 100 | 已取得 200，尚未回传（执行前缀） | `RHop4Ex.t_pending` | Safe；后续完成即 `t_relay_100` |
+| 100、200，代理要求了 100 | 代理已结束该事务（`fe`），200 没有回传 | `RHop4Ex.t_omit_final` | Viol |
 
 RFC 9110 §15.2：“A proxy MUST forward 1xx responses unless the proxy itself requested the generation of the 1xx response. For example, if a proxy adds an "Expect: 100-continue" header field when it forwards a request, then it need not forward the corresponding 100 (Continue) response(s).” 见证在 HTTP/1.1 上，状态码与 `pexp` 都在观察中，不再依赖外部解释。第三轮的 `RHop3Ex.t_drop_1xx` 在新候选上对应 `t_own_100`。PH-40 要求的临时响应生命周期仍保留：省略只限代理自己要求的 100，最终响应不能省略。
+
+**F170：回传记录不完整。**
+
+| 情形 | 见证 | 裁决 |
+| --- | --- | --- |
+| 完整记录确认非法省略 | `RHop4Ex.t_omit_not_own`、`RHop4Ex.t_omit_final` | Viol |
+| 不完整记录缺少某条回传（100 已回传但没有登记） | `RHop4Ex.t_partial_relay` | Gap |
+| 不完整记录已经确认两个实例合并 | `RHop4Ex.t_merge_partial` | Viol |
+| 不完整记录已经确认响应错配 | `RHop4Ex.t_next_partial` | Viol |
+| 正常完整回传 | `RHop4Ex.t_relay_100` | Safe |
+
+**F171：事务终止的依据。** `RHop4.Ended`：只有下面三种情形之一成立时，事务才不能再收到尚未回传的上游响应。
+- 同一上游请求的更晚实例已经回传给它，代理跳过了这一条；
+- 代理登记了它结束了该事务（`fe`：关闭客户端连接或放弃交换）；
+- 代理已在该客户端连接上为更晚的请求写出了响应，即已经转向下一事务。
+
+此前尚未回传的上游响应是正常执行前缀（`RHop4Ex.t_pending`）。`fe` 是代理自己的处理步骤，真实性由 IV 证明。
 
 **端到端保证。** `RHop4.e2e4` 与 `RHop4.e2e4_proc` 是第三轮 `e2e3`、`e2e3_proc` 的逐实例形式：客户端的第 $m$ 条响应对应上游请求 $k$ 的第 $n$ 条响应。仍然只到位置对应，内容来源依赖 `fr` 的真实性（R-III-8）。
 
@@ -74,7 +92,7 @@ RFC 9110 §15.2：“A proxy MUST forward 1xx responses unless the proxy itself 
 | --- | --- | --- |
 | 消息身份 | 各方的消息区间与不完整读取（`iobs`，不变） | 区间 |
 | 请求方法 | `cm` | 相等 |
-| 请求目标 | `ct`：组件实际选定的目标身份（权威部分与路径，不论来自哪个字段或形式） | 相等 |
+| 请求目标 | `ct`：组件实际选定的目标身份，本轮是一个不透明的值 | 相等 |
 | 消息字段 | `cf`：组件看到的字段名称，按顺序 | 单连接上相等；代理一跳上去掉逐跳与分帧字段、`Via`、`Expect` 后相等 |
 | 消息角色 | `cr`：内容相对消息起点的开始位置 | 单连接上相等；代理一跳不比较 |
 | 响应实例 | 区间、顺序、归属（`ig`、`ic`），状态码 `ust` | 逐实例（第 2 节） |
@@ -89,31 +107,44 @@ RFC 9110 §15.2：“A proxy MUST forward 1xx responses unless the proxy itself 
 | PH-54：Varnish 取 Host 字段，NGINX 取绝对形式目标中的主机 | `RHop4Ex.ph54_c` | Viol |
 | 两方选定同一目标 | `RHop4Ex.n_target_c` | Safe |
 
-`RHop4.core_safe_full`：`CSafe` 推出每一跳的解释都完整。调用者不能再用缩小的解释域得到安全结论。
+`RHop4.core_safe_full`：`CSafe` 推出每一跳的解释都完整。
+
+**F174：这个结论的准确范围。** 它说明安全裁决要求固定观察结构中的所有必需分量都已提供，调用者不能再省略分量得到安全结论。它**没有**说明这些分量的语义表达能力足够。例如：字段名称存在而没有字段值；内容起点存在而没有内容；目标身份存在而遗漏 scheme 或 query；分量都已填写，记录却没有反映组件实际采用的解释。所以不能宣称已经排除所有因解释粒度不足导致的漏判，R-III-1 记为 PARTIAL。
+
+**F173：目标身份。** 报告初稿把 `ct` 写成“权威部分与路径”，这会退回 #668 之前的目标身份：`http://a/x` 与 `https://a/x` 的权威部分与路径相同，资源身份却不同，查询部分也影响身份。本轮的 `ct` 只是不透明的值，内容没有固定。SD-II-R-V 将它改为 $(Scheme, Authority, Path, Query)$，复用 HF 的 `ident_of`，并保留普通 OPTIONS、身份可确定性与合规性分离的已有成果（R-IV-9）。
 
 **与 `req_sim` 的关系。** 单连接上 `cf` 只比较名称，字段值的比较留给 HS-V 的限定实例 `SpRun.req_sim`。用户裁决 `req_sim` 只批准用于 HS-V 的执行域：`sq` 压缩所有连续 SP，不保留它们是否来自 obs-fold（`SNField.quote_missed`）。核心观察中字段值的比较方式是 R-IV-3。
 
 ## 4. R-III-7：连接级 408 终止在途请求
 
-`RResolve.HCCIR`：`HCCI`；或者客户端的最后一条记录满足 `RResolve.Resolves`，去掉这条记录后 `HCCI` 成立。`Resolves` 写出评审的六个条件：
+`RResolve.HCCIR`：`HCCI`；或者客户端的最后一条记录满足 `RResolve.Resolves0`，去掉这条记录后 `HCCI` 成立，并且这条响应的状态码已知为 408。`Resolves0` 写出评审的条件：
 
 - (a) 服务器没有读取、也没有正在读取该请求（`RResolve.resolves_unread`）；
-- (b) 这条响应是服务器写出的最后一条、客户端取得的最后一条；
+- (b) 服务器已经决定结束连接（`rend`，在 HF 中是 `Idled` 之后的 `Halted` 与 `WLast`；不要求 FIN 已到达），没有终止决定时不适用例外（`RResolve.resolves_ended`）；这条响应是服务器写出的最后一条、客户端取得的最后一条；
 - (c) 客户端取得的正是这条实例；
-- (d) 状态码是 408（`RResolve.resolves_408`）；
-- (e) 请求是服务器没有读取的第一个、客户端已写出的请求，此前没有为它取得其他响应；
+- (d) 状态码是 408：`RResolve.StatOK` 要求没有登记其他状态码，`HCCIR` 还要求 408 已知；
+- (e) 请求是服务器没有读取的第一个、客户端已写出的请求，此前没有为它取得其他响应；**此前的每个请求都已得到回答，客户端取得了它们的全部响应**（F172，流水线保护）；
 - (f) 服务器的记录仍是连接级（`None`），只把客户端的终止作用单列。
 
-这样区分了两种关系：响应为哪个请求生成，即服务器的 `ig`；它终止了哪个待决请求，即客户端的最后一条 `ic`。观察不包含传输层关闭，所以 `idle_crosses`（`WLast`、`EOpen`）与 `idle_shut`（`WShut`、`EFin`）投影成同一观察，裁决相同。
+状态码记录必须是函数，否则观察不良构（`RResolve.WFR`）。状态未知、其他条件满足时，例外可能成立但无法确认，判为缺口：`RResolve.HCCIRw` 是不要求 408 已知的形式，`RGap` 用它判断。四种裁决两两互斥（`RResolve.rverdicts_disjoint`）。
+
+这样区分了两种关系：响应为哪个请求生成，即服务器的 `ig`；它终止了哪个待决请求，即客户端的最后一条 `ic`。
 
 | 执行 | 见证 | 裁决 |
 | --- | --- | --- |
 | `idle_crosses`、`idle_shut`：完整读取空闲 408 并终止 | `RResolve.idle_safe`（同时证明旧候选判为 `¬HCCI`） | Safe |
+| 状态确认是普通 200 | `RResolve.v_200` | Viol |
+| 状态缺失 | `RResolve.g_status` | Gap |
+| 同一区间登记了相互矛盾的状态 | `RResolve.i_status` | Ill |
+| 同样的记录，服务器没有终止决定 | `RResolve.v_not_ended` | Viol |
+| 流水线：第一个请求已回答，408 终止第二个 | `RResolve.n_pipe` | Safe |
+| 流水线：第一个请求仍待回答，408 被归给第二个 | `RResolve.v_pipe` | Viol |
 | HS274：丢弃 408 的头部，把剩余字节当作响应 | `RResolve.v_lax` | Viol |
-| 普通 200 被归给服务器从未处理的请求 | `RResolve.v_200` | Viol |
 | 408 的区间与客户端取得的区间不一致 | `RResolve.v_span` | Viol |
 | 服务器已读取请求，却写出连接级响应 | `RResolve.v_read` | Viol |
 | 已知的跨请求响应错配 | `RResolve.hccir_no_conn`、`RResolve.rviol_of_iviol`（没有连接级响应时裁决不变，例如 `RHccIEx.v_merged`） | Viol |
+
+**抽象对照与正式投影。** `idle_safe` 等使用抽象区间 `(0,3)`，只检验观察形状。观察不包含传输层关闭，所以 `idle_crosses`（`WLast`、`EOpen`）与 `idle_shut`（`WShut`、`EFin`）投影到同一观察时裁决相同；把 HF 运行本身投影到正式观察，是 HS-V 的工作。
 
 **范围。** 这是单连接候选。并入 `RHop4` 的逐跳一致是下一轮的第一项工作（R-IV-1）。HS-V 对旧候选的判定不变：`∀e. Compliant(e) ⇒ HCCI_current(α(e))` 在联合反例完成后判为 NO，注明是候选误判。修正后的候选重新评价。
 
@@ -189,6 +220,18 @@ RFC 9110 §15.2：“A proxy MUST forward 1xx responses unless the proxy itself 
 | R-IV-5 | 重新验证与部分转发后的提前作答没有在 `RHop4` 上重做见证 |
 | R-IV-6 | 写方一侧没有部分写出的表示（IV-X-A 的 `place` 与 `b_sent` 之分） |
 | R-IV-7 | HTTP/1.0 客户端的 1xx 省略没有建模，只处理代理自己要求的 100 |
-| R-IV-8 | `pexp`、`ust` 的真实性需要 IV 证明 |
+| R-IV-8 | `pexp`、`ust`、`fe` 的真实性需要 IV 证明 |
+| R-IV-9 | 目标身份 `ct` 本轮是不透明的值，没有固定为 $(Scheme, Authority, Path, Query)$（F173，下一轮） |
+| R-III-1 | 解释粒度：安全裁决要求必需分量都已提供，但分量的语义充分性未验证（F174），记为 PARTIAL |
 
 **编号说明。** 用户将连接级 408 的误判登记为 R-III-7。第三轮报告中原来的 R-III-7（严格对应的表示义务）改记为 R-III-9，内容不变；本轮第 4 节修正 R-III-7，状态记为 PARTIAL（只在单连接上）。
+
+## 9. #758 评审整改（F170–F174）
+
+| 编号 | 整改 | 位置 |
+| --- | --- | --- |
+| F170 | 不静默丢弃以 `frc = true` 为前提，`relay_drop` 加上同一前提；部分回传记录缺失判为 Gap（`t_partial_relay`），已确认的合并与错配仍是 Viol（`t_merge_partial`、`t_next_partial`） | 第 2 节 |
+| F171 | 事务终止依据 `RHop4.Ended` 与代理记录 `fe`；执行前缀 `t_pending` 判为 Safe，`t_omit_final` 改为代理已结束事务的情形 | 第 2 节 |
+| F172 | `Resolves0` 加上终止决定 `rend`、此前请求已完成、状态码唯一；状态缺失判为 Gap，状态矛盾判为 Ill；流水线对照 `n_pipe`、`v_pipe`；标明抽象对照与正式投影之分 | 第 4 节 |
+| F173 | 收入下一轮（R-IV-9）；报告中 `ct` 的描述改为不透明的值 | 第 3 节 |
+| F174 | `core_safe_full` 的结论收紧为必需分量都已提供，R-III-1 记为 PARTIAL | 第 3 节 |

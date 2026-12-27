@@ -19,11 +19,16 @@
   "RHop4.cfull",
   "RHop4.agree",
   "RResolve.HCCIR",
-  "RResolve.Resolves",
-  "RResolve.resolves_408",
   "RResolve.resolves_unread",
   "RResolve.hccir_no_conn",
-  "RResolve.rviol_of_iviol"
+  "RResolve.rviol_of_iviol",
+  "RResolve.Resolves0",
+  "RResolve.StatOK",
+  "RResolve.HCCIRw",
+  "RResolve.WFR",
+  "RResolve.resolves_ended",
+  "RResolve.rverdicts_disjoint",
+  "RHop4.Ended"
  ],
  "f166": [
   {
@@ -86,6 +91,11 @@
    "case": "final",
    "witness": "RHop4Ex.t_omit_final",
    "verdict": "Viol"
+  },
+  {
+   "case": "pending",
+   "witness": "RHop4Ex.t_pending",
+   "verdict": "Safe"
   }
  ],
  "core": [
@@ -134,6 +144,31 @@
   {
    "case": "read",
    "witness": "RResolve.v_read",
+   "verdict": "Viol"
+  },
+  {
+   "case": "status_missing",
+   "witness": "RResolve.g_status",
+   "verdict": "Gap"
+  },
+  {
+   "case": "status_conflict",
+   "witness": "RResolve.i_status",
+   "verdict": "Ill"
+  },
+  {
+   "case": "not_ended",
+   "witness": "RResolve.v_not_ended",
+   "verdict": "Viol"
+  },
+  {
+   "case": "pipe_ok",
+   "witness": "RResolve.n_pipe",
+   "verdict": "Safe"
+  },
+  {
+   "case": "pipe_pending",
+   "witness": "RResolve.v_pipe",
    "verdict": "Viol"
   }
  ],
@@ -221,6 +256,48 @@
   {
    "id": "R-III-9",
    "status": "OPEN"
+  },
+  {
+   "id": "R-IV-9",
+   "status": "OPEN"
+  },
+  {
+   "id": "R-III-1",
+   "status": "PARTIAL"
   }
- ]
+ ],
+ "f170": [
+  {
+   "case": "complete_drop",
+   "witness": "RHop4Ex.t_omit_not_own",
+   "verdict": "Viol"
+  },
+  {
+   "case": "partial_missing",
+   "witness": "RHop4Ex.t_partial_relay",
+   "verdict": "Gap"
+  },
+  {
+   "case": "partial_merge",
+   "witness": "RHop4Ex.t_merge_partial",
+   "verdict": "Viol"
+  },
+  {
+   "case": "partial_mismatch",
+   "witness": "RHop4Ex.t_next_partial",
+   "verdict": "Viol"
+  },
+  {
+   "case": "complete_normal",
+   "witness": "RHop4Ex.t_relay_100",
+   "verdict": "Safe"
+  }
+ ],
+ "review_758": {
+  "F170": "DONE",
+  "F171": "DONE",
+  "F172": "DONE",
+  "F173": "R-V",
+  "F174": "DONE"
+ }
 }

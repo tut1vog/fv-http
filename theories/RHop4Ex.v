@@ -8,7 +8,11 @@
       Viol); the final response given to the next transaction ([t_next],
       Viol); the source record missing ([t_src_missing], Gap).  Two more:
       a 100 the proxy did not ask for, omitted ([t_omit_not_own], Viol),
-      and the final response omitted ([t_omit_final], Viol).
+      and the final response omitted once the proxy ended the transaction
+      ([t_omit_final], Viol); before that it is a normal prefix ([t_pending],
+      Safe).  F170: an incomplete relay record missing an entry is a gap
+      ([t_partial_relay]); a merge or a mismatch it holds is a violation
+      ([t_merge_partial], [t_next_partial]).
     - F166: dangling references ([t_dangle_conn], [t_dangle_req],
       [t_dangle_fo]) and one upstream request both the proxy's own and
       forwarded ([t_fo_fq]) are ill-formed.
@@ -89,7 +93,7 @@ Ltac cinstt := intros _ c i m L; unfold cinst in L; destruct c as [|[|c]]; cbn i
 (** ** F169 *)
 Definition fq1 : list ((nat * nat) * nat) := [((0, 0), 0)].
 
-Theorem t_relay_100 : CSafe (Hop4 [(co2, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0)); ((0, 0), 1, (0, 1))] [] [] ust100 true true).
+Theorem t_relay_100 : CSafe (Hop4 [(co2, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0)); ((0, 0), 1, (0, 1))] [] [] ust100 true true []).
 Proof.
   split; [|split].
   - split; [conn1 ltac:(exact (proj1 co2_x))|split; [exact (proj1 co2_x)|split]].
@@ -99,7 +103,7 @@ Proof.
       split; [intros k []|].
       split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
       split; [intros a []|split; [intros k []|]].
-      split; [intros k n st I; inl2; unfold uinst; cbn; lia|intros x s1 s2 I J; inl2; congruence].
+      split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a []]].
   - split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
     intros a m k n n' I L. inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia; left; eexists; inn.
   - split; [conn1 ltac:(exact (proj2 co2_x))|split; [exact (proj2 co2_x)|]].
@@ -108,14 +112,14 @@ Proof.
     split; [intros a m s s' I J; inl2; congruence|].
     split; [intros a m m' s I J; inl2; congruence|].
     split; [intros a m m' k n k' n' I J Lm; inl2; lia|].
-    split; [intros a m k n I n' L; inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia; left; eexists; inn|].
+    split; [intros _ a m k n I n' L _; inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia; left; eexists; inn|].
     split; [intros a m s I J; inl2|].
     intros a m k n sp v I N. inl2; injection N as <- <-; left; eexists; reflexivity.
 Qed.
 
 (** The proxy added [Expect: 100-continue] itself ([pexp]): it need not
     forward the 100 (RFC 9110 §15.2). *)
-Theorem t_own_100 : CSafe (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 1))] [] [0] ust100 true true).
+Theorem t_own_100 : CSafe (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 1))] [] [0] ust100 true true []).
 Proof.
   split; [|split].
   - split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 co2_x)|split]].
@@ -125,7 +129,7 @@ Proof.
       split; [intros k []|].
       split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
       split; [intros a []|split; [intros k I; inl2; refk|]].
-      split; [intros k n st I; inl2; unfold uinst; cbn; lia|intros x s1 s2 I J; inl2; congruence].
+      split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a []]].
   - split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
     intros a m k n n' I L. inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia; [right; exists 100; inn|left; eexists; inn].
   - split; [conn1 ltac:(exact (proj2 co1_x))|split; [exact (proj2 co2_x)|]].
@@ -134,7 +138,7 @@ Proof.
     split; [intros a m s s' I J; inl2; congruence|].
     split; [intros a m m' s I J; inl2; congruence|].
     split; [intros a m m' k n k' n' I J Lm; inl2; lia|].
-    split; [intros a m k n I n' L; inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia;
+    split; [intros _ a m k n I n' L _; inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia;
       [right; split; [left; reflexivity|intros st S; inl2; reflexivity]|left; eexists; inn]|].
     split; [intros a m s I J; inl2|].
     intros a m k n sp v I N. inl2; injection N as <- <-; left; eexists; reflexivity.
@@ -144,7 +148,7 @@ Lemma wf_one (fr0 : list ((nat * nat) * nat * (nat * nat))) (px : list nat) :
   (forall m, m < 1 -> exists s, In ((0, 0), m, s) fr0) ->
   (forall a m k n, In (a, m, (k, n)) fr0 -> a = (0, 0) /\ m = 0 /\ k = 0 /\ n < 2) ->
   (forall k, In k px -> k = 0) ->
-  WF4 (Hop4 [(co1, [])] u100 [] fq1 [] fr0 [] px ust100 true true).
+  WF4 (Hop4 [(co1, [])] u100 [] fq1 [] fr0 [] px ust100 true true []).
 Proof.
   intros Fm Fr Px. split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 co2_x)|split]].
   - intros _ k L. cbn in L. destruct k; [|lia]. right. exists (0, 0). left. reflexivity.
@@ -153,35 +157,102 @@ Proof.
     split; [intros k []|].
     split; [intros a m k n I; destruct (Fr _ _ _ _ I) as (-> & -> & -> & L); split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]]|].
     split; [intros a []|split; [intros k I; rewrite (Px k I); refk|]].
-    split; [intros k n st I; inl2; unfold uinst; cbn; lia|intros x s1 s2 I J; inl2; congruence].
+    split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a []]].
 Qed.
 
-Theorem t_merge : CViol (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0)); ((0, 0), 0, (0, 1))] [] [] ust100 true true).
+Theorem t_merge : CViol (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0)); ((0, 0), 0, (0, 1))] [] [] ust100 true true []).
 Proof.
   apply (relay_merge cok cok fwdc _ (0, 0) 0 (0, 0) (0, 1)); [|inn|inn|discriminate].
   apply wf_one; [intros m L; destruct m; [|lia]; eexists; inn|intros a m k n I; inl2; repeat split; lia|intros k []].
 Qed.
 
-Theorem t_omit_not_own : CViol (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 1))] [] [] ust100 true true).
+Theorem t_omit_not_own : CViol (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 1))] [] [] ust100 true true []).
 Proof.
-  apply (relay_drop cok cok fwdc _ (0, 0) 0 0 1 0); [|inn|unfold uinst; cbn; lia|intros m' I; inl2|left; intros []].
+  apply (relay_drop cok cok fwdc _ (0, 0) 0 0 1 0); [|reflexivity|inn|unfold uinst; cbn; lia|left; exists 0, 1; split; [inn|lia]|intros m' I; inl2|left; intros []].
   apply wf_one; [intros m L; destruct m; [|lia]; eexists; inn|intros a m k n I; inl2; repeat split; lia|intros k []].
 Qed.
 
-Theorem t_omit_final : CViol (Hop4 [(co100, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0))] [] [0] ust100 true true).
+(** F171: the proxy has the final response and has not relayed it yet.
+    A prefix of a normal run: safe; its continuation is [t_relay_100]. *)
+Lemma co100_wf (fe0 : list (nat * nat)) : (forall a, In a fe0 -> a = (0, 0)) ->
+  WF4 (Hop4 [(co100, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0))] [] [0] ust100 true true fe0).
 Proof.
-  apply (relay_drop cok cok fwdc _ (0, 0) 0 0 0 1); [|inn|unfold uinst; cbn; lia|intros m' I; inl2|right; exists 200; split; [inn|discriminate]].
-  split; [conn1 ltac:(exact (proj1 co100_x))|split; [exact (proj1 co2_x)|split]].
+  intros Fe. split; [conn1 ltac:(exact (proj1 co100_x))|split; [exact (proj1 co2_x)|split]].
   - intros _ k L. cbn in L. destruct k; [|lia]. right. exists (0, 0). left. reflexivity.
   - split; [cinstt; left; eexists; inn|].
     split; [intros a k I; inl2; (split; [refa|refk])|].
     split; [intros k []|].
     split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
     split; [intros a []|split; [intros k I; inl2; refk|]].
-    split; [intros k n st I; inl2; unfold uinst; cbn; lia|intros x s1 s2 I J; inl2; congruence].
+    split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a I; rewrite (Fe a I); refa]].
 Qed.
 
-Theorem t_src_missing : CGap (Hop4 [(co2, [])] u100 [] fq1 [] [] [] [] ust100 true false).
+Theorem t_pending : CSafe (Hop4 [(co100, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0))] [] [0] ust100 true true []).
+Proof.
+  split; [apply co100_wf; intros a []|split].
+  - split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
+    intros a m k n n' I L. inl2; unfold uinst in L; cbn in L; destruct n' as [|[|n']]; try lia; [left; eexists; inn|right; exists 200; inn].
+  - split; [conn1 ltac:(exact (proj2 co100_x))|split; [exact (proj2 co2_x)|]].
+    split; [intros c i k v v' I Ec Ep; inl2; injection Ec as <-; injection Ep as <-; apply fwdc_refl|].
+    split; [intros _ a m k n I; inl2; inn|].
+    split; [intros a m s s' I J; inl2; congruence|].
+    split; [intros a m m' s I J; inl2; congruence|].
+    split; [intros a m m' k n k' n' I J Lm; inl2; lia|].
+    split; [|split; [intros a m s I J; inl2|intros a m k n sp v I N; inl2; injection N as <- <-; left; eexists; reflexivity]].
+    intros _ a m k n I n' L En. inl2; unfold uinst in L; cbn in L.
+    destruct n' as [|[|n']]; try lia; [left; eexists; inn|exfalso].
+    destruct En as [(m' & n'' & I' & Ln)|[[]|(i' & Li & Ne)]]; [inl2; lia|].
+    apply Ne. unfold cinst. cbn. destruct i' as [|i']; [lia|reflexivity].
+Qed.
+
+(** The same records, the proxy having ended the client's transaction
+    ([fe]): the final response it took is now dropped. *)
+Theorem t_omit_final : CViol (Hop4 [(co100, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0))] [] [0] ust100 true true [(0, 0)]).
+Proof.
+  apply (relay_drop cok cok fwdc _ (0, 0) 0 0 0 1); [|reflexivity|inn|unfold uinst; cbn; lia|right; left; inn|intros m' I; inl2|right; exists 200; split; [inn|discriminate]].
+  apply co100_wf. intros a I. inl2. reflexivity.
+Qed.
+
+(** F170: the relay record is not claimed complete.  The 100 was relayed
+    but not recorded: a gap, not a drop. *)
+Theorem t_partial_relay : CGap (Hop4 [(co2, [])] u100 [] fq1 [] [((0, 0), 1, (0, 1))] [] [] ust100 true false []).
+Proof.
+  split; [|split].
+  - split; [conn1 ltac:(exact (proj1 co2_x))|split; [exact (proj1 co2_x)|split]].
+    + intros _ k L. cbn in L. destruct k; [|lia]. right. exists (0, 0). left. reflexivity.
+    + split; [intros E; discriminate E|].
+      split; [intros a k I; inl2; (split; [refa|refk])|].
+      split; [intros k []|].
+      split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
+      split; [intros a []|split; [intros k []|]].
+      split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a []]].
+  - intros (_ & _ & _ & _ & E & _). discriminate E.
+  - split; [conn1 ltac:(exact (proj2 co2_x))|split; [exact (proj2 co2_x)|]].
+    split; [intros c i k v v' I Ec Ep; inl2; injection Ec as <-; injection Ep as <-; apply fwdc_refl|].
+    split; [intros _ a m k n I; inl2; inn|].
+    split; [intros a m s s' I J; inl2; congruence|].
+    split; [intros a m m' s I J; inl2; congruence|].
+    split; [intros a m m' k n k' n' I J Lm; inl2; lia|].
+    split; [intros Q; discriminate Q|].
+    split; [intros a m s I J; inl2|].
+    intros a m k n sp v I N. inl2; injection N as <- <-; left; eexists; reflexivity.
+Qed.
+
+(** An incomplete relay record that already holds a merge is a violation. *)
+Theorem t_merge_partial : CViol (Hop4 [(co1, [])] u100 [] fq1 [] [((0, 0), 0, (0, 0)); ((0, 0), 0, (0, 1))] [] [] ust100 true false []).
+Proof.
+  apply (relay_merge cok cok fwdc _ (0, 0) 0 (0, 0) (0, 1)); [|inn|inn|discriminate].
+  split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 co2_x)|split]].
+  - intros _ k L. cbn in L. destruct k; [|lia]. right. exists (0, 0). left. reflexivity.
+  - split; [intros E; discriminate E|].
+    split; [intros a k I; inl2; (split; [refa|refk])|].
+    split; [intros k []|].
+    split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
+    split; [intros a []|split; [intros k []|]].
+    split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a []]].
+Qed.
+
+Theorem t_src_missing : CGap (Hop4 [(co2, [])] u100 [] fq1 [] [] [] [] ust100 true false []).
 Proof.
   split; [|split].
   - split; [conn1 ltac:(exact (proj1 co2_x))|split; [exact (proj1 co2_x)|split]].
@@ -189,12 +260,12 @@ Proof.
     + split; [intros E; discriminate E|].
       split; [intros a k I; inl2; (split; [refa|refk])|].
       split; [intros k []|split; [intros a m k n []|split; [intros a []|split; [intros k []|]]]].
-      split; [intros k n st I; inl2; unfold uinst; cbn; lia|intros x s1 s2 I J; inl2; congruence].
+      split; [intros k n st I; inl2; unfold uinst; cbn; lia|split; [intros x s1 s2 I J; inl2; congruence|intros a []]].
   - intros (_ & _ & _ & _ & E & _). discriminate E.
   - split; [conn1 ltac:(exact (proj2 co2_x))|split; [exact (proj2 co2_x)|]].
     split; [intros c i k v v' I Ec Ep; inl2; injection Ec as <-; injection Ep as <-; apply fwdc_refl|].
     split; [intros _ a m k n []|split; [intros a m s s' []|split; [intros a m m' s []|split; [intros a m m' k n k' n' []|]]]].
-    split; [intros a m k n []|split; [intros a m s []|intros a m k n sp v []]].
+    split; [intros _ a m k n []|split; [intros a m s []|intros a m k n sp v []]].
 Qed.
 
 (** The final response of the first transaction given to the next one. *)
@@ -211,9 +282,9 @@ Qed.
 
 Definition fq2 : list ((nat * nat) * nat) := [((0, 0), 0); ((1, 0), 1)].
 
-Theorem t_next : CViol (Hop4 [(co1, []); (co1, [])] u2r [] fq2 [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 1))] [] [] [] true true).
+Theorem t_next : CViol (Hop4 [(co1, []); (co1, [])] u2r [] fq2 [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 1))] [] [] [] true true []).
 Proof.
-  refine (relay_unforwarded4 cok cok fwdc (Hop4 [(co1, []); (co1, [])] u2r [] fq2 [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 1))] [] [] [] true true) (1, 0) 0 0 1 _ eq_refl ltac:(inn) ltac:(intros I; inl2; lia)).
+  refine (relay_unforwarded4 cok cok fwdc (Hop4 [(co1, []); (co1, [])] u2r [] fq2 [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 1))] [] [] [] true true []) (1, 0) 0 0 1 _ eq_refl ltac:(inn) ltac:(intros I; inl2; lia)).
   split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 u2r_x)|split]].
   - intros _ k L. cbn in L. destruct k as [|[|k]]; [right; exists (0, 0); inn|right; exists (1, 0); inn|lia].
   - split; [cinstt; left; eexists; inn|].
@@ -221,11 +292,25 @@ Proof.
     split; [intros k []|].
     split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
     split; [intros a []|split; [intros k []|]].
-    split; [intros k n st []|intros x s1 s2 []].
+    split; [intros k n st []|split; [intros x s1 s2 []|intros a []]].
+Qed.
+
+(** The same mismatch on an incomplete relay record: still a violation. *)
+Theorem t_next_partial : CViol (Hop4 [(co1, []); (co1, [])] u2r [] fq2 [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 1))] [] [] [] true false []).
+Proof.
+  refine (relay_unforwarded4 cok cok fwdc (Hop4 [(co1, []); (co1, [])] u2r [] fq2 [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 1))] [] [] [] true false []) (1, 0) 0 0 1 _ eq_refl ltac:(inn) ltac:(intros I; inl2; lia)).
+  split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 u2r_x)|split]].
+  - intros _ k L. cbn in L. destruct k as [|[|k]]; [right; exists (0, 0); inn|right; exists (1, 0); inn|lia].
+  - split; [intros E; discriminate E|].
+    split; [intros a k I; inl2; (split; [refa|refk])|].
+    split; [intros k []|].
+    split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
+    split; [intros a []|split; [intros k []|]].
+    split; [intros k n st []|split; [intros x s1 s2 []|intros a []]].
 Qed.
 
 (** ** F166 *)
-Definition e_ok fq0 fo0 : hop4 := Hop4 [(co2, [])] u100 [] fq0 fo0 [((0, 0), 0, (0, 0)); ((0, 0), 1, (0, 1))] [] [] ust100 true true.
+Definition e_ok fq0 fo0 : hop4 := Hop4 [(co2, [])] u100 [] fq0 fo0 [((0, 0), 0, (0, 0)); ((0, 0), 1, (0, 1))] [] [] ust100 true true [].
 
 Theorem t_dangle_conn : CIll (e_ok [((5, 0), 0)] []).
 Proof. exact (fq_dangling_conn (e_ok [((5, 0), 0)] []) 5 0 0 ltac:(inn) ltac:(cbn; lia)). Qed.
@@ -288,25 +373,25 @@ Proof.
 Qed.
 
 (** ** R92–R95: normal proxy behaviour stays safe *)
-Theorem t_local4 : CSafe (Hop4 [(co1, [])] up0 [] [] [] [] [(0, 0)] [] [] true true).
+Theorem t_local4 : CSafe (Hop4 [(co1, [])] up0 [] [] [] [] [(0, 0)] [] [] true true []).
 Proof.
   split; [|split].
   - split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 up0_x)|split]].
     + intros _ k L. cbn in L. lia.
     + split; [cinstt; right; left; reflexivity|].
       split; [intros a k []|split; [intros k []|split; [intros a m k n []|]]].
-      split; [intros a I; inl2; refa|split; [intros k []|split; [intros k n st []|intros x s1 s2 []]]].
+      split; [intros a I; inl2; refa|split; [intros k []|split; [intros k n st []|split; [intros x s1 s2 []|intros a []]]]].
   - split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
     intros a m k n n' [].
   - split; [conn1 ltac:(exact (proj2 co1_x))|split; [exact (proj2 up0_x)|]].
     split; [intros c i k v v' []|split; [intros _ a m k n []|split; [intros a m s s' []|split; [intros a m m' s []|]]]].
-    split; [intros a m m' k n k' n' []|split; [intros a m k n []|split; [intros a m s []|intros a m k n sp v []]]].
+    split; [intros a m m' k n k' n' []|split; [intros _ a m k n []|split; [intros a m s []|intros a m k n sp v []]]].
 Qed.
 
 (** Two client requests answered from one upstream fetch. *)
 Definition u1 : @iobs cview := co1.
 
-Theorem t_shared4 : CSafe (Hop4 [(co1, []); (co1, [])] u1 [] [((0, 0), 0); ((1, 0), 0)] [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 0))] [] [] [] true true).
+Theorem t_shared4 : CSafe (Hop4 [(co1, []); (co1, [])] u1 [] [((0, 0), 0); ((1, 0), 0)] [] [((0, 0), 0, (0, 0)); ((1, 0), 0, (0, 0))] [] [] [] true true []).
 Proof.
   split; [|split].
   - split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 co1_x)|split]].
@@ -315,7 +400,7 @@ Proof.
       split; [intros a k I; inl2; (split; [refa|refk])|].
       split; [intros k []|].
       split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
-      split; [intros a []|split; [intros k []|split; [intros k n st []|intros x s1 s2 []]]].
+      split; [intros a []|split; [intros k []|split; [intros k n st []|split; [intros x s1 s2 []|intros a []]]]].
   - split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
     intros a m k n n' I L. inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn.
   - split; [conn1 ltac:(exact (proj2 co1_x))|split; [exact (proj2 co1_x)|]].
@@ -324,7 +409,7 @@ Proof.
     split; [intros a m s s' I J; inl2; congruence|].
     split; [intros a m m' s I J; inl2; congruence|].
     split; [intros a m m' k n k' n' I J Lm; inl2; lia|].
-    split; [intros a m k n I n' L; inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn|].
+    split; [intros _ a m k n I n' L _; inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn|].
     split; [intros a m s I J; inl2|].
     intros a m k n sp v I N. inl2; injection N as <- <-; left; eexists; reflexivity.
 Qed.
@@ -339,7 +424,7 @@ Proof.
   exact (x_of _ W S).
 Qed.
 
-Theorem t_retry4 : CSafe (Hop4 [(co1, [])] ur [] [((0, 0), 0); ((0, 0), 1)] [] [((0, 0), 0, (1, 0))] [] [] [] true true).
+Theorem t_retry4 : CSafe (Hop4 [(co1, [])] ur [] [((0, 0), 0); ((0, 0), 1)] [] [((0, 0), 0, (1, 0))] [] [] [] true true []).
 Proof.
   split; [|split].
   - split; [conn1 ltac:(exact (proj1 co1_x))|split; [exact (proj1 ur_x)|split]].
@@ -348,7 +433,7 @@ Proof.
       split; [intros a k I; inl2; (split; [refa|refk])|].
       split; [intros k []|].
       split; [intros a m k n I; inl2; (split; [refa|split; [unfold cinst; cbn; lia|unfold uinst; cbn; lia]])|].
-      split; [intros a []|split; [intros k []|split; [intros k n st []|intros x s1 s2 []]]].
+      split; [intros a []|split; [intros k []|split; [intros k n st []|split; [intros x s1 s2 []|intros a []]]]].
   - split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
     intros a m k n n' I L. inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn.
   - split; [conn1 ltac:(exact (proj2 co1_x))|split; [exact (proj2 ur_x)|]].
@@ -357,7 +442,7 @@ Proof.
     split; [intros a m s s' I J; inl2; congruence|].
     split; [intros a m m' s I J; inl2; congruence|].
     split; [intros a m m' k n k' n' I J Lm; inl2; lia|].
-    split; [intros a m k n I n' L; inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn|].
+    split; [intros _ a m k n I n' L _; inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn|].
     split; [intros a m s I J; inl2|].
     intros a m k n sp v I N. inl2; injection N as <- <-; left; eexists; reflexivity.
 Qed.

@@ -32,6 +32,8 @@ class T(unittest.TestCase):
     def test_f166(self): self.bad("F166 fo: verdict", lambda x: self.row(x, "f166", "fo").update(verdict="Gap"))
     def test_f169(self): self.bad("F169 own_100: verdict", lambda x: self.row(x, "f169", "own_100").update(verdict="Viol"))
     def test_f169_set(self): self.bad("F169 rows", lambda x: x["f169"].pop())
+    def test_f170(self): self.bad("F170 partial_missing: verdict", lambda x: self.row(x, "f170", "partial_missing").update(verdict="Viol"))
+    def test_pending(self): self.bad("F169 pending: verdict", lambda x: self.row(x, "f169", "pending").update(verdict="Viol"))
     def test_coarse(self): self.bad("coarse case is not a gap", lambda x: self.row(x, "core", "coarse").update(verdict="Safe"))
     def test_408(self): self.bad("408 idle: verdict", lambda x: self.row(x, "resolve", "idle").update(verdict="Viol"))
     def test_normal(self): self.bad("normal retry: judged", lambda x: self.row(x, "normal", "retry").update(verdict="Gap"))

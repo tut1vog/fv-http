@@ -19,9 +19,12 @@ J = "evidence/sd-ii-r/r4.json"
 R3 = "evidence/sd-ii-r/r3.json"
 ANCHOR = "1915812dfedd118acce46729529300ff8c9f02be"
 FILES = {"RHop4": "theories/RHop4.v", "RHop4Ex": "theories/RHop4Ex.v", "RResolve": "theories/RResolve.v"}
-F169 = {"relay_both": "Safe", "own_100": "Safe", "merge": "Viol", "next": "Viol", "missing": "Gap", "not_own": "Viol", "final": "Viol"}
+F169 = {"relay_both": "Safe", "own_100": "Safe", "merge": "Viol", "next": "Viol", "missing": "Gap", "not_own": "Viol", "final": "Viol",
+        "pending": "Safe"}
+F170 = {"complete_drop": "Viol", "partial_missing": "Gap", "partial_merge": "Viol", "partial_mismatch": "Viol", "complete_normal": "Safe"}
 F166 = {"conn", "req", "fo", "fo_fq"}
-RES = {"idle": "Safe", "lax": "Viol", "status_200": "Viol", "span": "Viol", "read": "Viol"}
+RES = {"idle": "Safe", "lax": "Viol", "status_200": "Viol", "span": "Viol", "read": "Viol",
+       "status_missing": "Gap", "status_conflict": "Ill", "not_ended": "Viol", "pipe_ok": "Safe", "pipe_pending": "Viol"}
 STATUS = {"OPEN", "PARTIAL", "DONE"}
 
 
@@ -56,6 +59,11 @@ def check(root=ROOT):
     for k, c in f9.items():
         if c.get("verdict") != F169.get(k): err(f"F169 {k}: verdict {c.get('verdict')}")
         named(c.get("witness"), f"F169 {k}")
+    f0 = {c["case"]: c for c in o.get("f170", [])}
+    if set(f0) != set(F170): err("F170 rows are not those of the review")
+    for k, c in f0.items():
+        if c.get("verdict") != F170.get(k): err(f"F170 {k}: verdict {c.get('verdict')}")
+        named(c.get("witness"), f"F170 {k}")
     co = {c["case"]: c for c in o.get("core", [])}
     if co.get("coarse", {}).get("verdict") != "Gap": err("the coarse case is not a gap")
     for k, c in co.items(): named(c.get("witness"), f"core {k}")

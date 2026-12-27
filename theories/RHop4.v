@@ -42,7 +42,7 @@ Section Hop4.
     fq : list ((nat * nat) * nat); fo : list nat;
     fr : list ((nat * nat) * nat * (nat * nat)); fl : list (nat * nat);
     pexp : list nat; ust : list ((nat * nat) * nat);
-    fqc : bool; frc : bool }.
+    fqc : bool; frc : bool; fe : list (nat * nat) }.
 
   (** The responses the proxy wrote on client connection [c] for request
       [i], and those it took upstream for request [k]. *)
@@ -54,6 +54,17 @@ Section Hop4.
     fst a < length (cs e) /\ forall o xs w, nth_error (cs e) (fst a) = Some (o, xs) -> iw o = Some w -> snd a < length w.
   Definition RefK (e : hop4) (k : nat) : Prop := forall w, iw (up e) = Some w -> k < length w.
 
+  (** F171: when may a missing relay be judged?  Only once the transaction
+      can no longer receive it: a later instance of the same upstream
+      request was relayed to it (the proxy skipped this one), the proxy
+      recorded that it ended the transaction ([fe]: it closed the client
+      connection or gave up the exchange), or it already wrote a response
+      for a later request on that client connection (it moved on).  Before
+      that, an upstream response not yet relayed is a normal prefix. *)
+  Definition Ended (e : hop4) (a : nat * nat) (k n' : nat) : Prop :=
+    (exists m n'', In (a, m, (k, n'')) (fr e) /\ n' < n'') \/ In a (fe e) \/
+    (exists i', snd a < i' /\ cinst e (fst a) i' <> []).
+
   Definition WF4 (e : hop4) : Prop :=
     (forall c o xs, nth_error (cs e) c = Some (o, xs) -> XObsWF o xs) /\ XObsWF (up e) (ux e) /\
     (fqc e = true -> forall k, k < length (wof (up e)) -> In k (fo e) \/ exists a, In (a, k) (fq e)) /\
@@ -64,7 +75,8 @@ Section Hop4.
     (forall a, In a (fl e) -> RefA e a) /\
     (forall k, In k (pexp e) -> RefK e k) /\
     (forall k n st, In ((k, n), st) (ust e) -> n < length (uinst e k)) /\
-    (forall x s1 s2, In (x, s1) (ust e) -> In (x, s2) (ust e) -> s1 = s2).
+    (forall x s1 s2, In (x, s1) (ust e) -> In (x, s2) (ust e) -> s1 = s2) /\
+    (forall a, In a (fe e) -> RefA e a).
 
   Definition cval (e : hop4) (c i : nat) : option V :=
     match nth_error (cs e) c with Some (o, _) => option_map snd (nth_error (wof o) i) | None => None end.
@@ -77,7 +89,7 @@ Section Hop4.
     (forall a m s s', In (a, m, s) (fr e) -> In (a, m, s') (fr e) -> s = s') /\
     (forall a m m' s, In (a, m, s) (fr e) -> In (a, m', s) (fr e) -> m = m') /\
     (forall a m m' k n k' n', In (a, m, (k, n)) (fr e) -> In (a, m', (k', n')) (fr e) -> m < m' -> k < k' \/ (k = k' /\ n < n')) /\
-    (forall a m k n, In (a, m, (k, n)) (fr e) -> forall n', n' < length (uinst e k) ->
+    (frc e = true -> forall a m k n, In (a, m, (k, n)) (fr e) -> forall n', n' < length (uinst e k) -> Ended e a k n' ->
        (exists m', In (a, m', (k, n')) (fr e)) \/ (In k (pexp e) /\ forall st, In ((k, n'), st) (ust e) -> st = 100)) /\
     (forall a m s, In (a, m, s) (fr e) -> ~ In a (fl e)) /\
     (forall a m k n sp v, In (a, m, (k, n)) (fr e) -> nth_error (wof (up e)) k = Some (sp, v) -> Proc (up e) k sp).
@@ -145,11 +157,13 @@ Section Hop4.
   Theorem relay_merge e a m s s' : WF4 e -> In (a, m, s) (fr e) -> In (a, m, s') (fr e) -> s <> s' -> Viol4 e.
   Proof. intros W I I' N. split; [exact W|]. intros (_ & _ & _ & _ & U & _). exact (N (U _ _ _ _ I I')). Qed.
 
-  Theorem relay_drop e a m k n n' : WF4 e -> In (a, m, (k, n)) (fr e) -> n' < length (uinst e k) ->
+  (** F170: a silent drop is a violation only on a relay record claimed
+      complete, and (F171) only once the transaction has ended. *)
+  Theorem relay_drop e a m k n n' : WF4 e -> frc e = true -> In (a, m, (k, n)) (fr e) -> n' < length (uinst e k) -> Ended e a k n' ->
     (forall m', ~ In (a, m', (k, n')) (fr e)) -> (~ In k (pexp e) \/ exists st, In ((k, n'), st) (ust e) /\ st <> 100) -> Viol4 e.
   Proof.
-    intros W I L N D. split; [exact W|]. intros (_ & _ & _ & _ & _ & _ & _ & Dr & _).
-    destruct (Dr _ _ _ _ I n' L) as [(m' & I')|(P & S)]; [exact (N m' I')|].
+    intros W Q I L En N D. split; [exact W|]. intros (_ & _ & _ & _ & _ & _ & _ & Dr & _).
+    destruct (Dr Q _ _ _ _ I n' L En) as [(m' & I')|(P & S)]; [exact (N m' I')|].
     destruct D as [D|(st & Is & Ns)]; [exact (D P)|exact (Ns (S st Is))].
   Qed.
 
@@ -175,7 +189,7 @@ Section Hop4.
 
   (** ** One connection is the special case *)
   Definition single4 (o : @iobs V) (xs : list cobs) : hop4 :=
-    Hop4 [] o xs [] (seq 0 (length (wof o))) [] [] [] [] true true.
+    Hop4 [] o xs [] (seq 0 (length (wof o))) [] [] [] [] true true [].
 
   Lemma single4_wf o xs : WF4 (single4 o xs) <-> XObsWF o xs.
   Proof.
@@ -185,7 +199,7 @@ Section Hop4.
     split; [intros _ c i m L; unfold cinst in L; destruct c; cbn in L; lia|].
     split; [intros a k []|].
     split; [intros k I; cbn in I; apply in_seq in I; split; [intros w Ew; cbn in Ew; unfold RHop3.wof in I; rewrite Ew in I; lia|intros a []]|].
-    split; [intros a m k n []|split; [intros a []|split; [intros k []|split; [intros k n st []|intros x s1 s2 []]]]].
+    split; [intros a m k n []|split; [intros a []|split; [intros k []|split; [intros k n st []|split; [intros x s1 s2 []|intros a []]]]]].
   Qed.
 
   Lemma single4_cons o xs : Cons4 (single4 o xs) <-> HCCIx ok2 o xs.
@@ -195,7 +209,7 @@ Section Hop4.
     split; [intros c i k v v' []|].
     split; [intros _ a m k n []|].
     split; [intros a m s s' []|split; [intros a m m' s []|split; [intros a m m' k n k' n' []|]]].
-    split; [intros a m k n []|split; [intros a m s []|intros a m k n sp v []]].
+    split; [intros _ a m k n []|split; [intros a m s []|intros a m k n sp v []]].
   Qed.
 
   Lemma single4_complete o xs : Complete4 (single4 o xs) <-> (exists w, iw o = Some w) /\ Views o.
