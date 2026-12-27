@@ -880,6 +880,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjResp.spans_of_seq` | 由文本长度算出的区间满足 `RHccI.Seq` | 每段非空 |
 | `HSProjResp.resp_instance_spans` | 组内每条响应有自己的区间，按序、铺满 `(a,b)`，两端流里同一段 | `HSAnswer.RespSpan` |
 | `HSProjResp.group_inst_count` | `RHccI.inst_at` 取回的区间条数＝组内响应条数，别的序号为空 | `HSAnswer.RespSpan` |
+- IV661–IV690（IV-X-D1）：HCC v1 的主定理不再以请求编号与流的对应（IV-O390）、流与响应通道的身份（IV-O393）、nginx 两套模型的编号对应（IV-O401b）为前提（`HccJoint.joint_observed`）。nginx 的请求解析与响应控制是同一次执行的两个投影（`NgxJoint.control`、`NgxJoint.two_exec`）；HAProxy 的每次指针执行都能补上流与请求的编号（`HapPtr.simulated_log`）。取代三条编号对应的是关于当前对象与当前指针的步骤前提 IV-O408 至 IV-O410，依据是源码阅读。补上 HEAD 与 POST 的双向见证（`HccJointWit.head_both`）
 ### HS459（整条连接的 `ig`）
 
 | 定理 | 结论 | 条件 |
