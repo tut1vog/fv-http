@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1322 -->
+### HS473：单连接的 HF 执行进入 HCC v1 的观察类型
+
+见 [`hs-v-b-enter-v1.md`](hs-v-b-enter-v1.md)。`HCCv1.Observation` 是一个代理的类型：若干客户端连接、一条上游连接、各组件决定的状态码与各自对每条响应的视图。HF 的一次运行只有一条连接，本轮把装配固定为 `one`（连接进上游槽位，代理槽位全空），并把候选的三项条件在这条连接上**等价地**归约成一张清单：`HCCv1.WF` 等价于六项（`one_wf`：`RHccI.XObsWF`、`RHop5.FunR`、`RResp5.ConnWF`、`RResp5.EndWF`、`RResp5.IpOK`、`StatOne`），`HCCv1.Complete` 等价于六项（`one_complete`），`HCCv1.Consistent` 等价于两项（`one_cons`：`RHop5.HCCIxR` 与 `RResp5.Agree`），四个判定随之归约（`one_safe`、`one_viol`、`one_gap`、`one_ill`）。等价而非蕴含，所以这张清单不漏也不多。由构造消除的是代理相关的全部义务（客户端连接表、转发表、代理自己的 Expect 因而 `HCCv1.ExpectTie` 成立、上游状态表、`RResp5.RelayV`）以及 `HCCv1.StatWF` 三项里的两项。本轮不判定任何执行；值类型从 `Spec.request` 换成 `RField5.qview`、从区间换成 `RResp5.rview` 是 HS474 与 HS475。
+
 <!-- entry results-main 1321 -->
 ### HS471–HS472：切分由执行定死，两侧的表在每组上相等
 
@@ -905,6 +910,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1473 -->
+- HS473（HS-V-B）：单连接装配 `one` 下 HCC v1 的三项条件与四个判定的等价归约（`one_wf`、`one_complete`、`one_cons`、`one_safe`、`one_viol`、`one_gap`、`one_ill`），代理相关义务由构造消除（`one_hx`、`one_crs`、`one_cvw`）。
+
 <!-- entry results-proved 1472 -->
 - HS471–HS472（HS-V-B，F208）：一组响应的文本只有一种按响应的切分（`chunks_unique`、`chunks_one`、`group_spans_unique`）；写出这一侧的实例表由组数据构造（`ig_of`、`inst_at_ig_of`、`inst_at_ig_of_lt`、`inst_at_ig_of_ge`、`groups_data`）；在受限域上每个已完成的组里两侧的区间表相等（`ev_meets_ig`）。
 
@@ -1197,6 +1205,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2123 -->
+- HS-V-B 第四轮（HS473）：定下单连接的 HF 执行怎样进入 `HCCv1.Observation`，并把候选条件等价归约成一张逐项清单。
+
 <!-- entry roadmap-done 2122 -->
 - HS-V-B 第三轮（HS471–HS472，并补上 HS474 的文件）：切分唯一，两侧的区间表在每个已完成的组上相等。
 
@@ -1445,6 +1456,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3500 -->
+- HS473 的归约是类型与条件一级的，不含任何执行：`one` 的六个参数还要由 HF 的执行填出来，而且值类型要先换掉——HS-V-A 的 `HSProjConn.conn_projection` 产出的观察以 `Spec.request` 为值、以区间为响应，不能直接填进 `one`。请求侧的映射由 HS474 给出，响应侧的 `RResp5.rview` 还没有（HS475）。
 
 <!-- entry limitations-scope 3499 -->
 - F208 在连接一级尚未消除：`HSProjConn.conn_projection` 仍然以 HS459 `HSProjIg.gtexts_ig` 存在量化出来的表为输入，并用 `HSProjConn.ic_of` 从它造出读取侧的表。HS471–HS472 已经在每个已完成的组上把两侧的表各自独立产生并证明相等（`ev_meets_ig`），但把连接一级的观察重建在 `HSProjRead.ic_ev` 与 `ig_of` 之上还没有做（HS473）；在那之前，连接一级定理的读取侧仍然不是由客户端的事件产生的。
@@ -1815,6 +1829,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7158 -->
+- `theories/HSHcc1.v`（HS473）是 HS 与 `theories/HCCv1.v` 之间的接口层：`one` 用 `RHop4.single4` ＋ 空的 `crs` ＋ 空的客户端视图装出 `HCCv1.Observation`，`one_wf`、`one_complete`、`one_cons` 把 `HCCv1.WF`、`HCCv1.Complete`、`HCCv1.Consistent` 等价地归约到这一条连接上。它不依赖 HS 自己的任何执行结果。
+
 <!-- entry architecture-relations 7157 -->
 - `theories/HSProjJoin.v`（HS471–HS472）是两侧对接的那一层：`chunks_unique` 把 `theories/HSProjMeet.v` 的「存在一种切分」收紧为唯一，`ig_of` 从组数据造出写出侧的实例表并由 `inst_at_ig_of` 与 `RHccI.inst_at` 对接，`ev_meets_ig` 把它与 `theories/HSProjRead.v` 的 `ic_ev` 在每个已完成的组上对齐。它不改 `theories/HSProjConn.v` 的任何结论。
 
@@ -1943,6 +1960,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8573 -->
+- 想看 HCC v1 在一条 HF 连接上到底还要证什么：读 [`hs-v-b-enter-v1.md`](hs-v-b-enter-v1.md) 的第四问，再看 `theories/HSHcc1.v` 的 `one` 与 `one_safe`，右边那三组合取项就是全部剩余义务。
 
 <!-- entry guide-paths 8572 -->
 - 想看两侧的观察怎样对上：读 [`hs-v-b-join-v1.md`](hs-v-b-join-v1.md) 的「为什么不能走 `HSProjIg.IgSpec`」，再看 `theories/HSProjJoin.v` 的 `chunks_unique`，然后是 `ig_of` 与 `inst_at_ig_of`，最后是 `ev_meets_ig`。
@@ -2844,6 +2864,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3830 -->
+### `theories/HSHcc1.v`
+
+`one_hx`、`one_crs`、`one_cvw`、`one_wf`、`one_cons`、`one_complete`、`one_safe`、`one_viol`、`one_gap`、`one_ill`。
 
 <!-- entry theorems-lines 3829 -->
 ### `theories/HSProjJoin.v`
