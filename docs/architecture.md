@@ -292,6 +292,7 @@ flowchart TD
 | 客户端请求 → HAProxy → nginx 接受的请求（IV-VIII-C） | 函数模型上已证，两个请求 | `HapToNgx.content`、`HapToNgx.boundaries`、`HapToNgx.origins`、`HapToNgx.both_hops_safe`；来源绑定 `HapOrigin.sourced` | 条件：IV-O380 到 IV-O390，nginx 接受两个请求，见 [`iv-viii-c.md`](iv-viii-c.md) |
 | HAProxy 到 nginx 的连接 → HF 连接运行（IV-IX-A） | 函数模型上已证，两个请求 | `HapToNgxHF.second_hop_run`、`HapToNgxHF.both_hops_run`；持久条件 `HapKeep.reused_persists` | 条件同 IV-VIII-C；两跳并列时另需第一跳的连接模式证据，见 [`iv-ix-a.md`](iv-ix-a.md) |
 | HAProxy 输出的请求 → HF 代理转发义务 `FwdReq`（IV-IX-B） | 函数模型上逐项已证或已证伪；整体不成立；满足 `HapRules.Simple` 时，在输出记录中补充 `Via` 后成立 | `HapRules.forward_iff`、`HapRules.only_via`、`HapRules.never_forwarded`；第二跳 `HapToNgxRules.hop_rules` | 没有配置规则，执行域同 IV-VIII-A，见 [`iv-ix-b.md`](iv-ix-b.md) |
+| HAProxy 的执行 → SD-II 的转发关联 `FwdC`（IV-X-A） | 前三项在函数模型上已证，任意有限个请求；第四项（响应）没有模型 | `HapFwdC.req_fwdc`、`HapFwdC.fwdc_iff`、`HapFwdC.cut_together`；与 nginx 的同一次执行 `HapFwdHops.hops_fwdc` | 编号层面的关联是前提 IV-O390；`fwdok` 取 `FwdCorr`，见 [`iv-x-a.md`](iv-x-a.md) |
 | RFC 9110 10.1.1 发送方部分义务 → 发送方类的强化（HS-IV-C3-B） | 已证：部分义务写在协议关系上（`HSObl.ExpectSendOk`）、两条见证的分类（`HSObl.msg_exp_breaks_expect_obligation`、`HSObl.msg_exp_c_meets_expect_obligation`）、`SpecSends` 的严格更弱（`HSObl.spec_sends_expect_stronger`）、符合规范的生命周期见证（`HSObl.hs_expect_lifecycle_conforming`）、强化域上的 NO（`HSObl.hs_norm_expect_no`） | `theories/HSObl.v` | expectation 列表语义未覆盖（`HSObl.expects_continue_list_gap`）、客户端发送时序义务未表示、活性义务（HS-O19）；完整发送方义务交 HF |
 | 消费光标性质 ⇄ 执行域的约束（HS-IV-C3-B） | 已证：光标性质（`HSObl.NoGapConsume`）、规范域满足它（`HSObl.norm_no_gap`）、带守卫域里等价于没放弃过字节（`HSObl.keep_no_gap_iff`）、**H1 观察下它不蕴涵安全**（`HSObl.no_gap_not_sufficient_h1`）、无守卫域里「从未放弃过字节」即安全（`HSObl.keep_noskip_safe`、`HSObl.hs_obl_no`）且该限制严格更强（`HSObl.noskip_strictly_stronger`）、规范域嵌入 `k_skip = 0` 的 C2 域且观察相等（`HSObl.nreach_to_kreach`） | `theories/HSObl.v` | RFC 9112 9.3 本身未形式化，正式语义待 HF（HS-O18）；忠实观察下的充分性与必要性（HS-O21）；`KS_abandon` 的规范对应（HS-O20） |
 
@@ -385,7 +386,11 @@ flowchart TD
 | 客户端步的归纳义务（HS415–HS417） | 已证：每一个真实 `HFClientConn.KStep` 落在四个客户端构造子之一，`HSClient.butrun_step` 是两侧合起来的一步，前提按转换类型分配 | `theories/HSClient.v` | 两项是充分条件而非等价刻画；服务器守卫与拥有者序号处的条款都未在冻结域上判定 |
 | 服务器步义务的局部化（F187、F188） | 已证：四种转换形状里只有「扩展未完成的提前响应组」可能需要序号界，其余三种无条件成立且不需要 `SRun` | `theories/HSLocal.v` | 那一种形状在冻结域上出不出现仍 OPEN；反例不说明归属会失败 |
 | 服务器步的局部分帧接口（HS-O52） | 已证：`HSTimeout.ServerStepLocal` 成立，四条推论不再带接口前提 | `theories/HSFramed.v` | 答复序号处的分帧一致仍是转换条件；`MInvC` 是否过强仍 OPEN |
-| Idled–HEAD 分支的运行层（HS418–HS420） | 已证：给定 `HSIdleHead.HeadReadAt`，该序号的条款、归档那一步与整条运行的严格归属都成立，且不需要方法相关写出条件 | `theories/HSIdleHead.v` | 冻结域是否给出 `HeadGroupSingle` 仍 OPEN，该分支整体判定仍 OPEN |
+| Idled–HEAD 分支的运行层（HS418–HS420） | 已证：给定 `HSIdleHead.HeadReadAt`，该序号的条款、归档那一步与整条运行的严格归属都成立，且不需要方法相关写出条件 | `theories/HSIdleHead.v` | 归结方向只有 `HeadReadAt` 推出 `HeadGroupSingle`（HS-F195）；该分支整体判定仍 OPEN |
+| 空闲序号两侧的判定（HS421–HS430） | 已证：已答复时那一组是单条 408 且其字节以它的头部开头；客户端在该序号的记录必是 408，越过时恰好一条；无响应组的序号上在不变量下不可能有归档 | `theories/HSIdleAnswer.v` | 无条件 `HeadGroupSingle` 为 NO；起点对应与整条运行的保持仍 OPEN |
+| 空闲 HEAD 之后的运行（HS431–HS435） | 已证：空闲 HEAD 序号上 `HSMinv.IdleFramings` 必失败，`HSDrift.LocRunD` 在该状态上接不了客户端步，该路线从该状态起也不能继续覆盖这一分支 | `theories/HSIdleFrozen.v` | 两个冻结域的该分支仍 OPEN，缺口是如何取得 `HFMulti.GotInv` |
+| 空闲记录与提前响应组（HS438–HS441） | 已证：`Idled` 在前沿时 `s_pre` 必空，于是 `vgroups = s_said`，空闲序号上的归档必落在 `s_said` 之内 | `theories/HSIdlePre.v` | 结论仍以 `HFMulti.GotInv` 为前提，冻结域的判定未变 |
+| 沿运行的保持（HS442–HS450） | 已证：响应组沿服务器步逐点增长，服务器步与不归档的客户端步都保持严格归属，整条运行的归属与单步条件 `FileOk` 等价；「冻结域强制 `FileOk`」为 NO | `theories/HSKeepStrict.v` | 两个域上的严格归属仍 OPEN，且不能经由 `FileOk` 归结 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
