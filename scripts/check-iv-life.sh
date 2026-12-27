@@ -78,10 +78,14 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     if base == "NgxRespGen.v":      # nginx's responses: nothing of HAProxy, of a client, of a reader or of a definition of security
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if (lib, w) not in (("Stdlib", "List"), ("Stdlib", "Bool"), ("Stdlib", "Arith"), ("Stdlib", "Lia"), ("FvHttp", "Bytes"))]
     two = {"RHccI", "RHop2"}
-    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapRespHop4.v": two | {"RHop3", "RHop4"}, "NgxServed.v": two | {"RHop3", "RHop4"}, "NgxToClient.v": two, "NgxToClientWit.v": two, "HapReqHop3.v": two | {"RHop3"}}.get(base, set())
+    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapRespHop4.v": two | {"RHop3", "RHop4"}, "NgxServed.v": two | {"RHop3", "RHop4"}, "NgxToClient.v": two, "NgxToClientWit.v": two, "HapReqHop3.v": two | {"RHop3"},
+           "HccMap.v": {"RHccI", "RHop3", "RHop4"}, "HccView.v": two | {"RHop3", "RHop4"}, "HccConn.v": {"RHccI", "RHop4"}, "HccLife.v": two | {"RHop3", "RHop4", "RHop5"}, "HccLifeWit.v": two}.get(base, set())
     have = {w for _, w in loaded if re.match(r"RH", w)}
     if have != sd2:
         bad.append(f"{f}: loads {sorted(have)} of SD-II, expected {sorted(sd2)}")
+    hcc = {w for _, w in loaded if re.match(r"HCC", w)}     # HCC v1 only by its frozen entry, and only where it is judged
+    if hcc != ({"HCCv1"} if base in ("HccLife.v", "HccLifeWit.v") else set()):
+        bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v and HccLifeWit.v only")
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -105,7 +109,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 1180 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1312 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
@@ -117,10 +121,10 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
 uses() {  # uses NAME FORBIDDEN CONSTANT...
   local name=$1 no=$2 c; shift 2
-  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
   # an empty list or another format must not pass
-  grep -qE "^Hap(Origin\.x_who|Safe\.x_kept) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
+  grep -qE "^(HapOrigin\.x_who|HapSafe\.x_kept|HccConn\.resp_view) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
   if grep -E "^($no)\.[A-Za-z_0-9'.]+ :" "$tmp/$name.out"; then
     echo "error: $name uses these" >&2; exit 1
   fi
@@ -137,5 +141,10 @@ uses ResponseRelay "$ngx|$sd2" HapRelay.relay_forwarded HapRelay.relay_numbers H
 uses ResponseOutput "$ngx|$sd2" HapRespOut.z_at HapRespOut.put_client HapRespOut.put_kept
 uses ServerResponses "$sd2" NgxServed.served_made NgxServed.relayed_made
 uses ClientReading "$sd2" NgxToClient.relayed_read NgxToClient.client_places
+# HCC v1: each view of a response from its own component (IV-X-C2, IV614 to IV616)
+uses NginxView "HapRelay|HapRespOut|HapFwdRec|HapReads" HccLife.NgxView
+uses HaproxyReadView "NgxRespGen|NgxRespText|NgxServed|NgxToClient|NgxReads" HccLife.rd_view
+uses HaproxyWriteView "NgxRespGen|NgxRespText|NgxServed|NgxToClient|NgxReads" HccLife.PutView
+uses ClientView "HapRelay|HapRespOut|NgxRespGen|NgxRespText|NgxServed|HapReads|NgxReads" HccLife.CliView
 
 finish_checks

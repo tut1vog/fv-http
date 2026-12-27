@@ -40,7 +40,8 @@ Variables (m : bytes) (code : nat) (why : bytes) (fs : list field) (b : bytes).
 Hypotheses (Hc : 200 <= code < 600) (Hw : reason_ok why = true) (Hf : forallb field_ok fs = true) (Hte : field_values s_transfer_encoding fs = [])
   (Tn : tunnel m code = false) (Hb : if no_body m code then b = [] else field_values s_content_length fs <> [] /\ cl_ok fs b = true).
 
-Theorem text_resp eof y : exists c, Response.Resp rstrict eof m (resp_text code why fs b ++ y) (mkResponse (1, 1) code why fs b []) y c.
+(** With the end decision that the fields announce. *)
+Theorem text_resp_at eof y : Response.Resp rstrict eof m (resp_text code why fs b ++ y) (mkResponse (1, 1) code why fs b []) y (if persistent 1 fs then CKeep else CClose).
 Proof.
   unfold reason_ok in Hw. apply andb_true_iff in Hw as [Hr Htr]. apply matchb_spec in Hr. apply bytes_eqb_eq in Htr. destruct (st_bytes_ok code ltac:(lia)) as [Hs Hsv].
   assert (Hv : matches HTTP_version s_HTTP11) by (apply matchb_spec; reflexivity).
@@ -53,11 +54,13 @@ Proof.
       constructor; [reflexivity|exact (alpha_ok_sound _ _ _ lff_reason Hr)].
     - exact (DowngradeAgree.ser_fields_sp_ok fs None [] true (b ++ y) eq_refl Hf). }
   destruct (no_body m code) eqn:Nb.
-  - rewrite Hb in *. exists (if persistent 1 fs then CKeep else CClose). eapply Rs_intro; [exact HH|reflexivity|apply RB_nobody; assumption|]. cbn. destruct (persistent 1 fs); [right; auto|left; reflexivity].
-  - destruct Hb as (Ne & Cl). exists (if persistent 1 fs then CKeep else CClose). eapply Rs_intro; [exact HH|reflexivity| |].
+  - rewrite Hb in *. eapply Rs_intro; [exact HH|reflexivity|apply RB_nobody; assumption|]. cbn. destruct (persistent 1 fs); [right; auto|left; reflexivity].
+  - destruct Hb as (Ne & Cl). eapply Rs_intro; [exact HH|reflexivity| |].
     + apply RB_framed; auto. exact (cl_body fs b y Hte Cl).
     + cbn. destruct (persistent 1 fs); [right; auto|left; reflexivity].
 Qed.
+Theorem text_resp eof y : exists c, Response.Resp rstrict eof m (resp_text code why fs b ++ y) (mkResponse (1, 1) code why fs b []) y c.
+Proof. eexists. apply text_resp_at. Qed.
 Theorem text_client rp eof y : exists r c, spec_resp rp eof m (resp_text code why fs b ++ y) = RAccept r y c /\ rsp_status r = code /\ rsp_reason r = why /\ rsp_body r = b.
 Proof.
   destruct (text_resp eof y) as (c & H). destruct (spec_resp_complete rp _ _ _ _ _ _ (Resp_mono rstrict rp (rprofile_le_strict rp) _ _ _ _ _ _ H)) as (r & c' & E & (_ & Hs & Hrs & _ & Hbd & _)).
