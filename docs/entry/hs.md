@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1320 -->
+### HS468–HS470：客户端的区间由客户端自己给出（F208）
+
+见 [`hs-v-b-read-v1.md`](hs-v-b-read-v1.md)。F208 是评审定的最高优先级。HS463 的 `HSProjConn.ic_of` 只接受 `ig` 作为输入，读取这一侧根本没有进入过输入。本轮改用仓库已有的事件模型：`SORead.cpos` 是客户端已消费的字节数，`SORead.jlab` 记下每一步新增记录所属的请求与该步前后的 `cpos`，也就是这次读取实际消费的区间，`SORead.STRun` 与 `HFMulti.Steady` 等价。`ic_ev` 把事件表变成观察的 `ic`（`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`）。**HS469**：只用客户端的事件就证明了 HS463 原先从服务器那一侧拿来的性质——每个请求名下的记录条数等于该组响应数、每段区间非空、后一段不早于前一段结束、区间落在已收字节之内（`ic_ev_spec`，依据 `SOResp.inst_attrib_rv`）。**HS470**：在同一条完成的组上，这些区间正好是该组文本按响应切开的区间，起点是组的起点、终点是组的终点（`ic_meets_group`）；关键一步是 `SOResp.Piece` 的第 `n` 块就是 `HSProjResp.wrote_chunks` 的第 `n` 段（`piece_chunks`，靠 `HFMulti.rsp_text_unique` 逐段消去，中间响应不可能以关闭定界——`byclose_not_interim`），两侧的 `v0` 与 `w` 由 `HFMulti.gtexts_unique`、`HFMulti.wrote_unique` 对齐。接到 HS459 的 `ig` 还差切分唯一性，归 HS471–HS472。
+
 <!-- entry results-main 1319 -->
 ### HS466：请求视图接到冻结的 HCC v1
 
@@ -895,6 +900,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1471 -->
+- HS468–HS470（HS-V-B，F208）：客户端的记录表与区间只从它自己的读取事件产生（`ic_ev`、`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`），并在此基础上证明条数、非空、顺序与落在已收字节之内（`ic_ev_spec`）；在完成的组上这些区间就是该组文本按响应切开的区间（`ic_meets_group`、`piece_chunks`、`byclose_not_interim`）。
+
 <!-- entry results-proved 1470 -->
 - HS466（HS-V-B）：HF 的请求保证 `SpRun.req_sim` 加上值的正规性等于请求相等（`req_sim_eq`），因而 HCC v1 的连接内请求一致性成立（`qv_qok`）；目标身份确定时请求视图完整（`qv_full`）；请求视图忠实（`qv_faithful`）；`req_sim` 与 `RField5.qok` 之间的 SP 连续串差额有模型见证（`sim_not_qok`、`sim_not_qt`）。
 
@@ -1181,6 +1189,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2121 -->
+- HS-V-B 第二轮（HS468–HS470）：F208 的主体完成——读取这一侧独立产生，并与写出这一侧在完成的组上重合。
+
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466）：请求侧投影接到冻结的 HCC v1，固定请求视图并证明其忠实、一致与完整所需的分量，登记 `req_sim` 与 `qok` 之间的差额。
 
@@ -1423,6 +1434,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3498 -->
+- 两侧观察的相等只证到「存在一种切分」：`ic_meets_group` 给出客户端区间等于该组文本某一种按响应的切分的区间表，要接到 HS459 构造的 `ig` 上还需要切分的唯一性（HS471–HS472）。在那之前，F208 登记为部分消除：读取这一侧已独立，对接尚未完成。
 
 <!-- entry limitations-scope 3497 -->
 - HS-V-B 的请求一致性带一个显式前提：被比较的字段值与 Trailer 值对 `SpRun.sq` 已是正规形（`QN`）。HF 自己的保证 `SpRun.req_sim` 只把值等同到 SP 连续串，HCC v1 则逐字节比较，差额有模型见证（`sim_not_qok`、`sim_not_qt`）。这段差额在 HF 的执行上是否可达尚未回答（OPEN）；按冻结时保留的规矩，`¬Safe` 不蕴含 `Viol`，所以它不是 HTTP Desync 的断言。
@@ -1787,6 +1801,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7156 -->
+- `theories/HSProjRead.v`（HS468–HS469）把 `SORead` 的事件模型接到 `RHccI` 的观察上：`ic_ev` 由 `SORead.recs` 产生 `ic`，`ic_ev_recs` 对接 `SOResp.recs_at`，性质来自 `SOResp.inst_attrib_rv`。`theories/HSProjMeet.v`（HS470）把它与 `theories/HSProjResp.v` 的服务器区间对上，中间件是 `piece_chunks`。
+
 <!-- entry architecture-relations 7155 -->
 - `theories/HSQview.v`（HS466）把 HF 的请求与 `theories/HCCv1.v` 固定的请求视图接起来：`qv_of` 从一方自己的请求造 `RField5.qview`，`qv_qok` 把 HF 的 `SpRun.req_sim` 连到 `RField5.qok`，`qv_full` 连到 `RField5.qfull`，目标身份经 `RCore5.tview_of`、`SNTarget.tclass_of`。
 
@@ -1909,6 +1926,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8571 -->
+- 想看两个组件的观察怎样各自独立产生：读 [`hs-v-b-read-v1.md`](hs-v-b-read-v1.md) 第二节，再看 `theories/HSProjRead.v` 的 `ic_ev` 与 `ic_ev_spec`，然后是 `theories/HSProjMeet.v` 的 `piece_chunks` 与 `ic_meets_group`。
 
 <!-- entry guide-paths 8570 -->
 - 想看 HS 怎样接上冻结的 HCC v1：先读 [`hs-v-b-qview-v1.md`](hs-v-b-qview-v1.md) 的「这一段差额是什么」，再看 `theories/HSQview.v` 的 `qv_of`、`qv_faithful`，然后是 `req_sim_eq` 与 `qv_qok`，最后是两条见证 `sim_not_qok`、`sim_not_qt`。
@@ -2804,6 +2824,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3828 -->
+### `theories/HSProjRead.v`、`theories/HSProjMeet.v`
+
+`recs_at_ev`、`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`、`ic_ev_spec`；`byclose_not_interim`、`piece_chunks`、`ilens_firstn`、`firstn_vgroups`、`ic_meets_group`。
 
 <!-- entry theorems-lines 3827 -->
 ### `theories/HSQview.v`
