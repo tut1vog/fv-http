@@ -69,7 +69,7 @@ Proof.
   - rewrite Rd. intros j q' S. destruct (nth_error (w_ups w) c) as [[i0 k]|] eqn:N0; [|destruct j; discriminate].
     destruct (L3 _ _ _ N0) as (k' & N1 & _). rewrite N in N1. injection N1 as <- _.
     destruct (A c i k N0) as [Z|(q & p & Z & O & F)]; rewrite Z in S; [destruct j; discriminate|].
-    destruct j as [|[|j]]; try discriminate. injection S as <-. exists q. split; [exact O|]. intros rr. split; [reflexivity|exact F].
+    destruct j as [|[|j]]; try discriminate. injection S as <-. exists q. split; [exact O|]. intros rr. split; [reflexivity|exact (proj1 F)].
   - intros j g h r G H. assert (Sd : said_at (w_srv w) j h r) by (exists g; auto). specialize (B j h r Sd). destruct (L1 _ _ _ Sd) as [_ Eo].
     unfold HFInterleave.reply. cbn [HFInterleave.origin link_to]. rewrite Eo. destruct (w_org w j h) as [[c' n]|] eqn:E; [|left; exact B].
     destruct B as (k' & q & q' & u & N' & O & S & T & F & _). destruct (Nat.eqb_spec c' c) as [->|D].

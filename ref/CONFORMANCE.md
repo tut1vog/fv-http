@@ -2,7 +2,7 @@
 
 本文件说明参考程序的执行满足 HF 的哪些最终入口，以及哪些适用的入口还没有证明。依据是[角色入口清单](../docs/hf-role-entry.md)，清单中的每个名字在下文各有一个判定。`scripts/check-ref.sh` 检查清单没有漏项，检查[第 7 节](#7-适用而尚未证明的义务)与各表的判定一致，并把下文引用的 REF 定理交给 Rocq 核对。证明之外的部分见[可信边界](TRUST.md)。
 
-**结论的强度。** 总定理证明的是 HF 适用义务的一个子集，由 `ProvedConformance` 写出。完整的 HF 适用义务尚未证明，缺少的部分全部列在第 7 节。HTTP/3 与一般实现的互操作只做过一次实验，没有结论。
+**结论的强度。** 总定理证明的是 HF 适用义务的一个子集，由 `ProvedConformance` 写出。完整的 HF 适用义务尚未证明，缺少的部分全部列在第 7 节，只在条件下成立的入口列在[第 8 节](#8-条件成立的入口)，仍然开放的命题列在[第 9 节](#9-开放的命题)。HTTP/3 与一般实现的互操作只做过一次实验，没有结论。
 
 ## 总定理
 
@@ -30,11 +30,67 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 
 - **源站**：一次程序运行、一个会话和一条 HF 服务器状态序列，三者的输入、输出、请求和响应相同，见 `RefOriginConform.origin_holds`。拒绝路径、期待、生命期和处理次序都是这条状态序列的结论（`RefWalk.walk_gives`）。带 `close` 的请求不论方法，回答之后控制器只写完这个响应就停止，不再读取，也不写出请求之后已经缓冲的内容（`RefClosing.close_decided`、`RefClosing.leaves_only`、`RefClosing.leaves_stops`）。带 `close` 的 CONNECT 以 403 拒绝，不进入隧道。
 - **客户端**：一条状态序列同时给出发送节奏和生命期，见 `RefUserLife.user_life`。
-- **代理**：一个两侧连接的状态，与实际收发的内容逐条连接相同，见 `RefRelayConform.relay_holds`。下游的状态序列、会话、每条上游连接及其生命期都是它的一部分。与对端共同运行时见 `RefRelayConform.joint_holds`。
+- **代理**：一个两侧连接的状态，与实际收发的内容逐条连接相同，见 `RefRelayConform.relay_holds`。下游的状态序列、会话、每条上游连接及其生命期都是它的一部分。与任意合规对端共同运行时见 `RefRelayConform.joint_holds`，三个 REF 程序共同运行见[封闭系统](#封闭系统)。
 
 处理次序 `HFPipe.MayProcess` 要求每条请求都有开始和结束，所以只对处理完成的执行成立。每条已开始的请求都有最终响应时，实际事件序列本身就满足它，不补任何事件（`RefWalk.walk_completed`）。源站在两次输出之间且没有为下一条请求先发 100 时如此（`RefOriginConform.resting`），代理在等待下一条请求时如此（`RefRelayConform.tracked_settled`）。其余情形恰好只有最后一条请求没有最终响应：它正在被读取或回答，或者连接先结束，请求被放弃。这时实际序列不满足 `MayProcess`，已证明的是它之前的请求构成完整的处理次序，随后只有它的开始（`RefWalk.walk_unfinished`）。`RefWalk.walk_process` 说的是补上这个结束之后的序列，不是实际发生的事件。
 
-范围有三点。第一，只凭头部就拒绝的请求（源站的提前 413，代理的 417 和 403），以及带内容的 CONNECT，不构成 HF 意义上的完整交换，因为内容没有读完。它们由状态序列、期待和拒绝的结论约束，不计入会话。第二，会话只记录 100 的转发，103 等其他中间响应由转发和来源的结论约束。第三，联合执行中的对端是满足 HF 机器的任意程序，没有另外证明提取的客户端和源站程序逐步充当这样的对端，也没有假定对端来自 REF。
+范围有两点。第一，只凭头部就拒绝的请求（源站的提前 413，代理的 417 和 403），以及带内容的 CONNECT，不构成 HF 意义上的完整交换，因为内容没有读完。它们由状态序列、期待和拒绝的结论约束，不计入会话。第二，会话只记录 100 的转发，103 等其他中间响应由转发和来源的结论约束。`RefRelayConform.joint_holds` 的对端是满足 HF 机器的任意程序，不假定来自 REF。
+
+### 剩余入口的归类（REF-X11 起）
+
+此前列为部分或未证的 15 个入口，回答评审提出的三个问题。
+
+**哪些适用于 HTTP/1.1。** 九个：
+
+| HF 入口 | HTTP/1.1 的角色 | 定理 | 现在的判定 |
+| --- | --- | --- | --- |
+| `HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission` | 源站、代理下游 | `RefEntries.admission`、`RefEntries.entries_met` | 部分，只缺 HTTP/2 和 HTTP/3 |
+| `HFExchange.Exchange` | 源站 | `RefEntries.entries_met`、`RefEntries.switch_entries` | 部分，只缺 HTTP/2 和 HTTP/3 |
+| `HFCacheAdmission.registered_processing` | 源站 | `RefEntries.entries_met` | 部分，只缺 HTTP/2 和 HTTP/3 |
+| `HFLengthPolicy.ua_length` | 客户端 | `RefEntries.client_length` | 部分，只缺 HTTP/2 和 HTTP/3 |
+| `HFRenegotiate.accepted` | 源站 | `RefEntries.switch_entries` | 已证 |
+| `HFFieldPolicyRoute.Removed` | 代理 | `RefEntries.request_cleaned`、`RefEntries.response_cleaned` | 已证 |
+| `HFTrailerRelay.relay_response` | 代理 | `RefEntries.trailers_dropped`、`RefClosed.closed_trailers` | 条件，见[第 8 节](#8-条件成立的入口) |
+| `HFRelayPartial.envelope` | 代理 | `RefEntries.part_described` | 已证 |
+
+其余六个只涉及 HTTP/2 或 HTTP/3，本阶段没有处理：`start`、`accepts`、`established`、`history`、`client_advice`、`server_advice`，见第 1.2 和 1.3 节。
+
+**能否纳入同一次执行的定理。** 能，其中 `HFTrailerRelay.relay_response` 只在条件下成立，纳入的是与它等价的条件。九个入口都见于 `RefHFConforms.http1_conforms`，与会话、状态序列、生命期等针对同一次执行。源站的每条回答见 `RefOriginConform` 的 `dutiful` 和 `RefHFConforms` 的 `serves`，切换协议见 `changes`，客户端见 `u1_length`，代理见 `p1_sections`。
+
+这些结论不只对当前一步成立，也对整个执行历史成立。给定代理的一次执行，此前每条实际转发的请求和每个实际转发的响应都有字段段、尾部、206 和目标的结论（`RefRelayConform.all_decided`，`relay_run` 的 `rr_decided`，内容见 `RefEntries.request_done`、`RefEntries.response_done`）。给定源站的一次执行，此前写出的和正在写出的每个最终响应都属于三类之一（`origin_run` 的 `or_concluded`，由 `RefOriginConform.origin_holds` 给出）：满足交换、登记和准入的入口，切换协议并满足相应入口，或者请求本身有误而以 400、501、505 拒绝。对被接受的请求，目标 URI 存在且由本站提供，这一点写在 `RefEntries.admission` 中，两个角色的历史结论都包含它。没有为此新增执行模型。
+
+**有没有不能纳入的，原因是什么。** 没有不能纳入的，但 `HFTrailerRelay.relay_response` 不能无条件成立，条件与归属见[第 8 节](#8-条件成立的入口)。过程中找到程序的一处偏差：
+
+- 程序的偏差：上游的 206 若把 Content-Range 或 Content-Type 列入 Connection，代理按逐跳字段删去它，转发的 206 就无法解释。现在代理以 502 代替（`RefProxy.lost_part`，例子 `RefH1Ex.part_needs_range`）。这项保证的内容是保留上游 206 已有的描述信息，不保证任意上游的 206 本身合法。
+
+### 封闭系统
+
+[RefClosed](../theories/RefClosed.v) 把用户、代理和代理每条上游连接上的一个源站合成一个系统。系统的每一步是其中一个程序执行自己控制器的一条命令。一个程序读到的，只能是另一端已经写出而它还没有读的内容，切分任意；只有另一端已经结束并且内容读完，才会看到正常结束；连接随时可以中断，连接上游也可以失败。没有外来的字节，也没有对调度的假设。
+
+| 定理 | 结论 |
+| --- | --- |
+| `RefClosed.closed_runs`、`RefHFConforms.closed_conforms` | 每个程序在系统中的历史就是它单独的一次执行，因此三个角色的 `ProvedConformance` 全部成立 |
+| `RefClosed.closed_joint` | 系统的每次执行是 HF 机器的一次联合执行：用户与代理下游满足 `HFExpectConn.EJPath`，每条上游连接与下游构成一次 `HFInterleave.run`，每个源站的状态序列与它的实际收发相同。对端满足 HF 机器这一前提由另外两个程序自己兑现 |
+| `RefClosed.closed_trailers` | 代理在系统中转发的每个响应都满足 `HFTrailerRelay.relay_response`，不需要字段行的前提。前提由源站自己写出的字段行兑现：没有名称占两行，也没有 Via（`RefClosed.upstream_lone`） |
+| `RefClosed.closed_answers` | 用户收到的每个响应都有确定的来源，内容见下文 |
+| `RefClosed.closed_answers_get` | 用户没有发送 HEAD 时，上一条不需要任何前提 |
+| `RefClosedEx.two_gets_served` | 一次具体的执行：两个 GET 经代理得到两个 200，三个程序都停止 |
+| `RefClosedEx.head_cut_short` | 一次具体的执行：HEAD 在到达源站的途中断开，源站只读到一个字节便以 400 拒绝，用户收到这个 400 |
+
+`closed_answers` 对用户收到的第 `i` 号请求的响应给出下列证据（`RefClosed.answered_by`）：
+
+- 代理在第 `i` 组写出的第 `h` 个响应就是它，`i` 与 `h` 都保留在结论中，并有实际写出的证据 `said_at`。
+- 代理的来源记录 `w_org w i h` 为空时，它具有代理本地回答的形式。
+- 来源记录为 `(c,n)` 时，它转发自第 `c` 条上游连接上实际读到的第 `n` 个响应。这条连接是为第 `i` 号请求打开的，只发出过由它转发的那一条请求。那个响应由连接另一端的源站写出，同样有 `said_at` 证据，并满足字段段、206 和尾部的转发结论。
+- 对最终响应，代理记录的完整请求与用户发出的第 `i` 号请求满足 `req_sim`。中间响应可能在请求收完之前转发，此时只说方法、目标和版本相同。源站完整收到请求时，它与代理转发的请求也满足 `req_sim`。
+
+来源记录 `w_org` 属于定理给出的那次代理执行。定理没有断言记录的方式唯一，没有建立响应实例的身份理论，也没有证明 HCC-X1。
+
+边界如下：
+
+- 这是安全性质。停止状态可以到达，不意味着任意调度下都必然停止。没有任何规则要求程序必须前进，`two_gets_served` 只说明存在这样的调度。
+- `closed_answers` 有一个前提：没有 HEAD 请求在方法读出之前就被拒绝。它登记为 [REF-R1](#9-开放的命题)，用户不发送 HEAD 时不需要。
+- 系统是一个用户经过一个代理。提取器、OCaml 和套接字仍在[可信边界](TRUST.md)中，系统中的传输是有序、可中断的字节流。
 
 除 `ref_lives` 外，结论说的是安全性质，即做过的事都合规。它们不保证任意对端下都能完成交换。各输入族内的进展另有定理，见 [README](README.md)。
 
@@ -43,6 +99,7 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 | 判定 | 含义 |
 | --- | --- |
 | 已证 | 对任意执行成立，定理的结论使用该入口本身，或者使用经 HF 定理推出它的更强条件 |
+| 条件 | 在写明的条件下已证，条件不能从程序的接收行为推出。不计入无条件的完整覆盖，条件见第 8 节 |
 | 部分 | 已证明一部分，缺少的部分写在说明里 |
 | 未证 | 义务适用，程序按此编写，但没有定理 |
 | 不适用 | 程序不提供这个功能，或者任何执行都不会触发这条义务 |
@@ -128,7 +185,7 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 | `HFAccess.SentAuth` | 不适用 | 不发送凭据 |
 | `HFReceive.Holds206` | 不适用 | 不发 Range，也不拼接部分响应 |
 | `HFTrailer.TrailerUse` | 不适用 | 尾部只计数，不并入头部 |
-| `HFLengthPolicy.ua_length` | 未证 | 没有内容且方法不预期内容时不发 Content-Length，由 `SenderRules.ua_cl` 构造。这是建议，没有推出这个入口 |
+| `HFLengthPolicy.ua_length` | 部分 | HTTP/1.1 已证：`RefEntries.client_length`，不主张任何例外。HTTP/2 和 HTTP/3 没有推出 |
 | `HFClient.client`、`HFAuthority.world` | 环境 | 对端是否支持分块由用户用 `--chunk` 声明，地址与证书的事实在 `EnvOK` 中 |
 
 客户端报告的每个响应都归属正确的请求。HTTP/2 见 `RefH2Conform.mux_reports`，HTTP/3 见 `RefH3Conform.h3_reports`。
@@ -138,16 +195,16 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 | HF 入口 | 判定 | 依据与说明 |
 | --- | --- | --- |
 | `Spec.host_ok`、`HFFieldPolicyRoute.ProperTarget`、`HFTargetUri.form_rule` | 已证 | `RefHFExtras.accepted_target` |
-| `HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission` | 部分 | HTTP/1.1 由 `RefPolicy.policy_accept` 给出更细的 `HFAuthority.RouteOk`，明文连接不接受 https 目标，没有写成 `HFFieldPolicyRoute.OriginAdmission` 的布尔形式。HTTP/2 见 `RefH2Proof.service_checked`。HTTP/3 只回答与本机 authority 相同的 https 请求，见 `RefH3Conform.h3_addressed` |
-| `HFExchange.Exchange` | 部分 | HTTP/1.1 的每个最终响应见 `RefDuty.final_exchange` 和 `RefConform.final_duties`，CONNECT 的成功响应见 `RefSwitch.connect_semantics`。HTTP/2 和 HTTP/3 的服务固定，只证明响应与服务定义一致，没有推出 `Exchange` |
-| `HFCacheAdmission.registered_processing` | 未证 | 程序只对标准方法求值条件，此时 `HFCacheAdmission.standard_unchanged` 说明登记限制没有新增要求。没有写出合并的定理 |
+| `HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission` | 部分 | HTTP/1.1 已证：`RefEntries.admission` 说明被接受的请求由 `HFTargetUri.target_of` 还原出目标，明文连接不接受 https 目标，每个最终响应见 `RefEntries.entries_met`。HTTP/2 和 HTTP/3 没有写成这两个入口。HTTP/2 见 `RefH2Proof.service_checked`。HTTP/3 只回答与本机 authority 相同的 https 请求，见 `RefH3Conform.h3_addressed` |
+| `HFExchange.Exchange` | 部分 | HTTP/1.1 已证：每个最终响应见 `RefEntries.entries_met`，CONNECT 的成功响应见 `RefEntries.switch_entries`。HTTP/2 和 HTTP/3 的服务固定，只证明响应与服务定义一致，没有推出 `Exchange` |
+| `HFCacheAdmission.registered_processing` | 部分 | HTTP/1.1 已证：`RefEntries.entries_met` 对任意方法登记表成立，因为程序不作 `OAlready` 处理。HTTP/2 和 HTTP/3 没有推出 |
 | `HFRegisteredDate.processing`、`HFOriginInstant.exchange`、`HFValidator.TagsMarked` | 不适用 | 表示没有修改时间和实体标签 |
 | `HFNegotiate.Negotiates` | 不适用 | 每个资源只有一种表示，不做协商 |
 | `HFRepr.EncodingSent`、`HFGenerate.OriginDate`、`HFTrailer.TrailerGen` | 已证 | `RefConform.final_duties`。HTTP/2 和 HTTP/3 按没有时钟的源站配置，见 `RefH2Date.h2_no_clock`、`RefMuxPolicy.h3_no_clock` |
 | `HFAccess.Challenged`、`HFAccess.AuthExchange`、`HFAccess.guard` | 不适用 | 没有受保护的资源 |
 | `HFStatus.Framed` | 已证 | `RefConform.final_duties`、`RefDuty.final_exchange` |
 | `HFSwitch.SwitchedOn`、`HFIngressSwitch` | 已证 | `RefSwitch.handoff_boundary`、`RefSwitch.drive_switch` |
-| `HFRenegotiate.accepted` | 未证 | 新协议能履行原请求由 `RefObligations.service_open` 证明，没有写成这个入口 |
+| `HFRenegotiate.accepted` | 已证 | `RefEntries.switch_entries` 对每次协议切换给出，客户端的提议见 `RefEntries.upgrade_invited`。HTTP/2 和 HTTP/3 没有 Upgrade |
 | `HFDirectTunnel.connected` | 不适用 | CONNECT 只接到内置的回显服务，不向外建立连接 |
 | `HFH3SignalPolicy.origin_action` | 已证 | 只拒绝收齐而没有处理的请求，见 `RefH3Abort.drop_signals`，理由见 `RefH3Abort.refused_grounded` |
 | `HFMethod.app`、`HFServerConn.scfg` | 已证 | 具体取值为 `RefApp.ordinary_app` 和 `RefLife.origin`，上述定理都针对它们 |
@@ -160,8 +217,9 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 | `HFProxy.HopOk`、`HFProxy.LoopOk`、`HFProxy.ViaOk`、`HFProxy.MfOk` | 已证 | 是 `HFProxy.FwdReq` 或 `HFProxy.FwdResp` 的字段 |
 | `HFRelayScope.conditions`、`HFRelayScope.preserved`、`HFProcessing.FwdKeeps` | 已证 | `RefHFExtras.conditions_kept` 和 `RefHFExtras.conditions_same` 证明条件字段与 Range 逐行不变，前提是请求没有把它们列入 Connection。不合并字段行，因此不需要较宽的 `HFRelayScope.preserved` |
 | `HFField.Combines` | 不适用 | 不合并字段行 |
-| `HFFieldPolicyRoute.Removed`、`HFTrailerRelay.relay_response` | 部分 | 逐跳字段的清理由 `HFProxy.HopOk` 约束。尾部全部丢弃，由 `HFProxy.FwdReq` 和 `HFProxy.FwdResp` 的尾部条件约束。没有写成这两个入口 |
-| `HFRelayPartial.envelope` | 未证 | 206 按普通响应转发，正文和端到端字段不变，见 `RefProxy.proxy_back`。没有另作复查 |
+| `HFFieldPolicyRoute.Removed` | 已证 | 请求见 `RefEntries.request_cleaned`，响应见 `RefEntries.response_cleaned`，头部和尾部两个字段段都在内 |
+| `HFTrailerRelay.relay_response` | 条件 | `RefEntries.trailers_dropped`：尾部全部丢弃，向上游发出的请求没有承诺接收尾部。这个入口当且仅当最终输出的字段行满足 `HFField.LinesOk` 时成立。封闭系统内无条件，见 `RefClosed.closed_trailers`。确切条件、反例和责任归属见第 8 节 |
+| `HFRelayPartial.envelope` | 已证 | `RefEntries.part_described`：转发的 206 符合这个入口，当且仅当上游的 206 符合。会因清理逐跳字段而失去说明的 206 以 502 代替 |
 | `HFH1TransferEnd.transforms` | 不适用 | 带有 chunked 以外传输编码的消息一律拒绝 |
 | `HFInterleave.run` | 已证 | `RefRelayConform.joint_holds`：代理与任意一个客户端、每条上游连接上的任意一个服务器同时运行，只要它们是 HF 机器的执行，就存在同一个连接状态，使每条上游连接与同一条下游连接构成一次 `HFInterleave.run`。`HFInterleave.run` 只有一条上游连接，经由其他上游得到的响应在其中记为代理本地的回答，来源另由 `RefRelay.proxy_history` 从实际字节给出。`RefH1Ex.one_get` 给出一次具体的联合执行 |
 | `HFRelayFlow.stream` | 不适用 | 收齐后转发，不边收边发 |
@@ -188,5 +246,34 @@ REF 不提供网关角色。本节入口全部不适用：`HFRole.GwReq`、`HFRo
 按评审给出的次序处理：
 
 - 先做的一组是请求消费、连接复用与代理历史，已在 REF-X 完成，各条改判为已证。
-- 其次，多路复用、来源与转发细节：`HFH2StartCompletion.start`、`HFHpackLimits.accepts`、`HFH3Session.established`、`HFQpackTransit.history`、`HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission`、`HFFieldPolicyRoute.Removed`、`HFTrailerRelay.relay_response`、`HFRelayPartial.envelope`、`HFExchange.Exchange`。
-- 最后，建议级别的义务与固定策略的换写：`HFMultiplexPolicy.client_advice`、`HFMultiplexPolicy.server_advice`、`HFLengthPolicy.ua_length`、`HFCacheAdmission.registered_processing`、`HFRenegotiate.accepted`。
+- 下面的名字缺少的都只是 HTTP/2 或 HTTP/3 的部分。HTTP/1.1 适用的入口中，只有第 8 节的一个带有条件，其余已证。
+- 其次，多路复用、来源与转发细节：`HFH2StartCompletion.start`、`HFHpackLimits.accepts`、`HFH3Session.established`、`HFQpackTransit.history`、`HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission`、`HFExchange.Exchange`。
+- 最后，建议级别的义务与固定策略的换写：`HFMultiplexPolicy.client_advice`、`HFMultiplexPolicy.server_advice`、`HFLengthPolicy.ua_length`、`HFCacheAdmission.registered_processing`。
+
+## 8. 条件成立的入口
+
+只有一个：`HFTrailerRelay.relay_response`，角色是代理。
+
+**确切条件。** 设 `d` 是一张字段定义表，`u` 是上游响应，`out` 是代理转发的响应。
+
+- `d` 的适用条件是 `HFTrailerRelay.definitions d`：表中允许出现在尾部、又允许重复成行的字段，必须是列表字段。HF 按 RFC 9110 列出的表 `HFField.std` 满足它（`RefEntries.std_definitions`）。
+- 对任意这样的 `d`，入口成立当且仅当 `HFField.LinesOk d` 对 `out` 的头部成立，即其中每个占两行以上的名称在 `d` 中都允许重复（`RefEntries.trailers_dropped`）。条件只约束最终保留的字段，不约束被删去的字段。
+- 归到上游：`out` 中占多行的名称，除 Via 外，都是 `u` 中原样的那些行（`RefEntries.repeats_kept`）。所以只要 `d` 允许 Via 重复，并且 `u` 中被保留的字段没有违反 `d` 的重复，条件就成立（`RefEntries.relayed_lines`）。
+
+**不能从接收条件推出。** `RefH1Ex.repeated_etag_forwarded` 是代理的一次实际执行：上游的 200 有两行 ETag，代理接受它并原样转发两行，此时 `LinesOk` 对 HF 的标准表不成立，`relay_response` 也不成立。
+
+**责任归属。** 评审列出三种可能，结论分两层：
+
+- 封闭系统内是第一种，由 REF 保证。源站写出的响应没有重复的名称，也没有 Via，因此代理转发的每个响应都满足这个入口，前提已消除（`RefClosed.closed_trailers`）。
+- 面对任意上游时是第三种，HF 的这个入口对转发者要求过强。[RFC 9110 §5.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.3) 禁止发送者“生成”名称重复的字段行。[§2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.2) 说明，规范使用“generate”时，要求只针对创建这个协议元素的实现，不针对向下游转发已收到元素的实现。代理没有生成那两行 ETag，违反要求的是上游。程序因此没有改动。HF 的转发定义 `FwdResp`（见第 4 节各表）没有这项要求，代理对它无条件成立。HF 保持闭合，这处过强的要求只在这里记录。
+
+所以这个入口不计入无条件的完整覆盖。
+
+## 9. 开放的命题
+
+**REF-R1：HEAD 前提是否必要。** 准确的命题是 `RefClosed.answers_without_premise`：在封闭系统的任意执行中，不加前提，用户收到的每个响应都满足 `RefClosed.answered_by`。它只有陈述，没有证明，也没有反例。
+
+- 受影响的定理只有 `RefClosed.closed_answers`。它要求 `RefClosed.heads_known` 对下游连接和每条上游连接成立：被拒绝的若是 HEAD 请求，HF 状态序列为这次拒绝记录的方法也是 HEAD。用户不发送 HEAD 时前提自动成立（`RefClosed.closed_answers_get`）。
+- `closed_runs`、`closed_joint`、`closed_trailers` 和 `RefHFConforms.closed_conforms` 都不依赖它。
+- 前提本身不能推出。`RefClosedEx.head_cut_short` 中源站只读到 `H` 就失去连接，以 400 拒绝。`RefClosedEx.head_unread` 证明此时 HF 记录的方法一定不是 HEAD。这个情形可以到达，因此开放的是结论在没有前提时是否仍然成立。
+- 在这次执行中没有看到危害：REF 对无法读出的请求写出的拒绝没有正文，用户仍收到同一个 400。前提来自 HF 的一般定理，它也适用于拒绝时附带正文的服务器。

@@ -5,7 +5,8 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec Response HFServerRead HFClientConn HFServerConn HFConn HFExpectConn HFPipe HFContext HFClientRead HFSeq HFAssoc.
 From FvHttp Require Import RefServer RefRender RefLife RefClient RefOutbound RefTransport RefRelay RefRelayJoint RefWalk RefOriginRun RefProxy RefDesk RefIncomplete RefClosing.
-From FvHttp Require HFUri HFH1Lifetime RefUser.
+From FvHttp Require Import HFProxy.
+From FvHttp Require HFUri HFH1Lifetime RefUser RefEntries HFField HFTrailerRelay HFTranslateTrailers HFFieldPolicyRoute.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 Local Abbreviation B := HFUri.B.
@@ -115,6 +116,51 @@ Proof. vm_compute. reflexivity. Qed.
 (** while its orderly end completes it. *)
 Example ended_is_whole : relayed unended EFin = (Release,Listening,(200,false)).
 Proof. vm_compute. reflexivity. Qed.
+(** A partial response whose Connection names the field that says which part
+    it is cannot be forwarded: without that field nobody could tell. The
+    proxy puts 502 in its place; without such an option it relays the part. *)
+Definition part_of (opts : bytes) := B "HTTP/1.1 206 Partial Content" ++ crlf ++ opts ++ B "Content-Type: text/plain" ++ crlf ++ B "Content-Range: bytes 0-1/5" ++ crlf ++ B "Content-Length: 2" ++ crlf ++ crlf ++ B "ab".
+Theorem part_needs_range : map (fun o => relayed (part_of o) EFin) [[];B "Connection: x-other" ++ crlf;B "Connection: content-range" ++ crlf;B "Connection: Content-Type" ++ crlf] =
+  [(Release,Listening,(206,false));(Release,Listening,(206,false));(Release,Finishing,(502,true));(Release,Finishing,(502,true))].
+Proof. vm_compute. reflexivity. Qed.
+(** A name repeated by the upstream server (REF-F14). ETag is one line by
+    its definition, and an upstream server that writes two breaks its own
+    rule. The proxy accepts the response, as HF's reading lets it, and
+    forwards both lines as they came. So [LinesOk] of what goes out does
+    not follow from what the proxy accepts, and in this execution HF's
+    entry on relayed trailers does not hold. *)
+Definition two_tags := B "HTTP/1.1 200 OK" ++ crlf ++ B "ETag: ""a""" ++ crlf ++ B "ETag: ""b""" ++ crlf ++ B "Content-Length: 2" ++ crlf ++ crlf ++ B "ab".
+Definition r5' := told_ r4 (FromUp two_tags).
+Definition tags_exchange := match r_phase r5' with
+  | Hearing q _ last e x => match client_says RoleProxy e (req_method q) x with
+      | CRead u _ _ => match relay_req gateway q, relay_resp gateway (req_method q) u with Some a, Some b => Some (q,a,u,relayed_as last b) | _, _ => None end
+      | _ => None end
+  | _ => None end.
+Theorem repeated_etag_forwarded : exists q a u d,
+  RelayExec [Came get;Opened;UpPut sent_up;UpCame two_tags] r5' /\ tags_exchange = Some (q,a,u,d) /\
+  fst (relay_next r5') = Release /\ r_out (snd (relay_next r5')) = rser d /\
+  field_values (B "etag") (rsp_fields d) = [B """a""";B """b"""] /\ (forall au, ~ HFField.LinesOk (HFField.std au) (rsp_fields d)) /\
+  forall au valid chain needed, ~ HFTrailerRelay.relay_response Should (HFField.std au) needed (HFTranslateTrailers.One false) valid (req_fields a) chain (rsp_fields u) (rsp_trailers u)
+    (HFFieldPolicyRoute.ClearHop (rsp_fields u) (rsp_fields u)) (rsp_fields d) (rsp_trailers d).
+Proof.
+  assert (X : RelayExec [Came get;Opened;UpPut sent_up;UpCame two_tags] r5').
+  { assert (X1 : RelayExec [Came get] r1) by exact (RX_did [] relay_open _ _ RX_open (T_came get)).
+    assert (X2 : RelayExec [Came get] r2) by exact (RX_next _ _ X1).
+    assert (X3 : RelayExec [Came get;Opened] r3) by (refine (RX_did [Came get] r2 _ _ X2 _); vm_compute; constructor).
+    assert (X4 : RelayExec [Came get;Opened;UpPut sent_up] r4).
+    { apply RX_next. refine (RX_did [Came get;Opened] r3 (SentUp (length sent_up)) (UpPut sent_up) X3 _). rewrite <- (firstn_whole sent_up) at 2. replace (fst (relay_next r3)) with (WriteUp sent_up) by (vm_compute; reflexivity). now constructor. }
+    refine (RX_did [Came get;Opened;UpPut sent_up] r4 _ _ X4 _). replace (fst (relay_next r4)) with ReadUp by (vm_compute; reflexivity). constructor. }
+  destruct tags_exchange as [[[[q a] u] d]|] eqn:E; [|exfalso; vm_compute in E; discriminate E].
+  exists q,a,u,d. split; [exact X|]. split; [reflexivity|].
+  assert (F : field_values (B "etag") (rsp_fields d) = [B """a""";B """b"""] /\ r_out (snd (relay_next r5')) = rser d /\ fst (relay_next r5') = Release /\
+    exists b last, relay_req gateway q = Some a /\ relay_resp gateway (req_method q) u = Some b /\ d = relayed_as last b).
+  { vm_compute in E. injection E as <- <- <- <-. do 3 (split; [vm_compute; reflexivity|]). eexists. exists false. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|vm_compute; reflexivity]. }
+  destruct F as (F & O & G & b & last & Ra & Rb & Ed). split; [exact G|]. split; [exact O|]. split; [exact F|].
+  assert (N : forall au, ~ HFField.LinesOk (HFField.std au) (rsp_fields d)).
+  { intros au L. specialize (L (B "etag")). rewrite F in L. specialize (L (Nat.le_refl 2)). destruct au; discriminate L. }
+  split; [exact N|]. intros au valid chain needed H. apply (N au). rewrite Ed in H |- *.
+  apply (RefEntries.trailers_dropped q a (req_method q) u b last Ra Rb (HFField.std au) valid chain needed (proj1 (RefEntries.std_definitions au))). exact H.
+Qed.
 (** The servers take no request out of one that breaks off. *)
 Definition cut_post := B "POST / HTTP/1.1" ++ crlf ++ B "Host: a" ++ crlf ++ B "Content-Length: 5" ++ crlf ++ crlf ++ B "ab".
 Example servers_refuse : (match server ELost cut_post with Send None r _ Stop => rsp_status r | _ => 0 end) = 400 /\

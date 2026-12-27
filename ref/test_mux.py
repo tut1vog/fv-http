@@ -81,6 +81,20 @@ def proxy():
                                  b"HTTP/1.1 200 OK\r\nContent-Length:2\r\n\r\nok")
                     answer = down.makefile("rb").read()
                 assert answer.startswith(b"HTTP/1.1 502 ") and b"103" not in answer
+            # A 206 is of no use without its Content-Range, so one that names
+            # that field as a hop's own is not passed on without it.
+            for option, status in ((b"x-drop", b"206"), (b"content-range", b"502")):
+                with socket.create_connection((HOST, p), timeout=6) as down:
+                    down.sendall(b"GET / HTTP/1.1\r\nHost:a\r\nRange:bytes=0-1\r\nConnection:close\r\n\r\n")
+                    peer, _ = listener.accept()
+                    with peer:
+                        peer.settimeout(6)
+                        assert peer.recv(4096)
+                        peer.sendall(b"HTTP/1.1 206 Partial Content\r\nConnection: " + option +
+                                     b"\r\nContent-Range: bytes 0-1/3\r\nContent-Length:2\r\n\r\nok")
+                        answer = down.makefile("rb").read()
+                assert answer.startswith(b"HTTP/1.1 " + status + b" ")
+                assert (b"bytes 0-1/3" in answer) == (status == b"206")
     print("PASS proxy, curl and Python, binary, chunking, Via, reuse, loop and errors", flush=True)
 
 

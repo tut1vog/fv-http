@@ -10,11 +10,11 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFServerConn HFSeq HFLimits HFExpectConn HFH1Lifetime HFStatus
   RefServer RefRender RefLife RefTimed RefTrace RefOutcome RefConform RefWalk RefOriginRun RefDesk.
-From FvHttp Require HFPipe HFIngressTransaction.
+From FvHttp Require RefEntries HFPipe HFIngressTransaction HFDuplex.
 Import ListNotations.
 Local Abbreviation asked := HFIngressTransaction.message.
 
-Definition dutiful q r := exists d, reply_duties d q r.
+Definition dutiful q r := exists d, reply_duties d q r /\ RefEntries.entry_duties q r.
 Definition answers_with := matched dutiful.
 
 (** What the run of the machine gives ([RefWalk.duties]). *)
@@ -43,12 +43,25 @@ Record origin_run (i o : bytes) (over : bool) evs e x p xs ws t ps qs s ss rs la
   or_answers : finished_in (s :: ss) = rs ++ last /\ Forall2 answers_with xs rs;
   or_place : place i o evs e x p t ps qs xs s (length (finished_in (s :: ss)) = length (begun_in (s :: ss))) last;
   or_over : over = true -> shut (s_write s) = true;
+  (** every final response so far, the one being written too *)
+  or_concluded : forall q r, In (q,r) (finished_in (s :: ss)) -> RefEntries.concluded q r;
   or_duties : origin_duties s ss }.
 Definition origin_conforms i o over := exists evs e x p xs ws t ps qs s ss rs last,
   origin_run i o over evs e x p xs ws t ps qs s ss rs last.
 
 Lemma replies_dutiful f q cl r u k : clocked f -> reply q cl = (r,u,k) -> k <> CTunnel -> dutiful q (message f r).
-Proof. intros (d & ->) A N. exists d. exact (final_duties d _ _ _ _ _ A N). Qed.
+Proof. intros (d & ->) A N. exists d. split; [exact (final_duties d _ _ _ _ _ A N)|exact (RefEntries.entries_met d _ _ _ _ _ A N)]. Qed.
+
+Lemma all_concluded xs rs : Forall2 answers_with xs rs -> forall q r, In (q,r) rs -> RefEntries.concluded q r.
+Proof. induction 1 as [|a [q0 r0] xs rs (E & _ & (d & _ & D)) _ IH]; intros q r; [intros []|]. intros [[= <- <-]|I]; [cbn [fst snd] in *; subst; now constructor|now apply IH]. Qed.
+Lemma last_concluded d e x p log last w n : next_by (timestamp d) e x p log last w n -> forall q r, In (q,r) last -> RefEntries.concluded q r.
+Proof.
+  destruct 1 as [|q0 z c r0 u E cl A|q0 z c r0 u P E A|q0 P H U|st m P E|h st P E]; intros q r; try (intros []; fail); intros [[= <- <-]|[]].
+  - constructor. exact (RefEntries.entries_met d _ _ _ _ _ A ltac:(destruct cl; discriminate)).
+  - exact (RefEntries.switch_concludes d _ _ _ _ A).
+  - constructor. exact (RefEntries.early_met d _ U).
+  - destruct (HFDuplex.says_status _ _ _ _ E) as (j & J & I). injection J as <-. exact (RefEntries.CC_malformed _ _ d st I eq_refl).
+Qed.
 
 (** The state between two outputs. *)
 Lemma resting evs e x p : Run clocked evs e x p -> exists xs ws t ps qs s ss,
@@ -80,11 +93,13 @@ Proof.
     + exact (proj1 Td').
     + split; congruence.
     + apply At_rest; try congruence. rewrite F', B', app_nil_r. exact Se.
+    + rewrite F', app_nil_r. exact (all_concluded _ _ F).
     + apply walk_duties. exact (proj1 Td').
   - exists evs,e,x,p,xs,ws,t,ps,qs,s,ss,(finished_in (s :: ss)),[]. constructor; auto; try discriminate.
     + exact (proj1 Td).
     + split; [now rewrite app_nil_r|exact F].
     + apply At_rest; try congruence. exact Se.
+    + exact (all_concluded _ _ F).
     + apply walk_duties. exact (proj1 Td).
 Qed.
 Theorem at_output over evs e x p d w n sent rest more : Run clocked evs e x p -> drive_with (timestamp d) e x p = Output w n ->
@@ -97,14 +112,17 @@ Proof.
   destruct (write_part s ss (firstn (length sent) w) (skipn (length sent) w) Td ltac:(rewrite L; symmetry; apply firstn_skipn) Wr) as [T1 F1].
   assert (P : forall s1 se, s_out s1 = put evs ++ firstn (length sent) w -> s_left s1 = skipn (length sent) w -> s_log s1 = s_log s ->
     place (got evs ++ more) (put evs ++ sent) evs e x p t ps qs xs s1 se last) by (intros s1 se O1 L1 G1; eapply At_output; eauto; congruence).
+  assert (Cc : forall q r, In (q,r) (rs ++ last) -> RefEntries.concluded q r)
+    by (intros q r I; apply in_app_iff in I as [I|I]; [exact (all_concluded _ _ Fr _ _ I)|exact (last_concluded _ _ _ _ _ _ _ _ Nx _ _ I)]).
   destruct over.
   - destruct (may_shut _ _ xs rs last T1 ltac:(cbn [sofar s_write]; destruct Wr as [->|[->| ->]]; discriminate) (eq_trans F1 F) Fr) as (s' & ss' & Td' & A' & E' & O' & L' & Lg' & Sh & F' & _).
     exists evs,e,x,p,xs,ws,t,ps,qs,s',ss',rs,last. cbn [sofar s_all s_end s_out s_left s_log] in *. constructor; auto; try congruence.
     + exact (proj1 Td').
     + split; congruence.
     + apply P; congruence.
+    + rewrite F'. exact Cc.
     + apply walk_duties. exact (proj1 Td').
-  - exists evs,e,x,p,xs,ws,t,ps,qs. do 2 eexists. exists rs,last. constructor; [exact R|exact T|exact (proj1 T1)|split; [exact A|exact E]|split; [exact (eq_trans F1 F)|exact Fr]| |discriminate|apply walk_duties; exact (proj1 T1)].
+  - exists evs,e,x,p,xs,ws,t,ps,qs. do 2 eexists. exists rs,last. constructor; [exact R|exact T|exact (proj1 T1)|split; [exact A|exact E]|split; [exact (eq_trans F1 F)|exact Fr]| |discriminate|intros q r I; apply Cc; rewrite <- F, <- F1; exact I|apply walk_duties; exact (proj1 T1)].
     apply P; cbn [sofar s_out s_left s_log]; congruence.
 Qed.
 

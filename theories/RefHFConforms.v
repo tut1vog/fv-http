@@ -21,7 +21,7 @@ From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HF
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
-From FvHttp Require RefIncomplete RefClosing.
+From FvHttp Require RefIncomplete RefClosing RefEntries RefClosed.
 From FvHttp Require Import Bytes Grammar Spec Exec Response RSer SpRun Mono HFOctets HFContext HFAuthority.
 Import ListNotations.
 
@@ -46,7 +46,15 @@ Definition breaks_off p := forall d x m t minor fs data reason, Head lenient_req
 (** A change of protocol: what the request asked for and what was allowed. *)
 Definition changes e x p := forall d w z, drive_with (timestamp d) e x p = Output w (Handoff z) ->
   p = None /\ exists u q cl r v, x = u ++ z /\ ReqOctets lenient_req u q cl /\
-    RefSwitch.authorized q r /\ w = wire (timestamp d) r v /\ HFSwitch.Switched q [RefRender.message (timestamp d) r].
+    RefSwitch.authorized q r /\ w = wire (timestamp d) r v /\ HFSwitch.Switched q [RefRender.message (timestamp d) r] /\
+    (** the exchange of a CONNECT, or the terms of an Upgrade *)
+    (req_method q = s_CONNECT /\ HFExchange.Exchange RefSwitch.service_app (RefDuty.choices 200) Should tt q tt (HFStatus.to_resp (RefRender.message (timestamp d) r)) \/
+     req_method q <> s_CONNECT /\ HFRenegotiate.accepted RefObligations.ref_proto q [] (RefRender.message (timestamp d) r)).
+(** The answer to the request at hand: its target is one that may be
+    served, and conditions are judged for registered methods only. Those
+    given before are in [RefOriginConform.dutiful]. *)
+Definition serves e x := forall d q z c r w k, server_says reader e x = SRead q z c -> reply q (connection_close q c) = (r,w,k) -> k <> CTunnel ->
+  RefEntries.entry_duties q (RefCalendar.dated d r).
 (** A request that says "close", whatever its method: once it is answered,
     the program only writes that answer and stops. It reads nothing more,
     and what came after the request is not in what it writes. *)
@@ -58,7 +66,7 @@ Definition closes e x p := forall d q z c, server_says reader e x = SRead q z c 
 (** One run of the program with its session and with HF's server machine
     ([RefOriginConform.origin_run]); [over]: it has closed. *)
 Definition conforms i o over := exists evs e x p xs ws t ps qs s ss rs last,
-  RefOriginConform.origin_run i o over evs e x p xs ws t ps qs s ss rs last /\ judged e x /\ changes e x p /\ breaks_off p /\ closes e x p.
+  RefOriginConform.origin_run i o over evs e x p xs ws t ps qs s ss rs last /\ judged e x /\ changes e x p /\ breaks_off p /\ closes e x p /\ serves e x.
 Lemma judges e x : judged e x.
 Proof.
   split; [|intros; now apply RefEndpoint.serve_checked].
@@ -69,11 +77,12 @@ Theorem holds t k : attends t k -> conforms (in_of t) (out_of t) (RefOriginConfo
 Proof.
   intros A. destruct (RefOriginConform.origin_holds _ _ A) as (evs & e & x & p & xs & ws & t' & ps & qs & s & ss & rs & last & C).
   exists evs,e,x,p,xs,ws,t',ps,qs,s,ss,rs,last. split; [exact C|]. split; [apply judges|].
-  split; [|split; [intros d x' m t0 minor fs data reason H M I; exact (RefIncomplete.desk_cut d x' p m t0 minor fs data reason H M I)|]].
+  split; [|split; [intros d x' m t0 minor fs data reason H M I; exact (RefIncomplete.desk_cut d x' p m t0 minor fs data reason H M I)|split]].
+  3: { intros d q z c' r w n _ Rp K. exact (RefEntries.entries_met d _ _ _ _ _ Rp K). }
   2: { intros d q z c' E S O. destruct (RefClosing.close_decided d e x p q z c' E S O) as (r & u & R & Cl & M & D). exists r,u. do 4 (split; [assumption|]).
     split; [intros k' G; exact (RefClosing.leaves_only _ _ G)|apply RefClosing.leaves_stops]. }
   intros d w z D. destruct (RefSwitch.drive_switch _ _ _ _ _ _ D) as (P & u & q & cl & r & v & X & Q & _ & A' & W & S & _).
-  split; [exact P|]. exists u,q,cl,r,v. auto.
+  split; [exact P|]. exists u,q,cl,r,v. do 5 (split; [assumption|]). exact (RefEntries.switch_entries d _ _ A').
 Qed.
 End Origin1.
 
@@ -85,6 +94,10 @@ Record conforms m t h b chunk expect up count (u0 u : user) : Prop := {
   u1_request : exists w n p, build_safe m t h b chunk expect up = Some (w,n) /\ x_q p = cli_req m t h b chunk expect up /\ x_all p = w /\
     PlanOk p /\ (exists w' v, w = w' ++ v /\ outgoing Should cli_user chunk (negb chunk) (cli_req m t h b chunk expect up) w' v) /\
     (exists z j, j <= count /\ c_sent (u_conn u) = repeat (cli_req m t h b chunk expect up) j /\ c_out (u_conn u) ++ z = copies w j);
+  (** Its Content-Length, and the offer of another protocol. *)
+  u1_length : HFLengthPolicy.ua_length (SenderRules.anticipates_content m = true \/ b <> []) (SenderRules.anticipates_content m = true) b
+      (req_fields (cli_req m t h b chunk expect up)) False False /\
+    HFRenegotiate.invitation (fun _ _ => False) (cli_req m t h b chunk expect up);
   u1_target : exists v, HFTargetUri.target_of clear_conn (cli_req m t h b chunk expect up) = Some v /\
     HFRequestFields.TargetSaid (about (cli_req m t h b chunk expect up) v expect) (cli_req m t h b chunk expect up);
   (** The connection: one run, with the pace and the lifetime of its
@@ -115,6 +128,7 @@ Proof.
   constructor.
   - exists w,n,p. split; [exact B|]. split; [exact P1|]. split; [exact P2|]. split; [exact P5|]. split; [exists w',v; split; [congruence|exact P7]|].
     destruct (user_text _ _ _ P4 _ _ _ _ O R) as (j & z & J & S & T). exists z,j. auto.
+  - split; [apply RefEntries.client_length|apply RefEntries.upgrade_invited].
   - assert (K : target_check (cli_req m t h b chunk expect up) = true).
     { unfold build_safe in B. cbv zeta in B. destruct (_ && target_check _) eqn:K; [|discriminate]. now apply andb_true_iff in K. }
     destruct (target_check_ok _ expect K) as (a & A1 & _ & A3). eauto.
@@ -164,6 +178,15 @@ Record conforms (t : list event) (r : relay) : Prop := {
   p1_response : forall q tail last e x w z again, r_phase r = Hearing q tail last e x -> proxy_out q last e x = Deliver w z again ->
     exists s a k c, ClientSays RoleProxy e (req_method q) x (CRead s z k) /\ ~ HFH1Receive.old_transfer (rsp_version s) (rsp_fields s) /\
       FwdResp Should gateway (req_method q) s a /\ RspOctets rstrict (req_method q) (rser a) a c;
+  (** The target of what is forwarded, and both field sections without the
+      hop; the same for a response, whose trailers are dropped as the
+      request allows, and which is still readable if it is a 206. *)
+  p1_sections : (forall q u z cl, proxy_in (r_dend r) (r_down r) = Forward q u z cl -> exists a, relay_req gateway q = Some a /\ u = H1Ser.ser a /\
+      RefEntries.taken q = true /\ HFFieldPolicyRoute.OriginAdmission false true (RefEntries.https_target q) false (RefEntries.taken q) /\ RefEntries.request_sections q a) /\
+    forall q tail last e x w z again, r_phase r = Hearing q tail last e x -> proxy_out q last e x = Deliver w z again -> exists s out k,
+      client_says RoleProxy e (req_method q) x = CRead s z k /\ w = (if again && (snd (req_version q) =? 0) then [] else rser out) /\
+      RefEntries.response_sections s out /\ RefEntries.part_kept s out /\
+      forall a, relay_req gateway q = Some a -> RefEntries.trailers_relayed a s out;
   (** A response that breaks off is not passed on: 502 in its place, and
       the connection is closed. Nor is a request that breaks off: on every
       course the controller takes from there on it writes an error answer
@@ -191,6 +214,12 @@ Proof.
     destruct (proxy_forward _ _ _ _ _ _ E) as (_ & _ & a & c & F & O & _). eauto.
   - intros q tail last e x w z again _ E. destruct (proxy_back _ _ _ _ _ _ _ E) as (s & a & k & c & _ & F & _ & _ & _ & O & _ & _ & _ & S & U & _).
     exists s,a,k,c. split; [exact S|]. split; [|auto]. intros X. unfold unusable in U. rewrite (RefEndpoint.old_unsafe _ X), orb_true_r in U. discriminate.
+  - split.
+    + intros q u z cl E. destruct (RefEntries.forwarded_from _ _ _ _ _ _ E) as (a & A & U & T). exists a. do 3 (split; [assumption|]).
+      split; [exact (proj1 (RefEntries.admission q))|now apply RefEntries.request_cleaned].
+    + intros q tail last e x w z again _ E. destruct (RefEntries.delivered_from _ _ _ _ _ _ _ E) as (s & a & k & S & U & A & _ & W).
+      exists s,(relayed_as last a),k. split; [exact S|]. split; [exact W|]. split; [exact (RefEntries.response_cleaned _ _ _ last A)|].
+      split; [exact (RefEntries.part_described _ _ _ last A U)|]. intros b B. exact (RefEntries.trailers_dropped _ _ _ _ _ last B A).
   - split; [intros; eapply RefIncomplete.relay_cut; eassumption|].
     intros m tg minor fs data reason P O E H M I. assert (K : RefIncomplete.down_cut_off r m tg minor fs data reason) by (repeat split; assumption).
     split; [|exact (RefIncomplete.relay_down_quits _ _ _ _ _ _ _ K)]. destruct (RefIncomplete.relay_down_course _ _ _ _ _ _ _ K) as (st & V & X).
@@ -390,6 +419,26 @@ Proof.
   intros R H E. assert (S : SupportedInput e) by (destruct e; try exact I; contradiction).
   assert (V : EnvOK W ch o e) by (destruct e; try exact I; try contradiction; exact E).
   split; [now apply ref_supported|exact (proj1 (ref_lives _ R S))].
+Qed.
+
+(** The three programs among themselves ([RefClosed]). What each of them has
+    done is one of its own executions, and so all of the above holds of it;
+    and [RefClosed.closed_joint] and [RefClosed.closed_answers] speak of the
+    same system from this very start. *)
+Lemma session_fresh m t h b chunk expect up count serial u0 : RefUser.user_session m t h b chunk expect up count serial = Some u0 -> RefUser.u_conn u0 = HFClientConn.cfresh.
+Proof.
+  unfold RefUser.user_session, RefUser.user_open. destruct (RefOutbound.build_safe _ _ _ _ _ _ _) as [[w n]|]; [|discriminate]. destruct (_ && _); [|discriminate].
+  destruct (if expect then _ else _), (repeat _ _) as [|? []]; intros [= <-]; reflexivity.
+Qed.
+Theorem closed_conforms {Addr Cert : Type} (W : world Addr Cert) ch o m t h b chunk expect up count serial u0 y :
+  RefUser.user_session m t h b chunk expect up count serial = Some u0 -> RefClosed.Closed u0 y -> let mine := Client1 m t h b chunk expect up count serial (RefClosed.y_user y) in
+  RefUser.u_conn u0 = HFClientConn.cfresh /\ (EnvOK W ch o mine -> ProvedConformance W ch o mine) /\ ProvedConformance W ch o (Proxy1 (RefClosed.y_trace y) (RefClosed.y_relay y)) /\
+  forall d k, In (d,k) (RefClosed.y_desks y) -> ProvedConformance W ch o (Server1 d k).
+Proof.
+  intros O C mine. destruct (RefClosed.closed_runs _ _ C) as (R1 & R2 & R3). split; [exact (session_fresh _ _ _ _ _ _ _ _ _ _ O)|]. split; [|split].
+  - intros E. exact (proj1 (http1_conforms W ch o mine (ex_intro _ u0 (conj O R1)) I E)).
+  - exact (proj1 (http1_conforms W ch o (Proxy1 _ _) R2 I I)).
+  - intros d k J. exact (proj1 (http1_conforms W ch o (Server1 d k) (proj1 (Forall_forall _ _) R3 _ J) I I)).
 Qed.
 
 (** What still holds of a connection that was given up: nothing more is
