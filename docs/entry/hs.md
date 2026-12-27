@@ -321,6 +321,11 @@
 
 见 [`hs-v-a-ic-v1.md`](hs-v-a-ic-v1.md)。`theories/HSProjIc.v` 给 `ic` 的单组形态：客户端的记录在 `c_got` 里，但**一条记录本身不等于一次已完成的读取**，所以区间只取自客户端已经越过的组——在 `i < c_owner k`、`i < s_done s` 与 HF 层条件（`HFMulti.Steady`、`HSRefuse.HeadKnown`、`reads`）之下，`HSParse.resp_span_parsed` 给出该组字节位于 `c_all` 中未读尾巴 `c_in` 之前，且服务器写出的响应逐条按序就是客户端记在第 `i` 个请求名下的那些（`HFDuplex.SentAs`，不是相等）。`group_records_spans`：两侧携带同一张区间表，条数三者一致（服务器写了几条、几个区间、客户端记了几条），每条区间都在未读尾巴之前结束，字节在 `c_all` 与 `s_out` 里相同。`group_lrespi_at` 把 `RHccI.LRespI` 在该序号上的两个合取项单独挑出。**只覆盖两侧都已完成的组**：进行中的组、整条连接的拼接、连接级记录与 `LRespI` 本身都没做。
 
+<!-- entry results-main 1315 -->
+### HS461：观察的良构性与「只回答写过的请求」
+
+见 [`hs-v-a-wf-v1.md`](hs-v-a-wf-v1.md)。`RHccI.ObsWF` 与候选是分开的（SD-II F152、F154）：不良构的记录判 `RHccI.IIll` 而不是 `RHccI.IViol`，所以它必须被证明。`theories/HSProjWf.v` 把请求侧的两个分量证了：`HSJoint.texts_ncut_lt` 给区间非空、`HSJoint.texts_ncut_mono` 给区间按序，二者只依赖 `Texts`，而它对任何 `HFConn.JRun` 都由 `HFClientConn.client_texts` 给出，于是 `iw_of_seq`、`ir_of_seq`、`reqproj_obswf` 成立（其中 `took_prefix_bound` 先证完整读取的条数不超过发出的请求数，依据 `HFConn.conn_requests`）。`group_known` 给单组观察的 `RHccI.Known`：标签被 `length (iw_of k) = length (c_sent k)` 界住，依据是 `i < c_owner k` 与 `owner_le`。**没有把片段拼成某个执行的观察**：单组的 `ig`／`ic` 会断言服务器没回答别的请求、客户端也没记别的东西，这对多组连接是假的，拼装留给 HS462–463。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -821,6 +826,16 @@
 | `HSProjIc.group_lrespi_at` | `RHccI.LRespI` 在该序号上的两个合取项成立 | 同上 |
 | `HSProjIc.recs_at_tagged`、`recs_at_tagged_other` | 客户端记录按序号取回正确的区间表 | — |
 
+<!-- entry results-proved 1466 -->
+### HS461（`ObsWF` 的请求侧与 `Known`）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjWf.iw_of_seq`、`ir_of_seq` | 请求两侧的区间满足 `RHccI.Seq` | `JRun` |
+| `HSProjWf.reqproj_obswf` | `RHccI.ObsWF` 里请求投影负责的两个分量 | `JRun`、`ReqProj` |
+| `HSProjWf.took_prefix_bound` | 完整读取的条数不超过发出的请求数 | `JRun` |
+| `HSProjWf.group_known` | 单组观察满足 `RHccI.Known`，两侧区间都是 `Seq` | HS460 的前提集 |
+
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
 
@@ -1089,6 +1104,9 @@
 <!-- entry roadmap-done 2115 -->
 - **HS460**：客户端响应记录的区间（`ic` 的单组形态）证毕，并给出 `RHccI.LRespI` 在该序号上的两个合取项。记录本身不被当作已完成的读取：区间只取自客户端已越过、服务器已写完的组。见 [`hs-v-a-ic-v1.md`](hs-v-a-ic-v1.md)。
 
+<!-- entry roadmap-done 2116 -->
+- **HS461**：`RHccI.ObsWF` 的请求侧两个分量与单组的 `RHccI.Known` 证毕，依据是 HF 自己的切点（`HSJoint.ncut`、`Texts`）。拼成整条连接的观察留给 HS462–HS463。见 [`hs-v-a-wf-v1.md`](hs-v-a-wf-v1.md)。
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -1310,6 +1328,9 @@
 
 <!-- entry limitations-scope 3492 -->
 - **HS460 只覆盖两侧都已完成的组**：`HSProjIc.group_records_spans` 要求 `i < c_owner k` 与 `i < s_done s`，所以对正在进行中的那一组没有任何断言；整条连接的 `ic`、连接级记录（客户端把响应记在连接上而非某个请求上）与 `RHccI.LRespI` 本身都还没有做。前提集与 `HSSpan.hs_conn_span` 用的是同一套，但本轮没有给出具体的非空见证，欠在 HS464。
+
+<!-- entry limitations-scope 3493 -->
+- **HS461 不构造整份观察**：单组的 `ig` 与 `ic` 会断言「服务器没有回答别的请求、客户端也没有记录别的东西」，这对有多个组的连接是假的，所以本项目没有把这些片段拼成某个执行的一份观察；拼装与连接级响应（标 `None`）留给 HS462 与 HS463。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -1656,6 +1677,9 @@
 <!-- entry architecture-relations 7150 -->
 | 客户端响应记录的区间（HS460） | `HSParse.resp_span_parsed` 的逐条 `SentAs` 对应 ＋ HS458 的实例区间，得出两侧同一张区间表与 `RHccI.LRespI` 的单序号形态 | `theories/HSProjIc.v` | 只限两侧都已完成的组；整条连接的拼接与连接级记录未做 |
 
+<!-- entry architecture-relations 7151 -->
+| 观察良构性（HS461） | `HSJoint.texts_ncut_lt`／`texts_ncut_mono` ＋ `client_texts` 给请求侧的 `RHccI.Seq`；`owner_le` 给 `RHccI.Known` | `theories/HSProjWf.v` | 不拼装整份观察；连接级响应未处理 |
+
 <!-- entry guide-paths 8532 -->
 
 43. [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)：HS311–HS325 的报告。第 1 节是条件作参数的 `JPathG`，第 2–3 节是关闭条件对服务器与对客户端各做了什么，第 4 节是「读取停下之后日志不再增长」，第 5 节是连接自身记录与 **HS-F145 那个 OPEN 的关闭**，**第 6 节把第一个问题按客户端条件拆成三档（第一档 NO，另两档 OPEN），并分开说 408 路线上成立与未成立的四件事**，**第 7 节是前提身份的三层清点表（规范原文／HF 的形式化解释／HS 的充分条件）**，第 8 节是交付 SD-II 的两个方向，**第 9 节是 HS323 的两半与边界**。
@@ -1760,6 +1784,9 @@
 
 <!-- entry guide-paths 8565 -->
 - 想知道客户端那一侧的响应记录怎么拿到区间：读 `theories/HSProjIc.v`。`tagged_ic` 是记录表的构造，`group_records_spans` 是主定理（含「区间在未读尾巴之前结束」这一条，说明读取真的发生过），`group_lrespi_at` 是它对 `RHccI.LRespI` 的直接贡献。
+
+<!-- entry guide-paths 8566 -->
+- 想知道观察为什么良构（而不是被假定良构）：读 `theories/HSProjWf.v`。`qspan_seq` 是请求侧区间顺序性的核心，`reqproj_obswf` 是它对 `RHccI.ObsWF` 的贡献，`group_known` 是 `RHccI.Known` 的单组形态。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -2627,4 +2654,9 @@
 ### `theories/HSProjIc.v`
 
 `forall2_nth_l`、`recs_at_tagged`、`recs_at_tagged_other`、`group_records_spans`、`group_lrespi_at`。
+
+<!-- entry theorems-lines 3823 -->
+### `theories/HSProjWf.v`
+
+`withspans_fst_nth`、`qspan_seq`、`iw_of_seq`、`took_prefix_bound`、`ir_of_seq`、`reqproj_obswf`、`iw_of_length`、`owner_le`、`group_known`。
 
