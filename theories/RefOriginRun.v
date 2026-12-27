@@ -249,13 +249,13 @@ Qed.
 (** A message refused for its form, before or after a 100. *)
 Theorem emit_refusal f a x e l g o ss st : all_taken l -> tended (cursor a x e l g o None :: ss) -> server_says reader e x = SRefuse (Some st) ->
   exists s ss' m, tended (s :: ss') /\ closing_state (cursor a x e l g o None) x (l ++ [Refused st m]) (wire f (bare_answer st) (rser (bare_answer st))) s /\
-    finished_in (s :: ss') = finished_in (cursor a x e l g o None :: ss).
+    finished_in (s :: ss') = finished_in (cursor a x e l g o None :: ss) /\ exists t, ss' = t :: cursor a x e l g o None :: ss.
 Proof.
   intros G T E. destruct (refusal_method x st) as (m & M & Fx).
   destruct (refused_steps f a x e l g o st m E M) as (H & U). set (s0 := cursor a x e l g o None) in *. set (t := refused_at a x e l g o st m) in *. set (s := refused_said f a x e l g o st m) in *.
   assert (F1 : finished s0 t = []) by (unfold finished, s0, t; cbn [cursor refused_at s_said s_pre pre]; now rewrite skip_all).
   assert (F2 : finished t s = []) by (unfold finished, s, t; cbn [refused_said refused_at s_said s_pre s_log s_done]; rewrite skip_app, idx; reflexivity).
-  exists s,(t :: s0 :: ss),m. split; [|split; [now repeat split|unfold finished_in; rewrite !along_step, F1, F2; now rewrite !app_nil_r]].
+  exists s,(t :: s0 :: ss),m. split; [|split; [now repeat split|split; [unfold finished_in; rewrite !along_step, F1, F2; now rewrite !app_nil_r|now exists t]]].
   eapply (tend_same _ _ _ []); [apply tend_new; [exact T|exact H| |unfold s0, t; cbn [cursor refused_at s_log]; rewrite length_app; cbn; lia|]|exact U| |reflexivity|cbn; now rewrite app_nil_r|now left].
   - constructor.
     + intros b B. unfold s0, t in B. cbn [cursor refused_at s_log] in B. apply app_inv_head in B. injection B as <-. exact Fx.
@@ -425,7 +425,7 @@ Proof.
       split; [exact T2|]. split; [now repeat split|]. split; [rewrite S7; now rewrite app_nil_r|].
       split; [unfold finished_in; rewrite along_step, F2; reflexivity|]. split; [exact F|]. now constructor.
     + destruct J as (g & ss & T & F).
-      destruct (emit_refusal f _ _ _ _ _ _ _ st (all_asked _) T E) as (s & ss' & m & T1 & (S1 & S2 & S3 & S4 & S5 & S6 & S7) & F1).
+      destruct (emit_refusal f _ _ _ _ _ _ _ st (all_asked _) T E) as (s & ss' & m & T1 & (S1 & S2 & S3 & S4 & S5 & S6 & S7) & F1 & _).
       exists s,ss',[Refused st m]. eexists. exists []. split; [exact T1|]. split; [now repeat split|]. split; [exact S7|].
       split; [rewrite app_nil_r; exact F1|]. split; [exact F|]. now constructor.
 Qed.

@@ -11,7 +11,7 @@ _build/ref-http client 127.0.0.1 8081 GET / --count=3
 curl --noproxy '' --proxy http://127.0.0.1:8081 --data-binary 'hello' http://127.0.0.1:8080/chunk
 ```
 
-固定单个回环上游。目标和 Host 不能选择套接字。代理按序处理下游请求，每次新建上游连接。普通 HTTP/1.1 请求可复用下游，1.0 关闭。依照 HFProxy 解析绝对形式目标、处理 Host、移除逐跳字段、添加 Via、控制 Max-Forwards、解码分块并重新定长，丢弃 trailer。检测到自身 Via、CONNECT 或代理凭据时拒绝。CONNECT 只看头部就回 403，不等待它声明的内容。这个缓冲代理不代替上游发 100，对 100-continue 返回最终 417。完整收到的请求才向上游发出。上游响应可以包含中间响应。无效响应或上游连接失败可返回 502。
+固定单个回环上游。目标和 Host 不能选择套接字。代理按序处理下游请求，每次新建上游连接。普通 HTTP/1.1 请求可复用下游，1.0 关闭。依照 HFProxy 解析绝对形式目标、处理 Host、移除逐跳字段、添加 Via、控制 Max-Forwards、解码分块并重新定长，丢弃 trailer。检测到自身 Via、CONNECT 或代理凭据时拒绝。CONNECT 只看头部就回 403，不等待它声明的内容。这个缓冲代理不代替上游发 100，对 100-continue 返回最终 417。完整收到的请求才向上游发出。上游响应可以包含中间响应。无效响应或上游连接失败可返回 502。上游的 206 若把 Content-Range 或 Content-Type 列为逐跳字段，也以 502 代替。
 
 [RefProxy](../theories/RefProxy.v) 的 `proxy_forward` 给出真实下游输入的 Req、HFProxy.FwdReq、严格上游 ReqOctets，以及方法和正文等式。`proxy_back` 证明 Resp、FwdResp、状态和正文保留及严格输出。`proxy_series` 从代理读取和交付动作推出整组 FwdAll 与精确序列化。`proxy_persistent` 约束复用，`proxy_early_ok` 检查提前答复，`proxy_post`、`proxy_echo` 覆盖任意非空上传及任意回显字节。[RefRelay](../theories/RefRelay.v) 把代理写成控制两条连接的状态机。`relay_runs` 证明任意调度下两侧都是 HF 的连接执行，`relayed_origin` 证明每个下游响应来自对应请求的上游响应，或者是代理自己的回答。`proxy_history` 从同一次执行的实际收发内容给出每条请求的上游连接、转发的字节和响应来源，`relay_history` 证明这份历史就是 HF 两侧连接的执行。[RefRelayConform](../theories/RefRelayConform.v) 的 `relay_holds` 把下游的会话与状态序列、每条上游连接的执行与生命期绑定到同一次执行，`joint_holds` 给出代理与任意合规的客户端和多个上游服务器的联合执行。关闭下游连接时，最后一个响应带 Connection: close。上游发来中间响应后中断，代理返回 502。
 

@@ -109,10 +109,15 @@ Qed.
 Inductive outbound_action :=
 | MoreUp | FailedUp
 | Deliver (wire residual:bytes) (again:bool).
+(** A 206 without Content-Range or without the media type of its parts
+    cannot be read. If the upstream lists either name in Connection, it goes
+    with the hop, and what is left is not worth sending on. *)
+Definition lost_part r := (rsp_status r =? 206) &&
+  (mem Origin.s_content_range (conn_options (rsp_fields r)) || mem Origin.s_content_type (conn_options (rsp_fields r))).
 (** A 1xx that says "close" ends the upstream connection (RFC 9112 §9.6),
     so no final response can follow it. *)
 Definition unusable m r := tunnel m (rsp_status r) || unsafe_reuse r ||
-  (interim (rsp_status r) && says_close (rsp_fields r)).
+  (interim (rsp_status r) && says_close (rsp_fields r) || lost_part r).
 Definition proxy_out q last e x :=
   let m := req_method q in
   match client_says RoleProxy e m x with

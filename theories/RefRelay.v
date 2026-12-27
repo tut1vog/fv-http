@@ -720,7 +720,7 @@ Proof.
     assert (Hd : forall wt md, spoke k -> spoke (mkCconn all z ue [b] wt (got ++ [(0,r0)]) v left md)).
     { intros wt md H q' [= <-]. cbn [c_got c_all c_in c_end]. rewrite map_app. eapply HE_next; [apply (H b eq_refl)|exact Cs]. }
     assert (Sp : interim (rsp_status r0) = true -> says_close (rsp_fields r0) = false).
-    { intros I. unfold unusable in Un. rewrite I in Un. rewrite !orb_false_iff in Un. exact (proj2 Un). }
+    { intros I. unfold unusable in Un. rewrite I in Un. rewrite !orb_false_iff in Un. exact (proj1 (proj2 Un)). }
     assert (N101 : rsp_status r0 <> 101).
     { intros I. unfold unusable, tunnel in Un. rewrite I in Un. cbn in Un. rewrite orb_true_r in Un. discriminate. }
     assert (Src : forall k1 s' past', c_sent k1 = [b] -> c_got k1 = got ++ [(0,r0)] ->

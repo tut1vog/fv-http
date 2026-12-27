@@ -10,11 +10,11 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFServerConn HFSeq HFLimits HFExpectConn HFH1Lifetime HFStatus
   RefServer RefRender RefLife RefTimed RefTrace RefOutcome RefConform RefWalk RefOriginRun RefDesk.
-From FvHttp Require HFPipe HFIngressTransaction.
+From FvHttp Require RefEntries HFPipe HFIngressTransaction.
 Import ListNotations.
 Local Abbreviation asked := HFIngressTransaction.message.
 
-Definition dutiful q r := exists d, reply_duties d q r.
+Definition dutiful q r := exists d, reply_duties d q r /\ RefEntries.entry_duties q r.
 Definition answers_with := matched dutiful.
 
 (** What the run of the machine gives ([RefWalk.duties]). *)
@@ -48,7 +48,7 @@ Definition origin_conforms i o over := exists evs e x p xs ws t ps qs s ss rs la
   origin_run i o over evs e x p xs ws t ps qs s ss rs last.
 
 Lemma replies_dutiful f q cl r u k : clocked f -> reply q cl = (r,u,k) -> k <> CTunnel -> dutiful q (message f r).
-Proof. intros (d & ->) A N. exists d. exact (final_duties d _ _ _ _ _ A N). Qed.
+Proof. intros (d & ->) A N. exists d. split; [exact (final_duties d _ _ _ _ _ A N)|exact (RefEntries.entries_met d _ _ _ _ _ A N)]. Qed.
 
 (** The state between two outputs. *)
 Lemma resting evs e x p : Run clocked evs e x p -> exists xs ws t ps qs s ss,

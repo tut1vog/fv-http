@@ -77,3 +77,18 @@
 | REF-F11 | 带 close 的 CONNECT 返回 2xx 后仍进入隧道，既有测试由客户端先结束写端，掩盖了问题 | 以 403 拒绝并关闭（`RefPolicy.accepted_lasting`）。`RefClosing` 对任意方法证明控制器写完响应即停止，已并入 `RefHFConforms.ref_conforms`。例子 `RefH1Ex.connect_closes`、`RefH1Ex.connect_opens`。`test.py` 的 `server_closes` 不由客户端结束写端，检查服务器自行关闭、缓冲的后续数据不回显，并保留普通 CONNECT 与 Upgrade 的切换 |
 | REF-F12 | `walk_process` 在末尾补了结束事件，不能说实际执行直接满足 `MayProcess` | 处理完成时见 `RefWalk.walk_completed`，未完成或连接先结束时见 `RefWalk.walk_unfinished`，后者同时证明此时不满足 `MayProcess`。程序行为没有为此改动 |
 | REF-F13 | 代理下游的请求中断没有对应到 HF 动作 | 动作映射 `RefIncomplete.down_does`，`RefIncomplete.relay_down_course` 与 `RefIncomplete.relay_down_quits` 给出 `record_end`，已并入 `p1_cut`。例子 `RefH1Ex.proxy_records` |
+
+## REF-X11 起的阶段记录
+
+2026-12-27，HTTP/1.1 剩余适用入口与封闭系统。HF 的定义没有改动，没有扩展 HTTP/2 和 HTTP/3。三个问题的回答见 [CONFORMANCE.md](CONFORMANCE.md#剩余入口的归类ref-x11-起)。
+
+| 项 | 证据 |
+| --- | --- |
+| 目标与准入、交换、登记限制 | `RefEntries.admission`、`RefEntries.entries_met`、`RefEntries.switch_entries`，并入 `RefHFConforms.http1_conforms` |
+| 协议切换、Content-Length 建议 | `RefEntries.switch_entries`、`RefEntries.upgrade_invited`、`RefEntries.client_length` |
+| 代理的字段段、尾部与 206 | `RefEntries.request_cleaned`、`RefEntries.response_cleaned`、`RefEntries.trailers_dropped`、`RefEntries.part_described` |
+| 三个程序的封闭系统 | `RefClosed.closed_runs`、`RefClosed.closed_joint`、`RefHFConforms.closed_conforms` |
+| 响应的来源 | `RefClosed.closed_answers`、`RefClosed.closed_answers_get` |
+| 具体执行 | `RefClosedEx.two_gets_served` |
+
+证明过程中发现程序的一处偏差：代理转发 206 时，可能把上游列入 Connection 的 Content-Range 或 Content-Type 一并删去，留下无法解释的部分响应。现在以 502 代替，例子为 `RefH1Ex.part_needs_range`，回环测试见 `test_mux.py`。

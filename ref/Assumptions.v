@@ -52,7 +52,7 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
@@ -108,6 +108,22 @@ Print Assumptions RefIncomplete.relay_down_cut.
 Print Assumptions RefIncomplete.relay_down_course.
 Print Assumptions RefIncomplete.relay_down_quits.
 Print Assumptions RefH1Ex.one_get.
+Print Assumptions RefH1Ex.part_needs_range.
+Print Assumptions RefEntries.admission.
+Print Assumptions RefEntries.entries_met.
+Print Assumptions RefEntries.switch_entries.
+Print Assumptions RefEntries.client_length.
+Print Assumptions RefEntries.upgrade_invited.
+Print Assumptions RefEntries.request_cleaned.
+Print Assumptions RefEntries.response_cleaned.
+Print Assumptions RefEntries.trailers_dropped.
+Print Assumptions RefEntries.part_described.
+Print Assumptions RefHFConforms.closed_conforms.
+Print Assumptions RefClosed.closed_runs.
+Print Assumptions RefClosed.closed_joint.
+Print Assumptions RefClosed.closed_answers.
+Print Assumptions RefClosed.closed_answers_get.
+Print Assumptions RefClosedEx.two_gets_served.
 Print Assumptions RefProxy.proxy_back.
 Print Assumptions RefH2Conform.mux_conforms.
 Print Assumptions RefH2Conform.mux_reports.

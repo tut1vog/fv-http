@@ -115,6 +115,13 @@ Proof. vm_compute. reflexivity. Qed.
 (** while its orderly end completes it. *)
 Example ended_is_whole : relayed unended EFin = (Release,Listening,(200,false)).
 Proof. vm_compute. reflexivity. Qed.
+(** A partial response whose Connection names the field that says which part
+    it is cannot be forwarded: without that field nobody could tell. The
+    proxy puts 502 in its place; without such an option it relays the part. *)
+Definition part_of (opts : bytes) := B "HTTP/1.1 206 Partial Content" ++ crlf ++ opts ++ B "Content-Type: text/plain" ++ crlf ++ B "Content-Range: bytes 0-1/5" ++ crlf ++ B "Content-Length: 2" ++ crlf ++ crlf ++ B "ab".
+Theorem part_needs_range : map (fun o => relayed (part_of o) EFin) [[];B "Connection: x-other" ++ crlf;B "Connection: content-range" ++ crlf;B "Connection: Content-Type" ++ crlf] =
+  [(Release,Listening,(206,false));(Release,Listening,(206,false));(Release,Finishing,(502,true));(Release,Finishing,(502,true))].
+Proof. vm_compute. reflexivity. Qed.
 (** The servers take no request out of one that breaks off. *)
 Definition cut_post := B "POST / HTTP/1.1" ++ crlf ++ B "Host: a" ++ crlf ++ B "Content-Length: 5" ++ crlf ++ crlf ++ B "ab".
 Example servers_refuse : (match server ELost cut_post with Send None r _ Stop => rsp_status r | _ => 0 end) = 400 /\
