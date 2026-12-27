@@ -233,7 +233,8 @@ F-026 见证中的转发记录来自人工的历史表示，保持定义层面�
 | R-III-4 | 代理记录与完整性声明的真实性需要 IV 证明（第 3 节），本轮的见证都是构造的 |
 | R-III-5 | 只有一个代理与一条上游连接；H2/H3 只通过 `fwdok` 表示 |
 | R-III-6 | 工作集合的解释除六项严格对应外都在定义层面，PH-54 没有具体见证 |
-| R-III-7 | 六项严格对应到统一裁决 `Viol3` 还缺观察良构的表示义务（写方区间、读取与响应的 `Seq`，两跳的 `WF3`，第 6 节） |
+| R-III-9 | 六项严格对应到统一裁决 `Viol3` 还缺观察良构的表示义务（写方区间、读取与响应的 `Seq`，两跳的 `WF3`，第 6 节） |
+| R-III-7 | 连接级 408 与在途请求的竞态（`HFMultiEx.idle_crosses`）被判为违反，是候选对合法通信的误判（用户 2026-12-27 裁决登记）；修正见 SD-II-R 第四轮 `RResolve` |
 | R-III-8 | 端到端保证只到位置对应；客户端响应内容来自上游响应实例依赖 `fr` 的真实性（第 2 节） |
 
 ## 10. #755 评审整改（F164、F165、F167、F168）
@@ -242,7 +243,7 @@ F-026 见证中的转发记录来自人工的历史表示，保持定义层面�
 | --- | --- | --- |
 | F164 | `Cons3` 的“只沿转发关系回传”改为以 `fqc = true` 为前提；`relay_unforwarded` 加上同一前提。转发记录缺失、回传记录完整时判为 Gap（`RHop3Ex.t_unfwd`），声明完整时是 Ill（`RHop3Ex.t_unfwd_claimed`），完整记录中的错配仍是 Viol（`RHop3Ex.t_swap`、`RHop3Ex.t_partial`） | 第 1 节 |
 | F165 | `RHop3.e2e3_proc`：上游写方已知时 `Proc` 无条件成立；报告区分 Rocq 推出的事实与可信观察，端到端保证收紧为位置对应（R-III-8） | 第 2 节 |
-| F167 | 分开 `¬HCCI` 与 `Viol3`：`RHop3.single_start_inside_viol`、`RHop3.single_two_in_one_viol`、`RHop3.up_not_hcci_viol`、`RHop3.client_not_hcci_viol`；更正 `SpansOK` 的表述，列出表示义务（R-III-7） | 第 6 节 |
+| F167 | 分开 `¬HCCI` 与 `Viol3`：`RHop3.single_start_inside_viol`、`RHop3.single_two_in_one_viol`、`RHop3.up_not_hcci_viol`、`RHop3.client_not_hcci_viol`；更正 `SpansOK` 的表述，列出表示义务（R-III-9） | 第 6 节 |
 | F168 | PH-32、PH-33 恢复为 `StartInside`，PH-07 按 Q-I 登记为 `StartInside`；表达的三种口径分开计数 | 第 6 节 |
 
 F166（代理记录的悬空引用）与 F169（HTTP/1.1 上合法省略 100 的对照）阻塞冻结、不阻塞合入，在 SD-II-R-IV 中完成。
