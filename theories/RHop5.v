@@ -109,6 +109,70 @@ Section Hop5.
   Proof. intros C. exact (proj2 (proj2 (proj2 (proj2 (proj2 (proj2 (proj2 (proj2 (proj2 C))))))))). Qed.
 
   (** ** The fourth round is the case without resolution data *)
+  (** ** R-V-6: a connection-level instance is the resolving one
+
+      On one connection a response span is generated once ([ObsWF]), so
+      a consistent writer never takes a connection-level response for a
+      request ([conn_unrecorded]).  Hence the only connection-level
+      instance a relay may use is the response that resolves the pending
+      request by the exception, and its known status is 408
+      ([conn_inst_resolves]). *)
+  Lemma seq_span_fun (g : list (span * option nat)) s a b : Seq (map fst g) -> In (s, a) g -> In (s, b) g -> a = b.
+  Proof.
+    intros (Ex & Ne) Ia Ib. apply In_nth_error in Ia as (j1 & J1). apply In_nth_error in Ib as (j2 & J2).
+    assert (L1 : j1 < length g) by (apply nth_error_Some; congruence).
+    assert (L2 : j2 < length g) by (apply nth_error_Some; congruence).
+    assert (M : forall j x, nth_error g j = Some x -> nth j (map fst g) (0, 0) = fst x).
+    { intros j x E. rewrite nth_indep with (d' := fst ((0, 0), @None nat)) by (rewrite length_map; apply nth_error_Some; congruence).
+      rewrite map_nth. apply nth_error_nth with (d := ((0, 0), @None nat)) in E. rewrite E. reflexivity. }
+    pose proof (M _ _ J1) as M1. pose proof (M _ _ J2) as M2. cbn in M1, M2.
+    destruct (Nat.lt_trichotomy j1 j2) as [Lt|[->|Gt]].
+    - pose proof (Ex j1 j2 Lt ltac:(rewrite length_map; exact L2)) as X. rewrite M1, M2 in X.
+      pose proof (Ne j1 ltac:(rewrite length_map; exact L1)) as Y. rewrite M1 in Y. lia.
+    - rewrite J1 in J2. injection J2 as E. exact E.
+    - pose proof (Ex j2 j1 Gt ltac:(rewrite length_map; exact L1)) as X. rewrite M1, M2 in X.
+      pose proof (Ne j2 ltac:(rewrite length_map; exact L2)) as Y. rewrite M2 in Y. lia.
+  Qed.
+
+  Lemma in_recs c k s : In (k, s) c -> In s (recs_at c k).
+  Proof. intros I. unfold recs_at. apply in_map_iff. exists (k, s). split; [reflexivity|apply filter_In; split; [exact I|apply Nat.eqb_refl]]. Qed.
+
+  Lemma in_inst g k s : In s (inst_at g k) -> In (s, Some k) g.
+  Proof.
+    unfold inst_at. intros I. apply in_map_iff in I as ((s', a) & E & I). cbn in E. subst s'. apply filter_In in I as (I & F).
+    destruct a as [k'|]; [apply Nat.eqb_eq in F; subst k'; exact I|discriminate F].
+  Qed.
+
+  Lemma prefix_in' (a b : list span) x : Prefix a b -> In x a -> In x b.
+  Proof.
+    unfold Prefix. intros E I. rewrite <- E in I. clear E. remember (length a) as m eqn:Em. clear Em. revert b I. induction m as [|m IH]; intros b I; [destruct I|].
+    destruct b as [|y b]; [destruct I|]. destruct I as [<-|I]; [left; reflexivity|right; exact (IH b I)].
+  Qed.
+
+  Theorem conn_unrecorded ok (o : @iobs V) k s : Seq (map fst (ig o)) -> HCCI ok o -> In (k, s) (ic o) -> ~ In (s, None) (ig o).
+  Proof.
+    intros Sg (H & _ & (_ & W2 & _) & (_ & _ & R3)) I N.
+    assert (Ir : In s (recs_at (ic o) k)) by exact (in_recs _ _ _ I).
+    destruct (W2 k ltac:(intros E; rewrite E in Ir; destruct Ir)) as (_ & P).
+    pose proof (prefix_in' _ _ _ P Ir) as Iq. rewrite <- R3 in Iq. apply in_inst in Iq.
+    pose proof (seq_span_fun _ _ _ _ Sg Iq N) as E. discriminate E.
+  Qed.
+
+  Theorem conn_inst_resolves e : WF5 e -> Cons5 e -> forall k n s, nth_error (uinst (h4 e) k) n = Some s -> In (s, None) (ig (up (h4 e))) ->
+    exists c, Resolves0 (up (h4 e)) (fst (urs e)) c k s /\ StatOK (snd (urs e)) s.
+  Proof.
+    intros ((_ & ((_ & _ & Sg & _) & _) & _) & _) (_ & U & _) k n s Nk Ns.
+    assert (Ic : In (k, s) (ic (up (h4 e)))).
+    { apply nth_error_In in Nk. unfold uinst, recs_at in Nk. apply in_map_iff in Nk as ((k', s') & E & I).
+      apply filter_In in I as (I & F). cbn in E, F. apply Nat.eqb_eq in F. subst. exact I. }
+    destruct U as [X|(c & i & s0 & R & X & S & _)].
+    - exfalso. destruct X as (H & Vh & W & Rr & _). exact (conn_unrecorded ok2 _ k s Sg (ex_intro _ H (conj Vh (conj W Rr))) Ic Ns).
+    - pose proof R as (_ & _ & Ec & _). rewrite Ec in Ic. apply in_app_or in Ic as [Ic|[E|[]]].
+      + exfalso. destruct X as (H & Vh & W & Rr & _).
+        exact (conn_unrecorded ok2 (strip (up (h4 e)) c) k s Sg (ex_intro _ H (conj Vh (conj W Rr))) Ic Ns).
+      + injection E as <- <-. exists c. split; [exact R|exact S].
+  Qed.
+
   Definition lift (x : @hop4 V) : hop5 := Hop5 x [] (false, []).
 
   Definition NoConn (x : @hop4 V) : Prop :=

@@ -41,7 +41,9 @@
   "RHist5.ph01_viol5",
   "RResolve.FinalOK",
   "RResolve.FinalKnown",
-  "RHop5.complete_final"
+  "RHop5.complete_final",
+  "RHop5.conn_unrecorded",
+  "RHop5.conn_inst_resolves"
  ],
  "resolve5": [
   {
@@ -435,7 +437,7 @@
   },
   {
    "id": "R-V-6",
-   "status": "OPEN"
+   "status": "DONE"
   },
   {
    "id": "R-V-7",
