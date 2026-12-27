@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md), IV-IX-A (docs/iv-ix-a.md), IV-X-A (docs/iv-x-a.md): the life of one request in
+# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md), IV-IX-A (docs/iv-ix-a.md), IV-X-A, IV-X-B (docs/iv-x-a.md, docs/iv-x-b.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
@@ -15,9 +15,10 @@
 #   or Profile theory; ConnSafe, NgxTwoSafe, HapSafe and their
 #   witnesses also load the SD 1.0 files that ChainSmuggling is defined in;
 # - HapFwdRec and HapFwdObs, which make the forwarding record and the writes
-#   of HAProxy, load neither SD-II nor nginx nor its bridge; only the adapter
-#   HapFwdC and its examples HapFwdHops load the two-hop observation
-#   (RHccI, RHop2), and nothing else of SD-II.  That is about what a file
+#   of HAProxy, load neither SD-II nor nginx nor its bridge, and so HapReads,
+#   its reads; only the adapters HapFwdC, ReqProj and HapReqC and the examples
+#   HapFwdHops and HapReqWit load the two-hop observation (RHccI, RHop2), and
+#   HapReqHop3 also RHop3, and nothing else of SD-II.  That is about what a file
 #   names itself.  What the results use through all files is checked after the
 #   build: no constant of nginx's model or bridge or of the two hops in their
 #   statements and proofs, and for the records none of SD-II (IV-F137);
@@ -63,14 +64,15 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")
-                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
+                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v", "NgxReads.v", "HapReads.v", "HapReqC.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
     loaded = {(lib, w) for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split()}
-    if base in ("HapFwdRec.v", "HapFwdObs.v"):      # made from HAProxy's own execution
+    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v"):      # made from HAProxy's own execution
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if re.match(r"(RH|Ngx|IVNgx|HapToNgx|HapNgx)", w) or lib in ("NginxFV", "FvNgxBridge")]
-    if base not in ("HapFwdC.v", "HapFwdHops.v"):
-        bad += [f"{f}: loads {w}" for lib, w in sorted(loaded) if re.match(r"RH", w)]
-    elif {w for _, w in loaded if re.match(r"RH", w)} != {"RHccI", "RHop2"}:
-        bad.append(f"{f}: loads other files of SD-II than RHccI and RHop2")
+    two = {"RHccI", "RHop2"}
+    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapReqHop3.v": two | {"RHop3"}}.get(base, set())
+    have = {w for _, w in loaded if re.match(r"RH", w)}
+    if have != sd2:
+        bad.append(f"{f}: loads {sorted(have)} of SD-II, expected {sorted(sd2)}")
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -94,7 +96,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 859 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 952 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
@@ -106,10 +108,10 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
 uses() {  # uses NAME FORBIDDEN CONSTANT...
   local name=$1 no=$2 c; shift 2
-  { echo "From IVLife Require HapFwdC."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
   # an empty list or another format must not pass
-  grep -q "^HapOrigin\.x_who :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
+  grep -qE "^Hap(Origin\.x_who|Safe\.x_kept) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
   if grep -E "^($no)\.[A-Za-z_0-9'.]+ :" "$tmp/$name.out"; then
     echo "error: $name uses these" >&2; exit 1
   fi
@@ -119,5 +121,8 @@ ngx=$(ls implementations/nginx/model/*.v implementations/nginx/bridge/*.v implem
 sd2=$(ls theories/RH*.v | sed 's!.*/!!; s!\.v$!!' | paste -sd'|')
 uses ForwardingRecord "$ngx|$sd2" HapFwdRec.fwds HapFwdRec.fwds_step HapFwdRec.fwds_source HapFwdRec.fates HapFwdObs.up_w HapFwdObs.up_text HapFwdObs.up_cut
 uses ForwardingClauses "$ngx" HapFwdC.req_fwdc HapFwdC.cut_together
+uses ReadingRecord "$ngx|$sd2" HapReads.hap_ir HapReads.hap_reads HapReads.unread
+uses ServerReads "$sd2" NgxReads.ngx_ir NgxReads.holds_values NgxReads.behind
+uses FirstHop "$ngx" HapReqC.first_hop HapReqC.begun_client
 
 finish_checks
