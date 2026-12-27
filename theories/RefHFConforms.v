@@ -18,7 +18,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3 RefH3Audit RefH3Run RefH3Conform RefH3Abort RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H3Stream2 H2Enc.
-From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk.
+From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy HFInterleave.
 From FvHttp Require Import Bytes Spec Exec Response RSer SpRun Mono HFOctets HFContext HFAuthority.
@@ -36,49 +36,26 @@ Definition judged e x :=
   forall q r w n, server e x = Send (Some q) r w n ->
     ServerActs no_limits Should e x (Some q) [r] w false n /\ (exists z, RefEndpoint.Answered e x q z r n) /\
     HFH1Receive.after_request q (match n with Stop => true | _ => false end) (RefEndpoint.ends n).
-(** The output that ends the connection, or HTTP on it. *)
-Definition last_output d evs e x p w n rs t ps qs :=
-  RefOutcome.ending_with (timestamp d) t e x p ps qs w n /\
-  (n = Last -> exists a, last_ok d e x w a /\ server_lifetime Should (life rs ++ last_events a)) /\
-  ((n = Last \/ exists z, n = Handoff z) ->
-    match server_says reader e x with
-    | SRefuse (Some st) => p = None -> forall m, AnswersFor x m -> RefusalEntry x (Refused st m) ->
-        exists s ss l, RfcRefusalPath origin (s :: ss) /\ s_all s = got evs /\ s_log s = l ++ [Refused st m] /\ only_taken l /\ s_write s = WLast
-    | _ => exists s ss, RfcRefusalPath origin (s :: ss) /\ s_all s = got evs /\ s_out s = put evs ++ w /\ represents e n s end) /\
-  (forall z, n = Handoff z -> p = None /\ exists u q cl r v, x = u ++ z /\ ReqOctets lenient_req u q cl /\
-    RefSwitch.authorized q r /\ w = wire (timestamp d) r v /\ HFSwitch.Switched q [RefRender.message (timestamp d) r]).
-Definition conforms i o := exists evs e x p xs ws t ps qs s ss rs,
-  Run clocked evs e x p /\ server_conforms evs e x p xs ws t ps qs s ss rs /\ judged e x /\
-  ((got evs = i /\ put evs = o) \/
-   exists d w n more sent rest, drive_with (timestamp d) e x p = Output w n /\ last_output d evs e x p w n rs t ps qs /\
-     got evs ++ more = i /\ put evs ++ sent = o /\ whole e x n w ++ more = sent ++ rest /\
-     (more <> [] -> exists z, n = Handoff z)).
+(** A change of protocol: what the request asked for and what was allowed. *)
+Definition changes e x p := forall d w z, drive_with (timestamp d) e x p = Output w (Handoff z) ->
+  p = None /\ exists u q cl r v, x = u ++ z /\ ReqOctets lenient_req u q cl /\
+    RefSwitch.authorized q r /\ w = wire (timestamp d) r v /\ HFSwitch.Switched q [RefRender.message (timestamp d) r].
+(** One run of the program with its session and with HF's server machine
+    ([RefOriginConform.origin_run]); [over]: it has closed. *)
+Definition conforms i o over := exists evs e x p xs ws t ps qs s ss rs last,
+  RefOriginConform.origin_run i o over evs e x p xs ws t ps qs s ss rs last /\ judged e x /\ changes e x p.
 Lemma judges e x : judged e x.
 Proof.
   split; [|intros; now apply RefEndpoint.serve_checked].
   pose proof (RefIngress.verdict_decided no_limits Should e x) as V. pose proof (RefIngress.read_checked_lines (fun _ => False) no_limits Should e x) as L.
   destruct (server_says reader e x) as [q z c|a| |]; try exact V. intros K. split; [exact (V K)|exact (L _ _ _ eq_refl K)].
 Qed.
-Lemma last_right d evs e x p w n xs ws t ps qs s ss rs : Run clocked evs e x p -> server_conforms evs e x p xs ws t ps qs s ss rs ->
-  drive_with (timestamp d) e x p = Output w n -> last_output d evs e x p w n rs t ps qs.
+Theorem holds t k : attends t k -> conforms (in_of t) (out_of t) (RefOriginConform.over_now k).
 Proof.
-  intros R C D. pose proof (RefOutcome.next_action _ _ _ _ _ _ _ _ _ (tr_pending _ _ _ _ _ _ _ _ _ (sc_session _ _ _ _ _ _ _ _ _ _ _ _ C)) D) as N.
-  split; [exact N|]. split; [|split].
-  - intros ->. exact (proj2 (server_last _ _ _ _ _ _ _ _ _ _ _ _ _ _ R C D)).
-  - intros E. destruct (server_says reader e x) as [q z c|[st|]| |] eqn:S; try (eapply last_path; eauto; congruence).
-    intros -> m A F. destruct (refused_path (timestamp d) _ _ _ _ _ _ (run_running _ _ _ _ _ R) S A F) as (s' & ss' & l & P1 & P2 & P3 & P4 & _ & P6). eauto 10.
-  - intros z ->. destruct (RefSwitch.drive_switch _ _ _ _ _ _ D) as (P & u & q & cl & r & v & X & Q & _ & A & W & S & _).
-    split; [exact P|]. exists u,q,cl,r,v. auto.
-Qed.
-Theorem holds t k : attends t k -> conforms (in_of t) (out_of t).
-Proof.
-  intros A. destruct (desk_attended _ _ A) as [evs e x p R G P|evs e x p d w n sent rest R D G W P|evs e x p d w z more sent rest [R D] G M P];
-    destruct (server_running _ _ _ _ R) as (xs & ws & t' & ps & qs & s & ss & rs & C);
-    exists evs,e,x,p,xs,ws,t',ps,qs,s,ss,rs; (split; [exact R|]); (split; [exact C|]); (split; [apply judges|]).
-  - left. auto.
-  - right. exists d,w,n,[],sent,rest. split; [exact D|]. split; [eapply last_right; eauto|]. rewrite !app_nil_r. repeat split; auto. congruence.
-  - right. exists d,w,(Handoff z),more,((w ++ RefServer.opening e x ++ z) ++ sent),rest. split; [exact D|]. split; [eapply last_right; eauto|].
-    split; [exact G|]. split; [exact P|]. split; [cbn [whole]; now rewrite M, <- !app_assoc|eauto].
+  intros A. destruct (RefOriginConform.origin_holds _ _ A) as (evs & e & x & p & xs & ws & t' & ps & qs & s & ss & rs & last & C).
+  exists evs,e,x,p,xs,ws,t',ps,qs,s,ss,rs,last. split; [exact C|]. split; [apply judges|].
+  intros d w z D. destruct (RefSwitch.drive_switch _ _ _ _ _ _ D) as (P & u & q & cl & r & v & X & Q & _ & A' & W & S & _).
+  split; [exact P|]. exists u,q,cl,r,v. auto.
 Qed.
 End Origin1.
 
@@ -254,7 +231,7 @@ Definition asks_o e :=
   | _ => True end.
 Definition ProvedConformance e :=
   match e with
-  | Server1 t _ => Origin1.conforms (RefDesk.in_of t) (RefDesk.out_of t)
+  | Server1 t k => Origin1.conforms (RefDesk.in_of t) (RefDesk.out_of t) (RefOriginConform.over_now k)
   | Client1 m t h b chunk expect up count serial u => may_ask /\ asks_o e /\
       exists u0, RefUser.user_session m t h b chunk expect up count serial = Some u0 /\ User1.conforms m t h b chunk expect up count u0 u
   | Proxy1 t r => Relay1.conforms t r

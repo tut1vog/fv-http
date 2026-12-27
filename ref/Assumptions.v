@@ -52,17 +52,24 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefProxy RefRelay RefUser RefUserLife RefUserSend RefUserText.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefOriginConform RefOriginRun RefProxy RefRelay RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
 Print Assumptions RefHFConforms.ref_supported.
 Print Assumptions RefHFConforms.asked_right.
 Print Assumptions RefHFConforms.aborted_order.
-Print Assumptions RefConform.server_running.
-Print Assumptions RefConform.server_last.
-Print Assumptions RefConform.last_path.
-Print Assumptions RefConform.refused_path.
+Print Assumptions RefWalk.walk_refusals.
+Print Assumptions RefWalk.walk_expects.
+Print Assumptions RefWalk.walk_life.
+Print Assumptions RefWalk.walk_closed.
+Print Assumptions RefWalk.walk_serial.
+Print Assumptions RefWalk.walk_process.
+Print Assumptions RefWalk.walk_begun.
+Print Assumptions RefMethod.refusal_method.
+Print Assumptions RefOriginRun.run_walking.
+Print Assumptions RefOriginRun.next_walking.
+Print Assumptions RefOriginConform.origin_holds.
 Print Assumptions RefConform.final_duties.
 Print Assumptions RefDuty.final_exchange.
 Print Assumptions RefDesk.desk_runs.
