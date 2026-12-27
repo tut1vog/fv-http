@@ -620,6 +620,8 @@
 | `theories/RHop4Ex.v` | `RHop4` 的见证：100 的回传与合法省略（`t_relay_100`、`t_own_100`）、合并与错归（`t_merge`、`t_next`）、非法省略（`t_omit_not_own`、`t_omit_final`）、执行前缀（`t_pending`）、来源缺失（`t_src_missing`、`t_partial_relay`）、不完整记录中的冲突（`t_merge_partial`、`t_next_partial`）、悬空引用（`t_dangle_conn`、`t_dangle_req`、`t_dangle_fo`、`t_fo_fq`）、解释粒度（`t_coarse`）、PH-13 与 PH-54（`ph13_c`、`ph54_c`）、正常代理行为（`t_local4`、`t_shared4`、`t_retry4`） |
 | `theories/RResolve.v` | 连接级 408 终止在途请求（R-III-7）：`Resolves0`、`HCCIR`、四种裁决（`rverdicts_disjoint`）、没有连接级响应时裁决不变（`hccir_no_conn`）、回归对照（`idle_safe`、`v_lax`、`v_200`、`g_status`、`i_status`、`v_not_ended`、`n_pipe`、`v_pipe`、`v_span`、`v_read`） |
 | `theories/RCore5.v` | SD-II-R 第五轮（进行中）：核心观察中的目标身份 `tview`（SD-II-N 的类别与 `HFOrigin.ident_of` 身份）、`cview5`、`cok5`；scheme 与查询分开目标（`scheme_kept`、`query_kept`），两种请求形式同一目标（`forms_agree`） |
+| `theories/RHop5.v` | SD-II-R 第五轮（进行中）：408 例外并入两跳候选，`hop5`、逐跳 `HCCIxR`、回传来源 `Proc` 或连接级实例（`relay_source`、`ConnInst`）、四种裁决、第四轮是特例（`lift_verdicts`） |
+| `theories/RHop5Ex.v` | `RHop5` 的见证：上游空闲 408 终止代理的在途请求（`t_up408`）、普通响应仍要求 `Proc`（`v_up_plain`）、第四轮裁决的保持（`lift_relay_100`、`lift_merge`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
