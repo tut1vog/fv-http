@@ -28,8 +28,8 @@ Check (@RefHFConforms.ref_conforms :
     RefHFConforms.EnvOK W ch o e -> RefHFConforms.ProvedConformance W ch o e).
 Check (RefHFConforms.ref_aborts :
   forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e).
-Check (fun e R S => proj1 (RefHFConforms.ref_lives e R S) :
-  RefHFConforms.RefExec e -> RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
+Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
+  proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""
 
 spec = importlib.util.spec_from_file_location("hf_entries", ROOT / "scripts/hf-entries.py")
 entries = importlib.util.module_from_spec(spec)
