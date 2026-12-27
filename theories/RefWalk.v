@@ -26,8 +26,8 @@
     - [walk_begun]: the requests of all these are those of the log;
     - [walk_gives]: all of this together ([duties]). *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Spec Response HFContext HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFLimits HFExpect HFExpectConn.
-From FvHttp Require HFH1Lifetime HFPipe.
+From FvHttp Require Import Bytes Grammar Spec Response HFContext HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFLimits HFExpect HFExpectConn.
+From FvHttp Require H1Ser HFH1Lifetime HFPipe.
 Import ListNotations.
 
 (** ** What a step does *)
@@ -70,6 +70,9 @@ Lemma along_step {A} (f : sconn -> sconn -> list A) s' s t : along f (s' :: s ::
 Proof. reflexivity. Qed.
 
 (** ** The care taken at each step *)
+(** A response that ends with its header section, by a Content-Length of
+    zero, and so reads the same whether or not it answers a HEAD. *)
+Definition brief r := field_values s_transfer_encoding (rsp_fields r) = [] /\ field_values s_content_length (rsp_fields r) = [H1Ser.dec 0].
 Definition all_taken l := Forall (fun a => exists q, a = Took q) l.
 Record careful (c : scfg) (dec : dec_t) (s s' : sconn) : Prop := {
   ca_refusal : RefusalStep c s s';
@@ -78,7 +81,11 @@ Record careful (c : scfg) (dec : dec_t) (s s' : sconn) : Prop := {
       "close" where the request does *)
   ca_last : forall q r, In (q,r) (finished s s') -> s_write s' <> WOpen \/ says_close (rsp_fields r) = false /\ says_close (req_fields q) = false;
   ca_says : forall q r, In (q,r) (finished s s') -> says_close (req_fields q) = true -> says_close (rsp_fields r) = true;
-  ca_turn : begun s s' <> [] -> s_done s = length (s_log s) /\ s_pre s = [] /\ all_taken (s_log s) }.
+  ca_turn : begun s s' <> [] -> s_done s = length (s_log s) /\ s_pre s = [] /\ all_taken (s_log s);
+  (** a message that is refused gets one response, and a brief one *)
+  ca_brief : forall st m g, nth_error (s_log s) (s_done s) = Some (Refused st m) -> s_said s' = s_said s ++ [g] -> exists r, g = [r] /\ brief r }.
+Lemma unsaid s s' : s_said s' = s_said s -> forall st m g, nth_error (s_log s) (s_done s) = Some (Refused st m) -> s_said s' = s_said s ++ [g] -> exists r, g = [r] /\ brief r.
+Proof. intros E st m g _ S. rewrite E in S. apply (f_equal (@length _)) in S. rewrite length_app in S. cbn in S. lia. Qed.
 Inductive Walk (c : scfg) (dec : dec_t) : list sconn -> Prop :=
 | WK_one : Walk c dec [sfresh]
 | WK_step s ss s' : Walk c dec (s :: ss) -> SStep c s s' -> careful c dec s s' -> ExpectStep c BySent (s :: ss) s' ->
@@ -109,6 +116,7 @@ Proof.
   - rewrite F. intros q r [].
   - rewrite F. intros q r [].
   - congruence.
+  - now apply unsaid.
 Qed.
 Lemma begun_same s s' : s_log s' = s_log s -> s_mode s' = s_mode s \/ s_mode s' = Halted -> begun s s' = [].
 Proof. intros L M. unfold begun, fresh_entry. rewrite L, skip_all. destruct M as [->| ->]; now destruct (s_mode s). Qed.

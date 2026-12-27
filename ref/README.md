@@ -80,7 +80,8 @@ REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个�
 | [RefRelayJoint](../theories/RefRelayJoint.v) | `joint_runs`：代理与任意合规的客户端和多个上游服务器交错运行，对每条上游连接都是一次 `HFInterleave.run`。 |
 | [RefIncomplete](../theories/RefIncomplete.v) | 中断的消息在三个角色中的记录与关闭。 |
 | [RefEntries](../theories/RefEntries.v) | 其余九个适用于 HTTP/1.1 的 HF 入口：目标与准入、交换与登记限制、协议切换、Content-Length 建议、代理对字段段、尾部和 206 的处理。其中尾部入口 `relay_response` 在代理单独运行时[带有条件](CONFORMANCE.md#8-条件成立的入口)。 |
-| [RefSeat](../theories/RefSeat.v)、[RefClosed](../theories/RefClosed.v)、[RefClosedEx](../theories/RefClosedEx.v) | 用户、代理和各上游源站三个程序的封闭系统，每次执行都是 HF 的一次联合执行（`closed_joint`），用户收到的响应有确定的来源（`closed_answers`，对 HEAD 有前提，见 [REF-R1](CONFORMANCE.md#9-开放的命题)），转发的响应满足 `relay_response`（`closed_trailers`），以及一次具体的执行。 |
+| [RefRefusals](../theories/RefRefusals.v) | 方法未读出就拒绝的响应按任何方法读都相同，因此响应的归属不需要 HF 关于 HEAD 的一致性条件（`brief_responses`）。 |
+| [RefSeat](../theories/RefSeat.v)、[RefClosed](../theories/RefClosed.v)、[RefClosedEx](../theories/RefClosedEx.v) | 用户、代理和各上游源站三个程序的封闭系统，每次执行都是 HF 的一次联合执行（`closed_joint`），用户收到的响应有确定的来源（`closed_answers`，没有前提），转发的响应满足 `relay_response`（`closed_trailers`），以及一次具体的执行。 |
 | [RefH1Ex](../theories/RefH1Ex.v) | 客户端、代理和源站的一次具体联合执行，中断的例子，以及生命期不接受的次序。 |
 
 ## 与 HF 最终入口的对应

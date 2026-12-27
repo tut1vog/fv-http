@@ -2,7 +2,7 @@
 
 本文件说明参考程序的执行满足 HF 的哪些最终入口，以及哪些适用的入口还没有证明。依据是[角色入口清单](../docs/hf-role-entry.md)，清单中的每个名字在下文各有一个判定。`scripts/check-ref.sh` 检查清单没有漏项，检查[第 7 节](#7-适用而尚未证明的义务)与各表的判定一致，并把下文引用的 REF 定理交给 Rocq 核对。证明之外的部分见[可信边界](TRUST.md)。
 
-**结论的强度。** 总定理证明的是 HF 适用义务的一个子集，由 `ProvedConformance` 写出。完整的 HF 适用义务尚未证明，缺少的部分全部列在第 7 节，只在条件下成立的入口列在[第 8 节](#8-条件成立的入口)，仍然开放的命题列在[第 9 节](#9-开放的命题)。HTTP/3 与一般实现的互操作只做过一次实验，没有结论。
+**结论的强度。** 总定理证明的是 HF 适用义务的一个子集，由 `ProvedConformance` 写出。完整的 HF 适用义务尚未证明，缺少的部分全部列在第 7 节，只在条件下成立的入口列在[第 8 节](#8-条件成立的入口)，HTTP/1.1 阶段的最终结论见[第 9 节](#9-http11-阶段的最终结论)。HTTP/3 与一般实现的互操作只做过一次实验，没有结论。
 
 ## 总定理
 
@@ -72,8 +72,7 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 | `RefClosed.closed_runs`、`RefHFConforms.closed_conforms` | 每个程序在系统中的历史就是它单独的一次执行，因此三个角色的 `ProvedConformance` 全部成立 |
 | `RefClosed.closed_joint` | 系统的每次执行是 HF 机器的一次联合执行：用户与代理下游满足 `HFExpectConn.EJPath`，每条上游连接与下游构成一次 `HFInterleave.run`，每个源站的状态序列与它的实际收发相同。对端满足 HF 机器这一前提由另外两个程序自己兑现 |
 | `RefClosed.closed_trailers` | 代理在系统中转发的每个响应都满足 `HFTrailerRelay.relay_response`，不需要字段行的前提。前提由源站自己写出的字段行兑现：没有名称占两行，也没有 Via（`RefClosed.upstream_lone`） |
-| `RefClosed.closed_answers` | 用户收到的每个响应都有确定的来源，内容见下文 |
-| `RefClosed.closed_answers_get` | 用户没有发送 HEAD 时，上一条不需要任何前提 |
+| `RefClosed.closed_answers` | 用户收到的每个响应都有确定的来源，内容见下文。没有前提，HEAD 请求在途中断开时也成立 |
 | `RefClosedEx.two_gets_served` | 一次具体的执行：两个 GET 经代理得到两个 200，三个程序都停止 |
 | `RefClosedEx.head_cut_short` | 一次具体的执行：HEAD 在到达源站的途中断开，源站只读到一个字节便以 400 拒绝，用户收到这个 400 |
 
@@ -89,7 +88,7 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 边界如下：
 
 - 这是安全性质。停止状态可以到达，不意味着任意调度下都必然停止。没有任何规则要求程序必须前进，`two_gets_served` 只说明存在这样的调度。
-- `closed_answers` 有一个前提：没有 HEAD 请求在方法读出之前就被拒绝。它登记为 [REF-R1](#9-开放的命题)，用户不发送 HEAD 时不需要。
+- `closed_answers` 曾经要求没有 HEAD 请求在方法读出之前就被拒绝，登记为 REF-R1。这个前提已经消除，见[第 9 节](#ref-r1-的结论)。
 - 系统是一个用户经过一个代理。提取器、OCaml 和套接字仍在[可信边界](TRUST.md)中，系统中的传输是有序、可中断的字节流。
 
 除 `ref_lives` 外，结论说的是安全性质，即做过的事都合规。它们不保证任意对端下都能完成交换。各输入族内的进展另有定理，见 [README](README.md)。
@@ -265,15 +264,35 @@ REF 不提供网关角色。本节入口全部不适用：`HFRole.GwReq`、`HFRo
 **责任归属。** 评审列出三种可能，结论分两层：
 
 - 封闭系统内是第一种，由 REF 保证。源站写出的响应没有重复的名称，也没有 Via，因此代理转发的每个响应都满足这个入口，前提已消除（`RefClosed.closed_trailers`）。
-- 面对任意上游时是第三种，HF 的这个入口对转发者要求过强。[RFC 9110 §5.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.3) 禁止发送者“生成”名称重复的字段行。[§2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.2) 说明，规范使用“generate”时，要求只针对创建这个协议元素的实现，不针对向下游转发已收到元素的实现。代理没有生成那两行 ETag，违反要求的是上游。程序因此没有改动。HF 的转发定义 `FwdResp`（见第 4 节各表）没有这项要求，代理对它无条件成立。HF 保持闭合，这处过强的要求只在这里记录。
+- 面对任意上游时是第三种，HF 的这个入口对转发者要求过强。[RFC 9110 §5.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.3) 禁止发送者“生成”名称重复的字段行。[§2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-2.2) 说明，规范使用“generate”时，要求只针对创建这个协议元素的实现，不针对向下游转发已收到元素的实现。代理没有生成那两行 ETag，违反要求的是上游。程序因此没有改动。HF 的转发定义 `FwdResp`（见第 4 节各表）没有这项要求，代理对它无条件成立。
+
+**登记为 HF 的局部规约修正事项（REF-C1）。** 现有的强谓词 `HFTrailerRelay.relay_response` 保留不变，它对自己生成字段行的发送者仍然合适。将来若重新整理 HF，可以补充一个区分生成与转发的入口：代理自己生成、追加或改写的行必须满足 `LinesOk`，原样转发的行只要求保持内容和次序。这项裁定只针对原样转发，不免除代理对自己写出的字段的义务，也不排除个别字段另有的错误处理要求。HF 本身保持闭合，不为此重新启动。
 
 所以这个入口不计入无条件的完整覆盖。
 
-## 9. 开放的命题
+## 9. HTTP/1.1 阶段的最终结论
 
-**REF-R1：HEAD 前提是否必要。** 准确的命题是 `RefClosed.answers_without_premise`：在封闭系统的任意执行中，不加前提，用户收到的每个响应都满足 `RefClosed.answered_by`。它只有陈述，没有证明，也没有反例。
+HTTP/1.1 阶段到此冻结。此后只有新的反例或规范更正才会改动它。
 
-- 受影响的定理只有 `RefClosed.closed_answers`。它要求 `RefClosed.heads_known` 对下游连接和每条上游连接成立：被拒绝的若是 HEAD 请求，HF 状态序列为这次拒绝记录的方法也是 HEAD。用户不发送 HEAD 时前提自动成立（`RefClosed.closed_answers_get`）。
-- `closed_runs`、`closed_joint`、`closed_trailers` 和 `RefHFConforms.closed_conforms` 都不依赖它。
-- 前提本身不能推出。`RefClosedEx.head_cut_short` 中源站只读到 `H` 就失去连接，以 400 拒绝。`RefClosedEx.head_unread` 证明此时 HF 记录的方法一定不是 HEAD。这个情形可以到达，因此开放的是结论在没有前提时是否仍然成立。
-- 在这次执行中没有看到危害：REF 对无法读出的请求写出的拒绝没有正文，用户仍收到同一个 400。前提来自 HF 的一般定理，它也适用于拒绝时附带正文的服务器。
+| 目标 | 状态 | 依据 |
+| --- | --- | --- |
+| 源站、客户端、代理各自的执行符合性 | 已证 | `RefHFConforms.http1_conforms`，客户端要求连接通向目标 |
+| 新增入口与整个执行历史绑定 | 已证 | `RefRelayConform.all_decided`、`RefOriginConform.origin_holds` |
+| 三个程序的封闭系统，任意调度下的 HF 联合执行 | 已证 | `RefClosed.closed_joint`、`RefHFConforms.closed_conforms` |
+| 封闭系统中响应的来源 | 已证，无前提 | `RefClosed.closed_answers` |
+| 封闭系统中的 `relay_response` | 已证，无前提 | `RefClosed.closed_trailers` |
+| 任意外部上游时的 `relay_response` | 条件成立 | 第 8 节，HF 修正事项 REF-C1 |
+| 任意调度下的进展 | 未证明 | 只证明了安全性质，进展定理只覆盖给定的输入族 |
+| 提取器、OCaml、操作系统 | 不在证明之内 | [可信边界](TRUST.md) |
+
+HTTP/1.1 阶段没有遗留的开放命题。
+
+### REF-R1 的结论
+
+问题是：HEAD 请求在方法读出之前就被拒绝时，用户收到的响应是否仍有正确的来源。答案是肯定的，命题 `RefClosed.answers_without_premise` 由 `RefClosed.always_answered` 证明。
+
+- **为什么原先需要前提。** HF 的归属定理 `conn_responses` 要求每次拒绝所记录的方法与客户端发送的方法在是否 HEAD 上一致（`Framings`）。它适用于任意服务器，包括拒绝时附带正文的服务器，那时 HEAD 的响应边界确实可能读错。
+- **前提不能推出。** `RefClosedEx.head_cut_short` 中源站只读到 `H` 就失去连接。`RefClosedEx.head_unread` 证明此时记录的方法一定不是 HEAD。
+- **为什么不需要它。** 两个 REF 服务端，即源站和代理下游，对无法读出的消息都只写一个响应，它的 Content-Length 为 0，没有 Transfer-Encoding（`RefWalk.brief`、`RefRefusals.walk_plainly`）。这样的响应按任何方法读，八位组与内容都相同（`RefRefusals.brief_wrote_for`）。
+- **一般的定理。** `RefRefusals.brief_responses`：任意客户端与任意服务器的持久连接上，只要每次拒绝都是这样的响应，并且服务器没有因空闲而写 408，客户端读到的每个响应就是服务器为同号请求写出的。它不提记录的方法，也不限于 REF 的程序。HF 没有改动。
+- **方法已读出的拒绝。** 代理以 403、417 等拒绝已读出头部的请求时，响应按该请求自己的方法分帧，不需要上述性质。

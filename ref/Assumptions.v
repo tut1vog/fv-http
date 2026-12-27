@@ -52,7 +52,7 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
@@ -122,7 +122,6 @@ Print Assumptions RefHFConforms.closed_conforms.
 Print Assumptions RefClosed.closed_runs.
 Print Assumptions RefClosed.closed_joint.
 Print Assumptions RefClosed.closed_answers.
-Print Assumptions RefClosed.closed_answers_get.
 Print Assumptions RefClosedEx.two_gets_served.
 Print Assumptions RefProxy.proxy_back.
 Print Assumptions RefH2Conform.mux_conforms.
@@ -164,3 +163,8 @@ Print Assumptions RefClosed.upstream_lone.
 Print Assumptions RefH1Ex.repeated_etag_forwarded.
 Print Assumptions RefClosedEx.head_cut_short.
 Print Assumptions RefClosedEx.head_unread.
+Print Assumptions RefRefusals.brief_wrote_for.
+Print Assumptions RefRefusals.brief_minv.
+Print Assumptions RefRefusals.brief_responses.
+Print Assumptions RefRefusals.walk_plainly.
+Print Assumptions RefClosed.always_answered.

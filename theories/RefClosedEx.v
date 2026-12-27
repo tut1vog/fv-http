@@ -94,12 +94,11 @@ Proof. split; [vm_compute; reflexivity|]. split; [apply rounds_closed; construct
     The server has read one octet when it loses the connection, and refuses
     what it has: the method was not there. Such an execution is reachable
     ([head_cut_short]), and then HF's machine frames the refusal for some
-    method other than HEAD ([head_unread]). So [heads_known], the premise of
-    [closed_answers], does not hold in every execution and cannot be
-    proved. What it excludes does no harm here: the refusal has no content,
+    method other than HEAD ([head_unread]). So HF's condition that the
+    two agree ([HFMulti.Framings]) does not hold in every execution. It is
+    not needed: the refusal has no content and reads the same for a HEAD,
     the proxy passes it on, and the user has it as the answer to its
-    request. Whether the conclusion always holds without the premise is
-    open ([RefClosed.answers_without_premise]). *)
+    request, as [RefClosed.closed_answers] says of every execution. *)
 Inductive bid := Decide | Take (n : nat) | Lose | Give.
 Definition desk_bid b y := let '(Sys u g t r ds) := y in
   match ds, nth_error (d_ups (ledger t)) 0 with
