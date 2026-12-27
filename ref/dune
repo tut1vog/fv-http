@@ -1,0 +1,16 @@
+(rocq.extraction
+ (prelude ExtractRef)
+ (extracted_modules Ref_match Ref_http)
+ (theories FvHttp Stdlib))
+
+(library
+ (name ref_http)
+ (modules ref_http ref_match ref_nat)
+ (libraries zarith)
+ (flags (:standard -w -a)))
+
+(executable
+ (name main)
+ (modules main)
+ (modes byte_complete)
+ (libraries ref_http unix zarith))

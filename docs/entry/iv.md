@@ -130,6 +130,21 @@
 <!-- entry results-proved 1462 -->
 - IV631–IV660（IV-X-C3）：宣布关闭的响应是它所在连接上的最后一个，nginx（`NgxClose.ngx_last`）与 HAProxy（`HapClose.hap_last`）各有一个定理。两者由同一个程序状态推出：它既决定响应头写什么，也决定连接能否复用，步骤不读取先前的响应。HCC v1 的判定因此不再以 IV-O404 为前提（`HccClose.closed_observed`），结束标志改由控制记录给出（`HccClose.end_ctl`）。新增两条由源码阅读得到的状态前提 IV-O406、IV-O407；每条规则单独去掉都有反例
 
+<!-- entry results-proved 1463 -->
+- IV661–IV690（IV-X-D1）：HCC v1 的主定理不再以请求编号与流的对应（IV-O390）、流与响应通道的身份（IV-O393）、nginx 两套模型的编号对应（IV-O401b）为前提（`HccJoint.joint_observed`）。nginx 的请求解析与响应控制是同一次执行的两个投影（`NgxJoint.control`、`NgxJoint.two_exec`）；HAProxy 的每次指针执行都能补上流与请求的编号（`HapPtr.simulated_log`）。取代三条编号对应的是关于当前对象与当前指针的步骤前提 IV-O408 至 IV-O410，依据是源码阅读。补上 HEAD 与 POST 的双向见证（`HccJointWit.head_both`）
+
+<!-- entry results-proved 1464 -->
+- IV691–IV720（IV-X-D2）：HCC v1 的两个未完成读取 `ip` 由 HAProxy 与 nginx 自己的解析状态算出，已到达但没有读取的字节不计入（`HapPartial.hap_ip`、`NgxPartial.ngx_ip`）。区间非空、在写方的下一条消息之内都是定理（`HccPartial.client_reading`、`HccPartial.server_reading`），因此主定理不再以 IV-O391、IV-O392 为前提（`HccPartial.partial_verdict`）。同一次执行的不同编号给出相同的判定（`HccPartial.numbers_free`）。新增前提 IV-O411：HAProxy 仍在等待的头部解析没有越过第一个空行，对标签机已证明（`MachStop.mach_stops`）
+
+<!-- entry results-proved 1465 -->
+- IV721–IV740（IV-X-D3-A）：同一个请求可以有多个响应事件，已经发生的最终响应归属仍然唯一。nginx 生成的 `100 Continue` 由 HAProxy 回传给同一个请求（`HccInterim.relayed_for`），事务不提前结束（`HapInterim.stays`），客户端在最终响应之后才进入下一个请求（`HccInterim.client_events`）。两个程序的事件只由连接上的字节对应，前提不比较编号（`HccInterim.matched`）。含 100 的观察由冻结的 HCC v1 直接判定（`HccInterim.interim_observed`）。代理自己的回答与回传的响应属于同一请求时，HCC v1 没有记录方式（`HccExpand.mixed_hcc`）。新增源码阅读前提 IV-O412、IV-O413
+
+<!-- entry results-proved 1466 -->
+- IV741–IV770（IV-X-D3-B1）：HAProxy 在请求到齐之前就转发定长请求的头部与已取得的正文。写出的正文是已取得正文的前缀，属于当前请求，次序不变，这由模型步骤推出，不是前提（`HapFeedOut.body_prefix`、`HapFeedSrc.feed_source`）。请求到齐后，终态对应 IV-X-D3-A 的一个执行，沿用 HCC v1 的判定（`HapFeed.projection`、`HccFeed.feed_observed`）。见证中的客户端在 HAProxy 的输出含有上游的 100 之后才发送正文（`HccFeedWit.waits_run`）
+
+<!-- entry results-proved 1467 -->
+- IV771–IV800（IV-X-D3-B1-R）：定长请求的正文在头部之后才到达 nginx 时，读完它之后仍可在同一条连接上处理下一个请求，下一个请求恰好从上一个请求的结尾开始。正文读取、消费与剩余字节的关系由程序步骤推出，不是前提（`NgxLate.reader_exact`、`NgxLateNext.exchange`、`NgxLateNext.exchange_text`），已取得的字节序列相同时，分段方式不改变交接结果（`NgxLateNext.same_next`）。先前的响应归属、读取区间与 HCC v1 判定继续适用（`NgxLateRun.brought`、`HccLate.late_observed`）。见证中两个请求在同一条后端连接上各自等到 100 才发送正文（`HccLateWit.both_wait`）。新增源码阅读前提 IV-O418
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -268,6 +283,21 @@
 
 <!-- entry roadmap-done 2064 -->
 | 具体实现验证 IV-X-C3（IV631–IV660） | 完成：nginx 与 HAProxy 的连接控制状态；宣布关闭的响应是最后一个；HCC v1 的判定去掉前提 IV-O404；第一个响应保持而第二个关闭、两跳决定不同、只到达一个响应、保留未读请求的见证；六个去掉规则的反例 | [`iv-x-c3.md`](iv-x-c3.md) |
+
+<!-- entry roadmap-done 2065 -->
+| 具体实现验证 IV-X-D1（IV661–IV690） | 完成：nginx 的请求与响应归入同一次执行；HAProxy 的指针模型与编号的补全；HCC v1 的判定去掉前提 IV-O390、IV-O393、IV-O401b；地址重用的反例；HEAD 与 POST 的双向见证 | [`iv-x-d1.md`](iv-x-d1.md) |
+
+<!-- entry roadmap-done 2066 -->
+| 具体实现验证 IV-X-D2（IV691–IV720） | 完成：两个程序在请求中途的读取位置；`IpOK` 与 `Fits` 由执行推出；HCC v1 的判定去掉前提 IV-O391、IV-O392；编号选择不影响判定；两侧各停在请求中途的二十种状态的见证。提前响应与 1xx（IV-X-D3）尚未开始 | [`iv-x-d2.md`](iv-x-d2.md) |
+
+<!-- entry roadmap-done 2067 -->
+| 具体实现验证 IV-X-D3-A（IV721–IV740） | 完成：上游生成并由 HAProxy 回传的 `100 Continue`；每个请求多个响应事件、一个最终响应；HCC v1 直接承接；两个相同请求、四个响应事件的见证。混合响应来源与 `Expect` 转换两项需求已提交 SD-II。定长请求的流式转发见 IV-X-D3-B1 | [`iv-x-d3a.md`](iv-x-d3a.md) |
+
+<!-- entry roadmap-done 2068 -->
+| 具体实现验证 IV-X-D3-B1（IV741–IV770） | 完成，结果 A：定长请求的流式转发，写出内容的来源、前缀与次序，请求到齐后与整体缓冲后转发的执行对应，等待 100 的客户端的见证。请求未到齐时的 HCC 观察（IV-O415）尚未完成；nginx 在正文后到的请求之后继续使用连接（IV-O416）由 IV-X-D3-B1-R 处理；客户端的接收进度（IV-O417）暂缓。提前的最终响应（IV-X-D3-B2）尚未开始 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+
+<!-- entry roadmap-done 2069 -->
+| 具体实现验证 IV-X-D3-B1-R（IV771–IV800） | 完成，结果 A：正文晚到后的 nginx 连接复用，请求边界与剩余字节的交接，两个请求各自等待 100 的见证。IV-O416 在定长请求的执行域内解决。请求未到齐时的 HCC 观察（IV-O415）与客户端的接收进度（IV-O417）不变。提前的最终响应由 IV-X-D3-B2-A 处理 | [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -412,7 +442,22 @@
 | 具体实现验证 IV-X-C2 之二 | HCC v1 的 `Safe` 以 P1 至 P9 为条件，其中 HAProxy 的响应路径、nginx 的响应控制与文本是源码阅读得到的函数模型。宣布关闭的响应是连接上的最后一个是前提 IV-O404，它是良构的必要条件（`HccLife.hcc_needs`）；IV-X-C3 已由两个程序的控制状态推出它。两跳共用目标标识的环境参数是部署前提 IV-O405。请求的字段名限于字母、数字和“-”，不含 Connection、Upgrade、TE；`*` 在域外（`HccView.star_out`）。HAProxy 自己生成的响应没有视图，得到 `Gap`。HCC v1 不包含内容完整性，它的限制 R-V-17、R-V-18 原样继承 | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HAProxy 自己生成的响应写出什么 Connection 字段没有文本层的证明，只有控制状态上的次序。HEAD 的双向执行未完成，只有字节层的回归（`HccCloseWit.head_or_not`）。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
+| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HAProxy 自己生成的响应写出什么 Connection 字段没有文本层的证明，只有控制状态上的次序。HEAD 的双向执行由 IV-X-D1 补上（`HccJointWit.head_both`）。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D1 | 取代编号对应的三条步骤前提（IV-O408 流对象、IV-O409 响应通道、IV-O410 nginx 的当前请求对象）由源码阅读得到，没有 C 合同。地址只是名字，没有内存安全的结论；流只在没有指针引用时释放是前提，去掉它有反例（`HapPtr.stale`）。仍是单客户端连接、单后端连接、没有重试、nginx 恰好接受两个请求；没有连接池、子请求与内部重定向。IV-X-C3 的其他前提与限制不变 | [`iv-x-d1.md`](iv-x-d1.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D2 | 未完成的读取只在这些状态下有结论：HAProxy 与 nginx 都没有拒绝或截断当前请求，正文按长度读取，客户端的下一个请求不是 CONNECT 且没有 Transfer-Encoding。HAProxy 的部分头部依赖 IV-O411，它对标签机已证明，标签机到 C 的多次调用与 `HeadReads` 的证据等级相同。HAProxy 在请求读完后才写出后端消息（IV-O384），没有流式转发。仍是 nginx 恰好接受两个请求。IV-X-D1 的其他前提与限制不变 | [`iv-x-d2.md`](iv-x-d2.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D3-A | 信息性响应只有 nginx 生成、没有字段的 `100 Continue`，每个请求至多一个，由 HAProxy 回传（IV-O412、IV-O413，源码阅读，没有 C 合同）。HAProxy 在请求读完后才转发（IV-O384），所以“客户端等到 100 才发送正文”不在模型中。HAProxy 自己生成的 100 与回传的最终响应属于同一请求时，HCC v1 只能给出 `Viol` 或 `Gap`，这是观察接口的限制。满足条件的 nginx 允许写出 100，模型不强制它写出；没有证明响应一定生成或最终到达。IV-X-D2 的其他前提与限制不变 | [`iv-x-d3a.md`](iv-x-d3a.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D3-B1 | 只有定长请求的流式转发，HAProxy 的流式步骤由源码阅读得到（IV-O414），没有 C 合同。HCC v1 的判定只用于两个请求都到齐之后；请求未到齐时的观察没有构造（IV-O415）。nginx 在正文后到的请求之后继续使用连接（IV-O416）见 IV-X-D3-B1-R。不包括分块正文、提前的最终响应、异常关闭与重试。客户端的策略直接观察 HAProxy 的输出，没有单独的接收与解析（IV-O417）。没有证明正文最终会写出。IV-X-D3-A 中“客户端等到 100 才发送正文不在模型中”这一条已经消除，其他前提与限制不变 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D3-B1-R | 只有 `Content-Length` 定界的请求；nginx 的正文读取步骤由源码阅读得到（IV-O418），没有 C 合同。nginx 在正文到齐之前就回答的情况（IV-O402）、分块正文与异常关闭不在内。与旧模型的对应（`NgxLateRun.brought`）不保持时间次序，先后关系另行证明。HCC v1 的判定限于两个已到齐的请求。没有证明正文最终会到达 | [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -525,6 +570,21 @@
 
 <!-- entry architecture-relations 7080 -->
 | 连接控制状态 → 关闭宣布与复用 → HCC v1 的良构（IV-X-C3） | 已在函数模型上证明；响应数量不限，合并到两跳后限于两个请求 | `NgxClose.crun_n`、`NgxClose.ngx_last`、`HapClose.hrun_z`、`HapClose.hap_last`、`HccClose.last_up`、`HccClose.last_client`、`HccClose.closed_observed`、`HccCloseWit.closes` | 前提 IV-O406、IV-O407 取代 IV-O404，其余同 IV-X-C2 之二，见 [`iv-x-c3.md`](iv-x-c3.md) |
+
+<!-- entry architecture-relations 7081 -->
+| 对象生命周期与程序指针 → 请求与响应的编号对应 → HCC v1（IV-X-D1） | 已在函数模型上证明；两个单侧模型不限制请求数量，合并到两跳后限于两个请求 | `NgxJoint.control`、`NgxJoint.requests`、`NgxJoint.two_exec`、`NgxJoint.all_lives`、`HapPtr.simulated_log`、`HapPtr.ptr_bound`、`HapPtr.ptr_relayed`、`HccJoint.joint_observed`、`HccJointWit.head_joint` | 前提 IV-O408 至 IV-O410 取代 IV-O390、IV-O393、IV-O401b，其余同 IV-X-C3，见 [`iv-x-d1.md`](iv-x-d1.md) |
+
+<!-- entry architecture-relations 7082 -->
+| 解析进度 → 未完成的读取 `ip` → HCC v1（IV-X-D2） | 已在函数模型上证明；nginx 限于两个已接受的请求与正在读取的第三个 | `HapPartial.partial`、`HapPartial.ahead_fits`、`NgxPartial.partial_in`、`NgxPartial.ngx_ip_in`、`HccPartial.partial_verdict`、`HccPartial.numbers_free`、`HccPartialWit.partial_run` | IV-O391、IV-O392 离开前提，新增 IV-O411，其余同 IV-X-D1，见 [`iv-x-d2.md`](iv-x-d2.md) |
+
+<!-- entry architecture-relations 7083 -->
+| 信息性响应 → 多事件的 HCC v1 观察（IV-X-D3-A） | 已在函数模型上证明，限于 nginx 生成的 `100 Continue` 与两个已接受的请求 | `HccInterim.matched`、`HccInterim.relayed_for`、`HccInterim.client_events`、`HccInterim.interim_observed`、`HccMerge.merged`、`HccExpand.mixed_hcc`、`HccInterimWit.twice_safe` | IV-X-D2 的前提与 IV-O412、IV-O413，见 [`iv-x-d3a.md`](iv-x-d3a.md) |
+
+<!-- entry architecture-relations 7084 -->
+| 流式转发 → 完整请求的执行 → HCC v1（IV-X-D3-B1） | 已在函数模型上证明，限于定长请求；判定限于两个已到齐的请求 | `HapFeed.projection`、`HapFeed.embedding`、`HapFeedOut.now_put`、`HapFeedSrc.feed_source`、`HccFeed.feed_ngx`、`HccFeed.to_interim`、`HccFeedWit.waits_run` | IV-X-D3-A 的前提与 IV-O414；IV-O380 也用于正在到达的请求，见 [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+
+<!-- entry architecture-relations 7085 -->
+| 正文晚到的 nginx 执行 → 先前的 nginx 执行 → HCC v1（IV-X-D3-B1-R） | 已在函数模型上证明，限于定长请求；判定限于两个已到齐的请求 | `NgxLate.no_lag`、`NgxLateRun.brought`、`NgxLateNext.exchange`、`HccLate.late_order`、`HccLate.late_observed`、`HccLateWit.both_wait` | IV-X-D3-B1 的前提与 IV-O418，见 [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -669,6 +729,21 @@
 
 <!-- entry guide-paths 8421 -->
 47. [`iv-x-c3.md`](iv-x-c3.md)：IV-X-C3 报告。先读 IV632 的四种事实与 IV658 的非等价审查，再读 `implementations/lifecycle/NgxClose.v` 的 `crun`、`implementations/lifecycle/HapClose.v` 的 `hrun` 与 `implementations/lifecycle/HccClose.v` 的 `closed_observed`。前置阅读是 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
+
+<!-- entry guide-paths 8422 -->
+48. [`iv-x-d1.md`](iv-x-d1.md)：IV-X-D1 报告。先读 IV662 的共同字段表与 IV671 的指针表，再读 `implementations/lifecycle/NgxJoint.v` 的 `jstep`、`implementations/lifecycle/HapPtr.v` 的 `pstep` 与 `implementations/lifecycle/HccJoint.v` 的 `Joint`。前置阅读是 [`iv-x-c3.md`](iv-x-c3.md)。
+
+<!-- entry guide-paths 8423 -->
+49. [`iv-x-d2.md`](iv-x-d2.md)：IV-X-D2 报告。先读 IV693 的五种事实与 IV719 的状态表，再读 `implementations/lifecycle/HapPartial.v` 的 `hap_ip`、`implementations/lifecycle/NgxPartial.v` 的 `ngx_ip` 与 `implementations/lifecycle/HccPartial.v` 的 `Reading`。前置阅读是 [`iv-x-d1.md`](iv-x-d1.md)。
+
+<!-- entry guide-paths 8424 -->
+50. [`iv-x-d3a.md`](iv-x-d3a.md)：IV-X-D3-A 报告。先读 IV723 的三类信息性响应与 IV729 的执行域，再读 `implementations/lifecycle/NgxInterim.v` 的 `istep`、`implementations/lifecycle/HapInterim.v` 的 `qstep` 与 `implementations/lifecycle/HccInterim.v` 的 `IJoint`。前置阅读是 [`iv-x-d2.md`](iv-x-d2.md)。
+
+<!-- entry guide-paths 8425 -->
+51. [`iv-x-d3b1.md`](iv-x-d3b1.md)：IV-X-D3-B1 报告。先读 IV742 的三个时刻与 IV750 的执行域，再读 `implementations/lifecycle/HapFeed.v` 的 `sstep`、`implementations/lifecycle/HapFeedOut.v` 的 `body_prefix` 与 `implementations/lifecycle/HccFeedWit.v` 的 `waits_run`。前置阅读是 [`iv-x-d3a.md`](iv-x-d3a.md)。
+
+<!-- entry guide-paths 8426 -->
+52. [`iv-x-d3b1r.md`](iv-x-d3b1r.md)：IV-X-D3-B1-R 报告。先读 IV772 的两个程序状态与 IV780 的执行域，再读 `implementations/lifecycle/NgxLate.v` 的 `rstep`、`implementations/lifecycle/NgxLateNext.v` 的 `exchange` 与 `implementations/lifecycle/HccLateWit.v` 的 `both_wait`。前置阅读是 [`iv-x-d3b1.md`](iv-x-d3b1.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1468,3 +1543,102 @@
 | `HccCloseWit.closes`、`HccCloseWit.first_keeps`、`HccCloseWit.hops_differ`、`HccCloseWit.one_arrived`、`HccCloseWit.one_unread` | 关闭决定、到达与未读请求不同的执行，判定都是 `Safe` | 函数模型的运行 |
 | `HccCloseWit.head_or_not` | 同一响应头按 HEAD 与按 POST 读取的边界不同 | 字节层，没有双向执行 |
 | `HccCloseWit.ngx_no_head`、`HccCloseWit.ngx_no_down`、`HccCloseWit.ngx_no_use`、`HccCloseWit.hap_no_head`、`HccCloseWit.hap_no_down`、`HccCloseWit.hap_no_use` | 去掉任一规则，宣布关闭的响应后面可以还有响应 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3617 -->
+
+## 具体实现验证 IV-X-D1：请求与响应执行的实现对应（IV661–IV690）
+
+见 [`iv-x-d1.md`](iv-x-d1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxJoint.control` | 共同执行的响应部分是 `NgxClose.crun` 的执行，第 `i` 个对象回答第 `i` 个生命周期保存的值 | IV-O410 |
+| `NgxJoint.requests`、`NgxJoint.two_exec` | 每个生命周期是一次被接受的请求执行；两个生命周期给出 `NgxTwo` 的全部条件 | IV-O410 |
+| `NgxJoint.any_place` | 对象的地址任意改变，包括全部相同，执行与生命周期不变 | 无 |
+| `NgxJoint.all_lives_of`、`NgxJoint.all_lives` | `NgxTwo` 的执行是一次共同执行，两个生命周期的终点是原来的两个接受状态 | 两个请求值、两个合法响应、保持决定相符、第二个请求经过处理器入口 |
+| `HapPtr.simulated_log`、`HapPtr.simulated` | 指针执行都能补上编号，成为 `HapClose.hrun` 的执行 | IV-O408、IV-O409 |
+| `HapPtr.ptr_bound`、`HapPtr.ptr_relayed` | 后端消息依次是客户端请求的转发决定；回传沿转发记录 | 同上，IV-O394、IV-O395 |
+| `HapPtr.apart` | 等待附着的流不是后端连接指向的流 | 释放规则 `f_free` |
+| `HapPtr.stale` | 没有释放规则时，地址重用使后端连接指向第二个请求的流 | 函数模型的运行 |
+| `HccJoint.joined` | 由 `HccJoint.Joint` 得到 IV-X-C3 主定理的全部实现条件 | `HccJoint.Joint` |
+| `HccJoint.joint_observed`、`HccJoint.joint_safe_bound`、`HccJoint.joint_safe` | HCC v1 的良构、一致与判定，不以 IV-O390、IV-O393、IV-O401b 为前提；这次执行的观察存在 | P1、P3、P4、P6、P7、P9 至 P11，IV-O394、IV-O395、IV-O401a、IV-O401c、IV-O408 至 IV-O410 |
+| `HccJointWit.ngx_head`、`HccJointWit.hap_head`、`HccJointWit.head_place`、`HccJointWit.head_joint`、`HccJointWit.head_both` | HEAD 与 POST 的双向执行，两个流先后在同一地址，判定是 `Safe` | 函数模型的运行 |
+| `HccJointWit.head_forgotten` | 把 HEAD 的响应当作 POST 的响应读取，会多取两个字节 | 字节层 |
+
+<!-- entry theorems-lines 3618 -->
+
+## 具体实现验证 IV-X-D2：未完成读取的实现语义（IV691–IV720）
+
+见 [`iv-x-d2.md`](iv-x-d2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapPartial.partial`、`HapPartial.seen_none` | HAProxy 已检查与已交出的字节在当前请求之内；没有头部调用时为零 | IV-O411；不是 CONNECT，没有 Transfer-Encoding，没有拒绝 |
+| `HapPartial.ahead_fits`、`HapPartial.ahead_received` | 未完成读取的区间非空，从最后一个完成的请求的末尾开始，在客户端的下一条消息与已收到的字节之内 | 同上 |
+| `NgxPartial.partial_in` | nginx 的 `b->pos` 在当前请求之内，头部区中严格在末尾之前 | 没有拒绝或截断，正文按长度读取 |
+| `NgxPartial.carried` | 保持连接时留给下一个对象的，是前一个请求之后已读入的字节 | 继承的交接合同 |
+| `NgxPartial.ngx_ip_in` | 第三个请求的未完成读取在写方的第三条消息之内 | 两个已接受的请求；同上 |
+| `HccPartial.client_reading`、`HccPartial.server_reading`、`HccPartial.server_place` | 两侧的 `IpOK` 与 `Fits`；nginx 正在读取的消息已有字节发出 | `HccJoint.Joint` 与 `HccPartial.Reading` |
+| `HccPartial.silent_client`、`HccPartial.silent_server` | 区间是 `None` 的准确条件 | 无 |
+| `HccPartial.partial_verdict`、`HccPartial.partial_exists` | HCC v1 的良构、一致与判定，两个 `ip` 由状态给出；这样的观察存在 | P1、P3、P4、P6、P7、P10、P11，IV-O394 至 IV-O396、IV-O401a、IV-O401c、IV-O405、IV-O408 至 IV-O411 |
+| `HccPartial.numbers_free` | 不同的合法编号给出相同的 `ip` 与相同的判定 | 同上 |
+| `MachStop.mach_stops`、`HeadInc.mach_inc_stops` | 仍在等待的头部调用没有越过第一个空行 | 标签机；没有改写过的执行 |
+| `HccPartialWit.partial_run` | 两侧各停在请求中途的二十种状态，条件同时成立，判定是 `Safe` | 函数模型的运行 |
+
+<!-- entry theorems-lines 3619 -->
+
+## 具体实现验证 IV-X-D3-A：信息性响应（IV721–IV740）
+
+见 [`iv-x-d3a.md`](iv-x-d3a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxInterim.once`、`NgxInterim.counted`、`NgxInterim.answered` | nginx 为每个请求至多写一个 100，在它的最终响应之前；最终响应由该请求的对象生成 | IV-O410、IV-O413 |
+| `HapInterim.stays`、`HapInterim.taken` | 100 不推进事务；已发生的事件中每个请求至多一个最终响应，是它的最后一个事件 | IV-O408、IV-O409、IV-O412 |
+| `HapInterim.owner`、`HapInterim.ordered`、`HapInterim.none_lost` | 回传的事件属于转发出去的那条消息；次序保持，没有跳过 | 同上 |
+| `HccInterim.matched`、`HccInterim.relayed_for` | HAProxy 读到的事件就是 nginx 的前若干个事件；回传归属于原请求 | `HccInterim.IJoint` |
+| `HccInterim.projected`、`HccInterim.plain_joint` | 去掉 100 是 IV-X-D2 的执行，反之亦然 | 同上 |
+| `HccInterim.client_events` | 客户端读到的位置就是响应事件的位置 | 这些事件都是回传的，并且已经到达 |
+| `HccInterim.interim_observed` | 含 100 的观察良构、一致；后续请求的目标都能识别时是 `Safe` | `HccInterim.IJoint`、`HccPartial.Reading`，写出的事件都是回传的 |
+| `HccMerge.merged` | 一般的 HCC v1 观察：加入回传的信息性响应之后仍然良构、一致、完整 | 无程序内容 |
+| `HccExpand.mixed_hcc` | 一个请求既有回传的响应又有无来源的响应时，观察不是 `Safe` | 观察良构 |
+| `HccInterimWit.twice_safe`、`HccInterimWit.told_apart` | 两个相同的请求、四个响应事件，客户端的五个位置都是 `Safe` | 函数模型的运行 |
+
+<!-- entry theorems-lines 3620 -->
+
+## 具体实现验证 IV-X-D3-B1：定长请求的流式转发（IV741–IV770）
+
+见 [`iv-x-d3b1.md`](iv-x-d3b1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapFeed.projection`、`HapFeed.embedding` | 当前请求到齐时，流式执行的终态与某个 `HapInterim` 执行的终态在程序状态与事件清单上一致；`HapInterim` 的每个执行有状态与事件相同的流式执行。不保持中间时序 | IV-O414；后者要求客户端侧符合 `HapSafe.Exe` |
+| `HapFeedOut.now_put`、`HapFeedOut.body_prefix`、`HapFeedOut.not_done` | 正文到达途中，写出的是先前消息的完整文本加上“头部与已取得正文”的前缀；写出方不会结束这条消息 | 定长正文，仍有剩余；头部良好（`HapFeedOut.Goods`） |
+| `HapFeedOut.end_put`、`HapFeedOut.body_all` | 正文到齐并写完时，写出的正文等于收到的正文 | 同上，正文已到齐 |
+| `HapFeedOut.put_grows`、`HapFeedOut.sent_order` | 已写出的内容不变；内核接受的是写入内容的前缀 | 无 |
+| `HapFeedSrc.feed_source` | 写出的字节是对应于当前客户端请求的一条合法请求的真前缀 | IV-O380，也用于正在到达的请求 |
+| `HccFeed.causal`、`HccFeed.feed_ngx`、`HccFeed.feed_partial` | 每个接收方只有发送方已给出的字节；nginx 已读的内容在这些字节之内 | 同上；`feed_partial` 限于第三个请求 |
+| `HccFeed.to_interim`、`HccFeed.feed_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
+| `HccFeedWit.waits_run`、`HccFeedWit.waits_safe` | HAProxy 写出 100 时正文尚未发送，随后正文发送、转发并得到回答；同一终态的四种观察都是 `Safe` | 函数模型的运行 |
+| `HccFeedWit.body_waits` | 对这个客户端的每个执行：HAProxy 有第二个请求的正文字节时，它的输出已经含有 100 | 客户端策略 `Waits` |
+
+<!-- entry theorems-lines 3621 -->
+
+## 具体实现验证 IV-X-D3-B1-R：正文晚到后的 nginx 连接复用（IV771–IV800）
+
+见 [`iv-x-d3b1r.md`](iv-x-d3b1r.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxLate.reader_exact`、`NgxLate.reader_same` | 缓冲区中的字节加上读到的字节，等于取走的正文加上剩下的字节；剩下的与分段方式无关 | IV-O418 |
+| `NgxLate.reader_tight` | 正文有一部分是后来读到的时，结束时两个缓冲区都是空的 | IV-O418，读取长度有 C 代码中的上界 |
+| `NgxLate.no_lag` | 正文晚到的执行的终态，也由先读到相同字节的执行到达 | `SpecBodyEnd.copied_ok`（C 合同） |
+| `NgxLateRun.brought`、`NgxLateRun.old_runs` | 每个新执行旁边有一个 `NgxInterim` 的执行，响应、编号、字节与当前对象相同；先前的执行都在内。不保持时间次序 | 对 `Expect` 的检查只看请求字段 |
+| `NgxLateNext.exchange`、`NgxLateNext.exchange_text` | `R_0 ++ D = M ++ R_1`，`D` 是从请求开始到请求结束读到的全部字节，`M` 是请求的完整文本，下一个请求从 `R_1` 开始 | 后者要求连接上是合法请求 |
+| `NgxLateNext.same_next` | 交接时已经取得的完整字节序列相同，下一个请求就得到相同的字节 | 同上 |
+| `HccLate.late_order`、`HccLate.old_grun` | 三方时序中，每个接收方只有发送方已给出的字节；先前的执行都在内 | 无 |
+| `HccLate.late_ngx`、`HccLate.late_partial` | nginx 已读的内容与未完成读取的区间 | 同 `HccFeed.feed_ngx`、`HccFeed.feed_partial` |
+| `HccLate.late_interim`、`HccLate.late_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
+| `HccLateWit.both_wait`、`HccLateWit.both_safe` | 两个请求在同一条后端连接上各自等到 100 才发送正文；同一终态的五种观察都是 `Safe` | 函数模型的运行 |
+| `HccLateWit.both_order` | 对这个客户端的每个执行：HAProxy 有某个正文的字节时，它的输出已经含有对应的 100 | 客户端策略 `Waits2` |
+| `HccLateWit.read_ahead` | 一次读取同时带来正文与下一个请求的 20 个字节，下一个请求从这些字节开始 | 没有读取上界的模型；定长正文在 C 代码中不出现 |

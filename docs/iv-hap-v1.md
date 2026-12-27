@@ -156,6 +156,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/bridge/HapCandFns.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/bridge/IVHapCand.v` | 候选适配 | 用到 | 用到 | 用到 | — | — | — |
 | `haproxy/bridge/HeadSpec.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
+| `haproxy/bridge/HeadStop.v` | 候选适配 | — | — | — | — | — | — |
 | `haproxy/bridge/HapNext.v` | 候选适配 | — | — | — | — | — | — |
 | `haproxy/bridge/HapMode.v` | 候选适配 | — | — | — | — | — | — |
 | `haproxy/bridge/HapStream.v` | 候选适配 | — | — | — | — | — | — |
@@ -170,6 +171,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/h1/bridge/HeadMain.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/h1/bridge/HeadWit.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/h1/bridge/HeadCon.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
+| `haproxy/h1/bridge/MachStop.v` | 候选适配 | — | — | — | — | — | — |
 | `haproxy/h1/bridge/HeadInc.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/h1/bridge/HeadTwo.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/theories/Verif/Bridge.v` | 候选适配 | 用到 | 用到 | — | — | — | — |

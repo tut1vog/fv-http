@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""The answer of the reference implementation to HF's role entry list.
+
+ref/CONFORMANCE.md must give a verdict on every name of
+docs/hf-role-entry.md, in a table row or in the lists of names that do not
+apply, and nothing else may be called an entry there.  The main theorem is
+about the proved entries only; section 7 lists the others that apply, and
+must have exactly the names judged 部分 or 未证, and section 8 those
+judged 条件.  With --rocq the REF
+declarations that it and ref/TRUST.md cite, and the statement of the main
+theorem, become `Check` commands (scripts/check-ref.sh).
+"""
+import argparse
+import importlib.util
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+LIST = ROOT / "docs/hf-role-entry.md"
+ANSWER = ROOT / "ref/CONFORMANCE.md"
+CITING = (ANSWER, ROOT / "ref/TRUST.md")
+VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
+OPEN = ("部分", "未证")
+STATEMENT = """From FvHttp Require RefHFConforms.
+Check (@RefHFConforms.ref_conforms :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
+    RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
+    RefHFConforms.EnvOK W ch o h2c e -> RefHFConforms.ProvedConformance W ch o h2c e).
+Check (RefHFConforms.ref_aborts :
+  forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e ->
+    RefHFConforms.PermittedAbort e).
+Check (@RefHFConforms.http2_conforms :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c m0 t m,
+    let e := RefHFConforms.Mux2 m0 t m in
+    RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o h2c e ->
+    RefHFConforms.ProvedConformance W ch o h2c e /\\
+    (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)).
+Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
+  proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""
+
+spec = importlib.util.spec_from_file_location("hf_entries", ROOT / "scripts/hf-entries.py")
+entries = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(entries)
+
+
+def judged(text):
+    """Names in the first cell of a table row -> its verdict; names in the
+    paragraphs of the sections without a table -> None."""
+    out = {}
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) == 3:
+            for kind in entries.names(cells[0]):
+                out.update({n: cells[1] for n in kind})
+    for title, body in re.findall(r"^#{2,3} ([^\n]*)\n(.*?)(?=^#{2,3} |\Z)", text, flags=re.M | re.S):
+        if re.match(r"(1\.4|5\.|6\.) ", title):
+            for kind in entries.names(body):
+                for n in kind:
+                    out.setdefault(n, None)
+    return out
+
+
+def problems(listed, answer):
+    wanted = {n for kind in entries.names(listed) for n in kind}
+    given = judged(answer)
+    found = [f"no verdict on {n}" for n in sorted(wanted - set(given))]
+    found += [f"unknown verdict {v} on {n}" for n, v in sorted(given.items()) if v not in (None, *VERDICTS)]
+    section = re.search(r"^## 7\. [^\n]*\n(.*?)(?=^## |\Z)", answer, flags=re.M | re.S)
+    still = [n for kind in entries.names(section[1] if section else "") for n in kind if n != "ProvedConformance"]
+    due = {n for n, v in given.items() if v in OPEN}
+    found += [f"{n} applies and is not proved, but section 7 does not list it" for n in sorted(due - set(still))]
+    found += [f"section 7 lists {n}, whose verdict is {given.get(n)}" for n in sorted(set(still) - due)]
+    section = re.search(r"^## 8\. [^\n]*\n(.*?)(?=^## |\Z)", answer, flags=re.M | re.S)
+    under = {n for kind in entries.names(section[1] if section else "") for n in kind} & set(given)
+    due = {n for n, v in given.items() if v == "条件"}
+    found += [f"{n} holds on a condition, but section 8 does not give it" for n in sorted(due - under)]
+    found += [f"section 8 gives a condition for {n}, whose verdict is {given[n]}" for n in sorted(under - due)]
+    return found
+
+
+def cited(text):
+    return sorted({s for s in entries.spans(text) if re.fullmatch(r"Ref[A-Z]\w*\.[a-z_][\w']*", s)})
+
+
+def self_test():
+    listed = "`HFA.x` `HFA.y` `HFB`"
+    good = "## 2. a\n| `HFA.x` | 已证 | `RefA.t` |\n## 5. b\n`HFA.y`、`HFB`\n"
+    assert problems(listed, good) == []
+    assert problems(listed, good.replace("`HFB`", "")) == ["no verdict on HFB"]
+    assert problems(listed, good.replace("## 5. b", "## 3. b")) == ["no verdict on HFA.y", "no verdict on HFB"]
+    assert problems(listed, good.replace("已证", "也许")) == ["unknown verdict 也许 on HFA.x"]
+    # what applies and is not proved is listed, and nothing else
+    open_ = good.replace("已证", "部分")
+    assert problems(listed, open_) == ["HFA.x applies and is not proved, but section 7 does not list it"]
+    assert problems(listed, open_ + "## 7. c\n`HFA.x`\n") == []
+    assert problems(listed, good + "## 7. c\n`HFA.x`\n") == ["section 7 lists HFA.x, whose verdict is 已证"]
+    # so is what holds on a condition only
+    on = good.replace("已证", "条件")
+    assert problems(listed, on) == ["HFA.x holds on a condition, but section 8 does not give it"]
+    assert problems(listed, on + "## 8. d\n`HFA.x` needs `HFD.z`\n") == []
+    assert problems(listed, good + "## 8. d\n`HFA.x`\n") == ["section 8 gives a condition for HFA.x, whose verdict is 已证"]
+    # a name that only the explanation mentions has no verdict
+    assert problems(listed + " `HFC.z`", good.replace("`RefA.t`", "`HFC.z`")) == ["no verdict on HFC.z"]
+    assert cited(good) == ["RefA.t"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--rocq", help="write the Check commands to this file")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    answer = ANSWER.read_text(encoding="utf-8")
+    names = sorted({n for f in CITING for n in cited(f.read_text(encoding="utf-8"))})
+    found = problems(LIST.read_text(encoding="utf-8"), answer)
+    for n in names:
+        module, name = n.split(".")
+        source = ROOT / f"theories/{module}.v"
+        if not source.is_file() or not re.search(rf"\b(Theorem|Lemma|Corollary|Definition) {re.escape(name)}(?![\w'])", source.read_text(encoding="utf-8")):
+            found.append(f"no declaration {n}")
+    for line in found:
+        print(f"error: ref/CONFORMANCE.md: {line}", file=sys.stderr)
+    if found:
+        return 1
+    if args.rocq:
+        modules = sorted({n.split(".")[0] for n in names})
+        lines = [f"From FvHttp Require HFAuthority {' '.join(modules)}.", *(f"Check {n}." for n in names), STATEMENT]
+        pathlib.Path(args.rocq).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tally = list(judged(answer).values())
+    print(f"ref-conformance: {len(tally)} names judged, " + ", ".join(f"{tally.count(v)} {v}" for v in VERDICTS) + f"; {len(names)} REF declarations cited")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
