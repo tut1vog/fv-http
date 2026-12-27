@@ -2,7 +2,7 @@
 
 **文件**：`theories/HSNeeded.v`（6 条）。**任务**：回答评审在 HS536–HS545 里要求写明的那一问——某项证明义务缺前提时，究竟只是一条充分条件不成立，还是 HCC v1 会把这条连接判成违反。
 
-## 答案：是必需的，不是充分条件而已
+## 答案：例外的整包条件是必需的
 
 对**末尾是连接级响应、且客户端把它归档了**的连接：
 
@@ -10,7 +10,9 @@
 2. `cons_needs_resolves`：于是一致性只能来自 408 例外——`RHop5.HCCIxR` 的左支被堵死，只剩右支。
 3. `tail_viol_without_resolves`：如果例外的**整个包**（`RResolve.Resolves0`、候选对裁掉那条记录之后历史的判断、`RResolve.StatOK`、`RResolve.FinalOK`）对**每一个**候选解都不成立，那么在 `HCCv1.WF` 成立的前提下，裁决是 `HCCv1.Viol`，**不是** `Gap`。
 
-所以 HS536–HS542 里缺的那些前提不是便利条件：它们挡住的是一条**必需**条件。`Resolves0` 与 `FinalOK` 都在那个包里，缺一项，裁决就是违反。
+所以 `Resolves0`、裁掉后的历史判断、`StatOK`、`FinalOK` 这**整包**条件是排除违反所必需的，缺一项裁决就是违反。
+
+**这里必须把话说准**：必需的是这个包，**不是**我们推出它的那些前提。`HFMulti.Framings` 与 `HFMulti.Steady` 只是 `HSResolve.resolves_of_run` 用来推出 `Resolves0` 的**充分**前提；本文件没有证明它们本身必需，而且 `HSClose.idle_head_witness` 正是一条 `Framings` 不成立而归属仍然成立的运行。**它们是否必需仍为 OPEN。**
 
 ## 那项状态码范围条件的后果
 
@@ -28,7 +30,7 @@
 
 **2. 本轮消除了 HCC 的哪一项具体证明义务？**
 
-没有消除义务，而是**定性了义务**：把 `Resolves0` 与 `FinalOK` 从「我们这条路线要用的充分条件」改成「排除违反所必需的条件」。这改变了后续工作的性质——缺前提不能用「那只是充分条件」搪塞过去。
+没有消除义务，而是**定性了义务**：把例外的整包条件（`Resolves0`、裁掉后的历史判断、`StatOK`、`FinalOK`）从「我们这条路线要用的充分条件」改成「排除违反所必需的条件」。注意这不及于我们推出它们的前提：`Framings` 与 `Steady` 是否必需仍为 OPEN，`HSClose.idle_head_witness` 是一条 `Framings` 不成立而归属仍成立的运行。
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
@@ -36,7 +38,7 @@
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
-1. **响应归属**：`Resolves0` 要的 `HFMulti.Framings`，`HSBoth.DomBoth` 不给（`HSResolve.dom_both_framings_no`）。
+1. **响应归属**：`HSResolve.resolves_of_run` 要的 `HFMulti.Framings`，`HSBoth.DomBoth` 不给（`HSResolve.dom_both_framings_no`）。它是否为排除违反所必需，仍为 OPEN——所以也可能该换一条不要它的路线，而不是补上它。
 2. **运行在记下 `Idled` 的那一步处分解**：要把 `RHccI.HCCI qok (strip o c)` 接到运行上，需要证明这种形状的运行必经过一个「归档恰为前缀、服务器恰答完所读请求」的状态。这是下一步。
 3. **`RResp5.Agree` 的运行侧**：视图忠实性，F214–F217。
 4. F231 的区间布局；`HFMulti.Steady` 在 `DomBoth` 上的地位。

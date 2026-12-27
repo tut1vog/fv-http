@@ -21,9 +21,15 @@
     has a witness for: an earlier response whose recorded status is below
     200, which the grammar allows ([HSResolve.final_status_needs_range]).
 
-    So neither premise is a convenience.  What is still open is whether an
-    HF execution can reach such an observation, which is the run-level
-    half and needs a server that writes such a status.
+    What is necessary is the package, **not** the premises this
+    development uses to get it: [HFMulti.Framings] and [HFMulti.Steady]
+    are sufficient premises of [HSResolve.resolves_of_run], and nothing
+    here shows either is necessary -- [HSClose.idle_head_witness] is a run
+    where [HFMulti.Framings] fails and attribution holds all the same.
+    Whether they are necessary is open.  Also open is whether an HF
+    execution can reach the observation [low_status_tail_viol] is about,
+    which is the run-level half and needs a server that writes such a
+    status.
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.

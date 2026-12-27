@@ -347,9 +347,9 @@
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
 <!-- entry results-main 1348 -->
-### HS543：缺的前提是排除违反所必需的，不是充分条件而已
+### HS543：408 例外的整包条件是排除违反所必需的
 
-见 [`hs-v-c-needed-v1.md`](hs-v-c-needed-v1.md)。`theories/HSNeeded.v` 回答评审要求写明的那一问。对末尾是连接级响应、且客户端把它归档了的连接：候选的**普通路线必然失败**（`tail_breaks_plain`，客户端在某序号下有记录而服务器表在该序号下没有实例，`RHccI.LRespI` 不成立；`lrespi_fails_q` 是 `HSProjNone.lrespi_fails` 的 qview 版本，`inst_at_above` 给出该序号下无实例），于是一致性只能来自 408 例外（`cons_needs_resolves`），而例外的**整包**（`RResolve.Resolves0`、候选对裁掉那条记录后历史的判断、`RResolve.StatOK`、`RResolve.FinalOK`）对每个候选解都不成立时，在 `HCCv1.WF` 下裁决是 `HCCv1.Viol` 而不是 `HCCv1.Gap`（`tail_viol_without_resolves`）。所以 HS536–HS542 缺的前提挡住的是一条**必需**条件。`low_status_tail_viol` 把它落到已有见证的那处失败上：前缀里某条响应在状态表里的状态码低于 200，由 `HSPrefix.resolves_unique` 解唯一，一条就否掉所有解，裁决是 `Viol`——而这种状态码在语法上合法（`HSResolve.final_status_needs_range`）。**这是一处已登记的可能误判**：运行侧未证（需要一个会写出低于 200 状态码的服务器），所以还不是已证的误判。
+见 [`hs-v-c-needed-v1.md`](hs-v-c-needed-v1.md)。`theories/HSNeeded.v` 回答评审要求写明的那一问。对末尾是连接级响应、且客户端把它归档了的连接：候选的**普通路线必然失败**（`tail_breaks_plain`，客户端在某序号下有记录而服务器表在该序号下没有实例，`RHccI.LRespI` 不成立；`lrespi_fails_q` 是 `HSProjNone.lrespi_fails` 的 qview 版本，`inst_at_above` 给出该序号下无实例），于是一致性只能来自 408 例外（`cons_needs_resolves`），而例外的**整包**（`RResolve.Resolves0`、候选对裁掉那条记录后历史的判断、`RResolve.StatOK`、`RResolve.FinalOK`）对每个候选解都不成立时，在 `HCCv1.WF` 下裁决是 `HCCv1.Viol` 而不是 `HCCv1.Gap`（`tail_viol_without_resolves`）。所以例外的**整包**条件是排除违反所必需的。**必需的是这个包，不是我们推出它的前提**：`HFMulti.Framings` 与 `HFMulti.Steady` 只是 `HSResolve.resolves_of_run` 的充分前提，它们本身是否必需仍为 OPEN，而 `HSClose.idle_head_witness` 正是一条 `Framings` 不成立而归属仍成立的运行。`low_status_tail_viol` 把它落到已有见证的那处失败上：前缀里某条响应在状态表里的状态码低于 200，由 `HSPrefix.resolves_unique` 解唯一，一条就否掉所有解，裁决是 `Viol`——而这种状态码在语法上合法（`HSResolve.final_status_needs_range`）。**这是一处已登记的可能误判**：运行侧未证（需要一个会写出低于 200 状态码的服务器），所以还不是已证的误判。
 
 <!-- entry results-main 1347 -->
 ### HS536–HS542：408 例外的条件，从任意执行推出
@@ -1051,7 +1051,7 @@
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
 <!-- entry results-proved 1498 -->
-- HS543（HS-V-C，必需性）：普通路线在该形状上必然失败（`lrespi_fails_q`、`inst_at_above`、`tail_breaks_plain`、`tail_breaks_plainx`）、一致性只能来自例外（`cons_needs_resolves`）、例外整包失败即为违反（`tail_viol_without_resolves`）、低于 200 的前缀状态码一次否掉所有解（`low_status_tail_viol`）。
+- HS543（HS-V-C，必需性，只及于例外的整包条件，不及于推出它的前提）：普通路线在该形状上必然失败（`lrespi_fails_q`、`inst_at_above`、`tail_breaks_plain`、`tail_breaks_plainx`）、一致性只能来自例外（`cons_needs_resolves`）、例外整包失败即为违反（`tail_viol_without_resolves`）、低于 200 的前缀状态码一次否掉所有解（`low_status_tail_viol`）。
 
 <!-- entry results-proved 1497 -->
 - HS536–HS542（HS-V-C，408 例外的条件从执行推出）：前缀上两侧表相符（`prefix_tables`）、已完成请求必有记录（`prefix_nonempty`）、例外的条件从运行推出（`resolves_of_run`、`recs_at_snoc`、`inst_at_none`）、`DomBoth` 推不出 `Framings`（`dom_both_framings_no`）、连接级那一组恰是一条 408（`idled_is_408`、`statok_from_server`）、一组的最后一条记录承载非中间的终局响应（`lastr_nth`、`last_record_final`）、非中间到终局要补状态码范围（`final_status`、`finalok_of_run`），而该范围条件不是算术假象（`final_status_needs_range`）。
@@ -1421,7 +1421,7 @@
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2149 -->
-- HS-V-C 第十四轮（HS543）：`RResolve.Resolves0` 与 `RResolve.FinalOK` 由「我们这条路线的充分条件」定性为「排除 `HCCv1.Viol` 所必需的条件」。下一步是运行在记下 `HFServerConn.Idled` 的那一步处分解，把 `RHccI.HCCI qok (strip o c)` 接到运行上。
+- HS-V-C 第十四轮（HS543）：408 例外的整包条件由「我们这条路线的充分条件」定性为「排除 `HCCv1.Viol` 所必需的条件」；`HFMulti.Framings` 与 `HFMulti.Steady` 是否必需仍为 OPEN。下一步是运行在记下 `HFServerConn.Idled` 的那一步处分解，把 `RHccI.HCCI qok (strip o c)` 接到运行上。
 
 <!-- entry roadmap-done 2148 -->
 - HS-V-C 第十三轮（HS536–HS542）：五项义务里 `RResolve.Resolves0` 从任意该形状的执行推出，`RResolve.StatOK` 与 `RResolve.FinalOK` 的运行侧也已证；`RHccI.HCCI qok (strip o c)` 与 `RResp5.Agree` 未动。下一步是响应归属——`HSBoth.DomBoth` 推不出 `HFMulti.Framings`，要么补它，要么走不依赖它的路线。
