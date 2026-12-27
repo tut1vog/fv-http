@@ -18,7 +18,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3 RefH3Audit RefH3Run RefH3Conform RefH3Abort RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H3Stream2 H2Enc.
-From FvHttp Require HFH2StartCompletion.
+From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
@@ -254,11 +254,18 @@ Definition Aborted e :=
   | _ => False end.
 (** What is supported, by the input alone and before anything has run.
     HTTP/1.1: every input. HTTP/3, as a server: the events described in
-    [RefH3Abort.SupportedInput]. For HTTP/2, and for the HTTP/3 client,
-    whose answers are the server's to give, no such family is claimed. *)
+    [RefH3Abort.SupportedInput]. For HTTP/2: the client's batch of jobs is
+    one of [RefH2Support.served_jobs], which is a computed test, and the
+    peer is the other of the two reference programs, over a transport that
+    delays, cuts and breaks off as it likes. This names the peer and not
+    its octets, for they depend on what it is sent. Of other HTTP/2 peers,
+    and of the HTTP/3 client, whose answers are the server's to give, no
+    such family is claimed. *)
+Definition paired2 m0 t m := exists jobs c0 s0 z c s, RefH2Support.served_jobs jobs = true /\ RefH2Run.mux_client jobs = Some c0 /\ RefH2Run.mux_server = Some s0 /\
+  RefH2Pair.closed true c0 s0 z c s /\ ((m0,t,m) = (c0,RefH2Pair.by_side HFH2Control.Client z,c) \/ (m0,t,m) = (s0,RefH2Pair.by_side HFH2Control.Server z,s)).
 Definition SupportedInput e :=
   match e with
-  | Mux2 _ _ _ => False
+  | Mux2 m0 t m => paired2 m0 t m
   | Quic3 server _ _ t _ => server = true /\ RefH3Abort.SupportedInput (map fst t)
   | _ => True end.
 (** The step at which it was given up, its ground, and that nothing is
@@ -408,7 +415,9 @@ Theorem ref_lives e : RefExec e -> SupportedInput e -> ~ Aborted e /\
   match e with Quic3 _ name _ t c => forall id, RefH3Abort.to_answer name (map fst t) id -> exists r, In r (RefH3Run.c_rows c) /\ RefH3Audit.r_id r = id | _ => True end.
 Proof.
   destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted SupportedInput]; try tauto.
-  intros R [-> S]. destruct (RefH3Abort.supported_served _ _ _ _ R S) as [D A]. split; [congruence|exact A].
+  - intros _ (jobs & c0 & s0 & z & c & s & _ & Oc & Os & C & H). pose proof (RefH2Closed.cl_never _ _ _ _ (RefH2Closed.closed_holds _ _ _ _ Oc Os _ _ _ C)) as Nv.
+    split; [|exact I]. intros [r F]. destruct (Nv r) as [A B]. destruct H as [H|H]; injection H as _ _ ->; contradiction.
+  - intros R [-> S]. destruct (RefH3Abort.supported_served _ _ _ _ R S) as [D A]. split; [congruence|exact A].
 Qed.
 Corollary ref_supported {Addr Cert : Type} (W : world Addr Cert) ch o h2c e : RefExec e -> SupportedInput e -> EnvOK W ch o h2c e -> ProvedConformance W ch o h2c e.
 Proof. intros R S E. apply ref_conforms; [exact R|exact (proj1 (ref_lives _ R S))|exact E]. Qed.
@@ -438,6 +447,33 @@ Qed.
 Theorem http2_conforms {Addr Cert : Type} (W : world Addr Cert) ch o h2c m0 t m : let e := Mux2 m0 t m in
   RefExec e -> EnvOK W ch o h2c e -> ProvedConformance W ch o h2c e /\ (Aborted e -> PermittedAbort e).
 Proof. intros e R E. split; [now apply mux_holds|exact (ref_aborts e R)]. Qed.
+
+(** The two HTTP/2 programs among themselves ([RefH2Pair]), over a
+    transport that carries any number of octets at a time and may break.
+    What each has done is one of its own executions, so all of the above
+    holds of it; no connection is given up; and [RefH2Closed.Closed2] binds
+    the two together: the requests and answers read are those written, by
+    stream and place, and each job has the answer of the origin server to
+    it, or no answer. Where the transport does not break, every way to go
+    on comes to an end, and then the client has reported the answer of
+    every job. *)
+Theorem http2_closed {Addr Cert : Type} (W : world Addr Cert) ch o h2c jobs c0 s0 : RefH2Run.mux_client jobs = Some c0 -> RefH2Run.mux_server = Some s0 ->
+  (forall cuts z c s, RefH2Pair.closed cuts c0 s0 z c s -> let mine := Mux2 c0 (RefH2Pair.by_side HFH2Control.Client z) c in let theirs := Mux2 s0 (RefH2Pair.by_side HFH2Control.Server z) s in
+    (EnvOK W ch o h2c mine -> ProvedConformance W ch o h2c mine) /\ ProvedConformance W ch o h2c theirs /\ ~ Aborted mine /\ ~ Aborted theirs /\ RefH2Closed.Closed2 jobs z c s) /\
+  (forall z c s, RefH2Pair.closed false c0 s0 z c s -> Acc (fun y x => RefH2Closed.onward false x y) (z,c,s) /\
+    ((exists y, RefH2Closed.onward false (z,c,s) y) \/ RefH2Closed.finished jobs z c s)).
+Proof.
+  intros Oc Os. split.
+  - intros cuts z c s C mine theirs. destruct (RefH2Pair.closed_runs _ _ _ _ _ _ C) as [Rc Rs]. pose proof (RefH2Closed.closed_holds _ _ _ _ Oc Os _ _ _ C) as H.
+    assert (Pc : RefH2Run.opened c0) by (right; exists jobs; exact Oc). assert (Ps : RefH2Run.opened s0) by (left; exact Os).
+    assert (Xc : RefExec mine) by exact (conj Pc Rc). assert (Xs : RefExec theirs) by exact (conj Ps Rs).
+    split; [intros E; exact (proj1 (http2_conforms W ch o h2c c0 _ c Xc E))|]. split; [|split; [|split; [|exact H]]].
+    + apply (http2_conforms W ch o h2c s0 _ s Xs). cbn [EnvOK]. intros X. exfalso. rewrite (proj1 (RefH2Run.runs_role _ _ _ Rs)) in X. unfold RefH2Run.mux_server, RefH2Run.mux_open in Os.
+      destruct (RefH2Run.say _ _ _ _); [|discriminate Os]. injection Os as <-. discriminate X.
+    + intros [r F]. exact (proj1 (RefH2Closed.cl_never _ _ _ _ H r) F).
+    + intros [r F]. exact (proj2 (RefH2Closed.cl_never _ _ _ _ H r) F).
+  - intros z c s C. split; [exact (RefH2Closed.closed_ends _ _ _ _ Oc Os _ _ _ C)|exact (RefH2Closed.closed_done _ _ _ Oc Os _ _ _ C)].
+Qed.
 
 (** The three programs among themselves ([RefClosed]). What each of them has
     done is one of its own executions, and so all of the above holds of it;

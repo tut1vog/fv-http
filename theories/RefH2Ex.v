@@ -155,14 +155,14 @@ Proof.
   exact (proj1 (proj1 (filter_In _ _ _) I)).
 Qed.
 
-(** ** Supported input, a duty that is stated and not proved
-    REF-F21, due in REF-X36 to X45. [family] is known in advance, and
-    takes a GET with a POST of any content up to a bound. Under one plain
-    schedule, in which each side in turn writes all it has and the other
-    side hears all of it, both requests on the one connection get the
-    answer of the origin server, nothing fails, and the client reports and
-    is through. [two_streams_served] is one instance. Until this is proved
-    [RefHFConforms.SupportedInput] stays false for HTTP/2. *)
+(** ** Supported input
+    REF-F21. [family] is known in advance, and takes a GET with a POST of
+    any content up to a bound. Under one plain schedule, in which each side
+    in turn writes all it has and the other side hears all of it, both
+    requests on the one connection get the answer of the origin server,
+    nothing fails, and the client reports and is through.
+    [two_streams_served] is one instance. [RefH2Support.support] proves it;
+    [RefH2Closed] has the same for every schedule and every cut. *)
 Definition support_duty : Prop := exists family : list job -> bool,
   (forall b, length b <= 1000 -> family [(B "GET",B "a",B "/",[]);(B "POST",B "a",B "/",b)] = true) /\
   forall jobs, family jobs = true -> exists c0 s0 rounds fuel, mux_client jobs = Some c0 /\ mux_server = Some s0 /\
