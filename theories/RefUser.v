@@ -3,6 +3,7 @@
     the next request may start, and when an exchange is incomplete.  The
     program outside only moves octets and keeps the clock. *)
 From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require RefStream.
 From FvHttp Require Import HFPipe HFClientConn HFAssoc HFClientRead HFH1Lifetime RefClient RefOutbound RefTransport RefEndpoint.
 Import ListNotations.
 
@@ -115,3 +116,17 @@ Proof.
 Qed.
 Theorem user_paced u v : URun u v -> paced (u_conn u) (u_conn v).
 Proof. induction 1; [constructor|]. eapply pace_trans; [eassumption|now apply step_paced]. Qed.
+
+(** The whole command line request: [count] copies of one request.  A
+    method that is not idempotent waits for each answer (RFC 9112 §9.3.2);
+    a request that expects 100 or switches is sent once. *)
+Definition session m t h b chunk expect up count serial :=
+  match build_safe m t h b chunk expect up with
+  | Some (w,n) =>
+      if (1 <=? count) && ((count =? 1) || negb (expect || up || bytes_eqb m s_CONNECT)) then
+        user_open (repeat w count) (serial || negb (can_pipeline m)) (if expect then Some n else None)
+      else None
+  | None => None end.
+(** What has come of a response that is still being read. *)
+Definition arriving u :=
+  match c_wait (u_conn u) with q :: _ => RefStream.partial_r (req_method q) (c_in (u_conn u)) | [] => None end.

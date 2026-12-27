@@ -76,70 +76,40 @@ let listen_local serve port = with_socket (fun sock ->
         Printf.eprintf "connection ended: %s\n%!" (Printexc.to_string exn))
   done)
 
+(* The controller says what to do; this loop moves the octets, keeps the
+   one second clock and prints what is reported. *)
 let run host port method_ target body chunk expect up count sequential =
   let authority = host ^ ":" ^ string_of_int port in
-  let u,header = match build_safe (octets method_) (octets target) (octets authority)
-                          (octets body) chunk expect up with
-    | Some pair -> pair | None -> failwith "unsupported request"
-  in
-  let sequential = sequential || not (can_pipeline (octets method_)) in
-  if count < 1 || (count > 1 && (expect || up || method_ = "CONNECT")) then
-    failwith "use one request for Expect or switching";
+  let user = match session (octets method_) (octets target) (octets authority)
+                     (octets body) chunk expect up (Big.of_int count) sequential with
+    | Some u -> u | None -> failwith "unsupported request" in
   with_socket (fun fd ->
-    let address = (gethostbyname host).h_addr_list.(0) in
-    connect fd (ADDR_INET (address,port));
-    let k = ref cfresh in
-    let event ev = k := paced_client !k ev in
-    let flush n =
-      let data = string !k.c_left in
-      let rec loop off =
-        if off < n then (
-          let sent = write_piece fd data off (n-off) in
-          event (Sent (Big.of_int sent)); loop (off+sent))
-      in loop 0
-    in
+    connect fd (ADDR_INET ((gethostbyname host).h_addr_list.(0),port));
     let delivered = ref 0 in
     let stream xs =
       let tail = string (List.filteri (fun i _ -> i >= !delivered) xs) in
       print_string tail; Stdlib.flush Stdlib.stdout;
       delivered := !delivered + String.length tail
     in
-    let rec receive waiting =
-      let next, fresh = guarded_poll !k in
-      k := next;
-      let waiting = match fresh with
-      | None -> waiting
-      | Some (i,r) ->
-        Printf.eprintf "owner=%s status=%s trailers=%d\n%!" (Big.to_string i)
-          (Big.to_string r.rsp_status) (List.length r.rsp_trailers);
-        stream r.rsp_body; delivered := 0;
-        if unsafe_reuse r then failwith "response with faulty framing, treated as incomplete";
-        if waiting && !k.c_mode = MSend && Big.equal r.rsp_status (Big.of_int 100) then (
-          flush (List.length !k.c_left); false)
-        else waiting
-      in
-      if !k.c_wait <> [] then (
-        if !k.c_mode = MClosed || !k.c_mode = MSwitched then failwith "response incomplete or refused";
-        if fresh = None then (
-          let q = List.hd !k.c_wait in
-          Option.iter stream (partial_r q.req_method !k.c_in);
-          if waiting && select [fd] [] [] 1. = ([],[],[]) then (
-            flush (List.length !k.c_left); receive false)
-          else (
-            let e,y = read_piece fd in
-            event (if e = EOpen then Input y else Ended e); receive waiting))
-        else receive waiting)
-    in
-    try
-      for _ = 1 to count do
-        event (Start u);
-        if !k.c_left = [] then failwith "cannot start request";
-        flush (if expect then Big.to_int header else List.length u);
-        if sequential then receive expect
-      done;
-      if not sequential then receive expect;
-      if !k.c_mode = MSwitched then prerr_endline "switched" else event Abort
-    with exn -> event Abort; raise exn)
+    let rec loop u =
+      match user_next u with
+      | Write w,u ->
+          let s = string w in
+          loop (user_did u (Wrote (Big.of_int (write_piece fd s 0 (String.length s)))))
+      | Read timed,u ->
+          Option.iter stream (arriving u);
+          loop (user_did u (
+            if timed && select [fd] [] [] 1. = ([],[],[]) then TimedOut
+            else match read_piece fd with EOpen,y -> Came y | e,_ -> Gone e))
+      | Report (i,r,complete),u ->
+          Printf.eprintf "owner=%s status=%s trailers=%d\n%!" (Big.to_string i)
+            (Big.to_string r.rsp_status) (List.length r.rsp_trailers);
+          stream r.rsp_body; delivered := 0;
+          if not complete then prerr_endline "response with faulty framing, treated as incomplete";
+          loop u
+      | Finished switched,_ -> if switched then prerr_endline "switched"
+      | Broken,_ -> failwith "response incomplete or refused"
+    in loop user)
 
 (* A single fixed loopback peer. Each upstream transaction finishes before
    the next one begins, including for pipelined downstream input. *)

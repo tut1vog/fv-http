@@ -140,3 +140,8 @@ Proof.
   destruct (user_waits c p serial _ eq_refl eq_refl Q N O' v s) as [R V]; [rewrite Ew, En; exact J|exact E|].
   split; [|exact V]. split; [exact Pk|]. split; [rewrite Eq; exact Out|]. split; [|exact R]. rewrite Eq. exact W.
 Qed.
+Theorem single_session m t h b chunk expect up w n serial :
+  build_safe m t h b chunk expect up = Some (w,n) ->
+  session m t h b chunk expect up 1 serial =
+    user_open [w] (serial || negb (can_pipeline m)) (if expect then Some n else None).
+Proof. unfold session. intros ->. reflexivity. Qed.
