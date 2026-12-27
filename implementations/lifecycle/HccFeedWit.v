@@ -30,8 +30,8 @@
 
     The second request is the last of the connection.  [NgxJoint.JKeep] goes
     on to a next request only if the body was in the buffer with the header
-    section ([SpecBodyEnd.kept_in]); a connection that is used again after a
-    body that came later is not in nginx's model.
+    section ([SpecBodyEnd.kept_in]).  For a connection that is used again
+    after a body that came later see [HccLate] and [HccLateWit].
 
     Runs of function models; no octet of them was sent to a real program.
     No axiom. *)

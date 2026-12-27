@@ -29,7 +29,9 @@
       when HAProxy has not received the whole request;
     - [to_interim] (IV766): with the requests complete, the run satisfies
       [HccInterim.IJoint], with the same events and octets, so all of
-      [HccInterim] holds of it; [feed_observed] is the verdict of HCC v1.
+      [HccInterim] holds of it; [feed_observed] is the verdict of HCC v1;
+    - [ngx_of], [partial_of], [interim_of], [observed_of]: the same from
+      [Causal] only, for other runs that have it (HccLate.v).
 
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators Sorted.
@@ -124,10 +126,10 @@ Record Done (g : gst) : Prop := mkDone {
   dn_flags : HO.FlagsRead K qs (exec_of g);                                     (* IV-O380 *)
   dn_short : NgxHF.Short (concat (map HC.text (HB.b_log (p_back (p_of K (g_s g))))) ++ probe ++ probe);
   dn_two : length (j_lives (i_j (g_n g))) = 2 }.
-Theorem to_interim g : grun g -> Done g -> exists q l, Ij qs us B (exec_of g) q l K0 (g_n g) (g_e g) (g_r g) /\
+Theorem interim_of g : Causal g -> Done g -> exists q l, Ij qs us B (exec_of g) q l K0 (g_n g) (g_e g) (g_r g) /\
   Alike (p_of K (g_s g)) (q_p q) /\ (forall a, q_ic q a = q_ic (s_q K (g_s g)) a) /\ LRel (g_l g) l.
 Proof.
-  intros R [D1 D2 D3 D4 D5 D6 D7 D8]. destruct (causal g R) as [H1 H2 H3 H4 H5 H6]. destruct (front_exe _ _ _ _ _ _ _ H1) as (Ef & X).
+  intros [H1 H2 H3 H4 H5 H6] [D1 D2 D3 D4 D5 D6 D7 D8]. destruct (front_exe _ _ _ _ _ _ _ H1) as (Ef & X).
   assert (Rc : HapHtx.rec_of K (cur K (s_f K (g_s g))) <> None).
   { unfold cur in *. unfold HS1.Exe in X. cbn [to_exec HS1.x_start HS1.x_kept HS1.x_steps HS1.x_end] in X. rewrite Ef in X. destruct (f_at K (s_f K (g_s g))) as [o w] eqn:Ea. cbn [snd] in *.
     assert (Wx : exists z, had K B (g_s g) ++ z = xs (map H1Ser.ser qs) ++ xs us) by (destruct (starts_trans _ _ _ H3 D3) as (z & E); exists z; rewrite xs_app in E; symmetry; exact E).
@@ -140,8 +142,9 @@ Proof.
   - rewrite B7. exact D7.
   - rewrite Si. exact H6.
 Qed.
-
-(** ** IV761 to IV765: while the body is still arriving *)
+Theorem to_interim g : grun g -> Done g -> exists q l, Ij qs us B (exec_of g) q l K0 (g_n g) (g_e g) (g_r g) /\
+  Alike (p_of K (g_s g)) (q_p q) /\ (forall a, q_ic q a = q_ic (s_q K (g_s g)) a) /\ LRel (g_l g) l.
+Proof. intros R. exact (interim_of g (causal g R)). Qed.
 
 (** ** IV761 to IV765: while the body is still arriving *)
 
@@ -157,14 +160,14 @@ Record Arriving (g : gst) (h : htx) (st : HB.strm) : Prop := mkArriving {
   ar_msg : so_far K (cur K (s_f K (g_s g))) = Some h;
   ar_body : HapDemux.d_st K (cur K (s_f K (g_s g))) = HapState.MData; ar_rest : HapDemux.d_curr K (cur K (s_f K (g_s g))) <> 0%N }.
 
-Theorem feed_ngx g h st : grun g -> Arriving g h st -> exists q a o done,
+Theorem ngx_of g h st : Causal g -> Arriving g h st -> exists q a o done,
   nth_error qs (nreq K (s_f K (g_s g))) = Some q /\ HapForward.FwdCorr q a /\ (exists c, ReqOctets strict o a c) /\
   HB.b_log (p_back (p_of K (g_s g))) = done ++ [(HB.s_p st, h)] /\ Earlier K (s_f K (g_s g)) done /\ Forall (fun m => exists a c, ReqOctets strict (HC.text m) a c) done /\
   (* HAProxy put less than the message; nginx has got a front part of what was put *)
   (exists r, o = HB.s_put st ++ r /\ r <> []) /\ starts (g_r g) (concat (map HC.text done) ++ HB.s_put st) /\
   exists z, enc (concat (map HC.text done) ++ o) = j_got (i_j (g_n g)) ++ z.
 Proof.
-  intros R [A1 A2 A3 A4 A5 A6 A7 (a0 & A8 & A9) A10 A11 A12 A13]. destruct (causal g R) as [H1 H2 H3 H4 (z1 & H5) H6]. destruct (starts_trans _ _ _ H3 A3) as (z & E). rewrite xs_app in E. symmetry in E.
+  intros [H1 H2 H3 H4 (z1 & H5) H6] [A1 A2 A3 A4 A5 A6 A7 (a0 & A8 & A9) A10 A11 A12 A13]. destruct (starts_trans _ _ _ H3 A3) as (z & E). rewrite xs_app in E. symmetry in E.
   destruct (feed_source K Kok Kq C kf OK QOK IO HR cap Hcap qs B _ _ z (xs us) A1 A2 H1 E A4 A5 A6 st a0 A7 A8 A9 A10 h A11 A12 A13) as (q & lin & done & rest & t & Q1 & Q2 & Q3 & Q4 & Q5 & Q6 & Q7 & Q8 & Q9 & _ & o & r & Q10 & Q11 & Q12).
   destruct (sent_order _ _ _ _ _ _ _ H1) as (Ord & _). assert (S1 : starts (g_r g) (concat (map HC.text done) ++ HB.s_put st)) by (rewrite <- Q8; eapply starts_trans; [exact H4|eexists; exact Ord]).
   exists q, (HapOutput.fwd_request (HB.s_p st) (HRec lin (HapDemux.d_hdrs K (cur K (s_f K (g_s g)))) (HapDemux.d_flags K (cur K (s_f K (g_s g)))) (HapDemux.d_body K (cur K (s_f K (g_s g)))) (req_body q))), o, done.
@@ -172,34 +175,53 @@ Proof.
   destruct S1 as (y & Ey). destruct (starts_enc (g_r g) (concat (map HC.text done) ++ o)) as (z2 & Ez); [exists (y ++ r); rewrite Q11, app_assoc, Ey, <- app_assoc; reflexivity|].
   exists (z1 ++ z2). rewrite Ez, H5, <- app_assoc. reflexivity.
 Qed.
+Theorem feed_ngx g h st : grun g -> Arriving g h st -> exists q a o done,
+  nth_error qs (nreq K (s_f K (g_s g))) = Some q /\ HapForward.FwdCorr q a /\ (exists c, ReqOctets strict o a c) /\
+  HB.b_log (p_back (p_of K (g_s g))) = done ++ [(HB.s_p st, h)] /\ Earlier K (s_f K (g_s g)) done /\ Forall (fun m => exists a c, ReqOctets strict (HC.text m) a c) done /\
+  (* HAProxy put less than the message; nginx has got a front part of what was put *)
+  (exists r, o = HB.s_put st ++ r /\ r <> []) /\ starts (g_r g) (concat (map HC.text done) ++ HB.s_put st) /\
+  exists z, enc (concat (map HC.text done) ++ o) = j_got (i_j (g_n g)) ++ z.
+Proof. intros R. exact (ngx_of g h st (causal g R)). Qed.
 
 (** IV765: two programs read in part at the same time.  The third request is
     still arriving at HAProxy, and nginx reads it already. *)
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x).
 Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
-Theorem feed_partial g h st l1 l2 sp : grun g -> Arriving g h st -> j_lives (i_j (g_n g)) = [l1; l2] -> length (HB.b_log (p_back (p_of K (g_s g)))) = 3 -> NgxPartial.Going (i_j (g_n g)) ->
+Theorem partial_of g h st l1 l2 sp : Causal g -> Arriving g h st -> j_lives (i_j (g_n g)) = [l1; l2] -> length (HB.b_log (p_back (p_of K (g_s g)))) = 3 -> NgxPartial.Going (i_j (g_n g)) ->
   NgxPartial.ngx_ip (i_j (g_n g)) = Some sp -> exists q a o done,
     nth_error qs (nreq K (s_f K (g_s g))) = Some q /\ HapForward.FwdCorr q a /\ (exists c, ReqOctets strict o a c) /\ HB.b_log (p_back (p_of K (g_s g))) = done ++ [(HB.s_p st, h)] /\
     (exists r, o = HB.s_put st ++ r /\ r <> []) /\
     (NgxHF.Short (concat (map HC.text done) ++ o) -> fst sp = length (concat (map HC.text done)) /\ fst sp < snd sp /\ snd sp <= fst sp + length (HB.s_put st)).
 Proof.
-  intros R Ar L2 L3 Go Ip. destruct (feed_ngx g h st R Ar) as (q & a & o & done & Q1 & Q2 & (c & Q3) & Q4 & _ & Q6 & Q7 & Q8 & z & Q9). destruct (causal g R) as [_ N _ _ (z1 & H5) _].
+  intros R Ar L2 L3 Go Ip. destruct (ngx_of g h st R Ar) as (q & a & o & done & Q1 & Q2 & (c & Q3) & Q4 & _ & Q6 & Q7 & Q8 & z & Q9). destruct R as [_ N _ _ (z1 & H5) _].
   exists q, a, o, done. do 5 (split; [eauto|]). intros Sh. rewrite Q4, length_app in L3. cbn [length] in L3. destruct done as [|x1 [|x2 [|? ?]]]; try (cbn in L3; lia). apply Forall_cons_iff in Q6 as ((a1 & c1 & U1) & Q6). apply Forall_cons_iff in Q6 as ((a2 & c2 & U2) & _).
   cbn [map concat] in *. rewrite app_nil_r in *. rewrite <- app_assoc in Sh, Q9.
   destruct (NgxPartial.ngx_ip_in on V Call Disp PCall KR CS IR BR K0 IRm BRm BRi _ _ _ _ _ _ _ _ _ [o] z (projects _ _ _ _ _ _ _ _ _ _ _ _ N) L2 Go U1 U2 ltac:(constructor; [eauto|constructor]) ltac:(cbn [concat]; rewrite app_nil_r; exact Sh) ltac:(cbn [concat]; rewrite app_nil_r; exact Q9) sp Ip) as (u & Eu & P1 & P2 & P3 & P4 & _).
   injection Eu as <-. rewrite length_app. split; [exact P1|]. split; [exact P2|].
   destruct Q8 as (y & Ey). apply (f_equal (@length _)) in Ey, H5. unfold ReqLineStep.zs in H5. rewrite length_map in H5. rewrite !length_app in Ey. rewrite length_app in H5. lia.
 Qed.
+Theorem feed_partial g h st l1 l2 sp : grun g -> Arriving g h st -> j_lives (i_j (g_n g)) = [l1; l2] -> length (HB.b_log (p_back (p_of K (g_s g)))) = 3 -> NgxPartial.Going (i_j (g_n g)) ->
+  NgxPartial.ngx_ip (i_j (g_n g)) = Some sp -> exists q a o done,
+    nth_error qs (nreq K (s_f K (g_s g))) = Some q /\ HapForward.FwdCorr q a /\ (exists c, ReqOctets strict o a c) /\ HB.b_log (p_back (p_of K (g_s g))) = done ++ [(HB.s_p st, h)] /\
+    (exists r, o = HB.s_put st ++ r /\ r <> []) /\
+    (NgxHF.Short (concat (map HC.text done) ++ o) -> fst sp = length (concat (map HC.text done)) /\ fst sp < snd sp /\ snd sp <= fst sp + length (HB.s_put st)).
+Proof. intros R. exact (partial_of g h st l1 l2 sp (causal g R)). Qed.
 
 (** ** The verdict, for a run in which bodies were streamed *)
 Hypothesis HS : HeadStop.HeadStops K C Kq.                                      (* IV-O411 *)
-Theorem feed_observed g vs r nw cx w cd : grun g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of g) r nw (i_j (g_n g)) -> Forall (HccView.Dom cx) qs ->
+Theorem observed_of g vs r nw cx w cd : Causal g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of g) r nw (i_j (g_n g)) -> Forall (HccView.Dom cx) qs ->
   (forall x s, In (x, s) (l_W (g_l g)) -> s <> None) -> (exists more, out_of (g_s g) = w ++ more) -> cd <= length (l_W (g_l g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l g))) p = Some x -> snd (ev_at x) <= length w) ->
   exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e g)) (length (l_R (g_l g))) (l_W (g_l g)) cd mc mu in
     HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
     ip o = HapPartial.hap_ip K (exec_of g) nw /\ ip u = NgxPartial.ngx_ip (i_j (g_n g)) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l g)))).
 Proof.
-  intros R D Re Dq Al Ew Lc Ar. destruct (to_interim g R D) as (q & l & J & [Sm _ _ _] & _ & [_ _ LR0 LW]). destruct Sm as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & So). rewrite <- LR0, <- LW in *.
+  intros R D Re Dq Al Ew Lc Ar. destruct (interim_of g R D) as (q & l & J & [Sm _ _ _] & _ & [_ _ LR0 LW]). destruct Sm as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & So). rewrite <- LR0, <- LW in *.
   eapply (interim_observed K Kok Kq C kf cap OK QOK IO HR HS Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS); eauto. split; [|split; assumption]. rewrite So. exact Ew.
 Qed.
+Theorem feed_observed g vs r nw cx w cd : grun g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of g) r nw (i_j (g_n g)) -> Forall (HccView.Dom cx) qs ->
+  (forall x s, In (x, s) (l_W (g_l g)) -> s <> None) -> (exists more, out_of (g_s g) = w ++ more) -> cd <= length (l_W (g_l g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l g))) p = Some x -> snd (ev_at x) <= length w) ->
+  exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e g)) (length (l_R (g_l g))) (l_W (g_l g)) cd mc mu in
+    HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
+    ip o = HapPartial.hap_ip K (exec_of g) nw /\ ip u = NgxPartial.ngx_ip (i_j (g_n g)) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l g)))).
+Proof. intros R. exact (observed_of g vs r nw cx w cd (causal g R)). Qed.
 End FEED.
