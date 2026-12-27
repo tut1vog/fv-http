@@ -190,3 +190,20 @@ Proof.
     split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|vm_compute; discriminate]]. }
   exact (conj W (conj F (ph13 _ W F))).
 Qed.
+
+(** PH-14 control: both sides take the encoded question mark as part of
+    the path; one identity. *)
+Definition up14n : @iobs qview := IObs (Some [((0, 4), qt' tpx)]) [((0, 4), qt' tpx)] None [] [].
+
+Theorem c14 : WF (eu up14n) /\ Consistent (eu up14n) /\ ~ TargetSplit (eu up14n).
+Proof.
+  split; [apply wf_eu; [xwf|reflexivity]|split].
+  - apply consistent_eu; [|intros s []].
+    destruct (RHccIEx.safe_by qok up14n [((0, 4), qt' tpx)] eq_refl
+      ltac:(RHccIEx.obswf) ltac:(RHccIEx.knownt) ltac:(RHccIEx.alignt) ltac:(RHccIEx.semt; apply qok_refl)
+      ltac:(intros [|i] L; cbn in L; [split; [reflexivity|intros; reflexivity]|lia])) as (_ & _ & S).
+    apply hccix_nil. exact S.
+  - intros (w & j & sp & v & sp' & v' & t & t' & x & x' & Ew & Nw & Nr & Tv & Tv' & Ix & Ix' & Nx).
+    injection Ew as <-. destruct j as [|j]; [|destruct j; discriminate Nw]. injection Nw as <- <-. injection Nr as <- <-.
+    injection Tv as <-. injection Tv' as <-. rewrite Ix in Ix'. injection Ix' as E. exact (Nx E).
+Qed.

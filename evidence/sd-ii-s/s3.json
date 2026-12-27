@@ -156,7 +156,7 @@
    "predicate": "SHist1.TargetSplit",
    "derivation": "SHist1.ph13",
    "inhabited": "SHist3Ex.ph14_inhabited",
-   "control": "SHist1Ex.c13",
+   "control": "SHist3Ex.c14",
    "level": "conditional",
    "proposed": "strict",
    "premise": "awaiting review; outside the protocol working set"
