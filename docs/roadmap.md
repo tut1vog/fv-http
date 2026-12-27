@@ -291,6 +291,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-C2 之二（IV611–IV620、IV629–IV630） | 完成：四份请求视图与四份响应视图各由本组件的记录得到；HCC v1 的良构、一致、完整与四个判定；关闭决定约束客户端的后续读取；`Safe` 与 `Gap` 的见证；覆盖表与最终关口（有条件的成功） | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
 
 | HTTP 标准安全性 HS-IV-L A 组（HS225–HS231） | 队首请求的响应组解析与运行（允许任意长的等待队列尾）、三种收尾、组前端的两条禁止（读错、跳过）、`answers_keeps` 与 `answers_compose`。后续：HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组接入 HF 的连接级记录（HS233–HS240） | `theories/HSPipe.v`（11 条）、[`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md) |
+| 具体实现验证 IV-X-C3（IV631–IV660） | 完成：nginx 与 HAProxy 的连接控制状态；宣布关闭的响应是最后一个；HCC v1 的判定去掉前提 IV-O404；第一个响应保持而第二个关闭、两跳决定不同、只到达一个响应、保留未读请求的见证；六个去掉规则的反例 | [`iv-x-c3.md`](iv-x-c3.md) |
 
 | HTTP 标准安全性 HS-IV-L B 组（HS232） | 沿运行的归纳：不变量 `HSTrack.GroupAt`、`HSTrack.group_run` 与三条判定（`HSTrack.group_run_passed`、`HSTrack.group_run_exact`、`HSTrack.group_run_bound`），中间状态无附加前提；HS-O48b-1 在单条请求上判定为 YES。后续：整条流水线的串接、`d = true` 的组、HS-O48b-2、B 组余下的 HS233–HS240（等 HF #681） | `theories/HSTrack.v`（5 条）、[`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md) |
 

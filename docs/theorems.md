@@ -3793,6 +3793,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccConn.end_wf`、`HccConn.end_needs`、`HccConn.end_free` | 连接结束标志的良构；最后的宣布未知时取值不影响良构 | 无 |
 | `HccLifeWit.judged_safe`、`HccLifeWit.judged_gap` | `Safe` 与 `Gap` 的见证 | 函数模型的运行 |
 
+## 具体实现验证 IV-X-C3：连接关闭与复用（IV631–IV660）
+
+见 [`iv-x-c3.md`](iv-x-c3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxClose.crun_n`、`HapClose.hrun_z` | 带控制状态的执行仍是原来的执行 | 无 |
+| `NgxClose.ann_says`、`HapClose.mode_says` | 响应头宣布的内容等于当时的控制状态 | IV-O406、IV-O407 的 `c_head` |
+| `NgxClose.ngx_last`、`HapClose.hap_last` | 控制状态禁止复用时生成的响应是连接上的最后一个 | IV-O406、IV-O407 的 `c_down` 与 `c_use` |
+| `HccClose.last_up`、`HccClose.last_client` | 两条连接上，视图宣布关闭的响应是最后一个 | `HapToNgx.Hops`，带控制状态的两个执行 |
+| `HccClose.client_reads` | 遇到关闭就停止的客户端读到前 `c` 个响应 | 前 `c` 个响应都是回传的 |
+| `HccClose.end_ctl`、`HccClose.closed_other` | 控制记录给出的结束标志满足 `EndWF`；连接实际结束不能充当它 | 无 |
+| `HccClose.may_end` | HAProxy 在任何时候都可以结束连接，记录不变 | 无 |
+| `HccClose.ctl_wf`、`HccClose.closed_consistent`、`HccClose.closed_complete`、`HccClose.closed_safe`、`HccClose.closed_gap`、`HccClose.closed_viol`、`HccClose.closed_observed` | HCC v1 的良构、一致、完整与判定，不以 IV-O404 为前提 | P1 至 P7、P9 至 P11 |
+| `HccCloseWit.closes`、`HccCloseWit.first_keeps`、`HccCloseWit.hops_differ`、`HccCloseWit.one_arrived`、`HccCloseWit.one_unread` | 关闭决定、到达与未读请求不同的执行，判定都是 `Safe` | 函数模型的运行 |
+| `HccCloseWit.head_or_not` | 同一响应头按 HEAD 与按 POST 读取的边界不同 | 字节层，没有双向执行 |
+| `HccCloseWit.ngx_no_head`、`HccCloseWit.ngx_no_down`、`HccCloseWit.ngx_no_use`、`HccCloseWit.hap_no_head`、`HccCloseWit.hap_no_down`、`HccCloseWit.hap_no_use` | 去掉任一规则，宣布关闭的响应后面可以还有响应 | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。

@@ -869,6 +869,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjReq.proj_sem` | 请求侧 `RHccI.ILSem hok` 成立 | `JRun`、`ReqProj` |
 | `HSProjReq.proj_request_side` | 两者同时成立 | `ExecBase`、`ReqProj` |
 | `HSProjReq.reqproj_nonvacuous` | 前提可满足（`ir` 为空，带完整读取的见证欠在 HS464） | `AnswersFor [] m` |
+- IV631–IV660（IV-X-C3）：宣布关闭的响应是它所在连接上的最后一个，nginx（`NgxClose.ngx_last`）与 HAProxy（`HapClose.hap_last`）各有一个定理。两者由同一个程序状态推出：它既决定响应头写什么，也决定连接能否复用，步骤不读取先前的响应。HCC v1 的判定因此不再以 IV-O404 为前提（`HccClose.closed_observed`），结束标志改由控制记录给出（`HccClose.end_ctl`）。新增两条由源码阅读得到的状态前提 IV-O406、IV-O407；每条规则单独去掉都有反例
 ### HS458（响应实例的区间）
 
 | 定理 | 结论 | 条件 |
