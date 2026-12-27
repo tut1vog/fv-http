@@ -339,7 +339,7 @@
 <!-- entry results-main 1318 -->
 ### HS464–HS465：两组回归，HS-V-A 收束
 
-见 [`hs-v-a-regression-v1.md`](hs-v-a-regression-v1.md)。**HS464**（`theories/HSProjEx.v`）：HS463 的条件集非空——流水线运行 `HFMultiEx.two_k`／`two_s`（`two_safe`）与本文现建的单次交换 `one_done`（`one_safe`）都满足全部条件，投影出的观察裁决为 `HSHccFix.HSafe`，条件在具体状态上逐条核对。**HS465**（`theories/HSProjDiff.v`）：`idle_joint` 在同一个形式执行（`HFMultiEx.idle_crosses`）上同时给出 `HFConn.JRun`、`¬`[`SDCore.ChainSmuggling`]`、`HFMulti.GotInv`、`HSParse.StrictAttrib`、`RHccI.ObsWF`、`RHccI.Known`、`HSProjNone.IgTagOk`、请求 0 名下没有响应实例（408 只能标 `None`）、客户端确实把 408 归档在请求 0 名下，以及 **`RHccI.HCCI` 不成立**——即 HS-V 要求的联合反例，并顺带补上 HS-IV 登记为 OPEN 的「客户端真的会归档」。**不可转移声明**：SD-II 已裁决这是候选误判（R-III-7），用户已批准冻结 HCC v1（空闲 408 判安全），所以**旧版 `RHccI` 上的这个反例不是 HCC v1 的反例**；保留它只是因为 HS 不得靠把该执行移出域外换取正面结论。对 `HCCv1.Safe` 的重新核对等 `HCCv1.v` 合入 main。
+见 [`hs-v-a-regression-v1.md`](hs-v-a-regression-v1.md)。**HS464**（`theories/HSProjEx.v`）：HS463 的条件集非空——流水线运行 `HFMultiEx.two_k`／`two_s`（`two_safe`）与本文现建的单次交换 `one_done`（`one_safe`）都满足全部条件，投影出的观察裁决为 `HSHccFix.HSafe`，条件在具体状态上逐条核对。**HS465**（`theories/HSProjDiff.v`）：`idle_joint` 在同一个形式执行（`HFMultiEx.idle_crosses`）上同时给出 `HFConn.JRun`、`¬`[`SDCore.ChainSmuggling`]`、`HFMulti.GotInv`、`HSParse.StrictAttrib`、`RHccI.ObsWF`、`RHccI.Known`、`HSProjNone.IgTagOk`、请求 0 名下没有响应实例（408 只能标 `None`）、客户端确实把 408 归档在请求 0 名下，以及 **`RHccI.HCCI` 不成立**——即 HS-V 要求的联合反例，并顺带补上 HS-IV 登记为 OPEN 的「客户端真的会归档」。**不可转移声明**：SD-II 已裁决这是候选误判（R-III-7），用户已批准冻结 HCC v1（空闲 408 判安全），所以**旧版 `RHccI` 上的这个反例不是 HCC v1 的反例**；保留它只是因为 HS 不得靠把该执行移出域外换取正面结论。对 `HCCv1.Safe` 的重新核对等 `theories/HCCv1.v` 合入 main。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
