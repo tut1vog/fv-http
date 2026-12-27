@@ -1,6 +1,8 @@
-# HS-V-C：SHOULD 域无条件给出的两级归属（HS511–HS515）
+# HS-V-C：冻结 SHOULD 域上两级归属的前提与范围（HS511–HS515）
 
-**文件**：`theories/HSShould.v`（9 条）。**任务**：十二格里唯一空着的 `DomShould → forall e, ~ Viol(pi(e))`。本轮做的是**正面的那一半**：这个域不加任何连接条件就能给出什么，从而把「这里若存在违反，它必须长成什么样」收紧。**本轮没有关闭那一格。**
+> **本报告已按 HS-F222、HS-F223、HS-F225 的评审意见更正。** 原先写的「严格归属由 OPEN 转 YES」「两级归属在整个域上无条件成立」「违反只可能出在非正常连接上」三条结论都已撤回，理由见下文与 [`hs-v-c-fix-v1.md`](hs-v-c-fix-v1.md)。
+
+**文件**：`theories/HSShould.v`（9 条）。**任务**：十二格里唯一空着的 `DomShould → forall e, ~ Viol(pi(e))`。本轮做的是**正面的那一半**：这个域在「两端对 HEAD 一致」这个前提下能给出什么。**本轮没有关闭那一格，也没有改变任何一格的判定。**
 
 ## 从「不漂移的路径」到「每步都保留的运行」
 
@@ -8,19 +10,30 @@
 
 这里值得单独记一句：`HSIdle.Keeps` 比 `~ HSIdle.Drifts` 强（`keeps_nodrift` 只有一个方向），但在 `HFClientConn.KStep` 的十个构造子上两者重合——唯一可能丢掉未记录输入的步骤是 `K_extra`，而它的结果状态恰好就是 `Drifts` 的形状。所以域对客户端的要求虽然写成「不漂移」，拿到的却是「保留」。
 
-## HS512：序号一级的归属，不要求连接正常
+## HS512：序号一级的归属（已有结果，非本轮新增）
 
-`dom_keep_strict`：`DomKeep` ＋ `HFMulti.Framings` ⟹ `HSParse.StrictAttrib`——**客户端在序号 i 上归档的每条响应，都是服务器在同一序号上决定的那条**（`RespDecided`），客户端读到的是它的前缀（`SentAs`）。这正是 HS274 的运行上失效的那条性质。
+`HSJudge.dom_keep_framings_strict`：`DomKeep` ＋ `HFMulti.Framings` ⟹ `HSParse.StrictAttrib`——**客户端在序号 i 上归档的每条响应，都是服务器在同一序号上决定的那条**（`RespDecided`），客户端读到的是它的前缀（`SentAs`）。这正是 HS274 的运行上失效的那条性质。`HSJudge.dom_should_framings_strict` 是它在冻结域上的推论。
 
-`dom_should_strict` 是它在冻结域上的推论。
+**这两条仓库里早已有了**（HS-F222）。本轮原先在 `theories/HSShould.v` 里重复证了一遍，现已删除，改为直接调用 `HSJudge` 的版本。
 
-**与 HS-IV 的关系要说清楚。** HS-IV-P 把这条性质在 `DomKeep`／`DomShould` 上记为 OPEN（HS-F151）：`HSFixed.dom_keep_seen_strict` 需要两个额外守卫——`SeenRefusalStep` 与「日志里没有 408 拒绝」。那两个守卫当时是用来**导出** `Framings` 的（经 `path_head_known_seen` ＋ `conn_framings`）。本轮把 `Framings` 当作前提（它在 HS-V 的其他结论里本来就是前提），两个守卫随之不再需要。所以：**严格归属本身不再是这个域上的未决项**；仍未判定的是「`Framings` 在这个域上从哪来」，也就是两端对 HEAD 的一致从什么条件推出。HS-F151 因此从「性质未决」收缩为「前提来源未决」。
+**与 HS-IV 的关系。** HS-IV-P 把这条性质在 `DomKeep`／`DomShould` 上记为 OPEN（HS-F151），指的是**不带前提**的 `DomKeep → StrictAttrib`。带 `Framings` 前提的版本一直成立，所以这一格的判定没有变化：
 
-## HS513：区间一级的归属，同样不要求连接正常
+| 命题 | 判定 |
+| --- | --- |
+| `DomKeep ∧ Framings → StrictAttrib` | YES（已有，`HSJudge.dom_keep_framings_strict`） |
+| `DomShould ∧ Framings → StrictAttrib` | YES（已有，`HSJudge.dom_should_framings_strict`） |
+| `DomKeep → StrictAttrib` | OPEN |
+| `DomShould → StrictAttrib` | OPEN |
+
+而且这个前提**不可能**由域提供：`HSBoth.dom_should_framings_no` 用 `HSClose.idle_head_witness` 证明了 `DomShould` 推不出 `Framings`（HS-F223）。
+
+## HS513：区间一级的归属（本轮的新结果）
 
 `dom_keep_rv`：`DomKeep` ＋ `Framings` ＋ 客户端仍在读（`reads`）⟹ 存在该运行的一个标注 `l`，使 `SOResp.InstAttribRV` 成立——**序号 i 名下的记录就是第 i 组的那些响应，一条一条按组内位置排好**（`SOResp.Piece`），每条记录的起止偏移等于该响应在两端都见到的那段字节里的位置，条数也相等。
 
 这是 SD-II-O 的结论（`SONs.jrunk_rv`）第一次被搬到 HS 的冻结域上。它不要求连接被覆盖、不要求日志已全部答复、不要求完整读取，也不用到候选自身的任何判断。
+
+**适用范围要按 `SOResp.InstAttribRV` 自己的量化读**（HS-F224）：它从 `forall i, i < c_owner k -> ...` 开始，覆盖的是客户端已经越过的序号，并且要 `Framings` 与 `reads`。当前序号上的部分归档、客户端已经关闭的情形、两端分帧不一致的运行都不在其内，所以不能据此说这个域上的响应实例错位都已排除。
 
 `dom_should_attributes` 把两级归属并成一条。
 
@@ -32,34 +45,36 @@ HS274 的见证不在这个域里，理由和 HS-V-C 上一轮给的一样：它
 
 ## 那一格现在缺什么
 
-从两级归属到 HCC v1 自己的一致性，中间要经过组表（`HSSafe4.conn_projection_gs`），而组表的构造需要正常连接那组条件：带标注的稳定运行、`HeadKnown`、`NoPartial`、`HSAnswer.RespSpan`、`S n = s_done s`、`S n <= c_owner k`、标签序号有界。**所以这个域上若真有一条违反，它必须出在非正常连接上**：有记录尚未答复、有部分读取、有客户端尚未读的字节，或某一组只读到一部分——而**不**会出在归属上，因为归属在整个域上无条件成立。
+从两级归属到 HCC v1 自己的一致性，中间要经过组表（`HSSafe4.conn_projection_gs`），而组表的构造需要正常连接那组条件：带标注的稳定运行、`HeadKnown`、`NoPartial`、`HSAnswer.RespSpan`、`S n = s_done s`、`S n <= c_owner k`、标签序号有界。
+
+**这里不能推出「违反只可能出在非正常连接上」**（HS-F225）：`dom_should_noviol_normal` 断言的是「存在一份满足投影等式的观察被判安全」，要得到「任何违反都来自非正常连接」，还需要那份观察就是待判定的忠实投影，或者所有符合投影契约的观察裁决一致。后者本轮已经补上，见 `HSBoth.normal_proj_hcci`；但它仍只覆盖正常连接，并且对响应视图要求两端一致。
 
 还需要注意一点诚实的保留：`SentAs` 只给前缀（F217 的另一半），所以 `StrictAttrib` 不保证客户端读到的与服务器写出的完全相同；区间一级的 `InstAttribRV` 给的是位置与条数的精确对应。两条合起来排除的是「归档到错误序号」与「区间错位」这两类，不排除「只读到前缀」。
 
 | 域 | `forall e, Safe` | `forall e, ~ Viol` | `exists e, Gap` |
 | --- | --- | --- | --- |
 | `ExecBase`／`ExecRfc`／`ExecPolicy` | **NO** | **NO** | **YES** |
-| `DomShould` | **NO** | OPEN（正常连接上为 YES：`dom_should_noviol_normal`；非正常连接未判定） | **YES** |
+| `DomShould` | **NO** | OPEN（正常连接上有条件的积极结果：`dom_should_noviol_normal`、`HSBoth.normal_proj_hcci`；其余未判定） | **YES** |
 
-## 四问
+## 四问（已按评审更正）
 
 **1. 本轮从 HF 协议执行本身新增证明了什么？**
 
-`DomKeep` 的路径就是每步保留的运行（`dom_keep_jrund`、`dom_keep_jrunk`），由此在该域上无条件得到序号一级的归属（`dom_keep_strict`）与区间一级的归属（`dom_keep_rv`），以及它们在冻结 SHOULD 域上的推论（`dom_should_strict`、`dom_should_rv`、`dom_should_attributes`）。另外 `cross_not_keeps` 确认 HS274 的见证确实被这个域排除。
+`DomKeep` 的路径就是每步保留的运行（`dom_keep_jrunk`），由此在该域上得到区间一级的归属（`dom_keep_rv`、`dom_should_rv`、`dom_should_attributes`）——这是 SD-II-O 的 `InstAttribRV` 第一次用在冻结域上。序号一级的归属不是新增的，沿用 `HSJudge` 的两条已有定理。`cross_not_keeps` 确认 HS274 的见证确实被这个域排除。
 
 **2. 本轮消除了 HCC 的哪一项具体证明义务？**
 
-消除了「严格归属在 `DomKeep`／`DomShould` 上未决」这一项（HS-F151 的性质部分）：不需要 `SeenRefusalStep`，也不需要日志里没有 408 拒绝，只要两端对 HEAD 一致。并且第一次把 SD-II-O 的区间一级归属（`InstAttribRV`）搬到了冻结域上，不带覆盖条件。
+一项也没有完全消除。区间一级的归属把「响应实例在客户端已越过的序号上会不会错位」这项义务在该域上处理掉了，前提是 `Framings` 与 `reads`。
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
-改变一项：`DomKeep`／`DomShould` 上的严格响应归属由 OPEN 改为 **YES（以 `Framings` 为前提）**。十二格本身不变——`DomShould → forall e, ~ Viol` 仍 OPEN，但现在它被收紧成「只可能出在非正常连接上」，并且在正常连接上已为 YES。
+**没有。** 原报告写「严格归属由 OPEN 转 YES」是错的，已撤回：带 `Framings` 前提的版本早已是 YES，不带前提的仍是 OPEN。十二格不变。
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
-1. **非正常连接上的 `DomShould → forall e, ~ Viol`**：唯一空格。要从两级归属推到 HCC v1 的一致性，需要一个不依赖完整组表的投影，或者证明非正常连接的投影必然不良构（判 `Ill` 而不是 `Viol`）。后一条路可能更短：若未答复的记录、部分读取与未读字节都使 `RHccI.ObsWF` 不成立，则那些运行落在 `Ill` 一侧，`Viol` 自然排除。
-2. `Framings` 在这个域上的来源（HS-F151 收缩后剩下的部分）。
-3. F217 余下的一半：`SentAs` 的前缀性只能用 `rsp_sim` 补上（`HSFull.SimRead`），而从 HF 客户端步骤导出它还没做。
-4. HS511–HS520 原定的「任意有限正常请求前缀之后的连接级 408」：本轮用掉 HS511–HS515，剩 HS516–HS520。
+1. **`DomShould → forall e, ~ Viol`**：唯一空格。`Framings` 失败的运行是必须直接处理的部分（`HSBoth.dom_should_framings_no`），不能再指望从域里导出这个前提。按 HS-F226，也不走「把未答复记录、部分读取、未读字节判为 `ObsWF` 不成立」的路线。
+2. F217 余下的一半：`SentAs` 的前缀性只能用 `rsp_sim` 补上（`HSFull.SimRead`），而从 HF 客户端步骤导出它还没做。
+3. 真正的双方 SHOULD 域与冻结域的关系（HS-F227），见 `HSBoth.DomBoth`。
+4. 任意有限正常请求前缀之后的连接级 408（HS521–HS530）。
 
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1791 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1802 -->
