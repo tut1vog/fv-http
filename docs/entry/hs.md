@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1347 -->
+### HS536–HS542：408 例外的条件，从任意执行推出
+
+见 [`hs-v-c-resolve-v1.md`](hs-v-c-resolve-v1.md)。`theories/HSResolve.v` 把 `HSPrefix.tail_safe` 的五项义务从两条具体运行搬到任意执行上。**`RResolve.Resolves0` 现在从运行推出**（`resolves_of_run`）：服务器读了 `i` 条请求、客户端发得更多、客户端在序号 `i` 上归档的连接级响应是归档里最后也是唯一的一条，则存在服务器自己那 `i` 组的表，使任何按常规方式投影这条运行、并以该表加一条标签为 `None` 的连接级条目为 `ig` 的观察都满足例外的条件。代价明写在前提里：`HFMulti.Framings`（归属，`dom_both_framings_no` 登记 `HSBoth.DomBoth` 不给它，F223 的反例就在这个域里）与 `SORead.STRun`（`HFMulti.Steady`，域同样不给——联合路径不阻止服务器为客户端还没发的请求写一组）。中间两条可单独使用：`prefix_tables` 去掉了 `HSProjSeq.tables_of_run` 里「所有记录都在前 `n` 条请求名下」那条前提（连接级响应破坏的正是它），`prefix_nonempty` 说已完成的请求在归档里必有记录。**`RResolve.StatOK` 的运行侧由 HF 自己的规则给出**：`HFServerConn.Replied` 对 `Idled` 条目只允许一条响应、状态码 408（`idled_is_408`、`statok_from_server`），与客户端无关。**`RResolve.FinalOK` 的运行侧也已证**：`last_record_final` 说一组的最后一条记录承载这一组的终局响应且不是中间响应，但 `Response.interim` 为假不等于状态码 ≥ 200——`final_status` 要三条（`100 ≤ st`、`st ≠ 101`、非中间），而 `final_status_needs_range` 给出见证：3DIGIT 允许 42 这样的状态码（`RSer.st_bytes_ok`），它既不是中间响应也不满足 `FinalOK` 要的 `200 ≤ st`，**HCC v1 的例外在这里预设了语法不保证的东西**。
+
 <!-- entry results-main 1346 -->
 ### HS531–HS535：两条连接级 408 的见证进入执行域
 
@@ -1040,6 +1045,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1497 -->
+- HS536–HS542（HS-V-C，408 例外的条件从执行推出）：前缀上两侧表相符（`prefix_tables`）、已完成请求必有记录（`prefix_nonempty`）、例外的条件从运行推出（`resolves_of_run`、`recs_at_snoc`、`inst_at_none`）、`DomBoth` 推不出 `Framings`（`dom_both_framings_no`）、连接级那一组恰是一条 408（`idled_is_408`、`statok_from_server`）、一组的最后一条记录承载非中间的终局响应（`lastr_nth`、`last_record_final`）、非中间到终局要补状态码范围（`final_status`、`finalok_of_run`），而该范围条件不是算术假象（`final_status_needs_range`）。
+
 <!-- entry results-proved 1496 -->
 - HS531–HS535（HS-V-C，两条见证的域归属）：两条运行是 `JPathG` 路径（`after_path`、`idle_path`）、都在 `ExecRfc` 里（`after_exec_rfc`、`idle_exec_rfc`）、都在 `DomBoth` 里（`after_dom_both`、`idle_dom_both`）、服务器自己的标签满足候选的标签要求（`tags_srv_tagok`、`after_ig_tags`、`after_ig_tagok`、`idle_ig_tags`、`idle_ig_tagok`）、状态与响应来自两侧自己的状态（`after_responses_from_sides`）、视图的结束决定与方法来自各自（`after_views_from_sides`、`after_methods_from_client`）、域与五项义务与裁决同在一条定理（`dom_both_after`、`dom_both_idle`、`after_statok`、`after_finalok`、`after_agree`）。
 
@@ -1404,6 +1412,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2148 -->
+- HS-V-C 第十三轮（HS536–HS542）：五项义务里 `RResolve.Resolves0` 从任意该形状的执行推出，`RResolve.StatOK` 与 `RResolve.FinalOK` 的运行侧也已证；`RHccI.HCCI qok (strip o c)` 与 `RResp5.Agree` 未动。下一步是响应归属——`HSBoth.DomBoth` 推不出 `HFMulti.Framings`，要么补它，要么走不依赖它的路线。
+
 <!-- entry roadmap-done 2147 -->
 - HS-V-C 第十二轮（HS531–HS535）：两条连接级 408 的见证进入 `HSBoth.DomBoth`，`HSPrefix.tail_safe` 的五项义务在这两条上全部为 YES，全域版本仍全部 OPEN。下一步按评审第三节第二组，从域的定义逐项推出这五项，顺序上先要 `RResolve.Resolves0`。
 
@@ -1727,6 +1738,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3526 -->
+- **`RResolve.FinalOK` 不是标准语法给得出的**：`Response.status_code` 是 3DIGIT，所以低于 100 的状态码在语法上就是状态码，而这样的响应既不是 `Response.interim`，也不满足 `FinalOK` 要的 `200 ≤ st`（`HSResolve.final_status_needs_range`）。HCC v1 的 408 例外在这里预设了语法不保证的东西；`HSResolve.finalok_of_run` 把状态码范围与「不是 101」显式写在前提里。
+- **`HSBoth.DomBoth` 既不给 `HFMulti.Framings` 也不给 `HFMulti.Steady`**：前者由 `HSResolve.dom_both_framings_no` 登记（F223 的反例在该域内），后者是因为联合路径不阻止服务器为客户端还没发的请求写一组响应。`HSResolve.resolves_of_run` 两条都要，所以 `RResolve.Resolves0` 在该域上是**被归约到响应归属**，不是被消解。
 
 <!-- entry limitations-scope 3525 -->
 - **区间布局还没有独立构造**（HS-F231 的余下部分）：`HSAfter.oafter` 与 `HSSafe6.oidle` 里的区间仍是常量，只通过 `HSAfter.after_iw`、`after_ir`、`after_ic` 与运行相连。把服务器那几组响应在 `s_out` 上的布局也独立算出来，需要一个允许连接级分组（标签为 `None`）的 `HSProjIg.IgSpec`，现有的那条明确排除 `None`。标签、状态、两侧视图的结束决定与方法已经接回各自的状态（`theories/HSDomRun.v`）。
@@ -2177,6 +2192,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7181 -->
+- `theories/HSResolve.v` 站在三处既有结果上，不新造机器：`HSProjSeq.gs_build` 与 `HFMulti.received_recorded` 给前缀上的两侧相符，`HFMulti.written_out` 与 `HFServerConn.Replied` 给连接级那一组的形状，`SOResp.last_read_final` 给一组最后一条记录的响应。它只做一件新事：把这些接到 `theories/RResolve.v` 的例外条件上，并把 `theories/HSPrefix.v` 的五项义务按运行侧与表侧分开。
+
 <!-- entry architecture-relations 7180 -->
 - `theories/HSDomRun.v` 不新证裁决：它重走 `theories/HSAfter.v` 的 15 步与 `theories/HSEvent.v` 的 7 步，把 `SORead.STRun` 换成 `HSClose.JPathG`，于是服务器状态表随路径一起带出来，`HSHccFix.ExecRfc` 与 `HSBoth.DomBoth` 才有话可说。裁决部分直接引用 `HSAfter.after_safe` 与 `HSSafe6.idle_safe_views`，五项义务引用 `theories/RResolve.v` 与 `theories/HSPrefix.v` 的条件。
 
@@ -2374,6 +2392,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8596 -->
+- 想知道「离 `DomBoth` 上全部非 `Viol` 还差什么」：读 `theories/HSResolve.v` 开头的五项义务表与 `dom_both_framings_no`，答案是响应归属；再读 `final_status_needs_range`，它说明 `RResolve.FinalOK` 另有一项标准语法不保证的预设。
 
 <!-- entry guide-paths 8595 -->
 - 想知道「某条具体运行到底在哪个执行域里」：读 `theories/HSDomRun.v` 的 `after_dom_both` 与 `idle_dom_both`，再读同文件开头对 `HFLimits.RefusalStep` 为什么在这两条运行上是平凡情形的说明——归属本身不等于那项义务有分量。
@@ -3344,6 +3365,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3854 -->
+### `theories/HSResolve.v`
+
+`recs_at_snoc`、`inst_at_none`、`prefix_tables`、`prefix_nonempty`、`resolves_of_run`、`idled_is_408`、`statok_from_server`、`lastr_nth`、`last_record_final`、`final_status`、`finalok_of_run`、`final_status_needs_range`、`dom_both_framings_no`。
 
 <!-- entry theorems-lines 3853 -->
 ### `theories/HSDomRun.v`
