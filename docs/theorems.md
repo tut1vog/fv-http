@@ -4703,6 +4703,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSProjEx.v`、`theories/HSProjDiff.v`
 
 `two_reads`、`two_headknown`、`two_nopartial`、`two_safe`、`one_done`、`one_safe`；`sent_as_same`、`idle_joint`、`idle_not_hcci`、`idle_no_smuggling`。
+### `theories/HSProjFix.v`
+
+`inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+### `theories/HSQview.v`
+
+`sqn_eq`、`nosp_sqn`、`fsim_eq`、`fs_sim_eq`、`req_sim_eq`、`qv_faithful`、`fsame_refl`、`qok_refl`、`qv_qok`、`qv_full`、`sim_not_qok`、`sim_not_qt`。
+### `theories/HSProjRead.v`、`theories/HSProjMeet.v`
+
+`recs_at_ev`、`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`、`ic_ev_spec`；`byclose_not_interim`、`piece_chunks`、`ilens_firstn`、`firstn_vgroups`、`ic_meets_group`。
+### `theories/HSProjJoin.v`
+
+`chunks_one`、`chunks_unique`、`group_spans_unique`、`ig_of`、`inst_at_ig_of_lt`、`inst_at_ig_of`、`inst_at_ig_of_ge`、`groups_data`、`ev_meets_ig`。
 
 
 ## HTTP 协议形式化 HF-III-E（HF131–HF140）
@@ -4722,6 +4734,36 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExpect.closing_kept`、`HFExpect.stop_kept`、`HFExpect.stopped_never_next` | 读到带 `close` 的最终响应后不再发送，跨步骤保持；客户端提前停止后服务器永远不进入下一次交换 | 前者 SHOULD 级 |
 | `HFExpect.settle_any`、`HFExpect.planned_closes` | 任何状态都能延伸到满足完成契约 `Settled` 的状态；计划关闭的服务器在契约下已关闭 | 无 |
 | `HFExpectEx.expect_timeline`、`HFExpectEx.hints_then_continue`、`HFExpectEx.early_refusal`、`HFExpectEx.compliant_e` | 一次完整的 100-continue 运行中各事件依次出现；103 不解除义务而 100 解除；只凭头部的 417；合规且满足契约的运行 | 具体字节 |
+### `theories/HSHcc1.v`
+
+`one_hx`、`one_crs`、`one_cvw`、`one_wf`、`one_cons`、`one_complete`、`one_safe`、`one_viol`、`one_gap`、`one_ill`。
+### `theories/HSRview.v`
+
+`rv_faithful`、`rv_close_last`、`rv_role`、`interim_not_tunnel`、`interim_no_body`、`rv_interim_nobody`、`rv_bnd_nobody`、`rv_bnd_close`、`rv_bnd_len`、`rv_full`、`rv_meth_qv`、`sent_rfwdc`、`sent_not_rokc`。
+### `theories/HSProjSeq.v`
+
+`map_snd_ic_ev`、`ic_ev_excl`、`ic_ev_nonempty`、`ic_ev_seq`；`gend_app`、`chained_app`、`gend_ge`、`respspan_zero`、`respspan_chain`、`firstn_s_nth`、`gs_build`；`map_fst_tagged`、`spans_of_le`、`spans_of_pos`、`nonempty_in`、`in_tagged`、`ig_of_within`、`ig_of_excl`、`ig_of_nonempty`、`ig_tags`、`ig_no_none`、`chunks_positive`；`tables_of_run`、`conn_projection_ev`、`conn_projection_ev_safe`。
+### `theories/HSProjOut.v`
+
+`ir_in_out`、`ir_table_in_out`、`iw_in_written`、`iw_in_out`、`iw_table_in_out`、`req_intervals_in_out`。
+### `theories/HSQrun.v`
+
+`run_req_eq`、`run_qview_eq`、`run_qok`、`run_qok_all`、`nosp_qn`；`fsim_nosp`、`fs_sim_nosp`、`req_sim_nosp`、`nosp_qn'`、`run_req_eq_nosp`、`run_qok_nosp`。
+### `theories/HSOne.v` 与 `theories/HSOneRun.v`
+
+`map_fst_vrow`、`map_snd_vrow`、`nth_error_vrow`、`nth_error_vtx`、`map_isp_vtx`、`map_ival_vtx`、`resp_of_vtx`、`length_vhist`、`vobs_obswf`、`vobs_compatwi`、`vobs_compatri`、`hcci_qviews`、`samereqs_nosp`、`samereqs_qn`、`wof_vobs`、`views_qfull`、`normal_wf`、`normal_complete`、`normal_cons`、`normal_safe`、`normal_safe_targets`；`run_one`、`run_one_targets`。
+### `theories/HSRok.v` 与 `theories/HSVtab.v`
+
+`sentas_kind`、`sentas_bnd_nolen`、`sentas_bnd`、`sent_rv_eq`、`sent_rokc`、`sent_rokc_nolen`；`lastsp_nth`、`vtab_nth`、`vtab_nth_inv`、`vtab_in_inv`、`vtab_spans`、`vtab_fun`、`vtab_full`、`vtab_meth`、`vtab_close`。
+### `theories/HSAsm.v`
+
+`seq_nodup`、`tag_unique`、`nth_error_repeat_some`、`one_group_spans`、`one_group_in`、`gtable_spans`、`gtable_in`、`gtable_fun`、`gtable_within`、`gtable_onto`、`gtable_meth`、`gtable_full`、`f2_at`、`vtab_ext`、`one_group_ext`、`gtable_ext`、`gtable_agree`、`lastsp_app`、`lastsp_in`、`nodup_app_disjoint`、`one_group_nonempty`、`gtable_nonempty`、`gtable_close`。
+### `theories/HSSafe1.v`、`theories/HSSafe2.v` 与 `theories/HSSafe3.v`
+
+`last_resp_lastsp`、`safe_from_tables`；`nth_error_seq`、`nth_error_map_seq`、`map_seq_map`、`length_map_seq`、`in_map_seq`、`map_fst_tagged'`、`map_fst_ig_of`；`group_data`。
+### `theories/HSSafe4.v`
+
+`conn_projection_gs`、`in_inst_at`、`in_recs_at`、`recs_at_in`、`forall2_map_same`、`f2_both`、`f2_rv`、`run_hcc1_safe`、`run_normal_safe`。
 
 
 ## HTTP 协议形式化 HF-III-F（HF141–HF150）
@@ -4743,6 +4785,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFProxyRun.psettle_any`、`HFProxyRun.proxy_request` | 任何运行都能延伸到满足完成契约的状态；上游写完的是 `FwdReq` 的请求文本 | 从初始状态的运行；`CompliantPRun` |
 | `HFProxyRun.compliant_down`、`HFProxyRun.compliant_up` | 合规联合执行投影出下游的 `CompliantXRun` 与上游（使用后）的合规执行 | `CompliantPRun` |
 | `HFProxyRunEx.stream_up`、`HFProxyRunEx.independent_e`、`HFProxyRunEx.compliant_e`、`HFProxyRunEx.local_refusal_e`、`HFProxyRunEx.forward_continue_e`、`HFProxyRunEx.local_100_open`、`HFProxyRunEx.mixed_e` | 下游未收完时上游已发正文；上游关闭而下游保持；合规且满足契约的运行；欠回答时只凭头部的本地 407；转发上游的 100；本地 100 不满足代理义务；本地 100 与转发的 200 混合 | 具体字节 |
+### `theories/HSSafe5.v`
+
+`map_snd_withspans`、`gq_qn`、`gq_target`、`ok3_bnd`、`one_normal`、`one_safe_v1`、`two_normal`、`two_safe_v1`。
+### `theories/HSSafe6.v`
+
+`rv_conn_lfull`、`seq_nil`、`seq_one`、`oidle_xobswf`、`oidle_resolves`、`oidle_strip`、`oidle_hccixr`、`idle_wf_views`、`idle_complete_views`、`idle_cons_views`、`idle_safe_views`、`r408_bnd`、`t408_pos`、`idle_hcc1_safe`、`ocross_not_hccixr`、`cross_viol`、`head408_pos`、`smug_t_pos`、`hs274_hcc1_viol`、`not_views_undet`、`undet_not_complete`、`undet_not_safe`、`idle_gap_views`、`undet_not_safe_run`。
 
 ## HTTP 协议形式化 HS-O44 的定义修改
 
