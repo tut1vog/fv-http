@@ -6,7 +6,12 @@
     [(s, n)]: the [n]-th response instance on stream [s], F213), the
     exchange it gives each to, and its lifecycle record of each stream
     from END_STREAM flags and its own resets.  The client's records are
-    complete: they are the audit of everything it sent and received.
+    complete only when the streams [ks] cover every stream the audit has
+    a frame on ([covers], F221): the records are computed for [ks] alone,
+    so a stream left out would vanish from them.  The flags [wc] of the
+    request direction and [rc] of the response direction are [covers os
+    ks], computed; for the runs of [XH2.keys_of_runs] the streams [1; 3]
+    are the ones with a request and a response.
 
     The server side is not in HF's HTTP/2 audit (it fixes the client).
     It is an explicit input [srv] (T26) that can vary independently of
@@ -59,13 +64,18 @@ Definition creads (att : option nat -> option nat) os ks : list (@rrec view1) :=
 Definition ccq os ks : list (nat * st) := map (fun s => (s, stat (XH2.sreq os s) (reset os s))) ks.
 Definition ccr os ks : list (nat * st) := map (fun s => (s, stat (XH2.srsp os s) (reset os s))) ks.
 
+(** The streams of the client's audit: every stream with a frame. *)
+Definition astreams (os : list observation) : list nat :=
+  filter (fun i => negb (Nat.eqb i 0)) (map fst (half Local os ++ half Remote os)).
+Definition covers (os : list observation) (ks : list nat) : bool := forallb (fun i => existsb (Nat.eqb i) ks) (astreams os).
+
 Record srv := Srv { sreads : list (@rrec view1); swrites : list (@wrec view1); ssq : list (nat * st); ssr : list (nat * st);
   swc : bool; src : bool; sorig : origin }.
 
 Definition ideal os ks : srv := Srv (delivered (creq os ks)) (rw os ks) (ccq os ks) (ccr os ks) true true Ideal.
 
 Definition h2obs (att : option nat -> option nat) os ks (sv : srv) : @obs view1 :=
-  Obs (Dir (creq os ks) (sreads sv) true (src sv)) (Dir (swrites sv) (creads att os ks) (swc sv) true)
+  Obs (Dir (creq os ks) (sreads sv) (covers os ks) (src sv)) (Dir (swrites sv) (creads att os ks) (swc sv) (covers os ks))
     (ccq os ks) (ccr os ks) (ssq sv) (ssr sv) FromHF (sorig sv).
 
 Definition X1Safe := Safe vok1 vfull1 final1.
@@ -189,6 +199,15 @@ Proof.
   split; [exact h2_inorder|split; [|h2safe]].
   destruct h2_inorder as (W & C & _). split; [exact W|split; [exact C|]].
   intros ((P & _) & _). destruct P as (_ & P). exact (P eq_refl).
+Qed.
+
+(** Streams left out of [ks]: the client's records are not known to be
+    complete, and the observation is a gap, not safe (F221). *)
+Theorem h2_partial_keys : covers XH2.inorder [1] = false /\ X1Gap (h2obs aid XH2.inorder [1] (ideal XH2.inorder [1])).
+Proof.
+  split; [reflexivity|]. split; [apply wfb_ok; vm_compute; reflexivity|split].
+  - apply (noconf_delivered vok1 final1 vok1_refl); vm_compute; reflexivity.
+  - intros ((_ & (W & _) & _) & _). discriminate W.
 Qed.
 
 (** ** Lifecycle (T31, T32, F217) *)

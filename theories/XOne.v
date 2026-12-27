@@ -186,10 +186,13 @@ Section X1.
 
   Definition DirConflict (d : @dir V) : Prop := Misattr d \/ Changed d \/ Dup d \/ Unwritten d \/ Unmatched d.
 
-  (** A response written for an exchange the server never read, or taken
-      for an exchange the client never opened. *)
+  (** A response written for an exchange the server never read (its
+      request read record complete), or taken for an exchange the client
+      never opened (its request write record complete).  A missing record
+      is not a record of absence (F220). *)
   Definition Orphan (o : @obs V) : Prop :=
-    (exists k, In k (wkeys (rsp o)) /\ ~ In k (rkeys (rqs o))) \/ (exists k, In k (rkeys (rsp o)) /\ ~ In k (wkeys (rqs o))).
+    (rc (rqs o) = true /\ exists k, In k (wkeys (rsp o)) /\ ~ In k (rkeys (rqs o))) \/
+    (wc (rqs o) = true /\ exists k, In k (rkeys (rsp o)) /\ ~ In k (wkeys (rqs o))).
 
   (** Two takes of final responses for one exchange. *)
   Definition ExtraFinal (o : @obs V) : Prop :=
@@ -334,10 +337,16 @@ End X1.
     when the writer's record is the generation, complete, and the
     reader's records are the takes with their real instances.  Then a
     misattribution is exactly a take of an instance generated for another
-    exchange, an unwritten take exactly a take that no generation event
-    of this communication accounts for, and a direction without conflict
-    has a common history: every take is of one instance generated for
-    the exchange it was given to, with an agreeing view, taken once. *)
+    exchange, and an unwritten take exactly a take that no generation
+    event of this communication accounts for.  [consistent_history] is a
+    one-direction statement of source and attribution (F222): with
+    identities unique ([NoDup]), records truthful ([Truthful]) and the
+    view comparison decidable ([okdec]), a direction without conflict
+    gives every take an instance generated for the exchange it was given
+    to, with an agreeing view, and every other take of that instance at
+    the same position.  It says nothing of the two directions together,
+    of the lifecycle, or of takes being unique beyond that (positions are
+    unique only by [DirWF]). *)
 Section Truth.
   Context {V : Type} (ok : V -> V -> Prop).
 

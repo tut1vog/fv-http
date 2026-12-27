@@ -70,9 +70,24 @@
 | F216 C | 响应可以没有对应请求 | 写给未读事务或归给未发起事务的响应是 `XOne.Orphan`（Viol）；写方标为无事务（`wk = None`）并被读方当作无事务取得的连接级响应合法；连接级响应被归给某个事务是 `Misattr` | `XOneEx.f_orphan`（评审给出的观察）、`XOneEx.f_conn`（Safe）、`XOneEx.f_conn_misattr`（Viol） |
 | F217 | `Finished` 的中止例外不可达 | 例外改为：服务器从未读到该请求，且客户端中止了它；有了 `Evidence` 要求的完整服务器读记录，“从未读到”才是事实。另加 `XOne.Taken`：每个写出的实例都被取得，或其事务被一方中止。四个对照：1. 请求未完整取得即取消：服务器读记录完整时 Safe，不完整时 Gap；2. 提前回答后重置：Safe；3. 事务仍在进行：Gap；4. 写方已结束、读方尚未观察到：截至当前一致但 Gap | `XOneH2.h2_cancel_unread`、`XOneH2.h2_early`、`XOneH2.h2_early_open`、`XOneH2.h2_writer_ahead` |
 | F218 | H3 抽取未独立使用端点记录 | 读方的字段节（状态码、字段、尾部字段）与取得次序来自日志，内容来自事务行，读方的消息结束来自单列的完成证据；`h3_joint` 引用 `HFH3Audit.completed_set` 作为该证据。增加仅有字段节而消息未完成、事务行与日志字段不一致两个对照 | `XOneH13.h3_journal_headers`、`XOneH13.h3_joint`、`XOneH13.h3_fields_only`（截至当前一致，Gap）、`XOneH13.h3_row_mismatch`（Viol，`Changed`） |
-| F219 | T38 只有充分条件方向；反例表述过强 | 在记录真实（`XOne.Truthful`：写方记录是完整的生成事件，读方记录是带真实实例的取得事件）时证明：归属冲突当且仅当某次取得的实例是为另一事务生成的；写方记录完整时，来源不存在当且仅当某次取得无法追溯到本次通信中的任何生成事件；无冲突的方向存在共同历史，即每次取得的实例都为它被归给的事务生成、视图相容、只被取得一次。`h1_swapped`、`h2_order_proxy`、`h2_same_proxy`、`h3_swapped` 改称以 HF 正常执行为基础构造的违反观察 | `XOne.misattr_means`、`XOne.unwritten_means`、`XOne.consistent_history` |
+| F219 | T38 只有充分条件方向；反例表述过强 | 在记录真实（`XOne.Truthful`：写方记录是完整的生成事件，读方记录是带真实实例的取得事件）时证明：归属冲突当且仅当某次取得的实例是为另一事务生成的；写方记录完整时，来源不存在当且仅当某次取得无法追溯到本次通信中的任何生成事件；无冲突的方向满足单方向的来源与归属一致：每次取得的实例都为它被归给的事务生成、视图相容，同一实例的其他取得记录位置相同（适用条件见 F222）。`h1_swapped`、`h2_order_proxy`、`h2_same_proxy`、`h3_swapped` 改称以 HF 正常执行为基础构造的违反观察 | `XOne.misattr_means`、`XOne.unwritten_means`、`XOne.consistent_history` |
 
-评审第五节的问题（没有请求的通信过程不应被认为存在合理的事务历史）由 F216 C 回答：`XOneEx.f_orphan` 判 Viol。`XOne.consistent_history` 给出单个方向上无冲突时共同历史的存在；两个方向与生命周期合起来的一般命题仍不证明，按评审意见只用具体行为检验。
+评审第五节的问题（没有请求的通信过程不应被认为存在合理的事务历史）由 F216 C 回答：`XOneEx.f_orphan` 判 Viol。`XOne.consistent_history` 只是单方向的来源与归属一致性定理（F222）；两个方向与生命周期合起来的一般命题仍不证明，按评审意见只用具体行为检验。
+
+## 合入前整改：F220–F222
+
+定向复审（提交 90be79ba）通过 F213–F219 的主体，要求合入前完成三项修正。
+
+| 编号 | 问题 | 整改 | 依据 |
+| --- | --- | --- | --- |
+| F220 | `Orphan` 没有使用记录完整性 | 两个方向分别要求对应记录完整：服务器为未读取的事务写出响应，要求请求读取记录完整（`rc`）；客户端取得未发起事务的响应，要求请求写出记录完整（`wc`）。`XOneDec.orphanb` 同步修改。`XOneDec.endsb` 也改为与 `XOne.EndConflict` 一致：写方没有该事务的记录时不算结束冲突 | `XOneEx.f_orphan_srv`（Viol）、`f_orphan_srv_open`（Gap）、`f_orphan_cli`（Viol）、`f_orphan_cli_open`（Gap）、`f_orphan` |
+| F221 | 抽取时静默丢弃无法对应的记录，仍登记完整 | H3：某方向的记录只有在接收端日志的每条流都有事务行时才登记完整（`XOneH13.covq`、`XOneH13.cova`，可计算）。H2：客户端记录的完整性取决于流集合 `ks` 覆盖审计中每条有帧的流（`XOneH2.covers`，可计算）；`XH2.keys_of_runs` 给出三条运行上的覆盖。一般覆盖证明留给 HF 或 IV，但接口上依赖已经显式 | `XOneH13.h3_row_dropped`（缺一条事务行，Gap）、`XOneH13.h3_no_rows`（空事务行，Gap）、`XOneH2.h2_partial_keys`（Gap） |
+| F222 | 共同历史与证据来源的声明过宽 | 见下 | — |
+
+F222 的精确表述如下。
+
+- `XOne.consistent_history` 是单方向的来源与归属一致性定理。前提：写方实例身份无重复（`NoDup (map wi gen)`）；记录真实（`XOne.Truthful`：写方记录就是生成事件且完整，读方记录就是带真实实例的取得事件）；视图比较可判定（`okdec`）；该方向无冲突。结论：每次取得都有一个生成事件，二者实例身份相同、事务归属相同、视图相容，并且同一实例的其他取得记录与它位置相同。它没有建立两个方向共同满足一个事务历史，没有建立请求与响应生命周期形成一致历史，也没有建立取得事件的唯一性（这要另外用 `XOne.DirWF` 中取得位置无重复的良构条件），也不提供任意视图比较的可判定性。
+- `XOne.SafeHF` 只按来源标签约束观察：两侧标为 `FromHF`。它不说明观察对应真实的 HF 运行；这种对应要靠具体执行证明，例如 `XOneH13.h1_pipeline` 给出 `HFMulti.Steady` 与计算得到的两侧一致（`XOneH13.h1_delivered`）。
 
 ## 一、定义与观察来源（T22、T25–T28）
 
@@ -110,7 +125,7 @@ HCC-X1 的每种冲突都要求两侧各自的记录：
 
 `XOne.misattr_changed_apart`：同一条读方记录不会同时是归属冲突与内容改变，所以两类违反可以分开引用。
 
-这些定理只说明冲突蕴含 Viol。F219 要求的另一个方向，即 Viol 对应真实的通信违反，在记录真实时对两种冲突成立（见“定向整改”中的 F219）：`XOne.misattr_means`、`XOne.unwritten_means`，以及无冲突方向存在共同历史 `XOne.consistent_history`。`Dup`、`Unmatched`、`Orphan`、`EndConflict` 的独立意义仍依赖观察完整性与生命周期解释（T2-9）。HCC-X0 的 `XStream.Misattributed` 只说明同一键下视图不相容（`XInst.misattributed_ambiguous`）。
+这些定理只说明冲突蕴含 Viol。F219 要求的另一个方向，即 Viol 对应真实的通信违反，在记录真实时对两种冲突成立（见“定向整改”中的 F219）：`XOne.misattr_means`、`XOne.unwritten_means`，以及单方向的来源与归属一致性定理 `XOne.consistent_history`（适用条件与范围见 F222）。`Dup`、`Unmatched`、`Orphan`、`EndConflict` 的独立意义仍依赖观察完整性与生命周期解释（T2-9）。HCC-X0 的 `XStream.Misattributed` 只说明同一键下视图不相容（`XInst.misattributed_ambiguous`）。
 
 ## 三、X1 相对 X0 与 HCC v1 的能力变化（T40）
 
@@ -153,5 +168,5 @@ HCC-X1 的每种冲突都要求两侧各自的记录：
 | T2-7 | 判定过程 `XOneDec` 判定良构、完整性、孤立响应、多余最终响应、重复交付与结束冲突；视图比较不判定，无冲突逐条给出 `XOne.Fine`，违反给出见证 | 记录 |
 | T2-8 | 只有一跳；转发事务一致属 T-III | OPEN |
 | T2-9 | `Dup`、`Unmatched`、`Orphan`、`EndConflict` 的独立安全意义没有像 `Misattr`、`Unwritten` 那样在真实记录下证明 | 记录 |
-| T2-10 | 记录完整性 `wc`、`rc` 是观察接口给出的标志：H1、H2 客户端由 HF 审计保证，H2 服务器与 H3 写出一侧是输入 | 记录 |
+| T2-10 | 记录完整性 `wc`、`rc` 是观察接口给出的标志：H1 由 HF 记录给出；H2 客户端取决于流集合覆盖（`XOneH2.covers`）；H3 取决于日志流都有事务行（`XOneH13.covq`、`XOneH13.cova`）；H2 服务器与 H3 写出一侧的完整性本身是输入 | 记录 |
 | T2-11 | `XOne.Orphan` 只覆盖响应方向；连接级响应须由写方标为无事务（`wk = None`） | 记录 |

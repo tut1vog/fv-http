@@ -29,7 +29,14 @@
     completed ([h3_fields_only]).  For [XH3J.rows] the evidence of
     completion is [HFH3Audit.completed_set]: each request and response
     row is completed on its receiver's journal (header section, data,
-    end of message), which is what [h3_joint] cites. *)
+    end of message), which is what [h3_joint] cites.
+
+    F221: a stream in a journal with no transaction row cannot be
+    extracted (its content and written side come from the rows), so it
+    would vanish from the observation.  The records of a direction are
+    marked complete only when every stream of the receiver's journal has
+    its row ([covq], [cova], computed); otherwise the observation is a
+    gap ([h3_row_dropped], [h3_no_rows]). *)
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require Import Bytes Spec Response HFUri XOne XOneDec XOneView.
 From FvHttp Require HFDuplexEx HFSeq HFClientConn HFServerConn HFMulti HFMultiEx SNTarget XH1 XH3 XH3J HFH3Audit HFH3Frames HFH3Examples HFQpackSection HFQpackDecode XRun XOneH2.
@@ -114,10 +121,15 @@ Definition creads_st (fc : list nat) (rows : list HFH3Audit.transaction) : list 
 Definition sread_ids (j : HFH3Audit.log) (rows : list HFH3Audit.transaction) : list nat :=
   filter (fun s => match qrow rows s with Some _ => true | None => false end) (jstreams j).
 
+Definition covq (j : HFH3Audit.log) (rows : list HFH3Audit.transaction) : bool :=
+  forallb (fun s => match qrow rows s with Some _ => true | None => false end) (jstreams j).
+Definition cova (j : HFH3Audit.log) (rows : list HFH3Audit.transaction) : bool :=
+  forallb (fun s => match arow rows s with Some _ => true | None => false end) (jstreams j).
+
 (** [fs], [fc]: the streams whose request (at the server), response (at
     the client) is evidenced as completed. *)
 Definition h3obs (sj cj : HFH3Audit.log) (rows : list HFH3Audit.transaction) (fs fc : list nat) : @obs view1 :=
-  Obs (Dir (h3_cw rows) (h3_sr sj rows) true true) (Dir (h3_sw rows) (h3_cr cj rows) true true)
+  Obs (Dir (h3_cw rows) (h3_sr sj rows) (covq sj rows) (covq sj rows)) (Dir (h3_sw rows) (h3_cr cj rows) (cova cj rows) (cova cj rows))
     (rst rows) (creads_st fc rows)
     (map (fun s => (s, if mem s fs then Ended else Going)) (sread_ids sj rows)) (map (fun s => (s, Ended)) (sread_ids sj rows))
     External External.
@@ -179,6 +191,26 @@ Proof.
   - apply h3_noconf; try (vm_compute; reflexivity); [fine_try (h3_cw XH3J.rows)|fine_try (h3_sw XH3J.rows)].
   - intros (_ & F). unfold Finished in F. cbv zeta in F. destruct F as (_ & F & _). destruct (F 0 ltac:(vm_compute; auto)) as (s & L & X).
     vm_compute in L. injection L as <-. discriminate X.
+Qed.
+
+(** Both journals took streams 0 and 4; the rows have stream 0 only.
+    Stream 4 is not extracted, and the records are not marked complete:
+    a gap, not safe. *)
+Definition rows0 := firstn 1 XH3J.rows.
+
+Theorem h3_row_dropped : covq XH3J.sjournal rows0 = false /\ Gap vok1 vfull1 final1 (h3obs XH3J.sjournal XH3J.cjournal rows0 [0; 4] [0; 4]).
+Proof.
+  split; [reflexivity|]. split; [apply wfb_ok; vm_compute; reflexivity|split].
+  - apply h3_noconf; try (vm_compute; reflexivity); [fine_try (h3_cw rows0)|fine_try (h3_sw rows0)].
+  - intros ((_ & (W & _) & _) & _). discriminate W.
+Qed.
+
+(** Non-empty journals, no rows: the observation is empty, and a gap. *)
+Theorem h3_no_rows : Gap vok1 vfull1 final1 (h3obs XH3J.sjournal XH3J.cjournal [] [] []).
+Proof.
+  split; [apply wfb_ok; vm_compute; reflexivity|split].
+  - apply h3_noconf; try (vm_compute; reflexivity); intros x X; destruct X.
+  - intros ((_ & (W & _) & _) & _). discriminate W.
 Qed.
 
 (** The row of stream 0 says the response had status 204; the client's

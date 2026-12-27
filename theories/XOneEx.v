@@ -33,6 +33,10 @@
     | one instance taken at two positions                        | Viol   | [f_dup_take] |
     | two final responses taken for one exchange                 | Viol   | [f_extra_final] |
     | a matched response with no request at all                  | Viol   | [f_orphan] |
+    | response for an exchange the server's complete read record lacks | Viol | [f_orphan_srv] |
+    | the same, server read record not known to be complete      | Gap    | [f_orphan_srv_open] |
+    | response taken for an exchange the client's complete write record lacks | Viol | [f_orphan_cli] |
+    | the same, client write record not known to be complete     | Gap    | [f_orphan_cli_open] |
     | a connection-level response, written and taken as such     | Safe   | [f_conn] |
     | a connection-level response given to an exchange           | Viol   | [f_conn_misattr] |
 
@@ -201,7 +205,46 @@ Definition orphan_obs : @obs (option nat) :=
 
 Theorem f_orphan : X1Viol orphan_obs.
 Proof.
-  split; [apply wfb_ok; vm_compute; reflexivity|]. right. right. left. left. exists 1. cbn. auto.
+  split; [apply wfb_ok; vm_compute; reflexivity|]. right. right. left. left. split; [reflexivity|]. exists 1. cbn. auto.
+Qed.
+
+(** F220.  Server side: the client opened exchange 1; the server's read
+    record has no request; the server wrote a response for 1 and the
+    client took it. *)
+Definition rsp1 : list (@wrec (option nat)) := [Wr (1, 0) (Some 1) r1].
+Definition orphan_srv (rcv : bool) : @obs (option nat) :=
+  Obs (Dir [Wr (1, 0) (Some 1) q1] [] true rcv) (Dir rsp1 (delivered rsp1) true true) [(1, Ended)] [(1, Ended)] [] [] FromHF FromHF.
+
+(** Client side: the server read a request for exchange 1 and answered
+    it; the client's write record has no request for 1. *)
+Definition orphan_cli (wcv : bool) : @obs (option nat) :=
+  Obs (Dir [] [Rd 0 (Some 1) (Some (1, 0)) q1] wcv true) (Dir rsp1 (delivered rsp1) true true) [] [] [(1, Ended)] [(1, Ended)] FromHF FromHF.
+
+Theorem f_orphan_srv : X1Viol (orphan_srv true).
+Proof. split; [apply wfb_ok; vm_compute; reflexivity|]. right. right. left. left. split; [reflexivity|]. exists 1. cbn. auto. Qed.
+
+
+Theorem f_orphan_srv_open : X1Gap (orphan_srv false).
+Proof.
+  split; [apply wfb_ok; vm_compute; reflexivity|split].
+  - apply (noconf_run vok fin); try (apply wfb_ok); try (apply onceb_ok); try (vm_compute; reflexivity).
+    all: try (intros x X; destruct X; fail). all: apply delivered_fine, vok_refl.
+  - intros ((_ & (_ & R) & _) & _). discriminate R.
+Qed.
+
+Theorem f_orphan_cli : X1Viol (orphan_cli true) /\ Orphan (orphan_cli true).
+Proof.
+  assert (O : Orphan (orphan_cli true)) by (right; split; [reflexivity|exists 1; cbn; auto]).
+  split; [split; [apply wfb_ok; vm_compute; reflexivity|right; right; left; exact O]|exact O].
+Qed.
+
+Theorem f_orphan_cli_open : X1Gap (orphan_cli false).
+Proof.
+  split; [apply wfb_ok; vm_compute; reflexivity|split].
+  - apply (noconf_run vok fin); try (apply wfb_ok); try (apply onceb_ok); try (vm_compute; reflexivity).
+    all: try (apply delivered_fine, vok_refl).
+    intros x [<-|[]]; right; right; split; [reflexivity|]; intros i _ [].
+  - intros ((_ & (W & _) & _) & _). discriminate W.
 Qed.
 
 (** A connection-level response: written for no exchange, taken for

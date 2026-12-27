@@ -90,11 +90,14 @@ Section Dec.
 
   (** ** Conflict facts decided by computation *)
   Definition orphanb (o : @obs V) : bool :=
-    forallb (fun k => nmem k (rkeys (rqs o))) (wkeys (rsp o)) && forallb (fun k => nmem k (wkeys (rqs o))) (rkeys (rsp o)).
+    (negb (rc (rqs o)) || forallb (fun k => nmem k (rkeys (rqs o))) (wkeys (rsp o))) &&
+    (negb (wc (rqs o)) || forallb (fun k => nmem k (wkeys (rqs o))) (rkeys (rsp o))).
   Lemma orphanb_ok o : orphanb o = true -> ~ Orphan o.
   Proof.
-    unfold orphanb. intros H. apply andb_true_iff in H as (A & B). rewrite forallb_forall in A, B.
-    intros [(k & K & N)|(k & K & N)]; apply N; apply nmem_in; [exact (A k K)|exact (B k K)].
+    unfold orphanb. intros H. apply andb_true_iff in H as (A & B).
+    intros [(R & k & K & N)|(R & k & K & N)]; apply N; apply nmem_in.
+    - rewrite R in A. cbn in A. rewrite forallb_forall in A. exact (A k K).
+    - rewrite R in B. cbn in B. rewrite forallb_forall in B. exact (B k K).
   Qed.
 
   Definition finkey (x : @rrec V) : list nat := if final (rv x) then match rk x with Some k => [k] | None => [] end else [].
@@ -117,7 +120,7 @@ Section Dec.
   Qed.
 
   Definition endsb (wl rl : list (nat * st)) : bool :=
-    forallb (fun k => negb (is_ended (lookup rl k)) || is_ended (lookup wl k)) (map fst rl).
+    forallb (fun k => negb (is_ended (lookup rl k)) || match lookup wl k with Some s => is_ended (Some s) | None => true end) (map fst rl).
   Lemma endsb_ok wl rl : endsb wl rl = true -> ~ EndConflict wl rl.
   Proof.
     unfold endsb. rewrite forallb_forall. intros H (k & s & R & W & N). specialize (H k (lookup_key _ _ _ R)).
@@ -225,6 +228,19 @@ Section Dec.
   Proof.
     intros W C Or Fi E1 E2 Q R. pose proof (wfb_ok _ W) as Wf. split; [exact Wf|split; [|exact (completeb_ok _ C)]].
     destruct Wf as ((D1 & _) & (D2 & _) & _).
+    apply (noconf_run o (wfb_ok _ W)); try assumption.
+    - destruct (rqs o) as [a b c d]. cbn in Q |- *. subst b. apply delivered_once, D1.
+    - destruct (rsp o) as [a b c d]. cbn in R |- *. subst b. apply delivered_once, D2.
+    - destruct (rqs o) as [a b c d]. cbn in Q |- *. subst b. apply delivered_fine, ok_refl.
+    - destruct (rsp o) as [a b c d]. cbn in R |- *. subst b. apply delivered_fine, ok_refl.
+  Qed.
+
+  (** No conflict for delivery as written. *)
+  Theorem noconf_delivered (ok_refl : forall v, ok v v) o : wfb o = true -> orphanb o = true -> finalsb o = true ->
+    endsb (cq o) (sq o) = true -> endsb (sr o) (cr o) = true ->
+    r (rqs o) = delivered (w (rqs o)) -> r (rsp o) = delivered (w (rsp o)) -> ~ Conflict ok final o.
+  Proof.
+    intros W Or Fi E1 E2 Q R. pose proof (wfb_ok _ W) as ((D1 & _) & (D2 & _) & _).
     apply (noconf_run o (wfb_ok _ W)); try assumption.
     - destruct (rqs o) as [a b c d]. cbn in Q |- *. subst b. apply delivered_once, D1.
     - destruct (rsp o) as [a b c d]. cbn in R |- *. subst b. apply delivered_once, D2.
