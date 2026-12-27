@@ -630,6 +630,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 33. [`sd-ii-r-v5.md`](sd-ii-r-v5.md)：SD-II-R 第五轮报告。开头是五个问题，依次是 408 例外并入两跳、响应观察、目标身份、字段值、执行前缀、完整历史链条、给 HS 与 IV 的接口、整合候选的具体对照、冻结条件（R130 节列出建议冻结的定义）、SD-II-R-FINAL（正式入口、F181 历史统计与冻结清单）。定理从 `theories/HCCv1.v` 的入口读起，再看 `theories/RHop5.v` 的 `Cons5`、`relay_source` 与 `theories/RHist5.v` 的 `ph23_viol5`。
 34. [`sd-ii-s1.md`](sd-ii-s1.md)：SD-II-S 第一轮报告。开头是五个问题和冻结锚点，然后是方法、五个单元的事实、表示与推导、证据边界与统计。定理从 `theories/SHist1.v` 的事实谓词与 `ph24`、`ph39`、`ph40_conflict`、`ph13`、`f026` 读起，交叉评审整改（F182–F186）在报告同名一节。
 35. [`sd-ii-s2.md`](sd-ii-s2.md)：SD-II-S 第二轮报告。按评审第九节的顺序：PH-05、PH-18、PH-19 迁到 HCC v1，PH-03、PH-07 的组件划分，PH-54 的固定目标身份，其余单元，最后是不严格的原因汇总。定理从 `theories/SHist2.v` 的 `ReadInside` 与 `read_inside` 读起。
+36. [`sd-ii-s3.md`](sd-ii-s3.md)：SD-II-S 第三轮报告。第一节是响应记录跨界（F188），第二节是进行中的读取，第三节是目标身份证据，第四节是 47 项总表与 Kettle 24 项回归。定理从 `theories/SHist3.v` 的 `seq_no_inside` 读起。
 <!-- END entry guide-paths -->
 
 
