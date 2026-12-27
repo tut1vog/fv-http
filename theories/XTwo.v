@@ -1,11 +1,12 @@
-(** * SD-II-T-III-B, T61-T64: two hops of HCC-X1 and the proxy's transaction association
+(** * SD-II-T-III-B, T61-T65: two hops of HCC-X1 and the proxy's transaction association
 
-    A two-hop observation ([two]) is two one-hop observations of HCC-X1,
-    the hop between the client and the proxy ([ta]) and the hop between
-    the proxy and the origin ([tb]), each judged by its own protocol's
-    instance of HCC-X1 ([hop]: HCC-X1 itself for HTTP/2 and HTTP/3,
-    [XOneH1B] for HTTP/1.1), and the proxy's own records of how the two
-    are related:
+    A two-hop observation ([two]) is two one-hop observations, the hop
+    between the client and the proxy ([ta]) and the hop between the proxy
+    and the origin ([tb]), and the proxy's own records of how the two are
+    related.  It is data only; each hop is judged by its own protocol's
+    instance of HCC-X1 ([proto]: [x1p], HCC-X1 itself, for HTTP/2 and
+    HTTP/3; [h1p], [XOneH1B], for HTTP/1.1), and the judgements with the
+    conversions form a [judge] ([jd]).  The proxy's records:
 
     - [fq]: the proxy forwarded exchange [kA] of hop A as exchange [kB]
       of hop B (a request association, by transaction key on each hop);
@@ -171,7 +172,7 @@ Section Two.
   Qed.
 
   (** The converse fails: the proxy's association is a fact of its own
-      ([XTwoEx.t62_assoc_only]). *)
+      ([XTwoEx.t72_h11_assoc], [XTwoEx.t73_h21_assoc]). *)
 
   (** Safe from its parts. *)
   Theorem tsafe_of t : TWF t -> ~ HopConf t -> ~ ConvQ t -> ~ ConvR t -> ~ Assoc t -> ~ Unrelayed t ->

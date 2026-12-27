@@ -6,8 +6,8 @@
     and HTTP/3 are one connection with streams [1; 3] (HTTP/2) or
     [0; 4] (HTTP/3).
 
-    - [t66_h11_safe], [t69_h21_safe]: H1->H1 and H2->H1, both hops safe,
-      the proxy's records right: safe.
+    - [t66_h11_safe], [t69_h21_safe], [t70_h31_safe]: H1->H1, H2->H1 and
+      H3->H1, both hops safe, the proxy's records right: safe.
     - [t72_h11_assoc], [t73_h21_assoc]: the same hops, both safe, the
       same views, the proxy relayed each response to the other exchange:
       a violation of the association kind only.  The formal contrast
@@ -18,9 +18,12 @@
     - [t67_h22_safe], [t68_h33_safe], [t71_h23_safe]: H2->H2, H3->H3,
       H2->H3 safe, the latter with different stream identifiers and the
       responses in the other order on A (legal reordering).
+    - [t71_h23_assoc]: H2->H3, both hops safe, a response relayed to the
+      wrong stream: association kind.
     - [t75_h23_lifecycle]: H2->H3 with the client resetting stream [3]
-      before its response and the proxy cancelling the forwarded stream:
-      safe (different stream lifecycles, not a misjudgement).
+      before its response and the proxy cancelling the forwarded stream
+      [4]: safe (the two streams end differently on the two hops, which
+      is not a misjudgement).
     - [t79_*]: mixed provenance per response instance and the conditional
       Expect conversion (IV740). *)
 From Stdlib Require Import List Arith Bool Lia.
@@ -145,6 +148,13 @@ Proof.
   - intros [H|H]; revert H; [no_convq|no_convr].
 Qed.
 
+Theorem t70_h31_safe : TSafe J21 (Two (mux 0 4 q1 f1 false) pipe [(0, 0); (4, 1)] true [] [((0, 0), Relayed (0, 0)); ((4, 0), Relayed (0, 1))] true).
+Proof.
+  destruct h1b_pipeline as (W & N & C). destruct (mux_safe 0 4 false (or_intror eq_refl)) as (Wa & Na & Ca).
+  apply tsafe_of; [split; [exact Wa|split; [exact W|split; apply inodup_ok; vm_compute; reflexivity]]|intros [H|H]; contradiction|no_convq|no_convr|no_assoc|no_unrel|no_dangling|no_orphan|].
+  split; [exact Ca|split; [exact C|]]. tcomp_tail.
+Qed.
+
 (** ** H2->H2, H3->H3, H2->H3 *)
 
 Definition tmux (a b a' b' : nat) (ordA ordB : bool) (fr : list (iid * src)) : two (@obs view1) (@obs view1) :=
@@ -265,3 +275,20 @@ Qed.
     replaced is not a question HCC-X1 asks (residual, T80). *)
 Theorem t79_relayed_local : TSafe J22 (tE (hop1 1 qe [i100; f1]) [(1, 1)] [((1, 0), Relayed (1, 0)); ((1, 1), Local)]).
 Proof. tsafe_e; [no_convq|tcomp_tail]. Qed.
+
+(** ** T75: different stream lifecycles, H2->H3
+    The client resets stream [3] after the proxy read its request and
+    before any response; the proxy cancels the forwarded stream [4]
+    after the origin read it and before it answered. *)
+Definition life (a b : nat) (q f : view1) : @obs view1 :=
+  Obs (Dir [Wr (a, 0) (Some a) q; Wr (b, 0) (Some b) q] [Rd 0 (Some a) (Some (a, 0)) q; Rd 1 (Some b) (Some (b, 0)) q] true true)
+      (Dir [Wr (a, 0) (Some a) f] [Rd 0 (Some a) (Some (a, 0)) f] true true)
+      [(a, Ended); (b, Aborted)] [(a, Ended); (b, Aborted)] [(a, Ended); (b, Aborted)] [(a, Ended); (b, Aborted)] External External.
+
+Theorem t75_h23_lifecycle : TSafe J22 (Two (life 1 3 q1 f1) (life 0 4 q1 f1) [(1, 0); (3, 4)] true [] [((1, 0), Relayed (0, 0))] true).
+Proof.
+  assert (Sa : Safe vok1 vfull1 final1 (life 1 3 q1 f1)) by x1safe. assert (Sb : Safe vok1 vfull1 final1 (life 0 4 q1 f1)) by x1safe.
+  destruct Sa as (Wa & Na & Ca). destruct Sb as (Wb & Nb & Cb).
+  apply tsafe_of; [split; [exact Wa|split; [exact Wb|split; apply inodup_ok; vm_compute; reflexivity]]|intros [H|H]; contradiction|no_convq|no_convr|no_assoc|no_unrel|no_dangling|no_orphan|].
+  split; [exact Ca|split; [exact Cb|]]. tcomp_tail.
+Qed.

@@ -1,4 +1,4 @@
-(** * SD-II-T-III-B, T69-T72: HTTP/2 to HTTP/1.1 and HTTP/3 to HTTP/1.1 from HF's downgrade
+(** * SD-II-T-III-B, T70, T76-T78: HTTP/2 to HTTP/1.1 and HTTP/3 to HTTP/1.1 from HF's downgrade
 
     The two-hop observation of one stream forwarded by HF's translator
     ([H2Trans.serialize]) to an HTTP/1.1 back end ([Stream.stream]):
@@ -27,18 +27,18 @@
     [External], since they are built from HF's message-layer and receiver
     results, not from a connection-level execution):
 
-    - [t69_ph19_h2]: PH-19's shape (H2.CL, [BfClVerbatim] on a message
+    - [t76_ph19_h2]: PH-19's shape (H2.CL, [BfClVerbatim] on a message
       without content-length): both hops are free of conflict (the strict
       and the lenient reader delimit the same two requests), and the
       two-hop observation is a violation of the conversion kind: the
       forwarded request lost its content ([ConvQ]), and the origin was
       given a second request that no stream of A asked for ([Orphan]).
       Each hop is consistent; the cross-protocol communication is not.
-    - [t70_ph19_h3]: the same from HTTP/3 ([h3_accept] gives the same
+    - [t76_ph19_h3]: the same from HTTP/3 ([h3_accept] gives the same
       request).
-    - [t71_base_h2], [t71_base_h3]: the contrast, [BfClFromData] on the
+    - [t76_base_h2], [t76_base_h3]: the contrast, [BfClFromData] on the
       same message: no conflict of any kind.
-    - [t72_ws]: the content-start case of HF's downgrade
+    - [t77_ph24_ws]: the content-start case of HF's downgrade
       ([DowngradeUnchecked.ex_method_ws_smuggles]): the strict grammar
       refuses the proxy's bytes, the back end that parses the request
       line on whitespace reads two requests; a violation of the back-end
@@ -46,7 +46,7 @@
       encode), with the forwarding dangling. *)
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require Import Bytes Spec Stream Downgrade H2Msg H2Trans XOneView XOneH1B XOneH1Ex XOne XOneDec XTwo.
-From FvHttp Require DowngradeUnchecked H3Msg H1Joint.
+From FvHttp Require DowngradeUnchecked H3Msg H1Joint XTwoEx.
 Import ListNotations.
 
 Definition hst (n : nat) : list (nat * st) := map (fun k => (k, Ended)) (seq 0 n).
@@ -79,7 +79,7 @@ Definition downgrade (acc : option H2Msg.h2req) (sid : nat) (fs : list field) (t
 
 
 Ltac inl := repeat match goal with H : _ \/ _ |- _ => destruct H as [<-|H] | H : False |- _ => destruct H end.
-Ltac x1fine := intros x X; vm_compute in X; inl; (left; eexists; split; [vm_compute; left; reflexivity|split; [reflexivity|split; [reflexivity|apply vok1_refl]]]).
+Ltac x1fine := intros x X; vm_compute in X; inl; (left; first [eexists; split; [vm_compute; left; reflexivity|split; [reflexivity|split; [reflexivity|apply vok1_refl]]] | eexists; split; [vm_compute; right; left; reflexivity|split; [reflexivity|split; [reflexivity|apply vok1_refl]]]]).
 Ltac x1noconf := apply (noconf_run vok1 final1);
   [apply wfb_ok; vm_compute; reflexivity|apply onceb_ok; vm_compute; reflexivity|apply onceb_ok; vm_compute; reflexivity
   |x1fine|x1fine|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity].
@@ -132,14 +132,14 @@ Lemma ph19_shape sid : sid = 0 \/ sid = 1 -> let t := dtwo sid ph19_va ph19_wr p
   TWF J21 t /\ ~ pconf x1p (ta t) /\ ~ pconf h1p (tb t) /\ ConvQ J21 t /\ Orphan J21 t.
 Proof. intros S t. subst t. destruct S as [->| ->]; [ph19_body 0|ph19_body 1]. Qed.
 
-Theorem t69_ph19_h2 : exists t, downgrade ph19_q 1 fl_post_nocl t_verbatim lenient = Some t /\
+Theorem t76_ph19_h2 : exists t, downgrade ph19_q 1 fl_post_nocl t_verbatim lenient = Some t /\
   TViol J21 t /\ ~ pconf x1p (ta t) /\ ~ pconf h1p (tb t) /\ ConvQ J21 t /\ Orphan J21 t.
 Proof.
   eexists. split; [apply ph19_dg; right; reflexivity|]. destruct (ph19_shape 1 (or_intror eq_refl)) as (W & A & B & C & O).
   split; [split; [exact W|right; left; exact C]|auto].
 Qed.
 
-Theorem t70_ph19_h3 : exists t, downgrade (H3Msg.h3_accept p_loose fl_post_nocl [evil_request] []) 0 fl_post_nocl t_verbatim lenient = Some t /\
+Theorem t76_ph19_h3 : exists t, downgrade (H3Msg.h3_accept p_loose fl_post_nocl [evil_request] []) 0 fl_post_nocl t_verbatim lenient = Some t /\
   TViol J21 t /\ ~ pconf x1p (ta t) /\ ~ pconf h1p (tb t) /\ ConvQ J21 t /\ Orphan J21 t.
 Proof.
   rewrite ph19_h3. eexists. split; [apply ph19_dg; left; reflexivity|]. destruct (ph19_shape 0 (or_introl eq_refl)) as (W & A & B & C & O).
@@ -171,10 +171,10 @@ Ltac base_body := split; [twf|];
 Lemma base_shape sid : sid = 0 \/ sid = 1 -> let t := dtwo sid ph19_va base_wr base_rd in TWF J21 t /\ ~ TConflict J21 t.
 Proof. intros S t. subst t. destruct S as [->| ->]; base_body. Qed.
 
-Theorem t71_base_h2 : exists t, downgrade ph19_q 1 fl_post_nocl t_base lenient = Some t /\ TWF J21 t /\ ~ TConflict J21 t.
+Theorem t76_base_h2 : exists t, downgrade ph19_q 1 fl_post_nocl t_base lenient = Some t /\ TWF J21 t /\ ~ TConflict J21 t.
 Proof. eexists. split; [apply base_dg; right; reflexivity|]. exact (base_shape 1 (or_intror eq_refl)). Qed.
 
-Theorem t71_base_h3 : exists t, downgrade (H3Msg.h3_accept p_loose fl_post_nocl [evil_request] []) 0 fl_post_nocl t_base lenient = Some t /\
+Theorem t76_base_h3 : exists t, downgrade (H3Msg.h3_accept p_loose fl_post_nocl [evil_request] []) 0 fl_post_nocl t_base lenient = Some t /\
   TWF J21 t /\ ~ TConflict J21 t.
 Proof. rewrite ph19_h3. eexists. split; [apply base_dg; left; reflexivity|]. exact (base_shape 0 (or_introl eq_refl)). Qed.
 
@@ -182,7 +182,7 @@ Proof. rewrite ph19_h3. eexists. split; [apply base_dg; left; reflexivity|]. exa
 Lemma ws_readers : ws_wr = [] /\ length ws_rd = 2.
 Proof. split; reflexivity. Qed.
 
-Theorem t72_ws : exists t, downgrade ws_q 1 DowngradeUnchecked.fl_method_ws t_base DowngradeUnchecked.b_ws = Some t /\
+Theorem t77_ph24_ws : exists t, downgrade ws_q 1 DowngradeUnchecked.fl_method_ws t_base DowngradeUnchecked.b_ws = Some t /\
   TViol J21 t /\ ~ pconf x1p (ta t) /\ pconf h1p (tb t) /\ Dangling J21 t.
 Proof.
   eexists. split; [apply ws_dg|].
@@ -194,4 +194,82 @@ Proof.
   assert (D : Dangling J21 (dtwo 1 ws_va ws_wr ws_rd)).
   { exists 1, 0. split; [left; reflexivity|left; split; [reflexivity|intros []]]. }
   split; [split; [twf|left; right; exact C]|split; [cbn; x1noconf|split; assumption]].
+Qed.
+
+(** ** PH-23 and F-026: the whole chain
+    PH-23 (request splitting after an HTTP/2 downgrade) was explained
+    from the downgraded HTTP/1.1 write on; its response consequence
+    (F-026: each user is given the response to another request) was
+    open.  The two-hop observation [ph23]:
+
+    - hop A (HTTP/2): stream [1] carries the request of [ph19_q] (the
+      split request), stream [3] a later user's request [XTwoEx]-style
+      ([qa]'s view); each got one final response from the proxy;
+    - hop B (HTTP/1.1): the proxy's encoded requests are HF's two
+      requests [ph19_wr] (exchanges [0], [1]) followed by stream [3]'s
+      request (exchange [2]); the origin answered all three, in order;
+      the proxy took the first two responses, for its exchanges [0] and
+      [2] (the ones it forwarded);
+    - the proxy's records: [1 -> 0], [3 -> 2]; stream [1]'s response
+      relayed from the origin's first response, stream [3]'s from the
+      second.
+
+    Hop A, the requests of hop B and their delimitation are HF's (as in
+    [t76_ph19_h2]); the responses of hop B and the proxy's records are
+    constructed ([External]).  [t78_ph23_chain]: the observation is a
+    violation of all three kinds at once, in the order they happen:
+    the conversion lost stream [1]'s content ([ConvQ]) and gave the
+    origin a request no stream asked for ([Orphan]); on the back-end
+    connection the proxy took the origin's response to that request as
+    the response to exchange [2] ([HopConf]: misattribution on B); and
+    the client of stream [3] was given it.  [t78_f026] states the last
+    fact on its own: the response stream [3] received is the response the
+    origin wrote for an exchange no stream of A was forwarded as. *)
+Definition f1x := Eval vm_compute in XTwoEx.f1.
+Definition q1x := Eval vm_compute in XTwoEx.q1.
+Definition qa_len := 10.
+
+Definition ph23_b : hobs :=
+  HObs (BDir (placedq ph19_wr ++ [((57, 67), Some 2, qa)]) (placedq ph19_wr ++ [((57, 67), Some 2, qa)]) None true true)
+       (BDir [((0, 5), Some 0, r200 false); ((5, 10), Some 1, r200 false); ((10, 15), Some 2, r200 false)]
+             [((0, 5), Some 0, r200 false); ((5, 10), Some 2, r200 false)] None true true)
+       [] (hst 3) (hst 3) (hst 3) (hst 3) External External false.
+
+Definition ph23_a : @obs view1 :=
+  Obs (Dir [Wr (1, 0) (Some 1) ph19_va; Wr (3, 0) (Some 3) q1x] [Rd 0 (Some 1) (Some (1, 0)) ph19_va; Rd 1 (Some 3) (Some (3, 0)) q1x] true true)
+      (Dir [Wr (1, 0) (Some 1) f1x; Wr (3, 0) (Some 3) f1x] [Rd 0 (Some 1) (Some (1, 0)) f1x; Rd 1 (Some 3) (Some (3, 0)) f1x] true true)
+      [(1, Ended); (3, Ended)] [(1, Ended); (3, Ended)] [(1, Ended); (3, Ended)] [(1, Ended); (3, Ended)] External External.
+
+Definition ph23 : two (@obs view1) hobs :=
+  Two ph23_a ph23_b [(1, 0); (3, 2)] true [] [((1, 0), Relayed (0, 0)); ((3, 0), Relayed (0, 1))] true.
+
+Theorem t78_ph23_chain : TViol J21 ph23 /\ ~ pconf x1p (ta ph23) /\ ConvQ J21 ph23 /\ Orphan J21 ph23 /\ pconf h1p (tb ph23) /\
+  KDesync J21 ph23 /\ KConv J21 ph23 /\ KAssoc J21 ph23.
+Proof.
+  assert (W : TWF J21 ph23).
+  { split; [apply wfb_ok; vm_compute; reflexivity|split; [hwf|split; apply inodup_ok; vm_compute; reflexivity]]. }
+  assert (C : ConvQ J21 ph23).
+  { exists 1, 0. eexists; eexists. split; [left; reflexivity|split; [left; reflexivity|split; [reflexivity|split; [vm_compute; left; reflexivity|split; [reflexivity|]]]]].
+    split.
+    - intros (a & b & A & B & F). injection A as <-. vm_compute in B. injection B as <-.
+      revert F. apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate].
+    - intros (_ & y & Y & K & I & _). vm_compute in Y. destruct Y as [<-|[<-|[]]]; cbn in I; destruct I as [I|[I|[]]]; discriminate I. }
+  assert (O : Orphan J21 ph23).
+  { split; [reflexivity|split; [reflexivity|]]. exists 1. split; [vm_compute; tauto|cbn; split; intros H; inl; lia]. }
+  assert (D : pconf h1p (tb ph23)).
+  { split.
+    - left. right. left. left. exists (Rd 1 (Some 2) (Some (0, 1)) (r200 false)), (Wr (0, 1) (Some 1) (r200 false)).
+      split; [vm_compute; tauto|split; [vm_compute; tauto|split; [reflexivity|discriminate]]].
+    - intros k (pre & z & prew & y & _ & _ & _ & E & Ky & _). apply (f_equal (@rev _)) in E. rewrite rev_app_distr in E.
+      cbn in E. injection E as <- _. discriminate Ky. }
+  split; [split; [exact W|left; right; exact D]|].
+  split; [cbn; x1noconf|split; [exact C|split; [exact O|split; [exact D|split; [right; exact D|split; [left; exact C|right; right; right; exact O]]]]]].
+Qed.
+
+Theorem t78_f026 : exists y i z, In y (w (rsp (oa J21 ph23))) /\ wk y = Some 3 /\ In (wi y, Relayed i) (fr ph23) /\
+  In z (w (rsp (ob J21 ph23))) /\ wi z = i /\ wk z = Some 1 /\ ~ In 1 (map snd (fq ph23)) /\ ~ In 1 (fo ph23).
+Proof.
+  exists (Wr (3, 0) (Some 3) f1x), (0, 1), (Wr (0, 1) (Some 1) (r200 false)).
+  split; [vm_compute; tauto|split; [reflexivity|split; [cbn; tauto|split; [vm_compute; tauto|split; [reflexivity|split; [reflexivity|]]]]]].
+  cbn. split; intros H; inl; lia.
 Qed.
