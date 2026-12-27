@@ -1019,6 +1019,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjWf.reqproj_obswf` | `RHccI.ObsWF` 里请求投影负责的两个分量 | `JRun`、`ReqProj` |
 | `HSProjWf.took_prefix_bound` | 完整读取的条数不超过发出的请求数 | `JRun` |
 | `HSProjWf.group_known` | 单组观察满足 `RHccI.Known`，两侧区间都是 `Seq` | HS460 的前提集 |
+- IV741–IV770（IV-X-D3-B1）：HAProxy 在请求到齐之前就转发定长请求的头部与已取得的正文。写出的正文是已取得正文的前缀，属于当前请求，次序不变，这由模型步骤推出，不是前提（`HapFeedOut.body_prefix`、`HapFeedSrc.feed_source`）。请求到齐后，终态对应 IV-X-D3-A 的一个执行，沿用 HCC v1 的判定（`HapFeed.projection`、`HccFeed.feed_observed`）。见证中的客户端在 HAProxy 的输出含有上游的 100 之后才发送正文（`HccFeedWit.waits_run`）
 ### HS462（连接级响应）
 
 | 定理 | 结论 | 条件 |

@@ -3882,6 +3882,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSOct.octet_sender_sends` | 用 HS 的写法说同一个类 | 同上 |
 | `HSOct.octets_not_spec_sends` | `GET / HTTP/1.0` 在字节类里而不在 `HSSpec.SpecSends` 里：字节类不包含在规范发送方域里 | `HSSpec.spec_sends_covered` ＋ `HSOct.octets_not_h1v2` |
 
+## 具体实现验证 IV-X-D3-B1：定长请求的流式转发（IV741–IV770）
+
+见 [`iv-x-d3b1.md`](iv-x-d3b1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapFeed.projection`、`HapFeed.embedding` | 当前请求到齐时，流式执行的终态与某个 `HapInterim` 执行的终态在程序状态与事件清单上一致；`HapInterim` 的每个执行有状态与事件相同的流式执行。不保持中间时序 | IV-O414；后者要求客户端侧符合 `HapSafe.Exe` |
+| `HapFeedOut.now_put`、`HapFeedOut.body_prefix`、`HapFeedOut.not_done` | 正文到达途中，写出的是先前消息的完整文本加上“头部与已取得正文”的前缀；写出方不会结束这条消息 | 定长正文，仍有剩余；头部良好（`HapFeedOut.Goods`） |
+| `HapFeedOut.end_put`、`HapFeedOut.body_all` | 正文到齐并写完时，写出的正文等于收到的正文 | 同上，正文已到齐 |
+| `HapFeedOut.put_grows`、`HapFeedOut.sent_order` | 已写出的内容不变；内核接受的是写入内容的前缀 | 无 |
+| `HapFeedSrc.feed_source` | 写出的字节是对应于当前客户端请求的一条合法请求的真前缀 | IV-O380，也用于正在到达的请求 |
+| `HccFeed.causal`、`HccFeed.feed_ngx`、`HccFeed.feed_partial` | 每个接收方只有发送方已给出的字节；nginx 已读的内容在这些字节之内 | 同上；`feed_partial` 限于第三个请求 |
+| `HccFeed.to_interim`、`HccFeed.feed_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
+| `HccFeedWit.waits_run`、`HccFeedWit.waits_safe` | HAProxy 写出 100 时正文尚未发送，随后正文发送、转发并得到回答；同一终态的四种观察都是 `Safe` | 函数模型的运行 |
+| `HccFeedWit.body_waits` | 对这个客户端的每个执行：HAProxy 有第二个请求的正文字节时，它的输出已经含有 100 | 客户端策略 `Waits` |
+
 ## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-F）
 
 见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)。都是候选规约上的结论，不是冻结定义。

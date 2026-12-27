@@ -300,9 +300,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-D2（IV691–IV720） | 完成：两个程序在请求中途的读取位置；`IpOK` 与 `Fits` 由执行推出；HCC v1 的判定去掉前提 IV-O391、IV-O392；编号选择不影响判定；两侧各停在请求中途的二十种状态的见证。提前响应与 1xx（IV-X-D3）尚未开始 | [`iv-x-d2.md`](iv-x-d2.md) |
 
 | HTTP 标准安全性 HS-IV-L：HS-O44 接入与三条归属命题（HS233–HS240、HS251–HS255） | 既有定理在新定义上原样通过；`HSAttrib.log_bounds`；`RequestAttrib`＝NO（`request_attrib_fails`、关闭后的 `request_attrib_fails_shut`），充要条件 `request_strict_iff`／`request_iff_no_idle_read`，充分条件 `request_attrib_no_idled`；`ExceptionAttrib`＝YES 且与冻结命题等价（`exception_strict_iff`）；`jrun_not_steady`；`idle_no_smuggling`。后续：SD-II 一侧的判定（HS-O49）、接到 `s_said` 的加强版记录不变量、`JRun` 单独下的归属、HS-O48b-2 | `theories/HSAttrib.v`（15 条）、[`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md) |
-| 具体实现验证 IV-X-D3-A（IV721–IV740） | 完成：上游生成并由 HAProxy 回传的 `100 Continue`；每个请求多个响应事件、一个最终响应；HCC v1 直接承接；两个相同请求、四个响应事件的见证。混合响应来源与 `Expect` 转换两项需求已提交 SD-II。定长请求的流式转发（IV-X-D3-B1）已批准 | [`iv-x-d3a.md`](iv-x-d3a.md) |
+| 具体实现验证 IV-X-D3-A（IV721–IV740） | 完成：上游生成并由 HAProxy 回传的 `100 Continue`；每个请求多个响应事件、一个最终响应；HCC v1 直接承接；两个相同请求、四个响应事件的见证。混合响应来源与 `Expect` 转换两项需求已提交 SD-II。定长请求的流式转发见 IV-X-D3-B1 | [`iv-x-d3a.md`](iv-x-d3a.md) |
 
 | HTTP 标准安全性 HS-IV-L：部分到达与记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250） | `HSPartial.front_cut`、`no_early_read`、`no_early_skip`、`partial_no_record`；`HSGot.reads_back`／`reads_run`；`HSGot.GIR`、`steady_siminv`、`steady_said_sim`；归属升级 `HSGot.SimAttrib`、`SimExact`、`RequestSim`。后续：用 `HFMulti.final_case` 重构末条响应的证明并覆盖 `CTunnel` 与正常定界的 `CClose`（HS260–HS263）、判定 `ByClose` 下的正文一致性与 `s_left` 的关系（HS264–HS265）、`reads` 是否必要（HS267）、消除 `Steady`（HS269–HS278）、HS-O48b-2 | `theories/HSPartial.v`（4 条）、`theories/HSGot.v`（20 条）、`theories/HSAttrib.v`（19 条）、[`hs-iv-l-got-v1.md`](hs-iv-l-got-v1.md) |
+| 具体实现验证 IV-X-D3-B1（IV741–IV770） | 完成，结果 A：定长请求的流式转发，写出内容的来源、前缀与次序，请求到齐后与整体缓冲后转发的执行对应，等待 100 的客户端的见证。请求未到齐时的 HCC 观察（IV-O415）与 nginx 在正文后到的请求之后继续使用连接（IV-O416）尚未完成，后者由 IV-X-D3-B1-R 处理；客户端的接收进度（IV-O417）暂缓。提前的最终响应（IV-X-D3-B2）尚未开始 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
 
 | HTTP 标准安全性 HS-IV-M：`Steady` 的实际用途与 HS274 的收窄（HS269–HS272） | `HSFree.asked_has_request`、`HSFree.answer_has_request`、`HSFree.no_idled_has_requests`、`HSFree.read_below_sent`、`HSFree.crossing_index_not_read`。后续：HS273 让 `HFMulti.Ahead`／`HFMulti.GI` 容纳没有请求的那个序号、HS274／HS275 的判定、HS276–HS278 | `theories/HSFree.v`（7 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
 
