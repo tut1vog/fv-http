@@ -3742,6 +3742,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapFwdKeeps.sent_more`、`HapFwdKeeps.more_persistence` | HAProxy 的消息满足更强的关系 `HapFwdKeeps.FwdMore`；保持连接只取决于 HAProxy 是否加 `close` | `HapOptions.Sent` |
 | `HapReqWit.suffix_history` | 主定理的见证与 `ip` 位置错误的反例 | 函数模型的运行 |
 
+## 具体实现验证 IV-X-C1（IV561–IV590）
+
+见 [`iv-x-c1.md`](iv-x-c1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapRelay.read_stream`、`HapRelay.relay_ends`、`HapRelay.relay_forwarded` | 每个读出的响应有唯一的流；回传的两端存在且值相同；回传沿请求转发关系 | `HapRelay.yrun`，三条规则可以全部关闭 |
+| `HapRelay.reads_in_order`、`HapRelay.writes_in_order`、`HapRelay.relay_numbers`、`HapRelay.relay_up`、`HapRelay.relay_once` | 响应的序号等于请求的序号；次序保持，不重复 | 规则 `r_done`、`r_next` |
+| `HapRespSrc.reads1_app`、`HapRespSrc.read_places`、`HapRespSrc.relay_source` | 后续字节不影响响应的读取；HAProxy 的切分与服务器的文本相同；回传的响应是为该消息生成的 | 规则同上；服务器接口 `HapRespSrc.Served`（IV-O397a） |
+| `HapRespSrc.rest_closes` | 有未读字节时后端连接不再复用 | 规则 `r_rest` |
+| `HapRespObs.relays_ok`、`HapRespObs.relays` | R-IV 中关于 `fr` 的条款 | 三条规则；`HapRespObs.relays` 另需 `HapRespObs.history` 的条件 |
+| `HapRespObs.cut_refs`、`HapRespObs.cut_covers`、`HapRespObs.cut_same` | 转发记录与写方截取的条件 | `HapFwdRec.Bound` |
+| `HapRespObs.answers`、`HapRespObs.known`、`HapRespObs.history` | `Answers`、`Known2` 成立；完整 `HCC2` 当且仅当两个未完成的读取位置正确 | `HapToNgx.Hops`、`HapReqC.Sees`、`HapRespSrc.Served`、`HapRespObs.SeesResp` |
+| `HapRespHop4.wf4`、`HapRespHop4.cons4`、`HapRespHop4.safe4` | 同一观察满足 `RHop4.WF4`；满足 `Cons4` 当且仅当两个未完成的读取位置正确；请求的值完整时为 `Safe4` | 同上；`full` 是参数 |
+| `HapRelayRules.equal_answers`、`HapRespWit.answered_twice` | 相同请求与相同响应的见证，全部前提同时成立 | 函数模型的运行 |
+| `HapRelayRules.undone`、`HapRelayRules.skipped`、`HapRelayRules.left_over`、`HapRelayRules.late_excess`、`HapRespWit.undone_seen` | 关闭规则或违反服务器接口时错误归属的执行 | 函数模型的运行，不是真实程序的行为 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。

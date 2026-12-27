@@ -282,6 +282,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-IX-FINAL（IV487–IV500） | 完成：HAProxy 到 nginx 请求方向的冻结与闭合。`HapToNgxFinal.request_direction` 把各项结论合成对同一组请求的一条陈述；总报告列出引用接口、18 项义务的分类、可信前提、对 HF、HS、SD-II 的移交与响应方向的重启条件。IV 的主动扩展随后暂停，响应方向以后独立立项 | [`iv-ix-final.md`](iv-ix-final.md) |
 | 具体实现验证 IV-X-A（IV501–IV530） | 完成：从 HAProxy 自身的执行记录构造 SD-II 的转发记录，证明 `FwdC` 的前三项，与 IV-IX-FINAL 的同一次执行对接，给出 `Known2` 与 `HCC2` 的剩余条件，划分 IV-O390 各条规则的责任。是否进入逐跳 `HCCI` 的对应（IV-X-B）与是否建立最小响应归属模型待裁决 | [`iv-x-a.md`](iv-x-a.md) |
 | 具体实现验证 IV-X-B（IV531–IV560） | 完成：现有 `HCCI`、`HCC2` 的请求投影；从 HAProxy 与 nginx 的执行构造读取记录；两跳请求一致性与转发一致性在同一次执行上合成；对接 SD-II-R-III；审查 `FwdCorr` 的粒度。登记两个证据缺口 IV-O391、IV-O392（未完成的读取）。请求方向闭合，响应归属与回传（IV-X-C）已批准 | [`iv-x-b.md`](iv-x-b.md) |
+| 具体实现验证 IV-X-C1（IV561–IV590） | 完成：从 HAProxy 的流与通道状态推出响应归属与回传，对任意有限个请求证明回传沿转发关系；相同内容响应的见证；每条复用规则的反例；在服务器与客户端接口之下合成 `HCC2`，并适配 SD-II-R-IV。是否进入 IV-X-C2 待裁决 | [`iv-x-c1.md`](iv-x-c1.md) |
 | 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
 
 | HTTP 标准安全性 HS-IV-K（HS217–HS224） | 响应组区间的解析一侧：解析回该组、剩余字节与消费终点按强度分开公布、存在原样记下的运行、解析确定性、临时响应见证、`SentAs` 与相等的差距；HS-O48 的分项判定。后续：运行 → `Answers` 方向的引理（HS-O50）、任意运行上的实际记录（HS-O48b-1 语义一致优先、HS-O48b-2 字面相等次要）、HF 连接级记录落地后的 HS213–HS215 | `theories/HSRead.v`（14 条）、[`hs-iv-k-v1.md`](hs-iv-k-v1.md) |

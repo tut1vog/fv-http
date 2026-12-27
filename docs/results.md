@@ -797,6 +797,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSIdlePre.idled_groups_said` | 该状态上 `vgroups = s_said` | `SRun` |
 | `HSIdlePre.idled_index_said` | 归档所在的空闲序号必在 `s_said` 之内 | `SRun` + `GotInv` |
 | `HSIdlePre.idle_record_408_any` | **HS441**：去掉序号界的 408 判定 | `SRun` + `GotInv` |
+- IV561–IV590（IV-X-C1）：HAProxy 函数模型中响应的归属与回传。响应属于哪个请求由流的身份、连接上的附着关系与流的响应通道推出，不比较内容；回传总沿请求转发关系进行（`HapRelay.relay_forwarded`），次序保持。在服务器接口之下（已生成的响应与消息的一个前缀按次序逐一对应），回传的响应就是为该消息生成的（`HapRespSrc.relay_source`），两个请求的执行上得到有条件的完整 `HCC2` 与 SD-II-R-IV 的 `Cons4`（`HapRespObs.history`、`HapRespHop4.cons4`）。写给客户端的响应内容没有模型，HCC v1 候选尚未适配
 ### HS442–HS450（沿运行的保持）
 
 | 定理 | 结论 | 条件 |
