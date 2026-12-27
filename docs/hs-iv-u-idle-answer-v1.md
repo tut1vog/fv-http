@@ -1,8 +1,8 @@
-<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFramed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleHead HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1356 -->
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFramed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleHead HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1358 -->
 
 # HTTP 标准安全性 HS421–HS430：空闲序号两侧都判了
 
-机证在 `theories/HSIdleAnswer.v`（12 条），外加 `theories/HSIdleHead.v` 的注释更正。
+机证在 `theories/HSIdleAnswer.v`（14 条），外加 `theories/HSIdleHead.v` 的注释更正。
 没有新增执行域，没有新增运行关系。
 
 #752 的三条意见全部成立，本文照单整改，并把评审预判的两个判定正式机证。
@@ -45,8 +45,19 @@ Theorem head_group_single_not_necessary : exists c d k m,
 那条运行可达，而且严格归属成立（客户端什么都没归档）。
 所以 `HeadGroupSingle` 不是这一支安全性的必要条件。
 
-`group_says_nothing_of_the_client` 把同一个见证用在另一个方向：
-光看服务器那一组的形状，推不出客户端那边的任何事，因为客户端可以什么都没归档。
+`group_says_nothing_of_the_client` 把同一个见证用在另一个方向，但**它只说明了一半**
+（HS-F199）：那个状态根本没有响应组，所以它不构成「`HeadGroupSingle` 成立、
+而客户端仍未归档」的见证。补上的见证是 `group_single_without_filing`，
+由 `idle_head_answered` 在同一条运行上再走一步服务器的 `W_answer`
+（就是 `HSRefuse.ref_run` 的那一步）到 `HSRefuse.ref_s3 m`：
+
+```coq
+Theorem group_single_without_filing : exists c d k s,
+  JRun c d jfresh (k, s) /\ IdleHead k s /\ HeadGroupSingle 0 s /\
+  got_of 0 (c_got k) = [] /\ StrictAttrib k s.
+```
+
+序号 0 上有了那一组单条 408 和它的头部字节，客户端的记录表仍然是空的。
 
 ## 3. HS424–HS425：服务器已答复时，那一组的形状由 HF 定死
 
@@ -73,8 +84,11 @@ Theorem idle_record_408 d k s i m r2 : SRun d sfresh s ->
   GotInv k s -> got_of i (c_got k) = [r2] -> rsp_status r2 = 408.
 ```
 
-客户端在那个序号上归档的那份记录**也必定是 408**。
-理由不是服务器怎么分帧的，而是 `HFDuplex.SentAs` 把状态码原样带过来。
+**在 `HFMulti.GotInv` 之下**，客户端在那个序号上归档的那份记录**也必定是 408**。
+理由不是服务器怎么分帧的，而是 `HFDuplex.SentAs` 把状态码原样带过来——
+而这个对应关系正是不变量提供的（HS-F198）。所以这三条是条件性分析，
+不是独立建立归属来源；把 `GotInv` 换成冻结域，同样的命题是 OPEN。
+`HSIdle.gotinv_strict` 说明这不是小缺口：有了 `GotInv`，整个严格归属目标已经达成。
 
 `idle_record_single`：越过那个序号时（`i < c_owner k`），
 归档的记录**恰好一条**，而且是 408。
@@ -93,9 +107,9 @@ Theorem filed_needs_group i k s : GotInv k s -> got_of i (c_got k) <> [] ->
   exists ws, nth_error (vgroups s) i = Some ws.
 ```
 
-在不变量之下，这是**不可能**的。所以「尚未答复的序号上是否可能已有归档」
-这个问题，和「这条运行保不保持不变量」是同一个问题——
-剩下的工作在运行层，不在这一条上。
+在不变量之下，这是**不可能**的。只有这一句：蕴涵是单向的，
+从不变量推出响应组存在，**不能**反过来说「尚未答复的序号上是否可能已有归档」
+与「这条运行保不保持不变量」是同一个问题（HS-F199，原来的说法已撤回）。
 
 ## 6. HS421 的两条接口整改（HS-F193）
 
@@ -126,26 +140,31 @@ Theorem groups_keep_owner_said_at d k s s' : SStep d s s' ->
 
 ## 7. 本批的判定表
 
-| 命题 | 判定 |
-| --- | --- |
-| 无条件要求 `HeadGroupSingle` | **NO**（HS423） |
-| 服务器已答复该序号时 `HeadGroupSingle` | **YES**（HS424–425） |
-| 该组是单条、408、头部字节 | **YES** |
-| 客户端在该序号的记录是 408 | **YES**（HS426） |
-| 越过该序号时记录恰好一条 | **YES**（HS427） |
-| 该序号上严格归属的条款 | **YES**，来源是服务器那条 408（HS428） |
-| 无响应组的序号上存在归档 | 不变量下**不可能**（HS429–430） |
-| 整条运行的归纳（HS431–433） | 未做 |
-| `DomShould`、`DomKeep` 的 `IdleHead` 分支（HS434–435） | **OPEN** |
+| 命题 | 判定 | 前提 |
+| --- | --- | --- |
+| 无条件要求 `HeadGroupSingle` | **NO**（HS423） | 无 |
+| 服务器已答复该序号时 `HeadGroupSingle` | **YES**（HS424–425） | `SRun` |
+| 该组是单条、408、头部字节 | **YES** | `SRun` |
+| `GotInv` 下客户端在该序号的记录是 408 | **YES**（HS426） | `GotInv` |
+| `GotInv` 下越过该序号时记录恰好一条 | **YES**（HS427） | `GotInv` |
+| `GotInv` 下该序号上严格归属的条款 | **YES**，来源是服务器那条 408（HS428） | `GotInv` |
+| 无响应组的序号上存在归档 | `GotInv` 下**不可能**（HS429–430） | `GotInv` |
+| **冻结域上**该序号的客户端记录必为 408 | **OPEN** | — |
+| 整条运行的归纳（HS431–433） | 未做 | — |
+| `DomShould`、`DomKeep` 的 `IdleHead` 分支（HS434–435） | **OPEN** | — |
 
-HS431–HS435 留给下一批。现在看得清楚的缺口只剩一个：
-客户端读取的起点与服务器那一组写出的起点是不是同一处
-（HS-F186、HS-F191 的第二、第四层），以及它如何沿整条运行保持。
-服务器那一侧和客户端记录的语义那一侧，本文都已经判掉了。
+按 HS-F198：凡以 `GotInv` 为前提的行都是条件性分析。
+`HSIdle.gotinv_strict`（`JRun` ∧ `GotInv` ⇒ `StrictAttrib`）说明，
+一旦在冻结域上拿到 `GotInv`，整个目标就已经达成，
+所以这些条款不能代替「从冻结域本身推出了什么」。
+
+HS431–HS435 留给下一批。服务器那一侧（无条件为 NO、已答复为 YES）是无条件判定的；
+客户端那一侧的几条都带 `GotInv`。另有一个独立缺口：客户端读取的起点
+与服务器那一组写出的起点是不是同一处（HS-F186、HS-F191 的第二、第四层）。
 
 ## 8. 检查
 
 - 逐文件编译：`theories/HSIdleAnswer.vo`、`theories/HSIdleHead.vo` 通过。
-- `scripts/check-hs.sh`：60 个文件通过，1356 条，本文的 `hs-count` 见页首，冻结陈述未变。
+- `scripts/check-hs.sh`：60 个文件通过，1358 条，本文的 `hs-count` 见页首，冻结陈述未变。
 - `check-readme-theorems.py`、`entry-docs.py check-pr`：通过。
 - 没有公理，没有 `Admitted`。

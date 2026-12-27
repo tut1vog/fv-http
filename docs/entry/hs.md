@@ -279,7 +279,7 @@
 <!-- entry results-main 1306 -->
 ### HS421–HS430：空闲序号的两侧都判了
 
-见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。`theories/HSIdleAnswer.v` 把 #752 的三条意见整改掉，并把两个判定正式机证。**HS423**：无条件要求 `HSIdleHead.HeadGroupSingle` 是 **NO**——`HSClose.idle_head_path` 走到的终态 `HSRefuse.ref_s2 m` 日志是 `[Idled m]`、`s_said` 与 `s_pre` 都空，于是 `HFServerConn.vgroups` 是空表，任何序号上都没有响应组，而那条运行可达且严格归属成立（客户端什么都没归档），所以它不是这一支安全性的必要条件（`head_group_single_not_necessary`）；`group_says_nothing_of_the_client` 用同一个见证说明，光看服务器那一组的形状推不出客户端那边的任何事。**HS424–425**：服务器已经答复该序号时 **YES**——`HFServerConn.Replied (Idled m)` 的定义本身就要求「一条响应、状态 408、按条目记下的定界方法写出」，配上 `HFServerConn.server_reply` 与 `HSRHead.wrote_single_head` 得 `replied_idle_group`：那一组是单条、408、且写出的字节以它的头部开头，一点新假设都没加。**HS426–428**：客户端在该序号上归档的记录**也必定是 408**（`idle_record_408`，由 `HFDuplex.SentAs` 把状态码带过来，与服务器怎么分帧无关），越过该序号时恰好一条（`idle_record_single`），该序号上严格归属的条款成立且来源就是服务器那条 408（`idle_index_strict`）。**HS429–430**：`filed_needs_group` 说在不变量之下，没有响应组的序号上不可能有归档，所以「尚未答复的序号上是否可能已有归档」与「这条运行保不保持不变量」是同一个问题。**HS421（HS-F193）**：`butrun_step_local_guarded` 把 #748 的两个守卫带进局部化的服务器条件，`groups_keep_owner_said_at` 再把序号界的前提从「存在未完成的提前响应组」收紧为「这一步真的改动了前沿那一组」。
+见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。`theories/HSIdleAnswer.v` 把 #752 的三条意见整改掉，并把两个判定正式机证。**HS423**：无条件要求 `HSIdleHead.HeadGroupSingle` 是 **NO**——`HSClose.idle_head_path` 走到的终态 `HSRefuse.ref_s2 m` 日志是 `[Idled m]`、`s_said` 与 `s_pre` 都空，于是 `HFServerConn.vgroups` 是空表，任何序号上都没有响应组，而那条运行可达且严格归属成立（客户端什么都没归档），所以它不是这一支安全性的必要条件（`head_group_single_not_necessary`）；`group_says_nothing_of_the_client` 用同一个见证说明光看服务器那一组的形状推不出客户端那边的事，但那个状态根本没有响应组，所以只说明了一半（HS-F199）；补上的见证是 `group_single_without_filing`（由 `idle_head_answered` 再走一步服务器的 `W_answer` 到 `HSRefuse.ref_s3 m`）：序号 0 上有了那一组单条 408 和它的头部字节，而客户端的记录表仍是空的。**HS424–425**：服务器已经答复该序号时 **YES**——`HFServerConn.Replied (Idled m)` 的定义本身就要求「一条响应、状态 408、按条目记下的定界方法写出」，配上 `HFServerConn.server_reply` 与 `HSRHead.wrote_single_head` 得 `replied_idle_group`：那一组是单条、408、且写出的字节以它的头部开头，一点新假设都没加。**HS426–428**：**在 `HFMulti.GotInv` 之下**，客户端在该序号上归档的记录也必定是 408（`idle_record_408`，由 `HFDuplex.SentAs` 把状态码带过来，与服务器怎么分帧无关），越过该序号时恰好一条（`idle_record_single`），该序号上严格归属的条款成立且来源就是服务器那条 408（`idle_index_strict`）。按 HS-F198，这三条都是条件性分析：对应关系本身来自不变量，换成冻结域同样的命题是 **OPEN**，而 `HSIdle.gotinv_strict` 说明一旦拿到 `GotInv`，整个严格归属目标就已经达成。**HS429–430**：`filed_needs_group` 说在 `GotInv` 之下，没有响应组的序号上不可能有归档；蕴涵是单向的，不能据此说「尚未答复的序号上是否可能已有归档」与「这条运行保不保持不变量」是同一个问题（HS-F199）。**HS421（HS-F193）**：`butrun_step_local_guarded` 把 #748 的两个守卫带进局部化的服务器条件，`groups_keep_owner_said_at` 再把序号界的前提从「存在未完成的提前响应组」收紧为「这一步真的改动了前沿那一组」。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
@@ -673,10 +673,12 @@
 | `HSIdleAnswer.head_group_single_not_necessary` | **HS423**：无条件 `HeadGroupSingle` 为 NO（可达、严格归属、无任何响应组） | 无 |
 | `HSIdleAnswer.replied_idle_group` | **HS424–425**：已答复的空闲序号上那一组是单条、408、头部字节 | `SRun` |
 | `HSIdleAnswer.head_group_single_replied` | 同上，写成 `HeadGroupSingle` 的形态 | `SRun` |
-| `HSIdleAnswer.idle_record_408` | **HS426**：客户端在该序号的记录是 408 | `GotInv` |
+| `HSIdleAnswer.group_single_without_filing` | **HS-F199**：`HeadGroupSingle` 成立而客户端未归档的可达见证 | 无 |
+| `HSIdleAnswer.idle_record_408` | **HS426**：客户端在该序号的记录是 408（条件性，HS-F198） | `GotInv` |
 | `HSIdleAnswer.idle_record_single` | **HS427**：越过该序号时恰好一条 | `GotInv` |
 | `HSIdleAnswer.idle_index_strict` | **HS428**：该序号上严格归属的条款，来源是那条 408 | `GotInv` |
-| `HSIdleAnswer.filed_needs_group` | **HS429–430**：无响应组的序号上不可能有归档 | `GotInv` |
+| `HSIdleAnswer.filed_needs_group` | **HS429–430**：无响应组的序号上不可能有归档（单向蕴涵） | `GotInv` |
+| 冻结域上该序号的客户端记录必为 408 | **OPEN** | — |
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -1115,7 +1117,7 @@
 - **HS418–HS420 之后**：`HSTimeout.IdleHead` 这一类**没有**判定掉。已证的是给定 `HSIdleHead.HeadReadAt` 之后这一支要什么；**它并没有归结为 `HeadGroupSingle` 一条义务**（HS-F195 更正），而且 `HSRHead.HeadOctets` 并不要求响应没有正文（HS-F196 更正）。`HSTimeout.keep400_cases` 另外两类（请求级 408、读侧结束后的 400）一点没动。
 
 <!-- entry limitations-scope 3484 -->
-- **HS421–HS430 之后**：`HSTimeout.IdleHead` 这一类仍未整体判定，但缺口比原先小且更明确。服务器那一侧已判（已答复时单条 408、头部字节，`HSIdleAnswer.replied_idle_group`），客户端记录的语义那一侧已判（必是 408、越过时恰好一条），无响应组的序号上在不变量下不可能有归档。**剩下的是**：客户端读取的起点与服务器那一组写出的起点是不是同一处（HS-F186、HS-F191 的第二与第四层，`HSClient.SameStart` 只证了单向，写出事件与读取事件的来源对应没有证），以及这一对应如何沿整条运行保持（HS431–HS433 未做）。`HSFixed.DomShould` 与 `HSFixed.DomKeep` 的 `IdleHead` 分支（HS434–HS435）仍为 OPEN。另外要记住两条更正：`HSRHead.HeadOctets` 不要求响应没有正文（HS-F196），`HeadReadAt` 推出 `HeadGroupSingle` 而非反之（HS-F195）。
+- **HS421–HS430 之后**：`HSTimeout.IdleHead` 这一类仍未整体判定，但缺口比原先小且更明确。服务器那一侧已判（已答复时单条 408、头部字节，`HSIdleAnswer.replied_idle_group`），客户端记录的语义那一侧已判（必是 408、越过时恰好一条），无响应组的序号上在不变量下不可能有归档。**剩下的是**：客户端读取的起点与服务器那一组写出的起点是不是同一处（HS-F186、HS-F191 的第二与第四层，`HSClient.SameStart` 只证了单向，写出事件与读取事件的来源对应没有证），以及这一对应如何沿整条运行保持（HS431–HS433 未做）。`HSFixed.DomShould` 与 `HSFixed.DomKeep` 的 `IdleHead` 分支（HS434–HS435）仍为 OPEN。凡以 `HFMulti.GotInv` 为前提的归属条款都只是条件性分析（HS-F198）：`HSIdle.gotinv_strict` 表明在冻结域上一旦拿到 `GotInv`，整个严格归属目标就已经达成，所以「冻结域上该序号的客户端记录必为 408」本身仍是 OPEN。另外要记住两条更正：`HSRHead.HeadOctets` 不要求响应没有正文（HS-F196），`HeadReadAt` 推出 `HeadGroupSingle` 而非反之（HS-F195）。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -1515,7 +1517,7 @@
 - 想看 Idled–HEAD 这一支还差什么：读 `theories/HSIdleHead.v`。`HeadReadAt` 是这一支需要的全部，`butrun_head_file` 是不带方法条件的归档步，`butrun_head_strict` 是运行层结论，`HeadGroupSingle` 与 `idle_head_obligation_named` 是留下的那条义务。
 
 <!-- entry guide-paths 8556 -->
-- 想看空闲序号两侧各判成了什么：读 `theories/HSIdleAnswer.v`。`head_group_single_not_necessary` 是无条件要求那一组存在的反例，`replied_idle_group` 是已答复时那一组的形状（单条、408、头部字节），`idle_record_408` 与 `idle_record_single` 是客户端那边的判定，`filed_needs_group` 是「没有响应组就不可能有归档」，`butrun_step_local_guarded` 与 `groups_keep_owner_said_at` 是接口整改。
+- 想看空闲序号两侧各判成了什么：读 `theories/HSIdleAnswer.v`。`head_group_single_not_necessary` 是无条件要求那一组存在的反例，`replied_idle_group` 是已答复时那一组的形状（单条、408、头部字节），`idle_record_408` 与 `idle_record_single` 是客户端那边的判定，`filed_needs_group` 是「没有响应组就不可能有归档」（单向），`group_single_without_filing` 是「那一组在而客户端没归档」的可达见证，`butrun_step_local_guarded` 与 `groups_keep_owner_said_at` 是接口整改。注意带 `HFMulti.GotInv` 的那几条都是条件性的（HS-F198）。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -2342,5 +2344,5 @@
 <!-- entry theorems-lines 3814 -->
 ### `theories/HSIdleAnswer.v`
 
-`vgroups_tail_one`、`groups_keep_owner_said_at`、`butrun_step_local_guarded`、`head_group_single_not_necessary`、`replied_idle_group`、`head_group_single_replied`、`idle_record_408`、`idle_record_single`、`idle_index_strict`、`filed_needs_group`、`group_says_nothing_of_the_client`。
+`vgroups_tail_one`、`groups_keep_owner_said_at`、`butrun_step_local_guarded`、`head_group_single_not_necessary`、`replied_idle_group`、`head_group_single_replied`、`idle_record_408`、`idle_record_single`、`idle_index_strict`、`filed_needs_group`、`group_says_nothing_of_the_client`、`idle_head_answered`、`group_single_without_filing`。
 
