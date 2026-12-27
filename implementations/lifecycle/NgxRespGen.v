@@ -21,10 +21,19 @@
 
     [n_wire] is what the kernel took.  [n_own], [n_acc], [n_gen] are records
     of the past: the objects made, those whose request was read to its end,
-    and the responses begun, each with the object it was begun for.  No step
-    looks at a request number, and none is given one.  [n_own] is used to
-    keep names fresh, [length n_acc] to stop at the requests of the
-    execution, and the number of the object to say which request it holds.
+    and the responses begun, each with the object it was begun for.  [n_own] is used to
+    keep names fresh, and [length n_acc] to stop at the requests of the
+    execution.
+
+    Where a number comes from (IV-F151).  [NHead] does have one: the [i]
+    with [nth_error (n_own s) i = Some sid], that is, the place of the
+    object among the objects made, looked up by its identity.  It is used
+    for one thing, to say which text the handler may make, [T i u].  The
+    step does not take the number of requests accepted, nor of responses
+    begun, and does not compare [i] with them.  That the three numbers are
+    the same is proved ([gen_source], [gen_order]).  That object [i] holds
+    the [i]-th request of the caller's execution is not proved: it is
+    IV-O401b.
 
     [greq n]: [n] is how many requests the caller's execution accepts.
     [T i u]: [u] is a response that a handler may make for request [i]; the

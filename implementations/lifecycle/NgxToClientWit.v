@@ -10,8 +10,9 @@
       [x2];
     - [sizes], [other_content]: so with equal contents, and with different
       ones; and in both the records are the same, number by number.
-      Agreement of the messages and the content of a response are two
-      questions;
+      So the observation does not determine the content.  In both runs the
+      content is kept; that agreement holds where it is not kept is not
+      shown (IV-F156);
     - [put_differs]: the octets HAProxy writes are not those it read.
 
     Runs of function models; no octet of them was sent to a real program.
