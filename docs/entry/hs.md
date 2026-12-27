@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1344 -->
+### HS521–HS523：一次完整交换之后的连接级 408，例外第一次不是空满足
+
+见 [`hs-v-c-after-v1.md`](hs-v-c-after-v1.md)。到本轮为止，HS 判过的每条运行都只带一条请求，所以 HCC v1 的 408 例外（`RResolve.Resolves0`）虽然一直被满足，却一直是**空满足**：它在 `i = 0` 上生效，「此前每条请求都已答复、其每条响应客户端都已取走」这组条件没有任何东西要检查。`theories/HSAfter.v` 给出第一条有东西要检查的运行：`after_run` 是 15 步的 `SORead.STRun`，前 8 步完成一次 GET／200 交换并在序号 0 归档，第 9、10 步客户端再发一条请求并写到线上而服务器始终没读它，第 11–13 步服务器以连接级 408 结束，第 14、15 步客户端收下并在**序号 1** 上归档。标注 `l_after` 是运行自己的记录事件表（F219 的口径），`HSProjRead.ic_ev l_after = [(0, (0, 41)); (1, (41, 94))]` 两条区间都由 `SORead.jlab` 从客户端自己的位置算出。于是 `after_resolves` 在 `i = 1` 上给出例外的全部条件，其中 `forall j < 1` 那一项真的要检查（请求 0 的实例表非空，且客户端取走的正是那一条）；`after_strip` 之后剩下的历史不是空的（一条请求配一条响应，再加一条没有响应的请求）；`RResolve.FinalOK` 与 `RResolve.StatOK` 第一次在非空状态表上检查。判定是 `HCCv1.Safe`（`after_wf`、`after_complete`、`after_cons`、`after_safe`、`after_hcc1_safe`），其中 `RResp5.EndWF` 第一次有两条响应可比：连接结束的决定必须落在最后一条上，200 的 `rclose` 是 `Some false`、408 的是 `Some true`，两者都由各自的数据算出。
+
 <!-- entry results-main 1343 -->
 ### HS516–HS520：整改、「域推不出 `Framings`」，以及真正的双方 SHOULD 域
 
@@ -1025,6 +1030,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1494 -->
+- HS521–HS523（HS-V-C，非零前缀的连接级 408）：一次完整交换之后的连接级 408 运行（`after_run`）、其投影在 `i = 1` 上满足 408 例外的全部条件（`after_resolves`、`after_strip`、`after_hccixr`）、判定为安全（`after_wf`、`after_complete`、`after_cons`、`after_safe`、`after_hcc1_safe`、`after_exec_base`）。
+
 <!-- entry results-proved 1493 -->
 - HS516–HS520（HS-V-C，评审整改）：冻结域推不出 `HFMulti.Framings`（`dom_should_not_framings`、`dom_keep_not_framings`、`dom_should_framings_no`、`dom_keep_framings_no`）；正常连接的每一份忠实投影都满足候选，违反只可能出在响应视图的分歧上（`ProjObs`、`hcci_transfer`、`normal_proj_hcci`、`normal_proj_noviol`、`normal_proj_viol_views`）；真正的双方 SHOULD 域单列出来并判定两格（`DomBoth`、`dom_should_both`、`dom_both_nonvacuous`、`dom_both_safe_no`、`dom_both_no_safe_universal`、`cross_not_both`）。
 
@@ -1380,6 +1388,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2145 -->
+- HS-V-C 第十轮（HS521–HS523）：n = 1 的具体见证做完——一次完整交换之后的连接级 408 被判安全，408 例外第一次不是空满足。下一步 HS524–HS530：把它推广到任意有限正常请求前缀，并让零长度前缀（HS478）成为同一条定理的特例。
+
 <!-- entry roadmap-done 2144 -->
 - HS-V-C 第九轮（HS516–HS520）：按评审整改 F222–F227，撤回「严格归属转 YES」，证明冻结域推不出 `Framings`，把正常连接的结论改成对每一份忠实投影成立的形式，并单列不含额外策略的双方 SHOULD 域。下一步是 HS521–HS530：任意有限正常请求前缀之后的连接级 408，零长度前缀作为特例。
 
@@ -1694,6 +1705,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3523 -->
+- **非零前缀的连接级 408 目前只有 n = 1 的具体见证**（`after_safe`）：任意有限前缀的一般定理（HS524–HS530）还要把正常连接的组表接上一条末尾的连接级响应，并证明 `RResolve.FinalKnown`。另外这条运行的域归属只给到 `HSHccFix.ExecBase`——它是否属于 `ExecRfc`、`HSFixed.DomKeep` 或 `HSBoth.DomBoth`，要把同一条运行按 `HSClose.JPathG` 重建才能知道。
 
 <!-- entry limitations-scope 3522 -->
 - **双方 SHOULD 域的「全部非 Viol」仍 OPEN**（`HSBoth.DomBoth`）：已知的违反见证（HS274）客户端只在 `Must`，被 `cross_not_both` 挡在域外，所以那一格既没有证明也没有反例。另外 `normal_proj_noviol` 只覆盖正常连接，而且它对响应视图仍要求两端一致（`RResp5.Agree`）——视图本身是否就是两端各自的真实视图，属 F214–F217 的投影忠实性义务，未关闭。按 HS-F226，不走「把未答复记录、部分读取、未读字节判为 `RHccI.ObsWF` 不成立」的路线：那些都可能是合法执行的中间状态。
@@ -2133,6 +2147,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7178 -->
+- `theories/HSAfter.v` 不依赖 `theories/HSSafe4.v` 的组表：它直接按 `HSHcc1.one_wf`、`one_complete`、`one_cons` 列出的义务逐条做，所以它是「例外分支」的独立样本，和 `theories/HSSafe6.v` 的 `idle_safe_views`（零长度前缀）并列。推广到任意有限前缀时，两者应当被同一条定理覆盖。
+
 <!-- entry architecture-relations 7177 -->
 - `theories/HSBoth.v` 位于 `theories/HSShould.v` 之上，只依赖已有层：见证取自 `theories/HSClose.v` 的 `idle_head_witness`（HS-IV 为这个目的建的那条运行）与 `theories/HSLayers.v` 的 `dom_should_safe_no`，正常连接的结论改写自 `theories/HSSafe4.v` 的 `conn_projection_gs` 与 `theories/HSOne.v` 的 `hcci_qviews`，判定仍只调用 `HSHcc1.one_cons` 与 `RHccI.hccix_nil`。`DomBoth` 是新定义，但它不替换 `HSFixed.DomShould`：两者并列登记。
 
@@ -2321,6 +2338,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8593 -->
+- 想看 HCC v1 的 408 例外到底要求什么：读 `theories/HSAfter.v` 的 `after_resolves` 与 `after_strip`——前者在 `i = 1` 上逐条给出 `RResolve.Resolves0` 的八项条件，后者给出拿掉那条解决记录之后剩下的历史；再对比 `theories/HSSafe6.v` 的 `oidle_resolves`，那里同样的条件是空满足。
 
 <!-- entry guide-paths 8592 -->
 - 想知道「HTTP 标准自身（双方都遵守 SHOULD、没有额外部署策略）能保证什么」：读 `theories/HSBoth.v` 的 `DomBoth` 定义与 `dom_both_safe_no`，再读 `cross_not_both`——它说明为什么「全部非 Viol」这一格在这个域上还空着，而不是像 `HSHccFix.ExecRfc` 那样已被 HS274 的运行判为 NO。
@@ -3282,6 +3302,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3851 -->
+### `theories/HSAfter.v`
+
+`l_after`、`oafter`、`after_run`、`after_iw`、`after_ir`、`after_ic`、`seq_two`、`after_obswf`、`after_resolves`、`after_strip`、`after_hccixr`、`after_wf`、`after_complete`、`after_cons`、`after_safe`、`after_hcc1_safe`、`after_exec_base`。
 
 <!-- entry theorems-lines 3850 -->
 ### `theories/HSBoth.v`
