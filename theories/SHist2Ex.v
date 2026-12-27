@@ -90,6 +90,23 @@ Proof.
   exact (conj W (conj F (field_split _ W F))).
 Qed.
 
+(** F190: a closer witness.  Both sides see the ordinary fields; the
+    back-end also sees the masked Host the load balancer does not (F-085:
+    hidden from the front-end, visible to the back-end). *)
+Definition fsv : list field := [(B "Host", B "a"); (B "Accept", B "*/*")].
+Definition fsh : list field := [(B "Host", B "a"); (B "Accept", B "*/*"); (B "Host", B "b")].
+Definition up10b : @iobs qview := IObs (Some [((0, 4), q fsv 4)]) [((0, 4), q fsh 4)] None [] [].
+
+Theorem ph10b_inhabited : WF (eu up10b) /\ FieldSplit (eu up10b) /\ Viol (eu up10b).
+Proof.
+  assert (W : WF (eu up10b)) by (apply wf_eu; [xwf|reflexivity]).
+  assert (F : FieldSplit (eu up10b)).
+  { exists [((0, 4), q fsv 4)], 0, (0, 4), (q fsv 4), (0, 4), (q fsh 4), fsv, fsh.
+    split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
+    intros K. specialize (K (B "host")). vm_compute in K. discriminate K. }
+  exact (conj W (conj F (field_split _ W F))).
+Qed.
+
 (** ** PH-03 and PH-07: the firewall's division
 
     The web server's reads; the writer (the client) is not recorded.  The
@@ -162,6 +179,11 @@ Qed.
     identifiable target whose host is empty, where RFC 9110 §4.2.1 has the
     recipient reject such a URI as invalid. *)
 Theorem empty_host : exists i, tview_of SNTarget.cxh (get (B "http://b@/x") (B "a")) = TV SNTarget.TIdent (Some i) /\
+  HFOrigin.o_host (HFOrigin.i_origin i) = [].
+Proof. eexists. split; [vm_compute; reflexivity|reflexivity]. Qed.
+
+(** The same for https (RFC 9110 §4.2.2). *)
+Theorem empty_host_https : exists i, tview_of SNTarget.cxh (get (B "https://b@/x") (B "a")) = TV SNTarget.TIdent (Some i) /\
   HFOrigin.o_host (HFOrigin.i_origin i) = [].
 Proof. eexists. split; [vm_compute; reflexivity|reflexivity]. Qed.
 
