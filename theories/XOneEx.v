@@ -1,9 +1,12 @@
-(** * SD-II-T-II, T24: the attribution matrix on HCC-X1
+(** * SD-II-T-II, T24, F215, F216: abstract matrices on HCC-X1
 
-    Requests on keys 1 and 3 (instances 1 and 2), responses written as
-    instances 7 (for key 1) and 8 (for key 3), in the reverse order; all
-    exchanges over on both sides.  Views are optional numbers as in
-    [XStream].  The seven rows of the review's minimal matrix:
+    Requests on exchanges 1 and 3 (instances [(1, 0)] and [(3, 0)]),
+    responses written as instances [(3, 0)] (for exchange 3) and [(1, 0)]
+    (for exchange 1), stream 3 first; all exchanges over on both sides.
+    Views are optional numbers as in [XStream]; every view is a final
+    response.
+
+    T24, the review's minimal matrix:
 
     | behaviour                                          | HCC-X1 | theorem      |
     | different contents, correct attribution            | Safe   | [m_diff_ok]  |
@@ -14,112 +17,222 @@
     | same instance, content changed                     | Viol, a change, not a misattribution | [m_changed] |
     | legal reverse completion (and in order)            | Safe   | [m_diff_ok], [m_inorder] |
 
-    [x0_collapse]: the two histories of [XInst.x0_instance_gap] (same
-    contents, one attribution correct, one wrong) give one HCC-X0
-    observation and two HCC-X1 verdicts. *)
-From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import XStream XOne.
+    F215, records and their completeness:
+
+    | take                                                       | HCC-X1 | theorem |
+    | instance the complete writer record does not have          | Viol   | [f_unwritten] |
+    | the same, writer record not known to be complete           | Gap    | [f_untraced] |
+    | no delivery evidence, every instance of a complete record conflicts | Viol | [f_unmatched] |
+    | no delivery evidence, a compatible instance exists         | Gap    | [m_same_nosrc] |
+    | no delivery evidence, writer record not known to be complete | Gap  | [f_unmatched_open] |
+
+    F216, duplicates and orphans:
+
+    | observation                                                | HCC-X1 | theorem |
+    | one take recorded twice                                    | Ill    | [f_dup_record] |
+    | one instance taken at two positions                        | Viol   | [f_dup_take] |
+    | two final responses taken for one exchange                 | Viol   | [f_extra_final] |
+    | a matched response with no request at all                  | Viol   | [f_orphan] |
+    | a connection-level response, written and taken as such     | Safe   | [f_conn] |
+    | a connection-level response given to an exchange           | Viol   | [f_conn_misattr] |
+
+    [x0_collapse]: the two histories of [XInst.x0_instance_gap] give one
+    HCC-X0 observation and two HCC-X1 verdicts. *)
+From Stdlib Require Import List Arith Bool Lia.
+From FvHttp Require Import XStream XOne XOneDec.
 From FvHttp Require XInst.
 Import ListNotations.
 
 Definition fin (_ : option nat) : bool := true.
 Definition ends : list (nat * st) := [(1, Ended); (3, Ended)].
 
-Definition o1 (w r : list (nat * nat * option nat)) (rr : list (nat * option nat * option nat)) : @obs (option nat) :=
-  Obs (Dir [(1, 1, q1); (2, 3, q3)] [(1, Some 1, q1); (3, Some 2, q3)]) (Dir w rr) ends ends ends ends FromHF FromHF.
+Definition qw : list (@wrec (option nat)) := [Wr (1, 0) (Some 1) q1; Wr (3, 0) (Some 3) q3].
 
-Definition wd := [(8, 3, r3); (7, 1, r1)].
+Definition o1 (w : list (@wrec (option nat))) (rr : list (@rrec (option nat))) (wcv : bool) : @obs (option nat) :=
+  Obs (Dir qw (delivered qw) true true) (Dir w rr wcv true) ends ends ends ends FromHF FromHF.
+
+Definition wd := [Wr (3, 0) (Some 3) r3; Wr (1, 0) (Some 1) r1].
 Definition rsame := Some 30.
-Definition ws := [(8, 3, rsame); (7, 1, rsame)].
+Definition ws := [Wr (3, 0) (Some 3) rsame; Wr (1, 0) (Some 1) rsame].
 
-Lemma lookup_ends k s : lookup ends k = Some s -> s = Ended /\ (k = 1 \/ k = 3).
-Proof. intros L. apply lookup_in in L. cbn in L. destruct L as [E|[E|[]]]; injection E as <- <-; auto. Qed.
+Definition fullb0 (v : option nat) : bool := match v with Some _ => true | None => false end.
+Lemma fullb0_ok v : fullb0 v = true -> vfull v.
+Proof. destruct v; cbn; [discriminate|discriminate 1]. Qed.
 
-Ltac nd := cbn; repeat (apply NoDup_cons; [cbn; intuition discriminate|]); apply NoDup_nil.
-Ltac stwf := split; [nd|intros k K; cbn in K |- *; intuition].
-Ltac wf1 :=
-  split; [unfold DirWF; nd|];
-  split; [unfold DirWF; nd|];
-  split; [intros a b A B; cbn in A, B;
-          repeat (destruct A as [A|A]; [subst a|]); try contradiction;
-          repeat (destruct B as [B|B]; [subst b|]); try contradiction; cbn; intros E _ _; first [reflexivity|discriminate E]|];
-  split; [stwf|split; [stwf|split; stwf]].
+Definition X1Safe := Safe vok vfull fin.
+Definition X1Viol := Viol vok fin.
+Definition X1Gap := Gap vok vfull fin.
 
-(** No end conflict when the writer's record is [ends]. *)
-Lemma noend (rl : list (nat * st)) : ~ EndConflict ends rl.
-Proof. intros (k & s & _ & B & N). apply lookup_ends in B as (-> & _). exact (N eq_refl). Qed.
+Ltac safe1 := apply (safe_run vok vfull fin fullb0 fullb0_ok vok_refl);
+  vm_compute; reflexivity.
 
-Ltac rin R := cbn in R; repeat (destruct R as [R|R]; [inversion R; subst; clear R|]); try contradiction; try discriminate.
-
-Ltac noconf :=
-  intros [C|[C|[C|C]]]; [| |exact (noend _ C)|exact (noend _ C)];
-  (destruct C as [C|[C|[C|C]]];
-  [ destruct C as (k & i & v & j & k' & v' & R & W & E & N); subst j; rin R; rin W; first [discriminate|exact (N eq_refl)]
-  | destruct C as (k & i & v & v' & R & W & N); rin R; rin W; apply N; apply vok_refl
-  | destruct C as (k & i & v & R & N); rin R; apply N; cbn; intuition
-  | destruct C as (k & v & R & A); rin R;
-    first [ apply (A _ _ (or_introl eq_refl)); apply vok_refl | apply (A _ _ (or_intror (or_introl eq_refl))); apply vok_refl ] ]).
-
-Ltac each := intros x X; cbn in X; repeat (destruct X as [<-|X]; [cbn; discriminate|]); destruct X.
-Ltac closed1 := intros k K; cbn in K; destruct K as [<-|[<-|[]]]; eexists; split; reflexivity.
-Ltac pick := cbn [o1 rsp r]; match goal with |- exists x, In x ?l /\ _ =>
-  let rec go l := match l with ?a :: ?t => first [exists a; split; [cbn; tauto|split; reflexivity] | go t] end in go l end.
-Ltac ev1 := split; [split; discriminate|]; split; [each|]; split; [each|]; split; split; each.
-Ltac fin1 := unfold Finished; cbv zeta; split; [closed1|]; split; [closed1|]; split; [closed1|]; split; [closed1|];
-  split; [intros k K; cbn in K; left; cbn; intuition|];
-  intros k L; apply lookup_ends in L as (_ & [-> | ->]); pick.
-Ltac complete1 := split; [ev1|fin1].
-
-Ltac safe1 := split; [wf1|split; [noconf|complete1]].
-
-Theorem m_diff_ok : Safe vok vfull fin (o1 wd wd [(3, Some 8, r3); (1, Some 7, r1)]).
+Theorem m_diff_ok : X1Safe (o1 wd (delivered wd) true).
 Proof. safe1. Qed.
 
-Theorem m_inorder : Safe vok vfull fin (o1 [(7, 1, r1); (8, 3, r3)] [(7, 1, r1); (8, 3, r3)] [(1, Some 7, r1); (3, Some 8, r3)]).
+Theorem m_inorder : X1Safe (o1 (rev wd) (delivered (rev wd)) true).
 Proof. safe1. Qed.
 
-Theorem m_diff_bad : Viol vok fin (o1 wd wd [(1, Some 8, r3); (3, Some 7, r1)]).
+Lemma wf1 w rr wcv : wfb (o1 w rr wcv) = true -> WF (o1 w rr wcv).
+Proof. apply wfb_ok. Qed.
+
+Ltac rin R := cbn in R; repeat (destruct R as [R|R]; [subst|]); try contradiction.
+
+Theorem m_diff_bad : X1Viol (o1 wd [Rd 0 (Some 1) (Some (3, 0)) r3; Rd 1 (Some 3) (Some (1, 0)) r1] true).
 Proof.
-  apply misattr_viol; [wf1|]. exists 1, 8, r3, 8, 3, r3. split; [cbn; auto|split; [cbn; auto|split; [reflexivity|discriminate]]].
+  apply misattr_viol; [apply wf1; vm_compute; reflexivity|]. exists (Rd 0 (Some 1) (Some (3, 0)) r3), (Wr (3, 0) (Some 3) r3).
+  cbn. repeat split; auto. discriminate.
 Qed.
 
-Theorem m_same_ok : Safe vok vfull fin (o1 ws ws [(3, Some 8, rsame); (1, Some 7, rsame)]).
+Theorem m_same_ok : X1Safe (o1 ws (delivered ws) true).
 Proof. safe1. Qed.
 
 (** Same contents, exchanged, with delivery evidence: a violation, by
     the instance alone. *)
-Theorem m_same_bad : Viol vok fin (o1 ws ws [(1, Some 8, rsame); (3, Some 7, rsame)]).
+Theorem m_same_bad : X1Viol (o1 ws [Rd 0 (Some 1) (Some (3, 0)) rsame; Rd 1 (Some 3) (Some (1, 0)) rsame] true).
 Proof.
-  apply misattr_viol; [wf1|]. exists 1, 8, rsame, 8, 3, rsame. split; [cbn; auto|split; [cbn; auto|split; [reflexivity|discriminate]]].
+  apply misattr_viol; [apply wf1; vm_compute; reflexivity|]. exists (Rd 0 (Some 1) (Some (3, 0)) rsame), (Wr (3, 0) (Some 3) rsame).
+  cbn. repeat split; auto. discriminate.
+Qed.
+
+(** No conflict, from the take-by-take facts and the computed ones. *)
+Lemma noconf1 w rr wcv : wfb (o1 w rr wcv) = true -> onceb (Dir w rr wcv true) = true ->
+  (forall x, In x rr -> Fine vok (Dir w rr wcv true) x) ->
+  orphanb (o1 w rr wcv) = true -> finalsb fin (o1 w rr wcv) = true -> ~ Conflict vok fin (o1 w rr wcv).
+Proof.
+  intros W U F Or Fi. apply (noconf_run vok fin); [apply wfb_ok, W|apply delivered_once; vm_compute; repeat constructor; cbn; intuition discriminate|exact (onceb_ok _ U)| |exact F|exact Or|exact Fi|vm_compute; reflexivity|vm_compute; reflexivity].
+  apply delivered_fine, vok_refl.
 Qed.
 
 (** Same contents, no evidence of which instance was delivered: a gap,
     neither safe nor a violation. *)
-Theorem m_same_nosrc : Gap vok vfull fin (o1 ws ws [(1, None, rsame); (3, None, rsame)]).
+Theorem m_same_nosrc : X1Gap (o1 ws [Rd 0 (Some 1) None rsame; Rd 1 (Some 3) None rsame] true).
 Proof.
-  split; [wf1|split; [noconf|]].
-  intros (E & _). destruct E as (_ & _ & S & _). exact (S (1, None, rsame) (or_introl eq_refl) eq_refl).
+  split; [apply wf1; vm_compute; reflexivity|split].
+  - apply noconf1; [vm_compute; reflexivity|vm_compute; reflexivity| |vm_compute; reflexivity|vm_compute; reflexivity].
+    intros x X. rin X; right; left; split; [reflexivity| |reflexivity|]; [exists (Wr (1, 0) (Some 1) rsame)|exists (Wr (3, 0) (Some 3) rsame)]; cbn; repeat split; auto; apply vok_refl.
+  - intros (E & _). destruct E as (_ & _ & _ & _ & S & _). exact (S _ (or_introl eq_refl) eq_refl).
 Qed.
 
-(** The right instance for each key, stream 1's content changed: a
+(** The right instance for each exchange, the content of one changed: a
     violation that is a change, not a misattribution. *)
-Theorem m_changed : Viol vok fin (o1 wd wd [(1, Some 7, r3); (3, Some 8, r1)]) /\
-  Changed vok (rsp (o1 wd wd [(1, Some 7, r3); (3, Some 8, r1)])) /\ ~ Misattr (rsp (o1 wd wd [(1, Some 7, r3); (3, Some 8, r1)])).
+Definition rchg := [Rd 0 (Some 1) (Some (1, 0)) r3; Rd 1 (Some 3) (Some (3, 0)) r1].
+
+Theorem m_changed : X1Viol (o1 wd rchg true) /\ Changed vok (rsp (o1 wd rchg true)) /\ ~ Misattr (rsp (o1 wd rchg true)).
 Proof.
-  assert (C : Changed vok (rsp (o1 wd wd [(1, Some 7, r3); (3, Some 8, r1)]))).
-  { exists 1, 7, r3, r1. split; [cbn; auto|split; [cbn; auto|]]. intros E. specialize (E 21 23 eq_refl eq_refl). discriminate E. }
-  split; [apply changed_viol; [wf1|exact C]|split; [exact C|]].
-  intros (k & i & v & j & k' & v' & R & W & E & N). subst j. rin R; rin W; exact (N eq_refl).
+  assert (C : Changed vok (rsp (o1 wd rchg true))).
+  { exists (Rd 0 (Some 1) (Some (1, 0)) r3), (Wr (1, 0) (Some 1) r1). cbn. repeat split; auto. intros E. specialize (E 21 23 eq_refl eq_refl). discriminate E. }
+  split; [apply changed_viol; [apply wf1; vm_compute; reflexivity|exact C]|split; [exact C|]].
+  intros (x & y & X & Y & S & N). rin X; rin Y; cbn in S, N; try discriminate S; exact (N eq_refl).
+Qed.
+
+(** ** F215 *)
+Definition runw := [Rd 0 (Some 3) (Some (3, 0)) r3; Rd 1 (Some 1) (Some (5, 0)) r1].
+
+Theorem f_unwritten : X1Viol (o1 wd runw true).
+Proof.
+  split; [apply wf1; vm_compute; reflexivity|]. right. left. right. right. right. left.
+  split; [reflexivity|]. exists (Rd 1 (Some 1) (Some (5, 0)) r1), (5, 0). cbn. split; [auto|split; [reflexivity|intuition discriminate]].
+Qed.
+
+Theorem f_untraced : X1Gap (o1 wd runw false).
+Proof.
+  apply (untraced_gap vok vfull fin _ (Rd 1 (Some 1) (Some (5, 0)) r1) (5, 0)).
+  - apply wf1; vm_compute; reflexivity.
+  - apply noconf1; [vm_compute; reflexivity|vm_compute; reflexivity| |vm_compute; reflexivity|vm_compute; reflexivity].
+    intros x X. rin X.
+    + left. exists (Wr (3, 0) (Some 3) r3). cbn. repeat split; auto. apply vok_refl.
+    + right. right. split; [reflexivity|]. intros i E. cbn in E. injection E as <-. cbn. intuition discriminate.
+  - cbn. auto.
+  - reflexivity.
+  - cbn. intuition discriminate.
+Qed.
+
+Definition runm := [Rd 0 (Some 3) (Some (3, 0)) r3; Rd 1 (Some 1) None r3].
+
+Theorem f_unmatched : X1Viol (o1 wd runm true).
+Proof.
+  split; [apply wf1; vm_compute; reflexivity|]. right. left. right. right. right. right.
+  split; [reflexivity|]. exists (Rd 1 (Some 1) None r3). cbn. split; [auto|split; [reflexivity|]].
+  intros y Y K. rin Y; cbn in K; [discriminate K|]. intros E. specialize (E 21 23 eq_refl eq_refl). discriminate E.
+Qed.
+
+Theorem f_unmatched_open : X1Gap (o1 wd runm false).
+Proof.
+  split; [apply wf1; vm_compute; reflexivity|split].
+  - apply noconf1; [vm_compute; reflexivity|vm_compute; reflexivity| |vm_compute; reflexivity|vm_compute; reflexivity].
+    intros x X. rin X.
+    + left. exists (Wr (3, 0) (Some 3) r3). cbn. repeat split; auto. apply vok_refl.
+    + right. right. split; [reflexivity|]. intros i E. discriminate E.
+  - intros ((_ & _ & (W & _) & _) & _). discriminate W.
+Qed.
+
+(** ** F216 *)
+
+(** The same take twice: a record fault, not a communication fault. *)
+Theorem f_dup_record : Ill (o1 wd [Rd 0 (Some 3) (Some (3, 0)) r3; Rd 0 (Some 3) (Some (3, 0)) r3; Rd 1 (Some 1) (Some (1, 0)) r1] true).
+Proof.
+  intros (_ & (_ & D) & _). cbn in D. inversion D as [|a l N _]; subst. apply N. left. reflexivity.
+Qed.
+
+(** One instance taken at positions 1 and 2. *)
+Definition rdup := [Rd 0 (Some 3) (Some (3, 0)) r3; Rd 1 (Some 1) (Some (1, 0)) r1; Rd 2 (Some 1) (Some (1, 0)) r1].
+
+Theorem f_dup_take : X1Viol (o1 wd rdup true) /\ Dup (rsp (o1 wd rdup true)).
+Proof.
+  assert (D : Dup (rsp (o1 wd rdup true))).
+  { exists (Rd 1 (Some 1) (Some (1, 0)) r1), (Rd 2 (Some 1) (Some (1, 0)) r1), (1, 0). cbn. repeat split; auto. }
+  split; [split; [apply wf1; vm_compute; reflexivity|right; left; right; right; left; exact D]|exact D].
+Qed.
+
+(** Two different instances, both final, both taken for exchange 1:
+    each delivered as written, and still a violation. *)
+Definition wx := wd ++ [Wr (1, 1) (Some 1) r1].
+
+Theorem f_extra_final : X1Viol (o1 wx (delivered wx) true) /\ ~ DirConflict vok (rsp (o1 wx (delivered wx) true)).
+Proof.
+  split; [split; [apply wf1; vm_compute; reflexivity|]|apply delivered_noconf; [exact vok_refl|vm_compute; repeat constructor; cbn; intuition discriminate]].
+  right. right. right. left. exists (Rd 1 (Some 1) (Some (1, 0)) r1), (Rd 2 (Some 1) (Some (1, 1)) r1), 1. cbn. repeat split; auto.
+Qed.
+
+(** The review's observation: no request on either side, no lifecycle
+    record, one response written and taken as written. *)
+Definition orphan_obs : @obs (option nat) :=
+  Obs (Dir [] [] true true) (Dir [Wr (1, 0) (Some 1) r1] (delivered [Wr (1, 0) (Some 1) r1]) true true) [] [] [] [] FromHF FromHF.
+
+Theorem f_orphan : X1Viol orphan_obs.
+Proof.
+  split; [apply wfb_ok; vm_compute; reflexivity|]. right. right. left. left. exists 1. cbn. auto.
+Qed.
+
+(** A connection-level response: written for no exchange, taken for
+    none.  Legal, alongside the two exchanges. *)
+Definition wconn := wd ++ [Wr (0, 0) None r1].
+
+Theorem f_conn : X1Safe (o1 wconn (delivered wconn) true).
+Proof. safe1. Qed.
+
+Theorem f_conn_misattr : X1Viol (o1 wconn (delivered wd ++ [Rd 2 (Some 1) (Some (0, 0)) r1]) true).
+Proof.
+  apply misattr_viol; [apply wf1; vm_compute; reflexivity|]. exists (Rd 2 (Some 1) (Some (0, 0)) r1), (Wr (0, 0) None r1).
+  cbn. repeat split; [right; right; left; reflexivity|right; right; left; reflexivity|discriminate].
 Qed.
 
 (** ** HCC-X0 cannot tell them apart; HCC-X1 can *)
+Definition key0 (k : option nat) : nat := match k with Some k => k | None => 0 end.
+
 Definition drop1 (o : @obs (option nat)) : @XStream.xobs (option nat) :=
-  let f (x : nat * nat * option nat) := (snd (fst x), snd x) in
-  let g (x : nat * option nat * option nat) := (fst (fst x), snd x) in
+  let f (y : @wrec (option nat)) := (key0 (wk y), wv y) in
+  let g (x : @rrec (option nat)) := (key0 (rk x), rv x) in
   XStream.XObs (map f (w (rqs o))) (map g (r (rqs o))) (map f (w (rsp o))) (map g (r (rsp o))) [].
 
 Theorem x0_collapse :
-  drop1 (o1 ws ws [(1, Some 8, rsame); (3, Some 7, rsame)]) = drop1 (o1 ws ws [(1, Some 7, rsame); (3, Some 8, rsame)]) /\
-  Safe vok vfull fin (o1 ws ws [(1, Some 7, rsame); (3, Some 8, rsame)]) /\ Viol vok fin (o1 ws ws [(1, Some 8, rsame); (3, Some 7, rsame)]).
-Proof. split; [reflexivity|split; [safe1|exact m_same_bad]]. Qed.
-
+  drop1 (o1 ws [Rd 0 (Some 1) (Some (3, 0)) rsame; Rd 1 (Some 3) (Some (1, 0)) rsame] true) = drop1 (o1 ws [Rd 0 (Some 1) (Some (1, 0)) rsame; Rd 1 (Some 3) (Some (3, 0)) rsame] true) /\
+  X1Safe (o1 ws [Rd 0 (Some 1) (Some (1, 0)) rsame; Rd 1 (Some 3) (Some (3, 0)) rsame] true) /\
+  X1Viol (o1 ws [Rd 0 (Some 1) (Some (3, 0)) rsame; Rd 1 (Some 3) (Some (1, 0)) rsame] true).
+Proof.
+  split; [reflexivity|split; [|exact m_same_bad]].
+  apply (safe_check vok vfull fin fullb0 fullb0_ok);
+    try (vm_compute; reflexivity).
+  - intros x X. cbn [o1 rqs r] in X. apply delivered_in in X as (n & y & I & ->). left. exists y. cbn. split; [exact (indexed_in _ _ _ I)|]. repeat split; apply vok_refl.
+  - intros x X. rin X; left; [exists (Wr (1, 0) (Some 1) rsame)|exists (Wr (3, 0) (Some 3) rsame)]; cbn; repeat split; auto; apply vok_refl.
+Qed.

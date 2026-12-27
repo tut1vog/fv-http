@@ -647,11 +647,11 @@
 | `theories/XInst.v` | SD-II-T-I（F200）：带响应实例身份的历史，HCC-X0 的实例表达缺口 `x0_instance_gap`、`misattributed_ambiguous` |
 | `theories/XCand.v` | SD-II-T-I：初步候选 HCC-X0（每条消息的方法、目标、内容视图；目标只在两方身份都已确定时比较） |
 | `theories/XRun.v` | SD-II-T-I：由 HF 消息计算视图，HCC-X0 在 H1、H2、H3 的 HF 实例上的裁决 |
-| `theories/XOne.v` | SD-II-T-II：HCC-X1，写方实例、读方交付证据与归属、内容视图分开；每侧每方向的生命周期；观察来源；四类裁决 `Safe`、`Viol`、`Gap`、`Ill` 与 `PrefixOK`；`mirror_not_safe`、`unsourced_not_safe`、`misattr_changed_apart` |
+| `theories/XOne.v` | SD-II-T-II：HCC-X1，结构化实例身份，写方实例、读方交付证据与位置、归属、内容视图分开，两侧记录完整性；每侧每方向的生命周期；观察来源；四类裁决 `Safe`、`Viol`、`Gap`、`Ill` 与 `PrefixOK`、`SafeHF`；`Dup`、`Orphan`、`ExtraFinal`；记录真实时的含义 `misattr_means`、`unwritten_means`、`consistent_history` |
 | `theories/XOneView.v` | SD-II-T-II：HCC-X1 的消息视图（角色、方法或状态码、带 scheme 的目标、字段与尾部字段、内容），H1、H2、H3 的实例划分 |
-| `theories/XOneDec.v` | SD-II-T-II：HCC-X1 良构与完整性的判定过程，`safe_run`、`prefix_run` |
-| `theories/XOneEx.v` | SD-II-T-II：T24 归属矩阵，`x0_collapse` |
-| `theories/XOneH2.v` | SD-II-T-II：HF 的 HTTP/2 执行上的 HCC-X1 裁决，服务器记录为外部输入 |
+| `theories/XOneDec.v` | SD-II-T-II：HCC-X1 良构、完整性与可计算冲突事实的判定过程，`safe_run`、`safe_check`、`prefix_run`、`noconf_run` |
+| `theories/XOneEx.v` | SD-II-T-II：T24 归属矩阵，F215 记录完整性矩阵，F216 重复与孤立响应矩阵，`x0_collapse` |
+| `theories/XOneH2.v` | SD-II-T-II：HF 的 HTTP/2 执行上的 HCC-X1 裁决，服务器记录为可独立变化的输入，补全假设下的理想记录 `ideal`，`label_decides`，F217 生命周期对照 |
 | `theories/XOneH13.v` | SD-II-T-II：HF 的 HTTP/1.1（两侧独立记录）与 HTTP/3（两个接收端日志）执行上的 HCC-X1 裁决 |
 | `theories/XOneSem.v` | SD-II-T-II：HCC-X1 上的消息语义最小回归（角色、状态码、方法、目标、字段、内容、只有中间响应） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
