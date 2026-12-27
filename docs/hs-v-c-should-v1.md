@@ -47,7 +47,12 @@ HS274 的见证不在这个域里，理由和 HS-V-C 上一轮给的一样：它
 
 从两级归属到 HCC v1 自己的一致性，中间要经过组表（`HSSafe4.conn_projection_gs`），而组表的构造需要正常连接那组条件：带标注的稳定运行、`HeadKnown`、`NoPartial`、`HSAnswer.RespSpan`、`S n = s_done s`、`S n <= c_owner k`、标签序号有界。
 
-**这里不能推出「违反只可能出在非正常连接上」**（HS-F225）：`dom_should_noviol_normal` 断言的是「存在一份满足投影等式的观察被判安全」，要得到「任何违反都来自非正常连接」，还需要那份观察就是待判定的忠实投影，或者所有符合投影契约的观察裁决一致。后者本轮已经补上，见 `HSBoth.normal_proj_hcci`；但它仍只覆盖正常连接，并且对响应视图要求两端一致。
+**这里不能推出「违反只可能出在非正常连接上」**（HS-F225）：`dom_should_noviol_normal` 断言的是「存在一份满足投影等式的观察被判安全」。本轮补上的只有两条定理，按它们实际的陈述读（HS-F228）：
+
+- `HSBoth.normal_proj_hcci`：正常连接上，**每一份满足 `HSBoth.ProjObs` 的观察**都满足 `RHccI.HCCI`。
+- `HSBoth.normal_proj_noviol`：再加上两端对各条响应的视图一致（`RResp5.Agree`），该观察不是 `HCCv1.Viol`。
+
+这**不是**「所有符合投影契约的观察四值裁决完全一致」：`Safe` 与 `Gap` 的区分另需完整性条件，两条定理都没有触及。而且 `ProjObs` 的最后一条要求 `RHccI.inst_at (RHccI.ig o) i = RHccI.recs_at (ic_ev l) i`，即服务器按请求序号的响应投影与客户端归档**完全相等**；**服务器侧投影与客户端侧投影各自独立构造出来之后能否满足这条，尚未登记**，这是本契约剩下的义务。含连接级 408 的观察本来就不满足它（末尾序号上 `inst_at = []` 而 `recs_at = [s]`），那类观察必须走 `RResolve.Resolves0` 的消解规则，见 `theories/HSPrefix.v`。
 
 还需要注意一点诚实的保留：`SentAs` 只给前缀（F217 的另一半），所以 `StrictAttrib` 不保证客户端读到的与服务器写出的完全相同；区间一级的 `InstAttribRV` 给的是位置与条数的精确对应。两条合起来排除的是「归档到错误序号」与「区间错位」这两类，不排除「只读到前缀」。
 

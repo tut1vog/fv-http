@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1345 -->
+### HS524–HS530：任意有限前缀之后的连接级 408，一条定理覆盖
+
+见 [`hs-v-c-prefix-v1.md`](hs-v-c-prefix-v1.md)。`theories/HSPrefix.v` 把 HS478（零长度前缀）与 HS521（单请求前缀）变成同一条定理的两个实例。**路线上的限制先记下来**（评审第四节）：正常连接的投影契约 `HSBoth.ProjObs` 不能套到含连接级 408 的观察上——连接级响应在 `ig` 里是 `None` 而客户端把它记在下一个请求名下，于是末尾序号上 `inst_at = []` 而 `recs_at = [s]`，契约的最后一条必然不成立，尽管 HCC v1 可以把这份观察判为安全。所以这一批全部走 `RResolve.Resolves0` 的消解规则。`tail_safe`：设 `s` 是观察里唯一的连接级响应（`OneTail`）且被 `Resolves0` 在序号 i 上消解，则 `HCCv1.Safe` **等价于**两端视图那七项条件；前缀只通过三处进入——`RHccI.HCCI qok (strip o c)`、状态表一侧（`RResolve.StatOK`、`RResolve.FinalOK` 与「更早请求的最后一条响应状态已知」）、以及 `Resolves0` 自己的最后两项（`tail_prefix_match`、`tail_resolved_empty`）——**没有一项数前缀长度或看前缀内容**。`resolves_unique` 说明连接级响应只有一条时 `Resolves0` 的解唯一，于是完整性那条对所有解的全称检查由它即可。`FinalOK` 与 `FinalKnown` 分开收（一致性要前者，完整性要后半），`tail_safe_known` 是合并版本。`tail_noviol` 把两种裁决分开：排除违反只要 `Resolves0`、`HCCI qok (strip o c)`、`StatOK`、`FinalOK` 与视图一致，**不要任何完整性条件**。`idle_tail_iff`、`after_tail_iff` 是两条见证的实例，证明体除引理名外完全相同。投影一侧新增 `hcci_snoc_none`：读方从未读到、也没有响应的请求可以扩展任何已判定的观察。
+
 <!-- entry results-main 1344 -->
 ### HS521–HS523：一次完整交换之后的连接级 408，例外第一次不是空满足
 
@@ -1030,6 +1035,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1495 -->
+- HS524–HS530（HS-V-C，任意有限前缀之后的 408）：读方未读的请求扩展任何判定（`hcci_snoc_none`）、解决记录唯一（`resolves_unique`）、例外对前缀的两项要求单列（`tail_prefix_match`、`tail_resolved_empty`）、任意有限前缀的裁决等价于两端视图的七项条件（`tail_wf`、`tail_complete`、`tail_cons`、`tail_safe`、`tail_safe_known`）、`~ Viol` 严格少要四项（`tail_noviol`）、零长度与单请求前缀是同一条定理的两次实例（`idle_tail_iff`、`after_tail_iff`）。
+
 <!-- entry results-proved 1494 -->
 - HS521–HS523（HS-V-C，非零前缀的连接级 408）：一次完整交换之后的连接级 408 运行（`after_run`）、其投影在 `i = 1` 上满足 408 例外的全部条件（`after_resolves`、`after_strip`、`after_hccixr`）、判定为安全（`after_wf`、`after_complete`、`after_cons`、`after_safe`、`after_hcc1_safe`、`after_exec_base`）。
 
@@ -1388,6 +1396,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2146 -->
+- HS-V-C 第十一轮（HS524–HS530）：任意有限前缀之后的连接级 408 由一条定理覆盖，零长度前缀与单请求前缀成为它的两个实例；`Safe` 与 `~ Viol`、`FinalOK` 与 `FinalKnown` 分开登记。下一步按评审第五节，首要命题是 `HSBoth.DomBoth` 上的「全部非 Viol」。
+
 <!-- entry roadmap-done 2145 -->
 - HS-V-C 第十轮（HS521–HS523）：n = 1 的具体见证做完——一次完整交换之后的连接级 408 被判安全，408 例外第一次不是空满足。下一步 HS524–HS530：把它推广到任意有限正常请求前缀，并让零长度前缀（HS478）成为同一条定理的特例。
 
@@ -1705,6 +1716,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3524 -->
+- **`HSBoth.ProjObs` 不适用于含连接级 408 的观察**（HS-F228 的后半）：末尾序号上 `RHccI.inst_at (RHccI.ig o) i = []` 而 `RHccI.recs_at (RHccI.ic o) i = [s]`，契约的最后一条必然不成立，这类观察必须走 `RResolve.Resolves0`（`theories/HSPrefix.v`）。另外 `HSBoth.normal_proj_hcci`、`normal_proj_noviol` 只给出「每一份满足契约的观察都满足候选」与「再加视图一致则不是 `Viol`」两条，**不是**四值裁决完全一致：`Safe` 与 `Gap` 的区分另需完整性条件。独立构造的服务器投影与客户端投影能否满足 `ProjObs` 的最后一条，尚未登记。
+- **任意有限前缀的投影构造还没有**：`tail_safe` 覆盖任意有限前缀的裁决，但从一条实际执行得到满足 `OneTail` 与 `Resolves0` 的观察，目前只有 n = 0（`HSSafe6`）与 n = 1（`HSAfter`）两条具体运行。
 
 <!-- entry limitations-scope 3523 -->
 - **非零前缀的连接级 408 目前只有 n = 1 的具体见证**（`after_safe`）：任意有限前缀的一般定理（HS524–HS530）还要把正常连接的组表接上一条末尾的连接级响应，并证明 `RResolve.FinalKnown`。另外这条运行的域归属只给到 `HSHccFix.ExecBase`——它是否属于 `ExecRfc`、`HSFixed.DomKeep` 或 `HSBoth.DomBoth`，要把同一条运行按 `HSClose.JPathG` 重建才能知道。
@@ -2147,6 +2162,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7179 -->
+- `theories/HSPrefix.v` 只在 `theories/HSHcc1.v` 的三条等价（`one_wf`、`one_complete`、`one_cons`）与 `theories/RResolve.v`、`theories/RHop5.v` 的消解规则之上做重排，不新证裁决，也不碰 `theories/HSSafe1.v` 的组表路线——组表要求 `HSOne.NoLoose`（`ig` 里没有 `None`），正是含连接级 408 的观察做不到的那一条。`theories/HSSafe6.v` 与 `theories/HSAfter.v` 的两条见证经 `idle_tail_iff`、`after_tail_iff` 挂到同一条定理上。
+
 <!-- entry architecture-relations 7178 -->
 - `theories/HSAfter.v` 不依赖 `theories/HSSafe4.v` 的组表：它直接按 `HSHcc1.one_wf`、`one_complete`、`one_cons` 列出的义务逐条做，所以它是「例外分支」的独立样本，和 `theories/HSSafe6.v` 的 `idle_safe_views`（零长度前缀）并列。推广到任意有限前缀时，两者应当被同一条定理覆盖。
 
@@ -2338,6 +2356,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8594 -->
+- 想知道「前缀多长都不影响什么」：读 `theories/HSPrefix.v` 的 `tail_safe`，它的前提里只有三处提到前缀（`RResolve.strip` 上的候选判断、状态表、`Resolves0` 自己的两项），没有一处数长度；再读 `tail_noviol`，它说明排除违反比判安全少要三类条件。
 
 <!-- entry guide-paths 8593 -->
 - 想看 HCC v1 的 408 例外到底要求什么：读 `theories/HSAfter.v` 的 `after_resolves` 与 `after_strip`——前者在 `i = 1` 上逐条给出 `RResolve.Resolves0` 的八项条件，后者给出拿掉那条解决记录之后剩下的历史；再对比 `theories/HSSafe6.v` 的 `oidle_resolves`，那里同样的条件是空满足。
@@ -3302,6 +3323,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3852 -->
+### `theories/HSPrefix.v`
+
+`OneTail`、`hcci_snoc_none`、`resolves_unique`、`tail_prefix_match`、`tail_resolved_empty`、`tail_wf`、`tail_complete`、`tail_cons`、`tail_safe`、`tail_safe_known`、`tail_noviol`、`idle_tail_iff`、`after_tail_iff`。
 
 <!-- entry theorems-lines 3851 -->
 ### `theories/HSAfter.v`
