@@ -17,9 +17,9 @@
 | 编号 | 工作 | 对应评审第六节 | 状态 |
 | --- | --- | --- | --- |
 | SF-1 | 未知目标：HCC v1 中“未知”出现的全部位置（目标类别、身份、各分量的 `None`、`agree` 的两种读法）盘点 | PH-54 | OPEN |
-| SF-2 | 未知目标：一方有确定身份、另一方无身份判 Viol 的误判见证（两方实际指向同一资源） | PH-54 | OPEN |
-| SF-3 | 未知目标：类别不同而身份相同（如 `TUnsupported` 对 `TIdent`）的实际裁决 | PH-54 | OPEN |
-| SF-4 | 未知目标：在冻结定义外写出“未知即不比较”的对照判定，比较两种判定在已批准 14 项上的结果是否改变（只作分析，不作为 HCC v2） | PH-54 | OPEN |
+| SF-2 | 未知目标：一方有确定身份、另一方无身份判 Viol 的误判见证（两方实际指向同一资源） | PH-54 | 进行中：`SFinal.needs_parse_split`、`SFinal.det_undet_readings` |
+| SF-3 | 未知目标：类别不同而身份相同（如 `TUnsupported` 对 `TIdent`）的实际裁决 | PH-54 | DONE：`SFinal.class_split`（同一身份、类别不同即 Viol，`TargetSplit` 不成立） |
+| SF-4 | 未知目标：在冻结定义外写出“未知即不比较”的对照判定，比较两种判定在已批准 14 项上的结果是否改变（只作分析，不作为 HCC v2） | PH-54 | 进行中：`SFinal.tok_u`、`SFinal.target_split_not_tok_u`、`SFinal.tok_u_cases` |
 | SF-5 | PH-54 的历史请求在两种判定下的裁决 | PH-54 | OPEN |
 | SF-6 | PH-33：独立复核客户端侧证据（F-076、F-077 及 SRC-K2022 同一实例的其他已登记事实） | PH-33 | OPEN |
 | SF-7 | PH-33：客户端侧的发送与延迟在 HCC v1 观察中能否表示（时序不在观察中） | PH-33 | OPEN |
