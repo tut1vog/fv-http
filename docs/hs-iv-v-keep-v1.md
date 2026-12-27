@@ -14,7 +14,9 @@ Theorem sstep_groups_grow d s s' : SStep d s s' ->
     exists ext, nth_error (vgroups s') i = Some (ws ++ ext).
 ```
 
-`W_answer` 与 `W_switch` 把前沿那一组补成 `map fst (s_pre s) ++ ws` 再追加，
+这条就是已有的 `HSGroups.vgroups_grow_at`（HS412），按 HS-F204 直接引用，不再重复证明；
+本文只把它写成后面用得上的形式。
+理由是 `W_answer` 与 `W_switch` 把前沿那一组补成 `map fst (s_pre s) ++ ws` 再追加，
 `W_early` 把它补成 `map fst (s_pre s) ++ [r]`，其余八个构造子根本不动 `s_said` 和 `s_pre`。
 于是 `HSAnswer.RespDecided` 沿服务器步单调（`sstep_respdecided`）。
 
@@ -59,30 +61,54 @@ Corollary fileok_iff_strict c d :
 之前成立的，之后照样成立（`idle_head_keeps`）。
 这就是这一支在服务器侧的全部代价，剩下的全在归档步上——正是 HS444 到 HS447 的位置。
 
-## 5. HS449–HS450 的判定
+## 5. HS449–HS450 的判定：等价定理**不能**用来归结冻结域
 
-`HSFixed.DomShould` 与 `HSFixed.DomKeep` 的 `IdleHead` 分支仍为 **OPEN**。
+**HS-F202。**`FileOk` 量化的是一个配置 `(c,d)` 下的**所有** `JRun`，
+而 `HSFixed.DomKeep`、`HSFixed.DomShould` 对路径另加了
+`NoDriftStep`、`HFLimits.RefusalStep`、`HFLimits.CloseOn408` 的限制。
+所以「域强制 `FileOk`」比「域强制 `HSParse.StrictAttrib`」**严格更强**，
+`fileok_iff_strict` 并不把后者归结成前者。本文撤回原先那句「缺口现在精确地是
+域是否强制 `FileOk`」。
 
-本批改变的是缺口的**形状**，不是它的状态：按 `fileok_iff_strict`，
-问题现在精确地是「这两个域是否强制 `FileOk`」——一个关于**单步**的条件，
-不再是「能否把某个不变量沿运行带下去」。
-两个方向都没有定论：本文既没有造出在域内归档未决定记录的运行，也没有排除它。
+**HS-F203：而且更强的那条是假的，见证本来就在仓库里。**
 
-与之前的说法相比有一处实质改进：以前写的缺口是 `HFMulti.GotInv`，
-而 `HSIdle.gotinv_strict` 表明那个不变量强到足以直接推出整个目标；
-`FileOk` 则恰好就是目标本身的逐步形态，没有多要任何东西。
+```coq
+Theorem not_fileok_cl_should : ~ FileOk cl_should origin_late.
+
+Theorem dom_keep_not_fileok : exists c d b ss,
+  DomShould c d b ss /\ DomKeep c d b ss /\ ~ FileOk c d.
+```
+
+`HSClose.idle_head_path` 把 `HSIdle.cl_should`、`HSRefuse.origin_late` 的一条运行
+放进了两个冻结域；`HSLimit.rfc_desync_path` 给出**同一个配置**的另一条运行，
+其状态不满足严格归属——正是 `HSJudge.rfc_desync_not_keep` 解释过的、落在域外的那一条。
+由等价定理，这个配置不可能满足 `FileOk`。于是：
+
+| 命题 | 判定 |
+| --- | --- |
+| `DomKeep c d b ss -> FileOk c d` | **NO**（`dom_keep_fileok_no`） |
+| `DomShould c d b ss -> FileOk c d` | **NO**（`dom_should_fileok_no`） |
+| `DomKeep c d (k,s) ss -> StrictAttrib k s` | **OPEN**（原目标，未变） |
+| `DomShould c d (k,s) ss -> StrictAttrib k s` | **OPEN**（原目标，未变） |
+| 两个域的 `IdleHead` 分支 | **OPEN** |
+
+原目标一点没变，也没有被本批推进。若要保留单步归结，必须把归档义务限制到
+域自己的路径和转换上；另外 `HSTimeout.IdleHead` 是对**终态**的条件，
+对运行前缀不封闭，所以上面那个整配置的归纳等价不能直接搬到它身上。
 
 ## 6. 定理表
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `sstep_groups_grow` | **HS442**：响应组沿服务器步逐点增长 | 无 |
+| `sstep_groups_grow` | **HS442**：响应组沿服务器步逐点增长（＝ `HSGroups.vgroups_grow_at`，按 HS-F204 直接引用） | 无 |
 | `sstep_respdecided` | `RespDecided` 沿服务器步单调 | 无 |
 | `sstep_strict`、`srun_strict` | **HS443**：服务器步与服务器运行保持归属 | 无 |
 | `kstep_strict_nofile` | 不归档的客户端步保持归属 | 无 |
 | `strict_lost_only_when_filing` | **HS448**：归属只可能在归档步丢失 | 客户端队列前缀 |
 | `strict_run` | `FileOk` ⇒ 沿整条运行的归属 | 无 |
-| `strict_all_fileok`、`fileok_iff_strict` | 二者**等价** | 无 |
+| `strict_all_fileok`、`fileok_iff_strict` | 二者**等价**（按配置量化，**不**蕴涵冻结域的归结） | 无 |
+| `not_fileok_cl_should`、`dom_keep_not_fileok` | **HS-F203**：存在同时有冻结域运行、却不满足 `FileOk` 的配置 | 无 |
+| `dom_keep_fileok_no`、`dom_should_fileok_no` | 「域强制 `FileOk`」判为 **NO** | 无 |
 | `idle_head_keeps` | 空闲记录那几步不改变归属 | 无 |
 
 ## 7. 本轮四问
@@ -100,14 +126,16 @@ Corollary fileok_iff_strict c d :
 
 **三、本轮是否改变了任何安全命题的 YES / NO / OPEN 判定？**
 「服务器步保持严格归属」「归属只可能在归档步丢失」「`FileOk` 与整配置归属等价」
-三条由未判转为 **YES**。
-`DomShould`、`DomKeep` 的 `IdleHead` 分支仍为 **OPEN**，但缺口改写成了单步条件 `FileOk`。
+三条由未判转为 **YES**；「冻结域强制 `FileOk`」判为 **NO**（`dom_keep_fileok_no`、
+`dom_should_fileok_no`，HS-F203）。
+`DomShould`、`DomKeep` 上的严格归属这个**原目标**仍为 **OPEN**，本批没有推进它。
 
 **四、距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
-第一，两个冻结域是否强制 `FileOk`——即归档步上客户端读出的那条记录是否必是已决定的响应。
-它要的正是客户端读取起点与服务器写出起点的对应（HS-F186、HS-F191 的第二与第四层），
-这是唯一仍然缺失的那一层。
-第二，HF 运行到 HCC 观察的投影尚未开始，响应实例的区间与顺序证据还没有来源。
+第一，归档步上实际读取的字节是否来自服务器相应的写出实例（HS-F191 第四层）。
+注意它与 `FileOk` **不是**一回事：`FileOk` 只要求同序号存在内容相符（`SentAs`）的服务器决定，
+并不记录实际写出事件的身份。
+第二，HF 运行到 HCC 观察的投影尚未开始。
+第三，冻结域上的严格归属仍是 OPEN，但按 HS-F203 它不能经由 `FileOk` 归结。
 
 ## 8. 检查
 

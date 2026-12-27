@@ -38,58 +38,15 @@ Import ListNotations String.StringSyntax.
 
 Set Default Goal Selector "!".
 
-(** ** HS442: the groups only grow, pointwise *)
-Lemma grow_nil (said : list (list response)) g i ws :
-  nth_error said i = Some ws -> exists ext, nth_error (said ++ [g]) i = Some (ws ++ ext).
-Proof.
-  intros N. exists []. rewrite app_nil_r, nth_error_app1;
-    [exact N|apply (proj1 (nth_error_Some said i)); rewrite N; discriminate].
-Qed.
+(** ** HS442: the groups only grow, pointwise
 
-Lemma grow_snoc (said : list (list response)) g e i ws :
-  nth_error (said ++ [g]) i = Some ws -> exists ext, nth_error (said ++ [g ++ e]) i = Some (ws ++ ext).
-Proof.
-  intros N. destruct (Nat.lt_ge_cases i (length said)) as [Lt|Ge].
-  - exists []. rewrite app_nil_r, nth_error_app1 by exact Lt.
-    rewrite nth_error_app1 in N by exact Lt. exact N.
-  - rewrite nth_error_app2 in N by exact Ge.
-    destruct (i - length said) as [|d0] eqn:Ed; cbn [nth_error] in N;
-      [|destruct d0; discriminate].
-    injection N as <-. exists e. rewrite nth_error_app2 by exact Ge.
-    rewrite Ed. reflexivity.
-Qed.
-
-Lemma grow_pre (said : list (list response)) (pre : list (response * bytes)) e i ws :
-  nth_error (said ++ match pre with [] => [] | _ :: _ => [map fst pre] end) i = Some ws ->
-  exists ext, nth_error (said ++ [map fst pre ++ e]) i = Some (ws ++ ext).
-Proof.
-  intros N. destruct pre as [|p ps].
-  - cbn [map app] in *. rewrite app_nil_r in N. exact (grow_nil said _ i ws N).
-  - exact (grow_snoc said (map fst (p :: ps)) e i ws N).
-Qed.
-
-Lemma pre_snoc_match (pre : list (response * bytes)) p0 :
-  match pre ++ [p0] with [] => [] | _ :: _ => [map fst (pre ++ [p0])] end
-  = [map fst pre ++ [fst p0]].
-Proof.
-  destruct pre as [|p ps]; cbn [app map]; [reflexivity|rewrite map_app; reflexivity].
-Qed.
-
+    This is [HSGroups.vgroups_grow_at] (HS412), stated for convenience in
+    the form the rest of the file uses; HS-F204 asked that the proof not
+    be repeated. *)
 Theorem sstep_groups_grow d s s' : SStep d s s' ->
   forall i ws, nth_error (vgroups s) i = Some ws ->
     exists ext, nth_error (vgroups s') i = Some (ws ++ ext).
-Proof.
-  intros St i ws N.
-  destruct St as [y E G|e E Ne2|a m z b O R En|m z O R
-                 |a ws0 w k0 cl O L Nl Rp T Cc Cd To Sa|a ws0 w O L Nl Ls Rp Sa Sw
-                 |q r t k0 cl O L Mq Dn F Ro T Ir Cc Cl|v u0 L O|G|G];
-    unfold vgroups in *; cbn [s_said s_pre] in *;
-    try (exists []; rewrite app_nil_r; exact N).
-  - rewrite app_nil_r. exact (grow_pre (s_said s) (s_pre s) ws0 i ws N).
-  - rewrite app_nil_r. exact (grow_pre (s_said s) (s_pre s) ws0 i ws N).
-  - rewrite pre_snoc_match. cbn [fst].
-    exact (grow_pre (s_said s) (s_pre s) [r] i ws N).
-Qed.
+Proof. intros St i ws N. exact (vgroups_grow_at d s s' i ws St N). Qed.
 
 Corollary sstep_respdecided d s s' i r : SStep d s s' -> RespDecided s i r -> RespDecided s' i r.
 Proof.
@@ -217,12 +174,64 @@ Proof.
   split; [intros Fo k s R; exact (strict_run c d k s Fo R)|exact (strict_all_fileok c d)].
 Qed.
 
-(** ** HS449 and HS450: the judgement
+(** ** HS449 and HS450: the judgement, and what the equivalence does not say
 
-    [HSFixed.DomShould] and [HSFixed.DomKeep] remain **OPEN** on the
-    [HSTimeout.IdleHead] branch.  What this file changes is the shape of
-    the gap, not its status: by [fileok_iff_strict] the question is exactly
-    whether those domains force [FileOk], a condition on one step, and no
-    longer a question about carrying an invariant along a run.  Neither
-    direction is settled here: nothing above produces a domain run that
-    files an undecided record, and nothing above excludes one. *)
+    HS-F202.  [FileOk] quantifies over **every** [HFConn.JRun] of a
+    configuration, while [HSFixed.DomKeep] and [HSFixed.DomShould] restrict
+    the path ([HSClose.JPathG] with [HSLimits.NoDriftStep],
+    [HFLimits.RefusalStep], [HFLimits.CloseOn408]).  So "the domain forces
+    [FileOk]" is a **strictly stronger** statement than "the domain forces
+    [HSParse.StrictAttrib]", and [fileok_iff_strict] does not reduce the
+    second to the first.
+
+    HS-F203.  The stronger statement is in fact false, and the witnesses
+    for it are already in the repository.  [HSClose.idle_head_path] puts a
+    run of [HSRefuse.cl_should] and [HSRefuse.origin_late] in both frozen
+    domains; [HSLimit.rfc_desync_path] gives another run of that **same
+    configuration** whose state fails strict attribution -- the one
+    [HSJudge.rfc_desync_not_keep] explains is outside the domains.  By the
+    equivalence, that configuration cannot satisfy [FileOk]. *)
+Theorem not_fileok_cl_should : ~ FileOk cl_should origin_late.
+Proof.
+  intros Fo.
+  destruct (jpathd_rfc cl_should origin_late ek6 es4 _ no_limits_ok rfc_desync_path)
+    as (_ & _ & _ & J & _).
+  assert (Rr : RespRead ek6 1 smug_r) by (cbn [RespRead c_got ek6 In]; tauto).
+  destruct (strict_run cl_should origin_late ek6 es4 Fo J 1 smug_r Rr)
+    as (q & r & _ & (ws & N & _) & _).
+  vm_compute in N. discriminate N.
+Qed.
+
+Theorem dom_keep_not_fileok : exists c d b ss,
+  DomShould c d b ss /\ DomKeep c d b ss /\ ~ FileOk c d.
+Proof.
+  destruct (answers_for ([] : bytes)) as (m & Am).
+  exists cl_should, origin_late, (dk3, ref_s2 m), [ref_s2 m; sfresh].
+  assert (K : DomKeep cl_should origin_late (dk3, ref_s2 m) [ref_s2 m; sfresh])
+    by (split; [cbn [k_lim origin_late]; exact no_limits_ok|exact (idle_head_path m Am)]).
+  split; [split; [exact K|exact I]|]. split; [exact K|]. exact not_fileok_cl_should.
+Qed.
+
+(** So the single-step reduction is **not** available to the frozen
+    domains in this form: both readings of "the domain forces [FileOk]" are
+    NO. *)
+Corollary dom_keep_fileok_no : ~ (forall c d b ss, DomKeep c d b ss -> FileOk c d).
+Proof.
+  intros H. destruct dom_keep_not_fileok as (c & d & b & ss & _ & K & Nf).
+  exact (Nf (H c d b ss K)).
+Qed.
+
+Corollary dom_should_fileok_no : ~ (forall c d b ss, DomShould c d b ss -> FileOk c d).
+Proof.
+  intros H. destruct dom_keep_not_fileok as (c & d & b & ss & S0 & _ & Nf).
+  exact (Nf (H c d b ss S0)).
+Qed.
+
+(** What stays OPEN is the original target, unchanged by any of this:
+    [DomShould c d (k, s) ss -> StrictAttrib k s] and the same for
+    [HSFixed.DomKeep], and with them the [HSTimeout.IdleHead] branch.  A
+    single-step reduction for those would have to restrict the filing
+    obligation to the steps the domain's own path allows; note also that
+    [HSTimeout.IdleHead] is a condition on the final state and is not
+    closed under taking prefixes of a run, so the configuration-wide
+    induction above does not transfer to it. *)
