@@ -133,6 +133,9 @@
 <!-- entry results-proved 1463 -->
 - IV661–IV690（IV-X-D1）：HCC v1 的主定理不再以请求编号与流的对应（IV-O390）、流与响应通道的身份（IV-O393）、nginx 两套模型的编号对应（IV-O401b）为前提（`HccJoint.joint_observed`）。nginx 的请求解析与响应控制是同一次执行的两个投影（`NgxJoint.control`、`NgxJoint.two_exec`）；HAProxy 的每次指针执行都能补上流与请求的编号（`HapPtr.simulated_log`）。取代三条编号对应的是关于当前对象与当前指针的步骤前提 IV-O408 至 IV-O410，依据是源码阅读。补上 HEAD 与 POST 的双向见证（`HccJointWit.head_both`）
 
+<!-- entry results-proved 1464 -->
+- IV691–IV720（IV-X-D2）：HCC v1 的两个未完成读取 `ip` 由 HAProxy 与 nginx 自己的解析状态算出，已到达但没有读取的字节不计入（`HapPartial.hap_ip`、`NgxPartial.ngx_ip`）。区间非空、在写方的下一条消息之内都是定理（`HccPartial.client_reading`、`HccPartial.server_reading`），因此主定理不再以 IV-O391、IV-O392 为前提（`HccPartial.partial_verdict`）。同一次执行的不同编号给出相同的判定（`HccPartial.numbers_free`）。新增前提 IV-O411：HAProxy 仍在等待的头部解析没有越过第一个空行，对标签机已证明（`MachStop.mach_stops`）
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -274,6 +277,9 @@
 
 <!-- entry roadmap-done 2065 -->
 | 具体实现验证 IV-X-D1（IV661–IV690） | 完成：nginx 的请求与响应归入同一次执行；HAProxy 的指针模型与编号的补全；HCC v1 的判定去掉前提 IV-O390、IV-O393、IV-O401b；地址重用的反例；HEAD 与 POST 的双向见证 | [`iv-x-d1.md`](iv-x-d1.md) |
+
+<!-- entry roadmap-done 2066 -->
+| 具体实现验证 IV-X-D2（IV691–IV720） | 完成：两个程序在请求中途的读取位置；`IpOK` 与 `Fits` 由执行推出；HCC v1 的判定去掉前提 IV-O391、IV-O392；编号选择不影响判定；两侧各停在请求中途的二十种状态的见证。提前响应与 1xx（IV-X-D3）尚未开始 | [`iv-x-d2.md`](iv-x-d2.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -423,6 +429,9 @@
 <!-- entry limitations-scope 3500 -->
 | 具体实现验证 IV-X-D1 | 取代编号对应的三条步骤前提（IV-O408 流对象、IV-O409 响应通道、IV-O410 nginx 的当前请求对象）由源码阅读得到，没有 C 合同。地址只是名字，没有内存安全的结论；流只在没有指针引用时释放是前提，去掉它有反例（`HapPtr.stale`）。仍是单客户端连接、单后端连接、没有重试、nginx 恰好接受两个请求；没有连接池、子请求与内部重定向。IV-X-C3 的其他前提与限制不变 | [`iv-x-d1.md`](iv-x-d1.md) |
 
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D2 | 未完成的读取只在这些状态下有结论：HAProxy 与 nginx 都没有拒绝或截断当前请求，正文按长度读取，客户端的下一个请求不是 CONNECT 且没有 Transfer-Encoding。HAProxy 的部分头部依赖 IV-O411，它对标签机已证明，标签机到 C 的多次调用与 `HeadReads` 的证据等级相同。HAProxy 在请求读完后才写出后端消息（IV-O384），没有流式转发。仍是 nginx 恰好接受两个请求。IV-X-D1 的其他前提与限制不变 | [`iv-x-d2.md`](iv-x-d2.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -537,6 +546,9 @@
 
 <!-- entry architecture-relations 7081 -->
 | 对象生命周期与程序指针 → 请求与响应的编号对应 → HCC v1（IV-X-D1） | 已在函数模型上证明；两个单侧模型不限制请求数量，合并到两跳后限于两个请求 | `NgxJoint.control`、`NgxJoint.requests`、`NgxJoint.two_exec`、`NgxJoint.all_lives`、`HapPtr.simulated_log`、`HapPtr.ptr_bound`、`HapPtr.ptr_relayed`、`HccJoint.joint_observed`、`HccJointWit.head_joint` | 前提 IV-O408 至 IV-O410 取代 IV-O390、IV-O393、IV-O401b，其余同 IV-X-C3，见 [`iv-x-d1.md`](iv-x-d1.md) |
+
+<!-- entry architecture-relations 7082 -->
+| 解析进度 → 未完成的读取 `ip` → HCC v1（IV-X-D2） | 已在函数模型上证明；nginx 限于两个已接受的请求与正在读取的第三个 | `HapPartial.partial`、`HapPartial.ahead_fits`、`NgxPartial.partial_in`、`NgxPartial.ngx_ip_in`、`HccPartial.partial_verdict`、`HccPartial.numbers_free`、`HccPartialWit.partial_run` | IV-O391、IV-O392 离开前提，新增 IV-O411，其余同 IV-X-D1，见 [`iv-x-d2.md`](iv-x-d2.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -684,6 +696,9 @@
 
 <!-- entry guide-paths 8422 -->
 48. [`iv-x-d1.md`](iv-x-d1.md)：IV-X-D1 报告。先读 IV662 的共同字段表与 IV671 的指针表，再读 `implementations/lifecycle/NgxJoint.v` 的 `jstep`、`implementations/lifecycle/HapPtr.v` 的 `pstep` 与 `implementations/lifecycle/HccJoint.v` 的 `Joint`。前置阅读是 [`iv-x-c3.md`](iv-x-c3.md)。
+
+<!-- entry guide-paths 8423 -->
+49. [`iv-x-d2.md`](iv-x-d2.md)：IV-X-D2 报告。先读 IV693 的五种事实与 IV719 的状态表，再读 `implementations/lifecycle/HapPartial.v` 的 `hap_ip`、`implementations/lifecycle/NgxPartial.v` 的 `ngx_ip` 与 `implementations/lifecycle/HccPartial.v` 的 `Reading`。前置阅读是 [`iv-x-d1.md`](iv-x-d1.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1504,3 +1519,23 @@
 | `HccJoint.joint_observed`、`HccJoint.joint_safe_bound`、`HccJoint.joint_safe` | HCC v1 的良构、一致与判定，不以 IV-O390、IV-O393、IV-O401b 为前提；这次执行的观察存在 | P1、P3、P4、P6、P7、P9 至 P11，IV-O394、IV-O395、IV-O401a、IV-O401c、IV-O408 至 IV-O410 |
 | `HccJointWit.ngx_head`、`HccJointWit.hap_head`、`HccJointWit.head_place`、`HccJointWit.head_joint`、`HccJointWit.head_both` | HEAD 与 POST 的双向执行，两个流先后在同一地址，判定是 `Safe` | 函数模型的运行 |
 | `HccJointWit.head_forgotten` | 把 HEAD 的响应当作 POST 的响应读取，会多取两个字节 | 字节层 |
+
+<!-- entry theorems-lines 3618 -->
+
+## 具体实现验证 IV-X-D2：未完成读取的实现语义（IV691–IV720）
+
+见 [`iv-x-d2.md`](iv-x-d2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapPartial.partial`、`HapPartial.seen_none` | HAProxy 已检查与已交出的字节在当前请求之内；没有头部调用时为零 | IV-O411；不是 CONNECT，没有 Transfer-Encoding，没有拒绝 |
+| `HapPartial.ahead_fits`、`HapPartial.ahead_received` | 未完成读取的区间非空，从最后一个完成的请求的末尾开始，在客户端的下一条消息与已收到的字节之内 | 同上 |
+| `NgxPartial.partial_in` | nginx 的 `b->pos` 在当前请求之内，头部区中严格在末尾之前 | 没有拒绝或截断，正文按长度读取 |
+| `NgxPartial.carried` | 保持连接时留给下一个对象的，是前一个请求之后已读入的字节 | 继承的交接合同 |
+| `NgxPartial.ngx_ip_in` | 第三个请求的未完成读取在写方的第三条消息之内 | 两个已接受的请求；同上 |
+| `HccPartial.client_reading`、`HccPartial.server_reading`、`HccPartial.server_place` | 两侧的 `IpOK` 与 `Fits`；nginx 正在读取的消息已有字节发出 | `HccJoint.Joint` 与 `HccPartial.Reading` |
+| `HccPartial.silent_client`、`HccPartial.silent_server` | 区间是 `None` 的准确条件 | 无 |
+| `HccPartial.partial_verdict`、`HccPartial.partial_exists` | HCC v1 的良构、一致与判定，两个 `ip` 由状态给出；这样的观察存在 | P1、P3、P4、P6、P7、P10、P11，IV-O394 至 IV-O396、IV-O401a、IV-O401c、IV-O405、IV-O408 至 IV-O411 |
+| `HccPartial.numbers_free` | 不同的合法编号给出相同的 `ip` 与相同的判定 | 同上 |
+| `MachStop.mach_stops`、`HeadInc.mach_inc_stops` | 仍在等待的头部调用没有越过第一个空行 | 标签机；没有改写过的执行 |
+| `HccPartialWit.partial_run` | 两侧各停在请求中途的二十种状态，条件同时成立，判定是 `Safe` | 函数模型的运行 |

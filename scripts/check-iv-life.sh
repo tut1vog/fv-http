@@ -55,13 +55,15 @@ bad = []
 # [nstep], [nrun]: what nginx keeps of a response between two requests, the premises IV-O400 to IV-O402; [ncmd]: input of a function that computes witnesses
 # [zrun]: [yrun] with the octets on the client connection, the premise IV-O399a; it has no step of its own (z_run)
 # [crun], [hrun]: [nrun] and [zrun] with the bit that decides on closing, the premises IV-O406 and IV-O407; no step of their own (crun_n, hrun_z)
+# [Ahead]: what HAProxy did behind its last whole request, a run of HapDemux's steps; [point]: names of the four places of a witness
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
 inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"], "HapOrigin.v": ["xstep", "xrun"],
              "HapFwdObs.v": ["phase"], "HapFwdRules.v": ["lstep", "lrun"],
              "HapRelay.v": ["ystep", "yrun"], "HapRelayRules.v": ["ycmd"],
              "NgxRespGen.v": ["nstep", "nrun"], "NgxRespGenWit.v": ["ncmd"], "HapRespOut.v": ["zrun"],
              "NgxClose.v": ["crun"], "HapClose.v": ["hrun"],
-             "NgxJoint.v": ["Begins", "jstep", "jrun", "Follows", "Chain"], "HapPtr.v": ["Taken_in", "pstep", "prun", "plog"], "HccJointWit.v": ["pcmd"]}
+             "NgxJoint.v": ["Begins", "jstep", "jrun", "Follows", "Chain"], "HapPtr.v": ["Taken_in", "pstep", "prun", "plog"], "HccJointWit.v": ["pcmd"],
+             "HapPartial.v": ["Ahead"], "NgxPartialWit.v": ["point"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
@@ -74,22 +76,24 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")
-                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v", "NgxReads.v", "HapReads.v", "HapReqC.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
+                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v", "NgxReads.v", "HapReads.v", "HapReqC.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))
+                and (base, w) != ("HapStops.v", "PCHapStage")]      # the reference header stages CF, of which HapStops.v speaks
     loaded = {(lib, w) for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split()}
-    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v", "RespText.v", "HapRespOut.v", "HapClose.v", "HapPtr.v"):      # made from HAProxy's own execution
+    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v", "RespText.v", "HapRespOut.v", "HapClose.v", "HapPtr.v", "HapStops.v"):      # made from HAProxy's own execution
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if re.match(r"(RH|Ngx|IVNgx|HapToNgx|HapNgx)", w) or lib in ("NginxFV", "FvNgxBridge")]
     if base in ("NgxRespGen.v", "NgxClose.v"):      # nginx's responses: nothing of HAProxy, of a client, of a reader or of a definition of security
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if (lib, w) not in (("Stdlib", "List"), ("Stdlib", "Bool"), ("Stdlib", "Arith"), ("Stdlib", "Lia"), ("FvHttp", "Bytes"))
                 and (base, lib, w) not in (("NgxClose.v", "IVLife", "NgxRespGen"), ("NgxClose.v", "IVLife", "CloseRules"))]
     two = {"RHccI", "RHop2"}
     sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapRespHop4.v": two | {"RHop3", "RHop4"}, "NgxServed.v": two | {"RHop3", "RHop4"}, "NgxToClient.v": two, "NgxToClientWit.v": two, "HapReqHop3.v": two | {"RHop3"},
-           "HccMap.v": {"RHccI", "RHop3", "RHop4"}, "HccView.v": two | {"RHop3", "RHop4"}, "HccConn.v": {"RHccI", "RHop4"}, "HccLife.v": two | {"RHop3", "RHop4", "RHop5"}, "HccLifeWit.v": two, "HccClose.v": two | {"RHop3", "RHop4", "RHop5"}, "HccCloseWit.v": two, "HccJoint.v": two | {"RHop3", "RHop4", "RHop5"}, "HccJointWit.v": two}.get(base, set())
+           "HccMap.v": {"RHccI", "RHop3", "RHop4"}, "HccView.v": two | {"RHop3", "RHop4"}, "HccConn.v": {"RHccI", "RHop4"}, "HccLife.v": two | {"RHop3", "RHop4", "RHop5"}, "HccLifeWit.v": two, "HccClose.v": two | {"RHop3", "RHop4", "RHop5"}, "HccCloseWit.v": two, "HccJoint.v": two | {"RHop3", "RHop4", "RHop5"}, "HccJointWit.v": two,
+           "HapPartial.v": {"RHccI"}, "HccPartial.v": two | {"RHop3", "RHop4", "RHop5"}, "HccPartialWit.v": two}.get(base, set())
     have = {w for _, w in loaded if re.match(r"RH", w)}
     if have != sd2:
         bad.append(f"{f}: loads {sorted(have)} of SD-II, expected {sorted(sd2)}")
     hcc = {w for _, w in loaded if re.match(r"HCC", w)}     # HCC v1 only by its frozen entry, and only where it is judged
-    if hcc != ({"HCCv1"} if base in ("HccLife.v", "HccLifeWit.v", "HccClose.v", "HccCloseWit.v", "HccJoint.v", "HccJointWit.v") else set()):
-        bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v, HccClose.v, HccJoint.v and their witnesses only")
+    if hcc != ({"HCCv1"} if base in ("HccLife.v", "HccLifeWit.v", "HccClose.v", "HccCloseWit.v", "HccJoint.v", "HccJointWit.v", "HccPartial.v", "HccPartialWit.v") else set()):
+        bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v, HccClose.v, HccJoint.v, HccPartial.v and their witnesses only")
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -113,7 +117,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 1467 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1557 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
@@ -125,10 +129,10 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
 uses() {  # uses NAME FORBIDDEN CONSTANT...
   local name=$1 no=$2 c; shift 2
-  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife NgxClose HapClose HccClose NgxJoint HapPtr HccJoint."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife NgxClose HapClose HccClose NgxJoint HapPtr HccJoint HapPartial NgxPartial HccPartial."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
   # an empty list or another format must not pass
-  grep -qE "^(HapOrigin\.x_who|HapSafe\.x_kept|HccConn\.resp_view|NgxRespGen\.n_obj) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
+  grep -qE "^(HapOrigin\.x_who|HapSafe\.x_kept|HccConn\.resp_view|NgxRespGen\.n_obj|NgxJoint\.j_cur) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
   if grep -E "^($no)\.[A-Za-z_0-9'.]+ :" "$tmp/$name.out"; then
     echo "error: $name uses these" >&2; exit 1
   fi
@@ -158,6 +162,11 @@ uses HaproxyClosing "$ngx|$views|$sd2" HapClose.hrun HapClose.mode_says HapClose
 # one run of each program, by objects and addresses (IV-X-D1, IV688)
 uses NginxOneRun "$hap|$views|$sd2" NgxJoint.jrun NgxJoint.control NgxJoint.requests NgxJoint.two_exec NgxJoint.any_place NgxJoint.all_lives
 uses HaproxyPointers "$ngx|$views|$sd2" HapPtr.prun HapPtr.simulated_log HapPtr.ptr_bound HapPtr.apart
+# what each program is reading: from its own states (IV-X-D2, IV694, IV701); the two intervals look at no request and no text of one
+uses HaproxyReading "$ngx|$views|$sd2" HapPartial.hap_ip HapPartial.Ahead HapPartial.partial HapPartial.ahead_part
+uses NginxReading "$views|$sd2|HapPartial|HapReads|HapPtr|HapSafe" NgxPartial.ngx_ip NgxPartial.partial_in NgxPartial.ngx_ip_in
+uses HaproxyInterval "$ngx|$views|$sd2|HFOctets|H1Ser|Spec|SpRun|HapReqC|HapReads" HapPartial.hap_ip
+uses NginxInterval "$hap|$views|$sd2|HFOctets|H1Ser|SpRun" NgxPartial.ngx_ip
 # the steps on the pointers use none of the numbered states HapRelay.yst, HapOrigin.xst and HapClose.hrun, nor a field of the first two; the last line shows that one would be seen.
 # This says nothing of what they do use: Taken_in looks up the client's request by p_got, and HapBack.bst has b_log and b_sent.
 { echo "From IVLife Require HapPtr HapClose."; echo "Print All Dependencies IVLife.HapPtr.pstep."; } > "$tmp/Pointers.v"
