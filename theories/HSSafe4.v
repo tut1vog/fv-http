@@ -157,6 +157,8 @@ Theorem run_hcc1_safe cx g c d l k s n a b rend :
   exists o' wv rv,
     RHccI.iw o' = Some (map (vrow (qvf cx g)) (iw_of k)) /\
     RHccI.ir o' = map (vrow (qvf cx g)) (ir_of k s) /\
+    RHccI.ip o' = None /\ RHccI.ic o' = ic_ev l /\
+    (forall i, RHccI.inst_at (RHccI.ig o') i = RHccI.recs_at (ic_ev l) i) /\
     HCCv1.Safe (one o' [] rend [] wv rv).
 Proof.
   intros T R Hk F Rk Np RS Ed Lo Hb Hqr Hqw Htr Htw Fr Fu.
@@ -292,6 +294,8 @@ Proof.
     unfold qvf. exact (proj1 (qv_faithful cx _ _)). }
   exists o, (gtable rend (dw_of k s gs)), (gtable rend (dr_of k s gs)).
   split; [exact Eiwo|]. split; [exact Eiro|].
+  split; [unfold o; cbn [RHccI.ip vobs]; exact Eip|]. split; [exact Eico|].
+  split; [intros i; unfold o; cbn [RHccI.ig vobs]; rewrite <- Eic; exact (eq_sym (Erec i))|].
   apply (safe_from_tables o rend (dw_of k s gs) (dr_of k s gs) Wf'
            ltac:(unfold o; cbn [RHccI.ip vobs]; exact Eip)
            ltac:(exists (map (vrow (qvf cx g)) (iw_of k)); exact Eiwo)
@@ -341,6 +345,8 @@ Theorem run_normal_safe cx g c d l k s n rend :
   exists o' wv rv,
     RHccI.iw o' = Some (map (vrow (qvf cx g)) (iw_of k)) /\
     RHccI.ir o' = map (vrow (qvf cx g)) (ir_of k s) /\
+    RHccI.ip o' = None /\ RHccI.ic o' = ic_ev l /\
+    (forall i, RHccI.inst_at (RHccI.ig o') i = RHccI.recs_at (ic_ev l) i) /\
     HCCv1.Safe (one o' [] rend [] wv rv).
 Proof.
   intros T R (Hk & F & Rk & Np & (a & b & RS) & Ed & Lo & Hb & Hr & Hw & Fr & Fu).
