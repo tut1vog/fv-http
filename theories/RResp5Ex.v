@@ -54,14 +54,22 @@ Proof.
   - intros i s r w sp v I Ew N J. cl; intros p q E F; cbn in F; congruence.
 Qed.
 
+(** No view ends the connection, and no end was decided. *)
+Lemma ewf (a b c d : rview) : rclose a = Some false -> rclose b = Some false -> EndWF rclose co2 (vl a b) false.
+Proof.
+  intros Ca Cb s x r q I J E. assert (Q : q = false) by (cl; congruence). subst q.
+  split; [discriminate|intros (F & _); discriminate F].
+Qed.
+
 Lemma wf_ev a b c d a' b' c' d' :
   rmeth a = Some (B "GET") -> rmeth b = Some (B "GET") -> rmeth c = Some (B "GET") -> rmeth d = Some (B "GET") ->
   rmeth a' = Some (B "GET") -> rmeth b' = Some (B "GET") -> rmeth c' = Some (B "GET") -> rmeth d' = Some (B "GET") ->
-  WFV cm rmeth (ev (vl a b, vl c d) (vl a' b', vl c' d')).
+  rclose a = Some false -> rclose b = Some false -> rclose a' = Some false -> rclose b' = Some false ->
+  WFV cm rmeth rclose (ev (vl a b, vl c d) (vl a' b', vl c' d')).
 Proof.
   intros. split; [exact (proj1 lift_relay_100)|split; [cbn; lia|split]].
-  - intros [|c0] o xs N; [cbn in N; injection N as <- <-; apply cwf; assumption|destruct c0; discriminate N].
-  - apply cwf; assumption.
+  - intros [|c0] o xs N; [cbn in N; injection N as <- <-; split; [apply cwf; assumption|apply ewf; assumption]|destruct c0; discriminate N].
+  - split; [apply cwf; assumption|apply ewf; assumption].
 Qed.
 
 Lemma cvw_ev pc pu c : c <> 0 -> cvw_at (ev pc pu) c = ([], []).
@@ -75,7 +83,7 @@ Proof. repeat split; discriminate. Qed.
 Lemma v200_full : rfullc v200.
 Proof. repeat split; discriminate. Qed.
 
-Theorem s_views : SafeV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth (ev pv pv).
+Theorem s_views : SafeV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth rclose (ev pv pv).
 Proof.
   split; [apply wf_ev; reflexivity|split].
   - split; [exact (proj1 (proj2 lift_relay_100))|split].
@@ -87,7 +95,7 @@ Proof.
     + intros a m k n s s' ra rb I K M Ia Ib. cl; apply rfwdc_refl.
 Qed.
 
-Theorem g_bare : GapV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth (bare (lift x100)).
+Theorem g_bare : GapV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth rclose (bare (lift x100)).
 Proof.
   split; [apply bare_wf; exact (proj1 lift_relay_100)|split].
   - eapply bare_not_complete with (s := (0, 2)). right. exists 0. inn.
@@ -97,18 +105,18 @@ Qed.
 (** The PH-40 interpretation, on coinciding spans. *)
 Definition vclose : rview := RV (Some 100) (Some (B "GET")) (Some Interim) (Some ToClose) (Some false).
 
-Theorem v_bnd : ViolV cok cok fwdc rokc rfwdc cm rmeth (ev pv (vl v100 v200, vl vclose v200)).
+Theorem v_bnd : ViolV cok cok fwdc rokc rfwdc cm rmeth rclose (ev pv (vl v100 v200, vl vclose v200)).
 Proof.
-  apply (up_view_conflict _ _ _ _ _ _ _ _ (wf_ev v100 v200 v100 v200 v100 v200 vclose v200 eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl) (0, 2) v100 vclose); [inn|inn|].
+  apply (up_view_conflict _ _ _ _ _ _ _ _ _ (wf_ev v100 v200 v100 v200 v100 v200 vclose v200 eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl) (0, 2) v100 vclose); [inn|inn|].
   intros (_ & _ & _ & B & _). specialize (B _ _ eq_refl eq_refl). discriminate B.
 Qed.
 
 (** The relay turned an interim response into a final one. *)
 Definition vfin : rview := RV (Some 100) (Some (B "GET")) (Some Final) (Some NoBody) (Some false).
 
-Theorem v_role : ViolV cok cok fwdc rokc rfwdc cm rmeth (ev (vl vfin v200, vl vfin v200) pv).
+Theorem v_role : ViolV cok cok fwdc rokc rfwdc cm rmeth rclose (ev (vl vfin v200, vl vfin v200) pv).
 Proof.
-  apply (relay_conflict _ _ _ _ _ _ _ _ (wf_ev vfin v200 vfin v200 v100 v200 v100 v200 eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl)
+  apply (relay_conflict _ _ _ _ _ _ _ _ _ (wf_ev vfin v200 vfin v200 v100 v200 v100 v200 eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl)
     (0, 0) 0 0 0 (0, 2) (0, 2) v100 vfin); [inn|reflexivity|reflexivity|inn|inn|].
   intros (_ & _ & Ro). specialize (Ro _ _ eq_refl eq_refl). discriminate Ro.
 Qed.
@@ -116,7 +124,7 @@ Qed.
 (** Framing is hop-by-hop: the relay may change it. *)
 Definition vchunk : rview := RV (Some 200) (Some (B "GET")) (Some Final) (Some Chunked) (Some false).
 
-Theorem v_reframe_ok : SafeV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth (ev (vl v100 vchunk, vl v100 vchunk) pv).
+Theorem v_reframe_ok : SafeV cok cok fwdc cfull rokc rfwdc rfullc cm rmeth rclose (ev (vl v100 vchunk, vl v100 vchunk) pv).
 Proof.
   assert (Fc : rfullc vchunk) by (repeat split; discriminate).
   split; [apply wf_ev; reflexivity|split].
@@ -132,9 +140,19 @@ Qed.
 (** The client's own records contradict each other. *)
 Definition vhead : rview := RV (Some 200) (Some (B "HEAD")) (Some Final) (Some NoBody) (Some false).
 
-Theorem i_meth : IllV cm rmeth (ev (vl v100 v200, vl v100 vhead) pv).
+Theorem i_meth : IllV cm rmeth rclose (ev (vl v100 v200, vl v100 vhead) pv).
 Proof.
-  intros (_ & _ & C & _). destruct (C 0 co2 [] eq_refl) as (_ & _ & _ & _ & _ & T).
+  intros (_ & _ & C & _). destruct (C 0 co2 [] eq_refl) as ((_ & _ & _ & _ & _ & T) & _).
   specialize (T 0 (2, 6) vhead w1 (0, 4) vq ltac:(inn) eq_refl eq_refl ltac:(inn) _ _ eq_refl eq_refl).
   discriminate T.
+Qed.
+
+(** R-V-1: the proxy's view of the 100 says the connection ends, but it
+    wrote a 200 after it and decided no end: its records contradict. *)
+Definition vend : rview := RV (Some 100) (Some (B "GET")) (Some Interim) (Some NoBody) (Some true).
+
+Theorem i_close : IllV cm rmeth rclose (ev (vl vend v200, vl vend v200) pv).
+Proof.
+  intros (_ & _ & C & _). destruct (C 0 co2 [] eq_refl) as (_ & Ew).
+  destruct (proj1 (Ew (0, 2) (Some 0) vend true ltac:(inn) ltac:(inn) eq_refl) eq_refl) as (Ef & _). discriminate Ef.
 Qed.

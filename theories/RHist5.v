@@ -75,10 +75,10 @@ Section Hist.
   Theorem ph23_viol5 e x : WF5 e -> Rep x (up (h4 e)) -> SLHist.TwoInOne (H1Joint.x_cw x) (H1Joint.x_sr x) -> Viol5 ok1 ok2 fwdok e.
   Proof. intros W Rp F. split; [exact W|intros (_ & U & _)]. exact (ph23_hccixr ok2 x _ _ _ _ Rp F U). Qed.
 
-  Theorem ph23_violv {R} (rok rfwd : R -> R -> Prop) mV mR (e : @rhop V R) x : WFV mV mR e -> Rep x (up (hx e)) ->
-    SLHist.TwoInOne (H1Joint.x_cw x) (H1Joint.x_sr x) -> ViolV ok1 ok2 fwdok rok rfwd mV mR e.
+  Theorem ph23_violv {R} (rok rfwd : R -> R -> Prop) mV mR mC (e : @rhop V R) x : WFV mV mR mC e -> Rep x (up (hx e)) ->
+    SLHist.TwoInOne (H1Joint.x_cw x) (H1Joint.x_sr x) -> ViolV ok1 ok2 fwdok rok rfwd mV mR mC e.
   Proof.
-    intros W Rp F. apply (viol5_violv _ _ _ _ _ _ _ _ W). exact (ph23_viol5 (h5 e) x (proj1 W) Rp F).
+    intros W Rp F. apply (viol5_violv _ _ _ _ _ _ _ _ _ W). exact (ph23_viol5 (h5 e) x (proj1 W) Rp F).
   Qed.
 End Hist.
 

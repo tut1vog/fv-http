@@ -43,7 +43,8 @@
   "RResolve.FinalKnown",
   "RHop5.complete_final",
   "RHop5.conn_unrecorded",
-  "RHop5.conn_inst_resolves"
+  "RHop5.conn_inst_resolves",
+  "RResp5.EndWF"
  ],
  "resolve5": [
   {
@@ -96,6 +97,11 @@
   {
    "case": "method",
    "witness": "RResp5Ex.i_meth",
+   "verdict": "Ill"
+  },
+  {
+   "case": "close",
+   "witness": "RResp5Ex.i_close",
    "verdict": "Ill"
   }
  ],
@@ -417,7 +423,7 @@
  "limits": [
   {
    "id": "R-V-1",
-   "status": "OPEN"
+   "status": "DONE"
   },
   {
    "id": "R-V-2",

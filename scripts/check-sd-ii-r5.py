@@ -23,7 +23,7 @@ FILES = {m: f"theories/{m}.v" for m in
          ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve")}
 RES5 = {"up408_relayed": "Safe", "plain_unread": "Viol", "lift_relay": "Safe", "lift_merge": "Viol"}
 F175 = {"final_200": "Safe", "final_100_200": "Safe", "only_100": "Viol", "none": "Viol", "unknown": "Gap"}
-RESP = {"agree": "Safe", "bare": "Gap", "boundary": "Viol", "role": "Viol", "reframe": "Safe", "method": "Ill"}
+RESP = {"agree": "Safe", "bare": "Gap", "boundary": "Viol", "role": "Viol", "reframe": "Safe", "method": "Ill", "close": "Ill"}
 FIELDS = {"combine": "same", "quote": "differs"}
 CHAIN = {"PH-01", "PH-09", "PH-23"}
 STATUS = {"OPEN", "PARTIAL", "DONE"}

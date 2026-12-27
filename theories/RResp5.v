@@ -27,7 +27,7 @@ Import ListNotations.
 
 Section Resp5.
   Context {V R : Type} (ok1 ok2 fwdok : V -> V -> Prop) (full : V -> Prop).
-  Context (rok rfwd : R -> R -> Prop) (rfull : R -> Prop) (mV : V -> option bytes) (mR : R -> option bytes).
+  Context (rok rfwd : R -> R -> Prop) (rfull : R -> Prop) (mV : V -> option bytes) (mR : R -> option bytes) (mC : R -> option bool).
 
   (** Per connection: the views the responder wrote, and the views the
       requester recorded. *)
@@ -65,9 +65,19 @@ Section Resp5.
     (forall s j, In (s, j) (ig o) -> exists r, In (s, r) (fst p) /\ rfull r) /\
     (forall i s, In (i, s) (ic o) -> exists r, In (s, r) (snd p) /\ rfull r).
 
+  (** R-V-1: one representation of termination.  The responder's view
+      that the connection ends after a response ([mC]) is its end decision
+      ([RHop5]'s [crs], [urs]) on its last response, and no earlier
+      response ends the connection. *)
+  Definition last_resp (o : @iobs V) : option span := match rev (ig o) with (s, _) :: _ => Some s | [] => None end.
+
+  Definition EndWF (o : @iobs V) (wv : list (span * R)) (rend : bool) : Prop :=
+    forall s a r b, In (s, a) (ig o) -> In (s, r) wv -> mC r = Some b -> (b = true <-> rend = true /\ last_resp o = Some s).
+
   Definition WFV (e : rhop) : Prop :=
     WF5 (h5 e) /\ length (cvw e) <= length (cs (hx e)) /\
-    (forall c o xs, nth_error (cs (hx e)) c = Some (o, xs) -> ConnWF o (cvw_at e c)) /\ ConnWF (up (hx e)) (uvw e).
+    (forall c o xs, nth_error (cs (hx e)) c = Some (o, xs) -> ConnWF o (cvw_at e c) /\ EndWF o (fst (cvw_at e c)) (fst (crs_at (h5 e) c))) /\
+    ConnWF (up (hx e)) (uvw e) /\ EndWF (up (hx e)) (fst (uvw e)) (fst (urs (h5 e))).
 
   Definition ConsV (e : rhop) : Prop :=
     Cons5 ok1 ok2 fwdok (h5 e) /\ (forall c, Agree (cvw_at e c)) /\ Agree (uvw e) /\ RelayV e.
@@ -127,7 +137,7 @@ Section Resp5.
   Theorem bare_wf x : WFV (bare x) <-> WF5 x.
   Proof.
     split; [intros (W & _); exact W|intros W].
-    split; [exact W|split; [cbn; lia|split; [intros c o xs _; rewrite cvw_bare; apply connwf_nil|apply connwf_nil]]].
+    split; [exact W|split; [cbn; lia|split; [intros c o xs _; rewrite cvw_bare; split; [apply connwf_nil|intros s a r b _ []]|split; [apply connwf_nil|intros s a r b _ []]]]].
   Qed.
 
   Theorem bare_cons x : ConsV (bare x) <-> Cons5 ok1 ok2 fwdok x.
@@ -157,7 +167,8 @@ End Resp5.
       length, chunked, until close): message identity (PH-40: a 100 read
       as delimited by close).
     - [rclose] whether the component took the connection to end after
-      it: termination state ([RResolve]'s end decision; idle_crosses).
+      it: termination state; for the responder it is bound to its end
+      decision ([EndWF]: [RResolve]'s end decision; idle_crosses).
 
     On one connection all five must agree.  A relay keeps [rs], [rrole]
     and [rmeth]; [rbnd] and [rclose] are hop-by-hop framing and may
