@@ -124,7 +124,7 @@ PR、合入和推到 main 的运行只重跑输入变了的检查，手动与发
 - **检查器自己的测试**（`pr-check.py` 中带 `*_tests` 的命令）：它的脚本、所用的登记文件与报告都没有改动时不跑。范围在 `scripts/ci-scope.py` 的 `PATHS` 中。理论文件不算在内：检查器本身每次都在真实数据上运行，定理改名或删除由它报告。
 - **长审计**：登记证据的重采集（`ar-collect.py --check`，含 `rocqchk`）、`check-vacuous.py`、`check-indep.py`、`check-blind.py` 与 PES 1.0 的冻结比对。输入清单由 `scripts/audit-cache.py` 给出，任何一个文件改动、删除，或清单无法确定时照常运行。
 - **整库公理检查**：`check-axioms.py --since` 只检查改动的模块和直接或间接依赖它们的模块，其余模块的常量就是基准提交上检查过的那些。工具链、dune 文件或脚本本身有改动、有文件被删除时检查全部。
-- **各研究线的脚本**（`pr-check.py` 的 `LINES`：`check-sd`、`es`、`p3`、`mt`、`inv`、`il`、`ip`、`ps`、`iv`）：改动影响不到时不跑。输入不靠人登记，由 `scripts/line_scope.py` 从脚本文本中读出：脚本和它调用的脚本、它们点名的理论文件及其依赖、点名的冻结清单与报告。认不出用途的文件算作输入。`check-legacy.sh` 读全部理论文件，每次都跑。
+- **各研究线的脚本**（`pr-check.py` 的 `LINES`：`check-sd`、`es`、`p3`、`mt`、`inv`、`il`、`ip`、`ps`、`iv`、`ref`）：改动影响不到时不跑。输入不靠人登记，由 `scripts/line_scope.py` 从脚本文本中读出：脚本和它调用的脚本、它们点名的理论文件及其依赖、点名的冻结清单与报告。认不出用途的文件算作输入。`check-legacy.sh` 读全部理论文件，每次都跑。
 - **`pr-check.py` 自己的改动**：只增减或修改 `GROUPS` 中的命令时，新的命令一定运行，其余照上面的规则。多数研究阶段都要在这里登记自己的检查，以前每次都触发全部自测和研究线脚本。脚本的其他部分有改动时仍全部运行。
 
 其余检查每次都跑。没有声明范围的命令（包括新加的测试）也每次都跑。
@@ -200,6 +200,8 @@ gh api -X POST repos/{owner}/{repo}/actions/workflows/land.yml/dispatches -f ref
 任何一步失败，main 不变，各 PR 上会有一条说明。
 
 **检查的耗时**由最慢的一组决定。2026-12-24 以前是 `records`，28 到 47 分钟，偶尔超过 60 分钟的上限：检查器自己的测试 `test_check_td_sigma.py` 对同一批源文件重复做同样的正则匹配，占 13 到 24 分钟；`ar-collect.py --check` 中的 `rocqchk` 又占 7 到 10 分钟，排在它后面。现在检查器按文本内容缓存匹配结果，用例一个不少；`ar-collect.py` 单独成组（`collect`），与 `records` 并行。新写的检查器测试如果要反复调用整个检查，也应这样缓存从源文件得出的结果。
+
+**参考实现单独一组。** `ref` 组运行 `scripts/check-ref.sh`：构建并提取 [REF](../ref/README.md)，用 `rocq check` 复查它和它依赖的全部模块，核对主要定理没有公理、HF 最终入口逐条有判定，再在本机回环上运行 HTTP/1.1、HTTP/2、HTTP/3 和跨版本转换的实验。它在自己的 Runner 上与其他组并行，另需 QUIC 传输库，由 `checks.yml` 按 `ref/quic-requirements.txt` 安装。改动影响不到 REF 及其依赖的 HF 时不跑。
 
 叠加的 PR 不需要为了触发检查而手动运行 `ci.yml`：手动运行是全量运行，重建全部 VST 目标，占用多台 Runner 一到两个小时。
 

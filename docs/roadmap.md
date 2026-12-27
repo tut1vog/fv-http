@@ -282,18 +282,25 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-IX-FINAL（IV487–IV500） | 完成：HAProxy 到 nginx 请求方向的冻结与闭合。`HapToNgxFinal.request_direction` 把各项结论合成对同一组请求的一条陈述；总报告列出引用接口、18 项义务的分类、可信前提、对 HF、HS、SD-II 的移交与响应方向的重启条件。IV 的主动扩展随后暂停，响应方向以后独立立项 | [`iv-ix-final.md`](iv-ix-final.md) |
 | 具体实现验证 IV-X-A（IV501–IV530） | 完成：从 HAProxy 自身的执行记录构造 SD-II 的转发记录，证明 `FwdC` 的前三项，与 IV-IX-FINAL 的同一次执行对接，给出 `Known2` 与 `HCC2` 的剩余条件，划分 IV-O390 各条规则的责任。是否进入逐跳 `HCCI` 的对应（IV-X-B）与是否建立最小响应归属模型待裁决 | [`iv-x-a.md`](iv-x-a.md) |
 | 具体实现验证 IV-X-B（IV531–IV560） | 完成：现有 `HCCI`、`HCC2` 的请求投影；从 HAProxy 与 nginx 的执行构造读取记录；两跳请求一致性与转发一致性在同一次执行上合成；对接 SD-II-R-III；审查 `FwdCorr` 的粒度。登记两个证据缺口 IV-O391、IV-O392（未完成的读取）。请求方向闭合，响应归属与回传（IV-X-C）已批准 | [`iv-x-b.md`](iv-x-b.md) |
-| 具体实现验证 IV-X-C1（IV561–IV590） | 完成：从 HAProxy 的流与通道状态推出响应归属与回传，对任意有限个请求证明回传沿转发关系；相同内容响应的见证；每条复用规则的反例；在服务器与客户端接口之下合成 `HCC2`，并适配 SD-II-R-IV。是否进入 IV-X-C2 待裁决 | [`iv-x-c1.md`](iv-x-c1.md) |
+| 具体实现验证 IV-X-C1（IV561–IV590） | 完成：从 HAProxy 的流与通道状态推出响应归属与回传，对任意有限个请求证明回传沿转发关系；相同内容响应的见证；每条复用规则的反例；在服务器与客户端接口之下合成 `HCC2`，并适配 SD-II-R-IV | [`iv-x-c1.md`](iv-x-c1.md) |
+
+| 具体实现验证 IV-X-C2（IV591–IV610、IV621–IV629） | 完成：由 nginx 的请求对象与写出事件推出响应按序对应请求，取代服务器接口 IV-O397a、IV-O397b；HAProxy 响应输出的函数模型；从 nginx 生成的响应到 RFC 客户端读回的状态码、正文与字段；内容相同与不同的见证。HCC v1 的对接见 IV-X-C2 之二 | [`iv-x-c2.md`](iv-x-c2.md) |
 | 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
 
 | HTTP 标准安全性 HS-IV-K（HS217–HS224） | 响应组区间的解析一侧：解析回该组、剩余字节与消费终点按强度分开公布、存在原样记下的运行、解析确定性、临时响应见证、`SentAs` 与相等的差距；HS-O48 的分项判定。后续：运行 → `Answers` 方向的引理（HS-O50）、任意运行上的实际记录（HS-O48b-1 语义一致优先、HS-O48b-2 字面相等次要）、HF 连接级记录落地后的 HS213–HS215 | `theories/HSRead.v`（14 条）、[`hs-iv-k-v1.md`](hs-iv-k-v1.md) |
+| 具体实现验证 IV-X-C2 之二（IV611–IV620、IV629–IV630） | 完成：四份请求视图与四份响应视图各由本组件的记录得到；HCC v1 的良构、一致、完整与四个判定；关闭决定约束客户端的后续读取；`Safe` 与 `Gap` 的见证；覆盖表与最终关口（有条件的成功） | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
 
 | HTTP 标准安全性 HS-IV-L A 组（HS225–HS231） | 队首请求的响应组解析与运行（允许任意长的等待队列尾）、三种收尾、组前端的两条禁止（读错、跳过）、`answers_keeps` 与 `answers_compose`。后续：HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组接入 HF 的连接级记录（HS233–HS240） | `theories/HSPipe.v`（11 条）、[`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md) |
+| 具体实现验证 IV-X-C3（IV631–IV660） | 完成：nginx 与 HAProxy 的连接控制状态；宣布关闭的响应是最后一个；HCC v1 的判定去掉前提 IV-O404；第一个响应保持而第二个关闭、两跳决定不同、只到达一个响应、保留未读请求的见证；六个去掉规则的反例 | [`iv-x-c3.md`](iv-x-c3.md) |
 
 | HTTP 标准安全性 HS-IV-L B 组（HS232） | 沿运行的归纳：不变量 `HSTrack.GroupAt`、`HSTrack.group_run` 与三条判定（`HSTrack.group_run_passed`、`HSTrack.group_run_exact`、`HSTrack.group_run_bound`），中间状态无附加前提；HS-O48b-1 在单条请求上判定为 YES。后续：整条流水线的串接、`d = true` 的组、HS-O48b-2、B 组余下的 HS233–HS240（等 HF #681） | `theories/HSTrack.v`（5 条）、[`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md) |
+| 具体实现验证 IV-X-D1（IV661–IV690） | 完成：nginx 的请求与响应归入同一次执行；HAProxy 的指针模型与编号的补全；HCC v1 的判定去掉前提 IV-O390、IV-O393、IV-O401b；地址重用的反例；HEAD 与 POST 的双向见证 | [`iv-x-d1.md`](iv-x-d1.md) |
 
 | HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口，含 HS-F110–F112 整改） | `HSChain.owner_mono`、`HSChain.got_keeps`、`HSChain.got_above`、交接状态 `HSChain.group_hand`、沿流水线迭代 `HSChain.groups_run`（每组各自收尾）与 `HSChain.groups_run_gtexts`；HS-O48b-1 在整条流水线上判定为 YES。后续：响应字节分批到达（`HFDuplex.front_read` 的长度关系 ＋ `HFMulti.no_refuse`）、HS-O48b-2、记录到 `s_said` 的对应（加强版 GI） | `theories/HSChain.v`（10 条）、[`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md) |
+| 具体实现验证 IV-X-D2（IV691–IV720） | 完成：两个程序在请求中途的读取位置；`IpOK` 与 `Fits` 由执行推出；HCC v1 的判定去掉前提 IV-O391、IV-O392；编号选择不影响判定；两侧各停在请求中途的二十种状态的见证。提前响应与 1xx（IV-X-D3）尚未开始 | [`iv-x-d2.md`](iv-x-d2.md) |
 
 | HTTP 标准安全性 HS-IV-L：HS-O44 接入与三条归属命题（HS233–HS240、HS251–HS255） | 既有定理在新定义上原样通过；`HSAttrib.log_bounds`；`RequestAttrib`＝NO（`request_attrib_fails`、关闭后的 `request_attrib_fails_shut`），充要条件 `request_strict_iff`／`request_iff_no_idle_read`，充分条件 `request_attrib_no_idled`；`ExceptionAttrib`＝YES 且与冻结命题等价（`exception_strict_iff`）；`jrun_not_steady`；`idle_no_smuggling`。后续：SD-II 一侧的判定（HS-O49）、接到 `s_said` 的加强版记录不变量、`JRun` 单独下的归属、HS-O48b-2 | `theories/HSAttrib.v`（15 条）、[`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md) |
+| 具体实现验证 IV-X-D3-A（IV721–IV740） | 完成：上游生成并由 HAProxy 回传的 `100 Continue`；每个请求多个响应事件、一个最终响应；HCC v1 直接承接；两个相同请求、四个响应事件的见证。混合响应来源与 `Expect` 转换两项需求已提交 SD-II。定长请求的流式转发（IV-X-D3-B1）已批准 | [`iv-x-d3a.md`](iv-x-d3a.md) |
 
 | HTTP 标准安全性 HS-IV-L：部分到达与记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250） | `HSPartial.front_cut`、`no_early_read`、`no_early_skip`、`partial_no_record`；`HSGot.reads_back`／`reads_run`；`HSGot.GIR`、`steady_siminv`、`steady_said_sim`；归属升级 `HSGot.SimAttrib`、`SimExact`、`RequestSim`。后续：用 `HFMulti.final_case` 重构末条响应的证明并覆盖 `CTunnel` 与正常定界的 `CClose`（HS260–HS263）、判定 `ByClose` 下的正文一致性与 `s_left` 的关系（HS264–HS265）、`reads` 是否必要（HS267）、消除 `Steady`（HS269–HS278）、HS-O48b-2 | `theories/HSPartial.v`（4 条）、`theories/HSGot.v`（20 条）、`theories/HSAttrib.v`（19 条）、[`hs-iv-l-got-v1.md`](hs-iv-l-got-v1.md) |
 
@@ -377,6 +384,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | SD-II-R 第三轮 | 统一的四种裁决与记录完整性；端到端保证 `e2e3`；代理正常行为对照；20 项工作集合的重新评价与六项严格对应的保持；R75 裁决材料 | `theories/RHop3.v`、`theories/RHop3Ex.v`、[`sd-ii-r-v3.md`](sd-ii-r-v3.md)、`evidence/sd-ii-r/r3.json` |
 | SD-II-R 第四轮 | 固定核心观察与解释完整性；逐实例回传与合法省略 100；代理记录的引用有效性；连接级 408 的终止作用；给 HS、IV 的接口；R100 冻结条件 | `theories/RHop4.v`、`theories/RHop4Ex.v`、`theories/RResolve.v`、[`sd-ii-r-v4.md`](sd-ii-r-v4.md)、`evidence/sd-ii-r/r4.json` |
 | SD-II-R 第五轮 | 408 例外与终止决定并入两跳，最终性（F175）；响应观察；字段值、内容与 Trailer 改用 SD-II-N 与 HF 端到端关系；目标身份；执行前缀与提前响应；PH-01、PH-09、PH-23 的完整历史链条；整合候选的具体对照与 408 竞态；给 HS、IV 的接口；正式入口 `HCCv1` 与其上的关键回归（F176–F181）；R130 冻结条件（建议冻结为 HCC v1） | `theories/RHop5.v`、`theories/RHop5Ex.v`、`theories/RResp5.v`、`theories/RResp5Ex.v`、`theories/RField5.v`、`theories/RCore5.v`、`theories/RPrefix5.v`、`theories/RHist5.v`、`theories/RFreeze5.v`、`theories/RInteg5.v`、`theories/HCCv1.v`、`theories/HCCv1Ex.v`、[`sd-ii-r-v5.md`](sd-ii-r-v5.md)、`evidence/sd-ii-r/r5.json` |
+| SD-II-S 第一轮 | 冻结的 HCC v1 上的历史解释：PH-24 严格对应（已批准）；PH-13、PH-39、PH-40、PH-23 的 F-026 条件对应 | `theories/SHist1.v`、`theories/SHist1Ex.v`、[`sd-ii-s1.md`](sd-ii-s1.md)、`evidence/sd-ii-s/s1.json` |
+| SD-II-S 第二轮 | 工作集合其余 13 个单元在 HCC v1 上：PH-05、PH-18、PH-19、PH-10 严格（已批准，严格对应共 8 项），其余条件对应 | `theories/SHist2.v`、`theories/SHist2Ex.v`、[`sd-ii-s2.md`](sd-ii-s2.md)、`evidence/sd-ii-s/s2.json` |
+| SD-II-S 第三轮 | 进行中的读取、响应记录跨界、目标身份证据、47 项总表 | `theories/SHist3.v`、`theories/SHist3Ex.v`、[`sd-ii-s3.md`](sd-ii-s3.md)、`evidence/sd-ii-s/s3.json` |
+| SD-II-S-FINAL | 回归基准、Kettle 24 逐项说明、47 项三候选比较、正常行为与误判、HS/IV 接口、HCC v1 修订建议 | `theories/SFinal.v`、[`sd-ii-sfinal.md`](sd-ii-sfinal.md)、`scripts/check-sd-ii-sfinal.py` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 - **HS-IV-S 第六批（HS403–HS405）**：HS402 两项义务里的第一项在这一形式下已兑现，归属条款对任意方法、任意状态码成立（正文为前缀关系），代价是**两条**前提——方法相关的 `HSBody.WroteFor` 与字节位置 `HSBody.AlignedAt`；缺口从「正文那一半」移到这两半。见 [`hs-iv-s-body-v1.md`](hs-iv-s-body-v1.md)。
 - **HS-IV-T 第一批（HS412–HS414）**：`HSInduct.ButRun` 的服务器步义务已由每一个真实 `HFServerConn.SStep` **在拥有者界这一前提下**推出；该界是 `MInv`／`MInvC` 的第三项，但不是 `HFConn.JRun` 的推论（`HSGroups.owner_bound_not_free`），所以本批不主张「无附加条件推出」。见 [`hs-iv-t-groups-v1.md`](hs-iv-t-groups-v1.md)。
@@ -400,8 +411,36 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - **HS463**：HS454–HS462 的零件拼成一次执行的一份观察，并在「所有组都被读为请求、都已写完读完、无部分读取」这一类执行上证出 `RHccI.HCCI`（`conn_projection`、`conn_projection_safe`）——本线第一个正面的 HCC 判定。见 [`hs-v-a-conn-v1.md`](hs-v-a-conn-v1.md)。
 - **HS464–HS465**：正常执行（单请求、流水线）判安全的具体见证，以及空闲 408 上「无走私 ∧ 严格归属 ∧ `¬HCCI`」的联合反例；同时声明该反例不可转移到已冻结的 HCC v1。HS-V-A 收束。见 [`hs-v-a-regression-v1.md`](hs-v-a-regression-v1.md)。
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
+- HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
+- HS-V-B（HS474）：请求侧投影接到冻结的 HCC v1，固定请求视图并证明其忠实、一致与完整所需的分量，登记 `req_sim` 与 `qok` 之间的差额。
+- HS-V-B 第二轮（HS468–HS470）：F208 的主体完成——读取这一侧独立产生，并与写出这一侧在完成的组上重合。
+- HS-V-B 第三轮（HS471–HS472，并补上 HS474 的文件）：切分唯一，两侧的区间表在每个已完成的组上相等。
+- HS-V-B 第四轮（HS473）：定下单连接的 HF 执行怎样进入 `HCCv1.Observation`，并把候选条件等价归约成一张逐项清单。
+- HS-V-B 第五轮（HS475）：响应侧视图接到冻结的 HCC v1，边界取自 HF 自己的分帧判定，并登记「决定好的响应」与「已写出的那一段」之间的差额。
+- HS-V-B 第六轮（HS485–HS486）：F208 在连接一级闭合——两侧的表各自良构、各自独立产生，相等由定理给出。
+- HS-V-B 第七轮（HS481–HS482）：投影的请求区间落在实际上了线的字节之内，F209 交回的那一项在读方一侧无条件消除、写方一侧在已全部发送的运行上消除。
+- HS-V-B 第八轮（HS483–HS484）：候选的请求一致性义务在受限域上换成 HF 的保证，并把消除该条件所需的核心命题定位清楚（G3 的直接答复）。
+- HS-V-B 第九轮（HS487–HS489）：HCC v1 在正常单连接上的请求一侧全部证完，剩余义务缩到响应视图表的四项。
+- HS-V-B 第十轮（HS490 装配第一部分）：两侧视图相符的界线划清，响应视图表的形状证完。
 | HTTP 协议形式化 HF-I-D（HF31–HF40） | 请求处理前置检查、代理转发、Max-Forwards、客户端接收、URI 解析、自动重定向、错误响应、单代理完整往返、HF-I 的逐项归属 | [`hf-i-d-v1.md`](hf-i-d-v1.md) |
+- HS-V-B 第十一轮（HS490 装配第二部分）：按组造表的走法写出，HCC v1 对表的各项在装配层证完，只剩沿运行填输入。
+- HS-V-B 第十二轮（HS490 装配第三部分）：表给定时的判定与运行的组数据都证完，只剩把两者接上的簿记。
+- HS-V-B 第十三轮（HS490 装配完成）：条件安全定理证完，`∀e∈𝓔_HF, Safe_HCCv1(α(e))` 在 `Normal` 域上从 OPEN 变为 YES；下一步是 HS476–HS480 的见证一组。
+- HS-V-B 第十四轮（HS476–HS477）：HS490 的域在两条具体运行上非空，见证按 F211 绑定完整观察；本组还剩 HS478–HS480 三项。
+- HS-V-B 第十五轮（HS478–HS480）：三组回归接到 HF 自己的执行上，HS-V-B 的任务表（HS466–HS490）做完；评审后 HS480 退回 OPEN（欠 HF 可达的 `Gap` 运行见证）。
+- HS-V-B 集中评审：主定理有条件通过，进入 HS-V-C（HS491–HS520）。整改项 F214（请求正文起点由实际执行得到）、F215（连接结束信息的来源，待 SD-II 对 `rclose` 的冻结解释）、F216（观察完整性与标签来源）、F217（判定 `FullRead` 能否从现有条件推出）、F218–F219（三项特殊回归统一使用执行证据）排在 HS491–HS500；HS501–HS505 用现有成果首次正式判定 `ExecBase`／`ExecRfc`；HS506–HS520 做「正常请求前缀之后出现连接级 408」。
+- HS-V-C 第一轮（HS491–HS493）：F214 整改完成，请求正文起点改由两侧各自的执行给出并证一致；本组还剩 HS494–HS500（F215–F219）。
+- HS-V-C 第二轮（HS494–HS495）：F215 整改完成，连接结束标志改由两侧各自的运行数据给出；SD-II 的 `rclose` 冻结解释到位。本组还剩 HS496–HS500。
+- HS-V-C 第三轮（HS496–HS499）：F216 的五问逐条作答，F217 归约到 `rsp_sim` 前提。本组还剩 HS500（F218–F219）。
+- HS-V-C 第四轮（HS500 的 F218 部分）：HF 可达的 `Gap` 运行见证交付，HS480 关闭。F219（三项特殊回归统一用执行证据）仍欠，与 HS506–HS520 的连接级响应投影是同一件事。
 | HTTP 协议形式化 HF-II-A（HF41–HF50） | RFC 9110 §4、§7：URI、规范化、origin、目标确定、权威性、中间组件角色、消息路由、逐条追溯 | [`hf-ii-a-v1.md`](hf-ii-a-v1.md) |
+- HS-V-C 第五轮（HS501–HS505）：执行域关系与成员资格核对完成，三条全称命题判为 NO；`ExecRfc → ~ Viol`、SHOULD 域与策略域仍 OPEN。下一步是 HS506–HS520（正常请求前缀之后的连接级 408）。
+- HS-V-C 第六轮（HS-F219）：三条连接级回归的记录区间与两端结束标志改由运行自身给出，F219 关闭；`ExecBase → ~ Viol` 由 OPEN 改判 NO。下一步是 `ExecRfc → ~ Viol`（把 HS274 的运行重建成带 `HFLimits.RefusalStep` 的路径）与 HS506–HS520。
+- HS-V-C 第七轮（HS506–HS510）：两条见证的层级归属做完，服务器侧三层的六格与 SHOULD 域的两格一并判定，十二格只剩 `DomShould → forall e, ~ Viol`。HS511–HS520 承接原定的「正常请求前缀之后的连接级 408」。
+- HS-V-C 第八轮（HS511–HS515）：冻结 SHOULD 域上区间一级的归属成立，序号一级沿用 `HSJudge` 的已有条件定理，判定表未变。
+- HS-V-C 第九轮（HS516–HS520）：按评审整改 F222–F227，撤回「严格归属转 YES」，证明冻结域推不出 `Framings`，把正常连接的结论改成对每一份忠实投影成立的形式，并单列不含额外策略的双方 SHOULD 域。下一步是 HS521–HS530：任意有限正常请求前缀之后的连接级 408，零长度前缀作为特例。
+- HS-V-C 第十轮（HS521–HS523）：n = 1 的具体见证做完——一次完整交换之后的连接级 408 被判安全，408 例外第一次不是空满足。下一步 HS524–HS530：把它推广到任意有限正常请求前缀，并让零长度前缀（HS478）成为同一条定理的特例。
+- HS-V-C 第十一轮（HS524–HS530）：任意有限前缀之后的连接级 408 由一条定理覆盖，零长度前缀与单请求前缀成为它的两个实例；`Safe` 与 `~ Viol`、`FinalOK` 与 `FinalKnown` 分开登记。下一步按评审第五节，首要命题是 `HSBoth.DomBoth` 上的「全部非 Viol」。
 | HTTP 协议形式化 HF-II-B（HF51–HF60） | RFC 9110 §5、§6：字段定义、通用文法、多行组合、扩展、限制、抽象消息、版本、trailer、Date、消息生成、逐条追溯 | [`hf-ii-b-v1.md`](hf-ii-b-v1.md) |
 | HTTP 协议形式化 HF-II-C（HF61–HF70） | RFC 9110 §8：表示、媒体类型、字符集、内容编码、语言、位置、长度、验证器、multipart、逐条追溯 | [`hf-ii-c-v1.md`](hf-ii-c-v1.md) |
 | HTTP 协议形式化 HF-II-D（HF71–HF80） | RFC 9110 §10、§11：Expect、From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server、认证文法与各角色的认证义务、逐条追溯 | [`hf-ii-d-v1.md`](hf-ii-d-v1.md) |
@@ -421,6 +460,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-H2 第 2 部分 | 双向正文流式转发和已读来源核对。剩余工作包括消息区间的覆盖、转换契约与中断处理 | [第 7 节](hf-iii-h2-v1.md#7-双向流式转发) |
 | HTTP 协议形式化 HF-III-H2 第 3 部分 | 消息定位与客户端切换边界。已建立隧道接续接口，仍需端到端角色见证和中断覆盖 | [第 8 节](hf-iii-h2-v1.md#8-消息定位与切换) |
 | HTTP 协议形式化 HF 最终整改（HF-F114–HF-F117） | 补写接口的定向复核、负窗口严格判定、四个角色的入口清单、实验输入固定归档。HF-M2 已批准，HF 闭合 | [`hf-final-review.md`](hf-final-review.md)、[`hf-role-entry.md`](hf-role-entry.md) |
+| 可执行参考实现 REF（REF-F01–REF-F10） | 迁移到 HF 最终入口，代理双连接执行，按角色的已证合规子集与入口逐条对照，预先判定的支持输入与放弃连接的依据，请求目标与来源证据绑定，HTTP/3 的合法输入与错误码，可信边界，仓库 CI 的 `ref` 检查组。完整 HF 适用义务的实现符合性尚未证明 | [`ref/README.md`](../ref/README.md) |
+| 可执行参考实现 REF-X（REF-X01–REF-X10）：HTTP/1.1 完整执行符合性 | 源站、客户端、代理各有一条针对同一次执行的总陈述，此前列为部分或未证的八个 HTTP/1.1 入口改为已证，代理与任意合规对端、多条上游连接的联合执行落入 `HFInterleave.run` | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
+| 可执行参考实现 REF-X（REF-X11 起）：HTTP/1.1 剩余入口与封闭系统 | 剩余 15 个入口中适用于 HTTP/1.1 的九个全部并入同一次执行的总陈述，八个无条件，`relay_response` 在封闭系统之外带有条件，三个 REF 程序合成封闭系统，每次执行都是 HF 的一次联合执行，用户收到的响应有确定的来源，不需要前提（REF-R1 已证明）。HTTP/1.1 阶段冻结。HTTP/2 和 HTTP/3 的入口仍有未证明的部分 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

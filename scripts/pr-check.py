@@ -61,6 +61,7 @@ GROUPS = {
         ("block", "python3 scripts/test_verified_base.py"),
         ("block", "python3 scripts/test_line_scope.py"),
         ("block", "python3 scripts/test_ar_collect.py"),
+        ("block", "python3 scripts/ref-conformance.py"),                  # every entry of HF's role list is answered (ref/CONFORMANCE.md)
         ("block", "python3 scripts/hs-imports.py --self-test"),           # docs/hs-v1.md (HS-F04)
     ],
     # regression corpus (extracted parser)
@@ -79,6 +80,9 @@ GROUPS = {
         ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
         ("block", "python3 scripts/check-blind.py"),
     ],
+    # the reference implementation: proofs, extraction, loopback experiments
+    # (ref/README.md); needs curl, Node.js and the QUIC transport library
+    "ref": [("block", "scripts/check-ref.sh")],
     # docs/impl-evidence.md (BQ08, BR); the first command checks the pruning against exhaustive walks
     "vacuous": [("block", "python3 scripts/test_check_vacuous.py"), ("block", "python3 scripts/check-vacuous.py")],
     # the checkers' own tests
@@ -169,6 +173,14 @@ GROUPS = {
         ("report", "python3 scripts/test_check_sd_ii_r4.py"),
         ("report", "python3 scripts/check-sd-ii-r5.py"),                # docs/sd-ii-r-v5.md
         ("report", "python3 scripts/test_check_sd_ii_r5.py"),
+        ("report", "python3 scripts/check-sd-ii-s1.py"),                # docs/sd-ii-s1.md
+        ("report", "python3 scripts/test_check_sd_ii_s1.py"),
+        ("report", "python3 scripts/check-sd-ii-s2.py"),                # docs/sd-ii-s2.md
+        ("report", "python3 scripts/test_check_sd_ii_s2.py"),
+        ("report", "python3 scripts/check-sd-ii-s3.py"),                # docs/sd-ii-s3.md
+        ("report", "python3 scripts/test_check_sd_ii_s3.py"),
+        ("report", "python3 scripts/check-sd-ii-sfinal.py"),            # docs/sd-ii-sfinal.md
+        ("report", "python3 scripts/test_check_sd_ii_sfinal.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
         ("report", "python3 scripts/test_check_eb.py", "jd_tests"),
         ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md
@@ -222,7 +234,7 @@ DECIDE = {ME, "scripts/line_scope.py", "scripts/verified-base.py"}
 # changed can affect them (scripts/line_scope.py).  Not check-legacy.sh, which
 # reads every theory; pes-audit.sh has its own list (AUDIT).
 LINES = {f"scripts/{x}.sh" for x in ("check-sd", "check-es", "check-p3", "check-mt", "check-inv", "check-il", "check-ip", "check-ps",
-                                     "check-iv")}
+                                     "check-iv", "check-ref")}
 
 
 def load(name, file):
