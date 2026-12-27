@@ -71,7 +71,7 @@ Record conforms m t h b chunk expect up count (u0 u : user) : Prop := {
     HFRequestFields.TargetSaid (about (cli_req m t h b chunk expect up) v expect) (cli_req m t h b chunk expect up);
   (** The connection, with the pace and the lifetime of its requests. *)
   u1_run : PRun ua (fun _ => None) false false cfresh (u_conn u);
-  u1_life : exists evs, Trace ua (u_conn u) evs /\ client_lifetime (evs ++ [Closed]);
+  u1_life : exists evs, Trace ua (u_conn u) evs /\ client_lifetime (evs ++ [Closed]) /\ (c_mode (u_conn u) = MClosed -> client_lifetime evs);
   (** The next reading, with what must follow a suspect response. *)
   u1_reading : RefEndpoint.PollOk (u_conn u) (fst (RefTransport.guarded_poll (u_conn u)));
   (** One request, together with any server: waiting for 100 and early answers. *)

@@ -18,9 +18,9 @@ Definition said_marks k k' : list event :=
   map Began (skipn (length (c_sent k)) (c_sent k')) ++
   match skipn (length (c_out k)) (c_out k') with [] => [] | w => [WriteRequest w] end ++
   flat_map (heard k') (skipn (length (c_got k)) (c_got k')).
-Definition shut m := match m with MClosed => true | _ => false end.
+Definition over_mode m := match m with MClosed => true | _ => false end.
 Definition ends k k' : list event :=
-  (if shut (c_mode k') && negb (shut (c_mode k)) then [Closed] else []) ++
+  (if over_mode (c_mode k') && negb (over_mode (c_mode k)) then [Closed] else []) ++
   match c_end k, c_end k' with EOpen, ELost => [Lost] | _, _ => [] end.
 Definition marks k k' := said_marks k k' ++ ends k k'.
 Inductive Trace c : cconn -> list event -> Prop :=
@@ -198,11 +198,11 @@ Proof.
   induction T as [|k k' evs T IH S]; [discriminate|].
   assert (No : forall q r, ~ In (HFH1Lifetime.Complete q r) (ends k k')) by (intros q r I; destruct (ends_in _ _ _ I); discriminate).
   destruct (c_mode k) eqn:Mk.
-  4: { exists (evs ++ said_marks k k'),(match c_end k, c_end k' with EOpen, ELost => [Lost] | _, _ => [] end). unfold marks, ends. rewrite M, Mk. cbn [shut negb andb app].
+  4: { exists (evs ++ said_marks k k'),(match c_end k, c_end k' with EOpen, ELost => [Lost] | _, _ => [] end). unfold marks, ends. rewrite M, Mk. cbn [over_mode negb andb app].
     split; [now rewrite <- app_assoc|]. intros q r I. destruct (c_end k), (c_end k'); first [contradiction|destruct I as [I|[]]; discriminate]. }
   3: { destruct (IH eq_refl) as (a & b & -> & N). destruct (shut_quiet _ _ _ S Mk) as [_ Q]. exists a,(b ++ ends k k'). unfold marks. rewrite Q. cbn [app].
     split; [now rewrite <- app_assoc|]. intros q r I. apply in_app_iff in I as [I|I]; [exact (N _ _ I)|exact (No _ _ I)]. }
-  all: exists (evs ++ said_marks k k'),(match c_end k, c_end k' with EOpen, ELost => [Lost] | _, _ => [] end); unfold marks, ends; rewrite M, Mk; cbn [shut negb andb app];
+  all: exists (evs ++ said_marks k k'),(match c_end k, c_end k' with EOpen, ELost => [Lost] | _, _ => [] end); unfold marks, ends; rewrite M, Mk; cbn [over_mode negb andb app];
     (split; [now rewrite <- app_assoc|]); intros q r I; destruct (c_end k), (c_end k'); first [contradiction|destruct I as [I|[]]; discriminate].
 Qed.
 
