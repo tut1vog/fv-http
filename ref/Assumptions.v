@@ -1,0 +1,21 @@
+From FvHttp Require Import RefExecution RefEndpoint RefRound RefProgress RefChunk RefSend RefSpecial RefLife RefObligations RefSwitch RefApp.
+Print Assumptions reference_sound.
+Print Assumptions online_sound.
+Print Assumptions poll_checked.
+Print Assumptions rendered_checked.
+Print Assumptions post_joint.
+Print Assumptions post_round.
+Print Assumptions chunk_round.
+Print Assumptions paced_pipeline.
+Print Assumptions build_safe_send.
+Print Assumptions safe_early_transfer.
+Print Assumptions safe_expect_transfer.
+Print Assumptions safe_switch.
+Print Assumptions coding_refusal.
+Print Assumptions early_explanation.
+Print Assumptions service_open.
+Print Assumptions drive_switch.
+Print Assumptions retrieval_reply.
+Print Assumptions post_reply.
+Print Assumptions refused_reply.
+Print Assumptions server_execution.

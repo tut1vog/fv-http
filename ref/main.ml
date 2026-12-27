@@ -29,15 +29,30 @@ let send fd xs =
     if off < String.length s then loop (off + write_piece fd s off (String.length s - off))
   in loop 0
 
+(* Both configured post-HTTP services use a local byte echo. Neither
+   service opens an outbound connection or invokes the HTTP parser. *)
+let rec handoff fd rest =
+  send fd rest;
+  match read_piece fd with
+  | EOpen, y -> handoff fd y
+  | _ -> ()
+
+let timestamp () =
+  let t = gmtime (time ()) in
+  Some { c_year = Z.of_int (t.tm_year + 1900); c_month = Z.of_int (t.tm_mon + 1);
+         c_day = Z.of_int t.tm_mday; c_hour = Z.of_int t.tm_hour;
+         c_min = Z.of_int t.tm_min; c_sec = Z.of_int t.tm_sec }
+
 let serve fd =
   let rec loop e x pending delivered =
-    match drive e x pending with
+    match run_server (timestamp ()) e x pending with
     | Disconnect -> ()
     | Push (wire,n) ->
         send fd wire;
         (match n with
          | Again (rest,p) -> loop e rest p (if p = None then 0 else delivered)
-         | Last | Handoff _ -> ())
+         | Last -> ()
+         | Handoff rest -> send fd (opening e x); handoff fd rest)
     | Pull ->
         if e <> EOpen then failwith "wait after end";
         let delivered = match partial_q x with
@@ -62,17 +77,18 @@ let listen_local port = with_socket (fun sock ->
 
 let run host port method_ target body chunk expect up count sequential =
   let authority = host ^ ":" ^ string_of_int port in
-  let u,header = match build (octets method_) (octets target) (octets authority)
+  let u,header = match build_safe (octets method_) (octets target) (octets authority)
                           (octets body) chunk expect up with
     | Some pair -> pair | None -> failwith "unsupported request"
   in
+  let sequential = sequential || not (can_pipeline (octets method_)) in
   if count < 1 || (count > 1 && (expect || up || method_ = "CONNECT")) then
     failwith "use one request for Expect or switching";
   with_socket (fun fd ->
     let address = (gethostbyname host).h_addr_list.(0) in
     connect fd (ADDR_INET (address,port));
     let k = ref cfresh in
-    let event ev = k := client !k ev in
+    let event ev = k := paced_client !k ev in
     let flush n =
       let data = string !k.c_left in
       let rec loop off =
@@ -88,20 +104,21 @@ let run host port method_ target body chunk expect up count sequential =
       delivered := !delivered + String.length tail
     in
     let rec receive waiting =
-      let before = !k.c_got in
-      event Poll;
-      let waiting = if before = !k.c_got then waiting else (
-        let i,r = List.hd (List.rev !k.c_got) in
+      let next, fresh = guarded_poll !k in
+      k := next;
+      let waiting = match fresh with
+      | None -> waiting
+      | Some (i,r) ->
         Printf.eprintf "owner=%s status=%s trailers=%d\n%!" (Z.to_string i)
           (Z.to_string r.rsp_status) (List.length r.rsp_trailers);
         stream r.rsp_body; delivered := 0;
-        if waiting && Z.equal r.rsp_status (Z.of_int 100) then (
+        if waiting && !k.c_mode = MSend && Z.equal r.rsp_status (Z.of_int 100) then (
           flush (List.length !k.c_left); false)
-        else waiting)
+        else waiting
       in
       if !k.c_wait <> [] then (
         if !k.c_mode = MClosed || !k.c_mode = MSwitched then failwith "response incomplete or refused";
-        if before = !k.c_got then (
+        if fresh = None then (
           let q = List.hd !k.c_wait in
           Option.iter stream (partial_r q.req_method !k.c_in);
           if waiting && select [fd] [] [] 1. = ([],[],[]) then (

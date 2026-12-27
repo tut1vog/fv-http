@@ -1,5 +1,5 @@
 From Stdlib Require Import List Bool Arith Lia Strings.String.
-From FvHttp Require Export RefCore HFServerConn.
+From FvHttp Require Export RefCore HFServerConn RefPolicy.
 From FvHttp Require Import HFReceive HFProcessing.
 Import ListNotations.
 Local Abbreviation B := list_byte_of_string.
@@ -15,6 +15,7 @@ Definition can_upgrade q :=
   mem s_upgrade (conn_options (req_fields q)) &&
   mem (B "ref") (protos (req_fields q)) && offers_upgrade q.
 Definition echo_body q :=
+  if bytes_eqb (req_method q) Conditional.s_GET then B "REF" else
   match req_body q with [] => B "REF" | b => b end.
 Definition chunk_fields cl :=
   (s_transfer_encoding,s_chunked) :: (B "trailer",B "x-ref") :: close_fields cl.
@@ -23,15 +24,27 @@ Definition chunk_message cl b := mkResponse (1,1) 200 [] (chunk_fields cl) b tra
 Definition chunk_text cl b := oser hex s_HTTP11 200 [] (chunk_fields cl) (OChunk [b] trailers) b.
 Definition keep cl := if cl : bool then CClose else CKeep.
 Definition plain cl b := (echo cl b, rser (echo cl b), keep cl).
+Definition problem_fields p :=
+  match p with
+  | NotModified => []
+  | Disallowed => [(s_allow,B "GET,HEAD,POST"); (s_Content_Length,dec 3)]
+  | Unsupported => [(B "accept-encoding", B "identity"); (s_Content_Length,dec 3)]
+  | _ => [(s_Content_Length,dec 3)] end.
+Definition problem_reply m cl p :=
+  mkResponse (1,1) (code p) [] (problem_fields p ++ close_fields cl)
+    (if no_body m (code p) then [] else st_bytes (code p)) [].
 Definition reply q cl :=
+  match policy q with
+  | Some p => let r := problem_reply (req_method q) cl p in (r,rser r,keep cl)
+  | None =>
   let m := req_method q in
   if bytes_eqb m s_CONNECT then (empty_ok false, rser (empty_ok false), CTunnel)
   else if can_upgrade q then (upgrade,rser upgrade,CTunnel)
   else if bytes_eqb m s_HEAD then (empty_ok cl,rser (empty_ok cl),keep cl)
   else let b := echo_body q in
-    if bytes_eqb (req_target q) (B "/chunk") then
+    if bytes_eqb (req_target q) (B "/chunk") && (1 <=? snd (req_version q)) then
       (chunk_message cl b,chunk_text cl b,keep cl)
-    else plain cl b.
+    else plain cl b end.
 
 Lemma echo_ok m cl b : bytes_eqb m s_CONNECT = false -> bytes_eqb m s_HEAD = false ->
   rser_ok m (echo cl b) = true.
@@ -93,9 +106,36 @@ Proof.
   all: destruct cl; [left; reflexivity|right; split; reflexivity].
 Qed.
 
+Lemma allowed_line : field_ok (s_allow,B "GET,HEAD,POST") = true.
+Proof.
+  unfold field_ok. cbn [fst snd].
+  destruct (HFMethod.visible_value (B "GET,HEAD,POST")
+    ltac:(repeat constructor)) as [A E].
+  rewrite A,E. reflexivity.
+Qed.
+Lemma problem_lines p cl : forallb field_ok (problem_fields p ++ close_fields cl) = true.
+Proof.
+  destruct p,cl; cbn [problem_fields close_fields app forallb]; rewrite ?allowed_line; reflexivity.
+Qed.
+Lemma problem_ok m cl p : rser_ok m (problem_reply m cl p) = true.
+Proof.
+  unfold problem_reply,rser_ok,rframe_ok,bodiless,no_cl,tunnel,no_body.
+  cbn [rsp_fields]. rewrite problem_lines.
+  destruct (bytes_eqb m s_CONNECT), (bytes_eqb m s_HEAD), p, cl; vm_compute; reflexivity.
+Qed.
+Lemma problem_good q cl p :
+  let r := problem_reply (req_method q) cl p in good q cl r (rser r) (keep cl).
+Proof.
+  intros r. split; [|left; destruct cl,p; split; reflexivity].
+  apply W_final; [|destruct p; reflexivity|destruct p; discriminate].
+  pose proof (octets_of _ _ (problem_ok (req_method q) cl p)) as U.
+  unfold tunnel in U. destruct (bytes_eqb _ s_CONNECT),p,cl; exact U.
+Qed.
+
 Theorem reply_good q cl r w k : reply q cl = (r,w,k) -> good q cl r w k.
 Proof.
-  unfold reply. destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C.
+  unfold reply. destruct (policy q) as [f|]; [intros [= <- <- <-]; apply problem_good|].
+  destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C.
   - intros [= <- <- <-]. split.
     + apply W_final; [|reflexivity|discriminate].
       assert (O : rser_ok (req_method q) (empty_ok false) = true).
@@ -109,7 +149,7 @@ Proof.
       assert (O : rser_ok (req_method q) (empty_ok cl) = true).
       { unfold rser_ok, rframe_ok, bodiless, no_cl, no_body, tunnel. rewrite C,H. destruct cl; reflexivity. }
       pose proof (octets_of _ _ O) as A. unfold tunnel in A. rewrite C in A. destruct cl; exact A.
-    + destruct (bytes_eqb (req_target q) _) ; [|intros [= <- <- <-]; now apply plain_good].
+    + destruct (bytes_eqb (req_target q) _ && _) ; [|intros [= <- <- <-]; now apply plain_good].
       intros [= <- <- <-]. split; [|left; destruct cl; split; reflexivity].
       apply W_final; [now apply chunk_wire|reflexivity|discriminate].
 Qed.
@@ -122,7 +162,7 @@ Definition dispatch q z cl :=
   let '(r,w,k) := reply q cl in Send (Some q) r w (follow cl z k).
 Definition server e x :=
   match server_says lenient_req e x with
-  | SRead q z cl => dispatch q z cl
+  | SRead q z cl => dispatch q z (connection_close q cl)
   | SRefuse (Some st) => Send None (bare_answer st) (rser (bare_answer st)) Stop
   | SWait => ReadMore
   | _ => Finish
@@ -135,11 +175,19 @@ Definition permitted_step e x d :=
       (forall q z, got = Some q -> n = Switched z -> SwitchOk q [r])
   end.
 
+Lemma safer_read e x q z cl : ServerSays no_limits Should e x (SRead q z cl) ->
+  ServerSays no_limits Should e x (SRead q z (connection_close q cl)).
+Proof.
+  intros H. unfold connection_close. destruct (connect_payload q); [|exact H].
+  assert (R : Req lenient_req x q z cl) by (inversion H; assumption).
+  apply SS_read. inversion R; subst. eapply R_intro; try eassumption; try reflexivity. cbn. discriminate.
+Qed.
 Theorem server_sound e x : permitted_step e x (server e x).
 Proof.
   pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
   unfold server. destruct (server_says _ _ _) as [q z cl|a| |] eqn:E; try exact H.
-  - unfold dispatch. destruct (reply q cl) as [[r w] k] eqn:A.
+  - apply safer_read in H. clear E. remember (connection_close q cl) as c. clear Heqc cl. rename c into cl.
+    unfold dispatch. destruct (reply q cl) as [[r w] k] eqn:A.
     destruct (reply_good _ _ _ _ _ A) as [W G]. split.
     + eapply SA_serve; [exact H|exact W|reflexivity|].
       intros _ D. destruct G as [[-> L]|[-> _]]; destruct cl; exact L || discriminate.
@@ -154,7 +202,7 @@ Theorem server_progress e x q z c : Req lenient_req x q z c ->
     w <> [] /\ good q' cl r w k.
 Proof.
   intros H. destruct (spec_complete _ _ _ _ _ H) as (a & b & E & R).
-  unfold server,server_says. rewrite E. unfold dispatch.
+  unfold server,server_says. rewrite E. unfold dispatch. clear E. remember (connection_close a b) as c1. clear Heqc1 b. rename c1 into b.
   destruct (reply a b) as [[r w] k] eqn:A.
   exists a,b,r,w,k. split; [exact R|]. split; [reflexivity|].
   pose proof (reply_good _ _ _ _ _ A) as G. split; [|exact G].
@@ -181,10 +229,10 @@ Proof.
   split; [exists z; repeat split; assumption|apply Nat.leb_le; exact V].
 Qed.
 Definition interim100 := mkResponse (1,1) 100 [] [] [] [].
-Definition early413 := mkResponse (1,1) 413 [] [(s_Content_Length,dec 0);(s_connection,s_close)] [] [].
+Definition early413 := mkResponse (1,1) 413 [] [(s_Content_Length,dec 17);(s_connection,s_close)] (B "Content too large") [].
 Definition early_reply x :=
   match preview x with
-  | Some q => if bytes_eqb (req_target q) (B "/early") then Some (early413,true)
+  | Some q => if bytes_eqb (req_target q) (B "/early") && bytes_eqb (req_method q) (B "POST") then Some (early413,true)
               else if expects_continue q then Some (interim100,false) else None
   | None => None
   end.
@@ -196,13 +244,12 @@ Lemma early_sound x r cl : early_reply x = Some (r,cl) ->
 Proof.
   unfold early_reply. destruct (preview x) as [q|] eqn:A; try discriminate.
   destruct (preview_sound _ _ A) as [H V].
-  destruct (bytes_eqb _ _); [|destruct (expects_continue q) eqn:E; [|discriminate]];
+  destruct (_ && _) eqn:K; [|destruct (expects_continue q) eqn:E; [|discriminate]];
     intros [= <- <-]; exists q.
   all: split; [exact H|split; [exact V|]].
   - split; [|split; [reflexivity|discriminate]].
     assert (O : rser_ok (req_method q) early413 = true).
-    { unfold rser_ok,rframe_ok,bodiless,no_cl,tunnel,no_body.
-      destruct (bytes_eqb _ s_CONNECT), (bytes_eqb _ s_HEAD); reflexivity. }
+    { apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K. rewrite K. reflexivity. }
     pose proof (octets_of _ _ O) as U. unfold tunnel in U. destruct (bytes_eqb _ s_CONNECT); exact U.
   - split; [|split; [reflexivity|auto]].
     assert (O : rser_ok (req_method q) interim100 = true).
@@ -210,3 +257,14 @@ Proof.
       destruct (bytes_eqb _ s_CONNECT), (bytes_eqb _ s_HEAD); reflexivity. }
     pose proof (octets_of _ _ O) as U. unfold tunnel in U. destruct (bytes_eqb _ s_CONNECT); exact U.
 Qed.
+
+(** The first record of the local ref protocol fulfils the initiating
+    request. CONNECT has no such record before the tunnel bytes. *)
+Definition initial_record q :=
+  if bytes_eqb (req_method q) s_CONNECT || bytes_eqb (req_method q) s_HEAD
+  then [] else echo_body q.
+Definition opening e x :=
+  match server e x with
+  | Send (Some q) _ _ (Switched _) => initial_record q
+  | _ => []
+  end.

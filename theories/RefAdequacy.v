@@ -35,7 +35,17 @@ Qed.
 Definition fixed m t h b := mkRequest m t (1,1) [(s_host,h);(s_content_length,dec (length b))] b [].
 Definition domain m t h b :=
   ser_ok (fixed m t h b) = true /\ bytes_eqb m s_CONNECT = false /\
-  bytes_eqb m s_HEAD = false /\ bytes_eqb t (String.list_byte_of_string "/chunk") = false.
+  bytes_eqb m s_HEAD = false /\ bytes_eqb t (String.list_byte_of_string "/chunk") = false /\
+  permitted_target (fixed m t h b) /\ supported m = true.
+
+Lemma ordinary_policy m t h b : domain m t h b -> policy (fixed m t h b) = None.
+Proof.
+  intros (_ & C & _ & _ & U & M).
+  destruct (target_served _ U) as (u & i & E). unfold policy,connect_payload. rewrite E.
+  cbn [fixed req_method]. rewrite M,C.
+  unfold evaluate, HFConditional.hf_eval, Conditional.eval_pre, Conditional.step34, Conditional.step5.
+  cbn [fixed req_method]. destruct (HFConditional.admitb _ _), (bytes_eqb m Conditional.s_GET); reflexivity.
+Qed.
 
 Lemma checked_fixed m t h b : ser_ok (fixed m t h b) = true ->
   check_q (ser (fixed m t h b)) = Some (fixed m t h b).
@@ -64,9 +74,9 @@ Theorem pipeline_progress m t h b z e : domain m t h b ->
   drive e (ser (fixed m t h b) ++ z) None =
     Push (rser (echo false (echo_body (fixed m t h b)))) (Again z None).
 Proof.
-  intros (O & C & H & T).
+  intros D. pose proof (ordinary_policy _ _ _ _ D) as A. destruct D as (O & C & H & T & _).
   unfold drive,server,server_says. rewrite (persistent_read _ _ O C eq_refl).
-  unfold dispatch,reply. cbn [fixed req_method req_target]. rewrite C,H,T.
+  unfold dispatch,reply,connection_close,connect_payload. rewrite A. cbn [fixed req_method req_target]. rewrite C,H,T.
   reflexivity.
 Qed.
 
@@ -110,7 +120,10 @@ From FvHttp Require Import HFReceive HFProcessing.
 Local Abbreviation B := list_byte_of_string.
 Theorem arbitrary_body b : domain (B "POST") (B "/") (B "a") b.
 Proof.
-  unfold domain. split; [|repeat split; reflexivity].
+  unfold domain. split.
+  2: { do 3 (split; [reflexivity|]). split; [|reflexivity].
+       unfold permitted_target. eexists; eexists. split; [reflexivity|].
+       split; [apply HFResource.http_uri_ok_iff; reflexivity|]. split; reflexivity. }
   unfold ser_ok,fixed. cbn [req_method req_target req_version req_fields req_body req_trailers].
   rewrite dec_cl_ok by reflexivity.
   assert (F : field_ok (s_content_length,dec (length b)) = true).
@@ -186,7 +199,6 @@ Theorem no_wait_after_end e x p : drive e x p = Pull -> e = EOpen.
 Proof.
   unfold drive, server. pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
   destruct (server_says _ _ _) as [q z c|[s|]| |]; try discriminate.
-  - unfold dispatch. destruct (reply q c) as [[r w] k]. destruct k,c,p; discriminate.
-  - destruct p; discriminate.
+  - unfold dispatch. remember (connection_close q c) as cl. destruct (reply q cl) as [[r w] k]. destruct k,cl,p; discriminate.
   - inversion H; auto.
 Qed.

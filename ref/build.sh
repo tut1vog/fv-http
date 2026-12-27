@@ -26,10 +26,20 @@ PY
     cd "$dir"
     ;;
 esac
-dune build --root . ref/main.exe theories/RefLife.vo theories/RefClient.vo theories/RefStream.vo theories/RefAdequacy.vo
+# Include proof-only modules even when extraction does not import them.
+set_targets() {
+    modules=""
+    for file in "$root"/theories/Ref[A-Z]*.v; do
+        name=${file##*/}
+        modules="$modules FvHttp.${name%.v}"
+        set -- "$@" "theories/${name%.v}.vo"
+    done
+    dune build --root . ref/main.exe "$@"
+}
+set_targets
 install -m 755 _build/default/ref/main.exe "$root/_build/ref-http"
 if [ "${1:-}" = "--check" ]; then
     cd _build/default
-    rocq check -silent -Q theories FvHttp FvHttp.RefAdequacy FvHttp.RefStream
-    printf '%s\n' 'Rocq checked RefAdequacy, RefStream and their dependencies.'
+    rocq check -silent -Q theories FvHttp $modules
+    printf '%s\n' "Rocq checked$modules and their dependencies."
 fi

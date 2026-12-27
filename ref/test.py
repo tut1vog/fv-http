@@ -47,7 +47,8 @@ def self_test(port):
     assert out == b"REF" * 3 and b"owner=2 status=200" in log, (out, log)
     assert client(port, "GET / --count=3 --sequential")[0] == b"REF" * 3
     assert client(port, "HEAD /")[0] == b""
-    assert b"status=413" in client(port, "POST /early --expect --stdin", data)[1]
+    out, log = client(port, "POST /early --expect --stdin", data)
+    assert b"status=413" in log and out == b"Content too large"
     for args in ["CONNECT a:80", "GET / --upgrade"]:
         assert b"switched" in client(port, args)[1]
     for data in [b"GET / HTTP/1.1\r\n\r\n",
@@ -61,13 +62,78 @@ def self_test(port):
         assert f.readline() == b"\r\n"
         s.sendall(b"bad-size!\r\n")
         s.shutdown(socket.SHUT_WR)
-        assert f.read() == b""  # After W_early, HF allows dropping the body.
+        final = f.read()
+        assert final.startswith(b"HTTP/1.1 400 ") and b"connection:close" in final.lower(), final
     head = b"POST / HTTP/1.1\r\nHost:a\r\nTransfer-Encoding:chunked\r\n\r\n"
     msg = head + b"2\r\n12\r\n1\r\n3\r\n0\r\nx-ref:ok\r\n\r\n"
     last = b"GET / HTTP/1.1\r\nHost:a\r\nConnection:close\r\n\r\n"
     wire = exchange(port, [bytes([c]) for c in msg] + [last + last])
     assert wire.count(b"HTTP/1.1 200 ") == 2 and b"123HTTP" in wire, wire
     print("PASS REF client/server, binary, chunked, trailers, interim, early, pipeline, close, switch, errors")
+
+
+def policy_test(port):
+    def check(request, status):
+        wire = exchange(port, [request])
+        assert wire.startswith(b"HTTP/1.1 %d " % status), (request, wire)
+        if 200 <= status < 500:
+            assert wire.lower().count(b"\r\ndate:") == 1 and b" GMT\r\n" in wire, wire
+        return wire
+
+    check(b"GET https://a/ HTTP/1.1\r\nHost:a\r\n\r\n", 421)
+    check(b"GET / HTTP/1.1\r\nHost:a\r\nIf-None-Match:*\r\n\r\n", 304)
+    check(b"POST / HTTP/1.1\r\nHost:a\r\nIf-None-Match:*\r\n\r\n", 412)
+    check(b"POST / HTTP/1.1\r\nHost:a\r\nTransfer-Encoding:gzip,chunked\r\n\r\n0\r\n\r\n", 501)
+    check(b"POST / HTTP/1.1\r\nHost:a\r\nContent-Encoding:gzip\r\n\r\n", 415)
+    check(b"POST / HTTP/1.1\r\nHost:a\r\nExpect:other\r\n\r\n", 417)
+    wire = check(b"GET /chunk HTTP/1.0\r\nHost:a\r\n\r\n", 200)
+    assert b"transfer-encoding" not in wire.lower()
+    assert b"allow:" in check(b"TRACE / HTTP/1.1\r\nHost:a\r\n\r\n", 405).lower()
+    check(b"CONNECT b:80 HTTP/1.1\r\nHost:b:80\r\n\r\n", 403)
+    for framing in [b"Content-Length:3", b"Transfer-Encoding:chunked"]:
+        wire = check(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\n" + framing + b"\r\n\r\nabc", 400)
+        assert b"connection:close" in wire.lower() and not wire.endswith(b"abc")
+    for encoding in [b"", b"IDENTITY"]:
+        check(b"POST / HTTP/1.1\r\nHost:a\r\nContent-Encoding:" + encoding + b"\r\n\r\n", 200)
+    assert check(b"GET / HTTP/1.1\r\nHost:a\r\nContent-Length:1\r\n\r\nx", 200).endswith(b"REF")
+    tail = b"not-http\x00\xff"
+    for request, status in [(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\n\r\n", 200),
+                            (b"GET / HTTP/1.1\r\nHost:a\r\nConnection:upgrade\r\nUpgrade:ref\r\n\r\n", 101)]:
+        assert check(request + tail, status).split(b"\r\n\r\n", 1)[1] == (b"REF" if status == 101 else b"") + tail
+    for args in ["GET / --stdin", "TRACE / --stdin", "CONNECT a:80 --stdin",
+                 "GET http://other/", f"GET http://127.0.0.1:{port}/", f"GET https://127.0.0.1:{port}/", "GET / --expect"]:
+        assert b"unsupported request" in client(port, args, b"x", ok=False)[1]
+    assert client(port, "POST / --stdin --count=2", b"ok")[0] == b"okok"
+    print("PASS routing, preconditions, framing, timestamp, switching, outbound policy")
+
+
+def reuse_after_head():
+    # No second request is allowed after an ambiguous first response.
+    with socket.socket() as listener:
+        listener.bind((HOST, 0))
+        listener.listen()
+        listener.settimeout(5)
+        port = str(listener.getsockname()[1])
+        for header in [
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding:chunked\r\nContent-Length:9",
+            b"HTTP/1.0 200 OK\r\nTransfer-Encoding:chunked\r\nConnection:keep-alive",
+        ]:
+            with subprocess.Popen([EXE, "client", HOST, port, "HEAD", "/", "--sequential", "--count=2"],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+                sock, _ = listener.accept()
+                with sock:
+                    sock.settimeout(5)
+                    received = b""
+                    while b"\r\n\r\n" not in received:
+                        part = sock.recv(4096)
+                        assert part
+                        received += part
+                    assert received.count(b"HEAD / ") == 1
+                    sock.sendall(header + b"\r\n\r\n")
+                    assert sock.recv(4096) == b""
+                out, log = p.communicate(timeout=5)
+                assert p.returncode != 0 and not out and b"owner=0 status=200" in log, log
+    print("PASS guarded HEAD response, no reuse")
 
 
 def staged_response():
@@ -107,5 +173,7 @@ def staged_response():
 
 if __name__ == "__main__":
     staged_response()
+    reuse_after_head()
     with running(EXE, "server", "0") as port:
         self_test(port)
+        policy_test(port)

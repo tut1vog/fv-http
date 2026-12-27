@@ -14,13 +14,26 @@
 
 原始 TCP 测试另覆盖 103 与最终响应的同一归属、FIN 定界、截断、请求错误、关闭后的尾部不再消费、100 后正文错误。流式测试在 stdout 给出前三字节前暂不发送其余字节。互操作成功不证明 HF 忠实于 RFC。
 
-## 交给独立审查者
+## 独立审查与修复
 
-原始 RFC 对照尚未执行。独立审查者可查原文，需记录具体条款、适用角色、规范强度、HF 定义、最小字节见证、分类理由和整改后的回归结果。候选分类为 Missing Semantics、Underspecification、Overspecification、Inconsistency、Non-constructiveness、Implementation Freedom、Reference Defect。先确认原文是否有意允许选择，再判定自由度。原作者的测试和推断不能替代独立签核。
+两名分离上下文的审查代理在实现之后对照原始 RFC，并分别记录了[接收侧](AUDIT-READ.md)和[发送侧](AUDIT-SEND.md)的初审、分类及复验。实现者据 HF 定义处理反馈，原始审查文档独立保存。这里的独立性是任务与上下文隔离，未取得外部人员签字。先前的失败记录用于追溯，以各报告后续复验为准。
 
-| 编号 | 事实与复现 | 待裁决 |
-| --- | --- | --- |
-| REF-HF-01 | [HFSeq.Reads1](../theories/HFSeq.v) 的 R1_refuse 从 Reading 出发。W_early 发出 100 后处于 Bodying，R1_rest 需要完整 Req，R1_drop 允许停止。见 test.py 中 bad-size! 场景。 | 对照原文检查在 100 后遇到错误分块时可否仅关闭、是否还应允许或要求错误响应。当前中止连接。潜在 Missing Semantics 或 Overspecification，尚未定性。 |
-| REF-HF-02 | R1_head 与 R1_rest 共享同一个含正文的 request。见 RefLife.earlier_head、tracks、push_sound。 | 可用存在性见证完成有限运行模拟。检查是否需要面向在线实现的只含头部状态。此现象不足以认定 Non-constructiveness。 |
+- 原怀疑 100 之后无法回应正文错误。HF 已有 W_early，现由 `after_continue` 给出构造。Bodying 使用最终正文的存在性见证，由 `earlier_head` 与 `push_with` 支持，无需实现预知未来。
+- 接收侧 READ-04、05 涉及 HFClientRead.MayKeep、Spec.ReqBody 与 HFServerRead.Passed。独立审查者新增 [HFEndpointRead](../theories/HFEndpointRead.v) 作为保守扩展。SinglePoll 禁止疑似异常响应后继续复用，EndpointServe 约束 CONNECT 风险输入。`connect_boundary` 证明放行时与普通分帧的边界一致。原通用关系仍然较宽，使用这些关系的其他程序不能自动获得此保证。
+- 发送侧修正了 GET 表示与 101 后履约、405 的 Allow、直连目标、415 的编码判据和提前拒收说明。测试和证明包含独立复验的反例。显式分块请求在预知长度时保留 Must 级别，选择依据和局限见 README。
 
-需逐项复核 HFServerRead、HFClientRead、HFOctets、HFIncr、HFGiven、HFSeq、HFClientConn、HFServerConn、HFDuplex 的规则，以及示例应用的 Host 和目标校验、方法与状态选择、日期、编码、trailer 许可、Expect、切换条件、错误和连接关闭策略。尤其核查实际实现是否在更高层的 HF 发送义务下成立。未完成独立复核、缺陷回灌及重新验证之前，保留开放状态。后续代理和多协议阶段尚未启动。
+## 验收口径
+
+首个里程碑仅包括明文 HTTP/1.1 的双端研究实现。判据与证明入口见 [README](README.md)。核查对象为提取核心的有限运行、支持域进展和具体验收场景。独立审查未发现该限定域内剩余的关键阻断项。没有验证多条响应被运行时合并或跳过、系统调用的精化、完整 EPath 时序、未支持编码的解码、代理或其他版本。若扩大协议域、改变提取映射或允许绕过 guarded_poll 和 connection_close，须重新验收。
+
+## 复查索引
+
+| 标准 | 证据 |
+| --- | --- |
+| S1 | 以 HF 既有定义、可计算函数和证明为实现依据。原始条文的比对记录由独立代理撰写。 |
+| S2 | `ref/build.sh` 提取 OCaml 程序，`ref/main.ml` 驱动真实 TCP。 |
+| S3 | `reference_sound`、`online_sound`、`server_execution`、`rendered_checked`、`poll_checked`。消息和执行对应关系及可信边界见 README。 |
+| S4 | `post_round`、`post_joint`、`chunk_round`、`paced_pipeline`、`safe_expect_transfer`、`safe_early_transfer`、`safe_switch`。 |
+| S5 | 双端构造与解析、字段和定界、分块与 trailer、复用和归属、1xx 和提前响应、错误关闭、切换与前缀交付。各项的证明入口见 README，真实字节场景见 `test.py`。 |
+| S6 | 上表五组回环实验，外部参与者不在构建依赖中。 |
+| S7 | 两份独立审查记录、HFEndpointRead、RefEndpoint 和反例回归。 |

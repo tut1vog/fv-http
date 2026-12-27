@@ -1,24 +1,25 @@
 (** REF-IV. A compact server cursor. The unbounded transcript is ghost
     state, carried only by the simulation proof. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Export RefServer.
+From FvHttp Require Export RefRender.
 Import ListNotations.
 
 Definition origin := mkScfg false true no_limits Should (fun _ => False).
 Inductive cont := Again (x : bytes) (p : option request) | Last | Handoff (z : bytes).
 Inductive action := Pull | Push (w : bytes) (n : cont) | Disconnect.
-Definition on_wait x (p : option request) :=
+Definition wait_with f x (p : option request) :=
   match p with
   | Some _ => Pull
   | None =>
     match preview x, early_reply x with
-    | Some q, Some (r,true) => Push (rser r) Last
+    | Some q, Some (r,true) => Push (wire f r (rser r)) Last
     | Some q, Some (r,false) =>
         if bytes_eqb (req_method q) s_CONNECT then Pull
-        else Push (rser r) (Again x (Some q))
+        else Push (wire f r (rser r)) (Again x (Some q))
     | _, _ => Pull
     end
   end.
+Definition on_wait := Eval cbv beta delta [wait_with] in wait_with original.
 Definition route p w n :=
   match n with
   | Next z => Push w (Again z None)
@@ -26,13 +27,30 @@ Definition route p w n :=
   | Switched z => match p : option request with None => Push w (Handoff z) | _ => Disconnect end
   | _ => Disconnect
   end.
+Definition drive_with f e x p :=
+  match server e x with
+  | Finish => Disconnect
+  | ReadMore => wait_with f x p
+  | Send None r w _ => Push (wire f r w) Last
+  | Send (Some _) r w n => route p (wire f r w) n
+  end.
+
 Definition drive e x p :=
   match server e x with
   | Finish => Disconnect
   | ReadMore => on_wait x p
-  | Send None _ w _ => match p with None => Push w Last | _ => Disconnect end
+  | Send None _ w _ => Push w Last
   | Send (Some _) _ w n => route p w n
   end.
+Lemma unadorned e x p : drive e x p = drive_with original e x p.
+Proof. reflexivity. Qed.
+Lemma pull_independent f e x p : drive_with f e x p = Pull <-> drive e x p = Pull.
+Proof.
+  unfold drive_with,drive. destruct (server e x) as [| |[q|] r w n]; try (split; discriminate); try tauto.
+  - unfold on_wait,wait_with. destruct p, (preview x), (early_reply x) as [[rr cl]|];
+      try destruct cl; try destruct (bytes_eqb _ _); intuition discriminate.
+  - destruct n,p; intuition discriminate.
+Qed.
 
 Definition mode p := match p with Some q => Bodying q | None => Reading end.
 Definition pre (p : option request) :=
@@ -46,7 +64,7 @@ Definition represents e n s :=
   | Handoff z => s_write s = WSwitched /\ s_in s = z
   end.
 Definition queued s e w n :=
-  exists t, SRun origin s t /\ s_left t = w /\ s_all t = s_all s /\ s_out t = s_out s /\
+  exists t, SRun origin s t /\ s_left t = w /\ s_end t = s_end s /\ s_all t = s_all s /\ s_out t = s_out s /\
     (s_write t = WOpen \/ s_write t = WLast \/ s_write t = WSwitched) /\
     represents e n (mkSconn (s_all t) (s_in t) (s_end t) (s_log t) (s_mode t)
       (s_due t) (s_done t) (s_said t) (s_out t ++ w) [] (s_write t) (s_pre t)).
@@ -55,7 +73,7 @@ Lemma write_prefix s e w n : queued s e w n ->
   forall v u, w = v ++ u -> exists t, SRun origin s t /\
     s_all t = s_all s /\ s_out t = s_out s ++ v /\ s_left t = u /\ (u = [] -> represents e n t).
 Proof.
-  intros (t & R & L & All & O & W & N) v u E. rewrite E in L,N.
+  intros (t & R & L & _ & All & O & W & N) v u E. rewrite E in L,N.
   eexists. split; [eapply SR_step; [exact R|exact (W_write _ _ _ _ L W)]|].
   split; [exact All|]. cbn [s_out s_left]. split; [now rewrite O|]. split; [reflexivity|].
   intros ->. rewrite app_nil_r in N. exact N.
@@ -113,7 +131,7 @@ Proof.
     ltac:(destruct cl; congruence || discriminate) (fun D _ => D) T
     ltac:(discriminate) ltac:(destruct p; discriminate)) as A.
   eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact (take_step _ _ _ _ _ _ _ _ _ _ P R)]|exact A]|].
-  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [destruct cl; cbn; auto|].
+  do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [destruct cl; cbn; auto|].
   destruct cl; [reflexivity|].
   exists a,(l ++ [Took q]),(g ++ [map fst (pre p) ++ [r]]),(o ++ w).
   unfold cursor at 1. rewrite length_app. cbn [length]. rewrite Nat.add_1_r. reflexivity.
@@ -133,8 +151,8 @@ Proof.
   repeat split; auto.
 Qed.
 
-Lemma refusal a x e l g o st : server_says lenient_req e x = SRefuse (Some st) ->
-  queued (cursor a x e l g o None) e (rser (bare_answer st)) Last.
+Lemma refusal f a x e l g o st : server_says lenient_req e x = SRefuse (Some st) ->
+  queued (cursor a x e l g o None) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
 Proof.
   intros E. pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
   rewrite E in H. destruct (says_status _ _ _ _ E) as (j & J & I). injection J as <-.
@@ -147,9 +165,10 @@ Proof.
     - apply R1_refuse; [exists x,[],e; rewrite app_nil_r; auto|left; auto].
     - apply E_stops. split; [exact H|]. split; [exact M|]. split; [|exact B].
       intros D. destruct I as [I|[I|[I|[]]]]; subst st; discriminate. }
-  pose proof (W_answer origin t (Refused st m) [bare_answer st] (rser (bare_answer st)) CClose true
-    eq_refl eq_refl (idx l _) (ex_intro _ _ (ex_intro _ false (conj eq_refl (conj eq_refl (bare_wrote m false st I)))))
-    ltac:(discriminate) ltac:(auto) ltac:(auto) ltac:(intros _ _; reflexivity)
+  pose proof (rendered_wrote f _ _ _ _ _ (bare_wrote m false st I)) as WR.
+  pose proof (W_answer origin t (Refused st m) [message f (bare_answer st)] (wire f (bare_answer st) (rser (bare_answer st))) CClose true
+    eq_refl eq_refl (idx l _) (ex_intro _ _ (ex_intro _ false (conj eq_refl (conj (same_status f (bare_answer st)) WR))))
+    ltac:(discriminate) ltac:(auto) ltac:(auto) ltac:(intros _ _; cbn [s_pre map app last t]; rewrite same_close; reflexivity)
     ltac:(discriminate) ltac:(discriminate)) as A.
   eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
   repeat split; auto.
@@ -168,46 +187,125 @@ Proof.
   apply app_inv_tail in A. subst v. split; [exists z; auto|congruence].
 Qed.
 
-Lemma send_early a x e l g o q r cl :
+Lemma send_early f a x e l g o q r cl :
   HeadOf x q -> 1 <= snd (req_version q) -> early_reply x = Some (r,cl) ->
-  queued (cursor a x e l g o None) e (rser r) (if cl then Last else Again x (Some q)).
+  queued (cursor a x e l g o None) e (wire f r (rser r)) (if cl then Last else Again x (Some q)).
 Proof.
   intros H V E.
   set (t := mkSconn a x e l (Bodying q) false (length l) g o [] WOpen []).
   assert (T : SStep origin (cursor a x e l g o None) t).
   { exact (W_pass origin (cursor a x e l g o None) (Bodying q) x eq_refl (R1_head _ _ _ _ _ H)). }
-  unfold early_reply in E. destruct (preview x) as [h|]; try discriminate.
-  destruct (bytes_eqb _ _); [|destruct (expects_continue h); [|discriminate]].
+  unfold early_reply in E. destruct (preview x) as [h|] eqn:Pr; try discriminate.
+  destruct (_ && _) eqn:K; [|destruct (expects_continue h); [|discriminate]].
   - injection E as <- <-.
     assert (O : rser_ok (req_method q) early413 = true).
-    { unfold rser_ok,rframe_ok,bodiless,no_cl,tunnel,no_body.
-      destruct (bytes_eqb _ s_CONNECT), (bytes_eqb _ s_HEAD); reflexivity. }
+    { destruct (preview_sound _ _ Pr) as [(z & G & _) _].
+      destruct H as (z' & R & _). destruct (head_one _ _ _ _ _ _ _ _ G R) as (M & _).
+      apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K.
+      assert (req_method q = req_method h) by congruence. rewrite H,K. reflexivity. }
     assert (F : RspOctets rstrict (req_method q) (rser early413) early413 CClose).
     { pose proof (octets_of _ _ O) as U. unfold tunnel in U. destruct (bytes_eqb _ s_CONNECT); exact U. }
-    pose proof (W_early origin t q _ _ _ true eq_refl eq_refl eq_refl eq_refl eq_refl F
-      ltac:(discriminate) ltac:(discriminate) ltac:(auto)
-      ltac:(intros _; split; [intros _ _; reflexivity|discriminate])) as A.
+    pose proof (W_early origin t q _ _ _ true eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ F)
+      ltac:(discriminate) ltac:(rewrite same_status; discriminate) ltac:(auto)
+      ltac:(intros _; split; [intros _ _; cbn [s_pre t map app last]; rewrite same_close; reflexivity|discriminate])) as A.
     eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
     repeat split; auto.
   - injection E as <- <-.
+    rewrite (proj2 (same_information f interim100 (rser interim100) ltac:(cbn [interim100 rsp_status]; lia))).
     pose proof (W_early origin t q _ _ _ false eq_refl eq_refl eq_refl eq_refl eq_refl (hundred _)
       ltac:(discriminate) ltac:(intros _; split; [exact V|split; reflexivity])
       ltac:(discriminate) ltac:(discriminate)) as A.
     eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
-    split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [left; reflexivity|].
+    do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [left; reflexivity|].
     exists a,l,g,(o ++ rser interim100). reflexivity.
 Qed.
 
-Definition live a e x o p := exists l g, SRun origin sfresh (cursor a x e l g o p).
-Definition tracks a e x o p :=
+(** Once 100 is on the wire a framing error can still be answered.
+    The early final closes the connection without logging a complete request. *)
+Lemma after_continue f a x e l g o h st :
+  server_says lenient_req e x = SRefuse (Some st) ->
+  queued (cursor a x e l g o (Some h)) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
+Proof.
+  intros E. destruct (says_status _ _ _ _ E) as (j & J & I). injection J as <-.
+  destruct (bare_ok (req_method h) st I) as [O N].
+  pose proof (octets_of _ _ O) as F. cbn [bare_answer rsp_status rsp_fields] in F. rewrite N in F.
+  assert (K : RspOctets rstrict (req_method h) (rser (bare_answer st)) (bare_answer st) CClose) by exact F.
+  pose proof (W_early origin (cursor a x e l g o (Some h)) h _ _ _ true
+    eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ K)
+    ltac:(discriminate) ltac:(rewrite same_status; destruct I as [<-|[<-|[<-|[]]]]; discriminate)
+    ltac:(auto) ltac:(intros _; split; [intros _ _; cbn [cursor s_pre pre map app last]; rewrite same_close; reflexivity|discriminate])) as A.
+  eexists. split; [eapply SR_step; [constructor|exact A]|]. repeat split; auto.
+Qed.
+
+(** Parametric history permits the same local proof to be lifted to a
+    coupled run without dropping the peer's state. *)
+Section History.
+Variable P : sconn -> Prop.
+Definition live_from a e x o p := exists l g, P (cursor a x e l g o p).
+Definition tracks_from a e x o p :=
   match p with
-  | None => live a e x o None
-  | Some h => HeadOf x h /\ forall q, HeadOf x q -> live a e x o (Some q)
+  | None => live_from a e x o None
+  | Some h => HeadOf x h /\ forall q, HeadOf x q -> live_from a e x o (Some q)
   end.
+Definition emitted_from a e x o w n :=
+  exists l g h, P (cursor a x e l g o h) /\ queued (cursor a x e l g o h) e w n.
+Definition produced_from a e x o w n :=
+  match n with
+  | Again z (Some h) => HeadOf z h /\ forall q, HeadOf z q -> emitted_from a e x o w (Again z (Some q))
+  | _ => emitted_from a e x o w n
+  end.
+
+Theorem push_with f a e x o p w n : tracks_from a e x o p -> drive_with f e x p = Push w n ->
+  produced_from a e x o w n.
+Proof.
+  intros B. unfold drive_with,server.
+  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
+  destruct (server_says _ _ _) as [q z cl|st| |] eqn:E; try discriminate.
+  - apply safer_read in H. clear E. remember (connection_close q cl) as c. clear Heqc cl. rename c into cl.
+    assert (R : Req lenient_req x q z cl) by (inversion H; assumption).
+    unfold dispatch. destruct (reply q cl) as [[r u] k] eqn:D.
+    destruct (rendered_good f _ _ _ _ _ (reply_good _ _ _ _ _ D)) as [W [[-> C]|[-> S]]].
+    + assert (L : exists h, live_from a e x o h /\ (h = None \/ h = Some q)).
+      { destruct p as [h|]; [exists (Some q)|exists None; auto].
+        split; [apply (proj2 B)|auto]. inversion R; subst. eexists. repeat split; eassumption. }
+      destruct L as (h & (l & g & L) & Ph).
+      pose proof (regular a x e l g o h q z cl _ _ Ph R W C) as A.
+      destruct cl; intros [= <- <-]; exists l,g,h; auto.
+    + destruct p; [discriminate|]. intros [= <- <-].
+      destruct B as (l & g & L). exists l,g,None. split; [exact L|].
+      exact (switching _ _ _ _ _ _ _ _ _ _ _ R W S).
+  - destruct st as [st|]; [|discriminate]. intros [= <- <-]. destruct p as [h|].
+    + destruct B as [HH G]. destruct (G h HH) as (l & g & L). exists l,g,(Some h).
+      split; [exact L|now apply after_continue].
+    + destruct B as (l & g & L). exists l,g,None. split; [exact L|now apply refusal].
+  - unfold wait_with. destruct p; [discriminate|]. destruct B as (l & g & L).
+    destruct (preview x) as [h|] eqn:Pr; [|discriminate].
+    destruct (preview_sound _ _ Pr) as [F V].
+    destruct (early_reply x) as [[r cl]|] eqn:A; [|discriminate]. destruct cl.
+    + intros [= <- <-]. exists l,g,None. split; [exact L|exact (send_early f _ _ _ _ _ _ _ _ _ F V A)].
+    + destruct (bytes_eqb _ _); [discriminate|]. intros [= <- <-].
+      split; [exact F|]. intros q Q. exists l,g,None. split; [exact L|].
+      assert (Z : req_version h = req_version q).
+      { apply (proj2 (earlier_head _ [] _ _ F (head_of_more _ _ [] Q))). }
+      rewrite Z in V. exact (send_early f _ _ _ _ _ _ _ _ _ Q V A).
+Qed.
+
+Theorem push_from a e x o p w n : tracks_from a e x o p -> drive e x p = Push w n ->
+  produced_from a e x o w n.
+Proof. exact (push_with original _ _ _ _ _ _ _). Qed.
+
+End History.
+
+Definition live := live_from (SRun origin sfresh).
+Definition tracks := tracks_from (SRun origin sfresh).
+Definition emitted := emitted_from (SRun origin sfresh).
+Definition produced := produced_from (SRun origin sfresh).
+Definition push_sound := push_from (SRun origin sfresh).
+
 Lemma initial : tracks [] EOpen [] [] None.
 Proof. exists [],[]. constructor. Qed.
 Lemma live_now a e x o p : tracks a e x o p -> live a e x o p.
-Proof. destruct p; [intros [H A]; auto|auto]. Qed.
+Proof. destruct p; [intros [H A]; exact (A _ H)|auto]. Qed.
 Lemma arrival a x o p y : tracks a EOpen x o p -> tracks (a ++ y) EOpen (x ++ y) o p.
 Proof.
   assert (A : forall h, live a EOpen x o h -> live (a ++ y) EOpen (x ++ y) o h).
@@ -221,47 +319,7 @@ Proof.
   assert (A : forall h, live a EOpen x o h -> live a e x o h).
   { intros h (l & g & R). exists l,g. destruct e; [exact R| |];
     (eapply SR_step; [exact R|apply W_end; [reflexivity|discriminate]]). }
-  destruct p; [intros [H G]; split; auto|apply A].
-Qed.
-
-Definition emitted a e x o w n :=
-  exists l g h, SRun origin sfresh (cursor a x e l g o h) /\ queued (cursor a x e l g o h) e w n.
-Definition produced a e x o w n :=
-  match n with
-  | Again z (Some h) => HeadOf z h /\ forall q, HeadOf z q -> emitted a e x o w (Again z (Some q))
-  | _ => emitted a e x o w n
-  end.
-
-Theorem push_sound a e x o p w n : tracks a e x o p -> drive e x p = Push w n ->
-  produced a e x o w n.
-Proof.
-  intros B. unfold drive,server.
-  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
-  destruct (server_says _ _ _) as [q z cl|st| |] eqn:E; try discriminate.
-  - assert (R : Req lenient_req x q z cl) by (inversion H; assumption).
-    unfold dispatch. destruct (reply q cl) as [[r u] k] eqn:D.
-    destruct (reply_good _ _ _ _ _ D) as [W [[-> C]|[-> S]]].
-    + assert (L : exists h, live a e x o h /\ (h = None \/ h = Some q)).
-      { destruct p as [h|]; [exists (Some q)|exists None; auto].
-        split; [apply (proj2 B)|auto]. inversion R; subst. eexists. repeat split; eassumption. }
-      destruct L as (h & (l & g & L) & P).
-      pose proof (regular a x e l g o h q z cl r u P R W C) as A.
-      destruct cl; intros [= <- <-]; exists l,g,h; auto.
-    + destruct p; [discriminate|]. intros [= <- <-].
-      destruct B as (l & g & L). exists l,g,None. split; [exact L|].
-      exact (switching _ _ _ _ _ _ _ _ _ _ _ R W S).
-  - destruct st as [st|]; [|discriminate]. destruct p; [discriminate|].
-    intros [= <- <-]. destruct B as (l & g & L). exists l,g,None. split; [exact L|now apply refusal].
-  - unfold on_wait. destruct p; [discriminate|]. destruct B as (l & g & L).
-    destruct (preview x) as [h|] eqn:P; [|discriminate].
-    destruct (preview_sound _ _ P) as [F V].
-    destruct (early_reply x) as [[r cl]|] eqn:A; [|discriminate]. destruct cl.
-    + intros [= <- <-]. exists l,g,None. split; [exact L|exact (send_early _ _ _ _ _ _ _ _ _ F V A)].
-    + destruct (bytes_eqb _ _); [discriminate|]. intros [= <- <-].
-      split; [exact F|]. intros q Q. exists l,g,None. split; [exact L|].
-      assert (Z : req_version h = req_version q).
-      { apply (proj2 (earlier_head _ [] _ _ F (head_of_more _ _ [] Q))). }
-      rewrite Z in V. exact (send_early _ _ _ _ _ _ _ _ _ Q V A).
+  destruct p; [intros [H G]; split; [exact H|intros q Q; apply A,G,Q]|apply A].
 Qed.
 
 Lemma delivered a e x o w n : emitted a e x o w n ->
@@ -277,7 +335,7 @@ Proof.
   assert (D : forall h, emitted a e x o w (Again z h) -> live a e z (o ++ w) h).
   { intros h E. destruct (delivered _ _ _ _ _ _ E) as (t & R & A & O & b & l & g & y & ->).
     cbn [cursor s_all s_out] in A,O. subst. exists l,g. exact R. }
-  destruct p; [intros [H F]; split; auto|apply D].
+  destruct p; [intros [H F]; split; [exact H|intros q Q; apply D,F,Q]|apply D].
 Qed.
 
 (** Executions record actual arrivals, end events and completed writes.
@@ -289,12 +347,15 @@ Inductive Running : bytes -> ending -> bytes -> bytes -> option request -> Prop 
 | End a x o p e : Running a EOpen x o p -> drive EOpen x p = Pull ->
     Running a e x o p
 | Flush a e x o p w z h : Running a e x o p -> drive e x p = Push w (Again z h) ->
+    Running a e z (o ++ w) h
+| FlushWith f a e x o p w z h : Running a e x o p -> drive_with f e x p = Push w (Again z h) ->
     Running a e z (o ++ w) h.
 
 Theorem running_sound a e x o p : Running a e x o p -> tracks a e x o p.
 Proof.
-  induction 1; [apply initial|now apply arrival|now apply ended|].
-  eapply resume. eapply push_sound; eassumption.
+  induction 1; [apply initial|now apply arrival|now apply ended| |].
+  - eapply resume. eapply push_sound; eassumption.
+  - eapply resume. eapply (push_with (SRun origin sfresh) f); eassumption.
 Qed.
 
 Theorem server_execution a e x o p : Running a e x o p ->
@@ -303,13 +364,13 @@ Proof.
   intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L).
   eexists. split; [exact L|]. auto.
 Qed.
-Theorem interrupted a e x o p w n v u : Running a e x o p ->
-  drive e x p = Push w n -> w = v ++ u ->
+Theorem interrupted_with f a e x o p w n v u : Running a e x o p ->
+  drive_with f e x p = Push w n -> w = v ++ u ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_out s = o ++ v /\ s_left s = u.
 Proof.
-  intros R E F. pose proof (push_sound _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
+  intros R E F. pose proof (push_with (SRun origin sfresh) f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
   assert (M : emitted a e x o w n).
-  { destruct n as [z [h|]| |]; try exact P. destruct P as [H K]. auto. }
+  { destruct n as [z [h|]| |]; try exact P. destruct P as [H K]. exact (K _ H). }
   destruct M as (l & g & h & L & Q).
   destruct (write_prefix _ _ _ _ Q v u F) as (t & T & A & O & U & _).
   exists t. split; [eapply srun_trans; eauto|]. auto.
@@ -321,11 +382,14 @@ Proof.
   destruct (drop_connection (cursor a x e l g o p) ltac:(discriminate)) as (t & T & G & O).
   exists t. split; [eapply srun_trans; eauto|]. auto.
 Qed.
-Theorem terminal_write a e x o p w n : Running a e x o p ->
-  drive e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
+Theorem terminal_write_with f a e x o p w n : Running a e x o p ->
+  drive_with f e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
   exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t.
 Proof.
   intros R E N. apply delivered with (x:=x).
-  pose proof (push_sound _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
+  pose proof (push_with (SRun origin sfresh) f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
   destruct N as [->|[z ->]]; exact P.
 Qed.
+
+Definition interrupted := interrupted_with original.
+Definition terminal_write := terminal_write_with original.

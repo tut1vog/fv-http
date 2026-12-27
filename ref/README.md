@@ -1,6 +1,6 @@
 # REF · HTTP/1.1
 
-基线为 fv-http `d8b56b34231dd11f2c46dbd34014ab3bf1fa47c4`。本分支有可运行的双端、Rocq 证明和本机互操作实验。**REF-M1 尚未验收**，审查清单见 [REVIEW.md](REVIEW.md)。
+基线为 fv-http `d8b56b34231dd11f2c46dbd34014ab3bf1fa47c4`。分支 `ref/http11`。本目录提供明文 TCP 上可运行的参考客户端和服务端、Rocq 证明及回环互操作实验。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
 
 ## 复现
 
@@ -33,28 +33,47 @@ _build/ref-http client 127.0.0.1 8080 GET / --upgrade
 ## 支持域及选择
 
 - 使用 HF 的双端读取算法及其既定参数 `lenient_req`、`rlenient`、`RoleUA`，发送采用 strict 和 rstrict。HF 依赖的基础语法、可计算函数及其定理随之复用。未依赖任何软件专用 Profile、SD-II、HS 结论，未查原始 RFC 或现有实现源码，未从黑盒结果补写协议规则。复用 HF 自带函数意味着本实验不能证明另一个团队只看关系定义也能重写相同算法。
-- 应用为单线程回显服务。普通请求收到 200，正文非空时返回原字节，空时返回 REF。HEAD 不发正文。默认用 Content-Length，路径 /chunk 选择 chunked 和固定扩展 trailer。解析保留字段和 trailer 列表，应用不转发对端的任意字段。CLI 仅构造示例所需字段。
-- 当完整头部已到、请求未完成且满足 preview 检查时，/early 返回 413 并关闭，其他带相应 Expect 的非 CONNECT 请求可收到一次 100。若请求已完整到达，直接处理。客户端 --expect 先写头，收到 100 后或等待一秒仍无可读字节时继续。提前最终响应终止本次等待。
-- --count 重复同一请求，默认流水线，--sequential 每次收到最终响应后再发送。Expect、CONNECT、Upgrade 走单次交换。成功 CONNECT 或协商示例协议 ref 的 101 产生切换和未处理尾部，TCP 示例在交接点结束，不实现隧道内协议。
-- server 仅监听 IPv4 回环，客户端使用 IPv4 明文 TCP。调用者保证主机、方法、目标与所选选项适配。没有 TLS、代理、HTTP/2、HTTP/3 或协议转换。实现阶段的应用策略尚待审查，不能据此认定为 RFC 自由度。
+- 服务端只监听 IPv4 回环，单线程。对本机明文站点使用 HF 路由和条件求值。GET 返回固定表示 `REF`，HEAD 无正文，POST 回显非空字节串，空串返回 `REF`。常规资源允许 GET、HEAD、POST。默认定长，`/chunk` 在 HTTP/1.1 下分块，附带可丢弃的 `x-ref:done`，不把 trailer 合入首部。只处理未编码内容及 identity。没有验证器，忽略可选范围请求。Date 取自 UTC 时钟。
+- 对仍需追加读取的 POST，`/early` 不接受进一步上传，发 413 和说明后关闭。已完整收到就正常处理。这是应用拒收策略，不表示存在固定容量上限。其他通过预览的请求有相应 Expect 时可收到一次 100。100 后分块错误会发最终错误并关闭。客户端 `--expect` 先发送头部，收到 100 或等待一秒仍无可读字节时继续。提前最终响应结束等待。
+- 客户端直连 IPv4 HTTP 源站，拒绝绝对形式目标。默认只在待答方法幂等时流水线，`--sequential` 逐个等待。Expect、CONNECT、Upgrade 限一次。使用 `--chunk` 表示调用者已知对端支持该功能，显式选择测试分块和 trailer。CLI 已缓存正文，长度已知时该选项满足 `ReqFraming Must`，不满足 `Should`。普通发送遵循 `Should`。
+- CONNECT 仅接通内置 `a:80` 回显服务，不向外建立连接。仅放行未声明正文或单一规范零长度的 CONNECT。协议 `ref` 在 101 后先发起始请求对应的表示，再回显交接余串和后续字节。客户端在 HTTP 阶段结束时报告 switched 并交还控制权，CLI 随后关闭。没有 TLS、代理、HTTP/2、HTTP/3 或协议转换。
 
-## 证明范围
+## 证明入口
 
-| 文件 | 实际保证 |
+| 文件 | 可核验的结论 |
 | --- | --- |
-| [RefCore](../theories/RefCore.v) | 任意切分下 HF feed 的读取可靠性与进展，余串精确，消息按 req_sim 和 rsp_sim 比较。严格发送检查及任意 chunk 列表与合法 trailer 的拼接。 |
-| [RefClient](../theories/RefClient.v) | client_sound 对从 cfresh 开始的任意有限事件列表给出 KRun。ownership 继承 HF 的请求归属。start_progress 和 poll_progress 分别在可发送与有待答请求的状态下证明进展。 |
-| [RefServer](../theories/RefServer.v) | server_sound 覆盖等待、拒绝、结束和 ServerActs。reply_good 包括 Wrote、关闭选择及 SwitchOk。chunk_wire 直接证明生成字节对应指定正文与 trailer。server_progress 对完整 Req 给出非空响应。 |
-| [RefLife](../theories/RefLife.v) | 实际提取的 drive 选择 Pull、Push 或 Disconnect。Running 只要求与函数计算出的动作一致。server_execution 将任意有限运行前缀映射到 SRun，保留全部输入、未消费输入、结束类型与输出。interrupted 覆盖写出任意前缀，terminated 覆盖关闭，terminal_write 覆盖末次发送与切换。 |
-| [RefStream](../theories/RefStream.v) | q_stream 和 r_stream 证明已交付前缀与每种合法补全的正文一致。若最终出错，应用可已收到部分内容。 |
-| [RefAdequacy](../theories/RefAdequacy.v) | exchange_progress 证明 build、Start、Sent、drive、Input、Poll 组成一次交换，原样保留任意流水线尾部，队列清空且可再发。arbitrary_body 给出任意字节正文的 POST 实例族。build_chunked 和 chunk_input_ok 另证任意正文的 chunked 构造和严格字节语义。no_wait_after_end 排除 EOF 后继续等待读取。 |
+| [RefExecution](../theories/RefExecution.v)、[RefJoint](../theories/RefJoint.v) | `reference_sound` 对所有有限 `Execution` 给出 HF 的 PRun、JRun 和分阶段不变量。客户端状态为事件折叠，服务端以 HF 见证补全日志，保留接收字节、结束种类、输出、待写余串或交接状态。允许两端交错、短写、丢失和任意中止。输入仅受 TCP 已写前缀与 FIN 顺序约束。 |
+| [RefLife](../theories/RefLife.v)、[RefTimed](../theories/RefTimed.v)、[RefCalendar](../theories/RefCalendar.v) | 对单独运行的服务端，`server_execution`、`interrupted_with`、`terminal_write_with`、`terminated` 映射到 SRun。时间戳保留严格响应字节语义，`timed_end` 排除 EOF 后继续等待。100 后的 Bodying 可选任意兼容正文作见证。 |
+| [RefClient](../theories/RefClient.v)、[RefTransport](../theories/RefTransport.v)、[RefEndpoint](../theories/RefEndpoint.v) | 任意事件的 KRun、归属和读取进展。`guarded_poll` 原子执行读与必要的 Abort。`poll_checked`、`rendered_checked` 满足 [HFEndpointRead](../theories/HFEndpointRead.v) 的加严要求。 |
+| [RefCore](../theories/RefCore.v)、[RefStream](../theories/RefStream.v) | 字节构造与增量读取，余串及 req_sim、rsp_sim。`q_stream`、`r_stream` 保证交付前缀与所有合法补全一致。错误前可能已交付部分内容。 |
+| [RefOutbound](../theories/RefOutbound.v)、[RefSend](../theories/RefSend.v)、[RefFields](../theories/RefFields.v) | `build_safe_send` 对实际接受的 CLI 请求证明严格字节、上下文、字段、分帧和 TrailerGen。`reply_framing` 与 `chunk_response_trailers` 检查服务端输出。 |
+| [RefPolicy](../theories/RefPolicy.v)、[RefServer](../theories/RefServer.v)、[RefApp](../theories/RefApp.v)、[RefObligations](../theories/RefObligations.v) | 路由、条件求值、拒绝与处理、ServerActs、Wrote、普通方法的 MethodSem、405 和 501 的 ErrorOk、415 的 Refuses415、提前 413 的 ErrorOk。各定理的精确适用分支见其前提。 |
+| [RefSwitch](../theories/RefSwitch.v) | `drive_switch`、`handoff_boundary`、`connect_semantics` 和 `handoff_echo` 检查协商、HTTP 结束与余串、内置服务及回显。`service_open` 证明新协议履行起始请求。 |
+| [RefRound](../theories/RefRound.v)、[RefAdequacy](../theories/RefAdequacy.v) | `post_round` 对任意时钟、正文及尾流给出 build_safe、run_server、guarded_poll 的严格结果，归属 0、200、正文、尾流保留且可再发。`post_joint` 给出对应 JRun。`domain` 定义更广的常规请求域。 |
+| [RefChunk](../theories/RefChunk.v) | `chunk_round` 对任意非空正文、时间戳与请求尾流，证明实际分块构造、服务端复用、客户端读出 200、逐字节正文和准确的 trailer。未在该定理中断言客户端复用。 |
+| [RefProgress](../theories/RefProgress.v)、[RefSpecial](../theories/RefSpecial.v) | `paced_pipeline` 对任意长度合规流水线、任意写入切分和双向输入切分给出有序归属与复用。另证 100 后上传、提前最终答复、截断、错误、CONNECT 与 101 的进展和余串。 |
 
-双端抽象分别为客户端事件折叠后的 HF 状态，以及服务端用输入、输出、日志和答复组补全的 HF 状态。100 之后的 Bodying 在证明中可对任何具有该头部的最终请求选择见证。运行时无需猜测未来正文。证明针对有限执行，未证明任意永不交付数据的环境下终止。
+## 结论边界
 
-完整交换进展域 D 见 `RefAdequacy.domain`。它使用 HF 的 ser_ok、固定 Host 与 Content-Length 字段，排除 HEAD、CONNECT 和 /chunk。正文长度不限于测试样例。分段与流式定理覆盖更宽的 HF 读取域。单条完整交换定理尚未统一覆盖所有分段调度、部分写入、中间响应、提前响应和切换组合。一般的发送端、应用语义、字段规范、跨端 JRun 及所有 HF 层的联合符合性仍须单独核验。
+支持域按功能给出。普通交换取 `domain`，使用 HF 的 ser_ok、合法明文目标与固定 Host、Content-Length，排除 HEAD、CONNECT、/chunk。流水线使用 `ordinary` 和 `batch_allowed`，非末项幂等。特殊路径采用 `safe_expect_transfer`、`safe_early_transfer`、`safe_switch` 等各自的构造族。D 的见证包含任意二进制正文。任意分段流水线及特殊路径的进展定理使用无时间戳渲染，带时间戳的任意执行受可靠性定理约束，完整带时间戳往返另有 `post_round`。不声称任意扩展、任意选项组合都有全程进展证明。
+
+HFExec 在这里指 HF 的消息字节、客户端和服务端连接执行及双端执行关系，附加端点接收约束。没有将所有 HF 上层应用、缓存、选择和时序关系合并为每条执行的 `HFDuplex.Compliant` 或完整 EPath 定理。独立审查核对了本项目用到的规则，不能据此推出整个 HF 与 RFC 等价。
 
 ## 信任边界
 
 Rocq 内核、标准库、提取器、[ExtractRef.v](ExtractRef.v) 的自然数到 Zarith 及 byte 到 char 映射、OCaml 编译器和运行时、[main.ml](main.ml)、DNS、计时器、操作系统与 TCP 属于可信边界。OCaml 负责参数和应用选项、轮询、读写计数、字节转换、超时、异常到事件映射、流式前缀去重与输出。未证明这些代码到事件序列的精化。网络调用和 stdout 可能失败，成功进展需要足够内存、栈、可用连接及及时的完整输入和写入。
 
 读取保留当前消息并重新解析，客户端还保留历史。服务端对流式输入报告已解码的前缀长度，完成后再回显。发送前已持有整个正文。慢连接、大报文和大量流水线可能导致高内存或栈耗尽。此版本供本机研究，未做生产资源控制。
+
+## 复查关键定理的公理依赖
+
+在完成构建后，于仓库根目录执行以下命令。20 个入口应逐项显示 `Closed under the global context`。这项检查针对定理的公理依赖，可信边界仍如上所列。
+
+```sh
+root="$PWD"
+case "$(rocq --version)" in
+  *"version 9.1."*) dir=_build/ref91/_build/default ;;
+  *) dir=_build/default ;;
+esac
+(cd "$dir" && rocq repl -quiet -Q theories FvHttp < "$root/ref/Assumptions.v")
+```
