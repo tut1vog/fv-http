@@ -70,7 +70,7 @@ inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn"
              "HapPartial.v": ["Ahead"], "NgxPartialWit.v": ["point"],
              "HapInterim.v": ["qstep", "qrun", "qlog", "Kind"], "NgxInterim.v": ["istep", "irun", "ilog"], "HccInterimWit.v": ["qcmd"],
              "HapFeed.v": ["sstep", "slog", "Cfg"], "HccFeed.v": ["gstep", "grun"], "HccFeedWit.v": ["goes"],
-             "NgxLate.v": ["rstep", "rrun"], "NgxLateRun.v": ["kstep", "klog"], "HccLate.v": ["kgstep", "kgrun"], "HccLateWit.v": ["Hchain", "goes"],
+             "NgxLate.v": ["rstep", "rrun"], "NgxLateRun.v": ["kstep", "klog"], "HccLate.v": ["kgstep", "kgrun"], "HccLateWit.v": ["goes", "Hchain"],
              "NgxEarly.v": ["estep", "elog"], "NgxFate.v": ["how", "called", "fev", "i1", "xstep", "xrun"], "HccEarly.v": ["egstep", "egrun"], "HccEarlyWit.v": ["xgoes", "egoes"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
@@ -128,7 +128,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 2070 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 2190 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
