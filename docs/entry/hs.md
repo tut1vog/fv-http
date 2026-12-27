@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1358 -->
+### HS586–HS590：一条条件安全定理，条件分了类
+
+见 [`hs-v-c-cond-v1.md`](hs-v-c-cond-v1.md)（**待用户验收**）。首要命题仍是 OPEN，本轮交它的条件形式。`HSCond.dom_range_tail_iff` 直接量化执行：给定 `HSFinal.DomRange` 里一条日志以连接级 408 结尾的执行，且区间表就是这条运行的布局，则 `HCCv1.Safe` 与七项完备性条件等价；`HSPrefix.tail_safe` 的五项义务里 `RResolve.StatOK`（布局）、`RResolve.FinalOK`（域的状态码范围）、`RHop5.FunR`（布局，新增 `HSCond.layout_funr`）、`RResolve.Resolves0`（运行）四项在定理内部消掉，只剩 `RHccI.HCCI qok (strip o cpre)`。本轮还查明一个障碍：`HSResolve.resolves_of_run` 要求 `reads k`，而目标子域的末状态上客户端已随归档一并关闭（`MClosed`），所以那条运行级路线暂时用不到那里。于是同时给出 `HSCond.layout_tail_iff`（`Resolves0` 与 `FinalOK` 作显式前提，只用布局消掉 `StatOK` 与 `FunR`），并由 `HSCond.after_cond` 给出把每一项前提都给全的具体执行。`HSCond.answers_for_nil` 与 `HSCond.ok3_framings`：什么都没读到时服务器回答的方法是空方法，不是 HEAD，所以那条 200 运行满足 `HFMulti.Framings`。
+
 <!-- entry results-main 1357 -->
 ### HS581–HS585：两条接缝与 `StatOK`
 
@@ -1095,6 +1100,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1509 -->
+### 条件安全定理：`HSCond.dom_range_tail_iff` 与 `HSCond.layout_tail_iff`
+
+前者把域、运行与布局给出的四项义务一次消掉；后者把 `Resolves0` 与 `FinalOK` 留作前提，换来一条前提全给齐的具体执行（`HSCond.after_cond`）。条件按 RFC 义务、额外安全策略、目标子域形状、证明技术条件四类列在报告里。
+
 <!-- entry results-proved 1508 -->
 ### 区间决定状态码：`HSSeam.layout_span_status`
 
@@ -1511,6 +1521,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2159 -->
+- HS586–HS590（HS-V-C，**待用户验收**）：`HSCond.layout_funr`、`HSCond.dom_range_tail_iff`（运行级条件安全定理，四项义务在内部消掉）、`HSCond.layout_tail_iff` 与 `HSCond.after_cond`（布局级形式＋具体执行）、`HSCond.answers_for_nil` 与 `HSCond.ok3_framings`；并查明 `reads k` 在目标子域末状态上为假这一障碍。
+
 <!-- entry roadmap-done 2158 -->
 - HS581–HS585（HS-V-C，**待用户验收**）：`HSSeam.split_both_pre`（F241，分解带标签前缀）、`HSSeam.inst_at_same_lt` 与 `HSSeam.inst_at_at_i`、`HSSeam.inst_at_seam`（F242，前提收窄并定量描述末尾序号）、`HSSeam.layout_span_status` 与 `HSSeam.layout_statok`（`StatOK` 在布局上不再需要归属），实例 `HSSeam.after_statok_layout`、`HSSeam.low42_statok`。
 
@@ -1867,6 +1880,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3537 -->
+- **运行级的 `Resolves0` 暂时接不到目标子域的末状态**：`HSResolve.resolves_of_run` 要求 `reads k`，而那里客户端在归档连接级 408 的同一步里关闭，`c_mode` 是 `MClosed`。所以 `HSCond.dom_range_tail_iff` 本轮没有具体执行作证，有实例的是把 `Resolves0` 作前提的 `HSCond.layout_tail_iff`。
+- **`HFMulti.Steady` 与 `RefRefusals.plainly` 在 `HSFinal.DomRange` 上仍未判定**：本轮这条路线不经过它们，所以没有被迫判定，它们挡的是第二条归属路线。
 
 <!-- entry limitations-scope 3536 -->
 - **`RResolve.StatOK` 的剩余缺口已并入 `LayoutOk` 的域全称**：`HSSeam.layout_statok` 对满足 `HSLayout.LayoutOk` 的运行全称成立，但「`HSFinal.DomRange` 里每条执行都满足 `LayoutOk`」尚未证明，所以 `StatOK` 还不是执行域全称的。
@@ -2360,6 +2377,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7192 -->
+`theories/HSCond.v` 把 `theories/HSFinal.v`（域与 `FinalOK`）、`theories/HSResolve.v`（运行到 `Resolves0`）、`theories/HSLayout.v` 与 `theories/HSSeam.v`（布局、`StatOK`、`FunR`）接到 `theories/HSPrefix.v` 的 `tail_safe` 上，给出条件安全定理；它的具体执行取自 `theories/HSAfter.v` 与 `theories/HSDomRun.v` 已证的那几条。
+
 <!-- entry architecture-relations 7191 -->
 `theories/HSSeam.v` 重证 `theories/HSBrief.v` 与 `theories/HSSplit.v` 的两条分解并带上标签前缀，再接 `theories/HSPair.v` 的两条接缝；它的 `StatOK` 一段接在 `theories/HSLayout.v` 的 `LayoutOk` 上。已合入 main 的那三个文件一个字没有改动。
 
@@ -2590,6 +2610,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8607 -->
+- 想知道「现在离一条无条件的安全定理还差什么」：读 `theories/HSCond.v`——条件按四类列着，剩下的是 `HCCI(strip)` 的运行侧、`Framings`、以及 `reads k` 在末状态上为假这一条。
 
 <!-- entry guide-paths 8606 -->
 - 想知道「`StatOK` 还要不要归属」：读 `theories/HSSeam.v`——在布局上不要了，只要末尾区间那一行是 408。
@@ -3594,6 +3617,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3868 -->
+### `theories/HSCond.v`
+
+`layout_funr`、`dom_range_tail_iff`、`answers_for_nil`、`ok3_framings`、`layout_tail_iff`、`after_cond`。
 
 <!-- entry theorems-lines 3867 -->
 ### `theories/HSSeam.v`
