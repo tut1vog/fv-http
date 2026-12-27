@@ -113,7 +113,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 1460 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1467 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
@@ -158,13 +158,14 @@ uses HaproxyClosing "$ngx|$views|$sd2" HapClose.hrun HapClose.mode_says HapClose
 # one run of each program, by objects and addresses (IV-X-D1, IV688)
 uses NginxOneRun "$hap|$views|$sd2" NgxJoint.jrun NgxJoint.control NgxJoint.requests NgxJoint.two_exec NgxJoint.any_place NgxJoint.all_lives
 uses HaproxyPointers "$ngx|$views|$sd2" HapPtr.prun HapPtr.simulated_log HapPtr.ptr_bound HapPtr.apart
-# the steps on the pointers know no number and no record of the past; the last line shows that such a record would be seen
+# the steps on the pointers use none of the numbered states HapRelay.yst, HapOrigin.xst and HapClose.hrun, nor a field of the first two; the last line shows that one would be seen.
+# This says nothing of what they do use: Taken_in looks up the client's request by p_got, and HapBack.bst has b_log and b_sent.
 { echo "From IVLife Require HapPtr HapClose."; echo "Print All Dependencies IVLife.HapPtr.pstep."; } > "$tmp/Pointers.v"
 { echo "From IVLife Require HapPtr HapClose."; echo "Print All Dependencies IVLife.HapClose.hrun."; } > "$tmp/Numbers.v"
 for f in Pointers Numbers; do rocq compile "${args[@]}" "$tmp/$f.v" > "$tmp/$f.out"; done
 past='^(HapRelay\.(yst|ystep|y_[a-z]+|rd|wr)|HapOrigin\.(xst|xstep|x_[a-z]+)|HapClose\.hrun) :'
-if grep -E "$past" "$tmp/Pointers.out"; then echo "error: HapPtr.pstep uses a record of the past" >&2; exit 1; fi
+if grep -E "$past" "$tmp/Pointers.out"; then echo "error: HapPtr.pstep uses a numbered state of HapRelay, HapOrigin or HapClose" >&2; exit 1; fi
 grep -qE '^HapPtr\.so_req :' "$tmp/Pointers.out" && grep -qE "$past" "$tmp/Numbers.out" || { echo "error: no dependencies read for HapPtr.pstep" >&2; exit 1; }
-echo "ok: HapPtr.pstep has no record of the past"
+echo "ok: HapPtr.pstep uses no state or field of HapRelay.yst, HapOrigin.xst, HapClose.hrun"
 
 finish_checks

@@ -3,7 +3,7 @@
 > 在 nginx 1.31.10 与 HAProxy 3.5.0 的函数模型上，IV-O390、IV-O393 与 IV-O401b 三条**编号对应**不再是 HCC v1 主定理的前提。它们换成三条关于**当前对象与当前指针**的步骤前提：IV-O408、IV-O409、IV-O410。
 
 - **建议取结果 B。** 按字面，三条都离开了主定理的前提；但取代它们的仍是由源码阅读得到的步骤，没有 C 合同，所以不取结果 A。
-- **新前提不含编号。** 步骤只说“这条连接当前指向的对象”，不说“第几个请求”。编号由执行中的生命周期数出来，是定理的结论。
+- **流对象与响应通道不携带请求来源编号。** 步骤只说“这条连接当前指向的对象”。读取步骤通过前端的解析进度取得当前请求的记录，这是按进度消费已有的记录，不是跨组件的来源编号。两侧请求与响应的编号对应由执行中的生命周期数出来，是定理的结论。
 - **不是** C 程序的证明，也不是内存安全证明。
 
 新文件在 `implementations/lifecycle/`：`NgxJoint.v`（nginx 的一次共同执行）、`HapPtr.v`（HAProxy 的指针模型）、`HccJoint.v`（合成与判定）、`HccJointWit.v`（HEAD 与 POST 的双向见证）。
@@ -56,7 +56,9 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | IV666 | 对象放在任何地址，包括全部放在同一个地址，执行与生命周期都不变。地址不能充当身份 | `NgxJoint.any_place` |
 | IV667、IV668 | 响应部分是 `NgxClose.crun` 的执行，第 `i` 个对象回答的是第 `i` 个生命周期保存的值 | `NgxJoint.control` |
 | IV669 | 两个生命周期是 `NgxTwo` 的一次执行，`TwoExec`、`TwoRepr` 与 `Continuous` 都成立。因此 `NgxRespGen.gen_source` 与 `NgxServed.served_made` 直接适用 | `NgxJoint.two_exec` |
-| 没有丢失执行 | 反过来，`NgxTwo` 的每次执行，只要第二个请求经过处理器入口，配上任意合法响应，都是一次有两个生命周期的共同执行 | `NgxJoint.all_lives` |
+| 反方向 | 满足下列条件的 `NgxTwo` 执行是一次有两个生命周期的共同执行，两个生命周期的起点与终点就是原执行的 `e_s1`、`e_s2`，见下文 | `NgxJoint.all_lives_of`、`NgxJoint.all_lives` |
+
+**反方向的条件。** 除 `TwoExec`、`TwoRepr` 与 `Continuous` 外，还要求：两个接受状态都有请求值（`Held`）；两个响应都在模型的范围内（`nresp_ok`）；第一个响应保持连接；第二个响应的保持决定与 `r->keepalive` 一致；第二个请求经过处理器入口。没有丢失执行只对满足这些条件的执行成立。
 
 **IV670：IV-O401b 的去向。** “第 `i` 个对象持有第 `i` 个被接受的请求”现在是定理。剩下的是 **IV-O410：C 代码处理一个请求与它的响应时，用的是连接上的同一个请求对象，步骤如上表。** 它不说明值是什么，也不说明次序。响应内容与控制步骤仍是 IV-O401a、IV-O401c。
 
@@ -69,9 +71,10 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | --- | --- | --- |
 | 程序持有 | 流以永不重用的编号表示 | 堆上的地址，`p_wait`、`p_fcur`、`p_bcur` 三个指针，流对象中的请求与响应两个通道 |
 | 逻辑身份 | `y_own` 中的位置 | 没有 |
-| 历史 | 请求编号 `x_who`、响应编号、`y_att`、`y_rd`、`y_wr` | 没有 |
+| 历史 | 请求编号 `x_who`、响应编号、`y_att`、`y_rd`、`y_wr` | 这些都没有。后端连接 `p_back` 沿用原来的 `HapBack.bst`，其中仍有交给它的消息 `b_log` 与已发送的字节 `b_sent` |
+| 按进度查询 | 同右 | `PRead` 经 `Taken_in` 用解析进度 `p_got` 查询前端请求记录 `ends` 的第 `p_got` 项 |
 
-`scripts/check-iv-life.sh` 沿依赖检查：`HapPtr.pstep` 不使用 `HapRelay` 与 `HapOrigin` 的任何状态或历史字段，同一项检查在 `HapClose.hrun` 上能找到这些字段。
+`scripts/check-iv-life.sh` 沿依赖检查的范围是：`HapPtr.pstep` 不使用 `HapRelay.yst`、`HapOrigin.xst` 的状态、步骤与字段，也不使用 `HapClose.hrun`；同一项检查在 `HapClose.hrun` 上能找到这些字段。它不检查 `HapBack.bst` 与 `Taken_in` 中的记录。
 
 **实现责任的拆分（IV671）。**
 
@@ -89,7 +92,7 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | IV678 | 后端连接上的消息依次是客户端请求的转发决定，编号严格递增，都已读完 | `HapPtr.ptr_bound` |
 | IV679 | 每次回传沿着转发记录到达对应的请求 | `HapPtr.ptr_relayed` |
 
-`stale` 是函数模型的可能性，不是 HAProxy 的缺陷：上表中 `stream_free` 的次序正好排除它。它指出了值得审查的位置：任何在后端 `h1s` 仍引用流时释放流的路径。
+`stale` 是模型的性质：去掉释放约束后，`HapPtr.apart` 不再成立，所以这条约束是必要的。它不说明 HAProxy 有这样的执行。上表中 `stream_free` 先分离两侧再释放的次序，是 IV-O408 的源码依据；没有证明所有生命周期路径都遵守它。
 
 **IV680：不可消除的部分。** IV-O390 的五条规则中，“消息与记录的绑定”“不重复”“编号”已由指针模型推出。仍然直接假设的是：
 
@@ -110,11 +113,21 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | IV681 至 IV684 | 由 `Joint` 得到 `Hops`、`hrun`、`Holds`、`crun` 与 `Ans`，也就是 IV-X-C3 主定理的全部实现条件 | `HccJoint.joined` |
 | IV685 | HCC v1 观察按原来的映射构造，结束标志来自控制记录；这样的观察存在 | `HccJoint.joint_observed` |
 | IV686 | 良构、一致；满足下面的条件时是 `Safe`，不满足时是 `Gap` | `HccJoint.joint_observed` |
-| 合并陈述 | 全部响应都回传、请求都能识别时，存在观察，判定为 `Safe`，遵守关闭的客户端恰好读到 HAProxy 写出的前 `c` 个位置 | `HccJoint.joint_safe` |
+| 合并陈述 | 全部响应都回传、请求都能识别时，存在这次执行的观察，判定为 `Safe`，遵守关闭的客户端恰好读到 HAProxy 写出的前 `c` 个位置。结论中保留 `Hops`、前端执行、nginx 收到的字节、后端连接状态、`n_wire`、写出记录与原执行的关系 | `HccJoint.joint_safe_bound`；`HccJoint.joint_safe` 是去掉这些关系的推论 |
 
 `Safe` 的条件与 IV-X-C3 相同，没有增加，也没有减少：全部响应都是回传的，客户端的后续请求都能识别。第一项现在写成 `HccJoint.Full`，只看程序写出时通道中有没有响应，不看编号；`HccJoint.log_full` 证明它与原来的 `HccLife.All_relayed` 等价。
 
-编号是存在量词给出的：定理说明存在一组与程序执行一致的编号，没有证明它唯一。
+编号是存在量词给出的：定理说明存在一组与程序执行一致的编号，没有证明它唯一，也没有证明所有编号的判定相同。
+
+**三种观察要分开。**
+
+| 观察 | 本轮的结论 |
+| --- | --- |
+| 满足 `HccJoint.Observed` 的任意观察 | 条件性判定：对恢复出的那组编号，良构、一致，并按回传与可识别的条件给出 `Safe` 或 `Gap` |
+| 为证明非空而构造的观察 | 存在。构造时上游写方的记录取两个消息，两个未完成读取都取 `None` |
+| 真实程序当前状态的观察 | 没有结论。`Observed` 允许 `None`，也允许把已到达的全部后续字节记为读取；哪一个符合程序的状态，本轮没有回答 |
+
+因此 `HccJoint.joint_safe` 是存在性结论，IV-O391、IV-O392 没有消除。
 
 <a id="iv687"></a>
 ## IV687：HEAD 与普通请求的双向见证
@@ -125,8 +138,9 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | --- | --- |
 | nginx 从 HAProxy 写出的字节中读出两个请求，中间经过一次对象交接 | `HccJointWit.ngx_head` |
 | HAProxy 的指针执行；第二个流使用第一个流释放后的同一个地址 | `HccJointWit.hap_head` |
+| 执行途中的三个状态：地址 3 上先是 HEAD 的流，然后为空，再是 POST 的流；两次后端连接都指向这个地址，当时处理的正是同一个请求的消息 | `HccJointWit.head_place` |
 | `Joint` 的全部条件同时成立 | `HccJointWit.head_joint` |
-| 只到达第一个响应，或两个都到达，判定都是 `Safe`；客户端按 HEAD、POST 读取，第二个响应正好从 HAProxy 写出它的位置开始 | `HccJointWit.head_both` |
+| 只到达第一个响应，或两个都到达，判定都是 `Safe`；客户端按 HEAD、POST 读取，第二个响应正好从 HAProxy 写出它的位置开始。客户端的接收记录把请求 0 对应到第一个区间，请求 1 对应到第二个区间；第一个视图没有正文（`NoBody`），第二个是两个字节（`Len 2`） | `HccJointWit.head_both`、`HccJointWit.two_views` |
 | 如果把第一个响应当作 POST 的响应读取，它会多取两个字节，后面读不出响应 | `HccJointWit.head_forgotten` |
 
 这是函数模型的执行，没有把任何字节发送给真实程序。
@@ -136,9 +150,12 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 
 | 模型 | 历史变量 | 结论 |
 | --- | --- | --- |
-| HAProxy | `pst` 中没有 | 编号可以补到每次执行上（`HapPtr.simulated_log`），因此它们不限制执行，也不承担决定。`p_got` 是客户端连接的解析进度，流对象中没有它 |
+| HAProxy | 流与响应的编号不在 `pst` 中 | 编号可以补到每次执行上（`HapPtr.simulated_log`），因此它们不限制执行，也不承担决定 |
+| HAProxy | `p_got` 与 `ends`；`p_back` 中的 `b_log`、`b_sent` | `PRead` 用解析进度取得当前请求的记录。流对象中没有 `p_got`。后端连接沿用原有的状态，记录随它保留 |
 | HAProxy | `plog` | 由相邻两个状态计算，任何执行都有一份（`HapPtr.log_any`） |
-| nginx | `j_lives`、`o_beg`、`o_at`、`o_tb` | 生成响应、输出与进入处理器的步骤都不读取。例外是 `JKeep` 用 `o_at`（正文开始时的状态）陈述交接记录 `ExitAt`。这是 `ngx_http_set_keepalive` 输入输出关系的既有写法，只涉及同一个对象，不涉及次序或来源 |
+| nginx | `j_lives`、`o_beg`、`o_at`、`o_tb` | 生成响应、输出与进入处理器的步骤都不读取。例外是 `JKeep`，见下文 |
+
+**`JKeep` 的例外。** 它要求交接记录 `x` 满足 `ExitAt s0 x`，其中 `s0` 是同一个对象进入处理器时的状态，并要求正文结束后读到的字节与那时相同。它承担的是**缓冲区交接正确**的证明责任，属于继承的交接合同与 `Continuous` 执行域，不选择后续请求的序号，也不根据响应寻找请求。但它确实限制了哪些交接能够发生，请求读取的证明仍然依赖它。所以不能说 nginx 的历史变量都不影响执行。
 
 <a id="iv689"></a>
 ## IV689：可信前提的变化
@@ -157,7 +174,7 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | --- | --- | --- | --- |
 | 直接假设响应来源正确？ | 否 | 否；只规定写入当前所指的流 | 否；只规定使用当前对象 |
 | 直接假设回传对象正确？ | 否 | 否；是定理 `HapPtr.ptr_relayed` | 不涉及 |
-| 提到请求编号或历史？ | 否 | 否 | 否 |
+| 提到请求编号或历史？ | 流与通道不携带来源编号；读取步骤按解析进度取前端的请求记录 | 否 | 不通过历史序号选择请求或响应的来源。释放阶段仍引用同一对象在头部出口保存的状态，用来验证缓冲区交接 |
 | 去掉后哪些结论成立？ | IV-X-C3 的全部结论，IV-O390 重新成为前提 | 同左，IV-O393 重新成为前提 | 同左，IV-O401b 重新成为前提 |
 | 依据 | 源码阅读；释放规则另有反例 `HapPtr.stale` | 源码阅读 | 源码阅读；对象创建、交接与正文结束三个函数已有 C 合同，但合同没有说明“同一个对象” |
 
@@ -176,7 +193,7 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 
 | 验收项 | 结果 |
 | --- | --- |
-| 判断两次 nginx 执行能否作为同一执行的两个投影 | 通过：`NgxJoint.control` 与 `NgxJoint.two_exec` 是两个投影，`NgxJoint.all_lives` 说明没有丢失执行 |
+| 判断两次 nginx 执行能否作为同一执行的两个投影 | 通过：`NgxJoint.control` 与 `NgxJoint.two_exec` 是两个投影，`NgxJoint.all_lives_of` 说明在它的条件内没有丢失执行 |
 | 没有假设两个列表的第 `i` 项属于同一对象 | 通过 |
 | 重用地址时不同生命周期可以区分 | 通过：`NgxJoint.any_place`、`HapPtr.apart`、`HapPtr.stale` |
 | 重新推出 `Bound` 与 `relay_forwarded` | 通过：`HapPtr.ptr_bound`、`HapPtr.ptr_relayed` |
@@ -186,6 +203,20 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | 没有修改 HF、HS、SD-II 与 HCC v1 的定义 | 通过 |
 
 **建议结果 B**：三条前提都拆成了局部状态转换，有源码依据，并且足以推出原来的对应。继续缩小需要 C 合同，不能靠再增加模型中的记录。
+
+## IV-F171–IV-F177：整改
+
+| 编号 | 处理 |
+| --- | --- |
+| IV-F171 | 结论改为“流对象及响应通道不携带跨组件的来源编号，读取步骤通过前端解析进度取得当前请求记录”；写明 `b_log` 仍在 `p_back` 中；检查脚本的说明与它检查的模块、字段一致 |
+| IV-F172 | IV688 写明 `JKeep` 的证明责任，IV689 的表同步修改 |
+| IV-F173 | 列出反方向的全部条件；新增 `NgxJoint.all_lives_of`，直接给出两个生命周期与 `e_s1`、`e_s2` 的对应 |
+| IV-F174 | 新增 `HccJoint.joint_safe_bound`，存在性结论保留与原执行的全部关系 |
+| IV-F175 | 区分三种观察，写明构造用的截面与 `None` |
+| IV-F176 | 删除对实际缺陷的推测；释放次序只作为 IV-O408 的依据 |
+| IV-F177 | `HccJointWit.head_both` 增加同一地址（`HccJointWit.one_place`）、两个响应各自的区间，以及 `NoBody` 与 `Len 2` 的视图 |
+
+**裁决（IV690）：结果 B。** IV-O390、IV-O393、IV-O401b 在当前执行域内关闭，IV-O408 至 IV-O410 保留。下一阶段是未完成读取（IV691–IV720）。
 
 <a id="limits"></a>
 ## 限制
@@ -204,11 +235,11 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | 定理 | 内容 |
 | --- | --- |
 | `NgxJoint.control`、`NgxJoint.requests`、`NgxJoint.two_exec` | 一次 nginx 执行的响应投影与请求投影 |
-| `NgxJoint.any_place`、`NgxJoint.all_lives` | 地址不影响执行；没有丢失执行 |
+| `NgxJoint.any_place`、`NgxJoint.all_lives_of` | 地址不影响执行；条件内的 `NgxTwo` 执行都是共同执行，状态相同 |
 | `HapPtr.simulated_log` | 编号可以补到任何指针执行上 |
 | `HapPtr.ptr_bound`、`HapPtr.ptr_relayed` | 请求来源与回传对应 |
 | `HapPtr.apart`、`HapPtr.stale` | 流的身份与地址重用 |
-| `HccJoint.joint_observed`、`HccJoint.joint_safe` | 不含 IV-O390、IV-O393、IV-O401b 的判定 |
+| `HccJoint.joint_observed`、`HccJoint.joint_safe_bound` | 不含 IV-O390、IV-O393、IV-O401b 的判定 |
 | `HccJointWit.head_joint`、`HccJointWit.head_both` | HEAD 与 POST 的双向见证 |
 
 引用时必须注明：HCC v1 的固定提交；函数模型；P1、P3、P4、P6、P7、P9 至 P11，IV-O394、IV-O395、IV-O401a、IV-O401c、IV-O408 至 IV-O410；本文的限制。

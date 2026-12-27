@@ -1,4 +1,4 @@
-(** * IV671 to IV680: HAProxy with its pointers, and no record of the past
+(** * IV671 to IV680: HAProxy with its pointers
 
     [HapRelay.yst] names a stream by a number that is never used twice, and
     the number of a request goes with it.  No C variable holds such a number.
@@ -17,8 +17,11 @@
       whether it has written its response, or closed;
     - [p_got]: how far the client connection is parsed, in requests;
     - [p_out]: the octets written to the client.
-    No object holds a request's number, no response says where it is from,
-    and there is no list of what was.
+    No stream and no channel holds a request's number, and no response says
+    where it is from.  Two things here do look back: [PRead] takes request
+    number [p_got] from the record of the client connection ([Taken_in],
+    [ends]), and the server connection [p_back] is [HapBack.bst] as it was,
+    with [b_log], the messages it was given, and [b_sent].
 
     [PFree] frees a stream when no pointer refers to it ([f_free]), and
     [PRead] may take any address that is free, the last one again too.

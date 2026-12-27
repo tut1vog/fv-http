@@ -40,8 +40,9 @@
       with all of its premises [TwoExec], [TwoRepr] and [Continuous];
     - [any_place] (IV666): the objects may stand anywhere, all at one
       address too, and the lives are the same;
-    - [all_lives]: and no run of [NgxTwo] is lost: each is one of two lives,
-      with any responses to them.
+    - [all_lives_of]: each run of [NgxTwo] in which the second request passes
+      [ngx_http_handler] is one of two lives, with the same states, and with
+      any two responses that fit the two [r->keepalive].
 
     What is left of IV-O401b is IV-O410: that the C code works, for a
     request and for its response, on the one object of the connection, in
@@ -305,8 +306,7 @@ Proof.
   - exact (JDrop (Obj (f (o_adr o)) (o_req o) (o_hand o) (o_left o) (o_sent o) (o_rest o) (o_keep o) (o_beg o) (o_at o) (o_tb o)) nx out g w ls).
 Qed.
 
-(** ** No run is lost: every execution of [NgxTwo] is one of two lives,
-    and each may be answered with any response *)
+(** ** Back: from an execution of [NgxTwo] to a run of two lives *)
 Lemma enters s s' h k : c_ph s = PClose h k -> Step s s' -> in_body (Q.rq_keep (c_rq s')) s'.
 Proof.
   intros E X. destruct X; cbn [c_ph] in E; try discriminate E; (split; [reflexivity|]); cbn [c_ph]; try exact I. unfold body_of. destruct (_ =? 1)%Z; [exact I|]. destruct (_ <? 0)%Z; exact I.
@@ -359,16 +359,27 @@ Proof.
   intros J H O K. pose proof (JRS _ _ J (JHead a s kp bg at0 tb nx [] g w ls (ngx_text (req_method d) r) [] d r H O K (app_nil_r _) (text_ne _ _))) as J1. cbn [app] in J1.
   rewrite <- (app_nil_r (ngx_text (req_method d) r)) in J1 at 1. exact (JRS _ _ J1 (JSend _ nx (ngx_text (req_method d) r) [] g w ls (text_ne _ _))).
 Qed.
-Theorem all_lives (a1 a2 : nat) w x e d1 d2 r1 r2 : TwoExec C V Call Disp PCall KR w e -> TwoRepr IR BR x e -> Continuous e -> e_k0 e = K0 -> Held (e_s1 e) d1 -> Held (e_s2 e) d2 -> nresp_ok r1 -> nresp_ok r2 ->
+(** The conditions besides those of [NgxTwo]: both requests have a value
+    ([Held]), both responses are of the kind modelled, the first keeps the
+    connection, the second announces what [r->keepalive] says, and the second
+    request passes [ngx_http_handler].  The two lives are of the given
+    execution: they end in its states [e_s1] and [e_s2]. *)
+Theorem all_lives_of (a1 a2 : nat) w x e d1 d2 r1 r2 : TwoExec C V Call Disp PCall KR w e -> TwoRepr IR BR x e -> Continuous e -> e_k0 e = K0 -> Held (e_s1 e) d1 -> Held (e_s2 e) d2 -> nresp_ok r1 -> nresp_ok r2 ->
   nr_keep r1 = true -> nr_keep r2 = negb (Q.rq_keep (c_rq (e_s2 e)) =? 0)%Z -> (exists h k m, Star (start_in (e_k e) (e_r e) (e_q2 e)) m /\ c_ph m = PClose h k /\ Star m (e_s2 e)) ->
-  exists j, jrun j /\ length (j_lives j) = 2 /\ j_wire j = ngx_text (req_method d1) r1 ++ ngx_text (req_method d2) r2 /\ exists z, w = j_got j ++ z.
+  exists j, jrun j /\ map l_beg (j_lives j) = [start_in K0 (e_w1 e) (e_q1 e); start_in (e_k e) (e_r e) (e_q2 e)] /\ map l_end (j_lives j) = [e_s1 e; e_s2 e] /\ j_wire j = ngx_text (req_method d1) r1 ++ ngx_text (req_method d2) r2 /\ exists z, w = j_got j ++ z.
 Proof.
   intros [T1 T2 T3 T4 T5 T6 T7 T8 T9] [(i & Ii & Iq) Rc Re Ru Rr Rn] Co Ek H1 H2 O1 O2 K1 K2 (h & k & m & M1 & M2 & M3).
   destruct (one_life a1 None [] [] [] [] _ _ _ _ JR0 (BFirst _ _ _ Ii Iq) ltac:(rewrite Ek in T1; exact T1) T2 T3 T4) as (e1 & G1 & J1). cbn [app] in J1.
   replace (negb (Q.rq_keep (c_rq (e_s1 e)) =? 0)%Z) with true in J1 by (symmetry; apply negb_true_iff, Z.eqb_neq; exact T5).
   pose proof (JRS _ _ (answered _ _ _ _ _ _ _ _ _ _ _ _ J1 H1 O1 K1) (JKeep _ _ _ _ _ _ _ _ _ x Rc Re Co)) as J2. cbn [app] in J2.
   rewrite Ru, Rr in M1. destruct (one_life a2 _ _ _ _ _ _ _ _ _ J2 (BLater x _ Rn) M1 ltac:(eauto) M3 T7) as (e2 & G2 & J3). cbn [app] in J3.
-  pose proof (answered _ _ _ _ _ _ _ _ _ _ _ _ J3 H2 O2 K2) as J4. eexists. split; [exact J4|]. cbn [j_lives j_wire j_got length app]. split; [reflexivity|]. split; [reflexivity|].
+  pose proof (answered _ _ _ _ _ _ _ _ _ _ _ _ J3 H2 O2 K2) as J4. eexists. split; [exact J4|]. cbn [j_lives j_wire j_got map l_beg l_end app]. split; [rewrite Ru, Rr; reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
   destruct (T9 e2) as (z & Ez); [rewrite G2, Ru, Rr; cbn; rewrite <- app_assoc; reflexivity|]. exists z. rewrite <- Co, G1, Ek in Ez. cbn in Ez. rewrite <- !app_assoc in Ez. apply app_inv_head in Ez. rewrite Ez, <- !app_assoc. reflexivity.
+Qed.
+Corollary all_lives (a1 a2 : nat) w x e d1 d2 r1 r2 : TwoExec C V Call Disp PCall KR w e -> TwoRepr IR BR x e -> Continuous e -> e_k0 e = K0 -> Held (e_s1 e) d1 -> Held (e_s2 e) d2 -> nresp_ok r1 -> nresp_ok r2 ->
+  nr_keep r1 = true -> nr_keep r2 = negb (Q.rq_keep (c_rq (e_s2 e)) =? 0)%Z -> (exists h k m, Star (start_in (e_k e) (e_r e) (e_q2 e)) m /\ c_ph m = PClose h k /\ Star m (e_s2 e)) ->
+  exists j, jrun j /\ length (j_lives j) = 2 /\ j_wire j = ngx_text (req_method d1) r1 ++ ngx_text (req_method d2) r2 /\ exists z, w = j_got j ++ z.
+Proof.
+  intros T R C0 E H1 H2 O1 O2 K1 K2 M. destruct (all_lives_of a1 a2 w x e d1 d2 r1 r2 T R C0 E H1 H2 O1 O2 K1 K2 M) as (j & J1 & _ & J2 & J3). exists j. split; [exact J1|]. split; [rewrite <- (length_map l_end), J2; reflexivity|exact J3].
 Qed.
 End RUN.

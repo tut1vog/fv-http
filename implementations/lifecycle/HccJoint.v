@@ -138,15 +138,26 @@ Proof.
     + repeat (split; [first [assumption|rewrite <- Pl; assumption]|]). split; left; assumption.
     + intros eof. rewrite <- Pl. eapply (client_reads K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t Hp y (p_out p) k a n kn an ds Hr Ey Hd Hn Wi 2 vs o e2 c Se (le_n 2) L2 w more Wc Ew Ar Vc eof); [|exact Al]. rewrite <- (length_map wr_is), Hl. exact Lc.
 Qed.
-(** In one line: two requests through both programs, all relayed. *)
+(** Two requests through both programs, all relayed.  The verdict is of
+    an observation of this run: [t], [y], [n] are what [joined] makes of [F],
+    [p], [j], and stay tied to them. *)
+Theorem joint_safe_bound qs us B F p K0 j rcv lg vs c cx w more : Joint qs us B F p K0 j rcv lg -> Full lg -> ConnSafe.TextsOf us vs -> All_ident vs cx -> Forall (Dom cx) qs ->
+  p_out p = w ++ more -> c <= length lg -> (forall i q, nth_error (firstn c (map fst lg)) i = Some q -> snd q <= length w) ->
+  exists t y ay n an ds o e2 Wu Wc Rc, (Hops K Kq C kf cap IR BR V Call Disp PCall KR qs us B t /\ t_front K t = F /\ t_rcv K t = rcv /\ x_back (y_x y) = p_back p /\ y_in y = p_in p /\ n_wire n = j_wire j /\ zrun code K F y (p_out p) /\ y_x y = t_mid K t /\ map wr_is (y_wr y) = lg) /\
+    Observed qs us t y (p_out p) n ds lg 2 vs o e2 c cx w more Wu Wc Rc /\ HCCv1.Safe (hcc_ctl y ay n an o e2 c cx Wu Wc Rc) /\
+    forall eof, cl_run eof w (map req_method (firstn c qs)) 0 = firstn c (map fst lg).
+Proof.
+  intros J Fl Tx Id Dq Ew Lc Ar. destruct (joint_observed _ _ _ _ _ _ _ _ _ J) as (t & y & ay & n & an & ds & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & V1 & V2).
+  assert (Fc : Full (firstn c lg)) by (unfold Full in *; rewrite <- (firstn_skipn c lg) in Fl; apply Forall_app in Fl; exact (proj1 Fl)).
+  destruct (V2 vs c cx w more Tx Dq Ew Lc Fc Ar) as (o & e2 & Wu & Wc & Rc & Ob & L2 & Cl). exists t, y, ay, n, an, ds, o, e2, Wu, Wc, Rc. split; [auto 12|]. split; [exact Ob|]. split; [|exact Cl].
+  destruct (V1 2 vs o e2 c cx w more Wu Wc Rc (le_n 2) L2 Ob) as (_ & _ & Sf & _). exact (Sf (conj Fl Id)).
+Qed.
+(** The same without the ties: that some such observation is safe. *)
 Corollary joint_safe qs us B F p K0 j rcv lg vs c cx w more : Joint qs us B F p K0 j rcv lg -> Full lg -> ConnSafe.TextsOf us vs -> All_ident vs cx -> Forall (Dom cx) qs ->
   p_out p = w ++ more -> c <= length lg -> (forall i q, nth_error (firstn c (map fst lg)) i = Some q -> snd q <= length w) ->
   exists t y ay n an ds o e2 Wu Wc Rc, Observed qs us t y (p_out p) n ds lg 2 vs o e2 c cx w more Wu Wc Rc /\ HCCv1.Safe (hcc_ctl y ay n an o e2 c cx Wu Wc Rc) /\
     forall eof, cl_run eof w (map req_method (firstn c qs)) 0 = firstn c (map fst lg).
 Proof.
-  intros J Fl Tx Id Dq Ew Lc Ar. destruct (joint_observed _ _ _ _ _ _ _ _ _ J) as (t & y & ay & n & an & ds & _ & _ & _ & _ & _ & _ & _ & _ & _ & V1 & V2).
-  assert (Fc : Full (firstn c lg)) by (unfold Full in *; rewrite <- (firstn_skipn c lg) in Fl; apply Forall_app in Fl; exact (proj1 Fl)).
-  destruct (V2 vs c cx w more Tx Dq Ew Lc Fc Ar) as (o & e2 & Wu & Wc & Rc & Ob & L2 & Cl). exists t, y, ay, n, an, ds, o, e2, Wu, Wc, Rc. split; [exact Ob|]. split; [|exact Cl].
-  destruct (V1 2 vs o e2 c cx w more Wu Wc Rc (le_n 2) L2 Ob) as (_ & _ & Sf & _). exact (Sf (conj Fl Id)).
+  intros J Fl Tx Id Dq Ew Lc Ar. destruct (joint_safe_bound _ _ _ _ _ _ _ _ _ _ _ _ _ _ J Fl Tx Id Dq Ew Lc Ar) as (t & y & ay & n & an & ds & o & e2 & Wu & Wc & Rc & _ & R). exists t, y, ay, n, an, ds, o, e2, Wu, Wc, Rc. exact R.
 Qed.
 End MAIN.

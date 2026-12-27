@@ -17,7 +17,7 @@
 
     Runs of function models; no octet of them was sent to a real program.
     No axiom. *)
-From Stdlib Require Import ZArith List Bool Arith Lia.
+From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RHccI RHop2 RResp5.
 From FvHttp Require HCCv1 SNTarget.
 From HapFV Require Import HapOct HapChunk HapState HapObs HapInc HapBody HapDemux HapDemuxSem HapFinal.
@@ -212,14 +212,46 @@ Proof.
   - intros A B. apply Forall_app in A as (A1 & A2), B as (B1 & B2). split; [exact (One _ _ A1 B1)|exact (IH _ A2 B2)].
   - intros A B. split; [exact (One _ _ A B)|exact I].
 Qed.
-Theorem hap_head f : Front2 f -> exists p, plog true unit f p log3 /\ p_out p = out3 /\ p_in p = nhd ++ nt true /\ b_sent (p_back p) = t_head ++ t_post /\ b_log (p_back p) = [(phi0, h_head); (phi0, h_post)] /\ p_fcur p = Some 3.
+(** Steps, from one state to another. *)
+Local Abbreviation moves f := (clos_refl_trans pst (pstep true unit f)).
+Lemma pgo_moves f cs : forall p l r, pgo p l cs = Some r -> PCans unit f p cs -> moves f p (fst r).
+Proof.
+  induction cs as [|c cs IH]; intros p l r H N; cbn [pgo PCans] in *; [injection H as <-; apply rt_refl|]. destruct (pdo p c) as [p1|] eqn:E; [|discriminate H]. destruct N as (N1 & N2).
+  exact (rt_trans _ _ _ _ _ (rt_step _ _ _ _ (pdo_step _ _ _ _ _ E N1)) (IH _ _ _ H N2)).
+Qed.
+(** On the way to [p], address 3 had the stream of the HEAD, then nothing,
+    then the stream of the POST; the server connection pointed to it both
+    times, when the message on it was that of the same request. *)
+Definition one_place (f : HapSafe.exec unit) (p : pst) : Prop := exists p1 p2,
+  moves f p0 p1 /\ moves f p1 p2 /\ moves f p2 p /\
+  p_heap p1 3 = Some (Strm_obj (Some h_head) None) /\ p_bcur p1 = Some 3 /\ b_log (p_back p1) = [(phi0, h_head)] /\
+  p_heap p2 3 = None /\ p_heap p 3 = Some (Strm_obj (Some h_post) None) /\ p_bcur p = Some 3 /\ b_log (p_back p) = [(phi0, h_head); (phi0, h_post)].
+Definition cmdsA : list pcmd := firstn 2 cmds3.
+Definition cmdsB : list pcmd := firstn 12 (skipn 2 cmds3).
+Definition cmdsC : list pcmd := skipn 14 cmds3.
+Lemma head_place f p l : Front2 f -> pgo p0 [] cmds3 = Some (p, l) -> one_place f p.
+Proof.
+  intros F E. destruct (pgo p0 [] cmdsA) as [(p1, l1)|] eqn:E1; [|clear F; vm_compute in E1; discriminate E1]. destruct (pgo p1 l1 cmdsB) as [(p2, l2)|] eqn:E2; [|clear F; vm_compute in E1; injection E1 as <- <-; vm_compute in E2; discriminate E2].
+  assert (E3 : pgo p2 l2 cmdsC = Some (p, l)) by (rewrite <- E; clear - E1 E2; vm_compute in E1; injection E1 as <- <-; vm_compute in E2; injection E2 as <- <-; vm_compute; reflexivity).
+  assert (N1 : PCans unit f p0 cmdsA).
+  { apply asked; [replace (fst (asks p0 cmdsA)) with [(0, h_head)] by (clear; vm_compute; reflexivity); constructor; [exact (f2_one _ F)|constructor]|replace (snd (asks p0 cmdsA)) with (@nil resp) by (clear; vm_compute; reflexivity); constructor]. }
+  assert (N2 : PCans unit f p1 cmdsB).
+  { apply asked; [replace (fst (asks p1 cmdsB)) with (@nil (nat * htx)) by (clear - E1; vm_compute in E1; injection E1 as <- <-; vm_compute; reflexivity); constructor|].
+    replace (snd (asks p1 cmdsB)) with [value_of m_head (rep true)] by (clear - E1; vm_compute in E1; injection E1 as <- <-; vm_compute; reflexivity). constructor; [exact (value_out _ _ (rep_ok true))|constructor]. }
+  assert (N3 : PCans unit f p2 cmdsC).
+  { apply asked; [replace (fst (asks p2 cmdsC)) with [(1, h_post)] by (clear - E1 E2; vm_compute in E1; injection E1 as <- <-; vm_compute in E2; injection E2 as <- <-; vm_compute; reflexivity); constructor; [exact (f2_two _ F)|constructor]|].
+    replace (snd (asks p2 cmdsC)) with [value_of m_post (rep true)] by (clear - E1 E2; vm_compute in E1; injection E1 as <- <-; vm_compute in E2; injection E2 as <- <-; vm_compute; reflexivity). constructor; [exact (value_out _ _ (rep_ok true))|constructor]. }
+  exists p1, p2. split; [exact (pgo_moves _ _ _ _ _ E1 N1)|]. split; [exact (pgo_moves _ _ _ _ _ E2 N2)|]. split; [exact (pgo_moves _ _ _ _ _ E3 N3)|].
+  clear - E1 E2 E. vm_compute in E1. injection E1 as <- <-. vm_compute in E2. injection E2 as <- <-. vm_compute in E. injection E as <- <-. repeat split; vm_compute; reflexivity.
+Qed.
+Theorem hap_head f : Front2 f -> exists p, plog true unit f p log3 /\ p_out p = out3 /\ p_in p = nhd ++ nt true /\ b_sent (p_back p) = t_head ++ t_post /\ b_log (p_back p) = [(phi0, h_head); (phi0, h_post)] /\ p_fcur p = Some 3 /\ one_place f p.
 Proof.
   intros F. destruct (pgo p0 [] cmds3) as [(p, l)|] eqn:E; [|exfalso; clear F; vm_compute in E; discriminate E].
   assert (R : plog true unit f p l).
   { refine (pgo_run unit f cmds3 p0 [] (p, l) (PL0 _ _ _) E (asked _ _ _ _ _ _)).
     - assert (X : fst (asks p0 cmds3) = [(0, h_head); (1, h_post)]) by (clear; vm_compute; reflexivity). rewrite X. constructor; [exact (f2_one _ F)|constructor; [exact (f2_two _ F)|constructor]].
     - assert (X : snd (asks p0 cmds3) = [value_of m_head (rep true); value_of m_post (rep true)]) by (clear; vm_compute; reflexivity). rewrite X. constructor; [exact (value_out _ _ (rep_ok true))|constructor; [exact (value_out _ _ (rep_ok true))|constructor]]. }
-  exists p. clear F. vm_compute in E. injection E as Ep El. split; [subst l; exact R|]. clear R. subst p. repeat split; vm_compute; reflexivity.
+  exists p. pose proof (head_place f p l F E) as Pl. clear F. vm_compute in E. injection E as Ep El. split; [subst l; exact R|]. clear R. subst p. repeat (split; [vm_compute; reflexivity|]). exact Pl.
 Qed.
 
 (** ** Both hops *)
@@ -229,9 +261,9 @@ Local Abbreviation JOINT := (Joint unit top CF kf 1024 (fun i => i = SI.new_requ
 Lemma cap_ok : (Z.of_nat 1024 <= 2147483647)%Z. Proof. lia. Qed.
 Lemma plain3 : Forall Plain qs3.
 Proof. repeat constructor; try discriminate; vm_compute; reflexivity. Qed.
-Theorem head_joint : exists f p j, JOINT B3 f p [] j (t_head ++ t_post) log3 /\ p_out p = out3 /\ j_wire j = nhd ++ nt true.
+Theorem head_joint : exists f p j, JOINT B3 f p [] j (t_head ++ t_post) log3 /\ p_out p = out3 /\ j_wire j = nhd ++ nt true /\ one_place f p.
 Proof.
-  destruct front_head as (f & F). destruct (hap_head f F) as (p & R & Eo & Ei & Es & El & _). pose proof F as [F1 F2 F3 F4 F5 F6 _ _]. destruct ngx_head as (e & T & Rp & Co & K0e & Kp & M).
+  destruct front_head as (f & F). destruct (hap_head f F) as (p & R & Eo & Ei & Es & El & _ & Pl). pose proof F as [F1 F2 F3 F4 F5 F6 _ _]. destruct ngx_head as (e & T & Rp & Co & K0e & Kp & M).
   assert (LB : length B3 <= 1024) by (apply Nat.leb_le; vm_compute; reflexivity). assert (Sh : NgxHF.Short (concat (map HC.text [(phi0, h_head); (phi0, h_post)]) ++ probe ++ probe)) by (unfold NgxHF.Short; vm_compute; discriminate).
   destruct (simulated_log unit f p log3 R) as (y & k & a & nm & (Hr & _) & [_ _ _ _ _ _ _ _ (_ & _ & _ & Eb & _)]).
   set (t := mkHops unit f (y_x y) (t_head ++ t_post) e kept3).
@@ -248,7 +280,7 @@ Proof.
   destruct (proj2 Hd 0 d1 eq_refl) as (r1 & o1 & z1 & A1 & D1). destruct (proj2 Hd 1 d2 eq_refl) as (r2 & o2 & ? & ? & z2 & z2' & _ & A2 & D2). cbn [t t_ngx] in A1, A2.
   destruct (all_lives Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (fun i => i = SI.new_request) calls3 [] 7 7 str3 kept3 e d1 d2 (rep true) (rep true) T Rp Co K0e) as (j & Rj & Lj & Wj & zj & Ej).
   { do 4 eexists. split; [exact A1|exact D1]. } { do 4 eexists. split; [exact A2|exact D2]. } { exact (rep_ok true). } { exact (rep_ok true). } { reflexivity. } { rewrite Kp. reflexivity. } { exact M. }
-  rewrite M1, M2 in Wj. exists f, p, j. split; [|split; [exact Eo|exact Wj]]. split; auto.
+  rewrite M1, M2 in Wj. exists f, p, j. split; [|split; [exact Eo|split; [exact Wj|exact Pl]]]. split; auto.
   - exact plain3.
   - rewrite F2. reflexivity.
   - rewrite Es. exists []. rewrite app_nil_r. reflexivity.
@@ -257,14 +289,31 @@ Proof.
   - exists []. rewrite app_nil_r, Wj, Ei. reflexivity.
 Qed.
 Lemma head_dom : Dom cxh q_head. Proof. split; vm_compute; reflexivity. Qed.
-(** All that HAProxy wrote has arrived, or the first response alone. *)
-Theorem head_both c : c = 1 \/ c = 2 -> exists f p j, JOINT B3 f p [] j (t_head ++ t_post) log3 /\ exists t y ay n an ds o e2 Wu Wc Rc,
-  Observed unit qs3 [] t y (p_out p) n ds log3 2 [] o e2 c cxh (firstn (if c =? 1 then n1o else n2o) out3) (skipn (if c =? 1 then n1o else n2o) out3) Wu Wc Rc /\
-  HCCv1.Safe (hcc_ctl y ay n an o e2 c cxh Wu Wc Rc) /\ forall eof, cl_run eof (firstn (if c =? 1 then n1o else n2o) out3) (firstn c [m_head; m_post]) 0 = firstn c [(0, n1o); (n1o, n2o)].
+(** How the client reads them: 200 to HEAD without a body, 200 to POST with
+    two octets. *)
+Definition v_head : rview := resp_view 200 (Some m_head) [] false.
+Definition v_post : rview := resp_view 200 (Some m_post) hi false.
+Lemma two_views : rbnd v_head = Some NoBody /\ rbnd v_post = Some (Len 2) /\ rmeth v_head = Some m_head /\ rmeth v_post = Some m_post.
+Proof. repeat split. Qed.
+Definition got3 (c : nat) : bytes := firstn (if c =? 1 then n1o else n2o) out3.
+Lemma reads_head c v : c = 1 \/ c = 2 -> CliView qs3 (got3 c) 0 (0, n1o) v -> v = v_head.
 Proof.
-  intros Hc. destruct head_joint as (f & p & j & J & Eo & _). exists f, p, j. split; [exact J|]. pose proof (fun x X => proj1 (ok3 x X)) as K1. pose proof (fun x X => proj2 (ok3 x X)) as K2.
-  destruct (joint_safe unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads cap_ok _ calls3 _ _ _ _ _ _ (fun i X => X) K1 K2 NgxHFWitness.calls qs3 [] B3 f p [] j (t_head ++ t_post) log3 [] c cxh (firstn (if c =? 1 then n1o else n2o) out3) (skipn (if c =? 1 then n1o else n2o) out3) J)
-    as (t & y & ay & n & an & ds & o & e2 & Wu & Wc & Rc & Ob & Sf & Cl).
+  intros Hc (q & eof & r & rest & cn & Eq & E & ->). injection Eq as <-. destruct Hc as [->| ->]; destruct eof; vm_compute in E; injection E as <- <- <-; vm_compute; reflexivity.
+Qed.
+Lemma reads_post v : CliView qs3 (got3 2) 1 (n1o, n2o) v -> v = v_post.
+Proof. intros (q & eof & r & rest & cn & Eq & E & ->). injection Eq as <-. destruct eof; vm_compute in E; injection E as <- <- <-; vm_compute; reflexivity. Qed.
+(** All that HAProxy wrote has arrived, or the first response alone.  The
+    observation is of the run [f], [p], [j] itself. *)
+Theorem head_both c : c = 1 \/ c = 2 -> exists f p j, JOINT B3 f p [] j (t_head ++ t_post) log3 /\ one_place f p /\ exists t y ay n an ds o e2 Wu Wc Rc,
+  (Hops unit top CF kf 1024 (fun i => i = SI.new_request) calls3 gHost (gCall 1001) (gDisp gT) gPrh gKeep qs3 [] B3 t /\ t_front unit t = f /\ t_rcv unit t = t_head ++ t_post /\ x_back (y_x y) = p_back p /\ y_in y = p_in p /\
+    n_wire n = j_wire j /\ zrun code unit f y (p_out p) /\ y_x y = t_mid unit t /\ map wr_is (y_wr y) = log3) /\
+  Observed unit qs3 [] t y (p_out p) n ds log3 2 [] o e2 c cxh (got3 c) (skipn (if c =? 1 then n1o else n2o) out3) Wu Wc Rc /\
+  HCCv1.Safe (hcc_ctl y ay n an o e2 c cxh Wu Wc Rc) /\ (forall eof, cl_run eof (got3 c) (firstn c [m_head; m_post]) 0 = firstn c [(0, n1o); (n1o, n2o)]) /\
+  ic o = firstn c [(0, (0, n1o)); (1, (n1o, n2o))] /\ Rc = firstn c [v_head; v_post].
+Proof.
+  intros Hc. destruct head_joint as (f & p & j & J & Eo & _ & Pl). exists f, p, j. split; [exact J|]. split; [exact Pl|]. pose proof (fun x X => proj1 (ok3 x X)) as K1. pose proof (fun x X => proj2 (ok3 x X)) as K2.
+  destruct (joint_safe_bound unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads cap_ok _ calls3 _ _ _ _ _ _ (fun i X => X) K1 K2 NgxHFWitness.calls qs3 [] B3 f p [] j (t_head ++ t_post) log3 [] c cxh (got3 c) (skipn (if c =? 1 then n1o else n2o) out3) J)
+    as (t & y & ay & n & an & ds & o & e2 & Wu & Wc & Rc & Bd & Ob & Sf & Cl).
   - repeat constructor.
   - constructor.
   - constructor.
@@ -272,7 +321,12 @@ Proof.
   - rewrite Eo. symmetry. apply firstn_skipn.
   - destruct Hc as [->| ->]; cbn; lia.
   - intros i q. destruct Hc as [->| ->]; destruct i as [|[|[|i]]]; intros E; try discriminate E; injection E as <-; apply Nat.leb_le; vm_compute; reflexivity.
-  - exists t, y, ay, n, an, ds, o, e2, Wu, Wc, Rc. split; [exact Ob|]. split; [exact Sf|]. intros eof. specialize (Cl eof). destruct Hc as [->| ->]; exact Cl.
+  - exists t, y, ay, n, an, ds, o, e2, Wu, Wc, Rc. split; [exact Bd|]. split; [exact Ob|]. split; [exact Sf|]. split; [intros eof; specialize (Cl eof); destruct Hc as [->| ->]; exact Cl|].
+    destruct Bd as (_ & _ & _ & _ & _ & _ & _ & _ & Lg). pose proof (log_places _ _ Lg) as Pw. destruct Ob as (_ & Sn & _ & _ & _ & _ & _ & (Lr & Vr) & _). rewrite Pw in Lr, Vr. split.
+    + rewrite (sn_took _ _ _ _ _ Sn). unfold cl_ic. rewrite Pw. destruct Hc as [->| ->]; reflexivity.
+    + destruct Hc as [->| ->]; cbn in Lr.
+      * destruct Rc as [|v1 [|? ?]]; try discriminate Lr. rewrite (reads_head 1 v1 ltac:(auto) (Vr 0 _ v1 eq_refl eq_refl)). reflexivity.
+      * destruct Rc as [|v1 [|v2 [|? ?]]]; try discriminate Lr. rewrite (reads_head 2 v1 ltac:(auto) (Vr 0 _ v1 eq_refl eq_refl)), (reads_post v2 (Vr 1 _ v2 eq_refl eq_refl)). reflexivity.
 Qed.
 (** The method decides: read as the answer to a POST, the first header takes
     two octets of the second response, and nothing can be read behind it. *)
