@@ -166,6 +166,27 @@ Proof.
     + intros I. specialize (B I). inversion X; subst; congruence.
   - split; [exact A|]. intros I. apply in_app_or in I as [I|[I|[]]]; [auto|]. subst a. inversion X as [| |? [G|[G _]]|]; subst; [discriminate|exact G].
 Qed.
+(** Whenever the client has finished it has reported, for every job, the
+    status and the content of its answer. *)
+Theorem client_through t c s : closed false c0 s0 t c s -> mux_next c = H2Finished -> jobs <> [] ->
+  shows (by_side Client t) = [map (fun ij => (fst ij,right_answer (snd ij))) (asks jobs)].
+Proof.
+  intros C Nc Nj. destruct (closed_joined jobs (jobs_are_fine _ _ Oc) c0 s0 Oc Os _ _ _ _ C) as (P & Q & u & d & [Jc Js Ju Jd [zs Rs] [zc Rc] Dc Ds]). destruct (no_cut _ _ _ C) as [N1 _].
+  assert (Ec : m_phase c = Done /\ m_show c = []). { unfold mux_next in Nc. destruct (k_left _); [|discriminate]. destruct (m_phase c) eqn:Ph; [discriminate| |now destruct (ps_never _ _ _ _ _ _ _ _ Jc r)]. destruct (m_show c); [auto|discriminate]. }
+  destruct Ec as [Ec Sc]. pose proof (closed_holds _ _ _ _ Oc Os _ _ _ C) as H. rewrite (cl_shows _ _ _ _ H Sc Ec Nj). f_equal. apply map_ext_in. intros [i j] I. match goal with |- ?x = _ => assert (R : fst x = i /\ says_of (k_watch (m_link c)) (k_watch (m_link s)) i j (snd x)) by exact (cl_results _ _ _ _ H _ _ I); destruct x as [k r] end. cbn [fst snd] in R |- *. destruct R as [-> R2].
+  destruct (Dc Ec) as [X|T]; [contradiction|]. pose proof (ps_still _ _ _ _ _ _ _ _ Jc) as D. unfold of_client in D.
+  cbn [through] in T. rewrite forallb_forall in T. specialize (T _ I). unfold over_with in T. cbn [fst] in T. rewrite (du_open _ _ _ _ _ D), andb_false_r, orb_false_r in T.
+  destruct (ask_job _ _ _ _ _ _ _ D I) as (J & St & _). assert (Dn : disowned (k_watch (m_link c)) i = false) by (unfold disowned; rewrite (du_open _ _ _ _ _ D); cbn [limit_of]; destruct St; apply negb_false_iff, Z.leb_le; lia).
+  rewrite Dn, orb_false_r in T. assert (V : view (streams_of (k_watch (m_link c))) i = HFH2Push.Closed) by (unfold shut in T; destruct (view _ i); try discriminate; reflexivity).
+  f_equal. pose proof (pl_view _ (du_plain_c _ _ _ _ _ D) i) as Vw. rewrite V in Vw.
+  change (project i (half Local (w_seen (k_watch (m_link c))))) with (request_of Client i (w_seen (k_watch (m_link c)))) in Vw. change (project i (half Remote (w_seen (k_watch (m_link c))))) with (reply_of Client i (w_seen (k_watch (m_link c)))) in Vw.
+  destruct r as [st b| | |]; cbn [says_of] in R2.
+  + exact (proj1 R2).
+  + destruct R2.
+  + destruct R2 as (R2 & _ & R3). rewrite R2 in Vw. destruct (behind _ _ _ _ _ i (du_down _ _ _ _ _ D)) as (y & Y). change (reply_of Server i (w_seen (k_watch (m_link s))) = reply_of Client i (w_seen (k_watch (m_link c))) ++ y) in Y.
+    rewrite R3 in Y. symmetry in Y. apply app_eq_nil in Y as [Y _]. rewrite Y in Vw. discriminate Vw.
+  + destruct R2 as [_ R2]. unfold st_of in Vw. rewrite R2 in Vw. destruct (request_of _ _ _), (reply_of _ _ _); try discriminate Vw; match type of Vw with context [if ended ?x then _ else _] => destruct (ended x) end; discriminate Vw.
+Qed.
 (** A run that can go no further is through: both programs have finished
     in order, and the client has reported, for every job, the status and
     the content of its answer. *)
@@ -186,20 +207,7 @@ Proof.
     pose proof (rest_through _ _ _ (ps_still _ _ _ _ _ _ _ _ Jc) Oq Oq') as T. destruct Qc as (_ & T' & _). congruence.
   - assert (Es : m_phase s = Done). { unfold mux_next in Ns. destruct (k_left _); [|discriminate]. destruct (m_phase s) eqn:Ph; [discriminate|reflexivity|]. now destruct (ps_never _ _ _ _ _ _ _ _ Js r). }
     pose proof (N2 (Ds Es)) as Nc. right. split; [exact Nc|]. split; [exact Ns|]. intros Nj.
-    assert (Ec : m_phase c = Done /\ m_show c = []). { unfold mux_next in Nc. destruct (k_left _); [|discriminate]. destruct (m_phase c) eqn:Ph; [discriminate| |now destruct (ps_never _ _ _ _ _ _ _ _ Jc r)]. destruct (m_show c); [auto|discriminate]. }
-    destruct Ec as [Ec Sc]. pose proof (closed_holds _ _ _ _ Oc Os _ _ _ C) as H. rewrite (cl_shows _ _ _ _ H Sc Ec Nj). f_equal. apply map_ext_in. intros [i j] I. match goal with |- ?x = _ => assert (R : fst x = i /\ says_of (k_watch (m_link c)) (k_watch (m_link s)) i j (snd x)) by exact (cl_results _ _ _ _ H _ _ I); destruct x as [k r] end. cbn [fst snd] in R |- *. destruct R as [-> R2].
-    destruct (Dc Ec) as [X|T]; [contradiction|]. pose proof (ps_still _ _ _ _ _ _ _ _ Jc) as D. unfold of_client in D.
-    cbn [through] in T. rewrite forallb_forall in T. specialize (T _ I). unfold over_with in T. cbn [fst] in T. rewrite (du_open _ _ _ _ _ D), andb_false_r, orb_false_r in T.
-    destruct (ask_job _ _ _ _ _ _ _ D I) as (J & St & _). assert (Dn : disowned (k_watch (m_link c)) i = false) by (unfold disowned; rewrite (du_open _ _ _ _ _ D); cbn [limit_of]; destruct St; apply negb_false_iff, Z.leb_le; lia).
-    rewrite Dn, orb_false_r in T. assert (V : view (streams_of (k_watch (m_link c))) i = HFH2Push.Closed) by (unfold shut in T; destruct (view _ i); try discriminate; reflexivity).
-    f_equal. pose proof (pl_view _ (du_plain_c _ _ _ _ _ D) i) as Vw. rewrite V in Vw.
-    change (project i (half Local (w_seen (k_watch (m_link c))))) with (request_of Client i (w_seen (k_watch (m_link c)))) in Vw. change (project i (half Remote (w_seen (k_watch (m_link c))))) with (reply_of Client i (w_seen (k_watch (m_link c)))) in Vw.
-    destruct r as [st b| | |]; cbn [says_of] in R2.
-    + exact (proj1 R2).
-    + destruct R2.
-    + destruct R2 as (R2 & _ & R3). rewrite R2 in Vw. destruct (behind _ _ _ _ _ i (du_down _ _ _ _ _ D)) as (y & Y). change (reply_of Server i (w_seen (k_watch (m_link s))) = reply_of Client i (w_seen (k_watch (m_link c))) ++ y) in Y.
-      rewrite R3 in Y. symmetry in Y. apply app_eq_nil in Y as [Y _]. rewrite Y in Vw. discriminate Vw.
-    + destruct R2 as [_ R2]. unfold st_of in Vw. rewrite R2 in Vw. destruct (request_of _ _ _), (reply_of _ _ _); try discriminate Vw; match type of Vw with context [if ended ?x then _ else _] => destruct (ended x) end; discriminate Vw.
+    exact (client_through _ _ _ C Nc Nj).
 Qed.
 (** So every run, wherever it stands, can be brought to that end, and
     comes to it if each side goes on while it can. *)
