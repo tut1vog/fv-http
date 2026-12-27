@@ -167,3 +167,26 @@ Proof.
   injection Ew as <-. destruct j as [|j]; [|destruct j; discriminate Nw]. injection Nr as <- <-. injection Tv' as <-.
   rewrite (proj1 (proj2 raw_undetermined)) in Ix'. discriminate Ix'.
 Qed.
+
+(** ** PH-14: path confusion (F-211, F-212, F-213)
+
+    The caching proxy does not take the encoded question mark as a
+    delimiter, the origin does.  Each side's own identity of the same
+    target: the proxy's path is [/account%3Fa.png], the origin's is
+    [/account] with the query [a.png].  The identities include the path
+    and the query, so they differ. *)
+Definition tpx : tview := tview_of SNTarget.cxh (get (B "/account%3Fa.png") (B "a")).
+Definition tor : tview := tview_of SNTarget.cxh (get (B "/account?a.png") (B "a")).
+Definition up14 : @iobs qview := IObs (Some [((0, 4), qt' tpx)]) [((0, 4), qt' tor)] None [] [].
+
+Theorem ph14_inhabited : WF (eu up14) /\ TargetSplit (eu up14) /\ Viol (eu up14).
+Proof.
+  assert (W : WF (eu up14)) by (apply wf_eu; [xwf|reflexivity]).
+  assert (F : TargetSplit (eu up14)).
+  { exists [((0, 4), qt' tpx)], 0, (0, 4), (qt' tpx), (0, 4), (qt' tor), tpx, tor.
+    exists ltac:(let x := eval vm_compute in (tid tpx) in match x with Some ?i => exact i end).
+    exists ltac:(let x := eval vm_compute in (tid tor) in match x with Some ?i => exact i end).
+    split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
+    split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|vm_compute; discriminate]]. }
+  exact (conj W (conj F (ph13 _ W F))).
+Qed.

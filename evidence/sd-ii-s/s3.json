@@ -145,6 +145,21 @@
    "control": "SHist3Ex.ph54_raw",
    "level": "conditional",
    "premise": "topology and outcome not in the frozen facts"
+  },
+  {
+   "id": "PH-14",
+   "facts": [
+    "F-211",
+    "F-212",
+    "F-213"
+   ],
+   "predicate": "SHist1.TargetSplit",
+   "derivation": "SHist1.ph13",
+   "inhabited": "SHist3Ex.ph14_inhabited",
+   "control": "SHist1Ex.c13",
+   "level": "conditional",
+   "proposed": "strict",
+   "premise": "awaiting review; outside the protocol working set"
   }
  ],
  "ph13": {
@@ -215,9 +230,9 @@
    "kettle": true,
    "sd10": "ENTAILED",
    "v03": "definition",
-   "hcc": "shape",
+   "hcc": "conditional_proposed",
    "theorem": "SHist3.starts_inside",
-   "why": "F-073、F-232：后续字节被解析为下一个请求"
+   "why": "同 PH-33 的 Varnish 实例（F-073），F-075 给出流式转发的前端"
   },
   {
    "id": "PH-10",
@@ -332,18 +347,18 @@
    "kettle": true,
    "sd10": "OPEN",
    "v03": "definition",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist1.role_not_hccixr",
-   "why": "方法分量 qm 不同"
+   "why": "F-043 用条件语气（后端容忍请求行末尾多余内容时）"
   },
   {
    "id": "PH-30",
    "kettle": true,
    "sd10": "OPEN",
    "v03": "definition",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist2.field_split",
-   "why": "F-045：续行改写其他字段"
+   "why": "F-045 用条件语气（后端支持续行时）"
   },
   {
    "id": "PH-32",
@@ -395,9 +410,9 @@
    "kettle": false,
    "sd10": "ENTAILED",
    "v03": "definition",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist3.starts_inside",
-   "why": "F-242：其余部分被当作新请求"
+   "why": "F-242：其余部分被当作新请求；这一对实现的写方没有给出"
   },
   {
    "id": "PH-07",
@@ -422,9 +437,9 @@
    "kettle": false,
    "sd10": "REFUTED",
    "v03": "not_migrated",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "RHccI.mismatch_not_hcci",
-   "why": "响应次序：记录与实例不对应"
+   "why": "F-248、F-249：拓扑没有给出"
   },
   {
    "id": "PH-13",
@@ -440,27 +455,27 @@
    "kettle": false,
    "sd10": "OPEN",
    "v03": "gap",
-   "hcc": "shape",
+   "hcc": "conditional_proposed",
    "theorem": "SHist1.ph13",
-   "why": "目标身份含路径"
+   "why": "F-211、F-212：两方对同一目标的读法；身份含路径与查询，必然不同（SHist3Ex.ph14_inhabited）；F-213 是这个例子的后果；工作集合之外"
   },
   {
    "id": "PH-15",
    "kettle": false,
    "sd10": "OPEN",
    "v03": "gap",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist1.ph13",
-   "why": "目标身份含路径"
+   "why": "F-205、F-206：路径不同；原始请求目标没有给出"
   },
   {
    "id": "PH-16",
    "kettle": false,
    "sd10": "OPEN",
    "v03": "gap",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist1.ph13",
-   "why": "目标身份含路径"
+   "why": "F-192：路径含制表符，固定身份能否识别未确认"
   },
   {
    "id": "PH-17",
@@ -476,9 +491,9 @@
    "kettle": false,
    "sd10": "OPEN",
    "v03": "gap",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist1.ph13",
-   "why": "目标身份含路径"
+   "why": "F-220 至 F-222：路径不同；拓扑没有给出"
   },
   {
    "id": "PH-31",
@@ -548,9 +563,9 @@
    "kettle": false,
    "sd10": "OPEN",
    "v03": "evidence_open",
-   "hcc": "shape",
+   "hcc": "conditional",
    "theorem": "SHist3.cross_record",
-   "why": "前端读取越过响应结尾"
+   "why": "F-114 是作者的推测；F-115、F-116 给出转发与后果"
   },
   {
    "id": "PH-43",

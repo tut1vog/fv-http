@@ -22,7 +22,7 @@ K24 = "evidence/sd-ii-p/kettle24.json"
 R23 = "evidence/sd-ii-p/rest23.json"
 HIST = "evidence/sd-ii-k/history.json"
 FROZEN = ("HCCv1", "RField5", "RResp5", "RHop5", "RHop4", "RResolve", "RCore5", "RHccI")
-FILES = {m: f"theories/{m}.v" for m in ("SHist1", "SHist2", "SHist3", "SHist3Ex", "HCCv1", "RHccI")}
+FILES = {m: f"theories/{m}.v" for m in ("SHist1", "SHist1Ex", "SHist2", "SHist3", "SHist3Ex", "HCCv1", "RHccI")}
 APPROVED = {"PH-01", "PH-05", "PH-09", "PH-10", "PH-18", "PH-19", "PH-23", "PH-24"}
 HCC = {"strict", "conditional", "conditional_proposed", "shape", "evidence_open", "no_consequence", "outside_core", "not_expressed"}
 
