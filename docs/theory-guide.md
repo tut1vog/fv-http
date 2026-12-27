@@ -603,10 +603,18 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「响应归属除了 `HFMulti.Framings` 还能怎么来」：读 `theories/HSBrief.v` 的 `brief_attrib`——拒绝的分帧本身够用，前提是每次拒绝只写一条空正文响应，且这一段里没有服务器自己的空闲 408；`idle_prefix_invs` 把它落到末尾是 408 的运行的前缀上。要知道现在卡在哪，读同文件的 `dom_both_tail_noviol` 与它上面那段注释。
 
 ### HTTP 协议形式化 HF
+- 想知道「一条按 `HFMulti.Framings` 陈述的定理要怎样才能改用别的前提」：读 `theories/HSPath.v` 的 `recs_p_src` 与它上面那段注释——要换的不是末状态的不变式，而是归纳沿运行携带的那个条件。
 
 ### HTTP 语义完整性 SD-II
+- 想知道「同一条运行上两个分解点谁在前」：读 `theories/HSPair.v` 的 `split_both_order`——两支都在，哪一支成立还没判定。
+- 想知道「`FinalOK` 的状态码范围从哪来」：读 `theories/HSFinal.v`——`dom_both_no_range` 说这个域给不出，`DomRange` 是把它写进去的另一个域，`HSRange.session_range` 说它在角色入口那一层是协议义务。
+- 想知道「第二条归属路线在本线的前缀上还要不要额外假设」：读 `theories/HSOnce.v`——`NoIdled` 不要了，`plainly` 在没有拒绝的运行上也不要。
+- 想知道「这个域里到底有没有被判 `Viol` 的执行」：读 `theories/HSLow.v`——`dom_both_viol` 给出一条，`low_viol` 说清楚是哪一项前提落空，`HSFinal.DomRange` 则把这条执行排除在外。
+- 想知道「换到 `DomRange` 之后旧结论还剩哪些」：读 `theories/HSRegress.v`——正面见证、OPTIONS 见证都还在新域里，042 见证不在。
 
 先读 [`hf-goals.md`](hf-goals.md)：最终目标与验收标准。
+- 想知道「观察里的区间凭什么是那些区间」：读 `theories/HSLayout.v`——`LayoutOk` 是条件，`layout_sound` 是结论，`safe_witness_layout` 与 `viol_witness_layout` 是正反两个见证各自的实例。
+- 想知道「`StatOK` 还要不要归属」：读 `theories/HSSeam.v`——在布局上不要了，只要末尾区间那一行是 408。
 
 1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
 2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。

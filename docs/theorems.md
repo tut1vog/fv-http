@@ -4953,6 +4953,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSBrief.v`
 
 `plainly_jstep`、`plainly_run`、`run_split_before_idle`、`idle_prefix_minv`、`idle_prefix_gotinv`、`plainly_no_refusal`、`after_prefix_gotinv`、`gotinv_recorded`、`idle_prefix_records`、`noidled_back`、`brief_xinv`、`idle_prefix_invs`、`Attrib`、`framings_attrib`、`brief_attrib`、`dom_both_tail_noviol`。
+### `theories/HSPath.v`
+
+`recs_p_src`、`framings_src`、`Brief`、`noidled_jstep`、`brief_jstep`、`brief_src`、`recs_p_framings`、`recs_p_brief`、`idle_prefix_recs`。
+### `theories/HSPair.v`
+
+`split_both`、`split_both_order`、`split_both_invs`、`recs_at_snoc_other`、`inst_at_same`、`inst_at_same_below`。
 
 ## HTTP 协议形式化 HF-III-G（HF151–HF160）
 
@@ -4971,6 +4977,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFSwitch.tunnel_blind`、`HFSwitch.tunnel_closed`、`HFSwitch.tunnel_flushed`、`HFSwitch.fail_basis`、`HFSwitch.fail_covers`、`HFSwitch.tunnel_settle_any` | 隧道中介每个方向发出的是另一侧字节的开头；关闭后不再变化；检测之后关闭时每个已结束一侧的数据已转发或尝试已失败；失败只在关闭阶段、来源一侧结束后、有未转发数据时发生，覆盖关闭时的全部待处理数据；任何运行都有满足完成契约的延伸 | 从初始状态的运行；无 |
 | `HFSwitchEx.early_read_as_http`、`HFSwitchEx.strict_no_early`、`HFSwitchEx.grun_not_jrun`、`HFSwitchEx.pipelined_into`、`HFSwitchEx.decided_not_written` | 契约许可时提前的新协议字节被读成 HTTP，不许可时提前发送不可达；这一运行不是 HF-III-C 的联合执行；切换时流水线的 GET 留在新协议的输入中；已决定切换而 101 未写出 | 具体字节 |
 | `HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`、`HFSwitchEx.tunnel_e`、`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close` | CONNECT 200 形成隧道，403 不形成；隧道转发后关闭；尝试失败后关闭；未转发也未失败就关闭不是合法的一步 | 具体字节 |
+### `theories/HSRange.v`
+
+`wrote_keep_no101`、`no101_before`、`says101`、`Over`、`client_101_last`、`session_range`、`final_from_range`。
+### `theories/HSStatus.v`
+
+`any_status`、`below`、`above`。
+### `theories/HSFinal.v`
+
+`no101_group`、`finalok_of_run_lt`、`dom_both_no_range`、`DomRange`、`dom_range_both`、`dom_range_status`、`finalok_of_run_range`。
+### `theories/HSOnce.v`
+
+`jrun_srun`、`noidled_before_idle`、`idle_prefix_invs_auto`、`idle_prefix_recs_auto`、`idle_prefix_invs_norefusal`、`idle_prefix_recs_norefusal`。
+### `theories/HSLow.v`
+
+`low_path_m`、`low_path`、`low_dom_both_m`、`low_dom_both`、`low_run_m`、`low_run`、`low_dom_run`、`low_obswf`、`low_resolves`、`low_wf`、`low_viol`、`low_ig_tags`、`low_responses_from_sides`、`low_views_from_sides`、`low_methods_from_client`、`low_ic`、`low42_dom_both`、`low42_dom_run`、`dom_both_viol`。
+### `theories/HSRegress.v`
+
+`range_said_two`、`range_said_one`、`after_dom_range`、`dom_range_safe`、`opts_dom_range`、`dom_range_safe_no`、`dom_range_no_safe_universal`、`low42_not_range`、`dom_range_proper`。
+### `theories/HSLayout.v`
+
+`seg`、`skipn_prefix`、`firstn_prefix`、`seg_mid`、`spans_from`、`spans_of`、`table_of`、`nth_error_combine`、`forall2_nth`、`nth_error_map_some`、`spans_from_nth`、`concat_split`、`spans_cover`、`LayoutOk`、`layout_sound`、`r408_octets`、`after_layout`、`low_layout`、`low42_layout`、`after_ig_layout`、`low_ig_layout`、`safe_witness_layout`、`viol_witness_layout`。
+### `theories/HSSeam.v`
+
+`LPre`、`lpre_refl`、`lpre_snoc`、`lpre_len`、`lpre_trans`、`lpre_step`、`run_split_before_idle_pre`、`run_split_last_record_pre`、`split_both_pre`、`recs_at_snoc_same`、`inst_at_same_lt`、`inst_at_at_i`、`inst_at_seam`、`spans_from_start`、`spans_from_start_inj`、`nth_error_combine_rev`、`layout_span_status`、`layout_statok`、`after_statok_layout`、`low42_statok`。
 
 ## HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）
 

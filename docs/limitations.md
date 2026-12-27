@@ -384,6 +384,21 @@
 - **两条接缝还没接上**（`theories/HSSplit.v`）：`HSSplit.strip_hcci` 要「末状态的请求表是较早状态的请求表加上未读请求」，而 `HSProjReq.qspan` 由 `ncut` 算在整条字节串上，所以需要一条「在已有请求的范围内 `ncut (v ++ z) i = ncut v i`」的引理；还要「从较早状态到末状态读方的请求表不变」，因为那几步里服务器只记下一条 `Idled`，没有新的 `Took`。两条都未证。
 - **不依赖 `HFMulti.Framings` 的路线还插不进现有定理**：`theories/HSBrief.v` 证明了两条路都通向 `HFMulti.MInv` 与 `HFMulti.XInv` 的合取（`framings_attrib`、`brief_attrib`），但本项目自己的定理——`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables`、`SOResp` 一族——都按 `HFMulti.Framings` **陈述**，必须改写成按那对不变式陈述，第二条路才能用上。改写是机械工作，尚未做。
 - **主命题仍为 OPEN**：`HSBrief.dom_both_tail_noviol` 的域前提在证明里没有用到，它记录现状而非进展；五项义务在 `HSBoth.DomBoth` 全域上逐项仍为 OPEN。
+- **第二条路线只接进了归属链条的第一环**：`HSPath.recs_p_brief` 不要 `HFMulti.Framings`，但 `HSResolve.prefix_tables` 还要 `SORead.inst_source` 那一侧，而 `SORead.inst_source`、`SOResp.inst_piece`、`SOResp.inst_attrib_r` 在 SD-II-O 线自己的文件里仍按 `HFMulti.Framings` 陈述。`HSPath.recs_p_src` 的抽象正是它们各自需要的那一条，但本线不改别人线的定理，所以 `theories/HSPath.v` 里是一份改写副本，长久的做法是那条线把自己的定理参数化。
+- **`RefRefusals.plainly` 在 HS 这边仍是附加条件**，不是协议义务：它来自参考实现对拒绝响应形状的选择，`HSBoth.DomBoth` 是否推出它尚未判定。所以第二条路线目前给出的是一项附加条件下的归属定理。
+- **两个分解点的次序仍是析取**：`HSPair.split_both` 给出两个状态在同一条运行上，但哪一支成立尚未判定；要排除「客户端先归档、服务器后写 408」那一支，需要「末尾那条记录就是这条 408 的记录」，而那是响应归属。
+- **写下 `Idled` 之后第二条路线失效**：`HFMulti.NoIdled` 在那之后不成立，所以 408 之后的那一段只能靠 `HFMulti.Framings`。
+- **状态码范围不是 `HSBoth.DomBoth` 能给的**：HF 维护线构造了最终状态码为 042 与 700 的两条完整运行，都在该域内（`HSStatus.below`、`HSStatus.above`）。范围是角色入口那一层的义务（`HSRange.session_range`），连接层不检查。所以 `RResolve.FinalOK` 的这项前提保持显式，或者改用另立的 `HSFinal.DomRange`。
+- **101 条件只消解了一部分**：`HSFinal.no101_group` 覆盖 `S j < s_done s` 的组，最后一个更早请求（`S j = s_done s`）仍未覆盖。`HSRange.client_101_last` 指出一条路线，但要把它接上还需要「客户端读到的那条响应是该请求的最终响应」。
+- **`RefRefusals.plainly` 在本线仍是附加条件**：它在没有拒绝的运行上平凡（`HSOnce.idle_prefix_invs_norefusal`），但 `HSBoth.DomBoth ⇒ plainly` 未判定——该域里可以有带正文的拒绝响应，本线没有构造这样的运行（HS-F239）。
+- **`HFMulti.Steady` 在 `HSBoth.DomBoth` 上的地位仍未判定**（HS-F234）：一般执行域上的反例不能搬到合规域上。
+- **`HSLow.dom_both_viol` 的强度与正面见证对称**：观察、状态表、两侧视图仍是手写的，四条忠实性只把标签、状态码、方法、区间编号接回两侧状态，**没有**证明服务器写出的字节恰好落在那两个区间上（HS-F233、F231）。不接受这种忠实性的读者，应当同时不接受这条证伪和 #816 的正面见证。
+- **`HSFinal.DomRange` 上「排除 `Viol`」仍是 OPEN**：本轮的反例被该域的状态码范围排除（`HSRegress.low42_not_range`），本线没有构造该域内的反例，也没有在该域上把五项义务逐项闭合。
+- **`HSFinal.DomRange` 还不能叫完整的 RFC 合规执行域**：它只把状态码范围这一条写了进去，HF 是否还漏掉别的直接影响裁决的规范义务，尚未检查。
+- **`HSLayout.LayoutOk` 只对本线的两族运行证明**：要把它推到 `HSBoth.DomBoth`／`HSFinal.DomRange` 全称，需要从运行算出区间表的函数（`HSProjSeq.tables_of_run` 一支），本线尚未做。
+- **`c_all k = s_out s` 在这两条运行上是事实，不是一般定理**：一般情况下它是「客户端确实收到了服务器写出的字节」这条投递假设，本线没有把它接到 HF 模型自己的表达上。
+- **`RResolve.StatOK` 的剩余缺口已并入 `LayoutOk` 的域全称**：`HSSeam.layout_statok` 对满足 `HSLayout.LayoutOk` 的运行全称成立，但「`HSFinal.DomRange` 里每条执行都满足 `LayoutOk`」尚未证明，所以 `StatOK` 还不是执行域全称的。
+- **两条接缝的两种次序仍是析取**：`HSSeam.split_both_pre` 只说两段的标签是前缀，没有判定哪一支成立。
 - **HTTP 语义完整性（SD-II-A）**：覆盖状态是一人作出的研究判断，没有第二人复核；14 个 `GAP` 中 12 个是 `CANDIDATE`：安全违反已确认，但没有建立 SD 1.0 成立而违反发生的逐案例执行；PH-11 的确认是由已有定理拼成的论证，PH-42 的确认限于抽象执行层；PH-02、PH-22 中 SD 1.0 所需的提交没有确立；事实都取自 EVAL 已有的提取，没有读原文。每个 `CONDITIONAL` 都相对一个显式的观察约定（C-MAP）。引用的 SC-II、SC-III、HS-IV-C3-B 定理尚未合入。见 [`sd-ii-a-v1.md`](sd-ii-a-v1.md) 第 11 节。
 - **HTTP 语义完整性（SD-II-B）**：R3、R7 是候选规约，见证在很小的抽象模型上，没有接到字节级模型，也没有证明任何实现满足它们；规范化函数还没有完整的 HTTP 实例，所以 10 个历史单元只能在给定语义参数后判为违反；决定的保持只有模型内反例，没有历史案例单独需要它；R7 没有请求与响应的联合执行，不表达等待、关闭与协议切换。见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md) 第 7 节。
 - **HTTP 语义完整性（SD-II-C）**：R3 的正面定理只覆盖两跳 HTTP/1.1 与按 `qw_ok_ctl` 写出的前端，检查记录是构造的；请求目标只覆盖百分号编码的规范化（点路径段、默认端口、空路径、查询、scheme 没有处理），尚未换成 HF 的定义；可接纳性的角色表是对已登记 RFC 条文的人工读法，不完整；`R3canon` 与 `CanonInterp` 是未批准的候选要求；响应方向只有视图前缀，没有字节级 R1，R7 的归属由构造给定，1xx、101、隧道与多路复用不在模型内。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节。

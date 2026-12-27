@@ -440,9 +440,30 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 
 见 [`hs-v-c-split-v1.md`](hs-v-c-split-v1.md)。`run_split_last_record`：若运行自身标签给出的归档是 `cpre ++ [(i, sp)]`，则这条运行经过一个归档恰为 `cpre` 的状态，并从那里走到末状态；证明就是直接归纳，一步要么记下一条记录要么不记（`ic_ev_snoc`），所以归档一次只长一条。**这条引理不说那个较早状态是一条正常连接**——那仍要 `HSSafe4.Normal`，其中含归属。`strip_hcci`：设较早状态的观察与末状态的观察只差写方多出若干**服务器从未读过**的请求，则前者被判 `RHccI.HCCI` 就给出 `RHccI.HCCI qok (strip o cpre)`；用到 `seq_app_left`（`RHccI.Seq` 对前缀封闭，因为 `H1Joint.Excl` 与 `SMCore.NonEmptyReads` 只对小于长度的下标说话）与 `hcci_iw_app`（把 `HSPrefix.hcci_snoc_none` 迭代到整条未读尾巴）。于是这一项剩下的运行侧义务只有「较早状态的投影被判 `HCCI`」，也就是 `HSSafe4.conn_projection_gs`，而它要 `HFMulti.Framings`——与 `RResolve.Resolves0` 归约到的是同一件事：响应归属。
 - **HTTP 协议形式化 HF-II-B（HF51–HF60）。** 字段系统与通用消息语义（RFC 9110 §5、§6）。列表、quoted-string 与参数按含义与文字的关系定义，读取算法对文法允许的每种写法都正确（`HFSyntax.recv_iff`、`HFSyntax.params_read`）；合并多行字段保持通用列表的读取结果（`HFField.combine_elems`）。抽象消息不依赖协议版本，一个请求的三种写法是同一条消息（`HFMessage.one_message`）；发送方写出的消息在每一跳都逐字节读回（`HFExact.direct_exact`、`HFExact.relay_exact`）。按标准字段定义，trailer 不能改变 header，已作出的决定因此不变（`HFTrailer.choices_stand`）。源服务器生成的 Date 与字段重复规则接入直接往返与经一个代理的往返（`HFGenerate.generated_direct`、`HFGenerate.generated_relay`）。过程中修正旧定义的三处偏差。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
-### HS546–HS549：不依赖 Framings 的归属，覆盖响应级那一半
+### HS546–HS550：不依赖 Framings 的归属，响应级与区间级
 
 见 [`hs-v-c-brief-v1.md`](hs-v-c-brief-v1.md)。本项目此前只有一条路通到响应归属——`HFMulti.Framings`，而 `HSBoth.DomBoth` 不给它。REF-X 的 `RefRefusals.brief_minv` 是另一条：`HFMulti.Steady`、`RefRefusals.plainly`（每次拒绝恰由一条无 Transfer-Encoding、Content-Length 为 0 的响应答复）与 `HFMulti.NoIdled` 给出 `HFMulti.MInv`，**前提里没有任何「两端对请求方法认识一致」的条件**。它的 `NoIdled` 排除连接级 408 本身，但不排除它之前的前缀。`run_split_before_idle` 在服务器记下 `Idled` 的那一步处分解运行（用 `HFLimits.sstep_log` 直接归纳；这与 `HSSplit.run_split_last_record` 按客户端归档分解不是同一处），`plainly_jstep`／`plainly_run` 把拒绝的分帧条件沿运行向前回溯，`idle_prefix_minv`／`idle_prefix_gotinv` 在那个较早状态上得到 `HFMulti.GotInv`，`after_prefix_gotinv` 说明 HS516 的见证满足条件（它不记录任何拒绝，`plainly` 是平凡情形）。`gotinv_recorded` 与 `idle_prefix_records` 把 `HSResolve.prefix_nonempty` 的内容在前缀上做成**不依赖 `Framings`** 的版本。**区间级那一半也走通了（HS550）**：读 `HFMulti.steady_xinv` 的证明会发现 `Framings` 在那里只用来在每个状态上取得 `HFMulti.MInv`，然后交给 `HFMulti.client_xstep` 与 `HFMulti.server_xstep`，所以换成 `plainly` 加 `HFMulti.NoIdled` 同一个归纳照样走通（`brief_xinv`、`noidled_back`）。于是 `framings_attrib` 与 `brief_attrib` 给出同一结论的两条路（`Attrib k s` 即 `HFMulti.MInv` 与 `HFMulti.XInv` 的合取），`idle_prefix_invs` 把两者都落到前缀状态上。**但还不能直接插进现有定理**：`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables` 与 `SOResp` 那一族都按 `Framings` **陈述**，要用第二条路必须把它们改写成按 `Attrib` 陈述，本轮没有做。`dom_both_tail_noviol` 把现状写成一条定理：五项义务成立就给出 `~ HCCv1.Viol`，而域的前提在证明里根本没用到——这是现状的记录，不是朝主命题迈出的一步。
+### HS551–HS555：第二条归属路线真的接进了现有定理
+
+见 [`hs-v-c-path-v1.md`](hs-v-c-path-v1.md)。上一轮说剩下的是把现有定理「按 `HSBrief.Attrib` 改写」，这句话不成立：`SOResp.recs_p` 不是在末状态用一次 `HFMulti.Framings`，它沿执行回溯（`HFMulti.framings_back`），再在一步的两端各取一次 `HFMulti.MInv` 与 `HFMulti.XInv`，只知道末状态的那对不变式喂不动那个归纳。所以要参数化的不是不变式，而是归纳携带的东西：**一个可回溯的不变量来源**。`HSPath.recs_p_src` 把它作为参数（一条回溯律、一条「稳定状态上给出那对不变式」的律），证明就是 `SOResp.recs_p` 的证明把那三处换掉，其余一字未改——这本身就是结论：`HFMulti.Framings` 进入那个归纳只是作为这样一个来源。两条路线都是这样的来源（`HSPath.framings_src`、`HSPath.brief_src`，后者的回溯律由 `HSBrief.plainly_jstep` 与 `HSPath.noidled_jstep` 拼成），于是同一条归属定理有了两个实例：`HSPath.recs_p_framings` 逐字重证 `SOResp.recs_p`，`HSPath.recs_p_brief` 给出同样结论而**前提里没有任何一方对分帧依据的一致要求**。`HSPath.idle_prefix_recs` 落到本线关心的运行上：末尾是连接级 408 的运行，在服务器写出那条 408 之前的前缀上，记录的归属由第二条路线给出。`SORead.inst_source`、`SOResp.inst_piece`、`SOResp.inst_attrib_r` 在 SD-II-O 线自己的文件里，仍按 `HFMulti.Framings` 陈述，本文件不改别人线的定理。
+### HS556–HS560：两次运行分解接到同一条运行上
+
+见 [`hs-v-c-pair-v1.md`](hs-v-c-pair-v1.md)。`HSSplit.run_split_last_record` 与 `HSBrief.run_split_before_idle` 各是自己的存在命题，合起来只有两个状态而没有任何关系（HS-F237）。`HSPair.split_both` 是一次归纳，结论里两个状态在同一条运行上，先后关系定死：客户端的一步归档记录而不动服务器日志，服务器的一步写日志而 `SORead.jlab` 是 `JNone`，所以两个事件是不同的两步，归纳每一步只会落在三种情形之一（是归档那一步、是写下 `Idled` 那一步、或两个事件都在更早的前缀里）。**是哪一种次序仍是析取**：要排除第二支需要「末尾那条记录就是这条 408 的记录」，那又回到响应归属。`HSPair.split_both_invs` 回答第三个问题：日志为 `lg` 的那个状态上，只要拒绝都是一条空正文响应且 `lg` 里没有更早的空闲 408，`HSBrief.Attrib` 就成立，前提里没有 `HFMulti.Framings`；而写下 `Idled` 之后第二条路线什么也给不出。第四个问题（`HSSplit.strip_hcci` 要的 `RHccI.inst_at` 逐序号相等）归约成只关于客户端归档的一件事：`HSPair.inst_at_same`、`HSPair.inst_at_same_below` 证明在每个状态的表与该状态记录相符的前提下，两张表在 `j < i` 上相等，而 `j = i` 正是那条新记录落的地方。
+### HS561–HS565（前半）：状态码范围由 HF 答复，域给不出哪一半
+
+见 [`hs-v-c-final-v1.md`](hs-v-c-final-v1.md)。HF 维护线对 HS-F235 的审查结论是定义不改：最终响应在 200–599 是**角色入口**那一层的协议义务（`HSRange.session_range`），而连接层不检查它。该线交来的两个文件收进本线：`theories/HSRange.v`（`no101_before`、`client_101_last`、`session_range`、`final_from_range`）与 `theories/HSStatus.v`（`below` 最终状态码 042、`above` 700，两条完整运行都在 `HSBoth.DomBoth` 内，都是 `any_status` 的实例）。本线据此做三件事：`HSFinal.finalok_of_run_lt` 把 `HSResolve.finalok_of_run` 的范围前提收窄到 `j < i`（HF 指出必须先收窄，因为 `no101_before` 只覆盖后面还有已答复请求的组）；`HSFinal.no101_group` 在稳定状态上消解 `S j < s_done s` 的组的 101 条件，**最后一个更早请求那一例仍为 OPEN**；`HSFinal.dom_both_no_range` 判定 `DomBoth ⇒ 100 <= st` 为 **NO**，有具体运行为证，所以前提保持显式、`HCCv1` 不动。另立 `HSFinal.DomRange`（`DomBoth` 加「每条响应的状态码在 100–599」，冻结定义一个没改），`HSFinal.finalok_of_run_range` 在它上面得到 `RResolve.FinalOK`，101 的条件仍写在前提里。
+### HS561–HS565（后半）：前缀条件是自动满足的
+
+见 [`hs-v-c-once-v1.md`](hs-v-c-once-v1.md)。第二条归属路线在前缀上带着 `HFMulti.NoIdled`，本轮证明本线裁出来的那个前缀自动满足它：`HFServerConn.idled_closes` 说日志里有连接级 408 的连接是 `Halted` 的，`HFServerConn.server_shut` 说 `Halted` 的服务器日志再也不会增长，所以一条日志里不可能有两个这样的条目（`HSOnce.noidled_before_idle`，配套 `HSOnce.jrun_srun` 把一条运行的服务器一侧取出来）。于是 `HSOnce.idle_prefix_invs_auto`、`HSOnce.idle_prefix_recs_auto` 是第二条路线的两个结果而前提里不再有 `NoIdled`。另一项前提 `RefRefusals.plainly` 在没有拒绝的运行上是平凡的（`HSOnce.idle_prefix_invs_norefusal`、`HSOnce.idle_prefix_recs_norefusal`），但这**不是** `HSBoth.DomBoth ⇒ plainly`：该域里完全可以有带正文的拒绝响应，本轮没有构造，所以那一行仍是 OPEN。
+### HS566–HS570：`DomBoth` 上排除 `Viol` 判定为 NO
+
+见 [`hs-v-c-low-v1.md`](hs-v-c-low-v1.md)。`HSLow.dom_both_viol` 给出一条 `HSBoth.DomBoth` 的完整执行，它按两侧自己的状态建出来的观察被 HCC v1 判为 `HCCv1.Viol`，于是「`∀e∈DomBoth, ¬Viol(π(e))`」在**当前这套见证构造下**从 OPEN 变成 **NO**；统一忠实投影下的同名命题要等 F231／F233 闭合（HS-F244）。构造是把 `HSDomRun.after_path` 那条 15 步运行的第一条响应参数化（`HSLow.low_path_m`），再用 HF 为 HS-F235 交来的 042 响应（`HSStatus.below`）实例化。042 满足 HF 当前写方入口接受的三位数字语法并被 `DomBoth` 接受，但违反 RFC 9110 §15 的状态码取值范围（HS-F243），所以这不是一条完全符合 RFC 的通信见证，也没有证明 HTTP 标准允许请求走私；准确的定性是 HF 当前协议合规执行域的一处过度近似，而这处过度近似足以改变 HCC 的最终裁决。缺的前提是 `RResolve.FinalOK` 的 `200 <= st`，`HCCv1.verdicts_disjoint` 保证这条执行落在 `Viol` 一侧而不是「判不出来」一侧。`theories/HSRegress.v` 把旧见证在 `HSFinal.DomRange` 上重新证了一遍（`dom_range_safe`、`dom_range_safe_no`、`low42_not_range`、`dom_range_proper`），042 见证正是新域排除的那一条。
+### HS571–HS575：区间布局，正反见证共用一套构造
+
+见 [`hs-v-c-layout-v1.md`](hs-v-c-layout-v1.md)（**待用户验收**）。`HSLayout.LayoutOk` 说一张区间表是某条运行的布局要满足五件事：文本接起来正好是服务器写出的字节、客户端收到同一串字节、客户端归档的是服务器自己记下的响应、每段文本都是同位置那条响应的合规序列化（`HFOctets.RspOctets`）、表就是把文本依次铺开得到的区间配上那些响应的状态码。`HSLayout.layout_sound` 由此得到：表里每一行的区间从两侧各自的字节流里切出来的正好是那条响应的文本，挂在区间上的状态码就是那条响应的状态码。`HSLayout.safe_witness_layout` 与 `HSLayout.viol_witness_layout` 是验收：判 `Safe` 的那条运行与判 `Viol` 的 042 运行满足同一个 `LayoutOk`，观察里 HCC v1 真正裁决的 `ig` 区间就是布局表的区间。本轮不改任何判定；`LayoutOk` 仍只对本线这两族运行证明，执行域全称要等 `HSProjSeq.tables_of_run` 一支。
+### HS581–HS585：两条接缝与 `StatOK`
+
+见 [`hs-v-c-seam-v1.md`](hs-v-c-seam-v1.md)（**待用户验收**）。`HSSeam.split_both_pre` 把两条接缝的分解带上标签前缀（`HSSeam.LPre`），答 HS-F241；`HSSeam.inst_at_same_lt` 把前提收窄到 `j < i`、`HSSeam.inst_at_at_i` 给出末尾序号上差的那一个区间、`HSSeam.inst_at_seam` 合起来，答 HS-F242。最值钱的一条是 `HSSeam.layout_statok`：在满足 `HSLayout.LayoutOk` 且每条响应文本非空的运行上，区间的起点严格递增（`HSSeam.spans_from_start_inj`），所以区间决定状态码（`HSSeam.layout_span_status`），于是 `RResolve.StatOK` 只要末尾区间那一行是 408 就成立，**不再需要任何归属条件**。这里的全称是对满足 `LayoutOk` 的运行全称，还不是对 `HSFinal.DomRange` 全称——该域上的 `LayoutOk` 要等 `HSProjSeq.tables_of_run` 一支。本轮不改任何判定。
 - **HTTP 协议形式化 HF-II-C（HF61–HF70）。** 表示语义（RFC 9110 §8）。媒体类型的每种合法写法都读出同一含义（`HFMedia.media_read`）；按列出的次序逆向解码得到原来的数据（`HFRepr.representation_data`）。源服务器遵守强弱标签的规则时，两次 GET 的强标签相同则内容相同（`HFValidator.strong_same`）；Last-Modified 在 RFC 给出的条件下也是强验证器（`HFValidator.lm_strong_same`）。multipart/byteranges 的各种合法布局都被接受，并且只有一种读法（`HFReceive.holds_one`）。直接往返中，客户端解码后得到原来的数据，类型、语言与验证器不变（`HFValidator.rep_arrives`）。过程中修正旧定义的两处偏差。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 - **HTTP 协议形式化 HF-II-D（HF71–HF80）。** 请求与响应的上下文字段（RFC 9110 §10）和认证框架（§11）。challenge 列表的两层逗号不产生歧义，每份合法的字段值恰有一种读法，参数跨行也在内（`HFAuth.challenges_read`、`HFAuth.field_received`）。执行认证检查的服务器对缺少有效凭据的请求，在 SHOULD 级只能回答带有适用 challenge 的 401，且方法没有执行（`HFAccess.auth_refused`）；这样的回答总是存在（`HFAccess.auth_exists`，前提见报告）。客户端按收到的 challenge 重发请求后，直接或经一个代理，源服务器读到的就是认证方案为该 challenge 给出的凭据（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；方案没有扩展保护空间时，自动复用的凭据仅用于原有 origin（`HFAccess.stays_home`）。认证算法与凭据真伪是外部契约。一个请求可以同时满足本轮对请求字段的全部要求（`HFRequestFields.context_request`）。过程中修正旧定义的一处偏差。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
 - **HTTP 协议形式化 HF-II-E（HF81–HF90）。** 内容协商（RFC 9110 §12）。服务器怎样选择表示是关系 `HFNegotiate.Negotiates`，允许忽略字段、回答 406 或把选择交给客户端；参考算法在 SHOULD 级满足它（`HFNegotiate.choose_ok`）。四个偏好字段的每份合法文字恰有一种读法（`HFAccept.accept_read`、`HFAccept.prefs_read`）。RFC 对权重留有余地时，服务器在一次协商中使用同一个裁决，按固定的裁决，选择「没有合用的表示」合法，当且仅当没有合用的可用表示（`HFNegotiate.by_406`；服务器仍可忽略偏好，不必回答 406）。在直接往返中，服务器认为合用的表示，客户端按收到的字段判断也可以合用（`HFNegotiated.negotiated_trip`）；这样的往返总是存在（`HFNegotiated.trip_exists`，前提见报告）。Vary 说明选择的依据：请求与存储的响应在所列字段上一致时，服务器作出同样的选择（`HFVary.vary_reuse`、`HFNegotiated.negotiated_reuse`），供后续的缓存阶段直接引用。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
@@ -1082,6 +1103,30 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HS544–HS545（HS-V-C，运行的分解）：归档一次只长一条（`ic_ev_snoc`）、运行必经过归档恰为前缀的状态（`run_split_last_record`、`run_split_pair`）、`RHccI.Seq` 对前缀封闭（`seq_app_left`）、未读请求可整条追加（`hcci_iw_app`）、裁掉之后的历史由较早状态的裁决给出（`strip_hcci`）。
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 - HS546–HS550（HS-V-C，不依赖 Framings 的归属）：运行在服务器记下 `Idled` 处分解（`run_split_before_idle`）、拒绝的分帧条件沿运行回溯（`plainly_jstep`、`plainly_run`、`noidled_back`）、前缀的 `HFMulti.MInv` 与 `HFMulti.GotInv`（`idle_prefix_minv`、`idle_prefix_gotinv`）、HS516 的见证满足条件（`plainly_no_refusal`、`after_prefix_gotinv`）、归属不变式自己给出记录存在性（`gotinv_recorded`、`idle_prefix_records`）、区间不变式同样不需要 `Framings`（`brief_xinv`）、两条路通向同一对不变式（`Attrib`、`framings_attrib`、`brief_attrib`、`idle_prefix_invs`）、现状写成一条定理（`dom_both_tail_noviol`）。
+### 归属不再只有一条路：`HSPath.recs_p_brief`
+
+一条原本依赖 `HFMulti.Framings` 的真实归属定理现在可以走第二条路：只要服务器每次拒绝都只写一条空正文响应（`RefRefusals.plainly`）、这一段里没有服务器自己的空闲 408（`HFMulti.NoIdled`）、运行是 `HFMulti.Steady` 的且客户端仍在读，客户端每条记录就落在对应请求的分组里（`SOResp.RecP`）。两端对请求方法认识一致这项条件不出现在前提里。`HSPath.recs_p_framings` 同时说明这不是换掉了结论：第一条路线逐字重证出 `SOResp.recs_p`。
+### 两次分解在同一条运行上，且先后确定：`HSPair.split_both`
+
+任何带运行自身标签的稳定运行，若服务器日志末尾是连接级 408、客户端归档末尾是一条记录，则这条运行上存在两个状态，一个的日志恰为那条 408 之前的部分，一个的归档恰为末记录之前的部分，二者之间有 `HFConn.JRun`，末状态又从后者可达。证明只用执行的步骤结构，不用任何归属条件。
+### 这个域给不出状态码范围：`HSFinal.dom_both_no_range`
+
+存在完整的 `HSBoth.DomBoth` 运行，其唯一那条响应的状态码是 42（HF 维护线构造，`HSStatus.below`）。所以 `RResolve.FinalOK` 需要的 `100 <= st` 不是这个域能给的，这项前提保持显式。反面的那半——`S j < s_done s` 的组里没有 101——由服务器自己的运行给出（`HSFinal.no101_group`）。
+### 一条日志里最多一个连接级 408：`HSOnce.noidled_before_idle`
+
+记下连接级 408 之后连接是 `Halted` 的，而 `Halted` 的服务器日志不再增长，所以末尾那条 408 之前的那一段里没有同类条目。于是第二条归属路线在该前缀上不再需要 `HFMulti.NoIdled` 这项假设。
+### `DomBoth` 里有一条被判 `Viol` 的执行：`HSLow.dom_both_viol`
+
+同一个域、同一个配置、同一对角色，第一条响应的状态码是 042，之后服务器读到一半超时并记下连接级 408。域成员资格与运行自己的归档标签绑在同一条运行上（`HSLow.low_dom_run`、`HSLow.low_ic`），裁决由 `HSNeeded.low_status_tail_viol` 的十三个前提逐条给出（`HSLow.low_viol`）。
+### 新执行域的回归：`HSRegress`
+
+`HSFinal.DomRange` 是 `HSBoth.DomBoth` 加上 RFC 9110 §15 的状态码范围。旧见证不会自动继承：`HSRegress.after_dom_range` 与 `HSRegress.dom_range_safe` 说 200 后接 408 的运行在新域内且仍判 `Safe`，`HSRegress.opts_dom_range` 与 `HSRegress.dom_range_safe_no` 说 HS478 的 OPTIONS 见证也在新域内且仍判 `Gap`、不判 `Safe`，`HSRegress.low42_not_range` 与 `HSRegress.dom_range_proper` 说 042 见证不在新域内、包含是严格的。
+### 区间是切出来的：`HSLayout.layout_sound`
+
+`HSLayout.seg a e u := firstn (e - a) (skipn a u)`，`HSLayout.spans_cover` 证明把文本依次铺开得到的区间首尾相接、每个区间切出的就是对应那段文本。于是满足 `HSLayout.LayoutOk` 的运行上，区间表的每一行都对应一条响应的字节，两侧字节流上都如此。
+### 区间决定状态码：`HSSeam.layout_span_status`
+
+布局表里两行不可能带同一个区间却带不同状态码：区间按文本依次铺开，文本非空时起点严格递增（`HSSeam.spans_from_start_inj`）。`HSSeam.layout_statok` 由此把 `RResolve.StatOK` 的「每一行」条件化简成「末尾那一行是 408」，实例见 `HSSeam.after_statok_layout` 与 `HSSeam.low42_statok`。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。
 - HF31–HF40（HF-I-D）：执行方法之前的检查；代理转发请求与响应的参考算法可靠；URI 解析与 RFC 3986 的全部例子；直接往返与经一个代理的往返，及其非空性；重定向循环的检测；部分响应的合并得到原表示。全部不含公理。
