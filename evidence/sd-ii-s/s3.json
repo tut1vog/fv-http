@@ -29,7 +29,10 @@
   "SHist3.inside_not_hccixr",
   "SHist3.crosses_not_hccixr",
   "SHist3Ex.wf_exp",
-  "SHist3Ex.raw_undetermined"
+  "SHist3Ex.raw_undetermined",
+  "SHist3.target_split_tview",
+  "SHist3.undetermined_eq",
+  "SHist3.det_undet_differ"
  ],
  "units": [
   {
@@ -41,9 +44,9 @@
    "derivation": "SHist3.ph39_next",
    "inhabited": "SHist3Ex.ph39_next_inhabited",
    "control": "SHist3Ex.c39x",
-   "level": "conditional",
-   "proposed": "strict",
-   "premise": "awaiting review (F188 done)"
+   "level": "strict",
+   "approved": "SD-II-S-III 评审",
+   "scope": "HEAD 响应越界交付"
   },
   {
    "id": "PH-40-cross",
@@ -56,9 +59,14 @@
    "derivation": "SHist3.cross_record",
    "inhabited": "SHist3Ex.ph40_cross",
    "control": "SHist3Ex.c39x",
-   "level": "conditional",
-   "proposed": "strict",
-   "premise": "awaiting review"
+   "level": "strict",
+   "approved": "SD-II-S-III 评审",
+   "scope": "仅跨组变体：前端把中间响应与后续响应的部分内容纳入同一条响应记录",
+   "not_covered": [
+    "同区间、不同定界解释的变体（SHist1.InterimToClose）",
+    "敏感响应字段处理",
+    "仅凭未预期的 100 响应推断已经跨组读取"
+   ]
   },
   {
    "id": "PH-22",
@@ -70,9 +78,119 @@
    "derivation": "SHist3.crosses",
    "inhabited": "SHist3Ex.ph22_inhabited",
    "control": "SHist3Ex.cpart",
+   "level": "strict",
+   "approved": "SD-II-S-III 评审",
+   "scope": "后续请求已经被当作前一请求的内容读取"
+  },
+  {
+   "id": "PH-14",
+   "facts": [
+    "F-211",
+    "F-212",
+    "F-213"
+   ],
+   "predicate": "SHist1.TargetSplit",
+   "derivation": "SHist1.ph13",
+   "inhabited": "SHist3Ex.ph14_inhabited",
+   "control": "SHist3Ex.c14",
+   "level": "strict",
+   "approved": "SD-II-S-III 评审",
+   "scope": "路径与查询分隔符解释分歧；工作集合之外"
+  },
+  {
+   "id": "PH-08",
+   "facts": [
+    "F-073",
+    "F-074",
+    "F-075"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph33v_inhabited",
+   "control": "SHist3Ex.c33",
+   "level": "strict",
+   "approved": "SD-II-S-III 评审",
+   "scope": "Varnish 服务器侧超时机制：流式转发的前端（F-075）写出整个请求，后端超时后只读了一半并保留连接，后半部分被当作新请求（F-073）",
+   "independent_basis": "F-075 给出服务器侧的拓扑；与 PH-33 共用定理和 F-073，但 PH-33 另需客户端侧的事实"
+  },
+  {
+   "id": "PH-13",
+   "facts": [
+    "F-214",
+    "F-215",
+    "F-269",
+    "F-270"
+   ],
+   "supplement": "evidence/sd-ii-s/supplement.json",
+   "predicate": "SHist1.TargetSplit",
+   "derivation": "SHist1.ph13",
+   "inhabited": "SHist1Ex.ph13_inhabited",
+   "control": "SHist1Ex.c13",
+   "level": "strict",
+   "approved": "SD-II-S-III 评审（F194：补录核验完成后恢复严格，无须再次申请定级）",
+   "scope": "目标主机身份分歧：代理取第一个 Host，源站取第二个，两个 Host 指向不同资源",
+   "after_supplement": true
+  },
+  {
+   "id": "PH-05-19-partial",
+   "unit": "PH-05",
+   "facts": [
+    "F-058",
+    "F-018"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph05p_inhabited",
+   "control": "SHist3Ex.cpart",
+   "level": "strict",
+   "approved": "SD-II-S-III 评审",
+   "units": [
+    "PH-05",
+    "PH-19"
+   ],
+   "scope": "PH-05、PH-19 的严格范围扩大到后续请求尚未读完的实例；PH-19 仍限降级后的 HTTP/1.1 一跳；不增加单元数量",
+   "scope_extension": true
+  },
+  {
+   "id": "PH-33-Varnish",
+   "unit": "PH-33",
+   "facts": [
+    "F-073"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph33v_inhabited",
+   "control": "SHist3Ex.c33",
    "level": "conditional",
-   "proposed": "strict",
-   "premise": "awaiting review"
+   "premise": "Varnish 的读取机制（F-073）成立；客户端侧的发送与延迟（F-076）如何对应到这次读取分歧没有独立事实，HCC v1 的观察也不含时序（F195）",
+   "reviewed_facts": [
+    "F-073",
+    "F-074",
+    "F-076",
+    "F-077",
+    "F-078"
+   ],
+   "gap": "evidence"
+  },
+  {
+   "id": "PH-33-Apache",
+   "unit": "PH-33",
+   "facts": [
+    "F-074",
+    "F-077"
+   ],
+   "predicate": "SHist3.StartsInside",
+   "derivation": "SHist3.starts_inside",
+   "inhabited": "SHist3Ex.ph33v_inhabited",
+   "control": "SHist3Ex.c33",
+   "level": "conditional",
+   "premise": "Apache 的内部读取行为没有陈述：F-074 只说同样受影响，F-077 是结果（F195）",
+   "reviewed_facts": [
+    "F-074",
+    "F-076",
+    "F-077"
+   ],
+   "gap": "evidence"
   },
   {
    "id": "PH-06",
@@ -87,50 +205,8 @@
    "inhabited": "SHist3Ex.ph22_inhabited",
    "control": "SHist3Ex.cpart",
    "level": "conditional",
-   "premise": "the front-end wrote its next request while the back-end's read was in progress"
-  },
-  {
-   "id": "PH-33-Varnish",
-   "unit": "PH-33",
-   "facts": [
-    "F-073"
-   ],
-   "predicate": "SHist3.StartsInside",
-   "derivation": "SHist3.starts_inside",
-   "inhabited": "SHist3Ex.ph33v_inhabited",
-   "control": "SHist3Ex.c33",
-   "level": "conditional",
-   "proposed": "strict",
-   "premise": "awaiting review"
-  },
-  {
-   "id": "PH-33-Apache",
-   "unit": "PH-33",
-   "facts": [
-    "F-074",
-    "F-077"
-   ],
-   "predicate": "SHist3.StartsInside",
-   "derivation": "SHist3.starts_inside",
-   "inhabited": "SHist3Ex.ph33v_inhabited",
-   "control": "SHist3Ex.c33",
-   "level": "conditional",
-   "premise": "Apache reads as F-073 says Varnish does; not stated"
-  },
-  {
-   "id": "PH-05-19-partial",
-   "unit": "PH-05",
-   "facts": [
-    "F-058",
-    "F-018"
-   ],
-   "predicate": "SHist3.StartsInside",
-   "derivation": "SHist3.starts_inside",
-   "inhabited": "SHist3Ex.ph05p_inhabited",
-   "control": "SHist3Ex.cpart",
-   "level": "conditional",
-   "proposed": "strict",
-   "premise": "scope extension of PH-05, PH-19 to an unfinished next read; awaiting review"
+   "premise": "the front-end wrote its next request while the back-end's read was in progress",
+   "gap": "evidence"
   },
   {
    "id": "PH-54-hist",
@@ -144,30 +220,20 @@
    "inhabited": "SHist3Ex.ph54_hist_inhabited",
    "control": "SHist3Ex.ph54_raw",
    "level": "conditional",
-   "premise": "topology and outcome not in the frozen facts"
-  },
-  {
-   "id": "PH-14",
-   "facts": [
-    "F-211",
-    "F-212",
-    "F-213"
-   ],
-   "predicate": "SHist1.TargetSplit",
-   "derivation": "SHist1.ph13",
-   "inhabited": "SHist3Ex.ph14_inhabited",
-   "control": "SHist3Ex.c14",
-   "level": "conditional",
-   "proposed": "strict",
-   "premise": "awaiting review; outside the protocol working set"
+   "premise": "拓扑与后果不在冻结事实中；按固定身份记录原始目标时，一方有身份一方无身份即判 Viol（F196，S3-5）",
+   "gap": "evidence"
   }
  ],
  "ph13": {
-  "level": "conditional",
+  "level": "strict",
   "f213_same_exchange": false,
   "direct_basis_in_source": true,
   "in_frozen_facts": false,
-  "needs": "user approval to register the source sentences"
+  "supplement": [
+   "F-269",
+   "F-270"
+  ],
+  "registered_by": "F194"
  },
  "approved_strict": [
   "PH-01",
@@ -177,7 +243,13 @@
   "PH-18",
   "PH-19",
   "PH-23",
-  "PH-24"
+  "PH-24",
+  "PH-22",
+  "PH-39",
+  "PH-40",
+  "PH-14",
+  "PH-08",
+  "PH-13"
  ],
  "table47": [
   {
@@ -230,9 +302,9 @@
    "kettle": true,
    "sd10": "ENTAILED",
    "v03": "definition",
-   "hcc": "conditional_proposed",
+   "hcc": "strict",
    "theorem": "SHist3.starts_inside",
-   "why": "同 PH-33 的 Varnish 实例（F-073），F-075 给出流式转发的前端"
+   "why": "已批准（S-III）：Varnish 服务器侧超时，F-073、F-075"
   },
   {
    "id": "PH-10",
@@ -374,27 +446,27 @@
    "kettle": true,
    "sd10": "ENTAILED",
    "v03": "definition",
-   "hcc": "conditional_proposed",
+   "hcc": "conditional",
    "theorem": "SHist3.starts_inside",
-   "why": "第三轮提请严格"
+   "why": "Varnish 机制成立；客户端侧的历史对应缺证据（F195）；Apache 实例单独登记"
   },
   {
    "id": "PH-39",
    "kettle": true,
    "sd10": "PARTIAL",
    "v03": "definition",
-   "hcc": "conditional_proposed",
+   "hcc": "strict",
    "theorem": "SHist3.ph39_next",
-   "why": "第三轮提请严格"
+   "why": "已批准（S-III）：HEAD 响应越界交付"
   },
   {
    "id": "PH-40",
    "kettle": true,
    "sd10": "PARTIAL",
    "v03": "gap",
-   "hcc": "conditional_proposed",
+   "hcc": "strict",
    "theorem": "SHist3.cross_record",
-   "why": "第三轮提请严格"
+   "why": "已批准（S-III）：仅跨组变体；同区间变体、敏感字段处理、仅凭意外 100 推断跨组读取保留原等级"
   },
   {
    "id": "PH-09",
@@ -446,18 +518,18 @@
    "kettle": false,
    "sd10": "OPEN",
    "v03": "gap",
-   "hcc": "conditional",
+   "hcc": "strict",
    "theorem": "SHist1.ph13",
-   "why": "见第二轮“不严格的原因”"
+   "why": "已批准（F194 补录 F-269、F-270 后恢复严格）"
   },
   {
    "id": "PH-14",
    "kettle": false,
    "sd10": "OPEN",
    "v03": "gap",
-   "hcc": "conditional_proposed",
+   "hcc": "strict",
    "theorem": "SHist1.ph13",
-   "why": "F-211、F-212：两方对同一目标的读法；身份含路径与查询，必然不同（SHist3Ex.ph14_inhabited）；F-213 是这个例子的后果；工作集合之外"
+   "why": "已批准（S-III）：路径与查询分隔符解释分歧；工作集合之外"
   },
   {
    "id": "PH-15",
@@ -518,9 +590,9 @@
    "kettle": false,
    "sd10": "OPEN",
    "v03": "evidence_open",
-   "hcc": "conditional_proposed",
+   "hcc": "strict",
    "theorem": "SHist3.crosses",
-   "why": "第三轮提请严格"
+   "why": "已批准（S-III）：后续请求已被当作前一请求的内容读取"
   },
   {
    "id": "PH-34",
@@ -601,17 +673,17 @@
    "v03": "no_consequence",
    "hcc": "conditional",
    "theorem": "SHist2.ph54",
-   "why": "见第二轮“不严格的原因”"
+   "why": "F196：按固定身份记录原始目标，一方有身份一方无身份判 Viol，双方都无身份判 Gap；拓扑与后果未给出"
   }
  ],
  "limits": [
   {
    "id": "S3-1",
-   "status": "OPEN"
+   "status": "DONE"
   },
   {
    "id": "S3-2",
-   "status": "OPEN"
+   "status": "DONE"
   },
   {
    "id": "S3-3",
@@ -620,6 +692,207 @@
   {
    "id": "S3-4",
    "status": "OPEN"
+  },
+  {
+   "id": "S3-5",
+   "status": "OPEN"
+  },
+  {
+   "id": "S3-6",
+   "status": "OPEN"
   }
- ]
+ ],
+ "approved_history": {
+  "s2": [
+   "PH-01",
+   "PH-05",
+   "PH-09",
+   "PH-10",
+   "PH-18",
+   "PH-19",
+   "PH-23",
+   "PH-24"
+  ],
+  "s3": [
+   "PH-01",
+   "PH-05",
+   "PH-09",
+   "PH-10",
+   "PH-18",
+   "PH-19",
+   "PH-23",
+   "PH-24",
+   "PH-22",
+   "PH-39",
+   "PH-40",
+   "PH-14",
+   "PH-08"
+  ],
+  "s3_ph13": [
+   "PH-01",
+   "PH-05",
+   "PH-09",
+   "PH-10",
+   "PH-18",
+   "PH-19",
+   "PH-23",
+   "PH-24",
+   "PH-22",
+   "PH-39",
+   "PH-40",
+   "PH-14",
+   "PH-08",
+   "PH-13"
+  ]
+ },
+ "h_proto": [
+  "PH-01",
+  "PH-03",
+  "PH-05",
+  "PH-06",
+  "PH-07",
+  "PH-09",
+  "PH-10",
+  "PH-13",
+  "PH-18",
+  "PH-19",
+  "PH-20",
+  "PH-21",
+  "PH-22",
+  "PH-23",
+  "PH-24",
+  "PH-32",
+  "PH-33",
+  "PH-39",
+  "PH-40",
+  "PH-54"
+ ],
+ "non_boundary": [
+  "PH-24",
+  "PH-10",
+  "PH-13",
+  "PH-14",
+  "PH-39",
+  "PH-40"
+ ],
+ "statistics": {
+  "s2": {
+   "table47": 8,
+   "kettle24": 6,
+   "h_proto": 8,
+   "non_boundary": 2
+  },
+  "s3": {
+   "table47": 13,
+   "kettle24": 9,
+   "h_proto": 11,
+   "non_boundary": 5
+  },
+  "s3_ph13": {
+   "table47": 14,
+   "kettle24": 9,
+   "h_proto": 12,
+   "non_boundary": 6
+  }
+ },
+ "dcore_baseline": {
+  "P": {
+   "strict": [
+    "PH-01",
+    "PH-09",
+    "PH-23"
+   ],
+   "source": "evidence/sd-ii-q/q1.json prior_strict"
+  },
+  "Q": {
+   "strict": [
+    "PH-01",
+    "PH-09",
+    "PH-23",
+    "PH-05",
+    "PH-18",
+    "PH-19"
+   ],
+   "source": "evidence/sd-ii-q/q1.json、q2.json（PR #744 闭合时）"
+  },
+  "main": "Q"
+ },
+ "increments": [
+  {
+   "id": "PH-10",
+   "stage": "s2",
+   "cause": "expressiveness",
+   "note": "字段可见性作为观察分量"
+  },
+  {
+   "id": "PH-24",
+   "stage": "s1",
+   "cause": "expressiveness",
+   "note": "内容起点作为观察分量"
+  },
+  {
+   "id": "PH-22",
+   "stage": "s3",
+   "cause": "proof",
+   "note": "进行中的读取（SHist3.crosses）"
+  },
+  {
+   "id": "PH-39",
+   "stage": "s3",
+   "cause": "proof",
+   "note": "去掉共同前缀（SHist3.cross_record）；响应实例与记录是 HCC v1 的表达能力"
+  },
+  {
+   "id": "PH-40",
+   "stage": "s3",
+   "cause": "expressiveness",
+   "note": "响应实例与记录（DCore v0.3 为缺口）；仅跨组变体"
+  },
+  {
+   "id": "PH-14",
+   "stage": "s3",
+   "cause": "expressiveness",
+   "note": "目标身份（DCore v0.3 为缺口）"
+  },
+  {
+   "id": "PH-08",
+   "stage": "s3",
+   "cause": "proof",
+   "note": "进行中的读取（SHist3.starts_inside）；DCore v0.3 Q 阶段缺超时后读取的直接陈述"
+  },
+  {
+   "id": "PH-13",
+   "stage": "s3_ph13",
+   "cause": "evidence",
+   "note": "目标身份是表达能力；恢复严格依赖 F194 补录"
+  }
+ ],
+ "f196": {
+  "rule": "qok 对 qt 用 agree eq：两方都记录目标视图时，整个 tview（类别与身份）须相等",
+  "general": "SHist3.tview_split",
+  "cases": [
+   {
+    "case": "确定身份对不同的确定身份",
+    "verdict": "Viol",
+    "theorem": "SHist3Ex.ph54_hist_inhabited",
+    "completeness": "不需要"
+   },
+   {
+    "case": "确定身份对无法确定身份的视图",
+    "verdict": "Viol",
+    "theorem": "SHist3Ex.f196_det_undet",
+    "also": "SHist3Ex.f196_undet_det",
+    "completeness": "不需要；TargetSplit 不成立"
+   },
+   {
+    "case": "双方相同的无法确定身份的视图",
+    "verdict": "Gap",
+    "theorem": "SHist3Ex.f196_undet_same",
+    "completeness": "其他分量都已记录（SHist3Ex.f196_only_target），不完整只因目标身份"
+   }
+  ],
+  "collapse": "SHist3Ex.f196_raw_collapse",
+  "limit": "S3-5",
+  "hcc_changed": false
+ }
 }
