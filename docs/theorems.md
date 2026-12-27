@@ -3759,6 +3759,40 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapRelayRules.equal_answers`、`HapRespWit.answered_twice` | 相同请求与相同响应的见证，全部前提同时成立 | 函数模型的运行 |
 | `HapRelayRules.undone`、`HapRelayRules.skipped`、`HapRelayRules.left_over`、`HapRelayRules.late_excess`、`HapRespWit.undone_seen` | 关闭规则或违反服务器接口时错误归属的执行 | 函数模型的运行，不是真实程序的行为 |
 
+## 具体实现验证 IV-X-C2（IV591–IV610、IV621–IV629）
+
+见 [`iv-x-c2.md`](iv-x-c2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxRespGen.gen_source`、`NgxRespGen.gen_order`、`NgxRespGen.gen_step`、`NgxRespGen.gen_bound` | nginx 的每个响应有唯一的请求对象；次序相同；每个响应在请求接受之后才开始；数目不超过已接受的请求 | `NgxRespGen.nrun`，四条规则打开 |
+| `NgxRespGen.gen_octets`、`NgxRespGen.gen_bound_early` | 内核取走的字节是响应文本的前缀；允许提前回答时至多多出一个响应 | 同上；第二条不需要 `g_wait` |
+| `NgxRespText.ngx_reads`、`NgxRespText.ngx_client` | HAProxy 与 RFC 客户端把 nginx 的响应文本读成同一个状态码与正文 | `NgxRespText.nresp_ok`，方法不是 CONNECT |
+| `NgxServed.log_method`、`NgxServed.served_made`、`NgxServed.relayed_made` | HAProxy 与 nginx 记得的方法相同；`HapRespSrc.Served` 成立；回传的响应是 nginx 持有该请求时生成的 | `HapToNgx.Hops`、`NgxReads.Holds`、`NgxRespGen.nrun`、`NgxServed.Wire` |
+| `NgxServed.history_ngx`、`NgxServed.wf4_ngx`、`NgxServed.cons4_ngx` | IV-X-C1 的 `HCC2`、`WF4`、`Cons4`，不含服务器接口 | 同上，加 `HapReqC.Sees`、`NgxServed.SeesNgx` |
+| `HapRespOut.put_kept`、`HapRespOut.put_values`、`HapRespOut.put_length` | HAProxy 写出的响应保持除三个字段外的全部字段，保持内容长度 | 函数模型，没有执行域限制 |
+| `HapRespOut.put_fields_ok`、`HapRespOut.put_client`、`HapRespOut.put_status` | 字段的变化只有小写名与至多一个 `connection: close`；RFC 客户端读回状态码、正文与这些字段 | `HapRespOut.Out_ok`、`HapRespOut.Fits_m` |
+| `HapRespOut.z_run`、`HapRespOut.z_len`、`HapRespOut.z_at` | 带字节的执行是原来执行的受限精化；区间是这些字节的位置；回传的响应所在区间是它的文本 | `HapRespOut.zrun` |
+| `NgxToClient.relayed_octets`、`NgxToClient.relayed_read`、`NgxToClient.relayed_fields` | 客户端以请求 `j` 的方法读回 nginx 为该请求生成的状态码、正文与字段，并停在下一个响应开始处 | `NgxServed.served_made` 的条件，`HapRespOut.zrun`，响应已到达 |
+| `NgxToClient.client_places`、`NgxToClient.took_ok` | 按次序读取的 RFC 客户端找到 HAProxy 写出响应的位置 | 同上，前 `c` 个响应都是回传的 |
+| `NgxRespGenWit.two_made`、`NgxToClientWit.both_ways`、`NgxToClientWit.sizes`、`NgxToClientWit.other_content` | 全部前提同时成立的见证；内容不同时观察相同 | 函数模型的运行 |
+| `NgxRespGenWit.made_twice`、`NgxRespGenWit.none_made`、`NgxRespGenWit.lost`、`NgxRespGenWit.early` | 每条规则关闭后的执行 | 函数模型的运行，不是真实程序的行为 |
+## 具体实现验证 IV-X-C2 之二：HCC v1（IV611–IV620、IV629–IV630）
+
+见 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccView.held_view`、`HccView.ngx_view`、`HccView.fwd_view`、`HccView.cons_views` | 四份请求视图满足 HCC v1 的 `qok`、`qok` 与 `qfwd` | `HapToNgx.Hops`、`HccView.Dom` |
+| `HccView.star_out` | `*` 不在 `HccView.Dom` 中 | 无 |
+| `HccLife.wf_up`、`HccLife.wf_cl`、`HccLife.stat_wf`、`HccLife.agree_up`、`HccLife.agree_client`、`HccLife.relay_views` | 四份响应视图的良构、同连接一致与跨连接保持 | `NgxServed.served_made` 的条件，`HapRespOut.zrun`，响应已到达 |
+| `HccLife.hcc_wf`、`HccLife.hcc_needs` | 观察良构；宣布关闭的响应是最后一个，这是良构的必要条件 | 第一条以 IV-O404 为前提 |
+| `HccLife.hcc_consistent`、`HccLife.hcc_complete` | `HCCv1.Consistent` 与 `HCCv1.Complete` 的充要条件 | 同上 |
+| `HccLife.hcc_safe`、`HccLife.hcc_gap`、`HccLife.hcc_viol`、`HccLife.hcc_observed` | HCC v1 的判定 | 同上，P1 至 P9 |
+| `HccLife.client_goes`、`HccLife.client_stops` | 收到关闭宣布后停止的客户端读到哪些响应 | 前 `c` 个响应都是回传的；第二条以 IV-O404 为前提 |
+| `HccConn.end_wf`、`HccConn.end_needs`、`HccConn.end_free` | 连接结束标志的良构；最后的宣布未知时取值不影响良构 | 无 |
+| `HccLifeWit.judged_safe`、`HccLifeWit.judged_gap` | `Safe` 与 `Gap` 的见证 | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
 见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。
@@ -4581,6 +4615,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSKeepStrict.v`
 
 `sstep_groups_grow`、`sstep_respdecided`、`sstep_strict`、`srun_strict`、`kstep_strict_nofile`、`strict_lost_only_when_filing`、`jstep_strict`、`strict_run`、`strict_all_fileok`、`fileok_iff_strict`、`idle_head_keeps`、`not_fileok_cl_should`、`dom_keep_not_fileok`、`dom_keep_fileok_no`、`dom_should_fileok_no`。
+### `theories/HSHccFix.v`
+
+`hok_refl`、`hok_sym`、`hok_trans`、`hverdicts_disjoint`、`hcci_parts`、`exec_policy_rfc`、`exec_rfc_base`、`exec_policy_base`、`dom_keep_policy`、`dom_should_policy`、`exec_layers_nonempty`。
+### `theories/HSProjReq.v`
+
+`withspans_nth`、`withspans_length`、`iw_of_nth`、`iw_of_faithful`、`took_prefix_nth`、`ir_of_nth`、`ir_of_faithful`、`took_prefix_all`、`ir_of_complete`、`bodying_not_reqproj`、`proj_align`、`proj_sem`、`proj_request_side`、`reqproj_nonvacuous`。
 
 
 ## HTTP 协议形式化 HF-III-D（HF121–HF130）
@@ -4605,6 +4645,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFPipe.prun_krun` | 满足节奏规则的运行是 HF-III-C 的客户端运行 | 无 |
 | `HFPipe.retry_post` | 重试计划中的 POST 要求客户端知道其语义幂等或它从未被应用 | SHOULD 级 |
 | `HFMultiEx.blind_head`、`HFMultiEx.blind_close_stops` | 按错误方法分帧的拒绝使后续响应错位；带 `close` 时不会 | 具体字节 |
+### `theories/HSProjResp.v`
+
+`byclose_nonempty`、`rsptext_nonempty`、`wrote_chunks`、`spans_of_nth`、`spans_of_nonempty`、`spans_of_seq`、`concat_split`、`firstn_snoc`、`resp_instance_spans`、`inst_at_tagged`、`inst_at_tagged_other`、`group_inst_count`。
+### `theories/HSProjIg.v`
+
+`inst_at_app`、`excl_app`、`nonempty_app`、`spans_of_le`、`spans_of_pos`、`slice_app`、`gtexts_ig`、`resp_span_ig`。
+### `theories/HSProjIc.v`
+
+`forall2_nth_l`、`recs_at_tagged`、`recs_at_tagged_other`、`group_records_spans`、`group_lrespi_at`。
+### `theories/HSProjWf.v`
+
+`withspans_fst_nth`、`qspan_seq`、`iw_of_seq`、`took_prefix_bound`、`ir_of_seq`、`reqproj_obswf`、`iw_of_length`、`owner_le`、`group_known`。
+### `theories/HSProjNone.v`
+
+`took_prefix_stops`、`idle_no_read`、`idle_forces_none`、`igspec_tagok`、`lrespi_fails`、`idle_record_breaks_lrespi`、`idle_record_not_hcci`。
+### `theories/HSProjConn.v`
+
+`nth_error_firstn_lt`、`respspan_gtexts`、`ic_of_snd`、`recs_at_ic_of`、`conn_projection`、`conn_projection_safe`。
+### `theories/HSProjEx.v`、`theories/HSProjDiff.v`
+
+`two_reads`、`two_headknown`、`two_nopartial`、`two_safe`、`one_done`、`one_safe`；`sent_as_same`、`idle_joint`、`idle_not_hcci`、`idle_no_smuggling`。
 
 
 ## HTTP 协议形式化 HF-III-E（HF131–HF140）
