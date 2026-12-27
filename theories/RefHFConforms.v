@@ -136,7 +136,7 @@ Proof.
   - now apply proxy_history.
   - intros q u z cl E. destruct (proxy_read_checked _ _ _ _ _ _ E) as [A B]. split; [exact A|]. split; [exact B|].
     destruct (proxy_forward _ _ _ _ _ _ E) as (_ & _ & a & c & F & O & _). eauto.
-  - intros q tail last e x w z again _ E. destruct (proxy_back _ _ _ _ _ _ _ E) as (s & a & k & c & _ & F & _ & _ & _ & O & _ & _ & _ & S & U).
+  - intros q tail last e x w z again _ E. destruct (proxy_back _ _ _ _ _ _ _ E) as (s & a & k & c & _ & F & _ & _ & _ & O & _ & _ & _ & S & U & _).
     exists s,a,k,c. split; [exact S|]. split; [|auto]. intros X. unfold unusable in U. rewrite (RefEndpoint.old_unsafe _ X), orb_true_r in U. discriminate.
 Qed.
 End Relay1.
