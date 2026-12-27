@@ -615,6 +615,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 先读 [`hf-goals.md`](hf-goals.md)：最终目标与验收标准。
 - 想知道「观察里的区间凭什么是那些区间」：读 `theories/HSLayout.v`——`LayoutOk` 是条件，`layout_sound` 是结论，`safe_witness_layout` 与 `viol_witness_layout` 是正反两个见证各自的实例。
 - 想知道「`StatOK` 还要不要归属」：读 `theories/HSSeam.v`——在布局上不要了，只要末尾区间那一行是 408。
+- 想知道「现在离一条无条件的安全定理还差什么」：读 `theories/HSCond.v`——条件按四类列着，剩下的是 `HCCI(strip)` 的运行侧、`Framings`、以及 `reads k` 在末状态上为假这一条。
 
 1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
 2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。

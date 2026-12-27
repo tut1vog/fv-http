@@ -399,6 +399,8 @@
 - **`c_all k = s_out s` 在这两条运行上是事实，不是一般定理**：一般情况下它是「客户端确实收到了服务器写出的字节」这条投递假设，本线没有把它接到 HF 模型自己的表达上。
 - **`RResolve.StatOK` 的剩余缺口已并入 `LayoutOk` 的域全称**：`HSSeam.layout_statok` 对满足 `HSLayout.LayoutOk` 的运行全称成立，但「`HSFinal.DomRange` 里每条执行都满足 `LayoutOk`」尚未证明，所以 `StatOK` 还不是执行域全称的。
 - **两条接缝的两种次序仍是析取**：`HSSeam.split_both_pre` 只说两段的标签是前缀，没有判定哪一支成立。
+- **运行级的 `Resolves0` 暂时接不到目标子域的末状态**：`HSResolve.resolves_of_run` 要求 `reads k`，而那里客户端在归档连接级 408 的同一步里关闭，`c_mode` 是 `MClosed`。所以 `HSCond.dom_range_tail_iff` 本轮没有具体执行作证，有实例的是把 `Resolves0` 作前提的 `HSCond.layout_tail_iff`。
+- **`HFMulti.Steady` 与 `RefRefusals.plainly` 在 `HSFinal.DomRange` 上仍未判定**：本轮这条路线不经过它们，所以没有被迫判定，它们挡的是第二条归属路线。
 - **HTTP 语义完整性（SD-II-A）**：覆盖状态是一人作出的研究判断，没有第二人复核；14 个 `GAP` 中 12 个是 `CANDIDATE`：安全违反已确认，但没有建立 SD 1.0 成立而违反发生的逐案例执行；PH-11 的确认是由已有定理拼成的论证，PH-42 的确认限于抽象执行层；PH-02、PH-22 中 SD 1.0 所需的提交没有确立；事实都取自 EVAL 已有的提取，没有读原文。每个 `CONDITIONAL` 都相对一个显式的观察约定（C-MAP）。引用的 SC-II、SC-III、HS-IV-C3-B 定理尚未合入。见 [`sd-ii-a-v1.md`](sd-ii-a-v1.md) 第 11 节。
 - **HTTP 语义完整性（SD-II-B）**：R3、R7 是候选规约，见证在很小的抽象模型上，没有接到字节级模型，也没有证明任何实现满足它们；规范化函数还没有完整的 HTTP 实例，所以 10 个历史单元只能在给定语义参数后判为违反；决定的保持只有模型内反例，没有历史案例单独需要它；R7 没有请求与响应的联合执行，不表达等待、关闭与协议切换。见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md) 第 7 节。
 - **HTTP 语义完整性（SD-II-C）**：R3 的正面定理只覆盖两跳 HTTP/1.1 与按 `qw_ok_ctl` 写出的前端，检查记录是构造的；请求目标只覆盖百分号编码的规范化（点路径段、默认端口、空路径、查询、scheme 没有处理），尚未换成 HF 的定义；可接纳性的角色表是对已登记 RFC 条文的人工读法，不完整；`R3canon` 与 `CanonInterp` 是未批准的候选要求；响应方向只有视图前缀，没有字节级 R1，R7 的归属由构造给定，1xx、101、隧道与多路复用不在模型内。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节。

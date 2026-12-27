@@ -464,6 +464,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS581–HS585：两条接缝与 `StatOK`
 
 见 [`hs-v-c-seam-v1.md`](hs-v-c-seam-v1.md)（**待用户验收**）。`HSSeam.split_both_pre` 把两条接缝的分解带上标签前缀（`HSSeam.LPre`），答 HS-F241；`HSSeam.inst_at_same_lt` 把前提收窄到 `j < i`、`HSSeam.inst_at_at_i` 给出末尾序号上差的那一个区间、`HSSeam.inst_at_seam` 合起来，答 HS-F242。最值钱的一条是 `HSSeam.layout_statok`：在满足 `HSLayout.LayoutOk` 且每条响应文本非空的运行上，区间的起点严格递增（`HSSeam.spans_from_start_inj`），所以区间决定状态码（`HSSeam.layout_span_status`），于是 `RResolve.StatOK` 只要末尾区间那一行是 408 就成立，**不再需要任何归属条件**。这里的全称是对满足 `LayoutOk` 的运行全称，还不是对 `HSFinal.DomRange` 全称——该域上的 `LayoutOk` 要等 `HSProjSeq.tables_of_run` 一支。本轮不改任何判定。
+### HS586–HS590：一条条件安全定理，条件分了类
+
+见 [`hs-v-c-cond-v1.md`](hs-v-c-cond-v1.md)（**待用户验收**）。首要命题仍是 OPEN，本轮交它的条件形式。`HSCond.dom_range_tail_iff` 直接量化执行：给定 `HSFinal.DomRange` 里一条日志以连接级 408 结尾的执行，且区间表就是这条运行的布局，则 `HCCv1.Safe` 与七项完备性条件等价；`HSPrefix.tail_safe` 的五项义务里 `RResolve.StatOK`（布局）、`RResolve.FinalOK`（域的状态码范围）、`RHop5.FunR`（布局，新增 `HSCond.layout_funr`）、`RResolve.Resolves0`（运行）四项在定理内部消掉，只剩 `RHccI.HCCI qok (strip o cpre)`。本轮还查明一个障碍：`HSResolve.resolves_of_run` 要求 `reads k`，而目标子域的末状态上客户端已随归档一并关闭（`MClosed`），所以那条运行级路线暂时用不到那里。于是同时给出 `HSCond.layout_tail_iff`（`Resolves0` 与 `FinalOK` 作显式前提，只用布局消掉 `StatOK` 与 `FunR`），并由 `HSCond.after_cond` 给出把每一项前提都给全的具体执行。`HSCond.answers_for_nil` 与 `HSCond.ok3_framings`：什么都没读到时服务器回答的方法是空方法，不是 HEAD，所以那条 200 运行满足 `HFMulti.Framings`。
 - **HTTP 协议形式化 HF-II-C（HF61–HF70）。** 表示语义（RFC 9110 §8）。媒体类型的每种合法写法都读出同一含义（`HFMedia.media_read`）；按列出的次序逆向解码得到原来的数据（`HFRepr.representation_data`）。源服务器遵守强弱标签的规则时，两次 GET 的强标签相同则内容相同（`HFValidator.strong_same`）；Last-Modified 在 RFC 给出的条件下也是强验证器（`HFValidator.lm_strong_same`）。multipart/byteranges 的各种合法布局都被接受，并且只有一种读法（`HFReceive.holds_one`）。直接往返中，客户端解码后得到原来的数据，类型、语言与验证器不变（`HFValidator.rep_arrives`）。过程中修正旧定义的两处偏差。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 - **HTTP 协议形式化 HF-II-D（HF71–HF80）。** 请求与响应的上下文字段（RFC 9110 §10）和认证框架（§11）。challenge 列表的两层逗号不产生歧义，每份合法的字段值恰有一种读法，参数跨行也在内（`HFAuth.challenges_read`、`HFAuth.field_received`）。执行认证检查的服务器对缺少有效凭据的请求，在 SHOULD 级只能回答带有适用 challenge 的 401，且方法没有执行（`HFAccess.auth_refused`）；这样的回答总是存在（`HFAccess.auth_exists`，前提见报告）。客户端按收到的 challenge 重发请求后，直接或经一个代理，源服务器读到的就是认证方案为该 challenge 给出的凭据（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；方案没有扩展保护空间时，自动复用的凭据仅用于原有 origin（`HFAccess.stays_home`）。认证算法与凭据真伪是外部契约。一个请求可以同时满足本轮对请求字段的全部要求（`HFRequestFields.context_request`）。过程中修正旧定义的一处偏差。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
 - **HTTP 协议形式化 HF-II-E（HF81–HF90）。** 内容协商（RFC 9110 §12）。服务器怎样选择表示是关系 `HFNegotiate.Negotiates`，允许忽略字段、回答 406 或把选择交给客户端；参考算法在 SHOULD 级满足它（`HFNegotiate.choose_ok`）。四个偏好字段的每份合法文字恰有一种读法（`HFAccept.accept_read`、`HFAccept.prefs_read`）。RFC 对权重留有余地时，服务器在一次协商中使用同一个裁决，按固定的裁决，选择「没有合用的表示」合法，当且仅当没有合用的可用表示（`HFNegotiate.by_406`；服务器仍可忽略偏好，不必回答 406）。在直接往返中，服务器认为合用的表示，客户端按收到的字段判断也可以合用（`HFNegotiated.negotiated_trip`）；这样的往返总是存在（`HFNegotiated.trip_exists`，前提见报告）。Vary 说明选择的依据：请求与存储的响应在所列字段上一致时，服务器作出同样的选择（`HFVary.vary_reuse`、`HFNegotiated.negotiated_reuse`），供后续的缓存阶段直接引用。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
@@ -1127,6 +1130,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### 区间决定状态码：`HSSeam.layout_span_status`
 
 布局表里两行不可能带同一个区间却带不同状态码：区间按文本依次铺开，文本非空时起点严格递增（`HSSeam.spans_from_start_inj`）。`HSSeam.layout_statok` 由此把 `RResolve.StatOK` 的「每一行」条件化简成「末尾那一行是 408」，实例见 `HSSeam.after_statok_layout` 与 `HSSeam.low42_statok`。
+### 条件安全定理：`HSCond.dom_range_tail_iff` 与 `HSCond.layout_tail_iff`
+
+前者把域、运行与布局给出的四项义务一次消掉；后者把 `Resolves0` 与 `FinalOK` 留作前提，换来一条前提全给齐的具体执行（`HSCond.after_cond`）。条件按 RFC 义务、额外安全策略、目标子域形状、证明技术条件四类列在报告里。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。
 - HF31–HF40（HF-I-D）：执行方法之前的检查；代理转发请求与响应的参考算法可靠；URI 解析与 RFC 3986 的全部例子；直接往返与经一个代理的往返，及其非空性；重定向循环的检测；部分响应的合并得到原表示。全部不含公理。
