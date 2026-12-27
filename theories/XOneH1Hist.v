@@ -6,8 +6,13 @@
     reader's reads ([ir]) and its partial last read ([ip]), the responses
     the reader wrote ([ig], each for its request or connection-level) and
     the writer's response records ([ic]), the response views of [vw], the
-    relevant components' divisions of [xs].  It carries no lifecycle: it
-    is used to carry violations over, never to claim a safe verdict.
+    relevant components' divisions of [xs].  It is the interface that
+    carries HCC v1's historical violations over (F226): it carries no
+    lifecycle and no close, both origins are [External] (an HCC v1
+    observation is not an HF execution), and it is never used to claim a
+    safe verdict or a correspondence with normal executions.  The views
+    are HCC v1's ([XOneH1B.HQ], [XOneH1B.HR]); the response components
+    HCC v1 does not observe (fields, content, trailer fields) are unknown.
 
     For every predicate HCC v1's strict and conditional derivations use
     ([SHist1], [SHist2], [SHist3], [HCCv1.ph01], [HCCv1.ph23]), the same
@@ -58,7 +63,7 @@ Definition alpha (o : @iobs qview) (vw : list (span * rview) * list (span * rvie
           (match iw o with Some _ => true | None => false end) true)
        (BDir (map (fun x => (fst x, snd x, HR (rvof (fst vw) (fst x)))) (ig o))
              (map (fun x => (snd x, Some (fst x), HR (rvof (snd vw) (snd x)))) (ic o)) None true true)
-       (map cdiv (filter relevantb xs)) [] [] [] [] FromHF FromHF false.
+       (map cdiv (filter relevantb xs)) [] [] [] [] External External false.
 
 (** ** Well-formedness carries over *)
 Lemma combine_seq_map_snd {A} (l : list A) b : map snd (combine (seq b (length l)) l) = l.
@@ -102,9 +107,9 @@ Qed.
 Lemma qrecs_keyed (l : list (span * qview)) x : In x (map qrec (indexed l)) -> bkey x <> None.
 Proof. intros X. apply in_map_iff in X as (p & <- & _). discriminate. Qed.
 
-Lemma alpha_wf o vw xs : ObsWF o -> HWF (alpha o vw xs).
+Lemma alpha_wf o vw xs : ObsWF o -> IpOK o -> HWF (alpha o vw xs).
 Proof.
-  intros (Sw & Sr & Sg & Sc). split; [|split; split].
+  intros (Sw & Sr & Sg & Sc) Ip. split; [|split; (split; [|split])].
   - split; [split; [apply nodup_seq_ids|apply pos_xdir]|split; [split; [apply nodup_seq_ids|apply pos_xdir]|]].
     split; [apply keyed_xdir|].
     + intros x X. unfold alpha, hq, bw in X. destruct (iw o) as [w|]; [exact (qrecs_keyed _ _ X)|destruct X].
@@ -113,8 +118,10 @@ Proof.
     + repeat split; first [apply NoDup_nil | intros k K; destruct K].
   - unfold alpha, hq, bw. destruct (iw o) as [w|] eqn:E; [rewrite bsp_qrecs; exact (Sw w eq_refl)|split; [intros i j L1 L2; cbn in L2; lia|intros j L; cbn in L; lia]].
   - unfold alpha, hq, br. rewrite bsp_qrecs. exact Sr.
+  - intros p P. unfold alpha, hq, bp in P. destruct (ip o) as [sp|] eqn:E; [|discriminate P]. cbn in P. injection P as <-. exact (Ip sp E).
   - unfold alpha, hr, bw. rewrite map_map. exact Sg.
   - unfold alpha, hr, br. rewrite map_map. exact Sc.
+  - intros p P. discriminate P.
 Qed.
 
 (** ** Membership *)
@@ -189,7 +196,7 @@ Proof. intros N. rewrite nth_error_map, (nth_indexed _ _ _ N). reflexivity. Qed.
 (** One request, the writer's and the reader's views not agreeing: a
     conflict of HCC-X1, whichever written request the read's bytes are. *)
 Theorem view_split_x o vw xs wl j sp v sp' v' : iw o = Some wl -> nth_error wl j = Some (sp, v) -> nth_error (ir o) j = Some (sp', v') ->
-  ~ qok1 v v' -> HConflict (alpha o vw xs).
+  ~ qok1 v v' -> DirConflict hok (rqs (xone (alpha o vw xs))) \/ Boundary (hq (alpha o vw xs)).
 Proof.
   intros Ew Nw Nr N. set (bw0 := map qrec (indexed wl)).
   assert (Xr : In (Rd j (Some j) (srcof bw0 sp') (HQ v')) (r (xdir (hq (alpha o vw xs))))).
@@ -207,11 +214,12 @@ Proof.
       - rewrite !nth_error_map, Iw. cbn. pose proof (nth_error_In _ _ Iw) as I. apply indexed_nth in I.
         rewrite (nth_indexed _ _ _ I). reflexivity. }
     subst n'. cbn in By, Yw. destruct (Nat.eq_dec n j) as [->|D].
-    + rewrite Nw in Wn. injection Wn as <- <-. left. left. right. left.
-      exists (Rd j (Some j) (Some (0, j)) (HQ v')), (Wr (0, j) (Some j) (HQ v)). cbn. auto.
-    + left. left. left. exists (Rd j (Some j) (Some (0, n)) (HQ v')), (Wr (0, n) (Some n) (HQ v1)). cbn.
+    + rewrite Nw in Wn. injection Wn as <- <-. left. right. left.
+      exists (Rd j (Some j) (Some (0, j)) (HQ v')), (Wr (0, j) (Some j) (HQ v)). cbn.
+      split; [exact Xr|split; [exact Yw|split; [reflexivity|split; [reflexivity|intros H; exact (N (hok_HQ _ _ H))]]]].
+    + left. left. exists (Rd j (Some j) (Some (0, n)) (HQ v')), (Wr (0, n) (Some n) (HQ v1)). cbn.
       split; [exact Xr|split; [exact Yw|split; [reflexivity|intros E; injection E as E; exact (D (eq_sym E))]]].
-  - right. left. cbn. rewrite Ew. split; [reflexivity|left]. exists (sp', Some j, HQ v'). split; [|exact (srcof_none _ _ S)].
+  - right. cbn. rewrite Ew. split; [reflexivity|left]. exists (sp', Some j, HQ v'). split; [|exact (srcof_none _ _ S)].
     apply nth_error_In with j. exact (nth_qrecs _ _ _ _ Nr).
 Qed.
 
@@ -225,7 +233,10 @@ Qed.
 Definition alpha_e (e : HCCv1.Observation) : hobs := alpha (SHist1.up_of e) (uvw e) (ux (hx e)).
 
 Lemma wf_e e : HCCv1.WF e -> HWF (alpha_e e).
-Proof. intros W. apply alpha_wf. exact (SHist3.up_obswf e W). Qed.
+Proof. intros W. apply alpha_wf; [exact (SHist3.up_obswf e W)|]. destruct W as ((_ & _ & _ & _ & _ & Ip) & _). exact Ip. Qed.
+
+Lemma req_side_viol o : HWF o -> DirConflict hok (rqs (xone o)) \/ Boundary (hq o) -> HViol o.
+Proof. intros W [C|B]; [exact (req_viol o W C)|exact (boundary_viol o W (or_introl B))]. Qed.
 
 Theorem x_ph01 e x : HCCv1.WF e -> RHist5.Rep x (SHist1.up_of e) -> SLHist.StartInside (H1Joint.x_cw x) (H1Joint.x_sr x) -> HViol (alpha_e e).
 Proof. intros W R F. apply boundary_viol; [exact (wf_e e W)|left]. apply starts_inside_x; [exact (SHist3.up_obswf e W)|exact (start_inside_starts _ x R F)]. Qed.
@@ -256,19 +267,19 @@ Proof. intros W F. exact (x_cross_record e W (SHist3.over_next_cross e F)). Qed.
 
 Theorem x_role_split e : HCCv1.WF e -> SHist1.RoleSplit e -> HViol (alpha_e e).
 Proof.
-  intros W (w & j & sp & v & sp' & v' & n & n' & Ew & Nw & Nr & S & S' & D). split; [exact (wf_e e W)|].
+  intros W (w & j & sp & v & sp' & v' & n & n' & Ew & Nw & Nr & S & S' & D). apply req_side_viol; [exact (wf_e e W)|].
   apply (view_split_x _ _ _ w j sp v sp' v' Ew Nw Nr). intros (_ & _ & _ & _ & _ & A). exact (D (A n n' S S')).
 Qed.
 
 Theorem x_target_split e : HCCv1.WF e -> SHist1.TargetSplit e -> HViol (alpha_e e).
 Proof.
-  intros W (w & j & sp & v & sp' & v' & t & t' & x & x' & Ew & Nw & Nr & T & T' & I & I' & D). split; [exact (wf_e e W)|].
+  intros W (w & j & sp & v & sp' & v' & t & t' & x & x' & Ew & Nw & Nr & T & T' & I & I' & D). apply req_side_viol; [exact (wf_e e W)|].
   apply (view_split_x _ _ _ w j sp v sp' v' Ew Nw Nr). intros (_ & A & _). exact (D (A t t' T T' x x' I I')).
 Qed.
 
 Theorem x_field_split e : HCCv1.WF e -> SHist2.FieldSplit e -> HViol (alpha_e e).
 Proof.
-  intros W (w & j & sp & v & sp' & v' & f & f' & Ew & Nw & Nr & F & F' & D). split; [exact (wf_e e W)|].
+  intros W (w & j & sp & v & sp' & v' & f & f' & Ew & Nw & Nr & F & F' & D). apply req_side_viol; [exact (wf_e e W)|].
   apply (view_split_x _ _ _ w j sp v sp' v' Ew Nw Nr). intros (_ & _ & A & _). exact (D (A f f' F F')).
 Qed.
 
@@ -276,16 +287,16 @@ Qed.
 Theorem x_method_split e w j sp v sp' v' m m' : HCCv1.WF e -> iw (SHist1.up_of e) = Some w -> nth_error w j = Some (sp, v) ->
   nth_error (ir (SHist1.up_of e)) j = Some (sp', v') -> qm v = Some m -> qm v' = Some m' -> m <> m' -> HViol (alpha_e e).
 Proof.
-  intros W Ew Nw Nr M M' D. split; [exact (wf_e e W)|]. apply (view_split_x _ _ _ w j sp v sp' v' Ew Nw Nr). intros (A & _). exact (D (A m m' M M')).
+  intros W Ew Nw Nr M M' D. apply req_side_viol; [exact (wf_e e W)|]. apply (view_split_x _ _ _ w j sp v sp' v' Ew Nw Nr). intros (A & _). exact (D (A m m' M M')).
 Qed.
 
 Theorem x_component_split e : HCCv1.WF e -> SHist2.ComponentSplit e -> HViol (alpha_e e).
-Proof. intros W F. split; [exact (wf_e e W)|]. right. right. right. exact (comp_x _ _ _ F). Qed.
+Proof. intros W F. apply comp_viol; [exact (wf_e e W)|exact (comp_x _ _ _ F)]. Qed.
 
 (** PH-32: the same fact on a client hop. *)
-Theorem x_body_next_o o vw xs : ObsWF o -> SHist2.BodyAsNextO qs o -> HViol (alpha o vw xs).
+Theorem x_body_next_o o vw xs : ObsWF o -> IpOK o -> SHist2.BodyAsNextO qs o -> HViol (alpha o vw xs).
 Proof.
-  intros Wf F. apply boundary_viol; [exact (alpha_wf o vw xs Wf)|left]. apply (starts_inside_x _ _ _ Wf).
+  intros Wf Ip F. apply boundary_viol; [exact (alpha_wf o vw xs Wf Ip)|left]. apply (starts_inside_x _ _ _ Wf).
   destruct (SHist2.body_inside qs o F) as (w & Ew & j & k & Lj & Lk & Ne & L).
   exists w, (fst (nth k (map fst w) (0, 0))), (snd (nth k (map fst w) (0, 0))), (nth j (map fst (ir o)) (0, 0)).
   split; [exact Ew|split; [rewrite <- surjective_pairing; apply nth_In; exact Lk|split; [left; apply SHist3.in_fst; apply nth_In; exact Lj|exact L]]].

@@ -1,10 +1,10 @@
 (** * SD-II-T-III-A, T41-T52: HTTP/1.1 byte intervals as instance source and boundary evidence of HCC-X1
 
-    HCC-X1 ([XOne]) judges message instances, their attribution, views
-    and lifecycle; on HTTP/1.1 it had no message boundaries
-    ([docs/sd-ii-t2.md], T2-3).  This file adds them as the protocol's own
-    evidence, inside the candidate's judgment, not as a second verdict
-    beside it (T41):
+    The HTTP/1.1 instance of HCC-X1 ([XOne]): HCC-X1 judges message
+    instances, their attribution, views and lifecycle; on HTTP/1.1 it had
+    no message boundaries ([docs/sd-ii-t2.md], T2-3).  This file adds them
+    as the protocol's own evidence, inside the candidate's judgment, not as
+    a second verdict beside it (T41).  It is not a new candidate version.
 
     - every written message and every take carries its byte interval on
       the connection ([bw], [br]); the reader's last take may be partial
@@ -19,24 +19,42 @@
       written message's start and stop inside it, is a violation; with
       the writer's record not known to be complete it is not
       ([boundary_needs_record]);
+    - the partial take (F224): its interval is nonempty (well-formedness,
+      HCC v1's [RResp5.IpOK]); one that starts before the end of an
+      earlier complete take of the same reader is a conflict ([Overlap]:
+      the reader put the same octets into two messages; HCC v1 judges the
+      same record inconsistent through [RHccI.CompatRI]); it is a take of
+      the written message it starts with ([srcpre]); an observation with a
+      partial take, in either direction, is not finished
+      ([partial_not_safe]): what the rest of that message became is not in
+      the observation;
     - a relevant component's division of the same bytes ([hcomp]) conflicts
       when one of its parts starts inside a read or holds two reads
       ([CompConflict]): HCC v1's [XViol], kept as an H1 clause;
-    - the partial take is a take of the written message it starts with
-      ([srcpre]); its view has no complete content, so an observation
-      with a partial take is never complete (an early response: a gap,
-      not a violation, T47); a connection-level
-      response the reader never took is excused once the reader saw the
-      connection close ([hclose], the 408 case, T51).
+    - the connection's own 408 (F223, HCC v1's [RResolve.Resolves0],
+      [StatOK], [FinalOK]): a response the server wrote for no exchange,
+      the last it wrote, a 408 with the connection closed after it, taken
+      by the client as its last take, for the first exchange the server
+      never read, every earlier exchange with its final response, is
+      resolved ([Res408]): the observation is consistent if it is
+      consistent without that take ([strip]).  Nothing else lets a
+      response written for no exchange be taken for one
+      ([conn_misattr_viol]).  A connection-level response the client never
+      took is excused once the client saw the connection close ([hclose]).
 
     Everything else is HCC-X1's: [Misattr], [Changed], [Dup],
-    [Unwritten], [Unmatched], [Orphan], [ExtraFinal], [EndConflict].  The
-    views are HCC v1's request and response views, the target compared by
-    identity only when both are determined ([SFinal.tok_u], as HCC-X0
-    and HCC-X1). *)
+    [Unwritten], [Unmatched], [Orphan], [ExtraFinal], [EndConflict].
+
+    Views (F225): the components of HCC-X1's own view
+    ([XOneView.view1]: role, method or status, target, fields, content,
+    trailer fields, compared as [XOneView.vok1] compares them, the target
+    by identity only when both are determined, [SFinal.tok_u]), each
+    possibly unknown, with the HTTP/1.1 delimitation evidence beside them:
+    a request's content start, the method a response answers, a
+    response's delimitation and close flag ([hok_v1]). *)
 From Stdlib Require Import List Arith Bool Lia.
-From FvHttp Require Import Bytes Spec HFUri RHop4 RField5 RResp5 XOne XOneDec.
-From FvHttp Require H1Joint SMCore SLHist SFinal SNTarget XOneView RCore5.
+From FvHttp Require Import Bytes Spec HFUri RCore5 RHop4 RField5 RResp5 XOneView XOne XOneDec.
+From FvHttp Require H1Joint SMCore SLHist SFinal SNTarget H1Ser.
 Import ListNotations.
 
 Local Notation span := (nat * nat)%type.
@@ -46,39 +64,62 @@ Definition qok1 (a b : qview) : Prop :=
   agree eq (qm a) (qm b) /\ agree SFinal.tok_u (qt a) (qt b) /\ agree fsame (qf a) (qf b) /\
   agree eq (qc a) (qc b) /\ agree fsame (qtr a) (qtr b) /\ agree eq (qs a) (qs b).
 
-Inductive hv := HQ (v : qview) | HR (v : rview).
+Record hv := HV { h1k : option role1; h1m : option bytes; h1t : option tview; h1f : option (list field);
+  h1c : option bytes; h1tr : option (list field);
+  h1st : option nat; h1me : option bytes; h1bd : option bnd; h1cl : option bool }.
 
 Definition hok (a b : hv) : Prop :=
-  match a, b with HQ x, HQ y => qok1 x y | HR x, HR y => rokc x y | _, _ => False end.
-(** A response view is full without its request's method (a
-    connection-level response has none, HCC v1's [lfull]); a response of
-    an exchange must also carry the method ([MethFull]). *)
-Definition lfull1 (x : rview) : Prop := RResp5.rs x <> None /\ rrole x <> None /\ rbnd x <> None /\ rclose x <> None.
-Definition hfull (a : hv) : Prop := match a with HQ x => qfull x | HR x => lfull1 x end.
-Definition hmeth (a : hv) : Prop := match a with HR x => rmeth x <> None | HQ _ => True end.
+  agree eq (h1k a) (h1k b) /\ agree eq (h1m a) (h1m b) /\ agree SFinal.tok_u (h1t a) (h1t b) /\
+  agree fsame (h1f a) (h1f b) /\ agree eq (h1c a) (h1c b) /\ agree fsame (h1tr a) (h1tr b) /\
+  agree eq (h1st a) (h1st b) /\ agree eq (h1me a) (h1me b) /\ agree eq (h1bd a) (h1bd b) /\ agree eq (h1cl a) (h1cl b).
 
-Definition qfullb (a : qview) : bool :=
-  XOneView.is_some (qm a) && match qt a with Some t => XOneView.tident t | None => false end &&
-  XOneView.is_some (qf a) && XOneView.is_some (qc a) && XOneView.is_some (qtr a) && XOneView.is_some (qs a).
+(** The HCC-X1 view inside, when the role is known. *)
+Definition v1of (a : hv) : option view1 :=
+  match h1k a with Some k => Some (V1 k (h1m a) (h1t a) (h1f a) (h1c a) (h1tr a)) | None => None end.
+
+Theorem hok_v1 a b x y : v1of a = Some x -> v1of b = Some y ->
+  (hok a b <-> vok1 x y /\ agree eq (h1st a) (h1st b) /\ agree eq (h1me a) (h1me b) /\ agree eq (h1bd a) (h1bd b) /\ agree eq (h1cl a) (h1cl b)).
+Proof.
+  unfold v1of. destruct (h1k a) as [ka|] eqn:Ka; [|discriminate]. destruct (h1k b) as [kb|] eqn:Kb; [|discriminate].
+  intros E F. injection E as <-. injection F as <-. unfold hok, vok1. rewrite Ka, Kb. cbn. split.
+  - intros (K & M & T & Fl & C & Tr & R). split; [|exact R]. split; [exact (K _ _ eq_refl eq_refl)|split; [exact M|split; [exact T|split; [exact Fl|split; [exact C|exact Tr]]]]].
+  - intros ((K & M & T & Fl & C & Tr) & R). split; [intros u v U V; injection U as <-; injection V as <-; exact K|].
+    split; [exact M|split; [exact T|split; [exact Fl|split; [exact C|split; [exact Tr|exact R]]]]].
+Qed.
+
+Definition hfull (a : hv) : Prop :=
+  h1k a <> None /\ h1m a <> None /\ h1f a <> None /\ h1c a <> None /\ h1tr a <> None /\
+  (h1k a = Some QReq -> (exists t x, h1t a = Some t /\ tcls t = SNTarget.TIdent /\ tid t = Some x) /\ h1st a <> None) /\
+  (h1k a <> Some QReq -> h1bd a <> None /\ h1cl a <> None).
+
+(** The method a response of an exchange answers ([MethFull]); a
+    connection-level response has none. *)
+Definition hmeth (a : hv) : Prop := h1k a <> Some QReq -> h1me a <> None.
+Definition hfinal (a : hv) : bool := match h1k a with Some QFinal => true | _ => false end.
+
 Definition hfullb (a : hv) : bool :=
-  match a with
-  | HQ x => qfullb x
-  | HR x => XOneView.is_some (RResp5.rs x) && XOneView.is_some (rrole x) && XOneView.is_some (rbnd x) && XOneView.is_some (rclose x)
+  is_some (h1k a) && is_some (h1m a) && is_some (h1f a) && is_some (h1c a) && is_some (h1tr a) &&
+  match h1k a with
+  | Some QReq => match h1t a with Some t => tident t | None => false end && is_some (h1st a)
+  | _ => is_some (h1bd a) && is_some (h1cl a)
   end.
 
-Lemma is_some_ok {A} (x : option A) : XOneView.is_some x = true -> x <> None.
+Lemma is_some_ok {A} (x : option A) : is_some x = true -> x <> None.
 Proof. destruct x; [discriminate|discriminate 1]. Qed.
 
 Lemma hfullb_ok a : hfullb a = true -> hfull a.
 Proof.
-  destruct a as [x|x]; cbn; unfold qfullb; intros H; rewrite !andb_true_iff in H.
-  - destruct H as (((((M & T) & F) & C) & R) & S).
-    split; [exact (is_some_ok _ M)|split; [|repeat split; apply is_some_ok; assumption]].
-    destruct (qt x) as [t|]; [|discriminate T]. unfold XOneView.tident in T.
-    destruct (RCore5.tcls t) eqn:K; try discriminate T. destruct (RCore5.tid t) as [i|] eqn:I; [|discriminate T]. exists t, i. auto.
-  - destruct H as (((S & R) & B) & C). repeat split; apply is_some_ok; assumption.
+  unfold hfullb, hfull. intros H. rewrite !andb_true_iff in H. destruct H as (((((K & M) & F) & C) & Tr) & R).
+  split; [exact (is_some_ok _ K)|split; [exact (is_some_ok _ M)|split; [exact (is_some_ok _ F)|split; [exact (is_some_ok _ C)|split; [exact (is_some_ok _ Tr)|]]]]].
+  destruct (h1k a) as [[| |]|] eqn:Ek.
+  - apply andb_true_iff in R as (T & S). split; [intros _|intros E; exfalso; apply E; reflexivity].
+    split; [|exact (is_some_ok _ S)].
+    destruct (h1t a) as [t|]; [|discriminate T]. unfold tident in T.
+    destruct (tcls t) eqn:Kt; try discriminate T. destruct (tid t) as [i|] eqn:It; [|discriminate T]. exists t, i. auto.
+  - apply andb_true_iff in R as (B & L). split; [intros E; discriminate E|intros _; split; apply is_some_ok; assumption].
+  - apply andb_true_iff in R as (B & L). split; [intros E; discriminate E|intros _; split; apply is_some_ok; assumption].
+  - apply andb_true_iff in R as (B & L). split; [intros E; discriminate E|intros _; split; apply is_some_ok; assumption].
 Qed.
-Definition hfinal (a : hv) : bool := match a with HR x => match rrole x with Some Final => true | _ => false end | HQ _ => false end.
 
 Lemma fsame_refl' fs : fsame fs fs.
 Proof. exact (XOneView.fsame_refl fs). Qed.
@@ -92,7 +133,22 @@ Proof.
 Qed.
 
 Lemma hok_refl a : hok a a.
-Proof. destruct a; [apply qok1_refl|apply rokc_refl]. Qed.
+Proof.
+  split; [intros x y E F; congruence|split; [intros x y E F; congruence|split; [intros x y E F; rewrite E in F; injection F as <-; apply SFinal.tok_u_of_eq; reflexivity|]]].
+  split; [intros x y E F; rewrite E in F; injection F as <-; apply fsame_refl'|split; [intros x y E F; congruence|split]].
+  - intros x y E F. rewrite E in F. injection F as <-. apply fsame_refl'.
+  - repeat split; intros x y E F; congruence.
+Qed.
+
+(** HCC v1's views inside: a request view has no response evidence; a
+    response view has no fields, content or trailer fields (unknown). *)
+Definition role_of (x : RResp5.role) : role1 := match x with Interim => QInterim | Final => QFinal end.
+Definition HQ (v : qview) : hv := HV (Some QReq) (qm v) (qt v) (qf v) (qc v) (qtr v) (qs v) None None None.
+Definition HR (v : rview) : hv :=
+  HV (option_map role_of (rrole v)) (option_map H1Ser.dec (RResp5.rs v)) None None None None None (rmeth v) (rbnd v) (rclose v).
+
+Lemma hok_HQ a b : hok (HQ a) (HQ b) -> qok1 a b.
+Proof. intros (_ & M & T & F & C & Tr & S & _). exact (conj M (conj T (conj F (conj C (conj Tr S))))). Qed.
 
 (** ** Directions with byte intervals *)
 Record bdir := BDir { bw : list (span * option nat * hv); br : list (span * option nat * hv); bp : option (span * option nat * hv); bwc : bool; brc : bool }.
@@ -133,7 +189,12 @@ Definition CompConflict (b : bdir) (xs : list (list span)) : Prop :=
 
 (** Each record a sequential use of the connection (HCC v1's [ObsWF]). *)
 Definition Seq (l : list span) : Prop := H1Joint.Excl l /\ SMCore.NonEmptyReads l.
-Definition BSeq (b : bdir) : Prop := Seq (map bsp (bw b)) /\ Seq (map bsp (br b)).
+(** The partial take's interval is nonempty (HCC v1's [RResp5.IpOK]). *)
+Definition PartOK (b : bdir) : Prop := forall p, bp b = Some p -> fst (bsp p) < snd (bsp p).
+Definition BSeq (b : bdir) : Prop := Seq (map bsp (bw b)) /\ Seq (map bsp (br b)) /\ PartOK b.
+
+(** A partial take starting before an earlier complete take ends. *)
+Definition Overlap (b : bdir) : Prop := exists p x, bp b = Some p /\ In x (br b) /\ fst (bsp p) < snd (bsp x).
 
 Record hobs := HObs { hq : bdir; hr : bdir; hcomp : list (list span); hcq : list (nat * st); hcr : list (nat * st);
   hsq : list (nat * st); hsr : list (nat * st); hpc : origin; hps : origin; hclose : bool }.
@@ -141,7 +202,32 @@ Record hobs := HObs { hq : bdir; hr : bdir; hcomp : list (list span); hcq : list
 Definition xone (o : hobs) : @obs hv := Obs (xdir (hq o)) (xdir (hr o)) (hcq o) (hcr o) (hsq o) (hsr o) (hpc o) (hps o).
 
 Definition HWF (o : hobs) : Prop := WF (xone o) /\ BSeq (hq o) /\ BSeq (hr o).
-Definition HConflict (o : hobs) : Prop := Conflict hok hfinal (xone o) \/ Boundary (hq o) \/ Boundary (hr o) \/ CompConflict (hq o) (hcomp o).
+Definition HConflict0 (o : hobs) : Prop :=
+  Conflict hok hfinal (xone o) \/ Boundary (hq o) \/ Boundary (hr o) \/ Overlap (hq o) \/ Overlap (hr o) \/ CompConflict (hq o) (hcomp o).
+
+(** The connection's own 408 resolving exchange [k] (F223). *)
+Definition s408 : bytes := H1Ser.dec 408.
+Definition Res408 (o : hobs) (k : nat) : Prop :=
+  exists pre z prew y,
+    br (hr o) = pre ++ [z] /\ bp (hr o) = None /\ bkey z = Some k /\
+    bw (hr o) = prew ++ [y] /\ bkey y = None /\ bsp y = bsp z /\
+    h1m (bval y) = Some s408 /\ (h1m (bval z) = None \/ h1m (bval z) = Some s408) /\ h1cl (bval y) = Some true /\
+    brc (hq o) = true /\ bp (hq o) = None /\ length (br (hq o)) = k /\ k < length (bw (hq o)) /\
+    (forall x, In x pre -> bkey x <> Some k) /\
+    (forall j, j < k -> exists x, In x pre /\ bkey x = Some j /\ hfinal (bval x) = true).
+
+Definition strip (o : hobs) : hobs :=
+  HObs (hq o) (BDir (bw (hr o)) (removelast (br (hr o))) (bp (hr o)) (bwc (hr o)) (brc (hr o)))
+       (hcomp o) (hcq o) (hcr o) (hsq o) (hsr o) (hpc o) (hps o) (hclose o).
+
+Definition HConflict (o : hobs) : Prop := HConflict0 o /\ forall k, Res408 o k -> HConflict0 (strip o).
+
+(** Requests: every written instance taken, its exchange aborted, or
+    resolved by the connection's 408. *)
+Definition TakenQ (o : hobs) : Prop :=
+  let d := xdir (hq o) in
+  forall y, In y (w d) -> (exists x, In x (r d) /\ rs x = Some (wi y)) \/
+    (exists k, wk y = Some k /\ (lookup (hcq o) k = Some Aborted \/ lookup (hsq o) k = Some Aborted \/ Res408 o k)).
 
 (** Responses: every written instance taken, its exchange aborted, or a
     connection-level instance after the reader saw the connection close. *)
@@ -154,10 +240,10 @@ Definition TakenR (o : hobs) : Prop :=
 Definition HFinished (o : hobs) : Prop :=
   let e := xone o in let ks := wkeys (rqs e) in let rd := rkeys (rqs e) in
   Closed (cq e) ks /\ Closed (cr e) ks /\
-  (forall k, In k ks -> (In k rd /\ Closed (sq e) [k] /\ Closed (sr e) [k]) \/ (~ In k rd /\ lookup (cq e) k = Some Aborted)) /\
-  Taken (rqs e) (cq e) (sq e) /\ TakenR o /\
+  (forall k, In k ks -> (In k rd /\ Closed (sq e) [k] /\ Closed (sr e) [k]) \/ (~ In k rd /\ (lookup (cq e) k = Some Aborted \/ Res408 o k))) /\
+  TakenQ o /\ TakenR o /\
   (forall k, lookup (cr e) k = Some Ended -> exists x, In x (r (rsp e)) /\ rk x = Some k /\ hfinal (rv x) = true) /\
-  bp (hr o) = None.
+  bp (hq o) = None /\ bp (hr o) = None.
 
 Definition MethFull (o : hobs) : Prop :=
   (forall y, In y (w (rsp (xone o))) -> wk y <> None -> hmeth (wv y)) /\
@@ -175,13 +261,56 @@ Theorem hverdicts_disjoint o :
   ~ (HViol o /\ HGap o) /\ ~ (HViol o /\ HIll o) /\ ~ (HGap o /\ HIll o).
 Proof. unfold HSafe, HViol, HGap, HIll. tauto. Qed.
 
-(** Every HCC-X1 conflict on the H1 observation is a violation, and so is
-    every boundary or component conflict. *)
-Theorem x1_viol o : HWF o -> Conflict hok hfinal (xone o) -> HViol o.
-Proof. intros W C. split; [exact W|left; exact C]. Qed.
+(** A partial take in either direction: not safe (F224). *)
+Theorem partial_not_safe o : bp (hq o) <> None \/ bp (hr o) <> None -> ~ HSafe o.
+Proof. intros [N|N] (_ & _ & _ & _ & F); apply N; apply F. Qed.
+
+Lemma strip_hq o : hq (strip o) = hq o.
+Proof. reflexivity. Qed.
+
+Lemma strip_rqs o : rqs (xone (strip o)) = rqs (xone o).
+Proof. reflexivity. Qed.
+
+(** What the resolution keeps: every take but the client's last, which
+    is a take of a written instance. *)
+Lemma boundary_strip o k : Res408 o k -> Boundary (hr o) -> Boundary (hr (strip o)).
+Proof.
+  intros (pre & z & prew & y & Er & _ & _ & Ew & _ & Sy & _) (T & [(x & X & N)|(p & P & N)]).
+  - split; [exact T|left]. cbn. rewrite Er in X |- *. rewrite removelast_last. apply in_app_or in X as [X|[<-|[]]]; [exists x; auto|].
+    exfalso. apply N. rewrite Ew, map_app. apply in_or_app. right. left. exact Sy.
+  - split; [exact T|right]. exists p. split; [exact P|exact N].
+Qed.
+
+Lemma conflict0_strip o : HConflict0 o -> (forall k, Res408 o k -> HConflict0 (strip o)) -> HConflict o.
+Proof. intros C S. split; assumption. Qed.
+
+(** Conflicts the resolution cannot touch. *)
+Theorem req_viol o : HWF o -> DirConflict hok (rqs (xone o)) -> HViol o.
+Proof. intros W C. split; [exact W|split; [left; left; exact C|intros k _; left; left; exact C]]. Qed.
 
 Theorem boundary_viol o : HWF o -> Boundary (hq o) \/ Boundary (hr o) -> HViol o.
-Proof. intros W [B|B]; split; [exact W|right; left; exact B|exact W|right; right; left; exact B]. Qed.
+Proof.
+  intros W [B|B]; (split; [exact W|split]).
+  - right. left. exact B.
+  - intros k _. right. left. exact B.
+  - right. right. left. exact B.
+  - intros k R. right. right. left. exact (boundary_strip o k R B).
+Qed.
+
+Theorem comp_viol o : HWF o -> CompConflict (hq o) (hcomp o) -> HViol o.
+Proof. intros W C. split; [exact W|split; [right; right; right; right; right; exact C|intros k _; right; right; right; right; right; exact C]]. Qed.
+
+Theorem overlap_viol o : HWF o -> Overlap (hq o) -> HViol o.
+Proof. intros W C. split; [exact W|split; [right; right; right; left; exact C|intros k _; right; right; right; left; exact C]]. Qed.
+
+(** The resolution makes an observation consistent only when it is
+    consistent without the resolved take. *)
+Theorem res408_consistent o k : Res408 o k -> ~ HConflict0 (strip o) -> ~ HConflict o.
+Proof. intros R N (_ & S). exact (N (S k R)). Qed.
+
+(** No other response written for no exchange may be taken for one. *)
+Theorem conn_misattr_viol o : HWF o -> Misattr (rsp (xone o)) -> (forall k, ~ Res408 o k) -> HViol o.
+Proof. intros W M N. split; [exact W|split; [left; right; left; left; exact M|intros k R; destruct (N k R)]]. Qed.
 
 (** Without the writer's complete record, a take with no matching
     written interval is not a boundary violation (F215, F220). *)
@@ -229,18 +358,27 @@ Proof.
 Qed.
 
 (** ** Safe by X1 plus the H1 clauses *)
-Lemma hfinished_of o : Finished hfinal (xone o) -> bp (hr o) = None -> HFinished o.
+Lemma hfinished_of o : Finished hfinal (xone o) -> bp (hq o) = None -> bp (hr o) = None -> HFinished o.
 Proof.
-  intros (A & B & C & D & E & F) P. refine (conj A (conj B (conj C (conj D (conj _ (conj F P)))))).
-  intros y Y. destruct (E y Y) as [T|T]; [left; exact T|right; left; exact T].
+  intros (A & B & C & D & E & F) Pq Pr. refine (conj A (conj B (conj _ (conj _ (conj _ (conj F (conj Pq Pr))))))).
+  - intros k K. destruct (C k K) as [X|(X & Y)]; [left; exact X|right; split; [exact X|left; exact Y]].
+  - intros y Y. destruct (D y Y) as [T|(k & K & [T|T])]; [left; exact T|right; exists k; split; [exact K|left; exact T]|right; exists k; split; [exact K|right; left; exact T]].
+  - intros y Y. destruct (E y Y) as [T|T]; [left; exact T|right; left; exact T].
 Qed.
 
 Theorem hsafe_of o : WF (xone o) -> ~ Conflict hok hfinal (xone o) -> Evidence hfull (xone o) -> MethFull o -> HFinished o ->
-  BSeq (hq o) -> BSeq (hr o) -> ~ Boundary (hq o) -> ~ Boundary (hr o) -> ~ CompConflict (hq o) (hcomp o) -> HSafe o.
-Proof. intros W C E M F Bq Br Nq Nr Nc. split; [exact (conj W (conj Bq Br))|split; [intros [X|[X|[X|X]]]; auto|exact (conj E (conj M F))]]. Qed.
+  BSeq (hq o) -> BSeq (hr o) -> ~ Boundary (hq o) -> ~ Boundary (hr o) -> ~ Overlap (hq o) -> ~ Overlap (hr o) ->
+  ~ CompConflict (hq o) (hcomp o) -> HSafe o.
+Proof.
+  intros W C E M F Bq Br Nq Nr Oq Or Nc. split; [exact (conj W (conj Bq Br))|split; [|exact (conj E (conj M F))]].
+  intros ([X|[X|[X|[X|[X|X]]]]] & _); auto.
+Qed.
 
-Theorem hsafe_of_safe o : Safe hok hfull hfinal (xone o) -> MethFull o -> bp (hr o) = None ->
+Theorem hsafe_of_safe o : Safe hok hfull hfinal (xone o) -> MethFull o -> bp (hq o) = None -> bp (hr o) = None ->
   BSeq (hq o) -> BSeq (hr o) -> ~ Boundary (hq o) -> ~ Boundary (hr o) -> ~ CompConflict (hq o) (hcomp o) -> HSafe o.
 Proof.
-  intros (W & C & E & F) M P. apply hsafe_of; try assumption. exact (hfinished_of o F P).
+  intros (W & C & E & F) M Pq Pr Bq Br Nq Nr Nc. apply hsafe_of; try assumption.
+  - exact (hfinished_of o F Pq Pr).
+  - intros (p & x & P & _). congruence.
+  - intros (p & x & P & _). congruence.
 Qed.
