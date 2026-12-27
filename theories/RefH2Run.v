@@ -4,8 +4,9 @@
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec H2Msg HFUri HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Control HFH2State HFH2AuditSession
-  RefH2 RefH2Message RefH2Watch.
-From FvHttp Require HFH2Envelope.
+  RefH2 RefH2Message RefH2Watch RefAim.
+From FvHttp Require HFH2Envelope HFTranslateTarget.
+From FvHttp Require Import H2Enc.
 Import ListNotations String.StringSyntax.
 
 (** ** Frames on the wire *)
@@ -231,10 +232,17 @@ Definition mux_shown m := Mux (m_who m) (m_jobs m) (m_link m) (m_ctl m) (m_pay m
 Definition blank_link who (magic : bool) := Link watch0 [] magic [] (prefix who) (prefix who).
 Definition mux_server : option mux :=
   option_map (fun k => Mux Server [] k [] [] [] Live) (say Server (judge Server) empty_settings (blank_link Server true)).
+(** The requests as they are released for writing, read back: each is for
+    the target of its job, and there are no others. *)
+Definition aims jobs os :=
+  forallb (fun ij => let '(i,(m,a,p,_)) := ij in aimed m http_s a p (head_fields (request_of Client i os))) (numbered 1 jobs) &&
+  forallb (fun e => existsb (fun ij => fst ij =? fst e) (numbered 1 jobs)) (half Local os).
 Definition mux_client jobs : option mux :=
   match h2_open jobs with
   | Some x => match strip magic x with
-      | Some w => option_map (fun k => Mux Client jobs k [] [] [] Live) (say Client (judge Client) w (blank_link Client false))
+      | Some w => match say Client (judge Client) w (blank_link Client false) with
+          | Some k => if aims jobs (w_seen (k_watch k)) then Some (Mux Client jobs k [] [] [] Live) else None
+          | None => None end
       | None => None end
   | None => None end.
 
@@ -273,7 +281,7 @@ Proof.
     + rewrite A, B. reflexivity.
     + intros _. now rewrite H.
   - unfold mux_client in E. destruct (h2_open jobs) as [x|]; [|discriminate]. destruct (strip magic x) as [w|]; [|discriminate].
-    destruct (say _ _ _ _) as [k|] eqn:S; [|discriminate]. injection E as <-.
+    destruct (say _ _ _ _) as [k|] eqn:S; [|discriminate]. destruct (aims _ _); [|discriminate]. injection E as <-.
     destruct (say_linked _ _ _ _ _ (blank_client _) S)
       as (L & H & A & B). constructor; cbn [m_who m_link m_phase]; [exact L| |].
     + rewrite A, B. reflexivity.

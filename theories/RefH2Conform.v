@@ -3,7 +3,8 @@
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Spec HFUri HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Control HFH2State HFH2AuditSession
   RefH2 RefH2Message RefH2Watch RefH2Run.
-From FvHttp Require HFH2Compression HFH2ControlSync HFHpackAudit HFH2DebtHistory.
+From FvHttp Require Import H2Enc RefAim.
+From FvHttp Require HFTranslateTarget HFH2Compression HFH2ControlSync HFHpackAudit HFH2DebtHistory.
 Import ListNotations.
 
 (** Everything below speaks of one log [l] of frames, whose octets are
@@ -99,7 +100,7 @@ Proof.
   assert (G : m_phase m = Done -> m_show m = [] \/ all_told (w_snap (k_watch (m_link m))) (w_seen (k_watch (m_link m))) (numbered 1 (m_jobs m)) (m_show m) = true).
   { clear N W rs. induction R as [|t m w n R IH N L|t m y R IH N|t m R IH N|t m rs R IH N].
     - destruct O as [O|(js & O)]; [unfold mux_server in O|unfold mux_client in O; destruct (h2_open _); [|discriminate]; destruct (strip _ _); [|discriminate]];
-        destruct (say _ _ _ _); try discriminate; injection O as <-; discriminate.
+        destruct (say _ _ _ _); try discriminate; try (destruct (aims _ _); [|discriminate]); injection O as <-; discriminate.
     - unfold mux_did. destruct (m_phase m) eqn:P; cbn; rewrite ?P; auto; discriminate.
     - unfold mux_did. destruct (m_phase m) eqn:P; rewrite ?P; auto. destruct (k_left _); [|discriminate].
       destruct (mux_step m y) as [v|] eqn:S; [|discriminate]. intros D0. right.
@@ -112,4 +113,73 @@ Proof.
   revert T. generalize (numbered 1 (m_jobs m)) (r :: l). induction l0 as [|j js IH]; intros [|x xs] T; try discriminate; constructor.
   - cbn [all_told] in T. apply andb_true_iff in T as [T _]. eapply told_answer; eauto.
   - cbn [all_told] in T. apply andb_true_iff in T as [_ T]. auto.
+Qed.
+
+(** ** Where the client's requests go *)
+Lemma hear_seen fuel who app : forall x w v r, hear_frames fuel who app x w = Some (v,r) -> exists os, w_seen v = w_seen w ++ os.
+Proof.
+  induction fuel as [|n IH]; intros x w v r H; cbn [hear_frames] in H; [discriminate|].
+  destruct (HFH2Envelope.extract _ _) as [| |h pl rest]; [injection H as <- _; exists []; now rewrite app_nil_r|discriminate|].
+  destruct (observe _ _ _ _ _ _) as [u|] eqn:O; [|discriminate]. apply observed in O.
+  destruct (pa_frame _ _ _ _ _ _ _ O) as (_ & _ & _ & os & _ & _ & _ & _ & E & _).
+  destruct (IH _ _ _ _ H) as (qs & Q). exists (os ++ qs). now rewrite Q, E, app_assoc.
+Qed.
+Lemma say_seen fuel who app : forall x w v, say_frames fuel who app x w = Some v -> exists os, w_seen v = w_seen w ++ os.
+Proof.
+  induction fuel as [|n IH]; intros x w v H; destruct x as [|b x]; cbn [say_frames] in H; try discriminate; try (injection H as <-; exists []; now rewrite app_nil_r).
+  destruct (HFH2Envelope.extract _ _) as [| |h pl rest]; try discriminate. destruct (tidy _); [|discriminate].
+  destruct (observe _ _ _ _ _ _) as [u|] eqn:O; [|discriminate]. apply observed in O.
+  destruct (pa_frame _ _ _ _ _ _ _ O) as (_ & _ & _ & os & _ & _ & _ & _ & E & _).
+  destruct (IH _ _ _ H) as (qs & Q). exists (os ++ qs). now rewrite Q, E, app_assoc.
+Qed.
+Definition seen_of m := w_seen (k_watch (m_link m)).
+Lemma step_seen m y m' : mux_step m y = Some m' -> exists os, seen_of m' = seen_of m ++ os.
+Proof.
+  unfold mux_step, seen_of. destruct (hear _ _ _ _) as [k|] eqn:H; [|discriminate].
+  destruct (react _ _ _) as [[[c p] rs]|]; [|discriminate]. destruct (strip _ c); [|discriminate]. destruct (strip _ p); [|discriminate].
+  destruct (say _ _ _ _) as [k'|] eqn:S; [|discriminate]. destruct (_ && _); [|discriminate]. intros E.
+  assert (A : exists os, w_seen (k_watch k) = w_seen (k_watch (m_link m)) ++ os).
+  { unfold hear in H. assert (G : forall z, match hear_frames (Datatypes.S (length z)) (m_who m) (judge (m_who m)) z (k_watch (m_link m)) with
+        | Some (w,r) => Some (Link w (k_heard (m_link m) ++ y) false r (k_said (m_link m)) (k_left (m_link m))) | None => None end = Some k ->
+        exists os, w_seen (k_watch k) = w_seen (k_watch (m_link m)) ++ os).
+    { intros z. match goal with |- context [hear_frames ?f ?a ?b ?x ?w] => destruct (hear_frames f a b x w) as [[u r]|] eqn:Q end; [|discriminate]. intros [= <-]. exact (hear_seen _ _ _ _ _ _ _ Q). }
+    destruct (k_magic _); [|exact (G _ H)]. destruct (expect _ _ _) as [| |[] z]; [injection H as <-; exists []; now rewrite app_nil_r|discriminate|exact (G _ H)]. }
+  assert (B : exists os, w_seen (k_watch k') = w_seen (k_watch k) ++ os).
+  { unfold say in S. destruct (say_frames _ _ _ _ _) as [w|] eqn:Q; [|discriminate]. injection S as <-. exact (say_seen _ _ _ _ _ _ Q). }
+  destruct A as [a A], B as [b B].
+  assert (X : m_link m' = k') by (destruct rs as [out|]; [destruct (all_told _ _ _ _); [|discriminate]|]; injection E as <-; reflexivity).
+  exists (a ++ b). now rewrite X, B, A, app_assoc.
+Qed.
+Lemma half_app d a b : half d (a ++ b) = half d a ++ half d b.
+Proof. apply flat_map_app. Qed.
+(** All requests are out from the start. *)
+Theorem client_asks m0 t m : opened m0 -> runs m0 t m -> m_who m = Client -> aims (m_jobs m) (seen_of m) = true.
+Proof.
+  intros O R. assert (A : forall jobs a b, half Local a = half Local b -> aims jobs a = true -> aims jobs b = true).
+  { intros jobs a b H. unfold aims, request_of. cbn [asking]. now rewrite H. }
+  induction R as [|t m w n R IH N L|t m y R IH N|t m R IH N|t m rs R IH N].
+  - intros W. destruct O as [O|(js & O)].
+    + unfold mux_server in O. destruct (say _ _ _ _); [|discriminate]. injection O as <-. discriminate.
+    + unfold mux_client in O. destruct (h2_open _); [|discriminate]. destruct (strip _ _); [|discriminate].
+      destruct (say _ _ _ _) as [k|]; [|discriminate]. destruct (aims _ _) eqn:Q; [|discriminate]. injection O as <-. exact Q.
+  - destruct (did_role m (H2Wrote n)) as [-> ->]. intros W. specialize (IH W). unfold seen_of in *. unfold mux_did. destruct (m_phase m); exact IH.
+  - destruct (did_role m (H2Came y)) as [-> ->]. intros W. specialize (IH W). unfold mux_did. destruct (m_phase m); try exact IH.
+    destruct (k_left _); [|exact IH]. destruct (mux_step m y) as [v|] eqn:S; [|exact IH].
+    destruct (step_seen _ _ _ S) as [os E]. pose proof (st_quiet _ _ _ (step_facts _ _ _ S) W) as Q. unfold local_heads in Q.
+    fold (seen_of v) (seen_of m) in Q. apply (A _ (seen_of m)); [|exact IH]. rewrite E, half_app in *. rewrite length_app in Q.
+    destruct (half Local os); [now rewrite app_nil_r|cbn in Q; lia].
+  - destruct (did_role m H2Gone) as [-> ->]. intros W. specialize (IH W). unfold mux_did. destruct (m_phase m); try exact IH. rewrite W. exact IH.
+  - exact IH.
+Qed.
+(** Every frame of a request on the wire belongs to a request for its
+    job's target, as HF projects it. *)
+Theorem client_targets m0 t m i e : opened m0 -> runs m0 t m -> m_who m = Client -> In (i,e) (half Local (seen_of m)) ->
+  exists mt a p b, In (mt,a,p,b) (m_jobs m) /\ let fs := head_fields (request_of Client i (seen_of m)) in
+    HFTranslateTarget.projected HFTranslateTarget.H2 mt (web_ref http_s a p) fs /\ request_origin fs = site http_s a.
+Proof.
+  intros O R W I. pose proof (client_asks _ _ _ O R W) as A. unfold aims in A. rewrite andb_true_iff, !forallb_forall in A. destruct A as [A B].
+  specialize (B _ I). apply existsb_exists in B as ([j [[[mt a] p] b]] & J & E). apply Nat.eqb_eq in E. cbn in E. subst j.
+  exists mt,a,p,b. split.
+  - clear - J. revert J. generalize 1. induction (m_jobs m) as [|x l IH]; intros n J; [destruct J|]. destruct J as [J|J]; [injection J as _ ->; now left|right; eauto].
+  - specialize (A _ J). cbn beta iota in A. destruct (aimed_ok HFTranslateTarget.H2 _ _ _ _ _ A) as (P & Q & _). auto.
 Qed.
