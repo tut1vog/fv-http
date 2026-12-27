@@ -309,6 +309,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-D3-B1-R（IV771–IV800） | 完成，结果 A：正文晚到后的 nginx 连接复用，请求边界与剩余字节的交接，两个请求各自等待 100 的见证。IV-O416 在定长请求的执行域内解决。请求未到齐时的 HCC 观察（IV-O415）与客户端的接收进度（IV-O417）不变。提前的最终响应由 IV-X-D3-B2-A 处理 | [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 | HTTP 标准安全性 HS-IV-M：末条响应按定界方式重做，`reads` 换成 `opens`（HS260、HS261） | `HSGot.opens`、`HSGot.reads_opens`、`HSGot.opens_back`、`HSGot.opens_run`、`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`、`HSGot.steady_said_sim_open`、`HSGot.steady_sim_attrib_open`、`HSGot.steady_sim_head_open`、`HSGot.request_sim_open`、`HSGot.request_sim_jrun_open`。后续：HS262 的运行级前提（等 HF 的 `final_written_closed`）、HS263–HS265（等 HF-III-H3 的「实际写出的响应」）、HS267 的必要性 | `theories/HSGot.v`（31 条）、[`hs-iv-m-open-v1.md`](hs-iv-m-open-v1.md) |
+| 具体实现验证 IV-X-D3-B2-A（IV801–IV830） | 证明完成，待用户验收，建议结果 C：nginx 提前最终响应的归属、剩余正文的去向与连接复用的条件，限于定长请求。请求未写完时的安全观察（IV-O415）属于安全定义的表达能力，转交 SD-II。HAProxy 自行生成的最终响应不在内 | [`iv-x-d3b2a.md`](iv-x-d3b2a.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
 | HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步） | `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered`、`HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back`、`HSFree.jrun_steady_idle_unanswered`、`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`、`HSFree.idle_unanswered_weaker`。后续：把两个条件在**可达运行**上分开，以及 HS274 本身的判定 | `theories/HSFree.v`（17 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
@@ -470,7 +471,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 可执行参考实现 REF（REF-F01–REF-F10） | 迁移到 HF 最终入口，代理双连接执行，按角色的已证合规子集与入口逐条对照，预先判定的支持输入与放弃连接的依据，请求目标与来源证据绑定，HTTP/3 的合法输入与错误码，可信边界，仓库 CI 的 `ref` 检查组。完整 HF 适用义务的实现符合性尚未证明 | [`ref/README.md`](../ref/README.md) |
 | 可执行参考实现 REF-X（REF-X01–REF-X10）：HTTP/1.1 完整执行符合性 | 源站、客户端、代理各有一条针对同一次执行的总陈述，此前列为部分或未证的八个 HTTP/1.1 入口改为已证，代理与任意合规对端、多条上游连接的联合执行落入 `HFInterleave.run` | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
 | 可执行参考实现 REF-X（REF-X11 起）：HTTP/1.1 剩余入口与封闭系统 | 剩余 15 个入口中适用于 HTTP/1.1 的九个全部并入同一次执行的总陈述，八个无条件，`relay_response` 在封闭系统之外带有条件，三个 REF 程序合成封闭系统，每次执行都是 HF 的一次联合执行，用户收到的响应有确定的来源，不需要前提（REF-R1 已证明）。HTTP/1.1 阶段冻结 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
-| 可执行参考实现 REF-X（REF-X26–REF-X35）：HTTP/2 完整执行符合性 | 控制器改为直接在 HF 审计状态上运行，适用于 HTTP/2 客户端和源站的 HF 入口全部已证，包括流量控制、流复位、GOAWAY、中间响应和尾部。内部失败证明为不可达。合法的 CONNECT 在单条流上被拒绝，失败的连接也逐条报告结果。剩余义务登记为 REF-H2-2 至 REF-H2-8，等待评审 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#10-http2-阶段的结论) |
+| 可执行参考实现 REF-X（REF-X26–REF-X35）：HTTP/2 完整执行符合性 | 控制器改为直接在 HF 审计状态上运行，适用于 HTTP/2 客户端和源站的 HF 入口全部已证，包括流量控制、流复位、GOAWAY、中间响应和尾部。内部失败证明为不可达。合法的 CONNECT 在单条流上被拒绝，失败的连接也逐条报告结果。剩余义务登记为 REF-H2-2 至 REF-H2-8 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#10-http2-阶段的结论) |
+| 可执行参考实现 REF-X（REF-X36–REF-X45）：HTTP/2 封闭系统，待用户验收 | 客户端与源站两个程序直接相连，任意切分、交错和中断下双端合规且不放弃连接，请求与响应的来源按流号、流内序号和连接位置证明，内容相同也不影响。不中断时执行必然结束并回答每条请求。`support_duty` 已证，REF-F21 完成 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http2-封闭系统) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -548,7 +550,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 独立评价基准 EB-III 至 EB-FINAL（暂缓） | 正式独立编码与复核、历史材料审计、独立编码、证据充分性与偏差、封存与集成、独立验收。开始收集留出材料之前，需要研究负责人批准，按现行政策定下项目之外的整理者、编码者、复核者与保管者；准入条件见 EB-II-C1 第 8 节。G-09 至 G-11 落实之前暂缓；DSP-01 等待独立复核 | [`eb-v1.md`](eb-v1.md) 第 1、7 节，[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md) 第 8 节，[`eb-ii-c2-v1.md`](eb-ii-c2-v1.md) 第 9 节 |
 | TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26，但它的对应是 PARTIAL，M/N 的可达上界仍是 0/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
-| 可执行参考实现 REF-X36 至 REF-X-FINAL | REF-X26–X35 评审之后依次进行，编号按实际工作量调整。X36–X45：HTTP/2 封闭系统，含双向字节的执行、交错的多条流与响应来源、复位与 GOAWAY、流量控制和设置变更，以及正式验收义务 REF-H2-3：带参数的支持输入族与进展（`RefH2Ex.support_duty`）。X46–X55：HTTP/3 与 QPACK 的完整符合性，含动态表。X56–X65：HTTP/3 封闭系统，与独立 QUIC 实现互操作。X66–X75：HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10 节 |
+| 可执行参考实现 REF-X46 至 REF-X-FINAL | REF-X36–X45 验收之后依次进行，编号按实际工作量调整。X46–X55：HTTP/3 与 QPACK 的完整符合性，含动态表。X56–X65：HTTP/3 封闭系统，与独立 QUIC 实现互操作。X66–X75：HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10 节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

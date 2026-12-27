@@ -3943,6 +3943,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccLateWit.both_order` | 对这个客户端的每个执行：HAProxy 有某个正文的字节时，它的输出已经含有对应的 100 | 客户端策略 `Waits2` |
 | `HccLateWit.read_ahead` | 一次读取同时带来正文与下一个请求的 20 个字节，下一个请求从这些字节开始 | 没有读取上界的模型；定长正文在 C 代码中不出现 |
 
+## 具体实现验证 IV-X-D3-B2-A：提前最终响应（IV801–IV830）
+
+见 [`iv-x-d3b2a.md`](iv-x-d3b2a.md)。待用户验收。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxEarly.attributed`、`NgxEarly.attributed_after` | 每个最终响应属于一个已完成的请求，或者是最后一个事件，属于处理器手中的当前请求 | 对 `Expect` 的检查只看请求字段 |
+| `NgxEarly.early_counted` | 每个请求至多一个最终响应 | 同上 |
+| `NgxEarly.settled`、`NgxEarly.late_runs` | 没有提前响应的状态由 `NgxLateRun` 的执行到达；先前的执行都在内。不保持时间次序 | 同上 |
+| `NgxFate.fate_past` | 已完成请求的正文，每个字节都为它取走，全部是处理或全部是丢弃 | IV-O419、IV-O420 |
+| `NgxFate.fate_open`、`NgxFate.shut_stays` | 未完成请求中，读取位置之后的字节既没有处理也没有丢弃；连接关闭后保持不变 | 同上 |
+| `NgxFate.reuse_done`、`NgxFate.no_reuse_early` | 连接交给下一个请求时，正文已经全部取走，响应已经写完；提前响应的状态不能直接复用 | 同上 |
+| `NgxEarlyNext.early_exchange`、`NgxEarlyNext.second_ip` | 下一个请求从上一个请求的结尾开始；第二个请求已读的区间 | 后者要求连接上是合法请求 |
+| `HccEarly.early_order` | 三方时序中，每个接收方只有发送方已给出的字节 | IV-O419、IV-O420 |
+| `HccEarly.early_observed` | 第二个请求的正文未读完、响应可以已写出时，观察良构、一致，目标都能识别时是 `Safe` | `HccEarly.Whole`：HAProxy 已读完两个请求；并且已写完它们 |
+| `HccLess.less_Safe`、`HccLess.less_Gap` | 只减少读方的信息，`Safe` 保持；去掉写方的列表，成为 `Gap` | 原观察良构、一致 |
+| `HccLess.unfinished_viol`、`HccLess.safe_needs_message` | 只列已写完的消息时判为 `Viol`；`Safe` 的记录必须列出响应所属的完整消息 | 只涉及 HCC v1 的定义 |
+| `HccEarlyWit.early_runs` | 提前响应、随后丢弃正文、关闭、复用四种执行 | 函数模型的运行 |
+| `HccEarlyWit.no_duty` | 没有 IV-O419 时，下一个请求从上一个请求的正文开始 | 去掉前提的模型，不是关于 nginx 的结论 |
+| `HccEarlyTwo.early_two_safe` | 第二个请求提前响应时的五种观察都是 `Safe`，去掉写方列表后是 `Gap` | 函数模型的状态 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -5025,7 +5046,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefH2Abort.runs_end`、`RefH2Abort.farewell_truthful` | HTTP/2 放弃连接时最后写出的是带错误码的 GOAWAY，它所报的流号之上没有处理过任何流 | 任意输入，对端完全不说 HTTP/2 时不发 GOAWAY |
 | `RefH2Conform.mux_reports`、`RefH2Conform.mux_closes` | 客户端停止前恰好报告一次，每条请求为完整的响应、复位、未处理或不明之一，各自符合实际发生的事 | 任意输入，包括连接失败 |
 | `RefH2Ex.two_streams_served` | HTTP/2 客户端与源站之间一次具体的完整执行 | 无 |
-| `RefHFConforms.ref_lives` | 不会放弃连接，HTTP/3 源站回答每个应当回答的请求 | 输入满足 `SupportedInput` |
+| `RefHFConforms.http2_closed`、`RefH2Closed.closed_holds` | HTTP/2 客户端与源站两个程序直接相连，双端各自合规，都不放弃连接，听到的帧是对方说出的帧的开头，每条请求和响应的来源由流号、流内序号和连接位置确定，客户端对每条请求的结论准确 | 任意调度、切分和中断，客户端部分需连接通向目标 |
+| `RefH2Closed.closed_ends`、`RefH2Closed.closed_done` | 任何执行都会结束，结束时客户端报告了每条请求的正确响应 | 连接不中断，任意调度和切分 |
+| `RefH2Support.support` | GET 与带任意内容的 POST 在同一连接上都得到源站的回答 | 请求通过 `RefH2Support.served_jobs` |
+| `RefH2Flows.client_prompt`、`RefH2Flows.server_goes_on` | 程序等待输入时，没有发完的内容只在等窗口、有流量控制的欠账，或该流被 GOAWAY 排除 | 任意输入 |
+| `RefH2Flows.content_is_no_origin` | 两个内容相同的响应各有来源；对调之后内容看不出区别，来源的结论不成立 | 具体执行 |
+| `RefHFConforms.ref_lives` | 不会放弃连接，HTTP/3 源站回答每个应当回答的请求 | 输入满足 `SupportedInput`，HTTP/2 要求对端是本仓库的另一个程序 |
 | `RefHFConforms.aborted_order` | 放弃连接之后不再有动作，此前发出的内容有序合规 | 执行放弃了连接 |
 | `RefHFConforms.http1_conforms` | HTTP/1.1 源站、客户端和代理的每次执行满足 `ProvedConformance`，不会放弃连接 | 客户端的连接通向目标源站，其余无条件 |
 | `RefOriginConform.origin_holds` | 源站的一次执行同时对应一个接收会话和一条服务器状态序列，拒绝路径、期待、生命期和处理次序都是后者的结论 | 任意输入 |
