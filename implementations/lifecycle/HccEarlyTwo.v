@@ -95,7 +95,7 @@ Proof.
   - rewrite A1 in *. exists o1, u, fqs, Wc, Rc, Wu, Ru, b1, b2, mc, mu. split; [exact V1|]. split; [exact V2|]. split; [apply V3; constructor|]. split; [exact V7|]. split.
     { pose proof z6_heads as Zh. rewrite A4 in N1, N2. destruct (b_log (p_back (q_p (fst Z6)))) as [|x1 [|x2 l]]; try discriminate Zh. injection Zh as H1 H2 _. injection N1 as ->. injection N2 as ->. rewrite N3, H1. rewrite H2 in N4. unfold to_come in N4. rewrite A11, A12 in N4.
       assert (Lt : length t_exp = length th + 5) by (vm_compute; reflexivity). do 2 f_equal. lia. }
-   
+
     assert (Lx : forall (x : @iobs RField5.qview) l c0, Less (obs_ev x l c0) (obs_ev x l c0)) by (intros x l c0; split; try reflexivity; left; auto).
     assert (Le : forall l c0, Less (obs_ev u l c0) (obs_ev (no_writer u) l c0)) by (intros l c0; split; try reflexivity; [right; reflexivity|left; auto]).
     refine (less_Gap _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (Lx _ _ _) (Le _ _) (no_conn _) (no_conn _) _ V1 V2). right. reflexivity.

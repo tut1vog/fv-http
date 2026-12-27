@@ -285,7 +285,7 @@ Proof.
   assert (Gz : exists z, enc (th ++ bd) = (enc th ++ enc bd) ++ z) by (exists []; rewrite app_nil_r; unfold ReqLineStep.zs; apply map_app).
   assert (A2 : egoes a b).
   { assert (B0 : Es a (Est unit (hd2 ++ bd) (Sst f3 (fst V2)) (snd V2) th (nA m0 s0))) by (apply EClient; apply starts_refl).
-    refine (egoes_app _ _ _ (EgS _ _ _ (Eg0 _) B0) (egoes_app _ _ _ (chain_e _ _ _ _ _ _ (nA m0 s0) C2) (egoes_app _ _ _ (net_e _ _ _ _ _ bd _) (nginx_e _ _ _ _ _ _ G2 Gz)))). 
+    refine (egoes_app _ _ _ (EgS _ _ _ (Eg0 _) B0) (egoes_app _ _ _ (chain_e _ _ _ _ _ _ (nA m0 s0) C2) (egoes_app _ _ _ (net_e _ _ _ _ _ bd _) (nginx_e _ _ _ _ _ _ G2 Gz)))).
     unfold sent_of, p_of. cbn [s_q]. unfold sent in T4. rewrite T4. apply starts_b_of, starts_refl. }
   (* on to the next request *)
   set (lf := Life (start_in [] [] fresh0) m0 s1 [] (enc th ++ enc bd)) in *.
