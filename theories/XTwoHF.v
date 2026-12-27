@@ -1,0 +1,197 @@
+(** * SD-II-T-III-B, T69-T72: HTTP/2 to HTTP/1.1 and HTTP/3 to HTTP/1.1 from HF's downgrade
+
+    The two-hop observation of one stream forwarded by HF's translator
+    ([H2Trans.serialize]) to an HTTP/1.1 back end ([Stream.stream]):
+
+    - hop A (HTTP/2 or HTTP/3): the client wrote, and the proxy read, the
+      request HF's message layer accepted ([H2Msg.accept], or
+      [H3Msg.h3_accept]), with its view [XOneView.rqview] (stream [sid]);
+    - hop B (HTTP/1.1, [XOneH1B]): the proxy's write record is what its
+      bytes encode under the strict grammar ([stream strict]): the
+      requests a strict reader delimits, in canonical coordinates as in
+      [XOneH1Ex.h1b_of]; the origin's read record is what the back-end
+      profile [b] reads from the same bytes;
+    - the proxy's forwarding record: stream [sid] as exchange [0] of B,
+      complete; no request of its own; no response (HF's translator has
+      none), so the two-hop observation is never complete.
+
+    The write record of hop B is the encoded message, not the message
+    the proxy meant to write: a translator's intention is the request it
+    read on A, and comparing that intention with what the origin read
+    would mix the conversion into the back-end hop.  With the encoded
+    record, the back-end hop is a hop of HTTP/1.1 like any other, and the
+    conversion is the relation between A's request and B's encoded
+    requests.
+
+    Results (all computed from HF's functions; the records are labelled
+    [External], since they are built from HF's message-layer and receiver
+    results, not from a connection-level execution):
+
+    - [t69_ph19_h2]: PH-19's shape (H2.CL, [BfClVerbatim] on a message
+      without content-length): both hops are free of conflict (the strict
+      and the lenient reader delimit the same two requests), and the
+      two-hop observation is a violation of the conversion kind: the
+      forwarded request lost its content ([ConvQ]), and the origin was
+      given a second request that no stream of A asked for ([Orphan]).
+      Each hop is consistent; the cross-protocol communication is not.
+    - [t70_ph19_h3]: the same from HTTP/3 ([h3_accept] gives the same
+      request).
+    - [t71_base_h2], [t71_base_h3]: the contrast, [BfClFromData] on the
+      same message: no conflict of any kind.
+    - [t72_ws]: the content-start case of HF's downgrade
+      ([DowngradeUnchecked.ex_method_ws_smuggles]): the strict grammar
+      refuses the proxy's bytes, the back end that parses the request
+      line on whitespace reads two requests; a violation of the back-end
+      kind ([HopConf]: the origin read requests the proxy's bytes do not
+      encode), with the forwarding dangling. *)
+From Stdlib Require Import List Arith Bool Lia.
+From FvHttp Require Import Bytes Spec Stream Downgrade H2Msg H2Trans XOneView XOneH1B XOneH1Ex XOne XOneDec XTwo.
+From FvHttp Require DowngradeUnchecked H3Msg H1Joint.
+Import ListNotations.
+
+Definition hst (n : nat) : list (nat * st) := map (fun k => (k, Ended)) (seq 0 n).
+
+Definition placedq (l : list request) : list ((nat * nat) * option nat * hv) :=
+  map (fun p => (fst p, fst (snd p), snd (snd p)))
+    (placed (map (fun p => length (H1Ser.ser (snd p))) (indexed l)) (indexed l) (fun p => (Some (fst p), reqv (snd p)))).
+
+(** Hop B: the proxy wrote [wr] (its encoded requests), the origin read [rd]. *)
+Definition bhop (wr rd : list request) : hobs :=
+  HObs (BDir (placedq wr) (placedq rd) None true true) (BDir [] [] None true true)
+       [] (hst (length wr)) [] (hst (length rd)) [] External External false.
+
+(** Hop A: stream [sid] carrying [v], read by the proxy. *)
+Definition ahop (sid : nat) (v : view1) : @obs view1 :=
+  Obs (Dir [Wr (sid, 0) (Some sid) v] [Rd 0 (Some sid) (Some (sid, 0)) v] true true) (Dir [] [] true true)
+      [(sid, Ended)] [] [(sid, Ended)] [] External External.
+
+Definition dtwo (sid : nat) (v : view1) (wr rd : list request) : two (@obs view1) hobs :=
+  Two (ahop sid v) (bhop wr rd) [(sid, 0)] true [] [] true.
+
+(** HTTP/2 or HTTP/3 to HTTP/1.1. *)
+Definition J21 := jd x1p h1p p1 v1of.
+
+Definition downgrade (acc : option H2Msg.h2req) (sid : nat) (fs : list field) (t : tprofile) (b : Profile) : option (two (@obs view1) hobs) :=
+  match acc with
+  | Some q => let x := serialize t q in Some (dtwo sid (rqview fs (q_body q) (q_trailers q)) (fst (stream strict x)) (fst (stream b x)))
+  | None => None
+  end.
+
+
+Ltac inl := repeat match goal with H : _ \/ _ |- _ => destruct H as [<-|H] | H : False |- _ => destruct H end.
+Ltac x1fine := intros x X; vm_compute in X; inl; (left; eexists; split; [vm_compute; left; reflexivity|split; [reflexivity|split; [reflexivity|apply vok1_refl]]]).
+Ltac x1noconf := apply (noconf_run vok1 final1);
+  [apply wfb_ok; vm_compute; reflexivity|apply onceb_ok; vm_compute; reflexivity|apply onceb_ok; vm_compute; reflexivity
+  |x1fine|x1fine|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity].
+Ltac hnoconf := let C := fresh "C" in intros (C & _); revert C; noconf0.
+Ltac twf := split; [apply wfb_ok; vm_compute; reflexivity|split; [hwf|split; cbn; [apply NoDup_nil|constructor; [intros []|apply NoDup_nil]]]].
+
+Definition dq (acc : option H2Msg.h2req) : H2Msg.h2req := match acc with Some q => q | None => mkH2Req [] [] None [] [] [] [] end.
+
+(** The components, computed once (closed normal forms; each equal to
+    its HF expression by [vm_compute], see [ph19_dg] and the others). *)
+Definition ph19_q := accept p_loose fl_post_nocl [evil_request] [].
+Definition ph19_va := Eval vm_compute in rqview fl_post_nocl (q_body (dq ph19_q)) (q_trailers (dq ph19_q)).
+Definition ph19_wr := Eval vm_compute in fst (stream strict (serialize t_verbatim (dq ph19_q))).
+Definition ph19_rd := Eval vm_compute in fst (stream lenient (serialize t_verbatim (dq ph19_q))).
+Definition base_wr := Eval vm_compute in fst (stream strict (serialize t_base (dq ph19_q))).
+Definition base_rd := Eval vm_compute in fst (stream lenient (serialize t_base (dq ph19_q))).
+Definition ws_q := accept p_loose DowngradeUnchecked.fl_method_ws [DowngradeUnchecked.smuggled] [].
+Definition ws_va := Eval vm_compute in rqview DowngradeUnchecked.fl_method_ws (q_body (dq ws_q)) (q_trailers (dq ws_q)).
+Definition ws_wr := Eval vm_compute in fst (stream strict (serialize t_base (dq ws_q))).
+Definition ws_rd := Eval vm_compute in fst (stream DowngradeUnchecked.b_ws (serialize t_base (dq ws_q))).
+
+Lemma ph19_h3 : H3Msg.h3_accept p_loose fl_post_nocl [evil_request] [] = ph19_q.
+Proof. vm_compute. reflexivity. Qed.
+
+(** (Stream [1] on HTTP/2, [0] on HTTP/3.) *)
+Lemma ph19_dg sid : sid = 0 \/ sid = 1 -> downgrade ph19_q sid fl_post_nocl t_verbatim lenient = Some (dtwo sid ph19_va ph19_wr ph19_rd).
+Proof. intros [->| ->]; vm_compute; reflexivity. Qed.
+Lemma base_dg sid : sid = 0 \/ sid = 1 -> downgrade ph19_q sid fl_post_nocl t_base lenient = Some (dtwo sid ph19_va base_wr base_rd).
+Proof. intros [->| ->]; vm_compute; reflexivity. Qed.
+Lemma ws_dg : downgrade ws_q 1 DowngradeUnchecked.fl_method_ws t_base DowngradeUnchecked.b_ws = Some (dtwo 1 ws_va ws_wr ws_rd).
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** PH-19
+    Both readers delimit the same two requests: the verbatim translator
+    wrote two requests, whatever the back end. *)
+Lemma ph19_readers : ph19_wr = ph19_rd /\ length ph19_wr = 2.
+Proof. split; reflexivity. Qed.
+
+Ltac ph19_body sid := refine (conj _ (conj _ (conj _ (conj _ _)))); [> twf | cbn; x1noconf | cbn; hnoconf
+  | exists sid, 0; eexists; eexists;
+    split; [left; reflexivity|split; [left; reflexivity|split; [reflexivity|split; [vm_compute; left; reflexivity|split; [reflexivity|]]]]];
+    split;
+    [ let a := fresh "a" in let b := fresh "b" in let A := fresh "A" in let B := fresh "B" in let F := fresh "F" in
+      intros (a & b & A & B & F); injection A as <-; vm_compute in B; injection B as <-;
+      revert F; apply fwd1_content with (c := evil_request) (d := []); [reflexivity|reflexivity|discriminate]
+    | let y := fresh "y" in let Y := fresh "Y" in intros (_ & y & Y & _); destruct Y ]
+  | split; [reflexivity|split; [reflexivity|]]; exists 1; split; [vm_compute; tauto|cbn; split; let H := fresh "H" in intros H; inl; lia] ].
+
+Lemma ph19_shape sid : sid = 0 \/ sid = 1 -> let t := dtwo sid ph19_va ph19_wr ph19_rd in
+  TWF J21 t /\ ~ pconf x1p (ta t) /\ ~ pconf h1p (tb t) /\ ConvQ J21 t /\ Orphan J21 t.
+Proof. intros S t. subst t. destruct S as [->| ->]; [ph19_body 0|ph19_body 1]. Qed.
+
+Theorem t69_ph19_h2 : exists t, downgrade ph19_q 1 fl_post_nocl t_verbatim lenient = Some t /\
+  TViol J21 t /\ ~ pconf x1p (ta t) /\ ~ pconf h1p (tb t) /\ ConvQ J21 t /\ Orphan J21 t.
+Proof.
+  eexists. split; [apply ph19_dg; right; reflexivity|]. destruct (ph19_shape 1 (or_intror eq_refl)) as (W & A & B & C & O).
+  split; [split; [exact W|right; left; exact C]|auto].
+Qed.
+
+Theorem t70_ph19_h3 : exists t, downgrade (H3Msg.h3_accept p_loose fl_post_nocl [evil_request] []) 0 fl_post_nocl t_verbatim lenient = Some t /\
+  TViol J21 t /\ ~ pconf x1p (ta t) /\ ~ pconf h1p (tb t) /\ ConvQ J21 t /\ Orphan J21 t.
+Proof.
+  rewrite ph19_h3. eexists. split; [apply ph19_dg; left; reflexivity|]. destruct (ph19_shape 0 (or_introl eq_refl)) as (W & A & B & C & O).
+  split; [split; [exact W|right; left; exact C]|auto].
+Qed.
+
+(** ** The contrast: the content-length recomputed *)
+Ltac base_body := split; [twf|];
+  let H := fresh "H" in intros [H|[H|[H|[H|[H|[H|H]]]]]];
+  [> destruct H as [H|H]; revert H; cbn; [x1noconf|hnoconf]
+  | let kA := fresh in let kB := fresh in let x := fresh in let y := fresh in let F := fresh in let X := fresh in
+    let K := fresh in let Y := fresh in let L := fresh in let N := fresh in
+    destruct H as (kA & kB & x & y & F & X & K & Y & L & N & _); destruct F as [F|[]]; injection F as <- <-;
+    destruct X as [<-|[]]; vm_compute in Y; inl;
+    apply N; eexists; eexists; split; [reflexivity|split; [reflexivity|]];
+    split; [reflexivity|split; [let A := fresh in let B := fresh in intros ? ? A B; vm_compute in A, B; congruence|split; [|split; [|split; [let A := fresh in let B := fresh in intros ? ? A B; vm_compute in A, B; congruence|]]]]];
+    [ let a := fresh in let b := fresh in let A := fresh in let B := fresh in
+      intros a b A B; vm_compute in A, B; rewrite A in B; injection B as <-; apply SFinal.tok_u_of_eq; reflexivity
+    | let a := fresh in let b := fresh in let A := fresh in let B := fresh in
+      intros a b A B; vm_compute in A, B; injection A as <-; injection B as <-; apply fkept_remade; repeat constructor
+    | let a := fresh in let b := fresh in let A := fresh in let B := fresh in
+      intros a b A B; vm_compute in A, B; injection A as <-; injection B as <-; left; reflexivity ]
+  | let Y := fresh in destruct H as (? & ? & ? & Y & _); destruct Y
+  | let Y := fresh in destruct H as (_ & ? & ? & ? & ? & ? & Y & _); destruct Y
+  | let Y := fresh in destruct H as (_ & ? & ? & Y & _); destruct Y
+  | let F := fresh in let N := fresh in destruct H as (? & ? & F & [(_ & N)|(_ & N)]); destruct F as [F|[]]; injection F as <- <-; apply N; vm_compute; tauto
+  | let K := fresh in let N := fresh in destruct H as (_ & _ & ? & K & N & _); vm_compute in K; inl; apply N; left; reflexivity ].
+
+Lemma base_shape sid : sid = 0 \/ sid = 1 -> let t := dtwo sid ph19_va base_wr base_rd in TWF J21 t /\ ~ TConflict J21 t.
+Proof. intros S t. subst t. destruct S as [->| ->]; base_body. Qed.
+
+Theorem t71_base_h2 : exists t, downgrade ph19_q 1 fl_post_nocl t_base lenient = Some t /\ TWF J21 t /\ ~ TConflict J21 t.
+Proof. eexists. split; [apply base_dg; right; reflexivity|]. exact (base_shape 1 (or_intror eq_refl)). Qed.
+
+Theorem t71_base_h3 : exists t, downgrade (H3Msg.h3_accept p_loose fl_post_nocl [evil_request] []) 0 fl_post_nocl t_base lenient = Some t /\
+  TWF J21 t /\ ~ TConflict J21 t.
+Proof. rewrite ph19_h3. eexists. split; [apply base_dg; left; reflexivity|]. exact (base_shape 0 (or_introl eq_refl)). Qed.
+
+(** ** The content start: CONNECT with whitespace in its method *)
+Lemma ws_readers : ws_wr = [] /\ length ws_rd = 2.
+Proof. split; reflexivity. Qed.
+
+Theorem t72_ws : exists t, downgrade ws_q 1 DowngradeUnchecked.fl_method_ws t_base DowngradeUnchecked.b_ws = Some t /\
+  TViol J21 t /\ ~ pconf x1p (ta t) /\ pconf h1p (tb t) /\ Dangling J21 t.
+Proof.
+  eexists. split; [apply ws_dg|].
+  assert (C : pconf h1p (tb (dtwo 1 ws_va ws_wr ws_rd))).
+  { split.
+    - left. left. right. right. right. right. split; [reflexivity|]. eexists. split; [vm_compute; left; reflexivity|split; [reflexivity|]].
+      intros y Y. destruct Y.
+    - intros k (pre & z & prew & y & E & _). destruct pre as [|a pre]; discriminate E. }
+  assert (D : Dangling J21 (dtwo 1 ws_va ws_wr ws_rd)).
+  { exists 1, 0. split; [left; reflexivity|left; split; [reflexivity|intros []]]. }
+  split; [split; [twf|left; right; exact C]|split; [cbn; x1noconf|split; assumption]].
+Qed.
