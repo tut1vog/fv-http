@@ -1,85 +1,155 @@
 (** One HTTP/3 connection as a controller over QUIC. The transport names
-    streams and delivers octets in order; which stream may carry what, when
-    a request may go out and what answers it is decided here. *)
+    streams and delivers octets in order, and says when a stream or the
+    connection ends and how; what each stream is for, when a request may
+    go out, what answers it, and what every ending means is decided here. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
-From FvHttp Require Exec.
+From FvHttp Require Exec HFTranslateTarget.
 From FvHttp Require Import Bytes Grammar Spec Response HFUri H3Stream2 HFH3ControlWire HFH3ControlSettings HFH3Control HFH3Fields HFH3Frames
-  HFH3Transport HFH3Audit HFH3Session RefH2 RefH3 RefMuxPolicy RefH3Message RefH3Audit.
+  HFH3Lifecycle HFH3Transport HFH3Audit HFH3Session HFH3SessionPolicy RefH2 RefH3 RefH3Message RefH3Audit RefAim RefH3Door.
 Import ListNotations String.StringSyntax.
 
-Inductive event3 := H3Begin (protocol : bytes) | H3Came (d : ref3_delivery) | H3Ends.
-Inductive action3 := H3Send (id : nat) (b : bytes) (fin : bool) | H3Give (answers : list bytes) | H3Close (code : nat).
-(** H3_NO_ERROR when all answers are in, H3_GENERAL_PROTOCOL_ERROR for
-    everything the controller does not accept. *)
-Definition finished_code := 256.
-Definition fault_code := 257.
+(** [H3Reset]: the peer ends a stream without the rest of its octets
+    (RESET_STREAM). [H3Stopped]: it no longer reads one of ours
+    (STOP_SENDING). [H3Ends]: the connection is over. *)
+Inductive event3 := H3Begin (protocol : bytes) | H3Came (d : ref3_delivery) | H3Reset (id code : nat) | H3Stopped (id code : nat) | H3Ends.
+(** [H3Drop]: this side ends its part of a stream without an answer. *)
+Inductive action3 := H3Send (id : nat) (b : bytes) (fin : bool) | H3Drop (id code : nat) | H3Give (answers : list bytes) | H3Close (code : nat).
+
+(** ** Why a connection is given up *)
+Inductive why3 :=
+| Breach (id : nat) (b : breach)          (* on one of the peer's unidirectional streams *)
+| Choked                                  (* the peer stops reading our control stream *)
+| Theirs (id : nat)                       (* a bidirectional stream opened by the server *)
+| Garbled (id : nat) (r : option failure) (* frames of a request stream; [None]: a field section *)
+| Disordered (id : nat)                   (* HEADERS and DATA in an order that means nothing *)
+| Malformed3 (id : nat)                   (* a response that HTTP/3 calls malformed *)
+| Unwelcome (id : nat)                    (* a response other than one final 200 *)
+| Dropped (id : nat)                      (* the server resets a response *)
+| Disowned                                (* GOAWAY leaves a request without an answer *)
+| Unasked                                 (* the jobs of the user cannot be sent *)
+| Left3                                   (* the connection is over *)
+| Misused.                                (* what the transport never reports *)
+(** H3_NO_ERROR where nobody broke a rule (RFC 9114 §8.1). *)
+Definition finished_code := wire_code Normal.
+Definition code3 w :=
+  match w with
+  | Breach _ b => breach_code b
+  | Choked => wire_code Critical
+  | Theirs _ => wire_code StreamType
+  | Garbled _ (Some r) => wire_code (control_reason r)
+  | Garbled _ None => HFQpackBridge.error_code HFQpackTable.DecompressionFailed
+  | Disordered _ => wire_code UnexpectedFrame
+  | Malformed3 _ => wire_code Malformed
+  | Misused => wire_code Internal
+  | _ => finished_code end.
+Definition closing w := match w with Left3 => [] | _ => [H3Close (code3 w)] end.
+Definition rejected_code := wire_code Rejected.
+Definition malformed_code := wire_code Malformed.
+Definition incomplete_code := wire_code Incomplete.
 
 Definition job3 := (bool * bytes)%type.
 Record own3 := Own { o_id : nat; o_job : job3; o_wire : bytes }.
 Record conn3 := Conn3 {
   c_server : bool; c_name : bytes; c_jobs : list job3;
-  c_started : bool; c_ready : bool; c_ctl : bytes; c_early : list ref3_delivery;
-  c_mux : ref3_mux; c_own : list own3; c_rows : list row; c_dead : bool }.
-Definition conn3_open server name jobs := Conn3 server name jobs false false [] [] ref3_empty [] [] false.
+  c_started : bool; c_door : door; c_in : list (nat * bytes);
+  c_own : list own3; c_rows : list row;
+  c_gone : list nat;                      (* request streams that get no answer *)
+  c_dead : bool }.
+Definition conn3_open server name jobs := Conn3 server name jobs false shut_door [] [] [] [] false.
+Inductive result3 := Goes (c : conn3) (a : list action3) | Stops (w : why3).
 
 Definition side3 (server : bool) := if server then AtServer else AtClient.
 Definition my_control server := number (side3 server) Uni 0.
-Definition peer_control server := number (opposite (side3 server)) Uni 0.
+Definition peer_uni server id := (Z.of_nat id <? 2 ^ 62)%Z && (id mod 4 =? residue (opposite (side3 server)) Uni).
 
 (** The service of the origin, on methods and contents. A client takes
     whatever a well-formed answer says. *)
 Definition serve3 (server : bool) (m asked answered : bytes) :=
   negb server || (if bytes_eqb m (ref3_method true) then bytes_eqb answered asked
                   else bytes_eqb m (ref3_method false) && bytes_eqb answered (HFUri.B "REF")).
+Definition answer3 (m asked : bytes) :=
+  if bytes_eqb m (ref3_method true) then ref3_response asked
+  else if bytes_eqb m (ref3_method false) then ref3_response (HFUri.B "REF") else None.
+Definition head3 := opening.
 Definition addressed name (es : list event) :=
-  match es with
-  | Headers h :: _ => Exec.bytes_list_eqb (field_values authority_name h) [name] && Exec.bytes_list_eqb (field_values scheme_name h) [HFUri.B "https"]
-  | _ => false end.
-(** The method of a request for this server, by its own https URI. *)
-Definition named name (es : list event) :=
-  if addressed name es then
-    match es with Headers h :: _ => match field_values method_name h with [m] => Some m | _ => None end | _ => None end
-  else None.
+  Exec.bytes_list_eqb (field_values authority_name (head3 es)) [name] && Exec.bytes_list_eqb (field_values HFH3Fields.scheme_name (head3 es)) [HFUri.B "https"].
+Definition method3 (es : list event) := match field_values method_name (head3 es) with [m] => m | _ => [] end.
 Definition taken rows id := existsb (fun r => r_id r =? id) rows.
-Definition seen_by c d := match ref3_buffer (c_mux c) (r3_sid d) with Some pre => pre ++ r3_data d | None => [] end.
-Definition with_mux c m := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_ready c) (c_ctl c) (c_early c) m (c_own c) (c_rows c) (c_dead c).
-Definition with_row c m r := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_ready c) (c_ctl c) (c_early c) m (c_own c) (c_rows c ++ [r]) (c_dead c).
+Definition over3 c id := taken (c_rows c) id || existsb (Nat.eqb id) (c_gone c).
+Definition with_door c dr := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) dr (c_in c) (c_own c) (c_rows c) (c_gone c) (c_dead c).
+Definition with_in c id x := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_door c) ((id,x) :: c_in c) (c_own c) (c_rows c) (c_gone c) (c_dead c).
+Definition with_row c r := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_door c) (c_in c) (c_own c) (c_rows c ++ [r]) (c_gone c) (c_dead c).
+Definition with_gone c id := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_door c) (c_in c) (c_own c) (c_rows c) (id :: c_gone c) (c_dead c).
 Definition answers3 own rows := h2_map (fun o => option_map r_content (find (fun r => r_id r =? o_id o) rows)) own.
 
-Definition request_step c d : option (conn3 * list action3) :=
-  let id := r3_sid d in
-  let '(m,act) := scoped_step (c_server c) (c_name c) (c_mux c) id (r3_data d) (r3_fin d) in
-  if taken (c_rows c) id then None else
-  if c_server c then
-    match act with
-    | H3Wait => Some (with_mux c m, [])
-    | H3Write w =>
-        match heard id (seen_by c d), heard id w with
-        | Some (_,q,_), Some (_,a,_) =>
-            match named (c_name c) q with
-            | Some meth => let r := Row id meth (seen_by c d) w (contents a) in
-                if row_ok (serve3 true) r then Some (with_row c m r, [H3Send id w true]) else None
-            | None => None end
-        | _,_ => None end
-    | _ => None end
-  else
-    match find (fun o => o_id o =? id) (c_own c) with
-    | None => None
-    | Some o =>
-      match act with
-      | H3Wait => Some (with_mux c m, [])
-      | H3Done b => let r := Row id (ref3_method (fst (o_job o))) (o_wire o) (seen_by c d) b in
-          if row_ok (serve3 false) r then
-            let c' := with_row c m r in
-            Some (c', if length (c_rows c') =? length (c_own c) then
-                        match answers3 (c_own c) (c_rows c') with Some bs => [H3Give bs; H3Close finished_code] | None => [H3Close fault_code] end else [])
-          else None
+(** ** A request stream that has ended *)
+(** Why the frames of [x] cannot be read. *)
+Fixpoint flaw fuel who id (x : bytes) : option (option failure) :=
+  match fuel with
+  | 0 => None
+  | S n => match read_one Fin x with
+      | FrameError => Some (Some BadFrame)
+      | Next f rest =>
+          if placement who Requested f then
+            match f with
+            | FPromise _ _ => Some (Some BadID)       (* no push ID is allowed *)
+            | FHeaders b => match section_of id b with None => Some None | Some _ => flaw n who id rest end
+            | _ => flaw n who id rest end
+          else Some (Some Unexpected)
       | _ => None end
-    end.
+  end.
+Definition garbled who id x := match flaw (S (length x)) who id x with Some r => Garbled id r | None => Misused end.
+(** A well-formed request that is not served here is refused, and so is
+    one with a scheme that is not known; one that is malformed is reported
+    as that. *)
+Definition refusal q := if bytes_eqb (method3 q) s_CONNECT || request_ok (method3 q) q || strange (head3 q) then rejected_code else malformed_code.
+Definition part3 d (es : list event) : option bool :=
+  match scan d es with None => None | Some (Await _) => Some false | Some _ => Some true end.
+Definition serve_step c id x : result3 :=
+  match heard id x with
+  | None => Stops (garbled AtServer id x)
+  | Some (_,q,_) =>
+    match part3 Request q with
+    | None => Stops (Disordered id)
+    | Some false => Goes (with_gone c id) [H3Drop id incomplete_code]
+    | Some true =>
+      let no := Goes (with_gone c id) [H3Drop id (refusal q)] in
+      if addressed (c_name c) q && request_ok (method3 q) q then
+        match answer3 (method3 q) (contents q) with
+        | Some w =>
+            let r := Row id (method3 q) x w match heard id w with Some (_,a,_) => contents a | None => [] end in
+            if row_ok (serve3 true) r then Goes (with_row c r) [H3Send id w true] else no
+        | None => no end
+      else no end end.
+(** One final response, whatever it says, with none before it. *)
+Definition single3 m a := match RefH3Message.settled (scan (Reply m) a) with Some ([],_,_,_) => true | _ => false end.
+Definition is_200 (a : list event) := Exec.bytes_list_eqb (field_values status_name (head3 a)) [H2Resp.n200].
+Definition take_step c o x : result3 :=
+  let id := o_id o in let m := ref3_method (fst (o_job o)) in
+  match heard id x with
+  | None => Stops (garbled AtClient id x)
+  | Some (_,a,_) =>
+    match part3 (Reply m) a with None => Stops (Disordered id) | Some _ =>
+      let r := Row id m (o_wire o) x (contents a) in
+      if reply_ok m a then
+        if is_200 a && row_ok (serve3 false) r then
+          let c' := with_row c r in
+          Goes c' (if length (c_rows c') =? length (c_own c) then
+                     match answers3 (c_own c) (c_rows c') with Some bs => [H3Give bs; H3Close finished_code] | None => [] end else [])
+        else Stops (Unwelcome id)
+      else Stops (if single3 m a then Malformed3 id else Unwelcome id) end end.
+Definition request_step c d : result3 :=
+  let id := r3_sid d in let x := part_of (c_in c) id ++ r3_data d in
+  if over3 c id then Goes c [] else
+  if c_server c then (if r3_fin d then serve_step c id x else Goes (with_in c id x) [])
+  else match find (fun o => o_id o =? id) (c_own c) with
+       | None => Stops Misused
+       | Some o => if r3_fin d then take_step c o x else Goes (with_in c id x) [] end.
 
 (** Requests go out on streams 0, 4, ... First a part of each, then the
-    ends in the other order. *)
+    ends in the other order. Each is for the authority the connection was
+    made for. *)
 Fixpoint prepare name n (jobs : list job3) : option (list own3) :=
   match jobs with
   | [] => Some []
@@ -89,7 +159,7 @@ Fixpoint prepare name n (jobs : list job3) : option (list own3) :=
       | Some u =>
           match heard id u with
           | Some (_,q,_) =>
-              if request_stream id && request_ok (ref3_method post) q && bytes_eqb (contents q) body
+              if request_stream id && request_ok (ref3_method post) q && bytes_eqb (contents q) body && aimed (ref3_method post) (HFUri.B "https") name (HFUri.B "/") (head3 q)
               then option_map (cons (Own id (post,body) u)) (prepare name (S n) l) else None
           | None => None end
       | None => None end
@@ -99,45 +169,49 @@ Definition sends own :=
   map (fun o => H3Send (o_id o) (firstn (half o) (o_wire o)) false) own ++
   rev (map (fun o => H3Send (o_id o) (skipn (half o) (o_wire o)) true) own).
 
-Fixpoint catch_up c (ds : list ref3_delivery) : option (conn3 * list action3) :=
-  match ds with
-  | [] => Some (c,[])
-  | d :: l => match request_step c d with
-              | Some (c',a) => option_map (fun p => (fst p, a ++ snd p)) (catch_up c' l)
-              | None => None end
+(** ** The controller *)
+Definition begin3 c : result3 :=
+  let hello := H3Send (my_control (c_server c)) ref3_control false in
+  let up own := Conn3 (c_server c) (c_name c) (c_jobs c) true (c_door c) (c_in c) own (c_rows c) (c_gone c) (c_dead c) in
+  if c_server c then Goes (up []) [hello]
+  else match prepare (c_name c) 0 (c_jobs c) with
+       | Some (o :: l) => Goes (up (o :: l)) (hello :: sends (o :: l))
+       | _ => Stops Unasked end.
+(** The requests at or above the number of a GOAWAY get no answer
+    (RFC 9114 §5.2). *)
+Definition disowns c :=
+  match d_st (c_door c) with
+  | Active _ (Some n) _ => negb (c_server c) && existsb (fun o => (n <=? o_id o) && negb (taken (c_rows c) (o_id o))) (c_own c)
+  | _ => false end.
+Definition conn3_step c e : result3 :=
+  let who := side3 (c_server c) in
+  if negb (c_started c) then
+    match e with
+    | H3Begin p => if bytes_eqb p alpn_h3 then begin3 c else Stops Misused
+    | H3Ends => Stops Left3
+    | _ => Stops Misused end
+  else match e with
+  | H3Begin _ => Stops Misused
+  | H3Ends => Stops Left3
+  | H3Came d => let id := r3_sid d in
+      if peer_uni (c_server c) id then
+        match uni_step who (c_door c) id (r3_data d) (r3_fin d) with
+        | inl dr => if disowns (with_door c dr) then Stops Disowned else Goes (with_door c dr) []
+        | inr b => Stops (Breach id b) end
+      else if client_bidi id then request_step c d
+      else if negb (c_server c) && (id mod 4 =? 1) then Stops (Theirs id) else Stops Misused
+  | H3Reset id _ =>
+      if peer_uni (c_server c) id then match uni_reset (c_door c) id with Some b => Stops (Breach id b) | None => Goes c [] end
+      else if client_bidi id then
+        if over3 c id then Goes c [] else if c_server c then Goes (with_gone c id) [H3Drop id rejected_code] else Stops (Dropped id)
+      else if negb (c_server c) && (id mod 4 =? 1) then Stops (Theirs id) else Stops Misused
+  | H3Stopped id _ =>
+      if id =? my_control (c_server c) then Stops Choked
+      else if c_server c && client_bidi id && negb (over3 c id) then Goes (with_gone c id) [] else Goes c []
   end.
-Definition greeted c x : option (conn3 * list action3) :=
-  let c' := Conn3 (c_server c) (c_name c) (c_jobs c) true true x [] (c_mux c) (c_own c) (c_rows c) false in
-  if c_server c then catch_up c' (c_early c)
-  else match c_early c, prepare (c_name c) 0 (c_jobs c) with
-       | [], Some (o :: l) => Some (Conn3 false (c_name c) (c_jobs c) true true x [] (c_mux c) (o :: l) (c_rows c) false, sends (o :: l))
-       | _,_ => None end.
-
-Definition conn3_step c e : option (conn3 * list action3) :=
-  match e with
-  | H3Ends => None
-  | H3Begin p =>
-      if bytes_eqb p alpn_h3 && negb (c_started c)
-      then Some (Conn3 (c_server c) (c_name c) (c_jobs c) true false [] [] (c_mux c) (c_own c) (c_rows c) false, [H3Send (my_control (c_server c)) ref3_control false])
-      else None
-  | H3Came d =>
-      if negb (c_started c) then None else
-      if r3_sid d =? peer_control (c_server c) then
-        let x := c_ctl c ++ r3_data d in
-        if r3_fin d then None                       (* the control stream never ends *)
-        else if ref3_control_ok x then
-          if c_ready c then Some (c,[]) else greeted c x
-        else if negb (c_ready c) && bytes_eqb x (firstn (length x) ref3_control)
-        then Some (Conn3 (c_server c) (c_name c) (c_jobs c) true false x (c_early c) (c_mux c) (c_own c) (c_rows c) false, [])
-        else None
-      else if client_bidi (r3_sid d) then
-        if c_ready c then request_step c d
-        else Some (Conn3 (c_server c) (c_name c) (c_jobs c) true false (c_ctl c) (c_early c ++ [d]) (c_mux c) (c_own c) (c_rows c) false, [])
-      else None
-  end.
-Definition kill c := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_ready c) (c_ctl c) [] [] (c_own c) (c_rows c) true.
+Definition kill c := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_door c) [] (c_own c) (c_rows c) (c_gone c) true.
 Definition conn3_did c e : conn3 * list action3 :=
-  if c_dead c then (c,[]) else match conn3_step c e with Some p => p | None => (kill c, [H3Close fault_code]) end.
+  if c_dead c then (c,[]) else match conn3_step c e with Goes c' a => (c',a) | Stops w => (kill c, closing w) end.
 
 (** ** Runs *)
 Definition trace3 := list (event3 * list action3).
@@ -150,148 +224,175 @@ Definition sent_by id (acts : list action3) :=
 Definition came_in id e := match e with H3Came d => if r3_sid d =? id then r3_data d else [] | _ => [] end.
 Definition sent id (t : trace3) := flat_map (fun p => sent_by id (snd p)) t.
 Definition arrived id (t : trace3) := flat_map (fun p => came_in id (fst p)) t.
+Definition ids c := map r_id (c_rows c).
 
-(** [arr] and [out] are the octets of each stream so far; [pend] are
-    deliveries that have arrived and are not yet looked at. *)
-Record Good (arr out : nat -> bytes) (pend : list ref3_delivery) c : Prop := {
+(** [arr] and [out] are the octets of each stream so far. *)
+Record Good (arr out : nat -> bytes) c : Prop := {
   g_rows : Forall (good_row (serve3 (c_server c))) (c_rows c);
-  g_once : NoDup (map r_id (c_rows c));
+  g_once : NoDup (ids c);
   g_row : forall r, In r (c_rows c) -> if c_server c
     then out (r_id r) = r_answered r /\ exists z, arr (r_id r) = r_asked r ++ z
     else out (r_id r) = r_asked r /\ exists z, arr (r_id r) = r_answered r ++ z;
-  g_buffer : forall id, client_bidi id = true -> ~ In id (map r_id (c_rows c)) ->
-    exists pre, ref3_buffer (c_mux c) id = Some pre /\ arr id = pre ++ ref3_prefix id pend;
-  g_silent : c_server c = true -> forall id, client_bidi id = true -> ~ In id (map r_id (c_rows c)) -> out id = [];
-  g_own : c_server c = false -> forall o, In o (c_own c) -> out (o_id o) = o_wire o /\ ref3_request (fst (o_job o)) (c_name c) (snd (o_job o)) = Some (o_wire o) }.
+  g_named : if c_server c then Forall (fun r => addressed (c_name c) (asked_events r) = true) (c_rows c)
+    else forall r, In r (c_rows c) -> exists o, In o (c_own c) /\ r_id r = o_id o /\ r_method r = ref3_method (fst (o_job o)) /\ r_asked r = o_wire o;
+  g_buffer : forall id, client_bidi id = true -> over3 c id = false -> arr id = part_of (c_in c) id;
+  g_silent : c_server c = true -> forall id, client_bidi id = true -> ~ In id (ids c) -> out id = [];
+  g_door : doored (side3 (c_server c)) arr (c_door c);
+  g_mine : c_started c = true -> out (my_control (c_server c)) = ref3_control;
+  g_own : c_server c = false -> c_started c = true -> prepare (c_name c) 0 (c_jobs c) = Some (c_own c) /\ forall o, In o (c_own c) -> out (o_id o) = o_wire o;
+  g_else : c_server c = false -> forall id, client_bidi id = true -> ~ In id (map o_id (c_own c)) -> out id = [];
+  g_start : c_started c = false -> c_rows c = [] /\ c_own c = [] /\ c_in c = [] /\ (forall id, arr id = []) /\ forall id, out id = [] }.
+Definition same3 c c' := c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c /\ c_dead c' = c_dead c.
 
 Lemma not_taken rows id : taken rows id = false -> ~ In id (map r_id rows).
 Proof.
   unfold taken. intros T I. apply in_map_iff in I as (r & E & I). assert (X : existsb (fun r => r_id r =? id) rows = true).
   { apply existsb_exists. exists r. split; [exact I|now apply Nat.eqb_eq]. } congruence.
 Qed.
-Lemma scoped_state_is server a st i data fin m act : scoped_step server a st i data fin = (m,act) ->
-  m = fst (ref3_step server st i data fin).
-Proof. intros E. rewrite <- (scoped_state server a). now rewrite E. Qed.
-Lemma scoped_wait server a st i data fin m : scoped_step server a st i data fin = (m,H3Wait) ->
-  fin = false /\ client_bidi i = true /\ exists pre, ref3_buffer st i = Some pre /\ ref3_buffer m i = Some (pre ++ data).
+Lemma not_over c id : over3 c id = false -> ~ In id (ids c).
+Proof. unfold over3. intros O. apply orb_false_iff in O as [O _]. now apply not_taken. Qed.
+Lemma bidi_not_uni server id : client_bidi id = true -> ~ identifiers (opposite (side3 server)) Uni id.
+Proof. unfold client_bidi. rewrite Nat.eqb_eq. intros E [_ F]. rewrite E in F. destruct server; discriminate. Qed.
+Lemma peer_uni_ok server id : peer_uni server id = true <-> identifiers (opposite (side3 server)) Uni id.
+Proof. unfold peer_uni, identifiers, in_range. now rewrite andb_true_iff, Z.ltb_lt, Nat.eqb_eq. Qed.
+Lemma mine_apart server : client_bidi (my_control server) = false /\ ~ identifiers (opposite (side3 server)) Uni (my_control server).
+Proof. destruct server; (split; [reflexivity|]); intros [_ E]; discriminate. Qed.
+Lemma doored_same who arr arr' dr : (forall id, identifiers (opposite who) Uni id -> arr' id = arr id) -> doored who arr dr -> doored who arr' dr.
 Proof.
-  unfold scoped_step, ref3_step. destruct (client_bidi i); [|discriminate]. destruct (ref3_buffer st i) as [pre|]; [|discriminate].
-  destruct fin.
-  - unfold ref3_finish. destruct server; [destruct (ref3_read _) as [q|]; [destruct (ref3_answer q)|]; try discriminate; destruct (destination_ok _ _ _ _); discriminate|].
-    destruct (ref3_result _); discriminate.
-  - intros [= <-]. split; [reflexivity|]. split; [reflexivity|]. exists pre. split; [reflexivity|apply ref3_updated].
+  intros H [S N P T C]. constructor; auto.
+  - intros id K I. rewrite (H _ I). auto.
+  - intros id k I. rewrite (H _ (N _ _ I)). auto.
 Qed.
-Lemma step_elsewhere server a st i data fin m act j : scoped_step server a st i data fin = (m,act) -> i <> j -> ref3_buffer m j = ref3_buffer st j.
-Proof. intros E N. rewrite (scoped_state_is _ _ _ _ _ _ _ _ E). now apply ref3_isolation. Qed.
-Lemma prefix_cons id d l : ref3_prefix id (d :: l) = (if r3_sid d =? id then r3_data d else []) ++ ref3_prefix id l.
-Proof. unfold ref3_prefix, ref3_parts. cbn [filter]. now destruct (r3_sid d =? id). Qed.
-Lemma prefix_snoc id d l : ref3_prefix id (l ++ [d]) = ref3_prefix id l ++ (if r3_sid d =? id then r3_data d else []).
-Proof. unfold ref3_prefix, ref3_parts. rewrite filter_app, map_app, concat_app. cbn [filter]. destruct (r3_sid d =? id); cbn; now rewrite ?app_nil_r. Qed.
-Lemma sent_give id c l : sent_by id (if (c : bool) then match l with Some bs => [H3Give bs; H3Close finished_code] | None => [H3Close fault_code] end else []) = [].
+Lemma good_ext arr arr' out out' c : (forall id, arr id = arr' id) -> (forall id, out id = out' id) -> Good arr out c -> Good arr' out' c.
+Proof.
+  intros H1 H2 [A B C D E F G M O L S]. constructor; auto.
+  - intros r I. rewrite <- H1, <- H2. exact (C _ I).
+  - intros id X Y. rewrite <- H1. auto.
+  - intros V id X Y. rewrite <- H2. auto.
+  - eapply doored_same; [|exact G]. auto.
+  - intros X. rewrite <- H2. auto.
+  - intros X Y. destruct (O X Y) as [O1 O2]. split; [exact O1|]. intros o I. rewrite <- H2. auto.
+  - intros V id X Y. rewrite <- H2. auto.
+  - intros X. destruct (S X) as (S1 & S2 & S3 & S4 & S5). repeat split; auto; intros id; now rewrite <- ?H1, <- ?H2.
+Qed.
+Lemma sent_give id (c : bool) l : sent_by id (if c then match l with Some bs => [H3Give bs; H3Close finished_code] | None => [] end else []) = [].
 Proof. destruct c, l; reflexivity. Qed.
+Lemma part_same l id x j : part_of ((id,x) :: l) j = if id =? j then x else part_of l j.
+Proof. unfold part_of. cbn [find fst]. now destruct (id =? j). Qed.
+Lemma over_row c r id : over3 (with_row c r) id = (r_id r =? id) || over3 c id.
+Proof. unfold over3, taken. cbn [with_row c_rows c_gone]. rewrite existsb_app. cbn. rewrite orb_false_r. destruct (existsb _ (c_rows c)), (r_id r =? id); reflexivity. Qed.
 
-Lemma request_good arr out d pend c c' acts : client_bidi (r3_sid d) = true -> Good arr out (d :: pend) c -> request_step c d = Some (c',acts) ->
-  Good arr (fun id => out id ++ sent_by id acts) pend c' /\ c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c /\
-    c_own c' = c_own c /\ c_ready c' = c_ready c /\ c_started c' = c_started c /\ c_early c' = c_early c /\ c_ctl c' = c_ctl c /\ c_dead c' = c_dead c.
+(** A part [data] of request stream [id] has come, and the stream is not
+    over: what the state can become. *)
+Section Came.
+Variables (arr out : nat -> bytes) (c : conn3) (id : nat) (data : bytes).
+Hypothesis G : Good arr out c.
+Hypothesis CB : client_bidi id = true.
+Let arr' j := arr j ++ (if id =? j then data else []).
+Let x := part_of (c_in c) id ++ data.
+Lemma came_doored : doored (side3 (c_server c)) arr' (c_door c).
 Proof.
-  intros CB [Gr Go Gw Gb Gs Gn] E. unfold request_step in E. destruct (scoped_step _ _ _ _ _ _) as [m act] eqn:S.
-  destruct (taken _ _) eqn:T; [discriminate|]. pose proof (not_taken _ _ T) as F.
-  destruct (Gb _ CB F) as (pre & B1 & B2). rewrite prefix_cons, Nat.eqb_refl in B2.
-  assert (X : seen_by c d = pre ++ r3_data d) by (unfold seen_by; now rewrite B1).
-  assert (W : act = H3Wait -> Good arr (fun id => out id ++ sent_by id []) pend (with_mux c m)).
-  { intros ->. destruct (scoped_wait _ _ _ _ _ _ _ S) as (_ & _ & p & P1 & P2). rewrite B1 in P1. injection P1 as <-.
-    constructor; cbn [with_mux c_server c_rows c_own c_name c_mux]; auto.
-    - intros r I. specialize (Gw _ I). destruct (c_server c); destruct Gw as [A Z]; (split; [cbn; now rewrite app_nil_r|exact Z]).
-    - intros id C N. destruct (Nat.eq_dec (r3_sid d) id) as [<-|NE].
-      + exists (pre ++ r3_data d). split; [exact P2|]. now rewrite <- app_assoc.
-      + destruct (Gb _ C N) as (q & Q1 & Q2). exists q. rewrite (step_elsewhere _ _ _ _ _ _ _ _ _ S NE). split; [exact Q1|].
-        rewrite prefix_cons, (proj2 (Nat.eqb_neq _ _) NE) in Q2. exact Q2.
-    - intros V id C N. cbn. rewrite app_nil_r. auto.
-    - intros V o I. destruct (Gn V o I). cbn. rewrite app_nil_r. auto. }
-  assert (R : forall r ac, r_id r = r3_sid d -> good_row (serve3 (c_server c)) r ->
-     (forall id, id <> r3_sid d -> sent_by id ac = []) -> (c_server c = false -> forall id, sent_by id ac = []) ->
-     (if c_server c then out (r_id r) ++ sent_by (r_id r) ac = r_answered r /\ r_asked r = seen_by c d
-      else out (r_id r) ++ sent_by (r_id r) ac = r_asked r /\ r_answered r = seen_by c d) ->
-     Good arr (fun id => out id ++ sent_by id ac) pend (with_row c m r)).
-  { intros r ac I G Q U O. constructor; cbn [with_row c_server c_rows c_own c_name c_mux].
-    - apply Forall_app. split; [exact Gr|]. constructor; [exact G|constructor].
-    - rewrite map_app. cbn [map]. rewrite I. apply NoDup_app; [exact Go|constructor; [intros []|constructor]|].
-      intros a Ia [<-|[]]. contradiction.
-    - intros q Iq. apply in_app_or in Iq as [Iq|[<-|[]]].
-      + assert (NE : r_id q <> r3_sid d) by (intros Z; apply F; rewrite <- Z; now apply in_map).
-        rewrite (Q _ NE), app_nil_r. exact (Gw _ Iq).
-      + destruct (c_server c); destruct O as [O1 O2]; (split; [exact O1|]); exists (ref3_prefix (r3_sid d) pend); rewrite O2, X, I, B2; now rewrite app_assoc.
-    - intros id C N. rewrite map_app, in_app_iff in N. cbn [map In] in N. rewrite I in N.
-      assert (NE : r3_sid d <> id) by tauto. destruct (Gb _ C ltac:(tauto)) as (q & Q1 & Q2). exists q.
-      rewrite (step_elsewhere _ _ _ _ _ _ _ _ _ S NE). split; [exact Q1|]. rewrite prefix_cons, (proj2 (Nat.eqb_neq _ _) NE) in Q2. exact Q2.
-    - intros V id C N. rewrite map_app, in_app_iff in N. cbn [map In] in N. rewrite I in N. rewrite (Q id) by (intros ->; tauto).
-      rewrite app_nil_r. apply Gs; tauto.
-    - intros V o Io. destruct (Gn V o Io) as [O1 O2]. split; [|exact O2]. now rewrite (U V), app_nil_r. }
-  assert (Z0 : forall m1, c_server (with_mux c m1) = c_server c /\ c_name (with_mux c m1) = c_name c /\ c_jobs (with_mux c m1) = c_jobs c /\
-    c_own (with_mux c m1) = c_own c /\ c_ready (with_mux c m1) = c_ready c /\ c_started (with_mux c m1) = c_started c /\ c_early (with_mux c m1) = c_early c /\ c_ctl (with_mux c m1) = c_ctl c /\ c_dead (with_mux c m1) = c_dead c) by (intros; repeat split).
-  assert (Z1 : forall m1 r1, c_server (with_row c m1 r1) = c_server c /\ c_name (with_row c m1 r1) = c_name c /\ c_jobs (with_row c m1 r1) = c_jobs c /\
-    c_own (with_row c m1 r1) = c_own c /\ c_ready (with_row c m1 r1) = c_ready c /\ c_started (with_row c m1 r1) = c_started c /\ c_early (with_row c m1 r1) = c_early c /\ c_ctl (with_row c m1 r1) = c_ctl c /\ c_dead (with_row c m1 r1) = c_dead c) by (intros; repeat split).
+  eapply doored_same; [|exact (g_door _ _ _ G)]. intros j J. unfold arr'. destruct (Nat.eqb_spec id j) as [<-|]; [|apply app_nil_r].
+  destruct (bidi_not_uni _ _ CB J).
+Qed.
+Lemma came_row r : In r (c_rows c) -> if c_server c
+    then out (r_id r) = r_answered r /\ exists z, arr' (r_id r) = r_asked r ++ z
+    else out (r_id r) = r_asked r /\ exists z, arr' (r_id r) = r_answered r ++ z.
+Proof.
+  intros I. pose proof (g_row _ _ _ G _ I) as H. unfold arr'. destruct (c_server c); destruct H as [H (z & Z)]; (split; [exact H|]); rewrite Z, <- app_assoc; eauto.
+Qed.
+Hypothesis St : c_started c = true.
+Lemma came_over : over3 c id = true -> Good arr' out c.
+Proof.
+  intros O. destruct G as [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11]. constructor; auto; [exact came_row| |exact came_doored|congruence].
+  intros j J K. unfold arr'. destruct (Nat.eqb_spec id j) as [<-|]; [congruence|]. rewrite app_nil_r. auto.
+Qed.
+Hypothesis O : over3 c id = false.
+Lemma came_all : arr' id = x.
+Proof. unfold arr', x. rewrite Nat.eqb_refl. now rewrite (g_buffer _ _ _ G _ CB O). Qed.
+Lemma came_kept : Good arr' out (with_in c id x).
+Proof.
+  destruct G as [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11].
+  constructor; cbn [with_in c_server c_name c_jobs c_started c_door c_in c_own c_rows c_gone c_dead]; auto; [exact came_row| |exact came_doored|congruence].
+  intros j J K. rewrite part_same. destruct (Nat.eqb_spec id j) as [<-|N]; [exact came_all|]. unfold arr'. rewrite (proj2 (Nat.eqb_neq _ _) N), app_nil_r. exact (g5 _ J K).
+Qed.
+Lemma came_gone : Good arr' out (with_gone c id).
+Proof.
+  destruct G as [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11].
+  constructor; cbn [with_gone c_server c_name c_jobs c_started c_door c_in c_own c_rows c_gone c_dead]; auto; [exact came_row| |exact came_doored|congruence].
+  intros j J K. unfold over3 in K. cbn [with_gone c_rows c_gone existsb] in K. rewrite !orb_false_iff in K. destruct K as (K1 & K2 & K3).
+  unfold arr'. rewrite Nat.eqb_sym in K2. rewrite K2, app_nil_r. apply g5; [exact J|]. unfold over3. now rewrite K1, K3.
+Qed.
+Lemma came_answer r acts : r_id r = id -> good_row (serve3 (c_server c)) r -> (forall j, j <> id -> sent_by j acts = []) -> (c_server c = false -> forall j, sent_by j acts = []) ->
+  (if c_server c then sent_by id acts = r_answered r /\ r_asked r = x /\ addressed (c_name c) (asked_events r) = true
+   else r_answered r = x /\ exists o, In o (c_own c) /\ r_id r = o_id o /\ r_method r = ref3_method (fst (o_job o)) /\ r_asked r = o_wire o) ->
+  Good arr' (fun j => out j ++ sent_by j acts) (with_row c r).
+Proof.
+  intros I Gr Q U H. destruct G as [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11]. pose proof (not_over _ _ O) as F.
+  constructor; cbn [with_row c_server c_name c_jobs c_started c_door c_in c_own c_rows c_gone c_dead]; auto; try congruence.
+  - apply Forall_app. split; [exact g1|]. constructor; [exact Gr|constructor].
+  - unfold ids in *. cbn [with_row c_rows]. rewrite map_app. cbn [map]. rewrite I. apply NoDup_app; [exact g2|constructor; [intros []|constructor]|].
+    intros a Ia [<-|[]]. contradiction.
+  - intros q Iq. apply in_app_or in Iq as [Iq|[<-|[]]].
+    + assert (NE : r_id q <> id) by (intros Z; apply F; rewrite <- Z; now apply in_map). rewrite (Q _ NE), app_nil_r. exact (came_row _ Iq).
+    + rewrite I. destruct (c_server c) eqn:V.
+      * destruct H as (H1 & H2 & _). rewrite (g6 eq_refl _ CB F), H1. split; [reflexivity|]. exists []. rewrite app_nil_r, H2. exact came_all.
+      * destruct H as (H1 & o & H2 & H3 & _ & H4). rewrite (U eq_refl), app_nil_r. destruct (g9 eq_refl St) as [_ W].
+        split; [rewrite <- I, H3, H4; auto|]. exists []. rewrite app_nil_r, H1. exact came_all.
+  - destruct (c_server c).
+    + apply Forall_app. split; [exact g4|]. constructor; [tauto|constructor].
+    + intros q Iq. apply in_app_or in Iq as [Iq|[<-|[]]]; [auto|tauto].
+  - intros j J K. rewrite over_row, orb_false_iff in K. destruct K as [K1 K2]. rewrite I in K1. unfold arr'. rewrite K1, app_nil_r. auto.
+  - intros V j J K. unfold ids in *. cbn [with_row c_rows] in K. rewrite map_app, in_app_iff in K. cbn [map In] in K. rewrite I in K. rewrite (Q j) by (intros ->; tauto).
+    rewrite app_nil_r. apply g6; tauto.
+  - exact came_doored.
+  - intros _. destruct (mine_apart (c_server c)) as [M _]. rewrite Q, app_nil_r by (intros E; congruence). auto.
+  - intros V _. destruct (g9 V St) as [W1 W2]. split; [exact W1|]. intros o Io. now rewrite (U V), app_nil_r, W2.
+  - intros V j J K. now rewrite (U V), app_nil_r, g10.
+Qed.
+End Came.
+
+Lemma request_good arr out c d c' acts : Good arr out c -> c_started c = true -> client_bidi (r3_sid d) = true -> request_step c d = Goes c' acts ->
+  Good (fun j => arr j ++ (if r3_sid d =? j then r3_data d else [])) (fun j => out j ++ sent_by j acts) c' /\ same3 c c' /\ c_started c' = true.
+Proof.
+  intros G St CB E. assert (Q : forall c1, Good (fun j => arr j ++ (if r3_sid d =? j then r3_data d else [])) out c1 ->
+    Good (fun j => arr j ++ (if r3_sid d =? j then r3_data d else [])) (fun j => out j ++ sent_by j []) c1).
+  { intros c1. apply good_ext; [reflexivity|]. intros j. cbn. now rewrite app_nil_r. }
+  assert (Q' : forall c1 k, Good (fun j => arr j ++ (if r3_sid d =? j then r3_data d else [])) out c1 ->
+    Good (fun j => arr j ++ (if r3_sid d =? j then r3_data d else [])) (fun j => out j ++ sent_by j [H3Drop (r3_sid d) k]) c1) by (intros c1 k; exact (Q c1)).
+  unfold request_step in E. cbv zeta in E. destruct (over3 c (r3_sid d)) eqn:O.
+  { injection E as <- <-. split; [|split; [repeat split|exact St]]. apply Q. now apply came_over. }
   destruct (c_server c) eqn:V.
-  - destruct act as [|w|b|]; try discriminate.
-    + injection E as <- <-. split; [exact (W eq_refl)|]. apply Z0.
-    + destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a] p2]|]; [|discriminate].
-      destruct (named _ q) as [meth|]; [|discriminate]. cbv zeta in E. destruct (row_ok _ _) eqn:K; [|discriminate]. injection E as <- <-.
-      split; [|apply Z1]. apply R; try reflexivity; [exact K| |discriminate|].
-      * intros id N. cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (not_eq_sym N)).
-      * cbn [r_id r_asked r_answered sent_by flat_map]. rewrite Nat.eqb_refl, (Gs eq_refl _ CB F), app_nil_r. split; reflexivity.
-  - destruct (find _ _) as [o|] eqn:Q; [|discriminate]. apply find_some in Q as [Io Q]. apply Nat.eqb_eq in Q.
-    destruct act as [|w|b|]; try discriminate.
-    + injection E as <- <-. split; [exact (W eq_refl)|]. apply Z0.
-    + cbv zeta in E. destruct (row_ok _ _) eqn:K; [|discriminate]. injection E as <- <-.
-      split; [|apply Z1]. apply R; try reflexivity; [exact K|intros; apply sent_give|intros; apply sent_give|].
-      cbn [r_id r_asked r_answered]. rewrite sent_give, app_nil_r, <- Q. split; [exact (proj1 (Gn eq_refl _ Io))|reflexivity].
-Qed.
-Lemma request_quiet c d c' acts id : request_step c d = Some (c',acts) -> id <> r3_sid d -> sent_by id acts = [].
-Proof.
-  unfold request_step. destruct (scoped_step _ _ _ _ _ _) as [m act]. destruct (taken _ _); [discriminate|]. intros E N.
-  destruct (c_server c).
-  - destruct act as [|w|b|]; try discriminate; [now injection E as _ <-|].
-    destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a] p2]|]; [|discriminate].
-    destruct (named _ q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as _ <-.
-    cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (not_eq_sym N)).
-  - destruct (find _ _); [|discriminate]. destruct act; try discriminate; [now injection E as _ <-|].
-    cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as _ <-. apply sent_give.
-Qed.
-Lemma sent_by_app id a b : sent_by id (a ++ b) = sent_by id a ++ sent_by id b.
-Proof. apply flat_map_app. Qed.
-Lemma good_ext arr out out' p c : (forall id, out id = out' id) -> Good arr out p c -> Good arr out' p c.
-Proof.
-  intros H [A B C D E F]. constructor; auto.
-  - intros r I. rewrite <- H. exact (C _ I).
-  - intros V id X N. rewrite <- H. auto.
-  - intros V o I. rewrite <- H. auto.
-Qed.
-Definition fixed c c' := c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c /\
-    c_own c' = c_own c /\ c_ready c' = c_ready c /\ c_started c' = c_started c /\ c_early c' = c_early c /\ c_ctl c' = c_ctl c /\ c_dead c' = c_dead c.
-Lemma catch_good arr ds : forall out c c' acts, Forall (fun d => client_bidi (r3_sid d) = true) ds -> Good arr out ds c -> catch_up c ds = Some (c',acts) ->
-  Good arr (fun id => out id ++ sent_by id acts) [] c' /\ fixed c c' /\ forall id, client_bidi id = false -> sent_by id acts = [].
-Proof.
-  induction ds as [|d ds IH]; intros out c c' acts F G E; cbn [catch_up] in E.
-  - injection E as <- <-. split; [|split; [repeat split|reflexivity]]. eapply good_ext; [|exact G]. intros id. cbn. now rewrite app_nil_r.
-  - inversion F as [|? ? F1 F2]; subst. destruct (request_step c d) as [[c1 a]|] eqn:R; [|discriminate].
-    destruct (catch_up c1 ds) as [[c2 b]|] eqn:K; [|discriminate]. injection E as <- <-. cbn [fst snd].
-    destruct (request_good _ _ _ _ _ _ _ F1 G R) as [G1 X1]. destruct (IH _ _ _ _ F2 G1 K) as (G2 & X2 & Q).
-    split; [|split].
-    + eapply good_ext; [|exact G2]. intros id. cbn beta. now rewrite sent_by_app, app_assoc.
-    + unfold fixed in *. intuition congruence.
-    + intros id N. rewrite sent_by_app, (Q _ N), app_nil_r. eapply request_quiet; [exact R|]. intros ->. congruence.
+  - destruct (r3_fin d); [|injection E as <- <-; split; [apply Q; now apply came_kept|split; [repeat split|exact St]]].
+    unfold serve_step in E. destruct (heard _ _) as [[[fs q] ps]|] eqn:H; [|discriminate]. cbv zeta in E.
+    assert (No : forall k, Goes (with_gone c (r3_sid d)) [H3Drop (r3_sid d) k] = Goes c' acts -> Good (fun j => arr j ++ (if r3_sid d =? j then r3_data d else [])) (fun j => out j ++ sent_by j acts) c' /\ same3 c c' /\ c_started c' = true).
+    { intros k [= <- <-]. split; [apply Q'; now apply came_gone|split; [repeat split|exact St]]. }
+    destruct (part3 _ q) as [[|]|]; [|exact (No _ E)|discriminate].
+    destruct (_ && _) eqn:K; [|exact (No _ E)]. apply andb_true_iff in K as [K _]. destruct (answer3 _ _) as [w|]; [|exact (No _ E)].
+    destruct (row_ok _ _) eqn:R; [|exact (No _ E)]. injection E as <- <-. split; [|split; [repeat split|exact St]].
+    apply came_answer; auto; rewrite ?V; auto; try discriminate.
+    + intros j N. cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (not_eq_sym N)).
+    + cbn [sent_by flat_map r_answered r_asked]. rewrite Nat.eqb_refl, app_nil_r. split; [reflexivity|]. split; [reflexivity|].
+      unfold asked_events. cbn [r_id r_asked]. now rewrite H.
+  - destruct (find _ _) as [o|] eqn:F; [|discriminate]. apply find_some in F as [Io F]. apply Nat.eqb_eq in F.
+    destruct (r3_fin d); [|injection E as <- <-; split; [apply Q; now apply came_kept|split; [repeat split|exact St]]].
+    unfold take_step in E. cbv zeta in E. destruct (heard _ _) as [[[fs a] ps]|] eqn:H; [|discriminate].
+    destruct (part3 _ a); [|discriminate]. destruct (reply_ok _ _); [|discriminate]. destruct (_ && _) eqn:R; [|discriminate]. apply andb_true_iff in R as [_ R]. injection E as <- <-.
+    split; [|split; [repeat split|exact St]]. apply came_answer; auto; rewrite ?V; auto; try (intros; apply sent_give).
+    cbn [r_id r_method r_asked r_answered]. split; [reflexivity|]. exists o. auto.
 Qed.
 
 (** *** Opening the requests *)
 Lemma prepared name jobs : forall n own, prepare name n jobs = Some own ->
   Forall2 (fun j o => o_job o = j /\ ref3_request (fst j) name (snd j) = Some (o_wire o) /\ request_stream (o_id o) = true /\
-    exists fs q ps, heard (o_id o) (o_wire o) = Some (fs,q,ps) /\ request_ok (ref3_method (fst j)) q = true /\ contents q = snd j) jobs own /\
+    exists fs q ps, heard (o_id o) (o_wire o) = Some (fs,q,ps) /\ request_ok (ref3_method (fst j)) q = true /\ contents q = snd j /\
+      aimed (ref3_method (fst j)) (HFUri.B "https") name (HFUri.B "/") (head3 q) = true) jobs own /\
   NoDup (map o_id own) /\ (forall o, In o own -> number AtClient Bidi n <= o_id o) /\ map o_id own = map (number AtClient Bidi) (seq n (length jobs)).
 Proof.
   induction jobs as [|[post body] l IH]; intros n own E; cbn [prepare] in E.
   - injection E as <-. repeat split; try constructor. intros o [].
   - destruct (ref3_request _ _ _) as [u|] eqn:R; [|discriminate]. destruct (heard _ u) as [[[fs q] ps]|] eqn:H; [|discriminate].
-    destruct (_ && _) eqn:K; [|discriminate]. rewrite !andb_true_iff in K. destruct K as [[K1 K2] K3]. apply bytes_eqb_eq in K3.
+    destruct (_ && _) eqn:K; [|discriminate]. rewrite !andb_true_iff in K. destruct K as [[[K1 K2] K3] K4]. apply bytes_eqb_eq in K3.
     destruct (prepare _ _ _) as [own'|] eqn:P; [|discriminate]. injection E as <-. destruct (IH _ _ P) as (A & B & C & D).
     split; [constructor; [|exact A]|split; [|split]].
     + cbn [o_job o_wire o_id fst snd]. split; [reflexivity|]. split; [exact R|]. split; [exact K1|]. exists fs,q,ps. auto.
@@ -299,6 +400,8 @@ Proof.
     + intros o [<-|I]; [cbn; lia|]. specialize (C _ I). unfold number in *. lia.
     + cbn [map o_id length seq]. now rewrite D.
 Qed.
+Lemma sent_by_app id a b : sent_by id (a ++ b) = sent_by id a ++ sent_by id b.
+Proof. apply flat_map_app. Qed.
 Lemma sent_none id own f fin : ~ In id (map o_id own) -> sent_by id (map (fun o => H3Send (o_id o) (f o) fin) own) = [].
 Proof.
   induction own as [|o own IH]; intros N; [reflexivity|]. cbn [map In] in N. cbn [map sent_by flat_map].
@@ -322,299 +425,126 @@ Lemma sends_other own id : ~ In id (map o_id own) -> sent_by id (sends own) = []
 Proof.
   intros N. unfold sends. rewrite sent_by_app, <- map_rev, sent_none by exact N. apply sent_none. rewrite map_rev. intros I. apply N. now apply in_rev.
 Qed.
-Lemma own_bidi name n jobs own o : prepare name n jobs = Some own -> In o own -> client_bidi (o_id o) = true.
+Lemma own_bidi name n jobs own id : prepare name n jobs = Some own -> In id (map o_id own) -> client_bidi id = true.
 Proof.
-  intros P I. destruct (prepared _ _ _ _ P) as (_ & _ & _ & D). apply (in_map o_id) in I. rewrite D in I. apply in_map_iff in I as (k & <- & _).
+  intros P I. destruct (prepared _ _ _ _ P) as (_ & _ & _ & D). rewrite D in I. apply in_map_iff in I as (k & <- & _).
   unfold client_bidi. rewrite classified. reflexivity.
 Qed.
 
-(** *** The invariant *)
-Record Live3 arr out c : Prop := {
-  l_good : Good arr out (c_early c) c;
-  l_early : Forall (fun d => client_bidi (r3_sid d) = true) (c_early c) /\ (c_ready c = true -> c_early c = []);
-  l_fresh : c_started c = false -> c_ready c = false /\ c_early c = [] /\ (forall id, arr id = []) /\ (forall id, out id = []);
-  l_wait : c_ready c = false -> c_rows c = [] /\ c_own c = [] /\ (forall id, client_bidi id = true -> out id = []);
-  l_peer : arr (peer_control (c_server c)) = c_ctl c /\ (c_ready c = true -> ref3_control_ok (c_ctl c) = true);
-  l_mine : c_started c = true -> out (my_control (c_server c)) = ref3_control;
-  l_open : c_ready c = true -> c_server c = false -> prepare (c_name c) 0 (c_jobs c) = Some (c_own c) }.
-
-Lemma controls_apart server : client_bidi (my_control server) = false /\ client_bidi (peer_control server) = false /\ my_control server <> peer_control server.
-Proof. destruct server; repeat split; discriminate. Qed.
-Lemma good_arrives arr out p c d : Good arr out p c -> client_bidi (r3_sid d) = true ->
-  Good (fun id => arr id ++ (if r3_sid d =? id then r3_data d else [])) out (p ++ [d]) c.
+Lemma begin_good arr out c c' acts : Good arr out c -> c_started c = false -> begin3 c = Goes c' acts ->
+  Good arr (fun id => out id ++ sent_by id acts) c' /\ same3 c c' /\ c_started c' = true.
 Proof.
-  intros [A B C D E F] K. constructor; auto.
-  - intros r I. specialize (C _ I). destruct (c_server c); destruct C as [C1 (z & C2)]; (split; [exact C1|]); rewrite C2, <- app_assoc; eauto.
-  - intros id X N. destruct (D _ X N) as (pre & D1 & D2). exists pre. split; [exact D1|]. now rewrite prefix_snoc, D2, <- app_assoc.
-Qed.
-Lemma good_elsewhere arr arr' out p c : (forall id, client_bidi id = true -> arr' id = arr id) ->
-  Good arr out p c -> Good arr' out p c.
-Proof.
-  intros H [A B C D E F]. constructor; auto.
-  - intros r I. specialize (C _ I). rewrite Forall_forall in A. destruct (row_facts _ _ (A _ I)) as (_ & [_ K] & _).
-    rewrite H; [exact C|]. now apply Nat.eqb_eq.
-  - intros id X N. rewrite (H _ X). auto.
-Qed.
-Lemma good_quiet arr out out' p c : (forall id, client_bidi id = true -> out' id = out id) -> (c_server c = false -> forall o, In o (c_own c) -> client_bidi (o_id o) = true) ->
-  Good arr out p c -> Good arr out' p c.
-Proof.
-  intros H O [A B C D E F]. constructor; auto.
-  - intros r I. specialize (C _ I). rewrite Forall_forall in A. destruct (row_facts _ _ (A _ I)) as (_ & [_ K] & _).
-    rewrite H; [exact C|]. now apply Nat.eqb_eq.
-  - intros V id X N. rewrite (H _ X). auto.
-  - intros V o I. rewrite (H _ (O V _ I)). auto.
+  intros [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11] S E. destruct (g11 S) as (A & B & C & D & F). destruct (mine_apart (c_server c)) as [M1 M2].
+  assert (He : forall l, sent_by (my_control (c_server c)) (H3Send (my_control (c_server c)) ref3_control false :: l) = ref3_control ++ sent_by (my_control (c_server c)) l)
+    by (intros l; cbn [sent_by flat_map]; now rewrite Nat.eqb_refl).
+  assert (Ho : forall id l, client_bidi id = true -> sent_by id (H3Send (my_control (c_server c)) ref3_control false :: l) = sent_by id l).
+  { intros id l K. cbn [sent_by flat_map]. rewrite (proj2 (Nat.eqb_neq _ _)) by (intros <-; congruence). reflexivity. }
+  unfold begin3 in E. cbv zeta in E. destruct (c_server c) eqn:V.
+  - injection E as <- <-. split; [|split; [repeat split; cbn; congruence|reflexivity]].
+    constructor; cbn [c_server c_name c_jobs c_started c_door c_in c_own c_rows c_gone c_dead]; try discriminate; rewrite ?A; auto.
+    + constructor.
+    + intros r [].
+    + intros id _ _. now rewrite C, D.
+    + intros _ id K _. now rewrite (Ho _ [] K), F.
+    + intros _. now rewrite He, F, app_nil_r.
+  - destruct (prepare _ _ _) as [[|o l]|] eqn:P; try discriminate. injection E as <- <-. destruct (prepared _ _ _ _ P) as (_ & P2 & _ & _).
+    set (own := o :: l) in *. split; [|split; [repeat split; cbn; congruence|reflexivity]].
+    constructor; cbn [c_server c_name c_jobs c_started c_door c_in c_own c_rows c_gone c_dead]; try discriminate; rewrite ?A; auto.
+    + constructor.
+    + intros r [].
+    + intros r [].
+    + intros id _ _. now rewrite C, D.
+    + intros _. rewrite He, sends_other, F, app_nil_r; [reflexivity|]. intros I. rewrite (own_bidi _ _ _ _ _ P I) in M1. discriminate.
+    + intros _ _. split; [exact P|]. intros q I. rewrite Ho by (eapply own_bidi; [exact P|now apply in_map]). now rewrite F, (sends_wire _ _ P2 I).
+    + intros _ id K N. now rewrite (Ho _ _ K), F, sends_other.
 Qed.
 
-Lemma arrives_quiet e id : (forall d, e = H3Came d -> r3_sid d <> id) -> came_in id e = [].
-Proof. destruct e as [p|d|]; intros H; try reflexivity. cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (H _ eq_refl)). Qed.
-
-Lemma live_step arr out c e c' acts : Live3 arr out c -> c_dead c = false -> conn3_step c e = Some (c',acts) ->
-  Live3 (fun id => arr id ++ came_in id e) (fun id => out id ++ sent_by id acts) c' /\ c_dead c' = false /\
-  c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c.
+(** ** One step *)
+Lemma door_good arr out c id data dr : Good arr out c -> c_started c = true -> identifiers (opposite (side3 (c_server c))) Uni id ->
+  doored (side3 (c_server c)) (fun j => arr j ++ (if id =? j then data else [])) dr -> Good (fun j => arr j ++ (if id =? j then data else [])) out (with_door c dr).
 Proof.
-  intros [G [E1 E2] F W [P1 P2] M O] D E. destruct (controls_apart (c_server c)) as (Q1 & Q2 & Q3).
-  destruct e as [p|d|]; cbn [conn3_step] in E; [| |discriminate].
-  - destruct (bytes_eqb p _); [|discriminate]. destruct (c_started c) eqn:S; [discriminate|]. injection E as <- <-.
-    destruct (F eq_refl) as (F1 & F2 & F3 & F4). destruct (W F1) as (W1 & W2 & W3).
-    split; [|repeat split]. constructor; cbn [c_server c_early c_ready c_started c_rows c_own c_ctl c_name c_jobs]; try discriminate.
-    + rewrite F2 in G. apply (good_elsewhere arr); [intros; cbn; apply app_nil_r|].
-      eapply good_quiet; [|cbn; rewrite W2; intros _ o []|].
-      * intros id K. cbn [sent_by flat_map]. rewrite (proj2 (Nat.eqb_neq _ _)) by (intros <-; congruence). cbn. apply app_nil_r.
-      * destruct G as [A B C X Y Z]. constructor; assumption.
-    + split; [constructor|reflexivity].
-    + intros _. split; [exact W1|]. split; [exact W2|]. intros id K. cbn [sent_by flat_map].
-      rewrite (proj2 (Nat.eqb_neq _ _)) by (intros <-; congruence). cbn. now rewrite app_nil_r, F4.
-    + split; [cbn; now rewrite F3|discriminate].
-    + intros _. cbn [sent_by flat_map]. now rewrite Nat.eqb_refl, F4, app_nil_r.
-  - destruct (c_started c) eqn:S; [|discriminate]. cbn [negb] in E. destruct (r3_sid d =? peer_control (c_server c)) eqn:K.
-    + apply Nat.eqb_eq in K. cbv zeta in E. destruct (r3_fin d); [discriminate|].
-      assert (A : forall id, client_bidi id = true -> arr id ++ came_in id (H3Came d) = arr id).
-      { intros id C. rewrite arrives_quiet; [apply app_nil_r|]. intros d' [= <-]. rewrite K. intros <-. congruence. }
-      assert (B : arr (peer_control (c_server c)) ++ came_in (peer_control (c_server c)) (H3Came d) = c_ctl c ++ r3_data d).
-      { cbn [came_in]. now rewrite K, Nat.eqb_refl, P1. }
-      destruct (ref3_control_ok (c_ctl c ++ r3_data d)) eqn:Y.
-      * destruct (c_ready c) eqn:R.
-        -- injection E as <- <-. split; [|auto]. constructor; rewrite ?R, ?S; try discriminate; auto.
-           ++ apply (good_elsewhere arr); [exact A|]. eapply good_ext; [|exact G]. intros. cbn. now rewrite app_nil_r.
-           ++ split; [|auto]. rewrite B. specialize (P2 eq_refl). unfold ref3_control_ok in P2, Y. apply bytes_eqb_eq in P2, Y. congruence.
-           ++ intros _. cbn. rewrite app_nil_r. auto.
-        -- unfold greeted in E. cbv zeta in E. destruct (W eq_refl) as (W1 & W2 & W3). destruct (c_server c) eqn:V.
-           ++ set (c1 := Conn3 true _ _ _ _ _ _ _ _ _ _) in E.
-              assert (G1 : Good (fun id => arr id ++ came_in id (H3Came d)) out (c_early c) c1).
-              { apply (good_elsewhere arr); [exact A|]. destruct G as [g1 g2 g3 g4 g5 g6]. rewrite V in *. constructor; assumption. }
-              destruct (catch_good _ _ _ _ _ _ E1 G1 E) as (G2 & X & Z). unfold fixed in X. cbn [c1 c_server c_name c_jobs c_own c_ready c_started c_early c_ctl c_dead] in X.
-              destruct X as (X1 & X2 & X3 & X4 & X5 & X6 & X7 & X8 & X9).
-              split; [|auto]. constructor; rewrite ?X1, ?X5, ?X6, ?X7, ?X8; try discriminate.
-              ** exact G2.
-              ** split; [constructor|reflexivity].
-              ** split; [|auto]. try rewrite V in B. exact B.
-              ** intros _. rewrite Z by exact Q1. rewrite app_nil_r. auto.
-           ++ destruct (c_early c) eqn:Ea; [|discriminate]. destruct (prepare _ _ _) as [[|o l]|] eqn:Pr; try discriminate. injection E as <- <-.
-              destruct (prepared _ _ _ _ Pr) as (R1 & R2 & R3 & R4). set (own := o :: l) in *.
-              split; [|auto]. constructor; cbn [c_server c_early c_ready c_started c_rows c_own c_ctl c_name c_jobs]; try discriminate; auto.
-              ** apply (good_elsewhere arr); [exact A|]. destruct G as [g1 g2 g3 g4 g5 g6]. rewrite W1 in *.
-                 constructor; cbn [c_server c_rows c_own c_name c_mux]; auto; try discriminate.
-                 --- intros r [].
-                 --- intros _ q I. pose proof (own_bidi _ _ _ _ _ Pr I) as C. rewrite W3 by exact C. split; [exact (sends_wire _ _ R2 I)|].
-                     clear -R1 I. induction R1 as [|j x js xs (H1 & H2 & _) _ IH]; [destruct I|]; destruct I as [->|I]; [rewrite H1; exact H2|exact (IH I)].
-              ** intros _. rewrite sends_other; [rewrite app_nil_r; auto|]. intros I. apply in_map_iff in I as (q & U & I).
-                 rewrite <- U in Q1. rewrite (own_bidi _ _ _ _ _ Pr I) in Q1. discriminate.
-      * destruct (c_ready c) eqn:R; [discriminate|]. destruct (bytes_eqb _ (firstn _ _)); [|discriminate]. injection E as <- <-.
-        split; [|repeat split]. constructor; cbn [c_server c_early c_ready c_started c_rows c_own c_ctl c_name c_jobs]; try discriminate; auto.
-        -- apply (good_elsewhere arr); [exact A|]. apply (good_ext arr out); [intros; cbn; now rewrite app_nil_r|]. destruct G; constructor; try assumption.
-        -- intros _. destruct (W eq_refl) as (W1 & W2 & W3). repeat split; auto. intros. cbn. rewrite app_nil_r. auto.
-        -- split; [exact B|discriminate].
-        -- intros _. cbn. rewrite app_nil_r. auto.
-    + apply Nat.eqb_neq in K. destruct (client_bidi (r3_sid d)) eqn:C; [|discriminate].
-      assert (B : arr (peer_control (c_server c)) ++ came_in (peer_control (c_server c)) (H3Came d) = c_ctl c).
-      { rewrite arrives_quiet; [now rewrite app_nil_r|]. now intros d' [= <-]. }
-      pose proof (good_arrives _ _ _ _ _ G C) as G1. destruct (c_ready c) eqn:R.
-      * rewrite (E2 eq_refl) in G1. destruct (request_good _ _ _ _ _ _ _ C G1 E) as (G2 & X1 & X2 & X3 & X4 & X5 & X6 & X7 & X8 & X9).
-        assert (Dd : c_dead c' = false) by congruence.
-        rewrite (E2 eq_refl) in X7. split; [|auto]. constructor; rewrite ?X1, ?X2, ?X3, ?X4, ?X5, ?X6, ?X7, ?X8, ?R, ?S; try discriminate; auto.
-        -- intros _. rewrite (request_quiet _ _ _ _ _ E) by (intros U; rewrite U in Q1; congruence). rewrite app_nil_r. auto.
-      * injection E as <- <-. split; [|repeat split]. constructor; cbn [c_server c_early c_ready c_started c_rows c_own c_ctl c_name c_jobs]; try discriminate; auto.
-        -- apply (good_ext _ out); [intros; cbn; now rewrite app_nil_r|]. destruct G1; constructor; assumption.
-        -- split; [|discriminate]. apply Forall_app. split; [exact E1|]. constructor; [exact C|constructor].
-        -- intros _. destruct (W eq_refl) as (W1 & W2 & W3). repeat split; auto. intros. cbn. rewrite app_nil_r. auto.
-        -- intros _. cbn. rewrite app_nil_r. auto.
+  intros [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11] S N D.
+  constructor; cbn [with_door c_server c_name c_jobs c_started c_door c_in c_own c_rows c_gone c_dead]; auto; [| |congruence].
+  - intros r I. specialize (g3 _ I). destruct (c_server c); destruct g3 as [X (z & Z)]; (split; [exact X|]); rewrite Z, <- app_assoc; eauto.
+  - intros j J K. destruct (Nat.eqb_spec id j) as [<-|]; [destruct (bidi_not_uni _ _ J N)|]. rewrite app_nil_r. exact (g5 _ J K).
+Qed.
+Lemma came_quiet id e : (forall d, e = H3Came d -> r3_sid d <> id) -> came_in id e = [].
+Proof. destruct e as [p|d|i k|i k|]; intros H; try reflexivity. cbn. now rewrite (proj2 (Nat.eqb_neq _ _) (H _ eq_refl)). Qed.
+Theorem step_good arr out c e c' acts : Good arr out c -> conn3_step c e = Goes c' acts ->
+  Good (fun id => arr id ++ came_in id e) (fun id => out id ++ sent_by id acts) c' /\ same3 c c' /\ c_started c' = true.
+Proof.
+  intros G E. unfold conn3_step in E. cbv zeta in E. destruct (c_started c) eqn:S; cbn [negb] in E.
+  - assert (Nil : forall c1 a, (forall j, came_in j e = []) -> (forall j, sent_by j a = []) -> Good arr out c1 -> Good (fun id => arr id ++ came_in id e) (fun id => out id ++ sent_by id a) c1).
+    { intros c1 a A B. apply good_ext; intros j; rewrite ?A, ?B; now rewrite app_nil_r. }
+    assert (Gone : forall id, client_bidi id = true -> over3 c id = false -> Good arr out (with_gone c id)).
+    { intros id CB O. eapply good_ext; [| |exact (came_gone arr out c id [] G CB S)]; [|reflexivity]. intros j. cbn beta. destruct (id =? j); apply app_nil_r. }
+    destruct e as [p|d|id k|id k|]; try discriminate.
+    + destruct (peer_uni _ _) eqn:U.
+      * apply peer_uni_ok in U. pose proof (uni_right _ _ _ _ (r3_data d) (r3_fin d) (g_door _ _ _ G) U) as R. destruct (uni_step _ _ _ _ _) as [dr|b]; [|discriminate].
+        destruct (disowns _); [discriminate|]. injection E as <- <-. destruct R as [R _]. split; [|split; [repeat split|exact S]].
+        eapply good_ext; [| |exact (door_good _ _ _ _ _ _ G S U R)]; intros j; [reflexivity|cbn; now rewrite app_nil_r].
+      * destruct (client_bidi _) eqn:CB; [exact (request_good _ _ _ _ _ _ G S CB E)|]. destruct (_ && _); discriminate.
+    + destruct (peer_uni _ _); [destruct (uni_reset _ _); [discriminate|]; injection E as <- <-; split; [now apply Nil|split; [repeat split|exact S]]|].
+      destruct (client_bidi _) eqn:CB; [|destruct (_ && _); discriminate]. destruct (over3 c id) eqn:O; [injection E as <- <-; split; [now apply Nil|split; [repeat split|exact S]]|].
+      destruct (c_server c); [|discriminate]. injection E as <- <-. split; [|split; [repeat split|exact S]]. apply Nil; auto.
+    + destruct (_ =? _); [discriminate|]. destruct (_ && _) eqn:Q; injection E as <- <-; (split; [|split; [repeat split|exact S]]); [|now apply Nil].
+      rewrite !andb_true_iff in Q. destruct Q as [[_ CB] O]. apply negb_true_iff in O. apply Nil; auto.
+  - destruct e as [p|d|id k|id k|]; try discriminate. destruct (bytes_eqb _ _); [|discriminate].
+    destruct (begin_good _ _ _ _ _ G S E) as (A & B & C). split; [|auto]. eapply good_ext; [| |exact A]; intros j; [cbn; now rewrite app_nil_r|reflexivity].
 Qed.
 
-(** *** Whole runs *)
+(** ** Whole runs *)
 Lemma sent_snoc id t e a : sent id (t ++ [(e,a)]) = sent id t ++ sent_by id a.
 Proof. unfold sent. rewrite flat_map_app. cbn. now rewrite app_nil_r. Qed.
 Lemma arrived_snoc id t e a : arrived id (t ++ [(e,a)]) = arrived id t ++ came_in id e.
 Proof. unfold arrived. rewrite flat_map_app. cbn. now rewrite app_nil_r. Qed.
-Lemma sent_kill id : sent_by id [H3Close fault_code] = []. Proof. reflexivity. Qed.
+Lemma sent_closing id w : sent_by id (closing w) = []. Proof. destruct w; reflexivity. Qed.
 
-(** What stays true of the finished exchanges even after a failure. *)
-Definition rows_kept (arr out : nat -> bytes) c :=
-  Forall (good_row (serve3 (c_server c))) (c_rows c) /\ NoDup (map r_id (c_rows c)) /\
-  forall r, In r (c_rows c) -> if c_server c
+(** What stays true after the connection has been given up. *)
+Record Kept3 (arr out : nat -> bytes) c : Prop := {
+  k_rows : Forall (good_row (serve3 (c_server c))) (c_rows c);
+  k_once : NoDup (ids c);
+  k_row : forall r, In r (c_rows c) -> if c_server c
     then out (r_id r) = r_answered r /\ exists z, arr (r_id r) = r_asked r ++ z
-    else out (r_id r) = r_asked r /\ exists z, arr (r_id r) = r_answered r ++ z.
-Lemma kept_grows arr out c id' b : rows_kept arr out c ->
-  rows_kept (fun id => arr id ++ (if id' =? id then b else [])) out c.
+    else out (r_id r) = r_asked r /\ exists z, arr (r_id r) = r_answered r ++ z;
+  k_named : if c_server c then Forall (fun r => addressed (c_name c) (asked_events r) = true) (c_rows c)
+    else forall r, In r (c_rows c) -> exists o, In o (c_own c) /\ r_id r = o_id o /\ r_method r = ref3_method (fst (o_job o)) /\ r_asked r = o_wire o;
+  k_silent : c_server c = true -> forall id, client_bidi id = true -> ~ In id (ids c) -> out id = [];
+  k_mine : c_started c = true -> out (my_control (c_server c)) = ref3_control;
+  k_own : c_server c = false -> c_started c = true -> prepare (c_name c) 0 (c_jobs c) = Some (c_own c) /\ forall o, In o (c_own c) -> out (o_id o) = o_wire o;
+  k_else : c_server c = false -> forall id, client_bidi id = true -> ~ In id (map o_id (c_own c)) -> out id = [];
+  k_start : c_started c = false -> c_rows c = [] /\ forall id, out id = [] }.
+Lemma good_kept arr out c : Good arr out c -> Kept3 arr out c.
+Proof. intros [g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11]. constructor; auto. intros S. destruct (g11 S) as (A & _ & _ & _ & B). auto. Qed.
+Lemma kept_more arr out arr' out' c c' : (forall id, exists z, arr' id = arr id ++ z) -> (forall id, out' id = out id) ->
+  c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c /\ c_started c' = c_started c /\ c_own c' = c_own c /\ c_rows c' = c_rows c ->
+  Kept3 arr out c -> Kept3 arr' out' c'.
 Proof.
-  intros (A & B & C). split; [exact A|]. split; [exact B|]. intros r I. specialize (C _ I).
-  destruct (c_server c); destruct C as [C (z & Z)]; (split; [exact C|]); rewrite Z, <- app_assoc; eauto.
+  intros A O (E1 & E2 & E3 & E4 & E5 & E6) [k1 k2 k3 k4 k5 k6 k7 k8 k9].
+  constructor; unfold ids in *; rewrite ?E1, ?E2, ?E3, ?E4, ?E5, ?E6; auto; try (intros; rewrite ?O; auto; fail).
+  - intros r I. specialize (k3 _ I). rewrite O. destruct (A (r_id r)) as [w ->]. destruct (c_server c); destruct k3 as [X (z & Z)]; (split; [exact X|]); rewrite Z, <- app_assoc; eauto.
+  - intros V S. destruct (k7 V S) as [X Y]. split; [exact X|]. intros o I. rewrite O. auto.
+  - intros S. destruct (k9 S) as [X Y]. split; [exact X|]. intros id. now rewrite O.
 Qed.
-Lemma kept_same arr arr' out out' c c' : (forall id, arr id = arr' id) -> (forall id, out id = out' id) ->
-  c_server c' = c_server c -> c_rows c' = c_rows c -> rows_kept arr out c -> rows_kept arr' out' c'.
+Lemma open_good server name jobs : Good (fun _ => []) (fun _ => []) (conn3_open server name jobs).
 Proof.
-  intros H1 H2 S R (A & B & C). unfold rows_kept. rewrite S, R. split; [exact A|]. split; [exact B|]. intros r I. rewrite <- H1, <- H2. exact (C _ I).
-Qed.
-Lemma kept_event arr out c c' e : c_server c' = c_server c -> c_rows c' = c_rows c -> rows_kept arr out c ->
-  rows_kept (fun id => arr id ++ came_in id e) (fun id => out id ++ []) c'.
-Proof.
-  intros S R K. destruct e as [p|d|].
-  - eapply kept_same; [| |exact S|exact R|exact K]; intros; cbn; now rewrite app_nil_r.
-  - eapply kept_same; [| |exact S|exact R|exact (kept_grows _ _ _ (r3_sid d) (r3_data d) K)]; intros; cbn; now rewrite ?app_nil_r.
-  - eapply kept_same; [| |exact S|exact R|exact K]; intros; cbn; now rewrite app_nil_r.
-Qed.
-Lemma live_kept arr out c : Live3 arr out c -> rows_kept arr out c.
-Proof. intros [[A B C _ _ _] _ _ _ _ _ _]. repeat split; auto. Qed.
-Lemma live_ext arr arr' out out' c : (forall id, arr id = arr' id) -> (forall id, out id = out' id) -> Live3 arr out c -> Live3 arr' out' c.
-Proof.
-  intros H1 H2 [G E F W P M O]. constructor; auto.
-  - eapply good_ext; [exact H2|]. eapply good_elsewhere; [|exact G]. intros. now rewrite H1.
-  - intros S. destruct (F S) as (A & B & C & D). repeat split; auto; intros; now rewrite <- ?H1, <- ?H2.
-  - intros R. destruct (W R) as (A & B & C). repeat split; auto. intros. rewrite <- H2. auto.
-  - rewrite <- H1. exact P.
-  - rewrite <- H2. exact M.
-Qed.
-Lemma open_live server name jobs : Live3 (fun _ => []) (fun _ => []) (conn3_open server name jobs).
-Proof.
-  constructor; cbn; try discriminate; auto.
-  - constructor; cbn; [constructor|constructor|intros r []| |auto|intros _ o []].
-    intros id C _. exists []. split; reflexivity.
+  constructor; cbn; try discriminate; auto; try (now constructor); try (intros r []; fail).
+  - destruct server; [constructor|intros r []].
+  - constructor; cbn; try (intros id k []; fail); auto; [constructor|]. intros id _ _. split; [reflexivity|]. intros k r H. discriminate.
 Qed.
 Theorem run3_state server name jobs t c : runs3 (conn3_open server name jobs) t c ->
-  rows_kept (fun id => arrived id t) (fun id => sent id t) c /\
-  c_server c = server /\ c_name c = name /\ c_jobs c = jobs /\
-  (c_dead c = false -> Live3 (fun id => arrived id t) (fun id => sent id t) c).
+  Kept3 (fun id => arrived id t) (fun id => sent id t) c /\ c_server c = server /\ c_name c = name /\ c_jobs c = jobs /\
+  (c_dead c = false -> Good (fun id => arrived id t) (fun id => sent id t) c).
 Proof.
   intros R. induction R as [|t c e R (K & S & N & J & L)].
-  - pose proof (open_live server name jobs) as L. split; [exact (live_kept _ _ _ L)|]. do 3 (split; [reflexivity|]). intros _. exact L.
-  - unfold conn3_did. destruct (c_dead c) eqn:D.
-    + cbn [fst snd]. split; [|do 3 (split; [assumption|]); intros; congruence]. eapply kept_same; [| |reflexivity|reflexivity|exact (kept_event _ _ c c e eq_refl eq_refl K)];
-        intros; cbn beta; now rewrite ?arrived_snoc, ?sent_snoc.
-    + destruct (conn3_step c e) as [[c' a]|] eqn:E; cbn [fst snd].
-      * destruct (live_step _ _ _ _ _ _ (L eq_refl) D E) as (L' & D' & X1 & X2 & X3).
-        assert (L2 : Live3 (fun id => arrived id (t ++ [(e,a)])) (fun id => sent id (t ++ [(e,a)])) c').
-        { eapply live_ext; [| |exact L']; intros; cbn beta; now rewrite ?arrived_snoc, ?sent_snoc. }
-        split; [exact (live_kept _ _ _ L2)|]. split; [congruence|]. split; [congruence|]. split; [congruence|]. intros _. exact L2.
-      * split; [|do 3 (split; [assumption|]); discriminate]. eapply kept_same; [| |reflexivity|reflexivity|exact (kept_event _ _ c (kill c) e eq_refl eq_refl K)];
-          intros; cbn beta; now rewrite ?arrived_snoc, ?sent_snoc.
-Qed.
-
-(** Every finished exchange ended with FIN in both directions. *)
-Definition ended id (t : trace3) := exists d a, In (H3Came d,a) t /\ r3_sid d = id /\ r3_fin d = true.
-Definition closed id (t : trace3) := exists e a b, In (e,a) t /\ In (H3Send id b true) a.
-Definition ends server (seen : ref3_delivery -> Prop) (out : nat -> Prop) c :=
-  (forall r, In r (c_rows c) -> (exists d, seen d /\ r3_sid d = r_id r /\ r3_fin d = true) /\ out (r_id r)) /\
-  (server = false -> forall o, In o (c_own c) -> out (o_id o)).
-Lemma scoped_ends a b st i data fin m act : scoped_step a b st i data fin = (m,act) -> (exists w, act = H3Write w \/ act = H3Done w) -> fin = true.
-Proof.
-  unfold scoped_step, ref3_step. intros E (w & X). destruct (client_bidi i); [|injection E as _ <-; destruct X; discriminate].
-  destruct (ref3_buffer st i); [|injection E as _ <-; destruct X; discriminate]. destruct fin; [reflexivity|].
-  injection E as _ <-. destruct X; discriminate.
-Qed.
-Definition puts id (acts : list action3) := exists b, In (H3Send id b true) acts.
-Lemma request_ends c d c' acts (seen : ref3_delivery -> Prop) (out : nat -> Prop) : request_step c d = Some (c',acts) -> seen d ->
-  ends (c_server c) seen out c -> ends (c_server c) seen (fun id => out id \/ puts id acts) c'.
-Proof.
-  intros E Sd [H1 H2]. unfold request_step in E. destruct (scoped_step _ _ _ _ _ _) as [m act] eqn:S. destruct (taken _ _); [discriminate|].
-  assert (W : ends (c_server c) seen (fun id => out id \/ puts id []) (with_mux c m)).
-  { split; cbn [with_mux c_rows c_own]; [intros r I; destruct (H1 _ I); auto|intros V o I; left; auto]. }
-  assert (R : forall r ac, r_id r = r3_sid d -> r3_fin d = true -> out (r_id r) \/ puts (r_id r) ac -> ends (c_server c) seen (fun id => out id \/ puts id ac) (with_row c m r)).
-  { intros r ac I F O. split; cbn [with_row c_rows c_own]; [|intros V o Io; left; auto]. intros q Iq. apply in_app_or in Iq as [Iq|[<-|[]]].
-    - destruct (H1 _ Iq). auto.
-    - split; [|exact O]. exists d. auto. }
-  destruct (c_server c) eqn:V.
-  - destruct act as [|w|b|]; try discriminate; [injection E as <- <-; exact W|].
-    destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a] p2]|]; [|discriminate].
-    destruct (named _ q); [|discriminate]. cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-.
-    apply R; [reflexivity|eapply scoped_ends; eauto|]. right. exists w. now left.
-  - destruct (find _ _) as [o|] eqn:Q; [|discriminate]. apply find_some in Q as [Io Q]. apply Nat.eqb_eq in Q.
-    destruct act as [|w|b|]; try discriminate; [injection E as <- <-; exact W|].
-    cbv zeta in E. destruct (row_ok _ _); [|discriminate]. injection E as <- <-.
-    apply R; [reflexivity|eapply scoped_ends; eauto|]. left. cbn [r_id]. rewrite <- Q. auto.
-Qed.
-Lemma ends_more server (seen seen' : ref3_delivery -> Prop) (out out' : nat -> Prop) c : (forall d, seen d -> seen' d) -> (forall i, out i -> out' i) ->
-  ends server seen out c -> ends server seen' out' c.
-Proof. intros S O [A B]. split; [|auto]. intros r I. destruct (A _ I) as [(d & D & X) Y]. eauto 6. Qed.
-Lemma catch_ends seen ds : forall c c' acts (out : nat -> Prop), Forall seen ds -> Forall (fun d => client_bidi (r3_sid d) = true) ds ->
-  catch_up c ds = Some (c',acts) -> ends (c_server c) seen out c -> ends (c_server c) seen (fun id => out id \/ puts id acts) c'.
-Proof.
-  induction ds as [|d ds IH]; intros c c' acts out F C E H; cbn [catch_up] in E.
-  - injection E as <- <-. eapply ends_more; [| |exact H]; auto.
-  - inversion F as [|? ? F1 F2]; subst. inversion C as [|? ? C1 C2]; subst. destruct (request_step c d) as [[c1 a]|] eqn:R; [|discriminate].
-    destruct (catch_up c1 ds) as [[c2 b]|] eqn:K; [|discriminate]. injection E as <- <-. cbn [fst snd].
-    assert (V : c_server c1 = c_server c).
-    { unfold request_step in R. destruct (scoped_step _ _ _ _ _ _) as [m act]. destruct (taken _ _); [discriminate|].
-      destruct (c_server c) eqn:V; [destruct act as [|w|w|]; try discriminate; [injection R as <- _; exact V|]|].
-      - destruct (heard _ (seen_by c d)) as [[[f1 q] p1]|]; [|discriminate]. destruct (heard _ w) as [[[f2 a2] p2]|]; [|discriminate].
-        destruct (named _ q); [|discriminate]. cbv zeta in R. destruct (row_ok _ _); [|discriminate]. injection R as <- _. exact V.
-      - destruct (find _ _); [|discriminate]. destruct act as [|w|w|]; try discriminate; [injection R as <- _; exact V|].
-        cbv zeta in R. destruct (row_ok _ _); [|discriminate]. injection R as <- _. exact V. }
-    pose proof (request_ends _ _ _ _ _ _ R F1 H) as H'. rewrite <- V in H'.
-    pose proof (IH _ _ _ _ F2 C2 K H') as H2. rewrite V in H2. eapply ends_more; [| |exact H2]; [auto|].
-    cbn beta. intros i [[X|(w & X)]|(w & X)]; [now left| |]; right; exists w; apply in_or_app; auto.
-Qed.
-Lemma sends_put own o : In o own -> puts (o_id o) (sends own).
-Proof.
-  intros I. exists (skipn (half o) (o_wire o)). unfold sends. apply in_or_app. right. apply -> in_rev.
-  exact (in_map (fun o => H3Send (o_id o) (skipn (half o) (o_wire o)) true) _ _ I).
-Qed.
-Lemma step_ends arr out0 c e c' acts (seen : ref3_delivery -> Prop) (out : nat -> Prop) : Live3 arr out0 c -> c_dead c = false -> conn3_step c e = Some (c',acts) ->
-  (forall d, e = H3Came d -> seen d) -> Forall seen (c_early c) -> ends (c_server c) seen out c ->
-  Forall seen (c_early c') /\ ends (c_server c) seen (fun id => out id \/ puts id acts) c'.
-Proof.
-  intros L D E Se Fe H. assert (W : ends (c_server c) seen (fun id => out id \/ puts id []) c) by (eapply ends_more; [| |exact H]; auto).
-  assert (Q : forall c1 ac, c_rows c1 = c_rows c -> c_own c1 = c_own c -> ends (c_server c) seen (fun id => out id \/ puts id ac) c1).
-  { intros c1 ac R O. destruct H as [A B]. split; rewrite ?R, ?O; [intros r I; destruct (A _ I); auto|intros V o I; left; auto]. }
-  destruct e as [p|d|]; cbn [conn3_step] in E; [| |discriminate].
-  - destruct (_ && _); [|discriminate]. injection E as <- <-. split; [constructor|]. apply Q; reflexivity.
-  - destruct (negb (c_started c)); [discriminate|]. destruct (r3_sid d =? peer_control (c_server c)).
-    + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
-      * destruct (c_ready c) eqn:R; [injection E as <- <-; split; [exact Fe|exact W]|].
-        unfold greeted in E. cbv zeta in E. destruct (c_server c) eqn:V.
-        -- pose proof (catch_ends seen _ _ _ _ out Fe (proj1 (l_early _ _ _ L)) E) as X. cbn [c_server] in X.
-           set (c1 := Conn3 true _ _ _ _ _ _ _ _ _ _) in E.
-           assert (G1 : Good arr out0 (c_early c) c1).
-           { destruct L as [G _ _ _ _ _ _]. destruct G as [g1 g2 g3 g4 g5 g6]. rewrite V in *. constructor; assumption. }
-           destruct (catch_good _ _ _ _ _ _ (proj1 (l_early _ _ _ L)) G1 E) as (_ & Y & _). unfold c1 in Y.
-           unfold fixed in Y. cbn [c_early] in Y. destruct Y as (_ & _ & _ & _ & _ & _ & Y & _). rewrite Y. split; [constructor|]. apply X. exact H.
-        -- destruct (c_early c); [|discriminate]. destruct (prepare _ _ _) as [[|o l]|]; try discriminate. injection E as <- <-.
-           split; [constructor|]. destruct (l_wait _ _ _ L R) as (Z & _). split; cbn [c_rows c_own]; [rewrite Z; intros r []|].
-           intros _ q I. right. now apply sends_put.
-      * destruct (_ && _); [|discriminate]. injection E as <- <-. split; [exact Fe|]. apply Q; reflexivity.
-    + destruct (client_bidi (r3_sid d)) eqn:C; [|discriminate]. destruct (c_ready c) eqn:R.
-      * pose proof (proj2 (l_early _ _ _ L) R) as Ea. destruct L as [G _ _ _ _ _ _]. rewrite Ea in G.
-        destruct (request_good _ _ _ _ _ _ _ C (good_arrives _ _ _ _ _ G C) E) as (_ & X). destruct X as (_ & _ & _ & _ & _ & _ & X & _).
-        rewrite X, Ea. split; [constructor|]. eapply request_ends; [exact E|auto|exact H].
-      * injection E as <- <-. split; [apply Forall_app; split; [exact Fe|constructor; [auto|constructor]]|]. apply Q; reflexivity.
-Qed.
-Theorem run3_ends server name jobs t c : runs3 (conn3_open server name jobs) t c ->
-  (forall r, In r (c_rows c) -> ended (r_id r) t /\ closed (r_id r) t).
-Proof.
-  intros R. assert (H : ends server (fun d => exists a, In (H3Came d,a) t) (fun id => closed id t) c /\ (c_dead c = false -> Forall (fun d => exists a, In (H3Came d,a) t) (c_early c))).
-  { induction R as [|t c e R [IH1 IH2]].
-    - split; [split; [intros r []|intros _ o []]|constructor].
-    - destruct (run3_state _ _ _ _ _ R) as (_ & V & _ & _ & L).
-      assert (M : forall a, ends server (fun d => exists b, In (H3Came d,b) (t ++ [(e,a)])) (fun id => closed id (t ++ [(e,a)])) c).
-      { intros a. eapply ends_more; [| |exact IH1]; cbn beta.
-        - intros d (b & I). exists b. apply in_or_app. auto.
-        - intros i (x & y & z & I & J). exists x,y,z. split; [apply in_or_app; auto|exact J]. }
-      unfold conn3_did. destruct (c_dead c) eqn:D; cbn [fst snd]; [split; [apply M|intros; congruence]|].
-      destruct (conn3_step c e) as [[c' a]|] eqn:E; cbn [fst snd]; [|split; [exact (M _)|discriminate]].
-      rewrite <- V in M |- *.
-      destruct (step_ends _ _ _ _ _ _ (fun d => exists b, In (H3Came d,b) (t ++ [(e,a)])) (fun id => closed id (t ++ [(e,a)])) (L eq_refl) D E) as [A B].
-      + intros d ->. exists a. apply in_or_app. right. now left.
-      + eapply Forall_impl; [|exact (IH2 eq_refl)]. intros d (b & I). exists b. apply in_or_app. auto.
-      + apply M.
-      + split; [|auto]. eapply ends_more; [| |exact B]; [auto|]. cbn beta. intros i [X|(b & X)]; [exact X|].
-        exists e,a,b. split; [apply in_or_app; right; now left|exact X]. }
-  destruct H as [[H _] _]. intros r I. destruct (H _ I) as [(d & (a & X) & Y & Z) C]. split; [exists d,a; auto|exact C].
+  - pose proof (open_good server name jobs) as G. split; [exact (good_kept _ _ _ G)|]. do 3 (split; [reflexivity|]). intros _. exact G.
+  - assert (M : forall a, forall id, exists z, arrived id (t ++ [(e,a)]) = arrived id t ++ z) by (intros a id; exists (came_in id e); apply arrived_snoc).
+    unfold conn3_did. destruct (c_dead c) eqn:D.
+    + cbn [fst snd]. split; [|do 3 (split; [assumption|]); congruence]. eapply kept_more; [apply M| | |exact K]; [|repeat split]. intros id. rewrite sent_snoc. apply app_nil_r.
+    + destruct (conn3_step c e) as [c' a|w] eqn:E; cbn [fst snd].
+      * destruct (step_good _ _ _ _ _ _ (L eq_refl) E) as (G & (X1 & X2 & X3 & X4) & _).
+        assert (G' : Good (fun id => arrived id (t ++ [(e,a)])) (fun id => sent id (t ++ [(e,a)])) c').
+        { eapply good_ext; [| |exact G]; intros id; cbn beta; now rewrite ?arrived_snoc, ?sent_snoc. }
+        split; [exact (good_kept _ _ _ G')|]. split; [congruence|]. split; [congruence|]. split; [congruence|]. intros _. exact G'.
+      * split; [|do 3 (split; [assumption|]); discriminate]. eapply kept_more; [apply M| | |exact K]; [|repeat split]. intros id. rewrite sent_snoc, sent_closing. apply app_nil_r.
 Qed.

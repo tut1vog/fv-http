@@ -224,3 +224,107 @@ Proof.
     split; [econstructor; eauto|]. split; [constructor; [exact S|exact B0]|]. cbn [entry_items map]. now constructor.
   - intros [= <- <- <-]. split; [econstructor; eauto|]. split; [exact B0|now constructor].
 Qed.
+
+(** ** What is refused is malformed *)
+Lemma control_full p f : control_line unextended p f -> control_ok p f = true.
+Proof.
+  unfold control_ok, control_line, steady. intros (P & L & T & [A|[_ []]]). rewrite P, (proj2 (bytes_eqb_eq _ _) L). cbn [andb].
+  destruct p; [now apply among|now apply bytes_eqb_eq|now destruct T].
+Qed.
+Lemma ordinary_full p f : ordinary_line nohop p f -> ordinary_ok p f = true.
+Proof.
+  destruct f as [n v]. unfold ordinary_ok, ordinary_line, steady. cbn [fst snd]. intros (P & L & N & V & H & _ & T).
+  rewrite P, (proj2 (bytes_eqb_eq _ _) L), (proj2 (matchb_spec _ _) N), (proj2 (matchb_spec _ _) V). cbn [negb andb].
+  destruct (existsb _ fixed_hop) eqn:E; [destruct H; now apply among|]. cbn [negb andb].
+  destruct (bytes_eqb n te_name) eqn:E1; [|reflexivity]. apply bytes_eqb_eq in E1. destruct (T E1) as [-> F]. cbn [negb orb andb].
+  apply forallb_forall. intros x I. rewrite Forall_forall in F. now apply bytes_eqb_eq, F.
+Qed.
+Lemma layout_full p fs : layout unextended nohop p fs -> layout_ok p fs = true.
+Proof.
+  intros (cs & rs & -> & C & R). induction C as [|f cs F _ IH]; cbn [app layout_ok]; [|now rewrite (control_full _ _ F)].
+  destruct rs as [|r rs]; [reflexivity|]. cbn [layout_ok]. pose proof (Forall_inv R) as (P & _).
+  assert (E : control_ok p r = false) by (unfold control_ok; now rewrite P). rewrite E.
+  apply forallb_forall. intros x I. rewrite Forall_forall in R. now apply ordinary_full, R.
+Qed.
+Lemma tail_full tr : trailers unextended nohop tr -> tail_ok tr = true.
+Proof. destruct tr; [apply layout_full|reflexivity]. Qed.
+Lemma size_full fs pieces : length_ok fs pieces -> size_ok fs pieces = true.
+Proof.
+  unfold size_ok, length_ok, declared. intros [->|[N F]]; [reflexivity|]. destruct (field_values _ _) as [|v0 vs]; [reflexivity|].
+  destruct (cl_elems (v0 :: vs)) as [|v l]; [now destruct N|]. apply forallb_forall. intros x I. rewrite Forall_forall in F.
+  destruct (F _ I) as [A B0]. now rewrite (proj2 (matchb_spec _ _) A), B0, Nat.eqb_refl.
+Qed.
+Lemma at_most_full vs a : optional_value vs a -> at_most vs = Some a.
+Proof. intros ->. now destruct a. Qed.
+Lemma syntax_full a : syntax a -> syntax_ok a = true.
+Proof. destruct a; [intros H; now apply matchb_spec, H|reflexivity]. Qed.
+(** A scheme other than http and https, with a meaning that this program
+    does not know. *)
+Definition strange fs := match field_values scheme_name fs with [s] => negb (bytes_eqb (lower s) s_http || bytes_eqb (lower s) s_https) | _ => false end.
+Lemma asks_full (other : nonweb) m fs : request_control other fs m -> m <> s_CONNECT -> strange fs = false -> asks m fs = true.
+Proof.
+  intros [M [[C _]|(s & p & a & h & S & P & A & H & N & Mm & Ss & T)]] C' W; [contradiction|]. unfold strange in W. rewrite S in W. apply negb_false_iff in W.
+  destruct T as [(_ & T1 & T2 & T3 & T4 & T5 & T6 & T7)|[T _]].
+  2: { exfalso. apply T. apply orb_true_iff in W as [W|W]; apply bytes_eqb_eq in W; [now left|now right]. }
+  unfold asks. rewrite M, S, P, (at_most_full _ _ A), (at_most_full _ _ H), W, (proj2 (bytes_eqb_eq _ _) eq_refl), (proj2 (matchb_spec _ _) Mm), (proj2 (matchb_spec _ _) Ss), (proj2 (path_exact _ _) T1), (syntax_full _ T2), (syntax_full _ T3).
+  destruct (bytes_eqb m s_CONNECT) eqn:E; [apply bytes_eqb_eq in E; contradiction|]. cbn [negb andb].
+  destruct a as [[|x a]|], h as [[|y h]|]; try (now destruct T5); try (now destruct T6); try reflexivity; [|destruct T4 as [T4|T4]; now destruct T4]. cbn [present blank_free orb andb].
+  apply bytes_eqb_eq. exact T7.
+Qed.
+Theorem request_full other m es : accepted unextended nohop other Request es -> m <> s_CONNECT ->
+  (forall h bs, settled (scan Request es) = Some ([],h,bs,None) \/ (exists t, settled (scan Request es) = Some ([],h,bs,Some t)) -> field_values method_name h = [m] /\ strange h = false) ->
+  request_ok m es = true.
+Proof.
+  intros (i & h & bs & D) N S.
+  assert (E : exists tr, settled (scan Request es) = Some (i,h,bs,tr) /\ whole unextended nohop other Request i h bs tr).
+  { destruct D as [[-> D]|(tr & -> & D)]; [exists None|exists (Some tr)]; auto. }
+  destruct E as (tr & E & -> & m' & [L C] & T & _ & Z). unfold request_ok. rewrite E.
+  destruct (S h bs) as [M St]; [rewrite E; destruct tr; eauto|]. assert (m' = m) by (destruct C as [C _]; congruence). subst m'.
+  rewrite (layout_full _ _ L), (asks_full _ _ _ C N St), (tail_full _ T). cbn [andb]. apply size_full. now apply (ordinary_size _ _ _ N).
+Qed.
+Theorem reply_full other m es h bs tr : accepted unextended nohop other (Reply m) es -> m <> s_CONNECT ->
+  settled (scan (Reply m) es) = Some ([],h,bs,tr) -> reply_ok m es = true.
+Proof.
+  intros (i & h' & bs' & D) N S.
+  assert (E : whole unextended nohop other (Reply m) [] h bs tr).
+  { destruct D as [[E D]|(t & E & D)]; rewrite E in S; injection S as -> -> -> <-; exact D. }
+  destruct E as (_ & st & [L (v & V1 & V2 & V3 & V4 & _)] & G & T & Ve & Z). unfold reply_ok. rewrite S, (layout_full _ _ L), (tail_full _ T).
+  assert (R : replies h = Some st).
+  { unfold replies. rewrite V1, (proj2 (matchb_spec _ _) V2), V3, (proj2 (Nat.leb_le _ _) G), (proj2 (Nat.ltb_lt _ _) (proj2 V4)). reflexivity. }
+  rewrite R. destruct (bytes_eqb m s_CONNECT) eqn:C; [apply bytes_eqb_eq in C; contradiction|]. cbn [negb andb].
+  assert (Z' : (no_content m st /\ data_octets bs = 0) \/ (~ no_content m st /\ length_ok h bs)) by (destruct Z as [[[Z _] _]|[_ Z]]; [contradiction|exact Z]).
+  apply andb_true_iff. split.
+  - destruct ((st =? 204) || (st =? 304)) eqn:Q; [|reflexivity]. rewrite Ve; [reflexivity|]. apply orb_true_iff in Q as [Q|Q]; apply Nat.eqb_eq in Q; auto.
+  - unfold no_content in Z'. destruct (bytes_eqb m s_HEAD || (st =? 204) || (st =? 304)) eqn:Q.
+    + destruct Z' as [[_ Z']|[Z' _]]; [now apply Nat.eqb_eq|]. destruct Z'. rewrite !orb_true_iff, bytes_eqb_eq, !Nat.eqb_eq in Q. tauto.
+    + rewrite !orb_false_iff, !Nat.eqb_neq in Q. destruct Q as [[Q1 Q2] Q3]. apply size_full. destruct Z' as [[Z' _]|[_ Z']]; [|exact Z'].
+      destruct Z' as [->|Z']; [|lia]. now rewrite (proj2 (bytes_eqb_eq _ _) eq_refl) in Q1.
+Qed.
+(** The first section. *)
+Fixpoint opening (es : list event) := match es with Headers h :: _ => h | _ :: l => opening l | _ => [] end.
+Lemma consume_head d : forall es i h bs s, consume d (Content i h bs) es = Some s -> exists bs' , (s = Content i h bs' \/ exists t, s = Ended i h bs' t).
+Proof.
+  assert (E : forall es i h bs t s, consume d (Ended i h bs t) es = Some s -> s = Ended i h bs t).
+  { induction es as [|e es IH]; intros i h bs t s; cbn [consume]; [now intros [= <-]|]. destruct (step d (Ended i h bs t) e) as [s'|] eqn:S; [|discriminate].
+    assert (s' = Ended i h bs t) as ->; [|apply IH]. destruct e; cbn in S; try discriminate; try (now injection S as <-); [destruct d; try discriminate; now injection S as <-|destruct permitted_http; [now injection S as <-|discriminate]]. }
+  induction es as [|e es IH]; intros i h bs s; cbn [consume]; [intros [= <-]; eauto|]. destruct (step d (Content i h bs) e) as [s'|] eqn:S; [|discriminate].
+  destruct e; cbn [step] in S; try discriminate.
+  - destruct (switches _ _); [discriminate|]. injection S as <-. intros H. apply E in H. eauto.
+  - injection S as <-. apply IH.
+  - destruct d; try discriminate. destruct (switched _ _); [discriminate|]. injection S as <-. apply IH.
+  - injection S as <-. apply IH.
+  - destruct (if switched d (Content i h bs) then permitted_tunnel else permitted_http); [|discriminate]. injection S as <-. apply IH.
+Qed.
+Lemma opening_ok d es i h bs tr : settled (scan d es) = Some (i,h,bs,tr) -> i = [] -> opening es = h.
+Proof.
+  intros S ->. unfold scan in S.
+  assert (W : forall es l s, consume d (Await (l : list (list field))) es = Some s -> settled (Some s) = Some ([],h,bs,tr) -> l = [] /\ opening es = h).
+  { clear. induction es as [|e es IH]; intros l s C S; cbn [consume] in C; [injection C as <-; discriminate|]. destruct e; cbn [step switched] in C; try discriminate.
+    - destruct (next_is_interim _ _).
+      + destruct (IH _ _ C S) as [X _]. now destruct l.
+      + destruct (consume_head _ _ _ _ _ _ C) as (bs' & [->|(t & ->)]); injection S as -> -> _ _; auto.
+    - destruct d; try discriminate. exact (IH _ _ C S).
+    - exact (IH _ _ C S).
+    - destruct permitted_http; [|discriminate]. exact (IH _ _ C S). }
+  destruct (consume _ _ _) as [s|] eqn:C; [|discriminate]. exact (proj2 (W _ _ _ C S)).
+Qed.

@@ -121,23 +121,21 @@ Proof.
 Qed.
 
 (** ** The audit of a connection *)
-Definition server_streams : registry := [(2,Control)].
-Definition client_streams : registry := [(3,Control)].
 Lemma one_stream who id : streams who [(id,Control)].
 Proof. constructor; [constructor|intros []|]. constructor. intros _ []. Qed.
-Theorem rows_audited serve rows : Forall (good_row serve) rows -> NoDup (map r_id rows) ->
+Theorem rows_audited serve rows r1 r2 : streams AtServer r1 -> streams AtClient r2 -> Forall (good_row serve) rows -> NoDup (map r_id rows) ->
   exists (server : endpoint AtServer) (client : endpoint AtClient),
-    registered server = server_streams /\ registered client = client_streams /\
+    registered server = r1 /\ registered client = r2 /\
     journal server = journal_of asked_parts rows /\ journal client = journal_of answered_parts rows /\
     completed_set server client unextended nohop noweb nopush (transactions rows).
 Proof.
-  intros F N.
+  intros S1 S2 F N.
   assert (H1 : forall r, good_row serve r -> Forall (good_part (r_id r)) (asked_parts r)) by (intros r G; now apply row_facts in G).
   assert (H2 : forall r, good_row serve r -> Forall (good_part (r_id r)) (answered_parts r)) by (intros r G; now apply row_facts in G).
-  exists (Endpoint AtServer lim server_streams default_value (journal_of asked_parts rows) still
-    (conj (one_stream _ _) (whole_trace _ _ _ _ _ H1 F))).
-  exists (Endpoint AtClient lim client_streams default_value (journal_of answered_parts rows) still
-    (conj (one_stream _ _) (whole_trace _ _ _ _ _ H2 F))).
+  exists (Endpoint AtServer lim r1 default_value (journal_of asked_parts rows) still
+    (conj S1 (whole_trace _ _ _ _ _ H1 F))).
+  exists (Endpoint AtClient lim r2 default_value (journal_of answered_parts rows) still
+    (conj S2 (whole_trace _ _ _ _ _ H2 F))).
   do 4 (split; [reflexivity|]). split.
   - unfold transactions. rewrite map_map. exact N.
   - unfold transactions. apply Forall_forall. intros t I. apply in_map_iff in I as (r & <- & I).
