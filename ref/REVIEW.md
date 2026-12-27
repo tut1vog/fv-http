@@ -37,3 +37,17 @@
 | S5 | 双端构造与解析、字段和定界、分块与 trailer、复用和归属、1xx 和提前响应、错误关闭、切换与前缀交付。各项的证明入口见 README，真实字节场景见 `test.py`。 |
 | S6 | 上表五组回环实验，外部参与者不在构建依赖中。 |
 | S7 | 两份独立审查记录、HFEndpointRead、RefEndpoint 和反例回归。 |
+
+## REF-VI 至 REF-IX 集成复验
+
+2026-12-27，分支 `ref/http11`。统一可执行文件的本机 SHA-256 为 `8d27cac5a051a384081e99b4efc909ebd714adf0614cd96af6a84830019062eb`。该摘要标识本机这次构建，未要求其他工具链逐位相同。Rocq 内核复查 35 个 REF 模块和依赖。43 条关键定理的 `Print Assumptions` 均无额外公理。复查清单见 [Assumptions.v](Assumptions.v)。
+
+| 测试 | 本次结果 |
+| --- | --- |
+| Python http.client、curl → REF Proxy → REF Server | 通过。定长、分块、二进制、Via、复用、绝对形式目标 |
+| REF Client → REF Proxy → REF Server 和本地原始字节对端 | 通过。流水线、1.0 关闭、417、循环拒绝、错误上游、逐跳字段移除、103 与最终响应 |
+| REF HTTP/2 双端、Node.js HTTP/2 双向交叉 | 通过。并发 GET、HEAD、POST、不同流正文、明文服务拒绝 https 目标。后一测试会打印一次预期的超域拒绝 |
+| REF HTTP/3 双端 | 通过。真实 QUIC/TLS、IP 证书、三条并发流、4097 字节正文、错误 authority 拒绝。未用独立 HTTP/3 软件交叉验证 |
+| 单消息转换 | 通过。六个有向版本组合下的请求和响应、正文回读、截断拒绝、空主机名拒绝 |
+
+各阶段范围、依赖及命令见 [MULTIPROTOCOL.md](MULTIPROTOCOL.md)。[独立对照审查](AUDIT-MUX.md) 的静态复核和上述动态检查分开执行。复核后还增加了 `scoped_progress`、证书 IP SAN 校验以及 `proxy_series`。

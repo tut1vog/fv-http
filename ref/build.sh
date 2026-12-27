@@ -10,7 +10,7 @@ case "$(rocq --version)" in
     mkdir -p "$dir/theories" "$dir/ref"
     cp dune-project "$dir/"
     cp theories/dune "$dir/theories/"
-    cp ref/dune ref/main.ml ref/ExtractRef.v "$dir/ref/"
+    cp ref/dune ref/main.ml ref/ref_nat.ml ref/ExtractRef.v "$dir/ref/"
     python3 - "$dir" <<'PY'
 from pathlib import Path
 import re
@@ -34,10 +34,10 @@ set_targets() {
         modules="$modules FvHttp.${name%.v}"
         set -- "$@" "theories/${name%.v}.vo"
     done
-    dune build --root . ref/main.exe "$@"
+    dune build --root . ref/main.bc.exe "$@"
 }
 set_targets
-install -m 755 _build/default/ref/main.exe "$root/_build/ref-http"
+install -m 755 _build/default/ref/main.bc.exe "$root/_build/ref-http"
 if [ "${1:-}" = "--check" ]; then
     cd _build/default
     rocq check -silent -Q theories FvHttp $modules

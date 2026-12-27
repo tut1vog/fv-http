@@ -1,8 +1,20 @@
-# REF · HTTP/1.1
+# REF · 可执行 HTTP 参考实现
 
-基线为 fv-http `d8b56b34231dd11f2c46dbd34014ab3bf1fa47c4`。分支 `ref/http11`。本目录提供明文 TCP 上可运行的参考客户端和服务端、Rocq 证明及回环互操作实验。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
+基线为 fv-http `d8b56b34231dd11f2c46dbd34014ab3bf1fa47c4`。分支 `ref/http11`。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
 
-## 复现
+## 完整复验
+
+准备下述 Rocq 工具链、Python 3、curl 和 Node.js。在仓库根目录执行以下命令。QUIC 传输包只需安装一次。网络测试仅使用本机临时端口。
+
+```sh
+python3 -m venv _build/ref-quic
+_build/ref-quic/bin/pip install --only-binary=:all: -r ref/quic-requirements.txt
+./ref/check.sh
+```
+
+脚本构建同一个可执行文件，复查全部 REF 模块及依赖、关键定理公理依赖以及四种网络角色和转换矩阵。已有环境可设置 `QUIC_PYTHON` 为装有相应传输依赖的解释器路径。若只需 HTTP/1.1 核心与互操作，可执行下一节的三条命令。
+
+## REF-M1 复现
 
 在仓库根目录，使用包含 Rocq、Stdlib、Dune、OCaml、findlib 和 Zarith 的环境。本轮实测 Rocq 9.1.1、Dune 3.23.1、OCaml 4.14.2、Zarith 1.14。Rocq 9.1 下脚本在 `_build/ref91` 创建源码副本，依照仓库 `scripts/check-cross-build.py` 的转换将 Abbreviation 拼写改为 Notation。源树保持不变。其他版本直接调用 Dune，本轮未实测 9.2。
 
@@ -30,15 +42,15 @@ _build/ref-http client 127.0.0.1 8080 CONNECT a:80
 _build/ref-http client 127.0.0.1 8080 GET / --upgrade
 ```
 
-## 支持域及选择
+## REF-M1 支持域及选择
 
 - 使用 HF 的双端读取算法及其既定参数 `lenient_req`、`rlenient`、`RoleUA`，发送采用 strict 和 rstrict。HF 依赖的基础语法、可计算函数及其定理随之复用。未依赖任何软件专用 Profile、SD-II、HS 结论，未查原始 RFC 或现有实现源码，未从黑盒结果补写协议规则。复用 HF 自带函数意味着本实验不能证明另一个团队只看关系定义也能重写相同算法。
 - 服务端只监听 IPv4 回环，单线程。对本机明文站点使用 HF 路由和条件求值。GET 返回固定表示 `REF`，HEAD 无正文，POST 回显非空字节串，空串返回 `REF`。常规资源允许 GET、HEAD、POST。默认定长，`/chunk` 在 HTTP/1.1 下分块，附带可丢弃的 `x-ref:done`，不把 trailer 合入首部。只处理未编码内容及 identity。没有验证器，忽略可选范围请求。Date 取自 UTC 时钟。
 - 对仍需追加读取的 POST，`/early` 不接受进一步上传，发 413 和说明后关闭。已完整收到就正常处理。这是应用拒收策略，不表示存在固定容量上限。其他通过预览的请求有相应 Expect 时可收到一次 100。100 后分块错误会发最终错误并关闭。客户端 `--expect` 先发送头部，收到 100 或等待一秒仍无可读字节时继续。提前最终响应结束等待。
 - 客户端直连 IPv4 HTTP 源站，拒绝绝对形式目标。默认只在待答方法幂等时流水线，`--sequential` 逐个等待。Expect、CONNECT、Upgrade 限一次。使用 `--chunk` 表示调用者已知对端支持该功能，显式选择测试分块和 trailer。CLI 已缓存正文，长度已知时该选项满足 `ReqFraming Must`，不满足 `Should`。普通发送遵循 `Should`。
-- CONNECT 仅接通内置 `a:80` 回显服务，不向外建立连接。仅放行未声明正文或单一规范零长度的 CONNECT。协议 `ref` 在 101 后先发起始请求对应的表示，再回显交接余串和后续字节。客户端在 HTTP 阶段结束时报告 switched 并交还控制权，CLI 随后关闭。没有 TLS、代理、HTTP/2、HTTP/3 或协议转换。
+- CONNECT 仅接通内置 `a:80` 回显服务，不向外建立连接。仅放行未声明正文或单一规范零长度的 CONNECT。协议 `ref` 在 101 后先发起始请求对应的表示，再回显交接余串和后续字节。客户端在 HTTP 阶段结束时报告 switched 并交还控制权，CLI 随后关闭。M1 仅覆盖上述 HTTP/1.1 双端。其余入口的支持域单独列出。
 
-## 证明入口
+## REF-M1 证明入口
 
 | 文件 | 可核验的结论 |
 | --- | --- |
@@ -53,13 +65,13 @@ _build/ref-http client 127.0.0.1 8080 GET / --upgrade
 | [RefChunk](../theories/RefChunk.v) | `chunk_round` 对任意非空正文、时间戳与请求尾流，证明实际分块构造、服务端复用、客户端读出 200、逐字节正文和准确的 trailer。未在该定理中断言客户端复用。 |
 | [RefProgress](../theories/RefProgress.v)、[RefSpecial](../theories/RefSpecial.v) | `paced_pipeline` 对任意长度合规流水线、任意写入切分和双向输入切分给出有序归属与复用。另证 100 后上传、提前最终答复、截断、错误、CONNECT 与 101 的进展和余串。 |
 
-## 结论边界
+## REF-M1 结论边界
 
 支持域按功能给出。普通交换取 `domain`，使用 HF 的 ser_ok、合法明文目标与固定 Host、Content-Length，排除 HEAD、CONNECT、/chunk。流水线使用 `ordinary` 和 `batch_allowed`，非末项幂等。特殊路径采用 `safe_expect_transfer`、`safe_early_transfer`、`safe_switch` 等各自的构造族。D 的见证包含任意二进制正文。任意分段流水线及特殊路径的进展定理使用无时间戳渲染，带时间戳的任意执行受可靠性定理约束，完整带时间戳往返另有 `post_round`。不声称任意扩展、任意选项组合都有全程进展证明。
 
 HFExec 在这里指 HF 的消息字节、客户端和服务端连接执行及双端执行关系，附加端点接收约束。没有将所有 HF 上层应用、缓存、选择和时序关系合并为每条执行的 `HFDuplex.Compliant` 或完整 EPath 定理。独立审查核对了本项目用到的规则，不能据此推出整个 HF 与 RFC 等价。
 
-## 信任边界
+## REF-M1 信任边界
 
 Rocq 内核、标准库、提取器、[ExtractRef.v](ExtractRef.v) 的自然数到 Zarith 及 byte 到 char 映射、OCaml 编译器和运行时、[main.ml](main.ml)、DNS、计时器、操作系统与 TCP 属于可信边界。OCaml 负责参数和应用选项、轮询、读写计数、字节转换、超时、异常到事件映射、流式前缀去重与输出。未证明这些代码到事件序列的精化。网络调用和 stdout 可能失败，成功进展需要足够内存、栈、可用连接及及时的完整输入和写入。
 
@@ -67,7 +79,7 @@ Rocq 内核、标准库、提取器、[ExtractRef.v](ExtractRef.v) 的自然数�
 
 ## 复查关键定理的公理依赖
 
-在完成构建后，于仓库根目录执行以下命令。20 个入口应逐项显示 `Closed under the global context`。这项检查针对定理的公理依赖，可信边界仍如上所列。
+在完成构建后，于仓库根目录执行以下命令。43 个入口应逐项显示 `Closed under the global context`。这项检查针对定理的公理依赖，可信边界仍如上所列。
 
 ```sh
 root="$PWD"

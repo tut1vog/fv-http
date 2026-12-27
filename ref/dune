@@ -5,11 +5,12 @@
 
 (library
  (name ref_http)
- (modules ref_http)
+ (modules ref_http ref_nat)
  (libraries zarith)
  (flags (:standard -w -a)))
 
 (executable
  (name main)
  (modules main)
+ (modes byte_complete)
  (libraries ref_http unix zarith))

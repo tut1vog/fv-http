@@ -19,3 +19,27 @@ Print Assumptions retrieval_reply.
 Print Assumptions post_reply.
 Print Assumptions refused_reply.
 Print Assumptions server_execution.
+From FvHttp Require Import RefProxy RefH2Proof RefH2Progress RefH2Date RefH2Send RefH3 RefMuxPolicy RefBridgeWire RefBridgeProgress.
+Print Assumptions proxy_forward.
+Print Assumptions proxy_series.
+Print Assumptions proxy_early_ok.
+Print Assumptions proxy_post.
+Print Assumptions proxy_echo.
+Print Assumptions open_checked.
+Print Assumptions serve_checked.
+Print Assumptions read_checked.
+Print Assumptions batch_progress.
+Print Assumptions service_progress.
+Print Assumptions h2_interleaved.
+Print Assumptions h2_no_clock.
+Print Assumptions ref3_decode_ok.
+Print Assumptions ref3_server_sound.
+Print Assumptions ref3_client_sound.
+Print Assumptions ref3_mux_projection.
+Print Assumptions ref3_progress.
+Print Assumptions scoped_write.
+Print Assumptions scoped_progress.
+Print Assumptions request_conversion.
+Print Assumptions response_conversion.
+Print Assumptions all_pairs.
+Print Assumptions h1_h3_exchange.
