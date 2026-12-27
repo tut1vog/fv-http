@@ -130,6 +130,9 @@
 <!-- entry results-proved 1462 -->
 - IV631–IV660（IV-X-C3）：宣布关闭的响应是它所在连接上的最后一个，nginx（`NgxClose.ngx_last`）与 HAProxy（`HapClose.hap_last`）各有一个定理。两者由同一个程序状态推出：它既决定响应头写什么，也决定连接能否复用，步骤不读取先前的响应。HCC v1 的判定因此不再以 IV-O404 为前提（`HccClose.closed_observed`），结束标志改由控制记录给出（`HccClose.end_ctl`）。新增两条由源码阅读得到的状态前提 IV-O406、IV-O407；每条规则单独去掉都有反例
 
+<!-- entry results-proved 1463 -->
+- IV661–IV690（IV-X-D1）：HCC v1 的主定理不再以请求编号与流的对应（IV-O390）、流与响应通道的身份（IV-O393）、nginx 两套模型的编号对应（IV-O401b）为前提（`HccJoint.joint_observed`）。nginx 的请求解析与响应控制是同一次执行的两个投影（`NgxJoint.control`、`NgxJoint.two_exec`）；HAProxy 的每次指针执行都能补上流与请求的编号（`HapPtr.simulated_log`）。取代三条编号对应的是关于当前对象与当前指针的步骤前提 IV-O408 至 IV-O410，依据是源码阅读。补上 HEAD 与 POST 的双向见证（`HccJointWit.head_both`）
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -268,6 +271,9 @@
 
 <!-- entry roadmap-done 2064 -->
 | 具体实现验证 IV-X-C3（IV631–IV660） | 完成：nginx 与 HAProxy 的连接控制状态；宣布关闭的响应是最后一个；HCC v1 的判定去掉前提 IV-O404；第一个响应保持而第二个关闭、两跳决定不同、只到达一个响应、保留未读请求的见证；六个去掉规则的反例 | [`iv-x-c3.md`](iv-x-c3.md) |
+
+<!-- entry roadmap-done 2065 -->
+| 具体实现验证 IV-X-D1（IV661–IV690） | 完成：nginx 的请求与响应归入同一次执行；HAProxy 的指针模型与编号的补全；HCC v1 的判定去掉前提 IV-O390、IV-O393、IV-O401b；地址重用的反例；HEAD 与 POST 的双向见证 | [`iv-x-d1.md`](iv-x-d1.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -412,7 +418,10 @@
 | 具体实现验证 IV-X-C2 之二 | HCC v1 的 `Safe` 以 P1 至 P9 为条件，其中 HAProxy 的响应路径、nginx 的响应控制与文本是源码阅读得到的函数模型。宣布关闭的响应是连接上的最后一个是前提 IV-O404，它是良构的必要条件（`HccLife.hcc_needs`）；IV-X-C3 已由两个程序的控制状态推出它。两跳共用目标标识的环境参数是部署前提 IV-O405。请求的字段名限于字母、数字和“-”，不含 Connection、Upgrade、TE；`*` 在域外（`HccView.star_out`）。HAProxy 自己生成的响应没有视图，得到 `Gap`。HCC v1 不包含内容完整性，它的限制 R-V-17、R-V-18 原样继承 | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HAProxy 自己生成的响应写出什么 Connection 字段没有文本层的证明，只有控制状态上的次序。HEAD 的双向执行未完成，只有字节层的回归（`HccCloseWit.head_or_not`）。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
+| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HAProxy 自己生成的响应写出什么 Connection 字段没有文本层的证明，只有控制状态上的次序。HEAD 的双向执行由 IV-X-D1 补上（`HccJointWit.head_both`）。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D1 | 取代编号对应的三条步骤前提（IV-O408 流对象、IV-O409 响应通道、IV-O410 nginx 的当前请求对象）由源码阅读得到，没有 C 合同。地址只是名字，没有内存安全的结论；流只在没有指针引用时释放是前提，去掉它有反例（`HapPtr.stale`）。仍是单客户端连接、单后端连接、没有重试、nginx 恰好接受两个请求；没有连接池、子请求与内部重定向。IV-X-C3 的其他前提与限制不变 | [`iv-x-d1.md`](iv-x-d1.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -525,6 +534,9 @@
 
 <!-- entry architecture-relations 7080 -->
 | 连接控制状态 → 关闭宣布与复用 → HCC v1 的良构（IV-X-C3） | 已在函数模型上证明；响应数量不限，合并到两跳后限于两个请求 | `NgxClose.crun_n`、`NgxClose.ngx_last`、`HapClose.hrun_z`、`HapClose.hap_last`、`HccClose.last_up`、`HccClose.last_client`、`HccClose.closed_observed`、`HccCloseWit.closes` | 前提 IV-O406、IV-O407 取代 IV-O404，其余同 IV-X-C2 之二，见 [`iv-x-c3.md`](iv-x-c3.md) |
+
+<!-- entry architecture-relations 7081 -->
+| 对象生命周期与程序指针 → 请求与响应的编号对应 → HCC v1（IV-X-D1） | 已在函数模型上证明；两个单侧模型不限制请求数量，合并到两跳后限于两个请求 | `NgxJoint.control`、`NgxJoint.requests`、`NgxJoint.two_exec`、`NgxJoint.all_lives`、`HapPtr.simulated_log`、`HapPtr.ptr_bound`、`HapPtr.ptr_relayed`、`HccJoint.joint_observed`、`HccJointWit.head_joint` | 前提 IV-O408 至 IV-O410 取代 IV-O390、IV-O393、IV-O401b，其余同 IV-X-C3，见 [`iv-x-d1.md`](iv-x-d1.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -669,6 +681,9 @@
 
 <!-- entry guide-paths 8421 -->
 47. [`iv-x-c3.md`](iv-x-c3.md)：IV-X-C3 报告。先读 IV632 的四种事实与 IV658 的非等价审查，再读 `implementations/lifecycle/NgxClose.v` 的 `crun`、`implementations/lifecycle/HapClose.v` 的 `hrun` 与 `implementations/lifecycle/HccClose.v` 的 `closed_observed`。前置阅读是 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
+
+<!-- entry guide-paths 8422 -->
+48. [`iv-x-d1.md`](iv-x-d1.md)：IV-X-D1 报告。先读 IV662 的共同字段表与 IV671 的指针表，再读 `implementations/lifecycle/NgxJoint.v` 的 `jstep`、`implementations/lifecycle/HapPtr.v` 的 `pstep` 与 `implementations/lifecycle/HccJoint.v` 的 `Joint`。前置阅读是 [`iv-x-c3.md`](iv-x-c3.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1468,3 +1483,24 @@
 | `HccCloseWit.closes`、`HccCloseWit.first_keeps`、`HccCloseWit.hops_differ`、`HccCloseWit.one_arrived`、`HccCloseWit.one_unread` | 关闭决定、到达与未读请求不同的执行，判定都是 `Safe` | 函数模型的运行 |
 | `HccCloseWit.head_or_not` | 同一响应头按 HEAD 与按 POST 读取的边界不同 | 字节层，没有双向执行 |
 | `HccCloseWit.ngx_no_head`、`HccCloseWit.ngx_no_down`、`HccCloseWit.ngx_no_use`、`HccCloseWit.hap_no_head`、`HccCloseWit.hap_no_down`、`HccCloseWit.hap_no_use` | 去掉任一规则，宣布关闭的响应后面可以还有响应 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3617 -->
+
+## 具体实现验证 IV-X-D1：请求与响应执行的实现对应（IV661–IV690）
+
+见 [`iv-x-d1.md`](iv-x-d1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxJoint.control` | 共同执行的响应部分是 `NgxClose.crun` 的执行，第 `i` 个对象回答第 `i` 个生命周期保存的值 | IV-O410 |
+| `NgxJoint.requests`、`NgxJoint.two_exec` | 每个生命周期是一次被接受的请求执行；两个生命周期给出 `NgxTwo` 的全部条件 | IV-O410 |
+| `NgxJoint.any_place` | 对象的地址任意改变，包括全部相同，执行与生命周期不变 | 无 |
+| `NgxJoint.all_lives` | `NgxTwo` 的执行配上任意合法响应，都是一次共同执行 | 第二个请求经过处理器入口 |
+| `HapPtr.simulated_log`、`HapPtr.simulated` | 指针执行都能补上编号，成为 `HapClose.hrun` 的执行 | IV-O408、IV-O409 |
+| `HapPtr.ptr_bound`、`HapPtr.ptr_relayed` | 后端消息依次是客户端请求的转发决定；回传沿转发记录 | 同上，IV-O394、IV-O395 |
+| `HapPtr.apart` | 等待附着的流不是后端连接指向的流 | 释放规则 `f_free` |
+| `HapPtr.stale` | 没有释放规则时，地址重用使后端连接指向第二个请求的流 | 函数模型的运行 |
+| `HccJoint.joined` | 由 `HccJoint.Joint` 得到 IV-X-C3 主定理的全部实现条件 | `HccJoint.Joint` |
+| `HccJoint.joint_observed`、`HccJoint.joint_safe` | HCC v1 的良构、一致与判定，不以 IV-O390、IV-O393、IV-O401b 为前提；观察存在 | P1、P3、P4、P6、P7、P9 至 P11，IV-O394、IV-O395、IV-O401a、IV-O401c、IV-O408 至 IV-O410 |
+| `HccJointWit.ngx_head`、`HccJointWit.hap_head`、`HccJointWit.head_joint`、`HccJointWit.head_both` | HEAD 与 POST 的双向执行，判定是 `Safe` | 函数模型的运行 |
+| `HccJointWit.head_forgotten` | 把 HEAD 的响应当作 POST 的响应读取，会多取两个字节 | 字节层 |
