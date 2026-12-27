@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1339 -->
+### HS501–HS505：执行域上的第一批正式判定——三条 NO
+
+见 [`hs-v-c-domains-v1.md`](hs-v-c-domains-v1.md)。`theories/HSDomains.v` 把 HS500 与 HS479 的两条见证放进 HS452 的三层域里：`opts_rfc` 把 `OPTIONS *` 那条运行重建为带 `HFLimits.RefusalStep` 的路径（服务器只写入 `Idled` 记录，而 `RefusalEntry` 对它恒真），于是它在 `ExecRfc` 内，因而也在 `ExecBase` 内；`cross_base` 给出 HS274 的运行在 `ExecBase` 内，`cross_not_should` 指出它的客户端不遵守 SHOULD。判定因此是：`forall e in ExecBase, Safe` **NO**（`exec_base_safe_no`，被 `Gap` 打掉；`exec_base_no_safe_universal` 把它加强为全称否定——任何写方视图取自客户端自己请求的观察都不可能 `Safe`，与区间怎么提取无关）、`forall e in ExecRfc, Safe` **NO**（`exec_rfc_safe_no`，满足 RFC 义务并不恢复判定）；`forall e in ExecBase, ~ Viol` 有定理在手（`exec_base_noviol_no`，HS274 的运行被判 `Viol`），但那条投影的 `ic` 区间仍手工填写（F219），所以域级登记仍记 OPEN。`ExecRfc` 能否排除 `Viol`、SHOULD 域与策略域上的判定仍 OPEN，两域的 `exists e, Gap` 则都是 YES。F221 的精确分类也在这里：`oq_target_unsupported` 说明这是**候选把该请求目标形式排除在外**（`TUnsupported`），不是运行证据不足（`oq_not_noauth`），正常见证的请求则是 `gq_target_ident`。两种否定要分开读：前两条是候选覆盖范围的事实（星号形式的目标做不出身份），第三条是两个组件对同一段字节给出互相矛盾的通信历史。
+
 <!-- entry results-main 1338 -->
 ### HS500：HF 自己的一条运行被判「间隙」，HS480 由 OPEN 转 YES
 
@@ -990,6 +995,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1489 -->
+- HS501–HS505（HS-V-C，执行域判定）：`OPTIONS *` 的 408 运行在 `ExecRfc` 内（`opts_rfc`、`opts_base`），HS274 的运行在 `ExecBase` 内且客户端不遵守 SHOULD（`cross_base`、`cross_not_should`）；由此 `ExecBase → Safe` 与 `ExecRfc → Safe` 都是 **NO**（`exec_base_safe_no`、`exec_rfc_safe_no`，经 `opts_gap_at` 把间隙结论固定到具名状态），前者并加强为全称否定（`exec_base_no_safe_universal`）；`ExecBase → ~ Viol` 有定理（`exec_base_noviol_no`）但域级登记待 F219。目标类别的精确分类：`oq_target_unsupported`、`oq_not_noauth`、`gq_target_ident`。层间包含关系复述于 `layers_order`、`should_in_policy`。
+
 <!-- entry results-proved 1488 -->
 - HS500（HS-V-C，F218 整改）：HF 可达的 `Gap` 见证交付（`opts_idle_run`、`opts_gap_run`、`opts_gap_not_safe`），HS480 由 OPEN 转 YES。由此 `forall e, JRun(e) -> Safe(pi(e))` 在基础执行域上**不成立**——注意这是因为 `Gap`（视图不完整）而不是因为 `Viol`，所以 `forall e, ~ Viol(pi(e))` 那一条不受影响。
 
@@ -1330,6 +1338,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2140 -->
+- HS-V-C 第五轮（HS501–HS505）：执行域关系与成员资格核对完成，三条全称命题判为 NO；`ExecRfc → ~ Viol`、SHOULD 域与策略域仍 OPEN。下一步是 HS506–HS520（正常请求前缀之后的连接级 408）。
+
 <!-- entry roadmap-done 2139 -->
 - HS-V-C 第四轮（HS500 的 F218 部分）：HF 可达的 `Gap` 运行见证交付，HS480 关闭。F219（三项特殊回归统一用执行证据）仍欠，与 HS506–HS520 的连接级响应投影是同一件事。
 
@@ -1629,6 +1640,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3518 -->
+- **各域固定报告三项**（`forall e, Safe`、`forall e, ~ Viol`、`exists e, Gap`）：`ExecBase` 与 `ExecRfc` 现在是 NO／OPEN（有否定候选）／YES，SHOULD 域与策略域三项全 OPEN。**两种 NO 的性质不同，不能混读**：`ExecBase → Safe` 与 `ExecRfc → Safe` 被 `Gap` 打掉（`OPTIONS *` 的目标做不出身份，视图不完整），这是候选覆盖范围的事实；`ExecBase → ~ Viol` 被 HS274 的 `Viol` 打掉，那是两个组件对同一段字节给出矛盾说法。此外 HS274 的运行是否在 `ExecRfc` 内还没有断言——`ExecRfc` 只约束服务器步骤，但要把它放进去需要把那条运行重建成带 `RefusalStep` 的路径，本轮没有做；SHOULD 域与策略域上的判定同样仍 OPEN，而 HS274 的客户端正是不遵守 SHOULD 的那一类（`cross_not_should`），所以「客户端遵守 SHOULD」只是候选的附加条件，还不是定理。
 
 <!-- entry limitations-scope 3517 -->
 - **F219 仍欠**：HS478、HS479 与 HS500 三条特殊回归的 `ic` 区间都是手工填写的，没有走 `HSProjRead.ic_ev` 或等价的实际事件提取。连接级响应需要一套与正常响应组相同的区间提取，而正常组那套以 `HSAnswer.RespSpan` 为前提，连接级的 408 没有被读出的请求，前提不适用。这与 HS506–HS520「正常请求前缀之后的连接级 408」是同一件事。
@@ -2053,6 +2067,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7173 -->
+- `theories/HSDomains.v` 把 `theories/HSGap.v` 的运行按 `theories/HSClose.v` 的 `JPathG` 重建一遍（同样的步骤项，只是把 `Begins`、`FinFrom` 与步骤性质分开传），因此同一条运行既有 `HSHccFix.ExecBase` 的形态也有 `ExecRfc` 的形态；判定部分只用 `HCCv1.verdicts_disjoint` 与 `theories/HSSafe6.v` 的 `idle_gap_views`、`hs274_hcc1_viol`。
+
 <!-- entry architecture-relations 7172 -->
 - `theories/HSGap.v` 不改 HF 的任何文件：它按 `theories/HFMultiEx.v` 里空闲 408 那条运行的步骤在 HS 这边重建一条同形状的运行（`K_start`／`K_write`／`K_arrive`／`K_final` 与 `W_take`／`W_answer`／`W_write`），只把请求换成 `OPTIONS *`，再接到 `theories/HSSafe6.v` 的 `idle_gap_views` 上。
 
@@ -2226,6 +2243,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8588 -->
+- 想知道「标准本身能不能排除候选所定义的通信历史违反」目前的答案：读 `theories/HSDomains.v` 末尾三条——`exec_base_safe_no`、`exec_rfc_safe_no`、`exec_base_noviol_no`，再读报告里那张表，注意前两条是被间隙打掉的、第三条才是被违反打掉的。
 
 <!-- entry guide-paths 8587 -->
 - 想看「协议允许的一条执行被候选判成间隙」长什么样：读 `theories/HSGap.v` 的 `opts_idle_run` 与 `opts_gap_run`——客户端问 `OPTIONS *`，服务器空闲超时答 408，一切都合规，只是候选无法从星号形式的目标做出身份，于是视图不完整。
@@ -3172,6 +3192,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3846 -->
+### `theories/HSDomains.v`
+
+`layers_order`、`should_in_policy`、`opts_rfc`、`opts_base`、`cross_base`、`cross_not_should`、`opts_gap_at`、`exec_base_safe_no`、`exec_rfc_safe_no`、`exec_base_noviol_no`、`exec_base_no_safe_universal`、`oq_target_unsupported`、`oq_not_noauth`、`gq_target_ident`。
 
 <!-- entry theorems-lines 3845 -->
 ### `theories/HSGap.v`
