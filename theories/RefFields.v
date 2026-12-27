@@ -138,7 +138,7 @@ Proof.
     apply no_trailers, lines_ok_iff. destruct p, cl; vm_compute; reflexivity.
   - destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C.
     + intros [= <- <- <-]. split; [apply empty_ok_framing; auto|].
-      apply no_trailers, lines_ok_iff. reflexivity.
+      apply no_trailers, lines_ok_iff. destruct (says_close (req_fields q)); reflexivity.
     + destruct (can_upgrade q).
       * intros [= <- <- <-]. split; [apply upgrade_framing|].
         apply no_trailers, lines_ok_iff. reflexivity.

@@ -34,9 +34,9 @@ Proof.
 Qed.
 
 Theorem connect_semantics q : req_method q = s_CONNECT -> req_target q = local_address ->
-  MethodSem service_app Should tt q tt (as_resp (empty_ok false)).
+  MethodSem service_app Should tt q tt (as_resp (empty_ok (says_close (req_fields q)))).
 Proof.
-  intros M T.
+  intros M T. generalize (says_close (req_fields q)). intros cl.
   assert (S : Served service_app tt q).
   { change (supported (req_method q) = true /\
       In (req_method q) (if bytes_eqb (req_target q) local_address then [s_CONNECT] else [])).
@@ -45,7 +45,7 @@ Proof.
   unfold Effect,is_m. rewrite M. change (bytes_eqb s_CONNECT _) with false.
   split.
   - apply A_connect; [exact M|exact S|apply same_refl|rewrite T; reflexivity|reflexivity].
-  - split; [apply framed_bare; reflexivity|]. split; [intros H; discriminate|].
+  - split; [apply framed_bare; destruct cl; reflexivity|]. split; [intros H; discriminate|].
     exists Dispatched. split.
     + intros u E. rewrite M in E. discriminate.
     + intros _. destruct S as [I A]. split.
@@ -55,7 +55,7 @@ Qed.
 
 Definition authorized q r :=
   policy q = None /\
-  ((req_method q = s_CONNECT /\ req_target q = local_address /\ r = empty_ok false /\
+  ((req_method q = s_CONNECT /\ req_target q = local_address /\ r = empty_ok (says_close (req_fields q)) /\
     MethodSem service_app Should tt q tt (as_resp r)) \/
    (req_method q <> s_CONNECT /\ r = upgrade /\
     1 <= snd (req_version q) /\ expects_continue q = false /\
@@ -82,7 +82,7 @@ Proof.
       * injection E as <- _. right. split.
         -- intros M. rewrite M in C. discriminate.
         -- unfold can_upgrade in U. rewrite !andb_true_iff in U.
-           destruct U as [[[[V X] A] B] O]. apply Nat.leb_le in V. apply negb_true_iff in X.
+           destruct U as [[[[[_ V] X] A] B] O]. apply Nat.leb_le in V. apply negb_true_iff in X.
            repeat split; auto using member_true.
       * destruct (bytes_eqb (req_method q) s_HEAD), cl; try discriminate; destruct (_ && _); discriminate.
   - split; [|exact W]. split; [destruct G as [[K _]|[_ S]]; [destruct cl; discriminate|exact S]|].
@@ -178,7 +178,7 @@ Proof.
       destruct (supported _), (bytes_eqb (req_method q) s_CONNECT && _); discriminate. }
     unfold owes_100. now rewrite (connect_indicates _ M C), andb_false_r.
   - unfold can_upgrade in A. rewrite !andb_true_iff in A.
-    destruct A as [[[[_ E] _] _] _]. apply negb_true_iff in E.
+    destruct A as [[[[[_ _] E] _] _] _]. apply negb_true_iff in E.
     unfold owes_100. now rewrite E.
 Qed.
 
@@ -187,11 +187,11 @@ Qed.
 Theorem switch_selected f e x q z cl :
   server_says reader e x = SRead q z cl -> policy q = None ->
   (req_method q = s_CONNECT \/ can_upgrade q = true) ->
-  let r := if bytes_eqb (req_method q) s_CONNECT then empty_ok false else upgrade in
+  let r := if bytes_eqb (req_method q) s_CONNECT then empty_ok (says_close (req_fields q)) else upgrade in
   drive_with f e x None = Output (wire f r (rser r)) (Handoff z).
 Proof.
   intros E P U. pose proof (switch_owes_nothing _ P U) as W.
-  unfold drive_with,server,dispatch,reply. rewrite E,P.
+  unfold drive_with,server,dispatch,reply,connected. rewrite E,P.
   destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C; [cbv beta iota zeta; now rewrite W|].
   destruct U as [M|A]; [rewrite M in C; discriminate|rewrite A; cbv beta iota zeta; now rewrite W].
 Qed.
