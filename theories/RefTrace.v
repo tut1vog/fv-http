@@ -461,31 +461,42 @@ Qed.
 Lemma quiet_none b : quiet b [].
 Proof. intros [|? ?] y post; discriminate. Qed.
 
-Theorem run_traced evs e x p : Run evs e x p -> exists xs ws t ps qs, traced evs x p xs ws t ps qs.
+(** Anything that the steps of the loop keep, given what is known of each,
+    holds of the very requests of [traced]. *)
+Section Along.
+Variable J : list event -> ending -> bytes -> option request -> list request -> Prop.
+Hypothesis J_go : J [] EOpen [] None [].
+Hypothesis J_read : forall evs x p y l, J evs EOpen x p l -> drive EOpen x p = Pull -> J (evs ++ [Got y]) EOpen (x ++ y) p l.
+Hypothesis J_end : forall evs x p e l, J evs EOpen x p l -> e <> EOpen -> J (evs ++ [Eof e]) e x p l.
+Hypothesis J_continue : forall evs e x q l, J evs e x None l -> expecting x q -> J (evs ++ [Put (rser interim100)]) e x (Some q) l.
+Hypothesis J_answer : forall f evs e x p q z c r u l, R f -> J evs e x p l -> server_says reader e x = SRead q z c ->
+  connection_close q c = false -> reply q false = (r,u,keep false) -> J (evs ++ [Put (wire f r u)]) e z None (l ++ [q]).
+
+Theorem run_traced_with evs e x p : Run evs e x p -> exists xs ws t ps qs, traced evs x p xs ws t ps qs /\ J evs e x p (map asked xs).
 Proof.
-  induction 1 as [|evs x p y _ (xs & ws & t & ps & qs & T) D|evs x p e _ (xs & ws & t & ps & qs & T) D _|
-      f evs e x p w z h Rf _ (xs & ws & t & ps & qs & T) D].
-  - exists [],[],fresh,[],[]. split; try reflexivity; try constructor.
+  induction 1 as [|evs x p y _ (xs & ws & t & ps & qs & T & Jx) D|evs x p e _ (xs & ws & t & ps & qs & T & Jx) D Ne|
+      f evs e x p w z h Rf _ (xs & ws & t & ps & qs & T & Jx) D].
+  - exists [],[],fresh,[],[]. split; [|exact J_go]. split; try reflexivity; try constructor.
     + apply quiet_none.
     + split; reflexivity.
   - destruct T as [S O (Q & X & P) G F W Pe L]. destruct p as [h|].
-    + exists xs,ws,t,ps,(qs ++ [y]). split; auto.
+    + exists xs,ws,t,ps,(qs ++ [y]). split; [|now apply J_read]. split; auto.
       * split; [exact Q|]. split; [|exact P]. rewrite concat_app. cbn [concat]. rewrite app_nil_r, X. now rewrite !app_assoc.
       * rewrite got_app, G, concat_app, got_one. cbn [concat]. now rewrite app_nil_r, !app_assoc.
       * rewrite put_app, W, put_one. now rewrite app_nil_r.
     + subst qs. cbn [concat] in X. rewrite app_nil_r in X.
-      exists xs,ws,t,(ps ++ [y]),[]. split; auto.
+      exists xs,ws,t,(ps ++ [y]),[]. split; [|now apply J_read]. split; auto.
       * split; [eapply quiet_more; eassumption|]. split; [|reflexivity].
         rewrite concat_app. cbn [concat]. rewrite !app_nil_r, X. now rewrite !app_assoc.
       * rewrite got_app, G, concat_app, got_one. cbn [concat]. now rewrite !app_nil_r, !app_assoc.
       * rewrite put_app, W, put_one. now rewrite app_nil_r.
-  - destruct T as [S O P G F W Pe Lg]. exists xs,ws,t,ps,qs. split; auto.
+  - destruct T as [S O P G F W Pe Lg]. exists xs,ws,t,ps,qs. split; [|now apply J_end]. split; auto.
     + rewrite got_app, G, got_one. now rewrite app_nil_r.
     + rewrite put_app, W, put_one. now rewrite app_nil_r.
   - destruct T as [S O P G F W Pe Lg]. pose proof (push_does _ _ _ _ _ _ D) as A.
     remember (Again z h) as n eqn:N. destruct A as [q -> X| |q z' c r u E Ow cl A| |]; try discriminate.
     + injection N as <- <-. destruct P as (Q & Y & ->). cbn [concat] in Y. rewrite app_nil_r in Y.
-      exists xs,ws,t,ps,[]. split; auto.
+      exists xs,ws,t,ps,[]. split; [|now apply J_continue]. split; auto.
       * split; [exact Q|]. cbn [concat]. rewrite app_nil_r. split; [exact Y|]. now rewrite <- Y.
       * rewrite got_app, G, got_one. now rewrite app_nil_r.
       * rewrite put_app, W, put_one. cbn [told]. now rewrite !app_nil_r.
@@ -494,7 +505,7 @@ Proof.
       change (reply q false = (r,u,keep false)) in A.
       destruct (served _ _ _ _ _ _ _ _ _ f _ _ P E K Ow A) as (a & C & U & M & Re & Mc & Ar).
       set (t' := advance t a Open).
-      exists (xs ++ [a]),(ws ++ [told p ++ wire f r u]),t',[],[]. split.
+      exists (xs ++ [a]),(ws ++ [told p ++ wire f r u]),t',[],[]. split; [|rewrite map_app; cbn [map]; rewrite M; eapply J_answer; eauto; unfold connection_close; now rewrite K]. split.
       * eapply session_end; [exact S|]. apply commit; [exact O|exact C|]. right. split; [reflexivity|].
         split; [rewrite M, Mc; split; [reflexivity|]|].
         -- exact (kept_req _ _ _ (Req_mono _ _ (profile_le_lenient_req reader eq_refl) _ _ _ _ (read_req _ _ _ _ _ E))).
@@ -515,5 +526,10 @@ Proof.
           [exact (sequence_more _ _ _ _ _ _ _ (arrived a) Lg)|].
         rewrite Ar, M. cbn [t' advance buffer]. rewrite Re. apply R1_take with (c:=false); [exact Rq|].
         right. split; [reflexivity|]. split; [reflexivity|exact (kept_req _ _ _ Rq)].
+Qed.
+End Along.
+Theorem run_traced evs e x p : Run evs e x p -> exists xs ws t ps qs, traced evs x p xs ws t ps qs.
+Proof.
+  intros H. destruct (run_traced_with (fun _ _ _ _ _ => True) I ltac:(auto) ltac:(auto) ltac:(auto) ltac:(auto) _ _ _ _ H) as (xs & ws & t & ps & qs & T & _). eauto 6.
 Qed.
 End Loop.
