@@ -408,6 +408,8 @@
 - **HF-R6、HF-R7** 已覆盖保留无主输入的客户端切换，以及两跳盲转发。拒绝日志、切换前发送的新协议数据和完整代理握手的可达性仍需独立检查。
 - **HTTP/2 负窗口判定**：只判断已经发生的发送是否合规，不证明每种调度最终都能发完。SETTINGS 增大初始窗口使流窗口变为正数，也算还清负债，RFC 文字只提到 WINDOW_UPDATE，这是解释决定。见[入口清单第 6 节](hf-role-entry.md#6-http2-负窗口的判定口径)。
 - **HF 角色入口清单**：没有把各入口合成一个统一谓词，也没有定理断言某个角色的全部入口可以同时满足。`HFProxy.FwdReq` 与 `HFProcessing.FwdKeeps` 的逐行相等比 RFC 严，合并字段行时按 `HFRelayScope.preserved` 或 `HFField.Combines` 判断。
+
+- **可执行参考实现 REF**：总定理针对 Rocq 中的连接控制器，只证明 HF 适用义务的一个子集。没有推出或只部分推出的入口在[对照表](../ref/CONFORMANCE.md)第 7 节单独列出。提取器、OCaml、Zarith、套接字与 QUIC 适配层没有验证。它只说明已经做过的事合规，不保证任意对端下都能完成交换。预先判定的支持输入只覆盖 HTTP/1.1 三个角色和 HTTP/3 源站，HTTP/2 和 HTTP/3 客户端没有给出。HTTP/3 不支持动态 QPACK 表、推送和 CONNECT，只与一个独立的 HTTP/3 层做过互操作实验，双方共用 QUIC 传输库，一般互操作尚未完成。HTTP/2 不支持 TLS、推送和流复位，没有证明其内部失败不会发生。
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

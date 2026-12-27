@@ -4839,6 +4839,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFH2DebtHistory.complying_data`、`HFH2DebtHistory.negative_silent` | 判为合规的连接日志中，每个 DATA 帧都在没有负债且额度足够时发出 | 起始标记与窗口一致，日志完整 |
 | `HFReviewCompose.hit_verdict`、`HFReviewCompose.raised_midway` | 缓存命中的条件结果与通用裁决一致；推送额度中途增大时可分段接续 | 条件适用；两段之间解码器与承诺历史不变 |
 | `HFTunnelLink.start_bridge`、`HFTunnelLink.through` | 从匹配的切换位置接入隧道，两个方向分别给出来源 | 已建立的匹配握手、协议契约与逐跳切换条件 |
+
+## 可执行参考实现 REF
+
+见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务的已证子集 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站 |
+| `RefHFConforms.ref_aborts` | 放弃连接的那一步或有依据，或是单独标明的 HTTP/2 内部失败。HTTP/3 的错误码与对端实际发来的内容相符 | HTTP/2 或 HTTP/3 执行放弃了连接 |
+| `RefH2Abort.why_exact`、`RefH2Abort.goes_on` | HTTP/2 的一步没有放弃原因，恰好等价于它成功 | 任意状态与输入 |
+| `RefHFConforms.ref_lives` | 不会放弃连接，HTTP/3 源站回答每个应当回答的请求 | 输入满足 `SupportedInput` |
+| `RefHFConforms.aborted_order` | 放弃连接之后不再有动作，此前发出的内容有序合规 | 执行放弃了连接 |
+| `RefConform.server_running`、`RefConform.server_last` | 源站的接收会话、连接执行、每个最终响应和关闭方式 | 任意输入 |
+| `RefUserSend.client_exchange` | 客户端与任意服务器之间的等待、提前响应与分段发送 | 单条请求 |
+| `RefRelay.relay_runs`、`RefRelay.relayed_origin` | 代理两侧是 HF 的连接执行，每个响应来自对应的上游响应，或者是代理自己的回答 | 任意输入 |
+| `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |
+| `RefH2Conform.mux_conforms`、`RefH3Conform.h3_conforms` | 帧、流状态、压缩、流量控制和消息检查 | HTTP/2 要求没有放弃连接，HTTP/3 无条件 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
