@@ -22,6 +22,8 @@
     - [client_events] (IV733): a client that takes a 100 for the request it
       waits on, and goes to the next at a final response, reads these
       places;
+    - [interim_observed_at]: [interim_observed] with the places of nginx's
+      two requests;
     - [interim_observed]: all of it for one execution: such an observation
       exists, with the places of the runs, and is as said.
 

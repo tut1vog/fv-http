@@ -1,3 +1,20 @@
+(** * IV826, IV827, IV829: records of HCC v1 that say less
+
+    [Less o o']: [o'] is [o] with the writer's list of messages left out, or
+    with the last message read only begun.
+
+    - [less_WF], [less_Consistent], [less_Safe]: with both writers' lists
+      kept, a safe record stays safe;
+    - [less_Gap]: with one of them left out it is a gap;
+    - [unfinished_viol]: a list that holds only the messages that the writer
+      has finished, beside a response to a later one, is a violation;
+    - [content_unknown]: a listed message with unknown content is not
+      complete;
+    - [safe_needs_message]: so a safe record with a response numbered [k]
+      lists more than [k] whole messages of the writer.
+
+    These are facts about HCC v1 alone; its definitions are not changed.
+    No axiom. *)
 From Stdlib Require Import List Arith Lia Bool.
 From FvHttp Require Import Bytes Spec RHccI RHop4 RHop5 RResp5 RCore5 RField5.
 From FvHttp Require RHop3 RResolve H1Joint SMCore HCCv1.
@@ -171,4 +188,16 @@ Qed.
 Theorem content_unknown (e : HCCv1.Observation) w sp v : iw (up (hx e)) = Some w -> In (sp, v) w -> qc v = None -> ~ HCCv1.Complete e.
 Proof.
   intros Ew I N (((K4 & _) & _) & _). destruct K4 as (_ & _ & (A3 & _) & _). specialize (A3 (sp, v)). unfold hx in Ew. unfold RHop3.wof in A3. rewrite Ew in A3. specialize (A3 I). unfold qfull in A3. cbn in A3. intuition congruence.
+Qed.
+(** What a safe verdict asks for: a response with number [k] on the
+    connection to the origin, and the writer of that connection has more than
+    [k] messages in its list, each one with its content.  So where the
+    response came before its request was written, no record that lists only
+    what was written is safe. *)
+Theorem safe_needs_message (e : HCCv1.Observation) s k : (forall s, ~ In (s, None) (ig (up (hx e)))) -> In (s, Some k) (ig (up (hx e))) -> HCCv1.Safe e ->
+  exists w, iw (up (hx e)) = Some w /\ k < length w /\ forall x, In x w -> qc (snd x) <> None.
+Proof.
+  intros N I (W & K & C). pose proof K as (((K4 & _) & _) & _). destruct K4 as (_ & (w & Ew) & _). change (iw (up (hx e)) = Some w) in Ew. exists w. split; [exact Ew|]. split.
+  - destruct (Nat.lt_ge_cases k (length w)) as [L|L]; [exact L|]. destruct (unfinished_viol e w s k W N Ew I L) as (_ & X). destruct (X C).
+  - intros (sp & v) Ix Nx. exact (content_unknown e w sp v Ew Ix Nx K).
 Qed.

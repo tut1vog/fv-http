@@ -1,3 +1,23 @@
+(** * IV806, IV827: client, HAProxy and nginx in time, with responses ahead of
+      the body, and the verdict of HCC v1
+
+    [egstep] is [HccLate.kgstep] with [NgxFate.xstep] for nginx.  HAProxy's
+    steps are those of [HapFeed]: they already let a response through while
+    the request is written on.  HAProxy makes no response of its own.
+
+    - [early_order]: at each moment, what a receiver has is a front part of
+      what its sender gave.  This is about the run itself;
+    - [settled_order]: a state without [NgxEarly.early] satisfies
+      [HccLate.Order], so that the results there hold;
+    - [messages]: what HAProxy has sent is a front part of its messages;
+    - [early_observed]: nginx has finished one request, the second is with a
+      handler, its body is not at its end, and its response may be out.
+      HAProxy has sent both messages.  The record of HCC v1 with nginx's
+      second read only begun is well-formed, consistent, and safe where the
+      targets are identified.  It says nothing of the octets behind the place
+      at which nginx stands.
+
+    No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser HFOctets RSer RHccI RHop2 RResp5 RField5.
 From FvHttp Require HCCv1 SNTarget HFTargetUri.
@@ -135,7 +155,8 @@ Theorem early_observed g l1 o vs r nw cx w cd : EOrder g -> Whole g ->
   (forall x s, In (x, s) (l_W (g_l K g)) -> s <> None) -> (exists more, out_of K (g_s K g) = w ++ more) -> cd <= length (l_W (g_l K g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l K g))) p = Some x -> snd (ev_at x) <= length w) ->
   exists o1 u' fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o1 u' fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e K g)) (length (l_R (g_l K g))) (l_W (g_l K g)) cd mc mu in
     HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
-    ip o1 = HapPartial.hap_ip K (exec_of K g) nw /\ ip u' = NgxPartial.ngx_ip (i_j (g_n K g)) /\ ip u' <> None /\ length (ir u') = 1 /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l K g)))).
+    ip o1 = HapPartial.hap_ip K (exec_of K g) nw /\ ip u' = NgxPartial.ngx_ip (i_j (g_n K g)) /\ ip u' <> None /\ length (ir u') = 1 /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l K g)))) /\
+    (exists m1 m2 n, nth_error (logm g) 0 = Some m1 /\ nth_error (logm g) 1 = Some m2 /\ ip u' = Some (length (HC.text m1), length (HC.text m1) + n) /\ 0 < n /\ (Z.of_nat n + to_come (o_req o) = Z.of_nat (length (HC.text m2)))%Z).
 Proof.
   intros Od Wh Ls Eo Ov Oh Lo By (m1 & m2 & lg & y & Lg & Sn) Re Dq Al Ew Lc Ar. destruct (messages g Od Wh) as (Tx & y0 & Sy). rewrite Lg in Tx. inversion Tx as [|? ? (a1 & c1 & U1) Tx']; subst. inversion Tx' as [|? ? (a2 & c2 & U2) _]; subst. clear Tx Tx'.
   set (u1 := HC.text m1) in *. set (u2 := HC.text m2) in *. pose proof Od as [H1 H2 H3 (z1 & H4) (z & H5) H6].
@@ -172,7 +193,8 @@ Proof.
   exists o1, u', fqs, Wc, Rc, Wu, Ru, b1, b2, mc, mu.
   split; [refine (less_WF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (Lx _ _ _) (Le _ _) V1)|].
   split; [refine (less_Consistent _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (Lx _ _ _) (Le _ _) (no_conn _) (no_conn _) V2)|].
-  split; [|split; [exact V4|split; [cbn [u' ip]; symmetry; exact Ip|split; [discriminate|split; [reflexivity|exact V6]]]]].
+  split; [|split; [exact V4|split; [cbn [u' ip]; symmetry; exact Ip|split; [discriminate|split; [reflexivity|split; [exact V6|]]]]]].
+  2:{ exists m1, m2, n. rewrite Lg. do 3 (split; [reflexivity|]). split; [exact Pn|exact Rest]. }
   intros Id. specialize (V3 Id). pose proof V3 as (_ & (((K4 & _) & _) & _) & _). destruct K4 as (K1 & (w2 & K2) & _). destruct (K1 0 _ _ eq_refl) as ((w1 & K1') & _).
   refine (less_Safe _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (Lx _ _ _) (Le _ _) (no_conn _) (no_conn _) _ _ V3); [change (iw o1 <> None); intros Q; change (iw o1 = Some w1) in K1'; congruence|change (iw u <> None); intros Q; change (iw u = Some w2) in K2; congruence].
 Qed.

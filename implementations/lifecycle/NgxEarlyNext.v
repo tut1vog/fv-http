@@ -1,3 +1,16 @@
+(** * IV815, IV816, IV824: where the next request begins, and how far nginx has
+      read, with responses ahead of the body
+
+    - [early_exchange]: [NgxLateNext.exchange] for the runs of [NgxEarly];
+    - [taken_arrived]: the reader stands within the octets that were read;
+    - [finish]: if the octets still to come of the body are there, a run goes
+      on and takes them, with no other response and no other event.  It says
+      what a run could do, not that the program gets there;
+    - [second_ip]: the interval of the second request that nginx has read,
+      when the first one is finished: it begins at the end of the first
+      message, and its length and what is still to come make up the second.
+
+    No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser HFOctets.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.

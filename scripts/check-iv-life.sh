@@ -59,6 +59,7 @@ bad = []
 # [Kind]: the three kinds of such steps, seen from the records; [qstep], [qrun], [qlog]: [pstep] with "100 Continue" responses, the premise IV-O412; [istep], [irun], [ilog]: [jstep] with nginx's own, the premise IV-O413; [qcmd]: input of a function that computes witnesses
 # [Cfg]: the writer's position with a part of the body and with all of it, for the projection; [sstep], [slog]: the client connection of [DStar] and [qstep] beside each other, a message written on while it arrives, the premise IV-O414; [gstep], [grun]: client, [sstep] and [istep] with the octets between them; [goes]: any number of [gstep]
 # [rstep], [rrun]: nginx's reader of a body with a length, over its two buffers, the premise IV-O418; [kstep], [klog]: [jstep] and [ilog] with keepalive after a body that came late; [kgstep], [kgrun]: [gstep] and [grun] with [kstep]
+# [estep], [elog]: [kstep] and [klog] with a response ahead of the body (IV-O402); [how], [called], [fev]: names of a call and records of the octets of a body; [i1]: one step of [elog]; [xstep], [xrun]: these with the fields of nginx that decide on the connection, the premises IV-O419 and IV-O420; [egstep], [egrun]: [kgstep] and [kgrun] with [xstep]; [Hchain], [xgoes], [egoes]: any number of steps
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
 inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"], "HapOrigin.v": ["xstep", "xrun"],
              "HapFwdObs.v": ["phase"], "HapFwdRules.v": ["lstep", "lrun"],
@@ -69,7 +70,8 @@ inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn"
              "HapPartial.v": ["Ahead"], "NgxPartialWit.v": ["point"],
              "HapInterim.v": ["qstep", "qrun", "qlog", "Kind"], "NgxInterim.v": ["istep", "irun", "ilog"], "HccInterimWit.v": ["qcmd"],
              "HapFeed.v": ["sstep", "slog", "Cfg"], "HccFeed.v": ["gstep", "grun"], "HccFeedWit.v": ["goes"],
-             "NgxLate.v": ["rstep", "rrun"], "NgxLateRun.v": ["kstep", "klog"], "HccLate.v": ["kgstep", "kgrun"], "HccLateWit.v": ["goes"]}
+             "NgxLate.v": ["rstep", "rrun"], "NgxLateRun.v": ["kstep", "klog"], "HccLate.v": ["kgstep", "kgrun"], "HccLateWit.v": ["Hchain", "goes"],
+             "NgxEarly.v": ["estep", "elog"], "NgxFate.v": ["how", "called", "fev", "i1", "xstep", "xrun"], "HccEarly.v": ["egstep", "egrun"], "HccEarlyWit.v": ["xgoes", "egoes"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
@@ -95,13 +97,14 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
            "HccMap.v": {"RHccI", "RHop3", "RHop4"}, "HccView.v": two | {"RHop3", "RHop4"}, "HccConn.v": {"RHccI", "RHop4"}, "HccLife.v": two | {"RHop3", "RHop4", "RHop5"}, "HccLifeWit.v": two, "HccClose.v": two | {"RHop3", "RHop4", "RHop5"}, "HccCloseWit.v": two, "HccJoint.v": two | {"RHop3", "RHop4", "RHop5"}, "HccJointWit.v": two,
            "HapPartial.v": {"RHccI"}, "HccPartial.v": two | {"RHop3", "RHop4", "RHop5"}, "HccPartialWit.v": two,
            "RespEvents.v": {"RHccI"}, "HccExpand.v": {"RHccI", "RHop3", "RHop4", "RHop5"}, "HccMerge.v": {"RHccI", "RHop3", "RHop4", "RHop5"}, "HccInterim.v": two | {"RHop3", "RHop4", "RHop5"}, "HccInterimWit.v": two,
-           "HccFeed.v": {"RHccI", "RHop2"}, "HccFeedWit.v": two, "HccLate.v": two, "HccLateWit.v": two}.get(base, set())
+           "HccFeed.v": {"RHccI", "RHop2"}, "HccFeedWit.v": two, "HccLate.v": two, "HccLateWit.v": two,
+           "HccLess.v": {"RHccI", "RHop4", "RHop5", "RHop3"}, "HccEarly.v": two, "HccEarlyWit.v": two, "HccEarlyTwo.v": two}.get(base, set())
     have = {w for _, w in loaded if re.match(r"RH", w)}
     if have != sd2:
         bad.append(f"{f}: loads {sorted(have)} of SD-II, expected {sorted(sd2)}")
     hcc = {w for _, w in loaded if re.match(r"HCC", w)}     # HCC v1 only by its frozen entry, and only where it is judged
-    if hcc != ({"HCCv1"} if base in ("HccLife.v", "HccLifeWit.v", "HccClose.v", "HccCloseWit.v", "HccJoint.v", "HccJointWit.v", "HccPartial.v", "HccPartialWit.v", "HccExpand.v", "HccMerge.v", "HccInterim.v", "HccInterimWit.v", "HccFeed.v", "HccFeedWit.v", "HccLate.v", "HccLateWit.v") else set()):
-        bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v, HccClose.v, HccJoint.v, HccPartial.v, HccExpand.v, HccMerge.v, HccInterim.v, HccFeed.v, HccLate.v and their witnesses only")
+    if hcc != ({"HCCv1"} if base in ("HccLife.v", "HccLifeWit.v", "HccClose.v", "HccCloseWit.v", "HccJoint.v", "HccJointWit.v", "HccPartial.v", "HccPartialWit.v", "HccExpand.v", "HccMerge.v", "HccInterim.v", "HccInterimWit.v", "HccFeed.v", "HccFeedWit.v", "HccLate.v", "HccLateWit.v", "HccLess.v", "HccEarly.v", "HccEarlyWit.v", "HccEarlyTwo.v") else set()):
+        bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v, HccClose.v, HccJoint.v, HccPartial.v, HccExpand.v, HccMerge.v, HccInterim.v, HccFeed.v, HccLate.v, HccLess.v, HccEarly.v and their witnesses only")
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -137,7 +140,7 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
 uses() {  # uses NAME FORBIDDEN CONSTANT...
   local name=$1 no=$2 c; shift 2
-  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife NgxClose HapClose HccClose NgxJoint HapPtr HccJoint HapPartial NgxPartial HccPartial HapInterim NgxInterim HccInterim HapFeed HapFeedOut HapFeedSrc HccFeed NgxLate NgxLateRun NgxLateNext HccLate."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife NgxClose HapClose HccClose NgxJoint HapPtr HccJoint HapPartial NgxPartial HccPartial HapInterim NgxInterim HccInterim HapFeed HapFeedOut HapFeedSrc HccFeed NgxLate NgxLateRun NgxLateNext HccLate NgxEarly NgxFate NgxEarlyNext HccLess HccEarly."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
   # an empty list or another format must not pass
   grep -qE "^(HapOrigin\.x_who|HapSafe\.x_kept|HccConn\.resp_view|NgxRespGen\.n_obj|NgxJoint\.j_cur) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
@@ -186,6 +189,9 @@ uses HaproxyStreamSteps "$ngx|$obs|$sd2|HFOctets|SpRun|HapReqC|HapReads" HapFeed
 # a body that is late to nginx: the reader, keepalive after it and what the next request gets say nothing of HAProxy, of a client or of an observation (IV-X-D3-B1-R, IV779).
 uses NginxLateBody "$hap|$views|$sd2|Client" NgxLate.rstep NgxLateRun.kstep NgxLateRun.klog NgxLateRun.brought
 uses NginxNextRequest "$hap|$views|$sd2|Client" NgxLateNext.exchange NgxLateNext.same_next
+# a response ahead of the body, and what became of the body: the steps and the records say nothing of HAProxy, of a client, of an observation or of a verdict (IV-X-D3-B2-A, IV809, IV820).
+uses NginxEarlyResponse "$hap|$views|$sd2|Client" NgxEarly.estep NgxEarly.elog NgxEarly.beside_inv NgxEarly.attributed
+uses NginxBodyFate "$hap|$views|$sd2|Client" NgxFate.xstep NgxFate.fev NgxFate.fate_past NgxFate.fate_open NgxFate.shut_stays NgxFate.reuse_done
 # the steps on the pointers use none of the numbered states HapRelay.yst, HapOrigin.xst and HapClose.hrun, nor a field of the first two; the last line shows that one would be seen.
 # This says nothing of what they do use: Taken_in looks up the client's request by p_got, and HapBack.bst has b_log and b_sent.
 { echo "From IVLife Require HapPtr HapClose."; echo "Print All Dependencies IVLife.HapPtr.pstep."; } > "$tmp/Pointers.v"

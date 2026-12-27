@@ -1,3 +1,26 @@
+(** * IV801 to IV806: a response of nginx ahead of the request's body
+
+    [NgxLateRun.kstep] gives a response only when the body is at its end
+    ([NgxJoint.JHead] has [o_left = false], IV-O402).  [estep] adds one step,
+    [EHead]: the request is with its handler, its body is not at its end, and
+    the response begins.  The steps that read the body go on as before.  The
+    response is a text of [NgxRespGen]; the method in it is the one that the
+    fields of the request hold ([Meth]), because there is no accepted request
+    yet to read it from.
+
+    - [early]: a response is out, or on its way, and the body is not at its
+      end;
+    - [late_runs]: each run of [NgxLateRun] is one here;
+    - [beside_inv]: beside a state with [early] there is a run of [NgxLateRun]
+      in the same place that has not given that response;
+    - [settled]: a state without [early] is reached by a run of [NgxLateRun]
+      with the same events and octets.  That run may have given the response
+      after the body: states and events are the same, the order in time is
+      not.  Nothing about "before" may be taken over with it;
+    - [early_counted], [attributed]: the numbers of the responses, and whose
+      response each one is, for all runs, [early] or not (IV814).
+
+    No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser.
 From IVHF Require NgxHF.

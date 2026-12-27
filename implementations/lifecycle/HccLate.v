@@ -13,6 +13,8 @@
       beside it, the state satisfies [HccFeed.Causal].  That other run is
       not in time with the client: it has read a finished request's body
       before the 100 for it.  Only the state at the moment is used;
+    - [order_causal], [order_observed]: the same from the premise [Order]
+      alone, for states that other runs reach ([HccEarly]);
     - [late_ngx], [late_partial], [late_interim], [late_observed]: the
       results of [HccFeed] for these runs.  The verdict is that of HCC v1 on
       the same record ([HccExpand.merge]); its definitions are unchanged.

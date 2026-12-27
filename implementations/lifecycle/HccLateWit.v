@@ -22,6 +22,8 @@
     read behind the header section, and both lives have the five octets of the
     body there ([Late_life]).
 
+    [both_wait_at] says besides what nginx holds at [b2].
+
     [both_safe]: the verdict of HCC v1 on [b3], for five places of the client
     in the one output.  These are five observations of one state, not five
     runs.  [both_order]: in every run with this client, HAProxy has an octet
@@ -91,13 +93,13 @@ Local Ltac held := eexists; split; [exists (@nil Z); do 3 eexists; split; [vm_co
     body to the end of the request. *)
 Definition OneLife (K : list Z) : Prop := exists h k q ls tr r, let m := IVNgxCaller.St (IVNgxCaller.PClose h k) q ls tr in let n := IVNgxCaller.St (IVNgxCaller.body_of q h k) (with_keep q r) ls (tr ++ [CaClose]) in
   Star (start_in K [] fresh0) m /\ got (c_ph m) = K ++ enc th /\ gKeep (Q.ka_of q) r /\ (r =? 0)%Z = false /\ got (c_ph n) = K ++ enc th /\ Asks100 n /\ (K = [] -> ExitAt m keptT) /\
-  ((exists c, c_ph n = IVNgxCaller.PLen c /\ BSC.l_rest c = 5%Z) /\ (HSC.h_d h + (k + 1))%Z = Z.of_nat (length K + length th)) /\
+  ((exists c, c_ph n = IVNgxCaller.PLen c /\ BSC.l_rest c = 5%Z /\ NgxPartial.Counted n /\ NgxLife.scan n <> None) /\ (HSC.h_d h + (k + 1))%Z = Z.of_nat (length K + length th)) /\
   exists s, Star n s /\ (exists out, c_ph s = IVNgxCaller.PEnd (EAcc (K ++ enc th ++ enc bd) (Z.of_nat (length K + length t_exp)) out)) /\ exists d, NgxJoint.Held s d /\ req_method d = m_post.
 Local Ltac life := do 6 eexists; cbv zeta; split;
   [eapply CS1; [apply SLine; apply CL.LAgain; vm_compute; reflexivity|]; norm; eapply CS1; [apply SLine; apply (CL.LRead _ (enc th))|]; norm; eapply CS1; [eapply SLineOk; vm_compute; reflexivity|]; to_last; apply CS0|];
   split; [vm_compute; reflexivity|]; split; [reflexivity|]; split; [vm_compute; reflexivity|]; split; [vm_compute; reflexivity|]; split; [vm_compute; reflexivity|];
   split; [first [intros X; discriminate X|intros _; do 2 eexists; split; [reflexivity|]; split; [split; [vm_compute; split; discriminate|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; split; discriminate|vm_compute; reflexivity]|split; [vm_compute; discriminate|vm_compute; reflexivity]]]|];
-  split; [split; [eexists; split; vm_compute; reflexivity|vm_compute; reflexivity]|];
+  split; [split; [eexists; split; [vm_compute; reflexivity|]; split; [vm_compute; reflexivity|]; split; [vm_compute; discriminate|vm_compute; discriminate]|vm_compute; reflexivity]|];
   eexists; split;
   [norm; eapply CS1; [apply SLen; apply BSC.LReset; vm_compute; reflexivity|]; norm; eapply CS1; [apply SLen; apply (BSC.LRead _ (enc bd))|]; norm; eapply CS1; [apply SLen; apply (BSC.LTake _ 5); vm_compute; [split; [reflexivity|discriminate]|discriminate]|]; norm; eapply CS1; [apply SLenEnd; vm_compute; reflexivity|]; norm; apply CS0|];
   split; [eexists; vm_compute; reflexivity|]; held.
@@ -293,6 +295,10 @@ Definition mid (g : gst unit) (n : nat) : Prop := front_data g = [] /\ nreq unit
 Definition Answered (K : list Z) (n : ist) (nx : option SE.kept) (gg : list Z) (wj w : bytes) (ls : list life) : Prop := exists bg s0 s tb te,
   n = I (J (Some (Obj 7 s true false true [] true bg (Some s0) tb)) nx [] false ((gg ++ enc th) ++ enc bd) wj (ls ++ [Life bg s0 s tb te])) true w /\
   got (c_ph s) = got (c_ph s0) ++ enc bd /\ (K = [] -> ExitAt s0 keptT) /\ (exists d, NgxJoint.Held s d /\ req_method d = m_post) /\ exists out, c_ph s = IVNgxCaller.PEnd (EAcc (K ++ enc th ++ enc bd) (Z.of_nat (length K + length t_exp)) out).
+(** nginx in front of the body: the request is with its handler, no octet of
+    the response was given, and the octets that end the request are known. *)
+Definition Waiting (j : jst) (nx : option SE.kept) (g : list Z) (wj : bytes) (ls : list life) : Prop := exists bg s0 m0 tb s2 d c r,
+  j = J (Some (Obj 7 s0 true true false [] true bg (Some m0) tb)) nx [] false g wj ls /\ c_ph s0 = IVNgxCaller.PLen c /\ in_body r s0 /\ Star s0 s2 /\ NgxJoint.Held s2 d /\ req_method d = m_post /\ BSC.l_rest c = 5%Z /\ NgxPartial.Going j.
 Lemma starts_b_of a x : starts a x -> starts_b a x = true.
 Proof.
   intros (z & ->). unfold starts_b. apply andb_true_intro. split; [apply Nat.leb_le; rewrite length_app; lia|]. apply bytes_eqb_eq. clear. induction a as [|b a IH]; [reflexivity|]. cbn [length app firstn]. f_equal. exact IH.
@@ -306,14 +312,14 @@ Lemma round K a0 c0 f0 x0 r0 nx t0 wj w ls E x1 x2 x3 x4 x5 :
   sent x2 = r0 ++ th -> sent x5 = (r0 ++ th) ++ bd -> p_in (q_p (fst x3)) = w ++ s100 -> p_in (q_p (fst x4)) = w ++ s100 -> busy x3 (S (nreq unit f0)) -> Waits2 c0 (p_out (q_p (fst x3))) bd ->
   exists g1 g2 g3 g4 f3 f7 j wC, goes a0 g1 /\ goes g1 g2 /\ Gs g2 g3 /\ goes g3 g4 /\
     g1 = Gst c0 (Sst f3 (fst x2)) (snd x2) (r0 ++ th) (I j false w) E /\ g2 = Gst c0 (Sst f3 (fst x3)) (snd x3) (r0 ++ th) (I j true (w ++ s100)) (E ++ [Tev (length ls) false s100]) /\
-    g3 = Gst (c0 ++ bd) (g_s unit g2) (g_l unit g2) (g_r unit g2) (g_n unit g2) (g_e unit g2) /\ mid g1 (nreq unit f0) /\ mid g2 (nreq unit f0) /\ j_got j = enc r0 ++ enc th /\ j_lives j = ls /\
+    g3 = Gst (c0 ++ bd) (g_s unit g2) (g_l unit g2) (g_r unit g2) (g_n unit g2) (g_e unit g2) /\ mid g1 (nreq unit f0) /\ mid g2 (nreq unit f0) /\ j_got j = enc r0 ++ enc th /\ j_lives j = ls /\ Waiting j nx (enc r0 ++ enc th) wj ls /\
     g_c unit g4 = c0 ++ bd /\ g_s unit g4 = Sst f7 (fst x5) /\ g_l unit g4 = snd x5 /\ g_r unit g4 = (r0 ++ th) ++ bd /\ g_e unit g4 = (E ++ [Tev (length ls) false s100]) ++ [Tev (length ls) true fin1] /\
     Answered K (g_n unit g4) nx (enc r0) (wj ++ fin1) ((w ++ s100) ++ fin1) ls /\
     f_from unit f7 = f_from unit f0 /\ f_kept unit f7 = f_kept unit f0 /\ f_now unit f7 = f_now unit f0 /\ f_at unit f7 = (LOut, wC) /\ (forall q, had (Sst f7 q) = c0 ++ bd) /\ HapServerWit.Done wC [] bd /\ so_far unit wC = Some h_exp /\ FlagsOf q_exp (d_flags unit wC).
 Proof.
   intros OL Bg A0 Fa Ft Hf0 (N1 & N2 & N3 & N4 & N5) I0 Ex1 Ex4 G1' G2' G3' O1 O2 O3 T2 T5 I3 I4 (K1 & K2 & K3 & K4) Pw.
   destruct exp_parts as (trA & wA & wB & y1 & y2 & wC & RA & VA & GA & SA & CA & DA & HA & FA & StB & DB & HB' & Y1' & H1' & Y2' & H2' & Y3' & HC' & DC & FC).
-  destruct OL as (h & k & rq & lh & trn & rk & M1 & Gm & Kr & Rk & Gn & An & Xt & _ & s2 & M2 & (ou & Es2) & d2 & Hd2 & Md2). cbv zeta in *.
+  destruct OL as (h & k & rq & lh & trn & rk & M1 & Gm & Kr & Rk & Gn & An & Xt & (Pl & _) & s2 & M2 & (ou & Es2) & d2 & Hd2 & Md2). cbv zeta in *.
   destruct f0 as [ff fk fn ftr fat]. cbn [f_at f_tr f_from f_kept f_now] in *. subst fat ftr.
   assert (Hc0 : starts (had (Sst (Fr unit ff fk fn [] (LOut, begin unit Q1 false hd2)) q0)) c0) by (rewrite Hf0; apply starts_refl).
   set (f3 := Fr unit ff fk fn ([] ++ trA) (LOut, wA)).
@@ -374,7 +380,9 @@ Proof.
   pose proof (answer _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rep true) R2 ltac:(exists []; rewrite app_nil_r; unfold ReqLineStep.zs; rewrite !map_app; reflexivity) Hd2 (rep_ok true) eq_refl) as C7. rewrite Md2 in C7. fold (nt true) in C7. fold fin1 in C7. cbn [app] in C7.
   match type of C7 with goes _ ?g => set (g4 := g) in * end.
   exists g1, g2, g3, g4, f3, f7, j1, wC. split; [exact G1|]. split; [exact B2|]. split; [exact B3|]. split; [exact C7|].
-  do 3 (split; [reflexivity|]). do 2 (split; [split; [exact DA|split; [reflexivity|split; [exact HA|exact GA]]]|]). do 6 (split; [reflexivity|]).
+  do 3 (split; [reflexivity|]). do 2 (split; [split; [exact DA|split; [reflexivity|split; [exact HA|exact GA]]]|]). do 2 (split; [reflexivity|]).
+  split. { destruct Pl as (cl & Pl & Rs & Ct & Sc). do 8 eexists. split; [reflexivity|]. split; [exact Pl|]. split; [exact (enters Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (IVNgxCaller.St (IVNgxCaller.PClose h k) rq lh trn) _ h k eq_refl (SClose Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep h k rq rk lh trn Kr))|]. split; [exact M2|]. split; [exact Hd2|]. split; [exact Md2|]. split; [exact Rs|]. intros o Eo _. injection Eo as <-. exact (conj Sc Ct). }
+  do 4 (split; [reflexivity|]).
   split; [unfold g4; cbn [g_e]; rewrite length_app, Nat.add_comm; reflexivity|].
   split. { unfold Answered. do 5 eexists. split; [reflexivity|]. split; [rewrite Es2, Gm; change (K ++ enc th ++ enc bd = (K ++ enc th) ++ enc bd); apply app_assoc|]. split; [exact Xt|]. split; [exists d2; auto|]. exists ou. exact Es2. }
   do 4 (split; [reflexivity|]). auto.
@@ -390,7 +398,7 @@ Lemma t_texts : (th ++ bd) = t_exp /\ T2 = t_exp ++ t_exp. Proof. split; vm_comp
 Definition Late_life (l : life) : Prop := got (c_ph (l_end l)) = got (c_ph (l_at l)) ++ enc bd /\ got (c_ph (l_end l)) <> got (c_ph (l_at l)).
 Lemma late_life bg s0 s tb te : got (c_ph s) = got (c_ph s0) ++ enc bd -> Late_life (Life bg s0 s tb te).
 Proof. intros E. split; cbn [l_end l_at]; [exact E|]. rewrite E. intros X. rewrite <- (app_nil_r (got (c_ph s0))) in X at 2. apply app_inv_head in X. vm_compute in X. discriminate X. Qed.
-Theorem both_wait : exists a1 a2 a2' a3 b1 b2 b2' b3,
+Theorem both_wait_at : exists a1 a2 a2' a3 b1 b2 b2' b3,
   Grun a1 /\ goes a1 a2 /\ Gs a2 a2' /\ goes a2' a3 /\ goes a3 b1 /\ goes b1 b2 /\ Gs b2 b2' /\ goes b2' b3 /\
   (* the first header section is with nginx; only the client has the body *)
   (g_c unit a1 = hd2 /\ mid a1 0 /\ g_r unit a1 = th /\ got_of a1 = enc th /\ Out (g_s unit a1) = [] /\ g_e unit a1 = []) /\
@@ -410,7 +418,9 @@ Theorem both_wait : exists a1 a2 a2' a3 b1 b2 b2' b3,
   (g_c unit b3 = ((hd2 ++ bd) ++ hd2) ++ bd /\ g_r unit b3 = ((th ++ bd) ++ th) ++ bd /\ got_of b3 = (enc (th ++ bd) ++ enc th) ++ enc bd /\ g_e unit b3 = E5 /\ g_l unit b3 = snd Z6 /\ p_of unit (g_s unit b3) = q_p (fst Z6) /\
     nreq unit (s_f unit (g_s unit b3)) = 1 /\ d_stat unit (cur unit (s_f unit (g_s unit b3))) = DBlk /\ HapToNgx.HO.FlagsRead unit [q_exp; q_exp] (exec_of unit b3) /\
     (exists l1 l2, j_lives (i_j (g_n unit b3)) = [l1; l2] /\ Late_life l1 /\ Late_life l2) /\ (forall o, j_cur (i_j (g_n unit b3)) = Some o -> o_left o = false) /\
-    HS1.arrived unit (exec_of unit b3) = ((hd2 ++ bd) ++ hd2) ++ bd).
+    HS1.arrived unit (exec_of unit b3) = ((hd2 ++ bd) ++ hd2) ++ bd) /\
+  (* nginx at [b2] *)
+  (exists j l, g_n unit b2 = I j true i3 /\ Waiting j (Some keptT) (enc (th ++ bd) ++ enc th) fin1 [l]).
 Proof.
   destruct at_1 as (D0 & D1 & D2 & D3). destruct run_1 as (R1 & R2 & R3 & R4). destruct run_2 as (S1 & S2 & S3 & S4). destruct puts_1 as (P1 & P2 & P3 & P4). destruct puts_2 as (O1 & O2 & O3 & O4). destruct states_eq as (X1 & X2 & X3 & X4).
   destruct ends_1 as (U2 & U3 & U4 & U5 & U6). destruct ends_2 as (V2 & V3 & V4 & V5 & V6). destruct lens as (L1 & L2).
@@ -420,7 +430,7 @@ Proof.
   (* the first request *)
   assert (H0 : forall q, had (Sst (front0 unit b0) q) = hd2) by (intros q; vm_compute; reflexivity).
   destruct (round [] (g0 unit top CF hd2) hd2 (front0 unit b0) (q0, l0) [] None false [] [] [] [] Y1 Y2 Y3 Y4 Y5 life_a (BFirst IRw [] SI.new_request fresh0 [] eq_refl ltac:(repeat split)) (Go0 _) eq_refl eq_refl H0 D0 (LW _) X1 X2 R1 R2 R3 P1 P2 P3 U2s U5s U3i U4 D1 ltac:(right; left; split; [apply Nat.leb_le; vm_compute; reflexivity|rewrite U3o; apply starts_refl]))
-    as (a1 & a2 & a2' & a2e & f3 & f7 & j1 & wC & G1 & G2 & G3 & G4 & Ea1 & Ea2 & Ea2' & M1 & M2 & J1 & J2 & C1 & C2 & C3 & C4 & C5 & (bg & s0 & s & tb & te & C6 & C7 & C8 & C9 & ou & C10) & F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8).
+    as (a1 & a2 & a2' & a2e & f3 & f7 & j1 & wC & G1 & G2 & G3 & G4 & Ea1 & Ea2 & Ea2' & M1 & M2 & J1 & J2 & _ & C1 & C2 & C3 & C4 & C5 & (bg & s0 & s & tb & te & C6 & C7 & C8 & C9 & ou & C10) & F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8).
   destruct a2e as [zc zs zl zr zn ze]. cbn [g_c g_s g_l g_r g_n g_e] in *. subst zc zs zl zr zn ze.
   (* nginx takes the next request *)
   set (l1 := Life bg s0 s tb te) in *. assert (Ll1 : Late_life l1) by (apply late_life; exact C7).
@@ -448,12 +458,12 @@ Proof.
   change (g_n unit a3) with (I (J None (Some keptT) [] false ((enc [] ++ enc th) ++ enc bd) fin1 [l1]) true i2) in A8. replace ((enc [] ++ enc th) ++ enc bd) with (enc (([] ++ th) ++ bd)) in A8 by (vm_compute; reflexivity).
   assert (H2 : forall q, had (Sst f2 q) = (hd2 ++ bd) ++ hd2) by exact Hf2.
   destruct (round memT a3 ((hd2 ++ bd) ++ hd2) f2 Y6 (([] ++ th) ++ bd) (Some keptT) true fin1 i2 [l1] (g_e unit a3) Z1 Z2 Z3 Z4 Z5 life_b ltac:(apply (BLater _ _ keptT); repeat split) A8 eq_refl eq_refl H2 D2 ltac:(rewrite U6i; apply starts_refl) X3 X4 S1 S2 S3 O1 O2 O3 V2s (eq_trans V5s (app_assoc _ _ _)) V3i V4 D3 ltac:(right; right; rewrite V3o; apply starts_refl))
-    as (b1 & b2 & b2' & b2e & k3 & k7 & j2 & wD & K1 & K2 & K3 & K4 & Eb1 & Eb2 & Eb2' & N1 & N2 & I1 & I2 & Q1' & Q2 & Q3 & Q4 & Q5 & (bg' & s0' & s' & tb' & te' & Q6 & Q7 & _ & Q9 & ou' & Q10) & T1 & T2' & T3 & T4 & T5 & T6 & T7 & T8).
+    as (b1 & b2 & b2' & b2e & k3 & k7 & j2 & wD & K1 & K2 & K3 & K4 & Eb1 & Eb2 & Eb2' & N1 & N2 & I1 & I2 & Wt & Q1' & Q2 & Q3 & Q4 & Q5 & (bg' & s0' & s' & tb' & te' & Q6 & Q7 & _ & Q9 & ou' & Q10) & T1 & T2' & T3 & T4 & T5 & T6 & T7 & T8).
   destruct b2e as [zc zs zl zr zn ze]. cbn [g_c g_s g_l g_r g_n g_e] in *. subst zc zs zl zr zn ze.
   assert (Hc2 : starts (had (Sst k7 q0)) (((hd2 ++ bd) ++ hd2) ++ bd)) by (rewrite T5; apply starts_refl).
   pose proof (then_x _ _ _ _ _ _ i4 Z5 cF Z6 K4 eq_refl S4 O4 Hc2) as K5. match type of K5 with goes _ ?g => set (b3 := g) in * end.
   exists a1, a2, a2', a3, b1, b2, b2', b3. split; [exact (goes_run _ _ (KG0 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) G1)|]. do 7 (split; [assumption|]).
-  split; [|split; [|split; [|split; [|split; [|split; [|split]]]]]].
+  split; [|split; [|split; [|split; [|split; [|split; [|split; [|split]]]]]]].
   - rewrite Ea1 at 1. split; [reflexivity|]. split; [exact M1|]. rewrite Ea1. split; [reflexivity|]. split; [exact J1|]. split; [exact U2o|reflexivity].
   - split; [rewrite Ea2; reflexivity|]. split; [exact M2|]. rewrite Ea2. split; [reflexivity|]. split; [exact U3o|reflexivity].
   - rewrite Ea2'. split; [rewrite Ea2; reflexivity|]. exact (proj1 M2).
@@ -466,6 +476,32 @@ Proof.
     split; [reflexivity|]. split; [apply T6|]. split; [constructor; [exact F8|constructor; [exact T8|constructor]]|].
     split; [do 2 eexists; split; [reflexivity|]; split; [exact Ll1|apply late_life; exact Q7]|]. split; [intros o Eo; injection Eo as <-; reflexivity|].
     rewrite <- (T5 q0). unfold HS1.arrived. match goal with |- d_buf _ (HS1.x_start ?e) ++ _ = _ => change (HS1.x_start e) with b0 end. unfold b0. rewrite begin_buf. reflexivity.
+  - exists j2, l1. split; [rewrite Eb2; reflexivity|exact Wt].
+Qed.
+Theorem both_wait : exists a1 a2 a2' a3 b1 b2 b2' b3,
+  Grun a1 /\ goes a1 a2 /\ Gs a2 a2' /\ goes a2' a3 /\ goes a3 b1 /\ goes b1 b2 /\ Gs b2 b2' /\ goes b2' b3 /\
+  (* the first header section is with nginx; only the client has the body *)
+  (g_c unit a1 = hd2 /\ mid a1 0 /\ g_r unit a1 = th /\ got_of a1 = enc th /\ Out (g_s unit a1) = [] /\ g_e unit a1 = []) /\
+  (* the 100 is out, and no octet of the body was sent *)
+  (g_c unit a2 = hd2 /\ mid a2 0 /\ g_r unit a2 = th /\ Out (g_s unit a2) = s100 /\ g_e unit a2 = [Tev 0 false s100]) /\
+  (* the body is sent now *)
+  (g_c unit a2' = hd2 ++ bd /\ front_data a2' = []) /\
+  (* the first request is answered; nginx waits for the next one on the same connection *)
+  (g_c unit a3 = hd2 ++ bd /\ g_r unit a3 = th ++ bd /\ Out (g_s unit a3) = s100 ++ out1 /\ g_e unit a3 = [Tev 0 false s100; Tev 0 true fin1] /\
+    exists l, i_j (g_n unit a3) = J None (Some keptT) [] false (enc (th ++ bd)) fin1 [l] /\ Late_life l) /\
+  (* the second header section is with nginx *)
+  (g_c unit b1 = (hd2 ++ bd) ++ hd2 /\ mid b1 1 /\ g_r unit b1 = (th ++ bd) ++ th /\ got_of b1 = enc (th ++ bd) ++ enc th /\ Out (g_s unit b1) = s100 ++ out1 /\ g_e unit b1 = [Tev 0 false s100; Tev 0 true fin1] /\ length (j_lives (i_j (g_n unit b1))) = 1) /\
+  (* its 100 is out, and no octet of its body was sent *)
+  (g_c unit b2 = (hd2 ++ bd) ++ hd2 /\ mid b2 1 /\ g_r unit b2 = (th ++ bd) ++ th /\ Out (g_s unit b2) = s100 ++ out1 ++ s100 /\ g_e unit b2 = [Tev 0 false s100; Tev 0 true fin1; Tev 1 false s100]) /\
+  (g_c unit b2' = ((hd2 ++ bd) ++ hd2) ++ bd /\ front_data b2' = []) /\
+  (* all is done *)
+  (g_c unit b3 = ((hd2 ++ bd) ++ hd2) ++ bd /\ g_r unit b3 = ((th ++ bd) ++ th) ++ bd /\ got_of b3 = (enc (th ++ bd) ++ enc th) ++ enc bd /\ g_e unit b3 = E5 /\ g_l unit b3 = snd Z6 /\ p_of unit (g_s unit b3) = q_p (fst Z6) /\
+    nreq unit (s_f unit (g_s unit b3)) = 1 /\ d_stat unit (cur unit (s_f unit (g_s unit b3))) = DBlk /\ HapToNgx.HO.FlagsRead unit [q_exp; q_exp] (exec_of unit b3) /\
+    (exists l1 l2, j_lives (i_j (g_n unit b3)) = [l1; l2] /\ Late_life l1 /\ Late_life l2) /\ (forall o, j_cur (i_j (g_n unit b3)) = Some o -> o_left o = false) /\
+    HS1.arrived unit (exec_of unit b3) = ((hd2 ++ bd) ++ hd2) ++ bd).
+Proof.
+  destruct both_wait_at as (a1 & a2 & a2' & a3 & b1 & b2 & b2' & b3 & H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8 & _).
+  exists a1, a2, a2', a3, b1, b2, b2', b3. do 15 (split; [assumption|]). assumption.
 Qed.
 
 (** ** Every run with this client

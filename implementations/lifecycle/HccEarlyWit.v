@@ -1,3 +1,24 @@
+(** * IV821 to IV825: runs with the response ahead of the body
+
+    One POST with five octets of body.  The client sends its header section,
+    nginx's handler calls the discarder, finds no body, and answers.
+
+    [early_runs], four ends of one beginning, by client, HAProxy and nginx:
+
+    - [a]: the response stands in HAProxy's output, and the client has not
+      sent an octet of the body (IV821);
+    - [b]: from [a], the body was sent, written on, and discarded by nginx,
+      with no other response (IV822);
+    - [c], [c']: from [b], the connection goes on, and the object of the next
+      request is made (IV824);
+    - [d]: from [a], a read of the body fails and the connection is closed.
+      No octet of the body was processed or discarded (IV823).
+
+    [no_duty], nginx alone, in the model without the premise IV-O419: the
+    next request begins on the body of the one before.
+
+    Runs of function models; no octet of them was sent to a real program.
+    No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RHccI RHop2 RResp5 RField5.
 From FvHttp Require HCCv1 SNTarget.
@@ -149,7 +170,7 @@ Lemma nginx_early : exists m0 s0 s1 l, xgoes true x0 (nA m0 s0) /\ xgoes true (n
   exists f, l = X (I (J (Some (ob s1 true false true true (start_in [] [] fresh0) (Some m0))) None [] false (enc th ++ enc bd) fin1 [Life (start_in [] [] fresh0) m0 s1 [] (enc th ++ enc bd)]) false fin1) [Tev 0 true fin1] kB f /\ By_way Discarded f /\
   exists ou, c_ph s1 = IVNgxCaller.PEnd (EAcc (enc th ++ enc bd) (Z.of_nat (length t_exp)) ou).
 Proof.
-  destruct life_a as (h & k & rq & lh & trn & rk & M1 & Gm & Kr & Rk & Gn & An & Xt & ((c & Pc & Rc) & St0) & s1 & M2 & (ou & Es1) & d & Hd & Md). cbv zeta in *. cbn [app length Nat.add] in *. specialize (Xt eq_refl).
+  destruct life_a as (h & k & rq & lh & trn & rk & M1 & Gm & Kr & Rk & Gn & An & Xt & ((c & Pc & Rc & _) & St0) & s1 & M2 & (ou & Es1) & d & Hd & Md). cbv zeta in *. cbn [app length Nat.add] in *. specialize (Xt eq_refl).
   set (bg := start_in [] [] fresh0) in *. set (m0 := IVNgxCaller.St (IVNgxCaller.PClose h k) rq lh trn) in *. set (s0 := IVNgxCaller.St (IVNgxCaller.body_of rq h k) (with_keep rq rk) lh (trn ++ [CaClose])) in *.
   assert (Ac : accepted s1) by (do 3 eexists; exact Es1).
   assert (Gs : got (c_ph s1) = enc th ++ enc bd) by (rewrite Es1; reflexivity).

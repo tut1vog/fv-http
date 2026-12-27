@@ -1,3 +1,41 @@
+(** * IV805, IV807 to IV809, IV811 to IV820: the fields of nginx that decide on
+      the connection, and what became of each octet of a body
+
+    [ctl] holds the fields that [ngx_http_finalize_connection] and the two
+    readers of a body look at: [r->main->count], the call that the handler
+    made for the body, [discard_body], [reading_body], an error of [recv],
+    and which calls of [ngx_http_finalize_request] are still to come.  [xstep]
+    runs them beside [NgxEarly].  It is a model read from the C code
+    (nginx 1.31.10); there is no C contract for it.
+
+    Three ends are kept apart: the response is out ([o_sent], nothing left in
+    the output); the request is finished ([k_end]); the connection goes on to
+    another request ([XKeep]).
+
+    [fev] is the record of the octets, by their places on the connection:
+    read from the kernel, taken for a request (and by which call: processed
+    or discarded), read and dropped with no request, the connection kept, the
+    connection closed.  Nothing is recorded for an octet of which the program
+    did nothing: that it is pending is not an event.
+
+    - [fate_past]: each octet of the body of a finished request was taken for
+      that request, once, and all of them by the same call;
+    - [fate_open]: for the request at hand the octets in front of the reader
+      were taken, and those from there on were not.  This holds in a closed
+      state too: they are then neither processed nor discarded, and the
+      record says no more ([shut_stays]);
+    - [reuse_done]: where the connection goes on, the body was at its end,
+      the response was out, and each octet of the body was taken;
+    - [no_reuse_early]: so not from a state with [early].
+
+    Premises.  [duty] (IV-O419): a handler calls the reader or the discarder
+    before it finalizes the request.  [k_gone] (IV-O420): after a [recv] that
+    gave 0 or an error, no more octets come, so the run does not go on to
+    another request (the C code may still set the connection to keepalive,
+    and closes it at the next read).
+    Neither says that a body was read, or whose a response is.  With
+    [duty = false] the step [XRaw] exists: the connection goes on with the
+    body unread ([HccEarlyWit.no_duty]).  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.

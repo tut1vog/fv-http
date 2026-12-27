@@ -27,6 +27,7 @@
     - [feed_partial] (IV764, IV765): the interval that nginx reports for its
       reading in progress ([NgxPartial.ngx_ip]) lies in these octets, also
       when HAProxy has not received the whole request;
+    - [observed_at]: [observed_of] with the places of nginx's two requests;
     - [to_interim] (IV766): with the requests complete, the run satisfies
       [HccInterim.IJoint], with the same events and octets, so all of
       [HccInterim] holds of it; [feed_observed] is the verdict of HCC v1;
