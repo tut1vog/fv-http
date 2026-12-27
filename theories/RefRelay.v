@@ -87,6 +87,17 @@ Definition own_answer r :=
   (exists m st, In st [403;417;501;502] /\ r = reject_response m st) \/
   (exists st, In st [400;501;505] /\ r = bare_answer st).
 
+(** The responses read from the octets [x] of a connection, one after the
+    other from the first octet on; [z] is what is left. *)
+Inductive heard e m x : list response -> bytes -> Prop :=
+| HE_none : heard e m x [] x
+| HE_next l y r z k : heard e m x l y -> ClientSays RoleProxy e m y (CRead r z k) -> heard e m x (l ++ [r]) z.
+Lemma heard_more m x l z e y : heard EOpen m x l z -> heard e m (x ++ y) l (z ++ y).
+Proof.
+  induction 1 as [|l z r z' k _ IH S]; [constructor|]. eapply HE_next; [exact IH|]. apply (client_keeps _ _ e _ _ _ _ _ y S). discriminate.
+Qed.
+Definition spoke k := forall q', c_sent k = [q'] -> heard (c_end k) (req_method q') (c_all k) (map snd (c_got k)) (c_in k).
+
 Record Linked w : Prop := {
   lk_requests : forall c i k, nth_error (w_ups w) c = Some (i,k) ->
     c_sent k = [] \/ exists q q', c_sent k = [q'] /\ seen w i q /\ FwdReq Should gateway q q';
@@ -97,7 +108,8 @@ Record Linked w : Prop := {
         nth_error (c_got k) n = Some (0,u) /\ FwdResp Should gateway (req_method q) u r /\ FwdReq Should gateway q q'
     end;
   (* each request is sent upstream at most once *)
-  lk_once : NoDup (map fst (w_ups w)) }.
+  lk_once : NoDup (map fst (w_ups w));
+  lk_heard : forall c i k, nth_error (w_ups w) c = Some (i,k) -> spoke k }.
 
 Inductive relays : world -> Prop :=
 | RL_start : relays (mkWorld sfresh [] [] (fun _ _ => None))
@@ -117,6 +129,7 @@ Proof.
   - intros [|c]; discriminate.
   - intros i h r (g & G & _). destruct i; discriminate.
   - constructor.
+  - intros [|c]; discriminate.
 Qed.
 Theorem relays_linked w : relays w -> Linked w.
 Proof. destruct 1; try assumption. apply linked_start. Qed.
@@ -141,6 +154,57 @@ Proof.
   - destruct (nth_swap _ _ (j,k0) _ _ _ N) as [[-> D]|[_ N']]; [|rewrite <- E in N'; eauto].
     injection D as -> ->. eapply KR_step; [|exact S]. apply (IH (length l) j). rewrite E, nth_error_app2, Nat.sub_diag by reflexivity. reflexivity.
 Qed.
+
+(** ** What went over the wires
+    The octets of an execution, on the downstream connection and on each
+    upstream one.  The number of an upstream connection is the number of
+    the request it was opened for. *)
+Record upwire := mkUp { u_sent : bytes; u_came : bytes; u_end : ending }.
+Record wires := mkWires { d_came : bytes; d_end : ending; d_sent : bytes; d_ups : list (nat * upwire) }.
+Definition wire_of (p : nat * cconn) := (fst p, mkUp (c_out (snd p)) (c_all (snd p)) (c_end (snd p))).
+Definition wires_of w := mkWires (s_all (w_srv w)) (s_end (w_srv w)) (s_out (w_srv w)) (map wire_of (w_ups w)).
+Fixpoint on_last {A} (f : A -> A) l := match l with [] => [] | [a] => [f a] | a :: l => a :: on_last f l end.
+Lemma on_last_app {A} (f : A -> A) l a : on_last f (l ++ [a]) = l ++ [f a].
+Proof. induction l as [|b l IH]; [reflexivity|]. cbn [app on_last]. rewrite IH. now destruct l. Qed.
+Definition open_up W := mkWires (d_came W) (d_end W) (d_sent W) (d_ups W ++ [(length (d_ups W), mkUp [] [] EOpen)]).
+Definition last_up f W := mkWires (d_came W) (d_end W) (d_sent W) (on_last (fun p => (fst p, f (snd p))) (d_ups W)).
+
+(** What can be seen of the program from outside.  [NotOpened] is an attempt
+    to open a connection that fails: a connection that ends with nothing
+    sent. *)
+Inductive event := Came (y : bytes) | Ended (e : ending) | Put (w : bytes)
+| Opened | NotOpened | UpPut (w : bytes) | UpCame (y : bytes) | UpEnded (e : ending).
+Definition log1 W ev := match ev with
+  | Came y => mkWires (d_came W ++ y) (d_end W) (d_sent W) (d_ups W)
+  | Ended e => mkWires (d_came W) e (d_sent W) (d_ups W)
+  | Put w => mkWires (d_came W) (d_end W) (d_sent W ++ w) (d_ups W)
+  | Opened => open_up W
+  | NotOpened => last_up (fun u => mkUp (u_sent u) (u_came u) ELost) (open_up W)
+  | UpPut w => last_up (fun u => mkUp (u_sent u ++ w) (u_came u) (u_end u)) W
+  | UpCame y => last_up (fun u => mkUp (u_sent u) (u_came u ++ y) (u_end u)) W
+  | UpEnded e => last_up (fun u => mkUp (u_sent u) (u_came u) e) W end.
+Definition ledger (t : list event) := fold_left log1 t (mkWires [] EOpen [] []).
+
+(** [tells order report ev]: the report is an answer to the order, and [ev]
+    is what happened. *)
+Inductive tells : order -> report -> event -> Prop :=
+| T_open : tells Dial Connected Opened
+| T_refused : tells Dial Unreachable NotOpened
+| T_put w n : n <= length w -> tells (WriteDown w) (SentDown n) (Put (firstn n w))
+| T_up_put w n : n <= length w -> tells (WriteUp w) (SentUp n) (UpPut (firstn n w))
+| T_up_lost w : tells (WriteUp w) (UpEnds ELost) (UpEnded ELost)
+| T_came y : tells ReadDown (FromDown y) (Came y)
+| T_ended e : e <> EOpen -> tells ReadDown (DownEnds e) (Ended e)
+| T_up_came y : tells ReadUp (FromUp y) (UpCame y)
+| T_up_ended e : e <> EOpen -> tells ReadUp (UpEnds e) (UpEnded e).
+
+(** While a request waits for its connection the relation has it already. *)
+Definition shown ph W := match ph with Calling _ _ _ _ => open_up W | _ => W end.
+
+Ltac wired := let W := fresh "W" in let E := fresh "E" in intros W E; cbn [shown r_phase snd] in *;
+  first [rewrite <- E|idtac]; unfold wires_of; cbn; rewrite ?map_app; reflexivity.
+Ltac wiredk H := let W := fresh "W" in let E := fresh "E" in intros W E; cbn [shown r_phase snd] in *;
+  rewrite <- E; unfold wires_of; cbn; rewrite !map_app; cbn [map]; rewrite H; reflexivity.
 
 (** ** Steps that keep the record *)
 Definition past_ok (P : request -> Prop) n past :=
@@ -169,13 +233,14 @@ Hypothesis Sn : forall org' i q, seen w i q -> seen (mkWorld s' (s :: past) ups 
 
 Lemma down_quiet : vgroups s' = vgroups s -> relays (mkWorld s' (s :: past) ups org).
 Proof.
-  intros V. destruct (relays_linked _ R) as [A B C]. apply (RL_down w); [exact R|exact S|reflexivity|].
+  intros V. destruct (relays_linked _ R) as [A B C H4]. apply (RL_down w); [exact R|exact S|reflexivity|].
   assert (E : forall i h r, said_at s' i h r -> said_at s i h r) by (unfold said_at; rewrite V; auto).
   constructor; cbn [w_srv w_past w_ups w_org].
   - intros c i k N. destruct (A c i k N) as [Z|(q & q' & Z & O & F)]; [auto|right]. exists q,q'. split; [exact Z|]. split; [now apply Sn|exact F].
   - intros i h r H. specialize (B i h r (E _ _ _ H)). cbn [w w_ups w_org] in B. destruct (org i h) as [[c n]|]; [|exact B].
     destruct B as (k & q & q' & u & N & O & F). exists k,q,q',u. split; [exact N|]. split; [now apply Sn|exact F].
   - exact C.
+  - exact H4.
 Qed.
 
 Definition put i h src : nat -> nat -> option (nat * nat) := fun i' h' => if (i' =? i) && (h' =? h) then src else org i' h'.
@@ -190,7 +255,7 @@ Lemma down_says g pre r src :
   vgroups s' = g ++ [map (@fst response bytes) pre ++ [r]] -> sourced (s :: past) (length g) src r ->
   relays (mkWorld s' (s :: past) ups (put (length g) (length pre) src)).
 Proof.
-  intros V V' Src. destruct (relays_linked _ R) as [A B C].
+  intros V V' Src. destruct (relays_linked _ R) as [A B C H4].
   assert (Nw : forall r0, ~ said_at s (length g) (length pre) r0).
   { intros r0 (g0 & G & H). rewrite V, nth_error_app2, Nat.sub_diag in G by reflexivity.
     destruct pre as [|p pre]; [discriminate|]. injection G as <-. apply nth_lt in H. cbn in H; rewrite length_map in H; lia. }
@@ -215,13 +280,14 @@ Proof.
         destruct B as (k & q & q' & u & N & O & F). exists k,q,q',u. split; [exact N|]. split; [now apply Sn|exact F].
       * unfold put. rewrite !Nat.eqb_refl. exact Src.
     + exact C.
+    + exact H4.
 Qed.
 End Down.
 
 Lemma up_same s past l i k k' org : relays (mkWorld s past (l ++ [(i,k)]) org) -> KStep upc k k' ->
-  c_sent k' = c_sent k -> (exists new, c_got k' = c_got k ++ new) -> relays (mkWorld s past (l ++ [(i,k')]) org).
+  c_sent k' = c_sent k -> (exists new, c_got k' = c_got k ++ new) -> (spoke k -> spoke k') -> relays (mkWorld s past (l ++ [(i,k')]) org).
 Proof.
-  intros R S Es [new Eg]. destruct (relays_linked _ R) as [A B C]. cbn [w_srv w_past w_ups w_org] in *.
+  intros R S Es [new Eg] Hd. destruct (relays_linked _ R) as [A B C H4]. cbn [w_srv w_past w_ups w_org] in *.
   apply (RL_up _ l i k k' [] R eq_refl S). constructor; cbn [w_srv w_past w_ups w_org].
   - intros c j k0 N. destruct (nth_swap _ _ (i,k) _ _ _ N) as [[-> D]|[_ N']]; [|exact (A c j k0 N')].
     injection D as -> ->. rewrite Es. apply (A (length l) i k). rewrite nth_error_app2, Nat.sub_diag by reflexivity. reflexivity.
@@ -231,12 +297,14 @@ Proof.
     injection D as -> ->. exists k',q,q',u. split; [rewrite nth_error_app2, Nat.sub_diag by reflexivity; reflexivity|].
     split; [exact O|]. split; [congruence|]. split; [|exact F]. rewrite Eg, nth_error_app1; [exact G|]. apply nth_error_Some. congruence.
   - rewrite map_app in *. exact C.
+  - intros c j k0 N. destruct (nth_swap _ _ (i,k) _ _ _ N) as [[-> D]|[_ N']]; [|exact (H4 c j k0 N')].
+    injection D as -> ->. apply Hd. apply (H4 (length l) i k). rewrite nth_error_app2, Nat.sub_diag by reflexivity. reflexivity.
 Qed.
 Lemma up_begin s past l i org q q' u c : relays (mkWorld s past l org) -> ~ In i (map fst l) ->
   seen (mkWorld s past l org) i q -> FwdReq Should gateway q q' -> ReqOctets strict u q' c ->
   relays (mkWorld s past (l ++ [(i,mkCconn [] [] EOpen [q'] [q'] [] [] u (if says_close (req_fields q') then MQuiet else MSend))]) org).
 Proof.
-  intros R N O F U. pose proof (relays_linked _ R) as [A B C]. cbn [w_srv w_past w_ups w_org] in *.
+  intros R N O F U. pose proof (relays_linked _ R) as [A B C H4]. cbn [w_srv w_past w_ups w_org] in *.
   assert (Nd : NoDup (map (@fst nat cconn) (l ++ [(i,cfresh)]))).
   { rewrite map_app. cbn [map fst]. apply (Permutation_NoDup (Permutation_cons_append (map fst l) i)). now constructor. }
   assert (B' : forall k0, forall j h r, said_at s j h r -> match org j h with
@@ -246,13 +314,16 @@ Proof.
   { intros k0 j h r H. specialize (B j h r H). destruct (org j h) as [[c0 n]|]; [|exact B].
     destruct B as (k & p & p' & u0 & N0 & O0 & X). exists k,p,p',u0. split; [|split; [exact O0|exact X]].
     rewrite nth_error_app1; [exact N0|]. apply nth_error_Some. congruence. }
+  assert (H4' : forall k0, spoke k0 -> forall c0 j k, nth_error (l ++ [(i,k0)]) c0 = Some (j,k) -> spoke k).
+  { intros k0 K0 c0 j k H. apply nth_error_In, in_app_iff in H as [H|[H|[]]]; [apply In_nth_error in H as [c1 H]; exact (H4 c1 j k H)|].
+    injection H as _ <-. exact K0. }
   assert (R1 : relays (mkWorld s past (l ++ [(i,cfresh)]) org)).
-  { apply (RL_open _ i R). constructor; cbn [w_srv w_past w_ups w_org]; [|apply B'|exact Nd].
+  { apply (RL_open _ i R). constructor; cbn [w_srv w_past w_ups w_org]; [|apply B'|exact Nd|apply H4'; intros ? [=]].
     intros c0 j k H. apply nth_error_In, in_app_iff in H as [H|[H|[]]]; [apply In_nth_error in H as [c1 H]; exact (A c1 j k H)|].
     injection H as <- <-. left. reflexivity. }
   assert (K : KStep upc cfresh (mkCconn [] [] EOpen [q'] [q'] [] [] u (if says_close (req_fields q') then MQuiet else MSend))).
   { apply (K_start upc cfresh q' u c eq_refl eq_refl eq_refl U); [intros D; discriminate|reflexivity]. }
-  apply (RL_up _ l i cfresh _ [] R1 eq_refl K). constructor; cbn [w_srv w_past w_ups w_org]; [|apply B'|rewrite map_app in *; exact Nd].
+  apply (RL_up _ l i cfresh _ [] R1 eq_refl K). constructor; cbn [w_srv w_past w_ups w_org]; [|apply B'|rewrite map_app in *; exact Nd|apply H4'; intros ? _; constructor].
   intros c0 j k H. apply nth_error_In, in_app_iff in H as [H|[H|[]]]; [apply In_nth_error in H as [c1 H]; exact (A c1 j k H)|].
   injection H as <- <-. right. exists q,q'. auto.
 Qed.
@@ -350,7 +421,8 @@ Qed.
 (** A message that is refused. *)
 Lemma answer_refused st : relays (mkWorld (idle a x e l g o []) past ups org) -> past_ok (fun _ => False) (length l) past ->
   server_says RefCore.reader e x = SRefuse (Some st) ->
-  exists w', relays w' /\ s_left (w_srv w') = rser (bare_answer st) /\ s_write (w_srv w') = WLast.
+  exists w', relays w' /\ s_left (w_srv w') = rser (bare_answer st) /\ s_write (w_srv w') = WLast /\ wires_of w' = wires_of (mkWorld (idle a x e l g o []) past ups org) /\
+    w_ups w' = ups /\ length l <= length (s_log (w_srv w')).
 Proof.
   intros R P E. set (s := idle a x e l g o []) in *.
   destruct (answers_for x) as (m & M). pose proof (server_says_ok no_limits RefCore.reader e x eq_refl eq_refl) as H.
@@ -382,13 +454,14 @@ Proof.
     - reflexivity.
     - unfold u, vgroups. cbn [s_said s_pre]. apply app_nil_r.
     - right. eauto. }
-  eexists. split; [exact R2|]. split; reflexivity.
+  eexists. split; [exact R2|]. do 4 (split; [reflexivity|]). cbn. rewrite ?length_app; auto using Nat.le_refl, Nat.le_add_r.
 Qed.
 
 (** The header section alone is answered, and the connection ends. *)
 Lemma answer_early q st : relays (mkWorld (idle a x e l g o []) past ups org) -> past_ok (fun _ => False) (length l) past ->
   HeadOf x q -> In st [403;417;501;502] ->
-  exists w', relays w' /\ s_left (w_srv w') = rser (reject_response (req_method q) st) /\ s_write (w_srv w') = WLast.
+  exists w', relays w' /\ s_left (w_srv w') = rser (reject_response (req_method q) st) /\ s_write (w_srv w') = WLast /\ wires_of w' = wires_of (mkWorld (idle a x e l g o []) past ups org) /\
+    w_ups w' = ups /\ length l <= length (s_log (w_srv w')).
 Proof.
   intros R P H I. set (s := idle a x e l g o []) in *. set (r := reject_response (req_method q) st).
   set (t := busy a x e l g o [] q []).
@@ -406,7 +479,7 @@ Proof.
     - reflexivity.
     - reflexivity.
     - left. exists (req_method q), st. auto. }
-  eexists. split; [exact R2|]. split; reflexivity.
+  eexists. split; [exact R2|]. do 4 (split; [reflexivity|]). cbn. rewrite ?length_app; auto using Nat.le_refl, Nat.le_add_r.
 Qed.
 End Answering.
 
@@ -431,43 +504,43 @@ Proof.
 Qed.
 
 (** ** Every run of the controller is one of the relation *)
+Definition numbered (l : list entry) (ups : list (nat * cconn)) := length ups = length l /\ forall i k, In (i,k) ups -> i < length l.
 Definition fits q tail last ux ue left ph :=
   ((ph = Calling q left tail last \/ ph = Asking q left tail last) /\ ux = [] /\ ue = EOpen) \/ ph = Hearing q tail last ue ux.
 Inductive tracks : relay -> world -> Prop :=
 | TK_idle x e w a l g o past ups org : length g = length l -> past_ok (fun _ => False) (length l) past ->
-    (forall i k, In (i,k) ups -> i < length l) ->
+    numbered l ups ->
     tracks (mkRelay x e w Listening) (mkWorld (idle a x e l g o w) past ups org)
 | TK_busy x e w ph a l g o past ups org q tail last pre b all ux ue got v left m c : length g = length l -> past_ok (eq q) (length l) past ->
-    (forall i k, In (i,k) ups -> i < length l) ->
+    numbered l ups ->
     Req lenient_req x q tail c -> last = px_close q c -> good_pre (req_method q) pre -> FwdReq Should gateway q b ->
     m = MSend \/ m = MQuiet -> fits q tail last ux ue left ph ->
     tracks (mkRelay x e w ph) (mkWorld (busy a x e l g o w q pre) past (ups ++ [(length l,mkCconn all ux ue [b] [b] got v left m)]) org)
-| TK_over r w : r_phase r = Finishing -> s_left (w_srv w) = r_out r -> r_out r = [] \/ s_write (w_srv w) = WLast -> tracks r w.
+| TK_over r w : r_phase r = Finishing -> (forall i k, In (i,k) (w_ups w) -> i < length (s_log (w_srv w))) -> s_left (w_srv w) = r_out r -> r_out r = [] \/ s_write (w_srv w) = WLast -> tracks r w.
 
-Lemma not_opened (l : list entry) (ups : list (nat * cconn)) : (forall i k, In (i,k) ups -> i < length l) -> ~ In (length l) (map fst ups).
-Proof. intros H I. apply in_map_iff in I as ((i & k) & E & I). cbn in E. subst i. specialize (H _ _ I). lia. Qed.
-Lemma opened_more (l : list entry) en (ups : list (nat * cconn)) k0 : (forall i k, In (i,k) ups -> i < length l) ->
-  forall i k, In (i,k) (ups ++ [(length l,k0)]) -> i < length (l ++ [en]).
+Lemma not_opened (l : list entry) (ups : list (nat * cconn)) : numbered l ups -> ~ In (length l) (map fst ups).
+Proof. intros [_ H] I. apply in_map_iff in I as ((i & k) & E & I). cbn in E. subst i. specialize (H _ _ I). lia. Qed.
+Lemma opened_more (l : list entry) en (ups : list (nat * cconn)) k0 : numbered l ups -> numbered (l ++ [en]) (ups ++ [(length l,k0)]).
 Proof.
-  intros H i k I. rewrite length_app. cbn. apply in_app_iff in I as [I|[I|[]]]; [specialize (H _ _ I); lia|injection I as <- _; lia].
+  intros [L H]. split; [rewrite !length_app; cbn; lia|]. intros i k I. rewrite length_app. cbn. apply in_app_iff in I as [I|[I|[]]]; [specialize (H _ _ I); lia|injection I as <- _; lia].
 Qed.
 
 Lemma idle_next x e a l g o past ups org : let r := mkRelay x e [] Listening in let w := mkWorld (idle a x e l g o []) past ups org in
-  length g = length l -> past_ok (fun _ => False) (length l) past -> (forall i k, In (i,k) ups -> i < length l) -> relays w ->
-  exists w', relays w' /\ tracks (snd (relay_next r)) w'.
+  length g = length l -> past_ok (fun _ => False) (length l) past -> numbered l ups -> relays w ->
+  exists w', relays w' /\ tracks (snd (relay_next r)) w' /\ forall W, wires_of w = shown (r_phase r) W -> wires_of w' = shown (r_phase (snd (relay_next r))) W.
 Proof.
   intros r w Lg P B R. unfold relay_next, r. cbn [r_out r_phase r_dend r_down].
   destruct (proxy_in e x) as [| |wire|q u tail last] eqn:E.
   - destruct (proxy_early x) as [wire|] eqn:Ea; cbn [snd].
     + destruct (early_cases _ _ Ea) as (q & st & H & St & ->).
-      destruct (answer_early a x e l g o past ups org q st R P H St) as (w' & R' & L & W).
-      exists w'. split; [exact R'|]. apply TK_over; cbn; auto.
-    + exists w. split; [exact R|now constructor].
+      destruct (answer_early a x e l g o past ups org q st R P H St) as (w' & R' & L & W & Wi & Eu & Ll).
+      exists w'. split; [exact R'|]. split; [apply TK_over; cbn; auto; rewrite Eu; intros i k I; pose proof (proj2 B i k I); lia|]. cbn [r_phase shown]. intros W0 <-. exact Wi.
+    + exists w. split; [exact R|]. split; [now constructor|auto].
   - set (s' := mkSconn a x e l Halted false (length l) g o [] WShut []).
     assert (S : SStep hop (idle a x e l g o []) s') by (apply W_shut; discriminate).
     exists (mkWorld s' (idle a x e l g o [] :: past) ups org). split.
     + apply (down_quiet _ s' past ups org R S); [|reflexivity]. intros org' i p. now apply seen_same.
-    + apply TK_over; cbn; auto.
+    + split; [apply TK_over; cbn; auto; exact (proj2 B)|wired].
   - cbn [snd]. destruct (local_cases _ _ _ E) as [(q & z & c & st & Rq & St & ->)|(st & Rf & ->)].
     + destruct (answer_taken a x e l g o past ups org Lg (idle a x e l g o []) q z c [] (reject_response (req_method q) st) (rser (reject_response (req_method q) st)) true None R)
         as (past' & org' & R' & _); try assumption; try reflexivity.
@@ -478,9 +551,9 @@ Proof.
       * destruct St as [<-|[<-|[<-|[<-|[]]]]]; reflexivity.
       * destruct St as [<-|[<-|[<-|[<-|[]]]]]; discriminate.
       * intros s' past' _ _. left. eauto.
-      * eexists. split; [exact R'|]. apply TK_over; cbn; auto.
-    + destruct (answer_refused a x e l g o past ups org Lg st R P Rf) as (w' & R' & L & W).
-      exists w'. split; [exact R'|]. apply TK_over; cbn; auto.
+      * eexists. split; [exact R'|]. split; [apply TK_over; cbn; auto; intros i k I; pose proof (proj2 B i k I); rewrite length_app; lia|wired].
+    + destruct (answer_refused a x e l g o past ups org Lg st R P Rf) as (w' & R' & L & W & Wi & Eu & Ll).
+      exists w'. split; [exact R'|]. split; [apply TK_over; cbn; auto; rewrite Eu; intros i k I; pose proof (proj2 B i k I); lia|]. cbn [r_phase shown]. intros W0 <-. exact Wi.
   - cbn [snd]. destruct (proxy_forward _ _ _ _ _ _ E) as [(c & Rq & El) [_ (b & cb & F & U & _)]].
     set (s' := busy a x e l g o [] q []).
     assert (H : HeadOf x q) by (inversion Rq; subst; eexists; repeat split; eassumption).
@@ -490,7 +563,8 @@ Proof.
     pose proof (up_begin _ _ _ (length l) _ q b u cb R1 (not_opened _ _ B)) as R2.
     eexists. split; [apply R2; [|exact F|exact U]|].
     + right. split; [reflexivity|]. exists s'. split; [left; reflexivity|auto].
-    + eapply TK_busy; try eassumption.
+    + split; [|intros W E0; cbn [shown r_phase] in *; subst W; unfold wires_of, open_up; cbn; rewrite map_app, length_map, (proj1 B); reflexivity].
+      eapply TK_busy; try eassumption.
       * intros s0 [<-|J]; [right; split; [reflexivity|discriminate]|]. destruct (P s0 J) as [L|[L M]]; [auto|right].
         split; [exact L|]. intros q0 X. destruct (M q0 X).
       * constructor.
@@ -501,22 +575,23 @@ Qed.
 Lemma busy_next x e ph a l g o past ups org q tail last pre b all ux ue got v left m c :
   let r := mkRelay x e [] ph in let k := mkCconn all ux ue [b] [b] got v left m in
   let w := mkWorld (busy a x e l g o [] q pre) past (ups ++ [(length l,k)]) org in
-  length g = length l -> past_ok (eq q) (length l) past -> (forall i k, In (i,k) ups -> i < length l) ->
+  length g = length l -> past_ok (eq q) (length l) past -> numbered l ups ->
   Req lenient_req x q tail c -> last = px_close q c -> good_pre (req_method q) pre -> FwdReq Should gateway q b ->
   m = MSend \/ m = MQuiet -> fits q tail last ux ue left ph -> relays w ->
-  exists w', relays w' /\ tracks (snd (relay_next r)) w'.
+  exists w', relays w' /\ tracks (snd (relay_next r)) w' /\ forall W, wires_of w = shown (r_phase r) W -> wires_of w' = shown (r_phase (snd (relay_next r))) W.
 Proof.
   intros r k w Lg P B Rq El Gp F Md Fi R.
-  assert (Same : exists w', relays w' /\ tracks r w') by (exists w; split; [exact R|eapply TK_busy; eassumption]).
+  assert (Same : exists w', relays w' /\ tracks r w' /\ forall W, wires_of w = shown (r_phase r) W -> wires_of w' = shown (r_phase r) W)
+    by (exists w; split; [exact R|split; [eapply TK_busy; eassumption|auto]]).
   unfold relay_next. cbn [r r_out r_phase r_dend r_down].
   destruct Fi as [([->| ->] & -> & ->)| ->]; [exact Same| |].
-  { destruct left; [|exact Same]. exists w. split; [exact R|]. eapply TK_busy; try eassumption. right. reflexivity. }
+  { destruct left; [|exact Same]. exists w. split; [exact R|]. split; [eapply TK_busy; try eassumption; right; reflexivity|auto]. }
   assert (Mb : req_method b = req_method q) by exact (fq_method _ _ _ _ F).
   assert (Close : forall k0, relays (mkWorld (busy a x e l g o [] q pre) past (ups ++ [(length l,k0)]) org) -> c_sent k0 = [b] ->
-    exists k1, relays (mkWorld (busy a x e l g o [] q pre) past (ups ++ [(length l,k1)]) org) /\ c_sent k1 = [b] /\ c_got k1 = c_got k0).
-  { intros k0 R0 Sk. eexists. split; [eapply up_same; [exact R0|apply K_close|reflexivity|exists []; symmetry; apply app_nil_r]|]. auto. }
+    exists k1, relays (mkWorld (busy a x e l g o [] q pre) past (ups ++ [(length l,k1)]) org) /\ c_sent k1 = [b] /\ c_got k1 = c_got k0 /\ forall n, wire_of (n,k1) = wire_of (n,k0)).
+  { intros k0 R0 Sk. eexists. split; [eapply up_same; [exact R0|apply K_close|reflexivity|exists []; symmetry; apply app_nil_r|exact (fun H => H)]|]. auto. }
   destruct (proxy_out q last ue ux) as [| |wire z again] eqn:E; [exact Same| |].
-  - destruct (Close k R eq_refl) as (k1 & R1 & _). cbn [snd].
+  - destruct (Close k R eq_refl) as (k1 & R1 & _ & _ & Wk). cbn [snd].
     destruct (answer_taken a x e l g o past (ups ++ [(length l,k1)]) org Lg (busy a x e l g o [] q pre) q tail c pre
       (reject_response (req_method q) 502) (rser (reject_response (req_method q) 502)) true None R1)
         as (past' & org' & R' & _); try assumption; try reflexivity.
@@ -525,10 +600,12 @@ Proof.
     + exact (proj1 (proxy_error_wire _ 502 ltac:(cbn; auto))).
     + discriminate.
     + intros s' past' _ _. left. exists (req_method q), 502. split; [cbn; auto 6|reflexivity].
-    + eexists. split; [exact R'|]. apply TK_over; cbn; auto.
+    + eexists. split; [exact R'|]. split; [apply TK_over; cbn; auto; exact (proj2 (opened_more l (Took q) ups k1 B))|wiredk Wk].
   - destruct (proxy_back _ _ _ _ _ _ _ E) as (r0 & a0 & kc & c0 & Hr & Fw & _ & Es & Ea & Oc & Ew & Sc & Ec & Cs & Un).
     rewrite <- Mb in Cs.
     assert (Rd : reads k) by exact Md.
+    assert (Hd : forall wt md, spoke k -> spoke (mkCconn all z ue [b] wt (got ++ [(0,r0)]) v left md)).
+    { intros wt md H q' [= <-]. cbn [c_got c_all c_in c_end]. rewrite map_app. eapply HE_next; [apply (H b eq_refl)|exact Cs]. }
     assert (Sp : interim (rsp_status r0) = true -> says_close (rsp_fields r0) = false).
     { intros I. unfold unusable in Un. rewrite I in Un. rewrite !orb_false_iff in Un. exact (proj2 Un). }
     assert (N101 : rsp_status r0 <> 101).
@@ -541,11 +618,11 @@ Proof.
     destruct again; cbn [snd].
     + symmetry in Ea. pose proof (K_interim upc k b [] r0 z kc Rd eq_refl Cs (interim_not_final b r0 Ea)) as K.
       rewrite (Sp Ea) in K. cbn [k c_all c_in c_end c_sent c_wait c_got c_out c_left c_mode] in K. change (c_owner k) with 0 in K.
-      pose proof (up_same _ _ _ _ _ _ _ R K eq_refl (ex_intro _ _ eq_refl)) as R1.
+      pose proof (up_same _ _ _ _ _ _ _ R K eq_refl (ex_intro _ _ eq_refl) (Hd _ _)) as R1.
       set (ups1 := ups ++ _) in R1.
       rewrite andb_false_r in Sc, Ec. subst c0.
       destruct (snd (req_version q) =? 0) eqn:V; cbn [andb] in Ew; subst wire.
-      * eexists. split; [exact R1|]. eapply TK_busy; try eassumption. right. reflexivity.
+      * eexists. split; [exact R1|]. split; [eapply TK_busy; try eassumption; right; reflexivity|unfold ups1; wired].
       * apply Nat.eqb_neq in V. set (s' := busy a x e l g o (rser a0) q (pre ++ [(a0,rser a0)])).
         assert (S : SStep hop (busy a x e l g o [] q pre) s').
         { apply (W_early hop (busy a x e l g o [] q pre) q a0 (rser a0) CKeep false eq_refl eq_refl eq_refl eq_refl (good_final _ _ Gp) Oc);
@@ -558,13 +635,13 @@ Proof.
            ++ unfold vgroups. cbn [busy s_said s_pre]. now destruct pre.
            ++ unfold vgroups. cbn [s' busy s_said s_pre]. rewrite map_app. now destruct pre.
            ++ rewrite Lg. apply Src; [reflexivity|reflexivity|]. right. split; [reflexivity|]. exists s'. split; [left; reflexivity|auto].
-        -- eapply TK_busy; try eassumption; [|apply Forall_app; split; [exact Gp|constructor; [|constructor]]; cbn [fst snd]; split; [exact Oc|]; split; [congruence|exact Sc]|right; reflexivity].
+        -- split; [|unfold ups1; wired]. eapply TK_busy; try eassumption; [|apply Forall_app; split; [exact Gp|constructor; [|constructor]]; cbn [fst snd]; split; [exact Oc|]; split; [congruence|exact Sc]|right; reflexivity].
            intros s0 [<-|J]; [right; split; [reflexivity|]; intros q0 X; now injection X|exact (P s0 J)].
     + symmetry in Ea. assert (Ff : is_final b r0 = true) by (apply final_interim; [exact Ea|intros X; contradiction]).
       pose proof (K_final upc k b [] r0 z kc Rd eq_refl Cs Ff) as K.
       cbn [k c_all c_in c_end c_sent c_wait c_got c_out c_left c_mode] in K. change (c_owner k) with 0 in K.
-      pose proof (up_same _ _ _ _ _ _ _ R K eq_refl (ex_intro _ _ eq_refl)) as R1.
-      destruct (Close _ R1 eq_refl) as (k1 & R2 & Sk & Gk). cbn [c_got] in Gk.
+      pose proof (up_same _ _ _ _ _ _ _ R K eq_refl (ex_intro _ _ eq_refl) (Hd _ _)) as R1.
+      destruct (Close _ R1 eq_refl) as (k1 & R2 & Sk & Gk & Wk). cbn [c_got] in Gk.
       cbn [andb negb] in Sc, Ec, Ew. rewrite andb_true_r in Sc, Ec. subst c0 wire.
       destruct (answer_taken a x e l g o past (ups ++ [(length l,k1)]) org Lg (busy a x e l g o [] q pre) q tail c pre
         a0 (rser a0) last (Some (length ups,length got)) R2) as (past' & org' & R' & P'); try assumption.
@@ -574,26 +651,70 @@ Proof.
       * rewrite Es. exact Ea.
       * rewrite Es. exact N101.
       * intros s' past' _ Sn. now apply Src.
-      * eexists. split; [exact R'|]. destruct last.
-        -- apply TK_over; cbn; auto.
+      * eexists. split; [exact R'|]. split; [|destruct last; wiredk Wk]. destruct last.
+        -- apply TK_over; cbn; auto. exact (proj2 (opened_more l (Took q) ups k1 B)).
         -- apply TK_idle; [rewrite !length_app; cbn; lia|exact P'|now apply opened_more].
 Qed.
 
-Theorem next_tracked r w : tracks r w -> relays w -> exists w', relays w' /\ tracks (snd (relay_next r)) w'.
+Theorem next_tracked r w : tracks r w -> relays w -> exists w', relays w' /\ tracks (snd (relay_next r)) w' /\
+  forall W, wires_of w = shown (r_phase r) W -> wires_of w' = shown (r_phase (snd (relay_next r))) W.
 Proof.
   intros T R. destruct (r_out r) as [|b0 out] eqn:O.
-  2: { exists w. split; [exact R|]. unfold relay_next. rewrite O. exact T. }
+  2: { exists w. split; [exact R|]. unfold relay_next. rewrite O. auto. }
   destruct T; cbn [r_out] in O; subst.
   - eapply idle_next; eassumption.
   - eapply busy_next; try eassumption; reflexivity.
-  - exists w. split; [exact R|]. unfold relay_next. rewrite O, H. now apply TK_over.
+  - exists w. split; [exact R|]. unfold relay_next. rewrite O, H. split; [now apply TK_over|cbn [snd]; now rewrite H].
 Qed.
 
-Theorem did_tracked r w ev : tracks r w -> relays w -> exists w', relays w' /\ tracks (relay_did r ev) w'.
+(** What a report adds, in any phase; a report nobody asked for is ignored. *)
+Definition note r (o : report) : list event :=
+  match o, r_phase r with
+  | SentDown n, _ => [Put (firstn n (r_out r))]
+  | FromDown y, Listening => match r_dend r with EOpen => [Came y] | _ => [] end
+  | DownEnds e, Listening => match r_dend r, e with EOpen, (EFin | ELost) => [Ended e] | _, _ => [] end
+  | Connected, Calling _ _ _ _ => [Opened]
+  | Unreachable, Calling _ _ _ _ => [NotOpened]
+  | SentUp n, Asking _ u _ _ => [UpPut (firstn n u)]
+  | UpEnds _, Asking _ _ _ _ => [UpEnded ELost]
+  | FromUp y, Hearing _ _ _ EOpen _ => [UpCame y]
+  | UpEnds e, Hearing _ _ _ EOpen _ => match e with EOpen => [] | _ => [UpEnded e] end
+  | _, _ => [] end.
+Lemma listening_open e x : e <> EOpen -> proxy_in e x <> MoreDown.
 Proof.
-  intros T R. pose proof T as T0. destruct T as [x e w0 a l g o past ups org Lg P B|x e w0 ph a l g o past ups org q tail last pre b all ux ue got v left m c Lg P B Rq El Gp F Md Fi|r w Hp Hl Hw].
-  - assert (Dn : forall x' e' o' w', SStep hop (idle a x e l g o w0) (idle o' x' e' l g (o ++ w') (skipn (length w') w0)) -> True) by auto. clear Dn.
-    assert (Same : exists w', relays w' /\ tracks (mkRelay x e w0 Listening) w') by eauto.
+  intros N. unfold proxy_in, server_says. destruct (spec _ x) as [q z c|s|].
+  - destruct (expects_continue q); [discriminate|]. destruct (eligible q); [destruct (relay_req _ q)|]; discriminate.
+  - discriminate.
+  - destruct e; [contradiction| |]; destruct (blank x); discriminate.
+Qed.
+Lemma hearing_open q l e x : e <> EOpen -> proxy_out q l e x <> MoreUp.
+Proof.
+  intros N. unfold proxy_out. cbv zeta. pose proof (client_says_ok RoleProxy e (req_method q) x) as S.
+  destruct (client_says _ _ _ _) as [r z k| | | |]; try discriminate.
+  - destruct (unusable _ r); [discriminate|]. destruct (relay_resp _ _ r); [|discriminate]. destruct (interim _); discriminate.
+  - inversion S. contradiction.
+Qed.
+Lemma told r ev e : tells (fst (relay_next r)) ev e -> note r ev = [e].
+Proof.
+  destruct r as [x d w ph]. unfold relay_next. cbn [r_out r_phase r_down r_dend]. destruct w as [|c w].
+  2: { cbn [fst]. intros T. inversion T. reflexivity. }
+  destruct ph as [|q u t l|q u t l|q t l e0 y|]; cbn [fst].
+  - destruct (proxy_in d x) as [| |y|q u t l] eqn:E; cbn [fst]; try (intros T; inversion T; fail).
+    destruct (proxy_early x); cbn [fst]; intros T; inversion T; subst; cbn [note r_phase r_dend].
+    + destruct d; try reflexivity; exfalso; (refine (listening_open _ _ _ E); discriminate).
+    + destruct d; try (match goal with N : ?z <> EOpen |- _ => destruct z; [contradiction| |]; reflexivity end); exfalso; (refine (listening_open _ _ _ E); discriminate).
+  - intros T; inversion T; reflexivity.
+  - destruct u; cbn [fst]; intros T; inversion T; reflexivity.
+  - destruct (proxy_out q l e0 y) as [| |z y' []] eqn:E; cbn [fst]; intros T; inversion T; subst; cbn [note r_phase].
+    + destruct e0; try reflexivity; exfalso; (refine (hearing_open _ _ _ _ _ E); discriminate).
+    + destruct e0; try (match goal with N : ?z <> EOpen |- _ => destruct z; [contradiction| |]; reflexivity end); exfalso; (refine (hearing_open _ _ _ _ _ E); discriminate).
+  - intros T; inversion T.
+Qed.
+Theorem did_tracked r w ev : tracks r w -> relays w -> exists w', relays w' /\ tracks (relay_did r ev) w' /\
+  forall W, wires_of w = shown (r_phase r) W -> wires_of w' = shown (r_phase (relay_did r ev)) (fold_left log1 (note r ev) W).
+Proof.
+  intros T R. pose proof T as T0. destruct T as [x e w0 a l g o past ups org Lg P B|x e w0 ph a l g o past ups org q tail last pre b all ux ue got v left m c Lg P B Rq El Gp F Md Fi|r w Hp B Hl Hw].
+  - assert (Same : exists w', relays w' /\ tracks (mkRelay x e w0 Listening) w' /\ forall W, wires_of (mkWorld (idle a x e l g o w0) past ups org) = W -> wires_of w' = W) by eauto.
     assert (Qt : forall s', SStep hop (idle a x e l g o w0) s' -> s_log s' = l -> vgroups s' = vgroups (idle a x e l g o w0) ->
       relays (mkWorld s' (idle a x e l g o w0 :: past) ups org)).
     { intros s' S Ls V. apply (down_quiet _ s' past ups org R S); [|exact V]. intros org' i p. now apply seen_same. }
@@ -601,48 +722,64 @@ Proof.
     { intros s0 [<-|J]; [right; split; [reflexivity|discriminate]|exact (P s0 J)]. }
     destruct ev; cbn [relay_did r_phase r_dend r_down r_out]; try exact Same.
     + eexists. split; [apply Qt; [apply (W_write hop (idle a x e l g o w0) (firstn n w0) (skipn n w0)); [symmetry; apply firstn_skipn|auto]|reflexivity|reflexivity]|].
-      now apply TK_idle.
+      split; [now apply TK_idle|wired].
     + destruct e; try exact Same. eexists. split; [apply Qt; [apply (W_arrive hop (idle a x EOpen l g o w0) y); [reflexivity|discriminate]|reflexivity|reflexivity]|].
-      now apply TK_idle.
+      split; [now apply TK_idle|wired].
     + destruct e; try exact Same. destruct e0 as [| |]; [exact Same| |];
       match goal with |- context [mkRelay x ?z w0 Listening] =>
-        eexists; split; [apply Qt; [apply (W_end hop (idle a x EOpen l g o w0) z); [reflexivity|discriminate]|reflexivity|reflexivity]|now apply TK_idle] end.
+        eexists; split; [apply Qt; [apply (W_end hop (idle a x EOpen l g o w0) z); [reflexivity|discriminate]|reflexivity|reflexivity]|split; [now apply TK_idle|wired]] end.
   - set (s := busy a x e l g o w0 q pre) in *. set (k := mkCconn all ux ue [b] [b] got v left m) in *.
-    assert (Same : exists w', relays w' /\ tracks (mkRelay x e w0 ph) w') by eauto.
+    assert (Same : exists w', relays w' /\ tracks (mkRelay x e w0 ph) w' /\
+      forall W, wires_of (mkWorld s past (ups ++ [(length l,k)]) org) = shown ph W -> wires_of w' = shown ph W) by eauto.
     assert (Rd : reads k) by exact Md.
-    assert (Up : forall ux' ue' all' v' left' ph', KStep upc k (mkCconn all' ux' ue' [b] [b] got v' left' m) -> fits q tail last ux' ue' left' ph' ->
-      exists w', relays w' /\ tracks (mkRelay x e w0 ph') w').
-    { intros ux' ue' all' v' left' ph' K Fi'. eexists. split; [eapply up_same; [exact R|exact K|reflexivity|exists []; symmetry; apply app_nil_r]|].
-      eapply TK_busy; eassumption. }
+    assert (Up : forall ux' ue' all' v' left' ph' evs, KStep upc k (mkCconn all' ux' ue' [b] [b] got v' left' m) -> fits q tail last ux' ue' left' ph' ->
+      (spoke k -> spoke (mkCconn all' ux' ue' [b] [b] got v' left' m)) ->
+      (forall W, mkWires a e o (map wire_of ups ++ [(length l,mkUp v all ue)]) = shown ph W ->
+        mkWires a e o (map wire_of ups ++ [(length l,mkUp v' all' ue')]) = shown ph' (fold_left log1 evs W)) ->
+      exists w', relays w' /\ tracks (mkRelay x e w0 ph') w' /\
+        forall W, wires_of (mkWorld s past (ups ++ [(length l,k)]) org) = shown ph W -> wires_of w' = shown ph' (fold_left log1 evs W)).
+    { intros ux' ue' all' v' left' ph' evs K Fi' Hd Wi. eexists. split; [eapply up_same; [exact R|exact K|reflexivity|exists []; symmetry; apply app_nil_r|exact Hd]|].
+      split; [eapply TK_busy; eassumption|]. unfold wires_of. cbn [w_srv w_ups s busy s_all s_end s_out]. rewrite !map_app. exact Wi. }
+    assert (Hend : forall e', ue = EOpen -> spoke k -> spoke (mkCconn all ux e' [b] [b] got v left m)).
+    { intros e' -> H q' E. specialize (H q' E). cbn [k c_end c_all c_got c_in] in *. rewrite <- (app_nil_r all), <- (app_nil_r ux). now apply heard_more. }
     destruct ev; cbn [relay_did r_phase r_dend r_down r_out].
-    + destruct ph; try exact Same. exists (mkWorld s past (ups ++ [(length l,k)]) org). split; [exact R|]. eapply TK_busy; try eassumption.
+    + destruct ph; try exact Same. exists (mkWorld s past (ups ++ [(length l,k)]) org). split; [exact R|]. split; [|auto]. eapply TK_busy; try eassumption.
       destruct Fi as [([X|X] & Y)|X]; try discriminate. injection X as -> -> -> ->. left. auto.
     + destruct ph; try exact Same. destruct Fi as [([X|X] & Y & Z)|X]; try discriminate. injection X as -> -> -> ->. subst ux ue.
-      eapply (Up [] ELost); [apply (K_end upc k ELost); [reflexivity|discriminate]|right; reflexivity].
+      eapply (Up [] ELost); [apply (K_end upc k ELost); [reflexivity|discriminate]|right; reflexivity|now apply Hend|].
+      intros W E. cbn [note r_phase r_dend r_out shown fold_left log1] in *. rewrite <- E. unfold last_up. cbn [d_ups d_came d_end d_sent]. rewrite on_last_app. reflexivity.
     + assert (S : SStep hop s (busy a x e l g (o ++ firstn n w0) (skipn n w0) q pre))
         by (apply (W_write hop s (firstn n w0) (skipn n w0)); [symmetry; apply firstn_skipn|auto]).
       eexists. split; [apply (down_quiet _ _ past _ org R S); [|reflexivity]; intros org' i p; now apply seen_same|].
-      eapply TK_busy; try eassumption. intros s0 [<-|J]; [right; split; [reflexivity|]; intros q0 X; now injection X|exact (P s0 J)].
+      split; [eapply TK_busy; try eassumption; intros s0 [<-|J]; [right; split; [reflexivity|]; intros q0 X; now injection X|exact (P s0 J)]|].
+      intros W E. destruct ph; cbn [shown fold_left log1 note r_out r_phase] in *; try (rewrite <- E; reflexivity).
+      unfold open_up in *. unfold wires_of in *. cbn [w_srv w_ups s busy s_all s_end s_out d_came d_end d_sent d_ups] in *.
+      injection E as -> -> -> E. rewrite E. reflexivity.
     + destruct ph; try exact Same. destruct Fi as [([X|X] & Y & Z)|X]; try discriminate. injection X as -> -> -> ->. subst ux ue.
-      eapply Up; [apply (K_write upc k (firstn n left) (skipn n left)); [exact Rd|symmetry; apply firstn_skipn]|left; auto].
+      eapply Up; [apply (K_write upc k (firstn n left) (skipn n left)); [exact Rd|symmetry; apply firstn_skipn]|left; auto|exact (fun H => H)|].
+      intros W E. cbn [note r_phase r_dend r_out shown fold_left log1] in *. rewrite <- E. unfold last_up. cbn [d_ups d_came d_end d_sent]. rewrite on_last_app. reflexivity.
     + destruct ph; try exact Same. destruct Fi as [([X|X] & _)|X]; discriminate.
     + destruct ph; try exact Same. destruct Fi as [([X|X] & _)|X]; discriminate.
     + destruct ph; try exact Same. destruct Fi as [([X|X] & _)|X]; try discriminate. injection X as -> -> -> -> ->.
-      destruct ue; try exact Same. eapply Up; [apply (K_arrive upc k y); [reflexivity|destruct Md as [->| ->]; discriminate]|right; reflexivity].
+      destruct ue; try exact Same. eapply Up; [apply (K_arrive upc k y); [reflexivity|destruct Md as [->| ->]; discriminate]|right; reflexivity| |].
+      { intros H q' E. specialize (H q' E). cbn [k c_end c_all c_got c_in] in *. now apply heard_more. }
+      intros W E. cbn [note r_phase r_dend r_out shown fold_left log1] in *. rewrite <- E. unfold last_up. cbn [d_ups d_came d_end d_sent]. rewrite on_last_app. reflexivity.
     + destruct ph; try exact Same.
       * destruct Fi as [([X|X] & Y & Z)|X]; try discriminate. injection X as -> -> -> ->. subst ux ue.
-        eapply (Up [] ELost); [apply (K_end upc k ELost); [reflexivity|discriminate]|right; reflexivity].
+        eapply (Up [] ELost); [apply (K_end upc k ELost); [reflexivity|discriminate]|right; reflexivity|now apply Hend|].
+        intros W E. cbn [note r_phase r_dend r_out shown fold_left log1] in *. rewrite <- E. unfold last_up. cbn [d_ups d_came d_end d_sent]. rewrite on_last_app. reflexivity.
       * destruct Fi as [([X|X] & _)|X]; try discriminate. injection X as -> -> -> -> ->.
         destruct ue; try exact Same. destruct e0 as [| |]; [exact Same| |];
         match goal with |- context [Hearing _ _ _ ?z _] =>
-          eapply Up; [apply (K_end upc k z); [reflexivity|discriminate]|right; reflexivity] end.
+          eapply Up; [apply (K_end upc k z); [reflexivity|discriminate]|right; reflexivity|now apply Hend|];
+          intros W E; cbn [note r_phase r_dend r_out shown fold_left log1] in *; rewrite <- E; unfold last_up; cbn [d_ups d_came d_end d_sent]; rewrite on_last_app; reflexivity end.
   - destruct r as [x e w0 ph]. cbn [r_phase r_out] in *. subst ph.
-    assert (Same : exists w', relays w' /\ tracks (mkRelay x e w0 Finishing) w') by eauto.
+    assert (Same : exists w', relays w' /\ tracks (mkRelay x e w0 Finishing) w' /\ forall W, wires_of w = W -> wires_of w' = W) by eauto.
     destruct ev; cbn [relay_did r_phase r_dend r_down r_out]; try exact Same.
-    destruct Hw as [->|Hw]; [rewrite skipn_nil; exact Same|]. destruct w as [s past ups org]. cbn [w_srv] in *.
+    destruct Hw as [->|Hw]; [rewrite skipn_nil; exists w; split; [exact R|split; [exact T0|]]; intros W E; cbn [note shown r_out r_phase fold_left log1] in *; rewrite firstn_nil, app_nil_r, E; now destruct W|]. destruct w as [s past ups org]. cbn [w_srv] in *.
     pose proof (W_write hop s (firstn n w0) (skipn n w0) ltac:(rewrite Hl; symmetry; apply firstn_skipn) (or_intror (or_introl Hw))) as S.
     eexists. split; [apply (down_quiet s _ past ups org R S); [|reflexivity]; intros org' i p; now apply seen_same|].
-    apply TK_over; cbn; auto.
+    split; [apply TK_over; cbn; auto; exact B|wired].
 Qed.
 
 (** What the program does: it takes the orders and reports, in any way. *)
@@ -650,12 +787,142 @@ Inductive RRun : relay -> Prop :=
 | RR_open : RRun relay_open
 | RR_next r : RRun r -> RRun (snd (relay_next r))
 | RR_did r ev : RRun r -> RRun (relay_did r ev).
+Lemma tracks_open : tracks relay_open (mkWorld sfresh [] [] (fun _ _ => None)).
+Proof. apply (TK_idle [] EOpen [] [] [] [] []); [reflexivity|intros s []|split; [reflexivity|intros i k []]]. Qed.
 Theorem relay_runs r : RRun r -> exists w, relays w /\ tracks r w.
 Proof.
   induction 1 as [|r _ (w & R & T)|r ev _ (w & R & T)].
-  - eexists. split; [constructor|]. apply (TK_idle [] EOpen [] [] [] [] []); [reflexivity|intros s []|intros i k []].
-  - exact (next_tracked _ _ T R).
-  - exact (did_tracked _ _ _ T R).
+  - eexists. split; [constructor|exact tracks_open].
+  - destruct (next_tracked _ _ T R) as (w' & R' & T' & _). eauto.
+  - destruct (did_tracked _ _ ev T R) as (w' & R' & T' & _). eauto.
+Qed.
+
+(** ** The execution with its history
+    [RelayExec t r]: the program has carried out orders and reported, [t]
+    is all that happened on its connections, in order, and [r] is where
+    it stands. *)
+Inductive RelayExec : list event -> relay -> Prop :=
+| RX_open : RelayExec [] relay_open
+| RX_next t r : RelayExec t r -> RelayExec t (snd (relay_next r))
+| RX_did t r o ev : RelayExec t r -> tells (fst (relay_next r)) o ev -> RelayExec (t ++ [ev]) (relay_did r o).
+Lemma exec_runs t r : RelayExec t r -> RRun r.
+Proof. induction 1; constructor; assumption. Qed.
+
+(** The state of the relation that belongs to a history: its connections
+    carried these very octets, and what it still has to write is what the
+    controller still has to write. *)
+Record Corresponds t r w : Prop := {
+  co_tracks : tracks r w;
+  co_wires : wires_of w = shown (r_phase r) (ledger t);
+  co_left : s_left (w_srv w) = r_out r }.
+Lemma tracks_left r w : tracks r w -> s_left (w_srv w) = r_out r.
+Proof. destruct 1; [reflexivity|reflexivity|assumption]. Qed.
+Theorem relay_history t r : RelayExec t r -> exists w, relays w /\ Corresponds t r w.
+Proof.
+  intros H. enough (X : exists w, relays w /\ tracks r w /\ wires_of w = shown (r_phase r) (ledger t)).
+  { destruct X as (w & R & T & E). exists w. split; [exact R|]. constructor; [exact T|exact E|exact (tracks_left _ _ T)]. }
+  induction H as [|t r _ (w & R & T & E)|t r o ev _ (w & R & T & E) O].
+  - eexists. split; [constructor|]. split; [exact tracks_open|reflexivity].
+  - destruct (next_tracked _ _ T R) as (w' & R' & T' & W). exists w'. auto.
+  - destruct (did_tracked _ _ o T R) as (w' & R' & T' & W). exists w'. split; [exact R'|]. split; [exact T'|].
+    rewrite (W _ E), (told _ _ _ O). unfold ledger. now rewrite fold_left_app.
+Qed.
+
+(** *** What the history says of the octets themselves *)
+Lemma ledger_numbers t c i v : nth_error (d_ups (ledger t)) c = Some (i,v) -> i = c.
+Proof.
+  unfold ledger. revert c i v. induction t as [|ev t IH] using rev_ind; [intros [|c]; discriminate|].
+  rewrite fold_left_app. cbn [fold_left]. set (W := fold_left log1 t _) in *. clearbody W.
+  assert (Op : forall c i v, nth_error (d_ups (open_up W)) c = Some (i,v) -> i = c).
+  { intros c i v N. cbn [open_up d_ups] in N. destruct (Nat.lt_ge_cases c (length (d_ups W))) as [L|L]; [rewrite nth_error_app1 in N by exact L; eauto|].
+    rewrite nth_error_app2 in N by exact L. destruct (c - length (d_ups W)) as [|[|?]] eqn:D; try discriminate. injection N as <- _. lia. }
+  assert (La : forall f V, (forall c i v, nth_error (d_ups V) c = Some (i,v) -> i = c) -> forall c i v, nth_error (d_ups (last_up f V)) c = Some (i,v) -> i = c).
+  { intros f V H c i v N. unfold last_up in N. cbn [d_ups] in N. destruct (d_ups V) as [|p l0 _] using rev_ind; [destruct c; discriminate|].
+    rewrite on_last_app in N. destruct p as [j u]. destruct (Nat.lt_ge_cases c (length l0)) as [L|L].
+    - rewrite nth_error_app1 in N by exact L. apply (H c i v). rewrite nth_error_app1 by exact L. exact N.
+    - rewrite nth_error_app2 in N by exact L. destruct (c - length l0) as [|[|?]] eqn:D; try discriminate. injection N as <- _.
+      apply (H c j u). rewrite nth_error_app2, D by exact L. reflexivity. }
+  destruct ev; cbn [log1]; try exact IH; try exact Op; try (apply La; exact IH). apply La, Op.
+Qed.
+(** Request number [i] of the connection: taken, or the one whose content
+    is being read. *)
+Definition request_at (l : list entry) (m : smode) i q := nth_error l i = Some (Took q) \/ (i = length l /\ m = Bodying q).
+Lemma tracked_request r w i k q : tracks r w -> In (i,k) (w_ups w) -> seen w i q -> request_at (s_log (w_srv w)) (s_mode (w_srv w)) i q.
+Proof.
+  intros T I [N|(J & s & H & M)]; [left; exact N|]. unfold history, here in *. cbn [writer HFInterleave.past] in *.
+  destruct T as [x e w0 a l g o past ups org Lg P [_ B]|x e w0 ph a l g o past ups org q0 tail last pre b all ux ue got v left m c Lg P B Rq El Gp F Md Fi|r w Hp B Hl Hw];
+    cbn [w_srv w_ups w_past idle busy s_log s_mode] in *.
+  - specialize (B _ _ I). lia.
+  - right. split; [exact J|]. destruct M as [M0 M]. destruct H as [<-|H]; [exact M|]. destruct (P s H) as [L|[_ E]]; [cbn in M0; lia|]. now rewrite (E q M).
+  - specialize (B _ _ I). lia.
+Qed.
+
+(** Everything the proxy did, from the octets alone.  [ph_down]: the
+    requests are what HF's server reads from the octets that came.
+    [ph_said]: what it wrote, with what is still to be written, are the
+    answers to these requests, in their order.  [ph_up]: the upstream
+    connection number [i] was opened for request number [i], and what it
+    wrote there is, up to where it has come, the forwarding of this
+    request.  [ph_source]: each response is the proxy's own, or it is the
+    forwarding of one read from the octets that came on the connection of
+    the same number, reading it from its first octet on. *)
+Record ProxyHistory (W : wires) (out : bytes) : Prop := {
+  ph_all : exists l m z said pre u k,
+    Sequence true no_limits Should (d_came W) l m z /\
+    d_sent W ++ out = u ++ pre_text pre /\ Replies (firstn (length said) l) said u k /\
+    (forall c i v, nth_error (d_ups W) c = Some (i,v) -> i = c /\
+      (u_sent v = [] \/ exists q q' rest k', request_at l m i q /\ FwdReq Should gateway q q' /\ ReqOctets strict (u_sent v ++ rest) q' k')) /\
+    (forall i h a, (exists g, nth_error (said ++ (match pre with [] => [] | _ :: _ => [map fst pre] end)) i = Some g /\ nth_error g h = Some a) ->
+      own_answer a \/ exists v q q' rest k' read z' n r, nth_error (d_ups W) i = Some (i,v) /\
+        request_at l m i q /\ FwdReq Should gateway q q' /\ ReqOctets strict (u_sent v ++ rest) q' k' /\
+        heard (u_end v) (req_method q') (u_came v) read z' /\ nth_error read n = Some r /\ FwdResp Should gateway (req_method q) r a) }.
+Lemma replies_length l rs w k : Replies l rs w k -> length rs = length l.
+Proof. induction 1; rewrite ?length_app; cbn; congruence. Qed.
+Lemma heard_nothing e m l z : heard e m [] l z -> l = [] /\ z = [].
+Proof.
+  intros H. remember [] as x eqn:X in H. induction H as [|l y r z k _ IH S]; [auto|]. destruct IH as [_ ->]. exfalso.
+  inversion S as [r0 x1 c R| | | | |]. subst. inversion R. subst. match goal with H : RHead _ [] _ _ _ _ _ |- _ => inversion H end. discriminate.
+Qed.
+Theorem proxy_history t r : RelayExec t r -> ProxyHistory (ledger t) (r_out r).
+Proof.
+  intros X. destruct (relay_history _ _ X) as (w & R & [T E Lf]). constructor.
+  pose proof (relays_down _ R) as D. destruct (server_replies _ _ D) as (k & u & Eu & Rp & _).
+  assert (Ec : d_came (ledger t) = s_all (w_srv w) /\ d_sent (ledger t) = s_out (w_srv w)).
+  { change (s_all (w_srv w)) with (d_came (wires_of w)). change (s_out (w_srv w)) with (d_sent (wires_of w)). rewrite E. now destruct (r_phase r). }
+  destruct Ec as [Ec Es].
+  assert (Up : forall c i v, nth_error (d_ups (ledger t)) c = Some (i,v) -> exists k0, nth_error (w_ups w) c = Some (i,k0) /\ wire_of (i,k0) = (i,v)).
+  { intros c i v N. assert (N' : nth_error (d_ups (wires_of w)) c = Some (i,v)).
+    { rewrite E. destruct (r_phase r); try exact N. cbn [shown open_up d_ups]. rewrite nth_error_app1; [exact N|]. eapply nth_lt; exact N. }
+    unfold wires_of in N'. cbn [d_ups] in N'. rewrite nth_error_map in N'. destruct (nth_error (w_ups w) c) as [[j k0]|]; [|discriminate].
+    injection N' as -> <-. eauto. }
+  assert (Dn : forall c i k0, nth_error (w_ups w) c = Some (i,k0) -> c_got k0 <> [] -> spoke k0 -> (exists q', c_sent k0 = [q']) ->
+    nth_error (d_ups (ledger t)) c = Some (wire_of (i,k0))).
+  { intros c i k0 N G Sp [q' Sq]. assert (N' : nth_error (d_ups (wires_of w)) c = Some (wire_of (i,k0))) by (unfold wires_of; cbn [d_ups]; now rewrite nth_error_map, N).
+    rewrite E in N'. destruct (r_phase r); try exact N'. cbn [shown open_up d_ups] in N'.
+    destruct (Nat.lt_ge_cases c (length (d_ups (ledger t)))) as [L|L]; [now rewrite nth_error_app1 in N' by exact L|].
+    rewrite nth_error_app2 in N' by exact L. destruct (c - length (d_ups (ledger t))) as [|[|?]]; try discriminate.
+    unfold wire_of in N'. cbn [nth_error fst snd] in N'. injection N' as _ _ A _. exfalso. apply G.
+    specialize (Sp q' Sq). rewrite <- A in Sp. apply heard_nothing in Sp as [Sp _]. now apply map_eq_nil in Sp. }
+  destruct (relays_linked _ R) as [Rs Ry _ Hd].
+  assert (Wr : forall c i k0 q', nth_error (w_ups w) c = Some (i,k0) -> c_sent k0 = [q'] -> exists c0, ReqOctets strict (c_out k0 ++ c_left k0) q' c0).
+  { intros c i k0 q' N Sq. pose proof (client_texts _ _ (relays_up _ R _ _ _ N)) as Tx. rewrite Sq in Tx. clear - Tx. remember [q'] as l0 eqn:L0. destruct Tx as [|q0 u0 c0 qs v0 U0 V0]; [discriminate|].
+    injection L0 as -> ->. inversion V0. rewrite app_nil_r. eauto. }
+  exists (s_log (w_srv w)), (s_mode (w_srv w)), (s_in (w_srv w)), (s_said (w_srv w)), (s_pre (w_srv w)), u, k.
+  split; [rewrite Ec; exact (server_log _ _ D)|]. split; [rewrite Es, <- Lf; exact Eu|]. split.
+  { rewrite (replies_length _ _ _ _ Rp), length_firstn, Nat.min_l; [exact Rp|]. exact (si_done _ _ (run_inv _ _ _ (fresh_inv _) D)). }
+  split.
+  - intros c i v N. split; [exact (ledger_numbers _ _ _ _ N)|]. destruct (Up _ _ _ N) as (k0 & N0 & Ew). injection Ew as <-. cbn [u_sent fst snd].
+    destruct (Rs _ _ _ N0) as [Z|(q & q' & Z & O & F)].
+    + left. pose proof (client_texts _ _ (relays_up _ R _ _ _ N0)) as Tx. rewrite Z in Tx. inversion Tx as [E0 E1|]. symmetry in E1. now apply app_eq_nil in E1 as [E1 _].
+    + right. destruct (Wr _ _ _ _ N0 Z) as [c0 U0]. exists q,q',(c_left k0),c0. split; [|auto]. eapply tracked_request; [exact T|eapply nth_error_In; exact N0|exact O].
+  - intros i h a H. specialize (Ry i h a H). destruct (w_org w i h) as [[c n]|]; [|left; exact Ry]. right.
+    destruct Ry as (k0 & q & q' & r0 & N0 & O & Z & G & F & F').
+    assert (N1 : nth_error (d_ups (ledger t)) c = Some (wire_of (i,k0))).
+    { apply (Dn _ _ _ N0); [intros G0; rewrite G0 in G; destruct n; discriminate|exact (Hd _ _ _ N0)|eauto]. }
+    unfold wire_of in N1. cbn [fst snd] in N1. pose proof (ledger_numbers _ _ _ _ N1) as I. subst c.
+    destruct (Wr _ _ _ _ N0 Z) as [c0 U0]. eexists _,q,q',(c_left k0),c0,(map snd (c_got k0)),(c_in k0),n,r0. split; [exact N1|]. cbn [u_sent u_end u_came].
+    split; [eapply tracked_request; [exact T|eapply nth_error_In; exact N0|exact O]|]. split; [exact F'|]. split; [exact U0|].
+    split; [exact (Hd _ _ _ N0 q' Z)|]. split; [now rewrite nth_error_map, G|exact F].
 Qed.
 
 (** ** In HF's own terms
