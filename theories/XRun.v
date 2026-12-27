@@ -26,10 +26,13 @@ Definition head_view (fs : list field) (c : bytes) : mview :=
   | None => MV false (lookup (B ":status") fs) None (Some c)
   end.
 
-(** HTTP/2 events of one stream. *)
+(** HTTP/2 events of one stream: the first header block that is not an
+    interim (1xx) response. *)
+Definition interim_fs (fs : list field) : bool :=
+  match lookup (B ":status") fs with Some (c :: _) => Byte.eqb c "1"%byte | _ => false end.
 Definition h2view (es : list HFH2Frames.event) : mview :=
-  match es with
-  | HFH2Frames.Head _ fs :: _ => head_view fs (HFH2Message.body es)
+  match find (fun e => match e with HFH2Frames.Head _ fs => negb (interim_fs fs) | _ => false end) es with
+  | Some (HFH2Frames.Head _ fs) => head_view fs (HFH2Message.body es)
   | _ => MV false None None None
   end.
 
@@ -128,4 +131,13 @@ Proof.
   intros (C1 & C & _). apply N. split; [|split; [|intros x _; exact I]].
   - unfold vmap in C1. cbn [XStream.wq XStream.rq XStream.wr XStream.rr XStream.cx] in C1. rewrite !keys_vmap in C1. exact C1.
   - unfold vmap in C. cbn [XStream.wq XStream.rq XStream.wr XStream.rr XStream.cx] in C. rewrite !keys_vmap in C. exact C.
+Qed.
+
+(** T07 under HCC-X0: the view of the stream with a 103 is the final
+    response's. *)
+Theorem h2_interim : XSafe (vmap h2view (XH2.xobs_of [1] XH2.interim)) /\ mm (h2view (XH2.srsp XH2.interim 1)) = Some (B "200").
+Proof.
+  split; [|reflexivity].
+  split; [apply wf_vmap; exact (proj1 (proj1 XH2.interim_safe))|split; [|apply cons_mirror; reflexivity]].
+  destruct (proj1 XH2.interim_safe) as (_ & (C1 & C2 & _) & _). apply complete_vmap; [exact C1|exact C2|]. full_by.
 Qed.
