@@ -349,7 +349,7 @@
 <!-- entry results-main 1355 -->
 ### HS566–HS570：`DomBoth` 上排除 `Viol` 判定为 NO
 
-见 [`hs-v-c-low-v1.md`](hs-v-c-low-v1.md)。`HSLow.dom_both_viol` 给出一条 `HSBoth.DomBoth` 的完整执行，它按两侧自己的状态建出来的观察被 HCC v1 判为 `HCCv1.Viol`，于是「`∀e∈DomBoth, ¬Viol(π(e))`」从 OPEN 变成 **NO**。构造是把 `HSDomRun.after_path` 那条 15 步运行的第一条响应参数化（`HSLow.low_path_m`：只要字节串被 RFC 写方读回成非临时、非 101、不说关闭的响应即可），再用 HF 为 HS-F235 交来的 042 响应（`HSStatus.below`）实例化，后面接原样不动的连接级 408。缺的前提是 `RResolve.FinalOK` 的 `200 <= st`，而 `HCCv1.verdicts_disjoint` 保证这条执行落在 `Viol` 一侧而不是「判不出来」一侧，所以这项前提是排除 `Viol` 所必需的那一类。证伪的强度与 #816 的正面见证对称：两者都依赖同一种忠实性，F231／F233 的区间布局仍未闭合。`HSFinal.DomRange` 正好排除这条执行，所以该域上「排除 `Viol`」仍是 OPEN。
+见 [`hs-v-c-low-v1.md`](hs-v-c-low-v1.md)。`HSLow.dom_both_viol` 给出一条 `HSBoth.DomBoth` 的完整执行，它按两侧自己的状态建出来的观察被 HCC v1 判为 `HCCv1.Viol`，于是「`∀e∈DomBoth, ¬Viol(π(e))`」在**当前这套见证构造下**从 OPEN 变成 **NO**；统一忠实投影下的同名命题要等 F231／F233 闭合（HS-F244）。构造是把 `HSDomRun.after_path` 那条 15 步运行的第一条响应参数化（`HSLow.low_path_m`），再用 HF 为 HS-F235 交来的 042 响应（`HSStatus.below`）实例化。042 满足 HF 当前写方入口接受的三位数字语法并被 `DomBoth` 接受，但违反 RFC 9110 §15 的状态码取值范围（HS-F243），所以这不是一条完全符合 RFC 的通信见证，也没有证明 HTTP 标准允许请求走私；准确的定性是 HF 当前协议合规执行域的一处过度近似，而这处过度近似足以改变 HCC 的最终裁决。缺的前提是 `RResolve.FinalOK` 的 `200 <= st`，`HCCv1.verdicts_disjoint` 保证这条执行落在 `Viol` 一侧而不是「判不出来」一侧。`theories/HSRegress.v` 把旧见证在 `HSFinal.DomRange` 上重新证了一遍（`dom_range_safe`、`dom_range_safe_no`、`low42_not_range`、`dom_range_proper`），042 见证正是新域排除的那一条。
 
 <!-- entry results-main 1354 -->
 ### HS561–HS565（后半）：前缀条件是自动满足的
@@ -1085,6 +1085,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1506 -->
+### 新执行域的回归：`HSRegress`
+
+`HSFinal.DomRange` 是 `HSBoth.DomBoth` 加上 RFC 9110 §15 的状态码范围。旧见证不会自动继承：`HSRegress.after_dom_range` 与 `HSRegress.dom_range_safe` 说 200 后接 408 的运行在新域内且仍判 `Safe`，`HSRegress.opts_dom_range` 与 `HSRegress.dom_range_safe_no` 说 HS478 的 OPTIONS 见证也在新域内且仍判 `Gap`、不判 `Safe`，`HSRegress.low42_not_range` 与 `HSRegress.dom_range_proper` 说 042 见证不在新域内、包含是严格的。
+
 <!-- entry results-proved 1505 -->
 ### `DomBoth` 里有一条被判 `Viol` 的执行：`HSLow.dom_both_viol`
 
@@ -1487,7 +1492,7 @@
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2156 -->
-- HS566–HS570（HS-V-C）：把 `HSDomRun.after_path` 的第一条响应参数化（`HSLow.low_path_m`、`HSLow.low_dom_both_m`、`HSLow.low_run_m`）、把域成员资格与运行标签绑在同一条运行上（`HSLow.low_dom_run`）、补齐四条忠实性（`HSLow.low_ig_tags`、`HSLow.low_responses_from_sides`、`HSLow.low_methods_from_client`、`HSLow.low_ic`）、用 042 响应实例化并判出 `Viol`（`HSLow.low42_dom_run`、`HSLow.dom_both_viol`），`∀e∈DomBoth, ¬Viol(π(e))` 改判为 NO。
+- HS566–HS570（HS-V-C）：把 `HSDomRun.after_path` 的第一条响应参数化（`HSLow.low_path_m`、`HSLow.low_dom_both_m`、`HSLow.low_run_m`）、把域成员资格与运行标签绑在同一条运行上（`HSLow.low_dom_run`）、补齐四条忠实性（`HSLow.low_ig_tags`、`HSLow.low_responses_from_sides`、`HSLow.low_methods_from_client`、`HSLow.low_ic`）、用 042 响应实例化并判出 `Viol`（`HSLow.low42_dom_run`、`HSLow.dom_both_viol`），`∀e∈DomBoth, ¬Viol(π(e))` 在当前见证构造下改判为 NO。按评审整改 HS-F243（042 的 RFC 定性）、HS-F244（判定分两层，补 `HSLow.low_views_from_sides`）、HS-F245（恢复 `DomBoth` 上存在 `Gap` 为 YES），并新增 `theories/HSRegress.v` 做新执行域的回归（`after_dom_range`、`dom_range_safe`、`opts_dom_range`、`dom_range_safe_no`、`low42_not_range`、`dom_range_proper`）。
 
 <!-- entry roadmap-done 2155 -->
 - HS561–HS565 后半（HS-V-C）：前缀的 `HFMulti.NoIdled` 自动满足（`HSOnce.noidled_before_idle`、`HSOnce.jrun_srun`）、第二条路线去掉该前提（`HSOnce.idle_prefix_invs_auto`、`HSOnce.idle_prefix_recs_auto`）、没有拒绝的运行上连 `plainly` 也不要（`HSOnce.idle_prefix_invs_norefusal`、`HSOnce.idle_prefix_recs_norefusal`）。
@@ -1839,7 +1844,8 @@
 
 <!-- entry limitations-scope 3534 -->
 - **`HSLow.dom_both_viol` 的强度与正面见证对称**：观察、状态表、两侧视图仍是手写的，四条忠实性只把标签、状态码、方法、区间编号接回两侧状态，**没有**证明服务器写出的字节恰好落在那两个区间上（HS-F233、F231）。不接受这种忠实性的读者，应当同时不接受这条证伪和 #816 的正面见证。
-- **`HSFinal.DomRange` 上「排除 `Viol`」仍是 OPEN**：本轮的反例被该域的状态码范围排除，本线没有构造该域内的反例，也没有在该域上把五项义务逐项闭合。
+- **`HSFinal.DomRange` 上「排除 `Viol`」仍是 OPEN**：本轮的反例被该域的状态码范围排除（`HSRegress.low42_not_range`），本线没有构造该域内的反例，也没有在该域上把五项义务逐项闭合。
+- **`HSFinal.DomRange` 还不能叫完整的 RFC 合规执行域**：它只把状态码范围这一条写了进去，HF 是否还漏掉别的直接影响裁决的规范义务，尚未检查。
 
 <!-- entry limitations-scope 3533 -->
 - **`RefRefusals.plainly` 在本线仍是附加条件**：它在没有拒绝的运行上平凡（`HSOnce.idle_prefix_invs_norefusal`），但 `HSBoth.DomBoth ⇒ plainly` 未判定——该域里可以有带正文的拒绝响应，本线没有构造这样的运行（HS-F239）。
@@ -2321,7 +2327,7 @@
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
 <!-- entry architecture-relations 7189 -->
-`theories/HSLow.v` 把 `theories/HSDomRun.v` 的运行构造与 `theories/HSAfter.v` 的观察层各抄一份并按第一条响应参数化，再用 `theories/HSStatus.v`（HF 对 HS-F235 的答复）里的 042 响应实例化，裁决走 `theories/HSNeeded.v` 的 `low_status_tail_viol`；运行一侧用 `SORead.STRun` 取标签，忠实性一侧对应 `HSDomRun` 为正面见证写的那四条。它不修改 HF 的文件，也不修改其他研究线的文件。
+`theories/HSLow.v` 把 `theories/HSDomRun.v` 的运行构造与 `theories/HSAfter.v` 的观察层各抄一份并按第一条响应参数化，再用 `theories/HSStatus.v`（HF 对 HS-F235 的答复）里的 042 响应实例化，裁决走 `theories/HSNeeded.v` 的 `low_status_tail_viol`；运行一侧用 `SORead.STRun` 取标签，忠实性一侧对应 `HSDomRun` 为正面见证写的那四条。它不修改 HF 的文件，也不修改其他研究线的文件。`theories/HSRegress.v` 接在 `theories/HSFinal.v` 的 `DomRange` 上，把 `theories/HSDomRun.v` 的正面见证、`theories/HSBoth.v` 与 `theories/HSLayers.v` 的 OPTIONS 见证、以及 `theories/HSLow.v` 的 042 见证逐条在新域上重新判定。
 
 <!-- entry architecture-relations 7188 -->
 `theories/HSOnce.v` 把 `HFServerConn` 的两条事实（`idled_closes`、`server_shut`）接到 `theories/HSBrief.v` 与 `theories/HSPath.v` 的结果上，去掉第二条归属路线在前缀上的 `HFMulti.NoIdled` 前提；它的 `jrun_srun` 把 `HFConn.JRun` 的服务器一侧取成 `HFServerConn.SRun`。
@@ -2547,6 +2553,7 @@
 
 <!-- entry guide-paths 8604 -->
 - 想知道「这个域里到底有没有被判 `Viol` 的执行」：读 `theories/HSLow.v`——`dom_both_viol` 给出一条，`low_viol` 说清楚是哪一项前提落空，`HSFinal.DomRange` 则把这条执行排除在外。
+- 想知道「换到 `DomRange` 之后旧结论还剩哪些」：读 `theories/HSRegress.v`——正面见证、OPTIONS 见证都还在新域里，042 见证不在。
 
 <!-- entry guide-paths 8603 -->
 - 想知道「第二条归属路线在本线的前缀上还要不要额外假设」：读 `theories/HSOnce.v`——`NoIdled` 不要了，`plainly` 在没有拒绝的运行上也不要。
@@ -3542,10 +3549,15 @@
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
 
+<!-- entry theorems-lines 3865 -->
+### `theories/HSRegress.v`
+
+`range_said_two`、`range_said_one`、`after_dom_range`、`dom_range_safe`、`opts_dom_range`、`dom_range_safe_no`、`dom_range_no_safe_universal`、`low42_not_range`、`dom_range_proper`。
+
 <!-- entry theorems-lines 3864 -->
 ### `theories/HSLow.v`
 
-`low_path_m`、`low_path`、`low_dom_both_m`、`low_dom_both`、`low_run_m`、`low_run`、`low_dom_run`、`low_obswf`、`low_resolves`、`low_wf`、`low_viol`、`low_ig_tags`、`low_responses_from_sides`、`low_methods_from_client`、`low_ic`、`low42_dom_both`、`low42_dom_run`、`dom_both_viol`。
+`low_path_m`、`low_path`、`low_dom_both_m`、`low_dom_both`、`low_run_m`、`low_run`、`low_dom_run`、`low_obswf`、`low_resolves`、`low_wf`、`low_viol`、`low_ig_tags`、`low_responses_from_sides`、`low_views_from_sides`、`low_methods_from_client`、`low_ic`、`low42_dom_both`、`low42_dom_run`、`dom_both_viol`。
 
 <!-- entry theorems-lines 3863 -->
 ### `theories/HSOnce.v`

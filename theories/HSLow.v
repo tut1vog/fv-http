@@ -523,6 +523,19 @@ Proof.
   reflexivity.
 Qed.
 
+(** The end decision in each view is that side's own, as in
+    [HSDomRun.after_views_from_sides]: the server's from
+    [HSEnd.said_rclose] on its own write state, the client's from
+    [HSEnd.got_rclose] on its own archive.  On the response that is not
+    the connection's last one the decision is vacuous either way
+    ([HSRview.rv_of] takes [rend && last]), exactly as in the 200 run. *)
+Theorem low_views_from_sides (m : bytes) :
+  wv_low = [(spA, rv_of (req_method gq) (said_rclose (bs7 m) 0 false) false R);
+            (spB, rv_conn (said_rclose (bs7 m) 1 true) true HFMultiEx.r408)] /\
+  rv_low = [(spA, rv_of (req_method gq) (got_rclose bk8 0 false) false R);
+            (spB, rv_of (req_method gq) (got_rclose bk8 1 true) true HFMultiEx.r408)].
+Proof. split; unfold wv_low, rv_low; cbn; reflexivity. Qed.
+
 Theorem low_methods_from_client :
   nth_error (c_sent bk8) 0 = Some gq /\ nth_error (c_sent bk8) 1 = Some gq.
 Proof. split; reflexivity. Qed.

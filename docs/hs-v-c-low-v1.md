@@ -15,13 +15,20 @@ Theorem dom_both_viol : exists m,
 
 这把进度表里的「`DomBoth` 上排除 `Viol`」从 OPEN 变成 **NO**。这是 HS566–HS570 三选一验收标准的第二项：一项全称义务被正式证伪，并写明影响。
 
-证伪的强度与 #816 的正面见证**完全对称**：两者都依赖同一种「观察是按两侧状态建出来的」的忠实性，而 F231 的区间布局仍然没有闭合。谁不接受那种忠实性，就同时不接受正面见证和这条证伪。
+这条结论必须分成两层来读（HS-F244）：
+
+| 命题 | 判定 |
+|---|---|
+| 当前这套见证构造下，`DomBoth` 上全部排除 `Viol` | **NO** |
+| 统一的忠实投影下，`DomBoth` 上全部排除 `Viol` | 待 F231／F233 闭合后确认 |
+
+两层的差别在于：观察 `olow`、状态表 `sts_low`、两侧视图 `wv_low`／`rv_low` 都是手写的，接回两侧状态的是五条来源定理，而服务器写出的字节与区间之间仍然没有定理。与 #816 的正面见证相比，视图来源这一条本轮补上了（`HSLow.low_views_from_sides`，对应 `HSDomRun.after_views_from_sides`），区间布局两边都还缺。所以说「强度相当」是准确的，说「完全对称」则过头了。
 
 ## 怎么构造的
 
 落点是协调者提的那个：一个最终状态码低于 200 的前缀，后面再接一个连接级 408。
 
-`HSDomRun.after_path` 原来是一条 15 步的具体运行：客户端发一个 `GET`，服务器给出一个 200，客户端再发一个请求，服务器读到一半超时、记下连接级 408 并关闭。本轮把它的**第一条响应参数化**：
+`HSDomRun.after_path` 原来是一条 15 步的具体运行：客户端发一个 `GET`，服务器给出一个 200，客户端又发一个请求，但服务器一侧始终没有收到这些字节（`s_all` 一直是第一条请求的 `gu`）；服务器在空闲等待中超时，记下连接级 408（`Idled m`）并进入 `Halted`，然后把 408 响应写出、关闭连接。本轮把它的**第一条响应参数化**：
 
 ```
 Section Low.
@@ -35,7 +42,7 @@ Hypothesis TN : T <> [].
 
 也就是说：只要有一串字节 `T`，RFC 的写方把它读回成响应 `R`、`R` 不是临时响应、不是 101、不说关闭、字节串非空，那条 15 步运行就照样走得通（`HSLow.low_path_m`、`HSLow.low_dom_both_m`）。第二条交换、服务器的超时、连接级 408 都原样不动。
 
-实例化用的 `R42` 是 HF 为 F235 交来的那个响应（`HSStatus.below`）：状态码 042。它在 RFC 写方那里是一个合规的三位状态码，所以上面五条假设全部成立（`HSLow.low42_dom_both`）。
+实例化用的 `R42` 是 HF 为 F235 交来的那个响应（`HSStatus.below`）：状态码 042。准确的说法是（HS-F243）：**它满足 HF 当前写方入口接受的三位数字语法，并被当前的 `DomBoth` 执行域接受，但它违反 RFC 9110 §15 对状态码取值范围的语义约束**（有效范围是 100–599，客户端收到范围外的状态码 SHOULD 当作 5xx 处理；RFC 9110 §2.1 要求合规性同时覆盖语法与所发送元素的语义）。所以上面五条假设成立（`HSLow.low42_dom_both`），而这条运行**不是**一条完全符合 RFC 的 HTTP 通信见证。
 
 ## 为什么它在 `DomBoth` 里
 
@@ -62,9 +69,10 @@ l_low = [JNone×7; JRec 0 0 (length T); JNone×6; JRec 1 (length T) (length T + 
 | `ig` 的标签 | `HSLow.low_ig_tags` | 观察里的标签列表等于服务器日志自己给出的标签（`tags_srv`） |
 | 状态码 | `HSLow.low_responses_from_sides` | 表里的两个状态码来自两侧各自记下的那两条响应 |
 | 方法 | `HSLow.low_methods_from_client` | 请求方法来自客户端自己发出的请求 |
+| 两侧视图 | `HSLow.low_views_from_sides` | 每侧视图里的结束判断是那一侧自己的（服务器用 `HSEnd.said_rclose` 读自己的写状态，客户端用 `HSEnd.got_rclose` 读自己的归档）；非末尾那条响应上这个判断两边都是平凡的，与 #816 一样 |
 | 区间编号 | `HSLow.low_ic` ＋ `HSLow.low_run_m` | 两个区间编号来自运行自己的归档标签 |
 
-**仍然缺的**（HS-F233、F231）：没有证明服务器写出的字节恰好落在 `spA`、`spB` 这两个区间上。区间的端点是按 `length T` 与 `length t408` 写的，看上去对，但「服务器确实把这些字节写在这些位置」这件事还是读出来的，不是证出来的。这就是本轮结论与正面见证共有的那条缝。
+**仍然缺的**（HS-F233、F231、F244）：没有证明服务器写出的字节恰好落在 `spA`、`spB` 这两个区间上。区间的端点是按 `length T` 与 `length t408` 写的，看上去对，但「服务器确实把这些字节写在这些位置」这件事还是读出来的，不是证出来的。这就是本轮结论与正面见证共有的那条缝。
 
 ## 裁决为什么是 `Viol`
 
@@ -76,8 +84,10 @@ l_low = [JNone×7; JRec 0 0 (length T); JNone×6; JRec 1 (length T) (length T + 
 
 ## 这条结论不说什么
 
-- 它**不是**说 HF 的参考实现有缺陷。这条运行里服务器的每一步都合规：读一半、超时、记下连接级 408、关闭，都是协议允许的。
-- 它**不是**说 042 这种状态码在现实里会出现。它是 RFC 写方层面合规的三位状态码，HF 在 F235 的答复里也确认范围约束属于角色入口层，而不是写方层。
+- 它**不是**说 HTTP 标准允许请求走私。本轮没有提供这种证据：被判 `Viol` 的是这条执行的观察，而这条执行本身就违反 RFC 9110 §15 的状态码语义。
+- 它**不是**说 HCC v1 误判。那要先回答「`Viol` 是否允许表达协议语义无效」这类定义适用域的问题，已交 SD-II 审查；在答复之前不改 HCC v1，也不为消除这条反例而放宽 `FinalOK`。
+- 它**不是**说这条运行里服务器的每一步都合规。超时、记下连接级 408、关闭都是协议允许的，但主动生成 042 这个状态码不是；它只是被 HF 当前的写方入口与 `DomBoth` 接受。HF 在 F235 的答复里也确认范围约束属于角色入口层，而 `HFServerConn.SRun` 不检查它。
+- 它**是**说：HF 当前的协议合规执行域对标准允许的行为做了过度近似，而这处过度近似足以改变 HCC 的最终安全裁决。
 - 它**不是**对 `HSFinal.DomRange` 的判定。那个域额外要求每条响应的状态码落在 100–599，本轮这条执行正好被它排除，所以 `DomRange` 上「排除 `Viol`」仍是 OPEN。
 
 换句话说：被证伪的是「HCC v1 在 `DomBoth` 上判不出 `Viol`」这个**全称命题**，证伪的方式是指出 HCC v1 的状态码范围前提在这个域里真的会落空，并且落空到会翻裁决的程度。这正是 HS-F235 当时保留显式前提而不改 HCC 的那个口子。
@@ -90,7 +100,7 @@ l_low = [JNone×7; JRec 0 0 (length T); JNone×6; JRec 1 (length T) (length T + 
 |---|---|---|
 | `∀e∈DomBoth, Safe(π(e))` | **NO** | 既有（第十七轮） |
 | `∀e∈DomBoth, ¬Viol(π(e))` | **NO**（本轮改判） | `HSLow.dom_both_viol` |
-| `∃e∈DomBoth, Gap(π(e))` | 未判定 | 没有构造出裁决为 `Gap` 的执行 |
+| `∃e∈DomBoth, Gap(π(e))` | **YES** | `HSBoth.dom_both_safe_no`（此前已证，本报告先前漏登，HS-F245） |
 
 另外仍然成立：`∃e∈DomBoth, Safe(π(e))`（#816）。
 
@@ -98,9 +108,26 @@ l_low = [JNone×7; JRec 0 0 (length T); JNone×6; JRec 1 (length T) (length T + 
 
 | 命题 | 判定 | 依据 |
 |---|---|---|
-| `∀e∈DomRange, Safe(π(e))` | **NO** | 继承 `DomBoth` 的反例（那条反例也在 `DomRange` 内） |
+| `∀e∈DomRange, Safe(π(e))` | **NO** | `HSRegress.dom_range_safe_no`：HS478 的 OPTIONS 星号目标见证确实在新域内（它只记下一条 408），不是从较大域的 NO 推下来的 |
 | `∀e∈DomRange, ¬Viol(π(e))` | **OPEN** | 本轮的反例被 `DomRange` 排除；没有别的反例 |
-| `∃e∈DomRange, Gap(π(e))` | 未判定 | 同上 |
+| `∃e∈DomRange, Gap(π(e))` | **YES** | 同一条见证（`HSRegress.dom_range_safe_no`） |
+| `∃e∈DomRange, Safe(π(e))` | **YES** | `HSRegress.dom_range_safe`：200 后接 408 的运行在新域内且仍判 `Safe` |
+| 042 见证属于 `DomRange` | **NO** | `HSRegress.low42_not_range`；`HSRegress.dom_range_proper` 给出严格包含 |
+
+## 新执行域的回归（HS-F245、F246）
+
+切换首要命题到 `HSFinal.DomRange` 之前，要先把旧见证在新域里重新证一遍——**较小的域不会自动继承较大域的 NO**。`theories/HSRegress.v` 做的就是这件事：
+
+| 定理 | 内容 |
+|---|---|
+| `HSRegress.after_dom_range` | 200 后接 408 的运行在新域内（两条响应的状态码分别是 200 与 408） |
+| `HSRegress.dom_range_safe` | 该运行在新域内仍判 `HCCv1.Safe`，且不判 `Viol` |
+| `HSRegress.opts_dom_range` | HS478 的 OPTIONS 星号目标见证也在新域内（它只记下一条 408） |
+| `HSRegress.dom_range_safe_no` | 该见证在新域内仍判 `HCCv1.Gap` 且不判 `Safe`，于是新域上「全部 Safe」是 NO、「存在 Gap」是 YES |
+| `HSRegress.low42_not_range` | 042 见证**不在**新域内 |
+| `HSRegress.dom_range_proper` | `DomRange ⊊ DomBoth`，042 见证就是那个差集里的元素 |
+
+`DomRange` 的定义保持 HF/本线此前的样子：`DomBoth` 加上「`vgroups` 里每条响应的状态码在 100–599」。不收窄到 200–599，否则会错误排除合法的 1xx。
 
 ## 四个问题
 
@@ -114,7 +141,7 @@ l_low = [JNone×7; JRec 0 0 (length T); JNone×6; JRec 1 (length T) (length T + 
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
-是。`∀e∈DomBoth, ¬Viol(π(e))`：OPEN → **NO**。同时新登记 `HSFinal.DomRange` 上的三项（见上表）。`JRun` 上 SD 1.0 请求方向安全仍是 YES，其余各行不变。
+是。`∀e∈DomBoth, ¬Viol(π(e))`：OPEN → **NO**（在当前这套见证构造下；统一忠实投影下的同名命题待 F231／F233 闭合）。另外补登记 `HSFinal.DomRange` 上的四项：全部 `Safe` 是 NO、存在 `Safe` 是 YES、存在 `Gap` 是 YES、排除 `Viol` 仍是 OPEN；并纠正 `DomBoth` 上「存在 `Gap`」的登记，它此前已由 `HSBoth.dom_both_safe_no` 证明，应为 YES。`JRun` 上 SD 1.0 请求方向安全仍是 YES，其余各行不变。
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
@@ -139,10 +166,12 @@ l_low = [JNone×7; JRec 0 0 (length T); JNone×6; JRec 1 (length T) (length T + 
 | `HSLow.low_resolves` | 末尾 408 的消解条件 |
 | `HSLow.low_wf` | HCC v1 的 `one_wf` 前提 |
 | `HSLow.low_viol` | 第一条响应状态码低于 200 时裁决为 `Viol` |
-| `HSLow.low_ig_tags` / `HSLow.low_responses_from_sides` / `HSLow.low_methods_from_client` / `HSLow.low_ic` | 四条忠实性 |
+| `HSLow.low_ig_tags` / `HSLow.low_responses_from_sides` / `HSLow.low_views_from_sides` / `HSLow.low_methods_from_client` / `HSLow.low_ic` | 五条来源定理 |
 | `HSLow.low42_dom_both` / `HSLow.low42_dom_run` | 用 042 响应实例化 |
 | `HSLow.dom_both_viol` | 本轮结论 |
 
+`theories/HSRegress.v`（新增）：`range_said_two`、`range_said_one`、`after_dom_range`、`dom_range_safe`、`opts_dom_range`、`dom_range_safe_no`、`dom_range_no_safe_universal`、`low42_not_range`、`dom_range_proper`。
+
 HF 的文件没有改动，其他研究线的文件也没有改动。`scripts/hs-freeze.py --check` 的冻结清单未变。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1959 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1969 -->
