@@ -581,6 +581,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看「协议执行本身被判安全」这条定理的域有多大：读 `theories/HSSafe4.v` 的 `Normal`，十二个合取项就是全部前提，每一项都写在运行自己的数据上；再读 [`hs-v-b-wire-v1.md`](hs-v-b-wire-v1.md) 的第四问，那里逐条说明每个限制排除了什么以及怎样消除。
 - 想确认 HS490 不是空真的：读 `theories/HSSafe5.v` 的 `one_normal`，它逐项验 `HSSafe4.Normal`；再读 `one_safe_v1`，它把整个观察绑到那次执行上（`ip`、`ic` 与写方实例都在结论里）。
 - 想看同一条连接怎样分出安全、冲突与间隙三种判定：读 `theories/HSSafe6.v` 的 `idle_wf_views`、`idle_complete_views`、`idle_cons_views` 三条，再看 `idle_safe_views` 与 `idle_gap_views` 怎样由它们拼出来——差别只在完整性一项。
+- 想看一个字段值怎样从「两侧共用的参数」变成「两侧各自的执行结果」：读 `theories/HSQstart.v`，先看 `HeadStart` 的三条性质（唯一、跨 profile 相同、后续字节无关），再看 `start_agree` 的证明怎样只用两侧各自的流（`c_out k ++ c_left k` 与 `s_all s`）把两个数对上。
+- 想看「两侧对连接结束的认识可以不同」这件事在 HF 里长什么样：读 `theories/HSEnd.v` 的 `cross_end_differ` 与 `cross_rclose_viol`——服务器用 `CClose` 写出 408，客户端却用 `CKeep` 归档了从那条 408 正文里读出的 200，于是两侧的 `rclose` 一个真一个假。
+- 想知道「客户端记下的响应是不是服务器写出的那一条」在 HF 里到底保证到什么程度：读 `theories/HSFull.v`——`SentAs` 只保证读方持有的是内容的前缀，`sentas_not_bodies` 给出前缀严格更短的真实运行，`rsp_sim` 才是「同一条消息」，`full_read_from_sim` 用它推出 `FullRead`。
+- 想看「协议允许的一条执行被候选判成间隙」长什么样：读 `theories/HSGap.v` 的 `opts_idle_run` 与 `opts_gap_run`——客户端问 `OPTIONS *`，服务器空闲超时答 408，一切都合规，只是候选无法从星号形式的目标做出身份，于是视图不完整。
 
 ### HTTP 协议形式化 HF
 

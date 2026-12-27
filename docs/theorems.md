@@ -4809,6 +4809,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSSafe6.v`
 
 `rv_conn_lfull`、`seq_nil`、`seq_one`、`oidle_xobswf`、`oidle_resolves`、`oidle_strip`、`oidle_hccixr`、`idle_wf_views`、`idle_complete_views`、`idle_cons_views`、`idle_safe_views`、`r408_bnd`、`t408_pos`、`idle_hcc1_safe`、`ocross_not_hccixr`、`cross_viol`、`head408_pos`、`smug_t_pos`、`hs274_hcc1_viol`、`not_views_undet`、`undet_not_complete`、`undet_not_safe`、`idle_gap_views`、`undet_not_safe_run`。
+### `theories/HSQstart.v`
+
+`head_start_one`、`head_start_sl`、`head_start_more`、`req_head_start`、`sent_start_exists`、`sent_start_det`、`took_start_exists`、`took_start_det`、`start_agree`、`gu_head_start`、`one_sent_start`、`pq_octets`、`pq_head_start`、`pq_start_interior`、`start_views`。
+### `theories/HSEnd.v`
+
+`said_endwf_shape`、`open_said_false`、`reading_got_false`、`rclose_same`、`rclose_diff`、`normal_end_agree`、`one_end_agree`、`two_end_agree`、`idle_end_agree`、`cross_end_differ`、`cross_rclose_viol`。
+### `theories/HSCover.v`
+
+`all_took_not_idled`、`all_took_not_refused`、`all_took_ir`、`all_took_ir_covers`、`all_took_ir_len`、`tagged_tag`、`ig_of_tag_range`、`gs_tag_ok`、`covered_no_open`、`covered_iw_in_out`、`covered_projection`。
+
+### `theories/HSFull.v`
+
+`sim_bodies`、`full_read_from_sim`、`sim_counts`、`full_read_counts`、`sentas_not_bodies`。
+### `theories/HSGap.v`
+
+`oq_octets`、`oq_target_undet`、`oq_bnd`、`opts_idle_run`、`opts_gap_run`、`opts_gap_not_safe`。
 
 ## HTTP 协议形式化 HS-O44 的定义修改
 
