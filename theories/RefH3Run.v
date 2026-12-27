@@ -203,7 +203,8 @@ Definition conn3_step c e : result3 :=
   | H3Reset id _ =>
       if peer_uni (c_server c) id then match uni_reset (c_door c) id with Some b => Stops (Breach id b) | None => Goes c [] end
       else if client_bidi id then
-        if over3 c id then Goes c [] else if c_server c then Goes (with_gone c id) [H3Drop id rejected_code] else Stops (Dropped id)
+        if over3 c id then Goes c [] else if c_server c then Goes (with_gone c id) [H3Drop id rejected_code]
+        else Stops (if existsb (fun o => o_id o =? id) (c_own c) then Dropped id else Misused)
       else if negb (c_server c) && (id mod 4 =? 1) then Stops (Theirs id) else Stops Misused
   | H3Stopped id _ =>
       if id =? my_control (c_server c) then Stops Choked
