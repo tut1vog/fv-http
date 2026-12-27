@@ -784,6 +784,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSIdleFrozen.locrund_idle_head_is_frozen` | **HS433**：以 `HSTimeout.IdleHead` 为前提的形态 | `LocRunD` |
 | `HSIdleFrozen.idle_head_rules_out_locrund_route` | 该路线从该状态起不能继续覆盖这一分支（负面结果） | `JRun` |
 | `HSIdleFrozen.idle_head_gap_is_the_pre_group` | 条件性的情形二分，不是对冻结命题的归结（HS-F201） | `SRun` + `GotInv` |
+- IV531–IV560（IV-X-B）：在 HAProxy 到 nginx 的同一次执行上，已完成的读取在两跳上与写入一致，中间的请求转发也一致（`HapReqC.request_history`），即 SD-II `HCC2` 的请求部分。第一跳对任意有限个请求成立，客户端多写的请求允许存在；第二跳中 nginx 完成的读取是两个。未完成的读取没有被模型记录，定理给出它的充要位置条件，不默认为空。对合法的请求，`FwdCorr` 保持定界、目标与列出的转发决定，不能决定持久性，也不约束 `Upgrade`、`TE` 与带下划线的字段（`HapFwdKeeps.decisions_kept`、`HapFwdKeeps.persistence_open`）。响应方向没有涉及
 ### HS438–HS441（空闲记录与提前响应组）
 
 | 定理 | 结论 | 条件 |
