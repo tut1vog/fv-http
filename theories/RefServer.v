@@ -161,7 +161,7 @@ Definition follow cl z k :=
 Definition dispatch q z cl :=
   let '(r,w,k) := reply q cl in Send (Some q) r w (follow cl z k).
 Definition server e x :=
-  match server_says lenient_req e x with
+  match server_says reader e x with
   | SRead q z cl => dispatch q z (connection_close q cl)
   | SRefuse (Some st) => Send None (bare_answer st) (rser (bare_answer st)) Stop
   | SWait => ReadMore
@@ -184,7 +184,7 @@ Proof.
 Qed.
 Theorem server_sound e x : permitted_step e x (server e x).
 Proof.
-  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
+  pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   unfold server. destruct (server_says _ _ _) as [q z cl|a| |] eqn:E; try exact H.
   - apply safer_read in H. clear E. remember (connection_close q cl) as c. clear Heqc cl. rename c into cl.
     unfold dispatch. destruct (reply q cl) as [[r w] k] eqn:A.
@@ -197,7 +197,7 @@ Proof.
     eapply SA_refuse; [exact H|exact M|reflexivity|apply bare_wrote; exact I|apply ST_close|reflexivity|intros _ _; reflexivity].
 Qed.
 
-Theorem server_progress e x q z c : Req lenient_req x q z c ->
+Theorem server_progress e x q z c : Req reader x q z c ->
   exists q' cl r w k, req_sim q q' /\ server e x = Send (Some q') r w (follow cl z k) /\
     w <> [] /\ good q' cl r w k.
 Proof.

@@ -38,7 +38,8 @@ Definition enqueue k u q :=
     (c_got k) (c_out k) u (if says_close (req_fields q) then MQuiet else MSend).
 Definition client k ev :=
   match c_mode k with
-  | MClosed | MSwitched => k
+  | MClosed => k
+  | MSwitched => match ev with Abort => shut k | _ => k end
   | _ =>
     match ev with
     | Start u => if ready k then
@@ -75,7 +76,8 @@ Proof.
 Qed.
 Lemma client_step k ev : client k ev = k \/ KStep ua k (client k ev).
 Proof.
-  unfold client. destruct (c_mode k) eqn:M; try (left; reflexivity); rewrite <- M;
+  unfold client. destruct (c_mode k) eqn:M; try (left; reflexivity);
+    try (destruct ev; [left; reflexivity..|right; apply K_close]); rewrite <- M;
     assert (R : reads k) by (unfold reads; auto);
     destruct ev.
   all: try (apply poll_ok; assumption).

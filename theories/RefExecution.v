@@ -3,7 +3,7 @@
     Network constraints mention only byte prefixes and delivery of FIN. *)
 From Stdlib Require Import List Bool.
 From FvHttp Require Import RefLife RefClient RefJoint RefOutbound RefTransport RefEndpoint
-  RefTimed HFPipe HFEndpointRead HFConn.
+  RefTimed HFPipe HFConn.
 Import ListNotations.
 
 Definition online k ev :=
@@ -25,7 +25,7 @@ Proof.
 Qed.
 Theorem online_sound es :
   HFPipe.PRun ua (fun _ => None) false false cfresh (fold_left online es cfresh) /\
-  SinglePoll ua (fold_left online es cfresh) (online (fold_left online es cfresh) Poll).
+  PollOk (fold_left online es cfresh) (online (fold_left online es cfresh) Poll).
 Proof.
   split; [|apply poll_checked]. destruct (online_schedule cfresh es) as [ys ->]. apply paced_run.
 Qed.

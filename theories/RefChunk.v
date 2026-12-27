@@ -67,10 +67,10 @@ Proof.
     intros H. apply res_map_ok in H as ([d t] & _ & J). now injection J as _ _ ->.
 Qed.
 
-Lemma chunk_read b z : spec lenient_req (chunk_input b ++ z) = OAccept (chunk_request b) z false.
+Lemma chunk_read b z : spec reader (chunk_input b ++ z) = OAccept (chunk_request b) z false.
 Proof.
   destruct (chunk_input_ok b) as [_ U]. specialize (U z).
-  apply (Req_mono _ _ (profile_le_strict lenient_req)) in U.
+  apply (Req_mono _ _ (profile_le_strict reader)) in U.
   destruct (spec_complete _ _ _ _ _ U) as (a & cl & A & R).
   rewrite (chunk_exact _ _ R) in A. rewrite A.
   remember (chunk_input b ++ z) as x. unfold spec in A. destruct (exec_fuel _ _ _) as [[a' c] y| | |] eqn:E; try discriminate.

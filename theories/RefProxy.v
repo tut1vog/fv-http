@@ -28,7 +28,7 @@ Inductive inbound_action :=
 | MoreDown | EndDown | Local (reply:bytes)
 | Forward (q:request) (u tail:bytes) (last:bool).
 Definition proxy_in e x :=
-  match server_says lenient_req e x with
+  match server_says reader e x with
   | SRead q z cl =>
     if expects_continue q then Local (reject_proxy q 417) else if eligible q then
       match relay_req gateway q with
@@ -44,7 +44,7 @@ Theorem proxy_forward e x q u z cl : proxy_in e x = Forward q u z cl ->
   exists a c, FwdReq Should gateway q a /\ ReqOctets strict u a c /\
     req_method a = req_method q /\ req_body a = req_body q.
 Proof.
-  unfold proxy_in. pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as R.
+  unfold proxy_in. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as R.
   destruct (server_says _ _ _) as [b y k|[s|]| |]; try discriminate.
   destruct (expects_continue b); [discriminate|].
   destruct (eligible b) eqn:E; [|discriminate].
@@ -99,7 +99,7 @@ Qed.
 
 Lemma proxy_wait e x : proxy_in e x = MoreDown -> e = EOpen.
 Proof.
-  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as R.
+  pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as R.
   unfold proxy_in. destruct (server_says _ _ _) as [q z k|[s|]| |]; try discriminate.
   - destruct (expects_continue q); [discriminate|]. destruct (eligible q); [destruct (relay_req _ _)|]; discriminate.
   - inversion R; auto.

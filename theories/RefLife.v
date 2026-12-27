@@ -151,10 +151,10 @@ Proof.
   repeat split; auto.
 Qed.
 
-Lemma refusal f a x e l g o st : server_says lenient_req e x = SRefuse (Some st) ->
+Lemma refusal f a x e l g o st : server_says reader e x = SRefuse (Some st) ->
   queued (cursor a x e l g o None) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
 Proof.
-  intros E. pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
+  intros E. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   rewrite E in H. destruct (says_status _ _ _ _ E) as (j & J & I). injection J as <-.
   destruct (answers_for x) as (m & M).
   assert (B : ReqBegun Should x).
@@ -223,7 +223,7 @@ Qed.
 (** Once 100 is on the wire a framing error can still be answered.
     The early final closes the connection without logging a complete request. *)
 Lemma after_continue f a x e l g o h st :
-  server_says lenient_req e x = SRefuse (Some st) ->
+  server_says reader e x = SRefuse (Some st) ->
   queued (cursor a x e l g o (Some h)) e (wire f (bare_answer st) (rser (bare_answer st))) Last.
 Proof.
   intros E. destruct (says_status _ _ _ _ E) as (j & J & I). injection J as <-.
@@ -259,7 +259,7 @@ Theorem push_with f a e x o p w n : tracks_from a e x o p -> drive_with f e x p 
   produced_from a e x o w n.
 Proof.
   intros B. unfold drive_with,server.
-  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
+  pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   destruct (server_says _ _ _) as [q z cl|st| |] eqn:E; try discriminate.
   - apply safer_read in H. clear E. remember (connection_close q cl) as c. clear Heqc cl. rename c into cl.
     assert (R : Req lenient_req x q z cl) by (inversion H; assumption).

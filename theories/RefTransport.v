@@ -73,13 +73,13 @@ Theorem guarded_abort k i r :
   c_got (paced_client k Poll) = c_got k ++ [(i,r)] ->
   Suspect (snd (rsp_version r)) (rsp_fields r) ->
   guarded_poll k = (paced_client (paced_client k Poll) Abort, Some (i,r)) /\
-  (c_mode (fst (guarded_poll k)) = MClosed \/ c_mode (fst (guarded_poll k)) = MSwitched).
+  c_mode (fst (guarded_poll k)) = MClosed.
 Proof.
   intros E S. apply unsafe_suspect in S.
   unfold guarded_poll. rewrite E, nth_error_app2 by reflexivity.
   rewrite Nat.sub_diag. cbn [nth_error]. rewrite S. split; [reflexivity|].
   remember (paced_client k Poll) as t. cbn [fst paced_client]. unfold client.
-  destruct (c_mode t) eqn:M; [left|left|left|right]; try reflexivity; exact M.
+  destruct (c_mode t) eqn:M; first [reflexivity|exact M].
 Qed.
 
 Theorem guarded_duplex k a e o b : Duplex k a e o b ->
@@ -112,7 +112,7 @@ Theorem guarded_no_reuse k i r t :
 Proof.
   intros E S R. apply guarded_delivery in E.
   destruct (guarded_abort _ _ _ E S) as [A M].
-  destruct (client_shut ua (fst (guarded_poll k)) t ltac:(destruct M; congruence) R) as [C N].
+  destruct (client_shut ua (fst (guarded_poll k)) t ltac:(congruence) R) as [C N].
   split; [|exact N]. rewrite C,A. cbn [fst paced_client].
   rewrite !no_start by discriminate. reflexivity.
 Qed.

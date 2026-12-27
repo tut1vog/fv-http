@@ -61,23 +61,24 @@ Proof.
   pose proof (spec_accept _ _ _ _ _ (persistent_read _ [] O eq_refl eq_refl)) as R.
   inversion R as [? ? ? ? ? ? ? ? ? ? ? ? _ _ T V0 _ _ _]; subst.
   assert (V : host_ok 1 (req_fields q) = true) by exact V0.
+  change (target_ok reader) with (target_ok lenient_req) in T.
   unfold preview. rewrite A,T,V. reflexivity.
 Qed.
 
 Lemma partial_wait x b q : b <> [] ->
-  server_says lenient_req EOpen (x ++ b) = SRead q [] false ->
-  server_says lenient_req EOpen x = SWait.
+  server_says reader EOpen (x ++ b) = SRead q [] false ->
+  server_says reader EOpen x = SWait.
 Proof.
-  intros N A. destruct (server_says lenient_req EOpen x) eqn:F; [| |reflexivity|];
+  intros N A. destruct (server_says reader EOpen x) eqn:F; [| |reflexivity|];
     rewrite (server_early _ _ _ _ ltac:(rewrite F; discriminate)), F in A; try discriminate.
   cbn [later] in A. injection A as _ E _. apply app_eq_nil in E. tauto.
 Qed.
 
 Lemma before_upload t h b : ser_ok (upload t h b) = true -> b <> [] ->
-  server_says lenient_req EOpen (ser (header (upload t h b))) = SWait.
+  server_says reader EOpen (ser (header (upload t h b))) = SWait.
 Proof.
   intros O N. set (q := upload t h b).
-  assert (A : server_says lenient_req EOpen (ser (header q) ++ b) = SRead q [] false).
+  assert (A : server_says reader EOpen (ser (header q) ++ b) = SRead q [] false).
   { change b with (req_body q) at 1. rewrite <- header_body. unfold server_says.
     pose proof (persistent_read _ [] O eq_refl eq_refl) as R. rewrite app_nil_r in R. fold q in R. rewrite R. reflexivity. }
   exact (partial_wait _ _ _ N A).
@@ -231,7 +232,7 @@ Theorem truncated_request e x p :
     drive e x (Some p) = Push (rser (bare_answer st)) Last.
 Proof.
   intros E B N. unfold drive,server.
-  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
+  pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   destruct (server_says _ _ _) as [q z c|a| |] eqn:A.
   - inversion H; subst. exfalso. eapply N. eassumption.
   - destruct (says_status _ _ _ _ A) as (st & -> & I). exists st. auto.
@@ -250,7 +251,7 @@ Proof.
     fold x in H. destruct (Head_start _ _ _ _ _ H) as (v & L).
     destruct (blank x) eqn:B0; [exfalso; eapply blank_no_start; eassumption|reflexivity]. }
   clearbody x. unfold drive,server,server_says. unfold server_says in W.
-  destruct (spec lenient_req x); [discriminate W|discriminate W|].
+  destruct (spec reader x); [discriminate W|discriminate W|].
   destruct e; [contradiction|rewrite D; auto|rewrite D; auto].
 Qed.
 
@@ -290,7 +291,7 @@ Lemma switch_input c t h z : ser_ok (switch_request c t h) = true ->
   drive EOpen (ser (switch_request c t h) ++ z) None =
     Push (rser (switch_response c)) (Handoff z).
 Proof.
-  intros O P. destruct (reads_self lenient_req _ O z) as (cl & A).
+  intros O P. destruct (reads_self reader _ O z) as (cl & A).
   unfold drive,server,server_says. rewrite A.
   unfold dispatch,reply. rewrite (switch_policy _ _ _ P).
   destruct c; reflexivity.

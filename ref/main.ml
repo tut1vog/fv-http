@@ -113,6 +113,7 @@ let run host port method_ target body chunk expect up count sequential =
         Printf.eprintf "owner=%s status=%s trailers=%d\n%!" (Big.to_string i)
           (Big.to_string r.rsp_status) (List.length r.rsp_trailers);
         stream r.rsp_body; delivered := 0;
+        if unsafe_reuse r then failwith "response with faulty framing, treated as incomplete";
         if waiting && !k.c_mode = MSend && Big.equal r.rsp_status (Big.of_int 100) then (
           flush (List.length !k.c_left); false)
         else waiting

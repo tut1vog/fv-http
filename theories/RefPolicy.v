@@ -4,6 +4,7 @@
 From Stdlib Require Import Strings.String List Bool Arith.
 From FvHttp Require Import HFAuthority HFTargetUri HFOrigin HFResource Conditional HFConditional HFMethod HFProcessing.
 From FvHttp Require Export RefCore.
+From FvHttp Require HFIngress.
 Import ListNotations.
 Local Abbreviation B := list_byte_of_string.
 
@@ -60,11 +61,27 @@ Proof.
   - intros _. exists n. split; [left; reflexivity|exact E].
 Qed.
 
+(** A CONNECT request that announces content.  [HFIngress.compatible]
+    fails exactly here: the end of the message is where its framing puts
+    it, not at the end of the head.  It is answered on its head alone and
+    the connection ends, so no later octet is read as a message.  A length
+    whose value is zero is no content, however it is spelt. *)
 Definition connect_payload q :=
   bytes_eqb (req_method q) s_CONNECT &&
   (negb (is_nil_list (field_values s_transfer_encoding (req_fields q))) ||
-   match field_values s_content_length (req_fields q) with
-   | [] => false | [v] => negb (bytes_eqb v (B "0")) | _ => true end).
+   negb (forallb (fun d => decimal_value d =? 0)
+           (cl_elems (field_values s_content_length (req_fields q))))).
+Lemma payload_compatible q : connect_payload q = false <-> HFIngress.compatible q.
+Proof.
+  unfold connect_payload, HFIngress.compatible.
+  destruct (bytes_eqb (req_method q) s_CONNECT) eqn:M; cbn [andb].
+  - apply bytes_eqb_eq in M. rewrite orb_false_iff, !negb_false_iff, forallb_forall, Forall_forall.
+    split.
+    + intros [T Z] _. split; [now apply is_nil_list_true|]. intros d I. apply Nat.eqb_eq. auto.
+    + intros C. destruct (C M) as [T Z]. rewrite T. split; [reflexivity|].
+      intros d I. apply Nat.eqb_eq. auto.
+  - split; [|reflexivity]. intros _ E. apply bytes_eqb_eq in E. congruence.
+Qed.
 Definition connection_close q cl := connect_payload q || cl.
 Definition policy q :=
   let fs := req_fields q in let m := req_method q in

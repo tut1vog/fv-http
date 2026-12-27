@@ -103,7 +103,7 @@ Theorem drive_switch f e x p w z : drive_with f e x p = Push w (Handoff z) ->
     Wrote (req_method q) (offers_upgrade q) [message f r] w false CTunnel.
 Proof.
   unfold drive_with, server.
-  pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as S.
+  pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as S.
   destruct (server_says _ _ _) as [q y cl|st| |]; try discriminate.
   2: { destruct st; discriminate. }
   2: { intros E. exact (False_rect _ (wait_no_handoff _ _ _ _ _ E)). }
@@ -160,7 +160,7 @@ Qed.
 (** Progress of the chosen path. CONNECT takes precedence over an
     Upgrade offer and no switch follows an interim response. *)
 Theorem switch_selected f e x q z cl :
-  server_says lenient_req e x = SRead q z cl -> policy q = None ->
+  server_says reader e x = SRead q z cl -> policy q = None ->
   (req_method q = s_CONNECT \/ can_upgrade q = true) ->
   let r := if bytes_eqb (req_method q) s_CONNECT then empty_ok false else upgrade in
   drive_with f e x None = Push (wire f r (rser r)) (Handoff z).

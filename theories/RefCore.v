@@ -7,8 +7,14 @@ From FvHttp Require Export Bytes Grammar Spec SpRun Exec Sound Complete Main
   HFClientRead HFIncr HFAssoc HFDuplex HFPersist HFSeq HFClientConn.
 Import ListNotations.
 
+(** The receiver takes every liberty RFC 9112 leaves it but one: a folded
+    header line is refused with 400, which §5.2 allows, not unfolded. *)
+Definition reader : Profile :=
+  mkProfile true true true true true true false true true true true true
+            true true true true true true true true true true false true.
+
 Definition receive_q e ys :=
-  closed lenient_req e (fold_left (feed lenient_req) ys (Kept [])).
+  closed reader e (fold_left (feed reader) ys (Kept [])).
 Definition receive_r m e ys :=
   cclosed RoleUA m e (fold_left (cfeed RoleUA m) ys (CKept [])).
 
@@ -22,7 +28,7 @@ Proof. unfold receive_r. rewrite client_feed_once. apply client_says_ok. Qed.
 (** Domains are HF relations, independent of the program's verdict.
     The remainder is exact even when it contains subsequent messages. *)
 Theorem receive_q_productive e ys q z c :
-  Req lenient_req (concat ys) q z c ->
+  Req reader (concat ys) q z c ->
   exists q' c', receive_q e ys = SRead q' z c' /\ req_sim q q'.
 Proof.
   intros H. destruct (spec_complete _ _ _ _ _ H) as (a & b & E & R).

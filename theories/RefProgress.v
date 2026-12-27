@@ -20,7 +20,7 @@ Lemma ordinary_exists b :
 Proof. do 4 eexists. split; [reflexivity|]. split; [apply arbitrary_body|reflexivity]. Qed.
 
 Lemma ordinary_read q z : ordinary q ->
-    server_says lenient_req EOpen (ser q ++ z) = SRead q z false.
+    server_says reader EOpen (ser q ++ z) = SRead q z false.
 Proof.
   intros (m & t & h & b & -> & (O & C & _) & _).
   unfold server_says. now rewrite (persistent_read _ _ O C eq_refl).
@@ -64,7 +64,7 @@ Lemma request_front q x y z : ordinary q -> x ++ y = ser q ++ z ->
       rest ++ y = z.
 Proof.
   intros D E. pose proof (ordinary_read q z D) as A. rewrite <- E in A.
-  destruct (server_says lenient_req EOpen x) eqn:F.
+  destruct (server_says reader EOpen x) eqn:F.
   all: try (rewrite (server_early _ _ _ _ ltac:(rewrite F; discriminate)), F in A).
   - right. cbn [later] in A. injection A as -> <- ->. exists rest.
     split; [|reflexivity]. rewrite app_assoc in E. apply app_inv_tail in E.
@@ -346,6 +346,14 @@ Proof.
   all: destruct (c_wait k); [split; reflexivity|destruct (client_says _ _ _ _); split; reflexivity].
 Qed.
 
+Lemma polls_quiet n : forall k ys, Forall (fun ev => ev <> Abort) (polls n k ys).
+Proof.
+  induction n as [|n IH]; intros k ys; [constructor|]. cbn [polls].
+  destruct (c_wait k); [constructor|]. constructor; [discriminate|].
+  destruct (Nat.eqb _ _); [|apply IH]. destruct ys; [constructor|].
+  constructor; [discriminate|apply IH].
+Qed.
+
 Lemma poll_joint n k ys a e o b : Duplex k a e o b ->
   c_end k = EOpen -> o = c_all k ++ concat ys ->
   Duplex (fold_left client (polls n k ys) k) a e o b.
@@ -362,10 +370,11 @@ Proof.
   cbn [fold_left]. remember (client k Poll) as k' eqn:M. clear M.
   destruct (c_mode k') eqn:C.
   1,2: apply IH; [exact IY|unfold client; rewrite C,E; reflexivity|unfold client; rewrite C,E; exact O].
-  all: assert (L : forall events, fold_left client events k' = k')
-      by (induction events as [|ev evs H]; [reflexivity|cbn [fold_left]; unfold client at 2; rewrite C; exact H]).
+  all: assert (L : forall events, Forall (fun ev => ev <> Abort) events -> fold_left client events k' = k')
+      by (induction events as [|ev evs H]; [reflexivity|]; intros Q; inversion Q; subst; cbn [fold_left];
+          replace (client k' ev) with k' by (unfold client; rewrite C; destruct ev; congruence); auto).
   all: assert (Y : client k' (Input y) = k') by (unfold client; rewrite C; reflexivity).
-  all: rewrite Y,L; exact P.
+  all: rewrite Y,L by apply polls_quiet; exact P.
 Qed.
 
 Theorem run_pipeline qs plans upstream downstream :

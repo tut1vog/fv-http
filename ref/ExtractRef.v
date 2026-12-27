@@ -34,4 +34,4 @@ Extract Constant Pos.of_succ_nat =>
      if Ref_nat.is_odd x then XI q else XO q in fun n -> pos (Ref_nat.succ n))".
 Extraction Language OCaml.
 Set Warnings "-extraction-default-directory".
-Extraction "Ref_http.ml" bridge_request_as bridge_response proxy_in proxy_out unavailable proxy_early h2_open h2_hello h2_read h2_serve ref3_empty scoped_step ref3_request ref3_control ref3_control_ok opening run_server paced_client can_pipeline guarded_poll partial_q partial_r build_safe cfresh.
+Extraction "Ref_http.ml" bridge_request_as bridge_response proxy_in proxy_out unavailable proxy_early h2_open h2_hello h2_read h2_serve ref3_empty scoped_step ref3_request ref3_control ref3_control_ok opening run_server paced_client can_pipeline guarded_poll unsafe_reuse partial_q partial_r build_safe cfresh.

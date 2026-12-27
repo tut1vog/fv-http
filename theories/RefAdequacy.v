@@ -16,9 +16,9 @@ Qed.
 Lemma persistent_read q z : ser_ok q = true ->
   bytes_eqb (req_method q) s_CONNECT = false ->
   persistent 1 (req_fields q) = true ->
-  spec lenient_req (ser q ++ z) = OAccept q z false.
+  spec reader (ser q ++ z) = OAccept q z false.
 Proof.
-  intros O C P. destruct (reads_self lenient_req q O z) as (cl & A).
+  intros O C P. destruct (reads_self reader q O z) as (cl & A).
   rewrite A. assert (F : field_values s_transfer_encoding (req_fields q) = [] /\ snd (req_version q) = 1).
   { unfold ser_ok in O. rewrite !andb_true_iff in O.
     split; [apply is_nil_list_true|apply Nat.eqb_eq]; tauto. }
@@ -197,7 +197,7 @@ Qed.
 
 Theorem no_wait_after_end e x p : drive e x p = Pull -> e = EOpen.
 Proof.
-  unfold drive, server. pose proof (server_says_ok no_limits lenient_req e x eq_refl eq_refl) as H.
+  unfold drive, server. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   destruct (server_says _ _ _) as [q z c|[s|]| |]; try discriminate.
   - unfold dispatch. remember (connection_close q c) as cl. destruct (reply q cl) as [[r w] k]. destruct k,cl,p; discriminate.
   - inversion H; auto.
