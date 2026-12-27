@@ -13,7 +13,7 @@
 | R101–R105 | F170–F174（#758 上完成；F173 在本轮） | F170–F172、F174 完成；F173 见下 |
 | R106–R110 | 408 例外、终止决定与逐实例归属并入统一候选：区分 `GeneratedFor`、`Resolves`、`RelayedFrom`；上游连接级 408 没有 `Proc` 时仍可终止代理的在途事务，同步检查 `Cons4` 的 `Proc` 与 `e2e4_proc` 的范围 | 候选与首批对照完成，见下 |
 | R111–R115 | 响应观察：实例身份与区间、状态码、关联请求方法、内容角色与边界、安全相关字段、终止状态、回传来源；优先 PH-39、PH-40、HS274、`idle_crosses` | 观察与首批对照完成；PH-39、HS274、`idle_crosses` 的见证未做，见下 |
-| R116–R120 | 目标身份、字段值、内容与 Trailer：复用 SD-II-N；多行字段合法合并不误判，引号内空格被压缩能识别；逐跳字段名单改由 HF 转发关系给出 | 目标身份已开始 |
+| R116–R120 | 目标身份、字段值、内容与 Trailer：复用 SD-II-N；多行字段合法合并不误判，引号内空格被压缩能识别；逐跳字段名单改由 HF 转发关系给出 | 完成（目标身份见 R116 节，字段、内容与 Trailer 见 R117–R120 节） |
 | R121–R124 | 执行前缀、提前响应、共享获取、重试与重新验证 | 未开始 |
 | R125–R127 | 工作集合复核；PH-23 从已审查的历史事件表示推到统一违反裁决，并分开请求边界事实与 F-026 端到端后果 | 未开始 |
 | R128–R129 | HS、IV 可直接引用的正式接口 | 未开始 |
@@ -102,3 +102,28 @@
 `v_bnd` 说明，PH-40 的解释冲突在区间恰好重合时也能判出来。它只是事件形状，不是 PH-40 的历史对应。PH-40 的严格对应仍是缺口（F131），历史前提的问题留待 R125–R127 处理。
 
 尚未完成：PH-39、HS274、`idle_crosses` 在 `rhop` 上的见证；`rclose` 与 `RHop5` 的终止决定（`crs`、`urs` 的第一分量）之间的绑定。
+
+## R117–R120：字段值、内容与 Trailer
+
+`theories/RField5.v`：请求视图 `RField5.qview` 有五个分量：方法、目标（R116 的 `tview`）、字段、内容、Trailer。比较都复用 SD-II-N：
+
+- 同一连接上（`RField5.qok`），字段按 HF 的读法比较（`SNField.FKeep`，对每个字段名）：列表字段比成员，非列表字段逐字节比值。内容是去掉传输编码之后的内容；Trailer 与字段同样比较。
+- 跨代理回传（`RField5.qfwd`），必须保持的字段由 HF 的端到端关系给出（`SNField.e2e`）：不被收到的 Connection 点名，不是已知的逐跳字段，也不是 HF 的代理重新生成的字段。第四轮的固定名单 `RHop4.hop_names` 不再使用。
+- 任何违反 `qfwd` 的回传都使第五轮候选判为 Viol（`RField5.fwd_conflict`）。
+
+| 情形 | 见证 | 结论 |
+| --- | --- | --- |
+| 两行 Accept 与合并后的一行 | `RField5.combine_same` | 相同，不误判 |
+| 引号内两个空格被压缩成一个 | `RField5.quote_differs` | 不同，能识别 |
+| 非列表字段的两行被合并 | `RField5.single_not_combined` | 不同 |
+| 代理去掉 Connection 点名的选项，重新生成 Connection 与 Host | `RField5.drop_option_ok` | 保持了必须保持的字段 |
+| 同一次回传，按第四轮的固定名单判断 | `RField5.fixed_list_misjudged` | 误判为改动 |
+| 代理改动端到端字段的值，第四轮只比名字 | `RField5.value_change_missed` | 第四轮放过，本轮判为违反 |
+| 代理增加了客户端没有发的端到端字段 | `RField5.added_field` | 违反 |
+| 内容不同 | `RField5.content_differs` | 不一致 |
+| Trailer 值不同 | `RField5.trailer_differs` | 不一致 |
+| 回传保持内容与端到端 Trailer，同时改写逐跳字段 | `RField5.trailer_relay_ok` | 保持 |
+
+它帮助辨别的是**消息身份**与**协议解释**的冲突：同样的字节被读成不同的字段，或者回传改变了下一跳被要求做的事。这一层不规定组件该怎样处理字段。
+
+限制：`opts_of` 只按 Connection 的成员（转成小写）计算选项；把 `qview` 代入具体的 `hop5` 观察的见证还没有做，目前由 `fwd_conflict` 给出一般的结论；回传时改变内容的授权（RFC 9110 §7.7，`SNField.ContentIntegrity` 中的授权）不在 `qfwd` 中，所以改变内容的代理在这里一律判为违反。
