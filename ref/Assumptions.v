@@ -191,3 +191,21 @@ Print Assumptions RefH2Abort.blame_shown.
 Print Assumptions RefH2Abort.no_false_blame.
 Print Assumptions RefH2Ex.connect_beside_get.
 Print Assumptions RefH2Ex.failure_keeps_results.
+From FvHttp Require RefH2Flows RefH2Support.
+Print Assumptions RefHFConforms.http2_closed.
+Print Assumptions RefH2Closed.closed_holds.
+Print Assumptions RefH2Closed.closed_ends.
+Print Assumptions RefH2Closed.closed_done.
+Print Assumptions RefH2Closed.closed_completes.
+Print Assumptions RefH2Support.support.
+Print Assumptions RefH2Support.get_post_served.
+Print Assumptions RefH2Rest.at_rest.
+Print Assumptions RefH2Flows.client_prompt.
+Print Assumptions RefH2Flows.server_goes_on.
+Print Assumptions RefH2Flows.window_used_up.
+Print Assumptions RefH2Flows.settings_change_window.
+Print Assumptions RefH2Flows.reset_beside_answer.
+Print Assumptions RefH2Flows.reset_at_server.
+Print Assumptions RefH2Flows.goaway_leaves_out.
+Print Assumptions RefH2Flows.content_is_no_origin.
+Print Assumptions RefH2Flows.lost_though_answered.

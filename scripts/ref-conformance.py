@@ -22,7 +22,7 @@ ANSWER = ROOT / "ref/CONFORMANCE.md"
 CITING = (ANSWER, ROOT / "ref/TRUST.md")
 VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
-STATEMENT = """From FvHttp Require RefHFConforms.
+STATEMENT = """From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex.
 Check (@RefHFConforms.ref_conforms :
   forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
@@ -36,6 +36,19 @@ Check (@RefHFConforms.http2_conforms :
     RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o h2c e ->
     RefHFConforms.ProvedConformance W ch o h2c e /\\
     (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)).
+Check (@RefHFConforms.http2_closed :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c jobs c0 s0,
+    RefH2Run.mux_client jobs = Some c0 -> RefH2Run.mux_server = Some s0 ->
+    (forall cuts z c s, RefH2Pair.closed cuts c0 s0 z c s ->
+      let mine := RefHFConforms.Mux2 c0 (RefH2Pair.by_side HFH2Control.Client z) c in
+      let theirs := RefHFConforms.Mux2 s0 (RefH2Pair.by_side HFH2Control.Server z) s in
+      (RefHFConforms.EnvOK W ch o h2c mine -> RefHFConforms.ProvedConformance W ch o h2c mine) /\\
+      RefHFConforms.ProvedConformance W ch o h2c theirs /\\
+      ~ RefHFConforms.Aborted mine /\\ ~ RefHFConforms.Aborted theirs /\\ RefH2Closed.Closed2 jobs z c s) /\\
+    (forall z c s, RefH2Pair.closed false c0 s0 z c s ->
+      Acc (fun y x => RefH2Closed.onward false x y) (z,c,s) /\\
+      ((exists y, RefH2Closed.onward false (z,c,s) y) \\/ RefH2Closed.finished jobs z c s))).
+Check (RefH2Support.support : RefH2Ex.support_duty).
 Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
   proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""
 
