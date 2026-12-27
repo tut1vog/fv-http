@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1335 -->
+### HS491–HS493：请求正文起点取自两侧各自的执行
+
+见 [`hs-v-c-qs-v1.md`](hs-v-c-qs-v1.md)。`theories/HSQstart.v` 把 F214 指出的外部参数换掉：`HeadStart p x n` 说「在 `p` 下解析 `x`，头部占前 `n` 个八位组」，它在同一段字节上唯一（`head_start_one`）、在 `strict` 与 `lenient_req` 下相同（`head_start_sl`）、后续字节不改变它（`head_start_more`）。`SentStart k i n` 读自客户端自己写出的那段（`HSJoint.WriteSpan` 里的 `HFOctets.ReqOctets`），`TookStart d s i n` 读自服务器自己收到的那段（`HSJoint.ReadSpan` 里的 `Spec.Req`），两者在运行上都存在且唯一（`sent_start_exists`、`sent_start_det`、`took_start_exists`、`took_start_det`）。主定理 `start_agree`：联合运行上两个数相等——桥是 `HSJoint.conn_span_match`（区间重合）、`HFOctets.req_octets` 与 `HSSpec.app_split_len`（两次切分对齐），再用 `head_start_more` 与 `head_start_sl` 消掉 profile 的差别。`start_views` 把它接回候选：`RField5.qok` 的 `agree eq (qs …)` 现在来自这条定理，不再来自两侧共用的函数。
+
 <!-- entry results-main 1334 -->
 ### HS-V-B 评审后的判定登记：各执行域分开记
 
@@ -970,6 +975,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1485 -->
+- HS491–HS493（HS-V-C，F214 整改）：请求正文起点从客户端实际写出与服务器实际解析两侧分别取出（`SentStart`、`TookStart`），各自唯一（`sent_start_det`、`took_start_det`），并在任何联合运行上相等（`start_agree`）；两侧各用自己的起点造出的请求视图仍满足 `RField5.qok`（`start_views`）。固定函数 `qstart` 在见证运行上与执行给出的数一致（`gu_head_start`、`one_sent_start`），带正文的请求上它是消息内部的位置（`pq_head_start`、`pq_start_interior`）。
+
 <!-- entry results-proved 1484 -->
 - HS478–HS480（HS-V-B，三组回归）：HF 的空闲 408 运行在 HCC v1 下安全（`idle_hcc1_safe`、`oidle_hccixr`），HS274 的运行冲突（`hs274_hcc1_viol`、`ocross_not_hccixr`），目标身份不可确定时是间隙（`idle_gap_views`）；目标身份只影响完整性，对任何该形状的观察都如此（`not_views_undet`、`undet_not_complete`、`undet_not_safe_run`）。按 F218，间隙一项只到观察层，HF 可达执行的见证仍欠（HS480 OPEN）；按 F219，两条回归的 `ic` 区间手工填写，HS274 的请求已登记未输出。
 
@@ -1298,6 +1306,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2136 -->
+- HS-V-C 第一轮（HS491–HS493）：F214 整改完成，请求正文起点改由两侧各自的执行给出并证一致；本组还剩 HS494–HS500（F215–F219）。
+
 <!-- entry roadmap-done 2135 -->
 - HS-V-B 集中评审：主定理有条件通过，进入 HS-V-C（HS491–HS520）。整改项 F214（请求正文起点由实际执行得到）、F215（连接结束信息的来源，待 SD-II 对 `rclose` 的冻结解释）、F216（观察完整性与标签来源）、F217（判定 `FullRead` 能否从现有条件推出）、F218–F219（三项特殊回归统一使用执行证据）排在 HS491–HS500；HS501–HS505 用现有成果首次正式判定 `ExecBase`／`ExecRfc`；HS506–HS520 做「正常请求前缀之后出现连接级 408」。
 
@@ -1585,6 +1596,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3514 -->
+- **执行给出的起点还没有进入主定理**：`HSQstart.start_agree` 按序号给出两侧相等的正文起点，但 HS490 的陈述仍用 `HSOne.qvf` 的函数形式（`g : request -> nat`），所以主定理现在仍是参数化请求视图上的结论。把它改写成按序号取 `SentStart`／`TookStart` 属于 HS496–HS498。另外 `qstart`（序列化器的头部长度）只在组件按 `H1Ser.ser` 分帧时等于执行给出的数：同一个请求值可以用别的字节分帧，那时起点是 `SentStart` 从那些字节读出的数，不是 `qstart`。
 
 <!-- entry limitations-scope 3513 -->
 - **HS490 的结论要照字面读**（评审 F214–F216）：它是**参数化请求视图上、满足 `Normal` 所列条件的已覆盖响应组观察安全**，不是「整条连接安全」。请求内容起点 `qs` 由外部函数 `g` 给出、两侧共用，所以「同一个请求值给出同一个起点」来自定义而非字节流（HS491–HS493）；连接结束标志 `rend` 同样是两侧共用的任意布尔值，`rclose` 表示哪一种事实（发送方决定关闭、接收方读后决定关闭、连接实际结束、消息在连接上的最终位置）要由 SD-II 的冻结解释定下（HS494–HS495）。
@@ -1997,6 +2011,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7169 -->
+- `theories/HSQstart.v` 只用两样东西：HF 自己的切点引理（`HFOctets.head_cut`、`HFOctets.req_octets`、`HFOctets.req_one_cut`、`HFServerRead.head_one`、`HFServerRead.head_strict_lenient`）与 HS 已有的区间对应（`HSJoint.WriteSpan`、`HSJoint.ReadSpan`、`HSJoint.conn_span_match`）。它不经过 `theories/HSOne.v` 的装配，因此可以独立于 HS490 的陈述使用；接回候选的那一步在 `start_views`，用的是 `theories/HSQview.v` 的 `qv_qok`。
+
 <!-- entry architecture-relations 7168 -->
 - `theories/HSSafe6.v` 取 `theories/HSHcc1.v` 的归约（`one_wf`、`one_complete`、`one_cons`）作为接口，自己构造观察（`oidle`、`ocross`）并接到 `theories/HFMultiEx.v` 与 `theories/HSIdle.v` 的运行上；它不经过 `theories/HSProjSeq.v` 的投影装配，因为这两条运行一条没有读出的请求、一条不是 `HFMulti.Steady`。
 
@@ -2158,6 +2175,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8584 -->
+- 想看一个字段值怎样从「两侧共用的参数」变成「两侧各自的执行结果」：读 `theories/HSQstart.v`，先看 `HeadStart` 的三条性质（唯一、跨 profile 相同、后续字节无关），再看 `start_agree` 的证明怎样只用两侧各自的流（`c_out k ++ c_left k` 与 `s_all s`）把两个数对上。
 
 <!-- entry guide-paths 8583 -->
 - 想看同一条连接怎样分出安全、冲突与间隙三种判定：读 `theories/HSSafe6.v` 的 `idle_wf_views`、`idle_complete_views`、`idle_cons_views` 三条，再看 `idle_safe_views` 与 `idle_gap_views` 怎样由它们拼出来——差别只在完整性一项。
@@ -3092,6 +3112,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3842 -->
+### `theories/HSQstart.v`
+
+`head_start_one`、`head_start_sl`、`head_start_more`、`req_head_start`、`sent_start_exists`、`sent_start_det`、`took_start_exists`、`took_start_det`、`start_agree`、`gu_head_start`、`one_sent_start`、`pq_octets`、`pq_head_start`、`pq_start_interior`、`start_views`。
 
 <!-- entry theorems-lines 3841 -->
 ### `theories/HSSafe6.v`
