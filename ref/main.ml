@@ -24,45 +24,31 @@ let write_piece fd s off len =
   if n = 0 then failwith "zero byte write";
   n
 
-let send fd xs =
-  let s = string xs in
-  let rec loop off =
-    if off < String.length s then loop (off + write_piece fd s off (String.length s - off))
-  in loop 0
-
-(* Both configured post-HTTP services use a local byte echo. Neither
-   service opens an outbound connection or invokes the HTTP parser. *)
-let rec handoff fd rest =
-  send fd rest;
-  match read_piece fd with
-  | EOpen, y -> handoff fd y
-  | _ -> ()
-
 let timestamp () =
   let t = gmtime (time ()) in
   Some { c_year = Big.of_int (t.tm_year + 1900); c_month = Big.of_int (t.tm_mon + 1);
          c_day = Big.of_int t.tm_mday; c_hour = Big.of_int t.tm_hour;
          c_min = Big.of_int t.tm_min; c_sec = Big.of_int t.tm_sec }
 
+(* The server's controller gives the orders, before and after a switch of
+   protocols. Each decision gets one reading of the clock. *)
 let serve fd =
-  let rec loop e x pending delivered =
-    match run_server (timestamp ()) e x pending with
-    | Disconnect -> ()
-    | Output (wire,n) ->
-        send fd wire;
-        (match n with
-         | Again (rest,p) -> loop e rest p (if p = None then 0 else delivered)
-         | Last -> ()
-         | Handoff rest -> send fd (opening e x); handoff fd rest)
-    | Pull ->
-        if e <> EOpen then failwith "wait after end";
-        let delivered = match partial_q x with
-          | Some prefix when List.length prefix > delivered ->
+  let rec loop shown k =
+    let k = desk_decide (timestamp ()) k in
+    match desk_next k with
+    | DStop -> ()
+    | DProceed -> loop shown k
+    | DWrite w ->
+        let s = string w in
+        loop 0 (desk_did k (DWrote (Big.of_int (write_piece fd s 0 (String.length s)))))
+    | DRead ->
+        let shown = match desk_shown k with
+          | Some prefix when List.length prefix > shown ->
               let total = List.length prefix in
               Printf.eprintf "request body prefix=%d\n%!" total; total
-          | _ -> delivered in
-        let e',y = read_piece fd in loop e' (x @ y) pending delivered
-  in loop EOpen [] None 0
+          | _ -> shown in
+        loop shown (desk_did k (match read_piece fd with EOpen,y -> DCame y | e,_ -> DGone e))
+  in loop 0 desk_open
 
 let listen_local serve port = with_socket (fun sock ->
   setsockopt sock SO_REUSEADDR true;
