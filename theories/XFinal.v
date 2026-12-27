@@ -86,3 +86,23 @@ Theorem shared_fetch_viol :
   TViol XTwoEx.J22 XTwoEx.tshare /\ DupRelay XTwoEx.J22 XTwoEx.tshare /\ ~ KDesync XTwoEx.J22 XTwoEx.tshare /\
   ~ KConv XTwoEx.J22 XTwoEx.tshare /\ ~ Assoc XTwoEx.J22 XTwoEx.tshare.
 Proof. destruct XTwoEx.t81_shared_fetch as (A & B & C & V & D & K & K' & N & _). tauto. Qed.
+
+(** ** The HS 042 witness on HCC-X v0.1 (T-FINAL-L4)
+    HCC-X's H1 view keeps the raw status ([h1m]) apart from the role the
+    projection gives it ([h1k]); HF's projection makes every status below
+    200, 042 included, an interim role ([h1rsp_low]).  The exception for
+    the connection's own 408 asks every earlier exchange to have a taken
+    final response ([res408_earlier_final]), so on the witness's shape
+    (one 042, then the connection's 408 for the next request) the
+    exception does not apply and the 408's misattribution stands
+    ([XOneH1B.conn_misattr_viol]): the same verdict as HCC v1's
+    [FinalOK]. *)
+Lemma h1rsp_low r : Response.rsp_status r < 200 -> final1 (h1rsp r) = false.
+Proof. intros L. unfold final1, h1rsp. cbn [vrole]. apply PeanoNat.Nat.ltb_lt in L. rewrite L. reflexivity. Qed.
+
+Lemma res408_earlier_final o k : Res408 o k ->
+  forall j, j < k -> exists x, In x (br (hr o)) /\ bkey x = Some j /\ hfinal (bval x) = true.
+Proof.
+  intros (pre & z & prew & y & E & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & F) j J.
+  destruct (F j J) as (x & X & K & H). exists x. rewrite E. split; [apply in_or_app; left; exact X|split; assumption].
+Qed.
