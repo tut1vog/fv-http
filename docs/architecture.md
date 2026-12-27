@@ -471,7 +471,7 @@ flowchart TD
 | HF 持久连接 → HF 代理双连接 | 两侧保留各自的 Expect 历史，按序号见证关联请求和响应 | `theories/HFInterleave.v`、`theories/HFInterleaveEx.v` | `Steady` 与 `Framings` 是读取来源定理的附加前提 |
 | HF 增量接收 → HF 双连接 | `ReqPart` 和 `RspPart` 按解码后的内容检查写出。响应可在上游完整读取前开始转发 | `theories/HFRelayFlow.v`、`theories/HFRelayFlowEx.v` | 使用者指定消息起点与转换契约 |
 | HF 双连接 → HF 隧道 | 用请求日志和实际读取确定切换位置。两跳传递分别验证 | `theories/HFPositions.v`、`theories/HFCut.v`、`theories/HFTunnelLink.v` | 兼容性由新协议契约提供 |
-| HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务的一个子集（`RefHFConforms.ref_conforms`），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取与适配层属于可信边界 |
+| HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务的一个子集（`RefHFConforms.ref_conforms`），HTTP/1.1 三个角色无条件（`RefHFConforms.http1_conforms`，客户端需连接通向目标），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取与适配层属于可信边界 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

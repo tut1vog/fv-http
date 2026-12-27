@@ -658,7 +658,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 1. [`ref/README.md`](../ref/README.md)：怎样构建、运行和复验。
 2. [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)：总定理的前提和结论，HF 入口的逐条判定，适用而未证的义务。定理从 `theories/RefHFConforms.v` 的 `execution`、`SupportedInput`、`Aborted`、`EnvOK`、`ProvedConformance` 读起。
-3. [`ref/TRUST.md`](../ref/TRUST.md)：从定理到进程需要相信的内容，以及适配层的五条约定。
+3. HTTP/1.1 的同一次执行：先读 `theories/RefWalk.v` 的 `Walk` 和 `duties`，再读 `RefOriginConform.origin_run`、`RefRelayConform.relay_run`，联合执行读 `RefRelayJoint.Joint` 和例子 `RefH1Ex.one_get`。
+4. [`ref/TRUST.md`](../ref/TRUST.md)：从定理到进程需要相信的内容，以及适配层的五条约定。
 <!-- END entry guide-paths -->
 
 
