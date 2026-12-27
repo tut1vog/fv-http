@@ -37,7 +37,7 @@
 - F-269：图 2 前的正文，第 3 页，2.3 节：“Figure 2 demonstrates an attack involving multiple Host headers, one pointing to the intended legitimate resource on a cloud storage service, while the other is an attacker controlled storage bucket on the same cloud that serves malware.”
 - F-270：图 2，第 3 页，Cache 一栏是 “Parsed Host: legit.cloud.com”，Origin 一栏是 “Parsed Host: malware.cloud.com”。
 
-指纹差异的处理：登记的 `text_sha256` 来自 2026-12-22 的抽取，那次还原了连字与行末连字符；本次是 pdftotext 24.02.0 的原样输出，所以两个文本散列不同。判断两者是同一文档的依据是：按 `check-eval.py` 的归一化，已登记的 F-214、F-215、F-216 三段引文都逐字出现在本次文本中。文件指纹以 PDF 的 SHA-256（`c47a46b0…`）为准。两条新引文都由脚本逐字比对，并按页抽取确认在第 3 页；`-layout` 输出确认两行 Parsed Host 分属 Cache 与 Origin 两栏。用户的人工核对结论也记在同一文件中。47 项与 Kettle 24 项的分母不变。PH-13 的单元用 F-214、F-215、F-269、F-270，推导 `SHist1.ph13`，非空 `SHist1Ex.ph13_inhabited`，对照 `SHist1Ex.c13`。`TargetSplit` 不改。
+指纹差异的处理：登记的 `text_sha256` 来自 2026-12-22 的抽取，那次还原了连字与行末连字符；本次是 pdftotext 24.02.0 的原样输出，所以两个文本散列不同。判断两者是同一文档的依据是：按 `check-eval.py` 的归一化，已登记的 F-214、F-215、F-216 三段引文都逐字出现在本次文本中。文件指纹以 PDF 的 SHA-256（`c47a46b0…`）为准。两条新引文都由脚本逐字比对，并按页抽取确认在第 3 页；`-layout` 输出确认两行 Parsed Host 分属 Cache 与 Origin 两栏。评审中的论文核对是 AI 交叉评审，不是独立的人工复核（S-FINAL 更正了原先“用户人工核对”的登记），也记在同一文件中。47 项与 Kettle 24 项的分母不变。PH-13 的单元用 F-214、F-215、F-269、F-270，推导 `SHist1.ph13`，非空 `SHist1Ex.ph13_inhabited`，对照 `SHist1Ex.c13`。`TargetSplit` 不改。
 
 **F195，PH-08 与 PH-33。** PH-08 单独登记：F-075 给出服务器侧的拓扑（流式转发、不缓冲内容的前端），F-073 给出 Varnish 超时后的读取，F-074 给出触发端点。它与 PH-33 共用 `SHist3.starts_inside` 和 `SHist3Ex.ph33v_inhabited`，但两个单元各自满足各自的事实要求。PH-33 复核了 F-073、F-074、F-076、F-077、F-078。F-076 说中间人按大小识别并延迟浏览器请求的最后一个数据包，这是客户端侧的触发方式。但它没有说明这次发送如何对应到服务器的读取分歧，HCC v1 的观察也不含时序。F-077 只是 Apache 上的结果，F-078 是 CVE 编号。所以 Varnish 实例保留条件性，Apache 实例仍单独登记（S3-4）。
 
