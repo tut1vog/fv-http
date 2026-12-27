@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1357 -->
+### HS581–HS585：两条接缝与 `StatOK`
+
+见 [`hs-v-c-seam-v1.md`](hs-v-c-seam-v1.md)（**待用户验收**）。`HSSeam.split_both_pre` 把两条接缝的分解带上标签前缀（`HSSeam.LPre`），答 HS-F241；`HSSeam.inst_at_same_lt` 把前提收窄到 `j < i`、`HSSeam.inst_at_at_i` 给出末尾序号上差的那一个区间、`HSSeam.inst_at_seam` 合起来，答 HS-F242。最值钱的一条是 `HSSeam.layout_statok`：在满足 `HSLayout.LayoutOk` 且每条响应文本非空的运行上，区间的起点严格递增（`HSSeam.spans_from_start_inj`），所以区间决定状态码（`HSSeam.layout_span_status`），于是 `RResolve.StatOK` 只要末尾区间那一行是 408 就成立，**不再需要任何归属条件**。这里的全称是对满足 `LayoutOk` 的运行全称，还不是对 `HSFinal.DomRange` 全称——该域上的 `LayoutOk` 要等 `HSProjSeq.tables_of_run` 一支。本轮不改任何判定。
+
 <!-- entry results-main 1356 -->
 ### HS571–HS575：区间布局，正反见证共用一套构造
 
@@ -1090,6 +1095,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1508 -->
+### 区间决定状态码：`HSSeam.layout_span_status`
+
+布局表里两行不可能带同一个区间却带不同状态码：区间按文本依次铺开，文本非空时起点严格递增（`HSSeam.spans_from_start_inj`）。`HSSeam.layout_statok` 由此把 `RResolve.StatOK` 的「每一行」条件化简成「末尾那一行是 408」，实例见 `HSSeam.after_statok_layout` 与 `HSSeam.low42_statok`。
+
 <!-- entry results-proved 1507 -->
 ### 区间是切出来的：`HSLayout.layout_sound`
 
@@ -1501,6 +1511,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2158 -->
+- HS581–HS585（HS-V-C，**待用户验收**）：`HSSeam.split_both_pre`（F241，分解带标签前缀）、`HSSeam.inst_at_same_lt` 与 `HSSeam.inst_at_at_i`、`HSSeam.inst_at_seam`（F242，前提收窄并定量描述末尾序号）、`HSSeam.layout_span_status` 与 `HSSeam.layout_statok`（`StatOK` 在布局上不再需要归属），实例 `HSSeam.after_statok_layout`、`HSSeam.low42_statok`。
+
 <!-- entry roadmap-done 2157 -->
 - HS571–HS575（HS-V-C，**待用户验收**）：定义 `HSLayout.LayoutOk` 与 `HSLayout.layout_sound`，把区间布局从「按两侧状态写出来」变成「从两侧字节流里切出来」；`HSLayout.after_layout`、`HSLayout.low_layout`、`HSLayout.low42_layout` 把同一套构造用在正反两个见证上，`HSLayout.safe_witness_layout` 与 `HSLayout.viol_witness_layout` 是打包结论。
 
@@ -1854,6 +1867,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3536 -->
+- **`RResolve.StatOK` 的剩余缺口已并入 `LayoutOk` 的域全称**：`HSSeam.layout_statok` 对满足 `HSLayout.LayoutOk` 的运行全称成立，但「`HSFinal.DomRange` 里每条执行都满足 `LayoutOk`」尚未证明，所以 `StatOK` 还不是执行域全称的。
+- **两条接缝的两种次序仍是析取**：`HSSeam.split_both_pre` 只说两段的标签是前缀，没有判定哪一支成立。
 
 <!-- entry limitations-scope 3535 -->
 - **`HSLayout.LayoutOk` 只对本线的两族运行证明**：要把它推到 `HSBoth.DomBoth`／`HSFinal.DomRange` 全称，需要从运行算出区间表的函数（`HSProjSeq.tables_of_run` 一支），本线尚未做。
@@ -2343,6 +2360,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7191 -->
+`theories/HSSeam.v` 重证 `theories/HSBrief.v` 与 `theories/HSSplit.v` 的两条分解并带上标签前缀，再接 `theories/HSPair.v` 的两条接缝；它的 `StatOK` 一段接在 `theories/HSLayout.v` 的 `LayoutOk` 上。已合入 main 的那三个文件一个字没有改动。
+
 <!-- entry architecture-relations 7190 -->
 `theories/HSLayout.v` 只依赖 HF 的两侧状态投影与 `HFOctets.RspOctets`，不碰 HCC 的定义：它把 `theories/HSAfter.v`、`theories/HSLow.v` 的两族运行的区间表都写成 `table_of`，再由 `layout_sound` 得到逐行的字节对应；`theories/HSRegress.v` 提供它用到的两个域成员资格。
 
@@ -2570,6 +2590,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8606 -->
+- 想知道「`StatOK` 还要不要归属」：读 `theories/HSSeam.v`——在布局上不要了，只要末尾区间那一行是 408。
 
 <!-- entry guide-paths 8605 -->
 - 想知道「观察里的区间凭什么是那些区间」：读 `theories/HSLayout.v`——`LayoutOk` 是条件，`layout_sound` 是结论，`safe_witness_layout` 与 `viol_witness_layout` 是正反两个见证各自的实例。
@@ -3571,6 +3594,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3867 -->
+### `theories/HSSeam.v`
+
+`LPre`、`lpre_refl`、`lpre_snoc`、`lpre_len`、`lpre_trans`、`lpre_step`、`run_split_before_idle_pre`、`run_split_last_record_pre`、`split_both_pre`、`recs_at_snoc_same`、`inst_at_same_lt`、`inst_at_at_i`、`inst_at_seam`、`spans_from_start`、`spans_from_start_inj`、`nth_error_combine_rev`、`layout_span_status`、`layout_statok`、`after_statok_layout`、`low42_statok`。
 
 <!-- entry theorems-lines 3866 -->
 ### `theories/HSLayout.v`
