@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response H1Ser HFContext HFServerRead HFClientRead HFServerConn HFClientConn HFConn HFExpectConn HFLimits HFInterleave HFPipe HFSeq HFProxy.
 From FvHttp Require Import RefServer RefLife RefTrace RefClient RefOutbound RefTransport RefDesk RefWalk RefOriginRun RefProxy RefRelay RefRelayJoint RefSeat.
-From FvHttp Require RefUser Limits HFMulti RefRelayConform RefEntries HFTrailerRelay HFTranslateTrailers HFFieldPolicyRoute HFGiven.
+From FvHttp Require RefUser Limits HFMulti RefRelayConform RefEntries RefRefusals HFTrailerRelay HFTranslateTrailers HFFieldPolicyRoute HFGiven.
 Import ListNotations.
 
 Local Abbreviation user := RefUser.user.
@@ -569,11 +569,12 @@ Definition answered_by (y : system) w (svs : list (sconn * list sconn)) i (r : r
         FwdResp Should gateway (req_method q) u d /\ RefEntries.response_duties q' u d /\ relays_trailers q' u d end.
 
 (** A server that refuses a message before its method is there cannot know
-    of a HEAD. HF lets it answer with content, and then what the client
-    reads need not be what was sent ([HFMulti.Framings]). The refusals of
-    the REF programs have none, but HF's theorem on whose response is
-    whose is about any server and asks for this premise. *)
-Definition heads_known (k : cconn) (s : sconn) := forall i st m q, nth_error (s_log s) i = Some (Refused st m) -> nth_error (c_sent k) i = Some q -> req_method q = s_HEAD -> m = s_HEAD.
+    of a HEAD. HF lets it answer with content, and its theorem on whose
+    response is whose therefore asks that each refusal be framed for the
+    method the client sent ([HFMulti.Framings]). That fails here
+    ([RefClosedEx.head_cut_short]). But the refusals of the REF programs are
+    brief ([RefWalk.brief]), at the proxy and at the origin server alike, so
+    [RefRefusals.brief_responses] gives the same with no such premise. *)
 Lemma never_idle d s : (forall x, ~ k_late d x) -> SRun d sfresh s -> HFMulti.NoIdled (s_log s).
 Proof. intros L R i m N. exact (never_late_idle d s m L R (nth_error_In _ _ N)). Qed.
 Lemma steady_awake c d b : (forall x, ~ k_late d x) -> JRun c d jfresh b -> HFMulti.Steady c d b.
@@ -583,24 +584,20 @@ Proof.
   destruct (HFMulti.conn_log_split _ _ _ _ R') as (l & o & El & _ & Ll & Eo). pose proof (si_done _ _ (run_inv _ _ _ (fresh_inv d) R2)) as Ld.
   destruct Eo as [->|(m & -> & _)]; [rewrite El, app_nil_r in Ld; lia|]. exfalso. apply (never_idle _ _ L R2 (length l) m). rewrite El, nth_error_app2, Nat.sub_diag by lia. reflexivity.
 Qed.
-Lemma framings_known c d k s : (forall x, ~ k_late d x) -> JRun c d jfresh (k,s) -> heads_known k s -> HFMulti.Framings k s.
-Proof.
-  intros L R H i a m q N Fa Q. destruct (conn_ends _ _ _ _ R) as (R1 & R2 & (b & B) & _). destruct a as [q0|st m0|m0]; cbn [HFMulti.framed] in Fa; [discriminate| |destruct (never_idle _ _ L R2 _ _ N)]. injection Fa as ->.
-  destruct (bytes_eqb (req_method q) s_HEAD) eqn:E; [apply bytes_eqb_eq in E; rewrite (H _ _ _ _ N Q E); now apply bytes_eqb_eq|].
-  destruct (conn_split _ _ _ _ _ _ R N) as (u & y & Es & T & K & _). destruct (log_refused_at _ _ _ _ _ R2 N) as (e & x & z & y0 & M & K0 & Ey).
-  pose proof (sequence_boundary _ _ _ _ _ _ _ _ _ _ _ K0 K eq_refl) as <-.
-  destruct (HFMulti.texts_nth _ _ _ _ (client_texts _ _ R1) Q) as (u0 & ui & rest & cl & Ev & T0 & Ui).
-  assert (Ex : u ++ (y0 ++ b ++ c_left k) = u0 ++ (ui ++ rest)) by (rewrite <- Ev, B, Es, <- !app_assoc; reflexivity).
-  pose proof (HFMulti.texts_unique _ _ _ _ _ T T0 Ex) as <-. apply app_inv_head in Ex. rewrite Ey, <- !app_assoc in Ex.
-  destruct (HFDuplex.refused_method _ _ _ _ _ _ _ Ui (eq_sym Ex) (proj1 (proj2 M))) as [->|[Ne _]]; [exact E|].
-  destruct (bytes_eqb m s_HEAD) eqn:Em; [apply bytes_eqb_eq in Em; contradiction|reflexivity].
-Qed.
 (** What the client reads is what the server wrote for that request. *)
-Lemma read_written c d k s i r : (forall x, ~ k_late d x) -> JRun c d jfresh (k,s) -> heads_known k s -> In (i,r) (c_got k) ->
+Lemma read_written c d k s i r : (forall x, ~ k_late d x) -> JRun c d jfresh (k,s) -> RefRefusals.plainly s -> In (i,r) (c_got k) ->
   exists g h v, nth_error (vgroups s) i = Some g /\ nth_error g h = Some v /\ SentAs v r.
 Proof.
-  intros L R H I. destruct (proj1 (HFMulti.conn_responses _ _ _ _ (steady_awake _ _ _ L R) (framings_known _ _ _ _ L R H)) i r I) as (g & v & G & V & S).
+  intros L R H I. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  destruct (RefRefusals.brief_responses _ _ _ _ (steady_awake _ _ _ L R) H (never_idle _ _ L R2) i r I) as (g & v & G & V & S).
   apply In_nth_error in V as [h V]. eauto 6.
+Qed.
+Lemma desks_plainly y svs c : behind y svs -> RefRefusals.plainly (fst (server_at svs c)).
+Proof.
+  intros B. unfold server_at. destruct (nth_error svs c) as [[s past]|] eqn:N2.
+  - rewrite (nth_error_nth _ _ _ N2). cbn [fst]. destruct (nth_error (y_desks y) c) as [[ev k]|] eqn:N1; [|apply nth_error_None in N1; rewrite (be_count _ _ B) in N1; pose proof (nth_lt _ _ _ N2); lia].
+    destruct (be_seats _ _ B _ _ _ _ _ N1 N2) as [_ (full & St & _)]. exact (RefRefusals.walk_plainly _ _ _ _ (proj1 (proj1 (seated_facts _ _ _ _ _ St)))).
+  - rewrite nth_overflow by now apply nth_error_None. intros i st m g N. destruct i; discriminate N.
 Qed.
 Lemma seen_sent c d dec lv k s past w i q : EJPath c d dec lv (k,s) (s :: past) -> w_srv w = s -> w_past w = past -> seen w i q ->
   exists q0, nth_error (c_sent k) i = Some q0 /\ same_start q0 q.
@@ -611,19 +608,18 @@ Proof.
 Qed.
 Theorem closed_answers u0 y : conn u0 = cfresh -> Closed u0 y -> exists svs w, behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\
   EJPath ua hop relay_dec BySent (side y,w_srv w) (w_srv w :: w_past w) /\
-  (heads_known (side y) (w_srv w) -> (forall c i k, nth_error (w_ups w) c = Some (i,k) -> heads_known k (fst (server_at svs c))) ->
-   forall i r, In (i,r) (c_got (conn (y_user y))) -> answered_by y w svs i r).
+  forall i r, In (i,r) (c_got (conn (y_user y))) -> answered_by y w svs i r.
 Proof.
-  intros U C. destruct (closed_joint _ _ U C) as (svs & w & B & R & D & Up & Ds). exists svs, w. split; [exact B|]. split; [exact R|]. split; [exact D|]. intros Hd Hu i r I.
+  intros U C. destruct (closed_joint _ _ U C) as (svs & w & B & R & D & Up & Ds). exists svs, w. split; [exact B|]. split; [exact R|]. split; [exact D|]. intros i r I.
   assert (Gt : c_got (side y) = c_got (conn (y_user y))) by (unfold side; destruct (y_gone y); [cbn [paced_client]; unfold client; destruct (c_mode (conn (y_user y))); reflexivity|reflexivity]).
-  rewrite <- Gt in I.   destruct (read_written ua hop _ _ _ _ (fun _ X => X) (ejpath_jrun _ _ _ _ _ _ D) Hd I) as (g & h & d & G & Hh & Sd).
+  rewrite <- Gt in I. destruct (read_written ua hop _ _ _ _ (fun _ X => X) (ejpath_jrun _ _ _ _ _ _ D) (RefRefusals.walk_plainly _ _ _ _ (RefRelayConform.rr_machine _ _ _ R)) I) as (g & h & d & G & Hh & Sd).
   exists h,d. assert (Said : said_at (w_srv w) i h d) by (exists g; auto). split; [exact Said|]. split; [exact Sd|].
   pose proof (lk_replies _ (relays_linked _ (RefRelayConform.rr_world _ _ _ R)) i h d Said) as Y. destruct (w_org w i h) as [[c n]|]; [|exact Y].
   destruct Y as (up & q & q' & u & N & Sn & Sq & Gn & Fr & (Fq & Rq & Tk) & (b & last & Rb & Un & Ed) & Wh).
   assert (Dr : RefEntries.response_duties q' u d) by (rewrite Ed; exact (RefEntries.response_done _ _ _ _ _ last Rq Rb Un)).
   destruct (seen_sent _ _ _ _ _ _ _ _ _ _ D eq_refl eq_refl Sn) as (q0 & Q0 & Ss).
   destruct (Up _ _ _ N) as [Ju _]. pose proof (upstream_lone _ _ _ _ _ _ _ _ _ B R N Ju Sq Gn) as Lo.
-  pose proof (read_written upc origin _ _ _ _ (fun _ X => X) Ju (Hu _ _ _ N) (nth_error_In _ _ Gn)) as (g1 & h1 & v & G1 & Hv & Sv).
+  pose proof (read_written upc origin _ _ _ _ (fun _ X => X) Ju (desks_plainly _ _ c B) (nth_error_In _ _ Gn)) as (g1 & h1 & v & G1 & Hv & Sv).
   assert (Lc : c < length svs).
   { destruct (Nat.lt_ge_cases c (length svs)) as [X|X]; [exact X|]. unfold server_at in G1. rewrite nth_overflow in G1 by exact X. discriminate G1. }
   destruct (nth_error svs c) as [[s past]|] eqn:N2; [|apply nth_error_None in N2; lia].
@@ -635,23 +631,8 @@ Proof.
   { intros q2 T. destruct (conn_requests _ _ _ _ _ _ Ju T) as (x & X & X2 & _). rewrite Sq in X. injection X as <-. exact X2. }
   split; [exact Gn|]. split; [exists g1; auto|]. split; [exact Sv|]. split; [exact Fr|]. split; [exact Dr|now apply lone_relays].
 Qed.
-(** REF-R1, open: does the conclusion of [closed_answers] hold without its
-    premise on refused HEAD requests? It is stated here and not proved. The
-    premise itself fails in a reachable execution
-    ([RefClosedEx.head_cut_short]), so it is not a matter of deriving it. *)
+(** REF-R1, as it was stated while it was open. *)
 Definition answers_without_premise := forall u0 y, conn u0 = cfresh -> Closed u0 y ->
   exists svs w, behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\ forall i r, In (i,r) (c_got (conn (y_user y))) -> answered_by y w svs i r.
-(** A user that asks for no HEAD needs none of this said: all that it shows
-    has such an origin. *)
-Corollary closed_answers_get u0 y : conn u0 = cfresh -> Closed u0 y -> (forall q, In q (c_sent (conn (y_user y))) -> req_method q <> s_HEAD) ->
-  exists svs w, behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\ forall i r, In (i,r) (c_got (conn (y_user y))) -> answered_by y w svs i r.
-Proof.
-  intros U C Nh. destruct (closed_answers _ _ U C) as (svs & w & B & R & D & A). exists svs, w. split; [exact B|]. split; [exact R|].
-  assert (Se : c_sent (side y) = c_sent (conn (y_user y))) by (unfold side; destruct (y_gone y); [refine (RefOutbound.no_start _ Abort _); discriminate|reflexivity]).
-  apply A.
-  - intros i st m q _ Q M. destruct (Nh q); [|exact M]. rewrite <- Se. exact (nth_error_In _ _ Q).
-  - intros c i k N j st m q' _ Q M. exfalso. pose proof (relays_linked _ (RefRelayConform.rr_world _ _ _ R)) as Lk.
-    destruct (lk_requests _ Lk _ _ _ N) as [Z|(q & q1 & Z & Sn & F)]; rewrite Z in Q; [destruct j; discriminate|]. destruct j as [|[|j]]; try discriminate. injection Q as <-.
-    destruct (seen_sent _ _ _ _ _ _ _ _ _ _ D eq_refl eq_refl Sn) as (q0 & Q0 & (Mm & _)). apply (Nh q0); [rewrite <- Se; exact (nth_error_In _ _ Q0)|].
-    rewrite Mm, <- (fq_method _ _ _ _ (proj1 F)). exact M.
-Qed.
+Theorem always_answered : answers_without_premise.
+Proof. intros u0 y U C. destruct (closed_answers _ _ U C) as (svs & w & B & R & _ & A). eauto 6. Qed.

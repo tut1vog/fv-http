@@ -377,6 +377,7 @@ Proof.
   - rewrite F. intros ? ? [].
   - rewrite F. intros ? ? [].
   - intros _. repeat split. exact T.
+  - now apply RefWalk.unsaid.
 Qed.
 Definition good_pre m (p : list (response * bytes)) := Forall (fun e =>
   RspOctets rstrict m (snd e) (fst e) CKeep /\ interim (rsp_status (fst e)) = true /\ says_close (rsp_fields (fst e)) = false) p.
@@ -416,14 +417,16 @@ Proof.
   - rewrite F. intros ? ? [].
   - rewrite F. intros ? ? [].
   - intros N. destruct Sh as [(-> & _)| ->]; [repeat split; exact T|now destruct N].
+  - apply RefWalk.unsaid. destruct Sh as [(-> & _)| ->]; reflexivity.
 Qed.
 Lemma answer_care a x e l en md due g o pre r w (cl : bool) : pre_final pre = false ->
   (forall q, en = Took q -> (cl = true \/ says_close (rsp_fields r) = false /\ says_close (req_fields q) = false) /\
     (says_close (req_fields q) = true -> says_close (rsp_fields r) = true)) ->
+  (forall st m, en = Refused st m -> pre = [] /\ RefWalk.brief r) ->
   careful (mkSconn a x e (l ++ [en]) md due (length l) g o [] WOpen pre)
     (mkSconn a x e (l ++ [en]) (if cl then Halted else md) due (S (length l)) (g ++ [map fst pre ++ [r]]) o w (if cl then WLast else WOpen) []).
 Proof.
-  intros P C. set (s := mkSconn _ _ _ _ _ _ _ _ _ _ _ _). set (t := mkSconn _ _ _ _ _ _ (S _) _ _ _ _ _).
+  intros P C Ba. set (s := mkSconn _ _ _ _ _ _ _ _ _ _ _ _). set (t := mkSconn _ _ _ _ _ _ (S _) _ _ _ _ _).
   assert (F : RefWalk.finished s t = match en with Took q => [(q,r)] | _ => [] end).
   { unfold RefWalk.finished, s, t. cbn [s_said s_pre s_log s_done]. now rewrite RefWalk.skip_app, P, idx, last_last. }
   constructor.
@@ -433,6 +436,8 @@ Proof.
     destruct (proj1 (C _ eq_refl)) as [->|X]; [left; discriminate|now right].
   - rewrite F. intros q r0 J. destruct en as [q1| |]; try destruct J as [J|[]]; try contradiction. injection J as <- <-. exact (proj2 (C _ eq_refl)).
   - intros N. destruct N. apply RefWalk.begun_same; [reflexivity|]. unfold t. cbn [s_mode]. destruct cl; auto.
+  - intros st m g0 N E. unfold s, t in N, E. cbn [s_log s_done s_said] in N, E. rewrite idx in N. injection N as N. apply app_inv_head in E. injection E as <-.
+    destruct (Ba _ _ N) as [-> B]. exists r. split; [reflexivity|exact B].
 Qed.
 
 Lemma vg_idle a x e l g o w : vgroups (idle a x e l g o w) = g ++ [].
@@ -486,7 +491,7 @@ Proof.
     - congruence.
     - exact (good_final _ _ Gp). }
   assert (U1 : careful t u).
-  { apply answer_care; [exact (good_final _ _ Gp)|]. intros q0 [= <-]. destruct cl; [auto|]. pose proof (persists_close _ _ _ _ (proj2 (Go eq_refl))) as Qq. rewrite Qq. split; [auto|discriminate]. }
+  { apply answer_care; [exact (good_final _ _ Gp)| |discriminate]. intros q0 [= <-]. destruct cl; [auto|]. pose proof (persists_close _ _ _ _ (proj2 (Go eq_refl))) as Qq. rewrite Qq. split; [auto|discriminate]. }
   assert (S2 : forall org' i p, seen (mkWorld t (s :: past) ups org) i p -> seen (mkWorld u (t :: s :: past) ups org') i p)
     by (intros org' i p; now apply seen_same).
   assert (Now : seen (mkWorld u (t :: s :: past) ups org) (length l) q).
@@ -529,7 +534,8 @@ Proof.
     - now apply dec_same.
     - unfold RefWalk.finished, s, t. cbn [idle s_said s_pre]. rewrite RefWalk.skip_all. intros ? ? [].
     - unfold RefWalk.finished, s, t. cbn [idle s_said s_pre]. rewrite RefWalk.skip_all. intros ? ? [].
-    - unfold RefWalk.begun, RefWalk.fresh_entry, s, t. cbn [idle s_mode s_log]. rewrite RefWalk.skip_app. intros []. reflexivity. }
+    - unfold RefWalk.begun, RefWalk.fresh_entry, s, t. cbn [idle s_mode s_log]. rewrite RefWalk.skip_app. intros []. reflexivity.
+    - now apply RefWalk.unsaid. }
   assert (R1 : relays (mkWorld t (s :: past) ups org)) by (apply (down_quiet s t past ups org R T T1 S1 eq_refl)).
   set (u := mkSconn a x e (l ++ [Refused st m]) Halted true (S (length l)) (g ++ [[bare_answer st]]) o (rser (bare_answer st)) WLast []).
   assert (U : SStep hop t u).
@@ -540,7 +546,7 @@ Proof.
     - reflexivity.
     - reflexivity.
     - reflexivity. }
-  assert (U1 : careful t u) by exact (answer_care a x e l (Refused st m) Halted true g o [] (bare_answer st) _ true eq_refl ltac:(discriminate)).
+  assert (U1 : careful t u) by exact (answer_care a x e l (Refused st m) Halted true g o [] (bare_answer st) _ true eq_refl ltac:(discriminate) ltac:(intros ? ? _; repeat split)).
   assert (R2 : relays (mkWorld u (t :: s :: past) ups (put org (length g) 0 None))).
   { apply (down_says t u (s :: past) ups org R1 U U1 ltac:(intros org' i p; now apply seen_same) g [] (bare_answer st) None).
     - reflexivity.
@@ -576,7 +582,8 @@ Proof.
       - intros q0 r0 t0 [= <-] [= <- _] _. exact Dc.
       - rewrite F. intros ? ? _. left. discriminate.
       - rewrite F. intros q0 r0 [[= <- <-]|[]] _. reflexivity.
-      - intros []. reflexivity. }
+      - intros []. reflexivity.
+      - now apply RefWalk.unsaid. }
     apply (down_says t u (s :: past) ups org R1 U U1 ltac:(intros org' i p; now apply seen_same) g [] r None).
     - reflexivity.
     - reflexivity.
@@ -768,7 +775,8 @@ Proof.
           - eapply (dec_interim _ _ _ a0); [reflexivity|now rewrite Es].
           - rewrite Fi. intros ? ? [].
           - rewrite Fi. intros ? ? [].
-          - intros []. reflexivity. }
+          - intros []. reflexivity.
+          - now apply RefWalk.unsaid. }
         assert (Sn : forall org' i p, seen (mkWorld (busy a x e l g o [] q pre) past ups1 org) i p ->
             seen (mkWorld s' (busy a x e l g o [] q pre :: past) ups1 org') i p)
           by (intros org' i p; apply seen_same; reflexivity).

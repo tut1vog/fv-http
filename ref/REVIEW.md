@@ -88,7 +88,7 @@
 | 协议切换、Content-Length 建议 | `RefEntries.switch_entries`、`RefEntries.upgrade_invited`、`RefEntries.client_length` |
 | 代理的字段段、尾部与 206 | `RefEntries.request_cleaned`、`RefEntries.response_cleaned`、`RefEntries.trailers_dropped`、`RefEntries.part_described` |
 | 三个程序的封闭系统 | `RefClosed.closed_runs`、`RefClosed.closed_joint`、`RefHFConforms.closed_conforms` |
-| 响应的来源 | `RefClosed.closed_answers`、`RefClosed.closed_answers_get` |
+| 响应的来源 | `RefClosed.closed_answers` |
 | 具体执行 | `RefClosedEx.two_gets_served` |
 
 证明过程中发现程序的一处偏差：代理转发 206 时，可能把上游列入 Connection 的 Content-Range 或 Content-Type 一并删去，留下无法解释的部分响应。现在以 502 代替，例子为 `RefH1Ex.part_needs_range`，回环测试见 `test_mux.py`。
@@ -102,4 +102,18 @@ HF 的定义和程序行为都没有为这四项改动。
 | REF-F14 | `relay_response` 的前提不够准确，也没有说明能否推出 | 改为当且仅当的条件，只约束最终保留的字段（`RefEntries.trailers_dropped`、`RefEntries.relayed_lines`）。不能从代理的接收条件推出，见执行 `RefH1Ex.repeated_etag_forwarded`。封闭系统内由源站的生成证明消除（`RefClosed.closed_trailers`）。面对任意上游时判定为“条件”，归属是 HF 对转发者要求过强，依据见 [CONFORMANCE.md](CONFORMANCE.md#8-条件成立的入口) |
 | REF-F15 | 新增入口的结论只对当前一步陈述 | 代理见 `RefRelayConform.all_decided`，源站见 `RefOriginConform.origin_holds` 的 `or_concluded`，都是同一次执行的整个历史，目标存在的结论也在内，并已并入 `RefHFConforms.http1_conforms` |
 | REF-F16 | `closed_answers` 丢失了来源证据 | `RefClosed.answered_by` 保留组编号、组内序号、实际写出的证据、来源记录、上游实际读到的第 `n` 个响应和请求的 `req_sim` |
-| REF-F17 | HEAD 前提没有登记 | 登记为 REF-R1，开放命题为 `RefClosed.answers_without_premise`。前提不成立的情形可以到达，见 `RefClosedEx.head_cut_short` 和 `RefClosedEx.head_unread` |
+| REF-F17 | HEAD 前提没有登记 | 登记为 REF-R1，命题为 `RefClosed.answers_without_premise`，当时开放，已由下面的 X21 至 X25 证明。前提不成立的情形可以到达，见 `RefClosedEx.head_cut_short` 和 `RefClosedEx.head_unread` |
+
+## REF-X21 至 X25 的阶段记录
+
+2026-12-27，只解决 REF-R1，HTTP/1.1 阶段随之冻结。HF 的定义和程序行为都没有改动。结论见 [CONFORMANCE.md](CONFORMANCE.md#ref-r1-的结论)。
+
+| 项 | 证据 |
+| --- | --- |
+| X21 提前拒绝的正文与分帧 | `RefWalk.brief`、`RefRefusals.brief_octets`、`RefRefusals.brief_wrote_for` |
+| X22 代理下游与源站上游 | 同一条 `RefRefusals.walk_plainly` 适用于两者，条件写进每一步的 `careful`，由程序的每一步兑现 |
+| X23 消除 HEAD 前提 | `RefRefusals.brief_responses`，`RefClosed.closed_answers` 不再有前提，`closed_answers_get` 因此删去 |
+| X24 证明命题 | `RefClosed.always_answered` |
+| X25 冻结与登记 | [最终结论](CONFORMANCE.md#9-http11-阶段的最终结论)，HF 局部规约修正事项 REF-C1 见[第 8 节](CONFORMANCE.md#8-条件成立的入口) |
+
+与 HS 对照：HS 证明了 HEAD 一致性不能从它的冻结域推出（`HSBoth.dom_should_framings_no`，见证为 `HSClose.idle_head_witness`），并指出归属只需要 `HFMulti.GotInv`。这里走的正是这条路：不证明一致性，直接证明 `GotInv`。两处的见证不同，HS 的是空闲 408，这里是被截断的 HEAD。

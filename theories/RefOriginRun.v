@@ -126,6 +126,7 @@ Proof.
   - rewrite F. intros ? ? [].
   - rewrite F. intros ? ? [].
   - intros _. repeat split. exact Good.
+  - now apply unsaid.
 Qed.
 Definition putting z l' g' w p' := mkSconn a z e l' (mode p') false (length l') g' o w WOpen (pre p').
 Theorem emit_hundred q : p = None -> HeadOf x q -> 1 <= snd (req_version q) ->
@@ -143,6 +144,7 @@ Proof.
     + rewrite F. intros ? ? [].
     + rewrite F. intros ? ? [].
     + intros N. now destruct N.
+    + now apply unsaid.
   - unfold finished_in. rewrite !along_step, F, F1. now rewrite !app_nil_r.
 Qed.
 
@@ -170,6 +172,7 @@ Proof.
   - rewrite F. intros ? ? _. left. discriminate.
   - rewrite F. intros q0 r0 [[= <- <-]|[]] _. now rewrite same_close.
   - intros N. destruct N. apply begun_same; auto.
+  - now apply unsaid.
 Qed.
 
 (** A request that has come whole is taken and answered. *)
@@ -189,6 +192,7 @@ Proof.
     + rewrite F. intros ? ? [].
     + rewrite F. intros ? ? [].
     + intros N. destruct P as [->| ->]; [repeat split; exact G|now destruct N].
+    + now apply unsaid.
   - intros q0 Q. cbn [cursor taken s_log s_in] in Q |- *. apply app_inv_head in Q. injection Q as <-. split; [exact (read_reads _ _ _ _ _ E)|].
     inversion R; subst. eexists. repeat split; eassumption.
 Qed.
@@ -219,6 +223,7 @@ Proof.
     + rewrite F. intros q0 r0 [[= <- <-]|[]] S. rewrite C. destruct cl eqn:Cl; [reflexivity|].
       pose proof (kept_quiet _ _ _ R). congruence.
     + intros N. destruct N. apply begun_same; [reflexivity|]. unfold s. cbn [s_mode]. destruct cl; auto.
+    + intros st0 m0 g0 N0. unfold t in N0. cbn [taken s_log s_done] in N0. rewrite idx in N0. discriminate N0.
   - destruct cl; [now repeat split|]. unfold s, putting. cbn. rewrite length_app, Nat.add_1_r. reflexivity.
   - split; [|reflexivity]. unfold finished_in. rewrite !along_step, F, F1. now rewrite app_nil_r.
 Qed.
@@ -243,6 +248,7 @@ Proof.
     + rewrite F. intros q0 r0 [[= <- <-]|[]] Sc. rewrite same_close. apply (reply_says _ _ _ _ _ A Sc). destruct cl; [reflexivity|].
       pose proof (kept_quiet _ _ _ R). congruence.
     + intros N. destruct N. apply begun_same; [reflexivity|]. now right.
+    + intros st0 m0 g0 N0. unfold t in N0. cbn [taken s_log s_done] in N0. rewrite idx in N0. discriminate N0.
   - unfold finished_in. rewrite !along_step, F, F1. now rewrite app_nil_r.
 Qed.
 
@@ -263,6 +269,7 @@ Proof.
     + rewrite F1. intros ? ? [].
     + rewrite F1. intros ? ? [].
     + intros _. repeat split. exact G.
+    + now apply unsaid.
   - intros q Q. unfold s0, t in Q. cbn [cursor refused_at s_log] in Q. apply app_inv_head in Q. discriminate Q.
   - constructor.
     + exact (proj1 (refusal_quiet _ t s eq_refl)).
@@ -270,6 +277,8 @@ Proof.
     + rewrite F2. intros ? ? [].
     + rewrite F2. intros ? ? [].
     + intros N. destruct N. apply begun_same; [reflexivity|now left].
+    + intros st0 m0 g0 _ Eg. unfold s, t in Eg. cbn [refused_said refused_at s_said] in Eg. apply app_inv_head in Eg. injection Eg as <-.
+      eexists. split; [reflexivity|]. unfold brief. destruct (same_lengths f (bare_answer st)) as [-> ->]. split; reflexivity.
 Qed.
 
 (** *** Any part of it written, and the end *)
