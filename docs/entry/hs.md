@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1337 -->
+### HS496–HS499：观察覆盖了什么，标签从哪来，`FullRead` 能推出多少
+
+见 [`hs-v-c-cover-v1.md`](hs-v-c-cover-v1.md)。`theories/HSCover.v` 对 F216 的五问逐条作答：`AllTook s n`（覆盖长度以内每条日志都是完整读取）之下，读取表不漏（`all_took_ir`）、连接级与拒绝响应不混入（`all_took_not_idled`、`all_took_not_refused`）、`HSProjJoin.ig_of gs 0` 的标签恰是 `0 … length gs - 1` 因而每个标签都有真实的 `Took` 来源（`ig_of_tag_range`、`gs_tag_ok`，即 F216 要的 `HSProjNone.IgTagOk` 导出）；`s_pre s = []` 与 `c_left k = []` 则推不出来（HF 的不变量允许 `s_pre` 非空而服务器处于 `Halted`），因此写进 `Covered` 作为条件，并给出它们的用处（`covered_no_open`、`covered_iw_in_out`）。`covered_projection` 把 HS490 的投影与这三项保证并列导出。`theories/HSFull.v` 处理 F217：条数那一半直接证出（`full_read_counts`），内容那一半不可能从 `HFDuplex.SentAs` 得到（`sentas_not_bodies`，HF 自己的 414／200 见证），能够消除它的前提是 `rsp_sim`（`SimRead`、`full_read_from_sim`）。
+
 <!-- entry results-main 1336 -->
 ### HS494–HS495：连接结束标志取自两侧各自的执行
 
@@ -980,6 +985,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1487 -->
+- HS496–HS499（HS-V-C，F216–F217 整改）：覆盖长度以内全是完整读取时，读取表无遗漏、不混入连接级与拒绝响应、每个标签都有真实来源（`all_took_ir`、`all_took_not_idled`、`all_took_not_refused`、`gs_tag_ok`、`covered_projection`）；`s_pre = []` 与 `c_left = []` 改为显式条件（`Covered`、`covered_no_open`、`covered_iw_in_out`）。`FullRead` 的条数一半证出（`full_read_counts`），内容一半从 `SentAs` 推不出（`sentas_not_bodies`），改由 `rsp_sim` 前提给出（`SimRead`、`full_read_from_sim`、`sim_bodies`、`sim_counts`）。
+
 <!-- entry results-proved 1486 -->
 - HS494–HS495（HS-V-C，F215 整改）：连接结束标志由两侧各自的状态给出（`said_rclose`、`got_rclose`），正常域里相等（`normal_end_agree`、`open_said_false`、`reading_got_false`），空闲 408 上两侧都为真（`idle_end_agree`），HS274 的运行上两侧不等（`cross_end_differ`），因而那条运行的两侧响应视图无论携带什么区间都不满足 `RResp5.rokc`（`cross_rclose_viol`）——HS479 的 `Viol` 由此有了第二条独立理由。
 
@@ -1314,6 +1322,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2138 -->
+- HS-V-C 第三轮（HS496–HS499）：F216 的五问逐条作答，F217 归约到 `rsp_sim` 前提。本组还剩 HS500（F218–F219）。
+
 <!-- entry roadmap-done 2137 -->
 - HS-V-C 第二轮（HS494–HS495）：F215 整改完成，连接结束标志改由两侧各自的运行数据给出；SD-II 的 `rclose` 冻结解释到位。本组还剩 HS496–HS500。
 
@@ -1607,6 +1618,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3516 -->
+- **`Covered` 的两项是条件，不是推论**：`s_pre s = []` 推不出来（HF 的不变量只说 `s_pre` 非空且日志已全部答复时服务器处于 `Halted` 或某个 `Bodying q`，`NoPartial` 只排除后者），`c_left k = []` 同样是条件。因此 HS490 的覆盖范围仍受这两项限制。`FullRead` 的内容一半也还没有消除：它被归约成每组一条 `rsp_sim`（`HSFull.SimRead`），而把这条事实从 HF 客户端的步骤关系里导出还没有做——对自定界响应这是一次 `Response.Resp` 解析的唯一性（`HFOctets.rsp_one_cut`），对按连接关闭定界的响应则本来就可能只读到前缀（`HSFull.sentas_not_bodies`）。
 
 <!-- entry limitations-scope 3515 -->
 - **结束标志的取值也还没有进入主定理**：`HSEnd.said_rclose` 与 `got_rclose` 按组给出两侧各自的值，但 HS490 的响应视图仍用两侧共用的 `rend` 参数（`HSRview.rv_of` 的 `Some (rend && last)`）。另外读方的值取自 `c_mode` 与「是最后归档的一条」，这是从终态读出的认识：HF 的终态并不逐条记录客户端归档时的 `CKeep`／`CClose`，所以逐条的读方决定只能从运行的步骤里取，本轮没有做。
@@ -2025,6 +2039,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7171 -->
+- `theories/HSCover.v` 建在 `theories/HSSafe4.v` 的 `conn_projection_gs` 之上，只补三件事：标签范围（`theories/HSProjJoin.v` 的 `ig_of`）、读取表的覆盖（`theories/HSProjReq.v` 的 `took_prefix_all`）、写方区间的界（`theories/HSProjOut.v` 的 `iw_in_out`）。`theories/HSFull.v` 不碰投影，只在 `HFDuplex.SentAs` 与 `Response.rsp_sim` 这两个 HF 关系之间划清界限，并用 `theories/HSIdle.v`／`theories/HSStrong.v` 的见证说明前者不够。
+
 <!-- entry architecture-relations 7170 -->
 - `theories/HSEnd.v` 只看两侧各自的状态字段（`s_write`、`c_mode`）与 HF 自己的计数不变量（`HFMulti.said_done`），再接到 `RResp5.rokc` 与 `theories/HSRview.v` 的 `rv_of` 上；它不经过投影装配，所以可以在 HS490 的陈述改写之前单独使用，也用在三条具体运行（`HFMultiEx.idle_crosses`、`HFMultiEx.two_k`／`two_s`、`HSIdle.lax_crossing_run`）上。
 
@@ -2192,6 +2209,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8586 -->
+- 想知道「客户端记下的响应是不是服务器写出的那一条」在 HF 里到底保证到什么程度：读 `theories/HSFull.v`——`SentAs` 只保证读方持有的是内容的前缀，`sentas_not_bodies` 给出前缀严格更短的真实运行，`rsp_sim` 才是「同一条消息」，`full_read_from_sim` 用它推出 `FullRead`。
 
 <!-- entry guide-paths 8585 -->
 - 想看「两侧对连接结束的认识可以不同」这件事在 HF 里长什么样：读 `theories/HSEnd.v` 的 `cross_end_differ` 与 `cross_rclose_viol`——服务器用 `CClose` 写出 408，客户端却用 `CKeep` 归档了从那条 408 正文里读出的 200，于是两侧的 `rclose` 一个真一个假。
@@ -3132,6 +3152,15 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3844 -->
+### `theories/HSCover.v`
+
+`all_took_not_idled`、`all_took_not_refused`、`all_took_ir`、`all_took_ir_covers`、`all_took_ir_len`、`tagged_tag`、`ig_of_tag_range`、`gs_tag_ok`、`covered_no_open`、`covered_iw_in_out`、`covered_projection`。
+
+### `theories/HSFull.v`
+
+`sim_bodies`、`full_read_from_sim`、`sim_counts`、`full_read_counts`、`sentas_not_bodies`。
 
 <!-- entry theorems-lines 3843 -->
 ### `theories/HSEnd.v`
