@@ -468,6 +468,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
 43. [`iv-x-b.md`](iv-x-b.md)：IV-X-B 报告。先读主定理与 IV558 的表，再从 `implementations/lifecycle/HapReqC.v` 的 `request_history` 读起；与实现无关的请求投影在 `implementations/lifecycle/ReqProj.v`。前置阅读是 [`iv-x-a.md`](iv-x-a.md)。
 44. [`iv-x-c1.md`](iv-x-c1.md)：IV-X-C1 报告。先读主定理与 IV569 的前提表，再从 `implementations/lifecycle/HapRelay.v` 的步骤与 `relay_forwarded` 读起，反例在 `implementations/lifecycle/HapRelayRules.v`。前置阅读是 [`iv-x-b.md`](iv-x-b.md)。
+45. [`iv-x-c2.md`](iv-x-c2.md)：IV-X-C2 报告。先读主定理与 IV600 的前提表，再读 `implementations/lifecycle/NgxRespGen.v` 的步骤、`implementations/lifecycle/HapRespOut.v` 的 `hap_text` 与 `implementations/lifecycle/NgxToClient.v` 的 `relayed_read`。前置阅读是 [`iv-x-c1.md`](iv-x-c1.md)。
 
 20. [`hs-iv-g-v1.md`](hs-iv-g-v1.md)：HS-IV-G 报告。第 0 节是四问答复，第 1 节是结果与来源对照，**第 5 节写明已证的充分条件与没有证的必要性（按 HS-F87、HS-F88 整改过）**，第 6.5 节逐条登记归属性质的强度边界，第 8 节是 OPEN。
 21. [`hs-iv-h-v1.md`](hs-iv-h-v1.md)：HS-IV-H 报告。第 0 节是四个问题的答案，第 1 节是结果与来源对照，第 3 节是 `Framings` 的规范依据与它唯一的缺口，**第 4、5 节是两个计数界的分别判定与那条见证说明了什么、没说明什么**，第 7 节是二值结论现在的样子，第 10 节是 OPEN。
@@ -552,6 +553,15 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看空闲记录与提前响应组为什么不能并存：读 `theories/HSIdlePre.v`。`PreAt` 是那条不变量，`sstep_pre_at` 是逐构造子的检查，`idled_no_pre` 是结论，`idle_record_408_any` 是去掉序号界之后的 408 判定。读取规则那一侧的依据是 `R1_idle`、`R1_rest` 与 `W_early`。
 - 想看归属沿运行怎么保持：读 `theories/HSKeepStrict.v`。`sstep_groups_grow` 是单调性的根据，`sstep_strict` 与 `kstep_strict_nofile` 是两类保持步，`strict_lost_only_when_filing` 是「只可能在归档步丢失」，`fileok_iff_strict` 是整配置归属与单步条件的等价，`dom_keep_not_fileok` 是「冻结域不强制 `FileOk`」的见证。注意等价是按配置量化的，判定冻结域不能走这条路（HS-F202、HS-F203）。
 - 想知道 HS 现在手上有什么、还缺什么：读 [`hs-iv-v-review-v1.md`](hs-iv-v-review-v1.md)。第 1 节是最强结论（请求方向要看 `HSJoint.hs_conn_no` 与 `HSJoint.hs_conn_out_no`，不是只看 `HSMain.hs_h1_no`），第 2 节把剩余义务写成四条命题并说明 `FileOk`、来源对应与 `RHccI.LRespI` 三者未证等价，第 3 节是见证与反例各自证明了什么、不证明什么，第 5 节是当前判定表。
+- 想知道 HS-V 用的是哪一版候选、哪个执行域、什么解释策略：读 `theories/HSHccFix.v`。`HSafe`／`HViol`／`HGap`／`HIll` 是四值裁决在本实例上的名字，`hcci_parts` 是要分头处理的三项分解，`ExecBase`／`ExecRfc`／`ExecPolicy` 是三层执行域，`hok` 是解释策略。做投影时请从 `HSJoint.WriteSpan`、`HSJoint.ReadSpan`、`HSJoint.conn_span_match` 与 `HFConn.conn_requests` 入手。
+- 想知道 HF 的执行怎么变成 HCC 的观察：读 `theories/HSProjReq.v`。`qspan` 是字节区间（由 `HSJoint.ncut` 决定，不是投影的自由选择），`iw_of`／`ir_of` 是请求两侧的列表，`iw_of_faithful`／`ir_of_faithful` 是它们的忠实性，`ReqProj` 是「这个观察是这次执行的请求投影」，`proj_align`／`proj_sem` 是只靠 `HFConn.JRun` 得到的两条主结论。要看哪些情形被排在断言之外，读 `NoPartial`、`NoLateTook` 与 `bodying_not_reqproj`。
+- 想知道组里的单个响应各占哪一段字节：读 `theories/HSProjResp.v`。`wrote_chunks` 是划分的来源（`HFDuplex.Wrote` 自己的归纳），`ilens`／`H1Joint.spans_of` 是区间，`resp_instance_spans` 是主定理，`group_inst_count` 把它换成候选的 `RHccI.inst_at` 说法。
+- 想知道整条连接的响应区间列表是怎么来的：读 `theories/HSProjIg.v`。`IgSpec` 是这份列表要满足的六个条件，`gtexts_ig` 是构造，`resp_span_ig` 是接到 `HSAnswer.RespSpan` 的入口；`slice_app`、`excl_app`、`nonempty_app` 是归纳步里用到的三条辅助结论。
+- 想知道客户端那一侧的响应记录怎么拿到区间：读 `theories/HSProjIc.v`。`tagged_ic` 是记录表的构造，`group_records_spans` 是主定理（含「区间在未读尾巴之前结束」这一条，说明读取真的发生过），`group_lrespi_at` 是它对 `RHccI.LRespI` 的直接贡献。
+- 想知道观察为什么良构（而不是被假定良构）：读 `theories/HSProjWf.v`。`qspan_seq` 是请求侧区间顺序性的核心，`reqproj_obswf` 是它对 `RHccI.ObsWF` 的贡献，`group_known` 是 `RHccI.Known` 的单组形态。
+- 想知道连接级响应（例如空闲 408）怎么投影、以及它为什么会让候选判 `¬HCCI`：读 `theories/HSProjNone.v`。`IgTagOk` 是标签的忠实性条件（HS459 漏掉的那一条），`idle_forces_none` 是它在空闲序号上的后果，`idle_record_not_hcci` 是候选的判定——按 SD-II 的 R-III-7，那是候选误判而不是协议缺陷。
+- 想知道一次 HF 执行怎么变成一份完整的观察、候选又怎么判它：读 `theories/HSProjConn.v`。`conn_projection` 是拼装与判定，`conn_projection_safe` 是裁决，条件表在报告 `docs/hs-v-a-conn-v1.md` 第 3 节——尤其注意那条完整性前提为什么必须写出来。
+- 想看具体见证：正常执行读 `theories/HSProjEx.v`（`one_safe`、`two_safe`），差异回归读 `theories/HSProjDiff.v`（`idle_joint`）。后者是 HS-V 要求的联合反例，读它之前请先看报告里的不可转移声明。
 
 ### HTTP 协议形式化 HF
 

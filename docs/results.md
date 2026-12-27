@@ -294,6 +294,33 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 
 见 [`hs-iv-v-keep-v1.md`](hs-iv-v-keep-v1.md)。`theories/HSKeepStrict.v` 把「沿运行保持」做完了，而且全部无条件——不要求执行域、不要求 `HFMulti.GotInv`、不要求任何分帧条件。**HS442**：`HFServerConn.vgroups` 沿服务器步逐点增长（`sstep_groups_grow`：`W_answer`、`W_switch` 把前沿那一组补成 `map fst (s_pre s) ++ ws` 再追加，`W_early` 补成 `map fst (s_pre s) ++ [r]`，其余八个构造子不动 `s_said` 与 `s_pre`），于是 `HSAnswer.RespDecided` 单调。**HS443**：因此每个服务器步都保持 `HSParse.StrictAttrib`（`sstep_strict`、`srun_strict`），不归档的客户端步也保持它（`kstep_strict_nofile`）。**HS448**：配合 `HSClient.kstep_got_owner` 得 `strict_lost_only_when_filing`——归属只可能在归档的那一步丢失；更进一步，`fileok_iff_strict` 证明「配置上所有可达状态都满足严格归属」**等价于**逐步的 `FileOk`（归档步上那条记录是服务器在该序号决定过的响应），两个方向都证了。空闲记录是服务器步做出来的，所以那几步不改变归属（`idle_head_keeps`）。**HS449–HS450**：等价定理**不能**用来归结冻结域（HS-F202）——`FileOk` 量化的是一个配置下的**所有** `JRun`，而 `HSFixed.DomKeep`、`HSFixed.DomShould` 对路径另加了 `NoDriftStep`、`HFLimits.RefusalStep`、`HFLimits.CloseOn408`，所以「域强制 `FileOk`」严格更强。而且这条更强的命题是**假的**（HS-F203）：`HSClose.idle_head_path` 把 `HSIdle.cl_should`、`HSRefuse.origin_late` 的一条运行放进两个域，`HSLimit.rfc_desync_path` 给出同一配置下另一条不满足严格归属的运行（`HSJudge.rfc_desync_not_keep` 解释过它落在域外），于是 `not_fileok_cl_should`、`dom_keep_not_fileok` 得出「域强制 `FileOk`」判为 **NO**（`dom_keep_fileok_no`、`dom_should_fileok_no`）。**原目标——两个域上的 `HSParse.StrictAttrib`——仍为 OPEN 且本批没有推进它**；`HSTimeout.IdleHead` 还是对终态的条件，对运行前缀不封闭，整配置的归纳等价搬不过去。
 - **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）；任何路径给出的最终响应都满足分帧约束（`HFExchange.exchange_framed`）。4xx 本身不表示资源不变，只有定义上表明请求未被执行的状态码才有这一结论。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+### HS451–HS453：HS-V 的候选版本、执行域与解释策略固定
+
+见 [`hs-v-a-fix-v1.md`](hs-v-a-fix-v1.md)。`theories/HSHccFix.v` **不证明任何安全性质**，它固定 HS-V 后面要反复引用的三件事。**HS451**：候选取 SD-II #755 合入后 main 上的 `RHccI`——按响应实例的单连接候选 `RHccI.HCCI`、与候选分开的 `RHccI.ObsWF`、四值裁决 `RHccI.ISafe`／`RHccI.IViol`／`RHccI.IGap`／`RHccI.IIll`（本实例上记作 `HSafe`、`HViol`、`HGap`、`HIll`），分解用 `RHccI.hcci_local`（本文的 `hcci_parts`）；`RHop3` 及更晚的多跳接口不在本轮范围。随这一版本登记的 SD-II 裁决：`HFMultiEx.idle_crosses` 的差异属候选误判（R-III-7），不是协议缺陷；无走私一律写 `SDCore.ChainSmuggling`。**HS452**：执行域分三层——`ExecBase`（只有 `HFConn.JRun`，支持「形式化协议本身」的主张）、`ExecRfc`（加 `HFLimits.LimitsOk` 与 `HFLimits.RefusalStep`，对应 RFC 义务）、`ExecPolicy`（再加 `HFLimits.CloseOn408`，已裁决为**额外部署策略**）；三层的包含关系与非空性都证了（`exec_policy_rfc`、`exec_rfc_base`、`exec_layers_nonempty`），`HSFixed.DomKeep`、`HSFixed.DomShould` 落在策略层内（`dom_keep_policy`）。**凡是需要 `ExecPolicy` 的结论都不能说成「标准自身的保证」。** **HS453**：值类型取完整的 `Spec.request`，`hok := SpRun.req_sim`，只批准用于本执行域；G3 一并登记——`SpRun.sq` 压缩的是所有连续空格而不只是 obs-fold 展开的那些（对照 `SNField.quote_missed`），所以 `hok` 不是通用语义等价关系。
+### HS454–HS457：请求侧投影的区间、忠实性与两条主结论
+
+见 [`hs-v-a-req-v1.md`](hs-v-a-req-v1.md)。`theories/HSProjReq.v` 把 HF 执行的请求侧投到 `RHccI.iobs` 上，区间**不是本轮发明的**：`HSJoint.ncut` 只从客户端的字节流算切点，`qspan` 因此是执行的函数；`HSJoint.conn_write_at` 说第 `i` 个请求确实占据 `qspan k i`，`HSJoint.conn_read_at` 说日志下标 `j` 处的完整读取占据同一区间（即 HS175 的 `HSJoint.conn_span_match`）。`iw_of`（写方）与 `ir_of`（读方的 `Took` 前缀）都以 `qspan` 作下标函数，忠实性机证（`iw_of_faithful`、`ir_of_faithful`），**没有用 `HSParse.StrictAttrib`、`HFMulti.GotInv`、`HSKeepStrict.FileOk` 或 `RHccI.HCCI` 的成立来生成观察**。主结论：只以 `HFConn.JRun`（即 `HSHccFix.ExecBase`）为前提，请求侧的 `RHccI.ILAlign` 与 `RHccI.ILSem hok` 成立（`proj_align`、`proj_sem`、`proj_request_side`），`reqproj_nonvacuous` 证前提可满足。按 SD-II 的裁决，`HFConn.conn_requests` 的贡献归 HF；`¬`[`SDCore.ChainSmuggling`]` ⇒ ILSem` 仍是单独待评价的命题。两项限制写在定义与前提里：`NoPartial`（无 `Bodying`，故 `ip = None` 忠实，`bodying_not_reqproj` 机证有部分读取的执行在本文没有投影）与 `NoLateTook`（拒绝或空闲记录之后不再有完整读取，`ir_of_complete` 才成立）。**本轮没有靠丢弃拒绝、提前响应或尾部记录换取正面结论。**
+### HS458：响应实例终于有了自己的字节区间
+
+见 [`hs-v-a-resp-v1.md`](hs-v-a-resp-v1.md)。`HSAnswer.RespSpan` 只给整个响应**组**一个区间，HS-F96 登记的缺口是「组里的单个响应还没有自己的区间」，SD-II 的 F152 同指（`RHcc.LResp` 不固定组内响应的条数与顺序）。`theories/HSProjResp.v` 从字节本身补上：`HFDuplex.Wrote` 本就按组归纳，每条 1xx 贡献自己的文本、最后一条贡献其余（`wrote_chunks`），区间即 `H1Joint.spans_of` 跑在这些文本长度上。`RHccI.Seq`（不重叠、非空）成立，因为响应文本从不为空（`HFExpect.rspoctets_nonempty` 与本文的 `byclose_nonempty`）。主定理 `resp_instance_spans`：组的区间 `(a, b)` 内每条 `s_said` 的响应都有自己的区间，按写出顺序、互不重叠、恰好铺满 `(a, b)`，且区间上的字节在服务器写出流与客户端接收流里是同一段。`group_inst_count` 用候选自己的访问器 `RHccI.inst_at` 复述一遍：条数等于组内响应条数，别的序号取回空表。**这是基础设施，不是安全结论**：整条连接的 `ig`（含连接级响应标 `None`）仍待 HS459，客户端记录 `ic` 待 HS460。
+### HS459：整条连接的响应区间列表
+
+见 [`hs-v-a-ig-v1.md`](hs-v-a-ig-v1.md)。`theories/HSProjIg.v` 在 `HFMulti.GTexts`（HF 对已写出响应流的归纳说明，一组一条 `HFDuplex.Wrote`）上做归纳，构造整条连接的 `ig`：`IgSpec` 要求没有一条标成 `None`、每个标签指向真实存在的组、区间满足 `RHccI.Seq` 且落在流内、`RHccI.inst_at` 取回的条数等于该组响应条数、每个区间上的字节就是那条响应的文本。`gtexts_ig` 证明这样的列表对每个 `GTexts` 都存在；`resp_span_ig` 把它接到 `HSAnswer.RespSpan` 上（它本来就携带前面那些组的 `GTexts`）。偏移不是我们算的：归纳步里新组从 `length v` 起算，`Seq` 的保持靠「旧区间都在 `length v` 之前」与 `H1Joint.spans_of_ge`，旧区间的字节不因后续写入而改变（`slice_app`）。**没有做的事写在条件里**：连接级响应（标 `None`）由 `IgSpec` 第一条直接排除、留给 HS462，未写完的组（`s_pre`）不在 `GTexts` 内，客户端记录 `ic` 待 HS460，`RHccI.LRespI` 要两侧都投完才谈得上。
+### HS460：客户端的响应记录与它读到的区间
+
+见 [`hs-v-a-ic-v1.md`](hs-v-a-ic-v1.md)。`theories/HSProjIc.v` 给 `ic` 的单组形态：客户端的记录在 `c_got` 里，但**一条记录本身不等于一次已完成的读取**，所以区间只取自客户端已经越过的组——在 `i < c_owner k`、`i < s_done s` 与 HF 层条件（`HFMulti.Steady`、`HSRefuse.HeadKnown`、`reads`）之下，`HSParse.resp_span_parsed` 给出该组字节位于 `c_all` 中未读尾巴 `c_in` 之前，且服务器写出的响应逐条按序就是客户端记在第 `i` 个请求名下的那些（`HFDuplex.SentAs`，不是相等）。`group_records_spans`：两侧携带同一张区间表，条数三者一致（服务器写了几条、几个区间、客户端记了几条），每条区间都在未读尾巴之前结束，字节在 `c_all` 与 `s_out` 里相同。`group_lrespi_at` 把 `RHccI.LRespI` 在该序号上的两个合取项单独挑出。**只覆盖两侧都已完成的组**：进行中的组、整条连接的拼接、连接级记录与 `LRespI` 本身都没做。
+### HS461：观察的良构性与「只回答写过的请求」
+
+见 [`hs-v-a-wf-v1.md`](hs-v-a-wf-v1.md)。`RHccI.ObsWF` 与候选是分开的（SD-II F152、F154）：不良构的记录判 `RHccI.IIll` 而不是 `RHccI.IViol`，所以它必须被证明。`theories/HSProjWf.v` 把请求侧的两个分量证了：`HSJoint.texts_ncut_lt` 给区间非空、`HSJoint.texts_ncut_mono` 给区间按序，二者只依赖 `Texts`，而它对任何 `HFConn.JRun` 都由 `HFClientConn.client_texts` 给出，于是 `iw_of_seq`、`ir_of_seq`、`reqproj_obswf` 成立（其中 `took_prefix_bound` 先证完整读取的条数不超过发出的请求数，依据 `HFConn.conn_requests`）。`group_known` 给单组观察的 `RHccI.Known`：标签被 `length (iw_of k) = length (c_sent k)` 界住，依据是 `i < c_owner k` 与 `owner_le`。**没有把片段拼成某个执行的观察**：单组的 `ig`／`ic` 会断言服务器没回答别的请求、客户端也没记别的东西，这对多组连接是假的，拼装留给 HS462–463。
+### HS462：连接级响应标 `None`，以及它让候选付出的代价
+
+见 [`hs-v-a-none-v1.md`](hs-v-a-none-v1.md)。服务器没有读到对应请求就写出的响应是连接级响应，`ig` 标 `None`；HF 里最直接的一类是 `Idled` 记录（408，RFC 9110 §15.5.9、RFC 9112 §9.5），SD-II 的 R-III-7 已裁决这种响应的因果来源是连接而非同序号的请求。`theories/HSProjNone.v` 给两件事：`idle_no_read`——空闲序号上没有读取事件，`HSProjReq.ir_of` 在第一条非 `Took` 处停住；以及**对 HS459 的更正**——`HSProjIg.IgSpec` 只把标签绑到 `s_said` 的条目上，而空闲组确实有这样的条目，所以单靠它，408 可以被标成同序号请求的回答，这不忠实；`IgTagOk` 补上「标签必须指向服务器真的读到过的请求」，`idle_forces_none` 证明它在空闲序号上强制 `None`，`igspec_tagok` 给出 HS459 的列表何时满足它。判定随形状而定：该请求名下没有实例而客户端名下有记录时 `RHccI.LRespI` 与 `RHccI.HCCI` 都不成立（`lrespi_fails`、`idle_record_breaks_lrespi`、`idle_record_not_hcci`）。**按 SD-II 的裁决这是候选误判（R-III-7），不是协议缺陷**，本轮没有为躲开它做任何安排；客户端真的归档了那条记录的运行见证仍然欠着（HS464–465）。
+### HS463：整条连接的一份观察，候选判它安全
+
+见 [`hs-v-a-conn-v1.md`](hs-v-a-conn-v1.md)。`theories/HSProjConn.v` 把 HS454–HS462 的零件拼成**一次执行的一份观察**：`respspan_gtexts` 把第 `n` 组上的 `HSAnswer.RespSpan` 扩成 `0..n` 组的 `HFMulti.GTexts`（接上该组自己的 `HFDuplex.Wrote`），于是只要 `S n = s_done s` 且 `s_pre s = []`，HS459 的构造就覆盖服务器写出的每一组；`ic_of` 从同一张列表读出客户端那一侧。`conn_projection`：观察满足 `RHccI.ObsWF`、`RHccI.Known`、`HSProjNone.IgTagOk`，两侧按序号取回同一张区间表，客户端记录条数与服务器写出条数逐组相等（由 `HSParse.resp_span_parsed` 的逐条 `HFDuplex.SentAs` 证出，不是设定），并且 **`RHccI.HCCI` 成立**；`conn_projection_safe` 把它读成 `HSHccFix.HSafe`。**这是本线第一次在忠实投影出来的 HF 执行上拿到候选的正面裁决。** 条件一条都不是摆设：每个覆盖到的日志项必须是 `Took`（有一条 `Idled` 或 `Refused` 就按 HS462 翻向 `¬HCCI`）、`NoPartial s`、客户端已读完这些组、以及完整性条件「客户端没有在覆盖范围外归档记录」——最后这条候选的判定并不需要，但一份漏掉客户端记录的观察可能被错判为安全，所以写成前提。
+### HS464–HS465：两组回归，HS-V-A 收束
+
+见 [`hs-v-a-regression-v1.md`](hs-v-a-regression-v1.md)。**HS464**（`theories/HSProjEx.v`）：HS463 的条件集非空——流水线运行 `HFMultiEx.two_k`／`two_s`（`two_safe`）与本文现建的单次交换 `one_done`（`one_safe`）都满足全部条件，投影出的观察裁决为 `HSHccFix.HSafe`，条件在具体状态上逐条核对。**HS465**（`theories/HSProjDiff.v`）：`idle_joint` 在同一个形式执行（`HFMultiEx.idle_crosses`）上同时给出 `HFConn.JRun`、`¬`[`SDCore.ChainSmuggling`]`、`HFMulti.GotInv`、`HSParse.StrictAttrib`、`RHccI.ObsWF`、`RHccI.Known`、`HSProjNone.IgTagOk`、请求 0 名下没有响应实例（408 只能标 `None`）、客户端确实把 408 归档在请求 0 名下，以及 **`RHccI.HCCI` 不成立**——即 HS-V 要求的联合反例，并顺带补上 HS-IV 登记为 OPEN 的「客户端真的会归档」。**不可转移声明**：SD-II 已裁决这是候选误判（R-III-7），用户已批准冻结 HCC v1（空闲 408 判安全），所以**旧版 `RHccI` 上的这个反例不是 HCC v1 的反例**；保留它只是因为 HS 不得靠把该执行移出域外换取正面结论。对 `HCCv1.Safe` 的重新核对等 `theories/HCCv1.v` 合入 main。
 - **HTTP 协议形式化 HF-I-C（HF21–HF30）。** 请求一侧：客户端可以发送的请求 `HFClient.ClientReq`，客户端与代理各自的自动重试规则，以及 PUT、OPTIONS、TRACE 的其余义务。在所要求的变化这一层，幂等请求的丢失尝试不论没有执行还是完整执行，再执行一次都与只执行一次相同（`HFClient.retry_as_asked`）。请求生成、读取与回答合并为一次往返 `HFTurn.Turn`，客户端可以发送的请求都有遵守全部 SHOULD 的回答（`HFTurn.turn_nonempty`，前提见报告）。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
 - **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
 - **HTTP 协议形式化 HF-II-A（HF41–HF50）。** 资源、URI 与目标确定（RFC 9110 §4、§7）。http 与 https URI 的合法性、规范化、等价与 origin 有统一定义，两个 URI 何时等价有完整刻画（`HFOrigin.equivalent_iff`）。客户端所指的 URI 就是源服务器还原出的 URI，直接发送或经过任意多个不补全主机名的代理都成立（`HFRouted.direct_target`、`HFRouted.chain_target`）。谁有权回答写成关系 `HFAuthority.Authoritative`，名称解析与证书验证是外部事实；客户端检查证书时，它在实际使用的通道上读到的回答就是权威的（`HFRouted.answer_on_channel`）。另有网关、隧道与拦截代理的区别、下一跳的选择和主机名补全。过程中修正旧定义的两处偏差。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
@@ -815,6 +842,86 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSKeepStrict.dom_keep_fileok_no`、`dom_should_fileok_no` | **HS-F203**：「域强制 `FileOk`」判为 **NO** | 无 |
 | `HSKeepStrict.idle_head_keeps` | 空闲记录那几步不改变归属 | 无 |
 | `HSFixed.DomShould`、`HSFixed.DomKeep` 的 `IdleHead` 分支 | **OPEN**，缺口＝域是否强制 `FileOk` | — |
+- IV591–IV610、IV621–IV629（IV-X-C2）：从 nginx 的响应生成到客户端的读取。nginx 的响应与它接受的请求按序逐一对应，由请求对象与写出事件推出（`NgxRespGen.gen_source`），IV-X-C1 的服务器接口因此成为定理（`NgxServed.served_made`）。HAProxy 写给客户端的字节是读到的响应的函数，按 RFC 9112 读取的客户端读回 nginx 生成的状态码、正文与字段（`NgxToClient.relayed_read`）。内容相同与不同的两类执行在 SD-II 的观察中相同，所以观察不确定内容，内容保持单独陈述，并以 IV-O399b 为条件。限于两个请求与定长的单个最终响应，两个程序都是源码阅读得到的函数模型
+### HS451–HS453（HS-V 的接口固定）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSHccFix.hok_refl`、`hok_sym`、`hok_trans` | 解释策略 `hok`（＝`SpRun.req_sim`）是等价关系 | 无 |
+| `HSHccFix.hverdicts_disjoint` | 四值裁决在本实例上互斥 | 无 |
+| `HSHccFix.hcci_parts` | `RHccI.HCCI` ⟺ `ILAlign` ∧ `ILSem` ∧ `LRespI` | 写方已知、`ObsWF`、`Known` |
+| `HSHccFix.exec_policy_rfc`、`exec_rfc_base` | 执行域三层的包含关系 | 无 |
+| `HSHccFix.dom_keep_policy`、`dom_should_policy` | 两个冻结域落在策略层内 | 无 |
+| `HSHccFix.exec_layers_nonempty` | 三层都非空 | 无 |
+### HS454–HS457（请求侧投影）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjReq.iw_of_faithful` | `iw_of` 的每一项都是客户端真实发出的请求，带真实的 `WriteSpan` | `JRun` |
+| `HSProjReq.ir_of_faithful` | `ir_of` 的每一项都对应日志里的一条 `Took`，带真实的 `ReadSpan` | `JRun` |
+| `HSProjReq.ir_of_complete` | 完整读取一条都不漏 | `NoLateTook` |
+| `HSProjReq.bodying_not_reqproj` | 有部分读取的执行在本文没有请求投影 | `s_mode s = Bodying q` |
+| `HSProjReq.proj_align` | 请求侧 `RHccI.ILAlign` 成立 | `JRun`、`ReqProj` |
+| `HSProjReq.proj_sem` | 请求侧 `RHccI.ILSem hok` 成立 | `JRun`、`ReqProj` |
+| `HSProjReq.proj_request_side` | 两者同时成立 | `ExecBase`、`ReqProj` |
+| `HSProjReq.reqproj_nonvacuous` | 前提可满足（`ir` 为空，带完整读取的见证欠在 HS464） | `AnswersFor [] m` |
+### HS458（响应实例的区间）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjResp.wrote_chunks` | 响应组的字节按 `HFDuplex.Wrote` 的归纳分成每条响应的文本 | `Wrote` |
+| `HSProjResp.rsptext_nonempty` | 响应文本从不为空 | — |
+| `HSProjResp.spans_of_seq` | 由文本长度算出的区间满足 `RHccI.Seq` | 每段非空 |
+| `HSProjResp.resp_instance_spans` | 组内每条响应有自己的区间，按序、铺满 `(a,b)`，两端流里同一段 | `HSAnswer.RespSpan` |
+| `HSProjResp.group_inst_count` | `RHccI.inst_at` 取回的区间条数＝组内响应条数，别的序号为空 | `HSAnswer.RespSpan` |
+### HS459（整条连接的 `ig`）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjIg.gtexts_ig` | 每个 `HFMulti.GTexts` 都有一份满足 `IgSpec` 的响应区间列表 | `GTexts` |
+| `HSProjIg.resp_span_ig` | 一个组之前的那些组已经有忠实的 `ig` | `HSAnswer.RespSpan` |
+| `HSProjIg.slice_app` | 区间上的字节不因后续写入而改变 | 区间落在已写出的部分内 |
+| `HSProjIg.excl_app`、`nonempty_app` | 两段区间拼接后仍是对连接的顺序使用 | 后段都在前段之后 |
+### HS460（客户端响应记录的区间）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjIc.group_records_spans` | 已完成组上客户端记录与服务器实例携带同一张区间表，条数一致、逐条 `SentAs`，区间在未读尾巴前结束 | `JRun`、`HeadKnown`、`Steady`、`reads`、`i < c_owner k`、`i < s_done s` |
+| `HSProjIc.group_lrespi_at` | `RHccI.LRespI` 在该序号上的两个合取项成立 | 同上 |
+| `HSProjIc.recs_at_tagged`、`recs_at_tagged_other` | 客户端记录按序号取回正确的区间表 | — |
+### HS461（`ObsWF` 的请求侧与 `Known`）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjWf.iw_of_seq`、`ir_of_seq` | 请求两侧的区间满足 `RHccI.Seq` | `JRun` |
+| `HSProjWf.reqproj_obswf` | `RHccI.ObsWF` 里请求投影负责的两个分量 | `JRun`、`ReqProj` |
+| `HSProjWf.took_prefix_bound` | 完整读取的条数不超过发出的请求数 | `JRun` |
+| `HSProjWf.group_known` | 单组观察满足 `RHccI.Known`，两侧区间都是 `Seq` | HS460 的前提集 |
+### HS462（连接级响应）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjNone.idle_no_read` | 空闲序号上没有完整读取，投影在那里没有读取事件 | `JRun`、该序号是 `Idled` |
+| `HSProjNone.idle_forces_none` | 标签必须指向真的读到过的请求时，空闲组只能标 `None` | `IgTagOk` |
+| `HSProjNone.igspec_tagok` | HS459 的列表何时满足 `IgTagOk` | 覆盖的每个组序号在日志里都是 `Took` |
+| `HSProjNone.lrespi_fails` | 某序号没有实例而有客户端记录时 `RHccI.LRespI` 不成立 | — |
+| `HSProjNone.idle_record_not_hcci` | 同样的观察判 `¬HCCI`（按 SD-II 属 R-III-7 候选误判） | 写方已知、`ObsWF`、`Known`、`IgTagOk`、该序号是 `Idled`、客户端有记录 |
+### HS463（整条连接的观察）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjConn.respspan_gtexts` | 第 `n` 组的 `RespSpan` 扩成 `0..n` 组的 `GTexts` | `RespSpan` |
+| `HSProjConn.recs_at_ic_of` | 客户端侧按序号取回的区间表与服务器侧相同 | `ig` 里没有 `None` 条目 |
+| `HSProjConn.conn_projection` | 整条连接的观察满足 `ObsWF`、`Known`、`IgTagOk`、逐组条数一致，且 `RHccI.HCCI` 成立 | 见报告条件表 |
+| `HSProjConn.conn_projection_safe` | 该观察的裁决是 `HSHccFix.HSafe` | 同上 |
+### HS464–HS465（两组回归）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProjEx.one_done` | 单次交换的运行（`Steady`、`Framings`、`c_owner = 1`） | 无 |
+| `HSProjEx.one_safe`、`two_safe` | 单请求与流水线两条执行的投影裁决为 `HSHccFix.HSafe` | 无 |
+| `HSProjDiff.idle_joint` | 同一执行上：无走私 ∧ 严格归属 ∧ `¬RHccI.HCCI` | 无 |
+| `HSProjDiff.idle_no_smuggling` | 该执行确无走私，所以这不是走私发现 | 无 |
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。
