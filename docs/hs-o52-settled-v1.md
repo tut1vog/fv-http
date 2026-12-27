@@ -42,9 +42,14 @@ Theorem server_step_local : ServerStepLocal.
 | `locrund_minvc_now` | `HSDrift.locrund_minvc` 要 `ServerStepLocal` | 只要 `LocRunD` |
 | `locrund_strict_now` | 同上 | 同上 |
 
-`strict_without_interface` 把其中最强的一条单独写出来：
-**客户端步只要不漂移、服务器步只要在它答复的那个序号上分帧一致，
-就有严格响应归属**，没有任何外部接口假设。
+`strict_without_interface` 把其中最强的一条单独写出来，
+条件要列全（HS-F194）：`HSDrift.LocRunD` 的客户端构造子除了「不漂移」
+还要求 `HSMinv.IdleFramings k' s`——**在每一个空闲条目的序号上，
+条目记下的定界方法与那里的请求方法在「是不是 HEAD」这件事上一致**。
+所以准确的说法是：客户端步不漂移且满足 `IdleFramings`、
+服务器步在它答复的那个序号上分帧一致时，有严格响应归属，
+没有任何外部接口假设。这条补充不是细节：下一阶段处理的
+`Idled` 与 HEAD 的分帧不一致，正是 `IdleFramings` 失效的那种情形。
 
 ## 3. 剩下的局部分帧义务
 
