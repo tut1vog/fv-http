@@ -15,11 +15,18 @@
     - [six_combinations]: every combination of the six has a safe
       (constructed) two-hop observation;
     - [translation_conflict]: on HF's downgrade of PH-19's request, the
-      conversion conflict follows from the translation whatever the
-      proxy's records ([XTwoHF.ph19_convq_any]);
-    - [missing_is_gap]: an open expectation removal or an unknown fate of
-      an upstream final response makes a gap, never a violation by
-      itself. *)
+      conversion conflict follows from the translation and one forwarding
+      association, [In (1, 0) fq], whatever the proxy's other records
+      ([XTwoHF.ph19_convq_any]); without any forwarding association there
+      is no conversion conflict to state (F236);
+    - [missing_prevents_complete]: an open expectation removal or an
+      unknown fate of an upstream final response makes the observation
+      not complete; [missing_gap]: with the observation well formed and
+      no conflict, that is a gap; [conflict_viol]: with a conflict it is
+      a violation whatever is missing (F236);
+    - [shared_fetch_viol]: two client exchanges legitimately sharing one
+      upstream fetch are judged a violation by [DupRelay] alone, a known
+      expressive limit (F235). *)
 From Stdlib Require Import List.
 From FvHttp Require Import XOneView XOneH1B XOne XTwo.
 From FvHttp Require XTwoEx XTwoHF XOneH1Ex.
@@ -58,7 +65,24 @@ Theorem translation_conflict fq fqc fo fr frc fx fd : In (1, 0) fq ->
   ConvQ XTwoHF.J21 (Two (XTwoHF.ahop 1 XTwoHF.ph19_va) (XTwoHF.bhop XTwoHF.ph19_wr XTwoHF.ph19_rd) fq fqc fo fr frc fx fd).
 Proof. intros F. apply XTwoHF.ph19_convq_any with (kB := 0); auto. Qed.
 
-Theorem missing_is_gap {HA HB VA VB} (J : judge HA HB VA VB) t :
+Theorem missing_prevents_complete {HA HB VA VB} (J : judge HA HB VA VB) t :
   (ExpectOpen J t -> ~ TComplete J t) /\
   (forall x, In x (r (rsp (ob J t))) -> finalB J (rv x) = true -> ~ Disposed J t x -> ~ TComplete J t).
 Proof. split; [apply expect_open_gap|intros x; apply undisposed_gap]. Qed.
+
+Theorem missing_gap {HA HB VA VB} (J : judge HA HB VA VB) t : TWF J t -> ~ TConflict J t ->
+  (ExpectOpen J t \/ exists x, In x (r (rsp (ob J t))) /\ finalB J (rv x) = true /\ ~ Disposed J t x) -> TGap J t.
+Proof.
+  intros W N [E|(x & X & F & D)]; (split; [exact W|split; [exact N|]]).
+  - exact (expect_open_gap J t E).
+  - exact (undisposed_gap J t x X F D).
+Qed.
+
+Theorem conflict_viol {HA HB VA VB} (J : judge HA HB VA VB) t : TWF J t -> TConflict J t -> TViol J t.
+Proof. intros W C. exact (conj W C). Qed.
+
+Theorem shared_fetch_viol :
+  JSafe x1p (ta XTwoEx.tshare) /\ JSafe x1p (tb XTwoEx.tshare) /\ TComplete XTwoEx.J22 XTwoEx.tshare /\
+  TViol XTwoEx.J22 XTwoEx.tshare /\ DupRelay XTwoEx.J22 XTwoEx.tshare /\ ~ KDesync XTwoEx.J22 XTwoEx.tshare /\
+  ~ KConv XTwoEx.J22 XTwoEx.tshare /\ ~ Assoc XTwoEx.J22 XTwoEx.tshare.
+Proof. destruct XTwoEx.t81_shared_fetch as (A & B & C & V & D & K & K' & N & _). tauto. Qed.

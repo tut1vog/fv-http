@@ -408,3 +408,37 @@ Proof.
   - intros x i X S. vm_compute in X. inl2; clean; cbr; clean; vm_compute; tauto.
   - exact (proj1 (proj2 (proj2 (proj2 t73_h21_assoc)))).
 Qed.
+
+(** ** F235: two client exchanges sharing one upstream fetch
+    HTTP/2 streams [1] and [3] carry the same request; the proxy forwards
+    both as the one exchange [1] on hop B (request collapsing, RFC 9111
+    §4) and relays the one final response the origin wrote to both
+    streams, recording both relays as [Relayed (1, 0)].  Both hops safe,
+    every proxy record complete and right, the observation complete;
+    [DupRelay] still holds, so the verdict is a violation: the candidate
+    does not tell a legitimately shared fetch from a duplicated delivery.
+    A known expressive limit of HCC-X v0.1 (T-FINAL-L1), recorded, not
+    worked around by recording the second relay as [Local]. *)
+Definition tshare : two (@obs view1) (@obs view1) :=
+  Two (mux 1 3 q1 f1 false) (hop1 1 q1 [f1]) [(1, 1); (3, 1)] true [] [((1, 0), Relayed (1, 0)); ((3, 0), Relayed (1, 0))] true [] [].
+
+Theorem t81_shared_fetch :
+  JSafe x1p (ta tshare) /\ JSafe x1p (tb tshare) /\ TComplete J22 tshare /\
+  TViol J22 tshare /\ DupRelay J22 tshare /\
+  ~ KDesync J22 tshare /\ ~ KConv J22 tshare /\ ~ Assoc J22 tshare /\ ~ Unrelayed J22 tshare /\ ~ Dangling J22 tshare /\ ~ Orphan J22 tshare.
+Proof.
+  destruct (mux_safe 1 3 false (or_introl eq_refl)) as (Wa & Na & Ca).
+  assert (Sb : Safe vok1 vfull1 final1 (hop1 1 q1 [f1])) by x1safe. destruct Sb as (Wb & Nb & Cb).
+  assert (D : DupRelay J22 tshare).
+  { exists (Wr (1, 0) (Some 1) f1), (Wr (3, 0) (Some 3) f1), (1, 0).
+    split; [vm_compute; tauto|split; [vm_compute; tauto|split; [cbn; discriminate|split; cbn; tauto]]]. }
+  assert (C : TComplete J22 tshare) by (split; [exact Ca|split; [exact Cb|]]; tcomp_tail).
+  refine (conj (conj Wa (conj Na Ca)) (conj (conj Wb (conj Nb Cb)) (conj C (conj _ (conj D (conj _ (conj _ (conj _ (conj _ (conj _ _)))))))))).
+  - split; [split; [exact Wa|split; [exact Wb|split; apply inodup_ok; vm_compute; reflexivity]]|right; right; right; right; right; right; right; exact D].
+  - intros [H|H]; contradiction.
+  - intros [H|H]; revert H; [no_convq|no_convr].
+  - no_assoc.
+  - no_unrel.
+  - no_dangling.
+  - no_orphan.
+Qed.
