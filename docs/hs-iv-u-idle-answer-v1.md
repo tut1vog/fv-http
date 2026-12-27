@@ -168,3 +168,30 @@ HS431–HS435 留给下一批。服务器那一侧（无条件为 NO、已答复
 - `scripts/check-hs.sh`：60 个文件通过，1358 条，本文的 `hs-count` 见页首，冻结陈述未变。
 - `check-readme-theorems.py`、`entry-docs.py check-pr`：通过。
 - 没有公理，没有 `Admitted`。
+
+## 9. 本轮四问（HS436 起的固定格式）
+
+**一、本轮从 HF 协议执行本身新增证明了什么？**
+两条无条件的服务器侧事实：可达状态上已答复的空闲序号，其响应组必是单条 408，
+且服务器实际写出的那段字节以它的头部开头（`replied_idle_group`，只要 `SRun`，
+由 `HFServerConn.Replied`、`server_reply` 与 `HSRHead.wrote_single_head` 给出）；
+以及一条可达见证，该序号上响应组已在而客户端记录表为空（`group_single_without_filing`）。
+客户端那几条（HS426–428）不属于这一类：它们以 `HFMulti.GotInv` 为前提。
+
+**二、本轮成果消除了 HCC 的哪一项具体证明义务？如果没有，为什么仍值得继续？**
+没有直接消除任何一项。最接近的是 `RHccI.LRespI` 的实例内容一侧：
+`replied_idle_group` 把响应组与**实际写出的字节**绑在一起，
+而 HS-V-A 的原则之一正是不得把 `s_said` 当作已完整写出的响应字节——
+这条定理是那条原则在空闲序号上的具体依据。
+HCC 对实例区间、顺序与前缀的要求，本轮没有触及。
+
+**三、本轮是否改变了任何安全命题的 YES / NO / OPEN 判定？**
+改变了两条：无条件要求 `HeadGroupSingle` 由预判转为机证 **NO**；
+服务器已答复该序号时转为机证 **YES**。
+新增登记一条 OPEN：冻结域上该序号的客户端记录必为 408（去掉 `GotInv` 之后）。
+`DomShould`、`DomKeep` 的 `IdleHead` 分支仍为 **OPEN**。
+
+**四、距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
+在冻结域上取得 `HFMulti.GotInv`，或绕开它直接建立 `HSParse.StrictAttrib`；
+客户端读取起点与服务器写出起点的对应（HS-F186、HS-F191 的第二与第四层）；
+以及 HF 运行到 HCC 观察的投影本身尚未开始，响应实例的区间证据还没有来源。
