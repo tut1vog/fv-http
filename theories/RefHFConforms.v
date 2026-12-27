@@ -1,6 +1,8 @@
-(** Every execution of the reference programs, in the supported domain and
-    under the stated conditions on its surroundings, meets those of HF's
-    final entries that are collected in [ProvedConformance].
+(** Every execution of the reference programs, under the stated conditions
+    on its surroundings, meets those of HF's final entries that are
+    collected in [ProvedConformance], unless the program has given up the
+    connection; and then [PermittedAbort] says why.  [SupportedInput] is
+    known in advance; with it no connection is given up.
 
     [ProvedConformance] is not all that HF asks of these roles.  It is the
     part with a proof.  The entries that apply to these programs and have
@@ -14,8 +16,8 @@
     docs/hf-role-entry.md that apply and are proved; ref/CONFORMANCE.md goes
     through that list, name by name. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
-  RefH2Run RefH2Conform RefH3 RefH3Audit RefH3Run RefH3Conform RefH2Watch.
+From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
+  RefH2Run RefH2Conform RefH2Abort RefH3 RefH3Audit RefH3Run RefH3Conform RefH3Abort RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H3Stream2 H2Enc.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy HFInterleave.
@@ -177,42 +179,84 @@ Definition RefExec e :=
   | Proxy1 t r => RefRelay.RelayExec t r
   | Mux2 m0 t m => RefH2Run.opened m0 /\ RefH2Run.runs m0 t m
   | Quic3 server name jobs t c => RefH3Run.runs3 (RefH3Run.conn3_open server name jobs) t c end.
-(** Over HTTP/1.1 every input and every accepted command is supported.
-    The two others give up on a connection that uses what they do not
-    support; [unsupported] below says what that leaves. *)
-Definition Supported e :=
+(** ** Giving up *)
+(** The connection has been given up. Over HTTP/1.1 this does not happen:
+    what cannot be served is refused by a response or by the end of the
+    connection that HF asks for, and that is part of the conformance. *)
+Definition Aborted e :=
   match e with
-  | Mux2 _ _ m => RefH2Run.m_phase m <> RefH2Run.Failed
-  | Quic3 _ _ _ _ c => RefH3Run.c_dead c = false
+  | Mux2 _ _ m => RefH2Run.m_phase m = RefH2Run.Failed
+  | Quic3 _ _ _ _ c => RefH3Run.c_dead c = true
+  | _ => False end.
+(** What is supported, by the input alone and before anything has run.
+    HTTP/1.1: every input. HTTP/3, as a server: the events described in
+    [RefH3Abort.SupportedInput]. For HTTP/2, and for the HTTP/3 client,
+    whose answers are the server's to give, no such family is claimed. *)
+Definition SupportedInput e :=
+  match e with
+  | Mux2 _ _ _ => False
+  | Quic3 server _ _ t _ => server = true /\ RefH3Abort.SupportedInput (map fst t)
   | _ => True end.
+(** The step at which it was given up, its ground, and that nothing is
+    sent or done afterwards. *)
+Definition PermittedAbort e :=
+  match e with
+  | Mux2 m0 t _ => exists t1 m1 a t2, t = t1 ++ a :: t2 /\ RefH2Run.runs m0 t1 m1 /\ RefH2Run.wrote t2 = [] /\
+      ((exists y, a = RefH2Run.Inn y /\ RefH2Abort.ground2 m1 y) \/ (a = RefH2Run.End /\ RefH2Run.m_who m1 = HFH2Control.Client))
+  | Quic3 server name jobs t _ => exists t1 c1 ev w t2, t = t1 ++ (ev,RefH3Run.closing w) :: t2 /\ RefH3Run.runs3 (RefH3Run.conn3_open server name jobs) t1 c1 /\
+      RefH3Abort.ground c1 (fun id => RefH3Run.arrived id t1 ++ RefH3Run.came_in id ev) ev w /\ Forall (fun p => snd p = []) t2
+  | _ => False end.
 
 Section Surroundings.
 Context {Addr Cert : Type} (W : world Addr Cert) (ch : channel Addr Cert) (o : HFOrigin.origin).
 Definition plain_client := HFOrigin.o_scheme o = HFResource.Http /\ Located W ch o.
+Definition https := [x68;x74;x74;x70;x73].
 (** What the program relies on and cannot see: where the connection goes,
-    and whom the certificate names. *)
+    and whom the certificate names. And that the user's configuration is
+    for one origin, [o]: the target of the command, the authority of every
+    job, the name given for an HTTP/3 connection. *)
 Definition EnvOK e :=
   match e with
   | Client1 m t h b chunk expect up _ _ _ => plain_client /\
       forall v, HFTargetUri.target_of RefOutbound.clear_conn (RefOutbound.cli_req m t h b chunk expect up) = Some v -> HFOrigin.origin_of v = Some o
-  | Mux2 _ _ m => RefH2Run.m_who m = HFH2Control.Client -> plain_client
-  | Quic3 server _ _ _ _ => HFOrigin.o_scheme o = HFResource.Https /\ Verified W ch o /\ (server = false -> Located W ch o /\ ch_host ch = HFOrigin.o_host o)
+  | Mux2 _ _ m => RefH2Run.m_who m = HFH2Control.Client -> plain_client /\
+      forall mt a p b, In (mt,a,p,b) (RefH2Run.m_jobs m) -> RefAim.site H2Enc.http_s a = Some o
+  | Quic3 server name _ _ _ => HFOrigin.o_scheme o = HFResource.Https /\ Verified W ch o /\ RefAim.site https name = Some o /\
+      (server = false -> Located W ch o /\ ch_host ch = HFOrigin.o_host o)
   | _ => True end.
 Definition may_ask := MaySend Should W UserAgent (mkStep true false false false) ch o /\ Authoritative W ch o.
+(** Every request the client puts on the wire, as it is read back from
+    the octets, is for [o]: the origin of [may_ask], which is the one the
+    location and the certificate are about. *)
+Definition asks_o e :=
+  match e with
+  | Client1 m t h b chunk expect up _ _ _ => exists v, HFTargetUri.target_of RefOutbound.clear_conn (RefOutbound.cli_req m t h b chunk expect up) = Some v /\ HFOrigin.origin_of v = Some o
+  | Mux2 _ t m => exists l x, let k := RefH2Run.k_watch (RefH2Run.m_link m) in
+      RefH2Watch.Kept (RefH2Run.m_who m) (RefH2Run.judge (RefH2Run.m_who m)) l k /\
+      RefH2Run.wrote t ++ RefH2Run.k_left (RefH2Run.m_link m) = HFH2Control.prefix (RefH2Run.m_who m) ++ x /\ RefH2Run.carried x (RefH2Run.side HFH2State.Local l) [] /\
+      forall i f, In (i,f) (HFH2AuditSession.half HFH2State.Local (RefH2Watch.w_seen k)) -> exists mt a p b, In (mt,a,p,b) (RefH2Run.m_jobs m) /\
+        let fs := RefH2Watch.head_fields (RefH2Watch.request_of HFH2Control.Client i (RefH2Watch.w_seen k)) in
+        HFTranslateTarget.projected HFTranslateTarget.H2 mt (RefAim.web_ref H2Enc.http_s a p) fs /\ RefAim.request_origin fs = Some o
+  | Quic3 _ name jobs t _ => forall id, H3Stream2.client_bidi id = true -> RefH3Run.sent id t <> [] ->
+      exists j fs q ps, In j jobs /\ RefH3Message.heard id (RefH3Run.sent id t) = Some (fs,q,ps) /\
+        RefH3Message.request_ok (RefH3.ref3_method (fst j)) q = true /\ RefH3Audit.contents q = snd j /\
+        HFTranslateTarget.projected HFTranslateTarget.H3 (RefH3.ref3_method (fst j)) (RefAim.web_ref https name [x2f]) (RefH3Run.head3 q) /\
+        RefAim.request_origin (RefH3Run.head3 q) = Some o
+  | _ => True end.
 Definition ProvedConformance e :=
   match e with
   | Server1 t _ => Origin1.conforms (RefDesk.in_of t) (RefDesk.out_of t)
-  | Client1 m t h b chunk expect up count serial u => may_ask /\
+  | Client1 m t h b chunk expect up count serial u => may_ask /\ asks_o e /\
       exists u0, RefUser.user_session m t h b chunk expect up count serial = Some u0 /\ User1.conforms m t h b chunk expect up count u0 u
   | Proxy1 t r => Relay1.conforms t r
   | Mux2 _ t m =>
       (exists l, RefH2Conform.H2Conforms (RefH2Run.m_who m) (RefH2Run.wrote t ++ RefH2Run.k_left (RefH2Run.m_link m)) (RefH2Run.came t) l) /\
-      (RefH2Run.m_who m = HFH2Control.Client -> may_ask /\ forall rs, RefH2Run.mux_next m = RefH2Run.H2Report rs ->
+      (RefH2Run.m_who m = HFH2Control.Client -> may_ask /\ asks_o e /\ forall rs, RefH2Run.mux_next m = RefH2Run.H2Report rs ->
         Forall2 (fun ij r => RefH2Conform.answered_as ij r (RefH2Watch.w_seen (RefH2Run.k_watch (RefH2Run.m_link m)))) (RefH2.numbered 1 (RefH2Run.m_jobs m)) rs)
   | Quic3 server name jobs t c =>
-      RefH3Conform.H3Conforms server t (RefH3Run.c_rows c) /\
-      (server = true -> Forall (fun r => RefH3Run.addressed name (RefH3Audit.asked_events r) = true) (RefH3Run.c_rows c) /\ Verified W ch o) /\
-      (server = false -> may_ask /\ HFH3Session.request_on W ch o True /\
+      RefH3Conform.H3Conforms t c /\
+      (server = true -> Forall (fun r => RefAim.request_origin (RefH3Run.head3 (RefH3Audit.asked_events r)) = Some o) (RefH3Run.c_rows c) /\ Verified W ch o) /\
+      (server = false -> may_ask /\ HFH3Session.request_on W ch o True /\ asks_o e /\
         forall e bs, In (RefH3Run.H3Give bs) (snd (RefH3Run.conn3_did c e)) ->
           Forall2 (fun (j : RefH3Run.job3) b => exists r, In r (RefH3Run.c_rows (fst (RefH3Run.conn3_did c e))) /\ RefH3Audit.r_method r = RefH3.ref3_method (fst j) /\
             RefH3Audit.contents (RefH3Audit.asked_events r) = snd j /\ RefH3Audit.contents (RefH3Audit.answered_events r) = b) jobs bs) end.
@@ -228,35 +272,71 @@ Proof.
   - unfold Authoritative. rewrite S. split; [exact V|now left].
   - split; [left; split; [exact S|exact L]|]. split; [intros _; exact I|intros _; exact A].
 Qed.
-Theorem ref_conforms e : RefExec e -> Supported e -> EnvOK e -> ProvedConformance e.
+Lemma mux_asks_o m0 t m : RefH2Run.opened m0 -> RefH2Run.runs m0 t m -> RefH2Run.m_who m = HFH2Control.Client ->
+  (forall mt a p b, In (mt,a,p,b) (RefH2Run.m_jobs m) -> RefAim.site H2Enc.http_s a = Some o) -> asks_o (Mux2 m0 t m).
 Proof.
-  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Supported EnvOK ProvedConformance].
-  - intros A _ _. now apply (Origin1.holds t k).
-  - intros (u0 & O & R) _ [P _]. split; [now apply plain_asks|]. exists u0. split; [exact O|]. exact (User1.holds _ _ _ _ _ _ _ _ _ _ _ O R).
-  - intros R _ _. now apply Relay1.holds.
-  - intros [O R] S P. split; [now apply (RefH2Conform.mux_conforms m0)|]. intros C. split; [now apply plain_asks, P|].
-    intros rs N. now apply (RefH2Conform.mux_reports m0 t).
-  - intros R _ (S & V & L). split; [exact (RefH3Conform.h3_conforms _ _ _ _ _ R)|]. split.
-    + intros ->. split; [exact (RefH3Conform.h3_addressed _ _ _ _ R)|exact V].
-    + intros ->. destruct (L eq_refl) as [L1 L2]. destruct (secure_asks S V L1 L2) as [A B]. split; [exact A|]. split; [exact B|].
-      intros e bs I. exact (RefH3Conform.h3_reports _ _ _ _ _ _ R I).
+  intros O R C S. destruct (RefH2Run.he_link _ _ (RefH2Run.runs_held _ _ _ O R)) as [(l & K & (x & X & Y) & _)]. exists l,x. split; [exact K|].
+  split; [now rewrite (RefH2Run.he_out _ _ (RefH2Run.runs_held _ _ _ O R))|]. split; [exact Y|].
+  intros i f I. destruct (RefH2Conform.client_targets _ _ _ _ _ O R C I) as (mt & a & p & b & J & P & Q). exists mt,a,p,b. split; [exact J|]. split; [exact P|]. refine (eq_trans Q _). eauto.
 Qed.
+Lemma named_origin name es : RefH3Run.addressed name es = true -> RefAim.request_origin (RefH3Run.head3 es) = RefAim.site https name.
+Proof.
+  unfold RefH3Run.addressed, RefAim.request_origin. intros A. apply andb_true_iff in A as [A B]. apply Sound.bytes_list_eqb_eq in A, B. now rewrite A, B.
+Qed.
+Theorem ref_conforms e : RefExec e -> ~ Aborted e -> EnvOK e -> ProvedConformance e.
+Proof.
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted EnvOK ProvedConformance].
+  - intros A _ _. now apply (Origin1.holds t k).
+  - intros (u0 & O & R) _ [P T]. pose proof (User1.holds _ _ _ _ _ _ _ _ _ _ _ O R) as H. split; [now apply plain_asks|]. split; [|now exists u0].
+    destruct (User1.u1_target _ _ _ _ _ _ _ _ _ _ H) as (v & V & _). exists v. auto.
+  - intros R _ _. now apply Relay1.holds.
+  - intros [O R] S P. split; [now apply (RefH2Conform.mux_conforms m0)|]. intros C. destruct (P C) as [P1 P2]. split; [now apply plain_asks|]. split; [now apply mux_asks_o|].
+    intros rs N. now apply (RefH2Conform.mux_reports m0 t).
+  - intros R _ (S & V & N & L). pose proof (RefH3Conform.h3_conforms _ _ _ _ _ R) as H. split; [exact H|]. split.
+    + intros ->. split; [|exact V]. eapply Forall_impl; [|exact (RefH3Conform.h3_addressed _ _ _ _ R)]. intros r A. rewrite (named_origin _ _ A). exact N.
+    + intros ->. destruct (L eq_refl) as [L1 L2]. destruct (secure_asks S V L1 L2) as [A B]. split; [exact A|]. split; [exact B|]. split.
+      * intros id CB Ne. pose proof (RefH3Conform.h3_only _ _ H id CB Ne) as X. destruct (RefH3Run.run3_state _ _ _ _ _ R) as (_ & Vv & Nn & Jj & _). rewrite Vv, Nn, Jj in X.
+        destruct X as [(j & fs & q & ps & X1 & _ & X2 & X3 & X4 & X5 & X6)]. exists j,fs,q,ps. repeat (split; [assumption|]). rewrite X6. exact N.
+      * intros e bs I. exact (RefH3Conform.h3_reports _ _ _ _ _ _ R I).
+Qed.
+(** Whatever happens, the requests that were sent are for [o]. *)
+Theorem asked_right m0 t m : RefExec (Mux2 m0 t m) -> EnvOK (Mux2 m0 t m) -> RefH2Run.m_who m = HFH2Control.Client -> asks_o (Mux2 m0 t m).
+Proof. intros [O R] P C. exact (mux_asks_o _ _ _ O R C (proj2 (P C))). Qed.
 End Surroundings.
 
-(** Outside the supported domain the connection is given up: nothing more
-    is sent, and what was sent before is still in order. *)
-Theorem unsupported e : RefExec e -> ~ Supported e ->
+(** The connection is given up only on a ground. *)
+Theorem ref_aborts e : RefExec e -> Aborted e -> PermittedAbort e.
+Proof.
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted PermittedAbort]; try tauto.
+  - intros [O R] F. destruct (RefH2Abort.gives_up _ _ _ O R F) as (t1 & m1 & a & t2 & A & B & _ & C & D). exists t1,m1,a,t2. auto.
+  - revert t c. refine (RefH3Conform.runs3_ind' _ _ _ _); [discriminate|]. intros t c e c' a R IH H D. destruct H as [D'|c' a D' H St|w D' St].
+    + destruct (IH D') as (t1 & c1 & ev & w & t2 & -> & A & B & C). exists t1,c1,ev,w,(t2 ++ [(e,[])]). split; [now rewrite <- app_assoc|]. split; [exact A|]. split; [exact B|]. apply Forall_app. auto.
+    + rewrite (RefH3Abort.kept_dead _ _ _ _ H) in D. congruence.
+    + exists t,c,e,w,[]. split; [reflexivity|]. split; [exact R|]. split; [exact (RefH3Abort.stops_grounded _ _ _ _ _ _ _ R D' St)|constructor].
+Qed.
+(** On supported input it is not given up, and an HTTP/3 server has
+    answered every request that it is meant to answer. *)
+Theorem ref_lives e : RefExec e -> SupportedInput e -> ~ Aborted e /\
+  match e with Quic3 _ name _ t c => forall id, RefH3Abort.to_answer name (map fst t) id -> exists r, In r (RefH3Run.c_rows c) /\ RefH3Audit.r_id r = id | _ => True end.
+Proof.
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted SupportedInput]; try tauto.
+  intros R [-> S]. destruct (RefH3Abort.supported_served _ _ _ _ R S) as [D A]. split; [congruence|exact A].
+Qed.
+Corollary ref_supported {Addr Cert : Type} (W : world Addr Cert) ch o e : RefExec e -> SupportedInput e -> EnvOK W ch o e -> ProvedConformance W ch o e.
+Proof. intros R S E. apply ref_conforms; [exact R|exact (proj1 (ref_lives _ R S))|exact E]. Qed.
+
+(** What still holds of a connection that was given up: nothing more is
+    sent, and what was sent before is in order. *)
+Theorem aborted_order e : RefExec e -> Aborted e ->
   match e with
   | Mux2 _ t m => RefH2Run.mux_next m = RefH2Run.H2Broken /\ (forall x, RefH2Run.mux_did m x = m) /\
       exists l x w, RefH2Watch.Kept (RefH2Run.m_who m) (RefH2Run.judge (RefH2Run.m_who m)) l w /\
         RefH2Run.wrote t ++ RefH2Run.k_left (RefH2Run.m_link m) = HFH2Control.prefix (RefH2Run.m_who m) ++ x /\ RefH2Run.carried x (RefH2Run.side HFH2State.Local l) []
-  | Quic3 server _ _ t c => RefH3Conform.H3Conforms server t (RefH3Run.c_rows c) /\ forall x, RefH3Run.conn3_did c x = (c,[])
+  | Quic3 _ _ _ t c => RefH3Conform.H3Conforms t c /\ forall x, RefH3Run.conn3_did c x = (c,[])
   | _ => False end.
 Proof.
-  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Supported]; try tauto.
-  - intros [O R] N. assert (F : RefH2Run.m_phase m = RefH2Run.Failed) by (destruct (RefH2Run.m_phase m); try reflexivity; exfalso; apply N; discriminate).
-    split; [exact (proj2 (RefH2Conform.mux_stops m RefH2Run.H2Gone F))|]. split; [intros x; exact (proj1 (RefH2Conform.mux_stops m x F))|].
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted]; try tauto.
+  - intros [O R] F. split; [exact (proj2 (RefH2Conform.mux_stops m RefH2Run.H2Gone F))|]. split; [intros x; exact (proj1 (RefH2Conform.mux_stops m x F))|].
     exact (RefH2Conform.mux_failed _ _ _ O R F).
-  - intros R N. split; [exact (RefH3Conform.h3_conforms _ _ _ _ _ R)|]. apply (RefH3Conform.dead_forever _ _ _ R). destruct (RefH3Run.c_dead c); [reflexivity|now destruct N].
+  - intros R D. split; [exact (RefH3Conform.h3_conforms _ _ _ _ _ R)|]. exact (RefH3Conform.dead_forever _ _ _ R D).
 Qed.
-
