@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1353 -->
+### HS561–HS565（前半）：状态码范围由 HF 答复，域给不出哪一半
+
+见 [`hs-v-c-final-v1.md`](hs-v-c-final-v1.md)。HF 维护线对 HS-F235 的审查结论是定义不改：最终响应在 200–599 是**角色入口**那一层的协议义务（`HSRange.session_range`），而连接层不检查它。该线交来的两个文件收进本线：`theories/HSRange.v`（`no101_before`、`client_101_last`、`session_range`、`final_from_range`）与 `theories/HSStatus.v`（`below` 最终状态码 042、`above` 700，两条完整运行都在 `HSBoth.DomBoth` 内，都是 `any_status` 的实例）。本线据此做三件事：`HSFinal.finalok_of_run_lt` 把 `HSResolve.finalok_of_run` 的范围前提收窄到 `j < i`（HF 指出必须先收窄，因为 `no101_before` 只覆盖后面还有已答复请求的组）；`HSFinal.no101_group` 在稳定状态上消解 `S j < s_done s` 的组的 101 条件，**最后一个更早请求那一例仍为 OPEN**；`HSFinal.dom_both_no_range` 判定 `DomBoth ⇒ 100 <= st` 为 **NO**，有具体运行为证，所以前提保持显式、`HCCv1` 不动。另立 `HSFinal.DomRange`（`DomBoth` 加「每条响应的状态码在 100–599」，冻结定义一个没改），`HSFinal.finalok_of_run_range` 在它上面得到 `RResolve.FinalOK`，101 的条件仍写在前提里。
+
 <!-- entry results-main 1352 -->
 ### HS556–HS560：两次运行分解接到同一条运行上
 
@@ -1070,6 +1075,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1503 -->
+### 这个域给不出状态码范围：`HSFinal.dom_both_no_range`
+
+存在完整的 `HSBoth.DomBoth` 运行，其唯一那条响应的状态码是 42（HF 维护线构造，`HSStatus.below`）。所以 `RResolve.FinalOK` 需要的 `100 <= st` 不是这个域能给的，这项前提保持显式。反面的那半——`S j < s_done s` 的组里没有 101——由服务器自己的运行给出（`HSFinal.no101_group`）。
+
 <!-- entry results-proved 1502 -->
 ### 两次分解在同一条运行上，且先后确定：`HSPair.split_both`
 
@@ -1456,6 +1466,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2154 -->
+- HS561–HS565 前半（HS-V-C，附加条件的来源）：收下 HF 对 HS-F235 的答复与证明（`theories/HSRange.v`、`theories/HSStatus.v`）、把范围前提收窄到 `j < i`（`HSFinal.finalok_of_run_lt`）、消解一部分 101 条件（`HSFinal.no101_group`）、判定范围条件为域给不出（`HSFinal.dom_both_no_range`）、另立 `HSFinal.DomRange` 并在其上得到 `RResolve.FinalOK`（`HSFinal.dom_range_status`、`HSFinal.finalok_of_run_range`）。
+
 <!-- entry roadmap-done 2153 -->
 - HS556–HS560（HS-V-C，接通两次分解）：两个分解点落到同一条运行上并定出先后（`HSPair.split_both`、`HSPair.split_both_order`）、较早状态上的不变量不要 `Framings`（`HSPair.split_both_invs`）、`HSSplit.strip_hcci` 要的服务器表逐序号相等归约成客户端归档的一件事并证完组合部分（`HSPair.recs_at_snoc_other`、`HSPair.inst_at_same`、`HSPair.inst_at_same_below`）。
 
@@ -1797,6 +1810,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3532 -->
+- **状态码范围不是 `HSBoth.DomBoth` 能给的**：HF 维护线构造了最终状态码为 042 与 700 的两条完整运行，都在该域内（`HSStatus.below`、`HSStatus.above`）。范围是角色入口那一层的义务（`HSRange.session_range`），连接层不检查。所以 `RResolve.FinalOK` 的这项前提保持显式，或者改用另立的 `HSFinal.DomRange`。
+- **101 条件只消解了一部分**：`HSFinal.no101_group` 覆盖 `S j < s_done s` 的组，最后一个更早请求（`S j = s_done s`）仍未覆盖。`HSRange.client_101_last` 指出一条路线，但要把它接上还需要「客户端读到的那条响应是该请求的最终响应」。
 
 <!-- entry limitations-scope 3531 -->
 - **两个分解点的次序仍是析取**：`HSPair.split_both` 给出两个状态在同一条运行上，但哪一支成立尚未判定；要排除「客户端先归档、服务器后写 408」那一支，需要「末尾那条记录就是这条 408 的记录」，而那是响应归属。
@@ -2269,6 +2286,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7187 -->
+`theories/HSRange.v` 与 `theories/HSStatus.v` 是 HF 维护线对 HS-F235 的审查成果，收进本线：前者只依赖 HF 与基础模块（最上层是 `HFMulti` 与 `HFIngressTransaction`），后者另用 `HSClose`、`HSFixed`、`HSHccFix`、`HSBoth` 的例子。`theories/HSFinal.v` 把两者接到 `HSResolve.finalok_of_run` 上：收窄前提、消解一部分 101 条件、判定范围条件为域给不出，并另立 `DomRange`。
+
 <!-- entry architecture-relations 7186 -->
 `theories/HSPair.v` 把 `theories/HSSplit.v` 与 `theories/HSBrief.v` 的两处分解接到一起：一次归纳同时给出两个分解点，并用 `SORead.jlab` 在服务器步骤上为 `JNone`、以及 `HFLimits.sstep_log` 的两种情形，证明两个事件是不同的两步。它再经 `HSBrief.brief_attrib` 给出较早状态上的 `HSBrief.Attrib`，并把 `HSSplit.strip_hcci` 要的 `RHccI.inst_at` 相等归约到 `HSProjSeq.tables_of_run` 的结论上。
 
@@ -2484,6 +2504,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8602 -->
+- 想知道「`FinalOK` 的状态码范围从哪来」：读 `theories/HSFinal.v`——`dom_both_no_range` 说这个域给不出，`DomRange` 是把它写进去的另一个域，`HSRange.session_range` 说它在角色入口那一层是协议义务。
 
 <!-- entry guide-paths 8601 -->
 - 想知道「同一条运行上两个分解点谁在前」：读 `theories/HSPair.v` 的 `split_both_order`——两支都在，哪一支成立还没判定。
@@ -3472,6 +3495,21 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3862 -->
+### `theories/HSFinal.v`
+
+`no101_group`、`finalok_of_run_lt`、`dom_both_no_range`、`DomRange`、`dom_range_both`、`dom_range_status`、`finalok_of_run_range`。
+
+<!-- entry theorems-lines 3861 -->
+### `theories/HSStatus.v`
+
+`any_status`、`below`、`above`。
+
+<!-- entry theorems-lines 3860 -->
+### `theories/HSRange.v`
+
+`wrote_keep_no101`、`no101_before`、`says101`、`Over`、`client_101_last`、`session_range`、`final_from_range`。
 
 <!-- entry theorems-lines 3859 -->
 ### `theories/HSPair.v`
