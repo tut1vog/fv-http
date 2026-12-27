@@ -27,7 +27,9 @@ HCCv1.Safe (one o [] true sts wv rv)
 2. `RResolve.StatOK`、`RResolve.FinalOK` 与「每条更早请求的最后一条响应状态已知」——状态表这一侧；
 3. `Resolves0` 自己的最后两项，`tail_prefix_match` 与 `tail_resolved_empty` 把它们单独列出来：对每个 `j < i`，请求 j 的实例表非空，且客户端在它名下的记录恰为那些实例；序号 i 名下除这条 408 外没有别的记录。
 
-**没有任何一项数前缀的长度，也没有任何一项看前缀的内容。** 这就是零长度与非零长度能落在同一条定理下的原因。
+**没有一项前提固定前缀的长度**，所以零长度前缀与任意有限前缀落在同一条定理下，不需要按长度分别证明。但这不是说前缀的内容不被检查（HS-F230）：`Resolves0` 要检查每个 `j < i` 的归档与实例表，`FinalOK` 要检查更早响应的状态，`HCCI qok (strip o c)` 要检查拿掉解决记录之后的整段历史。准确的说法是——**定理对前缀长度没有要求，对前缀的语义条件有要求**。
+
+`tail_safe` 的完整前提，按 HS-F230 列全：`RHccI.ObsWF o`、`ip o = None`、写方消息已知（`exists w, iw o = Some w`）、`Resolves0 o true c i s`、`OneTail o s`、`RHccI.HCCI qok (strip o c)`、`RResp5.FunR sts`、`StatOK sts s`、`FinalOK c i sts`、该响应的状态已知（`exists st, In (s, st) sts`），以及每个 `j < i` 的最后一条响应状态已知。
 
 `resolves_unique`：如果连接级响应只有一条，`Resolves0` 的解唯一——区间就是它，序号就是读方读到的请求条数，之前的记录就是其余部分。所以完整性那条「对每一个 `Resolves0` 的解……」的全称要求，由这一条就够。
 
@@ -42,7 +44,7 @@ HCCv1.Safe (one o [] true sts wv rv)
 
 ## `Safe` 与 `~ Viol` 也要分开
 
-`tail_noviol`：排除违反只要四件事——`Resolves0`、`HCCI qok (strip o c)`、`StatOK`、`FinalOK`，再加两端对各条响应的视图一致。**不需要**任何完整性条件：不需要请求视图确定、不需要响应视图齐全、不需要更早响应的状态已知。所以在这一类观察上，`~ Viol` 严格弱于 `Safe`，报告里不把两者混用。
+`tail_noviol` 的前提是**四项历史与状态条件**——`Resolves0`、`HCCI qok (strip o c)`、`StatOK`、`FinalOK`——**加一项视图一致性条件** `RResp5.Agree rokc (wv, rv)`，一共五项（HS-F229）。视图一致性本身在这里仍是前提，不是结论。它**不需要**任何完整性条件：不需要请求视图确定、不需要响应视图齐全、不需要更早响应的状态已知。所以在这一类观察上，`~ Viol` 严格弱于 `Safe`，报告里不把两者混用。
 
 ## 两条见证是同一条定理的两次实例
 
