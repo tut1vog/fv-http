@@ -21,10 +21,11 @@ Definition reason q s :=
   (s = SExpectation /\ only_continue q = false) \/
   (s = SMisdirected /\ destination q = VReject 421) \/
   (s = SBadRequest /\ (connect_payload q = true \/ misplaced q)) \/
-  (s = SForbidden /\ req_method q = s_CONNECT /\ req_target q <> list_byte_of_string "a:80").
+  (s = SForbidden /\ req_method q = s_CONNECT /\ req_target q <> list_byte_of_string "a:80") \/
+  (s = STooLarge /\ early_upload q = true).
 (** Of these all but the first are found before the method is looked at. *)
 Definition before_method q st :=
-  In st [400;403;415;417;421] /\ reason q (situation_of st).
+  In st [400;403;413;415;417;421] /\ reason q (situation_of st).
 Definition ordinary_app : HFMethod.app unit :=
   mkApp unit KOrigin true (fun _ _ => Some (mkRepr ref_data [])) req_target
     is_standard_method (fun _ _ => allowed_methods)

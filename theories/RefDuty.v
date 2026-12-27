@@ -32,7 +32,7 @@ Proof.
 Qed.
 Lemma bare_reason q s : reason q s -> reason (bare q) s.
 Proof.
-  unfold reason, misplaced. now rewrite bare_destination, bare_coding, bare_content, bare_expect, bare_payload.
+  unfold reason, misplaced. rewrite bare_destination, bare_coding, bare_content, bare_expect, bare_payload. exact (fun H => H).
 Qed.
 
 (** ** Refusals decided before the method is looked at *)
@@ -73,7 +73,7 @@ Proof.
   - assert (S : f_sit (facts_of ordinary_app tt q) (situation_of (code p))) by (left; exact R).
     destruct p; try discriminate; rewrite on_status; cbn [code problem_reply rsp_status]; try exact S.
     + split; [exact S|no].
-    + split; [exact S|]. intros Z. destruct R as [[X _]|[[X _]|[[_ X]|[[X _]|[[X _]|[X _]]]]]]; try no.
+    + split; [exact S|]. intros Z. destruct R as [[X _]|[[X _]|[[_ X]|[[X _]|[[X _]|[[X _]|[X _]]]]]]]; try no.
       unfold only_continue, elems_lower in X. rewrite Z in X. no.
   - split.
     + intros n H. rewrite on_status in H. destruct p; try discriminate; cbn in H; intuition no.
@@ -100,7 +100,8 @@ Proof.
   { unfold destination, HFAuthority.route, target_of. rewrite M. same. }
   unfold reason, misplaced. rewrite D, M.
   assert (K : connect_payload q = false) by (unfold connect_payload; now rewrite M). rewrite K.
-  intros [H|[H|[H|[H|[[H [X|X]]|(_ & X & _)]]]]]; try no; tauto.
+  intros [H|[H|[H|[H|[[H [X|X]]|[(_ & X & _)|[_ X]]]]]]]; try no; try tauto.
+  unfold early_upload in X. rewrite M, andb_false_r in X. no.
 Qed.
 
 Lemma early_method q cl p : early_problem p = true -> reason q (situation_of (code p)) ->
@@ -152,7 +153,7 @@ Proof.
       destruct I as [I|[I|[I|[I|[]]]]]; [left; left; exact I|left; right; left; exact I|
         left; do 2 right; left; exact I|right; symmetry; exact I]. }
     match type of P with (if ?b then _ else _) = _ => destruct b eqn:B end.
-    { injection P as <-. left. split; [reflexivity|]. unfold reason. do 5 right.
+    { injection P as <-. left. split; [reflexivity|]. unfold reason. do 5 right. left.
       apply andb_true_iff in B as [B1 B2]. apply bytes_eqb_eq in B1.
       split; [reflexivity|]. split; [exact B1|]. intros X. rewrite X in B2. discriminate. }
     destruct (connect_payload q) eqn:C.
@@ -343,5 +344,36 @@ Proof.
         (eapply performed_exchange; [exact V| |destruct cl; cbn; lia]).
       * exact (post_method o (bare q) cl true _ M).
       * exact (post_method o (bare q) cl false _ M).
+Qed.
+
+(** The upload that is refused before its content is in. *)
+Lemma early_sem q : early_upload q = true -> MethodSem ordinary_app Should tt q tt (on o early413).
+Proof.
+  intros U. pose proof U as V. unfold early_upload in V. apply andb_true_iff in V as [_ M]. apply bytes_eqb_eq in M.
+  exists tt. split; [|exact I]. unfold Effect, is_m. rewrite M.
+  change (bytes_eqb _ s_HEAD_c) with false. split; [|split; [|split; [split; reflexivity|]]].
+  - assert (R : reason q STooLarge) by (unfold reason; do 6 right; auto).
+    apply A_error with (pr:=NotStarted).
+    + split; [rewrite on_status; cbn; lia|]. split; [rewrite on_status; exact (or_introl R)|]. split.
+      * split; [intros n H; rewrite on_status in H; cbn in H; intuition discriminate|].
+        rewrite on_status. repeat split; discriminate.
+      * intros _ _. rewrite on_body. discriminate.
+    + rewrite on_status. discriminate.
+    + apply same_refl.
+    + reflexivity.
+    + contradiction.
+    + discriminate.
+  - rewrite M. constructor; rewrite ?on_status, ?on_body.
+    + intros [E|E]; discriminate.
+    + discriminate.
+    + intros _. right. case o; [intros d|]; reflexivity.
+  - exists BeforeDispatch. unfold StageOk. rewrite !on_status.
+    split; [split; [cbn; tauto|unfold reason; do 6 right; auto]|].
+    cbn. repeat split; try lia; try discriminate; apply same_refl.
+Qed.
+Theorem early_exchange q : early_upload q = true ->
+  Exchange ordinary_app (choices 413) Should tt q tt (on o early413).
+Proof.
+  intros U. apply plain_exchange; [reflexivity|exact (early_sem (bare q) U)|reflexivity|cbn; lia].
 Qed.
 End Final.

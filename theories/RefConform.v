@@ -137,14 +137,19 @@ Proof.
   destruct (_ && _); intros [= <- _ _]; destruct cl; repeat split; reflexivity.
 Qed.
 
-Theorem final_duties d q cl r w k : reply q cl = (r,w,k) -> k <> CTunnel -> reply_duties d q (dated d r).
+Lemma duties_of d q r : (forall o, exists choice, HFExchange.Exchange ordinary_app choice Should tt q tt (on o r)) ->
+  field_values Cache.s_date (rsp_fields r) = [] /\ field_values HFRepr.s_ce (rsp_fields r) = [] /\
+    field_values Origin.s_etag_o (rsp_fields r) = [] ->
+  field_values Cache.s_date (rsp_trailers r) = [] -> ref_framing q r ->
+  TrailerGen Should ref_defs (negb (is_nil_list (field_values s_transfer_encoding (rsp_fields r))))
+    (fun _ => false) (rsp_fields r) (rsp_trailers r) -> reply_duties d q (dated d r).
 Proof.
-  intros A K. destruct (undated _ _ _ _ _ A) as (N & C & G). destruct (reply_framing _ _ _ _ _ A) as [F T].
+  intros Ex (N & C & G) Z F T.
   assert (V : forall n, n <> Cache.s_date -> field_values n (rsp_fields (dated d r)) = field_values n (rsp_fields r)).
   { intros n M. now apply dated_other. }
   constructor.
-  - destruct (dated_on d r) as (o & ->). eexists. exact (final_exchange o _ _ _ _ _ A K).
-  - rewrite dated_status. exact (final_date d _ _ _ _ _ A).
+  - destruct (dated_on d r) as (o & ->). apply Ex.
+  - rewrite dated_status. now apply dated_origin.
   - unfold ref_framing. rewrite dated_status.
     apply (framing_values q _ (rsp_fields r)); [symmetry; now apply V|symmetry; now apply V|exact F].
   - rewrite V by discriminate. destruct T as [T1 T2 T3 T4 T5].
@@ -154,12 +159,6 @@ Proof.
       destruct (date_clock d); [now apply T3|]. destruct (_ && _); [|now apply T3].
       destruct (bytes_eqb n Cache.s_date) eqn:E.
       * apply bytes_eqb_eq in E. subst n. exfalso. revert M. rewrite !fv_app, N.
-        assert (Z : field_values Cache.s_date (rsp_trailers r) = []) by (
-          clear - A; unfold reply in A; destruct (policy q); [injection A as <- _ _; reflexivity|];
-          destruct (bytes_eqb (req_method q) s_CONNECT); [injection A as <- _ _; reflexivity|];
-          destruct (can_upgrade q); [injection A as <- _ _; reflexivity|];
-          destruct (bytes_eqb (req_method q) s_HEAD); [injection A as <- _ _; reflexivity|];
-          destruct (_ && _); injection A as <- _ _; reflexivity).
         rewrite Z. cbn. lia.
       * apply T3. rewrite !fv_app, fv_cons in M. change (lower Origin.s_Date) with Cache.s_date in M.
         replace (bytes_eqb Cache.s_date n) with false in M; [|symmetry; apply not_true_iff_false; intros X;
@@ -169,6 +168,32 @@ Proof.
   - constructor; [rewrite V by discriminate; rewrite C; constructor| |intros _ []].
     unfold HFRepr.codings. rewrite V by discriminate. now rewrite C.
   - rewrite V by discriminate. exact G.
+Qed.
+Lemma no_dated_trailer q cl r w k : reply q cl = (r,w,k) -> field_values Cache.s_date (rsp_trailers r) = [].
+Proof.
+  unfold reply. destruct (policy q); [intros [= <- _ _]; reflexivity|].
+  destruct (bytes_eqb (req_method q) s_CONNECT); [intros [= <- _ _]; reflexivity|].
+  destruct (can_upgrade q); [intros [= <- _ _]; reflexivity|].
+  destruct (bytes_eqb (req_method q) s_HEAD); [intros [= <- _ _]; reflexivity|].
+  destruct (_ && _); intros [= <- _ _]; reflexivity.
+Qed.
+Theorem final_duties d q cl r w k : reply q cl = (r,w,k) -> k <> CTunnel -> reply_duties d q (dated d r).
+Proof.
+  intros A K. destruct (reply_framing _ _ _ _ _ A) as [F T].
+  apply duties_of; [|exact (undated _ _ _ _ _ A)|exact (no_dated_trailer _ _ _ _ _ A)|exact F|exact T].
+  intros o. eexists. exact (final_exchange o _ _ _ _ _ A K).
+Qed.
+Theorem early_duties d q : early_upload q = true -> reply_duties d q (dated d early413).
+Proof.
+  intros U. apply duties_of; [|repeat split; reflexivity|reflexivity| |].
+  - intros o. eexists. exact (early_exchange o q U).
+  - unfold ref_framing. constructor; try reflexivity.
+    + unfold no_cl, tunnel. cbn. destruct (bytes_eqb _ _); discriminate.
+    + intros X. contradiction.
+    + intros X. contradiction.
+    + apply Nat.leb_le; reflexivity.
+    + intros _ _. unfold rsp_kind, tunnel, no_body. cbn. destruct (bytes_eqb (req_method q) s_CONNECT), (bytes_eqb (req_method q) s_HEAD); discriminate.
+  - apply no_trailers, lines_ok_iff. vm_compute. reflexivity.
 Qed.
 
 (** ** The life of the connection *)
@@ -217,6 +242,7 @@ Record server_conforms evs e x p xs ws t ps qs s ss rs : Prop := {
   sc_same : s_all s = got evs /\ s_in s = x /\ s_end s = e /\ s_out s = put evs /\ s_done s = length (s_log s);
   sc_requests : exists ls, s_log s = map Took ls /\ Forall2 req_sim (map asked xs) ls;
   sc_replies : Forall2 answers_with xs rs;
+  sc_open : Forall goes_on rs;
   sc_life : server_lifetime Should (life rs);
   sc_order : forall reg, MayProcess reg (map asked xs) (serial (length xs)) }.
 
@@ -251,4 +277,64 @@ Proof.
     exact (same_requests _ _ _ _ _ _ _ _ L Q' K).
   - rewrite <- (app_nil_r (life rs)). exact (life_goes _ _ G life_open).
   - intros reg. rewrite <- (length_map asked xs). apply serial_may.
+Qed.
+
+(** ** The last action of a run *)
+
+(** What closes the connection, with the request it is about if that is
+    known.  A refusal for form has no request, and the order of events
+    only records that the server closes. *)
+Definition last_events (a : option (request * response)) :=
+  match a with
+  | Some (q,r) => [HFH1Lifetime.Start q; HFH1Lifetime.Complete q r; HFH1Lifetime.Initiate]
+  | None => [HFH1Lifetime.Initiate] end.
+Lemma life_last a : match a with Some (_,r) => peer_close r | None => True end ->
+  server_lifetime Should (last_events a).
+Proof.
+  destruct a as [[q r]|]; [apply life_closes|]. intros _.
+  split; intros [|? [|? ?]] ? ? E; try discriminate; destruct tail; discriminate.
+Qed.
+
+(** The last answer: to a request, or to octets that are none. *)
+Definition last_ok d e x w (a : option (request * response)) :=
+  match a with
+  | Some (q,r) => reply_duties d q r /\ peer_close r
+  | None => exists st, sound_verdict e x (SRefuse (Some st)) /\
+      w = dated_wire d (bare_answer st) (rser (bare_answer st)) /\
+      OriginDate Should (date_clock d) st (rsp_fields (dated d (bare_answer st)))
+  end.
+
+Theorem server_last d evs e x p w xs ws t ps qs s ss rs : Run clocked evs e x p ->
+  server_conforms evs e x p xs ws t ps qs s ss rs ->
+  drive_with (timestamp d) e x p = Push w Last ->
+  ending_with (timestamp d) t e x p ps qs w Last /\
+  exists a, last_ok d e x w a /\ server_lifetime Should (life rs ++ last_events a).
+Proof.
+  intros R C D. pose proof (next_action _ _ _ _ _ _ _ _ _ (tr_pending _ _ _ _ _ _ _ _ _ (sc_session _ _ _ _ _ _ _ _ _ _ _ _ C)) D) as E.
+  split; [exact E|]. assert (X : exists a, last_ok d e x w a).
+  { clear D. remember Last as n eqn:N. destruct E as [q pre _ _ _|a r u z n Cp T A _ _ ->|q pre post r u c _ _ _ L B _ _ _|st V|]; try discriminate.
+    - destruct A as [A L]. exists (Some (asked a, dated d r)).
+      destruct (must_close a) eqn:Mc; [|discriminate]. split.
+      + apply (final_duties d _ _ _ _ _ A). discriminate.
+      + unfold peer_close. rewrite dated_close. exact L.
+    - exists (Some (q, dated d r)). split; [|unfold peer_close; rewrite dated_close; exact L].
+      destruct B as [B|[B ->]]; [apply (final_duties d _ _ _ _ _ B); discriminate|now apply early_duties].
+    - exists None. exists st. split; [exact V|]. split; [reflexivity|].
+      exact (dated_origin d (bare_answer st) eq_refl). }
+  destruct X as (a & X). exists a. split; [exact X|].
+  apply life_goes; [exact (sc_open _ _ _ _ _ _ _ _ _ _ _ _ C)|]. apply life_last.
+  destruct a as [[q r]|]; [exact (proj2 X)|exact I].
+Qed.
+
+(** The same write on the connection machine. Unless a message is refused
+    for its form, the log still holds complete requests only; if one is,
+    [refused_path] applies. *)
+Theorem last_path d evs e x p w n : Run clocked evs e x p ->
+  drive_with (timestamp d) e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
+  (forall st, server_says reader e x <> SRefuse (Some st)) ->
+  exists s ss, RfcRefusalPath origin (s :: ss) /\ s_all s = got evs /\ s_out s = put evs ++ w /\
+    represents e n s.
+Proof.
+  intros R D N Nr. destruct (terminal_log _ _ _ _ _ _ _ _ (run_running _ _ _ _ _ R) D N Nr) as (s & S & A & O & E & T).
+  destruct (taken_path _ S T) as (ss & P). eauto 7.
 Qed.

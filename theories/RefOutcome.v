@@ -55,18 +55,20 @@ Qed.
 
 (** ** The cases *)
 
-Definition answers q r u := exists cl, reply q cl = (r,u,keep cl) /\ says_close (rsp_fields r) = cl.
+Definition answers a r u := reply (asked a) (must_close a) = (r,u,keep (must_close a)) /\
+  says_close (rsp_fields r) = must_close a.
 
 Inductive ending_with f t e x p ps qs : bytes -> cont -> Prop :=
 | X_continue q pre : p = None -> expecting x q ->
     (forall q' d, reads x q' -> header x q' d -> begun (buffer t) q' pre [] (Some q) /\ unowed (buffer t) q' pre [] (Some q)) ->
     ending_with f t e x p ps qs (rser interim100) (Again x (Some q))
 | X_turn a r u z n : ref_complete (buffer t) a -> turn f p a (told p ++ wire f r u) ->
-    answers (asked a) r u -> buffer t ++ arrived a = x -> remainder a = z ->
+    answers a r u -> buffer t ++ arrived a = x -> remainder a = z ->
     n = (if must_close a then Last else Again z None) ->
     ending_with f t e x p ps qs (wire f r u) n
 | X_head q pre post r u c : begun (buffer t) q pre post p -> ps ++ qs = pre ++ post ->
     on_head q (to_resp (RefRender.message f r)) -> says_close (rsp_fields r) = true ->
+    reply q true = (r,u,CClose) \/ (early_upload q = true /\ r = early413) ->
     settled_story (buffer t ++ concat pre) q
       (SendFinal (to_resp (RefRender.message f r)) Close (Some Close) :: arriving post (sent p)) ->
     Wrote (req_method q) (offers_upgrade q) [RefRender.message f r] (wire f r u) false CClose ->
@@ -141,7 +143,7 @@ Proof.
     assert (O : on_head q (to_resp (RefRender.message f early413))) by (exists f; right; auto).
     assert (N : req_method q = s_POST_h).
     { apply andb_true_iff in U as [_ U]. now apply bytes_eqb_eq. }
-    apply (X_head _ _ _ _ _ _ _ q pre post early413 (rser early413)); [exact Y|exact X|exact O|reflexivity| | |reflexivity].
+    apply (X_head _ _ _ _ _ _ _ q pre post early413 (rser early413)); [exact Y|exact X|exact O|reflexivity|right; auto| | |reflexivity].
     + apply final_on_head; [exact Y|exact O|cbn [to_resp status]; rewrite same_status; cbn; lia|].
       rewrite N. discriminate.
     + apply rendered_wrote, W_final; [|reflexivity|discriminate].
@@ -159,14 +161,14 @@ Proof.
       { exists f. left. split; [exact K|]. exists pr,(rser (problem_reply (req_method q) true pr)).
         split; [exact Pq|]. split; [exact A|reflexivity]. }
       apply (X_head _ _ _ _ _ _ _ q pre post (problem_reply (req_method q) true pr) (rser (problem_reply (req_method q) true pr)));
-        [exact Y|exact X|exact O|destruct pr; reflexivity| | |reflexivity].
+        [exact Y|exact X|exact O|destruct pr; reflexivity|left; exact A| | |reflexivity].
       * destruct (reply_range q true _ _ A) as [B C].
         apply final_on_head; [exact Y|exact O|..]; cbn [to_resp status]; rewrite same_status; assumption.
       * apply rendered_wrote. exact (proj1 (problem_good q true pr)).
     + unfold cl, connection_close in *. rewrite K in *. cbn [orb] in *.
       destruct (served _ _ _ _ _ _ _ _ _ f _ _ P E K Ow A) as (a & C & T & M & Re & Mc & Ar).
       apply (X_turn _ _ _ _ _ _ _ a r u z); [exact C|exact T| |exact Ar|exact Re|now rewrite Mc].
-      exists c. rewrite M. split; [exact A|].
+      unfold answers. rewrite M, Mc. split; [exact A|].
       destruct (reply_good _ _ _ _ _ A) as [_ [[_ L]|[L _]]]; [exact L|destruct c; discriminate].
   - destruct (switch_silent _ _ _ _ A) as [Pq W]. pose proof (accepted_payload _ Pq) as K.
     pose proof (proj1 (payload_compatible q) K) as C.
