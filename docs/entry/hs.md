@@ -291,6 +291,11 @@
 
 见 [`hs-iv-v-pre-v1.md`](hs-iv-v-pre-v1.md)。`theories/HSIdlePre.v` 机证了评审点名的那条纯服务器命题，结论与预判一致：可达状态上若 `s_done` 处的日志条目是 `Idled m`，则 `s_pre s = []`（`idled_no_pre`），**不需要客户端条件、不需要 `HFMulti.GotInv`、不需要执行域**。理由在读取规则：`R1_idle` 只能从 `Reading` 产生空闲记录，`W_early` 只能从 `Bodying q` 填 `s_pre` 且要求 `s_done = length s_log`，而从 `Bodying q` 出去会记日志的只有 `R1_rest`（记的正是 `Took q`），从 `Halted` 出去根本记不了日志。沿 `SRun` 归纳的不变量 `PreAt` 由此成立：提前组开着时，前沿那条日志要么还没出现，要么是那个请求自己的 `Took`（`pre_entry_took`）。**HS441**：于是 #754 析取的右支被排除，`HSIdleAnswer.idle_record_408` 的 `i < length (s_said s)` 前提被消去（`idle_record_408_any`、`idled_index_said`），而且这种状态上 `HFServerConn.vgroups` 恰好就是 `s_said`（`idled_groups_said`）。**HS-F201 的裁决不变**：这些结论仍以 `GotInv` 为前提，而 `HSIdle.gotinv_strict` 从该不变量就能推出整个严格归属目标，从条件性分析里去掉一个情形不会让它变成无条件的。
 
+<!-- entry results-main 1309 -->
+### HS442–HS450：归属只可能在归档的那一步丢失
+
+见 [`hs-iv-v-keep-v1.md`](hs-iv-v-keep-v1.md)。`theories/HSKeepStrict.v` 把「沿运行保持」做完了，而且全部无条件——不要求执行域、不要求 `HFMulti.GotInv`、不要求任何分帧条件。**HS442**：`HFServerConn.vgroups` 沿服务器步逐点增长（`sstep_groups_grow`：`W_answer`、`W_switch` 把前沿那一组补成 `map fst (s_pre s) ++ ws` 再追加，`W_early` 补成 `map fst (s_pre s) ++ [r]`，其余八个构造子不动 `s_said` 与 `s_pre`），于是 `HSAnswer.RespDecided` 单调。**HS443**：因此每个服务器步都保持 `HSParse.StrictAttrib`（`sstep_strict`、`srun_strict`），不归档的客户端步也保持它（`kstep_strict_nofile`）。**HS448**：配合 `HSClient.kstep_got_owner` 得 `strict_lost_only_when_filing`——归属只可能在归档的那一步丢失；更进一步，`fileok_iff_strict` 证明「配置上所有可达状态都满足严格归属」**等价于**逐步的 `FileOk`（归档步上那条记录是服务器在该序号决定过的响应），两个方向都证了。空闲记录是服务器步做出来的，所以那几步不改变归属（`idle_head_keeps`）。**HS449–HS450**：两个冻结域的该分支仍为 **OPEN**，但缺口的形状变了——现在精确地是「域是否强制 `FileOk`」这一单步条件，而不再是把某个不变量沿运行带下去；与 `GotInv` 不同，`FileOk` 不比目标本身多要任何东西。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -717,6 +722,22 @@
 | `HSIdlePre.idled_index_said` | 归档所在的空闲序号必在 `s_said` 之内 | `SRun` + `GotInv` |
 | `HSIdlePre.idle_record_408_any` | **HS441**：去掉序号界的 408 判定 | `SRun` + `GotInv` |
 
+<!-- entry results-proved 1460 -->
+### HS442–HS450（沿运行的保持）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSKeepStrict.sstep_groups_grow` | **HS442**：响应组沿服务器步逐点增长 | 无 |
+| `HSKeepStrict.sstep_respdecided` | `HSAnswer.RespDecided` 沿服务器步单调 | 无 |
+| `HSKeepStrict.sstep_strict` | **HS443**：服务器步保持 `HSParse.StrictAttrib` | 无 |
+| `HSKeepStrict.srun_strict` | 服务器运行保持它 | 无 |
+| `HSKeepStrict.kstep_strict_nofile` | 不归档的客户端步保持它 | 无 |
+| `HSKeepStrict.strict_lost_only_when_filing` | **HS448**：归属只可能在归档步丢失 | 客户端队列前缀 |
+| `HSKeepStrict.strict_run` | `FileOk` ⇒ 沿整条运行的归属 | 无 |
+| `HSKeepStrict.fileok_iff_strict` | `FileOk` 与整配置归属**等价** | 无 |
+| `HSKeepStrict.idle_head_keeps` | 空闲记录那几步不改变归属 | 无 |
+| `HSFixed.DomShould`、`HSFixed.DomKeep` 的 `IdleHead` 分支 | **OPEN**，缺口＝域是否强制 `FileOk` | — |
+
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
 
@@ -964,6 +985,9 @@
 <!-- entry roadmap-done 2108 -->
 - **HS438–HS441**：空闲记录与同序号的提前响应组被证明不可能并存（纯服务器命题，只要 `HFServerConn.SRun`），#754 析取的右支因此被排除，`idle_record_408` 的序号界前提被消去。见 [`hs-iv-v-pre-v1.md`](hs-iv-v-pre-v1.md)。
 
+<!-- entry roadmap-done 2109 -->
+- **HS442–HS450**：服务器步对响应组逐点单调，因此服务器步与不归档的客户端步都保持严格归属；整条运行的归属与逐步条件 `FileOk` 等价，归属只可能在归档的那一步丢失。两个冻结域的 `IdleHead` 分支仍为 OPEN，缺口改写成单步条件。见 [`hs-iv-v-keep-v1.md`](hs-iv-v-keep-v1.md)。
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -1167,6 +1191,9 @@
 
 <!-- entry limitations-scope 3486 -->
 - **HS438–HS441 之后**：排除提前响应组这一支并没有改变冻结域的判定。`HSIdlePre.idle_record_408_any` 与 `idled_index_said` 仍以 `HFMulti.GotInv` 为前提，而 `HSIdle.gotinv_strict` 从该不变量即可推出整个 `HSParse.StrictAttrib`，所以这一批去掉的是条件性分析里的一个情形，不是条件本身（HS-F201 的裁决不变）。本分支真正剩下的障碍仍是：在 `HSFixed.DomShould`、`HSFixed.DomKeep` 上取得 `GotInv`，或绕开它直接建立 `StrictAttrib`。
+
+<!-- entry limitations-scope 3487 -->
+- **HS442–HS450 之后**：仍然缺的只剩一层。`HSKeepStrict.fileok_iff_strict` 把整条运行的严格归属等价地化成归档步上的 `FileOk`，所以 `HSFixed.DomShould`、`HSFixed.DomKeep` 的判定现在就是「这两个域是否强制 `FileOk`」。要回答它，需要的正是客户端读取起点与服务器写出起点的对应（HS-F186、HS-F191 的第二与第四层）：归档步上客户端读出的那条记录，是否必定来自服务器在该序号写出的那一组。这一层至今没有证明，两个域的 `IdleHead` 分支因此仍为 **OPEN**。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -1495,6 +1522,9 @@
 <!-- entry architecture-relations 7144 -->
 | 空闲记录与提前响应组（HS438–HS441） | 已证：`Idled` 在前沿时 `s_pre` 必空，于是 `vgroups = s_said`，空闲序号上的归档必落在 `s_said` 之内 | `theories/HSIdlePre.v` | 结论仍以 `HFMulti.GotInv` 为前提，冻结域的判定未变 |
 
+<!-- entry architecture-relations 7145 -->
+| 沿运行的保持（HS442–HS450） | 已证：响应组沿服务器步逐点增长，服务器步与不归档的客户端步都保持严格归属，整条运行的归属与单步条件 `FileOk` 等价 | `theories/HSKeepStrict.v` | 两个冻结域是否强制 `FileOk` 仍 OPEN |
+
 <!-- entry guide-paths 8532 -->
 
 43. [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)：HS311–HS325 的报告。第 1 节是条件作参数的 `JPathG`，第 2–3 节是关闭条件对服务器与对客户端各做了什么，第 4 节是「读取停下之后日志不再增长」，第 5 节是连接自身记录与 **HS-F145 那个 OPEN 的关闭**，**第 6 节把第一个问题按客户端条件拆成三档（第一档 NO，另两档 OPEN），并分开说 408 路线上成立与未成立的四件事**，**第 7 节是前提身份的三层清点表（规范原文／HF 的形式化解释／HS 的充分条件）**，第 8 节是交付 SD-II 的两个方向，**第 9 节是 HS323 的两半与边界**。
@@ -1578,6 +1608,9 @@
 
 <!-- entry guide-paths 8558 -->
 - 想看空闲记录与提前响应组为什么不能并存：读 `theories/HSIdlePre.v`。`PreAt` 是那条不变量，`sstep_pre_at` 是逐构造子的检查，`idled_no_pre` 是结论，`idle_record_408_any` 是去掉序号界之后的 408 判定。读取规则那一侧的依据是 `R1_idle`、`R1_rest` 与 `W_early`。
+
+<!-- entry guide-paths 8559 -->
+- 想看归属沿运行怎么保持：读 `theories/HSKeepStrict.v`。`sstep_groups_grow` 是单调性的根据，`sstep_strict` 与 `kstep_strict_nofile` 是两类保持步，`strict_lost_only_when_filing` 是「只可能在归档步丢失」，`fileok_iff_strict` 是整配置归属与单步条件的等价。要判定冻结域，现在只需回答它们是否强制 `FileOk`。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -2415,4 +2448,9 @@
 ### `theories/HSIdlePre.v`
 
 `reads1_halted_entry`、`reads1_bodying_entry`、`reads1_bodying_none`、`reads1_halted_none`、`sstep_pre_at`、`srun_pre_at`、`pre_entry_took`、`idled_no_pre`、`idled_groups_said`、`idled_index_said`、`idle_record_408_any`、`idle_head_gap_closed`。
+
+<!-- entry theorems-lines 3817 -->
+### `theories/HSKeepStrict.v`
+
+`grow_nil`、`grow_snoc`、`grow_pre`、`pre_snoc_match`、`sstep_groups_grow`、`sstep_respdecided`、`sstep_strict`、`srun_strict`、`kstep_strict_nofile`、`strict_lost_only_when_filing`、`jstep_strict`、`strict_run`、`strict_all_fileok`、`fileok_iff_strict`、`idle_head_keeps`。
 
