@@ -39,6 +39,10 @@ def proxy():
         req = b"GET / HTTP/1.1\r\nHost:a\r\nVia:1.1 ref\r\n\r\n"
         assert exchange(p, [req]).startswith(b"HTTP/1.1 403 ")
         assert exchange(p, [b"GET / HTTP/1.1\r\n\r\n"]).startswith(b"HTTP/1.1 400 ")
+        # A CONNECT is answered on its head. Its content never arrives.
+        with socket.create_connection((HOST, p), timeout=6) as down:
+            down.sendall(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\nContent-Length:9\r\n\r\n")
+            assert down.makefile("rb").read().startswith(b"HTTP/1.1 403 ")
     with running(EXE, "proxy", "0", str(upstream)) as p:
         assert b"status=502" in client(p, "GET /")[1]
     # A real upstream emits an interim and a final response in one write.

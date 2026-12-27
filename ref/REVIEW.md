@@ -19,7 +19,7 @@
 两名分离上下文的审查代理在实现之后对照原始 RFC，并分别记录了[接收侧](AUDIT-READ.md)和[发送侧](AUDIT-SEND.md)的初审、分类及复验。实现者据 HF 定义处理反馈，原始审查文档独立保存。这里的独立性是任务与上下文隔离，未取得外部人员签字。先前的失败记录用于追溯，以各报告后续复验为准。
 
 - 原怀疑 100 之后无法回应正文错误。HF 已有 W_early，现由 `after_continue` 给出构造。Bodying 使用最终正文的存在性见证，由 `earlier_head` 与 `push_with` 支持，无需实现预知未来。
-- 接收侧 READ-04、05 涉及 HFClientRead.MayKeep、Spec.ReqBody 与 HFServerRead.Passed。独立审查者新增 [HFEndpointRead](../theories/HFEndpointRead.v) 作为保守扩展。SinglePoll 禁止疑似异常响应后继续复用，EndpointServe 约束 CONNECT 风险输入。`connect_boundary` 证明放行时与普通分帧的边界一致。原通用关系仍然较宽，使用这些关系的其他程序不能自动获得此保证。
+- 接收侧 READ-04、05 涉及 HFClientRead.MayKeep、Spec.ReqBody 与 HFServerRead.Passed。独立审查者当时新增 HFEndpointRead 作为保守扩展。SinglePoll 禁止疑似异常响应后继续复用，EndpointServe 约束 CONNECT 风险输入。`connect_boundary` 证明放行时与普通分帧的边界一致。原通用关系仍然较宽，使用这些关系的其他程序不能自动获得此保证。HF 最终验收后，这两项已由 `HFH1DuplexPolicy`、`HFIngressDecision` 覆盖，REF-F01 改用这些定义并删除了 HFEndpointRead。CONNECT 只接受单一规范零值原是该扩展的选择，现已放宽为任何写法的零。
 - 发送侧修正了 GET 表示与 101 后履约、405 的 Allow、直连目标、415 的编码判据和提前拒收说明。测试和证明包含独立复验的反例。显式分块请求在预知长度时保留 Must 级别，选择依据和局限见 README。
 
 ## 验收口径
@@ -36,7 +36,7 @@
 | S4 | `post_round`、`post_joint`、`chunk_round`、`paced_pipeline`、`safe_expect_transfer`、`safe_early_transfer`、`safe_switch`。 |
 | S5 | 双端构造与解析、字段和定界、分块与 trailer、复用和归属、1xx 和提前响应、错误关闭、切换与前缀交付。各项的证明入口见 README，真实字节场景见 `test.py`。 |
 | S6 | 上表五组回环实验，外部参与者不在构建依赖中。 |
-| S7 | 两份独立审查记录、HFEndpointRead、RefEndpoint 和反例回归。 |
+| S7 | 两份独立审查记录、RefEndpoint、RefIngress 和反例回归。 |
 
 ## REF-VI 至 REF-IX 集成复验
 

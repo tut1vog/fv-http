@@ -93,6 +93,13 @@ def policy_test(port):
     for framing in [b"Content-Length:3", b"Transfer-Encoding:chunked"]:
         wire = check(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\n" + framing + b"\r\n\r\nabc", 400)
         assert b"connection:close" in wire.lower() and not wire.endswith(b"abc")
+    # Every spelling of zero is no content, and the tunnel starts at the head.
+    for zero in [b"0", b"00", b"0, 0", b"0\r\nContent-Length:0"]:
+        wire = check(b"CONNECT a:80 HTTP/1.1\r\nHost:a:80\r\nContent-Length:" + zero + b"\r\n\r\nabc", 200)
+        assert wire.endswith(b"\r\n\r\nabc"), wire
+    # A folded field line is refused, not unfolded.
+    wire = check(b"GET / HTTP/1.1\r\nHost:a\r\nx-a:1\r\n 2\r\n\r\n", 400)
+    assert b"connection:close" in wire.lower()
     for encoding in [b"", b"IDENTITY"]:
         check(b"POST / HTTP/1.1\r\nHost:a\r\nContent-Encoding:" + encoding + b"\r\n\r\n", 200)
     assert check(b"GET / HTTP/1.1\r\nHost:a\r\nContent-Length:1\r\n\r\nx", 200).endswith(b"REF")
@@ -114,11 +121,13 @@ def reuse_after_head():
         listener.listen()
         listener.settimeout(5)
         port = str(listener.getsockname()[1])
-        for header in [
-            b"HTTP/1.1 200 OK\r\nTransfer-Encoding:chunked\r\nContent-Length:9",
-            b"HTTP/1.0 200 OK\r\nTransfer-Encoding:chunked\r\nConnection:keep-alive",
+        head = ["HEAD", "/", "--sequential", "--count=2"]
+        for args, header in [
+            (head, b"HTTP/1.1 200 OK\r\nTransfer-Encoding:chunked\r\nContent-Length:9"),
+            (head, b"HTTP/1.0 200 OK\r\nTransfer-Encoding:chunked\r\nConnection:keep-alive"),
+            (["CONNECT", "a:80"], b"HTTP/1.0 200 OK\r\nTransfer-Encoding:chunked"),
         ]:
-            with subprocess.Popen([EXE, "client", HOST, port, "HEAD", "/", "--sequential", "--count=2"],
+            with subprocess.Popen([EXE, "client", HOST, port, *args],
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
                 sock, _ = listener.accept()
                 with sock:
@@ -128,12 +137,13 @@ def reuse_after_head():
                         part = sock.recv(4096)
                         assert part
                         received += part
-                    assert received.count(b"HEAD / ") == 1
+                    assert received.count(args[0].encode() + b" ") == 1
                     sock.sendall(header + b"\r\n\r\n")
                     assert sock.recv(4096) == b""
                 out, log = p.communicate(timeout=5)
                 assert p.returncode != 0 and not out and b"owner=0 status=200" in log, log
-    print("PASS guarded HEAD response, no reuse")
+                assert b"switched" not in log, log
+    print("PASS faulty response framing, no reuse, no tunnel")
 
 
 def staged_response():

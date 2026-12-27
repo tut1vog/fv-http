@@ -11,7 +11,7 @@ _build/ref-http client 127.0.0.1 8081 GET / --count=3
 curl --noproxy '' --proxy http://127.0.0.1:8081 --data-binary 'hello' http://127.0.0.1:8080/chunk
 ```
 
-固定单个回环上游。目标和 Host 不能选择套接字。代理按序处理下游请求，每次新建上游连接。普通 HTTP/1.1 请求可复用下游，1.0 关闭。依照 HFProxy 解析绝对形式目标、处理 Host、移除逐跳字段、添加 Via、控制 Max-Forwards、解码分块并重新定长，丢弃 trailer。检测到自身 Via、CONNECT 或代理凭据时拒绝。这个缓冲代理不代替上游发 100，对 100-continue 返回最终 417。完整收到的请求才向上游发出。上游响应可以包含中间响应。无效响应或上游连接失败可返回 502。
+固定单个回环上游。目标和 Host 不能选择套接字。代理按序处理下游请求，每次新建上游连接。普通 HTTP/1.1 请求可复用下游，1.0 关闭。依照 HFProxy 解析绝对形式目标、处理 Host、移除逐跳字段、添加 Via、控制 Max-Forwards、解码分块并重新定长，丢弃 trailer。检测到自身 Via、CONNECT 或代理凭据时拒绝。CONNECT 只看头部就回 403，不等待它声明的内容。这个缓冲代理不代替上游发 100，对 100-continue 返回最终 417。完整收到的请求才向上游发出。上游响应可以包含中间响应。无效响应或上游连接失败可返回 502。
 
 [RefProxy](../theories/RefProxy.v) 的 `proxy_forward` 给出真实下游输入的 Req、HFProxy.FwdReq、严格上游 ReqOctets，以及方法和正文等式。`proxy_back` 证明 Resp、FwdResp、状态和正文保留及严格输出。`proxy_series` 从代理读取和交付动作推出整组 FwdAll 与精确序列化。`proxy_persistent` 约束复用，`proxy_early_ok` 检查提前答复，`proxy_post`、`proxy_echo` 覆盖任意非空上传及任意回显字节。尚无两条连接全部调度细节的 HFProxyRun.CompliantPRun 定理。
 
@@ -28,6 +28,7 @@ printf hello | _build/ref-http h2-client 127.0.0.1 8082 POST / 4
 客户端每批 1 至 32 条流。单次发出的 DATA 最多 16384 字节，各方向本批正文合计最多 65535 字节，单个头块须能放进一个支持的帧，发送字段名和值分别短于 127 字节。接收范围包括流号不超过 255、对端初始流窗口至少 16384、表容量至少 4096 的会话。不提供 TLS、推送、RESET 恢复或通用窗口调度，超域输入可关闭连接。
 
 - [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 的 `open_checked`、`serve_checked`、`read_checked`、`receive_exact` 连接 HF 字节、帧、状态、流控、设置、HPACK 和消息检查。另有前缀、明文目标及发送检查。
+- [RefH2Flow](../theories/RefH2Flow.v) 的 `server_complies` 和 `client_complies` 证明双方发出的每个 DATA 都满足 `HFH2DebtHistory.sender_complies`。服务端日志中对端的帧与己方答复可任意交错，只要求答复在该流开启之后。
 - [RefH2Send](../theories/RefH2Send.v) 的 `batch_progress` 和 `service_progress` 分别证明支持批次的构造和合规 POST 队列的服务端进展。[RefH2Progress](../theories/RefH2Progress.v) 的 `h2_interleaved` 证明两个任意单字节 POST 的双向交错交换，流 3 先于流 1 完成，响应归属及正文均准确。[RefH2Date](../theories/RefH2Date.v) 检查无钟配置。
 
 ## REF-VIII · HTTP/3

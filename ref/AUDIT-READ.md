@@ -70,7 +70,7 @@
 
 ## READ-04、READ-05 二次复验与 HF 扩展 · 2026-12-27
 
-回环对象 `_build/ref-http` 的 SHA-1 为 `d47397db12552f4228df43756448c290a9909780`，试验前后一致。[HFEndpointRead](../theories/HFEndpointRead.v) 为本次独立增加的保守扩展，无 REF 依赖，未改写原有 HF 定义。在独立目录 `_build/read-audit` 复制该源文件，使用 Rocq 9.1.1、已有的 HF 编译产物运行以下命令，均退出 0。
+回环对象 `_build/ref-http` 的 SHA-1 为 `d47397db12552f4228df43756448c290a9909780`，试验前后一致。HFEndpointRead（后在 REF-F01 中由 HF 最终入口取代并删除，见 [README](README.md#与-hf-最终入口的对应)）为本次独立增加的保守扩展，无 REF 依赖，未改写原有 HF 定义。在独立目录 `_build/read-audit` 复制该源文件，使用 Rocq 9.1.1、已有的 HF 编译产物运行以下命令，均退出 0。
 
 ```sh
 rocq compile -Q ../ref91/_build/default/theories FvHttp -Q . FvHttp HFEndpointRead.v

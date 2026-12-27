@@ -1,7 +1,12 @@
-From FvHttp Require Import RefExecution RefEndpoint RefRound RefProgress RefChunk RefSend RefSpecial RefLife RefObligations RefSwitch RefApp.
+From FvHttp Require Import RefExecution RefEndpoint RefRound RefProgress RefChunk RefSend RefSpecial RefLife RefObligations RefSwitch RefApp RefIngress.
 Print Assumptions reference_sound.
 Print Assumptions online_sound.
 Print Assumptions poll_checked.
+Print Assumptions poll_no_reuse.
+Print Assumptions RefEndpoint.serve_checked.
+Print Assumptions reader_spec.
+Print Assumptions verdict_decided.
+Print Assumptions read_checked_lines.
 Print Assumptions rendered_checked.
 Print Assumptions post_joint.
 Print Assumptions post_round.
@@ -19,14 +24,18 @@ Print Assumptions retrieval_reply.
 Print Assumptions post_reply.
 Print Assumptions refused_reply.
 Print Assumptions server_execution.
-From FvHttp Require Import RefProxy RefH2Proof RefH2Progress RefH2Date RefH2Send RefH3 RefMuxPolicy RefBridgeWire RefBridgeProgress.
+From FvHttp Require Import RefProxy RefH2Proof RefH2Progress RefH2Date RefH2Send RefH2Flow RefH3 RefMuxPolicy RefBridgeWire RefBridgeProgress.
 Print Assumptions proxy_forward.
 Print Assumptions proxy_series.
 Print Assumptions proxy_early_ok.
+Print Assumptions proxy_read_checked.
+Print Assumptions proxy_reply_checked.
 Print Assumptions proxy_post.
 Print Assumptions proxy_echo.
 Print Assumptions open_checked.
 Print Assumptions serve_checked.
+Print Assumptions server_complies.
+Print Assumptions client_complies.
 Print Assumptions read_checked.
 Print Assumptions batch_progress.
 Print Assumptions service_progress.
