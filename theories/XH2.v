@@ -294,3 +294,39 @@ Proof.
   - intros (_ & C & _). destruct (C 3 (or_introl eq_refl)) as [[]|[]].
   - split; [intros k v I; exists v; split; [exact I|reflexivity]|intros k r []].
 Qed.
+
+(** ** T07: an interim response (103) before the final one, on one stream *)
+Definition hint (i : nat) := Frame Remote i (Fields (HFH2Frames.Headers false) hints).
+Definition interim := [q 1; hint 1; h 1; d 1 (B "hi")].
+Definition t_int := write (write (write b1 1 HalfLocal) 1 HalfLocal) 1 Closed.
+
+Lemma hint_on (b : book) i : in_range i -> view b i = HalfLocal -> move normal (Snap b None []) (hint i) (Snap (write b i HalfLocal) None []).
+Proof.
+  intros R V. apply (on_active b Remote i _ (Headers false) HalfLocal R); [reflexivity|rewrite V; reflexivity|rewrite V; reflexivity].
+Qed.
+
+Lemma run_int : run normal start interim (Snap t_int None []).
+Proof.
+  eapply Next; [exact open1|]. eapply Next; [apply hint_on; [exact r1|vw]|].
+  eapply Next; [apply head_on; [exact r1|vw]|]. eapply Next; [apply data_on; [exact r1|vw]|]. constructor.
+Qed.
+
+Theorem int_1 : session_exchange normal base [] 1 (B "GET") 200 get ok interim (Snap t_int None []).
+Proof.
+  exists start. split; [constructor|]. split; [reflexivity|]. split; [eexists _, _; reflexivity|].
+  split; [exact run_int|]. split; [reflexivity|]. split; [cbn [limit_of received]; lia|].
+  split; [split; [cbn; intros H; intuition discriminate|discriminate]|].
+  split; [exact complete_get|].
+  split; [exact valid_ok|]. split; [lia|]. split; [reflexivity|].
+  exists [Head false hints],false,[Chunk true (B "hi")].
+  split; [reflexivity|]. split.
+  - constructor; [|constructor]. exists 103,hints. split; [reflexivity|]. split; [exact valid_hints|lia].
+  - split; [constructor|]. split; [unfold trailer_free; lia|].
+    change (check_length ok [Chunk true (B "hi")]).
+    intros n [_ [_ F]]. inversion F; subst. reflexivity.
+Qed.
+
+(** The interim and the final response travel on the request's stream;
+    attribution does not distinguish them, and the observation is safe. *)
+Theorem interim_safe : XStream.XSafe eq full (xobs_of [1] interim) /\ srsp interim 1 = [Head false hints; Head false ok; Chunk true (B "hi")].
+Proof. split; [apply hf_safe; repeat constructor; intros []|reflexivity]. Qed.

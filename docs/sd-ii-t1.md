@@ -2,15 +2,56 @@
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-本轮按 SD-II 研究方向调整（批准 SD-II-T，Cross-Version HCC）进行，叠加在 S-FINAL（`claude/sd-ii-sfinal`）之上。HCC v1 继续冻结，本轮不修改它。HS、IV 的目标不变。评审消息提到的 T01–T20 逐项清单、六个评审问题与 G1–G10 原文尚未取得；在取得之前，本轮只按评审第二节的 HF 入口与第三节的对照实例推进，不自拟这些编号的内容。下面暂用前几轮的五个问题。
+本轮按 SD-II 研究方向调整（批准 SD-II-T，Cross-Version HCC）进行，叠加在 S-FINAL（`claude/sd-ii-sfinal`）之上。HCC v1 继续冻结，本轮不修改它。HS、IV 的目标不变。任务编号 T01–T20、六个问题与 G1–G10 按用户的《SD-II 研究方向调整及 SD-II-T 阶段任务》。
 
-## 五个问题
+## 六个问题
 
-1. **本轮使统一的安全定义向前推进了什么？** 进行中。第一个结果是：只比较每条消息在自己的关联键（H2、H3 的流身份，H1 的位置）下的来源与归属，不比较键之间的次序，就能同时接受跨流逆序完成、拒绝同一批响应的错误归属（`XStream.h2_reverse_safe`、`XStream.h2_swapped_viol`）。
-2. **本轮解决了哪项现实 HTTP 语义或安全定义问题？** 进行中。HTTP/1.1 的“全局顺序”在这个表示里不是额外的假设，而是 H1 的关联键本身（`XStream.h1_reverse_viol`）。
-3. **本轮新增或保留了哪些严格历史解释？** 本轮不做历史回归；基线保持 HCC v1 的 14/47、9/24、12/20、非请求边界 6。
-4. **距离当前阶段交付还剩哪些真正的阻塞项？** T01–T20 清单原文；HF 入口与本轮观察的连接。
-5. **下一轮是否可以进入下一个阶段？** 待本轮完成后由用户决定。
+1. **本轮是否实际改进了安全定义候选？** 是。构造了第一个可运行的跨版本候选 HCC-X0（`theories/XCand.v`，判定在 `theories/XStream.v`）。它在 HF 的 HTTP/1.1、HTTP/2、HTTP/3 实例上都有机器检查的裁决（`theories/XRun.v`）。改进有两点。第一，响应归属按每条消息的关联键比较（H1 是位置，H2、H3 是流身份），不比较键之间的次序。第二，目标身份只在两方都已确定时比较，一方没有身份时判 Gap，不再像 HCC v1 那样判 Viol（S3-5）。
+2. **新增了哪些能够被候选实际解释的 HTTP 通信行为？** 都来自 HF 的执行。
+   - HTTP/2 同一连接两条流按请求顺序完成、逆序完成：都判 Safe。
+   - HTTP/2 中间响应（103）后跟最终响应、合法的提前响应：都判 Safe。
+   - HTTP/2 流取消：判 Safe；取消没有记录时判 Gap。
+   - HTTP/3 两条请求流独立完成：判 Safe。
+   - HTTP/1.1 第二个请求因 close 未获回答：判 Gap。
+   - 同一批响应被错误归属：H2、H3 都判 Viol。
+3. **哪些历史现象的解释能力得到提高、保持或退化？** 本轮没有做历史回归（属于 T-III），HCC v1 的基线 14/47、9/24、12/20、非请求边界 6 不变。与历史相关的一点是：已知与未知目标并存在 HCC-X0 下判 Gap（`XCand.known_unknown_gap`），两个不同的确定身份仍判 Viol（`XCand.known_known_viol`）。所以 PH-13、PH-14 依赖的目标冲突得到保留，PH-54 按原始目标记录的情形不再误判。
+4. **哪些 H1 特有假设被识别、消除或证明必须保留？** 第四节逐项列出 HCC v1 的十项 H1 特有定义。已消除的是全局顺序作为归属依据：H2 逆序完成判 Safe，而按完成次序归属同一执行判 Viol（`XH2.order_proxy_viol`、`XRun.h2_order_proxy`）。证明必须保留的是：H1 的顺序就是它的关联键（`XStream.h1_reverse_viol`），不是共同安全要求的一部分。字节区间边界、部分读取、408 例外和关闭标志目前仍只有 H1 的表示。
+5. **新发现了哪些误判、漏判或表达缺口？** 有五项。
+   - 把 H2 的流按一条全局顺序编入 HCC v1 的单一历史，合法的逆序完成会被误判为违反。
+   - HF 的 H2 `complete` 与 H3 `exchange` 在定义里固定了“响应在请求的流上”。由 HF 执行导出的观察因此按构造一致（`XH2.hf_cons`），HF 不能单独给出归属违反。
+   - 本轮的抽取把服务器一侧镜像为客户端一侧（T1-5），因为 HF 的 H2 会话审计只有客户端。
+   - `XRun.h2view` 取每条流的第一个头部块，对带 103 的流会取到中间响应（T1-7）。
+   - 部分读取的请求没有专门的观察；提前响应能判 Safe，是因为记录的是“已发送的部分”。
+6. **距离下一个可实际使用的候选还缺少什么？** 有四项。
+   - 服务器一侧的 HF 执行（H2 服务器会话、H3 的 `HFH3Audit.endpoint` 日志），以取代镜像假设。
+   - 消息边界与内容在 H2、H3 上的表示，对应 HCC v1 的字节区间与内容起点。
+   - 跨跳的转发事务（T-III 的 H2→H1 等组合）。
+   - 视图对中间响应、尾部字段的处理。
+
+## T01–T20 对照
+
+| 编号 | 任务 | 结果 |
+| --- | --- | --- |
+| T01 | HF 的 HTTP/2 语义入口 | `HFH2AuditSession.run`、`complete`、`session_exchange`、`associated`；HF 的 H2 会话审计只有客户端一侧 |
+| T02 | 单请求单响应执行 | HF 自带 `HFH2AuditEx.finish_existing`；本轮 `XH2.in_1` |
+| T03 | 同一连接多请求并发 | `XH2.run_in`、`XH2.in_1`、`XH2.in_3`：流 1、3 共用一次执行 |
+| T04 | 不同流以不同顺序完成 | `XH2.run_rev`、`XH2.rev_1`、`XH2.rev_3`；两次执行的每条流消息相同（`XH2.same_streams`） |
+| T05 | 提取通信事实，检查 HCC v1 | `XH2.xobs_of`；HCC v1 的表达缺口见第四节 |
+| T06 | 请求与响应在同一流上的归属 | `XH2.hf_cons`（HF 按流身份投影）；归属错误 `XH2.order_proxy_viol` |
+| T07 | 中间响应与最终响应 | `XH2.int_1`（103 后接 200，HF 的 `response` 成立）、`XH2.interim_safe` |
+| T08 | 请求尚未发送完时的提前响应 | `XH2.run_early`、`XH2.early_safe`、`XRun.h2_early` |
+| T09 | 取消、重置与未完成通信 | `XH2.cancel_safe`（HF 的 `cancelled_request`）、`XH2.cancel_unrecorded_gap` |
+| T10 | HCC 的顺序、完整性、终止假设是否适用 | 顺序不适用（第四节第 1、4 项），完整性按键适用（`XStream.XComplete`），终止需要取消记录（`cx`） |
+| T11 | HF 的 HTTP/3 入口 | `HFH3Lifecycle.exchange`（`rid = qid`）、`HFH3Audit.paired`、`completed_set`；本轮未构造连接日志（T1-6） |
+| T12 | 单请求完整通信 | `XH3.stream0` |
+| T13 | 多请求流并发 | `XH3.stream0`、`XH3.stream4` |
+| T14 | 不同请求流独立完成、终止 | `XH3.h3_safe`、`XRun.h3_two` |
+| T15 | 提取通信事实，检查 HCC v1 | `XH3.xh3`；缺口同 T05 |
+| T16 | HCC v1 中依赖 H1 的定义 | 第四节 |
+| T17 | 可直接复用的定义 | 第四节 |
+| T18 | 需要协议特有观察的定义 | 第四节 |
+| T19 | 最小可运行的 HCC-X 候选 | `XCand.mok`、`XCand.mfull`、`XCand.XSafe` 等（HCC-X0） |
+| T20 | H1、H2、H3 各至少一个完整实例上的裁决 | `XRun.h1_unanswered`（Gap）、`XRun.h2_inorder`、`XRun.h2_reverse`、`XRun.h2_early`（Safe）、`XRun.h2_order_proxy`（Viol）、`XRun.h3_two`（Safe）、`XRun.h3_swapped`（Viol） |
 
 ## 一、首个对照：多路复用连接上的响应归属（`theories/XStream.v`）
 
@@ -38,14 +79,14 @@
 | H2、H3 不同流上的响应被错误归属 | Viol | Viol | `XStream.h2_swapped_viol`、`XStream.h3_swapped_viol` |
 | 合法的流取消 | Safe 或观察缺口 | Safe（取消记录在观察中）；未记录取消则为 Gap | `XStream.h2_cancel_safe`、`XStream.h2_missing_gap` |
 | 缺失关键归属证据 | Gap | Gap | `XStream.h2_unrecorded_gap` |
-| 合法的提前响应 | Safe 或观察缺口 | Gap，观察缺口是“部分读取的请求”：服务器没有读完请求就回答并取消，本观察只能记成未记录的请求视图 | `XStream.h2_early_gap` |
-| 已知目标身份与未知目标身份并存 | 按独立事实判断 | 未做；HCC v1 上的结论见 S-FINAL（S3-5） | — |
+| 合法的提前响应 | Safe 或观察缺口 | 抽象实例中请求视图未记录，判 Gap（`XStream.h2_early_gap`）；HF 执行中记录已发送的部分，判 Safe（`XH2.early_safe`） | `XStream.h2_early_gap`、`XH2.early_safe` |
+| 已知目标身份与未知目标身份并存 | 按独立事实判断 | HCC-X0 判 Gap（HCC v1 判 Viol，S3-5）；两个不同的确定身份判 Viol | `XCand.known_unknown_gap`、`XCand.known_known_viol`、`XCand.same_safe` |
 
 最关键的一对是 `XStream.h2_reverse_safe` 与 `XStream.h2_swapped_viol`：两者写出同样的响应、次序也相同（`XStream.same_writes`），只在客户端的归属上不同。所以接受逆序完成没有丢掉归属完整性，拒绝错误归属也没有依赖全局顺序。
 
 HTTP/1.1 的情形说明顺序在哪里：H1 的键就是位置，服务器把两个响应按相反次序写出，客户端按次序读，就是把每个响应归给了另一个请求（`XStream.h1_reverse_viol`）。H1 的“全局顺序假设”在这里正是它的关联方式，而不是共同安全要求的一部分。
 
-## 二、HF 入口核查（进行中）
+## 二、HF 入口核查
 
 | 研究对象 | HF 入口 | 已核查的内容 |
 | --- | --- | --- |
@@ -59,11 +100,45 @@ HTTP/1.1 的情形说明顺序在哪里：H1 的键就是位置，服务器把�
 - HF 的 H2 `complete` 与 H3 `paired` 都在定义里把响应放在请求的同一个流上。HF 保证的是“合规端点的投影按流身份对应”，不是“某个组件实际把哪个响应交给了哪个请求”。所以 HCC-X 必须把归属作为本方的记录（`rr`）独立检查，不能把 HF 的对应当作归属安全的依据。
 - 由 HF 的执行导出 `xobs` 时，合规端点会得到一致的观察。违反只能来自不按流身份归属的组件，例如做协议转换的代理在两侧连接之间映射流。这正是 T-I 需要具体实例的地方。
 
+
+## 三、HF 执行与 HCC-X0（`theories/XH1.v`、`theories/XH2.v`、`theories/XH3.v`、`theories/XCand.v`、`theories/XRun.v`）
+
+**HTTP/2。** 本轮构造的执行都是 `HFH2AuditSession.run` 的真实执行。`XH2.inorder` 与 `XH2.reverse` 是流 1、3 上的两个 GET，响应分别带 `hi` 与 `yo`，按两种次序完成。每条流的交换都是同一执行上的 `session_exchange`（`XH2.in_1`、`XH2.in_3`、`XH2.rev_1`、`XH2.rev_3`）。另有三个执行：`XH2.early` 是请求头不带 END_STREAM、服务器完整回答、客户端随后重置；`XH2.interim` 是 103 后接 200；HF 自带的 `cancelled_request` 是取消。
+
+**HTTP/3。** 流 0、4 各是一个被接受的 `HFH3Lifecycle.exchange`（`XH3.stream0`、`XH3.stream4`），两者之间没有任何关系。
+
+**HTTP/1.1。** HF 的客户端连接 `HFClientConn.KStep` 把读到的每个响应连同它所属请求的序号一起记录（`c_got`，键是 `c_owner`），所以 H1 的关联键是 HF 给出的。`XH1.h1_unanswered_gap` 用 HF 的 `second_unanswered` 执行。
+
+**HCC-X0。** 视图由 HF 消息计算：方法、目标（HCC v1 的固定身份，H2、H3 用 `:authority` 作 Host）、内容（`XRun.h2view`、`XRun.h3view`、`XRun.h1view`）。方法与内容在两方都记录时比较；目标只在两方身份都已确定时比较（`SFinal.tok_u`）。请求的目标没有身份时，观察不完整。
+
+## 四、HCC v1 中依赖 HTTP/1.1 的定义（T16–T18）
+
+| # | HCC v1 的定义 | H1 特有之处 | 判断 |
+| --- | --- | --- | --- |
+| 1 | 请求身份：写出与读到的第 j 个请求按位置对齐（`SHist1.role_not_hcci` 比较 `nth j`） | 位置即身份 | 概念可复用，键须协议特有（T18）；H2、H3 用流身份 |
+| 2 | 消息边界：一条字节流上的区间，`Seq`、`Excl` | 单一字节流 | 协议特有（T18）；H2、H3 是流内帧 |
+| 3 | 响应归属：实例 `ig` 与记录 `ic` 带请求序号 | 序号由顺序得出 | 归属一致性可复用（`XStream.XCons`），序号的来源协议特有 |
+| 4 | 部分读取：进行中的读取从历史中下一个请求的起点开始（`RHccI.CompatRI`） | 全局顺序 | 协议特有；H2、H3 的部分读取在流内 |
+| 5 | 408 例外（`strip`，连接级响应） | H1 的连接级响应 | 协议特有；H2、H3 的连接级事件（GOAWAY、连接错误）没有表示 |
+| 6 | 结束标志 `rend`、`rclose` 与 `EndWF` | H1 的关闭语义 | 协议特有；H2、H3 是 END_STREAM 与重置（`cx`） |
+| 7 | 转发关系 `fq`、`fr`（按序号） | 序号 | 概念可复用，键协议特有；T-III |
+| 8 | 视图中的内容起点 `qs`（字节偏移） | 字节偏移 | 协议特有；H2、H3 内容是 DATA 帧 |
+| 9 | 目标视图 `tview_of` 与 Host | Host 字段 | 可复用：H2、H3 以 `:authority` 代入（`XRun.sec`） |
+| 10 | `ExpectTie` 与 100-continue | 连接顺序 | 待定；H2、H3 的 Expect 在流内 |
+
+可直接复用（T17）的有：每条消息上的视图比较（方法、目标、字段）、Safe/Viol/Gap/Ill 的四种裁决结构、“视图都已记录才完整”的完整性。必须用协议特有观察（T18）的有：关联键、消息边界、部分读取、终止与连接级事件。
+
+把 H2 的流按完成次序编入一条全局顺序，正是第 3 项按位置归属的做法。同一个 HF 执行在这种编码下判 Viol（`XH2.order_proxy_viol`），在按流身份的观察下判 Safe（`XH2.reverse_safe`）。这就是 HCC v1 直接用于多路复用时的误判。
+
 ## 限制
 
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
-| T1-1 | T01–T20 清单、六个评审问题与 G1–G10 原文尚未取得 | OPEN |
-| T1-2 | `XStream` 的视图是抽象的；尚未从 HF 的 H2、H3 执行导出观察 | OPEN |
-| T1-3 | “已知、未知目标并存”的对照未做；提前响应只到 Gap，部分读取的请求不在观察中 | OPEN |
-| T1-4 | 只有一跳；转发事务一致（相邻通信之间的转发与回传）未表示 | OPEN |
+| T1-1 | T01–T20、六个问题、G1–G10 原文 | DONE（已取得） |
+| T1-2 | 视图由 HF 消息计算（`XRun`）；H1 的 HF 实例只有 Gap 一种裁决，H1 的 Safe 与 Viol 仍是抽象实例（`XStream.h1_pipeline_safe`、`XStream.h1_reverse_viol`） | OPEN |
+| T1-3 | 部分读取的请求没有专门的观察 | OPEN |
+| T1-4 | 只有一跳；转发事务一致未表示（T-III） | OPEN |
+| T1-5 | 服务器一侧由客户端一侧镜像（同一连接、按序交付）：HF 的 H2 会话审计只有客户端，H1 用的也是客户端连接 | OPEN |
+| T1-6 | H3 的连接日志（`HFH3Audit.endpoint`、`paired`、`completed_set`）未构造，只用了逐流的 `exchange` | OPEN |
+| T1-7 | `XRun.h2view` 取第一个头部块，带 103 的流会取到中间响应 | OPEN |
+| T1-8 | HF 的 H2 `complete` 与 H3 `exchange` 固定“响应在请求的流上”，由 HF 执行导出的观察按构造一致；归属违反只能来自不按流身份归属的组件 | 记录 |

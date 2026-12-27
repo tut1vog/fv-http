@@ -639,6 +639,11 @@
 | `theories/SHist3Ex.v` | SD-II-S 第三轮：PH-22、PH-05/PH-19 未读完、PH-33（Varnish）、PH-39、PH-40 跨组的非空实例，针对性对照（`cpart`、`c33`、`c39x`），PH-54 历史请求（`ph54_hist_inhabited`、`raw_undetermined`、`ph54_raw`），PH-14 路径混淆（`ph14_inhabited`） |
 | `theories/SFinal.v` | SD-II-S-FINAL：未知目标的实际裁决（同一身份两种类别 `class_split`；两视图不同必然两方读法不同 `needs_parse_split`；只比较已确定身份的分析用比较 `tok_u` 保留全部目标事实 `target_split_not_tok_u`） |
 | `theories/XStream.v` | SD-II-T-I：多路复用连接上的响应归属（按关联键比较来源与归属，不比较次序：`cons_perm`、`misattributed_viol`；H1、H2、H3 对照实例 `h2_reverse_safe`、`h2_swapped_viol`、`h1_reverse_viol` 等） |
+| `theories/XH1.v` | SD-II-T-I：HF 的 HTTP/1.1 客户端连接（`c_got` 按序号归属）导出归属观察，`second_unanswered` 判 Gap |
+| `theories/XH2.v` | SD-II-T-I：HF 的 HTTP/2 真实执行（双流两种完成次序、103 中间响应、提前响应、取消）及其归属裁决 |
+| `theories/XH3.v` | SD-II-T-I：HF 的 HTTP/3 请求流 0、4 的 `exchange` 及其归属裁决 |
+| `theories/XCand.v` | SD-II-T-I：初步候选 HCC-X0（每条消息的方法、目标、内容视图；目标只在两方身份都已确定时比较） |
+| `theories/XRun.v` | SD-II-T-I：由 HF 消息计算视图，HCC-X0 在 H1、H2、H3 的 HF 实例上的裁决 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
