@@ -595,3 +595,74 @@ Proof.
     intros E. pose proof (due_same _ _ _ _ _ E Kx) as Sm. split; [destruct Kx as [->|(i & n & ->)]; discriminate|]. split; [|destruct Kx as [->|(i & n & ->)]; exact Logic.I].
     intros i. left. unfold reply_of. cbn [replying]. now rewrite Sm.
 Qed.
+
+(** ** The last word of the client *)
+Lemma bye_same who app l n w w' : observe who app Local (top_of (put who (Bye l n))) (load_of (put who (Bye l n))) w = Some w' -> w_part_out w = None -> w' = w.
+Proof.
+  intros O P. apply observed in O as [_ (f & c & it & os & T & St & Se & S & Sn & G & _) Pt Fl _].
+  cbn [put top_of head_of E.to_block E.kind Z.eqb Pos.eqb E.sid Z.to_nat] in T. injection T as <-. rewrite P in St. cbn [HFH2Frames.step] in St. injection St as <- Po <-.
+  cbn [seen_as put top_of head_of E.kind Z.eqb Pos.eqb remote] in S. destruct (candid _ _ _); [|discriminate]. injection S as <-. cbn [goes] in G. injection G as G. rewrite app_nil_r in Sn.
+  unfold settle in Se. cbn [put top_of head_of E.kind Z.eqb Pos.eqb] in Se. destruct (C.started _); [|discriminate]. injection Se as Q1 Q2 Q3 Q4.
+  change (D.run (w_flow w) [D.Frame D.Out (top_of (put who (Bye l n))) (load_of (put who (Bye l n)))] = D.Fine (w_flow w')) in Fl. rewrite still_flow in Fl by reflexivity. injection Fl as Fl.
+  destruct w, w'. cbn in *. congruence.
+Qed.
+Theorem client_leaves jobs wc ws P Q : Duo jobs wc ws P Q -> farewell Client 0 wc = put Client (Bye 0 0) /\
+  say_frames (length (octets_of (farewell Client 0 wc))) Client (judge Client) (octets_of (farewell Client 0 wc)) wc = Some wc /\ Duo jobs wc ws (P ++ [Bye 0 0]) Q.
+Proof.
+  intros D. pose proof (du_up _ _ _ _ _ D) as U. pose proof (du_down _ _ _ _ _ D) as V. pose proof (du_client _ _ _ _ _ D) as W.
+  assert (L : last_seen Client (streams_of wc) = 0%Z).
+  { unfold last_seen. replace (filter _ _) with (@nil nat); [reflexivity|]. symmetry. pose proof (cs_seen _ _ (we_shape _ _ _ W)) as Cs. induction (seen (streams_of wc)) as [|i l IH]; [reflexivity|]. cbn [filter].
+    destruct (Cs i (or_introl eq_refl)) as (j & I). rewrite (proj2 (proj2 (ask_job _ _ _ _ _ _ _ D I))). cbn [same_end negb]. apply IH. intros k K. apply Cs. now right. }
+  assert (E : farewell Client 0 wc = put Client (Bye 0 0)) by (unfold farewell; now rewrite L). split; [exact E|].
+  destruct (farewell_said Client jobs wc 0 W ltac:(lia)) as (w' & S & _). assert (Fb : fine (Bye 0 0)) by (cbn; lia).
+  assert (S' := S). rewrite E in S'. destruct (put_reads Client _ [] Fb) as (_ & _ & _ & R). rewrite R in S'. pose proof (bye_same _ _ _ _ _ _ S' (proj2 (wy_free _ _ _ _ _ U))) as ->.
+  split; [exact S|]. rewrite E in S. pose proof (say_effect _ _ _ _ _ _ _ _ U V Fb ltac:(discriminate) S) as Ef.
+  destruct D. constructor; auto.
+  - exact (a_says Client _ _ _ _ _ _ U Ef Fb ltac:(discriminate) Logic.I).
+  - exact (b_says Server _ _ _ _ _ _ V (wy_due _ _ _ _ _ U) Ef ltac:(discriminate)).
+  - intros l n I. apply other_in in I as [I|[= -> _]]; [eauto|reflexivity].
+Qed.
+
+(** ** The start *)
+Lemma fresh_plain w : w_seen w = [] -> w_snap w = HFH2AuditSession.start -> w_flow w = D.fresh -> Plain w.
+Proof. intros A B C. constructor; unfold streams_of; rewrite ?A, ?B, ?C; cbn; try reflexivity; tauto. Qed.
+Lemma fresh_way who a b : w_seen a = [] -> w_seen b = [] -> w_out a = w_in b -> w_part_in a = None -> w_part_out a = None -> C.started (w_ctl a) = true ->
+  C.received (w_ctl b) = false -> C.effective (w_ctl b) = HFH2ControlSettings.initial -> (exists v, C.awaiting (w_ctl b) = [v] /\ HFH2Compression.limit v = 4096%N) ->
+  w_due a = [] -> w_due b = [] -> w_flow a = D.fresh -> Way who a b [Hello] [Hello].
+Proof.
+  intros A B Cx P1 P2 S R Ef (v & Aw & Lv) Da Db Fl. constructor; rewrite ?A, ?B, ?Da, ?Db, ?Aw, ?Fl, ?R; auto.
+  - repeat constructor.
+  - exists []. rewrite Cx. auto.
+  - split; [exact Ef|]. exists []. auto.
+  - repeat split; try (cbn; lia).
+  - intros j [->|[]]. reflexivity.
+Qed.
+Lemma started_as who : option_map k_watch (say who (judge who) (octets_of (settings_frame who)) (blank_link who (match who with Server => true | Client => false end))) =
+  Some (Watch HFH2AuditSession.start [] D.fresh (C.publish C.fresh (peer (terms who))) HFHpack.initial HFHpack.initial None None []).
+Proof. destruct who; vm_compute; reflexivity. Qed.
+Theorem start_duo jobs : jobs_fine jobs -> exists kc ks, say Client (judge Client) (octets_of (settings_frame Client)) (blank_link Client false) = Some kc /\
+  say Server (judge Server) (octets_of (settings_frame Server)) (blank_link Server true) = Some ks /\ Duo jobs (k_watch kc) (k_watch ks) [Hello] [Hello] /\
+  k_rest kc = [] /\ k_rest ks = [] /\ k_magic kc = false /\ k_magic ks = true /\ k_heard kc = [] /\ k_heard ks = [].
+Proof.
+  intros J. destruct (opening Client) as (kc & Sc & A1 & A2 & A3 & A4 & A5 & A6 & A7 & _). destruct (opening Server) as (ks & Ss & B1 & B2 & B3 & B4 & B5 & B6 & B7 & _). exists kc,ks. split; [exact Sc|]. split; [exact Ss|].
+  destruct (say_fields _ _ _ _ _ Sc) as (H1 & _ & _ & H2 & H3). destruct (say_fields _ _ _ _ _ Ss) as (G1 & _ & _ & G2 & G3). split; [|repeat split; assumption].
+  assert (Cc : C.received (w_ctl (k_watch kc)) = false /\ C.effective (w_ctl (k_watch kc)) = HFH2ControlSettings.initial /\ (exists v, C.awaiting (w_ctl (k_watch kc)) = [v] /\ HFH2Compression.limit v = 4096%N) /\ w_in (k_watch kc) = HFHpack.initial /\ w_out (k_watch kc) = HFHpack.initial).
+  { pose proof (started_as Client) as E. cbn iota in E. rewrite Sc in E. injection E as ->. repeat split. eexists. split; reflexivity. }
+  assert (Cs : C.received (w_ctl (k_watch ks)) = false /\ C.effective (w_ctl (k_watch ks)) = HFH2ControlSettings.initial /\ (exists v, C.awaiting (w_ctl (k_watch ks)) = [v] /\ HFH2Compression.limit v = 4096%N) /\ w_in (k_watch ks) = HFHpack.initial /\ w_out (k_watch ks) = HFHpack.initial).
+  { pose proof (started_as Server) as E. cbn iota in E. rewrite Ss in E. injection E as ->. repeat split. eexists. split; reflexivity. }
+  destruct Cc as (C1 & C2 & C3 & C4 & C5), Cs as (D1 & D2 & D3 & D4 & D5).
+  constructor; try exact J.
+  - now apply blank_well.
+  - now apply blank_well.
+  - now apply fresh_plain.
+  - now apply fresh_plain.
+  - apply fresh_way; auto. congruence.
+  - apply fresh_way; auto. congruence.
+  - rewrite A1. intros [|] ? ? ? X; discriminate X.
+  - intros i j _. left. unfold request_of. now rewrite A1.
+  - intros i N. destruct N. unfold reply_of. now rewrite B1.
+  - intros l n [X|[]]. discriminate X.
+  - intros l n [X|[]]. discriminate X.
+  - now rewrite A2.
+  - rewrite B2. cbn. lia.
+Qed.
