@@ -97,9 +97,10 @@ Qed.
 (** ** HS433: and on that route attribution holds anyway
 
     Not because of the freeze -- #751 discharged the interface assumption,
-    so this is unconditional.  The freeze explains **why** the branch
-    costs that route nothing: the client never files at the idled index
-    in the first place. *)
+    so this is unconditional.  The freeze says only what it says
+    (HS-F200): from this state on, no client step of that route follows.
+    It does **not** say the client never filed at that index earlier in
+    the run; that would need its own proof. *)
 Corollary locrund_idle_head_strict c d k s i m q :
   LocRunD c d (k, s) -> nth_error (s_log s) i = Some (Idled m) ->
   nth_error (c_sent k) i = Some q -> req_method q = s_HEAD ->
@@ -113,7 +114,11 @@ Qed.
 (** So a [LocRunD] reaching an idled HEAD index is one whose **own**
     client condition fails at that state: the run is there, and it cannot
     go on with a client step.  [HSTimeout.IdleHead] is exactly that
-    state. *)
+    state.
+
+    HS-F200 again, on scope: the prefix of the run before that state is
+    untouched by this, and [HSDrift.LocRunD] applies to it as before, with
+    whatever the prefix established. *)
 Theorem locrund_idle_head_is_frozen c d k s :
   LocRunD c d (k, s) -> IdleHead k s -> StrictAttrib k s /\ ~ IdleFramings k s.
 Proof.
@@ -121,15 +126,14 @@ Proof.
   exact (locrund_idle_head_strict c d k s i m q M Nl Q Hq).
 Qed.
 
-(** ** HS434 and HS435: the named gap
+(** ** HS434 and HS435: what the gap is not
 
     [HSFixed.DomShould] and [HSFixed.DomKeep] do not carry
-    [HSMinv.IdleFramings], so none of the above freezes their runs.  What
-    is open is one question, and this theorem is only its statement with
-    the two halves that **are** settled attached to it: if such a run
-    files anything at the idled index, the record is a 408 and there is
-    one of it -- so a counterexample would have to be a run that files a
-    408 there and still breaks attribution elsewhere. *)
+    [HSMinv.IdleFramings], so none of the above freezes their runs.  The
+    theorem below assembles the two halves that are settled **under
+    [HFMulti.GotInv]** -- it is a conditional analysis and not a step
+    towards the domains, since [HSIdle.gotinv_strict] already derives the
+    whole attribution goal from that invariant (HS-F201). *)
 Theorem idle_head_domain_gap d k s i m q r2 :
   SRun d sfresh s -> nth_error (s_log s) i = Some (Idled m) ->
   nth_error (c_sent k) i = Some q -> req_method q = s_HEAD ->
@@ -154,17 +158,21 @@ Proof.
   exact (idle_head_not_idle_framings c d k s i m q R Nl Q Hq).
 Qed.
 
-(** Second, what is left of the branch is one group.  If the client has
-    filed a single record at an idled HEAD index, then either the server
-    had already said that group -- and then [HSIdleAnswer.idle_record_408]
-    pins the record to the 408 it decided -- or the index is the front
-    one and the group is still the unfinished early group in
-    [HFServerConn.s_pre].
+(** Second, a case split, **not** a reduction of the frozen branch.  If
+    the client has filed a single record at an idled HEAD index, then
+    either the server had already said that group -- and then
+    [HSIdleAnswer.idle_record_408] pins the record to the 408 it decided
+    -- or the index is the front one and [HFServerConn.s_pre] is not
+    empty.
 
-    So [HSFixed.DomShould] and [HSFixed.DomKeep] stay OPEN on this branch
-    for exactly one reason: a run of theirs that files at the front index
-    while that index's group is still open.  Nothing here produces such a
-    run, and nothing here excludes one. *)
+    Three things this does not do (HS-F201).  It assumes [HFMulti.GotInv],
+    from which [HSIdle.gotinv_strict] already gives the whole goal, so it
+    cannot carry the frozen proposition down to [HFServerConn.s_pre].  The
+    right side says only that an early group exists, not that it is
+    unfinished: nothing here gives [HFServerConn.pre_final (s_pre s) =
+    false].  And [HSFixed.DomShould] and [HSFixed.DomKeep] stay OPEN with
+    their gap unchanged: obtaining [HFMulti.GotInv] on those domains is
+    itself the whole question. *)
 Theorem idle_head_gap_is_the_pre_group d k s i m q r2 :
   SRun d sfresh s -> GotInv k s -> nth_error (s_log s) i = Some (Idled m) ->
   nth_error (c_sent k) i = Some q -> req_method q = s_HEAD ->
