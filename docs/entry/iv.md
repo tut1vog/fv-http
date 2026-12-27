@@ -127,6 +127,9 @@
 <!-- entry results-proved 1461 -->
 - IV611–IV620、IV629–IV630（IV-X-C2 之二）：两个实现的双向执行按 HCC v1 冻结入口观察并判定。在写明的前提下，观察良构（`HccLife.hcc_wf`）；一致性与完整性各有充要条件（`HccLife.hcc_consistent`、`HccLife.hcc_complete`）；全部响应都是回传的、目标都能识别时判定是 `Safe`（`HccLife.hcc_safe`），能够构造的观察中含 HAProxy 自己生成的响应时是 `Gap`（`HccLife.hcc_gap`），两者都有见证。最终关口取有条件的成功：前提 P1 至 P9 中有源码阅读得到的函数模型，不是 C 代码满足 HCC v1 的证明
 
+<!-- entry results-proved 1462 -->
+- IV631–IV660（IV-X-C3）：宣布关闭的响应是它所在连接上的最后一个，nginx（`NgxClose.ngx_last`）与 HAProxy（`HapClose.hap_last`）各有一个定理。两者由同一个程序状态推出：它既决定响应头写什么，也决定连接能否复用，步骤不读取先前的响应。HCC v1 的判定因此不再以 IV-O404 为前提（`HccClose.closed_observed`），结束标志改由控制记录给出（`HccClose.end_ctl`）。新增两条由源码阅读得到的状态前提 IV-O406、IV-O407；每条规则单独去掉都有反例
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -262,6 +265,9 @@
 
 <!-- entry roadmap-done 2063 -->
 | 具体实现验证 IV-X-C2 之二（IV611–IV620、IV629–IV630） | 完成：四份请求视图与四份响应视图各由本组件的记录得到；HCC v1 的良构、一致、完整与四个判定；关闭决定约束客户端的后续读取；`Safe` 与 `Gap` 的见证；覆盖表与最终关口（有条件的成功） | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
+
+<!-- entry roadmap-done 2064 -->
+| 具体实现验证 IV-X-C3（IV631–IV660） | 完成：nginx 与 HAProxy 的连接控制状态；宣布关闭的响应是最后一个；HCC v1 的判定去掉前提 IV-O404；第一个响应保持而第二个关闭、两跳决定不同、只到达一个响应、保留未读请求的见证；六个去掉规则的反例 | [`iv-x-c3.md`](iv-x-c3.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -403,7 +409,10 @@
 | 具体实现验证 IV-X-C2 | 限于两个请求与定长的单个最终响应。nginx 的响应控制与文本、HAProxy 的输出都是由源码阅读得到的函数模型（IV-O401、IV-O399a），没有 C 合同。nginx 核心不检查处理器是否生成了完整的响应，这是契约 IV-O400；正文结束前的回答在执行域之外（IV-O402）；正文经过 HAProxy 通道不变仍是前提（IV-O399b），内容保持的结论因此是条件性的；请求执行与响应控制是两套模型的条件性组合，没有逐步对应（IV-O401a 到 IV-O401c）；`NgxToClient.cl_places` 没有考虑关闭决定，考虑关闭的读取见 IV-X-C2 之二；网络按序传输是前提（IV-O403）。没有证明响应一定会生成，也没有证明内容对目标资源正确 | [`iv-x-c2.md`](iv-x-c2.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-C2 之二 | HCC v1 的 `Safe` 以 P1 至 P9 为条件，其中 HAProxy 的响应路径、nginx 的响应控制与文本是源码阅读得到的函数模型。宣布关闭的响应是连接上的最后一个是前提 IV-O404，它是良构的必要条件（`HccLife.hcc_needs`），没有由程序推出。两跳共用目标标识的环境参数是部署前提 IV-O405。请求的字段名限于字母、数字和“-”，不含 Connection、Upgrade、TE；`*` 在域外（`HccView.star_out`）。HAProxy 自己生成的响应没有视图，得到 `Gap`。HCC v1 不包含内容完整性，它的限制 R-V-17、R-V-18 原样继承 | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
+| 具体实现验证 IV-X-C2 之二 | HCC v1 的 `Safe` 以 P1 至 P9 为条件，其中 HAProxy 的响应路径、nginx 的响应控制与文本是源码阅读得到的函数模型。宣布关闭的响应是连接上的最后一个是前提 IV-O404，它是良构的必要条件（`HccLife.hcc_needs`）；IV-X-C3 已由两个程序的控制状态推出它。两跳共用目标标识的环境参数是部署前提 IV-O405。请求的字段名限于字母、数字和“-”，不含 Connection、Upgrade、TE；`*` 在域外（`HccView.star_out`）。HAProxy 自己生成的响应没有视图，得到 `Gap`。HCC v1 不包含内容完整性，它的限制 R-V-17、R-V-18 原样继承 | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-C3 | nginx 的 `r->keepalive`（IV-O406）与 HAProxy 的 `h1s->flags`（IV-O407）的取值规则由源码阅读得到，没有 C 合同；第三方 nginx 模块不在其中。没有 TCP 关闭的模型，也没有证明宣布关闭之后连接一定关闭，或宣布保持之后一定继续。HCC v1 的结束标志是响应方的决定，不是套接字的状态（`HccClose.closed_other`）。HAProxy 自己生成的响应写出什么 Connection 字段没有文本层的证明，只有控制状态上的次序。HEAD 的双向执行未完成，只有字节层的回归（`HccCloseWit.head_or_not`）。IV-X-C2 之二的其他前提与限制不变 | [`iv-x-c3.md`](iv-x-c3.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -513,6 +522,9 @@
 
 <!-- entry architecture-relations 7079 -->
 | HAProxy 与 nginx 的双向执行 → HCC v1 的判定（IV-X-C2 之二） | 有条件的成功：在 P1 至 P9 下，全部响应都是回传的即为 `Safe`；`Consistent` 与 `Complete` 是充要条件 | `HccLife.hcc_consistent`、`HccLife.hcc_complete`、`HccLife.hcc_safe`、`HccLife.hcc_gap`、`HccLifeWit.judged_safe`、`HccLifeWit.judged_gap` | 前提 IV-O390 到 IV-O405 与 `HccView.Dom`，见 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)；不是 C 代码满足 HCC v1 的证明 |
+
+<!-- entry architecture-relations 7080 -->
+| 连接控制状态 → 关闭宣布与复用 → HCC v1 的良构（IV-X-C3） | 已在函数模型上证明；响应数量不限，合并到两跳后限于两个请求 | `NgxClose.crun_n`、`NgxClose.ngx_last`、`HapClose.hrun_z`、`HapClose.hap_last`、`HccClose.last_up`、`HccClose.last_client`、`HccClose.closed_observed`、`HccCloseWit.closes` | 前提 IV-O406、IV-O407 取代 IV-O404，其余同 IV-X-C2 之二，见 [`iv-x-c3.md`](iv-x-c3.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -654,6 +666,9 @@
 
 <!-- entry guide-paths 8420 -->
 46. [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)：IV-X-C2 与 HCC v1 的对接。先读主定理与 IV629 的前提清单，再读 `implementations/lifecycle/HccLife.v` 开头的四份视图与 `hcc_obs`。前置阅读是 [`iv-x-c2.md`](iv-x-c2.md) 与 `theories/HCCv1.v`。
+
+<!-- entry guide-paths 8421 -->
+47. [`iv-x-c3.md`](iv-x-c3.md)：IV-X-C3 报告。先读 IV632 的四种事实与 IV658 的非等价审查，再读 `implementations/lifecycle/NgxClose.v` 的 `crun`、`implementations/lifecycle/HapClose.v` 的 `hrun` 与 `implementations/lifecycle/HccClose.v` 的 `closed_observed`。前置阅读是 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1433,3 +1448,23 @@
 | `HccLife.client_goes`、`HccLife.client_stops` | 收到关闭宣布后停止的客户端读到哪些响应 | 前 `c` 个响应都是回传的；第二条以 IV-O404 为前提 |
 | `HccConn.end_wf`、`HccConn.end_needs`、`HccConn.end_free` | 连接结束标志的良构；最后的宣布未知时取值不影响良构 | 无 |
 | `HccLifeWit.judged_safe`、`HccLifeWit.judged_gap` | `Safe` 与 `Gap` 的见证 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3616 -->
+
+## 具体实现验证 IV-X-C3：连接关闭与复用（IV631–IV660）
+
+见 [`iv-x-c3.md`](iv-x-c3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxClose.crun_n`、`HapClose.hrun_z` | 带控制状态的执行仍是原来的执行 | 无 |
+| `NgxClose.ann_says`、`HapClose.mode_says` | 响应头宣布的内容等于当时的控制状态 | IV-O406、IV-O407 的 `c_head` |
+| `NgxClose.ngx_last`、`HapClose.hap_last` | 控制状态禁止复用时生成的响应是连接上的最后一个 | IV-O406、IV-O407 的 `c_down` 与 `c_use` |
+| `HccClose.last_up`、`HccClose.last_client` | 两条连接上，视图宣布关闭的响应是最后一个 | `HapToNgx.Hops`，带控制状态的两个执行 |
+| `HccClose.client_reads` | 遇到关闭就停止的客户端读到前 `c` 个响应 | 前 `c` 个响应都是回传的 |
+| `HccClose.end_ctl`、`HccClose.closed_other` | 控制记录给出的结束标志满足 `EndWF`；连接实际结束不能充当它 | 无 |
+| `HccClose.may_end` | HAProxy 在任何时候都可以结束连接，记录不变 | 无 |
+| `HccClose.ctl_wf`、`HccClose.closed_consistent`、`HccClose.closed_complete`、`HccClose.closed_safe`、`HccClose.closed_gap`、`HccClose.closed_viol`、`HccClose.closed_observed` | HCC v1 的良构、一致、完整与判定，不以 IV-O404 为前提 | P1 至 P7、P9 至 P11 |
+| `HccCloseWit.closes`、`HccCloseWit.first_keeps`、`HccCloseWit.hops_differ`、`HccCloseWit.one_arrived`、`HccCloseWit.one_unread` | 关闭决定、到达与未读请求不同的执行，判定都是 `Safe` | 函数模型的运行 |
+| `HccCloseWit.head_or_not` | 同一响应头按 HEAD 与按 POST 读取的边界不同 | 字节层，没有双向执行 |
+| `HccCloseWit.ngx_no_head`、`HccCloseWit.ngx_no_down`、`HccCloseWit.ngx_no_use`、`HccCloseWit.hap_no_head`、`HccCloseWit.hap_no_down`、`HccCloseWit.hap_no_use` | 去掉任一规则，宣布关闭的响应后面可以还有响应 | 函数模型的运行 |
