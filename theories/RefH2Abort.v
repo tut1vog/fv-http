@@ -96,7 +96,7 @@ Proof. congruence. Qed.
 
 (** A fault of the peer that HF shows without the audit of [RefH2Watch]:
     octets that begin no HTTP/2 connection, a frame that HF's envelope
-    does not admit, or one of the rules in [breach]. *)
+    refuses, or one of the rules in [breach]. *)
 Definition broken who k : Prop :=
   k_magic k = true /\ (forall z, k_rest k <> magic ++ z) /\ (forall z, k_rest k ++ z <> magic) \/
   (exists f, HFH2Envelope.extract 16384 (k_rest k) = HFH2Envelope.Error f) \/
