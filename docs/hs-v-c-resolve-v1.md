@@ -19,7 +19,7 @@
 证明要用的两条，本轮不藏着：
 
 - **`HFMulti.Framings`**。从运行走到例外所要的「客户端归档与服务器分组在前缀上相符」，现有的路（`HSProjSeq.gs_build`、`HFMulti.received_recorded`）都经过它。`dom_both_framings_no` 明确登记 `HSBoth.DomBoth` 不给它：F223 的反例就在这个域里。所以这一项是**被归约**，不是被消解，而归约到的东西正是响应归属。
-- **`SORead.STRun`**，也就是带运行自身标签的 `HFMulti.Steady`。`DomBoth` 同样不给：联合路径并不阻止服务器为客户端还没发的请求写一组响应。
+- **`SORead.STRun`**，也就是带运行自身标签的 `HFMulti.Steady`。这条前提的来源**尚未判定**：`HSFixed` 对一般 `JRun` 的反例说明 `JRun ⇒ Steady` 是 NO，但那不能直接搬到更强的合规域上，`DomBoth ⇒ Steady` 与目标 408 子域上的前缀 `Steady` 都要单独判定（HS-F234），列在 HS561–HS565。
 
 中间两条是可以单独用的：`prefix_tables` 把 `HSProjSeq.tables_of_run` 里「所有记录都在前 `n` 条请求名下」那条前提去掉——连接级响应破坏的正是它，而 `j < n` 的部分根本不需要它；`prefix_nonempty` 说客户端已经完成的请求在归档里一定有记录。
 
@@ -43,7 +43,7 @@
 
 **2. 本轮消除了 HCC 的哪一项具体证明义务？**
 
-消除了「`Resolves0` 只在两条手写运行上验证过」这一项：现在它对任意该形状的执行成立，代价是 `Framings` 与 `Steady` 两条前提，两者都已登记为 `DomBoth` 不给的东西。`StatOK` 与 `FinalOK` 的**运行侧**也消除了，剩下的是状态表与服务器状态码的对应。
+消除了「`Resolves0` 只在两条手写运行上验证过」这一项：现在它对任意该形状的执行成立，代价是 `Framings` 与 `Steady` 两条前提：`DomBoth ⇒ Framings` 是 NO（`dom_both_framings_no`），而 `DomBoth ⇒ Steady` 尚未判定。`StatOK` 与 `FinalOK` 的**运行侧**也消除了，剩下的是状态表与服务器状态码的对应。
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
@@ -52,7 +52,7 @@
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
 1. **`Framings`，或者不依赖它的响应归属**。`DomBoth` 推不出 `Framings`（`dom_both_framings_no`）。REF-X 的 `RefRefusals.brief_responses` 给出了一条不依赖 `Framings` 的归属路线，但它的前提含 `NoIdled`，正好排除连接级 408；可能用得上的是前缀里那些正常响应。
-2. **`Steady`**：`DomBoth` 不给它，需要单独条件或单独证明。
+2. **`Steady`**：来源尚未判定（HS-F234）。一般执行域上的反例不能搬到合规域上，所以 `DomBoth ⇒ Steady` 与目标 408 子域上的前缀 `Steady` 各要一次判定。
 3. **状态表的构造**（F231 的状态表部分）与**区间布局**（F231 的余下部分）。
 4. `RHccI.HCCI qok (strip o c)` 与 `RResp5.Agree` 两项尚未动，后者是 F214–F217 的视图忠实性。
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1871 -->
