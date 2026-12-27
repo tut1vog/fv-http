@@ -1,0 +1,122 @@
+{
+ "stage": "SD-II-S-1",
+ "report": "docs/sd-ii-s1.md",
+ "anchor": {
+  "merge": "2a69a5a54c4176b9418e89d1a96b7df80cf93d5f",
+  "reviewed": "0bd617f5718b2e6ee2dda0e9a19eb24073121613",
+  "files": {
+   "theories/HCCv1.v": "902e45397a9ea5fda79f4c505bfc163bac5c8a4cfb601f878011003ce418195d",
+   "theories/RField5.v": "4aead8658319f13c8ffcff8f74312136966efd648d23db5a104ee8b976c44164",
+   "theories/RResp5.v": "e93da03a5c4f9b5569e0ec6627456ba9de70c84e7742897263288c395086abe0",
+   "theories/RHop5.v": "e6402f836303ee09ac3454a0d11710d81383463c08c3b61c0059b19ed65165c6",
+   "theories/RHop4.v": "849540a768e7234b1a6505429a1bda847cda493cfed4e2c740418a15e336f578",
+   "theories/RResolve.v": "b8f8d78d0c5840f497496665e85c3a47df4cd77130b334810ac60e0129355be7",
+   "theories/RCore5.v": "6ca740659c3970daac508c8cd0c858087b5b48c0b3701a05e1212eba9a9f9aa9",
+   "theories/RHccI.v": "dee050648f6a9c99706157a778d97862d2c3fdf310a0b9ac6157f14bb5bc9ac3"
+  }
+ },
+ "entry": "HCCv1",
+ "candidate_changed": false,
+ "units": [
+  {
+   "id": "PH-24",
+   "facts": [
+    "F-034",
+    "F-035",
+    "F-036"
+   ],
+   "predicate": "SHist1.RoleSplit",
+   "derivation": "SHist1.ph24",
+   "inhabited": "SHist1Ex.ph24_inhabited",
+   "level": "strict_pending",
+   "boundary": false
+  },
+  {
+   "id": "PH-39",
+   "facts": [
+    "F-033"
+   ],
+   "predicate": "SHist1.OverRead",
+   "derivation": "SHist1.ph39",
+   "inhabited": "SHist1Ex.ph39_inhabited",
+   "level": "strict_pending",
+   "boundary": false
+  },
+  {
+   "id": "PH-23-F026",
+   "facts": [
+    "F-025",
+    "F-026",
+    "F-027",
+    "F-185"
+   ],
+   "predicate": "SHist1.Misrelay",
+   "derivation": "SHist1.f026",
+   "inhabited": "SHist1Ex.f026_inhabited",
+   "level": "conditional",
+   "premise": "fqc",
+   "boundary": false
+  },
+  {
+   "id": "PH-13",
+   "facts": [
+    "F-214",
+    "F-215"
+   ],
+   "predicate": "SHist1.TargetSplit",
+   "derivation": "SHist1.ph13",
+   "inhabited": "SHist1Ex.ph13_inhabited",
+   "level": "strict_pending",
+   "boundary": false
+  },
+  {
+   "id": "PH-40",
+   "facts": [
+    "F-119"
+   ],
+   "predicate": "SHist1.InterimToClose",
+   "derivation": "SHist1.ph40",
+   "inhabited": "SHist1Ex.ph40_inhabited",
+   "level": "strict_pending",
+   "boundary": false,
+   "excluded": [
+    "F-123",
+    "CL-063"
+   ]
+  }
+ ],
+ "controls": "SHist1.controls",
+ "lemmas": [
+  "SHist1.role_not_hcci",
+  "SHist1.role_not_hccixr",
+  "SHist1.over_not_hcci",
+  "SHist1.over_not_hccixr"
+ ],
+ "counts": {
+  "evaluated": 5,
+  "strict_pending": 4,
+  "conditional": 1
+ },
+ "limits": [
+  {
+   "id": "S1-1",
+   "status": "OPEN"
+  },
+  {
+   "id": "S1-2",
+   "status": "OPEN"
+  },
+  {
+   "id": "S1-3",
+   "status": "OPEN"
+  },
+  {
+   "id": "S1-4",
+   "status": "OPEN"
+  },
+  {
+   "id": "S1-5",
+   "status": "OPEN"
+  }
+ ]
+}
