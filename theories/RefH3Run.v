@@ -106,7 +106,7 @@ Fixpoint catch_up c (ds : list ref3_delivery) : option (conn3 * list action3) :=
               | Some (c',a) => option_map (fun p => (fst p, a ++ snd p)) (catch_up c' l)
               | None => None end
   end.
-Definition admit c x : option (conn3 * list action3) :=
+Definition greeted c x : option (conn3 * list action3) :=
   let c' := Conn3 (c_server c) (c_name c) (c_jobs c) true true x [] (c_mux c) (c_own c) (c_rows c) false in
   if c_server c then catch_up c' (c_early c)
   else match c_early c, prepare (c_name c) 0 (c_jobs c) with
@@ -126,7 +126,7 @@ Definition conn3_step c e : option (conn3 * list action3) :=
         let x := c_ctl c ++ r3_data d in
         if r3_fin d then None                       (* the control stream never ends *)
         else if ref3_control_ok x then
-          if c_ready c then Some (c,[]) else admit c x
+          if c_ready c then Some (c,[]) else greeted c x
         else if negb (c_ready c) && bytes_eqb x (firstn (length x) ref3_control)
         then Some (Conn3 (c_server c) (c_name c) (c_jobs c) true false x (c_early c) (c_mux c) (c_own c) (c_rows c) false, [])
         else None
@@ -398,7 +398,7 @@ Proof.
            ++ apply (good_elsewhere arr); [exact A|]. eapply good_ext; [|exact G]. intros. cbn. now rewrite app_nil_r.
            ++ split; [|auto]. rewrite B. specialize (P2 eq_refl). unfold ref3_control_ok in P2, Y. apply bytes_eqb_eq in P2, Y. congruence.
            ++ intros _. cbn. rewrite app_nil_r. auto.
-        -- unfold admit in E. cbv zeta in E. destruct (W eq_refl) as (W1 & W2 & W3). destruct (c_server c) eqn:V.
+        -- unfold greeted in E. cbv zeta in E. destruct (W eq_refl) as (W1 & W2 & W3). destruct (c_server c) eqn:V.
            ++ set (c1 := Conn3 true _ _ _ _ _ _ _ _ _ _) in E.
               assert (G1 : Good (fun id => arr id ++ came_in id (H3Came d)) out (c_early c) c1).
               { apply (good_elsewhere arr); [exact A|]. destruct G as [g1 g2 g3 g4 g5 g6]. rewrite V in *. constructor; assumption. }
@@ -579,7 +579,7 @@ Proof.
   - destruct (negb (c_started c)); [discriminate|]. destruct (r3_sid d =? peer_control (c_server c)).
     + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
       * destruct (c_ready c) eqn:R; [injection E as <- <-; split; [exact Fe|exact W]|].
-        unfold admit in E. cbv zeta in E. destruct (c_server c) eqn:V.
+        unfold greeted in E. cbv zeta in E. destruct (c_server c) eqn:V.
         -- pose proof (catch_ends seen _ _ _ _ out Fe (proj1 (l_early _ _ _ L)) E) as X. cbn [c_server] in X.
            set (c1 := Conn3 true _ _ _ _ _ _ _ _ _ _) in E.
            assert (G1 : Good arr out0 (c_early c) c1).

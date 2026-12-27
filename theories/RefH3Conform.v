@@ -173,7 +173,7 @@ Proof.
   - destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
   - destruct (negb _); [discriminate|]. destruct (_ =? _).
     + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
-      * destruct (c_ready c); [injection E as <- <-; exact IH|]. unfold admit in E. cbv zeta in E. rewrite V in E. refine (K _ _ _ _ _ E IH). reflexivity.
+      * destruct (c_ready c); [injection E as <- <-; exact IH|]. unfold greeted in E. cbv zeta in E. rewrite V in E. refine (K _ _ _ _ _ E IH). reflexivity.
       * destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
     + destruct (client_bidi _); [|discriminate]. destruct (c_ready c); [exact (proj2 (proj2 (Q _ _ _ _ V E IH)))|]. injection E as <- <-. exact IH.
 Qed.
@@ -199,7 +199,7 @@ Proof.
     - destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
     - destruct (negb _); [discriminate|]. rewrite V in E. destruct (_ =? _).
       + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
-        * destruct (c_ready c) eqn:Rd; [injection E as <- <-; exact IH|]. unfold admit in E. cbv zeta in E. rewrite V in E.
+        * destruct (c_ready c) eqn:Rd; [injection E as <- <-; exact IH|]. unfold greeted in E. cbv zeta in E. rewrite V in E.
           destruct (c_early c); [|discriminate]. destruct (prepare _ _ _) as [[|o l]|]; try discriminate. injection E as <- <-.
           destruct (l_wait _ _ _ (L eq_refl) Rd) as (Z & _). intros r I. cbn [c_rows] in I. rewrite Z in I. destruct I.
         * destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
@@ -210,7 +210,7 @@ Proof.
   - destruct (_ && _); [|discriminate]. injection E as <- <-. intros bs [I|[]]; discriminate.
   - destruct (negb _); [discriminate|]. rewrite V in E. destruct (_ =? _).
     + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
-      * destruct (c_ready c) eqn:Rd; [injection E as <- <-; intros bs []|]. unfold admit in E. cbv zeta in E. rewrite V in E.
+      * destruct (c_ready c) eqn:Rd; [injection E as <- <-; intros bs []|]. unfold greeted in E. cbv zeta in E. rewrite V in E.
         destruct (c_early c); [|discriminate]. destruct (prepare _ _ _) as [[|o l]|]; try discriminate. injection E as <- <-.
         intros bs I. unfold sends in I. rewrite in_app_iff, <- in_rev, !in_map_iff in I. destruct I as [(x & I & _)|(x & I & _)]; discriminate.
       * destruct (_ && _); [|discriminate]. injection E as <- <-. intros bs [].
@@ -257,7 +257,7 @@ Proof.
   - destruct (_ && _); [|discriminate]. injection E as <- <-. intros [I|[]]; discriminate.
   - destruct (negb _); [discriminate|]. rewrite V in E. destruct (_ =? _).
     + cbv zeta in E. destruct (r3_fin d); [discriminate|]. destruct (ref3_control_ok _).
-      * destruct (c_ready c); [injection E as <- <-; intros []|]. unfold admit in E. cbv zeta in E. rewrite V in E.
+      * destruct (c_ready c); [injection E as <- <-; intros []|]. unfold greeted in E. cbv zeta in E. rewrite V in E.
         destruct (c_early c); [|discriminate]. destruct (prepare _ _ _) as [[|o l]|]; try discriminate. injection E as <- <-.
         intros I. unfold sends in I. rewrite in_app_iff, <- in_rev, !in_map_iff in I. destruct I as [(x & I & _)|(x & I & _)]; discriminate.
       * destruct (_ && _); [|discriminate]. injection E as <- <-. intros [].
@@ -319,7 +319,7 @@ Proof.
       { destruct H as [H|H]; [exact H|]. injection H as ->. apply Nat.eqb_eq in K. rewrite K in B. destruct (controls_apart (c_server c)) as (_ & Q & _). congruence. }
       specialize (IH _ _ H' B F). cbv zeta in E. destruct (r3_fin d0); [discriminate|]. destruct (ref3_control_ok _).
       * destruct (c_ready c) eqn:Rd; [injection E as <- <-; destruct IH as [X|[X _]]; [now left|congruence]|].
-        unfold admit in E. cbv zeta in E. destruct (c_server c).
+        unfold greeted in E. cbv zeta in E. destruct (c_server c).
         -- destruct (catch_done _ _ _ _ E) as [X Y]. left. destruct IH as [Z|[_ Z]]; [exact (X _ Z)|exact (Y _ Z F)].
         -- destruct (c_early c); [|discriminate]. destruct (prepare _ _ _) as [[|o l]|]; try discriminate. injection E as <- <-. destruct IH as [X|[_ []]]. now left.
       * destruct (c_ready c); [discriminate|]. destruct (_ && _); [|discriminate]. injection E as <- <-. exact IH.
