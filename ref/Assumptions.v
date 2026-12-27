@@ -151,3 +151,16 @@ Print Assumptions RefHFConforms.failure_not_permitted.
 Print Assumptions RefH2Abort.why_exact.
 Print Assumptions RefH2Abort.step_grounded.
 Print Assumptions RefH2Abort.goes_on.
+Print Assumptions RefRelayConform.all_decided.
+Print Assumptions RefOriginConform.all_concluded.
+Print Assumptions RefEntries.request_done.
+Print Assumptions RefEntries.response_done.
+Print Assumptions RefEntries.relayed_lines.
+Print Assumptions RefEntries.repeats_kept.
+Print Assumptions RefEntries.std_definitions.
+Print Assumptions RefEntries.early_met.
+Print Assumptions RefClosed.closed_trailers.
+Print Assumptions RefClosed.upstream_lone.
+Print Assumptions RefH1Ex.repeated_etag_forwarded.
+Print Assumptions RefClosedEx.head_cut_short.
+Print Assumptions RefClosedEx.head_unread.

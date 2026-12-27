@@ -5,7 +5,8 @@ ref/CONFORMANCE.md must give a verdict on every name of
 docs/hf-role-entry.md, in a table row or in the lists of names that do not
 apply, and nothing else may be called an entry there.  The main theorem is
 about the proved entries only; section 7 lists the others that apply, and
-must have exactly the names judged 部分 or 未证.  With --rocq the REF
+must have exactly the names judged 部分 or 未证, and section 8 those
+judged 条件.  With --rocq the REF
 declarations that it and ref/TRUST.md cite, and the statement of the main
 theorem, become `Check` commands (scripts/check-ref.sh).
 """
@@ -19,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LIST = ROOT / "docs/hf-role-entry.md"
 ANSWER = ROOT / "ref/CONFORMANCE.md"
 CITING = (ANSWER, ROOT / "ref/TRUST.md")
-VERDICTS = ("已证", "部分", "未证", "不适用", "环境")
+VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
 STATEMENT = """From FvHttp Require RefHFConforms.
 Check (@RefHFConforms.ref_conforms :
@@ -64,6 +65,11 @@ def problems(listed, answer):
     due = {n for n, v in given.items() if v in OPEN}
     found += [f"{n} applies and is not proved, but section 7 does not list it" for n in sorted(due - set(still))]
     found += [f"section 7 lists {n}, whose verdict is {given.get(n)}" for n in sorted(set(still) - due)]
+    section = re.search(r"^## 8\. [^\n]*\n(.*?)(?=^## |\Z)", answer, flags=re.M | re.S)
+    under = {n for kind in entries.names(section[1] if section else "") for n in kind} & set(given)
+    due = {n for n, v in given.items() if v == "条件"}
+    found += [f"{n} holds on a condition, but section 8 does not give it" for n in sorted(due - under)]
+    found += [f"section 8 gives a condition for {n}, whose verdict is {given[n]}" for n in sorted(under - due)]
     return found
 
 
@@ -83,6 +89,11 @@ def self_test():
     assert problems(listed, open_) == ["HFA.x applies and is not proved, but section 7 does not list it"]
     assert problems(listed, open_ + "## 7. c\n`HFA.x`\n") == []
     assert problems(listed, good + "## 7. c\n`HFA.x`\n") == ["section 7 lists HFA.x, whose verdict is 已证"]
+    # so is what holds on a condition only
+    on = good.replace("已证", "条件")
+    assert problems(listed, on) == ["HFA.x holds on a condition, but section 8 does not give it"]
+    assert problems(listed, on + "## 8. d\n`HFA.x` needs `HFD.z`\n") == []
+    assert problems(listed, good + "## 8. d\n`HFA.x`\n") == ["section 8 gives a condition for HFA.x, whose verdict is 已证"]
     # a name that only the explanation mentions has no verdict
     assert problems(listed + " `HFC.z`", good.replace("`RefA.t`", "`HFC.z`")) == ["no verdict on HFC.z"]
     assert cited(good) == ["RefA.t"]

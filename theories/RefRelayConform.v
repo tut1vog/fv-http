@@ -32,7 +32,7 @@ Lemma tracked_exchanges r w : tracks r w -> exchanged w.
 Proof.
   destruct 1 as [x e w0 a l g o past ups org Lg P B Sy|x e w0 ph a l g o past ups org q tail last pre b all ux ue got v left m c u0 cb Lg P B Rq El Gp F Md Fi Sy|r w Hp B Hl Hw Cl].
   - apply EX_under_way with (ups := ups) (cur := []); [exact Sy|symmetry; apply app_nil_r|now left].
-  - eapply EX_under_way; [exact Sy|reflexivity|]. right. exists q. eexists. split; [reflexivity|]. split; [reflexivity|]. exists b. split; [reflexivity|exact F].
+  - eapply EX_under_way; [exact Sy|reflexivity|]. right. exists q. eexists. split; [reflexivity|]. split; [reflexivity|]. exists b. split; [reflexivity|exact (proj1 F)].
   - now apply EX_over.
 Qed.
 
@@ -80,6 +80,26 @@ Proof.
   - congruence.
 Qed.
 
+(** What was done for every request forwarded and every response passed on
+    in the execution, however far back, also once the program is through:
+    the target is known and may be served, the field sections are cleaned,
+    trailers are dropped and a 206 stays readable ([RefEntries]). *)
+Definition decided w :=
+  (forall c i k, nth_error (w_ups w) c = Some (i,k) -> c_sent k = [] \/ exists q a, c_sent k = [a] /\ seen w i q /\ relay_req gateway q = Some a /\ RefEntries.request_duties q a) /\
+  forall i h r, said_at (w_srv w) i h r ->
+    match w_org w i h with
+    | None => own_answer r
+    | Some (c,n) => exists k q a u, nth_error (w_ups w) c = Some (i,k) /\ c_sent k = [a] /\ nth_error (c_got k) n = Some (0,u) /\ seen w i q /\ whole_for (w_srv w) i q r /\
+        relay_req gateway q = Some a /\ passed_as (req_method q) u r /\ RefEntries.request_duties q a /\ RefEntries.response_duties a u r end.
+Lemma all_decided w : relays w -> decided w.
+Proof.
+  intros R. destruct (relays_linked _ R) as [A B _ _]. split.
+  - intros c i k N. destruct (A _ _ _ N) as [Z|(q & a & Z & O & _ & F & T)]; [now left|right]. exists q,a. do 3 (split; [assumption|]). now apply RefEntries.request_done.
+  - intros i h r S. specialize (B _ _ _ S). destruct (w_org w i h) as [[c n]|]; [|exact B].
+    destruct B as (k & q & a & u & N & O & Z & G & _ & (_ & F & T) & P & W). exists k,q,a,u. do 7 (split; [assumption|]). split; [now apply RefEntries.request_done|].
+    destruct P as (b & last & Rb & U & ->). exact (RefEntries.response_done _ _ _ _ _ last F Rb U).
+Qed.
+
 Record relay_run (t : list event) (r : relay) (w : world) : Prop := {
   rr_exec : RelayExec t r;
   rr_world : relays w;
@@ -91,6 +111,8 @@ Record relay_run (t : list event) (r : relay) (w : world) : Prop := {
   rr_prompt : fst (relay_next r) = ReadDown -> forall q, preview (r_down r) = Some q -> expects_continue q = false /\ req_method q <> s_CONNECT;
   (** the requests and responses as exchanges, with their connections; *)
   rr_exchanges : exchanged w;
+  (** what was decided for each of them; *)
+  rr_decided : decided w;
   (** every connection upstream. *)
   rr_upstream : forall c i k, nth_error (w_ups w) c = Some (i,k) -> KRun upc cfresh k /\ upstream_life k /\
     (c_mode k = MClosed \/ exists q, s_mode (w_srv w) = Bodying q /\ i = length (s_log (w_srv w))) }.
@@ -102,6 +124,7 @@ Proof.
   - intros L. exact (tracked_settled _ _ (co_tracks _ _ _ C) L W).
   - exact (prompt r).
   - exact (tracked_exchanges _ _ (co_tracks _ _ _ C)).
+  - now apply all_decided.
   - intros c i k N. pose proof (relays_up _ R _ _ _ N) as K. split; [exact K|]. split; [exact (run_life _ K)|].
     exact (tracked_retired _ _ (co_tracks _ _ _ C) _ _ (nth_error_In _ _ N)).
 Qed.

@@ -92,3 +92,14 @@
 | 具体执行 | `RefClosedEx.two_gets_served` |
 
 证明过程中发现程序的一处偏差：代理转发 206 时，可能把上游列入 Connection 的 Content-Range 或 Content-Type 一并删去，留下无法解释的部分响应。现在以 502 代替，例子为 `RefH1Ex.part_needs_range`，回环测试见 `test_mux.py`。
+
+### REF-X11 起的交叉评审整改
+
+HF 的定义和程序行为都没有为这四项改动。
+
+| 项 | 问题 | 整改与证据 |
+| --- | --- | --- |
+| REF-F14 | `relay_response` 的前提不够准确，也没有说明能否推出 | 改为当且仅当的条件，只约束最终保留的字段（`RefEntries.trailers_dropped`、`RefEntries.relayed_lines`）。不能从代理的接收条件推出，见执行 `RefH1Ex.repeated_etag_forwarded`。封闭系统内由源站的生成证明消除（`RefClosed.closed_trailers`）。面对任意上游时判定为“条件”，归属是 HF 对转发者要求过强，依据见 [CONFORMANCE.md](CONFORMANCE.md#8-条件成立的入口) |
+| REF-F15 | 新增入口的结论只对当前一步陈述 | 代理见 `RefRelayConform.all_decided`，源站见 `RefOriginConform.origin_holds` 的 `or_concluded`，都是同一次执行的整个历史，目标存在的结论也在内，并已并入 `RefHFConforms.http1_conforms` |
+| REF-F16 | `closed_answers` 丢失了来源证据 | `RefClosed.answered_by` 保留组编号、组内序号、实际写出的证据、来源记录、上游实际读到的第 `n` 个响应和请求的 `req_sim` |
+| REF-F17 | HEAD 前提没有登记 | 登记为 REF-R1，开放命题为 `RefClosed.answers_without_premise`。前提不成立的情形可以到达，见 `RefClosedEx.head_cut_short` 和 `RefClosedEx.head_unread` |

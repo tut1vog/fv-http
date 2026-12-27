@@ -43,7 +43,7 @@ Definition proxy_in e x :=
 Theorem proxy_forward e x q u z cl : proxy_in e x = Forward q u z cl ->
   (exists c, Req lenient_req x q z c /\ cl = px_close q c) /\ eligible q = true /\
   exists a c, FwdReq Should gateway q a /\ ReqOctets strict u a c /\
-    req_method a = req_method q /\ req_body a = req_body q.
+    req_method a = req_method q /\ req_body a = req_body q /\ relay_req gateway q = Some a.
 Proof.
   unfold proxy_in. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as R.
   destruct (server_says _ _ _) as [b y k|[s|]| |]; try discriminate.
@@ -53,7 +53,7 @@ Proof.
   intros [= <- <- <- <-]. split; [exists k; split; [inversion R; assumption|reflexivity]|]. split; [exact E|].
   pose proof (relay_req_ok _ _ _ gateway_name F) as H.
   exists a,(negb (persistent 1 (req_fields a))). split; [exact H|].
-  split; [|exact (conj (fq_method _ _ _ _ H) (fq_body _ _ _ _ H eq_refl))].
+  split; [|exact (conj (fq_method _ _ _ _ H) (conj (fq_body _ _ _ _ H eq_refl) F))].
   split; [unfold ser; destruct (req_method a); discriminate|].
   intros t. apply ser_roundtrip. exact (relay_req_ser _ _ _ F).
 Qed.
@@ -142,7 +142,8 @@ Theorem proxy_back q last e x w z again : proxy_out q last e x = Deliver w z aga
     RspOctets rstrict m (rser a) a c /\
     w = (if again && (snd (req_version q) =? 0) then [] else rser a) /\
     says_close (rsp_fields a) = last && negb again /\ c = (if last && negb again then CClose else CKeep) /\
-    ClientSays RoleProxy e m x (CRead r z k) /\ unusable m r = false /\ 100 <= rsp_status r < 600.
+    ClientSays RoleProxy e m x (CRead r z k) /\ unusable m r = false /\ 100 <= rsp_status r < 600 /\
+    exists b, relay_resp gateway m r = Some b /\ a = relayed_as last b.
 Proof.
   unfold proxy_out. set (m:=req_method q).
   pose proof (client_says_ok RoleProxy e m x) as S.
@@ -163,12 +164,13 @@ Proof.
   { pose proof (octets_of _ _ (relay_resp_ser _ _ _ _ E)) as O. rewrite T, Tn, lasting, Sa in O. exact O. }
   destruct (interim (rsp_status r)) eqn:I; intros [= <- <- <-].
   - exists r,a,k,CKeep. rewrite Sa, andb_false_r. repeat (split; [first [assumption|reflexivity|symmetry; assumption]|]).
-    split; [destruct (snd (req_version q)); reflexivity|]. auto 6.
-  - unfold relayed_as. rewrite T, I. cbn [negb andb]. rewrite andb_true_r. destruct last; [|exists r,a,k,CKeep; rewrite Sa; auto 15].
+    split; [destruct (snd (req_version q)); reflexivity|]. do 5 (split; [auto|]). exists a. split; [exact E|]. unfold relayed_as. now rewrite T, I, andb_false_r.
+  - assert (Ra : exists b, relay_resp gateway m r = Some b /\ relayed_as last a = relayed_as last b) by eauto. revert Ra.
+    unfold relayed_as at 1 3. rewrite T, I. cbn [negb andb]. rewrite andb_true_r. intros Ra. destruct last; [|exists r,a,k,CKeep; rewrite Sa; auto 16].
     assert (Sc : says_close (rsp_fields (closing a)) = true).
     { unfold says_close, conn_options. change (field_values s_connection (rsp_fields (closing a))) with (s_close :: field_values s_connection (rsp_fields a)). rewrite Q. reflexivity. }
     pose proof (octets_of _ _ (closing_ser _ _ (relay_resp_ser _ _ _ _ E))) as O. rewrite lasting, Sc in O. cbn [closing rsp_status] in O. rewrite T, Tn in O.
-    exists r,(closing a),k,CClose. split; [exact H|]. split; [exact (closing_forward _ _ _ E A)|]. auto 14.
+    exists r,(closing a),k,CClose. split; [exact H|]. split; [exact (closing_forward _ _ _ E A)|]. auto 15.
 Qed.
 
 Lemma proxy_wait e x : proxy_in e x = MoreDown -> e = EOpen.

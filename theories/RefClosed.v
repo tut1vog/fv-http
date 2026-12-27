@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response H1Ser HFContext HFServerRead HFClientRead HFServerConn HFClientConn HFConn HFExpectConn HFLimits HFInterleave HFPipe HFSeq HFProxy.
 From FvHttp Require Import RefServer RefLife RefTrace RefClient RefOutbound RefTransport RefDesk RefWalk RefOriginRun RefProxy RefRelay RefRelayJoint RefSeat.
-From FvHttp Require RefUser Limits HFMulti RefRelayConform.
+From FvHttp Require RefUser Limits HFMulti RefRelayConform RefEntries HFTrailerRelay HFTranslateTrailers HFFieldPolicyRoute HFGiven.
 Import ListNotations.
 
 Local Abbreviation user := RefUser.user.
@@ -461,20 +461,118 @@ Proof.
     split; [|split; [exact (walk_gives origin early_decision _ _ no_limits_ok W)|auto]]. destruct (closed_runs _ _ C) as (_ & _ & F). exact (proj1 (Forall_forall _ _) F _ (nth_error_In _ _ N1)).
 Qed.
 
+(** ** What goes upstream comes back in form
+    The REF origin server sends one message on such a connection, repeats
+    no name in it and puts no Via there ([RefSeat.spoken]). So the proxy
+    has no repeated line to pass on, and the condition that is left of
+    HF's entry on relayed trailers ([RefEntries.trailers_relayed]) holds
+    here for every table of definitions. *)
+Lemma after_final_none c k : KRun c cfresh k -> forall l i r b q, c_got k = l ++ (i,r) :: b -> nth_error (c_sent k) i = Some q -> is_final q r = true ->
+  forall j r', In (j,r') b -> i < j.
+Proof.
+  induction 1 as [|k k' R IH S]; intros l i r b q G Q F j r' I; [destruct l; discriminate G|].
+  pose proof (krun_inv _ _ _ (cfresh_inv c) R) as V.
+  assert (Old : forall i0 r0, In (i0,r0) (c_got k) -> forall q0, nth_error (c_sent k') i0 = Some q0 -> nth_error (c_sent k) i0 = Some q0).
+  { intros i0 r0 I0 q0 Q0. destruct (ki_owns _ _ V _ _ I0) as [(q1 & e & x & x' & kk & Q1 & _) _].
+    assert (P : exists u, c_sent k' = c_sent k ++ u) by (destruct S; try destruct (interim_up _ _); cbn [c_sent]; eauto; exists []; symmetry; apply app_nil_r).
+    destruct P as (u & P). rewrite P, nth_error_app1 in Q0 by (apply nth_error_Some; congruence). exact Q0. }
+  assert (New : c_got k' = c_got k \/ exists r0, c_got k' = c_got k ++ [(c_owner k,r0)]) by (destruct S; try destruct (interim_up _ _); cbn [c_got]; eauto).
+  destruct New as [E|(r0 & E)]; rewrite E in G.
+  - refine (IH _ _ _ _ q G (Old i r _ _ Q) F _ _ I). rewrite G. apply in_elt.
+  - destruct b as [|z0 b0]; [destruct I|]. destruct (exists_last (l := z0 :: b0) ltac:(discriminate)) as (b' & z & Eb). rewrite Eb in *. rewrite app_comm_cons, app_assoc in G. apply app_inj_tail in G as [G Z]. subst z.
+    assert (I1 : In (i,r) (c_got k)) by (rewrite G; apply in_elt).
+    apply in_app_iff in I as [I|[I|[]]]; [exact (IH _ _ _ _ q G (Old i r I1 _ Q) F _ _ I)|]. injection I as <- _. exact (ki_final _ _ V _ _ _ I1 (Old i r I1 _ Q) F).
+Qed.
+Lemma heard_first e m x l z : heard e m x l z -> forall r l', l = r :: l' -> exists z' k, ClientSays RoleProxy e m x (CRead r z' k).
+Proof.
+  induction 1 as [|l y r z k H IH S]; intros r0 l' E; [discriminate|]. destruct l as [|r1 l]; [|injection E as -> _; exact (IH _ _ eq_refl)].
+  injection E as -> _. inversion H as [|l0 ? ? ? ? ? ? E1]; [subst; eauto|]. destruct l0; discriminate E1.
+Qed.
+Lemma lone_sim fs gs : fs_sim fs gs -> lone fs -> lone gs.
+Proof.
+  intros S [L V]. assert (E : forall n, length (field_values n gs) = length (field_values n fs)) by (intros n; pose proof (f_equal (@length bytes) (field_values_sim n _ _ S)) as E; rewrite !length_map in E; congruence).
+  split; [intros n; rewrite E; apply L|]. specialize (E s_via_n). rewrite V in E. now destruct (field_values s_via_n gs).
+Qed.
+Lemma first_read e m x y r z k : spoken (x ++ y) -> ClientSays RoleProxy e m x (CRead r z k) -> (interim (rsp_status r) = false /\ rsp_status r <> 101) /\ lone (rsp_fields r).
+Proof.
+  intros Sp C. inversion C as [r0 x' c H| | | | |]; subst. inversion H as [x0 maj mi st rs fs x1 bd tr x2 c0 c1 Hh Mj _ _]; subst. cbn [rsp_status rsp_fields].
+  destruct (rhead_cut _ _ _ _ _ _ _ Hh) as (u & Eu & Nu & Hz). destruct Sp as [E|(m1 & r1 & k1 & O & I & L)].
+  - apply app_eq_nil in E as [-> _]. symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction.
+  - pose proof (proj2 (O false) []) as R1. rewrite app_nil_r in R1. apply (Resp_mono rstrict rlenient (rprofile_le_strict rlenient)) in R1.
+    inversion R1 as [x3 maj3 mi3 st3 rs3 fs3 x4 bd3 tr3 x5 c3 c4 Hh3 Mj3 _ _]; subst. cbn [rsp_status rsp_fields] in I, L.
+    specialize (Hz (x1 ++ y)). rewrite app_assoc in Hz. destruct (HFGiven.rhead_one _ _ _ _ _ _ _ _ _ _ _ Hz Hh3) as (_ & Es & _ & Sm & _). subst st3.
+    split; [exact I|]. exact (lone_sim _ _ (fs_sim_sym _ _ Sm) L).
+Qed.
+Lemma reads_lone k q' y n u : KRun upc cfresh k -> spoke k -> c_sent k = [q'] -> spoken (c_all k ++ y) -> nth_error (c_got k) n = Some (0,u) -> lone (rsp_fields u).
+Proof.
+  intros R H S Sp N. destruct (c_got k) as [|[i r] b] eqn:G; [destruct n; discriminate|]. pose proof (krun_inv _ _ _ (cfresh_inv upc) R) as V.
+  assert (Z : forall j r', In (j,r') (c_got k) -> j = 0).
+  { intros j r' I. destruct (ki_owns _ _ V _ _ I) as [(q1 & _ & _ & _ & _ & Q1 & _) _]. rewrite S in Q1. destruct j as [|[|j]]; [reflexivity|discriminate..]. }
+  specialize (H q' S). rewrite G in H, Z. cbn [map snd] in H. destruct (heard_first _ _ _ _ _ H _ _ eq_refl) as (z & kk & C).
+  destruct (first_read _ _ _ _ _ _ _ Sp C) as [[I J] L]. pose proof (Z i r (or_introl eq_refl)) as Ei. subst i.
+  destruct n as [|n]; [injection N as <-; exact L|]. exfalso. cbn [nth_error] in N. apply nth_error_In in N.
+  pose proof (after_final_none _ _ R [] 0 r b q' G ltac:(now rewrite S) (final_interim _ _ I (fun X => False_ind _ (J X))) 0 u N). lia.
+Qed.
+(** The entry on relayed trailers, for a response passed on in this system. *)
+Definition relays_trailers (a : request) (u d : response) := forall df valid chain needed, HFTrailerRelay.definitions df ->
+  HFTrailerRelay.relay_response Should df needed (HFTranslateTrailers.One false) valid (req_fields a) chain (rsp_fields u) (rsp_trailers u)
+    (HFFieldPolicyRoute.ClearHop (rsp_fields u) (rsp_fields u)) (rsp_fields d) (rsp_trailers d).
+Lemma lone_relays a u d : RefEntries.response_duties a u d -> lone (rsp_fields u) -> relays_trailers a u d.
+Proof.
+  intros (_ & _ & T & P) [L V] df valid chain needed D. apply (T df valid chain needed D). intros n H. exfalso.
+  destruct (P n H) as [[-> X]|[_ E]]; [exact (X V)|]. rewrite E in H. specialize (L n). lia.
+Qed.
+Lemma upstream_lone y svs w c i k a n u : behind y svs -> RefRelayConform.relay_run (y_trace y) (y_relay y) w ->
+  nth_error (w_ups w) c = Some (i,k) -> JRun upc origin jfresh (k,fst (server_at svs c)) -> c_sent k = [a] -> nth_error (c_got k) n = Some (0,u) -> lone (rsp_fields u).
+Proof.
+  intros B R N Ju Z G. destruct (conn_ends _ _ _ _ Ju) as (R1 & _ & _ & (y0 & Bg)).
+  pose proof (lk_heard _ (relays_linked _ (RefRelayConform.rr_world _ _ _ R)) _ _ _ N) as Hd.
+  assert (Sp : exists y1, spoken (c_all k ++ y1)).
+  { unfold server_at in Bg. destruct (nth_error svs c) as [[s past]|] eqn:N2.
+    - rewrite (nth_error_nth _ _ _ N2) in Bg. cbn [fst] in Bg. destruct (nth_error (y_desks y) c) as [[ev k1]|] eqn:N1; [|apply nth_error_None in N1; rewrite (be_count _ _ B) in N1; pose proof (nth_lt _ _ _ N2); lia].
+      destruct (be_seats _ _ B _ _ _ _ _ N1 N2) as [_ (full & St & _)]. destruct (seated_facts _ _ _ _ _ St) as (_ & _ & Eo & _). destruct (seated_spoken _ _ _ _ _ St) as (y1 & Sp).
+      exists (y0 ++ y1). rewrite app_assoc, <- Bg, Eo. exact Sp.
+    - rewrite nth_overflow in Bg by (now apply nth_error_None). cbn in Bg. symmetry in Bg. apply app_eq_nil in Bg as [Bg _]. rewrite Bg. exists []. now left. }
+  destruct Sp as (y1 & Sp). exact (reads_lone _ _ _ _ _ R1 Hd Z Sp G).
+Qed.
+Theorem closed_trailers u0 y : conn u0 = cfresh -> Closed u0 y -> exists svs w, behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\
+  forall i h d c n, said_at (w_srv w) i h d -> w_org w i h = Some (c,n) ->
+    exists k a u, nth_error (w_ups w) c = Some (i,k) /\ c_sent k = [a] /\ nth_error (c_got k) n = Some (0,u) /\ RefEntries.response_duties a u d /\ relays_trailers a u d.
+Proof.
+  intros U C. destruct (closed_joint _ _ U C) as (svs & w & B & R & _ & Up & _). exists svs, w. split; [exact B|]. split; [exact R|]. intros i h d c n S O.
+  pose proof (proj2 (RefRelayConform.rr_decided _ _ _ R) _ _ _ S) as Y. rewrite O in Y. destruct Y as (k & q & a & u & N & Z & G & _ & _ & _ & _ & _ & Rd).
+  exists k,a,u. do 4 (split; [assumption|]). apply lone_relays; [exact Rd|]. exact (upstream_lone _ _ _ _ _ _ _ _ _ B R N (proj1 (Up _ _ _ N)) Z G).
+Qed.
+
 (** ** From the server to the user
-    A response that the user has read is the proxy's own, or it was written
-    by one of the servers for the request that the proxy made of the very
-    request it answers. *)
+    A response that the user has read to its [i]-th request is the [h]-th
+    that the proxy said there. The run of the proxy records where that one
+    came from ([w_org]): from no connection, and then it has the form of
+    an answer that the proxy makes itself; or it was the [n]-th response
+    read on the connection [c], which was opened for that request and
+    carried it alone, and there a server had written it.
+
+    The request that the proxy took and the one that the user sent are the
+    same ([req_sim]) once the proxy has recorded it whole, and it has when
+    it passes on a final response. For an interim one, which goes out
+    before that, method, target and version are the same. *)
 Definition answered_by (y : system) w (svs : list (sconn * list sconn)) i (r : response) :=
-  exists d, SentAs d r /\ (own_answer d \/
-    exists q0 q c h k s past up q' v u, nth_error (c_sent (side y)) i = Some q0 /\ seen w i q /\ same_start q0 q /\ nth_error (y_desks y) c = Some (h,k) /\ nth_error svs c = Some (s,past) /\
-      nth_error (w_ups w) c = Some (i,up) /\ c_sent up = [q'] /\ FwdReq Should gateway q q' /\
-      (forall q2, nth_error (s_log s) 0 = Some (Took q2) -> req_sim q' q2) /\
-      (exists g, nth_error (vgroups s) 0 = Some g /\ In v g) /\ SentAs v u /\ FwdResp Should gateway (req_method q) u d).
+  exists h d, said_at (w_srv w) i h d /\ SentAs d r /\
+    match w_org w i h with
+    | None => own_answer d
+    | Some (c,n) => exists q0 q ev k s past up q' u h' v,
+        nth_error (c_sent (side y)) i = Some q0 /\ seen w i q /\ same_start q0 q /\
+        (interim (rsp_status d) = false -> nth_error (s_log (w_srv w)) i = Some (Took q) /\ req_sim q0 q) /\
+        nth_error (w_ups w) c = Some (i,up) /\ c_sent up = [q'] /\ FwdReq Should gateway q q' /\ RefEntries.request_duties q q' /\
+        nth_error (y_desks y) c = Some (ev,k) /\ nth_error svs c = Some (s,past) /\ (forall q2, nth_error (s_log s) 0 = Some (Took q2) -> req_sim q' q2) /\
+        nth_error (c_got up) n = Some (0,u) /\ said_at s 0 h' v /\ SentAs v u /\
+        FwdResp Should gateway (req_method q) u d /\ RefEntries.response_duties q' u d /\ relays_trailers q' u d end.
 
 (** A server that refuses a message before its method is there cannot know
-    of a HEAD, and answers with content; then what the client reads need not
-    be what was sent ([HFMulti.Framings]). *)
+    of a HEAD. HF lets it answer with content, and then what the client
+    reads need not be what was sent ([HFMulti.Framings]). The refusals of
+    the REF programs have none, but HF's theorem on whose response is
+    whose is about any server and asks for this premise. *)
 Definition heads_known (k : cconn) (s : sconn) := forall i st m q, nth_error (s_log s) i = Some (Refused st m) -> nth_error (c_sent k) i = Some q -> req_method q = s_HEAD -> m = s_HEAD.
 Lemma never_idle d s : (forall x, ~ k_late d x) -> SRun d sfresh s -> HFMulti.NoIdled (s_log s).
 Proof. intros L R i m N. exact (never_late_idle d s m L R (nth_error_In _ _ N)). Qed.
@@ -518,20 +616,31 @@ Theorem closed_answers u0 y : conn u0 = cfresh -> Closed u0 y -> exists svs w, b
 Proof.
   intros U C. destruct (closed_joint _ _ U C) as (svs & w & B & R & D & Up & Ds). exists svs, w. split; [exact B|]. split; [exact R|]. split; [exact D|]. intros Hd Hu i r I.
   assert (Gt : c_got (side y) = c_got (conn (y_user y))) by (unfold side; destruct (y_gone y); [cbn [paced_client]; unfold client; destruct (c_mode (conn (y_user y))); reflexivity|reflexivity]).
-  rewrite <- Gt in I. destruct (read_written ua hop _ _ _ _ (fun _ X => X) (ejpath_jrun _ _ _ _ _ _ D) Hd I) as (g & h & d & G & Hh & Sd).
-  pose proof (RefRelayConform.rr_world _ _ _ R) as Rw. pose proof (relays_linked _ Rw) as Lk.
-  exists d. split; [exact Sd|]. pose proof (lk_replies _ Lk i h d ltac:(exists g; auto)) as Y. destruct (w_org w i h) as [[c n]|]; [right|left; exact Y].
-  destruct Y as (up & q & q' & u & N & Sn & Sq & Gn & Fr & Fq). destruct (seen_sent _ _ _ _ _ _ _ _ _ _ D eq_refl eq_refl Sn) as (q0 & Q0 & Ss).
-  destruct (Up _ _ _ N) as [Ju _]. pose proof (read_written upc origin _ _ _ _ (fun _ X => X) Ju (Hu _ _ _ N) (nth_error_In _ _ Gn)) as (g1 & h1 & v & G1 & Hv & Sv).
+  rewrite <- Gt in I.   destruct (read_written ua hop _ _ _ _ (fun _ X => X) (ejpath_jrun _ _ _ _ _ _ D) Hd I) as (g & h & d & G & Hh & Sd).
+  exists h,d. assert (Said : said_at (w_srv w) i h d) by (exists g; auto). split; [exact Said|]. split; [exact Sd|].
+  pose proof (lk_replies _ (relays_linked _ (RefRelayConform.rr_world _ _ _ R)) i h d Said) as Y. destruct (w_org w i h) as [[c n]|]; [|exact Y].
+  destruct Y as (up & q & q' & u & N & Sn & Sq & Gn & Fr & (Fq & Rq & Tk) & (b & last & Rb & Un & Ed) & Wh).
+  assert (Dr : RefEntries.response_duties q' u d) by (rewrite Ed; exact (RefEntries.response_done _ _ _ _ _ last Rq Rb Un)).
+  destruct (seen_sent _ _ _ _ _ _ _ _ _ _ D eq_refl eq_refl Sn) as (q0 & Q0 & Ss).
+  destruct (Up _ _ _ N) as [Ju _]. pose proof (upstream_lone _ _ _ _ _ _ _ _ _ B R N Ju Sq Gn) as Lo.
+  pose proof (read_written upc origin _ _ _ _ (fun _ X => X) Ju (Hu _ _ _ N) (nth_error_In _ _ Gn)) as (g1 & h1 & v & G1 & Hv & Sv).
   assert (Lc : c < length svs).
   { destruct (Nat.lt_ge_cases c (length svs)) as [X|X]; [exact X|]. unfold server_at in G1. rewrite nth_overflow in G1 by exact X. discriminate G1. }
   destruct (nth_error svs c) as [[s past]|] eqn:N2; [|apply nth_error_None in N2; lia].
   destruct (nth_error (y_desks y) c) as [[ev k]|] eqn:N1; [|apply nth_error_None in N1; rewrite (be_count _ _ B) in N1; lia].
   assert (E : server_at svs c = (s,past)) by exact (nth_error_nth _ _ _ N2). rewrite E in Ju, G1. cbn [fst] in Ju, G1.
-  exists q0,q,c,ev,k,s,past,up,q',v,u. do 7 (split; [assumption|]). split; [exact Fq|]. split.
-  { intros q2 T. destruct (conn_requests _ _ _ _ _ _ Ju T) as (x & X & Y & _). rewrite Sq in X. injection X as <-. exact Y. }
-  split; [exists g1; split; [exact G1|exact (nth_error_In _ _ Hv)]|]. split; [exact Sv|exact Fr].
+  exists q0,q,ev,k,s,past,up,q',u,h1,v. split; [exact Q0|]. split; [exact Sn|]. split; [exact Ss|]. split.
+  { intros X. specialize (Wh X). split; [exact Wh|]. destruct (conn_requests _ _ _ _ _ _ (ejpath_jrun _ _ _ _ _ _ D) Wh) as (x & X1 & X2 & _). rewrite Q0 in X1. injection X1 as <-. exact X2. }
+  split; [exact N|]. split; [exact Sq|]. split; [exact Fq|]. split; [exact (RefEntries.request_done _ _ Rq Tk)|]. split; [first [reflexivity|exact N1]|]. split; [first [reflexivity|exact N2]|]. split.
+  { intros q2 T. destruct (conn_requests _ _ _ _ _ _ Ju T) as (x & X & X2 & _). rewrite Sq in X. injection X as <-. exact X2. }
+  split; [exact Gn|]. split; [exists g1; auto|]. split; [exact Sv|]. split; [exact Fr|]. split; [exact Dr|now apply lone_relays].
 Qed.
+(** REF-R1, open: does the conclusion of [closed_answers] hold without its
+    premise on refused HEAD requests? It is stated here and not proved. The
+    premise itself fails in a reachable execution
+    ([RefClosedEx.head_cut_short]), so it is not a matter of deriving it. *)
+Definition answers_without_premise := forall u0 y, conn u0 = cfresh -> Closed u0 y ->
+  exists svs w, behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\ forall i r, In (i,r) (c_got (conn (y_user y))) -> answered_by y w svs i r.
 (** A user that asks for no HEAD needs none of this said: all that it shows
     has such an origin. *)
 Corollary closed_answers_get u0 y : conn u0 = cfresh -> Closed u0 y -> (forall q, In q (c_sent (conn (y_user y))) -> req_method q <> s_HEAD) ->
@@ -544,5 +653,5 @@ Proof.
   - intros c i k N j st m q' _ Q M. exfalso. pose proof (relays_linked _ (RefRelayConform.rr_world _ _ _ R)) as Lk.
     destruct (lk_requests _ Lk _ _ _ N) as [Z|(q & q1 & Z & Sn & F)]; rewrite Z in Q; [destruct j; discriminate|]. destruct j as [|[|j]]; try discriminate. injection Q as <-.
     destruct (seen_sent _ _ _ _ _ _ _ _ _ _ D eq_refl eq_refl Sn) as (q0 & Q0 & (Mm & _)). apply (Nh q0); [rewrite <- Se; exact (nth_error_In _ _ Q0)|].
-    rewrite Mm, <- (fq_method _ _ _ _ F). exact M.
+    rewrite Mm, <- (fq_method _ _ _ _ (proj1 F)). exact M.
 Qed.

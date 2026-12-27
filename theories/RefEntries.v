@@ -19,8 +19,8 @@ Definition https_target q :=
 Definition taken q := match destination q with VServe _ _ => true | _ => false end.
 (** The connection is not secured and the program trusts no gateway, so an
     https target is not served; and what is served has a target. *)
-Theorem admission q : OriginAdmission false true (https_target q) false (taken q) /\
-  (taken q = true -> exists u i, target_of clear_in q = Some u /\ ident_of u = Some i /\ HttpUri false u /\ RouteOk Should site plain_link q (VServe u i)).
+Definition target_known q := exists u i, target_of clear_in q = Some u /\ ident_of u = Some i /\ HttpUri false u /\ RouteOk Should site plain_link q (VServe u i).
+Theorem admission q : OriginAdmission false true (https_target q) false (taken q) /\ (taken q = true -> target_known q).
 Proof.
   unfold taken. pose proof (route_ok Should site plain_link q) as R. fold (destination q) in R.
   destruct (destination q) as [u i| |]; try (split; [intros X; discriminate X|intros X; discriminate X]).
@@ -60,7 +60,7 @@ Qed.
     without a target that may be served. *)
 Definition granted (r : response) := is_2xx (rsp_status r) || (rsp_status r =? 304) || (rsp_status r =? 412).
 Record entry_duties q r : Prop := {
-  ed_admission : OriginAdmission false true (https_target q) false (granted r) /\ (granted r = true -> taken q = true);
+  ed_admission : OriginAdmission false true (https_target q) false (granted r) /\ (granted r = true -> taken q = true /\ target_known q);
   ed_exchange : exists pre, HFExchange.Exchange ordinary_app (choices pre) Should tt q tt (to_resp r) /\
     forall reg, exists o, HFCacheAdmission.registered_processing reg Should (method_ctx ordinary_app (choices pre) Should tt q) q o /\ carries q o (to_resp r) }.
 Lemma granted_taken q cl r w k : reply q cl = (r,w,k) -> granted r = true -> taken q = true.
@@ -72,9 +72,21 @@ Qed.
 Theorem entries_met d q cl r w k : reply q cl = (r,w,k) -> k <> CTunnel -> entry_duties q (dated d r).
 Proof.
   intros A K. assert (G : granted (dated d r) = granted r) by (unfold granted; now rewrite dated_status). constructor.
-  - rewrite G. pose proof (granted_taken _ _ _ _ _ A) as T. split; [|exact T].
-    destruct (admission q) as [X _]. intros E. exact (X (T E)).
+  - rewrite G. pose proof (granted_taken _ _ _ _ _ A) as T. destruct (admission q) as [X Y]. split; [|intros E; split; [exact (T E)|exact (Y (T E))]].
+    intros E. exact (X (T E)).
   - exists (decided q). split; [exact (proj1 (final_registered d (fun _ => None) _ _ _ _ _ A K))|]. intros reg. exact (proj2 (final_registered d reg _ _ _ _ _ A K)).
+Qed.
+(** The upload that is refused before its content is in. *)
+Theorem early_met d q : early_upload q = true -> entry_duties q (dated d early413).
+Proof.
+  intros U. assert (G : granted (dated d early413) = false) by (unfold granted; now rewrite dated_status). constructor.
+  - rewrite G. split; discriminate.
+  - exists 413. destruct (RefConform.dated_on d early413) as (o & ->). pose proof (early_exchange o q U) as E. fold (on o early413) in *. split; [exact E|]. intros reg.
+    inversion E as [s' r' P _|v s' r' P C _|v s' r' P C _|s' r' P C _]; subst; eexists; (split; [apply registered; exact P|]).
+    + reflexivity.
+    + destruct C as [->|[->| ->]]; reflexivity.
+    + destruct C as [->| ->]; reflexivity.
+    + exact C.
 Qed.
 (** A CONNECT that is granted, with its Date line. *)
 Theorem connect_exchange o q : req_method q = s_CONNECT -> req_target q = local_address ->
@@ -140,6 +152,21 @@ Proof.
   - destruct (RefConform.dated_on d (empty_ok false)) as (o & ->). now apply connect_exchange.
   - rewrite (proj1 (dated_noop d upgrade [] ltac:(cbn; lia))). apply upgrade_accepted; [exact P|]. unfold can_upgrade.
     rewrite S, X, O, (proj2 (Nat.leb_le _ _) V). cbn [negb andb]. rewrite andb_true_r. apply andb_true_iff. split; apply mem_In; assumption.
+Qed.
+
+(** ** Every final response of the origin server
+    What its request was to it: answered; the start of another protocol;
+    or refused, because the content that came after a 100 was not in form. *)
+Inductive concluded q r : Prop :=
+| CC_answered : entry_duties q r -> concluded q r
+| CC_switched d r0 : authorized q r0 -> r = dated d r0 -> target_known q ->
+    req_method q = s_CONNECT /\ HFExchange.Exchange service_app (choices 200) Should tt q tt (to_resp r) \/
+    req_method q <> s_CONNECT /\ HFRenegotiate.accepted ref_proto q [] r -> concluded q r
+| CC_malformed d st : In st [400;501;505] -> r = dated d (bare_answer st) -> concluded q r.
+Lemma switch_concludes d q cl r w : reply q cl = (r,w,CTunnel) -> concluded q (dated d r).
+Proof.
+  intros A. destruct (reply_switch _ _ _ _ A) as (Au & _). apply (CC_switched q _ d r Au eq_refl); [|now apply switch_entries].
+  apply (proj2 (admission q)), (proj1 (taken_first q)), (proj1 Au).
 Qed.
 
 (** ** The client's Content-Length: no exception is claimed. *)
@@ -217,34 +244,64 @@ Qed.
 
 (** ** The proxy: trailers of a response
     All of them are dropped, and the request that the proxy sent upstream
-    does not promise otherwise. [LinesOk] in this entry speaks of the whole
-    message that goes out, and most of its lines are not the proxy's: they
-    came from upstream. So they have to be right as they came. *)
-Definition trailers_relayed a r out := forall d valid chain needed,
-  HFTrailerRelay.definitions d -> repeats d s_via_n = true -> LinesOk d (rsp_fields r) ->
-  HFTrailerRelay.relay_response Should d needed (HFTranslateTrailers.One false) valid (req_fields a) chain (rsp_fields r) (rsp_trailers r)
-    (ClearHop (rsp_fields r) (rsp_fields r)) (rsp_fields out) (rsp_trailers out).
+    does not promise otherwise. What is left of this entry is a condition
+    on the message that goes out, [LinesOk]: a name stands on several lines
+    only where its definition, in the table [d], allows it. It is needed
+    and it is enough ([trailers_dropped]).
+
+    The proxy itself repeats no name but Via, a list. A name that is
+    repeated in what goes out was repeated by the upstream server, on the
+    very same lines, and is not one of the hop's ([repeats_passed]). So the
+    condition can be asked of those lines alone ([relayed_lines]). It does
+    not follow from what the proxy accepts: RFC 9110, Section 5.3 forbids to
+    "generate" such lines, which by Section 2.2 is asked of the one that
+    creates them and not of one that forwards them, and the proxy forwards
+    them unchanged (RefH1Ex.repeated_etag_forwarded). *)
+Definition trailers_relayed a r out := forall d valid chain needed, HFTrailerRelay.definitions d ->
+  (LinesOk d (rsp_fields out) <->
+   HFTrailerRelay.relay_response Should d needed (HFTranslateTrailers.One false) valid (req_fields a) chain (rsp_fields r) (rsp_trailers r)
+     (ClearHop (rsp_fields r) (rsp_fields r)) (rsp_fields out) (rsp_trailers out)).
+Definition repeats_passed r out := forall n, 2 <= length (field_values n (rsp_fields out)) ->
+  n = s_via_n /\ field_values n (rsp_fields r) <> [] \/ (n = s_content_length \/ hop (conn_options (rsp_fields r)) n = false) /\ field_values n (rsp_fields out) = field_values n (rsp_fields r).
 Theorem trailers_dropped q a m r b last : relay_req gateway q = Some a -> relay_resp gateway m r = Some b -> trailers_relayed a r (relayed_as last b).
 Proof.
-  intros Q R d valid chain needed D Vi L. set (out := relayed_as last b).
+  intros Q R d valid chain needed D. set (out := relayed_as last b).
   assert (W : wants_trailers (req_fields a) = false).
   { destruct (wants_trailers (req_fields a)) eqn:W; [|reflexivity]. destruct (own_te _ _ _ _ (relay_req_ok _ _ _ gateway_name Q) eq_refl W) as [X _]. discriminate X. }
   assert (T : rsp_trailers out = []).
   { unfold relay_resp in R. cbn [gateway px_clock px_name] in R. destruct (_ && _); [|discriminate]. injection R as <-. unfold out, relayed_as. now destruct (_ && _). }
-  rewrite T. split; [intros X; congruence|]. split; [exact D|]. split.
-  - split; [|split; [intros X; now destruct X|constructor]]. apply no_trailers. intros n H.
-    assert (Nc : n <> s_connection).
-    { intros ->. pose proof (relayed_silent _ _ _ R) as S. unfold out, relayed_as in H. destruct (_ && _); [|rewrite S in H; cbn in H; lia].
-      change (field_values s_connection (rsp_fields (closing b))) with (s_close :: field_values s_connection (rsp_fields b)) in H. rewrite S in H. cbn in H. lia. }
-    replace (field_values n (rsp_fields out)) with (field_values n (rsp_fields b)) in H by (unfold out, relayed_as; destruct (_ && _); [symmetry; now apply closing_values|reflexivity]).
-    destruct (bytes_eqb n s_via_n) eqn:E1; [apply bytes_eqb_eq in E1; now subst n|].
-    destruct (bytes_eqb n s_content_length) eqn:E2.
-    + apply bytes_eqb_eq in E2. subst n. unfold relay_resp in R. cbn [gateway px_clock px_name] in R. destruct (_ && _); [|discriminate]. injection R as <-.
-      cbn [rfwd rsp_fields] in H. rewrite rfwd_values in H. rewrite (proj2 (hop_spec _ s_content_length)) in H by (left; cbn; tauto).
-      change (bytes_eqb s_via_n s_content_length) with false in H. change (bytes_eqb s_content_length s_content_length) with true in H. cbn [List.app] in H.
-      destruct (bodiless _ _); [destruct (no_cl _ _); [cbn in H; lia|now apply L]|cbn in H; lia].
-    + rewrite (response_values _ _ _ _ R) in H by (intros ->; rewrite HFProxy.eqb_refl_b in *; discriminate). destruct (hop _ n); [cbn in H; lia|now apply L].
-  - exists []. split; [split; [apply use_discard|intros X; congruence]|]. intros n. split; [auto|]. split; [intros X; now destruct X|now left].
+  rewrite T. split.
+  - intros L. split; [intros X; congruence|]. split; [exact D|]. split.
+    + split; [|split; [intros X; now destruct X|constructor]]. apply no_trailers. exact L.
+    + exists []. split; [split; [apply use_discard|intros X; congruence]|]. intros n. split; [auto|]. split; [intros X; now destruct X|now left].
+  - intros (_ & _ & (G & _) & _). exact (proj1 (message_lines _ _ _ (tg_lines _ _ _ _ _ _ G))).
+Qed.
+Theorem repeats_kept m r b last : relay_resp gateway m r = Some b -> repeats_passed r (relayed_as last b).
+Proof.
+  intros R n H. set (out := relayed_as last b) in *.
+  assert (Nc : n <> s_connection).
+  { intros ->. pose proof (relayed_silent _ _ _ R) as S. unfold out, relayed_as in H. destruct (_ && _); [|rewrite S in H; cbn in H; lia].
+    change (field_values s_connection (rsp_fields (closing b))) with (s_close :: field_values s_connection (rsp_fields b)) in H. rewrite S in H. cbn in H. lia. }
+  assert (E : field_values n (rsp_fields out) = field_values n (rsp_fields b)) by (unfold out, relayed_as; destruct (_ && _); [now apply closing_values|reflexivity]).
+  rewrite E in *. destruct (bytes_eqb n s_via_n) eqn:E1.
+  { left. apply bytes_eqb_eq in E1. subst n. split; [reflexivity|]. intros Z. unfold relay_resp in R. cbn [gateway px_clock px_name] in R. destruct (_ && _); [|discriminate]. injection R as <-.
+    cbn [rfwd rsp_fields] in H. rewrite rfwd_values, Z in H. change (bytes_eqb s_via_n s_via_n) with true in H. change (bytes_eqb s_content_length s_via_n) with false in H. destruct (hop _ _); cbn in H; lia. }
+  right.
+  destruct (bytes_eqb n s_content_length) eqn:E2.
+  - apply bytes_eqb_eq in E2. subst n. unfold relay_resp in R. cbn [gateway px_clock px_name] in R. destruct (_ && _); [|discriminate]. injection R as <-.
+    cbn [rfwd rsp_fields] in H |- *. rewrite rfwd_values in H |- *. rewrite (proj2 (hop_spec _ s_content_length)) in H |- * by (left; cbn; tauto).
+    change (bytes_eqb s_via_n s_content_length) with false in *. change (bytes_eqb s_content_length s_content_length) with true in *. cbn [List.app] in *.
+    destruct (bodiless _ _); [destruct (no_cl _ _); [cbn in H; lia|auto]|cbn in H; lia].
+  - rewrite (response_values _ _ _ _ R) in * by (intros ->; rewrite HFProxy.eqb_refl_b in *; discriminate). destruct (hop _ n); [cbn in H; lia|auto].
+Qed.
+Theorem relayed_lines d r out : repeats_passed r out -> repeats d s_via_n = true ->
+  (forall n, n = s_content_length \/ hop (conn_options (rsp_fields r)) n = false -> 2 <= length (field_values n (rsp_fields r)) -> repeats d n = true) -> LinesOk d (rsp_fields out).
+Proof. intros P V L n H. destruct (P n H) as [[-> _]|[N E]]; [exact V|]. rewrite E in H. exact (L n N H). Qed.
+(** HF's table of the fields that RFC 9110 defines is one to which the entry applies. *)
+Lemma std_definitions au : HFTrailerRelay.definitions (std au) /\ repeats (std au) s_via_n = true.
+Proof.
+  split; [|destruct au; reflexivity]. intros n P R. unfold permitted, repeats, std in P, R. unfold HFTrailerRelay.list_based, std.
+  destruct (mem n std_lists); [eauto|]. destruct (mem n std_single); [discriminate|]. destruct (bytes_eqb n _); discriminate.
 Qed.
 
 (** ** The proxy: a 206 *)
@@ -282,4 +339,17 @@ Proof.
   unfold proxy_in. destruct (server_says _ _ _) as [b y k|[s|]| |]; try discriminate. destruct (expects_continue b); [discriminate|].
   destruct (eligible b) eqn:E; [|discriminate]. destruct (relay_req _ b) as [a|] eqn:F; [|discriminate]. intros [= <- <- <- <-].
   exists a. split; [exact F|]. split; [reflexivity|now apply taken_first].
+Qed.
+
+(** ** For everything that was forwarded
+    What the program does for a request that it forwards, and for a
+    response that it passes on. [RefRelayConform.relay_run] has both for
+    every one in the whole execution, and not only for the one at hand. *)
+Definition request_duties q a := taken q = true /\ target_known q /\ OriginAdmission false true (https_target q) false (taken q) /\ request_sections q a.
+Definition response_duties a r out := response_sections r out /\ part_kept r out /\ trailers_relayed a r out /\ repeats_passed r out.
+Theorem request_done q a : relay_req gateway q = Some a -> taken q = true -> request_duties q a.
+Proof. intros R T. destruct (admission q) as [A K]. split; [exact T|]. split; [exact (K T)|]. split; [exact A|now apply request_cleaned]. Qed.
+Theorem response_done q a m r b last : relay_req gateway q = Some a -> relay_resp gateway m r = Some b -> unusable m r = false -> response_duties a r (relayed_as last b).
+Proof.
+  intros Q R U. split; [exact (response_cleaned _ _ _ last R)|]. split; [exact (part_described _ _ _ last R U)|]. split; [exact (trailers_dropped _ _ _ _ _ last Q R)|exact (repeats_kept _ _ _ last R)].
 Qed.
