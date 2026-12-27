@@ -74,6 +74,7 @@ HTTP/2 和 HTTP/3 的连接维持建议共用 `HFMultiplexPolicy.client_advice` 
 
 - `HFServerRead.limits` 允许任意输入上的拒绝，是有意的过度近似，判定合规要加 `HFLimits.RfcRefusalPath`。
 - `HFClientRead.MayKeep` 对没有正文的响应不检查分帧字段，`HFClientConn.KRun` 因此允许带 Transfer-Encoding 的 HTTP/1.0 响应之后继续复用。判定能否复用要加上 `HFH1DuplexPolicy.processed`。
+- `HFServerConn.SRun` 单独使用时不检查状态码范围：它只要求三位数字，并且区分中间响应与最终响应，因此 042、700 这样的最终响应也能通过。RFC 9110 §15 规定 100 至 599 以外的状态码无效。普通最终响应在 200 至 599 之间，由 `HFIngressTransaction.session` 检查，源站的 `HFExchange.Exchange` 也保证这一点。
 - `HFIngress` 之前的读取关系 `HFServerRead.ServerSays` 对成帧的 CONNECT 请求没有给出版本相关的边界，判定用 `HFIngressDecision.decision`。`HFIngressDecisionLegacy` 只证明两者何时一致。
 - `HFH2FlowHistory.history` 是 RFC 9113 §6.9 的宽松读法，用于核对余额。`HFH2SendAudit.after_reduction` 只覆盖一次缩窗之后没有新 SETTINGS 的区间。`HFH2ControlSettings.allowed_data` 只看单个时刻。
 - `HFH2EnvelopeTLS.early_request` 带有一个任意命题，判定早期数据要用上表中的入口。
