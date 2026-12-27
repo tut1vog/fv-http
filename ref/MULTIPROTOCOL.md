@@ -32,7 +32,8 @@ printf hello | _build/ref-http h2-client 127.0.0.1 8082 POST / 4
 - [RefH2Conform](../theories/RefH2Conform.v) 的 `http2_holds` 和 [RefHFConforms](../theories/RefHFConforms.v) 的 `http2_conforms` 对任意执行给出全部结论，[RefH2Watch](../theories/RefH2Watch.v) 是审计层，[RefH2Wire](../theories/RefH2Wire.v) 是编码器，[RefH2App](../theories/RefH2App.v) 连接到 HTTP/1.1 的源站。
 - [RefH2Safe](../theories/RefH2Safe.v) 的 `never_stuck` 证明程序没有内部失败，[RefH2Abort](../theories/RefH2Abort.v) 给出放弃连接的依据和 GOAWAY 的含义，[RefH2Fault](../theories/RefH2Fault.v) 把依据分为三类。
 - [RefH2Ex](../theories/RefH2Ex.v) 是具体的执行：两个程序之间的两条流、CONNECT 与 GET 共存、失败时保留结果，以及三类放弃的例子。
-- [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 是最初的单消息读写函数，现在只用于 REF-IX 的消息转换。原先针对旧调度器的四个文件（流量、发送、进展、无钟配置）已删除，结论由上面各项代替。旧调度器在支持批次上的进展定理没有对应的新定理。
+- 两个程序直接相连的封闭系统：[RefH2Pair](../theories/RefH2Pair.v) 定义执行，[RefH2Way](../theories/RefH2Way.v) 和 [RefH2Duo](../theories/RefH2Duo.v) 是双方状态之间保持的关系，[RefH2Rest](../theories/RefH2Rest.v) 证明不会互相等待，[RefH2Origin](../theories/RefH2Origin.v) 给出请求和响应的来源，[RefH2Closed](../theories/RefH2Closed.v) 是总结论，[RefH2Support](../theories/RefH2Support.v) 给出支持的输入，[RefH2Flows](../theories/RefH2Flows.v) 是窗口用尽、复位、GOAWAY、中断和同内容响应的具体执行。
+- [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 是最初的单消息读写函数，现在只用于 REF-IX 的消息转换。原先针对旧调度器的四个文件（流量、发送、进展、无钟配置）已删除，结论由上面各项代替。旧调度器在支持批次上的进展定理由 `RefH2Closed.closed_ends` 和 `RefH2Closed.closed_done` 代替。
 
 剩余的限制见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
 

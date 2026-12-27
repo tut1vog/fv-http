@@ -86,7 +86,7 @@ REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个�
 
 ## REF-X：HTTP/2 的完整执行
 
-HTTP/2 双端的每次执行合在 `RefHFConforms.http2_conforms` 中，适用的 HF 入口全部已证，程序没有内部失败。各文件的分工见 [REF-VII](MULTIPROTOCOL.md#ref-vii--http2)，结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
+HTTP/2 双端的每次执行合在 `RefHFConforms.http2_conforms` 中，适用的 HF 入口全部已证，程序没有内部失败。客户端与源站直接相连的封闭系统合在 `RefHFConforms.http2_closed` 中：任意切分、交错和中断下，每个响应都有按流号和序号确定的来源；连接不中断时，执行一定结束，每条请求都得到正确的响应。各文件的分工见 [REF-VII](MULTIPROTOCOL.md#ref-vii--http2)，结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
 
 ## 与 HF 最终入口的对应
 

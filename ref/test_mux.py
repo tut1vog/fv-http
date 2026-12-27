@@ -3,6 +3,7 @@ from pathlib import Path
 import asyncio
 import http.client
 import itertools
+import select
 import socket
 import subprocess
 import sys
@@ -240,6 +241,40 @@ def h2_peer(script):
     return frames(got[len(MAGIC):]), out, err, c.returncode
 
 
+def h2_between(p, m, n, data, sizes, stop=None):
+    """Our client and our server, with every read on the way between them
+    cut to the next of `sizes`; after `stop` octets from the server the
+    connection breaks."""
+    sizes = itertools.cycle(sizes)
+    with socket.create_server((HOST, 0)) as listener, tempfile.TemporaryFile() as shown:
+        c = subprocess.Popen([EXE, "h2-client", HOST, str(listener.getsockname()[1]), m, "/", str(n)],
+                             stdin=subprocess.PIPE, stdout=shown, stderr=subprocess.PIPE)
+        c.stdin.write(data)
+        c.stdin.close()
+        c.stdin = None
+        near, _ = listener.accept()
+        with near, socket.create_connection((HOST, p), timeout=8) as far:
+            for s in (near, far):
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            other, seen, open_ = {near: far, far: near}, 0, [near, far]
+            while open_ and (stop is None or seen < stop):
+                ready = select.select(open_, [], [], 8)[0]
+                assert ready
+                for s in ready:
+                    size = next(sizes)
+                    piece = s.recv(size if s is near or stop is None else min(size, max(stop - seen, 1)))
+                    if not piece:
+                        open_.remove(s)
+                        other[s].shutdown(socket.SHUT_WR)
+                        continue
+                    other[s].sendall(piece)
+                    seen += len(piece) if s is far else 0
+        err = c.communicate(timeout=20)[1]
+        shown.seek(0)
+        out = shown.read()
+    return out, err, c.returncode
+
+
 def h2():
     big = bytes(range(256)) * 300
     with running(EXE, "h2-server", "0") as p:
@@ -247,6 +282,19 @@ def h2():
         h2_client(p, "HEAD", 1)
         h2_client(p, "POST", 4, DATA)
         h2_client(p, "POST", 2, big)
+        # Any cut of the octets, with both windows used up and given back.
+        for data, sizes in ((DATA, [1]), (DATA, [1, 2, 9, 30]), (big, [1009, 7, 16384])):
+            out, err, code = h2_between(p, "POST", 2, data, sizes)
+            assert code == 0 and out == data * 2 and err.count(b"status=200") == 2, (len(out), err, code)
+        # The connection breaks: each request is answered or lost, in full
+        # or not at all, and the server is there for the next connection.
+        whole = 0
+        for stop in (30, 90, 150, 180):
+            out, err, code = h2_between(p, "POST", 2, DATA, [64], stop)
+            done = err.count(b"status=200")
+            assert out == DATA * done and done + err.count(b" lost") + err.count(b" unprocessed") == 2 and (code == 0) == (done == 2), (stop, out, err)
+            whole += done
+        assert 0 < whole < 8, whole
         h2_server(p)
         print("PASS HTTP/2 REF streams, limits, resets and errors", flush=True)
         node = """

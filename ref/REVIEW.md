@@ -143,7 +143,26 @@ HF 的定义和程序行为都没有为这四项改动。
 | REF-F18 | 合法的普通 CONNECT 被当成协议错误，结束整条连接，请求不结束时也不回答 | 读完头部即在该流上回 4xx，连接继续。合法、格式错误和扩展 CONNECT 三种情形分开处理：`RefH2Message.declined_ok`、`RefH2App.connect_refused`、`RefH2Conform.server_prompt`、`RefH2Conform.server_answers`。共存的见证为 `RefH2Ex.connect_beside_get`，回环测试包括手写的帧和 Node.js 客户端 |
 | REF-F19 | 总定理把先验知识直接写成 `True`，并把抽象的空 SETTINGS 开始当成实际的前言 | 先验知识成为 `EnvOK` 中关于目标源站的条件 `h2c o`。实际前言按写出的字节证明：`RefH2Conform.client_preface`、`RefH2Conform.server_preface`、`RefH2Conform.prefaces_differ` |
 | REF-F20 | 只证明了审计拒绝，却说成对端违规 | 分为已证协议错误、本地限制或不支持、审计拒绝三类：`RefH2Fault.verdict_breach`、`RefH2Fault.verdict_limited`、`RefH2Abort.ground_classed`。后两类的 GOAWAY 报 INTERNAL_ERROR，程序文本随之改正 |
-| REF-F21 | HTTP/2 没有支持输入族，也没有进展结论 | 登记为 REF-H2-3，命题为 `RefH2Ex.support_duty`，在 X36 至 X45 证明 |
+| REF-F21 | HTTP/2 没有支持输入族，也没有进展结论 | 登记为 REF-H2-3，命题为 `RefH2Ex.support_duty`。已在 X43 由 `RefH2Support.support` 证明 |
 | REF-F22 | 失败时不给出逐条结果，连接管理建议把失败当作保持 | 失败时同样报告每条请求的结果：`RefH2Conform.shown_once`、`RefH2Conform.mux_closes`、`RefH2Ex.failure_keeps_results`。建议只约束没有失败的连接：`RefH2Conform.persistence` |
 
 评审还指出，逐条覆盖入口不足以排除程序偏差。以后的阶段同时核对入口覆盖、定理强度和实际协议行为。
+
+## REF-X36 至 X45 的阶段记录
+
+2026-12-27，HTTP/2 的封闭系统与多流端到端符合性，待用户验收。HF、HTTP/1.1 的定理和控制器都没有改动，新增的只有证明、具体执行和回环测试。结论见 [CONFORMANCE.md](CONFORMANCE.md#http2-封闭系统)。
+
+| 项 | 证据 |
+| --- | --- |
+| X36 封闭系统的执行关系 | `RefH2Pair` 的 `closed`，`RefH2Pair.closed_runs` |
+| X37 任意切分、部分写入和中断 | 同上，`RefH2Closed.closed_holds` 对任意 `cuts` 成立 |
+| X38 双端审计历史 | `Closed2` 的 `cl_logs` |
+| X39 请求和响应的来源 | `RefH2Origin` 的 `traced`，`Closed2` 的 `cl_requests`、`cl_replies`、`cl_cause` |
+| X40 交错与同内容的响应 | `RefH2Flows.content_is_no_origin`、`RefH2Flows.window_used_up` |
+| X41 复位、GOAWAY 与未处理的请求 | `RefH2Flows.reset_beside_answer`、`RefH2Flows.reset_at_server`、`RefH2Flows.goaway_leaves_out`、`RefH2Flows.lost_though_answered` |
+| X42 窗口与 SETTINGS | `RefH2Flows.client_prompt`、`RefH2Flows.server_goes_on`、`RefH2Flows.settings_change_window`、`RefH2Rest.at_rest` |
+| X43 `support_duty` | `RefH2Support.support` |
+| X44 放宽输入族与调度 | `RefH2Support.served_jobs`、`RefH2Support.get_post_served`、`RefH2Closed.closed_ends`、`RefH2Closed.closed_done`。`test_mux.py` 让两个程序经过一个把每次读取切成指定大小的中继通信，包括逐字节传送、用尽窗口的内容和中途断开 |
+| X45 总定理 | `RefHFConforms.http2_closed`，`RefHFConforms.ref_lives` 覆盖 HTTP/2 |
+
+需要评审留意的三点。第一，`SupportedInput` 对 HTTP/2 的条件包含“对端是本仓库的另一个程序”，不是对任意对端字节的条件。第二，RST_STREAM、中途的 GOAWAY 和变化的 SETTINGS 不会在这两个程序之间出现，所以由单个程序面对任意对端的定理和具体执行覆盖。第三，来源使用 HCC-X1 的记录类型，没有证明 HCC-X1 的判定。
