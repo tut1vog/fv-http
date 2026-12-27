@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1354 -->
+### HS561–HS565（后半）：前缀条件是自动满足的
+
+见 [`hs-v-c-once-v1.md`](hs-v-c-once-v1.md)。第二条归属路线在前缀上带着 `HFMulti.NoIdled`，本轮证明本线裁出来的那个前缀自动满足它：`HFServerConn.idled_closes` 说日志里有连接级 408 的连接是 `Halted` 的，`HFServerConn.server_shut` 说 `Halted` 的服务器日志再也不会增长，所以一条日志里不可能有两个这样的条目（`HSOnce.noidled_before_idle`，配套 `HSOnce.jrun_srun` 把一条运行的服务器一侧取出来）。于是 `HSOnce.idle_prefix_invs_auto`、`HSOnce.idle_prefix_recs_auto` 是第二条路线的两个结果而前提里不再有 `NoIdled`。另一项前提 `RefRefusals.plainly` 在没有拒绝的运行上是平凡的（`HSOnce.idle_prefix_invs_norefusal`、`HSOnce.idle_prefix_recs_norefusal`），但这**不是** `HSBoth.DomBoth ⇒ plainly`：该域里完全可以有带正文的拒绝响应，本轮没有构造，所以那一行仍是 OPEN。
+
 <!-- entry results-main 1353 -->
 ### HS561–HS565（前半）：状态码范围由 HF 答复，域给不出哪一半
 
@@ -1075,6 +1080,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1504 -->
+### 一条日志里最多一个连接级 408：`HSOnce.noidled_before_idle`
+
+记下连接级 408 之后连接是 `Halted` 的，而 `Halted` 的服务器日志不再增长，所以末尾那条 408 之前的那一段里没有同类条目。于是第二条归属路线在该前缀上不再需要 `HFMulti.NoIdled` 这项假设。
+
 <!-- entry results-proved 1503 -->
 ### 这个域给不出状态码范围：`HSFinal.dom_both_no_range`
 
@@ -1466,6 +1476,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2155 -->
+- HS561–HS565 后半（HS-V-C）：前缀的 `HFMulti.NoIdled` 自动满足（`HSOnce.noidled_before_idle`、`HSOnce.jrun_srun`）、第二条路线去掉该前提（`HSOnce.idle_prefix_invs_auto`、`HSOnce.idle_prefix_recs_auto`）、没有拒绝的运行上连 `plainly` 也不要（`HSOnce.idle_prefix_invs_norefusal`、`HSOnce.idle_prefix_recs_norefusal`）。
+
 <!-- entry roadmap-done 2154 -->
 - HS561–HS565 前半（HS-V-C，附加条件的来源）：收下 HF 对 HS-F235 的答复与证明（`theories/HSRange.v`、`theories/HSStatus.v`）、把范围前提收窄到 `j < i`（`HSFinal.finalok_of_run_lt`）、消解一部分 101 条件（`HSFinal.no101_group`）、判定范围条件为域给不出（`HSFinal.dom_both_no_range`）、另立 `HSFinal.DomRange` 并在其上得到 `RResolve.FinalOK`（`HSFinal.dom_range_status`、`HSFinal.finalok_of_run_range`）。
 
@@ -1810,6 +1823,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3533 -->
+- **`RefRefusals.plainly` 在本线仍是附加条件**：它在没有拒绝的运行上平凡（`HSOnce.idle_prefix_invs_norefusal`），但 `HSBoth.DomBoth ⇒ plainly` 未判定——该域里可以有带正文的拒绝响应，本线没有构造这样的运行（HS-F239）。
+- **`HFMulti.Steady` 在 `HSBoth.DomBoth` 上的地位仍未判定**（HS-F234）：一般执行域上的反例不能搬到合规域上。
 
 <!-- entry limitations-scope 3532 -->
 - **状态码范围不是 `HSBoth.DomBoth` 能给的**：HF 维护线构造了最终状态码为 042 与 700 的两条完整运行，都在该域内（`HSStatus.below`、`HSStatus.above`）。范围是角色入口那一层的义务（`HSRange.session_range`），连接层不检查。所以 `RResolve.FinalOK` 的这项前提保持显式，或者改用另立的 `HSFinal.DomRange`。
@@ -2286,6 +2303,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7188 -->
+`theories/HSOnce.v` 把 `HFServerConn` 的两条事实（`idled_closes`、`server_shut`）接到 `theories/HSBrief.v` 与 `theories/HSPath.v` 的结果上，去掉第二条归属路线在前缀上的 `HFMulti.NoIdled` 前提；它的 `jrun_srun` 把 `HFConn.JRun` 的服务器一侧取成 `HFServerConn.SRun`。
+
 <!-- entry architecture-relations 7187 -->
 `theories/HSRange.v` 与 `theories/HSStatus.v` 是 HF 维护线对 HS-F235 的审查成果，收进本线：前者只依赖 HF 与基础模块（最上层是 `HFMulti` 与 `HFIngressTransaction`），后者另用 `HSClose`、`HSFixed`、`HSHccFix`、`HSBoth` 的例子。`theories/HSFinal.v` 把两者接到 `HSResolve.finalok_of_run` 上：收窄前提、消解一部分 101 条件、判定范围条件为域给不出，并另立 `DomRange`。
 
@@ -2504,6 +2524,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8603 -->
+- 想知道「第二条归属路线在本线的前缀上还要不要额外假设」：读 `theories/HSOnce.v`——`NoIdled` 不要了，`plainly` 在没有拒绝的运行上也不要。
 
 <!-- entry guide-paths 8602 -->
 - 想知道「`FinalOK` 的状态码范围从哪来」：读 `theories/HSFinal.v`——`dom_both_no_range` 说这个域给不出，`DomRange` 是把它写进去的另一个域，`HSRange.session_range` 说它在角色入口那一层是协议义务。
@@ -3495,6 +3518,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3863 -->
+### `theories/HSOnce.v`
+
+`jrun_srun`、`noidled_before_idle`、`idle_prefix_invs_auto`、`idle_prefix_recs_auto`、`idle_prefix_invs_norefusal`、`idle_prefix_recs_norefusal`。
 
 <!-- entry theorems-lines 3862 -->
 ### `theories/HSFinal.v`
