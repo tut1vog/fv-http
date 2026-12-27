@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1341 -->
+### HS506–HS510：四层域上的十二格判定，只剩一格
+
+见 [`hs-v-c-layers-v1.md`](hs-v-c-layers-v1.md)。`theories/HSLayers.v` 把两条见证放进更窄的层里。**HS274 的违反运行满足服务器侧的全部义务**：`cross_path` 把它重建成客户端用 `HSClose.AnyStep`、服务器用 `HSClose.BothStep RefusalStep CloseOn408` 的一条路径（服务器唯一的日志项是 `Idled`，`HFLimits.RefusalEntry` 对它恒真；`HFLimits.CloseOn408` 只约束写入 `Refused` 408 的步骤，这条运行里一条都没有，所以空成立），于是 `cross_policy`、`cross_rfc` 成立，`exec_rfc_noviol_no` 在同一个运行上给出 `ExecRfc`、`ExecPolicy` 与投影的 `HCCv1.Viol`——**遵守 RFC 的拒绝义务、再加上「408 就关连接」这条额外策略，都不排除违反**。那条运行真正需要的是客户端把只读到一半的响应丢掉，`cross_drifts` 证明那一步正是 `HSIdle.Drifts`，也就是 SHOULD 域的 `HSClose.NoDriftStep` 唯一禁止的那种步骤：**排除这条违反的条件在客户端，不在服务器**。**间隙运行则落在冻结的 SHOULD 域里**：`opts_path`、`opts_keep`、`opts_should` 给出 `HSFixed.DomKeep` 与 `DomShould` 的路径，`dom_should_safe_no` 与 `policy_safe_no` 由此判定 `DomShould`、`ExecPolicy`、`ExecRfc` 的「全部 Safe」都是 NO、「存在 Gap」都是 YES。这一格不触动 HS-IV 的冻结结论——那是请求方向的 `SDCore.ChainSmuggling`，这里是 HCC v1 的完整性要求做不出 `OPTIONS *` 的目标身份。四层十二格里**只剩 `DomShould → forall e, ~ Viol(pi(e))` 一格**，那正是 HS520 的问题。
+
 <!-- entry results-main 1340 -->
 ### HS-F219：三条特殊运行的记录区间改由运行自身给出，`ExecBase → ~ Viol` 判为 NO
 
@@ -1000,6 +1005,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1491 -->
+- HS506–HS510（HS-V-C，层级归属与判定）：HS274 的违反运行是 `ExecPolicy`／`ExecRfc` 的路径（`cross_path`、`cross_policy`、`cross_rfc`），其关键客户端步骤是漂移（`cross_drifts`），两层的「全部非 Viol」判为 **NO**（`exec_rfc_noviol_no`）；HS500 的间隙运行是 `HSFixed.DomKeep`／`DomShould` 的路径（`opts_path`、`opts_keep`、`opts_should`），`DomShould`、`ExecPolicy`、`ExecRfc` 的「全部 Safe」判为 **NO**、「存在 Gap」判为 **YES**（`dom_should_safe_no`、`policy_safe_no`）。四层十二格只剩 `DomShould → forall e, ~ Viol` 一格。
+
 <!-- entry results-proved 1490 -->
 - HS-F219（HS-V-C 整改）：三条特殊运行的标注重建与区间（`idle_strun`、`opts_strun`、`cross_trace`、`opts_ic_ev`、`cross_ic_ev`、`opts_cpos`、`cross_cpos`、`cross_recs_lax`），HS274 的两条候选结论搬到运行自身记录上（`cross_inst_v_ev`、`cross_not_r_ev`），两端各自的连接结束标志（`cross_end_from_read`）与按它们重述的违反、安全、间隙（`cross_viol_gen`、`cross_viol_faithful`、`idle_safe_ev`、`opts_gap_ev`），以及服务器组区间与正常组提取函数的对应（`cross_ig_from_spans`）。由此 `ExecBase → ~ Viol` 判为 **NO**（`exec_base_noviol_no_ev`）。
 
@@ -1346,6 +1354,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2142 -->
+- HS-V-C 第七轮（HS506–HS510）：两条见证的层级归属做完，服务器侧三层的六格与 SHOULD 域的两格一并判定，十二格只剩 `DomShould → forall e, ~ Viol`。HS511–HS520 承接原定的「正常请求前缀之后的连接级 408」。
+
 <!-- entry roadmap-done 2141 -->
 - HS-V-C 第六轮（HS-F219）：三条连接级回归的记录区间与两端结束标志改由运行自身给出，F219 关闭；`ExecBase → ~ Viol` 由 OPEN 改判 NO。下一步是 `ExecRfc → ~ Viol`（把 HS274 的运行重建成带 `HFLimits.RefusalStep` 的路径）与 HS506–HS520。
 
@@ -1651,6 +1662,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3520 -->
+- **SHOULD 域上「全部 Safe」为 NO 的读法**：见证是 `OPTIONS *` 的连接级 408（`dom_should_safe_no`），判成 `Gap` 的原因是候选做不出星号形式目标的身份（F221 的 `TUnsupported`），**不是**协议缺陷，也**不**触动 HS-IV 关于请求方向 `SDCore.ChainSmuggling` 的冻结结论。即：即使双方都遵守 SHOULD，HCC v1 也不是对所有合法 HTTP/1.1 请求都给得出判定。另一方面，`DomShould → forall e, ~ Viol` 仍 OPEN，而且是四层十二格里唯一还空着的一格——已知的违反见证靠客户端的漂移步骤（`cross_drifts`），正好被该域的不漂移条件挡在门外。
 
 <!-- entry limitations-scope 3519 -->
 - **`ExecBase → ~ Viol` 判为 NO 的适用范围**：见证是 HS274 的运行，它的客户端不遵守 SHOULD（`HSDomains.cross_not_should`）。所以基础执行域不排除 HCC v1 意义下的通信历史违反，但这不说明 HTTP/1.1 的推荐行为允许请求走私。`ExecRfc → ~ Viol` 仍 OPEN：`ExecRfc` 只约束服务器步骤，要把那条运行登记进去得把它重建成带 `HFLimits.RefusalStep` 的路径。SHOULD 域与策略域三项仍全 OPEN。
@@ -2081,6 +2095,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7175 -->
+- `theories/HSLayers.v` 把 `theories/HSEvent.v` 与 `theories/HSGap.v` 的两条运行按 `theories/HSClose.v` 的 `JPathG` 再重建一次，这回换上更强的步骤性质（客户端 `NoDriftStep`、服务器 `BothStep RefusalStep CloseOn408`），因此同一条运行同时具有 `HSHccFix.ExecRfc`、`ExecPolicy` 与 `HSFixed.DomKeep`、`DomShould` 的形态；判定部分只调用 `HSDomains.opts_gap_at`、`HSEvent.cross_viol_gen` 与 `HCCv1.verdicts_disjoint`，不新证任何裁决。
+
 <!-- entry architecture-relations 7174 -->
 - `theories/HSEvent.v` 不改 HF、也不改 SD-II-O 的任何文件：它把 `theories/HSGap.v`、`theories/HFMultiEx.v` 与 `theories/HSIdle.v` 三条运行的步骤项照原样重建一遍，只把串联换成 `SORead.STRun` 与 `SOFour.JTr` 的步骤构造子 `ST_step`、`JT_step`，于是每一步都带上 `SORead.jlab` 的标签；`HSProjRead.ic_ev` 作用在标签上，再接到 `theories/HSSafe6.v` 的 `idle_safe_views`、`idle_gap_views` 与 `cross_viol`（经 `cross_viol_gen` 按读方结束标志一般化）上。`SOFour.JTr` 的步骤表本身用不到，`jt_more` 把它藏起来。
 
@@ -2260,6 +2277,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8590 -->
+- 想一眼看到「标准本身还剩什么没判」：读 [`hs-v-c-layers-v1.md`](hs-v-c-layers-v1.md) 的十二格表——四层域乘三项命题，只有 `DomShould → forall e, ~ Viol` 还空着；再读 `theories/HSLayers.v` 的 `cross_drifts`，它说明已知的那条违反见证为什么进不了这一格。
 
 <!-- entry guide-paths 8589 -->
 - 想核对「那条违反见证的区间到底是不是运行自己的」：读 `theories/HSEvent.v` 的 `cross_trace` 与 `cross_ic_ev`——标签取客户端在归档那一步前后的消费位置，`cross_cpos` 把两个数字直接写出来（`length head408` 与 `length (c_all km5)`，客户端先丢掉了 408 的头部）；再读 `cross_viol_faithful`，它用两端各自的连接结束标志重述同一条违反。
@@ -3212,6 +3232,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3848 -->
+### `theories/HSLayers.v`
+
+`cross_path`、`cross_policy`、`cross_rfc`、`cross_drifts`、`exec_rfc_noviol_no`、`opts_path`、`opts_keep`、`opts_should`、`dom_should_safe_no`、`policy_safe_no`。
 
 <!-- entry theorems-lines 3847 -->
 ### `theories/HSEvent.v`
