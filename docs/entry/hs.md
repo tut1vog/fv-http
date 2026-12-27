@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1323 -->
+### HS475：响应视图接到冻结的 HCC v1
+
+见 [`hs-v-b-rview-v1.md`](hs-v-b-rview-v1.md)。`RResp5.rview` 的五个分量由 `rv_of` 从 HF 自己掌握的东西建出：状态码与角色取自响应本身，方法取自它所答复的请求（`rv_meth_qv` 与 HS474 的 `HSQview.qv_of` 对接，消除 `RResp5.ConnWF` 的方法项），结束标志只落在服务器端决定所针对的那一条上（`rv_close_last`），内容边界取自 HF 自己的分帧判定 `HFOctets.rsp_kind` 而不是另立一套——无正文为 `NoBody`、无 Transfer-Encoding 也无 Content-Length 为 `ToClose`、只有 Content-Length 为 `Len` 且长度取实际正文（`rv_bnd_nobody`、`rv_bnd_close`、`rv_bnd_len`），由此临时响应的边界必为 `NoBody`（`rv_interim_nobody`，经 `interim_no_body` 与 `interim_not_tunnel`）。边界可表示时视图完整（`rv_full`）。**差额**：HF 的 `HFDuplex.SentAs`（决定好的响应与已写出的那一段）给出状态码、方法与角色即 `RResp5.rfwdc`（`sent_rfwdc`），但不给 `RResp5.rokc`——按计数定界时边界是实际字节数，所以两者是同一区间上的两个视图（`sent_not_rokc`）。这正是「不能把 `s_said` 当成已写出字节」这条规矩的形式化内容。
+
 <!-- entry results-main 1322 -->
 ### HS473：单连接的 HF 执行进入 HCC v1 的观察类型
 
@@ -910,6 +915,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1474 -->
+- HS475（HS-V-B）：HCC v1 的响应视图由 HF 自己的数据建出且忠实（`rv_faithful`、`rv_role`、`rv_close_last`），内容边界等于 HF 的分帧判定（`rv_bnd_nobody`、`rv_bnd_close`、`rv_bnd_len`、`rv_interim_nobody`、`interim_no_body`、`interim_not_tunnel`、`rv_full`），方法与请求视图对接（`rv_meth_qv`）；`HFDuplex.SentAs` 给出 `RResp5.rfwdc` 而非 `RResp5.rokc`，差额有模型见证（`sent_rfwdc`、`sent_not_rokc`）。
+
 <!-- entry results-proved 1473 -->
 - HS473（HS-V-B）：单连接装配 `one` 下 HCC v1 的三项条件与四个判定的等价归约（`one_wf`、`one_complete`、`one_cons`、`one_safe`、`one_viol`、`one_gap`、`one_ill`），代理相关义务由构造消除（`one_hx`、`one_crs`、`one_cvw`）。
 
@@ -1205,6 +1213,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2124 -->
+- HS-V-B 第五轮（HS475）：响应侧视图接到冻结的 HCC v1，边界取自 HF 自己的分帧判定，并登记「决定好的响应」与「已写出的那一段」之间的差额。
+
 <!-- entry roadmap-done 2123 -->
 - HS-V-B 第四轮（HS473）：定下单连接的 HF 执行怎样进入 `HCCv1.Observation`，并把候选条件等价归约成一张逐项清单。
 
@@ -1456,6 +1467,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3501 -->
+- 响应视图的内容边界只覆盖 HF 分帧判定的四种结果：`KSwitch`（101 或 CONNECT 的 2xx，连接离开 HTTP/1.1）与 `KFault`（判不出分帧）在 `RResp5.bnd` 里没有对应的值，视图因此不完整；按冻结时的规矩这只给出 `Gap` 的可能，不是 `Viol`。另外，同一区间上「服务器决定好的响应」与「它已写出的那一段」是两个视图（`sent_not_rokc`），装配观察时必须说明取的是哪一个并给出依据，HS475 本身没有做这个选择。
 
 <!-- entry limitations-scope 3500 -->
 - HS473 的归约是类型与条件一级的，不含任何执行：`one` 的六个参数还要由 HF 的执行填出来，而且值类型要先换掉——HS-V-A 的 `HSProjConn.conn_projection` 产出的观察以 `Spec.request` 为值、以区间为响应，不能直接填进 `one`。请求侧的映射由 HS474 给出，响应侧的 `RResp5.rview` 还没有（HS475）。
@@ -1829,6 +1843,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7159 -->
+- `theories/HSRview.v`（HS475）把 HF 的响应与 `theories/HCCv1.v` 固定的响应视图接起来：`rv_of` 造 `RResp5.rview`，边界经 `HFOctets.rsp_kind` 与 `Response.no_body`、`Response.tunnel`，方法经 `rv_meth_qv` 接到 `theories/HSQview.v` 的 `qv_of`，差额由 `HFDuplex.SentAs` 一侧的两条结果登记。
+
 <!-- entry architecture-relations 7158 -->
 - `theories/HSHcc1.v`（HS473）是 HS 与 `theories/HCCv1.v` 之间的接口层：`one` 用 `RHop4.single4` ＋ 空的 `crs` ＋ 空的客户端视图装出 `HCCv1.Observation`，`one_wf`、`one_complete`、`one_cons` 把 `HCCv1.WF`、`HCCv1.Complete`、`HCCv1.Consistent` 等价地归约到这一条连接上。它不依赖 HS 自己的任何执行结果。
 
@@ -1960,6 +1977,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8574 -->
+- 想看响应视图怎样接上 HCC v1：读 [`hs-v-b-rview-v1.md`](hs-v-b-rview-v1.md) 的「这一段差额是什么」，再看 `theories/HSRview.v` 的 `rv_of` 与 `rv_interim_nobody`，最后是 `sent_rfwdc` 与 `sent_not_rokc`。
 
 <!-- entry guide-paths 8573 -->
 - 想看 HCC v1 在一条 HF 连接上到底还要证什么：读 [`hs-v-b-enter-v1.md`](hs-v-b-enter-v1.md) 的第四问，再看 `theories/HSHcc1.v` 的 `one` 与 `one_safe`，右边那三组合取项就是全部剩余义务。
@@ -2864,6 +2884,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3831 -->
+### `theories/HSRview.v`
+
+`rv_faithful`、`rv_close_last`、`rv_role`、`interim_not_tunnel`、`interim_no_body`、`rv_interim_nobody`、`rv_bnd_nobody`、`rv_bnd_close`、`rv_bnd_len`、`rv_full`、`rv_meth_qv`、`sent_rfwdc`、`sent_not_rokc`。
 
 <!-- entry theorems-lines 3830 -->
 ### `theories/HSHcc1.v`
