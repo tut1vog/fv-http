@@ -274,7 +274,12 @@
 <!-- entry results-main 1305 -->
 ### HS418–HS420：Idled–HEAD 分支归结为服务器那一组的形状
 
-见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。`theories/HSIdleHead.v` 处理 `HSTimeout.keep400_cases` 留下的三类之一——客户端在某序号发了 HEAD 而服务器在那里留下 `Idled` 条目。**这一类并没有被判定掉**；被判定的是它归结为什么。`HeadReadAt` 把需要的东西写成一条：服务器在那个序号上的那一组是单独一条且写出的就是一个头部，客户端在那里恰好归档了一条、按 HEAD 解析且不是 101。由它直接得到：`head_read_gotat`（**HS418**，序号处的条款成立，理由是 HS-IV-R 的 `HSHeadTail.gotat_head_index`——客户端那份记录没有正文可争，`HSHeadTail.head_no_body`，分帧唯一可能起作用的 101 被 `HSHeadTail.head_not_tunnel` 排除）；`butrun_head_file`（**HS419**，在 HEAD 序号上归档的一步延长分离归纳，**没有对齐前提、没有 `HSBody.StartsAt`、不带 `HFDuplex.Wrote`**，也不管这一步是否推进序号，因为 `HSClient.butrun_step` 只要序号处的条款）；`butrun_head_strict`（**HS420**，豁免序号就是 HEAD 序号时整条运行严格归属），`idle_head_run_strict` 再把它和 `HSInduct.butrun_strict_quiet` 合起来覆盖两边。剩下的义务单独命名为 `HeadGroupSingle` 并登记为 OPEN：带正文的拒绝不是这种形状，而域里在一个已空闲的 HEAD 序号上会不会出现带正文的拒绝没有判定（`idle_head_obligation_named`）。
+见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。`theories/HSIdleHead.v` 处理 `HSTimeout.keep400_cases` 留下的三类之一——客户端在某序号发了 HEAD 而服务器在那里留下 `Idled` 条目。**这一类并没有被判定掉**；被判定的是它归结为什么。`HeadReadAt` 把需要的东西写成一条：服务器在那个序号上的那一组是单独一条且写出的就是一个头部，客户端在那里恰好归档了一条、按 HEAD 解析且不是 101。由它直接得到：`head_read_gotat`（**HS418**，序号处的条款成立，理由是 HS-IV-R 的 `HSHeadTail.gotat_head_index`——客户端那份记录没有正文可争，`HSHeadTail.head_no_body`，分帧唯一可能起作用的 101 被 `HSHeadTail.head_not_tunnel` 排除）；`butrun_head_file`（**HS419**，在 HEAD 序号上归档的一步延长分离归纳，**没有对齐前提、没有 `HSBody.StartsAt`、不带 `HFDuplex.Wrote`**，也不管这一步是否推进序号，因为 `HSClient.butrun_step` 只要序号处的条款）；`butrun_head_strict`（**HS420**，豁免序号就是 HEAD 序号时整条运行严格归属），`idle_head_run_strict` 再把它和 `HSInduct.butrun_strict_quiet` 合起来覆盖两边。`idle_head_obligation_named` 证的是 `HeadReadAt` 蕴涵 `HeadGroupSingle` 与那条条款，**不是反过来**（HS-F195 更正：这一支并没有归结为 `HeadGroupSingle` 一条义务，`HeadReadAt` 还要求客户端恰好归档一条、用同一段头部字节解析、状态码非 101，运行层结论另外还要 `ButRun`）；另外 `HSRHead.HeadOctets` 只说字节以那条响应的头部开头、后面还可以有剩余，并不要求响应没有正文（HS-F196 更正，原先「带正文的拒绝不是这种形状」撤回）。
+
+<!-- entry results-main 1306 -->
+### HS421–HS430：空闲序号的两侧都判了
+
+见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。`theories/HSIdleAnswer.v` 把 #752 的三条意见整改掉，并把两个判定正式机证。**HS423**：无条件要求 `HSIdleHead.HeadGroupSingle` 是 **NO**——`HSClose.idle_head_path` 走到的终态 `HSRefuse.ref_s2 m` 日志是 `[Idled m]`、`s_said` 与 `s_pre` 都空，于是 `HFServerConn.vgroups` 是空表，任何序号上都没有响应组，而那条运行可达且严格归属成立（客户端什么都没归档），所以它不是这一支安全性的必要条件（`head_group_single_not_necessary`）；`group_says_nothing_of_the_client` 用同一个见证说明，光看服务器那一组的形状推不出客户端那边的任何事。**HS424–425**：服务器已经答复该序号时 **YES**——`HFServerConn.Replied (Idled m)` 的定义本身就要求「一条响应、状态 408、按条目记下的定界方法写出」，配上 `HFServerConn.server_reply` 与 `HSRHead.wrote_single_head` 得 `replied_idle_group`：那一组是单条、408、且写出的字节以它的头部开头，一点新假设都没加。**HS426–428**：客户端在该序号上归档的记录**也必定是 408**（`idle_record_408`，由 `HFDuplex.SentAs` 把状态码带过来，与服务器怎么分帧无关），越过该序号时恰好一条（`idle_record_single`），该序号上严格归属的条款成立且来源就是服务器那条 408（`idle_index_strict`）。**HS429–430**：`filed_needs_group` 说在不变量之下，没有响应组的序号上不可能有归档，所以「尚未答复的序号上是否可能已有归档」与「这条运行保不保持不变量」是同一个问题。**HS421（HS-F193）**：`butrun_step_local_guarded` 把 #748 的两个守卫带进局部化的服务器条件，`groups_keep_owner_said_at` 再把序号界的前提从「存在未完成的提前响应组」收紧为「这一步真的改动了前沿那一组」。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
@@ -658,6 +663,21 @@
 | `HSIdleHead.idle_head_run_strict` | 两种情况合起来覆盖该分支 | `HeadReadAt` 或该序号空且未越过 |
 | `HSIdleHead.idle_head_obligation_named` | 剩余义务就是 `HeadGroupSingle` | — |
 
+<!-- entry results-proved 1457 -->
+### HS421–HS430（空闲序号两侧）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdleAnswer.groups_keep_owner_said_at` | 序号界只在真的改动前沿那一组时才要 | 无 |
+| `HSIdleAnswer.butrun_step_local_guarded` | **HS421**：局部服务器条件 + #748 的守卫 | 按转换类型 |
+| `HSIdleAnswer.head_group_single_not_necessary` | **HS423**：无条件 `HeadGroupSingle` 为 NO（可达、严格归属、无任何响应组） | 无 |
+| `HSIdleAnswer.replied_idle_group` | **HS424–425**：已答复的空闲序号上那一组是单条、408、头部字节 | `SRun` |
+| `HSIdleAnswer.head_group_single_replied` | 同上，写成 `HeadGroupSingle` 的形态 | `SRun` |
+| `HSIdleAnswer.idle_record_408` | **HS426**：客户端在该序号的记录是 408 | `GotInv` |
+| `HSIdleAnswer.idle_record_single` | **HS427**：越过该序号时恰好一条 | `GotInv` |
+| `HSIdleAnswer.idle_index_strict` | **HS428**：该序号上严格归属的条款，来源是那条 408 | `GotInv` |
+| `HSIdleAnswer.filed_needs_group` | **HS429–430**：无响应组的序号上不可能有归档 | `GotInv` |
+
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
 
@@ -894,7 +914,10 @@
 - **HS-O52 接入**：`HSTimeout.ServerStepLocal` 已正式证明（`HSFramed.server_step_local`），`HSTimeout.locrun_minvc`、`HSDrift.locrund_minvc` 及其严格归属推论不再带接口前提。见 [`hs-o52-settled-v1.md`](hs-o52-settled-v1.md)。
 
 <!-- entry roadmap-done 2105 -->
-- **HS418–HS420**：Idled–HEAD 分支的运行层归属已归结为「服务器在该序号上的那一组是单独一条且写出的就是一个头部」（`HSIdleHead.HeadGroupSingle`），其余部分不需要方法相关的写出条件；该分支整体判定仍为 OPEN。见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。
+- **HS418–HS420**：Idled–HEAD 分支在给定 `HSIdleHead.HeadReadAt` 时的运行层归属已证，且不需要方法相关的写出条件；归结方向的说法按 HS-F195 更正，该分支整体判定仍为 OPEN。见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。
+
+<!-- entry roadmap-done 2106 -->
+- **HS421–HS430**：空闲序号的服务器侧与客户端侧都已判定（已答复时那一组是单条 408 且有头部字节；客户端记录也必是 408，越过时恰好一条），无条件的 `HeadGroupSingle` 判为 NO；HS-F193 到 HS-F196 的整改一并完成。见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。
 
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
@@ -1089,7 +1112,10 @@
 - **HS-O52 接入之后**：消除的是接口假设，不是证明义务。`HSTimeout.ServerNeedsPre k s s'` 展开就是 `HSMinv.FramingsAt (s_done s) k s'`，仍然是 `HSTimeout.LocRun` 与 `HSDrift.LocRunD` 的服务器转换条件，冻结域上是否可得没有回答；HS-F172 关于 `HSIdle.MInvC` 在 `HSFixed.DomKeep`、`HSFixed.DomShould` 上是否过强的问题原样留着。`HSIdle.server_step_free` 没有改用局部版本：局部证明放在新文件里，`HSIdle` 一字未动，所以库里同时存在全局 `HFMulti.Framings` 版本与答复序号局部版本。
 
 <!-- entry limitations-scope 3483 -->
-- **HS418–HS420 之后**：`HSTimeout.IdleHead` 这一类**没有**判定掉。已证的是它归结为 `HSIdleHead.HeadGroupSingle`——服务器在那个序号上的那一组是单独一条、且写出的就是一个头部；`HSFixed.DomKeep` 与 `HSAlign.DomKeep400` 给不给这条，本文既没有证明也没有反驳（带正文的拒绝就不是这种形状）。`HSTimeout.keep400_cases` 另外两类（请求级 408、读侧结束后的 400）一点没动。
+- **HS418–HS420 之后**：`HSTimeout.IdleHead` 这一类**没有**判定掉。已证的是给定 `HSIdleHead.HeadReadAt` 之后这一支要什么；**它并没有归结为 `HeadGroupSingle` 一条义务**（HS-F195 更正），而且 `HSRHead.HeadOctets` 并不要求响应没有正文（HS-F196 更正）。`HSTimeout.keep400_cases` 另外两类（请求级 408、读侧结束后的 400）一点没动。
+
+<!-- entry limitations-scope 3484 -->
+- **HS421–HS430 之后**：`HSTimeout.IdleHead` 这一类仍未整体判定，但缺口比原先小且更明确。服务器那一侧已判（已答复时单条 408、头部字节，`HSIdleAnswer.replied_idle_group`），客户端记录的语义那一侧已判（必是 408、越过时恰好一条），无响应组的序号上在不变量下不可能有归档。**剩下的是**：客户端读取的起点与服务器那一组写出的起点是不是同一处（HS-F186、HS-F191 的第二与第四层，`HSClient.SameStart` 只证了单向，写出事件与读取事件的来源对应没有证），以及这一对应如何沿整条运行保持（HS431–HS433 未做）。`HSFixed.DomShould` 与 `HSFixed.DomKeep` 的 `IdleHead` 分支（HS434–HS435）仍为 OPEN。另外要记住两条更正：`HSRHead.HeadOctets` 不要求响应没有正文（HS-F196），`HeadReadAt` 推出 `HeadGroupSingle` 而非反之（HS-F195）。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -1408,7 +1434,10 @@
 | 服务器步的局部分帧接口（HS-O52） | 已证：`HSTimeout.ServerStepLocal` 成立，四条推论不再带接口前提 | `theories/HSFramed.v` | 答复序号处的分帧一致仍是转换条件；`MInvC` 是否过强仍 OPEN |
 
 <!-- entry architecture-relations 7141 -->
-| Idled–HEAD 分支的运行层（HS418–HS420） | 已证：给定 `HSIdleHead.HeadReadAt`，该序号的条款、归档那一步与整条运行的严格归属都成立，且不需要方法相关写出条件 | `theories/HSIdleHead.v` | 冻结域是否给出 `HeadGroupSingle` 仍 OPEN，该分支整体判定仍 OPEN |
+| Idled–HEAD 分支的运行层（HS418–HS420） | 已证：给定 `HSIdleHead.HeadReadAt`，该序号的条款、归档那一步与整条运行的严格归属都成立，且不需要方法相关写出条件 | `theories/HSIdleHead.v` | 归结方向只有 `HeadReadAt` 推出 `HeadGroupSingle`（HS-F195）；该分支整体判定仍 OPEN |
+
+<!-- entry architecture-relations 7142 -->
+| 空闲序号两侧的判定（HS421–HS430） | 已证：已答复时那一组是单条 408 且其字节以它的头部开头；客户端在该序号的记录必是 408，越过时恰好一条；无响应组的序号上在不变量下不可能有归档 | `theories/HSIdleAnswer.v` | 无条件 `HeadGroupSingle` 为 NO；起点对应与整条运行的保持仍 OPEN |
 
 <!-- entry guide-paths 8532 -->
 
@@ -1484,6 +1513,9 @@
 
 <!-- entry guide-paths 8555 -->
 - 想看 Idled–HEAD 这一支还差什么：读 `theories/HSIdleHead.v`。`HeadReadAt` 是这一支需要的全部，`butrun_head_file` 是不带方法条件的归档步，`butrun_head_strict` 是运行层结论，`HeadGroupSingle` 与 `idle_head_obligation_named` 是留下的那条义务。
+
+<!-- entry guide-paths 8556 -->
+- 想看空闲序号两侧各判成了什么：读 `theories/HSIdleAnswer.v`。`head_group_single_not_necessary` 是无条件要求那一组存在的反例，`replied_idle_group` 是已答复时那一组的形状（单条、408、头部字节），`idle_record_408` 与 `idle_record_single` 是客户端那边的判定，`filed_needs_group` 是「没有响应组就不可能有归档」，`butrun_step_local_guarded` 与 `groups_keep_owner_said_at` 是接口整改。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -2306,4 +2338,9 @@
 ### `theories/HSIdleHead.v`
 
 `HeadReadAt`、`HeadGroupSingle`、`head_read_group`、`head_read_gotat`、`butrun_head_file`、`butrun_head_strict`、`idle_head_run_strict`、`idle_head_obligation_named`。
+
+<!-- entry theorems-lines 3814 -->
+### `theories/HSIdleAnswer.v`
+
+`vgroups_tail_one`、`groups_keep_owner_said_at`、`butrun_step_local_guarded`、`head_group_single_not_necessary`、`replied_idle_group`、`head_group_single_replied`、`idle_record_408`、`idle_record_single`、`idle_index_strict`、`filed_needs_group`、`group_says_nothing_of_the_client`。
 

@@ -1,0 +1,151 @@
+<!-- hs-count: HSAhead HSAlign HSAnswer HSAttrib HSBody HSBridge HSCases HSChain HSClient HSClose HSConn HSCons HSDomain HSDrift HSExec HSFiled HSFixed HSFramed HSFree HSGot HSGroups HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleHead HSInduct HSJoint HSJudge HSKeep HSKeepBut HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSObl HSObs HSOct HSParse HSPartial HSPipe HSPlace HSProto HSRHead HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSStart HSStrong HSTail HSTimeout HSTrack HSTrip = 1356 -->
+
+# HTTP 标准安全性 HS421–HS430：空闲序号两侧都判了
+
+机证在 `theories/HSIdleAnswer.v`（12 条），外加 `theories/HSIdleHead.v` 的注释更正。
+没有新增执行域，没有新增运行关系。
+
+#752 的三条意见全部成立，本文照单整改，并把评审预判的两个判定正式机证。
+
+## 1. 三处更正
+
+**HS-F196**：`HSRHead.HeadOctets u r` 的定义是
+「存在 `x'`，使 `u` 由 `r` 的头部后接 `x'` 组成」，
+所以它**不**说响应没有正文，也**不**说写出的只有头部。
+仓库里本来就有 `HSRHead.wrote_single_head`：任何单条响应的写出都满足它。
+「带正文的拒绝不满足 `HeadGroupSingle`」这句话撤回
+（源码注释、`hs-iv-t-idlehead-v1.md`、入口文档都已改）。
+
+**HS-F195**：`HSIdleHead.idle_head_obligation_named` 证的是
+
+```
+HeadReadAt i k s  ⇒  HeadGroupSingle i s ∧ GotAt i k s
+```
+
+反方向没有证。所以「这一支归结为 `HeadGroupSingle` 一条义务」撤回。
+`HeadReadAt` 还要求客户端在那里恰好归档一条、用同一段头部字节解析、状态码非 101，
+而 `idle_head_run_strict` 另外还要 `HSInduct.ButRun`。
+
+**HS-F194**（在 `hs-o52-settled-v1.md` 里改）：`HSDrift.LocRunD` 的客户端构造子
+除「不漂移」外还要求 `HSMinv.IdleFramings k' s`，
+`strict_without_interface` 的条件清单补上了这一条。
+这不是细节——本文处理的正是 `IdleFramings` 失效的那种情形。
+
+## 2. HS423：无条件的 `HeadGroupSingle` 是 NO
+
+```coq
+Theorem head_group_single_not_necessary : exists c d k m,
+  JRun c d jfresh (k, ref_s2 m) /\ IdleHead k (ref_s2 m) /\ StrictAttrib k (ref_s2 m) /\
+  (forall i, ~ HeadGroupSingle i (ref_s2 m)).
+```
+
+见证就是 `HSClose.idle_head_path` 走到的终态 `HSRefuse.ref_s2 m`：
+日志是 `[Idled m]`、`s_done = 0`、`s_said = []`、`s_pre = []`，
+于是 `HFServerConn.vgroups` 是空表，**任何序号上都没有响应组**。
+那条运行可达，而且严格归属成立（客户端什么都没归档）。
+所以 `HeadGroupSingle` 不是这一支安全性的必要条件。
+
+`group_says_nothing_of_the_client` 把同一个见证用在另一个方向：
+光看服务器那一组的形状，推不出客户端那边的任何事，因为客户端可以什么都没归档。
+
+## 3. HS424–HS425：服务器已答复时，那一组的形状由 HF 定死
+
+`HFServerConn.Replied (Idled m) ws w k` 的定义就是
+「存在 `r`、`d`，使 `ws = [r]`、`rsp_status r = 408`、`Wrote m false [r] w d k`」。
+配上 `HFServerConn.server_reply`（可达状态上第 `i` 组确实是第 `i` 条日志条目的答复）
+与 `HSRHead.wrote_single_head`：
+
+```coq
+Theorem replied_idle_group d s i m : SRun d sfresh s ->
+  nth_error (s_log s) i = Some (Idled m) -> i < length (s_said s) ->
+  exists r w, nth_error (vgroups s) i = Some [r] /\ rsp_status r = 408 /\ HeadOctets w r.
+```
+
+于是 `head_group_single_replied`：服务器已经答复的空闲序号上，
+`HSIdleHead.HeadGroupSingle` **成立**（YES）。
+注意这里一点新假设都没有加：三件事全是 HF 自己的记账要求。
+
+## 4. HS426–HS428：客户端那边也判了
+
+```coq
+Theorem idle_record_408 d k s i m r2 : SRun d sfresh s ->
+  nth_error (s_log s) i = Some (Idled m) -> i < length (s_said s) ->
+  GotInv k s -> got_of i (c_got k) = [r2] -> rsp_status r2 = 408.
+```
+
+客户端在那个序号上归档的那份记录**也必定是 408**。
+理由不是服务器怎么分帧的，而是 `HFDuplex.SentAs` 把状态码原样带过来。
+
+`idle_record_single`：越过那个序号时（`i < c_owner k`），
+归档的记录**恰好一条**，而且是 408。
+
+`idle_index_strict`：那个序号上严格归属的条款成立，
+作为来源的就是服务器自己那条 408：
+
+```coq
+exists r, RespDecided s i r /\ SentAs r r2 /\ rsp_status r = 408.
+```
+
+## 5. HS429–HS430：没有响应组的序号上会不会有归档
+
+```coq
+Theorem filed_needs_group i k s : GotInv k s -> got_of i (c_got k) <> [] ->
+  exists ws, nth_error (vgroups s) i = Some ws.
+```
+
+在不变量之下，这是**不可能**的。所以「尚未答复的序号上是否可能已有归档」
+这个问题，和「这条运行保不保持不变量」是同一个问题——
+剩下的工作在运行层，不在这一条上。
+
+## 6. HS421 的两条接口整改（HS-F193）
+
+```coq
+Theorem butrun_step_local_guarded c d n k k' s s' : ButRun c d n (k, s) ->
+  JStep c d (k, s) (k', s') ->
+  (SStep d s s' -> s_pre s <> [] -> pre_final (s_pre s) = false ->
+     c_owner k <= length (s_said s)) ->
+  ((c_got k' <> c_got k \/ c_owner k' <> c_owner k) ->
+     c_owner k <> n -> GotAt (c_owner k) k' s') ->
+  ButRun c d n (k', s').
+```
+
+两个守卫都继承了 #748 的形态：服务器条件只在服务器步上要，
+序号处的条款只在真的归档或推进序号时要。
+
+另外按评审的第二点，序号界再收紧一层：
+
+```coq
+Theorem groups_keep_owner_said_at d k s s' : SStep d s s' ->
+  (nth_error (vgroups s') (length (s_said s)) <> nth_error (vgroups s) (length (s_said s)) ->
+     c_owner k <= length (s_said s)) ->
+  GroupsKeep k s s'.
+```
+
+要界的前提不再是「存在未完成的提前响应组」，而是
+**这一步真的改动了前沿那一组**。
+
+## 7. 本批的判定表
+
+| 命题 | 判定 |
+| --- | --- |
+| 无条件要求 `HeadGroupSingle` | **NO**（HS423） |
+| 服务器已答复该序号时 `HeadGroupSingle` | **YES**（HS424–425） |
+| 该组是单条、408、头部字节 | **YES** |
+| 客户端在该序号的记录是 408 | **YES**（HS426） |
+| 越过该序号时记录恰好一条 | **YES**（HS427） |
+| 该序号上严格归属的条款 | **YES**，来源是服务器那条 408（HS428） |
+| 无响应组的序号上存在归档 | 不变量下**不可能**（HS429–430） |
+| 整条运行的归纳（HS431–433） | 未做 |
+| `DomShould`、`DomKeep` 的 `IdleHead` 分支（HS434–435） | **OPEN** |
+
+HS431–HS435 留给下一批。现在看得清楚的缺口只剩一个：
+客户端读取的起点与服务器那一组写出的起点是不是同一处
+（HS-F186、HS-F191 的第二、第四层），以及它如何沿整条运行保持。
+服务器那一侧和客户端记录的语义那一侧，本文都已经判掉了。
+
+## 8. 检查
+
+- 逐文件编译：`theories/HSIdleAnswer.vo`、`theories/HSIdleHead.vo` 通过。
+- `scripts/check-hs.sh`：60 个文件通过，1356 条，本文的 `hs-count` 见页首，冻结陈述未变。
+- `check-readme-theorems.py`、`entry-docs.py check-pr`：通过。
+- 没有公理，没有 `Admitted`。
