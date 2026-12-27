@@ -654,6 +654,9 @@
 | `theories/XOneH2.v` | SD-II-T-II：HF 的 HTTP/2 执行上的 HCC-X1 裁决，服务器记录为可独立变化的输入，补全假设下的理想记录 `ideal`，`label_decides`，F217 生命周期对照 |
 | `theories/XOneH13.v` | SD-II-T-II：HF 的 HTTP/1.1（两侧独立记录）与 HTTP/3（两个接收端日志）执行上的 HCC-X1 裁决 |
 | `theories/XOneSem.v` | SD-II-T-II：HCC-X1 上的消息语义最小回归（角色、状态码、方法、目标、字段、内容、只有中间响应） |
+| `theories/XOneH1B.v` | SD-II-T-III-A：H1 字节区间作为 HCC-X1 的实例来源与边界证据，`srcof`、`srcpre`，H1 专门条款 `Boundary`、`CompConflict`，408 例外 `TakenR`，四类裁决 `HSafe`、`HViol`、`HGap`、`HIll` |
+| `theories/XOneH1Hist.v` | SD-II-T-III-A：HCC v1 观察到 HCC-X1 观察的翻译 `alpha`；HCC v1 历史推导所用每个谓词在 HCC-X1 上给出违反（14 项严格、工作集合 20 项逐项回归） |
+| `theories/XOneH1Ex.v` | SD-II-T-III-A：正常流水线、提前响应、正常关闭、合法 408、边界形状与 PH-54 已知/未知目标的对照 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
