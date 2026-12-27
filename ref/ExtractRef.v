@@ -1,5 +1,5 @@
 From Stdlib Require Import ZArith Extraction ExtrOcamlBasic ExtrOcamlChar Arith.
-From FvHttp Require Import RefDesk RefH3Run RefH2Run RefRelay RefUser RefMuxPolicy RefBridgeWire RefH2 RefH3 RefProxy RefCore RefTimed RefLife RefStream RefOutbound RefTransport RefClient RefServer RSer HFClientConn HFServerConn.
+From FvHttp Require Import RefDesk RefH3Run RefH2Run RefRelay RefUser RefBridgeWire RefH2 RefH3 RefProxy RefCore RefTimed RefLife RefStream RefOutbound RefTransport RefClient RefServer RSer HFClientConn HFServerConn.
 
 
 Extract Inductive nat => "Ref_nat.t" ["Ref_nat.zero" "Ref_nat.succ"]

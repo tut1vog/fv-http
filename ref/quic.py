@@ -8,7 +8,7 @@ import sys
 
 from aioquic.asyncio import QuicConnectionProtocol, connect, serve
 from aioquic.quic.configuration import QuicConfiguration
-from aioquic.quic.events import ConnectionTerminated, ProtocolNegotiated, StopSendingReceived, StreamDataReceived, StreamReset
+from aioquic.quic.events import ConnectionTerminated, HandshakeCompleted, StopSendingReceived, StreamDataReceived, StreamReset
 
 EXE = Path(__file__).resolve().parents[1] / "_build/ref-http"
 
@@ -42,6 +42,10 @@ class Endpoint(QuicConnectionProtocol):
                 case [b"send", i, fin, n]:
                     self._quic.send_stream_data(int(i), w.stdout.read(int(n)), end_stream=fin == b"1")
                     self.transmit()
+                case [b"drop", i, code]:
+                    self._quic.reset_stream(int(i), int(code))
+                    self._quic.stop_stream(int(i), int(code))
+                    self.transmit()
                 case [b"give", n]:
                     given.append(w.stdout.read(int(n)))
                 case [b"close", code]:
@@ -63,7 +67,8 @@ class Endpoint(QuicConnectionProtocol):
 
     def quic_event_received(self, event):
         try:
-            if isinstance(event, ProtocolNegotiated):
+            # By now the client has checked the certificate.
+            if isinstance(event, HandshakeCompleted):
                 self.start()
                 name = (event.alpn_protocol or "").encode()
                 self.event(f"begin {len(name)}", name)
@@ -71,9 +76,12 @@ class Endpoint(QuicConnectionProtocol):
                 return
             elif isinstance(event, StreamDataReceived):
                 self.event(f"came {event.stream_id} {int(event.end_stream)} {len(event.data)}", event.data)
-            elif isinstance(event, (StreamReset, StopSendingReceived)):
-                self.event("ends")
+            elif isinstance(event, StreamReset):
+                self.event(f"reset {event.stream_id} {event.error_code}")
+            elif isinstance(event, StopSendingReceived):
+                self.event(f"stopped {event.stream_id} {event.error_code}")
             elif isinstance(event, ConnectionTerminated):
+                self.event("ends")
                 self.stop()
         except (RuntimeError, OSError) as exc:
             print(f"connection ended: {exc}", file=sys.stderr, flush=True)

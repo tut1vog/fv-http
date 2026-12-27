@@ -163,10 +163,13 @@ let h3_worker server authority jobs =
   let show = function
     | H3Send (id,b,fin) -> put (Printf.sprintf "send %s %d" (Big.to_string id) (Bool.to_int fin)) b
     | H3Give bs -> List.iter (put "give") bs
+    | H3Drop (id,code) -> Printf.printf "drop %s %s\n" (Big.to_string id) (Big.to_string code)
     | H3Close code -> Printf.printf "close %s\n" (Big.to_string code) in
   let event line = match String.split_on_char ' ' line with
     | ["begin";n] -> H3Begin (blob n)
     | ["came";id;fin;n] -> H3Came { r3_sid = Big.of_string id; r3_data = blob n; r3_fin = (fin="1") }
+    | ["reset";id;code] -> H3Reset (Big.of_string id, Big.of_string code)
+    | ["stopped";id;code] -> H3Stopped (Big.of_string id, Big.of_string code)
     | ["ends"] -> H3Ends
     | _ -> failwith "bad event" in
   let rec loop c = match input_line Stdlib.stdin with
