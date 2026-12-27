@@ -84,21 +84,6 @@ Lemma tend_new ss s s' : tended (s :: ss) -> SStep origin s s' -> careful origin
   (forall q, s_log s' = s_log s ++ [Took q] -> reads (s_in s) q /\ HeadOf (s_in s) q) -> tended (s' :: s :: ss).
 Proof. intros [W O] H C L R. split; [apply WK_step; auto; eapply owed_step; eauto|]. apply owed_new; [exact (walk_logs _ _ _ _ W)|exact L]. Qed.
 
-(** A step that logs, answers and begins nothing needs no care. *)
-Lemma careful_quiet c dec s s' : s_log s' = s_log s -> s_said s' = s_said s -> s_pre s' = s_pre s -> begun s s' = [] -> careful c dec s s'.
-Proof.
-  intros L S P B.
-  assert (F : finished s s' = []) by (unfold finished; rewrite S, P, skip_all; now destruct (pre_final _)).
-  constructor.
-  - exact (proj1 (refusal_quiet c _ _ L)).
-  - now apply dec_same.
-  - rewrite F. intros q r [].
-  - rewrite F. intros q r [].
-  - congruence.
-Qed.
-Lemma begun_same s s' : s_log s' = s_log s -> s_mode s' = s_mode s \/ s_mode s' = Halted -> begun s s' = [].
-Proof. intros L M. unfold begun, fresh_entry. rewrite L, skip_all. destruct M as [->| ->]; now destruct (s_mode s). Qed.
-
 (** ** The steps of the program *)
 Section Steps.
 Variables (a x : bytes) (e : ending) (l : list entry) (g : list (list response)) (o : bytes) (p : option request) (ss : list sconn).

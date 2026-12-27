@@ -92,9 +92,24 @@ Qed.
 Theorem walk_expects c dec ss : Walk c dec ss -> EPath c dec BySent ss.
 Proof. induction 1 as [|s ss s' W IH H C X]; [constructor|]. exact (EP_step _ _ _ _ _ _ IH H X (ca_early _ _ _ _ C)). Qed.
 
-(** ** The life of the connection *)
 Lemma skip_all {A} (l : list A) : skipn (length l) l = [].
 Proof. apply skipn_all. Qed.
+(** A step that logs, answers and begins nothing needs no care. *)
+Lemma careful_quiet c dec s s' : s_log s' = s_log s -> s_said s' = s_said s -> s_pre s' = s_pre s -> begun s s' = [] -> careful c dec s s'.
+Proof.
+  intros L S P B.
+  assert (F : finished s s' = []) by (unfold finished; rewrite S, P, skip_all; now destruct (pre_final _)).
+  constructor.
+  - exact (proj1 (refusal_quiet c _ _ L)).
+  - now apply dec_same.
+  - rewrite F. intros q r [].
+  - rewrite F. intros q r [].
+  - congruence.
+Qed.
+Lemma begun_same s s' : s_log s' = s_log s -> s_mode s' = s_mode s \/ s_mode s' = Halted -> begun s s' = [].
+Proof. intros L M. unfold begun, fresh_entry. rewrite L, skip_all. destruct M as [->| ->]; now destruct (s_mode s). Qed.
+
+(** ** The life of the connection *)
 Lemma skip_app {A} (l m : list A) : skipn (length l) (l ++ m) = m.
 Proof. rewrite skipn_app, skipn_all, Nat.sub_diag. reflexivity. Qed.
 Lemma walk_inv c dec s ss : Walk c dec (s :: ss) -> SInv c s.
