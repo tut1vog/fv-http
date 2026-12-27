@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1326 -->
+### HS483–HS484：受限域上的请求语义一致性
+
+见 [`hs-v-b-qrun-v1.md`](hs-v-b-qrun-v1.md)。在任何带请求投影的联合运行上，服务器第 `j` 位读到的请求与客户端第 `j` 位写出的请求是同一条：两侧的值都无 SP 连续串时相等（`run_req_eq`），视图因此相同（`run_qview_eq`）、`RField5.qok` 成立（`run_qok`、`run_qok_all`）；若客户端的请求里根本没有 SP，则对服务器一侧不必有任何假设（`run_req_eq_nosp`、`run_qok_nosp`，经 `SpRun.sq_eq_nosp`）。单侧正规不足以定死另一侧，这一点本轮查明。条件的来源是 HF 自己的保证 `SpRun.req_sim` 只等同到 SP 连续串，消除它所需的确切命题已写在报告第四问里，候选未作任何修改。
+
 <!-- entry results-main 1325 -->
 ### HS481–HS482：每个区间都落在实际上了线的字节之内（F209）
 
@@ -925,6 +930,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1477 -->
+- HS483–HS484（HS-V-B）：联合运行的两侧在同一位置持有同一条请求，于是 HCC v1 的连接级请求一致性由 HF 的执行给出（`run_req_eq`、`run_qview_eq`、`run_qok`、`run_qok_all`）；条件两档，客户端请求无 SP 时读方一侧无需假设（`req_sim_nosp`、`run_req_eq_nosp`、`run_qok_nosp`），前提语法上可检查（`nosp_qn`）。
+
 <!-- entry results-proved 1476 -->
 - HS481–HS482（HS-V-B，F209）：读方的每个请求区间落在客户端已写出的字节之内，无附加条件（`ir_in_out`、`ir_table_in_out`）；写方的区间在 `c_left k = []` 的运行上同样如此（`iw_in_out`、`iw_table_in_out`、`req_intervals_in_out`），一般情形的上界含未发送部分（`iw_in_written`）。
 
@@ -1229,6 +1237,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2127 -->
+- HS-V-B 第八轮（HS483–HS484）：候选的请求一致性义务在受限域上换成 HF 的保证，并把消除该条件所需的核心命题定位清楚（G3 的直接答复）。
+
 <!-- entry roadmap-done 2126 -->
 - HS-V-B 第七轮（HS481–HS482）：投影的请求区间落在实际上了线的字节之内，F209 交回的那一项在读方一侧无条件消除、写方一侧在已全部发送的运行上消除。
 
@@ -1489,6 +1500,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3504 -->
+- 请求一致性带条件：HF 两侧之间的保证是 `SpRun.req_sim`，只把字段值等同到 SP 连续串（展开 obs-fold 时用几个 SP 由接收方决定，NUL→SP 同理；`Main.spec_complete`），而 HCC v1 逐字节比较，这样一对会被候选分开（`HSQview.sim_not_qok`）。消除条件所需的命题是「被 `Spec.strict` 接受的字节，任何 profile 读出的请求都与它相同」，现有核心定理只给到 `req_sim`，这一条尚未证出；在它证出之前 `run_qok` 带 `QN` 或 `NoSP`。
 
 <!-- entry limitations-scope 3503 -->
 - 写方区间与实际上线字节之间的差额只被界定而未消除：`c_left k <> []` 时 `HSProjReq.qspan` 的上界含未发送的字节（`iw_in_written`），落在 `c_out` 之内只在 `c_left k = []` 的运行上证明（`iw_in_out`）。按 SD-II 对 F209 的裁决这不是候选的缺陷，而是投影必须标明的适用范围。
@@ -1871,6 +1885,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7161 -->
+- `theories/HSQrun.v`（HS483–HS484）把 `theories/HSQview.v` 的视图结论落到执行上：前提只有 `HFConn.JRun` 与 `HSProjReq.ReqProj`，经 `HSProjReq.proj_sem` 取得 HF 的 `SpRun.req_sim`，再由 `HSQview.req_sim_eq` 或本层的 `req_sim_nosp`（经 `SpRun.sq_eq_nosp`）升到相等，最后用 `HSQview.qok_refl` 给出 `RField5.qok`。
+
 <!-- entry architecture-relations 7160 -->
 - `theories/HSProjSeq.v`（HS485–HS486）是两侧表良构性的那一层：读方一侧由 `SORead.jlab` 与 `SORead.kstep_cpos` 证出 `ic_ev_seq`，写方一侧由 `respspan_chain` 与 `theories/HSProjJoin.v` 的 `ig_of` 证出 `RHccI.Seq`，最后 `conn_projection_ev` 用 `theories/HSProjConn.v` 的 `proj_align`、`proj_sem` 与本层的两表相等重证 HS463 的结论，不再使用 `HSProjConn.ic_of`。
 
@@ -2008,6 +2025,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8576 -->
+- 想看请求一致性还差什么：读 [`hs-v-b-qrun-v1.md`](hs-v-b-qrun-v1.md) 的第四问，那里写着要消除条件就得证「strict 接受的字节任何 profile 读出的请求都相同」；再看 `theories/HSQrun.v` 的 `run_qok` 与 `run_qok_nosp` 两档条件，以及 `HSQview.sim_not_qok` 为什么把条件逼出来。
 
 <!-- entry guide-paths 8575 -->
 - 想看 F208 怎样闭合：读 [`hs-v-b-seq-v1.md`](hs-v-b-seq-v1.md) 的第二问，再看 `theories/HSProjSeq.v` 的 `ic_ev_seq`（读方）与 `gs_build`（写方），最后是 `conn_projection_ev`，它的 `ig` 与 `ic` 分别来自两侧自己的数据。
@@ -2918,6 +2938,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3834 -->
+### `theories/HSQrun.v`
+
+`run_req_eq`、`run_qview_eq`、`run_qok`、`run_qok_all`、`nosp_qn`；`fsim_nosp`、`fs_sim_nosp`、`req_sim_nosp`、`nosp_qn'`、`run_req_eq_nosp`、`run_qok_nosp`。
 
 <!-- entry theorems-lines 3833 -->
 ### `theories/HSProjOut.v`
