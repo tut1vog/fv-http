@@ -118,6 +118,33 @@ Definition kA : ctl := Ctl 1 (Back Discarded) true false false false true false 
 Definition kB : ctl := Ctl 1 (Back Discarded) false false false false false true false.
 Definition nA (m0 s : cst) : xst := X (at_n (ob s true true true true (start_in [] [] fresh0) (Some m0)) (enc th) fin1 []) [Tev 0 true fin1] kA [].
 Lemma head_len : ngx_text m_post (rep true) = fin1 /\ fin1 <> []. Proof. split; [vm_compute; reflexivity|discriminate]. Qed.
+Lemma respond d bg at0 s0 g k : Meth s0 m_post -> xgoes d (X (at_n (ob s0 true true false true bg at0) g [] []) [] k []) (X (at_n (ob s0 true true true true bg at0) g fin1 []) [Tev 0 true fin1] k []).
+Proof.
+  intros Mt. destruct head_len as (Tx & Nn).
+  assert (S4 : Xs d (X (at_n (ob s0 true true false true bg at0) g [] []) [] k []) (X (I (J (Some (ob s0 true true true true bg at0)) None fin1 false g [] []) false []) [Tev 0 true fin1] k [])).
+  { pose proof (I1Base Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 _ _ false [] [] [] (EHead _ _ _ _ _ _ _ _ _ _ 7 s0 true bg at0 [] None [] g [] [] fin1 [] m_post (rep true) Mt (rep_ok true) eq_refl ltac:(rewrite app_nil_r; symmetry; exact Tx) Nn) eq_refl) as X.
+    unfold head_of in X. cbn [j_cur j_lives j_out o_left o_sent o_rest negb andb length skipn app now] in X. rewrite ?app_nil_r in X.
+    refine (XStay _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ k [] X eq_refl _). do 2 eexists. repeat split. }
+  eapply XgS; [eapply XgS; [apply Xg0|exact S4]|].
+  pose proof (JSend Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 [] (Some (ob s0 true true true true bg at0)) None fin1 [] g [] [] Nn) as Y. rewrite app_nil_r in Y.
+  pose proof (I1Base Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 _ _ false [] fin1 [Tev 0 true fin1] (EBase _ _ _ _ _ _ _ _ _ _ _ _ (KBase _ _ _ _ _ _ _ _ _ _ _ _ Y)) eq_refl) as X.
+  unfold head_of in X. cbn [j_cur ob o_sent negb andb app] in X.
+  refine (XStay _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ k [] X eq_refl _). do 2 eexists. repeat split.
+Qed.
+(** The object, the header section, the handler. *)
+Lemma to_handler d h k rq lh trn rk g c : let m0 := IVNgxCaller.St (IVNgxCaller.PClose h k) rq lh trn in let s0 := IVNgxCaller.St (IVNgxCaller.body_of rq h k) (with_keep rq rk) lh (trn ++ [CaClose]) in
+  Star (start_in [] [] fresh0) m0 -> got (c_ph m0) = g -> gKeep (Q.ka_of rq) rk -> (rk =? 0)%Z = false -> c_ph s0 = IVNgxCaller.PLen c ->
+  xgoes d x0 (X (at_n (ob s0 true true false true (start_in [] [] fresh0) (Some m0)) g [] []) [] c1 []).
+Proof.
+  intros m0 s0 M1 Gm Kr Rk Pc. set (bg := start_in [] [] fresh0) in *.
+  assert (Bg : Begins IRw [] None bg []) by (apply (BFirst _ _ SI.new_request); [reflexivity|repeat split]).
+  assert (S1 : Xs d x0 (X (at_n (ob bg false true false false bg None) [] [] []) [] c0 [])).
+  { refine (XHead _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (one_quiet _ _ false [] [] (JNew _ _ _ _ _ _ _ _ _ None [] [] [] [] 7 bg [] Bg) eq_refl eq_refl) _ eq_refl eq_refl). discriminate. }
+  destruct (xhead d bg _ _ M1 ltac:(do 2 eexists; reflexivity) []) as (e & Ge & G1). rewrite Gm in Ge. change (g = e) in Ge. subst e. cbn [app] in G1.
+  refine (XgS _ _ _ _ (xgoes_app _ _ _ _ (XgS _ _ _ _ (Xg0 _ _) S1) G1) _).
+  pose proof (JHand Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 [] 7 h k rq lh trn true false [] false bg None [] None [] g [] [] rk Kr) as X. rewrite Rk in X. cbn [negb] in X.
+  refine (XHandler _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (one_quiet _ _ false [] [] X eq_refl eq_refl) eq_refl eq_refl eq_refl _). intros o Eo. injection Eo as <-. change (by_length s0). unfold by_length. rewrite Pc. exact Logic.I.
+Qed.
 Lemma nginx_early : exists m0 s0 s1 l, xgoes true x0 (nA m0 s0) /\ xgoes true (nA m0 s0) l /\ ExitAt m0 keptT /\ stands m0 = Z.of_nat (length th) /\ got (c_ph m0) = enc th /\ (exists c, c_ph s0 = IVNgxCaller.PLen c) /\ got (c_ph s1) = enc th ++ enc bd /\
   exists f, l = X (I (J (Some (ob s1 true false true true (start_in [] [] fresh0) (Some m0))) None [] false (enc th ++ enc bd) fin1 [Life (start_in [] [] fresh0) m0 s1 [] (enc th ++ enc bd)]) false fin1) [Tev 0 true fin1] kB f /\ By_way Discarded f /\
   exists ou, c_ph s1 = IVNgxCaller.PEnd (EAcc (enc th ++ enc bd) (Z.of_nat (length t_exp)) ou).
@@ -126,15 +153,7 @@ Proof.
   set (bg := start_in [] [] fresh0) in *. set (m0 := IVNgxCaller.St (IVNgxCaller.PClose h k) rq lh trn) in *. set (s0 := IVNgxCaller.St (IVNgxCaller.body_of rq h k) (with_keep rq rk) lh (trn ++ [CaClose])) in *.
   assert (Ac : accepted s1) by (do 3 eexists; exact Es1).
   assert (Gs : got (c_ph s1) = enc th ++ enc bd) by (rewrite Es1; reflexivity).
-  (* the header section *)
-  assert (Bg : Begins IRw [] None bg []) by (apply (BFirst _ _ SI.new_request); [reflexivity|repeat split]).
-  assert (S1 : Xs true x0 (X (at_n (ob bg false true false false bg None) [] [] []) [] c0 [])).
-  { refine (XHead _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (one_quiet _ _ false [] [] (JNew _ _ _ _ _ _ _ _ _ None [] [] [] [] 7 bg [] Bg) eq_refl eq_refl) _ eq_refl eq_refl). discriminate. }
-  destruct (xhead true bg _ _ M1 ltac:(do 2 eexists; reflexivity) []) as (e & Ge & G1). rewrite Gm in Ge. change (enc th = e) in Ge. subst e. cbn [app] in G1.
-  (* the handler *)
-  assert (S2 : Xs true (X (at_n (ob m0 false true false false bg None) (enc th) [] []) [] c0 []) (X (at_n (ob s0 true true false true bg (Some m0)) (enc th) [] []) [] c1 [])).
-  { pose proof (JHand Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 [] 7 h k rq lh trn true false [] false bg None [] None [] (enc th) [] [] rk Kr) as X. rewrite Rk in X. cbn [negb] in X.
-    refine (XHandler _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (one_quiet _ _ false [] [] X eq_refl eq_refl) eq_refl eq_refl eq_refl _). intros o Eo. injection Eo as <-. change (by_length s0). unfold by_length. rewrite Pc. exact Logic.I. }
+  pose proof (to_handler true h k rq lh trn rk (enc th) c M1 Gm Kr Rk Pc) as S2.
   assert (Tc : (0 < to_come s0)%Z).
   { unfold to_come. rewrite Pc, Rc. reflexivity. }
   assert (S3 : xgoes true (X (at_n (ob s0 true true false true bg (Some m0)) (enc th) [] []) [] c1 []) (X (at_n (ob s0 true true false true bg (Some m0)) (enc th) [] []) [] (again_drop (with_call c1 (Inside Discarded))) [])).
@@ -142,17 +161,8 @@ Proof.
   (* the response *)
   assert (Mt : Meth s0 m_post).
   { rewrite <- Md. refine (body_meth _ _ _ _ _ M2 (held_meth _ _ Hd)). exact (enters Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep m0 s0 h k eq_refl (SClose Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep h k rq rk lh trn Kr)). }
-  destruct head_len as (Tx & Nn).
   set (k3 := again_drop (with_call c1 (Inside Discarded))) in *.
-  assert (S4 : Xs true (X (at_n (ob s0 true true false true bg (Some m0)) (enc th) [] []) [] k3 []) (X (I (J (Some (ob s0 true true true true bg (Some m0))) None fin1 false (enc th) [] []) false []) [Tev 0 true fin1] k3 [])).
-  { pose proof (I1Base Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 _ _ false [] [] [] (EHead _ _ _ _ _ _ _ _ _ _ 7 s0 true bg (Some m0) [] None [] (enc th) [] [] fin1 [] m_post (rep true) Mt (rep_ok true) eq_refl ltac:(rewrite app_nil_r; symmetry; exact Tx) Nn) eq_refl) as X.
-    unfold head_of in X. cbn [j_cur j_lives j_out o_left o_sent o_rest negb andb length skipn app now] in X. rewrite ?app_nil_r in X.
-    refine (XStay _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ k3 [] X eq_refl _). do 2 eexists. repeat split. }
-  assert (S5 : Xs true (X (I (J (Some (ob s0 true true true true bg (Some m0))) None fin1 false (enc th) [] []) false []) [Tev 0 true fin1] k3 []) (X (at_n (ob s0 true true true true bg (Some m0)) (enc th) fin1 []) [Tev 0 true fin1] k3 [])).
-  { pose proof (JSend Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 [] (Some (ob s0 true true true true bg (Some m0))) None fin1 [] (enc th) [] [] Nn) as Y. rewrite app_nil_r in Y.
-    pose proof (I1Base Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 _ _ false [] fin1 [Tev 0 true fin1] (EBase _ _ _ _ _ _ _ _ _ _ _ _ (KBase _ _ _ _ _ _ _ _ _ _ _ _ Y)) eq_refl) as X.
-    unfold head_of in X. cbn [j_cur ob o_sent negb andb app] in X.
-    refine (XStay _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ k3 [] X eq_refl _). do 2 eexists. repeat split. }
+  pose proof (respond true bg (Some m0) s0 (enc th) k3 Mt) as S5.
   assert (S6 : Xs true (X (at_n (ob s0 true true true true bg (Some m0)) (enc th) fin1 []) [Tev 0 true fin1] k3 []) (nA m0 s0)).
   { eapply (XFinResp _ _ _ _ _ _ _ _ _ _ _ true (at_n (ob s0 true true true true bg (Some m0)) (enc th) fin1 []) _ k3 []); try reflexivity; discriminate. }
   (* the body *)
@@ -163,7 +173,7 @@ Proof.
   { refine (XEnd _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ kA f' _ _ (one_quiet _ _ false fin1 _ (JBody _ _ _ _ _ _ _ _ _ 7 s1 true [] true bg m0 [] None [] (enc th ++ enc bd) fin1 [] Ac) eq_refl eq_refl) eq_refl eq_refl eq_refl eq_refl _). split; [reflexivity|right; left; reflexivity]. }
   match type of S7 with Xs _ _ (X ?i0 ?ev _ _) => assert (S8 : Xs true (X i0 ev (ended kA) f') (X i0 ev kB f')) by exact (XFinDrop _ _ _ _ _ _ _ _ _ _ _ _ i0 ev (ended kA) f' eq_refl eq_refl eq_refl) end.
   exists m0, s0, s1. eexists. split; [|split; [exact (XgS _ _ _ _ (XgS _ _ _ _ G2 S7) S8)|]].
-  - refine (XgS _ _ _ _ (XgS _ _ _ _ (XgS _ _ _ _ (xgoes_app _ _ _ _ (XgS _ _ _ _ _ S2) S3) S4) S5) S6). exact (xgoes_app _ _ _ _ (XgS _ _ _ _ (Xg0 _ _) S1) G1).
+  - refine (XgS _ _ _ _ (xgoes_app _ _ _ _ (xgoes_app _ _ _ _ S2 S3) S5) S6).
   - split; [exact Xt|]. split; [exact St0|]. split; [exact Gm|]. split; [eauto|]. split; [exact Gs|]. eexists. split; [reflexivity|]. split; [exact Bw|]. exists ou. exact Es1.
 Qed.
 
@@ -287,4 +297,40 @@ Proof.
     + intros q W. discriminate (Wd _ _ W).
   - do 4 (split; [reflexivity|]). eexists. split; [reflexivity|]. split; [reflexivity|]. split; [vm_compute; reflexivity|reflexivity].
   - split; [reflexivity|]. split; [exact O2|]. do 4 (split; [reflexivity|]). intros h' n q (p & p' & [I0|[]] & _). discriminate I0.
+Qed.
+
+(** ** Without that duty (IV809)
+
+    The handler gives its response and calls neither the reader nor the
+    discarder.  [ngx_http_finalize_connection] does not look at the body:
+    the connection goes on, and the next request begins on the five octets
+    of the body.  No record says that they were dropped, and none says that
+    they were processed.  A run of the model with [duty = false]; the
+    handlers of the C code that were read make the call. *)
+Local Ltac norm := match goal with |- CStar _ _ _ _ _ _ (IVNgxCaller.St ?p _ _ _) _ => let p' := eval vm_compute in p in apply (phase_norm _ _ _ _ _ _ p p'); [vm_compute; reflexivity|] end.
+Local Ltac host_ok := eapply (SHostOk _ _ _ _ _ _ _ _ _ 1%Z); [first [eapply HK.HpSome; [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; split; discriminate|vm_compute; discriminate|vm_compute; reflexivity]|apply HK.HpNone; left; vm_compute; reflexivity]|vm_compute; discriminate].
+Local Ltac store := eapply (SStore _ _ _ _ _ _ _ _ _ _ _ 1%Z); [vm_compute; reflexivity|do 5 eexists; repeat split|vm_compute; reflexivity|eexists; split; [reflexivity|vm_compute; reflexivity]].
+Local Ltac to_body := norm; eapply CS1; [eapply SEmpty; vm_compute; reflexivity|]; norm; eapply CS1; [apply g_prh_step; [split; vm_compute; reflexivity|vm_compute; reflexivity]|]; norm.
+Local Ltac to_last := norm; eapply CS1; [host_ok|]; norm; eapply CS1; [store|]; norm; eapply CS1; [store|]; norm; eapply CS1; [store|]; to_body.
+Lemma head_whole : exists h k rq lh trn rk c, let m0 := IVNgxCaller.St (IVNgxCaller.PClose h k) rq lh trn in let s0 := IVNgxCaller.St (IVNgxCaller.body_of rq h k) (with_keep rq rk) lh (trn ++ [CaClose]) in
+  Star (start_in [] [] fresh0) m0 /\ got (c_ph m0) = enc t_exp /\ gKeep (Q.ka_of rq) rk /\ (rk =? 0)%Z = false /\ c_ph s0 = IVNgxCaller.PLen c /\ got (c_ph s0) = enc t_exp /\ stands s0 = Z.of_nat (length th) /\ to_come s0 = 5%Z /\ Meth s0 m_post.
+Proof.
+  do 7 eexists. cbv zeta. split; [eapply CS1; [apply SLine; apply CL.LAgain; vm_compute; reflexivity|]; norm; eapply CS1; [apply SLine; apply (CL.LRead _ (enc t_exp))|]; norm; eapply CS1; [eapply SLineOk; vm_compute; reflexivity|]; to_last; apply CS0|].
+  split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. do 3 (split; [vm_compute; reflexivity|]).
+  eexists. split; [vm_compute; do 3 eexists; split; [first [eapply ST.SpOrigin; vm_compute; first [reflexivity|discriminate]]|reflexivity]|vm_compute; reflexivity].
+Qed.
+Definition keptR : SpecBodyEnd.kept := SpecBodyEnd.mkKept (enc t_exp) nT 5 (SpecHandoff.mkHand (enc t_exp) nT (enc bd) SpecRequestInit.new_request).
+Theorem no_duty : exists x x', Xrun false x /\ Xs false x x' /\ (exists o, j_cur (x_j x) = Some o /\ o_left o = true /\ to_come (o_req o) = 5%Z) /\
+  j_cur (x_j x') = None /\ j_over (x_j x') = false /\ j_next (x_j x') = Some keptR /\ SH.hd_next (SE.kp_hand keptR) = enc bd /\ j_got (x_j x') = enc t_exp /\ x_e x' = [Tev 0 true fin1] /\ x_f x' = [FKept 0] /\ forall h n q, ~ Went h n q (x_f x').
+Proof.
+  destruct head_whole as (h & k & rq & lh & trn & rk & c & M1 & Gm & Kr & Rk & Pc & Gn & Ss & Tc & Mt). cbv zeta in *.
+  pose proof (to_handler false h k rq lh trn rk (enc t_exp) c M1 Gm Kr Rk Pc) as G1. set (m0 := IVNgxCaller.St (IVNgxCaller.PClose h k) rq lh trn) in *. set (s0 := IVNgxCaller.St (IVNgxCaller.body_of rq h k) (with_keep rq rk) lh (trn ++ [CaClose])) in *.
+  pose proof (respond false (start_in [] [] fresh0) (Some m0) s0 (enc t_exp) c1 Mt) as G2.
+  set (k9 := Ctl 1 NotCalled false false false false false true false).
+  assert (S1 : Xs false (X (at_n (ob s0 true true true true (start_in [] [] fresh0) (Some m0)) (enc t_exp) fin1 []) [Tev 0 true fin1] c1 []) (X (at_n (ob s0 true true true true (start_in [] [] fresh0) (Some m0)) (enc t_exp) fin1 []) [Tev 0 true fin1] k9 [])).
+  { eapply (XFinResp _ _ _ _ _ _ _ _ _ _ _ false (at_n (ob s0 true true true true (start_in [] [] fresh0) (Some m0)) (enc t_exp) fin1 []) _ c1 []); try reflexivity; discriminate. }
+  assert (Nx : SH.hd_next (SE.kp_hand keptR) = skipn (Z.to_nat (stands s0)) (got (c_ph s0))) by (rewrite Gn, Ss; vm_compute; reflexivity).
+  pose proof (XRaw Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 false 7 s0 (start_in [] [] fresh0) m0 [] None (enc t_exp) fin1 [] false fin1 [Tev 0 true fin1] k9 [] keptR eq_refl eq_refl eq_refl Nx) as S2.
+  do 2 eexists. split; [exact (xgoes_run _ _ _ (XR0 _ _ _ _ _ _ _ _ _ _ _ _) (XgS _ _ _ _ (xgoes_app _ _ _ _ G1 G2) S1))|]. split; [exact S2|]. split; [eexists; split; [reflexivity|]; split; [reflexivity|exact Tc]|].
+  do 7 (split; [reflexivity|]). intros h' n q (p & p' & [I0|[]] & _). discriminate I0.
 Qed.
