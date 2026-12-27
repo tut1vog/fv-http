@@ -12,7 +12,17 @@
 
 **HS479（HS274 的运行，判冲突）**。`hs274_hcc1_viol`：在 `HSIdle.lax_crossing_run` 这条运行上——客户端把从 408 自己的正文里读出来的 200 归档在请求 0 下——HCC v1 判 `Viol`。关键是区间：客户端记下的区间落在服务器写出的那条响应的内部，起点在 408 的正文处，与响应自己的区间不同；408 例外要求两者是同一个区间（`Resolves0` 的 `ic o = c ++ [(i, s)]` 与 `ig o = g ++ [(s, None)]` 用的是同一个 `s`），而普通分支要求客户端的记录是写方实例的前缀，写方在请求 0 上没有实例（`ocross_not_hccixr`）。
 
-**HS480（目标身份不可确定，判间隙）**。`idle_gap_views`：目标类别不是 `SNTarget.TIdent` 时，同一条连接的判定是 `Gap`——良构与一致都成立，只有完整性不成立。`undet_not_complete`、`undet_not_safe`、`undet_not_safe_run` 把这一条写成对任何 HS 形状的观察都成立的引理：只要写方视图里有一个请求的目标类别不是 `TIdent`，`Views qfull` 就不成立，于是观察不完整，因而不安全——HS490 的 `TargetDet` 前提不是某一种形状的产物。按 F208，这个前提只加在 `Safe` 一侧；本轮的 `Viol` 结论（HS479）没有带这个前提。
+**这条见证的性质要标清楚**（F219）。`HSIdle.lax_crossing_run` 终态 `km5` 里 `c_out = []`、`c_left = gu`：这个请求在客户端**已经登记、但尚未实际输出到连接上**。SD-II 允许观察纳入写方决定的消息，所以这不否定 `Viol` 的结论，但这条运行不能描述为「请求已经写出完毕」的见证。此外，HS478 与 HS479 两条回归的 `ic` 区间都是手工填写的，没有走 `HSProjRead.ic_ev` 或等价的实际事件提取证明——正常运行与异常运行最终要用同一套投影规则，这是 HS500。
+
+**HS480（目标身份不可确定，判间隙；按 F218 仍为 OPEN）**。`idle_gap_views`：目标类别不是 `SNTarget.TIdent` 时，同一条连接的判定是 `Gap`——良构与一致都成立，只有完整性不成立。`undet_not_complete`、`undet_not_safe`、`undet_not_safe_run` 把这一条写成对任何 HS 形状的观察都成立的引理：只要写方视图里有一个请求的目标类别不是 `TIdent`，`Views qfull` 就不成立，于是观察不完整，因而不安全——HS490 的 `TargetDet` 前提不是某一种形状的产物。按 F208，这个前提只加在 `Safe` 一侧；本轮的 `Viol` 结论（HS479）没有带这个前提。
+
+**本轮交付的是观察层定理，不是 HF 可达执行的 Gap 见证**（F218）。`idle_gap_views` 的前提是「目标类别不是 `TIdent`」，`undet_not_safe_run` 说的是「观察缺少目标身份信息时不满足 `Safe`」；两者都没有给出
+
+```coq
+exists c d k s o, JRun c d jfresh (k, s) /\ Projects k s o /\ HCCv1.Gap o
+```
+
+这样一条存在性定理。**HS480 保持 OPEN**，欠的是一条 HF 自身的可达运行见证（HS500）。
 
 **2. 本轮消除了 HCC 的哪一项具体证明义务？**
 
@@ -20,14 +30,30 @@
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
-是，三项：
-- `HFMultiEx.idle_crosses` 在 HCC v1 下 **Safe**（此前只有抽象见证，且旧版候选上的反例按 R-III-7 不转移）；
-- HS274 的运行在 HCC v1 下 **Viol**；
-- 目标身份不可确定时 **Gap**（不是 Viol）。
+是，两项半（按 F218 修正后的登记）：
+- `HFMultiEx.idle_crosses` 在 HCC v1 下 **Safe**（此前只有抽象见证，且旧版候选上的反例按 R-III-7 不转移）；两条区间仍手工填写（F219）；
+- HS274 的运行在 HCC v1 下 **Viol**；该运行上的请求已登记、尚未输出（F219）；
+- 目标身份不可确定时 **Gap**（不是 Viol）：**观察层为 YES，HF 可达执行层仍 OPEN**（F218）。
+
+按评审第四节，各执行域命题分开登记：
+
+| 命题 | 当前判断 |
+| --- | --- |
+| `Normal` 上的现有观察存在性安全定理 | YES（`HSSafe4.run_normal_safe`，参数化请求视图、所列条件下的已覆盖响应组） |
+| `Normal` 上完整忠实投影的安全定理 | 待 F214–F217（HS491–HS499） |
+| 全部 `ExecBase` 是否 `Safe` | 有否定候选（HS479 的 `Viol`），待核实该运行的投影忠实性（HS502–HS503） |
+| 全部 `ExecRfc` 是否 `Safe` | OPEN，需核对见证域成员资格（HS502、HS504） |
+| 双方遵守 SHOULD 时是否 `Safe` | OPEN |
+| 额外部署策略下是否 `Safe` | OPEN |
+| 各域能否排除 `Viol`（`forall e in D, ~ Viol`） | OPEN（HS505） |
+
+两条全称命题分开记：`forall e in D, Safe(pi(e))` 回答能否保证完整通信一致性，`forall e in D, ~ Viol(pi(e))` 回答能否排除候选所识别的违反；因为 `~Safe(e)` 推不出 `Viol(e)`，一条 `Gap` 运行只打掉前者。
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
-`Normal` 域之外的五类执行不变（见 [`hs-v-b-wire-v1.md`](hs-v-b-wire-v1.md)）。HS478 的运行说明域外并不都是坏消息：空闲 408 在域外（服务器没读出请求，HS490 的 `S n = s_done s` 这一类条件不适用），但 HCC v1 仍判它安全。接下来值得做的是把这两套结论合起来：给出一条同时覆盖「正常连接」与「连接自身的 408」的定理。
+`Normal` 域之外的五类执行不变（见 [`hs-v-b-wire-v1.md`](hs-v-b-wire-v1.md)）。HS478 的运行说明域外并不都是坏消息：空闲 408 在域外（服务器没读出请求，HS490 的 `S n = s_done s` 这一类条件不适用），但 HCC v1 仍判它安全。接下来值得做的是把这两套结论合起来：给出一条同时覆盖「正常连接」与「连接自身的 408」的定理（HS506–HS520）。
+
+评审另加四项直接障碍：请求正文起点 `qs` 仍是两侧共用的外部参数（F214/HS491–HS493）；连接结束标志 `rend` 同样是共用参数，且 `rclose` 的冻结解释待 SD-II 给出（F215/HS494–HS495）；`Normal` 没有要求 `c_left k = []`、`s_pre s = []` 或请求读取表无遗漏，标签来源也未导出 `IgTagOk`（F216/HS496–HS498）；`FullRead` 是一条实质性的跨端前提，要用 `SimInv`／`rsp_sim` 与完整读取证明消除（F217/HS499）。
 
 ## F196 的两档
 
