@@ -437,7 +437,8 @@ Record traced evs x p xs ws t ps qs : Prop := {
   tr_pending : pending (buffer t) x p ps qs;
   tr_got : got evs = HFIngressRun.input t ++ concat ps ++ concat qs;
   tr_turns : Forall2 Turn xs ws;
-  tr_put : put evs = concat ws ++ told p }.
+  tr_put : put evs = concat ws ++ told p;
+  tr_log : Sequence false no_limits Should (HFIngressRun.input t) (map Took (map asked xs)) Reading (buffer t) }.
 
 Lemma session_end s xs t a u : ref_session s xs t ->
   commits identity remains refuses (fun _ => False) no_limits Should None false on_head t a u ->
@@ -466,7 +467,7 @@ Proof.
   - exists [],[],fresh,[],[]. split; try reflexivity; try constructor.
     + apply quiet_none.
     + split; reflexivity.
-  - destruct T as [S O (Q & X & P) G F W]. destruct p as [h|].
+  - destruct T as [S O (Q & X & P) G F W L]. destruct p as [h|].
     + exists xs,ws,t,ps,(qs ++ [y]). split; auto.
       * split; [exact Q|]. split; [|exact P]. rewrite concat_app. cbn [concat]. rewrite app_nil_r, X. now rewrite !app_assoc.
       * rewrite got_app, G, concat_app, got_one. cbn [concat]. now rewrite app_nil_r, !app_assoc.
@@ -477,10 +478,10 @@ Proof.
         rewrite concat_app. cbn [concat]. rewrite !app_nil_r, X. now rewrite !app_assoc.
       * rewrite got_app, G, concat_app, got_one. cbn [concat]. now rewrite !app_nil_r, !app_assoc.
       * rewrite put_app, W, put_one. now rewrite app_nil_r.
-  - destruct T as [S O P G F W]. exists xs,ws,t,ps,qs. split; auto.
+  - destruct T as [S O P G F W Lg]. exists xs,ws,t,ps,qs. split; auto.
     + rewrite got_app, G, got_one. now rewrite app_nil_r.
     + rewrite put_app, W, put_one. now rewrite app_nil_r.
-  - destruct T as [S O P G F W]. pose proof (push_does _ _ _ _ _ _ D) as A.
+  - destruct T as [S O P G F W Lg]. pose proof (push_does _ _ _ _ _ _ D) as A.
     remember (Again z h) as n eqn:N. destruct A as [q -> X| |q z' c r u E Ow cl A| |]; try discriminate.
     + injection N as <- <-. destruct P as (Q & Y & ->). cbn [concat] in Y. rewrite app_nil_r in Y.
       exists xs,ws,t,ps,[]. split; auto.
@@ -505,5 +506,11 @@ Proof.
         change (HFIngressRun.input t') with (HFIngressRun.input t ++ arrived a). now rewrite X.
       * apply Forall2_app; [exact F|]. constructor; [|constructor]. exists f,p. auto.
       * rewrite put_app, W, concat_app, put_one. cbn [concat told]. now rewrite !app_nil_r, !app_assoc.
+      * change (HFIngressRun.input t') with (HFIngressRun.input t ++ arrived a). rewrite !map_app.
+        pose proof (Req_mono _ _ (profile_le_lenient_req reader eq_refl) _ _ _ _ (read_req _ _ _ _ _ E)) as Rq.
+        eapply (sequence_step _ _ _ _ _ _ _ (Some (Took (asked a))));
+          [exact (sequence_more _ _ _ _ _ _ _ (arrived a) Lg)|].
+        rewrite Ar, M. cbn [t' advance buffer]. rewrite Re. apply R1_take with (c:=false); [exact Rq|].
+        right. split; [reflexivity|]. split; [reflexivity|exact (kept_req _ _ _ Rq)].
 Qed.
 End Loop.

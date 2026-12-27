@@ -400,10 +400,10 @@ Qed.
 
 Theorem logged_execution a e x o p : Running a e x o p ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_in s = x /\ s_end s = e /\ s_out s = o /\
-    s_mode s = mode p /\ only_taken (s_log s).
+    s_mode s = mode p /\ only_taken (s_log s) /\ s_done s = length (s_log s).
 Proof.
   intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L & T).
-  eexists. split; [exact L|]. repeat (split; [reflexivity|]). exact T.
+  eexists. split; [exact L|]. repeat (split; [reflexivity|]). split; [exact T|reflexivity].
 Qed.
 Theorem server_execution a e x o p : Running a e x o p ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_in s = x /\ s_end s = e /\ s_out s = o.
