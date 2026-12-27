@@ -170,3 +170,346 @@ Proof.
       * cbn. right. rewrite V'. split; [exact (Wh _ U)|]. right. split; [reflexivity|]. intros I. apply in_map_iff in I as (o & I1 & I2). apply (proj2 (not_true_iff_false _) X). apply existsb_exists. exists o. split; [exact I2|now apply Nat.eqb_eq].
   - destruct (_ =? _) eqn:X; [|destruct (_ && _); discriminate]. injection E as <-. apply Nat.eqb_eq in X. subst id. cbn. eauto.
 Qed.
+
+(** ** Requests without an answer *)
+(** What this server is for: requests to its own https authority, GET, or
+    POST with a content of less than 2^14 octets. *)
+Definition served name (q : list event) :=
+  addressed name q && request_ok (method3 q) q && (bytes_eqb (method3 q) (ref3_method false) || (bytes_eqb (method3 q) (ref3_method true) && vi_ok (length (contents q)))).
+Lemma take_vi n r : vi_ok n = true -> take_integer (vi n ++ r) = Some (n,r).
+Proof.
+  unfold vi_ok. rewrite Nat.ltb_lt. intros L. unfold vi. destruct (Nat.ltb_spec n 64) as [S|S].
+  - cbn [app]. unfold take_integer, width. rewrite H2Enc.blen_nat by lia. rewrite (proj2 (Nat.ltb_lt _ _) S). cbn [Nat.sub Nat.leb firstn skipn fold_left].
+    now rewrite Nat.mod_small.
+  - assert (D : n / 256 < 64) by (apply Nat.Div0.div_lt_upper_bound; lia). assert (M : n mod 256 < 256) by (apply Nat.mod_upper_bound; lia).
+    cbn [app]. unfold take_integer, width. rewrite H2Enc.blen_nat by lia.
+    rewrite (proj2 (Nat.ltb_ge _ _)) by lia. rewrite (proj2 (Nat.ltb_lt _ _)) by lia. cbn [Nat.sub Nat.leb length firstn skipn fold_left].
+    unfold accumulate. rewrite H2Enc.blen_nat by exact M. f_equal. f_equal.
+    replace ((64 + n / 256) mod 64) with (n / 256); [rewrite (Nat.div_mod_eq n 256) at 3; lia|].
+    replace (64 + n / 256) with (n / 256 + 1 * 64) by lia. rewrite Nat.Div0.mod_add. symmetry. now apply Nat.mod_small.
+Qed.
+Lemma read_frame e t pl r f : vi_ok t = true -> vi_ok (length pl) = true -> decode (Raw t pl) = Some f -> read_one e (vi t ++ vi (length pl) ++ pl ++ r) = Next f r.
+Proof.
+  intros T L D. unfold read_one, envelope. rewrite (take_vi _ _ T), (take_vi _ _ L), length_app, (proj2 (Nat.leb_le _ _)) by lia.
+  rewrite firstn_app, firstn_all, Nat.sub_diag, firstn_O, app_nil_r, D, skipn_app, skipn_all, Nat.sub_diag. reflexivity.
+Qed.
+Definition ok_block : bytes := match ref3_block [(H2Resp.status_name,H2Resp.n200)] with Some b => b | None => [] end.
+Lemma ok_section id : exists s, section_of id ok_block = Some (s,[(status_name,H2Resp.n200)]).
+Proof.
+  unfold section_of.
+  match goal with |- context [HFQpackWire.parse_section ?a ?b ?c ?d] => let r := eval vm_compute in (HFQpackWire.parse_section a b c d) in
+    replace (HFQpackWire.parse_section a b c d) with r by (vm_compute; reflexivity) end.
+  match goal with |- context [HFQpackSection.decode_section ?a ?b ?c] => let r := eval vm_compute in (HFQpackSection.decode_section a b c) in
+    replace (HFQpackSection.decode_section a b c) with r by (vm_compute; reflexivity) end.
+  cbn. rewrite Nat.eqb_refl. eexists. reflexivity.
+Qed.
+Lemma answer_heard id b w : ref3_response b = Some w -> exists fs ps, heard id w = Some (fs,[Headers [(status_name,H2Resp.n200)]; Data b],ps).
+Proof.
+  unfold ref3_response, ref3_emit. destruct (ref3_block _) as [h|] eqn:B; [|discriminate]. assert (h = ok_block) as -> by (unfold ok_block; now rewrite B). cbv zeta.
+  destruct (forallb _ _) eqn:F; [|discriminate]. intros W. unfold ref3_frames in *. cbn [forallb] in F. rewrite !andb_true_iff in F. destruct F as (F1 & F2 & _).
+  unfold frame_small in F1, F2. cbn [H3Wire.h3_type H3Wire.h3_payload] in F1, F2. apply andb_true_iff in F1 as [_ F1]. apply andb_true_iff in F2 as [_ F2].
+  assert (E : w = vi 1 ++ vi (length ok_block) ++ ok_block ++ (vi 0 ++ vi (length b) ++ b ++ [])).
+  { apply (f_equal (fun o => match o with Some x => x | None => w end)) in W. cbv beta iota in W. rewrite <- W. cbn [emit_frames]. unfold emit_frame. cbn [H3Wire.h3_type H3Wire.h3_payload].
+    rewrite <- !app_assoc, !app_nil_r. reflexivity. }
+  rewrite E. unfold heard. set (n := length (vi 1 ++ _)). assert (N : exists m, n = Datatypes.S (Datatypes.S m)).
+  { unfold n. rewrite !length_app. change (length (vi 1)) with 1. change (length (vi 0)) with 1. exists (length (vi (length ok_block)) + (length ok_block + (length (vi (length b)) + (length b + 0)))). cbn [length]. lia. }
+  destruct N as [m ->]. destruct (ok_section id) as [s S].
+  change (read_stream (Datatypes.S (Datatypes.S (Datatypes.S m))) id ?x) with (read_stream (Datatypes.S (Datatypes.S (Datatypes.S m))) id x).
+  remember (Datatypes.S m) as k eqn:K. cbn [read_stream]. rewrite (read_frame Fin 1 ok_block _ (FHeaders ok_block)) by (reflexivity || exact F1).
+  subst k. remember m as j. cbn [read_stream]. rewrite (read_frame Fin 0 b [] (FData b)) by (reflexivity || exact F2). cbn [read_one envelope take_integer]. rewrite S. eauto.
+Qed.
+Lemma answer_good m b : m <> s_CONNECT -> bytes_eqb m Response.s_HEAD = false -> reply_ok m [Headers [(status_name,H2Resp.n200)]; Data b] = true.
+Proof.
+  intros C H. unfold reply_ok. cbn [scan consume step next_is_interim]. change (informational [(status_name,H2Resp.n200)]) with false. cbn [consume step RefH3Message.settled app].
+  assert (Sw : bytes_eqb m s_CONNECT = false) by (destruct (bytes_eqb m s_CONNECT) eqn:E; [apply bytes_eqb_eq in E; contradiction|reflexivity]). rewrite Sw.
+  change (layout_ok ResponseHead [(status_name,H2Resp.n200)]) with true. change (replies [(status_name,H2Resp.n200)]) with (Some 200). cbn [negb andb tail_ok]. rewrite H. reflexivity.
+Qed.
+Lemma serves c id fs q ps x : request_stream id = true -> heard id x = Some (fs,q,ps) -> served (c_name c) q = true -> exists c' w, serve_step c id x = Goes c' [H3Send id w true] /\ In id (ids c').
+Proof.
+  intros I H V. unfold served in V. rewrite !andb_true_iff in V. destruct V as [[A R] M]. unfold serve_step. rewrite H.
+  assert (P : part3 Request q = Some true).
+  { unfold request_ok in R. unfold part3. destruct (scan Request q) as [[]|]; try discriminate; reflexivity. }
+  rewrite P. cbv zeta. rewrite A, R. cbn [andb].
+  assert (X : exists b w, answer3 (method3 q) (contents q) = Some w /\ ref3_response b = Some w /\ serve3 true (method3 q) (contents q) b = true /\ method3 q <> s_CONNECT /\ bytes_eqb (method3 q) Response.s_HEAD = false).
+  { unfold answer3, serve3. cbn [negb orb]. apply orb_true_iff in M as [M|M].
+    - apply bytes_eqb_eq in M. rewrite M. destruct (ref3_response_total (HFUri.B "REF") eq_refl) as [w W]. exists (HFUri.B "REF"), w. rewrite W. repeat split; discriminate.
+    - apply andb_true_iff in M as [M L]. apply bytes_eqb_eq in M. rewrite M. destruct (ref3_response_total _ L) as [w W]. exists (contents q), w.
+      change (bytes_eqb (ref3_method true) (ref3_method true)) with true. cbv iota. rewrite W, (proj2 (bytes_eqb_eq _ _) eq_refl). repeat split; discriminate. }
+  destruct X as (b & w & X1 & X2 & X3 & X4 & X5). rewrite X1. destruct (answer_heard id _ _ X2) as (fs' & ps' & Hw).
+  assert (K : contents [Headers [(status_name,H2Resp.n200)]; Data b] = b) by (cbn; apply app_nil_r).
+  assert (Ro : row_ok (serve3 true) (Row id (method3 q) x w match heard id w with Some (_,a,_) => contents a | None => [] end) = true).
+  { unfold row_ok. cbn [r_id r_method r_asked r_answered r_content]. rewrite H, Hw, K, I, R, (answer_good _ b X4 X5), X3, (proj2 (bytes_eqb_eq _ _) eq_refl).
+    destruct (bytes_eqb (method3 q) s_CONNECT) eqn:E; [apply bytes_eqb_eq in E; contradiction|reflexivity]. }
+  rewrite Ro. eexists _, w. split; [reflexivity|]. unfold ids. cbn [with_row c_rows]. rewrite map_app. apply in_or_app. right. now left.
+Qed.
+
+(** What the server says when it does not answer: the peer took the
+    request back; or, on the whole stream, it has no HEADERS (269); or it
+    is malformed for HF, whatever the schemes that are not http and https
+    may mean (270); or it is in order but not one of [served] (267). *)
+Definition refusal_ground name (x : bytes) id e k :=
+  (k = rejected_code /\ exists code, e = H3Reset id code) \/
+  finishes id e /\ exists fs q ps, heard id x = Some (fs,q,ps) /\ (served name q = true -> ~ identifiers AtClient Bidi id) /\
+    ((k = incomplete_code /\ exists i, scan Request q = Some (Await i)) \/
+     (k = malformed_code /\ forall other, malformed unextended nohop other Request q) \/
+     (k = rejected_code /\ complete_shape Request q)).
+Lemma malformed_request q : complete_shape Request q -> refusal q = malformed_code -> forall other, malformed unextended nohop other Request q.
+Proof.
+  intros C E other. split; [exact C|]. intros A. unfold refusal in E. destruct (_ || _) eqn:Z; [discriminate|]. rewrite !orb_false_iff in Z. destruct Z as [[Z1 Z2] Z3].
+  assert (N : method3 q <> s_CONNECT) by (intros X; now rewrite (proj2 (bytes_eqb_eq _ _) X) in Z1). rewrite (request_full other (method3 q) q A N) in Z2; [discriminate|].
+  intros h bs S.
+  assert (S' : exists tr, RefH3Message.settled (scan Request q) = Some ([],h,bs,tr)) by (destruct S as [S|[t S]]; eauto). destruct S' as [tr S'].
+  assert (O : head3 q = h) by exact (opening_ok _ _ _ _ _ _ S' eq_refl). rewrite O in Z3. split; [|exact Z3].
+  unfold method3. rewrite O. destruct A as (i & h' & bs' & D).
+  assert (M : exists m, field_values method_name h = [m]).
+  { destruct D as [[D W]|(t & D & W)]; rewrite D in S'; injection S' as -> -> -> _; destruct W as (_ & m & [_ [W _]] & _); eauto. }
+  destruct M as [m M]. now rewrite M.
+Qed.
+Theorem refused_grounded name jobs t c e c' a id k : runs3 (conn3_open true name jobs) t c -> c_dead c = false -> conn3_step c e = Goes c' a -> In (H3Drop id k) a ->
+  refusal_ground name (arrived id t ++ came_in id e) id e k.
+Proof.
+  intros R D E I. destruct (run3_state _ _ _ _ _ R) as (_ & V & N & _ & L). specialize (L D). unfold conn3_step in E. cbv zeta in E.
+  destruct (c_started c) eqn:S; cbn [negb] in E.
+  2: { destruct e as [p|d|j k'|j k'|]; try discriminate. destruct (bytes_eqb _ _); [|discriminate]. unfold begin3 in E. rewrite V in E. injection E as <- <-. destruct I as [I|[]]; discriminate. }
+  destruct e as [p|d|j k'|j k'|]; try discriminate.
+  - destruct (peer_uni _ _); [destruct (uni_step _ _ _ _ _); [|discriminate]; destruct (disowns _); [discriminate|]; injection E as <- <-; destruct I|].
+    destruct (client_bidi _) eqn:CB; [|destruct (_ && _); discriminate]. unfold request_step in E. cbv zeta in E. destruct (over3 _ _) eqn:O; [injection E as <- <-; destruct I|].
+    rewrite V in E. destruct (r3_fin d) eqn:F; [|injection E as <- <-; destruct I].
+    assert (Ar : arrived (r3_sid d) t ++ came_in (r3_sid d) (H3Came d) = part_of (c_in c) (r3_sid d) ++ r3_data d).
+    { cbn [came_in]. rewrite Nat.eqb_refl. f_equal. exact (g_buffer _ _ _ L _ CB O). }
+    set (x := part_of (c_in c) (r3_sid d) ++ r3_data d) in *. pose proof (serves c (r3_sid d)) as Sv. unfold serve_step in E, Sv. rewrite N in E, Sv.
+    destruct (heard _ x) as [[[fs q] ps]|] eqn:H; [|discriminate].
+    pose proof (fun Q X => Sv fs q ps x Q H X) as Sv'. rewrite H in Sv'. clear Sv. rename Sv' into Sv.
+    assert (Nd : served name q = true -> ~ identifiers AtClient Bidi (r3_sid d)).
+    { intros X [Q1 Q2]. assert (Q : request_stream (r3_sid d) = true) by (unfold request_stream; rewrite Q2, andb_true_r; now apply Z.ltb_lt).
+      destruct (Sv Q X) as (c1 & w & Y & _). rewrite Y in E. injection E as _ <-. destruct I as [I|[]]; discriminate. }
+    destruct (part3 Request q) as [[|]|] eqn:P; [| |discriminate].
+    + assert (Dr : forall k', Goes (with_gone c (r3_sid d)) [H3Drop (r3_sid d) k'] = Goes c' a -> id = r3_sid d /\ k = k').
+      { intros k' [= <- <-]. destruct I as [[= <- <-]|[]]. auto. }
+      assert (W : id = r3_sid d /\ k = refusal q).
+      { destruct (_ && _); [|exact (Dr _ E)]. destruct (answer3 _ _); [|exact (Dr _ E)]. destruct (row_ok _ _); [|exact (Dr _ E)]. injection E as <- <-. destruct I as [I|[]]; discriminate. }
+      destruct W as [-> ->]. right. split; [exists d; auto|]. rewrite Ar. exists fs,q,ps. split; [exact H|]. split; [exact Nd|].
+      pose proof (part3_some _ _ P) as Sh. right. destruct (Nat.eq_dec (refusal q) malformed_code) as [M|M].
+      * left. split; [exact M|]. exact (malformed_request _ Sh M).
+      * right. split; [|exact Sh]. unfold refusal in *. now destruct (_ || _).
+    + injection E as <- <-. destruct I as [[= <- <-]|[]]. right. split; [exists d; auto|]. rewrite Ar. exists fs,q,ps. split; [exact H|]. split; [exact Nd|].
+      left. split; [reflexivity|]. unfold part3 in P. destruct (scan Request q) as [[i| |]|]; try discriminate. eauto.
+  - destruct (peer_uni _ _); [destruct (uni_reset _ _); [discriminate|]; injection E as <- <-; destruct I|].
+    destruct (client_bidi _); [|destruct (_ && _); discriminate]. destruct (over3 _ _); [injection E as <- <-; destruct I|]. rewrite V in E. injection E as <- <-.
+    destruct I as [[= <- <-]|[]]. left. eauto.
+  - destruct (_ =? _); [discriminate|]. destruct (_ && _); injection E as <- <-; destruct I.
+Qed.
+
+(** ** Supported input *)
+(** The octets that the events of [es] bring on stream [id]. *)
+Definition brought id (es : list event3) := flat_map (came_in id) es.
+Definition critical_fine (x : bytes) k rest :=
+  match k with
+  | Control => (forall ps z, read_one Open rest = Next (FSettings ps) z -> NoDup (map fst ps)) /\ exists st y p, drunk AtServer NeedSettings rest st y /\ read_one Open y = More p
+  | Encoder => rest = []
+  | Decoder => cancels false rest <> None
+  | Pushed => False
+  | _ => True end.
+(** A condition on what the transport brings, and on nothing else: ALPN
+    selects HTTP/3; streams have the numbers QUIC gives them and nothing
+    follows a FIN; there is one control stream at most, its frames are
+    accepted by HF and its SETTINGS repeats no identifier (HF lets a
+    receiver choose there, RFC 9114 §7.2.4), and so for the two QPACK streams, on which a peer that
+    was given no dynamic table has almost nothing to say; these three are
+    not ended, nor ours refused; streams of other types bring anything;
+    and a request stream that ends has frames in order and sections that
+    decode. What the requests say is left open. *)
+Record SupportedInput (es : list event3) : Prop := {
+  si_first : exists l, es = H3Begin alpn_h3 :: l /\ Forall (fun e => match e with
+    | H3Begin _ | H3Ends => False
+    | H3Came {| r3_sid := id |} | H3Reset id _ => identifiers AtClient Uni id \/ client_bidi id = true
+    | H3Stopped id _ => id <> my_control true end) l;
+  si_last : forall l d m, es = l ++ H3Came d :: m -> r3_fin d = true -> brought (r3_sid d) m = [];
+  si_uni : forall id k rest, identifiers AtClient Uni id -> typed (brought id es) k rest -> critical_fine (brought id es) k rest /\
+    (critical k = true -> (forall e, In e es -> ~ cut_off id e) /\ forall id' rest', identifiers AtClient Uni id' -> typed (brought id' es) k rest' -> id' = id);
+  si_request : forall id e, client_bidi id = true -> In e es -> finishes id e -> exists fs q ps, heard id (brought id es) = Some (fs,q,ps) /\ scan Request q <> None }.
+(** Requests that are answered: in full, [served], and not taken back. *)
+Definition to_answer name (es : list event3) id :=
+  identifiers AtClient Bidi id /\ (exists e, In e es /\ finishes id e) /\ (forall e, In e es -> concerns id e -> exists d, e = H3Came d) /\
+  exists fs q ps, heard id (brought id es) = Some (fs,q,ps) /\ served name q = true.
+
+(** *** What HF accepts it does not refuse *)
+Definition alike a b := match a,b with NeedSettings,NeedSettings => True | Active _ g m, Active _ g' m' => g = g' /\ m = m' | _,_ => False end.
+Lemma plain_enters who fs p : NoDup (map fst fs) -> process_settings (fun _ => False) default_value fs (Applied p) -> ~ first_bad (plain who) fs.
+Proof.
+  intros Nd A B. assert (F : ~ process_settings (fun _ => False) default_value fs SettingsError).
+  { intros X. inversion A as [| |v N I]; subst. inversion X as [i v' J P|D|]; subst; [exact (N _ _ J P)|exact (D Nd)]. }
+  destruct B as [B|(q & _ & C)]; [exact (F B)|]. apply C. exact I.
+Qed.
+Definition no_repeat st f := st = NeedSettings -> forall ps, f = FSettings ps -> NoDup (map fst ps).
+Lemma one_way who a b f s r : no_repeat a f -> alike a b -> transition (plain who) a f (Live s) -> transition (plain who) b f (Fatal r) -> False.
+Proof.
+  intros Nr. unfold transition. destruct a as [|p g m], b as [|p' g' m']; cbn [alike]; try contradiction.
+  - intros _. destruct f; try discriminate. intros [(p & [A _] & _)|[_ X]]; [|discriminate]. intros [(q & _ & X)|[B _]]; [discriminate|]. exact (plain_enters _ _ _ (Nr eq_refl _ eq_refl) A B).
+  - intros [-> ->]. destruct (placement _ _ f); [|discriminate]. destruct f; try congruence.
+    + intros [[A _]|[_ X]]; [|discriminate]. intros [[_ X]|[B _]]; [discriminate|exact (B A)].
+    + intros A B. unfold goaway_update in *. destruct (HFGoaway.receive _ _ _ _); congruence.
+    + intros A B. unfold increase in *. destruct (max_update _ _); congruence.
+Qed.
+Lemma same_way who a b f s s' : alike a b -> transition (plain who) a f (Live s) -> transition (plain who) b f (Live s') -> alike s s'.
+Proof.
+  unfold transition. destruct a as [|p g m], b as [|p' g' m']; cbn [alike]; try contradiction.
+  - intros _. destruct f; try discriminate. intros [(p & _ & A)|[_ X]]; [|discriminate]. intros [(q & _ & B)|[_ X]]; [|discriminate]. injection A as ->. injection B as ->. cbn. auto.
+  - intros [-> ->]. destruct (placement _ _ f); [|discriminate]. destruct f; try congruence.
+    + intros [[_ A]|[_ X]]; [|discriminate]. intros [[_ B]|[_ X]]; [|discriminate]. injection A as ->. injection B as ->. cbn. auto.
+    + unfold goaway_update. destruct (HFGoaway.receive _ _ _ _); try discriminate. intros [= ->] [= ->]. cbn. auto.
+    + unfold increase. destruct (max_update _ _); try discriminate. intros [= ->] [= ->]. cbn. auto.
+    + intros [= ->] [= ->]. cbn. auto.
+Qed.
+Lemma drunk_front who st x st' y : drunk who st x st' y -> (st' = st /\ y = x) \/ exists f z st1, read_one Open x = Next f z /\ transition (plain who) st f (Live st1) /\ drunk who st1 z st' y.
+Proof.
+  induction 1 as [|st1 y f z st2 D IH R T]; [now left|]. right. destruct IH as [[-> ->]|(f0 & z0 & s0 & A & B & C)].
+  - exists f,z,st2. split; [exact R|]. split; [exact T|constructor].
+  - exists f0,z0,s0. split; [exact A|]. split; [exact B|]. eapply DR_next; eauto.
+Qed.
+Lemma drunk_shorter who st x st' y : drunk who st x st' y -> length y <= length x.
+Proof. induction 1 as [|st1 y f z st2 D IH R T]; [lia|]. destruct (exact_next _ _ _ _ R) as (_ & _ & _ & L). lia. Qed.
+Lemma never_refused who n : forall a b x s y r s' y' p, length x < n -> (forall f z, read_one Open x = Next f z -> no_repeat a f) -> alike a b -> drunk who a x s y -> refused_frame who s y r -> drunk who b x s' y' -> read_one Open y' = More p -> False.
+Proof.
+  induction n as [|n IH]; intros a b x s y r s' y' p L Nr A D R D' M; [lia|].
+  destruct (drunk_front _ _ _ _ _ D) as [[-> ->]|(f & z & s1 & E1 & T1 & D1)], (drunk_front _ _ _ _ _ D') as [[-> ->]|(f' & z' & s1' & E2 & T2 & D2)].
+  - destruct R as [[R _]|(f & z & R & _)]; congruence.
+  - destruct R as [[R _]|(f & z & R & T)]; [congruence|]. rewrite R in E2. injection E2 as <- <-. refine (one_way _ b a _ _ _ _ _ T2 T); [|destruct a, b; cbn in *; intuition]. intros Z. apply (Nr _ _ R). destruct a, b; cbn in A; tauto || discriminate.
+  - congruence.
+  - rewrite E1 in E2. injection E2 as <- <-. destruct (exact_next _ _ _ _ E1) as (_ & _ & _ & Lz). eapply (IH s1 s1' z); eauto; [lia| |eapply same_way; eauto].
+    intros f0 z0 _ Z. subst s1. exfalso. revert T1. clear. unfold transition. destruct a as [|p g m].
+    + destruct f; try discriminate. intros [(p & _ & X)|[_ X]]; discriminate.
+    + destruct (placement _ _ f); [|discriminate]. destruct f; try discriminate; try (intros [[_ X]|[_ X]]; discriminate).
+      * unfold goaway_update. destruct (HFGoaway.receive _ _ _ _); discriminate.
+      * unfold increase. destruct (max_update _ _); discriminate.
+Qed.
+Lemma refused_more who st y r w : refused_frame who st y r -> refused_frame who st (y ++ w) r.
+Proof.
+  intros [[R E]|(f & z & R & T)]; [left; split; [|exact E]|right; exists f,(z ++ w); split; [now apply read_more|exact T]].
+  unfold read_one in *. destruct (envelope y) as [[q z]|] eqn:V; [|discriminate]. rewrite (HFInterimSeries.suffix3 _ _ _ w V). destruct (decode q); [discriminate|reflexivity].
+Qed.
+Lemma control_kept x w rest st y r rest' : typed x Control rest -> drunk AtServer NeedSettings rest st y -> refused_frame AtServer st y r ->
+  typed (x ++ w) Control rest' -> critical_fine (x ++ w) Control rest' -> False.
+Proof.
+  intros T D R T' (Nd & s & z & p & D' & M). destruct (typed_same _ _ _ _ _ (typed_more _ _ _ w T) T') as [_ <-].
+  eapply (never_refused AtServer _ NeedSettings NeedSettings); [apply Nat.lt_succ_diag_r|intros f0 z0 E0 _ ps ->; exact (Nd _ _ E0)|exact I|apply drunk_more; exact D|apply refused_more; exact R|exact D'|exact M].
+Qed.
+
+(** *** A supported connection lives *)
+Lemma brought_arrived id t : brought id (map fst t) = arrived id t.
+Proof. unfold brought, arrived. induction t as [|p t IH]; [reflexivity|]. cbn [map flat_map]. now rewrite IH. Qed.
+Lemma brought_app id a b : brought id (a ++ b) = brought id a ++ brought id b. Proof. apply flat_map_app. Qed.
+Lemma peer_only es l e m : SupportedInput es -> es = l ++ e :: m -> l <> [] -> match e with
+    | H3Begin _ | H3Ends => False
+    | H3Came {| r3_sid := id |} | H3Reset id _ => identifiers AtClient Uni id \/ client_bidi id = true
+    | H3Stopped id _ => id <> my_control true end.
+Proof.
+  intros S E N. destruct (si_first _ S) as (l' & E' & F). destruct l as [|x l]; [now destruct N|]. rewrite E in E'. injection E' as _ <-.
+  rewrite Forall_forall in F. apply (F e). apply in_or_app. right. now left.
+Qed.
+Section Lives.
+Variables (name : bytes) (jobs : list job3) (t : trace3) (c : conn3) (e : event3) (es2 : list event3).
+Hypothesis R : runs3 (conn3_open true name jobs) t c.
+Hypothesis D : c_dead c = false.
+Let es := map fst t ++ e :: es2.
+Hypothesis S : SupportedInput es.
+Let x id := arrived id t ++ came_in id e.
+Lemma whole_of id : brought id es = x id ++ brought id es2.
+Proof. unfold es, x. rewrite brought_app, brought_arrived. cbn [brought flat_map]. now rewrite app_assoc. Qed.
+Lemma whole_done id : finishes id e -> brought id es = x id.
+Proof. intros (d & E & <- & F). rewrite whole_of, (si_last _ S (map fst t) d es2); [apply app_nil_r| |exact F]. unfold es. now rewrite E. Qed.
+Lemma event_in : In e es. Proof. apply in_or_app. right. now left. Qed.
+Lemma calm_event : c_started c = true -> match e with
+    | H3Begin _ | H3Ends => False
+    | H3Came {| r3_sid := id |} | H3Reset id _ => identifiers AtClient Uni id \/ client_bidi id = true
+    | H3Stopped id _ => id <> my_control true end.
+Proof.
+  intros St. apply (peer_only es (map fst t) e es2 S eq_refl). intros Z. destruct t as [|p t']; [|discriminate].
+  destruct (run3_state _ _ _ _ _ R) as ([_ _ _ _ _ M _ _ _] & _). specialize (M St). discriminate.
+Qed.
+Lemma first_event : c_started c = false -> e = H3Begin alpn_h3.
+Proof.
+  intros St. destruct (run_first _ _ _ _ _ R) as (_ & B & _). destruct (si_first _ S) as (l & E & _). unfold es in E. rewrite (B D St) in E. cbn [map app] in E. now injection E as -> _.
+Qed.
+Lemma never_stops w : conn3_step c e <> Stops w.
+Proof.
+  intros E. pose proof calm_event as Ca. pose proof first_event as Fe. pose proof (stops_grounded _ _ _ _ _ _ _ R D E) as G. destruct (run3_state _ _ _ _ _ R) as (_ & V & _ & _ & L). specialize (L D). pose proof (g_door _ _ _ L) as Dr. rewrite V in Dr.
+  destruct w; cbn [ground] in G; rewrite ?V in G; try (destruct G; discriminate).
+  - destruct G as [I G]. cbn [side3 opposite] in *. fold (x id) in G.
+    assert (K : forall k rest, typed (x id) k rest -> critical_fine (brought id es) k (rest ++ brought id es2) /\ (critical k = true -> (forall e, In e es -> ~ cut_off id e) /\
+      forall id' rest', identifiers AtClient Uni id' -> typed (brought id' es) k rest' -> id' = id)).
+    { intros k rest T. apply (si_uni _ S id); [exact I|]. rewrite whole_of. now apply typed_more. }
+    assert (Co : forall rest st y r, typed (x id) Control rest -> drunk AtServer NeedSettings rest st y -> refused_frame AtServer st y r -> False).
+    { intros rest st y r T A B. destruct (K _ _ T) as [F _]. rewrite whole_of in F. eapply control_kept; [exact T|exact A|exact B|apply typed_more; exact T|exact F]. }
+    assert (Old : forall i k, In (i,k) (d_kinds (c_door c)) -> identifiers AtClient Uni i /\ exists rest, typed (brought i es) k rest).
+    { intros i k J. split; [exact (dr_numbers _ _ _ Dr _ _ J)|]. destruct (dr_typed _ _ _ Dr _ _ J) as (rest & T & _). eexists. rewrite whole_of. unfold x. rewrite <- app_assoc. apply typed_more. exact T. }
+    destruct b as [r| |].
+    + assert (G' : (exists rest st y, typed (x id) Control rest /\ drunk AtServer NeedSettings rest st y /\ refused_frame AtServer st y r) \/ r = ClosedCritical \/ r = StreamCreation \/ (r = BadID /\ exists rest, typed (x id) Pushed rest))
+        by (destruct r; try (left; exact G); [right; right; now left|right; now left|destruct G as [G|G]; [right; right; right; auto|left; exact G]]).
+      destruct G' as [(rest & st & y & T & A & B)|[->|[->|[-> (rest & T)]]]]; [eapply Co; eauto| | |destruct (K _ _ T) as [[] _]].
+      * destruct G as (C & k & Ck & [J|(rest & T)]).
+        -- destruct (Old _ _ J) as [_ (rest & T)]. exact (proj1 (proj2 (si_uni _ S _ _ _ I T) Ck) _ event_in C).
+        -- exact (proj1 (proj2 (K _ _ T) Ck) _ event_in C).
+      * destruct G as (k & rest & T & Nw & Rg). inversion Rg as [|N]; subst. destruct (K _ _ T) as [F U].
+        destruct (critical k) eqn:Ck; [|destruct k; try discriminate; try (destruct F; fail); destruct N; (exact Logic.I || (intros X; discriminate X))].
+        assert (J : occupied k (d_kinds (c_door c))).
+        { destruct (in_dec incoming_dec k (map snd (d_kinds (c_door c)))) as [J|J]; [exact J|]. exfalso. apply N. destruct k; try discriminate; intros _; exact J. }
+        apply in_map_iff in J as ((i & k') & Z & J). cbn in Z. subst k'. destruct (Old _ _ J) as [Ii (rest' & T')]. pose proof (proj2 (U eq_refl) _ _ Ii T') as ->.
+        exact (Nw (in_map fst _ _ J)).
+    + destruct G as (o & rest & T). destruct (K _ _ T) as [F _]. discriminate.
+    + destruct G as (rest & T & Z). destruct (K _ _ T) as [F _]. cbn [critical_fine] in F. rewrite cancels_app, Z in F. now apply F.
+  - destruct G as [k ->]. destruct (c_started c) eqn:St; [exact (Ca eq_refl eq_refl)|discriminate (Fe eq_refl)].
+  - destruct G as (Fi & H & _). fold (x id) in H. rewrite <- (whole_done _ Fi) in H. destruct (client_bidi id) eqn:CB.
+    + destruct (si_request _ S id e CB event_in Fi) as (fs & q & ps & Y & _). congruence.
+    + destruct Fi as (d & -> & Ei & Fi). unfold conn3_step in E. cbv zeta in E. destruct (c_started c) eqn:St; cbn [negb] in E; [|discriminate]. rewrite Ei, CB in E.
+      destruct (peer_uni _ _); [destruct (uni_step _ _ _ _ _); [destruct (disowns _); discriminate|discriminate]|destruct (_ && _); discriminate].
+  - destruct G as (Fi & dd & fs & q & ps & H & -> & Dt). fold (x id) in H. rewrite <- (whole_done _ Fi) in H. destruct (client_bidi id) eqn:CB.
+    + destruct (si_request _ S id e CB event_in Fi) as (fs' & q' & ps' & Y & Sc). rewrite Y in H. injection H as -> -> ->. specialize (Dt any). now inversion Dt.
+    + destruct Fi as (d & -> & Ei & Fi). unfold conn3_step in E. cbv zeta in E. destruct (c_started c) eqn:St; cbn [negb] in E; [|discriminate]. rewrite Ei, CB in E.
+      destruct (peer_uni _ _); [destruct (uni_step _ _ _ _ _); [destruct (disowns _); discriminate|discriminate]|destruct (_ && _); discriminate].
+  - rewrite G in *. destruct (c_started c) eqn:St; [exact (Ca eq_refl)|discriminate (Fe eq_refl)].
+  - unfold misreported in G. destruct (c_started c) eqn:St.
+    + pose proof (Ca eq_refl) as Ce. destruct e as [p|[id d f]|id k|id k|]; try contradiction; try discriminate; rewrite V in G; cbn [side3 opposite] in G;
+        destruct G as [G|[G1 [G2|[G2 _]]]]; try discriminate; destruct Ce as [Ce|Ce]; congruence || contradiction.
+    + rewrite (Fe eq_refl) in *. destruct G as [G|G]; [discriminate|now apply G].
+Qed.
+End Lives.
+
+Lemma kept_dead c e c' a : moves c e c' a -> c_dead c' = c_dead c.
+Proof. now destruct 1. Qed.
+Theorem supported_lives name jobs t c : runs3 (conn3_open true name jobs) t c -> forall es2, SupportedInput (map fst t ++ es2) ->
+  c_dead c = false /\ forall id, In id (c_gone c) -> (exists e, In e (map fst t) /\ concerns id e /\ forall d, e <> H3Came d) \/
+    (exists e, In e (map fst t) /\ finishes id e) /\ exists fs q ps, heard id (brought id (map fst t ++ es2)) = Some (fs,q,ps) /\ (served name q = true -> ~ identifiers AtClient Bidi id).
+Proof.
+  revert t c. refine (runs3_ind' _ _ _ _); [intros es2 _; split; [reflexivity|intros id []]|]. intros t c e c' a R IH Di es2 S.
+  assert (Eq : map fst (t ++ [(e,a)]) ++ es2 = map fst t ++ e :: es2) by (rewrite map_app, <- app_assoc; reflexivity). rewrite Eq in *. clear Eq.
+  destruct (IH _ S) as [D G]. clear IH.
+  assert (Inc : forall x, In x (map fst t) -> In x (map fst (t ++ [(e,a)]))) by (intros x I; rewrite map_app; apply in_or_app; now left).
+  assert (Mine : In e (map fst (t ++ [(e,a)]))) by (rewrite map_app; apply in_or_app; right; now left).
+  assert (Old : forall id, In id (c_gone c) -> (exists x, In x (map fst (t ++ [(e,a)])) /\ concerns id x /\ forall d, x <> H3Came d) \/
+    (exists x, In x (map fst (t ++ [(e,a)])) /\ finishes id x) /\ exists fs q ps, heard id (brought id (map fst t ++ e :: es2)) = Some (fs,q,ps) /\ (served name q = true -> ~ identifiers AtClient Bidi id)).
+  { intros id I. destruct (G _ I) as [(x & X & Y)|((x & X & Y) & Z)]; [left; exists x; auto|right; split; [exists x; auto|exact Z]]. }
+  destruct Di as [D'|c' a D' H St|w D' E]; [congruence| |destruct (never_stops name jobs t c e es2 R D S w E)].
+  split; [rewrite (kept_dead _ _ _ _ H); exact D|].
+  pose proof (fun id k => refused_grounded name jobs t c e c' a id k R D St) as Rf.
+  destruct H as [| | | |id a S' V CB O Co [[-> [k Ek]]|[k ->]]|]; try exact Old.
+  - intros j [<-|J]; [|exact (Old _ J)]. left. exists e. split; [exact Mine|]. split; [exact Co|]. intros d. congruence.
+  - intros j [<-|J]; [|exact (Old _ J)]. destruct (Rf id k (or_introl eq_refl)) as [(_ & code & Er)|(Fi & fs & q & ps & Hh & Hs & _)].
+    + left. exists e. split; [exact Mine|]. split; [exact Co|]. intros d. congruence.
+    + right. split; [eauto|]. exists fs,q,ps. split; [|exact Hs]. rewrite (whole_done t e es2 S id Fi). exact Hh.
+Qed.
+(** On supported input the connection is never given up, and every request
+    that is to be answered has been answered: by a response with status
+    200, in full, on the stream it came on, with the content that the
+    service gives ([H3Conforms], [h3_wire]). *)
+Theorem supported_served name jobs t c : runs3 (conn3_open true name jobs) t c -> SupportedInput (map fst t) ->
+  c_dead c = false /\ forall id, to_answer name (map fst t) id -> exists r, In r (c_rows c) /\ r_id r = id.
+Proof.
+  intros R S. assert (S' : SupportedInput (map fst t ++ [])) by now rewrite app_nil_r. destruct (supported_lives _ _ _ _ R _ S') as [D G]. rewrite app_nil_r in G. split; [exact D|].
+  intros id (I & (e & J & F) & N & fs & q & ps & H & V). destruct F as (d & -> & <- & F). apply in_map_iff in J as ((e & a) & E & J). cbn in E. subst e.
+  assert (CB : client_bidi (r3_sid d) = true) by (destruct I as [_ I]; unfold client_bidi; now apply Nat.eqb_eq).
+  destruct (h3_prompt _ _ _ _ _ R D _ _ J CB F) as [K|K]; [apply in_map_iff in K as (r & K1 & K2); eauto|]. exfalso.
+  destruct (G _ K) as [(e & X & Y & Z)|(_ & fs' & q' & ps' & H' & V')].
+  - destruct (N _ X Y) as [d' ->]. now apply (Z d').
+  - rewrite H in H'. injection H' as <- <- <-. exact (V' V I).
+Qed.

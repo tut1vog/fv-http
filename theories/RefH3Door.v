@@ -190,7 +190,7 @@ Record doored who (arr : nat -> bytes) dr : Prop := {
 Definition faulted who (seen : registry) id x (over : Prop) b : Prop :=
   match b with
   | Broke ClosedCritical => over /\ exists k, critical k = true /\ (In (id,k) seen \/ exists rest, typed x k rest)
-  | Broke StreamCreation => exists k rest, typed x k rest /\ register who seen id k (Refused StreamCreation)
+  | Broke StreamCreation => exists k rest, typed x k rest /\ ~ In id (map fst seen) /\ register who seen id k (Refused StreamCreation)
   | Broke BadID => (exists rest, typed x Pushed rest) \/ exists rest st y, typed x Control rest /\ drunk who NeedSettings rest st y /\ refused_frame who st y BadID
   | Broke r => exists rest st y, typed x Control rest /\ drunk who NeedSettings rest st y /\ refused_frame who st y r
   | EncoderBad => exists o rest, typed x Encoder (o :: rest)
@@ -312,7 +312,7 @@ Proof.
         rewrite app_nil_r. auto.
     + unfold read_type in R. destruct (take_integer _) as [[? ?]|]; discriminate.
     + rewrite <- A in R. pose proof (admits_right who k (d_kinds dr)) as Ad. destruct (admits who k _).
-      2: { exists k, rest. split; [exact R|]. now constructor. }
+      2: { exists k, rest. split; [exact R|]. split; [now apply kind_none|now constructor]. }
       set (d0 := Door ((id,k) :: d_kinds dr) (d_part dr) (d_st dr) (d_rest dr) (d_mid dr)).
       assert (F0 : ~ In id (map fst (d_kinds dr))) by now apply kind_none.
       assert (Hd : exists hd, arr id ++ data = hd ++ rest /\ typed hd k []).

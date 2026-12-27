@@ -21,7 +21,7 @@ Inductive moves c e : conn3 -> list action3 -> Prop :=
 | MV_in d : c_started c = true -> e = H3Came d -> client_bidi (r3_sid d) = true -> over3 c (r3_sid d) = false -> r3_fin d = false ->
     moves c e (with_in c (r3_sid d) (part_of (c_in c) (r3_sid d) ++ r3_data d)) []
 | MV_gone id a : c_started c = true -> c_server c = true -> client_bidi id = true -> over3 c id = false -> concerns id e ->
-    (a = [] \/ exists k, a = [H3Drop id k]) -> moves c e (with_gone c id) a
+    (a = [] /\ (exists k, e = H3Stopped id k) \/ exists k, a = [H3Drop id k]) -> moves c e (with_gone c id) a
 | MV_row d r a : c_started c = true -> e = H3Came d -> client_bidi (r3_sid d) = true -> over3 c (r3_sid d) = false -> r3_fin d = true -> r_id r = r3_sid d ->
     (if c_server c then a = [H3Send (r_id r) (r_answered r) true] /\ r_asked r = part_of (c_in c) (r3_sid d) ++ r3_data d
      else (exists o, In o (c_own c) /\ r_id r = o_id o) /\ a = handed (with_row c r)) -> moves c e (with_row c r) a.
@@ -45,7 +45,7 @@ Proof.
       destruct (client_bidi _) eqn:CB; [|destruct (_ && _); discriminate]. destruct (over3 _ _) eqn:O; [intros [= <- <-]; apply MV_still; [exact S|discriminate]|].
       destruct (c_server c) eqn:V; [|discriminate]. intros [= <- <-]. apply MV_gone; cbn; eauto.
     + destruct (_ =? _); [discriminate|]. destruct (_ && _) eqn:Q; intros [= <- <-]; [|apply MV_still; [exact S|discriminate]].
-      rewrite !andb_true_iff in Q. destruct Q as [[V CB] O]. apply negb_true_iff in O. apply MV_gone; cbn; auto.
+      rewrite !andb_true_iff in Q. destruct Q as [[V CB] O]. apply negb_true_iff in O. apply MV_gone; cbn; eauto.
   - destruct e as [p|d|id k|id k|]; try discriminate. destruct (bytes_eqb _ _) eqn:P; [|discriminate]. apply bytes_eqb_eq in P. subst p.
     unfold begin3. cbv zeta. destruct (c_server c) eqn:V.
     + intros [= <- <-]. assert (X : moves c (H3Begin alpn_h3) (begun c []) (hello c :: sends [])) by (apply MV_begin; auto; now rewrite V).
@@ -60,12 +60,12 @@ Proof. intros _ D e. unfold conn3_did. now rewrite D. Qed.
 (** Each step of a run, as one of three cases. *)
 Inductive did3 c e : conn3 -> list action3 -> Prop :=
 | D3_dead : c_dead c = true -> did3 c e c []
-| D3_goes c' a : c_dead c = false -> moves c e c' a -> did3 c e c' a
+| D3_goes c' a : c_dead c = false -> moves c e c' a -> conn3_step c e = Goes c' a -> did3 c e c' a
 | D3_stops w : c_dead c = false -> conn3_step c e = Stops w -> did3 c e (kill c) (closing w).
 Lemma did3_ok c e : did3 c e (fst (conn3_did c e)) (snd (conn3_did c e)).
 Proof.
   unfold conn3_did. destruct (c_dead c) eqn:D; [now constructor|]. destruct (conn3_step c e) as [c' a|w] eqn:E; [|now constructor].
-  constructor; [exact D|now apply moved].
+  constructor; [exact D|now apply moved|exact E].
 Qed.
 Lemma runs3_ind' c0 (P : trace3 -> conn3 -> Prop) : P [] c0 -> (forall t c e c' a, runs3 c0 t c -> P t c -> did3 c e c' a -> P (t ++ [(e,a)]) c') -> forall t c, runs3 c0 t c -> P t c.
 Proof. intros H0 H1 t c R. induction R as [|t c e R IH]; [exact H0|]. eapply H1; [exact R|exact IH|apply did3_ok]. Qed.
@@ -241,7 +241,7 @@ Lemma closing_gives w bs : ~ In (H3Give bs) (closing w).
 Proof. destruct w; intros I; try (destruct I; fail); destruct I as [I|[]]; discriminate. Qed.
 Lemma give_moves c e c' a bs : moves c e c' a -> In (H3Give bs) a -> answers3 (c_own c') (c_rows c') = Some bs /\ In (H3Close finished_code) a /\ c_started c' = true.
 Proof.
-  intros H I. destruct H as [own S E V| | | |id a S V CB O Co [->|[k ->]]|d r a S E CB O F Ri H]; try (destruct I; fail).
+  intros H I. destruct H as [own S E V| | | |id a S V CB O Co [[-> _]|[k ->]]|d r a S E CB O F Ri H]; try (destruct I; fail).
   - destruct I as [I|I]; [discriminate|]. unfold sends in I. rewrite in_app_iff, <- in_rev, !in_map_iff in I. destruct I as [(x & I & _)|(x & I & _)]; discriminate.
   - destruct I as [I|[]]; discriminate.
   - destruct (c_server c).
@@ -296,7 +296,7 @@ Proof.
     + unfold ids. cbn [with_row c_rows]. rewrite map_app. destruct IH; [left; apply in_or_app; now left|now right].
   - destruct H as [|d0 dr S E U| |d0 S E CB' O' F'|id a S V CB' O' Co|d0 r a S E CB' O' F' Ri]; try discriminate.
     + injection E as <-. apply peer_uni_ok in U. destruct (bidi_not_uni _ _ CB U).
-    + apply O. now apply (proj2 (H0 _ eq_refl)).
+    + apply O. now apply (proj2 (H1 _ eq_refl)).
     + injection E as <-. congruence.
     + cbn [concerns] in Co. subst id. right. now left.
     + injection E as <-. left. unfold ids. cbn [with_row c_rows]. rewrite map_app, <- Ri. apply in_or_app. right. now left.
