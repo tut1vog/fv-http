@@ -613,6 +613,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 29. [`sd-ii-r-v1.md`](sd-ii-r-v1.md)：SD-II-R 第一轮报告。第 0 节是五个问题，第 1 节是 47 项的协议层范围复核，第 3 节是候选与单连接等价，第 4 节是正常行为与过弱检查，第 5 节是九个代表性现象，第 7 节是裁决，第 9 节是交叉评审第四节的五个单元与三个问题，第 10 节是第二次评审整改（F152–F157）。整改后的候选从 `theories/RHccI.v` 的 `HCCI`、`hcci_local`、`resp_conflict` 读起。定理从 `theories/RHcc.v` 的 `HCC`、`hcc_local` 读起，见证在 `theories/RHccEx.v`。
 30. [`sd-ii-r-v2.md`](sd-ii-r-v2.md)：SD-II-R 第二轮报告。第 0 节是五个问题，第 2 节是两跳历史与结果 B，第 3 节是正常行为与过弱检查，第 4 节是八个历史单元，第 5 节是裁决。定理从 `theories/RHop2.v` 的 `HCC2`、`hcc2_local`、`hcc2_e2e` 读起，见证在 `theories/RHop2Ex.v`。
 31. [`sd-ii-r-v3.md`](sd-ii-r-v3.md)：SD-II-R 第三轮报告。第 1 节是统一裁决与记录完整性，第 2 节是端到端保证，第 3 节是代理记录的来源与 IV 的义务，第 6 节是工作集合与严格对应，第 7 节回答六个问题。定理从 `theories/RHop3.v` 的 `Cons3`、`e2e3`、`single_verdicts` 读起，见证在 `theories/RHop3Ex.v`。
+32. [`sd-ii-r-v4.md`](sd-ii-r-v4.md)：SD-II-R 第四轮报告。第 2 节是逐实例回传，第 3 节是固定核心观察，第 4 节是连接级 408，第 6 节是给 HS 与 IV 的接口，第 7 节是冻结条件。定理从 `theories/RHop4.v` 的 `Cons4`、`core_safe_full` 与 `theories/RResolve.v` 的 `HCCIR` 读起。
 <!-- END entry guide-paths -->
 
 
