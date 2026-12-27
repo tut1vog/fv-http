@@ -52,11 +52,12 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefOriginConform RefOriginRun RefProxy RefRelay RefUser RefUserLife RefUserSend RefUserText RefWalk.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
 Print Assumptions RefHFConforms.ref_supported.
+Print Assumptions RefHFConforms.http1_conforms.
 Print Assumptions RefHFConforms.asked_right.
 Print Assumptions RefHFConforms.aborted_order.
 Print Assumptions RefWalk.walk_refusals.
@@ -66,6 +67,7 @@ Print Assumptions RefWalk.walk_closed.
 Print Assumptions RefWalk.walk_serial.
 Print Assumptions RefWalk.walk_process.
 Print Assumptions RefWalk.walk_begun.
+Print Assumptions RefWalk.walk_gives.
 Print Assumptions RefMethod.refusal_method.
 Print Assumptions RefOriginRun.run_walking.
 Print Assumptions RefOriginRun.next_walking.
@@ -89,6 +91,15 @@ Print Assumptions RefRelay.relayed_origin.
 Print Assumptions RefRelay.upstream_aligned.
 Print Assumptions RefRelay.relay_history.
 Print Assumptions RefRelay.proxy_history.
+Print Assumptions RefRelayConform.relay_holds.
+Print Assumptions RefRelayConform.joint_holds.
+Print Assumptions RefRelayJoint.joint_runs.
+Print Assumptions RefIncomplete.user_cut.
+Print Assumptions RefIncomplete.user_records.
+Print Assumptions RefIncomplete.relay_cut.
+Print Assumptions RefIncomplete.desk_cut.
+Print Assumptions RefIncomplete.relay_down_cut.
+Print Assumptions RefH1Ex.one_get.
 Print Assumptions RefProxy.proxy_back.
 Print Assumptions RefH2Conform.mux_conforms.
 Print Assumptions RefH2Conform.mux_reports.

@@ -67,6 +67,20 @@ _build/ref-http client 127.0.0.1 8080 GET / --upgrade
 | [RefChunk](../theories/RefChunk.v) | `chunk_round` 对任意非空正文、时间戳与请求尾流，证明实际分块构造、服务端复用、客户端读出 200、逐字节正文和准确的 trailer。未在该定理中断言客户端复用。 |
 | [RefProgress](../theories/RefProgress.v)、[RefSpecial](../theories/RefSpecial.v) | `paced_pipeline` 对任意长度合规流水线、任意写入切分和双向输入切分给出有序归属与复用。另证 100 后上传、提前最终答复、截断、错误、CONNECT 与 101 的进展和余串。 |
 
+## REF-X：HTTP/1.1 的完整执行
+
+REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个角色给出一条陈述，所有结论针对同一次执行，合在 `RefHFConforms.http1_conforms` 中。
+
+| 文件 | 可核验的结论 |
+| --- | --- |
+| [RefWalk](../theories/RefWalk.v)、[RefMethod](../theories/RefMethod.v) | `Walk` 是 HF 服务器机器的一条状态序列，每步遵守拒绝、期待和取出新请求的条件。`walk_gives` 从它推出拒绝路径、`EPath`、生命期和处理次序。 |
+| [RefOriginRun](../theories/RefOriginRun.v)、[RefOriginConform](../theories/RefOriginConform.v) | 源站的任意执行，包括写到一半、切换协议之后和关闭之后，都有这样一条序列，与接收会话的请求和响应逐条相同（`origin_holds`）。 |
+| [RefUserLife](../theories/RefUserLife.v) | 客户端的发送节奏与生命期来自同一条序列（`user_life`）。 |
+| [RefRelaySession](../theories/RefRelaySession.v)、[RefRelayConform](../theories/RefRelayConform.v) | 代理下游的会话，每条请求与同号的上游连接绑定。`relay_holds` 把两侧连接和实际收发的内容合为一条陈述。 |
+| [RefRelayJoint](../theories/RefRelayJoint.v) | `joint_runs`：代理与任意合规的客户端和多个上游服务器交错运行，对每条上游连接都是一次 `HFInterleave.run`。 |
+| [RefIncomplete](../theories/RefIncomplete.v) | 中断的消息在三个角色中的记录与关闭。 |
+| [RefH1Ex](../theories/RefH1Ex.v) | 客户端、代理和源站的一次具体联合执行，中断的例子，以及生命期不接受的次序。 |
+
 ## 与 HF 最终入口的对应
 
 REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。对应 HF [角色入口清单](../docs/hf-role-entry.md)如下。

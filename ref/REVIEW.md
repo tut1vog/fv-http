@@ -51,3 +51,21 @@
 | 单消息转换 | 通过。六个有向版本组合下的请求和响应、正文回读、截断拒绝、空主机名拒绝 |
 
 各阶段范围、依赖及命令见 [MULTIPROTOCOL.md](MULTIPROTOCOL.md)。[独立对照审查](AUDIT-MUX.md) 的静态复核和上述动态检查分开执行。复核后还增加了 `scoped_progress`、证书 IP SAN 校验以及 `proxy_series`。
+
+## REF-X 阶段记录
+
+2026-12-27，HTTP/1.1 完整执行符合性。HF 的定义没有改动。各项与证明的对应如下。
+
+| 项 | 证据 |
+| --- | --- |
+| X01 `HFIngressTransaction.session` | `RefOriginConform.origin_holds`、`RefRelaySession.story_forwarded`、`RefRelayConform.relay_holds` |
+| X02 `HFLimits.RfcRefusalPath` | `RefWalk.walk_refusals`、`RefMethod.refusal_method` |
+| X03 `HFExpectConn.EPath` | `RefWalk.walk_expects`、`RefRelayConform.prompt` |
+| X04 `HFH1Receive.record_end` | `RefIncomplete` |
+| X05 `HFInterleave.run` | `RefRelayJoint.joint_runs`、`RefRelayConform.joint_holds` |
+| X06、X07 两侧生命期 | `RefUserLife.user_life`、`RefRelayConform.run_life`、`RefWalk.walk_life`、`RefWalk.walk_closed` |
+| X08 `HFPipe.MayProcess` | `RefWalk.walk_process` |
+| X09 同一次执行 | `RefOriginConform.origin_run`、`RefUserLife.Lived`、`RefRelayConform.relay_run` |
+| X10 阶段总定理与回归 | `RefHFConforms.http1_conforms`、`RefH1Ex`、`test.py` 中的切换与关闭例子 |
+
+证明过程中发现程序的一处偏差并已修正：对带 `Connection: close` 的 CONNECT 和 Upgrade 请求，源站的成功响应原来没有相应的 close 选项（RFC 9112 §9.6）。现在 CONNECT 的响应带上 close，Upgrade 请求按普通请求回答并关闭。
