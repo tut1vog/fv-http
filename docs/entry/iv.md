@@ -122,7 +122,7 @@
 - IV561–IV590（IV-X-C1）：HAProxy 函数模型中响应的归属与回传。响应属于哪个请求由流的身份、连接上的附着关系与流的响应通道推出，不比较内容；回传总沿请求转发关系进行（`HapRelay.relay_forwarded`），次序保持。在服务器接口之下（已生成的响应与消息的一个前缀按次序逐一对应），回传的响应就是为该消息生成的（`HapRespSrc.relay_source`），两个请求的执行上得到有条件的完整 `HCC2` 与 SD-II-R-IV 的 `Cons4`（`HapRespObs.history`、`HapRespHop4.cons4`）。写给客户端的响应内容没有模型，HCC v1 候选尚未适配
 
 <!-- entry results-proved 1460 -->
-- IV591–IV610、IV621–IV629（IV-X-C2）：从 nginx 的响应生成到客户端的读取。nginx 的响应与它接受的请求按序逐一对应，由请求对象与写出事件推出（`NgxRespGen.gen_source`），IV-X-C1 的服务器接口因此成为定理（`NgxServed.served_made`）。HAProxy 写给客户端的字节是读到的响应的函数，按 RFC 9112 读取的客户端读回 nginx 生成的状态码、正文与字段（`NgxToClient.relayed_read`）。内容相同与不同的两类执行在 SD-II 的观察中相同，消息一致与内容保持是两条独立的结论。限于两个请求与定长的单个最终响应，两个程序都是源码阅读得到的函数模型
+- IV591–IV610、IV621–IV629（IV-X-C2）：从 nginx 的响应生成到客户端的读取。nginx 的响应与它接受的请求按序逐一对应，由请求对象与写出事件推出（`NgxRespGen.gen_source`），IV-X-C1 的服务器接口因此成为定理（`NgxServed.served_made`）。HAProxy 写给客户端的字节是读到的响应的函数，按 RFC 9112 读取的客户端读回 nginx 生成的状态码、正文与字段（`NgxToClient.relayed_read`）。内容相同与不同的两类执行在 SD-II 的观察中相同，所以观察不确定内容，内容保持单独陈述，并以 IV-O399b 为条件。限于两个请求与定长的单个最终响应，两个程序都是源码阅读得到的函数模型
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -394,7 +394,7 @@
 
 <!-- entry limitations-scope 3500 -->
 
-| 具体实现验证 IV-X-C2 | 限于两个请求与定长的单个最终响应。nginx 的响应控制与文本、HAProxy 的输出都是由源码阅读得到的函数模型（IV-O401、IV-O399a），没有 C 合同。nginx 核心不检查处理器是否生成了完整的响应，这是契约 IV-O400；正文结束前的回答在执行域之外（IV-O402）；正文经过 HAProxy 通道不变仍是前提（IV-O399b）；网络按序传输是前提（IV-O403）。没有证明响应一定会生成，也没有证明内容对目标资源正确 | [`iv-x-c2.md`](iv-x-c2.md) |
+| 具体实现验证 IV-X-C2 | 限于两个请求与定长的单个最终响应。nginx 的响应控制与文本、HAProxy 的输出都是由源码阅读得到的函数模型（IV-O401、IV-O399a），没有 C 合同。nginx 核心不检查处理器是否生成了完整的响应，这是契约 IV-O400；正文结束前的回答在执行域之外（IV-O402）；正文经过 HAProxy 通道不变仍是前提（IV-O399b），内容保持的结论因此是条件性的；请求执行与响应控制是两套模型的条件性组合，没有逐步对应（IV-O401a 到 IV-O401c）；客户端读取没有考虑关闭决定；网络按序传输是前提（IV-O403）。没有证明响应一定会生成，也没有证明内容对目标资源正确 | [`iv-x-c2.md`](iv-x-c2.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -500,7 +500,7 @@
 
 <!-- entry architecture-relations 7078 -->
 | HAProxy 的响应状态 → SD-II 的回传记录与完整 `HCC2`（IV-X-C1） | 回传在转发关系之内已在函数模型上证明，任意有限个请求；完整 `HCC2` 有条件，限于两个请求 | `HapRelay.relay_forwarded`、`HapRespSrc.relay_source`、`HapRespObs.history`、`HapRespHop4.wf4`、`HapRespHop4.cons4` | 流的指针关系是前提 IV-O393；服务器与客户端是接口 IV-O397a、IV-O397b、IV-O398，见 [`iv-x-c1.md`](iv-x-c1.md) |
-| nginx 的响应生成 → HAProxy 的输出 → 客户端的读取（IV-X-C2） | 已在函数模型上证明，限于两个请求与定长的单个最终响应；服务器接口由定理取代 | `NgxRespGen.gen_source`、`NgxServed.served_made`、`NgxServed.history_ngx`、`HapRespOut.z_at`、`NgxToClient.relayed_read` | 前提 IV-O399b、IV-O400 到 IV-O403；消息一致与内容保持是两条独立的结论，见 [`iv-x-c2.md`](iv-x-c2.md) |
+| nginx 的响应生成 → HAProxy 的输出 → 客户端的读取（IV-X-C2） | 已在函数模型上证明，限于两个请求与定长的单个最终响应；服务器接口由定理取代 | `NgxRespGen.gen_source`、`NgxServed.served_made`、`NgxServed.history_ngx`、`HapRespOut.z_at`、`NgxToClient.relayed_read` | 前提 IV-O399b、IV-O400 到 IV-O403；内容保持单独陈述，是条件性的，见 [`iv-x-c2.md`](iv-x-c2.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -1396,8 +1396,8 @@
 | `NgxServed.history_ngx`、`NgxServed.wf4_ngx`、`NgxServed.cons4_ngx` | IV-X-C1 的 `HCC2`、`WF4`、`Cons4`，不含服务器接口 | 同上，加 `HapReqC.Sees`、`NgxServed.SeesNgx` |
 | `HapRespOut.put_kept`、`HapRespOut.put_values`、`HapRespOut.put_length` | HAProxy 写出的响应保持除三个字段外的全部字段，保持内容长度 | 函数模型，没有执行域限制 |
 | `HapRespOut.put_fields_ok`、`HapRespOut.put_client`、`HapRespOut.put_status` | 字段的变化只有小写名与至多一个 `connection: close`；RFC 客户端读回状态码、正文与这些字段 | `HapRespOut.Out_ok`、`HapRespOut.Fits_m` |
-| `HapRespOut.z_run`、`HapRespOut.z_len`、`HapRespOut.z_at` | 带字节的执行就是原来的执行；区间是这些字节的位置；回传的响应所在区间是它的文本 | `HapRespOut.zrun` |
-| `NgxToClient.relayed_octets`、`NgxToClient.relayed_read` | 客户端以请求 `j` 的方法读回 nginx 为该请求生成的状态码、正文与字段，并停在下一个响应开始处 | `NgxServed.served_made` 的条件，`HapRespOut.zrun`，响应已到达 |
+| `HapRespOut.z_run`、`HapRespOut.z_len`、`HapRespOut.z_at` | 带字节的执行是原来执行的受限精化；区间是这些字节的位置；回传的响应所在区间是它的文本 | `HapRespOut.zrun` |
+| `NgxToClient.relayed_octets`、`NgxToClient.relayed_read`、`NgxToClient.relayed_fields` | 客户端以请求 `j` 的方法读回 nginx 为该请求生成的状态码、正文与字段，并停在下一个响应开始处 | `NgxServed.served_made` 的条件，`HapRespOut.zrun`，响应已到达 |
 | `NgxToClient.client_places`、`NgxToClient.took_ok` | 按次序读取的 RFC 客户端找到 HAProxy 写出响应的位置 | 同上，前 `c` 个响应都是回传的 |
 | `NgxRespGenWit.two_made`、`NgxToClientWit.both_ways`、`NgxToClientWit.sizes`、`NgxToClientWit.other_content` | 全部前提同时成立的见证；内容不同时观察相同 | 函数模型的运行 |
 | `NgxRespGenWit.made_twice`、`NgxRespGenWit.none_made`、`NgxRespGenWit.lost`、`NgxRespGenWit.early` | 每条规则关闭后的执行 | 函数模型的运行，不是真实程序的行为 |

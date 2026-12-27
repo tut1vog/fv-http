@@ -22,8 +22,15 @@
 
     Which response is made for a request, and with what content, is nginx's
     choice; that it is the right content for the target is not stated.  Two
-    different conclusions: that the messages agree is [NgxServed.history_ngx]
-    (it never looks at content), that the content is kept is here.
+    different statements: that the messages agree is [NgxServed.history_ngx]
+    (it never looks at content), that the content is kept is here, and rests
+    on [hap_text] writing the content that was read (IV-O399b).
+
+    Not a whole client (IV-F155): [cl_places] parses one response for each
+    method, one behind the other.  [spec_resp] also says whether the
+    connection goes on after a response; [cl_places] does not look at it.
+    So it says where the responses are, not that a client which obeys
+    "close" would read them all.
     No axiom. *)
 From Stdlib Require Import List Bool NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer SpRun HSExec.
@@ -146,6 +153,19 @@ Proof.
   exists q, sid, r, ka. rewrite Cut. repeat (split; [assumption|]). pose proof (value_out (req_method q) r Ok) as O. pose proof (value_fits (req_method q) r Ok) as Fi. pose proof (no_why _ Ok) as Wy. split.
   - intros eof. destruct (put_client ka (req_method q) (nr_why r) _ O Wy Fi Nc eof (skipn (snd (wr_at xw)) w)) as (c & Rd). rewrite (put_fields_ok ka _ O) in Rd. exists c. exact Rd.
   - intros rp eof. exact (put_status ka (req_method q) (nr_why r) _ O Wy Fi Nc rp eof _).
+Qed.
+
+(** The executable reader, with its fields (IV-F157).  [relayed_read] gives
+    the fields for the relation [Resp rstrict]; the function [spec_resp]
+    finds the same up to runs of SP inside a value ([SpRun.fs_sim]). *)
+Corollary relayed_fields j m w more : Relayed y j m -> z = w ++ more -> forall xw, nth_error (y_wr y) j = Some xw -> snd (wr_at xw) <= length w ->
+  exists q sid r (ka : bool), nth_error qs j = Some q /\ nresp_ok r /\ nth_error (n_gen n) m = Some (sid, ngx_text (req_method q) r) /\
+    forall eof, exists v c, spec_resp rstrict eof (req_method q) (skipn (fst (wr_at xw)) w) = RAccept v (skipn (snd (wr_at xw)) w) c /\
+      rsp_status v = nr_code r /\ rsp_reason v = put_reason (nr_code r) (nr_why r) /\ rsp_body v = ngx_body (req_method q) r /\ rsp_trailers v = [] /\
+      fs_sim (map lower_hdr (kept_fields r) ++ (if ka then @nil field else [(s_connection, s_close)])) (rsp_fields v).
+Proof.
+  intros Rl Ez xw Ew Lw. destruct (relayed_read j m w more Rl Ez xw Ew Lw) as (q & sid & r & ka & Eq & Ok & Eg & _ & Rd & _). exists q, sid, r, ka. repeat (split; [assumption|]).
+  intros eof. destruct (Rd eof) as (c & R). apply spec_resp_complete in R as (v & c' & E & (_ & S & W & F & B0 & T)). cbn [rsp_status rsp_reason rsp_fields rsp_body rsp_trailers] in *. exists v, c'. repeat (split; [congruence|]). split; [inversion T; reflexivity|exact F].
 Qed.
 
 (** *** IV625, IV626: where a client that reads in order finds them *)
