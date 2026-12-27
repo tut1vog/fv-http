@@ -89,11 +89,14 @@ Qed.
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Definition with_ngx (g : gst K) (j : jst) : gst K := Gst K (g_c K g) (g_s K g) (g_l K g) (g_r K g) (I j (i_test (g_n K g)) (i_wire (g_n K g))) (g_e K g).
-Theorem late_causal g : kgrun g -> exists j, Same (i_j (g_n K g)) j /\ Causal (with_ngx g j).
+Theorem order_causal g : Order g -> exists j, Same (i_j (g_n K g)) j /\ Causal (with_ngx g j).
 Proof.
-  intros R. destruct (late_order g R) as [H1 H2 H3 H4 (z & H5) H6]. destruct (brought _ _ _ _ _ _ IR BR CR K0 Expects BRm BRi CRm Xf _ _ H2) as (j & L & Sm). exists j. split; [exact Sm|].
+  intros [H1 H2 H3 H4 (z & H5) H6]. destruct (brought _ _ _ _ _ _ IR BR CR K0 Expects BRm BRi CRm Xf _ _ H2) as (j & L & Sm). exists j. split; [exact Sm|].
   split; cbn [with_ngx g_c g_s g_l g_r g_n g_e i_j i_wire]; auto. exists z. rewrite (sm_got _ _ Sm). exact H5.
 Qed.
+
+Theorem late_causal g : kgrun g -> exists j, Same (i_j (g_n K g)) j /\ Causal (with_ngx g j).
+Proof. intros R. exact (order_causal g (late_order g R)). Qed.
 
 Variables (qs : list request) (us : list bytes).
 Local Abbreviation Done := (HccFeed.Done K cap B qs us).
@@ -130,14 +133,24 @@ Proof.
   intros R D. destruct (late_causal g R) as (j & Sm & Ca). destruct (interim_of K Kok Kq C kf cap OK QOK IO HR Hcap IR ok_in V Call Disp PCall KR Expects B K0 qs us _ Ca (same_done g j Sm D)) as (q & l & X). exists q, l, j. split; [exact Sm|exact X].
 Qed.
 Hypothesis HS : HeadStop.HeadStops K C Kq.                                      (* IV-O411 *)
+Theorem order_observed g vs r nw cx w cd : Order g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of K g) r nw (i_j (g_n K g)) -> Forall (HccView.Dom cx) qs ->
+  (forall x s, In (x, s) (l_W (g_l K g)) -> s <> None) -> (exists more, out_of K (g_s K g) = w ++ more) -> cd <= length (l_W (g_l K g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l K g))) p = Some x -> snd (ev_at x) <= length w) ->
+  exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e K g)) (length (l_R (g_l K g))) (l_W (g_l K g)) cd mc mu in
+    HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
+    ip o = HapPartial.hap_ip K (exec_of K g) nw /\ ip u = NgxPartial.ngx_ip (i_j (g_n K g)) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l K g)))) /\
+    (let ts := map HC.text (HB.b_log (p_back (p_of K (g_s K g)))) in map fst (ir u) = [place ts 0; place ts 1]).
+Proof.
+  intros R D Re Dq Al Ew Lc Ar. destruct (order_causal g R) as (j & Sm & Ca). destruct (same_ip _ _ Sm) as (Ei & Gi).
+  assert (Re' : Reading K Kq C kf cap qs us vs (exec_of K g) r nw j) by (destruct Re as [E1 E2 E3 E4 E5]; split; auto).
+  rewrite <- Ei. exact (observed_at K Kok Kq C kf cap OK QOK IO HR Hcap IR ok_in on V Call Disp PCall KR Expects B K0 qs us IRm (fun y H => proj1 H) (fun y H => proj2 H) CS HS _ vs r nw cx w cd Ca (same_done g j Sm D) Re' Dq Al Ew Lc Ar).
+Qed.
 Theorem late_observed g vs r nw cx w cd : kgrun g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of K g) r nw (i_j (g_n K g)) -> Forall (HccView.Dom cx) qs ->
   (forall x s, In (x, s) (l_W (g_l K g)) -> s <> None) -> (exists more, out_of K (g_s K g) = w ++ more) -> cd <= length (l_W (g_l K g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l K g))) p = Some x -> snd (ev_at x) <= length w) ->
   exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e K g)) (length (l_R (g_l K g))) (l_W (g_l K g)) cd mc mu in
     HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
     ip o = HapPartial.hap_ip K (exec_of K g) nw /\ ip u = NgxPartial.ngx_ip (i_j (g_n K g)) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l K g)))).
 Proof.
-  intros R D Re Dq Al Ew Lc Ar. destruct (late_causal g R) as (j & Sm & Ca). destruct (same_ip _ _ Sm) as (Ei & Gi).
-  assert (Re' : Reading K Kq C kf cap qs us vs (exec_of K g) r nw j) by (destruct Re as [E1 E2 E3 E4 E5]; split; auto).
-  rewrite <- Ei. exact (observed_of K Kok Kq C kf cap OK QOK IO HR Hcap IR ok_in on V Call Disp PCall KR Expects B K0 qs us IRm (fun y H => proj1 H) (fun y H => proj2 H) CS HS _ vs r nw cx w cd Ca (same_done g j Sm D) Re' Dq Al Ew Lc Ar).
+  intros R D Re Dq Al Ew Lc Ar. destruct (order_observed g vs r nw cx w cd (late_order g R) D Re Dq Al Ew Lc Ar) as (o & u & fqs & Wc & Rc & Wu & Ru & b1 & b2 & mc & mu & V1 & V2 & V3 & V4 & V5 & V6 & _).
+  exists o, u, fqs, Wc, Rc, Wu, Ru, b1, b2, mc, mu. cbv zeta. auto 10.
 Qed.
 End LATE.
