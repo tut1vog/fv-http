@@ -115,6 +115,12 @@
 <!-- entry results-proved 1457 -->
 - IV501–IV530（IV-X-A）：HAProxy 函数模型的执行自身给出 SD-II 所需的转发记录。记录由附着步骤产生，不参考下游的读取；以 `FwdCorr` 为对应关系，`RHop2.FwdC` 的前三项对任意有限个请求成立，未发送、部分发送与未被读取的请求都在内（`HapFwdC.req_fwdc`）。转发记录与上游写方记录必须在同一处截取（`HapFwdC.cut_together`）。以相等或 HF 的 `FwdReq` 为对应关系时一般不成立。编号层面的关联仍依赖流的调度规则（IV-O390），响应方向没有涉及
 
+<!-- entry results-proved 1458 -->
+- IV531–IV560（IV-X-B）：在 HAProxy 到 nginx 的同一次执行上，已完成的读取在两跳上与写入一致，中间的请求转发也一致（`HapReqC.request_history`），即 SD-II `HCC2` 的请求部分。第一跳对任意有限个请求成立，客户端多写的请求允许存在；第二跳中 nginx 完成的读取是两个。未完成的读取没有被模型记录，定理给出它的充要位置条件，不默认为空。对合法的请求，`FwdCorr` 保持定界、目标与列出的转发决定，不能决定持久性，也不约束 `Upgrade`、`TE` 与带下划线的字段（`HapFwdKeeps.decisions_kept`、`HapFwdKeeps.persistence_open`）。响应方向没有涉及
+
+<!-- entry results-proved 1459 -->
+- IV561–IV590（IV-X-C1）：HAProxy 函数模型中响应的归属与回传。响应属于哪个请求由流的身份、连接上的附着关系与流的响应通道推出，不比较内容；回传总沿请求转发关系进行（`HapRelay.relay_forwarded`），次序保持。在服务器接口之下（已生成的响应与消息的一个前缀按次序逐一对应），回传的响应就是为该消息生成的（`HapRespSrc.relay_source`），两个请求的执行上得到有条件的完整 `HCC2` 与 SD-II-R-IV 的 `Cons4`（`HapRespObs.history`、`HapRespHop4.cons4`）。写给客户端的响应内容没有模型，HCC v1 候选尚未适配
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -237,6 +243,12 @@
 
 <!-- entry roadmap-done 2062 -->
 | 具体实现验证 IV-X-A（IV501–IV530） | 完成：从 HAProxy 自身的执行记录构造 SD-II 的转发记录，证明 `FwdC` 的前三项，与 IV-IX-FINAL 的同一次执行对接，给出 `Known2` 与 `HCC2` 的剩余条件，划分 IV-O390 各条规则的责任。是否进入逐跳 `HCCI` 的对应（IV-X-B）与是否建立最小响应归属模型待裁决 | [`iv-x-a.md`](iv-x-a.md) |
+
+<!-- entry roadmap-done 2062 -->
+| 具体实现验证 IV-X-B（IV531–IV560） | 完成：现有 `HCCI`、`HCC2` 的请求投影；从 HAProxy 与 nginx 的执行构造读取记录；两跳请求一致性与转发一致性在同一次执行上合成；对接 SD-II-R-III；审查 `FwdCorr` 的粒度。登记两个证据缺口 IV-O391、IV-O392（未完成的读取）。请求方向闭合，响应归属与回传（IV-X-C）已批准 | [`iv-x-b.md`](iv-x-b.md) |
+
+<!-- entry roadmap-done 2062 -->
+| 具体实现验证 IV-X-C1（IV561–IV590） | 完成：从 HAProxy 的流与通道状态推出响应归属与回传，对任意有限个请求证明回传沿转发关系；相同内容响应的见证；每条复用规则的反例；在服务器与客户端接口之下合成 `HCC2`，并适配 SD-II-R-IV。是否进入 IV-X-C2 待裁决 | [`iv-x-c1.md`](iv-x-c1.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -367,6 +379,12 @@
 <!-- entry limitations-scope 3500 -->
 | 具体实现验证 IV-X-A | 对象是 HAProxy 的函数模型，一条客户端连接与一条后端连接，请求方向。转发记录中的编号来自流的调度规则（IV-O390），来源覆盖依赖“没有其他来源的附着”，真实的共享连接池不满足它。只证明 `FwdC` 的前三项；第四项与 `Known2` 的响应部分没有模型，`HCC2` 没有证明。`fwdok` 取 `FwdCorr`，只比较 `HapForward.kept` 选出的字段，不表示代理符合 HF 的转发规则。引用的是 SD-II-R-II 的定义 | [`iv-x-a.md`](iv-x-a.md) |
 
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-B | 对象是函数模型，一条客户端连接与一条后端连接，请求方向，nginx 完成的读取限于两个。未完成的读取没有记录（IV-O391、IV-O392），只有条件性的结论。请求的一致性不等于 `HCC2`：响应的归属与转发没有模型，也不能给出 `RHop3` 的 `Safe3`。`HapReads.Held` 与 `FwdCorr` 只比较 `HapForward.kept` 选出的字段。编号层面的关联仍依赖 IV-O390 | [`iv-x-b.md`](iv-x-b.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-C1 | 对象是函数模型，一条客户端连接与一条后端连接，每个请求一个最终响应，没有临时响应、读到关闭为止的响应、重试与缓存。流与通道的指针关系来自源码阅读（IV-O393 到 IV-O395），没有 C 合同。响应来源依赖服务器接口 IV-O397a、IV-O397b，它们不含活性，客户端的取得依赖 IV-O398，两者都没有证明。HAProxy 写给客户端的响应只有来源、区间与通道记录的值，没有实际写出的字节（IV-O399a 到 IV-O399c）。没有从实现状态到 R-IV 固定请求视图的映射，不能声称 `RHop4.CSafe` | [`iv-x-c1.md`](iv-x-c1.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -465,6 +483,12 @@
 
 <!-- entry architecture-relations 7076 -->
 | HAProxy 的执行 → SD-II 的转发关联 `FwdC`（IV-X-A） | 前三项在函数模型上已证，任意有限个请求；第四项（响应）没有模型 | `HapFwdC.req_fwdc`、`HapFwdC.fwdc_iff`、`HapFwdC.cut_together`；与 nginx 的同一次执行 `HapFwdHops.hops_fwdc` | 编号层面的关联是前提 IV-O390；`fwdok` 取 `FwdCorr`，见 [`iv-x-a.md`](iv-x-a.md) |
+
+<!-- entry architecture-relations 7077 -->
+| HAProxy 到 nginx 的执行 → SD-II `HCC2` 的请求部分（IV-X-B） | 函数模型上已证，剩余条件只涉及未记录的未完成读取；完整 `HCC2` 还缺响应条款 | `HapReqC.request_history`、`HapReqC.first_hop`、`HapReqC.second_hop`、`HapReqC.whole_rest`；`RHop3` 的适配 `HapReqHop3.lift_iff` | 执行域同 `HapToNgx.Hops`，编号层面的关联是前提 IV-O390，见 [`iv-x-b.md`](iv-x-b.md) |
+
+<!-- entry architecture-relations 7078 -->
+| HAProxy 的响应状态 → SD-II 的回传记录与完整 `HCC2`（IV-X-C1） | 回传在转发关系之内已在函数模型上证明，任意有限个请求；完整 `HCC2` 有条件，限于两个请求 | `HapRelay.relay_forwarded`、`HapRespSrc.relay_source`、`HapRespObs.history`、`HapRespHop4.wf4`、`HapRespHop4.cons4` | 流的指针关系是前提 IV-O393；服务器与客户端是接口 IV-O397a、IV-O397b、IV-O398，见 [`iv-x-c1.md`](iv-x-c1.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -596,6 +620,12 @@
 
 <!-- entry guide-paths 8417 -->
 42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
+
+<!-- entry guide-paths 8418 -->
+43. [`iv-x-b.md`](iv-x-b.md)：IV-X-B 报告。先读主定理与 IV558 的表，再从 `implementations/lifecycle/HapReqC.v` 的 `request_history` 读起；与实现无关的请求投影在 `implementations/lifecycle/ReqProj.v`。前置阅读是 [`iv-x-a.md`](iv-x-a.md)。
+
+<!-- entry guide-paths 8419 -->
+44. [`iv-x-c1.md`](iv-x-c1.md)：IV-X-C1 报告。先读主定理与 IV569 的前提表，再从 `implementations/lifecycle/HapRelay.v` 的步骤与 `relay_forwarded` 读起，反例在 `implementations/lifecycle/HapRelayRules.v`。前置阅读是 [`iv-x-b.md`](iv-x-b.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1297,3 +1327,43 @@
 | `HapFwdRules.loose_bound`、`HapFwdRules.strange_uncovered`、`HapFwdRules.mixed_wrong`、`HapFwdRules.again_twice` | 没有“只附着一次”时前三项仍成立；另两条规则去掉后各有一个反例 | 函数模型的运行 |
 | `HapFwdHops.hops_fwdc` | 请求方向总定理中的两个请求就是转发记录的前两项 | `HapToNgx.Hops` 等，同 `HapToNgxFinal.request_direction` |
 | `HapFwdHops.twins_seen`、`HapFwdHops.three_cuts`、`HapFwdHops.equal_case` | 相同请求、未完成的写出与相等成立的见证 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3612 -->
+
+## 具体实现验证 IV-X-B（IV531–IV560）
+
+见 [`iv-x-b.md`](iv-x-b.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ReqProj.hcci_req`、`ReqProj.hcci_split`、`ReqProj.hcc2_split`、`ReqProj.req2_local` | `HCCI`、`HCC2` 的请求投影；原定义等于投影加响应条件；两跳的投影等于每跳的投影加 `ReqFwdC` | 蕴含无条件；等价需要写方已知，拆分另需 `ObsWF`、`Known` 或 `Known2` |
+| `HapReads.places_reads`、`HapReads.hap_reads`、`HapReads.unread` | HAProxy 的读取记录；第 `n` 个读取在客户端第 `n` 个请求处，内容满足 `HapReads.Held`；剩余字节是后续文本的前缀 | `HapSafe` 的执行域与读取合同 |
+| `NgxReads.takes_one`、`NgxReads.ngx_texts`、`NgxReads.holds_values`、`NgxReads.behind` | nginx 持有的请求唯一；两个区间与内容对应 HAProxy 的前两个消息；后续消息的到达状态 | `HapToNgx.Hops` 等 |
+| `HapReqC.first_hop`、`HapReqC.second_hop` | 每一跳的请求一致，当且仅当未完成的读取位于下一个消息处 | 第一跳不需要服务器；第二跳需要 `HapToNgx.Hops` 等与 `2 <= j` |
+| `HapReqC.request_history` | 两跳请求一致与请求转发一致在同一次执行上成立，条件同上 | `HapToNgx.Hops` 等，`HapReqC.Sees` |
+| `HapReqC.chain`、`HapReqC.origin_chain` | nginx 的每个读取有唯一的客户端来源，内容逐段对应 | 同上 |
+| `HapReqC.whole_rest` | `HCC2` 恰好还要求响应条款 | 同上，加 `Known2` 与两个位置条件 |
+| `HapReqHop3.lift_values`、`HapReqHop3.lift_iff`、`HapReqHop3.cuts` | `RHop3.Cons3` 的转发值条款成立，其余条款是每跳的 `HCCIx` 与响应；转发记录落后于写方时不良构，超前时不被发现 | `fo` 为空依赖 IV-O390 |
+| `HapFwdKeeps.decisions_kept`、`HapFwdKeeps.end_to_end` | 定界、目标、列出的转发决定与 100 (Continue) 的期待在转发前后相同 | `ser_ok` 与 `FwdCorr`；到 nginx 另需 `NgxHF.Corresponds` |
+| `HapFwdKeeps.persistence_open`、`HapFwdKeeps.persistence_free`、`HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free`、`HapFwdKeeps.underscore_free` | 同一输入的两个合法输出可以有不同的持久性；关系不约束后三类字段 | `FwdCorr`；第一条是具体见证 |
+| `HapFwdKeeps.sent_more`、`HapFwdKeeps.more_persistence` | HAProxy 的消息满足更强的关系 `HapFwdKeeps.FwdMore`；保持连接只取决于 HAProxy 是否加 `close` | `HapOptions.Sent` |
+| `HapReqWit.suffix_history` | 主定理的见证与 `ip` 位置错误的反例 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3613 -->
+
+## 具体实现验证 IV-X-C1（IV561–IV590）
+
+见 [`iv-x-c1.md`](iv-x-c1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapRelay.read_stream`、`HapRelay.relay_ends`、`HapRelay.relay_forwarded` | 每个读出的响应有唯一的流；回传的两端存在且值相同；回传沿请求转发关系 | `HapRelay.yrun`，三条规则可以全部关闭 |
+| `HapRelay.reads_in_order`、`HapRelay.writes_in_order`、`HapRelay.relay_numbers`、`HapRelay.relay_up`、`HapRelay.relay_once` | 响应的序号等于请求的序号；次序保持，不重复 | 规则 `r_done`、`r_next` |
+| `HapRespSrc.reads1_app`、`HapRespSrc.read_places`、`HapRespSrc.relay_source` | 后续字节不影响响应的读取；HAProxy 的切分与服务器的文本相同；回传的响应是为该消息生成的 | 规则同上；服务器接口 `HapRespSrc.Served`（IV-O397a） |
+| `HapRespSrc.rest_closes` | 有未读字节时后端连接不再复用 | 规则 `r_rest` |
+| `HapRespObs.relays_ok`、`HapRespObs.relays` | R-IV 中关于 `fr` 的条款 | 三条规则；`HapRespObs.relays` 另需 `HapRespObs.history` 的条件 |
+| `HapRespObs.cut_refs`、`HapRespObs.cut_covers`、`HapRespObs.cut_same` | 转发记录与写方截取的条件 | `HapFwdRec.Bound` |
+| `HapRespObs.answers`、`HapRespObs.known`、`HapRespObs.history` | `Answers`、`Known2` 成立；完整 `HCC2` 当且仅当两个未完成的读取位置正确 | `HapToNgx.Hops`、`HapReqC.Sees`、`HapRespSrc.Served`、`HapRespObs.SeesResp` |
+| `HapRespHop4.wf4`、`HapRespHop4.cons4`、`HapRespHop4.safe4` | 同一观察满足 `RHop4.WF4`；满足 `Cons4` 当且仅当两个未完成的读取位置正确；请求的值完整时为 `Safe4` | 同上；`full` 是参数 |
+| `HapRelayRules.equal_answers`、`HapRespWit.answered_twice` | 相同请求与相同响应的见证，全部前提同时成立 | 函数模型的运行 |
+| `HapRelayRules.undone`、`HapRelayRules.skipped`、`HapRelayRules.left_over`、`HapRelayRules.late_excess`、`HapRespWit.undone_seen` | 关闭规则或违反服务器接口时错误归属的执行 | 函数模型的运行，不是真实程序的行为 |
