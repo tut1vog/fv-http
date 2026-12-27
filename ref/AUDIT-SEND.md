@@ -1,5 +1,7 @@
 # REF-M1 独立验收 · 双端发送
 
+> 本文件是当时快照的审查记录，保留原文。之后的合规结论以 [CONFORMANCE.md](CONFORMANCE.md) 为准，适配层以 [TRUST.md](TRUST.md) 为准。
+
 **结论：不通过。** 2026-12-27，`ref/http11` 提交 `96b9ce1fd2b45fdbcc19bf18f70af176a64774b8`，使用工作区已有 `_build/ref-http` 做 IPv4 回环抽查，并对照该提交源码。未独立重建二进制。仅审查直连明文客户端和示例源站的发送行为。其他工作中的变更及整改后回归未验收。
 
 [RefCore.check_q](../theories/RefCore.v#L46) 检查严格读取是否恰好耗尽字节。[RefClient.build](../theories/RefClient.v#L123) 再比较方法、目标、Host 和正文。[RefServer.good](../theories/RefServer.v#L44) 联结 Wrote、关闭和 SwitchOk。三者均未承诺下列高层义务。以下反例不推翻这些局部定理。

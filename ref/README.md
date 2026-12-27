@@ -1,6 +1,6 @@
 # REF · 可执行 HTTP 参考实现
 
-首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
+首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。合规总定理和 HF 入口的逐条判定见 [CONFORMANCE.md](CONFORMANCE.md)，可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
 
 ## 完整复验
 
@@ -12,7 +12,7 @@ _build/ref-quic/bin/pip install --only-binary=:all: -r ref/quic-requirements.txt
 ./ref/check.sh
 ```
 
-脚本构建同一个可执行文件，复查全部 REF 模块及依赖、关键定理公理依赖以及四种网络角色和转换矩阵。已有环境可设置 `QUIC_PYTHON` 为装有相应传输依赖的解释器路径。若只需 HTTP/1.1 核心与互操作，可执行下一节的三条命令。
+脚本构建同一个可执行文件，复查全部 REF 模块及依赖、关键定理公理依赖以及四种网络角色和转换矩阵。仓库 CI 的 `ref` 检查组运行 `scripts/check-ref.sh`，它在此之外核对 HF 入口的对照表和总定理的陈述。已有环境可设置 `QUIC_PYTHON` 为装有相应传输依赖的解释器路径。若只需 HTTP/1.1 核心与互操作，可执行下一节的三条命令。
 
 ## REF-M1 复现
 
@@ -83,23 +83,8 @@ REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。�
 
 支持域按功能给出。普通交换取 `domain`，使用 HF 的 ser_ok、合法明文目标与固定 Host、Content-Length，排除 HEAD、CONNECT、/chunk。流水线使用 `ordinary` 和 `batch_allowed`，非末项幂等。特殊路径采用 `safe_expect_transfer`、`safe_early_transfer`、`safe_switch` 等各自的构造族。D 的见证包含任意二进制正文。任意分段流水线及特殊路径的进展定理使用无时间戳渲染，带时间戳的任意执行受可靠性定理约束，完整带时间戳往返另有 `post_round`。不声称任意扩展、任意选项组合都有全程进展证明。
 
-HFExec 在这里指 HF 的消息字节、客户端和服务端连接执行及双端执行关系，附加端点接收约束。没有将所有 HF 上层应用、缓存、选择和时序关系合并为每条执行的 `HFDuplex.Compliant` 或完整 EPath 定理。独立审查核对了本项目用到的规则，不能据此推出整个 HF 与 RFC 等价。
+上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的总定理是 `RefHFConforms.ref_conforms`，见 [CONFORMANCE.md](CONFORMANCE.md)。缓存、协商等没有提供的功能不在其中，没有推出的入口也在那里逐条列出。
 
-## REF-M1 信任边界
+## 信任边界
 
-Rocq 内核、标准库、提取器、[ExtractRef.v](ExtractRef.v) 的自然数到 Zarith 及 byte 到 char 映射、OCaml 编译器和运行时、[main.ml](main.ml)、DNS、计时器、操作系统与 TCP 属于可信边界。OCaml 负责参数和应用选项、轮询、读写计数、字节转换、超时、异常到事件映射、流式前缀去重与输出。未证明这些代码到事件序列的精化。网络调用和 stdout 可能失败，成功进展需要足够内存、栈、可用连接及及时的完整输入和写入。
-
-读取保留当前消息并重新解析，客户端还保留历史。服务端对流式输入报告已解码的前缀长度，完成后再回显。发送前已持有整个正文。慢连接、大报文和大量流水线可能导致高内存或栈耗尽。此版本供本机研究，未做生产资源控制。
-
-## 复查关键定理的公理依赖
-
-在完成构建后，于仓库根目录执行以下命令。`Assumptions.v` 列出的每个入口都应显示 `Closed under the global context`，`ref/check.sh` 会核对数目。这项检查针对定理的公理依赖，可信边界仍如上所列。
-
-```sh
-root="$PWD"
-case "$(rocq --version)" in
-  *"version 9.1."*) dir=_build/ref91/_build/default ;;
-  *) dir=_build/default ;;
-esac
-(cd "$dir" && rocq repl -quiet -Q theories FvHttp < "$root/ref/Assumptions.v")
-```
+从定理到运行的程序需要相信的内容集中写在 [TRUST.md](TRUST.md)。

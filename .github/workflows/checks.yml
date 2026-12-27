@@ -170,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [static axioms vacuous, lines-1 lines-2, records, collect]
+        group: [static axioms vacuous, lines-1 lines-2, records, collect, ref]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -180,6 +180,14 @@ jobs:
       - uses: ./.github/actions/restore-dune-cache
       - name: Build (from the cache)
         run: scripts/build.sh
+      # The HTTP/3 experiment runs over a QUIC library; curl and Node.js are
+      # on the runner (ref/README.md).
+      - name: QUIC transport library
+        if: matrix.group == 'ref'
+        shell: bash
+        run: |
+          python3 -m venv _build/ref-quic
+          _build/ref-quic/bin/pip install --quiet --only-binary=:all: -r ref/quic-requirements.txt
       - name: ${{ matrix.group }}
         env:
           GROUP: ${{ matrix.group }}
