@@ -91,11 +91,13 @@ Local Ltac held := eexists; split; [exists (@nil Z); do 3 eexists; split; [vm_co
     body to the end of the request. *)
 Definition OneLife (K : list Z) : Prop := exists h k q ls tr r, let m := IVNgxCaller.St (IVNgxCaller.PClose h k) q ls tr in let n := IVNgxCaller.St (IVNgxCaller.body_of q h k) (with_keep q r) ls (tr ++ [CaClose]) in
   Star (start_in K [] fresh0) m /\ got (c_ph m) = K ++ enc th /\ gKeep (Q.ka_of q) r /\ (r =? 0)%Z = false /\ got (c_ph n) = K ++ enc th /\ Asks100 n /\ (K = [] -> ExitAt m keptT) /\
+  ((exists c, c_ph n = IVNgxCaller.PLen c /\ BSC.l_rest c = 5%Z) /\ (HSC.h_d h + (k + 1))%Z = Z.of_nat (length K + length th)) /\
   exists s, Star n s /\ (exists out, c_ph s = IVNgxCaller.PEnd (EAcc (K ++ enc th ++ enc bd) (Z.of_nat (length K + length t_exp)) out)) /\ exists d, NgxJoint.Held s d /\ req_method d = m_post.
 Local Ltac life := do 6 eexists; cbv zeta; split;
   [eapply CS1; [apply SLine; apply CL.LAgain; vm_compute; reflexivity|]; norm; eapply CS1; [apply SLine; apply (CL.LRead _ (enc th))|]; norm; eapply CS1; [eapply SLineOk; vm_compute; reflexivity|]; to_last; apply CS0|];
   split; [vm_compute; reflexivity|]; split; [reflexivity|]; split; [vm_compute; reflexivity|]; split; [vm_compute; reflexivity|]; split; [vm_compute; reflexivity|];
   split; [first [intros X; discriminate X|intros _; do 2 eexists; split; [reflexivity|]; split; [split; [vm_compute; split; discriminate|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; split; discriminate|vm_compute; reflexivity]|split; [vm_compute; discriminate|vm_compute; reflexivity]]]|];
+  split; [split; [eexists; split; vm_compute; reflexivity|vm_compute; reflexivity]|];
   eexists; split;
   [norm; eapply CS1; [apply SLen; apply BSC.LReset; vm_compute; reflexivity|]; norm; eapply CS1; [apply SLen; apply (BSC.LRead _ (enc bd))|]; norm; eapply CS1; [apply SLen; apply (BSC.LTake _ 5); vm_compute; [split; [reflexivity|discriminate]|discriminate]|]; norm; eapply CS1; [apply SLenEnd; vm_compute; reflexivity|]; norm; apply CS0|];
   split; [eexists; vm_compute; reflexivity|]; held.
@@ -176,12 +178,25 @@ Proof. intros R. induction 1; [exact R|econstructor; eassumption]. Qed.
 Lemma goes_goes a b c : goes a b -> goes b c -> goes a c.
 Proof. intros R. induction 1; [exact R|econstructor; eassumption]. Qed.
 
-(** *** HAProxy's part *)
-Lemma hdo_goes c0 f r n E q l c q' l' : hdo (i_wire n) (q, l) c = Some (q', l') -> (forall a rq v why, c = QP MPut -> p_fcur (q_p q) = Some a -> p_heap (q_p q) a = Some (Strm_obj rq (Some (v, why))) -> Out_ok v) -> starts (had (Sst f q)) c0 ->
-  Gs (Gst c0 (Sst f q) l r n E) (Gst c0 (Sst f q') l' r n E).
+(** *** HAProxy's part
+
+    A step of it, with what it has of the client in front of [c0] and what it
+    has of nginx in front of [w]. *)
+Definition Hone (c0 w : bytes) (s : sst unit) (l : lst) (s' : sst unit) (l' : lst) : Prop := sstep unit Q1 kf 1024 s l s' l' /\ starts (had s') c0 /\ starts (p_in (p_of unit s')) w.
+Inductive Hchain (c0 w : bytes) (s : sst unit) (l : lst) : sst unit -> lst -> Prop :=
+| HC0 : Hchain c0 w s l s l
+| HCS s1 l1 s2 l2 : Hchain c0 w s l s1 l1 -> Hone c0 w s1 l1 s2 l2 -> Hchain c0 w s l s2 l2.
+Lemma chain_app c0 w s l s1 l1 s2 l2 : Hchain c0 w s l s1 l1 -> Hchain c0 w s1 l1 s2 l2 -> Hchain c0 w s l s2 l2.
+Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
+Lemma one_goes c0 s l s' l' r n E : Hone c0 (i_wire n) s l s' l' -> Gs (Gst c0 s l r n E) (Gst c0 s' l' r n E).
+Proof. intros (S & Hc & Wi). apply KHap; assumption. Qed.
+Lemma chain_goes c0 s l s' l' r n E : Hchain c0 (i_wire n) s l s' l' -> goes (Gst c0 s l r n E) (Gst c0 s' l' r n E).
+Proof. induction 1; [constructor|eapply GoS; [eassumption|apply one_goes; assumption]]. Qed.
+Lemma hdo_one c0 f w q l c q' l' : hdo w (q, l) c = Some (q', l') -> (forall a rq v why, c = QP MPut -> p_fcur (q_p q) = Some a -> p_heap (q_p q) a = Some (Strm_obj rq (Some (v, why))) -> Out_ok v) -> starts (had (Sst f q)) c0 ->
+  Hone c0 w (Sst f q) l (Sst f q') l'.
 Proof.
   unfold hdo. destruct (is_read c) eqn:Rd; [discriminate|]. destruct (qdo (q, l) c) as [[q1 l1]|] eqn:H; [|discriminate]. cbn [fst]. destruct (starts_b _ _) eqn:Wi; [|discriminate]. intros X N Hc. injection X as -> ->. apply starts_ok in Wi.
-  apply KHap; [|exact Hc|exact Wi]. clear Wi Hc. destruct q as [p ic]. cbn [q_p] in *. destruct c as [c| |]; cbn [qdo] in H.
+  split; [|split; [exact Hc|exact Wi]]. clear Wi Hc. destruct q as [p ic]. cbn [q_p] in *. destruct c as [c| |]; cbn [qdo] in H.
   - destruct (pdo p c) as [p'|] eqn:Ep; [|discriminate]. match type of H with (if ?x then _ else _) = _ => destruct x eqn:G; [discriminate|] end. injection H as <- <-.
     apply COther; [apply (pdo_step _ _ _ _ _ Ep); destruct c; cbn; auto; [discriminate Rd|intros a rq v why; apply N; reflexivity]|].
     intros S0 S1 a Ea. rewrite S0, S1, Ea in G. cbn in G. destruct (ic a); [reflexivity|discriminate G].
@@ -191,23 +206,26 @@ Proof.
   - destruct (p_fcur p) as [a|] eqn:Ef; [|discriminate]. destruct (p_heap p a) eqn:Eh; [|discriminate]. destruct (p_fsent p) eqn:Es; [discriminate|]. destruct (ic a) as [|why r0] eqn:Ei; [discriminate|]. injection H as <- <-.
     eapply CWrite100; [exact Ef|rewrite Eh; discriminate|exact Es|exact Ei].
 Qed.
-Lemma hgo_goes c0 f r n E cs : forall q l q' l', hgo (i_wire n) (q, l) cs = Some (q', l') -> Forall Out_ok (qputs (q, l) cs) -> starts (had (Sst f q)) c0 -> goes (Gst c0 (Sst f q) l r n E) (Gst c0 (Sst f q') l' r n E).
+Lemma hgo_chain c0 f w cs : forall q l q' l', hgo w (q, l) cs = Some (q', l') -> Forall Out_ok (qputs (q, l) cs) -> starts (had (Sst f q)) c0 -> Hchain c0 w (Sst f q) l (Sst f q') l'.
 Proof.
   induction cs as [|c cs IH]; intros q l q' l' H O Hc; cbn [hgo qputs] in *; [injection H as -> ->; constructor|]. destruct (hdo _ _ _) as [[q1 l1]|] eqn:Eh; [|discriminate]. apply Forall_app in O as (O1 & O2).
-  refine (goes_goes _ _ _ (GoS _ _ _ (Go0 _) (hdo_goes _ _ _ _ _ _ _ _ _ _ Eh _ Hc)) (IH _ _ _ _ H _ Hc)).
+  refine (chain_app _ _ _ _ _ _ _ _ (HCS _ _ _ _ _ _ _ _ (HC0 _ _ _ _) (hdo_one _ _ _ _ _ _ _ _ Eh _ Hc)) (IH _ _ _ _ H _ Hc)).
   - intros a rq v why -> Ea Er. unfold puts_of in O1. cbn [fst] in O1. rewrite Ea, Er in O1. inversion_clear O1 as [|? ? X _]. exact X.
   - unfold hdo in Eh. destruct (is_read c); [discriminate|]. destruct (qdo (q, l) c) as [y|]; [|discriminate]. destruct (starts_b _ _); [|discriminate]. injection Eh as ->. exact O2.
 Qed.
 Lemma had_more a k w tr z y y' q : had (Sst (Fr unit a k w (tr ++ z) y) q) = had (Sst (Fr unit a k w tr y') q) ++ d_recvd unit z.
 Proof. unfold HapFeedSrc.had, later_got. change (s_f unit (Sst ?f q)) with f. change (f_kept unit (Fr unit a k w ?t ?x)) with k. change (f_tr unit (Fr unit a k w ?t ?x)) with t. unfold d_recvd at 2. rewrite flat_map_app, !app_assoc. reflexivity. Qed.
-Lemma star_goes c0 f q l r n E tr y : p_got (q_p q) = nreq unit f -> Ds (f_at unit f) tr y -> starts (p_in (q_p q)) (i_wire n) -> starts (had (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q)) c0 ->
-  goes (Gst c0 (Sst f q) l r n E) (Gst c0 (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q) l r n E).
+Lemma star_chain c0 f w q l tr y : p_got (q_p q) = nreq unit f -> Ds (f_at unit f) tr y -> starts (p_in (q_p q)) w -> starts (had (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q)) c0 ->
+  Hchain c0 w (Sst f q) l (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q) l.
 Proof.
   intros G S W. induction S as [|tr y e z S IH St]; intros Hc; [rewrite app_nil_r; destruct f; constructor|].
   assert (H1 : starts (had (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q)) c0).
   { eapply starts_trans; [|exact Hc]. exists (d_recvd unit [e]). rewrite app_assoc. exact (had_more _ _ _ (f_tr unit f ++ tr) [e] z y q). }
-  eapply GoS; [exact (IH H1)|]. rewrite app_assoc in *. apply KHap; [|exact Hc|exact W]. exact (CQuiet unit Q1 kf 1024 (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q l e z St (or_introl G)).
+  eapply HCS; [exact (IH H1)|]. rewrite app_assoc in *. split; [|split; [exact Hc|exact W]]. exact (CQuiet unit Q1 kf 1024 (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q l e z St (or_introl G)).
 Qed.
+Lemma star_goes c0 f q l r n E tr y : p_got (q_p q) = nreq unit f -> Ds (f_at unit f) tr y -> starts (p_in (q_p q)) (i_wire n) -> starts (had (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q)) c0 ->
+  goes (Gst c0 (Sst f q) l r n E) (Gst c0 (Sst (Fr unit (f_from unit f) (f_kept unit f) (f_now unit f) (f_tr unit f ++ tr) y) q) l r n E).
+Proof. intros A B D H. exact (chain_goes _ _ _ _ _ _ _ _ (star_chain _ _ _ _ _ _ _ A B D H)). Qed.
 
 (** *** nginx's part *)
 Lemma step_got j j' : Jst j j' -> exists d, j_got j' = j_got j ++ d.
@@ -235,27 +253,36 @@ Qed.
 
 (** *** All three *)
 Lemma hgo_x c0 f r n E w x cs x' : i_wire n = w -> hgo w x cs = Some x' -> Forall Out_ok (qputs x cs) -> starts (had (Sst f q0)) c0 -> goes (Gst c0 (Sst f (fst x)) (snd x) r n E) (Gst c0 (Sst f (fst x')) (snd x') r n E).
-Proof. destruct x as [q l], x' as [q' l']. intros <- H O Hc. exact (hgo_goes _ _ _ _ _ _ _ _ _ _ H O Hc). Qed.
+Proof. destruct x as [q l], x' as [q' l']. intros <- H O Hc. exact (chain_goes _ _ _ _ _ _ _ _ (hgo_chain _ _ _ _ _ _ _ _ H O Hc)). Qed.
 Lemma then_x g0 c0 f r n E w x cs x' : goes g0 (Gst c0 (Sst f (fst x)) (snd x) r n E) -> i_wire n = w -> hgo w x cs = Some x' -> Forall Out_ok (qputs x cs) -> starts (had (Sst f q0)) c0 -> goes g0 (Gst c0 (Sst f (fst x')) (snd x') r n E).
 Proof. intros G Ew H O Hc. exact (goes_goes _ _ _ G (hgo_x _ _ _ _ _ _ _ _ _ Ew H O Hc)). Qed.
 Lemma then_net g0 c0 s l r n E x : goes g0 (Gst c0 s l r n E) -> starts_b (r ++ x) (sent_of unit s) = true -> goes g0 (Gst c0 s l (r ++ x) n E).
 Proof. intros G H. exact (GoS _ _ _ G (KNet unit top CF kf 1024 IRw none1 calls1 gHost (gCall 1001) (gDisp gT) gPrh gKeep Asks100 Waits2 hd2 [] _ _ _ _ _ _ x (starts_ok _ _ H))). Qed.
 Lemma then_client g0 c0 s l r n E x : goes g0 (Gst c0 s l r n E) -> Waits2 c0 (out_of unit s) x -> goes g0 (Gst (c0 ++ x) s l r n E).
 Proof. intros G H. exact (GoS _ _ _ G (KClient unit top CF kf 1024 IRw none1 calls1 gHost (gCall 1001) (gDisp gT) gPrh gKeep Asks100 Waits2 hd2 [] _ _ _ _ _ _ x H)). Qed.
+Lemma read_one c0 w f x a h : starts (p_in (q_p (fst x))) w -> starts (had (Sst f q0)) c0 -> p_got (q_p (fst x)) = nreq unit f -> p_wait (q_p (fst x)) = None -> p_fcur (q_p (fst x)) = None -> p_fend (q_p (fst x)) = false -> p_heap (q_p (fst x)) a = None ->
+  d_st unit (cur unit f) = MData \/ d_st unit (cur unit f) = MDone -> so_far unit (cur unit f) = Some h -> Hone c0 w (Sst f (fst x)) (snd x) (Sst f (fst (hread x a h))) (snd (hread x a h)).
+Proof.
+  destruct x as [[p ic] l]. cbn [fst snd q_p hread]. intros W Hc A1 A2 A3 A4 A5 A6 A7. split; [|split; [exact Hc|exact W]]. pose proof (CRead unit Q1 kf 1024 f p ic l a true A1 A2 A3 A4 A5 A6) as X. cbv zeta in X. rewrite A7 in X. exact X.
+Qed.
 Lemma read_x c0 f r n E x a h : starts (p_in (q_p (fst x))) (i_wire n) -> starts (had (Sst f q0)) c0 -> p_got (q_p (fst x)) = nreq unit f -> p_wait (q_p (fst x)) = None -> p_fcur (q_p (fst x)) = None -> p_fend (q_p (fst x)) = false -> p_heap (q_p (fst x)) a = None ->
   d_st unit (cur unit f) = MData \/ d_st unit (cur unit f) = MDone -> so_far unit (cur unit f) = Some h -> Gs (Gst c0 (Sst f (fst x)) (snd x) r n E) (Gst c0 (Sst f (fst (hread x a h))) (snd (hread x a h)) r n E).
-Proof.
-  destruct x as [[p ic] l]. cbn [fst snd q_p hread]. intros W Hc A1 A2 A3 A4 A5 A6 A7. apply KHap; [|exact Hc|exact W]. pose proof (CRead unit Q1 kf 1024 f p ic l a true A1 A2 A3 A4 A5 A6) as X. cbv zeta in X. rewrite A7 in X. exact X.
-Qed.
+Proof. intros. apply one_goes. eapply read_one; eassumption. Qed.
 Lemma then_read g0 c0 f r n E x a h x' : goes g0 (Gst c0 (Sst f (fst x)) (snd x) r n E) -> x' = hread x a h -> starts_b (p_in (q_p (fst x))) (i_wire n) = true -> starts (had (Sst f q0)) c0 -> p_got (q_p (fst x)) = nreq unit f ->
   (p_wait (q_p (fst x)), p_fcur (q_p (fst x)), p_fend (q_p (fst x)), p_heap (q_p (fst x)) a) = (None, None, false, None) -> d_st unit (cur unit f) = MData \/ d_st unit (cur unit f) = MDone -> so_far unit (cur unit f) = Some h -> goes g0 (Gst c0 (Sst f (fst x')) (snd x') r n E).
 Proof. intros G -> W Hc Gt E0 S So. injection E0 as E1 E2 E3 E4. eapply GoS; [exact G|]. apply read_x; auto. apply starts_ok. exact W. Qed.
+Lemma more_one c0 w f x v y z h h' a : starts (p_in (q_p (fst x))) w -> starts (had (Sst (move unit f v y) q0)) c0 -> p_got (q_p (fst x)) = S (nreq unit f) -> DStep unit Q1 (no_undo unit) 1024 (f_at unit f) v y ->
+  so_far unit (cur unit f) = Some h -> so_far unit (snd y) = Some h' -> d_data unit (snd y) = d_data unit (cur unit f) ++ z -> z <> [] -> p_bcur (q_p (fst x)) = Some a -> p_fcur (q_p (fst x)) = Some a -> b_cur (p_back (q_p (fst x))) <> None ->
+  Hone c0 w (Sst f (fst x)) (snd x) (Sst (move unit f v y) (fst (hmore x h' z))) (snd (hmore x h' z)).
+Proof. destruct x as [[p ic] l]. cbn [fst snd q_p hmore]. intros W Hc A1 A2 A3 A4 A5 A6 A7 A8 A9. split; [|split; [exact Hc|exact W]]. eapply CMore; eassumption. Qed.
 Lemma more_x c0 f r n E x v y z h h' a : starts (p_in (q_p (fst x))) (i_wire n) -> starts (had (Sst (move unit f v y) q0)) c0 -> p_got (q_p (fst x)) = S (nreq unit f) -> DStep unit Q1 (no_undo unit) 1024 (f_at unit f) v y ->
   so_far unit (cur unit f) = Some h -> so_far unit (snd y) = Some h' -> d_data unit (snd y) = d_data unit (cur unit f) ++ z -> z <> [] -> p_bcur (q_p (fst x)) = Some a -> p_fcur (q_p (fst x)) = Some a -> b_cur (p_back (q_p (fst x))) <> None ->
   Gs (Gst c0 (Sst f (fst x)) (snd x) r n E) (Gst c0 (Sst (move unit f v y) (fst (hmore x h' z))) (snd (hmore x h' z)) r n E).
-Proof. destruct x as [[p ic] l]. cbn [fst snd q_p hmore]. intros W Hc A1 A2 A3 A4 A5 A6 A7 A8 A9. apply KHap; [|exact Hc|exact W]. eapply CMore; eassumption. Qed.
+Proof. intros. apply one_goes. eapply more_one; eassumption. Qed.
+Lemma same_one c0 w f q l v y : starts (p_in (q_p q)) w -> starts (had (Sst (move unit f v y) q)) c0 -> DStep unit Q1 (no_undo unit) 1024 (f_at unit f) v y -> so_far unit (snd y) = so_far unit (cur unit f) -> Hone c0 w (Sst f q) l (Sst (move unit f v y) q) l.
+Proof. intros W Hc S A. split; [|split; [exact Hc|exact W]]. apply CQuiet; auto. Qed.
 Lemma same_x c0 f r n E q l v y : starts (p_in (q_p q)) (i_wire n) -> starts (had (Sst (move unit f v y) q)) c0 -> DStep unit Q1 (no_undo unit) 1024 (f_at unit f) v y -> so_far unit (snd y) = so_far unit (cur unit f) -> Gs (Gst c0 (Sst f q) l r n E) (Gst c0 (Sst (move unit f v y) q) l r n E).
-Proof. intros W Hc S A. apply KHap; [|exact Hc|exact W]. apply CQuiet; auto. Qed.
+Proof. intros. apply one_goes. eapply same_one; eassumption. Qed.
 (** ** One request, from its header section to the response
 
     The first hop is at the start of a request whose header section came, and
@@ -286,7 +313,7 @@ Lemma round K a0 c0 f0 x0 r0 nx t0 wj w ls E x1 x2 x3 x4 x5 :
 Proof.
   intros OL Bg A0 Fa Ft Hf0 (N1 & N2 & N3 & N4 & N5) I0 Ex1 Ex4 G1' G2' G3' O1 O2 O3 T2 T5 I3 I4 (K1 & K2 & K3 & K4) Pw.
   destruct exp_parts as (trA & wA & wB & y1 & y2 & wC & RA & VA & GA & SA & CA & DA & HA & FA & StB & DB & HB' & Y1' & H1' & Y2' & H2' & Y3' & HC' & DC & FC).
-  destruct OL as (h & k & rq & lh & trn & rk & M1 & Gm & Kr & Rk & Gn & An & Xt & s2 & M2 & (ou & Es2) & d2 & Hd2 & Md2). cbv zeta in *.
+  destruct OL as (h & k & rq & lh & trn & rk & M1 & Gm & Kr & Rk & Gn & An & Xt & _ & s2 & M2 & (ou & Es2) & d2 & Hd2 & Md2). cbv zeta in *.
   destruct f0 as [ff fk fn ftr fat]. cbn [f_at f_tr f_from f_kept f_now] in *. subst fat ftr.
   assert (Hc0 : starts (had (Sst (Fr unit ff fk fn [] (LOut, begin unit Q1 false hd2)) q0)) c0) by (rewrite Hf0; apply starts_refl).
   set (f3 := Fr unit ff fk fn ([] ++ trA) (LOut, wA)).
