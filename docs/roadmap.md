@@ -284,10 +284,11 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-B（IV531–IV560） | 完成：现有 `HCCI`、`HCC2` 的请求投影；从 HAProxy 与 nginx 的执行构造读取记录；两跳请求一致性与转发一致性在同一次执行上合成；对接 SD-II-R-III；审查 `FwdCorr` 的粒度。登记两个证据缺口 IV-O391、IV-O392（未完成的读取）。请求方向闭合，响应归属与回传（IV-X-C）已批准 | [`iv-x-b.md`](iv-x-b.md) |
 | 具体实现验证 IV-X-C1（IV561–IV590） | 完成：从 HAProxy 的流与通道状态推出响应归属与回传，对任意有限个请求证明回传沿转发关系；相同内容响应的见证；每条复用规则的反例；在服务器与客户端接口之下合成 `HCC2`，并适配 SD-II-R-IV | [`iv-x-c1.md`](iv-x-c1.md) |
 
-| 具体实现验证 IV-X-C2（IV591–IV610、IV621–IV629） | 完成：由 nginx 的请求对象与写出事件推出响应按序对应请求，取代服务器接口 IV-O397a、IV-O397b；HAProxy 响应输出的函数模型；从 nginx 生成的响应到 RFC 客户端读回的状态码、正文与字段；内容相同与不同的见证。HCC v1 的对接（IV611–IV620）另行提交 | [`iv-x-c2.md`](iv-x-c2.md) |
+| 具体实现验证 IV-X-C2（IV591–IV610、IV621–IV629） | 完成：由 nginx 的请求对象与写出事件推出响应按序对应请求，取代服务器接口 IV-O397a、IV-O397b；HAProxy 响应输出的函数模型；从 nginx 生成的响应到 RFC 客户端读回的状态码、正文与字段；内容相同与不同的见证。HCC v1 的对接见 IV-X-C2 之二 | [`iv-x-c2.md`](iv-x-c2.md) |
 | 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
 
 | HTTP 标准安全性 HS-IV-K（HS217–HS224） | 响应组区间的解析一侧：解析回该组、剩余字节与消费终点按强度分开公布、存在原样记下的运行、解析确定性、临时响应见证、`SentAs` 与相等的差距；HS-O48 的分项判定。后续：运行 → `Answers` 方向的引理（HS-O50）、任意运行上的实际记录（HS-O48b-1 语义一致优先、HS-O48b-2 字面相等次要）、HF 连接级记录落地后的 HS213–HS215 | `theories/HSRead.v`（14 条）、[`hs-iv-k-v1.md`](hs-iv-k-v1.md) |
+| 具体实现验证 IV-X-C2 之二（IV611–IV620、IV629–IV630） | 完成：四份请求视图与四份响应视图各由本组件的记录得到；HCC v1 的良构、一致、完整与四个判定；关闭决定约束客户端的后续读取；`Safe` 与 `Gap` 的见证；覆盖表与最终关口（有条件的成功） | [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md) |
 
 | HTTP 标准安全性 HS-IV-L A 组（HS225–HS231） | 队首请求的响应组解析与运行（允许任意长的等待队列尾）、三种收尾、组前端的两条禁止（读错、跳过）、`answers_keeps` 与 `answers_compose`。后续：HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组接入 HF 的连接级记录（HS233–HS240） | `theories/HSPipe.v`（11 条）、[`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md) |
 

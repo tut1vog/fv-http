@@ -855,6 +855,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSHccFix.exec_policy_rfc`、`exec_rfc_base` | 执行域三层的包含关系 | 无 |
 | `HSHccFix.dom_keep_policy`、`dom_should_policy` | 两个冻结域落在策略层内 | 无 |
 | `HSHccFix.exec_layers_nonempty` | 三层都非空 | 无 |
+- IV611–IV620、IV629–IV630（IV-X-C2 之二）：两个实现的双向执行按 HCC v1 冻结入口观察并判定。在写明的前提下，观察良构（`HccLife.hcc_wf`）；一致性与完整性各有充要条件（`HccLife.hcc_consistent`、`HccLife.hcc_complete`）；全部响应都是回传的、目标都能识别时判定是 `Safe`（`HccLife.hcc_safe`），能够构造的观察中含 HAProxy 自己生成的响应时是 `Gap`（`HccLife.hcc_gap`），两者都有见证。最终关口取有条件的成功：前提 P1 至 P9 中有源码阅读得到的函数模型，不是 C 代码满足 HCC v1 的证明
 ### HS454–HS457（请求侧投影）
 
 | 定理 | 结论 | 条件 |

@@ -3777,6 +3777,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxToClient.client_places`、`NgxToClient.took_ok` | 按次序读取的 RFC 客户端找到 HAProxy 写出响应的位置 | 同上，前 `c` 个响应都是回传的 |
 | `NgxRespGenWit.two_made`、`NgxToClientWit.both_ways`、`NgxToClientWit.sizes`、`NgxToClientWit.other_content` | 全部前提同时成立的见证；内容不同时观察相同 | 函数模型的运行 |
 | `NgxRespGenWit.made_twice`、`NgxRespGenWit.none_made`、`NgxRespGenWit.lost`、`NgxRespGenWit.early` | 每条规则关闭后的执行 | 函数模型的运行，不是真实程序的行为 |
+## 具体实现验证 IV-X-C2 之二：HCC v1（IV611–IV620、IV629–IV630）
+
+见 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccView.held_view`、`HccView.ngx_view`、`HccView.fwd_view`、`HccView.cons_views` | 四份请求视图满足 HCC v1 的 `qok`、`qok` 与 `qfwd` | `HapToNgx.Hops`、`HccView.Dom` |
+| `HccView.star_out` | `*` 不在 `HccView.Dom` 中 | 无 |
+| `HccLife.wf_up`、`HccLife.wf_cl`、`HccLife.stat_wf`、`HccLife.agree_up`、`HccLife.agree_client`、`HccLife.relay_views` | 四份响应视图的良构、同连接一致与跨连接保持 | `NgxServed.served_made` 的条件，`HapRespOut.zrun`，响应已到达 |
+| `HccLife.hcc_wf`、`HccLife.hcc_needs` | 观察良构；宣布关闭的响应是最后一个，这是良构的必要条件 | 第一条以 IV-O404 为前提 |
+| `HccLife.hcc_consistent`、`HccLife.hcc_complete` | `HCCv1.Consistent` 与 `HCCv1.Complete` 的充要条件 | 同上 |
+| `HccLife.hcc_safe`、`HccLife.hcc_gap`、`HccLife.hcc_viol`、`HccLife.hcc_observed` | HCC v1 的判定 | 同上，P1 至 P9 |
+| `HccLife.client_goes`、`HccLife.client_stops` | 收到关闭宣布后停止的客户端读到哪些响应 | 前 `c` 个响应都是回传的；第二条以 IV-O404 为前提 |
+| `HccConn.end_wf`、`HccConn.end_needs`、`HccConn.end_free` | 连接结束标志的良构；最后的宣布未知时取值不影响良构 | 无 |
+| `HccLifeWit.judged_safe`、`HccLifeWit.judged_gap` | `Safe` 与 `Gap` 的见证 | 函数模型的运行 |
 
 ## HTTP 标准安全性 HS-IV-D（HS156–HS164）
 
