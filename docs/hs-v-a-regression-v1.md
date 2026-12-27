@@ -43,7 +43,9 @@ SD-II 已裁决（R-III-7）这是**候选误判了这次执行，不是协议�
 
 | 命题 | 判定 | 依据 |
 | --- | --- | --- |
-| 请求两侧投影忠实（区间由 HF 决定） | YES | HS454–457 |
+| 投影里出现的每一条完整读取都有对应的 HF 读取 | YES | HS454–457 |
+| `NoLateTook` 下所有完整读取都进入投影 | YES | `HSProjReq.ir_of_complete` |
+| 任意 `JRun` 的所有完整读取都进入投影 | OPEN | F210；见证 `HSProjFix.late_took_dropped` |
 | 请求侧 `ILAlign`、`ILSem` 只靠 `JRun` | YES | `HSProjReq.proj_align`、`proj_sem` |
 | 响应实例有自己的区间、条数与顺序正确 | YES | HS458–459 |
 | 客户端记录与服务器实例携带同一张区间表 | YES（两侧都完成的组） | HS460 |
@@ -51,10 +53,11 @@ SD-II 已裁决（R-III-7）这是**候选误判了这次执行，不是协议�
 | 连接级响应必须标 `None` | YES | HS462 |
 | 整条连接的观察存在且 `HCCI` 成立 | YES（条件见 HS463 条件表） | HS463 |
 | 正常执行判安全，见证非空 | YES（单请求与流水线各一条） | HS464 |
+| 具体见证把 `ig`、`ic`、`ip` 绑到那次执行上 | NO（对外陈述只保留了 `iw`、`ir`） | F211；由 HS476–HS480 交付 |
 | 空闲 408 的联合反例 | YES（在 `RHccI` 上；按 SD-II 属候选误判） | HS465 |
 | 部分读取时的 `ip` | OPEN | HS457 剩余 |
-| `Refused` 组的投影 | OPEN | 与 `Idled` 同属标签问题 |
-| 对 `HCCv1.Safe` 的判定 | 未开始 | 等 #762 合入 main |
+| `Refused` 组的投影 | 已定：记 `Some i`（请求级），连接级 `None` 只能是起终止作用的 408 | SD-II 对 F212 的答复；`HSProjFix.refused_is_asked` |
+| 对 `HCCv1.Safe` 的判定 | 进行中 | #762 已合入 main；HS473–HS490 |
 
 ## 5. 本轮四问
 

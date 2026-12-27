@@ -69,3 +69,11 @@ Corollary proj_request_side c d k s o : ExecBase c d k s -> ReqProj k s o ->
 2. **消除了 HCC 的哪一项具体证明义务？** 消除了 `hcci_parts` 三项分解中的两项在**请求侧**的部分：`ILAlign` 的第一条款（完整读取与写出对齐）与 `ILSem`。`ILAlign` 的第二条款（`ip`，提前停止的读取）尚未消除，本文以 `NoPartial` 排除在外；`LRespI` 属响应侧，未动。
 3. **是否改变了任何安全命题的 YES/NO/OPEN 判定？** 改变了两项：请求侧 `ILAlign`、请求侧 `ILSem` 从 OPEN 变为 YES（限定在 `NoPartial` 的投影上）。HCC 整体判定未变，`¬ChainSmuggling` 一侧未变。
 4. **距离协议自身的 HCC 安全判定还剩哪些直接障碍？** 四项：(a) 部分读取时的 `ip`（HS457 剩余）；(b) 响应侧投影 `ig`、`ic`，要保留逐实例区间、顺序与真实来源，且不得把 `s_said` 当作已完整写出的字节（HS458–HS460）；(c) `ObsWF` 与 `Known`，其中连接级记录要单独处理（HS461–HS462）；(d) 完整性与两组回归（HS463–HS465），其中差异回归要用 `HFMultiEx.idle_crosses` 核对 SD-II 的候选误判裁决。
+
+## 整改（HS-V-B，F209）
+
+用户指出 `qspan` 是从 `c_out k ++ c_left k` 切的，而 `iw_of` 走的是 `c_sent k`，所以它刻画的是客户端**已经确定**的完整请求文本，其中可能包含尚未实际输出的部分。这是事实：已登记请求的区间一直铺到决定好的字节末尾，而不是输出的末尾（`HSProjFix.spans_reach_unsent`），所以 `c_left k <> []` 时最后一段区间越过了 `length (c_out k)`（`HSProjFix.qspan_past_out`）。
+
+四个状态分开记：`c_sent` 是客户端已经登记的请求，`c_out` 是已经实际输出的字节，`c_left` 是尚未输出的字节，「完整写出」指该请求所需区间已经全部进入输出。
+
+SD-II 按冻结的 HCC v1 答复：写方记录**可以**包含已决定但未完全输出的消息——`iw` 只受 `RHccI.ObsWF`（区间有序、互斥、非空）与 `RHccI.CompatWI`（`iw` 恰为历史的请求划分及写方视图）约束，没有任何条款提到实际输出了多少；读方一侧，`ir` 必须是历史的按序前缀，未完成读取 `ip` 的起点等于下一请求的起点、终点不超过它的终点。代价是多一项**投影义务**：`ir` 与 `ip` 的每个区间都必须落在已实际输出的字节（`c_out`）之内。这一条不属于良构性，由 HS 证明。按用户的意见，正面结论先放在完整写出（`c_left k = []`）的运行上，再用这项义务处理不完整写出。
