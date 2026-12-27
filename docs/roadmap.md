@@ -433,6 +433,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS-V-C 第三轮（HS496–HS499）：F216 的五问逐条作答，F217 归约到 `rsp_sim` 前提。本组还剩 HS500（F218–F219）。
 - HS-V-C 第四轮（HS500 的 F218 部分）：HF 可达的 `Gap` 运行见证交付，HS480 关闭。F219（三项特殊回归统一用执行证据）仍欠，与 HS506–HS520 的连接级响应投影是同一件事。
 | HTTP 协议形式化 HF-II-A（HF41–HF50） | RFC 9110 §4、§7：URI、规范化、origin、目标确定、权威性、中间组件角色、消息路由、逐条追溯 | [`hf-ii-a-v1.md`](hf-ii-a-v1.md) |
+- HS-V-C 第五轮（HS501–HS505）：执行域关系与成员资格核对完成，三条全称命题判为 NO；`ExecRfc → ~ Viol`、SHOULD 域与策略域仍 OPEN。下一步是 HS506–HS520（正常请求前缀之后的连接级 408）。
+- HS-V-C 第六轮（HS-F219）：三条连接级回归的记录区间与两端结束标志改由运行自身给出，F219 关闭；`ExecBase → ~ Viol` 由 OPEN 改判 NO。下一步是 `ExecRfc → ~ Viol`（把 HS274 的运行重建成带 `HFLimits.RefusalStep` 的路径）与 HS506–HS520。
+- HS-V-C 第七轮（HS506–HS510）：两条见证的层级归属做完，服务器侧三层的六格与 SHOULD 域的两格一并判定，十二格只剩 `DomShould → forall e, ~ Viol`。HS511–HS520 承接原定的「正常请求前缀之后的连接级 408」。
 | HTTP 协议形式化 HF-II-B（HF51–HF60） | RFC 9110 §5、§6：字段定义、通用文法、多行组合、扩展、限制、抽象消息、版本、trailer、Date、消息生成、逐条追溯 | [`hf-ii-b-v1.md`](hf-ii-b-v1.md) |
 | HTTP 协议形式化 HF-II-C（HF61–HF70） | RFC 9110 §8：表示、媒体类型、字符集、内容编码、语言、位置、长度、验证器、multipart、逐条追溯 | [`hf-ii-c-v1.md`](hf-ii-c-v1.md) |
 | HTTP 协议形式化 HF-II-D（HF71–HF80） | RFC 9110 §10、§11：Expect、From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server、认证文法与各角色的认证义务、逐条追溯 | [`hf-ii-d-v1.md`](hf-ii-d-v1.md) |

@@ -4825,6 +4825,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSGap.v`
 
 `oq_octets`、`oq_target_undet`、`oq_bnd`、`opts_idle_run`、`opts_gap_run`、`opts_gap_not_safe`。
+### `theories/HSDomains.v`
+
+`layers_order`、`should_in_policy`、`opts_rfc`、`opts_base`、`cross_base`、`cross_not_should`、`opts_gap_at`、`exec_base_safe_no`、`exec_rfc_safe_no`、`exec_base_noviol_no`、`exec_base_no_safe_universal`、`oq_target_unsupported`、`oq_not_noauth`、`gq_target_ident`。
+### `theories/HSEvent.v`
+
+`jt_more`、`attrib_v_recs`、`attrib_r_recs`、`opts_strun`、`opts_ic_ev`、`opts_cpos`、`opts_gap_ev`、`cross_trace`、`cross_ic_ev`、`cross_cpos`、`cross_recs_lax`、`cross_not_r_ev`、`cross_inst_v_ev`、`cross_end_from_read`、`cross_ig_from_spans`、`cross_viol_ev`、`exec_base_noviol_no_ev`、`cross_viol_gen`、`cross_viol_faithful`、`idle_strun`、`idle_safe_ev`。
+### `theories/HSLayers.v`
+
+`cross_path`、`cross_policy`、`cross_rfc`、`cross_drifts`、`exec_rfc_noviol_no`、`opts_path`、`opts_keep`、`opts_should`、`dom_should_safe_no`、`policy_safe_no`。
 
 ## HTTP 协议形式化 HS-O44 的定义修改
 
