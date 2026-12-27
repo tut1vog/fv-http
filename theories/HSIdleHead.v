@@ -23,10 +23,17 @@
     HS-F179 said was still missing for the general case.
 
     What is **not** settled: whether the frozen domains give [HeadReadAt]
-    at the Idled index.  A refusal that carries a body is not a
-    header-only write, and nothing here shows the server's own record at
-    an idled HEAD index is header-only.  That obligation is named
-    [HeadGroupSingle] below and left OPEN.
+    at the Idled index.  Two corrections to the first version of this
+    header (HS-F195, HS-F196), both settled in [HSIdleAnswer]:
+
+    - [HSRHead.HeadOctets u r] says [u] begins with [r]'s header and
+      leaves the rest over, so it does **not** say [r] has no body; a
+      refusal carrying a body is not excluded by it.
+    - [HeadGroupSingle] is implied by [HeadReadAt], not the other way
+      round, so the branch was never reduced to it.  It is not even
+      necessary: [HSIdleAnswer.head_group_single_not_necessary] exhibits a
+      reachable, strictly attributed run at an idled HEAD index with no
+      group at all.
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -46,9 +53,10 @@ Definition HeadReadAt (i : nat) (k : cconn) (s : sconn) : Prop :=
     nth_error (vgroups s) i = Some [r] /\ got_of i (c_got k) = [r2] /\
     HeadOctets u r /\ Resp rq eof s_HEAD (u ++ y) r2 x2 c2 /\ rsp_status r2 <> 101.
 
-(** The part of it the domain has to give, named on its own: the server's
-    group at that index is one response, written as a header and nothing
-    else.  A refusal with a body is not of this shape. *)
+(** One part of it, named on its own: the server's group at that index is
+    one response, and the octets it was written as begin with that
+    response's header.  Nothing here says the response has no body --
+    [HSRHead.HeadOctets] leaves the rest of the octets over (HS-F196). *)
 Definition HeadGroupSingle (i : nat) (s : sconn) : Prop :=
   exists u r, nth_error (vgroups s) i = Some [r] /\ HeadOctets u r.
 
@@ -115,14 +123,15 @@ Qed.
 
 (** ** What is left of the branch
 
-    The decision is reduced to [HeadGroupSingle] at the idled index: the
-    server's own record there is a single header-only write.  This file
-    does not prove it on [HSFixed.DomKeep] or [HSAlign.DomKeep400], and
-    does not refute it either -- a refusal with a body would break it,
-    and whether the domains allow one at an idled HEAD index is unsettled.  So
-    [HSTimeout.IdleHead] is **not** registered as settled: what is
-    settled is that it needs nothing beyond the shape of the server's
-    group there. *)
+    HS-F195: this theorem reads [HeadReadAt] into its two halves; it does
+    **not** reduce the branch to [HeadGroupSingle], and the claim that it
+    did is withdrawn.  [HeadReadAt] also asks that the client filed
+    exactly one record there, parsed from the same header octets, and not
+    a 101; [butrun_head_strict] asks for [HSInduct.ButRun] on top.  Those
+    halves are taken up in [HSIdleAnswer]: the server's side is decided
+    there (one response, a 408, its header octets), the client's record is
+    decided to be a 408 as well, and what is left is the run-level
+    induction. *)
 Theorem idle_head_obligation_named i k s :
   HeadReadAt i k s -> HeadGroupSingle i s /\ GotAt i k s.
 Proof.

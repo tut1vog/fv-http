@@ -4,10 +4,17 @@
 
 机证在 `theories/HSIdleHead.v`（6 条）。没有新增执行域，没有新增运行关系。
 
+> **更正（HS-F195、HS-F196，见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)）**
+> 本文原先说「这一支归结为 `HeadGroupSingle` 一条义务」，这个说法撤回：
+> 机证给出的是 `HeadReadAt ⇒ HeadGroupSingle ∧ GotAt`，反方向没有证，
+> 而且 `HeadReadAt` 还包含客户端恰好归档一条、用同一段头部字节解析、状态码非 101，
+> 运行层结论另外还要 `ButRun`。另外本文原先说「带正文的拒绝不是这种形状」，
+> 这也撤回：`HSRHead.HeadOctets u r` 只说 `u` 以 `r` 的头部开头、后面还可以有剩余字节，
+> 并不要求响应没有正文。
+
 **先说结论的边界**：本文**没有**把 `HSTimeout.IdleHead` 登记为已判定。
-已判定的是这个分支的运行层归属**归结为什么**：
-服务器在那个序号上的那一组是不是单独一条、且写出的就是一个头部。
-除此之外它不需要任何东西——特别是不需要 HS-F179 点出的那个方法相关的写出条件。
+已判定的是给定 `HeadReadAt` 之后这一支要什么、不要什么——
+特别是不需要 HS-F179 点出的那个方法相关的写出条件。
 
 ## 1. 为什么 HEAD 这一支可以绕开方法条件
 
@@ -61,10 +68,11 @@ Definition HeadGroupSingle (i : nat) (s : sconn) : Prop :=
   exists u r, nth_error (vgroups s) i = Some [r] /\ HeadOctets u r.
 ```
 
-`idle_head_obligation_named` 把它单独拎出来。本文**既没有**在
-`HSFixed.DomKeep` 或 `HSAlign.DomKeep400` 上证明它，**也没有**反驳它：
-带正文的拒绝就不是这种形状，而域里在一个已空闲的 HEAD 序号上
-会不会出现带正文的拒绝，没有判定。
+`idle_head_obligation_named` 把它单独拎出来。注意方向：它证的是
+`HeadReadAt` 蕴涵这一条，不是反过来（HS-F195）。
+`HeadGroupSingle` 本身甚至**不是必要条件**——
+`HSIdleAnswer.head_group_single_not_necessary` 给出一条可达且严格归属的运行，
+它的空闲 HEAD 序号上一个响应组都没有。
 
 所以准确的登记是：
 
@@ -73,7 +81,7 @@ Definition HeadGroupSingle (i : nat) (s : sconn) : Prop :=
 | HEAD 序号上的条款由头部给出 | YES（HS-IV-R，本文复用） |
 | 在 HEAD 序号上归档的一步延长分离归纳，且不需要方法相关写出条件 | YES |
 | 豁免序号为 HEAD 序号时整条运行严格归属 | YES（给定 `HeadReadAt`） |
-| 冻结域给出 `HeadGroupSingle` | **OPEN** |
+| 冻结域给出 `HeadGroupSingle` | 见下一批：服务器已答复时 YES，无条件时 NO |
 | `HSTimeout.IdleHead` 这一类整体判定 | **OPEN** |
 
 ## 4. 检查

@@ -278,7 +278,13 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 见 [`hs-o52-settled-v1.md`](hs-o52-settled-v1.md)。HF-O52 在 HF 一侧已关闭（`HFMulti.server_step_at`：跨一次服务器转换保持联合不变量，只在答复序号真的推进时要求那个序号上的分帧一致）。`theories/HSFramed.v` 把 `HSTimeout.ServerStepLocal` 正式证出来（`server_step_local`），证明分三段：写侧已关闭时由 `HSIdle.server_step_shut` 白给；被答复的位置上有请求时由 HF 自己的 `server_step_at` 做，再经 `HSIdle.minv_minvc` 换回 `HSIdle.MInvC`（`HFMulti.MInv` 与 `MInvC` 之间的转换证明按评审要求保留）；那里没有提前决定的东西时，`MInvC` 的第二分量迫使 `s_pre s = []`，于是只能答复连接自身的记录，`W_answer` 与 `W_switch` 两支用 `HSIdle.ahead_snoc_idle` 手工处理。于是四条推论不再带接口前提：`locrun_minvc_now`、`locrun_strict_now`、`locrund_minvc_now`、`locrund_strict_now`，其中最强的一条单独写成 `strict_without_interface`——**客户端步只要不漂移、服务器步只要在它答复的那个序号上分帧一致，就有严格响应归属**。消除的是接口假设而不是证明义务：`HSTimeout.ServerNeedsPre` 就是 `HSMinv.FramingsAt (s_done s) k s'`，它仍是 `LocRun`、`LocRunD` 的转换条件，冻结域上是否可得没有回答；HS-F172 关于 `MInvC` 在 `HSFixed.DomKeep`、`HSFixed.DomShould` 上是否过强的问题原样留着。`HSIdle` 一字未动，原因与代价写在报告第 4 节。
 ### HS418–HS420：Idled–HEAD 分支归结为服务器那一组的形状
 
-见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。`theories/HSIdleHead.v` 处理 `HSTimeout.keep400_cases` 留下的三类之一——客户端在某序号发了 HEAD 而服务器在那里留下 `Idled` 条目。**这一类并没有被判定掉**；被判定的是它归结为什么。`HeadReadAt` 把需要的东西写成一条：服务器在那个序号上的那一组是单独一条且写出的就是一个头部，客户端在那里恰好归档了一条、按 HEAD 解析且不是 101。由它直接得到：`head_read_gotat`（**HS418**，序号处的条款成立，理由是 HS-IV-R 的 `HSHeadTail.gotat_head_index`——客户端那份记录没有正文可争，`HSHeadTail.head_no_body`，分帧唯一可能起作用的 101 被 `HSHeadTail.head_not_tunnel` 排除）；`butrun_head_file`（**HS419**，在 HEAD 序号上归档的一步延长分离归纳，**没有对齐前提、没有 `HSBody.StartsAt`、不带 `HFDuplex.Wrote`**，也不管这一步是否推进序号，因为 `HSClient.butrun_step` 只要序号处的条款）；`butrun_head_strict`（**HS420**，豁免序号就是 HEAD 序号时整条运行严格归属），`idle_head_run_strict` 再把它和 `HSInduct.butrun_strict_quiet` 合起来覆盖两边。剩下的义务单独命名为 `HeadGroupSingle` 并登记为 OPEN：带正文的拒绝不是这种形状，而域里在一个已空闲的 HEAD 序号上会不会出现带正文的拒绝没有判定（`idle_head_obligation_named`）。
+见 [`hs-iv-t-idlehead-v1.md`](hs-iv-t-idlehead-v1.md)。`theories/HSIdleHead.v` 处理 `HSTimeout.keep400_cases` 留下的三类之一——客户端在某序号发了 HEAD 而服务器在那里留下 `Idled` 条目。**这一类并没有被判定掉**；被判定的是它归结为什么。`HeadReadAt` 把需要的东西写成一条：服务器在那个序号上的那一组是单独一条且写出的就是一个头部，客户端在那里恰好归档了一条、按 HEAD 解析且不是 101。由它直接得到：`head_read_gotat`（**HS418**，序号处的条款成立，理由是 HS-IV-R 的 `HSHeadTail.gotat_head_index`——客户端那份记录没有正文可争，`HSHeadTail.head_no_body`，分帧唯一可能起作用的 101 被 `HSHeadTail.head_not_tunnel` 排除）；`butrun_head_file`（**HS419**，在 HEAD 序号上归档的一步延长分离归纳，**没有对齐前提、没有 `HSBody.StartsAt`、不带 `HFDuplex.Wrote`**，也不管这一步是否推进序号，因为 `HSClient.butrun_step` 只要序号处的条款）；`butrun_head_strict`（**HS420**，豁免序号就是 HEAD 序号时整条运行严格归属），`idle_head_run_strict` 再把它和 `HSInduct.butrun_strict_quiet` 合起来覆盖两边。`idle_head_obligation_named` 证的是 `HeadReadAt` 蕴涵 `HeadGroupSingle` 与那条条款，**不是反过来**（HS-F195 更正：这一支并没有归结为 `HeadGroupSingle` 一条义务，`HeadReadAt` 还要求客户端恰好归档一条、用同一段头部字节解析、状态码非 101，运行层结论另外还要 `ButRun`）；另外 `HSRHead.HeadOctets` 只说字节以那条响应的头部开头、后面还可以有剩余，并不要求响应没有正文（HS-F196 更正，原先「带正文的拒绝不是这种形状」撤回）。
+### HS421–HS430：空闲序号的两侧都判了
+
+见 [`hs-iv-u-idle-answer-v1.md`](hs-iv-u-idle-answer-v1.md)。`theories/HSIdleAnswer.v` 把 #752 的三条意见整改掉，并把两个判定正式机证。**HS423**：无条件要求 `HSIdleHead.HeadGroupSingle` 是 **NO**——`HSClose.idle_head_path` 走到的终态 `HSRefuse.ref_s2 m` 日志是 `[Idled m]`、`s_said` 与 `s_pre` 都空，于是 `HFServerConn.vgroups` 是空表，任何序号上都没有响应组，而那条运行可达且严格归属成立（客户端什么都没归档），所以它不是这一支安全性的必要条件（`head_group_single_not_necessary`）；`group_says_nothing_of_the_client` 用同一个见证说明光看服务器那一组的形状推不出客户端那边的事，但那个状态根本没有响应组，所以只说明了一半（HS-F199）；补上的见证是 `group_single_without_filing`（由 `idle_head_answered` 再走一步服务器的 `W_answer` 到 `HSRefuse.ref_s3 m`）：序号 0 上有了那一组单条 408 和它的头部字节，而客户端的记录表仍是空的。**HS424–425**：服务器已经答复该序号时 **YES**——`HFServerConn.Replied (Idled m)` 的定义本身就要求「一条响应、状态 408、按条目记下的定界方法写出」，配上 `HFServerConn.server_reply` 与 `HSRHead.wrote_single_head` 得 `replied_idle_group`：那一组是单条、408、且写出的字节以它的头部开头，一点新假设都没加。**HS426–428**：**在 `HFMulti.GotInv` 之下**，客户端在该序号上归档的记录也必定是 408（`idle_record_408`，由 `HFDuplex.SentAs` 把状态码带过来，与服务器怎么分帧无关），越过该序号时恰好一条（`idle_record_single`），该序号上严格归属的条款成立且来源就是服务器那条 408（`idle_index_strict`）。按 HS-F198，这三条都是条件性分析：对应关系本身来自不变量，换成冻结域同样的命题是 **OPEN**，而 `HSIdle.gotinv_strict` 说明一旦拿到 `GotInv`，整个严格归属目标就已经达成。**HS429–430**：`filed_needs_group` 说在 `GotInv` 之下，没有响应组的序号上不可能有归档；蕴涵是单向的，不能据此说「尚未答复的序号上是否可能已有归档」与「这条运行保不保持不变量」是同一个问题（HS-F199）。**HS421（HS-F193）**：`butrun_step_local_guarded` 把 #748 的两个守卫带进局部化的服务器条件，`groups_keep_owner_said_at` 再把序号界的前提从「存在未完成的提前响应组」收紧为「这一步真的改动了前沿那一组」。
+### HS431–HS435：服务器空闲掉一个 HEAD 之后，客户端就停在那里
+
+见 [`hs-iv-u-idle-frozen-v1.md`](hs-iv-u-idle-frozen-v1.md)。`theories/HSIdleFrozen.v` 把 `HFServerConn.idle_framed`（空白输入上的记录永远不是为 HEAD 定界的）用到 `HSMinv.IdleFramings` 上：在任何 `HFConn.JRun` 里，只要某个 HEAD 的序号上已有空闲记录，这个条件就失败（`idle_head_not_idle_framings`，不要求域、不要求不变量）。**HS431–HS432**：`LD_client` 的最后一个前提正是它，而客户端的请求表只增不减，所以那条运行**不能再接客户端步**（`locrund_no_client_step_at_idle_head`、`locrund_idle_head_frozen`、`locrund_idle_head_is_frozen`）。**HS433**：必须按原方向读：证的是**路线自己的客户端条件失败**，不是「该序号上的归属成立」；同一件事反过来还是一个负面结果，`LocRunD` 路线从该状态起不能继续覆盖这一分支（`idle_head_rules_out_locrund_route`）。按 HS-F200 还要限定范围：这只管该状态**之后**，既没有说客户端此前没在那个序号归档过，也没有让运行前缀作废——前缀那一段照样适用 `LocRunD` 和它已建立的不变量。**HS434–HS435**：`HSFixed.DomShould` 与 `HSFixed.DomKeep` 都不要求 `IdleFramings`，所以仍是 **OPEN**，而且缺口没有收窄（HS-F201）：`idle_head_gap_is_the_pre_group` 以 `HFMulti.GotInv` 为前提，而 `HSIdle.gotinv_strict` 从这个不变量就能推出整个严格归属目标，所以那条析取是条件性的情形二分，不是把冻结命题归结到 `s_pre`；它的右支也只说提前响应组存在，没有给出 `pre_final (s_pre s) = false`。两个域真正剩下的问题是如何在它们上面取得 `GotInv`，或绕开它直接建立 `HSParse.StrictAttrib`。
 - **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）；任何路径给出的最终响应都满足分帧约束（`HFExchange.exchange_framed`）。4xx 本身不表示资源不变，只有定义上表明请求未被执行的状态码才有这一结论。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
 - **HTTP 协议形式化 HF-I-C（HF21–HF30）。** 请求一侧：客户端可以发送的请求 `HFClient.ClientReq`，客户端与代理各自的自动重试规则，以及 PUT、OPTIONS、TRACE 的其余义务。在所要求的变化这一层，幂等请求的丢失尝试不论没有执行还是完整执行，再执行一次都与只执行一次相同（`HFClient.retry_as_asked`）。请求生成、读取与回答合并为一次往返 `HFTurn.Turn`，客户端可以发送的请求都有遵守全部 SHOULD 的回答（`HFTurn.turn_nonempty`，前提见报告）。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
 - **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
@@ -744,6 +750,33 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSIdleHead.idle_head_run_strict` | 两种情况合起来覆盖该分支 | `HeadReadAt` 或该序号空且未越过 |
 | `HSIdleHead.idle_head_obligation_named` | 剩余义务就是 `HeadGroupSingle` | — |
 - IV487–IV500（IV-IX-FINAL）：HAProxy 到 nginx 请求方向闭合。对同一组两个请求与同一条第二跳 HF 运行，内容、边界、来源、次序、持久条件与边界安全同时成立（`HapToNgxFinal.request_direction`）。同一条运行可以边界安全而两个请求都不满足 HF 的完整转发义务（`HapToNgxFinal.safe_not_forwarding`），所以逐跳验证消息边界不能替代对中间组件转发行为的验证；没有逐项证明每条义务与边界安全独立
+### HS421–HS430（空闲序号两侧）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdleAnswer.groups_keep_owner_said_at` | 序号界只在真的改动前沿那一组时才要 | 无 |
+| `HSIdleAnswer.butrun_step_local_guarded` | **HS421**：局部服务器条件 + #748 的守卫 | 按转换类型 |
+| `HSIdleAnswer.head_group_single_not_necessary` | **HS423**：无条件 `HeadGroupSingle` 为 NO（可达、严格归属、无任何响应组） | 无 |
+| `HSIdleAnswer.replied_idle_group` | **HS424–425**：已答复的空闲序号上那一组是单条、408、头部字节 | `SRun` |
+| `HSIdleAnswer.head_group_single_replied` | 同上，写成 `HeadGroupSingle` 的形态 | `SRun` |
+| `HSIdleAnswer.group_single_without_filing` | **HS-F199**：`HeadGroupSingle` 成立而客户端未归档的可达见证 | 无 |
+| `HSIdleAnswer.idle_record_408` | **HS426**：客户端在该序号的记录是 408（条件性，HS-F198） | `GotInv` |
+| `HSIdleAnswer.idle_record_single` | **HS427**：越过该序号时恰好一条 | `GotInv` |
+| `HSIdleAnswer.idle_index_strict` | **HS428**：该序号上严格归属的条款，来源是那条 408 | `GotInv` |
+| `HSIdleAnswer.filed_needs_group` | **HS429–430**：无响应组的序号上不可能有归档（单向蕴涵） | `GotInv` |
+| 冻结域上该序号的客户端记录必为 408 | **OPEN** | — |
+- IV501–IV530（IV-X-A）：HAProxy 函数模型的执行自身给出 SD-II 所需的转发记录。记录由附着步骤产生，不参考下游的读取；以 `FwdCorr` 为对应关系，`RHop2.FwdC` 的前三项对任意有限个请求成立，未发送、部分发送与未被读取的请求都在内（`HapFwdC.req_fwdc`）。转发记录与上游写方记录必须在同一处截取（`HapFwdC.cut_together`）。以相等或 HF 的 `FwdReq` 为对应关系时一般不成立。编号层面的关联仍依赖流的调度规则（IV-O390），响应方向没有涉及
+### HS431–HS435（空闲 HEAD 之后的运行）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdleFrozen.idle_head_not_idle_framings` | 空闲 HEAD 序号上 `HSMinv.IdleFramings` 失败 | `JRun` |
+| `HSIdleFrozen.kstep_sent_at` | 客户端步保留已发请求在原序号 | `KStep` |
+| `HSIdleFrozen.locrund_no_client_step_at_idle_head` | **HS431**：该状态上客户端步不满足 `LD_client` 末项 | `JRun` + 该步其余前提 |
+| `HSIdleFrozen.locrund_idle_head_frozen` | **HS432**：写成 `HSDrift.LocRunD` 的形态 | `LocRunD` |
+| `HSIdleFrozen.locrund_idle_head_is_frozen` | **HS433**：以 `HSTimeout.IdleHead` 为前提的形态 | `LocRunD` |
+| `HSIdleFrozen.idle_head_rules_out_locrund_route` | 该路线从该状态起不能继续覆盖这一分支（负面结果） | `JRun` |
+| `HSIdleFrozen.idle_head_gap_is_the_pre_group` | 条件性的情形二分，不是对冻结命题的归结（HS-F201） | `SRun` + `GotInv` |
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。
