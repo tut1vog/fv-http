@@ -34,7 +34,7 @@ Lemma stage_with f k a e x o p w n : reading k a e x o p -> drive_with f e x p =
 Proof.
   intros H D. pose proof (push_with _ f _ _ _ _ _ _ _ H D) as P.
   assert (L : forall b, emitted_from (joined k) a e x o w b -> pending k a e o w b).
-  { intros b (l & g & h & J & t & R & W & E & A & O & M & N).
+  { intros b (l & g & h & J & t & R & _ & W & E & A & O & M & N).
     exists t. split; [eapply extend_peer; eauto|]. repeat (split; [assumption|]); auto. }
   destruct n as [z [h|]| |]; try (apply L; exact P).
   destruct P as [A B]. split; [exact A|]. intros q Q. apply L,B,Q.

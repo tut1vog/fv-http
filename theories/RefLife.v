@@ -73,18 +73,23 @@ Definition represents e n s :=
   | Last => s_write s = WLast
   | Handoff z => s_write s = WSwitched /\ s_in s = z
   end.
+(** While the loop goes on its log holds complete requests only. *)
+Definition only_taken l := Forall (fun a => exists q, a = Took q) l.
+Definition growth s t n :=
+  only_taken (s_log s) -> match n with Again _ _ => only_taken (s_log t) | _ => True end.
 Definition queued s e w n :=
-  exists t, SRun origin s t /\ s_left t = w /\ s_end t = s_end s /\ s_all t = s_all s /\ s_out t = s_out s /\
+  exists t, SRun origin s t /\ growth s t n /\ s_left t = w /\ s_end t = s_end s /\ s_all t = s_all s /\ s_out t = s_out s /\
     (s_write t = WOpen \/ s_write t = WLast \/ s_write t = WSwitched) /\
     represents e n (mkSconn (s_all t) (s_in t) (s_end t) (s_log t) (s_mode t)
       (s_due t) (s_done t) (s_said t) (s_out t ++ w) [] (s_write t) (s_pre t)).
 
 Lemma write_prefix s e w n : queued s e w n ->
-  forall v u, w = v ++ u -> exists t, SRun origin s t /\
+  forall v u, w = v ++ u -> exists t, SRun origin s t /\ growth s t n /\
     s_all t = s_all s /\ s_out t = s_out s ++ v /\ s_left t = u /\ (u = [] -> represents e n t).
 Proof.
-  intros (t & R & L & _ & All & O & W & N) v u E. rewrite E in L,N.
+  intros (t & R & Gr & L & _ & All & O & W & N) v u E. rewrite E in L,N.
   eexists. split; [eapply SR_step; [exact R|exact (W_write _ _ _ _ L W)]|].
+  split; [exact Gr|].
   split; [exact All|]. cbn [s_out s_left]. split; [now rewrite O|]. split; [reflexivity|].
   intros ->. rewrite app_nil_r in N. exact N.
 Qed.
@@ -141,6 +146,7 @@ Proof.
     ltac:(destruct cl; congruence || discriminate) (fun D _ => D) T
     ltac:(discriminate) ltac:(destruct p; discriminate)) as A.
   eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact (take_step _ _ _ _ _ _ _ _ _ _ P R)]|exact A]|].
+  split; [intros G; destruct cl; [exact I|]; apply Forall_app; split; [exact G|]; constructor; [eauto|constructor]|].
   do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [destruct cl; cbn; auto|].
   destruct cl; [reflexivity|].
   exists a,(l ++ [Took q]),(g ++ [map fst (pre p) ++ [r]]),(o ++ w).
@@ -225,7 +231,7 @@ Proof.
     pose proof (W_early origin t q _ _ _ false eq_refl eq_refl eq_refl eq_refl eq_refl (hundred _)
       ltac:(discriminate) ltac:(intros _; split; [exact V|split; reflexivity])
       ltac:(discriminate) ltac:(discriminate)) as A.
-    eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
+    eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|]. split; [intros G; exact G|].
     do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [left; reflexivity|].
     exists a,l,g,(o ++ rser interim100). reflexivity.
 Qed.
@@ -240,7 +246,7 @@ Proof.
   pose proof (W_early origin t q _ _ _ false eq_refl eq_refl eq_refl eq_refl eq_refl (hundred _)
     ltac:(discriminate) ltac:(intros _; split; [exact V|split; reflexivity])
     ltac:(discriminate) ltac:(discriminate)) as A.
-  eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
+  eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|]. split; [intros G; exact G|].
   do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [left; reflexivity|].
   exists a,l,g,(o ++ rser interim100). reflexivity.
 Qed.
@@ -328,20 +334,21 @@ Proof. exact (push_with original _ _ _ _ _ _ _). Qed.
 
 End History.
 
-Definition live := live_from (SRun origin sfresh).
-Definition tracks := tracks_from (SRun origin sfresh).
-Definition emitted := emitted_from (SRun origin sfresh).
-Definition produced := produced_from (SRun origin sfresh).
-Definition push_sound := push_from (SRun origin sfresh).
+Definition reached s := SRun origin sfresh s /\ only_taken (s_log s).
+Definition live := live_from reached.
+Definition tracks := tracks_from reached.
+Definition emitted := emitted_from reached.
+Definition produced := produced_from reached.
+Definition push_sound := push_from reached.
 
 Lemma initial : tracks [] EOpen [] [] None.
-Proof. exists [],[]. constructor. Qed.
+Proof. exists [],[]. split; constructor. Qed.
 Lemma live_now a e x o p : tracks a e x o p -> live a e x o p.
 Proof. destruct p; [intros [H A]; exact (A _ H)|auto]. Qed.
 Lemma arrival a x o p y : tracks a EOpen x o p -> tracks (a ++ y) EOpen (x ++ y) o p.
 Proof.
   assert (A : forall h, live a EOpen x o h -> live (a ++ y) EOpen (x ++ y) o h).
-  { intros h (l & g & R). exists l,g. eapply SR_step; [exact R|].
+  { intros h (l & g & R & G). exists l,g. split; [|exact G]. eapply SR_step; [exact R|].
     exact (W_arrive origin (cursor a x EOpen l g o h) y eq_refl ltac:(discriminate)). }
   destruct p as [h|]; [|apply A]. intros [H G]. split; [now apply head_of_more|].
   intros q Q. apply A,G. exact (proj1 (earlier_head _ _ _ _ H Q)).
@@ -349,24 +356,25 @@ Qed.
 Lemma ended a x o p e : tracks a EOpen x o p -> tracks a e x o p.
 Proof.
   assert (A : forall h, live a EOpen x o h -> live a e x o h).
-  { intros h (l & g & R). exists l,g. destruct e; [exact R| |];
+  { intros h (l & g & R & G). exists l,g. split; [|exact G]. destruct e; [exact R| |];
     (eapply SR_step; [exact R|apply W_end; [reflexivity|discriminate]]). }
   destruct p; [intros [H G]; split; [exact H|intros q Q; apply A,G,Q]|apply A].
 Qed.
 
 Lemma delivered a e x o w n : emitted a e x o w n ->
-  exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t.
+  exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t /\
+    match n with Again _ _ => only_taken (s_log t) | _ => True end.
 Proof.
-  intros (l & g & h & R & Q).
-  destruct (write_prefix _ _ _ _ Q w [] (eq_sym (app_nil_r _))) as (t & T & A & O & _ & N).
-  exists t. split; [eapply srun_trans; eauto|]. auto.
+  intros (l & g & h & (R & T0) & Q).
+  destruct (write_prefix _ _ _ _ Q w [] (eq_sym (app_nil_r _))) as (t & T & Gr & A & O & _ & N).
+  exists t. split; [eapply srun_trans; eauto|]. repeat (split; [auto|]). exact (Gr T0).
 Qed.
 Lemma resume a e x o w z p : produced a e x o w (Again z p) ->
   tracks a e z (o ++ w) p.
 Proof.
   assert (D : forall h, emitted a e x o w (Again z h) -> live a e z (o ++ w) h).
-  { intros h E. destruct (delivered _ _ _ _ _ _ E) as (t & R & A & O & b & l & g & y & ->).
-    cbn [cursor s_all s_out] in A,O. subst. exists l,g. exact R. }
+  { intros h E. destruct (delivered _ _ _ _ _ _ E) as (t & R & A & O & (b & l & g & y & ->) & T).
+    cbn [cursor s_all s_out] in A,O. subst. exists l,g. split; [exact R|exact T]. }
   destruct p; [intros [H F]; split; [exact H|intros q Q; apply D,F,Q]|apply D].
 Qed.
 
@@ -387,30 +395,36 @@ Theorem running_sound a e x o p : Running a e x o p -> tracks a e x o p.
 Proof.
   induction 1; [apply initial|now apply arrival|now apply ended| |].
   - eapply resume. eapply push_sound; eassumption.
-  - eapply resume. eapply (push_with (SRun origin sfresh) f); eassumption.
+  - eapply resume. eapply (push_with reached f); eassumption.
 Qed.
 
+Theorem logged_execution a e x o p : Running a e x o p ->
+  exists s, SRun origin sfresh s /\ s_all s = a /\ s_in s = x /\ s_end s = e /\ s_out s = o /\
+    s_mode s = mode p /\ only_taken (s_log s).
+Proof.
+  intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L & T).
+  eexists. split; [exact L|]. repeat (split; [reflexivity|]). exact T.
+Qed.
 Theorem server_execution a e x o p : Running a e x o p ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_in s = x /\ s_end s = e /\ s_out s = o.
 Proof.
-  intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L).
-  eexists. split; [exact L|]. auto.
+  intros R. destruct (logged_execution _ _ _ _ _ R) as (s & S & A & I & E & O & _). exists s. auto.
 Qed.
 Theorem interrupted_with f a e x o p w n v u : Running a e x o p ->
   drive_with f e x p = Push w n -> w = v ++ u ->
   exists s, SRun origin sfresh s /\ s_all s = a /\ s_out s = o ++ v /\ s_left s = u.
 Proof.
-  intros R E F. pose proof (push_with (SRun origin sfresh) f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
+  intros R E F. pose proof (push_with reached f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
   assert (M : emitted a e x o w n).
   { destruct n as [z [h|]| |]; try exact P. destruct P as [H K]. exact (K _ H). }
-  destruct M as (l & g & h & L & Q).
-  destruct (write_prefix _ _ _ _ Q v u F) as (t & T & A & O & U & _).
+  destruct M as (l & g & h & (L & _) & Q).
+  destruct (write_prefix _ _ _ _ Q v u F) as (t & T & _ & A & O & U & _).
   exists t. split; [eapply srun_trans; eauto|]. auto.
 Qed.
 Theorem terminated a e x o p : Running a e x o p ->
   exists t, SRun origin sfresh t /\ s_write t = WGone /\ s_out t = o.
 Proof.
-  intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L).
+  intros R. destruct (live_now _ _ _ _ _ (running_sound _ _ _ _ _ R)) as (l & g & L & _).
   destruct (drop_connection (cursor a x e l g o p) ltac:(discriminate)) as (t & T & G & O).
   exists t. split; [eapply srun_trans; eauto|]. auto.
 Qed.
@@ -418,8 +432,9 @@ Theorem terminal_write_with f a e x o p w n : Running a e x o p ->
   drive_with f e x p = Push w n -> (n = Last \/ exists z, n = Handoff z) ->
   exists t, SRun origin sfresh t /\ s_all t = a /\ s_out t = o ++ w /\ represents e n t.
 Proof.
-  intros R E N. apply delivered with (x:=x).
-  pose proof (push_with (SRun origin sfresh) f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
+  intros R E N. cut (emitted a e x o w n).
+  { intros M. destruct (delivered _ _ _ _ _ _ M) as (t & T1 & T2 & T3 & T4 & _). eauto. }
+  pose proof (push_with reached f _ _ _ _ _ _ _ (running_sound _ _ _ _ _ R) E) as P.
   destruct N as [->|[z ->]]; exact P.
 Qed.
 

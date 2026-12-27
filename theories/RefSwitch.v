@@ -125,8 +125,8 @@ Theorem handoff_boundary f a e x o p w z : tracks a e x o p ->
     forall t, SRun origin s t -> WOver (s_write t) /\ s_log t = s_log s /\ s_said t = s_said s.
 Proof.
   intros R D.
-  pose proof (push_with (SRun origin sfresh) f _ _ _ _ _ _ _ R D) as P.
-  destruct (delivered _ _ _ _ _ _ P) as (s & S & A & O & W & I).
+  pose proof (push_with reached f _ _ _ _ _ _ _ R D) as P.
+  destruct (delivered _ _ _ _ _ _ P) as (s & S & A & O & (W & I) & _).
   exists s. do 5 (split; [assumption|]). split; [exact (server_switch _ _ S W)|].
   intros t T. destruct (server_over _ _ _ (or_introl W) T) as (H & L & G & _). auto.
 Qed.
