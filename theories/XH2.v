@@ -214,3 +214,83 @@ Proof.
   - exists 1, (srsp reverse 3), (srsp reverse 1). split; [left; reflexivity|split; [left; reflexivity|]].
     vm_compute. intros E. discriminate E.
 Qed.
+
+(** ** T08, T09: an early response and a cancelled stream
+
+    A frame on a stream that is already active: no identifier is
+    allocated and no stream starts. *)
+Lemma on_active (b : book) dd i e op t : in_range i -> message_op e = Some op -> active_state (view b i) = true ->
+  advance Client (view b i) dd op = Some t ->
+  move normal (Snap b None []) (Frame dd i e) (Snap (write b i t) None []).
+Proof.
+  intros R O A V. change (Snap (write b i t) None []) with (advance_book (Snap b None []) (write b i t)).
+  apply (Ordinary normal _ dd i e op (write b i t)); [exact O|intros _ E; cbn in E; rewrite E in A; discriminate A|].
+  split.
+  - apply (Take _ _ _ _ _ _ t); cbn [streams]; [exact V| |intros (E & _); rewrite A in E; discriminate E].
+    split; [exact R|]. unfold allocate. destruct (view b i); try discriminate; reflexivity.
+  - destruct op; try exact I. intros t' _ (E & _). cbn in E. rewrite A in E. discriminate E.
+Qed.
+
+(** The request headers without END_STREAM (more request content
+    would follow); the server answers completely; the client then resets
+    the stream.  A legal early response (RFC 9113 §8.1). *)
+Definition qopen := Frame Local 1 (Fields (HFH2Frames.Headers false) get).
+Definition early := [qopen; h 1; d 1 (B "hi"); Control Local 1 Reset].
+
+Definition e1 := write blank 1 Open.
+Definition e2 := write e1 1 Open.
+Definition e3 := write e2 1 HalfRemote.
+Definition e4 := write e3 1 Closed.
+
+Lemma run_early : run normal start early (Snap e4 None [1]).
+Proof.
+  eapply Next.
+  { apply (Ordinary normal start Local 1 _ (Headers false) e1); [reflexivity|reflexivity|].
+    split; [|intros t _ _; exact I].
+    apply (Take _ _ _ _ _ _ Open); [reflexivity| |intros _; exact I].
+    split; [unfold in_range; lia|]. intros _.
+    split; [split; [unfold in_range; lia|reflexivity]|]. intros j I. contradiction. }
+  eapply Next; [apply (on_active _ _ _ _ (Headers false) Open); [exact r1|reflexivity|vw|vw]|].
+  eapply Next; [apply (on_active _ _ _ _ (Data true) HalfRemote); [exact r1|reflexivity|vw|vw]|].
+  eapply Next.
+  { apply (Manage normal _ Local 1 Reset e4); [auto|]. split; [|exact I].
+    apply (Take _ _ _ _ _ _ Closed); cbn [streams]; [vw| |intros (E & _); discriminate E].
+    split; [exact r1|]. intros E; discriminate E. }
+  constructor.
+Qed.
+
+(** The early response is attributed to its stream; the request is
+    recorded as far as it was sent.  Safe: no complete request is needed
+    to attribute a response. *)
+Theorem early_safe : XStream.XSafe eq full (xobs_of [1] early).
+Proof. apply hf_safe. repeat constructor; intros []. Qed.
+
+Theorem early_request_open : sreq early 1 = [Head false get] /\ srsp early 1 = [Head false ok; Chunk true (B "hi")].
+Proof. split; reflexivity. Qed.
+
+(** T09: HF's cancelled request ([HFH2AuditEx.cancelled_request]): the
+    request on stream 3, then a local reset, no response.  With the
+    cancellation recorded, safe. *)
+Definition cancel_obs : @XStream.xobs evs :=
+  XStream.XObs [(3, sreq [outbound; Control Local 3 Reset] 3)] [(3, sreq [outbound; Control Local 3 Reset] 3)] [] [] [3].
+
+Theorem cancel_safe : run normal start [outbound; Control Local 3 Reset] cancelled /\ XStream.XSafe eq full cancel_obs.
+Proof.
+  split; [exact cancelled_request|].
+  split; [|split].
+  - split; [repeat constructor; intros []|]. split; [repeat constructor; intros []|].
+    split; [constructor|]. split; [constructor|]. split; [intros k []|intros k _ []].
+  - split; [intros k K; exact K|split; [intros k [<-|[]]; right; left; reflexivity|intros x _; exact I]].
+  - split; [intros k v I; exists v; split; [exact I|reflexivity]|intros k r []].
+Qed.
+
+(** Without the cancellation in the observation, the same execution is a
+    gap. *)
+Theorem cancel_unrecorded_gap : XStream.XGap eq full (XStream.XObs (XStream.wq cancel_obs) (XStream.rq cancel_obs) [] [] []).
+Proof.
+  split; [|split].
+  - split; [repeat constructor; intros []|]. split; [repeat constructor; intros []|].
+    split; [constructor|]. split; [constructor|]. split; [intros k []|intros k []].
+  - intros (_ & C & _). destruct (C 3 (or_introl eq_refl)) as [[]|[]].
+  - split; [intros k v I; exists v; split; [exact I|reflexivity]|intros k r []].
+Qed.
