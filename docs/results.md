@@ -765,6 +765,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSIdleAnswer.idle_index_strict` | **HS428**：该序号上严格归属的条款，来源是那条 408 | `GotInv` |
 | `HSIdleAnswer.filed_needs_group` | **HS429–430**：无响应组的序号上不可能有归档（单向蕴涵） | `GotInv` |
 | 冻结域上该序号的客户端记录必为 408 | **OPEN** | — |
+- IV501–IV530（IV-X-A）：HAProxy 函数模型的执行自身给出 SD-II 所需的转发记录。记录由附着步骤产生，不参考下游的读取；以 `FwdCorr` 为对应关系，`RHop2.FwdC` 的前三项对任意有限个请求成立，未发送、部分发送与未被读取的请求都在内（`HapFwdC.req_fwdc`）。转发记录与上游写方记录必须在同一处截取（`HapFwdC.cut_together`）。以相等或 HF 的 `FwdReq` 为对应关系时一般不成立。编号层面的关联仍依赖流的调度规则（IV-O390），响应方向没有涉及
 ### HS431–HS435（空闲 HEAD 之后的运行）
 
 | 定理 | 结论 | 条件 |
