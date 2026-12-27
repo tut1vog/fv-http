@@ -8,13 +8,21 @@
     the last thing said is a GOAWAY with the error of the reason and the
     highest stream of the peer that was seen (RFC 9113 §§5.4.1, 6.8).
 
-    [ground] says what each reason stands for, on the octets received. The
-    audit is sound; it is not proved complete, so a refusal alone does not
-    prove a fault of the peer. RFC 9113 §5.4.1 lets an endpoint end a
-    connection at any time, and treat a stream error as one of the
-    connection. *)
+    [ground] says what each reason stands for, on the octets received, and
+    in which class it falls. The audit is sound and not proved complete, so
+    a refusal alone does not prove a fault of the peer:
+
+    - with [Violation] HF shows a broken rule without the audit
+      ([blame_shown]), and only then does the GOAWAY name an error of the
+      peer ([no_false_blame]);
+    - with [LocalLimit] HF admits what came and a bound of this endpoint
+      stands against it;
+    - with [AuditOnly] the audit has refused it, and no more is claimed.
+
+    RFC 9113 §5.4.1 lets an endpoint treat a stream error as one of the
+    connection, and end a connection at any time. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
-From FvHttp Require Import Bytes Spec HFH2Control HFH2State HFH2Push HFH2EnvelopeSignals HFH2AuditSession HFH2ControlSettings RefH2Message RefH2Watch RefH2Wire RefH2Run RefH2Safe.
+From FvHttp Require Import Bytes Spec HFH2Control HFH2State HFH2Push HFH2EnvelopeSignals HFH2AuditSession HFH2ControlSettings RefH2Message RefH2Watch RefH2Fault RefH2Wire RefH2Run RefH2Safe.
 From FvHttp Require HFH2StateErrors HFH2Envelope HFH2Frames HFH2DebtHistory HFHpack RefH2.
 Import ListNotations.
 
@@ -38,8 +46,12 @@ Definition ground who k r : Prop :=
   match r with
   | NotHttp2 => k_magic k = true /\ (forall z, k_rest k <> magic ++ z) /\ forall z, k_rest k ++ z <> magic
   | BadFrame f => HFH2Envelope.extract 16384 (k_rest k) = HFH2Envelope.Error f
-  | Refused c e => exists h pl rest, HFH2Envelope.extract 16384 (k_rest k) = HFH2Envelope.Packet h pl rest /\
-      observe who (judge who) Remote h pl (k_watch k) = None /\ stage who (judge who) c h pl (k_watch k)
+  | Refused c e v => exists h pl rest, HFH2Envelope.extract 16384 (k_rest k) = HFH2Envelope.Packet h pl rest /\
+      observe who (judge who) Remote h pl (k_watch k) = None /\ stage who (judge who) c h pl (k_watch k) /\
+      match v with
+      | Violation => breach who h pl (k_watch k)
+      | LocalLimit => limited who h pl (k_watch k) /\ e = HFH2StateErrors.InternalError
+      | AuditOnly => e = HFH2StateErrors.InternalError end
   | Stuck => False end.
 Lemma expect_other p : forall x e, expect false p x = HFH2Control.Failed e -> (forall z, x <> p ++ z) /\ forall z, x ++ z <> p.
 Proof.
@@ -47,32 +59,31 @@ Proof.
   - intros H. destruct (IH _ _ H) as [A B]. split; intros z Z; cbn [app] in Z; injection Z as _ Z; [exact (A _ Z)|exact (B _ Z)].
   - intros _. split; intros z Z; cbn [app] in Z; injection Z as Z _; subst b; rewrite (proj2 (byte_eqb_eq _ _) eq_refl) in E; discriminate.
 Qed.
-Lemma refused_at who app h pl w c e : HFH2Envelope.check 16384 h = None -> HFH2Envelope.size h = Z.of_nat (length pl) ->
-  observe who app Remote h pl w = None -> refusal who h pl w = Refused c e -> stage who app c h pl w.
+Lemma refused_at who app h pl w c : HFH2Envelope.check 16384 h = None -> HFH2Envelope.size h = Z.of_nat (length pl) ->
+  observe who app Remote h pl w = None -> fst (stopped who h pl w) = c -> stage who app c h pl w.
 Proof.
-  intros C Z0 O R. unfold observe in O. rewrite C, Z0, Z.eqb_refl in O. cbn [andb way] in O. unfold refusal in R. cbn [way] in R.
-  destruct (HFH2Envelope.to_block true h pl) as [f|f] eqn:B; [injection R as <- _; cbn; unfold blocked; now rewrite B|].
+  intros C Z0 O R. unfold observe in O. rewrite C, Z0, Z.eqb_refl in O. cbn [andb way] in O. unfold stopped in R. cbn [way] in R.
+  destruct (HFH2Envelope.to_block true h pl) as [f|f] eqn:B; [cbn [fst] in R; subst c; cbn; unfold blocked; now rewrite B|].
   destruct (HFH2Frames.step _ _ _ _ _) as [ctx part item|er] eqn:S.
-  2: { assert (c = Block) as -> by (destruct er; congruence). cbn. unfold blocked. rewrite B, S. eauto. }
-  destruct (settle _ _ _ _ _ _ _ _) as [[[[a b] d] g]|] eqn:T; [|injection R as <- _; exists f,ctx,part,item; auto].
-  destruct (seen_as _ _ _ _ _ _) as [os|] eqn:N; [|injection R as <- _; exists f,ctx,part,item; auto].
+  2: { assert (c = Block) as -> by (destruct er; now rewrite <- R). cbn. unfold blocked. rewrite B, S. eauto. }
+  destruct (settle _ _ _ _ _ _ _ _) as [[[[a b] d] g]|] eqn:T; [|cbn [fst] in R; subst c; exists f,ctx,part,item; auto].
+  destruct (seen_as _ _ _ _ _ _) as [os|] eqn:N; [|cbn [fst] in R; subst c; exists f,ctx,part,item; auto].
   destruct (HFH2DebtHistory.run _ _) as [u| | |] eqn:F.
-  2,3,4: injection R as <- _; exists f,ctx,part,item; split; [exact B|]; split; [exact S|]; intros u X; rewrite F in X; discriminate X.
+  2,3,4: cbn [fst] in R; subst c; exists f,ctx,part,item; split; [exact B|]; split; [exact S|]; intros u X; rewrite F in X; discriminate X.
   destruct (keeps _ _ _ _) eqn:K.
-  2: { injection R as <- _. exists f,ctx,part,item. split; [exact B|]. split; [exact S|]. intros v X. rewrite F in X. injection X as <-. exact K. }
-  destruct (goes _ _ _) as [s|] eqn:G; injection R as <- _; exists f,ctx,part,item; (split; [exact B|]; split; [exact S|]).
+  2: { cbn [fst] in R. subst c. exists f,ctx,part,item. split; [exact B|]. split; [exact S|]. intros v X. rewrite F in X. injection X as <-. exact K. }
+  destruct (goes _ _ _) as [s|] eqn:G; cbn [fst] in R; subst c; exists f,ctx,part,item; (split; [exact B|]; split; [exact S|]).
   - exists os,s. split; [exact N|]. split; [exact G|]. cbv zeta in O. rewrite andb_true_r in O. now destruct (_ && _).
   - eauto.
 Qed.
-Lemma refusal_shape who h pl w : exists c e, refusal who h pl w = Refused c e.
-Proof. unfold refusal. repeat match goal with |- context [match ?x with _ => _ end] => destruct x end; eauto. Qed.
 Theorem stops_grounded who k r : hear who (judge who) k = Stop r -> ground who k r.
 Proof.
   unfold hear. destruct (k_magic k) eqn:M.
   - destruct (expect _ _ _) as [|e|? ?] eqn:X; try discriminate. intros [= <-]. split; [exact M|exact (expect_other _ _ _ X)].
   - destruct (HFH2Envelope.extract _ _) as [|f|h pl rest] eqn:X; try discriminate; [now intros [= <-]|].
-    destruct (observe _ _ _ _ _ _) eqn:O; [discriminate|]. intros [= <-]. destruct (refusal_shape who h pl (k_watch k)) as (c & e & R). rewrite R.
-    exists h,pl,rest. split; [exact X|]. split; [exact O|]. destruct (HFH2Envelope.extracted _ _ _ _ _ X) as (C & L & _). eapply refused_at; [exact C| |exact O|exact R].
+    destruct (observe _ _ _ _ _ _) eqn:O; [discriminate|]. intros [= <-]. unfold refusal.
+    exists h,pl,rest. split; [exact X|]. split; [exact O|]. split.
+    2: { destruct (verdict_of who h pl (k_watch k)) eqn:V; [now apply verdict_breach|split; [now apply verdict_limited|reflexivity]|reflexivity]. } destruct (HFH2Envelope.extracted _ _ _ _ _ X) as (C & L & _). eapply refused_at; [exact C| |exact O|reflexivity].
     rewrite L. assert (P : (0 <= HFH2Envelope.size h)%Z).
     { clear - X. destruct (k_rest k) as [|a [|b [|c [|t [|f [|i [|j [|q [|l x]]]]]]]]]; try discriminate. cbn [HFH2Envelope.extract] in X.
       destruct (HFH2Envelope.check _ _); [discriminate|]. cbv zeta in X. destruct (Nat.ltb _ _); [discriminate|]. injection X as <- _ _.
@@ -82,6 +93,36 @@ Qed.
 (** A step names one reason, and none if the audit takes what came. *)
 Theorem one_ground who k r r' : hear who (judge who) k = Stop r -> hear who (judge who) k = Stop r' -> r = r'.
 Proof. congruence. Qed.
+
+(** A fault of the peer that HF shows without the audit of [RefH2Watch]:
+    octets that begin no HTTP/2 connection, a frame that HF's envelope
+    does not admit, or one of the rules in [breach]. *)
+Definition broken who k : Prop :=
+  k_magic k = true /\ (forall z, k_rest k <> magic ++ z) /\ (forall z, k_rest k ++ z <> magic) \/
+  (exists f, HFH2Envelope.extract 16384 (k_rest k) = HFH2Envelope.Error f) \/
+  exists h pl rest, HFH2Envelope.extract 16384 (k_rest k) = HFH2Envelope.Packet h pl rest /\ breach who h pl (k_watch k).
+Theorem blame_shown who k r : ground who k r -> blame r = Violation -> broken who k.
+Proof.
+  destruct r as [|f|c e v|]; cbn [ground blame]; intros G B; [left; exact G|right; left; eauto| |discriminate].
+  destruct G as (h & pl & rest & X & _ & _ & G). rewrite B in G. right. right. eauto.
+Qed.
+(** Without such a fault the GOAWAY says INTERNAL_ERROR. *)
+Theorem no_false_blame who k r : ground who k r -> blame r <> Violation -> reason_number r = 2%Z.
+Proof.
+  destruct r as [|f|c e v|]; cbn [ground blame]; intros G B; try now destruct B.
+  destruct G as (h & pl & rest & _ & _ & _ & G). destruct v; [now destruct B|destruct G as [_ ->]|subst e]; reflexivity.
+Qed.
+
+(** The three classes together. *)
+Definition classed who k r := match blame r with
+  | Violation => broken who k
+  | LocalLimit => (exists h pl, limited who h pl (k_watch k)) /\ reason_number r = 2%Z
+  | AuditOnly => reason_number r = 2%Z end.
+Theorem ground_classed who k r : ground who k r -> classed who k r.
+Proof.
+  intros G. unfold classed. destruct (blame r) eqn:B; [exact (blame_shown _ _ _ G B)| |apply (no_false_blame _ _ _ G); congruence].
+  split; [|apply (no_false_blame _ _ _ G); congruence]. destruct r as [|f|c e v|]; try discriminate B. cbn [blame] in B. subst v. destruct G as (h & pl & rest & _ & _ & _ & L & _). eauto.
+Qed.
 
 (** ** The end of a run *)
 (** The last word, and that it changes nothing in what was exchanged. *)
@@ -115,7 +156,7 @@ Proof.
     + destruct (hear _ _ _) as [|r|k2] eqn:H.
       * injection P as _ <-. now destruct L.
       * injection P as <- <-. exists k. constructor; auto. split; [exact Th|]. split; [exact H|]. pose proof (stops_grounded _ _ _ H) as G. split; [exact G|].
-        destruct r as [|f|c e|]; cbn [give_up]; [left; auto|right..]; (split; [discriminate|]); apply (leave_parts _ jobs); try exact W; try apply code_range. cbn. lia.
+        destruct r as [|f|c e v|]; cbn [give_up]; [left; auto|right..]; (split; [discriminate|]); apply (leave_parts _ jobs); try exact W; try apply code_range. cbn. lia.
       * destruct (hear_well _ _ _ _ W N H) as [W2 L2]. apply (IH k2 k' ph W2); [lia|exact P|exact L].
 Qed.
 (** The ways to leave [Live]. *)
@@ -150,7 +191,7 @@ Qed.
 Theorem ended_stays m o : m_phase m <> Live -> mux_next m <> H2Read /\ m_phase (mux_did m o) = m_phase m /\ k_said (m_link (mux_did m o)) = k_said (m_link m) /\ k_heard (m_link (mux_did m o)) = k_heard (m_link m).
 Proof.
   intros L. split.
-  - unfold mux_next. destruct (k_left _); [|discriminate]. destruct (m_phase m); [now destruct L|destruct (m_show m); discriminate|discriminate].
+  - unfold mux_next. destruct (k_left _); [|discriminate]. destruct (m_phase m); [now destruct L|destruct (m_show m); discriminate..].
   - unfold mux_did. destruct o; destruct (m_phase m) eqn:Ph; try (now destruct L); auto; rewrite ?Ph; auto.
 Qed.
 
@@ -175,13 +216,13 @@ Qed.
 (** ** The code *)
 (** What a stream does not allow is answered with the error that HF
     prescribes for it, unless the stream was closed already. *)
-Theorem state_code who h pl w e i ev op : refusal who h pl w = Refused State e ->
+Theorem state_code who h pl w e i ev op : stopped who h pl w = (State,e) ->
   (exists f ctx part, HFH2Envelope.to_block true h pl = inr f /\ HFH2Frames.step (HFHpack.decode lim) true (w_in w) (w_part_in w) f = HFH2Frames.Advanced ctx part (Some (i,ev))) ->
   message_op ev = Some op -> i = Z.to_nat (HFH2Envelope.sid h) ->
   view (streams_of w) i <> Closed -> advance who (view (streams_of w) i) Remote op = None ->
   exists s, HFH2StateErrors.unexpected who defaults (streams_of w) i op (s,e).
 Proof.
-  intros R (f & ctx & part & B & S) M -> V A. unfold refusal in R. rewrite B, S in R.
+  intros R (f & ctx & part & B & S) M -> V A. unfold stopped in R. rewrite B, S in R.
   destruct (settle _ _ _ _ _ _ _ _); [|discriminate]. destruct (seen_as _ _ _ _ _ _); [|discriminate]. destruct (HFH2DebtHistory.run _ _); try discriminate.
   destruct (keeps _ _ _ _); [|discriminate]. destruct (goes _ _ _); [discriminate|]. injection R as <-.
   exists (fst (HFH2StateErrors.disallowed (view (streams_of w) (Z.to_nat (HFH2Envelope.sid h))))).

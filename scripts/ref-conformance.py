@@ -24,17 +24,17 @@ VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
 STATEMENT = """From FvHttp Require RefHFConforms.
 Check (@RefHFConforms.ref_conforms :
-  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o e,
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
-    RefHFConforms.EnvOK W ch o e -> RefHFConforms.ProvedConformance W ch o e).
+    RefHFConforms.EnvOK W ch o h2c e -> RefHFConforms.ProvedConformance W ch o h2c e).
 Check (RefHFConforms.ref_aborts :
   forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e ->
     RefHFConforms.PermittedAbort e).
 Check (@RefHFConforms.http2_conforms :
-  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o m0 t m,
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c m0 t m,
     let e := RefHFConforms.Mux2 m0 t m in
-    RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o e ->
-    RefHFConforms.ProvedConformance W ch o e /\\
+    RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o h2c e ->
+    RefHFConforms.ProvedConformance W ch o h2c e /\\
     (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)).
 Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
   proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""

@@ -7,7 +7,7 @@
     them whatever the peer does. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
-From FvHttp Require Import Bytes Spec Response Origin HFUri HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Control HFH2ControlSettings
+From FvHttp Require Import Bytes Grammar Spec Response Origin HFUri HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Control HFH2ControlSettings
   HFHpackWire HFHpackTable HFHpack HFHpackLimits HFH2State HFH2EnvelopeSignals HFH2AuditSession RefH2Message.
 From FvHttp Require HFH2Envelope HFH2ControlSync HFH2Compression HFH2DebtHistory HFHpackAudit HFH2Audit.
 Import ListNotations String.StringSyntax.
@@ -175,19 +175,29 @@ Fixpoint skim (es : list HFH2Frames.event) :=
 Definition answer_of who i os := skim (reply_of who i os).
 Definition replied m es :=
   match only (field_values (HFUri.B ":status") (head_fields es)) with Some c => responded m (decimal_value c) es | None => false end.
+(** What the endpoint takes for the request: a whole message, or a CONNECT
+    that the server turns down. *)
+Definition taken who m es := requested m es || match who with Server => declined m es | Client => false end.
+Definition asked_for who m fs es := HFH2Message.request base m fs es \/ who = Server /\ turned_down m fs es.
+Lemma taken_ok who m es : taken who m es = true -> exists fs, asked_for who m fs es /\ exists fin l, es = Head fin fs :: l.
+Proof.
+  unfold taken. intros H. apply orb_true_iff in H as [H|H].
+  - apply requested_ok in H as (fs & H & E). exists fs. split; [now left|exact E].
+  - destruct who; [discriminate|]. apply declined_ok in H as (fs & H). exists fs. split; [right; auto|]. destruct H as (_ & fin & l & E & _). eauto.
+Qed.
 (** [app]: the answer to this request is this one, as field sections and
     contents. *)
 Definition service := list field -> bytes -> list field -> bytes -> bool.
 Definition judged who (app : service) i os :=
   let rq := request_of who i os in let rp := answer_of who i os in
   match only (field_values (HFUri.B ":method") (head_fields rq)) with
-  | Some m => requested m rq && replied m rp && app (head_fields rq) (body rq) (head_fields rp) (body rp)
+  | Some m => taken who m rq && replied m rp && app (head_fields rq) (body rq) (head_fields rp) (body rp)
   | _ => false end.
 (** What the peer has said on a stream is a whole message, once it says
     that it is the end. *)
 Definition sound who i os :=
   match only (field_values (HFUri.B ":method") (head_fields (request_of who i os))) with
-  | Some m => match who with Client => replied m (answer_of who i os) | Server => requested m (request_of who i os) end
+  | Some m => match who with Client => replied m (answer_of who i os) | Server => taken Server m (request_of who i os) end
   | None => false end.
 (** A GOAWAY that disowns the stream excludes an answer on it. *)
 Definition owned who s i := match who with Client => (Z.of_nat i <=? limit_of (received s))%Z | Server => true end.
@@ -197,14 +207,21 @@ Definition judges who app s os (new : list observation) :=
                      (negb (shut (streams s) i) || judged who app i os)
     | _ => true end) new.
 
-(** This endpoint sends one field section on a stream, never a trailer. *)
+(** This endpoint sends one field section on a stream, never a trailer.
+    A CONNECT is judged on its head, which the server answers at once: with
+    :scheme, :path or :protocol, or without a port, it is malformed. *)
 Definition sent_section who (fs : list field) :=
   match who with
   | Client => match only (field_values (HFUri.B ":method") fs) with Some m => section_ok (Request m) fs | None => false end
   | Server => match only (field_values (HFUri.B ":status") fs) with Some c => section_ok (Response (decimal_value c)) fs | None => false end
   end.
 Definition speaks who (o : observation) :=
-  match o with Frame Local _ (Fields _ fs) => sent_section who fs | _ => true end.
+  match o with
+  | Frame Local _ (Fields _ fs) => sent_section who fs
+  | Frame Remote _ (Fields _ fs) =>
+      match who, only (field_values (HFUri.B ":method") fs) with
+      | Server, Some m => negb (bytes_eqb m s_CONNECT) || section_ok (Request m) fs | _,_ => true end
+  | _ => true end.
 
 (** ** One frame *)
 Definition opens (h : HFH2Envelope.header) b :=
@@ -510,12 +527,12 @@ Proof.
   split; [apply Forall_app; auto|exact K].
 Qed.
 Lemma judged_split who app i os : judged who app i os = true -> exists m st rq rp,
-  HFH2Message.request base m rq (request_of who i os) /\ HFH2Message.response base m st rp (reply_of who i os) /\
+  asked_for who m rq (request_of who i os) /\ HFH2Message.response base m st rp (reply_of who i os) /\
   app rq (body (request_of who i os)) rp (body (reply_of who i os)) = true /\
   (exists fin l, request_of who i os = Head fin rq :: l) /\ labelled who i os m st.
 Proof.
   unfold judged, labelled. destruct (only _) as [m|]; [|discriminate].
-  rewrite !andb_true_iff. intros [[Q R] A]. apply requested_ok in Q as (rq & Q & X). apply replied_ok in R as (c & rp & C & R & f2 & l2 & Y).
+  rewrite !andb_true_iff. intros [[Q R] A]. apply taken_ok in Q as (rq & Q & X). apply replied_ok in R as (c & rp & C & R & f2 & l2 & Y).
   exists m, (decimal_value c), rq, rp. unfold answer_of in *. rewrite C, Y in *. rewrite <- Y, skim_body, Y in A. destruct X as (f1 & l1 & X). rewrite X in *. cbn [head_fields] in A.
   split; [exact Q|]. split; [exact R|]. split; [exact A|]. split; [eauto|]. split; [reflexivity|eauto].
 Qed.
@@ -535,8 +552,12 @@ Proof.
   unfold half. intros I. apply in_flat_map in I as (o & I & J). destruct d, o as [[] j e| | |]; try destruct J as [J|[]]; try contradiction;
     injection J as -> ->; exact I.
 Qed.
+(** HF's exchange, or a CONNECT turned down: an answer without a tunnel. *)
+Definition dealt who i m st rq rp os := fresh [] i /\ asked_for who m rq (project i (half (asking who) os)) /\ HFH2Message.response base m st rp (project i (half (replying who) os)).
+Lemma dealt_exchange who i m st rq rp os : dealt who i m st rq rp os -> m <> s_CONNECT \/ who = Client -> HFH2Message.exchange base [] i m st rq rp (half (asking who) os) (half (replying who) os).
+Proof. intros (F & [Q|[W [M _]]] & R) N; [exact (conj F (conj Q R))|]. destruct N as [N|N]; [contradiction|congruence]. Qed.
 Theorem over_exchange who app i os a s : over who app i os a s -> exists m st rq rp,
-  HFH2Message.exchange base [] i m st rq rp (half (asking who) a) (half (replying who) a) /\
+  dealt who i m st rq rp a /\
   app rq (body (project i (half (asking who) a))) rp (body (project i (half (replying who) a))) = true /\
   request_of who i os = request_of who i a /\ reply_of who i os = reply_of who i a /\ labelled who i a m st.
 Proof.
@@ -602,7 +623,7 @@ Proof. intros G. apply (goes_run s os [] s t (HFH2AuditSession.Done _ _) G). Qed
 Theorem over_session app i os a s : over Client app i os a s -> exists prefix b m st rq rp,
   a = prefix ++ b /\ HFH2AuditSession.session_exchange open_limits base prefix i m st rq rp b s /\ labelled Client i a m st.
 Proof.
-  intros [_ G C J O]. destruct (judged_split _ _ _ _ J) as (m & st & rq & rp & Q & R & A & (fin & l & X) & Y0).
+  intros [_ G C J O]. destruct (judged_split _ _ _ _ J) as (m & st & rq & rp & Q & R & A & (fin & l & X) & Y0). destruct Q as [Q|[Q _]]; [|discriminate Q].
   pose proof X as Y. apply project_in in Y as (u & I). apply half_in in I. apply first_mine in I as (pre & v & tail & E & N).
   subst a. pose proof G as G0. rewrite goes_app in G. destruct (goes _ _ pre) as [t|] eqn:P; [|discriminate].
   pose proof G as G'. cbn [goes] in G'. destruct (go Client t _) as [z|] eqn:G1; [|discriminate].

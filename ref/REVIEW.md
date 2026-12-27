@@ -133,3 +133,17 @@ HF 的定义和程序行为都没有为这四项改动。
 程序行为的变化：发送 GOAWAY，回 100，接受中间响应、流复位和任意合法的 SETTINGS，补充窗口，正文总量和流数不再限于 65535 字节和 32 条，不可服务的请求得到与 HTTP/1.1 相同的状态码而不是断开连接。`test_mux.py` 检查这些行为，以及与 Node.js 的双向互操作，包括小窗口、并发上限、103、尾部、100 和客户端取消。
 
 测试中发现并改正一处：客户端原先在收到 SETTINGS 之前就开启全部的流，对端并发上限较低时，超出的流被复位。现在等待对端的 SETTINGS。
+
+### 交叉评审整改
+
+合入之前的评审认可控制器重写和内部失败不可达的证明，提出五项。前四项已改，第五项登记为下一阶段的正式验收义务。
+
+| 项 | 问题 | 整改与证据 |
+| --- | --- | --- |
+| REF-F18 | 合法的普通 CONNECT 被当成协议错误，结束整条连接，请求不结束时也不回答 | 读完头部即在该流上回 4xx，连接继续。合法、格式错误和扩展 CONNECT 三种情形分开处理：`RefH2Message.declined_ok`、`RefH2App.connect_refused`、`RefH2Conform.server_prompt`、`RefH2Conform.server_answers`。共存的见证为 `RefH2Ex.connect_beside_get`，回环测试包括手写的帧和 Node.js 客户端 |
+| REF-F19 | 总定理把先验知识直接写成 `True`，并把抽象的空 SETTINGS 开始当成实际的前言 | 先验知识成为 `EnvOK` 中关于目标源站的条件 `h2c o`。实际前言按写出的字节证明：`RefH2Conform.client_preface`、`RefH2Conform.server_preface`、`RefH2Conform.prefaces_differ` |
+| REF-F20 | 只证明了审计拒绝，却说成对端违规 | 分为已证协议错误、本地限制或不支持、审计拒绝三类：`RefH2Fault.verdict_breach`、`RefH2Fault.verdict_limited`、`RefH2Abort.ground_classed`。后两类的 GOAWAY 报 INTERNAL_ERROR，程序文本随之改正 |
+| REF-F21 | HTTP/2 没有支持输入族，也没有进展结论 | 登记为 REF-H2-3，命题为 `RefH2Ex.support_duty`，在 X36 至 X45 证明 |
+| REF-F22 | 失败时不给出逐条结果，连接管理建议把失败当作保持 | 失败时同样报告每条请求的结果：`RefH2Conform.shown_once`、`RefH2Conform.mux_closes`、`RefH2Ex.failure_keeps_results`。建议只约束没有失败的连接：`RefH2Conform.persistence` |
+
+评审还指出，逐条覆盖入口不足以排除程序偏差。以后的阶段同时核对入口覆盖、定理强度和实际协议行为。

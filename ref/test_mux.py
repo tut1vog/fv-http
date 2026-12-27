@@ -126,6 +126,14 @@ def frames(x):
     return out
 
 
+def frames_so_far(x):
+    """The whole frames, while the last one may still be on its way."""
+    n = 0
+    while len(x) >= n + 9 and len(x) >= n + 9 + int.from_bytes(x[n:n+3], "big"):
+        n += 9 + int.from_bytes(x[n:n+3], "big")
+    return frames(x[:n])
+
+
 def fields(*pairs):
     """Literal field lines, not indexed and not compressed."""
     return b"".join(b"\0" + bytes([len(n)]) + n + bytes([len(v)]) + v for n, v in pairs)
@@ -174,6 +182,36 @@ def h2_server(p):
     assert [f for f in answers((1, 5, 1, ask()), (8, 0, 1, b"\0\0\0\1"), settings=small) if f[0] == 0] == [(0, 0, 1, b"RE"), (0, 1, 1, b"F")]
     got = answers((1, 5, 1, ask()), (3, 0, 1, b"\0\0\0\x08"), (1, 5, 3, ask()), (8, 0, 3, b"\0\0\0\1"), settings=small)
     assert got[-1] == (0, 1, 3, b"F") and GOAWAY not in [f[0] for f in got], got
+    # A lawful CONNECT is turned down on its head, while its stream is open
+    # and before, between or after other requests. What follows on the
+    # stream is read, the window given back, and the connection goes on.
+    tunnel = fields((b":method", b"CONNECT"), (b":authority", b"a:443"))
+    with socket.create_connection((HOST, p), timeout=8) as s:
+        def hear(until):
+            got = b""
+            while not until(frames_so_far(got)):
+                piece = s.recv(65536)
+                assert piece, got
+                got += piece
+            return frames(got)
+        s.sendall(MAGIC + b"".join(frame(*f) for f in (SETTINGS, ACK, (1, 4, 1, tunnel))))
+        got = hear(lambda fs: (0, 1, 1, b"403") in fs)
+        assert [f for f in got if f[2] == 1][0][3].startswith(status(b"403")), got
+        s.sendall(frame(1, 5, 3, ask()) + frame(0, 0, 1, b"tunnel"))
+        got = hear(lambda fs: (0, 1, 3, b"REF") in fs and (8, 0, 1, b"\0\0\0\6") in fs)
+        s.sendall(frame(0, 1, 1, b"more") + frame(1, 5, 5, ask()))
+        got = hear(lambda fs: (0, 1, 5, b"REF") in fs)
+        assert GOAWAY not in [f[0] for f in got], got
+    # Ended with its head, and reset by the client.
+    got = answers((1, 5, 1, tunnel), (1, 4, 3, tunnel), (3, 0, 3, b"\0\0\0\x08"), (1, 5, 5, ask()))
+    assert (0, 1, 1, b"403") in got and (0, 1, 3, b"403") in got and got[-1] == (0, 1, 5, b"REF"), got
+    # Two that are not lawful, and the extended one that was not offered.
+    for more in ((b":path", b"/"), (b":scheme", b"http"), (b":protocol", b"websocket")):
+        bad = fields((b":method", b"CONNECT"), (b":authority", b"a:443"), more)
+        assert answers((1, 4, 1, bad))[-1] == (GOAWAY, 0, 0, bytes(7) + b"\1"), more
+    # A limit of the program, and a refusal that shows no fault: INTERNAL_ERROR.
+    for odd in ((1, 5, 1, ask(scheme=b"ftp")), (4, 1, 0, b"")):
+        assert answers(ACK, odd)[-1] == (GOAWAY, 0, 0, bytes(7) + b"\2"), odd
     # What ends the connection, with its error and the last stream.
     for bad, last, code in (([(0, 0, 1)], 0, 1), ([(1, 5, 2, ask())], 0, 1), ([(1, 5, 1, ask()), (1, 5, 1, ask())], 1, 5),
                             ([(1, 5, 1, b"\x80")], 0, 9), ([(8, 0, 0, b"\0\0\0\0")], 0, 1), ([(8, 0, 0, b"\x7f\xff\xff\xff")], 0, 3),
@@ -214,7 +252,7 @@ def h2():
         node = """
 const c = require('node:http2').connect('http://127.0.0.1:' + process.argv[1], {settings: {initialWindowSize: 1000}});
 const big = Buffer.alloc(70000, 'node');
-let pending = 5;
+let pending = 6;
 const done = () => { if (!--pending) c.close(); };
 c.on('goaway', () => process.exit(3));
 for (const x of [Buffer.from('one'), Buffer.from('two'), big]) {
@@ -227,6 +265,8 @@ const e = c.request({ ':method': 'POST', ':path': '/', expect: '100-continue' })
 let went = false, b = '';
 e.on('continue', () => { went = true; e.end('later'); });
 e.on('data', y => b += y).on('end', () => { if (!went || b !== 'later') process.exit(2); done(); });
+const t = c.request({ ':method': 'CONNECT', ':authority': 'a:443' });
+t.on('response', h => { if (h[':status'] !== 403) process.exit(4); t.end('late'); }).on('error', () => process.exit(5)).on('close', done).resume();
 const r = c.request({ ':method': 'POST', ':path': '/' });
 r.on('error', () => {}).on('close', done);
 r.write('part', () => r.close(8));
@@ -260,6 +300,11 @@ s.listen(0,'127.0.0.1',()=>console.log('READY',s.address().port))
         got, out, err, code = h2_peer([SETTINGS, ACK, bad])
         assert code != 0 and got[1:2] != [] and got[-1] == (GOAWAY, 0, 0, bytes(7) + b"\1"), (got, err)
         assert got[0] == (4, 0, 0, b"\0\2\0\0\0\0")
+    # What was answered before the connection failed is still reported.
+    for bad, last in (((0, 0, 0), b"\1"), ((4, 1, 0, b""), b"\2")):
+        got, out, err, code = h2_peer([SETTINGS, ACK, (1, 4, 1, ok), (0, 1, 1, b"done"), bad])
+        assert code != 0 and out == b"done" and b"stream=1 status=200" in err and b"stream=3 lost" in err, (out, err)
+        assert got[-1] == (GOAWAY, 0, 0, bytes(7) + last) and (b"the peer broke the protocol" in err) == (last == b"\1"), (got, err)
     print("PASS HTTP/2 client, interim responses, limits, resets and GOAWAY", flush=True)
 
 

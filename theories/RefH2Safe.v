@@ -158,10 +158,12 @@ Definition begun (head : list field) (all : bytes) (es : list HFH2Frames.event) 
 Definition whole (head : list field) (all : bytes) (es : list HFH2Frames.event) :=
   all = [] /\ es = [Head true head] \/ exists cs d, es = Head false head :: map (Chunk false) cs ++ [Chunk true d] /\ all = List.concat cs ++ d.
 Definition answer_at w i := decide (head_fields (request_of Server i (w_seen w))) (body (request_of Server i (w_seen w))).
-Definition server_shape w := forall i,
-  (view (streams_of w) i = Open -> interim_only (reply_of Server i (w_seen w))) /\
-  (view (streams_of w) i = HalfRemote -> RefH2Watch.sound Server i (w_seen w) = true /\ exists infos tail, reply_of Server i (w_seen w) = infos ++ tail /\ interim_only infos /\
-     (tail = [] \/ begun (section_of (answer_at w i)) (rsp_body (answer_at w i)) tail)).
+(** The answer may have begun: the request is whole, or a CONNECT. *)
+Definition ripe w i := view (streams_of w) i = HalfRemote \/ is_connect (head_fields (request_of Server i (w_seen w))) = true.
+Definition server_shape w := forall i, live_out (view (streams_of w) i) ->
+  (view (streams_of w) i = HalfRemote -> RefH2Watch.sound Server i (w_seen w) = true) /\
+  exists infos tail, reply_of Server i (w_seen w) = infos ++ tail /\ interim_only infos /\
+     (tail = [] \/ ripe w i /\ begun (section_of (answer_at w i)) (rsp_body (answer_at w i)) tail).
 Definition content_of (j : job) : bytes := snd j.
 Record client_shape (jobs : list job) w : Prop := {
   cs_part : forall i j, In (i,j) (RefH2.numbered 1 jobs) -> live_out (view (streams_of w) i) -> begun (ask_fields j) (content_of j) (request_of Client i (w_seen w));
@@ -226,7 +228,7 @@ Proof.
       * intros i X. rewrite V. destruct (U _ X) as [Y|Y]; [auto|discriminate].
       * intros i j. rewrite V, (alike_request _ _ _ L). exact (K8 i j).
       * intros i j. rewrite (alike_request _ _ _ L). exact (K9 i j).
-    + intros i. unfold answer_at. rewrite V, (alike_sound _ _ _ L), (alike_request _ _ _ L). unfold reply_of. rewrite L. exact (K i).
+    + intros i. unfold ripe, answer_at. rewrite V, (alike_sound _ _ _ L), (alike_request _ _ _ L). unfold reply_of. rewrite L. exact (K i).
 Qed.
 
 (** ** The answers that are due *)
@@ -431,16 +433,15 @@ Proof.
   intros V C. cbn [skim]. destruct fin; [reflexivity|]. rewrite V. cbn [only]. rewrite (proj2 (Nat.ltb_ge _ _)) by exact C. rewrite andb_false_r. cbn [andb]. reflexivity.
 Qed.
 (** The whole answer. *)
-Lemma answered m r (cs : list bytes) d : fitting m r -> bytes_eqb m s_CONNECT = false -> rsp_body r = List.concat cs ++ d ->
+Lemma answered m r (cs : list bytes) d : fitting m r -> tunnel m (rsp_status r) = false -> rsp_body r = List.concat cs ++ d ->
   forall es, (es = Head false (section_of r) :: map (Chunk false) cs ++ [Chunk true d] \/ rsp_body r = [] /\ es = [Head true (section_of r)]) ->
   no_body m (rsp_status r) = false \/ rsp_body r = [] -> replied m es = true /\ body es = rsp_body r /\ head_fields es = section_of r.
 Proof.
-  intros [S [V1 V2] _ [C1 C2] N F] M B es Es K.
+  intros [S [V1 V2] _ [C1 C2] N F] T B es Es K.
   assert (Bd : body es = rsp_body r).
   { destruct Es as [->|[E ->]]; [|now rewrite E]. change (body (map (Chunk false) cs ++ [Chunk true d]) = rsp_body r). rewrite body_app, body_chunks, B. cbn. now rewrite app_nil_r. }
   assert (Hd : head_fields es = section_of r) by (destruct Es as [->|[_ ->]]; reflexivity). split; [|auto].
   unfold replied. rewrite Hd, V1. cbn [only]. rewrite V2.
-  assert (T : tunnel m (rsp_status r) = false) by (unfold tunnel; rewrite M; cbn [andb orb]; apply Nat.eqb_neq; lia).
   assert (Q : forall l, (l = map (Chunk false) cs ++ [Chunk true d] \/ rsp_body r = [] /\ l = []) -> headless l = true).
   { intros l [->|[_ ->]]; [|reflexivity]. unfold headless. rewrite forallb_app. apply andb_true_iff. split; [apply forallb_forall; intros x X; apply in_map_iff in X as (? & <- & _); reflexivity|reflexivity]. }
   assert (G : exists fin l, es = Head fin (section_of r) :: l /\ closes ResponseTrailer fin l = true /\ headless l = true /\ body l = rsp_body r).
@@ -460,29 +461,93 @@ Proof.
   - destruct (shut _ _) eqn:Q; [|reflexivity]. now rewrite B.
 Qed.
 Lemma server_posted w i e t u ctx : server_shape w -> view (streams_of w) i <> Idle ->
-  (t = Open -> interim_only (reply_of Server i (w_seen w) ++ event_of e)) ->
-  (t = HalfRemote -> RefH2Watch.sound Server i (w_seen w) = true /\ exists infos tail, reply_of Server i (w_seen w) ++ event_of e = infos ++ tail /\ interim_only infos /\
-     (tail = [] \/ begun (section_of (answer_at w i)) (rsp_body (answer_at w i)) tail)) -> server_shape (posted w i e t u ctx).
+  (live_out t -> (t = HalfRemote -> RefH2Watch.sound Server i (w_seen w) = true) /\ exists infos tail, reply_of Server i (w_seen w) ++ event_of e = infos ++ tail /\ interim_only infos /\
+     (tail = [] \/ (t = HalfRemote \/ is_connect (head_fields (request_of Server i (w_seen w))) = true) /\ begun (section_of (answer_at w i)) (rsp_body (answer_at w i)) tail)) -> server_shape (posted w i e t u ctx).
 Proof.
-  intros S V A B j. destruct (Nat.eq_dec j i) as [->|N].
-  - rewrite posted_here. unfold RefH2Watch.sound, answer_at, request_of, reply_of. cbn [asking replying]. rewrite !posted_remote, !posted_local. auto.
+  intros S V A j. unfold ripe. destruct (Nat.eq_dec j i) as [->|N].
+  - rewrite posted_here. unfold RefH2Watch.sound, answer_at, request_of, reply_of. cbn [asking replying]. rewrite !posted_remote, !posted_local. exact A.
   - destruct (posted_view w i e t u ctx j N) as [E|(_ & _ & E & _)]; [|contradiction]. rewrite E.
     unfold RefH2Watch.sound, answer_at, request_of, reply_of. cbn [asking replying]. rewrite !posted_remote, !posted_other by exact N. exact (S j).
 Qed.
 Lemma sound_method w i : RefH2Watch.sound Server i (w_seen w) = true -> exists m, field_values (HFUri.B ":method") (head_fields (request_of Server i (w_seen w))) = [m] /\
-  requested m (request_of Server i (w_seen w)) = true /\ bytes_eqb m s_CONNECT = false.
+  taken Server m (request_of Server i (w_seen w)) = true.
 Proof.
-  unfold RefH2Watch.sound. destruct (field_values _ _) as [|m [|]]; cbn [only]; try discriminate. intros R. exists m. split; [reflexivity|]. split; [exact R|].
-  destruct (request_of _ _ _) as [|[fin fs|] l]; try discriminate. cbn [requested] in R. rewrite !andb_true_iff in R. destruct R as [[[_ R] _] _]. now apply negb_true_iff in R.
+  unfold RefH2Watch.sound. destruct (field_values _ _) as [|m [|]]; cbn [only]; try discriminate. intros R. exists m. auto.
 Qed.
+Lemma connect_method fs : is_connect fs = true -> field_values (HFUri.B ":method") fs = [s_CONNECT].
+Proof. unfold is_connect, the. destruct (field_values _ _) as [|m [|]]; intros H; try discriminate H. apply bytes_eqb_eq in H. now subst. Qed.
 Lemma origin_fits fs b es : body es = rsp_body (decide fs b) -> head_fields es = section_of (decide fs b) -> origin fs b (head_fields es) (body es) = true.
 Proof. intros -> ->. unfold origin. cbv zeta. now rewrite (proj2 (fields_eqb_eq _ _) eq_refl), (proj2 (bytes_eqb_eq _ _) eq_refl). Qed.
+(** Where the server's side of the stream goes with a frame. *)
+Definition onward s (fin : bool) := match s with Open => if fin then HalfLocal else Open | _ => if fin then HFH2Push.Closed else HalfRemote end.
+Lemma answer_said jobs w i f : well Server jobs w -> w_due w = [] -> live_out (view (streams_of w) i) -> ripe w i -> answer_piece w i = Some f ->
+  exists w', say_frames (length (octets_of f)) Server origin (octets_of f) w = Some w' /\ well Server jobs w'.
+Proof.
+  intros W Du Lo Rd E. unfold answer_piece in E. destruct (we_shape _ _ _ W i Lo) as (Sd & infos & tail & Rp & In & Tl).
+  assert (M : exists m, field_values (HFUri.B ":method") (head_fields (request_of Server i (w_seen w))) = [m]).
+  { destruct Rd as [X|X]; [destruct (sound_method _ _ (Sd X)) as (m & M & _); eauto|eexists; exact (connect_method _ X)]. }
+  destruct M as (m & M1).
+  set (r := answer_at w i) in *. destruct (decided _ (body (request_of Server i (w_seen w))) _ M1) as (Ft & Tn & _). change (decide _ _) with r in Ft, Tn.
+  assert (Ni : view (streams_of w) i <> Idle) by (destruct Lo as [-> | ->]; discriminate).
+  assert (R : 0 < i /\ (Z.of_nat i < 2147483648)%Z) by (apply (we_range _ _ _ W); destruct Lo as [-> | ->]; discriminate).
+  assert (Sn : List.In i (D.sending (w_flow w))) by (apply (we_sends _ _ _ W); exact Lo).
+  rewrite Rp, (skim_interim _ _ In) in E. change (decide (head_fields (request_of Server i (w_seen w))) (body (request_of Server i (w_seen w)))) with r in E.
+  destruct (ft_status _ _ Ft) as [V1 V2]. destruct (ft_code _ _ Ft) as [V3 V4].
+  assert (Adv : forall fin op, op = Headers fin \/ op = Data fin -> advance Server (view (streams_of w) i) Local op = Some (onward (view (streams_of w) i) fin)).
+  { intros fin op X. destruct Lo as [-> | ->], X as [-> | ->], fin; reflexivity. }
+  assert (On : forall fin, onward (view (streams_of w) i) fin = HalfRemote \/ onward (view (streams_of w) i) fin = HFH2Push.Closed -> view (streams_of w) i = HalfRemote).
+  { intros fin X. destruct Lo as [V|V]; rewrite V in *; [|reflexivity]. destruct fin, X; discriminate. }
+  assert (Lv : forall fin, live_out (onward (view (streams_of w) i) fin) -> fin = false) by (intros fin X; destruct Lo as [V|V]; rewrite V in X; destruct fin; [destruct X; discriminate|reflexivity|destruct X; discriminate|reflexivity]).
+  assert (Ok : forall e fin u ctx, (fin = true -> skim (tail ++ event_of e) = tail ++ event_of e /\ 
+      replied m (tail ++ event_of e) = true /\ body (tail ++ event_of e) = rsp_body r /\ head_fields (tail ++ event_of e) = section_of r) ->
+      let t := onward (view (streams_of w) i) fin in judges Server origin (w_snap (posted w i e t u ctx)) (w_seen (posted w i e t u ctx)) [Frame Local i e] = true).
+  { intros e fin u ctx K t. apply judged_frame; unfold half_heard, shut; fold (streams_of (posted w i e t u ctx)); rewrite posted_here.
+    - intros X. assert (V : view (streams_of w) i = HalfRemote) by (apply (On fin); fold t; destruct t, X; try discriminate; auto).
+      split; [|reflexivity]. unfold RefH2Watch.sound, request_of. cbn [asking]. rewrite posted_remote. exact (Sd V).
+    - intros X. assert (T : t = HFH2Push.Closed) by (now destruct t). pose proof (On fin (or_intror T)) as V. assert (fin = true) as -> by (unfold t in T; rewrite V in T; destruct fin; [reflexivity|discriminate]).
+      destruct (K eq_refl) as (K0 & K1 & K2 & K3). destruct (sound_method _ _ (Sd V)) as (m' & M' & M2). assert (m' = m) as -> by congruence.
+      unfold judged, answer_of, request_of, reply_of. cbn [asking replying]. rewrite posted_remote, posted_local.
+      change (project i (half Local (w_seen w))) with (reply_of Server i (w_seen w)). rewrite Rp, <- app_assoc, (skim_interim _ _ In), K0.
+      change (project i (half Remote (w_seen w))) with (request_of Server i (w_seen w)). rewrite M1. cbn [only]. rewrite M2, K1. cbn [andb]. now apply origin_fits. }
+  assert (Rd' : forall fin, live_out (onward (view (streams_of w) i) fin) -> onward (view (streams_of w) i) fin = HalfRemote \/ is_connect (head_fields (request_of Server i (w_seen w))) = true).
+  { intros fin X. rewrite (Lv _ X). destruct Rd as [Y|Y]; [left; now rewrite Y|now right]. }
+  destruct Tl as [->|(_ & cs & more & -> & Bd & Mo)].
+  - cbn [skim] in E. injection E as <-. set (fin := is_nil (rsp_body r)).
+    destruct (head_sent Server origin w i fin (section_of r) (Headers fin) (onward (view (streams_of w) i) fin)) as (u & ctx & A & B & C & _);
+      [exact (we_started _ _ _ W)|exact (we_free _ _ _ W)|exact R|split; [exact (proj1 (ft_brief _ _ Ft))|pose proof (proj2 (ft_brief _ _ Ft)); lia]|reflexivity|auto|contradiction|auto|exact Du| | |].
+    { unfold sent_section. rewrite V1. cbn [only]. rewrite V2. exact (ft_section _ _ Ft). }
+    { intros u ctx. apply Ok. intros Fn. assert (N : rsp_body r = []) by (unfold fin in Fn; now destruct (rsp_body r)). rewrite Fn.
+      split; [apply (skim_final _ _ _ _ V1); now rewrite V2|]. apply (answered m r [] []); auto. }
+    eexists. split; [exact A|]. eapply posted_well with (op := Headers fin); try eassumption; try reflexivity; auto.
+    apply server_posted; [exact (we_shape _ _ _ W)|exact Ni|]. intros L. split; [intros X; apply Sd, (On fin); auto|]. pose proof (Lv _ L) as Fn.
+    exists infos, [Head false (section_of r)]. rewrite Rp, app_nil_r. split; [now rewrite Fn|]. split; [exact In|]. right. split; [exact (Rd' _ L)|].
+    exists [], (rsp_body r). split; [reflexivity|]. split; [reflexivity|]. intros X. unfold fin in Fn. now rewrite X in Fn.
+  - rewrite (skim_final false _ _ _ V1) in E by now rewrite V2. unfold chunk in E. destruct (_ || _) eqn:Q; [discriminate|]. apply orb_false_iff in Q as [Mk Rm]. apply Nat.eqb_neq in Rm.
+    assert (Sk : skipn (length (body (infos ++ Head false (section_of r) :: map (Chunk false) cs))) (rsp_body r) = more).
+    { rewrite body_app, (body_interim _ In). change (body (Head false (section_of r) :: map (Chunk false) cs)) with (body (map (Chunk false) cs)). rewrite body_chunks, Bd. cbn [Datatypes.app].
+      rewrite skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+    rewrite Sk in E. set (d := firstn (room w i) more) in E. set (fin := length more <=? room w i) in E.
+    assert (Ld : length d <= room w i) by (unfold d; rewrite length_firstn; lia).
+    assert (Nd : d <> []) by (unfold d; destruct more; [now destruct Mo|]; destruct (room w i); [now destruct Rm|discriminate]).
+    injection E as <-.
+    destruct (data_sent Server origin w i fin d (onward (view (streams_of w) i) fin)) as (u & ctx & A & B & C & _);
+      [exact (we_started _ _ _ W)|exact (we_free _ _ _ W)|exact R|exact Nd|exact Ld|exact Mk|auto|exact Ni|exact Sn|exact Du| |].
+    { intros u ctx. apply Ok. intros Fn. rewrite Fn. assert (N : d = more) by (unfold d; apply firstn_all2; now apply Nat.leb_le).
+      split; [apply (skim_final _ _ _ _ V1); now rewrite V2|]. apply (answered m r cs d); auto; [now rewrite N|].
+      destruct (no_body m (rsp_status r)) eqn:NB; [|now left]. right. exact (ft_none _ _ Ft NB). }
+    eexists. split; [exact A|]. eapply posted_well with (op := Data fin); try eassumption; try reflexivity; auto.
+    apply server_posted; [exact (we_shape _ _ _ W)|exact Ni|]. intros L. split; [intros X; apply Sd, (On fin); auto|]. pose proof (Lv _ L) as Fn.
+    exists infos, (Head false (section_of r) :: map (Chunk false) (cs ++ [d])). rewrite Rp. split; [rewrite <- app_assoc, map_app, Fn; reflexivity|]. split; [exact In|]. right. split; [exact (Rd' _ L)|].
+    exists (cs ++ [d]), (skipn (room w i) more). split; [reflexivity|]. split; [rewrite concat_app; cbn [List.concat]; rewrite app_nil_r, <- app_assoc; unfold d; now rewrite firstn_skipn|].
+    intros X. apply (f_equal (@length _)) in X. rewrite length_skipn in X. apply Nat.leb_gt in Fn. cbn in X. lia.
+Qed.
 Theorem server_said jobs w i f : well Server jobs w -> w_due w = [] -> server_piece w i = Some f ->
   exists w', say_frames (length (octets_of f)) Server origin (octets_of f) w = Some w' /\ well Server jobs w'.
 Proof.
-  intros W Du E. unfold server_piece in E. pose proof (we_shape _ _ _ W i) as [S1 S2].
+  intros W Du E. unfold server_piece in E. pose proof (we_shape _ _ _ W i) as S1.
   destruct (view (streams_of w) i) eqn:V; try discriminate.
-  - destruct (awaits _ && is_nil_list _) eqn:Q; [|discriminate]. injection E as <-. apply andb_true_iff in Q as [_ Q].
+  - destruct (is_connect _) eqn:Cn; [apply (answer_said _ _ i f W Du); [left; exact V|right; exact Cn|exact E]|].
+    destruct (awaits _ && is_nil_list _) eqn:Q; [|discriminate]. injection E as <-. apply andb_true_iff in Q as [_ Q].
     destruct (reply_of Server i (w_seen w)) eqn:Rp; [|discriminate].
     assert (R : 0 < i /\ (Z.of_nat i < 2147483648)%Z) by (apply (we_range _ _ _ W); rewrite V; discriminate).
     assert (Sn : In i (D.sending (w_flow w))) by (apply (we_sends _ _ _ W); left; exact V).
@@ -491,58 +556,8 @@ Proof.
     { intros u ctx. apply judged_frame; unfold half_heard, shut; fold (streams_of (posted w i (Fields (HFH2Frames.Headers false) go_ahead) Open u ctx)); rewrite posted_here; [intros [X|X]; discriminate|discriminate]. }
     eexists. split; [exact A|]. eapply posted_well with (op := Headers false); try eassumption; try reflexivity; auto.
     + rewrite V. reflexivity.
-    + apply server_posted; [exact (we_shape _ _ _ W)|rewrite V; discriminate| |discriminate]. intros _. rewrite Rp. now right.
-  - destruct (S2 eq_refl) as (Sd & infos & tail & Rp & In & Tl). destruct (sound_method _ _ Sd) as (m & M1 & M2 & M3).
-    set (r := answer_at w i) in *. destruct (decided _ (body (request_of Server i (w_seen w))) _ M1 M3) as [Ft _]. change (decide _ _) with r in Ft.
-    assert (R : 0 < i /\ (Z.of_nat i < 2147483648)%Z) by (apply (we_range _ _ _ W); rewrite V; discriminate).
-    assert (Sn : List.In i (D.sending (w_flow w))) by (apply (we_sends _ _ _ W); right; exact V).
-    rewrite Rp, (skim_interim _ _ In) in E. change (decide (head_fields (request_of Server i (w_seen w))) (body (request_of Server i (w_seen w)))) with r in E.
-    destruct (ft_status _ _ Ft) as [V1 V2]. destruct (ft_code _ _ Ft) as [V3 V4].
-    assert (Fin : forall e u ctx, skim (tail ++ event_of e) = tail ++ event_of e ->
-      replied m (tail ++ event_of e) = true /\ body (tail ++ event_of e) = rsp_body r /\ head_fields (tail ++ event_of e) = section_of r ->
-      judges Server origin (w_snap (posted w i e HFH2Push.Closed u ctx)) (w_seen (posted w i e HFH2Push.Closed u ctx)) [Frame Local i e] = true).
-    { intros e u ctx K (K1 & K2 & K3). apply judged_frame.
-      - intros _. split; [|reflexivity]. unfold RefH2Watch.sound, request_of. cbn [asking]. rewrite posted_remote. exact Sd.
-      - intros _. unfold judged, answer_of, request_of, reply_of. cbn [asking replying]. rewrite posted_remote, posted_local.
-        change (project i (half Local (w_seen w))) with (reply_of Server i (w_seen w)). rewrite Rp, <- app_assoc, (skim_interim _ _ In), K.
-        change (project i (half Remote (w_seen w))) with (request_of Server i (w_seen w)). rewrite M1. cbn [only]. rewrite M2, K1. cbn [andb]. now apply origin_fits. }
-    assert (Go_on : forall e u ctx, judges Server origin (w_snap (posted w i e HalfRemote u ctx)) (w_seen (posted w i e HalfRemote u ctx)) [Frame Local i e] = true).
-    { intros e u ctx. apply judged_frame.
-      - intros _. split; [|reflexivity]. unfold RefH2Watch.sound, request_of. cbn [asking]. rewrite posted_remote. exact Sd.
-      - unfold shut. fold (streams_of (posted w i e HalfRemote u ctx)). rewrite posted_here. discriminate. }
-    destruct Tl as [->|(cs & more & -> & Bd & Mo)].
-    + cbn [skim] in E. injection E as <-. set (fin := is_nil (rsp_body r)).
-      destruct (head_sent Server origin w i fin (section_of r) (Headers fin) (if fin then HFH2Push.Closed else HalfRemote)) as (u & ctx & A & B & C & _);
-        [exact (we_started _ _ _ W)|exact (we_free _ _ _ W)|exact R|split; [exact (proj1 (ft_brief _ _ Ft))|pose proof (proj2 (ft_brief _ _ Ft)); lia]|reflexivity|rewrite V; destruct fin; reflexivity|rewrite V; discriminate|auto|exact Du| | |].
-      { unfold sent_section. rewrite V1. cbn [only]. rewrite V2. exact (ft_section _ _ Ft). }
-      { intros u ctx. destruct fin eqn:Fn; [|apply Go_on]. assert (N : rsp_body r = []) by (unfold fin in Fn; now destruct (rsp_body r)).
-        apply Fin; [apply (skim_final _ _ _ _ V1); now rewrite V2|]. apply (answered m r [] []); auto. }
-      eexists. split; [exact A|]. eapply posted_well with (op := Headers fin); try eassumption; try reflexivity; auto.
-      * rewrite V. destruct fin; reflexivity.
-      * intros L. apply B. destruct fin; [destruct L; discriminate|reflexivity].
-      * apply server_posted; [exact (we_shape _ _ _ W)|rewrite V; discriminate|destruct fin; discriminate|]. intros L. split; [exact Sd|].
-        destruct fin eqn:Fn; [discriminate|]. exists infos, [Head false (section_of r)]. rewrite Rp, app_nil_r. split; [reflexivity|]. split; [exact In|]. right.
-        exists [], (rsp_body r). split; [reflexivity|]. split; [reflexivity|]. intros X. unfold fin in Fn. now rewrite X in Fn.
-    + rewrite (skim_final false _ _ _ V1) in E by now rewrite V2. unfold chunk in E. destruct (_ || _) eqn:Q; [discriminate|]. apply orb_false_iff in Q as [Mk Rm]. apply Nat.eqb_neq in Rm.
-      assert (Sk : skipn (length (body (infos ++ Head false (section_of r) :: map (Chunk false) cs))) (rsp_body r) = more).
-      { rewrite body_app, (body_interim _ In). change (body (Head false (section_of r) :: map (Chunk false) cs)) with (body (map (Chunk false) cs)). rewrite body_chunks, Bd. cbn [Datatypes.app].
-        rewrite skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
-      rewrite Sk in E. set (d := firstn (room w i) more) in E. set (fin := length more <=? room w i) in E.
-      assert (Ld : length d <= room w i) by (unfold d; rewrite length_firstn; lia).
-      assert (Nd : d <> []) by (unfold d; destruct more; [now destruct Mo|]; destruct (room w i); [now destruct Rm|discriminate]).
-      injection E as <-.
-      destruct (data_sent Server origin w i fin d (if fin then HFH2Push.Closed else HalfRemote)) as (u & ctx & A & B & C & _);
-        [exact (we_started _ _ _ W)|exact (we_free _ _ _ W)|exact R|exact Nd|exact Ld|exact Mk|rewrite V; destruct fin; reflexivity|rewrite V; discriminate|exact Sn|exact Du| |].
-      { intros u ctx. destruct fin eqn:Fn; [|apply Go_on]. assert (N : d = more) by (unfold d; apply firstn_all2; now apply Nat.leb_le).
-        apply Fin; [apply (skim_final _ _ _ _ V1); now rewrite V2|]. apply (answered m r cs d); auto; [now rewrite N|].
-        destruct (no_body m (rsp_status r)) eqn:NB; [|now left]. right. exact (ft_none _ _ Ft NB). }
-      eexists. split; [exact A|]. eapply posted_well with (op := Data fin); try eassumption; try reflexivity; auto.
-      * rewrite V. destruct fin; reflexivity.
-      * intros L. apply B. destruct fin; [destruct L; discriminate|reflexivity].
-      * apply server_posted; [exact (we_shape _ _ _ W)|rewrite V; discriminate|destruct fin; discriminate|]. intros L. split; [exact Sd|].
-        destruct fin eqn:Fn; [discriminate|]. exists infos, (Head false (section_of r) :: map (Chunk false) (cs ++ [d])). rewrite Rp. split; [rewrite <- app_assoc, map_app; reflexivity|]. split; [exact In|]. right.
-        exists (cs ++ [d]), (skipn (room w i) more). split; [reflexivity|]. split; [rewrite concat_app; cbn [List.concat]; rewrite app_nil_r, <- app_assoc; unfold d; now rewrite firstn_skipn|].
-        intros X. apply (f_equal (@length _)) in X. rewrite length_skipn in X. apply Nat.leb_gt in Fn. cbn in X. lia.
+    + apply server_posted; [exact (we_shape _ _ _ W)|rewrite V; discriminate|]. intros _. split; [discriminate|]. exists [Head false go_ahead], []. rewrite Rp. split; [reflexivity|]. split; [now right|now left].
+  - apply (answer_said _ _ i f W Du); [right; exact V|left; exact V|exact E].
 Qed.
 
 (** ** The next piece of the client *)
@@ -644,7 +659,7 @@ Proof.
         assert (Rq' : forall t, request_of Client i (w_seen (posted w i e t u ctx)) = Head false fs :: (map (Chunk false) cs ++ [Chunk true d])).
         { intros t'. unfold request_of. cbn [asking]. rewrite posted_local. change (project i (half Local (w_seen w))) with (request_of Client i (w_seen w)). now rewrite Rq. }
         unfold judged. cbv zeta. specialize (S' HFH2Push.Closed). unfold RefH2Watch.sound in S'. rewrite Rq' in S' |- *. cbn [head_fields] in S' |- *. rewrite Am in S' |- *. cbn [only] in S' |- *.
-        rewrite S', Ap, !andb_true_r. cbn [requested]. rewrite Js, Jc. cbn [negb andb closes]. rewrite finishes_chunks. cbn [andb].
+        rewrite S', Ap, !andb_true_r. unfold taken. rewrite orb_false_r. cbn [requested]. rewrite Js, Jc. cbn [negb andb closes]. rewrite finishes_chunks. cbn [andb].
         assert (N : d = more) by (unfold d; apply firstn_all2; now apply Nat.leb_le).
         unfold length_fits. rewrite <- HFH2Message.data_sum, body_app, body_chunks. cbn [body flat_map content]. rewrite app_nil_r, N, <- Bd.
         unfold fs, ask_fields. destruct (negb (is_nil b) || _); [|reflexivity]. change (field_values s_content_length _) with [H1Ser.dec (length b)].
@@ -803,12 +818,16 @@ Proof.
       * intros j l Ij. unfold request_of. cbn [asking]. rewrite Pl. exact (K9 _ _ Ij).
     + intros j. destruct (Nat.eq_dec j i) as [->|N].
       * rewrite Hr. unfold reply_of. cbn [replying]. rewrite Pl.
-        assert (Iq : live_out t -> interim_only (project i (half Local (w_seen w)))).
-        { intros L. destruct (Bf L) as [X|[X _]]; [exact (proj1 (K i) X)|]. rewrite (we_silent _ _ _ W i Local X). now left. }
-        split; [intros ->; apply Iq; now left|]. intros Ht. split; [exact (proj1 (Sd Ht))|]. exists (project i (half Local (w_seen w))), []. rewrite app_nil_r. split; [reflexivity|]. split; [apply Iq; now right|now left].
+        set (rq := request_of Server i (w_seen w)). assert (Rq : request_of Server i (w_seen w') = rq ++ event_of e) by (unfold rq, request_of; cbn [asking]; rewrite Pr, Nat.eqb_refl; reflexivity).
+        intros L. split; [intros Ht; exact (proj1 (Sd Ht))|]. unfold ripe, answer_at. rewrite Hr, Rq.
+        destruct (Bf L) as [X|[X _]].
+        2: { exists [], []. rewrite (we_silent _ _ _ W i Local X). split; [reflexivity|]. split; [now left|now left]. }
+        destruct (K i (or_introl X)) as (_ & infos & tail & Rp & In & Tl). exists infos, tail. split; [exact Rp|]. split; [exact In|]. destruct Tl as [Tl|[[Y|Y] Bg]]; [now left|congruence|right].
+        fold rq in Y. assert (Hd : head_fields (rq ++ event_of e) = head_fields rq) by (destruct rq as [|[] ?]; [discriminate Y|reflexivity..]). rewrite Hd. split; [now right|].
+        rewrite (same_refusal _ _ (body rq) Y). exact Bg.
       * assert (X : live_out (view (streams_of w') j) -> view (streams_of w') j = view (streams_of w) j) by auto.
-        destruct (K j) as [K1 K2]. unfold RefH2Watch.sound, answer_at, request_of, reply_of in *. cbn [asking replying] in *. rewrite Pl, Pr, (proj2 (Nat.eqb_neq _ _) N), app_nil_r.
-        split; intros V; rewrite X in V by (rewrite V; unfold live_out; auto); auto.
+        intros V. pose proof (X V) as V'. rewrite V' in V. specialize (K j V). unfold RefH2Watch.sound, ripe, answer_at, request_of, reply_of in *. cbn [asking replying] in *.
+        rewrite Pl, Pr, (proj2 (Nat.eqb_neq _ _) N), app_nil_r, V'. exact K.
 Qed.
 
 Lemma dues_ok who h pl c inn out c' ci co due b : settle who Remote h pl c inn out [] = Some (c',ci,co,due) ->
@@ -883,8 +902,7 @@ Proof.
       * intros j l. rewrite Id, (alike_request _ _ _ L). exact (K8 j l).
       * intros j l. rewrite (alike_request _ _ _ L). exact (K9 j l).
     + intros j. assert (X : live_out (view (streams_of w') j) -> view (streams_of w') j = view (streams_of w) j) by (intros V; apply Vj; auto).
-      destruct (K j) as [K1' K2']. unfold answer_at. rewrite (alike_sound _ _ _ L), (alike_request _ _ _ L). unfold reply_of. rewrite L.
-      split; intros V; rewrite X in V by (rewrite V; unfold live_out; auto); auto.
+      intros V. pose proof (X V) as V'. rewrite V' in V. unfold ripe, answer_at. rewrite (alike_sound _ _ _ L), (alike_request _ _ _ L), V'. unfold reply_of. rewrite L. exact (K j V).
 Qed.
 Theorem heard_well who app jobs w h pl w' : well who jobs w -> w_due w = [] -> observe who app Remote h pl w = Some w' -> well who jobs w'.
 Proof.
@@ -1067,7 +1085,7 @@ Proof.
       * rewrite Fl. intros i [].
       * intros i j _ N. now rewrite V in N.
       * intros i j _. left. now rewrite Se.
-    + intros i. split; intros L; rewrite V in L; discriminate.
+    + intros i [L|L]; rewrite V in L; discriminate.
 Qed.
 Lemma say_watch who app y k k' : say who app y k = Some k' -> say_frames (length y) who app y (k_watch k) = Some (k_watch k') /\ k_left k' = k_left k ++ y.
 Proof. unfold say. destruct (say_frames _ _ _ _ _); [|discriminate]. intros [= <-]. auto. Qed.
@@ -1085,7 +1103,7 @@ Proof.
     destruct (E.extracted _ _ _ _ _ X) as (_ & _ & p & Lp & ->). rewrite !length_app. lia.
 Qed.
 Lemma refusal_not_stuck who h pl w : refusal who h pl w <> Stuck.
-Proof. unfold refusal. repeat match goal with |- context [match ?x with _ => _ end] => destruct x end; discriminate. Qed.
+Proof. discriminate. Qed.
 Lemma hear_stops who app k r : hear who app k = Stop r -> r <> Stuck.
 Proof.
   unfold hear. destruct (k_magic k).
@@ -1133,7 +1151,7 @@ Qed.
 Theorem never_stuck m0 t m : RefH2Run.opened m0 -> runs m0 t m -> mux_next m <> H2Broken Stuck.
 Proof.
   intros O R. pose proof (fi_never _ (runs_fit _ _ _ O R)) as N. unfold mux_next. destruct (k_left (m_link m)); [|discriminate].
-  destruct (m_phase m) as [| |r]; [discriminate|destruct (m_show m); discriminate|]. intros [= ->]. now destruct N.
+  destruct (m_phase m) as [| |r]; [discriminate|destruct (m_show m); discriminate|destruct (m_show m); [|discriminate]]. intros [= ->]. now destruct N.
 Qed.
 (** The program asks for more input only when nothing is due, every piece
     of a message that may be sent has gone out, and no whole frame of the
@@ -1141,5 +1159,5 @@ Qed.
 Theorem reads_when_quiet m0 t m : RefH2Run.opened m0 -> runs m0 t m -> mux_next m = H2Read -> quiet (m_who m) (m_jobs m) (m_link m).
 Proof.
   intros O R N. pose proof (fi_well _ (runs_fit _ _ _ O R)) as W. unfold mux_next in N. destruct (k_left (m_link m)) eqn:L; [|discriminate].
-  destruct (m_phase m) as [| |r]; [|destruct (m_show m); discriminate|discriminate]. exact (proj2 (W eq_refl) eq_refl).
+  destruct (m_phase m) as [| |r]; [|destruct (m_show m); discriminate|destruct (m_show m); discriminate]. exact (proj2 (W eq_refl) eq_refl).
 Qed.

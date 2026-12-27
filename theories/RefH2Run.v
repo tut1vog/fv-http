@@ -14,7 +14,7 @@
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H2Enc HFUri HFH2Fields HFH2Frames HFH2Message HFH2Push HFH2Control HFH2ControlSettings HFH2State HFH2EnvelopeSignals HFH2AuditSession
-  RefH2Message RefH2Watch RefH2Wire RefH2App RefAim.
+  RefH2Message RefH2Watch RefH2Fault RefH2Wire RefH2App RefAim.
 From FvHttp Require HFH2Envelope HFH2StateErrors HFH2ControlSync HFH2DebtHistory HFH2StateFlow HFHpack HFTranslateTarget SenderRules H1Ser RefH2.
 Import ListNotations String.StringSyntax.
 
@@ -76,8 +76,8 @@ Definition say who app (y : bytes) k : option link :=
   | None => None end.
 
 (** ** Why a connection is given up *)
-(** Where HF's audit stops on a frame of the peer, with the error that is
-    named in the GOAWAY. *)
+(** The first check of the audit that a frame of the peer does not pass.
+    That alone is not a fault of the peer; see [RefH2Fault]. *)
 Inductive cause :=
 | Block     (* not a frame of its kind, out of place in a field block, or not decodable *)
 | Settings  (* SETTINGS, the acknowledgement of them, or what comes before the first *)
@@ -86,35 +86,44 @@ Inductive cause :=
 | State     (* the stream does not allow it *)
 | Meaning.  (* the message that it completes is not one *)
 Inductive reason :=
-| NotHttp2 | BadFrame (f : HFH2StateErrors.fault) | Refused (c : cause) (e : HFH2StateErrors.code) | Stuck.
-Definition refusal who (h : HFH2Envelope.header) (pl : bytes) (w : watch) : reason :=
+| NotHttp2 | BadFrame (f : HFH2StateErrors.fault) | Refused (c : cause) (e : HFH2StateErrors.code) (v : verdict) | Stuck.
+Definition stopped who (h : HFH2Envelope.header) (pl : bytes) (w : watch) : cause * HFH2StateErrors.code :=
   match HFH2Envelope.to_block true h pl with
-  | inl f => Refused Block (snd f)
+  | inl f => pair Block (snd f)
   | inr f =>
       match HFH2Frames.step (HFHpack.decode lim) true (w_in w) (w_part_in w) f with
       | HFH2Frames.Advanced ctx' _ item =>
           match settle who Remote h pl (w_ctl w) ctx' (w_out w) (w_due w) with
-          | None => Refused Settings
+          | None => pair Settings
               (match parameters pl with
                | Some ps => match apply_all (other who) (HFH2ControlSync.effective (w_ctl w)) ps with
                             | ConnectionFailure HFH2Control.FlowControl => HFH2StateErrors.FlowError | _ => HFH2StateErrors.ProtocolError end
                | None => HFH2StateErrors.ProtocolError end)
           | Some _ =>
           match seen_as who Remote h pl item (streams_of w) with
-          | None => Refused Unhandled HFH2StateErrors.ProtocolError
+          | None => pair Unhandled HFH2StateErrors.ProtocolError
           | Some os =>
           match HFH2DebtHistory.run (w_flow w) (opens h (streams_of w) ++ [HFH2DebtHistory.Frame (way Remote) h pl]) with
           | HFH2DebtHistory.Fine u =>
               if keeps Remote h (w_flow w) u then
               match goes who (w_snap w) os with
-              | Some s => Refused Meaning HFH2StateErrors.ProtocolError
-              | None => Refused State (match view (streams_of w) (Z.to_nat (HFH2Envelope.sid h)) with
+              | Some s => pair Meaning HFH2StateErrors.ProtocolError
+              | None => pair State (match view (streams_of w) (Z.to_nat (HFH2Envelope.sid h)) with
                                        | HalfRemote | HFH2Push.Closed => HFH2StateErrors.StreamClosed | _ => HFH2StateErrors.ProtocolError end) end
-              else Refused Credit (if (credit_of pl =? 0)%Z then HFH2StateErrors.ProtocolError else HFH2StateErrors.FlowError)
-          | _ => Refused Credit (if (HFH2Envelope.kind h =? 8)%Z && (credit_of pl =? 0)%Z then HFH2StateErrors.ProtocolError else HFH2StateErrors.FlowError) end end end
-      | HFH2Frames.ConnectionError HFH2Frames.CompressionError => Refused Block (HFH2StateErrors.OtherCode 9)
-      | HFH2Frames.ConnectionError _ => Refused Block HFH2StateErrors.ProtocolError end
+              else pair Credit (if (credit_of pl =? 0)%Z then HFH2StateErrors.ProtocolError else HFH2StateErrors.FlowError)
+          | _ => pair Credit (if (HFH2Envelope.kind h =? 8)%Z && (credit_of pl =? 0)%Z then HFH2StateErrors.ProtocolError else HFH2StateErrors.FlowError) end end end
+      | HFH2Frames.ConnectionError HFH2Frames.CompressionError => pair Block (HFH2StateErrors.OtherCode 9)
+      | HFH2Frames.ConnectionError _ => pair Block HFH2StateErrors.ProtocolError end
   end.
+(** The code in the GOAWAY says INTERNAL_ERROR unless the peer is known to
+    have broken a rule. RFC 9113 §7 has no code for a doubt, and HF's
+    [covers] lets it stand for any error. *)
+Definition refusal who h pl w : reason :=
+  let v := verdict_of who h pl w in
+  Refused (fst (stopped who h pl w)) (match v with Violation => snd (stopped who h pl w) | _ => HFH2StateErrors.InternalError end) v.
+(** What is said of a reason: a fault of the peer is claimed only where
+    HF shows one ([RefH2Abort.blame_shown]). *)
+Definition blame r := match r with NotHttp2 | BadFrame _ => Violation | Refused _ _ v => v | Stuck => AuditOnly end.
 (** RFC 9113 §7. *)
 Definition code_number (c : HFH2StateErrors.code) : Z :=
   match c with
@@ -122,7 +131,7 @@ Definition code_number (c : HFH2StateErrors.code) : Z :=
   | HFH2StateErrors.StreamClosed => 5 | HFH2StateErrors.FrameSizeError => 6 | HFH2StateErrors.Refused => 7
   | HFH2StateErrors.OtherCode n => Z.of_nat n mod 256 end.
 Definition reason_number r :=
-  match r with BadFrame f => code_number (snd f) | Refused _ c => code_number c | Stuck => 2%Z | NotHttp2 => 1%Z end.
+  match r with BadFrame f => code_number (snd f) | Refused _ c _ => code_number c | Stuck => 2%Z | NotHttp2 => 1%Z end.
 Definition reason_code r := Z.to_nat (reason_number r).
 
 (** ** What to say next *)
@@ -144,16 +153,19 @@ Definition chunk (w : watch) i (rest : bytes) : option out :=
   if HFH2DebtHistory.mark (w_flow w) i || (n =? 0) then None
   else Some (0, if (length rest <=? n)%nat then 1 else 0, Z.of_nat i, firstn n rest)%Z.
 
-Definition server_piece (w : watch) i : option out :=
+Definition answer_piece (w : watch) i : option out :=
   let rq := request_of Server i (w_seen w) in let rp := reply_of Server i (w_seen w) in
-  let fs := head_fields rq in
+  let r := decide (head_fields rq) (body rq) in
+  match skim rp with
+  | [] => Some (heading (w_out w) (is_nil (rsp_body r)) i (section_of r))
+  | _ => chunk w i (skipn (length (body rp)) (rsp_body r)) end.
+(** A request is answered when it is whole, a CONNECT on its head. *)
+Definition server_piece (w : watch) i : option out :=
+  let rq := request_of Server i (w_seen w) in
   match view (streams_of w) i with
-  | Open => if awaits fs && is_nil_list rp then Some (heading (w_out w) false i go_ahead) else None
-  | HalfRemote =>
-      let r := decide fs (body rq) in
-      match skim rp with
-      | [] => Some (heading (w_out w) (is_nil (rsp_body r)) i (section_of r))
-      | _ => chunk w i (skipn (length (body rp)) (rsp_body r)) end
+  | Open => if is_connect (head_fields rq) then answer_piece w i
+            else if awaits (head_fields rq) && is_nil_list (reply_of Server i (w_seen w)) then Some (heading (w_out w) false i go_ahead) else None
+  | HalfRemote => answer_piece w i
   | _ => None end.
 
 Definition http_s := H2Enc.http_s.
@@ -246,7 +258,7 @@ Definition fuel_for k := (if k_magic k then 1 else 0) + S (length (k_rest k)).
 Definition results who jobs w := match who with Client => map (result_of w) (RefH2.numbered 1 jobs) | Server => [] end.
 Definition go_forward m k : mux :=
   let (k',ph) := pump (fuel_for k) (m_who m) (m_jobs m) k in
-  Mux (m_who m) (m_jobs m) k' (match ph with Done => results (m_who m) (m_jobs m) (k_watch k') | _ => [] end) ph.
+  Mux (m_who m) (m_jobs m) k' (match ph with Live => [] | _ => results (m_who m) (m_jobs m) (k_watch k') end) ph.
 Definition written n k := Link (k_watch k) (k_heard k) (k_magic k) (k_rest k) (k_said k) (skipn n (k_left k)).
 Definition came_in y k := Link (k_watch k) (k_heard k ++ y) (k_magic k) (k_rest k ++ y) (k_said k) (k_left k).
 Definition mux_did m (o : outcome) : mux :=
@@ -262,11 +274,12 @@ Definition mux_did m (o : outcome) : mux :=
 Definition mux_next m : order :=
   match k_left (m_link m), m_phase m with
   | (_ :: _) as w, _ => H2Write w
-  | [], Failed r => H2Broken r
   | [], Live => H2Read
-  | [], Done => match m_show m with [] => H2Finished | rs => H2Report rs end
+  | [], ph => match m_show m, ph with
+              | (_ :: _) as rs, _ => H2Report rs | [], Failed r => H2Broken r | [], _ => H2Finished end
   end.
-(** The report is shown once. *)
+(** The report is shown once, however the connection ends: what was
+    answered before a failure is not lost with it. *)
 Definition mux_shown m := Mux (m_who m) (m_jobs m) (m_link m) [] (m_phase m).
 
 Definition blank_link who (magic : bool) := Link watch0 [] magic [] (prefix who) (prefix who).

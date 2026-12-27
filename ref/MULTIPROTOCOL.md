@@ -23,15 +23,15 @@ _build/ref-http h2-client 127.0.0.1 8082 GET / 3
 printf hello | _build/ref-http h2-client 127.0.0.1 8082 POST / 4
 ```
 
-使用明文先验连接。支持 GET、HEAD、POST。服务端把每条请求的字段段读成它所表示的请求，由 HTTP/1.1 的同一个源站回答，所以方法、目标、条件和错误状态的处理与之相同。POST 带有 `Expect: 100-continue` 时立即回 100。
+使用明文先验连接，由用户保证对端支持 HTTP/2。支持 GET、HEAD、POST。服务端把每条请求的字段段读成它所表示的请求，由 HTTP/1.1 的同一个源站回答，所以方法、目标、条件和错误状态的处理与之相同。POST 带有 `Expect: 100-continue` 时立即回 100。合法的 CONNECT 收到头部就在该流上回 4xx，不建立隧道，同一连接上的其他请求照常完成。
 
 [RefH2Run](../theories/RefH2Run.v) 的控制器只有一个状态，就是 HF 审计对已经过帧的记录。收到的帧逐个审计，接下来说什么由这个状态算出：先是欠下的 SETTINGS 确认、PING 答复和窗口补充，再是某条流的下一段内容。它遵守对端的窗口、并发上限和 GOAWAY，接受 103 等中间响应、流复位和尾部。客户端关闭推送，收到对端的 SETTINGS 之后才发出第一条请求。这比 RFC 9113 §3.4 的要求晚一步，换来的是不会因超过并发上限而被拒绝。
 
-客户端对每条请求输出 `stream=1 status=200` 这样的一行，或者 `reset`、`unprocessed`、`lost`。有请求没有得到回答时，进程以失败退出。放弃连接时写出带错误码的 GOAWAY。
+客户端对每条请求输出 `stream=1 status=200` 这样的一行，或者 `reset`、`unprocessed`、`lost`。连接中途失败时也先输出这些结果，再说明原因。有请求没有得到回答时，进程以失败退出。放弃连接时写出带错误码的 GOAWAY，原因分为对端违反协议、超出本程序的限制和没有通过审计三类，只有第一类归咎于对端。
 
 - [RefH2Conform](../theories/RefH2Conform.v) 的 `http2_holds` 和 [RefHFConforms](../theories/RefHFConforms.v) 的 `http2_conforms` 对任意执行给出全部结论，[RefH2Watch](../theories/RefH2Watch.v) 是审计层，[RefH2Wire](../theories/RefH2Wire.v) 是编码器，[RefH2App](../theories/RefH2App.v) 连接到 HTTP/1.1 的源站。
-- [RefH2Safe](../theories/RefH2Safe.v) 的 `never_stuck` 证明程序没有内部失败，[RefH2Abort](../theories/RefH2Abort.v) 给出放弃连接的依据和 GOAWAY 的含义。
-- [RefH2Ex](../theories/RefH2Ex.v) 是两个程序之间的一次具体执行。
+- [RefH2Safe](../theories/RefH2Safe.v) 的 `never_stuck` 证明程序没有内部失败，[RefH2Abort](../theories/RefH2Abort.v) 给出放弃连接的依据和 GOAWAY 的含义，[RefH2Fault](../theories/RefH2Fault.v) 把依据分为三类。
+- [RefH2Ex](../theories/RefH2Ex.v) 是具体的执行：两个程序之间的两条流、CONNECT 与 GET 共存、失败时保留结果，以及三类放弃的例子。
 - [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 是最初的单消息读写函数，现在只用于 REF-IX 的消息转换。原先针对旧调度器的四个文件（流量、发送、进展、无钟配置）已删除，结论由上面各项代替。旧调度器在支持批次上的进展定理没有对应的新定理。
 
 剩余的限制见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。

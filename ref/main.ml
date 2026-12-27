@@ -148,7 +148,11 @@ let rec multiplex fd m =
   | H2Finished -> ()
   | H2Broken r -> failwith (match r with
       | NotHttp2 -> "the peer does not speak HTTP/2"
-      | _ -> "the peer broke the protocol, GOAWAY with error " ^ Big.to_string (reason_code r))
+      | _ -> (match blame r with
+          | Violation -> "the peer broke the protocol"
+          | LocalLimit -> "the peer went past a limit of this program, or asked for what it does not support"
+          | AuditOnly -> "the connection did not pass the audit of this program, which does not show a fault of the peer")
+          ^ "; GOAWAY with error " ^ Big.to_string (reason_code r))
 
 let h2_server fd = multiplex fd (unwrap mux_server)
 

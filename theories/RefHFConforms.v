@@ -264,28 +264,39 @@ Definition SupportedInput e :=
 (** The step at which it was given up, its ground, and that nothing is
     sent or done afterwards. Over HTTP/2 the last thing sent is a GOAWAY
     with the error of that ground ([RefH2Abort.last_step]), unless the
-    peer does not speak HTTP/2 at all. *)
+    peer does not speak HTTP/2 at all.
+
+    "Permitted" is not "caused by the peer". Each ground falls in one of
+    three classes ([RefH2Abort.classed]): a fault of the peer that HF
+    shows without the audit; a bound or a missing feature of this endpoint
+    against something that HF admits; or a refusal of the audit, of which
+    nothing more is known, since the audit is not proved complete. In the
+    last two the GOAWAY says INTERNAL_ERROR. *)
 Definition PermittedAbort e :=
   match e with
   | Mux2 _ _ m => exists k r, RefH2Abort.last_step (RefH2Run.m_who m) (RefH2Run.m_jobs m) k (RefH2Run.m_link m) (RefH2Run.Failed r) /\
-      r <> RefH2Run.Stuck /\ RefH2Abort.ground (RefH2Run.m_who m) k r
+      r <> RefH2Run.Stuck /\ RefH2Abort.ground (RefH2Run.m_who m) k r /\ RefH2Abort.classed (RefH2Run.m_who m) k r
   | Quic3 server name jobs t _ => exists t1 c1 ev w t2, t = t1 ++ (ev,RefH3Run.closing w) :: t2 /\ RefH3Run.runs3 (RefH3Run.conn3_open server name jobs) t1 c1 /\
       RefH3Abort.ground c1 (fun id => RefH3Run.arrived id t1 ++ RefH3Run.came_in id ev) ev w /\ Forall (fun p => snd p = []) t2
   | _ => False end.
 
 Section Surroundings.
 Context {Addr Cert : Type} (W : world Addr Cert) (ch : channel Addr Cert) (o : HFOrigin.origin).
+(** The origins that the user knows, from elsewhere, to speak HTTP/2 in
+    the clear (RFC 9113 §3.3). *)
+Context (h2c : HFOrigin.origin -> Prop).
 Definition plain_client := HFOrigin.o_scheme o = HFResource.Http /\ Located W ch o.
 Definition https := [x68;x74;x74;x70;x73].
 (** What the program relies on and cannot see: where the connection goes,
     and whom the certificate names. And that the user's configuration is
     for one origin, [o]: the target of the command, the authority of every
-    job, the name given for an HTTP/3 connection. *)
+    job, the name given for an HTTP/3 connection. The HTTP/2 client has no
+    way to find out whether [o] speaks HTTP/2; the user has to know it. *)
 Definition EnvOK e :=
   match e with
   | Client1 m t h b chunk expect up _ _ _ => plain_client /\
       forall v, HFTargetUri.target_of RefOutbound.clear_conn (RefOutbound.cli_req m t h b chunk expect up) = Some v -> HFOrigin.origin_of v = Some o
-  | Mux2 _ _ m => RefH2Run.m_who m = HFH2Control.Client -> plain_client /\
+  | Mux2 _ _ m => RefH2Run.m_who m = HFH2Control.Client -> plain_client /\ h2c o /\
       forall mt a p b, In (mt,a,p,b) (RefH2Run.m_jobs m) -> RefAim.site H2Enc.http_s a = Some o
   | Quic3 server name _ _ _ => HFOrigin.o_scheme o = HFResource.Https /\ Verified W ch o /\ RefAim.site https name = Some o /\
       (server = false -> Located W ch o /\ ch_host ch = HFOrigin.o_host o)
@@ -318,9 +329,12 @@ Definition ProvedConformance e :=
   | Mux2 _ t m =>
       RefH2Conform.Http2 t m /\
       (RefH2Run.m_who m = HFH2Control.Client -> may_ask /\ asks_o e /\
-        (** The connection starts as HF asks, for the URI of any request. *)
-        forall mt a p b uri, In (mt,a,p,b) (RefH2Run.m_jobs m) -> HFUri.parse_ref uri = RefAim.web_ref H2Enc.http_s a p ->
-          HFH2StartCompletion.start uri (HFH2Control.Clear True) o)
+        (** The connection starts as HF asks, for the URI of any request,
+            by the knowledge about [o]; and the server reads the preface out
+            of the octets written, with server push switched off. *)
+        (forall mt a p b uri, In (mt,a,p,b) (RefH2Run.m_jobs m) -> HFUri.parse_ref uri = RefAim.web_ref H2Enc.http_s a p ->
+          HFH2StartCompletion.start uri (HFH2Control.Clear (h2c o)) o) /\
+        exists rest, HFH2Control.read_preface HFH2Control.Client false (RefH2Run.wrote t ++ RefH2Run.k_left (RefH2Run.m_link m)) = HFH2Control.Read RefH2Conform.client_settings rest)
   | Quic3 server name jobs t c =>
       RefH3Conform.H3Conforms t c /\
       (server = true -> Forall (fun r => RefAim.request_origin (RefH3Run.head3 (RefH3Audit.asked_events r)) = Some o) (RefH3Run.c_rows c) /\ Verified W ch o) /\
@@ -349,8 +363,9 @@ Proof.
 Qed.
 Lemma mux_holds m0 t m : RefExec (Mux2 m0 t m) -> EnvOK (Mux2 m0 t m) -> ProvedConformance (Mux2 m0 t m).
 Proof.
-  intros [O R] P. split; [now apply (RefH2Conform.http2_holds m0)|]. intros C. destruct (P C) as [P1 P2]. split; [now apply plain_asks|]. split; [now apply mux_asks_o|].
-  intros mt a p b uri J U. refine (proj1 (RefH2Conform.client_start _ _ _ _ _ _ O R C I (proj1 P1) _)). exists mt,a,p,b. split; [exact J|]. split; [exact U|exact (P2 _ _ _ _ J)].
+  intros [O R] P. split; [now apply (RefH2Conform.http2_holds m0)|]. intros C. destruct (P C) as (P1 & Kn & P2). split; [now apply plain_asks|]. split; [now apply mux_asks_o|].
+  split; [|destruct (RefH2Conform.client_preface _ _ _ O R C) as (rest & _ & X & _); eauto].
+  intros mt a p b uri J U. refine (RefH2Conform.client_start _ _ _ _ _ _ O R C Kn (proj1 P1) _). exists mt,a,p,b. split; [exact J|]. split; [exact U|exact (P2 _ _ _ _ J)].
 Qed.
 Lemma named_origin name es : RefH3Run.addressed name es = true -> RefAim.request_origin (RefH3Run.head3 es) = RefAim.site https name.
 Proof.
@@ -373,7 +388,7 @@ Proof.
 Qed.
 (** Whatever happens, the requests that were sent are for [o]. *)
 Theorem asked_right m0 t m : RefExec (Mux2 m0 t m) -> EnvOK (Mux2 m0 t m) -> RefH2Run.m_who m = HFH2Control.Client -> asks_o (Mux2 m0 t m).
-Proof. intros [O R] P C. exact (mux_asks_o _ _ _ O R C (proj2 (P C))). Qed.
+Proof. intros [O R] P C. exact (mux_asks_o _ _ _ O R C (proj2 (proj2 (P C)))). Qed.
 End Surroundings.
 
 (** The connection is given up only on a ground. *)
@@ -381,7 +396,7 @@ Theorem ref_aborts e : RefExec e -> Aborted e -> PermittedAbort e.
 Proof.
   destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted PermittedAbort]; try tauto.
   - intros [O R] [r F]. destruct (RefH2Abort.runs_end _ _ _ O R) as [(k & L)|(_ & X & _)]; [rewrite F; discriminate| |congruence]. rewrite F in L. exists k,r.
-    split; [exact L|]. destruct (RefH2Abort.ls_how _ _ _ _ _ L) as (_ & _ & G & _). split; [intros ->; exact G|exact G].
+    split; [exact L|]. destruct (RefH2Abort.ls_how _ _ _ _ _ L) as (_ & _ & G & _). split; [intros ->; exact G|split; [exact G|now apply RefH2Abort.ground_classed]].
   - intros R0 D0. revert t c R0 D0. refine (RefH3Conform.runs3_ind' _ _ _ _); [discriminate|]. intros t c e c' a R IH H D. destruct H as [D'|c' a D' H St|w D' St].
     + destruct (IH D') as (t1 & c1 & ev & w & t2 & -> & A & B & C). exists t1,c1,ev,w,(t2 ++ [(e,[])]). split; [now rewrite <- app_assoc|]. split; [exact A|]. split; [exact B|]. apply Forall_app. auto.
     + rewrite (RefH3Abort.kept_dead _ _ _ _ H) in D. congruence.
@@ -395,7 +410,7 @@ Proof.
   destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted SupportedInput]; try tauto.
   intros R [-> S]. destruct (RefH3Abort.supported_served _ _ _ _ R S) as [D A]. split; [congruence|exact A].
 Qed.
-Corollary ref_supported {Addr Cert : Type} (W : world Addr Cert) ch o e : RefExec e -> SupportedInput e -> EnvOK W ch o e -> ProvedConformance W ch o e.
+Corollary ref_supported {Addr Cert : Type} (W : world Addr Cert) ch o h2c e : RefExec e -> SupportedInput e -> EnvOK W ch o h2c e -> ProvedConformance W ch o h2c e.
 Proof. intros R S E. apply ref_conforms; [exact R|exact (proj1 (ref_lives _ R S))|exact E]. Qed.
 
 (** ** HTTP/1.1, as a stage
@@ -404,22 +419,24 @@ Proof. intros R S E. apply ref_conforms; [exact R|exact (proj1 (ref_lives _ R S)
     program about one and the same run. The client's condition on its
     surroundings is only that the connection goes where the target says. *)
 Definition over_http1 e := match e with Server1 _ _ | Client1 _ _ _ _ _ _ _ _ _ _ | Proxy1 _ _ => True | _ => False end.
-Theorem http1_conforms {Addr Cert : Type} (W : world Addr Cert) ch o e : RefExec e -> over_http1 e ->
-  (match e with Client1 _ _ _ _ _ _ _ _ _ _ => EnvOK W ch o e | _ => True end) -> ProvedConformance W ch o e /\ ~ Aborted e.
+Theorem http1_conforms {Addr Cert : Type} (W : world Addr Cert) ch o h2c e : RefExec e -> over_http1 e ->
+  (match e with Client1 _ _ _ _ _ _ _ _ _ _ => EnvOK W ch o h2c e | _ => True end) -> ProvedConformance W ch o h2c e /\ ~ Aborted e.
 Proof.
   intros R H E. assert (S : SupportedInput e) by (destruct e; try exact I; contradiction).
-  assert (V : EnvOK W ch o e) by (destruct e; try exact I; try contradiction; exact E).
+  assert (V : EnvOK W ch o h2c e) by (destruct e; try exact I; try contradiction; exact E).
   split; [now apply ref_supported|exact (proj1 (ref_lives _ R S))].
 Qed.
 
 (** ** HTTP/2, as a stage
     The client and the origin server, in every execution and at each of
     its moments, whether the connection goes on, is through or was given
-    up. There is no condition on what the peer sends. [Http2] collects the
-    conclusions; when the connection was given up, the ground is an octet
-    sequence of the peer, never a failure of the program. *)
-Theorem http2_conforms {Addr Cert : Type} (W : world Addr Cert) ch o m0 t m : let e := Mux2 m0 t m in
-  RefExec e -> EnvOK W ch o e -> ProvedConformance W ch o e /\ (Aborted e -> PermittedAbort e).
+    up. There is no condition on what the peer sends. The client's
+    condition is that the connection goes to [o] and that [o] is known to
+    speak HTTP/2. [Http2] collects the conclusions; when the connection was
+    given up, [PermittedAbort] has the ground and its class, which need not
+    be a fault of the peer. *)
+Theorem http2_conforms {Addr Cert : Type} (W : world Addr Cert) ch o h2c m0 t m : let e := Mux2 m0 t m in
+  RefExec e -> EnvOK W ch o h2c e -> ProvedConformance W ch o h2c e /\ (Aborted e -> PermittedAbort e).
 Proof. intros e R E. split; [now apply mux_holds|exact (ref_aborts e R)]. Qed.
 
 (** The three programs among themselves ([RefClosed]). What each of them has
@@ -431,15 +448,15 @@ Proof.
   unfold RefUser.user_session, RefUser.user_open. destruct (RefOutbound.build_safe _ _ _ _ _ _ _) as [[w n]|]; [|discriminate]. destruct (_ && _); [|discriminate].
   destruct (if expect then _ else _), (repeat _ _) as [|? []]; intros [= <-]; reflexivity.
 Qed.
-Theorem closed_conforms {Addr Cert : Type} (W : world Addr Cert) ch o m t h b chunk expect up count serial u0 y :
+Theorem closed_conforms {Addr Cert : Type} (W : world Addr Cert) ch o h2c m t h b chunk expect up count serial u0 y :
   RefUser.user_session m t h b chunk expect up count serial = Some u0 -> RefClosed.Closed u0 y -> let mine := Client1 m t h b chunk expect up count serial (RefClosed.y_user y) in
-  RefUser.u_conn u0 = HFClientConn.cfresh /\ (EnvOK W ch o mine -> ProvedConformance W ch o mine) /\ ProvedConformance W ch o (Proxy1 (RefClosed.y_trace y) (RefClosed.y_relay y)) /\
-  forall d k, In (d,k) (RefClosed.y_desks y) -> ProvedConformance W ch o (Server1 d k).
+  RefUser.u_conn u0 = HFClientConn.cfresh /\ (EnvOK W ch o h2c mine -> ProvedConformance W ch o h2c mine) /\ ProvedConformance W ch o h2c (Proxy1 (RefClosed.y_trace y) (RefClosed.y_relay y)) /\
+  forall d k, In (d,k) (RefClosed.y_desks y) -> ProvedConformance W ch o h2c (Server1 d k).
 Proof.
   intros O C mine. destruct (RefClosed.closed_runs _ _ C) as (R1 & R2 & R3). split; [exact (session_fresh _ _ _ _ _ _ _ _ _ _ O)|]. split; [|split].
-  - intros E. exact (proj1 (http1_conforms W ch o mine (ex_intro _ u0 (conj O R1)) I E)).
-  - exact (proj1 (http1_conforms W ch o (Proxy1 _ _) R2 I I)).
-  - intros d k J. exact (proj1 (http1_conforms W ch o (Server1 d k) (proj1 (Forall_forall _ _) R3 _ J) I I)).
+  - intros E. exact (proj1 (http1_conforms W ch o h2c mine (ex_intro _ u0 (conj O R1)) I E)).
+  - exact (proj1 (http1_conforms W ch o h2c (Proxy1 _ _) R2 I I)).
+  - intros d k J. exact (proj1 (http1_conforms W ch o h2c (Server1 d k) (proj1 (Forall_forall _ _) R3 _ J) I I)).
 Qed.
 
 (** What still holds of a connection that was given up: nothing more is

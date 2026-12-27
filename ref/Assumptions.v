@@ -46,7 +46,7 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH2Ex RefH2Safe RefH2App RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH2Ex RefH2Fault RefH2Message RefH2Safe RefH2App RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
@@ -176,3 +176,18 @@ Print Assumptions RefH2Abort.farewell_truthful.
 Print Assumptions RefH2Abort.state_code.
 Print Assumptions RefH2Ex.two_streams_served.
 Print Assumptions RefH2Ex.refused_with_goaway.
+Print Assumptions RefH2Message.lawful_complete.
+Print Assumptions RefH2Message.answering_complete.
+Print Assumptions RefH2App.connect_refused.
+Print Assumptions RefH2Conform.server_prompt.
+Print Assumptions RefH2Conform.client_preface.
+Print Assumptions RefH2Conform.server_preface.
+Print Assumptions RefH2Conform.shown_once.
+Print Assumptions RefH2Conform.mux_closes.
+Print Assumptions RefH2Fault.verdict_breach.
+Print Assumptions RefH2Fault.verdict_limited.
+Print Assumptions RefH2Abort.ground_classed.
+Print Assumptions RefH2Abort.blame_shown.
+Print Assumptions RefH2Abort.no_false_blame.
+Print Assumptions RefH2Ex.connect_beside_get.
+Print Assumptions RefH2Ex.failure_keeps_results.
