@@ -65,9 +65,11 @@
   },
   {
    "date": "2026-12-27",
-   "by": "用户（SD-II-S-III 评审）",
-   "method": "人工核对论文 Figure 2 与 2.3 节",
-   "result": "图中两方解析出的主机分别为 legit.cloud.com 与 malware.cloud.com；正文说明两个 Host 指向不同资源，代理取第一个，源站取第二个"
+   "by": "AI 交叉评审（SD-II-S-III 评审中的论文核对）",
+   "method": "AI 交叉评审核对论文 Figure 2 与 2.3 节；不是独立的人工复核",
+   "result": "图中两方解析出的主机分别为 legit.cloud.com 与 malware.cloud.com；正文说明两个 Host 指向不同资源，代理取第一个，源站取第二个",
+   "corrected": "SD-II-S-FINAL：原登记为“用户人工核对”，按用户指正改为 AI 交叉评审"
   }
- ]
+ ],
+ "manual_review": "没有独立人工复核"
 }
