@@ -285,6 +285,12 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS431–HS435：服务器空闲掉一个 HEAD 之后，客户端就停在那里
 
 见 [`hs-iv-u-idle-frozen-v1.md`](hs-iv-u-idle-frozen-v1.md)。`theories/HSIdleFrozen.v` 把 `HFServerConn.idle_framed`（空白输入上的记录永远不是为 HEAD 定界的）用到 `HSMinv.IdleFramings` 上：在任何 `HFConn.JRun` 里，只要某个 HEAD 的序号上已有空闲记录，这个条件就失败（`idle_head_not_idle_framings`，不要求域、不要求不变量）。**HS431–HS432**：`LD_client` 的最后一个前提正是它，而客户端的请求表只增不减，所以那条运行**不能再接客户端步**（`locrund_no_client_step_at_idle_head`、`locrund_idle_head_frozen`、`locrund_idle_head_is_frozen`）。**HS433**：必须按原方向读：证的是**路线自己的客户端条件失败**，不是「该序号上的归属成立」；同一件事反过来还是一个负面结果，`LocRunD` 路线从该状态起不能继续覆盖这一分支（`idle_head_rules_out_locrund_route`）。按 HS-F200 还要限定范围：这只管该状态**之后**，既没有说客户端此前没在那个序号归档过，也没有让运行前缀作废——前缀那一段照样适用 `LocRunD` 和它已建立的不变量。**HS434–HS435**：`HSFixed.DomShould` 与 `HSFixed.DomKeep` 都不要求 `IdleFramings`，所以仍是 **OPEN**，而且缺口没有收窄（HS-F201）：`idle_head_gap_is_the_pre_group` 以 `HFMulti.GotInv` 为前提，而 `HSIdle.gotinv_strict` 从这个不变量就能推出整个严格归属目标，所以那条析取是条件性的情形二分，不是把冻结命题归结到 `s_pre`；它的右支也只说提前响应组存在，没有给出 `pre_final (s_pre s) = false`。两个域真正剩下的问题是如何在它们上面取得 `GotInv`，或绕开它直接建立 `HSParse.StrictAttrib`。
+### HS438–HS441：空闲记录与同序号的提前响应组不可能并存
+
+见 [`hs-iv-v-pre-v1.md`](hs-iv-v-pre-v1.md)。`theories/HSIdlePre.v` 机证了评审点名的那条纯服务器命题，结论与预判一致：可达状态上若 `s_done` 处的日志条目是 `Idled m`，则 `s_pre s = []`（`idled_no_pre`），**不需要客户端条件、不需要 `HFMulti.GotInv`、不需要执行域**。理由在读取规则：`R1_idle` 只能从 `Reading` 产生空闲记录，`W_early` 只能从 `Bodying q` 填 `s_pre` 且要求 `s_done = length s_log`，而从 `Bodying q` 出去会记日志的只有 `R1_rest`（记的正是 `Took q`），从 `Halted` 出去根本记不了日志。沿 `SRun` 归纳的不变量 `PreAt` 由此成立：提前组开着时，前沿那条日志要么还没出现，要么是那个请求自己的 `Took`（`pre_entry_took`）。**HS441**：于是 #754 析取的右支被排除，`HSIdleAnswer.idle_record_408` 的 `i < length (s_said s)` 前提被消去（`idle_record_408_any`、`idled_index_said`），而且这种状态上 `HFServerConn.vgroups` 恰好就是 `s_said`（`idled_groups_said`）。**HS-F201 的裁决不变**：这些结论仍以 `GotInv` 为前提，而 `HSIdle.gotinv_strict` 从该不变量就能推出整个严格归属目标，从条件性分析里去掉一个情形不会让它变成无条件的。
+### HS442–HS450：归属只可能在归档的那一步丢失
+
+见 [`hs-iv-v-keep-v1.md`](hs-iv-v-keep-v1.md)。`theories/HSKeepStrict.v` 把「沿运行保持」做完了，而且全部无条件——不要求执行域、不要求 `HFMulti.GotInv`、不要求任何分帧条件。**HS442**：`HFServerConn.vgroups` 沿服务器步逐点增长（`sstep_groups_grow`：`W_answer`、`W_switch` 把前沿那一组补成 `map fst (s_pre s) ++ ws` 再追加，`W_early` 补成 `map fst (s_pre s) ++ [r]`，其余八个构造子不动 `s_said` 与 `s_pre`），于是 `HSAnswer.RespDecided` 单调。**HS443**：因此每个服务器步都保持 `HSParse.StrictAttrib`（`sstep_strict`、`srun_strict`），不归档的客户端步也保持它（`kstep_strict_nofile`）。**HS448**：配合 `HSClient.kstep_got_owner` 得 `strict_lost_only_when_filing`——归属只可能在归档的那一步丢失；更进一步，`fileok_iff_strict` 证明「配置上所有可达状态都满足严格归属」**等价于**逐步的 `FileOk`（归档步上那条记录是服务器在该序号决定过的响应），两个方向都证了。空闲记录是服务器步做出来的，所以那几步不改变归属（`idle_head_keeps`）。**HS449–HS450**：等价定理**不能**用来归结冻结域（HS-F202）——`FileOk` 量化的是一个配置下的**所有** `JRun`，而 `HSFixed.DomKeep`、`HSFixed.DomShould` 对路径另加了 `NoDriftStep`、`HFLimits.RefusalStep`、`HFLimits.CloseOn408`，所以「域强制 `FileOk`」严格更强。而且这条更强的命题是**假的**（HS-F203）：`HSClose.idle_head_path` 把 `HSIdle.cl_should`、`HSRefuse.origin_late` 的一条运行放进两个域，`HSLimit.rfc_desync_path` 给出同一配置下另一条不满足严格归属的运行（`HSJudge.rfc_desync_not_keep` 解释过它落在域外），于是 `not_fileok_cl_should`、`dom_keep_not_fileok` 得出「域强制 `FileOk`」判为 **NO**（`dom_keep_fileok_no`、`dom_should_fileok_no`）。**原目标——两个域上的 `HSParse.StrictAttrib`——仍为 OPEN 且本批没有推进它**；`HSTimeout.IdleHead` 还是对终态的条件，对运行前缀不封闭，整配置的归纳等价搬不过去。
 - **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）；任何路径给出的最终响应都满足分帧约束（`HFExchange.exchange_framed`）。4xx 本身不表示资源不变，只有定义上表明请求未被执行的状态码才有这一结论。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
 - **HTTP 协议形式化 HF-I-C（HF21–HF30）。** 请求一侧：客户端可以发送的请求 `HFClient.ClientReq`，客户端与代理各自的自动重试规则，以及 PUT、OPTIONS、TRACE 的其余义务。在所要求的变化这一层，幂等请求的丢失尝试不论没有执行还是完整执行，再执行一次都与只执行一次相同（`HFClient.retry_as_asked`）。请求生成、读取与回答合并为一次往返 `HFTurn.Turn`，客户端可以发送的请求都有遵守全部 SHOULD 的回答（`HFTurn.turn_nonempty`，前提见报告）。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
 - **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
@@ -777,6 +783,34 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSIdleFrozen.locrund_idle_head_is_frozen` | **HS433**：以 `HSTimeout.IdleHead` 为前提的形态 | `LocRunD` |
 | `HSIdleFrozen.idle_head_rules_out_locrund_route` | 该路线从该状态起不能继续覆盖这一分支（负面结果） | `JRun` |
 | `HSIdleFrozen.idle_head_gap_is_the_pre_group` | 条件性的情形二分，不是对冻结命题的归结（HS-F201） | `SRun` + `GotInv` |
+### HS438–HS441（空闲记录与提前响应组）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdlePre.reads1_bodying_entry` | `Bodying q` 下记的日志只能是 `Took q` | 无 |
+| `HSIdlePre.reads1_halted_entry` | `Halted` 下记不了日志 | 无 |
+| `HSIdlePre.srun_pre_at` | `PreAt` 是 `HFServerConn.SRun` 的不变量 | 无 |
+| `HSIdlePre.pre_entry_took` | 提前组开着时前沿日志只能是 `Took` | `SRun` |
+| `HSIdlePre.idled_no_pre` | **HS439–440**：`Idled` 在前沿 ⇒ `s_pre = []` | `SRun` |
+| `HSIdlePre.idled_groups_said` | 该状态上 `vgroups = s_said` | `SRun` |
+| `HSIdlePre.idled_index_said` | 归档所在的空闲序号必在 `s_said` 之内 | `SRun` + `GotInv` |
+| `HSIdlePre.idle_record_408_any` | **HS441**：去掉序号界的 408 判定 | `SRun` + `GotInv` |
+### HS442–HS450（沿运行的保持）
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSKeepStrict.sstep_groups_grow` | **HS442**：响应组沿服务器步逐点增长（＝ `HSGroups.vgroups_grow_at`，HS-F204 后直接引用） | 无 |
+| `HSKeepStrict.sstep_respdecided` | `HSAnswer.RespDecided` 沿服务器步单调 | 无 |
+| `HSKeepStrict.sstep_strict` | **HS443**：服务器步保持 `HSParse.StrictAttrib` | 无 |
+| `HSKeepStrict.srun_strict` | 服务器运行保持它 | 无 |
+| `HSKeepStrict.kstep_strict_nofile` | 不归档的客户端步保持它 | 无 |
+| `HSKeepStrict.strict_lost_only_when_filing` | **HS448**：归属只可能在归档步丢失 | 客户端队列前缀 |
+| `HSKeepStrict.strict_run` | `FileOk` ⇒ 沿整条运行的归属 | 无 |
+| `HSKeepStrict.fileok_iff_strict` | `FileOk` 与整配置归属**等价**（按配置量化，不蕴涵冻结域的归结） | 无 |
+| `HSKeepStrict.not_fileok_cl_should` | 存在同时有冻结域运行、却不满足 `FileOk` 的配置 | 无 |
+| `HSKeepStrict.dom_keep_fileok_no`、`dom_should_fileok_no` | **HS-F203**：「域强制 `FileOk`」判为 **NO** | 无 |
+| `HSKeepStrict.idle_head_keeps` | 空闲记录那几步不改变归属 | 无 |
+| `HSFixed.DomShould`、`HSFixed.DomKeep` 的 `IdleHead` 分支 | **OPEN**，缺口＝域是否强制 `FileOk` | — |
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。

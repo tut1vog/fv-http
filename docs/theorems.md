@@ -4539,6 +4539,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSIdleFrozen.v`
 
 `idle_head_not_idle_framings`、`kstep_sent_at`、`locrund_no_client_step_at_idle_head`、`locrund_idle_head_frozen`、`locrund_idle_head_strict`、`locrund_idle_head_is_frozen`、`idle_head_rules_out_locrund_route`、`idle_head_gap_is_the_pre_group`。
+### `theories/HSIdlePre.v`
+
+`reads1_halted_entry`、`reads1_bodying_entry`、`reads1_bodying_none`、`reads1_halted_none`、`sstep_pre_at`、`srun_pre_at`、`pre_entry_took`、`idled_no_pre`、`idled_groups_said`、`idled_index_said`、`idle_record_408_any`、`idle_head_gap_closed`。
+### `theories/HSKeepStrict.v`
+
+`sstep_groups_grow`、`sstep_respdecided`、`sstep_strict`、`srun_strict`、`kstep_strict_nofile`、`strict_lost_only_when_filing`、`jstep_strict`、`strict_run`、`strict_all_fileok`、`fileok_iff_strict`、`idle_head_keeps`、`not_fileok_cl_should`、`dom_keep_not_fileok`、`dom_keep_fileok_no`、`dom_should_fileok_no`。
 
 
 ## HTTP 协议形式化 HF-III-D（HF121–HF130）
