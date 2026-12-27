@@ -189,3 +189,38 @@ Proof.
   assert (N : forall P : Prop, (P -> Viol e) -> ~ P) by (intros P D F; exact (proj1 (verdicts_disjoint e) (conj S (D F)))).
   split; [exact (N _ (starts_inside e W))|split; [exact (N _ (crosses e W))|exact (N _ (cross_record e W))]].
 Qed.
+
+(** ** F196: what [qok] decides about the target view
+
+    [qok] compares the two target views with [agree eq]: once both sides
+    record a view, the whole [tview] (class and identity) must be equal.
+    So any two different views of one request are a violation, whether or
+    not both identities are determined: [tview_split].  In particular a
+    determined identity against a view with no identity
+    ([SNTarget.TNoAuth], [tid = None]) is a violation, not a gap.  Two
+    views with no identity and the same class are equal
+    ([undetermined_eq]), whatever the raw targets were. *)
+Definition TViewSplit (e : Observation) : Prop :=
+  exists w j sp v sp' v' t t', iw (up_of e) = Some w /\ nth_error w j = Some (sp, v) /\ nth_error (ir (up_of e)) j = Some (sp', v') /\
+    qt v = Some t /\ qt v' = Some t' /\ t <> t'.
+
+Theorem tview_split e : WF e -> TViewSplit e -> Viol e.
+Proof.
+  intros W (w & j & sp & v & sp' & v' & t & t' & Ew & Nw & Nr & Tv & Tv' & Nt). split; [exact W|intros C].
+  refine (role_not_hccixr qok _ (ux (hx e)) (fst (urs (h5 e))) (snd (urs (h5 e))) w j sp v sp' v' Ew Nw Nr _ (up_hccixr e C)).
+  intros (_ & T & _). exact (Nt (T _ _ Tv Tv')).
+Qed.
+
+Theorem target_split_tview e : TargetSplit e -> TViewSplit e.
+Proof.
+  intros (w & j & sp & v & sp' & v' & t & t' & x & x' & Ew & Nw & Nr & Tv & Tv' & Ix & Ix' & Nx).
+  exists w, j, sp, v, sp', v', t, t'. do 5 (split; [assumption|]).
+  intros <-. rewrite Ix in Ix'. injection Ix' as E. exact (Nx E).
+Qed.
+
+Theorem undetermined_eq t t' : tid t = None -> tid t' = None -> tcls t = tcls t' -> t = t'.
+Proof. destruct t, t'. cbn. intros -> -> ->. reflexivity. Qed.
+
+(** A determined identity and a view with no identity differ. *)
+Theorem det_undet_differ t t' x : tid t = Some x -> tid t' = None -> t <> t'.
+Proof. intros I I' <-. rewrite I in I'. discriminate I'. Qed.

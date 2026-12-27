@@ -128,10 +128,10 @@ Qed.
     The source's case study writes the request as
     [GET nonhttp://admin.example.com] with [Host: public.example.com].
     HCC v1's fixed identity cannot identify the raw target
-    ([SNTarget.TNoAuth], no identity): recorded that way, the request is
-    never complete ([HCCv1.undetermined]), a gap at most, never a
-    violation.  What differs is each side's own reading: NGINX takes the
-    host from the malformed URI, Varnish from the Host field. *)
+    ([SNTarget.TNoAuth], no identity): a view recorded that way is never
+    complete ([HCCv1.undetermined]).  What differs is each side's own
+    reading: NGINX takes the host from the malformed URI, Varnish from the
+    Host field. *)
 Definition traw : tview := tview_of SNTarget.cxh (get (B "nonhttp://admin.example.com") (B "public.example.com")).
 Definition tng : tview := tview_of SNTarget.cxh (get (B "http://admin.example.com") (B "public.example.com")).
 Definition tvr : tview := tview_of SNTarget.cxh (get (B "/") (B "public.example.com")).
@@ -142,6 +142,7 @@ Proof.
   apply (undetermined _ traw); [reflexivity|vm_compute; reflexivity].
 Qed.
 
+(** F196, case 1: two determined, different identities. *)
 Definition up54h : @iobs qview := IObs (Some [((0, 4), qt' tng)]) [((0, 4), qt' tvr)] None [] [].
 
 Theorem ph54_hist_inhabited : WF (eu up54h) /\ TargetSplit (eu up54h) /\ Viol (eu up54h).
@@ -156,8 +157,10 @@ Proof.
   exact (conj W (conj F (ph54 _ W F))).
 Qed.
 
-(** Recorded by the fixed identity on the raw target, the reader's view has
-    no identity, and the fact cannot hold. *)
+(** F196, case 2: a determined identity against the raw target's view,
+    which has none.  [TargetSplit] does not hold, but the two views
+    differ, and [qok] compares whole views: a violation
+    ([SHist3.tview_split]), not a gap. *)
 Definition up54r : @iobs qview := IObs (Some [((0, 4), qt' tng)]) [((0, 4), qt' traw)] None [] [].
 
 Theorem ph54_raw : WF (eu up54r) /\ ~ TargetSplit (eu up54r).
@@ -167,6 +170,62 @@ Proof.
   injection Ew as <-. destruct j as [|j]; [|destruct j; discriminate Nw]. injection Nr as <- <-. injection Tv' as <-.
   rewrite (proj1 (proj2 raw_undetermined)) in Ix'. discriminate Ix'.
 Qed.
+
+Lemma tng_traw : tng <> traw.
+Proof.
+  apply (det_undet_differ _ _ ltac:(let x := eval vm_compute in (tid tng) in match x with Some ?i => exact i end));
+    [vm_compute; reflexivity|vm_compute; reflexivity].
+Qed.
+
+Theorem f196_det_undet : Viol (eu up54r) /\ ~ Gap (eu up54r) /\ ~ TargetSplit (eu up54r).
+Proof.
+  destruct ph54_raw as (W & N).
+  assert (V : Viol (eu up54r)).
+  { apply tview_split; [exact W|]. exists [((0, 4), qt' tng)], 0, (0, 4), (qt' tng), (0, 4), (qt' traw), tng, traw.
+    split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|exact tng_traw]]]]]. }
+  split; [exact V|split; [intros G; exact (proj1 (proj2 (proj2 (verdicts_disjoint _))) (conj V G))|exact N]].
+Qed.
+
+(** The same with the sides swapped: the writer's view has no identity. *)
+Definition up54r' : @iobs qview := IObs (Some [((0, 4), qt' traw)]) [((0, 4), qt' tng)] None [] [].
+
+Theorem f196_undet_det : Viol (eu up54r').
+Proof.
+  apply tview_split; [apply wf_eu; [xwf|reflexivity]|]. exists [((0, 4), qt' traw)], 0, (0, 4), (qt' traw), (0, 4), (qt' tng), traw, tng.
+  split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
+  intros E. exact (tng_traw (eq_sym E)).
+Qed.
+
+(** F196, case 3: both sides record the same view with no identity.  The
+    observation is consistent and incomplete, only because of the target:
+    a gap. *)
+Definition up54u : @iobs qview := IObs (Some [((0, 4), qt' traw)]) [((0, 4), qt' traw)] None [] [].
+
+Theorem f196_undet_same : Gap (eu up54u) /\ ~ Viol (eu up54u).
+Proof.
+  assert (G : Gap (eu up54u)).
+  { split; [apply wf_eu; [xwf|reflexivity]|split].
+    - intros ((((_ & _ & Vu & _) & _) & _) & _). apply (proj2 (proj2 raw_undetermined)). exact (proj2 Vu ((0, 4), qt' traw) ltac:(left; reflexivity)).
+    - apply consistent_eu; [|intros s []].
+      destruct (RHccIEx.safe_by qok up54u [((0, 4), qt' traw)] eq_refl
+        ltac:(RHccIEx.obswf) ltac:(RHccIEx.knownt) ltac:(RHccIEx.alignt) ltac:(RHccIEx.semt; apply qok_refl)
+        ltac:(intros [|i] L; cbn in L; [split; [reflexivity|intros; reflexivity]|lia])) as (_ & _ & S).
+      apply hccix_nil. exact S. }
+  split; [exact G|intros V; exact (proj1 (proj2 (proj2 (verdicts_disjoint _))) (conj V G))].
+Qed.
+
+(** The only missing part of the view is the target's identity. *)
+Theorem f196_only_target : qm (qt' traw) <> None /\ qf (qt' traw) <> None /\ qc (qt' traw) <> None /\
+  qtr (qt' traw) <> None /\ qs (qt' traw) <> None /\ qt (qt' traw) = Some traw /\ tid traw = None.
+Proof. repeat split; try discriminate. Qed.
+
+(** Views with no identity carry no raw text: a different raw target of
+    the same class gives the same view, so the observation is the same
+    one, again a gap. *)
+Definition traw2 : tview := tview_of SNTarget.cxh (get (B "nonhttp://other.example.com") (B "public.example.com")).
+
+Theorem f196_raw_collapse : traw2 = traw.
+Proof. apply undetermined_eq; vm_compute; reflexivity. Qed.
 
 (** ** PH-14: path confusion (F-211, F-212, F-213)
 
