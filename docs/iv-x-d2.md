@@ -2,9 +2,9 @@
 
 > 在 HAProxy 3.5.0 与 nginx 1.31.10 的函数模型上，HCC v1 所需的两个未完成读取 `ip` 都由程序自己的状态算出。`IpOK` 与 `Fits` 是定理。观察者不再选择 `ip`，也不再选择 HAProxy 已写出多少消息。
 
-- **建议取结果 A，限于下面写明的执行域。** IV-O391、IV-O392 离开主定理的前提。
+- **IV720 的裁决是结果 A，限于下面写明的执行域。** 它只关闭 D2 的目标，不表示整个 IV-X 升级为 A：HCC v1 的实现级结论仍有其他可信前提。IV-O391、IV-O392 离开主定理的前提。
 - **新增一条可信前提 IV-O411**（HAProxy）：仍在等待的头部解析没有越过第一个空行。它对头部解析函数的标签机已经证明。nginx 一侧没有新增前提。
-- **`None` 有明确的依据：** 没有新的请求对象，或它的解析器还没有取得任何字节。缓冲区中有未读字节时仍然是 `None`。
+- **`None` 有明确的依据：** 没有新的请求对象，或它的解析器还没有取得任何字节。仅有预读、尚未检查任何新请求字节时，可以为 `None`。
 - **不是** C 程序的证明。被拒绝、被截断与分块正文的状态不在域内。
 
 新文件在 `implementations/lifecycle/`：`HeadEnd.v`（头部区在哪里结束）、`HapPartial.v`、`NgxPartial.v`（两侧的部分读取）、`HccPartial.v`（合成与判定）、`HapStops.v`、`NgxPartialWit.v`、`HapPartialWit.v`、`HccPartialWit.v`（见证）。HAProxy 的合同在 `implementations/haproxy/bridge/HeadStop.v`，标签机的证明在 `implementations/haproxy/h1/bridge/MachStop.v`。
@@ -41,7 +41,7 @@
 | 正文已交出 | `body_len − curr_len` | 是 |
 | 完成 | 状态 `DBlk`，请求进入 `ir` | 完成的读取，不是 `ip` |
 
-`HapPartial.seen` 只用第三、四行（IV694）：头部区中是 `next`；头部区之后是 `next + (body_len − curr_len)`。头部区中字节还留在缓冲区，所以“已检查”不等于“已消费”。这里取“已检查”，因为解析器的决定已经依赖这些字节。
+`HapPartial.seen` 只用第三、四行（IV694）：头部区中是 `next`；头部区之后是 `next + (body_len − curr_len)`。头部区中字节还留在缓冲区，所以“已检查”（Examined）不等于“已消费”（Consumed）。这里取“已检查”，因为解析器的决定已经依赖这些字节。**引用时不能把 `ip` 当作消费记录。**
 
 | 编号 | 结论 | 定理 |
 | --- | --- | --- |
@@ -55,11 +55,14 @@
 
 **为什么需要 IV-O411（IV696）。** 已有的 `MachCatch.mach_wait_not_done` 只适用于一次调用能够接受的头部。恢复的调用可能在一次调用会拒绝的地方继续等待（`MachIncWit.delayed`），所以它不能排除“等待时已经越过空行”。`HeadStop.HeadStops` 说的正是这一点，与头部是否合法无关。
 
-| 层次 | 结论 | 定理 |
+**前提、证明与实例要分开（IV-F180）。**
+
+| 层次 | 状态 | 依据 |
 | --- | --- | --- |
-| `h1_headers_to_hdr_list` 的标签机 | 已证明 | `MachStop.mach_stops`、`HeadInc.mach_inc_stops` |
-| 参考头部阶段，见证使用 | 已证明 | `HapStops.cf_stops` |
-| 标签机到 C 函数的多次调用 | 与 `HeadReads` 相同，没有新增缺口 | 见 [`iv-hap-v4.md`](iv-hap-v4.md) |
+| HAProxy 的通用函数模型：`HapPartial`、`HccPartial` 对任意头部阶段成立 | **以 `HeadStop.HeadStops` 为前提**，即 IV-O411 | 定理的假设 |
+| `h1_headers_to_hdr_list` 的标签机 | 已证明满足它 | `MachStop.mach_stops`、`HeadInc.mach_inc_stops` |
+| 实际 C 函数的多次调用与标签机的对应 | 依赖原有的可信基础，与 `HeadReads` 相同；本轮没有补 C 合同 | [`iv-hap-v4.md`](iv-hap-v4.md) |
+| 二十种见证使用的参考头部阶段 `CF` | 已证明满足它。这是另一个实例，不是标签机 | `HapStops.cf_stops` |
 
 **IV700：IV-O391 可以关闭**，条件是见 [IV719](#iv719) 的执行域。非空见证见 [IV718](#iv718)。
 
@@ -121,7 +124,7 @@ IV717 没有比较 nginx 一侧完成的读取区间。IV690 留下的问题是�
 | 部分正文 | 除最后 3 个字节外 | 除最后 3 个字节外 |
 | 完整读取，尚未结束该请求 | 整条消息 | 整条消息 |
 
-每种状态下，`Joint` 与 `Reading` 的全部条件同时成立，两个 `ip` 是表中的值，判定是 `Safe`（`HccPartialWit.partial_run`）。前两行说明已到达的字节没有被当作读取。这是函数模型的执行，没有把任何字节发送给真实程序。
+每种状态下，`Joint` 与 `Reading` 的全部条件同时成立，两个 `ip` 是表中的值，判定是 `Safe`（`HccPartialWit.partial_run`）。前两行说明已到达的字节没有被当作读取。见证的头部阶段是 `CF`，所以它说明这些状态在函数模型中可以到达。真实 C 程序能否产生全部二十种交错，没有结论。没有把任何字节发送给真实程序。
 
 <a id="iv719"></a>
 ## IV719：适用条件与可信前提
@@ -153,7 +156,7 @@ IV717 没有比较 nginx 一侧完成的读取区间。IV690 留下的问题是�
 | 直接假设响应来源正确？ | 否，不涉及响应 |
 | 直接假设回传对象正确？ | 否 |
 | 直接假设 `Fits`？ | 否。它只限制解析器检查过的位置，不提到写方的消息；`Fits` 还需要字节来源与请求文本的语法 |
-| 去掉后哪些结论成立？ | nginx 一侧全部成立；HAProxy 一侧，正文中的读取与 `None` 的条件仍然成立，部分头部的 `Fits` 不成立 |
+| 去掉后哪些结论成立？ | nginx 一侧全部成立；HAProxy 一侧，正文中的读取与 `None` 的条件仍然成立；部分头部的 `Fits`，现有证明无法推出。没有给出独立的反模型，所以不能说它不成立 |
 | 依据 | 标签机的证明，与 `HeadReads` 的证据等级相同 |
 
 ## IV720：关口
@@ -169,7 +172,16 @@ IV717 没有比较 nginx 一侧完成的读取区间。IV690 留下的问题是�
 | 四种读取状态的见证 | 通过：二十种组合 |
 | 没有修改 HF、HS、SD-II 与 HCC v1 的定义 | 通过 |
 
-**建议结果 A**：在写明的执行域内，两个 `ip` 都是程序状态的函数，`IpOK` 与 `Fits` 是定理，IV-O391、IV-O392 离开主定理的前提。没有发现需要交给 SD-II 的接口差距。如果把 IV-O411 看作尚需补齐的合同，也可以取结果 B；它只影响 HAProxy 的部分头部状态。
+**裁决（IV720）：结果 A。** 在写明的执行域内，两个 `ip` 都是程序状态的函数，`IpOK` 与 `Fits` 是定理，IV-O391、IV-O392 离开主定理的前提。没有发现需要交给 SD-II 的接口差距。IV-O411 被接受为合理的实现精化前提，C 合同留给后续工作。下一阶段是信息性响应（IV-X-D3-A，IV721–IV740）。
+
+## IV-F178–IV-F181：整改
+
+| 编号 | 处理 |
+| --- | --- |
+| IV-F178 | `None` 的表述改为“仅有预读、尚未检查任何新请求字节时，可以为 `None`” |
+| IV-F179 | “`Fits` 不成立”改为“现有证明无法推出 `Fits`” |
+| IV-F180 | 区分通用前提、标签机上的证明、C 对应与见证使用的 `CF` 实例 |
+| IV-F181 | 引用清单写明 `numbers_free` 保证的投影与判定，不表示观察唯一 |
 
 <a id="limits"></a>
 ## 限制
@@ -189,7 +201,7 @@ IV717 没有比较 nginx 一侧完成的读取区间。IV690 留下的问题是�
 | `NgxPartial.partial_in`、`NgxPartial.carried`、`NgxPartial.ngx_ip_in` | nginx 的部分读取在第三条消息之内；交接的剩余字节 |
 | `HccPartial.partial_verdict`、`HccPartial.partial_exists` | 不以 IV-O391、IV-O392 为前提的判定，以及观察的存在 |
 | `HccPartial.silent_client`、`HccPartial.silent_server` | `None` 的条件 |
-| `HccPartial.numbers_free` | 编号选择不影响判定 |
+| `HccPartial.numbers_free` | 两组合法编号之间不变的投影只有这些：客户端写出的区间 `iw`、HAProxy 完成的读取 `ir`、两侧的 `ip`，以及 `Safe` 与 `Gap` 两个判定。它不说明完整观察唯一：nginx 一侧完成的读取与各个响应视图没有比较 |
 | `MachStop.mach_stops`、`HeadInc.mach_inc_stops` | IV-O411 对标签机成立 |
 | `HccPartialWit.partial_run` | 二十种状态的见证 |
 
