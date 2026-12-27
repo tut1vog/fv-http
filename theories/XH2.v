@@ -171,6 +171,14 @@ Proof. split; intros k v I; exists v; split; [exact I|reflexivity|exact I|reflex
 Lemma keys_map (f : nat -> evs) ks : XStream.keys (map (fun i => (i, f i)) ks) = ks.
 Proof. unfold XStream.keys. rewrite map_map. apply map_id. Qed.
 
+(** F201: [hf_safe] is a structural fact of the mirrored observation,
+    not a safety result about an execution.  It asks nothing of [os]
+    (not even that it is a run of HF), nothing of [ks] (not that the
+    streams occur), and [full] is [True]: the server side copies the
+    client side.  [mirror_empty] is the control: no event at all, two
+    keys, safe.  The verdicts that use HCC-X0's own [XCand.mfull]
+    ([XRun]) are not trivial in this way ([XRun.x0_empty_gap]), but the
+    consistency half is still mirrored. *)
 Theorem hf_safe ks os : NoDup ks -> XStream.XSafe eq full (xobs_of ks os).
 Proof.
   intros D. split; [|split; [|exact (hf_cons ks os)]].
@@ -179,6 +187,9 @@ Proof.
   - unfold XStream.XComplete, xobs_of. cbn [XStream.wq XStream.rq XStream.wr XStream.rr XStream.cx]. rewrite !keys_map.
     split; [intros k K; exact K|split; [intros k K; left; exact K|intros x _; exact I]].
 Qed.
+
+Theorem mirror_empty : XStream.XSafe eq full (xobs_of [1; 3] []).
+Proof. apply hf_safe. repeat constructor; cbn; intuition discriminate. Qed.
 
 (** T03, T04 on the two HF executions: safe in either completion order. *)
 Theorem inorder_safe : XStream.XSafe eq full (xobs_of [1; 3] inorder).
@@ -213,6 +224,45 @@ Proof.
     split; [intros k K; exact K|intros k []].
   - exists 1, (srsp reverse 3), (srsp reverse 1). split; [left; reflexivity|split; [left; reflexivity|]].
     vm_compute. intros E. discriminate E.
+Qed.
+
+(** F200 on HF: the same execution with the same content [hi] on both
+    streams.  Attribution by order of completion takes stream 3's
+    response for stream 1 and stream 1's for stream 3, and the
+    observation it gives is the correct one, literally: HCC-X0 accepts
+    it ([XRun.h2_same_proxy]).  [order_proxy_viol] holds only because
+    [hi] and [yo] differ. *)
+Definition same_rev := [q 1; q 3; h 3; d 3 (B "hi"); h 1; d 1 (B "hi")].
+
+Lemma run_same : run normal start same_rev (Snap t_rev None []).
+Proof.
+  eapply Next; [exact open1|]. eapply Next; [exact open3|].
+  eapply Next; [apply head_on; [exact r3|vw]|]. eapply Next; [apply data_on; [exact r3|vw]|].
+  eapply Next; [apply head_on; [exact r1|vw]|]. eapply Next; [apply data_on; [exact r1|vw]|]. constructor.
+Qed.
+
+Definition same_proxy : @XStream.xobs evs :=
+  let o := xobs_of [1; 3] same_rev in
+  XStream.XObs (XStream.wq o) (XStream.rq o) (XStream.wr o) [(1, srsp same_rev 3); (3, srsp same_rev 1)] [].
+
+Theorem same_proxy_correct : same_proxy = xobs_of [1; 3] same_rev /\ XStream.XSafe eq full same_proxy.
+Proof.
+  assert (E : same_proxy = xobs_of [1; 3] same_rev) by (vm_compute; reflexivity).
+  split; [exact E|]. rewrite E. apply hf_safe. repeat constructor; cbn; intuition discriminate.
+Qed.
+
+(** The keys of the HTTP/2 instances come from the executions: a stream
+    has a request and a response in the run exactly when it is 1 or 3. *)
+Theorem keys_of_runs os : In os [inorder; reverse; same_rev] -> forall i,
+  (sreq os i <> [] /\ srsp os i <> []) <-> In i [1; 3].
+Proof.
+  intros O i. destruct (Nat.eq_dec i 1) as [->|N1].
+  { destruct O as [<-|[<-|[<-|[]]]]; vm_compute; (split; [intros _; auto|intros _; split; discriminate]). }
+  destruct (Nat.eq_dec i 3) as [->|N3].
+  { destruct O as [<-|[<-|[<-|[]]]]; vm_compute; (split; [intros _; auto|intros _; split; discriminate]). }
+  assert (B1 : (i =? 1) = false) by (apply Nat.eqb_neq; exact N1). assert (B3 : (i =? 3) = false) by (apply Nat.eqb_neq; exact N3).
+  split; [|intros [E|[E|[]]]; lia]. intros (A & _). exfalso; apply A.
+  destruct O as [<-|[<-|[<-|[]]]]; unfold sreq, project, inorder, reverse, same_rev, q, h, d; cbn [half flat_map app fst snd]; unfold for_stream; cbn [fst]; rewrite ?B1, ?B3; reflexivity.
 Qed.
 
 (** ** T08, T09: an early response and a cancelled stream
@@ -267,6 +317,30 @@ Proof. apply hf_safe. repeat constructor; intros []. Qed.
 
 Theorem early_request_open : sreq early 1 = [Head false get] /\ srsp early 1 = [Head false ok; Chunk true (B "hi")].
 Proof. split; reflexivity. Qed.
+
+(** F205: the same execution without the final reset.  The request
+    stream is still half-open on the client's side (more request content
+    may follow); the response is complete. *)
+Definition early_open := [qopen; h 1; d 1 (B "hi")].
+
+Lemma run_early_open : run normal start early_open (Snap e3 None []).
+Proof.
+  eapply Next.
+  { apply (Ordinary normal start Local 1 _ (Headers false) e1); [reflexivity|reflexivity|].
+    split; [|intros t _ _; exact I].
+    apply (Take _ _ _ _ _ _ Open); [reflexivity| |intros _; exact I].
+    split; [unfold in_range; lia|]. intros _.
+    split; [split; [unfold in_range; lia|reflexivity]|]. intros j I. contradiction. }
+  eapply Next; [apply (on_active _ _ _ _ (Headers false) Open); [exact r1|reflexivity|vw|vw]|].
+  eapply Next; [apply (on_active _ _ _ _ (Data true) HalfRemote); [exact r1|reflexivity|vw|vw]|].
+  constructor.
+Qed.
+
+(** The two executions give the same per-stream messages: the reset is
+    a control event, not part of either half's message. *)
+Theorem early_same_streams : sreq early 1 = sreq early_open 1 /\ srsp early 1 = srsp early_open 1 /\
+  view e3 1 = HalfRemote /\ view e4 1 = Closed.
+Proof. repeat split; reflexivity. Qed.
 
 (** T09: HF's cancelled request ([HFH2AuditEx.cancelled_request]): the
     request on stream 3, then a local reset, no response.  With the
