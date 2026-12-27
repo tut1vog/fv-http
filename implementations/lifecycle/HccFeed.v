@@ -27,6 +27,7 @@
     - [feed_partial] (IV764, IV765): the interval that nginx reports for its
       reading in progress ([NgxPartial.ngx_ip]) lies in these octets, also
       when HAProxy has not received the whole request;
+    - [observed_at]: [observed_of] with the places of nginx's two requests;
     - [to_interim] (IV766): with the requests complete, the run satisfies
       [HccInterim.IJoint], with the same events and octets, so all of
       [HccInterim] holds of it; [feed_observed] is the verdict of HCC v1;
@@ -209,14 +210,24 @@ Proof. intros R. exact (partial_of g h st l1 l2 sp (causal g R)). Qed.
 
 (** ** The verdict, for a run in which bodies were streamed *)
 Hypothesis HS : HeadStop.HeadStops K C Kq.                                      (* IV-O411 *)
+Theorem observed_at g vs r nw cx w cd : Causal g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of g) r nw (i_j (g_n g)) -> Forall (HccView.Dom cx) qs ->
+  (forall x s, In (x, s) (l_W (g_l g)) -> s <> None) -> (exists more, out_of (g_s g) = w ++ more) -> cd <= length (l_W (g_l g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l g))) p = Some x -> snd (ev_at x) <= length w) ->
+  exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e g)) (length (l_R (g_l g))) (l_W (g_l g)) cd mc mu in
+    HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
+    ip o = HapPartial.hap_ip K (exec_of g) nw /\ ip u = NgxPartial.ngx_ip (i_j (g_n g)) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l g)))) /\
+    (let ts := map HC.text (HB.b_log (p_back (p_of K (g_s g)))) in map fst (ir u) = [place ts 0; place ts 1]).
+Proof.
+  intros R D Re Dq Al Ew Lc Ar. destruct (interim_of g R D) as (q & l & J & [Sm _ (_ & _ & _ & _ & _ & _ & Bl) _] & _ & [_ _ LR0 LW]). destruct Sm as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & So). rewrite <- LR0, <- LW, <- Bl in *.
+  eapply (interim_observed_at K Kok Kq C kf cap OK QOK IO HR HS Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS); eauto. split; [|split; assumption]. rewrite So. exact Ew.
+Qed.
 Theorem observed_of g vs r nw cx w cd : Causal g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of g) r nw (i_j (g_n g)) -> Forall (HccView.Dom cx) qs ->
   (forall x s, In (x, s) (l_W (g_l g)) -> s <> None) -> (exists more, out_of (g_s g) = w ++ more) -> cd <= length (l_W (g_l g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l g))) p = Some x -> snd (ev_at x) <= length w) ->
   exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 (g_e g)) (length (l_R (g_l g))) (l_W (g_l g)) cd mc mu in
     HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
     ip o = HapPartial.hap_ip K (exec_of g) nw /\ ip u = NgxPartial.ngx_ip (i_j (g_n g)) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W (g_l g)))).
 Proof.
-  intros R D Re Dq Al Ew Lc Ar. destruct (interim_of g R D) as (q & l & J & [Sm _ _ _] & _ & [_ _ LR0 LW]). destruct Sm as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & So). rewrite <- LR0, <- LW in *.
-  eapply (interim_observed K Kok Kq C kf cap OK QOK IO HR HS Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS); eauto. split; [|split; assumption]. rewrite So. exact Ew.
+  intros R D Re Dq Al Ew Lc Ar. destruct (observed_at g vs r nw cx w cd R D Re Dq Al Ew Lc Ar) as (o & u & fqs & Wc & Rc & Wu & Ru & b1 & b2 & mc & mu & V1 & V2 & V3 & V4 & V5 & V6 & _).
+  exists o, u, fqs, Wc, Rc, Wu, Ru, b1, b2, mc, mu. cbv zeta. auto 10.
 Qed.
 Theorem feed_observed g vs r nw cx w cd : grun g -> Done g -> Reading K Kq C kf cap qs us vs (exec_of g) r nw (i_j (g_n g)) -> Forall (HccView.Dom cx) qs ->
   (forall x s, In (x, s) (l_W (g_l g)) -> s <> None) -> (exists more, out_of (g_s g) = w ++ more) -> cd <= length (l_W (g_l g)) -> (forall p x, p < cd -> nth_error (evs (l_W (g_l g))) p = Some x -> snd (ev_at x) <= length w) ->

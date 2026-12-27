@@ -22,6 +22,8 @@
     - [client_events] (IV733): a client that takes a 100 for the request it
       waits on, and goes to the next at a final response, reads these
       places;
+    - [interim_observed_at]: [interim_observed] with the places of nginx's
+      two requests;
     - [interim_observed]: all of it for one execution: such an observation
       exists, with the places of the runs, and is as said.
 
@@ -550,11 +552,12 @@ Proof. intros Al p p' e e' s _ E'. destruct (Al e' None (nth_error_In _ _ E') eq
     the places of [obs5] are those of the runs, [ip] on both sides is what
     the states say, and the verdict is by the targets alone. *)
 Definition Arrived (q : qst) (l : lst) (w : bytes) (cd : nat) : Prop := (exists more, p_out (q_p q) = w ++ more) /\ cd <= length (l_W l) /\ forall p x, p < cd -> nth_error (evs (l_W l)) p = Some x -> snd (ev_at x) <= length w.
-Theorem interim_observed qs us B F q l K0 i E rcv r nw vs cx w cd : IJoint qs us B F q l K0 i E rcv -> Reading K Kq C kf cap qs us vs F r nw (i_j i) -> Forall (Dom cx) qs ->
+Theorem interim_observed_at qs us B F q l K0 i E rcv r nw vs cx w cd : IJoint qs us B F q l K0 i E rcv -> Reading K Kq C kf cap qs us vs F r nw (i_j i) -> Forall (Dom cx) qs ->
   (forall x s, In (x, s) (l_W l) -> s <> None) -> Arrived q l w cd ->
   exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 E) (length (l_R l)) (l_W l) cd mc mu in
     HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
-    ip o = HapPartial.hap_ip K F nw /\ ip u = NgxPartial.ngx_ip (i_j i) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W l))).
+    ip o = HapPartial.hap_ip K F nw /\ ip u = NgxPartial.ngx_ip (i_j i) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W l))) /\
+    (let ts := map HC.text (HB.b_log (p_back (q_p q))) in map fst (ir u) = [place ts 0; place ts 1]).
 Proof.
   intros J Re Dq Al ((more & Ew) & Ln & Ar). pose proof J as [_ _ _ _ _ _ _ _ Lh _ _ _ _ _ _]. destruct (inv K F q l Lh) as (ph & lg & y & av & nm & I). destruct (numbered_events _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ J I) as (Jh & t & n & kn & an & ds & Nu0 & Hn & Hs & L2 & Lv).
   pose proof (proj2 (full_events _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ J I) Al) as Fu. pose proof I as (N & Sa & Co & T & _).
@@ -565,9 +568,21 @@ Proof.
   - intros j p Ep. destruct (nu_ties _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Nu0) as (_ & _ & _ & _ & _ & _ & Rz & _ & Hl). rewrite <- (log_places _ _ Hl) in Ep. rewrite nth_error_firstn in Ep. destruct (j <? c); [|discriminate Ep].
     rewrite (z_len _ _ _ _ _ Rz). exact (proj2 (proj2 (run_le _ _ _ (pl_out _ (places_ok _ _ _ _ (z_run _ _ _ _ _ Rz))) _ (nth_error_In _ _ Ep)))).
   - destruct (interim_verdict qs us B F q l K0 i E rcv r nw vs J Re (relayed_clean _ Al) ph lg y av nm I t n kn an ds Nu0 Hn Hs L2 Lv Jh o e2 c cx (p_out ph) [] Wu Wc Rc cd Po eq_refl) as (V1 & V2 & V3).
-    destruct (nu_ties _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Nu0) as (_ & Efr & _). destruct Po as (_ & _ & _ & _ & _ & _ & _ & _ & P1 & P2). rewrite Efr in P1.
+    destruct (nu_ties _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Nu0) as (Hh & Efr & _ & _ & _ & _ & _ & Ey & _). destruct Po as (Se & _ & _ & _ & _ & _ & _ & _ & P1 & P2). rewrite Efr in P1.
     exists (vm (qv_of cx) o), (vm (qv_of cx) (up e2)), (fq e2), Wc, Rc, Wu, (map (rd_view y) (y_rd y)), (ctl_end av), (ctl_end an), (meth_in (client_all qs us vs)), (meth_in (firstn (on_wire ph) (up_w K (t_front K t) (t_mid K t)))).
-    split; [exact V1|]. split; [exact V2|]. split; [intros A; exact (V3 (conj Fu A))|]. split; [exact P1|]. split; [exact P2|]. intros rp eof. eapply client_events; [exact J|exact Ew|exact Ln|].
+    split; [exact V1|]. split; [exact V2|]. split; [intros A; exact (V3 (conj Fu A))|]. split; [exact P1|]. split; [exact P2|]. split.
+    2: { cbv zeta. pose proof (back_is F q l ph lg y av nm I t Ey) as Bk. destruct (ngx_texts K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t Hh) as (Tp & _). unfold HapFwdObs.texts in Tp. rewrite <- Bk in Tp. rewrite <- Tp.
+         cbn [vm ir]. rewrite (se_took _ _ _ _ _ _ _ _ _ Se). unfold ngx_ir. rewrite map_map. change (map fst (combine (ngx_places (t_ngx K t)) ds) = ngx_places (t_ngx K t)). apply map_fst_combine. rewrite Tp, L2. reflexivity. }
+    intros rp eof. eapply client_events; [exact J|exact Ew|exact Ln|].
     intros p x s Lp Ex. split; [exact (Al x s (nth_error_In _ _ Ex))|]. apply (Ar p x Lp). apply evs_nth. eauto.
+Qed.
+Theorem interim_observed qs us B F q l K0 i E rcv r nw vs cx w cd : IJoint qs us B F q l K0 i E rcv -> Reading K Kq C kf cap qs us vs F r nw (i_j i) -> Forall (Dom cx) qs ->
+  (forall x s, In (x, s) (l_W l) -> s <> None) -> Arrived q l w cd ->
+  exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let e := merge o u fqs Wc Rc Wu Ru b1 b2 (put 0 E) (length (l_R l)) (l_W l) cd mc mu in
+    HCCv1.WF e /\ HCCv1.Consistent e /\ (All_ident vs cx -> HCCv1.Safe e) /\
+    ip o = HapPartial.hap_ip K F nw /\ ip u = NgxPartial.ngx_ip (i_j i) /\ (forall rp eof, cl_events rp eof w cd (map req_method qs) 0 0 = firstn cd (evs (l_W l))).
+Proof.
+  intros J Re Dq Al Ar. destruct (interim_observed_at _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ J Re Dq Al Ar) as (o & u & fqs & Wc & Rc & Wu & Ru & b1 & b2 & mc & mu & V1 & V2 & V3 & V4 & V5 & V6 & _).
+  exists o, u, fqs, Wc, Rc, Wu, Ru, b1, b2, mc, mu. cbv zeta. auto 10.
 Qed.
 End MAIN.
