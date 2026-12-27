@@ -308,7 +308,7 @@ Proof.
   unfold with_req in P2. cbn [o_adr o_hand o_left o_sent o_rest o_keep o_beg o_at o_tb] in P2. rewrite !app_nil_r in P2.
   pose proof (upto_step _ _ _ _ _ _ _ _ _ _ P2 (JHand _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ rk Kr) eq_refl ltac:(eexists; split; reflexivity)) as P3. rewrite Rk in P3. cbn [negb] in P3.
   destruct P3 as (t3 & G1 & Et3); [exists []; rewrite app_nil_r; unfold ReqLineStep.zs; apply map_app|]. cbn [j_cur] in Et3. subst t3.
-  match type of G1 with goes _ ?g => match g with HccFeed.Gst _ ?c0 ?s ?l ?r (I ?j _ ?w) ?E => 
+  match type of G1 with goes _ ?g => match g with HccFeed.Gst _ ?c0 ?s ?l ?r (I ?j _ ?w) ?E =>
     pose proof (GoS _ _ _ (Go0 g) (K100 unit top CF kf 1024 IRw none1 calls1 gHost (gCall 1001) (gDisp gT) gPrh gKeep Asks100 Waits2 hd2 [] c0 s l r E j w _ eq_refl eq_refl eq_refl eq_refl An)) as B1'; set (j1 := j) in * end; set (g1 := g) in * end.
   (* the 100, and back to the client *)
   change (now j1) with (length ls) in B1'.

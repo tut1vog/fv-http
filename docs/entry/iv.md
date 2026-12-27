@@ -142,6 +142,9 @@
 <!-- entry results-proved 1466 -->
 - IV741–IV770（IV-X-D3-B1）：HAProxy 在请求到齐之前就转发定长请求的头部与已取得的正文。写出的正文是已取得正文的前缀，属于当前请求，次序不变，这由模型步骤推出，不是前提（`HapFeedOut.body_prefix`、`HapFeedSrc.feed_source`）。请求到齐后，终态对应 IV-X-D3-A 的一个执行，沿用 HCC v1 的判定（`HapFeed.projection`、`HccFeed.feed_observed`）。见证中的客户端在 HAProxy 的输出含有上游的 100 之后才发送正文（`HccFeedWit.waits_run`）
 
+<!-- entry results-proved 1467 -->
+- IV771–IV800（IV-X-D3-B1-R）：定长请求的正文在头部之后才到达 nginx 时，读完它之后仍可在同一条连接上处理下一个请求，下一个请求恰好从上一个请求的结尾开始。正文读取、消费与剩余字节的关系由程序步骤推出，不是前提（`NgxLate.reader_exact`、`NgxLateNext.exchange`、`NgxLateNext.exchange_text`），分段方式不改变交接结果（`NgxLateNext.same_next`）。先前的响应归属、读取区间与 HCC v1 判定继续适用（`NgxLateRun.brought`、`HccLate.late_observed`）。见证中两个请求在同一条后端连接上各自等到 100 才发送正文（`HccLateWit.both_wait`）。新增源码阅读前提 IV-O418
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -291,7 +294,10 @@
 | 具体实现验证 IV-X-D3-A（IV721–IV740） | 完成：上游生成并由 HAProxy 回传的 `100 Continue`；每个请求多个响应事件、一个最终响应；HCC v1 直接承接；两个相同请求、四个响应事件的见证。混合响应来源与 `Expect` 转换两项需求已提交 SD-II。定长请求的流式转发见 IV-X-D3-B1 | [`iv-x-d3a.md`](iv-x-d3a.md) |
 
 <!-- entry roadmap-done 2068 -->
-| 具体实现验证 IV-X-D3-B1（IV741–IV770） | 完成，结果 A：定长请求的流式转发，写出内容的来源、前缀与次序，请求到齐后与整体缓冲后转发的执行对应，等待 100 的客户端的见证。请求未到齐时的 HCC 观察（IV-O415）与 nginx 在正文后到的请求之后继续使用连接（IV-O416）尚未完成，后者由 IV-X-D3-B1-R 处理；客户端的接收进度（IV-O417）暂缓。提前的最终响应（IV-X-D3-B2）尚未开始 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+| 具体实现验证 IV-X-D3-B1（IV741–IV770） | 完成，结果 A：定长请求的流式转发，写出内容的来源、前缀与次序，请求到齐后与整体缓冲后转发的执行对应，等待 100 的客户端的见证。请求未到齐时的 HCC 观察（IV-O415）尚未完成；nginx 在正文后到的请求之后继续使用连接（IV-O416）由 IV-X-D3-B1-R 处理；客户端的接收进度（IV-O417）暂缓。提前的最终响应（IV-X-D3-B2）尚未开始 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+
+<!-- entry roadmap-done 2069 -->
+| 具体实现验证 IV-X-D3-B1-R（IV771–IV800） | 证明完成，IV800 待裁决，建议结果 A：正文晚到后的 nginx 连接复用，请求边界与剩余字节的交接，两个请求各自等待 100 的见证。IV-O416 在定长请求的执行域内解决。请求未到齐时的 HCC 观察（IV-O415）与客户端的接收进度（IV-O417）不变。提前的最终响应（IV-X-D3-B2）尚未开始 | [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -448,7 +454,10 @@
 | 具体实现验证 IV-X-D3-A | 信息性响应只有 nginx 生成、没有字段的 `100 Continue`，每个请求至多一个，由 HAProxy 回传（IV-O412、IV-O413，源码阅读，没有 C 合同）。HAProxy 在请求读完后才转发（IV-O384），所以“客户端等到 100 才发送正文”不在模型中。HAProxy 自己生成的 100 与回传的最终响应属于同一请求时，HCC v1 只能给出 `Viol` 或 `Gap`，这是观察接口的限制。满足条件的 nginx 允许写出 100，模型不强制它写出；没有证明响应一定生成或最终到达。IV-X-D2 的其他前提与限制不变 | [`iv-x-d3a.md`](iv-x-d3a.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-D3-B1 | 只有定长请求的流式转发，HAProxy 的流式步骤由源码阅读得到（IV-O414），没有 C 合同。HCC v1 的判定只用于两个请求都到齐之后；请求未到齐时的观察没有构造（IV-O415）。nginx 模型不能在正文后到的请求之后继续使用连接（IV-O416）。不包括分块正文、提前的最终响应、异常关闭与重试。客户端的策略直接观察 HAProxy 的输出，没有单独的接收与解析（IV-O417）。没有证明正文最终会写出。IV-X-D3-A 中“客户端等到 100 才发送正文不在模型中”这一条已经消除，其他前提与限制不变 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+| 具体实现验证 IV-X-D3-B1 | 只有定长请求的流式转发，HAProxy 的流式步骤由源码阅读得到（IV-O414），没有 C 合同。HCC v1 的判定只用于两个请求都到齐之后；请求未到齐时的观察没有构造（IV-O415）。nginx 在正文后到的请求之后继续使用连接（IV-O416）见 IV-X-D3-B1-R。不包括分块正文、提前的最终响应、异常关闭与重试。客户端的策略直接观察 HAProxy 的输出，没有单独的接收与解析（IV-O417）。没有证明正文最终会写出。IV-X-D3-A 中“客户端等到 100 才发送正文不在模型中”这一条已经消除，其他前提与限制不变 | [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D3-B1-R | 只有 `Content-Length` 定界的请求；nginx 的正文读取步骤由源码阅读得到（IV-O418），没有 C 合同。nginx 在正文到齐之前就回答的情况（IV-O402）、分块正文与异常关闭不在内。与旧模型的对应（`NgxLateRun.brought`）不保持时间次序，先后关系另行证明。HCC v1 的判定限于两个已到齐的请求。没有证明正文最终会到达 | [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -573,6 +582,9 @@
 
 <!-- entry architecture-relations 7084 -->
 | 流式转发 → 完整请求的执行 → HCC v1（IV-X-D3-B1） | 已在函数模型上证明，限于定长请求；判定限于两个已到齐的请求 | `HapFeed.projection`、`HapFeed.embedding`、`HapFeedOut.now_put`、`HapFeedSrc.feed_source`、`HccFeed.feed_ngx`、`HccFeed.to_interim`、`HccFeedWit.waits_run` | IV-X-D3-A 的前提与 IV-O414；IV-O380 也用于正在到达的请求，见 [`iv-x-d3b1.md`](iv-x-d3b1.md) |
+
+<!-- entry architecture-relations 7085 -->
+| 正文晚到的 nginx 执行 → 先前的 nginx 执行 → HCC v1（IV-X-D3-B1-R） | 已在函数模型上证明，限于定长请求；判定限于两个已到齐的请求 | `NgxLate.no_lag`、`NgxLateRun.brought`、`NgxLateNext.exchange`、`HccLate.late_order`、`HccLate.late_observed`、`HccLateWit.both_wait` | IV-X-D3-B1 的前提与 IV-O418，见 [`iv-x-d3b1r.md`](iv-x-d3b1r.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -729,6 +741,9 @@
 
 <!-- entry guide-paths 8425 -->
 51. [`iv-x-d3b1.md`](iv-x-d3b1.md)：IV-X-D3-B1 报告。先读 IV742 的三个时刻与 IV750 的执行域，再读 `implementations/lifecycle/HapFeed.v` 的 `sstep`、`implementations/lifecycle/HapFeedOut.v` 的 `body_prefix` 与 `implementations/lifecycle/HccFeedWit.v` 的 `waits_run`。前置阅读是 [`iv-x-d3a.md`](iv-x-d3a.md)。
+
+<!-- entry guide-paths 8426 -->
+52. [`iv-x-d3b1r.md`](iv-x-d3b1r.md)：IV-X-D3-B1-R 报告。先读 IV772 的两个程序状态与 IV780 的执行域，再读 `implementations/lifecycle/NgxLate.v` 的 `rstep`、`implementations/lifecycle/NgxLateNext.v` 的 `exchange` 与 `implementations/lifecycle/HccLateWit.v` 的 `both_wait`。前置阅读是 [`iv-x-d3b1.md`](iv-x-d3b1.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1606,3 +1621,24 @@
 | `HccFeed.to_interim`、`HccFeed.feed_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
 | `HccFeedWit.waits_run`、`HccFeedWit.waits_safe` | HAProxy 写出 100 时正文尚未发送，随后正文发送、转发并得到回答；同一终态的四种观察都是 `Safe` | 函数模型的运行 |
 | `HccFeedWit.body_waits` | 对这个客户端的每个执行：HAProxy 有第二个请求的正文字节时，它的输出已经含有 100 | 客户端策略 `Waits` |
+
+<!-- entry theorems-lines 3621 -->
+
+## 具体实现验证 IV-X-D3-B1-R：正文晚到后的 nginx 连接复用（IV771–IV800）
+
+见 [`iv-x-d3b1r.md`](iv-x-d3b1r.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxLate.reader_exact`、`NgxLate.reader_same` | 缓冲区中的字节加上读到的字节，等于取走的正文加上剩下的字节；剩下的与分段方式无关 | IV-O418 |
+| `NgxLate.reader_tight` | 正文有一部分是后来读到的时，结束时两个缓冲区都是空的 | IV-O418，读取长度有 C 代码中的上界 |
+| `NgxLate.no_lag` | 正文晚到的执行的终态，也由先读到相同字节的执行到达 | `SpecBodyEnd.copied_ok`（C 合同） |
+| `NgxLateRun.brought`、`NgxLateRun.old_runs` | 每个新执行旁边有一个 `NgxInterim` 的执行，响应、编号、字节与当前对象相同；先前的执行都在内。不保持时间次序 | 对 `Expect` 的检查只看请求字段 |
+| `NgxLateNext.exchange`、`NgxLateNext.exchange_text` | `R_0 ++ Δ = M ++ R_1`，`M` 是请求的完整文本，下一个请求从 `R_1` 开始 | 后者要求连接上是合法请求 |
+| `NgxLateNext.same_next` | 相同的输入与交接时刻，下一个请求得到相同的字节 | 同上 |
+| `HccLate.late_order`、`HccLate.old_grun` | 三方时序中，每个接收方只有发送方已给出的字节；先前的执行都在内 | 无 |
+| `HccLate.late_ngx`、`HccLate.late_partial` | nginx 已读的内容与未完成读取的区间 | 同 `HccFeed.feed_ngx`、`HccFeed.feed_partial` |
+| `HccLate.late_interim`、`HccLate.late_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
+| `HccLateWit.both_wait`、`HccLateWit.both_safe` | 两个请求在同一条后端连接上各自等到 100 才发送正文；同一终态的五种观察都是 `Safe` | 函数模型的运行 |
+| `HccLateWit.both_order` | 对这个客户端的每个执行：HAProxy 有某个正文的字节时，它的输出已经含有对应的 100 | 客户端策略 `Waits2` |
+| `HccLateWit.read_ahead` | 一次读取同时带来正文与下一个请求的 20 个字节，下一个请求从这些字节开始 | 没有读取上界的模型；定长正文在 C 代码中不出现 |
