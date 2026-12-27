@@ -17,33 +17,9 @@ Local Abbreviation asked := HFIngressTransaction.message.
 Definition dutiful q r := exists d, reply_duties d q r.
 Definition answers_with := matched dutiful.
 
-(** What the run of the machine gives. *)
-Record origin_duties (s : sconn) (ss : list sconn) : Prop := {
-  (** refusals are framed for the method that is fixed, and no limit is
-      met without its ground; *)
-  od_refusals : RfcRefusalPath origin (s :: ss);
-  (** the 100, or a final response, is sent while the header section is
-      still alone, and early decisions are the program's own; *)
-  od_expects : EPath origin early_decision BySent (s :: ss);
-  (** the order of requests, responses and closing: complete once the
-      server closes, and as it stands when it has closed; *)
-  od_life : server_lifetime Should (events (s :: ss) ++ [Initiate]);
-  od_closed : shut (s_write s) = true -> server_lifetime Should (events (s :: ss));
-  (** the processing as it happened, and of which requests: those in the
-      record, and one more if its content never came. *)
-  od_process : forall reg, HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss)) \/
-    exists k, length (begun_in (s :: ss)) = S k /\ HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss) ++ [HFPipe.Finish k]);
-  od_begun : begun_in (s :: ss) = taken_of (s_log s) \/ exists q, begun_in (s :: ss) = taken_of (s_log s) ++ [q] }.
-Theorem walk_duties s ss : Walk origin early_decision (s :: ss) -> origin_duties s ss.
-Proof.
-  intros W. constructor.
-  - eapply walk_refusals; [exact no_limits_ok|exact W].
-  - now apply walk_expects.
-  - eapply walk_life. exact W.
-  - now apply (walk_closed _ _ _ _ W).
-  - intros reg. exact (walk_process _ _ _ _ reg W).
-  - apply (walk_begun _ _ _ _ W).
-Qed.
+(** What the run of the machine gives ([RefWalk.duties]). *)
+Definition origin_duties := duties origin early_decision.
+Definition walk_duties s ss : Walk origin early_decision (s :: ss) -> origin_duties s ss := walk_gives origin early_decision s ss no_limits_ok.
 
 (** Where the program is: between two outputs, or in one.  [more]: what
     came after the change of protocol, which is no longer HTTP. *)

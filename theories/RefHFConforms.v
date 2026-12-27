@@ -20,8 +20,9 @@ From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HF
   RefH2Run RefH2Conform RefH2Abort RefH3 RefH3Audit RefH3Run RefH3Conform RefH3Abort RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H3Stream2 H2Enc.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
-From FvHttp Require RefRelay RefProxy HFInterleave.
-From FvHttp Require Import Bytes Spec Exec Response RSer SpRun Mono HFOctets HFContext HFAuthority.
+From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
+From FvHttp Require RefIncomplete.
+From FvHttp Require Import Bytes Grammar Spec Exec Response RSer SpRun Mono HFOctets HFContext HFAuthority.
 Import ListNotations.
 
 (** ** HTTP/1.1 origin server *)
@@ -36,6 +37,12 @@ Definition judged e x :=
   forall q r w n, server e x = Send (Some q) r w n ->
     ServerActs no_limits Should e x (Some q) [r] w false n /\ (exists z, RefEndpoint.Answered e x q z r n) /\
     HFH1Receive.after_request q (match n with Stop => true | _ => false end) (RefEndpoint.ends n).
+(** A request that breaks off: no request is taken out of it, and the
+    connection closes, after an error response. *)
+Definition breaks_off p := forall d x m t minor fs data reason, Head lenient_req x (m,t,(1,minor)) fs data -> m <> s_CONNECT ->
+  HFH1Receive.partial lenient_req (HFH1Detail.request_kind fs) fs data ->
+  HFH1Receive.record_end lenient_req (HFH1Detail.request_kind fs) fs data reason (RefIncomplete.desk_does (server (HFH1Receive.ending_of reason) x)) /\
+  exists w, desk_decide d (Look (HFH1Receive.ending_of reason) x p) = Putting w Leave.
 (** A change of protocol: what the request asked for and what was allowed. *)
 Definition changes e x p := forall d w z, drive_with (timestamp d) e x p = Output w (Handoff z) ->
   p = None /\ exists u q cl r v, x = u ++ z /\ ReqOctets lenient_req u q cl /\
@@ -43,7 +50,7 @@ Definition changes e x p := forall d w z, drive_with (timestamp d) e x p = Outpu
 (** One run of the program with its session and with HF's server machine
     ([RefOriginConform.origin_run]); [over]: it has closed. *)
 Definition conforms i o over := exists evs e x p xs ws t ps qs s ss rs last,
-  RefOriginConform.origin_run i o over evs e x p xs ws t ps qs s ss rs last /\ judged e x /\ changes e x p.
+  RefOriginConform.origin_run i o over evs e x p xs ws t ps qs s ss rs last /\ judged e x /\ changes e x p /\ breaks_off p.
 Lemma judges e x : judged e x.
 Proof.
   split; [|intros; now apply RefEndpoint.serve_checked].
@@ -54,6 +61,7 @@ Theorem holds t k : attends t k -> conforms (in_of t) (out_of t) (RefOriginConfo
 Proof.
   intros A. destruct (RefOriginConform.origin_holds _ _ A) as (evs & e & x & p & xs & ws & t' & ps & qs & s & ss & rs & last & C).
   exists evs,e,x,p,xs,ws,t',ps,qs,s,ss,rs,last. split; [exact C|]. split; [apply judges|].
+  split; [|intros d x' m t0 minor fs data reason H M I; exact (RefIncomplete.desk_cut d x' p m t0 minor fs data reason H M I)].
   intros d w z D. destruct (RefSwitch.drive_switch _ _ _ _ _ _ D) as (P & u & q & cl & r & v & X & Q & _ & A' & W & S & _).
   split; [exact P|]. exists u,q,cl,r,v. auto.
 Qed.
@@ -69,11 +77,20 @@ Record conforms m t h b chunk expect up count (u0 u : user) : Prop := {
     (exists z j, j <= count /\ c_sent (u_conn u) = repeat (cli_req m t h b chunk expect up) j /\ c_out (u_conn u) ++ z = copies w j);
   u1_target : exists v, HFTargetUri.target_of clear_conn (cli_req m t h b chunk expect up) = Some v /\
     HFRequestFields.TargetSaid (about (cli_req m t h b chunk expect up) v expect) (cli_req m t h b chunk expect up);
-  (** The connection, with the pace and the lifetime of its requests. *)
-  u1_run : PRun ua (fun _ => None) false false cfresh (u_conn u);
-  u1_life : exists evs, Trace ua (u_conn u) evs /\ client_lifetime (evs ++ [Closed]) /\ (c_mode (u_conn u) = MClosed -> client_lifetime evs);
+  (** The connection: one run, with the pace and the lifetime of its
+      requests, both about the same steps. *)
+  u1_life : exists evs, Lived ua (fun _ => None) false false (u_conn u) evs /\ PRun ua (fun _ => None) false false cfresh (u_conn u) /\
+    client_lifetime (evs ++ [Closed]) /\ (c_mode (u_conn u) = MClosed -> client_lifetime evs);
   (** The next reading, with what must follow a suspect response. *)
   u1_reading : RefEndpoint.PollOk (u_conn u) (fst (RefTransport.guarded_poll (u_conn u)));
+  (** A response that breaks off: it is recorded as incomplete, is not
+      reported, and the connection is closed. *)
+  u1_cut : forall st minor rs fs data reason, RefIncomplete.user_cut_off u st minor rs fs data reason ->
+    (let (c,v) := user_next u in
+      writable u = [] /\ c = Broken /\ c_mode (u_conn v) = MClosed /\ c_got (u_conn v) = c_got (u_conn u) \/
+      writable u <> [] /\ c = Write (writable u) /\ v = u /\ forall n, RefIncomplete.user_cut_off (user_did v (Wrote n)) st minor rs fs data reason) /\
+    forall q os, c_wait (u_conn u) = q :: os -> writable u = [] ->
+      HFH1Receive.recorded (req_method q) (c_in (u_conn u)) st minor rs fs data reason (RefIncomplete.user_does (fst (user_next u)));
   (** One request, together with any server: waiting for 100 and early answers. *)
   u1_exchange : count = 1 -> forall by_ relay, let c := client_cfg expect by_ relay in
     exists p, x_q p = cli_req m t h b chunk expect up /\
@@ -85,17 +102,15 @@ Proof.
   unfold user_session. destruct (build_safe m t h b chunk expect up) as [[w n]|] eqn:B; [|discriminate].
   destruct (_ && _) eqn:G; [|discriminate]. intros O R.
   destruct (client_sends _ _ _ _ _ _ _ _ _ B) as (p & P1 & P2 & P3 & P4 & P5 & w' & v & P6 & P7).
-  assert (F : u_conn u0 = cfresh).
-  { unfold user_open in O. destruct (if expect then Some n else None); [destruct (repeat w count) as [|? [|]]; try discriminate|]; injection O as <-; reflexivity. }
   constructor.
   - exists w,n,p. split; [exact B|]. split; [exact P1|]. split; [exact P2|]. split; [exact P5|]. split; [exists w',v; split; [congruence|exact P7]|].
     destruct (user_text _ _ _ P4 _ _ _ _ O R) as (j & z & J & S & T). exists z,j. auto.
   - assert (K : target_check (cli_req m t h b chunk expect up) = true).
     { unfold build_safe in B. cbv zeta in B. destruct (_ && target_check _) eqn:K; [|discriminate]. now apply andb_true_iff in K. }
     destruct (target_check_ok _ expect K) as (a & A1 & _ & A3). eauto.
-  - rewrite <- F. exact (user_paced _ _ R).
   - exact (user_life _ _ _ _ _ O R).
   - apply RefEndpoint.poll_checked.
+  - intros st minor rs fs data reason C. split; [exact (RefIncomplete.user_cut _ _ _ _ _ _ _ C)|]. intros q os W Wr. exact (RefIncomplete.user_records _ _ _ _ _ _ _ _ _ C W Wr).
   - intros -> by_ relay. cbn [repeat] in O.
     destruct (client_exchange _ _ _ _ _ _ _ _ _ (serial || negb (can_pipeline m)) by_ relay B) as (p' & u' & Q1 & _ & _ & Q4 & _ & Q6).
     rewrite Q4 in O. injection O as <-. exists p'. split; [exact Q1|exact Q6].
@@ -104,16 +119,27 @@ End User1.
 
 (** ** HTTP/1.1 proxy *)
 Module Relay1.
-Import HFContext HFServerRead HFClientRead HFServerConn HFClientConn HFInterleave HFProxy RefProxy RefRelay.
+Import HFContext HFServerRead HFClientRead HFServerConn HFClientConn HFInterleave HFProxy RefProxy RefRelay RefRelayJoint RefRelayConform.
 Record conforms (t : list event) (r : relay) : Prop := {
-  (** Both sides are runs of HF's connections; each request goes upstream
-      once at most, on a connection of its own, and each answer comes from
-      there or is one of the proxy's own. The connections of this world
-      carried the octets of [t], which is all that happened. *)
-  p1_world : exists w, relays w /\ Corresponds t r w /\ SRun hop sfresh (w_srv w) /\
-    (forall c i k, nth_error (w_ups w) c = Some (i,k) -> KRun upc cfresh k) /\ Linked w /\
-    forall below above, srv below = hop -> cli above = upc -> forall c i k peer past, nth_error (w_ups w) c = Some (i,k) ->
+  (** One state of the connections on both sides, with the octets of [t]
+      and nothing else ([RefRelayConform.relay_run]): downstream one
+      careful run of HF's server with the order of its requests, responses
+      and closing, its processing, its refusals and its answers to
+      [Expect]; the requests as one session of exchanges, each with the
+      connection upstream that has its number; upstream runs of HF's
+      client with their lives. And when the program is through, the
+      server's life is a whole one. *)
+  p1_run : exists w, relay_run t r w /\
+    (fst (relay_next r) = Quit -> s_write (w_srv w) = WShut /\ HFH1Lifetime.server_lifetime Should (RefWalk.events (w_srv w :: w_past w))) /\
+    Linked w /\ forall below above, srv below = hop -> cli above = upc -> forall c i k peer past, nth_error (w_ups w) c = Some (i,k) ->
       roles (link_to below above w c i) /\ aligned (link_to below above w c i) (here w) (Pt k peer past);
+  (** Together with any client and any servers upstream that are runs of
+      HF's machines: the same state again, and to each upstream connection
+      a run of the joint relation over the one downstream connection. *)
+  p1_joint : forall cd sd dd lv kd svs, Joint cd sd dd lv t r kd svs -> length svs = length (d_ups (ledger t)) /\ exists w, relay_run t r w /\
+    HFExpectConn.EJPath cd hop relay_dec HFExpectConn.BySent (kd,w_srv w) (w_srv w :: w_past w) /\
+    forall c i k, nth_error (w_ups w) c = Some (i,k) -> exists s past, (nth_error svs c = Some (s,past) \/ c = length svs /\ s = sfresh /\ past = []) /\
+      HFInterleave.run (link_to (line_down cd) (line_up sd dd lv) w c i) (Pt kd (w_srv w) (w_past w)) (Pt k s past);
   (** The same from the octets alone: the requests as they are read from
       what came, the connection each was sent on, and the source of every
       response in what was written. *)
@@ -127,17 +153,28 @@ Record conforms (t : list event) (r : relay) : Prop := {
   (** Reading upstream, and what is made of a response. *)
   p1_response : forall q tail last e x w z again, r_phase r = Hearing q tail last e x -> proxy_out q last e x = Deliver w z again ->
     exists s a k c, ClientSays RoleProxy e (req_method q) x (CRead s z k) /\ ~ HFH1Receive.old_transfer (rsp_version s) (rsp_fields s) /\
-      FwdResp Should gateway (req_method q) s a /\ RspOctets rstrict (req_method q) (rser a) a c }.
+      FwdResp Should gateway (req_method q) s a /\ RspOctets rstrict (req_method q) (rser a) a c;
+  (** A response that breaks off is not passed on: 502 in its place, and
+      the connection is closed. Nor is a request that breaks off. *)
+  p1_cut : (forall q tail last x st minor rs fs data reason, r_phase r = Hearing q tail last (HFH1Receive.ending_of reason) x -> r_out r = [] ->
+      RHead rlenient x (1,minor) st rs fs data -> HFH1Receive.interrupted (rp_base rlenient) (rsp_kind (req_method q) st fs) fs data reason ->
+      relay_next r = (Release, mkRelay (r_down r) (r_dend r) (unavailable q) Finishing) /\
+      HFH1Receive.recorded (req_method q) x st minor rs fs data reason (RefIncomplete.relay_does q (relay_next r))) /\
+    forall m tg minor fs data reason, r_phase r = Listening -> r_out r = [] -> r_dend r = HFH1Receive.ending_of reason ->
+      Head lenient_req (r_down r) (m,tg,(1,minor)) fs data -> m <> s_CONNECT -> HFH1Receive.partial lenient_req (HFH1Detail.request_kind fs) fs data ->
+      exists st, relay_next r = (Proceed, mkRelay (r_down r) (r_dend r) (proxy_error st) Finishing) }.
 Theorem holds t r : RelayExec t r -> conforms t r.
 Proof.
   intros R. constructor.
-  - destruct (relay_history _ _ R) as (w & W & T). exists w. split; [exact W|]. split; [exact T|]. split; [now apply relays_down|]. split; [now apply relays_up|].
+  - destruct (relay_holds _ _ R) as (w & W & Q). exists w. split; [exact W|]. split; [exact Q|]. pose proof (rr_world _ _ _ W) as V.
     split; [now apply relays_linked|]. intros below above B A c i k peer past N. now apply upstream_aligned.
+  - intros cd sd dd lv kd svs J. exact (joint_holds _ _ _ _ _ _ _ _ J).
   - now apply proxy_history.
   - intros q u z cl E. destruct (proxy_read_checked _ _ _ _ _ _ E) as [A B]. split; [exact A|]. split; [exact B|].
     destruct (proxy_forward _ _ _ _ _ _ E) as (_ & _ & a & c & F & O & _). eauto.
   - intros q tail last e x w z again _ E. destruct (proxy_back _ _ _ _ _ _ _ E) as (s & a & k & c & _ & F & _ & _ & _ & O & _ & _ & _ & S & U & _).
     exists s,a,k,c. split; [exact S|]. split; [|auto]. intros X. unfold unusable in U. rewrite (RefEndpoint.old_unsafe _ X), orb_true_r in U. discriminate.
+  - split; [intros; eapply RefIncomplete.relay_cut; eassumption|intros; eapply RefIncomplete.relay_down_cut; eassumption].
 Qed.
 End Relay1.
 
@@ -320,6 +357,20 @@ Proof.
 Qed.
 Corollary ref_supported {Addr Cert : Type} (W : world Addr Cert) ch o e : RefExec e -> SupportedInput e -> EnvOK W ch o e -> ProvedConformance W ch o e.
 Proof. intros R S E. apply ref_conforms; [exact R|exact (proj1 (ref_lives _ R S))|exact E]. Qed.
+
+(** ** HTTP/1.1, as a stage
+    The client, the origin server and the proxy, in every execution: no
+    condition on the input, nothing given up, and the conclusions of each
+    program about one and the same run. The client's condition on its
+    surroundings is only that the connection goes where the target says. *)
+Definition over_http1 e := match e with Server1 _ _ | Client1 _ _ _ _ _ _ _ _ _ _ | Proxy1 _ _ => True | _ => False end.
+Theorem http1_conforms {Addr Cert : Type} (W : world Addr Cert) ch o e : RefExec e -> over_http1 e ->
+  (match e with Client1 _ _ _ _ _ _ _ _ _ _ => EnvOK W ch o e | _ => True end) -> ProvedConformance W ch o e /\ ~ Aborted e.
+Proof.
+  intros R H E. assert (S : SupportedInput e) by (destruct e; try exact I; contradiction).
+  assert (V : EnvOK W ch o e) by (destruct e; try exact I; try contradiction; exact E).
+  split; [now apply ref_supported|exact (proj1 (ref_lives _ R S))].
+Qed.
 
 (** What still holds of a connection that was given up: nothing more is
     sent, and what was sent before is in order. *)

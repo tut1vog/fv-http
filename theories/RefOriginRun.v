@@ -197,7 +197,8 @@ Proof. destruct p; reflexivity. Qed.
 Theorem emit_answer f a x e l g o p ss q z c r u : all_taken l -> tended (cursor a x e l g o p :: ss) -> (p = None \/ p = Some q) -> server_says reader e x = SRead q z c ->
   let cl := connection_close q c in reply q cl = (r,u,keep cl) ->
   exists s ss' g', tended (s :: ss') /\ (if cl then closing_state (cursor a x e l g o p) z (l ++ [Took q]) (wire f r u) s else s = putting a e o z (l ++ [Took q]) g' (wire f r u) None) /\
-    finished_in (s :: ss') = finished_in (cursor a x e l g o p :: ss) ++ [(q,message f r)].
+    finished_in (s :: ss') = finished_in (cursor a x e l g o p :: ss) ++ [(q,message f r)] /\
+    ss' = taken a z e l g o p q cl :: cursor a x e l g o p :: ss.
 Proof.
   intros G T P E cl A. destruct (tend_take _ _ _ _ _ _ _ _ _ _ _ G T P E) as (R & T1 & F1). fold cl in R, T1, F1. set (t := taken a z e l g o p q cl) in *.
   assert (W : Wrote (req_method q) (offers_upgrade q) [message f r] (wire f r u) false (keep cl)) by (apply rendered_wrote; exact (proj1 (reply_good _ _ _ _ _ A))).
@@ -219,7 +220,7 @@ Proof.
       pose proof (kept_quiet _ _ _ R). congruence.
     + intros N. destruct N. apply begun_same; [reflexivity|]. unfold s. cbn [s_mode]. destruct cl; auto.
   - destruct cl; [now repeat split|]. unfold s, putting. cbn. rewrite length_app, Nat.add_1_r. reflexivity.
-  - unfold finished_in. rewrite !along_step, F, F1. now rewrite app_nil_r.
+  - split; [|reflexivity]. unfold finished_in. rewrite !along_step, F, F1. now rewrite app_nil_r.
 Qed.
 
 (** The connection goes over to another protocol. *)
@@ -354,7 +355,7 @@ Proof.
     assert (W : exists h, (h = None \/ h = Some q) /\ walks (got evs0) x0 e0 (put evs0) h l).
     { destruct p0 as [h|]; [|exists None; auto]. exists (Some q). split; [auto|]. apply (proj2 J). exact (read_headof _ _ _ _ _ E). }
     destruct W as (h & Ph & g & ss & T & F). unfold walking, walks. rewrite got_app, put_app, got_one, put_one, app_nil_r.
-    destruct (emit_answer f _ _ _ _ _ _ _ _ q z c r u (all_asked _) T Ph E) as (s & ss' & g' & T1 & Sh & F1); [rewrite Cl; exact A|].
+    destruct (emit_answer f _ _ _ _ _ _ _ _ q z c r u (all_asked _) T Ph E) as (s & ss' & g' & T1 & Sh & F1 & _); [rewrite Cl; exact A|].
     rewrite Cl in Sh. subst s. destruct (writing _ _ T1 (or_introl eq_refl)) as [T2 F2].
     exists g'. eexists. cbv zeta. rewrite !map_app. cbn [map]. rewrite Aq. split; [exact T2|].
     refine (eq_ind_r (Forall2 matched (l ++ [a])) _ (eq_trans F2 F1)). apply Forall2_app; [exact F|]. constructor; [|constructor].
@@ -404,7 +405,7 @@ Proof.
   - assert (W : exists h, (h = None \/ h = Some q) /\ walks (got evs) x e (put evs) h xs).
     { destruct p as [h|]; [|exists None; auto]. exists (Some q). split; [auto|]. apply (proj2 J). exact (read_headof _ _ _ _ _ E). }
     destruct W as (h & Ph & g & ss & T & F).
-    destruct (emit_answer f _ _ _ _ _ _ _ _ q z c r u (all_asked _) T Ph E A) as (s & ss' & g' & T1 & Sh & F1). fold cl in Sh.
+    destruct (emit_answer f _ _ _ _ _ _ _ _ q z c r u (all_asked _) T Ph E A) as (s & ss' & g' & T1 & Sh & F1 & _). fold cl in Sh.
     exists s,ss',[Took q]. eexists. eexists. split; [exact T1|]. split; [|split].
     { destruct cl; [destruct Sh as (S1 & S2 & S3 & S4 & S5 & S6 & S7)|subst s]; now repeat split. }
     { destruct cl; [exact (proj2 (proj2 (proj2 (proj2 (proj2 (proj2 Sh))))))|now subst s]. } split; [exact F1|]. split; [exact F|]. eapply EB_whole; eauto.

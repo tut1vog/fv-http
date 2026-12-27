@@ -20,7 +20,8 @@
       be added to them;
     - [walk_serial], [walk_process]: the processing of the requests, as it
       happened, is a schedule that [HFPipe.MayProcess] accepts;
-    - [walk_begun]: the requests of all these are those of the log. *)
+    - [walk_begun]: the requests of all these are those of the log;
+    - [walk_gives]: all of this together ([duties]). *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFContext HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFLimits HFExpect HFExpectConn.
 From FvHttp Require HFH1Lifetime HFPipe.
@@ -468,4 +469,32 @@ Proof.
       - rewrite (R (or_introl M)). reflexivity.
       - rewrite (Bd _ M). apply app_nil_r. }
     split; [auto|]. split; [|auto]. intros q M. destruct (Nb _ M).
+Qed.
+
+(** ** All of it, for one run *)
+Record duties (c : scfg) (dec : dec_t) (s : sconn) (ss : list sconn) : Prop := {
+  (** refusals are framed for the method that is fixed, and no limit is
+      met without its ground; *)
+  du_refusals : RfcRefusalPath c (s :: ss);
+  (** the 100, or a final response, is sent while the header section is
+      still alone, and early decisions are the program's own; *)
+  du_expects : EPath c dec BySent (s :: ss);
+  (** the order of requests, responses and closing: complete once the
+      server closes, and as it stands when it has closed; *)
+  du_life : HFH1Lifetime.server_lifetime Should (events (s :: ss) ++ [HFH1Lifetime.Initiate]);
+  du_closed : shut (s_write s) = true -> HFH1Lifetime.server_lifetime Should (events (s :: ss));
+  (** the processing as it happened, and of which requests: those in the
+      record, and one more if its content never came. *)
+  du_process : forall reg, HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss)) \/
+    exists k, length (begun_in (s :: ss)) = S k /\ HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss) ++ [HFPipe.Finish k]);
+  du_begun : begun_in (s :: ss) = taken_of (s_log s) \/ exists q, begun_in (s :: ss) = taken_of (s_log s) ++ [q] }.
+Theorem walk_gives c dec s ss : LimitsOk (k_lim c) -> Walk c dec (s :: ss) -> duties c dec s ss.
+Proof.
+  intros L W. constructor.
+  - now apply walk_refusals with (dec := dec).
+  - now apply walk_expects.
+  - eapply walk_life. exact W.
+  - now apply (walk_closed _ _ _ _ W).
+  - intros reg. exact (walk_process _ _ _ _ reg W).
+  - apply (walk_begun _ _ _ _ W).
 Qed.

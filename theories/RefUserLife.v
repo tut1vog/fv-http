@@ -216,13 +216,25 @@ Proof.
 Qed.
 
 (** ** For the client *)
+(** The same for the program: one run, each step at the pace of the
+    program ([HFPipe.PStep]), and the record of these very steps. *)
+Inductive Lived c reg a b : cconn -> list event -> Prop :=
+| L_new : Lived c reg a b cfresh []
+| L_step k k' evs : Lived c reg a b k evs -> PStep c reg a b k k' -> Lived c reg a b k' (evs ++ marks k k').
+Lemma lived_trace c reg a b k evs : Lived c reg a b k evs -> Trace c k evs.
+Proof. induction 1 as [|k k' evs _ IH [S _]]; [constructor|now constructor]. Qed.
+Lemma lived_run c reg a b k evs : Lived c reg a b k evs -> PRun c reg a b cfresh k.
+Proof. induction 1 as [|k k' evs _ IH S]; [constructor|exact (PR_step _ _ _ _ _ _ _ IH S)]. Qed.
+Lemma run_lived c reg a b k : PRun c reg a b cfresh k -> exists evs, Lived c reg a b k evs.
+Proof. induction 1 as [|k1 k2 _ (evs & L) S]; [exists []; constructor|]. eexists. exact (L_step _ _ _ _ _ _ _ L S). Qed.
 Theorem user_life xs serial hold u v : user_open xs serial hold = Some u -> URun u v ->
-  exists evs, Trace ua (u_conn v) evs /\ client_lifetime (evs ++ [Closed]) /\ (c_mode (u_conn v) = MClosed -> client_lifetime evs).
+  exists evs, Lived ua (fun _ => None) false false (u_conn v) evs /\ PRun ua (fun _ => None) false false cfresh (u_conn v) /\
+    client_lifetime (evs ++ [Closed]) /\ (c_mode (u_conn v) = MClosed -> client_lifetime evs).
 Proof.
   intros O R. assert (E : u_conn u = cfresh).
   { unfold user_open in O. destruct hold, xs as [|x [|? ?]]; try discriminate; injection O as <-; reflexivity. }
-  pose proof (prun_krun _ _ _ _ _ _ (user_paced _ _ R)) as K. rewrite E in K.
-  destruct (run_trace _ _ _ _ (T_new ua) K) as (evs & T). exists evs. split; [exact T|]. split; [exact (trace_life _ _ _ T)|exact (trace_closed _ _ _ T)].
+  pose proof (user_paced _ _ R) as K. rewrite E in K. destruct (run_lived _ _ _ _ _ K) as (evs & L). pose proof (lived_trace _ _ _ _ _ _ L) as T.
+  exists evs. split; [exact L|]. split; [exact K|]. split; [exact (trace_life _ _ _ T)|exact (trace_closed _ _ _ T)].
 Qed.
 (** Once the machine has closed nothing is left to do but close. *)
 Theorem closed_finishes u : c_mode (u_conn u) = MClosed ->
