@@ -20,8 +20,9 @@ DOC = "docs/sd-ii-r-v5.md"
 J = "evidence/sd-ii-r/r5.json"
 ANCHOR = "1915812dfedd118acce46729529300ff8c9f02be"
 FILES = {m: f"theories/{m}.v" for m in
-         ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx")}
+         ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve")}
 RES5 = {"up408_relayed": "Safe", "plain_unread": "Viol", "lift_relay": "Safe", "lift_merge": "Viol"}
+F175 = {"final_200": "Safe", "final_100_200": "Safe", "only_100": "Viol", "none": "Viol", "unknown": "Gap"}
 RESP = {"agree": "Safe", "bare": "Gap", "boundary": "Viol", "role": "Viol", "reframe": "Safe", "method": "Ill"}
 FIELDS = {"combine": "same", "quote": "differs"}
 CHAIN = {"PH-01", "PH-09", "PH-23"}
@@ -56,7 +57,7 @@ def check(root=ROOT):
             if k not in rs: err(f"{key} {k}: missing"); continue
             if rs[k].get(field) != v: err(f"{key} {k}: {field} {rs[k].get(field)}")
         for k, c in rs.items(): named(c.get("witness"), f"{key} {k}")
-    rows("resolve5", RES5); rows("response", RESP); rows("fields", FIELDS, "result", exact=False)
+    rows("f175", F175); rows("resolve5", RES5); rows("response", RESP); rows("fields", FIELDS, "result", exact=False)
     rows("target", {"scheme": "differs", "forms": "same"}, "result", exact=False)
     for c in o.get("prefix", []): named(c.get("witness"), f"prefix {c['case']}")
     for c in o.get("normal", []):

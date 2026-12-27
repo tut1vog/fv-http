@@ -55,10 +55,21 @@ Section Resolve.
       the 408 is known. *)
   Definition StatOK (rst : list (span * nat)) (s : span) : Prop := forall st, In (s, st) rst -> st = 408.
 
+  (** F175: every earlier request must have its final response (RFC 9112
+      §9.2: a response belongs to the first request still without a final
+      response).  [FinalOK]: no earlier request's last response is known
+      to be interim (an unknown status is allowed); [FinalKnown]: each
+      one's last response has a known status, which is then final. *)
+  Definition lastr (l : list span) : option span := match rev l with s :: _ => Some s | [] => None end.
+  Definition FinalOK (c : list (nat * span)) (i : nat) (rst : list (span * nat)) : Prop :=
+    forall j s st, j < i -> lastr (recs_at c j) = Some s -> In (s, st) rst -> 200 <= st.
+  Definition FinalKnown (c : list (nat * span)) (i : nat) (rst : list (span * nat)) : Prop :=
+    FinalOK c i rst /\ forall j, j < i -> exists s st, lastr (recs_at c j) = Some s /\ In (s, st) rst.
+
   Definition HCCIR (o : @iobs V) (rend : bool) (rst : list (span * nat)) : Prop :=
-    HCCI ok o \/ exists c i s, Resolves0 o rend c i s /\ HCCI ok (strip o c) /\ StatOK rst s /\ In (s, 408) rst.
+    HCCI ok o \/ exists c i s, Resolves0 o rend c i s /\ HCCI ok (strip o c) /\ StatOK rst s /\ In (s, 408) rst /\ FinalKnown c i rst.
   Definition HCCIRw (o : @iobs V) (rend : bool) (rst : list (span * nat)) : Prop :=
-    HCCI ok o \/ exists c i s, Resolves0 o rend c i s /\ HCCI ok (strip o c) /\ StatOK rst s.
+    HCCI ok o \/ exists c i s, Resolves0 o rend c i s /\ HCCI ok (strip o c) /\ StatOK rst s /\ FinalOK c i rst.
 
   Definition WFR (o : @iobs V) (rst : list (span * nat)) : Prop :=
     ObsWF o /\ forall x s1 s2, In (x, s1) rst -> In (x, s2) rst -> s1 = s2.
@@ -69,7 +80,7 @@ Section Resolve.
   Definition RIll o rst : Prop := ~ WFR o rst.
 
   Lemma hccir_w o rend rst : HCCIR o rend rst -> HCCIRw o rend rst.
-  Proof. intros [H|(c & i & s & R & H & S & _)]; [left; exact H|right; exists c, i, s; auto]. Qed.
+  Proof. intros [H|(c & i & s & R & H & S & _ & F & _)]; [left; exact H|right; exists c, i, s; auto]. Qed.
 
   Theorem rverdicts_disjoint o rend rst :
     ~ (RSafe o rend rst /\ RViol o rend rst) /\ ~ (RSafe o rend rst /\ RGap o rend rst) /\
@@ -152,13 +163,13 @@ Section Controls.
   Proof.
     split; [|exact (idle_not_hcci _ _ eq_refl)].
     split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|split; [eexists; reflexivity|right]].
-    exists [], 0, (0, 3). split; [exact idle_res|split; [exact strip_hcci|split; [|left; reflexivity]]].
+    exists [], 0, (0, 3). split; [exact idle_res|split; [exact strip_hcci|split; [|split; [left; reflexivity|split; [intros ? ? ? L; lia|intros ? L; exfalso; lia]]]]].
     intros st [E|[]]. injection E as <-. reflexivity.
   Qed.
 
-  Lemma no_resolve (o : @iobs unit) rend rst : (forall c i s, Resolves0 o rend c i s -> HCCI eq (strip o c) -> StatOK rst s -> False) ->
+  Lemma no_resolve (o : @iobs unit) rend rst : (forall c i s, Resolves0 o rend c i s -> HCCI eq (strip o c) -> StatOK rst s -> FinalOK c i rst -> False) ->
     ~ HCCI eq o -> ~ HCCIRw eq o rend rst.
-  Proof. intros N H [Hc|(c & i & s & R & Hs & S)]; [exact (H Hc)|exact (N c i s R Hs S)]. Qed.
+  Proof. intros N H [Hc|(c & i & s & R & Hs & S & F)]; [exact (H Hc)|exact (N c i s R Hs S F)]. Qed.
 
   Lemma app_single_inv {A} (l : list A) x y : [y] = l ++ [x] -> l = [] /\ x = y.
   Proof. intros E. destruct l as [|a l]; [injection E as ->; split; reflexivity|destruct l; discriminate E]. Qed.
@@ -169,15 +180,15 @@ Section Controls.
   Proof.
     split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
     apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)].
-    intros c i s (_ & (g & Eg) & _) _ S. cbn in Eg. apply app_single_inv in Eg as (_ & Eg). injection Eg as Es. subst s.
+    intros c i s (_ & (g & Eg) & _) _ S _. cbn in Eg. apply app_single_inv in Eg as (_ & Eg). injection Eg as Es. subst s.
     specialize (S 200 (or_introl eq_refl)). discriminate S.
   Qed.
 
   Theorem g_status : RGap eq (oidle [(0, (0, 3))]) true [].
   Proof.
     split; [split; [apply oidle_wf; tauto|apply fun_one; left; reflexivity]|split].
-    - intros (_ & [H|(c & i & s & _ & _ & _ & [])]). exact (idle_not_hcci _ _ eq_refl H).
-    - right. exists [], 0, (0, 3). split; [exact idle_res|split; [exact strip_hcci|intros st []]].
+    - intros (_ & [H|(c & i & s & _ & _ & _ & [] & _)]). exact (idle_not_hcci _ _ eq_refl H).
+    - right. exists [], 0, (0, 3). split; [exact idle_res|split; [exact strip_hcci|split; [intros st []|intros ? ? ? L; lia]]].
   Qed.
 
   Theorem i_status : RIll (oidle [(0, (0, 3))]) rboth.
@@ -187,7 +198,7 @@ Section Controls.
   Theorem v_not_ended : RViol eq (oidle [(0, (0, 3))]) false r408.
   Proof.
     split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
-    apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)]. intros c i s R _ _. exact (resolves_ended _ _ _ _ R).
+    apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)]. intros c i s R _ _ _. exact (resolves_ended _ _ _ _ R).
   Qed.
 
   (** HS274: the client drops the 408's head and reads the rest as another
@@ -196,7 +207,7 @@ Section Controls.
   Proof.
     split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
     apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)].
-    intros c i s (_ & (g & Eg) & Ec & _) _ _. cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
+    intros c i s (_ & (g & Eg) & Ec & _) _ _ _. cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
     injection Eg as Es. subst s. injection Ec as _ E. discriminate E.
   Qed.
 
@@ -204,7 +215,7 @@ Section Controls.
   Proof.
     split; [split; [apply oidle_wf; tauto|apply fun_one; right; eexists _, _; reflexivity]|].
     apply no_resolve; [|exact (idle_not_hcci _ _ eq_refl)].
-    intros c i s (_ & (g & Eg) & Ec & _) _ _. cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
+    intros c i s (_ & (g & Eg) & Ec & _) _ _ _. cbn in Eg, Ec. apply app_single_inv in Eg as (_ & Eg). apply app_single_inv in Ec as (_ & Ec).
     injection Eg as Es. subst s. injection Ec as _ E. discriminate E.
   Qed.
 
@@ -214,7 +225,7 @@ Section Controls.
   Theorem v_read : ~ HCCIRw eq oread true r408.
   Proof.
     apply no_resolve.
-    - intros c i s (_ & _ & Ec & Ei & _) _ _. cbn in Ei, Ec. subst i.
+    - intros c i s (_ & _ & Ec & Ei & _) _ _ _. cbn in Ei, Ec. subst i.
       apply app_single_inv in Ec as (_ & E). discriminate E.
     - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
       specialize (Cr 0). destruct (Cw 0 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
@@ -227,16 +238,23 @@ Section Controls.
   Definition w2 : list (span * unit) := [((0, 4), tt); ((4, 8), tt)].
   Definition opipe : @iobs unit := IObs (Some w2) [((0, 4), tt)] None [((0, 2), Some 0); ((2, 5), None)] [(0, (0, 2)); (1, (2, 5))].
   Definition opend : @iobs unit := IObs (Some w2) [((0, 4), tt)] None [((0, 3), None)] [(1, (0, 3))].
-  Definition rp : list (span * nat) := [((2, 5), 408)].
+  Definition rp : list (span * nat) := [((0, 2), 200); ((2, 5), 408)].
+
+  Lemma fun_two (a b : span) (x y : nat) : a <> b -> forall z s1 s2, In (z, s1) [(a, x); (b, y)] -> In (z, s2) [(a, x); (b, y)] -> s1 = s2.
+  Proof.
+    intros N z s1 s2 [I|[I|[]]] [J|[J|[]]]; injection I; injection J; intros; subst; first [reflexivity|exfalso; apply N; reflexivity].
+  Qed.
 
   Theorem n_pipe : RSafe eq opipe true rp /\ ~ HCCI eq opipe.
   Proof.
     split.
-    - split; [split; [|apply fun_one; right; eexists _, _; reflexivity]|split; [eexists; reflexivity|right]].
+    - split; [split; [|apply (fun_two (0, 2) (2, 5) 200 408); discriminate]|split; [eexists; reflexivity|right]].
       + split; [intros w E; injection E as <-; split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]|].
         split; [split; [intros [|j] [|k]; cbn; lia|intros [|k]; cbn; lia]|].
         split; (split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]).
-      + exists [(0, (0, 2))], 1, (2, 5). split; [|split; [|split; [intros st [E|[]]; injection E as <-; reflexivity|left; reflexivity]]].
+      + exists [(0, (0, 2))], 1, (2, 5). split; [|split; [|split; [intros st [E|[E|[]]]; [discriminate E|injection E as <-; reflexivity]|split; [right; left; reflexivity|]]]].
+        3: { split; [intros [|j] s0 st L E I; [cbn in E; injection E as <-; destruct I as [I|[I|[]]]; [injection I as <-; lia|discriminate I]|lia]|].
+             intros [|j] L; [|lia]. exists (0, 2), 200. split; [reflexivity|left; reflexivity]. }
         * split; [reflexivity|split; [exists [((0, 2), Some 0)]; reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
           split; [intros w E; injection E as <-; cbn; lia|split; [reflexivity|]].
           intros [|j] L; [|lia]. split; [discriminate|reflexivity].
@@ -253,10 +271,79 @@ Section Controls.
   Theorem v_pipe : ~ HCCIRw eq opend true [((0, 3), 408)].
   Proof.
     apply no_resolve.
-    - intros c i s (_ & _ & _ & Ei & _ & _ & _ & P) _ _. cbn in Ei. subst i.
+    - intros c i s (_ & _ & _ & Ei & _ & _ & _ & P) _ _ _. cbn in Ei. subst i.
       destruct (P 0 ltac:(lia)) as (N & _). apply N. reflexivity.
     - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
       specialize (Cr 1). destruct (Cw 1 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
+  Qed.
+
+  (** F175: the earlier request must have its final response.  Request 0
+      answered by 200 ([n_pipe]) or by 100 then 200 ([n_pipe_100]): the
+      408 may resolve request 1.  Only the 100 ([v_pipe_100]): request 0
+      still waits for its final response, the exception does not apply.
+      The earlier response's status unknown ([g_pipe_final]): a gap. *)
+  Definition opipe2 : @iobs unit :=
+    IObs (Some w2) [((0, 4), tt)] None [((0, 2), Some 0); ((2, 5), Some 0); ((5, 8), None)] [(0, (0, 2)); (0, (2, 5)); (1, (5, 8))].
+  Definition rp2 : list (span * nat) := [((0, 2), 100); ((2, 5), 200); ((5, 8), 408)].
+
+  Lemma fun_three (a b d : span) (x y z : nat) : a <> b -> a <> d -> b <> d ->
+    forall q s1 s2, In (q, s1) [(a, x); (b, y); (d, z)] -> In (q, s2) [(a, x); (b, y); (d, z)] -> s1 = s2.
+  Proof.
+    intros N1 N2 N3 q s1 s2 [I|[I|[I|[]]]] [J|[J|[J|[]]]]; injection I; injection J; intros; congruence.
+  Qed.
+
+  Theorem n_pipe_100 : RSafe eq opipe2 true rp2 /\ ~ HCCI eq opipe2.
+  Proof.
+    split.
+    - split; [split; [|apply (fun_three (0, 2) (2, 5) (5, 8) 100 200 408); discriminate]|split; [eexists; reflexivity|right]].
+      + split; [intros w E; injection E as <-; split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]|].
+        split; [split; [intros [|j] [|k]; cbn; lia|intros [|k]; cbn; lia]|].
+        split; (split; [intros [|[|[|j]]] [|[|[|k]]]; cbn; lia|intros [|[|[|k]]]; cbn; lia]).
+      + exists [(0, (0, 2)); (0, (2, 5))], 1, (5, 8). split; [|split; [|split; [|split; [right; right; left; reflexivity|]]]].
+        * split; [reflexivity|split; [exists [((0, 2), Some 0); ((2, 5), Some 0)]; reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|]]]]].
+          split; [intros w E; injection E as <-; cbn; lia|split; [reflexivity|]].
+          intros [|j] L; [|lia]. split; [discriminate|reflexivity].
+        * exists [((0, 4), tt, [(0, 2); (2, 5)]); ((4, 8), tt, [])]. split; [split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]|split].
+          -- split; [intros w E; injection E as <-; split; reflexivity|].
+             split; [intros [|[|i]] N; cbn in N |- *; [split; [lia|reflexivity]|exfalso; apply N; reflexivity|exfalso; apply N; reflexivity]|].
+             intros i k s [E|[E|[]]] L; injection E as <- _; lia.
+          -- split; [intros [|j] sp v N; cbn in N; [injection N as <- <-; eexists _, _; split; reflexivity|destruct j; discriminate]|].
+             split; [intros sp E; discriminate E|intros [|[|[|j]]]; reflexivity].
+        * intros st [E|[E|[E|[]]]]; [discriminate E|discriminate E|injection E as <-; reflexivity].
+        * split; [intros [|j] s0 st L E I; [cbn in E; injection E as <-; destruct I as [I|[I|[I|[]]]]; [discriminate I|injection I as <-; lia|discriminate I]|lia]|].
+          intros [|j] L; [|lia]. exists (2, 5), 200. split; [reflexivity|right; left; reflexivity].
+    - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
+      specialize (Cr 1). destruct (Cw 1 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
+  Qed.
+
+  Definition o100 : @iobs unit := IObs (Some w2) [((0, 4), tt)] None [((0, 2), Some 0); ((2, 5), None)] [(0, (0, 2)); (1, (2, 5))].
+
+  Theorem v_pipe_100 : ~ HCCIRw eq o100 true [((0, 2), 100); ((2, 5), 408)].
+  Proof.
+    apply no_resolve.
+    - intros c i s (_ & _ & Ec & Ei & _) _ _ F. cbn in Ei, Ec. subst i.
+      assert (Ec' : c = [(0, (0, 2))]) by (destruct c as [|x [|y c]]; cbn in Ec; try discriminate; [injection Ec as <- _; reflexivity|destruct c; discriminate]).
+      subst c. specialize (F 0 (0, 2) 100 ltac:(lia) eq_refl (or_introl eq_refl)). lia.
+    - intros (H & _ & (_ & Cw & _) & (_ & _ & Cr)).
+      specialize (Cr 1). destruct (Cw 1 ltac:(cbn; discriminate)) as (_ & P). cbn in Cr. rewrite <- Cr in P. discriminate P.
+  Qed.
+
+  Theorem g_pipe_final : RGap eq opipe true [((2, 5), 408)].
+  Proof.
+    split; [split; [|apply fun_one; right; eexists _, _; reflexivity]|split].
+    - split; [intros w E; injection E as <-; split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]|].
+      split; [split; [intros [|j] [|k]; cbn; lia|intros [|k]; cbn; lia]|].
+      split; (split; [intros [|[|j]] [|[|k]]; cbn; lia|intros [|[|k]]; cbn; lia]).
+    - intros (_ & [H|(c & i & s & (_ & _ & Ec & Ei & _) & _ & _ & _ & _ & K)]); [exact (proj2 n_pipe H)|].
+      cbn in Ei, Ec. subst i.
+      assert (Ec' : c = [(0, (0, 2))]) by (destruct c as [|x [|y c]]; cbn in Ec; try discriminate; [injection Ec as <- _; reflexivity|destruct c; discriminate]).
+      subst c. destruct (K 0 ltac:(lia)) as (s0 & st & E & I). cbn in E. injection E as <-. destruct I as [I|[]]. discriminate I.
+    - right. destruct (proj1 n_pipe) as (_ & _ & [H|(c & i & s & R & Hs & S & _)]); [exact (False_ind _ (proj2 n_pipe H))|].
+      exists c, i, s. split; [exact R|split; [exact Hs|split]].
+      + intros st I. apply S. right. exact I.
+      + intros j s0 st L E [I|[]]. injection I as Es Est. subst s0 st. destruct R as (_ & _ & Ec & Ei & _). cbn in Ei, Ec. subst i.
+        assert (Ec' : c = [(0, (0, 2))]) by (destruct c as [|x [|y c]]; cbn in Ec; try discriminate; [injection Ec as <- _; reflexivity|destruct c; discriminate]).
+        subst c. destruct j; [cbn in E; discriminate E|lia].
   Qed.
 End Controls.
 

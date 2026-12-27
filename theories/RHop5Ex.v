@@ -71,9 +71,12 @@ Proof.
     + split; [conn1 ltac:(split; [eexists; reflexivity|viewst])|split; [eexists; reflexivity|split; [viewst|split; [reflexivity|split; [reflexivity|]]]]].
       intros a m k n n' I L. inl2; unfold uinst in L; cbn in L; destruct n' as [|n']; try lia; left; eexists; inn.
     + intros c o xs s N I. destruct c as [|c]; cbn in N; [injection N as <- <-|destruct c; discriminate N]. inl2.
-    + intros s [E|[]]. injection E as <-. exists 408. left. reflexivity.
+    + split; [intros s [E|[]]; injection E as <-; exists 408; left; reflexivity|split].
+      * intros c o xs c' i s N. destruct c as [|c]; cbn in N; [injection N as <- <-|destruct c; discriminate N].
+        intros (_ & (g & Eg) & _). cbn in Eg. destruct g as [|y g]; [discriminate Eg|destruct g; discriminate Eg].
+      * intros c' i s (_ & _ & Ec & Ei & _) j L. cbn in Ei. lia.
   - split; [intros c o xs N; destruct c as [|c]; cbn in N; [injection N as <- <-; left; exact (proj2 co1_x)|destruct c; discriminate N]|].
-    split; [right; exists [], 0, (0, 3); split; [exact u408_res|split; [exact u408_strip|intros st [E|[]]; injection E as <-; reflexivity]]|].
+    split; [right; exists [], 0, (0, 3); split; [exact u408_res|split; [exact u408_strip|split; [intros st [E|[]]; injection E as <-; reflexivity|intros j ? ? L; lia]]]|].
     split; [intros c i k v v' I Ec Ep; inl2; injection Ec as <-; injection Ep as <-; apply fwdc_refl|].
     split; [intros _ a m k n I; inl2; inn|].
     split; [intros a m s s' I J; inl2; congruence|].

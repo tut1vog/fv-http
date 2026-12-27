@@ -38,7 +38,10 @@
   "RHist5.ph01_hccixr",
   "RHist5.ph23_viol5",
   "RHist5.ph23_violv",
-  "RHist5.ph01_viol5"
+  "RHist5.ph01_viol5",
+  "RResolve.FinalOK",
+  "RResolve.FinalKnown",
+  "RHop5.complete_final"
  ],
  "resolve5": [
   {
@@ -493,6 +496,33 @@
   {
    "id": "R-III-9",
    "status": "PARTIAL"
+  }
+ ],
+ "f175": [
+  {
+   "case": "final_200",
+   "witness": "RResolve.n_pipe",
+   "verdict": "Safe"
+  },
+  {
+   "case": "final_100_200",
+   "witness": "RResolve.n_pipe_100",
+   "verdict": "Safe"
+  },
+  {
+   "case": "only_100",
+   "witness": "RResolve.v_pipe_100",
+   "verdict": "Viol"
+  },
+  {
+   "case": "none",
+   "witness": "RResolve.v_pipe",
+   "verdict": "Viol"
+  },
+  {
+   "case": "unknown",
+   "witness": "RResolve.g_pipe_final",
+   "verdict": "Gap"
   }
  ]
 }

@@ -39,7 +39,7 @@ Section Hop5.
   Definition crs_at (e : hop5) (c : nat) : bool * list (span * nat) := nth c (crs e) (false, []).
 
   Definition HCCIxR (ok : V -> V -> Prop) (o : @iobs V) (xs : list cobs) (rend : bool) (rst : list (span * nat)) : Prop :=
-    HCCIx ok o xs \/ exists c i s, Resolves0 o rend c i s /\ HCCIx ok (strip o c) xs /\ StatOK rst s.
+    HCCIx ok o xs \/ exists c i s, Resolves0 o rend c i s /\ HCCIx ok (strip o c) xs /\ StatOK rst s /\ FinalOK c i rst.
 
   Definition FunR (rst : list (span * nat)) : Prop := forall x s1 s2, In (x, s1) rst -> In (x, s2) rst -> s1 = s2.
 
@@ -65,7 +65,13 @@ Section Hop5.
   Definition Complete5 (e : hop5) : Prop :=
     Complete4 full (h4 e) /\
     (forall c o xs s, nth_error (cs (h4 e)) c = Some (o, xs) -> In (s, None) (ig o) -> exists st, In (s, st) (snd (crs_at e c))) /\
-    (forall s, In (s, None) (ig (up (h4 e))) -> exists st, In (s, st) (snd (urs e))).
+    (forall s, In (s, None) (ig (up (h4 e))) -> exists st, In (s, st) (snd (urs e))) /\
+    (** F175: where the exception is invoked, the statuses of the earlier
+        requests' last responses are known. *)
+    (forall c o xs c' i s, nth_error (cs (h4 e)) c = Some (o, xs) -> Resolves0 o (fst (crs_at e c)) c' i s ->
+       forall j, j < i -> exists s' st, lastr (recs_at c' j) = Some s' /\ In (s', st) (snd (crs_at e c))) /\
+    (forall c' i s, Resolves0 (up (h4 e)) (fst (urs e)) c' i s ->
+       forall j, j < i -> exists s' st, lastr (recs_at c' j) = Some s' /\ In (s', st) (snd (urs e))).
 
   Definition Safe5 e : Prop := WF5 e /\ Complete5 e /\ Cons5 e.
   Definition Viol5 e : Prop := WF5 e /\ ~ Cons5 e.
@@ -85,10 +91,16 @@ Section Hop5.
   Theorem complete_408 e : Complete5 e -> forall c i s, Resolves0 (up (h4 e)) (fst (urs e)) c i s -> StatOK (snd (urs e)) s ->
     In (s, 408) (snd (urs e)).
   Proof.
-    intros (_ & _ & U) c i s (_ & (g & Eg) & _) S.
+    intros (_ & _ & U & _) c i s (_ & (g & Eg) & _) S.
     destruct (U s) as (st & I); [rewrite Eg; apply in_or_app; right; left; reflexivity|].
     rewrite <- (S st I). exact I.
   Qed.
+
+  (** F175: on a complete observation the earlier requests' final
+      responses are known (RFC 9112 §9.2). *)
+  Theorem complete_final e : Complete5 e -> forall c i s, Resolves0 (up (h4 e)) (fst (urs e)) c i s -> FinalOK c i (snd (urs e)) ->
+    FinalKnown c i (snd (urs e)).
+  Proof. intros (_ & _ & _ & _ & U) c i s R F. split; [exact F|exact (U c i s R)]. Qed.
 
   (** The source guarantee of a relay: [Proc], or a connection-level
       upstream instance. *)
@@ -139,7 +151,9 @@ Section Hop5.
   Theorem lift_complete x : NoConn x -> (Complete5 (lift x) <-> Complete4 full x).
   Proof.
     intros (Nc & Nu). split; [intros (C & _); exact C|]. intros C. split; [exact C|].
-    split; [intros c o xs s N I; destruct (Nc c o xs s N I)|intros s I; destruct (Nu s I)].
+    split; [intros c o xs s N I; destruct (Nc c o xs s N I)|split; [intros s I; destruct (Nu s I)|split]].
+    - intros c o xs c' i s N (_ & (g & Eg) & _). exfalso. apply (Nc c o xs s N). rewrite Eg. apply in_or_app. right. left. reflexivity.
+    - intros c' i s (_ & (g & Eg) & _). exfalso. apply (Nu s). cbn in Eg. rewrite Eg. apply in_or_app. right. left. reflexivity.
   Qed.
 
   Theorem lift_verdicts x : NoConn x ->

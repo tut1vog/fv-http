@@ -31,6 +31,7 @@ class T(unittest.TestCase):
     def test_pass(self): self.assertEqual(C.check(self.d), [])
     def test_theorem(self): self.bad("RHop5.nothing not defined", lambda x: x["theorems"].append("RHop5.nothing"))
     def test_plain(self): self.bad("resolve5 plain_unread: verdict", lambda x: self.row(x, "resolve5", "plain_unread").update(verdict="Safe"))
+    def test_f175(self): self.bad("f175 only_100: verdict", lambda x: self.row(x, "f175", "only_100").update(verdict="Safe"))
     def test_bare(self): self.bad("response bare: verdict", lambda x: self.row(x, "response", "bare").update(verdict="Safe"))
     def test_quote(self): self.bad("fields quote: result", lambda x: self.row(x, "fields", "quote").update(result="same"))
     def test_normal(self): self.bad("normal reval: judged", lambda x: self.row(x, "normal", "reval").update(verdict="Viol"))
