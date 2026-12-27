@@ -25,7 +25,7 @@ printf hello | _build/ref-http h2-client 127.0.0.1 8082 POST / 4
 
 使用明文先验连接。支持 GET、HEAD、POST。客户端先发多条流的 HEADERS，再按相反顺序发送非空 DATA。输出按流号排序。服务端支持多流输入，首部按连接顺序通过 HPACK 处理，按流组装。[RefH2Run](../theories/RefH2Run.v) 的控制器决定何时读写，每一帧在发送和接收时都经过 HF 的检查。
 
-客户端每批 1 至 32 条流。单次发出的 DATA 最多 16384 字节，各方向本批正文合计最多 65535 字节，单个头块须能放进一个支持的帧，发送字段名和值分别短于 127 字节。接收范围包括流号不超过 255、对端初始流窗口至少 16384、表容量至少 4096 的会话。不提供 TLS、推送、RESET 恢复或通用窗口调度，遇到此范围之外的输入时控制器放弃连接。[RefH2Conform](../theories/RefH2Conform.v) 的 `mux_conforms`、`mux_reports` 和 `mux_failed` 覆盖任意执行。`client_targets` 证明发出的每条请求都指向用户给出的目标。[RefH2Abort](../theories/RefH2Abort.v) 的 `gives_up` 给出放弃连接的依据。
+客户端每批 1 至 32 条流。单次发出的 DATA 最多 16384 字节，各方向本批正文合计最多 65535 字节，单个头块须能放进一个支持的帧，发送字段名和值分别短于 127 字节。接收范围包括流号不超过 255、对端初始流窗口至少 16384、表容量至少 4096 的会话。不提供 TLS、推送、RESET 恢复或通用窗口调度，遇到此范围之外的输入时控制器放弃连接。[RefH2Conform](../theories/RefH2Conform.v) 的 `mux_conforms`、`mux_reports` 和 `mux_failed` 覆盖任意执行。`client_targets` 证明发出的每条请求都指向用户给出的目标。[RefH2Abort](../theories/RefH2Abort.v) 的 `gives_up` 给出放弃连接的原因，区分对端字节不被接受、超出声明的限制和程序的内部失败。
 
 - [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 的 `open_checked`、`serve_checked`、`read_checked`、`receive_exact` 连接 HF 字节、帧、状态、流控、设置、HPACK 和消息检查。另有前缀、明文目标及发送检查。
 - [RefH2Flow](../theories/RefH2Flow.v) 的 `server_complies` 和 `client_complies` 证明双方发出的每个 DATA 都满足 `HFH2DebtHistory.sender_complies`。服务端日志中对端的帧与己方答复可任意交错，只要求答复在该流开启之后。

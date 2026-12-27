@@ -1,14 +1,14 @@
 <!-- 可执行 HTTP 参考实现 REF：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1495 -->
-- **可执行 HTTP 参考实现 REF。** 连接控制器用 Rocq 写成并提取为 OCaml 程序，提供 HTTP/1.1 源站、客户端、代理和 HTTP/2、HTTP/3 双端。`RefHFConforms.ref_conforms` 证明：任意对端输入、切分和中断下，只要连接没有被放弃并且外部条件成立，每次执行都满足 HF 适用义务的一个已证子集 `ProvedConformance`。放弃连接必有依据（`RefHFConforms.ref_aborts`）。完整的 HF 适用义务尚未证明，逐条判定与尚缺的入口见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)，手写部分和工具链见[可信边界](../ref/TRUST.md)。
+- **可执行 HTTP 参考实现 REF。** 连接控制器用 Rocq 写成并提取为 OCaml 程序，提供 HTTP/1.1 源站、客户端、代理和 HTTP/2、HTTP/3 双端。`RefHFConforms.ref_conforms` 证明：任意对端输入、切分和中断下，只要连接没有被放弃并且外部条件成立，每次执行都满足 HF 适用义务的一个已证子集 `ProvedConformance`。放弃连接的原因逐一分类，HTTP/2 程序的内部失败单独标明，不视为协议允许的放弃（`RefHFConforms.ref_aborts`）。完整的 HF 适用义务尚未证明，逐条判定与尚缺的入口见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)，手写部分和工具链见[可信边界](../ref/TRUST.md)。
 
 <!-- entry roadmap-done 2295 -->
 | 可执行参考实现 REF（REF-F01–REF-F10） | 迁移到 HF 最终入口，代理双连接执行，按角色的已证合规子集与入口逐条对照，预先判定的支持输入与放弃连接的依据，请求目标与来源证据绑定，HTTP/3 的合法输入与错误码，可信边界，仓库 CI 的 `ref` 检查组。完整 HF 适用义务的实现符合性尚未证明 | [`ref/README.md`](../ref/README.md) |
 
 <!-- entry limitations-scope 3795 -->
 
-- **可执行参考实现 REF**：总定理针对 Rocq 中的连接控制器，只证明 HF 适用义务的一个子集。没有推出或只部分推出的入口在[对照表](../ref/CONFORMANCE.md)第 7 节单独列出。提取器、OCaml、Zarith、套接字与 QUIC 适配层没有验证。它只说明已经做过的事合规，不保证任意对端下都能完成交换。预先判定的支持输入只覆盖 HTTP/1.1 三个角色和 HTTP/3 源站，HTTP/2 和 HTTP/3 客户端没有给出。HTTP/3 不支持动态 QPACK 表、推送和 CONNECT，只与一个独立的 HTTP/3 层做过互操作实验，双方共用 QUIC 传输库，一般互操作尚未完成。HTTP/2 不支持 TLS、推送和流复位。
+- **可执行参考实现 REF**：总定理针对 Rocq 中的连接控制器，只证明 HF 适用义务的一个子集。没有推出或只部分推出的入口在[对照表](../ref/CONFORMANCE.md)第 7 节单独列出。提取器、OCaml、Zarith、套接字与 QUIC 适配层没有验证。它只说明已经做过的事合规，不保证任意对端下都能完成交换。预先判定的支持输入只覆盖 HTTP/1.1 三个角色和 HTTP/3 源站，HTTP/2 和 HTTP/3 客户端没有给出。HTTP/3 不支持动态 QPACK 表、推送和 CONNECT，只与一个独立的 HTTP/3 层做过互操作实验，双方共用 QUIC 传输库，一般互操作尚未完成。HTTP/2 不支持 TLS、推送和流复位，没有证明其内部失败不会发生。
 
 <!-- entry architecture-relations 7355 -->
 | HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务的一个子集（`RefHFConforms.ref_conforms`），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取与适配层属于可信边界 |
@@ -22,7 +22,8 @@
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务的已证子集 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站 |
-| `RefHFConforms.ref_aborts` | 放弃连接的那一步有依据，HTTP/3 的错误码与对端实际发来的内容相符 | HTTP/2 或 HTTP/3 执行放弃了连接 |
+| `RefHFConforms.ref_aborts` | 放弃连接的那一步或有依据，或是单独标明的 HTTP/2 内部失败。HTTP/3 的错误码与对端实际发来的内容相符 | HTTP/2 或 HTTP/3 执行放弃了连接 |
+| `RefH2Abort.why_exact`、`RefH2Abort.goes_on` | HTTP/2 的一步没有放弃原因，恰好等价于它成功 | 任意状态与输入 |
 | `RefHFConforms.ref_lives` | 不会放弃连接，HTTP/3 源站回答每个应当回答的请求 | 输入满足 `SupportedInput` |
 | `RefHFConforms.aborted_order` | 放弃连接之后不再有动作，此前发出的内容有序合规 | 执行放弃了连接 |
 | `RefConform.server_running`、`RefConform.server_last` | 源站的接收会话、连接执行、每个最终响应和关闭方式 | 任意输入 |

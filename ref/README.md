@@ -84,7 +84,7 @@ REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。�
 
 支持域按功能给出。普通交换取 `domain`，使用 HF 的 ser_ok、合法明文目标与固定 Host、Content-Length，排除 HEAD、CONNECT、/chunk。流水线使用 `ordinary` 和 `batch_allowed`，非末项幂等。特殊路径采用 `safe_expect_transfer`、`safe_early_transfer`、`safe_switch` 等各自的构造族。D 的见证包含任意二进制正文。任意分段流水线及特殊路径的进展定理使用无时间戳渲染，带时间戳的任意执行受可靠性定理约束，完整带时间戳往返另有 `post_round`。不声称任意扩展、任意选项组合都有全程进展证明。
 
-上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的定理是 `RefHFConforms.ref_conforms`。它的结论 `ProvedConformance` 只含已经证明的义务，适用而未证的入口在 [CONFORMANCE.md](CONFORMANCE.md) 单独列出。连接被放弃时改由 `RefHFConforms.ref_aborts` 给出依据，`RefHFConforms.ref_lives` 说明哪些输入下不会放弃。缓存、协商等没有提供的功能不在其中。
+上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的定理是 `RefHFConforms.ref_conforms`。它的结论 `ProvedConformance` 只含已经证明的义务，适用而未证的入口在 [CONFORMANCE.md](CONFORMANCE.md) 单独列出。连接被放弃时改由 `RefHFConforms.ref_aborts` 给出依据，HTTP/2 程序自身的内部失败单独标明，不算作依据，`RefHFConforms.ref_lives` 说明哪些输入下不会放弃。缓存、协商等没有提供的功能不在其中。
 
 ## 信任边界
 

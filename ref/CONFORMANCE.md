@@ -10,14 +10,16 @@
 
 ```text
 ref_conforms   RefExec e -> ~ Aborted e -> EnvOK W ch o e -> ProvedConformance W ch o e
-ref_aborts     RefExec e -> Aborted e -> PermittedAbort e
+ref_aborts     RefExec e -> Aborted e -> PermittedAbort e \/ InternalFailure e
 ref_lives      RefExec e -> SupportedInput e -> ~ Aborted e，HTTP/3 源站还回答了每个应当回答的请求
 aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容仍然有序
 ```
 
 - `SupportedInput` 只看输入，在运行之前就能判定。HTTP/1.1 接受任何输入。HTTP/3 源站的条件写在 `RefH3Abort` 中：控制流的帧被 HF 接受，关键流不结束，请求流的帧有序、字段段能够解码，其余单向流的类型和内容不限。HTTP/2 和 HTTP/3 客户端没有给出这样的输入族。
 - `Aborted` 是运行的结果，表示控制器放弃了连接。HTTP/1.1 没有这种情形，拒绝和关闭都在 `ProvedConformance` 之内。
-- `PermittedAbort` 给出放弃的那一步和它的依据。HTTP/3 的依据用 HF 的定义写在对端实际发来的字节上，归咎于对端的错误码只在对端确有相应错误时使用（`RefH3Abort.stops_grounded`、`RefH3Abort.code_blames`）。单条请求被拒绝时同样有依据（`RefH3Abort.refused_grounded`）。HTTP/2 区分前言不符、帧格式错误、审计未通过的帧和程序自身不继续处理的情形。HF 的审计是可靠而不完备的，所以后两种不证明对端有错，程序也不发送任何归咎对端的错误码，只关闭连接（`RefH2Abort.gives_up`）。
+- `PermittedAbort` 给出放弃的那一步和它的依据。HTTP/3 的依据用 HF 的定义写在对端实际发来的字节上，归咎于对端的错误码只在对端确有相应错误时使用（`RefH3Abort.stops_grounded`、`RefH3Abort.code_blames`）。单条请求被拒绝时同样有依据（`RefH3Abort.refused_grounded`）。HTTP/2 见下一条。
+- HTTP/2 的原因由 `RefH2Abort.why_step` 按控制器的失败分支逐一给出，没有原因恰好等价于这一步成功（`RefH2Abort.why_exact`），所以正常接受并继续运行的输入不能建立任何原因（`RefH2Abort.goes_on`），同一步也不会有两个原因（`RefH2Abort.one_ground`）。原因分三类：HF 在对端的字节上停下，包括前言不符、帧格式错误和审计不接受的帧。HF 接受而超出程序声明的限制，包括不处理的帧或大于 255 的流号、过小的对端设置、超过 32 条流、不提供的消息、过大的响应总量和不合要求的方案或 authority。其余为内部失败。HF 的审计可靠而不完备，前两类不证明对端违反协议，程序也不发送任何归咎对端的错误码，只关闭连接。
+- `InternalFailure` 是 HTTP/2 的内部失败：程序自己的两次检查不一致，或者即将写出、报告的内容没有通过检查。它不属于 `PermittedAbort`（`RefHFConforms.failure_not_permitted`），也不宣称协议允许这种放弃。没有证明它不会发生。
 - `EnvOK` 是程序看不到、只能依赖的事实。明文客户端需要连接确实通向目标源站 `o`（`HFAuthority.Located`）。HTTP/3 需要握手验证过的证书覆盖 `o`（`HFAuthority.Verified`）。用户给出的目标、每个任务的 authority 和 HTTP/3 连接的名称都属于 `o`。HTTP/1.1 源站和代理不需要环境假设。
 - 客户端的结论用同一个 `o`：从实际写出的字节读回的每条请求，其来源就是位置与证书所证明的那个源站（`RefHFConforms.asked_right`、`RefH2Conform.client_targets`、`RefH3Conform.h3_conforms`）。
 - `ProvedConformance` 按角色合取下文标为“已证”的主要入口。少数结论由单独的定理给出，表中写明定理名。标为“部分”或“未证”的入口不在其中。

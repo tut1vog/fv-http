@@ -1,8 +1,8 @@
 (** Every execution of the reference programs, under the stated conditions
     on its surroundings, meets those of HF's final entries that are
     collected in [ProvedConformance], unless the program has given up the
-    connection; and then [PermittedAbort] says why.  [SupportedInput] is
-    known in advance; with it no connection is given up.
+    connection; and then [PermittedAbort] says why, or [InternalFailure]
+    that the program is at fault.  [SupportedInput] is known in advance; with it no connection is given up.
 
     [ProvedConformance] is not all that HF asks of these roles.  It is the
     part with a proof.  The entries that apply to these programs and have
@@ -198,13 +198,22 @@ Definition SupportedInput e :=
   | Quic3 server _ _ t _ => server = true /\ RefH3Abort.SupportedInput (map fst t)
   | _ => True end.
 (** The step at which it was given up, its ground, and that nothing is
-    sent or done afterwards. *)
+    sent or done afterwards. For HTTP/2 the ground is one of those that
+    [RefH2Abort] does not call internal. *)
 Definition PermittedAbort e :=
   match e with
-  | Mux2 m0 t _ => exists t1 m1 a t2, t = t1 ++ a :: t2 /\ RefH2Run.runs m0 t1 m1 /\ RefH2Run.wrote t2 = [] /\
-      ((exists y, a = RefH2Run.Inn y /\ RefH2Abort.ground2 m1 y) \/ (a = RefH2Run.End /\ RefH2Run.m_who m1 = HFH2Control.Client))
+  | Mux2 m0 t _ => exists t1 m1 a, t = t1 ++ [a] /\ RefH2Run.runs m0 t1 m1 /\
+      ((exists y w, a = RefH2Run.Inn y /\ RefH2Abort.ground2 m1 y w /\ RefH2Abort.internal w = false) \/ (a = RefH2Run.End /\ RefH2Run.m_who m1 = HFH2Control.Client))
   | Quic3 server name jobs t _ => exists t1 c1 ev w t2, t = t1 ++ (ev,RefH3Run.closing w) :: t2 /\ RefH3Run.runs3 (RefH3Run.conn3_open server name jobs) t1 c1 /\
       RefH3Abort.ground c1 (fun id => RefH3Run.arrived id t1 ++ RefH3Run.came_in id ev) ev w /\ Forall (fun p => snd p = []) t2
+  | _ => False end.
+(** The HTTP/2 program gave up although HF takes everything it received
+    and none of its declared limits was met: two of its own checks
+    disagree, or its output did not pass. No permission is claimed for
+    this. It is not proved to be impossible. *)
+Definition InternalFailure e :=
+  match e with
+  | Mux2 m0 t _ => exists t1 m1 y i, t = t1 ++ [RefH2Run.Inn y] /\ RefH2Run.runs m0 t1 m1 /\ RefH2Abort.ground2 m1 y (RefH2Abort.Inner i)
   | _ => False end.
 
 Section Surroundings.
@@ -304,15 +313,25 @@ Theorem asked_right m0 t m : RefExec (Mux2 m0 t m) -> EnvOK (Mux2 m0 t m) -> Ref
 Proof. intros [O R] P C. exact (mux_asks_o _ _ _ O R C (proj2 (P C))). Qed.
 End Surroundings.
 
-(** The connection is given up only on a ground. *)
-Theorem ref_aborts e : RefExec e -> Aborted e -> PermittedAbort e.
+(** The connection is given up only on a ground, or by a failure of the
+    program that is called one. *)
+Theorem ref_aborts e : RefExec e -> Aborted e -> PermittedAbort e \/ InternalFailure e.
 Proof.
-  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted PermittedAbort]; try tauto.
-  - intros [O R] F. destruct (RefH2Abort.gives_up _ _ _ O R F) as (t1 & m1 & a & t2 & A & B & _ & C & D). exists t1,m1,a,t2. auto.
-  - revert t c. refine (RefH3Conform.runs3_ind' _ _ _ _); [discriminate|]. intros t c e c' a R IH H D. destruct H as [D'|c' a D' H St|w D' St].
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [RefExec Aborted PermittedAbort InternalFailure]; try tauto.
+  - intros [O R] F. destruct (RefH2Abort.gives_up _ _ _ O R F) as (t1 & m1 & a & A & B & _ & [(y & w & C & D)|C]); [|left; exists t1,m1,a; auto].
+    destruct w as [| | | | | | | | |i]; try (left; exists t1,m1,a; split; [exact A|]; split; [exact B|]; left; exists y; eexists; split; [exact C|]; split; [exact D|reflexivity]).
+    right. exists t1,m1,y,i. subst a. auto.
+  - intros R0 D0. left. revert t c R0 D0. refine (RefH3Conform.runs3_ind' _ _ _ _); [discriminate|]. intros t c e c' a R IH H D. destruct H as [D'|c' a D' H St|w D' St].
     + destruct (IH D') as (t1 & c1 & ev & w & t2 & -> & A & B & C). exists t1,c1,ev,w,(t2 ++ [(e,[])]). split; [now rewrite <- app_assoc|]. split; [exact A|]. split; [exact B|]. apply Forall_app. auto.
     + rewrite (RefH3Abort.kept_dead _ _ _ _ H) in D. congruence.
     + exists t,c,e,w,[]. split; [reflexivity|]. split; [exact R|]. split; [exact (RefH3Abort.stops_grounded _ _ _ _ _ _ _ R D' St)|constructor].
+Qed.
+(** Never both. *)
+Theorem failure_not_permitted e : PermittedAbort e -> InternalFailure e -> False.
+Proof.
+  destruct e as [t k|m t h b chunk expect up count serial u|t r|m0 t m|server name jobs t c]; cbn [PermittedAbort InternalFailure]; try tauto.
+  intros (t1 & m1 & a & -> & R & D) (t2 & m2 & y & i & E & R' & G). apply app_inj_tail in E as [-> ->]. rewrite <- (RefH2Abort.runs_same _ _ _ R _ R') in G.
+  destruct D as [(z & w & [= <-] & G' & N)|[X _]]; [|discriminate]. rewrite (RefH2Abort.one_ground _ _ _ _ G' G) in N. discriminate.
 Qed.
 (** On supported input it is not given up, and an HTTP/3 server has
     answered every request that it is meant to answer. *)

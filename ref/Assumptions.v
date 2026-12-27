@@ -105,3 +105,7 @@ Print Assumptions RefH3Abort.refused_grounded.
 Print Assumptions RefH3Abort.drop_signals.
 Print Assumptions RefH3Abort.supported_served.
 Print Assumptions RefMatch.quick_ok.
+Print Assumptions RefHFConforms.failure_not_permitted.
+Print Assumptions RefH2Abort.why_exact.
+Print Assumptions RefH2Abort.step_grounded.
+Print Assumptions RefH2Abort.goes_on.

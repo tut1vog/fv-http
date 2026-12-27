@@ -27,7 +27,8 @@ Check (@RefHFConforms.ref_conforms :
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
     RefHFConforms.EnvOK W ch o e -> RefHFConforms.ProvedConformance W ch o e).
 Check (RefHFConforms.ref_aborts :
-  forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e).
+  forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e ->
+    RefHFConforms.PermittedAbort e \\/ RefHFConforms.InternalFailure e).
 Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
   proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""
 
