@@ -614,6 +614,8 @@
 | `theories/RHccIEx.v` | `HCCI` 的对照：F152 的四种记录（`v_dup`、`v_rev`、`v_overlap`、`v_merged`）与第一版的接受（`old_accepts`）；PH-40（`n_100_final`、`v_100_close_cross`）；`empty_ill`；PH-03、07 的统一判定（`ph03_x`、`ph07_x`）；SD-II-N 与 HF 的合法改写（`n_norm`、`n_fwd`）；PH-13 的原始字段（`v_host_raw`） |
 | `theories/RHop2.v` | SD-II-R 第二轮：两跳共同历史 `HCC2`、转发关联 `FwdC`、与逐跳 `HCCI` 加 `FwdC` 的等价 `hcc2_local`、端到端保证 `E2E` 与 `hcc2_e2e`、违反的传递（`hop2_up_viol`、`hop2_cs_viol`） |
 | `theories/RHop2Ex.v` | `HCC2` 的见证：正常转发与 HF 转发（`n2_pipe`、`n2_fwd_hf`）、缓存命中与提前终止（`n2_cache`、`n2_early`）、逐跳一致而联合不一致（`v2_swap`）、未记录的回传（`n2_swap_unrecorded`）、F-026（`f026`）、PH-13 与 PH-40 的传递（`ph13_2`、`ph40_2`） |
+| `theories/RHop3.v` | SD-II-R 第三轮：带代理记录与完整性声明的两跳观察 `hop3`、统一的四种裁决与互斥（`verdicts3_disjoint`）、端到端保证 `e2e3`、单连接特例 `single_verdicts`、请求边界定理在 `HCCI` 上的迁移（`hcci_no_start_inside`、`hcci_no_straddles`、`hcci_no_two_in_one`） |
+| `theories/RHop3Ex.v` | 统一裁决的见证：本地响应、正常转发、错配、未知来源、部分记录冲突（`t_local`、`t_pipe`、`t_swap`、`t_unknown`、`t_partial`）、重试、共享获取、重新验证、提前作答（`t_retry`、`t_shared`、`t_reval`、`t_early_fwd`）、F-026（`t_f026`）、历史回归（`v_si_i`、`v_tio_i`、`v_role_i`、`v_cross_i`）、两个已知缺陷（`coarse_safe`、`t_drop_1xx`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
