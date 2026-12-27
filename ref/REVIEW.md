@@ -117,3 +117,19 @@ HF 的定义和程序行为都没有为这四项改动。
 | X25 冻结与登记 | [最终结论](CONFORMANCE.md#9-http11-阶段的最终结论)，HF 局部规约修正事项 REF-C1 见[第 8 节](CONFORMANCE.md#8-条件成立的入口) |
 
 与 HS 对照：HS 证明了 HEAD 一致性不能从它的冻结域推出（`HSBoth.dom_should_framings_no`，见证为 `HSClose.idle_head_witness`），并指出归属只需要 `HFMulti.GotInv`。这里走的正是这条路：不证明一致性，直接证明 `GotInv`。两处的见证不同，HS 的是空闲 408，这里是被截断的 HEAD。
+
+## REF-X26 至 X35 的阶段记录
+
+2026-12-27，HTTP/2 双端的完整执行符合性。HF 和 HTTP/1.1 的定理没有改动。控制器重写为直接在 HF 审计状态上运行，旧控制器的内部失败因此可以排除。结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
+
+| 项 | 证据 |
+| --- | --- |
+| X26 入口与缺口 | [CONFORMANCE.md](CONFORMANCE.md) 第 1.2、1.3、2、3 节的 HTTP/2 部分。新增 `start`、`accepts`、`truthful` 为已证，`target_of`、`OriginAdmission`、`Exchange`、`registered_processing`、`ua_length`、`client_advice`、`server_advice` 的 HTTP/2 部分为已证 |
+| X27 至 X32 | `RefH2Conform.http2_holds`，逐项对应见第 10 节的表 |
+| X33 终止与放弃 | `RefH2Abort.runs_end`、`RefH2Abort.stops_grounded`、`RefH2Abort.farewell_truthful` |
+| X34 内部失败 | `RefH2Safe.never_stuck`，不可达。`InternalFailure` 从总定理中删去 |
+| X35 总定理与剩余义务 | `RefHFConforms.http2_conforms`，REF-H2-1 至 REF-H2-8 |
+
+程序行为的变化：发送 GOAWAY，回 100，接受中间响应、流复位和任意合法的 SETTINGS，补充窗口，正文总量和流数不再限于 65535 字节和 32 条，不可服务的请求得到与 HTTP/1.1 相同的状态码而不是断开连接。`test_mux.py` 检查这些行为，以及与 Node.js 的双向互操作，包括小窗口、并发上限、103、尾部、100 和客户端取消。
+
+测试中发现并改正一处：客户端原先在收到 SETTINGS 之前就开启全部的流，对端并发上限较低时，超出的流被复位。现在等待对端的 SETTINGS。

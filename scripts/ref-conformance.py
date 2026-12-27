@@ -29,7 +29,13 @@ Check (@RefHFConforms.ref_conforms :
     RefHFConforms.EnvOK W ch o e -> RefHFConforms.ProvedConformance W ch o e).
 Check (RefHFConforms.ref_aborts :
   forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e ->
-    RefHFConforms.PermittedAbort e \\/ RefHFConforms.InternalFailure e).
+    RefHFConforms.PermittedAbort e).
+Check (@RefHFConforms.http2_conforms :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o m0 t m,
+    let e := RefHFConforms.Mux2 m0 t m in
+    RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o e ->
+    RefHFConforms.ProvedConformance W ch o e /\\
+    (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)).
 Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
   proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""
 

@@ -84,6 +84,10 @@ REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个�
 | [RefSeat](../theories/RefSeat.v)、[RefClosed](../theories/RefClosed.v)、[RefClosedEx](../theories/RefClosedEx.v) | 用户、代理和各上游源站三个程序的封闭系统，每次执行都是 HF 的一次联合执行（`closed_joint`），用户收到的响应有确定的来源（`closed_answers`，没有前提），转发的响应满足 `relay_response`（`closed_trailers`），以及一次具体的执行。 |
 | [RefH1Ex](../theories/RefH1Ex.v) | 客户端、代理和源站的一次具体联合执行，中断的例子，以及生命期不接受的次序。 |
 
+## REF-X：HTTP/2 的完整执行
+
+HTTP/2 双端的每次执行合在 `RefHFConforms.http2_conforms` 中，适用的 HF 入口全部已证，程序没有内部失败。各文件的分工见 [REF-VII](MULTIPROTOCOL.md#ref-vii--http2)，结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
+
 ## 与 HF 最终入口的对应
 
 REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。对应 HF [角色入口清单](../docs/hf-role-entry.md)如下。
@@ -94,14 +98,14 @@ REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。�
 | CONNECT 声明内容 | `HFIngress.compatible` | `RefPolicy.payload_compatible`，不相容的请求只看头部拒绝并关闭 |
 | HTTP/1.0 带 Transfer-Encoding 的请求 | `HFH1Receive.after_request` | `RefEndpoint.serve_checked` |
 | 分帧可疑的响应 | `HFH1DuplexPolicy.processed` | `RefEndpoint.poll_checked`、`RefEndpoint.poll_no_reuse`，程序把这种响应当作不完整并以失败退出 |
-| HTTP/2 发送额度 | `HFH2DebtHistory.sender_complies` | `RefH2Flow.server_complies`、`RefH2Flow.client_complies` |
+| HTTP/2 发送额度 | `HFH2DebtHistory.sender_complies` | `RefH2Conform.mux_conforms`、`RefH2Watch.kept_flow` |
 | 代理两侧的读取 | 同服务端与客户端 | `RefProxy.proxy_read_checked`、`RefProxy.proxy_reply_checked` |
 
 ## REF-M1 结论边界
 
 支持域按功能给出。普通交换取 `domain`，使用 HF 的 ser_ok、合法明文目标与固定 Host、Content-Length，排除 HEAD、CONNECT、/chunk。流水线使用 `ordinary` 和 `batch_allowed`，非末项幂等。特殊路径采用 `safe_expect_transfer`、`safe_early_transfer`、`safe_switch` 等各自的构造族。D 的见证包含任意二进制正文。任意分段流水线及特殊路径的进展定理使用无时间戳渲染，带时间戳的任意执行受可靠性定理约束，完整带时间戳往返另有 `post_round`。不声称任意扩展、任意选项组合都有全程进展证明。
 
-上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的定理是 `RefHFConforms.ref_conforms`。它的结论 `ProvedConformance` 只含已经证明的义务，适用而未证的入口在 [CONFORMANCE.md](CONFORMANCE.md) 单独列出。连接被放弃时改由 `RefHFConforms.ref_aborts` 给出依据，HTTP/2 程序自身的内部失败单独标明，不算作依据，`RefHFConforms.ref_lives` 说明哪些输入下不会放弃。缓存、协商等没有提供的功能不在其中。
+上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的定理是 `RefHFConforms.ref_conforms`。它的结论 `ProvedConformance` 只含已经证明的义务，适用而未证的入口在 [CONFORMANCE.md](CONFORMANCE.md) 单独列出。连接被放弃时改由 `RefHFConforms.ref_aborts` 给出依据，`RefHFConforms.ref_lives` 说明哪些输入下不会放弃。缓存、协商等没有提供的功能不在其中。
 
 ## 信任边界
 

@@ -12,8 +12,8 @@ let with_socket f =
     setsockopt_float fd SO_SNDTIMEO 10.;
     f fd)
 
-let read_piece fd =
-  let b = Bytes.create 4096 in
+let read_piece ?(size=4096) fd =
+  let b = Bytes.create size in
   match read fd b 0 (Bytes.length b) with
   | 0 -> EFin, []
   | n -> EOpen, octets (Bytes.sub_string b 0 n)
@@ -131,14 +131,24 @@ let rec multiplex fd m =
   match mux_next m with
   | H2Write w -> let s = string w in
       multiplex fd (mux_did m (H2Wrote (Big.of_int (write_piece fd s 0 (String.length s)))))
-  | H2Read -> multiplex fd (mux_did m (match read_piece fd with EOpen,y -> H2Came y | _ -> H2Gone))
+  | H2Read -> multiplex fd (mux_did m (match read_piece ~size:65536 fd with EOpen,y -> H2Came y | _ -> H2Gone))
   | H2Report rs ->
-      List.iter (fun ((sid,st),b) ->
-        Printf.eprintf "stream=%s status=%s\n%!" (Big.to_string sid) (Big.to_string st);
-        print_string (string b)) rs;
-      multiplex fd (mux_shown m)
+      let answered (sid,r) =
+        let sid = Big.to_string sid in
+        match r with
+        | Answered (st,b) ->
+            Printf.eprintf "stream=%s status=%s\n%!" sid (Big.to_string st);
+            print_string (string b); true
+        | WasReset -> Printf.eprintf "stream=%s reset\n%!" sid; false
+        | Unprocessed -> Printf.eprintf "stream=%s unprocessed\n%!" sid; false
+        | Lost -> Printf.eprintf "stream=%s lost\n%!" sid; false in
+      let all = List.for_all Fun.id (List.map answered rs) in
+      multiplex fd (mux_shown m);
+      if not all then failwith "not every request was answered"
   | H2Finished -> ()
-  | H2Broken -> failwith "outside supported protocol domain"
+  | H2Broken r -> failwith (match r with
+      | NotHttp2 -> "the peer does not speak HTTP/2"
+      | _ -> "the peer broke the protocol, GOAWAY with error " ^ Big.to_string (reason_code r))
 
 let h2_server fd = multiplex fd (unwrap mux_server)
 
