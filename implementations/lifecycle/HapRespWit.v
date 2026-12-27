@@ -3,7 +3,8 @@
     - [answered_twice]: two equal requests, both read by HAProxy and by
       nginx, and two equal responses, both relayed.  Every premise of
       [HapRespObs.history] holds at once, and with no begun read SD-II's
-      [HCC2] holds of requests and responses together.  Two responses are
+      [HCC2] holds of requests and responses together, and so do [WF4] and
+      [Cons4] of R-IV.  Two responses are
       written, two are taken by the client, two are relayed;
     - [undone_seen]: in the run [HapRelayRules.undone], where the rule
       [r_done] is off, the relay still lies in the forwarding record, but
@@ -22,7 +23,7 @@ From IVHF Require NgxHF NgxHFWitness.
 From IVLife Require ConnSafe.
 From IVLife Require Import HapOutput HapForward HapForwardWit HapBackConn HapBackWit HapLife HapReuse LifeHS HapMany HapServer HapServerWit HapSafe HapOrigin.
 From IVLife Require Import NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxTwoHS HapToNgx HapToNgxWit.
-From IVLife Require Import HapFwdRec HapFwdObs HapReads NgxReads HapFwdHops ReqProj HapReqC HapRelay HapRespSrc HapRelayRules HapRespObs.
+From IVLife Require Import HapFwdRec HapFwdObs HapReads NgxReads HapFwdHops ReqProj HapReqC HapRelay HapRespSrc HapRelayRules HapRespObs HapRespHop4.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -50,7 +51,7 @@ Qed.
 
 Theorem answered_twice : exists B t y ds o e2, Hops unit top CF kf 1024 (fun i => i = SI.new_request) calls2 gHost (gCall 1001) (gDisp gT) gPrh gKeep qs [] B t /\
   yrun code unit (t_front unit t) y /\ Served y served /\ Sees unit qs [] t 2 [] ds o e2 /\ SeesResp y served o e2 2 /\
-  HCC2 Held NgxHF.Corresponds FwdCorr e2 /\ length (ig o) = 2 /\ length (ic o) = 2 /\ length (ig (up e2)) = 2 /\ length (ic (up e2)) = 2 /\ fr e2 = [((0, 0), 0); ((0, 1), 1)].
+  HCC2 Held NgxHF.Corresponds FwdCorr e2 /\ R4.WF4 (hop4_of y o e2) /\ R4.Cons4 Held NgxHF.Corresponds FwdCorr (hop4_of y o e2) /\ length (ig o) = 2 /\ length (ic o) = 2 /\ length (ig (up e2)) = 2 /\ length (ic (up e2)) = 2 /\ fr e2 = [((0, 0), 0); ((0, 1), 1)].
 Proof.
   destruct answered as (B & t & y & W & R & Ey & Sv & Ll & Lw & Er). pose proof (fun x X => proj1 (ok2 x X)) as K1. pose proof (fun x X => proj2 (ok2 x X)) as K2.
   destruct (sees_any unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads ltac:(lia) _ calls2 _ _ _ _ _ _ (fun i X => X) K1 K2 NgxHFWitness.calls qs [] B t W 2 [] (IObs None [] None (cl_ig y) (cl_ic 2 y)) (IObs None [] None (up_ig served) (up_ic y)) (rel y) ltac:(constructor))
@@ -59,8 +60,11 @@ Proof.
   assert (Sr : SeesResp y served o e2 2) by (split; try assumption; rewrite Tw; exact (le_n 2)).
   assert (Lr : length (y_rd y) = 2) by (assert (Q : length (rel y) = 2) by (rewrite Er; reflexivity); destruct (relay_ends code unit _ y R 1 1 (proj2 (proj1 (rel_relayed unit _ y R (0, 1) 1) ltac:(rewrite Er; right; left; reflexivity)))) as (_ & _ & _ & z & _ & _ & _ & _ & Ez & _);
     assert (1 < length (y_rd y)) by (apply nth_error_Some; congruence); pose proof (read_made unit t y served R Sv) as L; cbn in L; lia).
-  exists B, t, y, ds, o, e2. repeat (split; [assumption|]). split; [|split; [|split; [|split; [|split]]]].
+  exists B, t, y, ds, o, e2. repeat (split; [assumption|]). split; [|split; [|split; [|split; [|split; [|split; [|split]]]]]].
   - apply (history unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads ltac:(lia) _ calls2 _ _ _ _ _ _ (fun i X => X) K1 K2 NgxHFWitness.calls qs [] B t W y served R Ey Sv 2 [] ds o e2 2 Se (le_n 2) ltac:(rewrite Ll; exact (le_n 2)) Sr).
+    rewrite I1, I2. split; apply fits_none.
+  - exact (wf4 unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads ltac:(lia) _ calls2 _ _ _ _ _ _ (fun i X => X) K1 K2 NgxHFWitness.calls qs [] B t W y served R Ey Sv 2 [] ds o e2 2 Se (le_n 2) ltac:(rewrite Ll; exact (le_n 2)) Sr).
+  - apply (cons4 unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads ltac:(lia) _ calls2 _ _ _ _ _ _ (fun i X => X) K1 K2 NgxHFWitness.calls qs [] B t W y served R Ey Sv 2 [] ds o e2 2 Se (le_n 2) ltac:(rewrite Ll; exact (le_n 2)) Sr).
     rewrite I1, I2. split; apply fits_none.
   - rewrite G1. unfold cl_ig. rewrite length_map. exact Lw.
   - rewrite C1. unfold cl_ic, taken_as. rewrite length_combine, length_seq, length_firstn, length_map, Lw. reflexivity.

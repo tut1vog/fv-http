@@ -4,9 +4,9 @@
 
 - **HAProxy 自身的部分**（`HapRelay.relay_forwarded`、`HapRelay.relay_numbers`）对任意有限个请求成立，不需要服务器的任何性质。
 - **响应来源的部分**（`HapRespSrc.relay_source`）**有条件**：服务器为每个消息恰好生成一个响应，这是明确的环境接口 IV-O397。
-- 与 IV-X-B 合并后，`HapRespObs.history` 在两个请求的执行上给出 SD-II-R-II 的完整 `HCC2`，请求与响应都在内，剩余条件只有两个未完成读取的位置。它依赖 IV-O397 与客户端接口 IV-O398。
+- 与 IV-X-B 合并后，`HapRespObs.history` 在两个请求的执行上给出 SD-II-R-II 的完整 `HCC2`，请求与响应都在内，剩余条件只有两个未完成读取的位置。它依赖 IV-O397 与客户端接口 IV-O398。同一观察在 SD-II-R-IV 中良构，并在同样的位置条件下满足 `Cons4`（`HapRespHop4.wf4`、`HapRespHop4.cons4`）。
 
-新文件都在 `implementations/lifecycle/`：`HapRelay.v`（模型与归属）、`HapRespSrc.v`（响应来源）、`HapRelayRules.v`（相同内容的响应与反例）、`HapRespObs.v`（SD-II 的观察与合成）、`HapRespWit.v`（见证）。没有修改 HF、HS、SD-II 或已有的 IV 定义与陈述。
+新文件都在 `implementations/lifecycle/`：`HapRelay.v`（模型与归属）、`HapRespSrc.v`（响应来源）、`HapRelayRules.v`（相同内容的响应与反例）、`HapRespObs.v`（SD-II 的观察与合成）、`HapRespHop4.v`（SD-II-R-IV 的适配）、`HapRespWit.v`（见证）。没有修改 HF、HS、SD-II 或已有的 IV 定义与陈述。
 
 **这不是**响应路径 C 代码的证明，不是 nginx 响应生成的证明，也没有证明客户端收到的响应**内容**与服务器生成的相同。HAProxy 写给客户端的响应只有区间与来源，没有字节内容（证据缺口 IV-O399）。
 
@@ -44,7 +44,7 @@
 
 **IV561：冻结的接口。** 请求方向直接使用 IV-X-B（PR #761）的 `HapReqC.Sees`、`HapReqC.request_history`、`HapReqC.whole_rest`、`HapFwdRec.fwds`，没有修改。`HapRelay.run_x` 证明新模型去掉响应后就是 `HapOrigin.xrun` 的执行。
 
-**IV562：对照 SD-II-R-IV。** R-IV（#758，读取的提交是 `71cd584`，尚未合入 main）按响应实例记录回传：`fr` 的一项是（客户端请求，它的第 `m` 个响应，上游请求，它的第 `n` 个响应）。本阶段每个请求只有一个最终响应，所以两个实例编号都是 0。R-V 的草稿（#762）另外区分 `GeneratedFor`、`Resolves` 与 `RelayedFrom`，与 IV568 的区分一致。
+**IV562：对照 SD-II-R-IV。** R-IV（#758，提交 `71cd584`，已合入 main）按响应实例记录回传：`fr` 的一项是（客户端请求，它的第 `m` 个响应，上游请求，它的第 `n` 个响应）。本阶段每个请求只有一个最终响应，所以两个实例编号都是 0。R-V（#762，尚未合入）另外区分 `GeneratedFor`、`Resolves` 与 `RelayedFrom`，与 IV568 的区分一致。
 
 **IV563：已有模型中的响应信息。** `HapBack` 只有 `rs_done` 与 `rs_kal` 两个布尔值，它们说明后端连接能否复用，不指明任何响应，**不能作为归属证据**。`HapOrigin` 在附着时就不再跟踪流，因此也没有“这个流将把响应写到哪里”的信息。
 
@@ -129,7 +129,7 @@ IV-O397 没有说 HAProxy 在哪里切分字节，也没有说哪个流读到哪
 
 `SeesResp.sr_after` 另外要求服务器只回答它已接受的请求。
 
-**IV583 到 IV585：对接 R-IV。** `RHop4` 不在 main 中，所以没有引用它。`HapRespObs.Relays` 把 `WF4`、`Cons4` 中涉及 `fr` 的条款写在这些记录上，`HapRespObs.relays_ok` 与 `HapRespObs.relays` 证明它们。#758 合入后只需改写形式。
+**IV583 到 IV585：对接 R-IV。** `HapRespHop4.hop4_of` 把同一观察写成 `RHop4.hop4`，取 `fo = []`、`fl` 为 HAProxy 自己生成的响应、`fqc = frc = true`。`HapRespHop4.wf4` 证明它满足 `WF4`；`HapRespHop4.cons4` 证明它满足 `Cons4`，当且仅当两个未完成的读取位置正确。
 
 | R-IV 的条款 | 结果 |
 | --- | --- |
@@ -137,11 +137,13 @@ IV-O397 没有说 HAProxy 在哪里切分字节，也没有说哪个流读到哪
 | `frc = true`：每个写出的响应在 `fr` 或 `fl` 中 | 在模型内成立（`rl_all`）。真实的 `frc` 还要覆盖复用器自己写出的错误响应，它们没有流，不在模型中 |
 | `fr` 在 `fq` 之内，不合并、不重复、保持次序、不无声丢弃、与 `fl` 不相交 | 成立 |
 | `Proc`：上游请求已被处理 | 成立，来自 `sr_after` |
-| `ust`、`pexp`、`fe` | 没有提供。`ust` 可以取自 `rp_code`，本阶段不需要 |
+| `ust` | 取自 HAProxy 读出的状态码（`HapRespHop4.statuses`），本阶段的结论不使用它 |
+| `pexp`、`fe` | 为空，本阶段不需要 |
+| `Safe4` | `HapRespHop4.safe4`：另需请求的值满足 `full`。`full` 是参数；R-IV 自己的固定视图 `cfull` 需要从两个实现的状态得到 `cview` 的映射，本轮没有给出，所以**不能**声称 `CSafe` |
 
 **IV584：截取条件（IV-F143）。** `HapRespObs.cut_refs`：`fq` 引用的上游请求都存在，当且仅当 `fq` 不超前于写方。`HapRespObs.cut_covers`：每个写出的消息都有记录，当且仅当 `fq` 不落后。两者合起来恰好是同一处截取（`HapRespObs.cut_same`）。所以在声称 `fqc = true` 且 `fo = []` 时，R-IV 完全恢复了 R-II 的 `HapFwdC.cut_together`；不作完整性声明时，只排除超前。
 
-**IV586：合成。** `HapRespObs.history` 见上。`HapRespWit.answered_twice` 是全部前提同时成立的见证：两个相同的 POST，两个相同的响应，都被读取、回传与取得，`HCC2` 成立。
+**IV586：合成。** `HapRespObs.history` 见上。`HapRespWit.answered_twice` 是全部前提同时成立的见证：两个相同的 POST，两个相同的响应，都被读取、回传与取得，`HCC2`、`WF4` 与 `Cons4` 成立。
 
 **IV587、IV588：消除的条件。**
 
@@ -151,8 +153,8 @@ IV-O397 没有说 HAProxy 在哪里切分字节，也没有说哪个流读到哪
 | `Answers`：第二跳 `LRespI` | CONDITIONAL：IV-O397 |
 | `Answers`：`RelayC` | 在模型内 PROVED，另需 `sr_after` 使 `fq` 的截取足够长 |
 | `Known2` 的响应部分 | 同上，`HapRespObs.known` |
-| `WF4`、`Cons4` 中关于 `fr` 的条款 | 在模型内 PROVED，形式上尚未与 `RHop4` 连接 |
-| `Cons4` 的其余条款与 `Complete4` | OPEN：R-IV 的请求视图与连接级响应没有对接 |
+| `WF4` 与 `Cons4` | CONDITIONAL：同 `HCC2`，`HapRespHop4.wf4`、`HapRespHop4.cons4` |
+| R-IV 的固定请求视图（`cview`、`CSafe`） | OPEN：没有从实现状态到视图的映射 |
 | R-V 的响应视图（状态码、定界、关闭） | OPEN：IV-O399 |
 
 **IV589：审计。** 前提是否承担了结论：
@@ -169,10 +171,10 @@ IV-O397 没有说 HAProxy 在哪里切分字节，也没有说哪个流读到哪
 | 响应归属是否由执行状态推出？ | 是，在函数模型上，由流的身份、附着关系与通道推出 |
 | 回传是否沿请求转发关系？ | 是，不需要服务器的前提，也不需要三条规则 |
 | 相同内容的响应能否区分？ | 能，有见证 |
-| 是否得到完整的 `HCC2`？ | 得到，**有条件**：IV-O397、IV-O398，两个请求，每个请求一个最终响应 |
+| 是否得到完整的 `HCC2`？ | 得到，**有条件**：IV-O397、IV-O398，两个请求，每个请求一个最终响应。R-IV 的 `Cons4` 相同 |
 | 是否证明了响应内容端到端相同？ | 否。写给客户端的字节没有模型（IV-O399） |
 
-**建议：批准进入 IV-X-C2，并把 IV-O397 作为它的第一项工作。** 理由是现在完整 `HCC2` 中唯一直接假设来源正确的前提，是服务器为每个消息生成一个响应。nginx 的调用者模型已经记录了两次接受与它们之间的复用，补上“接受之后写出一个响应，再开始下一个请求”，就能把它从接口变成结论。其次是 IV-O399，它决定能否对接 R-V 的响应视图。R-IV 的正式适配等 #758 合入后进行。临时响应、提前响应与部分消费仍留给 IV-X-D。
+**建议：批准进入 IV-X-C2，并把 IV-O397 作为它的第一项工作。** 理由是现在完整 `HCC2` 中唯一直接假设来源正确的前提，是服务器为每个消息生成一个响应。nginx 的调用者模型已经记录了两次接受与它们之间的复用，补上“接受之后写出一个响应，再开始下一个请求”，就能把它从接口变成结论。其次是 IV-O399，它决定能否对接 R-V 的响应视图。把 R-IV 的固定请求视图对接到两个实现的状态也可以放在这一阶段。临时响应、提前响应与部分消费仍留给 IV-X-D。
 
 <a id="cite"></a>
 ## 引用清单
@@ -184,6 +186,7 @@ IV-O397 没有说 HAProxy 在哪里切分字节，也没有说哪个流读到哪
 | `HapRespSrc.read_places`、`HapRespSrc.relay_source` | 响应的边界与来源，依赖 IV-O397 |
 | `HapRespSrc.reads1_app` | 响应的读取不受后续字节影响 |
 | `HapRespObs.history`、`HapRespObs.answers`、`HapRespObs.known` | 请求与响应合成后的 `HCC2` |
+| `HapRespHop4.wf4`、`HapRespHop4.cons4`、`HapRespHop4.safe4` | 同一观察在 SD-II-R-IV 中的判断 |
 | `HapRespObs.relays`、`HapRespObs.relays_ok`、`HapRespObs.cut_same` | R-IV 的回传条款与截取条件 |
 | `HapRelayRules.equal_answers`、`HapRelayRules.undone`、`HapRelayRules.skipped`、`HapRelayRules.left_over`、`HapRelayRules.late_excess` | 见证与反例 |
 | `HapRespWit.answered_twice`、`HapRespWit.undone_seen` | 合成的见证，错误归属由哪一条发现 |

@@ -19,7 +19,7 @@
 #   its reads, and HapRelay and HapRespSrc, its responses; only the adapters
 #   HapFwdC, ReqProj, HapReqC and HapRespObs and the examples HapFwdHops,
 #   HapReqWit and HapRespWit load the two-hop observation (RHccI, RHop2), and
-#   HapReqHop3 also RHop3, and nothing else of SD-II.  That is about what a file
+#   HapReqHop3 also RHop3 and HapRespHop4 RHop3 and RHop4, and nothing else of SD-II.  That is about what a file
 #   names itself.  What the results use through all files is checked after the
 #   build: no constant of nginx's model or bridge or of the two hops in their
 #   statements and proofs, and for the records none of SD-II (IV-F137);
@@ -72,7 +72,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v"):      # made from HAProxy's own execution
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if re.match(r"(RH|Ngx|IVNgx|HapToNgx|HapNgx)", w) or lib in ("NginxFV", "FvNgxBridge")]
     two = {"RHccI", "RHop2"}
-    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapReqHop3.v": two | {"RHop3"}}.get(base, set())
+    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapRespHop4.v": two | {"RHop3", "RHop4"}, "HapReqHop3.v": two | {"RHop3"}}.get(base, set())
     have = {w for _, w in loaded if re.match(r"RH", w)}
     if have != sd2:
         bad.append(f"{f}: loads {sorted(have)} of SD-II, expected {sorted(sd2)}")
@@ -99,7 +99,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 1058 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1069 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \

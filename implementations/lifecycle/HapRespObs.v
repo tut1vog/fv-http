@@ -21,7 +21,8 @@
     - [rel_relayed], [rel_forwarded] (IV584): the relay lies within the
       forwarding record;
     - [Relays], [relays_ok] (IV584, IV585, IV588): the clauses that R-IV
-      ([RHop4], 71cd584) adds for responses, stated on these records;
+      ([RHop4]) adds for responses, stated on these records; [HapRespHop4]
+      takes them over;
     - [cut_refs], [cut_covers], [cut_same] (IV584): in R-IV a forwarding
       record that is ahead of the writes is ill-formed; with the claim of
       completeness, writes and record are cut at one place;
@@ -209,8 +210,8 @@ Proof. exact (run_seq _ _ _ (pl_in _ (places_ok code K e s R))). Qed.
 (** ** What R-IV asks of the relay (IV584, IV585, IV588)
 
     One instance for each request, so both instance numbers are 0.  The
-    clauses are those of [RHop4.WF4] and [RHop4.Cons4] at 71cd584 that
-    speak of [fr], for the records above; [RHop4] itself is not in main. *)
+    clauses are those of [RHop4.WF4] and [RHop4.Cons4] that speak of [fr],
+    for the records above. *)
 Definition fr4 : list ((nat * nat) * nat * (nat * nat)) := map (fun y => (fst y, 0, (snd y, 0))) (rel s).
 Record Relays (nc nu : nat) : Prop := mkRelays {
   rl_ref : forall c i m k n, In ((c, i), m, (k, n)) fr4 -> c = 0 /\ i < nc /\ k < nu /\ m < length (inst_at (cl_ig s) i) /\ n < length (recs_at (up_ic s) k);
