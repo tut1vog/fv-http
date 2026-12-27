@@ -50,7 +50,7 @@ Proof.
 Qed.
 
 Theorem answered_twice : exists B t y ds o e2, Hops unit top CF kf 1024 (fun i => i = SI.new_request) calls2 gHost (gCall 1001) (gDisp gT) gPrh gKeep qs [] B t /\
-  yrun code unit (t_front unit t) y /\ Served y served /\ Sees unit qs [] t 2 [] ds o e2 /\ SeesResp y served o e2 2 /\
+  yrun code unit (t_front unit t) y /\ y_x y = t_mid unit t /\ Served y served /\ Sees unit qs [] t 2 [] ds o e2 /\ SeesResp y served o e2 2 /\
   HCC2 Held NgxHF.Corresponds FwdCorr e2 /\ R4.WF4 (hop4_of y o e2) /\ R4.Cons4 Held NgxHF.Corresponds FwdCorr (hop4_of y o e2) /\ length (ig o) = 2 /\ length (ic o) = 2 /\ length (ig (up e2)) = 2 /\ length (ic (up e2)) = 2 /\ fr e2 = [((0, 0), 0); ((0, 1), 1)].
 Proof.
   destruct answered as (B & t & y & W & R & Ey & Sv & Ll & Lw & Er). pose proof (fun x X => proj1 (ok2 x X)) as K1. pose proof (fun x X => proj2 (ok2 x X)) as K2.

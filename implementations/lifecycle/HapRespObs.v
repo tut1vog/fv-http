@@ -11,7 +11,7 @@
       attachment's stream had read it.
     The numbers are found by looking up streams ([pos_of]), not by counting
     responses.  The other two records belong to the interfaces:
-    - [up_ig]: the server's record [g] of what it wrote (IV-O397);
+    - [up_ig]: the server's record [g] of what it wrote (IV-O397a);
     - [cl_ic c]: the client took the first [c] of the responses written, and
       counts them with its requests (IV-O398).
 
@@ -318,8 +318,9 @@ Variables (y : yst) (g : list (nat * bytes)).
 Hypotheses (Ry : yrun code K (t_front K t) y) (Ey : y_x y = t_mid K t) (Sv : Served y g).
 Variables (j : nat) (vs ds : list request) (o : @iobs request) (e2 : @hop2 request) (c : nat).
 Hypotheses (Se : Sees K qs us t j vs ds o e2) (L2 : 2 <= j) (Lj : j <= length (HapBack.b_log (x_back (t_mid K t)))).
-(** The records of the responses.  [sr_after]: the server answers what it
-    accepted. *)
+(** The records of the responses.  [sr_after] (IV-O397b): the server has
+    not made more answers than it accepted requests; a bound on the counts,
+    not an order of the events. *)
 Record SeesResp : Prop := mkSeesResp {
   sr_wrote : ig o = cl_ig y;
   sr_took : ic o = cl_ic c y;

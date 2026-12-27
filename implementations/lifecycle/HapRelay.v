@@ -88,12 +88,16 @@ Record rd := Rd { rd_sid : nat; rd_at : nat * nat; rd_val : resp }.
 Record wr := Wr { wr_sid : nat; wr_at : nat * nat; wr_from : option (nat * resp) }.
 
 Record yst := Yst {
+  (* the requests, with their own records of the past *)
   y_x : xst;
+  (* what the program holds *)
   y_strm : option nat;                   (* the stream of [x_str] *)
   y_fcur : option nat; y_fsent : bool; y_fend : bool;
   y_bcur : option nat; y_res : bool;
   y_in : bytes; y_pos : nat;
-  y_ch : nat -> option (nat * resp);
+  y_ch : nat -> option (nat * resp);     (* the number is a record of the past *)
+  (* records of the past: no step depends on them, but [y_own] keeps names
+     fresh, and lengths number and place the next entry *)
   y_out : nat;                           (* octets written to the client *)
   y_own : list nat; y_att : list nat; y_rd : list rd; y_wr : list wr }.
 Definition ys0 : yst := Yst xs0 None None false false None false [] 0 (fun _ => None) 0 [] [] [] [].

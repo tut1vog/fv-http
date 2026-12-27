@@ -2,11 +2,12 @@
 
     [HapRelay] says which stream read a response.  Which request the server
     made it for is a fact about the server, and no step of HAProxy looks at
-    it.  Here the server is an interface, [Served] (IV-O397), over its own
+    it.  Here the server is an interface, [Served] (IV-O397a), over its own
     record [g]: the texts it wrote, each with the number of the message on
     this connection that it was made for:
 
-    - [sd_one]: one text for each message, in their order;
+    - [sd_one]: the texts made so far are for the first messages, one each,
+      in their order; a message without one may remain;
     - [ar_in]: what has arrived at HAProxy begins the octets of these texts;
     - [ar_text]: each text is one final response, as [HapResp.hap_resp]
       reads it by itself, for the method that was forwarded.
@@ -67,7 +68,7 @@ Proof.
   split; [exact (app_inv_tail _ _ _ E)|auto].
 Qed.
 
-(** ** The server's interface (IV-O397) *)
+(** ** The server's interface (IV-O397a) *)
 Record Arrives (s : yst) (us : list bytes) : Prop := mkArrives {
   ar_in : exists z, concat us = y_in s ++ z;
   ar_text : forall k u x, nth_error us k = Some u -> nth_error (b_log (x_back (y_x s))) k = Some x -> exists r, Reads1 true (meth_of (snd x)) u [] r }.
