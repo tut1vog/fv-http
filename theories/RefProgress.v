@@ -44,18 +44,18 @@ Qed.
 Lemma quiet_prefix q x y z : ordinary q -> x ++ y = ser q ++ z ->
     on_wait x None = Pull.
 Proof.
-  intros (m & t & h & b & -> & (O & _ ) & T) E.
+  intros (m & t & h & b & -> & (O & NC & _ ) & T) E.
   unfold on_wait,early_reply. destruct (preview x) as [a|] eqn:P; [|reflexivity].
   destruct (preview_sound _ _ P) as [H _].
   destruct (head_of_more _ _ y H) as (w & A & _). rewrite E in A.
   pose proof (ser_roundtrip _ z O) as Q.
   assert (F : req_fields a = req_fields (fixed m t h b)).
   { inversion Q; subst; cbn [req_fields]. eapply head_exact; eassumption. }
-  assert (L : req_target a = t).
+  assert (L : req_target a = t /\ req_method a = m).
   { inversion Q as [? ? ? ? ? ? ? ? ? ? ? ? K _ _ _ _ _ _]; subst.
     destruct (head_one _ _ _ _ _ _ _ _ A (head_strict_lenient _ _ _ _ K)) as (J & _).
-    congruence. }
-  rewrite L,T. unfold expects_continue. rewrite F. reflexivity.
+    split; congruence. }
+  destruct L as [L N]. unfold connect_payload. rewrite N,NC. cbn [andb]. rewrite L,T. unfold expects_continue. rewrite F. reflexivity.
 Qed.
 
 Lemma request_front q x y z : ordinary q -> x ++ y = ser q ++ z ->

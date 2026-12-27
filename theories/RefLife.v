@@ -196,13 +196,19 @@ Proof.
   assert (T : SStep origin (cursor a x e l g o None) t).
   { exact (W_pass origin (cursor a x e l g o None) (Bodying q) x eq_refl (R1_head _ _ _ _ _ H)). }
   unfold early_reply in E. destruct (preview x) as [h|] eqn:Pr; try discriminate.
-  destruct (_ && _) eqn:K; [|destruct (expects_continue h); [|discriminate]].
+  assert (Same : req_method q = req_method h).
+  { destruct (preview_sound _ _ Pr) as [(z & G & _) _].
+    destruct H as (z' & R & _). destruct (head_one _ _ _ _ _ _ _ _ G R) as (M & _). congruence. }
+  destruct (connect_payload h); [|destruct (_ && _) eqn:K; [|destruct (expects_continue h); [|discriminate]]].
+  - injection E as <- <-. rewrite <- Same.
+    pose proof (W_early origin t q _ _ _ true eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ (head_refusal_ok _))
+      ltac:(discriminate) ltac:(rewrite same_status; discriminate) ltac:(auto)
+      ltac:(intros _; split; [intros _ _; cbn [s_pre t map app last]; rewrite same_close; reflexivity|discriminate])) as A.
+    eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
+    repeat split; auto.
   - injection E as <- <-.
     assert (O : rser_ok (req_method q) early413 = true).
-    { destruct (preview_sound _ _ Pr) as [(z & G & _) _].
-      destruct H as (z' & R & _). destruct (head_one _ _ _ _ _ _ _ _ G R) as (M & _).
-      apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K.
-      assert (req_method q = req_method h) by congruence. rewrite H,K. reflexivity. }
+    { apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K. rewrite Same,K. reflexivity. }
     assert (F : RspOctets rstrict (req_method q) (rser early413) early413 CClose).
     { pose proof (octets_of _ _ O) as U. unfold tunnel in U. destruct (bytes_eqb _ s_CONNECT); exact U. }
     pose proof (W_early origin t q _ _ _ true eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ F)

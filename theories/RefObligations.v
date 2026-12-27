@@ -40,6 +40,7 @@ Theorem early_explanation x : early_reply x = Some (early413,true) ->
   exists q, preview x = Some q /\ HeadOf x q /\ ErrorOk Should (upload_limits q) q (to_resp early413).
 Proof.
   unfold early_reply. destruct (preview x) as [q|] eqn:E; [|discriminate].
+  destruct (connect_payload q); [discriminate|].
   destruct (_ && _) eqn:K; [|destruct (expects_continue q); discriminate].
   intros _. apply andb_true_iff in K as [A M]. apply bytes_eqb_eq in A,M.
   exists q. split; [reflexivity|]. split; [exact (proj1 (preview_sound _ _ E))|].
