@@ -349,7 +349,7 @@
 <!-- entry results-main 1350 -->
 ### HS546–HS549：不依赖 Framings 的归属，覆盖响应级那一半
 
-见 [`hs-v-c-brief-v1.md`](hs-v-c-brief-v1.md)。本项目此前只有一条路通到响应归属——`HFMulti.Framings`，而 `HSBoth.DomBoth` 不给它。REF-X 的 `RefRefusals.brief_minv` 是另一条：`HFMulti.Steady`、`RefRefusals.plainly`（每次拒绝恰由一条无 Transfer-Encoding、Content-Length 为 0 的响应答复）与 `HFMulti.NoIdled` 给出 `HFMulti.MInv`，**前提里没有任何「两端对请求方法认识一致」的条件**。它的 `NoIdled` 排除连接级 408 本身，但不排除它之前的前缀。`run_split_before_idle` 在服务器记下 `Idled` 的那一步处分解运行（用 `HFLimits.sstep_log` 直接归纳；这与 `HSSplit.run_split_last_record` 按客户端归档分解不是同一处），`plainly_jstep`／`plainly_run` 把拒绝的分帧条件沿运行向前回溯，`idle_prefix_minv`／`idle_prefix_gotinv` 在那个较早状态上得到 `HFMulti.GotInv`，`after_prefix_gotinv` 说明 HS516 的见证满足条件（它不记录任何拒绝，`plainly` 是平凡情形）。`gotinv_recorded` 与 `idle_prefix_records` 把 `HSResolve.prefix_nonempty` 的内容在前缀上做成**不依赖 `Framings`** 的版本。**没有搬掉的是区间级那一半**：`HSResolve.prefix_tables` 要的区间相符来自 `HFMulti.XInv`，而 `HFMulti.steady_xinv` 仍要 `Framings`。
+见 [`hs-v-c-brief-v1.md`](hs-v-c-brief-v1.md)。本项目此前只有一条路通到响应归属——`HFMulti.Framings`，而 `HSBoth.DomBoth` 不给它。REF-X 的 `RefRefusals.brief_minv` 是另一条：`HFMulti.Steady`、`RefRefusals.plainly`（每次拒绝恰由一条无 Transfer-Encoding、Content-Length 为 0 的响应答复）与 `HFMulti.NoIdled` 给出 `HFMulti.MInv`，**前提里没有任何「两端对请求方法认识一致」的条件**。它的 `NoIdled` 排除连接级 408 本身，但不排除它之前的前缀。`run_split_before_idle` 在服务器记下 `Idled` 的那一步处分解运行（用 `HFLimits.sstep_log` 直接归纳；这与 `HSSplit.run_split_last_record` 按客户端归档分解不是同一处），`plainly_jstep`／`plainly_run` 把拒绝的分帧条件沿运行向前回溯，`idle_prefix_minv`／`idle_prefix_gotinv` 在那个较早状态上得到 `HFMulti.GotInv`，`after_prefix_gotinv` 说明 HS516 的见证满足条件（它不记录任何拒绝，`plainly` 是平凡情形）。`gotinv_recorded` 与 `idle_prefix_records` 把 `HSResolve.prefix_nonempty` 的内容在前缀上做成**不依赖 `Framings`** 的版本。**区间级那一半也走通了（HS550）**：读 `HFMulti.steady_xinv` 的证明会发现 `Framings` 在那里只用来在每个状态上取得 `HFMulti.MInv`，然后交给 `HFMulti.client_xstep` 与 `HFMulti.server_xstep`，所以换成 `plainly` 加 `HFMulti.NoIdled` 同一个归纳照样走通（`brief_xinv`、`noidled_back`）。于是 `framings_attrib` 与 `brief_attrib` 给出同一结论的两条路（`Attrib k s` 即 `HFMulti.MInv` 与 `HFMulti.XInv` 的合取），`idle_prefix_invs` 把两者都落到前缀状态上。**但还不能直接插进现有定理**：`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables` 与 `SOResp` 那一族都按 `Framings` **陈述**，要用第二条路必须把它们改写成按 `Attrib` 陈述，本轮没有做。`dom_both_tail_noviol` 把现状写成一条定理：五项义务成立就给出 `~ HCCv1.Viol`，而域的前提在证明里根本没用到——这是现状的记录，不是朝主命题迈出的一步。
 
 <!-- entry results-main 1349 -->
 ### HS544–HS545：运行在记下最后一条记录处分解，裁掉之后的历史由较早状态给出
@@ -1061,7 +1061,7 @@
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
 <!-- entry results-proved 1500 -->
-- HS546–HS549（HS-V-C，不依赖 Framings 的归属）：运行在服务器记下 `Idled` 处分解（`run_split_before_idle`）、拒绝的分帧条件沿运行回溯（`plainly_jstep`、`plainly_run`）、前缀的 `HFMulti.MInv` 与 `HFMulti.GotInv`（`idle_prefix_minv`、`idle_prefix_gotinv`）、HS516 的见证满足条件（`plainly_no_refusal`、`after_prefix_gotinv`）、归属不变式自己给出记录存在性（`gotinv_recorded`、`idle_prefix_records`）。
+- HS546–HS550（HS-V-C，不依赖 Framings 的归属）：运行在服务器记下 `Idled` 处分解（`run_split_before_idle`）、拒绝的分帧条件沿运行回溯（`plainly_jstep`、`plainly_run`、`noidled_back`）、前缀的 `HFMulti.MInv` 与 `HFMulti.GotInv`（`idle_prefix_minv`、`idle_prefix_gotinv`）、HS516 的见证满足条件（`plainly_no_refusal`、`after_prefix_gotinv`）、归属不变式自己给出记录存在性（`gotinv_recorded`、`idle_prefix_records`）、区间不变式同样不需要 `Framings`（`brief_xinv`）、两条路通向同一对不变式（`Attrib`、`framings_attrib`、`brief_attrib`、`idle_prefix_invs`）、现状写成一条定理（`dom_both_tail_noviol`）。
 
 <!-- entry results-proved 1499 -->
 - HS544–HS545（HS-V-C，运行的分解）：归档一次只长一条（`ic_ev_snoc`）、运行必经过归档恰为前缀的状态（`run_split_last_record`、`run_split_pair`）、`RHccI.Seq` 对前缀封闭（`seq_app_left`）、未读请求可整条追加（`hcci_iw_app`）、裁掉之后的历史由较早状态的裁决给出（`strip_hcci`）。
@@ -1437,7 +1437,7 @@
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2151 -->
-- HS-V-C 第十六轮（HS546–HS549）：响应级归属有了不依赖 `HFMulti.Framings` 的路线（REF-X 的 `RefRefusals.brief_minv` 加本轮的运行分解），区间级归属仍只有一条路。下一步是给 `HFMulti.XInv` 找同样的路线，或让 `HSResolve.prefix_tables` 绕开它。
+- HS-V-C 第十六轮（HS546–HS550）：响应级与区间级归属都有了不依赖 `HFMulti.Framings` 的路线（REF-X 的 `RefRefusals.brief_minv`、本轮的 `brief_xinv` 与运行分解），两条路通向同一对不变式 `Attrib`。主命题 `∀e∈DomBoth, ¬HCCv1.Viol(e)` 仍为 OPEN，五项义务在全域上逐项仍为 OPEN（见 `hs-v-c-brief-v1.md` 的判定表）。下一步是把 `HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables` 与 `SOResp` 一族按 `Attrib` 改写，第二条路才能插进去。
 
 <!-- entry roadmap-done 2150 -->
 - HS-V-C 第十五轮（HS544–HS545）：`RHccI.HCCI qok (strip o c)` 从「整条运行上的未知」收成「较早状态的投影被判 `HCCI`」加两条接缝。下一步是那两条接缝（`HSProjReq.qspan` 对追加字节的稳定性、读方请求表在末尾步骤中不变），以及 `RResp5.Agree` 的运行侧。
@@ -1773,7 +1773,8 @@
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3529 -->
-- **不依赖 `HFMulti.Framings` 的归属只覆盖响应级**：`theories/HSBrief.v` 用 REF-X 的 `RefRefusals.brief_minv` 得到前缀的 `HFMulti.GotInv`，于是 `HSResolve.prefix_nonempty` 不再需要 `Framings`；但 `HSResolve.prefix_tables` 要的是客户端记录与服务器分组在**区间层面**相符，那来自 `HFMulti.XInv`，而 `HFMulti.steady_xinv` 仍要 `Framings`，REF-X 的路线没有对应的 `XInv` 版本。
+- **不依赖 `HFMulti.Framings` 的路线还插不进现有定理**：`theories/HSBrief.v` 证明了两条路都通向 `HFMulti.MInv` 与 `HFMulti.XInv` 的合取（`framings_attrib`、`brief_attrib`），但本项目自己的定理——`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables`、`SOResp` 一族——都按 `HFMulti.Framings` **陈述**，必须改写成按那对不变式陈述，第二条路才能用上。改写是机械工作，尚未做。
+- **主命题仍为 OPEN**：`HSBrief.dom_both_tail_noviol` 的域前提在证明里没有用到，它记录现状而非进展；五项义务在 `HSBoth.DomBoth` 全域上逐项仍为 OPEN。
 
 <!-- entry limitations-scope 3528 -->
 - **两条接缝还没接上**（`theories/HSSplit.v`）：`HSSplit.strip_hcci` 要「末状态的请求表是较早状态的请求表加上未读请求」，而 `HSProjReq.qspan` 由 `ncut` 算在整条字节串上，所以需要一条「在已有请求的范围内 `ncut (v ++ z) i = ncut v i`」的引理；还要「从较早状态到末状态读方的请求表不变」，因为那几步里服务器只记下一条 `Idled`，没有新的 `Took`。两条都未证。
@@ -2445,7 +2446,7 @@
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
 
 <!-- entry guide-paths 8599 -->
-- 想知道「响应归属除了 `HFMulti.Framings` 还能怎么来」：读 `theories/HSBrief.v` 的 `idle_prefix_gotinv`——拒绝的分帧本身够用，前提是每次拒绝只写一条空正文响应，且这一段里没有服务器自己的空闲 408。
+- 想知道「响应归属除了 `HFMulti.Framings` 还能怎么来」：读 `theories/HSBrief.v` 的 `brief_attrib`——拒绝的分帧本身够用，前提是每次拒绝只写一条空正文响应，且这一段里没有服务器自己的空闲 408；`idle_prefix_invs` 把它落到末尾是 408 的运行的前缀上。要知道现在卡在哪，读同文件的 `dom_both_tail_noviol` 与它上面那段注释。
 
 <!-- entry guide-paths 8598 -->
 - 想知道「裁掉连接级那条记录之后的历史由谁负责」：读 `theories/HSSplit.v` 的 `run_split_last_record` 与 `strip_hcci`——由客户端填那条记录之前的那个状态负责，加上服务器从未读过的那些请求。
@@ -3429,7 +3430,7 @@
 <!-- entry theorems-lines 3857 -->
 ### `theories/HSBrief.v`
 
-`plainly_jstep`、`plainly_run`、`run_split_before_idle`、`idle_prefix_minv`、`idle_prefix_gotinv`、`plainly_no_refusal`、`after_prefix_gotinv`、`gotinv_recorded`、`idle_prefix_records`。
+`plainly_jstep`、`plainly_run`、`run_split_before_idle`、`idle_prefix_minv`、`idle_prefix_gotinv`、`plainly_no_refusal`、`after_prefix_gotinv`、`gotinv_recorded`、`idle_prefix_records`、`noidled_back`、`brief_xinv`、`idle_prefix_invs`、`Attrib`、`framings_attrib`、`brief_attrib`、`dom_both_tail_noviol`。
 
 <!-- entry theorems-lines 3856 -->
 ### `theories/HSSplit.v`

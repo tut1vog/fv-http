@@ -28,11 +28,21 @@
 
 `idle_prefix_records`：于是 `HSResolve.prefix_nonempty` 的内容在前缀上**不需要 `Framings`** 就能得到。原来那条是从 `HFMulti.received_recorded` 来的，而那条要 `Framings`。
 
-## 没有搬掉的一半，说清楚
+## HS550：区间级那一半也走通了
 
-`HSResolve.prefix_tables` 要的是客户端记录与服务器分组在**区间层面**相符，本项目从 `HFMulti.XInv` 经 `HSProjSeq.gs_build` 取得，而 `HFMulti.steady_xinv` 仍然要 `Framings`。REF-X 这条路线没有对应的 `XInv` 版本。
+读 `HFMulti.steady_xinv` 的证明会发现，`Framings` 在那里只用来做一件事：在每个状态上取得 `HFMulti.MInv`，然后交给 `HFMulti.client_xstep` 与 `HFMulti.server_xstep`。所以把它换成 `plainly` 加 `NoIdled`，同一个归纳照样走通——`brief_xinv`。`noidled_back` 是配套的单步回溯。
 
-所以准确的结论是：**瓶颈的响应级那一半有了不依赖 `Framings` 的路线，区间级那一半没有。** 本文件不作更强的陈述，因为更强的陈述没有被证明。
+于是 `framings_attrib` 与 `brief_attrib` 给出同一个结论的两条路：
+
+```
+Attrib k s := MInv k s /\ XInv k s
+Steady + Framings            ⟹ Attrib
+Steady + plainly + NoIdled   ⟹ Attrib
+```
+
+`idle_prefix_invs` 把两者都落到前缀状态上：末尾是连接级 408 的运行，其前缀同时有 `MInv` 与 `XInv`，前提里没有 `Framings`。
+
+**但这还不能直接插进现有定理。** 本项目自己的那些定理——`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables`，以及 `SOResp` 那一族——都是按 `Framings` **陈述**的。要用第二条路，必须把它们改写成按 `Attrib` 陈述。这是机械工作，但本轮没有做，所以文件和报告都只说「路存在」。
 
 ## 四问
 
@@ -42,7 +52,7 @@
 
 **2. 本轮消除了 HCC 的哪一项具体证明义务？**
 
-消除了 `HSResolve.prefix_nonempty` 对 `Framings` 的依赖（在前缀上），并给出前缀的 `GotInv`。`HSResolve.prefix_tables` 对 `Framings` 的依赖**没有**消除。
+消除了 `HSResolve.prefix_nonempty` 对 `Framings` 的依赖（在前缀上），并给出前缀的 `GotInv` 与 `XInv`（`idle_prefix_invs`）。`HSResolve.prefix_tables` 本身**仍按 `Framings` 陈述**，所以那一项的依赖要等定理改写之后才算消除。
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
@@ -50,8 +60,23 @@
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
-1. **区间级归属**：要么给 `HFMulti.XInv` 一条不依赖 `Framings` 的路线，要么让 `HSResolve.prefix_tables` 绕开它。
+1. **把现有定理按 `Attrib` 改写**：`HSProjSeq.gs_build`、`HSProjSeq.tables_of_run`、`HSResolve.prefix_tables`、`SOResp` 那一族。两条路都通向 `Attrib`，但定理还按 `Framings` 陈述。
 2. `HSSplit` 登记的两条接缝（`ncut` 对追加字节的稳定性、读方请求表在末尾步骤中不变）。
 3. `RResp5.Agree` 的运行侧（F214–F217）。
-4. F231 的区间布局；`HFMulti.Steady` 在 `HSBoth.DomBoth` 上的地位。
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSNeeded HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSSplit HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1893 -->
+4. F231 的区间布局；`HFMulti.Steady` 在 `HSBoth.DomBoth` 上的地位——注意 `plainly` 路线也要 `Steady`。
+
+## HS550：五项义务的逐项判定
+
+主命题 `∀e∈DomBoth, ¬HCCv1.Viol(e)` 仍是 **OPEN**。`dom_both_tail_noviol` 把现状写成一条定理：五项义务成立就给出 `¬Viol`，而**域的前提在证明里根本没用到**——这是现状的记录，不是朝命题迈出的一步。
+
+| 证明义务 | 具体运行上 | `DomBoth` 全域 | 缺的是什么 |
+|---|---|---|---|
+| `RResolve.Resolves0` | YES | **OPEN** | `HSResolve.resolves_of_run` 要 `Framings` 与 `Steady`；归属现在有两条路通向 `Attrib`，但 `prefix_tables` 还按 `Framings` 陈述 |
+| `RHccI.HCCI qok (strip o c)` | YES | **OPEN** | `HSSplit.strip_hcci` 把它归约到较早状态的投影；还差 `HSSafe4.conn_projection_gs` 的归属前提，加两条接缝 |
+| `RResolve.StatOK` | YES | **OPEN** | 运行侧已证（`HSResolve.idled_is_408`）；缺状态表与服务器状态码的对应（F231 的状态表部分） |
+| `RResolve.FinalOK` | YES | **OPEN** | 运行侧已证（`HSResolve.last_record_final`）；缺同上的对应，以及状态码范围——而该范围语法不保证（`HSResolve.final_status_needs_range`） |
+| `RResp5.Agree` | YES | **OPEN** | 完全未动；视图忠实性 F214–F217 |
+
+按 HS543：这五项**整体**是排除 `Viol` 所必需的，所以上表每一行都不能略过；而 `Framings` 与 `Steady` 本身是否必需仍为 OPEN，因此补它们不是唯一出路。
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSConn HSCons HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLife HSLimit HSLocal HSMain HSMinv HSNeed HSNeeded HSObl HSObs HSOct HSOne HSOneRun HSParse HSPartial HSPipe HSPlace HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRead HSRecv HSRefuse HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSend HSShould HSSpan HSSpec HSSplit HSStart HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 1899 -->

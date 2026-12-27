@@ -51,7 +51,7 @@ Set Default Goal Selector "!".
 Lemma plainly_jstep c d b b' : JStep c d b b' -> plainly (snd b') -> plainly (snd b).
 Proof.
   intros H P. inversion H as [k0 k' s0 S1 B Fk|k0 s0 s' S1 B Fs]; subst; cbn [snd] in *;
-    [exact P|exact (plainly_back d s0 s' S1 P)].
+    [exact P|exact (plainly_back d _ _ S1 P)].
 Qed.
 
 Lemma plainly_run c d b b' : JRun c d b b' -> plainly (snd b') -> plainly (snd b).
@@ -178,4 +178,100 @@ Proof.
   pose proof (ic_ev_count c d l0 k0 s0 j T0) as Lc. rewrite E in Lc. cbn [length] in Lc.
   destruct (got_of j (c_got k0)) as [|x xs] eqn:Eg;
     [exact (gotinv_recorded d k0 s0 j Rs (proj1 M) Lj Eg)|cbn [length] in Lc; lia].
+Qed.
+
+(** ** HS550: the span-level half, by the same route
+
+    [HFMulti.steady_xinv] uses [HFMulti.Framings] for one thing only: to
+    get [HFMulti.MInv] at each state, which [HFMulti.client_xstep] and
+    [HFMulti.server_xstep] then take.  So the same induction goes through
+    with [RefRefusals.plainly] and [HFMulti.NoIdled] in its place -- the
+    interval invariant [HFMulti.XInv] needs no agreement on the request
+    method either. *)
+
+Lemma noidled_back d s s' : SStep d s s' -> NoIdled (s_log s') -> NoIdled (s_log s).
+Proof.
+  intros H N i m X.
+  exact (N i m (grows_nth _ _ _ _ (proj1 (sstep_grows _ _ _ H)) X)).
+Qed.
+
+Theorem brief_xinv c d b : Steady c d b -> plainly (snd b) -> NoIdled (s_log (snd b)) ->
+  XInv (fst b) (snd b).
+Proof.
+  induction 1 as [|b b' Sy IH H Dn]; intros P N; [exact xinv_fresh|].
+  pose proof (steady_run _ _ _ Sy) as R. pose proof Sy as Sy'.
+  destruct b as [k s]. apply steady_done in Sy'.
+  inversion H as [k0 k' s0 S1 B|k0 s0 s' S1 B]; subst; cbn [fst snd] in *.
+  - pose proof (IH P N) as X. pose proof (brief_minv c d _ Sy P N) as M.
+    cbn [fst snd] in M.
+    exact (client_xstep _ _ _ _ _ R S1 Sy' M X).
+  - pose proof (plainly_back d _ _ S1 P) as P0.
+    pose proof (noidled_back d _ _ S1 N) as N0.
+    pose proof (IH P0 N0) as X. pose proof (brief_minv c d _ Sy P0 N0) as M.
+    cbn [fst snd] in M.
+    exact (server_xstep _ _ _ _ _ R S1 M X).
+Qed.
+
+(** So both invariants [HFMulti.Framings] is used for are available by
+    this route, and on the prefix of a run that ends with the
+    connection's own response as well. *)
+
+Theorem idle_prefix_invs c d l b (lg : list entry) (m : bytes) :
+  STRun c d l b -> s_log (snd b) = lg ++ [Idled m] -> NoIdled lg -> plainly (snd b) ->
+  exists l0 b0, STRun c d l0 b0 /\ s_log (snd b0) = lg /\ JRun c d b0 b /\
+    MInv (fst b0) (snd b0) /\ XInv (fst b0) (snd b0).
+Proof.
+  intros T El Ni Pl.
+  destruct (idle_prefix_minv c d l b lg m T El Ni Pl) as (l0 & b0 & T0 & El0 & R0 & M).
+  exists l0, b0. split; [exact T0|]. split; [exact El0|]. split; [exact R0|].
+  split; [exact M|].
+  apply (brief_xinv c d b0 (strun_steady _ _ _ _ T0) (plainly_run c d b0 b R0 Pl)).
+  rewrite El0. exact Ni.
+Qed.
+
+(** ** Two roads to the same pair of invariants
+
+    Everything [HFMulti.Framings] is used for inside HF is this pair, and
+    [RefRefusals.plainly] with [HFMulti.NoIdled] reaches it too.  What is
+    **not** done here is restating this development's own theorems --
+    [HSProjSeq.gs_build], [HSProjSeq.tables_of_run],
+    [HSResolve.prefix_tables] and the [SOResp] family -- over the pair
+    instead of over [HFMulti.Framings].  Until that is done the second
+    road cannot be plugged into them, and this file says no more than
+    that the road exists. *)
+
+Definition Attrib (k : cconn) (s : sconn) : Prop := MInv k s /\ XInv k s.
+
+Theorem framings_attrib c d b : Steady c d b -> Framings (fst b) (snd b) ->
+  Attrib (fst b) (snd b).
+Proof.
+  intros Sy F. split; [exact (steady_minv c d b Sy F)|exact (steady_xinv c d b Sy F)].
+Qed.
+
+Theorem brief_attrib c d b : Steady c d b -> plainly (snd b) -> NoIdled (s_log (snd b)) ->
+  Attrib (fst b) (snd b).
+Proof.
+  intros Sy P N. split; [exact (brief_minv c d b Sy P N)|exact (brief_xinv c d b Sy P N)].
+Qed.
+
+(** ** HS550: where the main proposition stands
+
+    On an execution of [HSBoth.DomBoth] whose last response is the
+    connection's own, the five obligations give what the open
+    proposition asks for.  All five are premises, and the domain premise
+    is **not used in the proof** -- the theorem is where the work stands,
+    written down, and not a step towards the proposition.  What would
+    make it one is deriving the five from the domain, and
+    [HSResolve.dom_both_framings_no] says the route of [HSResolve] cannot
+    start there. *)
+
+Theorem dom_both_tail_noviol c d b ss (o : @RHccI.iobs qview)
+                             (cpre : list (nat * span)) (i : nat) (s : span)
+                             (sts : list (span * nat)) (wv rv : list (span * rview)) :
+  DomBoth c d b ss ->
+  Resolves0 o true cpre i s -> RHccI.HCCI qok (strip o cpre) ->
+  StatOK sts s -> FinalOK cpre i sts -> Agree rokc (wv, rv) ->
+  ~ HCCv1.Viol (one o [] true sts wv rv).
+Proof.
+  intros _ R X S1 F1 Ag. exact (tail_noviol o cpre i s sts wv rv R X S1 F1 Ag).
 Qed.
