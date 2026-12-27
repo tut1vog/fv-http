@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md), IV-IX-A (docs/iv-ix-a.md), IV-X-A, IV-X-B, IV-X-C1 (docs/iv-x-a.md, docs/iv-x-b.md, docs/iv-x-c1.md): the life of one request in
+# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md), IV-IX-A (docs/iv-ix-a.md), IV-X-A, IV-X-B, IV-X-C1, IV-X-C2 (docs/iv-x-a.md, docs/iv-x-b.md, docs/iv-x-c1.md, docs/iv-x-c2.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
@@ -52,16 +52,20 @@ bad = []
 # [xstep], [xrun]: how the streams of a client connection come to a server connection, the premise IV-O390
 # [phase]: how much of a message was accepted; [lstep], [lrun]: [xstep] with some of its rules switched off, and [xstep] with none (strict_steps)
 # [ystep], [yrun]: [xstep] with the responses, the premises IV-O393 to IV-O395; [ycmd]: input of a function that computes witnesses
+# [nstep], [nrun]: what nginx keeps of a response between two requests, the premises IV-O400 to IV-O402; [ncmd]: input of a function that computes witnesses
+# [zrun]: [yrun] with the octets on the client connection, the premise IV-O399a; it has no step of its own (z_run)
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
 inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"], "HapOrigin.v": ["xstep", "xrun"],
              "HapFwdObs.v": ["phase"], "HapFwdRules.v": ["lstep", "lrun"],
-             "HapRelay.v": ["ystep", "yrun"], "HapRelayRules.v": ["ycmd"]}
+             "HapRelay.v": ["ystep", "yrun"], "HapRelayRules.v": ["ycmd"],
+             "NgxRespGen.v": ["nstep", "nrun"], "NgxRespGenWit.v": ["ncmd"], "HapRespOut.v": ["zrun"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
         t = re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)
         if t == s: break
         s = t
+    s = re.sub(r'"[^"]*"', '""', s)                 # strings: a reason phrase of HAProxy begins with "Variant"
     for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s):
         if base in ("NgxLife.v", "HapLife.v", "NgxReuse.v", "NgxEntry.v", "NgxInit.v", "NgxHand.v", "NgxBody.v", "NgxExit.v", "NgxTwo.v", "HapReuse.v") and lib in ("FvHttp", "IVHF"):
             bad.append(f"{f}: loads {lib}")
@@ -69,10 +73,12 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")
                 and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v", "NgxReads.v", "HapReads.v", "HapReqC.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
     loaded = {(lib, w) for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split()}
-    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v"):      # made from HAProxy's own execution
+    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v", "RespText.v", "HapRespOut.v"):      # made from HAProxy's own execution
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if re.match(r"(RH|Ngx|IVNgx|HapToNgx|HapNgx)", w) or lib in ("NginxFV", "FvNgxBridge")]
+    if base == "NgxRespGen.v":      # nginx's responses: nothing of HAProxy, of a client, of a reader or of a definition of security
+        bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if (lib, w) not in (("Stdlib", "List"), ("Stdlib", "Bool"), ("Stdlib", "Arith"), ("Stdlib", "Lia"), ("FvHttp", "Bytes"))]
     two = {"RHccI", "RHop2"}
-    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapRespHop4.v": two | {"RHop3", "RHop4"}, "HapReqHop3.v": two | {"RHop3"}}.get(base, set())
+    sd2 = {"HapFwdC.v": two, "HapFwdHops.v": two, "ReqProj.v": two, "HapReqC.v": two, "HapReqWit.v": two, "HapRespObs.v": two, "HapRespWit.v": two, "HapRespHop4.v": two | {"RHop3", "RHop4"}, "NgxServed.v": two | {"RHop3", "RHop4"}, "NgxToClient.v": two, "NgxToClientWit.v": two, "HapReqHop3.v": two | {"RHop3"}}.get(base, set())
     have = {w for _, w in loaded if re.match(r"RH", w)}
     if have != sd2:
         bad.append(f"{f}: loads {sorted(have)} of SD-II, expected {sorted(sd2)}")
@@ -99,7 +105,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 1069 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1179 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
@@ -111,7 +117,7 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
 uses() {  # uses NAME FORBIDDEN CONSTANT...
   local name=$1 no=$2 c; shift 2
-  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
   # an empty list or another format must not pass
   grep -qE "^Hap(Origin\.x_who|Safe\.x_kept) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
@@ -128,5 +134,8 @@ uses ReadingRecord "$ngx|$sd2" HapReads.hap_ir HapReads.hap_reads HapReads.unrea
 uses ServerReads "$sd2" NgxReads.ngx_ir NgxReads.holds_values NgxReads.behind
 uses FirstHop "$ngx" HapReqC.first_hop HapReqC.begun_client
 uses ResponseRelay "$ngx|$sd2" HapRelay.relay_forwarded HapRelay.relay_numbers HapRespSrc.relay_source
+uses ResponseOutput "$ngx|$sd2" HapRespOut.z_at HapRespOut.put_client HapRespOut.put_kept
+uses ServerResponses "$sd2" NgxServed.served_made NgxServed.relayed_made
+uses ClientReading "$sd2" NgxToClient.relayed_read NgxToClient.client_places
 
 finish_checks
