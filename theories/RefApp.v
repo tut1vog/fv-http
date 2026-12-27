@@ -11,13 +11,26 @@ Definition ref_rules : rules unit :=
   mkRules (fun _ _ _ => False) (fun _ => false) (fun _ => false)
     (fun _ => false) (fun _ _ => None) (fun _ _ => [])
     (fun _ => true) (fun _ => None).
+(** Why this server refuses, as facts about the request. *)
+Definition only_continue q := forallb (bytes_eqb s_100_continue) (elems_lower s_expect (req_fields q)).
+Definition misplaced q := exists st, destination q = VReject st /\ st <> 421.
+Definition reason q s :=
+  (s = SNotImplemented /\ coding_ok (req_fields q) = false) \/
+  (s = SMediaType /\ content_ok (req_fields q) = false) \/
+  (s = SExpectation /\ only_continue q = false) \/
+  (s = SMisdirected /\ destination q = VReject 421) \/
+  (s = SBadRequest /\ (connect_payload q = true \/ misplaced q)) \/
+  (s = SForbidden /\ req_method q = s_CONNECT /\ req_target q <> list_byte_of_string "a:80").
+(** Of these all but the first are found before the method is looked at. *)
+Definition before_method q st :=
+  In st [400;403;415;417;421] /\ reason q (situation_of st).
 Definition ordinary_app : HFMethod.app unit :=
   mkApp unit KOrigin true (fun _ _ => Some (mkRepr ref_data [])) req_target
     is_standard_method (fun _ _ => allowed_methods)
     (fun _ => mkRepr [] []) (fun _ _ _ => False)
     (fun _ q _ created => req_method q = s_POST_h /\ created = [])
-    (fun _ _ _ => False) (fun _ _ _ => False) (fun _ _ _ => True)
-    (fun _ q s => s = SNotImplemented /\ coding_ok (req_fields q) = false)
+    (fun _ _ _ => False) (fun _ q st => before_method q st) (fun _ _ _ => True)
+    (fun _ q s => reason q s)
     (fun _ _ => false) (fun _ _ => false) (fun _ => [])
     (fun _ _ => None) ref_rules (fun _ => false).
 
@@ -204,7 +217,7 @@ Lemma coding_error q cl : coding_ok (req_fields q) = false ->
     (to_resp (problem_reply (req_method q) cl NotImplemented)).
 Proof.
   intros C. split; [change (400 <= 501 < 600); lia|].
-  split; [right; left; split; [reflexivity|exact C]|].
+  split; [right; left; left; split; [reflexivity|exact C]|].
   split; [apply refusal_fields; auto|]. intros _ N.
   unfold problem_reply,no_body. destruct (bytes_eqb (req_method q) s_HEAD) eqn:M.
   - exfalso. apply N. now apply bytes_eqb_eq.
