@@ -199,6 +199,7 @@ Theorem no_wait_after_end e x p : drive e x p = Pull -> e = EOpen.
 Proof.
   unfold drive, server. pose proof (server_says_ok no_limits reader e x eq_refl eq_refl) as H.
   destruct (server_says _ _ _) as [q z c|[s|]| |]; try discriminate.
-  - unfold dispatch. remember (connection_close q c) as cl. destruct (reply q cl) as [[r w] k]. destruct k,cl,p; discriminate.
+  - unfold dispatch. remember (connection_close q c) as cl. destruct (reply q cl) as [[r w] k].
+    destruct (owes_100 q p); [discriminate|]. destruct k,cl,p; discriminate.
   - inversion H; auto.
 Qed.

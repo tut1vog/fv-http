@@ -77,7 +77,7 @@ Theorem service_open f e x p w z : drive_with f e x p = Push w (Handoff z) ->
 Proof.
   unfold drive_with,opening. destruct (server e x) as [| |[q|] r v n]; try discriminate.
   - intros D. exact (False_rect _ (wait_no_handoff _ _ _ _ _ D)).
-  - destruct n,p; try discriminate. intros [= <- <-]. exists q,r,v.
+  - destruct (owes_100 q p); [discriminate|]. destruct n,p; try discriminate. intros [= <- <-]. exists q,r,v.
     split; [reflexivity|]. split; [reflexivity|]. change (honours q).
     unfold honours,initial_record,echo_body. repeat split; intros M; rewrite M; reflexivity.
 Qed.

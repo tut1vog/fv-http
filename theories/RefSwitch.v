@@ -92,8 +92,7 @@ Qed.
 Lemma wait_no_handoff f x p w z : wait_with f x p <> Push w (Handoff z).
 Proof.
   unfold wait_with. destruct p; [discriminate|].
-  destruct (preview x); [|discriminate]. destruct (early_reply x) as [[ans []]|]; try discriminate.
-  destruct (bytes_eqb _ _); discriminate.
+  destruct (preview x); [|discriminate]. destruct (early_reply x) as [[ans []]|]; discriminate.
 Qed.
 
 Theorem drive_switch f e x p w z : drive_with f e x p = Push w (Handoff z) ->
@@ -109,6 +108,7 @@ Proof.
   2: { intros E. exact (False_rect _ (wait_no_handoff _ _ _ _ _ E)). }
   apply safer_read in S. remember (connection_close q cl) as c. clear Heqc cl. rename c into cl.
   unfold dispatch. destruct (reply q cl) as [[r v] k] eqn:R.
+  destruct (owes_100 q p); [discriminate|].
   destruct k; [destruct cl; discriminate|discriminate|].
   destruct p; [discriminate|]. intros [= <- <-]. split; [reflexivity|].
   destruct (server_reads _ _ _ _ _ _ _ S) as (u & X & Q).
@@ -157,6 +157,27 @@ Proof.
   - rewrite app_assoc. apply IH. eapply trun_trans; [exact R|apply echo_step].
 Qed.
 
+Lemma switch_owes_nothing q : policy q = None ->
+  (req_method q = s_CONNECT \/ can_upgrade q = true) -> owes_100 q None = false.
+Proof.
+  intros P [M|A].
+  - assert (C : connect_payload q = false).
+    { unfold policy in P. destruct (destination q); try discriminate.
+      destruct (connect_payload q); [|reflexivity].
+      destruct (supported _), (bytes_eqb (req_method q) s_CONNECT && _); discriminate. }
+    apply payload_compatible in C. destruct (C M) as [T Z].
+    unfold owes_100, HFIngressDecisionRun.indicates, HFH1Detail.request_kind, HFOctets.coded_kind.
+    rewrite T. destruct (field_values s_content_length (req_fields q)) eqn:L.
+    + now rewrite andb_false_r.
+    + replace (existsb _ _) with false; [now rewrite andb_false_r|]. symmetry.
+      rewrite <- L in *. destruct (existsb _ _) eqn:X; [|reflexivity].
+      apply existsb_exists in X as (d & I & X). rewrite Forall_forall in Z.
+      rewrite (Z d I) in X. discriminate.
+  - unfold can_upgrade in A. rewrite !andb_true_iff in A.
+    destruct A as [[[[_ E] _] _] _]. apply negb_true_iff in E.
+    unfold owes_100. now rewrite E.
+Qed.
+
 (** Progress of the chosen path. CONNECT takes precedence over an
     Upgrade offer and no switch follows an interim response. *)
 Theorem switch_selected f e x q z cl :
@@ -165,9 +186,10 @@ Theorem switch_selected f e x q z cl :
   let r := if bytes_eqb (req_method q) s_CONNECT then empty_ok false else upgrade in
   drive_with f e x None = Push (wire f r (rser r)) (Handoff z).
 Proof.
-  intros E P U. unfold drive_with,server,dispatch,reply. rewrite E,P.
-  destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C; [reflexivity|].
-  destruct U as [M|A]; [rewrite M in C; discriminate|now rewrite A].
+  intros E P U. pose proof (switch_owes_nothing _ P U) as W.
+  unfold drive_with,server,dispatch,reply. rewrite E,P.
+  destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C; [cbv beta iota zeta; now rewrite W|].
+  destruct U as [M|A]; [rewrite M in C; discriminate|rewrite A; cbv beta iota zeta; now rewrite W].
 Qed.
 
 Definition echo_closed x e := mkTun x x x x e EOpen false false true true.

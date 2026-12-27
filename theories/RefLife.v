@@ -2,6 +2,7 @@
     state, carried only by the simulation proof. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Export RefRender.
+From FvHttp Require HFIngressDecisionRun.
 Import ListNotations.
 
 Definition origin := mkScfg false true no_limits Should (fun _ => False).
@@ -14,8 +15,7 @@ Definition wait_with f x (p : option request) :=
     match preview x, early_reply x with
     | Some q, Some (r,true) => Push (wire f r (rser r)) Last
     | Some q, Some (r,false) =>
-        if bytes_eqb (req_method q) s_CONNECT then Pull
-        else Push (wire f r (rser r)) (Again x (Some q))
+        Push (wire f r (rser r)) (Again x (Some q))
     | _, _ => Pull
     end
   end.
@@ -27,12 +27,21 @@ Definition route p w n :=
   | Switched z => match p : option request with None => Push w (Handoff z) | _ => Disconnect end
   | _ => Disconnect
   end.
+(** An expectation is answered even when the content turns out to be
+    empty and complete at once. Nothing of it arrived, so the 100 is owed. *)
+Definition owes_100 q (p : option request) :=
+  match p with
+  | Some _ => false
+  | None => expects_continue q && (1 <=? snd (req_version q)) &&
+      HFIngressDecisionRun.indicates (req_fields q) && is_nil_list (req_body q)
+  end.
+Definition hundred_with f x q := Push (wire f interim100 (rser interim100)) (Again x (Some q)).
 Definition drive_with f e x p :=
   match server e x with
   | Finish => Disconnect
   | ReadMore => wait_with f x p
   | Send None r w _ => Push (wire f r w) Last
-  | Send (Some _) r w n => route p (wire f r w) n
+  | Send (Some q) r w n => if owes_100 q p then hundred_with f x q else route p (wire f r w) n
   end.
 
 Definition drive e x p :=
@@ -40,7 +49,7 @@ Definition drive e x p :=
   | Finish => Disconnect
   | ReadMore => on_wait x p
   | Send None _ w _ => Push w Last
-  | Send (Some _) _ w n => route p w n
+  | Send (Some q) _ w n => if owes_100 q p then hundred_with original x q else route p w n
   end.
 Lemma unadorned e x p : drive e x p = drive_with original e x p.
 Proof. reflexivity. Qed.
@@ -48,8 +57,8 @@ Lemma pull_independent f e x p : drive_with f e x p = Pull <-> drive e x p = Pul
 Proof.
   unfold drive_with,drive. destruct (server e x) as [| |[q|] r w n]; try (split; discriminate); try tauto.
   - unfold on_wait,wait_with. destruct p, (preview x), (early_reply x) as [[rr cl]|];
-      try destruct cl; try destruct (bytes_eqb _ _); intuition discriminate.
-  - destruct n,p; intuition discriminate.
+      try destruct cl; intuition discriminate.
+  - destruct (owes_100 q p); [split; discriminate|]. destruct n,p; intuition discriminate.
 Qed.
 
 Definition mode p := match p with Some q => Bodying q | None => Reading end.
@@ -226,6 +235,21 @@ Proof.
     exists a,l,g,(o ++ rser interim100). reflexivity.
 Qed.
 
+Lemma send_hundred f a x e l g o q : HeadOf x q -> 1 <= snd (req_version q) ->
+  queued (cursor a x e l g o None) e (wire f interim100 (rser interim100)) (Again x (Some q)).
+Proof.
+  intros H V. set (t := mkSconn a x e l (Bodying q) false (length l) g o [] WOpen []).
+  assert (T : SStep origin (cursor a x e l g o None) t).
+  { exact (W_pass origin (cursor a x e l g o None) (Bodying q) x eq_refl (R1_head _ _ _ _ _ H)). }
+  rewrite (proj2 (same_information f interim100 (rser interim100) ltac:(cbn [interim100 rsp_status]; lia))).
+  pose proof (W_early origin t q _ _ _ false eq_refl eq_refl eq_refl eq_refl eq_refl (hundred _)
+    ltac:(discriminate) ltac:(intros _; split; [exact V|split; reflexivity])
+    ltac:(discriminate) ltac:(discriminate)) as A.
+  eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
+  do 3 (split; [reflexivity|]). split; [reflexivity|]. split; [left; reflexivity|].
+  exists a,l,g,(o ++ rser interim100). reflexivity.
+Qed.
+
 (** Once 100 is on the wire a framing error can still be answered.
     The early final closes the connection without logging a complete request. *)
 Lemma after_continue f a x e l g o h st :
@@ -270,6 +294,13 @@ Proof.
   - apply safer_read in H. clear E. remember (connection_close q cl) as c. clear Heqc cl. rename c into cl.
     assert (R : Req lenient_req x q z cl) by (inversion H; assumption).
     unfold dispatch. destruct (reply q cl) as [[r u] k] eqn:D.
+    destruct (owes_100 q p) eqn:Ow.
+    { destruct p as [h|]; [discriminate|]. unfold owes_100 in Ow. rewrite !andb_true_iff in Ow.
+      destruct Ow as [[[_ V] _] _]. apply Nat.leb_le in V. unfold hundred_with.
+      assert (H0 : HeadOf x q) by (inversion R; subst; eexists; repeat split; eassumption).
+      destruct B as (l & g & L). intros [= <- <-]. split; [exact H0|].
+      intros q' Q. exists l,g,None. split; [exact L|]. apply send_hundred; [exact Q|].
+      rewrite <- (proj2 (earlier_head _ [] _ _ H0 (head_of_more _ _ [] Q))). exact V. }
     destruct (rendered_good f _ _ _ _ _ (reply_good _ _ _ _ _ D)) as [W [[-> C]|[-> S]]].
     + assert (L : exists h, live_from a e x o h /\ (h = None \/ h = Some q)).
       { destruct p as [h|]; [exists (Some q)|exists None; auto].
@@ -289,7 +320,7 @@ Proof.
     destruct (preview_sound _ _ Pr) as [F V].
     destruct (early_reply x) as [[r cl]|] eqn:A; [|discriminate]. destruct cl.
     + intros [= <- <-]. exists l,g,None. split; [exact L|exact (send_early f _ _ _ _ _ _ _ _ _ F V A)].
-    + destruct (bytes_eqb _ _); [discriminate|]. intros [= <- <-].
+    + intros [= <- <-].
       split; [exact F|]. intros q Q. exists l,g,None. split; [exact L|].
       assert (Z : req_version h = req_version q).
       { apply (proj2 (earlier_head _ [] _ _ F (head_of_more _ _ [] Q))). }
