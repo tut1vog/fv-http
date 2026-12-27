@@ -238,13 +238,12 @@ Proof.
 Qed.
 
 Lemma recognized b ps qs p x q d : pending b x p ps qs -> reads x q -> header x q d ->
-  (p = None -> ~ due x q) ->
   exists pre post, ps ++ qs = pre ++ post /\ recognition q b pre (b ++ concat pre) /\
     (p <> None -> post = qs) /\
     story (b ++ concat pre) q (arriving post (sent p)) /\
-    paid None (b ++ concat pre) q (arriving post (sent p)).
+    ((p = None -> ~ due x q) -> paid None (b ++ concat pre) q (arriving post (sent p))).
 Proof.
-  intros (Q & X & P) E H K. rewrite app_assoc in X. destruct p as [h|].
+  intros (Q & X & P) E H. rewrite app_assoc in X. destruct p as [h|].
   - destruct P as (A & V & _ & G). rewrite X in E. pose proof (same_head _ _ _ _ G E) as B.
     destruct G as (d0 & G).
     assert (H0 : header (b ++ concat ps) q d0).
@@ -260,7 +259,7 @@ Proof.
         split; [intros [[]|(? & ? & [])]|]. split; [|constructor].
         exists d0. split; [exact H0|]. split; [discriminate|]. constructor; [exact V'|discriminate]. }
       assert (Y : paid None (b ++ concat ps) q [Local100]) by (right; intros _; left; now left).
-      split; [apply arriving_story; [exact S|intros [N|[]]; discriminate|auto]|now apply arriving_paid].
+      split; [apply arriving_story; [exact S|intros [N|[]]; discriminate|auto]|intros _; now apply arriving_paid].
     + exfalso. destruct (recognition_header _ _ _ _ R) as (d1 & H1).
       rewrite F, <- app_assoc, split_more in E.
       pose proof (pull_silent _ _ (Q _ _ _ F) (header_preview _ _ _ _ H1 V' E)). congruence.
@@ -268,13 +267,13 @@ Proof.
     destruct (first_head q ps b) as (pre & post & F & R); [rewrite <- X; eauto|].
     exists pre,post. split; [exact F|]. split; [exact R|]. split; [congruence|].
     destruct (recognition_header _ _ _ _ R) as (d1 & H1).
-    assert (N : ~ due (b ++ concat pre) q).
-    { destruct post as [|y post].
-      - rewrite app_nil_r in F. subst pre. rewrite <- X. exact (K eq_refl).
-      - rewrite X, F in E. rewrite <- (app_nil_r (concat (pre ++ _))), split_more in E.
-        exact (quiet_free _ _ _ (Q _ _ _ F) E). }
-    assert (Y : paid None (b ++ concat pre) q []) by (right; tauto).
-    split; [apply arriving_story; [econstructor; exact H1|tauto|auto]|now apply arriving_paid].
+    assert (N : post <> [] -> paid None (b ++ concat pre) q []).
+    { destruct post as [|y post]; [congruence|]. intros _. right. intros U. exfalso. revert U.
+      rewrite X, F in E. rewrite <- (app_nil_r (concat (pre ++ _))), split_more in E.
+      exact (quiet_free _ _ _ (Q _ _ _ F) E). }
+    split; [apply arriving_story; [econstructor; exact H1|tauto|exact N]|].
+    intros K. apply arriving_paid. destruct post as [|y post]; [|apply N; discriminate].
+    rewrite app_nil_r in F. subst pre. rewrite <- X. right. intros U. destruct (K eq_refl U).
 Qed.
 
 Lemma reply_range q cl r u : reply q cl = (r,u,keep cl) ->
@@ -307,8 +306,8 @@ Theorem served b x p ps qs q z e c f r u : pending b x p ps qs ->
 Proof.
   intros P E K O A. pose proof (proj1 (payload_compatible q) K) as C.
   destruct (read_header _ _ _ _ _ E C) as (d & H).
-  destruct (recognized _ _ _ _ _ _ _ P (read_reads _ _ _ _ _ E) H) as (pre & post & F & R & _ & S & Y);
-    [intros ->; exact (whole_free _ _ _ _ _ E K O)|].
+  destruct (recognized _ _ _ _ _ _ _ P (read_reads _ _ _ _ _ E) H) as (pre & post & F & R & _ & S & Y).
+  specialize (Y ltac:(intros ->; exact (whole_free _ _ _ _ _ E K O))).
   pose proof (Req_mono _ _ (profile_le_lenient_req reader eq_refl) _ _ _ _ (read_req _ _ _ _ _ E)) as Q.
   destruct (reply_range _ _ _ _ A) as [B1 B2].
   assert (L : says_close (rsp_fields r) = c).
