@@ -1,0 +1,225 @@
+{
+ "stage": "SD-II-U-I",
+ "report": "docs/sd-ii-u1.md",
+ "status": "pending_review",
+ "object": {
+  "candidate": "HCC-X v0.1",
+  "register": "evidence/sd-ii-t/hccx-v01.json",
+  "files": {
+   "theories/XOne.v": "cc1d3c3344ad3067d00527ee956476cccd5b59106047dbc71517d3779f572e5d",
+   "theories/XOneView.v": "700d73153362382002029f30e8b566317df68841fa955b208c97e93a4f02b16e",
+   "theories/XOneDec.v": "2f142d58ebf1e1d38de2511e5c0e9338d15a2d5aa860978fa6f431e46e415be5",
+   "theories/XOneH1B.v": "1319d8c70efb809f7ed9e6c79d9c460060ba38cb7b1e11adf5346e35731cb160",
+   "theories/XTwo.v": "6aee4ef11ad13fe7fdea711725214cb28168afc017a7f75d216c50843d1d9c53"
+  }
+ },
+ "general": [
+  "UHist1.unmatched_viol",
+  "UHist1.same_start_viol",
+  "UHist1.starts_inside_viol",
+  "UHist1.more_reads_viol"
+ ],
+ "defects": [
+  {
+   "id": "U-I-D1",
+   "theorems": [
+    "UHist1.early_gap",
+    "UHist1.early_end",
+    "UHist1.early_end_unsafe"
+   ]
+  }
+ ],
+ "hs042": [
+  "UHist1.low_role_split"
+ ],
+ "units": [
+  {
+   "id": "PH-20",
+   "class": "facts_entail_viol",
+   "facts": [
+    "F-022"
+   ],
+   "predicate": "UHist1.EarlyEnd",
+   "derivation": "UHist1.early_end",
+   "scope": "降级后的 HTTP/1.1 一跳",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-21",
+   "class": "facts_entail_viol",
+   "facts": [
+    "F-062"
+   ],
+   "predicate": "UHist1.EarlyEnd",
+   "derivation": "UHist1.early_end",
+   "scope": "amazon 实例的降级一跳",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-32",
+   "class": "facts_entail_viol",
+   "facts": [
+    "F-066",
+    "F-070"
+   ],
+   "predicate": "UHist1.EarlyEnd",
+   "derivation": "UHist1.early_end",
+   "scope": "浏览器到前端的一跳",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-06",
+   "class": "facts_entail_viol",
+   "facts": [
+    "F-095"
+   ],
+   "predicate": "UHist1.LateEnd",
+   "derivation": "UHist1.late_end",
+   "scope": "后端一跳",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-03",
+   "class": "facts_entail_viol",
+   "facts": [
+    "F-000",
+    "F-001",
+    "F-002"
+   ],
+   "predicate": "UHist1.OtherEnd",
+   "derivation": "UHist1.other_end",
+   "scope": "F-001、F-002 的转发实例",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-33",
+   "class": "facts_entail_viol",
+   "facts": [
+    "F-073"
+   ],
+   "predicate": "UHist1.RestAsNew",
+   "derivation": "UHist1.rest_as_new",
+   "scope": "Varnish 实例",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-29",
+   "class": "safe_history",
+   "facts": [
+    "F-043"
+   ],
+   "predicate": "UHist1.Facts29",
+   "witness": "UHist1.w29_safe",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-30",
+   "class": "safe_history",
+   "facts": [
+    "F-045"
+   ],
+   "predicate": "UHist1.Facts30",
+   "witness": "UHist1.w30_safe",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-04",
+   "class": "safe_history",
+   "facts": [
+    "F-242"
+   ],
+   "predicate": "UHist1.Facts04",
+   "witness": "UHist1.w04_safe",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-15",
+   "class": "safe_history",
+   "facts": [
+    "F-205",
+    "F-206"
+   ],
+   "predicate": "UHist1.SameTarget",
+   "witness": "UHist1.w_same_target",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-53",
+   "class": "safe_history",
+   "facts": [
+    "F-220",
+    "F-221",
+    "F-222"
+   ],
+   "predicate": "UHist1.SameTarget",
+   "witness": "UHist1.w_same_target",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-54",
+   "class": "safe_history",
+   "facts": [
+    "F-224",
+    "F-225"
+   ],
+   "predicate": "UHist1.SameTarget",
+   "witness": "UHist1.w_same_target",
+   "status": "pending_review"
+  },
+  {
+   "id": "PH-07",
+   "class": "conditional",
+   "reason": "scope",
+   "facts": [
+    "F-150",
+    "F-151",
+    "F-153"
+   ]
+  },
+  {
+   "id": "PH-16",
+   "class": "conditional",
+   "reason": "observation",
+   "facts": [
+    "F-192"
+   ]
+  },
+  {
+   "id": "PH-41",
+   "class": "conditional",
+   "reason": "evidence_open",
+   "facts": [
+    "F-114",
+    "F-115",
+    "F-116"
+   ]
+  },
+  {
+   "id": "PH-42",
+   "class": "conditional",
+   "reason": "evidence_open",
+   "facts": [
+    "F-248",
+    "F-249"
+   ]
+  }
+ ],
+ "baseline": {
+  "strict": 14,
+  "conditional": 16,
+  "kettle_strict": 9,
+  "kettle_conditional": 8
+ },
+ "if_accepted": {
+  "strict": 20,
+  "conditional": 10,
+  "kettle_strict": 15,
+  "kettle_conditional": 2
+ },
+ "limits": [
+  "U-I-1",
+  "U-I-2",
+  "U-I-3",
+  "U-I-4"
+ ]
+}

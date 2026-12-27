@@ -104,12 +104,12 @@
 
 ## 七、冻结登记（F237）
 
-用户最终评审批准：F235–F237 整改后，HCC-X v0.1 冻结为跨版本统一安全研究候选。冻结沿用 HCC v1 与 DCore v0.3 的机制：冻结于本 PR 合入 main 的提交，登记文件记下候选文件的 SHA-256，检查脚本核对它们不变。
+用户最终评审批准：F235–F237 整改后，HCC-X v0.1 冻结为跨版本统一安全研究候选。**已正式冻结**于 #827 的合并提交。冻结沿用 HCC v1 与 DCore v0.3 的机制：冻结于本 PR 合入 main 的提交，登记文件记下候选文件的 SHA-256，检查脚本核对它们不变。
 
 | 项目 | 内容 |
 | --- | --- |
 | 最终定义提交 | `2494446529067c4531731587461e05545a0016df`（PR #823 最后一次审核的提交）；本 PR 不改任何候选文件 |
-| 固定提交 | 本 PR（#827）合入 main 的提交，合入后补记到登记文件 `evidence/sd-ii-t/hccx-v01.json` 的 `merge` |
+| 固定提交 | `f94a0e329adf4595ac8254fbb1c59d8b49d56b9b`（#827 合入 main 的提交，2026-12-27）；五个候选文件在该提交上的 SHA-256 与最终定义提交相同，已记入登记文件 `evidence/sd-ii-t/hccx-v01.json` 的 `merge` |
 | 登记与检查 | `evidence/sd-ii-t/hccx-v01.json`；`scripts/check-sd-ii-tfinal.py` 核对五个候选文件的 SHA-256 与最终定义提交一致、入口定义存在、本节列出的提交与计数 |
 | 正式入口 | 两跳：`XTwo.TWF`、`XTwo.TConflict`、`XTwo.TComplete`，四种裁决 `XTwo.TSafe`、`XTwo.TViol`、`XTwo.TGap`、`XTwo.TIll`（两两互斥，`XTwo.tverdicts_disjoint`）；一跳：`XOne.WF`、`XOne.Conflict`、`XOne.Complete`，裁决 `XOne.Safe`、`XOne.Viol`、`XOne.Gap`、`XOne.Ill`；H1 实例 `XOneH1B` |
 | 依赖 | 候选文件 `theories/XOne.v`、`theories/XOneView.v`、`theories/XOneDec.v`、`theories/XOneH1B.v`、`theories/XTwo.v`；它们引用的 HCC v1 部件（`RCore5`、`RHop4`、`RField5`、`RResp5`）已随 HCC v1 冻结；HF 的 `HFUri`、`HFProxy`、`Grammar` 等只提供字节与文法 |

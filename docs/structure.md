@@ -661,6 +661,7 @@
 | `theories/XTwoHF.v` | SD-II-T-III-B：HF 降级转换与 HTTP/1.1 接收器上的两跳裁决：PH-19（HTTP/2、HTTP/3）、内容起点不同的 CONNECT 情形、PH-23/F-026 的完整链 |
 | `theories/XTwoEx.v` | SD-II-T-III-B：六类组合的构造观测，两跳 Safe 而端到端 Viol 的对照，流生命周期，IV740 的混合响应来源与 `Expect` |
 | `theories/XFinal.v` | SD-II-T-FINAL：冻结的 HCC-X v0.1 的锚点定理（别处已证定理的重述），带前提的 Gap 与 Viol 推论，共享上游获取的当前裁决（F235） |
+| `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
