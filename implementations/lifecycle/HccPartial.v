@@ -141,6 +141,22 @@ Proof.
   exists u. split; [exact Eu|]. unfold place. cbn [fst snd]. split; [lia|]. split; [exact E2|]. split; [lia|]. split; [lia|].
   apply begun_iff; [assert (us3 <> []) by (intros ->; discriminate Eu); destruct us3; [contradiction|cbn; lia]|]. rewrite Jn, length_app, X2. lia.
 Qed.
+(** nginx has begun the request that one of its handlers has. *)
+Theorem server_handed ob : j_cur j = Some ob -> o_left ob = true -> o_hand ob = true -> NgxPartial.ngx_ip j <> None.
+Proof.
+  intros Eo Lo Ho. pose proof log_octets as Oc. pose proof J as [_ _ _ _ _ _ _ _ _ (yn & Jn) Js Jj Jt' (zr & Jr) _].
+  assert (Ef : exists r1, concat (map HC.text (HB.b_log (p_back p))) = rcv ++ r1).
+  { destruct (HO.run_back K _ _ (ho_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ H)) as (es & R). rewrite Eb in R.
+    destruct (mid_sourced K Kok Kq C kf cap OK QOK IO HR Hcap IR BR V Call Disp PCall KR qs us B t H) as (rs & Sd & _). rewrite Eb in Sd.
+    destruct (HC.received_arranged _ _ _ _ R (HC.sourced_text K Kok Kq C cap OK QOK HR Hcap _ _ Sd) Jn) as (m & pp & A). exact (HC.arranged_prefix _ _ _ _ A). }
+  destruct Ef as (r1 & Ec). destruct (ngx_texts K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t H) as (_ & L2). unfold texts in L2. rewrite Eb in L2.
+  set (ts := map HC.text (HB.b_log (p_back p))) in *. destruct ts as [|u1 [|u2 us3]]; try (cbn in L2; lia). inversion Oc as [|? ? (a1 & c1 & U1) Oc1]; subst. inversion Oc1 as [|? ? (a2 & c2 & U2) _]; subst.
+  destruct (j_lives j) as [|l1 [|l2 [|l3 ls]]] eqn:Q; try discriminate Jt'.
+  assert (Sh : NgxHF.Short (u1 ++ u2 ++ concat us3)).
+  { unfold NgxHF.Short in *. cbn [concat] in Js. rewrite <- !app_assoc in Js. rewrite !length_app in *. set (T := (SpecChunked.MAXOFF - 9)%Z) in *. clearbody T. lia. }
+  refine (NgxPartial.handed_begun on V Call Disp PCall KR CS IR BR K0 IRm BRm BRi j l1 l2 ob u1 a1 c1 u2 a2 c2 (concat us3) (zr ++ enc r1) Jj Q Go U1 U2 Sh _ Eo Lo Ho).
+  cbn [concat] in Ec. rewrite Ec. unfold ReqLineStep.zs. rewrite map_app. fold (enc rcv). rewrite Jr, <- app_assoc. reflexivity.
+Qed.
 Lemma wire_cut : on_wire p = by_kernel (t_mid K t).
 Proof. unfold on_wire, by_kernel, texts. rewrite Eb. reflexivity. Qed.
 Theorem kernel_begun : 2 <= on_wire p <= length (HB.b_log (p_back p)).

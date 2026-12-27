@@ -136,6 +136,9 @@
 <!-- entry results-proved 1464 -->
 - IV691–IV720（IV-X-D2）：HCC v1 的两个未完成读取 `ip` 由 HAProxy 与 nginx 自己的解析状态算出，已到达但没有读取的字节不计入（`HapPartial.hap_ip`、`NgxPartial.ngx_ip`）。区间非空、在写方的下一条消息之内都是定理（`HccPartial.client_reading`、`HccPartial.server_reading`），因此主定理不再以 IV-O391、IV-O392 为前提（`HccPartial.partial_verdict`）。同一次执行的不同编号给出相同的判定（`HccPartial.numbers_free`）。新增前提 IV-O411：HAProxy 仍在等待的头部解析没有越过第一个空行，对标签机已证明（`MachStop.mach_stops`）
 
+<!-- entry results-proved 1465 -->
+- IV721–IV740（IV-X-D3-A）：同一个请求可以有多个响应事件，已经发生的最终响应归属仍然唯一。nginx 生成的 `100 Continue` 由 HAProxy 回传给同一个请求（`HccInterim.relayed_for`），事务不提前结束（`HapInterim.stays`），客户端在最终响应之后才进入下一个请求（`HccInterim.client_events`）。两个程序的事件只由连接上的字节对应，前提不比较编号（`HccInterim.matched`）。含 100 的观察由冻结的 HCC v1 直接判定（`HccInterim.interim_observed`）。代理自己的回答与回传的响应属于同一请求时，HCC v1 没有记录方式（`HccExpand.mixed_hcc`）。新增源码阅读前提 IV-O412、IV-O413
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -280,6 +283,9 @@
 
 <!-- entry roadmap-done 2066 -->
 | 具体实现验证 IV-X-D2（IV691–IV720） | 完成：两个程序在请求中途的读取位置；`IpOK` 与 `Fits` 由执行推出；HCC v1 的判定去掉前提 IV-O391、IV-O392；编号选择不影响判定；两侧各停在请求中途的二十种状态的见证。提前响应与 1xx（IV-X-D3）尚未开始 | [`iv-x-d2.md`](iv-x-d2.md) |
+
+<!-- entry roadmap-done 2067 -->
+| 具体实现验证 IV-X-D3-A（IV721–IV740） | 完成：上游生成并由 HAProxy 回传的 `100 Continue`；每个请求多个响应事件、一个最终响应；HCC v1 直接承接；两个相同请求、四个响应事件的见证。混合响应来源与 `Expect` 转换两项需求已提交 SD-II。定长请求的流式转发（IV-X-D3-B1）已批准 | [`iv-x-d3a.md`](iv-x-d3a.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -432,6 +438,9 @@
 <!-- entry limitations-scope 3500 -->
 | 具体实现验证 IV-X-D2 | 未完成的读取只在这些状态下有结论：HAProxy 与 nginx 都没有拒绝或截断当前请求，正文按长度读取，客户端的下一个请求不是 CONNECT 且没有 Transfer-Encoding。HAProxy 的部分头部依赖 IV-O411，它对标签机已证明，标签机到 C 的多次调用与 `HeadReads` 的证据等级相同。HAProxy 在请求读完后才写出后端消息（IV-O384），没有流式转发。仍是 nginx 恰好接受两个请求。IV-X-D1 的其他前提与限制不变 | [`iv-x-d2.md`](iv-x-d2.md) |
 
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-D3-A | 信息性响应只有 nginx 生成、没有字段的 `100 Continue`，每个请求至多一个，由 HAProxy 回传（IV-O412、IV-O413，源码阅读，没有 C 合同）。HAProxy 在请求读完后才转发（IV-O384），所以“客户端等到 100 才发送正文”不在模型中。HAProxy 自己生成的 100 与回传的最终响应属于同一请求时，HCC v1 只能给出 `Viol` 或 `Gap`，这是观察接口的限制。满足条件的 nginx 允许写出 100，模型不强制它写出；没有证明响应一定生成或最终到达。IV-X-D2 的其他前提与限制不变 | [`iv-x-d3a.md`](iv-x-d3a.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -549,6 +558,9 @@
 
 <!-- entry architecture-relations 7082 -->
 | 解析进度 → 未完成的读取 `ip` → HCC v1（IV-X-D2） | 已在函数模型上证明；nginx 限于两个已接受的请求与正在读取的第三个 | `HapPartial.partial`、`HapPartial.ahead_fits`、`NgxPartial.partial_in`、`NgxPartial.ngx_ip_in`、`HccPartial.partial_verdict`、`HccPartial.numbers_free`、`HccPartialWit.partial_run` | IV-O391、IV-O392 离开前提，新增 IV-O411，其余同 IV-X-D1，见 [`iv-x-d2.md`](iv-x-d2.md) |
+
+<!-- entry architecture-relations 7083 -->
+| 信息性响应 → 多事件的 HCC v1 观察（IV-X-D3-A） | 已在函数模型上证明，限于 nginx 生成的 `100 Continue` 与两个已接受的请求 | `HccInterim.matched`、`HccInterim.relayed_for`、`HccInterim.client_events`、`HccInterim.interim_observed`、`HccMerge.merged`、`HccExpand.mixed_hcc`、`HccInterimWit.twice_safe` | IV-X-D2 的前提与 IV-O412、IV-O413，见 [`iv-x-d3a.md`](iv-x-d3a.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -699,6 +711,9 @@
 
 <!-- entry guide-paths 8423 -->
 49. [`iv-x-d2.md`](iv-x-d2.md)：IV-X-D2 报告。先读 IV693 的五种事实与 IV719 的状态表，再读 `implementations/lifecycle/HapPartial.v` 的 `hap_ip`、`implementations/lifecycle/NgxPartial.v` 的 `ngx_ip` 与 `implementations/lifecycle/HccPartial.v` 的 `Reading`。前置阅读是 [`iv-x-d1.md`](iv-x-d1.md)。
+
+<!-- entry guide-paths 8424 -->
+50. [`iv-x-d3a.md`](iv-x-d3a.md)：IV-X-D3-A 报告。先读 IV723 的三类信息性响应与 IV729 的执行域，再读 `implementations/lifecycle/NgxInterim.v` 的 `istep`、`implementations/lifecycle/HapInterim.v` 的 `qstep` 与 `implementations/lifecycle/HccInterim.v` 的 `IJoint`。前置阅读是 [`iv-x-d2.md`](iv-x-d2.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1539,3 +1554,22 @@
 | `HccPartial.numbers_free` | 不同的合法编号给出相同的 `ip` 与相同的判定 | 同上 |
 | `MachStop.mach_stops`、`HeadInc.mach_inc_stops` | 仍在等待的头部调用没有越过第一个空行 | 标签机；没有改写过的执行 |
 | `HccPartialWit.partial_run` | 两侧各停在请求中途的二十种状态，条件同时成立，判定是 `Safe` | 函数模型的运行 |
+
+<!-- entry theorems-lines 3619 -->
+
+## 具体实现验证 IV-X-D3-A：信息性响应（IV721–IV740）
+
+见 [`iv-x-d3a.md`](iv-x-d3a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxInterim.once`、`NgxInterim.counted`、`NgxInterim.answered` | nginx 为每个请求至多写一个 100，在它的最终响应之前；最终响应由该请求的对象生成 | IV-O410、IV-O413 |
+| `HapInterim.stays`、`HapInterim.taken` | 100 不推进事务；已发生的事件中每个请求至多一个最终响应，是它的最后一个事件 | IV-O408、IV-O409、IV-O412 |
+| `HapInterim.owner`、`HapInterim.ordered`、`HapInterim.none_lost` | 回传的事件属于转发出去的那条消息；次序保持，没有跳过 | 同上 |
+| `HccInterim.matched`、`HccInterim.relayed_for` | HAProxy 读到的事件就是 nginx 的前若干个事件；回传归属于原请求 | `HccInterim.IJoint` |
+| `HccInterim.projected`、`HccInterim.plain_joint` | 去掉 100 是 IV-X-D2 的执行，反之亦然 | 同上 |
+| `HccInterim.client_events` | 客户端读到的位置就是响应事件的位置 | 这些事件都是回传的，并且已经到达 |
+| `HccInterim.interim_observed` | 含 100 的观察良构、一致；后续请求的目标都能识别时是 `Safe` | `HccInterim.IJoint`、`HccPartial.Reading`，写出的事件都是回传的 |
+| `HccMerge.merged` | 一般的 HCC v1 观察：加入回传的信息性响应之后仍然良构、一致、完整 | 无程序内容 |
+| `HccExpand.mixed_hcc` | 一个请求既有回传的响应又有无来源的响应时，观察不是 `Safe` | 观察良构 |
+| `HccInterimWit.twice_safe`、`HccInterimWit.told_apart` | 两个相同的请求、四个响应事件，客户端的五个位置都是 `Safe` | 函数模型的运行 |

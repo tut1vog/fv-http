@@ -99,7 +99,7 @@ Proof.
   destruct Cs as [((h & k & E0) & Ne)|(Em & Np)].
   - assert (N1 : forall m', Star s m' -> Star m' m -> m' = m \/ forall h k, c_ph m' <> IVNgxCaller.PClose h k).
     { intros m' _ R. destruct (head_only _ _ _ _ _ _ _ _ _ _ R E0) as [Q|(? & _ & _ & N)]; auto. }
-    destruct (lets _ _ _ _ _ _ _ _ _ s m R0 (Obj a s false true false [] false s None ([] ++ g ++ d)) _ _ (g ++ d) w ls eq_refl N1 J1) as (e0 & G0 & J2).
+    destruct (lets _ _ _ _ _ _ _ _ _ s m R0 (Obj a s false true false [] false s None ([] ++ g ++ d)) _ _ (g ++ d) w ls eq_refl eq_refl N1 J1) as (e0 & G0 & J2).
     destruct R1 as [m|m s' s1 X R1]; [contradiction Ne; reflexivity|]. pose proof (enters _ _ _ _ _ _ _ _ _ _ E0 X) as Ib. destruct m as [ph q lh tr]. cbn [c_ph] in E0. subst ph.
     assert (Es : exists r, gKeep (Q.ka_of q) r /\ s' = IVNgxCaller.St (IVNgxCaller.body_of q h k) (with_keep q r) lh (tr ++ [CaClose])).
     { inversion X; subst; [eexists; split; [eassumption|reflexivity]|]. exfalso. inversion R1 as [z E1 E2|z z' z3 X2 _]; subst; [exact (Sc eq_refl)|exact (end_stuck _ _ _ _ _ _ _ _ _ _ _ X2)]. }
@@ -109,11 +109,11 @@ Proof.
     assert (Gs : got (c_ph s') = HSC.h_w h) by (rewrite Es; cbn [c_ph]; unfold IVNgxCaller.body_of; destruct (_ =? 1)%Z; [reflexivity|]; destruct (_ <? 0)%Z; reflexivity).
     assert (N2 : forall m', Star s' m' -> Star m' s1 -> m' = s1 \/ forall h k, c_ph m' <> IVNgxCaller.PClose h k).
     { intros m' R _. right. intros h1 k1 Q. destruct (in_body_star _ _ _ _ _ _ _ _ _ R Ib) as (_ & N). rewrite Q in N. exact N. }
-    destruct (lets _ _ _ _ _ _ _ _ _ s' s1 R1 (Obj a s' true true false [] (negb (r =? 0)%Z) s (Some (IVNgxCaller.St (IVNgxCaller.PClose h k) q lh tr)) ([] ++ g ++ d)) _ _ ((g ++ d) ++ e0) w ls eq_refl N2 J3) as (e1 & G1 & J4).
+    destruct (lets _ _ _ _ _ _ _ _ _ s' s1 R1 (Obj a s' true true false [] (negb (r =? 0)%Z) s (Some (IVNgxCaller.St (IVNgxCaller.PClose h k) q lh tr)) ([] ++ g ++ d)) _ _ ((g ++ d) ++ e0) w ls eq_refl eq_refl N2 J3) as (e1 & G1 & J4).
     exists (with_req (Obj a s' true true false [] (negb (r =? 0)%Z) s (Some (IVNgxCaller.St (IVNgxCaller.PClose h k) q lh tr)) ([] ++ g ++ d)) s1), (e0 ++ e1).
     split; [rewrite G1, Gs; cbn [c_ph got] in G0; rewrite G0, app_assoc; reflexivity|]. repeat (split; [reflexivity|]). rewrite !app_assoc in *. exact J4.
   - subst m. assert (N1 : forall m', Star s m' -> Star m' s1 -> m' = s1 \/ forall h k, c_ph m' <> IVNgxCaller.PClose h k) by (intros m' A1 A2; right; exact (Np m' A1 A2)).
-    destruct (lets _ _ _ _ _ _ _ _ _ s s1 R0 (Obj a s false true false [] false s None ([] ++ g ++ d)) _ _ (g ++ d) w ls eq_refl N1 J1) as (e0 & G0 & J2).
+    destruct (lets _ _ _ _ _ _ _ _ _ s s1 R0 (Obj a s false true false [] false s None ([] ++ g ++ d)) _ _ (g ++ d) w ls eq_refl eq_refl N1 J1) as (e0 & G0 & J2).
     exists (with_req (Obj a s false true false [] false s None ([] ++ g ++ d)) s1), e0. split; [exact G0|]. repeat (split; [reflexivity|]). rewrite (app_assoc g d e0). exact J2.
 Qed.
 

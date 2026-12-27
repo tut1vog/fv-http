@@ -321,36 +321,48 @@ Proof.
   intros R E. destruct R as [s|s s' s0 X R]; [auto|]. right. exists s'. split; [exact X|]. split; [exact R|]. intros h k Q. pose proof (in_body_star _ _ _ _ _ _ _ _ _ R (enters _ _ _ _ Q X)) as (_ & N). rewrite E in N. exact N.
 Qed.
 Definition with_req (o : obj) (s : cst) : obj := Obj (o_adr o) s (o_hand o) (o_left o) (o_sent o) (o_rest o) (o_keep o) (o_beg o) (o_at o) (o_tb o).
-Lemma lets s s1 : Star s s1 -> forall o nx out g w ls, o_req o = s -> (forall m, Star s m -> Star m s1 -> m = s1 \/ forall h k, c_ph m <> PClose h k) -> jrun (J (Some o) nx out false g w ls) ->
-  exists e, got (c_ph s1) = got (c_ph s) ++ e /\ jrun (J (Some (with_req o s1)) nx out false (g ++ e) w ls).
+(** Up to the end of the body: along any property of the states that lasts
+    while no response is given and nothing is written. *)
+Section Along.
+Variable P : jst -> Prop.
+Hypothesis Pq : forall j j', P j -> jstep j j' -> j_wire j' = j_wire j -> (exists o, j_cur j' = Some o /\ o_sent o = false) -> P j'.
+Lemma lets_along s s1 : Star s s1 -> forall o nx out g w ls, o_req o = s -> o_sent o = false -> (forall m, Star s m -> Star m s1 -> m = s1 \/ forall h k, c_ph m <> PClose h k) -> P (J (Some o) nx out false g w ls) ->
+  exists e, got (c_ph s1) = got (c_ph s) ++ e /\ P (J (Some (with_req o s1)) nx out false (g ++ e) w ls).
 Proof.
-  induction 1 as [s|s s' s1 X R IH]; intros o nx out g w ls Eo N J.
+  induction 1 as [s|s s' s1 X R IH]; intros o nx out g w ls Eo So N J.
   - exists []. rewrite !app_nil_r. split; [reflexivity|]. subst s. destruct o; exact J.
   - destruct (step_reads _ _ _ _ _ _ _ _ X) as (d & Ed & _).
     destruct (N s (CS0 _ _ _ _ _ _ s) (CS1 _ _ _ _ _ _ s s' s1 X R)) as [->|Ns].
     + exists []. rewrite !app_nil_r. split; [reflexivity|]. subst s1. destruct o; exact J.
-    + subst s. pose proof (JRS _ _ J (JReq o nx out g w ls s' d X Ns Ed)) as J1. destruct (IH (with_req o s') nx out (g ++ d) w ls eq_refl) as (e & Ee & J2); [|exact J1|].
+    + subst s. pose proof (Pq _ _ J (JReq o nx out g w ls s' d X Ns Ed) eq_refl ltac:(eexists; split; [reflexivity|exact So])) as J1. destruct (IH (with_req o s') nx out (g ++ d) w ls eq_refl So) as (e & Ee & J2); [|exact J1|].
       * intros m R1 R2. exact (N m (CS1 _ _ _ _ _ _ _ s' m X R1) R2).
       * exists (d ++ e). split; [rewrite Ee, Ed, app_assoc; reflexivity|]. rewrite app_assoc. exact J2.
 Qed.
-Lemma one_life a nx out g w ls s d s0 s1 : jrun (J None nx out false g w ls) -> Begins nx s d -> Star s s0 -> (exists h k, c_ph s0 = PClose h k) -> Star s0 s1 -> accepted s1 ->
-  exists e, got (c_ph s1) = got (c_ph s) ++ e /\ jrun (J (Some (Obj a s1 true false false [] (negb (Q.rq_keep (c_rq s1) =? 0)%Z) s (Some s0) (K0 ++ g ++ d))) nx out false (g ++ d ++ e) w (ls ++ [Life s s0 s1 (K0 ++ g ++ d) (K0 ++ g ++ d ++ e)])).
+Lemma life_along a nx out g w ls s d s0 s1 : P (J None nx out false g w ls) -> Begins nx s d -> Star s s0 -> (exists h k, c_ph s0 = PClose h k) -> Star s0 s1 -> accepted s1 ->
+  exists e, got (c_ph s1) = got (c_ph s) ++ e /\ P (J (Some (Obj a s1 true false false [] (negb (Q.rq_keep (c_rq s1) =? 0)%Z) s (Some s0) (K0 ++ g ++ d))) nx out false (g ++ d ++ e) w (ls ++ [Life s s0 s1 (K0 ++ g ++ d) (K0 ++ g ++ d ++ e)])).
 Proof.
-  intros J B R0 (h & k & E0) R1 Ac. pose proof (JRS _ _ J (JNew nx out g w ls a s d B)) as J1.
+  intros J B R0 (h & k & E0) R1 Ac. pose proof (Pq _ _ J (JNew nx out g w ls a s d B) eq_refl ltac:(eexists; split; reflexivity)) as J1.
   assert (N1 : forall m, Star s m -> Star m s0 -> m = s0 \/ forall h k, c_ph m <> PClose h k).
   { intros m _ R. destruct (head_only _ _ _ _ R E0) as [Q|(? & _ & _ & N)]; auto. }
-  destruct (lets s s0 R0 (Obj a s false true false [] false s None (K0 ++ g ++ d)) nx out (g ++ d) w ls eq_refl N1 J1) as (e0 & G0 & J2).
+  destruct (lets_along s s0 R0 (Obj a s false true false [] false s None (K0 ++ g ++ d)) nx out (g ++ d) w ls eq_refl eq_refl N1 J1) as (e0 & G0 & J2).
   destruct R1 as [s0|s0 s' s1 X R1]; [destruct Ac as (? & ? & ? & Ac); congruence|]. destruct (step_from _ _ _ _ _ E0 X R1 Ac) as (r & Kr & Es). pose proof (enters _ _ _ _ E0 X) as Ib.
   destruct s0 as [ph q lh tr]. cbn [c_ph c_rq c_ls c_tr] in *. subst ph. cbn [with_req o_adr o_hand o_left o_sent o_rest o_keep o_beg o_at o_tb] in J2. unfold with_req in J2. cbn [o_adr o_hand o_left o_sent o_rest o_keep o_beg o_at o_tb] in J2.
-  pose proof (JRS _ _ J2 (JHand a h k q lh tr true false [] false s None _ _ _ _ _ _ r Kr)) as J3. rewrite <- Es in J3.
+  pose proof (Pq _ _ J2 (JHand a h k q lh tr true false [] false s None _ _ _ _ _ _ r Kr) eq_refl ltac:(eexists; split; reflexivity)) as J3. rewrite <- Es in J3.
   assert (Gs : got (c_ph s') = HSC.h_w h) by (rewrite Es; cbn [c_ph]; unfold body_of; destruct (_ =? 1)%Z; [reflexivity|]; destruct (_ <? 0)%Z; reflexivity).
   assert (N2 : forall m, Star s' m -> Star m s1 -> m = s1 \/ forall h k, c_ph m <> PClose h k).
   { intros m R _. right. intros h1 k1 Q. destruct (in_body_star _ _ _ _ _ _ _ _ _ R Ib) as (_ & N). rewrite Q in N. exact N. }
-  destruct (lets s' s1 R1 (Obj a s' true true false [] (negb (r =? 0)%Z) s (Some (St (PClose h k) q lh tr)) (K0 ++ g ++ d)) nx out ((g ++ d) ++ e0) w ls eq_refl N2 J3) as (e1 & G1 & J4).
-  unfold with_req in J4. cbn [o_adr o_hand o_left o_sent o_rest o_keep o_beg o_at o_tb] in J4. pose proof (JRS _ _ J4 (JBody a s1 false [] _ s _ _ _ _ _ _ _ Ac)) as J5.
+  destruct (lets_along s' s1 R1 (Obj a s' true true false [] (negb (r =? 0)%Z) s (Some (St (PClose h k) q lh tr)) (K0 ++ g ++ d)) nx out ((g ++ d) ++ e0) w ls eq_refl eq_refl N2 J3) as (e1 & G1 & J4).
+  unfold with_req in J4. cbn [o_adr o_hand o_left o_sent o_rest o_keep o_beg o_at o_tb] in J4. pose proof (Pq _ _ J4 (JBody a s1 false [] _ s _ _ _ _ _ _ _ Ac) eq_refl ltac:(eexists; split; reflexivity)) as J5.
   assert (Kk : Q.rq_keep (c_rq s1) = r) by (rewrite (proj1 (in_body_star _ _ _ _ _ _ _ _ _ R1 Ib)), Es; reflexivity).
   exists (e0 ++ e1). split; [rewrite G1, Gs; cbn [got] in G0; rewrite G0, app_assoc; reflexivity|]. rewrite Kk, !app_assoc in *. rewrite <- !app_assoc in *. exact J5.
 Qed.
+End Along.
+Lemma lets s s1 : Star s s1 -> forall o nx out g w ls, o_req o = s -> o_sent o = false -> (forall m, Star s m -> Star m s1 -> m = s1 \/ forall h k, c_ph m <> PClose h k) -> jrun (J (Some o) nx out false g w ls) ->
+  exists e, got (c_ph s1) = got (c_ph s) ++ e /\ jrun (J (Some (with_req o s1)) nx out false (g ++ e) w ls).
+Proof. exact (lets_along jrun (fun j j' R S _ _ => JRS j j' R S) s s1). Qed.
+Lemma one_life a nx out g w ls s d s0 s1 : jrun (J None nx out false g w ls) -> Begins nx s d -> Star s s0 -> (exists h k, c_ph s0 = PClose h k) -> Star s0 s1 -> accepted s1 ->
+  exists e, got (c_ph s1) = got (c_ph s) ++ e /\ jrun (J (Some (Obj a s1 true false false [] (negb (Q.rq_keep (c_rq s1) =? 0)%Z) s (Some s0) (K0 ++ g ++ d))) nx out false (g ++ d ++ e) w (ls ++ [Life s s0 s1 (K0 ++ g ++ d) (K0 ++ g ++ d ++ e)])).
+Proof. exact (life_along jrun (fun j j' R S _ _ => JRS j j' R S) a nx out g w ls s d s0 s1). Qed.
 Lemma text_ne m r : ngx_text m r <> [].
 Proof. discriminate. Qed.
 Lemma answered a s kp bg at0 tb nx g w ls d r : jrun (J (Some (Obj a s true false false [] kp bg at0 tb)) nx [] false g w ls) -> Held s d -> nresp_ok r -> nr_keep r = kp ->
