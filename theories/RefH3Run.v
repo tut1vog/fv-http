@@ -8,7 +8,11 @@ From FvHttp Require Import Bytes Grammar Spec Response HFUri H3Stream2 HFH3Contr
 Import ListNotations String.StringSyntax.
 
 Inductive event3 := H3Begin (protocol : bytes) | H3Came (d : ref3_delivery) | H3Ends.
-Inductive action3 := H3Send (id : nat) (b : bytes) (fin : bool) | H3Give (answers : list bytes) | H3Abort.
+Inductive action3 := H3Send (id : nat) (b : bytes) (fin : bool) | H3Give (answers : list bytes) | H3Close (code : nat).
+(** H3_NO_ERROR when all answers are in, H3_GENERAL_PROTOCOL_ERROR for
+    everything the controller does not accept. *)
+Definition finished_code := 256.
+Definition fault_code := 257.
 
 Definition job3 := (bool * bytes)%type.
 Record own3 := Own { o_id : nat; o_job : job3; o_wire : bytes }.
@@ -61,7 +65,7 @@ Definition request_step c d : option (conn3 * list action3) :=
           if row_ok (serve3 false) r then
             let c' := with_row c m r in
             Some (c', if length (c_rows c') =? length (c_own c) then
-                        match answers3 (c_own c) (c_rows c') with Some bs => [H3Give bs] | None => [H3Abort] end else [])
+                        match answers3 (c_own c) (c_rows c') with Some bs => [H3Give bs; H3Close finished_code] | None => [H3Close fault_code] end else [])
           else None
       | _ => None end
     end.
@@ -125,7 +129,7 @@ Definition conn3_step c e : option (conn3 * list action3) :=
   end.
 Definition kill c := Conn3 (c_server c) (c_name c) (c_jobs c) (c_started c) (c_ready c) (c_ctl c) [] [] (c_own c) (c_rows c) true.
 Definition conn3_did c e : conn3 * list action3 :=
-  if c_dead c then (c,[]) else match conn3_step c e with Some p => p | None => (kill c, [H3Abort]) end.
+  if c_dead c then (c,[]) else match conn3_step c e with Some p => p | None => (kill c, [H3Close fault_code]) end.
 
 (** ** Runs *)
 Definition trace3 := list (event3 * list action3).
@@ -175,7 +179,7 @@ Lemma prefix_cons id d l : ref3_prefix id (d :: l) = (if r3_sid d =? id then r3_
 Proof. unfold ref3_prefix, ref3_parts. cbn [filter]. now destruct (r3_sid d =? id). Qed.
 Lemma prefix_snoc id d l : ref3_prefix id (l ++ [d]) = ref3_prefix id l ++ (if r3_sid d =? id then r3_data d else []).
 Proof. unfold ref3_prefix, ref3_parts. rewrite filter_app, map_app, concat_app. cbn [filter]. destruct (r3_sid d =? id); cbn; now rewrite ?app_nil_r. Qed.
-Lemma sent_give id c l : sent_by id (if (c : bool) then match l with Some bs => [H3Give bs] | None => [H3Abort] end else []) = [].
+Lemma sent_give id c l : sent_by id (if (c : bool) then match l with Some bs => [H3Give bs; H3Close finished_code] | None => [H3Close fault_code] end else []) = [].
 Proof. destruct c, l; reflexivity. Qed.
 
 Lemma request_good arr out d pend c c' acts : client_bidi (r3_sid d) = true -> Good arr out (d :: pend) c -> request_step c d = Some (c',acts) ->
@@ -433,7 +437,7 @@ Lemma sent_snoc id t e a : sent id (t ++ [(e,a)]) = sent id t ++ sent_by id a.
 Proof. unfold sent. rewrite flat_map_app. cbn. now rewrite app_nil_r. Qed.
 Lemma arrived_snoc id t e a : arrived id (t ++ [(e,a)]) = arrived id t ++ came_in id e.
 Proof. unfold arrived. rewrite flat_map_app. cbn. now rewrite app_nil_r. Qed.
-Lemma sent_kill id : sent_by id [H3Abort] = []. Proof. reflexivity. Qed.
+Lemma sent_kill id : sent_by id [H3Close fault_code] = []. Proof. reflexivity. Qed.
 
 (** What stays true of the finished exchanges even after a failure. *)
 Definition rows_kept (arr out : nat -> bytes) c :=
