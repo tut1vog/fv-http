@@ -9,7 +9,7 @@ if grep -rnE '\b(Admitted|admit|Axiom|Parameter)\b' theories bridge --include=*.
 fi
 OUT=$(rocq top -q -Q Clight FvH1.Clight -Q theories FvH1 -Q _model HapFV -Q _fvhttp FvHttp -Q _bridge FvHapBridge -Q bridge FvH1B -w -notation-overridden,-deprecated <<'V' 2>&1
 Require FvH1.RqRun FvH1.HdA FvH1.Find FvH1.SetHdr FvH1.HdC FvH1.HdC2 FvH1.LastBase FvH1.LastLf FvH1.HdRunM FvH1.HdRun FvH1.H1Run FvH1.Epi FvH1.H1Main FvH1.MachExt FvH1.MachRun FvH1.MachSim FvH1.MachStage FvH1.MachObs FvH1.MachWit FvH1.MachBuf FvH1.MachCnt FvH1.MachInc FvH1.MachCatch FvH1.MachIncWit FvH1.MachDemux FvH1.MachFinal.
-Require FvH1B.HeadMain FvH1B.HeadWit FvH1B.HeadCon FvH1B.HeadInc FvH1B.HeadTwo.
+Require FvH1B.HeadMain FvH1B.HeadWit FvH1B.HeadCon FvH1B.MachStop FvH1B.HeadInc FvH1B.HeadTwo.
 Print Assumptions FvH1.RqRun.run_ok.
 Print Assumptions FvH1.HdA.step_hdrfirst.
 Print Assumptions FvH1.HdA.step_hdrname.
@@ -73,6 +73,7 @@ Print Assumptions FvH1.MachCatch.mcall_total.
 Print Assumptions FvH1.MachCatch.mcall_fun.
 Print Assumptions FvH1.MachCatch.mach_wait_not_done.
 Print Assumptions FvH1.MachCatch.mcall_cnt.
+Print Assumptions FvH1B.MachStop.mach_stops.
 Print Assumptions FvH1.MachIncWit.conn_cfg.
 Print Assumptions FvH1.MachIncWit.conn_twice.
 Print Assumptions FvH1.MachIncWit.resumed.
@@ -118,6 +119,7 @@ Print Assumptions FvH1B.HeadCon.connect_differs.
 Print Assumptions FvH1B.HeadInc.mach_inc_reads.
 Print Assumptions FvH1B.HeadInc.mach_inc_flags.
 Print Assumptions FvH1B.HeadInc.mach_init.
+Print Assumptions FvH1B.HeadInc.mach_inc_stops.
 Print Assumptions FvH1B.HeadInc.mach_premises.
 Print Assumptions FvH1B.HeadTwo.two_on_machine.
 V
@@ -127,4 +129,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (110 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (112 lemmas, CompCert parameters and classical axioms only)"

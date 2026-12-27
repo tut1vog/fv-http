@@ -8,18 +8,12 @@
     fourth request were gone through.  The last state is before the call
     that ends the request ([DGo]).  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RHccI RHop2 RResp5.
-From FvHttp Require HCCv1 SNTarget.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer.
 From HapFV Require Import HapOct HapChunk HapState HapObs HapInc HapBody HapDemux HapDemuxSem HapFinal.
 From FvHapBridge Require Import HeadSpec HapNext HapMode HapStream HapHtx HapEmit HapBack.
 From IVHF Require Import HapHF HapHFWitness HapHFConn.
-From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
-From IVHF Require NgxHF NgxHFWitness.
-From IVLife Require ConnSafe.
 From IVLife Require Import HapOutput HapForward HapForwardWit HapBackConn HapBackWit HapLife HapReuse LifeHS HapMany HapServer HapServerWit HapSafe HapOrigin.
-From IVLife Require Import NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxTwoHS HapToNgx HapToNgxWit.
-From IVLife Require Import HapFwdRec HapFwdObs HapReads NgxReads HapFwdHops ReqProj HapReqC HapReqWit HapRelay HapRespSrc HapRelayRules HapRespObs HapRespHop4.
-From IVLife Require Import RespText NgxRespGen NgxRespText NgxServed NgxRespGenWit HapRespOut NgxToClient NgxToClientWit HccMap HccView HccConn HccLife HccLifeWit CloseRules NgxClose HapClose HccClose HccCloseWit NgxJoint HapPtr HccJoint HccJointWit.
+From IVLife Require Import HapToNgxWit HapRelay HapPtr HccJointWit.
 From IVLife Require HapPartial NgxPartialWit.
 Import ListNotations.
 Local Open Scope list_scope.

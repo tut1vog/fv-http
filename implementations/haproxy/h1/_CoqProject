@@ -90,6 +90,7 @@ _fvhttp/HapHeaders.v
 _fvhttp/HapChunked.v
 _fvhttp/HapReq.v
 _bridge/HeadSpec.v
+_bridge/HeadStop.v
 _bridge/HapNext.v
 bridge/HeadBase.v
 bridge/HeadRq.v
@@ -99,5 +100,6 @@ bridge/HeadLast.v
 bridge/HeadMain.v
 bridge/HeadWit.v
 bridge/HeadCon.v
+bridge/MachStop.v
 bridge/HeadInc.v
 bridge/HeadTwo.v

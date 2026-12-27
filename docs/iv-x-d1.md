@@ -127,7 +127,7 @@ IV-X-C3 的结论是 `ImplExec(t) ∧ Domain(t) ∧ P1…P7 ∧ P9 ∧ P10 ∧ P
 | 为证明非空而构造的观察 | 存在。构造时上游写方的记录取两个消息，两个未完成读取都取 `None` |
 | 真实程序当前状态的观察 | 没有结论。`Observed` 允许 `None`，也允许把已到达的全部后续字节记为读取；哪一个符合程序的状态，本轮没有回答 |
 
-因此 `HccJoint.joint_safe` 是存在性结论，IV-O391、IV-O392 没有消除。
+因此 `HccJoint.joint_safe` 是存在性结论，IV-O391、IV-O392 没有消除。这两项由 IV-X-D2 在它的执行域内回答（[`iv-x-d2.md`](iv-x-d2.md)）。
 
 <a id="iv687"></a>
 ## IV687：HEAD 与普通请求的双向见证

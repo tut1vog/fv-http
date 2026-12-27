@@ -10,7 +10,7 @@
     It says nothing about whether the section will be accepted.  A resumed
     call can wait where one call would refuse ([MachIncWit.delayed]).
 
-    [h1/theories/MachStop.v] proves it for the label machine of
+    [h1/bridge/MachStop.v] proves it for the label machine of
     [h1_headers_to_hdr_list] ([h1/bridge/HeadInc.mach_inc_stops]);
     [lifecycle/HapPartial.v] uses it. *)
 From Stdlib Require Import List.

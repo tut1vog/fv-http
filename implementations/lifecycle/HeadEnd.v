@@ -2,12 +2,11 @@
 
     [octets_end]: octets that the strict grammar reads as one request begin
     with an octet of the method and contain the empty line that ends the
-    header section.  [Past x n]: an empty line ends at or before [n].
-    [not_past]: who has read [n] octets of a stream that begins with such a
-    request, and has not come past an empty line, is within it.
+    header section.  So whoever has read octets of a stream that begins with
+    such a request, and has not come past an empty line, is within it.
 
-    Used for a HAProxy or an nginx that has read a part of a header section.
-    No axiom. *)
+    Used by [HapPartial] and [NgxPartial] for a header section that was read
+    in part.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HFOctets.
 Import ListNotations.

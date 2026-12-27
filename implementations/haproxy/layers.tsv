@@ -99,6 +99,7 @@ theories/Verif/DemuxObs.v	observation	IV136 the body calls of the caller from th
 bridge/HapCandFns.v	adapter	the functions of model/ are those of HapChunked and HapHeaders
 bridge/IVHapCand.v	adapter	a finished run is an acceptance of hap_req
 bridge/HeadSpec.v	adapter	HeadIs and HeadReads: a finished header call reads the head the reference reader reads
+bridge/HeadStop.v	adapter	HeadStops: a waiting header call has not looked past an empty line
 bridge/HapNext.v	adapter	IV296, IV297 the request state of a kept connection: detach, idle receive, new stream
 bridge/HapMode.v	adapter	IV306 when a kept connection reads another request: the mode of the client's connection and what the client is told
 bridge/HapStream.v	adapter	IV311 to IV313 the history of the connection mode along the run of one stream
@@ -113,6 +114,7 @@ h1/bridge/HeadLast.v	adapter	IV295 the end of the headers and the checks made th
 h1/bridge/HeadMain.v	adapter	IV295 a finished run of the label machine satisfies HeadReads
 h1/bridge/HeadWit.v	adapter	IV295 the premises of mach_reads hold together; a POST with Content-Length on the machine
 h1/bridge/HeadCon.v	adapter	IV295 CONNECT: a finished run that reads another host than the reference reader
+h1/bridge/MachStop.v	adapter	IV696 a waiting call of the label machine has not looked past the first empty line
 h1/bridge/HeadInc.v	adapter	IV298 HeadReads and the premises on resumed calls, for the label machine
 h1/bridge/HeadTwo.v	adapter	IV299 two requests with fixed bodies on one connection, on the label machine
 theories/Verif/Bridge.v	adapter	the C facts read on HapChunked and HapHeaders
