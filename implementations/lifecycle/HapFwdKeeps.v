@@ -13,9 +13,12 @@
       ([ReqBody], [Framing]); the target URI ([target_of]) and the
       authority; the target for the next hop, whether a proxy sees itself in
       Via, Max-Forwards; whether 100 (Continue) is expected;
-    - [persistence_free], [upgrade_free], [te_free], [underscore_free]:
-      [FwdCorr] accepts, for one and the same request, outputs that differ
-      in each of these.  So it does not carry them;
+    - [persistence_free]: whatever [FwdCorr] accepts, it also accepts an
+      output that does not persist; [persistence_open]: a request with two
+      valid outputs that differ in it.  So it does not determine
+      persistence.  [upgrade_free], [te_free], [underscore_free]: it accepts
+      any value of such a field.  These are about the relation; nothing is
+      said of whether the outputs are valid or whether HAProxy makes them;
     - [FwdMore]: a stronger relation, without a record of HAProxy in it:
       no Upgrade, no name with "_", at most "trailers" in TE, and the
       options of Connection are those passed on, with at most "close" behind
@@ -123,6 +126,17 @@ Theorem persistence_free q a : FwdCorr q a -> exists a', FwdCorr q a' /\ forall 
 Proof.
   intros C. exists (add a s_connection s_close). split; [apply add_corr; [exact C|reflexivity|discriminate]|]. intros k. unfold persistent. cbn [add req_fields]. rewrite options_app, existsb_app.
   replace (existsb (bytes_eqb s_close) (conn_options [(s_connection, s_close)])) with true by (vm_compute; reflexivity). rewrite orb_true_r. reflexivity.
+Qed.
+(** So one request has two outputs, both valid as HF has it, with the two
+    decisions. *)
+Import String.StringSyntax.
+Local Open Scope string_scope.
+Definition q_plain : request := mkRequest (String.list_byte_of_string "GET") (String.list_byte_of_string "/") (1, 1) [(Grammar.s_host, String.list_byte_of_string "a")] [] [].
+Local Close Scope string_scope.
+Theorem persistence_open : ser_ok q_plain = true /\ FwdCorr q_plain q_plain /\ FwdCorr q_plain (add q_plain s_connection s_close) /\ ser_ok (add q_plain s_connection s_close) = true /\
+  persistent 1 (req_fields q_plain) = true /\ persistent 1 (req_fields (add q_plain s_connection s_close)) = false.
+Proof.
+  assert (C : FwdCorr q_plain q_plain) by (split; vm_compute; reflexivity). split; [vm_compute; reflexivity|]. split; [exact C|]. split; [apply add_corr; [exact C|reflexivity|discriminate]|]. split; [vm_compute; reflexivity|]. split; vm_compute; reflexivity.
 Qed.
 Theorem upgrade_free q a v : FwdCorr q a -> exists a', FwdCorr q a' /\ In v (field_values H1Ser.s_upgrade (req_fields a')).
 Proof. intros C. exists (add a H1Ser.s_upgrade v). split; [apply add_corr; [exact C|reflexivity|discriminate]|]. rewrite add_values. apply in_app_iff. right. left. reflexivity. Qed.

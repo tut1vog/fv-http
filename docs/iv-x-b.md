@@ -1,6 +1,6 @@
 # IV-X-B：同一次执行上的逐跳请求一致性（IV531–IV560）
 
-> 在写明的执行域与可信前提下，对 HAProxy 到 nginx 的一次执行，客户端写出的请求、HAProxy 读取的请求、HAProxy 写出的请求与 nginx 接受的请求，共同构成 SD-II 意义下的一份一致的请求通信历史：两跳各自的请求一致性与请求转发一致性同时成立（`HapReqC.request_history`）。第一跳对**任意有限个**请求成立；第二跳中 nginx 完成的读取是两个，其余消息留在写方记录中。客户端在后面多写的请求允许存在。
+> 在写明的执行域与可信前提下，对 HAProxy 到 nginx 的一次执行，**已完成读取**的请求满足两跳的读取一致性与转发一致性。包含未完成读取的请求通信历史成立，**当且仅当**两个未完成的读取满足相应的位置条件（`HapReqC.request_history`）。第一跳对**任意有限个**请求成立；第二跳中 nginx 完成的读取是两个，其余消息留在写方记录中。客户端在后面多写的请求允许存在。
 
 唯一没有由执行给出的部分是**未完成的读取** `ip`。模型没有记录它，所以主定理把它留作参数，给出它必须满足的充要条件，没有默认它为 `None`。
 
@@ -70,6 +70,14 @@
 - **证据缺口 IV-O391**：HAProxy 的函数模型没有记录未完成的读取。补上它需要在执行中保留停在请求中间的 `HapDemux` 状态。
 - `HapReqC.begun_client`：如果把这些剩余字节中属于下一个请求的部分当作未完成的读取，位置条件成立。这是条件性的结论，不说明这种解读正确。
 
+**`Fits` 没有保证的内容（IV-F139）。** `HapReqC.Fits` 只要求未完成读取的起点等于下一个消息的起点，末端不超过它的末端。这正是 `CompatRI` 的要求，本轮保持不变。它没有要求：
+
+- 区间非空，起点不大于终点（`HapReqC.fits_backwards`：末端小于起点的区间也满足它）；
+- 末端不超过实际收到的字节；
+- 已经发生对应的读取动作。
+
+`ObsWF` 也不限制 `ip`。所以要区分**候选定义允许的区间**与**实现能够产生的读取区间**。这一观察良构性问题已登记给 SD-II。
+
 **IV540：第一跳。** `HapReqC.first_hop`：对任意有限个请求，`ReqHCCI Held` 成立当且仅当 `ip` 位于客户端的下一个请求处。不使用任何服务器。
 
 <a id="iv541"></a>
@@ -102,7 +110,7 @@
 <a id="iv554"></a>
 ## B3：合成（IV551–IV559）
 
-**IV554、IV555：来源与内容。** `HapReqC.chain` 对 nginx 完成的每个读取 `i` 给出唯一的客户端序号 `n`：`((0,n),i)` 在 `fq` 中，且是第 `i` 项的唯一来源，也是 `HapToNgx.Traced` 的来源。序号来自附着记录，不来自内容比较。沿这个序号，内容逐段对应：
+**IV554、IV555：来源与内容。** `HapReqC.chain` 对 nginx 完成的每个读取 `i` 给出唯一的客户端序号 `n`：`((0,n),i)` 在 `fq` 中，且是第 `i` 项的唯一来源，也是 `HapToNgx.Traced` 的来源。`chain` 只说明已有的 `Traced` 来源必然等于 `n`；`HapReqC.origin_chain` 是可以直接引用的完整形式，同时给出 `Traced` 来源的存在与唯一、`fq` 的绑定和四个请求值之间的对应（IV-F140）。序号来自附着记录，不来自内容比较。沿这个序号，内容逐段对应：
 
 ```text
 客户端写出 q ─Held─ HAProxy 持有 v
@@ -127,12 +135,14 @@
 - 值的条款对任何 `j`、`j'` 都成立，因为 `Cons3` 只判断双方的值都已知的项。
 - 完整性条款成立当且仅当 `j ≤ j'`。
 
-所以 `fq` **落后**于写方时判为 `Ill3`；`fq` **超前**于写方时，这两条都不会发现，与 R-II 的 `HapFwdC.cut_together` 不同。SD-II 线告知，尚未合入的 R-IV（#758）把 `fq` 引用不存在的上游请求判为 `Ill`，这会排除超前的情况；本轮没有对 R-IV 证明定理。
+所以 `fq` **落后**于写方时判为 `Ill3`；`fq` **超前**于写方时，这两条都不会发现，与 R-II 的 `HapFwdC.cut_together` 不同。
+
+**R-IV 的变化（IV-F143）。** 尚未合入的 R-IV（#758，读取的提交是 `71cd584`）在 `RHop4.WF4` 中要求 `fq` 引用的上游请求存在，`fq_dangling_up` 把超前的 `fq` 判为 `Ill4`。所以超前的情况在新接口上已有良构性限制。本轮没有对 R-IV 证明定理；新接口上的截取条件，以及它能恢复 `HapFwdC.cut_together` 的多少内容，由 IV-X-C1 证明。`HapReqC.whole_rest` 针对的是 SD-II-R-II 的 `HCC2`，不能直接用于 R-IV 或以后的候选。
 
 <a id="iv558"></a>
 **IV558：`FwdCorr` 的粒度。** 问题是：它保留的信息，是否足以支持当前执行域中已经建模的 HTTP 处理决定？
 
-**回答：对定界、目标与列出的转发决定足够；对持久连接、协议升级与 `TE` 不够。**
+**回答：在客户端请求合法（`ser_ok`）的条件下，对下表中 `HapFwdKeeps.Decisions` 的各项足够；对持久连接，以及 `Upgrade`、`TE` 与带下划线的字段，信息不足。** 没有列在表中的决定，本轮不作判断。
 
 | 决定 | 已有模型 | 结果 |
 | --- | --- | --- |
@@ -140,13 +150,21 @@
 | 目标 URI 与权威 | `HFTargetUri.target_of`、`Spec.effective_authority` | 保持 |
 | 下一跳的目标、经 `Via` 判断环路、`Max-Forwards` | `HFProxy.next_target`、`HFProxy.LoopOk`、`Proxy.mf_value` | 保持 |
 | 是否期待 100 (Continue) | `HFProxy.expects` | 保持 |
-| 是否保持连接 | `Spec.persistent` | 不保持，`HapFwdKeeps.persistence_free` |
-| 协议升级、`TE` | 字段值 | 不保持，`HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free` |
-| 带下划线的名称 | 字段值 | 不保持，`HapFwdKeeps.underscore_free` |
+| 是否保持连接 | `Spec.persistent` | 信息不足，`HapFwdKeeps.persistence_open`、`HapFwdKeeps.persistence_free` |
+| `Upgrade`、`TE` 字段 | 字段值 | 没有约束，`HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free` |
+| 带下划线的字段 | 字段值 | 没有约束，`HapFwdKeeps.underscore_free` |
 
-`HapFwdKeeps.decisions_kept` 是保持定理，`HapFwdKeeps.end_to_end` 把它延伸到 nginx 持有的请求。“不保持”的含义是：对任何满足 `FwdCorr` 的输出，都有另一个同样满足它的输出，使该决定不同或带有任意的这类字段。这是关系的粒度，不是 HAProxy 的行为，也不是不符合 RFC：持久连接与升级本来就是逐跳的决定，不应要求它们在两跳上相同。
+`HapFwdKeeps.decisions_kept` 是保持定理，`HapFwdKeeps.end_to_end` 把它延伸到 nginx 持有的请求。
+
+**后三行的准确含义（IV-F141、IV-F142）。**
+
+- `HapFwdKeeps.persistence_open` 是同一个输入的两个输出，都合法，都满足 `FwdCorr`，是否保持连接的决定不同。所以这个关系不能唯一决定持久性。`HapFwdKeeps.persistence_free` 只说明总有一个满足关系而不保持连接的输出，不说明任何输出都有一个决定相反的输出。
+- `HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free`、`HapFwdKeeps.underscore_free` 只说明关系允许输出带有任意的这类字段，即**关系本身没有约束它们**。它们没有证明这样的输出满足完整的 HTTP 合法性，没有证明 HAProxy 的函数模型能产生它们，也没有说明真实实现会有不同的处理行为。
+- 模型实际受到的限制由下面的 `HapFwdKeeps.sent_more` 给出。持久连接与升级是逐跳的决定，不应要求它们在两跳上相同。
 
 **更强的关系。** `HapFwdKeeps.FwdMore` 在 `FwdCorr` 之外说明：输出没有 `Upgrade`，没有带下划线的名称，`TE` 至多是 `trailers`，连接选项是客户端的选项去掉三个后至多再加一个 `close`。它的陈述中没有 HAProxy 的记录，HAProxy 的每个消息都满足它（`HapFwdKeeps.sent_more`），所以同一观察上 `ReqFwdC FwdMore` 也成立（`HapReqC.sees_more`）。在它之下，后端连接是否保持只取决于 HAProxy 有没有加 `close`（`HapFwdKeeps.more_persistence`），nginx 读出的决定与 HAProxy 写出的相同（`HapFwdKeeps.ngx_persistence`）。
+
+**裁决：** `FwdCorr` 保留为内容对应关系，`FwdMore` 保留为当前 HAProxy 模型能够证明的更强关系，暂不把 `FwdMore` 提升为 SD-II 的通用转发定义。
 
 **移交 SD-II：** `fwdok` 应当包含多少逐跳信息，由 SD-II 决定。带下划线的字段可以是端到端的，HAProxy 丢弃它而 `FwdCorr` 不反映这一点；若 SD-II 关心后端应用对这类字段的使用，需要更细的关系。本轮没有研究一般的语义充分性。
 
@@ -173,6 +191,21 @@
 
 **建议：请求方向到此闭合，批准 IV-X-C，建立最小响应归属模型。** 理由是 `HapReqC.whole_rest` 已把剩余部分归结为响应条款，继续扩大请求方向不会缩小它。模型只需要三种事件：后端连接上响应的开始与结束属于当前附着的消息；响应交给哪个流；流的响应写到客户端连接的哪个请求。适配应针对 SD-II-R-IV 按响应实例的记录，因此宜在 #758 合入之后固定接口。IV-O391、IV-O392 可以在需要未完成读取的安全事件时再处理。
 
+**裁决（2026-12-27）：** 核心证明通过，请求方向阶段闭合，批准进入 IV-X-C（响应归属与回传语义），第一阶段为 IV-X-C1（IV561–IV590）。IV-O391、IV-O392 暂时保留。
+
+## 评审整改（IV-F138–IV-F143）
+
+| 编号 | 整改 |
+| --- | --- |
+| IV-F138 | 首段区分已完成的读取与包含未完成读取的历史 |
+| IV-F139 | [IV539](#iv539) 之后写明 `Fits` 没有保证的内容，增加 `HapReqC.fits_backwards`，登记给 SD-II |
+| IV-F140 | 增加 `HapReqC.origin_chain` |
+| IV-F141 | [IV558](#iv558) 注明 `ser_ok` 条件与决定的范围，增加 `HapFwdKeeps.persistence_open` |
+| IV-F142 | [IV558](#iv558) 把三个字段的结论限于关系没有约束它们 |
+| IV-F143 | [IV556](#iv556) 登记 R-IV 的引用有效性 |
+
+已有定理的陈述与前提没有修改。
+
 <a id="cite"></a>
 ## 引用清单
 
@@ -180,7 +213,7 @@
 | --- | --- |
 | `HapReqC.request_history` | 主定理：两跳请求一致与请求转发一致 |
 | `HapReqC.first_hop`、`HapReqC.second_hop` | 每一跳的 `ReqHCCI` |
-| `HapReqC.chain` | nginx 每个读取的唯一来源与逐段内容 |
+| `HapReqC.origin_chain`、`HapReqC.chain` | nginx 每个读取的唯一来源与逐段内容 |
 | `HapReqC.whole_rest` | `HCC2` 的剩余条件 |
 | `ReqProj.hcci_split`、`ReqProj.hcc2_split`、`ReqProj.req2_local` | 请求投影与原定义的关系，与实现无关 |
 | `HapReads.hap_reads`、`HapReads.unread` | HAProxy 的读取记录，未读的字节 |

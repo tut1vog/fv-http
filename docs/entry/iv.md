@@ -116,7 +116,7 @@
 - IV501–IV530（IV-X-A）：HAProxy 函数模型的执行自身给出 SD-II 所需的转发记录。记录由附着步骤产生，不参考下游的读取；以 `FwdCorr` 为对应关系，`RHop2.FwdC` 的前三项对任意有限个请求成立，未发送、部分发送与未被读取的请求都在内（`HapFwdC.req_fwdc`）。转发记录与上游写方记录必须在同一处截取（`HapFwdC.cut_together`）。以相等或 HF 的 `FwdReq` 为对应关系时一般不成立。编号层面的关联仍依赖流的调度规则（IV-O390），响应方向没有涉及
 
 <!-- entry results-proved 1458 -->
-- IV531–IV560（IV-X-B）：在 HAProxy 到 nginx 的同一次执行上，两跳的请求读取与写入一致，中间的请求转发也一致（`HapReqC.request_history`），即 SD-II `HCC2` 的请求部分。第一跳对任意有限个请求成立，客户端多写的请求允许存在；第二跳中 nginx 完成的读取是两个。未完成的读取没有被模型记录，定理给出它的充要位置条件，不默认为空。`FwdCorr` 足以保持定界、目标与列出的转发决定，不保持持久连接、升级与 `TE`（`HapFwdKeeps.decisions_kept`、`HapFwdKeeps.persistence_free`）。响应方向没有涉及
+- IV531–IV560（IV-X-B）：在 HAProxy 到 nginx 的同一次执行上，已完成的读取在两跳上与写入一致，中间的请求转发也一致（`HapReqC.request_history`），即 SD-II `HCC2` 的请求部分。第一跳对任意有限个请求成立，客户端多写的请求允许存在；第二跳中 nginx 完成的读取是两个。未完成的读取没有被模型记录，定理给出它的充要位置条件，不默认为空。对合法的请求，`FwdCorr` 保持定界、目标与列出的转发决定，不能决定持久性，也不约束 `Upgrade`、`TE` 与带下划线的字段（`HapFwdKeeps.decisions_kept`、`HapFwdKeeps.persistence_open`）。响应方向没有涉及
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -242,7 +242,7 @@
 | 具体实现验证 IV-X-A（IV501–IV530） | 完成：从 HAProxy 自身的执行记录构造 SD-II 的转发记录，证明 `FwdC` 的前三项，与 IV-IX-FINAL 的同一次执行对接，给出 `Known2` 与 `HCC2` 的剩余条件，划分 IV-O390 各条规则的责任。是否进入逐跳 `HCCI` 的对应（IV-X-B）与是否建立最小响应归属模型待裁决 | [`iv-x-a.md`](iv-x-a.md) |
 
 <!-- entry roadmap-done 2062 -->
-| 具体实现验证 IV-X-B（IV531–IV560） | 完成：现有 `HCCI`、`HCC2` 的请求投影；从 HAProxy 与 nginx 的执行构造读取记录；两跳请求一致性与转发一致性在同一次执行上合成；对接 SD-II-R-III；审查 `FwdCorr` 的粒度。登记两个证据缺口 IV-O391、IV-O392（未完成的读取）。是否建立最小响应归属模型（IV-X-C）待裁决 | [`iv-x-b.md`](iv-x-b.md) |
+| 具体实现验证 IV-X-B（IV531–IV560） | 完成：现有 `HCCI`、`HCC2` 的请求投影；从 HAProxy 与 nginx 的执行构造读取记录；两跳请求一致性与转发一致性在同一次执行上合成；对接 SD-II-R-III；审查 `FwdCorr` 的粒度。登记两个证据缺口 IV-O391、IV-O392（未完成的读取）。请求方向闭合，响应归属与回传（IV-X-C）已批准 | [`iv-x-b.md`](iv-x-b.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -1326,10 +1326,10 @@
 | `NgxReads.takes_one`、`NgxReads.ngx_texts`、`NgxReads.holds_values`、`NgxReads.behind` | nginx 持有的请求唯一；两个区间与内容对应 HAProxy 的前两个消息；后续消息的到达状态 | `HapToNgx.Hops` 等 |
 | `HapReqC.first_hop`、`HapReqC.second_hop` | 每一跳的请求一致，当且仅当未完成的读取位于下一个消息处 | 第一跳不需要服务器；第二跳需要 `HapToNgx.Hops` 等与 `2 <= j` |
 | `HapReqC.request_history` | 两跳请求一致与请求转发一致在同一次执行上成立，条件同上 | `HapToNgx.Hops` 等，`HapReqC.Sees` |
-| `HapReqC.chain` | nginx 的每个读取有唯一的客户端来源，内容逐段对应 | 同上 |
+| `HapReqC.chain`、`HapReqC.origin_chain` | nginx 的每个读取有唯一的客户端来源，内容逐段对应 | 同上 |
 | `HapReqC.whole_rest` | `HCC2` 恰好还要求响应条款 | 同上，加 `Known2` 与两个位置条件 |
 | `HapReqHop3.lift_values`、`HapReqHop3.lift_iff`、`HapReqHop3.cuts` | `RHop3.Cons3` 的转发值条款成立，其余条款是每跳的 `HCCIx` 与响应；转发记录落后于写方时不良构，超前时不被发现 | `fo` 为空依赖 IV-O390 |
 | `HapFwdKeeps.decisions_kept`、`HapFwdKeeps.end_to_end` | 定界、目标、列出的转发决定与 100 (Continue) 的期待在转发前后相同 | `ser_ok` 与 `FwdCorr`；到 nginx 另需 `NgxHF.Corresponds` |
-| `HapFwdKeeps.persistence_free`、`HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free`、`HapFwdKeeps.underscore_free` | `FwdCorr` 不确定这些决定 | `FwdCorr` |
+| `HapFwdKeeps.persistence_open`、`HapFwdKeeps.persistence_free`、`HapFwdKeeps.upgrade_free`、`HapFwdKeeps.te_free`、`HapFwdKeeps.underscore_free` | 同一输入的两个合法输出可以有不同的持久性；关系不约束后三类字段 | `FwdCorr`；第一条是具体见证 |
 | `HapFwdKeeps.sent_more`、`HapFwdKeeps.more_persistence` | HAProxy 的消息满足更强的关系 `HapFwdKeeps.FwdMore`；保持连接只取决于 HAProxy 是否加 `close` | `HapOptions.Sent` |
 | `HapReqWit.suffix_history` | 主定理的见证与 `ip` 位置错误的反例 | 函数模型的运行 |

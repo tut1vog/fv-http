@@ -23,7 +23,8 @@
       the last complete read for one, it fits;
     - [chain] (IV554, IV555): each request that nginx accepted has one
       request of the client, by the number in the forwarding record, and the
-      content along all four records;
+      content along all four records; [origin_chain]: with the origin of
+      [HapToNgx.Traced] itself;
     - [whole_rest] (IV559): with the observation well-formed, what the whole
       [HCC2] still asks is [ReqProj.Answers].
 
@@ -47,6 +48,11 @@ Definition Fits (w : list ((nat * nat) * request)) (n : nat) (p : option (nat * 
   forall sp, p = Some sp -> exists sp0 v0, nth_error w n = Some (sp0, v0) /\ fst sp = fst sp0 /\ snd sp <= snd sp0.
 Lemma fits_none w n : Fits w n None.
 Proof. intros sp E. discriminate E. Qed.
+
+(** What [Fits] leaves open, as [CompatRI] does: an interval that ends
+    before it begins also fits. *)
+Lemma fits_backwards w n sp0 v0 : nth_error w n = Some (sp0, v0) -> Fits w n (Some (fst sp0, 0)).
+Proof. intros E sp Es. injection Es as <-. exists sp0, v0. cbn [fst snd]. split; [exact E|]. split; [reflexivity|lia]. Qed.
 
 Lemma reads_fit (ok : request -> request -> Prop) (o : @iobs request) w : iw o = Some w -> Seq (map fst w) ->
   (forall i sp v, nth_error (ir o) i = Some (sp, v) -> exists v0, nth_error w i = Some (sp, v0) /\ ok v0 v) -> (ReqHCCI ok o <-> Fits w (length (ir o)) (ip o)).
@@ -222,6 +228,18 @@ Proof.
   exists n, q, v, a. split; [exact I|]. split; [intros y Iy; exact (One _ _ _ Iy I)|]. split; [intros m [_ Tm _]; congruence|].
   split; [exact (at_client K qs e s 0 j e2 Sh n q Eq)|]. split; [rewrite Er; exact Nv|]. split; [unfold wof; rewrite Eu; exact (ups_at j i _ _ _ _ ltac:(lia) En)|].
   split; [exact Hv|]. split; [exact (HapFwdC.source_corr K Kok Kq C OK QOK HR cap Hcap _ _ _ S0)|auto].
+Qed.
+(** The same with the origin itself, and that there is no other. *)
+Corollary origin_chain i sp c : nth_error (ir (up e2)) i = Some (sp, c) -> exists n q v a,
+  Traced K qs t i n /\ (forall m, Traced K qs t i m -> m = n) /\ In ((0, n), i) (fq e2) /\ (forall x, In (x, i) (fq e2) -> x = (0, n)) /\
+  cval e2 0 n = Some q /\ nth_error (ir o) n = Some (HO.span qs n, v) /\ nth_error (wof (up e2)) i = Some (sp, a) /\
+  Held q v /\ HapForward.FwdCorr q a /\ NgxHF.Corresponds a c /\ Same q c.
+Proof.
+  intros N. destruct (chain i sp c N) as (n & q & v & a & I & U & T & Rest).
+  assert (Li : i < 2) by (destruct Se as [_ _ _ _ _ Hd Et _]; rewrite Et in N; exact (proj1 (ngx_read ds i sp c Hd N))).
+  destruct (origins K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t H) as (m1 & m2 & T1 & T2 & _).
+  assert (Ti : exists m, Traced K qs t i m) by (destruct i as [|[|i]]; [exists m1; exact T1|exists m2; exact T2|lia]). destruct Ti as (m & Ti).
+  exists n, q, v, a. split; [rewrite <- (T m Ti); exact Ti|]. auto.
 Qed.
 End OBS.
 
