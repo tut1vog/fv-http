@@ -18,8 +18,11 @@
       [HFH1Lifetime.server_lifetime] accepts;
     - [walk_closed]: once the server has closed its side, nothing has to
       be added to them;
-    - [walk_serial], [walk_process]: the processing of the requests, as it
-      happened, is a schedule that [HFPipe.MayProcess] accepts;
+    - [walk_serial], [walk_completed]: the requests are processed one after
+      the other, and once all of them are answered the events as they
+      happened are a schedule that [HFPipe.MayProcess] accepts; before that,
+      or if the connection ends first, only the last one lacks its end
+      ([walk_unfinished], [walk_process]);
     - [walk_begun]: the requests of all these are those of the log;
     - [walk_gives]: all of this together ([duties]). *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -440,6 +443,49 @@ Proof.
   - right. exists k. split; [exact L|]. rewrite S, <- app_assoc. change ([HFPipe.Start k] ++ [HFPipe.Finish k]) with [HFPipe.Start k; HFPipe.Finish k].
     rewrite <- HFPipe.serial_app, <- L. apply HFPipe.serial_may.
 Qed.
+(** What was finished is what the schedule says was finished. *)
+Definition is_finish (e : HFPipe.event) := match e with HFPipe.Finish _ => true | _ => false end.
+Lemma finish_count ss : length (filter is_finish (schedule ss)) = length (finished_in ss).
+Proof.
+  unfold schedule, finished_in. induction ss as [|s' [|s t] IH]; [reflexivity|reflexivity|]. rewrite !along_step, filter_app, !length_app, IH. f_equal.
+  unfold turns. rewrite filter_app, length_app. replace (filter is_finish (map _ (begun s s'))) with (@nil HFPipe.event) by (induction (begun s s'); auto).
+  cbn [length Nat.add]. induction (finished s s') as [|p l IHl]; [reflexivity|]. cbn. now rewrite IHl.
+Qed.
+Lemma serial_finishes k : length (filter is_finish (HFPipe.serial k)) = k.
+Proof. induction k as [|k IH]; [reflexivity|]. rewrite HFPipe.serial_app, filter_app, length_app, IH. cbn. lia. Qed.
+(** Once every request that was begun has its final response, the events as
+    they happened are a whole schedule: nothing is added to them. *)
+Theorem walk_completed c dec s ss reg : Walk c dec (s :: ss) -> length (finished_in (s :: ss)) = length (begun_in (s :: ss)) ->
+  HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss)).
+Proof.
+  intros W E. rewrite <- finish_count in E. destruct (walk_serial _ _ _ _ W) as (k & [[S L]|[S L]]); rewrite S, L in *.
+  - rewrite <- L. apply HFPipe.serial_may.
+  - rewrite filter_app, length_app, serial_finishes in E. cbn in E. lia.
+Qed.
+(** Between two requests this is so. *)
+Lemma between_done c dec s ss : Walk c dec (s :: ss) -> s_mode s = Reading -> s_done s = length (s_log s) -> s_pre s = [] -> all_taken (s_log s) ->
+  length (finished_in (s :: ss)) = length (begun_in (s :: ss)).
+Proof.
+  intros W M D P A. destruct (pa_ready _ _ _ (walk_paced _ _ _ _ W) (or_introl M) D P A) as [S L]. now rewrite <- finish_count, S, serial_finishes, L.
+Qed.
+(** Otherwise there is exactly one request without its final response, the
+    last. That is so while it is being read or answered, and it stays so if
+    the connection ends first. The events are then those of a whole
+    schedule of the requests before it, and its beginning; they are no
+    [MayProcess] of all the requests, and none is claimed. *)
+Theorem walk_unfinished c dec s ss reg : Walk c dec (s :: ss) -> length (finished_in (s :: ss)) <> length (begun_in (s :: ss)) ->
+  exists qs q done, begun_in (s :: ss) = qs ++ [q] /\ schedule (s :: ss) = done ++ [HFPipe.Start (length qs)] /\ HFPipe.MayProcess reg qs done /\
+    length (finished_in (s :: ss)) = length qs /\ ~ HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss)).
+Proof.
+  intros W E. rewrite <- finish_count in *. destruct (walk_serial _ _ _ _ W) as (k & [[S L]|[S L]]).
+  - rewrite S, serial_finishes in E. congruence.
+  - destruct (begun_in (s :: ss)) as [|q qs _] eqn:Q using rev_ind; [discriminate|]. rewrite length_app in L. cbn in L. assert (K : length qs = k) by lia.
+    exists qs, q, (HFPipe.serial k). split; [reflexivity|]. split; [now rewrite K|]. split; [rewrite <- K; apply HFPipe.serial_may|].
+    split; [rewrite S, filter_app, length_app, serial_finishes; cbn; lia|].
+    intros [(_ & _ & B) _]. destruct (B k ltac:(rewrite length_app; cbn; lia)) as (l1 & l2 & l3 & X). rewrite S in X.
+    assert (I : In (HFPipe.Finish k) (HFPipe.serial k ++ [HFPipe.Start k])) by (rewrite X; apply in_app_iff; right; right; apply in_app_iff; right; now left).
+    apply in_app_iff in I as [I|[I|[]]]; [|discriminate]. apply HFPipe.in_serial in I as (i & Li & [Z|Z]); [discriminate|]. injection Z as <-. lia.
+Qed.
 (** The requests begun are the requests in the log, and possibly one whose
     content never came. *)
 Definition taken_of (l : list entry) := flat_map (fun a => match a with Took q => [q] | _ => [] end) l.
@@ -483,10 +529,18 @@ Record duties (c : scfg) (dec : dec_t) (s : sconn) (ss : list sconn) : Prop := {
       server closes, and as it stands when it has closed; *)
   du_life : HFH1Lifetime.server_lifetime Should (events (s :: ss) ++ [HFH1Lifetime.Initiate]);
   du_closed : shut (s_write s) = true -> HFH1Lifetime.server_lifetime Should (events (s :: ss));
-  (** the processing as it happened, and of which requests: those in the
-      record, and one more if its content never came. *)
+  (** the processing as it happened. When every request begun has its final
+      response, these very events are a whole schedule; otherwise only the
+      last request lacks its end, and the events before its beginning are
+      one of the others. ([du_process]: as if it had ended.) *)
+  du_completed : forall reg, length (finished_in (s :: ss)) = length (begun_in (s :: ss)) -> HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss));
+  du_unfinished : forall reg, length (finished_in (s :: ss)) <> length (begun_in (s :: ss)) ->
+    exists qs q done, begun_in (s :: ss) = qs ++ [q] /\ schedule (s :: ss) = done ++ [HFPipe.Start (length qs)] /\ HFPipe.MayProcess reg qs done /\
+      length (finished_in (s :: ss)) = length qs /\ ~ HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss));
   du_process : forall reg, HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss)) \/
     exists k, length (begun_in (s :: ss)) = S k /\ HFPipe.MayProcess reg (begun_in (s :: ss)) (schedule (s :: ss) ++ [HFPipe.Finish k]);
+  (** the requests of all this: those in the record, and one more if its
+      content never came. *)
   du_begun : begun_in (s :: ss) = taken_of (s_log s) \/ exists q, begun_in (s :: ss) = taken_of (s_log s) ++ [q] }.
 Theorem walk_gives c dec s ss : LimitsOk (k_lim c) -> Walk c dec (s :: ss) -> duties c dec s ss.
 Proof.
@@ -495,6 +549,8 @@ Proof.
   - now apply walk_expects.
   - eapply walk_life. exact W.
   - now apply (walk_closed _ _ _ _ W).
+  - intros reg. exact (walk_completed _ _ _ _ reg W).
+  - intros reg. exact (walk_unfinished _ _ _ _ reg W).
   - intros reg. exact (walk_process _ _ _ _ reg W).
   - apply (walk_begun _ _ _ _ W).
 Qed.

@@ -15,7 +15,7 @@
       ([relay_cut]); nothing of the partial response is passed on;
     - the origin server and the downstream side of the proxy take no
       request out of what came and close after at most an error response
-      ([desk_cut], [relay_down_cut]). *)
+      ([desk_cut], [relay_down_cut], [relay_down_course]). *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec Exec Response RRole Mono HFContext HFOctets HFGiven HFH1Detail HFH1CoverageTransfer HFServerRead HFClientRead HFClientConn HFServerConn.
 From FvHttp Require RefStream.
@@ -166,4 +166,59 @@ Theorem relay_down_cut r m t minor fs data reason : r_phase r = Listening -> r_o
 Proof.
   intros P O E H M I. destruct (request_cut reason _ _ _ _ _ _ H I M) as (st & V). exists st.
   unfold relay_next. rewrite O, P, E. unfold proxy_in. now rewrite V.
+Qed.
+
+(** The downstream side of the proxy, order by order. The request it takes
+    out of what came is the one that [proxy_in] reads; when there is none, the
+    error answer is the record. The connection is closed by [Quit]. *)
+Definition down_does r : list HFH1CoverageTransfer.action :=
+  match r_out r, r_phase r with
+  | [], Listening => match server_says reader (r_dend r) (r_down r) with
+      | SRefuse (Some st) => if bytes_eqb (r_out (snd (relay_next r))) (proxy_error st) then [MarkIncomplete; HFH1CoverageTransfer.Reply st] else []
+      | _ => [] end
+  | _, _ => match fst (relay_next r) with Quit => [ClosePeer] | _ => [] end end.
+(** The controller from [r] on: its own steps, and writes of any length,
+    with what it did, up to and without the state it stands in. *)
+Inductive Course (r : relay) : list HFH1CoverageTransfer.action -> relay -> Prop :=
+| CR_here : Course r [] r
+| CR_next acts v : Course r acts v -> Course r (acts ++ down_does v) (snd (relay_next v))
+| CR_wrote acts v w n : Course r acts v -> fst (relay_next v) = WriteDown w -> n <= length w -> Course r (acts ++ down_does v) (relay_did v (SentDown n)).
+Definition down_cut_off r m t minor fs data reason := r_phase r = Listening /\ r_out r = [] /\ r_dend r = ending_of reason /\
+  Head lenient_req (r_down r) (m,t,(1,minor)) fs data /\ m <> s_CONNECT /\ partial lenient_req (request_kind fs) fs data.
+(** Every course writes the error answer and nothing else, reads and dials
+    nothing, and has recorded the request; where it quits, [record_end] is
+    met by what it did. *)
+Lemma eqb_same x : bytes_eqb x x = true.
+Proof. now apply bytes_eqb_eq. Qed.
+Theorem relay_down_course r m t minor fs data reason : down_cut_off r m t minor fs data reason -> exists st, server_says reader (r_dend r) (r_down r) = SRefuse (Some st) /\
+  forall acts v, Course r acts v ->
+    (v = r /\ acts = [] \/ r_phase v = Finishing /\ (exists done, proxy_error st = done ++ r_out v) /\ In MarkIncomplete acts) /\
+    (fst (relay_next v) = Quit -> record_end lenient_req (request_kind fs) fs data reason (acts ++ down_does v)).
+Proof.
+  intros (P & O & E & H & M & I). destruct (request_cut reason _ _ _ _ _ _ H I M) as (st & V). rewrite <- E in V. exists st. split; [exact V|].
+  destruct (relay_down_cut r m t minor fs data reason P O E H M I) as (st' & N).
+  assert (Es : proxy_error st' = proxy_error st).
+  { unfold relay_next in N. rewrite O, P in N. unfold proxy_in in N. rewrite V in N. symmetry. exact (f_equal (fun p => r_out (snd p)) N). }
+  rewrite Es in N. clear st' Es.
+  assert (D : down_does r = [MarkIncomplete; HFH1CoverageTransfer.Reply st]) by (unfold down_does; rewrite O, P, V, N; cbn [snd r_out]; now rewrite eqb_same).
+  assert (G : forall acts v, Course r acts v -> v = r /\ acts = [] \/ r_phase v = Finishing /\ (exists done, proxy_error st = done ++ r_out v) /\ In MarkIncomplete acts).
+  { induction 1 as [|acts v C IH|acts v w n C IH W L]; [now left| |].
+    - right. destruct IH as [[-> ->]|(F & (done & X) & Y)].
+      + rewrite N, D. cbn. split; [reflexivity|]. split; [now exists []|now left].
+      + assert (S : snd (relay_next v) = v) by (unfold relay_next; rewrite F; now destruct (r_out v)). rewrite S.
+        split; [exact F|]. split; [eauto|]. apply in_app_iff. now left.
+    - right. destruct IH as [[-> ->]|(F & (done & X) & Y)]; [rewrite N in W; discriminate|]. split; [exact F|]. split; [|apply in_app_iff; now left].
+      cbn [relay_did r_out]. exists (done ++ firstn n (r_out v)). now rewrite <- app_assoc, firstn_skipn. }
+  intros acts v C. split; [now apply G|]. intros Q _. destruct (G _ _ C) as [[-> ->]|(F & _ & Y)]; [rewrite N in Q; discriminate|].
+  split; [apply in_app_iff; now left|]. intros _. apply in_app_iff. right.
+  unfold down_does. rewrite F, Q. destruct (r_out v); now left.
+Qed.
+(** And there is such a course to the end. *)
+Theorem relay_down_quits r m t minor fs data reason : down_cut_off r m t minor fs data reason -> exists acts v, Course r acts v /\ fst (relay_next v) = Quit.
+Proof.
+  intros (P & O & E & H & M & I). destruct (relay_down_cut r m t minor fs data reason P O E H M I) as (st & N).
+  pose proof (CR_next r _ _ (CR_here r)) as C. rewrite N in C. cbn [snd] in C. set (v := mkRelay _ _ _ _) in C.
+  destruct (r_out v) as [|b w] eqn:W; [exists ([] ++ down_does r), v; split; [exact C|]; unfold relay_next; now rewrite W|].
+  assert (X : fst (relay_next v) = WriteDown (r_out v)) by (unfold relay_next; rewrite W; reflexivity).
+  eexists. eexists. split; [exact (CR_wrote r _ _ _ (length (r_out v)) C X (Nat.le_refl _))|]. unfold relay_next. cbn [relay_did r_out r_phase]. rewrite skipn_all. reflexivity.
 Qed.

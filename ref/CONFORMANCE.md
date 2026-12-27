@@ -16,7 +16,7 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 ```
 
 - `SupportedInput` 只看输入，在运行之前就能判定。HTTP/1.1 接受任何输入。HTTP/3 源站的条件写在 `RefH3Abort` 中：控制流的帧被 HF 接受，关键流不结束，请求流的帧有序、字段段能够解码，其余单向流的类型和内容不限。HTTP/2 和 HTTP/3 客户端没有给出这样的输入族。
-- `Aborted` 是运行的结果，表示控制器放弃了连接。HTTP/1.1 没有这种情形，拒绝和关闭都在 `ProvedConformance` 之内。
+- `Aborted` 是运行的结果，表示控制器放弃了连接。HTTP/1.1 没有这种情形：它在定义中恒为假，拒绝和关闭都在 `ProvedConformance` 之内。因此 HTTP/1.1 的“没有放弃连接”不是活性或进展的结论，不表示每条请求都会得到回答。
 - `PermittedAbort` 给出放弃的那一步和它的依据。HTTP/3 的依据用 HF 的定义写在对端实际发来的字节上，归咎于对端的错误码只在对端确有相应错误时使用（`RefH3Abort.stops_grounded`、`RefH3Abort.code_blames`）。单条请求被拒绝时同样有依据（`RefH3Abort.refused_grounded`）。HTTP/2 见下一条。
 - HTTP/2 的原因由 `RefH2Abort.why_step` 按控制器的失败分支逐一给出，没有原因恰好等价于这一步成功（`RefH2Abort.why_exact`），所以正常接受并继续运行的输入不能建立任何原因（`RefH2Abort.goes_on`），同一步也不会有两个原因（`RefH2Abort.one_ground`）。原因分三类：HF 在对端的字节上停下，包括前言不符、帧格式错误和审计不接受的帧。HF 接受而超出程序声明的限制，包括不处理的帧或大于 255 的流号、过小的对端设置、超过 32 条流、不提供的消息、过大的响应总量和不合要求的方案或 authority。其余为内部失败。HF 的审计可靠而不完备，前两类不证明对端违反协议，程序也不发送任何归咎对端的错误码，只关闭连接。
 - `InternalFailure` 是 HTTP/2 的内部失败：程序自己的两次检查不一致，或者即将写出、报告的内容没有通过检查。它不属于 `PermittedAbort`（`RefHFConforms.failure_not_permitted`），也不宣称协议允许这种放弃。没有证明它不会发生。
@@ -28,9 +28,11 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 
 `RefHFConforms.http1_conforms` 对 HTTP/1.1 源站、客户端和代理的每次执行给出 `ProvedConformance`，对输入没有条件，也没有放弃连接的情形。客户端只要求连接确实通向目标源站。每个角色的结论都针对同一次执行：
 
-- **源站**：一次程序运行、一个会话和一条 HF 服务器状态序列，三者的输入、输出、请求和响应相同，见 `RefOriginConform.origin_holds`。拒绝路径、期待、生命期和处理次序都是这条状态序列的结论（`RefWalk.walk_gives`）。
+- **源站**：一次程序运行、一个会话和一条 HF 服务器状态序列，三者的输入、输出、请求和响应相同，见 `RefOriginConform.origin_holds`。拒绝路径、期待、生命期和处理次序都是这条状态序列的结论（`RefWalk.walk_gives`）。带 `close` 的请求不论方法，回答之后控制器只写完这个响应就停止，不再读取，也不写出请求之后已经缓冲的内容（`RefClosing.close_decided`、`RefClosing.leaves_only`、`RefClosing.leaves_stops`）。带 `close` 的 CONNECT 以 403 拒绝，不进入隧道。
 - **客户端**：一条状态序列同时给出发送节奏和生命期，见 `RefUserLife.user_life`。
 - **代理**：一个两侧连接的状态，与实际收发的内容逐条连接相同，见 `RefRelayConform.relay_holds`。下游的状态序列、会话、每条上游连接及其生命期都是它的一部分。与对端共同运行时见 `RefRelayConform.joint_holds`。
+
+处理次序 `HFPipe.MayProcess` 要求每条请求都有开始和结束，所以只对处理完成的执行成立。每条已开始的请求都有最终响应时，实际事件序列本身就满足它，不补任何事件（`RefWalk.walk_completed`）。源站在两次输出之间且没有为下一条请求先发 100 时如此（`RefOriginConform.resting`），代理在等待下一条请求时如此（`RefRelayConform.tracked_settled`）。其余情形恰好只有最后一条请求没有最终响应：它正在被读取或回答，或者连接先结束，请求被放弃。这时实际序列不满足 `MayProcess`，已证明的是它之前的请求构成完整的处理次序，随后只有它的开始（`RefWalk.walk_unfinished`）。`RefWalk.walk_process` 说的是补上这个结束之后的序列，不是实际发生的事件。
 
 范围有三点。第一，只凭头部就拒绝的请求（源站的提前 413，代理的 417 和 403），以及带内容的 CONNECT，不构成 HF 意义上的完整交换，因为内容没有读完。它们由状态序列、期待和拒绝的结论约束，不计入会话。第二，会话只记录 100 的转发，103 等其他中间响应由转发和来源的结论约束。第三，联合执行中的对端是满足 HF 机器的任意程序，没有另外证明提取的客户端和源站程序逐步充当这样的对端，也没有假定对端来自 REF。
 
@@ -59,12 +61,12 @@ aborted_order  RefExec e -> Aborted e -> 不再有动作，此前发出的内容
 | `HFIngressResponse.fatal_header` | 已证 | 客户端见 `RefHFExtras.fatal_undelivered`，分帧无法恢复的响应及其后的内容都不会交付 |
 | `HFH1Receive.after_request` | 已证 | `RefEndpoint.serve_checked`、`RefProxy.proxy_read_checked` |
 | `HFH1Receive.after_response`、`HFH1DuplexPolicy.processed`、`HFH1DuplexPolicy.fault_blocks_reuse` | 已证 | 客户端见 `RefEndpoint.poll_checked`、`RefEndpoint.poll_no_reuse`。代理对这类响应返回 502，每条上游连接只用一次 |
-| `HFH1Receive.record_end` | 已证 | `RefIncomplete.user_cut` 与 `RefIncomplete.user_records`：客户端报告不完整、不交付这个响应并关闭连接。`RefIncomplete.relay_cut`：代理以 502 代替它并关闭上游。`RefIncomplete.desk_cut` 与 `RefIncomplete.relay_down_cut`：内容中断的请求不会被取出，回答错误后关闭。命令与 HF 动作的对应写在 `RefIncomplete` 的 `user_does`、`relay_does`、`desk_does` 中。请求一侧不含 CONNECT，它的内容不按正文读取 |
+| `HFH1Receive.record_end` | 已证 | `RefIncomplete.user_cut` 与 `RefIncomplete.user_records`：客户端报告不完整、不交付这个响应并关闭连接。`RefIncomplete.relay_cut`：代理以 502 代替它并关闭上游。`RefIncomplete.desk_cut`：源站不取出内容中断的请求，回答错误后关闭。`RefIncomplete.relay_down_course`：代理下游从中断起，控制器的任意进程只写错误响应，不连接上游，停止时它的动作满足 `record_end`。这样的进程存在（`RefIncomplete.relay_down_quits`）。命令与 HF 动作的对应写在 `RefIncomplete` 的 `user_does`、`relay_does`、`desk_does`、`down_does` 中。请求一侧不含 CONNECT，它的内容不按正文读取 |
 | `HFClientConn.KRun` | 已证 | `RefUser.user_paced`、`RefRelay.relays_up` |
 | `HFServerConn.SRun` | 已证 | `RefWalk.walk_run`，源站和代理下游的状态序列都是 `RefWalk` 的 `Walk` |
 | `HFH1Lifetime.client_lifetime` | 已证 | 客户端见 `RefUserLife.user_life`，代理的每条上游连接见 `RefRelayConform.run_life`。事件由状态序列的每一步得到，关闭是机器自己的一步，连接已关闭时不需要补任何事件（`RefUserLife.trace_closed`） |
 | `HFH1Lifetime.server_lifetime` | 已证 | 源站和代理下游都由 `RefWalk.walk_life` 给出，已关闭时见 `RefWalk.walk_closed`。代理程序结束时下游一定已关闭，见 `RefRelayConform.relay_holds` |
-| `HFPipe.MayProcess` | 已证 | 源站和代理下游都由 `RefWalk.walk_process` 给出，次序是实际发生的次序（`RefWalk.walk_serial`），处理的请求就是执行记录中的请求（`RefWalk.walk_begun`） |
+| `HFPipe.MayProcess` | 已证 | 源站和代理下游。处理完成时，实际事件序列直接满足它（`RefWalk.walk_completed`）。处理中或连接先结束时，最后一条请求没有结束事件，实际序列不满足它，适用的结论是 `RefWalk.walk_unfinished`，见第 1 节。次序见 `RefWalk.walk_serial`，处理的请求就是执行记录中的请求（`RefWalk.walk_begun`） |
 | `HFPipe.Pace` | 已证 | `RefUser.user_paced` 的 `HFPipe.PRun` 每步都含 `HFPipe.Pace` 的 Should 级 |
 | `HFPipe.RetryPlan` | 不适用 | 三个角色都不重试 |
 | `HFClientStream.exchange` | 已证 | `RefUserSend.client_exchange`，范围是单条请求，带 Expect 时程序只接受单条 |

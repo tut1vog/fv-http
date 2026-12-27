@@ -61,11 +61,19 @@
 | X01 `HFIngressTransaction.session` | `RefOriginConform.origin_holds`、`RefRelaySession.story_forwarded`、`RefRelayConform.relay_holds` |
 | X02 `HFLimits.RfcRefusalPath` | `RefWalk.walk_refusals`、`RefMethod.refusal_method` |
 | X03 `HFExpectConn.EPath` | `RefWalk.walk_expects`、`RefRelayConform.prompt` |
-| X04 `HFH1Receive.record_end` | `RefIncomplete` |
+| X04 `HFH1Receive.record_end` | `RefIncomplete.user_records`、`RefIncomplete.relay_cut`、`RefIncomplete.desk_cut`、`RefIncomplete.relay_down_course` |
 | X05 `HFInterleave.run` | `RefRelayJoint.joint_runs`、`RefRelayConform.joint_holds` |
 | X06、X07 两侧生命期 | `RefUserLife.user_life`、`RefRelayConform.run_life`、`RefWalk.walk_life`、`RefWalk.walk_closed` |
-| X08 `HFPipe.MayProcess` | `RefWalk.walk_process` |
+| X08 `HFPipe.MayProcess` | `RefWalk.walk_completed`、`RefWalk.walk_unfinished` |
 | X09 同一次执行 | `RefOriginConform.origin_run`、`RefUserLife.Lived`、`RefRelayConform.relay_run` |
 | X10 阶段总定理与回归 | `RefHFConforms.http1_conforms`、`RefH1Ex`、`test.py` 中的切换与关闭例子 |
 
-证明过程中发现程序的一处偏差并已修正：对带 `Connection: close` 的 CONNECT 和 Upgrade 请求，源站的成功响应原来没有相应的 close 选项（RFC 9112 §9.6）。现在 CONNECT 的响应带上 close，Upgrade 请求按普通请求回答并关闭。
+证明过程中发现程序的一处偏差：对带 `Connection: close` 的 CONNECT 和 Upgrade 请求，源站的成功响应没有相应的 close 选项（RFC 9112 §9.6）。Upgrade 请求现在按普通请求回答并关闭。CONNECT 的第一次修正只补上了 close 字段，仍然进入隧道，由下面的 F11 改正。
+
+### 交叉评审后的整改
+
+| 项 | 问题 | 整改与证据 |
+| --- | --- | --- |
+| REF-F11 | 带 close 的 CONNECT 返回 2xx 后仍进入隧道，既有测试由客户端先结束写端，掩盖了问题 | 以 403 拒绝并关闭（`RefPolicy.accepted_lasting`）。`RefClosing` 对任意方法证明控制器写完响应即停止，已并入 `RefHFConforms.ref_conforms`。例子 `RefH1Ex.connect_closes`、`RefH1Ex.connect_opens`。`test.py` 的 `server_closes` 不由客户端结束写端，检查服务器自行关闭、缓冲的后续数据不回显，并保留普通 CONNECT 与 Upgrade 的切换 |
+| REF-F12 | `walk_process` 在末尾补了结束事件，不能说实际执行直接满足 `MayProcess` | 处理完成时见 `RefWalk.walk_completed`，未完成或连接先结束时见 `RefWalk.walk_unfinished`，后者同时证明此时不满足 `MayProcess`。程序行为没有为此改动 |
+| REF-F13 | 代理下游的请求中断没有对应到 HF 动作 | 动作映射 `RefIncomplete.down_does`，`RefIncomplete.relay_down_course` 与 `RefIncomplete.relay_down_quits` 给出 `record_end`，已并入 `p1_cut`。例子 `RefH1Ex.proxy_records` |

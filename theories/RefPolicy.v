@@ -83,6 +83,9 @@ Proof.
   - split; [|reflexivity]. intros _ E. apply bytes_eqb_eq in E. congruence.
 Qed.
 Definition connection_close q cl := connect_payload q || cl.
+(** A CONNECT that says "close" is refused as well: the server would have to
+    close after its answer (RFC 9112 §9.6), and an answer 2xx opens the
+    tunnel at once (RFC 9110 §9.3.6). *)
 Definition policy q :=
   let fs := req_fields q in let m := req_method q in
   match destination q with
@@ -90,7 +93,7 @@ Definition policy q :=
   | VDrop => Some Bad
   | VServe _ _ =>
     if negb (supported m) then Some (if is_standard_method m then Disallowed else NotImplemented)
-    else if bytes_eqb m s_CONNECT && negb (bytes_eqb (req_target q) (B "a:80")) then Some Forbidden
+    else if bytes_eqb m s_CONNECT && (negb (bytes_eqb (req_target q) (B "a:80")) || says_close fs) then Some Forbidden
     else if connect_payload q then Some Bad
     else if negb (coding_ok fs) then Some NotImplemented
     else if negb (content_ok fs) then Some Unsupported
@@ -109,4 +112,10 @@ Proof.
   destruct (supported _), (coding_ok _); cbn [negb];
     repeat match goal with |- context [if ?b then _ else _] => destruct b; try discriminate end;
     destruct (evaluate q); try discriminate; eauto 8.
+Qed.
+Lemma accepted_lasting q : policy q = None -> req_method q = s_CONNECT -> says_close (req_fields q) = false.
+Proof.
+  unfold policy. intros P M. rewrite M in P. destruct (destination q); try discriminate.
+  change (supported s_CONNECT) with true in P. change (bytes_eqb s_CONNECT s_CONNECT) with true in P. cbn [negb andb] in P.
+  destruct (says_close (req_fields q)); [rewrite orb_true_r in P; discriminate|reflexivity].
 Qed.

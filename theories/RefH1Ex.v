@@ -4,7 +4,7 @@
     lifetimes do not accept. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec Response HFServerRead HFClientConn HFServerConn HFConn HFExpectConn HFPipe HFContext HFClientRead HFSeq HFAssoc.
-From FvHttp Require Import RefServer RefRender RefLife RefClient RefOutbound RefTransport RefRelay RefRelayJoint RefWalk RefOriginRun RefProxy.
+From FvHttp Require Import RefServer RefRender RefLife RefClient RefOutbound RefTransport RefRelay RefRelayJoint RefWalk RefOriginRun RefProxy RefDesk RefIncomplete RefClosing.
 From FvHttp Require HFUri HFH1Lifetime RefUser.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
@@ -120,6 +120,31 @@ Definition cut_post := B "POST / HTTP/1.1" ++ crlf ++ B "Host: a" ++ crlf ++ B "
 Example servers_refuse : (match server ELost cut_post with Send None r _ Stop => rsp_status r | _ => 0 end) = 400 /\
   (let '(o,r) := relay_next (told_ (told_ relay_open (FromDown cut_post)) (DownEnds ELost)) in (o,r_phase r,down_status (r_out r))) = (Proceed,Finishing,(400,true)).
 Proof. split; vm_compute; reflexivity. Qed.
+
+(** The proxy's downstream side, from the end of the connection to [Quit]:
+    what it did is what [record_end] asks for. *)
+Definition down0 := told_ (told_ relay_open (FromDown cut_post)) (DownEnds ELost).
+Definition down1 := does down0.
+Definition down2 := told_ down1 (SentDown (length (r_out down1))).
+Example proxy_records : Course down0 (([] ++ down_does down0) ++ down_does down1) down2 /\ fst (relay_next down2) = Quit /\
+  (([] ++ down_does down0) ++ down_does down1) ++ down_does down2 = [HFH1CoverageTransfer.MarkIncomplete;HFH1CoverageTransfer.Reply 400;HFH1CoverageTransfer.ClosePeer].
+Proof.
+  split; [|split; vm_compute; reflexivity]. eapply (CR_wrote _ _ _ (r_out down1)); [apply (CR_next _ _ down0), CR_here|vm_compute; reflexivity|apply Nat.le_refl].
+Qed.
+
+(** ** Closing
+    A CONNECT that says "close" is refused and the server leaves; what is
+    already there behind it changes nothing in what is written. Without
+    "close" the same octets open the tunnel, and are its first. *)
+Definition connect_head := B "CONNECT a:80 HTTP/1.1" ++ crlf ++ B "Host: a:80" ++ crlf.
+Definition behind := B "not-http".
+Definition put_status (w : bytes) := match client_says RoleUA EOpen (B "CONNECT") w with CRead r z _ => (rsp_status r, says_close (rsp_fields r), z) | _ => (0,false,[]) end.
+Example connect_closes : let ask := connect_head ++ B "Connection: close" ++ crlf ++ crlf in
+  exists w, desk_decide None (Look EOpen (ask ++ behind) None) = Putting w Leave /\ desk_decide None (Look EOpen ask None) = Putting w Leave /\
+    (let '(st,cl,_) := put_status w in (st,cl)) = (403,true) /\ desk_decide None (desk_did (Putting w Leave) (DWrote (length w))) = Over.
+Proof. eexists. split; [vm_compute; reflexivity|]. split; [|split]; vm_compute; reflexivity. Qed.
+Example connect_opens : exists w, desk_decide None (Look EOpen (connect_head ++ crlf ++ behind) None) = Putting w Echoing /\ put_status w = (200,false,behind).
+Proof. eexists. split; [vm_compute; reflexivity|]. vm_compute. reflexivity. Qed.
 
 (** ** Orders that are no lifetime *)
 Definition closing_get := mkRequest (B "GET") (B "/") (1,1) [(B "Host",B "a");(s_connection,B "close")] [] [].

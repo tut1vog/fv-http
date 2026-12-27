@@ -69,6 +69,17 @@ Proof.
   - destruct (proxy_out _ _ _ _) as [| |? ? []]; discriminate.
 Qed.
 
+(** While the program listens for a request, every request before has its
+    final response. *)
+Lemma tracked_settled r w : tracks r w -> r_phase r = Listening -> Walk hop relay_dec (w_srv w :: w_past w) ->
+  length (finished_in (w_srv w :: w_past w)) = length (begun_in (w_srv w :: w_past w)).
+Proof.
+  destruct 1 as [x e w0 a l g o past ups org Lg P [[_ A] B] Sy|x e w0 ph a l g o past ups org q tail last pre b all ux ue got v left m c u0 cb Lg P B Rq El Gp F Md Fi Sy|r w Hp B Hl Hw Cl]; intros L W.
+  - now apply (between_done _ _ _ _ W).
+  - cbn in L. destruct Fi as [([->| ->] & _)|[-> _]]; discriminate.
+  - congruence.
+Qed.
+
 Record relay_run (t : list event) (r : relay) (w : world) : Prop := {
   rr_exec : RelayExec t r;
   rr_world : relays w;
@@ -76,6 +87,7 @@ Record relay_run (t : list event) (r : relay) (w : world) : Prop := {
   (** downstream: the machine, and all that follows from its states; *)
   rr_machine : Walk hop relay_dec (w_srv w :: w_past w);
   rr_duties : duties hop relay_dec (w_srv w) (w_past w);
+  rr_settled : r_phase r = Listening -> length (finished_in (w_srv w :: w_past w)) = length (begun_in (w_srv w :: w_past w));
   rr_prompt : fst (relay_next r) = ReadDown -> forall q, preview (r_down r) = Some q -> expects_continue q = false /\ req_method q <> s_CONNECT;
   (** the requests and responses as exchanges, with their connections; *)
   rr_exchanges : exchanged w;
@@ -87,6 +99,7 @@ Theorem relay_any t r w : RelayExec t r -> relays w -> Corresponds t r w -> rela
 Proof.
   intros E R C. pose proof (relays_walk _ R) as W. constructor; auto.
   - exact (walk_gives hop relay_dec _ _ no_limits_ok W).
+  - intros L. exact (tracked_settled _ _ (co_tracks _ _ _ C) L W).
   - exact (prompt r).
   - exact (tracked_exchanges _ _ (co_tracks _ _ _ C)).
   - intros c i k N. pose proof (relays_up _ R _ _ _ N) as K. split; [exact K|]. split; [exact (run_life _ K)|].

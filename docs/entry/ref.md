@@ -11,7 +11,7 @@
 
 <!-- entry limitations-scope 3795 -->
 
-- **可执行参考实现 REF**：总定理针对 Rocq 中的连接控制器，只证明 HF 适用义务的一个子集。没有推出或只部分推出的入口在[对照表](../ref/CONFORMANCE.md)第 7 节单独列出。提取器、OCaml、Zarith、套接字与 QUIC 适配层没有验证。它只说明已经做过的事合规，不保证任意对端下都能完成交换。HTTP/1.1 的会话只含内容读完的交换，只凭头部拒绝的请求另行约束。代理的联合执行以满足 HF 机器的对端为前提，没有把提取的三个 REF 程序直接合成一个封闭系统。预先判定的支持输入只覆盖 HTTP/1.1 三个角色和 HTTP/3 源站，HTTP/2 和 HTTP/3 客户端没有给出。HTTP/3 不支持动态 QPACK 表、推送和 CONNECT，只与一个独立的 HTTP/3 层做过互操作实验，双方共用 QUIC 传输库，一般互操作尚未完成。HTTP/2 不支持 TLS、推送和流复位，没有证明其内部失败不会发生。
+- **可执行参考实现 REF**：总定理针对 Rocq 中的连接控制器，只证明 HF 适用义务的一个子集。没有推出或只部分推出的入口在[对照表](../ref/CONFORMANCE.md)第 7 节单独列出。提取器、OCaml、Zarith、套接字与 QUIC 适配层没有验证。它只说明已经做过的事合规，不保证任意对端下都能完成交换。HTTP/1.1 的 `~ Aborted` 由定义成立，不是进展的结论。处理次序 `MayProcess` 只对处理完成的执行成立，连接先结束时最后一条请求没有结束事件。HTTP/1.1 的会话只含内容读完的交换，只凭头部拒绝的请求另行约束。代理的联合执行以满足 HF 机器的对端为前提，没有把提取的三个 REF 程序直接合成一个封闭系统。预先判定的支持输入只覆盖 HTTP/1.1 三个角色和 HTTP/3 源站，HTTP/2 和 HTTP/3 客户端没有给出。HTTP/3 不支持动态 QPACK 表、推送和 CONNECT，只与一个独立的 HTTP/3 层做过互操作实验，双方共用 QUIC 传输库，一般互操作尚未完成。HTTP/2 不支持 TLS、推送和流复位，没有证明其内部失败不会发生。
 
 <!-- entry architecture-relations 7355 -->
 | HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务的一个子集（`RefHFConforms.ref_conforms`），HTTP/1.1 三个角色无条件（`RefHFConforms.http1_conforms`，客户端需连接通向目标），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取与适配层属于可信边界 |
@@ -33,7 +33,9 @@
 | `RefOriginConform.origin_holds` | 源站的一次执行同时对应一个接收会话和一条服务器状态序列，拒绝路径、期待、生命期和处理次序都是后者的结论 | 任意输入 |
 | `RefRelayConform.relay_holds` | 代理的一次执行对应一个两侧连接的状态，含下游会话与状态序列、每条上游连接及其生命期 | 任意输入 |
 | `RefRelayConform.joint_holds` | 代理与客户端、多个上游服务器的联合执行，对每条上游连接都是一次 `HFInterleave.run` | 对端是 HF 机器的任意执行 |
-| `RefIncomplete.user_cut`、`RefIncomplete.relay_cut`、`RefIncomplete.desk_cut` | 中断的消息记为不完整，不交付、不转发、不处理，并关闭连接 | 头部已收齐，请求不是 CONNECT |
+| `RefIncomplete.user_cut`、`RefIncomplete.relay_cut`、`RefIncomplete.desk_cut`、`RefIncomplete.relay_down_course` | 中断的消息记为不完整，不交付、不转发、不处理，并关闭连接 | 头部已收齐，请求不是 CONNECT |
+| `RefWalk.walk_completed`、`RefWalk.walk_unfinished` | 每条已开始的请求都有最终响应时，实际事件序列满足 `HFPipe.MayProcess`。否则只有最后一条没有结束，此前的请求构成完整的处理次序 | 源站与代理下游的任意状态序列 |
+| `RefClosing.close_decided`、`RefClosing.leaves_only` | 带 `close` 的请求得到响应后，源站不再读取，只写完响应便停止，CONNECT 不进入隧道 | 任意方法，已缓冲的后续内容任意 |
 | `RefUserSend.client_exchange` | 客户端与任意服务器之间的等待、提前响应与分段发送 | 单条请求 |
 | `RefRelay.relay_runs`、`RefRelay.relayed_origin` | 代理两侧是 HF 的连接执行，每个响应来自对应的上游响应，或者是代理自己的回答 | 任意输入 |
 | `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |

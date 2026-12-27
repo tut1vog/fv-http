@@ -37,15 +37,12 @@ Definition problem_fields p :=
 Definition problem_reply m cl p :=
   mkResponse (1,1) (code p) [] (problem_fields p ++ close_fields cl)
     (if no_body m (code p) then [] else st_bytes (code p)) [].
-(** The answer to CONNECT says "close" when the request did (RFC 9112
-    §9.6); the tunnel that follows is not HTTP. *)
-Definition connected q := let r := empty_ok (says_close (req_fields q)) in (r,rser r,CTunnel).
 Definition reply q cl :=
   match policy q with
   | Some p => let r := problem_reply (req_method q) cl p in (r,rser r,keep cl)
   | None =>
   let m := req_method q in
-  if bytes_eqb m s_CONNECT then connected q
+  if bytes_eqb m s_CONNECT then (empty_ok false,rser (empty_ok false),CTunnel)
   else if can_upgrade q then (upgrade,rser upgrade,CTunnel)
   else if bytes_eqb m s_HEAD then (empty_ok cl,rser (empty_ok cl),keep cl)
   else let b := echo_body q in
@@ -145,10 +142,10 @@ Proof.
   destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C.
   - intros [= <- <- <-]. split.
     + apply W_final; [|reflexivity|discriminate].
-      assert (O : rser_ok (req_method q) (empty_ok (says_close (req_fields q))) = true).
-      { unfold rser_ok, rframe_ok, bodiless, no_cl, no_body, tunnel. rewrite C. destruct (says_close (req_fields q)); reflexivity. }
-      pose proof (octets_of _ _ O) as A. unfold tunnel in A. rewrite C in A. destruct (says_close (req_fields q)); exact A.
-    + right. split; [reflexivity|]. split; [intros a [<-|[]]; destruct (says_close (req_fields q)); split; reflexivity|discriminate].
+      assert (O : rser_ok (req_method q) (empty_ok false) = true).
+      { unfold rser_ok, rframe_ok, bodiless, no_cl, no_body, tunnel. rewrite C. reflexivity. }
+      pose proof (octets_of _ _ O) as A. unfold tunnel in A. rewrite C in A. exact A.
+    + right. split; [reflexivity|]. split; [intros a [<-|[]]; split; reflexivity|discriminate].
   - destruct (can_upgrade q) eqn:U; [intros [= <- <- <-]; now apply upgrade_good|].
     destruct (bytes_eqb (req_method q) s_HEAD) eqn:H.
     + intros [= <- <- <-]. split; [|left; destruct cl; split; reflexivity].
@@ -164,8 +161,8 @@ Qed.
 (** Whatever the answer, it says "close" where the request does. *)
 Lemma reply_says q cl r w k : reply q cl = (r,w,k) -> says_close (req_fields q) = true -> cl = true -> says_close (rsp_fields r) = true.
 Proof.
-  unfold reply. intros E S ->. destruct (policy q) as [f|]; [injection E as <- _ _; now destruct f|].
-  destruct (bytes_eqb (req_method q) s_CONNECT); [injection E as <- _ _; rewrite S; reflexivity|].
+  unfold reply. intros E S ->. destruct (policy q) as [f|] eqn:P; [injection E as <- _ _; now destruct f|].
+  destruct (bytes_eqb (req_method q) s_CONNECT) eqn:C; [apply bytes_eqb_eq in C; rewrite (accepted_lasting q P C) in S; discriminate S|].
   destruct (can_upgrade q) eqn:U; [unfold can_upgrade in U; rewrite S in U; discriminate U|].
   destruct (bytes_eqb (req_method q) s_HEAD); [injection E as <- _ _; reflexivity|].
   destruct (_ && _); injection E as <- _ _; reflexivity.

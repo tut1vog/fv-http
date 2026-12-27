@@ -45,7 +45,7 @@ Lemma undated q cl r w k : reply q cl = (r,w,k) ->
   field_values Origin.s_etag_o (rsp_fields r) = [].
 Proof.
   unfold reply. destruct (policy q) as [p|]; [intros [= <- _ _]; destruct p, cl; repeat split; reflexivity|].
-  destruct (bytes_eqb (req_method q) s_CONNECT); [intros [= <- _ _]; destruct (says_close (req_fields q)); repeat split; reflexivity|].
+  destruct (bytes_eqb (req_method q) s_CONNECT); [intros [= <- _ _]; repeat split; reflexivity|].
   destruct (can_upgrade q); [intros [= <- _ _]; repeat split; reflexivity|].
   destruct (bytes_eqb (req_method q) s_HEAD); [intros [= <- _ _]; destruct cl; repeat split; reflexivity|].
   destruct (_ && _); intros [= <- _ _]; destruct cl; repeat split; reflexivity.

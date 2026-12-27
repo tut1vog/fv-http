@@ -68,6 +68,8 @@ Print Assumptions RefWalk.walk_serial.
 Print Assumptions RefWalk.walk_process.
 Print Assumptions RefWalk.walk_begun.
 Print Assumptions RefWalk.walk_gives.
+Print Assumptions RefWalk.walk_completed.
+Print Assumptions RefWalk.walk_unfinished.
 Print Assumptions RefMethod.refusal_method.
 Print Assumptions RefOriginRun.run_walking.
 Print Assumptions RefOriginRun.next_walking.
@@ -76,6 +78,9 @@ Print Assumptions RefConform.final_duties.
 Print Assumptions RefDuty.final_exchange.
 Print Assumptions RefDesk.desk_runs.
 Print Assumptions RefDesk.desk_attended.
+Print Assumptions RefClosing.close_decided.
+Print Assumptions RefClosing.leaves_only.
+Print Assumptions RefClosing.leaves_stops.
 Print Assumptions RefUser.user_paced.
 Print Assumptions RefUserLife.user_life.
 Print Assumptions RefUserText.user_text.
@@ -92,6 +97,7 @@ Print Assumptions RefRelay.upstream_aligned.
 Print Assumptions RefRelay.relay_history.
 Print Assumptions RefRelay.proxy_history.
 Print Assumptions RefRelayConform.relay_holds.
+Print Assumptions RefRelayConform.tracked_settled.
 Print Assumptions RefRelayConform.joint_holds.
 Print Assumptions RefRelayJoint.joint_runs.
 Print Assumptions RefIncomplete.user_cut.
@@ -99,6 +105,8 @@ Print Assumptions RefIncomplete.user_records.
 Print Assumptions RefIncomplete.relay_cut.
 Print Assumptions RefIncomplete.desk_cut.
 Print Assumptions RefIncomplete.relay_down_cut.
+Print Assumptions RefIncomplete.relay_down_course.
+Print Assumptions RefIncomplete.relay_down_quits.
 Print Assumptions RefH1Ex.one_get.
 Print Assumptions RefProxy.proxy_back.
 Print Assumptions RefH2Conform.mux_conforms.
