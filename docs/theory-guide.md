@@ -468,9 +468,15 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
 43. [`iv-x-b.md`](iv-x-b.md)：IV-X-B 报告。先读主定理与 IV558 的表，再从 `implementations/lifecycle/HapReqC.v` 的 `request_history` 读起；与实现无关的请求投影在 `implementations/lifecycle/ReqProj.v`。前置阅读是 [`iv-x-a.md`](iv-x-a.md)。
 44. [`iv-x-c1.md`](iv-x-c1.md)：IV-X-C1 报告。先读主定理与 IV569 的前提表，再从 `implementations/lifecycle/HapRelay.v` 的步骤与 `relay_forwarded` 读起，反例在 `implementations/lifecycle/HapRelayRules.v`。前置阅读是 [`iv-x-b.md`](iv-x-b.md)。
+45. [`iv-x-c2.md`](iv-x-c2.md)：IV-X-C2 报告。先读主定理与 IV600 的前提表，再读 `implementations/lifecycle/NgxRespGen.v` 的步骤、`implementations/lifecycle/HapRespOut.v` 的 `hap_text` 与 `implementations/lifecycle/NgxToClient.v` 的 `relayed_read`。前置阅读是 [`iv-x-c1.md`](iv-x-c1.md)。
 
 20. [`hs-iv-g-v1.md`](hs-iv-g-v1.md)：HS-IV-G 报告。第 0 节是四问答复，第 1 节是结果与来源对照，**第 5 节写明已证的充分条件与没有证的必要性（按 HS-F87、HS-F88 整改过）**，第 6.5 节逐条登记归属性质的强度边界，第 8 节是 OPEN。
 21. [`hs-iv-h-v1.md`](hs-iv-h-v1.md)：HS-IV-H 报告。第 0 节是四个问题的答案，第 1 节是结果与来源对照，第 3 节是 `Framings` 的规范依据与它唯一的缺口，**第 4、5 节是两个计数界的分别判定与那条见证说明了什么、没说明什么**，第 7 节是二值结论现在的样子，第 10 节是 OPEN。
+46. [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)：IV-X-C2 与 HCC v1 的对接。先读主定理与 IV629 的前提清单，再读 `implementations/lifecycle/HccLife.v` 开头的四份视图与 `hcc_obs`。前置阅读是 [`iv-x-c2.md`](iv-x-c2.md) 与 `theories/HCCv1.v`。
+47. [`iv-x-c3.md`](iv-x-c3.md)：IV-X-C3 报告。先读 IV632 的四种事实与 IV658 的非等价审查，再读 `implementations/lifecycle/NgxClose.v` 的 `crun`、`implementations/lifecycle/HapClose.v` 的 `hrun` 与 `implementations/lifecycle/HccClose.v` 的 `closed_observed`。前置阅读是 [`iv-x-c2-hcc.md`](iv-x-c2-hcc.md)。
+48. [`iv-x-d1.md`](iv-x-d1.md)：IV-X-D1 报告。先读 IV662 的共同字段表与 IV671 的指针表，再读 `implementations/lifecycle/NgxJoint.v` 的 `jstep`、`implementations/lifecycle/HapPtr.v` 的 `pstep` 与 `implementations/lifecycle/HccJoint.v` 的 `Joint`。前置阅读是 [`iv-x-c3.md`](iv-x-c3.md)。
+49. [`iv-x-d2.md`](iv-x-d2.md)：IV-X-D2 报告。先读 IV693 的五种事实与 IV719 的状态表，再读 `implementations/lifecycle/HapPartial.v` 的 `hap_ip`、`implementations/lifecycle/NgxPartial.v` 的 `ngx_ip` 与 `implementations/lifecycle/HccPartial.v` 的 `Reading`。前置阅读是 [`iv-x-d1.md`](iv-x-d1.md)。
+50. [`iv-x-d3a.md`](iv-x-d3a.md)：IV-X-D3-A 报告。先读 IV723 的三类信息性响应与 IV729 的执行域，再读 `implementations/lifecycle/NgxInterim.v` 的 `istep`、`implementations/lifecycle/HapInterim.v` 的 `qstep` 与 `implementations/lifecycle/HccInterim.v` 的 `IJoint`。前置阅读是 [`iv-x-d2.md`](iv-x-d2.md)。
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
 
@@ -561,6 +567,32 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道连接级响应（例如空闲 408）怎么投影、以及它为什么会让候选判 `¬HCCI`：读 `theories/HSProjNone.v`。`IgTagOk` 是标签的忠实性条件（HS459 漏掉的那一条），`idle_forces_none` 是它在空闲序号上的后果，`idle_record_not_hcci` 是候选的判定——按 SD-II 的 R-III-7，那是候选误判而不是协议缺陷。
 - 想知道一次 HF 执行怎么变成一份完整的观察、候选又怎么判它：读 `theories/HSProjConn.v`。`conn_projection` 是拼装与判定，`conn_projection_safe` 是裁决，条件表在报告 `docs/hs-v-a-conn-v1.md` 第 3 节——尤其注意那条完整性前提为什么必须写出来。
 - 想看具体见证：正常执行读 `theories/HSProjEx.v`（`one_safe`、`two_safe`），差异回归读 `theories/HSProjDiff.v`（`idle_joint`）。后者是 HS-V 要求的联合反例，读它之前请先看报告里的不可转移声明。
+- 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+- 想看 HS 怎样接上冻结的 HCC v1：先读 [`hs-v-b-qview-v1.md`](hs-v-b-qview-v1.md) 的「这一段差额是什么」，再看 `theories/HSQview.v` 的 `qv_of`、`qv_faithful`，然后是 `req_sim_eq` 与 `qv_qok`，最后是两条见证 `sim_not_qok`、`sim_not_qt`。
+- 想看两个组件的观察怎样各自独立产生：读 [`hs-v-b-read-v1.md`](hs-v-b-read-v1.md) 第二节，再看 `theories/HSProjRead.v` 的 `ic_ev` 与 `ic_ev_spec`，然后是 `theories/HSProjMeet.v` 的 `piece_chunks` 与 `ic_meets_group`。
+- 想看两侧的观察怎样对上：读 [`hs-v-b-join-v1.md`](hs-v-b-join-v1.md) 的「为什么不能走 `HSProjIg.IgSpec`」，再看 `theories/HSProjJoin.v` 的 `chunks_unique`，然后是 `ig_of` 与 `inst_at_ig_of`，最后是 `ev_meets_ig`。
+- 想看 HCC v1 在一条 HF 连接上到底还要证什么：读 [`hs-v-b-enter-v1.md`](hs-v-b-enter-v1.md) 的第四问，再看 `theories/HSHcc1.v` 的 `one` 与 `one_safe`，右边那三组合取项就是全部剩余义务。
+- 想看响应视图怎样接上 HCC v1：读 [`hs-v-b-rview-v1.md`](hs-v-b-rview-v1.md) 的「这一段差额是什么」，再看 `theories/HSRview.v` 的 `rv_of` 与 `rv_interim_nobody`，最后是 `sent_rfwdc` 与 `sent_not_rokc`。
+- 想看 F208 怎样闭合：读 [`hs-v-b-seq-v1.md`](hs-v-b-seq-v1.md) 的第二问，再看 `theories/HSProjSeq.v` 的 `ic_ev_seq`（读方）与 `gs_build`（写方），最后是 `conn_projection_ev`，它的 `ig` 与 `ic` 分别来自两侧自己的数据。
+- 想看请求一致性还差什么：读 [`hs-v-b-qrun-v1.md`](hs-v-b-qrun-v1.md) 的第四问，那里写着要消除条件就得证「strict 接受的字节任何 profile 读出的请求都相同」；再看 `theories/HSQrun.v` 的 `run_qok` 与 `run_qok_nosp` 两档条件，以及 `HSQview.sim_not_qok` 为什么把条件逼出来。
+- 想看 HCC v1 在一条正常连接上还剩什么：读 [`hs-v-b-one-v1.md`](hs-v-b-one-v1.md) 的第二问，再看 `theories/HSOne.v` 的 `normal_safe` 与 `normal_safe_targets` 两条等价式，最后看 `theories/HSOneRun.v` 的 `run_one_targets` 怎样把它接到一条运行上。
+- 想看两个组件的响应视图什么时候相符：读 [`hs-v-b-rok-v1.md`](hs-v-b-rok-v1.md) 的第一问，再看 `theories/HSRok.v` 的 `sent_rokc`（内容完整）与 `sent_rokc_nolen`（只拿到开头时仍相符的情形），对照 `HSRview.sent_not_rokc` 的见证。
+- 想看响应视图表怎样造出来：读 [`hs-v-b-asm-v1.md`](hs-v-b-asm-v1.md) 的第一问，再看 `theories/HSAsm.v` 的 `gtable` 与 `gtable_close`，以及 `gtable_ext` 为什么能把两个组件的表变成同一个列表。
+- 想看 HCC v1 判一条连接安全要运行提供什么：读 `theories/HSSafe1.v` 的 `safe_from_tables` 的前提清单，每一条都是关于运行自身数据的；再看 `theories/HSSafe3.v` 的 `dat_of`、`datr_of` 与 `group_data`，那是这些数据的来源。
+- 想看「协议执行本身被判安全」这条定理的域有多大：读 `theories/HSSafe4.v` 的 `Normal`，十二个合取项就是全部前提，每一项都写在运行自己的数据上；再读 [`hs-v-b-wire-v1.md`](hs-v-b-wire-v1.md) 的第四问，那里逐条说明每个限制排除了什么以及怎样消除。
+- 想确认 HS490 不是空真的：读 `theories/HSSafe5.v` 的 `one_normal`，它逐项验 `HSSafe4.Normal`；再读 `one_safe_v1`，它把整个观察绑到那次执行上（`ip`、`ic` 与写方实例都在结论里）。
+- 想看同一条连接怎样分出安全、冲突与间隙三种判定：读 `theories/HSSafe6.v` 的 `idle_wf_views`、`idle_complete_views`、`idle_cons_views` 三条，再看 `idle_safe_views` 与 `idle_gap_views` 怎样由它们拼出来——差别只在完整性一项。
+- 想看一个字段值怎样从「两侧共用的参数」变成「两侧各自的执行结果」：读 `theories/HSQstart.v`，先看 `HeadStart` 的三条性质（唯一、跨 profile 相同、后续字节无关），再看 `start_agree` 的证明怎样只用两侧各自的流（`c_out k ++ c_left k` 与 `s_all s`）把两个数对上。
+- 想看「两侧对连接结束的认识可以不同」这件事在 HF 里长什么样：读 `theories/HSEnd.v` 的 `cross_end_differ` 与 `cross_rclose_viol`——服务器用 `CClose` 写出 408，客户端却用 `CKeep` 归档了从那条 408 正文里读出的 200，于是两侧的 `rclose` 一个真一个假。
+- 想知道「客户端记下的响应是不是服务器写出的那一条」在 HF 里到底保证到什么程度：读 `theories/HSFull.v`——`SentAs` 只保证读方持有的是内容的前缀，`sentas_not_bodies` 给出前缀严格更短的真实运行，`rsp_sim` 才是「同一条消息」，`full_read_from_sim` 用它推出 `FullRead`。
+- 想看「协议允许的一条执行被候选判成间隙」长什么样：读 `theories/HSGap.v` 的 `opts_idle_run` 与 `opts_gap_run`——客户端问 `OPTIONS *`，服务器空闲超时答 408，一切都合规，只是候选无法从星号形式的目标做出身份，于是视图不完整。
+- 想知道「标准本身能不能排除候选所定义的通信历史违反」目前的答案：读 `theories/HSDomains.v` 末尾三条——`exec_base_safe_no`、`exec_rfc_safe_no`、`exec_base_noviol_no`，再读报告里那张表，注意前两条是被间隙打掉的、第三条才是被违反打掉的。
+- 想核对「那条违反见证的区间到底是不是运行自己的」：读 `theories/HSEvent.v` 的 `cross_trace` 与 `cross_ic_ev`——标签取客户端在归档那一步前后的消费位置，`cross_cpos` 把两个数字直接写出来（`length head408` 与 `length (c_all km5)`，客户端先丢掉了 408 的头部）；再读 `cross_viol_faithful`，它用两端各自的连接结束标志重述同一条违反。
+- 想一眼看到「标准本身还剩什么没判」：读 [`hs-v-c-layers-v1.md`](hs-v-c-layers-v1.md) 的十二格表——四层域乘三项命题，只有 `DomShould → forall e, ~ Viol` 还空着；再读 `theories/HSLayers.v` 的 `cross_drifts`，它说明已知的那条违反见证为什么进不了这一格。
+- 想知道「客户端守规矩时标准给了什么」：读 `theories/HSShould.v` 的 `dom_should_attributes`——两级归属在冻结 SHOULD 域上成立，但都要先有「两端对 HEAD 一致」（`HFMulti.Framings`）与客户端仍在读；再读 `theories/HSBoth.v` 的 `dom_should_framings_no`，它证明这个前提在该域上不成立，所以剩下的义务是直接处理前提失败的运行。
+- 想知道「HTTP 标准自身（双方都遵守 SHOULD、没有额外部署策略）能保证什么」：读 `theories/HSBoth.v` 的 `DomBoth` 定义与 `dom_both_safe_no`，再读 `cross_not_both`——它说明为什么「全部非 Viol」这一格在这个域上还空着，而不是像 `HSHccFix.ExecRfc` 那样已被 HS274 的运行判为 NO。
+- 想看 HCC v1 的 408 例外到底要求什么：读 `theories/HSAfter.v` 的 `after_resolves` 与 `after_strip`——前者在 `i = 1` 上逐条给出 `RResolve.Resolves0` 的八项条件，后者给出拿掉那条解决记录之后剩下的历史；再对比 `theories/HSSafe6.v` 的 `oidle_resolves`，那里同样的条件是空满足。
+- 想知道「前缀多长都不影响什么」：读 `theories/HSPrefix.v` 的 `tail_safe`，它的前提里只有三处提到前缀（`RResolve.strip` 上的候选判断、状态表、`Resolves0` 自己的两项），没有一处数长度；再读 `tail_noviol`，它说明排除违反比判安全少要三类条件。
 
 ### HTTP 协议形式化 HF
 
@@ -626,6 +658,16 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 31. [`sd-ii-r-v3.md`](sd-ii-r-v3.md)：SD-II-R 第三轮报告。第 1 节是统一裁决与记录完整性，第 2 节是端到端保证，第 3 节是代理记录的来源与 IV 的义务，第 6 节是工作集合与严格对应，第 7 节回答六个问题。定理从 `theories/RHop3.v` 的 `Cons3`、`e2e3`、`single_verdicts` 读起，见证在 `theories/RHop3Ex.v`。
 32. [`sd-ii-r-v4.md`](sd-ii-r-v4.md)：SD-II-R 第四轮报告。第 2 节是逐实例回传，第 3 节是固定核心观察，第 4 节是连接级 408，第 6 节是给 HS 与 IV 的接口，第 7 节是冻结条件。定理从 `theories/RHop4.v` 的 `Cons4`、`core_safe_full` 与 `theories/RResolve.v` 的 `HCCIR` 读起。
 33. [`sd-ii-r-v5.md`](sd-ii-r-v5.md)：SD-II-R 第五轮报告。开头是五个问题，依次是 408 例外并入两跳、响应观察、目标身份、字段值、执行前缀、完整历史链条、给 HS 与 IV 的接口、整合候选的具体对照、冻结条件（R130 节列出建议冻结的定义）、SD-II-R-FINAL（正式入口、F181 历史统计与冻结清单）。定理从 `theories/HCCv1.v` 的入口读起，再看 `theories/RHop5.v` 的 `Cons5`、`relay_source` 与 `theories/RHist5.v` 的 `ph23_viol5`。
+34. [`sd-ii-s1.md`](sd-ii-s1.md)：SD-II-S 第一轮报告。开头是五个问题和冻结锚点，然后是方法、五个单元的事实、表示与推导、证据边界与统计。定理从 `theories/SHist1.v` 的事实谓词与 `ph24`、`ph39`、`ph40_conflict`、`ph13`、`f026` 读起，交叉评审整改（F182–F186）在报告同名一节。
+35. [`sd-ii-s2.md`](sd-ii-s2.md)：SD-II-S 第二轮报告。按评审第九节的顺序：PH-05、PH-18、PH-19 迁到 HCC v1，PH-03、PH-07 的组件划分，PH-54 的固定目标身份，其余单元，最后是不严格的原因汇总。定理从 `theories/SHist2.v` 的 `ReadInside` 与 `read_inside` 读起。
+36. [`sd-ii-s3.md`](sd-ii-s3.md)：SD-II-S 第三轮报告。第一节是响应记录跨界（F188），第二节是进行中的读取，第三节是目标身份证据，第四节是 47 项总表与 Kettle 24 项回归。定理从 `theories/SHist3.v` 的 `seq_no_inside` 读起。
+
+### 可执行参考实现
+
+1. [`ref/README.md`](../ref/README.md)：怎样构建、运行和复验。
+2. [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)：总定理的前提和结论，HF 入口的逐条判定，适用而未证的义务。定理从 `theories/RefHFConforms.v` 的 `execution`、`SupportedInput`、`Aborted`、`EnvOK`、`ProvedConformance` 读起。
+3. HTTP/1.1 的同一次执行：先读 `theories/RefWalk.v` 的 `Walk` 和 `duties`，再读 `RefOriginConform.origin_run`、`RefRelayConform.relay_run`，联合执行读 `RefRelayJoint.Joint` 和例子 `RefH1Ex.one_get`，三个程序的封闭系统读 `RefClosed.moves`、`closed_joint` 和例子 `RefClosedEx.two_gets_served`。
+4. [`ref/TRUST.md`](../ref/TRUST.md)：从定理到进程需要相信的内容，以及适配层的五条约定。
 <!-- END entry guide-paths -->
 
 
