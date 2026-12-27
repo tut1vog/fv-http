@@ -156,17 +156,27 @@ Local Ltac go R S k := refine (hrs_nil _ _ _ _ _ k R S _ _ _ _); flat; auto; try
 Local Ltac fin := split; flat; auto; repeat split; auto; try discriminate; try (intros ? [= <-]; congruence).
 
 Definition wr_is (w : wr) : (nat * nat) * bool := (wr_at w, match wr_from w with Some _ => true | None => false end).
-Theorem simulated_log p l : plog true K e p l -> exists y k a nm, (hrun as_read K e y (p_out p) k a /\ map wr_is (y_wr y) = l) /\ Rel p y k nm.
+(** What a step keeps of the numbers: a stream has one as long as it is there,
+    and the records only grow. *)
+Record Keeps (p p' : pst) (y : yst) (a : list bool) (nm : nat -> nat) (y' : yst) (a' : list bool) (nm' : nat -> nat) : Prop := mkKeeps {
+  ks_name : forall b, p_heap p b <> None -> nm' b = nm b;
+  ks_att : exists l, y_att y' = y_att y ++ l;
+  ks_rd : map rd_at (y_rd y') = map rd_at (y_rd y) ++ (if p_pos p' =? p_pos p then [] else [(p_pos p, p_pos p')]);
+  ks_mode : exists x, a' = a ++ x }.
+Local Ltac keep := split; flat; repeat match goal with v := _ : yst |- _ => subst v end; flat; [first [reflexivity|intros b Hb; apply upd_off; congruence]|first [exists []; rewrite app_nil_r; reflexivity|eexists; reflexivity]|
+  first [rewrite Nat.eqb_refl, app_nil_r; reflexivity|rewrite map_app; match goal with |- context [?q + length ?x =? ?q] => replace (q + length x =? q) with false by (symmetry; apply Nat.eqb_neq; destruct x; [congruence|cbn; lia]) end; reflexivity]|
+  try match goal with |- context [if ?b then _ else _] => destruct b end; first [exists []; rewrite app_nil_r; reflexivity|eexists; reflexivity]].
+Theorem sim_step p p' l y k a nm : hrun as_read K e y (p_out p) k a /\ map wr_is (y_wr y) = l -> Rel p y k nm -> pstep true K e p p' ->
+  exists y' k' a' nm', ((hrun as_read K e y' (p_out p') k' a' /\ map wr_is (y_wr y') = l ++ wrote p p') /\ Rel p' y' k' nm') /\ Keeps p p' y a nm y' a' nm'.
 Proof.
-  induction 1 as [|p p' l _ (y & k & a & nm & (R & Lg) & [Ow Nw On Ch No Wt (F1 & F2) (B1 & B2) (E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8)]) S].
-  { exists ys0, false, [], (fun _ => 0). split; [split; constructor|]. split; cbn; try congruence; try (repeat split; congruence); auto. all: try (intros; congruence). all: repeat split; discriminate. }
+  intros (R & Lg) [Ow Nw On Ch No Wt (F1 & F2) (B1 & B2) (E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8)] S.
   destruct y as [x sm fc0 fs0 fe0 bc0 rs0 i0 pos0 cn out ow att rds wrs]. destruct S; unfold wrote; flat; subst; rewrite ?Nat.eqb_refl, ?app_nil_r.
   - (* read *)
     set (N := length ow) in *.
     assert (Sx : exists x', xstep K e x x' /\ x_got x' = S (x_got x) /\ x_back x' = x_back x /\ match rq with Some h => exists n, x_str x' = Some (n, h) | None => x_str x' = None end).
     { destruct H0 as [h D|w c En Er Nf]; eexists; (split; [first [exact (XRead K e x h Wt D)|exact (XNot K e x w c Wt En Er Nf)]|]); cbn; eauto. }
     destruct Sx as (x' & Sx & G & Bk & St).
-    eexists _, kp', _, (upd nm a0 N). split.
+    eexists _, kp', _, (upd nm a0 N). split; [split|].
     + split; [rewrite <- (app_nil_r z); refine (HRS _ _ _ _ _ _ _ _ [] kp' R (YRead _ _ _ (Yst _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) x' N Sx G eq_refl eq_refl _) _ _ _ _); flat; [rewrite Ow; intros X; apply in_seq in X; lia|cbn; lia|intros w m r X; exfalso; apply (f_equal (@length wr)) in X; rewrite len_app1 in X; lia|congruence|intros _ _; right; split; [reflexivity|discriminate]]|reflexivity].
     + assert (Nx : forall b, upd hp a0 (Some (Strm_obj rq None)) b <> None -> b = a0 \/ (b <> a0 /\ hp b <> None)) by (intros b; destruct (Nat.eq_dec b a0) as [->|Q]; [auto|rewrite upd_off by exact Q; auto]).
       split; flat; rewrite ?len_app1; fold N.
@@ -180,27 +190,32 @@ Proof.
       * split; [|intros b Eb; destruct (Nx a0) as [_|(X & _)]; [rewrite upd_at; discriminate| |congruence]; specialize (B2 b Eb); destruct (Nat.eq_dec b a0) as [->|Q]; [congruence|rewrite upd_off by exact Q; exact B2]].
         destruct bc as [b|]; [|reflexivity]. cbn [option_map]. rewrite upd_off; [reflexivity|]. intros ->. exact (B2 a0 eq_refl H).
       * repeat split; auto.
+    + keep.
   - (* take *) destruct Wt as (-> & n & h0 & ch0 & Es & Eh). rewrite Eh in H. injection H as -> ->.
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R (YTake code K e (Yst x (Some (nm a0)) (option_map nm fc) fs fe (option_map nm bc) rs i (length i) cn out ow att rds wrs) n h p b' (nm a0) Es H0 eq_refl (fun _ => eq_refl)) kp)|reflexivity].
     + fin.
+    + keep.
   - (* away *) destruct Wt as (-> & n & h0 & ch0 & Es & Eh).
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R (YAway code K e (Yst x (Some (nm a0)) (option_map nm fc) fs fe (option_map nm bc) rs i pos cn out ow att rds wrs) n h0 Es) kp)|reflexivity].
     + fin.
+    + keep.
   - (* the server connection *)
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); refine (hrs_nil _ _ _ _ _ kp R (YBack code K e (Yst x sm (option_map nm fc) fs fe (option_map nm bc) rs i pos cn out ow att rds wrs) v b' H H0 _) _ _ _ _); flat; auto; (destruct v; cbn; auto; destruct H1; auto)|reflexivity].
     + destruct v; fin.
+    + keep.
   - (* octets from the server *)
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R (YRecv code K e (Yst x sm (option_map nm fc) fs fe (option_map nm bc) rs i pos cn out ow att rds wrs) x0) kp)|reflexivity].
     + split; flat; auto; [|repeat split; auto]. intros b o Eb. eapply chan_more; [|exact (Ch b o Eb)]. intros m w. exact (said_grows _ _ _ _ _ _ _ (YRecv code K e (Yst x sm (option_map nm fc) fs fe (option_map nm bc) rs i pos cn out ow att rds wrs) x0)).
+    + keep.
   - (* a response into a channel *)
     set (y1 := Yst x sm (option_map nm fc) fs fe (Some (nm a0)) false i pos cn out ow att rds wrs) in *.
     assert (Sy : ystep code K e y1 (Yst x sm (option_map nm fc) fs fe (Some (nm a0)) true i (pos + length t) (upd cn (nm a0) (Some (length rds, r))) out ow att (rds ++ [Rd (nm a0) (pos, pos + length t) r]) wrs)) by exact (YResp code K e y1 (nm a0) st q11 t rest r eq_refl H0 H1 eq_refl H2 H3 H4).
     assert (Hp : hp a0 <> None) by congruence. pose proof (put_at hp a0 _ (Strm_obj (so_req o) (Some (r, why))) H) as Pa.
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R Sy kp)|reflexivity].
     + split; flat; auto.
       * intros b o' Eb. destruct (Nat.eq_dec b a0) as [->|Q].
@@ -211,13 +226,14 @@ Proof.
       * split; [reflexivity|]. intros b Eb. exact (put_live _ _ _ _ (F2 b Eb)).
       * split; [reflexivity|]. intros b Eb. exact (put_live _ _ _ _ (B2 b Eb)).
       * repeat split; auto.
+    + keep.
   - (* a response to the client *)
     set (y1 := Yst x sm (Some (nm a0)) false fe (option_map nm bc) rs i pos cn out ow att rds wrs) in *.
     pose proof (Ch a0 _ H) as Ca. cbn [so_ch] in Ca. destruct (cn (nm a0)) as [(m & r')|] eqn:Ec; [|destruct Ca]. destruct Ca as (-> & Sd).
     assert (Lt : 0 < length (hap_text kp why r)) by (pose proof (text_some kp why r); destruct (hap_text kp why r); [congruence|cbn; lia]).
     pose proof (YPut code K e y1 (nm a0) m r _ eq_refl eq_refl Ec Lt) as Sy. unfold y1 in Sy. flat. fold y1 in Sy.
     assert (Hp : hp a0 <> None) by congruence. pose proof (put_at hp a0 _ (Strm_obj rq None) H) as Pa.
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + rewrite ?length_app. split.
       * refine (HRS _ _ _ _ _ _ _ _ _ kp R Sy _ _ _ _); subst y1; flat; [lia| |discriminate|auto]. intros w m' r'' X F. apply app_inv_head in X. injection X as <-. injection F as <- <-. split; [exact H0|]. exists kp, why. auto.
       * cbn [y_wr]; replace (length z + _ =? length z) with false by (symmetry; apply Nat.eqb_neq; lia); rewrite map_app, (z_len _ _ _ _ _ (hrun_z _ _ _ _ _ _ _ R)); cbn [map]; f_equal; unfold wr_is, answers; cbn [wr_at wr_from p_fcur p_heap y_out]; rewrite H; reflexivity.
@@ -230,36 +246,50 @@ Proof.
       * split; [reflexivity|]. intros b Eb. exact (put_live _ _ _ _ (F2 b Eb)).
       * split; [reflexivity|]. intros b Eb. exact (put_live _ _ _ _ (B2 b Eb)).
       * repeat split; auto.
+    + keep.
   - (* its own *)
     set (y1 := Yst x sm (Some (nm a0)) false fe (option_map nm bc) rs i pos cn out ow att rds wrs) in *.
     pose proof (Ch a0 _ H) as Ca. cbn [so_ch] in Ca. destruct (cn (nm a0)) as [(m & r')|] eqn:Ec; [destruct Ca|].
     assert (Lt : 0 < length t) by (destruct t; [congruence|cbn; lia]).
     pose proof (YOwn code K e y1 (nm a0) _ eq_refl eq_refl Ec Lt) as Sy. unfold y1 in Sy. flat. fold y1 in Sy.
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + rewrite ?length_app. split.
       * refine (HRS _ _ _ _ _ _ _ _ _ kp R Sy _ _ _ _); subst y1; flat; [lia| |discriminate|auto]. intros w m' r'' X F. apply app_inv_head in X. injection X as <-. discriminate F.
       * cbn [y_wr]; replace (length z + _ =? length z) with false by (symmetry; apply Nat.eqb_neq; lia); rewrite map_app, (z_len _ _ _ _ _ (hrun_z _ _ _ _ _ _ _ R)); cbn [map]; f_equal; unfold wr_is, answers; cbn [wr_at wr_from p_fcur p_heap y_out]; rewrite H; reflexivity.
     + fin.
+    + keep.
   - (* the next request *)
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R (YNext code K e (Yst x sm (Some (nm a0)) true fe (option_map nm bc) rs i pos cn out ow att rds wrs) (nm a0) eq_refl (fun _ => eq_refl)) true)|reflexivity].
     + fin.
+    + keep.
   - (* the client connection ends *)
-    eexists _, _, _, nm. split.
+    eexists _, _, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R (YEnd code K e (Yst x sm (option_map nm fc) fs fe (option_map nm bc) rs i pos cn out ow att rds wrs)) kp)|reflexivity].
     + fin.
+    + keep.
   - (* the mode *)
-    eexists _, false, _, nm. split.
+    eexists _, false, _, nm. split; [split|].
     + split; [rewrite <- (app_nil_r z); (go R (YRecv code K e (Yst x sm (option_map nm fc) fs fe (option_map nm bc) rs i pos cn out ow att rds wrs) []) false)|reflexivity].
     + flat. rewrite app_nil_r. fin.
+    + keep.
   - (* a stream is freed *) destruct (H eq_refl) as (N1 & N2 & N3).
     assert (Lv : forall b, upd hp a0 None b <> None -> hp b <> None) by (intros b; destruct (Nat.eq_dec b a0) as [->|Q]; [rewrite upd_at; congruence|rewrite upd_off by exact Q; auto]).
-    eexists _, _, _, nm. split; [split; [exact R|reflexivity]|]. split; flat; auto.
-    + intros b o Eb. destruct (Nat.eq_dec b a0) as [->|Q]; [rewrite upd_at in Eb; discriminate Eb|]. rewrite upd_off in Eb by exact Q. exact (Ch b o Eb).
-    + destruct wt as [b|]; [|exact Wt]. rewrite upd_off by congruence. exact Wt.
-    + split; [reflexivity|]. intros b Eb. rewrite upd_off by congruence. exact (F2 b Eb).
-    + split; [reflexivity|]. intros b Eb. rewrite upd_off by congruence. exact (B2 b Eb).
-    + repeat split; auto.
+    eexists _, _, _, nm. split; [split; [split; [exact R|reflexivity]|]|].
+    + split; flat; auto.
+      * intros b o Eb. destruct (Nat.eq_dec b a0) as [->|Q]; [rewrite upd_at in Eb; discriminate Eb|]. rewrite upd_off in Eb by exact Q. exact (Ch b o Eb).
+      * destruct wt as [b|]; [|exact Wt]. rewrite upd_off by congruence. exact Wt.
+      * split; [reflexivity|]. intros b Eb. rewrite upd_off by congruence. exact (F2 b Eb).
+      * split; [reflexivity|]. intros b Eb. rewrite upd_off by congruence. exact (B2 b Eb).
+      * repeat split; auto.
+    + keep.
+Qed.
+
+Theorem simulated_log p l : plog true K e p l -> exists y k a nm, (hrun as_read K e y (p_out p) k a /\ map wr_is (y_wr y) = l) /\ Rel p y k nm.
+Proof.
+  induction 1 as [|p p' l _ (y & k & a & nm & R & Re) S].
+  { exists ys0, false, [], (fun _ => 0). split; [split; constructor|]. split; cbn; try congruence; try (repeat split; congruence); auto. all: try (intros; congruence). all: repeat split; discriminate. }
+  destruct (sim_step _ _ _ _ _ _ _ R Re S) as (y' & k' & a' & nm' & (X & Y) & _). exists y', k', a', nm'. auto.
 Qed.
 
 Theorem simulated p : prun true K e p -> exists y k a nm, hrun as_read K e y (p_out p) k a /\ Rel p y k nm.

@@ -62,13 +62,20 @@ Record Joint (qs : list request) (us : list bytes) (B : HapOct.octs) (F : HS1.ex
   jo_read : exists z, enc rcv = j_got j ++ z;
   jo_wire : exists z, j_wire j = p_in p ++ z }.
 
-Theorem joined qs us B F p K0 j rcv lg : Joint qs us B F p K0 j rcv lg ->
-  exists t y k a nm n kn an ds, Hops K Kq C kf cap IR BR V Call Disp PCall KR qs us B t /\ t_front K t = F /\ t_rcv K t = rcv /\
-    hrun as_read K (t_front K t) y (p_out p) k a /\ y_x y = t_mid K t /\ Rel p y k nm /\
-    NgxReads.Holds K t ds /\ crun as_read (length ds) (Ans ds) n kn an /\ shown j n /\ Wire n y /\ length ds = 2 /\ map wr_is (y_wr y) = lg.
+(** The same without [jo_wire], for a numbered run that is given; the wire
+    comes last.  [HccInterim] uses it before it knows what HAProxy has read. *)
+Record Unwired (qs : list request) (us : list bytes) (B : HapOct.octs) (F : HS1.exec K) (p : pst) (K0 : list Z) (j : jst) (rcv : bytes) (lg : list ((nat * nat) * bool)) : Prop := mkUnwired {
+  uw_plain : Forall HapMany.Plain qs; uw_count : length qs = Datatypes.S (length (HS1.x_kept F)); uw_fit : length B <= cap; uw_start : HS1.x_start F = HapMany.begin K Qs false B;
+  uw_exe : HS1.Exe K Qs (HapDemuxSem.no_undo K) kf cap cap F; uw_last : HapDemux.d_stat K (snd (HS1.x_end F)) = HapDemux.DBlk; uw_wrote : HS1.Wrote K qs F us; uw_flags : HO.FlagsRead K qs F;
+  uw_hap : HapPtr.plog true K F p lg; uw_net : exists y, HB.b_sent (p_back p) = rcv ++ y; uw_short : NgxHF.Short (concat (map HC.text (HB.b_log (p_back p))) ++ probe ++ probe);
+  uw_ngx : jrun Q.conf_default V Call Disp PCall KR IR BR K0 j; uw_two : length (j_lives j) = 2; uw_read : exists z, enc rcv = j_got j ++ z }.
+Lemma joint_unwired qs us B F p K0 j rcv lg : Joint qs us B F p K0 j rcv lg <-> Unwired qs us B F p K0 j rcv lg /\ exists z, j_wire j = p_in p ++ z.
+Proof. split; [intros []; split; [split|]; assumption|intros ([] & ?); split; assumption]. Qed.
+Theorem joined_at qs us B F p K0 j rcv lg y k a nm : Unwired qs us B F p K0 j rcv lg -> hrun as_read K F y (p_out p) k a -> Rel p y k nm ->
+  exists t n kn an ds, Hops K Kq C kf cap IR BR V Call Disp PCall KR qs us B t /\ t_front K t = F /\ t_rcv K t = rcv /\ y_x y = t_mid K t /\
+    NgxReads.Holds K t ds /\ crun as_read (length ds) (Ans ds) n kn an /\ shown j n /\ length ds = 2 /\ (forall i b u, AnsL (j_lives j) i b u -> Ans ds i b u) /\ (forall z, j_wire j = p_in p ++ z -> Wire n y).
 Proof.
-  intros [J1 J2 J3 J4 J5 J6 J7 J8 Jp (y0 & Jn) Js Jj Jt (z0 & Jr) (z1 & Jw)].
-  destruct (simulated_log K F p lg Jp) as (y & k & a & nm & (Hr & Hl) & Re). pose proof Re as [_ _ _ _ _ _ _ _ (_ & _ & _ & Eb & _ & Ei & _)].
+  intros [J1 J2 J3 J4 J5 J6 J7 J8 Jp (y0 & Jn) Js Jj Jt (z0 & Jr)] Hr Re. pose proof Re as [_ _ _ _ _ _ _ _ (_ & _ & _ & Eb & _ & Ei & _)].
   destruct (control _ _ _ _ _ _ _ _ _ j Jj) as (n & an & Hn & Sh). pose proof (requests _ _ _ _ _ _ _ _ _ j Jj) as Cn.
   destruct (j_lives j) as [|l1 [|l2 [|l3 ls]]] eqn:Q; try discriminate Jt. destruct (read_so_far _ _ _ _ _ _ _ _ _ j [l1] l2 Jj Q) as (z & Ez).
   destruct (two_exec _ _ _ _ _ _ _ _ _ l1 l2 (enc rcv) (z ++ z0) Cn ltac:(rewrite Jr, app_assoc, Ez, <- app_assoc; reflexivity)) as (x & ne & T & Rp & Cc & K0e & S1 & S2).
@@ -79,14 +86,25 @@ Proof.
   destruct (ngx_values K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t Hp) as (ds & Hd & _).
   destruct (ngx_texts K Kok Kq C kf cap OK QOK IO HR Hcap IR BR on V Call Disp PCall KR IRm BRm BRi CS qs us B t Hp) as (Pl & _).
   assert (L : length ds = 2) by (rewrite (proj1 Hd), Pl; reflexivity).
-  exists t, y, k, a, nm, n, (kept_bit j), an, ds. repeat (split; [first [exact Hp|reflexivity|exact Hr|exact Re|exact Hd]|]). split; [|split; [exact Sh|split; [|split; [exact L|exact Hl]]]].
-  - rewrite L. refine (crun_more _ _ _ _ _ _ _ _ _ _ Hn); [cbn; lia|]. intros i b u (l & d & r & El & (w & r0 & o0 & z2 & Ag & ->) & Ok & -> & Kp).
+  assert (Lv : forall i b u, AnsL [l1; l2] i b u -> Ans ds i b u).
+  { intros i b u (l & d & r & El & (w & r0 & o0 & z2 & Ag & ->) & Ok & -> & Kp).
     assert (Li : i < length ds) by (rewrite L; change 2 with (length [l1; l2]); apply nth_error_Some; congruence). destruct (nth_error ds i) as [c|] eqn:Ec; [|apply nth_error_None in Ec; lia].
     exists c, r. split; [exact Ec|]. split; [exact Ok|]. split; [|exact Kp]. do 2 f_equal. pose proof (proj2 Hd i c Ec) as Tk.
     destruct i as [|[|i]]; cbn [Takes] in Tk; [| |destruct Tk]; injection El as <-; cbn [t t_ngx] in Tk.
     + destruct Tk as (r' & o' & z' & A' & ->). rewrite S1 in A'. destruct (agrees_one _ _ _ _ _ _ _ _ _ Ag A') as (-> & ->). reflexivity.
-    + destruct Tk as (r' & o' & r1 & o1 & z' & z'' & _ & A' & ->). rewrite S2 in A'. destruct (agrees_one _ _ _ _ _ _ _ _ _ Ag A') as (-> & ->). reflexivity.
-  - exists z1. destruct Sh as (_ & _ & -> & _). rewrite Ei. exact Jw.
+    + destruct Tk as (r' & o' & r1 & o1 & z' & z'' & _ & A' & ->). rewrite S2 in A'. destruct (agrees_one _ _ _ _ _ _ _ _ _ Ag A') as (-> & ->). reflexivity. }
+  exists t, n, (kept_bit j), an, ds. repeat (split; [first [exact Hp|reflexivity|exact Hd]|]). split; [|split; [exact Sh|split; [exact L|split; [exact Lv|]]]].
+  - rewrite L. refine (crun_more _ _ _ _ _ _ _ _ _ _ Hn); [cbn; lia|exact Lv].
+  - intros z1 Jw. exists z1. destruct Sh as (_ & _ & -> & _). rewrite Ei. exact Jw.
+Qed.
+Theorem joined qs us B F p K0 j rcv lg : Joint qs us B F p K0 j rcv lg ->
+  exists t y k a nm n kn an ds, Hops K Kq C kf cap IR BR V Call Disp PCall KR qs us B t /\ t_front K t = F /\ t_rcv K t = rcv /\
+    hrun as_read K (t_front K t) y (p_out p) k a /\ y_x y = t_mid K t /\ Rel p y k nm /\
+    NgxReads.Holds K t ds /\ crun as_read (length ds) (Ans ds) n kn an /\ shown j n /\ Wire n y /\ length ds = 2 /\ map wr_is (y_wr y) = lg.
+Proof.
+  intros J. apply joint_unwired in J as (U & z & Jw). destruct (simulated_log K F p lg (uw_hap _ _ _ _ _ _ _ _ _ U)) as (y & k & a & nm & (Hr & Hl) & Re).
+  destruct (joined_at _ _ _ _ _ _ _ _ _ y k a nm U Hr Re) as (t & n & kn & an & ds & Hp & Ef & Er & Ey & Hd & Hn & Sh & L & _ & W).
+  exists t, y, k, a, nm, n, kn, an, ds. rewrite Ef. repeat (split; [first [assumption|reflexivity]|]). split; [exact (W z Jw)|]. auto.
 Qed.
 
 (** Read off the program's log: the places, and which were relayed. *)

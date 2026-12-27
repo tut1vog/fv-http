@@ -426,5 +426,26 @@ Proof.
     + rewrite <- Gt in A2. unfold PL.blen in A2. rewrite <- Gn in A2. lia.
     + intros o' E' Ih. injection E' as <-. specialize (A3 (in_head_srel _ _ _ R Ih)). lia.
 Qed.
+(** A request that a handler has, and that is still read, was begun: the
+    header section is not empty. *)
+Theorem handed_begun j l1 l2 o u1 a1 c1 u2 a2 c2 rest z : jrun Q.conf_default V Call Disp PCall KR IR BR K0 j -> j_lives j = [l1; l2] -> Going j ->
+  ReqOctets strict u1 a1 c1 -> ReqOctets strict u2 a2 c2 -> NgxHF.Short (u1 ++ u2 ++ rest) -> enc (u1 ++ u2 ++ rest) = j_got j ++ z ->
+  j_cur j = Some o -> o_left o = true -> o_hand o = true -> ngx_ip j <> None.
+Proof.
+  intros Rj El Go U1 U2 Sh Ew Eo Lo Ho. destruct (third j l1 l2 o u1 a1 c1 u2 a2 c2 rest z Rj El Eo Lo U1 U2 Sh Ew) as (K & r & q & d & t & Eb & F & _ & _ & St & R). destruct (Go o Eo Lo) as (Sn & _).
+  pose proof (inv _ _ _ _ _ _ _ _ _ j Rj) as (_ & Iv). rewrite Eo in Iv. destruct (ob_hand _ _ _ _ _ _ _ _ _ _ _ _ Iv Ho) as (s0 & _ & _ & _ & _ & Ib & _).
+  pose proof (srel_scan _ _ _ R) as Sc. destruct (scan t) as [a|] eqn:Ea; [|rewrite Sc in Sn; destruct (Sn eq_refl)]. cbn [option_map] in Sc.
+  pose proof (at_star Q.conf_default V Call Disp PCall KR _ _ St (at_start _ _ _ _ _ _ r q F)) as I0.
+  assert (T : In CaPrh (c_tr t)).
+  { assert (Tb : forall ls (tr : list call), tr = before ls ++ [CaPrh; CaClose] -> In CaPrh tr) by (intros ls tr ->; apply in_or_app; right; left; reflexivity).
+    assert (Rt : Run (got (c_ph t)) t) by (exists r, q; split; [exact F|]; split; [exact St|]; exists []; symmetry; apply app_nil_r).
+    pose proof (proj2 (caller_order _ _ _ _ _ _ _ t Rt)) as Od. destruct R as [P _ _ _]. destruct Ib as (_ & Ib). unfold scan in Ea. destruct t as [p q1 ls tr]. unfold IVNgxCallerRun.At in I0. cbn [c_ph c_rq c_ls c_tr] in *.
+    destruct (c_ph (o_req o)) as [| | | | | | |e], p as [| | | | | | |e']; cbn [prel] in P; try contradiction.
+    - destruct I0 as (h & kh & _ & _ & _ & _ & Et). exact (Tb _ _ Et).
+    - destruct I0 as (h & kh & _ & _ & _ & Et). exact (Tb _ _ Et).
+    - destruct e'; try discriminate Ea. exact (Tb _ _ Od). }
+  assert (A0 : 0 < a) by (refine (head_pos _ _ _ _ _ _ _ _ St (at_start _ _ _ _ _ _ r q F) _ T a Ea); intros []).
+  unfold ngx_ip. rewrite Eo, Lo. unfold taken. rewrite Eb, start_scan, Sc. destruct (Nat.eqb_spec (Z.to_nat (PL.blen K + a - PL.blen K)) 0); [lia|discriminate].
+Qed.
 End Run2.
 End In.
