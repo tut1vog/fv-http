@@ -10,9 +10,19 @@
 
 ### 1.1 边界安全（SD 1.0）
 
-`HSMain.hs_h1_no : HSNo H1Compliant hx_n h1obs`——在形式化的 HTTP/1.1 单连接合规执行上，
-**没有** `SDCore.ChainSmuggling`。配套的 `HSMain.hs_h1_not_yes`、`HSMain.hs_h1_nonvacuous`
-排除了空洞性。这是本线最强、也是唯一一条关于「协议本身」的整体安全结论。
+三条，必须一起看（HS-F206）。
+
+`HSMain.hs_h1_no : HSNo H1Compliant hx_n h1obs`——在早期的 `h1exec` 抽象执行域与
+`H1Compliant` 之下没有 `SDCore.ChainSmuggling`；配套的 `HSMain.hs_h1_not_yes`、
+`HSMain.hs_h1_nonvacuous` 排除空洞性。
+
+更重要的是已经接入 HF 联合执行的两条，它们直接用 `HFConn.JRun`，
+对 HS-V 的请求方向接入价值更大：
+
+- `HSJoint.hs_conn_no`
+- `HSJoint.hs_conn_out_no`
+
+把 `hs_h1_no` 单独说成「当前最强结论」是不准确的，本文据此更正。
 
 ### 1.2 响应归属（`HSParse.StrictAttrib`）
 
@@ -44,15 +54,23 @@ HSKeepStrict.fileok_iff_strict :
 
 按「写成命题」的要求逐条列出。
 
-**(G1) 冻结域是否强制单步条件**
+**(G1) 冻结域上的严格归属（原目标，OPEN）**
 
 ```coq
-HSFixed.DomShould ... -> FileOk c d          (* OPEN *)
-HSFixed.DomKeep   ... -> FileOk c d          (* OPEN *)
+HSFixed.DomShould c d (k, s) ss -> StrictAttrib k s     (* OPEN *)
+HSFixed.DomKeep   c d (k, s) ss -> StrictAttrib k s     (* OPEN *)
 ```
 
-按 `fileok_iff_strict`，这两条分别等价于 `DomShould`、`DomKeep` 上的 `StrictAttrib`。
-**这是本线剩下的唯一主命题。**
+必须按 HS-F202 说清楚：`HSKeepStrict.fileok_iff_strict` 是按**配置**量化的
+（它要求该配置下所有 `JRun` 都满足归属），而两个域限制的是**路径**，
+所以等价定理**不能**把上面两条归结成 `FileOk`。
+而且「域强制 `FileOk`」这条更强的命题已经判为 **NO**（HS-F203，
+`HSKeepStrict.dom_keep_fileok_no`、`dom_should_fileok_no`）：
+`HSIdle.cl_should` 与 `HSRefuse.origin_late` 这一个配置既有冻结域运行
+（`HSClose.idle_head_path`），又有不满足归属的运行（`HSLimit.rfc_desync_path`）。
+
+所以 G1 只是旧目标下的条件性成果，**不是**进入 HCC 的主要任务，
+也不能说成「冻结域上唯一剩余的主命题」。
 
 **(G2) 归档步上的来源对应（G1 的实质内容，HS-F191 第四层）**
 
@@ -62,8 +80,19 @@ c_got k2 = c_got k1 ++ [(c_owner k1, r)] ->
   r 是从服务器在该序号写出的那一组字节上读出来的
 ```
 
-已证的只有前两层：字节前缀可比（`HSAlign.AlignedAt`）与位于客户端消费偏移
+已证的只有前两层：字节前缀可比（`HSBody.AlignedAt`）与位于客户端消费偏移
 （`HSClient.SameStart`，且只证了单向）。第四层——写出事件与读取事件的来源对应——没有证。
+
+**HS-F205：三件事必须分开，目前没有证明它们等价。**
+
+| 性质 | 要求 |
+| --- | --- |
+| `HSKeepStrict.FileOk` | 新归档的响应在同序号存在满足 `HFDuplex.SentAs` 的服务器决定 |
+| 实例来源对应（G2） | 实际读取的字节来自相应的服务器写出实例 |
+| `RHccI.LRespI` | 响应实例的区间、顺序、前缀，以及已越过序号的完整性 |
+
+`FileOk` 只要求存在**内容相符**的服务器决定，它不记录实际写出事件的身份，
+所以它既不是 G2，也不是 `LRespI`。
 
 **(G3) 没有 obs-fold 时字段值是否完全相等**
 
@@ -73,7 +102,10 @@ SD-II 裁决要求登记：正式 HF 执行上若无 obs-fold，能否从共同�
 
 **(G4) HF 到 HCC 的观察投影**
 
-尚未开始，因此 `RHccI.LRespI` 所要的实例区间、顺序与前缀证据目前**没有来源**。
+尚未开始。但按 HS-F207 要更正一处说法：证据并非完全没有来源——
+`SOResp.InstAttribRV` 等已有工作已经提供了部分实例证据（涉及响应实例区间与记录数量），
+只是适用范围有限（依赖 `STRun`、`HFMulti.Framings`、`reads`，且主要覆盖已越过的序号），
+投影本身也还没有做。
 
 ## 3. 已有的合规见证与反例
 
@@ -90,8 +122,8 @@ SD-II 裁决要求登记：正式 HF 执行上若无 obs-fold，能否从共同�
 
 | 缺口 | 对应的 HCC 义务 | 判断 |
 | --- | --- | --- |
-| **(G2)** 归档步的来源对应 | `RHccI.LRespI` 的实例区间与前缀要求 | **直接相关**：HCC 要求响应实例的区间一致，而 G2 正是「读出的那条记录来自服务器写出的那一组」。解决 G2 很可能同时给出 `LRespI` 的核心证据 |
-| **(G1)** 冻结域 ⇒ `FileOk` | 若把 HCC 的安全域取为同样的冻结域，则是同一个问题的响应侧 | **直接相关**，但要注意 `DomShould` 含 `CloseOn408`，属额外安全策略，不能据此宣称协议自身的保证 |
+| **(G2)** 归档步的来源对应 | `RHccI.LRespI` 的实例区间与前缀要求 | **直接相关**：HCC 要求响应实例的区间一致，而 G2 正是「读出的字节来自服务器相应的写出实例」。它与 `FileOk` 不同——后者只要求内容相符的决定存在 |
+| **(G1)** 冻结域上的严格归属 | 无直接对应 | **条件性成果**：按 HS-F202、HS-F203，它既不能经 `FileOk` 归结，也不等同于 HCC 的响应侧义务；另外 `DomShould` 含 `CloseOn408`，属额外安全策略，即便证成也不能宣称协议自身的保证 |
 | **(G4)** 投影 | `ObsWF`、`Known`、写方与观察完整性 | **必须先做**：没有它，HS-V-C 的任何蕴涵都只是在任意构造的观察之间比较 |
 | **(G3)** 空格来源 | `ILSem` 的解释粒度 | **间接**：不影响 HS-V 的限定域判定，但影响能否把 `req_sim` 用作通用等价关系 |
 | `HSMinv.IdleFramings` 这一类辅助不变量 | 无 | **无直接价值**：`HSIdleFrozen` 已证明这条路线在 `IdleHead` 上走不通，不应再投入 |
@@ -108,7 +140,8 @@ SD-II 裁决要求登记：正式 HF 执行上若无 obs-fold，能否从共同�
 | `Idled` 与同序号提前响应组互斥 | **YES** |
 | 已答复的空闲序号上那一组是单条 408 | **YES** |
 | 无条件要求 `HeadGroupSingle` | **NO** |
-| `DomShould`、`DomKeep` 的 `IdleHead` 严格归属 | **OPEN**（＝G1） |
+| `DomShould`、`DomKeep` 的严格归属（含 `IdleHead` 分支） | **OPEN**（＝G1，原目标未变） |
+| 「冻结域强制 `FileOk`」 | **NO**（HS-F203） |
 | 完整形式化 HTTP 标准无 SD 1.0 请求走私 | **OPEN** |
 | 协议自身的 HCC 安全 | **OPEN**（投影尚未开始） |
 
@@ -126,4 +159,6 @@ SD-II 裁决要求登记：正式 HF 执行上若无 obs-fold，能否从共同�
 没有。第 5 节是对已有判定的汇总登记。
 
 **四、距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
-G4（投影）必须先做；G2 是响应侧的核心；G1 是 G2 在冻结域上的形态；G3 是解释粒度的局限。
+G4（投影）必须先做；G2 是响应侧的核心。
+G1 不是 G2 在冻结域上的形态（HS-F205 已撤回这个说法），它是旧目标下的条件性成果；
+G3 是解释粒度的局限。
