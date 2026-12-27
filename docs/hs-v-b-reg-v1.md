@@ -12,7 +12,9 @@
 
 **HS479（HS274 的运行，判冲突）**。`hs274_hcc1_viol`：在 `HSIdle.lax_crossing_run` 这条运行上——客户端把从 408 自己的正文里读出来的 200 归档在请求 0 下——HCC v1 判 `Viol`。关键是区间：客户端记下的区间落在服务器写出的那条响应的内部，起点在 408 的正文处，与响应自己的区间不同；408 例外要求两者是同一个区间（`Resolves0` 的 `ic o = c ++ [(i, s)]` 与 `ig o = g ++ [(s, None)]` 用的是同一个 `s`），而普通分支要求客户端的记录是写方实例的前缀，写方在请求 0 上没有实例（`ocross_not_hccixr`）。
 
-**这条见证的性质要标清楚**（F219）。`HSIdle.lax_crossing_run` 终态 `km5` 里 `c_out = []`、`c_left = gu`：这个请求在客户端**已经登记、但尚未实际输出到连接上**。SD-II 允许观察纳入写方决定的消息，所以这不否定 `Viol` 的结论，但这条运行不能描述为「请求已经写出完毕」的见证。此外，HS478 与 HS479 两条回归的 `ic` 区间都是手工填写的，没有走 `HSProjRead.ic_ev` 或等价的实际事件提取证明——正常运行与异常运行最终要用同一套投影规则，这是 HS500。
+**这条见证的性质要标清楚**（F219）。`HSIdle.lax_crossing_run` 终态 `km5` 里 `c_out = []`、`c_left = gu`：这个请求在客户端**已经登记、但尚未实际输出到连接上**。SD-II 允许观察纳入写方决定的消息，所以这不否定 `Viol` 的结论，但这条运行不能描述为「请求已经写出完毕」的见证。SD-II 对 `rclose` 的冻结解释（F215 的答复）到位后，这条运行的客户端视图还有一处要改：写方的 `rclose` 是「发送方决定关闭且这是它的最后一条响应」，读方的是「读方自己认为这条响应之后连接结束」，两侧一致是要证的结论而非定义。HF 这条运行里服务器写出用的是 `CClose`（`HSIdle` 的 `W_answer … CClose true`），而客户端归档那条走私的 200 用的是 `CKeep`（`K_final … CKeep`），所以忠实的读方值是 `false`，本轮传的 `true true` 不忠实。**结论方向不变而且更强**：忠实取值下两侧在 `rclose` 上也不一致，于是 `RResp5.rokc` 的 `agree eq` 另外失败一次，这条运行在 HCC v1 下因两条独立理由判 `Viol`。补成忠实取值是 HS494–HS495 与 HS500。相对地，HS478 的空闲 408 运行两侧都是 `CClose`（`HFMultiEx.idle_crosses` 的 `W_answer … CClose true` 与 `K_final … CClose`），所以那条回归传的 `true true` 是忠实的。
+
+此外，HS478 与 HS479 两条回归的 `ic` 区间都是手工填写的，没有走 `HSProjRead.ic_ev` 或等价的实际事件提取证明——正常运行与异常运行最终要用同一套投影规则，这是 HS500。
 
 **HS480（目标身份不可确定，判间隙；按 F218 仍为 OPEN）**。`idle_gap_views`：目标类别不是 `SNTarget.TIdent` 时，同一条连接的判定是 `Gap`——良构与一致都成立，只有完整性不成立。`undet_not_complete`、`undet_not_safe`、`undet_not_safe_run` 把这一条写成对任何 HS 形状的观察都成立的引理：只要写方视图里有一个请求的目标类别不是 `TIdent`，`Views qfull` 就不成立，于是观察不完整，因而不安全——HS490 的 `TargetDet` 前提不是某一种形状的产物。按 F208，这个前提只加在 `Safe` 一侧；本轮的 `Viol` 结论（HS479）没有带这个前提。
 

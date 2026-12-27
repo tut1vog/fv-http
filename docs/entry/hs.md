@@ -354,7 +354,7 @@
 <!-- entry results-main 1333 -->
 ### HS478–HS480：三组回归在 HCC v1 上，接到 HF 的执行
 
-见 [`hs-v-b-reg-v1.md`](hs-v-b-reg-v1.md)。`idle_hcc1_safe`：`HFMultiEx.idle_crosses`（服务器没读出请求就答 408，客户端把它归档在自己的请求下）在 HCC v1 下判 `Safe`，走 `RResolve.Resolves0` 的 408 例外分支；写方对这条响应的视图不带方法，因为服务器从来没读到过方法。`hs274_hcc1_viol`：HS274 的运行（客户端把从 408 正文里读出的 200 归档在请求 0 下）判 `Viol`，因为客户端记下的区间落在那条响应的内部，与响应自己的区间不同。`idle_gap_views` 与 `undet_not_complete`：目标身份不可确定时判 `Gap`——良构与一致都成立，只有完整性不成立；这个前提因此只加在 `Safe` 一侧。按评审 F218，这一条只是观察层的定理，**HF 自身的可达 `Gap` 运行见证尚未交付，HS480 保持 OPEN**；按 F219，前两条回归的 `ic` 区间是手工填写的，HS274 那条运行上的请求也只是已登记（`c_out = []`、`c_left = gu`），尚未实际输出到连接上。
+见 [`hs-v-b-reg-v1.md`](hs-v-b-reg-v1.md)。`idle_hcc1_safe`：`HFMultiEx.idle_crosses`（服务器没读出请求就答 408，客户端把它归档在自己的请求下）在 HCC v1 下判 `Safe`，走 `RResolve.Resolves0` 的 408 例外分支；写方对这条响应的视图不带方法，因为服务器从来没读到过方法。`hs274_hcc1_viol`：HS274 的运行（客户端把从 408 正文里读出的 200 归档在请求 0 下）判 `Viol`，因为客户端记下的区间落在那条响应的内部，与响应自己的区间不同。`idle_gap_views` 与 `undet_not_complete`：目标身份不可确定时判 `Gap`——良构与一致都成立，只有完整性不成立；这个前提因此只加在 `Safe` 一侧。按评审 F218，这一条只是观察层的定理，**HF 自身的可达 `Gap` 运行见证尚未交付，HS480 保持 OPEN**；按 SD-II 对 `rclose` 的冻结解释，写方的 `rclose` 是「发送方决定关闭且这是最后一条响应」、读方的是读方自己的认识，两侧一致是要证的结论：HS478 的运行两侧都用 `CClose`，传 `true true` 忠实；HS274 的运行服务器用 `CClose` 而客户端归档用 `CKeep`，忠实的读方值是 `false`，于是 `RResp5.rokc` 另外失败一次——该运行因两条独立理由判 `Viol`（补成忠实取值是 HS494–HS495）。按 F219，前两条回归的 `ic` 区间是手工填写的，HS274 那条运行上的请求也只是已登记（`c_out = []`、`c_left = gu`），尚未实际输出到连接上。
 
 <!-- entry results-main 1332 -->
 ### HS476–HS477：HS490 的域非空，见证绑定完整观察
