@@ -240,18 +240,8 @@ Corollary early_reply_framing x r cl : early_reply x = Some (r,cl) ->
   forall q, ref_framing q r.
 Proof.
   unfold early_reply. destruct (preview x) as [a|]; [|discriminate].
-  destruct (connect_payload a) eqn:C.
-  - intros [= <- <-] q. unfold head_refusal.
-    assert (M : req_method a = s_CONNECT).
-    { unfold connect_payload in C. apply andb_true_iff in C as [C _]. now apply bytes_eqb_eq. }
-    rewrite M. constructor.
-    + unfold no_cl,tunnel. destruct (bytes_eqb _ s_CONNECT); discriminate.
-    + intros H; exfalso; apply H; reflexivity.
-    + intros H; exfalso; apply H; reflexivity.
-    + apply Nat.le_0_l.
-    + intros _ _. unfold rsp_kind. destruct (tunnel _ _); try discriminate; destruct (no_body _ _); discriminate.
-  - destruct (_ && _); [|destruct (expects_continue a); [|discriminate]];
-      intros [= <- <-] q; [apply early413_framing|apply interim100_framing].
+  destruct (_ && _); [|destruct (expects_continue a); [|discriminate]];
+    intros [= <- <-] q; [apply early413_framing|apply interim100_framing].
 Qed.
 
 Lemma known_length_chunk_request h expect up :

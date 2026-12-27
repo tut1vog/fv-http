@@ -230,17 +230,11 @@ Proof.
 Qed.
 Definition interim100 := mkResponse (1,1) 100 [] [] [] [].
 Definition early413 := mkResponse (1,1) 413 [] [(s_Content_Length,dec 17);(s_connection,s_close)] (B "Content too large") [].
-(** A CONNECT that announces content is refused on its head. *)
-Definition head_refusal m := problem_reply m true Bad.
-Lemma head_refusal_ok m : RspOctets rstrict m (rser (head_refusal m)) (head_refusal m) CClose.
-Proof.
-  pose proof (octets_of _ _ (problem_ok m true Bad)) as U. unfold tunnel in U.
-  destruct (bytes_eqb _ s_CONNECT); exact U.
-Qed.
+Definition early_upload q :=
+  bytes_eqb (req_target q) (B "/early") && bytes_eqb (req_method q) (B "POST").
 Definition early_reply x :=
   match preview x with
-  | Some q => if connect_payload q then Some (head_refusal (req_method q),true)
-              else if bytes_eqb (req_target q) (B "/early") && bytes_eqb (req_method q) (B "POST") then Some (early413,true)
+  | Some q => if bytes_eqb (req_target q) (B "/early") && bytes_eqb (req_method q) (B "POST") then Some (early413,true)
               else if expects_continue q then Some (interim100,false) else None
   | None => None
   end.
@@ -252,10 +246,9 @@ Lemma early_sound x r cl : early_reply x = Some (r,cl) ->
 Proof.
   unfold early_reply. destruct (preview x) as [q|] eqn:A; try discriminate.
   destruct (preview_sound _ _ A) as [H V].
-  destruct (connect_payload q); [|destruct (_ && _) eqn:K; [|destruct (expects_continue q) eqn:E; [|discriminate]]];
+  destruct (_ && _) eqn:K; [|destruct (expects_continue q) eqn:E; [|discriminate]];
     intros [= <- <-]; exists q.
   all: split; [exact H|split; [exact V|]].
-  - split; [apply head_refusal_ok|split; [reflexivity|discriminate]].
   - split; [|split; [reflexivity|discriminate]].
     assert (O : rser_ok (req_method q) early413 = true).
     { apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K. rewrite K. reflexivity. }

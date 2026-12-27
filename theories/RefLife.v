@@ -28,11 +28,12 @@ Definition route p w n :=
   | _ => Disconnect
   end.
 (** An expectation is answered even when the content turns out to be
-    empty and complete at once. Nothing of it arrived, so the 100 is owed. *)
+    empty and complete at once. Nothing of it arrived, so the 100 is owed.
+    A CONNECT with content gets its final refusal on the head instead. *)
 Definition owes_100 q (p : option request) :=
   match p with
   | Some _ => false
-  | None => expects_continue q && (1 <=? snd (req_version q)) &&
+  | None => expects_continue q && negb (connect_payload q) && (1 <=? snd (req_version q)) &&
       HFIngressDecisionRun.indicates (req_fields q) && is_nil_list (req_body q)
   end.
 Definition hundred_with f x q := Push (wire f interim100 (rser interim100)) (Again x (Some q)).
@@ -205,19 +206,13 @@ Proof.
   assert (T : SStep origin (cursor a x e l g o None) t).
   { exact (W_pass origin (cursor a x e l g o None) (Bodying q) x eq_refl (R1_head _ _ _ _ _ H)). }
   unfold early_reply in E. destruct (preview x) as [h|] eqn:Pr; try discriminate.
-  assert (Same : req_method q = req_method h).
-  { destruct (preview_sound _ _ Pr) as [(z & G & _) _].
-    destruct H as (z' & R & _). destruct (head_one _ _ _ _ _ _ _ _ G R) as (M & _). congruence. }
-  destruct (connect_payload h); [|destruct (_ && _) eqn:K; [|destruct (expects_continue h); [|discriminate]]].
-  - injection E as <- <-. rewrite <- Same.
-    pose proof (W_early origin t q _ _ _ true eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ (head_refusal_ok _))
-      ltac:(discriminate) ltac:(rewrite same_status; discriminate) ltac:(auto)
-      ltac:(intros _; split; [intros _ _; cbn [s_pre t map app last]; rewrite same_close; reflexivity|discriminate])) as A.
-    eexists. split; [eapply SR_step; [eapply SR_step; [constructor|exact T]|exact A]|].
-    repeat split; auto.
+  destruct (_ && _) eqn:K; [|destruct (expects_continue h); [|discriminate]].
   - injection E as <- <-.
     assert (O : rser_ok (req_method q) early413 = true).
-    { apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K. rewrite Same,K. reflexivity. }
+    { destruct (preview_sound _ _ Pr) as [(z & G & _) _].
+      destruct H as (z' & R & _). destruct (head_one _ _ _ _ _ _ _ _ G R) as (M & _).
+      apply andb_true_iff in K as [_ K]. apply bytes_eqb_eq in K.
+      assert (req_method q = req_method h) by congruence. rewrite H,K. reflexivity. }
     assert (F : RspOctets rstrict (req_method q) (rser early413) early413 CClose).
     { pose proof (octets_of _ _ O) as U. unfold tunnel in U. destruct (bytes_eqb _ s_CONNECT); exact U. }
     pose proof (W_early origin t q _ _ _ true eq_refl eq_refl eq_refl eq_refl eq_refl (wire_ok f _ _ _ _ F)
@@ -296,7 +291,7 @@ Proof.
     unfold dispatch. destruct (reply q cl) as [[r u] k] eqn:D.
     destruct (owes_100 q p) eqn:Ow.
     { destruct p as [h|]; [discriminate|]. unfold owes_100 in Ow. rewrite !andb_true_iff in Ow.
-      destruct Ow as [[[_ V] _] _]. apply Nat.leb_le in V. unfold hundred_with.
+      destruct Ow as [[[[_ _] V] _] _]. apply Nat.leb_le in V. unfold hundred_with.
       assert (H0 : HeadOf x q) by (inversion R; subst; eexists; repeat split; eassumption).
       destruct B as (l & g & L). intros [= <- <-]. split; [exact H0|].
       intros q' Q. exists l,g,None. split; [exact L|]. apply send_hundred; [exact Q|].
