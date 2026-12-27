@@ -441,7 +441,7 @@
   "strict": 6,
   "full_chain": 3
  },
- "hcc_frozen": false,
+ "hcc_frozen": true,
  "freeze_ready": true,
  "fifth_clause": false,
  "limits": [
@@ -578,6 +578,16 @@
   {
    "id": "R-V-16",
    "status": "DONE",
+   "blocks_freeze": false
+  },
+  {
+   "id": "R-V-17",
+   "status": "OPEN",
+   "blocks_freeze": false
+  },
+  {
+   "id": "R-V-18",
+   "status": "OPEN",
    "blocks_freeze": false
   }
  ],
@@ -767,5 +777,27 @@
    "HCCv1Ex.v_ph01"
   ],
   "consequence_round": 3
+ },
+ "ruling": {
+  "frozen": "HCC v1",
+  "entry": "HCCv1",
+  "reviewed_commit": "0bd617f5718b2e6ee2dda0e9a19eb24073121613",
+  "anchor": "merge commit of #762 on main, recorded by SD-II-S",
+  "dcore_v03": "historical baseline",
+  "hs_iv": "approved",
+  "sd_2_0": "not approved",
+  "extend_candidate": "paused",
+  "next": "SD-II-S",
+  "scope": "external statements of HCC v1 cite the fixed instance; not Safe does not imply Viol",
+  "baseline": {
+   "phenomena": 47,
+   "kettle_main": 24,
+   "working_set": 20,
+   "shapes": 15,
+   "concrete": 8,
+   "local_strict": 6,
+   "rechecked_on_entry": 3,
+   "new_strict_non_boundary": 0
+  }
  }
 }

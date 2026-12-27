@@ -10,7 +10,7 @@ response rows have the expected verdicts (a missing view is a gap, never safe); 
 include the legal combination judged the same and the quoted-space compression judged different;
 the normal behaviours are all Safe; every full chain names a theorem of RHist5 and only units whose
 historical fact SD-II-L registers on jexec (PH-01, PH-09, PH-23) carry one, each of them strict;
-the counts are derived from the units; HCC is not frozen (the freeze is the review's decision), the candidate is declared ready to freeze
+the counts are derived from the units; HCC is marked frozen only with the user's ruling on the reviewed commit recorded, the candidate is declared ready to freeze
 only when no limit marked blocks_freeze is open, no fifth clause is added; the integrated and race rows
 have the expected verdicts; the entry is HCCv1 with its eight names, the SD-II-R-FINAL rows are
 witnessed on HCCv1 with the expected verdicts, the history statistics are the reviewed ones; every limit appears in the report.
@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DOC = "docs/sd-ii-r-v5.md"
 J = "evidence/sd-ii-r/r5.json"
 ANCHOR = "1915812dfedd118acce46729529300ff8c9f02be"
+REVIEWED = "0bd617f5718b2e6ee2dda0e9a19eb24073121613"
 FILES = {m: f"theories/{m}.v" for m in
          ("RHop5", "RHop5Ex", "RResp5", "RResp5Ex", "RField5", "RCore5", "RPrefix5", "RHist5", "RHop4Ex", "RHop3Ex", "RHccIEx", "RResolve", "RFreeze5", "RInteg5", "HCCv1", "HCCv1Ex")}
 RES5 = {"up408_relayed": "Safe", "plain_unread": "Viol", "lift_relay": "Safe", "lift_merge": "Viol"}
@@ -100,7 +101,11 @@ def check(root=ROOT):
     cnt = {"shape": sum(1 for u in us if u.get("predicate")), "concrete": sum(1 for u in us if u.get("concrete")),
            "strict": sum(1 for u in us if u.get("strict")), "full_chain": sum(1 for u in us if u.get("full_chain"))}
     if o.get("counts") != cnt: err(f"counts {o.get('counts')} differ from the units {cnt}")
-    if o.get("hcc_frozen") is not False: err("HCC marked frozen")
+    fz = o.get("hcc_frozen")
+    if fz not in (True, False): err("hcc_frozen is not a boolean")
+    ru = o.get("ruling") or {}
+    if fz and (ru.get("reviewed_commit") != REVIEWED or ru.get("entry") != "HCCv1" or REVIEWED not in doc or not o.get("freeze_ready")):
+        err("HCC marked frozen without the recorded ruling on the reviewed commit")
     fr = o.get("freeze_ready")
     if fr not in (True, False): err("freeze_ready is not a boolean")
     if fr and any(ob.get("blocks_freeze") and ob.get("status") != "DONE" for ob in o.get("limits", [])):

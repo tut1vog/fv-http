@@ -48,7 +48,7 @@ class T(unittest.TestCase):
     def test_final_entry(self): self.bad("witness not on HCCv1", lambda x: self.row(x, "final", "ph39").update(witness="RFreeze5.ph39_5"))
     def test_entry(self): self.bad("entry is not HCCv1", lambda x: x["entry"]["names"].pop())
     def test_history(self): self.bad("history new_strict_non_boundary", lambda x: x["history"].update(new_strict_non_boundary=1))
-    def test_frozen(self): self.bad("HCC marked frozen", lambda x: x.update(hcc_frozen=True))
+    def test_frozen(self): self.bad("HCC marked frozen without", lambda x: x["ruling"].update(reviewed_commit="0" * 40))
     def test_limit(self): self.bad("R-V-99 not mentioned", lambda x: x["limits"].append({"id": "R-V-99", "status": "OPEN"}))
 
 
