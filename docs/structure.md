@@ -622,6 +622,8 @@
 | `theories/RCore5.v` | SD-II-R 第五轮（进行中）：核心观察中的目标身份 `tview`（SD-II-N 的类别与 `HFOrigin.ident_of` 身份）、`cview5`、`cok5`；scheme 与查询分开目标（`scheme_kept`、`query_kept`），两种请求形式同一目标（`forms_agree`） |
 | `theories/RHop5.v` | SD-II-R 第五轮（进行中）：408 例外并入两跳候选，`hop5`、逐跳 `HCCIxR`、回传来源 `Proc` 或连接级实例（`relay_source`、`ConnInst`）、四种裁决、第四轮是特例（`lift_verdicts`） |
 | `theories/RHop5Ex.v` | `RHop5` 的见证：上游空闲 408 终止代理的在途请求（`t_up408`）、普通响应仍要求 `Proc`（`v_up_plain`）、第四轮裁决的保持（`lift_relay_100`、`lift_merge`） |
+| `theories/RResp5.v` | SD-II-R 第五轮（进行中）：响应观察，`rhop`、逐连接响应视图、`ConnWF`（方法绑定）、`Agree`、`RelayV`、四种裁决、与第五轮的关系（`viol5_violv`、`safev_safe5`、`bare_cons`）、具体视图 `rview` |
+| `theories/RResp5Ex.v` | `RResp5` 的见证：视图一致（`s_views`）、无视图（`g_bare`）、读到关闭的 100（`v_bnd`）、中间响应变最终（`v_role`）、逐跳改写成帧（`v_reframe_ok`）、方法矛盾（`i_meth`） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
