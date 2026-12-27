@@ -7,7 +7,8 @@
     of them, and a component gets only octets that are there at that time:
 
     - [GClient]: the client sends more.  When, is up to a policy [Cl] of what
-      it has sent and what it has got back; [Eager] allows all;
+      it has sent and of what HAProxy has put out; [Eager] allows all.  How
+      much of that has reached the client is not modelled (IV-O417);
     - [GHap]: a step of [HapFeed]; the octets received are octets sent, on
       both connections;
     - [GNet]: more of what the kernel accepted reaches nginx;
@@ -50,7 +51,8 @@ Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
 
-(** What the client has sent, what it has got, and what it sends now. *)
+(** What the client has sent, what HAProxy has put out for it, and what it
+    sends now. *)
 Definition policy := bytes -> bytes -> bytes -> Prop.
 Definition Eager : policy := fun _ _ _ => True.
 

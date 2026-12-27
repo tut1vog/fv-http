@@ -2,26 +2,31 @@
 
     One client connection carries a POST without an expectation and then a
     POST with "Expect: 100-continue".  The client [Waits]: it sends the body
-    of the second only when a "100 Continue" has come behind the first
-    response.  [waits_run] is one run of client, HAProxy and nginx in time
+    of the second only when a "100 Continue" stands behind the first response
+    in HAProxy's output ([out_of]).  There is no step for the way to the
+    client or for its reading of the 100 (IV-O417): "HAProxy has put it out",
+    "the client has it" and "the client acts on it" are one moment here.
+    [waits_run] is one run of client, HAProxy and nginx in time
     ([HccFeed.grun]) with four moments in it:
 
     - [g1] (IV767): HAProxy has written the second header section on, and
       nginx has read it.  Neither has an octet of the body: the client has
       not sent any;
-    - [g2] (IV768): the 100 of nginx is with the client, through HAProxy.
+    - [g2] (IV768): HAProxy has put the 100 of nginx out to the client.
       Still no octet of the body was sent;
     - [g3]: the client sends the body;
     - [g4]: HAProxy has written it behind the header section, nginx has read
       it and answered, and the response is relayed.
 
     [body_waits] is about every run with this client: HAProxy has an octet of
-    that body only after it has given the 100 to the client.  A model that
+    that body only after the 100 is in its output.  A model that
     starts to forward a request when it is complete can therefore not get to
     [g2] with this client (said, not stated as a theorem).
 
     [waits_arriving]: [g2] satisfies the premises of [HccFeed.feed_ngx].
-    [waits_safe]: the verdict of HCC v1 on [g4], after 0 to 3 responses.
+    [waits_safe]: the verdict of HCC v1 on [g4] for four places of the client
+    in the one output, after 0 to 3 responses.  These are four observations
+    of one state, not four runs.
 
     The second request is the last of the connection.  [NgxJoint.JKeep] goes
     on to a next request only if the body was in the buffer with the header
@@ -329,7 +334,7 @@ Qed.
 Theorem waits_run : exists g1 g2 g3 g4, Grun g1 /\ goes g1 g2 /\ Gs g2 g3 /\ goes g3 g4 /\
   (* the header section is with nginx, and nobody but the client has the body *)
   (g_c unit g1 = B1 ++ hd2 /\ front_data g1 = [] /\ g_r unit g1 = t_post ++ th /\ got_of g1 = enc (t_post ++ th) /\ Out (g_s unit g1) = out1 /\ g_e unit g1 = [Tev 0 true fin1]) /\
-  (* the 100 is with the client, and the client has sent no octet of the body *)
+  (* the 100 is in HAProxy's output, and the client has sent no octet of the body *)
   (g_c unit g2 = B1 ++ hd2 /\ front_data g2 = [] /\ g_r unit g2 = t_post ++ th /\ Out (g_s unit g2) = out1 ++ s100 /\ g_e unit g2 = [Tev 0 true fin1; Tev 1 false s100] /\ g_l unit g2 = snd X6 /\ p_of unit (g_s unit g2) = q_p (fst X6) /\
     nreq unit (s_f unit (g_s unit g2)) = 1 /\ so_far unit (cur unit (s_f unit (g_s unit g2))) = Some h_part /\ d_stat unit (cur unit (s_f unit (g_s unit g2))) = DGo /\ d_st unit (cur unit (s_f unit (g_s unit g2))) = MData /\ d_curr unit (cur unit (s_f unit (g_s unit g2))) = 5%N /\
     FlagsSeen unit [q_post; q_exp] (g_s unit g2)) /\
@@ -452,7 +457,7 @@ Qed.
 (** ** Every run with this client
 
     Not only the run above: whenever HAProxy has an octet of the second body,
-    the 100 is with the client already. *)
+    the 100 is in its output already. *)
 Lemma out_grows s l s' l' : Hst s l s' l' -> exists x, Out s' = Out s ++ x.
 Proof.
   intros S. destruct S as [| | | |f p ic l p' Sp _| | |]; unfold out_of, p_of; cbn [s_q q_p]; try (exists []; symmetry; apply app_nil_r); [|eexists; reflexivity].
