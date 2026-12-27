@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1356 -->
+### HS571–HS575：区间布局，正反见证共用一套构造
+
+见 [`hs-v-c-layout-v1.md`](hs-v-c-layout-v1.md)（**待用户验收**）。`HSLayout.LayoutOk` 说一张区间表是某条运行的布局要满足五件事：文本接起来正好是服务器写出的字节、客户端收到同一串字节、客户端归档的是服务器自己记下的响应、每段文本都是同位置那条响应的合规序列化（`HFOctets.RspOctets`）、表就是把文本依次铺开得到的区间配上那些响应的状态码。`HSLayout.layout_sound` 由此得到：表里每一行的区间从两侧各自的字节流里切出来的正好是那条响应的文本，挂在区间上的状态码就是那条响应的状态码。`HSLayout.safe_witness_layout` 与 `HSLayout.viol_witness_layout` 是验收：判 `Safe` 的那条运行与判 `Viol` 的 042 运行满足同一个 `LayoutOk`，观察里 HCC v1 真正裁决的 `ig` 区间就是布局表的区间。本轮不改任何判定；`LayoutOk` 仍只对本线这两族运行证明，执行域全称要等 `HSProjSeq.tables_of_run` 一支。
+
 <!-- entry results-main 1355 -->
 ### HS566–HS570：`DomBoth` 上排除 `Viol` 判定为 NO
 
@@ -1085,6 +1090,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1507 -->
+### 区间是切出来的：`HSLayout.layout_sound`
+
+`HSLayout.seg a e u := firstn (e - a) (skipn a u)`，`HSLayout.spans_cover` 证明把文本依次铺开得到的区间首尾相接、每个区间切出的就是对应那段文本。于是满足 `HSLayout.LayoutOk` 的运行上，区间表的每一行都对应一条响应的字节，两侧字节流上都如此。
+
 <!-- entry results-proved 1506 -->
 ### 新执行域的回归：`HSRegress`
 
@@ -1491,6 +1501,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2157 -->
+- HS571–HS575（HS-V-C，**待用户验收**）：定义 `HSLayout.LayoutOk` 与 `HSLayout.layout_sound`，把区间布局从「按两侧状态写出来」变成「从两侧字节流里切出来」；`HSLayout.after_layout`、`HSLayout.low_layout`、`HSLayout.low42_layout` 把同一套构造用在正反两个见证上，`HSLayout.safe_witness_layout` 与 `HSLayout.viol_witness_layout` 是打包结论。
+
 <!-- entry roadmap-done 2156 -->
 - HS566–HS570（HS-V-C）：把 `HSDomRun.after_path` 的第一条响应参数化（`HSLow.low_path_m`、`HSLow.low_dom_both_m`、`HSLow.low_run_m`）、把域成员资格与运行标签绑在同一条运行上（`HSLow.low_dom_run`）、补齐四条忠实性（`HSLow.low_ig_tags`、`HSLow.low_responses_from_sides`、`HSLow.low_methods_from_client`、`HSLow.low_ic`）、用 042 响应实例化并判出 `Viol`（`HSLow.low42_dom_run`、`HSLow.dom_both_viol`），`∀e∈DomBoth, ¬Viol(π(e))` 在当前见证构造下改判为 NO。按评审整改 HS-F243（042 的 RFC 定性）、HS-F244（判定分两层，补 `HSLow.low_views_from_sides`）、HS-F245（恢复 `DomBoth` 上存在 `Gap` 为 YES），并新增 `theories/HSRegress.v` 做新执行域的回归（`after_dom_range`、`dom_range_safe`、`opts_dom_range`、`dom_range_safe_no`、`low42_not_range`、`dom_range_proper`）。
 
@@ -1841,6 +1854,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3535 -->
+- **`HSLayout.LayoutOk` 只对本线的两族运行证明**：要把它推到 `HSBoth.DomBoth`／`HSFinal.DomRange` 全称，需要从运行算出区间表的函数（`HSProjSeq.tables_of_run` 一支），本线尚未做。
+- **`c_all k = s_out s` 在这两条运行上是事实，不是一般定理**：一般情况下它是「客户端确实收到了服务器写出的字节」这条投递假设，本线没有把它接到 HF 模型自己的表达上。
 
 <!-- entry limitations-scope 3534 -->
 - **`HSLow.dom_both_viol` 的强度与正面见证对称**：观察、状态表、两侧视图仍是手写的，四条忠实性只把标签、状态码、方法、区间编号接回两侧状态，**没有**证明服务器写出的字节恰好落在那两个区间上（HS-F233、F231）。不接受这种忠实性的读者，应当同时不接受这条证伪和 #816 的正面见证。
@@ -2326,6 +2343,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7190 -->
+`theories/HSLayout.v` 只依赖 HF 的两侧状态投影与 `HFOctets.RspOctets`，不碰 HCC 的定义：它把 `theories/HSAfter.v`、`theories/HSLow.v` 的两族运行的区间表都写成 `table_of`，再由 `layout_sound` 得到逐行的字节对应；`theories/HSRegress.v` 提供它用到的两个域成员资格。
+
 <!-- entry architecture-relations 7189 -->
 `theories/HSLow.v` 把 `theories/HSDomRun.v` 的运行构造与 `theories/HSAfter.v` 的观察层各抄一份并按第一条响应参数化，再用 `theories/HSStatus.v`（HF 对 HS-F235 的答复）里的 042 响应实例化，裁决走 `theories/HSNeeded.v` 的 `low_status_tail_viol`；运行一侧用 `SORead.STRun` 取标签，忠实性一侧对应 `HSDomRun` 为正面见证写的那四条。它不修改 HF 的文件，也不修改其他研究线的文件。`theories/HSRegress.v` 接在 `theories/HSFinal.v` 的 `DomRange` 上，把 `theories/HSDomRun.v` 的正面见证、`theories/HSBoth.v` 与 `theories/HSLayers.v` 的 OPTIONS 见证、以及 `theories/HSLow.v` 的 042 见证逐条在新域上重新判定。
 
@@ -2550,6 +2570,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8605 -->
+- 想知道「观察里的区间凭什么是那些区间」：读 `theories/HSLayout.v`——`LayoutOk` 是条件，`layout_sound` 是结论，`safe_witness_layout` 与 `viol_witness_layout` 是正反两个见证各自的实例。
 
 <!-- entry guide-paths 8604 -->
 - 想知道「这个域里到底有没有被判 `Viol` 的执行」：读 `theories/HSLow.v`——`dom_both_viol` 给出一条，`low_viol` 说清楚是哪一项前提落空，`HSFinal.DomRange` 则把这条执行排除在外。
@@ -3548,6 +3571,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3866 -->
+### `theories/HSLayout.v`
+
+`seg`、`skipn_prefix`、`firstn_prefix`、`seg_mid`、`spans_from`、`spans_of`、`table_of`、`nth_error_combine`、`forall2_nth`、`nth_error_map_some`、`spans_from_nth`、`concat_split`、`spans_cover`、`LayoutOk`、`layout_sound`、`r408_octets`、`after_layout`、`low_layout`、`low42_layout`、`after_ig_layout`、`low_ig_layout`、`safe_witness_layout`、`viol_witness_layout`。
 
 <!-- entry theorems-lines 3865 -->
 ### `theories/HSRegress.v`
