@@ -52,9 +52,13 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefHFConforms RefHFExtras RefProxy RefRelay RefUser RefUserLife RefUserSend RefUserText.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH3Audit RefH3Conform RefH2Abort RefH3Abort RefH3Door RefAim RefHFConforms RefHFExtras RefProxy RefRelay RefUser RefUserLife RefUserSend RefUserText.
 Print Assumptions RefHFConforms.ref_conforms.
-Print Assumptions RefHFConforms.unsupported.
+Print Assumptions RefHFConforms.ref_aborts.
+Print Assumptions RefHFConforms.ref_lives.
+Print Assumptions RefHFConforms.ref_supported.
+Print Assumptions RefHFConforms.asked_right.
+Print Assumptions RefHFConforms.aborted_order.
 Print Assumptions RefConform.server_running.
 Print Assumptions RefConform.server_last.
 Print Assumptions RefConform.last_path.
@@ -76,6 +80,8 @@ Print Assumptions RefHFExtras.accepted_target.
 Print Assumptions RefRelay.relay_runs.
 Print Assumptions RefRelay.relayed_origin.
 Print Assumptions RefRelay.upstream_aligned.
+Print Assumptions RefRelay.relay_history.
+Print Assumptions RefRelay.proxy_history.
 Print Assumptions RefProxy.proxy_back.
 Print Assumptions RefH2Conform.mux_conforms.
 Print Assumptions RefH2Conform.mux_reports.
@@ -88,3 +94,13 @@ Print Assumptions RefH3Conform.h3_addressed.
 Print Assumptions RefH3Conform.h3_reports.
 Print Assumptions RefH3Conform.h3_closes.
 Print Assumptions RefH3Conform.h3_prompt.
+Print Assumptions RefH2Conform.client_targets.
+Print Assumptions RefH2Abort.gives_up.
+Print Assumptions RefAim.aimed_ok.
+Print Assumptions RefH3Door.uni_right.
+Print Assumptions RefH3Door.unknown_tolerated.
+Print Assumptions RefH3Abort.stops_grounded.
+Print Assumptions RefH3Abort.code_blames.
+Print Assumptions RefH3Abort.refused_grounded.
+Print Assumptions RefH3Abort.drop_signals.
+Print Assumptions RefH3Abort.supported_served.

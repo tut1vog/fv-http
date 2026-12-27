@@ -1,6 +1,6 @@
 # REF · 可执行 HTTP 参考实现
 
-首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。合规总定理和 HF 入口的逐条判定见 [CONFORMANCE.md](CONFORMANCE.md)，可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
+首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。总定理 `RefHFConforms.ref_conforms` 证明的是 HF 适用义务的一个子集，完整的适用义务尚未证明，尚缺的入口列在 [CONFORMANCE.md](CONFORMANCE.md#7-适用而尚未证明的义务)，同一文件给出全部入口的逐条判定。可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
 
 ## 完整复验
 
@@ -83,7 +83,7 @@ REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。�
 
 支持域按功能给出。普通交换取 `domain`，使用 HF 的 ser_ok、合法明文目标与固定 Host、Content-Length，排除 HEAD、CONNECT、/chunk。流水线使用 `ordinary` 和 `batch_allowed`，非末项幂等。特殊路径采用 `safe_expect_transfer`、`safe_early_transfer`、`safe_switch` 等各自的构造族。D 的见证包含任意二进制正文。任意分段流水线及特殊路径的进展定理使用无时间戳渲染，带时间戳的任意执行受可靠性定理约束，完整带时间戳往返另有 `post_round`。不声称任意扩展、任意选项组合都有全程进展证明。
 
-上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的总定理是 `RefHFConforms.ref_conforms`，见 [CONFORMANCE.md](CONFORMANCE.md)。缓存、协商等没有提供的功能不在其中，没有推出的入口也在那里逐条列出。
+上面各定理是 REF-M1 逐项给出的。把它们与后来补齐的连接执行合成一条、并对照 HF 最终入口的定理是 `RefHFConforms.ref_conforms`。它的结论 `ProvedConformance` 只含已经证明的义务，适用而未证的入口在 [CONFORMANCE.md](CONFORMANCE.md) 单独列出。连接被放弃时改由 `RefHFConforms.ref_aborts` 给出依据，`RefHFConforms.ref_lives` 说明哪些输入下不会放弃。缓存、协商等没有提供的功能不在其中。
 
 ## 信任边界
 

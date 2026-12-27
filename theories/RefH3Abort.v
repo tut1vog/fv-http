@@ -8,6 +8,7 @@
     of a server lives, and every request it is meant to serve is answered. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
+From FvHttp Require HFH3SignalPolicy HFH3Shutdown HFH3CancelWire.
 From FvHttp Require Import Bytes Grammar Spec HFUri H3Stream2 H3Send HFH3ControlWire HFH3ControlSettings HFH3Control HFH3Fields HFH3Frames HFH3Lifecycle
   HFH3Transport HFH3Audit HFH3Session HFH3SessionPolicy RefH2 RefH3 RefH3Message RefH3Audit RefAim RefH3Door RefH3Run RefH3Conform.
 Import ListNotations String.StringSyntax.
@@ -541,4 +542,18 @@ Proof.
   - split; [split; [vm_compute; reflexivity|reflexivity]|]. split; [eexists; split; [right; right; left; reflexivity|eexists; repeat split]|]. split.
     + intros e [<-|[<-|[<-|[]]]] C; [destruct C|eauto|eauto].
     + exists fs,q,ps. split; [exact H|exact V].
+Qed.
+
+(** The reset and the stop that carry a drop, for a request that was only
+    read and never worked on. A code other than H3_REQUEST_REJECTED has
+    its reason in [refusal_ground]. *)
+Theorem drop_signals name jobs t c e c' a id k : runs3 (conn3_open true name jobs) t c -> c_dead c = false -> conn3_step c e = Goes c' a -> In (H3Drop id k) a ->
+  HFH3SignalPolicy.origin_action [HFH3Shutdown.Buffered] False (HFH3Shutdown.ResetSending k) (k <> rejected_code) False /\
+  HFH3SignalPolicy.origin_action [HFH3Shutdown.Buffered] False (HFH3Shutdown.StopReading k) (k <> rejected_code) False.
+Proof.
+  intros R D E I. pose proof (refused_grounded _ _ _ _ _ _ _ _ _ R D E I) as G.
+  assert (N : ~ HFH3Shutdown.processed [HFH3Shutdown.Buffered]) by (intros [[X|[]]|[X|[]]]; discriminate).
+  assert (K : k = 267 \/ k = 269 \/ k = 270) by (destruct G as [[-> _]|(_ & fs & q & ps & _ & _ & [[-> _]|[[-> _]|[-> _]]])]; auto).
+  split; [|split; [intros []|intros X; contradiction]].
+  destruct K as [->|[->| ->]]; unfold HFH3SignalPolicy.origin_action, HFH3CancelWire.server_signal, server_code, advised, rejected_code; cbn; intuition (discriminate || contradiction).
 Qed.

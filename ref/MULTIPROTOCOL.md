@@ -13,7 +13,7 @@ curl --noproxy '' --proxy http://127.0.0.1:8081 --data-binary 'hello' http://127
 
 固定单个回环上游。目标和 Host 不能选择套接字。代理按序处理下游请求，每次新建上游连接。普通 HTTP/1.1 请求可复用下游，1.0 关闭。依照 HFProxy 解析绝对形式目标、处理 Host、移除逐跳字段、添加 Via、控制 Max-Forwards、解码分块并重新定长，丢弃 trailer。检测到自身 Via、CONNECT 或代理凭据时拒绝。CONNECT 只看头部就回 403，不等待它声明的内容。这个缓冲代理不代替上游发 100，对 100-continue 返回最终 417。完整收到的请求才向上游发出。上游响应可以包含中间响应。无效响应或上游连接失败可返回 502。
 
-[RefProxy](../theories/RefProxy.v) 的 `proxy_forward` 给出真实下游输入的 Req、HFProxy.FwdReq、严格上游 ReqOctets，以及方法和正文等式。`proxy_back` 证明 Resp、FwdResp、状态和正文保留及严格输出。`proxy_series` 从代理读取和交付动作推出整组 FwdAll 与精确序列化。`proxy_persistent` 约束复用，`proxy_early_ok` 检查提前答复，`proxy_post`、`proxy_echo` 覆盖任意非空上传及任意回显字节。[RefRelay](../theories/RefRelay.v) 把代理写成控制两条连接的状态机。`relay_runs` 证明任意调度下两侧都是 HF 的连接执行，`relayed_origin` 证明每个下游响应来自对应请求的上游响应，或者是代理自己的回答。关闭下游连接时，最后一个响应带 Connection: close。上游发来中间响应后中断，代理返回 502。
+[RefProxy](../theories/RefProxy.v) 的 `proxy_forward` 给出真实下游输入的 Req、HFProxy.FwdReq、严格上游 ReqOctets，以及方法和正文等式。`proxy_back` 证明 Resp、FwdResp、状态和正文保留及严格输出。`proxy_series` 从代理读取和交付动作推出整组 FwdAll 与精确序列化。`proxy_persistent` 约束复用，`proxy_early_ok` 检查提前答复，`proxy_post`、`proxy_echo` 覆盖任意非空上传及任意回显字节。[RefRelay](../theories/RefRelay.v) 把代理写成控制两条连接的状态机。`relay_runs` 证明任意调度下两侧都是 HF 的连接执行，`relayed_origin` 证明每个下游响应来自对应请求的上游响应，或者是代理自己的回答。`proxy_history` 从同一次执行的实际收发内容给出每条请求的上游连接、转发的字节和响应来源，`relay_history` 证明这份历史就是 HF 两侧连接的执行。关闭下游连接时，最后一个响应带 Connection: close。上游发来中间响应后中断，代理返回 502。
 
 ## REF-VII · HTTP/2
 
@@ -25,7 +25,7 @@ printf hello | _build/ref-http h2-client 127.0.0.1 8082 POST / 4
 
 使用明文先验连接。支持 GET、HEAD、POST。客户端先发多条流的 HEADERS，再按相反顺序发送非空 DATA。输出按流号排序。服务端支持多流输入，首部按连接顺序通过 HPACK 处理，按流组装。[RefH2Run](../theories/RefH2Run.v) 的控制器决定何时读写，每一帧在发送和接收时都经过 HF 的检查。
 
-客户端每批 1 至 32 条流。单次发出的 DATA 最多 16384 字节，各方向本批正文合计最多 65535 字节，单个头块须能放进一个支持的帧，发送字段名和值分别短于 127 字节。接收范围包括流号不超过 255、对端初始流窗口至少 16384、表容量至少 4096 的会话。不提供 TLS、推送、RESET 恢复或通用窗口调度，超域输入使控制器放弃连接。[RefH2Conform](../theories/RefH2Conform.v) 的 `mux_conforms`、`mux_reports` 和 `mux_failed` 覆盖任意执行。
+客户端每批 1 至 32 条流。单次发出的 DATA 最多 16384 字节，各方向本批正文合计最多 65535 字节，单个头块须能放进一个支持的帧，发送字段名和值分别短于 127 字节。接收范围包括流号不超过 255、对端初始流窗口至少 16384、表容量至少 4096 的会话。不提供 TLS、推送、RESET 恢复或通用窗口调度，遇到此范围之外的输入时控制器放弃连接。[RefH2Conform](../theories/RefH2Conform.v) 的 `mux_conforms`、`mux_reports` 和 `mux_failed` 覆盖任意执行。`client_targets` 证明发出的每条请求都指向用户给出的目标。[RefH2Abort](../theories/RefH2Abort.v) 的 `gives_up` 给出放弃连接的依据。
 
 - [RefH2](../theories/RefH2.v) 和 [RefH2Proof](../theories/RefH2Proof.v) 的 `open_checked`、`serve_checked`、`read_checked`、`receive_exact` 连接 HF 字节、帧、状态、流控、设置、HPACK 和消息检查。另有前缀、明文目标及发送检查。
 - [RefH2Flow](../theories/RefH2Flow.v) 的 `server_complies` 和 `client_complies` 证明双方发出的每个 DATA 都满足 `HFH2DebtHistory.sender_complies`。服务端日志中对端的帧与己方答复可任意交错，只要求答复在该流开启之后。
@@ -41,9 +41,17 @@ printf hello | _build/ref-quic/bin/python ref/quic.py client 127.0.0.1 8443 ca.p
 
 手动运行需匹配的 PEM 证书、私钥及信任根，证书的 IP SAN 须覆盖 127.0.0.1。自动测试临时生成本机证书，客户端验证该证书，测试结束后临时目录清除。测试无需自备凭据。
 
-每条 QUIC 连接启动一个提取核心进程。传输层提供已协商 h3 的加密连接、控制流和按流有序的二进制片段、流号、FIN 与复位通知。控制器 [RefH3Run](../theories/RefH3Run.v) 按流缓存，在 FIN 决定一次，拒绝重复交付，并决定流号和关闭码。支持 GET / 与 POST /，正文小于 16384 字节。服务端只接受 https 且 authority 精确匹配本地监听地址和端口。控制流限双方使用本实现的默认设置序言。采用 HF 的静态 QPACK 子集，受单字节前缀、静态索引和原文字段表示限制。不实现动态表更新、推送及全部错误码映射。客户端得到全部回答后用 0x100 关闭。遇到复位或不支持的输入用 0x101 关闭，对端打开 QPACK 流或保留类型的流也在其中，所以不能与一般 HTTP/3 实现互通。[RefH3Conform](../theories/RefH3Conform.v) 的 `h3_conforms`、`h3_reports` 和 `h3_closes` 覆盖任意执行。
+每条 QUIC 连接启动一个提取核心进程。传输层提供已协商 h3 的加密连接，以及按流有序的二进制片段、流号和 FIN，并分别通知流复位、停止发送和连接终止。控制器 [RefH3Run](../theories/RefH3Run.v) 决定每条流的用途、何时发出请求、怎样回答以及全部错误码。
 
-[RefH3](../theories/RefH3.v) 的 `ref3_decode_ok` 将字节解析接到 InstQpack 和 Qpack 的解码关系。`ref3_server_sound`、`ref3_client_sound` 检查两端消息，`ref3_mux_projection`、`ref3_once` 给出流隔离和单次交付。`ref3_progress` 覆盖任意合法流号、分段及其他流交错的 GET、POST 构造族。其存在性实例用 authority 为 a。[RefMuxPolicy](../theories/RefMuxPolicy.v) 的 `scoped_write` 和 `scoped_progress` 针对实际监听地址检查，证明已构造成功的匹配请求在任意分段下可得到相应答复。
+**服务范围。** 服务端回答 GET / 与 POST /，只接受 https 且 authority 精确匹配本地监听地址和端口，返回的正文小于 16384 字节。QPACK 只使用静态表和原文字段表示，动态表容量为零。不提供推送和 CONNECT。客户端只接受一个状态为 200 的最终响应，对其他响应用 0x100 结束连接。
+
+**对端的合法选择。** 单向流按首部的类型识别，不依赖流号和到达次序。[RefH3Door](../theories/RefH3Door.v) 的 `uni_right` 把每条流的读取对应到 HF 的流类型和控制流转换，`unknown_tolerated` 证明未知与保留类型不引起错误。对端可以使用任意合法设置，可以打开 QPACK 编码器流和解码器流，只要不发改动动态表的指令。客户端不等待对端的 SETTINGS 就发出请求。
+
+**结束的方式。** 单条请求出错时只结束这一条流：不提供的请求为 0x10b，不完整的请求为 0x10d，格式错误的请求为 0x10e，其他流继续。放弃整条连接时，错误码与依据对应，例如关键流关闭为 0x104，控制流缺少 SETTINGS 为 0x10a，帧出现在错误的流上为 0x105，字段段无法解码为 0x200。没有对端过错时用 0x100。[RefH3Abort](../theories/RefH3Abort.v) 的 `stops_grounded` 和 `refused_grounded` 证明每次放弃和拒绝都有依据，`supported_served` 证明在预先判定的输入族上服务端不放弃连接，并回答每个应当回答的请求。[RefH3Conform](../theories/RefH3Conform.v) 的 `h3_conforms`、`h3_reports`、`h3_addressed` 和 `h3_closes` 覆盖任意执行。
+
+**互操作实验。** `test_mux.py` 让提取程序的服务端和客户端分别与 aioquic 自带的 HTTP/3 层通信，后者使用 ls-qpack 编解码，两个方向都包含并发请求和分段正文。双方共用同一个 QUIC 传输库，对端的动态表也保持关闭，所以这只是一次独立 HTTP/3 层的实验，不能说明与一般 HTTP/3 实现互通。
+
+[RefH3](../theories/RefH3.v) 的 `ref3_decode_ok` 将字节解析接到 InstQpack 和 Qpack 的解码关系。`ref3_progress` 和 [RefMuxPolicy](../theories/RefMuxPolicy.v) 的 `scoped_write`、`scoped_progress` 针对最初的单消息读取函数，证明匹配的 GET、POST 请求在任意合法流号、分段和交错下可得到相应答复。现在的程序不再调用那个读取函数，这些定理作为消息构造的独立结果保留。
 
 ## REF-IX · 跨版本消息转换
 
@@ -67,4 +75,4 @@ printf 'HTTP/1.1 200 OK\r\nContent-Length:2\r\n\r\nok' |
 
 [独立审查](AUDIT-MUX.md) 记录了初审反例及修复后复核。新增代理、HTTP/2、HTTP/3 均运行于未提供应用时钟的配置。HTTP/1.1 源站仍使用时间戳。验收只覆盖上文各自的支持域。两端调度、累计输入和写出前缀现在由提取的控制器处理。HTTP/3 的 QUIC 连接与证书绑定仍属于传输层，OCaml 和 Python 程序本身没有机器证明。
 
-在 M1 所列基础上，新增可信部分包括 [提取映射](ExtractRef.v) 中 Zarith 与正整数的转换、OCaml 字节码运行时、Python 子进程管道、aioquic 的 QUIC 与 TLS、证书验证、操作系统 UDP。运行路径没有调用第三方 HTTP、HPACK 或 QPACK 接口。测试中的 Node、curl 与 Python HTTP 库仅作为独立端点。进程保留消息和连接历史，未做生产并发、资源或可用性保证。
+在 M1 所列基础上，新增可信部分包括 [提取映射](ExtractRef.v) 中 Zarith 与正整数的转换、OCaml 字节码运行时、Python 子进程管道、aioquic 的 QUIC 与 TLS、证书验证、操作系统 UDP。运行路径没有调用第三方 HTTP、HPACK 或 QPACK 接口。测试中的 Node、curl、Python HTTP 库与 aioquic 的 HTTP/3 层仅作为独立端点。进程保留消息和连接历史，未做生产并发、资源或可用性保证。

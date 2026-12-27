@@ -3,7 +3,9 @@
 
 ref/CONFORMANCE.md must give a verdict on every name of
 docs/hf-role-entry.md, in a table row or in the lists of names that do not
-apply, and nothing else may be called an entry there.  With --rocq the REF
+apply, and nothing else may be called an entry there.  The main theorem is
+about the proved entries only; section 7 lists the others that apply, and
+must have exactly the names judged 部分 or 未证.  With --rocq the REF
 declarations that it and ref/TRUST.md cite, and the statement of the main
 theorem, become `Check` commands (scripts/check-ref.sh).
 """
@@ -18,11 +20,16 @@ LIST = ROOT / "docs/hf-role-entry.md"
 ANSWER = ROOT / "ref/CONFORMANCE.md"
 CITING = (ANSWER, ROOT / "ref/TRUST.md")
 VERDICTS = ("已证", "部分", "未证", "不适用", "环境")
+OPEN = ("部分", "未证")
 STATEMENT = """From FvHttp Require RefHFConforms.
 Check (@RefHFConforms.ref_conforms :
   forall Addr Cert (W : HFAuthority.world Addr Cert) ch o e,
-    RefHFConforms.RefExec e -> RefHFConforms.Supported e ->
-    RefHFConforms.EnvOK W ch o e -> RefHFConforms.HFConforms W ch o e)."""
+    RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
+    RefHFConforms.EnvOK W ch o e -> RefHFConforms.ProvedConformance W ch o e).
+Check (RefHFConforms.ref_aborts :
+  forall e, RefHFConforms.RefExec e -> RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e).
+Check (fun e R S => proj1 (RefHFConforms.ref_lives e R S) :
+  RefHFConforms.RefExec e -> RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 
 spec = importlib.util.spec_from_file_location("hf_entries", ROOT / "scripts/hf-entries.py")
 entries = importlib.util.module_from_spec(spec)
@@ -51,6 +58,11 @@ def problems(listed, answer):
     given = judged(answer)
     found = [f"no verdict on {n}" for n in sorted(wanted - set(given))]
     found += [f"unknown verdict {v} on {n}" for n, v in sorted(given.items()) if v not in (None, *VERDICTS)]
+    section = re.search(r"^## 7\. [^\n]*\n(.*?)(?=^## |\Z)", answer, flags=re.M | re.S)
+    still = [n for kind in entries.names(section[1] if section else "") for n in kind if n != "ProvedConformance"]
+    due = {n for n, v in given.items() if v in OPEN}
+    found += [f"{n} applies and is not proved, but section 7 does not list it" for n in sorted(due - set(still))]
+    found += [f"section 7 lists {n}, whose verdict is {given.get(n)}" for n in sorted(set(still) - due)]
     return found
 
 
@@ -65,6 +77,11 @@ def self_test():
     assert problems(listed, good.replace("`HFB`", "")) == ["no verdict on HFB"]
     assert problems(listed, good.replace("## 5. b", "## 3. b")) == ["no verdict on HFA.y", "no verdict on HFB"]
     assert problems(listed, good.replace("已证", "也许")) == ["unknown verdict 也许 on HFA.x"]
+    # what applies and is not proved is listed, and nothing else
+    open_ = good.replace("已证", "部分")
+    assert problems(listed, open_) == ["HFA.x applies and is not proved, but section 7 does not list it"]
+    assert problems(listed, open_ + "## 7. c\n`HFA.x`\n") == []
+    assert problems(listed, good + "## 7. c\n`HFA.x`\n") == ["section 7 lists HFA.x, whose verdict is 已证"]
     # a name that only the explanation mentions has no verdict
     assert problems(listed + " `HFC.z`", good.replace("`RefA.t`", "`HFC.z`")) == ["no verdict on HFC.z"]
     assert cited(good) == ["RefA.t"]
