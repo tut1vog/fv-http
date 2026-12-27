@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1325 -->
+### HS481–HS482：每个区间都落在实际上了线的字节之内（F209）
+
+见 [`hs-v-b-out-v1.md`](hs-v-b-out-v1.md)。`HSProjReq.qspan` 切的是已写出加未发送的字节，所以区间可能伸到服务器读不到的位置（`HSProjFix.qspan_past_out`）。SD-II 答复 F209 时把「每个区间必须落在 `c_out` 内」交给了投影方。本轮：读方一侧无条件成立（`ir_in_out`、`ir_table_in_out`），因为读取区间是从 `s_all s` 切出的，而它在任何联合运行上都是 `c_out k` 的前缀（`HFConn.conn_ends`）；写方一侧一般只能界到「已写出加未发送」（`iw_in_written`），在已决定的都已发送的运行上（`c_left k = []`）落在 `c_out` 之内（`iw_in_out`、`iw_table_in_out`、`req_intervals_in_out`）。差额被界定而不是消除。
+
 <!-- entry results-main 1324 -->
 ### HS485–HS486：两侧的表各自良构，F208 闭合
 
@@ -920,6 +925,9 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1476 -->
+- HS481–HS482（HS-V-B，F209）：读方的每个请求区间落在客户端已写出的字节之内，无附加条件（`ir_in_out`、`ir_table_in_out`）；写方的区间在 `c_left k = []` 的运行上同样如此（`iw_in_out`、`iw_table_in_out`、`req_intervals_in_out`），一般情形的上界含未发送部分（`iw_in_written`）。
+
 <!-- entry results-proved 1475 -->
 - HS485–HS486（HS-V-B，F208 闭合）：读方记录表与写方实例表各自满足 `RHccI.ObsWF`（`ic_ev_seq`、`ic_ev_excl`、`ic_ev_nonempty`、`ig_of_excl`、`ig_of_nonempty`、`ig_tags`、`ig_no_none`），组首尾相接（`respspan_zero`、`respspan_chain`、`gs_build`），连接一级的观察由两侧独立产生并相等，候选判安全（`tables_of_run`、`conn_projection_ev`、`conn_projection_ev_safe`）。
 
@@ -1221,6 +1229,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2126 -->
+- HS-V-B 第七轮（HS481–HS482）：投影的请求区间落在实际上了线的字节之内，F209 交回的那一项在读方一侧无条件消除、写方一侧在已全部发送的运行上消除。
+
 <!-- entry roadmap-done 2125 -->
 - HS-V-B 第六轮（HS485–HS486）：F208 在连接一级闭合——两侧的表各自良构、各自独立产生，相等由定理给出。
 
@@ -1478,6 +1489,9 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3503 -->
+- 写方区间与实际上线字节之间的差额只被界定而未消除：`c_left k <> []` 时 `HSProjReq.qspan` 的上界含未发送的字节（`iw_in_written`），落在 `c_out` 之内只在 `c_left k = []` 的运行上证明（`iw_in_out`）。按 SD-II 对 F209 的裁决这不是候选的缺陷，而是投影必须标明的适用范围。
 
 <!-- entry limitations-scope 3502 -->
 - F208 闭合后仍留下的是执行域：`conn_projection_ev` 的前提与 HS463 相同（日志全是 `Took`、服务器无部分读取、无提前响应），另加 `SORead.STRun`、`HFMulti.Framings`、`HFClientConn.reads` 与「客户端归档的请求号不超过最后一个已完成的组」。拒绝与部分读取的投影仍是 OPEN。而且这一结论是在 HS-V-A 的候选（`RHccI.HCCI`，值类型 `Spec.request`）上证的，换到冻结的 HCC v1 上还要装配视图表并消除 `HSHcc1.one_safe` 清单里的其余各项。
@@ -2904,6 +2918,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3833 -->
+### `theories/HSProjOut.v`
+
+`ir_in_out`、`ir_table_in_out`、`iw_in_written`、`iw_in_out`、`iw_table_in_out`、`req_intervals_in_out`。
 
 <!-- entry theorems-lines 3832 -->
 ### `theories/HSProjSeq.v`
