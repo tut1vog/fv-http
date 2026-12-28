@@ -43,7 +43,7 @@ Proof.
   assert (J : In z (filter (fun x => sd_conn x =? S c) (sends T))) by (apply filter_In; split; [exact I|apply Nat.eqb_eq; exact C]). rewrite E in J. exact J.
 Qed.
 (** A request that was sent on for a stream is the one that a pair says. *)
-Theorem pair_made i n : In (i, n) (fwd_pairs t) <-> MadeFor F T i 0 n.
+Theorem made_pair i n : In (i, n) (fwd_pairs t) <-> MadeFor F T i 0 n.
 Proof.
   rewrite fwd_in, <- Et, (cut_fwd _ _ _ _ R). split.
   - intros (z & k & v & I & A & B & N). exists z, k, v. split; [exact I|]. split; [exact (send_zero _ I)|auto].
@@ -56,7 +56,7 @@ Proof.
 Qed.
 Theorem cut_faithful : Reach jobs t (x_core x) -> Noted jobs [] h -> (forall i n, In (NDrop i n) u -> In (i, n) (fwd_pairs t)) -> Faithful F h.
 Proof.
-  intros X N C h1 k i h2 E. destruct (drop_noted _ _ _ _ N E) as (n & r & hd & Np & V & I). apply C in I. apply pair_made in I.
+  intros X N C h1 k i h2 E. destruct (drop_noted _ _ _ _ N E) as (n & r & hd & Np & V & I). apply C in I. apply made_pair in I.
   assert (Ed : T = does_ F h1 ++ does_ F (LDrop F k i :: h2)) by (rewrite E; apply does_app). assert (Np' : nth_error (picks T) k = Some hd) by (rewrite Ed, (proj1 (proj2 (records_kept F _ _))); apply nth_kept; exact Np).
   rewrite <- Et in X. destruct (cut_generated _ _ _ _ R _ _ _ _ X Np' V) as (Ef & _). pose proof (one_up_ _ _ _ _ R _ _ Np') as Ec.
   apply (picked_then F (cut_program jobs) cu su d0 _ (does_ F (LDrop F k i :: h2)) (hist_st jobs x) k i hd); [intros q []|rewrite <- Ed; exact P|exact Np|]. rewrite <- Ed. exists hd. split; [exact Np'|]. rewrite Ec, Ef. exact I.
@@ -64,7 +64,7 @@ Qed.
 Theorem cut_unfaithful i n : Reach jobs t (x_core x) -> In (NDrop i n) u -> ~ In (i, n) (fwd_pairs t) -> ~ Faithful F h.
 Proof.
   intros X I N Fa. rewrite <- Eu in I. destruct (cut_drop _ _ _ _ I) as (k & hd & r & D & Np & V). destruct (declared_true _ _ _ _ Fa D) as (hd' & Np' & M). rewrite Np in Np'. injection Np' as <-.
-  rewrite <- Et in X. destruct (cut_generated _ _ _ _ R _ _ _ _ X Np V) as (Ef & _). rewrite (one_up_ _ _ _ _ R _ _ Np), Ef in M. apply N. apply pair_made. exact M.
+  rewrite <- Et in X. destruct (cut_generated _ _ _ _ R _ _ _ _ X Np V) as (Ef & _). rewrite (one_up_ _ _ _ _ R _ _ Np), Ef in M. apply N. apply made_pair. exact M.
 Qed.
 End Labels.
 
