@@ -516,8 +516,11 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP/1.1 消息起点与协议切换。** `HFPositions.every_request` 和 `HFPositions.every_response` 从运行证据定位转发消息。`HFCut.client_boundary` 在保留无主输入等条件下给出客户端的切换位置。`HFTunnelLink.through` 把逐跳切换边界与隧道盲转发相接。见[第 8 节](hf-iii-h2-v1.md#8-消息定位与切换)。
 - **HF 最终角色入口。** [入口清单](hf-role-entry.md)对客户端、服务器、代理和网关分别说明合规判定要组合哪些规约、哪些定义只供局部证明、哪些参数由实现选择、哪些条件由外部提供。补写接口的[定向独立复核](hf-final-review.md)以定理连接到原有角色关系。
 - **HTTP/2 负窗口的默认判定。** `HFH2DebtHistory.sender_complies` 在交错的 SETTINGS、WINDOW_UPDATE 与 DATA 上按 RFC 9113 §6.9.2 的严格读法判断发送方。从未负债的零窗口允许空的终结 DATA，负债后恰好回到零仍然禁止，恢复为正后重新允许。宽松读法由 `HFH2FlowHistory.history` 保留。
+
+- **HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审。** HTTP/1.1 一条连接两端的通信执行历史。`HFXRun.XRun` 在 HF 的双端步骤 `JStep` 上记录事件，每个事件带着所指动作的全部条件，因此历史里的事件都确实发生过（`HFXEvents.xrun_authentic`）；不以 `Steady` 为准入条件；去掉事件得到原来的运行（`HFXRun.xrun_jrun`），原来的每条运行都能补上事件并保留具体路径（`HFXRun.xlift`、`HXRead.jtr_xrun`）。请求与响应各有实例记录，提前响应并入响应组前后是同一实例（`HFXInst.early_kept`），连接自己的 408 不归于任何请求（`HFXInst.idled_alone`）。应用于 HS610：在以指定客户端响应读取事件结束的执行上，额外满足五个条件，即可重新建立它的条件性结论（`HXTail.tail_run_noviol_own`）；原来的十八项运行前提中十四项推出、两项由定义成立、两项不再需要。见 [`hf-x-i-v1.md`](hf-x-i-v1.md)。
 - **可执行 HTTP 参考实现 REF。** 连接控制器用 Rocq 写成并提取为 OCaml 程序，提供 HTTP/1.1 源站、客户端、代理和 HTTP/2、HTTP/3 双端。`RefHFConforms.ref_conforms` 证明：任意对端输入、切分和中断下，只要连接没有被放弃并且外部条件成立，每次执行都满足 HF 适用义务的一个已证子集 `ProvedConformance`。HTTP/1.1 三个角色没有放弃连接的情形，请求消费、拒绝路径、期待、连接生命期、处理次序、响应归属和代理的联合执行都针对同一次执行证明（`RefHFConforms.http1_conforms`、`RefRelayConform.joint_holds`），适用于 HTTP/1.1 的入口已全部并入，其中代理的 `relay_response` 只在上游字段行没有违规重复时成立，其余无条件。客户端、代理和源站三个 REF 程序合成的封闭系统，每次执行都是 HF 机器的一次联合执行（`RefClosed.closed_joint`），在其中 `relay_response` 也无条件成立（`RefClosed.closed_trailers`）。HTTP/2 的客户端和源站在任意对端输入下，每个时刻都满足适用的 HF 入口，程序没有内部失败，放弃连接时发出 GOAWAY 并有依据，依据分为已证协议错误、本地限制和审计拒绝三类，只有第一类归咎于对端（`RefHFConforms.http2_conforms`、`RefH2Safe.never_stuck`、`RefH2Abort.ground_classed`）。两个 HTTP/2 程序直接相连的封闭系统中，任意切分、交错和中断下都没有一端放弃连接，每条请求和响应都按流号、序号和连接位置有确定的来源；连接不中断时，任何执行都会结束，并且每条请求得到正确的响应（`RefHFConforms.http2_closed`）。HTTP/3 放弃连接的依据见 `RefHFConforms.ref_aborts`。完整的 HF 适用义务尚未证明，逐条判定与尚缺的入口见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)，手写部分和工具链见[可信边界](../ref/TRUST.md)。
-- **往返执行 RT-I：H2 客户端 → 代理 → H1 源站 → 回程的一次完整执行。** 转发关联、响应来源和处置由执行的事件与状态算出（`RTObs.observed_as`），不再手工给出，用冻结的 HCC-X v0.1 裁决。两次执行的字节、连接状态和逐跳观测都相同，裁决却一个是 Safe、一个是 Viol，区别只在代理内部的配对（`RTEx.same_octets`）。在任意执行中，关联冲突必然来自错误配对（`RTGen.assoc_mispaired`），正确配对的代理没有代理关联类冲突（`RTGen.paired_no_assoc`）。正确代理的每次完整执行都判 Safe 尚未证明。见 [`rt-i.md`](rt-i.md)。
+- **往返执行 RT-I：H2 客户端 → 代理 → H1 源站 → 回程的一次完整执行。** 转发关联、响应来源和处置由执行的事件与状态算出（`RTObs.observed_as`），不再手工给出，用冻结的 HCC-X v0.1 裁决。两次执行的字节、连接状态和逐跳观测都相同，裁决却一个是 Safe、一个是 Viol，区别只在代理内部的配对（`RTEx.same_octets`）。在任意执行中，关联冲突必然来自错误配对（`RTGen.assoc_mispaired`），正确配对的代理没有代理关联类冲突（`RTGen.paired_no_assoc`）。见 [`rt-i.md`](rt-i.md)。
+- **往返执行 RT-II：正确代理的端到端一般安全。** 在同一个系统中，对任意数目的请求、任意字节切分和动作顺序：代理正确（`RTProxy.CorrectProxy`）时，任意时刻的两跳观测都良构且没有冲突（`RTRight.right_consistent`）；执行也结束（`RTProxy.CompleteExec`）、且请求目标满足 `RTRight.known_targets` 时，观测判 Safe（`RTRight.right_safe`）。前两个前提只谈执行的事件与状态，不提 HCC-X；第三个来自 HCC-X v0.1 表达目标身份的能力，去掉它结论不成立（`RTRightEx.two_slashes_gap`）。连接不中断，没有 Expect、重试、缓存和连接池，代理是抽象模型。见 [`rt-ii.md`](rt-ii.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1192,6 +1195,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF-III-H2 第 1 部分：双连接运行的两侧投影、跨请求序号的来源追溯和正文前转发 Expect 请求头的见证。
 - HF-III-H2 第 2 部分：双向正文前缀约束、流式响应来源与完整读取的衔接。具体运行覆盖提前写出、等待后续字节、完成转发和改变分块。
 - HF-III-H2 第 3 部分：多消息转发位置、已记录读取的游标、切换响应与新协议数据共同到达、两跳隧道来源和关闭后的字节稳定性。
+
+- HF-X-I：带事件的 HTTP/1.1 双端执行，其擦除、提升与前缀性质；执行中每个事件的动作条件都在当时成立，反过来由这样的事件组成的序列就是执行（`HFXEvents.xrun_iff`）；消息实例记录与状态一致；在 `SteadyT`、`Framings` 与 `reads` 之下，客户端读到的每条响应的区间就是服务器生成的同组同次序实例的区间（`HXRead.read_gen`），去掉条件有反例执行（`HXRead.cross_apart`）；在以读取连接自己的 408 结束、满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论（`HXTail.tail_facts`、`HXTail.tail_run_noviol_own`）。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

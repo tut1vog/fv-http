@@ -5094,6 +5094,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFReviewCompose.hit_verdict`、`HFReviewCompose.raised_midway` | 缓存命中的条件结果与通用裁决一致；推送额度中途增大时可分段接续 | 条件适用；两段之间解码器与承诺历史不变 |
 | `HFTunnelLink.start_bridge`、`HFTunnelLink.through` | 从匹配的切换位置接入隧道，两个方向分别给出来源 | 已建立的匹配握手、协议契约与逐跳切换条件 |
 
+## HTTP 执行语义 HF-X-I（HFX01–HFX10）
+
+见 [`hf-x-i-v1.md`](hf-x-i-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXRun.xrun_jrun`、`HFXRun.xlift`、`HFXRun.xlift_from` | 带事件的执行与 HF 的运行互相转换，提升可以接在给定前段之后 | 无 |
+| `HXRead.jtr_xrun`、`HXRead.xrun_jtr` | 转换保留逐步的状态与标签 | 无 |
+| `HFXRun.xstep_jstep`、`HFXEvents.xrun_authentic`、`HFXEvents.authentic_xrun` | 每个事件所指动作的条件在发生时成立，且该步就是那条 HF 规则；由这样的事件组成的序列是执行 | 无 |
+| `HFXEvents.no_false_event` | 没有把读头部记成越过字节、没有零长度的越过响应、没有「未结束」的结束事件 | 无 |
+| `HFXInst.gens_layout`、`HFXInst.gens_one` | 生成的响应实例就是服务器各组，文本首尾相接为已写与待写的字节，一个位置只有一个实例 | 无 |
+| `HFXInst.early_kept`、`HFXInst.answer_new` | 提前响应并入响应组前后是同一实例，回答时只生成其后的响应 | 无 |
+| `HFXInst.idled_alone`、`HFXInst.dropped_not_taken`、`HFXInst.closed_unsent` | 连接自己的 408 不对应已提交的请求；被放弃的请求不会再被提交；客户端关闭后没发完的请求不会发完 | 无 |
+| `HXRead.steady_begun`、`HXRead.begun_steady` | `Steady` 对执行的要求就是连接自己的 408 在同编号请求开始之后生成 | 无 |
+| `HXRead.read_gen` | 读取区间等于同组同次序的生成区间 | `SteadyT`、`Framings`、`reads` |
+| `HXRead.cross_apart` | 有一条执行，客户端记录的读取区间不属于任何生成的响应 | 宽松档客户端 |
+| `HXTail.tail_facts` | 以客户端读取连接自己的 408 结尾的执行，给出前段、两侧事实与布局事实 | `TailRun` |
+| `HXTail.tail_run_noviol_dom`、`HXTail.tail_run_noviol_own` | 在满足 `TailRun` 的执行上重新建立 HS610 的条件性结论，状态表由执行算出；后者的域直接使用执行自己的服务器路径 | `TailRun`、`DomRange`、`HCCI(strip)`、`Agree` |
+| `HXEx.after_run`、`HXEx.after_run_noviol` | 上一条的条件在 HS516 的执行上全部成立，状态表与手写的相同 | 实例 |
+| `HXEx.early_run` | 先写 100、再读正文、再回答的执行，全程两个实例 | 实例 |
+
 ## 可执行参考实现 REF
 
 见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)。
@@ -5135,7 +5156,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 往返执行 RT
 
-见 [`rt-i.md`](rt-i.md)。
+见 [`rt-i.md`](rt-i.md) 与 [`rt-ii.md`](rt-ii.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5145,6 +5166,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RTGen.paired_no_assoc` | 没有代理关联类冲突 | 代理把每条流自己请求的响应交还给它 |
 | `RTEx.right_way_safe`、`RTEx.crossed_viol` | 正确配对判 Safe；响应互换判 Viol，而两跳各自 Safe | 具体执行 |
 | `RTEx.same_octets` | 字节、连接状态和逐跳观测都相同的两次执行，裁决相反 | 具体执行 |
+| `RTRightEx.no_judge_of_hops` | 只看两条连接双方状态和两跳观测的判定函数，分不出 Safe 与 Viol | 具体执行 |
+| `RTRight.right_consistent` | 观测良构，没有任何一类冲突 | 任意执行的任意时刻，代理正确 |
+| `RTRight.right_safe` | 观测判 Safe | 代理正确，执行结束，没有以两个斜线开头的 OPTIONS 目标 |
+| `RTRight.partial_gap` | HTTP/2 连接上有未完成的消息时判 Gap | 任意执行，代理正确 |
+| `RTRight.nothing_waits` | HTTP/1.1 连接上决定发送的消息都已发出、收到并读取 | 没有上游请求在等响应 |
+| `RTRightEx.paired_not_right` | 响应配对正确不等于代理正确 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -688,6 +688,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - **SD-II-U 第二轮评审整改（F244–F249，待用户验收）。** 登记更新为严格 19/47、Kettle 自身证据 13/24：PH-06（`UHist1F.crosses_x`）与 PH-32 升级，PH-32 依据补录的 Kettle 2022 Akamai 通信示例（F-271 至 F-273，客户端发送、服务器响应、来源解释分开登记），由 `UHist2.facts32_viol` 经 StartsInsideX 推出违反；PH-03 的 Watchfire 实例严格（不计入 Kettle）；PH-02 撤回为条件性。新结果：PH-26 双重主机表示的安全观察（`UHist2.w26`），PH-25 两个 `:path` 的一致与不一致对照（`UHist2.w25_same`、`UHist2.v25_diff`），PH-28 只改 Host 是允许的重新生成而字段名拆分破坏转换一致（`UHist2.host_remade`、`UHist2.name_split`）。21/24 登记为研究判断并逐项注明依据。PH-27 登记为接口需求 IV-PH27。见 [`sd-ii-u2.md`](sd-ii-u2.md) 第〇节。
 - **SD-II-U 第三轮：Kettle 24 项的历史机制补全与统一解释（L1/L2/L3，待用户验收）。** 原始历史事实推出违反 13 项（L1），独立补充证据 1 项（L2，PH-03），完整抽象机制模型 7 项（L3：PH-02、21、25、26、28、29、30，`theories/UMech.v`，用 HF 的降级与读取语义，补充条件都是组件行为，每项有机制事实与只改一个前提的对照），合计 21/24（分层机制解释覆盖率；L3 是具体抽象实例证明，不是机制的全称定理）；PH-11、12、27：已登记的机制事实本身不足以确立通信失步；评审整改 F250–F255 已完成，登记后续版本候选 O-RT-1、O-RT-2；24 项中没有发现机制完整、确实失步而 HCC-X 判 Safe 的情况。冻结的 HCC-X v0.1 未改。见 [`sd-ii-u3.md`](sd-ii-u3.md)。
 - 想知道「哪些执行类别还没被覆盖、附加条件各属哪一类」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第二、四、五节——第二节按协议规范义务／执行范围限制／附加安全策略／当前证明方法依赖四类划分，第四节是六个执行类别，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
+- 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
 
 ### 可执行参考实现
 
@@ -701,6 +702,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 1. [`rt-i.md`](rt-i.md)：RT-I 报告。第三节列出每个证据字段的来源，第六节是限制。
 2. 源码从 `theories/RTSys.v` 的 `move`、`event`、`step` 读起，再读 `theories/RTObs.v` 的 `observed_as`，然后是 `theories/RTEx.v` 的 `same_octets` 与 `theories/RTGen.v` 的 `paired_no_assoc`。
+3. [`rt-ii.md`](rt-ii.md)：RT-II 报告。源码先读 `theories/RTProxy.v` 的 `CorrectProxy` 与 `CompleteExec`，再读 `theories/RTRight.v` 末尾的 `right_consistent`、`right_safe`，最后是 `theories/RTRightEx.v` 的实例与反例。
 <!-- END entry guide-paths -->
 
 
