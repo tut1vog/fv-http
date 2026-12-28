@@ -338,7 +338,7 @@
    "source": "F266",
    "module": "UCand2",
    "changes_v01": false,
-   "status": "pending_ruling",
+   "status": "approved_v02_candidate",
    "relaxes_conflict": true,
    "names": [
     "UCand2.TConflictV",
@@ -358,9 +358,11 @@
     "UCand2.t77_changes",
     "UCand2.f30_kept",
     "UCand2.f29_kept",
-    "UCand2.f21_kept"
+    "UCand2.f21_kept",
+    "UCand2.mixed_kept"
    ],
-   "scope": "Dangling、Unrelayed 改为记录有效性检查；Safe、Gap 不变，Viol 只在记录未通过检查时改为记录无效"
+   "scope": "Dangling、Unrelayed 改为记录有效性检查；Safe、Gap 不变，Viol 只在记录未通过检查时改为记录无效",
+   "ruling": "approved_F278"
   }
  ],
  "submitted": [
@@ -424,7 +426,11 @@
   "F262",
   "F263",
   "F264",
-  "F269"
+  "F269",
+  "F276",
+  "F277",
+  "F278",
+  "F279"
  ],
  "faithful_recheck": {
   "id": "F264",
@@ -484,6 +490,7 @@
    "UCand2.f28_sem",
    "UCand2.frame_witness"
   ],
-  "global_change": false
+  "global_change": false,
+  "h1cl": "hsem (F276)"
  }
 }

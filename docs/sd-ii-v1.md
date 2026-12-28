@@ -275,11 +275,11 @@ RT 的见证 `cancel_unsent_gap` 在 PR #853，尚未合入，本轮没有在 RT
 
 ### F265：把 Changed 分成语义差异与定界差异
 
-`XOneH1B.hok` 比较十个分量。其中七个是消息说了什么（`UCand2.hsem`：角色、方法、目标、字段、内容、尾部字段、响应所答复的方法），三个是定界证据（`UCand2.hframe`：请求内容的起点、响应正文规则、是否关闭连接），`UCand2.hok_split`。据此：
+`XOneH1B.hok` 比较十个分量。按用户裁决（F276），其中八个是通信语义（`UCand2.hsem`：角色、方法或状态码、目标、字段、内容、尾部字段、响应所答复的方法、是否关闭连接），两个是定界证据（`UCand2.hframe`：请求内容的起点、响应正文定界规则），`UCand2.hok_split`。关闭连接归入通信语义，因为它决定后续通信是否合法、连接能否复用以及未完成事务的生命周期；但关闭语义不同并不自动意味着已经发生有安全影响的通信错误：协议要求关闭、组件决定关闭、实际发生关闭、对端观察到关闭是四种不同事实，留待结合 HF-X 生命周期接口区分。据此：
 
-- `ChangedSem`：双方视图在消息内容上不一致；`ChangedFrame`：内容一致，只在定界证据上不同。两者都蕴含 Changed（`UCand2.sem_changed`、`UCand2.frame_changed`）；反过来 Changed 必属其一（`UCand2.changed_split`，不用公理，所以写成双重否定）。
+- `ChangedSem`：双方视图在通信语义上不一致；`ChangedFrame`：通信语义一致，只在定界证据上不同。两者都蕴含 Changed（`UCand2.sem_changed`、`UCand2.frame_changed`）；反过来 Changed 必属其一（`UCand2.changed_split`，不用公理，所以写成双重否定）。
 - 依赖 Changed 的 L3 见证都是语义差异：`UCand2.f30_sem`、`UCand2.f29_sem`、`UCand2.f28_sem`；PH-25、26 是目标身份不同（`UFaith2.f25`、`UFaith2.f26`）。
-- `UCand2.frame_witness`：一跳上两侧记录覆盖相同字节，视图只差请求内容起点，v0.1 判 Viol，它是 ChangedFrame 而不是 ChangedSem。区间由区间条款单独比较，所以区间一致时这种差异没有独立的通信意义。按 V-C8 的裁决（不全局修改 hok），这里不提出全局修改，只登记分类；`h1cl`（是否关闭连接）该归入哪一类，交用户裁决。
+- `UCand2.frame_witness`（F277 收窄）：存在一跳，两侧记录覆盖相同字节，视图只差请求内容起点，v0.1 判 Viol，它是 ChangedFrame 而不是 ChangedSem。这只是一个抽象见证，不据此对定界差异作一般性结论。按 V-C8 的裁决，不提出全局修改 hok。
 
 ### F266：Dangling、Unrelayed 改为记录有效性检查（候选 V-C9）
 
@@ -293,4 +293,8 @@ RT 的见证 `cancel_unsent_gap` 在 PR #853，尚未合入，本轮没有在 RT
 | `UCand2.m30_changes`、`UCand2.m29_changes`、`UCand2.t77_changes` | 裁决改变的例子：v0.1 判 Viol，候选判记录无效。这三条都建立在 B 跳空写方记录与 Dangling 上 |
 | `UCand2.f30_kept`、`UCand2.f29_kept`、`UCand2.f21_kept` | 忠实重建后的违反在候选下保持 |
 
-这个候选去掉了两个冲突子句，按登记规则标为放松冲突、待用户裁决。它不把任何观察改成 Safe：改变的只是记录不忠实的观察，从 Viol 变为记录无效。
+用户已批准 V-C9 为 v0.2 候选（F278）；它仍是去掉冲突子句的放松，这一说明保留。它不把任何观察改成 Safe：改变的只是记录不忠实的观察，从 Viol 变为记录无效。
+
+**记录无效的含义（F279）。** 记录无效表示该观察不能直接用于完整的安全裁决，不表示其中不存在真实通信错误。`UCand2.mixed_kept`：PH-30 的旧观察同时有 Dangling 和 B 跳冲突，候选判记录无效，它既不是 Safe 也不是 Gap，B 跳冲突仍作为诊断保留（`TConflictV` 成立）。
+
+**v0.2 的三层结构（用户建议）。** 观察有效性（Invalid）、通信一致性（Viol）、证据完整性（Safe / Gap）。V-C9 属于第一层，V-C8 属于第二层的精化，V-C1、V-C6、V-C7 主要属于第三层。

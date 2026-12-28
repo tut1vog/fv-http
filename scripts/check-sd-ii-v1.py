@@ -53,7 +53,7 @@ def check(root=ROOT):
         if c.get("changes_v01") is not False: err(f"{c.get('id')}: a candidate must not change v0.1")
         if c.get("id") not in doc: err(f"{DOC}: {c.get('id')} not mentioned")
         if not c.get("regression"): err(f"{c.get('id')}: a candidate without regression")
-        if c.get("relaxes_conflict") is not False and c.get("status") != "pending_ruling":
+        if c.get("relaxes_conflict") is not False and not (c.get("status") == "pending_ruling" or (c.get("status") == "approved_v02_candidate" and c.get("ruling"))):
             err(f"{c.get('id')}: a candidate that relaxes a conflict must wait for the user's ruling")
         for t in c.get("names", []) + c.get("regression", []): named(t, c.get("id"))
     for x in o.get("submitted", []):

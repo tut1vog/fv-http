@@ -2,24 +2,28 @@
 
     Candidates only: HCC-X v0.1 is not changed and nothing here is applied.
 
-    F265.  [XOneH1B.hok] compares ten components.  Seven carry what the
-    message says ([hsem]: role, method, target, fields, content, trailers,
-    the method a response answers); three are delimitation evidence
-    ([hframe]: a request's content start, a response's body rule, whether
-    it closes).  [Changed] splits into [ChangedSem] (the views disagree on
-    what the message says) and [ChangedFrame] (they agree on it and differ
-    only in the delimitation evidence): [sem_changed], [frame_changed],
-    [changed_split] (without axioms, so up to double negation).
+    F265 (classification ruled by the user, F276).  [XOneH1B.hok]
+    compares ten components.  Eight are communication semantics ([hsem]:
+    role, method, target, fields, content, trailers, the method a response
+    answers, and whether the message closes the connection, which bears on
+    reuse and on the lifecycle of unfinished exchanges); two are
+    delimitation evidence ([hframe]: a request's content start, a
+    response's body rule).  [Changed] splits into [ChangedSem] and
+    [ChangedFrame] (the semantics agree, only the delimitation evidence
+    differs): [sem_changed], [frame_changed], [changed_split] (without
+    axioms, so up to double negation).  A different close is a semantic
+    difference, not by itself a communication error with security
+    consequence: the protocol asking for a close, a component deciding
+    it, the close happening and the peer seeing it are four facts, for
+    HF-X's lifecycle interface.
     - The L3 witnesses that rest on Changed are semantic differences
       ([f30_sem], [f29_sem], [f28_sem]; PH-25, PH-26 differ in the target,
       [UFaith2.f25], [UFaith2.f26]).
-    - [frame_witness]: a well-formed hop whose two records cover the same
-      octets with views that differ only in the content start is a v0.1
-      violation, a [ChangedFrame] and no [ChangedSem].  The intervals are
-      compared by their own clauses, so such a difference has no meaning
-      of its own once the intervals agree; by the V-C8 ruling no global
-      change to [hok] is proposed, and whether [h1cl] belongs with the
-      semantic components is left to the user.
+    - [frame_witness] (F277): there is a well-formed hop whose two records
+      cover the same octets with views that differ only in the content
+      start, a v0.1 violation, a [ChangedFrame] and no [ChangedSem].  It is
+      one abstract witness; no general claim about framing differences is
+      made.  By the V-C8 ruling no global change to [hok] is proposed.
 
     F266.  [TConflictV] drops [Unrelayed] and [Dangling]; [TWFV] asks
     their absence as a record check.  [tsafe_iff], [tgap_iff]: Safe and
@@ -30,7 +34,12 @@
     [UErr2.unrelayed_unfaithful]).  The verdicts that change are those
     whose records fail the checks: [m30_changes], [m29_changes],
     [t77_changes] (v0.1 Viol, candidate ill-recorded); the faithful
-    rebuilds keep their violations ([f30_kept], [f29_kept], [f21_kept]). *)
+    rebuilds keep their violations ([f30_kept], [f29_kept], [f21_kept]).
+    The user approved V-C9 as a v0.2 candidate (F278).  An ill-recorded
+    observation cannot serve for a full verdict; it does not mean there is
+    no real communication error in it (F279, [mixed_kept]: PH-30's old
+    observation fails the record check, is neither Safe nor Gap, and keeps
+    its hop conflict as a diagnosis). *)
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require Import Bytes Spec XOneView XOneH1B XOneH1Ex XOne XOneDec XTwo XTwoHF UErr UErr2 UMech UFaith.
 From FvHttp Require HFUri RField5 SFinal UFaith2.
@@ -45,15 +54,15 @@ Import ListNotations.
 Definition hsem (a b : hv) : Prop :=
   agree eq (h1k a) (h1k b) /\ agree eq (h1m a) (h1m b) /\ agree SFinal.tok_u (h1t a) (h1t b) /\
   agree RField5.fsame (h1f a) (h1f b) /\ agree eq (h1c a) (h1c b) /\ agree RField5.fsame (h1tr a) (h1tr b) /\
-  agree eq (h1me a) (h1me b).
+  agree eq (h1me a) (h1me b) /\ agree eq (h1cl a) (h1cl b).
 Definition hframe (a b : hv) : Prop :=
-  agree eq (h1st a) (h1st b) /\ agree eq (h1bd a) (h1bd b) /\ agree eq (h1cl a) (h1cl b).
+  agree eq (h1st a) (h1st b) /\ agree eq (h1bd a) (h1bd b).
 
 Lemma hok_split a b : hok a b <-> hsem a b /\ hframe a b.
 Proof.
   unfold hok, hsem, hframe. split.
   - intros (K & M & T & F & C & Tr & S & Me & Bd & Cl). repeat split; assumption.
-  - intros ((K & M & T & F & C & Tr & Me) & S & Bd & Cl). repeat split; assumption.
+  - intros ((K & M & T & F & C & Tr & Me & Cl) & S & Bd). repeat split; assumption.
 Qed.
 
 Section Split.
@@ -185,4 +194,11 @@ Theorem f21_kept : TViolV J21 UFaith2.f21two.
 Proof.
   destruct UFaith2.f21_two as (V & D). apply (tviol_V _ _ V); [|exact D].
   intros (_ & y & i & Y & _). cbn in Y. destruct Y.
+Qed.
+
+(** F279: a record error together with an independent conflict. *)
+Theorem mixed_kept : Dangling J21 t30 /\ HopConf J21 t30 /\ ~ TWFV J21 t30 /\ ~ TSafeV J21 t30 /\ ~ TGapV J21 t30 /\ TConflictV J21 t30.
+Proof.
+  destruct m30 as (_ & _ & C & D). assert (N : ~ TWFV J21 t30) by (intros (_ & _ & X); exact (X D)).
+  split; [exact D|split; [right; exact C|split; [exact N|split; [intros (W & _); exact (N W)|split; [intros (W & _); exact (N W)|left; right; exact C]]]]].
 Qed.
