@@ -20,6 +20,10 @@
 
 - **HTTP/2 独立解释与压缩状态一致性 HF-X-V（HFX41–HFX50），预评审原则通过，待代码级复审。** 去掉 HF-X-IV 执行规则里「读方与说方理解相同」的要求，让两端各自解释（`HFXH2Free.IRun`）。两端各自遵守 HTTP/2 分帧与 HPACK，可靠传输下，双方成功解释的共同字节前缀具有一致的帧边界和字段含义（`HFXH2Free.consistent`）；合规条件只谈一端自己的字节。含义是否一致只取决于从初始表开始、按次序、每个头块都解码；SETTINGS 容量不同步与自身限制只会造成拒绝，不会读错（`HFXH2Same.same_prefix`、`HFXH2Tables.next_frame`）。两端流状态的时差从不构成错误，条件是 GOAWAY 编号不上升（`HFXH2Accept.can_read`）。两端各自合规的执行逐事件就是 HF-X-IV 的执行，因此那里的来源结论不再依赖解释一致的假设（`HFXH2Into.into_wire`）。漏解一个被丢弃的头块会使后面的请求被静默读错（`HFXH2FreeEx.skipped`）。见 [`hf-x-v-v1.md`](hf-x-v-v1.md)。
 
+<!-- entry results-main 1497 -->
+
+- **HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），开发完成，待评审。** 两端从第一版起各自解释每条 QUIC 流上的原始字节，各有自己的限制、表容量与 QPACK 状态；QUIC 只以「按流有序、无丢失」的传输契约出现（`HFXH3Free.XRun`）。写方合规、读方合规时，读方在每条流上读到的单元是写方写出的前若干个；再加上两端最大容量相同与插入计数窗口 `CountWindow`，读方解出的字段就是写方想表达的字段（`HFXH3Life.consistent3`）。两个附加条件都必要，去掉任一个会静默读成另一字段（`HFXH3Need.capacity_matters`、`window_matters`）。REF 的两个 HTTP/3 程序保持窗口（`HXH3Ref.ref_window`）。流的结束不改变 QPACK 状态，放弃的流仍欠 Stream Cancellation（`HFXH3Life.cancel_owed`）。见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
+
 <!-- entry results-proved 1692 -->
 
 - HF-X-I：带事件的 HTTP/1.1 双端执行，其擦除、提升与前缀性质；执行中每个事件的动作条件都在当时成立，反过来由这样的事件组成的序列就是执行（`HFXEvents.xrun_iff`）；消息实例记录与状态一致；在 `SteadyT`、`Framings` 与 `reads` 之下，客户端读到的每条响应的区间就是服务器生成的同组同次序实例的区间（`HXRead.read_gen`），去掉条件有反例执行（`HXRead.cross_apart`）；在以读取连接自己的 408 结束、满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论（`HXTail.tail_facts`、`HXTail.tail_run_noviol_own`）。全部不含公理。
@@ -39,6 +43,10 @@
 <!-- entry results-proved 1696 -->
 
 - HF-X-V：两个独立的 HPACK 解码器读同样的帧，含义与之后的压缩表相同（`HFXH2Same.same_frames`）；两端按各自一侧的 SETTINGS 历史采用容量时，解码器完全相同（`HFXH2Tables.same_sizes`）；说方能说的下一项读方总能接受（`HFXH2Accept.can_read`）；两端各自合规的执行与 `HFXH2Wire.WRun` 的双向关系（`HFXH2Into.into_wire`、`HFXH2Into.from_wire`）。全部不含公理。
+
+<!-- entry results-proved 1697 -->
+
+- HF-X-VI：两端独立的 HTTP/3 执行中，各流读到的单元是写出单元的前缀（`HFXH3Plays.units_agree`）；同一串指令建成的两张动态表只差最大容量（`HFXH3Table.built_alike`）；Required Insert Count 在窗口内还原正确（`HFXH3Table.window_back`）；等待当且仅当插入计数不足（`HFXH3Life.wait_iff`）。全部不含公理。
 
 <!-- entry theorems-lines 3892 -->
 
@@ -166,6 +174,29 @@
 | `HFXH2FreeEx.last_goes_up` | GOAWAY 编号上升时，第二个 GOAWAY 不能被读取 | 实例 |
 | `HFXHeadAt.headed_span`、`HFXHeadAt.given_up_span` | HTTP/1.1 服务器读过请求头而后放弃的请求，请求头占输入中的一段原始字节，起点是服务器停下的位置 | 后者需要 `HFXStatus.GivenUp` |
 
+<!-- entry theorems-lines 3897 -->
+
+## HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60）
+
+见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXH3Free.read_octets` | 每条流上读到的字节是对端写出字节的开头 | `XRun` |
+| `HFXH3Free.xrun_det`、`HFXH3Free.no_more_after_fin`、`HFXH3Free.no_more_after_reset` | 执行确定；FIN 与复位之后不再写 | `XRun` |
+| `HFXH3Units.same_units` | 同一串字节，两种限制切出的单元互为前缀 | 两者都切得出 |
+| `HFXH3Table.built_alike`、`HFXH3Table.same_entry_either` | 同一串指令建成的两张表只差最大容量，条目一致 | 无 |
+| `HFXH3Table.window_back`、`HFXH3Table.same_parse`、`HFXH3Table.same_fields` | 插入计数在窗口内时 Required Insert Count 还原正确，字段段与字段一致 | 两端最大容量相同 |
+| `HFXH3Plays.units_agree` | 读方在每条流上读到的单元是写方写出的前若干个 | 写方 `Out`、读方 `In_`，限制与容量各自任意 |
+| `HFXH3Plays.fields_agree`、`HFXH3Life.consistent3` | 读方交付的字段就是写方用对应 HEADERS 帧想表达的字段 | 另加两端最大容量相同与 `CountWindow` |
+| `HFXH3Life.wait_iff`、`HFXH3Life.wait_resolves` | 等待当且仅当插入计数不足，读到足够指令后结束 | 无 |
+| `HFXH3Life.one_reason3` | 同一时刻至多一种拒绝理由属实 | 无 |
+| `HFXH3Life.lanes_quiet`、`HFXH3Life.frames_keep` | 流的结束、复位、STOP_SENDING 与 GOAWAY 等非 HEADERS 帧不改变 QPACK 状态 | 无 |
+| `HFXH3Life.cancel_owed`、`HFXH3Life.abandon_forgets` | 放弃一条流时欠 Stream Cancellation；之后该流无待交付字段段 | 前者需要动态表容量非零 |
+| `HFXH3Ex.example_agrees`、`HFXH3Ex.waits_first` | 一条执行：读方先等待，读完指令后解出原来的字段 | 实例 |
+| `HFXH3Need.capacity_matters`、`HFXH3Need.window_matters` | 最大容量不同或计数越出窗口时，同一字段块被静默读成另一字段 | 实例，表与字段块层面 |
+| `HXH3Ref.ref_window`、`HXH3Ref.ref_agrees` | REF 写出、对端尚未读取的字段段满足窗口，对端解出原来的字段 | REF-X 的 `RefH3Joint.joined` |
+
 <!-- entry limitations-scope 3792 -->
 
 - **HTTP 执行语义（HF-X-I）**：只覆盖一条 HTTP/1.1 连接的两端，协议切换之后的字节、代理、HTTP/2 与 HTTP/3 不在内。HS610 的条件性结论只在以指定读取事件结束、且满足五个条件（`HXTail.TailRun`）的执行上重新建立，不等于在任意执行上与原定理等价；其中「408 在同编号请求开始之后生成」在 `DomRange` 内是否必需尚未判定；`HCCI(strip)` 与 `Agree` 未处理。请求的消费与提交在 HF 里是同一步，这里没有拆开。
@@ -186,6 +217,10 @@
 
 - **HTTP/2 独立解释（HF-X-V）**：解释一致是对两个合规端点的结论，不说明任何真实实现合规；合规以 HF 的解码器为准，没有另外证明编码算法。`IRefuse` 的理由只是记录，是否属实由 `HFXH2Refuse.Justified` 判断。拒绝不影响已成功读取的部分，拒绝之后的连接终止与代理处理不在内。流量控制、并发流数、优先级、服务器推送引起的错误不在内。只覆盖一条连接的两端，不涉及转换到 HTTP/1.1 之后的理解。传输假定可靠。
 
+<!-- entry limitations-scope 3797 -->
+
+- **HTTP/3 独立执行（HF-X-VI）**：字段一致需要两端最大容量相同与 `CountWindow` 两个前提；`CountWindow` 对 REF 的程序已证，对一般合规的两端尚未由「只驱逐已确认条目」推出。只覆盖一个方向的 QPACK。QUIC 只以传输契约出现，流控制、丢包恢复、0-RTT 不在内。REF 的完整执行没有逐事件映射到 `XRun`。拒绝之后的连接终止、服务器推送、优先级与扩展帧不在内。
+
 <!-- entry roadmap-done 2292 -->
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
 
@@ -200,6 +235,10 @@
 
 <!-- entry roadmap-done 2296 -->
 | HTTP/2 独立解释与压缩状态一致性 HF-X-V（HFX41–HFX50），预评审原则通过，待代码级复审 | 两端各自解释的执行；解释一致由两端各自合规推出；拒绝与读错的区分；流状态时差不构成错误；与 `WRun` 的双向关系；漏解头块的静默读错。后续：HTTP/3 执行语义 | [`hf-x-v-v1.md`](hf-x-v-v1.md) |
+
+<!-- entry roadmap-done 2297 -->
+
+| HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），开发完成，待评审 | 按 QUIC 流原始字节的两端独立执行；两端各自的 QPACK 状态；单元一致与字段一致；等待、拒绝与读错的区分；Stream Cancellation 义务；REF 保持窗口；两个附加条件的反例。后续：由两端合规推出 `CountWindow` | [`hf-x-vi-v1.md`](hf-x-vi-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
@@ -216,6 +255,10 @@
 <!-- entry architecture-relations 7356 -->
 | 两端独立解释的 HTTP/2 执行 → HTTP/2 执行历史 | 已证：两端各自合规的执行，去掉拒绝后逐事件就是 `HFXH2Wire.WRun`，反向也成立；解释一致不再是假设；执行层不依赖安全定义 | `theories/HFXH2Same.v`、`theories/HFXH2Free.v`、`theories/HFXH2Tables.v`、`theories/HFXH2Accept.v`、`theories/HFXH2Into.v`、`theories/HFXH2Refuse.v`、`theories/HFXH2FreeEx.v` | 两端各自合规；反向需要确认的容量在 32 位之内 |
 
+<!-- entry architecture-relations 7357 -->
+
+| 两端独立解释的 HTTP/3 执行 → HF 的 HTTP/3 帧与 QPACK | 已证：两端各自用 HF 的规则读写时，单元一致；最大容量相同且计数在窗口内时字段一致；执行层不依赖安全定义与 REF | `theories/HFXH3Free.v`、`theories/HFXH3Units.v`、`theories/HFXH3Table.v`、`theories/HFXH3Plays.v`、`theories/HFXH3Life.v` | 写方 `Out`、读方 `In_`；字段一致另需 `CountWindow` |
+
 <!-- entry guide-paths 8612 -->
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
 
@@ -230,3 +273,7 @@
 
 <!-- entry guide-paths 8616 -->
 - 想知道 HTTP/2 两端对同一条连接的理解何时一定相同、何时会静默读错：读 [`hf-x-v-v1.md`](hf-x-v-v1.md)（HF-X-V）。先读第四节与第六节的表，再读 `theories/HFXH2Free.v` 的 `IStep`、`SenderConforms` 与 `consistent`；反例从 `theories/HFXH2FreeEx.v` 的 `skipped` 读起，与 HF-X-IV 的关系从 `theories/HFXH2Into.v` 的 `Behaves` 读起。
+
+<!-- entry guide-paths 8617 -->
+
+- 想知道 HTTP/3 两端对同一条连接的理解何时一定相同、QPACK 在什么条件下会静默读错：读 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)（HF-X-VI）。先读第四节与第八节的表，再读 `theories/HFXH3Plays.v` 的 `Out`、`In_` 与 `fields_agree`；反例从 `theories/HFXH3Need.v` 读起，REF 的情形从 `theories/HXH3Ref.v` 读起。
