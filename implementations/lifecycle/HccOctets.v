@@ -19,7 +19,7 @@
     [Took], for this request alone.
 
     [closed_run]: when nginx has closed the connection, nothing more is read,
-    held, dropped or taken, whatever still arrives.  So of a body that was not
+    dropped or taken, and what was held stays so, whatever still arrives.  So of a body that was not
     at its end then, the octets from the reader on are neither processed nor
     discarded in any later state of the run.  They are not said to be dropped,
     and which of them came is a fact of its own.
