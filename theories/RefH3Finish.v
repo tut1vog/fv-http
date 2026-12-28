@@ -7,6 +7,7 @@
     cannot go on for ever ([deep3_ends]), and where it stops the run is
     through ([deep3_completes]). *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
+From FvHttp Require HFQpackTransit.
 From FvHttp Require Import Bytes HFUri HFH3ControlWire HFH3Control HFH3Message HFH3Frames HFH3Transport HFH3Audit HFH3Session RefH3 RefH3Message RefH3Door
   HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackAudit HFQpackBridge HFQpackDecode
   RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Run RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Verdict RefH3Speak RefH3Pair RefH3Closed RefH3Offer RefH3Talk RefH3Side RefH3Wide RefH3Life RefH3Through RefH3Press RefH3Joint RefH3Dynamic RefH3Follow RefH3Link RefH3Whole RefH3Inlet RefH3Outlet RefH3Sides RefH3Twin RefH3Deep.
@@ -179,3 +180,67 @@ Proof.
   exists (z ++ T'),c',s'. rewrite app_assoc. auto.
 Qed.
 End Well.
+
+(** ** What is said of a run *)
+Section Statement.
+Variables (here there : bytes) (jobs : list job3) (c0 : conn3) (room wait : bool -> nat).
+Local Abbreviation s0 := (conn3_server here).
+(** [T] is the run of the two programs, [t] that of their controllers. *)
+Record Deep3 cuts (T : history) (c s : dyn3) (t : history) : Prop := {
+  (** The controllers do what they do on the static table alone. *)
+  d3_wide : wide3 cuts c0 s0 t (y_base c) (y_base s);
+  (** What is done besides writing is the same, and so are the streams that
+      have been ended; the user's and the operator's wishes in [t] are
+      theirs in [T]. *)
+  d3_acts : forall w a, sendless a -> In a (acts3 (of3 w T)) <-> In a (acts3 (of3 w t));
+  d3_ended : forall w id, ended_by (acts3 (of3 w T)) id <-> ended_by (acts3 (of3 w t)) id;
+  d3_users : forall w u, idle3 u -> In u (events3 (of3 w t)) -> In u (events3 (of3 w T));
+  (** On a request stream go the frames of the same message, the DATA as
+      they are and for each HEADERS a section of its own encoding; and what
+      the reader has made of them is the start of that message.  What is
+      on its way comes in order. *)
+  d3_streams : forall w id, req id -> exists cells, sent (acts3 (of3 w T)) id = flat_map (raw (room (negb w))) cells /\ Forall (cell_ok (room (negb w))) cells /\
+    sent (acts3 (of3 w t)) id = flat_map retell (map said cells) /\ (cells = [] \/ exists ps, script (parts here there jobs (negb w)) id = Some ps /\ map said cells = meant ps) /\
+    forall lg, lane_of (m_lanes (y_in (both c s (negb w)))) id = Some lg -> exists rest, map said cells = l_events lg ++ rest;
+  d3_flows : forall w id, req id -> c_life (y_base (both c s w)) = Running3 -> exists z, heard (events3 (of3 w T)) id ++ z = sent (acts3 (of3 (negb w) T)) id;
+  (** Each says in its SETTINGS what it allows, and the other keeps to it:
+      encoder, encoder stream and decoder are at a point of an HF history
+      with that table and that number of waiting streams. *)
+  d3_settings : forall w, sent (acts3 (of3 w T)) (my_control w) = [] \/ exists q, sent (acts3 (of3 w T)) (my_control w) = vint 0 ++ settings_of (room w) (wait w) ++ q;
+  d3_tables : forall w, exists e x, HFQpackTransit.history lim (room (negb w)) (wait (negb w)) e x (m_dec (y_in (both c s (negb w)))) /\
+    match y_enc (both c s w) with Some e' => e' = e | None => e = fresh (room (negb w)) (wait (negb w)) end;
+  (** The reading of the peer's sections and instructions is an HF trace,
+      and the decoder stream reports it. *)
+  d3_reading : forall w, trace lim (side3 w) [(my_encoder (negb w),HFH3Control.Encoder)] (init_decoder (room w) (wait w)) (m_log (y_in (both c s w))) (m_dec (y_in (both c s w)));
+  d3_reports : forall w, sent (acts3 (of3 w T)) (my_decoder w) = [] \/ sent (acts3 (of3 w T)) (my_decoder w) = vint 3 ++ flat_map write_feedback (reports (m_log (y_in (both c s w)))) }.
+Hypothesis Oc : conn3_client there jobs = Some c0.
+Hypothesis Small : forall w, room w < vlimit /\ wait w < vlimit.
+Theorem deep3_holds cuts T c s : deep3 cuts (start here c0 room wait false) (start here c0 room wait true) T c s -> exists t, Deep3 cuts T c s t.
+Proof.
+  intros D. destruct (deep3_twin here there jobs c0 cuts room wait Oc Small _ _ _ D) as (t & l & d & M). exists t. pose proof (moment_beside _ _ _ _ _ _ _ _ _ _ _ _ M) as Be.
+  pose proof (fun w => mirrored_acts _ _ _ _ _ _ _ _ _ _ _ _ w M) as Ma. pose proof (tw_over _ _ _ _ _ _ _ _ _ _ (mi_twin _ _ _ _ _ _ _ _ _ _ _ _ M)) as Ov. constructor.
+  - exact (moment_wide _ _ _ _ _ _ _ _ _ _ _ _ M).
+  - intros w a Sa. rewrite Ma. exact (so_acts _ _ _ (be_out _ _ _ _ _ _ _ _ (Be w)) a Sa).
+  - intros w id. rewrite Ma. exact (so_ended _ _ _ (be_out _ _ _ _ _ _ _ _ (Be w)) id).
+  - intros w u U I. apply (mi_users _ _ _ _ _ _ _ _ _ _ _ _ M w u U) in I. destruct (mi_split _ _ _ _ _ _ _ _ _ _ _ _ M w) as (-> & _). rewrite events3_app. apply in_or_app. now left.
+  - intros w id Nu. destruct (wo_link _ _ _ _ _ _ _ _ _ _ _ _ _ (Ov w)) as (e0 & x & W & z & past & fb & due & [A _ _ _ _ _]). exists (W id). rewrite Ma. destruct (rw_sent _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A _ Nu) as [S1 S2].
+    split; [exact S1|]. split; [exact (go_cells _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rw_goes _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A) id)|]. split; [exact S2|]. split; [exact (rw_whole _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A _ Nu)|].
+    intros lg L. pose proof (lane_in _ _ _ L) as [Il <-]. pose proof (go_lanes _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rw_goes _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A)) as Fl. rewrite Forall_forall in Fl. destruct (Fl _ Il) as [(told & todo & Ew & Ev & _) _]. exists (map said todo). now rewrite Ew, map_app, Ev.
+  - intros w id Nu L. rewrite Ma, (moment_live _ _ _ _ _ _ _ _ _ _ _ _ M w) by congruence. exact (stream_start _ _ _ _ _ _ _ _ _ _ _ _ M w id Nu).
+  - intros w. rewrite Ma. destruct (wo_wrote _ _ _ _ _ _ _ _ _ _ _ _ _ (Ov w)) as [[E _]|(q & E & _)]; [now left|right; now exists q].
+  - intros w. destruct (wo_link _ _ _ _ _ _ _ _ _ _ _ _ _ (Ov w)) as (e0 & x & W & z & past & fb & due & [A _ En _ _ _]). exists e0,x. split; [exact (jn_history _ _ _ _ _ _ _ (go_joined _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rw_goes _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A)))|].
+    unfold stands in En. destruct (y_enc _); [now symmetry|exact En].
+  - intros w. pose proof (tw_back _ _ _ _ _ _ _ _ _ _ w (mi_twin _ _ _ _ _ _ _ _ _ _ _ _ M)) as K. destruct (wo_link _ _ _ _ _ _ _ _ _ _ _ _ _ K) as (e0 & x & W & z & past & fb & due & [A _ _ _ _ _]).
+    pose proof (he_trace _ _ _ _ _ _ (go_held _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (rw_goes _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A))) as X. unfold reader in X. rewrite negb_involutive in X. exact X.
+  - intros w. rewrite Ma. destruct (be_phase _ _ _ _ _ _ _ _ (Be w)) as [(_ & _ & Ns)|(_ & Sd & _)]; [left; now apply sendless_sent|now right].
+Qed.
+(** The answers: a request that the user has not taken back, that the
+    operator has not declined and that is below the number in the GOAWAY
+    has its right answer once the client has closed. *)
+Definition given_up (T : history) (s : dyn3) id := In (H3Cancel id) (events3 (of3 false T)) \/ In (H3Cancel id) (events3 (of3 true T)) \/ exists n, c_cut (y_base s) = Some n /\ n <= id.
+Theorem deep3_served T c s k j : deep3 false (start here c0 room wait false) (start here c0 room wait true) T c s -> c_life (y_base c) = Finished3 -> nth_error jobs k = Some j -> ~ given_up T s (stream_of k) ->
+  nth_error (outcomes (y_base c)) k = Some (stream_of k,right3 here there j).
+Proof.
+  intros D F N Ng. destruct (deep3_holds _ _ _ _ D) as (t & H). apply (wide3_served here _ _ _ Oc _ _ _ _ _ (d3_wide _ _ _ _ _ H) F N). intros [X|[X|X]]; apply Ng; [left|right; left|right; now right]; (eapply (d3_users _ _ _ _ _ H); [right; now eexists|exact X]).
+Qed.
+End Statement.

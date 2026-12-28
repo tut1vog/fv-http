@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3Run RefH3App RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Verdict RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H2Enc.
-From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through.
+From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through RefH3Dynamic RefH3Twin RefH3Finish.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
@@ -557,6 +557,38 @@ Proof.
   - intros z c s C. exact (RefH3Through.wide3_done _ _ _ _ Oc _ _ _ C).
   - intros f F. exact (RefH3Through.wide_finishes _ _ _ _ Oc f F).
   - intros z c s k j C. exact (RefH3Through.wide3_served _ _ _ _ Oc _ _ _ _ _ C).
+Qed.
+
+(** The two HTTP/3 programs once more, now with the dynamic table in both
+    directions ([RefH3Dynamic]): each allows a table and a number of
+    waiting streams of its own choice, and the user and the operator act as
+    in [http3_wide]. To every run there is a run of [http3_wide] for the
+    controllers inside, with the same acts and the same ended streams, so
+    that all that is said there of the controllers holds; neither gives up
+    the connection; and [RefH3Finish.Deep3] says how the wires of the two
+    runs belong together, and that encoder, encoder stream and decoder of
+    each direction keep to an HF history. The transport cannot go on for
+    ever; where the connection does not break, a run in which it has
+    nothing left to bring is through, however the insertions and the
+    sections have overtaken each other; and there is such an end to every
+    run. A request that nobody has given up has its right answer in it. *)
+Theorem http3_dynamic here there jobs c0 room wait : let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 -> (forall w, room w < RefH3Wire.vlimit /\ wait w < RefH3Wire.vlimit) ->
+  let cd := RefH3Dynamic.dyn3_open c0 (room false) (wait false) in let sd := RefH3Dynamic.dyn3_open s0 (room true) (wait true) in
+  (forall cuts z c s, RefH3Twin.deep3 cuts cd sd z c s ->
+    (forall w, RefH3Run.c_life (RefH3Dynamic.y_base c) <> RefH3Run.Failed3 w /\ RefH3Run.c_life (RefH3Dynamic.y_base s) <> RefH3Run.Failed3 w) /\
+    (exists t, RefH3Finish.Deep3 here there jobs c0 room wait cuts z c s t /\ RefH3Life.Wide3 here there jobs c0 s0 t (RefH3Dynamic.y_base c) (RefH3Dynamic.y_base s)) /\
+    Acc (fun y x => RefH3Finish.brought3 cuts x y) (z,c,s)) /\
+  (forall z c s, RefH3Twin.deep3 false cd sd z c s -> (exists y, RefH3Finish.brought3 false (z,c,s) y) \/ RefH3Finish.deep_well here there jobs c0 room wait z c s) /\
+  (forall z c s, RefH3Twin.deep3 false cd sd z c s -> exists z' c' s', RefH3Twin.deep3 false cd sd (z ++ z') c' s' /\ RefH3Finish.deep_well here there jobs c0 room wait (z ++ z') c' s') /\
+  forall z c s k j, RefH3Twin.deep3 false cd sd z c s -> RefH3Run.c_life (RefH3Dynamic.y_base c) = RefH3Run.Finished3 -> nth_error jobs k = Some j -> ~ RefH3Finish.given_up z s (RefH3Safe.stream_of k) ->
+    nth_error (RefH3Run.outcomes (RefH3Dynamic.y_base c)) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j).
+Proof.
+  intros s0 Oc Sm cd sd. split; [|split; [|split]].
+  - intros cuts z c s D. destruct (RefH3Finish.deep3_holds here there jobs c0 room wait Oc Sm cuts z c s D) as (t & H). pose proof (RefH3Life.wide3_holds here _ _ _ Oc _ _ _ _ (RefH3Finish.d3_wide _ _ _ _ _ _ _ _ _ _ _ H)) as W.
+    split; [exact (RefH3Life.w3_never _ _ _ _ _ _ _ _ W)|]. split; [exists t; auto|]. exact (RefH3Finish.deep3_ends here there jobs c0 cuts room wait Oc Sm z c s D).
+  - intros z c s. exact (RefH3Finish.deep3_through here there jobs c0 room wait Oc Sm z c s).
+  - intros z c s. exact (RefH3Finish.deep3_completes here there jobs c0 room wait Oc Sm z c s).
+  - intros z c s k j. exact (RefH3Finish.deep3_served here there jobs c0 room wait Oc Sm z c s k j).
 Qed.
 
 (** The three programs among themselves ([RefClosed]). What each of them has
