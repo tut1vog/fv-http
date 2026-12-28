@@ -553,6 +553,8 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 
 ## 四十、F312：最终接口上的回归（第一部分，`theories/UFinalR.v`）
 
+（本节写于 F314 之前，其中 `FConfR` 与 `dviol_fviol` 的陈述已由第四十四、四十五节取代。）
+
 - `final_viol`、`final_ill`：只有两跳记录的最终观察 `embed t` 上，`UV02T` 的两跳违反是最终违反（属于归属冲突 `FConfR`），记录无效仍无效。冻结 21 项中的两跳单元 PH-21、PH-28、PH-29、PH-30 在最终接口上保持判定：`r_f30`、`r_f29`、`r_f21two`、`r_f28`、`r_m21`、`r_m28`（违反），`r_m30_ill`、`r_m29_ill`（记录无效）。
 - `dviol_fviol`：`UObsD` 的违反（`DMis` 或两跳冲突）在没有长度日志时是最终违反，SD-TR 的 Viol 对照（`half_wrong`、`begun_wrong`，经 `TRVerdict.final_runs`）因此保持 Viol。
 - `hop_b_final`：一跳的 v0.2 违反（`UV02.QViol` 的冲突部分）在任何以它为第二跳的有效两跳记录中都是最终违反（经 `HopConf`）。冻结 21 项中以一跳陈述的单元由此在代理之后出现时保持违反；这里没有为每项构造两跳记录。
@@ -605,5 +607,45 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 ## 四十五、F315（两跳部分）与 F316 的执行域
 
 - 冻结 21 项的两跳单元在最终判定器上保持违反，并标明类别：PH-30、PH-29、PH-21（`r_f30`、`r_f29`、`r_f21two`、`r_m21`）为单跳冲突；PH-28（`r_f28`、`r_m28`）为转换冲突（`ConvQ`）；机制观察 PH-29、PH-30（`r_m29_ill`、`r_m30_ill`）仍为记录无效。它们都不经 `ConvR`，V-C13 不改变任何一项。
-- 一跳单元：`hop_b_final`（任何以它为第二跳的有效两跳记录中是单跳冲突）。逐项的两跳记录尚未构造。
-- 执行域：SD-TR 的 13 个 Safe 执行与 2 个误投执行属于 RTSys 首轮域（单代理、两跳、前端 H2、上游 H1）；`dmis_fviol` 给出误投执行的最终违反（归属类）。
+- 一跳单元：`solo o` 以 `o` 为第二跳、第一跳取 PH-21 重建的记录、没有转发行。`solo_viol`：一跳的 v0.2 违反（`UV02.QViol`）在其上是最终违反（单跳类）。以 `QViol` 陈述的一跳单元（`UV02R.boundary_Q` 至 `x_component_Q`，以及 `f02_Q`、`f21_Q`、`m02_Q`）因此在最终接口上保持违反；具体的 `r_f02`、`r_f21`、`r_m02`。`hop_b_final`：在任何以它为第二跳的有效两跳记录中同样如此。
+- SD-TR（F316）：`TRVerdict.final_runs` 的 21 个执行全部在最终接口上保持判定：13 个 Safe（`UFinalS.safe_runs`），5 个 Viol（`viol_runs`，误投，归属类，`dmis_fviol`），3 个 Gap（`gap_runs`，没有新增冲突，了结仍缺）。执行域：RTSys 首轮域（单代理、两跳、前端 H2、上游 H1，源站总是正确读取完整请求）。
+- HS（F316）：HS 的执行是一跳的。其违反经 `solo_viol` 成为最终违反；其 Safe（如 `UHead.head_f260` 的 HEAD 执行在 V-C8 下）只说明单跳类没有冲突，最终 Safe 还需要两跳的了结、目标身份、长度和边界义务，不在 HS 的一跳执行域内，未声称。
+- RS（F316）：REF 一侧的 `Judge` 与 `BoundaryOK` 结果在 RS 线的 #899，执行域是封闭的 REF 模型（全部执行正确），只检验误拒风险。尚未接到最终接口。
+
+## 四十六、F317：v0.2 冻结清单、可靠性定理、未覆盖范围与剩余前提（交用户决定是否冻结）
+
+**冻结清单**
+
+| 项 | 状态 | 依据 |
+|---|---|---|
+| 目标身份（V-C10，F302） | 已接入；hop A 两个方向 `Full vfull2` | `UTargetRT2.two_slashes_safe`，`UFinalI.FDone.fd_targets` |
+| 允许的响应转换（V-C13，F313） | 用户已批准；进入两跳判定器 | `UConvR5.J21r`、`host_cases`、`maxf_cases`、`pauth_cases` |
+| 长度证据（F296–F299、F307–F309） | 已做 | `UObsC`、`UObsCE.ok_rep` |
+| 请求边界（BoundaryOK，F312） | 已接入，SD-TR 正式参考规约 | `UFinalB.bound_final`、`wrong_end_viol`；`TRLateHcc.bound_bit_on` |
+| 观察缺口：宣告结束后的多读 | **已处置**：最终观察增加读方标志 `of_late`，一位既充分（`bound_final`）又必要（`TRLateHcc.same_seen`、`no_judge`）；RT 上恒假（`real_not_late`） | 用户 12:43 裁决：冻结等这一项明确处置 |
+| 部分、未消费、在途（F301、F304） | 统一接口中以封闭字段处理 | `UFinalI.rest_gap`，`TRConsumeHcc.sealed_runs` |
+| 冲突分类（F314） | 归属、转换、单跳、边界四类 | `UFinalI.fconf_old`、`fconf_vc13`、`UFinalK` |
+| 21 项历史回归（F315） | 两跳单元与一跳单元都保持违反，类别标明 | `UFinalR.r_f30` 等、`solo_viol` |
+| SD-TR、HS、RT、RS 回归（F316） | SD-TR 21 个执行全部保持；HS 只到单跳类；RS 未接入 | 第四十五节 |
+
+**可靠性定理（最终接口上）**
+
+- 判定互斥：`UFinalI.fverdicts`。
+- 违反的含义：`fviol_kind`（四类之一）；各类推出的独立错误见 `UFinalK` 与 `UFinalB`。
+- 不放松：`fconf_old`（新的冲突都是 v0.2 原有冲突）；唯一移出的是 V-C13 允许的删除（`fconf_vc13`）。
+- Safe 的含义：`fsafe_dsafe`（没有 V-C4 `ConvR` 时，最终 Safe 是 SD-TR 意义下的 `DSafe`，在其域内推出 `Safe`，`UFinal.dsafe_in`）。
+- 边界：`bound_final`（`BoundaryOK` 恰当各连接没有边界冲突），`misread_final`（误读必有违反）。
+
+**未覆盖范围与 OPEN**
+
+- 转换类中，V-C13 下的 `ConvR` 只由转换规则判定，没有独立错误解释；归属类中 `Assoc` 同样没有。
+- 字段比较：HS 在 #902 证得 `fs_sim` 推不出 `fsame`（差在连续空白的压缩）。用户裁决暂不放宽 HCC-X 的字段比较，由 HS 线查明这种差异在合规执行中是否可达（HS-F280）。OPEN。
+- HS 的一跳 Safe 不推出最终 Safe；RS 的 REF 结果尚未接到最终接口。
+- `UClose.Unconsumed`、`UV02U.uncons` 仍用 `brc` 作终止依据（已登记，最终判定不依赖它们）。
+- 响应边界（`EndAt`，SD-TR-V 的 TR42、TR43）、联合转换的无损分解（TR39–TR41）不在 v0.2 内。
+
+**剩余前提**
+
+- 观察的真实性：`Ended`（读方记录宣告结束的位置）、`of_late` 标志为真当且仅当 `LateOn`、`of_seal` 是独立的终止证据、长度日志来自代理自己的生成（`EvFrom`）。这些由各具体系统证明；RT 上已证（`rt_bound`、`real_not_late`、`rt_sealed`）。
+- SD-TR 对应的执行域：RTSys 首轮域，源站总是正确读取完整请求，边界错误的区分能力主要来自 `TRGround`（用户 12:01 的限制）。
+- `Judge` 以写出为准（`TRPlace`），选定不等于用户收到。

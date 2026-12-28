@@ -99,3 +99,31 @@ Theorem hop_b_final f : UFinalI.FValid f -> UV02.QConflict (UFinalI.hopB f) -> U
 Proof.
   intros V C. assert (R : UFinalI.FConfH f) by (right; exact C). split; [split; [exact V|right; right; left; exact R]|exact R].
 Qed.
+
+(** ** F315: the one-hop units as hop B of a two-hop record
+    [solo o]: hop A taken from the record of PH-21's rebuild (well formed),
+    hop B the one-hop observation [o], no forwarding, relay or disposition
+    rows.  [solo_viol]: a one-hop violation of v0.2 ([UV02.QViol]) is a
+    final violation there, of the one-hop kind.  So every one-hop unit of
+    the frozen 21, stated as [QViol] ([UV02R.boundary_Q] … [x_component_Q],
+    [f02_Q], [f21_Q], [m02_Q]), keeps its verdict on the final interface:
+    [r_f02], [r_f21], [r_m02] for the concrete ones. *)
+Definition solo (o : XOneH1B.hobs) : XTwo.two (@XOne.obs XOneView.view1) XOneH1B.hobs :=
+  XTwo.Two (XTwo.ta UFaith2.f21two) o [] false [] [] false [] [].
+
+Theorem solo_viol o : UV02.QViol o -> UFinalI.FViol (embed (solo o)) /\ UFinalI.FConfH (embed (solo o)).
+Proof.
+  intros (W & C). destruct UCand2.f21_kept as (((WA & _) & _) & _).
+  apply final_hop.
+  - split; [split; [exact WA|split; [exact W|split; constructor]]|split].
+    + intros (_ & y & i & _ & [] & _).
+    + intros (kA & kB & [] & _).
+  - right. exact C.
+Qed.
+
+Theorem r_f02 : UFinalI.FViol (embed (solo UFaith2.f02)) /\ UFinalI.FConfH (embed (solo UFaith2.f02)).
+Proof. exact (solo_viol _ UV02R.f02_Q). Qed.
+Theorem r_f21 : UFinalI.FViol (embed (solo UFaith2.f21)) /\ UFinalI.FConfH (embed (solo UFaith2.f21)).
+Proof. exact (solo_viol _ UV02R.f21_Q). Qed.
+Theorem r_m02 : UFinalI.FViol (embed (solo UMech.o02)) /\ UFinalI.FConfH (embed (solo UMech.o02)).
+Proof. exact (solo_viol _ UV02R.m02_Q). Qed.

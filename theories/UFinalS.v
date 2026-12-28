@@ -23,7 +23,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFH2Frames HFH2State HFH2AuditSession HFSeq HFServerConn HFClientConn XOne XOneView XOneH1B XTwo XTwoHF
   RefH2Watch RefH2Run RTSys RTObs RTGen RTConv RTHops RTRight RTProxy RTAbort RTAbortObs RTAbortEx RTSettled RTCutEx RTOver RTOverEx SpRun TRObs TRMach TRRun TRSettle TRSource TREx TRHcc TRBegun TRVerdict XOneDec.
-From FvHttp Require RTEx RTRightEx TREx H1Ser UConvR3 UObsC UObsD UV02T UTargetRT UBoundOK UConsume UFinalI UFinalR.
+From FvHttp Require RTEx RTRightEx TREx H1Ser UCand2 UConvR3 UObsC UObsD UV02T UTargetRT UBoundOK UConsume UFinalI UFinalR.
 Import ListNotations.
 
 Set Default Goal Selector "!".
@@ -171,4 +171,43 @@ Proof.
   destruct safe_runs as ((s & E & F) & _). exists s. split; [exact E|]. split; [exact F|].
   assert (K : match end_of RTEx.twice half_right [] with Some s => wc (rsp (ta (UObsD.od_cut (UObsD.obsD_of s)))) | None => true end = false) by (vm_compute; reflexivity).
   rewrite E in K. intros ((_ & _ & (W & _) & _) & _). congruence.
+Qed.
+
+(** ** SD-TR's Viol runs: misdelivery, the attribution kind *)
+Theorem final_viol_by jobs ps ls : Final jobs ps ls VViol -> names_run jobs ps ls = true ->
+  exists s, end_of jobs ps ls = Some s /\ UFinalI.FViol (final_of s) /\ UFinalI.FConfA (final_of s).
+Proof.
+  intros ((e & E & D & _ & _) & s & E' & Dv) Na. exists s. split; [exact E'|].
+  rewrite E in E'. injection E' as Es. subst s.
+  unfold names_run in Na. rewrite E in Na. apply namesb_ok in Na.
+  pose proof (proj1 (dviol_iff _ _ D Na) Dv) as M. exact (UFinalR.dmis_fviol _ _ _ (proj1 Dv) M).
+Qed.
+
+Local Notation FV jobs ps ls := (exists s, end_of jobs ps ls = Some s /\ UFinalI.FViol (final_of s) /\ UFinalI.FConfA (final_of s)).
+Theorem viol_runs : FV RTEx.twice half_wrong [] /\ FV RTEx.twice begun_wrong [] /\ FV RTEx.twice crossed_two [] /\ FV RTEx.twice doubled_two [] /\ FV RTEx.twice misrouted [].
+Proof.
+  destruct final_runs as ((_ & A2 & A3 & _) & _ & B2 & B3 & B4 & _).
+  repeat match goal with |- _ /\ _ => split end; (apply final_viol_by; [assumption|vm_compute; reflexivity]).
+Qed.
+
+(** ** SD-TR's Gap runs stay Gap: no conflict is added, the settling is
+    still missing. *)
+Definition gap_run jobs ps ls : bool := match end_of jobs ps ls with
+  | Some s => clokb (UObsC.ObsC (UObsD.obsD_of s) []) && UBoundOK.hboundb (tb (UObsD.od_cut (UObsD.obsD_of s))) | None => false end.
+
+Theorem final_gap_by jobs ps ls : Final jobs ps ls VGap -> gap_run jobs ps ls = true -> exists s, end_of jobs ps ls = Some s /\ UFinalI.FGap (final_of s).
+Proof.
+  intros (_ & s & E & (V & N & Nd)) G. exists s. split; [exact E|]. unfold gap_run in G. rewrite E in G. apply andb_true_iff in G as [C B].
+  destruct (clokb_ok _ C) as (Nc & _ & _). apply UBoundOK.hboundb_ok in B.
+  split; [split; [exact V|apply evbound_nil]|split].
+  - pose proof (UFinalI.convr_q (UObsD.od_cut (UObsD.obsD_of s))) as Q. assert (Lf : false = true -> False) by discriminate.
+    revert N Nc B Q Lf. unfold UFinalI.FConf, UFinalI.FConfA, UFinalI.FConfT, UFinalI.FConfH, UFinalI.FConfB, UObsD.DConf, UCand2.TConflictV. cbn. tauto.
+  - intros Dn. exact (Nd (UFinalI.fd_settled _ Dn)).
+Qed.
+
+Local Notation FG jobs ps ls := (exists s, end_of jobs ps ls = Some s /\ UFinalI.FGap (final_of s)).
+Theorem gap_runs : FG RTEx.twice right_begun [] /\ FG post (firstn 5 cancel_half) [] /\ FG one cancel_unsent [].
+Proof.
+  destruct final_runs as ((_ & _ & _ & A4 & _ & _ & A7 & _ & A9 & _) & _).
+  repeat match goal with |- _ /\ _ => split end; (apply final_gap_by; [assumption|vm_compute; reflexivity]).
 Qed.
