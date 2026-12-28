@@ -13,7 +13,7 @@
 | 可执行参考实现 REF-X（REF-X36–REF-X45）：HTTP/2 封闭系统 | 客户端与源站两个程序直接相连，任意切分、交错和中断下双端合规且不放弃连接，请求与响应的来源按流号、流内序号和连接位置证明，内容相同也不影响。不中断时执行必然结束并回答每条请求。`support_duty` 已证，REF-F21 完成。进展依赖指定的对端和传输模型。用户已验收，HTTP/2 阶段冻结 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http2-封闭系统) |
 | 可执行参考实现 REF-X（REF-X46–REF-X55）：HTTP/3 完整执行符合性 | 控制器直接在 HF 审计状态上运行，适用于 HTTP/3 客户端和源站的 HF 入口全部已证，包括 QPACK 动态表、阻塞流、流复位、GOAWAY、中间响应和尾部。内部失败不可达，放弃连接有依据和归责。QUIC 的外部保证与 REF 证明的义务分别列出。给出按对端字节判定的输入族和其上的进展，并保留流、消息和八位组区间的来源信息。剩余义务登记为 REF-H3-1 至 REF-H3-8 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#11-http3-阶段的结论) |
 | 可执行参考实现 REF-X（REF-X56–REF-X65）：HTTP/3 封闭系统 | 客户端与源站两个程序处在同一条 QUIC 连接的两端，任意切分、跨流交错和中断下双端合规且不放弃连接，双方的输出满足对方的输入条件，字节来源和字段段实例逐一对应。执行的步数有上限，不中断时以全部请求得到回答而结束，只需要最弱的公平性。进展依赖指定的对端和传输模型。REF-H3-1 关闭，用户已验收，HTTP/3 双端封闭系统阶段闭合 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-封闭系统) |
-| 可执行参考实现 REF-X（REF-X66–REF-X75）：HTTP/3 流复位、GOAWAY、取消与 QPACK 动态表 | 封闭系统扩充到用户取消、源站拒绝、流复位、STOP_SENDING 和 GOAWAY，每条请求都有结局和原因，运行必然结束。在不改动控制器的前提下加上动态表层，双方各自选定表容量和阻塞流上限，任意的跨流越序到达都不造成永久阻塞，每次执行对应一次静态表的执行，双向的编码器与解码器都落入 HF 的历史。待评审。REF-H3-2 关闭，REF-H3-3 收窄，新增 REF-H3-10 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-的流复位goaway-与动态表) |
+| 可执行参考实现 REF-X（REF-X66–REF-X75）：HTTP/3 流复位、GOAWAY、取消与 QPACK 动态表 | 封闭系统扩充到用户取消、源站拒绝、流复位、STOP_SENDING 和 GOAWAY，每条请求都有结局和原因，运行必然结束。在不改动控制器的前提下加上动态表层，双方各自选定表容量和阻塞流上限，任意的跨流越序到达都不造成传输模型中的死锁，每次执行对应一次静态表的执行，双向的编码器与解码器都落入 HF 的历史。实际用到动态编码的是源站的响应，用户不断提出要求时的公平调度定理尚未证明。用户评审有条件通过，REF-F25 至 REF-F27 已整改。REF-H3-2 关闭，REF-H3-3 收窄，新增 REF-H3-10 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-的流复位goaway-与动态表) |
 
 <!-- entry roadmap-coverage 2596 -->
 | 可执行参考实现 REF-X76 至 REF-X-FINAL | 参考实现与统一通信安全性质的对应由另一条线进行，以 X65 的封闭系统为基线。HTTP/3 的流量控制与完整 QUIC 形式化暂缓。此后依次为与独立的 HTTP/3 和 QUIC 实现互操作，HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
@@ -55,9 +55,9 @@
 | `RefHFConforms.http3_closed`、`RefH3Closed.closed3_holds` | HTTP/3 客户端与源站两个程序相连，双端各自合规，都不放弃连接，也不复位任何流；每条流上读到的是对方写出的开头，每个请求和响应对应确定的任务与字段段实例，客户端对每条请求的结论准确 | 任意切分、跨流交错和中断，传输符合 `RefH3Pair.brings`，证书已验证，客户端部分需连接通向目标 |
 | `RefH3Closed.closed3_bounded`、`RefH3Closed.closed3_done`、`RefH3Closed.fair_finishes` | 任何执行的步数有上限；结束时客户端报告了每条请求的正确响应 | 上限无条件；完成要求连接不中断，并且还有事件可以发生时传输不永远停住 |
 | `RefHFConforms.http3_wide`、`RefH3Life.wide3_holds` | 同一封闭系统，另外允许用户取消请求、源站拒绝请求和停止接受请求：双端仍各自合规，不放弃连接；每条请求的结局有对应的原因；被拒绝或 GOAWAY 排除的请求没有得到任何回答的内容；没有人放弃的请求得到正确响应 | 证书已验证，客户端部分需连接通向目标，传输符合 `RefH3Wide.carries`；完成另要求连接不中断且传输不永远停住 |
-| `RefHFConforms.http3_dynamic`、`RefH3Finish.deep3_holds` | 两个程序都使用 QPACK 动态表时，每次执行对应一次 `http3_wide` 的执行；双向的编码器、编码器流和解码器落入 HF 的历史；传输不能无限进行，停下时执行已经完成，引用表项的字段段先到也不会永久阻塞 | 双方的表容量和阻塞流上限任意（小于 16384），连接不中断时才保证完成 |
+| `RefHFConforms.http3_dynamic`、`RefH3Finish.deep3_holds` | 两个程序都使用 QPACK 动态表时，每次执行对应一次 `http3_wide` 的执行；双向的编码器、编码器流和解码器落入 HF 的历史；传输不能无限进行，停下时执行已经完成，引用表项的字段段先到时会等待，但传输模型中没有死锁 | 双方的表容量和阻塞流上限任意（小于 16384），连接不中断时才保证完成 |
 | `RefH3DeepEx.overtaken` | 两个响应引用同一个动态表条目，都先于插入指令到达，等待后都得到 200 | 具体执行 |
-| `RefH3Dynamic.retell_back` | 动态表层转交给控制器的每一帧都能原样读回，长度不限于本程序会写的范围 | 长度小于 2^62 |
+| `RefH3Dynamic.retell_back` | 动态表层转交给控制器的 DATA 帧和重新编码的 HEADERS 帧都能读回，后续八位组不变，长度不限于本程序会写的范围 | 长度小于 2^62 |
 | `RefH3Conform.sound_facts` | 会话的建立、QPACK 历史、双向审计、响应的归属、GOAWAY 和连接管理针对同一个状态 | 任意输入 |
 | `RefH3Origin.crossed`、`RefH3Origin.content_is_no_origin` | 一端读到的事件是另一端写出的事件的开头，每个消息头的流号、序号和八位组区间相同；内容相同不说明来源相同 | 传输按序不变地传送该流 |
 | `RefH3Ex.all_served`、`RefH3Ex.table_awaited` | 两个 HTTP/3 程序之间一次完整的执行；引用动态表的请求等待表项后得到回答 | 具体执行 |

@@ -571,7 +571,9 @@ Qed.
     ever; where the connection does not break, a run in which it has
     nothing left to bring is through, however the insertions and the
     sections have overtaken each other; and there is such an end to every
-    run. A request that nobody has given up has its right answer in it. *)
+    run. A request that nobody has given up has its right answer in it.
+    That a fair run ends well while the user and the operator go on acting,
+    as [http3_wide] says, is not shown here. *)
 Theorem http3_dynamic here there jobs c0 room wait : let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 -> (forall w, room w < RefH3Wire.vlimit /\ wait w < RefH3Wire.vlimit) ->
   let cd := RefH3Dynamic.dyn3_open c0 (room false) (wait false) in let sd := RefH3Dynamic.dyn3_open s0 (room true) (wait true) in
   (forall cuts z c s, RefH3Twin.deep3 cuts cd sd z c s ->

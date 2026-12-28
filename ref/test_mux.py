@@ -445,6 +445,7 @@ async def independent_client(port, cert):
             return sid
         assert await asyncio.wait_for(settle(c, ask(b"GET")), 10) == b"REF"
         wanted = {ask(b"GET"): b"REF", ask(b"POST", DATA, b"more"): DATA + b"more", ask(b"POST", b"z"*9000, extra=[(b"content-length", b"9000")]): b"z"*9000,
+                  ask(b"POST", b"z"*40000): b"z"*40000,                    # one DATA frame, REF-F27
                   ask(b"POST", b"t", trailer=[(b"x-check", b"1")]): b"t",
                   **{ask(b"GET", extra=[(b"x-round", b"%d" % (i % 3)), (b"cookie", b"a=%d" % i)]): b"REF" for i in range(20)}}
         refused = {ask(b"PUT", b"x"): b"405", ask(b"GET", authority="other.invalid"): b"421", ask(b"FROB"): b"501"}
@@ -780,6 +781,37 @@ def h3_pair():
     assert seen == {"status=200", "status=405", "cancelled", "reset=267", "unprocessed"}, seen
 
 
+def h3_long_frames():
+    """REF-F27, kept for good: a frame of more than 16383 octets, which these
+    programs accept and never write. The layer with the dynamic table once
+    garbled its length, and no run between two of these programs could show
+    it. DATA and HEADERS, requests and responses; with the dynamic table as
+    without. [independent_client] and [independent_server] do the same with
+    DATA frames of another implementation."""
+    def frame(kind, b):
+        return bytes([kind]) + (0x80000000 + len(b)).to_bytes(4, "big") + b
+    def head(first, n):                      # with a line whose value has n octets
+        octets, rest = b"\0\0" + first + text(0x20, 3, b"x-a") + b"\x7f", n - 127
+        while rest >= 128:
+            octets, rest = octets + bytes([rest % 128 + 128]), rest // 128
+        return frame(1, octets + bytes([rest]) + b"b"*n)
+    ask = b"\xd7\x50" + text(0, 7, A3) + b"\xc1"
+    for table in (), (4096, 16):
+        def answer(sent):                    # the end of what the server says
+            out = worker3(BEGIN3, came(0, sent[:100], 0), came(0, sent[100:]), table=table)
+            assert out[1] == [] and [a[:3] for a in out[2]] == [("send", 0, 1)], (table, out)
+            return out[2][0][3]
+        def outcome(sent):
+            return worker3(BEGIN3, came(0, sent[:100], 0), came(0, sent[100:]), jobs=[(b"GET", b"/", b"")], table=table)[1:]
+        for n in 16383, 16384, 40000, 70000:
+            z = b"z"*n
+            got = answer(head(b"\xd4" + ask, n) + frame(0, z))
+            assert got.count(b"z") == n, (table, n)
+            assert answer(head(b"\xd1" + ask, n)).endswith(b"\0\3REF"), (table, n)
+            assert outcome(head(b"\xd9", n) + frame(0, z)) == [[], [(0, "status=200", z), ("close", 256)]], (table, n)
+            assert outcome(section(b"\xd9") + frame(0, z) + head(b"", n)) == [[], [(0, "status=200", z), ("close", 256)]], (table, n)
+
+
 def h3_dynamic():
     """The programs with the dynamic table: every run gives what the static
     ones give, whatever each side allows, and however the streams overtake
@@ -793,6 +825,9 @@ def h3_dynamic():
             assert h3_between(jobs, seed, rooms=rooms, written=written)[0] == whole, (rooms, seed)
             fills = max(fills, len(written.get((1, 11), b"")))      # insertions by the server
             answers = max(answers, len(written.get((0, 6), b"")))   # what the client reports
+            # The requests went out before the SETTINGS of the server came: the
+            # client's encoder has said its capacity at most.
+            assert len(written.get((0, 10), b"")) <= 4, (rooms, seed, written[0, 10])
         assert (fills > 40 and answers > 2) == (rooms[0][0] >= 100), (rooms, fills, answers)
     wishes = [(0, b"cancel 0\n"), (1, b"cancel 4\n"), (0, b"cancel 8\n"), (1, b"leave\n")]
     seen = set()
@@ -810,11 +845,6 @@ def h3_dynamic():
     ok = (0, "status=200", b"REF"), (4, "status=200", b"REF")
     out = worker3(BEGIN3, came(4, uses), came(0, uses), came(11, lines[:-1], 0), came(11, lines[-1:], 0), jobs=two, table=(4096, 4))
     assert out[1:] == [[], [], [], [("send", 6, 0, b"\x80\x84"), *ok, ("close", 256)]], out
-    # A frame longer than any that these programs write.
-    for n in 16383, 16384, 40000, 70000:
-        long = section(b"\xd9") + b"\0" + (0x80000000 + n).to_bytes(4, "big") + b"z"*n
-        out = worker3(BEGIN3, came(0, long[:100], 0), came(0, long[100:]), jobs=two[:1], table=(4096, 4))
-        assert out[1:] == [[], [(0, "status=200", b"z"*n), ("close", 256)]], (n, out)
     # Such a server and what a peer must not do.
     insert = b"\x02\x3f\xe1\x1f" + b"\xc0" + text(0, 7, A3)
     early = section(b"\xd1", b"\xd7", b"\x80", b"\xc1", prefix=b"\x02\x00")
@@ -866,6 +896,7 @@ def h3():
     h3_client()
     h3_pair()
     h3_dynamic()
+    h3_long_frames()
     with tempfile.TemporaryDirectory() as tmp:
         key, cert = certificate(Path(tmp))
         for table in (), (4096, 16):
