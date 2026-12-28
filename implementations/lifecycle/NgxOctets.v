@@ -257,7 +257,7 @@ Proof. intros R T L. destruct (took_where x h n p R T) as (s & tb & s0 & z & _ &
     request and by no call. *)
 Theorem rest_untaken x o p : Xrun x -> j_cur (x_j x) = Some o -> o_hand o = true -> o_left o = true -> (base (o_tb o) (o_beg o) + stands (o_req o) <= p)%Z -> forall h n, ~ Took x h n p.
 Proof.
-  intros R Eo Oh Lo Le h n T. destruct (took_where x h n p R T) as (s & tb & s0 & z & Op & Re & B & _). destruct (sp_open _ (spans _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf x R) o Eo Oh Lo) as (s1 & Ea & _). 
+  intros R Eo Oh Lo Le h n T. destruct (took_where x h n p R T) as (s & tb & s0 & z & Op & Re & B & _). destruct (sp_open _ (spans _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf x R) o Eo Oh Lo) as (s1 & Ea & _).
   destruct (fate_open _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf x o R Eo Oh Lo) as (s2 & Ea2 & Ls & _). rewrite Ea in Ea2. injection Ea2 as <-.
   assert (Oc : opened (x_j x) (length (j_lives (x_j x))) (o_beg o) (o_tb o) s1) by (right; split; [reflexivity|]; exists o; auto 8). destruct Re as [(l & El & ->)|(E & o' & Eo' & _ & ->)].
   - pose proof (later x n l _ _ _ _ R El (nth_lt _ _ _ El) Oc) as I. destruct (begun_one _ _ _ _ _ _ (begun_life _ _ _ El) (opened_begun _ _ _ _ _ Op)) as (<- & <-). lia.
