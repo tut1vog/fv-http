@@ -131,3 +131,52 @@ Proof.
   - destruct G.
 Qed.
 End Carried.
+
+(** ** Which way the request streams go *)
+Lemma grown_lookup a b : Forall2 grown a b -> forall id l', lane_of b id = Some l' -> exists l, lane_of a id = Some l /\ grown l l'.
+Proof.
+  induction 1 as [|x x' a b G F IH]; intros id l'; [discriminate|]. unfold lane_of in *. cbn [find]. pose proof G as ((E & _) & _). rewrite E. destruct (_ =? _); [intros [= <-]; eauto|apply IH].
+Qed.
+Lemma refresh_lanes y0 m y1 pre inn : refresh y0 m = Brings y1 pre inn -> forall id l', lane_of (m_lanes (y_in y1)) id = Some l' -> exists l, lane_of (m_lanes m) id = Some l /\ l_dir l' = l_dir l.
+Proof.
+  unfold refresh. destruct (swept _ _) as [m1|[i f]] eqn:S; [|discriminate]. intros [= <- _ _] id l'. cbn [set_in y_in]. assert (E : m_lanes (counted m1) = m_lanes m1) by (unfold counted; now destruct (owes_count _)). rewrite E. intros L.
+  destruct (grown_lookup _ _ (swept_grown _ _ _ S) _ _ L) as (l & L0 & ((_ & D & _) & _)). eauto.
+Qed.
+Lemma inlet_ways es y e y1 pre inn : fins es (y_in y) -> ways_in y -> inlet y e = Brings y1 pre inn -> ways_in y1.
+Proof.
+  intros Fi W. assert (Sm : forall z, y_base z = y_base y -> y_in z = y_in y -> ways_in z) by (intros z E1 E2; unfold ways_in; now rewrite E1, E2).
+  assert (Q : forall z, Brings y [] [z] = Brings y1 pre inn -> ways_in y1) by (now intros z [= <- _ _]).
+  assert (Rf : forall m, (forall j l, lane_of (m_lanes m) j = Some l -> way_in (y_base y) j (l_dir l)) -> forall y0, y_base y0 = y_base y -> refresh y0 m = Brings y1 pre inn -> ways_in y1).
+  { intros m G y0 E R id l' L. destruct (refresh_ids _ _ _ _ _ R) as (Eb & _). rewrite Eb, E. destruct (refresh_lanes _ _ _ _ _ R _ _ L) as (l & L0 & ->). eauto. }
+  destruct e as [p|d|id code|id code| | |id]; cbn [inlet]; try (now apply Q).
+  - destruct (peer_uni _ _).
+    + assert (S : forall b f, straight y (r3_sid d) b f = Brings y1 pre inn -> ways_in y1) by (intros b f [= <- _ _]; now apply Sm).
+      assert (T : forall v f, came_typed y (r3_sid d) v f = Brings y1 pre inn -> ways_in y1).
+      { intros v f. destruct v as [b|b| |b|b]; cbn [came_typed]; try (now intros [= <- _ _]).
+        - unfold greeting_came. assert (Wt : (if f then straight y (r3_sid d) (vint 0 ++ b) f else Brings (set_ways y ((r3_sid d,Greeting b) :: y_ways y)) [] []) = Brings y1 pre inn -> ways_in y1) by (destruct f; [apply S|intros [= <- _ _]; now apply Sm]).
+          destruct (read_one Open b) as [| | | |g z]; try exact Wt; try (apply S). destruct g; try (apply S). destruct (enter _ _ _); [|apply S]. destruct (adopt _ _) as [e x]. set (hz := my_hello ++ z). intros [= <- _ _]. now apply Sm.
+        - destruct f; [discriminate|]. unfold instructions_came. destruct (instruct _ _ _ _) as [[m z]|] eqn:I; [|discriminate]. apply Rf; [|reflexivity]. replace (m_lanes m) with (m_lanes (y_in y)); [exact W|]. symmetry. clear -I. revert I. generalize (S (length b)) as n. intros n. generalize (y_in y) as m0. revert b.
+          induction n as [|n IH]; intros b m0; cbn [instruct]; [now intros [= <- _]|]. destruct (read_instruction _ _) as [[cmd r]|]; [|destruct (short b); [now intros [= <- _]|discriminate]]. destruct (apply_instruction _ _); [|discriminate]. intros E. now rewrite (IH _ _ E).
+        - destruct f; [discriminate|]. unfold feedback_came. destruct (hear _ _ _ _) as [[[e df] z]|]; [|discriminate]. intros [= <- _ _]. now apply Sm. }
+      unfold came_uni. cbv zeta. destruct (way_of _ _) as [b|b| |b|b]; try (apply T); [|now apply Q].
+      assert (Un : (if r3_fin d then straight y (r3_sid d) (b ++ r3_data d) (r3_fin d) else Brings (set_ways y ((r3_sid d,Untyped (b ++ r3_data d)) :: y_ways y)) [] []) = Brings y1 pre inn -> ways_in y1) by (destruct (r3_fin d); [apply S|intros [= <- _ _]; now apply Sm]).
+      destruct (read_type _ _ _) as [| |k z]; [exact Un|exact Un|]. destruct k; try (apply S); (destruct (existsb _ _); [discriminate|apply T]).
+    + destruct (request_id _); [|now apply Q]. unfold came_request. cbv zeta. destruct (lane_of (m_lanes (y_in y)) (r3_sid d)) as [q|] eqn:La.
+      * destruct (l_quit q); [now intros [= <- _ _]|]. apply Rf; [|reflexivity]. apply (poured_fine y (r3_sid d) (r3_data d) (r3_fin d) (es ++ [H3Came d])); auto; [intros j x L X; apply finned_app_iff; left; exact (Fi _ _ L X)|intros X; apply finned_app_iff; right; now apply finned_came].
+      * destruct (c_server (y_base y)) eqn:Sv; [|now apply Q]. apply Rf; [|reflexivity]. apply (poured_fine y (r3_sid d) (r3_data d) (r3_fin d) (es ++ [H3Came d])); auto; [intros j x L X; apply finned_app_iff; left; exact (Fi _ _ L X)|intros X; apply finned_app_iff; right; now apply finned_came].
+  - destruct (way_of _ _); try discriminate; now apply Q.
+  - destruct (_ =? _); [discriminate|now apply Q].
+Qed.
+Lemma follow_ways c m ls : (forall j l, lane_of (m_lanes m) j = Some l -> way_in c j (l_dir l)) -> Forall (fun l => way_in c (l_id l) (l_dir l)) ls -> forall j l, lane_of (m_lanes (follow m ls)) j = Some l -> way_in c j (l_dir l).
+Proof.
+  revert m. induction ls as [|q ls IH]; intros m W F; [exact W|]. inversion F as [|? ? F1 F2]; subst. apply (IH (follow1 m q)); [|exact F2]. clear IH.
+  unfold follow1. set (m0 := match lane_of (m_lanes m) (l_id q) with Some _ => m | None => _ end).
+  assert (W0 : forall j l, lane_of (m_lanes m0) j = Some l -> way_in c j (l_dir l)).
+  { unfold m0. destruct (lane_of (m_lanes m) (l_id q)) eqn:L; [exact W|]. intros j l. cbn [enroll m_lanes]. rewrite lane_app. destruct (lane_of (m_lanes m) j) as [x|] eqn:Lj; [intros [= <-]; eauto|]. unfold lane_of. cbn [find new_lane l_id]. destruct (Nat.eqb_spec (l_id q) j) as [<-|]; [|discriminate]. intros [= <-]. exact F1. }
+  clearbody m0. destruct (lane_of (m_lanes m0) (l_id q)) as [l'|]; [|exact W0]. destruct (_ && _); [|exact W0]. intros j l. cbn [cease m_lanes]. rewrite change_lookup by reflexivity.
+  destruct (_ =? _); [|apply W0]. destruct (lane_of (m_lanes m0) j) as [x|] eqn:Lj; [|discriminate]. cbn [option_map]. intros [= <-]. exact (W0 _ _ Lj).
+Qed.
+Lemma way_same c c' id dir : c_server c' = c_server c -> c_jobs c' = c_jobs c -> way_in c' id dir <-> way_in c id dir.
+Proof. unfold way_in. now intros -> ->. Qed.
+Lemma way_once c id a b : way_in c id a -> way_in c id b -> a = b.
+Proof. unfold way_in. destruct (c_server c); [congruence|]. intros (j & J & ->) (i & I & ->). congruence. Qed.
