@@ -27,14 +27,14 @@ Record ext c c' : Prop := {
   x_lane : forall id l, lane_of (m_lanes (c_in c)) id = Some l -> frozen l = true -> lane_of (m_lanes (c_in c')) id = Some l;
   x_said : forall id, replied c id = true -> replied c' id = true;
   x_new : forall id, In id (c_gone c') -> In id (c_gone c) \/ exists l, lane_of (m_lanes (c_in c')) id = Some l /\ unfit l;
-  x_fin : forall id l', lane_of (m_lanes (c_in c')) id = Some l' -> l_fin l' = true -> exists l, lane_of (m_lanes (c_in c)) id = Some l /\ l_fin l = true }.
+  x_fin : forall id l', lane_of (m_lanes (c_in c')) id = Some l' -> l_fin l' = true -> exists l, lane_of (m_lanes (c_in c)) id = Some l /\ l_fin l = true /\ l_seen l = l_seen l' }.
 Lemma ext_refl c : ext c c.
 Proof. constructor; auto using incl_refl. intros id l L F. eauto. Qed.
 Lemma ext_trans a b c : ext a b -> ext b c -> ext a c.
 Proof.
   intros [A1 A2 A3 A4 A5 A6 A7 A0 A8] [B1 B2 B3 B4 B5 B6 B7 B0 B8]. constructor; try congruence; auto; try (eapply incl_tran; eassumption).
   - intros id I. destruct (B0 _ I) as [I'|X]; [|now right]. destruct (A0 _ I') as [|(l & L & W)]; [now left|right]. exists l. split; [|exact W]. apply B6; [exact L|]. unfold frozen. rewrite (proj1 W). apply orb_true_r.
-  - intros id l L F. destruct (B8 _ _ L F) as (l1 & L1 & F1). eauto.
+  - intros id l L F. destruct (B8 _ _ L F) as (l1 & L1 & F1 & S1). destruct (A8 _ _ L1 F1) as (l2 & L2 & F2 & S2). exists l2. split; [exact L2|]. split; [exact F2|congruence].
 Qed.
 
 (** ** The grounds *)
@@ -84,7 +84,7 @@ Proof.
   - intros j x X F. change (m_lanes (c_in (with_in c (cease (c_in c) id)))) with (change (m_lanes (c_in c)) id RefH3Mind.left). rewrite change_lookup by reflexivity.
     destruct (Nat.eqb_spec j id) as [->|]; [congruence|exact X].
   - intros j x. change (m_lanes (c_in (with_in c (cease (c_in c) id)))) with (change (m_lanes (c_in c)) id RefH3Mind.left). rewrite change_lookup by reflexivity.
-    destruct (Nat.eqb_spec j id) as [->|]; [|eauto]. rewrite L. cbn [option_map]. intros [= <-] F. exists l. split; [reflexivity|exact F].
+    destruct (Nat.eqb_spec j id) as [->|]; [|eauto]. rewrite L. cbn [option_map]. intros [= <-] F. exists l. split; [reflexivity|]. split; [exact F|reflexivity].
 Qed.
 Lemma short_shape l : l_dir l = Request -> scan (l_dir l) (l_events l) = Some (l_phase l) -> head_of l = None -> ~ complete_shape Request (l_events l).
 Proof. intros D S H (s & E & X). rewrite D in S. rewrite S in E. injection E as <-. unfold head_of in H. destruct (l_phase l); [exact X|discriminate|discriminate]. Qed.
@@ -184,7 +184,7 @@ Proof.
   assert (Q : forall id, match lane_of (m_lanes (c_in c)) id with Some l => exists l', lane_of (m_lanes (counted m)) id = Some l' /\ evolves l l' /\ same_stream l l' | None => lane_of (m_lanes (counted m)) id = None end) by (intros id; rewrite F1; exact (swept_lookup _ _ _ E id)).
   constructor; auto using incl_refl; intros id l L F; specialize (Q id); change (c_in (with_in c (counted m))) with (counted m) in *.
   - rewrite L in Q. destruct Q as (l' & Q1 & Q2 & _). now rewrite <- (ev_frozen _ _ Q2 F).
-  - destruct (lane_of (m_lanes (c_in c)) id) as [x|]; [|congruence]. destruct Q as (l' & Q1 & _ & (_ & _ & Q3 & _)). exists x. split; [reflexivity|congruence].
+  - destruct (lane_of (m_lanes (c_in c)) id) as [x|]; [|congruence]. destruct Q as (l' & Q1 & _ & (_ & _ & Q3 & _ & Q5)). exists x. split; [reflexivity|]. split; congruence.
 Qed.
 Lemma settle_acts e es acts n c : core es acts n c -> c_life c = Running3 -> all_right e c (settle c).
 Proof.
@@ -217,10 +217,12 @@ Proof.
 Qed.
 
 (** ** Ends *)
-(** A stream is taken for ended after the transport has said so; and a
+(** A stream is taken for ended after the transport has said so, and holds
+    what had come by then; and a
     request without an answer was taken back by the client, or came after
     the GOAWAY, or was whole and [unfit]. *)
-Definition fins (es : list event3) c := forall id l, lane_of (m_lanes (c_in c)) id = Some l -> l_fin l = true -> exists d, In (H3Came d) es /\ r3_sid d = id /\ r3_fin d = true.
+Definition fins (es : list event3) c := forall id l, lane_of (m_lanes (c_in c)) id = Some l -> l_fin l = true ->
+  exists es1 d es2, es = es1 ++ H3Came d :: es2 /\ r3_sid d = id /\ r3_fin d = true /\ heard (es1 ++ [H3Came d]) id = l_seen l.
 Definition given es c := forall id, In id (c_gone c) -> (exists code, In (H3Reset id code) es \/ In (H3Stopped id code) es) \/ (exists k, c_cut c = Some k /\ k <= id) \/
   exists l, lane_of (m_lanes (c_in c)) id = Some l /\ unfit l.
 Definition tidy es c := fins es c /\ given es c.
@@ -229,26 +231,26 @@ Proof. intros [W _]. unfold frozen. rewrite W. apply orb_true_r. Qed.
 Lemma tidy_ext es c c' : ext c c' -> tidy es c -> tidy es c'.
 Proof.
   intros X [F G]. split.
-  - intros id l L Fi. destruct (x_fin _ _ X _ _ L Fi) as (x & A & B). eauto.
+  - intros id l L Fi. destruct (x_fin _ _ X _ _ L Fi) as (x & A & B & C). rewrite <- C. exact (F _ _ A B).
   - intros id I. destruct (x_new _ _ X _ I) as [J|J]; [|auto]. destruct (G _ J) as [A|[A|(l & L & U)]]; [auto|rewrite (x_cut _ _ X); auto|right; right]. exists l. split; [|exact U]. apply (x_lane _ _ X); [exact L|now apply unfit_frozen].
 Qed.
 Lemma tidy_app es x c : tidy es c -> tidy (es ++ x) c.
 Proof.
   intros [F G]. split.
-  - intros id l L Fi. destruct (F _ _ L Fi) as (d & A & B). exists d. split; [apply in_or_app; now left|exact B].
+  - intros id l L Fi. destruct (F _ _ L Fi) as (es1 & d & es2 & -> & B). exists es1,d,(es2 ++ x). split; [now rewrite <- app_assoc|exact B].
   - intros id I. destruct (G _ I) as [(code & [A|A])|A]; [left; exists code; left; apply in_or_app; now left|left; exists code; right; apply in_or_app; now left|auto].
 Qed.
 Lemma tidy_more es e c : tidy es c -> tidy (es ++ [e]) c.
 Proof. apply tidy_app. Qed.
-Lemma tidy_pour es c d : tidy es c -> tidy (es ++ [H3Came d]) (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))).
+Lemma tidy_pour es c d : (forall l, lane_of (m_lanes (c_in c)) (r3_sid d) = Some l -> l_fin l || l_quit l = false -> heard es (r3_sid d) = l_seen l) -> tidy es c -> tidy (es ++ [H3Came d]) (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))).
 Proof.
-  intros T. pose proof (tidy_more _ (H3Came d) _ T) as [F' G']. destruct T as [F _].
+  intros Hd T. pose proof (tidy_more _ (H3Came d) _ T) as [F' G']. destruct T as [F _].
   assert (Li : forall j, lane_of (m_lanes (c_in (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))))) j = if j =? r3_sid d then option_map (poured (r3_data d) (r3_fin d)) (lane_of (m_lanes (c_in c)) j) else lane_of (m_lanes (c_in c)) j).
   { intros j. change (m_lanes (c_in (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c)) (r3_sid d) (poured (r3_data d) (r3_fin d))). apply change_lookup. intros x. unfold poured. now destruct (_ || _). }
   split.
   - intros id l. rewrite Li. destruct (Nat.eqb_spec id (r3_sid d)) as [->|N]; [|apply F'].
     destruct (lane_of (m_lanes (c_in c)) (r3_sid d)) as [x|] eqn:L; [|discriminate]. cbn [option_map]. intros [= <-]. unfold poured. destruct (l_fin x || l_quit x) eqn:Q; [intros Fi; exact (F' _ _ L Fi)|].
-    cbn [l_fin]. intros Fi. exists d. split; [apply in_or_app; right; now left|auto].
+    cbn [l_fin l_seen]. intros Fi. exists es,d,[]. repeat (split; [first [reflexivity|assumption]|]). rewrite heard_snoc, heard1_here. now rewrite (Hd _ eq_refl Q).
   - intros id I. destruct (G' _ I) as [A|[A|(l & L & U)]]; auto. right. right. exists l. split; [|exact U]. rewrite Li, L. destruct (id =? r3_sid d); [|reflexivity]. cbn [option_map]. now rewrite (frozen_poured _ _ _ (unfit_frozen _ U)).
 Qed.
 Lemma tidy_enroll es c id dir : tidy es c -> tidy es (with_in c (enroll (c_in c) id dir)).
@@ -308,12 +310,14 @@ Proof.
         intros F. destruct (F1 F) as [F2 G2]. split; [intros j x|intros j Ij; destruct (G2 _ Ij) as [A|[A|(x & A & Uf)]]; [now left|right; now left|right; right; exists x; split; [|exact Uf]]]; change (c_in (with_ins (with_in c1 m) z)) with m; rewrite I2; [exact (F2 j x)|exact A].
       * destruct (attend _ _); constructor; [exact F1|constructor].
     + destruct (request_id _) eqn:Q; [|destruct (_ && _); constructor]. apply request_right in Q. unfold request_step. cbv zeta. unfold known. destruct (lane_of (m_lanes (c_in c)) (r3_sid d)) as [l|] eqn:L.
-      * apply event_ext with (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))); [apply tidy_pour|]. apply settle_acts with (es := es ++ [H3Came d]) (acts := acts) (n := count c); [|exact R].
+      * apply event_ext with (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))); [apply tidy_pour; intros l0 E0 Q0; apply orb_false_iff in Q0 as [Q1 Q2]; destruct (co_heard _ _ _ K _ _ E0) as (z & Z & Z0); rewrite Z, (Z0 Q2 Q1); apply app_nil_r|]. apply settle_acts with (es := es ++ [H3Came d]) (acts := acts) (n := count c); [|exact R].
         split; [now apply base_pour with l|]. apply side_more. apply side_onward with c; [exact S|repeat split| |now apply cut_same]. now apply poured_onward.
       * destruct (c_server c) eqn:Sv; [|constructor]. cbn [negb]. destruct (late c (r3_sid d)) eqn:La.
         -- unfold late in La. destruct (c_cut c) as [k|] eqn:Ct; [|discriminate]. apply Nat.leb_le in La. apply refuse3_acts with (acts := acts) (n := count c); auto; [now apply unknown_open with (es := es) (acts := acts) (n := count c)|]. right. eauto.
         -- apply event_ext with (with_in c (pour (enroll (c_in c) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d))).
-           ++ intros F. exact (tidy_pour es (with_in c (enroll (c_in c) (r3_sid d) Request)) d (tidy_enroll _ _ _ _ F)).
+           ++ intros F. apply (tidy_pour es (with_in c (enroll (c_in c) (r3_sid d) Request)) d); [|exact (tidy_enroll _ _ _ _ F)].
+              intros l0 E0 _. rewrite (co_new _ _ _ K _ Q L). change (m_lanes (c_in (with_in c (enroll (c_in c) (r3_sid d) Request)))) with (m_lanes (c_in c) ++ [new_lane (r3_sid d) Request]) in E0. rewrite lane_app, L in E0.
+              unfold lane_of in E0. cbn [find new_lane l_id] in E0. rewrite Nat.eqb_refl in E0. now injection E0 as <-.
            ++ apply settle_acts with (es := es ++ [H3Came d]) (acts := acts) (n := count c); [|exact R]. now apply enrolled_core.
   - destruct (peer_uni _ _); [destruct (uni_reset _ _); [constructor|apply event_none]|]. destruct (request_id _); [|destruct (_ && _); constructor]. destruct (c_server c) eqn:Sv.
     + destruct (over3 c id) eqn:O; [apply event_none|]. apply refuse3_acts with (acts := acts) (n := count c); auto. left. exists code. now left.
@@ -475,6 +479,6 @@ Proof.
   intros Op R. destruct (opened_fresh _ Op) as (_ & _ & _ & J0). constructor.
   - destruct (proj1 (h3_run _ _ _ Op R)) as [N|(es & acts & c1 & K)]; [now left|right]. exists es,acts,c1. split; [exact K|]. destruct K as [K1 K2 K3 _ _ _]. pose proof (forth_honest _ _ J0 K3) as J.
     pose proof (sound_facts _ _ _ K1 J) as F. split; [exact F|]. intros id E. destruct (ended_right _ _ _ _ _ (so_core _ _ _ K1) eq_refl J E) as [Nu _ (l & o & L & O & W & Wo & _)].
-    split; [exact (proj1 K2 _ _ L (proj2 (proj2 (proj2 (whole_flat _ W)))))|]. rewrite (co_shut _ _ _ (proj1 (so_core _ _ _ K1))). apply over_in. right. unfold replied. rewrite O. exact (proj2 (proj2 (proj2 (whole_flat _ Wo)))).
+    split; [destruct (proj1 K2 _ _ L (proj2 (proj2 (proj2 (whole_flat _ W))))) as (es1 & d & es2 & -> & Q1 & Q2 & _); exists d; split; [apply in_or_app; right; now left|auto]|]. rewrite (co_shut _ _ _ (proj1 (so_core _ _ _ K1))). apply over_in. right. unfold replied. rewrite O. exact (proj2 (proj2 (proj2 (whole_flat _ Wo)))).
   - intros t1 e a t2 E. destruct (runs_split _ _ _ R _ _ _ _ E) as (c1 & R1 & ->). exists c1,(fst (conn3_did c1 e)). split; [exact R1|]. split; [now destruct (conn3_did c1 e)|]. exact (proj2 (h3_run _ _ _ Op R1) e).
 Qed.
