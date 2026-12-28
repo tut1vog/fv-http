@@ -800,6 +800,8 @@
 | `theories/UFinal.v` | SD-II-VI：v0.2 最终判定在 `J21u` 下不变，并写明执行域 |
 | `theories/UConvR4.v` | SD-II-VI：候选 V-C13，响应中的请求专用字段允许去掉（登记，未应用） |
 | `theories/UConsume.v` | SD-II-VI：SD-TR-III 的 `Intact` 在 HTTP/1.1 观察上的对应条件（起点、不越界、封闭） |
+| `theories/UTargetRT.v` | SD-II-VI：F302，在视图上识别 V-C10 的身份（`vfull2`），且只接受 V-C10 做出的身份 |
+| `theories/UTargetRT2.v` | SD-II-VI：F302，候选第一跳协议下 RT 的第二层定理，`two_slashes` 判 Safe |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

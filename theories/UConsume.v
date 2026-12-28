@@ -14,14 +14,15 @@
     - [HWithin o]: none taken or begun goes past the end of the written
       request it starts in;
     - [HIntact o := HStarts o /\ HWithin o] ([TRConsume.intact_two]);
-    - [HSealed o]: the termination evidence of F304
+    - [HSealed s]: the termination evidence of F304
       ([TRConsume.rest_sealed]): the reader will take no more from the
-      connection ([brc]); [HRest o]: some written request is not taken
-      whole; a rest without [HSealed] is a Gap, not a violation.
+      connection, a field of its own ([so_stop]), not [brc];
+      [HRest o]: some written request is not taken whole; a rest without
+      [HSealed] is a Gap, not a violation ([HRestGap]).
 
     [hintactb], [hintactb_ok]: decided on a finite observation.
-    Regressions: [r_unread] (the request written, none taken: intact,
-    sealed), [r_overrun] (SD-TR's [overrun] shape: a request taken past
+    Regressions: [r_unread] (the request written, none taken: intact;
+    a Gap without the seal, not with it), [r_overrun] (SD-TR's [overrun] shape: a request taken past
     its end: not intact), [r_midstart] (a read that starts inside a
     written request: not intact).  That [HIntact] agrees with [Intact] on
     the executions SD-TR observes is SD-TR's to prove. *)
@@ -42,7 +43,16 @@ Definition HWithin (o : hobs) : Prop :=
 Definition HIntact (o : hobs) : Prop := HStarts o /\ HWithin o.
 
 Definition HRest (o : hobs) : Prop := exists y, In y (bw (hq o)) /\ ~ exists x, In x (br (hq o)) /\ bsp x = bsp y.
-Definition HSealed (o : hobs) : Prop := brc (hq o) = true.
+(** The termination evidence is not [brc]: in RT's observation [brc] says
+    that the reads so far are all recorded, not that there will be none
+    (SD-TR: [brc_always], [brc_no_seal]).  It is a field of its own,
+    given by the reader's execution semantics: the reader's connection is
+    over and it takes nothing more from it.  That a given system's
+    extraction sets it only then is that system's obligation (for RT,
+    SD-TR's). *)
+Record sealed_obs := Sealed { so_obs : hobs; so_stop : bool }.
+Definition HSealed (s : sealed_obs) : Prop := so_stop s = true.
+Definition HRestGap (s : sealed_obs) : Prop := HIntact (so_obs s) /\ HRest (so_obs s) /\ ~ HSealed s.
 
 Definition hstartsb (o : hobs) : bool :=
   forallb (fun x => existsb (fun y => fst (bsp y) =? fst (bsp x)) (bw (hq o))) (taken (hq o)).
@@ -65,10 +75,13 @@ Proof.
 Qed.
 
 (** ** Regressions *)
-Theorem r_unread : HIntact UClose.sent_unread /\ HSealed UClose.sent_unread /\ HRest UClose.sent_unread.
+Theorem r_unread : HIntact UClose.sent_unread /\ HRest UClose.sent_unread /\
+  HRestGap (Sealed UClose.sent_unread false) /\ ~ HRestGap (Sealed UClose.sent_unread true).
 Proof.
-  split; [apply hintactb_ok; vm_compute; reflexivity|split; [reflexivity|]].
-  exists ((0, 10), Some 0, XOneH1Ex.qa). split; [left; reflexivity|]. intros (x & [] & _).
+  assert (I : HIntact UClose.sent_unread) by (apply hintactb_ok; vm_compute; reflexivity).
+  assert (R : HRest UClose.sent_unread).
+  { exists ((0, 10), Some 0, XOneH1Ex.qa). split; [left; reflexivity|]. intros (x & [] & _). }
+  split; [exact I|split; [exact R|split; [split; [exact I|split; [exact R|discriminate]]|intros (_ & _ & N); exact (N eq_refl)]]].
 Qed.
 
 (** Two requests written, [0, 10) and [10, 20); the reader takes

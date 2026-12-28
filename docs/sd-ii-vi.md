@@ -386,7 +386,7 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 
 按第二十五节的双向审查：此前的 Gap 所缺的不是观察事实（事实已在观察中），而是接口把列表固定为空，属于候选定义多要求了一项声明。`UObsD`、`UObsC` 仍以 `J21q` 为基础，改用 `J21u` 留在下一步。
 
-## 二十七、F302：V-C10 接入 RT 的 `two_slashes_gap`，仍为 OPEN
+## 二十七、F302：V-C10 接入 RT 的 `two_slashes_gap`（当时为 OPEN，第三十五节闭合）
 
 按用户裁决，F291 保持 OPEN，本轮不声称闭合。已查清的接入条件：
 
@@ -476,3 +476,23 @@ SD-TR-III（#895）给出统一候选 `TRConsume.Intact`：起点正确，且任
 ### 补：`Intact` 在 HCC-X 观察上的对应条件（`theories/UConsume.v`）
 
 在一条 HTTP/1.1 跳的观察 `XOneH1B.hobs` 上，读方已取的请求是 `br`（完整）与 `bp`（进行中），写方的是 `bw`，各带字节区间。`HStarts`：每个已取或已开始的请求都从某个写出请求的起点开始；`HWithin`：不越过它所在写出请求的结尾；`HIntact := HStarts ∧ HWithin`。`HSealed`（读方已关闭，`brc`）是 F304 的终止依据，`HRest` 表示有写出请求没被完整取走；有剩余而没有 `HSealed` 判 Gap。`hintactb_ok` 给出有限观察上的判定。回归：`r_unread`（写出未读：完整、已封闭、有剩余）、`r_overrun`（SD-TR 的 `overrun` 形状：起点对、越过结尾）、`r_midstart`（从请求内部开始：起点错、未越界）。`HIntact` 与 `TRConsume.Intact` 在 SD-TR 观察到的执行上一致，由 SD-TR 证明。尚未接入最终判定（F311）。
+
+### 补：`HSealed` 改为独立字段；`brc` 不是终止依据（SD-TR 11:08）
+
+SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察如实显示已写区间与每个已开始请求的起点和至今计入位置时，`Intact` 当且仅当每条连接满足 `HIntact`），`starts_seen`、`within_seen`，`shown_of`、`intact_shown`，`rt_intact`（RT 的可达执行都满足 `HIntact`；RT 的源站要么整条取走、要么不取，只能检验接受的一面）。`bp` 的结尾须取当前已计入的位置。
+
+但 `brc` 不能作为终止依据：在 `RTObs.hopB` 中它表示"至今的读取都已登记"，不是"以后不再读取"（`brc_always`：RT 任意时刻 `brc` 为真；`brc_no_seal`：`half_right` 第 5 步 `brc` 为真、有剩余，第 6 步源站就取走了那个请求）。因此 `UConsume.HSealed` 改为独立字段：`sealed_obs` 带 `so_stop`（读方连接已结束，且之后不再从中读取），由读方的执行语义给出，RT 上的绑定由 SD-TR 证明；`HRestGap`：完整、有剩余而没有封闭，判 Gap。`r_unread`：没有封闭时为 Gap，有封闭时不是。
+
+**同一问题影响 F301。** `UClose.Unconsumed`（V-C7）与 `UV02U.uncons` 都以 `brc = true` 为前提，所以 `UV02U` 的 Safe 增量（`tsafe_u`、`r_unread_u`）在读方仍可能继续读取的执行上没有依据。这正是用户对 F301 的担心（"截至当前没有读取"不能解释为"以后不可能读取"）。处理：F301 的最终整合维持 OPEN；最终判定不依赖它（`UFinal`：`UObsD` 的判定不读第二跳完整性）；`UV02U` 在 F311 中改为以 `so_stop` 代替 `brc`，在此之前不作为安全结论使用。
+
+## 三十五、F302：V-C10 接入 RT，`two_slashes` 判 Safe（`theories/UTargetRT.v`、`theories/UTargetRT2.v`）
+
+第二十七节的障碍是视图不保留目标形式。进一步分析表明可以在视图上区分：OPTIONS 目标中被 v0.1 判为不受支持、又有身份的，星号形式与整服务器的 absolute-form 的身份路径都是 `/`（空路径的 `path_norm`），只有 origin-form 的 `//x` 一类路径不是 `/`。
+
+- `unsup2_ident`：分类为 `TUnsupported`、方法为 OPTIONS、有身份且身份路径不是 `/`，则 V-C10 的分类为 `TIdent`。
+- `vfull2`：`vfull1` 的目标条件放宽为 `tok2`（`TIdent`，或上面这一种情况）。`vfull2_sound`：`vfull2` 接受的目标身份都是 V-C10 做出的身份；`vfull1_2`：`vfull1` 推出 `vfull2`。反方向不声称：路径规范化后为 `/` 的 origin-form（如 `//x/..`）不被接受。
+- 候选第一跳协议 `x1p2`（`XTwo.x1p` 以 `vfull2` 代替 `vfull1`），`J21v := jd x1p2 h1p p1 v1of`；有效性与冲突与 `XTwoEx.J21` 相同，冲突没有放松。
+- `hop_a_complete2`、`right_complete2`、`right_safe2`：RT 的第二层定理，以"每个作业的视图满足 `vfull2`"（`Known2`）代替 `RTRight.known_targets`，证明是 RT 原证明只改这一个前提；`known_known2`：原前提推出新前提。
+- `two_slashes_safe`：RT 的 `two_slashes`（v0.1 下为 Gap）在 `J21v` 下为 Safe；`two_slashes_both`：同一执行在 `J21` 下 Gap、在 `J21v` 下 Safe。F291 与 F302 闭合。
+
+7 条定理 Print Assumptions 闭合。尚未做：REF 的 HTTP/2、HTTP/3 来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`）是否同一原因；`J21v` 接入最终判定接口（F311）。
