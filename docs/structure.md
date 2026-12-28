@@ -698,6 +698,13 @@
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |
 | `theories/UMech.v` | SD-II-U-III：Kettle 七项的 L3 机制模型（HF 降级与读取语义上的判定定理、机制事实与对照） |
+| `theories/UErr.v` | SD-II-V：独立通信错误、忠实观察条件，以及 HCC-X 冲突在忠实观察下推出独立错误的定理 |
+| `theories/UClose.v` | SD-II-V：完成性限制的下一版候选，只登记不应用：V-C1 合法放弃的请求（`HSafeA`）与 V-C7 完整发出而未消费的请求（O-RT-5，`HSafeU`），含对 v0.1 的保守性定理与回归 |
+| `theories/UErr2.v` | SD-II-V-3：代理的真实行为与两跳记录的忠实条件；ConvQ、DupRelay、两跳 Orphan 推出独立错误，Dangling、Unrelayed 在忠实观察上不成立（记录检查） |
+| `theories/UErr3.v` | SD-II-V-4：HTTP/1.1 边界类条款的独立意义：Boundary、CompConflict 推出分界错误，Overlap 是读方自身的事实 |
+| `theories/UCand.v` | SD-II-V-4：下一版候选 V-C2（部分记录已确定的同起点边界冲突）与 V-C6（代理放弃的请求，O-RT-4），只登记不应用 |
+| `theories/UViewC.v` | SD-II-V-4：下一版候选 V-C8（F256–F259：终止性连接级 408 按实际字节区间比较，不比较定界方法），放松冲突比较，只登记不应用 |
+| `theories/UFaith.v` | SD-II-V F264：PH-29、PH-30 在忠实观察上的违反依据（B 跳写方记录为代理生成的消息），仅凭 Changed 判 Viol 并推出 EAlter，不依赖 Dangling |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
