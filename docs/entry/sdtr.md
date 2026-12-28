@@ -1,0 +1,42 @@
+<!-- 事务精化候选 SD-TR：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
+
+<!-- entry results-main 1497 -->
+- **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。待用户验收。见 [`sd-tr-i.md`](sd-tr-i.md)。
+
+<!-- entry roadmap-done 2298 -->
+| 事务精化候选 SD-TR-I | 已完成，待用户验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
+
+<!-- entry limitations-scope 3797 -->
+
+- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。
+
+<!-- entry architecture-relations 7357 -->
+| RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
+
+<!-- entry theorems-lines 3897 -->
+
+## 事务精化候选 SD-TR
+
+见 [`sd-tr-i.md`](sd-tr-i.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TRMach.never_mended` | 失步的提交前缀，续上任何提交仍失步 | 无 |
+| `TRRun.walk_exactly`、`TRRun.wire_exactly` | 抽象机拒绝，当且仅当响应错误归属 | 任意可达执行的任意时刻，不要求代理正确；后者要求每个状态满足 `TRRun.sourced` |
+| `TRSettle.settled_iff` | 已了结，当且仅当 `RTOver.Over` 成立且客户端开始的流都已到达代理 | 任意状态 |
+| `TRSettle.near_enough` | 客户端与代理的记录足以裁决每次执行 | 每个请求至多转发一次 |
+| `TRObs.safe_mono`、`TRObs.viol_mono` | 证据增加时已确定的裁决不反转 | 仍有相容执行 |
+| `TREx.octets_gap` | 只看八位组时裁决为 Gap，且没有判定函数 | 具体执行 |
+| `TRRow.all_needs`、`TRRow.inj_needs` | 建立正确归属至少要 n 条来源记录；有单射证据时 n − 1 条 | n ≥ 2 |
+| `TRSource.last_row_safe` | 缺一条来源记录仍判 Safe | 代理每条响应至多取用一次，其余来源正确，执行正确且已了结 |
+| `TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound` | HCC-X 判 Safe 时，所有同样观察的执行都正确且已了结 | 不要求代理正确；代理的回答都是最终响应 |
+| `TRHcc.assoc_exactly` | HCC-X 关联冲突成立，当且仅当错误归属的回答已写完 | 任意执行 |
+| `TRHcc.gaps_closed` | 四次执行在 HCC-X v0.1 与 v0.2 两跳层为 Gap，在 SD-TR 为 Safe | 具体执行 |
+| `TRHcc.no_reading`、`TRHcc.begun_decides` | HCC-X 的执行观察不能判断 `OK`；加上已开始回答的来源后可以 | 前者为具体执行，后者为任意执行 |
+| `TRHcc.row_implied` | HCC-X 要求的一条来源记录可由其他证据推出 | 具体执行，代理每条响应至多取用一次 |
+
+<!-- entry guide-paths 8622 -->
+
+### 事务精化候选
+
+[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。
