@@ -32,7 +32,9 @@
       that no client exchange asked for and that is not the proxy's own
       ([EUnasked]);
     - [convq_err]: ConvQ is a real forwarding whose written request is not
-      a conversion of the read one by the forwarding rules ([EBadConv]).
+      a conversion of the read one by the forwarding rules ([EBadConv]: the
+      forwarding, the proxy's read of its source and the instance it
+      generated for it, in one witness; F261).
       The rules are the judge's relations [fwdq], [fwdqx]: the error is as
       independent as those relations are of the conflict definitions (they
       are the protocol's conversions, V-6);
@@ -95,18 +97,23 @@ Section Proxy.
     - intros I. exact (No (F4 kB I)).
   Qed.
 
-  (** The views: the proxy's own reads on A are facts of its execution; its
-      writes on B are faithful to what it generated ([UErr.Faithful]). *)
-  Definition EBadConv (p : ptruth) (gB : @gt VB) : Prop :=
-    exists kA kB x y, In (kA, kB) (pfwd p) /\ rk x = Some kA /\ In y (sent gB) /\ wk y = Some kB /\
+  (** F261: one forwarding, the read and the write bound together.  The
+      proxy really forwarded A exchange [kA] as B exchange [kB]; [x] is its
+      own read of [kA] on hop A (a fact of its execution, as the reader's
+      records are in [UErr]) and the forwarding's source; [y] is the
+      instance it really generated on hop B for [kB].  The comparison uses
+      the view of that read and of that instance. *)
+  Definition EBadConv (t : two) (p : ptruth) (gB : @gt VB) : Prop :=
+    exists kA kB x y, In (kA, kB) (pfwd p) /\ In kA (preadA p) /\
+      In x (r (rqs (oa J t))) /\ rk x = Some kA /\
+      In y (sent gB) /\ wk y = Some kB /\
       ~ fwdq J (rv x) (wv y) /\ ~ fwdqx J (rv x) (wv y).
 
-  Theorem convq_err t p gB : FaithfulP t p -> Faithful (rqs (ob J t)) gB -> ConvQ J t ->
-    EBadConv p gB /\ exists kA x, rk x = Some kA /\ In x (r (rqs (oa J t))).
+  Theorem convq_err t p gB : Physical p -> FaithfulP t p -> Faithful (rqs (ob J t)) gB -> ConvQ J t -> EBadConv t p gB.
   Proof.
-    intros (F1 & _) (G1 & _) (kA & kB & x & y & I & X & Kx & Y & Ky & N & Nx). split.
-    - exists kA, kB, x, y. repeat split; first [exact (F1 _ I)|exact Kx|exact (G1 _ Y)|exact Ky|exact N|exact Nx].
-    - exists kA, x. split; [exact Kx|exact X].
+    intros (P1 & _) (F1 & _) (G1 & _) (kA & kB & x & y & I & X & Kx & Y & Ky & N & Nx).
+    exists kA, kB, x, y. pose proof (F1 _ I) as I'. destruct (P1 _ _ I') as (RA & _).
+    repeat split; first [exact I'|exact RA|exact X|exact Kx|exact (G1 _ Y)|exact Ky|exact N|exact Nx].
   Qed.
 End Proxy.
 

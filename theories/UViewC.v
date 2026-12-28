@@ -14,10 +14,14 @@
       [HComplete] with [Res408C] in place of [Res408].  The intervals are
       still compared ([bsp y = bsp z]), and a reading allowed to differ is
       not allowed to be missing ([hfull] still asks for [h1bd]).
-    - F257: [head_viol_safe]: a well-formed observation, v0.1 Viol and
-      candidate Safe; [head_only_bd]: the two views agree in every component
-      but the boundary reading.  A constructed observation (marked as such:
-      not an HF execution; HS's execution is asked for, F260).
+    - F257, F262: [head_viol_safe]: a well-formed observation whose client
+      wrote the HEAD request it reads the response for ([MethCons]), v0.1
+      Viol and candidate Safe; [head_only_bd]: the two views agree in every
+      component but the boundary reading.  A constructed observation; HS's
+      HF execution of the same shape is [HSXHead.head_run] (PR #859).
+    - F263: [MethCons], the method a response is read with is that of its
+      exchange's request; v0.1's [HWF] does not ask it ([head_meth]: the
+      earlier witness, a GET written and HEAD read, is well formed).
     - F258: [violC_viol] (candidate Viol implies v0.1 Viol), [safe_safeC]
       (v0.1 Safe implies candidate Safe), and the removed conflicts:
       [kept_unless_res] (a v0.1 conflict stays unless some exchange is
@@ -153,7 +157,29 @@ Qed.
 (** ** F257: the same octets read two ways *)
 Definition cv_head : hv :=
   HV (Some QFinal) (Some (H1Ser.dec 408)) None (Some XOneH1Ex.rf) (Some []) (Some []) None (Some (B "HEAD")) (Some NoBody) (Some true).
-Definition o_head : hobs := XOneH1Ex.idlev cv_head.
+(** F262: the client's written request is the HEAD request it reads the
+    response for (v0.1's [XOneH1Ex.qa], a GET, with its method changed). *)
+Definition qa_head : hv :=
+  let q := XOneH1Ex.qa in HV (h1k q) (Some (B "HEAD")) (h1t q) (h1f q) (h1c q) (h1tr q) (h1st q) (h1me q) (h1bd q) (h1cl q).
+Definition o_head : hobs :=
+  HObs (BDir [((0, 10), Some 0, qa_head)] [] None true true)
+       (BDir [((0, 5), None, XOneH1Ex.resp 408 [] None true)] [((0, 5), Some 0, cv_head)] None true true)
+       [] XOneH1Ex.fin1 XOneH1Ex.fin1 [] [] External External true.
+
+(** F263: the method a response is read with is the method of the request
+    of its exchange.  v0.1's [HWF] does not ask this. *)
+Definition MethCons (o : hobs) : Prop :=
+  forall x y k m, In x (br (hr o)) -> bkey x = Some k -> h1me (bval x) = Some m ->
+    In y (bw (hq o)) -> bkey y = Some k -> h1m (bval y) = Some m.
+
+Theorem head_meth : MethCons o_head /\ HWF (XOneH1Ex.idlev cv_head) /\ ~ MethCons (XOneH1Ex.idlev cv_head).
+Proof.
+  split; [|split; [XOneH1Ex.hwf|]].
+  - intros x y k m X K M Y Ky. vm_compute in X, Y. destruct X as [<-|[]]. destruct Y as [<-|[]].
+    vm_compute in M. injection M as <-. reflexivity.
+  - intros C. specialize (C ((0, 5), Some 0, cv_head) ((0, 10), Some 0, XOneH1Ex.qa) 0 (B "HEAD")
+      (or_introl eq_refl) eq_refl eq_refl (or_introl eq_refl) eq_refl). vm_compute in C. discriminate C.
+Qed.
 
 Theorem head_only_bd : hok_conn (XOneH1Ex.resp 408 [] None true) cv_head /\ ~ hok (XOneH1Ex.resp 408 [] None true) cv_head /\
   h1bd (XOneH1Ex.resp 408 [] None true) = Some (Len 0) /\ h1bd cv_head = Some NoBody.
@@ -172,10 +198,15 @@ Qed.
 
 Ltac closed_t := intros k K; vm_compute in K; repeat match goal with H : _ \/ _ |- _ => destruct H as [<-|H] | H : False |- _ => destruct H end; eexists; split; reflexivity.
 
-Theorem head_viol_safe : HWF o_head /\ HViol o_head /\ HSafeC o_head.
+Theorem head_viol_safe : HWF o_head /\ MethCons o_head /\ HViol o_head /\ HSafeC o_head.
 Proof.
-  assert (W : HWF o_head) by XOneH1Ex.hwf. split; [exact W|split].
-  - apply XOneH1Ex.idlev_conflict; [exact W|exact (proj1 (proj2 head_only_bd))].
+  assert (W : HWF o_head) by XOneH1Ex.hwf. split; [exact W|split; [exact (proj1 head_meth)|split]].
+  - apply conn_misattr_viol; [exact W| |].
+    + exists (Rd 0 (Some 0) (Some (0, 0)) cv_head), (Wr (0, 0) None (XOneH1Ex.resp 408 [] None true)).
+      split; [vm_compute; left; reflexivity|split; [vm_compute; left; reflexivity|split; [reflexivity|discriminate]]].
+    + intros k R. destruct (res408_view _ _ R) as (pre & z & prew & y & Er & Ew & O).
+      destruct prew as [|a t]; [|destruct t; discriminate Ew]. destruct pre as [|b u]; [|destruct u; discriminate Er].
+      cbn in Ew, Er. injection Ew as <-. injection Er as <-. exact (proj1 (proj2 head_only_bd) O).
   - split; [exact W|split; [apply (res408C_consistent _ 0 head_res); XOneH1Ex.noconf0|]].
     split; [apply (evb_ok hfull hfullb hfullb_ok); vm_compute; reflexivity|split; [XOneH1Ex.meth|]].
     split; [closed_t|]. split; [closed_t|].
@@ -190,7 +221,7 @@ Qed.
 
 (** ** F259: regressions *)
 Theorem bd_only_safe : HViol o_head /\ HSafeC o_head.
-Proof. exact (proj2 head_viol_safe). Qed.
+Proof. exact (proj2 (proj2 head_viol_safe)). Qed.
 
 Theorem interval_kept : HViolC (XOneH1Ex.idle 408 true (2, 5)).
 Proof.

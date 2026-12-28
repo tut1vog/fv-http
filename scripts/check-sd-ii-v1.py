@@ -60,6 +60,7 @@ def check(root=ROOT):
         if x.get("id") not in doc or x.get("item") not in doc: err(f"{DOC}: {x.get('id')} / {x.get('item')} not mentioned")
     for x in o.get("deferred", []):
         if x.get("id") not in doc: err(f"{DOC}: deferred {x.get('id')} not mentioned")
+    for t in (o.get("faithful_recheck") or {}).get("names", []): named(t, "F264")
     if o.get("principle") and o["principle"] not in doc: err(f"{DOC}: the principle is not stated")
     if o.get("candidate_changed") is not False: err("the candidate is not the frozen HCC-X v0.1")
     for x in o.get("completeness", []) + o.get("limits", []):

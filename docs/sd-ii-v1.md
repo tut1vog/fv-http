@@ -2,7 +2,7 @@
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-**状态：待用户验收。**
+**状态：待用户验收。** PR #850 首次评审为有条件通过，F261、F262、F264 已整改（见第七节）。
 
 **原则（RT-III-A 评审第八节）：安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题。** 本阶段的完成性候选都只改完整性条件，冲突一律仍由 v0.1 在原观察上判定（`UClose.viol_not_safeA`、`UClose.viol_not_safeU`）。
  按 PR #846 评审第六节，从“历史机制推出违反”转向反方向：HCC-X 的冲突能否在忠实观察下推出独立定义的通信错误。冻结的 HCC-X v0.1 一处未改（`check-sd-ii-v1.py` 核对冻结登记的散列）。新定理在 `theories/UErr.v`，第三轮的两跳条款在 `theories/UErr2.v`，第四轮的 H1 边界类条款在 `theories/UErr3.v`；候选：V-C1、V-C7 在 `theories/UClose.v`，V-C2、V-C6 在 `theories/UCand.v`，V-C8 在 `theories/UViewC.v`；全部登记在 `evidence/sd-ii-v/v1.json`。
@@ -47,7 +47,7 @@
 | EndConflict（读方见到写方没有结束的消息结尾，第二轮） | 推出 EEarlyEnd | `UErr.endconflict_err` |
 | 关联冲突（两跳） | 推出代理执行中的错误配对（RT，PR #844，`RTGen.assoc_mispaired`；反方向 `RTGen.mispaired_assoc` 需要错误响应已写出） | 引用 |
 | ConvR（响应转换） | **过强候选**：代理依法删除 `Proxy-Authentication-Info` 也判 ConvR（O-RT-1，见证待 RT-F08 修正） | 引用 |
-| ConvQ（请求转换，第三轮） | 推出 EBadConv | `UErr2.convq_err` |
+| ConvQ（请求转换，第三轮；F261 修正） | 推出 EBadConv：同一组见证里给出实际转发、代理对其来源的实际读取、以及为它生成的写出实例，比较用的就是这次读取和这个实例的视图（需要 `UErr2.Physical`）。`fwdq`、`fwdqx` 本身是否准确刻画允许的转换另行审查（V-6） | `UErr2.convq_err` |
 | DupRelay（第三轮） | 推出 EDupRelay | `UErr2.duprelay_err` |
 | 两跳 Orphan（第三轮） | 推出 EUnasked | `UErr2.orphan2_err` |
 | Dangling、Unrelayed（第三轮） | **记录检查**：在物理代理的忠实观察上永远不成立。依据它们的 Viol 说明观察不忠实，不说明通信出错 | `UErr2.dangling_unfaithful`、`UErr2.unrelayed_unfaithful` |
@@ -171,7 +171,7 @@ RT 的见证 `cancel_unsent_gap` 在 PR #853，尚未合入，本轮没有在 RT
 用户裁决：接受为 v0.1 的过强约束（定义缺口），批准候选修订，v0.1 继续冻结。连接级响应比较实际消息边界，不要求双方采用相同的定界方法；放松范围只限于满足 `Res408` 其他全部条件的终止性连接级 408，有对应请求的响应维持现有规则。候选完成证明与回归后，是否纳入 v0.2 由用户再决定。检查脚本要求放松冲突的候选带 `pending_ruling` 标记。
 
 - **F256** `UViewC.hok_conn` 是去掉 `h1bd` 相等要求的 `hok`；`UViewC.Res408C` 只把 `Res408` 中的 `hok` 换成 `hok_conn`，其余条件（区间相同 `bsp y = bsp z`、408、关闭、最后一条、请求未读等）原样保留；`UViewC.HConflictC`、`UViewC.HCompleteC` 是 v0.1 的冲突与完整条件把 `Res408` 换成 `Res408C`；判定为 `UViewC.HSafeC`、`UViewC.HViolC`、`UViewC.HGapC`。`hok` 在别处一律不变。定界方法可以不同，但不能缺失：`hfull` 仍要求 `h1bd` 已知。
-- **F257** `UViewC.head_viol_safe`：一条良构观察，v0.1 判 Viol，候选判 Safe；`UViewC.head_only_bd`：两侧视图除 `h1bd` 外各分量一致，服务器记 `Len 0`，客户端按 HEAD 记 `NoBody`。**这是抽象构造的观察，不是 HF 执行。** HS 指出它现有的 200 后接 408 执行不能作见证（那条 408 带 Content-Length，两侧都是 `Len n`），并且 HS 视图函数 `rsp_hv_conn` 在无长度无分块时写死 `Len n`，不是执行事实。SD-II 已答复 HS：写方视图的 `h1bd` 只由写方自己的头部与关闭决定（`Len n`、`Chunked` 或 `ToClose`），不依赖方法；真正的差异只来自客户端依赖方法或状态的定界规则，例如待答请求为 HEAD、服务器写出 0 字节正文。HS 在 HS624–HS625 尝试从 HF 模型构造这样的执行。
+- **F257、F262** `UViewC.head_viol_safe`：一条良构观察，客户端写出的请求就是它解释响应所用的 HEAD 请求（`UViewC.qa_head`，满足 `UViewC.MethCons`），v0.1 判 Viol，候选判 Safe；`UViewC.head_only_bd`：两侧视图除 `h1bd` 外各分量一致，服务器记 `Len 0`，客户端按 HEAD 记 `NoBody`。**这是抽象构造的观察，不是 HF 执行。** 首版见证里客户端写出的是 GET、解释响应用的却是 HEAD，用户评审退回（F262），已改正。HS 已在 PR #859 造出同形的 HF 执行 `HSXHead.head_run`（尚未经用户评审），候选合入后由 HS 并列计算两版判定（F260、F268）。 HS 指出它现有的 200 后接 408 执行不能作见证（那条 408 带 Content-Length，两侧都是 `Len n`），并且 HS 视图函数 `rsp_hv_conn` 在无长度无分块时写死 `Len n`，不是执行事实。SD-II 已答复 HS：写方视图的 `h1bd` 只由写方自己的头部与关闭决定（`Len n`、`Chunked` 或 `ToClose`），不依赖方法；真正的差异只来自客户端依赖方法或状态的定界规则，例如待答请求为 HEAD、服务器写出 0 字节正文。HS 在 HS624–HS625 尝试从 HF 模型构造这样的执行。
 - **F258** `UViewC.conflictC_conflict` 与 `UViewC.violC_viol`（候选冲突与候选 Viol 推出 v0.1 Viol）、`UViewC.safe_safeC`（v0.1 Safe 推出候选 Safe）；被消除的冲突：`UViewC.kept_unless_res`（除非某个事务被候选的 408 例外解决、而 v0.1 的例外不解决，否则冲突保留），`UViewC.res_only_bd`（这样的事务两侧 `h1bd` 都已知且不同，其余分量一致），所以被消除的冲突都落在批准的例外范围内。
 - **F259** 回归：
 
@@ -211,3 +211,20 @@ RT 的见证 `cancel_unsent_gap` 在 PR #853，尚未合入，本轮没有在 RT
 - **V-10** HF-X-II 的 `cut_short` 见证（服务器生成 5 字节正文、只写出 3 字节就关闭，客户端按关闭定界合法地读成完整响应）提醒：生成的完整性、传输的完整性与接收方解析的完整性必须分开。本阶段的错误定义按这个区分写：`EAlter`、`EFrame` 比较的是生成的实例与读方的读取，不从读方解析成功推出写方完整写出；V-C1、V-C7 的终止记录也只陈述读方的事实。HF-X-III 将输出统一的生命周期事实接口（HFX30），判定仍由 SD-II 给出。
 - **V-8** CompConflict 的结论相对组件的真实分界陈述；组件分界是否真实，由提供它的观察负责，本阶段不证明。
 - **V-9** V-C6、V-C8 的回归只在 v0.1 自己的构造观察上做；RT（PR #853）与 HS（PR #854）的执行见证尚未合入，合入后再在它们的执行上做回归。
+
+## 七、PR #850 评审整改（F261–F268）
+
+- **F261**（P0）`UErr2.EBadConv` 原来的存在量词没有要求比较所用的读取是代理实际的读取，与 `convq_err` 结论里的读取记录是两个独立的存在量词。已改为同一组见证：转发 `(kA, kB)` 是实际转发、`kA` 是代理实际读取的事务、`x` 是代理在 A 跳对 `kA` 的读取、`y` 是它在 B 跳为 `kB` 生成的实例，比较用 `x`、`y` 的视图。
+- **F262**（P0）`UViewC.o_head` 改为客户端写出的请求就是 HEAD（`UViewC.qa_head`），`UViewC.head_viol_safe` 与回归 `UViewC.bd_only_safe` 重做。
+- **F263**（P1）登记：v0.1 的 `HWF` 不约束解释响应所用的方法与该事务请求的方法一致。候选谓词 `UViewC.MethCons`；`UViewC.head_meth` 证明首版见证（写 GET、读 HEAD）满足 `HWF` 却违反 `MethCons`，新见证满足 `MethCons`。是否把它加入 v0.2 的良构性由用户决定。
+- **F264**（P0）PH-29、PH-30 的忠实性复查。`UMech.m30`、`UMech.m29_viol` 中 B 跳写方记录是严格文法对代理字节的划分，严格文法拒绝，记录为空且标为完整；可是代理确实生成了这条消息，所以这条记录不忠实，Dangling 也由此而来（`UErr2.dangling_unfaithful`）。那两条定理因此不能作为独立通信错误的证明。`UFaith` 在忠实观察上重建：B 跳写方记录是代理生成的那一条消息，区间是它写出的全部字节，视图是代理打算转发的请求（`UMech.req30`、`UFaith.req29`，这是登记为 supplied 的前提）；源站的读取记录是它自己的读取，区间相同（它的流读出一条请求并等待更多输入，即消费了全部字节：`UFaith.x30_all`、`UFaith.x29_all`）。结论：
+
+| 定理 | 结论 |
+| --- | --- |
+| `UFaith.f30`、`UFaith.f29` | B 跳良构、忠实（`UFaith.fhop_faithful`），v0.1 仅凭 Changed 判 Viol，并推出独立错误 EAlter：源站把代理的消息归入正确事务，却读成了另一个视图 |
+| `UFaith.f30_two`、`UFaith.f29_two` | 带这一跳的两跳观察判 TViol，且没有 Dangling：违反不依赖记录检查 |
+
+所以在忠实观察下，PH-29、PH-30 仍有独立的违反依据，但依赖两条 supplied 前提：代理生成实例的视图取它打算转发的请求；PH-29 中源站容错读取所取的字节就是代理写出的字节。按用户的指标，“抽象实例判 Viol 7/24”保持；“21/24 全部具有独立通信错误证明”仍未成立，PH-29、30 现在有了忠实观察上的证明，其余 L3 项尚未逐项复查。
+- **F265、F266**（P1）留到下一轮：Changed 区分视图差异与有通信意义的语义差异；Dangling、Unrelayed 迁到记录有效性检查的候选。
+- **F267**（P1）已与 HF-X-III 对接：V-C1、V-C6、V-C7 需要的终止事实（已完整发出、已逻辑消费的范围、读方终止、流重置或事务终止、代理处置，以及“此后不会再发生”的单调性）请其在 HFX30 接口中给出，候选随后改为引用。RT 的 O-RT-4、O-RT-5 见证（`RTAbortObs.unserved_gap`、`RTAbortEx.cancel_unsent_gap`、`RTAbortEx.closed_untaken_gap`、`RTAbortEx.gateway_cannot_say`）已随 #853 合入，可在下一轮做执行级回归。
+- **F268**（P1）已告知 HS F257 的 GET/HEAD 问题与候选定义；HS 的执行 `HSXHead.head_run` 在 PR #859，候选合入 main 后由 HS 并列计算两版判定，区分抽象过强与执行级过强。

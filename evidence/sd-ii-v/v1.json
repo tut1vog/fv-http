@@ -308,7 +308,10 @@
     "UViewC.res_only_bd",
     "UViewC.keyed_same",
     "UViewC.head_only_bd",
-    "UViewC.head_viol_safe"
+    "UViewC.head_viol_safe",
+    "UViewC.MethCons",
+    "UViewC.head_meth",
+    "UViewC.qa_head"
    ],
    "regression": [
     "UViewC.bd_only_safe",
@@ -322,7 +325,7 @@
    ],
    "ruling": "approved_as_candidate_F256_F260",
    "scope": "Res408 的终止性连接级 408，只放开 h1bd",
-   "f257_witness": "abstract",
+   "f257_witness": "abstract (F262: written request HEAD); HS execution HSXHead.head_run in PR #859",
    "f260": "asked HS (HS624-HS625)",
    "relaxes_conflict": true
   }
@@ -367,6 +370,22 @@
   "F257",
   "F258",
   "F259",
-  "F260"
- ]
+  "F260",
+  "F261",
+  "F262",
+  "F263",
+  "F264"
+ ],
+ "faithful_recheck": {
+  "id": "F264",
+  "names": [
+   "UFaith.f30",
+   "UFaith.f29",
+   "UFaith.f30_two",
+   "UFaith.f29_two",
+   "UFaith.fhop_faithful",
+   "UFaith.x30_all",
+   "UFaith.x29_all"
+  ]
+ }
 }
