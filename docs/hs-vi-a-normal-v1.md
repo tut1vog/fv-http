@@ -58,7 +58,7 @@
 | 误归属的豁免 | 无对应条款 | `XOneH1B.Res408` 十七项条件 | `HSXViews.after_xf_res408` |
 | 实例身份 | 交换号 | 字节区间 | `HSXNormal.src_of_nodup`、`HSXObs.src_of_in`／`src_of_written` |
 | 部分读取 | 不单独处理 | 完成性要求没有部分读取 | `HSXLife.part_q_gap`、`part_r_gap` |
-| 协议切换 | 101 路线已关闭 | 定界证据缺失，至多 Gap | `HSXLife.switch_101_no_bnd`、`switch_take_not_complete` |
+| 协议切换 | 101 路线已关闭 | 定界证据缺失：在给定的切换读取条件下 Safe 不成立，满足良构与无冲突时判 Gap | `HSXLife.switch_101_no_bnd`、`switch_take_not_complete`、`switch_take_not_safe`、`switch_take_gap` |
 | 跨方向事件顺序 | 不记 | 也不记（SD-II 登记为 V-11） | 见 HS625 第二节 |
 | 目标身份已定 | 请求视图完整性要求 | 同一项，未加码 | `HSXNormal.hq_full`（经 `HSXViews.hq_full`） |
 | HS516 那条执行的裁决 | Safe | Safe | `HSXViews.after_xf_safe` |
@@ -105,6 +105,8 @@
 
 | 命题 | 判定 | 依据 |
 |---|---|---|
+（下表的 `π_X(e)` 目前取的是**可达执行末状态上手工装配的观察构造**，见 HS-F260。）
+
 | `∀e, HSafe(π_X(e))` | **NO** | `HSXHead.head_viol`（定界过强，SD-II 已登记为定义缺口） |
 | `∀e, ¬HViol(π_X(e))` | **NO** | 同上 |
 | `∃e, HSafe(π_X(e))` | **YES** | `HSXViews.after_xf_safe`（真实执行）、`HSXNormal.one_obs_safe`（一般定理的实例，手工装配的观察，**不是第二条真实执行见证**） |
@@ -118,7 +120,7 @@
 
 **1. 本轮新证明了 HTTP 协议本身的什么性质？**
 
-一条，而且是候选的实例身份机制在协议上成立的理由：同一方向上区间互异时，取用关系唯一（`src_of_nodup`），而区间互异由良构性的区间排序给出，不是额外假设。换句话说，**用字节区间作实例身份在 HTTP/1.1 的单连接顺序语义下是良定义的**。其余结果是候选的性质。
+一条，而且是**条件正确性**，不是协议自身的新保证（HS-F261）：`src_of_nodup` 说的是同一方向上写出区间互异时取用关系唯一；HF 执行的记录是否满足所需的区间互异性质，本轮没有证明，需要另外证。
 
 **2. 这些性质消除了 HCC-X 的哪一项实际安全义务？**
 
@@ -126,7 +128,7 @@
 
 **3. 是否改变了某个执行域上的 YES、NO 或 OPEN？**
 
-没有改变判定，但给 `∃e, HSafe` 添了第二条依据（一般定理的实例，不只是具体执行）。
+没有改变判定。`one_obs_safe` 是「存在满足条件的观察」这一层的手工见证，**不是第二条真实执行依据**（HS-F261）。
 
 **4. 是否发现安全定义或协议形式化存在需要其他分支处理的问题？**
 
