@@ -7,7 +7,7 @@
 - **结果是 C，其中归属证明与两类观察达到 A**（[IV860](#iv860)）。
 - **达到 A 的部分：** 未完成请求的端到端归属（`HccWhose.whose`，任意有限多个请求的一般定理）；正文随后被丢弃的具体执行，以及在它之后继续使用连接的具体执行，HCC-X v0.1 在 HAProxy 到 nginx 这一跳上判为 `Safe`。完整两跳的 `Safe` 没有证明。
 - **停在 C 的部分：** 响应之后关闭连接、正文不再读取的执行。RFC 9112 §9.3 允许服务器这样做，但 HCC-X v0.1 在此后的任何时刻都不可能判为 `Safe`。
-- **记录方式足以改变判定：** 在已经构造的、满足 `HccXRun.Views` 且采用当前规范化方式的具体观察中，没有出现 `Viol`。两组刻意改变记录方式的对照，即漏列正在写的消息却声明列表完整，以及只在 nginx 一侧保留 `Connection` 字段，都得到 `Viol`。这不说明 HCC-X v0.1 对所有这些执行都没有误报（[IV859](#iv859)）。
+- **记录方式足以改变判定：** 在已经构造的、满足 `HccXSeen.Views` 且采用当前规范化方式的具体观察中，没有出现 `Viol`。两组刻意改变记录方式的对照，即漏列正在写的消息却声明列表完整，以及只在 nginx 一侧保留 `Connection` 字段，都得到 `Viol`。这不说明 HCC-X v0.1 对所有这些执行都没有误报（[IV859](#iv859)）。
 - 没有新增编号前提。HCC v1、HCC-X v0.1、HF、HS 与 SD-II 的定义没有改动。
 
 新文件在 `implementations/lifecycle/`：`HapNums.v`（消息与响应属于第几个客户端请求），`NgxPlace.v`（nginx 的请求对象是第几条消息），`HapWire.v`（连接上的字节与消息），`HccWhose.v`（归属主定理），`NgxOctets.v`（字节在连接上的位置），`HccOctets.v`（三方之间每个字节的状态），`HccEarlyRun.v`（完整执行），`HccXLess.v`（关于 HCC-X v0.1 的事实），`HccXRun.v`（提取与判定）。
@@ -164,7 +164,7 @@ IV-O420a 没有被任何证明用到。它的作用是让模型覆盖真实执�
 
 **IV851。** 使用冻结的 HCC-X v0.1（登记在 `evidence/sd-ii-t/hccx-v01.json`，冻结提交 `f94a0e32`）的 HTTP/1.1 实例 `XOneH1B`。观察的是 HAProxy 与 nginx 之间的一条连接。
 
-**IV852、IV853。** `HccXRun.seen` 从状态直接计算观察。HAProxy 一侧只用它自己的消息、已写字节数与读到的响应；nginx 一侧只用它的请求对象、响应与关闭标志。两侧各自编号，没有用一侧的记录补另一侧。`HccXRun.Views` 说明每一项内容来自哪里：消息文本、nginx 请求对象持有的请求、nginx 生成的响应、HAProxy 解析出的响应。具体执行中的内容满足这些条件，这是定理 `HccXRun.run_seen` 的一部分。
+**IV852、IV853。** `HccXSeen.seen` 从状态直接计算观察。HAProxy 一侧只用它自己的消息、已写字节数与读到的响应；nginx 一侧只用它的请求对象、响应与关闭标志。两侧各自编号，没有用一侧的记录补另一侧。`HccXSeen.Views` 说明每一项内容来自哪里：消息文本、nginx 请求对象持有的请求、nginx 生成的响应、HAProxy 解析出的响应。具体执行中的内容满足这些条件，这是定理 `HccXRun.run_seen` 的一部分。
 
 **IV854。** 请求未读完时，nginx 已取走的部分写成未完成的读取；连接关闭后，状态由“进行中”改为“中止”。
 
@@ -174,7 +174,7 @@ IV-O420a 没有被任何证明用到。它的作用是让模型覆盖真实执�
 | --- | --- |
 | 正在写的消息列为“目前已生成的字节，内容未知” | 接口有未完成的读取，没有未完成的写出 |
 | 响应的 `Connection` 字段两侧都不列，由关闭标志表示 | HAProxy 读取响应时会去掉这个字段 |
-| 不记录字节是处理、丢弃还是待定 | 接口没有字段；改变这些记录不改变观察（`HccXRun.fate_unseen`） |
+| 不记录字节是处理、丢弃还是待定 | 接口没有字段；改变这些记录不改变观察（`HccXSeen.fate_unseen`） |
 
 响应来源标为 `External`：实现侧是函数模型，没有对应到 HF 的执行，所以不主张 HF 上的安全结论。
 
@@ -196,8 +196,8 @@ IV-O420a 没有被任何证明用到。它的作用是让模型覆盖真实执�
 
 一般结论，不限于这次执行：
 
-- 只要当前请求还没有读完，无论内容怎样填写，观察都不是 `Safe`（`HccXRun.begun_not_safe`）。
-- 即使省略未完成的读取也一样：在 `Safe` 的观察中，每个响应都有一个被完整读取的请求（`HccXLess.safe_reads`、`HccXLess.unread_not_safe`、`HccXRun.ahead_not_safe`）。
+- 只要当前请求还没有读完，无论内容怎样填写，观察都不是 `Safe`（`HccXSeen.begun_not_safe`）。
+- 即使省略未完成的读取也一样：在 `Safe` 的观察中，每个响应都有一个被完整读取的请求（`HccXLess.safe_reads`、`HccXLess.unread_not_safe`、`HccXSeen.ahead_not_safe`）。
 - 在见证所用的配置下，nginx 带着未读完的正文关闭之后，任何后续状态都不是 `Safe`（`HccXRun.closed_never_safe`）。延迟关闭的执行同样如此（`HccXRun.lingers_never_safe`）。
 
 <a id="iv859"></a>
@@ -259,9 +259,9 @@ IV-O420a 没有被任何证明用到。它的作用是让模型覆盖真实执�
 
 - [`iv-x-d3b2a.md`](iv-x-d3b2a.md) 中的其他限制保留。HAProxy 自己生成的提前响应、分块正文、重试与其他 HTTP 版本不在内。
 - 两个程序都是由源码阅读得到的函数模型，各步骤没有全部对应到 C 合同。
-- HCC-X 的判定是具体执行上的结论。没有证明“每个走到正文结束的执行都得到 `Safe`”这样的一般定理；一般定理只有不可能性一侧。
+- HCC-X 的判定是具体执行上的结论，本轮的一般定理只有不可能性一侧。一般的 `Safe` 由 [IV-X-D3-B2-C](iv-x-d3b2c.md) 证明。
 - 观察只覆盖 HAProxy 与 nginx 之间的一跳。客户端一跳的归属有定理，没有构造 HCC-X 的观察。
-- `HccXRun.closed_never_safe` 限于见证所用的解析配置，单个状态上的 `HccXRun.begun_not_safe` 没有这个限制。
+- `HccXRun.closed_never_safe` 限于见证所用的解析配置，单个状态上的 `HccXSeen.begun_not_safe` 没有这个限制。
 - 没有证明正文最终会到达、会读完，或连接最终会关闭。
 
 引用时必须注明：HCC v1 与 HCC-X v0.1 的固定提交；函数模型；[执行域](#iv831)。引用 `Safe` 只得到该观察上的 `¬F`，要对执行本身下结论，还需要观察忠实于执行等条件（SD-II 的 F210）。

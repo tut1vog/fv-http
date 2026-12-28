@@ -12,8 +12,8 @@
 
     No program run is judged here.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RHccI RHop2 RResp5 RField5.
-From FvHttp Require HCCv1 SNTarget.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RResp5 RField5.
+From FvHttp Require SNTarget.
 From HapFV Require Import HapOct HapChunk HapState HapObs HapInc HapBody HapDemux HapDemuxSem HapFinal.
 From FvHapBridge Require Import HeadSpec HapNext HapMode HapStream HapHtx HapEmit HapBack.
 From IVHF Require Import HapHF HapHFWitness HapHFConn.

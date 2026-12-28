@@ -12,15 +12,19 @@
     - [settled_safe] (IV879): in a [Settled] state it is [HSafe];
     - [views_there]: the views that [Views] asks for exist in each such
       state, so the two statements are not about nothing;
+    - [safe_iff], [two_verdicts]: a state of the domain is safe exactly when
+      it is settled, and a gap else;
     - [settled_means]: what a settled state is like;
     - [settled_whose] (IV876): and whose response each one is, there.
 
     [Settled] (IV879) is about counts of the two programs: nginx has
     finished as many requests as HAProxy has made messages, and HAProxy has
     read a final response for each.  It says nothing of places, of views, of
-    agreement or of a verdict.  That no request is half read, that every
-    message is whole and was sent, that each body was taken to its end, and
-    that no response is still on its way, is proved from it.
+    agreement or of a verdict, and is made of no definition of HCC-X.  That
+    no request is half read, that every message is whole and was sent, that
+    each body was taken to its end, and that no response is still on its
+    way, is proved from it.  By [safe_iff] it is, in the domain, what HCC-X
+    asks for as completeness; that the records agree is never assumed.
 
     What is assumed is [Env]: the premises [Scene] of [HccWhose], none of
     which speaks of a response, and for the client's requests the domain
@@ -28,7 +32,7 @@
     Upgrade and TE; a target that HF gives an identity).  The contracts of
     the programs are those of [HccWhose].  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
-From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RHccI RHop2 RResp5 RField5.
+From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.
 From HapFV Require HapInc HapDemux HapDemuxSem HapOct HapState.
 From FvHapBridge Require Import HapHtx.
