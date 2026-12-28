@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1524 -->
+### HS641（续）：把 HF-X 的执行投影进安全观察
+
+见 [`hs-vi-b-h2proj-v1.md`](hs-vi-b-h2proj-v1.md)。`theories/HSH2Proj.v`（新建，12 条）接上了 HS641 登记的那处接缝：`HSH2Proj.obs_of` 把一条 `HFXH2Wire.WRun` 投影成一串 `HFH2AuditSession` 的审计观察（客户端说出的单元成为 `Local` 帧，客户端留下的成为 `Remote` 帧），`HSH2Proj.srv_of` 则把服务器记录全部取自执行里服务器自己的一侧——读取取自 `kept_units Server`、封出取自 `said_units Server`、生命周期取自它自己的 END_STREAM 与 RST_STREAM（`HSH2Proj.own_rst`）、完整性标志取自它自己经手的流（`HSH2Proj.scovers`），所以 `XOneH2` 列的 E5 由构造给出。`HSH2Proj.one_audit` 说明 HS641 那条执行的投影是一条真正的审计运行，`HSH2Proj.one_reads` 是 E1、`HSH2Proj.one_writes` 是 E2、`HSH2Proj.one_life` 是这条执行上的 E4，于是 `HSH2Proj.one_record` 说由服务器一侧造出的记录与 `XOneH2` 从客户端审计算出的相等——这在这里是关于执行的定理，不是 `ideal` 的完成假设。结论 `HSH2Proj.one_safehf` 与 `HSH2Proj.two_safehf`（HS642 的两条并发流）是**两端都来自 HF 的安全判定**，正是 `XOneH2.ideal_not_safehf` 对 `Ideal` 记录排除掉的那一档；本项目此前在 HTTP/2 上的安全结论都建立在完成假设上。按评审的三项整改：F286 由 `HSH2One.one_normal`、`HSH2Two.two_normal` 把两条见证经 `HFXH2Into.from_wire` 送回冻结域；F287 更正了「投影对这两条执行是按时间的」这一说法——`HSH2Proj.obs_of` 其实是**按流整理的观察**，`HSH2Proj.obs_chrono` 才保留客户端事件的实际顺序（`HSH2Proj.two_chrono_order` 证明两者在 HS642 的逆序答复上确实不同），`HSH2Proj.two_audit` 说保序观察是真正的审计运行，`HSH2Proj.two_safehf_chrono` 直接对它给出 `SafeHF`，`HSH2Proj.h2obs_same` 则一般地说明 `XOneH2.h2obs` 只通过逐流投影、逐流重置与覆盖检查读取观察，所以这三项相同时整理不改判定；F288 用 `HSH2Proj.cstreams`／`HSH2Proj.ccovers` 从执行本身枚举客户端的流（含服务器尚未读到的），`HSH2Proj.covers_not_circular` 给出 `XOneH2.covers` 的循环取证风险的具体见证。剩下的主要缺口是审计忠实性：HF 没有定义从 `WRun` 到 `observation` 的映射，所以没有 HF 一侧的定理说“HF 的客户端审计给出的就是 `obs_of t`”。接缝归属是协调者的选择，待用户评审。
+
 <!-- entry results-main 1512 -->
 ### HS642：两条内容不同的并发流，答复顺序相反
 
@@ -1210,6 +1215,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1674 -->
+### 不依赖完成假设的 HTTP/2 安全判定：`HSH2Proj.one_safehf`
+
+`XOneH2` 的服务器记录是外部输入，它自己列了 E1 到 E5 五项证据义务，并用 `XOneH2.ideal_not_safehf` 说明在完成假设下造出的 `ideal` 记录永远拿不到 `SafeHF`。`HSH2Proj.srv_of` 改从 HF-X 执行里服务器自己的一侧造记录，`HSH2Proj.one_reads`（E1）与 `HSH2Proj.one_writes`（E2）证明它与客户端审计算出的记录相符，`HSH2Proj.one_life` 给出 E4，E5 由构造给出；于是 `HSH2Proj.one_safehf` 与 `HSH2Proj.two_safehf` 是 HTTP/2 上第一组不依赖完成假设的安全判定。未证的是审计忠实性（HF 一侧没有 `WRun` 到 `observation` 的映射定理）、E1／E2 的一般版本（只在这两条执行上由计算给出）、以及 E3 的来源论证。
+
 <!-- entry results-proved 1662 -->
 ### 答复顺序相反也不动归属：`HSH2Two.two_exchange`
 
@@ -1752,6 +1762,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2324 -->
+- HS641 的补充（HS-VI-B 第二组，不占用 HS643）：`HSH2Proj.obs_of`、`HSH2Proj.srv_of`、`HSH2Proj.one_audit`、`HSH2Proj.one_reads`、`HSH2Proj.one_writes`、`HSH2Proj.one_record`、`HSH2Proj.one_life`、`HSH2Proj.one_x1safe`、`HSH2Proj.one_safehf`、`HSH2Proj.two_reads_writes`、`HSH2Proj.two_safehf`，以及按评审整改的 `HSH2Proj.obs_chrono`、`HSH2Proj.two_chrono_order`、`HSH2Proj.two_audit`、`HSH2Proj.two_safehf_chrono`、`HSH2Proj.two_same_streams`、`HSH2Proj.h2obs_same`（F287）与 `HSH2Proj.ccovers`、`HSH2Proj.one_covered`、`HSH2Proj.two_covered`、`HSH2Proj.covers_not_circular`（F288）。
+
 <!-- entry roadmap-done 2312 -->
 - HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`、`HSH2Two.two_small`、`HSH2Two.two_normal`（F286）；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
 
@@ -2176,6 +2189,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3714 -->
+- **审计忠实性缺口（HS641 的补充）**：`HSH2Proj.obs_chrono`／`HSH2Proj.obs_of` 是 HS 自己定义的、从 HF-X 执行到 `HFH2AuditSession` 观察的投影（前者保序，后者按流整理）。`HSH2Proj.one_audit` 说明它的像是一条合法的审计运行，E1、E2 说明逐流事件列与服务器自己一侧相符，但没有 HF 一侧的定理说“HF 的客户端审计对这条执行给出的就是 `obs_of t`”。E1、E2 也只在 HS641、HS642 的两条执行上由计算给出，不是对一切 `HFXH2Wire.WRun` 的一般定理；E3 只到“由服务器自己经手的流算出”这一档，其来源（例如由连接关闭保证）未证；还没有带 `RST_STREAM` 或 `GOAWAY` 的执行。
 
 <!-- entry limitations-scope 3702 -->
 - **HTTP/2 这一侧的并发结论目前只有具体执行**：`HSH2Two.two` 说明答复顺序相反时归属不动，但这是一条执行上的计算结果，不是帧交错下的一般性定理（HS643 的任务）；响应方向的逐字段相等也还没有给出，`RST_STREAM`、`GOAWAY` 与合法提前结束没有处理。
@@ -2758,6 +2774,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7354 -->
+`theories/HSH2Proj.v`（HS641 的补充）是本组与安全层之间的接缝文件：它一侧用 `theories/HFXH2Msg.v` 的 `kept_units`／`said_units`／`events_of`，另一侧用 `theories/HFH2AuditSession.v` 的 `observation`／`run` 与 `theories/XOneH2.v` 的 `h2obs`／`srv`／`X1Safe`，并借 `theories/XH2.v` 的书册引理走通审计运行。它不修改任一侧，也不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7342 -->
 `theories/HSH2Two.v`（HS642）与 `theories/HSH2One.v` 用同一组接口：`theories/HFXH2Ex.v` 的驱动与帧构造、`theories/HFXH2Msg.v` 的 `Delivered`、`theories/HFXH2Unit.v` 的 `events_of`、`theories/HSH2Pair.v` 的 `wire_exchange`。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -3056,6 +3075,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8769 -->
+- 想看一条 HTTP/2 执行怎样接进 HCC-X1 的安全判定，而且不走完成假设：读 `theories/HSH2Proj.v` 的 `obs_chrono`（保序观察）、`srv_of`、`two_safehf_chrono`，再读该文件开头列出的、仍未证的几项；`covers_not_circular` 说明为什么客户端的流要从执行本身枚举。
 
 <!-- entry guide-paths 8757 -->
 - 想看 HTTP/2 的流号替代顺序的那一步在具体执行上是什么样：读 `theories/HSH2Two.v` 的 `two_exchange` 与 `two_asks`——答复顺序是反的，归属没有动。
@@ -4128,6 +4150,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4034 -->
+### `theories/HSH2Proj.v`
+
+`open1_any`、`open3_any`、`head_any`、`one_audit`、`one_reads`、`one_writes`、`one_record`、`one_life`、`one_x1safe`、`one_safehf`、`two_reads_writes`、`two_safehf`、`one_chrono`、`two_chrono_order`、`two_audit`、`two_chrono_reads_writes`、`two_safehf_chrono`、`two_same_streams`、`flat_map_in`、`h2obs_same`、`one_covered`、`two_covered`、`covers_not_circular`。
 
 <!-- entry theorems-lines 4022 -->
 ### `theories/HSH2Two.v`
