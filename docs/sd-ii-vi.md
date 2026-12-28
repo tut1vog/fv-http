@@ -649,3 +649,35 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 - 观察的真实性：`Ended`（读方记录宣告结束的位置）、`of_late` 标志为真当且仅当 `LateOn`、`of_seal` 是独立的终止证据、长度日志来自代理自己的生成（`EvFrom`）。这些由各具体系统证明；RT 上已证（`rt_bound`、`real_not_late`、`rt_sealed`）。
 - SD-TR 对应的执行域：RTSys 首轮域，源站总是正确读取完整请求，边界错误的区分能力主要来自 `TRGround`（用户 12:01 的限制）。
 - `Judge` 以写出为准（`TRPlace`），选定不等于用户收到。
+
+## 四十八、HCC-X v0.2 冻结声明（用户 13:28 裁决：限定域冻结）
+
+**冻结的内容。** 本次冻结的是 HCC-X v0.2 的定义（`UFinalI` 的观察 `obsF`、四类冲突、`FDone`、判定 `FSafe`/`FViol`/`FGap`/`FIll`；两跳判定器 `UConvR5.J21r`；单跳语义 `UV02`）、判定接口、回归基线（历史违反 21/21 保持 Viol；SD-TR 执行 21/21 判定保持；HS 单跳部分接入；REF 请求边界部分接入，四组分别登记，不混计），以及已经证明的限定域可靠性结论。**尚未证明完整的跨版本语义充分性。**
+
+**Safe 的可靠性仍需的前提。** 不能无条件宣称 HCC-X v0.2 的 Safe 推出 SD-TR 的 Safe：
+
+- `UFinalI.fsafe_dsafe` 需要 `¬ConvR UV02T.J21q (cut f)`：最终 Safe 推出 `UObsD.DSafe` 只在没有 V-C4 意义下的转发响应变化时成立；V-C13 允许删除三个请求字段后，这一前提不能省；
+- `UFinal.dsafe_in` 需要观察在 `TRHcc.FDom` 中有相容执行（`TRObs.Some_`），即只在 SD-TR 首轮域（RTSys：单代理、两跳、前端 H2、上游 H1，源站总是正确读取完整请求）内成立；
+- 观察的真实性：`Ended`、`of_late` 当且仅当 `LateOn`、`of_seal` 是独立终止证据、长度日志来自代理自己的生成（`EvFrom`），由各具体系统证明（RT 已证）。
+
+**Viol 的可靠性限制。** 不能宣称所有 Viol 都有独立的通信错误解释。下列两类违反目前只由 HCC-X 自己的规则判定：
+
+- 归属类中的 `Assoc`：判为违反只说明记录违反了 HCC-X 的归属规则，不说明发生了独立定义的通信错误；
+- 转换类中 V-C13 下的 `ConvR`：判为违反只说明转发响应不符合 `UConvR4.fwd1r3` 这一转换规则本身，不说明发生了独立定义的通信错误。
+
+因此 v0.2 的 Viol 可靠性声明限于：`DupRelay`、两跳 `Orphan`（`UFinalK.attr_dup`、`attr_orphan`，忠实观察下）、`DMis`（`attr_mis`，SD-TR 域内）、`ConvQ`（`trans_convq`）、长度冲突、单跳类（`UErr`、`UErr3`）与边界类（`UFinalB`）。依赖 `Assoc` 或 V-C13 `ConvR` 的 Viol 不在此声明内。
+
+**未覆盖项与后续归属**
+
+| 未覆盖项 | 后续归属 |
+|---|---|
+| `fs_sim` 与 `fsame` 的差异（连续空白压缩） | HS-F280 |
+| `Assoc` 的独立错误解释（限制 Viol 可靠性，见上） | SD-TR-V（TR51） |
+| V-C13 下 `ConvR` 的独立错误解释（限制 Viol 可靠性，见上） | SD-TR-V（TR52） |
+| REF 完整两跳投影 | RS 后续工作（用户裁决暂缓） |
+| 响应结束 `EndAt` | SD-TR-V |
+| 事务联合充分性 | SD-TR-V |
+
+另登记（SD-TR-V-A，#903，规则层面结果，尚未证明有满足最终 HCC-X 全部条件的可达错误执行）：自产表示改变编码而缺少编码登记（`TRRep.same_log`、`length_no_judge`）；自产表示沿用旧长度而旧长度不再描述它（`TRRep.old_length`），后者不能概括为编码登记不足。两者归 SD-TR-V（TR50）。
+
+**之后的分工。** HCC-X v0.2 作为冻结的观察判定器和历史评价基线；SD-TR-V 作为独立的事务级参考安全规约，用来评价 HCC-X 的充分性。SD-II 主线进入维护，不开 v0.3。

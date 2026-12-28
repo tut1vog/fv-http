@@ -208,6 +208,9 @@
 <!-- entry limitations-scope 3578 -->
 - **来源与提前终止（SD-II-N 第三轮）**：边界刻画建立在良构记录上，`WFrec` 不是整个 DCore 的域；HF 执行到记录的映射（处理记录与消费区间分开、末次读的状态、服务器顺序与客户端最终性）是待证明义务，分开的事件表示尚未定义；`Straddles` 中 `OneOverTwo` 之外的部分没有历史单元；没有复用 HS 的响应组区间，也没有在 HF 执行中重建 `early_legit`。`SNConn.StartAt` 只是位置事实；`R7p` 尚未容纳 `HFSeq.entry` 中 Idled 条目的连接级 408；协议归属完整性（双方是否把同一段字节交给同一个协议）登记为待评价问题。
 
+<!-- entry limitations-scope 3576 -->
+- **HCC-X v0.2（限定域冻结）**：冻结的是定义、判定接口、回归基线和限定域可靠性结论，没有证明完整的跨版本语义充分性。Safe 推出 SD-TR 的 Safe 需要没有 V-C4 转发响应变化（`UFinalI.fsafe_dsafe`），且只在 SD-TR 首轮域内（`UFinal.dsafe_in`）。依赖 `Assoc` 或 V-C13 下 `ConvR` 的 Viol 只说明违反了 HCC-X 自己的规则，没有独立的通信错误解释，不在 Viol 可靠性声明内。未覆盖：`fs_sim` 与 `fsame` 的差异（HS-F280）、`Assoc` 与 `ConvR` 的独立解释（SD-TR-V）、REF 完整两跳投影（RS，暂缓）、响应结束 `EndAt` 与事务联合充分性（SD-TR-V）。观察真实性（`Ended`、读方标志、终止证据、长度日志来源）由各具体系统证明，RT 已证。
+
 <!-- entry limitations-scope 3579 -->
 - **事件表示（SD-II-O 第一轮）**：只有服务器一侧的记录直接取自运行，客户端写出的区间在对照中按具体文本给出；拒绝、排出与提前响应的对照是服务器连接的运行；提前响应只有零消费的形式，真前缀消费是 HF 的粒度抽象，表示不了；`ExceptionAttrib` 不保证响应实例的来源；历史迁移是数学迁移，HF 执行对应未证明；PH-42 没有迁移到新表示；`R1e` 与归属候选未冻结；响应组区间、`R3tc`、`R3h` 与 Dom02 尚未接入；协议归属完整性与内容截断登记为待独立判断的问题。
 
@@ -373,3 +376,4 @@
 - 安全裁决显式包含相容执行域（`UDomain.SafeIn`、`UDomain.gap_undecidable`）；Content-Length 按方法、状态与证据三值判定并接入两跳判定（`UConvR3.cl_judge`、`UObsC.unknown_gap`）。
 - v0.2 冻结前的整合（F302、F304–F311）：V-C10 接入 RT，`two_slashes` 在候选第一跳协议下判 Safe（`UTargetRT2.two_slashes_safe`）；长度判定的未知输入判 Unknown、每个转发响应都须在上下文中检查（`UObsC.unknown_in`、`UObsC.safe_covered`），证据取自代理自己生成的表示（`UObsCE.ok_rep`）；请求消费采用 SD-TR-III 的候选 `Intact`，在 HCC-X 观察上的对应条件与之一致（`UConsume.hintactb_ok`、`TRConsumeHcc.intact_seen`），终止依据是独立字段而不是 `brc`（`TRConsumeHcc.brc_no_seal`）；统一最终判定接口把响应归属与请求边界分开（`UFinalI.fviol_kind`、`UFinalI.rest_gap`）。候选 V-C13（响应中的请求专用字段允许去掉，`UConvR4.r_host_dropped`）待裁决；请求边界的接入依赖 SD-TR-IV。
 - 冻结前最后一轮（F312–F317，进行中）：最终判定的边界冲突覆盖完整的 `BoundaryOK`（起点、范围、结尾），与 SD-TR 的正式边界规约对应（`TRBoundHcc.ends_seen`、`TRBoundHcc.bound_seen`）；错误宣告结束直接判违反，不因完整性不足落入 Gap（`UFinalB.wrong_end_viol`）。SD-TR 的 13 个 Safe 执行在最终接口上为 Safe（`UFinalS.safe_runs`）；为此修正了 hop A 完成性条件过强的问题（`UFinalS.abandoned_incomplete`）。读方的一位多读标志接入边界冲突，去掉 `Tidy` 前提（`UFinalB.bound_final`、`TRLateHcc.same_seen`）。V-C13 进入两跳判定器，三字段的回归齐全（`UConvR5.host_cases`）。最终冲突分为归属、转换、单跳、边界四类（`UFinalI.fconf_old`、`UFinalK.attr_mis`）。21 项历史违反在最终判定器上保持（`UFinalR.solo_viol`、`UFinalR.r_f28`），SD-TR 的 21 个执行全部保持判定（`UFinalS.viol_runs`、`UFinalS.gap_runs`）。冻结清单、可靠性定理、未覆盖范围和剩余前提见报告第四十六节，是否冻结由用户决定。
+- **HCC-X v0.2 限定域冻结（用户 13:28 裁决）。** 冻结的是定义、判定接口（`UFinalI.FSafe`、`UFinalI.FViol`）、回归基线（历史违反 21/21、SD-TR 执行 21/21、HS 单跳部分、REF 边界部分）和已证明的限定域可靠性结论，不是完整的跨版本语义充分性。Safe 推出 SD-TR 的 Safe 仍需没有 V-C4 转发响应变化（`UFinalI.fsafe_dsafe`）且观察在 SD-TR 首轮域内有相容执行（`UFinal.dsafe_in`）。依赖 `Assoc` 或 V-C13 下 `ConvR` 的 Viol 没有独立通信错误解释，不在 Viol 可靠性声明内。未覆盖项（字段比较差异、`Assoc` 与 `ConvR` 的独立解释、REF 两跳投影、响应结束、事务联合充分性）及归属见 [`sd-ii-vi.md`](sd-ii-vi.md) 第四十八节。SD-II 主线进入维护。
