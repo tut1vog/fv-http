@@ -329,3 +329,11 @@ RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead �
 3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。
 
 V-C8 已由用户正式批准纳入 v0.2（`UHead.head_f260`、`UHead.after_f260`），保留两项限制：观察仍由 HS 手工装配；尚无一般的自动忠实投影定理。
+
+## 二十一、F303：接入 SD-TR 的归属证明（`theories/UObsD.v`、`theories/TRBegun.v`）
+
+`UObsD.DMis`（V-16 的归属冲突）与 `UObsD.DDone`（观察可见的了结，四条）移入 `UObsD`，判定改为：`UObsD.DValid`（V-C9 有效性，在 `UV02T.J21q` 上）；`UObsD.DConf`（`J21q` 的两跳冲突或 `DMis`）；`UObsD.DSafe`（有效、无冲突、`DDone`）；`UObsD.DViol`；`UObsD.DGap`；`UObsD.DIll`，互斥（`UObsD.dverdicts`）。`DSafe` 用 `DDone` 代替 `UCand.TCompleteR`，只改完整性层，不放宽任何冲突；`DSafe` 不含目标身份义务，`Settled` 不需要它（是否保留见第十九节）。
+
+SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定义）：`TRBegun.mis_exactly`（首轮域内 ¬ok 当且仅当 `DMis`，不论回答是否写完、是否已重置）；`TRBegun.done_settled`（任意网关，`DDone` 推出 `Settled`）；`TRBegun.settled_done`（正确网关，反方向）；`TRBegun.new_right`、`TRBegun.new_exactly`；`TRBegun.regression`、`TRBegun.regression_more`（21 次执行：`half_right`、`cancel_half`、放弃后的 `cancel_unsent`、`cancel_reading`、`closed_untaken`、`crossed_unsent` 判 Safe 一侧；`half_wrong`、`begun_wrong` 判 Viol；`right_begun` 判 Gap）。
+
+**尚缺（用户 #880 评审第七节、SD-TR 的提醒）：** `TRBegun` 只证了归属与了结两部分。最终 `DSafe` 还要求 `DValid` 与无 `J21q` 两跳冲突。归约：`UObsD.valid_q`，RT-III 在 `J21` 上的有效且无冲突（`RTAbortObs.abort_consistent`）推出 `DValid`；`UObsD.noconf_q`，再加上第二跳没有 V-C2 的 `SameStartD`、响应转换在 `UConvR.fwd1r` 下没有冲突，就推出 `J21q` 下无冲突。这两条剩余义务对正确网关尚未证明。已知其中一条在一般情形下不成立：RT 的网关从所有消息中删去 Host（`RefBridge.hop`），带 Host 的响应在 `fwd1` 下转换成立、在 `fwd1r` 下不成立（Host 在 `remade_req` 中、不在 `remade_resp` 中）。Host 在响应中没有意义（RFC 9110 §7.2 只为请求定义它），所以这是 `fwd1r` 过严，不是网关错误；F299 接入重建约束时一并处理。
