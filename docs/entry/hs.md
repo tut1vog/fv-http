@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1584 -->
+### HS647：条件性一般安全定理，P₃b 终于对每条执行成立
+
+见 [`hs-vi-b-h2cond-v1.md`](hs-vi-b-h2cond-v1.md)。`theories/HSH2Cond.v`（新建，10 条）把 HS641–HS646 的协议事实合成一条条件性定理，条件逐条命名在 `HSH2Cond.Faithful` 里：客户端的流从**执行**独立枚举（HS643 的 `HSH2Proj.ccovers`）、两边的覆盖标志成立、服务器在每条流上读到的请求与封出的响应就是观察显示的（E1、E2 无残留）、两端对重置的记录一致。在这些条件下，`HSH2Cond.srv_is_ideal` 证明服务器自己的记录逐分量等于 HCC-X 为那个观察构造的理想记录，于是 `HSH2Cond.obs_is_ideal` 说真实执行的观察就是它自己的理想观察、只是两边都标成 `FromHF`——而 `XOneH2.ideal_not_safehf` 说理想记录本身永远给不出 `SafeHF`。最要紧的一条是 `HSH2Cond.attribution_forced`：在**任何**执行上，任何把实际出现的键移离自己的归属函数都被判为违反，HS644 的 `HSH2Src.aid_unique` 成了它在 HS642 那条执行上的特例（`HSH2Cond.two_forced`），P₃b 至此对每条执行成立（只到键这一级）。`HSH2Cond.faithful_counts` 说明两条记录条件不是对观察的假设：由 HS645 的一般前缀定理，某条流两边投影的消息事件条数相等就够了。`HSH2Cond.one_faithful`、`HSH2Cond.two_faithful` 说明条件不空。无条件的 `Safe` 仍然没有：`XOne.Complete` 要的记录完整性与「每条写出的实例都被取走或被中止」在任意执行上是那条执行的事实，本轮没有把它们藏进一个叫安全的假设里。一般定理统一用带控制事件的 `HSH2Stop.obs_wire`（是否把 `HSH2Proj.obs_chrono` 降为它的消息部分待用户裁决）。
+
 <!-- entry results-main 1572 -->
 ### HS646：重置、GOAWAY，以及残留的两种来源
 
@@ -1235,6 +1240,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1734 -->
+### P₃b 的一般形式：`HSH2Cond.attribution_forced`
+
+HS644 只在 HS642 那条执行上证过「把响应的键移离它那条流就判违反」。`HSH2Cond.attribution_forced` 把它变成对任何线路执行成立的定理：在 `HSH2Cond.Faithful` 之下，服务器自己的记录就是那个观察的理想记录（`HSH2Cond.srv_is_ideal`），于是 `XOneH2.viol_of` 的前提自动满足，任何把实际出现的键移离自己的归属函数都被判为违反。两项限定没有变：只讨论良构观察，只约束实际出现的键。它证的是归属这一级的唯一性，不是「响应确实为那条请求生成」——后者是 P₃c，在单条连接的执行语义里不可表述。
+
 <!-- entry results-proved 1722 -->
 ### 合法中止不是通信缺失：`HSH2Stop.residue_cases` 与 `HSH2Stop.dropped_was_reset`
 
@@ -1802,6 +1812,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2384 -->
+- HS647（HS-VI-B 第二组，条件性一般安全定理）：`HSH2Cond.Faithful`、`HSH2Cond.map_in`、`HSH2Cond.srv_is_ideal`、`HSH2Cond.obs_is_ideal`、`HSH2Cond.attribution_forced`、`HSH2Cond.aid_keeps`、`HSH2Cond.faithful_counts`、`HSH2Cond.one_faithful`、`HSH2Cond.two_faithful`、`HSH2Cond.two_forced`。
+
 <!-- entry roadmap-done 2372 -->
 - HS646（HS-VI-B 第二组，F293、F297）：`HSH2Stop.heard_units`、`HSH2Stop.kept_heard`、`HSH2Stop.heard_said`、`HSH2Stop.residue_cases`、`HSH2Stop.obs_all`、`HSH2Stop.obs_wire`、`HSH2Stop.half_all`、`HSH2Stop.wire_sreq`、`HSH2Stop.wire_srsp`、`HSH2Stop.wire_e1`、`HSH2Stop.wire_e2`、`HSH2Stop.reset_said`、`HSH2Stop.drain_said`、`HSH2Stop.gives_up_residue`、`HSH2Stop.drop_needs_reset`、`HSH2Stop.rst_said`、`HSH2Stop.dropped_was_reset`、`HSH2Stop.abort_is_recorded`。
 
@@ -2241,6 +2254,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3774 -->
+- **无条件的安全判定仍然没有（HS647）**：`HSH2Cond` 的结论都在 `HSH2Cond.Faithful` 之下。`XOne.Complete` 要的 `Evidence` 与 `Finished`——记录完整性、每条写出的实例都被取走或被中止、收全响应的事务有最终响应——在任意执行上是那条执行的事实，不是协议的推论，所以 `∀e∈D, Safe(π(e))` 与 `∀e∈D, ¬Viol(π(e))` 仍然 OPEN（归属方向已由 `HSH2Cond.attribution_forced` 闭合）。`Faithful` 的覆盖与重置两项目前是执行上的计算条件，没有从协议规则推出来。
 
 <!-- entry limitations-scope 3762 -->
 - **残留与观察的并存（HS646）**：`HSH2Stop.dropped_was_reset` 说清了「已读未保留」的残留必定带着读方自己的 `RST_STREAM`，但「所有执行的尾巴都为空」没有证，也不打算证。`HSH2Proj.obs_chrono` 与 `HSH2Stop.obs_wire` 目前并存：安全判据只看两个半边，所以两者判定相同，但 `XOneH2.reset` 只在带控制事件的投影上非空——一般定理该统一用哪一个，待用户裁决。审计忠实性缺口仍在：HF 没有定义从执行到观察的映射，这两个投影都是 HS 自己的。
@@ -2838,6 +2854,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7414 -->
+`theories/HSH2Cond.v`（HS647）是本组的汇合点：它以 `theories/HSH2Stop.v` 的 `obs_wire` 为观察，用 `theories/HSH2Both.v` 的 `e1_read_all`、`e2_read_all` 把记录条件化归为执行上的条数事实，用 `theories/HSH2Proj.v` 的 `srv_of`、`ccovers` 作为服务器一侧的证据，再接 `theories/XOneH2.v` 的 `ideal`、`relabel`、`viol_of` 得到条件性的判定结论。
+
 <!-- entry architecture-relations 7402 -->
 `theories/HSH2Stop.v`（HS646）在 `theories/HSH2Both.v` 之上把控制事件接进观察：它用 `theories/HFXH2Msg.v` 的 `fronted_front`、`hears_fronted`、`same_seen` 排出「保留 ⊑ 读到 ⊑ 说过」的链条，用 `theories/HFXH2Unit.v` 的 `US_late` 规则与 `p_rst` 判断谁能留下未保留的残留，并把 `theories/XOneH2.v` 的 `reset`、`ccq`、`ccr` 接到这个带控制事件的投影上。
 
@@ -3151,6 +3170,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8829 -->
+- 想知道「协议能独立保证到哪一层」：读 `theories/HSH2Cond.v` 的 `Faithful`（条件逐条命名）、`srv_is_ideal`（服务器记录就是理想记录）与 `attribution_forced`（P₃b 的一般形式），再读同一文件开头关于 P₃c 与无条件 `Safe` 的两段。
 
 <!-- entry guide-paths 8817 -->
 - 想知道合法中止与通信缺失怎么区分：读 `theories/HSH2Stop.v` 的 `residue_cases`（残留的两种来源）、`dropped_was_reset`（未保留的残留必定带着读方自己的重置）与 `abort_is_recorded`（判据把中止报成 `Aborted`）。
@@ -4238,6 +4260,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4094 -->
+### `theories/HSH2Cond.v`
+
+`Faithful`、`map_in`、`srv_is_ideal`、`obs_is_ideal`、`attribution_forced`、`aid_keeps`、`faithful_counts`、`one_faithful`、`two_faithful`、`two_forced`。
 
 <!-- entry theorems-lines 4082 -->
 ### `theories/HSH2Stop.v`
