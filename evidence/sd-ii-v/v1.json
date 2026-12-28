@@ -155,7 +155,8 @@
   "V-C4",
   "V-C5",
   "V-C6",
-  "V-C7"
+  "V-C7",
+  "V-C8"
  ],
  "limits": [
   "V-1",
@@ -230,6 +231,12 @@
    "status": "candidate_registered",
    "priority": "above O-RT-4",
    "joint_with": "V-C1"
+  },
+  {
+   "id": "HS-854",
+   "item": "V-C8",
+   "status": "pending_review",
+   "source": "HS PR #854, docs/hs-vi-a-views-v1.md"
   }
  ],
  "principle": "安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题"
