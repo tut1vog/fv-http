@@ -791,6 +791,7 @@
 | `theories/UConvR2.v` | SD-II-VI：F292、F293，响应重建字段的约束（Date、代理认证字段）与对照 |
 | `theories/UObsD.v` | SD-II-VI：V-16、V-17，以 desk 为参数的观察：切面观察、已开始交付响应、客户端开始的流的到达与结束、放弃列表 |
 | `theories/TRBegun.v` | SD-TR（TR13–TR16）：desk 观察上的归属冲突与了结，`mis_exactly`、`done_settled`、21 次执行的回归 |
+| `theories/TRVerdict.v` | SD-TR：SD-TR-I 共同域上 desk 判定的完整形式，`valid_any`、`conflict_any`、`verdict_sound`、`verdict_right`、21 次执行的完整判定 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
