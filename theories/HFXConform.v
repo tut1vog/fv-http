@@ -22,7 +22,7 @@
     nothing of the kind. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH2Control HFH3ControlWire HFH3Control HFH3ControlSettings HFH3Transport
-  HFXH3Free HFXH3Units HFXH3Plays HFXH3Life HFXH3Joint HFXH3Cap.
+  HFQpackTable HFQpackSection HFQpackState HFQpackDecode HFXH3Free HFXH3Units HFXH3Plays HFXH3Life HFXH3Joint HFXH3Cap.
 From FvHttp Require HFXH2Free.
 Import ListNotations.
 Set Default Goal Selector "!".
@@ -75,4 +75,34 @@ Proof.
   assert (E2 : sr' = sw) by exact (control_same _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R O I' One1 D2 A1).
   subst sr sr'.
   exact (consistent_both t st w sw sw' p q c1 b o p2 q2 d1 b2 i p3 q3 c2 b3 o' p4 q4 d2 b4 i' R O I O' I' A2 D1 A1 D2 F2 F1).
+Qed.
+
+(** ** Where a message comes from (HFX76)
+    What the reader delivers on a request stream was written before, by the
+    other end, in the HEADERS frame at the same place on that stream. *)
+Lemma sayings_app who sid a c : sayings who sid (a ++ c) = sayings who sid a ++ sayings who sid c.
+Proof. apply flat_map_app. Qed.
+
+Theorem h3_origin t st w c1 d1 c2 d2 t1 t2 s fs f j : XRun t st -> H3Conforms w t c1 d1 -> H3Conforms (opposite w) t c2 d2 ->
+  t = t1 ++ XDec (opposite w) (Deliver s fs f) j :: t2 ->
+  exists txt blk, nth_error (sayings w (stream s) t1) j = Some (txt, UFrame (FHeaders blk), Some fs).
+Proof.
+  intros R ((p & q & b & o & O) & (p2 & q2 & b2 & i & I) & F1 & One1 & (sw & A1) & (sr & D1))
+           ((p3 & q3 & b3 & o' & O') & (p4 & q4 & b4 & i' & I') & F2 & One2 & (sw' & A2) & (sr' & D2)) Et.
+  assert (E1 : sr = sw').
+  { rewrite <- (opposite_twice w) in I, D1. exact (control_same _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R O' I One2 D1 A2). }
+  subst sr. rewrite <- (opposite_twice w) in I, D1.
+  pose proof (capacity_agrees _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R O' I A2 D1) as Ec. subst c1. rewrite opposite_twice in I.
+  set (u := t1 ++ [XDec (opposite w) (Deliver s fs f) j]).
+  assert (Eu : t = u ++ t2) by (subst u; rewrite Et, <- app_assoc; reflexivity).
+  rewrite Eu in R, O, I', O', I, F2.
+  destruct (xrun_prefix _ _ _ R) as [su Ru]. destruct (out_prefix _ _ _ _ _ _ _ _ O) as [ou Ou].
+  destruct (in_prefix _ _ _ _ _ _ _ _ I') as [iu Iu]. destruct (out_prefix _ _ _ _ _ _ _ _ O') as [ou' Ou'].
+  destruct (in_prefix _ _ _ _ _ _ _ _ I) as [iu' Iu'].
+  pose proof (final_prefix w _ _ F2) as Fu.
+  destruct (consistent_independent _ _ _ _ _ _ _ _ _ _ _ _ Ru Ou Iu
+    (ex_intro _ p3 (ex_intro _ q3 (ex_intro _ c2 (ex_intro _ b3 (ex_intro _ ou' Ou')))))
+    (ex_intro _ p2 (ex_intro _ q2 (ex_intro _ d1 (ex_intro _ b2 (ex_intro _ iu' Iu'))))) Fu) as [_ D].
+  destruct (D t1 [] s fs f j eq_refl) as (txt & blk & N). exists txt, blk.
+  unfold u in N. rewrite sayings_app in N. cbn in N. rewrite app_nil_r in N. exact N.
 Qed.
