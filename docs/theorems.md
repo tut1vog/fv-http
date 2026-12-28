@@ -5373,6 +5373,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RSApart.hcc_safe_sound` | HCC-X 判 Safe 的执行，SD-TR 判 Safe | 历史忠实 |
 | `RSApart.hasty_reached` | 两条可达执行：HCC-X 为 `TGap`，SD-TR 为 `¬OK`，响应交给了正确的请求 | 每组忠实历史与每个不遗漏的序列 |
 | `RSApart.told_compared`、`RSApart.lost_compared` | HCC-X 分别给出 Safe 与 Gap 之处，SD-TR 都为 Safe | 无 |
+| `RSBlind.blind_pair`、`RSBlind.near_no_judge` | 两条可达且已了结的执行，用户与代理的记录相同，SD-TR-I 的 `OK` 不同；没有只看这份记录的正确判定 | 源站可以提前答复 |
+| `RSBlind.heard_tells` | 代理读到答复时，答复的内容说明源站是否读完了请求 | REF 源站的措辞，不是 HTTP 的要求 |
+| `RSBlind.bits_enough` | 对没有读到答复的每条上游连接补一位源站事实，近端记录就足以判定 `OK` 与是否了结 | HTTP/1.1 封闭系统 |
+| `RSEarly.all_octets` | 代理读到的是源站要写的全部八位组，源站没有读完请求时也成立 | 代理已读到响应 |
+| `RSEarly.early_follows`、`RSEarly.early_exists` | 提前答复候选接受每条可达执行的每个历史，不遗漏的历史存在 | 历史合乎因果；候选为 `TREarly`，尚未冻结 |
+| `RSEarly.early_verdict` | 在提前答复候选下，近端裁决为 Safe 当且仅当双方已了结，否则为等待中的 Gap | 观察为用户与代理的记录 |
 
 ## 往返执行 RT
 
@@ -5430,7 +5436,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md) 与 [`sd-tr-ii.md`](sd-tr-ii.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5447,6 +5453,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRHcc.gaps_closed` | 四次执行在 HCC-X v0.1 与 v0.2 两跳层为 Gap，在 SD-TR 为 Safe | 具体执行 |
 | `TRHcc.no_reading`、`TRHcc.begun_decides` | HCC-X 的执行观察不能判断 `OK`；加上已开始回答的来源后可以 | 前者为具体执行，后者为任意执行 |
 | `TRHcc.row_implied` | HCC-X 要求的一条来源记录可由其他证据推出 | 具体执行，代理每条响应至多取用一次 |
+| `TRV02.v02_exactly` | v0.2 两跳层判 Safe，当且仅当已了结且没有 `RTOver` 的四类原因 | 代理正确 |
+| `TRV02.short_of_evidence`、`TRV02.evidence_there` | 四次旧 Gap 执行中，两次缺少证据，两次证据已足够 | 具体执行 |
+| `TRV02.told_safe` | 满足 `TRV02.Told` 的 v0.2 观察判 Safe | 首轮域 |
+| `TRJudge.ready_safe`、`TRJudge.ready_alone` | 只凭观察即可省略一条来源记录；代理的取用规则不能省 | 前者要求代理每条响应至多取用一次；后者为具体执行 |
+| `TREarly.same_as_before` | 接受提前答复的事务机与 `TRMach` 裁决相同 | 首轮域的任意执行 |
+| `TREarly.octet_one`、`TREarly.rest_unread`、`TREarly.next_waits` | 每个八位组至多属于一个请求；未读部分不能作为新请求的起点；再开始一个请求前先前的必须读完 | 被接受的任意历史，连接可复用 |
+| `TREarly.only_place`、`TREarly.placed_right` | 其余事实自洽时，唯一可能的错误是回答放错交换；获准的回答回到自己的请求 | 任意历史 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 

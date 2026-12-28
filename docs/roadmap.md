@@ -514,6 +514,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20） | 两跳裁决的精确判据，哪些状态码足以推出 Safe，上游响应的处置，Gap 的执行见证。后续：SD-II 决定确知未读的请求与只凭请求头的答复怎样了结（RS-P1、RS-P2） | [`rs-ii-v1.md`](rs-ii-v1.md) |
 | 对应历史与裁决稳定性 RS-III（RS21–RS30） | 忠实历史的定义与存在，裁决唯一，只看执行的可判定判据，以及不忠实时裁决不唯一的见证。后续：SD-II 决定抽取规则怎样登记读取时机与没有送出的请求（RS-P5、RS-P6） | [`rs-iii-v1.md`](rs-iii-v1.md) |
 | 对 SD-TR 的独立验证 RS-IV（RS31–RS40） | REF 执行对接 SD-TR 事务机，能走完的充分必要条件，417、502、400、413 见证，两个候选的裁决比较。后续：SD-TR 线扩展到提前答复与多条上游连接，确认 HTTP/1.1 的了结条件（RS-T1 到 RS-T3） | [`rs-iv-v1.md`](rs-iv-v1.md) |
+| 近端记录能否判定事务性质 RS-V（RS41–RS50） | 记录不足的见证与裁决，补哪些源站事实就足够，用提前答复候选重新检验全部可达执行。后续：候选冻结后确认结论（RS-L20） | [`rs-v.md`](rs-v.md) |
 | 往返执行 RT-I | 已验收：三方系统，由执行算出的两跳观测，七次具体执行的裁决，对任意执行的配对结论 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTEx.v`、`theories/RTGen.v`、[`rt-i.md`](rt-i.md) |
 | 往返执行 RT-II | 已验收：正确代理的任意执行没有冲突；请求目标有身份时，结束的执行判 Safe；四个非空实例，反例不满足前提 | `theories/RTConv.v`、`theories/RTProxy.v`、`theories/RTWay.v`、`theories/RTHops.v`、`theories/RTRight.v`、`theories/RTRightEx.v`、[`rt-ii.md`](rt-ii.md) |
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
