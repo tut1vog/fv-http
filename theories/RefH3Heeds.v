@@ -87,16 +87,18 @@ Lemma heard_here es d : heard (es ++ [H3Came d]) (r3_sid d) = heard es (r3_sid d
 Proof. now rewrite heard_snoc, heard1_here. Qed.
 
 (** ** The request streams *)
-Theorem request_heeds es y d y1 pre inn : heeds es y -> req (r3_sid d) -> (lane_of (m_lanes (y_in y)) (r3_sid d) = None -> c_server (y_base y) = true /\ heard es (r3_sid d) = []) ->
-  came_request y d = Brings y1 pre inn -> pre = [] /\ heeds (es ++ [H3Came d]) y1.
+Theorem request_poured es y d : heeds es y -> req (r3_sid d) -> (lane_of (m_lanes (y_in y)) (r3_sid d) = None -> c_server (y_base y) = true /\ heard es (r3_sid d) = []) ->
+  (exists m, came_request y d = refresh y m /\ heeds (es ++ [H3Came d]) (set_in y m) /\ m_dec m = m_dec (y_in y) /\
+    (m = pour (y_in y) (r3_sid d) (r3_data d) (r3_fin d) \/ (lane_of (m_lanes (y_in y)) (r3_sid d) = None /\ m = pour (enroll (y_in y) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d)))) \/
+  (came_request y d = Brings y [] [] /\ heeds (es ++ [H3Came d]) y).
 Proof.
   intros H Nu Nw. set (id := r3_sid d) in *. pose proof H as [A B C D E F].
   assert (Un : forall j, uni_ y j -> heard (es ++ [H3Came d]) j = heard es j).
   { intros j U. apply heard_elsewhere. intros J. subst j. exact (uni_request _ _ U Nu). }
   assert (Go : forall m, minded (me (y_base y)) (coders y) (nothing_yet y) m -> resident_table (m_dec m) = resident_table (m_dec (y_in y)) ->
     (forall j l, lane_of (m_lanes m) j = Some l -> exists z, heard (es ++ [H3Came d]) j = l_seen l ++ z /\ (l_quit l = false -> l_fin l = false -> z = [])) ->
-    refresh y m = Brings y1 pre inn -> pre = [] /\ heeds (es ++ [H3Came d]) y1).
-  { intros m M T L R. destruct (refresh_heeds (es ++ [H3Came d]) y y m y1 pre inn) as (P & Q & _); auto; [tauto|]. constructor; auto; cbn [set_in y_in y_ways y_base].
+    heeds (es ++ [H3Came d]) (set_in y m)).
+  { intros m M T L. constructor; auto; cbn [set_in y_in y_ways y_base].
     - intros j U. rewrite (Un j U). change (nothing_yet (set_in y m)) with (nothing_yet y). rewrite T. exact (E j U).
     - intros N. rewrite T. exact (F N). }
   assert (Po : forall m, minded (me (y_base y)) (coders y) (nothing_yet y) m -> (forall j l, lane_of (m_lanes m) j = Some l -> exists z, heard es j = l_seen l ++ z /\ (l_quit l = false -> l_fin l = false -> z = [])) ->
@@ -108,15 +110,21 @@ Proof.
     - intros L1. rewrite heard_elsewhere by (fold id; congruence). exact (L _ _ L1). }
   unfold came_request. cbv zeta. fold id. destruct (lane_of (m_lanes (y_in y)) id) as [l|] eqn:L.
   - destruct (l_quit l) eqn:Q.
-    + intros [= <- <- <-]. split; [reflexivity|]. constructor; auto.
+    + right. split; [reflexivity|]. constructor; auto.
       * intros j l1 L1. destruct (B _ _ L1) as (z & Z & Z'). destruct (Nat.eq_dec id j) as [<-|N]; [|rewrite heard_elsewhere by exact N; eauto].
         unfold id. rewrite heard_here. fold id. rewrite Z. exists (z ++ r3_data d). split; [now rewrite app_assoc|]. assert (l1 = l) by congruence. subst l1. congruence.
       * intros j U. rewrite (Un j U). exact (E j U).
-    + apply Go; [now apply pour_held|reflexivity|now apply Po].
+    + left. eexists. split; [reflexivity|]. split; [apply Go; [now apply pour_held|reflexivity|now apply Po]|]. split; [reflexivity|now left].
   - destruct (Nw eq_refl) as [-> He].
     assert (Ni : ~ In id (map l_id (m_lanes (y_in y)))) by now apply lane_out.
-    apply Go; [now apply pour_held, enroll_held|reflexivity|]. apply Po; [now apply enroll_held|]. intros j l1. cbn [enroll m_lanes]. rewrite lane_app. destruct (lane_of (m_lanes (y_in y)) j) as [l2|] eqn:L2; [intros [= <-]; now apply B|].
+    left. eexists. split; [reflexivity|]. split; [|split; [reflexivity|right; auto]]. apply Go; [now apply pour_held, enroll_held|reflexivity|]. apply Po; [now apply enroll_held|]. intros j l1. cbn [enroll m_lanes]. rewrite lane_app. destruct (lane_of (m_lanes (y_in y)) j) as [l2|] eqn:L2; [intros [= <-]; now apply B|].
     unfold lane_of. cbn [find new_lane l_id]. destruct (Nat.eqb_spec id j) as [<-|]; [|discriminate]. intros [= <-]. exists []. rewrite He. auto.
+Qed.
+Theorem request_heeds es y d y1 pre inn : heeds es y -> req (r3_sid d) -> (lane_of (m_lanes (y_in y)) (r3_sid d) = None -> c_server (y_base y) = true /\ heard es (r3_sid d) = []) ->
+  came_request y d = Brings y1 pre inn -> pre = [] /\ heeds (es ++ [H3Came d]) y1.
+Proof.
+  intros H Nu Nw. destruct (request_poured es y d H Nu Nw) as [(m & -> & Hm & _)|[-> Hm]]; [|now intros [= <- <- <-]].
+  intros R. destruct (refresh_heeds (es ++ [H3Came d]) y y m y1 pre inn) as (P & Q & _); auto; tauto.
 Qed.
 
 (** ** The peer's unidirectional streams *)
@@ -164,16 +172,14 @@ Proof.
   - intros N. apply G. intros j b I. exact (N j b (proj2 (Oi _ _) I)).
 Qed.
 (** The peer's encoder stream. *)
-Lemma instructions_heeds b y1 pre inn : (exists rest, RefH3Door.typed (heard es' id) HFH3Control.Encoder rest /\ drained (resident_table (nothing_yet y)) rest (resident_table (m_dec (y_in y))) b) ->
-  (forall j c, In (j,Instructions c) (y_ways y) -> j = id) -> instructions_came y id b = Brings y1 pre inn -> pre = [] /\ heeds es' y1.
+Lemma instructions_read b m z : (exists rest, RefH3Door.typed (heard es' id) HFH3Control.Encoder rest /\ drained (resident_table (nothing_yet y)) rest (resident_table (m_dec (y_in y))) b) ->
+  (forall j c, In (j,Instructions c) (y_ways y) -> j = id) -> instruct (S (length b)) (y_in y) id b = inl (m,z) -> heeds es' (set_in (set_ways y ((id,Instructions z) :: y_ways y)) m).
 Proof.
-  intros (rest & Ty & Dr) On. pose proof H as [A B C D E G]. unfold instructions_came. set (yn := fun r => set_ways y ((id,Instructions r) :: y_ways y)).
+  intros (rest & Ty & Dr) On. pose proof H as [A B C D E G]. set (yn := fun r => set_ways y ((id,Instructions r) :: y_ways y)).
   assert (Inc : forall r, incl (coders y) (coders (yn r))) by (intros r q I; unfold coders in *; cbn [yn set_ways y_ways flat_map]; apply in_or_app; now right).
   assert (Ct : forall r, HFH3Audit.typed (me (y_base y)) (coders (yn r)) id HFH3Control.Encoder) by (intros r; split; [exact U|now left]).
   pose proof (instruct_right (me (y_base y)) (coders (yn [])) (nothing_yet y) id (Ct []) (S (length b)) (y_in y) b (minded_more _ _ _ _ _ (Inc []) A)) as X.
-  destruct (instruct _ _ _ _) as [[m z]|w]; [|discriminate]. destruct X as (X1 & X2 & _ & X4 & _). intros R.
-  assert (Hm : heeds es' (set_in (yn z) m)).
-  { constructor; cbn [set_in yn set_ways y_in y_ways y_base].
+  intros In_. rewrite In_ in X. destruct X as (X1 & X2 & _ & X4 & _). clear In_. change (heeds es' (set_in (yn z) m)). constructor; cbn [set_in yn set_ways y_in y_ways y_base].
     - exact X1.
     - rewrite X2. exact lanes_there.
     - intros j w [[= <- _]|I]; [exact U|exact (C _ _ I)].
@@ -187,8 +193,13 @@ Proof.
         * destruct E as (Y1 & _). auto.
         * exfalso. apply (Q c). right. unfold way_of in W. destruct (find _ _) as [[i v]|] eqn:Fd; [|discriminate]. apply find_some in Fd as [Fd Fe]. apply Nat.eqb_eq in Fe. cbn in Fe, W. subst. exact Fd.
         * destruct E as (Y1 & _). auto.
-    - intros N. destruct (N id z). now left. }
-  destruct (refresh_heeds es' (yn z) (yn z) m y1 pre inn) as (P & Q & _); auto; tauto.
+    - intros N. destruct (N id z). now left.
+Qed.
+Lemma instructions_heeds b y1 pre inn : (exists rest, RefH3Door.typed (heard es' id) HFH3Control.Encoder rest /\ drained (resident_table (nothing_yet y)) rest (resident_table (m_dec (y_in y))) b) ->
+  (forall j c, In (j,Instructions c) (y_ways y) -> j = id) -> instructions_came y id b = Brings y1 pre inn -> pre = [] /\ heeds es' y1.
+Proof.
+  intros A On. unfold instructions_came. destruct (instruct _ _ _ _) as [[m z]|w] eqn:I; [|discriminate]. pose proof (instructions_read _ _ _ A On I) as Hm. intros R.
+  set (yn := set_ways y ((id,Instructions z) :: y_ways y)) in *. destruct (refresh_heeds es' yn yn m y1 pre inn) as (P & Q & _); auto; tauto.
 Qed.
 Theorem uni_heeds y1 pre inn : came_uni y d = Brings y1 pre inn -> heeds es' y1.
 Proof.

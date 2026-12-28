@@ -172,35 +172,48 @@ Proof.
   intros [A B C] N. assert (S : forall id, uni_ y id \/ req id -> heard (es ++ [e]) id = heard es id) by (intros id I; now rewrite heard_snoc, (N _ I), app_nil_r).
   split; [now apply heeds_ext with es y|]. intros id Nu I. rewrite S by now right. now apply B.
 Qed.
-Theorem inlet_reads es t y e y1 pre inn : runs3 c0 t (y_base y) -> c_life (y_base y) = Running3 -> reads es y -> inlet y e = Brings y1 pre inn ->
-  y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y /\ (live (fst (feed (y_base y1) inn)) -> heeds (es ++ [e]) y1 /\ fresh_or (es ++ [e]) y1).
+(** A client is spoken to on a request stream that it has not opened: QUIC
+    excludes it, and the controller takes it as such. *)
+Definition stranger y e := exists d, e = H3Came d /\ req (r3_sid d) /\ lane_of (m_lanes (y_in y)) (r3_sid d) = None /\ c_server (y_base y) = false.
+Theorem inlet_heeds es y e y1 pre inn : reads es y -> inlet y e = Brings y1 pre inn ->
+  y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y /\ (stranger y e /\ inn = [e] \/ heeds (es ++ [e]) y1 /\ fresh_or (es ++ [e]) y1).
 Proof.
-  intros R L Rd. pose proof Rd as [A B C].
+  intros Rd. pose proof Rd as [A B C].
   assert (Same : (forall id, uni_ y id \/ req id -> heard1 id e = []) -> Brings y [] [e] = Brings y1 pre inn ->
-    y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y /\ (live (fst (feed (y_base y1) inn)) -> heeds (es ++ [e]) y1 /\ fresh_or (es ++ [e]) y1)).
-  { intros N [= <- _ _]. do 3 (split; [reflexivity|]). intros _. now apply quiet_reads. }
+    y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y /\ (stranger y e /\ inn = [e] \/ heeds (es ++ [e]) y1 /\ fresh_or (es ++ [e]) y1)).
+  { intros N [= <- _ _]. do 3 (split; [reflexivity|]). right. now apply quiet_reads. }
   destruct e as [p|d|id code|id code| | |id]; cbn [inlet]; try (now apply Same).
   - destruct (peer_uni _ _) eqn:U.
-    + apply peer_uni_right in U. intros I. destruct (uni_ids _ _ _ _ _ I) as (E1 & E2 & E3 & E4). do 3 (split; [assumption|]). intros _. split; [exact (uni_heeds _ _ _ A U _ _ _ I)|].
+    + apply peer_uni_right in U. intros I. destruct (uni_ids _ _ _ _ _ I) as (E1 & E2 & E3 & E4). do 3 (split; [assumption|]). right. split; [exact (uni_heeds _ _ _ A U _ _ _ I)|].
       intros j Nu J. rewrite heard_elsewhere by (intros <-; exact (uni_request _ _ U Nu)). apply B; [exact Nu|now rewrite <- E4].
     + assert (Nu0 : ~ uni_ y (r3_sid d)) by (intros X; apply peer_uni_right in X; congruence). destruct (request_id _) eqn:Q.
       * apply request_right in Q. intros I. destruct (lane_of (m_lanes (y_in y)) (r3_sid d)) as [l|] eqn:La.
         -- destruct (request_heeds _ _ _ _ _ _ A Q (fun X => ltac:(congruence)) I) as [_ H]. unfold came_request in I. cbv zeta in I. rewrite La in I.
            assert (X : y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y /\ ids y1 = ids y).
            { destruct (l_quit l); [injection I as <- _ _; repeat split|]. destruct (refresh_ids _ _ _ _ _ I) as (E1 & E2 & E3 & E4). repeat (split; [assumption|]). rewrite E4. cbn [pour m_lanes]. apply change_ids. intros q. unfold poured. now destruct (_ || _). }
-           destruct X as (E1 & E2 & E3 & E4). do 3 (split; [assumption|]). intros _. split; [exact H|]. intros j Nu J. rewrite E4 in J. rewrite heard_elsewhere; [now apply B|]. intros <-. apply J. apply lane_in in La as [Li <-]. now apply in_map.
+           destruct X as (E1 & E2 & E3 & E4). do 3 (split; [assumption|]). right. split; [exact H|]. intros j Nu J. rewrite E4 in J. rewrite heard_elsewhere; [now apply B|]. intros <-. apply J. apply lane_in in La as [Li <-]. now apply in_map.
         -- pose proof (proj1 (lane_out _ _) La) as Ni. pose proof (B _ Q Ni) as He. pose proof (request_heeds es y d y1 pre inn A Q) as H. pose proof I as I0. unfold came_request in I0. cbv zeta in I0. rewrite La in I0. destruct (c_server (y_base y)) eqn:Sv.
-           ++ destruct (H (fun _ => conj eq_refl He) I) as [_ H1]. destruct (refresh_ids _ _ _ _ _ I0) as (E1 & E2 & E3 & E4). do 3 (split; [assumption|]). intros _. split; [exact H1|].
+           ++ destruct (H (fun _ => conj eq_refl He) I) as [_ H1]. destruct (refresh_ids _ _ _ _ _ I0) as (E1 & E2 & E3 & E4). do 3 (split; [assumption|]). right. split; [exact H1|].
               assert (E5 : ids y1 = ids y ++ [r3_sid d]) by (rewrite E4; cbn [pour enroll m_lanes]; rewrite change_ids by (intros q; unfold poured; now destruct (_ || _)); now rewrite map_app).
               intros j Nu J. rewrite E5 in J. rewrite heard_elsewhere; [apply B; [exact Nu|]|]; [intros X|intros <-]; apply J, in_or_app; [now left|right; now left].
-           ++ injection I0 as <- _ <-. do 3 (split; [reflexivity|]). intros Lv. exfalso. cbn [feed] in Lv.
-              assert (K : known (y_base y) (r3_sid d) = false). { unfold known. destruct (lane_of (m_lanes (c_in (y_base y))) (r3_sid d)) as [l|] eqn:X; [|reflexivity]. destruct Ni. apply C. apply lane_in in X as [X <-]. now apply in_map. }
-              assert (D : c_life (fst (conn3_did (y_base y) (H3Came d))) = Failed3 Misused).
-              { unfold conn3_did. rewrite L. unfold live_step, running_step. rewrite Sv, U, (proj2 (request_right _) Q). unfold request_step. rewrite K, Sv. reflexivity. }
-              destruct (conn3_did _ _) as [c1 a]. cbn [fst] in *. destruct Lv; congruence.
+           ++ injection I0 as <- _ <-. do 3 (split; [reflexivity|]). left. split; [|reflexivity]. exists d. auto.
       * apply Same. intros id [I|I]; cbn [heard1]; destruct (Nat.eqb_spec (r3_sid d) id) as [E|]; auto; subst id; [contradiction|apply request_right in I; congruence].
   - destruct (way_of _ _); try discriminate; now apply Same.
   - destruct (_ =? _); [discriminate|now apply Same].
+Qed.
+Lemma stops_so c e w : c_life c = Running3 -> live_step c e = Stops w -> e <> H3Ends -> conn3_did c e = ends3 c w.
+Proof. intros L S N. unfold conn3_did. rewrite L. destruct e; try (now rewrite S). contradiction. Qed.
+Lemma stranger_misused es y e : reads es y -> stranger y e -> c_life (y_base y) = Running3 -> live_step (y_base y) e = Stops Misused /\ e <> H3Ends.
+Proof.
+  intros [_ _ C] (d & -> & Q & La & Sv) L. split; [|discriminate]. assert (U : peer_uni (c_server (y_base y)) (r3_sid d) = false) by (destruct (peer_uni _ _) eqn:U; [apply peer_uni_right in U; destruct (uni_request _ _ U Q)|reflexivity]).
+  assert (K : known (y_base y) (r3_sid d) = false). { unfold known. destruct (lane_of (m_lanes (c_in (y_base y))) (r3_sid d)) as [l|] eqn:X; [|reflexivity]. destruct (proj1 (lane_out _ _) La). apply C. apply lane_in in X as [X <-]. now apply in_map. }
+  unfold live_step, running_step. rewrite Sv in *. rewrite U, (proj2 (request_right _) Q). unfold request_step. rewrite K, Sv. reflexivity.
+Qed.
+Theorem inlet_reads es t y e y1 pre inn : runs3 c0 t (y_base y) -> c_life (y_base y) = Running3 -> reads es y -> inlet y e = Brings y1 pre inn ->
+  y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y /\ (live (fst (feed (y_base y1) inn)) -> heeds (es ++ [e]) y1 /\ fresh_or (es ++ [e]) y1).
+Proof.
+  intros _ L Rd I. destruct (inlet_heeds _ _ _ _ _ _ Rd I) as (E1 & E2 & E3 & [[S ->]|H]); do 3 (split; [assumption|]); [|auto]. intros Lv. exfalso.
+  rewrite E1 in Lv. cbn [feed] in Lv. rewrite (stops_so _ _ _ L (proj1 (stranger_misused _ _ _ Rd S L)) (proj2 (stranger_misused _ _ _ Rd S L))) in Lv. cbn in Lv. destruct Lv; discriminate.
 Qed.
 
 (** ** Runs *)
