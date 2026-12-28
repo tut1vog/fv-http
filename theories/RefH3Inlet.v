@@ -353,7 +353,7 @@ Proof.
   - apply heard_there. exact (fun X => N (eq_sym X)).
 Qed.
 (** The decoder stream of the peer. *)
-Lemma feedback_brought : id = kd -> exists y1, inlet y e = Brings y1 [] [] /\ brought e y1 [] [].
+Lemma feedback_brought : id = kd -> exists y1, inlet y e = Brings y1 [] [] /\ brought e y1 [] [] /\ y_in y1 = y_in y.
 Proof.
   intros U. destruct (uni_open ltac:(auto)) as (F & D & Nq & Pu). destruct (uni_apart (negb r)) as (U1 & U2 & U3).
   assert (Sd : heard E1 kd ++ z = vint 3 ++ flat_map write_feedback (reports (m_log (y_in yp)))).
@@ -361,8 +361,8 @@ Proof.
   pose proof (wo_link _ _ _ _ _ _ _ _ _ _ _ _ _ Wout) as Lk. pose proof heard_here as Hh. rewrite U in Hh.
   assert (Ne : heard E1 kd <> []) by (rewrite Hh; intros X; now apply app_eq_nil in X as [_ X]).
   assert (Go : forall b x, way_of (y_ways y) kd = Feedback b \/ (way_of (y_ways y) kd = Untyped [] /\ b = []) -> (way_of (y_ways y) kd = Untyped [] -> heard E1 kd = vint 3 ++ x) -> (way_of (y_ways y) kd <> Untyped [] -> heard E1 kd = heard (events3 R) kd ++ x) ->
-    exists y1, feedback_came y kd (b ++ x) = Brings y1 [] [] /\ brought e y1 [] []).
-  { intros b x W W1 W2. destruct (link_hears _ _ _ _ _ _ _ _ _ _ _ _ _ b x z _ Lk Ne Sd W W1 W2) as (ep & deaf' & rest & H1 & H2). unfold feedback_came. rewrite H1. eexists. split; [reflexivity|]. pose proof Wout as [C1 C2 C3 C4 C5]. pose proof Win as [B1 B2 B3 B4 B5].
+    exists y1, feedback_came y kd (b ++ x) = Brings y1 [] [] /\ brought e y1 [] [] /\ y_in y1 = y_in y).
+  { intros b x W W1 W2. destruct (link_hears _ _ _ _ _ _ _ _ _ _ _ _ _ b x z _ Lk Ne Sd W W1 W2) as (ep & deaf' & rest & H1 & H2). unfold feedback_came. rewrite H1. eexists. split; [reflexivity|]. split; [|reflexivity]. pose proof Wout as [C1 C2 C3 C4 C5]. pose proof Win as [B1 B2 B3 B4 B5].
     assert (Wn : forall j, j <> kd -> way_of ((kd,Feedback rest) :: y_ways y) j = way_of (y_ways y) j) by (intros j Nj; rewrite way_new; now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence).
     constructor; try reflexivity.
     - apply BA_news; [intros ? []|constructor].
@@ -481,18 +481,21 @@ Proof.
     + now left.
 Qed.
 End Came.
-(** Whatever comes. *)
-Theorem inlet_right e : e <> H3Ends -> idle3 e \/ carries cuts P R e -> exists y1 pre es, inlet y e = Brings y1 pre es /\ brought e y1 pre es.
+(** Whatever comes.  What comes on the decoder stream is not reading. *)
+Definition aside e (y1 : dyn3) (es : list event3) := forall d, e = H3Came d -> r3_sid d = kd -> es = [] /\ y_in y1 = y_in y.
+Theorem inlet_right e : e <> H3Ends -> idle3 e \/ carries cuts P R e -> exists y1 pre es, inlet y e = Brings y1 pre es /\ brought e y1 pre es /\ aside e y1 es.
 Proof.
-  intros Ne [I|B]; [destruct (idle_brought _ I); eauto|]. pose proof B as B0. destruct B as [Id|d z Oo Nf Nr E S F|id code _ _ _ _|id code _ _ _|_ _].
+  intros Ne [I|B].
+  { destruct (idle_brought _ I). do 3 eexists. split; [eassumption|]. split; [eassumption|]. intros d ->. destruct I as [I|(j & I)]; discriminate. }
+  pose proof B as B0. destruct B as [Id|d z Oo Nf Nr E S F|id code _ _ _ _|id code _ _ _|_ _].
   - exfalso. destruct Op as [Bg _]. apply (si_open _ _ _ _ _ _ Hi) in Bg. exact (idle_begun _ Id Bg).
-  - destruct (which d z E S F) as [U|[U|[U|U]]].
-    + edestruct request_brought as (y1 & es & X); eauto.
-    + eapply greeting_brought; eauto.
-    + edestruct feedback_brought as (y1 & X); eauto.
-    + edestruct instructions_brought as (y1 & es & X); eauto.
-  - destruct (reset_brought _ _ B0). eauto.
-  - destruct (stopped_brought _ _ B0). eauto.
+  - destruct (uni_apart (negb r)) as (U1 & U2 & U3). destruct (which d z E S F) as [U|[U|[U|U]]].
+    + edestruct request_brought as (y1 & es & X1 & X2); eauto. do 3 eexists. split; [exact X1|]. split; [exact X2|]. intros d' [= <-] X. exfalso. destruct (apart (negb r) _ U) as (_ & N & _). exact (N X).
+    + edestruct greeting_brought as (y1 & pre & es & X1 & X2); eauto. do 3 eexists. split; [exact X1|]. split; [exact X2|]. intros d' [= <-] X. exfalso. congruence.
+    + edestruct feedback_brought as (y1 & X1 & X2 & X3); eauto. do 3 eexists. split; [exact X1|]. split; [exact X2|]. intros d' _ _. auto.
+    + edestruct instructions_brought as (y1 & es & X1 & X2); eauto. do 3 eexists. split; [exact X1|]. split; [exact X2|]. intros d' [= <-] X. exfalso. congruence.
+  - destruct (reset_brought _ _ B0). do 3 eexists. split; [eassumption|]. split; [eassumption|]. intros d X. discriminate.
+  - destruct (stopped_brought _ _ B0). do 3 eexists. split; [eassumption|]. split; [eassumption|]. intros d X. discriminate.
   - congruence.
 Qed.
 End Inlet.

@@ -40,7 +40,7 @@ Qed.
 Lemma mirrored_acts T Y t l d w : mirrored T Y t l d -> acts3 (of3 w T) = acts3 (l w).
 Proof. intros M. destruct (mi_split _ _ _ _ _ M w) as (-> & E & _). now rewrite acts3_app, E, app_nil_r. Qed.
 Theorem mirrored_step T Y t l d r e : mirrored T Y t l d -> idle3 e \/ carries cuts (of3 (negb r) T) (of3 r T) e ->
-  exists tr l' d', mirrored (T ++ [(r,(e,snd (dyn3_did (Y r) e)))]) (set_at Y r (fst (dyn3_did (Y r) e))) (t ++ map (fun a => (r,a)) tr) l' d' /\ (~ idle3 e -> Forall (fun u => ~ idle3 u) (events3 tr)).
+  exists tr l' d', mirrored (T ++ [(r,(e,snd (dyn3_did (Y r) e)))]) (set_at Y r (fst (dyn3_did (Y r) e))) (t ++ map (fun a => (r,a)) tr) l' d' /\ (~ idle3 e -> Forall (fun u => ~ idle3 u) (events3 tr)) /\ hushed r (Y r) e (events3 tr).
 Proof.
   intros M B. pose proof M as [Tw Sp Us]. destruct (Sp r) as (E1 & E2 & E3).
   assert (T1 : forall x, of3 r (T ++ [(r,x)]) = of3 r T ++ [x]) by (intros x; rewrite of3_add; now destruct r).
@@ -48,16 +48,16 @@ Proof.
   assert (Dec : c_life (y_base (Y r)) = Finished3 \/ (c_life (y_base (Y r)) = Waiting3 \/ c_life (y_base (Y r)) = Running3)) by (destruct (side_life here there jobs c0 cuts Oc _ _ (tw_wide _ _ _ _ _ _ _ _ _ _ Tw) r) as [L|[L|L]]; auto).
   destruct Dec as [L|L].
   - (* it has closed *)
-    assert (D : dyn3_did (Y r) e = (Y r,[])) by (unfold dyn3_did; now rewrite L). rewrite D. cbn [fst snd]. exists [],l,(set_at d r (d r ++ [(e,[])])). cbn [map]. rewrite app_nil_r. split; [|constructor].
+    assert (D : dyn3_did (Y r) e = (Y r,[])) by (unfold dyn3_did; now rewrite L). rewrite D. cbn [fst snd]. exists [],l,(set_at d r (d r ++ [(e,[])])). cbn [map]. rewrite app_nil_r. split; [|split; [constructor|intros _; left; now rewrite D]].
     apply mirrored_same with Y; [intros w; unfold set_at; destruct (Bool.eqb_spec w r); congruence|]. constructor; [exact Tw| |exact Us].
     intros w. destruct (Bool.bool_dec w r) as [->|N].
     + rewrite T1, set_here, E1, <- app_assoc. split; [reflexivity|]. split; [now apply silent_end|now right].
     + assert (w = negb r) as -> by (destruct w, r; cbn; congruence). rewrite T2, set_there. apply Sp.
   - assert (E4 : d r = []) by (destruct E3 as [E3|E3]; [exact E3|destruct L; congruence]). rewrite E4, app_nil_r in E1.
     assert (B' : idle3 e \/ carries cuts (l (negb r)) (l r) e) by (destruct B as [B|B]; [now left|right]; rewrite E1 in B; eapply carries_acts; [exact (mirrored_acts _ _ _ _ _ _ M)|exact B]).
-    assert (X : exists tr, (forall u, idle3 u -> In u (events3 tr) <-> u = e) /\ twin_ (set_at Y r (fst (dyn3_did (Y r) e))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (dyn3_did (Y r) e))]))).
+    assert (X : exists tr, (forall u, idle3 u -> In u (events3 tr) <-> u = e) /\ hushed r (Y r) e (events3 tr) /\ twin_ (set_at Y r (fst (dyn3_did (Y r) e))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (dyn3_did (Y r) e))]))).
     { destruct L as [L|L]; [exact (waits_right here there jobs c0 cuts room wait Oc Y t l r Tw e L B')|exact (runs_right here there jobs c0 cuts room wait Oc Small Y t l r Tw e L B')]. }
-    destruct X as (tr & Uu & Tw'). do 3 eexists. split; [constructor; [exact Tw'| |]|].
+    destruct X as (tr & Uu & Hu & Tw'). do 3 eexists. split; [constructor; [exact Tw'| |]|split; [|exact Hu]].
     + instantiate (1 := d). intros w. destruct (Bool.bool_dec w r) as [->|N].
       * rewrite T1, !set_here, E1, E4, app_nil_r. auto.
       * assert (w = negb r) as -> by (destruct w, r; cbn; congruence). rewrite T2, !set_there. apply Sp.
