@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# IV-XI (docs/iv-xi.md), the semantic delta pilot: implementations/delta/
+# (IVDelta):
+# - nothing else loads it;
+# - the files about the protocol alone load nothing of an implementation: what
+#   they prove can be used for another one;
+# - no file defines a step relation: the executions are those of HF-X;
+# - the correspondence uses no verdict of IV-X.  In everything that
+#   DeltaFinal.state_cover and the results behind it use, through every file, no
+#   constant of IV-X's libraries has a statement that names a verdict of HCC v1
+#   or HCC-X.  The same for DeltaFinal.state_safe, whose verdict therefore comes
+#   from HF-X's side.  HccTwoFinal.two_hop_final is asked too and must be found
+#   to use some, so that the check is not empty;
+# - the protocol theorems DeltaTwo.two_safe and DeltaPict.rounds_run use no
+#   constant of an implementation at all;
+# - every result is closed under the global context (no Admitted, no axioms).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+dir=implementations/delta
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' $dir/*.v; then
+  echo "error: unfinished proof or axiom in $dir" >&2
+  exit 1
+fi
+if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+  echo "error: a file outside $dir loads IVDelta" >&2
+  exit 1
+fi
+python3 - <<'PY'
+import glob, re, sys
+bad = []
+protocol = {"DeltaExact", "DeltaHop", "DeltaHopSafe", "DeltaTwo", "DeltaPath", "DeltaSerial", "DeltaObs", "DeltaPict", "DeltaRows"}
+# lists of rounds, and how a connection goes through one; not steps of a program
+inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"]}
+seen = set()
+for f in sorted(glob.glob("implementations/delta/*.v")):
+    s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
+    seen.add(base)
+    while True:                                     # comments, innermost first
+        t = re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)
+        if t == s: break
+        s = t
+    libs = set(re.findall(r"\bFrom\s+(\w+)\s+Require\b", s))
+    if base in protocol:
+        bad += [f"{f}: loads {x}" for x in sorted(libs - {"Stdlib", "FvHttp", "IVDelta"})]
+        bad += [f"{f}: loads {w}" for mods in re.findall(r"\bFrom\s+IVDelta\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split() if w not in protocol]
+    if re.search(r"^\s*Require\b", s, flags=re.M):
+        bad.append(f"{f}: a Require without its library")
+    if base != "DeltaChain" and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
+        bad.append(f"{f}: names the theorem of IV-X that it is compared with")
+    got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
+    if got != inductive.get(base, []):
+        bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
+bad += [f"no file {x}" for x in sorted(protocol - seen)]
+if bad:
+    sys.exit("error:\n" + "\n".join(bad))
+PY
+
+dune build $(for f in $dir/*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV -R _build/default/common/compcert compcert.lib
+  -R _build/default/implementations/nginx/bridge FvNgxBridge -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge
+  -R _build/default/implementations/conformance IVHF -R _build/default/implementations/lifecycle IVLife -R _build/default/$dir IVDelta)
+{
+  echo "From IVDelta Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in $dir/*.v; do
+    m=$(basename "${f%.v}")
+    { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+} > "$tmp/CheckIVDelta.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckIVDelta.v")
+[ "$n" -ge 320 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
+
+deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
+  local name=$1 c; shift
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaCover DeltaFinal. From IVLife Require HccTwoFinal."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
+}
+deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover
+deps Cover IVDelta.DeltaFinal.state_cover
+deps Safe IVDelta.DeltaFinal.state_safe
+deps Compared IVLife.HccTwoFinal.two_hop_final
+python3 - "$tmp" <<'PY'
+import glob, os, re, sys
+tmp = sys.argv[1]
+def mods(d): return {os.path.basename(f)[:-2] for f in glob.glob(d + "/**/*.v", recursive=True)}
+ivx = mods("implementations/lifecycle")
+# a module of the name of one of theories/ cannot be told apart in the output (nginx's Exec); that the protocol files load no implementation is checked above
+impl = (ivx | mods("implementations/conformance") | mods("implementations/haproxy") | mods("implementations/nginx")) - mods("theories")
+verdict = re.compile(r"\b(?:TSafe\w*|TViol\w*|TGap\w*|TConflict\w*|HSafe\w*|HViol\w*|HGap\w*|HConflict\w*|JSafe|JViol|JGap|Judged)\b")
+def read(name):
+    out, cur = {}, None
+    for line in open(f"{tmp}/{name}.out", encoding="utf-8"):
+        m = re.match(r"([A-Z]\w*)\.([\w'.]+) :(?:\s(.*))?$", line)     # a type goes on over the next lines, not indented
+        if m:
+            cur = (m[1], m[2]); out[cur] = m[3] or ""
+        elif cur:
+            out[cur] += " " + line.strip()
+    return out
+bad = []
+d = {n: read(n) for n in ("Protocol", "Cover", "Safe", "Compared")}
+def of(n, ms): return sorted(k for k in d[n] if k[0] in ms)
+def judged(n): return [k for k in of(n, ivx) if verdict.search(d[n][k]) or k[1] in ("J", "Judged")]
+bad += [f"a protocol theorem uses {'.'.join(k)}" for k in of("Protocol", impl)]
+for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
+    if not any(k[0] == need for k in d[n]):
+        bad.append(f"no dependencies read for {n}")
+for n in ("Cover", "Safe"):
+    bad += [f"{n} uses {'.'.join(k)}, a result about a verdict" for k in judged(n) if k != ("HccTwoSeen", "J") or n == "Cover"]
+if len(judged("Compared")) < 5:
+    bad.append("the results about verdicts are not recognised in two_hop_final")
+if bad:
+    sys.exit("error:\n" + "\n".join(bad))
+print(f"ok: the protocol theorems use no implementation; state_cover uses {len(of('Cover', ivx))} constants of IV-X and state_safe {len(of('Safe', ivx))}, none about a verdict; two_hop_final uses {len(judged('Compared'))} such")
+PY
+
+finish_checks
