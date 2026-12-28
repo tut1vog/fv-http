@@ -17,11 +17,14 @@
     read.  The server of HF takes the content of a request at once, so no
     count of the octets of the content read is given.
 
-    Of an intermediary and one request received downstream ([Section
+    Of an intermediary and one request in hand ([Section
     Disposed]): it was taken in hand ([Held]), sent on ([Sent]), answered
     ([Replied]), given up ([Left]).  "Neither sent on nor answered"
     ([Idle]) and "nothing begun with it" ([Unhandled]) are different
-    ([idle_or_not]).  Each of the four stays ([disposed_stays]); that the
+    ([idle_or_not]).  None says that the request was received whole:
+    HTTP/1.1 shows one in hand also by its header section alone.  That is
+    [HFXWhole.Complete], and with it [HFXWhole.Forsaken].  Each of the
+    four stays ([disposed_stays]); that the
     request will not be sent on follows from having given it up, and from
     keeping to it ([left_unsent]). *)
 

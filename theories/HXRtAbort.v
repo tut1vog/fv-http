@@ -105,6 +105,11 @@ Proof.
   - intros (h1 & e & h2 & -> & I). rewrite tell_app. apply in_or_app. right. cbn [tell app]. apply in_or_app. left. exact I.
 Qed.
 
+(** Every response given up has its note. *)
+Fixpoint Noted (h0 h : list (lev F)) : Prop := match h with [] => True | e :: h' => (match e with LDrop _ _ _ => note_of (does_ F h0) e <> [] | _ => True end) /\ Noted (h0 ++ [e]) h' end.
+Lemma noted_app h0 h h' : Noted h0 (h ++ h') <-> Noted h0 h /\ Noted (h0 ++ h) h'.
+Proof. revert h0. induction h as [|e h IH]; intros h0; cbn [app Noted]; [rewrite app_nil_r; tauto|]. rewrite IH, <- !app_assoc. cbn [app]. tauto. Qed.
+
 (** ** The HTTP/1.1 connection *)
 Definition gone (s : sconn) := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WGone (s_pre s).
 Definition ended_ (k : cconn) := mkCconn (c_all k) (c_in k) EFin (c_sent k) (c_wait k) (c_got k) (c_out k) (c_left k) (c_mode k).
@@ -146,11 +151,11 @@ Section Go.
 Variable d0 : dside.
 Local Abbreviation Hrun := (LRun F cut_program cu su d0).
 Local Abbreviation done := (does_ F).
-Definition Goes_ (h : list (lev F)) (x' : cut) (l : list (RTSys.event + note)) : Prop := exists h', Hrun (h ++ h') (hist_st x') /\ tell h h' = l.
+Definition Goes_ (h : list (lev F)) (x' : cut) (l : list (RTSys.event + note)) : Prop := exists h', Hrun (h ++ h') (hist_st x') /\ tell h h' = l /\ Noted h h'.
 Lemma go_one h x e x' l : Hrun h (hist_st x) -> PStep (F := F) cut_program cu su (done h) (hist_st x) e (hist_st x') -> tell_one (done h) (LDo F e) = l -> Goes_ h x' l.
-Proof. intros R S E. exists [LDo F e]. split; [exact (LR_do _ _ _ _ _ _ _ _ _ R S)|]. cbn [tell]. rewrite app_nil_r. exact E. Qed.
+Proof. intros R S E. exists [LDo F e]. split; [exact (LR_do _ _ _ _ _ _ _ _ _ R S)|]. cbn [tell]. rewrite app_nil_r. split; [exact E|split; exact I]. Qed.
 Lemma go_two h x1 x2 l1 l2 : Goes_ h x1 l1 -> (forall h', Hrun (h ++ h') (hist_st x1) -> Goes_ (h ++ h') x2 l2) -> Goes_ h x2 (l1 ++ l2).
-Proof. intros (h1 & R1 & E1) H. destruct (H h1 R1) as (h2 & R2 & E2). exists (h1 ++ h2). rewrite app_assoc. split; [exact R2|]. rewrite tell_app, E1, E2. reflexivity. Qed.
+Proof. intros (h1 & R1 & E1 & N1) H. destruct (H h1 R1) as (h2 & R2 & E2 & N2). exists (h1 ++ h2). rewrite app_assoc. split; [exact R2|]. rewrite tell_app, E1, E2, noted_app. auto. Qed.
 Lemma lrun_up h x : Hrun h (hist_st x) -> XRun cu su (up_ev 0 (done h)) (k_of x, s_of x).
 Proof. intros R. exact (proj1 (up_proj _ _ _ _ _ _ _ (l_erase _ _ _ _ _ _ _ R)) 0 _ eq_refl). Qed.
 Lemma go_up h x e x' : Hrun h (hist_st x) -> XStep cu su (k_of x, s_of x) e (k_of x', s_of x') -> side_of x' = side_of x -> ev_begun e = [] -> Goes_ h x' (map inl (ev_of (done h) (PUp (F := F) 0 e))).
@@ -181,9 +186,9 @@ Lemma go_pick h x h1 x' l : Hrun h (hist_st x) -> PickOk (F := F) (done h) [(k_o
   (Hrun (h ++ [LDo F (PPick (F := F) h1)]) (hist_st x) -> nth_error (picks (done (h ++ [LDo F (PPick (F := F) h1)]))) (length (picks (done h))) = Some h1 -> Goes_ (h ++ [LDo F (PPick (F := F) h1)]) x' l) -> Goes_ h x' l.
 Proof.
   intros R Pk K. assert (R1 : Hrun (h ++ [LDo F (PPick (F := F) h1)]) (hist_st x)) by (eapply LR_do; [exact R|apply PS_pick; exact Pk]).
-  destruct (K R1) as (h' & R' & E').
+  destruct (K R1) as (h' & R' & E' & N').
   - rewrite does_app. cbn [does_ flat_map done_of app]. destruct (records_kept F (done h) [PPick (F := F) h1]) as (_ & E & _). rewrite E, nth_error_app2, Nat.sub_diag by lia. reflexivity.
-  - exists (LDo F (PPick (F := F) h1) :: h'). split; [change (?a :: h') with ([a] ++ h'); rewrite app_assoc; exact R'|]. cbn [tell]. rewrite E'. reflexivity.
+  - exists (LDo F (PPick (F := F) h1) :: h'). split; [change (?a :: h') with ([a] ++ h'); rewrite app_assoc; exact R'|]. cbn [tell]. rewrite E'. split; [reflexivity|split; [exact I|exact N']].
 Qed.
 Lemma go_made h x x' i n r a (instead : bool) q : Hrun h (hist_st x) -> k_of x' = k_of x -> s_of x' = s_of x -> dstep_ (side_of x) (DGive i a) (side_of x') -> fetched (g_up (y_g (x_core x))) n = Some (q, r) ->
   (if instead then down_of (req_method q) r = None /\ exists st, a = own_of (req_method q) st else down_of (req_method q) r = Some a) -> Goes_ h x' [inl (if instead then EReplace i n else ERelay i n)].
@@ -230,7 +235,7 @@ Proof.
     + change [LDo F (PHold (F := F) i v); ?z] with ([LDo F (PHold (F := F) i v)] ++ [z]). rewrite app_assoc. fold h1. eapply LR_do; [exact R1|]. unfold hist_st. rewrite Ek.
       replace (k_of (on_core x (set_up y (enqueue (g_up (y_g y)) u q)))) with (enqueue (g_up (y_g y)) u q) by (unfold k_of; cbn; destruct (x_end x); [discriminate Al|reflexivity]).
       refine (PS_send F _ _ _ (done h1) (side_of x) [] _ _ _ [] _ _ X eq_refl _). exists i, v. split; [exact N|exists u; exact Up].
-    + cbn [tell app]. fold h1. unfold tell_one. cbn [ev_of note_of map app]. rewrite N, Lf, !app_nil_r. reflexivity.
+    + split; [|cbn; auto]. cbn [tell app]. fold h1. unfold tell_one. cbn [ev_of note_of map app]. rewrite N, Lf, !app_nil_r. reflexivity.
   - (* octets written *)
     assert (S : reads (g_up (y_g y)) /\ y' = set_up y (up_wrote n (g_up (y_g y))) /\ es = []) by (clear -H; stepped H; unfold reads; auto). destruct S as (Rd & -> & ->).
     assert (Ek : x_end x = false) by (destruct (x_end x); [discriminate Al|reflexivity]).
@@ -310,7 +315,7 @@ Proof.
     unfold s_of in *. rewrite Q in *. set (o := y_o (x_core x)) in *. set (o1 := sapply XsShut o).
     assert (X1 : XStep cu su (k_of x, o) XsShut (k_of x, o1)) by (split; [split; [cbn; rewrite Us; discriminate|split; [exact Bu|apply fin_same]]|split; [reflexivity|exact I]]).
     assert (X2 : XStep cu su (k_of x, o1) XsGone (k_of x, gone o)) by (split; [split; [reflexivity|split; [exact Bu|apply fin_same]]|split; [reflexivity|exact I]]).
-    exists [LDo F (PUp (F := F) 0 XsShut); LDo F (PUp (F := F) 0 XsGone)]. split; [|reflexivity]. change [?a; ?b] with ([a] ++ [b]). rewrite app_assoc.
+    exists [LDo F (PUp (F := F) 0 XsShut); LDo F (PUp (F := F) 0 XsGone)]. split; [|split; [reflexivity|cbn; auto]]. change [?a; ?b] with ([a] ++ [b]). rewrite app_assoc.
     unfold hist_st in *. unfold s_of in *. cbn [x_shut x_core]. rewrite Q in R. eapply LR_do; [eapply LR_do; [exact R|]|].
     + exact (PS_up F cut_program cu su _ (side_of x) [] _ _ _ [] X1 eq_refl).
     + exact (PS_up F cut_program cu su _ (side_of x) [] _ _ _ [] X2 eq_refl).
@@ -331,22 +336,24 @@ Proof.
     destruct (answer_of x i) eqn:An; [discriminate|]. destruct (fetched (g_up (y_g (x_core x))) n) as [[q r]|] eqn:Fe; [|discriminate]. injection H as <- <- <-. exists [inr (NDrop i n)]. split; [|split; reflexivity].
     destruct (fetched_hand_ _ _ _ _ _ R Fe) as (h1 & Eq & V & Pk). apply (go_pick h x h1); [exact R|exact Pk|]. intros R1 N. exists [LDrop F (length (picks (done h))) i]. split.
     + eapply LR_drop; [exact R1|]. apply nth_error_Some. rewrite N. discriminate.
-    + cbn [tell]. unfold tell_one. cbn [note_of]. rewrite N. destruct h1 as [c1 f1 a1 q1 v1]. cbn in V. subst v1. reflexivity.
+    + cbn [tell Noted]. unfold tell_one. cbn [note_of]. rewrite N. destruct h1 as [c1 f1 a1 q1 v1]. cbn in V. subst v1. split; [reflexivity|split; [discriminate|exact I]].
 Qed.
 End Go.
 
 Lemma evs_app a b : evs (a ++ b) = evs a ++ evs b. Proof. apply flat_map_app. Qed.
 Lemma nts_app a b : nts (a ++ b) = nts a ++ nts b. Proof. apply flat_map_app. Qed.
 (** ** Every run, cut short anywhere *)
-Theorem cut_history t u x : RTAbort.Run jobs t u x -> exists d0 h, LRun F cut_program cu su d0 h (hist_st x) /\ evs (tell [] h) = t /\ nts (tell [] h) = u.
+Theorem cut_noted t u x : RTAbort.Run jobs t u x -> exists d0 h, LRun F cut_program cu su d0 h (hist_st x) /\ evs (tell [] h) = t /\ nts (tell [] h) = u /\ Noted [] h.
 Proof.
-  intros R. assert (G : Unmarked (x_core x) /\ exists d0 h, LRun F cut_program cu su d0 h (hist_st x) /\ evs (tell [] h) = t /\ nts (tell [] h) = u).
-  { induction R as [x B|t u x a x' es ns _ (U & d0 & h & R & E1 & E2) S].
+  intros R. assert (G : Unmarked (x_core x) /\ exists d0 h, LRun F cut_program cu su d0 h (hist_st x) /\ evs (tell [] h) = t /\ nts (tell [] h) = u /\ Noted [] h).
+  { induction R as [x B|t u x a x' es ns _ (U & d0 & h & R & E1 & E2 & N) S].
     - unfold begin in B. destruct (start jobs) as [y|] eqn:S; [|discriminate B]. injection B as <-. unfold start in S. destruct (mux_client jobs); [|discriminate]. destruct gate_link as [l|]; [|discriminate]. injection S as <-.
-      split; [split; reflexivity|]. eexists _, [LDo F (POpen (F := F))]. split; [|split; reflexivity]. exact (LR_do F cut_program cu su _ [] _ _ _ (LR_here _ _ _ _ _) (PS_open F cut_program cu su [] _ [])).
-    - split; [exact (act_unmarked _ _ _ _ _ S U)|]. destruct (go_act d0 h x a x' es ns R U S) as (l & (h' & R' & E) & L1 & L2). exists d0, (h ++ h'). split; [exact R'|]. rewrite tell_app, evs_app, nts_app. cbn [app]. rewrite E, E1, E2, L1, L2. split; reflexivity. }
+      split; [split; reflexivity|]. eexists _, [LDo F (POpen (F := F))]. split; [|split; [reflexivity|split; [reflexivity|cbn; auto]]]. exact (LR_do F cut_program cu su _ [] _ _ _ (LR_here _ _ _ _ _) (PS_open F cut_program cu su [] _ [])).
+    - split; [exact (act_unmarked _ _ _ _ _ S U)|]. destruct (go_act d0 h x a x' es ns R U S) as (l & (h' & R' & E & N') & L1 & L2). exists d0, (h ++ h'). split; [exact R'|]. rewrite tell_app, evs_app, nts_app. cbn [app]. rewrite E, E1, E2, L1, L2. split; [reflexivity|]. split; [reflexivity|]. apply noted_app. auto. }
   exact (proj2 G).
 Qed.
+Corollary cut_history t u x : RTAbort.Run jobs t u x -> exists d0 h, LRun F cut_program cu su d0 h (hist_st x) /\ evs (tell [] h) = t /\ nts (tell [] h) = u.
+Proof. intros R. destruct (cut_noted _ _ _ R) as (d0 & h & A & B & C & _). eauto. Qed.
 
 (** ** What the events and the notes name *)
 Section Names.
@@ -558,7 +565,7 @@ Theorem not_kept t u x a x' i i' n es ns : RTAbort.Run jobs t u x -> In (NDrop i
 Proof.
   intros Rn Iu S Es. destruct (cut_history _ _ _ Rn) as (d0 & h & R & E1 & E2). assert (U : Unmarked (x_core x)).
   { clear -Rn. induction Rn as [x B|t u x a x' es ns _ U S]; [|exact (act_unmarked _ _ _ _ _ S U)]. unfold begin in B. destruct (start jobs) as [y|] eqn:S; [|discriminate B]. injection B as <-. unfold start in S. destruct (mux_client jobs); [|discriminate]. destruct gate_link; [|discriminate]. injection S as <-. split; reflexivity. }
-  destruct (go_act d0 h x a x' es ns R U S) as (l & (h' & R' & E) & L1 & L2). exists d0, (h ++ h'). split; [exact R'|]. rewrite tell_app, evs_app, nts_app. cbn [app]. rewrite E, E1, E2, L1, L2. split; [reflexivity|]. split; [reflexivity|]. intros K.
+  destruct (go_act d0 h x a x' es ns R U S) as (l & (h' & R' & E & _) & L1 & L2). exists d0, (h ++ h'). split; [exact R'|]. rewrite tell_app, evs_app, nts_app. cbn [app]. rewrite E, E1, E2, L1, L2. split; [reflexivity|]. split; [reflexivity|]. intros K.
   (* the hand that was given up *)
   rewrite <- E2 in Iu. apply (note_in h) in Iu as (a1 & e & b1 & Eh & Ie). destruct e as [e|k|k i0]; cbn [note_of] in Ie; [destruct e as [|[| |] ?| | | | |]; try contradiction Ie; destruct Ie as [Ie|[]]; discriminate Ie|contradiction Ie|].
   destruct (nth_error _ k) as [[c1 f1 p1 q1 [n1 r1|]]|] eqn:N1; try contradiction Ie. destruct Ie as [Ie|[]]. injection Ie as -> ->. set (hd1 := mkHand c1 f1 p1 q1 (Read n r1)) in *.

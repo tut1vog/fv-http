@@ -253,8 +253,11 @@
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
 | `theories/HFXStatus.v` | HFX30：供裁决使用的执行事实 `Unconsumed`、`GivenUp`，代理对请求的处置 `Held`、`Sent`、`Replied`、`Left`、`Idle` |
 | `theories/HFXStatusEx.v` | HFX30：上述谓词的具体执行 |
+| `theories/HFXWhole.v` | HFX-F07 至 F09：完整接收 `Complete`、`Forsaken`，请求归属忠实性 `Faithful`，三种事实能否穷尽 |
+| `theories/HFXWholeEx.v` | HFX-F07：只取用请求头就放弃、完整接收后放弃、仍可能转发的执行 |
 | `theories/HXRtAbort.v` | HFX23、HFX24：`RTAbort.Run` 的联合历史 `cut_history` 与来源对应 |
 | `theories/HXRtAbortEx.v` | HFX29：RT 十二条中止执行的历史与上游连接的状态 |
+| `theories/HXRtFaithful.v` | HFX-F08：`RTAbort` 丢弃记录的请求归属何时正确，归属错误的执行 `wrong_label` |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |

@@ -13,10 +13,12 @@
     - [over_step], [over_run]: what is over stays so, and no event of it
       follows, whatever the two ends do;
     - [Never]: a fact that holds in no continuation.  [Done], [Never] and
-      [Open] (some continuation has it) exclude each other as they should
+      [Open] (some continuation has it) exclude each other on executions
       ([never_not_done], [open_not_never]), and the first two stay
       ([never_stays], [done_stays]), so what has once become impossible
       does not come back;
+    - that one of the three always holds is not said, and for all facts at
+      once it would be the excluded middle ([HFXWhole.cover_classical]);
     - [never_written], [never_arrived], [never_read], [never_begun],
       [never_generated], [never_taken]: for each work that is over, what
       had not been done by it is never done;
@@ -186,7 +188,8 @@ Proof. intros O N t' b' R' (g & I & H). apply N. rewrite (no_gens _ _ _ _ _ _ R 
 Theorem never_received j : Over (Reads ToClient) b -> ~ Received t j -> Never t (fun u => Received u j).
 Proof. intros O N t' b' R' (y & I & H). apply N. rewrite (no_reads _ _ _ _ _ _ R R' O) in I. exists y. auto. Qed.
 (** A message generated and not written whole; not come whole; not read
-    through.  Each makes the next impossible as well. *)
+    through.  Each makes the next impossible as well.  That it is not
+    written whole now is not enough: the writing has to be over. *)
 Theorem never_read w m : Generated w t m -> Over (Reads w) b -> ~ ReadThrough w t m -> Never t (fun u => ReadThrough w u m).
 Proof.
   intros G O N t' b' R' (_ & a & z & I & L & Z). destruct (no_overs _ _ _ _ _ _ R R' w O _ _ I) as [I0|E]; [|lia]. apply N. split; [exact G|]. exists a, z. auto.
@@ -207,7 +210,9 @@ Proof.
   split; [exact A|]. split; [exact B|exact (never_through _ _ B)].
 Qed.
 
-(** *** HFX27: how far each message came is final *)
+(** *** HFX27: how far each message came is final
+    But for intervals of no octet, which may still be gone over
+    ([HFXWhole.empty_pass]). *)
 Definition put_of w (u : list xev) m := Nat.min (length (mi_text m)) (length (outs w u) - mi_at m).
 Definition got_of_ w (u : list xev) m := Nat.min (length (mi_text m)) (length (ins w u) - mi_at m).
 Theorem in_order w m : Generated w t m -> got_of_ w t m <= put_of w t m <= length (mi_text m).

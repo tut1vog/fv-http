@@ -5,12 +5,16 @@
     impossible follows from the connection: [down_never], [up_never] carry
     [HFXEnds.Never] of one connection to every continuation of the
     intermediary's execution, whatever it does on the others.  What the
-    intermediary has *given up* follows from no connection: a request that
+    intermediary has *given up* does not follow from the facts of the
+    connections and the general rules of an intermediary (the states of a
+    given program may show it): a request that
     it has in hand may be sent on over a new connection also when the
     client is gone ([HFXEndsEx.sent_after_all]).  So giving up is an act
     of its own, and has to be on record: [LLeave k], the request in hand
     [k] is not to be sent on; [LDrop k i], the response in hand [k] is not
-    to be used, which had been taken for request [i].
+    to be used, with the declaration that it is one to request [i].  Only
+    [k] is bound to the execution; that the declaration is true is a
+    property of its own ([HFXWhole.Faithful]).
 
     - [LRun]: executions with these acts.  Leaving them out gives an
       execution of [HFXProxy] ([l_erase]), and every one is got so
