@@ -502,7 +502,7 @@ flowchart TD
 | HF 增量接收 → HF 双连接 | `ReqPart` 和 `RspPart` 按解码后的内容检查写出。响应可在上游完整读取前开始转发 | `theories/HFRelayFlow.v`、`theories/HFRelayFlowEx.v` | 使用者指定消息起点与转换契约 |
 | HF 双连接 → HF 隧道 | 用请求日志和实际读取确定切换位置。两跳传递分别验证 | `theories/HFPositions.v`、`theories/HFCut.v`、`theories/HFTunnelLink.v` | 兼容性由新协议契约提供 |
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
-| HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务的一个子集（`RefHFConforms.ref_conforms`），HTTP/1.1 三个角色与 HTTP/2 双端的任意执行都满足（`RefHFConforms.http1_conforms`、`RefHFConforms.http2_conforms`，客户端需连接通向目标，HTTP/2 客户端还需事先知道目标支持 HTTP/2），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取与适配层属于可信边界 |
+| HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务中已证的部分（`RefHFConforms.ref_conforms`），HTTP/1.1 三个角色、HTTP/2 双端与 HTTP/3 双端的任意执行都满足（`RefHFConforms.http1_conforms`、`RefHFConforms.http2_conforms`、`RefHFConforms.http3_conforms`，客户端需连接通向目标，HTTP/2 客户端还需事先知道目标支持 HTTP/2，HTTP/3 需证书已验证），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取、适配层与 QUIC 属于可信边界 |
 | REF 与 HF 的执行 → HCC-X v0.1（RT） | 已证：HTTP/1.1 一跳是 HF 联合机器的运行（`RTSys.exec_h1`），事件符合状态中的数据（`RTSys.exec_facts`），两跳观测是执行的函数（`RTObs.observed_as`），正确代理的执行没有冲突；请求目标有身份时，结束的执行判 Safe（`RTRight.right_safe`），HCC-X v0.1 不变 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTGen.v`、`theories/RTRight.v` | 不含中断与 Expect；代理是抽象模型 |
 <!-- END entry architecture-relations -->
 
