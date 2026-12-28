@@ -496,6 +496,7 @@ flowchart TD
 | HF 增量接收 → HF 双连接 | `ReqPart` 和 `RspPart` 按解码后的内容检查写出。响应可在上游完整读取前开始转发 | `theories/HFRelayFlow.v`、`theories/HFRelayFlowEx.v` | 使用者指定消息起点与转换契约 |
 | HF 双连接 → HF 隧道 | 用请求日志和实际读取确定切换位置。两跳传递分别验证 | `theories/HFPositions.v`、`theories/HFCut.v`、`theories/HFTunnelLink.v` | 兼容性由新协议契约提供 |
 | HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务的一个子集（`RefHFConforms.ref_conforms`），HTTP/1.1 三个角色与 HTTP/2 双端的任意执行都满足（`RefHFConforms.http1_conforms`、`RefHFConforms.http2_conforms`，客户端需连接通向目标，HTTP/2 客户端还需事先知道目标支持 HTTP/2），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取与适配层属于可信边界 |
+| REF 与 HF 的执行 → HCC-X v0.1（RT） | 已证：HTTP/1.1 一跳是 HF 联合机器的运行（`RTSys.exec_h1`），事件符合状态中的数据（`RTSys.exec_facts`），两跳观测是执行的函数（`RTObs.observed_as`），HCC-X v0.1 不变 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTGen.v` | 正确代理的一般 Safe 未证 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

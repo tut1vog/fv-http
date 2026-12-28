@@ -481,6 +481,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 可执行参考实现 REF-X（REF-X11 起）：HTTP/1.1 剩余入口与封闭系统 | 剩余 15 个入口中适用于 HTTP/1.1 的九个全部并入同一次执行的总陈述，八个无条件，`relay_response` 在封闭系统之外带有条件，三个 REF 程序合成封闭系统，每次执行都是 HF 的一次联合执行，用户收到的响应有确定的来源，不需要前提（REF-R1 已证明）。HTTP/1.1 阶段冻结 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
 | 可执行参考实现 REF-X（REF-X26–REF-X35）：HTTP/2 完整执行符合性 | 控制器改为直接在 HF 审计状态上运行，适用于 HTTP/2 客户端和源站的 HF 入口全部已证，包括流量控制、流复位、GOAWAY、中间响应和尾部。内部失败证明为不可达。合法的 CONNECT 在单条流上被拒绝，失败的连接也逐条报告结果。剩余义务登记为 REF-H2-2 至 REF-H2-8 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#10-http2-阶段的结论) |
 | 可执行参考实现 REF-X（REF-X36–REF-X45）：HTTP/2 封闭系统，待用户验收 | 客户端与源站两个程序直接相连，任意切分、交错和中断下双端合规且不放弃连接，请求与响应的来源按流号、流内序号和连接位置证明，内容相同也不影响。不中断时执行必然结束并回答每条请求。`support_duty` 已证，REF-F21 完成 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http2-封闭系统) |
+| 往返执行 RT-I | 待用户验收：三方系统，由执行算出的两跳观测，七次具体执行的裁决，对任意执行的配对结论 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTEx.v`、`theories/RTGen.v`、[`rt-i.md`](rt-i.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -559,6 +560,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26，但它的对应是 PARTIAL，M/N 的可达上界仍是 0/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
 | 可执行参考实现 REF-X46 至 REF-X-FINAL | REF-X36–X45 验收之后依次进行，编号按实际工作量调整。X46–X55：HTTP/3 与 QPACK 的完整符合性，含动态表。X56–X65：HTTP/3 封闭系统，与独立 QUIC 实现互操作。X66–X75：HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10 节 |
+| 往返执行 RT-II | 正确配对的代理的每次完整执行都判 Safe：两端对 HTTP/2 帧的理解一致，每次转换符合 HCC-X 的要求。之后加入中断与 Expect | [`rt-i.md`](rt-i.md) 第六、八节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标
