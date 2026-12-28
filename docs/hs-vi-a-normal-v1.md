@@ -40,8 +40,8 @@
 | 命题 | 状态 |
 |---|---|
 | 记录长成 `NormalObs` 的观察判为 Safe | **已证**（`normal_safe`） |
-| 存在满足 `NormalObs` 的观察 | **已证**（`one_obs_normal`） |
-| 正常的 HF 执行投影出来的观察满足 `NormalObs` | **未证**，归 HS-VI-B |
+| 存在满足 `NormalObs` 的观察 | **已证**，保留 `HSOne.TargetDet` 前提（`one_obs_normal`、`one_obs_safe`） |
+| 正常的 HF 执行必然产生这样的观察 | **OPEN**，归 HS-VI-B |
 
 第三条才是 `∀e∈Normal_H1, HSafe(π_X(e))` 的完整形式。本轮给出的是它的候选侧一半，执行侧那一半要等两端记录相同的投影定理。我不把这条定理计入「已获得的协议安全保证」，理由和用户在 HS-F251 里讲的一样。
 
@@ -81,6 +81,24 @@
 
 第 6 条 SD-II 维持现判（V-13），理由是用户对 V-C8 的裁决只放开终止性 408 那一条；要放开需先有执行见证说明「先一条连接级错误、再一条终止性 408」是合法通信。**本线目前没有这样的执行**：HF 的连接级响应见证只有空闲超时那一条 408（`HFMultiEx.idle_crosses`、`idle_shut`），造第二条非终止的连接级响应需要新的服务器行为，不在本阶段范围内。
 
+## HS-F261 整改：本轮成果的归类
+
+按评审，这一轮的结论分三层归档，不混着讲。
+
+| 命题 | 状态 |
+|---|---|
+| 满足 `NormalObs` 的良构观察判 `XOneH1B.HSafe` | **已证**（`normal_safe`） |
+| 存在满足条件的手工观察 | **已证**，保留 `HSOne.TargetDet` 前提（`one_obs_normal`、`one_obs_safe`） |
+| 正常 HF 执行必然产生这样的观察 | **OPEN** |
+
+两点说明。
+
+**`NormalDir` 已经要求读写两表相等**，而这恰好承担了协议执行里相当重要的一部分一致性义务，所以第一条不能读成「协议保证了这一点」。它说的是：**如果**记录长成这个样子，候选就判 Safe。
+
+**`one_obs_safe` 不是第二条真实 HF 执行见证**。它是「存在满足条件的观察」这一层的见证，观察是按 HF 的记录手工装配的。本线真实执行的见证是 `HSXViews.after_xf_safe` 与 `HSXHead.head_viol`，而按 HS-F260，连那两条也只是「可达执行＋在它末状态上手工装配的观察」。
+
+**`src_of_nodup` 归为区间身份构造的条件正确性**：它说的是在同一方向上写出区间互异时 `XOneH1B.srcof` 返回取用者自己那一行。HF 执行的记录是否满足这个区间性质，本轮没有证明，需要另外证。
+
 ## 每个执行域的三项固定报告
 
 ### HCC-X v0.1 单跳 H1
@@ -89,7 +107,7 @@
 |---|---|---|
 | `∀e, HSafe(π_X(e))` | **NO** | `HSXHead.head_viol`（定界过强，SD-II 已登记为定义缺口） |
 | `∀e, ¬HViol(π_X(e))` | **NO** | 同上 |
-| `∃e, HSafe(π_X(e))` | **YES** | `HSXViews.after_xf_safe`（真实执行）、`HSXNormal.one_obs_safe`（一般定理的实例） |
+| `∃e, HSafe(π_X(e))` | **YES** | `HSXViews.after_xf_safe`（真实执行）、`HSXNormal.one_obs_safe`（一般定理的实例，手工装配的观察，**不是第二条真实执行见证**） |
 | `∃e, HGap(π_X(e))` | **OPEN** | 有判据（`HSXLife.part_q_gap`、`part_r_gap`），还没有落在判据上的具体执行 |
 
 ### `HSFinal.DomRange`（HCC v1，回归基线）
@@ -117,4 +135,4 @@
 ## 本轮的定理
 
 `theories/HSXNormal.v`（新建）：`src_of_nodup`、`NormalDir`、`normal_dir_rows`、`normal_dir_writes`、`normal_dir_noconflict`、`normal_dir_no_boundary`、`normal_dir_no_overlap`、`normal_dir_taken`、`normal_dir_take_of`、`normal_dir_keys`、`normal_dir_sourced`、`normal_dir_traced`、`normal_dir_full`、`AllEnded`、`Covers`、`all_ended_closed`、`all_ended_no_endconflict`、`NormalObs`、`normal_no_conflict`、`normal_complete`、`normal_safe`、`normal_not_viol`、`normal_not_gap`、`one_dirq_normal`、`one_dirr_normal`、`one_obs_wf`、`one_obs_keys`、`one_obs_normal`、`one_obs_safe`。
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXHead HSXLife HSXNormal HSXObs HSXViews = 2227 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXHead HSXLife HSXNormal HSXObs HSXViews = 2238 -->

@@ -1998,12 +1998,16 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3560 -->
+- **HS626 的一般安全定理分三层归档**（HS-F261）：`HSXNormal.normal_safe`（满足 `NormalObs` 的良构观察判 `XOneH1B.HSafe`）已证；`HSXNormal.one_obs_normal`／`one_obs_safe`（存在满足条件的观察）已证，保留 `HSOne.TargetDet` 前提，而且那是**手工装配的观察，不是第二条真实 HF 执行见证**；「正常 HF 执行必然产生这样的观察」仍是 OPEN。`NormalDir` 已经要求读写两表相等，这本身就承担了协议执行里重要的一部分一致性义务，所以第一条不能读成协议保证了它。`HSXNormal.src_of_nodup` 归为区间身份构造的条件正确性：HF 执行的记录是否满足所需的区间互异性质，需要另外证明。
+
 <!-- entry limitations-scope 3546 -->
 - **一般安全定理只证了候选侧那一半**（HS626）：`HSXNormal.normal_safe` 说记录长成 `HSXNormal.NormalObs` 的观察判为 Safe，`HSXNormal.one_obs_normal` 说这个形状可满足；但「正常的 HF 执行投影出来的观察满足 `NormalObs`」还没有证。`NormalObs` 要求两端的表相同，那正是两端一致那一步，要由 `HSJoint.conn_read_at` 从运行证出来——`HSXObs.srv_reads_of_run` 已走通服务器读取一侧，客户端归档一侧还没有。所以这条定理不计入已获得的协议安全保证。
 - **同一个键的多条响应与多条连接级响应未定**（HS628，SD-II 已登记为 V-12 与 V-13）：`HSXNormal.NormalObs` 为排除 `XOne.ExtraFinal` 假设了同一个键不会有两行响应，这对只有终局响应的交换成立，带 100-continue 或 103 的交换则不成立，而候选没有说该怎么判（V-12：本阶段接受这条假设，`HSXNormal.normal_safe` 的适用域已写明只覆盖只有终局响应的交换，v0.2 方向交用户裁决）；`XOneH1B.Res408` 也只给了一条终止性 408 的例外，一条连接上若有两条无交换号的响应，候选一律判误归属（V-13：维持现判，要放开需先有执行见证说明那是合法通信，本线目前没有这样的执行）。
 
 <!-- entry limitations-scope 3545 -->
-- **候选版的裁决还没算（F260）**：候选的 `hok_conn` 归 SD-II，而 `XOneH1B.Res408`、`XOneH1B.TakenQ`、`XOneH1B.HFinished`、`XOneH1B.HConflict` 都要跟着换一遍才能算出候选版裁决。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身。
+- **放宽版的完整裁决归 SD-II（HS-F259）**：HS 只证了冻结版的裁决，以及「十项比较里差异仅在 `h1bd`」这一条事实（`HSXHead.head_agree_but_bnd`、`HSXHead.head_not_hok`）。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身；放宽后的 `XOneH1B.HSafe` 本线**没有证明**，它归 SD-II 的 F260，对的是 `UViewC` 的候选定义。
+- **HS-VI-A 的两条 H1 观察是「可达执行＋手工装配的观察」**（HS-F260）：`HSAfter.after_run` 已改成一条具体运行（空输入时的空标记，`HSAfter.answers_nil`），`HSXViews.after_said`／`after_out`／`after_ok3_octets`／`after_t408_octets` 证明观察里的响应与文本就是运行自己的记录与写出的字节，`HSXViews.after_buffers` 给出两侧都没有未读未写字节这一执行事实；但 `XOneH1B.hobs` 的完整性标志是观察自己声明的字段，上面的引理只说明执行与所声明的值一致，**不是执行强迫取这个值**。所以这里是可达执行上手工装配的观察，不是统一执行投影上的存在性。坐标按 SD-II 的 V-15 取原始通信字节：请求区间来自 `HSProjReq.qspan`（切 `c_out`），响应区间来自 `HSLayout.spans_of`（取 `after_out` 认定的写出字节）。
 - **Gap 只有判据，没有落在判据上的具体执行**：`HSXLife.part_q_gap`、`HSXLife.part_r_gap` 给出什么形状判 `XOneH1B.HGap`，但还没有一条具体执行被证明具有那个形状；`HSXViews.after_x1` 已知 `~ XOneH1B.HSafe`，还要排除 `XOneH1B.HConflict` 才能定为 Gap。
 - **候选的观察记不住两个方向之间的事件顺序**（HS625 提出，SD-II 已登记为 V-11，留待 v0.2 接口）：`XOneH1B.HConflict0` 与 `XOneH1B.HComplete` 的子句只在同一个方向内部比较区间，所以「服务器在读完请求之前就答复」在这份观察里不是一个形状，候选判不出它。提前响应本身合规，顺序证据真正有用的地方是归属——响应写出时对应请求读到了哪里；要补的形状是这一项，证据来自 HF-X 的联合事件历史，与 HF-X-III 的生命周期接口一起设计。
 

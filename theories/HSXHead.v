@@ -20,10 +20,17 @@
     HCC-X v0.1 the 408 clause does not apply, because [XOneH1B.hok]
     compares [h1bd], and the client's filing of the 408 under request 1
     is then a plain misattribution - the verdict is [XOneH1B.HViol].
-    Under the approved relaxation, where a connection-level response is
-    compared without [h1bd], the clause applies and the same execution is
-    safe.  Both verdicts are proved here, the second against a local
-    mirror of the relaxation, marked as such: SD-II owns the candidate.
+
+    What is proved here, and what is not (HS-F259).  Proved: the two
+    sides agree on the nine items of [hok] other than [h1bd]
+    ([head_agree_but_bnd]), [hok] itself fails ([head_not_hok]), the 408
+    clause therefore does not apply ([head_no_res408]), and the frozen
+    verdict on this execution is [XOneH1B.HViol] ([head_viol],
+    [head_not_safe]).  [hok_conn] is a local mirror of the relaxation's
+    nine-item agreement, used to say which item the frozen judgement
+    turns on; the relaxed [HSafe] of this execution is *not* proved
+    here.  That verdict belongs to SD-II's F260, against the candidate
+    definitions of [UViewC]; HS does not build a candidate of its own.
 
     No axiom; no file of HF, of HCC-X or of another line is changed. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -63,9 +70,9 @@ Definition bk8 : cconn :=
 
 (** ** The run *)
 
-Theorem head_run : exists m, STRun cl2 origin_idle l_after (bk8, as7 m).
+Theorem head_run : STRun cl2 origin_idle l_after (bk8, as7 []).
 Proof.
-  destruct (answers_for ([] : bytes)) as (m & Am). exists m.
+  pose proof HSAfter.answers_nil as Am. pose ([] : bytes) as m.
   assert (V : ReqOctets strict gu gq false)
     by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
   assert (Vh : ReqOctets strict hu hq false)
@@ -204,6 +211,37 @@ Definition head_xf (cx : HFTargetUri.inbound) (g : request -> nat) : XOneH1B.hob
     (XOneH1B.BDir (cl_writes cx g bk8) (head_qrd cx g) None true true)
     (XOneH1B.BDir (srv_writes_full (as7 []) [ok3; HFMultiEx.t408]) (cl_takes_full bk8 l_after) None true true)
     [] (cl_cq bk8) (cl_cr bk8) (srv_sq (as7 [])) (srv_sr (as7 [])) XOne.FromHF XOne.FromHF true.
+
+(** ** HS-F260: what ties this observation to the run
+
+    [head_run] is one concrete run, not an existential over the idle
+    marker, and [bk8] with [as7 []] is its final state - the state
+    [head_xf] is built from.  As in [HSXViews], the only data written in
+    by hand is the list of response texts the span layout needs:
+    [head_said] and [head_out] say that list is what the run's own
+    records hold, [HSXViews.after_ok3_octets] and
+    [HSXViews.after_t408_octets] that each text is the octet form of the
+    response recorded for it, and [head_buffers] gives the execution
+    fact behind the complete flags - at the end the client has written
+    everything it had and read everything that arrived, and the server
+    has read everything that reached it.  Note what the run does *not*
+    deliver: the HEAD request's bytes never reach the server, which is
+    why it has no method for the 408.
+
+    The flags themselves are still fields the observation declares, so
+    this stays a reachable execution with an observation assembled by
+    hand over its final state, not a uniform projection.  Coordinates
+    are the raw wire bytes of the run (SD-II V-15). *)
+Lemma head_said : s_said (as7 []) = [[ok3_r]; [HFMultiEx.r408]].
+Proof. reflexivity. Qed.
+
+Lemma head_out : s_out (as7 []) = concat [ok3; HFMultiEx.t408].
+Proof. cbn [concat]. rewrite app_nil_r. reflexivity. Qed.
+
+Lemma head_buffers :
+  c_left bk8 = [] /\ c_in bk8 = [] /\ s_in (as7 []) = [] /\ s_left (as7 []) = [] /\
+  s_done (as7 []) = length (s_said (as7 [])) /\ s_all (as7 []) = gu.
+Proof. repeat split. Qed.
 
 Lemma head_sent : length (c_sent bk8) = 2.
 Proof. vm_compute. reflexivity. Qed.

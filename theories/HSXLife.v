@@ -20,6 +20,10 @@
       9112 6.3 item 2 the message is not delimited as HTTP/1.1, so
       [HSRview.bnd_of] is [None] and the view is not
       [XOneH1B.hfull] ([switch_not_full], [switch_take_not_complete]).
+      Completeness failing is not a verdict on its own (HS-F262): under
+      that take [XOneH1B.HSafe] does not hold ([switch_take_not_safe]),
+      and the observation is [XOneH1B.HGap] once it is well formed and
+      free of conflict ([switch_take_gap]).
 
     What the candidate cannot see is the order of events across the two
     directions: a response written before the request was read sits in a
@@ -138,6 +142,24 @@ Theorem switch_take_not_complete (o : XOneH1B.hobs) x m r cl :
 Proof.
   intros Ix Ev Eb ((_ & _ & _ & _ & _ & _ & _ & _ & (_ & Fr)) & _).
   pose proof (Fr x Ix) as Hf. rewrite Ev in Hf. exact (switch_not_full m r cl Eb Hf).
+Qed.
+
+(** HS-F262: failing completeness is not by itself a verdict.  Under the
+    given take, what is proved is that [XOneH1B.HSafe] does not hold;
+    the observation is [XOneH1B.HGap] once it is well formed and free of
+    conflict, and that is what this states. *)
+Theorem switch_take_not_safe (o : XOneH1B.hobs) x m r cl :
+  In x (XOne.r (XOne.rsp (XOneH1B.xone o))) -> XOne.rv x = rsp_hv_known m r cl ->
+  bnd_of m r = None -> ~ XOneH1B.HSafe o.
+Proof. intros Ix Ev Eb (_ & _ & Hc). exact (switch_take_not_complete o x m r cl Ix Ev Eb Hc). Qed.
+
+Theorem switch_take_gap (o : XOneH1B.hobs) x m r cl :
+  XOneH1B.HWF o -> ~ XOneH1B.HConflict o ->
+  In x (XOne.r (XOne.rsp (XOneH1B.xone o))) -> XOne.rv x = rsp_hv_known m r cl ->
+  bnd_of m r = None -> XOneH1B.HGap o.
+Proof.
+  intros W Nc Ix Ev Eb.
+  split; [exact W|split; [exact Nc|exact (switch_take_not_complete o x m r cl Ix Ev Eb)]].
 Qed.
 
 (** The 101 of a protocol switch is such a response: it is interim, and

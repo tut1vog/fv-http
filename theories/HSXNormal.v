@@ -16,6 +16,24 @@
     [XOneH1B.HSafe].  It is a theorem about the candidate, so it applies
     to any execution whose records have this shape, HF's or not.
 
+    How this round is to be filed (HS-F261).  Three propositions, three
+    states, and they are not to be run together:
+
+    - a well-formed observation satisfying [NormalObs] is
+      [XOneH1B.HSafe] - PROVED ([normal_safe]);
+    - such an observation exists - PROVED, with [HSOne.TargetDet] as a
+      premise ([one_obs_normal], [one_obs_safe]);
+    - a normal HF execution necessarily produces such an observation -
+      OPEN.
+
+    [NormalDir] already asks for [br b = bw b], which is itself a large
+    part of the consistency a real execution has to deliver, so the
+    first proposition does not say that the protocol provides it.
+    [one_obs] is a hand-built observation, not a second witness of a
+    real HF execution: the real executions of this line are the ones in
+    [HSXViews] and [HSXHead], and even those are reachable executions
+    with observations assembled over their final state (HS-F260).
+
     No axiom; no file of HF, of HCC-X or of another line is changed. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Catalogue Ambiguity Prefix Response RRole H1Ser RSer Server Early
@@ -39,7 +57,11 @@ Local Notation xrow := (span * option nat * XOneH1B.hv)%type.
 (** ** Finding the write a take came from
 
     [XOneH1B.srcof] matches on the interval, so where the intervals are
-    distinct it finds the row at the take's own index. *)
+    distinct it finds the row at the take's own index.  Filed (HS-F261)
+    as the conditional correctness of the interval-as-identity
+    construction: it says what [srcof] returns *given* that the written
+    intervals are distinct.  Whether an HF execution's records have that
+    property is a separate question, not answered here. *)
 
 Lemma src_of_nodup (rows : list xrow) j x :
   NoDup (map XOneH1B.bsp rows) -> nth_error rows j = Some x ->
@@ -419,5 +441,7 @@ Proof.
   intros x [<-|[]]. apply rsp_hv_known_meth.
 Qed.
 
+(** The satisfiability witness, not a witness of a real HF execution
+    (HS-F261). *)
 Theorem one_obs_safe cx g : HSOne.TargetDet cx gq -> XOneH1B.HSafe (one_obs cx g).
 Proof. intros TD. exact (normal_safe _ (one_obs_wf cx g) (one_obs_normal cx g TD)). Qed.
