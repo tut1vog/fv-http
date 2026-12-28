@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3Run RefH3App RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Verdict RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H2Enc.
-From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support.
+From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
@@ -498,6 +498,33 @@ Proof.
   intros O R Ok S ended. split.
   - intros Sv k ps N (d & D & E & F). rewrite Sv in S. exact (proj2 (RefH3Support.server_serves _ _ _ _ _ _ _ O Sv Ok R S N D E F)).
   - intros Sv Ne G. rewrite Sv in S. exact (RefH3Support.client_done _ _ _ _ O Sv Ok R S Ne G).
+Qed.
+
+(** The two HTTP/3 programs among themselves ([RefH3Pair]), over a QUIC
+    connection that keeps the order of each stream and nothing else, and
+    that may break. What each has done is one of its own executions, so all
+    of the above holds of it. No connection is given up, and
+    [RefH3Closed.Closed3] binds the two together: on every stream the one
+    has read the start of what the other has written, instance for
+    instance; an answer is that of the origin server to the request on its
+    stream; and each job has this answer or none. A run cannot go on for
+    ever. Where the connection does not break, a run that can go no further
+    has reported the answer of every job and is closed on both sides; no
+    order among the streams is asked for ([RefH3Closed.fair_schedule]). *)
+Theorem http3_closed {Addr Cert : Type} (W : world Addr Cert) ch o h2c here there jobs c0 : let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 ->
+  (forall cuts z c s, RefH3Pair.closed3 cuts c0 s0 z c s -> let mine := Quic3 c0 (RefH3Pair.of3 false z) c in let theirs := Quic3 s0 (RefH3Pair.of3 true z) s in
+    (EnvOK W ch o h2c mine -> ProvedConformance W ch o h2c mine) /\ (EnvOK W ch o h2c theirs -> ProvedConformance W ch o h2c theirs) /\ ~ Aborted mine /\ ~ Aborted theirs /\
+    RefH3Closed.Closed3 here there jobs c0 s0 z c s /\ Acc (fun y x => RefH3Closed.onward3 cuts x y) (z,c,s)) /\
+  (forall z c s, RefH3Pair.closed3 false c0 s0 z c s -> (exists y, RefH3Closed.onward3 false (z,c,s) y) \/ RefH3Closed.finished3 here there jobs z c s) /\
+  forall f, RefH3Closed.fair_schedule here c0 f -> exists n, let '(z,c,s) := f n in RefH3Pair.closed3 false c0 s0 z c s /\ RefH3Closed.finished3 here there jobs z c s.
+Proof.
+  intros s0 Oc. split; [|split].
+  - intros cuts z c s C mine theirs. destruct (RefH3Pair.closed3_runs _ _ _ _ _ _ C) as [Rc Rs]. pose proof (RefH3Closed.closed3_holds _ _ _ _ Oc _ _ _ _ C) as H.
+    assert (Xc : RefExec mine) by (split; [right; eauto|exact Rc]). assert (Xs : RefExec theirs) by (split; [left; eexists; reflexivity|exact Rs]).
+    split; [intros E; exact (proj1 (http3_conforms W ch o h2c c0 _ c Xc E))|]. split; [intros E; exact (proj1 (http3_conforms W ch o h2c s0 _ s Xs E))|].
+    split; [intros [w F]; exact (proj1 (RefH3Closed.c3_never _ _ _ _ _ _ _ _ H w) F)|]. split; [intros [w F]; exact (proj2 (RefH3Closed.c3_never _ _ _ _ _ _ _ _ H w) F)|]. split; [exact H|]. exact (RefH3Closed.closed3_ends _ _ _ _ Oc _ _ _ _ C).
+  - intros z c s C. exact (RefH3Closed.closed3_done _ _ _ _ Oc _ _ _ C).
+  - intros f F. exact (RefH3Closed.fair_finishes _ _ _ _ Oc f F).
 Qed.
 
 (** The three programs among themselves ([RefClosed]). What each of them has

@@ -234,6 +234,14 @@ Print Assumptions RefH3Support.client_done.
 Print Assumptions RefH3Support.job_supported.
 Print Assumptions RefH3Support.reply_supported.
 Print Assumptions RefH3Support.answer_supported.
+Print Assumptions RefHFConforms.http3_closed.
+Print Assumptions RefH3Pair.closed3_joined.
+Print Assumptions RefH3Closed.closed3_holds.
+Print Assumptions RefH3Closed.closed3_ends.
+Print Assumptions RefH3Closed.closed3_done.
+Print Assumptions RefH3Closed.closed3_completes.
+Print Assumptions RefH3Closed.fair_finishes.
+Print Assumptions RefH3Ex.closed_served.
 Print Assumptions RefH3Origin.instances_grow.
 Print Assumptions RefH3Origin.instance_octets.
 Print Assumptions RefH3Origin.named_once.

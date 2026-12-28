@@ -195,3 +195,21 @@ HF 的定义和程序行为都没有为这四项改动。
 | --- | --- | --- | --- |
 | REF-F23 | REF-F19 | `serves_for` 没有把正文、响应和授权决定关联到同一次通信 | `RefH3Verdict` 的 `served_at` 逐个响应关联请求实例与字节区间、读完的正文、实际写出的响应、授权决定、目标 URI 和源站，CONNECT 的提前拒绝单独列出。由 `RefH3Verdict.served_origin` 证明，并入 `RefHFConforms.http3_conforms` |
 | REF-F24 | REF-F20 | 支持族闭合性的表述比所引定理更宽 | 新增 `RefH3Support.answer_supported`，对客户端能产生的每个任务消去 `reply_supported` 的前提，文档收窄到这个范围。入口摘要补引 `RefHFConforms.ref_lives` |
+
+## REF-X56 至 X65 的阶段记录
+
+2026-12-28，HTTP/3 双端的封闭系统，待用户验收。HF 理论、三种协议的控制器和此前各阶段的定理没有改动，提取的程序因此不变。结论与边界见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
+
+| 项 | 证据 |
+| --- | --- |
+| X56 双端连接状态与执行关系 | `RefH3Pair.closed3`，每一方的历史是它单独的一次执行（`RefH3Pair.closed3_runs`） |
+| X57 QUIC 外部保证及调度条件 | `RefH3Pair.brings`，[TRUST.md](TRUST.md#quic-与-http3-的分工) 的“封闭系统中的传输与调度” |
+| X58 双向字节来源与流内顺序 | `RefH3Closed.closed3_holds` 的 `c3_up`、`c3_down` |
+| X59、X60 双方输出满足对方的输入条件 | `RefH3Speak.client_party`、`RefH3Speak.server_party`、`RefH3Pair.closed3_joined` |
+| X61 不会主动放弃连接 | `c3_never`、`c3_mild`、`c3_closes` |
+| X62 实例对应 | `c3_requests`、`c3_replies`、`c3_cause` |
+| X63 任意切分与交错下的安全性 | `RefHFConforms.http3_closed` 的第一部分，含任意时刻的中断 |
+| X64 进展 | `RefH3Closed.closed3_bounded`、`RefH3Closed.closed3_done`、`RefH3Closed.fair_finishes` |
+| X65 总定理与裁决 | `RefHFConforms.http3_closed`，REF-H3-1 关闭，新增 REF-H3-9，其余见 CONFORMANCE 第 11 节 |
+
+需要评审留意的四点。第一，进展针对两个指定的程序，没有证明任意合法对端下的进展。第二，传输是模型，字节终会到达是假设。第三，系统中没有要求源站停止接受请求的操作，因此没有 GOAWAY，复位、动态表和其他 SETTINGS 也不会出现，这些情形仍只有单端的定理。第四，公平性条件只要求传输不永远停住，不要求每条流都轮到，因为每次执行的步数有上限。
