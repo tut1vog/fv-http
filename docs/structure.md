@@ -837,6 +837,7 @@
 | `theories/UFinalS.v` | SD-II-VI：F316，SD-TR 的 Safe 对照在最终接口上为 Safe |
 | `theories/UConvR5.v` | SD-II-VI：F313，V-C13 进入两跳判定器（`J21r`）及三个字段的回归 |
 | `theories/UFinalK.v` | SD-II-VI：F314，最终冲突四类各自推出什么 |
+| `theories/UFinalRS.v` | SD-II-VI：F316，REF 执行在最终判定器上没有边界冲突；其余三类缺两跳投影 |
 | `theories/TRLate.v` | SD-TR-V：TR35、TR36，联合简化与读方多读标志 `Late` |
 | `theories/TRLateHcc.v` | SD-TR-V：TR37、TR38，一位标志下 `BoundaryOK` 的观察充要条件与必要性 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
