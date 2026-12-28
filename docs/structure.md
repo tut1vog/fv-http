@@ -790,6 +790,9 @@
 | `theories/TRRep.v` | SD-TR-V：HEAD 响应的编码与长度须出自同一份表示；与 HCC-X 现有规则对照 |
 | `theories/TREnd.v` | SD-TR-V：响应结束按宣告时刻的已有事实判定（`EndAt`、`BadEnd`），接入 HF 的连接执行 |
 | `theories/TREndEx.v` | SD-TR-V：响应结束的回归：截断、中止、提前宣告、异常断开、1xx、HEAD |
+| `theories/TRConv.v` | SD-TR-V：响应转换冲突的独立解释：读者从响应中得到不同的回答；上游响应未知的情形 |
+| `theories/TRJoint.v` | SD-TR-V：联合历史、四个条件与联合参考机；前缀一致性；对原边界与归属规约的保守性 |
+| `theories/TRJointEx.v` | SD-TR-V：联合历史的正反例：各条件分别有依据而没有共同依据、结束时刻、编码登记、旧长度、乱序响应 |
 | `docs/sd-tr-ii.md` | SD-TR-II 报告：与 HCC-X v0.2 及新观察的交叉验证 |
 | `docs/sd-tr-iii.md` | SD-TR-III 报告：响应归属的充分性，请求消费的统一候选，冻结前的三项检查 |
 | `docs/sd-tr-iv.md` | SD-TR-IV 报告：请求边界的充分性，候选在 `RTSys` 上的成立，`Judge` 的使用限制 |
@@ -846,6 +849,8 @@
 | `theories/UFinalRS.v` | SD-II-VI：F316，REF 执行在最终判定器上没有边界冲突；其余三类缺两跳投影 |
 | `theories/TRLate.v` | SD-TR-V：TR35、TR36，联合简化与读方多读标志 `Late` |
 | `theories/TRLateHcc.v` | SD-TR-V：TR37、TR38，一位标志下 `BoundaryOK` 的观察充要条件与必要性 |
+| `theories/TRJointRun.v` | SD-TR-V：两跳系统的每个执行都有联合历史，其转换都忠实 |
+| `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
