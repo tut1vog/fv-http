@@ -21,7 +21,9 @@
 
 **「对端未读即关闭」要三个否定前提**：交换没有被中止、服务器侧也没有中止、408 条款不适用。这三条都给足了，定理才成立——换句话说，候选并不是一看到「写了没人读」就判不完整，它先问有没有合法的结清方式。
 
-**协议切换这一类是定界证据缺失，不是冲突。** `HSRview.bnd_of` 在 `KSwitch` 上返回 `None`（`switch_no_bnd`、`switch_101_no_bnd`），于是从这条响应造的视图不满足 `XOneH1B.hfull`（`switch_not_full`），记录里只要有这样一次读取，这条连接就判不出 Safe（`switch_take_not_complete`）。这与用户在 F256 里关闭 101 路线的裁决一致：**101 不是潜在的 NO，它是一处证据缺口**，顶多 Gap。
+**协议切换这一类是定界证据缺失，不是冲突。** `HSRview.bnd_of` 在 `KSwitch` 上返回 `None`（`switch_no_bnd`、`switch_101_no_bnd`、`switch_take_not_safe`、`switch_take_gap`），于是从这条响应造的视图不满足 `XOneH1B.hfull`（`switch_not_full`），记录里只要有这样一次读取，这条连接就判不出 Safe（`switch_take_not_complete`）。这与用户在 F256 里关闭 101 路线的裁决一致：**101 不是潜在的 NO，它是一处证据缺口**，顶多 Gap。
+
+按 HS-F262 的整改，这一类的结论精确写成两句：**在给定的切换读取条件下，`XOneH1B.HSafe` 不成立**（`switch_take_not_safe`）；**满足良构与无冲突时判 `XOneH1B.HGap`**（`switch_take_gap`）。完成性不成立本身不是裁决，`XOneH1B.HGap` 还要良构与无冲突两项，所以不写成「协议切换至多 Gap」。
 
 ## 二、提前响应：候选看不见
 
@@ -76,6 +78,6 @@ HS 这边的记录天生满足这条一致性：`HSXObs.cmeth` 就是从客户�
 
 ## 本轮的定理
 
-`theories/HSXLife.v`（新建）：`part_q_not_complete`、`part_r_not_complete`、`part_q_gap`、`part_r_gap`、`unread_q_not_complete`、`unread_r_not_complete`、`going_not_complete`、`switch_no_bnd`、`switch_not_full`、`switch_take_not_complete`、`switch_101_no_bnd`、`cl_takes_meth_cons`、`head_meth_cons`。
+`theories/HSXLife.v`（新建）：`part_q_not_complete`、`part_r_not_complete`、`part_q_gap`、`part_r_gap`、`unread_q_not_complete`、`unread_r_not_complete`、`going_not_complete`、`switch_no_bnd`、`switch_not_full`、`switch_take_not_complete`、`switch_101_no_bnd`、`switch_take_not_safe`、`switch_take_gap`、`cl_takes_meth_cons`、`head_meth_cons`。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXHead HSXLife HSXObs HSXViews = 2202 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXHead HSXLife HSXObs HSXViews = 2213 -->
