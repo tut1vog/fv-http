@@ -323,4 +323,5 @@ Print Assumptions RefFinal.tables_meet.
 Print Assumptions RefH3Message.tunnel_right.
 Print Assumptions RefH3Message.tunnel_full.
 Print Assumptions RefH3Acts.connects_lawful.
+Print Assumptions RefH3Acts.connects_refused.
 Print Assumptions RefH3Ex.connects_apart.

@@ -138,7 +138,7 @@ Proof.
     pose proof (brought_family _ _ _ _ _ _ Sp Fa B) as Fa'. assert (Al : alive x0 t x) by (right; auto).
     pose proof (live_right _ _ _ (H3Came d) So Rn) as L. pose proof (live_acts _ _ _ (H3Came d) So Rn) as A. pose proof (live_ends x (H3Came d)) as En. unfold conn3_did. rewrite Rn.
     destruct (live_step x (H3Came d)) as [c' a|w] eqn:Ls; [|destruct (supplied_lives _ _ _ _ _ w Op (pa_script _ _ _ Pa) R Al Fa'); unfold stopped; rewrite Rn; split; [exact Ls|discriminate]].
-    cbn [fst snd]. destruct L as [S' F'], A as [T' A']. specialize (T' Ti). assert (Fo' : forth x0 c') by now apply forth_trans with x.
+    cbn [fst snd]. destruct L as [S' F'], A as (T' & _ & A'). specialize (T' Ti). assert (Fo' : forth x0 c') by now apply forth_trans with x.
     assert (Ct' : c_server x0 = true -> c_cut c' = None).
     { intros Sv. pose proof (R3_step _ _ _ (H3Came d) R) as R'. unfold conn3_did in R'. rewrite Rn, Ls in R'. cbn [fst snd] in R'. pose proof (so_life _ _ _ S') as Lf. unfold lifeful in Lf. rewrite (proj1 Fo'), Sv in Lf.
       apply (proj2 (run_closing _ _ _ Op R' Lf)). rewrite events3_snoc. intros I. destruct (supplied_events _ _ _ Fa' _ I) as [X|(q & X)]; discriminate. }

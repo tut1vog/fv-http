@@ -279,7 +279,7 @@ HF 的定义和程序行为都没有为这四项改动。
 
 ## REF-X86 至 X90 的阶段记录
 
-2026-12-28，参考实现的阶段总验收，待用户评审。HF 理论、HTTP/1.1、HTTP/2 和 X65 总定理的陈述没有改动。HTTP/3 控制器有一处修正（REF-T3），见下文。
+2026-12-28，参考实现的阶段总验收。用户评审有条件通过，整改见本节末尾。HF 理论、HTTP/1.1、HTTP/2 和 X65 总定理的陈述没有改动。HTTP/3 控制器有一处修正（REF-T3），见下文。
 
 | 项 | 证据 |
 | --- | --- |
@@ -289,6 +289,14 @@ HF 的定义和程序行为都没有为这四项改动。
 | X89 动态表外层与内部控制器 | [ACCEPTANCE.md](ACCEPTANCE.md#5-动态表外层与内部控制器) |
 | X90 供 HF-X 与 RS 使用的接口 | [ACCEPTANCE.md](ACCEPTANCE.md#6-供其他研究线使用的接口)，新增 `RefFinal.flows_kept` 和 `RefFinal.tables_meet` |
 
-清点可选功能时发现并修正 REF-T3：HTTP/3 源站对格式错误的 CONNECT 回 403，现在以 H3_MESSAGE_ERROR 复位该流（RFC 9114 §4.1.2、§4.4）。依据是 `RefH3Acts.connects_lawful`、`RefH3Message.tunnel_full` 和 `RefH3Ex.connects_apart`。
+清点可选功能时发现并修正 REF-T3：HTTP/3 源站对格式错误的 CONNECT 回 403 后正常结束该流，没有按流错误处理，现在以 H3_MESSAGE_ERROR 复位该流（RFC 9114 §4.1.2、§4.4）。单独发送 403 不必然违规。依据是 `RefH3Acts.connects_lawful`、`RefH3Acts.connects_refused`、`RefH3Message.tunnel_full` 和 `RefH3Ex.connects_apart`。
 
 需要评审留意的三点。第一，总定理只说安全性质，不含进展和跨协议转换。第二，`RefFinal.tables_meet` 把 QPACK 的联合状态提升到完整的双端执行，但只对两个 REF 程序相连成立，也没有投影到 HF-X 的 `XRun`，不解决 HFX-O2。第三，因 REF-T3，`RefH3Conform.up_to_date` 中“每个 CONNECT 收到头部就已回答”收窄为“每个合法的 CONNECT”，格式错误的 CONNECT 与其他格式错误的请求一样，收完后才复位。`RefHFConforms.http3_closed` 的陈述不变，但它所含的 `Http3` 用到这条定义。
+
+用户评审的结论是有条件通过：X86、X88、X90 通过，X87、X89 有条件通过。完成下列整改后 REF-X 阶段性闭合，冻结结论和对外接口。
+
+| 编号 | 问题 | 整改 |
+| --- | --- | --- |
+| REF-F31 | `Aborted` 对 HTTP/1.1 恒为假，验收报告没有说明；`EnvOK` 的摘要不全 | [ACCEPTANCE.md](ACCEPTANCE.md#1-一条总定理) 第 1 节说明 `Aborted` 对各协议的含义以及 HTTP/1.1 的异常结束由什么约束；第 3 节按 `EnvOK` 的定义逐项列出协议方案、位置、源站对应、主机名和证书条件 |
+| REF-F32 | `dy_reads` 只在 `live` 时成立，报告没有区分时刻；`tables_meet` 是存在性的见证 | ACCEPTANCE 第 5 节按运行中、失败之前的前缀、放弃的一步和放弃之后分别列出成立的内容；第 6 节写明见证与实际事件的对应尚待 HF-X 建立 |
+| REF-F33 | 只有“得到回答的 CONNECT 合法”，没有“格式错误的 CONNECT 必定成为流错误”的一般定理 | `RefH3Acts.connects_refused`：任意对端的任意执行中，收完的 CONNECT 如果不是 HF 定义的合法请求头，已有以 H3_MESSAGE_ERROR 复位该流的动作，并且没有回答。前提只谈控制器的状态。为此 `RefH3Acts` 的 `act_ok` 和 `refused3` 有三处加强：结束一条流的写出意味着已回答，“请求不完整”要求没有读到请求头，“协议方案不符”只用于 CONNECT 以外的请求 |
