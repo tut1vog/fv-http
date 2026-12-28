@@ -16,8 +16,11 @@
     - [patient_ok]: where every origin server answers only what it has read
       whole ([Patient]), the history is one of SD-TR's machine.  There the
       user and the proxy know enough for its verdict ([patient_enough],
-      [patient_verdict]), which HCC-X's needs more for
-      ([RSStatusEx.no_near_verdict]).  [hcc_safe_sound]: what HCC-X calls
+      [patient_verdict]); HCC-X's needs more ([RSStatusEx.no_near_verdict]).
+      [Patient] limits which executions are considered: [OK] holds of all
+      of them, and what is left to tell is whether all is settled.  That
+      the user and the proxy could tell whether an origin server was
+      patient is not said.  [hcc_safe_sound]: what HCC-X calls
       safe, SD-TR calls safe.
     - [hasty_not_ok], [hasty_reached]: an origin server that answers before
       it has read the request whole makes an execution that SD-TR's machine
@@ -31,7 +34,9 @@
       and answers in one step).
     - [told_compared], [lost_compared]: the 417 of RS-III with its two
       histories, and the two executions of RS-II with the same 502.  Where
-      HCC-X's verdicts differ, SD-TR's is one, and safe. *)
+      HCC-X's verdicts differ, SD-TR's is one, and safe.  The two with the
+      502 have the same [near_run] ([unseen_runs]: the origin server's own
+      moves change nothing in it). *)
 From Stdlib Require Import List Bool Arith Lia Strings.Byte.
 From FvHttp Require Import TRMach.
 From FvHttp Require TRObs.
@@ -39,8 +44,8 @@ From FvHttp Require Import Bytes Spec SpRun Response HFClientRead HFServerRead H
 From FvHttp Require Import RefTransport RefDesk RefProxy RefRelaySession RefRelay RefRelayJoint RefClosed RefClosedEx.
 From FvHttp Require HFUri RefUser RefCore RefRelayConform.
 From FvHttp Require Import XOne XTwo RSLedger RSReads RSH1 RSRelay RSHops RSTwo RSVerdict RSWhole RSFate RSSeat RSFaithful RSFacts RSCommit.
-From FvHttp Require Import HFExpectConn HFMulti.
-From FvHttp Require RTSys RSStatusEx RSTwoWays RSEx.
+From FvHttp Require Import HFExpectConn HFMulti RefWalk.
+From FvHttp Require RTSys RefClient RefLife RefOriginRun RefSeat RSStatusEx RSTwoWays RSEx.
 Import ListNotations.
 Set Default Goal Selector "!".
 
@@ -298,6 +303,108 @@ Proof.
   split; [exact (patient_ok _ P)|]. split; [exact X|]. now apply patient_verdict.
 Qed.
 
+(** ** The same user, the same proxy, the same record
+    An origin server can go on without the user or the proxy knowing.  The
+    history of the execution as far as these two go, [w], is then one and
+    the same before and after. *)
+Local Abbreviation held := (together RefClient.ua RefLife.origin RefOriginRun.early_decision BySent).
+Record Holds y svs w : Prop := { hs_behind : behind y svs; hs_together : held (y_trace y) (y_relay y) (side y) svs w; hs_kept : RSFate.Kept w }.
+Lemma holds_exists u0 y : RefUser.u_conn u0 = cfresh -> RefClosed.Closed u0 y -> exists svs w, Holds y svs w.
+Proof. intros U C. destruct (closed_behind _ _ U C) as (svs & B). destruct (RSFate.joint_kept _ _ _ _ _ _ _ _ (be_joint _ _ B)) as (w & T & K). exists svs, w. constructor; assumption. Qed.
+Lemma holds_stands u0 y svs w : RefClosed.Closed u0 y -> Holds y svs w -> stands y svs w.
+Proof. intros C [B T _]. exact (RSFate.together_stands _ _ _ _ C B T). Qed.
+Lemma servers_go t r kd l m i v s past w new : forall s' past', held t r kd (l ++ (s, past) :: m) w -> length (l ++ (s, past) :: m) = length (d_ups (ledger t)) ->
+  nth_error (d_ups (ledger t)) (length l) = Some (i, v) -> Walk RefLife.origin RefOriginRun.early_decision (s' :: past') -> s' :: past' = new ++ s :: past -> Begins (s_all s') (u_sent v) ->
+  FinFrom (s_end s) (s_end s') (released r (ledger t) (length l)) (s_all s') (u_sent v) -> held t r kd (l ++ (s', past') :: m) w.
+Proof.
+  induction new as [|a new IH]; intros s' past' H Len N W E Bg F; injection E as -> ->; [exact H|].
+  assert (Y : exists s2 p2, new ++ s :: past = s2 :: p2) by (destruct new; cbn; eauto). destruct Y as (s2 & p2 & Y). rewrite Y in *.
+  inversion W as [|? ? ? W0 St Ca Ex]; subst. pose proof (walk_split _ _ _ _ _ _ _ W0 (eq_sym Y)) as R.
+  assert (F1 : FinFrom (s_end s) (s_end s2) (released r (ledger t) (length l)) (s_all s2) (u_sent v)).
+  { intros E0 E1. destruct (ended_input RefLife.origin s2 a (SR_step _ _ _ _ (SR_here _ _) St) ltac:(rewrite E1; discriminate)) as [A2 E2]. rewrite <- A2. apply F; [exact E0|congruence]. }
+  eapply server_goes; [exact (IH s2 p2 H Len N W0 eq_refl (begins_trans _ _ _ (proj2 (sstep_out _ _ _ St)) Bg) F1)| |exact N|exact St|exact Ex|exact (ca_early _ _ _ _ Ca)|exact Bg|].
+  - rewrite !length_app in *. exact Len.
+  - intros E1 E2. apply F; [|exact E2]. destruct (s_end s) eqn:Es; [reflexivity|..]; exfalso; destruct (ended_input RefLife.origin s s2 R ltac:(rewrite Es; discriminate)) as [_ Q]; congruence.
+Qed.
+Lemma desk_holds u g t r l h k m h' k' svs w : Holds (Sys u g t r (l ++ (h, k) :: m)) svs w ->
+  (forall i v, nth_error (d_ups (ledger t)) (length l) = Some (i, v) -> Begins (in_of h) (u_sent v) -> forall full s past, RefSeat.seated full h k s past -> carries r (ledger t) (length l) full ->
+    Begins (in_of h') (u_sent v) /\ exists s' past' new, RefSeat.seated full h' k' s' past' /\ s' :: past' = new ++ s :: past /\
+      FinFrom (s_end s) (s_end s') (released r (ledger t) (length l)) (s_all s') (u_sent v)) ->
+  exists svs', Holds (Sys u g t r (l ++ (h', k') :: m)) svs' w.
+Proof.
+  intros [B T K] X. pose proof (behind_length _ _ B) as Len. destruct B as [A Ct Pd St]. cbn [y_trace y_relay y_desks] in *.
+  destruct (nth_error svs (length l)) as [[s past]|] eqn:N; [|apply nth_error_None in N; rewrite <- Ct, length_app in N; cbn in N; lia].
+  destruct (nth_error (d_ups (ledger t)) (length l)) as [[i v]|] eqn:M; [|apply nth_error_None in M; rewrite Len, <- Ct, length_app in M; cbn in M; lia].
+  destruct (St (length l) h k s past) as [Rc (full & Sd & Cr)]; [rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity|exact N|].
+  destruct (X _ _ eq_refl (Rc _ _ M) _ _ _ Sd Cr) as (Bg & s' & past' & new & Sd' & E & F).
+  destruct (nth_error_split _ _ N) as (l' & m' & -> & Ll). exists (l' ++ (s', past') :: m').
+  destruct (RefSeat.seated_facts _ _ _ _ _ Sd') as ([W _] & Al & _).
+  constructor; [|cbn [y_trace y_relay]; change (side (Sys u g t r (l ++ (h', k') :: m))) with (side (Sys u g t r (l ++ (h, k) :: m)));
+    eapply servers_go; [exact T|now symmetry|rewrite Ll; exact M|exact W|exact E|rewrite Al; exact Bg|rewrite Ll; exact F]|exact K].
+  constructor; cbn [y_trace y_relay y_desks].
+  - eapply joint_servers; [exact A|rewrite Ll; exact M|exact W|exact E|rewrite Al; exact Bg|rewrite Ll; exact F].
+  - rewrite !length_app in *. exact Ct.
+  - exact Pd.
+  - intros c h0 k0 s0 past0 N1 N2. destruct (nth_swap _ _ (h, k) _ _ _ N1) as [[-> D]|[Ne N1']].
+    + injection D as -> ->. rewrite <- Ll, nth_error_app2, Nat.sub_diag in N2 by lia. injection N2 as <- <-. split; [|now exists full].
+      intros i0 v0 M0. rewrite M in M0. injection M0 as <- <-. exact Bg.
+    + destruct (nth_swap _ _ (s, past) _ _ _ N2) as [[-> _]|[_ N2']]; [congruence|]. exact (St _ _ _ _ _ N1' N2').
+Qed.
+Lemma near_same_desks y y' : RSStatusEx.near y = RSStatusEx.near y' -> y_desks y = y_desks y' -> y = y'.
+Proof. destruct y, y'. unfold RSStatusEx.near. cbn. intros [= -> -> -> ->] ->. reflexivity. Qed.
+Theorem unseen_move y y' svs w : Holds y svs w -> moves y y' -> RSStatusEx.near y = RSStatusEx.near y' -> exists svs', Holds y' svs' w.
+Proof.
+  intros B M Q. destruct M as [u u' v n t r ds E L|u u' b z t r ds E L|u u' b e t r ds E Ne L|u u' t r ds E|u u' i p b t r ds E|u u' c t r ds E L|u g t r ds L|u g t r ds o ev T L
+    |u g t r l h k m d N|u g t r l h k m v n N L|u g t r l h k m z i v N Nv L|u g t r l h k m e i v N Nv Ne L];
+    try (rewrite <- (near_same_desks _ _ Q eq_refl); eauto; fail).
+  - exfalso. apply (f_equal (fun q => length (snd (fst q)))) in Q. cbn in Q. rewrite length_app in Q. cbn in Q. lia.
+  - eapply desk_holds; [exact B|]. intros i v Nv Bg full s past S _. split; [exact Bg|]. destruct (RefSeat.seat_decides _ _ _ _ _ d S) as (s' & past' & S' & (new & E) & _ & En). exists s', past', new. split; [exact S'|]. split; [exact E|]. rewrite En. apply fin_same.
+  - eapply desk_holds; [exact B|]. intros i v0 Nv Bg full s past S _. rewrite (proj1 (RefSeat.in_out _ _)). split; [exact Bg|]. destruct (RefSeat.seat_writes _ _ _ _ _ _ n S N) as (s' & past' & S' & (new & E) & _ & En). exists s', past', new. split; [exact S'|]. split; [exact E|]. rewrite En. apply fin_same.
+  - eapply desk_holds; [exact B|]. intros i0 v0 Nv0 Bg full s past S C. rewrite Nv in Nv0. injection Nv0 as <- <-. rewrite in_snoc. split; [exact L|].
+    assert (Rs : exists rest, full = (in_of h ++ z) ++ rest) by exact (begins_trans _ _ _ L (proj1 (C _ _ Nv))).
+    destruct (RefSeat.seat_reads _ _ _ _ _ z S N Rs) as (s' & past' & S' & (new & E) & En). exists s', past', new. split; [exact S'|]. split; [exact E|]. rewrite En. apply fin_same.
+  - eapply desk_holds; [exact B|]. intros i0 v0 Nv0 Bg full s past S C. rewrite Nv in Nv0. injection Nv0 as <- <-. rewrite in_snoc, app_nil_r. split; [exact Bg|].
+    destruct (RefSeat.seat_ends _ _ _ _ _ e S N Ne) as (s' & past' & S' & (new & E) & Al & En). exists s', past', new. split; [exact S'|]. split; [exact E|].
+    intros _ X. rewrite En in X. destruct (L X) as [L1 L2]. split; [exact L1|]. rewrite Al. destruct (RefSeat.seated_facts _ _ _ _ _ S) as (_ & Ai & _). congruence.
+Qed.
+(** Any number of such moves. *)
+Inductive unseen (y : system) : system -> Prop :=
+| UN_none : unseen y y
+| UN_more y1 y2 : unseen y y1 -> moves y1 y2 -> RSStatusEx.near y1 = RSStatusEx.near y2 -> unseen y y2.
+Lemma unseen_near y y' : unseen y y' -> RSStatusEx.near y = RSStatusEx.near y'.
+Proof. induction 1 as [|y1 y2 _ IH _ E]; congruence. Qed.
+Lemma unseen_closed u0 y y' : RefClosed.Closed u0 y -> unseen y y' -> RefClosed.Closed u0 y'.
+Proof. intros C. induction 1 as [|y1 y2 _ IH M _]; [exact C|exact (CL_move _ _ _ IH M)]. Qed.
+Lemma near_side y y' : RSStatusEx.near y = RSStatusEx.near y' -> side y = side y'.
+Proof. unfold RSStatusEx.near, side. intros E. assert (y_user y = y_user y' /\ y_gone y = y_gone y') as [-> ->] by (split; congruence). reflexivity. Qed.
+(** So both have runs with the same near side, in full. *)
+Theorem unseen_runs u0 y y' : RefUser.u_conn u0 = cfresh -> RefClosed.Closed u0 y -> unseen y y' ->
+  exists w s1 p1 s2 p2, RSFate.Kept w /\ Real (Run y s1 w p1) /\ Real (Run y' s2 w p2) /\ near_run (Run y s1 w p1) = near_run (Run y' s2 w p2).
+Proof.
+  intros U C H. destruct (holds_exists _ _ U C) as (s1 & w & H1).
+  assert (X : exists s2, Holds y' s2 w) by (induction H as [|y1 y2 _ (s & IH) M E]; [eauto|exact (unseen_move _ _ _ _ IH M E)]). destruct X as (s2 & H2). pose proof (unseen_closed _ _ _ C H) as C'.
+  destruct (real_exists _ _ _ _ U C (holds_stands _ _ _ _ C H1)) as (p1 & R1). destruct (real_exists _ _ _ _ U C' (holds_stands _ _ _ _ C' H2)) as (p2 & R2).
+  exists w, s1, p1, s2, p2. split; [exact (hs_kept _ _ _ H1)|]. split; [exact R1|]. split; [exact R2|]. unfold near_run. cbn [r_sys r_world]. now rewrite (near_side _ _ (unseen_near _ _ H)).
+Qed.
+Lemma bid_unseen b y : unseen y (desk_bid b y).
+Proof.
+  destruct y as [u g t r ds]. unfold desk_bid. destruct ds as [|[h k] [|p m]]; try apply UN_none. destruct (nth_error _ 0) as [[i v]|] eqn:Nv; [|apply UN_none].
+  destruct b as [|n| |], (desk_next k) eqn:N; try apply UN_none.
+  - eapply UN_more; [apply UN_none|exact (MV_desk_decides u g t r [] h k [] None N)|reflexivity].
+  - destruct (bytes_eqb _ _) eqn:E; [|apply UN_none]. apply bytes_eqb_eq in E. eapply UN_more; [apply UN_none| |reflexivity]. refine (MV_desk_reads u g t r [] h k [] _ i v N Nv _).
+    exists (skipn n (skipn (length (in_of h)) (u_sent v))). rewrite <- app_assoc, firstn_skipn. rewrite <- E at 1. symmetry. apply firstn_skipn.
+  - eapply UN_more; [apply UN_none| |reflexivity]. apply (MV_desk_ends u g t r [] h k [] ELost i v N Nv); discriminate.
+  - eapply UN_more; [apply UN_none| |reflexivity]. exact (MV_desk_writes u g t r [] h k [] _ _ N (Nat.le_refl _)).
+Qed.
+Lemma unseen_more y y1 y2 : unseen y y1 -> unseen y1 y2 -> unseen y y2.
+Proof. intros H. induction 1 as [|a b _ IH M E]; [exact H|exact (UN_more _ _ _ IH M E)]. Qed.
+Lemma bids_unseen bs y : unseen y (fold_left (fun y b => desk_bid b y) bs y).
+Proof. revert y. induction bs as [|b bs IH]; intros y; [apply UN_none|]. exact (unseen_more _ _ _ (bid_unseen b y) (IH _)). Qed.
+(** The origin server of [lost_unread] may still read the request and
+    answer it; that is [lost_answered]. *)
+Lemma lost_apart : fold_left (fun y b => desk_bid b y) [Decide; Take 39; Decide; Give; Decide; Decide] RSStatusEx.lost_unread = RSStatusEx.lost_answered.
+Proof. vm_compute. reflexivity. Qed.
+
 (** ** Side by side *)
 Lemma safe_at y s w p : (forall e, Real e -> r_sys e = y -> ok e /\ st e /\ TRObs.Safe Patient ok st near_run (near_run e)) -> Real (Run y s w p) -> TRObs.Safe Patient ok st near_run (near_run (Run y s w p)).
 Proof. intros H R. exact (proj2 (proj2 (H _ R eq_refl))). Qed.
@@ -310,16 +417,19 @@ Proof.
   destruct RSTwoWays.two_ways as (U & C & (s1 & w1 & S1 & _ & V1) & (s2 & w2 & S2 & _ & V2)). destruct (real_exists _ _ _ _ U C S1) as (p1 & R1). destruct (real_exists _ _ _ _ U C S2) as (p2 & R2).
   exists s1, w1, p1, s2, w2, p2. cbv zeta. split; [exact R1|]. split; [exact R2|]. split; [exact V1|]. split; [exact V2|]. split; [exact (safe_at _ _ _ _ told_same_verdict R1)|exact (safe_at _ _ _ _ told_same_verdict R2)].
 Qed.
-(** 502 (RS34): two executions that are one for the user and the proxy;
-    HCC-X says open of the one and safe of the other, SD-TR says safe of
-    both, and may: it settles every execution whose origin servers are
-    patient from what the user and the proxy know ([patient_enough]). *)
+(** 502 (RS34): two executions that are one for the user and the proxy, in
+    the terms of RS-II ([RSStatusEx.near]) and in those of this file
+    ([near_run]).  HCC-X says open of the one and safe of the other, SD-TR
+    says safe of both, and may: among executions whose origin servers are
+    patient the user and the proxy know enough ([patient_enough]). *)
 Theorem lost_compared : RSStatusEx.near RSStatusEx.lost_unread = RSStatusEx.near RSStatusEx.lost_answered /\
-  exists s1 w1 p1 s2 w2 p2, let e1 := Run RSStatusEx.lost_unread s1 w1 p1 in let e2 := Run RSStatusEx.lost_answered s2 w2 p2 in Real e1 /\ Real e2 /\
-  TGap J11 (both_hops (side RSStatusEx.lost_unread) w1 s1) /\ TSafe J11 (both_hops (side RSStatusEx.lost_answered) w2 s2) /\
+  exists w s1 p1 s2 p2, let e1 := Run RSStatusEx.lost_unread s1 w p1 in let e2 := Run RSStatusEx.lost_answered s2 w p2 in Real e1 /\ Real e2 /\ near_run e1 = near_run e2 /\
+  TGap J11 (both_hops (side RSStatusEx.lost_unread) w s1) /\ TSafe J11 (both_hops (side RSStatusEx.lost_answered) w s2) /\
   TRObs.Safe Patient ok st near_run (near_run e1) /\ TRObs.Safe Patient ok st near_run (near_run e2).
 Proof.
-  destruct RSStatusEx.near_same as (U & C1 & C2 & E & (s1 & w1 & S1 & K1) & V1 & (s2 & w2 & S2 & K2) & V2). split; [exact E|].
-  destruct (real_exists _ _ _ _ U C1 S1) as (p1 & R1). destruct (real_exists _ _ _ _ U C2 S2) as (p2 & R2).
-  exists s1, w1, p1, s2, w2, p2. cbv zeta. split; [exact R1|]. split; [exact R2|]. split; [exact (V1 _ _ S1 K1)|]. split; [exact (V2 _ _ S2 K2)|]. split; [exact (safe_at _ _ _ _ (fun e R Q => lost_same_verdict e R (or_introl Q)) R1)|exact (safe_at _ _ _ _ (fun e R Q => lost_same_verdict e R (or_intror Q)) R2)].
+  destruct RSStatusEx.near_same as (U & C1 & _ & E & _ & V1 & _ & V2). split; [exact E|].
+  assert (H : unseen RSStatusEx.lost_unread RSStatusEx.lost_answered) by (rewrite <- lost_apart; apply bids_unseen).
+  destruct (unseen_runs _ _ _ U C1 H) as (w & s1 & p1 & s2 & p2 & K & R1 & R2 & N).
+  exists w, s1, p1, s2, p2. cbv zeta. split; [exact R1|]. split; [exact R2|]. split; [exact N|]. split; [exact (V1 _ _ (proj1 (proj2 R1)) K)|]. split; [exact (V2 _ _ (proj1 (proj2 R2)) K)|].
+  split; [exact (safe_at _ _ _ _ (fun e R Q => lost_same_verdict e R (or_introl Q)) R1)|exact (safe_at _ _ _ _ (fun e R Q => lost_same_verdict e R (or_intror Q)) R2)].
 Qed.

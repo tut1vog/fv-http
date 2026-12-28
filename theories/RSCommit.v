@@ -24,7 +24,10 @@
     those that it could not have been without ([cause]).  The order in time
     is meant to be one of these; the steps of the closed system are not
     followed one by one here, so what is proved is for all of them.
-    [every_order]: one exists that leaves nothing out.
+    [every_order]: one exists that leaves nothing out.  So an [Order] is
+    an abstraction by causes, no refinement event by event.  The commits
+    that say that somebody stops are not tied to events at all; they can be
+    taken out and the machine says the same ([stops_aside]).
 
     [followed], [follows_iff]: the machine can do [p] if and only if every
     origin server whose answer is in [p] had read its request whole
@@ -133,6 +136,18 @@ Proof.
 Qed.
 Lemma order_cause y w p z x : Order y w p -> In x p -> happened y w z -> cause z x -> In z p.
 Proof. intros O I H C. apply in_split in I as (a & b & ->). apply in_or_app. left. exact (or_after _ _ _ O a x b z eq_refl H C). Qed.
+
+(** [happened] lets every commit that only says that somebody stops
+    ([stops]) into an execution, with no event of the programs to show for
+    it.  The machine does not heed them: a history does as well without. *)
+Definition acts (p : list commit) := filter (fun x => negb (stops x)) p.
+Lemma acts_runs p : forall m, TRMach.runs_on m (acts p) = TRMach.runs_on m p.
+Proof.
+  induction p as [|x p IH]; intros m; [reflexivity|]. unfold acts in *. cbn [filter TRMach.runs_on]. destruct (stops x) eqn:S; cbn [negb]; [rewrite (stops_free m x S); apply IH|].
+  cbn [TRMach.runs_on]. destruct (does m x); [apply IH|reflexivity].
+Qed.
+Theorem stops_aside p : play (acts p) = play p /\ (OK (acts p) <-> OK p).
+Proof. assert (E : play (acts p) = play p) by apply acts_runs. split; [exact E|]. unfold OK. now rewrite E. Qed.
 
 Section Follow.
 Variables (u0 : RefUser.user) (y : system) (svs : list (sconn * list sconn)) (w : world).
