@@ -75,6 +75,13 @@ Proof.
   - cbn [receiver plain]. destruct (placement who Control f) eqn:P; [|reflexivity]. destruct f; try reflexivity.
     right. split; [|reflexivity]. unfold cancel_ok, cancel_valid. cbn. intros [A B]. destruct who; [exact A|exact (B eq_refl)].
 Qed.
+(** SETTINGS that are taken have no name twice. HF leaves it to the
+    receiver whether to look; this one does. *)
+Definition undoubled f := forall ps, f = FSettings ps -> NoDup (map fst ps).
+Lemma enter_undoubled who st st' f : enter who st f = Live st' -> undoubled f.
+Proof.
+  intros E ps ->. destruct st; cbn [enter] in E; [|destruct (placement _ _ _); discriminate]. destruct (once _ && _) eqn:C; [|discriminate]. apply andb_true_iff in C as [C _]. now apply once_right.
+Qed.
 Fixpoint drink fuel who st x : (control_state * bytes) + failure :=
   match fuel with
   | 0 => inl (st,x)
@@ -87,7 +94,7 @@ Fixpoint drink fuel who st x : (control_state * bytes) + failure :=
     what is left. *)
 Inductive drunk who st x : control_state -> bytes -> Prop :=
 | DR_here : drunk who st x st x
-| DR_next st1 y f z st2 : drunk who st x st1 y -> read_one Open y = Next f z -> transition (plain who) st1 f (Live st2) -> drunk who st x st2 z.
+| DR_next st1 y f z st2 : drunk who st x st1 y -> read_one Open y = Next f z -> transition (plain who) st1 f (Live st2) -> undoubled f -> drunk who st x st2 z.
 Definition refused_frame who st y r :=
   (read_one Open y = FrameError /\ r = BadFrame) \/ exists f z, read_one Open y = Next f z /\ transition (plain who) st f (Fatal r).
 Lemma drunk_trans who st x st1 y st2 z : drunk who st x st1 y -> drunk who st1 y st2 z -> drunk who st x st2 z.
@@ -98,15 +105,15 @@ Proof.
   destruct (decode r); [|discriminate]. now intros [= -> ->].
 Qed.
 Lemma drunk_more who st x st' y w : drunk who st x st' y -> drunk who st (x ++ w) st' (y ++ w).
-Proof. induction 1 as [|st1 y f z st2 _ IH R T]; [constructor|]. eapply DR_next; [exact IH|apply read_more; exact R|exact T]. Qed.
+Proof. induction 1 as [|st1 y f z st2 _ IH R T U]; [constructor|]. eapply DR_next; [exact IH|apply read_more; exact R|exact T|exact U]. Qed.
 Theorem drink_right fuel who : forall st x, match drink fuel who st x with
   | inl (st',y) => drunk who st x st' y
   | inr r => exists st1 y, drunk who st x st1 y /\ refused_frame who st1 y r end.
 Proof.
   induction fuel as [|n IH]; intros st x; cbn [drink]; [constructor|]. destruct (read_one Open x) as [p| | | |f y] eqn:R; try constructor.
   - exists st,x. split; [constructor|]. left. auto.
-  - pose proof (enter_right who st f) as T. destruct (enter who st f) as [st'|r].
-    + specialize (IH st' y). assert (D : drunk who st x st' y) by (eapply DR_next; [constructor|exact R|exact T]).
+  - pose proof (enter_right who st f) as T. destruct (enter who st f) as [st'|r] eqn:En.
+    + specialize (IH st' y). assert (D : drunk who st x st' y) by exact (DR_next _ _ _ _ _ _ _ _ (DR_here _ _ _) R T (enter_undoubled _ _ _ _ En)).
       destruct (drink n who st' y) as [[st2 z]|r]; [exact (drunk_trans _ _ _ _ _ _ _ D IH)|]. destruct IH as (st1 & z & A & B).
       exists st1,z. split; [exact (drunk_trans _ _ _ _ _ _ _ D A)|exact B].
     + exists st,x. split; [constructor|]. right. eauto.

@@ -69,11 +69,13 @@ Proof.
   intros C. constructor.
   - set (g := match cut with Some n => put_frame 7 (vint62 n) | None => [] end). exists (put_frame 4 (flat_map (fun p => vint (fst p) ++ vint (snd p)) my_settings) ++ g).
     split; [unfold my_hello; rewrite <- app_assoc; unfold RefH3Door.typed, read_type; rewrite vint_read by (unfold vlimit; lia); reflexivity|].
+    assert (U : undoubled (FSettings my_settings)) by (intros ps [= <-]; repeat constructor; cbn; lia).
     destruct (settings_back who g) as [R T]. unfold g in *. destruct cut as [n|].
-    + destruct (C _ eq_refl) as (-> & M & Rg). eapply DR_next; [eapply DR_next; [apply DR_here|exact R|exact T]| |].
+    + destruct (C _ eq_refl) as (-> & M & Rg). eapply DR_next; [eapply DR_next; [apply DR_here|exact R|exact T|exact U]| | |].
       * rewrite <- (app_nil_r (put_frame 7 (vint62 n))). apply goaway62_back. unfold in_range in Rg. unfold top. apply Nat2Z.inj_lt. rewrite Nat2Z.inj_mul, Nat2Z.inj_pow. change (Z.of_nat 64 * Z.of_nat 256 ^ Z.of_nat 7)%Z with (2 ^ 62)%Z. exact Rg.
       * unfold transition. cbn [receiver plain]. unfold goaway_update, HFGoaway.receive, HFGoaway.kind_ok, HFGoaway.decreasing, goaway_side. now rewrite M.
-    + eapply DR_next; [apply DR_here|exact R|exact T].
+      * intros ps X. discriminate X.
+    + eapply DR_next; [apply DR_here|exact R|exact T|exact U].
   - intros reason W. split; [repeat constructor; cbn; lia|]. split; [|now right]. intros i v [E|[E|[]]]; injection E as <- <-; intros X; cbn in X; lia.
 Qed.
 
@@ -322,7 +324,7 @@ Proof.
 Qed.
 Lemma last_cut who x st y : drunk who NeedSettings x st y -> forall p n m, st = Active p (Some n) m -> in_range n /\ exists old, HFGoaway.receive (goaway_side who) true old n = HFGoaway.Cut n.
 Proof.
-  induction 1 as [|st1 y f z st2 D IH R T]; intros p n m E; [discriminate|]. subst st2. destruct st1 as [|p1 g1 m1].
+  induction 1 as [|st1 y f z st2 D IH R T U]; intros p n m E; [discriminate|]. subst st2. destruct st1 as [|p1 g1 m1].
   - destruct (first_is_settings _ _ _ T) as (fs & q & _ & _ & X). discriminate.
   - unfold transition in T. cbn [receiver plain] in T. destruct (placement who Control f); [|discriminate]. destruct f; try discriminate.
     + destruct T as [[_ T]|[_ T]]; [|discriminate]. injection T; intros; subst; eauto.
@@ -354,14 +356,31 @@ Proof.
       * destruct H as [W|(h' & E & _)]; [|discriminate]. rewrite W in C. discriminate.
   - intros H. destruct C as [C|[W C]]; [exact C|]. destruct H as [H|(i & P & Le)]; [congruence|]. specialize (C _ P). lia.
 Qed.
+(** Once the peer's SETTINGS have been read, its own half is no
+    assumption any more: they came first on the one control stream that it
+    has. [why]: what it has to say for leaving out a reserved setting. *)
+Theorem peer_started who arr dr p g m : doored who arr dr -> d_st dr = Active p g m -> exists id ps rest, (forall j, In (j,Control) (d_kinds dr) <-> j = id) /\
+  RefH3Door.typed (arr id) Control rest /\ (exists z, read_one Open rest = Next (FSettings ps) z) /\ forall why : Prop, why -> sender_start [id] (FSettings ps) True why.
+Proof.
+  intros G E. destruct (RefH3Door.settled _ _ _ _ _ _ G E) as (id & rest & I & T & D).
+  assert (X : forall st y, drunk who NeedSettings rest st y -> st = NeedSettings /\ y = rest \/ exists ps z, read_one Open rest = Next (FSettings ps) z /\ undoubled (FSettings ps) /\ exists q, transition (plain who) NeedSettings (FSettings ps) (Live q)).
+  { clear. induction 1 as [|st1 y f z st2 D IH R T U]; [now left|]. right. destruct IH as [[-> ->]|IH]; [|exact IH]. destruct (first_is_settings _ _ _ T) as (ps & q & -> & _). exists ps,z. eauto. }
+  destruct (X _ _ D) as [[F _]|(ps & z & R & U & q & Tr)]; [discriminate|]. exists id,ps,rest. split.
+  { intros j. split; [intros J; exact (unique_critical _ _ Control _ _ (dr_streams _ _ _ G) eq_refl J I)|intros ->; exact I]. }
+  split; [exact T|]. split; [eauto|]. intros why W. split; [eauto|]. split; [exact Logic.I|]. exists ps. split; [reflexivity|]. split; [exact (U _ eq_refl)|]. split; [|now right].
+  destruct (first_is_settings _ _ _ Tr) as (ps' & p' & [= <-] & [Pr _] & _). inversion Pr; subst. assumption.
+Qed.
 Record Facts3 es acts c : Prop := {
   (** This side's control stream, as the peer reads it by the rules of
-      HF: SETTINGS first, then at most one GOAWAY. Together with a peer
-      that keeps to its part it is an established session. *)
+      HF: SETTINGS first, then at most one GOAWAY. Together with the
+      peer's half it is an established session; and that half holds as soon
+      as its SETTINGS have been read. *)
   f3_control : identifiers (me c) Uni (my_control (c_server c)) /\ control_said (peer c) (c_cut c) (sent acts (my_control (c_server c)));
   f3_session : forall (reason : Prop) ids first started why, reason -> sender_start ids first started why ->
     if c_server c then established ids [my_control true] first (FSettings my_settings) started True why reason
     else established [my_control false] ids (FSettings my_settings) first True started reason why;
+  f3_peer_half : forall p g m, d_st (c_door c) = Active p g m -> exists id ps rest, (forall j, In (j,Control) (d_kinds (c_door c)) <-> j = id) /\
+    RefH3Door.typed (heard es id) Control rest /\ (exists z, read_one Open rest = Next (FSettings ps) z) /\ forall why : Prop, why -> sender_start [id] (FSettings ps) True why;
   (** Its decoder stream: what the decoder has to tell, by its log. *)
   f3_decoder : identifiers (me c) Uni (my_decoder (c_server c)) /\ RefH3Door.typed (sent acts (my_decoder (c_server c))) HFH3Control.Decoder (flat_map write_feedback (reports (m_log (c_in c))));
   (** There are no others but request streams. *)
@@ -397,6 +416,7 @@ Proof.
   - intros reason ids first started why W H. assert (M : forall i, sender_start [i] (FSettings my_settings) True reason).
     { intros i. split; [eauto|]. split; [exact I|]. exists my_settings. split; [reflexivity|]. exact (cs_first _ _ _ (control_reads AtServer None ltac:(discriminate)) _ W). }
     destruct (c_server c); (split; [first [exact H|apply M]|first [exact H|apply M]]).
+  - intros p g m. exact (peer_started _ _ _ _ _ _ (co_door _ _ _ K)).
   - split; [unfold me; destruct (c_server c); (split; [now vm_compute|reflexivity])|]. rewrite To. reflexivity.
   - intros id N. destruct (Nat.eq_dec id (my_control (c_server c))) as [|N1]; [now left|]. destruct (Nat.eq_dec id (my_decoder (c_server c))) as [|N2]; [right; now left|]. right. right.
     rewrite (co_said _ _ _ K _ N1 N2) in N. destruct (lane_of (m_lanes (c_out c)) id) as [o|] eqn:O; [|contradiction]. exact (proj1 (out_lane _ _ _ _ _ K O)).

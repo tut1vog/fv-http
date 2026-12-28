@@ -7,8 +7,8 @@
     [asked_origin] and [served_origin] are the two statements that tie a
     run to the origin the connection is about. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
-From FvHttp Require Import Bytes Grammar Spec Response HFH3Control HFH3Transport HFH3Audit HFH3Session HFH3SessionPolicy RefH3 RefH3Message RefH3Door RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Run RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefAim.
-From FvHttp Require RefEntries RefH2Fault HFOrigin HFTargetUri HFTranslateTarget HFResource.
+From FvHttp Require Import Bytes Grammar Spec Response HFH3ControlWire HFH3ControlSettings HFH3Fields HFH3Control HFH3Transport HFH3Audit HFH3Session HFH3SessionPolicy RefH3 RefH3Message RefH3Door RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Run RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefAim.
+From FvHttp Require RefEntries RefH2Fault HFOrigin HFTargetUri HFTranslateTarget HFResource HFH3BaseResume.
 Import ListNotations.
 
 (** ** Giving up *)
@@ -56,6 +56,29 @@ Proof.
     + exfalso. destruct Lr as [S _]. pose proof (so_life _ _ _ S) as Lf. unfold lifeful in Lf. cbn [fst] in F. destruct (c_server c'); [|destruct (all_got c')]; congruence.
     + cbn [ends3 fst with_life c_life] in F. injection F as <-. apply Now; [exact A|unfold stopped; now rewrite L|exact D].
   - unfold conn3_did in F. rewrite L in F. cbn [fst] in F. congruence.
+Qed.
+
+(** ** The settings of this side, and the notice *)
+(** Its SETTINGS stand on their own: nothing is resumed, so what came
+    before are the defaults. *)
+Theorem settings_compliant : HFH3BaseResume.base_ok default_value (view_of my_settings) my_settings.
+Proof.
+  destruct (first_is_settings _ _ _ (proj2 (settings_back AtServer []))) as (fs & p & [= <-] & [A _] & [= <-]). split; [exact A|]. split; [split|].
+  - apply HFH3BaseResume.all_limits. split; [apply Nat.le_0_l|]. split; [apply Nat.le_0_l|exact I].
+  - intros i K N. now destruct N.
+  - intros N. now destruct N.
+Qed.
+(** Told to take no more requests, an open server says so in a GOAWAY,
+    unless it has said so before or there is no identifier left. *)
+Definition used_up c := exists id, In id (lane_ids (c_in c)) /\ ~ in_range (id + 4).
+Theorem leave_noticed c c' a : c_life c = Running3 -> c_server c = true -> conn3_did c H3Leave = (c',a) ->
+  HFH3Session.advance_notice True (used_up c) (exists n, c_cut c' = Some n) False.
+Proof.
+  intros L Sv E _ Nu. left. unfold conn3_did in E. rewrite L in E. unfold live_step, running_step, leave3 in E. rewrite Sv in E. destruct (c_cut c) as [n|] eqn:Ct; [injection E as <- _; eauto|].
+  destruct (_ <? _)%Z eqn:Z; [injection E as <- _; exists (last_id c); reflexivity|]. destruct Nu. apply Z.ltb_ge in Z. unfold last_id, used_up in *.
+  induction (lane_ids (c_in c)) as [|i l IH]; cbn [map fold_right] in Z; [exfalso; cbn in Z; lia|]. destruct (Nat.max_spec (i + 4) (fold_right Nat.max 0 (map (fun id => id + 4) l))) as [[_ M]|[_ M]]; rewrite M in Z.
+  - destruct (IH Z) as (j & J & K). exists j. split; [now right|exact K].
+  - exists i. split; [now left|]. unfold in_range. lia.
 Qed.
 
 (** ** The origin *)

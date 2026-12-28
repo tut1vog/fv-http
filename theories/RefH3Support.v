@@ -251,7 +251,7 @@ Lemma settings_next (who : HFH3Control.side) x z f y : x ++ z = settings_frame -
 Proof. intros E R. pose proof (read_more _ _ _ z R) as R'. rewrite E, (settings_whole who) in R'. injection R' as <- Y. symmetry in Y. apply app_eq_nil in Y as [-> _]. auto. Qed.
 Lemma settings_drunk who x st y : starts x settings_frame -> drunk who NeedSettings x st y -> (st = NeedSettings /\ y = x) \/ (exists p, st = Active p None None) /\ y = [].
 Proof.
-  intros (z & E) D. induction D as [|st1 y f w st2 _ IH R T]; [now left|]. destruct IH as [[-> ->]|[_ ->]]; [|destruct (read_nothing _ _ R)].
+  intros (z & E) D. induction D as [|st1 y f w st2 _ IH R T U]; [now left|]. destruct IH as [[-> ->]|[_ ->]]; [|destruct (read_nothing _ _ R)].
   destruct (settings_next who _ _ _ _ (eq_sym E) R) as [-> ->]. apply first_is_settings in T as (? & p & _ & _ & ->). right. eauto.
 Qed.
 Lemma settings_unrefused who x st y r : starts x settings_frame -> drunk who NeedSettings x st y -> ~ refused_frame who st y r.
