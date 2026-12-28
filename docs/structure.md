@@ -665,7 +665,13 @@
 | `theories/RTObs.v` | RT-I：由执行的事件与终态算出 HCC-X v0.1 的两跳观测 |
 | `theories/RTEx.v` | RT-I：七次具体执行及其裁决，字节相同而裁决相反的一对执行 |
 | `theories/RTGen.v` | RT-I：对任意执行的结论，关联冲突与错误配对的对应 |
-| `docs/rt-i.md`、`docs/entry/rt.md` | RT-I 报告；往返执行 RT 的入口文档片段 |
+| `theories/RTConv.v` | RT-II：REF 的请求与响应转换保持 HCC-X 要求的语义，一处不一致的见证 |
+| `theories/RTProxy.v` | RT-II：正确代理与执行结束的定义，由执行的事件与状态给出 |
+| `theories/RTWay.v` | RT-II：正确代理的 HTTP/2 连接，两端的帧、窗口和回答在任意执行中相符 |
+| `theories/RTHops.v` | RT-II：两跳各自良构、无冲突，HTTP/1.1 一跳的完整性 |
+| `theories/RTRight.v` | RT-II：主定理，正确代理的执行任意时刻无冲突，目标有身份时结束后判 Safe |
+| `theories/RTRightEx.v` | RT-II：四个实例，不满足前提的反例，逐跳观测不能判定 |
+| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/entry/rt.md` | RT-I、RT-II 报告；往返执行 RT 的入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |
