@@ -346,6 +346,10 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1368 -->
+### HS629：连接级 408 可以先于任何请求
+
+见 [`hs-vi-b-begun-v1.md`](hs-vi-b-begun-v1.md)。`theories/HSXBegun.v` 回答「`HSFinal.DomRange` 与 `HFXRun.XRun` 能否推出 `HXRead.GenAfterBegun`」，**答案是不能，反例在域内**。`HSXBegun.tbegun` 是两步执行：服务器在一个请求字节都没有收到的连接上登记一条 `Idled` 条目（空输入时 `HFDuplex.AnswersFor` 的方法标记就是空串，`HSXBegun.answers_nil`），然后写出带 `connection: close` 的 408 并关闭连接，RFC 9110 §15.5.9 明确允许。`HSXBegun.begun_run` 给出这条 `HFXRun.XRun`，`HSXBegun.begun_refusals`（没有 `Refused` 条目）与 `HSXBegun.begun_status`（唯一响应是 408）让 `HXTail.own_dom_range` 给出 `HSXBegun.begun_dom` 的域成员资格，而 `HSXBegun.not_genafter` 说明条件不成立：这条 408 是服务器日志第 0 条，组号为 0，而前缀里 `begun` 为空，条件要的是 `0 < 0`。汇总定理是 `HSXBegun.dom_run_not_genafter`。域里没有能排除它的条件：`HFLimits.RefusalEntry` 只约束 `Refused` 形状的条目，对 `Idled` 恒真，而会排除这条执行的计数条件属于 `SORead.STRun`，不属于域。结论是 `HXRead.GenAfterBegun` 是一条**排除了合法执行的额外条件**，HF-X 把它作为显式前提携带是正确的，凡是用到它的结论都应当写明不覆盖连接级响应先行的执行。
 <!-- entry results-main 1367 -->
 ### HS626–HS628：HCC-X 的第一条一般安全定理
 
@@ -1145,6 +1149,10 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1519 -->
+### 域不蕴含「响应生成在请求开始之后」：`HSXBegun.dom_run_not_genafter`
+
+`HSXBegun.begun_run` 是一条真实执行：服务器未收到任何请求字节就以 408 关闭连接。`HSXBegun.begun_dom` 给出 `HSFinal.DomRange`，`HSXBegun.not_genafter` 给出 `~ HXRead.GenAfterBegun`。`HFLimits.RefusalEntry` 只约束 `Refused` 形状的条目，计数条件属于 `SORead.STRun` 而非域。
 <!-- entry results-proved 1518 -->
 ### 记录两端一致的连接判为安全：`HSXNormal.normal_safe`
 
@@ -1611,6 +1619,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2169 -->
+- HS629（HS-VI-B）：`HSXBegun.answers_nil`、`HSXBegun.u408`、`HSXBegun.begun_run`（服务器未收到任何请求字节即以连接级 408 关闭的真实执行）、`HSXBegun.begun_refusals`、`HSXBegun.begun_status`、`HSXBegun.begun_dom`（域成员资格）、`HSXBegun.not_genafter`、`HSXBegun.dom_run_not_genafter`（`HSFinal.DomRange` 与 `HFXRun.XRun` 不蕴含 `HXRead.GenAfterBegun`，反例在域内）。
 <!-- entry roadmap-done 2168 -->
 - HS626–HS628（HS-VI-A，**待用户验收**）：`HSXNormal.src_of_nodup`（区间互异时取用关系唯一，字节区间作实例身份是良定义的）、`HSXNormal.NormalDir` 与 `normal_dir_noconflict`／`normal_dir_no_boundary`／`normal_dir_no_overlap`／`normal_dir_taken`／`normal_dir_keys`／`normal_dir_sourced`／`normal_dir_traced`／`normal_dir_full`（一个方向写出的每条消息都被完整读到时，候选的冲突子句与证据三项）、`HSXNormal.NormalObs` 与 `normal_no_conflict`／`normal_complete`／`normal_safe`／`normal_not_viol`／`normal_not_gap`（第一条一般安全定理）、`HSXNormal.one_obs_normal`／`one_obs_safe`（定理非空）。
 
@@ -1998,6 +2008,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3547 -->
+- **用到 `HXRead.GenAfterBegun` 的结论不覆盖连接级响应先行的执行**（HS629）：该条件不能由 `HSFinal.DomRange` 导出，`HSXBegun.dom_run_not_genafter` 给出域内反例（服务器未收到任何请求字节即以 408 关闭连接，`Idled` 条目不受 `HFLimits.RefusalEntry` 约束）。它是一条排除了合法执行的额外前提，不是派生性质；要覆盖这类执行需要把「响应归档到哪条请求」与「这条请求是否已经开始」分开记录，而不是加强域。
 <!-- entry limitations-scope 3560 -->
 - **HS626 的一般安全定理分三层归档**（HS-F261）：`HSXNormal.normal_safe`（满足 `NormalObs` 的良构观察判 `XOneH1B.HSafe`）已证；`HSXNormal.one_obs_normal`／`one_obs_safe`（存在满足条件的观察）已证，保留 `HSOne.TargetDet` 前提，而且那是**手工装配的观察，不是第二条真实 HF 执行见证**；「正常 HF 执行必然产生这样的观察」仍是 OPEN。`NormalDir` 已经要求读写两表相等，这本身就承担了协议执行里重要的一部分一致性义务，所以第一条不能读成协议保证了它。`HSXNormal.src_of_nodup` 归为区间身份构造的条件正确性：HF 执行的记录是否满足所需的区间互异性质，需要另外证明。
 
@@ -2535,6 +2547,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7202 -->
+`theories/HSXBegun.v` 把 `theories/HFServerConn.v` 的空闲拒绝规则与 `theories/HFDuplex.v` 的 `AnswersFor` 接到 `theories/HFXRun.v` 的事件执行上，域成员资格取自 `theories/HXTail.v` 的 `own_dom_range`，被否证的条件取自 `theories/HXRead.v` 的 `GenAfterBegun`；它不修改 HF、HCC-X 或其他研究线的任何文件。
 <!-- entry architecture-relations 7201 -->
 `theories/HSXNormal.v` 只对任意 `XOneH1B.hobs` 说话：它把「一个方向写出的每条消息都被完整读到」写成 `NormalDir`，由此推出该方向上候选的全部冲突子句与证据三项，再由 `NormalObs` 合成一般安全定理。它用 `theories/HSXObs.v` 的区间引理（`src_of_in`、`in_indexed`）与 `theories/HSXViews.v` 的视图完整性引理，但不依赖任何一条具体执行；非空实例按 HF 的记录手工装配，与运行的连接留给 HS-VI-B。
 
@@ -2796,6 +2810,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
 
+<!-- entry guide-paths 8617 -->
+- 想知道「HF-X 的 `HXRead.GenAfterBegun` 是不是可以从域证出来」：读 `theories/HSXBegun.v`——`dom_run_not_genafter` 是域内反例，报告 [`hs-vi-b-begun-v1.md`](hs-vi-b-begun-v1.md) 第二节逐条列出域里为什么没有能排除它的条件。
 <!-- entry guide-paths 8616 -->
 - 想知道「候选到底要一条连接长成什么样才判安全」：读 `theories/HSXNormal.v` 的 `NormalDir` 与 `NormalObs` 两个定义，再看 [`hs-vi-a-normal-v1.md`](hs-vi-a-normal-v1.md) 第一节；第二节是 HCC v1 与 HCC-X 已证差异的完整对照表，第三节是交给 SD-II 的问题清单。
 
@@ -3830,6 +3846,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
 
+<!-- entry theorems-lines 3878 -->
+### `theories/HSXBegun.v`
+
+`answers_nil`、`u408`、`begun_run`、`begun_refusals`、`begun_status`、`begun_dom`、`not_genafter`、`dom_run_not_genafter`。
 <!-- entry theorems-lines 3877 -->
 ### `theories/HSXNormal.v`
 
