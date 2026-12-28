@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1366 -->
+### HS625：通信无法继续时，HCC-X 卡在哪一条子句
+
+见 [`hs-vi-a-life-v1.md`](hs-vi-a-life-v1.md)（**待用户验收**）。`theories/HSXLife.v`（新建）。六类生命周期各自定位到候选的一条子句，都是一般结论：请求未发完与响应未读完落在 `XOneH1B.HFinished` 的「没有部分读取」两项上，无冲突时判 `XOneH1B.HGap`（`HSXLife.part_q_gap`、`HSXLife.part_r_gap`）——协议允许写一半停下，候选也不把它记为冲突，只说义务未结清；写出而对端从未读取落在 `XOneH1B.TakenQ`、`XOneH1B.TakenR` 上，而且要交换未中止、对端未中止、408 条款不适用三个否定前提才成立（`HSXLife.unread_q_not_complete`、`HSXLife.unread_r_not_complete`）；交换仍是 `Going` 落在 `XOne.Closed` 上（`HSXLife.going_not_complete`）；协议切换落在 `XOne.Full` 上——RFC 9112 §6.3 第 2 条让 101 与 CONNECT 的 2xx 不再按 HTTP/1.1 定界，`HSRview.bnd_of` 返回 `None`（`HSXLife.switch_no_bnd`、`HSXLife.switch_101_no_bnd`），视图于是不是 `XOneH1B.hfull`（`HSXLife.switch_not_full`、`HSXLife.switch_take_not_complete`），**101 是一处证据缺口而不是潜在的 NO**，与 F256 的裁决一致。**提前响应候选看不见**：观察把两个方向记成两张独立的区间表，`XOneH1B.HConflict0` 与 `XOneH1B.HComplete` 没有任何一条子句跨方向比较区间，所以「服务器在读完请求前就答复」在这份观察里不是一个形状，它是事件历史的事实，归 HF-X。**SD-II 的 F263**：`HSXLife.cl_takes_meth_cons` 给出 HS 构造的每一行读取记录，其方法分量就是客户端自己发出的那个下标上的请求的方法，所以候选的 `MethCons` 加在良构性上不会让 HS 的任何执行失去良构（`HSXLife.head_meth_cons` 是 HEAD 那条执行上的实例）。
+
 <!-- entry results-main 1365 -->
 ### HS621–HS624：这条执行的 HCC-X 裁决，以及两侧定界不一致的真实见证
 
@@ -1135,6 +1140,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1517 -->
+### 协议切换之后没有 HTTP/1.1 定界值：`HSXLife.switch_101_no_bnd`
+
+RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1.1 的定界规则，HF 的 `HFOctets.rsp_kind` 记为 `KSwitch`，于是 `HSRview.bnd_of` 返回 `None`。从这样一条响应造出的视图不满足 `XOneH1B.hfull`（`HSXLife.switch_not_full`），所以记录里只要有一次这样的读取，这条连接在 HCC-X 下就判不出 Safe（`HSXLife.switch_take_not_complete`）——是证据缺口，不是冲突。
+
 <!-- entry results-proved 1516 -->
 ### HCC-X v0.1 下第一条判为 Safe 的真实执行，和一条因定界规则不同判为 Viol 的真实执行：`HSXViews.after_xf_safe`、`HSXHead.head_viol`
 
@@ -1591,6 +1601,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2167 -->
+- HS625（HS-VI-A，**待用户验收**）：`HSXLife.part_q_not_complete`／`part_r_not_complete`／`part_q_gap`／`part_r_gap`（部分读取两类落在 `XOneH1B.HFinished` 上，无冲突时判 `XOneH1B.HGap`）、`HSXLife.unread_q_not_complete`／`unread_r_not_complete`（写出而对端从未读取，带三个否定前提）、`HSXLife.going_not_complete`（交换仍在进行）、`HSXLife.switch_no_bnd`／`switch_101_no_bnd`／`switch_not_full`／`switch_take_not_complete`（协议切换是定界证据缺口）、`HSXLife.cl_takes_meth_cons`／`head_meth_cons`（SD-II F263：解释响应所用的方法就是该事务请求的方法）。
+
 <!-- entry roadmap-done 2166 -->
 - HS621–HS624（HS-VI-A，**待用户验收**）：`HSXViews.after_xf_noconflict`／`after_xf_consistent`（去掉 408 那次读取之后的观察逐条排除六支冲突）、`HSXViews.hq_full`／`after_xf_complete`（记录完整，唯一外部条件是 `HSOne.TargetDet`）、`HSXViews.after_xf_safe`／`after_xf_not_viol`／`after_xf_not_gap`（HCC-X v0.1 下第一条判为 Safe 的真实 HTTP/1.1 执行）、`HSXViews.bnd_srv`（按 SD-II V-C8 改正写方视图的定界取值）、`HSXHead.head_run`（HEAD 待答、连接级 408 的真实执行）、`HSXHead.head_srv_bnd`／`head_cl_bnd`／`head_agree_but_bnd`／`head_not_hok`（两侧只在 `h1bd` 上不一致）、`HSXHead.head_no_res408`／`head_misattr`／`head_conflict`／`head_viol`（冻结版判 Viol，F257 的真实执行见证）。
 
@@ -1975,7 +1988,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry limitations-scope 3545 -->
 - **放宽版的完整裁决归 SD-II（HS-F259）**：HS 只证了冻结版的裁决，以及「十项比较里差异仅在 `h1bd`」这一条事实（`HSXHead.head_agree_but_bnd`、`HSXHead.head_not_hok`）。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身；放宽后的 `XOneH1B.HSafe` 本线**没有证明**，它归 SD-II 的 F260，对的是 `UViewC` 的候选定义。
 - **HS-VI-A 的两条 H1 观察是「可达执行＋手工装配的观察」**（HS-F260）：`HSAfter.after_run` 已改成一条具体运行（空输入时的空标记，`HSAfter.answers_nil`），`HSXViews.after_said`／`after_out`／`after_ok3_octets`／`after_t408_octets` 证明观察里的响应与文本就是运行自己的记录与写出的字节，`HSXViews.after_buffers` 给出两侧都没有未读未写字节这一执行事实；但 `XOneH1B.hobs` 的完整性标志是观察自己声明的字段，上面的引理只说明执行与所声明的值一致，**不是执行强迫取这个值**。所以这里是可达执行上手工装配的观察，不是统一执行投影上的存在性。坐标按 SD-II 的 V-15 取原始通信字节：请求区间来自 `HSProjReq.qspan`（切 `c_out`），响应区间来自 `HSLayout.spans_of`（取 `after_out` 认定的写出字节）。
-- **生命周期回归还没做**（HS625）：提前响应、请求未发完、响应未读完、连接关闭、消息放弃、协议切换这六类，各自「协议允许什么、实际观察是什么、最终裁决是什么」都还没有在 HCC-X 上给出；`HSXViews.after_x1` 已知 `~ XOneH1B.HSafe`，但还要排除 `XOneH1B.HConflict` 才能定为 `XOneH1B.HGap`。
+- **Gap 只有判据，没有落在判据上的具体执行**：`HSXLife.part_q_gap`、`HSXLife.part_r_gap` 给出什么形状判 `XOneH1B.HGap`，但还没有一条具体执行被证明具有那个形状；`HSXViews.after_x1` 已知 `~ XOneH1B.HSafe`，还要排除 `XOneH1B.HConflict` 才能定为 Gap。
+- **候选的观察记不住两个方向之间的事件顺序**（HS625 提出，SD-II 已登记为 V-11，留待 v0.2 接口）：`XOneH1B.HConflict0` 与 `XOneH1B.HComplete` 的子句只在同一个方向内部比较区间，所以「服务器在读完请求之前就答复」在这份观察里不是一个形状，候选判不出它。提前响应本身合规，顺序证据真正有用的地方是归属——响应写出时对应请求读到了哪里；要补的形状是这一项，证据来自 HF-X 的联合事件历史，与 HF-X-III 的生命周期接口一起设计。
 
 <!-- entry limitations-scope 3544 -->
 - **连接级响应的分界比较过强，已登记为 HCC-X v0.1 的定义缺口**（HS620 提出，SD-II 在 V-C8 裁决，F256–F260）：`XOneH1B.Res408` 要两侧对那条 408 的视图在 `XOneH1B.hok` 下一致，其中含 `h1bd` 相等，即定界方法一致。`HSXHead.head_viol` 给出域内一条真实执行：客户端待答请求是 HEAD，两侧读到同一段字节、同一组字段、同一具空正文、同一个关闭，只因为一侧按 `Content-Length` 一侧按 §6.3 第 1 条，冻结版就判 `XOneH1B.HViol`。候选放松（连接级响应不比较 `h1bd`）归 SD-II；HS 主线仍以冻结版为准。
@@ -2501,6 +2515,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7200 -->
+`theories/HSXLife.v` 不造执行也不造观察：它只对任意 `XOneH1B.hobs` 说话，把六类生命周期终止各自对应到候选的一条子句上，所以任何一条被证明具有那个形状的执行都直接得到裁决。它用到 `theories/HSXHead.v` 只为给 SD-II F263 的一般结论配一个实例。
+
 <!-- entry architecture-relations 7199 -->
 `theories/HSXHead.v` 在 `theories/HSXViews.v` 之上只加一条执行：它重走 `theories/HSAfter.v` 那条联合步进，把客户端流水线上第二个请求换成 HEAD，服务器侧的状态原样复用（服务器从未读到那个请求），观察用 `theories/HSXObs.v` 的同一组装配函数造，所以两条执行的裁决差异只能来自视图比较本身。`hok_conn` 是本文件为了指明冻结版卡在 `h1bd` 一项而写的本地镜像，`theories/XOneH1B.v` 不改。
 
@@ -2755,6 +2772,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8615 -->
+- 想知道「合法关闭为什么会判成 Gap、协议切换为什么判不出 Safe」：读 [`hs-vi-a-life-v1.md`](hs-vi-a-life-v1.md) 第一节的六行表，每一行给了协议允许什么、观察里的形状、卡住的子句与裁决；为什么「提前响应」不在表里，看第二节。
 
 <!-- entry guide-paths 8614 -->
 - 想知道「HCC-X 现在能不能判一条真实执行为 Safe、又会在哪里误判」：读 [`hs-vi-a-close-v1.md`](hs-vi-a-close-v1.md) 的第三节与第四节；两条执行只差一个请求方法，裁决从 Safe 变成 Viol，`theories/HSXHead.v` 的 `head_run` 是那条执行本身。
@@ -3783,6 +3803,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3876 -->
+### `theories/HSXLife.v`
+
+`part_q_not_complete`、`part_r_not_complete`、`part_q_gap`、`part_r_gap`、`unread_q_not_complete`、`unread_r_not_complete`、`going_not_complete`、`switch_no_bnd`、`switch_not_full`、`switch_take_not_complete`、`switch_101_no_bnd`、`cl_takes_meth_cons`、`head_meth_cons`。
 
 <!-- entry theorems-lines 3875 -->
 ### `theories/HSXHead.v`
