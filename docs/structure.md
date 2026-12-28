@@ -275,6 +275,9 @@
 | `theories/RSApart.v` | RS33–RS36、RS38、RS39：413、400、417、502 见证，HCC-X 与 SD-TR 的裁决比较 |
 | `theories/RSBlind.v` | RS41–RS48、RS50：用户与代理的记录不足以判定 SD-TR-I 的 `OK`，以及补哪些源站事实就足够 |
 | `theories/RSEarly.v` | RS49：REF 的可达执行都被 SD-TR 的提前答复候选接受，近端记录随之足够 |
+| `theories/RSBit.v` | RS51–RS53：近端记录之外只需全局一位，没有收到响应的上游连接至多一条，全正确域的证明边界 |
+| `theories/RSRight.v` | RS54–RS58：不依赖候选的响应归属事实，自产、替换、开始、读完、交付的登记与实际动作的核对 |
+| `theories/RSRegress.v` | RS59：检验候选裁决的接口，接受 REF 的全部历史并拒绝错配 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
@@ -777,8 +780,12 @@
 | `theories/TRConsume.v` | 请求消费的来源完整性：起点正确且不越过结尾；与响应归属的关系；集合包含缺少什么；剩余部分何时算已处置 |
 | `theories/TRJudge.v` | SD-TR-II：只凭观察判断省略一条来源记录是否安全，代理取用规则不可省 |
 | `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的四种成因，旧观察已经够用的条件 |
-| `docs/sd-tr-ii.md` | SD-TR-II 报告（进行中） |
+| `theories/TRBound.v` | SD-TR-IV：`EndCorrect` 与 `BoundaryOK`；独立定义的请求解释错误 `Misread`，两者等价；与响应归属的双向分离 |
+| `theories/TRPlace.v` | SD-TR-IV：回答的选定、写出、收到；提前登记 `Place` 对 `Judge` 的影响 |
+| `theories/TRReal.v` | SD-TR-IV：`RTSys` 的每个执行都对应一次如实登记的执行；其上 `Judge` 与没有错误归属等价，`BoundaryOK` 成立 |
+| `docs/sd-tr-ii.md` | SD-TR-II 报告：与 HCC-X v0.2 及新观察的交叉验证 |
 | `docs/sd-tr-iii.md` | SD-TR-III 报告：响应归属的充分性，请求消费的统一候选，冻结前的三项检查 |
+| `docs/sd-tr-iv.md` | SD-TR-IV 报告：请求边界的充分性，候选在 `RTSys` 上的成立，`Judge` 的使用限制 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |

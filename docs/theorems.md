@@ -5379,6 +5379,14 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RSEarly.all_octets` | 代理读到的是源站要写的全部八位组，源站没有读完请求时也成立 | 代理已读到响应 |
 | `RSEarly.early_follows`、`RSEarly.early_exists` | 提前答复候选接受每条可达执行的每个历史，不遗漏的历史存在 | 历史合乎因果；候选为 `TREarly`，尚未冻结 |
 | `RSEarly.early_verdict` | 在提前答复候选下，近端裁决为 Safe 当且仅当双方已了结，否则为等待中的 Gap | 观察为用户与代理的记录 |
+| `RSBit.one_bit_enough`、`RSBit.one_bit_least` | 近端记录加全局一位足以判定 `OK` 与是否了结；取值恒定的补充都不够 | 源站可以提前答复 |
+| `RSBit.one_unheard` | 代理没有读到响应的上游连接至多一条 | 代理历史满足 `Kept` |
+| `RSBit.yes_as_good` | 任何在域内恒真的判定，裁决都与提前答复候选相同 | 域内执行全部正确 |
+| `RSRight.rightful_all` | 用户收到的每条最终响应，要么由同一请求的上游响应转发而来，要么是代理自己的答复 | 无；定义不使用候选 |
+| `RSRight.source_seen`、`RSRight.made_fixed` | 最终响应能区分转发与代理自己的答复，不区分自产与替换；代理自己的答复是固定的 11 条 | 无 |
+| `RSRight.answered_within` | 源站作答前任意时刻读到的八位组，都是该连接上那个请求的前缀 | 每条连接一个请求 |
+| `RSRight.placed_unsent` | 可达执行中 `Place` 已登记，代理却没有写出任何八位组：它是提前登记 | 无 |
+| `RSRegress.regression`、`RSRegress.early_passes` | 沿规定的步骤保持成立的裁决接受 REF 的全部历史；提前答复候选通过接受与拒绝两项检验 | 每条连接一个请求；拒绝一项只覆盖一种错配，通过两项不等于候选充分 |
 
 ## 往返执行 RT
 
@@ -5436,7 +5444,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md) 与 [`sd-tr-iii.md`](sd-tr-iii.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md) 与 [`sd-tr-iv.md`](sd-tr-iv.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5467,6 +5475,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRConsume.intact_right`、`TRConsume.later_apart` | 请求消费完整蕴含响应归属正确；反向不成立，作答之后的越界消费是独立的边界错误 | 前者要求 `EOK` 成立且网关的登记属实；后者为具体执行 |
 | `TRConsume.sets_start`、`TRConsume.sets_short` | 只用集合包含表述时缺少起点；补上后与 `TRConsume.Intact` 等价 | 前者要求每个交换在一条连接上至多一个请求；后者为具体执行 |
 | `TRConsume.rest_open`、`TRConsume.rest_sealed` | 请求有剩余时，无需任何新写入，剩余部分就可能被当作新请求；源站不再消费才能排除 | `TRGround` 系统的任意执行 |
+| `TRBound.bound_exactly` | 统一的请求边界条件 `TRBound.BoundaryOK` 与独立定义的请求解释错误恰好互补 | `TRGround` 系统的任意执行，不要求登记属实 |
+| `TRBound.later_misread`、`TRBound.bound_alone` | 响应归属与请求边界互不蕴含 | 具体执行 |
+| `TRPlace.choice_sound`、`TRPlace.choice_strict` | 在选定时登记交付，所得判定蕴含 `Judge`；反向不成立 | 前者要求登记属实；后者为具体执行 |
+| `TRReal.real_run`、`TRReal.real_bound` | `RTSys` 的每个执行都对应一次如实登记的执行，且请求边界正确 | 任意可达执行的任意时刻，不要求网关正确 |
+| `TRReal.real_judge`、`TRReal.real_right` | `RTSys` 上 `Judge` 接受，当且仅当没有响应错误归属；归属正确同样如此 | 同上；后者另要求每个交换至多转发一次 |
+| `TRBegun.mis_exactly`、`TRBegun.done_settled` | HCC-X 新观察的归属冲突与 `OK` 的否定等价；其了结条件蕴含 `Settled` | 首轮域；后者另要求网关的回答都是最终响应 |
+| `TRVerdict.verdict_sound`、`TRVerdict.verdict_right` | HCC-X 新观察的 Safe 与 Viol 可靠；网关正确时，Safe 当且仅当已了结 | 首轮域；Viol 与后者要求响应不带三个特定字段 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
