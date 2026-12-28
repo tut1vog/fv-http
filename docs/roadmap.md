@@ -505,6 +505,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择 | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
 - HS633–HS634（HS-VI-B）：`HSXMixed.nf_octets`、`HSXMixed.mix_run`（异质流水线的真实运行）、`HSXMixed.mix_lengths`、`HSXMixed.mix_dirq_same`／`mix_dirr_same`、`HSXMixed.mix_rows`、`HSXMixed.mix_xf_wf`／`mix_xf_normal`／`mix_xf_safe`／`mix_xf_not_viol`、`HSXMixed.mix_jrun`／`mix_srv_reads`／`mix_buffers`／`mix_tiles`；`HSXTile.chain_sum`、`HSXTile.tiles_first`／`tiles_cons`／`tiles_consec`、`HSXTile.recs_chain`、`HSXTile.recs_tiles`、`HSXTile.first_tiles`／`two_tiles`／`two_reads_consecutive`。
 | HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务 | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
+- HS635（HS-VI-B）：`HSXJoin.recs_stiles`、`HSXJoin.spans_from_stiles`、`HSXJoin.tilings_agree`、`HSXJoin.replies_texts`、`HSXJoin.replied_nonempty`、`HSXJoin.srv_texts_tile`、`HSXJoin.settled_of_done`、`HSXJoin.settled_attrib`、`HSXJoin.first_settled`／`HSXJoin.two_settled`；并整改 HS-F268、HS-F269 的报告措辞与 HS-F270 的前提交代。
 | HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
 | HTTP 协议形式化 HF-III-E（HF131–HF140） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5：一次交换两端的定时执行、Expect 与 100、提前响应、停止与关闭。后续：HF-III-F（代理执行与合法改写） | [`hf-iii-e-v1.md`](hf-iii-e-v1.md) |
 | HTTP 协议形式化 HF-III-F（HF141–HF150） | RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3：代理的两条连接、合法改写、请求正文流式转发、响应转发与本地响应、独立关闭与复用。后续：HF-III-G（协议切换与隧道） | [`hf-iii-f-v1.md`](hf-iii-f-v1.md) |
@@ -547,6 +548,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续（HF-X-VIII）：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O5（0-RTT 中零记忆容量的静态编码与切换）；HFX-O4（REF 完整执行投影到 `XRun`）暂缓 | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
+| HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -626,6 +628,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
 | 可执行参考实现 REF-X91 至 REF-X-FINAL | REF-X90 之后阶段性闭合，不主动扩充功能，保留维护和证明支持，出现具体的上游证明需求时再恢复。参考实现与统一通信安全性质的对应由另一条线进行，以 X65 的封闭系统为基线。HTTP/3 的流量控制与完整 QUIC 形式化暂缓。此后为 HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
 | 往返执行 RT 的后续 | RT-IV 暂不启动，等 HCC-X 新候选或 HF-X 的公共终止接口，届时先迁移现有定理。范围之外：GOAWAY 与 HTTP/2 连接失败，Expect、重试、缓存、连接池和流式转发；四类 Gap 原因中哪些改为可表达，由 SD-II 决定（O-RT-3、4、5 与目标身份）；证明某个代理程序满足 `RTProxy.CorrectProxy` 或 `RTSettled.RightDesk` | [`rt-iii-c.md`](rt-iii-c.md) 第五节、第八节 |
+| 语义差分架构 | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，只允许已写明的差异；列为差分试点 IV-XI，有条件重启，当前暂停。不建立一般的差分代数 | [`iv-xi.md`](iv-xi.md) |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

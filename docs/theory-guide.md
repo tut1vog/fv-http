@@ -141,6 +141,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 服务与解码延迟（LR） | `LRServe.Full`、`LRServe.GoesOn`、`LRServe.Persist`、`LRServe.BDelay`、`LRServe.WDelay` | 每条流都读完；还有报文时不关闭；成功返回不依赖输入在哪里结束；再看 n 个字节或 d 条报文就能确定当前报文 |
 | 抽象解释的应用（LR） | `LRAbs.obs`、`LRAbs.Cont`、`LRAbs.LocalAt`、`LRAbs.apost`、`LRAbs.Runs` | 可续算的最粗观察；任何可用的续接之后答案都相同；一步在给定状态集合上不损失精度；最佳抽象转移；有限控制的系统在积压上界内的执行 |
 | 异构理论族（LR） | `LRHet.OS`、`LRHet.pres`、`LRHet.ask`、`LRHet.CoveredAnswer`、`LRHet.EncodesPattern`、`LRHet.Keeps`、`LRHet.Rect`、`LRHet.Realizable` | 带标签的不交并；对象在各适用理论中的表示；依次询问；某个适用的理论给出回答；适用标签的集合决定答案；公共表示保留一个答案；两侧出现过的值总会同时出现；接口值相同的描述来自同一个对象 |
+| 语义差分 | [`semantic-delta.md`](semantic-delta.md) | 把具体实现写成与标准语义的差异，分选择 R、偏离 D、扩展 E 三类；是建模思路，不是定义。偏离标准不等于不安全 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -709,6 +710,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/3 两端对同一条连接的理解何时一定相同、QPACK 在什么条件下会静默读错：读 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)（HF-X-VI）。先读第四节与第八节的表，再读 `theories/HFXH3Plays.v` 的 `Out`、`In_` 与 `fields_agree`；表级见证从 `theories/HFXH3Need.v` 读起，REF 的情形从 `theories/HXH3Ref.v` 读起。
 - 想知道「HF-X 的 `HXRead.GenAfterBegun` 是不是可以从域证出来」：读 `theories/HSXBegun.v`——`dom_run_not_genafter` 是域内反例，报告 [`hs-vi-b-begun-v1.md`](hs-vi-b-begun-v1.md) 第二节逐条列出域里为什么没有能排除它的条件。
 - 想知道 HTTP/3 两端只靠各自遵守 RFC 9204 能否保证理解一致，缺了哪条义务会读错：读 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)（HF-X-VII）。先读第一节的审计表与第八节的裁决，再读 `theories/HFXH3Joint.v` 的 `JInv`、`Final` 与 `count_window`；反例从 `theories/HFXH3JointEx.v` 的 `final_needed` 读起，容量从 `theories/HFXH3Cap.v` 的 `capacity_agrees` 读起。
+- 想在下游证明中引用 HF-X：读 [`hf-x-viii-v1.md`](hf-x-viii-v1.md)（HF-X-VIII）。先读第六节的稳定接口表与第五节三种性质的关系，再读 `theories/HFXConform.v` 的 `H2Conforms`、`H3Conforms`、`h2_both` 与 `h3_both`；静态表阶段从 `theories/HFXH3Static.v` 的 `static_phase` 读起。
 
 ### 可执行参考实现
 
@@ -734,7 +736,14 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 [`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 - 想知道「流水线上第二条响应会不会被归档到第一条请求」：读 `theories/HSXPipe.v`——`two_run` 是运行，`two_dirr_same` 是两端响应记录逐行相等（区间、归属键、视图三项），报告 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md) 第二节解释为什么这正是走私见证必须破坏的东西。
+
+### 语义差分架构
+
+1. [`semantic-delta.md`](semantic-delta.md)：为什么不再以公共 Profile 为前提，现有定理对 Profile 的依赖，HAProxy 与 nginx 的实例，三个命题的现状。
+2. [`iv-xi.md`](iv-xi.md)：检验这一架构的差分试点，任务、目标定理与裁决标准；当前暂停。
+3. [`research-goals.md`](research-goals.md)：三个命题的陈述与优先级；后半部分是候选抽象理论的四项目标。
 - 想知道「内容不同的两条响应会不会被弄混归属」：读 `theories/HSXMixed.v`——`mix_run` 是 200 与 404 混排的真实运行，`mix_rows` 逐行列出两端的记录并说明两条响应的状态码与正文确实不同。想知道「客户端自己有没有漏读或跳读」：读 `theories/HSXTile.v` 的 `recs_tiles`。
+- 想知道「服务器写出的那些响应有没有缝隙或重叠」：读 `theories/HSXJoin.v` 的 `HSXJoin.srv_texts_tile`；想知道「两个铺砌要满足什么才能逐段相等」：读同一个文件的 `HSXJoin.tilings_agree`，它的四项前提（同起点、同终点、同段数、逐段包含）里没有一项是「两端记录相等」。想知道 `SORead.inst_attrib` 的那两项索引前提从哪里来、什么时候不成立：读同一个文件的 `HSXJoin.Settled` 与 `HSXJoin.settled_of_done`。
 <!-- END entry guide-paths -->
 
 
