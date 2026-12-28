@@ -349,7 +349,7 @@
 <!-- entry results-main 1548 -->
 ### HS644：响应交付的流与它的来源
 
-见 [`hs-vi-b-h2src-v1.md`](hs-vi-b-h2src-v1.md)。`theories/HSH2Src.v`（新建，6 条）问 HS640 的实例配对对响应来源说了什么。一般结论两条：`HSH2Src.resp_origin` 说在任何线路执行里，客户端在流 `i` 上整条收到的第 `k` 条响应就是服务器在那条流上生成的第 `k` 条，`HSH2Src.req_origin` 是请求方向的同一件事（两条都来自 `HFXH2Msg.delivered_said`，不依赖例子）。反过来不成立：`HSH2Src.lost_undelivered` 用 `HFXH2Ex.lost` 给出一条执行，服务器把响应整条生成、整条写出，客户端却在那条流上没有任何整条消息。`HSH2Src.AfterRequest` 给出「答复性」的必要条件——请求被服务器整条读到、响应被生成，并且执行中存在一个时点，服务器手上正好是这条请求的单元且在该流上尚未说话；`HSH2Src.one_after` 说 HS641 的执行满足它，`HSH2Src.early_no_request` 与 `HSH2Src.early_not_after` 说 `HFXH2Ex.early` 不满足：那里客户端已整条收到响应，服务器却从未有过整条请求。所以「生成在请求所在的流上」推不出「是对那条请求的答复」，P₃ 的充分性属于服务器模型（SD-TR 的事务精化），不属于协议分帧。
+见 [`hs-vi-b-h2src-v1.md`](hs-vi-b-h2src-v1.md)。`theories/HSH2Src.v`（新建，6 条）问 HS640 的实例配对对响应来源说了什么。一般结论两条：`HSH2Src.resp_origin` 说在任何线路执行里，客户端在流 `i` 上整条收到的第 `k` 条响应就是服务器在那条流上生成的第 `k` 条，`HSH2Src.req_origin` 是请求方向的同一件事（两条都来自 `HFXH2Msg.delivered_said`，不依赖例子）。反过来不成立：`HSH2Src.lost_undelivered` 用 `HFXH2Ex.lost` 给出一条执行，服务器把响应整条生成、整条写出，客户端却在那条流上没有任何整条消息。`HSH2Src.AfterRequest` 给出「答复性」的必要条件——请求被服务器整条读到、响应被生成，并且执行中存在一个时点，服务器手上正好是这条请求的单元且在该流上尚未说话；`HSH2Src.one_after` 说 HS641 的执行满足它，`HSH2Src.early_no_request` 与 `HSH2Src.early_not_after` 说 `HFXH2Ex.early` 不满足：那里客户端已整条收到响应，服务器却从未有过整条请求。所以「生成在请求所在的流上」推不出「是对那条请求的答复」，P₃ 的充分性属于服务器模型（SD-TR 的 `TransactionLink`），不属于协议分帧。按评审的 F289，`HSH2Src.again` 给出一条带 103 中间响应的执行：请求是实例 `(1,0)`，103 是响应实例 `(1,0)`，200 是 `(1,1)`，`HSH2Src.again_no_exchange` 说 `HSH2Pair.Exchange` 在位置 1 上配不出来（那里没有请求实例），`HSH2Src.Answers` 与 `HSH2Src.exchange_answers` 把关系一般化为请求实例 `(i,0)` 对响应实例 `(i,j)`、终局性由 `HSH2Src.FinalKind` 单独处理，HS640 的定理原样保留。按 F290，`HSH2Src.aid_reads_the_record`（经 `XOneH2.rw_id`）说明恒等归属只是照搬审计观察本来就带着的流号，`HSH2Src.aid_not_free` 说明在 HS642 的执行上任何把键移离其流的归属都被判违反——但按流号归属只到流级交付，给不出 `TransactionLink`。
 
 <!-- entry results-main 1536 -->
 ### 第二组补充：合法帧交错下的请求实例一致性
@@ -1783,7 +1783,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2348 -->
-- HS644（HS-VI-B 第二组）：`HSH2Src.resp_origin`、`HSH2Src.req_origin`、`HSH2Src.lost_undelivered`、`HSH2Src.AfterRequest`、`HSH2Src.one_after`、`HSH2Src.early_no_request`、`HSH2Src.early_not_after`。
+- HS644（HS-VI-B 第二组，F289、F290）：`HSH2Src.resp_origin`、`HSH2Src.req_origin`、`HSH2Src.lost_undelivered`、`HSH2Src.AfterRequest`、`HSH2Src.one_after`、`HSH2Src.early_no_request`、`HSH2Src.early_not_after`、`HSH2Src.again`、`HSH2Src.again_answers`、`HSH2Src.again_no_exchange`、`HSH2Src.Answers`、`HSH2Src.exchange_answers`、`HSH2Src.aid_reads_the_record`、`HSH2Src.aid_not_free`。
 
 <!-- entry roadmap-done 2336 -->
 - HS-VI-B 第二组的补充（在评审调整编号之前完成，调整后的 HS643 指 F286–F288，见 #910、#911、#912）：`HSH2Weave.Weave`、`HSH2Weave.weave_stream`、`HSH2Weave.weave_events`、`HSH2Weave.woven_goes`、`HSH2Weave.woven_exchange`、`HSH2Weave.woven_asks`、`HSH2Weave.alone_goes`、`HSH2Weave.woven_alone`。
@@ -2217,7 +2217,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3738 -->
-- **答复关系仍是开的（HS644）**：`HSH2Src.AfterRequest` 只是必要条件，没有给出充分条件，也没有定义「响应由该请求算出」——那是关于服务器自身处理的事实，HF-X 不建模，属于服务器模型（SD-TR 的事务精化）。`HSH2Src.one_after` 里的时点是算出来的执行前缀，没有一般性的前缀单调性引理把它推广。
+- **答复关系仍是开的（HS644）**：`HSH2Src.AfterRequest` 只是必要条件，没有给出充分条件，也没有定义「响应由该请求算出」——那是关于服务器自身处理的事实，HF-X 不建模，按 SD-TR 的口径属于 `TransactionLink`。`HSH2Src.one_after` 里的时点是算出来的执行前缀，没有一般性的前缀单调性引理把它推广。`ProtocolState` 的「最终响应之后不再有别的响应归给该事务」一项在 HTTP/2 上也还没有证，`HSH2Src.FinalKind` 只把终局性算了出来；`HSH2Src.aid_not_free` 是逐执行的结论，不是归属唯一性的一般定理。
 
 <!-- entry limitations-scope 3726 -->
 - **交错结论的接口（第二组补充）**：`HSH2Weave.weave_stream` 讲的是单元列，从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」还差一步，因为 `kept_units` 带着保留标志。交错执行也还没有接进安全观察：`HSH2Proj.obs_of` 的审计运行证明目前只覆盖单帧头部段的执行，分帧头部段与多帧正文需要新的书册引理。
@@ -2807,7 +2807,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
 <!-- entry architecture-relations 7378 -->
-`theories/HSH2Src.v`（HS644）只用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said` 与 `theories/HFXH2Ex.v` 的 `lost`、`early` 两条执行，不碰安全层，也不修改 HF、HCC-X 或其他研究线的任何文件。
+`theories/HSH2Src.v`（HS644）用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`、`theories/HFXH2Ex.v` 的 `lost` 与 `early` 两条执行，以及（为 F290）`theories/XOneH2.v` 的 `rw_id`、`viol_of` 与本组的 `theories/HSH2Proj.v`。它不修改 HF、HCC-X 或其他研究线的任何文件。
 
 <!-- entry architecture-relations 7366 -->
 `theories/HSH2Weave.v`（第二组补充）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
@@ -3115,7 +3115,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
 
 <!-- entry guide-paths 8793 -->
-- 想知道「这条响应是不是对那条请求的答复」在形式化里到哪一步为止：读 `theories/HSH2Src.v` 的 `resp_origin`（协议层面给出的）与 `early_not_after`（协议层面给不出的）。
+- 想知道「这条响应是不是对那条请求的答复」在形式化里到哪一步为止：读 `theories/HSH2Src.v` 的 `resp_origin`（协议层面给出的）与 `early_not_after`（协议层面给不出的）；想知道中间响应为什么不能和请求共用一个序号，读同一文件的 `again_no_exchange` 与 `Answers`。
 
 <!-- entry guide-paths 8781 -->
 - 想知道帧交错会不会制造新的歧义：读 `theories/HSH2Weave.v` 的 `weave_stream`（一般结论）与 `woven_alone`（同一条流在交错与不交错下读到同一条请求）。
@@ -4198,7 +4198,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4058 -->
 ### `theories/HSH2Src.v`
 
-`resp_origin`、`req_origin`、`lost_undelivered`、`one_after`、`early_no_request`、`early_not_after`。
+`resp_origin`、`req_origin`、`lost_undelivered`、`one_after`、`early_no_request`、`early_not_after`、`again_goes`、`again_answers`、`again_no_exchange`、`exchange_answers`、`aid_reads_the_record`、`aid_not_free`。
 
 <!-- entry theorems-lines 4046 -->
 ### `theories/HSH2Weave.v`
