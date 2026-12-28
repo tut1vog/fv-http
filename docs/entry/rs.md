@@ -1,7 +1,7 @@
 <!-- 参考实现与统一安全定义的对应 RS：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1496 -->
-- **参考实现与 HCC-X 的对应 RS（RS01–RS10），待评审。** REF 的三个封闭系统投影到冻结的 HCC-X v0.1。任意可达执行都不被判为违反：HTTP/1.1 连同代理的两跳与转发关联（`RSTwo.closed_two`），HTTP/2（`RSH2.h2_agrees`），HTTP/3（`RSH3.h3_agrees`）。完成且目标有身份的执行判为 Safe（`RSVerdict.closed_safe`、`RSH2.h2_fulfils`、`RSH3.h3_fulfils`），其余为 Gap。投影不以无违反为前提，调换归属会被判为冲突，内容相同也不例外（`RSEx.crossed`）。一条源站正确拒绝残缺请求的执行，在 HCC-X 示例抽取下为 Viol，在本投影下为 Gap（`RSEx.cut_head_apart`），已提交 SD-II。见 [`rs-v1.md`](rs-v1.md)。
+- **参考实现与 HCC-X 的对应 RS（RS01–RS10），待评审。** REF 的三个封闭系统投影到冻结的 HCC-X v0.1。任意可达执行都不被判为违反：HTTP/1.1 连同代理的两跳与转发关联（`RSTwo.closed_two`），HTTP/2（`RSH2.h2_agrees`），HTTP/3（`RSH3.h3_agrees`）。完成且目标有身份的执行判为 Safe（`RSVerdict.closed_safe`、`RSH2.h2_fulfils`、`RSH3.h3_fulfils`），其余为 Gap。投影不以无违反为前提，调换归属会被判为冲突，内容相同也不例外（`RSEx.crossed`）。一条源站正确拒绝残缺请求的执行，在 HCC-X 示例抽取下为 Viol，在本投影下为 Gap（`RSEx.cut_head_apart`）；SD-II 线裁定采用本投影的登记方式。见 [`rs-v1.md`](rs-v1.md)。
 
 <!-- entry theorems-lines 3896 -->
 
@@ -23,13 +23,13 @@
 
 <!-- entry limitations-scope 3796 -->
 
-- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 的 Safe 充分条件只覆盖 2xx 答复，代理自己作答的请求没有写成充分条件；HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决（RS-O1）。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
+- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 的 Safe 充分条件只覆盖 2xx 答复，代理自己作答的请求没有写成充分条件；HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决；SD-II 线裁定按读到过、内容未知的请求登记（RS-O1）。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
 
 <!-- entry roadmap-done 2297 -->
-| 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75），待评审 | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、其余执行的 Gap 分类。后续：SD-II 裁决被拒绝消息的登记方式（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
+| 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75），待评审 | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、其余执行的 Gap 分类。后续：SD-II 登记被拒绝消息的登记方式并处理截断的消息（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
 
 <!-- entry architecture-relations 7356 -->
-| REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，完成的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v` | 被拒绝消息的登记方式待 SD-II 裁决 |
+| REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，完成的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v` | 被拒绝消息按 SD-II 线的裁定登记 |
 
 <!-- entry guide-paths 8621 -->
 - 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。
