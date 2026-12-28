@@ -150,16 +150,36 @@ Qed.
 (** Every response that the server has written on the connection, in order,
     with the request it is for. *)
 Fixpoint tag a (gs : list (list response)) : list (nat * response) := match gs with [] => [] | g :: gs => map (fun r => (a, r)) g ++ tag (S a) gs end.
-(** No response that the client has read ends with the connection: seen on
-    its own record, each has a Content-Length, or none is called for. *)
-Definition measured k := forall i r q, In (i, r) (c_got k) -> nth_error (c_sent k) i = Some q ->
-  tunnel (req_method q) (rsp_status r) = true \/ no_body (req_method q) (rsp_status r) = true \/ field_values s_content_length (rsp_fields r) <> [].
-Lemma measured_whole m r r' : Whole m r r' -> tunnel m (rsp_status r') = true \/ no_body m (rsp_status r') = true \/ field_values s_content_length (rsp_fields r') <> [] -> r' = r.
+(** The length of [r], as an answer to a request with method [m], can be told
+    from its head: it has no content, or a Content-Length, or it is chunked. *)
+Definition framed m r := tunnel m (rsp_status r) = true \/ no_body m (rsp_status r) = true \/ field_values s_content_length (rsp_fields r) <> [] \/
+  map sq (field_values s_transfer_encoding (rsp_fields r)) = [s_chunked].
+Lemma framed_sim m r r' : rsp_status r = rsp_status r' -> fs_sim (rsp_fields r) (rsp_fields r') -> framed m r -> framed m r'.
 Proof.
-  intros [->|[(_ & St & _ & F & _) (x & C)]] M; [reflexivity|exfalso]. destruct C as (mi & st & rs & fs & h & _ & _ & _ & E & T & N & D). rewrite E in *. cbn [rsp_status rsp_fields] in *. subst st.
-  destruct M as [M|[M|M]]; [congruence|congruence|]. apply M. assert (C : field_values s_content_length fs = []).
-  { destruct D as [(_ & _ & _ & _ & D & _)|[_ D]]; [|exact D]. destruct (field_values s_content_length fs); [reflexivity|]. discriminate (D ltac:(discriminate)). }
-  pose proof (field_values_sim s_content_length _ _ F) as V. rewrite C in V. now destruct (field_values s_content_length (rsp_fields r')).
+  intros St F [H|[H|[H|H]]]; unfold framed; rewrite <- St; [auto|auto| |].
+  - right. right. left. intros X. apply H. pose proof (field_values_sim s_content_length _ _ F) as V. rewrite X in V. now destruct (field_values s_content_length (rsp_fields r)).
+  - do 3 right. rewrite <- (field_values_sim s_transfer_encoding _ _ F). exact H.
+Qed.
+Lemma sq_tight : forall v, Forall (fun b => isSP b = false) (sq v) -> sq v = v.
+Proof.
+  apply (sq_ind (fun v => Forall (fun b => isSP b = false) (sq v) -> sq v = v)); [reflexivity|intros r _ H; rewrite sq_sp in H; inversion H; discriminate|].
+  intros b r Hb IH H. rewrite sq_nsp in * by exact Hb. inversion H; subst. f_equal. auto.
+Qed.
+Lemma framed_not_close m x r : framed m r -> ~ ByClose rstrict m x r.
+Proof.
+  intros M (mi & st & rs & fs & h & _ & _ & _ & E & T & N & D). unfold framed in M. rewrite E in M. cbn [rsp_status rsp_fields] in M.
+  destruct M as [M|[M|[M|M]]]; [congruence|congruence| |].
+  - apply M. destruct D as [(_ & _ & _ & _ & D & _)|[_ D]]; [|exact D]. destruct (field_values s_content_length fs); [reflexivity|]. discriminate (D ltac:(discriminate)).
+  - destruct D as [(_ & _ & _ & L & _)|[D _]]; [|rewrite D in M; discriminate M]. destruct (field_values s_transfer_encoding fs) as [|v [|]]; try discriminate M. injection M as M.
+    assert (v = s_chunked) as -> by (rewrite <- M; symmetry; apply sq_tight; rewrite M; repeat constructor). apply L. reflexivity.
+Qed.
+(** Each response that the client has read is such a one. *)
+Definition measured k := forall i r q, In (i, r) (c_got k) -> nth_error (c_sent k) i = Some q -> framed (req_method q) r.
+Lemma measured_whole m r r' : Whole m r r' -> framed m r' -> r' = r.
+Proof.
+  intros [->|[(_ & St & _ & F & _) (x & C)]] M; [reflexivity|exfalso].
+  assert (Bk : fs_sim (rsp_fields r') (rsp_fields r)) by (clear - F; induction F as [|a b l l' [H1 H2] _ IH]; constructor; [split; congruence|exact IH]).
+  exact (framed_not_close _ _ _ (framed_sim _ _ _ (eq_sym St) Bk M) C).
 Qed.
 Lemma tag_prefix (G : nat -> list response) n : forall a gs, (forall j, j < n -> nth_error gs j = Some (G (a + j))) ->
   tag a gs = concat (map (fun i => map (fun r => (i, r)) (G i)) (seq a n)) ++ tag (a + n) (skipn n gs).
