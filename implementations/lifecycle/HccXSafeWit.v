@@ -16,6 +16,9 @@
     | [e]: the body with HAProxy, not with nginx | no | Gap |
     | [g]: the connection closed on the body | no | Gap |
 
+    [closed_stays_gap] (IV-F208): once nginx has closed on a body, each later
+    state is a gap, as long as it is in the domain.
+
     [f_apart]: in [f] the two requests have the same octets, and so have the
     two responses; each response is still for its own request.
 
@@ -137,4 +140,29 @@ Proof.
   exists f, n. do 3 (split; [assumption|]). split; [unfold hlog; rewrite Pf; exact u6_log|]. do 3 (split; [assumption|]). split; [do 2 eexists; rewrite Ef; split; [reflexivity|split; reflexivity]|]. split.
   - destruct (Wh _ _ _ E1) as (k & Fk & Gk & Dk). assert (k = 0) as -> by (destruct Gk as (te & Et & <- & _); change (g_e unit (gof unit f)) with (x_e (h_n unit f)) in Et; rewrite Ef in Et; injection Et as <-; reflexivity). auto.
   - destruct (Wh _ _ _ E3) as (k & Fk & Gk & Dk). assert (k = 1) as -> by (destruct Gk as (te & Et & <- & _); change (g_e unit (gof unit f)) with (x_e (h_n unit f)) in Et; rewrite Ef in Et; injection Et as <-; reflexivity). auto.
+Qed.
+
+(** ** Closed on a body (IV-F208)
+
+    [HccXRun.closed_never_safe] and [never_viol] together.  [ENV] and [VIEWS]
+    are asked of the later state, and are not shown to last. *)
+Theorem closed_stays_gap g g' v : Erun2 g -> j_over (nj unit g) = true -> NgxPartial.ngx_ip (nj unit g) <> None -> go g g' -> ENV g' -> VIEWS g' v -> HGap (Ex true true g' v).
+Proof.
+  intros R Ov N G En Vw. destruct (verdict_here g' v (go_run _ _ R G) En Vw) as [(_ & S)|(_ & S)]; [|exact S].
+  destruct (closed_never_safe g g' Ov N G true true v S).
+Qed.
+(** For the closed state of [run_all], with a later state in the domain: the
+    client sends the body after nginx has closed. *)
+Theorem closed_gaps : exists g g1, Erun2 g /\ x_f (h_n unit g) = [FShut] /\ j_over (nj unit g) = true /\ go g g1 /\ h_c unit g = hd2 /\ h_c unit g1 = hd2 ++ bd /\
+  (ENV g /\ exists v, VIEWS g v) /\ (ENV g1 /\ exists v, VIEWS g1 v) /\ forall g' v, go g g' -> ENV g' -> VIEWS g' v -> HGap (Ex true true g' v).
+Proof.
+  destruct run_all as (a & b & c & d & e & l1 & o & cc & (Ra & _) & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & (g & o3 & G6 & Hg1 & _ & _ & _ & Hg5 & Vg & _ & _ & _ & _ & Ip & Sg)).
+  pose proof (go_run _ _ Ra G6) as Rg. assert (S1 : starts (hd2 ++ bd) all_c) by (exists (hd2 ++ bd); unfold all_c; rewrite <- !app_assoc; reflexivity).
+  destruct g as [c0 s l r n]. cbn [h_c h_n] in *. subst c0. pose proof (go_client hd2 s l r n bd S1) as G1.
+  assert (E0 : ENV (Est unit hd2 s l r n)) by (split; [exact Sg|exact exp_dom]).
+  assert (E1 : ENV (Est unit (hd2 ++ bd) s l r n)).
+  { split; [|exact exp_dom]. destruct Sg as [A1 A2 _ A4 A5 A6 A7 A8 A9]. split; first [assumption|apply writes_qs; exact S1]. }
+  exists (Est unit hd2 s l r n), (Est unit (hd2 ++ bd) s l r n). do 3 (split; [assumption|]). split; [exact G1|]. do 2 (split; [reflexivity|]).
+  split; [split; [exact E0|exact (views_here _ Rg E0)]|]. split; [split; [exact E1|exact (views_here _ (go_run _ _ Rg G1) E1)]|].
+  intros g' v G En Vw. refine (closed_stays_gap _ g' v Rg Vg _ G En Vw). unfold nj. cbn [h_n]. rewrite Ip. discriminate.
 Qed.

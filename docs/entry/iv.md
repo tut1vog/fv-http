@@ -152,7 +152,7 @@
 - IV831–IV860（IV-X-D3-B2-B）：HAProxy 回传给客户端的响应属于哪个客户端请求，在请求正文还没有到齐时也已证明，不要求任何一方读完或写完它，对任意有限多个请求成立（`HccWhose.whose`）；内容相同的响应按编号区分（`HccWhose.whose_apart`）。剩余正文的每个字节恰好处于未到达、未读取、已读未取走、延迟关闭时丢弃四种状态之一（`HccOctets.where_is`），延迟关闭丢弃的字节确实到达过（`HccOctets.lost_came`），关闭之后已有的归属记录不再改变（`HccOctets.closed_run`）。一次含两个提前回答的请求的完整执行（`HccEarlyRun.run_all`）提取为 HCC-X v0.1 的观察：在 HAProxy 到 nginx 一跳上，正文随后被丢弃、连接复用时是 `Safe`，进行中与刚关闭时是 `Gap`，关闭后的所有状态都不是 `Safe`（`HccXRun.run_seen`、`HccXRun.closed_never_safe`）。没有新增编号前提
 
 <!-- entry results-proved 1470 -->
-- IV861–IV890（IV-X-D3-B2-C）：在 HAProxy 到 nginx 一跳上，执行域内任意执行、任意时刻、任意多个请求的 HCC-X v0.1 观察都不是 `Viol`（`HccXSafe.never_viol`）；nginx 完成的请求个数等于 HAProxy 生成的消息个数、并且每个请求的最终响应都已被 HAProxy 读到时，观察是 `Safe`，否则是 `Gap`（`HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts`）。这个条件只是两个程序的计数，两侧边界与内容的一致由执行推出。两次执行的九个状态是见证（`HccXSafeWit.verdicts`）。没有新增编号前提
+- IV861–IV890（IV-X-D3-B2-C）：在 HAProxy 到 nginx 一跳上，执行域内任意执行、任意时刻、任意多个请求的 HCC-X v0.1 观察都不是 `Viol`（`HccXSafe.never_viol`）；nginx 完成的请求个数等于 HAProxy 生成的消息个数、并且每个消息编号的最终响应都已被 HAProxy 读到时，观察是 `Safe`，否则是 `Gap`（`HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts`）。这个条件只要求数量相等与编号覆盖，两侧边界与内容的一致由执行推出。两次执行的九个状态是见证（`HccXSafeWit.verdicts`）。没有新增编号前提
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -315,7 +315,7 @@
 | 具体实现验证 IV-X-D3-B2-B（IV831–IV860） | 完成，结果 C，其中归属证明与两类具体观察达到 A：未完成请求的端到端归属（IV-O415b），正文字节的生命周期，完整的联合执行，以及它在 HCC-X v0.1 中的判定。提前响应之后关闭连接的执行不能判为 `Safe`，这属于定义的完成性要求，交给 SD-II（IV-O415a） | [`iv-x-d3b2b.md`](iv-x-d3b2b.md) |
 
 <!-- entry roadmap-done 2070 -->
-| 具体实现验证 IV-X-D3-B2-C（IV861–IV890） | 证明完成，待用户验收，建议结果 A：HAProxy 到 nginx 一跳上，任意执行都不是 HCC-X v0.1 的 `Viol`，已完成的状态都是 `Safe`，请求个数不限。完整两跳没有处理 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
+| 具体实现验证 IV-X-D3-B2-C（IV861–IV890） | 完成，结果 A：HAProxy 到 nginx 一跳上，任意执行都不是 HCC-X v0.1 的 `Viol`，已完成的状态都是 `Safe`，请求个数不限。完整两跳由 IV-X-E1 处理 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -1735,16 +1735,17 @@
 
 ## 具体实现验证 IV-X-D3-B2-C：一般的 Safe（IV861–IV890）
 
-见 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)。证明完成，待用户验收，建议结果 A。
+见 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)。结果 A。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HccXSafe.never_viol` | 任意执行的任意时刻，观察都不是 `Viol` | `HccXSafe.Env`；内容符合 `HccXSeen.Views` |
-| `HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts` | 观察是 `Safe`，当且仅当状态已完成；否则是 `Gap` | 同上 |
+| `HccXSafe.never_viol` | 任意执行的任意时刻，观察都不是 `Viol` | `HccXSafe.Env`；内容符合 `HccXSeen.Views`；列出正在写的消息 |
+| `HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts` | 观察是 `Safe`，当且仅当状态已完成；否则是 `Gap` | 同上，并且声明写方的列表完整 |
 | `HccXSafe.views_there` | 符合条件的内容存在 | `HccXSafe.Env` |
 | `HccXSafe.settled_means` | 已完成时没有读到一半的请求，消息全部写出并取得，响应全部读到，每个正文都已取完 | 同上 |
 | `HccXSafe.settled_whose` | 已完成时写给客户端的每个响应属于哪个请求 | 同上 |
 | `NgxSpans.life_place`、`NgxSpans.ip_place` | nginx 的第 `n` 个请求对象占据第 `n` 条消息；当前请求的读取从它的开头开始 | 连接上是合法请求文本的前缀 |
 | `HapSpans.texts_now`、`HapSpans.made_whole` | HAProxy 的消息都非空，只有最后一条可以不完整；完整消息的内容来自哪个请求 | 只用 HAProxy 的执行 |
 | `HccPlainRun.run_plain` | 先读完正文再回答的执行 | 函数模型的运行 |
+| `HccXSafeWit.closed_stays_gap` | 带着未读正文关闭之后，域内的后续状态都是 `Gap` | 见证的配置；后续状态仍在域内 |
 | `HccXSafeWit.verdicts`、`HccXSafeWit.f_apart` | 九个状态由一般定理得到的判定；内容相同的两个请求各自的响应 | 具体执行 |

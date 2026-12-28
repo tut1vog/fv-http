@@ -17,9 +17,14 @@
     - [settled_means]: what a settled state is like;
     - [settled_whose] (IV876): and whose response each one is, there.
 
-    [Settled] (IV879) is about counts of the two programs: nginx has
-    finished as many requests as HAProxy has made messages, and HAProxy has
-    read a final response for each.  It says nothing of places, of views, of
+    The record is [seen all wc]: [all] lists the message being written, [wc]
+    says that the list is complete.  [never_viol] is for [all = true] and
+    either [wc]; [settled_safe], [safe_iff] and [two_verdicts] are for both
+    [true] only.
+
+    [Settled] (IV879) asks that nginx has finished as many requests as
+    HAProxy has made messages, and that for each number of a message HAProxy
+    has read a final response with that number.  It says nothing of places, of views, of
     agreement or of a verdict, and is made of no definition of HCC-X.  That
     no request is half read, that every message is whole and was sent, that
     each body was taken to its end, and that no response is still on its
@@ -125,7 +130,7 @@ Local Abbreviation Run := (egrun K Kq C kf cap IR BR CR V Call Disp PCall KR Exp
 (** What the state is like from outside: the client, and that nginx did not
     refuse the request at hand. *)
 Record Env (e : est K) : Prop := mkEnv { en_scene : Scene K cap B qs us (gof K e); en_dom : Forall (Dom cx) qs }.
-(** Counts, and nothing else. *)
+(** Equal numbers of requests, and a final response for each number. *)
 Definition Settled (e : est K) : Prop :=
   length (j_lives (nj K e)) = length (hlog K e) /\ forall k, k < length (hlog K e) -> exists x, In x (l_R (h_l K e)) /\ ev_fin x = true /\ ev_no x = k.
 
@@ -381,7 +386,7 @@ Proof. intros Rn En Vw (_ & Q & _). destruct (parts e Rn En) as (aa & n & Pa). e
 Theorem settled_safe e v : Run e -> Env e -> Views K cx K0 e v -> Settled e -> HSafe (seen K K0 true true e v).
 Proof. intros Rn En Vw St. destruct (parts e Rn En) as (aa & n & Pa). exact (state_safe e Rn En aa n Pa v Vw St). Qed.
 (** Not only enough: a state that is not settled is not safe.  With the views
-    that the state has, the verdict is that of the counts. *)
+    that the state has, the verdict is that of [Settled]. *)
 Theorem safe_iff e v : Run e -> Env e -> Views K cx K0 e v -> (HSafe (seen K K0 true true e v) <-> Settled e).
 Proof. intros Rn En Vw. destruct (parts e Rn En) as (aa & n & Pa). split; [exact (state_only e Rn En aa n Pa v)|exact (state_safe e Rn En aa n Pa v Vw)]. Qed.
 (** So in the domain an observation is safe, or it is a gap. *)
