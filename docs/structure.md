@@ -733,6 +733,7 @@
 | `theories/UFaith.v` | SD-II-V F264：PH-29、PH-30 在忠实观察上的违反依据（B 跳写方记录为代理生成的消息），仅凭 Changed 判 Viol 并推出 EAlter，不依赖 Dangling |
 | `theories/UFaith2.v` | SD-II-V：PH-02、21、25、26、28 的忠实性复查，在实际字节区间或忠实记录上重建违反，并推出 EFrame 或 EAlter |
 | `theories/UCand2.v` | SD-II-V F265、F266：Changed 分为语义差异与定界差异；Dangling、Unrelayed 改为记录检查的候选 V-C9 |
+| `theories/UFaith3.v` | SD-II-V-6：L1、L2 十四项的忠实性复核，在写方记录恰为实际生成划分的前提下推出 EFrame、EPartFrame 或视图错误 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

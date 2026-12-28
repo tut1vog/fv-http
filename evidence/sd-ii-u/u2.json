@@ -101,7 +101,9 @@
    "names": [
     "SHist3.cross_record"
    ],
-   "mechanism_basis": "rocq"
+   "mechanism_basis": "rocq",
+   "kettle_own": false,
+   "level_ruling": "F280 (PR #871): L1 -> L2; strict support is F-119, F-120 (SRC-CRLF2026), the cross-record variant; Kettle F-100 (response field semantics) stays a gap"
   },
   {
    "id": "PH-06",
