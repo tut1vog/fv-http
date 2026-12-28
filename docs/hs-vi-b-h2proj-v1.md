@@ -23,13 +23,40 @@ HS641 登记的接缝：HCC-X1 的 HTTP/2 实例 `XOneH2` 消费的是客户端�
 
 这是本项目第一次在 HTTP/2 上拿到不依赖完成假设的安全判定：以前 `XOneH2` 的安全结论（`h2_inorder` 等）都建立在 `ideal`——“单连接按序交付”的完成假设——之上。
 
+## 二之二、按评审整改的三项（F286–F288）
+
+### F286：两条见证都落在冻结的目标域里
+
+`HSH2One.one_normal` 与 `HSH2Two.two_normal` 用 HF-X 现成的逆向接口 `HFXH2Into.from_wire`，把这两条 `WRun` 送回 `HSH2Origin.H2Normal`（所需的 `sized` 条件由 `HSH2One.one_small`、`HSH2Two.two_small` 计算验证）。所以判定表里「存在冻结域内执行、其投影满足 `SafeHF`」这一行现在成立：域内执行的线路一侧正是本轮投影的那条运行。
+
+### F287：`obs_of` 会改变事件顺序，`obs_chrono` 不会
+
+评审指出，`obs_of` 先按 `ks` 列请求、再列响应，而 HS642 的执行里服务器**先答流 3**，所以报告此前「对这两条执行是按时间的」这句话**不成立**。本轮更正：
+
+- `HSH2Proj.obs_chrono` 直接走执行自身的单元序列，保留客户端事件的实际顺序；
+- `HSH2Proj.two_chrono_order` 算出它确实是「请求 1、请求 3、响应 3、响应 1」的顺序，并证明 `obs_chrono (told two) <> obs_of (told two) [1;3]`；
+- `HSH2Proj.two_audit`：保序观察是一条真正的审计运行（书册状态与 `XH2.t_rev` 相同，结构照 `XH2.run_rev`）；
+- `HSH2Proj.two_chrono_reads_writes`：E1、E2 在保序观察上同样成立；
+- `HSH2Proj.two_safehf_chrono`：**直接对保序观察**给出 `SafeHF`；
+- `HSH2Proj.two_same_streams` 与 `HSH2Proj.h2obs_same`：`obs_of` 从此明确归类为**按流整理的观察**；`h2obs_same` 是一般引理——`XOneH2.h2obs` 只通过逐流投影、逐流重置与覆盖检查读取观察，所以在这三项相同的条件下整理不改变判定，`two_same_streams` 正是这条件在 HS642 执行上的验证。
+- `HSH2Proj.one_chrono`：单条流上两种观察相同。
+
+### F288：客户端流的独立枚举
+
+`XOneH2.covers` 检查的是**投影之后**的观察里出现的流，而 `obs_of` 只放 `ks` 指定的流，所以它看不见投影阶段漏掉的客户端流。本轮按评审建议补了独立检查：
+
+- `HSH2Proj.cstreams` 从执行本身枚举客户端写过与读过的流，**包括服务器尚未读到的流**（取自 `said_ Client`）；`HSH2Proj.ccovers` 据此检查 `ks`；
+- `HSH2Proj.one_covered`、`HSH2Proj.two_covered`：两条见证上客户端与服务器两侧的覆盖都成立；
+- `HSH2Proj.covers_not_circular`：在 HF-X 的 `HFXH2Ex.leaving` 上，客户端开了流 3 而服务器从未读到它，取 `ks = [1]` 的投影把它丢掉——此时 `covers` 对剩下的观察说「是」，而 `ccovers` 对这条执行说「否」。这正说明原来的检查有循环取证风险，新的检查没有。
+
 ## 三、这一轮没有证明的（如实登记）
 
 1. **审计忠实性缺口**：`obs_of` 是 HS 自己定义的投影。`one_audit` 说明它的像是一条合法的审计运行，E1、E2 说明逐流的事件列与服务器自己一侧相符；但**没有** HF 一侧的定理说“HF 的客户端审计对这条执行给出的就是 `obs_of t`”。HF 没有定义从 `WRun` 到 `observation` 的映射，这一条只能由 HF 层补，或者由 HS 在拿到 HF 的客户端审计构造后再证。这是本接缝剩下的主要缺口。
 2. **E1、E2 只在这两条执行上由计算给出**，不是对一切 `WRun` 的一般定理；一般版本要用 HF-X 的两端一致性（`HFXConform.agree_without_delivery`／`HFXH2Same`），未证。
 3. **E3 只到“算出来的”这一档**：标志由服务器自己经手的流算出（`scovers`），不是假设；但“这组流确实穷尽了它读写过的流（例如由连接关闭保证）”没有证。
 4. **E4 的覆盖面**：生命周期确实读自服务器自己的帧，但还没有任何带 `RST_STREAM` 或 `GOAWAY` 的执行（HS646）。
-5. `obs_of` 的排序是先请求帧后响应帧，对这两条执行是按时间的，但对一般执行不是。
+5. ~~`obs_of` 的排序对这两条执行是按时间的~~——此说法已由 F287 更正：`obs_of` 是按流整理的观察，保序的是 `HSH2Proj.obs_chrono`。保序观察目前只在 HS642 的执行上接到了判定（`two_audit`、`two_safehf_chrono`），交错执行的审计运行还需要新的书册引理。
+6. `h2obs_same` 说明了整理在三项相同时不改判定，但没有证明「任何保序重排都满足这三项」；这仍是逐执行验证。
 
 ## 四、四个命题
 
@@ -46,9 +73,10 @@ HS641 登记的接缝：HCC-X1 的 HTTP/2 实例 `XOneH2` 消费的是客户端�
 
 | 命题 | 判定 | 依据 |
 |---|---|---|
-| `∀e∈D, Safe(π(e))` | **OPEN** | π 现在有了（`obs_of`、`srv_of`），但只在两条执行上算过；一般结论未证 |
+| 域非空 `∃e∈D` | **YES** | `HSH2One.one_normal`、`HSH2Two.two_normal`（F286） |
+| `∀e∈D, Safe(π(e))` | **OPEN** | π 现在有了（`obs_chrono`／`obs_of`、`srv_of`），但只在两条执行上算过；一般结论未证 |
 | `∀e∈D, ¬Viol(π(e))` | **OPEN** | 同上 |
-| `∃e∈D, Safe(π(e))` | **YES** | `HSH2Proj.one_safehf`、`HSH2Proj.two_safehf`（两端都来自 HF 的安全） |
+| `∃e∈D, Safe(π(e))` | **YES** | `HSH2Proj.one_safehf`、`HSH2Proj.two_safehf`、`HSH2Proj.two_safehf_chrono`（保序观察，F287），两端都来自 HF |
 | `∃e∈D, Gap(π(e))` | **OPEN** | 还没有落在判据上的执行 |
 
 ### HCC-X v0.1 单跳 H1
@@ -64,6 +92,13 @@ H1 一侧本轮不动（第一组已冻结）。`HSFinal.DomRange`（HCC v1）�
 
 ## 本轮的定理
 
-`theories/HSH2Proj.v`（新建）：`open1_any`、`open3_any`、`head_any`、`one_audit`、`one_reads`、`one_writes`、`one_record`、`one_life`、`one_x1safe`、`one_safehf`、`two_reads_writes`、`two_safehf`。
+`theories/HSH2Proj.v`（新建）：`open1_any`、`open3_any`、`head_any`、`one_audit`、`one_reads`、`one_writes`、`one_record`、`one_life`、`one_x1safe`、`one_safehf`、`two_reads_writes`、`two_safehf`、`one_chrono`、`two_chrono_order`、`two_audit`、`two_chrono_reads_writes`、`two_safehf_chrono`、`two_same_streams`、`flat_map_in`、`h2obs_same`、`one_covered`、`two_covered`、`covers_not_circular`。
+
+## 另外登记的两项（交 HS644）
+
+- **F289**：`HSH2Pair.Exchange` 要求请求与响应同流号同位置，这在两条见证上成立，但有中间响应时同一请求对应多个响应实例，现有形式写不出「最终响应与请求配对」。按评审意见保留现有定理，把一般关系扩展为请求实例 `(i,0)` 对应响应实例 `(i,j)` 并单独处理终局性。
+- **F290**：`h2obs aid` 的恒等归属函数仍需执行语义依据——HF 客户端是否实际提供按流号归档的事件，若没有，按流号恢复归属是否属于协议语义规定的解释，以及它只能证流级交付正确、证不了响应的生成来源。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2426 -->
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2442 -->
