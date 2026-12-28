@@ -472,3 +472,7 @@ SD-TR-III（#895）给出统一候选 `TRConsume.Intact`：起点正确，且任
 - F304：只要有剩余，源站下一步就能把它当作新请求，与是否再写入无关（`rest_open`）；连接已停止也一样（`rest_undecided`）。充分的终止依据是源站不再从该连接消费（`rest_sealed`）。所以 V-C11 原条件中"代理不再写入新请求"删除，改为：未消费的剩余仍归属原请求，或有 `rest_sealed` 意义上的终止依据；只缺终止依据判 Gap，出现错误解释才判 Viol。
 
 边界：`Intact` 对完整边界安全是否充分没有证明，也没有绑定到 RTSys 或 REF。下一步由 SD-II 在 HCC-X 观察上写出对应条件，SD-TR 证明它与 `Intact` 一致。V-C11、V-C12 仍只登记，待联合裁决。
+
+### 补：`Intact` 在 HCC-X 观察上的对应条件（`theories/UConsume.v`）
+
+在一条 HTTP/1.1 跳的观察 `XOneH1B.hobs` 上，读方已取的请求是 `br`（完整）与 `bp`（进行中），写方的是 `bw`，各带字节区间。`HStarts`：每个已取或已开始的请求都从某个写出请求的起点开始；`HWithin`：不越过它所在写出请求的结尾；`HIntact := HStarts ∧ HWithin`。`HSealed`（读方已关闭，`brc`）是 F304 的终止依据，`HRest` 表示有写出请求没被完整取走；有剩余而没有 `HSealed` 判 Gap。`hintactb_ok` 给出有限观察上的判定。回归：`r_unread`（写出未读：完整、已封闭、有剩余）、`r_overrun`（SD-TR 的 `overrun` 形状：起点对、越过结尾）、`r_midstart`（从请求内部开始：起点错、未越界）。`HIntact` 与 `TRConsume.Intact` 在 SD-TR 观察到的执行上一致，由 SD-TR 证明。尚未接入最终判定（F311）。
