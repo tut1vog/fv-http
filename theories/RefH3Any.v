@@ -5,8 +5,10 @@
     the number of waiting streams that this side has announced, and what
     the controller inside has been told is that reading and nothing else.
     [RefH3Writes.wrote] says what has been written: the messages of the
-    controller, with field sections that a peer that keeps to RFC 9204 reads back as
-    they were meant ([sections_read]). [Dynamic3] puts the two around a run
+    controller, with field sections that are read back as they were meant
+    by a peer whose table stands to this encoder as [sections_read] asks:
+    that is a premise there, and does not follow for any two endpoints that
+    each keep to RFC 9204. [Dynamic3] puts the two around a run
     of the controller, for which all that is known of the controller holds;
     and when the connection has been given up, it has the ground, on the
     octets of the peer. *)
