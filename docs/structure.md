@@ -293,8 +293,8 @@
 | `theories/HFXH3Plays.v` | HFX54–HFX56：写方 `Out` 与读方 `In_`，`units_agree`、`fields_agree` |
 | `theories/HFXH3Life.v` | HFX57、HFX58：等待、属实的拒绝、流的结束、Stream Cancellation 义务，目标命题 `consistent3` |
 | `theories/HFXH3Ex.v` | HFX57：读方先等待、后解出原字段的一条执行 |
-| `theories/HFXH3Need.v` | HFX60：最大容量不同、计数越出窗口时的静默读错 |
-| `theories/HXH3Ref.v` | HFX59：REF 的 QPACK 联合不变式推出窗口与字段一致（适配层） |
+| `theories/HFXH3Need.v` | HFX60：最大容量不同、计数越出窗口时静默读错的表级见证 |
+| `theories/HXH3Ref.v` | HFX59：REF 的 QPACK 联合不变式推出待处理字段段的局部 `Window` 与字段一致（适配层） |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |

@@ -1,5 +1,5 @@
-(** * HF-X-VI, HFX59 (file HXH3Ref): REF's programs with the dynamic table
-      keep the window
+(** * HF-X-VI, HFX59 (file HXH3Ref): the sections under way in REF's joint
+      QPACK model are in the window
     REF-X's [RefH3Joint.joined] is kept by everything either end of one
     QPACK direction of REF's two HTTP/3 programs does
     ([RefH3Dynamic], [RefH3Twin]).  It holds of HF's encoder and decoder
@@ -8,14 +8,15 @@
     - [ref_window]: of every section REF has written and the peer has yet
       to read, the decoder's count of insertions is in the window of
       [HFXH3Table.Window], at every moment, with the same largest capacity
-      on both ends.  This is the premise [CountWindow] of
-      [HFXH3Plays.fields_agree], as REF's encoder evictions and the peer's
-      acknowledgments keep it;
+      on both ends of the direction.  This is the local [Window] of a state
+      of the joint model, not the premise [CountWindow] of
+      [HFXH3Plays.fields_agree], which speaks of a whole [HFXH3Free.XRun];
     - [ref_agrees]: and what the decoder makes of such a section, by HF's
       parse and decode (with names that may not be indexed off), is the section and the fields that were meant, as
       [HFXH3Table.same_parse] and [same_fields] say in general.
     REF's runs ([RefH3Twin.deep3]) are not mapped event by event onto
-    [HFXH3Free.XRun] here. *)
+    [HFXH3Free.XRun] here, so [CountWindow] of REF's whole runs is not
+    established. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes Spec HFHpackWire HFQpackCompletion HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackInput HFQpackAudit HFQpackBridge HFQpackDecode HFQpackTransit
   HFH3ControlWire RefH3Message RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Press RefH3Joint HFXH3Table.

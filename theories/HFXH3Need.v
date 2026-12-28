@@ -1,9 +1,10 @@
 (** * HF-X-VI, HFX60 (file HFXH3Need): what the agreement of field sections
-      uses, and what goes wrong without it
-    [HFXH3Plays.fields_agree] asks two things beyond each end playing its
-    part: the two use the same largest table capacity, and the reader's
-    count of insertions is in the window of the count the frame was written
-    with ([CountWindow]).  Both are used.  Here, for each, two tables built
+      uses, and what a table may do without it
+    [HFXH3Plays.fields_agree] has two sufficient conditions beyond each end
+    playing its part: the encoder and the decoder of the one direction use
+    the same largest table capacity (the other direction has its own), and
+    the reader's count of insertions is in the window of the count the frame
+    was written with ([CountWindow]).  Here, for each, two tables built
     from the start of one list of instructions, as an encoder's and a
     decoder's are, and one field block: the encoder's table reads it as a
     section with one meaning; the decoder's table, with the premise broken,
@@ -18,8 +19,10 @@
     These are witnesses about tables and one block, not executions: an
     encoder that inserts five entries into a table that holds one must have
     had the first four acknowledged, which a decoder does only once it has
-    them.  So in an execution the window is what the encoder's evictions
-    and the decoder's acknowledgments keep (for REF, [HXH3Ref]). *)
+    them.  It is not proved that ends which play their parts can reach such
+    a state, nor that the two conditions cannot be done without.  Whether
+    they follow from the two ends' conformance is open (HFX-O1, HFX-O2 in
+    docs/hf-x-vi-v1.md). *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes Spec HFHpackWire HFQpackTable HFQpackSection HFQpackWire HFXH3Table.
 Import ListNotations.
