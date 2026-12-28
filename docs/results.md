@@ -556,6 +556,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **往返执行 RT-III-A：流中止与连接关闭。** 任一端可以在任意时刻重置 HTTP/2 流，源站可以在任意时刻关闭 HTTP/1.1 连接。正确代理（`RTAbortObs.CorrectAbort`）的任意执行仍然良构且没有冲突（`RTAbortObs.abort_consistent`），所以合法中止不会判为 Viol。十二次具体的合法中止中八次判 Safe，四次判 Gap；已证明三类使当前观察判 Gap 的充分原因：未完成的消息、读到而没有转发也没有答完的请求、已写出而未被读取的请求；RT-III-C 给出精确的原因。HTTP/2 一跳是帧层次的模型，没有与 RT-II 的字节层次建立精化关系。见 [`rt-iii-a.md`](rt-iii-a.md)。
 - **往返执行 RT-III-B：未完成的消息与永久的 Gap。** 执行自身能说明每条消息已生成、写出、到达、读取到哪里（`RTStages.stages`），也能区分还没有写完与不会再写（`RTStages.cut_exactly`）。三类 Gap 原因单独都不使 Gap 永久，加上终止事实后才永久（`RTCut.cut_gap_stays`、`RTSettled.left_gap`、`RTCut.untaken_gap_stays`）。丢弃响应时流已经重置，每条上游响应至多有一个处置（`RTSettled.drop_in_time`、`RTSettled.one_fate`）。截断的请求、放弃的请求和从未读取的请求，用已检查的几种自然投影和 HCC-X v0.1 现有的条款都不能如实表达；这不是对任意编码的不可能性定理。见 [`rt-iii-b.md`](rt-iii-b.md)。
 - **往返执行 RT-III-C：Gap 原因的穷尽。** 代理按动作条件运行且选择正确时，判 Safe 当且仅当执行已结束，且没有截断的消息、没有答完的请求、整条写出而未读取的请求和没有身份的目标（`RTOver.safe_exactly`）。所以结束后的 Gap 恰有这四类原因（`RTOver.over_gap`），并且不会再消失（`RTOver.over_gap_stays`）。错误归属不会因重置、丢弃或关闭而消失（`RTOver.wrong_stays`）。为 HCC-X 的后续版本给出五个条件：满足它们的版本，只能在已结束且有这四类原因之一的执行上把 Gap 改为 Safe（`RTOverEx.may_change`）。见 [`rt-iii-c.md`](rt-iii-c.md)。
+
+- **HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），评审有条件通过，整改已完成。** 两端从第一版起各自解释每条 QUIC 流上的原始字节，各有自己的限制、表容量与 QPACK 状态；QUIC 只以「按流有序、无丢失」的传输契约出现（`HFXH3Free.XRun`）。写方合规、读方合规时，读方在每条流上读到的单元是写方写出的前若干个；再加上两个附加充分条件，即同一方向的编码器与解码器最大容量相同、插入计数窗口 `CountWindow` 成立，读方解出的字段就是写方想表达的字段（`HFXH3Life.consistent3`）。两个条件各有表级见证（`HFXH3Need.capacity_matters`、`window_matters`）；没有证明合规执行会违反它们，也没有证明它们不可消除，能否由两端合规推出是开放命题 HFX-O1、HFX-O2。REF 的 QPACK 联合模型中，待处理的字段段满足局部的 `Window`（`HXH3Ref.ref_window`）；REF 完整执行上的 `CountWindow` 尚未建立。流的结束不改变 QPACK 状态，放弃的流仍欠 Stream Cancellation（`HFXH3Life.cancel_owed`）。见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
+- **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。见 [`sd-tr-i.md`](sd-tr-i.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1264,6 +1267,8 @@ RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1
 - HF-X-IV：带帧与字节的 HTTP/2 双端执行，去掉帧得到流级执行（`HFXH2Wire.wire_units`）；读到的帧就是对端所说的前若干帧（`HFXH2Wire.records`）；读方在一条流上保留的内容是对端所说内容的开头（`HFXH2Msg.kept_said`）；一条流的重置不改变其他已打开的流（`HFXH2Ends.streams_apart`）；`RefH2Pair.closed` 的每条运行、`RTAbort.Run` 的 HTTP/2 一侧、`RTSettled` 的每条执行都有这样的历史，后者还遵守放弃并且归属忠实（`HXRtSettled.desk_history`）。
 
 - HF-X-V：两个独立的 HPACK 解码器读同样的帧，含义与之后的压缩表相同（`HFXH2Same.same_frames`）；两端按各自一侧的 SETTINGS 历史采用容量时，解码器完全相同（`HFXH2Tables.same_sizes`）；说方能说的下一项读方总能接受（`HFXH2Accept.can_read`）；两端各自合规的执行与 `HFXH2Wire.WRun` 的双向关系（`HFXH2Into.into_wire`、`HFXH2Into.from_wire`）。全部不含公理。
+
+- HF-X-VI：两端独立的 HTTP/3 执行中，各流读到的单元是写出单元的前缀（`HFXH3Plays.units_agree`）；同一串指令建成的两张动态表只差最大容量（`HFXH3Table.built_alike`）；Required Insert Count 在窗口内还原正确（`HFXH3Table.window_back`）；等待当且仅当插入计数不足（`HFXH3Life.wait_iff`）。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

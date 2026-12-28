@@ -518,6 +518,9 @@ flowchart TD
 | 两端独立解释的 HTTP/2 执行 → HTTP/2 执行历史 | 已证：两端各自合规的执行，去掉拒绝后逐事件就是 `HFXH2Wire.WRun`，反向也成立；解释一致不再是假设；执行层不依赖安全定义 | `theories/HFXH2Same.v`、`theories/HFXH2Free.v`、`theories/HFXH2Tables.v`、`theories/HFXH2Accept.v`、`theories/HFXH2Into.v`、`theories/HFXH2Refuse.v`、`theories/HFXH2FreeEx.v` | 两端各自合规；反向需要确认的容量在 32 位之内 |
 | REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v`、`theories/RSWhole.v`、`theories/RSStatus.v`、`theories/RSFaithful.v` | 被拒绝消息按 SD-II 线的裁定登记 |
 | REF 与 HF 的执行 → HCC-X v0.1（RT） | 已证：HTTP/1.1 一跳是 HF 联合机器的运行（`RTSys.exec_h1`），事件符合状态中的数据（`RTSys.exec_facts`），两跳观测是执行的函数（`RTObs.observed_as`），正确代理的执行没有冲突；请求目标有身份时，结束的执行判 Safe（`RTRight.right_safe`），流重置与上游关闭时仍没有冲突（`RTAbortObs.abort_consistent`），判 Safe 的充要条件是执行已结束且没有四类缺口（`RTOver.safe_exactly`）；HCC-X v0.1 不变 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTGen.v`、`theories/RTRight.v`、`theories/RTAbortObs.v`、`theories/RTOver.v` | 有中断时 HTTP/2 一跳在帧的层次；不含 GOAWAY 与 Expect；代理是抽象模型 |
+
+| 两端独立解释的 HTTP/3 执行 → HF 的 HTTP/3 帧与 QPACK | 已证：两端各自用 HF 的规则读写时，单元一致；同一方向最大容量相同且计数在窗口内时字段一致；执行层不依赖安全定义与 REF | `theories/HFXH3Free.v`、`theories/HFXH3Units.v`、`theories/HFXH3Table.v`、`theories/HFXH3Plays.v`、`theories/HFXH3Life.v` | 写方 `Out`、读方 `In_`；字段一致另加两个充分条件：同一方向最大容量相同与 `CountWindow` |
+| RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

@@ -5280,6 +5280,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefH3Closed.closed3_bounded`、`RefH3Closed.closed3_done`、`RefH3Closed.fair_finishes` | 任何执行的步数有上限；结束时客户端报告了每条请求的正确响应 | 上限无条件；完成要求连接不中断，并且还有事件可以发生时传输不永远停住 |
 | `RefHFConforms.http3_wide`、`RefH3Life.wide3_holds` | 同一封闭系统，另外允许用户取消请求、源站拒绝请求和停止接受请求：双端仍各自合规，不放弃连接；每条请求的结局有对应的原因；被拒绝或 GOAWAY 排除的请求没有得到任何回答的内容；没有人放弃的请求得到正确响应 | 证书已验证，客户端部分需连接通向目标，传输符合 `RefH3Wide.carries`；完成另要求连接不中断且传输不永远停住 |
 | `RefHFConforms.http3_dynamic`、`RefH3Finish.deep3_holds` | 两个程序都使用 QPACK 动态表时，每次执行对应一次 `http3_wide` 的执行；双向的编码器、编码器流和解码器落入 HF 的历史；传输不能无限进行，停下时执行已经完成，引用表项的字段段先到时会等待，但传输模型中没有死锁 | 双方的表容量和阻塞流上限任意（小于 16384），连接不中断时才保证完成 |
+| `RefHFConforms.http3_dynamic_fair`、`RefH3Fair.deep3_finishes` | 带动态表的两个程序在公平调度下必然完成，每条请求都有结局，没有人放弃的请求得到正确响应 | 用户和操作员可以不断提出要求；连接不中断，传输在还有内容可送时不永远停住 |
+| `RefHFConforms.http3_dynamic_conforms`、`RefH3Any.dynamic3_holds` | 带动态表的客户端或源站的每次外部执行，在每个时刻都满足 `Dynamic3`，并对应内部控制器的一次执行，`ProvedConformance` 对后者成立：控制器听到的是从对端八位组中读出的内容，写出的是控制器的消息，放弃连接都不是内部失败 | 对端与传输事件任意；`ProvedConformance` 要求证书已验证，客户端的连接通向目标源站 |
+| `RefH3Any.dynamic3_given_up` | 放弃连接发生在一个事件上，依据写在对端到此为止的八位组上，此后不再有动作 | 流结束后没有八位组到达，单个字段段和正文块短于 2^62 个八位组 |
+| `RefH3Any.sections_read` | 对端把写出的字段段解码为原来的字段行，或者等待尚在途中的插入 | 动态编码的字段段要求：对端的表由本端编码器流的一段前缀重放得到，本端已知的插入数不超过对端实际应用的，字段段尚未确认并且在编码器的表中可以展开。不是任意两个合规端点解释一致的一般结论 |
 | `RefH3DeepEx.overtaken` | 两个响应引用同一个动态表条目，都先于插入指令到达，等待后都得到 200 | 具体执行 |
 | `RefH3Dynamic.retell_back` | 动态表层转交给控制器的 DATA 帧和重新编码的 HEADERS 帧都能读回，后续八位组不变，长度不限于本程序会写的范围 | 长度小于 2^62 |
 | `RefH3Conform.sound_facts` | 会话的建立、QPACK 历史、双向审计、响应的归属、GOAWAY 和连接管理针对同一个状态 | 任意输入 |
@@ -5389,6 +5393,47 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RTOver.not_used_again` | 丢弃过的响应不再回传或替换 | 按 `RTSettled.desk` 的条件运行 |
 | `RTOver.wrong_shows`、`RTOver.wrong_stays` | 错误归属的响应写完后判关联冲突，此后不消失 | 任意执行，不要求代理正确 |
 | `RTOverEx.frozen_keeps`、`RTOverEx.may_change` | v0.1 满足五个条件；满足它们的版本只能在已结束且有四类原因之一的执行上把 Gap 改为 Safe | 按 `RTSettled.desk` 的条件运行，代理正确 |
+
+## HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60）
+
+见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXH3Free.read_octets` | 每条流上读到的字节是对端写出字节的开头 | `XRun` |
+| `HFXH3Free.xrun_det`、`HFXH3Free.no_more_after_fin`、`HFXH3Free.no_more_after_reset` | 执行确定；FIN 与复位之后不再写 | `XRun` |
+| `HFXH3Units.same_units` | 同一串字节，两种限制切出的单元互为前缀 | 两者都切得出 |
+| `HFXH3Table.built_alike`、`HFXH3Table.same_entry_either` | 同一串指令建成的两张表只差最大容量，条目一致 | 无 |
+| `HFXH3Table.window_back`、`HFXH3Table.same_parse`、`HFXH3Table.same_fields` | 插入计数在窗口内时 Required Insert Count 还原正确，字段段与字段一致 | 同一方向两端最大容量相同 |
+| `HFXH3Plays.units_agree` | 读方在每条流上读到的单元是写方写出的前若干个 | 写方 `Out`、读方 `In_`，限制与容量各自任意 |
+| `HFXH3Plays.fields_agree`、`HFXH3Life.consistent3` | 读方交付的字段就是写方用对应 HEADERS 帧想表达的字段 | 另加两个充分条件：同一方向两端最大容量相同与 `CountWindow` |
+| `HFXH3Life.wait_iff`、`HFXH3Life.wait_resolves` | 等待当且仅当插入计数不足，读到足够指令后结束 | 无 |
+| `HFXH3Life.one_reason3` | 同一时刻至多一种拒绝理由属实 | 无 |
+| `HFXH3Life.lanes_quiet`、`HFXH3Life.frames_keep` | 流的结束、复位、STOP_SENDING 与 GOAWAY 等非 HEADERS 帧不改变 QPACK 状态 | 无 |
+| `HFXH3Life.cancel_owed`、`HFXH3Life.abandon_forgets` | 放弃一条流时欠 Stream Cancellation；之后该流无待交付字段段 | 前者需要动态表容量非零 |
+| `HFXH3Ex.example_agrees`、`HFXH3Ex.waits_first` | 一条执行：读方先等待，读完指令后解出原来的字段 | 实例 |
+| `HFXH3Need.capacity_matters`、`HFXH3Need.window_matters` | 最大容量不同或计数越出窗口时，同一字段块被静默读成另一字段 | 实例，表与字段块层面 |
+| `HXH3Ref.ref_window`、`HXH3Ref.ref_agrees` | REF 的 QPACK 联合模型中，待处理的字段段满足局部的 `Window`，对端若解出字段就是原来的字段 | REF-X 的 `RefH3Joint.joined`，字段段在待处理集合中；不是 `XRun` 上的 `CountWindow` |
+
+## 事务精化候选 SD-TR
+
+见 [`sd-tr-i.md`](sd-tr-i.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TRMach.never_mended` | 失步的提交前缀，续上任何提交仍失步 | 无 |
+| `TRRun.walk_exactly`、`TRRun.wire_exactly` | 抽象机拒绝，当且仅当响应错误归属 | 任意可达执行的任意时刻，不要求代理正确；后者要求每个状态满足 `TRRun.sourced` |
+| `TRSettle.settled_iff` | 已了结，当且仅当 `RTOver.Over` 成立且客户端开始的流都已到达代理 | 任意状态 |
+| `TRSettle.near_enough` | 客户端与代理的记录足以裁决每次执行 | 每个请求至多转发一次 |
+| `TRObs.safe_mono`、`TRObs.viol_mono` | 证据增加时已确定的裁决不反转 | 仍有相容执行 |
+| `TREx.octets_gap` | 只看八位组时裁决为 Gap，且没有判定函数 | 具体执行 |
+| `TRRow.all_needs`、`TRRow.inj_needs` | 建立正确归属至少要 n 条来源记录；有单射证据时 n − 1 条 | n ≥ 2 |
+| `TRSource.last_row_safe` | 正确且已了结的执行，隐藏一条来源记录后仍判 Safe（观察充分性，不是判定程序） | 代理每条响应至多取用一次，其余来源正确，执行正确且已了结 |
+| `TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound` | HCC-X 判 Safe 时，所有同样观察的执行都正确且已了结 | 不要求代理正确；代理的回答都是最终响应 |
+| `TRHcc.assoc_exactly` | HCC-X 关联冲突成立，当且仅当错误归属的回答已写完 | 任意执行 |
+| `TRHcc.gaps_closed` | 四次执行在 HCC-X v0.1 与 v0.2 两跳层为 Gap，在 SD-TR 为 Safe | 具体执行 |
+| `TRHcc.no_reading`、`TRHcc.begun_decides` | HCC-X 的执行观察不能判断 `OK`；加上已开始回答的来源后可以 | 前者为具体执行，后者为任意执行 |
+| `TRHcc.row_implied` | HCC-X 要求的一条来源记录可由其他证据推出 | 具体执行，代理每条响应至多取用一次 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
