@@ -5132,6 +5132,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXEx.after_run`、`HXEx.after_run_noviol` | 上一条的条件在 HS516 的执行上全部成立，状态表与手写的相同 | 实例 |
 | `HXEx.early_run` | 先写 100、再读正文、再回答的执行，全程两个实例 | 实例 |
 
+## 代理双连接执行历史 HF-X-II（HFX11–HFX20）
+
+见 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXProxy.down_proj`、`HFXProxy.up_proj`、`HFXProxy.erase`、`HFXProxy.lift` | 联合历史在每条连接上的部分是该连接的执行；去掉代理动作得到连接的交错执行，反过来都能补上历史 | 无 |
+| `HFXProxy.send_cause`、`HFXProxy.give_cause`、`HFXProxy.records_kept` | 来源记录所指的事情在它之前发生，执行继续时记录不变 | 无 |
+| `HFXHops.one_origin`、`HFXHops.one_client` | 取用的响应与客户端读到的响应各对应至多一个生成实例 | 无 |
+| `HFXHops.cut_off`、`HFXHops.never_answered`、`HFXHops.shut_gives` | 连接结束后，没读完的响应、没得到回答的请求保持原状；停止写出后不再给出响应 | 无 |
+| `HFXHops.sent_once` | 上游的一条请求最多由下游的一条请求做成 | 无 |
+| `HFXPairEx.crossed`、`HFXPairEx.wire_blind`、`HFXPairEx.no_wire_test` | 有一条严格错配的执行，与正确配对的执行在所有连接上完全相同；没有只看连接的性质与 `HFXHops.Paired` 等价 | 实例 |
+| `HFXLink.interleave_history`、`HFXLink.history_aligned` | `HFInterleave.run` 的每条运行都有历史；`aligned` 由历史推出 | 后者需要 `Proper` |
+| `HFXOctets.put_origin`、`HFXOctets.got_origin`、`HFXOctets.over_origin` | 写出、到达、读取的字节依次追到此前的写出事件与所属消息 | 无 |
+| `HFXOctets.stopped_unwritten`、`HFXOctets.origin_kept` | 写方停止后没写完的消息永远不完整；字节的来源在执行继续时不变 | 无 |
+| `HFXOctetsEx.cut_short` | 以关闭定界的响应没写完就关闭，客户端读成一条完整响应 | 实例 |
+| `HXRt.exec_history`、`HXRt.exec_mispaired` | RT 的每条执行都有历史，事件表逐项同序相等；RT 的错配就是历史上的错配 | 无 |
+| `HXRef.joint_history`、`HXRef.ref_pairs` | 参考代理的每条执行都有覆盖全部连接的历史，响应读自只为同一条请求服务的连接 | 参考代理 |
+| `HXPair.chain` | 上下游两侧各自的归属都正确，剩下的一环是代理的选择 | 两条连接各自满足 `InOrder` |
+
 ## 可执行参考实现 REF
 
 见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)。
