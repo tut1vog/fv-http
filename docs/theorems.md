@@ -5363,6 +5363,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RSFaithful.faithful_exact`、`RSFaithful.verdict_stable` | 忠实历史为 `TSafe` 当且仅当执行满足 `Settled`，否则为 `TGap`；两组忠实历史裁决相同 | 历史忠实 |
 | `RSFaithful.always_decided` | 每条可达执行，要么所有忠实历史都为 `TSafe`，要么都为 `TGap` | 用户的连接从头开始 |
 | `RSUnique.same_requests`、`RSUnique.same_responses`、`RSUnique.same_sources` | 两组忠实历史中，代理读完的请求、对它们的响应及每条响应的来源相同 | 同一执行 |
+| `RSFacts.took_whole`、`RSFacts.same_octets` | 源站已读完请求时，它读到的是代理发送的全部八位组；代理读到的是源站要写的全部八位组 | HTTP/1.1 封闭系统；后者要求代理已读到响应 |
+| `RSCommit.follows_iff` | SD-TR 的事务机能走完一个提交序列，当且仅当其中给出答复的源站都已读完请求 | 序列合乎因果、提交属于该执行；SD-TR-I，`e468f383` |
+| `RSCommit.relay_needs_take` | 通过事务机的序列若转发过响应，就含有一次源站读取 | 无 |
+| `RSApart.patient_verdict` | SD-TR 的观察裁决为 Safe 当且仅当双方已了结，否则为等待中的 Gap | 限定域：源站不提前答复，域内每条执行都满足 `OK`；观察为用户与代理的记录 |
+| `RSApart.unseen_runs` | 源站自己的动作不改变用户与代理的状态时，前后两条执行可取同一个代理历史，`near_run` 相同 | 封闭系统可达 |
+| `RSCommit.stops_aside` | 删去所有停止提交，事务机的结果与 `OK` 都不变 | 无 |
+| `RSApart.hcc_exactly` | HCC-X 判 Safe 当且仅当双方已了结，并且每个请求在代理与每个源站处都读完、目标可识别 | 历史忠实 |
+| `RSApart.hcc_safe_sound` | HCC-X 判 Safe 的执行，SD-TR 判 Safe | 历史忠实 |
+| `RSApart.hasty_reached` | 两条可达执行：HCC-X 为 `TGap`，SD-TR 为 `¬OK`，响应交给了正确的请求 | 每组忠实历史与每个不遗漏的序列 |
+| `RSApart.told_compared`、`RSApart.lost_compared` | HCC-X 分别给出 Safe 与 Gap 之处，SD-TR 都为 Safe | 无 |
 
 ## 往返执行 RT
 
