@@ -762,6 +762,7 @@
 | `theories/TRSource.v` | SD-TR-I：响应至多取用一次的代理，最后一条来源记录可以推出 |
 | `theories/TREx.v` | SD-TR-I：具体执行的裁决，同八位组的 Gap，合法终止，隐藏来源记录的正反见证 |
 | `theories/TRHcc.v` | SD-TR-I：与 HCC-X v0.1、v0.2 两跳层的对照 |
+| `theories/TREarly.v` | SD-TR 扩展候选：区分已开始读取、已读完、已作答的事务机，接受提前答复，允许复用连接，与首轮等价 |
 | `theories/TRJudge.v` | SD-TR-II：只凭观察判断省略一条来源记录是否安全，代理取用规则不可省 |
 | `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的四种成因，旧观察已经够用的条件 |
 | `docs/sd-tr-ii.md` | SD-TR-II 报告（进行中） |
