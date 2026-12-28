@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1380 -->
+### HS630：一条真实执行的记录满足 `NormalObs`
+
+见 [`hs-vi-b-first-v1.md`](hs-vi-b-first-v1.md)。`theories/HSXFirst.v` 关闭了 HS-F261 第三层的第一个实例。`HSXFirst.first_run` 是 `HSAfter.l_after` 的第一次交换走到两端都办完为止的真实运行（末状态是 HF 自己走到的 `HSAfter.ak4` 与 `HSAfter.as4`）；`HSXFirst.first_xf` 的每一张表都由 `HSXObs`／`HSXViews` 的投影函数从那个末状态算出来，手工给的只有 span 布局要的响应文本，而 `HSXFirst.first_out` 证明它就是服务器写出的字节。**关键差别**：`HSXNormal.NormalDir` 要的 `br b = bw b` 在 `HSXNormal.one_obs` 里是装配进去的，这里两张表分别从两端算出来而相同是证出来的——`HSXFirst.first_dirq_same` 与 `HSXFirst.first_dirr_same`；响应方向那一条的理由是客户端按 `HSXObs.cmeth` 取自己发出那条请求的方法、服务器按日志里 `Took q` 的 `req_method q`，两者相同（`HSXFirst.first_cmeth`）。裁决是 `HSXFirst.first_xf_safe`（`XOneH1B.HSafe`）、`first_xf_not_viol`、`first_xf_not_gap`，前提只剩 `HSOne.TargetDet`。仍 OPEN 的是一般投影定理：响应方向缺一条 HF 定理，说客户端归档的响应实例就是服务器写出的那一个实例。
+
 <!-- entry results-main 1368 -->
 ### HS629：连接级 408 可以先于任何请求
 
@@ -1149,6 +1154,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1530 -->
+### 真实执行的投影记录判 Safe：`HSXFirst.first_xf_safe`
+
+`HSXFirst.first_run` 是一条真实运行，`HSXFirst.first_xf` 完全由投影函数从它的末状态算出，`HSXFirst.first_dirq_same` 与 `HSXFirst.first_dirr_same` 证明两端的表相同（不是装配进去的），`HSXFirst.first_xf_normal` 给出 `HSXNormal.NormalObs`，于是 `HSXNormal.normal_safe` 给出 `XOneH1B.HSafe`。前提只剩 `HSOne.TargetDet`。
+
 <!-- entry results-proved 1519 -->
 ### 域不蕴含「响应生成在请求开始之后」：`HSXBegun.dom_run_not_genafter`
 
@@ -1619,6 +1629,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2180 -->
+- HS630（HS-VI-B）：`HSXFirst.first_run`（真实运行，末状态 `HSAfter.ak4`／`HSAfter.as4`）、`HSXFirst.first_out`／`first_said`／`first_cmeth`、`HSXFirst.first_dirq_same`／`first_dirr_same`（两端分别算出的表相同，证出来的）、`HSXFirst.first_xf_wf`、`HSXFirst.first_xf_normal`（`HSXNormal.NormalObs`，前提只剩 `HSOne.TargetDet`）、`HSXFirst.first_xf_safe`／`first_xf_not_viol`／`first_xf_not_gap`。HS-F261 第三层的第一个实例。
+
 <!-- entry roadmap-done 2169 -->
 - HS629（HS-VI-B）：`HSXBegun.answers_nil`、`HSXBegun.u408`、`HSXBegun.begun_run`（服务器未收到任何请求字节即以连接级 408 关闭的真实执行）、`HSXBegun.begun_refusals`、`HSXBegun.begun_status`、`HSXBegun.begun_dom`（域成员资格）、`HSXBegun.not_genafter`、`HSXBegun.dom_run_not_genafter`（`HSFinal.DomRange` 与 `HFXRun.XRun` 不蕴含 `HXRead.GenAfterBegun`，反例在域内）。
 <!-- entry roadmap-done 2168 -->
@@ -2007,6 +2020,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3570 -->
+- **HS630 关闭的是第三层的一个实例，不是一般投影定理**：`HSXFirst.first_xf_normal` 证的是这一条执行上两端的表相同，用的是计算。一般形式要走 `HSJoint.conn_read_at` 加上响应方向的对应物，而响应方向那一半目前没有：**客户端归档一条响应时，没有一条 HF 定理说它归档的实例就是服务器写出的那一个实例**。另外完整性标志（两个方向的 `bwc`、`brc` 与 `bp = None`）仍是观察自己声明的字段，本轮的运行满足所声明的情况，但不是执行强迫取这些值；这条执行也只有一次正常完成的交换，流水线、连接级响应与 HEAD 的执行都不满足 `HSXNormal.NormalObs`。
 
 <!-- entry limitations-scope 3547 -->
 - **用到 `HXRead.GenAfterBegun` 的结论不覆盖连接级响应先行的执行**（HS629）：该条件不能由 `HSFinal.DomRange` 导出，`HSXBegun.dom_run_not_genafter` 给出域内反例（服务器未收到任何请求字节即以 408 关闭连接，`Idled` 条目不受 `HFLimits.RefusalEntry` 约束）。它是一条排除了合法执行的额外前提，不是派生性质；要覆盖这类执行需要把「响应归档到哪条请求」与「这条请求是否已经开始」分开记录，而不是加强域。
@@ -2547,6 +2563,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7210 -->
+`theories/HSXFirst.v` 只用 `theories/HSAfter.v` 的状态与步骤构件重走第一次交换，观察的每一张表取自 `theories/HSXObs.v` 与 `theories/HSXViews.v` 的投影函数，裁决走 `theories/HSXNormal.v` 的 `normal_safe`；它不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7202 -->
 `theories/HSXBegun.v` 把 `theories/HFServerConn.v` 的空闲拒绝规则与 `theories/HFDuplex.v` 的 `AnswersFor` 接到 `theories/HFXRun.v` 的事件执行上，域成员资格取自 `theories/HXTail.v` 的 `own_dom_range`，被否证的条件取自 `theories/HXRead.v` 的 `GenAfterBegun`；它不修改 HF、HCC-X 或其他研究线的任何文件。
 <!-- entry architecture-relations 7201 -->
@@ -2809,6 +2828,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8625 -->
+- 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 
 <!-- entry guide-paths 8617 -->
 - 想知道「HF-X 的 `HXRead.GenAfterBegun` 是不是可以从域证出来」：读 `theories/HSXBegun.v`——`dom_run_not_genafter` 是域内反例，报告 [`hs-vi-b-begun-v1.md`](hs-vi-b-begun-v1.md) 第二节逐条列出域里为什么没有能排除它的条件。
@@ -3845,6 +3867,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3890 -->
+### `theories/HSXFirst.v`
+
+`first_run`、`first_out`、`first_said`、`first_cmeth`、`first_dirq_same`、`first_dirr_same`、`first_hq_bw`、`first_hr_bw`、`first_tabs`、`first_keys`、`first_keys_r`、`first_dirq_normal`、`first_dirr_normal`、`first_xf_wf`、`first_xf_normal`、`first_xf_safe`、`first_xf_not_viol`、`first_xf_not_gap`。
 
 <!-- entry theorems-lines 3878 -->
 ### `theories/HSXBegun.v`
