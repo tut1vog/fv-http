@@ -554,6 +554,7 @@ flowchart TD
 
 | 两端独立解释的 HTTP/3 执行 → HF 的 HTTP/3 帧与 QPACK | 已证：两端各自用 HF 的规则读写时，单元一致；同一方向最大容量相同且计数在窗口内时字段一致；执行层不依赖安全定义与 REF | `theories/HFXH3Free.v`、`theories/HFXH3Units.v`、`theories/HFXH3Table.v`、`theories/HFXH3Plays.v`、`theories/HFXH3Life.v` | 写方 `Out`、读方 `In_`；字段一致另加两个充分条件：同一方向最大容量相同与 `CountWindow` |
 | RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
+| RT 的执行 → 归属与边界的八位组系统（SD-TR） | 已证：每个执行都对应一次如实登记的执行（`TRReal.real_run`）；`Judge` 接受当且仅当没有响应错误归属（`TRReal.real_judge`） | `theories/TRGround.v`、`theories/TRBound.v`、`theories/TRReal.v` | 源站读完请求才作答，边界总是读对 |
 | 两端各自合规的 HTTP/3 执行 → QPACK 解释一致 | 已证：联合不变式推出 `CountWindow`；SETTINGS 推出同一方向的容量一致；两个方向都解释一致；执行层不依赖安全定义与 REF | `theories/HFXH3Joint.v`、`theories/HFXH3Cap.v`、`theories/HFXH3JointEx.v` | 读方 `Final`；容量由 `Announces`、`Adopts` 绑定；0-RTT 依赖服务器义务 |
 | HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
 | HTTP 标准语义加上差异 → 具体实现语义 | 概念 | `docs/semantic-delta.md` | $H\oplus\Delta_I$ 没有 Rocq 定义。逐项对应的已证部分见 IV 与 REF 各行；完整两跳与响应方向到 HF 执行的对应待证 |

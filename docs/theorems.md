@@ -5444,7 +5444,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md) 与 [`sd-tr-iii.md`](sd-tr-iii.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md) 与 [`sd-tr-iv.md`](sd-tr-iv.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5475,6 +5475,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRConsume.intact_right`、`TRConsume.later_apart` | 请求消费完整蕴含响应归属正确；反向不成立，作答之后的越界消费是独立的边界错误 | 前者要求 `EOK` 成立且网关的登记属实；后者为具体执行 |
 | `TRConsume.sets_start`、`TRConsume.sets_short` | 只用集合包含表述时缺少起点；补上后与 `TRConsume.Intact` 等价 | 前者要求每个交换在一条连接上至多一个请求；后者为具体执行 |
 | `TRConsume.rest_open`、`TRConsume.rest_sealed` | 请求有剩余时，无需任何新写入，剩余部分就可能被当作新请求；源站不再消费才能排除 | `TRGround` 系统的任意执行 |
+| `TRBound.bound_exactly` | 统一的请求边界条件 `TRBound.BoundaryOK` 与独立定义的请求解释错误恰好互补 | `TRGround` 系统的任意执行，不要求登记属实 |
+| `TRBound.later_misread`、`TRBound.bound_alone` | 响应归属与请求边界互不蕴含 | 具体执行 |
+| `TRPlace.choice_sound`、`TRPlace.choice_strict` | 在选定时登记交付，所得判定蕴含 `Judge`；反向不成立 | 前者要求登记属实；后者为具体执行 |
+| `TRReal.real_run`、`TRReal.real_bound` | `RTSys` 的每个执行都对应一次如实登记的执行，且请求边界正确 | 任意可达执行的任意时刻，不要求网关正确 |
+| `TRReal.real_judge`、`TRReal.real_right` | `RTSys` 上 `Judge` 接受，当且仅当没有响应错误归属；归属正确同样如此 | 同上；后者另要求每个交换至多转发一次 |
+| `TRBegun.mis_exactly`、`TRBegun.done_settled` | HCC-X 新观察的归属冲突与 `OK` 的否定等价；其了结条件蕴含 `Settled` | 首轮域；后者另要求网关的回答都是最终响应 |
+| `TRVerdict.verdict_sound`、`TRVerdict.verdict_right` | HCC-X 新观察的 Safe 与 Viol 可靠；网关正确时，Safe 当且仅当已了结 | 首轮域；Viol 与后者要求响应不带三个特定字段 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
