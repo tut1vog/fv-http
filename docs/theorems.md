@@ -5258,6 +5258,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务中已证的部分 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站，HTTP/2 目标已知支持明文 HTTP/2 |
+| `RefFinal.reference_conforms`、`RefFinal.assembly_conforms` | 一条陈述覆盖三种协议和全部角色：单个程序面对任意对端，带动态表的 HTTP/3 程序，以及几个程序相连的四种组合，后者都不放弃连接 | 各角色的环境条件 `EnvOK`；只含安全性质 |
+| `RefFinal.flows_kept`、`RefFinal.tables_meet` | HTTP/3 双端相连时，每条流上读到的是对方写出的开头；带动态表时，两个方向的编码器与解码器在任意时刻都处在同一个联合状态，使用读方声明的容量 | 两个 REF 程序相连，任意调度、切分和中断 |
 | `RefHFConforms.ref_aborts` | 放弃连接的那一步有依据，写在对端发来的内容上。HTTP/2 的依据分为三类，不都是对端违规。HTTP/3 的依据归为对端违规、本地限制或传输 | HTTP/2 或 HTTP/3 执行放弃了连接 |
 | `RefH2Safe.never_stuck` | HTTP/2 程序没有内部失败，自己写出的每一帧都通过 HF 的审计 | 任意输入 |
 | `RefHFConforms.http2_conforms` | HTTP/2 客户端和源站的每次执行在每个时刻都满足 `ProvedConformance`，包括已被放弃的执行 | 客户端的连接通向目标源站，该源站已知支持明文 HTTP/2，对端任意 |
@@ -5286,6 +5288,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefH3Any.sections_read` | 对端把写出的字段段解码为原来的字段行，或者等待尚在途中的插入 | 动态编码的字段段要求：对端的表由本端编码器流的一段前缀重放得到，本端已知的插入数不超过对端实际应用的，字段段尚未确认并且在编码器的表中可以展开。不是任意两个合规端点解释一致的一般结论 |
 | `RefH3DeepEx.overtaken` | 两个响应引用同一个动态表条目，都先于插入指令到达，等待后都得到 200 | 具体执行 |
 | `RefH3Dynamic.retell_back` | 动态表层转交给控制器的 DATA 帧和重新编码的 HEADERS 帧都能读回，后续八位组不变，长度不限于本程序会写的范围 | 长度小于 2^62 |
+| `RefH3Acts.connects_lawful`、`RefH3Acts.connects_refused`、`RefH3Message.tunnel_full` | HTTP/3 源站只回答 RFC 9114 §4.4 允许的 CONNECT；收完的其他 CONNECT 必定以 H3_MESSAGE_ERROR 复位该流；合法的请求头不会被误拒 | 任意输入 |
 | `RefH3Conform.sound_facts` | 会话的建立、QPACK 历史、双向审计、响应的归属、GOAWAY 和连接管理针对同一个状态 | 任意输入 |
 | `RefH3Origin.crossed`、`RefH3Origin.content_is_no_origin` | 一端读到的事件是另一端写出的事件的开头，每个消息头的流号、序号和八位组区间相同；内容相同不说明来源相同 | 传输按序不变地传送该流 |
 | `RefH3Ex.all_served`、`RefH3Ex.table_awaited` | 两个 HTTP/3 程序之间一次完整的执行；引用动态表的请求等待表项后得到回答 | 具体执行 |
