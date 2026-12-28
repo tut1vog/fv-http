@@ -220,3 +220,138 @@ Proof.
   - exact after_corr.
   - exact (proj1 after_tail_shape).
 Qed.
+
+(** ** HS-F254: the two states of the general theorem, related by real steps
+
+    [dom_range_noviol] and [dom_range_noviol_closed] take two runs,
+    [STRun c d l0 (k0, s0)] and [STRun c d l (k, s)], and ask for the
+    correspondences between them ([ic_ev l0 = cpre], [ic_ev l = cpre ++
+    [(i, sp)]], [vgroups s0 = vgroups s]) rather than for an execution
+    relation.  Read literally, they therefore allow two separately
+    reachable runs that happen to agree that way; nothing in the statement
+    says that [(k, s)] continues [(k0, s0)], nor that [l0] is a prefix of
+    [l].
+
+    [STExt] is the labelled run relation between two states, and
+    [strun_ext] says a run extended by it is a run of the concatenated
+    labels.  [dom_range_noviol_step] is then the same conclusion with the
+    second run replaced by an extension of the first, so the premise "the
+    later state continues the earlier one by HF's own steps" is part of
+    the statement, and [l0] is a prefix of [l] by construction. *)
+
+Inductive STExt (c : ccfg) (d : scfg) : list jev -> cconn * sconn -> cconn * sconn -> Prop :=
+| SE_here b : STExt c d [] b b
+| SE_step ls b b' b'' : STExt c d ls b b' -> JStep c d b' b'' ->
+    s_done (snd b'') <= length (c_sent (fst b'')) ->
+    STExt c d (ls ++ [jlab b' b'']) b b''.
+
+Theorem strun_ext c d l0 ls b0 b :
+  STRun c d l0 b0 -> STExt c d ls b0 b -> STRun c d (l0 ++ ls) b.
+Proof.
+  intros T0 E. induction E as [b|ls b b' b'' _ IH H Dn].
+  - rewrite app_nil_r. exact T0.
+  - rewrite app_assoc. exact (ST_step c d (l0 ++ ls) b' b'' (IH T0) H Dn).
+Qed.
+
+Theorem dom_range_noviol_step
+    (cx : HFTargetUri.inbound) (g : request -> nat) (meth : bytes)
+    c d l0 k0 s0 ls l k s ss (ts : list bytes) (sts : list ((nat * nat) * nat))
+    (cpre : list (nat * (nat * nat))) (i n : nat) (sp : nat * nat)
+    (wv rv : list ((nat * nat) * rview)) :
+  DomRange c d (k, s) ss ->
+  STRun c d l0 (k0, s0) -> Framings k0 s0 -> reads k0 ->
+  i <= c_owner k0 -> i <= s_done s0 -> ic_ev l0 = cpre -> vgroups s0 = vgroups s ->
+  (* in place of a second, unrelated run: the later state continues the
+     earlier one by HF's own steps, and [l0] is a prefix of [l] *)
+  STExt c d ls (k0, s0) (k, s) -> l = l0 ++ ls ->
+  i = length (ir_of k s) -> i < length (iw_of k) ->
+  length (got_of i (c_got k)) = 1 -> ic_ev l = cpre ++ [(i, sp)] ->
+  ServerLayout meth s ts sts -> Forall (fun t => t <> []) ts ->
+  nth_error sts n = Some (sp, 408) ->
+  (forall j sp' st, j < i -> lastr (RHccI.recs_at cpre j) = Some sp' -> In (sp', st) sts ->
+     exists ws r n', nth_error (vgroups s) j = Some ws /\ nth_error ws n' = Some r /\
+       S n' = length (RHccI.recs_at cpre j) /\ st = rsp_status r) ->
+  S i = s_done s ->
+  exists gtab, forall o : @RHccI.iobs qview,
+    RHccI.iw o = Some (map (vrow (qvf cx g)) (iw_of k)) ->
+    RHccI.ir o = map (vrow (qvf cx g)) (ir_of k s) ->
+    RHccI.ip o = None ->
+    RHccI.ic o = cpre ++ [(i, sp)] ->
+    RHccI.ig o = gtab ++ [(sp, None)] ->
+    RHccI.HCCI qok (strip o cpre) -> Agree rokc (wv, rv) ->
+    ~ HCCv1.Viol (one o [] true sts wv rv).
+Proof.
+  intros Dr T0 F0 Rk Lo Ld Ec0 Eg Ex El Ei Lw Lg1 Ec L Ne Es Hcorr Ed.
+  apply (dom_range_noviol_closed cx g meth c d l0 k0 s0 l k s ss ts sts cpre i n sp wv rv
+           Dr T0 F0 Rk Lo Ld Ec0 Eg).
+  - rewrite El. exact (strun_ext c d l0 ls (k0, s0) (k, s) T0 Ex).
+  - exact Ei.
+  - exact Lw.
+  - exact Lg1.
+  - exact Ec.
+  - exact L.
+  - exact Ne.
+  - exact Es.
+  - exact Hcorr.
+  - exact Ed.
+Qed.
+
+(** On this line's run the extension is the single client step that files
+    the connection's own 408 and closes, so the two states the conditional
+    theorem speaks of are one execution. *)
+
+Theorem after_ext :
+  STExt cl2 origin_idle [JRec 1 (length ok3) (length ok3 + length HFMultiEx.t408)]
+    (ak7, as7 []) (ak8, as7 []).
+Proof.
+  assert (U8 : RspOctets rstrict (B "GET") HFMultiEx.t408 HFMultiEx.r408 CClose).
+  { pose proof (resp_exec_sound rstrict false 200 (B "GET") HFMultiEx.t408 HFMultiEx.r408 [] CClose ltac:(vm_compute; reflexivity)) as R.
+    destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W. }
+  assert (Cs8 : ClientSays RoleUA EOpen (B "GET") HFMultiEx.t408 (CRead HFMultiEx.r408 [] CClose)).
+  { apply CS_read. rewrite <- (app_nil_r HFMultiEx.t408).
+    exact (Resp_mono _ rlenient (rprofile_le_lenient _) _ _ _ _ _ _ (proj2 (U8 false) [])). }
+  assert (E : [JRec 1 (length ok3) (length ok3 + length HFMultiEx.t408)]
+              = [] ++ [jlab (ak7, as7 []) (ak8, as7 [])]) by (vm_compute; reflexivity).
+  rewrite E.
+  exact (SE_step cl2 origin_idle [] (ak7, as7 []) (ak7, as7 []) (ak8, as7 [])
+           (SE_here _ _ _)
+           (J_client cl2 origin_idle ak7 ak8 (as7 [])
+              (K_final cl2 ak7 gq [] HFMultiEx.r408 [] CClose (or_introl eq_refl) eq_refl Cs8 eq_refl)
+              ltac:(exists ([] : bytes); vm_compute; reflexivity) (fin_same _ _ _ _))
+           ltac:(vm_compute; lia)).
+Qed.
+
+Theorem after_noviol_step (cx : HFTargetUri.inbound) (g : request -> nat) :
+  exists gtab, forall o : @RHccI.iobs qview,
+    RHccI.iw o = Some (map (vrow (qvf cx g)) (iw_of ak8)) ->
+    RHccI.ir o = map (vrow (qvf cx g)) (ir_of ak8 (as7 [])) ->
+    RHccI.ip o = None ->
+    RHccI.ic o = [(0, sp200)] ++ [(1, sp408)] ->
+    RHccI.ig o = gtab ++ [(sp408, None)] ->
+    RHccI.HCCI qok (strip o [(0, sp200)]) -> Agree rokc (wv_after, rv_after) ->
+    ~ HCCv1.Viol (one o [] true sts_after wv_after rv_after).
+Proof.
+  apply (dom_range_noviol_step cx g (B "GET") cl2 origin_idle l_pre ak7 (as7 [])
+           [JRec 1 (length ok3) (length ok3 + length HFMultiEx.t408)] l_after ak8
+           (as7 []) (ss_after []) [ok3; HFMultiEx.t408] sts_after [(0, sp200)] 1 1 sp408
+           wv_after rv_after).
+  - exact after_dom_range_nil.
+  - exact (proj1 after_pre_run).
+  - exact after_framings.
+  - exact ak7_reads.
+  - rewrite ak7_owner. lia.
+  - rewrite as7_done. lia.
+  - exact pre_ic.
+  - reflexivity.
+  - exact after_ext.
+  - exact l_after_pre.
+  - rewrite (after_ir []). reflexivity.
+  - rewrite after_iw. cbn [length]. lia.
+  - exact after_got1.
+  - exact after_ic.
+  - exact (after_server_layout []).
+  - repeat constructor; vm_compute; discriminate.
+  - vm_compute. reflexivity.
+  - exact after_corr.
+  - exact (proj1 after_tail_shape).
+Qed.

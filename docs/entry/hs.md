@@ -349,22 +349,22 @@
 <!-- entry results-main 1362 -->
 ### HS606–HS610：主命题收敛审查
 
-见 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md)（**待用户验收**）。`theories/HSConverge.v` 回答评审的五问里需要证明的那一部分。**目标子域的形状来自 HF 自己的规则**：`said_close_last`——说 close 的那一组是服务器完成的最后一组（`HFServerConn.close_said_closes`），而 HF 写拒绝响应的规则产出的就是带 `connection: close` 的响应；配合 `HSPre.told_not_reads`，`tail_shape_from_close` 给出：凡是客户端归档了一条说 close 的响应、服务器在第 `i` 组写出它的运行，那一组就是最后一组，并且客户端已不在 `reads` 里。所以「连接级响应位于末尾」与「末状态不可读」都不是这条研究线挑出来的切片。`converge_witness` 把第一问收在一条定理里：一条 `HSFinal.DomRange` 的执行，`Resolves0` 来自运行、`StatOK` 只依赖服务器、`FinalOK` 只问更早的状态，裁决是 `¬HCCv1.Viol`；运行级 `Safe` 等价形式 `HSCond.dom_range_tail_iff` 仍无实例，而条件性排除 `Viol` 与布局级 `Safe` 等价形式都有。报告第四节按「服务器写出了什么」给出未覆盖的六个执行类别。其中「较早响应是 101」这一类**本轮已在目标子域内关闭**：HS-F235 的结论（101 由切换规则排除在此前的完整交换之外）在 HF 里已有现成不变式——`HSFinal.no101_group` 覆盖 `S j < s_done s` 的每一组，而 `said_close_last` 正好把连接级那一组钉在 `S i = s_done s` 上，于是 `j < i` 的每一组都被覆盖，而 `RResolve.FinalOK` 只看 `j < i`；`no101_earlier` 与 `no101_of_close` 是这条结论，`dom_range_noviol_closed` 是 `HSNoViol.dom_range_noviol` **去掉 101 前提**的版本，`after_noviol_closed` 是它的实例。剩下一条指向 NO 的线索是**连接级响应是 `Refused st` 而 `st ≠ 408`**：`RResolve.StatOK` 无来源而普通路线必然失败（`HSNeeded.tail_breaks_plain`）。它在 `DomRange` 内、不被状态码范围排除，本轮**不宣称**它成立，作为「异常输入上的过强判定候选」的新线索登记。
+见 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md)。`theories/HSConverge.v` 回答评审的五问里需要证明的那一部分。**目标子域的形状来自 HF 自己的规则**：`said_close_last`——说 close 的那一组是服务器完成的最后一组（`HFServerConn.close_said_closes`），而 HF 写拒绝响应的规则产出的就是带 `connection: close` 的响应；配合 `HSPre.told_not_reads`，`tail_shape_from_close` 给出：凡是客户端归档了一条说 close 的响应、服务器在第 `i` 组写出它的运行，那一组就是最后一组，并且客户端已不在 `reads` 里。所以「连接级响应位于末尾」与「末状态不可读」都不是这条研究线挑出来的切片。`converge_witness` 把第一问收在一条定理里：一条 `HSFinal.DomRange` 的执行，`Resolves0` 来自运行、`StatOK` 只依赖服务器、`FinalOK` 只问更早的状态，裁决是 `¬HCCv1.Viol`；运行级 `Safe` 等价形式 `HSCond.dom_range_tail_iff` 仍无实例，而条件性排除 `Viol` 与布局级 `Safe` 等价形式都有。报告第四节按「服务器写出了什么」给出未覆盖的六个执行类别。其中「较早响应是 101」这一类**本轮已在目标子域内关闭**：HS-F235 的结论（101 由切换规则排除在此前的完整交换之外）在 HF 里已有现成不变式——`HSFinal.no101_group` 覆盖 `S j < s_done s` 的每一组，而 `said_close_last` 正好把连接级那一组钉在 `S i = s_done s` 上，于是 `j < i` 的每一组都被覆盖，而 `RResolve.FinalOK` 只看 `j < i`；`no101_earlier` 与 `no101_of_close` 是这条结论，`dom_range_noviol_closed` 是 `HSNoViol.dom_range_noviol` **去掉 101 前提**的版本，`after_noviol_closed` 是它的实例。未覆盖的类别里最值得追的是**连接级响应是 `Refused st` 而 `st ≠ 408`**：`RResolve.StatOK` 无来源而普通路线必然失败（`HSNeeded.tail_breaks_plain`）。按 HS-F257 的裁决，它**只登记为 OPEN 的未覆盖类别，不作为协议安全性的负面证据**——还缺这类执行是否满足必要性定理的全部观察前提、`Refused` 的实际来源与归属、以及该裁决是否对应一处独立的通信历史分歧；这一支移交 HS-VI 在 HCC-X 下重新裁决。按 HS-F254，`dom_range_noviol` 一族取的是两条运行加若干对应关系，并没有要求后者是前者走出来的，所以本轮补 `STExt`（两状态之间的带标签运行关系）、`strun_ext`（延伸之后仍是运行）与 `dom_range_noviol_step`（把第二条运行换成第一条的延伸，`l = l0 ++ ls`），并用 `after_ext`（客户端归档 408 并关闭的单独一步）与 `after_noviol_step` 把本线见证接到这条关系上。按 HS-F255，运行级条件定理的 `exists gtab, forall o` 不等于具体观察的裁决，报告把「执行侧前提已实例化」「五项义务各自已证」「具体观察的 `¬Viol` 成立」三条分开登记。
 
 <!-- entry results-main 1361 -->
 ### HS601–HS605：条件性排除 Viol，一条有实例的定理
 
-见 [`hs-v-c-noviol-v1.md`](hs-v-c-noviol-v1.md)（**待用户验收**）。`theories/HSNoViol.v` 按评审要求交 `DomRange(e) ∧ C(e) ⇒ ¬Viol(π(e))` 的形式。`HSPrefix.tail_noviol` 早已说明排除 `HCCv1.Viol` 比 `HCCv1.Safe` 便宜：只要 `RResolve.Resolves0`、`RHccI.HCCI qok (strip o cpre)`、`RResolve.StatOK`、`RResolve.FinalOK`、`RResp5.Agree` 五项，不要任何完整性条件，也不要 `RHccI.ObsWF`、`HSPrefix.OneTail`、`RHop5.FunR`。本轮把这五项按 HS591–HS600 找到的最窄来源各自接到运行上：`Resolves0` 来自 `HSPre.resolves_pre_run`、`StatOK` 来自 `HSSides.server_statok`（只依赖服务器）、`FinalOK` 来自本轮的 `finalok_pre_range`——`FinalOK cpre i sts` 只谈 `cpre` 与状态表，读的归档正是更早那个状态已经有的那份，所以 `reads` 同样只问最终归档之前的状态（`finalok_pre_run`）。剩下 `HCCI(strip)` 与 `Agree` 两项仍是显式前提，而且报告写明：**这两项是候选自己的性质，不是协议义务**。主定理是 `dom_range_noviol`，`C` 按「已由协议域保证／需要证明的执行形状／可选安全策略／当前证明技术限制／仍直接包含 HCC 性质」五类列在报告里；按 HS-F252 的要求，`SORead.STRun ⇒ HFMulti.Steady` 这条隐含依赖登记在「当前证明技术限制」一行。前提可满足：`after_dom_range_noviol` 把主定理应用到 200 后接连接级 408 的运行上，十八项前提逐条兑现（为此把 `HSDomRun.after_path` 按空闲方法＝空方法重放成 `after_path_nil`、`after_dom_range_nil`，使域成员资格与 `HSPre.after_pre_run` 说的是同一条运行），裁决本身是 `after_noviol`。
+见 [`hs-v-c-noviol-v1.md`](hs-v-c-noviol-v1.md)。`theories/HSNoViol.v` 按评审要求交 `DomRange(e) ∧ C(e) ⇒ ¬Viol(π(e))` 的形式。`HSPrefix.tail_noviol` 早已说明排除 `HCCv1.Viol` 比 `HCCv1.Safe` 便宜：只要 `RResolve.Resolves0`、`RHccI.HCCI qok (strip o cpre)`、`RResolve.StatOK`、`RResolve.FinalOK`、`RResp5.Agree` 五项，不要任何完整性条件，也不要 `RHccI.ObsWF`、`HSPrefix.OneTail`、`RHop5.FunR`。本轮把这五项按 HS591–HS600 找到的最窄来源各自接到运行上：`Resolves0` 来自 `HSPre.resolves_pre_run`、`StatOK` 来自 `HSSides.server_statok`（只依赖服务器）、`FinalOK` 来自本轮的 `finalok_pre_range`——`FinalOK cpre i sts` 只谈 `cpre` 与状态表，读的归档正是更早那个状态已经有的那份，所以 `reads` 同样只问最终归档之前的状态（`finalok_pre_run`）。剩下 `HCCI(strip)` 与 `Agree` 两项仍是显式前提，而且报告写明：**这两项是候选自己的性质，不是协议义务**。主定理是 `dom_range_noviol`，`C` 按「已由协议域保证／需要证明的执行形状／可选安全策略／当前证明技术限制／仍直接包含 HCC 性质」五类列在报告里；按 HS-F252 的要求，`SORead.STRun ⇒ HFMulti.Steady` 这条隐含依赖登记在「当前证明技术限制」一行。前提可满足：`after_dom_range_noviol` 把主定理应用到 200 后接连接级 408 的运行上，十八项前提逐条兑现（为此把 `HSDomRun.after_path` 按空闲方法＝空方法重放成 `after_path_nil`、`after_dom_range_nil`，使域成员资格与 `HSPre.after_pre_run` 说的是同一条运行），裁决本身是 `after_noviol`。
 
 <!-- entry results-main 1360 -->
 ### HS596–HS600：把投影的接缝一侧一侧分开
 
-见 [`hs-v-c-sides-v1.md`](hs-v-c-sides-v1.md)（**待用户验收**）。`theories/HSSides.v` 做四项整改。**HS-F247**：`dom_range_no_safe_faithful` 把 `HSBoth.dom_both_no_safe_universal` 的执行域加强到 `HSFinal.DomRange`，保留「写方自己的请求决定这条陈述说的是哪些观察」那层对应关系。**HS-F249**：`StatOK` 的来源收窄到只依赖服务器——`ServerLayout`（`concat ts = s_out s`、每段文本解析成服务器自己那一组的一条响应、状态表＝区间表）足以给出 `server_statok` 与 `server_funr`，客户端是否收全、是否归档全部响应不起作用；更底下的 `table_span_status` 说明函数性只要「状态表＝服务器响应的区间表」与区间非空。**HS-F248**：`layout_split` 把 `HSLayout.LayoutOk` 拆成 `ServerLayout` 与 `ClientSeen`（`c_all k = s_out s`、`map snd (c_got k) = concat (s_said s)`），后者以假设的身份出现——它在本线两条运行上成立（`after_client_seen`、`low42_client_seen`），但不是关于一般执行的定理；`ServerLayoutQ` 按位置取方法，`server_layout_q` 说共用一个方法只是常值情形，于是混合方法的流水线也覆盖。**HS-F250**：接缝两侧分开证明——`seam_tables` 与 `recs_grow_at` 给客户端归档的增长，`idled_no_inst` 是服务器那一侧的一般定理：任何以 `HSDomRun.tags_srv` 为标签的表，在不是「服务器读到的请求」的条目序号上没有实例，所以 `inst_at` 在那里不增长；`after_seam_sides` 把两侧落到 200 后接 408 的运行上。最后 `after_sources` 与 `low42_sources` 是投影条件登记表的形式化版本：正反两条见证的每个分量来自哪一侧，连同「客户端那一侧仍是假设」，写在同一条定理里。
+见 [`hs-v-c-sides-v1.md`](hs-v-c-sides-v1.md)。`theories/HSSides.v` 做四项整改。**HS-F247**：`dom_range_no_safe_faithful` 把 `HSBoth.dom_both_no_safe_universal` 的执行域加强到 `HSFinal.DomRange`，保留「写方自己的请求决定这条陈述说的是哪些观察」那层对应关系。**HS-F249**：`StatOK` 的来源收窄到只依赖服务器——`ServerLayout`（`concat ts = s_out s`、每段文本解析成服务器自己那一组的一条响应、状态表＝区间表）足以给出 `server_statok` 与 `server_funr`，客户端是否收全、是否归档全部响应不起作用；更底下的 `table_span_status` 说明函数性只要「状态表＝服务器响应的区间表」与区间非空。**HS-F248**：`layout_split` 把 `HSLayout.LayoutOk` 拆成 `ServerLayout` 与 `ClientSeen`（`c_all k = s_out s`、`map snd (c_got k) = concat (s_said s)`），后者以假设的身份出现——它在本线两条运行上成立（`after_client_seen`、`low42_client_seen`），但不是关于一般执行的定理；`ServerLayoutQ` 按位置取方法，`server_layout_q` 说共用一个方法只是常值情形，于是混合方法的流水线也覆盖。**HS-F250**：接缝两侧分开证明——`seam_tables` 与 `recs_grow_at` 给客户端归档的增长，`idled_no_inst` 是服务器那一侧的一般定理：任何以 `HSDomRun.tags_srv` 为标签的表，在不是「服务器读到的请求」的条目序号上没有实例，所以 `inst_at` 在那里不增长；`after_seam_sides` 把两侧落到 200 后接 408 的运行上。最后 `after_sources` 与 `low42_sources` 是投影条件登记表的形式化版本：正反两条见证的每个分量来自哪一侧，连同「客户端那一侧仍是假设」，写在同一条定理里。
 
 <!-- entry results-main 1359 -->
 ### HS591–HS595：在客户端关闭之前走完运行级路线
 
-见 [`hs-v-c-pre-v1.md`](hs-v-c-pre-v1.md)（**待用户验收**）。上一轮查到的障碍——`HSResolve.resolves_of_run` 要 `reads k`，而目标子域的末状态上客户端已关闭——本轮按「把证明放到最终归档之前」的路线解决。`HSPre.told_not_reads` 先把障碍判成一般结论：由 `HFClientConn.KInv` 的 `ki_told`，客户端归档里只要有一条 `says_close` 的响应，它就在 `MClosed` 或 `MSwitched`，因而不在 `reads` 里；配合 `HSPre.final_close_not_reads`（以 `CClose` 收下终响应的那一步，走到的状态同时持有记录并在 `reads` 之外），可知这不是两条见证的偶然，而是这一形状的每条运行都如此，所以运行级论证只能在更早的状态上读归档。`HSPre.after_pre_run` 把 HS516 那条运行重放到最终归档前的状态（`HSAfter.ak7`，`c_mode = MSend`），并让两个状态都带自己的标签（`l_after = l_pre ++ [JRec 1 …]`）；空闲方法取空方法，于是 `HSPre.after_framings` 成立。`HSPre.after_gtab`：请求 0 的来源表不再是手写的——`HSProjSeq.gs_build` 按服务器自己写出的字节铺开那一组，`HSResolve.prefix_tables` 说它与客户端自己的记录逐项相等，`length gs = 1` 定死它只能是 `[(sp200, Some 0)]`，正是 HS516 手写进 `HSAfter.oafter` 的那一项。`HSPre.recs_keep_below` 是最后一步保持较早序号归档的一般引理。核心成果是 `HSPre.resolves_pre_run`：`RResolve.Resolves0` 在运行的末状态成立，而 `reads` **只问更早的状态**；装配部分抽成 `HSPre.resolves_of_table`，其中没有一处看客户端的模式。`HSPre.after_resolves_run` 与 `HSPre.after_cond_run` 是在 200 后接连接级 408 的完整执行上的实例化。
+见 [`hs-v-c-pre-v1.md`](hs-v-c-pre-v1.md)。上一轮查到的障碍——`HSResolve.resolves_of_run` 要 `reads k`，而目标子域的末状态上客户端已关闭——本轮按「把证明放到最终归档之前」的路线解决。`HSPre.told_not_reads` 先把障碍判成一般结论：由 `HFClientConn.KInv` 的 `ki_told`，客户端归档里只要有一条 `says_close` 的响应，它就在 `MClosed` 或 `MSwitched`，因而不在 `reads` 里；配合 `HSPre.final_close_not_reads`（以 `CClose` 收下终响应的那一步，走到的状态同时持有记录并在 `reads` 之外），可知这不是两条见证的偶然，而是这一形状的每条运行都如此，所以运行级论证只能在更早的状态上读归档。`HSPre.after_pre_run` 把 HS516 那条运行重放到最终归档前的状态（`HSAfter.ak7`，`c_mode = MSend`），并让两个状态都带自己的标签（`l_after = l_pre ++ [JRec 1 …]`）；空闲方法取空方法，于是 `HSPre.after_framings` 成立。`HSPre.after_gtab`：请求 0 的来源表不再是手写的——`HSProjSeq.gs_build` 按服务器自己写出的字节铺开那一组，`HSResolve.prefix_tables` 说它与客户端自己的记录逐项相等，`length gs = 1` 定死它只能是 `[(sp200, Some 0)]`，正是 HS516 手写进 `HSAfter.oafter` 的那一项。`HSPre.recs_keep_below` 是最后一步保持较早序号归档的一般引理。核心成果是 `HSPre.resolves_pre_run`：`RResolve.Resolves0` 在运行的末状态成立，而 `reads` **只问更早的状态**；装配部分抽成 `HSPre.resolves_of_table`，其中没有一处看客户端的模式。`HSPre.after_resolves_run` 与 `HSPre.after_cond_run` 是在 200 后接连接级 408 的完整执行上的实例化。
 
 <!-- entry results-main 1358 -->
 ### HS586–HS590：一条条件安全定理，条件分了类
@@ -1123,7 +1123,7 @@
 <!-- entry results-proved 1513 -->
 ### 目标子域的形状来自协议：`HSConverge.tail_shape_from_close`
 
-说 close 的那一组是服务器完成的最后一组（`HSConverge.said_close_last`），归档了它的客户端不在 `HFClientConn.reads` 里（`HSPre.told_not_reads`）。由此 `HSConverge.no101_earlier` 关闭了 `RResolve.FinalOK` 的 101 条件，`HSConverge.dom_range_noviol_closed` 是去掉该前提的条件性排除 `Viol`。`HSConverge.converge_witness`：一条 `DomRange` 的执行，五项义务各有来源，裁决是 `¬HCCv1.Viol`。
+说 close 的那一组是服务器完成的最后一组（`HSConverge.said_close_last`），归档了它的客户端不在 `HFClientConn.reads` 里（`HSPre.told_not_reads`）。由此 `HSConverge.no101_earlier` 关闭了 `RResolve.FinalOK` 的 101 条件，`HSConverge.dom_range_noviol_closed` 是去掉该前提的条件性排除 `Viol`。`HSConverge.converge_witness`：一条 `DomRange` 的执行，五项义务各有来源，裁决是 `¬HCCv1.Viol`。`HSConverge.strun_ext` 与 `HSConverge.dom_range_noviol_step` 把「后状态由前状态走出来」写进命题（`HSConverge.STExt`），`HSConverge.after_ext` 是本线那一步。
 
 <!-- entry results-proved 1512 -->
 ### 条件性排除 Viol：`HSNoViol.dom_range_noviol`
@@ -1562,25 +1562,25 @@
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2163 -->
-- HS606–HS610（HS-V-C，**待用户验收**）：`HSConverge.said_close_last`、`HSConverge.said_close_last_run`、`HSConverge.tail_shape_from_close`（目标子域的形状来自 HF 自己的规则）、`HSConverge.converge_witness`（第一问的非空实例）、`HSConverge.after_tail_shape`、`HSConverge.no101_earlier`／`no101_of_close`／`dom_range_noviol_closed`／`after_noviol_closed`（101 条件在目标子域内关闭）；并按「服务器写出了什么」登记六个未覆盖的执行类别，其中一条指向 NO 的线索交 SD-II 与 HF 审查。
+- HS606–HS610（HS-V-C）：`HSConverge.said_close_last`、`HSConverge.said_close_last_run`、`HSConverge.tail_shape_from_close`（目标子域的形状来自 HF 自己的规则）、`HSConverge.converge_witness`（第一问的非空实例）、`HSConverge.after_tail_shape`、`HSConverge.no101_earlier`／`no101_of_close`／`dom_range_noviol_closed`／`after_noviol_closed`（101 条件在目标子域内关闭）、`HSConverge.strun_ext`／`HSConverge.dom_range_noviol_step`／`HSConverge.after_ext`／`HSConverge.after_noviol_step`（F254：两个状态同属一条执行）；并按「服务器写出了什么」登记六个未覆盖的执行类别，非 408 拒绝那一类按 F257 登记为 OPEN 并移交 HS-VI。**HS-V-C 在此冻结**：HCC v1 转为回归基线，下一阶段 HS-VI 迁移至 HCC-X v0.1。
 
 <!-- entry roadmap-done 2162 -->
-- HS601–HS605（HS-V-C，**待用户验收**）：`HSNoViol.finalok_pre_run` 与 `HSNoViol.finalok_pre_range`（`FinalOK` 只问更早状态）、`HSNoViol.dom_range_noviol`（条件性排除 `Viol`，`C` 分五类）、`HSNoViol.after_path_nil` 与 `HSNoViol.after_dom_range_nil`（域成员资格与运行同指一条执行）、`HSNoViol.after_dom_range_noviol`（前提全部兑现的实例）、`HSNoViol.after_noviol`（裁决）。
+- HS601–HS605（HS-V-C）：`HSNoViol.finalok_pre_run` 与 `HSNoViol.finalok_pre_range`（`FinalOK` 只问更早状态）、`HSNoViol.dom_range_noviol`（条件性排除 `Viol`，`C` 分五类）、`HSNoViol.after_path_nil` 与 `HSNoViol.after_dom_range_nil`（域成员资格与运行同指一条执行）、`HSNoViol.after_dom_range_noviol`（前提全部兑现的实例）、`HSNoViol.after_noviol`（裁决）。
 
 <!-- entry roadmap-done 2161 -->
-- HS596–HS600（HS-V-C，**待用户验收**）：`HSSides.dom_range_no_safe_faithful`（F247）、`HSSides.ServerLayout` 与 `HSSides.server_statok`／`server_funr`／`table_span_status`（F249）、`HSSides.layout_split` 与 `HSSides.ServerLayoutQ`（F248）、`HSSides.seam_tables`／`recs_grow_at`／`idled_no_inst`／`after_seam_sides`（F250、F242）、`HSSides.after_sources` 与 `HSSides.low42_sources`（投影条件登记）。
+- HS596–HS600（HS-V-C）：`HSSides.dom_range_no_safe_faithful`（F247）、`HSSides.ServerLayout` 与 `HSSides.server_statok`／`server_funr`／`table_span_status`（F249）、`HSSides.layout_split` 与 `HSSides.ServerLayoutQ`（F248）、`HSSides.seam_tables`／`recs_grow_at`／`idled_no_inst`／`after_seam_sides`（F250、F242）、`HSSides.after_sources` 与 `HSSides.low42_sources`（投影条件登记）。
 
 <!-- entry roadmap-done 2160 -->
-- HS591–HS595（HS-V-C，**待用户验收**）：`HSPre.told_not_reads` 与 `HSPre.final_close_not_reads`（`reads` 障碍的一般判定）、`HSPre.after_pre_run`（最终归档前的状态及其标签）、`HSPre.after_framings`、`HSPre.after_gtab`（请求 0 的来源表来自运行）、`HSPre.recs_keep_below`、`HSPre.resolves_of_table` 与 `HSPre.resolves_pre_run`（`Resolves0` 在末状态成立，`reads` 只问更早状态）、`HSPre.after_resolves_run` 与 `HSPre.after_cond_run`（具体执行上的实例化）。
+- HS591–HS595（HS-V-C）：`HSPre.told_not_reads` 与 `HSPre.final_close_not_reads`（`reads` 障碍的一般判定）、`HSPre.after_pre_run`（最终归档前的状态及其标签）、`HSPre.after_framings`、`HSPre.after_gtab`（请求 0 的来源表来自运行）、`HSPre.recs_keep_below`、`HSPre.resolves_of_table` 与 `HSPre.resolves_pre_run`（`Resolves0` 在末状态成立，`reads` 只问更早状态）、`HSPre.after_resolves_run` 与 `HSPre.after_cond_run`（具体执行上的实例化）。
 
 <!-- entry roadmap-done 2159 -->
-- HS586–HS590（HS-V-C，**待用户验收**）：`HSCond.layout_funr`、`HSCond.dom_range_tail_iff`（运行级条件安全定理，四项义务在内部消掉）、`HSCond.layout_tail_iff` 与 `HSCond.after_cond`（布局级形式＋具体执行）、`HSCond.answers_for_nil` 与 `HSCond.ok3_framings`；并查明 `reads k` 在目标子域末状态上为假这一障碍。
+- HS586–HS590（HS-V-C）：`HSCond.layout_funr`、`HSCond.dom_range_tail_iff`（运行级条件安全定理，四项义务在内部消掉）、`HSCond.layout_tail_iff` 与 `HSCond.after_cond`（布局级形式＋具体执行）、`HSCond.answers_for_nil` 与 `HSCond.ok3_framings`；并查明 `reads k` 在目标子域末状态上为假这一障碍。
 
 <!-- entry roadmap-done 2158 -->
-- HS581–HS585（HS-V-C，**待用户验收**）：`HSSeam.split_both_pre`（F241，分解带标签前缀）、`HSSeam.inst_at_same_lt` 与 `HSSeam.inst_at_at_i`、`HSSeam.inst_at_seam`（F242，前提收窄并定量描述末尾序号）、`HSSeam.layout_span_status` 与 `HSSeam.layout_statok`（`StatOK` 在布局上不再需要归属），实例 `HSSeam.after_statok_layout`、`HSSeam.low42_statok`。
+- HS581–HS585（HS-V-C）：`HSSeam.split_both_pre`（F241，分解带标签前缀）、`HSSeam.inst_at_same_lt` 与 `HSSeam.inst_at_at_i`、`HSSeam.inst_at_seam`（F242，前提收窄并定量描述末尾序号）、`HSSeam.layout_span_status` 与 `HSSeam.layout_statok`（`StatOK` 在布局上不再需要归属），实例 `HSSeam.after_statok_layout`、`HSSeam.low42_statok`。
 
 <!-- entry roadmap-done 2157 -->
-- HS571–HS575（HS-V-C，**待用户验收**）：定义 `HSLayout.LayoutOk` 与 `HSLayout.layout_sound`，把区间布局从「按两侧状态写出来」变成「从两侧字节流里切出来」；`HSLayout.after_layout`、`HSLayout.low_layout`、`HSLayout.low42_layout` 把同一套构造用在正反两个见证上，`HSLayout.safe_witness_layout` 与 `HSLayout.viol_witness_layout` 是打包结论。
+- HS571–HS575（HS-V-C）：定义 `HSLayout.LayoutOk` 与 `HSLayout.layout_sound`，把区间布局从「按两侧状态写出来」变成「从两侧字节流里切出来」；`HSLayout.after_layout`、`HSLayout.low_layout`、`HSLayout.low42_layout` 把同一套构造用在正反两个见证上，`HSLayout.safe_witness_layout` 与 `HSLayout.viol_witness_layout` 是打包结论。
 
 <!-- entry roadmap-done 2156 -->
 - HS566–HS570（HS-V-C）：把 `HSDomRun.after_path` 的第一条响应参数化（`HSLow.low_path_m`、`HSLow.low_dom_both_m`、`HSLow.low_run_m`）、把域成员资格与运行标签绑在同一条运行上（`HSLow.low_dom_run`）、补齐四条忠实性（`HSLow.low_ig_tags`、`HSLow.low_responses_from_sides`、`HSLow.low_methods_from_client`、`HSLow.low_ic`）、用 042 响应实例化并判出 `Viol`（`HSLow.low42_dom_run`、`HSLow.dom_both_viol`），`∀e∈DomBoth, ¬Viol(π(e))` 在当前见证构造下改判为 NO。按评审整改 HS-F243（042 的 RFC 定性）、HS-F244（判定分两层，补 `HSLow.low_views_from_sides`）、HS-F245（恢复 `DomBoth` 上存在 `Gap` 为 YES），并新增 `theories/HSRegress.v` 做新执行域的回归（`after_dom_range`、`dom_range_safe`、`opts_dom_range`、`dom_range_safe_no`、`low42_not_range`、`dom_range_proper`）。
@@ -1933,16 +1933,20 @@
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3542 -->
+- **一般条件定理只要求对应关系，不要求执行关系**（HS-F254）：`HSNoViol.dom_range_noviol` 与 `HSConverge.dom_range_noviol_closed` 取两条分别可达的运行加若干对应关系，字面上允许它们不是同一条执行；带执行关系的版本是 `HSConverge.dom_range_noviol_step`（`HSConverge.STExt` 加 `l = l0 ++ ls`），本线见证经 `HSConverge.after_ext` 满足它。
+- **运行侧实例化不等于具体观察的裁决**（HS-F255）：`HSNoViol.after_dom_range_noviol` 与 `HSConverge.after_noviol_closed`／`after_noviol_step` 的结论是 `exists gtab, forall o, …`，源码没有展示这里的见证必然就是本线那份具体观察的实例表；具体观察的 `¬Viol` 由 `HSNoViol.after_noviol` 单独给出。本阶段按「执行侧前提已实例化／五项义务各自已证／具体观察的 `¬Viol` 成立」三条分开登记，不扩大为任意忠实投影下的一般安全保证。
+
 <!-- entry limitations-scope 3541 -->
 - **未覆盖的执行类别（HS606–HS610 第四节）**：没有说 close 的响应的正常连接（契约含归属）、连接级响应已写出但客户端尚未归档、连接级响应是非 408 的 `Refused`、较早响应里有 101、含中间响应或 HEAD／CONNECT 升级或三条以上请求的流水线、客户端走 `K_skip` 的执行。后两类没有实例，前四类各自缺一条路。
-- **一条指向 NO 的线索尚未构造**：非 408 的连接级拒绝（`RResolve.StatOK` 无来源而普通路线必然失败）。它在 `HSFinal.DomRange` 内，本项目**不宣称**它成立。101 的那一类已在目标子域内关闭（`HSConverge.no101_earlier`）。
+- **非 408 的连接级拒绝登记为 OPEN**（HS-F257）：`RResolve.StatOK` 无来源而普通路线必然失败（`HSNeeded.tail_breaks_plain`），但这类执行是否满足必要性定理的全部观察前提、`Refused` 的实际来源与归属、以及该裁决是否对应一处独立的通信历史分歧都未证，所以它**不是协议安全性的负面证据**，只是未覆盖的类别，移交 HS-VI 在 HCC-X 下重新裁决。101 的那一类已在目标子域内关闭（`HSConverge.no101_earlier`）。
 
 <!-- entry limitations-scope 3540 -->
 - **条件性排除 `Viol` 的前提里仍有两项是 HCC 自己的性质**：`RHccI.HCCI qok (strip o cpre)` 与 `RResp5.Agree rokc (wv, rv)`。它们不是协议义务，所以 `HSNoViol.dom_range_noviol` 还不能由协议域单独推出首要命题。
 - **`SORead.STRun` 隐含要求 `HFMulti.Steady`**（`SORead.strun_steady`，HS-F252）：`HSNoViol.dom_range_noviol` 两处都要 `STRun`，所以它仍然隐含要求 `Steady`；`HSFinal.DomRange` 能否给出这条带标签的执行仍是独立问题。
 
 <!-- entry limitations-scope 3539 -->
-- **`HSSides.ClientSeen` 仍是假设**：客户端已收全服务器写出的字节、已归档全部响应，这两条在本线两条运行上成立（`HSSides.after_client_seen`、`HSSides.low42_client_seen`），一般执行上未证。拿 `HSLayout.LayoutOk` 当一般安全定理的执行域，会提前排除尚未收全、部分归档或两侧记录有差异的运行。
+- **`HSSides.ClientSeen` 是一项执行范围限制，不是证明技术条件**（HS-F258）：客户端已收全服务器写出的字节、已归档全部响应，这两条在本线两条运行上成立（`HSSides.after_client_seen`、`HSSides.low42_client_seen`），一般执行上未证，而要求它就把客户端尚未读完或只归档了一部分的执行排除在外。拿 `HSLayout.LayoutOk` 当一般安全定理的执行域，会提前排除尚未收全、部分归档或两侧记录有差异的运行。
 - **双端视图来源与对应的统一陈述仍未闭合**：`HSSides.after_sources` 与 `HSSides.low42_sources` 登记的是两条具体见证的分量来源，不是任意执行的统一忠实投影（HS-F244、HS-F248 的剩余部分）。
 
 <!-- entry limitations-scope 3538 -->
@@ -2446,7 +2450,7 @@
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
 <!-- entry architecture-relations 7196 -->
-`theories/HSConverge.v` 把 `theories/HFServerConn.v` 的 `close_said_closes` 与 `theories/HSPre.v` 的 `told_not_reads` 接起来，说明目标子域的形状来自协议；第一问的非空实例取自 `theories/HSNoViol.v`、`theories/HSSides.v` 与 `theories/HSPre.v` 在同一条运行上的结论。
+`theories/HSConverge.v` 把 `theories/HFServerConn.v` 的 `close_said_closes` 与 `theories/HSPre.v` 的 `told_not_reads` 接起来，说明目标子域的形状来自协议；第一问的非空实例取自 `theories/HSNoViol.v`、`theories/HSSides.v` 与 `theories/HSPre.v` 在同一条运行上的结论；`HSConverge.STExt` 是本文件自带的两状态运行关系，`strun_ext` 把它接回 `theories/SORead.v` 的 `STRun`。
 
 <!-- entry architecture-relations 7195 -->
 `theories/HSNoViol.v` 把 `theories/HSPrefix.v` 的 `tail_noviol` 作为出口，五项义务分别取自 `theories/HSPre.v`（`Resolves0`）、`theories/HSSides.v`（`StatOK`）、本文件（`FinalOK`）与 `theories/HSAfter.v`、`theories/HSDomRun.v` 已证的那两项，域成员资格取自 `theories/HSFinal.v` 的 `DomRange`。
@@ -2692,7 +2696,7 @@
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
 
 <!-- entry guide-paths 8611 -->
-- 想知道「哪些执行类别还没被覆盖、哪条线索可能把判定翻成 NO」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第四、五节，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
+- 想知道「哪些执行类别还没被覆盖、附加条件各属哪一类」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第二、四、五节——第二节按协议规范义务／执行范围限制／附加安全策略／当前证明方法依赖四类划分，第四节是六个执行类别，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
 
 <!-- entry guide-paths 8610 -->
 - 想知道「离首要命题还差哪两项」：读 `theories/HSNoViol.v` 的 `dom_range_noviol`——前提里只剩 `HCCI(strip)` 与 `Agree` 两项是候选自己的性质，其余都已归到协议域、执行形状或证明技术条件。
@@ -3713,7 +3717,7 @@
 <!-- entry theorems-lines 3872 -->
 ### `theories/HSConverge.v`
 
-`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`。
+`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`、`strun_ext`、`dom_range_noviol_step`、`after_ext`、`after_noviol_step`（另有两状态之间的运行关系 `HSConverge.STExt`）。
 
 <!-- entry theorems-lines 3871 -->
 ### `theories/HSNoViol.v`
