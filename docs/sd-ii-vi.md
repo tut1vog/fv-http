@@ -257,3 +257,14 @@ HF-X-V（#876）合入后，`HFXHeadAt.given_up_span` 给出服务器读过请�
 ## 十四、固定参考案例 REF-T3（用户 09:14 裁决）
 
 REF-T3：此前的证明同时满足“被复位的请求有合法依据”与“CONNECT 得到 4xx”，却仍允许格式错误的 CONNECT 被当作普通 CONNECT 处理；缺的是反方向的义务（回答了的 CONNECT 必须合法）。也就是说，全部登记入口都已证明时，合规谓词仍可能少一个方向。用户把它定为 HF、HS、SD-II 后续评审的固定参考案例。SD-II 检查 v0.2 定义是否充分时逐项对照：每个判定条款除了“冲突推出错误”（`UErr` 方向）和“Safe 推出 OK 且 Settled”（V-16 的一般定理）之外，还要问反方向是否也有义务，例如 V-C4 的“允许重建”是否同时要求重建结果满足重建约束（F292、F293），V-C1、V-C7 的“合法放弃”是否同时要求放弃有执行依据（已由 `UHfxHead.given_up_abandoned`、`UHfx.unconsumed_proj` 从执行事实推出）。不改变 F290 至 F295 的顺序。
+
+## 十五、V-16 第一步：已开始交付的响应表（`theories/UBegun.v`）
+
+在 RT-III 的执行（`RTAbort.cut`）上，按 `(t, u, x)` 和候选流列表 `ids` 给出表 `UBegun.begun_table`。“开始”按网关在该流上已写出的内容判定（`RTAbort.g_said` 非空），不按流是否有答案槽（SD-TR 的要求）。每行：流号；来源 `UBegun.bsrc`（`BRelay n o` 转发上游第 n 个响应、来源实例 o；`BOwn` 网关自产；`BReplace n o` 替换第 n 个上游响应；`BFail` 连接关闭时网关的答复；`BNone` 没有记录的决定）；已交付的内容；是否结束；网关侧是否已重置。
+
+- `UBegun.begun_iff`、`UBegun.begun_once`：每条已开始的流恰有一行；
+- `UBegun.row_said`：行中的交付内容就是网关自己的写出记录；
+- `UBegun.begun_answered`：正确网关的每一时刻（`RTAbort.Held`），已开始的流都有答案，交付内容遵循该答案；
+- `UBegun.src_relay`、`UBegun.src_local`：来源与 RT-III 的 `source_cut` 一致。
+
+6 条定理闭合。尚未做：首次不可撤销交付事件与归属检查（`half_right`、`half_wrong`、`begun_wrong` 的回归需要 SD-TR 的 #879）。SD-TR 已证明（`TRV02.short_of_evidence`，尚未开 PR）只加这张表不够：`cancel_half` 与放弃后的 `cancel_unsent` 各有一条未了结的执行与它观察完全相同。新观察还须由执行给出：客户端开始的每条流是否已到达代理并在代理侧结束（V-17）；代理放弃的请求列表（desk 的 `k_left`，不在 `(t, u, x)` 中，所以观察函数要多一个参数或直接以 desk 为参数）。在此之前这两项不放宽为 Safe。
