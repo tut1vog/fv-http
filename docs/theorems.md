@@ -5448,7 +5448,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md) 与 [`sd-tr-iv.md`](sd-tr-iv.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md) 、[`sd-tr-iv.md`](sd-tr-iv.md) 与 [`sd-tr-v.md`](sd-tr-v.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5486,6 +5486,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRReal.real_judge`、`TRReal.real_right` | `RTSys` 上 `Judge` 接受，当且仅当没有响应错误归属；归属正确同样如此 | 同上；后者另要求每个交换至多转发一次 |
 | `TRBegun.mis_exactly`、`TRBegun.done_settled` | HCC-X 新观察的归属冲突与 `OK` 的否定等价；其了结条件蕴含 `Settled` | 首轮域；后者另要求网关的回答都是最终响应 |
 | `TRVerdict.verdict_sound`、`TRVerdict.verdict_right` | HCC-X 新观察的 Safe 与 Viol 可靠；网关正确时，Safe 当且仅当已了结 | 首轮域；Viol 与后者要求响应不带三个特定字段 |
+| `TRLate.joint_short` | `Judge` 与 `BoundaryOK` 合起来等价于 `EOK` 与 `Within` | 登记属实 |
+| `TRLate.late_step`、`TRLate.bound_not_late` | 宣告结束后又计入内容只由一种动作产生；`BoundaryOK` 排除它 | `TRGround` 系统的任意执行 |
+| `TRJoin.join_least`、`TRJoin.lossless_local` | 逐组检查所能达到的最严判定；它等于整体关系，当且仅当整体关系是各组条件的合取 | 无 |
+| `TRJoin.key_lossless`、`TRJoin.key_reach` | 各组共用一个能决定结果的键时，逐组检查无损 | 各组都含键且覆盖所有字段；后者只要求在可达域上决定 |
+| `TRJoin.pairs_not_enough`、`TRJoin.pairs_no_check` | 三个字段两两联合检查仍会漏掉错误，任何两两检查都不能补救 | 具体关系 |
+| `TRRep.get_joint`、`TRRep.relay_exact`、`TRRep.checks_exact` | HCC-X 对编码与长度的检查恰好等于两者描述同一份表示 | 依次为：有内容且上游长度相符或没有；HEAD 沿用上游；HEAD 同编码自产并写出新长度 |
+| `TRRep.length_no_judge`、`TRRep.joint_exact` | 只登记长度时没有判定器；同时登记编码与长度即可精确判定 | 前者由规则允许的具体结果得出，不是找到的执行 |
+| `TRRep.old_length`、`TRRep.kept_length` | 编码相同的自产表示沿用不符的旧长度，现有检查仍通过；要求保留的长度与已有登记一致后，检查精确 | 前者为规则允许的具体结果，不是找到的执行；后者要求编码相同 |
+| `TREnd.bad_stays`、`TREnd.end_stays` | 没有依据的结束宣告在任何后续中仍是错误；已有的依据不会丢失 | 任意事件序列 |
+| `TREnd.marks_free`、`TREnd.end_one` | 判定不使用读方自己的读完标记；结束位置与是否最终响应唯一 | 后者要求正常结束之后不再有内容到达 |
+| `TREnd.run_grounded`、`TREnd.run_no_bad` | 执行中宣告的每个结束都有依据 | HF 单条 HTTP/1.1 连接的任意执行 |
+| `TREndEx.cut_short_right`、`TREndEx.early_bad` | 截断的响应分界正确而内容没有交付；关闭之前的宣告是错误，之后关闭也不能补救 | 具体执行；后者为具体历史及其任意后续 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
@@ -5535,6 +5547,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXIdx.v`
 
 `jstep_got`、`jlab_rec`、`recs_keys`、`nth_error_seq_start`、`got_keys_seq`、`recs_indexed`、`match_bytes`、`first_match`、`mix_match`、`recs_full`、`fs_sim_not_fsame`。
+### `theories/HSXConv.v`
+
+`filed_strun`、`filed_of_order`、`got_keys_filed`、`recs_indexed_filed`、`said_index`、`said_group`、`fs_sim_not_fkeep_list`、`fsim_values`、`fs_sim_elems`、`filed_at_last`、`normal_match`、`first_filed`、`first_normal`、`fs_sim_norm`、`fsame_same`、`fs_sim_fsame_norm`、`rsp_sim_fsame`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

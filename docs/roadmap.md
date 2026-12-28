@@ -514,6 +514,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HS-O44 的定义修改 | RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6：FIN 的双端对应、空闲连接与不完整请求、连接级 408 | [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md) |
 - HS637 第二部分（HS-VI-B）：`HSXIdx.jstep_got`、`HSXIdx.recs_keys`、`HSXIdx.got_keys_seq`、`HSXIdx.recs_indexed`（HS-F275 关闭）、`HSXIdx.match_bytes`（HS-F276）、`HSXIdx.first_match`／`mix_match`（HS-F277 关闭）、`HSXIdx.recs_full`（整组响应语义对应与区间对应合成）、`HSXIdx.fs_sim_not_fsame`（HS-F272 缺口定位到字段视图）。
 | HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
+- HS638（HS-VI-B 第一组收敛）：`HSXConv.FiledRun` 与 `HSXConv.filed_of_order`、`HSXConv.got_keys_filed`、`HSXConv.recs_indexed_filed`、`HSXConv.first_filed`（HS-F281 关闭）、`HSXConv.said_index`／`said_group`（HS-F282 关闭）、`HSXConv.normal_match`／`first_normal`（不含 HCC-X 概念的条件性响应对应总定理）、`HSXConv.fs_sim_not_fkeep_list`／`fs_sim_elems`（HS-F279 判定为不充分）、`HSXConv.fs_sim_norm`／`rsp_sim_fsame`（HS-F280 的归一化侧桥接）。
 | HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
 | HTTP 协议形式化 HS-O51 的审查 | RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15，RFC 6585 §5：请求限制的协议对象、方法已确定时的定界、拒绝的来源、拒绝与限制的条件集合 | [`hf-o51-v1.md`](hf-o51-v1.md) |
 | HTTP 协议形式化 HF-III-H2 第 0 部分 | RFC 9110 §3.7、§7.6.1、§7.6.3、§8.6，RFC 9112 §3.2：代理转发的长度条件、Host 被点名为连接选项、代理与网关的角色区分。后续：第 1 部分见下行 | [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md) |
@@ -553,6 +554,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续（HF-X-VIII）：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O5（0-RTT 中零记忆容量的静态编码与切换）；HFX-O4（REF 完整执行投影到 `XRun`）暂缓 | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
+| 事务级联合精化 SD-TR-V-A | 已验收：联合规约简化、联合分解、HEAD 表示转换、响应结束语义；完整的联合参考机不在本阶段 | `theories/TRLate.v`、`theories/TRJoin.v`、`theories/TRRep.v`、`theories/TREnd.v`、`theories/TREndEx.v`、[`sd-tr-v.md`](sd-tr-v.md) |
 | HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 <!-- END entry roadmap-done -->
 
