@@ -23,9 +23,11 @@
     - [consistent_both]: both directions at once.
     This covers connections whose encoder uses the SETTINGS it has read.
     In 0-RTT a client may use a capacity remembered from an earlier
-    connection; RFC 9204 §3.2.3 then requires the server to announce the
-    same non-zero value, and [remembered_agrees] says that this duty is
-    what binds the two. *)
+    connection; if that value is non-zero, RFC 9204 §3.2.3 requires the
+    server to announce the same non-zero value, and [remembered_agrees]
+    says that this duty is what binds the two.  A remembered value of zero
+    (static table only until the server's SETTINGS are read, then the
+    announced capacity) is not covered here. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3ControlSettings HFH3Transport
   HFQpackDecode HFXH3Free HFXH3Units HFXH3Plays HFXH3Life HFXH3Joint.

@@ -25,7 +25,7 @@
 - **HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），评审有条件通过，整改已完成。** 两端从第一版起各自解释每条 QUIC 流上的原始字节，各有自己的限制、表容量与 QPACK 状态；QUIC 只以「按流有序、无丢失」的传输契约出现（`HFXH3Free.XRun`）。写方合规、读方合规时，读方在每条流上读到的单元是写方写出的前若干个；再加上两个附加充分条件，即同一方向的编码器与解码器最大容量相同、插入计数窗口 `CountWindow` 成立，读方解出的字段就是写方想表达的字段（`HFXH3Life.consistent3`）。两个条件各有表级见证（`HFXH3Need.capacity_matters`、`window_matters`）；没有证明合规执行会违反它们，也没有证明它们不可消除，能否由两端合规推出是开放命题 HFX-O1、HFX-O2。REF 的 QPACK 联合模型中，待处理的字段段满足局部的 `Window`（`HXH3Ref.ref_window`）；REF 完整执行上的 `CountWindow` 尚未建立。流的结束不改变 QPACK 状态，放弃的流仍欠 Stream Cancellation（`HFXH3Life.cancel_owed`）。见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
 
 <!-- entry results-main 1498 -->
-- **HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），待评审。** HF-X-VI 的两个附加条件都已消去。`CountWindow` 由一个 QPACK 方向的联合不变式推出（`HFXH3Joint.count_window`），另需读方的一条义务 `Final`：放弃一条流之后不再读它（RFC 9204 §2.2.2.2）。没有这一条，存在两端都合规、却交付另一个字段的完整执行（`HFXH3JointEx.final_needed`），所以这是 `In_` 的形式化遗漏（B 类）。同一方向的最大容量由 SETTINGS 推出相等（`HFXH3Cap.capacity_agrees`），双向一致是 `HFXH3Cap.consistent_both`。0-RTT 中的容量一致依赖服务器的 §3.2.3 义务。没有找到协议层面的证伪。见 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)。
+- **HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成。** HF-X-VI 的两个附加条件都已消去。`CountWindow` 由一个 QPACK 方向的联合不变式推出（`HFXH3Joint.count_window`），另需读方的一条义务 `Final`：放弃一条流之后不再读它（RFC 9204 §2.2.2.2）。没有这一条，存在满足其余全部前提（含 SETTINGS 对容量的绑定）、却交付另一个字段的完整执行（`HFXH3JointEx.final_needed`），所以这是 `In_` 的形式化遗漏（B 类）。同一方向的最大容量由 SETTINGS 推出相等（`HFXH3Cap.capacity_agrees`），双向一致是 `HFXH3Cap.consistent_both`。解释一致依赖 Increment 不高估已处理的插入数，不依赖反馈及时或充分。0-RTT 中记住的容量非零时，容量一致依赖服务器的 §3.2.3 义务。没有找到协议层面的证伪。见 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)。
 
 <!-- entry results-proved 1692 -->
 
@@ -214,7 +214,7 @@
 | `HFXH3Joint.jinv_run` | 一个 QPACK 方向的联合不变式 `JInv` 在执行的每一步保持 | `XRun`，写方 `Out`、读方 `In_` 容量相同，另一方向两端合规，`Final` |
 | `HFXH3Joint.count_window` | `CountWindow` 成立 | 同上 |
 | `HFXH3Joint.consistent_independent` | `Consistent3` 成立，不再以 `CountWindow` 为前提 | 同上 |
-| `HFXH3JointEx.final_needed` | 读方放弃流后再读时，两端合规的执行交付另一个字段 | 实例 |
+| `HFXH3JointEx.final_needed` | 读方放弃流后再读时，满足 `consistent_settled` 其余全部前提的执行交付另一个字段 | 实例 |
 | `HFXH3Cap.capacity_agrees` | 写方采用的最大容量等于读方在 SETTINGS 中宣告的值 | 另一方向两端合规 |
 | `HFXH3Cap.consistent_settled`、`HFXH3Cap.consistent_both` | 容量各自由执行中的 SETTINGS 绑定时，一个方向或两个方向都解释一致 | `Announces`、`Adopts`、`Final` |
 | `HFXH3Cap.remembered_agrees` | 0-RTT 中，服务器履行 §3.2.3 的义务时，记住的非零容量等于宣告的容量 | 显式前提 `Remembered` |
@@ -241,7 +241,7 @@
 
 <!-- entry limitations-scope 3797 -->
 
-- **HTTP/3 独立执行（HF-X-VI、HF-X-VII）**：解释一致不再以 `CountWindow` 或共享的容量为前提，但用到三条一端自己的义务：读方放弃一条流之后不再读它（`HFXH3Joint.Final`，RFC 9204 §2.2.2.2），以及写方采用读方 SETTINGS 中宣告的最大容量（`HFXH3Cap.Announces`、`Adopts`，§3.2.3）；Increment 如实的依据是 §2.1.4 与 §4.4.3 的指令含义，没有 BCP 14 关键词。0-RTT 中两端容量一致依赖服务器的 §3.2.3 义务，保留为前提。`Out` 不检查 1-RTT 中读到 SETTINGS 之前不使用动态表（HFX-O3）。REF 的完整执行没有逐事件映射到 `XRun`（HFX-O4）。QUIC 只以传输契约出现，流控制、丢包恢复不在内。拒绝之后的连接终止、服务器推送、优先级与扩展帧不在内。
+- **HTTP/3 独立执行（HF-X-VI、HF-X-VII）**：解释一致不再以 `CountWindow` 或共享的容量为前提，但用到两条一端自己的义务：读方放弃一条流之后不再读它（`HFXH3Joint.Final`，从 RFC 9204 §2.2.2.2 的操作含义提取，没有独立的 MUST NOT），以及写方采用读方 SETTINGS 中宣告的最大容量（`HFXH3Cap.Announces`、`Adopts`，§3.2.3）；另依赖 Increment 不高估已处理的插入数，依据是 §2.1.4 与指令语义，没有 BCP 14 关键词；不依赖反馈及时（§2.2.2.3）或充分（§4.4.3 的小写 should）。0-RTT 中记住的容量非零时，容量一致依赖服务器的 §3.2.3 义务，保留为前提；记住的容量为零时的静态编码与之后的切换没有一致定理（HFX-O5）。`Out` 不检查 1-RTT 中读到 SETTINGS 之前不使用动态表（HFX-O3）。REF 的完整执行没有逐事件映射到 `XRun`（HFX-O4，暂缓）。QUIC 只以传输契约出现，流控制、丢包恢复不在内。拒绝之后的连接终止、服务器推送、优先级与扩展帧不在内。
 
 <!-- entry roadmap-done 2292 -->
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
@@ -264,7 +264,7 @@
 
 <!-- entry roadmap-done 2298 -->
 
-| HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），待评审 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O4（REF 完整执行投影到 `XRun`） | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
+| HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续（HF-X-VIII）：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O5（0-RTT 中零记忆容量的静态编码与切换）；HFX-O4（REF 完整执行投影到 `XRun`）暂缓 | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |

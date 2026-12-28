@@ -1,16 +1,16 @@
 # HF-X-VII：从 RFC 9204 的独立端点合规义务推出 QPACK 解释一致性（HFX61–HFX70）
 
-> 状态：开发完成（2026-12-28），待评审。HF-X-VI 的开放命题 HFX-O1（容量一致）与 HFX-O2（由合规推出 `CountWindow`）在本轮闭合，各自依赖一条可追溯到 RFC 的义务，见第二节与第八节。
+> 状态：开发完成（2026-12-28），评审接受 B 类结论；HFX-F01 至 F03 的整改见第十节。HF-X-VI 的开放命题 HFX-O1（容量一致）与 HFX-O2（由合规推出 `CountWindow`）在本轮闭合，各自依赖一条可追溯到 RFC 的义务，见第二节与第八节。
 
 结论分五句：
 
 1. **`CountWindow` 不再是前提。** 写方 `Out`、读方 `In_` 在同一方向用相同的最大容量，另一方向也由这两端扮演，再加上读方的一条义务 `Final`：放弃一条流之后，不再读这条流上的字段块。在这些条件下，`CountWindow` 由对整条执行的联合归纳推出（`HFXH3Joint.count_window`），解释一致随之成立（`HFXH3Joint.consistent_independent`）。
-2. **`Final` 是形式化遗漏，不是协议缺口（B 类）。** 现有 `In_` 允许放弃之后继续读。`HFXH3JointEx.final_needed` 给出一条完整执行：两端都按 `Out` 与 `In_` 合规，两个方向都合规，容量相同，传输契约成立；读方放弃流 0 并发出 Stream Cancellation，写方据此驱逐了被引用的条目；读方随后又读了流 0 的旧 HEADERS，把编码的 Required Insert Count 1 还原成 5，交付了另一个字段，没有任何错误。RFC 9204 §2.2.2.2 规定，放弃读取一条流时发出 Stream Cancellation，它告诉编码器这条流上的引用「不再未完成」；之后再读这条流，就不是「放弃读取」。
-3. **同一方向的容量一致由 SETTINGS 推出（HFX-O1）。** 读方在控制流上发出的 SETTINGS 给出 `SETTINGS_QPACK_MAX_TABLE_CAPACITY`，写方读到并安装同一个 SETTINGS 帧。两端合规时两者相等（`HFXH3Cap.capacity_agrees`）。双向的一致定理是 `HFXH3Cap.consistent_both`。0-RTT 中客户端用记住的值，此时两端一致只来自 RFC 9204 §3.2.3 对服务器的义务（`remembered_agrees`），本轮把它保留为显式前提。
-4. **§4.4.3 的 should 不是推导的依据。** 它约束的是解码器何时发送 Insert Count Increment，也就是进展，不约束发送的值。推导用到的是 Increment 如实：增量不超过解码器已处理的插入数。这条来自 §2.1.4 对 Known Received Count 的定义和 §4.4.3 对这条指令含义的描述，没有 BCP 14 关键词，第一节单独列出。
+2. **`Final` 是形式化遗漏，不是协议缺口（B 类）。** 现有 `In_` 允许放弃之后继续读。`HFXH3JointEx.final_needed` 给出一条完整执行，它满足 `HFXH3Cap.consistent_settled` 除 `Final` 外的全部前提：两端都按 `Out` 与 `In_` 合规，两个方向都合规，传输契约成立，写方的容量就是读方在 SETTINGS 中宣告、写方读到并安装的 64；读方放弃流 0 并发出 Stream Cancellation，写方据此驱逐了被引用的条目；读方随后又读了流 0 的旧 HEADERS，把编码的 Required Insert Count 1 还原成 5，交付了另一个字段，没有任何错误。RFC 9204 §2.2.2.2 规定，放弃读取一条流时发出 Stream Cancellation，它告诉编码器这条流上的引用「不再未完成」；之后再读这条流，就不是「放弃读取」。RFC 没有用一条独立的 MUST NOT 写出 `Final`，它是从这个操作的含义中提取出的义务。
+3. **同一方向的容量一致由 SETTINGS 推出（HFX-O1）。** 读方在控制流上发出的 SETTINGS 给出 `SETTINGS_QPACK_MAX_TABLE_CAPACITY`，写方读到并安装同一个 SETTINGS 帧。两端合规时两者相等（`HFXH3Cap.capacity_agrees`）。双向的一致定理是 `HFXH3Cap.consistent_both`。0-RTT 中客户端用记住的值：记住的值非零时，两端一致只来自 RFC 9204 §3.2.3 对服务器的义务（`remembered_agrees`），本轮把它保留为显式前提；记住的值为零的情形见第二节，登记为开放范围。
+4. **解释一致依赖反馈如实，不依赖反馈及时或充分。** 要区分三种强度：及时（最终会发 Increment）、充分（每次推进到实际处理的插入总数，`reported + n = actual`）、如实（不高估，`reported + n <= actual`）。§2.2.2.3 让解码器自行决定何时发送，可以延迟、合并，或由 Section Acknowledgment 代替；§4.4.3 的小写 should 说的是取值，即把 Known Received Count 推进到迄今已处理的总数，也就是充分。推导（`case_notify`）只用到如实。它的依据是 §2.1.4 对 Known Received Count 的定义和这条指令的语义，没有 BCP 14 关键词，第一节单独列出。
 5. **裁决：B（形式化遗漏，模型已补）。** 补上 `Final` 与 SETTINGS 对容量的约束之后，两端合规的执行不会读错。本轮没有找到 E 类证伪。第八节列出仍然保留的两条义务及其依据。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheAdmission HFCacheAge HFCacheAgeEx HFCacheAgeFresh HFCacheAgeServe HFCacheAudit HFCacheCompletion HFCacheDuties HFCacheInstant HFCacheInstantGenerate HFCacheInstantUpdate HFCacheMutation HFCachePolicy HFCachePolicyEx HFCachePolicyStore HFCachePolicyUse HFCachePolicyWire HFCacheRange HFCacheRangeEx HFCacheRangeHeaders HFCacheRangeInvalidation HFCacheRangeUnion HFCacheReceipt HFCacheReceiptDecision HFCacheReceiptGenerate HFCacheReceiptServe HFCacheReview HFCacheStatusDelivery HFCacheStorage HFCacheValidate HFCacheValidateDate HFCacheValidateEx HFCacheValidateRequest HFCacheValidateUpdate HFCheck HFClient HFClientConn HFClientRead HFClientStream HFConditional HFConditionalDate HFConditionalDateEx HFConditionalInstant HFConformance HFConn HFConnEx HFContext HFCoreAudit HFCoreCompletion HFCut HFCutEx HFDecode HFDeployment HFDesigner HFDirectTunnel HFDirectTunnelEx HFDrainHistory HFDrainQueue HFDuplex HFDuplexEx HFEndAudit HFEndCompletion HFErrata HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFExtension HFExternal HFExternalChecks HFField HFFieldPolicyDate HFFieldPolicyMeaning HFFieldPolicyRepresentation HFFieldPolicyRoute HFFieldPolicySyntax HFFlow HFFlowEx HFGatewayHost HFGatewayProjection HFGenerate HFGiven HFGoaway HFH1Channel HFH1CloseAudit HFH1CodingRegistry HFH1CoverageLifecycle HFH1CoverageSyntax HFH1CoverageTransfer HFH1CoverageWire HFH1Detail HFH1DetailEnvelope HFH1DetailEx HFH1DetailMime HFH1DetailTransfer HFH1DetailTransport HFH1DuplexPolicy HFH1FieldTiming HFH1Lifetime HFH1MimeDate HFH1PersistenceReview HFH1PersistenceReviewEx HFH1Receive HFH1Recovery HFH1Routing HFH1Sections HFH1SyntaxReview HFH1TransferEnd HFH1TransferReview HFH1TransferUse HFH2Audit HFH2AuditEx HFH2AuditSession HFH2Compression HFH2Control HFH2ControlSettings HFH2ControlSync HFH2ControlUse HFH2Credit HFH2DebtHistory HFH2DetailCodes HFH2DetailExamples HFH2DetailFlow HFH2DetailStack HFH2DetailWire HFH2Early HFH2Effects HFH2Envelope HFH2EnvelopeSignals HFH2EnvelopeTLS HFH2Examples HFH2Fields HFH2FlowHistory HFH2FrameCompletion HFH2Frames HFH2Hop HFH2Message HFH2MessageCompletion HFH2Push HFH2Recovery HFH2SendAudit HFH2StartCompletion HFH2State HFH2StateErrors HFH2StateEx HFH2StateFlow HFH2Tunnel HFH3Adapt HFH3Audit HFH3AuditControl HFH3BaseResume HFH3CancelWire HFH3Control HFH3ControlEx HFH3ControlSettings HFH3ControlWire HFH3Delivery HFH3Examples HFH3ExtensionUse HFH3Fields HFH3FrameUse HFH3Frames HFH3Lifecycle HFH3Message HFH3PushChecked HFH3PushOrder HFH3RequestPath HFH3Resumption HFH3Session HFH3SessionEarly HFH3SessionPolicy HFH3Shutdown HFH3SignalPolicy HFH3StopDelivery HFH3Transition HFH3TransitionEx HFH3TransitionPolicy HFH3Transport HFH3TunnelEx HFHpack HFHpackAudit HFHpackControl HFHpackEx HFHpackFold HFHpackLimits HFHpackReplay HFHpackTable HFHpackWire HFIncr HFIngress HFIngressChecked HFIngressCheckedEx HFIngressDecision HFIngressDecisionEx HFIngressDecisionLegacy HFIngressDecisionRun HFIngressEx HFIngressExpect HFIngressExpectEx HFIngressJoint HFIngressJointEx HFIngressLines HFIngressLinesEx HFIngressResponse HFIngressReuse HFIngressReuseEx HFIngressReview HFIngressReviewEx HFIngressRun HFIngressSwitch HFIngressSwitchEx HFIngressTotal HFIngressTransaction HFIngressTransactionEx HFInterimSeries HFInterleave HFInterleaveEx HFJoinedRelay HFJoinedRelayEx HFLengthPolicy HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMethodsAudit HFMethodsCompletion HFMulti HFMultiEx HFMultipart HFMultiplexPolicy HFNegotiate HFNegotiated HFOctets HFOrigin HFOriginInstant HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFPrivacy HFProcessing HFProcessingDate HFProcessingDateEx HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFQpackAudit HFQpackBridge HFQpackCompletion HFQpackDecode HFQpackEx HFQpackInput HFQpackSection HFQpackState HFQpackTable HFQpackTransit HFQpackWire HFReceive HFRegisteredDate HFRegistry HFRegress HFRelay HFRelayConflict HFRelayFlow HFRelayFlowEx HFRelayPartial HFRelayScope HFRenegotiate HFRenegotiateEx HFRepr HFRequestFields HFRequestPolicy HFRequestPolicyFields HFResource HFResponseFields HFResponsePolicy HFResponsePolicyEx HFResponsePolicyRange HFResponsePolicyStatus HFReviewCompose HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerInterim HFServerRead HFStatus HFSwitch HFSwitchEx HFSwitchJoin HFSwitchJoinEx HFSwitchPath HFSyntax HFTarget HFTargetUri HFTrailer HFTrailerRelay HFTranslateContent HFTranslateEx HFTranslateFields HFTranslateIngress HFTranslateLedger HFTranslateLength HFTranslateMarks HFTranslateQueue HFTranslateQueueEx HFTranslateTarget HFTranslateTrailers HFTranslateTunnel HFTranslateTunnelEx HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget HFXEnds HFXEndsEx HFXEvents HFXFate HFXH2Accept HFXH2Ends HFXH2Ex HFXH2Free HFXH2FreeEx HFXH2Front HFXH2Into HFXH2Msg HFXH2PairEx HFXH2Refuse HFXH2Same HFXH2Tables HFXH2Unit HFXH2Wire HFXH3Cap HFXH3Ex HFXH3Free HFXH3Joint HFXH3JointEx HFXH3Life HFXH3Need HFXH3Plays HFXH3Table HFXH3Units HFXHeadAt HFXHops HFXInst HFXLink HFXOctets HFXOctetsEx HFXPairEx HFXProxy HFXRun HFXStatus HFXStatusEx HFXWhole HFXWholeEx = 7094 -->共 7094 条。本轮新增结论 113 条，全部不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheAdmission HFCacheAge HFCacheAgeEx HFCacheAgeFresh HFCacheAgeServe HFCacheAudit HFCacheCompletion HFCacheDuties HFCacheInstant HFCacheInstantGenerate HFCacheInstantUpdate HFCacheMutation HFCachePolicy HFCachePolicyEx HFCachePolicyStore HFCachePolicyUse HFCachePolicyWire HFCacheRange HFCacheRangeEx HFCacheRangeHeaders HFCacheRangeInvalidation HFCacheRangeUnion HFCacheReceipt HFCacheReceiptDecision HFCacheReceiptGenerate HFCacheReceiptServe HFCacheReview HFCacheStatusDelivery HFCacheStorage HFCacheValidate HFCacheValidateDate HFCacheValidateEx HFCacheValidateRequest HFCacheValidateUpdate HFCheck HFClient HFClientConn HFClientRead HFClientStream HFConditional HFConditionalDate HFConditionalDateEx HFConditionalInstant HFConformance HFConn HFConnEx HFContext HFCoreAudit HFCoreCompletion HFCut HFCutEx HFDecode HFDeployment HFDesigner HFDirectTunnel HFDirectTunnelEx HFDrainHistory HFDrainQueue HFDuplex HFDuplexEx HFEndAudit HFEndCompletion HFErrata HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFExtension HFExternal HFExternalChecks HFField HFFieldPolicyDate HFFieldPolicyMeaning HFFieldPolicyRepresentation HFFieldPolicyRoute HFFieldPolicySyntax HFFlow HFFlowEx HFGatewayHost HFGatewayProjection HFGenerate HFGiven HFGoaway HFH1Channel HFH1CloseAudit HFH1CodingRegistry HFH1CoverageLifecycle HFH1CoverageSyntax HFH1CoverageTransfer HFH1CoverageWire HFH1Detail HFH1DetailEnvelope HFH1DetailEx HFH1DetailMime HFH1DetailTransfer HFH1DetailTransport HFH1DuplexPolicy HFH1FieldTiming HFH1Lifetime HFH1MimeDate HFH1PersistenceReview HFH1PersistenceReviewEx HFH1Receive HFH1Recovery HFH1Routing HFH1Sections HFH1SyntaxReview HFH1TransferEnd HFH1TransferReview HFH1TransferUse HFH2Audit HFH2AuditEx HFH2AuditSession HFH2Compression HFH2Control HFH2ControlSettings HFH2ControlSync HFH2ControlUse HFH2Credit HFH2DebtHistory HFH2DetailCodes HFH2DetailExamples HFH2DetailFlow HFH2DetailStack HFH2DetailWire HFH2Early HFH2Effects HFH2Envelope HFH2EnvelopeSignals HFH2EnvelopeTLS HFH2Examples HFH2Fields HFH2FlowHistory HFH2FrameCompletion HFH2Frames HFH2Hop HFH2Message HFH2MessageCompletion HFH2Push HFH2Recovery HFH2SendAudit HFH2StartCompletion HFH2State HFH2StateErrors HFH2StateEx HFH2StateFlow HFH2Tunnel HFH3Adapt HFH3Audit HFH3AuditControl HFH3BaseResume HFH3CancelWire HFH3Control HFH3ControlEx HFH3ControlSettings HFH3ControlWire HFH3Delivery HFH3Examples HFH3ExtensionUse HFH3Fields HFH3FrameUse HFH3Frames HFH3Lifecycle HFH3Message HFH3PushChecked HFH3PushOrder HFH3RequestPath HFH3Resumption HFH3Session HFH3SessionEarly HFH3SessionPolicy HFH3Shutdown HFH3SignalPolicy HFH3StopDelivery HFH3Transition HFH3TransitionEx HFH3TransitionPolicy HFH3Transport HFH3TunnelEx HFHpack HFHpackAudit HFHpackControl HFHpackEx HFHpackFold HFHpackLimits HFHpackReplay HFHpackTable HFHpackWire HFIncr HFIngress HFIngressChecked HFIngressCheckedEx HFIngressDecision HFIngressDecisionEx HFIngressDecisionLegacy HFIngressDecisionRun HFIngressEx HFIngressExpect HFIngressExpectEx HFIngressJoint HFIngressJointEx HFIngressLines HFIngressLinesEx HFIngressResponse HFIngressReuse HFIngressReuseEx HFIngressReview HFIngressReviewEx HFIngressRun HFIngressSwitch HFIngressSwitchEx HFIngressTotal HFIngressTransaction HFIngressTransactionEx HFInterimSeries HFInterleave HFInterleaveEx HFJoinedRelay HFJoinedRelayEx HFLengthPolicy HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMethodsAudit HFMethodsCompletion HFMulti HFMultiEx HFMultipart HFMultiplexPolicy HFNegotiate HFNegotiated HFOctets HFOrigin HFOriginInstant HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFPrivacy HFProcessing HFProcessingDate HFProcessingDateEx HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFQpackAudit HFQpackBridge HFQpackCompletion HFQpackDecode HFQpackEx HFQpackInput HFQpackSection HFQpackState HFQpackTable HFQpackTransit HFQpackWire HFReceive HFRegisteredDate HFRegistry HFRegress HFRelay HFRelayConflict HFRelayFlow HFRelayFlowEx HFRelayPartial HFRelayScope HFRenegotiate HFRenegotiateEx HFRepr HFRequestFields HFRequestPolicy HFRequestPolicyFields HFResource HFResponseFields HFResponsePolicy HFResponsePolicyEx HFResponsePolicyRange HFResponsePolicyStatus HFReviewCompose HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerInterim HFServerRead HFStatus HFSwitch HFSwitchEx HFSwitchJoin HFSwitchJoinEx HFSwitchPath HFSyntax HFTarget HFTargetUri HFTrailer HFTrailerRelay HFTranslateContent HFTranslateEx HFTranslateFields HFTranslateIngress HFTranslateLedger HFTranslateLength HFTranslateMarks HFTranslateQueue HFTranslateQueueEx HFTranslateTarget HFTranslateTrailers HFTranslateTunnel HFTranslateTunnelEx HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget HFXEnds HFXEndsEx HFXEvents HFXFate HFXH2Accept HFXH2Ends HFXH2Ex HFXH2Free HFXH2FreeEx HFXH2Front HFXH2Into HFXH2Msg HFXH2PairEx HFXH2Refuse HFXH2Same HFXH2Tables HFXH2Unit HFXH2Wire HFXH3Cap HFXH3Ex HFXH3Free HFXH3Joint HFXH3JointEx HFXH3Life HFXH3Need HFXH3Plays HFXH3Table HFXH3Units HFXHeadAt HFXHops HFXInst HFXLink HFXOctets HFXOctetsEx HFXPairEx HFXProxy HFXRun HFXStatus HFXStatusEx HFXWhole HFXWholeEx = 7096 -->共 7096 条。本轮新增结论 115 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -35,7 +35,9 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | §3.2.3 | 0-RTT 中客户端用记住的值；记住的值非零时，服务器必须发出相同的非零值 | 不在 `XRun` 内 | C，范围调整；保留为显式前提 `Remembered` |
 | §4.3.1 | Set Dynamic Table Capacity 不超过最大容量 | `apply_instruction` | A，已有 |
 | §4.4.3 | Increment 为零或超过已发出的插入数，编码器必须当作连接错误 | `respond` 返回 `None` | A，已有 |
-| §4.4.3 | 解码器「should」在处理插入之后发 Increment | `In_notify` 可做可不做 | 不需要，见第四节 |
+| §2.2.2.3 | 解码器自行决定何时发 Increment（及时） | `In_notify` 可做可不做 | 不需要 |
+| §4.4.3 | 小写 should：Increment 把 Known Received Count 推进到迄今已处理的总数（充分） | `notify` 允许推进得更少 | 不需要 |
+| §2.1.4、§4.4.3 | Increment 不高估已处理的插入数（如实） | `notify` 的 `reported + n <= actual` | 需要；依据是指令语义，见第四节 |
 | §4.5.1 | 按模 `2 * MaxEntries` 还原 Required Insert Count，越界是解压错误 | `reconstruct` | A，已有 |
 
 两条 B 类遗漏都是「缺了一个方向的义务」，与 REF-T3 同一类（REF-T3 缺的是「回答了 CONNECT，则它格式正确」）。`Final` 缺的是「发出了 Stream Cancellation，则不再读这条流」；容量缺的是「用来编码的容量，就是对端宣告的容量」。
@@ -51,7 +53,15 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 
 证明只用了两件事。第一，读到的单元是写出单元的前缀（`HFXH3Plays.units_agree`，用于另一方向），所以读到的 SETTINGS 就是写出的 SETTINGS。第二，`send_settings` 不允许重复的标识，所以 `process_settings` 只有一个值可装。模数 `2 * (m / 32)` 随容量确定，所以同一方向的模数也相同。两个方向的容量各自独立，不必相同。
 
-0-RTT 的范围：本轮的定理覆盖写方使用自己读到的 SETTINGS 的情形。客户端在 0-RTT 中使用记住的容量时，两端是否一致不由这条连接的执行决定，而由服务器的义务决定；`remembered_agrees` 只说明这一点，不证明服务器会履行。
+0-RTT 的范围分三种情形：
+
+| 情形 | RFC 9204 §3.2.3 | 本轮 |
+| --- | --- | --- |
+| 记住的容量非零 | 服务器必须发出相同的非零值 | `remembered_agrees`：服务器履行这条义务时，记住的值等于宣告的值；不证明服务器会履行 |
+| 记住的容量为零，客户端尚未读到新的 SETTINGS | 客户端不能使用动态表，只用静态表编码 | 没有定理；登记为 HFX-O5 |
+| 记住的容量为零，服务器在本次 SETTINGS 中宣布非零容量，客户端读到后切换 | 允许 | 没有跨阶段的一致定理；登记为 HFX-O5 |
+
+本轮的一致定理覆盖写方使用自己读到的 SETTINGS 的情形，以及第一种情形。
 
 ## 三、联合不变式（HFX63–HFX66）
 
@@ -71,14 +81,22 @@ HFX64 是 `j_join` 与 `j_kept` 合起来的结论：未确认的插入数不超
 
 ## 四、确认次序、取消、复位与迟到的读（HFX65、HFX67）
 
-- **确认如实（HFX65）。** `decoder_step` 的 `notify` 要求 `0 < n` 且 `reported + n <= actual`。这是推导中唯一来自解码器报告值的约束：它保证编码器的已确认计数不超过读方实际处理的插入数，从而写方插入的总数不超过读方的计数加 MaxEntries。依据是 §2.1.4 的定义（Known Received Count 是「解码器已确认的」插入数）和 §4.4.3 对指令含义的描述（把计数增加到「迄今已处理的」插入数）。RFC 没有对这条写 MUST NOT，但超出已处理数的 Increment 不是这条指令所定义的含义。编码器一侧能检查的只有不超过它自己发出的插入数（§4.4.3 的 MUST），这比如实更弱。
-- **§4.4.3 的 should。** 它说解码器应当在处理插入之后发出 Increment。不发只会让编码器无法驱逐、无法引用新条目，也就是影响进展，不影响含义。`In_` 中 `In_notify` 是可选的一步，推导不依赖它是否发生，所以这条 should 是 SHOULD 还是 MUST，对本轮结论没有影响。
+- **反馈的三种强度（HFX65）。** `decoder_step` 的 `notify` 要求 `0 < n` 且 `reported + n <= actual`。
+
+| 性质 | 写法 | RFC | 一致性证明是否需要 |
+| --- | --- | --- | --- |
+| 及时 | 最终会发出 Increment | §2.2.2.3：何时发送由解码器决定，可以延迟、合并，或由 Section Acknowledgment 代替 | 不需要：`In_notify` 是可选的一步 |
+| 充分 | `reported + n = actual` | §4.4.3 的小写 should：推进到迄今已处理的总数 | 不需要：`notify` 允许推进得更少 |
+| 如实 | `reported + n <= actual` | §2.1.4：Known Received Count 是解码器已确认的插入数；§4.4.3 对这条指令含义的描述 | 需要：`case_notify` 用它保持 `j_sound` |
+
+  如实是推导中唯一来自解码器报告值的约束：它保证编码器的已确认计数不超过读方实际处理的插入数，从而写方插入的总数不超过读方的计数加 MaxEntries。RFC 没有对它写 MUST NOT，它的依据是指令语义：超出已处理数的 Increment 不是这条指令所定义的含义。编码器一侧能检查的只有不超过它自己发出的插入数（§4.4.3 的 MUST），这比如实更弱。所以准确的说法是：解释一致不依赖反馈及时，也不要求每次反馈都推进到实际插入总数，但依赖反馈不高估实际处理的进度。
 - **确认次序。** Section Acknowledgment 确认该流上最早的未确认字段段（§2.2.2.1），模型中两端都用 `take_first`，`j_join` 在交付与读到确认两步都保持（`case_deliver`、`case_rfeed`）。
 - **取消与复位。** 放弃一条流时读方欠 Stream Cancellation（`cancel_owed`）；写方读到它之后，该流不再有未完成的字段段（`case_rfeed`），条目可以被驱逐。复位、FIN、STOP_SENDING 不改变 QPACK 状态（HF-X-VI 的 `lanes_quiet`）。
-- **迟到的读（HFX67）。** 放弃之后再读，正是 `Final` 排除的情形。`HFXH3JointEx` 的执行共 48 个事件：
+- **迟到的读（HFX67）。** 放弃之后再读，正是 `Final` 排除的情形。`HFXH3JointEx` 的执行共 53 个事件：
 
 | 步骤 | 客户端（写方，容量 64，表中最多一个条目） | 服务器（读方，容量 64） |
 | --- | --- | --- |
+| 0 | 读服务器控制流 7 上的流类型与 SETTINGS，安装最大容量 64 | 在控制流 7 上写流类型 0 与 SETTINGS（`SETTINGS_QPACK_MAX_TABLE_CAPACITY` 为 64） |
 | 1 | 编码器流类型、SetCapacity 64、插入 `v x31`；流 0 上写 HEADERS，Required Insert Count 1（线上编码为 2），引用 `v x31` | |
 | 2 | | 读三条指令；写解码器流类型；Notify 1；放弃流 0；写 Increment 1 与 Stream Cancellation 0 |
 | 3 | 读到这两条反馈：已确认 1，流 0 不再未完成 | |
@@ -88,12 +106,13 @@ HFX64 是 `j_join` 与 `j_kept` 合起来的结论：未确认的插入数不超
 | 定理 | 结论 |
 | --- | --- |
 | `jx_run`、`jx_writer`、`jx_reader`、`jx_back` | 这是 `XRun`；客户端按 `Out`、服务器按 `In_` 扮演这一方向，另一方向也由两端合规地扮演 |
+| `jx_announces`、`jx_adopts` | 两端的容量 64 就是服务器在 SETTINGS 中宣告、客户端读到并安装的值 |
 | `jx_not_final` | 服务器在放弃流 0 之后读了流 0 的 HEADERS |
 | `jx_no_window` | `CountWindow` 不成立 |
 | `jx_diverge` | `Consistent3` 不成立：交付的是 `v x35`，写方想表达的是 `v x31` |
 | `final_needed` | 以上合在一起 |
 
-这条执行说明 `count_window` 中的 `Final` 不能去掉，也说明它不是 `CountWindow` 的改写：`Final` 只说读方放弃之后做什么，不涉及任何计数。
+这条执行满足 `consistent_settled` 除 `Final` 外的全部前提，说明 `Final` 不能去掉。它的范围也要说清：执行中只有服务器发出 SETTINGS，客户端自己的 SETTINGS、0-RTT 与第一节中其余不进入定理前提的义务都不在内，所以它不是「除 `Final` 外满足 RFC 9204 全部义务」的见证。它还说明 `Final` 不是 `CountWindow` 的改写：`Final` 只说读方放弃之后做什么，不涉及任何计数。
 
 ## 五、联合归纳推出 `CountWindow`（HFX68）
 
@@ -138,18 +157,18 @@ REF 实例路线（把 `RefH3Twin.deep3` 逐事件投影到 `XRun`，再推出 `
 | --- | --- | --- |
 | `CountWindow` 能否由两端合规推出 | **B** | 补上 `Final` 后推出（`count_window`）；不补则有两端合规而读错的执行（`final_needed`），所以这是 `In_` 的遗漏，不是协议缺口 |
 | 同一方向的容量一致 | **B**（1-RTT）、**C**（0-RTT） | 1-RTT 由 SETTINGS 推出（`capacity_agrees`）；0-RTT 依赖服务器的 §3.2.3 义务，保留为显式前提 |
-| Increment 如实（`reported + n <= actual`） | **A** | §2.1.4 的定义与 §4.4.3 的指令含义；没有 BCP 14 关键词。若只承认带关键词的义务，这一条应改记为 D，定理保持条件形式 |
-| §4.4.3 的 should | 不影响 | 只关乎进展 |
+| Increment 如实（`reported + n <= actual`） | **A** | §2.1.4 的定义与这条指令的语义；没有 BCP 14 关键词。若只承认带关键词的义务，这一条应改记为 D，定理保持条件形式 |
+| 反馈及时（§2.2.2.3）与充分（§4.4.3 的小写 should） | 不需要 | 一致性证明不用它们 |
 | 是否存在 E 类证伪 | 没有 | 两端都满足第一节全部义务时，`consistent_both` 排除读错 |
 
 保留的、不可再消去的义务：
 
 | 义务 | 依据 | 在定理中 |
 | --- | --- | --- |
-| 读方放弃一条流之后不再读它的字段块 | RFC 9204 §2.2.2.2 | `Final` |
+| 读方放弃一条流之后不再读它的字段块 | RFC 9204 §2.2.2.2 的操作含义（无独立的 MUST NOT） | `Final` |
 | 编码器用对端 SETTINGS 中的最大容量 | RFC 9204 §3.2.3；RFC 9114 §7.2.4 | `Announces`、`Adopts` |
 | 0-RTT 中服务器发出与记住的值相同的非零容量 | RFC 9204 §3.2.3 | `Remembered` |
-| Increment 不超过已处理的插入数 | RFC 9204 §2.1.4、§4.4.3（无关键词） | `In_` 中 `notify` 的条件 |
+| Increment 不高估已处理的插入数 | RFC 9204 §2.1.4 与指令语义（无关键词） | `In_` 中 `notify` 的条件 |
 
 ## 九、开放命题与局限
 
@@ -158,6 +177,18 @@ REF 实例路线（把 `RefH3Twin.deep3` 逐事件投影到 `XRun`，再推出 `
 | HFX-O1 | 同一方向的容量一致 | CLOSED（1-RTT，`capacity_agrees`）；0-RTT 依赖服务器义务 |
 | HFX-O2 | 由两端合规推出 `CountWindow` | CLOSED，另需 `Final`（`count_window`） |
 | HFX-O3 | 1-RTT 中写方在读到 SETTINGS 之前不使用动态表（§3.2.3）；`Out` 目前不检查 | OPEN；不影响解释一致 |
-| HFX-O4 | REF 实例路线：`RefH3Twin.deep3` 投影到 `XRun` 并满足 `CountWindow` | OPEN |
+| HFX-O4 | REF 实例路线：`RefH3Twin.deep3` 投影到 `XRun` 并满足 `CountWindow` | 暂缓，等下游需要时再启动 |
+| HFX-O5 | 0-RTT 中记住的容量为零时：读到 SETTINGS 之前只用静态表编码，读到之后切换到宣告的容量；跨这两个阶段的一致定理 | OPEN |
 
 局限：`Announces` 与 `Adopts` 指定同一条控制流 `sid`，没有用到「一端只有一条控制流」（RFC 9114 §6.2.1）。QUIC 仍只以传输契约出现。服务器推送、优先级与扩展帧不在内。
+
+## 十、评审整改
+
+| 编号 | 评审意见 | 整改 |
+| --- | --- | --- |
+| HFX-F01 | 「§4.4.3 的 should 只约束发送时机」不对：§2.2.2.3 管时机，§4.4.3 的小写 should 管取值；应区分及时、充分、如实 | 第一节审计表拆成三行，第四节加三种强度的表，第八节相应修改。定理与 `notify` 的约束不变，如实的依据写明是指令语义 |
+| HFX-F02 | `final_needed` 的执行没有 SETTINGS，只能说明 `consistent_independent` 的其余前提不够 | 给执行补上服务器控制流 7 上的 SETTINGS 与客户端的读取（`jx_announces`、`jx_adopts`），`final_needed` 现在也给出 `Announces` 与 `Adopts`，即满足 `consistent_settled` 除 `Final` 外的全部前提；第四节写明它不是「除 `Final` 外满足 RFC 9204 全部义务」的见证 |
+| HFX-F03 | 0-RTT 要分非零记忆容量、零记忆容量期间的静态编码、收到新 SETTINGS 后的切换 | 第二节加三种情形的表；后两种登记为开放范围 HFX-O5，第九节同步 |
+| 其他 | `Final` 没有独立的 MUST NOT | 第一句结论与第八节写明它是从操作含义中提取出的义务 |
+
+整改后新增结论 115 条（执行见证多了 `jx_announces`、`jx_adopts`）。
