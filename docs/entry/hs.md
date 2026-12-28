@@ -349,7 +349,7 @@
 <!-- entry results-main 1362 -->
 ### HS606–HS610：主命题收敛审查
 
-见 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md)（**待用户验收**）。`theories/HSConverge.v` 回答评审的五问里需要证明的那一部分。**目标子域的形状来自 HF 自己的规则**：`said_close_last`——说 close 的那一组是服务器完成的最后一组（`HFServerConn.close_said_closes`），而 HF 写拒绝响应的规则产出的就是带 `connection: close` 的响应；配合 `HSPre.told_not_reads`，`tail_shape_from_close` 给出：凡是客户端归档了一条说 close 的响应、服务器在第 `i` 组写出它的运行，那一组就是最后一组，并且客户端已不在 `reads` 里。所以「连接级响应位于末尾」与「末状态不可读」都不是这条研究线挑出来的切片。`converge_witness` 把第一问收在一条定理里：一条 `HSFinal.DomRange` 的执行，`Resolves0` 来自运行、`StatOK` 只依赖服务器、`FinalOK` 只问更早的状态，裁决是 `¬HCCv1.Viol`；运行级 `Safe` 等价形式 `HSCond.dom_range_tail_iff` 仍无实例，而条件性排除 `Viol` 与布局级 `Safe` 等价形式都有。报告第四节按「服务器写出了什么」给出未覆盖的六个执行类别，其中两条是指向 NO 的具体线索：**连接级响应是 `Refused st` 而 `st ≠ 408`** 时 `RResolve.StatOK` 无来源而普通路线必然失败（`HSNeeded.tail_breaks_plain`），以及**较早响应是 101** 时 `FinalOK` 要的 `200 ≤ st` 不成立而域不排除 101。两条都在 `DomRange` 内、都不被状态码范围排除，本轮**不宣称**其中任何一条成立，作为「异常输入上的过强判定候选」的新线索登记。
+见 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md)（**待用户验收**）。`theories/HSConverge.v` 回答评审的五问里需要证明的那一部分。**目标子域的形状来自 HF 自己的规则**：`said_close_last`——说 close 的那一组是服务器完成的最后一组（`HFServerConn.close_said_closes`），而 HF 写拒绝响应的规则产出的就是带 `connection: close` 的响应；配合 `HSPre.told_not_reads`，`tail_shape_from_close` 给出：凡是客户端归档了一条说 close 的响应、服务器在第 `i` 组写出它的运行，那一组就是最后一组，并且客户端已不在 `reads` 里。所以「连接级响应位于末尾」与「末状态不可读」都不是这条研究线挑出来的切片。`converge_witness` 把第一问收在一条定理里：一条 `HSFinal.DomRange` 的执行，`Resolves0` 来自运行、`StatOK` 只依赖服务器、`FinalOK` 只问更早的状态，裁决是 `¬HCCv1.Viol`；运行级 `Safe` 等价形式 `HSCond.dom_range_tail_iff` 仍无实例，而条件性排除 `Viol` 与布局级 `Safe` 等价形式都有。报告第四节按「服务器写出了什么」给出未覆盖的六个执行类别。其中「较早响应是 101」这一类**本轮已在目标子域内关闭**：HS-F235 的结论（101 由切换规则排除在此前的完整交换之外）在 HF 里已有现成不变式——`HSFinal.no101_group` 覆盖 `S j < s_done s` 的每一组，而 `said_close_last` 正好把连接级那一组钉在 `S i = s_done s` 上，于是 `j < i` 的每一组都被覆盖，而 `RResolve.FinalOK` 只看 `j < i`；`no101_earlier` 与 `no101_of_close` 是这条结论，`dom_range_noviol_closed` 是 `HSNoViol.dom_range_noviol` **去掉 101 前提**的版本，`after_noviol_closed` 是它的实例。剩下一条指向 NO 的线索是**连接级响应是 `Refused st` 而 `st ≠ 408`**：`RResolve.StatOK` 无来源而普通路线必然失败（`HSNeeded.tail_breaks_plain`）。它在 `DomRange` 内、不被状态码范围排除，本轮**不宣称**它成立，作为「异常输入上的过强判定候选」的新线索登记。
 
 <!-- entry results-main 1361 -->
 ### HS601–HS605：条件性排除 Viol，一条有实例的定理
@@ -1123,7 +1123,7 @@
 <!-- entry results-proved 1513 -->
 ### 目标子域的形状来自协议：`HSConverge.tail_shape_from_close`
 
-说 close 的那一组是服务器完成的最后一组（`HSConverge.said_close_last`），归档了它的客户端不在 `HFClientConn.reads` 里（`HSPre.told_not_reads`）。`HSConverge.converge_witness`：一条 `DomRange` 的执行，五项义务各有来源，裁决是 `¬HCCv1.Viol`。
+说 close 的那一组是服务器完成的最后一组（`HSConverge.said_close_last`），归档了它的客户端不在 `HFClientConn.reads` 里（`HSPre.told_not_reads`）。由此 `HSConverge.no101_earlier` 关闭了 `RResolve.FinalOK` 的 101 条件，`HSConverge.dom_range_noviol_closed` 是去掉该前提的条件性排除 `Viol`。`HSConverge.converge_witness`：一条 `DomRange` 的执行，五项义务各有来源，裁决是 `¬HCCv1.Viol`。
 
 <!-- entry results-proved 1512 -->
 ### 条件性排除 Viol：`HSNoViol.dom_range_noviol`
@@ -1562,7 +1562,7 @@
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2163 -->
-- HS606–HS610（HS-V-C，**待用户验收**）：`HSConverge.said_close_last`、`HSConverge.said_close_last_run`、`HSConverge.tail_shape_from_close`（目标子域的形状来自 HF 自己的规则）、`HSConverge.converge_witness`（第一问的非空实例）、`HSConverge.after_tail_shape`；并按「服务器写出了什么」登记六个未覆盖的执行类别，其中两条指向 NO 的线索交 SD-II 与 HF 审查。
+- HS606–HS610（HS-V-C，**待用户验收**）：`HSConverge.said_close_last`、`HSConverge.said_close_last_run`、`HSConverge.tail_shape_from_close`（目标子域的形状来自 HF 自己的规则）、`HSConverge.converge_witness`（第一问的非空实例）、`HSConverge.after_tail_shape`、`HSConverge.no101_earlier`／`no101_of_close`／`dom_range_noviol_closed`／`after_noviol_closed`（101 条件在目标子域内关闭）；并按「服务器写出了什么」登记六个未覆盖的执行类别，其中一条指向 NO 的线索交 SD-II 与 HF 审查。
 
 <!-- entry roadmap-done 2162 -->
 - HS601–HS605（HS-V-C，**待用户验收**）：`HSNoViol.finalok_pre_run` 与 `HSNoViol.finalok_pre_range`（`FinalOK` 只问更早状态）、`HSNoViol.dom_range_noviol`（条件性排除 `Viol`，`C` 分五类）、`HSNoViol.after_path_nil` 与 `HSNoViol.after_dom_range_nil`（域成员资格与运行同指一条执行）、`HSNoViol.after_dom_range_noviol`（前提全部兑现的实例）、`HSNoViol.after_noviol`（裁决）。
@@ -1935,7 +1935,7 @@
 
 <!-- entry limitations-scope 3541 -->
 - **未覆盖的执行类别（HS606–HS610 第四节）**：没有说 close 的响应的正常连接（契约含归属）、连接级响应已写出但客户端尚未归档、连接级响应是非 408 的 `Refused`、较早响应里有 101、含中间响应或 HEAD／CONNECT 升级或三条以上请求的流水线、客户端走 `K_skip` 的执行。后两类没有实例，前四类各自缺一条路。
-- **两条指向 NO 的线索尚未构造**：非 408 的连接级拒绝（`RResolve.StatOK` 无来源而普通路线必然失败）与 101 的较早响应（`RResolve.FinalOK` 要的 `200 ≤ st` 不成立）。两条都在 `HSFinal.DomRange` 内，本项目**不宣称**其中任何一条成立。
+- **一条指向 NO 的线索尚未构造**：非 408 的连接级拒绝（`RResolve.StatOK` 无来源而普通路线必然失败）。它在 `HSFinal.DomRange` 内，本项目**不宣称**它成立。101 的那一类已在目标子域内关闭（`HSConverge.no101_earlier`）。
 
 <!-- entry limitations-scope 3540 -->
 - **条件性排除 `Viol` 的前提里仍有两项是 HCC 自己的性质**：`RHccI.HCCI qok (strip o cpre)` 与 `RResp5.Agree rokc (wv, rv)`。它们不是协议义务，所以 `HSNoViol.dom_range_noviol` 还不能由协议域单独推出首要命题。
@@ -2692,7 +2692,7 @@
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
 
 <!-- entry guide-paths 8611 -->
-- 想知道「哪些执行类别还没被覆盖、哪两条线索可能把判定翻成 NO」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第四、五节，形状条件来自协议这一点见 `theories/HSConverge.v`。
+- 想知道「哪些执行类别还没被覆盖、哪条线索可能把判定翻成 NO」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第四、五节，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
 
 <!-- entry guide-paths 8610 -->
 - 想知道「离首要命题还差哪两项」：读 `theories/HSNoViol.v` 的 `dom_range_noviol`——前提里只剩 `HCCI(strip)` 与 `Agree` 两项是候选自己的性质，其余都已归到协议域、执行形状或证明技术条件。
@@ -3713,7 +3713,7 @@
 <!-- entry theorems-lines 3872 -->
 ### `theories/HSConverge.v`
 
-`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`。
+`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`。
 
 <!-- entry theorems-lines 3871 -->
 ### `theories/HSNoViol.v`

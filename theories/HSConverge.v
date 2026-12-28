@@ -113,3 +113,110 @@ Proof.
            HFMultiEx.r408 1 (proj2 after_pre_run) eq_refl (or_introl eq_refl)
            r408_says_close (or_intror (or_introl eq_refl))).
 Qed.
+
+(** ** The 101 condition is closed on the target subdomain
+
+    The review of HS-F235 found that a 101 switches the connection away
+    from HTTP/1.1, so it cannot sit inside an earlier complete exchange.
+    HF states that as an invariant on the server: [HSFinal.no101_group]
+    gives [status <> 101] for every group with [S j < s_done s], and says
+    the case it leaves open is [S j = s_done s].
+
+    On the target subdomain that open case is the connection's own group
+    and nothing else: [said_close_last] puts that group at
+    [S i = s_done s], so every earlier group [j < i] has
+    [S j < s_done s].  [RResolve.FinalOK] only ever looks at [j < i].  So
+    the 101 condition, which HS601-HS605 still carried as a hypothesis, is
+    discharged here for every execution of this shape. *)
+
+Theorem no101_earlier c d l k s (i j : nat) ws r :
+  STRun c d l (k, s) -> S i = s_done s -> j < i ->
+  nth_error (vgroups s) j = Some ws -> In r ws -> rsp_status r <> 101.
+Proof.
+  intros T Ei Lj N I0.
+  exact (no101_group c d k s j ws r (strun_steady _ _ _ _ T) N ltac:(lia) I0).
+Qed.
+
+Corollary no101_of_close c d l k s i j ws wsi ri r :
+  STRun c d l (k, s) ->
+  nth_error (s_said s) i = Some wsi -> In ri wsi -> says_close (rsp_fields ri) = true ->
+  j < i -> nth_error (vgroups s) j = Some ws -> In r ws -> rsp_status r <> 101.
+Proof.
+  intros T Ni Ii Ci Lj N I0.
+  exact (no101_earlier c d l k s i j ws r T
+           (proj1 (said_close_last_run c d l k s i wsi ri T Ni Ii Ci)) Lj N I0).
+Qed.
+
+(** So [HSNoViol.dom_range_noviol] holds with the 101 premise dropped, as
+    long as the connection's own group is the last the server finished -
+    which, by [said_close_last], is what saying close already means. *)
+
+Theorem dom_range_noviol_closed
+    (cx : HFTargetUri.inbound) (g : request -> nat) (meth : bytes)
+    c d l0 k0 s0 l k s ss (ts : list bytes) (sts : list ((nat * nat) * nat))
+    (cpre : list (nat * (nat * nat))) (i n : nat) (sp : nat * nat)
+    (wv rv : list ((nat * nat) * rview)) :
+  DomRange c d (k, s) ss ->
+  STRun c d l0 (k0, s0) -> Framings k0 s0 -> reads k0 ->
+  i <= c_owner k0 -> i <= s_done s0 -> ic_ev l0 = cpre -> vgroups s0 = vgroups s ->
+  STRun c d l (k, s) ->
+  i = length (ir_of k s) -> i < length (iw_of k) ->
+  length (got_of i (c_got k)) = 1 -> ic_ev l = cpre ++ [(i, sp)] ->
+  ServerLayout meth s ts sts -> Forall (fun t => t <> []) ts ->
+  nth_error sts n = Some (sp, 408) ->
+  (forall j sp' st, j < i -> lastr (RHccI.recs_at cpre j) = Some sp' -> In (sp', st) sts ->
+     exists ws r n', nth_error (vgroups s) j = Some ws /\ nth_error ws n' = Some r /\
+       S n' = length (RHccI.recs_at cpre j) /\ st = rsp_status r) ->
+  (* in place of the 101 premise: the connection's own group is the last
+     the server finished, which [said_close_last] gets from the protocol *)
+  S i = s_done s ->
+  exists gtab, forall o : @RHccI.iobs qview,
+    RHccI.iw o = Some (map (vrow (qvf cx g)) (iw_of k)) ->
+    RHccI.ir o = map (vrow (qvf cx g)) (ir_of k s) ->
+    RHccI.ip o = None ->
+    RHccI.ic o = cpre ++ [(i, sp)] ->
+    RHccI.ig o = gtab ++ [(sp, None)] ->
+    RHccI.HCCI qok (strip o cpre) -> Agree rokc (wv, rv) ->
+    ~ HCCv1.Viol (one o [] true sts wv rv).
+Proof.
+  intros Dr T0 F0 Rk Lo Ld Ec0 Eg T Ei Lw Lg1 Ec L Ne Es Hcorr Ed.
+  apply (dom_range_noviol cx g meth c d l0 k0 s0 l k s ss ts sts cpre i n sp wv rv
+           Dr T0 F0 Rk Lo Ld Ec0 Eg T Ei Lw Lg1 Ec L Ne Es Hcorr).
+  intros j ws r n' Lj Nw Nr.
+  exact (no101_earlier c d l k s i j ws r T Ed Lj Nw (nth_error_In _ _ Nr)).
+Qed.
+
+(** On this line's run the new premise is the one [after_tail_shape]
+    already read off the protocol. *)
+Theorem after_noviol_closed (cx : HFTargetUri.inbound) (g : request -> nat) :
+  exists gtab, forall o : @RHccI.iobs qview,
+    RHccI.iw o = Some (map (vrow (qvf cx g)) (iw_of ak8)) ->
+    RHccI.ir o = map (vrow (qvf cx g)) (ir_of ak8 (as7 [])) ->
+    RHccI.ip o = None ->
+    RHccI.ic o = [(0, sp200)] ++ [(1, sp408)] ->
+    RHccI.ig o = gtab ++ [(sp408, None)] ->
+    RHccI.HCCI qok (strip o [(0, sp200)]) -> Agree rokc (wv_after, rv_after) ->
+    ~ HCCv1.Viol (one o [] true sts_after wv_after rv_after).
+Proof.
+  apply (dom_range_noviol_closed cx g (B "GET") cl2 origin_idle l_pre ak7 (as7 []) l_after ak8
+           (as7 []) (ss_after []) [ok3; HFMultiEx.t408] sts_after [(0, sp200)] 1 1 sp408
+           wv_after rv_after).
+  - exact after_dom_range_nil.
+  - exact (proj1 after_pre_run).
+  - exact after_framings.
+  - exact ak7_reads.
+  - rewrite ak7_owner. lia.
+  - rewrite as7_done. lia.
+  - exact pre_ic.
+  - reflexivity.
+  - exact (proj2 after_pre_run).
+  - rewrite (after_ir []). reflexivity.
+  - rewrite after_iw. cbn [length]. lia.
+  - exact after_got1.
+  - exact after_ic.
+  - exact (after_server_layout []).
+  - repeat constructor; vm_compute; discriminate.
+  - vm_compute. reflexivity.
+  - exact after_corr.
+  - exact (proj1 after_tail_shape).
+Qed.

@@ -51,11 +51,22 @@
 | A. 没有任何说 close 的响应（正常连接） | 由 `HSBoth.normal_proj_noviol` 在投影契约 `HSBoth.ProjObs` 下覆盖；**契约本身含响应归属**，所以这一类的域全称仍未闭合 |
 | B. 连接级响应已写出，客户端**尚未归档** | 末尾没有记录，候选走普通路线 `RHccI.LRespI`；**未判定** |
 | C. 连接级响应是 `Refused st`，`st ≠ 408` | `said_close_last` 同样把它放在末尾，但 `RResolve.StatOK` 要求末尾那行是 408，`HSResolve.idled_is_408` 只覆盖 `Idled`。于是 408 例外用不上，而 `HSNeeded.tail_breaks_plain` 说普通路线必然失败——**这一类是实在的覆盖缺口，而且方向上指向 `Viol`** |
-| D. 较早响应里有 101 | `FinalOK` 要 `200 ≤ st`，而 `Response.interim 101 = false` 且 `101 < 200`，101 又在域允许的 100–599 内。所以**只要存在一条「101 之后再接连接级 408」的合法 HF 执行，`∀e∈DomRange, ¬Viol` 就会是 NO** |
+| D. 较早响应里有 101 | **本轮已关闭（在目标子域内）**：见下一节 |
 | E. 中间响应（1xx）、HEAD、CONNECT 升级、三条以上请求的流水线 | 形状条件允许，但没有实例；现有见证都是两条请求 |
 | F. 客户端走 `K_skip`（拒绝并跳过）的执行 | 没有判定过 |
 
-C 与 D 是两条值得优先追的线索，它们都在 `DomRange` 里、都不被状态码范围排除，而且都指向 `Viol`。**本轮不宣称其中任何一条成立**：C 还要构造一条服务器以非 408 拒绝结束、客户端归档了那条响应的合法执行；D 还要构造一条 101 之后仍继续并以连接级 408 结束的合法执行，而 101 会把连接切到别的协议（`HFSwitch`），这条路是否合法本身就是 101 条件未闭合的实质内容。按项目口径，这两条作为「异常输入上的过强判定候选」的新线索登记，交 SD-II 与 HF 审查。
+### 类别 D 已经关闭：101 进不了目标子域
+
+HS-F235 审查（PR 825）的结论是 101 已由切换规则排除在此前的完整交换之外。本轮核对了这条结论，它确实关闭类别 D，而且 HF 里已经有现成的不变式：
+
+- `HSFinal.no101_group` 给出：在稳定状态上，`S j < s_done s` 的每一组都没有 101。HSFinal 自己的注释写明它留下的是 `S j = s_done s` 那一例。
+- 本轮 `said_close_last` 正好把**连接级那一组**钉在 `S i = s_done s` 上。于是 `j < i` 的每一组都满足 `S j < s_done s`，而 `RResolve.FinalOK` 只看 `j < i`。
+
+所以 `HSConverge.no101_earlier` 给出：目标子域上**每一条较早响应都不是 101**；`no101_of_close` 把前提换成「服务器在第 `i` 组写出的某条响应说 close」，也就是 HF 写拒绝响应时自动满足的条件。由此 `dom_range_noviol_closed` 是 HS601–HS605 那条定理**去掉 101 前提**的版本，换上的 `S i = s_done s` 由 `said_close_last` 从协议给出；`after_noviol_closed` 是它在本线运行上的实例，新前提由 `after_tail_shape` 兑现。
+
+**结论**：类别 D 在目标子域内是空的，101 不再是这一支的证明义务。101 的缺口只剩在目标子域之外（类别 A、B 那样的执行，而那些执行本来就不走 `FinalOK` 这条路）。
+
+类别 C 仍然是一条值得优先追的线索：它在 `DomRange` 里、不被状态码范围排除，而且指向 `Viol`。**本轮不宣称它成立**——还要构造一条服务器以非 408 拒绝结束、客户端归档了那条响应的合法执行。按项目口径，这一条作为「异常输入上的过强判定候选」的新线索登记，交 SD-II 与 HF 审查。
 
 ## 五、距离 DomRange 的二值判定，剩下哪些不可替代的证明义务？
 
@@ -65,11 +76,11 @@ C 与 D 是两条值得优先追的线索，它们都在 `DomRange` 里、都不
 | 2. `RResp5.Agree rokc (wv, rv)` 的运行侧 | 候选自己的性质，排除 `Viol` 必需 |
 | 3. `HFMulti.Framings` 的域全称，或一条不经过它的归属路线 | 当前方法的瓶颈；域给不出 |
 | 4. `HSSides.ClientSeen` 的域全称 | 当前方法 |
-| 5. `FinalOK` 的 101 条件（类别 D） | **既是方法条件，也可能是判定本身的转折点** |
+| 5. ~~`FinalOK` 的 101 条件~~ | **本轮已在目标子域上关闭**（`HSConverge.no101_earlier`） |
 | 6. 非 `Idled` 的连接级响应（类别 C）的 `StatOK` 来源 | **可能直接给出 NO** |
 | 7. `DomRange ⇒ Steady`（带标签的执行） | 当前方法 |
 
-1 与 2 是排除 `Viol` 所必需的，3、4、7 不是——它们只是现在走到前五项义务的路。5 与 6 既在必需的一侧，又可能把判定翻成 NO。
+1 与 2 是排除 `Viol` 所必需的，3、4、7 不是——它们只是现在走到前五项义务的路。6 既在必需的一侧，又可能把判定翻成 NO。5 本轮已关闭。
 
 ## 每个执行域的三项固定报告
 
@@ -99,22 +110,22 @@ C 与 D 是两条值得优先追的线索，它们都在 `DomRange` 里、都不
 
 **1. 本轮从 HF 协议执行本身新增证明了什么？**
 
-`said_close_last` 与 `tail_shape_from_close`：说 close 的那一组是服务器完成的最后一组，并且归档了它的客户端已不在 `reads` 里。于是目标子域的两项形状条件都是 HF 自己规则的后果，而不是这条研究线挑出来的切片。
+`said_close_last` 与 `tail_shape_from_close`：说 close 的那一组是服务器完成的最后一组，并且归档了它的客户端已不在 `reads` 里。于是目标子域的两项形状条件都是 HF 自己规则的后果，而不是这条研究线挑出来的切片。另外 `no101_earlier` 与 `no101_of_close`：目标子域上每一条较早响应都不是 101。
 
 **2. 本轮消除了 HCC 的哪一项具体证明义务？**
 
-没有新消除的义务——本轮是收敛审查。消除的是对「形状条件是人为收窄」这一疑虑：第二节里那两项条件现在有协议侧的来源。
+`RResolve.FinalOK` 的 101 条件，在目标子域上。HS601–HS605 还把它当显式前提（`HSNoViol.after_no101` 只对本线运行成立），本轮由 `HSFinal.no101_group` 加 `said_close_last` 推出，于是 `dom_range_noviol_closed` 不再需要它。
 
 **3. 本轮是否改变了任何安全命题的 YES/NO/OPEN 判定？**
 
-没有。但本轮登记了两条指向 NO 的具体线索（类别 C 的非 408 连接级拒绝、类别 D 的 101），它们都在 `DomRange` 内且不被状态码范围排除。
+没有改变三项判定。类别 D（101）由 YES 的候选线索改判为**在目标子域内为空**，类别 C 仍是指向 NO 的候选线索。
 
 **4. 距离协议自身的 HCC 安全判定还剩哪些直接障碍？**
 
-见第五节的七项。按优先级：类别 C 与类别 D 的构造（可能直接给出 NO）、`HCCI(strip)` 与 `Agree` 的运行侧（给出 YES 必需的两项）、`Framings` 的域全称。
+见第五节。按优先级：类别 C 的构造（可能直接给出 NO）、`HCCI(strip)` 与 `Agree` 的运行侧（给出 YES 必需的两项）、`Framings` 与 `ClientSeen` 的域全称、`DomRange ⇒ Steady`。
 
 ## 本轮的定理
 
-`theories/HSConverge.v`（新增）：`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`。
+`theories/HSConverge.v`（新增）：`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 2073 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab = 2077 -->
