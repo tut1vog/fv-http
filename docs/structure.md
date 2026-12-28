@@ -856,6 +856,12 @@
 | `theories/TRMakeEx.v` | SD-TR-V：可达见证：沿用旧长度、观察不可区分、合法重新编码被拒；会编辑字段的代理与其正确策略 |
 | `theories/TRMakeRev.v` | SD-TR-V：两项修订候选（尚未采用）：表示须由所选响应生成；编码与长度一起登记 |
 | `theories/TRMakeDark.v` | SD-TR-V：上游响应未知时 v0.2 误报 Viol；把两种原因分开的候选，Safe 不变 |
+| `theories/TRSync.v` | SD-TR-V：Desync 核心定义 `Sync` 与独立的内容完整性 `Integrity`；原转换义务的分类；内容替换不变性 |
+| `theories/TRSyncMake.v` | SD-TR-V：含自产表示的域上核心恰好是什么；v0.2 不漏 Desync；最终观察足以裁决核心 |
+| `theories/TRSyncRun.v` | SD-TR-V：首轮两跳域上核心、原参考规约与 v0.2 的冲突一致 |
+| `theories/TRSyncEx.v` | SD-TR-V：见证：字节相同而归属不同；状态、方法、长度的两种作用；V-C 见证的重新归类 |
+| `theories/TRInteg.v` | SD-TR-V：内容完整性层：转换来源与授权、描述是否如实；错误、未知与正确三分 |
+| `theories/TRIntegMake.v` | SD-TR-V：内容完整性层在自产表示域上与 v0.2 的对照；单次转换需要登记什么 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |

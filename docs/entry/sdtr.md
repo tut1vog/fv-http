@@ -4,17 +4,19 @@
 - **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。见 [`sd-tr-i.md`](sd-tr-i.md)。
 - **事务级联合精化 SD-TR-V-A：局部检查何时等于整体检查。** 逐组检查无损，当且仅当整体关系是各组条件的合取（`TRJoin.lossless_local`）；三个字段两两检查仍会漏掉错误（`TRJoin.pairs_not_enough`）。归属与边界合起来等于 `EOK` 与 `Within`（`TRLate.joint_short`）。HEAD 的编码与长度，在沿用上游表示或同编码自产时现有规则已足够（`TRRep.relay_exact`、`TRRep.checks_exact`）；同编码自产须写出新长度。另有两个独立的问题：自产表示改变编码而编码没有登记（`TRRep.same_log`），自产表示沿用不符的旧长度而规则放行（`TRRep.old_length`）；两者都还没有可达的错误执行。响应结束按宣告时刻的事实判定，后来的关闭不能补救（`TREnd.bad_stays`、`TREndEx.early_bad`），HF 的执行都不被误拒（`TREnd.run_no_bad`）。见 [`sd-tr-v.md`](sd-tr-v.md)。
 - **联合参考机 SD-TR-V-B：四个条件必须由同一条历史满足。** 联合历史逐步绑定八位组、连接事件与代理的实际转换；参考机恰好接受边界、归属、转换、响应结束都正确的实际历史，错误不可修复（`TRJoint.machine_exactly`、`TRJoint.error_stays`）。各条件分别有依据时仍可能没有共同依据（`TRJointEx.apart_not_joint`）。首轮两跳域内，HCC-X v0.2 判 Safe 的执行都有合法的联合历史，判 Viol 的都有错误归属（`TRJointHcc.safe_joint`、`TRJointHcc.viol_joint`）。域外的差别分为观察不足、规则过弱、规则过强与执行域不一致四类，都只有构造的历史，没有可达执行。见 [`sd-tr-v-b.md`](sd-tr-v-b.md)。
-- **代理自产表示与联合转换 SD-TR-V-C：差别在可达执行上成立。** 执行与历史的对应只记录事实（`TRMake.realizes_real`），一次执行合法当且仅当每个回答都给对了请求且转换忠实（`TRMake.good_is`）。在含 HEAD 与自产表示的两跳域内，HCC-X v0.2 会放行沿用旧长度的错误执行（`TRMakeEx.old_length_reached`），会拒绝正确的重新编码（`TRMakeEx.recoding_refused`）；有两个可达执行观察相同而对错不同，任何只看最终观察的判定器都不能分辨（`TRMakeEx.no_final_judge`）。上游响应未知时 v0.2 误报 Viol，把它改判为证据不足不改变任何 Safe（`TRMakeDark.false_violation`、`TRMakeDark.safe_kept`）。联合参考机自身也有遗漏：与所选响应无关的自产内容会被接受（`TRMakeEx.stray_passes`）。见 [`sd-tr-v-c.md`](sd-tr-v-c.md)。
+- **代理自产表示与联合转换 SD-TR-V-C：差别在可达执行上成立。** 执行与历史的对应只记录事实（`TRMake.realizes_real`），一次执行合法当且仅当每个回答都给对了请求且转换忠实（`TRMake.good_is`）。在含 HEAD 与自产表示的两跳域内，相对当时的联合参考规约，HCC-X v0.2 会放行沿用旧长度的错误执行（`TRMakeEx.old_length_reached`），会拒绝正确的重新编码（`TRMakeEx.recoding_refused`）；有两个可达执行观察相同而对错不同，任何只看最终观察的判定器都不能分辨（`TRMakeEx.no_final_judge`）。上游响应未知时 v0.2 误报 Viol，把它改判为证据不足不改变任何 Safe（`TRMakeDark.false_violation`、`TRMakeDark.safe_kept`）。联合参考机不检查自产内容的来源（`TRMakeEx.stray_passes`）。这些差别后来归入内容完整性，不是 Desync。见 [`sd-tr-v-c.md`](sd-tr-v-c.md)。
+- **HTTP Desync 语义边界 SD-TR-V-D：事务失步与内容错误分开。** Desync 定义为：双方已作出的消息分界、协议状态、事务身份或消息归属解释，不能共同成立于同一条实际历史（`TRSync.Desync`）。原参考规约的转换义务中只有响应种类属于这个核心，其余归入独立的内容完整性（`TRSync.faithful_split`）。内容、编码与状态码可以替换而判定不变（`TRSync.substitution`）；所有字节相同，归属不同仍能区分（`TRSyncEx.same_octets_apart`）。HCC-X v0.2 在两个两跳域内都不漏 Desync（`TRSyncMake.desync_conflict`、`TRSyncRun.conflicts_desync`）；代理自产表示时，它多报的只涉及内容或长度（`TRSyncMake.conflict_in_step`）。这个核心定义已采用，适用于已建立忠实历史对应的执行域；HCC-X v0.3 暂不启动，SD 2.0 暂不冻结。历史 21 项违反中 17 项属于 Desync，4 项视效果而定。见 [`sd-tr-v-d.md`](sd-tr-v-d.md)。
 
 <!-- entry roadmap-done 2298 -->
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
 | 事务级联合精化 SD-TR-V-A | 已验收：联合规约简化、联合分解、HEAD 表示转换、响应结束语义；完整的联合参考机不在本阶段 | `theories/TRLate.v`、`theories/TRJoin.v`、`theories/TRRep.v`、`theories/TREnd.v`、`theories/TREndEx.v`、[`sd-tr-v.md`](sd-tr-v.md) |
 | 联合参考机 SD-TR-V-B | 已验收：联合历史与参考机、两跳域联合可靠性、`Assoc` 与 `ConvR` 的独立解释、与冻结的 HCC-X v0.2 对照 | `theories/TRJoint.v`、`theories/TRConv.v`、`theories/TRJointRun.v`、`theories/TRJointHcc.v`、`theories/TRJointEx.v`、[`sd-tr-v-b.md`](sd-tr-v-b.md) |
-| 代理自产表示与联合转换 SD-TR-V-C | 待评审：含 HEAD 与自产表示的两跳执行域、可达的三类差别、上游响应未知的误报、两项修订候选。建议先修订参考规约，再启动 HCC-X v0.3，暂不设 SD 2.0 | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeRev.v`、`theories/TRMakeDark.v`、[`sd-tr-v-c.md`](sd-tr-v-c.md) |
+| 代理自产表示与联合转换 SD-TR-V-C | 已验收：含 HEAD 与自产表示的两跳执行域、可达的三类差别、上游响应未知的误报、两项修订候选。当时的 v0.3 建议由 SD-TR-V-D 重新评价 | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeRev.v`、`theories/TRMakeDark.v`、[`sd-tr-v-c.md`](sd-tr-v-c.md) |
+| HTTP Desync 语义边界 SD-TR-V-D | 已验收，核心定义已采用：Desync 核心与内容完整性分开、内容替换不变性、同字节不同归属的见证、历史 21 项逐项检查。HCC-X v0.3 暂不启动，SD 2.0 暂不冻结 | `theories/TRSync.v`、`theories/TRSyncMake.v`、`theories/TRSyncRun.v`、`theories/TRSyncEx.v`、`theories/TRInteg.v`、`theories/TRIntegMake.v`、[`sd-tr-v-d.md`](sd-tr-v-d.md) |
 
 <!-- entry limitations-scope 3797 -->
 
-- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。源站只对完整读完的请求作答；`TRMach` 不接受提前作答，即使归属正确；扩展候选 `TREarly.EOK` 接受，但它过宽：源站读过请求结尾后提前作答时，它看不出响应混入了别的交换的内容；`TRGround.Judge` 补上了这一项，已采用为有限执行域内的归属参考规约。两者都要求网关对自产与替换的登记属实；这已在 `RTSys` 上证明（`TRReal.real_run`），其他系统须各自证明。`Judge` 与归属正确的等价另有条件，不能把任意不接受都解释为归属错误。归属正确按八位组来源定义，没有证明与应用层数据依赖等价。请求边界由正式参考规约 `TRBound.BoundaryOK` 单独判定；它与请求解释错误的等价在 `TRGround` 系统中证明，`RTSys` 的源站总是读对边界，那里只说明它不误拒。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。响应结束（`TREnd.EndAt`）只覆盖 HTTP/1.1 单条连接，不含协议切换与隧道，HCC-X 的响应投影一般不足以判定它（`TRJointEx.end_not_seen`），只在连接是 HF 执行时不需要；分界正确不表示生成的内容已完整交付。HEAD 自产表示的编码没有登记，编码与长度是否出自同一份表示在这种情形下无法判定（`TRRep.length_no_judge`）。另外，自产表示沿用不符的旧长度时，现有长度检查会通过（`TRRep.old_length`），这与编码登记无关。两者在含自产表示的两跳域内都有可达的错误执行（`TRMakeEx.same_seen`、`TRMakeEx.old_length_reached`），这是模型内的结果，不是对任何实现的结论。联合参考机的可靠性只在首轮两跳域证明；那里代理不生成表示，转换与长度规则没有受到检验；它不覆盖请求改写。见 [`sd-tr-v-b.md`](sd-tr-v-b.md) 第六节。SD-TR-V-C 的执行域让代理自由生成表示，但仍只有一条上游连接，没有流式转发与 1xx，有内容的响应都带长度；源站与连接总是合规，所以边界与响应结束不会出错。联合参考机不检查自产的内容是否由所选响应得来（`TRMakeEx.stray_passes`），HEAD 响应本身也不足以判断这一点（`TRMakeRev.head_origin_unseen`）。见 [`sd-tr-v-c.md`](sd-tr-v-c.md) 第七节。
+- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。源站只对完整读完的请求作答；`TRMach` 不接受提前作答，即使归属正确；扩展候选 `TREarly.EOK` 接受，但它过宽：源站读过请求结尾后提前作答时，它看不出响应混入了别的交换的内容；`TRGround.Judge` 补上了这一项，已采用为有限执行域内的归属参考规约。两者都要求网关对自产与替换的登记属实；这已在 `RTSys` 上证明（`TRReal.real_run`），其他系统须各自证明。`Judge` 与归属正确的等价另有条件，不能把任意不接受都解释为归属错误。归属正确按八位组来源定义，没有证明与应用层数据依赖等价。请求边界由正式参考规约 `TRBound.BoundaryOK` 单独判定；它与请求解释错误的等价在 `TRGround` 系统中证明，`RTSys` 的源站总是读对边界，那里只说明它不误拒。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。响应结束（`TREnd.EndAt`）只覆盖 HTTP/1.1 单条连接，不含协议切换与隧道，HCC-X 的响应投影一般不足以判定它（`TRJointEx.end_not_seen`），只在连接是 HF 执行时不需要；分界正确不表示生成的内容已完整交付。HEAD 自产表示的编码没有登记，编码与长度是否出自同一份表示在这种情形下无法判定（`TRRep.length_no_judge`）。另外，自产表示沿用不符的旧长度时，现有长度检查会通过（`TRRep.old_length`），这与编码登记无关。两者在含自产表示的两跳域内都有可达的错误执行（`TRMakeEx.same_seen`、`TRMakeEx.old_length_reached`），这是模型内的结果，不是对任何实现的结论。联合参考机的可靠性只在首轮两跳域证明；那里代理不生成表示，转换与长度规则没有受到检验；它不覆盖请求改写。见 [`sd-tr-v-b.md`](sd-tr-v-b.md) 第六节。SD-TR-V-C 的执行域让代理自由生成表示，但仍只有一条上游连接，没有流式转发与 1xx，有内容的响应都带长度；源站与连接总是合规，所以边界与响应结束不会出错。联合参考机不检查自产的内容是否由所选响应得来（`TRMakeEx.stray_passes`），HEAD 响应本身也不足以判断这一点（`TRMakeRev.head_origin_unseen`）。见 [`sd-tr-v-c.md`](sd-tr-v-c.md) 第七节。Desync 核心 `TRSync.Sync` 只适用于已建立忠实历史对应的执行域；两个域内只有归属与响应种类可能出错，消息边界、响应结束与协议切换总是正确，这几项没有可达的反例；请求的改写与纯本地生成的回答不能表示；历史 21 项的归类是定义层判断。见 [`sd-tr-v-d.md`](sd-tr-v-d.md) 第十节。
 
 <!-- entry architecture-relations 7357 -->
 | RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
@@ -22,12 +24,13 @@
 | HF 的连接执行 → 响应结束的参考判定（SD-TR） | 已证：每个宣告的结束在宣告时都有依据（`TREnd.run_grounded`） | `theories/TREnd.v`、`theories/TREndEx.v` | HTTP/1.1 单条连接；不判断内容是否完整交付 |
 | RT 的执行 → 联合历史 → HCC-X v0.2 的裁决（SD-TR） | 已证：每个执行都有联合历史（`TRJointRun.walk_joint`）；v0.2 的冲突恰好是没有合法联合历史的执行（`TRJointHcc.conflicts_exact`） | `theories/TRJoint.v`、`theories/TRJointRun.v`、`theories/TRJointHcc.v` | 单代理、一条上游连接、一对一转发；域内代理不生成表示，不检验转换与长度规则 |
 | 会自产表示的代理的执行 → 联合历史 → HCC-X v0.2 的裁决（SD-TR） | 已证：每个执行都有联合历史，边界与响应结束总是正确（`TRMake.realizes_real`、`TRMake.always_bound`、`TRMake.always_grounded`）；v0.2 的冲突恰好是归属错、读者被误导或长度冲突（`TRMakeObs.fconf_is`），一般不等于联合参考机的拒绝，同编码自产且不沿用旧长度时相等（`TRMakeJudge.conflicts_exact_made`） | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeDark.v` | 单代理、一条上游连接、响应读完再作答；操作登记属实 |
+| 联合参考规约 `Good` ⇄ Desync 核心与内容完整性（SD-TR） | 已证：`Sync` 与 `Integrity` 合起来，等于 `Good` 加上事务关闭、协议切换、`TransactionLink` 与授权（`TRSync.sync_good`）；两个两跳域内 `Good` 蕴含核心（`TRSyncMake.good_in_step`、`TRSyncRun.run_sync_good`）；v0.2 的冲突包含所有 Desync（`TRSyncMake.desync_conflict`），首轮域内恰好相等（`TRSyncRun.conflicts_desync`） | `theories/TRSync.v`、`theories/TRSyncMake.v`、`theories/TRSyncRun.v`、`theories/TRSyncEx.v`、`theories/TRInteg.v`、`theories/TRIntegMake.v` | 单条上游连接，HTTP/1.1，只登记响应的转换 |
 
 <!-- entry theorems-lines 3897 -->
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md) 与 [`sd-tr-v-c.md`](sd-tr-v-c.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md) 与 [`sd-tr-v-d.md`](sd-tr-v-d.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -104,9 +107,23 @@
 | `TRMakeRev.allowed_exact`、`TRMakeRev.allowed_blind` | 编码与长度一起登记后，单次转换的规则与忠实等价；有内容时仍须内容与登记的表示相同 | 前者要求写出的内容就是登记的内容 |
 | `TRMakeDark.false_violation` | 同一个合法执行，记录完整时 v0.2 判 Safe，缺少上游响应的记录时判 Viol | 具体执行 |
 | `TRMakeDark.safe_kept`、`TRMakeDark.viol_split` | 把上游响应未知改判为证据不足：Safe 不变，离开 Viol 的都成为 Gap | 候选，尚未采用；上游响应不含推送的请求 |
+| `TRSync.faithful_split`、`TRSync.sync_good` | 一次转换忠实，恰好是响应种类不变、告诉的内容不变、描述如实；核心加完整性等于原参考规约再加四项 | 任意历史 |
+| `TRSync.substitution`、`TRSync.content_free` | 只替换操作、状态码、字段、内容或 Trailer，Desync 判定不变 | 连接上的事件、归属、所用响应与响应种类不变 |
+| `TRSync.sync_prefix`、`TRSync.desync_stays` | 失步的历史没有一致的后续 | 实际历史 |
+| `TRSyncMake.sync_is` | 历史一致，当且仅当每个回答都给对了请求，且响应种类不变 | 含 HEAD 与自产表示的两跳域，不要求代理正确 |
+| `TRSyncMake.desync_conflict`、`TRSyncMake.safe_in_step` | 每个 Desync 都是 v0.2 的冲突；判 Safe 的执行已了结且没有 Desync | 同域；后者要求请求目标都已知 |
+| `TRSyncMake.assoc_core` | v0.2 的关联冲突恰好是 Desync，上游响应未知时也成立 | 同域，代理保持响应种类 |
+| `TRSyncMake.same_routes` | 请求、源站、代理都不同的两个执行，只要发送次序与归属相同，判定就相同 | 同域 |
+| `TRSyncMake.final_judge` | 最终观察足以裁决是否一致 | 同域，源站只给最终响应；不是算法 |
+| `TRSyncRun.conflicts_desync`、`TRSyncRun.safe_desync` | v0.2 的冲突恰好是 Desync；判 Safe 的执行已了结且没有 Desync | 首轮两跳域 |
+| `TRSyncEx.same_octets_apart`、`TRSyncEx.made_or_taken` | 字节相同，归属不同：一个没有 Desync，一个是 Desync | 具体可达执行 |
+| `TRSyncEx.status_roles`、`TRSyncEx.method_roles`、`TRSyncEx.length_roles` | 同一元素可以只影响内容，也可以改变结尾或状态 | 第一项为可达执行，后两项为具体字节 |
+| `TRSyncEx.order_disputed` | 源站颠倒次序作答：原参考规约接受，核心定义拒绝 | 具体历史，不是可达执行 |
+| `TRInteg.fit_machine`、`TRInteg.allfit_kinds` | 内容完整性层可以逐步检查；它与核心的衔接 | 转换来源的关系由外部给出 |
+| `TRIntegMake.head_two`、`TRIntegMake.enough` | 同一条 HEAD 响应对一个资源正确，对另一个错误；同时登记编码、长度与授权即可裁决单次转换 | 前者为具体执行；后者要求写出的内容就是登记的内容 |
 
 <!-- entry guide-paths 8622 -->
 
 ### 事务精化候选
 
-响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。
+**Desync 的定义见 [`sd-tr-v-d.md`](sd-tr-v-d.md)，建议先读它的前两节**；源码读 `theories/TRSync.v` 的 `Sync`、`Integrity`、`Desync`，再读 `theories/TRSyncEx.v` 的 `same_octets_apart`。响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。
