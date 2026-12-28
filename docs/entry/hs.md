@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1363 -->
+### HS611–HS615：把 HF 的真实 HTTP/1.1 执行接到 HCC-X v0.1
+
+见 [`hs-vi-a-obs-v1.md`](hs-vi-a-obs-v1.md)（**待用户验收**）。HS-VI 起判的是冻结的 HCC-X v0.1 研究候选，HCC v1 转为回归基线。`theories/HSXObs.v` 建立第一份有执行依据的 H1 观察。**接口**（HS611）：一跳核心 `XOne`、`XOneView`、`XOneDec` 与 H1 实例 `XOneH1B`，入口是 `XOneH1B.hobs` 与四类裁决，一个候选文件都没有改；`HSXObs.x1_verdicts`、`HSXObs.x1_safe_parts`、`HSXObs.x1_partial_not_safe` 把裁决在本线重述，候选一改这个文件就编译不过。**客户端侧**（HS612）：`HSXObs.cl_writes`（`c_sent` ＋ `HSProjReq.qspan` ＋ `HSOne.qvf`）、`HSXObs.cl_takes`（`HSProjRead.ic_ev` ＋ `c_got`）、`HSXObs.cmeth`、`HSXObs.cl_cq`／`cl_cr`，忠实性是 `HSXObs.cl_writes_faithful` 与 `HSXObs.cl_takes_faithful`；客户端把连接级 408 归档在某条请求名下时如实记成 `Some i`，于是那正是 `XOneH1B.Res408` 要例外处理的那次 `XOne.Misattr`。**服务器侧**（HS613）：`HSXObs.srv_writes`（`s_said` ＋ `HSLayout.spans_of` ＋ `HSDomRun.tag_at`）、`HSXObs.srv_view`（没读到请求的组不带方法）、`HSXObs.srv_sq`／`srv_sr`；读取记录**不取客户端的区间**，`HSXObs.SrvReadRows` 只认服务器自己的 `HSJoint.ReadSpan`，而客户端的区间满足它是一条定理 `HSXObs.srv_reads_of_run`，依据是 HF 自己的 `HSJoint.conn_read_at`——两端一致在这里是结论不是输入。**区间与身份**（HS614）：`HSXObs.src_of_in`、`HSXObs.src_of_none`、`HSXObs.src_of_written` 给出 `XOneH1B.srcof` 的两面。**装配与来源**（HS615）：`HSXObs.hobs_of` 的每一个状态之外的参数都是 HF 给不出的东西（响应分段、服务器读取记录、组件划分、四个记录完整性标志、关闭证据），两侧来源标签都是 `FromHF`；`HSXObs.hobs_of_wf` 从构造本身证出 `XOne.WF` 的全部七项，`XOneH1B.HWF` 只差区间互斥，`HSXObs.hobs_of_keys` 说明两侧的交换集合不要求相同。
+
 <!-- entry results-main 1362 -->
 ### HS606–HS610：主命题收敛审查
 
@@ -1120,6 +1125,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1514 -->
+### 服务器的读取区间不必由客户端给出：`HSXObs.srv_reads_of_run`
+
+HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`HSXObs.SrvReadRows` 只认服务器自己的 `HSJoint.ReadSpan`；在 HF 的任何 `HFConn.JRun` 上，客户端算出的区间都是这样一份合法记录，依据是 `HSJoint.conn_read_at`。连带的两条归属事实：`HSXObs.srv_writes_conn_key`、`HSXObs.srv_view_meth`——服务器为没读到请求的那一组写的响应，在它自己的记录里既没有交换号也没有方法。
+
 <!-- entry results-proved 1513 -->
 ### 目标子域的形状来自协议：`HSConverge.tail_shape_from_close`
 
@@ -1561,6 +1571,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2164 -->
+- HS611–HS615（HS-VI-A，**待用户验收**）：`HSXObs.x1_verdicts`／`x1_safe_parts`／`x1_gap_parts`／`x1_partial_not_safe`（固定 HCC-X v0.1 的单跳 H1 接口）、`HSXObs.cl_writes_faithful` 与 `HSXObs.cl_takes_faithful`（客户端自己的记录）、`HSXObs.SrvReadRows` 与 `HSXObs.srv_reads_of_run`（服务器自己的读取记录，不预设两端一致）、`HSXObs.srv_writes_faithful`／`srv_writes_conn_key`／`srv_view_meth`（服务器自己的响应记录）、`HSXObs.src_of_in`／`src_of_none`／`src_of_written`（字节区间作为实例身份的证据）、`HSXObs.hobs_of` 与 `HSXObs.hobs_of_wf`／`hobs_of_keys`（装配、来源登记与良构性）。
+
 <!-- entry roadmap-done 2163 -->
 - HS606–HS610（HS-V-C）：`HSConverge.said_close_last`、`HSConverge.said_close_last_run`、`HSConverge.tail_shape_from_close`（目标子域的形状来自 HF 自己的规则）、`HSConverge.converge_witness`（第一问的非空实例）、`HSConverge.after_tail_shape`、`HSConverge.no101_earlier`／`no101_of_close`／`dom_range_noviol_closed`／`after_noviol_closed`（101 条件在目标子域内关闭）、`HSConverge.strun_ext`／`HSConverge.dom_range_noviol_step`／`HSConverge.after_ext`／`HSConverge.after_noviol_step`（F254：两个状态同属一条执行）；并按「服务器写出了什么」登记六个未覆盖的执行类别，非 408 拒绝那一类按 F257 登记为 OPEN 并移交 HS-VI。**HS-V-C 在此冻结**：HCC v1 转为回归基线，下一阶段 HS-VI 迁移至 HCC-X v0.1。
 
@@ -1932,6 +1945,11 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3543 -->
+- **HCC-X 的 H1 观察里有五类信息 HF 给不出**（HS615）：服务器输出按响应切开的分段、服务器读取记录（`HSJoint.ReadSpan` 是关系而非函数）、相关组件对同一段字节的划分、四个记录完整性标志、客户端看到连接关闭的证据。`HSXObs.hobs_of` 把它们当参数，所以「记录是全的」在模型层始终是外部论证；`XOneH1B.boundary_needs_record` 说明标志为假时边界条款根本不判。
+- **HCC-X 下还没有任何判定**：`HSXObs.hobs_of_wf` 只给出 `XOne.WF`，`XOneH1B.BSeq` 与全部冲突条款未动，`HSafe`、`HViol`、`HGap` 在任何执行域上都还没有结论。
+- **本线暂不依赖 HF-X 的事件接口**：用户对 PR 848 的评审（HFX-F01）指出事件标签可能与实际动作不符，整改完成前本线仍从 HF 自己的状态取事实。
 
 <!-- entry limitations-scope 3542 -->
 - **一般条件定理只要求对应关系，不要求执行关系**（HS-F254）：`HSNoViol.dom_range_noviol` 与 `HSConverge.dom_range_noviol_closed` 取两条分别可达的运行加若干对应关系，字面上允许它们不是同一条执行；带执行关系的版本是 `HSConverge.dom_range_noviol_step`（`HSConverge.STExt` 加 `l = l0 ++ ls`），本线见证经 `HSConverge.after_ext` 满足它。
@@ -2449,6 +2467,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7197 -->
+`theories/HSXObs.v` 是本线接 HCC-X 的边界层：它只读 `theories/HFClientConn.v` 与 `theories/HFServerConn.v` 的状态，经 `theories/HSProjReq.v`、`theories/HSProjRead.v`、`theories/HSRview.v`、`theories/HSLayout.v`、`theories/HSDomRun.v` 的既有分量，装成 `theories/XOneH1B.v` 的 `hobs`；两端一致的那一步由 `theories/HSJoint.v` 的 `conn_read_at` 提供，候选文件本身不改。
+
 <!-- entry architecture-relations 7196 -->
 `theories/HSConverge.v` 把 `theories/HFServerConn.v` 的 `close_said_closes` 与 `theories/HSPre.v` 的 `told_not_reads` 接起来，说明目标子域的形状来自协议；第一问的非空实例取自 `theories/HSNoViol.v`、`theories/HSSides.v` 与 `theories/HSPre.v` 在同一条运行上的结论；`HSConverge.STExt` 是本文件自带的两状态运行关系，`strun_ext` 把它接回 `theories/SORead.v` 的 `STRun`。
 
@@ -2694,6 +2715,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8612 -->
+- 想知道「HF 的一条执行怎么变成 HCC-X 的一份观察、哪些信息 HF 给不出」：读 `theories/HSXObs.v` 的 `hobs_of` 与 [`hs-vi-a-obs-v1.md`](hs-vi-a-obs-v1.md) 第五节的来源登记表；服务器读取记录为什么是关系而不是函数，看同一节的 `qrd` 一行。
 
 <!-- entry guide-paths 8611 -->
 - 想知道「哪些执行类别还没被覆盖、附加条件各属哪一类」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第二、四、五节——第二节按协议规范义务／执行范围限制／附加安全策略／当前证明方法依赖四类划分，第四节是六个执行类别，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
@@ -3713,6 +3737,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3873 -->
+### `theories/HSXObs.v`
+
+`x1_verdicts`、`x1_safe_parts`、`x1_gap_parts`、`x1_partial_not_safe`、`qrows_length`、`qrows_nth`、`qrows_in`、`qrows_keys`、`qrows_keyed`、`states_keys`、`states_nodup`、`grouped_in`、`srv_read_rows_length`、`srv_reads_of_run`、`in_combine_seq`、`in_indexed`、`src_of_in`、`src_of_none`、`src_of_written`、`map_fst_combine_seq`、`map_snd_combine_seq`、`indexed_fst`、`indexed_snd`、`somes_map_some`、`nodup_pair0`、`wk_xdir`、`wi_xdir`、`rp_xdir`、`rk_xdir`、`keys_of_map`、`xwkeys_of`、`xrkeys_of`、`hobs_of_hq`、`hobs_of_hr`、`hobs_of_keys`、`hobs_of_wf`、`cl_writes_faithful`、`nth_error_pair`、`cl_takes_faithful`、`srv_writes_faithful`、`srv_writes_conn_key`、`srv_view_meth`。
 
 <!-- entry theorems-lines 3872 -->
 ### `theories/HSConverge.v`
