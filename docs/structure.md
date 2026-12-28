@@ -279,6 +279,14 @@
 | `theories/HFXH2Front.v` | HFX40：HTTP/2 下游接口 `h2_front`，`DeliveredAs2`、`h2_origin` |
 | `theories/HFXH2Ex.v` | HFX33–HFX37：帧交错、共享压缩表、单流重置、提前响应、GOAWAY、帧中途断开的执行 |
 | `theories/HFXH2PairEx.v` | HFX40：H2→H1 的正确配对与错配，所有连接相同 |
+| `theories/HFXH2Same.v` | HFX44、HFX46、HFX47：两个独立解码器读同样的帧，含义与压缩表相同（[`hf-x-v-v1.md`](hf-x-v-v1.md)） |
+| `theories/HFXH2Free.v` | HFX41–HFX43：两端各自解释的执行 `IRun`，`SenderConforms`、`ReceiverConforms`，解释一致 `consistent` |
+| `theories/HFXH2Tables.v` | HFX45、HFX46、HFX48：SETTINGS 容量与确认历史 `Sized`，两端解码器相同，下一帧能否接受 |
+| `theories/HFXH2Accept.v` | HFX48：两端流状态有时差时，下一项总能接受 `can_read` |
+| `theories/HFXH2Into.v` | HFX49：各自合规的一端 `Behaves`，与 `WRun` 的双向关系 |
+| `theories/HFXH2Refuse.v` | HFX-F11–F14：合规只依赖自己的事件，拒绝前后的对应，属实的拒绝原因 `Justified` |
+| `theories/HFXH2FreeEx.v` | 漏解头块的静默读错；容量不同步、自身限制与 GOAWAY 编号上升造成的拒绝 |
+| `theories/HFXHeadAt.v` | HTTP/1.1 放弃的请求，请求头占服务器输入的哪一段原始字节 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
