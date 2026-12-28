@@ -22,9 +22,17 @@ HS640 把一条流上的实例配了对。本轮（`theories/HSH2Src.v`，新建
 `HSH2Pair.Exchange` 要求请求与响应同流号、同位置，这适合「一问一答」。有中间响应时位置就分开了：请求是实例 `(1,0)`，103 是响应实例 `(1,0)`，200 是响应实例 `(1,1)`。
 
 - `HSH2Src.again`：一条带 103 中间响应的执行（`HSH2Src.again_goes` 由计算确认）。
-- `HSH2Src.again_answers`：请求实例 `(1,0)` 与两个响应实例都在；`HSH2Src.FinalKind` 算出 103 那条不终结、200 那条终结，而 103 之所以算一条完整消息，靠的是它是中间响应（`interim_unit`），不是靠结束流。
+- `HSH2Src.again_answers`：请求实例 `(1,0)` 与两个响应实例都在；`HSH2Src.EndsStream` 算出 103 那条不终结流、200 那条终结流，`HSH2Src.InterimResp`／`HSH2Src.FinalResp` 则分别算出两条的**种类**，而 103 之所以算一条完整消息，靠的是它是中间响应（`interim_unit`），不是靠结束流。
 - `HSH2Src.again_no_exchange`：`Exchange` 在位置 1 上**配不出来**——那里根本没有请求实例。这就是评审说的「请求位置和响应位置不应长期共用一个序号」。
-- `HSH2Src.Answers` 按建议把关系一般化为请求实例 `(i,0)` 对响应实例 `(i,j)`，终局性由 `FinalKind` 单独处理；`HSH2Src.exchange_answers` 说 `Exchange` 正是 `j = 0` 的那一例，所以 HS640 的定理原样保留。
+- `HSH2Src.Answers` 按建议把关系一般化为请求实例 `(i,0)` 对响应实例 `(i,j)`，终局性单独处理；`HSH2Src.exchange_answers` 说 `Exchange` 正是 `j = 0` 的那一例，所以 HS640 的定理原样保留。
+
+### F294：响应种类与流终止是两件事
+
+按评审，原来的 `FinalKind` 判的其实是「最后一个单元是否带 END_STREAM」，所以改名为 `HSH2Src.EndsStream`，种类另立：
+
+- `HSH2Src.InterimResp` 由实例的第一个单元是不是 1xx 头部决定（`HFXH2Msg.interim_unit`），`HSH2Src.FinalResp` 是它的反面。
+- `HSH2Src.inst_kind`：在**完整实例**这个明确限定的域上（`HSH2Pair.Generated`，即来自 `HFXH2Msg.parts` 且 `Whole_`），两者取值相同。证明分两种情形：单独成条的中间响应不带 END_STREAM（`HSH2Src.interim_not_fin`），其余实例要么末单元带 END_STREAM，要么只能是中间响应（`HSH2Src.parts_head`）。
+- `HSH2Src.final_before_end`：在 `HFXH2Ex.gives_up` 上，服务器在流 1 上的回答种类已经是最终（头部是 200），但末单元不带 END_STREAM，消息也还不完整。所以**不完整消息上两者确实分离**，一般化到 SD-TR 的 `ProtocolState` 时要用种类，不能用 `EndsStream` 顶替。
 
 用 SD-TR 的话说：这一轮把 `ProtocolState` 的「种类不变」一项在 HTTP/2 的实例层写了出来（中间响应不终结事务），但「最终响应之后不再有别的响应归给它」这一项还没有证。
 
@@ -33,34 +41,49 @@ HS640 把一条流上的实例配了对。本轮（`theories/HSH2Src.v`，新建
 `h2obs aid` 把客户端读到的每条响应按**它来的那条流**归档。这个键不是投影自己造的：
 
 - `HSH2Src.aid_reads_the_record`（由 `XOneH2.rw_id`）：`rw` 的每一条写出都以那条流既作键、又作实例身份的载体——也就是说，`aid` 只是把审计观察里本来就带着的流号照搬过去。HF 的客户端审计里每个响应帧都带流号（`HFH2AuditSession.observation` 的 `Frame Remote i e`），所以按流号归档读的是 HF 自己的记录，不是额外加的解释。
-- `HSH2Src.aid_not_free`：在 HS642 的执行上，任何把某条写出的键移离它那条流的归属函数都被判为违反（经 `XOneH2.viol_of`）。所以 `aid` 不是随便选的一种解释，而是这条执行上唯一不被判违反的那种。
-- 它**不能**做的事：把响应变成「对那条请求的答复」。那是 SD-TR 意义上的 `TransactionLink`，要求回答所用的响应正是为那条请求写出的那个；`HSH2Src.early_not_after` 说明流号给不出它。这正是 P₁ 与 P₃ 的分界。
+- `HSH2Src.aid_unique`（F295 整改）：在 HS642 的执行上，**只要某条实际出现的流（1 或 3）的键被移离它自己**，观察就被判为违反（经 `XOneH2.viol_of`）。原来的 `aid_not_free` 只覆盖了流 1，漏掉了 `att(1)=1` 而 `att(3)≠3` 的情形，现在两条流都覆盖了。两项限定保留并写明：只讨论良构观察（`wfb = true`），唯一性只针对**实际出现的归属键**，函数在其他输入上的取值不受约束（`HSH2Src.aid_keeps_keys` 说 `aid` 在这两个键上就是恒等）。
+- 它**不能**做的事：把响应变成「对那条请求的答复」。那是 SD-TR 意义上的 `TransactionLink`，要求回答所用的响应正是为那条请求写出的那个；光有流号给不出它。这正是 P₁ 与 P₃ 的分界。
 
 HF 的客户端**没有**提供的是事务级的归档事件：观察里有流号，没有「这条响应属于哪个事务」的独立记录。在纯 HTTP/2 上按流号恢复归属是协议语义本身规定的解释（流是请求与响应的载体），但它只到流级交付这一层。
 
-## 五、「答复性」的必要条件，以及它为什么还不够
+## 五、F296：`AfterRequest` **不是**答复性的必要条件
 
-`HSH2Src.AfterRequest` 给出一个必要条件：请求在这条执行里被服务器整条读到，响应被服务器生成，并且存在执行中的一个时点，在那里服务器手上正好是这条请求的单元、而且**在这条流上还没有说过话**。
+按评审第三节，原报告把 `HSH2Src.AfterRequest` 定性为「响应归属正确的必要条件」，这个主张**撤回**。理由评审已经说清：服务器完全可以在读完整条请求之前就发出中间响应或提前拒绝，这时最终响应的来源仍然可以完全正确，而 `AfterRequest` 不成立；主线的 `TRSync.TransactionLink` 也只要求已交付的响应能对应到该事务请求的读写记录，并不要求先把请求读完。所以
 
-- `HSH2Src.one_after`：HS641 的那条执行满足它。
-- `HSH2Src.early_no_request`：在 HF-X 的 `HFXH2Ex.early` 里，服务器在流 1 上**从来没有**整条请求（客户端的头部段没有 END_STREAM），而客户端已经整条收到了响应（`HFXH2Ex.answered_early`）。于是 `HSH2Src.early_not_after` 说那里不可能有 `AfterRequest`。
+$$\neg\mathrm{AfterRequest}(e)\not\Rightarrow\neg\mathrm{TransactionLink}(e)$$
 
-所以「响应生成在请求所在的那条流上」**推不出**「响应是对那条请求的答复」。这正是 P₃ 的边界：响应是不是由那条请求算出来的，是关于服务器自身处理的事实，HF-X 不建模它——它属于服务器模型（SD-TR 的事务精化），不属于协议的分帧。本轮把协议这一层能说的说清楚，把其余的如实登记。
+而且本项目也没有给出这两个谓词之间的映射证明。
 
-## 六、四个命题
+保留下来的是 `HSH2Src.early_not_after` 以及它准确证明的那件事：
 
-| 命题 | 本轮状态 |
-|---|---|
-| P₁ 消息被正确交付到所属流 | 成立（HS641–HS643），本轮给出交付与生成的一般对应 |
-| P₂ 两端对该消息的解释一致 | 请求方向逐执行成立；一般版本未证 |
-| P₃ 响应确实为对应请求生成 | **部分**：协议层面只能到「交付指认生成者」与 `AfterRequest` 这个必要条件；按 SD-TR 的口径这是 `TransactionLink`，充分性需要服务器模型，登记给 SD-TR |
-| P₄ 局部对应组成一致的事务历史 | 仍然未证，也不预先假定可由 P₁∧P₂∧P₃ 推出 |
+> 同流响应已经完整交付，**推不出**服务器此前已经完整接收该流的请求。
+
+- `HSH2Src.early_no_request`：在 HF-X 的 `HFXH2Ex.early` 里，服务器在流 1 上**从来没有**整条请求（客户端的头部段没有 END_STREAM）。
+- `HSH2Src.early_answered_without_after`：同一条执行里客户端已经整条收到了响应，而 `AfterRequest` 在任何位置都不成立。合在一起，这是一条有价值的协议事实，但**不能**据此判定事务归属错误。
+- `HSH2Src.AfterRequest` 本身与 `HSH2Src.one_after` 保留：它们说的是「HS641 那条执行里服务器确实先读完了请求才说话」，是对那条执行的刻画，不是对一切正确执行的要求。
+
+## 六、四个命题，P₃ 分三层
+
+按评审第四节，P₃ 分层表述：
+
+| 命题 | 含义 | 本轮状态 |
+|---|---|---|
+| P₁ 消息被正确交付到所属流 | — | 成立（HS641–HS643），本轮给出交付与生成的一般对应 |
+| P₂ 两端对该消息的解释一致 | — | 请求方向逐执行成立；一般版本见 HS645 |
+| P₃a | 响应由对端在对应流上生成 | **成立**，一般性证明 `HSH2Src.resp_origin` |
+| P₃b | 响应被归属于相应请求实例 | **部分**：`HSH2Src.Answers` 配上位置，`HSH2Src.aid_unique` 说明在 HS642 那条执行上、实际出现的键上没有别的归属能通过判定 |
+| P₃c | 响应的生成来源确实是该请求所属事务 | **OPEN**，且不在 HS 内部加假设 |
+| P₄ 局部对应组成一致的事务历史 | — | 仍然未证，也不预先假定可由 P₁∧P₂∧P₃ 推出 |
+
+P₃c 不要求服务器的业务逻辑正确：问的是事务身份是否保持，不负责证明响应内容答得对（与 SD-TR 把 `Sync` 和 `Integrity` 分开同一个方向）。
+
+**表达能力缺口（交给 HTTP 形式化语义适用性审查）**：HF-X 的事件里没有「生成这条响应时依据的是哪个事务」这项记录。`HFXH2Unit.uev` 只带端点、序号、流号和单元，`HFXH2Msg.uinst` 只带 `u_from`、`u_to`、`u_sid`、`u_item`。所以 P₃c 在现有执行语义里无法表述，只能作为缺口登记，不能靠往执行域里添一条「来源正确」的假设来宣布 P₃ 成立。
 
 ## 七、本轮没有做的
 
-- `AfterRequest` 只是必要条件，没有给出充分条件，也没有定义「由该请求算出」（SD-TR 的 `TransactionLink`）。
-- `ProtocolState` 的第二项（最终响应之后不再有别的响应归给该事务）在 HTTP/2 上还没有证；`HSH2Src.FinalKind` 只是把终局性算了出来。
-- `HSH2Src.aid_not_free` 是这条执行上的结论，不是对一切执行的「归属唯一」定理。
+- `AfterRequest` 既不是必要条件，也没有给出充分条件；它与 `TRSync.TransactionLink` 之间没有映射证明。
+- `ProtocolState` 的第二项（最终响应之后不再有别的响应归给该事务）在 HTTP/2 上还没有证；`HSH2Src.inst_kind` 只是把「种类」与「终结流」在完整实例上对齐。
+- `HSH2Src.aid_unique` 是这条执行上的结论，不是对一切执行的「归属唯一」定理。
 - `one_after` 的时点是算出来的（执行的前缀），没有一般性的「前缀单调性」引理把它推广到任意执行。
 - 响应方向的逐字段相等、`RST_STREAM`／`GOAWAY`（HS646）仍未做。
 
@@ -88,10 +111,12 @@ H1 一侧本轮不动（第一组已冻结）。`HSFinal.DomRange`（HCC v1）�
 
 ## 本轮的定理
 
-`theories/HSH2Src.v`（新建）：`resp_origin`、`req_origin`、`lost_undelivered`、`one_after`、`early_no_request`、`early_not_after`、`again_goes`、`again_answers`、`again_no_exchange`、`exchange_answers`、`aid_reads_the_record`、`aid_not_free`。
+`theories/HSH2Src.v`（新建）：`resp_origin`、`req_origin`、`lost_undelivered`、`one_after`、`early_no_request`、`early_not_after`、`early_answered_without_after`、`again_goes`、`interim_not_fin`、`parts_head`、`inst_kind`、`final_before_end`、`again_answers`、`again_no_exchange`、`exchange_answers`、`aid_reads_the_record`、`aid_not_free`、`aid_unique`、`aid_keeps_keys`。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2439 -->
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2461 -->
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2462 -->
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2469 -->
