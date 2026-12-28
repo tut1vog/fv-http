@@ -657,3 +657,5 @@ RS 线 #899 的 `RSJudge.shows_judge`、`judged_real`：REF 的每个可达执�
 - `ref_bound_clean`、`ref_all`：在这样的状态上，以 SD-TR 的 `ended_of` 作各连接的 hop B 观察、`lateb_on` 作读方标志，任何最终观察都没有边界冲突；`ref_not_late`：标志在每条连接上为假。`Judge` 推出 `EOK`，后者推出 `LastOpen`，没有其他前提。
 - 接不上的部分：最终判定的归属、转换、单跳三类和完整性部分，判定对象是执行的 HCC-X 两跳记录（`UObsD.obsD_of`），它只对 RT 的 desk 定义。REF 没有这样的投影（没有带转发、转送行的两跳记录，没有已开始交付表，没有长度日志），SD-TR 在 REF 上的 `Right` 也没有像 RT 的 `TRBegun.mis_exactly` 那样与 `DMis` 对应。缺的就是 REF 执行到 HCC-X 两跳观察的投影及其忠实性证明。
 - REF 的执行全部正确，这只检验误拒风险。
+
+**补登记到 F317 未覆盖范围（来自 SD-TR-V，#903）：** HEAD 由代理自产表示时，`oc_len` 只登记长度，编码与长度是否出自同一份表示判定不了（`TRRep.same_log`、`length_no_judge`）；登记同时带编码即可（`TRRep.joint_exact`）。这是规则允许的情形，不是找到的执行，按缺证据登记，不在冻结前处理。
