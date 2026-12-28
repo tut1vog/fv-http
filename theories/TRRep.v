@@ -22,8 +22,11 @@
       was passes.  So does one that made it in the coding it says, with
       the same length, the same fields and the same log; and that one is
       right.  So the log of lengths does not decide it ([length_no_judge]).
-    - [old_length]: the length of the relayed response passes, whatever
-      was made.
+    - [old_length]: another matter, with the coding right.  The length of
+      the relayed response passes, whatever was made.  Here nothing is
+      missing from the log: it has the length of what was made, and the
+      check does not hold the kept length against it.  With that the
+      check is exact ([kept_length]).
     - [recoded_refused]: a gateway that writes the new coding and the new
       length is refused, as the coding is to be kept.
     - [joint_exact]: a log that gives coding and length of what was made
@@ -115,6 +118,13 @@ Theorem length_no_judge : ~ exists J : list field -> list field -> option nat ->
 Proof. intros (J & H). destruct same_log as (_ & E & _ & D & N). apply N, H. rewrite <- E. now apply H. Qed.
 Theorem old_length : Checks hd200 up5 up5 (log_len (Made in_gzip)) [] /\ ~ Describes up5 (Made in_gzip) up5.
 Proof. split; [split; vm_compute; reflexivity|]. intros [_ [E|E]]; vm_compute in E; discriminate E. Qed.
+Theorem kept_length up out r : r_coding r = coding up ->
+  (Describes up (Made r) out <-> Checks hd200 up out (log_len (Made r)) [] /\ (lens out = lens up -> lens up = [] \/ lens up = [H1Ser.dec (len (r_data r))])).
+Proof.
+  intros C. cbn [log_len]. rewrite made_checks. unfold Describes. rewrite C. split.
+  - intros [E L]. split; [tauto|]. intros K. rewrite <- K. tauto.
+  - intros [[E L] K]. split; [exact E|]. destruct L as [L|L]; [|tauto]. rewrite L. destruct (K L); tauto.
+Qed.
 Theorem recoded_refused : Describes up5 (Made in_br) recoded3 /\ (forall ev, ~ Checks hd200 up5 recoded3 ev []) /\ ~ UConvR.fwd1r (fnview up5 [] []) (fnview recoded3 [] []).
 Proof.
   split; [split; [vm_compute; reflexivity|left; vm_compute; reflexivity]|]. assert (N : coding recoded3 <> coding up5) by (vm_compute; discriminate). split; [intros ev [E _]; exact (N E)|].

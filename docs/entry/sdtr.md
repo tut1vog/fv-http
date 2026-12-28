@@ -2,15 +2,15 @@
 
 <!-- entry results-main 1497 -->
 - **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。见 [`sd-tr-i.md`](sd-tr-i.md)。
-- **事务级联合精化 SD-TR-V-A：局部检查何时等于整体检查。** 逐组检查无损，当且仅当整体关系是各组条件的合取（`TRJoin.lossless_local`）；三个字段两两检查仍会漏掉错误（`TRJoin.pairs_not_enough`）。归属与边界合起来等于 `EOK` 与 `Within`（`TRLate.joint_short`）。HEAD 的编码与长度，在沿用上游表示或同编码自产时现有规则已足够（`TRRep.relay_exact`、`TRRep.checks_exact`），否则缺编码登记（`TRRep.same_log`）。响应结束按宣告时刻的事实判定，后来的关闭不能补救（`TREnd.bad_stays`、`TREndEx.early_bad`），HF 的执行都不被误拒（`TREnd.run_no_bad`）。见 [`sd-tr-v.md`](sd-tr-v.md)。
+- **事务级联合精化 SD-TR-V-A：局部检查何时等于整体检查。** 逐组检查无损，当且仅当整体关系是各组条件的合取（`TRJoin.lossless_local`）；三个字段两两检查仍会漏掉错误（`TRJoin.pairs_not_enough`）。归属与边界合起来等于 `EOK` 与 `Within`（`TRLate.joint_short`）。HEAD 的编码与长度，在沿用上游表示或同编码自产时现有规则已足够（`TRRep.relay_exact`、`TRRep.checks_exact`）；同编码自产须写出新长度。另有两个独立的问题：自产表示改变编码而编码没有登记（`TRRep.same_log`），自产表示沿用不符的旧长度而规则放行（`TRRep.old_length`）；两者都还没有可达的错误执行。响应结束按宣告时刻的事实判定，后来的关闭不能补救（`TREnd.bad_stays`、`TREndEx.early_bad`），HF 的执行都不被误拒（`TREnd.run_no_bad`）。见 [`sd-tr-v.md`](sd-tr-v.md)。
 
 <!-- entry roadmap-done 2298 -->
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
-| 事务级联合精化 SD-TR-V-A | 完成，待验收：联合规约简化、联合分解、HEAD 表示转换、响应结束语义；完整的联合参考机不在本阶段 | `theories/TRLate.v`、`theories/TRJoin.v`、`theories/TRRep.v`、`theories/TREnd.v`、`theories/TREndEx.v`、[`sd-tr-v.md`](sd-tr-v.md) |
+| 事务级联合精化 SD-TR-V-A | 已验收：联合规约简化、联合分解、HEAD 表示转换、响应结束语义；完整的联合参考机不在本阶段 | `theories/TRLate.v`、`theories/TRJoin.v`、`theories/TRRep.v`、`theories/TREnd.v`、`theories/TREndEx.v`、[`sd-tr-v.md`](sd-tr-v.md) |
 
 <!-- entry limitations-scope 3797 -->
 
-- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。源站只对完整读完的请求作答；`TRMach` 不接受提前作答，即使归属正确；扩展候选 `TREarly.EOK` 接受，但它过宽：源站读过请求结尾后提前作答时，它看不出响应混入了别的交换的内容；`TRGround.Judge` 补上了这一项，已采用为有限执行域内的归属参考规约。两者都要求网关对自产与替换的登记属实；这已在 `RTSys` 上证明（`TRReal.real_run`），其他系统须各自证明。`Judge` 与归属正确的等价另有条件，不能把任意不接受都解释为归属错误。归属正确按八位组来源定义，没有证明与应用层数据依赖等价。请求边界由正式参考规约 `TRBound.BoundaryOK` 单独判定；它与请求解释错误的等价在 `TRGround` 系统中证明，`RTSys` 的源站总是读对边界，那里只说明它不误拒。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。响应结束（`TREnd.EndAt`）只覆盖 HTTP/1.1 单条连接，不含协议切换与隧道，且尚未与 HCC-X 的响应投影对照；分界正确不表示生成的内容已完整交付。HEAD 自产表示的编码没有登记，编码与长度是否出自同一份表示在这种情形下无法判定（`TRRep.length_no_judge`）。见 [`sd-tr-v.md`](sd-tr-v.md) 第六节。
+- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。源站只对完整读完的请求作答；`TRMach` 不接受提前作答，即使归属正确；扩展候选 `TREarly.EOK` 接受，但它过宽：源站读过请求结尾后提前作答时，它看不出响应混入了别的交换的内容；`TRGround.Judge` 补上了这一项，已采用为有限执行域内的归属参考规约。两者都要求网关对自产与替换的登记属实；这已在 `RTSys` 上证明（`TRReal.real_run`），其他系统须各自证明。`Judge` 与归属正确的等价另有条件，不能把任意不接受都解释为归属错误。归属正确按八位组来源定义，没有证明与应用层数据依赖等价。请求边界由正式参考规约 `TRBound.BoundaryOK` 单独判定；它与请求解释错误的等价在 `TRGround` 系统中证明，`RTSys` 的源站总是读对边界，那里只说明它不误拒。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。响应结束（`TREnd.EndAt`）只覆盖 HTTP/1.1 单条连接，不含协议切换与隧道，且尚未与 HCC-X 的响应投影对照；分界正确不表示生成的内容已完整交付。HEAD 自产表示的编码没有登记，编码与长度是否出自同一份表示在这种情形下无法判定（`TRRep.length_no_judge`）。另外，自产表示沿用不符的旧长度时，现有长度检查会通过（`TRRep.old_length`），这与编码登记无关。两者都是规则层面的结果，没有可达的错误执行。见 [`sd-tr-v.md`](sd-tr-v.md) 第六节。
 
 <!-- entry architecture-relations 7357 -->
 | RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
@@ -66,6 +66,7 @@
 | `TRJoin.pairs_not_enough`、`TRJoin.pairs_no_check` | 三个字段两两联合检查仍会漏掉错误，任何两两检查都不能补救 | 具体关系 |
 | `TRRep.get_joint`、`TRRep.relay_exact`、`TRRep.checks_exact` | HCC-X 对编码与长度的检查恰好等于两者描述同一份表示 | 依次为：有内容且上游长度相符或没有；HEAD 沿用上游；HEAD 同编码自产并写出新长度 |
 | `TRRep.length_no_judge`、`TRRep.joint_exact` | 只登记长度时没有判定器；同时登记编码与长度即可精确判定 | 前者由规则允许的具体结果得出，不是找到的执行 |
+| `TRRep.old_length`、`TRRep.kept_length` | 编码相同的自产表示沿用不符的旧长度，现有检查仍通过；要求保留的长度与已有登记一致后，检查精确 | 前者为规则允许的具体结果，不是找到的执行；后者要求编码相同 |
 | `TREnd.bad_stays`、`TREnd.end_stays` | 没有依据的结束宣告在任何后续中仍是错误；已有的依据不会丢失 | 任意事件序列 |
 | `TREnd.marks_free`、`TREnd.end_one` | 判定不使用读方自己的读完标记；结束位置与是否最终响应唯一 | 后者要求正常结束之后不再有内容到达 |
 | `TREnd.run_grounded`、`TREnd.run_no_bad` | 执行中宣告的每个结束都有依据 | HF 单条 HTTP/1.1 连接的任意执行 |
