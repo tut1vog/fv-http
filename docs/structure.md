@@ -799,6 +799,7 @@
 | `docs/sd-tr-v.md` | SD-TR-V-A 报告：事务级联合精化，哪些联合约束必要、冗余或缺证据 |
 | `docs/sd-tr-v-e.md` | SD-TR-V-E 报告：Desync 核心的必要性、充分性与生效时刻，候选 `Sync2`，v0.2 的派生冲突分类 |
 | `docs/sd2-i.md` | SD-2.0-I 报告：`Sync2` 的独立充分性、必要性、适用域与剩余缺口 |
+| `docs/sd2-ii.md` | SD-2.0-II 报告：下游提交、事务生命周期、候选核心 `Core2`、执行对核心的决定性与待裁决事项 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -877,6 +878,10 @@
 | `theories/TRCutEnd.v` | SD-2.0-I：客户端可按任意规则宣告响应结束的系统，响应结束的充要判定 |
 | `theories/TRLevel.v` | SD-2.0-I：HF 有序执行没有不一致的协议切换 |
 | `theories/TRAgree.v` | SD-2.0-I：两个执行域上两种核心与 v0.2 冲突的对应；首轮域不决定重复交付 |
+| `theories/TRDown.v` | SD-2.0-II：代理对下游的提交、事务生命周期、消息来源与候选核心 `Core2` |
+| `theories/TRDownEx.v` | SD-2.0-II：`Core2` 各分量的独立见证；内容重复与重复响应、中间响应的各种情形 |
+| `theories/TRDecide.v` | SD-2.0-II：执行能否决定核心；`Core2` 在两个执行域与小系统上的结论 |
+| `theories/TRDownH2.v` | SD-2.0-II：HTTP/2 一个流的响应实例与下游提交的对接 |
 | `theories/TRKinds.v` | SD-TR-V：由 HCC-X v0.2 派生的三类冲突（失步、完整性、证据不足）及其可靠性 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
