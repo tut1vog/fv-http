@@ -247,3 +247,47 @@ Theorem first_xf_not_gap cx g : HSOne.TargetDet cx gq -> ~ XOneH1B.HGap (first_x
 Proof.
   intros TD (_ & _ & Nh). destruct (first_xf_safe cx g TD) as (_ & _ & Hc). exact (Nh Hc).
 Qed.
+
+(** ** HS-F265: the request intervals are the server's own read intervals
+
+    [first_qrd] takes the requests from the server's log but the
+    intervals from [HSProjReq.qspan], the client's side, so
+    [first_dirq_same] alone does not yet say the two ends compute the
+    same intervals.  [HSXObs.srv_reads_of_run] is the missing link: it
+    says those rows are a record of the server's reads, each row's
+    interval being where the server's own reader landed
+    ([HSJoint.conn_read_at] is what proves it).  Instantiated at this
+    run: *)
+Theorem first_jrun : JRun cl2 origin_idle jfresh (ak4, as4).
+Proof. exact (steady_run _ _ _ (strun_steady _ _ _ _ first_run)). Qed.
+
+Theorem first_srv_reads cx g :
+  SrvReadRows origin_idle as4 (fun q => XOneH1B.HQ (qvf cx g q)) (first_qrd cx g).
+Proof. exact (srv_reads_of_run cx g cl2 origin_idle ak4 as4 first_jrun). Qed.
+
+(** The one row of this run, with the interval the server read on. *)
+Corollary first_read_span cx g :
+  exists q, nth_error (s_log as4) 0 = Some (Took q) /\
+    ReadSpan origin_idle as4 0 (fst (XOneH1B.bsp (sq0, Some 0, XOneH1B.HQ (qvf cx g gq))))
+      (snd (XOneH1B.bsp (sq0, Some 0, XOneH1B.HQ (qvf cx g gq)))).
+Proof.
+  destruct (first_srv_reads cx g) as (_ & H).
+  destruct (H 0 (sq0, Some 0, XOneH1B.HQ (qvf cx g gq)) ltac:(vm_compute; reflexivity)) as (q & E & _ & Rs).
+  exists q. split; [exact E|exact Rs].
+Qed.
+
+(** ** HS-F266: what is still provided from outside the projection
+
+    Three things are not read off the state by the projection functions:
+    the list of response texts (supported by [first_out]), the
+    completeness flags and the [None] partial read, and the premise
+    [HSOne.TargetDet].  [first_buffers] is the execution fact behind the
+    flags - at the end nothing is left unread or unwritten on either
+    side - but the flags remain fields the observation declares.  So the
+    round is filed as: the first conditional safety witness on a real HF
+    execution, with the two ends' records proved equal, and the uniform
+    extraction of the completeness flags still to be done. *)
+Theorem first_buffers :
+  c_in ak4 = [] /\ c_left ak4 = [] /\ s_in as4 = [] /\ s_left as4 = [] /\
+  s_done as4 = length (s_said as4) /\ c_all ak4 = s_out as4 /\ s_all as4 = c_out ak4.
+Proof. repeat split. Qed.
