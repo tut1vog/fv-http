@@ -10,40 +10,53 @@
     units, SD-TR's controls, HS, RT and RS executions are the next parts
     of F312. *)
 From Stdlib Require Import List.
-From FvHttp Require UV02 UFinalI UObsC UObsD UV02T UFaith UFaith2 UMech XOne XTwo XOneView UTargetRT UBoundOK UConsume.
+From FvHttp Require UV02 UV02R UCand2 UConvR5 UFinalI UObsC UObsD UV02T UFaith UFaith2 UMech XOne XTwo XOneView UTargetRT UBoundOK UConsume.
 Import ListNotations.
 
 Set Default Goal Selector "!".
 
-Definition embed t : UFinalI.obsF := UFinalI.ObsF (UObsC.ObsC (UObsD.ObsD t [] [] [] []) []) false.
+Definition embed t : UFinalI.obsF := UFinalI.ObsF (UObsC.ObsC (UObsD.ObsD t [] [] [] []) []) false false.
 
 Lemma bound_nil t : UObsC.EvBound (UObsC.ObsC (UObsD.ObsD t [] [] [] []) []).
 Proof. split; [constructor|intros i n []]. Qed.
 
-Theorem final_viol t : UV02T.TViolQ t -> UFinalI.FViol (embed t) /\ UFinalI.FConfR (embed t).
+Theorem final_viol t : UV02T.TViolQ t -> (XTwo.ConvR UV02T.J21q t -> XTwo.ConvR UConvR5.J21r t) -> UFinalI.FViol (embed t).
 Proof.
-  intros V. assert (C : UObsC.CViol (UObsC.ObsC (UObsD.ObsD t [] [] [] []) [])).
-  { split; [split; [exact (proj1 V)|exact (bound_nil t)]|left; left; exact (proj2 V)]. }
-  split; [exact (UFinalI.cviol_fviol (embed t) C)|exact (proj2 C)].
+  intros V R. apply UFinalI.cviol_fviol; [|exact R]. split; [split; [exact (proj1 V)|exact (bound_nil t)]|left; left; exact (proj2 V)].
 Qed.
-Lemma final_viol_fix t : UV02T.TViolQ t -> UFinalI.FViol (embed t).
-Proof. intros V. exact (proj1 (final_viol t V)). Qed.
+Lemma final_hop t : UCand2.TWFV UV02T.J21q t -> XTwo.HopConf UV02T.J21q t -> UFinalI.FViol (embed t) /\ UFinalI.FConfH (embed t).
+Proof. intros W H. split; [split; [split; [exact W|exact (bound_nil t)]|right; right; left; exact H]|exact H]. Qed.
+Lemma final_convq t : UCand2.TWFV UV02T.J21q t -> XTwo.ConvQ UV02T.J21q t -> UFinalI.FViol (embed t) /\ UFinalI.FConfT (embed t).
+Proof. intros W Q. split; [split; [split; [exact W|exact (bound_nil t)]|right; left; left; exact Q]|left; exact Q]. Qed.
 
 Theorem final_ill t : UV02T.TIllQ t -> UFinalI.FIll (embed t).
 Proof. intros N (V & _). exact (N V). Qed.
 
-Theorem r_f30 : UFinalI.FViol (embed (UFaith.ftwo UMech.va30 75 UMech.req30 (nth 0 UMech.rd30 UMech.dreq))).
-Proof. exact (final_viol_fix _ UV02T.f30_T). Qed.
-Theorem r_f29 : UFinalI.FViol (embed (UFaith.ftwo UMech.va29 68 UFaith.req29 (nth 0 UMech.rd29 UMech.dreq))).
-Proof. exact (final_viol_fix _ UV02T.f29_T). Qed.
-Theorem r_f21two : UFinalI.FViol (embed UFaith2.f21two).
-Proof. exact (final_viol_fix _ UV02T.f21two_T). Qed.
-Theorem r_f28 : UFinalI.FViol (embed (UFaith.ftwo UMech.va28 65 (nth 0 UMech.wr28 UMech.dreq) (nth 0 UMech.wr28 UMech.dreq))).
-Proof. exact (final_viol_fix _ UV02T.f28_T). Qed.
-Theorem r_m21 : UFinalI.FViol (embed UMech.t21).
-Proof. exact (final_viol_fix _ UV02T.m21_T). Qed.
-Theorem r_m28 : UFinalI.FViol (embed UMech.t28).
-Proof. exact (final_viol_fix _ UV02T.m28_T). Qed.
+(** F315: each two-hop unit, with the kind of its conflict (none is a
+    [ConvR], so V-C13 moves none). *)
+Theorem r_f30 : UFinalI.FViol (embed (UFaith.ftwo UMech.va30 75 UMech.req30 (nth 0 UMech.rd30 UMech.dreq))) /\ UFinalI.FConfH (embed (UFaith.ftwo UMech.va30 75 UMech.req30 (nth 0 UMech.rd30 UMech.dreq))).
+Proof.
+  destruct UCand2.f30_kept as (W & _). apply final_hop; [exact W|right].
+  destruct UFaith.f30 as (Wh & _ & (_ & C) & _). refine (UV02T.hop_b_noresp _ _ Wh C); reflexivity.
+Qed.
+Theorem r_f29 : UFinalI.FViol (embed (UFaith.ftwo UMech.va29 68 UFaith.req29 (nth 0 UMech.rd29 UMech.dreq))) /\ UFinalI.FConfH (embed (UFaith.ftwo UMech.va29 68 UFaith.req29 (nth 0 UMech.rd29 UMech.dreq))).
+Proof.
+  destruct UCand2.f29_kept as (W & _). apply final_hop; [exact W|right].
+  destruct UFaith.f29 as (Wh & _ & (_ & C) & _). refine (UV02T.hop_b_noresp _ _ Wh C); reflexivity.
+Qed.
+Theorem r_f21two : UFinalI.FViol (embed UFaith2.f21two) /\ UFinalI.FConfH (embed UFaith2.f21two).
+Proof.
+  destruct UCand2.f21_kept as (W & _). apply final_hop; [exact W|right].
+  destruct UFaith2.f21_viol as (Wh & (_ & C) & _). refine (UV02T.hop_b_noresp _ _ Wh C); reflexivity.
+Qed.
+Theorem r_f28 : UFinalI.FViol (embed (UFaith.ftwo UMech.va28 65 (nth 0 UMech.wr28 UMech.dreq) (nth 0 UMech.wr28 UMech.dreq))) /\ UFinalI.FConfT (embed (UFaith.ftwo UMech.va28 65 (nth 0 UMech.wr28 UMech.dreq) (nth 0 UMech.wr28 UMech.dreq))).
+Proof.
+  destruct UV02R.f28_Q as (W & _). apply final_convq; [exact W|]. destruct UFaith2.f28_reparse as (_ & _ & Q). exact Q.
+Qed.
+Theorem r_m21 : UFinalI.FViol (embed UMech.t21) /\ UFinalI.FConfH (embed UMech.t21).
+Proof. destruct UV02R.m21_Q as ((W & _) & (_ & Q)). apply final_hop; [exact W|right; exact Q]. Qed.
+Theorem r_m28 : UFinalI.FViol (embed UMech.t28) /\ UFinalI.FConfT (embed UMech.t28).
+Proof. destruct UV02R.m28_Q as (W & _). apply final_convq; [exact W|]. destruct UMech.m28 as (_ & _ & _ & Q). exact Q. Qed.
 Theorem r_m30_ill : UFinalI.FIll (embed UMech.t30).
 Proof. exact (final_ill _ UV02T.m30_ill_T). Qed.
 Theorem r_m29_ill : UFinalI.FIll (embed UMech.t29).
@@ -58,18 +71,20 @@ Proof. exact (final_ill _ UV02T.m29_ill_T). Qed.
     checked and known, hop A's targets identified, hop B's boundaries
     right, no unsealed rest.  For SD-TR's Safe controls these are the
     remaining part of F312. *)
-Theorem dviol_fviol o s : UObsD.DViol o -> UFinalI.FViol (UFinalI.ObsF (UObsC.ObsC o []) s).
+Theorem dviol_fviol o s l : UObsD.DViol o -> (XTwo.ConvR UV02T.J21q (UObsD.od_cut o) -> XTwo.ConvR UConvR5.J21r (UObsD.od_cut o)) -> UFinalI.FViol (UFinalI.ObsF (UObsC.ObsC o []) s l).
 Proof.
-  intros (V & C). split; [split; [exact V|split; [constructor|intros i n []]]|left; left; exact C].
+  intros (V & C) R. apply UFinalI.cviol_fviol; [|exact R]. split; [split; [exact V|split; [constructor|intros i n []]]|left; exact C].
 Qed.
+Theorem dmis_fviol o s l : UObsD.DValid o -> UObsD.DMis o -> UFinalI.FViol (UFinalI.ObsF (UObsC.ObsC o []) s l) /\ UFinalI.FConfA (UFinalI.ObsF (UObsC.ObsC o []) s l).
+Proof. intros V M. split; [split; [split; [exact V|split; [constructor|intros i n []]]|left; right; right; right; exact M]|right; right; right; exact M]. Qed.
 
 Theorem dsafe_fsafe c s : UObsD.DSafe (UObsC.oc_obs c) -> UObsC.EvBound c -> ~ UObsC.CLConf c -> ~ UObsC.CLUnk c -> UObsC.CLCover c ->
   XOne.Full UTargetRT.vfull2 (XOne.rqs (XTwo.ta (UObsD.od_cut (UObsC.oc_obs c)))) -> XOne.Full UTargetRT.vfull2 (XOne.rsp (XTwo.ta (UObsD.od_cut (UObsC.oc_obs c)))) ->
   UBoundOK.HBoundOK (XTwo.tb (UObsD.od_cut (UObsC.oc_obs c))) -> ~ UConsume.HRestGap (UConsume.Sealed (XTwo.tb (UObsD.od_cut (UObsC.oc_obs c))) s) ->
-  UFinalI.FSafe (UFinalI.ObsF c s).
+  UFinalI.FSafe (UFinalI.ObsF c s false).
 Proof.
   intros (V & N & D) E Nc Nu Cv Tq Tr B R. split; [split; [exact V|exact E]|split].
-  - intros [[C|C]|C]; [exact (N C)|exact (Nc C)|exact (C B)].
+  - pose proof (UFinalI.convr_q (UObsD.od_cut (UObsC.oc_obs c))) as Q. assert (Lf : false = true -> False) by discriminate. revert N Nc B Q Lf. unfold UFinalI.FConf, UFinalI.FConfA, UFinalI.FConfT, UFinalI.FConfH, UFinalI.FConfB, UObsD.DConf, UCand2.TConflictV. cbn. tauto.
   - constructor; [exact D|exact (conj Tq Tr)|split; [exact Nu|exact Cv]|exact R].
 Qed.
 
@@ -80,7 +95,7 @@ Qed.
     two-hop conflict.  The units of the frozen 21 stated on one hop are so
     carried over wherever they occur behind a proxy; a two-hop record of
     each is not constructed here. *)
-Theorem hop_b_final f : UFinalI.FValid f -> UV02.QConflict (UFinalI.hopB f) -> UFinalI.FViol f /\ UFinalI.FConfR f.
+Theorem hop_b_final f : UFinalI.FValid f -> UV02.QConflict (UFinalI.hopB f) -> UFinalI.FViol f /\ UFinalI.FConfH f.
 Proof.
-  intros V C. assert (R : UFinalI.FConfR f) by (left; left; left; right; exact C). split; [split; [exact V|left; exact R]|exact R].
+  intros V C. assert (R : UFinalI.FConfH f) by (right; exact C). split; [split; [exact V|right; right; left; exact R]|exact R].
 Qed.

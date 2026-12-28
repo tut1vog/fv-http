@@ -549,7 +549,7 @@ SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察
 
 ## 三十九、BoundaryOK 接入最终接口（`theories/UBoundOK.v`，候选，草稿）
 
-SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ EndCorrect`，`bound_exactly`：它成立恰当没有请求被解释错。`UBoundOK.HEndOK`：读方完整取走的请求（`br`）在它起点所在的写出请求的结尾结束；`HBoundOK := HIntact ∧ HEndOK`，`hboundb_ok`；回归 `r_short_end`（写出 [0,10)、完整取走为 [0,5)：完整但结尾错）、`r_unread_ok`。`UFinalI.FConfB` 改为 `¬HBoundOK`（`bound_viol`；`intact_viol` 由它推出）。`br` 的结尾指宣告的结尾，包括作答后丢弃到该结尾的内容，不是已计入处。SD-TR 已证（`TRBoundHcc`，依赖 #896，#896 合入后收入本 PR）：在新记录 `Ended`（`br` 取宣告的结尾，`bp` 取已计入处，只登记未宣告结束的请求）上，`HEndOK` 与 `EndCorrect` 等价（`ends_seen`）；在条件 Tidy（宣告结束后不再为该请求计入内容）下，各连接上的 `HBoundOK` 与 `BoundaryOK` 等价（`bound_seen`）；RT 的任意可达执行满足 `HBoundOK`（`rt_bound`）。局限：`HBoundOK` 看不到宣告结束之后的多读，那时区间已固定（`two_seen`）。
+SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ EndCorrect`，`bound_exactly`：它成立恰当没有请求被解释错。`UBoundOK.HEndOK`：读方完整取走的请求（`br`）在它起点所在的写出请求的结尾结束；`HBoundOK := HIntact ∧ HEndOK`，`hboundb_ok`；回归 `r_short_end`（写出 [0,10)、完整取走为 [0,5)：完整但结尾错）、`r_unread_ok`。`UFinalI.FConfB` 改为 `¬HBoundOK`（`bound_viol`；`intact_viol` 由它推出）。`br` 的结尾指宣告的结尾，包括作答后丢弃到该结尾的内容，不是已计入处。SD-TR 已证（`TRBoundHcc`，依赖 #896，#896 合入后收入本 PR）：在新记录 `Ended`（`br` 取宣告的结尾，`bp` 取已计入处，只登记未宣告结束的请求）上，`HEndOK` 与 `EndCorrect` 等价（`ends_seen`）；在条件 Tidy（宣告结束后不再为该请求计入内容）下，各连接上的 `HBoundOK` 与 `BoundaryOK` 等价（`bound_seen`）；RT 的任意可达执行满足 `HBoundOK`（`rt_bound`）。局限：`HBoundOK` 看不到宣告结束之后的多读，那时区间已固定。`two_seen` 只说明被误读的执行 `late_more` 的观察通过 `hboundb`；它给出的两份区间列表并不相同，所以没有证明两条执行的完整投影相同而 `BoundaryOK` 相反（这是 SD-TR-V 的 TR38）。
 
 ## 四十、F312：最终接口上的回归（第一部分，`theories/UFinalR.v`）
 
@@ -562,7 +562,7 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 
 用户 12:01 验收：`BoundaryOK` 是 SD-TR 的正式请求边界参考规约。最终判定的边界冲突 `FConfB f := ¬HBoundOK (hopB f)`，`HBoundOK = HStarts ∧ HWithin ∧ HEndOK`（三项全部覆盖）。
 
-- 与 SD-TR 规约的对应（SD-TR 证明，`TRBoundHcc`）：`ends_seen`（`EndCorrect` ↔ 各连接 `HEndOK`，无附加条件）；`bound_seen`（在 `Tidy` 下 `BoundaryOK` ↔ 各连接 `HBoundOK`）；`rt_bound`（RT 任意可达执行满足 `HBoundOK`）；`two_seen`（没有 `Tidy` 时，宣告结束后的多读在观察上看不到）。
+- 与 SD-TR 规约的对应（SD-TR 证明，`TRBoundHcc`）：`ends_seen`（`EndCorrect` ↔ 各连接 `HEndOK`，无附加条件）；`bound_seen`（在 `Tidy` 下 `BoundaryOK` ↔ 各连接 `HBoundOK`）；`rt_bound`（RT 任意可达执行满足 `HBoundOK`）；`two_seen`（没有 `Tidy` 时，宣告结束后的多读可以通过观察：被误读的 `late_more` 通过 `hboundb`；它的两份区间列表不同，不证明完整投影不可区分，后者是 TR38）。观察缺口（用户提议增加一位 `Late`）由 SD-TR-V（TR36–TR38）与本线联合处理，处置之前 v0.2 不冻结。处置见下一段。
 - 错误宣告结束直接判违反：`UFinalB.wrong_end_viol`：源站在 `x` 宣告一个请求结束，而它起点所在的写出请求在 `b ≠ x` 结束，则该连接上任何有效的最终观察都是违反，不是 Gap，也不是 Safe；证明不查看任何完整性条件。`unstarted_viol`：从不是写出请求起点的位置开始计入的请求同样判违反。
 - `misread_conf`、`misread_not_all`：在 `Tidy` 下，被误读的执行（`TRBound.Misread`）至少有一个连接有边界冲突；它各连接的有效最终观察不可能全都不是违反。
 
@@ -572,3 +572,38 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 - `restb`、`restb_safe`：长度检查（`clokb`：每个转发的响应原样保留或删除 Content-Length，且有方法与状态上下文）、hop A 的目标身份（`fullsb`）、边界（`hboundb`）、剩余（`norestb` 或终止标志）在有限观察上判定；`DSafe` 加上它们即最终 Safe。
 - `safe_runs`：`TRVerdict.final_runs` 中全部 13 个 Safe 执行在最终接口上是 Safe。`sealed_rest`：其中 `closed_untaken`、`closed_half` 两个在 hop B 留有未取走的请求，靠源站关闭这一终止证据。
 - 修正（`UFinalI.FDone.fd_targets`）：原来写成 hop A 的一跳 `Complete vfull2 final1`，比说明（"每个 hop A 视图 `vfull2`"）强：`Complete` 还要求 hop A 记录完整、交换结束，而客户端放弃的交换由 `DDone` 处置。`abandoned_incomplete`：客户端在任何响应写出前重置流的 `half_right`，SD-TR 判 Safe、`DDone` 成立，旧条件却判 Gap。现改为 hop A 请求和响应两个方向的 `Full vfull2`。这只削弱完成性条件中多出的部分，不改变任何冲突判定。
+
+### 四十一（续）：读方的一位标志，去掉 `Tidy` 前提（`TRLate.v`、`TRLateHcc.v` 来自 SD-TR-V，`UFinalB` 第二部分）
+
+- 最终观察增加读方标志 `UFinalI.of_late`（按连接，与 `of_seal` 并列），`FConfB f := ¬HBoundOK (hopB f) ∨ of_late f = true`。标志的含义是 `TRLate.LateOn s c`：在该连接上，已宣告结束的请求又被计入内容；读方自己可维护它（`late_step`），一旦为真不再变假（`late_for_good`），不涉及写方。
+- SD-TR 的主定理 `TRLateHcc.bound_bit_on`：各连接 `Ended`、标志为真当且仅当 `LateOn` 时，`BoundaryOK s ↔ ∀c, HBoundOK (o c) ∧ l c = false`，不再需要 `Tidy`。接入：`UFinalB.bound_final`（`BoundaryOK` 恰当各连接的最终观察都没有边界冲突）、`late_viol`（多读即违反）、`misread_final`（被误读的执行不可能各连接都不是违反）。
+- 一位是必要的：`TRLateHcc.same_seen`：宣告结束后一次丢弃 3 个八位组，一次把它们计入原请求，两条执行在每条连接上的 `ended_of`、事实记录、流上内容和读取位置都相同，只有前者满足 `BoundaryOK`；`no_judge`：只看投影与事实记录的判定器不存在。
+- `TRLateHcc.real_not_late`：RTSys 上标志恒为假，`UFinalS.final_of` 取 `false`，RT 回归不变。`TRLateHcc.joint_bit`、`TRLate.joint_short`：与 `Judge` 合用时 `Judge ∧ BoundaryOK ↔ EOK ∧ Within`（TR35）。
+- `TRLate.v` 也在 SD-TR 线的 PR 中，内容相同。
+
+## 四十三、F313：V-C13 正式接入（`theories/UConvR5.v`）
+
+用户裁决（12:01）：V-C13 登记为 **HCC-X 在当前标准字段语义域内认可的响应转换**。不宣称一般 RFC 合规性（RFC 9110 对未识别字段另有转发要求）；批准删除 `Proxy-Authorization` 不代表认可向客户端泄露凭据，凭据保密是另一项性质，这里不判定。
+
+- `jdq3`、`J21r`：两跳判定器，响应转换用 `UConvR4.fwd1r3`，其余与 `UV02U.J21u` 相同；`convr_r`、`conf_r_u`：`J21r` 下的冲突都是原来的冲突；`wfv_r`：记录有效性不变。
+- 回归（三个字段各四种）：`host_cases`、`maxf_cases`、`pauth_cases`：原样保留允许；完全删除允许（`fwd1r` 下是冲突，只有这一种变化）；修改字段值是冲突；上游没有而下游新增是冲突。
+- 以上只针对原本受端到端保留检查的字段，既有逐跳字段规则不变。
+
+## 四十四、F314：最终冲突的分类（`UFinalI`、`theories/UFinalK.v`）
+
+`FConfR` 原来就是 `UObsC.CConf`，其中还包含长度转换冲突，把它整体称作响应归属不准确。现分四类（不要求互斥），`FConf` 是它们的析取：
+
+| 类别 | 定义 | 推出什么 |
+|---|---|---|
+| 归属 `FConfA` | `Assoc`、两跳 `Orphan`、`DupRelay`、`DMis` | `attr_dup`（真实的重复交付）、`attr_orphan`（没有客户请求的上游请求）、`attr_mis`（SD-TR 域内恰为误投）；`Assoc` 尚无独立解释 |
+| 转换 `FConfT` | `ConvQ`、V-C13 下的 `ConvR`、长度冲突 | `trans_convq`（真实转发的写出请求不是读入请求的转换）；长度冲突：转发的 Content-Length 不是代理所写内容在其上下文中的长度；`ConvR` 只由转换规则本身判定，没有独立解释，属于用户表中"消息转换 仍需明确覆盖范围" |
+| 单跳 `FConfH` | 任一跳上 v0.2 单跳语义的冲突 | 按条款由 `UErr`、`UErr3` 解释 |
+| 边界 `FConfB` | `¬HBoundOK` 或读方多读标志 | `UFinalB.wrong_end_viol`、`unstarted_viol`、`bound_final`、`late_viol`、`misread_final` |
+
+`fconf_old`：新的冲突都是原来的冲突（或边界冲突）；`fconf_vc13`：原来是冲突而现在不是的，恰是只有 V-C13 所允许变化的转发响应。`fsafe_csafe`、`fsafe_dsafe` 改为在没有 V-C4 `ConvR` 时成立；`cviol_fviol` 在 V-C4 的 `ConvR` 都是 V-C13 的 `ConvR` 时成立。
+
+## 四十五、F315（两跳部分）与 F316 的执行域
+
+- 冻结 21 项的两跳单元在最终判定器上保持违反，并标明类别：PH-30、PH-29、PH-21（`r_f30`、`r_f29`、`r_f21two`、`r_m21`）为单跳冲突；PH-28（`r_f28`、`r_m28`）为转换冲突（`ConvQ`）；机制观察 PH-29、PH-30（`r_m29_ill`、`r_m30_ill`）仍为记录无效。它们都不经 `ConvR`，V-C13 不改变任何一项。
+- 一跳单元：`hop_b_final`（任何以它为第二跳的有效两跳记录中是单跳冲突）。逐项的两跳记录尚未构造。
+- 执行域：SD-TR 的 13 个 Safe 执行与 2 个误投执行属于 RTSys 首轮域（单代理、两跳、前端 H2、上游 H1）；`dmis_fviol` 给出误投执行的最终违反（归属类）。

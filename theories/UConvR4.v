@@ -1,5 +1,9 @@
-(** * SD-II-VI (file UConvR4): candidate V-C13, request-only fields in a
-      response (item 2 of the v0.2 freeze list; registered, not applied)
+(** * SD-II-VI (file UConvR4): V-C13, request-only fields in a response
+      (item 2 of the v0.2 freeze list).  Approved by the user (12:01) as a
+      response conversion HCC-X accepts within the standard field
+      semantics of the current model, not as general RFC conformance, and
+      not as endorsing credentials sent to a client; in the two-hop judge
+      through [UConvR5.J21r]
 
     [UConvR.fwd1r] asks a gateway to keep Host, Max-Forwards and
     Proxy-Authorization in a response; RT's gateway drops them, so SD-TR

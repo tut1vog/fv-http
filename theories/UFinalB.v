@@ -16,10 +16,13 @@
       a request over ([TRBoundHcc.Tidy]), a misread execution has a
       connection with a boundary conflict; [misread_not_all]: no family of
       valid final observations of its connections is free of violations.
-      Without [Tidy] the further read is not on the observation
-      ([TRBoundHcc.two_seen]); that is the limit of this connection. *)
+      Without [Tidy] a further read after the declared end can pass the
+      observation ([TRBoundHcc.two_seen]: the misread [late_more] passes
+      [hboundb]); that two executions with one observation differ in
+      [BoundaryOK] is not shown there (TR38, SD-TR-V).  The observation gap
+      is open: the user's proposal adds one bit, [Late]. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import XOne XOneH1B RTSys RTObs RTGen RTHops RTAbort RTAbortObs RTSettled TRMach TRRun TREarly TRGround TRConsume TRBound UConsume UBoundOK TRConsumeHcc TRBoundHcc.
+From FvHttp Require Import XOne XOneH1B RTSys RTObs RTGen RTHops RTAbort RTAbortObs RTSettled TRMach TRRun TREarly TRGround TRConsume TRBound UConsume UBoundOK TRConsumeHcc TRBoundHcc TRLate TRLateHcc.
 From FvHttp Require UFinalI.
 Import ListNotations.
 Local Abbreviation eps s c := (p_eps (st_pipe s c)).
@@ -62,3 +65,50 @@ Proof.
   destruct D as [D|D]; [now apply UBoundOK.hboundb_ok|]. exfalso. apply (N c). apply UFinalI.bound_viol; [exact (V c)|]. rewrite H. intros B. apply UBoundOK.hboundb_ok in B. congruence.
 Qed.
 End Wrong.
+
+(** ** Without [Tidy]: the reader's flag (SD-TR-V, TR36–TR38)
+    [TRLateHcc.bound_bit_on]: with the flag of each connection true exactly
+    when content was counted in for a request already declared over on
+    it ([TRLate.LateOn]), [BoundaryOK] is [HBoundOK] and a false flag on
+    every connection.  [UFinalI.FConfB] takes the flag ([of_late]), so:
+
+    - [bound_final]: [BoundaryOK] holds exactly when no connection's final
+      observation has a boundary conflict; no [Tidy] premise;
+    - [late_viol]: a late count is a final violation on its connection;
+    - [misread_final]: a misread execution has a connection whose valid
+      final observation is a violation (in the sense that not all of them
+      are free of violations).
+    [TRLateHcc.same_seen], [no_judge]: without the flag, two executions
+    with the same observation and fact record differ in [BoundaryOK]: the
+    one bit is needed.  [TRLateHcc.real_not_late]: on RT the flag is
+    always false, so RT's regressions are unchanged. *)
+Section Late.
+Variables (h : bool) (s : state) (o : nat -> hobs) (l : nat -> bool).
+Hypothesis R : Run h s.
+Hypothesis S : forall c, Ended s c (o c).
+Hypothesis L : forall c, l c = true <-> TRLate.LateOn s c.
+
+Theorem bound_final (fs : nat -> UFinalI.obsF) : (forall c, UFinalI.hopB (fs c) = o c) -> (forall c, UFinalI.of_late (fs c) = l c) ->
+  (BoundaryOK s <-> forall c, ~ UFinalI.FConfB (fs c)).
+Proof.
+  intros Hb Hl. rewrite (TRLateHcc.bound_bit_on h s o l R S L). split.
+  - intros H c [N|E]; destruct (H c) as [B F]; [rewrite Hb in N; exact (N B)|rewrite Hl in E; congruence].
+  - intros H c. split.
+    + destruct (UBoundOK.hboundb (o c)) eqn:D; [now apply UBoundOK.hboundb_ok|]. exfalso. apply (H c). left. rewrite Hb. intros B. apply UBoundOK.hboundb_ok in B. congruence.
+    + destruct (l c) eqn:D; [|reflexivity]. exfalso. apply (H c). right. rewrite Hl. exact D.
+Qed.
+
+Theorem late_viol c f : TRLate.LateOn s c -> UFinalI.of_late f = l c -> UFinalI.FValid f -> UFinalI.FViol f /\ ~ UFinalI.FGap f /\ ~ UFinalI.FSafe f.
+Proof.
+  intros Lc E V. assert (F : UFinalI.FViol f) by (split; [exact V|right; right; right; right; rewrite E; exact (proj2 (L c) Lc)]).
+  split; [exact F|exact (viol_only f F)].
+Qed.
+
+Theorem misread_final e (fs : nat -> UFinalI.obsF) : play false start e = Some s -> Misread e ->
+  (forall c, UFinalI.hopB (fs c) = o c) -> (forall c, UFinalI.of_late (fs c) = l c) -> (forall c, UFinalI.FValid (fs c)) ->
+  ~ forall c, ~ UFinalI.FViol (fs c).
+Proof.
+  intros P M Hb Hl V N. apply (proj1 (bound_exactly e s P)); [|exact M]. apply (proj2 (bound_final fs Hb Hl)).
+  intros c B. apply (N c). split; [exact (V c)|right; right; right; exact B].
+Qed.
+End Late.

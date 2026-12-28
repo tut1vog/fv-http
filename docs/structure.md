@@ -833,6 +833,10 @@
 | `theories/TRBoundHcc.v` | SD-TR 与 SD-II：`BoundaryOK` 与 HCC-X 观察上的 `HBoundOK` 的对应 |
 | `theories/UFinalB.v` | SD-II-VI：F312，错误宣告结束、起点错误与误读在最终接口上判违反 |
 | `theories/UFinalS.v` | SD-II-VI：F316，SD-TR 的 Safe 对照在最终接口上为 Safe |
+| `theories/UConvR5.v` | SD-II-VI：F313，V-C13 进入两跳判定器（`J21r`）及三个字段的回归 |
+| `theories/UFinalK.v` | SD-II-VI：F314，最终冲突四类各自推出什么 |
+| `theories/TRLate.v` | SD-TR-V：TR35、TR36，联合简化与读方多读标志 `Late` |
+| `theories/TRLateHcc.v` | SD-TR-V：TR37、TR38，一位标志下 `BoundaryOK` 的观察充要条件与必要性 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |

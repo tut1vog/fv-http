@@ -23,7 +23,10 @@
     satisfies [HBoundOK] on every reachable execution ([rt_bound]).
 
     Limit: [HBoundOK] does not see a further read after the announced
-    end; the interval is fixed by then ([two_seen] is such an execution).
+    end; the interval is fixed by then.  [TRBoundHcc.two_seen] shows a
+    misread execution ([late_more]) whose observation passes [hboundb];
+    it does not show two executions with the same observation and
+    opposite [BoundaryOK] (its two span lists differ): that is TR38.
     That read is outside this condition. *)
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require Import XOne XOneH1B UConsume.

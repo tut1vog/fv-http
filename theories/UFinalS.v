@@ -113,7 +113,7 @@ Qed.
 Lemma evbound_nil o : UObsC.EvBound (UObsC.ObsC o []).
 Proof. split; [constructor|intros i n []]. Qed.
 
-Definition final_of (s : desk) : UFinalI.obsF := UFinalI.ObsF (UObsC.ObsC (UObsD.obsD_of s) []) (x_shut (k_x s)).
+Definition final_of (s : desk) : UFinalI.obsF := UFinalI.ObsF (UObsC.ObsC (UObsD.obsD_of s) []) (x_shut (k_x s)) false.
 
 Definition restb (s : desk) : bool :=
   let c := UObsC.ObsC (UObsD.obsD_of s) [] in
