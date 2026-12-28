@@ -1,0 +1,100 @@
+(** * SD-II-VI, V-16 and V-17 (file UObsD): the observation of a desk
+
+    SD-TR's Walk, Dom, Settled and verdicts are on [RTSettled.desk]; the
+    observation of the next round takes the desk, and wraps the
+    [(t, u, x)] functions (SD-TR's request).  [obsD s] has four parts:
+
+    - [od_cut]: RT-III's [observed_cut] of [(k_t s, k_u s, k_x s)];
+    - [od_begun]: V-16's table of begun responses ([UBegun.begun_table])
+      over every stream the gateway has written on ([TRRun.said_streams]),
+      so that no begun response is left out ([begunD_all]);
+    - [od_started]: V-17, for every stream the client began, whether it is
+      over at the client, has arrived at the gateway, and is over there
+      ([srow]);
+    - [od_left]: the requests the gateway gave up ([k_left]).
+
+    Every part is computed from the execution's desk: nothing is declared.
+
+    Results: [begunD_all] (a row exactly for every begun stream);
+    [startedD_settled] (the three flags of every started row are true
+    exactly when [st_client] and [st_arrived] of [TRSettle.Settled] hold
+    and every stream the client began is over at the gateway);
+    [settled_flags] (so [Settled] sets every flag; [st_gate] itself also
+    covers streams the gateway saw that the client did not begin, which
+    the rows do not list); [arrived_rows] (with
+    [TRSettle.arrivedb_ok]: the arrival flags are [TRSettle.Arrived]).
+    So SD-TR's [cancel_half] and [cancel_unsent] pairs
+    ([TRV02.short_of_evidence]), which have the same [observed_cut], are
+    told apart by [od_started] and [od_left]. *)
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import HFH2State HFH2AuditSession RTSys RTObs RTAbort RTAbortObs RTSettled RTOver TRSettle TRRun.
+From FvHttp Require UBegun XTwo XOne XOneH1B XOneView.
+Import ListNotations.
+Local Abbreviation L := HFH2State.Local.
+
+Record srow := SRow { s_stream : nat; s_client_over : bool; s_arrived : bool; s_gate_over : bool }.
+
+Record obsD := ObsD {
+  od_cut : XTwo.two (@XOne.obs XOneView.view1) XOneH1B.hobs;
+  od_begun : list UBegun.brow;
+  od_started : list srow;
+  od_left : list nat }.
+
+Definition started (s : desk) : list nat := nodup Nat.eq_dec (map fst (half L (cl_seen (x_core (k_x s))))).
+
+Definition srow_of (s : desk) (i : nat) : srow :=
+  let y := x_core (k_x s) in
+  SRow i (closed_at (cl_seen y) i) (existsb (fun q => fst q =? i) (half L (gw_seen y))) (closed_at (gw_seen y) i).
+
+Definition obsD_of (s : desk) : obsD :=
+  ObsD (observed_cut (k_t s) (k_u s) (k_x s))
+       (UBegun.begun_table (k_t s) (k_x s) (said_streams (x_core (k_x s))))
+       (map (srow_of s) (started s)) (k_left s).
+
+Theorem begunD_all s i :
+  In i (map UBegun.b_stream (od_begun (obsD_of s))) <-> g_said (x_core (k_x s)) i <> [].
+Proof.
+  cbn [od_begun obsD_of]. rewrite UBegun.begun_iff. split; [intros (_ & N); exact N|intros N; split; [exact (said_in _ _ N)|exact N]].
+Qed.
+
+Lemma started_in s i : In i (started s) <-> exists e, In (i, e) (half L (cl_seen (x_core (k_x s)))).
+Proof.
+  unfold started. rewrite nodup_In, in_map_iff. split.
+  - intros ([j e] & E & I). cbn in E. subst j. eauto.
+  - intros (e & I). exists (i, e). auto.
+Qed.
+
+Definition all_flags (r : srow) : bool := s_client_over r && s_arrived r && s_gate_over r.
+
+Theorem startedD_settled s :
+  (forall r, In r (od_started (obsD_of s)) -> all_flags r = true) <->
+  ((forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> closed_at (cl_seen (x_core (k_x s))) i = true) /\
+   (forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> exists e', In (i, e') (half L (gw_seen (x_core (k_x s))))) /\
+   (forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> closed_at (gw_seen (x_core (k_x s))) i = true)).
+Proof.
+  cbn [od_started obsD_of]. split.
+  - intros H. assert (H' : forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> all_flags (srow_of s i) = true).
+    { intros i e I. apply H. apply in_map. apply started_in. eauto. }
+    split; [|split].
+    + intros i e I. pose proof (H' i e I) as F. unfold all_flags, srow_of in F. cbn in F. rewrite !andb_true_iff in F. tauto.
+    + intros i e I. pose proof (H' i e I) as F. unfold all_flags, srow_of in F. cbn in F. rewrite !andb_true_iff in F.
+      destruct F as ((_ & A) & _). apply existsb_exists in A as ([j e'] & J & E). apply Nat.eqb_eq in E. cbn in E. subst j. eauto.
+    + intros i e I. pose proof (H' i e I) as F. unfold all_flags, srow_of in F. cbn in F. rewrite !andb_true_iff in F. tauto.
+  - intros (C & A & G) r R. apply in_map_iff in R as (i & <- & I). apply started_in in I as (e & I).
+    unfold all_flags, srow_of. cbn. rewrite (C i e I), (G i e I). cbn.
+    destruct (A i e I) as (e' & J). rewrite (proj2 (existsb_exists _ _)); [reflexivity|]. exists (i, e'). split; [exact J|apply Nat.eqb_refl].
+Qed.
+
+Theorem settled_flags s : Settled s -> forall r, In r (od_started (obsD_of s)) -> all_flags r = true.
+Proof. intros [H1 H2 H3 _ _ _]. apply (proj2 (startedD_settled s)). split; [exact H1|split; [exact H2|]]. intros i e I. destruct (H2 i e I) as (e' & J). exact (H3 i e' J). Qed.
+
+Theorem arrived_rows s : Arrived s <-> forall r, In r (od_started (obsD_of s)) -> s_arrived r = true.
+Proof.
+  rewrite <- arrivedb_ok. unfold arrivedb. rewrite forallb_forall. cbn [od_started obsD_of]. split.
+  - intros H r R. apply in_map_iff in R as (i & <- & I). apply started_in in I as (e & I).
+    specialize (H (i, e) I). exact H.
+  - intros H [i e] I. apply (H (srow_of s i)). apply in_map. apply started_in. eauto.
+Qed.
+
+Theorem left_exact s : od_left (obsD_of s) = k_left s.
+Proof. reflexivity. Qed.

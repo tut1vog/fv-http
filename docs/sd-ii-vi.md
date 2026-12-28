@@ -303,3 +303,14 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 - 不应接受的语义变化：`UConvR2.date_changed`，有效的 Date 被改写，在任何声明下都不成立；而 `fwd1r` 根本不看 Date（`UConvR2.date_unseen`）。
 
 8 条定理闭合。字段分类本身是 V-C4 应用前要定的事，待用户评审；在此之前 `fwd1rc` 只是登记的候选。
+
+## 十八、V-16、V-17：以 desk 为参数的观察（`theories/UObsD.v`）
+
+按 SD-TR 的要求，下一轮观察以 `RTSettled.desk` 为参数，外包现有的 `(t, u, x)` 函数。`UObsD.obsD_of s` 有四部分，全部由执行的 desk 算出，不含任何声明：
+
+- `od_cut`：RT-III 的 `observed_cut`；
+- `od_begun`：V-16 的已开始交付响应表，流列表固定为 `TRRun.said_streams`，不漏行（`UObsD.begunD_all`，用 `TRRun.said_in`）；
+- `od_started`：V-17，客户端开始的每条流在客户端是否结束、是否已到达网关、在网关是否结束（`UObsD.srow`）；
+- `od_left`：网关放弃的请求（`k_left`，`UObsD.left_exact`）。
+
+结果：`UObsD.startedD_settled`，所有行的三个标志都为真，当且仅当 `TRSettle.Settled` 的 `st_client`、`st_arrived` 成立，且客户端开始的每条流在网关都已结束；`UObsD.settled_flags`，`Settled` 推出所有标志为真（`st_gate` 本身还覆盖网关看到、客户端未开始的流，这些不在行中）；`UObsD.arrived_rows`，到达标志就是 `TRSettle.Arrived`。SD-TR 的 `cancel_half` 与 `cancel_unsent` 两对执行（`TRV02.short_of_evidence`）有相同的 `observed_cut`，由 `od_started` 与 `od_left` 区分。6 条定理闭合。新版判定（在 `obsD` 上的 Safe、Viol、Gap）尚未定义，下一步与 SD-TR 的 TR13 到 TR16 一起做。
