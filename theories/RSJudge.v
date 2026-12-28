@@ -11,14 +11,16 @@
       or begun; so nothing that is left of a request is taken for another.
     - [on_stream]: for what the user has got, an answer passed on carries the
       request of that stream alone and one of the proxy's own carries none.
-    - [judge_again], [unread_again], [none_out]: the early answers, the
-      requests cut short, the 502s and the 417 of RS-II to RS-V.
+    - [judge_again], [unread_again]: the early answers, the requests cut
+      short and the 502s of RS-II to RS-V.
+    - [told_whole_again]: the 417 that was settled on and never written.  It
+      is selected and not emitted, and [Judge] goes by what is emitted.
 
     All executions here are right, so this is no evidence that [Judge]
     finds what is wrong ([RSBit.yes_as_good]); that is [TRGround] and
     [TRBound]. *)
 From Stdlib Require Import List Bool Arith Lia Strings.Byte.
-From FvHttp Require TRObs RTSys.
+From FvHttp Require TRObs RTSys TRPlace.
 From FvHttp Require Import Bytes Response HFClientConn HFServerConn HFServerRead HFConn HFProxy RefDesk RefRelay RefClosed.
 From FvHttp Require RefRelayJoint RefUser RefCore RefTimed RefLife RefClosedEx RSOrigin RSStatusEx RSTwoWays RefSeat RefRelayConform.
 From FvHttp Require Import RSReads RSH1 RSRelay RSFate RSFacts RSFaithful RSCommit RSApart RSBlind.
@@ -189,4 +191,43 @@ Theorem none_out e : Real e -> forall p cnt s, Mirror (r_sys e) cnt (fun _ => 0)
 Proof.
   intros _ p cnt s M. assert (N : forall i, ~ In (Place i) (emitted (fun _ => 0) p)) by (intros i I; apply emitted_in in I as [_ I]; specialize (I _ eq_refl); lia).
   split; [|rewrite (mi_log _ _ _ _ _ M); exact N]. destruct (st_out s) as [|[i z] o] eqn:E; [reflexivity|]. destruct (N i). apply (ou_put _ _ _ _ (mi_out _ _ _ _ _ M) i z). rewrite E. now left.
+Qed.
+Lemma nat_there {A} i (v : A) l : In (i, v) l -> is_in (by_nat i l) = true.
+Proof.
+  intros I. unfold by_nat. destruct (find _ l) eqn:F; [reflexivity|]. pose proof (find_none _ _ F _ I) as X. cbn in X. rewrite Nat.eqb_refl in X. discriminate X.
+Qed.
+(** What a history has settled, its state has selected. *)
+Lemma settled_selected s i x : In x (st_log s) -> settling i x -> TRPlace.Selected s i.
+Proof.
+  intros I Se. unfold TRPlace.Selected. destruct x as [| | | | |j c k|j c k|j| |]; try contradiction; cbn in Se; subst j.
+  - apply in_used in I. exact (nat_there _ _ _ I).
+  - exact (nat_there _ _ _ (mine_in _ _ (or_intror (ex_intro _ c (ex_intro _ k I))))).
+  - exact (nat_there _ _ _ (mine_in _ _ (or_introl I))).
+Qed.
+(** The same execution, whatever its history: the proxy has settled on the
+    417, has written no octet, and the user has nothing.  Told by what was
+    written, the answer is selected, is not emitted, has no [Place]; and
+    the execution is judged right. *)
+Lemma quiet_again y e : r_sys e = y -> Real e -> r_phase (y_relay y) = Finishing -> r_out (y_relay y) <> [] ->
+  (let t := d_sent (ledger (y_trace y)) ++ r_out (y_relay y) in 12 <= length t /\ RSStatusEx.status_at t = 417) -> c_got (side y) = [] /\ d_sent (ledger (y_trace y)) = [] ->
+  RSStatusEx.status_at (r_out (y_relay y)) = 417 /\ told y (r_world e) (Place 0) /\ s_out (w_srv (r_world e)) = [] /\ c_got (side y) = [] /\
+  forall p, whole_early y (r_world e) p -> forall cnt, counts y cnt -> exists s, Mirror y cnt (fun _ => 0) (emitted (fun _ => 0) p) s /\ Shows e (emitted (fun _ => 0) p) s /\
+    TRPlace.Selected s 0 /\ ~ TRPlace.Emitted s 0 /\ st_out s = [] /\ (forall i, ~ In (Place i) (st_log s)) /\ Judge s /\ Right s /\ BoundaryOK s.
+Proof.
+  intros <- Re Ph Ne T [G O]. pose proof Re as (_ & S & _). destruct (settled_unsent _ _ _ S Ph Ne T O) as [Pl So].
+  split; [cbv zeta in T; rewrite O in T; exact (proj2 T)|]. split; [exact Pl|]. split; [exact So|]. split; [exact G|]. intros p [Ea Al] cnt Cn.
+  destruct (ground_all e Re p cnt (fun _ => 0) Ea Cn) as (s & M & Sh & J). exists s. destruct (none_out e Re _ _ _ M) as [E N]. split; [exact M|]. split; [exact Sh|].
+  split; [|split; [intros (z & Z); rewrite E in Z; destruct Z|split; [exact E|split; [exact N|exact J]]]].
+  destruct (place_settled _ _ _ Pl) as (x & Hx & Sx & _). apply (settled_selected s 0 x); [|exact Sx]. rewrite (mi_log _ _ _ _ _ M). apply emitted_in. split; [apply Al; [exact Hx|now destruct x]|]. intros i ->. destruct Sx.
+Qed.
+Theorem told_whole_again : (exists e, Real e /\ r_sys e = RSTwoWays.told_whole) /\ forall e, Real e -> r_sys e = RSTwoWays.told_whole ->
+  RSStatusEx.status_at (r_out (y_relay (r_sys e))) = 417 /\ told (r_sys e) (r_world e) (Place 0) /\ s_out (w_srv (r_world e)) = [] /\ c_got (side (r_sys e)) = [] /\
+  (forall p, whole_early (r_sys e) (r_world e) p -> forall cnt, counts (r_sys e) cnt -> exists s, Mirror (r_sys e) cnt (fun _ => 0) (emitted (fun _ => 0) p) s /\ Shows e (emitted (fun _ => 0) p) s /\
+    TRPlace.Selected s 0 /\ ~ TRPlace.Emitted s 0 /\ st_out s = [] /\ (forall i, ~ In (Place i) (st_log s)) /\ Judge s /\ Right s /\ BoundaryOK s) /\
+  judged e /\ st e /\ TRObs.Safe Real judged st near_run (near_run e).
+Proof.
+  split.
+  - apply some_run. destruct RSTwoWays.two_ways as (U & C & _). eexists. split; [exact U|exact C].
+  - intros e Re E. destruct told_facts as (Ph & Ne & T & _). rewrite <- E in Ph, Ne, T. pose proof told_quiet as Q. rewrite <- E in Q.
+    destruct (quiet_again _ _ eq_refl Re Ph Ne T Q) as (H1 & H2 & H3 & H4 & H5). destruct (told_same_verdict _ Re E) as (_ & D & _). do 5 (split; [assumption|]). split; [exact (judged_real _ Re)|]. split; [exact D|exact (proj2 (proj1 (judge_verdict _ Re)) D)].
 Qed.

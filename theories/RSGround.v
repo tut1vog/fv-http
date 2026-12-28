@@ -11,7 +11,12 @@
       as nobody's.
     - The run is there for every [cnt], what an origin had read when it
       answered, and every [n], how many octets of an answer went out.  So it
-      is there for what was so; a history tells neither.
+      is there for what was so; a history tells neither.  What is not here
+      is a projection: no theorem says that each count of the run is the
+      count of REF, event by event.  [n] is any number, not computed from
+      what REF wrote.  And where [Consumed] comes before [Answered] in the
+      history, the origin of the run answers with the whole request read,
+      whatever [cnt] is ([cn_back]).
     - [ground_judge]: any run with such a record whose origins read no more
       than those of REF is accepted by [Judge], and is [Right].
 
