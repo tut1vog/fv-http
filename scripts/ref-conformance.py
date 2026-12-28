@@ -22,7 +22,8 @@ ANSWER = ROOT / "ref/CONFORMANCE.md"
 CITING = (ANSWER, ROOT / "ref/TRUST.md")
 VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
-STATEMENT = """From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Safe RefH3Speak RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through.
+STATEMENT = """From Stdlib Require List.
+From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Safe RefH3Speak RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through.
 Check (@RefHFConforms.ref_conforms :
   forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
@@ -84,8 +85,8 @@ Check (@RefHFConforms.http3_wide :
     (forall f, RefH3Through.wide_schedule here c0 f -> exists n, let '(z,c,s) := f n in
       RefH3Wide.wide3 false c0 s0 z c s /\\ RefH3Through.finished_well here there jobs z c s) /\\
     forall z c s k j, RefH3Wide.wide3 false c0 s0 z c s -> RefH3Run.c_life c = RefH3Run.Finished3 ->
-      nth_error jobs k = Some j -> ~ RefH3Wide.cause z s (RefH3Safe.stream_of k) ->
-      nth_error (RefH3Run.outcomes c) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
+      List.nth_error jobs k = Some j -> ~ RefH3Wide.cause z s (RefH3Safe.stream_of k) ->
+      List.nth_error (RefH3Run.outcomes c) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
 Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
   RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 

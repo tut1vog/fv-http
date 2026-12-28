@@ -666,14 +666,17 @@ def h3_client():
         assert client(came(4, ok), bad) == [[], [(0, "lost", b""), (4, "status=200", b""), ("close", code)]], (bad, code, client(came(4, ok), bad))
 
 
-def h3_between(jobs, seed, cut=None):
+def h3_between(jobs, seed, cut=None, wishes=None):
     """The two extracted programs, with a transport that delivers in order on
-    each stream, cut anywhere, streams in any order; stopped after [cut]."""
+    each stream, cut anywhere, streams in any order; stopped after [cut].
+    [wishes] are what the user (0) or the operator (1) wants, at any time."""
     from random import Random
     rnd = Random(seed)
     modes = [["client", A3, str(len(jobs))], ["server", A3]]
     ps = [subprocess.Popen([EXE, "quic-worker", *m], stdin=subprocess.PIPE, stdout=subprocess.PIPE) for m in modes]
     ways = [{}, {}]  # what is on its way to each side: stream -> [octets, ended]
+    notices, done = [[], []], [set(), set()]  # resets and refusals on their way; streams that have ended there
+    wishes, sent = list(wishes or ()), set()
     given, over = [], False
 
     def event(who, line, data=b""):
@@ -688,6 +691,14 @@ def h3_between(jobs, seed, cut=None):
                     assert not way[1], action
                     way[0] += p.stdout.read(int(n))
                     way[1] = fin == b"1"
+                    sent.add((who, int(i)))
+                case [b"drop", i, b"267"] if who == 1 and wishes is not None:
+                    assert (1, int(i)) not in sent, action      # nothing was written for it
+                    notices[0].append((b"reset", int(i), b"267"))
+                case [b"quit", i, code] if code == (b"268", b"267")[who]:
+                    notices[1-who].append((b"stopped", int(i), code))
+                    if rnd.random() < .5:                        # QUIC may answer with a reset of its own
+                        notices[who].append((b"reset", int(i), code))
                 case [b"give", i, what, n]:
                     given.append((int(i), what.decode(), p.stdout.read(int(n))))
                 case [b"given"]:
@@ -703,7 +714,20 @@ def h3_between(jobs, seed, cut=None):
             event(who, BEGIN3)
         steps = 0
         while not over and steps != cut:
-            ready = [(who, i) for who in (0, 1) for i, w in ways[who].items() if w[0] or w[1]]
+            ready = [(who, i) for who in (0, 1) for i, w in ways[who].items() if (w[0] or w[1]) and i not in done[who]]
+            told = [(who, x) for who in (0, 1) for x in notices[who] if x[0] == b"stopped" or x[1] not in done[who]]
+            if wishes and rnd.random() < .2:
+                who, line = wishes.pop(rnd.randrange(len(wishes)))
+                event(who, line)
+                continue
+            if told and (not ready or rnd.random() < .3):
+                who, x = rnd.choice(told)
+                notices[who].remove(x)
+                if x[0] == b"reset":
+                    done[who].add(x[1])
+                event(who, b"%s %d %s\n" % x)
+                steps += 1
+                continue
             assert ready, "nothing to deliver, and not done"
             who, i = rnd.choice(ready)
             way = ways[who][i]
@@ -712,6 +736,7 @@ def h3_between(jobs, seed, cut=None):
             fin = way[1] and not way[0] and rnd.random() < .7
             if fin:
                 del ways[who][i]
+                done[who].add(i)
             if data or fin:
                 event(who, came(i, data, fin))
                 steps += 1
@@ -735,6 +760,18 @@ def h3_pair():
         assert got == whole, seed
         cut, _ = h3_between(jobs, seed, steps*seed//20)
         assert len(cut) == len(whole) and all(c in (w, (w[0], "lost", b"")) for c, w in zip(cut, whole)), (seed, cut)
+    # Requests taken back (0, 8) or declined (4), and a GOAWAY: an outcome
+    # for each, the right answer to what nobody has given up.
+    wishes = [(0, b"cancel 0\n"), (1, b"cancel 4\n"), (0, b"cancel 8\n"), (0, b"cancel 40\n"), (0, b"leave\n")]
+    seen = set()
+    for seed in range(60):
+        got, _ = h3_between(jobs, seed, wishes=wishes + [(1, b"leave\n")]*(seed % 2))
+        may = {0: {"cancelled"}, 4: {"reset=267"}, 8: {"cancelled"}, 12: set(), 16: set()}
+        assert [g[0] for g in got] == list(may), (seed, got)
+        for g, w in zip(got, whole):
+            assert g == w or g[2] == b"" and g[1] in may[g[0]] | ({"reset=267", "unprocessed"} if seed % 2 else set()), (seed, g)
+            seen.add(g[1])
+    assert seen == {"status=200", "status=405", "cancelled", "reset=267", "unprocessed"}, seen
 
 
 def certificate(where):
