@@ -1,6 +1,6 @@
 # RT-III-B：未完成的消息与永久的 Gap
 
-RT-III-A（[`rt-iii-a.md`](rt-iii-a.md)）证明合法中止不会判 Viol，并给出三类使当前观察判 Gap 的充分原因。本轮（RT41–RT50）从执行本身说明每条消息进行到哪一步、是否还会继续，再对四条 Gap 见证逐条回答：缺的是执行的证据、投影的记录，还是 HCC-X 的表达位置。HCC-X v0.1、HCC v1、RT-I、RT-II 的定理和 RT-III-A 的执行系统都没有改动。
+RT-III-A（[`rt-iii-a.md`](rt-iii-a.md)）证明合法中止不会判 Viol，并给出三类使当前观察判 Gap 的充分原因。本轮（RT41–RT50）从执行本身说明每条消息进行到哪一步、是否还会继续，再对四条 Gap 见证逐条回答：缺的是执行的证据、投影的记录，还是 HCC-X 的表达位置。HCC-X v0.1、HCC v1、RT-I、RT-II 的定理和 RT-III-A 的执行系统都没有改动。本轮已由用户验收；缺口原因的穷尽见 [`rt-iii-c.md`](rt-iii-c.md)。
 
 ## 一、结论
 
@@ -9,12 +9,12 @@ RT-III-A（[`rt-iii-a.md`](rt-iii-a.md)）证明合法中止不会判 Viol，并
 | 执行能否说明每条消息已生成、写出、到达、读取到哪里 | YES | `RTStages.stages` |
 | 执行能否区分“还没有写完”与“不会再写” | YES，写方见到流重置是充要条件 | `RTStages.cut_exactly` |
 | 三类 Gap 原因出现之后，Gap 必然永久 | NO，三类各有一次后来判 Safe 的执行 | `RTCutEx.asking_recovers`、`RTCutEx.unsent_recovers`、`RTCutEx.untaken_recovers` |
-| 加上终止事实之后，Gap 永久 | YES | 第四节 |
+| 加上第四节的终止事实之后，Gap 永久 | YES，这些是已证明的充分终止条件；永久的 Gap 是否必有这样的事实，没有证明 | 第四节 |
 | `CorrectAbort` 说明丢弃响应时流已经重置 | NO，有反例 | `RTCutEx.dropped_early` |
 | 按第三节的条件运行时，丢弃响应时流已经重置 | YES | `RTSettled.drop_in_time` |
 | 按第三节的条件运行时，一条上游响应至多有一个处置 | YES | `RTSettled.used_once`、`RTSettled.one_fate` |
-| 截断的消息可以在 HCC-X v0.1 中如实记录 | 截断的请求不能；截断的响应可以记录中止，不能记录读到多少 | 第五节 |
-| 三类 Gap 原因穷尽全部 Gap | OPEN | 属于 RT-III-C |
+| 截断的消息可以在 HCC-X v0.1 中如实记录 | 截断的请求：已检查的三种写法都不能；截断的响应：可以记录中止，没有找到记录读到多少的方式 | 第五节 |
+| 三类 Gap 原因穷尽全部 Gap | 本轮 OPEN；RT-III-C 已回答：加上目标身份共四类，在动作条件下穷尽 | `RTOver.over_gap` |
 
 ## 二、一条消息的各个阶段（RT41–RT45）
 
@@ -32,7 +32,7 @@ RT-III-A（[`rt-iii-a.md`](rt-iii-a.md)）证明合法中止不会判 Viol，并
 
 - **各阶段依次是前一阶段的开头**（`RTStages.stages`）。写出的内容恰好是已到达的部分加上在途的部分。读方自己重置流之后，帧仍会到达但不再被读取，所以“到达”与“读取”确实不同。
 - **停止的消息不再增加**（`RTStages.stopped_stays`），在写方和读方都成立。
-- **没有停止的消息可以继续**（`RTStages.can_go_on`）。已开始、未结束、未停止的消息，下一个动作就能再写一段。因此，已开始而未结束的消息不会再写，当且仅当写方写出或读到了这条流的重置（`RTStages.cut_exactly`）。
+- **没有停止的消息可以继续**（`RTStages.can_go_on`）。已开始、未结束、未停止的消息，下一个动作就能再写一段。因此，已开始而未结束的消息不会再写，当且仅当写方写出或读到了这条流的重置（`RTStages.cut_exactly`）。这条充要条件只针对本线的帧层次系统，它没有其他结束 HTTP/2 消息的方式；加入 GOAWAY 或连接失败后必须重新检查。
 - **HTTP/1.1 一跳**：到达的字节是写出字节的开头（`RTStages.octet_stages`）。源站关闭后状态不再变化（`RTStages.origin_stays`），所以“这个请求没有被读取，以后也不会”是源站状态中的事实（`RTStages.never_taken`）。代理读到连接结束后不再写出（`RTStages.gateway_stays`）。
 
 模型中代理读完整条请求才转发，“已读取”不等于“已处理”。源站的 `serve` 把读取与决定响应合为一步，所以本模型没有“已读取、未处理”的状态。
@@ -68,6 +68,8 @@ RT-III-A（[`rt-iii-a.md`](rt-iii-a.md)）证明合法中止不会判 Viol，并
 ## 五、四条见证逐条归因
 
 四类归因是：①执行缺少证据；②投影遗漏了已有证据；③HCC-X 没有表达位置；④完整性条件拒绝了合法且一致的历史。
+
+本节的“没有表达位置”指：已检查的几种自然投影，以及 HCC-X 现有的条款，都不足以如实表达。它不是对任意编码的一般不可能性定理。
 
 | 见证 | ① | ② | ③ | ④ | 回答 |
 | --- | --- | --- | --- | --- | --- |
@@ -123,7 +125,7 @@ IV 的 `HccXSafeWit.closed_stays_gap`（见 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)）�
 
 - **RT-III-B-L1** RT-III-A 的 L1、L3、L4、L5 仍然适用。HTTP/2 一跳在帧的层次，没有与字节层次建立精化关系；源站的读取与决定响应是一步。
 - **RT-III-B-L2** `can_go_on` 说的是写方有一个可用的动作，不是活性：没有证明消息最终会写完或到达。
-- **RT-III-B-L3** 永久性只覆盖第四节列出的条件，没有证明其他 Gap 是否永久，也没有证明三类原因穷尽。
+- **RT-III-B-L3** 永久性只覆盖第四节列出的充分条件，没有证明永久的 Gap 必有这些事实。原因的穷尽见 [`rt-iii-c.md`](rt-iii-c.md)。
 - **RT-III-B-L4** `Leave` 是模型中的动作，没有证明任何实现记录它。
 - **RT-III-B-L5** `cuts` 没有接入任何裁决。它是候选记录，不是新的安全定义；`observed_over` 只用于归因。
 - **RT-III-B-L6** 与 HF-X-II 只有阶段名称和含义的对应，没有引用它的定理。

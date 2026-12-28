@@ -16,8 +16,9 @@
     such a target as one of no known identity; [RTRightEx.two_slashes_gap]
     is a finished execution of a right gateway that is a gap for that
     reason alone.  The premise is a limit of what HCC-X v0.1 can express,
-    not a rule for gateways, and it is sufficient: that every execution
-    without it is a gap is not claimed. *)
+    not a rule for gateways, and it is sufficient: an execution
+    without it need not be a gap ([RTOverEx.options_end]; [RTOver.Unnamed]
+    is the exact condition). *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri HFClientConn HFServerConn HFConn RefClient RefServer HFH2AuditSession XOne XOneView XOneH1B XOneH2 XTwo XTwoEx HFH2AuditSession RefH2Watch RefH2Run RTSys RTObs RTGen RTConv RTProxy RTWay RTHops.

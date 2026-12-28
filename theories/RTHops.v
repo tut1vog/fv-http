@@ -306,12 +306,12 @@ Proof.
   intros N. destruct (sent_from _ _ N) as (i & j & u & _ & _ & _ & _ & Up). destruct (req_kept _ _ _ _ Up (proj2 (job_solid j))) as [_ Ti].
   destruct (sent_solid _ _ N) as (_ & Tr & _). apply hfullb_ok. unfold hfullb, XOneH1Ex.reqv, h1req. cbn [h1k h1m h1t h1f h1c h1tr h1st vrole vm vt vf vc vtr is_some andb]. now rewrite Ti.
 Qed.
-(** Once every request sent upstream has its response, nothing is missing. *)
-Theorem hop_b_complete : length (c_got k) = length (c_sent k) -> HComplete o.
+(** What is recorded of this hop is recorded in full, at every moment. *)
+Lemma hop_b_evidence : Evidence hfull e /\ MethFull o.
 Proof.
-  intros Ev. destruct log_le as (A1 & A2 & A3). assert (Al : forall (A B : Type) (a : list A) (b : list B), length a = length b -> all_in a b = true) by (intros; now apply Nat.eqb_eq).
+  destruct log_le as (A1 & A2 & A3). assert (Al : forall (A B : Type) (a : list A) (b : list B), length a = length b -> all_in a b = true) by (intros; now apply Nat.eqb_eq).
   assert (Rf : forall me r, hfull (XOneH1Ex.rspv me r)) by (intros me r; apply hfullb_ok; unfold hfullb, XOneH1Ex.rspv, h1rsp; destruct (rsp_status r <? 200); reflexivity).
-  split; [|split; [|]].
+  split.
   - split; [split; discriminate|]. split; [split; apply Al; [exact (on_length _ _ _ Wq)|exact (on_length _ _ _ Rq)]|]. split; [split; apply Al; [exact (on_length _ _ _ Wr)|exact (on_length _ _ _ Rr)]|].
     destruct (way_sourced _ _ _ _ _ _ (all_in (sentq t k) (c_sent k)) (all_in (tookq t s) (s_log s)) Wq Rq (lv_q _ _ L)) as [S1 T1]. destruct (way_sourced _ _ _ _ _ _ (all_in (saidr t s) (s_said s)) (all_in (gotr t k) (c_got k)) Wr Rr (lv_r _ _ L)) as [S2 T2].
     split; [exact S1|]. split; [exact S2|]. split; [exact T1|]. split; [exact T2|]. split; split.
@@ -322,22 +322,27 @@ Proof.
   - split.
     + intros z I _. apply (way_w _ _ _ _ _ _ Wr) in I as (n & x & E & ->). destruct (said_val _ _ E) as (q & r & _ & _ & ->). discriminate.
     + intros z I _. apply (way_r _ _ _ _ _ _ _ _ Wr Rr (lv_r _ _ L)) in I as (n & x & E & ->). destruct (got_val _ _ E) as (r & Q & ->). destruct (got_same _ _ _ Q) as (_ & q2 & w & _ & L2 & _). cbn [rv]. rewrite L2. discriminate.
-  - assert (Ec : forall j, j < length (c_sent k) -> lookup (cr e) j = Some Ended).
-    { intros j I. rewrite b_cr, (proj2 (Nat.ltb_lt _ _) I). now rewrite (proj2 (got_final j)) by lia. }
-    assert (Nt : forall {A} (l : list A) n, n < length l -> exists x, nth_error l n = Some x) by (intros A l n I; destruct (nth_error l n) eqn:E; [eauto|apply nth_error_None in E; lia]).
-    split; [|split; [|split; [|split; [|split; [|split; [|split; reflexivity]]]]]].
-    + intros j I. apply b_wkeys in I. exists Ended. split; [|reflexivity]. change (hcq o) with (cq e). now rewrite b_cq, (proj2 (Nat.ltb_lt _ _) I).
-    + intros j I. apply b_wkeys in I. exists Ended. split; [exact (Ec _ I)|reflexivity].
-    + intros j I. apply b_wkeys in I. left. split; [apply b_rkeys; lia|]. split; intros j' [<-|[]]; exists Ended; (split; [|reflexivity]).
-      * change (lookup (sq e) j = Some Ended). now rewrite b_sq, (proj2 (Nat.ltb_lt _ _)) by lia.
-      * change (lookup (sr e) j = Some Ended). now rewrite b_sr, (proj2 (Nat.ltb_lt _ _)) by lia.
-    + intros z I. left. apply (way_w _ _ _ _ _ _ Wq) in I as (n & x & E & ->). destruct (sent_val _ _ E) as (q & Q & _). assert (I : n < length (c_sent k)) by (apply nth_error_Some; congruence).
-      destruct (Nt _ (tookq t s) n) as (x' & E'); [refine (eq_ind_r (fun v => _ < v) _ (on_length _ _ _ Rq)); lia|]. eexists. split; [apply (way_r _ _ _ _ _ _ _ _ Wq Rq (lv_q _ _ L)); exists n, x'; split; [exact E'|reflexivity]|]. reflexivity.
-    + intros z I. left. apply (way_w _ _ _ _ _ _ Wr) in I as (n & x & E & ->). destruct (on_nth _ _ _ _ _ Wr E) as (_ & _ & I).
-      destruct (Nt _ (gotr t k) n) as (x' & E'); [refine (eq_ind_r (fun v => _ < v) _ (on_length _ _ _ Rr)); lia|]. eexists. split; [apply (way_r _ _ _ _ _ _ _ _ Wr Rr (lv_r _ _ L)); exists n, x'; split; [exact E'|reflexivity]|]. reflexivity.
-    + intros j H. change (lookup (cr e) j = Some Ended) in H. rewrite b_cr in H. destruct (_ <? _); [|discriminate]. destruct (XOneH13.has_final _) eqn:Fn; [|discriminate]. apply got_final in Fn.
-      destruct (Nt _ (gotr t k) j) as (x' & E'); [refine (eq_ind_r (fun v => _ < v) _ (on_length _ _ _ Rr)); lia|]. eexists. split; [apply (way_r _ _ _ _ _ _ _ _ Wr Rr (lv_r _ _ L)); exists j, x'; split; [exact E'|reflexivity]|]. split; [reflexivity|].
-      destruct (got_val _ _ E') as (r & Q & V). cbn [rv]. rewrite V. destruct (got_same _ _ _ Q) as (_ & _ & _ & _ & _ & _ & _ & S). unfold hfinal, XOneH1Ex.rspv, h1rsp. cbn [h1k vrole]. now rewrite (proj2 (Nat.ltb_ge _ _) S).
+Qed.
+(** Once every request sent upstream has its response, nothing is missing. *)
+Theorem hop_b_complete : length (c_got k) = length (c_sent k) -> HComplete o.
+Proof.
+  intros Ev. destruct log_le as (A1 & A2 & A3). destruct hop_b_evidence as [Hv Hm]. split; [exact Hv|]. split; [exact Hm|].
+  assert (Ec : forall j, j < length (c_sent k) -> lookup (cr e) j = Some Ended).
+  { intros j I. rewrite b_cr, (proj2 (Nat.ltb_lt _ _) I). now rewrite (proj2 (got_final j)) by lia. }
+  assert (Nt : forall {A} (l : list A) n, n < length l -> exists x, nth_error l n = Some x) by (intros A l n I; destruct (nth_error l n) eqn:E; [eauto|apply nth_error_None in E; lia]).
+  split; [|split; [|split; [|split; [|split; [|split; [|split; reflexivity]]]]]].
+  - intros j I. apply b_wkeys in I. exists Ended. split; [|reflexivity]. change (hcq o) with (cq e). now rewrite b_cq, (proj2 (Nat.ltb_lt _ _) I).
+  - intros j I. apply b_wkeys in I. exists Ended. split; [exact (Ec _ I)|reflexivity].
+  - intros j I. apply b_wkeys in I. left. split; [apply b_rkeys; lia|]. split; intros j' [<-|[]]; exists Ended; (split; [|reflexivity]).
+    + change (lookup (sq e) j = Some Ended). now rewrite b_sq, (proj2 (Nat.ltb_lt _ _)) by lia.
+    + change (lookup (sr e) j = Some Ended). now rewrite b_sr, (proj2 (Nat.ltb_lt _ _)) by lia.
+  - intros z I. left. apply (way_w _ _ _ _ _ _ Wq) in I as (n & x & E & ->). destruct (sent_val _ _ E) as (q & Q & _). assert (I : n < length (c_sent k)) by (apply nth_error_Some; congruence).
+    destruct (Nt _ (tookq t s) n) as (x' & E'); [refine (eq_ind_r (fun v => _ < v) _ (on_length _ _ _ Rq)); lia|]. eexists. split; [apply (way_r _ _ _ _ _ _ _ _ Wq Rq (lv_q _ _ L)); exists n, x'; split; [exact E'|reflexivity]|]. reflexivity.
+  - intros z I. left. apply (way_w _ _ _ _ _ _ Wr) in I as (n & x & E & ->). destruct (on_nth _ _ _ _ _ Wr E) as (_ & _ & I).
+    destruct (Nt _ (gotr t k) n) as (x' & E'); [refine (eq_ind_r (fun v => _ < v) _ (on_length _ _ _ Rr)); lia|]. eexists. split; [apply (way_r _ _ _ _ _ _ _ _ Wr Rr (lv_r _ _ L)); exists n, x'; split; [exact E'|reflexivity]|]. reflexivity.
+  - intros j H. change (lookup (cr e) j = Some Ended) in H. rewrite b_cr in H. destruct (_ <? _); [|discriminate]. destruct (XOneH13.has_final _) eqn:Fn; [|discriminate]. apply got_final in Fn.
+    destruct (Nt _ (gotr t k) j) as (x' & E'); [refine (eq_ind_r (fun v => _ < v) _ (on_length _ _ _ Rr)); lia|]. eexists. split; [apply (way_r _ _ _ _ _ _ _ _ Wr Rr (lv_r _ _ L)); exists j, x'; split; [exact E'|reflexivity]|]. split; [reflexivity|].
+    destruct (got_val _ _ E') as (r & Q & V). cbn [rv]. rewrite V. destruct (got_same _ _ _ Q) as (_ & _ & _ & _ & _ & _ & _ & S). unfold hfinal, XOneH1Ex.rspv, h1rsp. cbn [h1k vrole]. now rewrite (proj2 (Nat.ltb_ge _ _) S).
 Qed.
 End Conn.
 
