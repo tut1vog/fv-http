@@ -510,7 +510,8 @@ def worker3(*events, jobs=None):
     """What the controller does on each event, as a list of lists."""
     mode = ["server", A3] if jobs is None else ["client", A3, str(len(jobs))]
     given = b"".join(b"job %s %s %d\n" % (m, p, len(b)) + b for m, p, b in jobs or ())
-    out = subprocess.run([EXE, "quic-worker", *mode], input=given + b"".join(events), capture_output=True, timeout=20, check=True).stdout
+    done = subprocess.run([EXE, "quic-worker", *mode], input=given + b"".join(events), capture_output=True, timeout=20, check=True)
+    out, worker3.why = done.stdout, done.stderr
     said, now = [], []
     while out:
         line, out = out.split(b"\n", 1)
@@ -617,7 +618,6 @@ def h3_server():
                       ((b"stopped 7 256\n",), 260),
                       ((came(2, b"\x02\x3f\xe2\x1f", 0),), 513),                           # more room than was offered
                       ((came(2, b"\x02\x81\x00", 0),), 513),                               # an entry that is not there
-                      ((came(2, b"\x02\x3f" + b"\xff"*11 + b"\x01", 0),), 513),
                       ((came(2, b"\x03\x80", 0),), 514),                                  # an acknowledgment of nothing
                       ((came(2, b"\x03\x01", 0),), 514),
                       ((came(0, get[:-1]),), 262),                                      # a frame cut short
@@ -630,10 +630,16 @@ def h3_server():
                       ((came(6, insert, 0), came(0, section(b"\x81", prefix=b"\x02\x00"))), 512)]:
         out = server(*bad)
         assert [a for x in out for a in x if a[0] == "close"] == ([("close", code)] if code else []), (bad, out)
+        assert worker3.why == (b"the peer broke the protocol\n" if code else b""), (bad, worker3.why)
         if code:
             assert server(*bad, came(0, get)) == out + [[]], bad
     assert server(came(0, get), b"ends\n", came(4, get)) == [[ref], [], []]
-    assert worker3(b"begin 2\nh2") == [[("close", 258)]]
+    # What HF allows and a bound of the program refuses, and what QUIC
+    # excludes, are not called faults of the peer.
+    endless = b"\x02\x3f" + b"\xff"*11 + b"\x01"                                     # an integer of twelve octets
+    assert server(came(2, endless, 0)) == [[("close", 513)]] and b"went past a limit" in worker3.why, worker3.why
+    assert server(came(0, section(b"\xff" + b"\x80"*11 + b"\0"))) == [[("close", 512)]] and b"went past a limit" in worker3.why, worker3.why
+    assert worker3(b"begin 2\nh2") == [[("close", 258)]] and b"what QUIC excludes" in worker3.why, worker3.why
 
 
 def h3_client():

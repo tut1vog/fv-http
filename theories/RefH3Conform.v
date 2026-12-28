@@ -4,8 +4,8 @@
     Here it is put into the terms of HF: the control and QPACK streams of
     this side, the peer's unidirectional streams, the exchanges, the
     answers of the server, the requests and outcomes of the client, and
-    GOAWAY.  [h3_snapshot] says that every run has such a state: its own,
-    or, when the connection is over, the last one before the end. *)
+    GOAWAY.  [RefH3Acts.http3_holds] says that every run has such a state:
+    its own, or, when the connection is over, the last one before the end. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri HFOrigin H3Stream2 HFH3ControlWire HFH3ControlSettings HFH3Control HFH3Fields HFH3Message HFH3Frames HFH3Lifecycle

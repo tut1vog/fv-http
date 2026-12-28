@@ -4,9 +4,10 @@
     [act_right] gives the ground of every reset, every end of reading, the
     close and the report, at the event at which they are done.  From there
     follow the entries of HF on error codes and cancellation
-    ([codes_right]).  [ends_come] says that a stream is taken for ended
-    only after the transport has said so.  [h3_snapshot] puts every run
-    into relation to one state of [RefH3Conform.Facts3]. *)
+    ([codes_right]).  [tidy] says that a stream is taken for ended only
+    after the transport has said so, and why a request is without an
+    answer.  [http3_holds] puts every run into relation to one state with
+    [RefH3Conform.Facts3]. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri H3Stream2 HFH3ControlWire HFH3Control HFH3Fields HFH3Message HFH3Frames HFH3Lifecycle

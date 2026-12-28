@@ -192,10 +192,21 @@ let h3_worker conn =
     | ["leave"] -> H3Leave
     | ["ends"] -> H3Ends
     | _ -> failwith "bad event" in
+  (* Why the connection is given up goes to the user alone. *)
+  let explain = function
+    | OfPeer Violation -> "the peer broke the protocol"
+    | OfPeer LocalLimit -> "the peer went past a limit of this program"
+    | OfPeer AuditOnly -> "the connection did not pass the audit of this program, which does not show a fault of the peer"
+    | OfTransport -> "the transport reported what QUIC excludes; this shows no fault of the peer"
+    | OfThisSide -> "this program failed" in
   let rec loop c = match input_line Stdlib.stdin with
     | line ->
-        let c,actions = conn3_did c (event line) in
-        List.iter show actions; Printf.printf "end\n%!"; loop c
+        let next,actions = conn3_did c (event line) in
+        (match next.c_life, c.c_life with
+         | Failed3 _, Failed3 _ -> ()
+         | Failed3 w, _ -> prerr_endline (explain (blame3 w))
+         | _ -> ());
+        List.iter show actions; Printf.printf "end\n%!"; loop next
     | exception End_of_file -> ()
   in loop conn
 let h3_jobs n =
