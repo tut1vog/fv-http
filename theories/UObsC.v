@@ -31,7 +31,6 @@ Record obsC := ObsC { oc_obs : UObsD.obsD; oc_len : list (iid * nat) }.
 Local Notation cut c := (UObsD.od_cut (oc_obs c)).
 
 Definition cl_name : bytes := lower H1Ser.s_Content_Length.
-Definition clv (o : option (list field)) : list bytes := match o with Some fs => field_values cl_name fs | None => [] end.
 
 Fixpoint lookup (i : iid) (l : list (iid * nat)) : option nat :=
   match l with [] => None | (j, n) :: l' => if iid_dec i j then Some n else lookup i l' end.
@@ -44,13 +43,29 @@ Definition CLAt (c : obsC) y x (m : bytes) (st : nat) : Prop :=
   (exists kA q, wk y = Some kA /\ In q (r (rqs (oa UV02T.J21q (cut c)))) /\ rk q = Some kA /\ vm (rv q) = Some m) /\
   vm (wv y) = Some (H1Ser.dec st).
 
+(** F307: an unknown input is not taken for an absent field or an empty
+    content: the judgement is [CUnknown]. *)
 Definition judge_at (c : obsC) y x m st : UConvR3.cverdict :=
-  UConvR3.cl_judge (UConvR3.ClCtx m st) (UConvR3.ClEv (lookup (wi y) (oc_len c)))
-    (match XOneH1B.v1of (rv x) with Some v => clv (vf v) | None => [] end) (clv (vf (wv y)))
-    (match vc (wv y) with Some b => b | None => [] end).
+  match XOneH1B.v1of (rv x), vf (wv y), vc (wv y) with
+  | Some v, Some fs', Some b =>
+      match vf v with
+      | Some fs => UConvR3.cl_judge (UConvR3.ClCtx m st) (UConvR3.ClEv (lookup (wi y) (oc_len c)))
+                     (field_values cl_name fs) (field_values cl_name fs') b
+      | None => UConvR3.CUnknown
+      end
+  | _, _, _ => UConvR3.CUnknown
+  end.
 
 Definition CLConf (c : obsC) : Prop := exists y x m st, CLAt c y x m st /\ judge_at c y x m st = UConvR3.CConflict.
 Definition CLUnk (c : obsC) : Prop := exists y x m st, CLAt c y x m st /\ judge_at c y x m st = UConvR3.CUnknown.
+
+(** F308: a relayed response whose context (method, status) cannot be
+    found is not checked; Safe asks that every one has it ([CLCover]),
+    and without it the verdict is Gap. *)
+Definition RelayAt (c : obsC) y x : Prop :=
+  In y (w (rsp (oa UV02T.J21q (cut c)))) /\ (exists i, In (wi y, Relayed i) (fr (cut c)) /\
+    In x (r (rsp (ob UV02T.J21q (cut c)))) /\ rs x = Some i).
+Definition CLCover (c : obsC) : Prop := forall y x, RelayAt c y x -> exists m st, CLAt c y x m st.
 
 (** F298: the log names only responses the proxy wrote on hop A, once each. *)
 Definition EvBound (c : obsC) : Prop :=
@@ -59,9 +74,9 @@ Definition EvBound (c : obsC) : Prop :=
 
 Definition CValid c := UObsD.DValid (oc_obs c) /\ EvBound c.
 Definition CConf c := UObsD.DConf (oc_obs c) \/ CLConf c.
-Definition CSafe c := CValid c /\ ~ CConf c /\ UObsD.DDone (oc_obs c) /\ ~ CLUnk c.
+Definition CSafe c := CValid c /\ ~ CConf c /\ UObsD.DDone (oc_obs c) /\ ~ CLUnk c /\ CLCover c.
 Definition CViol c := CValid c /\ CConf c.
-Definition CGap c := CValid c /\ ~ CConf c /\ (~ UObsD.DDone (oc_obs c) \/ CLUnk c).
+Definition CGap c := CValid c /\ ~ CConf c /\ (~ UObsD.DDone (oc_obs c) \/ CLUnk c \/ ~ CLCover c).
 Definition CIll c := ~ CValid c.
 
 Theorem cverdicts c : ~ (CSafe c /\ CViol c) /\ ~ (CSafe c /\ CGap c) /\ ~ (CViol c /\ CGap c) /\
@@ -80,10 +95,26 @@ Proof. intros V C. split; [exact V|right; exact C]. Qed.
 (** Unknown alone does not make a violation: with nothing else wrong the
     verdict is Gap. *)
 Theorem unknown_gap c : CValid c -> ~ UObsD.DConf (oc_obs c) -> ~ CLConf c -> CLUnk c -> CGap c /\ ~ CViol c.
-Proof. intros V N1 N2 U. split; [split; [exact V|split; [intros [C|C]; contradiction|right; exact U]]|intros (_ & [C|C]); contradiction]. Qed.
+Proof. intros V N1 N2 U. split; [split; [exact V|split; [intros [C|C]; contradiction|right; left; exact U]]|intros (_ & [C|C]); contradiction]. Qed.
+
+(** F308: on a Safe desk every relayed response was checked with its
+    context, and the check was right. *)
+Theorem safe_covered c : CSafe c -> forall y x, RelayAt c y x -> exists m st, CLAt c y x m st /\ judge_at c y x m st = UConvR3.COK.
+Proof.
+  intros (_ & N & _ & U & M) y x R. destruct (M y x R) as (m & st & A). exists m, st. split; [exact A|].
+  destruct (judge_at c y x m st) eqn:J; [reflexivity|exfalso; apply N; right; exists y, x, m, st; auto|exfalso; apply U; exists y, x, m, st; auto].
+Qed.
+
+(** F307: an unknown input gives [CUnknown], never [COK]. *)
+Theorem unknown_in c y x m st : (XOneH1B.v1of (rv x) = None \/ vf (wv y) = None \/ vc (wv y) = None \/ exists v, XOneH1B.v1of (rv x) = Some v /\ vf v = None) ->
+  judge_at c y x m st = UConvR3.CUnknown.
+Proof.
+  unfold judge_at. intros [E|[E|[E|(v & E & F)]]]; rewrite E; [reflexivity|destruct (XOneH1B.v1of (rv x)); reflexivity|destruct (XOneH1B.v1of (rv x)), (vf (wv y)); reflexivity|].
+  rewrite F. destruct (vf (wv y)), (vc (wv y)); reflexivity.
+Qed.
 
 (** The judgement at a relayed response whose Content-Length is kept is
     right, whatever the context and the log. *)
-Theorem kept_ok c y x m st : (match XOneH1B.v1of (rv x) with Some v => clv (vf v) | None => [] end) = clv (vf (wv y)) ->
-  judge_at c y x m st = UConvR3.COK.
-Proof. intros E. unfold judge_at. rewrite E. apply UConvR3.cl_ok_kept. Qed.
+Theorem kept_ok c y x m st v fs fs' b : XOneH1B.v1of (rv x) = Some v -> vf v = Some fs -> vf (wv y) = Some fs' -> vc (wv y) = Some b ->
+  field_values cl_name fs = field_values cl_name fs' -> judge_at c y x m st = UConvR3.COK.
+Proof. intros E1 E2 E3 E4 E. unfold judge_at. rewrite E1, E3, E4, E2, E. apply UConvR3.cl_ok_kept. Qed.
