@@ -16,12 +16,12 @@
 | --- | --- |
 | HCC-X v0.2 正式冻结 | 未满足；[#888](https://github.com/tut1vog/fv-http/pull/888) 推进中 |
 | HS 当前阶段（一般投影与协议安全性）完成 | 未满足；[#886](https://github.com/tut1vog/fv-http/pull/886) 完成到 HS634 |
-| HF-X 接口冻结 | 收尾中；[#891](https://github.com/tut1vog/fv-http/pull/891) |
+| HF-X 接口冻结 | 用户已有条件批准，完成 HFX-F04 至 F06 整改后冻结；[#891](https://github.com/tut1vog/fv-http/pull/891) |
 | 架构评审整改 ARCH-F01 至 F03 | 随 [#890](https://github.com/tut1vog/fv-http/pull/890) 落实 |
 
 ## 使用的模块
 
-试点以 HF-X 为主要目标，HF 作为协议义务的依据。
+试点以 HF-X 为主要目标，HF 作为协议义务的依据。HF-X 具备成为公共执行语义接口的条件，但还没有与任何具体软件的模型建立对应；真实实现的符合性（HFX-O6）由 IV 承担，本试点是第一个实例。如果发现接口缺少必要能力，再按具体需要恢复 HF-X 的维护。
 
 | 模块 | 在试点中的角色 |
 | --- | --- |

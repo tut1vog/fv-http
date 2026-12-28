@@ -73,9 +73,21 @@ Print All Dependencies IVLife.HccTwoFinal.two_hop_final.
 | --- | --- |
 | REF 不经过 Profile v3 就能对应 HF | 成立。但 `RefHFConforms.ref_conforms` 是 HF 适用义务中**已证的部分**，不是完整符合性 |
 | IV-X 完成了实现组合的安全证明，不依赖通用 Profile | 成立，证明中没有 Profile v1–v3。但它不是从命题 A 推出的，而是直接对两个函数模型的联合执行证明；范围是指定的 HTTP/1.1 执行域，不是一般的 HAProxy 与 nginx 部署 |
-| HF-X 的事件可以作协议与实现之间的公共接口 | 方向合理，**尚未做到**。IV-X、RS、RT 的主定理都不引用 HF-X；目前只有 RT 的执行另有到 HF-X 历史的对应（`HXRtAbort.cut_history`） |
+| HF-X 的事件可以作协议与实现之间的公共接口 | **具备条件，尚未统一。** REF 与 RT 的执行已另有到 HF-X 历史的对应（`HXRef.joint_history`、`HXRefH2.closed_execution`、`HXRtAbort.cut_history`）；具体软件的模型还没有，IV-X、RS、RT 的主定理也都不引用 HF-X |
 | RS 把实现合规性与安全性质连了起来 | 成立，范围是 REF 的封闭系统：两端都是 REF 程序，不是任意实现 |
 | 不立即重启 TD | 与现状一致。TD 在 [C1 评价](td-sigma-l2-iii-a.md)后已暂停，那次评价的 26 个单位中没有一个能实例化 |
+
+### HF-X 的定位
+
+用户在 HF-X 总验收（2026-12-28）中裁决：HF-X 具备成为公共执行语义接口的条件，但还没有与所有实现模型建立对应。HF-X 在收尾整改后冻结，后续分工是：
+
+| 事项 | 归属 |
+| --- | --- |
+| 真实实现是否符合 HF-X 的端点义务（HFX-O6） | IV |
+| 跨代理的响应归属（HFX-O7） | HS、SD-II、SD-TR |
+| REF 执行到 HF-X 的逐事件投影（HFX-O4） | 暂缓 |
+
+第一个实现对应由[差分试点 IV-XI](iv-xi.md) 检验。如果试点发现接口缺少必要能力，再按具体需要恢复 HF-X 的维护。
 
 ## 三类差异
 

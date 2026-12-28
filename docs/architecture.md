@@ -27,11 +27,15 @@ flowchart TD
     SD --> S["IV-X、RS、RT<br/>系统安全证明"]
     IV -->|已证：two_hop_final| S
     REF -->|已证：closed_two、faithful_exact| S
-    X -.->|待证：HS、IV-X、RS 的执行尚未统一到 HF-X| S
-    X -.->|待证| HS
+    X -.->|待证：IV-XI 建立执行对应| IV
+    X -->|已证：REF 的 HTTP/1.1、HTTP/2 执行有 HF-X 历史| REF
+    X -->|已有投影 UHfx2.hx2；定义未冻结| SD
+    X -->|已证：HTTP/1.1 运行级条件定理；一般投影待证| HS
     D -.->|可选：重复出现时提取| P["公共 Profile"]
     P -.->|可选：复用证明| S
 ```
+
+HF-X 具备成为公共执行语义接口的条件，但还没有与具体软件的模型建立对应，IV-X、RS、RT 的主定理也不引用它。第一个实现对应由[差分试点 IV-XI](iv-xi.md) 检验，当前暂停。
 
 这张图说明新工作应当怎样接入。下面的总图与逐条关系记录全部已有成果，其中从 Profile v1 到 v3、MT、PES、JD、TD 的部分属于前两个阶段的路线，结论不变。依赖核对与实例见 [`semantic-delta.md`](semantic-delta.md)。
 
