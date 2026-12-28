@@ -45,6 +45,9 @@
 | `TRGround.right_exactly` | 补一项记录后的候选 `TRGround.Judge` 与独立定义的归属正确等价 | 同上；其余事实自洽；每个交换在一条连接上至多一个请求；已开始的回答含有所选响应的内容 |
 | `TRGround.ground_runs` | 源站读过请求结尾并提前作答时，`EOK` 接受，归属却不正确 | 具体执行 |
 | `TRGround.false_records` | 网关把复制的内容登记为自产或替换时，事务机不能发现 | 具体执行 |
+| `TRConsume.intact_right`、`TRConsume.later_apart` | 请求消费完整蕴含响应归属正确；反向不成立，作答之后的越界消费是独立的边界错误 | 前者要求 `EOK` 成立且网关的登记属实；后者为具体执行 |
+| `TRConsume.sets_start`、`TRConsume.sets_short` | 只用集合包含表述时缺少起点；补上后与 `TRConsume.Intact` 等价 | 前者要求每个交换在一条连接上至多一个请求；后者为具体执行 |
+| `TRConsume.rest_open`、`TRConsume.rest_sealed` | 请求有剩余时，无需任何新写入，剩余部分就可能被当作新请求；源站不再消费才能排除 | `TRGround` 系统的任意执行 |
 
 <!-- entry guide-paths 8622 -->
 
