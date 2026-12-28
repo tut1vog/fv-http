@@ -368,17 +368,19 @@ Qed.
 Lemma forwarded_read jobs t y i j : Exec jobs t y -> In (i, j) (fwd_pairs t) -> In i (rkeys (rqs (hopA y))).
 Proof.
   intros X I. apply fwd_pair_in in I as (a & b & I). destruct (exec_facts _ _ _ X) as [F _]. apply (fa_true _ _ F) in I. cbn [true_of] in I. destruct I as (_ & fs & bd & q & W & _).
-  unfold whole in W. destruct (RefH2Duo.ended _); [|discriminate]. destruct (h2heads (asked (y_g y) i)) as [|gs l] eqn:H; [discriminate|].
-  assert (E : XH2.sreq (gw_seen y) i = asked (y_g y) i) by (unfold XH2.sreq, gw_seen, asked, request_of; cbn [asking]; now rewrite mirror_half).
-  assert (O : In i (ones (gw_seen y))).
+  unfold whole in W. destruct (RefH2Duo.ended _) eqn:En; [|discriminate]. destruct (h2heads (asked (y_g y) i)) as [|gs l] eqn:H; [discriminate|].
+  assert (E0 : XH2.sreq (gw_seen y) i = asked (y_g y) i) by (unfold XH2.sreq, gw_seen, asked, request_of; cbn [asking]; now rewrite mirror_half).
+  assert (E : XH2.sreq (wholes (gw_seen y)) i = asked (y_g y) i).
+  { unfold XH2.sreq in *. rewrite wholes_on. unfold done_on. rewrite E0. now rewrite En. }
+  assert (O : In i (ones (wholes (gw_seen y)))).
   { unfold ones. apply nodup_In. unfold astreams. apply filter_In.
-    assert (P : exists e, In (i, e) (half HFH2State.Remote (w_seen (watch_of (y_g y))))).
-    { unfold asked, request_of in H. cbn [asking] in H. unfold HFH2Frames.project in H. destruct (flat_map _ _) as [|z zs] eqn:Z; [discriminate H|]. assert (J : In z (z :: zs)) by now left. rewrite <- Z in J.
+    assert (P : exists e, In (i, e) (half HFH2State.Local (wholes (gw_seen y)))).
+    { rewrite <- E in H. unfold XH2.sreq in H. unfold HFH2Frames.project in H. destruct (flat_map _ _) as [|z zs] eqn:Z; [discriminate H|]. assert (J : In z (z :: zs)) by now left. rewrite <- Z in J.
       apply in_flat_map in J as ([k e] & J & J'). unfold HFH2Frames.for_stream in J'. cbn [fst snd] in J'. destruct (Nat.eqb_spec i k) as [->|]; [|destruct J']. eauto. }
     destruct P as [e P]. split.
-    - rewrite map_app. apply in_or_app. left. unfold gw_seen. rewrite mirror_half. exact (in_map fst _ _ P).
-    - apply negb_true_iff, Nat.eqb_neq. exact (goes_frame _ _ _ _ _ _ (linked_goes _ _ (h2_gate _ _ (exec_h2 _ _ _ X))) P). }
-  assert (C : In (Wr (i, 0) (Some i) (rqview gs (HFH2Message.body (asked (y_g y) i)) (flat_map regular l))) (creq (gw_seen y) (ones (gw_seen y)))).
+    - rewrite map_app. apply in_or_app. left. exact (in_map fst _ _ P).
+    - apply negb_true_iff, Nat.eqb_neq. rewrite half_wholes in P. apply filter_In in P as [P _]. unfold gw_seen in P. rewrite mirror_half in P. exact (goes_frame _ _ _ _ _ _ (linked_goes _ _ (h2_gate _ _ (exec_h2 _ _ _ X))) P). }
+  assert (C : In (Wr (i, 0) (Some i) (rqview gs (HFH2Message.body (asked (y_g y) i)) (flat_map regular l))) (creq (wholes (gw_seen y)) (ones (wholes (gw_seen y))))).
   { unfold creq. apply in_flat_map. exists i. split; [exact O|]. rewrite E. unfold h2req. rewrite H. now left. }
   unfold rkeys. rewrite somes_in. cbn [hopA h2obs rqs r gw_srv sreads]. unfold delivered. rewrite map_map. cbn [rk]. apply In_nth_error in C as [k C]. apply indexed_has in C.
   apply (in_map (fun p => wk (snd p))) in C. exact C.

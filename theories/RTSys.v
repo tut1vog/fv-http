@@ -463,6 +463,9 @@ Qed.
 Definition span := (nat * nat)%type.
 Definition cut_at (s : span) (x : bytes) := firstn (snd s - fst s) (skipn (fst s) x).
 Definition within (s : span) (x : bytes) := fst s <= snd s <= length x.
+(** All that one end has decided to write on the HTTP/1.1 connection: the
+    octets sent, and after them those that wait to be sent.  A message has
+    its interval here from the decision on, before any of it is sent. *)
 Definition said_up (k : cconn) := c_out k ++ c_left k.
 Definition said_o (s : sconn) := s_out s ++ s_left s.
 Definition fwds (t : list event) := flat_map (fun e => match e with EFwd i j a b => [(j, (a, b))] | _ => [] end) t.

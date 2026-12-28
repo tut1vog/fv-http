@@ -6,9 +6,10 @@
 
     - hop A (HTTP/2): the client's records from its own audit, the
       gateway's from its own, each of the frames that it wrote and read
-      itself ([mirror] turns the gateway's record round, so that
-      [XOneH2]'s functions apply to it).  This supplies what [XOneH2]
-      lists as E1 to E5 for the server's side.
+      itself, and only messages that are whole ([wholes]).  [mirror] turns
+      the gateway's record round, so that [XOneH2]'s functions apply to
+      it.  This supplies what [XOneH2] lists as E1 to E5 for the server's
+      side.
     - hop B (HTTP/1.1): the messages of the two ends' records, each at the
       interval of octets that the execution measured ([ETake], [EGot] and
       so on), not at an interval computed from the length of a canonical
@@ -21,25 +22,49 @@
     - disposition: a response that the gateway read and replaced
       ([EReplace]).
 
+    A written message is one that its writer has decided on and put in
+    line, sent or not yet; a read message is one that its reader has
+    consumed as a message, not one whose octets have only arrived.
+    [RTRight.nothing_waits]: when no request waits for its response, the
+    messages written, sent, received and consumed on hop B are the same.
+
     The completeness flags are computed: each says that the records of the
     two ends hold no message without its event. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Spec Response HFH2Frames HFH2State HFH2AuditSession HFSeq HFServerConn HFClientConn
   XOne XOneView XOneH1B XOneH2 XTwo RefH2Watch RefH2Run RTSys.
-From FvHttp Require HFMulti XH2 XOneH13 XOneH1Ex XTwoHF.
+From FvHttp Require HFMulti XH2 XOneH13 XOneH1Ex XTwoHF RefH2Duo.
 Import ListNotations.
 
 (** ** Hop A *)
 Definition turned (d : direction) := match d with HFH2State.Local => Remote | Remote => HFH2State.Local end.
 Definition mirror (os : list observation) : list observation :=
   map (fun o => match o with Frame d i e => Frame (turned d) i e | Control d i op => Control (turned d) i op | o => o end) os.
+(** The messages that are whole.  A frame of a message whose end has not
+    gone by, on the side that keeps this record, is left out: a message
+    under way is no instance yet, and its first half is not its content
+    ([RTRightEx.half_way]). *)
+Definition done_on (os : list observation) (d : direction) (i : nat) := RefH2Duo.ended (project i (half d os)).
+Definition wholes (os : list observation) := filter (fun o => match o with Frame d i _ => done_on os d i | _ => true end) os.
+Lemma half_wholes os d : half d (wholes os) = filter (fun x => done_on os d (fst x)) (half d os).
+Proof.
+  unfold wholes. generalize (done_on os) as f. intros f. unfold half. induction os as [|o os IH]; [reflexivity|]. cbn [filter flat_map]. rewrite filter_app, <- IH.
+  destruct o as [e i u|e i u|g|? ? ?]; destruct d; try destruct e; cbn [filter fst snd Datatypes.app]; try (destruct (f _ i)); reflexivity.
+Qed.
+Theorem wholes_on os d i : project i (half d (wholes os)) = if done_on os d i then project i (half d os) else [].
+Proof.
+  rewrite half_wholes. unfold project. induction (half d os) as [|[j u] l IH]; [now destruct (done_on _ _ _)|]. cbn [filter flat_map fst].
+  destruct (done_on os d j) eqn:E; cbn [flat_map]; rewrite IH; unfold for_stream; cbn [fst snd]; destruct (Nat.eqb_spec i j) as [<-|]; rewrite ?E; destruct (done_on os d i); reflexivity || congruence.
+Qed.
 Definition cl_seen (y : core) := w_seen (k_watch (m_link (y_c y))).
 Definition gw_seen (y : core) := mirror (w_seen (watch_of (y_g y))).
 Definition ones (os : list observation) := nodup Nat.eq_dec (astreams os).
 Definition gw_srv (y : core) : srv :=
-  let os := gw_seen y in let ks := ones os in
-  Srv (delivered (creq os ks)) (rw os ks) (ccq os ks) (ccr os ks) (covers os ks) (covers os ks) FromHF.
-Definition hopA (y : core) : @obs view1 := let os := cl_seen y in h2obs aid os (ones os) (gw_srv y).
+  let all := gw_seen y in let os := wholes all in let ks := ones os in
+  Srv (delivered (creq os ks)) (rw os ks) (ccq os ks) (ccr os ks) (covers all ks) (covers all ks) FromHF.
+Definition hopA (y : core) : @obs view1 :=
+  let all := cl_seen y in let os := wholes all in let ks := ones os in let o := h2obs aid os ks (gw_srv y) in
+  Obs (Dir (w (rqs o)) (r (rqs o)) (covers all ks) (rc (rqs o))) (Dir (w (rsp o)) (r (rsp o)) (wc (rsp o)) (covers all ks)) (cq o) (cr o) (sq o) (sr o) (pc o) (ps o).
 
 (** ** Hop B *)
 Definition row (s : span) (k : nat) (v : hv) := (s, Some k, v).

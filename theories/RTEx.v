@@ -15,7 +15,10 @@
 
     [same_octets]: the first and the third run put the same octets on both
     connections and give the same observation of each hop.  Only the
-    dataflow inside the gateway tells them apart. *)
+    dataflow inside the gateway tells them apart.
+
+    The same runs against the definitions of a right gateway and of a
+    finished execution: [RTRightEx]. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec Response HFUri HFSeq HFServerConn HFClientConn RefH2Watch RefH2Run XOne XOneView XOneH1B XOneH1Ex XOneH2 XOneDec XTwo XTwoHF RTSys RTObs.
