@@ -77,7 +77,7 @@ $$\neg\mathrm{AfterRequest}(e)\not\Rightarrow\neg\mathrm{TransactionLink}(e)$$
 
 P₃c 不要求服务器的业务逻辑正确：问的是事务身份是否保持，不负责证明响应内容答得对（与 SD-TR 把 `Sync` 和 `Integrity` 分开同一个方向）。
 
-**表达能力缺口（交给 HTTP 形式化语义适用性审查）**：HF-X 的事件里没有「生成这条响应时依据的是哪个事务」这项记录。`HFXH2Unit.uev` 只带端点、序号、流号和单元，`HFXH2Msg.uinst` 只带 `u_from`、`u_to`、`u_sid`、`u_item`。所以 P₃c 在现有执行语义里无法表述，只能作为缺口登记，不能靠往执行域里添一条「来源正确」的假设来宣布 P₃ 成立。
+**表达能力缺口（交给 HTTP 形式化语义适用性审查）**：**单条连接的执行**（`HFXH2Wire.WRun`）里没有「生成这条响应时依据的是哪个事务」这项记录。`HFXH2Unit.uev` 只带端点、序号、流号和单元，`HFXH2Msg.uinst` 只带 `u_from`、`u_to`、`u_sid`、`u_item`。所以 P₃c 在这一层无法表述，只能作为缺口登记，不能靠往执行域里添一条「来源正确」的假设来宣布 P₃ 成立。按 QA 线的核对（见 HS647 报告）：HF-X 的代理层已经带着这项事实（`HFXH2Front.h2_front` 的 `PGive`、`HFXH2Front.h2_origin`），所以 P₃c 应当陈述在 `HFXProxy.PRun` 上，并且在那里仍需作为代理的义务去证或明写为条件；源站不是代理时，依据哪条请求生成仍然只有流号，由实现差分模型承担。
 
 ## 七、本轮没有做的
 
