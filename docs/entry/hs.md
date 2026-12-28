@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1512 -->
+### HS642：两条内容不同的并发流，答复顺序相反
+
+见 [`hs-vi-b-h2two-v1.md`](hs-vi-b-h2two-v1.md)。`theories/HSH2Two.v`（新建，3 条）给出两条并发的流：客户端在流 1 与流 3 上各发一条权威不同的 GET，服务器**先答流 3、后答流 1**。`HSH2Two.two_goes` 由计算确认驱动接受它，`HSH2Two.two_exchange` 说它是一条 `HFXH2Wire.WRun`、两条请求在服务器一端都完整、两条响应在客户端一端都完整，于是由 `HSH2Pair.wire_exchange` 每条流各有自己的一对实例；`HSH2Two.two_asks` 算出服务器在两条流上读到的是两个不同的字段段（权威分别是 `a` 与 `b`），两条流没有混。这正是 HTTP/2 相对 HTTP/1.1 省下来的那一步：HTTP/1.1 里对应靠顺序（第一组的 `HSXConv.normal_match` 要从归档顺序与字节区间重建），这里答复顺序反过来也不影响归属，流号自己带着它。接缝的归属（HF-X 执行到 HCC-X1 的 HTTP/2 审计观察）由协调者先定为 HS 做投影定理，报告第三节注明待用户评审。
+
 <!-- entry results-main 1500 -->
 ### HS641：一条真实的 HTTP/2 执行，以及接入安全观察还差什么
 
@@ -1205,6 +1210,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1662 -->
+### 答复顺序相反也不动归属：`HSH2Two.two_exchange`
+
+`HSH2Two.two` 是一条算得出的执行：流 1 与流 3 上各一条 GET（权威分别是 `a`、`b`），服务器先答流 3 再答流 1。两条流的四条消息都完整交付，`HSH2Pair.wire_exchange` 对两条流分别给出两端同一对实例，`HSH2Two.two_asks` 证明服务器在两条流上读到的字段段确实不同。所以 `HSH2Pair.inst_unique` 在具体执行上的含义是：定实例的是流号与位置，不是先来后到；HTTP/1.1 一侧那条靠顺序与字节区间重建的对应（`HSXConv.normal_match`），在 HTTP/2 上由协议本身给出。
+
 <!-- entry results-proved 1650 -->
 ### 纯 HTTP/2 的域与配对不是空的：`HSH2One.one_exchange`
 
@@ -1742,6 +1752,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2312 -->
+- HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
+
 <!-- entry roadmap-done 2300 -->
 - HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`，以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
 
@@ -2163,6 +2176,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3702 -->
+- **HTTP/2 这一侧的并发结论目前只有具体执行**：`HSH2Two.two` 说明答复顺序相反时归属不动，但这是一条执行上的计算结果，不是帧交错下的一般性定理（HS643 的任务）；响应方向的逐字段相等也还没有给出，`RST_STREAM`、`GOAWAY` 与合法提前结束没有处理。
 
 <!-- entry limitations-scope 3690 -->
 - **HF-X 的 HTTP/2 执行与 HCC-X1 的 HTTP/2 观察之间没有桥**：`XOneH2.h2obs` 的输入是 `HFH2AuditSession.observation`，而 HS 本组用的是 `HFXH2Free.iev` 与 `HFXH2Wire.wev`，两套形式化之间没有对应定理，所以纯 HTTP/2 域上的三项固定报告都还是 OPEN——缺的不是判据，是投影。`XOneH2` 的外部证据义务里 E3（完整性标志有依据）与 E4（生命周期记录跟着自己的 END_STREAM 与 RST_STREAM）也还没有。把 `wev` 执行与审计观察对上，是由 HS 做成投影定理还是由 SD-II 为观察层加一个以 `HFXH2Wire.WRun` 为输入的变体，需要先定下来再动手。
@@ -2742,6 +2758,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7342 -->
+`theories/HSH2Two.v`（HS642）与 `theories/HSH2One.v` 用同一组接口：`theories/HFXH2Ex.v` 的驱动与帧构造、`theories/HFXH2Msg.v` 的 `Delivered`、`theories/HFXH2Unit.v` 的 `events_of`、`theories/HSH2Pair.v` 的 `wire_exchange`。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7330 -->
 `theories/HSH2One.v`（HS641）只用 `theories/HFXH2Ex.v` 的驱动（`told`、`ends_in`、`goes`、`told_runs`、`whole_last` 与帧构造 `head_`、`data_`、`pass_`）、`theories/HFXH2Msg.v` 的 `Delivered`、`theories/HFXH2Unit.v` 的 `events_of` 与 `theories/HSH2Pair.v` 的 `wire_exchange`。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -3037,6 +3056,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8757 -->
+- 想看 HTTP/2 的流号替代顺序的那一步在具体执行上是什么样：读 `theories/HSH2Two.v` 的 `two_exchange` 与 `two_asks`——答复顺序是反的，归属没有动。
 
 <!-- entry guide-paths 8745 -->
 - 想看纯 HTTP/2 上的一条具体执行：读 `theories/HSH2One.v` 的 `one` 与 `one_exchange`；想知道它为什么还没有接进安全观察：读 [`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节，以及 `theories/XOneH2.v` 开头列出的 E1 到 E5。
@@ -4106,6 +4128,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4022 -->
+### `theories/HSH2Two.v`
+
+`two_goes`、`two_exchange`、`two_asks`。
 
 <!-- entry theorems-lines 4010 -->
 ### `theories/HSH2One.v`
