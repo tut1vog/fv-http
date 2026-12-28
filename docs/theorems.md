@@ -5004,6 +5004,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSCond.v`
 
 `layout_funr`、`dom_range_tail_iff`、`answers_for_nil`、`ok3_framings`、`layout_tail_iff`、`after_cond`。
+### `theories/HSPre.v`
+
+`closed_not_reads`、`told_not_reads`、`r408_says_close`、`after_not_reads`、`low_not_reads`、`l_after_pre`、`after_pre_run`、`ak7_reads`、`ak7_owner`、`as7_done`、`pre_ic`、`after_framings`、`after_gtab`、`ic_ev_snoc_rec`、`recs_keep_below`、`after_keeps_below`、`resolves_of_table`、`resolves_pre_run`、`after_got1`、`after_resolves_run`、`final_close_not_reads`、`after_cond_run`。
 
 ## HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）
 
@@ -5026,6 +5029,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExpectConnEx.late_continue`、`HFExpectConnEx.decided_not_written` | 内容先到再决定 100：只到第一档；100 已决定未写出就读内容：只到第二档 | 具体字节 |
 | `HFExpectConnEx.direct_take_breaks`、`HFExpectConnEx.together_ok` | 头部单独到达后一步读完整个请求不合规；头部与内容一起到达时一步读完合规 | 具体字节 |
 | `HFExpectConnEx.joint_two_expect`、`HFExpectConnEx.joint_early_reuse`、`HFExpectConnEx.joint_early_dropped`、`HFExpectConnEx.joint_waiting_breaks` | 客户端不等 100 的整条连接合规运行；等待内容的服务器在任何客户端下都不合规 | 具体字节 |
+### `theories/HSSides.v`
+
+`dom_range_no_safe_faithful`、`layout_split`、`layout_server`、`server_layout_sound`、`table_span_status`、`server_span_status`、`server_statok`、`server_funr`、`after_server_layout`、`low42_server_layout`、`after_statok_server`、`low42_statok_server`、`server_layout_q`、`server_q_sound`、`server_q_statok`、`seam_tables`、`recs_grow_at`、`idled_no_inst`、`after_seam_sides`、`after_client_seen`、`low42_client_seen`、`after_sources`、`low42_sources`。
+### `theories/HSNoViol.v`
+
+`finalok_pre_run`、`finalok_pre_range`、`dom_range_noviol`、`after_path_nil`、`after_dom_range_nil`、`after_vgroups`、`after_corr`、`after_no101`、`after_dom_range_noviol`、`after_finalok_pre`、`after_noviol`。
 
 ## HTTP 协议形式化 HS-O51 的审查
 
