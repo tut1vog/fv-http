@@ -57,24 +57,24 @@ Record CompleteExec (t : list event) (y : core) : Prop := {
 (** ** A right execution was right at every moment before *)
 Lemma pairs_app t es : fwd_pairs (t ++ es) = fwd_pairs t ++ fwd_pairs es.
 Proof. apply flat_map_app. Qed.
-Lemma fwd_pair_of jobs t y n : Exec jobs t y -> n < length (c_sent (g_up (y_g y))) -> exists i, In (i, n) (fwd_pairs t).
+Lemma fwd_pair_of jobs t y n : Reach jobs t y -> n < length (c_sent (g_up (y_g y))) -> exists i, In (i, n) (fwd_pairs t).
 Proof.
   intros X L. destruct (exec_facts _ _ _ X) as [F _]. pose proof (proj1 (fa_fwds _ _ F)) as E. rewrite <- pairs_fwds in E.
   assert (I : In n (map snd (fwd_pairs t))) by (rewrite E; apply in_seq; lia). apply in_map_iff in I as ([i j] & <- & I). eauto.
 Qed.
-Lemma got_sent jobs t y n x : Exec jobs t y -> fetched (g_up (y_g y)) n = Some x -> n < length (c_sent (g_up (y_g y))) /\ exists r, nth_error (c_got (g_up (y_g y))) n = Some (n, r) /\ nth_error (c_sent (g_up (y_g y))) n = Some (fst x) /\ r = snd x /\ 200 <= rsp_status r.
+Lemma got_sent jobs t y n x : Reach jobs t y -> fetched (g_up (y_g y)) n = Some x -> n < length (c_sent (g_up (y_g y))) /\ exists r, nth_error (c_got (g_up (y_g y))) n = Some (n, r) /\ nth_error (c_sent (g_up (y_g y))) n = Some (fst x) /\ r = snd x /\ 200 <= rsp_status r.
 Proof.
   intros X F. unfold fetched in F. destruct (nth_error (c_got (g_up (y_g y))) n) as [[j r]|] eqn:G; [|discriminate]. destruct (source_found _ _ _ _ _ _ X G) as (_ & -> & _).
   destruct (nth_error (c_sent (g_up (y_g y))) n) as [q|] eqn:S; [|discriminate]. destruct (200 <=? rsp_status r) eqn:L; [|discriminate]. injection F as <-. split; [apply nth_error_Some; congruence|]. exists r. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. now apply Nat.leb_le.
 Qed.
-Lemma fwd_pair_back jobs t es y y' i n : Exec jobs t y -> Exec jobs (t ++ es) y' -> n < length (c_sent (g_up (y_g y))) -> In (i, n) (fwd_pairs (t ++ es)) -> In (i, n) (fwd_pairs t).
+Lemma fwd_pair_back jobs t es y y' i n : Reach jobs t y -> Reach jobs (t ++ es) y' -> n < length (c_sent (g_up (y_g y))) -> In (i, n) (fwd_pairs (t ++ es)) -> In (i, n) (fwd_pairs t).
 Proof.
   intros X X' L I. destruct (fwd_pair_of _ _ _ _ X L) as (k & K). assert (K' : In (k, n) (fwd_pairs (t ++ es))) by (rewrite pairs_app; apply in_or_app; now left).
   now rewrite (fwd_pair_once _ _ _ _ _ _ X' I K').
 Qed.
 Theorem right_before jobs t y m y' es : Exec jobs t y -> step m y = Some (y', es) -> CorrectProxy (t ++ es) y' -> CorrectProxy t y.
 Proof.
-  intros X S [A B C D]. pose proof (X_step _ _ _ _ _ _ X S) as X'. pose proof (step_grows _ _ _ _ _ _ X S) as G. destruct (exec_facts _ _ _ X) as [F _].
+  intros X S [A B C D]. pose proof (X_step _ _ _ _ _ _ X S) as X'. pose proof (step_grows _ _ _ _ (fun i x => whole_stays _ _ _ _ _ _ _ _ X S) S) as G. destruct (exec_facts _ _ _ X) as [F _].
   assert (More : forall e, In e t -> In e (t ++ es)) by (intros e I; apply in_or_app; now left).
   constructor.
   - intros i n R. apply (fwd_pair_back _ _ _ _ _ _ _ X X'); [|exact (A _ _ (More _ R))]. apply (fa_true _ _ F) in R. cbn [true_of] in R. destruct R as (q & r & a & R & _). exact (proj1 (got_sent _ _ _ _ _ X R)).

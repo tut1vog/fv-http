@@ -3999,6 +3999,33 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccXSafeWit.closed_stays_gap` | 带着未读正文关闭之后，域内的后续状态都是 `Gap` | 见证的配置；后续状态仍在域内 |
 | `HccXSafeWit.verdicts`、`HccXSafeWit.f_apart` | 九个状态由一般定理得到的判定；内容相同的两个请求各自的响应 | 具体执行 |
 
+## 具体实现验证 IV-X-E1：完整两跳的转发一致性（IV891–IV920）
+
+见 [`iv-x-e1.md`](iv-x-e1.md)。结果 A。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccTwoSafe.two_never_viol` | 任意执行的任意时刻，两跳观察都不是 `TViol` | `HccTwoFirst.Env2`；内容符合 `HccTwoSeen.Views1` 与 `HccXSeen.Views` |
+| `HccTwoSafe.two_safe`、`HccTwoSafe.two_safe_iff`、`HccTwoSafe.two_hop_verdicts` | 整链是 `TSafe`，当且仅当状态已完成（`HccTwoSafe.Settled2`）；否则是 `TGap` | 同上 |
+| `HccTwoSafe.two_views` | 两跳符合条件的内容存在 | `HccTwoFirst.Env2` |
+| `HccTwoSafe.proxy_evidence` | 每条消息由哪个客户端请求生成，每个响应由哪个 nginx 响应转来，两者经由同一条消息相连，没有重复 | 同上 |
+| `HccTwoSafe.converted`、`HccTwoSafe.converted_back` | 请求与响应的转发符合 HCC-X 的转换条件 | 同上 |
+| `HccTwoFirst.first_never_viol`、`HccTwoFirst.first_safe` | 客户端到 HAProxy 一跳不是 `Viol`；已完成则 `Safe` | 同上 |
+| `HccClient.client_matches` | 按 RFC 9112 读取的客户端，读出的响应就是写出的响应的前若干个 | 收到的字节是响应文本序列的前缀 |
+| `HapTaken.taken_at`、`HapTaken.taking_at` | HAProxy 读取的位置就是客户端请求的位置 | 只用 HAProxy 的执行；后者需要 IV-O411 |
+| `HccTwoSafe.rest_reached` | 第二跳已完成、响应都已写出时，客户端可以读出全部响应 | `HccXSafe.Env` 等 |
+| `HccTwoWit.early_two`、`HccTwoWit.reuse_two`、`HccTwoWit.unread_gap` | 提前响应、正文丢弃与连接复用；内容相同的两个请求，以及对调记录后的 `TViol`；客户端没有读取时是 `TGap` | 具体执行 |
+
+## 具体实现验证 IV-X-FINAL：总报告（IV921–IV930）
+
+见 [`iv-x-final.md`](iv-x-final.md)。这是引用 IV-X 的统一入口，所列定理已冻结。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccTwoFinal.two_hop_final` | 域内执行的任一状态：内容存在，两跳观察良构且无冲突，`TSafe` 当且仅当已完成，否则 `TGap`；转发记录正确 | `HccTwoFirst.Env2` 与执行模型的合同 |
+| `HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_settled` | 域内两跳各自 `Safe`，当且仅当整链 `TSafe` | 同上 |
+| `HccTwoFinal.hops_not_chain` | 两份观察只有转发记录不同，两跳都是 `Safe`，整链一个是 `TSafe`，一个是 `TViol` | 具体观察；后一份没有执行见证 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -5177,6 +5204,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefH3Verdict.given_up`、`RefH3Safe.never_stuck` | HTTP/3 放弃连接的事件、依据和类别，此后不再有动作；没有内部失败 | 任意输入 |
 | `RefH3Verdict.served_origin` | HTTP/3 源站的每个响应都关联到同一次通信的请求实例、正文、写出的字节、授权决定和目标，同意提供的请求都指向本机源站 | 任意输入 |
 | `RefHFConforms.http3_progress` | 源站收齐的每条请求都已得到服务定义的回答；客户端收齐全部响应时已完成并报告每个任务的响应 | 对端的消息通过 `RefH3Support.script_ok`，字节切分与交错任意 |
+| `RefHFConforms.http3_closed`、`RefH3Closed.closed3_holds` | HTTP/3 客户端与源站两个程序相连，双端各自合规，都不放弃连接，也不复位任何流；每条流上读到的是对方写出的开头，每个请求和响应对应确定的任务与字段段实例，客户端对每条请求的结论准确 | 任意切分、跨流交错和中断，传输符合 `RefH3Pair.brings`，证书已验证，客户端部分需连接通向目标 |
+| `RefH3Closed.closed3_bounded`、`RefH3Closed.closed3_done`、`RefH3Closed.fair_finishes` | 任何执行的步数有上限；结束时客户端报告了每条请求的正确响应 | 上限无条件；完成要求连接不中断，并且还有事件可以发生时传输不永远停住 |
 | `RefH3Conform.sound_facts` | 会话的建立、QPACK 历史、双向审计、响应的归属、GOAWAY 和连接管理针对同一个状态 | 任意输入 |
 | `RefH3Origin.crossed`、`RefH3Origin.content_is_no_origin` | 一端读到的事件是另一端写出的事件的开头，每个消息头的流号、序号和八位组区间相同；内容相同不说明来源相同 | 传输按序不变地传送该流 |
 | `RefH3Ex.all_served`、`RefH3Ex.table_awaited` | 两个 HTTP/3 程序之间一次完整的执行；引用动态表的请求等待表项后得到回答 | 具体执行 |
@@ -5200,7 +5229,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 往返执行 RT
 
-见 [`rt-i.md`](rt-i.md) 与 [`rt-ii.md`](rt-ii.md)。
+见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md) 与 [`rt-iii-a.md`](rt-iii-a.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5216,6 +5245,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RTRight.partial_gap` | HTTP/2 连接上有未完成的消息时判 Gap | 任意执行，代理正确 |
 | `RTRight.nothing_waits` | HTTP/1.1 连接上决定发送的消息都已发出、收到并读取 | 没有上游请求在等响应 |
 | `RTRightEx.paired_not_right` | 响应配对正确不等于代理正确 | 具体执行 |
+| `RTAbortObs.abort_consistent` | 观测良构，没有任何一类冲突 | 任意执行的任意时刻，流可被重置，上游可关闭，代理正确 |
+| `RTAbortObs.unsent_disposed` | 登记为放弃的上游响应满足 HCC-X 对处置的要求 | 同上 |
+| `RTAbortObs.cut_message_gap`、`RTAbortObs.unserved_gap`、`RTAbortObs.untaken_gap` | 判 Gap | 同上，且当前状态分别有未完成的消息、读到而没有转发也没有答完的请求、已写出而未被读取的请求 |
+| `RTAbortEx.gateway_cannot_say` | 代理对请求记任何状态，都不能同时适用于源站读过与没有读过请求的两次关闭 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

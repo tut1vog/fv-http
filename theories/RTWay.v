@@ -314,15 +314,15 @@ Proof.
   - destruct (bytes_eqb (Bytes.lower (fst f)) n); [|auto]. exfalso. cbn [map] in F. injection F as _ F. clear IH. induction fs as [|g fs IH]; [discriminate L|]. cbn [find filter map] in *.
     destruct (bytes_eqb (fst g) n) eqn:E2; [|destruct (bytes_eqb (Bytes.lower (fst g)) n); [discriminate F|auto]]. apply bytes_eqb_eq in E2. rewrite E2, N in F. rewrite (proj2 (bytes_eqb_eq n n) eq_refl) in F. discriminate F.
 Qed.
-Lemma said_reply jobs t y n q r0 : Exec jobs t y -> nth_error (c_sent (g_up (y_g y))) n = Some q -> nth_error (s_said (y_o y)) n = Some [r0] ->
+Lemma said_reply jobs t y n q r0 : Reach jobs t y -> nth_error (c_sent (g_up (y_g y))) n = Some q -> nth_error (s_said (y_o y)) n = Some [r0] ->
   exists q0 w, req_sim q q0 /\ nth_error (s_log (y_o y)) n = Some (HFSeq.Took q0) /\ reply q0 false = (r0, w, CKeep).
 Proof.
-  intros X N Sd. destruct (exec_facts _ _ _ X) as [F _]. pose proof (exec_h1 _ _ _ X) as J.
+  intros X N Sd. destruct (exec_facts _ _ _ X) as [F _]. pose proof (reach_h1 _ _ _ X) as J.
   assert (I : In n (map fst (saids t))) by (rewrite (proj1 (fa_saids _ _ F)); apply in_seq; split; [lia|apply nth_error_Some; congruence]).
   apply in_map_iff in I as ([n' s] & En & I). cbn in En. subst n'. unfold saids in I. apply in_flat_map in I as (e & Ie & I). destruct e; try (now destruct I). destruct I as [[= -> <-]|[]].
   destruct (fa_true _ _ F _ Ie) as (_ & q0 & r1 & A & B & R). rewrite Sd in B. injection B as <-. destruct (conn_requests _ _ _ _ _ _ J A) as (q' & B & V & _). rewrite N in B. injection B as <-. eauto 6.
 Qed.
-Theorem settled_fit jobs t y i fs b : Exec jobs t y -> CorrectProxy t y -> settled (y_g y) i = Some (fs,b) ->
+Theorem settled_fit jobs t y i fs b : Reach jobs t y -> CorrectProxy t y -> settled (y_g y) i = Some (fs,b) ->
   exists fs0 b0, whole (y_g y) i = Some (fs0,b0) /\ forall m, field_values mth fs0 = [m] -> bytes_eqb m s_CONNECT = false -> Fit m fs b.
 Proof.
   intros X C Sl. unfold settled in Sl. destruct (slot (y_g y) i) as [[i' a]|] eqn:S; [|discriminate]. injection Sl as ->. destruct (exec_facts _ _ _ X) as [F _].
@@ -452,7 +452,7 @@ Proof.
   (* settling a stream *)
   assert (Se : forall i a, y' = settle_with y i a -> slot (y_g y) i = None -> exists P Q, Hop jobs y' P Q).
   { intros i a -> Sl. exists P, Q. destruct H as [[A1 A2 A3 A4 A5] W Dn]. constructor; cbn [settle_with y_c y_g]; [|exact W|exact Dn]. constructor; auto. unfold still in *. cbn [watch_of g_dn] in *. eapply more_settled; [exact A2| |].
-    - intros k x E. unfold settled in *. destruct (slot (y_g y) k) as [[k' z]|] eqn:Ek; [|discriminate]. cbn in E. injection E as ->. exact (f_equal (option_map snd) (slot_grows _ _ _ _ (step_grows _ _ _ _ _ _ X St) Ek)).
+    - intros k x E. unfold settled in *. destruct (slot (y_g y) k) as [[k' z]|] eqn:Ek; [|discriminate]. cbn in E. injection E as ->. exact (f_equal (option_map snd) (slot_grows _ _ _ _ (step_grows _ _ _ _ (fun i x => whole_stays _ _ _ _ _ _ _ _ X St) St) Ek)).
     - intros k j fs b mm E I Mm. destruct (settled_fit _ _ _ _ _ _ X' C E) as (fs0 & b0 & Wh & Ft).
       assert (Wh' : whole (y_g y) k = Some (fs0,b0)) by exact Wh. destruct (whole_job _ _ _ _ _ _ _ _ _ _ A2 Wh' I) as (-> & _). apply (Ft _ Mm).
       destruct (asked_job _ _ _ _ _ _ _ _ A2 I) as (J & _). destruct (job_facts _ J) as (m' & M' & _ & Nc & _). congruence. }

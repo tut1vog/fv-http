@@ -154,6 +154,12 @@
 <!-- entry results-proved 1470 -->
 - IV861–IV890（IV-X-D3-B2-C）：在 HAProxy 到 nginx 一跳上，执行域内任意执行、任意时刻、任意多个请求的 HCC-X v0.1 观察都不是 `Viol`（`HccXSafe.never_viol`）；nginx 完成的请求个数等于 HAProxy 生成的消息个数、并且每个消息编号的最终响应都已被 HAProxy 读到时，观察是 `Safe`，否则是 `Gap`（`HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts`）。这个条件只要求数量相等与编号覆盖，两侧边界与内容的一致由执行推出。两次执行的九个状态是见证（`HccXSafeWit.verdicts`）。没有新增编号前提
 
+<!-- entry results-proved 1470 -->
+- IV891–IV920（IV-X-E1）：客户端经 HAProxy 到 nginx 的完整两跳。两跳观察与 HAProxy 的转发记录由同一次执行提取，执行域内任意执行、任意时刻、任意多个请求的 HCC-X v0.1 两跳判定都不是 `TViol`（`HccTwoSafe.two_never_viol`）；第二跳已完成、客户端开始的请求都已转发、并且每个请求的最终响应都已被客户端读出时，整链是 `TSafe`，否则是 `TGap`（`HccTwoSafe.two_safe`、`HccTwoSafe.two_safe_iff`）。每个响应经由哪条消息回到哪个客户端请求由执行推出（`HccTwoSafe.proxy_evidence`）；两个内容相同的请求，只对调转发记录就得到 `TViol`（`HccTwoWit.reuse_two`）。没有新增编号前提，没有证明执行最终会完成
+
+<!-- entry results-proved 1470 -->
+- IV921–IV930（IV-X-FINAL）：IV-X 的结论合成一条定理 `HccTwoFinal.two_hop_final`，对域内执行的任一状态同时给出整链判定与转发记录。单跳与整链的关系：一般观察中，两跳各自 `Safe` 推不出整链 `TSafe`（`HccTwoFinal.hops_not_chain`）；在执行域内两者等价（`HccTwoFinal.chain_of_hops`），因为跨跳关联由同一次执行给出
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -316,6 +322,12 @@
 
 <!-- entry roadmap-done 2070 -->
 | 具体实现验证 IV-X-D3-B2-C（IV861–IV890） | 完成，结果 A：HAProxy 到 nginx 一跳上，任意执行都不是 HCC-X v0.1 的 `Viol`，已完成的状态都是 `Safe`，请求个数不限。完整两跳由 IV-X-E1 处理 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
+
+<!-- entry roadmap-done 2070 -->
+| 具体实现验证 IV-X-E1（IV891–IV920） | 完成，结果 A：完整两跳的转发一致性，任意执行都不是 HCC-X v0.1 的 `TViol`，已完成的状态都是 `TSafe`，请求个数不限。客户端的独立接收与解析（IV-O417a）关闭，IV-O417b、IV-O417c 仍开放。没有处理活性、分块正文与 HAProxy 自己生成的响应 | [`iv-x-e1.md`](iv-x-e1.md) |
+
+<!-- entry roadmap-done 2070 -->
+| 具体实现验证 IV-X-FINAL（IV921–IV930） | 完成，已总验收：IV-X 闭合，最终定理冻结，IV 全线暂停主动扩展。总报告汇总主定理、可信前提、C 合同与源码阅读的界线、见证、开放义务与重启条件 | [`iv-x-final.md`](iv-x-final.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -481,10 +493,13 @@
 | 具体实现验证 IV-X-D3-B2-A | 只有 `Content-Length` 定界的请求，提前的最终响应只由 nginx 生成。nginx 决定连接去向的字段与步骤由源码阅读得到，没有 C 合同；假设处理器在结束请求之前调用过读取或丢弃正文的函数（IV-O419，只限审查过的路径），终止性输入之后不再有字节（IV-O420a），以及 nginx 不再复用这样的连接（IV-O420b）。HCC v1 的判定限于 HAProxy 已写完两个请求的情形，判定不说明剩余正文的去向；请求未写完时没有可用的判定（IV-O415a）。没有证明正文最终会读完或连接最终会关闭 | [`iv-x-d3b2a.md`](iv-x-d3b2a.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-D3-B2-B | 执行域与前提同 IV-X-D3-B2-A，都是函数模型。归属也依赖 IV-O419 与 IV-O420b：连接带着未处理的正文交接之后，归属没有证明。HCC-X v0.1 的 `Safe` 在这一阶段只对具体执行得到，一般定理见 IV-X-D3-B2-C；只覆盖 HAProxy 与 nginx 之间的一跳，响应来源标为 `External`，不主张 HF 上的安全。HCC-X v0.1 不能记录未完成的写出与剩余正文的去向，提前响应后关闭的执行不能判为 `Safe`；观察也没有覆盖 HAProxy 对后端连接关闭的认知。完整两跳的 `Safe` 没有证明 | [`iv-x-d3b2b.md`](iv-x-d3b2b.md) |
+| 具体实现验证 IV-X-D3-B2-B | 执行域与前提同 IV-X-D3-B2-A，都是函数模型。归属也依赖 IV-O419 与 IV-O420b：连接带着未处理的正文交接之后，归属没有证明。HCC-X v0.1 的 `Safe` 在这一阶段只对具体执行得到，一般定理见 IV-X-D3-B2-C；只覆盖 HAProxy 与 nginx 之间的一跳，响应来源标为 `External`，不主张 HF 上的安全。HCC-X v0.1 不能记录未完成的写出与剩余正文的去向，提前响应后关闭的执行不能判为 `Safe`；观察也没有覆盖 HAProxy 对后端连接关闭的认知。完整两跳见 IV-X-E1 | [`iv-x-d3b2b.md`](iv-x-d3b2b.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-D3-B2-C | 执行域与前提同 IV-X-D3-B2-B，都是函数模型；另外限制了请求的字段名与目标（`HccView.Dom`）。程序拒绝请求之后的状态不在域内。只覆盖 HAProxy 与 nginx 之间的一跳，响应来源标为 `External`，HAProxy 对后端连接关闭的认知没有记录。提前响应后关闭的执行不是已完成的执行，仍不能判为 `Safe`。没有证明执行最终会完成，也没有证明完整两跳的 `Safe` | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
+| 具体实现验证 IV-X-D3-B2-C | 执行域与前提同 IV-X-D3-B2-B，都是函数模型；另外限制了请求的字段名与目标（`HccView.Dom`）。程序拒绝请求之后的状态不在域内。只覆盖 HAProxy 与 nginx 之间的一跳，响应来源标为 `External`，HAProxy 对后端连接关闭的认知没有记录。提前响应后关闭的执行不是已完成的执行，仍不能判为 `Safe`。没有证明执行最终会完成。完整两跳见 IV-X-E1 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-X-E1 | 执行域与前提同 IV-X-D3-B2-C，都是函数模型；执行域另外排除 HAProxy 自己生成的响应，代理拒绝请求或替换响应时没有整链定理。客户端是按 RFC 9112 读取响应的模型，收到的字节假设有序、无篡改；它的关闭、`101`、未完成响应的解析进度与具体客户端程序没有处理（IV-O417b），发送决定与实际读到的内容之间的因果也没有约束（IV-O417c）。一个客户端连接对一个后端连接，没有分块正文、重试、连接池与其他协议版本。带着未读正文关闭的执行停在 `TGap`。没有证明执行最终会完成 | [`iv-x-e1.md`](iv-x-e1.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -621,6 +636,12 @@
 
 <!-- entry architecture-relations 7087 -->
 | HAProxy ‖ nginx 的任意执行 → HCC-X v0.1 的观察与判定（IV-X-D3-B2-C） | 一般定理，已在函数模型上证明；一跳，限于定长请求 | `HccXSeen.seen`、`NgxSpans.life_place`、`HapSpans.texts_now`、`HccXSafe.fits`、`HccXSafe.never_viol`、`HccXSafe.safe_iff`、`HccXSafe.settled_whose` | 同 IV-X-D3-B2-B，另加 `HccView.Dom`，见 [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
+
+<!-- entry architecture-relations 7087 -->
+| 客户端 ‖ HAProxy ‖ nginx 的任意执行 → HCC-X v0.1 的两跳观察、转发记录与整链判定（IV-X-E1） | 一般定理，已在函数模型上证明；两跳，限于定长请求 | `HccTwoSeen.seen_two`、`HccClient.client_matches`、`HccTwoFirst.first_never_viol`、`HccTwoSafe.proxy_evidence`、`HccTwoSafe.two_never_viol`、`HccTwoSafe.two_safe_iff` | 同 IV-X-D3-B2-C，另加没有 HAProxy 自己生成的最终响应，见 [`iv-x-e1.md`](iv-x-e1.md) |
+
+<!-- entry architecture-relations 7087 -->
+| 两跳各自的判定 ↔ 整链判定（IV-X-FINAL） | 执行域内等价，已证；一般观察中不成立，已有反例 | `HccTwoFinal.two_hop_final`、`HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_not_chain` | 同 IV-X-E1，见 [`iv-x-final.md`](iv-x-final.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -789,6 +810,12 @@
 
 <!-- entry guide-paths 8429 -->
 55. [`iv-x-d3b2c.md`](iv-x-d3b2c.md)：IV-X-D3-B2-C 报告。先读 IV878 与 IV879 的两条主定理，再读 IV880 对循环与空真的审计。代码先读 `implementations/lifecycle/HccXSafe.v` 的文件头、`Settled` 与末尾一节，再读 `implementations/lifecycle/HccXLook.v` 的 `Fits`。前置阅读是 [`iv-x-d3b2b.md`](iv-x-d3b2b.md)。
+
+<!-- entry guide-paths 8429 -->
+56. [`iv-x-e1.md`](iv-x-e1.md)：IV-X-E1 报告。先读 IV891 的证据清单与 IV913、IV915 的主定理，再读 IV909 与 IV919 的审计。代码先读 `implementations/lifecycle/HccTwoSeen.v` 的文件头与 `seen_two`，再读 `implementations/lifecycle/HccTwoSafe.v` 的 `Settled2` 与末尾一节。前置阅读是 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)。
+
+<!-- entry guide-paths 8429 -->
+57. [`iv-x-final.md`](iv-x-final.md)：IV-X 总报告，引用 IV-X 时从这里开始。先读 IV921 的主定理与量化范围，再读 IV922、IV923 的前提与证据等级，最后读 IV925 的单跳与整链关系。代码只需先读 `implementations/lifecycle/HccTwoFinal.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1749,3 +1776,34 @@
 | `HccPlainRun.run_plain` | 先读完正文再回答的执行 | 函数模型的运行 |
 | `HccXSafeWit.closed_stays_gap` | 带着未读正文关闭之后，域内的后续状态都是 `Gap` | 见证的配置；后续状态仍在域内 |
 | `HccXSafeWit.verdicts`、`HccXSafeWit.f_apart` | 九个状态由一般定理得到的判定；内容相同的两个请求各自的响应 | 具体执行 |
+
+<!-- entry theorems-lines 3624 -->
+
+## 具体实现验证 IV-X-E1：完整两跳的转发一致性（IV891–IV920）
+
+见 [`iv-x-e1.md`](iv-x-e1.md)。结果 A。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccTwoSafe.two_never_viol` | 任意执行的任意时刻，两跳观察都不是 `TViol` | `HccTwoFirst.Env2`；内容符合 `HccTwoSeen.Views1` 与 `HccXSeen.Views` |
+| `HccTwoSafe.two_safe`、`HccTwoSafe.two_safe_iff`、`HccTwoSafe.two_hop_verdicts` | 整链是 `TSafe`，当且仅当状态已完成（`HccTwoSafe.Settled2`）；否则是 `TGap` | 同上 |
+| `HccTwoSafe.two_views` | 两跳符合条件的内容存在 | `HccTwoFirst.Env2` |
+| `HccTwoSafe.proxy_evidence` | 每条消息由哪个客户端请求生成，每个响应由哪个 nginx 响应转来，两者经由同一条消息相连，没有重复 | 同上 |
+| `HccTwoSafe.converted`、`HccTwoSafe.converted_back` | 请求与响应的转发符合 HCC-X 的转换条件 | 同上 |
+| `HccTwoFirst.first_never_viol`、`HccTwoFirst.first_safe` | 客户端到 HAProxy 一跳不是 `Viol`；已完成则 `Safe` | 同上 |
+| `HccClient.client_matches` | 按 RFC 9112 读取的客户端，读出的响应就是写出的响应的前若干个 | 收到的字节是响应文本序列的前缀 |
+| `HapTaken.taken_at`、`HapTaken.taking_at` | HAProxy 读取的位置就是客户端请求的位置 | 只用 HAProxy 的执行；后者需要 IV-O411 |
+| `HccTwoSafe.rest_reached` | 第二跳已完成、响应都已写出时，客户端可以读出全部响应 | `HccXSafe.Env` 等 |
+| `HccTwoWit.early_two`、`HccTwoWit.reuse_two`、`HccTwoWit.unread_gap` | 提前响应、正文丢弃与连接复用；内容相同的两个请求，以及对调记录后的 `TViol`；客户端没有读取时是 `TGap` | 具体执行 |
+
+<!-- entry theorems-lines 3624 -->
+
+## 具体实现验证 IV-X-FINAL：总报告（IV921–IV930）
+
+见 [`iv-x-final.md`](iv-x-final.md)。这是引用 IV-X 的统一入口，所列定理已冻结。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccTwoFinal.two_hop_final` | 域内执行的任一状态：内容存在，两跳观察良构且无冲突，`TSafe` 当且仅当已完成，否则 `TGap`；转发记录正确 | `HccTwoFirst.Env2` 与执行模型的合同 |
+| `HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_settled` | 域内两跳各自 `Safe`，当且仅当整链 `TSafe` | 同上 |
+| `HccTwoFinal.hops_not_chain` | 两份观察只有转发记录不同，两跳都是 `Safe`，整链一个是 `TSafe`，一个是 `TViol` | 具体观察；后一份没有执行见证 |
