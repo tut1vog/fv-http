@@ -555,4 +555,5 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 
 - `final_viol`、`final_ill`：只有两跳记录的最终观察 `embed t` 上，`UV02T` 的两跳违反是最终违反（属于归属冲突 `FConfR`），记录无效仍无效。冻结 21 项中的两跳单元 PH-21、PH-28、PH-29、PH-30 在最终接口上保持判定：`r_f30`、`r_f29`、`r_f21two`、`r_f28`、`r_m21`、`r_m28`（违反），`r_m30_ill`、`r_m29_ill`（记录无效）。
 - `dviol_fviol`：`UObsD` 的违反（`DMis` 或两跳冲突）在没有长度日志时是最终违反，SD-TR 的 Viol 对照（`half_wrong`、`begun_wrong`，经 `TRVerdict.final_runs`）因此保持 Viol。
+- `hop_b_final`：一跳的 v0.2 违反（`UV02.QViol` 的冲突部分）在任何以它为第二跳的有效两跳记录中都是最终违反（经 `HopConf`）。冻结 21 项中以一跳陈述的单元由此在代理之后出现时保持违反；这里没有为每项构造两跳记录。
 - `dsafe_fsafe`：`UObsD` 的 Safe 加上其余义务（长度检查、目标身份、边界、没有未封闭的剩余）即最终 Safe。SD-TR 的 Safe 对照、一跳单元、HS、RT、RS 执行在最终接口上的回归是 F312 的后续部分。

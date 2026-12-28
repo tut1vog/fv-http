@@ -10,7 +10,7 @@
     units, SD-TR's controls, HS, RT and RS executions are the next parts
     of F312. *)
 From Stdlib Require Import List.
-From FvHttp Require UFinalI UObsC UObsD UV02T UFaith UFaith2 UMech XOne XTwo XOneView UTargetRT UBoundOK UConsume.
+From FvHttp Require UV02 UFinalI UObsC UObsD UV02T UFaith UFaith2 UMech XOne XTwo XOneView UTargetRT UBoundOK UConsume.
 Import ListNotations.
 
 Set Default Goal Selector "!".
@@ -71,4 +71,16 @@ Proof.
   intros (V & N & D) E Nc Nu Cv T B R. split; [split; [exact V|exact E]|split].
   - intros [[C|C]|C]; [exact (N C)|exact (Nc C)|exact (C B)].
   - constructor; [exact D|exact T|split; [exact Nu|exact Cv]|exact R].
+Qed.
+
+(** ** One-hop units
+    A one-hop violation of v0.2 ([UV02.QViol]: hop B's conflict under
+    V-C8 and V-C2) stays a final violation in every valid two-hop record
+    whose hop B it is ([hop_b_final]): HCC-X's [HopConf] is part of the
+    two-hop conflict.  The units of the frozen 21 stated on one hop are so
+    carried over wherever they occur behind a proxy; a two-hop record of
+    each is not constructed here. *)
+Theorem hop_b_final f : UFinalI.FValid f -> UV02.QConflict (UFinalI.hopB f) -> UFinalI.FViol f /\ UFinalI.FConfR f.
+Proof.
+  intros V C. assert (R : UFinalI.FConfR f) by (left; left; left; right; exact C). split; [split; [exact V|left; exact R]|exact R].
 Qed.
