@@ -1,4 +1,6 @@
-# HS-VI-B 第二组 HS643：合法帧交错下的请求实例一致性
+# HS-VI-B 第二组 补充：合法帧交错下的请求实例一致性
+
+> **编号说明**：这一轮是在用户对 HS639–HS642 的评审到达之前做的，当时的任务表把「合法帧交错下的请求实例一致性」列为 HS643。评审调整后的表把 HS643 指给了 F286–F288（接通冻结域、保序投影、独立覆盖检查），那三项已在 #910、#911、#912 中整改完成。本轮因此作为**第二组的补充**保留，不占用编号；它与调整后的 HS643 的关系是：F287 关心的是投影有没有保留执行的顺序，本轮关心的是**交错本身改不改变每条流的消息**，两者相互独立，本轮的结论不依赖 `obs_of` 还是 `obs_chrono`。
 
 一条流的消息由它自己的帧组成，而 HTTP/2 允许别的流的帧插在它们中间。本轮（`theories/HSH2Weave.v`，新建）说的是：**交错碰不到消息**。
 
@@ -36,7 +38,7 @@ HTTP/1.1 的一条连接上，两条请求的字节只能首尾相接，所以�
 ## 四、本轮没有做的
 
 - `weave_stream` 讲的是单元列，不是整条执行：从 `WRun` 得到「这条流的单元是交错的一支」还需要一步（`kept_units` 带保留标志），未证。
-- 交错执行还没有接进安全观察：`HSH2Proj.obs_of` 的审计运行证明目前覆盖单帧头部段的执行，分帧头部段与多帧正文需要新的书册引理。
+- 交错执行还没有接进安全观察：`HSH2Proj.two_audit`（保序观察）与 `HSH2Proj.one_audit` 的审计运行证明目前覆盖单帧头部段的执行，分帧头部段与多帧正文需要新的书册引理。
 - 响应方向的逐字段相等、`RST_STREAM`／`GOAWAY`（HS646）仍未做。
 
 ## 执行域的三项固定报告
@@ -45,9 +47,10 @@ HTTP/1.1 的一条连接上，两条请求的字节只能首尾相接，所以�
 
 | 命题 | 判定 | 依据 |
 |---|---|---|
-| `∀e∈D, Safe(π(e))` | **OPEN** | π 只在三条执行上算过（HS641、HS642 与本轮的交错执行尚未接入） |
+| `∀e∈D, Safe(π(e))` | **OPEN** | π 只在 HS641、HS642 两条执行上算过，本轮的交错执行尚未接入 |
 | `∀e∈D, ¬Viol(π(e))` | **OPEN** | 同上 |
-| `∃e∈D, Safe(π(e))` | **YES** | `HSH2Proj.one_safehf`、`HSH2Proj.two_safehf` |
+| 域非空 `∃e∈D` | **YES** | `HSH2One.one_normal`、`HSH2Two.two_normal`（F286） |
+| `∃e∈D, Safe(π(e))` | **YES** | `HSH2Proj.one_safehf`、`HSH2Proj.two_safehf`、`HSH2Proj.two_safehf_chrono` |
 | `∃e∈D, Gap(π(e))` | **OPEN** | 还没有落在判据上的执行 |
 
 ### HCC-X v0.1 单跳 H1
@@ -66,3 +69,5 @@ H1 一侧本轮不动（第一组已冻结）。`HSFinal.DomRange`（HCC v1）�
 `theories/HSH2Weave.v`（新建）：`weave_stream`、`weave_events`、`woven_goes`、`woven_exchange`、`woven_asks`、`alone_goes`、`woven_alone`。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2433 -->
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2449 -->

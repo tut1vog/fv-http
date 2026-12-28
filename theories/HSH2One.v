@@ -54,3 +54,36 @@ Qed.
 (** What the server made of the request is what the client meant. *)
 Theorem one_asks : events_of (kept_units Server 1 (told one)) = [HFH2Frames.Head true (ask_ (B "GET"))].
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** F286: the execution is in the frozen domain
+
+    HS639 froze the target domain as [HSH2Origin.H2Normal]: an interface
+    run ([HFXH2Free.IRun]) with both ends conforming.  The driver of
+    [HFXH2Ex] produces a wire run instead, and
+    [HSH2Origin.h2_stream_origin] goes from the domain to the wire, so
+    by itself it does not put a wire run back into the domain.  HF-X's
+    [HFXH2Into.from_wire] goes the other way, asking only that every
+    table-size choice in the run is within what SETTINGS can say. *)
+
+Definition smallb (e : wev) : bool :=
+  match choice_of e with None => true | Some n => (n <=? HFXH2Into.top)%N end.
+
+Lemma smallb_sized (h : list wev) :
+  forallb smallb h = true -> Forall (fun e => sized (choice_of e)) h.
+Proof.
+  induction h as [|e h IH]; intros F; [constructor|].
+  cbn [forallb] in F. apply andb_true_iff in F as [Fe Fh]. constructor; [|exact (IH Fh)].
+  intros n E. unfold smallb in Fe. rewrite E in Fe. apply N.leb_le. exact Fe.
+Qed.
+
+Lemma one_small : forallb smallb (told one) = true.
+Proof. vm_compute. reflexivity. Qed.
+
+(** So this run is the wire side of an execution of the frozen domain. *)
+Theorem one_normal : exists s,
+  H2Normal (fun _ => lim) (fun _ => top) (map shape (told one)) s (loc_of (ends_in one)).
+Proof.
+  destruct (from_wire lim top (told one) (ends_in one) (told_runs one one_goes)
+    (smallb_sized _ one_small)) as (s & I & _ & B).
+  exists s. split; [exact I|exact B].
+Qed.

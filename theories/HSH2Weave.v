@@ -1,4 +1,13 @@
-(** * HS643: the request instance under a legal interleaving of frames
+(** * HS-VI-B, second group, addendum: the request instance under a
+      legal interleaving of frames
+
+    This round was done before the review of HS639 to HS642 arrived.
+    The table then numbered it HS643; the adjusted table gives HS643 to
+    F286 to F288 (the frozen domain, the order-keeping projection and
+    the independent coverage check), which are fixed in the earlier
+    pull requests.  The two are independent: those ask whether the
+    projection keeps the order of an execution, this asks whether the
+    interleaving changes a stream's message at all.
 
     A stream's message is made of its own frames, and HTTP/2 lets the
     frames of other streams sit between them.  This file says that the
