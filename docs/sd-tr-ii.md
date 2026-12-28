@@ -1,16 +1,16 @@
 # SD-TR-II：与 HCC-X v0.2 交叉验证
 
-SD-TR 是 HCC-X 的独立参考安全规约（TR10 裁决 B）。本阶段（TR11–TR20）用它检验 v0.2，不另建判定器。**状态：进行中。** TR13 至 TR16 的证明等待随 SD-II 的 PR 合入。第四节的提前答复候选已由用户接受为下一阶段的响应归属候选，暂不冻结；其余内容尚未评审。
+SD-TR 是 HCC-X 的独立参考安全规约（TR10 裁决 B）。本阶段（TR11–TR20）用它检验 v0.2，不另建判定器。**状态：全部完成，待评审。** 交叉验证的结论见第五节。第四节的提前答复候选已由 [`sd-tr-iii.md`](sd-tr-iii.md) 的 `TRGround.Judge` 接替。
 
 | 编号 | 状态 | 结果 |
 | --- | --- | --- |
 | TR11 | 完成 | V-16、V-17 与可达执行已交给 SD-II |
 | TR12 | 完成 | `TRHcc` 中的定义就是 `UV02` 的两跳层（`TRV02.v02_same`） |
-| TR13–TR16 | 证明完成，待合入 | 见第二节“新观察” |
+| TR13–TR16 | 完成 | 见第二节“新观察” |
 | TR17 | 完成 | 见第一节；新版见第二节“新观察” |
 | TR18 | 完成 | 见第二节 |
 | TR19 | 完成 | 见第三节 |
-| TR20 | 未开始 | 交叉验证结论 |
+| TR20 | 完成 | 见第五节 |
 
 ## 一、`Settled` 与 v0.2 完成性的差别（TR17）
 
@@ -45,17 +45,17 @@ v0.2 对一次执行判 Gap 时，属于下列四种之一（`TRV02.gap_kinds`�
 
 ### 新观察（TR13 至 TR16）
 
-SD-II 的 `UObsD.obsD_of` 在 v0.2 的观察上增加：已开始的回答及其来源，客户端开始的每条流在两端是否了结，已放弃的请求，已决定的回答。适用域仍是首轮域（源站不提前答复）。归属与了结两部分的证明已完成，文件 `TRBegun.v` 由 SD-II 随其下一个 PR 合入，合入前不在本 PR 中：
+SD-II 的 `UObsD.obsD_of` 在 v0.2 的观察上增加：已开始的回答及其来源，客户端开始的每条流在两端是否了结，已放弃的请求，已决定的回答。适用域仍是首轮域（源站不提前答复）。归属与了结两部分的证明在 `theories/TRBegun.v`：
 
-- 执行不 `OK`，当且仅当新观察中有归属冲突，不论回答是否写完、是否已被重置（TR16）。
-- 没有归属冲突、且新的了结条件成立时，与该观察相容的每次执行都 `OK` 且已了结（TR15）。网关正确时，新的了结条件与 `Settled` 等价（TR17）。
-- 21 次执行得到预期结果（TR14）：`half_right`、`cancel_half`、放弃后的 `cancel_unsent`、`cancel_reading`、`closed_untaken`、选错但未交付就重置的执行判 Safe；`half_wrong`、`begun_wrong` 判 Viol；选择正确但未完成的判 Gap。
+- 执行不 `OK`，当且仅当新观察中有归属冲突，不论回答是否写完、是否已被重置（TR16，`TRBegun.mis_exactly`）。
+- 没有归属冲突、且新的了结条件成立时，与该观察相容的每次执行都 `OK` 且已了结（TR15，`TRBegun.new_right`）。网关正确时，新的了结条件与 `Settled` 等价（TR17，`TRBegun.new_exactly`）。
+- 21 次执行得到预期结果（TR14，`TRBegun.regression`、`TRBegun.regression_more`）：`half_right`、`cancel_half`、放弃后的 `cancel_unsent`、`cancel_reading`、`closed_untaken`、选错但未交付就重置的执行判 Safe；`half_wrong`、`begun_wrong` 判 Viol；选择正确但未完成的判 Gap。
 
-最终判定器还要求观察有效且没有 HCC-X 的其他冲突。这两部分也已证明，文件 `TRVerdict.v` 同样交由 SD-II 合入，对首轮域内的任意网关成立，不论它选择是否正确：
+最终判定器还要求观察有效且没有 HCC-X 的其他冲突。这两部分在 `theories/TRVerdict.v` 中证明，对首轮域内的任意网关成立，不论它选择是否正确：
 
-- 观察总是有效的。
-- 若两跳的响应都不带 Host、Max-Forwards、Proxy-Authorization，则除归属冲突外没有别的冲突。此时最终判定只取决于归属与了结两部分，上面的 21 个预期结果就是最终判定的结果。
-- Safe 对观察相同的所有执行可靠，不需要上述字段条件；Viol 可靠需要它。网关正确且满足字段条件时，判 Safe 当且仅当 `Settled`，且不会判 Viol。
+- 观察总是有效的（`TRVerdict.valid_any`）。
+- 若两跳的响应都不带 Host、Max-Forwards、Proxy-Authorization，则除归属冲突外没有别的冲突。此时最终判定只取决于归属与了结两部分，上面的 21 个预期结果就是最终判定的结果（`TRVerdict.final_runs`）。
+- Safe 对观察相同的所有执行可靠，不需要上述字段条件；Viol 可靠需要它（`TRVerdict.verdict_sound`）。网关正确且满足字段条件时，判 Safe 当且仅当 `Settled`，且不会判 Viol（`TRVerdict.verdict_right`）。
 
 字段条件来自响应转换规则：规则要求网关原样保留这三个字段，而 `RTSys` 的网关会删掉它们，所以没有这个条件时，正确的网关可能被判冲突（F299）。
 
@@ -100,6 +100,22 @@ SD-TR-I 的抽象机要求源站先完整读完请求（`ETake`），才能作�
 - 候选过宽，冻结前的三项检查也已完成，见 [`sd-tr-iii.md`](sd-tr-iii.md)。
 - 近端观察在允许提前答复时是否充分，不在此证明（RS-L17，RS43 至 RS48）。
 
-## 五、验证
+## 五、交叉验证的结论（TR20）
 
-所有定理不依赖公理。源码为 `theories/TRV02.v`、`theories/TRJudge.v`、`theories/TREarly.v`。
+**在首轮域内，HCC-X 的新观察与 SD-TR 一致；v0.2 可靠但不完整，差别已全部归类。**
+
+| 比较对象 | 判 Safe | 判 Viol | 其余 |
+| --- | --- | --- | --- |
+| v0.2 两跳层 | 可靠（`TRHcc.v2_safe_sound`）；比 `Settled` 严格更强（`TRV02.v02_exactly`） | 看不到尚未写完的错误回答（`TRHcc.no_reading`） | Gap 有四种成因（`TRV02.gap_kinds`） |
+| 新观察 `UObsD.obsD_of` | 可靠；网关正确且满足字段条件时恰好是 `Settled` | 满足字段条件时可靠，且不漏掉任何错误归属 | 没有错误归属，但尚未了结 |
+
+由此得出：
+
+1. **归属与了结两项不必再扩展 HCC-X 的观察。** 域内每一条旧 Gap，要么因缺少事实（V-16、V-17 与放弃记录已补上），要么是 v0.2 的完成性要求过强。没有第五种成因。
+2. **字段条件是转换规则与 `RTSys` 网关之间的差别（F299），不是归属问题。** 去掉它需要改转换规则，不属于 SD-TR。
+3. **结论限于首轮域：** 一个网关，两跳，每个请求至多转发一次，源站读完请求才作答，网关的回答都是最终响应。提前答复、连接复用下的边界错误和多个源站不在其中，前两项由 SD-TR-III、SD-TR-IV 处理。
+4. **21 次执行是共同的回归基线。** 任何一方以后修改定义，都应先重现 `TRVerdict.final_runs`。
+
+## 六、验证
+
+所有定理不依赖公理。源码为 `theories/TRV02.v`、`theories/TRJudge.v`、`theories/TREarly.v`、`theories/TRBegun.v`、`theories/TRVerdict.v`。
