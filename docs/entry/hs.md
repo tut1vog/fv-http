@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1476 -->
+### HS639：冻结纯 HTTP/2 目标域（HS-VI-B 第二组）
+
+见 [`hs-vi-b-h2-v1.md`](hs-vi-b-h2-v1.md)。HS-VI-B 第一组按评审正式冻结（结论表、不再主动扩展的四项与四条重启条件写在报告第零节），本轮开始第二组「HTTP/2 单连接事务一致性」，范围限于单连接纯 HTTP/2，不含 HTTP/2 到 HTTP/1.1 的转换。HF-X 已冻结，所以 HS 只从 [`hf-x-viii-v1.md`](hf-x-viii-v1.md) 第六节的稳定接口取用结论，并按每条接口自己要求的强度取用：`HFXConform.H2Conforms` 与 `HFXConform.h2_both` 只给帧一级的解释一致；要走到消息层只有一条通道，即两端的 `HFXH2Into.Behaves`（强于 `H2Conforms`，另约束流状态行为）经 `HFXH2Into.into_run` 得到 `HFXH2Wire.WRun`；`HFXH2Msg.kept_said` 与 `HFXH2Msg.delivered_said` 再在 `WRun` 上给出流上的消息来源。`theories/HSH2Origin.v`（新建）把后两步合成：`HSH2Origin.H2Normal` 是本轮的执行域（`HFXH2Free.IRun` 加两端 `Behaves`），`HSH2Origin.h2_stream_origin` 说在这个域上一端在某条流上完整交付的消息就是对端在同一条流上生成的同号消息，`HSH2Origin.h2_stream_front` 说一端保留的内容是对端所说内容的开头。三条不能越级取用的界线也写进了报告：帧解释一致推不出消息层结论；解释一致推不出「此刻已交付」（`HFXConform.agree_without_delivery`），所以完整交付必须写成前提；归属不是解释一致的推论（`HFXH2PairEx.stream_wrong`），单跳上能得到的归属只有「同一条流、同一个序号」。本轮还按评审登记了 HS-F283（现有证明接口确有信息损失，但损失是否只来自证明接口仍 OPEN，`HSXConv.Squeezed` 只是已证的充分条件），并按 HS-F284 在第一组报告里完整列出 `HSXConv.normal_match` 的基础执行域、按 HS-F285 把结论改述为同序号响应组及读取语义的对应，而非事务生成归属。本组的四个命题里，P₁ 在单连接上成立（以 `HFXH2Msg.Delivered` 为前提），P₃、P₄ 未证，且不预先假定 P₄ 可由 P₁ 到 P₃ 推出。
+
 <!-- entry results-main 1464 -->
 ### HS638：条件性的正常 HTTP/1.1 响应对应
 
@@ -1190,6 +1195,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1626 -->
+### 纯 HTTP/2 单跳上的流内消息来源：`HSH2Origin.h2_stream_origin`
+
+执行域 `HSH2Origin.H2Normal` 只说两件事，都只说一端：这是 `HFXH2Free.IRun` 的一条执行，且两端各自满足 `HFXH2Into.Behaves`——按 HF 的机器造帧、读帧并维护自己的流状态簿，谁也没有被告知对端的意思。在这个域上 `HFXH2Into.into_run` 给出一条逐事件对应的 `HFXH2Wire.WRun` 执行（拒绝事件除外，`WRun` 没有拒绝），于是 `HFXH2Msg.delivered_said` 可用：一端在某条流上完整交付的消息（`HFXH2Msg.Delivered`）就是对端在同一条流、同一方向上生成的同号消息（`HFXH2Msg.Generated`）。`HSH2Origin.h2_stream_front` 由 `HFXH2Msg.kept_said` 给出同一执行上「保留的是所说内容的开头」。完整交付仍是前提而不是结论，这正是 `HFXConform.agree_without_delivery` 要求的。
+
 <!-- entry results-proved 1614 -->
 ### 正常 HTTP/1.1 流水线上的响应对应：`HSXConv.normal_match`
 
@@ -1712,6 +1722,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2276 -->
+- HS639（HS-VI-B 第二组起步）：第一组的冻结登记与重启条件、HF-X-IV／HF-X-V 执行定义的审查与纯 HTTP/2 可用接口清单（[`hs-vi-b-h2-v1.md`](hs-vi-b-h2-v1.md) 第零到第三节）、HS-F283 的登记与 HS-F284／HS-F285 的措辞整改，以及冻结的目标域 `HSH2Origin.H2Normal` 与 `HSH2Origin.h2_stream_origin`、`HSH2Origin.h2_stream_front`。
+
 <!-- entry roadmap-done 2264 -->
 - HS638（HS-VI-B 第一组收敛）：`HSXConv.FiledRun` 与 `HSXConv.filed_of_order`、`HSXConv.got_keys_filed`、`HSXConv.recs_indexed_filed`、`HSXConv.first_filed`（HS-F281 关闭）、`HSXConv.said_index`／`said_group`（HS-F282 关闭）、`HSXConv.normal_match`／`first_normal`（不含 HCC-X 概念的条件性响应对应总定理）、`HSXConv.fs_sim_not_fkeep_list`／`fs_sim_elems`（HS-F279 判定为不充分）、`HSXConv.fs_sim_norm`／`rsp_sim_fsame`（HS-F280 的归一化侧桥接）。
 
@@ -2124,6 +2137,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3666 -->
+- **HTTP/2 这一侧目前只有协议事实，没有安全判定**：`HSH2Origin.H2Normal` 还没有接到任何安全候选上，HTTP/2 的投影与判据都还没有定义，所以这个域上的三项固定报告都是 OPEN；`HFXH2Msg.Delivered` 仍是前提（按 `HFXConform.agree_without_delivery`，解释一致推不出此刻已交付），这个域也还没有 HS 自己的非空见证运行；跨代理的响应归属（HFX-O7）没有动，流号不保证归属的见证是 `HFXH2PairEx.stream_wrong`；本轮不含 HTTP/2 到 HTTP/1.1 的转换。
 
 <!-- entry limitations-scope 3654 -->
 - **`HSXConv.normal_match` 仍带两项前提，且不触及 HCC-X**：`rlen (recs l) = cpos k`（客户端消费的字节全被归档记录覆盖）与 `pre_final (s_pre s) = false`（服务器没有写完但未记入 `s_said` 的终局响应）都没有从执行规则推出，只是各自落在一端；它的结论止于 `Response.rsp_sim`，HCC-X 的一般 Safe 定理不因此成立。
@@ -2694,6 +2710,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7306 -->
+`theories/HSH2Origin.v`（HS639）只用 HF-X 冻结的 HTTP/2 接口：`theories/HFXH2Free.v` 的 `IRun`、`theories/HFXH2Into.v` 的 `Behaves`／`into_run`／`shape`／`no_refusal`、`theories/HFXH2Wire.v` 的 `WRun`、`theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`／`kept_said`。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7294 -->
 `theories/HSXConv.v`（HS638）只用 `theories/SORead.v` 的 `STRun`／`strun_steady`、`theories/HFConn.v` 的 `conn_ends`、`theories/HFClientConn.v` 的 `krun_inv`／`cfresh_inv` 与不变量字段 `ki_final`、`theories/HFMulti.v` 的 `received_written`／`vgroups_below`／`said_done`／`steady_minv`／`vdone_open`、`theories/HSGot.v` 的 `steady_said_sim`，以及 `theories/HSXIdx.v`、`theories/HSXPin.v` 的既有结论；非空性一侧引用 `theories/HSXFirst.v` 与 `theories/HSAfter.v` 的状态，字段一侧只读 `theories/SpRun.v`、`theories/Spec.v`、`theories/RField5.v`、`theories/SNField.v`、`theories/HFField.v` 的定义。不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -2980,6 +2999,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8721 -->
+- 想知道 HS 在纯 HTTP/2 上能从 HF-X 直接拿到什么、各要什么条件：读 [`hs-vi-b-h2-v1.md`](hs-vi-b-h2-v1.md) 第三节的清单；想看 HS 在 HTTP/2 上的第一条定理：读 `theories/HSH2Origin.v` 的 `h2_stream_origin` 与它的执行域 `H2Normal`。
 
 <!-- entry guide-paths 8709 -->
 - 想看 HS-VI-B 第一组最后得到的是什么：读 `theories/HSXConv.v` 的 `normal_match`，以及它在 HS630 运行上的回归 `first_normal`；想知道「归档条件到底写在谁身上」：读同一个文件的 `FiledRun` 与 `first_filed`；想知道离 HCC-X 的字段视图还差什么：读同一个文件的 `fs_sim_not_fkeep_list` 与 `fs_sim_norm`。
@@ -4040,6 +4062,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3986 -->
+### `theories/HSH2Origin.v`
+
+`h2_stream_origin`、`h2_stream_front`。
 
 <!-- entry theorems-lines 3974 -->
 ### `theories/HSXConv.v`
