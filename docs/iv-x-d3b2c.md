@@ -192,7 +192,7 @@
 | 带着未读正文关闭之后，域内的后续状态都是 `Gap` | 见证所用的配置，任意后续状态 | `HccXSafeWit.closed_stays_gap` |
 | 失实的记录得到 `Viol` | 具体执行 | `HccXRun.a_short`、`HccXRun.b_raw` |
 | 执行最终会完成 | **没有证明** | |
-| 完整两跳的 `Safe` | **没有证明** | |
+| 完整两跳的 `Safe` | 本阶段**没有证明**，见 [`iv-x-e1.md`](iv-x-e1.md) | |
 
 <a id="iv890"></a>
 ## IV890：裁决
