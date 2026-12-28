@@ -5,7 +5,7 @@ import importlib.util, json, os, shutil, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-v1.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
-MODS = ("UErr", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
+MODS = ("UErr", "UClose", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
 FILES = (C.J, C.DOC, C.FREEZE) + tuple(f"theories/{m}.v" for m in MODS)
 
 
@@ -30,6 +30,10 @@ class T(unittest.TestCase):
     def test_theorem(self): self.bad("UErr.nope not defined", lambda x: x["clauses"][0].update(names=["UErr.nope"]))
     def test_result(self): self.bad("result maybe", lambda x: x["clauses"][0].update(result="maybe"))
     def test_sound(self): self.bad("sound without", lambda x: x["clauses"][0].update(names=[]))
+
+    def test_candidate_v01(self): self.bad("must not change v0.1", lambda x: x["candidates"][0].update(changes_v01=True))
+    def test_candidate_regression(self): self.bad("without regression", lambda x: x["candidates"][0].update(regression=[]))
+    def test_candidate_name(self): self.bad("UClose.nope not defined", lambda x: x["candidates"][0]["regression"].append("UClose.nope"))
 
     def test_independent(self):
         p = os.path.join(self.d, "theories/UErr.v")

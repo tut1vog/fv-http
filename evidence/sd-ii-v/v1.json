@@ -1,5 +1,5 @@
 {
- "stage": "SD-II-V-1",
+ "stage": "SD-II-V-1/2",
  "report": "docs/sd-ii-v1.md",
  "status": "pending_review",
  "candidate_changed": false,
@@ -8,11 +8,16 @@
   "UErr.EAlter",
   "UErr.EDup",
   "UErr.ESourceless",
-  "UErr.EOrphanResp"
+  "UErr.EOrphanResp",
+  "UErr.EUnopened",
+  "UErr.ETwoFinals",
+  "UErr.EEarlyEnd"
  ],
  "faithful": [
   "UErr.Faithful",
-  "UErr.FaithfulTook"
+  "UErr.FaithfulTook",
+  "UErr.FaithfulOpened",
+  "UErr.FaithfulEnds"
  ],
  "clauses": [
   {
@@ -61,7 +66,9 @@
    "clause": "Orphan",
    "result": "sound",
    "names": [
-    "UErr.orphan_resp_err"
+    "UErr.orphan_resp_err",
+    "UErr.orphan_take_err",
+    "UErr.orphan_err"
    ]
   },
   {
@@ -76,11 +83,18 @@
   },
   {
    "clause": "ExtraFinal",
-   "result": "open"
+   "result": "sound",
+   "names": [
+    "UErr.take_cases",
+    "UErr.extrafinal_err"
+   ]
   },
   {
    "clause": "EndConflict",
-   "result": "open"
+   "result": "sound",
+   "names": [
+    "UErr.endconflict_err"
+   ]
   }
  ],
  "nonvacuous": [
@@ -99,6 +113,43 @@
  "limits": [
   "V-1",
   "V-2",
-  "V-3"
+  "V-3",
+  "V-4",
+  "V-5"
+ ],
+ "candidates": [
+  {
+   "id": "V-C1",
+   "module": "UClose",
+   "changes_v01": false,
+   "names": [
+    "UClose.Abandoned",
+    "UClose.settle",
+    "UClose.HSafeA",
+    "UClose.safe_safeA",
+    "UClose.viol_not_safeA",
+    "UClose.early_inside_kept",
+    "UClose.safeA_new",
+    "UClose.abandoned_server_answered"
+   ],
+   "regression": [
+    "UClose.early_safeA",
+    "UClose.early_inside_kept",
+    "UClose.early_going_kept",
+    "UClose.viol_not_safeA"
+   ],
+   "iv_regression": {
+    "status": "handoff",
+    "file": "sd-ii-v/UCloseRun.v",
+    "reason": "scripts/check-iv-life.sh: no file outside implementations/lifecycle may load IVLife, and no file inside may load SD-II or HCC-X beyond HccXLess and HccXRun",
+    "names": [
+     "g_safeA",
+     "open_kept",
+     "viol_kept",
+     "safe_kept"
+    ],
+    "compiled_locally": true
+   }
+  }
  ]
 }

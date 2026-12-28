@@ -164,3 +164,89 @@ Proof.
   assert (M : Misattr d) by (exists (Rd 0 (Some 1) (Some (0, 0)) 7), (Wr (0, 0) (Some 0) 7); repeat split; [left; reflexivity|left; reflexivity|discriminate]).
   split; [exact F|split; [exact M|exact (misattr_err d g F M)]].
 Qed.
+
+(** ** SD-II-V-2: the other direction of [Orphan], [ExtraFinal], [EndConflict] *)
+
+(** The client took a response for an exchange that it never opened.  The
+    truth of the client's side: the exchanges it really opened.  Faithful:
+    a request write list marked complete lists each of them. *)
+Section Unopened.
+  Context {V : Type}.
+
+  Definition FaithfulOpened (o : @obs V) (opened : list nat) : Prop :=
+    wc (rqs o) = true -> forall k, In k opened -> In k (wkeys (rqs o)).
+
+  Definition EUnopened (o : @obs V) (opened : list nat) : Prop :=
+    exists x k, In x (r (rsp o)) /\ rk x = Some k /\ ~ In k opened.
+
+  Theorem orphan_take_err o opened : FaithfulOpened o opened ->
+    (wc (rqs o) = true /\ exists k, In k (rkeys (rsp o)) /\ ~ In k (wkeys (rqs o))) -> EUnopened o opened.
+  Proof.
+    intros F (C & k & K & N). unfold rkeys in K. apply somes_in, in_map_iff in K as (x & E & X).
+    exists x, k. split; [exact X|split; [exact E|]]. intros T. exact (N (F C k T)).
+  Qed.
+
+  Theorem orphan_err o resp took opened : FaithfulTook o resp took -> FaithfulOpened o opened ->
+    Orphan o -> EOrphanResp resp took \/ EUnopened o opened.
+  Proof. intros F G [A|B]; [left; exact (orphan_resp_err o resp took F A)|right; exact (orphan_take_err o opened G B)]. Qed.
+End Unopened.
+
+(** Two takes of final responses for one exchange.  On a faithful response
+    direction, either one take is an error of delivery ([EMisattr],
+    [EAlter], [EDup], [ESourceless]), or the server really generated two
+    final responses for that exchange ([ETwoFinals], an error of the server
+    stated on what it generated).  Views are not compared: a take that is
+    final of an instance generated not final is [EAlter]. *)
+Section Finals.
+  Context {V : Type} (final : V -> bool).
+
+  Definition ETwoFinals (g : @gt V) : Prop :=
+    exists y y' k, In y (sent g) /\ In y' (sent g) /\ wi y <> wi y' /\ wk y = Some k /\ wk y' = Some k /\
+      final (wv y) = true /\ final (wv y') = true.
+
+  Lemma take_cases d g x k : Faithful d g -> In x (r d) -> rk x = Some k -> final (rv x) = true ->
+    EMisattr d g \/ EAlter d g \/ ESourceless d g \/
+    exists y, In y (sent g) /\ src g (rp x) = Some (wi y) /\ wk y = Some k /\ final (wv y) = true.
+  Proof.
+    intros (_ & _ & _ & _) X K Fx. destruct (src g (rp x)) as [i|] eqn:Si.
+    - destruct (in_dec iid_dec i (map wi (sent g))) as [I|I].
+      + apply in_map_iff in I as (y & <- & Y). destruct (okey_dec (wk y) (Some k)) as [Ky|Ky].
+        * destruct (final (wv y)) eqn:Fy.
+          -- right. right. right. exists y. repeat split; assumption.
+          -- right. left. exists x, y. split; [exact X|split; [exact Y|split; [exact Si|split; [congruence|]]]].
+             intros E. rewrite E, Fx in Fy. discriminate Fy.
+        * left. exists x, y. split; [exact X|split; [exact Y|split; [exact Si|congruence]]].
+      + right. right. left. exists x. split; [exact X|]. intros y Y E. rewrite Si in E. injection E as E. apply I. rewrite E. apply in_map. exact Y.
+    - right. right. left. exists x. split; [exact X|]. intros y Y E. rewrite Si in E. discriminate E.
+  Qed.
+
+  Theorem extrafinal_err o g : Faithful (rsp o) g -> ExtraFinal final o ->
+    EMisattr (rsp o) g \/ EAlter (rsp o) g \/ EDup (rsp o) g \/ ESourceless (rsp o) g \/ ETwoFinals g.
+  Proof.
+    intros F (x & x' & k & X & X' & P & K & K' & Fx & Fx').
+    destruct (take_cases _ g x k F X K Fx) as [E|[E|[E|(y & Y & Sy & Ky & Fy)]]]; [tauto|tauto|tauto|].
+    destruct (take_cases _ g x' k F X' K' Fx') as [E|[E|[E|(y' & Y' & Sy' & Ky' & Fy')]]]; [tauto|tauto|tauto|].
+    destruct (iid_dec (wi y) (wi y')) as [Q|Q].
+    - right. right. left. exists x, x', (wi y). split; [exact X|split; [exact X'|split; [exact P|split; [exact Sy|congruence]]]].
+    - right. right. right. right. exists y, y', k. repeat split; assumption.
+  Qed.
+End Finals.
+
+(** The reader saw the end of a message that the writer did not end.  The
+    truth: the messages the writer really ended.  Faithful: the writer's
+    state record says Ended only of such a message, and says Ended of each
+    one it lists.  The error: the reader took an end of a message that the
+    writer never ended, a boundary of the reader's alone. *)
+Section Ends.
+  Definition FaithfulEnds (wl : list (nat * st)) (ended : nat -> bool) : Prop :=
+    forall k s, lookup wl k = Some s -> (s = Ended <-> ended k = true).
+
+  Definition EEarlyEnd (rl : list (nat * st)) (ended : nat -> bool) : Prop :=
+    exists k, lookup rl k = Some Ended /\ ended k = false.
+
+  Theorem endconflict_err wl rl ended : FaithfulEnds wl ended -> EndConflict wl rl -> EEarlyEnd rl ended.
+  Proof.
+    intros F (k & s & R & W & N). exists k. split; [exact R|]. destruct (ended k) eqn:E; [|reflexivity].
+    exfalso. apply N. apply (F k s W). exact E.
+  Qed.
+End Ends.

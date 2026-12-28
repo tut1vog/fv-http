@@ -6,7 +6,9 @@
 Checked: every named error, faithfulness condition, theorem, instance and counterexample is defined
 in its module and named in the report; every clause has a known result and a sound clause names a
 theorem; the error definitions in UErr.v do not mention the HCC-X conflict definitions; the frozen
-HCC-X v0.1 files keep the hashes of the freeze register; completeness items and limits are in the report.
+HCC-X v0.1 files keep the hashes of the freeze register; completeness items and limits are in the report; a
+registered candidate (next version only) changes no v0.1 file, names its definitions and theorems and has a
+regression.
 """
 import hashlib, json, os, re, sys
 
@@ -47,6 +49,11 @@ def check(root=ROOT):
     for p, h in json.load(open(os.path.join(root, FREEZE), encoding="utf-8"))["anchor"]["files"].items():
         q = os.path.join(root, p)
         if not os.path.exists(q) or hashlib.sha256(open(q, "rb").read()).hexdigest() != h: err(f"frozen file changed: {p}")
+    for c in o.get("candidates", []):
+        if c.get("changes_v01") is not False: err(f"{c.get('id')}: a candidate must not change v0.1")
+        if c.get("id") not in doc: err(f"{DOC}: {c.get('id')} not mentioned")
+        if not c.get("regression"): err(f"{c.get('id')}: a candidate without regression")
+        for t in c.get("names", []) + c.get("regression", []): named(t, c.get("id"))
     if o.get("candidate_changed") is not False: err("the candidate is not the frozen HCC-X v0.1")
     for x in o.get("completeness", []) + o.get("limits", []):
         if x not in doc: err(f"{DOC}: {x} not mentioned")
