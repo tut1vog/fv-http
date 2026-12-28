@@ -3980,7 +3980,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccEarlyRun.run_safe`、`HccEarlyRun.run_whose` | 执行到达的状态在 HCC v1 中是 `Safe`；第二个响应的归属 | 同上 |
 | `HccXLess.safe_reads`、`HccXLess.unread_not_safe` | HCC-X v0.1 的 `Safe` 要求每个被回答的请求都被完整读取 | 只涉及 HCC-X v0.1 的定义 |
 | `HccXRun.run_seen` | 同一次执行的七个状态在 HCC-X v0.1 中的判定 | 具体执行 |
-| `HccXRun.begun_not_safe`、`HccXRun.closed_never_safe`、`HccXRun.lingers_never_safe` | 当前请求未读完时不是 `Safe`；带着未读正文关闭之后永远不是 `Safe` | 后两条限于见证的配置 |
+| `HccXSeen.begun_not_safe`、`HccXRun.closed_never_safe`、`HccXRun.lingers_never_safe` | 当前请求未读完时不是 `Safe`；带着未读正文关闭之后永远不是 `Safe` | 后两条限于见证的配置 |
+
+## 具体实现验证 IV-X-D3-B2-C：一般的 Safe（IV861–IV890）
+
+见 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)。结果 A。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccXSafe.never_viol` | 任意执行的任意时刻，观察都不是 `Viol` | `HccXSafe.Env`；内容符合 `HccXSeen.Views`；列出正在写的消息 |
+| `HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts` | 观察是 `Safe`，当且仅当状态已完成；否则是 `Gap` | 同上，并且声明写方的列表完整 |
+| `HccXSafe.views_there` | 符合条件的内容存在 | `HccXSafe.Env` |
+| `HccXSafe.settled_means` | 已完成时没有读到一半的请求，消息全部写出并取得，响应全部读到，每个正文都已取完 | 同上 |
+| `HccXSafe.settled_whose` | 已完成时写给客户端的每个响应属于哪个请求 | 同上 |
+| `NgxSpans.life_place`、`NgxSpans.ip_place` | nginx 的第 `n` 个请求对象占据第 `n` 条消息；当前请求的读取从它的开头开始 | 连接上是合法请求文本的前缀 |
+| `HapSpans.texts_now`、`HapSpans.made_whole` | HAProxy 的消息都非空，只有最后一条可以不完整；完整消息的内容来自哪个请求 | 只用 HAProxy 的执行 |
+| `HccPlainRun.run_plain` | 先读完正文再回答的执行 | 函数模型的运行 |
+| `HccXSafeWit.closed_stays_gap` | 带着未读正文关闭之后，域内的后续状态都是 `Gap` | 见证的配置；后续状态仍在域内 |
+| `HccXSafeWit.verdicts`、`HccXSafeWit.f_apart` | 九个状态由一般定理得到的判定；内容相同的两个请求各自的响应 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
