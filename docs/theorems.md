@@ -5447,9 +5447,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRHcc.gaps_closed` | 四次执行在 HCC-X v0.1 与 v0.2 两跳层为 Gap，在 SD-TR 为 Safe | 具体执行 |
 | `TRHcc.no_reading`、`TRHcc.begun_decides` | HCC-X 的执行观察不能判断 `OK`；加上已开始回答的来源后可以 | 前者为具体执行，后者为任意执行 |
 | `TRHcc.row_implied` | HCC-X 要求的一条来源记录可由其他证据推出 | 具体执行，代理每条响应至多取用一次 |
+
+## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
+
+见 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXH3Joint.jinv_run` | 一个 QPACK 方向的联合不变式 `JInv` 在执行的每一步保持 | `XRun`，写方 `Out`、读方 `In_` 容量相同，另一方向两端合规，`Final` |
+| `HFXH3Joint.count_window` | `CountWindow` 成立 | 同上 |
+| `HFXH3Joint.consistent_independent` | `Consistent3` 成立，不再以 `CountWindow` 为前提 | 同上 |
+| `HFXH3JointEx.final_needed` | 读方放弃流后再读时，满足 `consistent_settled` 其余全部前提的执行交付另一个字段 | 实例 |
+| `HFXH3Cap.capacity_agrees` | 写方采用的最大容量等于读方在 SETTINGS 中宣告的值 | 另一方向两端合规 |
+| `HFXH3Cap.consistent_settled`、`HFXH3Cap.consistent_both` | 容量各自由执行中的 SETTINGS 绑定时，一个方向或两个方向都解释一致 | `Announces`、`Adopts`、`Final` |
+| `HFXH3Cap.remembered_agrees` | 0-RTT 中，服务器履行 §3.2.3 的义务时，记住的非零容量等于宣告的容量 | 显式前提 `Remembered` |
 ### `theories/HSXPipe.v`
 
 `two_run`、`two_out`、`two_said`、`two_cmeth`、`two_dirq_same`、`two_dirr_same`、`two_hq_bw`、`two_hr_bw`、`two_tabs`、`two_keys`、`two_keys_r`、`two_dirq_normal`、`two_dirr_normal`、`two_sp_q`、`two_sp_qr`、`two_sp_r`、`two_sp_rr`、`two_xf_wf`、`two_xf_normal`、`two_xf_safe`、`two_xf_not_viol`、`two_xf_not_gap`、`two_jrun`、`two_srv_reads`、`two_read_spans`、`two_buffers`。
+### `theories/HSXTile.v`
+
+`rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。
+
+### `theories/HSXMixed.v`
+
+`nf_octets`、`mix_run`、`mix_out`、`mix_said`、`mix_cmeth`、`mix_lengths`、`mix_dirq_same`、`mix_dirr_same`、`mix_hq_bw`、`mix_hr_bw`、`mix_tabs`、`mix_keys`、`mix_keys_r`、`mix_dirq_normal`、`mix_dirr_normal`、`mix_xf_wf`、`mix_xf_normal`、`mix_xf_safe`、`mix_xf_not_viol`、`mix_rows`、`mix_jrun`、`mix_srv_reads`、`mix_buffers`、`mix_tiles`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -479,6 +479,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-A（HF91–HF100） | RFC 9112 的消息分帧、错误处理、不完整消息、响应关联与双向单次交换 | [`hf-iii-a-v1.md`](hf-iii-a-v1.md) |
 - HS632（HS-VI-B）：`HSXPipe.two_run`（双请求流水线的带标签真实运行）、`HSXPipe.two_out`／`two_said`／`two_cmeth`、`HSXPipe.two_dirq_same`／`two_dirr_same`（两端分别算出的表相同）、`HSXPipe.two_hq_bw`／`two_hr_bw`／`two_tabs`／`two_keys`／`two_keys_r`／`two_sp_q`／`two_sp_qr`／`two_sp_r`／`two_sp_rr`、`HSXPipe.two_dirq_normal`／`two_dirr_normal`、`HSXPipe.two_xf_wf`／`two_xf_normal`／`two_xf_safe`／`two_xf_not_viol`／`two_xf_not_gap`、`HSXPipe.two_jrun`／`two_srv_reads`／`two_read_spans`／`two_buffers`。
 | HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择 | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
+- HS633–HS634（HS-VI-B）：`HSXMixed.nf_octets`、`HSXMixed.mix_run`（异质流水线的真实运行）、`HSXMixed.mix_lengths`、`HSXMixed.mix_dirq_same`／`mix_dirr_same`、`HSXMixed.mix_rows`、`HSXMixed.mix_xf_wf`／`mix_xf_normal`／`mix_xf_safe`／`mix_xf_not_viol`、`HSXMixed.mix_jrun`／`mix_srv_reads`／`mix_buffers`／`mix_tiles`；`HSXTile.chain_sum`、`HSXTile.tiles_first`／`tiles_cons`／`tiles_consec`、`HSXTile.recs_chain`、`HSXTile.recs_tiles`、`HSXTile.first_tiles`／`two_tiles`／`two_reads_consecutive`。
 | HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务 | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
 | HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
 | HTTP 协议形式化 HF-III-E（HF131–HF140） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5：一次交换两端的定时执行、Expect 与 100、提前响应、停止与关闭。后续：HF-III-F（代理执行与合法改写） | [`hf-iii-e-v1.md`](hf-iii-e-v1.md) |
@@ -518,6 +519,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
 | 往返执行 RT-III-B | 已验收：消息的各个阶段与是否继续，放弃的时刻与唯一性，永久的 Gap，四条 Gap 见证的归因 | `theories/RTStages.v`、`theories/RTSettled.v`、`theories/RTCut.v`、`theories/RTCutEx.v`、[`rt-iii-b.md`](rt-iii-b.md) |
 | 往返执行 RT-III-C | 已验收，RT-III 闭合：判 Safe 的充要条件，四类 Gap 原因的穷尽，交给 SD-II 的回归材料与五个条件 | `theories/RTOver.v`、`theories/RTOverEx.v`、[`rt-iii-c.md`](rt-iii-c.md) |
+
+| HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续（HF-X-VIII）：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O5（0-RTT 中零记忆容量的静态编码与切换）；HFX-O4（REF 完整执行投影到 `XRun`）暂缓 | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
 <!-- END entry roadmap-done -->
 

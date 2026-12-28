@@ -510,6 +510,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 见 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md)。`theories/HSXPipe.v` 把 HS630 的做法推到最小的能分出顺序的执行：客户端在收到任何响应之前先发两条 GET，服务器读出两条、各答一条、客户端各自归档。`HSXPipe.two_run` 是这条执行的带标签运行——步骤是 `theories/HFMultiEx.v` 里 `two_done` 那条执行的，改用 `SORead.STRun` 的 `ST_step` 走，为的是拿到客户端自己的读取标签（`SORead.jlab` 从两端状态算出每一步的标签，`HSXPipe.l_two` 只是把算出来的写下来）。观察 `HSXPipe.two_xf` 的每一张表仍由 `HSXObs`／`HSXViews` 的投影函数从末状态算出，手工给的只有 span 布局要的响应文本，`HSXPipe.two_out` 证明它拼起来就是 `s_out two_s`。**一次交换分不出走私关心的顺序，两次可以**：`HSXPipe.two_dirr_same` 说客户端归档在请求 1 名下的那段区间，正是服务器为自己第二次交换写出的那一段，而且这是两端分别算出来再证相等的。裁决是 `HSXPipe.two_xf_safe`、`two_xf_not_viol`、`two_xf_not_gap`，前提仍只有 `HSOne.TargetDet`；`NormalObs` 里的 `Konce`（同一个键最多一行响应写出）与四张生命周期表在这条执行上不再是空条件。请求区间同样由 `HSXPipe.two_srv_reads`／`two_read_spans` 证明是服务器自己的读取区间，`HSXPipe.two_buffers` 给出两端都没有未读未写字节、归档条数等于发出条数。
 
 - **HTTP 协议形式化 HF-III-B（HF101–HF110）。** 增量读取与流式传输（RFC 9112 §6–§8）。头部收齐并通过检查之后，接收方可以交付已到达的正文；不论字节怎样切分、之后到达什么，交付的总是最终正文的开头（`HFGiven.req_course`、`HFGiven.rsp_course`）。发送方可以在不知道长度时分批发送，每一步都能继续写成完整的合法消息（`HFSend.rsp_sent_can_end`）；提前停止时，以 chunked 或 Content-Length 分帧的消息不会被当作完整（`HFSend.rsp_sent_stopped`）。在一次交换中，任一方交付的数据都属于对方发送的同一条消息（`HFFlow.flow_request`、`HFFlow.flow_response`）。逐批判断的参考算法与拿到全部输入后的一次性读取总是给出同样的结果（`HFIncr.feed_once`、`HFIncr.client_feed_once`）；任意合法的服务器读出请求时也是如此，提前拒绝时有两个明确的条件（`HFIncr.serving_once`）。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
+### HS633–HS634：异质流水线，以及客户端自己的读取铺满
+
+见 [`hs-vi-b-mixed-v1.md`](hs-vi-b-mixed-v1.md)。两件事。其一（HS633，HS-F267）：`theories/HSXMixed.v` 把流水线那条见证换成两侧都可区分的内容——客户端先请求 `/` 再请求 `/b`，服务器先答 200（正文 `abc`）再答 404（正文 `none`），四段字节的长度互不相同（`HSXMixed.mix_lengths`）。`HSXMixed.mix_run` 是这条真实运行，`HSXMixed.mix_dirq_same`／`mix_dirr_same` 仍证明两端分别算出的表逐行相等，`HSXMixed.mix_rows` 把两端的响应记录逐行列出，并且两条响应的状态码与正文不同、两条请求的目标不同；裁决是 `HSXMixed.mix_xf_safe`、`mix_xf_not_viol`，前提是两个目标各一条 `HSOne.TargetDet`。这条回归对照的是 REF-X 的 REF-T3：HS632 里每条消息都长得一样，所以「归属正确」有可能只是因为无从区分，换成可区分的内容之后结论仍然成立。其二（HS634）：`theories/HSXTile.v` 给出一般响应对应定理里只提客户端的那一半——`HSXTile.recs_chain` 对任意运行证明客户端自己归档时记下的区间互不重叠、按序排列、都落在它消费掉的字节之内；加上「客户端只因为归档响应而消费字节」这一条（区间长度之和等于 `SORead.cpos`，不涉及任何服务器记录），`HSXTile.recs_tiles` 给出这些区间恰好铺满那段前缀，`HSXTile.tiles_consec` 给出第 j+1 段从第 j 段结束处开始。三条见证都满足：`HSXTile.first_tiles`、`HSXTile.two_tiles`、`HSXMixed.mix_tiles`。
 
 - **HTTP 协议形式化 HF-III-C（HF111–HF120）。** 持久连接与连接的生命周期（RFC 9112 §9）。一条字节流读作一串消息，任意两个合法的服务器对相同位置上的请求与边界没有分歧，即使其中一个拒绝了请求（`HFSeq.sequence_agree`）；服务器接受的第 i 个请求就是客户端发送的第 i 个（`HFConn.conn_requests`）。任何一端说过 `close` 之后，两端都不再处理或发送新的请求（`HFServerConn.request_halts`、`HFServerConn.close_said_closes`、`HFClientConn.client_shut`）。响应按请求的次序写出，但不要求先回答再读取（`HFServerConn.server_replies`）。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
 
@@ -563,6 +566,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 
 - **HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），评审有条件通过，整改已完成。** 两端从第一版起各自解释每条 QUIC 流上的原始字节，各有自己的限制、表容量与 QPACK 状态；QUIC 只以「按流有序、无丢失」的传输契约出现（`HFXH3Free.XRun`）。写方合规、读方合规时，读方在每条流上读到的单元是写方写出的前若干个；再加上两个附加充分条件，即同一方向的编码器与解码器最大容量相同、插入计数窗口 `CountWindow` 成立，读方解出的字段就是写方想表达的字段（`HFXH3Life.consistent3`）。两个条件各有表级见证（`HFXH3Need.capacity_matters`、`window_matters`）；没有证明合规执行会违反它们，也没有证明它们不可消除，能否由两端合规推出是开放命题 HFX-O1、HFX-O2。REF 的 QPACK 联合模型中，待处理的字段段满足局部的 `Window`（`HXH3Ref.ref_window`）；REF 完整执行上的 `CountWindow` 尚未建立。流的结束不改变 QPACK 状态，放弃的流仍欠 Stream Cancellation（`HFXH3Life.cancel_owed`）。见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
 - **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。见 [`sd-tr-i.md`](sd-tr-i.md)。
+- **HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成。** HF-X-VI 的两个附加条件都已消去。`CountWindow` 由一个 QPACK 方向的联合不变式推出（`HFXH3Joint.count_window`），另需读方的一条义务 `Final`：放弃一条流之后不再读它（RFC 9204 §2.2.2.2）。没有这一条，存在满足其余全部前提（含 SETTINGS 对容量的绑定）、却交付另一个字段的完整执行（`HFXH3JointEx.final_needed`），所以这是 `In_` 的形式化遗漏（B 类）。同一方向的最大容量由 SETTINGS 推出相等（`HFXH3Cap.capacity_agrees`），双向一致是 `HFXH3Cap.consistent_both`。解释一致依赖 Increment 不高估已处理的插入数，不依赖反馈及时或充分。0-RTT 中记住的容量非零时，容量一致依赖服务器的 §3.2.3 义务。没有找到协议层面的证伪。见 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1236,6 +1240,9 @@ RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1
 
 两条流水线请求的真实执行，观察完全由投影函数算出，`HSXPipe.two_dirq_same` 与 `HSXPipe.two_dirr_same` 证明两端的表逐行相等，于是候选判 `XOneH1B.HSafe`（前提 `HSOne.TargetDet`）。与单请求那条相比，这里的响应方向有两行两键，所以「第二条响应没有被归档到第一条请求」是有内容的结论。
 - HF51–HF60（HF-II-B）：字段值通用文法的读写；多行合并保持通用列表的读取结果；消息逐字节读回；扩展字段的忽略与转发；抽象消息在客户端、服务器与代理之间保持；版本的选择；trailer 的生成与使用；Date 的义务与完整往返。全部不含公理。
+### 客户端的读取区间铺满它消费的字节：`HSXTile.recs_tiles`
+
+对任意 `SORead.STRun`，客户端归档响应时记下的区间互不重叠、按序排列（`HSXTile.recs_chain`）；若这些区间的长度之和等于 `SORead.cpos`，它们就恰好铺满客户端消费掉的那段前缀。条件只讲客户端自己的行为——没有 `K_skip`、也没有 `K_extra` 吃掉字节——不涉及服务器记录。
 - HF61–HF70（HF-II-C）：媒体类型的读写与等同；内容编码的次序与解码；Content-Location 在两个方向上的作用；Content-Length 的含义；强弱验证器的义务与用途；multipart/byteranges 的唯一读法；整个表示的直接往返。全部不含公理。
 - HF71–HF80（HF-II-D）：challenge、credentials 与 auth-param 的读写；401、407 与两类凭据字段的义务；代理消费或转交凭据；两轮认证的往返；Expect 的合法处理；From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server 的生成与读取。全部不含公理。
 - HF81–HF90（HF-II-E）：权重、Accept、Accept-Charset、Accept-Encoding、Accept-Language 的读写与有效权重；协商关系与参考算法；RFC 4647 的 Lookup；Vary 的生成与选择依据；200、206、300、304、406 与协商的组合；从偏好到所得表示的直接往返；响应式协商；415 与 Accept-Encoding。全部不含公理。
@@ -1276,6 +1283,7 @@ RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1
 - HF-X-V：两个独立的 HPACK 解码器读同样的帧，含义与之后的压缩表相同（`HFXH2Same.same_frames`）；两端按各自一侧的 SETTINGS 历史采用容量时，解码器完全相同（`HFXH2Tables.same_sizes`）；说方能说的下一项读方总能接受（`HFXH2Accept.can_read`）；两端各自合规的执行与 `HFXH2Wire.WRun` 的双向关系（`HFXH2Into.into_wire`、`HFXH2Into.from_wire`）。全部不含公理。
 
 - HF-X-VI：两端独立的 HTTP/3 执行中，各流读到的单元是写出单元的前缀（`HFXH3Plays.units_agree`）；同一串指令建成的两张动态表只差最大容量（`HFXH3Table.built_alike`）；Required Insert Count 在窗口内还原正确（`HFXH3Table.window_back`）；等待当且仅当插入计数不足（`HFXH3Life.wait_iff`）。全部不含公理。
+- HF-X-VII：两端独立合规、读方放弃流后不再读、容量由 SETTINGS 绑定时，HTTP/3 两个方向的字段解释一致（`HFXH3Cap.consistent_both`）；`CountWindow` 是定理而非前提（`HFXH3Joint.count_window`）。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
