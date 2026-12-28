@@ -1074,7 +1074,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjConn.recs_at_ic_of` | 客户端侧按序号取回的区间表与服务器侧相同 | `ig` 里没有 `None` 条目 |
 | `HSProjConn.conn_projection` | 整条连接的观察满足 `ObsWF`、`Known`、`IgTagOk`、逐组条数一致，且 `RHccI.HCCI` 成立 | 见报告条件表 |
 | `HSProjConn.conn_projection_safe` | 该观察的裁决是 `HSHccFix.HSafe` | 同上 |
-- IV801–IV830（IV-X-D3-B2-A，待用户验收）：nginx 在请求正文到齐之前就写出最终响应时，该响应仍属于当前请求（`NgxEarly.attributed`）。已完成请求的正文，每个字节都被处理或都被丢弃；未完成请求中尚未取走的字节没有去向的记录，关闭连接也不会把它们改记为丢弃（`NgxFate.fate_past`、`NgxFate.fate_open`）。只有整个正文取走之后，连接才会交给下一个请求（`NgxFate.reuse_done`）。HAProxy 已写完请求时 HCC v1 能承接（`HccEarly.early_observed`）；请求未写完时，如实的记录不可能是 `Safe`（`HccLess.safe_needs_message`），这是交给 SD-II 的缺口。见证给出提前响应、随后丢弃正文、关闭与复用四种执行（`HccEarlyWit.early_runs`）。新增源码阅读前提 IV-O419 与 IV-O420
+- IV801–IV830（IV-X-D3-B2-A）：nginx 在请求正文到齐之前就写出最终响应时，该响应仍属于当前请求（`NgxEarly.attributed`）。已完成请求的正文，每个字节都被处理或都被丢弃；未完成请求中尚未取走的字节没有去向的记录，关闭连接也不会把它们改记为丢弃（`NgxFate.fate_past`、`NgxFate.fate_open`）。只有整个正文取走之后，连接才会交给下一个请求（`NgxFate.reuse_done`）。HAProxy 已写完请求时 HCC v1 能承接（`HccEarly.early_observed`）；请求未写完、且没有连接级响应时，如实的记录不可能是 `Safe`（`HccLess.safe_needs_message`），这是交给 SD-II 的缺口（IV-O415a）。见证给出提前响应、随后丢弃正文、关闭与复用四种执行（`HccEarlyWit.early_runs`）。新增前提 IV-O419（限已审查的处理器路径）、IV-O420a 与 IV-O420b
 ### HS464–HS465（两组回归）
 
 | 定理 | 结论 | 条件 |
@@ -1083,6 +1083,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 | `HSProjEx.one_safe`、`two_safe` | 单请求与流水线两条执行的投影裁决为 `HSHccFix.HSafe` | 无 |
 | `HSProjDiff.idle_joint` | 同一执行上：无走私 ∧ 严格归属 ∧ `¬RHccI.HCCI` | 无 |
 | `HSProjDiff.idle_no_smuggling` | 该执行确无走私，所以这不是走私发现 | 无 |
+- IV831–IV860（IV-X-D3-B2-B）：HAProxy 回传给客户端的响应属于哪个客户端请求，在请求正文还没有到齐时也已证明，不要求任何一方读完或写完它，对任意有限多个请求成立（`HccWhose.whose`）；内容相同的响应按编号区分（`HccWhose.whose_apart`）。剩余正文的每个字节恰好处于未到达、未读取、已读未取走、延迟关闭时丢弃四种状态之一（`HccOctets.where_is`），延迟关闭丢弃的字节确实到达过（`HccOctets.lost_came`），关闭之后已有的归属记录不再改变（`HccOctets.closed_run`）。一次含两个提前回答的请求的完整执行（`HccEarlyRun.run_all`）提取为 HCC-X v0.1 的观察：在 HAProxy 到 nginx 一跳上，正文随后被丢弃、连接复用时是 `Safe`，进行中与刚关闭时是 `Gap`，关闭后的所有状态都不是 `Safe`（`HccXRun.run_seen`、`HccXRun.closed_never_safe`）。没有新增编号前提
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 - HS474（HS-V-B）：HF 的请求保证 `SpRun.req_sim` 加上值的正规性等于请求相等（`req_sim_eq`），因而 HCC v1 的连接内请求一致性成立（`qv_qok`）；目标身份确定时请求视图完整（`qv_full`）；请求视图忠实（`qv_faithful`）；`req_sim` 与 `RField5.qok` 之间的 SP 连续串差额有模型见证（`sim_not_qok`、`sim_not_qt`）。
 - HS468–HS470（HS-V-B，F208）：客户端的记录表与区间只从它自己的读取事件产生（`ic_ev`、`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`），并在此基础上证明条数、非空、顺序与落在已收字节之内（`ic_ev_spec`）；在完成的组上这些区间就是该组文本按响应切开的区间（`ic_meets_group`、`piece_chunks`、`byclose_not_interim`）。
