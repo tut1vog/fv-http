@@ -677,7 +677,10 @@
 | `theories/RTHops.v` | RT-II：两跳各自良构、无冲突，HTTP/1.1 一跳的完整性 |
 | `theories/RTRight.v` | RT-II：主定理，正确代理的执行任意时刻无冲突，目标有身份时结束后判 Safe |
 | `theories/RTRightEx.v` | RT-II：四个实例，不满足前提的反例，逐跳观测不能判定 |
-| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/entry/rt.md` | RT-I、RT-II 报告；往返执行 RT 的入口文档片段 |
+| `theories/RTAbort.v` | RT-III-A：带流重置、在途帧与上游关闭的执行系统及其不变量 |
+| `theories/RTAbortObs.v` | RT-III-A：中止时的观测，正确代理的任意执行良构且无冲突，Gap 的三个一般原因 |
+| `theories/RTAbortEx.v` | RT-III-A：十二次合法中止的裁决，关闭时代理不能知道的事实，一个错误配对的反例 |
+| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A 报告；往返执行 RT 的入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |

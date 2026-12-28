@@ -459,6 +459,52 @@ Proof.
   unfold whole in *. now rewrite A.
 Qed.
 
+(** Nothing is said on stream 0. *)
+Lemma goes_frame who i e : forall os s u, goes who s os = Some u -> In (i, e) (half HFH2State.Remote os) -> i <> 0.
+Proof.
+  induction os as [|o os IH]; intros s u G I; [destruct I|]. cbn [goes] in G. destruct (go who s o) as [v|] eqn:Q; [|discriminate].
+  change (o :: os) with ([o] ++ os) in I. unfold half in I. rewrite flat_map_app in I. apply in_app_or in I as [I|I]; [|exact (IH _ _ G I)].
+  destruct o as [[] j e'|? ? ?|?|? ? ?]; cbn in I; try contradiction. destruct I as [I|[]]. injection I as -> ->.
+  cbn [go] in Q. destruct (message_op e) as [op|]; [|discriminate]. destruct (_ && _); [discriminate|]. unfold book_move in Q. destruct (HFH2State.advance _ _ _ _); [|discriminate].
+  intros ->. cbn in Q. discriminate.
+Qed.
+
+(** ** The HTTP/1.1 hop and the decisions, whatever the HTTP/2 hop does
+    What follows does not look at how the HTTP/2 connection got to where it
+    is.  It asks two things of a move: a request that the gateway has whole
+    stays as it is, and no request stands on stream 0.  [Reach] has the
+    moves of [step] and, besides, any change of the HTTP/2 hop alone.
+    [Exec] is the case where every move is one of [step]
+    ([exec_reach]); a system in which the HTTP/2 hop does more is
+    another. *)
+Definition keeps_whole (y y' : core) := forall i x, whole (y_g y) i = Some x -> whole (y_g y') i = Some x.
+Definition no_zero (y : core) := whole (y_g y) 0 = None.
+Inductive Reach (jobs : list job) : list event -> core -> Prop :=
+| Re_start y : start jobs = Some y -> Reach jobs [] y
+| Re_step t y m y' es : Reach jobs t y -> step m y = Some (y', es) -> keeps_whole y y' -> no_zero y' -> Reach jobs (t ++ es) y'
+| Re_h2 t y c dn : Reach jobs t y -> let y' := Core c (Gate dn (g_up (y_g y)) (g_ans (y_g y))) (y_o y) in keeps_whole y y' -> no_zero y' -> Reach jobs t y'.
+Lemma start_whole jobs y i : start jobs = Some y -> whole (y_g y) i = None.
+Proof. unfold start. destruct (mux_client jobs); [|discriminate]. destruct gate_link as [k|] eqn:G; [|discriminate]. intros [= <-]. vm_compute in G. injection G as <-. reflexivity. Qed.
+Lemma exec_no_zero jobs t y : Exec jobs t y -> no_zero y.
+Proof.
+  intros X. unfold no_zero, whole. destruct (RefH2Duo.ended _) eqn:E; [|reflexivity]. exfalso. pose proof (linked_goes _ _ (h2_gate _ _ (exec_h2 _ _ _ X))) as G. fold (watch_of (y_g y)) in G.
+  pose proof (goes_ended _ _ _ _ G E) as D. unfold asked, request_of in E. cbn [asking] in E. unfold HFH2Frames.project in E. destruct (flat_map _ _) as [|u z] eqn:Z; [discriminate E|].
+  assert (I : In u (u :: z)) by now left. rewrite <- Z in I. apply in_flat_map in I as ([j e] & I & J). unfold HFH2Frames.for_stream in J. cbn [fst snd] in J. destruct (Nat.eqb_spec 0 j) as [<-|]; [|destruct J].
+  exact (goes_frame _ _ _ _ _ _ G I eq_refl).
+Qed.
+Theorem exec_reach jobs t y : Exec jobs t y -> Reach jobs t y.
+Proof.
+  induction 1 as [y S|t y m y' es X IH S]; [now constructor|]. eapply Re_step; [exact IH|exact S|intros i x; exact (whole_stays _ _ _ _ _ _ _ _ X S)|exact (exec_no_zero _ _ _ (X_step _ _ _ _ _ _ X S))].
+Qed.
+Coercion exec_reach : Exec >-> Reach.
+Theorem reach_h1 jobs t y : Reach jobs t y -> JRun RefRelay.upc RefLife.origin jfresh (g_up (y_g y), y_o y).
+Proof.
+  induction 1 as [y S|t y m y' es _ IH S _ _|t y c dn _ IH]; [|exact (step_h1 _ _ _ _ S IH)|exact IH].
+  unfold start in S. destruct (mux_client jobs); [|discriminate]. destruct gate_link; [|discriminate]. injection S as <-. constructor.
+Qed.
+Lemma reach_no_zero jobs t y : Reach jobs t y -> no_zero y.
+Proof. destruct 1; auto. exact (start_whole _ _ _ H). Qed.
+
 (** ** What the events say is true *)
 Definition span := (nat * nat)%type.
 Definition cut_at (s : span) (x : bytes) := firstn (snd s - fst s) (skipn (fst s) x).
@@ -560,9 +606,9 @@ Proof.
 Qed.
 Lemma ready_left k : ready k = true -> c_left k = [].
 Proof. unfold ready. destruct (c_mode k); try discriminate. now destruct (c_left k). Qed.
-Lemma step_grows jobs t m y y' es : Exec jobs t y -> step m y = Some (y', es) -> grows y y'.
+Lemma step_grows m y y' es : keeps_whole y y' -> step m y = Some (y', es) -> grows y y'.
 Proof.
-  intros X S. assert (W : forall i x, whole (y_g y) i = Some x -> whole (y_g y') i = Some x) by (intros i x; exact (whole_stays _ _ _ _ _ _ _ _ X S)).
+  intros W S. unfold keeps_whole in W.
   assert (V : forall (o l : bytes) n, longer (o ++ l) ((o ++ firstn n l) ++ skipn n l)) by (intros o l n; rewrite <- app_assoc, firstn_skipn; apply longer_refl).
   destruct m; stepped S; (constructor; [exact W|..]); clear W; cbn [set_c set_dn set_up set_o settle_with y_g y_o g_up g_ans]; try apply longer_refl; try apply longer_snoc; try apply V.
   - match goal with E : ready _ = true |- _ => apply ready_left in E as L end.
@@ -627,14 +673,16 @@ Proof. unfold slot. intros F. rewrite find_more, F. cbn. now rewrite Nat.eqb_ref
 Lemma once l i : NoDup l -> ~ In i l -> NoDup (l ++ [i] : list nat).
 Proof. intros N I. apply NoDup_app; [exact N|constructor; [intros []|constructor]|]. intros x A [<-|[]]. contradiction. Qed.
 
-Theorem exec_facts jobs t y : Exec jobs t y -> Facts t y /\ placed y.
+Lemma h2_grows y c dn : let y' := Core c (Gate dn (g_up (y_g y)) (g_ans (y_g y))) (y_o y) in keeps_whole y y' -> grows y y'.
+Proof. cbv zeta. intros W. constructor; [exact W|..]; apply longer_refl. Qed.
+Theorem exec_facts jobs t y : Reach jobs t y -> Facts t y /\ placed y.
 Proof.
-  induction 1 as [y S|t y m y' es X [F P] S].
+  induction 1 as [y S|t y m y' es X [F P] S W Z0|t y c dn X [F P] y' W Z0]; [| |split; [|destruct P; constructor; assumption]; pose proof (h2_grows y c dn W) as G; destruct F as [T F1 F2 F3 F4 F5 F6]; constructor; try assumption; intros e I; exact (true_grows _ _ _ G (T _ I))].
   - unfold start in S. destruct (mux_client jobs); [|discriminate]. destruct gate_link; [|discriminate]. injection S as <-.
     split; constructor; cbn; auto; try (exists []; reflexivity); try (intros e []). constructor.
   - assert (Sn : exists w, c_sent (g_up (y_g y)) = w ++ c_wait (g_up (y_g y))).
-    { destruct (y_o y) as [] eqn:O. pose proof (exec_h1 _ _ _ X) as J. destruct (conn_ends _ _ _ _ J) as (K & _). exact (ki_waits _ _ (krun_inv _ _ _ (cfresh_inv _) K)). }
-    split; [|exact (step_placed _ _ _ _ S Sn P)]. pose proof (step_grows _ _ _ _ _ _ X S) as G. destruct F as [T [F1 F2] [K1 K2] [D1 D2] [H1 H2] Z N]. destruct P as [(u & U) (v & V) L Q].
+    { destruct (y_o y) as [] eqn:O. pose proof (reach_h1 _ _ _ X) as J. destruct (conn_ends _ _ _ _ J) as (K & _). exact (ki_waits _ _ (krun_inv _ _ _ (cfresh_inv _) K)). }
+    split; [|exact (step_placed _ _ _ _ S Sn P)]. pose proof (step_grows _ _ _ _ W S) as G. destruct F as [T [F1 F2] [K1 K2] [D1 D2] [H1 H2] Z N]. destruct P as [(u & U) (v & V) L Q].
     assert (T' : (forall e, In e es -> true_of y' e) -> forall e, In e (t ++ es) -> true_of y' e).
     { intros E e I. apply in_app_or in I as [I|I]; [exact (true_grows _ _ _ G (T _ I))|exact (E _ I)]. }
     assert (E0 : forall (A : Type) (f : event -> list A), flat_map f (t ++ es) = flat_map f t ++ flat_map f es) by (intros; apply flat_map_app).

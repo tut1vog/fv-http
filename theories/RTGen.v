@@ -124,14 +124,14 @@ Proof.
     exists v, z'. reflexivity.
 Qed.
 
-Theorem same_places jobs t y : Exec jobs t y -> level t y.
+Theorem same_places jobs t y : Reach jobs t y -> level t y.
 Proof.
-  induction 1 as [y S|t y m y' es X [(zq & Lq) (zr & Lr) Lo Lg] S].
+  induction 1 as [y S|t y m y' es X [(zq & Lq) (zr & Lr) Lo Lg] S W0 Z0|t y c dn X L y' W0 Z0]; [| |destruct L; constructor; assumption].
   - unfold start in S. destruct (mux_client jobs); [|discriminate]. destruct gate_link; [|discriminate]. injection S as <-.
     constructor; cbn; try (exists []; reflexivity); [reflexivity|]. intros [|n] j r E; discriminate E.
-  - destruct (exec_facts _ _ _ X) as [F P]. pose proof (X_step _ _ _ _ _ _ X S) as X'. destruct (exec_facts _ _ _ X') as [F' P']. pose proof (step_grows _ _ _ _ _ _ X S) as G.
-    pose proof (exec_h1 _ _ _ X) as J. destruct (conn_ends _ _ _ _ J) as (Kr & _). pose proof (krun_inv _ _ _ (cfresh_inv _) Kr) as [_ (dn & Wt) _ _ _ _ _ _].
-    pose proof (exec_h1 _ _ _ X') as J'. destruct (conn_ends _ _ _ _ J') as (_ & _ & Bu & Bd).
+  - destruct (exec_facts _ _ _ X) as [F P]. pose proof (Re_step _ _ _ _ _ _ X S W0 Z0) as X'. destruct (exec_facts _ _ _ X') as [F' P']. pose proof (step_grows _ _ _ _ W0 S) as G.
+    pose proof (reach_h1 _ _ _ X) as J. destruct (conn_ends _ _ _ _ J) as (Kr & _). pose proof (krun_inv _ _ _ (cfresh_inv _) Kr) as [_ (dn & Wt) _ _ _ _ _ _].
+    pose proof (reach_h1 _ _ _ X') as J'. destruct (conn_ends _ _ _ _ J') as (_ & _ & Bu & Bd).
     assert (Keep : fwds es = [] -> takes es = [] -> saids es = [] -> gots es = [] -> c_owner (g_up (y_g y')) = c_owner (g_up (y_g y)) -> c_got (g_up (y_g y')) = c_got (g_up (y_g y)) -> level (t ++ es) y').
     { intros E1 E2 E3 E4 E5 E6. constructor; unfold fwds, takes, saids, gots in *; rewrite ?flat_map_app, ?E1, ?E2, ?E3, ?E4, ?app_nil_r, ?E5, ?E6; eauto.
       intros n j r N. destruct (Lg _ _ _ N) as (-> & r0 & A & B). split; [reflexivity|]. exists r0. split; [exact (longer_nth _ _ _ _ (gr_said _ _ G) A)|exact B]. }
@@ -246,12 +246,12 @@ Proof.
 Qed.
 Lemma got_said t y s n : level t y -> In (n, s) (gots t) -> In (n, s) (saids t).
 Proof. intros L I. destruct (lv_r _ _ L) as [z ->]. apply in_or_app. now left. Qed.
-Lemma src_said jobs t y n s : Exec jobs t y -> In (n, s) (gots t) -> srcof (saidr t (y_o y)) s = Some (0, n).
+Lemma src_said jobs t y n s : Reach jobs t y -> In (n, s) (gots t) -> srcof (saidr t (y_o y)) s = Some (0, n).
 Proof.
   intros X I. destruct (exec_facts _ _ _ X) as [F _]. pose proof (same_places _ _ _ X) as L. destruct (fa_saids _ _ F) as [E C].
   exact (source_at _ _ _ _ _ (spans_of _ _ (rows_said _ _ F)) E (chain_once _ _ _ C (saids_full _ _ F)) (got_said _ _ _ _ L I)).
 Qed.
-Theorem source_found jobs t y n j r : Exec jobs t y -> nth_error (c_got (g_up (y_g y))) n = Some (j, r) ->
+Theorem source_found jobs t y n j r : Reach jobs t y -> nth_error (c_got (g_up (y_g y))) n = Some (j, r) ->
   origin_of t y n = Some (0, n) /\ j = n /\ exists r0, nth_error (s_said (y_o y)) n = Some [r0] /\ rsp_sim r0 r.
 Proof.
   intros X N. destruct (exec_facts _ _ _ X) as [F _]. pose proof (same_places _ _ _ X) as L.
@@ -269,7 +269,7 @@ Qed.
 Lemma pairs_fwds t : map snd (fwd_pairs t) = map fst (fwds t).
 Proof. unfold fwd_pairs, fwds. induction t as [|e t IH]; [reflexivity|]. cbn [flat_map]. rewrite !map_app, IH. now destruct e. Qed.
 Definition relays (t : list event) i n := In (ERelay i n) t.
-Lemma source_relay jobs t y (w : @wrec view1) b : Exec jobs t y -> In (wi w, Relayed b) (provenance t y) -> wk w = Some (fst (wi w)) ->
+Lemma source_relay jobs t y (w : @wrec view1) b : Reach jobs t y -> In (wi w, Relayed b) (provenance t y) -> wk w = Some (fst (wi w)) ->
   exists i n, relays t i n /\ wi w = (i, 0) /\ wk w = Some i /\ b = (0, n) /\ n < length (c_got (g_up (y_g y))).
 Proof.
   intros X I K. unfold provenance in I. apply in_flat_map in I as (w' & _ & I). destruct (wi w') as [i [|o]]; [|destruct I]. destruct (src_of t y i) as [s|] eqn:S; [|destruct I].
@@ -280,14 +280,14 @@ Proof.
   exists i, n. rewrite <- I in *. split; [exact F|]. split; [reflexivity|]. split; [exact K|]. split; [reflexivity|]. apply nth_error_Some. congruence.
 Qed.
 (** The reads of the gateway on the HTTP/1.1 hop. *)
-Lemma read_row jobs t y x : Exec jobs t y -> In x (r (rsp (xone (hopB t y)))) -> exists n, rk x = Some n /\ rs x = Some (0, n) /\ n < length (c_got (g_up (y_g y))).
+Lemma read_row jobs t y x : Reach jobs t y -> In x (r (rsp (xone (hopB t y)))) -> exists n, rk x = Some n /\ rs x = Some (0, n) /\ n < length (c_got (g_up (y_g y))).
 Proof.
   intros X I. destruct (exec_facts _ _ _ X) as [F _]. pose proof (same_places _ _ _ X) as L. cbn in I. rewrite app_nil_r in I. apply in_map_iff in I as ([m w] & <- & I). cbn [rk rs fst snd].
   apply indexed_nth in I. pose proof (map_nth_error at_ _ _ I) as M. rewrite (rows_got _ _ F L) in M. apply nth_error_In, in_map_iff in M as ([n s] & E & M). injection E as E1 E2. cbn [fst snd] in *.
   exists n. rewrite <- E1, <- E2. split; [reflexivity|]. split; [exact (src_said _ _ _ _ _ X M)|].
   destruct (fa_gots _ _ F) as [K _]. assert (M1 : In n (map fst (gots t))) by exact (in_map fst _ _ M). rewrite K in M1. apply in_seq in M1. lia.
 Qed.
-Lemma row_read jobs t y n : Exec jobs t y -> n < length (c_got (g_up (y_g y))) -> exists x, In x (r (rsp (xone (hopB t y)))) /\ rk x = Some n /\ rs x = Some (0, n).
+Lemma row_read jobs t y n : Reach jobs t y -> n < length (c_got (g_up (y_g y))) -> exists x, In x (r (rsp (xone (hopB t y)))) /\ rk x = Some n /\ rs x = Some (0, n).
 Proof.
   intros X L0. destruct (exec_facts _ _ _ X) as [F _]. pose proof (same_places _ _ _ X) as L. destruct (got_span _ _ _ F L0) as (s & I & _).
   apply (in_map key_of) in I as M. rewrite <- (rows_got _ _ F L) in M. apply in_map_iff in M as (w & E & M). injection E as E1 E2. cbn [fst snd] in *.
@@ -298,7 +298,7 @@ Proof. intros I. destruct (rw_id _ _ _ I) as (s & _ & K & E & _). now rewrite E.
 
 (** A relay to a stream whose request is not the one answered. *)
 Definition mispaired (t : list event) i n := relays t i n /\ ~ In (i, n) (fwd_pairs t).
-Theorem assoc_mispaired jobs t y : Exec jobs t y -> Assoc J21 (observed_as t y) -> exists i n, mispaired t i n.
+Theorem assoc_mispaired jobs t y : Reach jobs t y -> Assoc J21 (observed_as t y) -> exists i n, mispaired t i n.
 Proof.
   intros X (_ & w & b & x & kA & kB & Y & K & I & R & S & L & N). destruct (source_relay _ _ _ _ _ X I (gate_write _ _ Y)) as (i & n & A & _ & B & -> & _).
   destruct (read_row _ _ _ _ X R) as (n' & R1 & R2 & _). exists i, n. split; [exact A|]. rewrite S in R2. injection R2 as <-. rewrite L in R1. injection R1 as <-. rewrite K in B. injection B as <-. exact N.
@@ -314,7 +314,7 @@ Proof.
     { destruct a; try reflexivity; cbn in D |- *; inversion D as [|? ? D1 D2]; subst; apply Nat.eqb_neq; intros ->; contradiction. }
     rewrite Q. apply IH; [|exact I|exact S]. destruct a; cbn in D; try exact D; inversion D; assumption.
 Qed.
-Theorem mispaired_assoc jobs t y i n v : Exec jobs t y -> mispaired t i n -> In v (w (rsp (hopA y))) -> wi v = (i, 0) -> Assoc J21 (observed_as t y).
+Theorem mispaired_assoc jobs t y i n v : Reach jobs t y -> mispaired t i n -> In v (w (rsp (hopA y))) -> wi v = (i, 0) -> Assoc J21 (observed_as t y).
 Proof.
   intros X [A N] W I. destruct (exec_facts _ _ _ X) as [F _]. pose proof (fa_true _ _ F _ A) as T. cbn [true_of] in T. destruct T as (q & r & a & T & _). unfold fetched in T.
   destruct (nth_error (c_got (g_up (y_g y))) n) as [[j r']|] eqn:Q; [|discriminate]. destruct (source_found _ _ _ _ _ _ X Q) as (O & _).
@@ -326,12 +326,12 @@ Proof.
 Qed.
 
 (** ** Conflicts that no choice of the gateway can cause *)
-Theorem no_unrelayed jobs t y : Exec jobs t y -> ~ Unrelayed J21 (observed_as t y).
+Theorem no_unrelayed jobs t y : Reach jobs t y -> ~ Unrelayed J21 (observed_as t y).
 Proof.
   intros X (_ & v & b & Y & I & N). destruct (source_relay _ _ _ _ _ X I (gate_write _ _ Y)) as (i & n & _ & _ & _ & -> & L).
   destruct (row_read _ _ _ n X L) as (x & X1 & _ & X3). apply N. exists x. split; [exact X1|exact X3].
 Qed.
-Lemma sent_keys jobs t y k : Exec jobs t y -> In k (wkeys (rqs (xone (hopB t y)))) <-> exists i, In (i, k) (fwd_pairs t).
+Lemma sent_keys jobs t y k : Reach jobs t y -> In k (wkeys (rqs (xone (hopB t y)))) <-> exists i, In (i, k) (fwd_pairs t).
 Proof.
   intros X. destruct (exec_facts _ _ _ X) as [F _]. unfold wkeys. rewrite somes_in. cbn. rewrite map_map. cbn.
   assert (E : map (fun p => bkey (snd p)) (indexed (sentq t (g_up (y_g y)))) = map (fun x => Some (fst x)) (fwds t)).
@@ -342,9 +342,9 @@ Proof.
   - intros [i I]. apply (in_map snd) in I. rewrite pairs_fwds in I. apply in_map_iff in I as (x & Q & I). cbn in Q. rewrite <- Q.
     assert (J : In (Some (fst x)) (map (fun x => Some (fst x)) (fwds t))) by exact (in_map (fun x => Some (fst x)) _ _ I). rewrite <- E in J. exact J.
 Qed.
-Theorem no_orphan jobs t y : Exec jobs t y -> ~ Orphan J21 (observed_as t y).
+Theorem no_orphan jobs t y : Reach jobs t y -> ~ Orphan J21 (observed_as t y).
 Proof. intros X (_ & _ & k & K & N & _). apply (sent_keys _ _ _ _ X) in K as [i I]. apply N. exact (in_map snd _ _ I). Qed.
-Theorem no_boundary jobs t y : Exec jobs t y -> ~ Boundary (hq (hopB t y)) /\ ~ Boundary (hr (hopB t y)).
+Theorem no_boundary jobs t y : Reach jobs t y -> ~ Boundary (hq (hopB t y)) /\ ~ Boundary (hr (hopB t y)).
 Proof.
   intros X. destruct (exec_facts _ _ _ X) as [F _]. pose proof (same_places _ _ _ X) as L.
   assert (S : forall l l' m m', map at_ l = map key_of m -> map at_ l' = map key_of m' -> (exists z, m' = m ++ z) -> forall x, In x l -> In (bsp x) (map bsp l')).
@@ -357,18 +357,10 @@ Qed.
 (** *** What the gateway forwards it has read *)
 Lemma mirror_half os : half HFH2State.Local (mirror os) = half HFH2State.Remote os.
 Proof. unfold half, mirror. induction os as [|o os IH]; [reflexivity|]. cbn [map flat_map]. rewrite IH. destruct o as [[] ? ?|[] ? ?|?|? ? ?]; reflexivity. Qed.
-Lemma goes_frame who i e : forall os s u, goes who s os = Some u -> In (i, e) (half HFH2State.Remote os) -> i <> 0.
-Proof.
-  induction os as [|o os IH]; intros s u G I; [destruct I|]. cbn [goes] in G. destruct (go who s o) as [v|] eqn:Q; [|discriminate].
-  change (o :: os) with ([o] ++ os) in I. unfold half in I. rewrite flat_map_app in I. apply in_app_or in I as [I|I]; [|exact (IH _ _ G I)].
-  destruct o as [[] j e'|? ? ?|?|? ? ?]; cbn in I; try contradiction. destruct I as [I|[]]. injection I as -> ->.
-  cbn [go] in Q. destruct (message_op e) as [op|]; [|discriminate]. destruct (_ && _); [discriminate|]. unfold book_move in Q. destruct (HFH2State.advance _ _ _ _); [|discriminate].
-  intros ->. cbn in Q. discriminate.
-Qed.
-Lemma forwarded_read jobs t y i j : Exec jobs t y -> In (i, j) (fwd_pairs t) -> In i (rkeys (rqs (hopA y))).
+Lemma forwarded_read jobs t y i j : Reach jobs t y -> In (i, j) (fwd_pairs t) -> In i (rkeys (rqs (hopA y))).
 Proof.
   intros X I. apply fwd_pair_in in I as (a & b & I). destruct (exec_facts _ _ _ X) as [F _]. apply (fa_true _ _ F) in I. cbn [true_of] in I. destruct I as (_ & fs & bd & q & W & _).
-  unfold whole in W. destruct (RefH2Duo.ended _) eqn:En; [|discriminate]. destruct (h2heads (asked (y_g y) i)) as [|gs l] eqn:H; [discriminate|].
+  pose proof W as Wz. unfold whole in W. destruct (RefH2Duo.ended _) eqn:En; [|discriminate]. destruct (h2heads (asked (y_g y) i)) as [|gs l] eqn:H; [discriminate|].
   assert (E0 : XH2.sreq (gw_seen y) i = asked (y_g y) i) by (unfold XH2.sreq, gw_seen, asked, request_of; cbn [asking]; now rewrite mirror_half).
   assert (E : XH2.sreq (wholes (gw_seen y)) i = asked (y_g y) i).
   { unfold XH2.sreq in *. rewrite wholes_on. unfold done_on. rewrite E0. now rewrite En. }
@@ -379,13 +371,13 @@ Proof.
       apply in_flat_map in J as ([k e] & J & J'). unfold HFH2Frames.for_stream in J'. cbn [fst snd] in J'. destruct (Nat.eqb_spec i k) as [->|]; [|destruct J']. eauto. }
     destruct P as [e P]. split.
     - rewrite map_app. apply in_or_app. left. exact (in_map fst _ _ P).
-    - apply negb_true_iff, Nat.eqb_neq. rewrite half_wholes in P. apply filter_In in P as [P _]. unfold gw_seen in P. rewrite mirror_half in P. exact (goes_frame _ _ _ _ _ _ (linked_goes _ _ (h2_gate _ _ (exec_h2 _ _ _ X))) P). }
+    - apply negb_true_iff, Nat.eqb_neq. intros ->. pose proof (reach_no_zero _ _ _ X) as Z0. unfold no_zero in Z0. congruence. }
   assert (C : In (Wr (i, 0) (Some i) (rqview gs (HFH2Message.body (asked (y_g y) i)) (flat_map regular l))) (creq (wholes (gw_seen y)) (ones (wholes (gw_seen y))))).
   { unfold creq. apply in_flat_map. exists i. split; [exact O|]. rewrite E. unfold h2req. rewrite H. now left. }
   unfold rkeys. rewrite somes_in. cbn [hopA h2obs rqs r gw_srv sreads]. unfold delivered. rewrite map_map. cbn [rk]. apply In_nth_error in C as [k C]. apply indexed_has in C.
   apply (in_map (fun p => wk (snd p))) in C. exact C.
 Qed.
-Theorem no_dangling jobs t y : Exec jobs t y -> ~ Dangling J21 (observed_as t y).
+Theorem no_dangling jobs t y : Reach jobs t y -> ~ Dangling J21 (observed_as t y).
 Proof.
   intros X (i & j & I & [(_ & N)|(_ & N)]); apply N.
   - apply (sent_keys _ _ _ _ X). exists i. exact I.
@@ -393,12 +385,12 @@ Proof.
 Qed.
 
 (** ** The association kind, decided by the relays alone *)
-Theorem dup_twice jobs t y : Exec jobs t y -> DupRelay J21 (observed_as t y) -> exists i i' n, i <> i' /\ relays t i n /\ relays t i' n.
+Theorem dup_twice jobs t y : Reach jobs t y -> DupRelay J21 (observed_as t y) -> exists i i' n, i <> i' /\ relays t i n /\ relays t i' n.
 Proof.
   intros X (v & v' & b & Y & Y' & N & I & I'). destruct (source_relay _ _ _ _ _ X I (gate_write _ _ Y)) as (i & n & A & B & _ & -> & _).
   destruct (source_relay _ _ _ _ _ X I' (gate_write _ _ Y')) as (i' & n' & A' & B' & _ & [= <-] & _). exists i, i', n. split; [intros ->; apply N; congruence|auto].
 Qed.
-Lemma fwd_pair_once jobs t y i i' j : Exec jobs t y -> In (i, j) (fwd_pairs t) -> In (i', j) (fwd_pairs t) -> i = i'.
+Lemma fwd_pair_once jobs t y i i' j : Reach jobs t y -> In (i, j) (fwd_pairs t) -> In (i', j) (fwd_pairs t) -> i = i'.
 Proof.
   intros X. destruct (exec_facts _ _ _ X) as [F _]. pose proof (proj1 (fa_fwds _ _ F)) as E. rewrite <- pairs_fwds in E.
   assert (D : NoDup (map snd (fwd_pairs t))) by (rewrite E; apply seq_NoDup). clear -D. induction (fwd_pairs t) as [|[a b] l IH]; intros I I'; [destruct I|]. cbn [map snd] in D. inversion D as [|? ? D1 D2]; subst.
@@ -412,7 +404,7 @@ Qed.
     request: no association conflict of any of the five sorts, in any
     execution, at any moment, whatever the cuts and the order of the
     streams. *)
-Theorem paired_no_assoc jobs t y : Exec jobs t y -> (forall i n, relays t i n -> In (i, n) (fwd_pairs t)) -> ~ KAssoc J21 (observed_as t y).
+Theorem paired_no_assoc jobs t y : Reach jobs t y -> (forall i n, relays t i n -> In (i, n) (fwd_pairs t)) -> ~ KAssoc J21 (observed_as t y).
 Proof.
   intros X P [A|[A|[A|[A|A]]]].
   - destruct (assoc_mispaired _ _ _ X A) as (i & n & R & N). exact (N (P _ _ R)).
