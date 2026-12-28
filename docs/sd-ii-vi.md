@@ -191,3 +191,20 @@ SD-TR（PR #879，尚未评审）的相关结果，供设计参考：HCC-X 的�
 **V-17 在途事务的生命周期覆盖。** `TRSettle.settled_iff`：Settled 等价于 Over 加 Arrived。完成性审查必须覆盖客户端已发起、尚未到达代理的事务：谁开始了事务、是否已到达下一参与方、未到达的事务是否有可靠的终止依据。不能直接把 `RTOver.Over` 当作最终的完成性定义。`UHfx2` 中下游请求的“开始”（`HFXInst.begun`）与“到达”（`HFXOctets.ArrivedWhole`）都是执行事实，可以作为接口。
 
 部分响应来源的接口确定后，直接告诉 SD-TR 线程（TR13 起使用）。
+
+## 十、F285–F287：新版两跳判定器（`theories/UV02T.v`）
+
+`UV02.QTViol` 建在 `XTwoHF.J21` 上，第二跳仍按 v0.1 的 `h1p` 判定，响应仍用 `fwd1` 转换（F284）。`UV02T` 换上 v0.2 的接口：
+
+- `h1q`：第二跳协议，冲突为 `UV02.QConflict`（V-C8、V-C2），完整性为 `UV02.QComplete []`（V-C8、V-C1）；
+- `jdq`：请求仍用 `fwd1`、`fwd1x`，响应改用 `UConvR.fwd1r`（V-C4）；`J21q := jdq x1p h1q p1 v1of`；
+- 判定 `TSafeQ`、`TViolQ`、`TGapQ`、`TIllQ`（V-C9、V-C6 的两跳层），互斥（`tverdicts_q`）。
+
+结果：
+
+- 记录有效性与判定器无关：`twfv_q`（`J21` 与 `J21q` 的 V-C9 有效性相同）。
+- 第二跳上 v0.1 的冲突，只要 V-C8 的 408 不能解释，在 `J21q` 下仍是冲突（`hop_b_q`）。
+- 两跳回归全部保持违反（F285、F286）：`f30_T`、`f29_T`、`f21two_T`、`m21_T` 经第二跳冲突；`f28_T`、`m28_T` 经请求转换冲突，请求方向未变。
+- PH-29、PH-30 的机制观察仍判记录无效（`m29_ill_T`、`m30_ill_T`），而冲突诊断在 `J21q` 下保持（`m30_conf_T`；F287：`m29_conf_T`，与 PH-30 对齐）。
+
+13 条定理的 Print Assumptions 均为闭合。限制：V-C4 的字段划分（F292、F293）尚未做，`J21q` 的响应方向因此仍是登记候选；本文件只证明换上新接口后历史违反不丢失，不涉及新接口下的 Safe 增量。F288（21 项持续检查登记）在下一步。
