@@ -6,7 +6,8 @@
     HAProxy has sent both messages and relayed both responses.  The state
     satisfies [HccEarly.EOrder]; the run of nginx is one of [NgxEarly].  It is
     put together from the parts of [HccLateWit.both_wait_at], and is not given
-    as one run of [HccEarly.egrun].
+    here as one run of [HccEarly.egrun]; [HccEarlyRun.run_twice] reaches a
+    state of the same shape ([Two]) in one.
 
     [early_two_safe]: for five places of the client in the one output, the
     record with nginx's second read only begun is safe, and the same record
@@ -76,16 +77,21 @@ Qed.
 
 (** ** The verdict *)
 Definition no_writer (x : @iobs RField5.qview) : @iobs RField5.qview := IObs None (ir x) (ip x) (ig x) (ic x).
-Theorem early_two_safe : exists g, Ord g /\ early (i_j (g_n unit g)) = true /\ g_e unit g = E5 /\ Out (g_s unit g) = all5 /\
-  forall cd, cd <= 4 -> exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let v x := merge o x fqs Wc Rc Wu Ru b1 b2 (put 0 E5) (length (l_R (g_l unit g))) (l_W (g_l unit g)) cd mc mu in
-    HCCv1.WF (v u) /\ HCCv1.Consistent (v u) /\ HCCv1.Safe (v u) /\ length (ir u) = 1 /\ ip u = Some (length t_exp, length t_exp + length th) /\ HCCv1.Gap (v (no_writer u)).
+(** For each state of this shape, however it was reached. *)
+Record Two (g : gst unit) (l1 : life) (o : obj) (c : BSC.lcfg) : Prop := mkTwo {
+  tw_order : Ord g; tw_whole : Whole unit 1024 hd2 QS [] g; tw_reading : READING (exec_of unit g) [] None (i_j (g_n unit g));
+  tw_events : g_e unit g = E5; tw_out : Out (g_s unit g) = all5; tw_puts : l_W (g_l unit g) = W5; tw_log : map HC.text (b_log (p_back (p_of unit (g_s unit g)))) = [t_exp; t_exp];
+  tw_early : early (i_j (g_n unit g)) = true; tw_lives : j_lives (i_j (g_n unit g)) = [l1]; tw_cur : j_cur (i_j (g_n unit g)) = Some o; tw_open : j_over (i_j (g_n unit g)) = false;
+  tw_hand : o_hand o = true; tw_left : o_left o = true; tw_ph : c_ph (o_req o) = IVNgxCaller.PLen c; tw_rest : BSC.l_rest c = 5%Z; tw_got : j_got (i_j (g_n unit g)) = enc (th ++ bd) ++ enc th; tw_sent : sent_of unit (g_s unit g) = t_exp ++ t_exp }.
+Definition Verdict (g : gst unit) : Prop := forall cd, cd <= 4 -> exists o u fqs Wc Rc Wu Ru b1 b2 mc mu, let v x := merge o x fqs Wc Rc Wu Ru b1 b2 (put 0 E5) (length (l_R (g_l unit g))) (l_W (g_l unit g)) cd mc mu in
+  HCCv1.WF (v u) /\ HCCv1.Consistent (v u) /\ HCCv1.Safe (v u) /\ length (ir u) = 1 /\ ip u = Some (length t_exp, length t_exp + length th) /\ HCCv1.Gap (v (no_writer u)).
+Theorem two_verdict g l1 o c : Two g l1 o c -> Verdict g.
 Proof.
-  destruct early_two as (g & l1 & o & c & Od & Wh & Re & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & A10 & A11 & A12 & A13 & A14). exists g. do 4 (split; [assumption|]). intros cd Lc.
-  assert (Ew : l_W (g_l unit g) = W5) by (rewrite A3; exact z6_W).
+  intros [Od Wh Re A1 A2 Ew Zh A5 A6 A7 A8 A9 A10 A11 A12 A13 A14] cd Lc.
   destruct (early_observed unit top top CF kf 1024 cf_ok cf_quiet cf_init cf_reads cap_ok _ none1 calls1 _ _ _ _ _ _ Asks100 hd2 [] (fun i X => X) (fun x X => False_ind _ X) (fun x X => False_ind _ X) ok1 asks_same QS [] HapStops.cf_stops NgxHFWitness.calls g l1 o [] [] None cxh (firstn (ends5 cd) all5) cd Od Wh A6 A7 A8 A9 A10)
     as (o1 & u & fqs & Wc & Rc & Wu & Ru & b1 & b2 & mc & mu & V1 & V2 & V3 & _ & V5 & _ & V7 & _ & (m1 & m2 & n & N1 & N2 & N3 & _ & N4)).
   - unfold by_length. rewrite A11. exact Logic.I.
-  - pose proof z6_heads as Zh. rewrite A4. destruct (b_log (p_back (q_p (fst Z6)))) as [|m1 [|m2 l]]; try discriminate Zh. injection Zh as H1 H2 H3. exists m1, m2, l, []. split; [reflexivity|]. rewrite A14, H1, H2, app_nil_r. reflexivity.
+  - destruct (b_log (p_back (p_of unit (g_s unit g)))) as [|m1 [|m2 l]]; try discriminate Zh. injection Zh as H1 H2 H3. exists m1, m2, l, []. split; [reflexivity|]. rewrite A14, H1, H2, app_nil_r. reflexivity.
   - exact Re.
   - repeat constructor; vm_compute; reflexivity.
   - rewrite Ew. intros x s Ix. repeat (destruct Ix as [Ix|Ix]; [injection Ix as _ <-; discriminate|]). destruct Ix.
@@ -93,10 +99,15 @@ Proof.
   - rewrite Ew. exact Lc.
   - rewrite Ew. intros p x Lp Ep. do 5 (destruct cd as [|cd]; [do 4 (destruct p as [|p]; [try lia; injection Ep as <-; apply Nat.leb_le; vm_compute; reflexivity|]); destruct p; discriminate Ep|]). lia.
   - rewrite A1 in *. exists o1, u, fqs, Wc, Rc, Wu, Ru, b1, b2, mc, mu. split; [exact V1|]. split; [exact V2|]. split; [apply V3; constructor|]. split; [exact V7|]. split.
-    { pose proof z6_heads as Zh. rewrite A4 in N1, N2. destruct (b_log (p_back (q_p (fst Z6)))) as [|x1 [|x2 l]]; try discriminate Zh. injection Zh as H1 H2 _. injection N1 as ->. injection N2 as ->. rewrite N3, H1. rewrite H2 in N4. unfold to_come in N4. rewrite A11, A12 in N4.
+    { destruct (b_log (p_back (p_of unit (g_s unit g)))) as [|x1 [|x2 l]]; try discriminate Zh. injection Zh as H1 H2 _. injection N1 as ->. injection N2 as ->. rewrite N3, H1. rewrite H2 in N4. unfold to_come in N4. rewrite A11, A12 in N4.
       assert (Lt : length t_exp = length th + 5) by (vm_compute; reflexivity). do 2 f_equal. lia. }
 
     assert (Lx : forall (x : @iobs RField5.qview) l c0, Less (obs_ev x l c0) (obs_ev x l c0)) by (intros x l c0; split; try reflexivity; left; auto).
     assert (Le : forall l c0, Less (obs_ev u l c0) (obs_ev (no_writer u) l c0)) by (intros l c0; split; try reflexivity; [right; reflexivity|left; auto]).
     refine (less_Gap _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (Lx _ _ _) (Le _ _) (no_conn _) (no_conn _) _ V1 V2). right. reflexivity.
+Qed.
+Theorem early_two_safe : exists g, Ord g /\ early (i_j (g_n unit g)) = true /\ g_e unit g = E5 /\ Out (g_s unit g) = all5 /\ Verdict g.
+Proof.
+  destruct early_two as (g & l1 & o & c & Od & Wh & Re & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & A10 & A11 & A12 & A13 & A14). exists g. do 4 (split; [assumption|]).
+  apply (two_verdict g l1 o c). split; auto; [rewrite A3; exact z6_W|rewrite A4; exact z6_heads].
 Qed.
