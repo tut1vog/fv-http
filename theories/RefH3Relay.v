@@ -299,36 +299,85 @@ Proof.
   - unfold elsewhere in *. cbn [set_enc set_in set_base y_base y_in y_ways]. rewrite Me. exact C.
   - now apply follow_fins.
 Qed.
+(** What the controller is given for an event, and its own run of it. *)
+Definition given y e : list event3 := match c_life (y_base y) with
+  | Finished3 | Failed3 _ => []
+  | Waiting3 => [e]
+  | Running3 => match inlet y e with Halts _ => [] | Brings _ _ es => es end end.
+Fixpoint fed c (es : list event3) : trace3 := match es with [] => [] | e :: es => (e,snd (conn3_did c e)) :: fed (fst (conn3_did c e)) es end.
+Lemma fed_right c0 : forall es t c, runs3 c0 t c -> runs3 c0 (t ++ fed c es) (fst (feed c es)) /\ events3 (fed c es) = es /\ acts3 (fed c es) = snd (feed c es).
+Proof.
+  induction es as [|e es IH]; intros t c R; cbn [feed fed]; [rewrite app_nil_r; auto|].
+  pose proof (R3_step _ _ _ e R) as R1. destruct (IH _ _ R1) as (A & B & C). destruct (conn3_did c e) as [c1 a]. cbn [fst snd] in *. destruct (feed c1 es) as [c2 b]. cbn [fst snd] in *.
+  rewrite <- app_assoc in A. split; [exact A|]. unfold events3, acts3 in *. cbn [map flat_map concat fst snd]. rewrite ?B, ?C. split; [now f_equal|]. first [reflexivity|now rewrite <- C].
+Qed.
+(** The run [T] of the program that ends in [y], and the run [t] of the
+    controller inside. *)
+Inductive nested (y0 : dyn3) : trace3 -> dyn3 -> trace3 -> Prop :=
+| NS_open : nested y0 [] y0 []
+| NS_step T y t e : nested y0 T y t -> nested y0 (T ++ [(e,snd (dyn3_did y e))]) (fst (dyn3_did y e)) (t ++ fed (y_base y) (given y e)).
+Lemma nested_lone y0 T y t : nested y0 T y t -> lone y0 T y. Proof. induction 1; now constructor. Qed.
+Lemma lone_nested y0 T y : lone y0 T y -> exists t, nested y0 T y t. Proof. induction 1 as [|T y e _ (t & N)]; [exists []; constructor|]. eexists. constructor. exact N. Qed.
+Lemma inlet_base y e y1 pre inn : inlet y e = Brings y1 pre inn -> y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y.
+Proof.
+  assert (S : forall z, Brings y [] [z] = Brings y1 pre inn -> y_base y1 = y_base y /\ y_room y1 = y_room y /\ y_wait y1 = y_wait y) by (intros z [= <- _ _]; auto).
+  destruct e as [p|d|id code|id code| | |id]; cbn [inlet]; try (now apply S).
+  - destruct (peer_uni _ _); [intros I; destruct (uni_ids _ _ _ _ _ I) as (A & B & C & _); auto|]. destruct (request_id _); [|now apply S]. unfold came_request. cbv zeta.
+    destruct (lane_of _ _) as [l|]; [destruct (l_quit l); [intros [= <- _ _]; auto|]|destruct (c_server _); [|now apply S]]; intros I; destruct (refresh_ids _ _ _ _ _ I) as (A & B & C & _); auto.
+  - destruct (way_of _ _); try discriminate; now apply S.
+  - destruct (_ =? _); [discriminate|now apply S].
+Qed.
+Lemma carry_base y0 y1 pre inn : y_base (fst (carry_on y0 y1 pre inn)) = fst (feed (y_base y1) inn).
+Proof. unfold carry_on. destruct (feed (y_base y1) inn) as [c acts]. destruct (writes _ acts) as [y3 o] eqn:W. cbn [fst]. now rewrite (writes_same _ _ _ _ W). Qed.
+Lemma did_base y e : y_base (fst (dyn3_did y e)) = fst (feed (y_base y) (given y e)) \/
+  (c_life (y_base y) = Running3 /\ given y e = [] /\ exists w, inlet y e = Halts w /\ dyn3_did y e = (set_base y (with_life (y_base y) (Failed3 w)),lost (y_base y) ++ [H3Close (code3 w)])).
+Proof.
+  unfold dyn3_did, given. destruct (c_life (y_base y)) eqn:L; [left|destruct (inlet y e) as [w|y1 pre inn] eqn:I; [right; unfold ends3; eauto|left]|left; reflexivity|left; reflexivity].
+  - destruct e; try (apply carry_base). destruct (bytes_eqb _ _); apply carry_base.
+  - rewrite carry_base. now rewrite (proj1 (inlet_base _ _ _ _ _ I)).
+Qed.
+
 Section Runs.
 Variables (c0 : conn3) (room wait : nat).
 Hypothesis Op : opened3 c0.
-Theorem lone_relayed T y : lone (dyn3_open c0 room wait) T y -> live (y_base y) -> exists t, runs3 c0 t (y_base y) /\ relayed (events3 T) (events3 t) y.
+Local Abbreviation y0 := (dyn3_open c0 room wait).
+(** The controller inside runs as it would alone; it is as [y] has it,
+    unless the layer has given up the connection before it did. *)
+Theorem nested_runs T y t : nested y0 T y t -> exists c, runs3 c0 t c /\ (y_base y = c \/ live c /\ exists w, y_base y = with_life c (Failed3 w)).
 Proof.
-  induction 1 as [|T y e H IH].
-  - intros _. exists []. split; [constructor|]. constructor.
+  induction 1 as [|T y t e N (c & R & B)]; [exists c0; split; [constructor|now left]|]. destruct B as [E|(L & w & E)].
+  - destruct (did_base y e) as [D|(L & G & w & _ & D)].
+    + exists (fst (feed (y_base y) (given y e))). split; [|now left]. rewrite E in *. exact (proj1 (fed_right _ _ _ _ R)).
+    + exists c. rewrite G, D. cbn [fed fst set_base y_base]. rewrite app_nil_r, <- E in *. split; [exact R|]. right. split; [now right|eauto].
+  - exists c. assert (F : c_life (y_base y) = Failed3 w) by now rewrite E. unfold given, dyn3_did. rewrite F. cbn [fed fst]. rewrite app_nil_r. split; [exact R|]. right. eauto.
+Qed.
+Corollary nested_live T y t : nested y0 T y t -> live (y_base y) -> runs3 c0 t (y_base y).
+Proof. intros N L. destruct (nested_runs _ _ _ N) as (c & R & [->|(_ & w & E)]); [exact R|]. rewrite E in L. destruct L; discriminate. Qed.
+Theorem nested_relayed T y t : nested y0 T y t -> live (y_base y) -> relayed (events3 T) (events3 t) y.
+Proof.
+  induction 1 as [|T y t e H IH].
+  - intros _. constructor.
     + intros id _. split; [reflexivity|]. split; [intros (d & [] & _)|intros (l & [=] & _)].
     + intros id _. split; [reflexivity|]. split; intros (d & [] & _).
     + intros id _ _. split; [reflexivity|]. split; intros (d & [] & _).
     + reflexivity.
     + intros id l [=].
-  - destruct (lone_reads c0 Op _ _ _ _ H) as (_ & _ & Rd & _). unfold dyn3_did.
-    assert (Es : events3 (T ++ [(e,snd (dyn3_did y e))]) = events3 T ++ [e]) by (unfold events3; now rewrite map_app). unfold dyn3_did in Es. rewrite Es. clear Es.
-    assert (Go : forall t y1 pre inn, runs3 c0 t (y_base y1) -> (live (fst (feed (y_base y1) inn)) -> relayed (events3 T ++ [e]) (events3 t ++ inn) y1) -> let y2 := fst (carry_on y y1 pre inn) in live (y_base y2) -> exists t, runs3 c0 t (y_base y2) /\ relayed (events3 T ++ [e]) (events3 t) y2).
-    { intros t y1 pre inn R P. unfold carry_on. destruct (feed_run c0 inn _ _ R) as (t' & R' & Et & _). pose proof (feed_live inn (y_base y1)) as Lb. destruct (feed (y_base y1) inn) as [c acts]. cbn [fst] in *. destruct (writes _ acts) as [y3 o] eqn:W. cbv zeta. cbn [fst]. rewrite (writes_same _ _ _ _ W).
-      cbn [set_enc set_in set_base y_base y_in]. intros L. exists (t ++ t'). split; [exact R'|]. replace (events3 (t ++ t')) with (events3 t ++ inn) by (unfold events3 in *; now rewrite map_app, Et).
-      apply (relayed_on _ _ y1 c); [exact (P L)|]. destruct (live_lanes _ _ _ Op R' L) as [-> _]. destruct (live_lanes _ _ _ Op R (Lb L)) as [-> _]. reflexivity. }
-    assert (Up : forall pre inn, live (y_base (fst (carry_on y y pre inn))) -> live (y_base y)).
-    { intros pre inn. unfold carry_on. pose proof (feed_live inn (y_base y)) as X. destruct (feed (y_base y) inn) as [c acts]. cbn [fst] in X. destruct (writes _ acts) as [y3 o] eqn:W. cbn [fst]. rewrite (writes_same _ _ _ _ W). exact X. }
-    assert (Wq : forall pre, came e = false -> live (y_base y) -> live (y_base (fst (carry_on y y pre [e]))) -> exists t, runs3 c0 t (y_base (fst (carry_on y y pre [e]))) /\ relayed (events3 T ++ [e]) (events3 t) (fst (carry_on y y pre [e]))).
-    { intros pre N L. destruct (IH L) as (t & R & P). apply (Go t); [exact R|]. intros _. now apply quiet_relayed. }
+  - pose proof (nested_live _ _ _ H) as Rn. destruct (lone_reads c0 Op _ _ _ _ (nested_lone _ _ _ _ H)) as (_ & _ & Rd & _).
+    assert (Es : events3 (T ++ [(e,snd (dyn3_did y e))]) = events3 T ++ [e]) by (unfold events3; now rewrite map_app). rewrite Es. clear Es. unfold dyn3_did, given.
+    assert (Go : forall y1 pre inn, y_base y1 = y_base y -> runs3 c0 t (y_base y) -> (live (fst (feed (y_base y1) inn)) -> relayed (events3 T ++ [e]) (events3 t ++ inn) y1) -> let y2 := fst (carry_on y y1 pre inn) in live (y_base y2) -> relayed (events3 T ++ [e]) (events3 (t ++ fed (y_base y) inn)) y2).
+    { intros y1 pre inn Eb R P. cbv zeta. rewrite carry_base. intros L. destruct (fed_right _ inn _ _ R) as (R' & Et & _). unfold carry_on. rewrite Eb in *. pose proof (feed_live inn (y_base y)) as Lb. destruct (feed (y_base y) inn) as [c acts]. cbn [fst] in *. destruct (writes _ acts) as [y3 o] eqn:W. cbn [fst]. rewrite (writes_same _ _ _ _ W).
+      cbn [set_enc set_in set_base y_base y_in]. replace (events3 (t ++ fed (y_base y) inn)) with (events3 t ++ inn) by (unfold events3 in *; now rewrite map_app, Et).
+      apply (relayed_on _ _ y1 c); [exact (P L)|]. rewrite Eb. destruct (live_lanes _ _ _ Op R' L) as [-> _]. destruct (live_lanes _ _ _ Op R (Lb L)) as [-> _]. reflexivity. }
+    assert (Wq : forall pre, came e = false -> live (y_base y) -> live (y_base (fst (carry_on y y pre [e]))) -> relayed (events3 T ++ [e]) (events3 (t ++ fed (y_base y) [e])) (fst (carry_on y y pre [e]))).
+    { intros pre N L. apply Go; auto. intros _. apply quiet_relayed; auto. }
     destruct (c_life (y_base y)) eqn:L.
-    + assert (Lw : live (y_base y)) by now left. destruct (IH Lw) as (t & R & P). destruct e as [p|d|id code|id code| | |id]; try (now apply Wq).
+    + assert (Lw : live (y_base y)) by now left. destruct e as [p|d|id code|id code| | |id]; try (now apply Wq).
       * destruct (bytes_eqb p alpn_h3); now apply Wq.
-      * intros X. exfalso. unfold carry_on in X. cbn [feed] in X. unfold conn3_did in X. rewrite L in X. cbn [ends3 app] in X. destruct (writes _ _) as [y3 o] eqn:W in X. cbn [fst] in X. rewrite (writes_same _ _ _ _ W) in X. cbn in X. destruct X; discriminate.
-    + assert (Lw : live (y_base y)) by now right. destruct (IH Lw) as (t & R & P). specialize (Rd Lw). destruct (inlet y e) as [w|y1 pre inn] eqn:I.
+      * intros X. exfalso. rewrite carry_base in X. cbn [feed] in X. unfold conn3_did in X. rewrite L in X. cbn in X. destruct X; discriminate.
+    + assert (Lw : live (y_base y)) by now right. specialize (IH Lw). specialize (Rn Lw). specialize (Rd Lw). destruct (inlet y e) as [w|y1 pre inn] eqn:I.
       * unfold ends3. cbn [fst set_base y_base]. intros [X|X]; discriminate.
-      * destruct (inlet_reads c0 _ _ _ _ _ _ _ R L Rd I) as (E1 & _ & _ & X). rewrite <- E1 in R. apply (Go t); [exact R|]. intros Lv. destruct (X Lv) as [Hd _]. pose proof (he_apart _ _ _ _ _ _ (hd_mind _ _ Hd)) as Nd.
-        apply (inlet_relayed _ _ y e y1 pre inn (re_heeds _ _ Rd) P Nd); [|exact I]. intros d -> Q La. destruct (c_server (y_base y)) eqn:Sv; [reflexivity|]. exfalso.
+      * destruct (inlet_reads c0 _ _ _ _ _ _ _ Rn L Rd I) as (E1 & _ & _ & X). apply (Go y1 pre inn E1 Rn). intros Lv. destruct (X Lv) as [Hd _]. pose proof (he_apart _ _ _ _ _ _ (hd_mind _ _ Hd)) as Nd.
+        apply (inlet_relayed _ _ y e y1 pre inn (re_heeds _ _ Rd) IH Nd); [|exact I]. intros d -> Q La. destruct (c_server (y_base y)) eqn:Sv; [reflexivity|]. exfalso.
         assert (U : peer_uni (c_server (y_base y)) (r3_sid d) = false) by (destruct (peer_uni _ _) eqn:U; [apply peer_uni_right in U; destruct (uni_request _ _ U Q)|reflexivity]).
         cbn [inlet] in I. rewrite U in I. rewrite (proj2 (request_right _) Q) in I. unfold came_request in I. cbv zeta in I. rewrite La, Sv in I. injection I as <- _ <-. cbn [feed] in Lv.
         assert (K : known (y_base y) (r3_sid d) = false). { unfold known. destruct (lane_of (m_lanes (c_in (y_base y))) (r3_sid d)) as [l|] eqn:Z; [|reflexivity]. destruct (proj1 (lane_out _ _) La). apply (re_cover _ _ Rd). apply lane_in in Z as [Z <-]. now apply in_map. }
@@ -337,6 +386,4 @@ Proof.
     + cbn [fst]. intros [X|X]; congruence.
     + cbn [fst]. intros [X|X]; congruence.
 Qed.
-Corollary lone_passes T y : lone (dyn3_open c0 room wait) T y -> live (y_base y) -> exists t, runs3 c0 t (y_base y) /\ passed (events3 t) (y_in y).
-Proof. intros H L. destruct (lone_relayed _ _ H L) as (t & R & P). exists t. split; [exact R|exact (rl_requests _ _ _ P)]. Qed.
 End Runs.
