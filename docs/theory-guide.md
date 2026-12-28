@@ -690,6 +690,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - **SD-II-U 第三轮：Kettle 24 项的历史机制补全与统一解释（L1/L2/L3，待用户验收）。** 原始历史事实推出违反 13 项（L1），独立补充证据 1 项（L2，PH-03），完整抽象机制模型 7 项（L3：PH-02、21、25、26、28、29、30，`theories/UMech.v`，用 HF 的降级与读取语义，补充条件都是组件行为，每项有机制事实与只改一个前提的对照），合计 21/24（分层机制解释覆盖率；L3 是具体抽象实例证明，不是机制的全称定理）；PH-11、12、27：已登记的机制事实本身不足以确立通信失步；评审整改 F250–F255 已完成，登记后续版本候选 O-RT-1、O-RT-2；24 项中没有发现机制完整、确实失步而 HCC-X 判 Safe 的情况。冻结的 HCC-X v0.1 未改。见 [`sd-ii-u3.md`](sd-ii-u3.md)。
 - 想知道「哪些执行类别还没被覆盖、附加条件各属哪一类」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第二、四、五节——第二节按协议规范义务／执行范围限制／附加安全策略／当前证明方法依赖四类划分，第四节是六个执行类别，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
+- 想分清代理中「为谁生成、代理选了哪条、交给了谁」：读 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)（HF-X-II）。先读第三节的三个关系与 `theories/HFXPairEx.v` 的 `paired`、`crossed`、`wire_blind`，再读 `theories/HFXProxy.v` 的 `pev` 与 `PStep`；字节来源从 `theories/HFXOctets.v` 读起。
 
 ### 可执行参考实现
 
