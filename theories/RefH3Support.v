@@ -48,29 +48,37 @@ Proof.
     destruct f; try discriminate. f_equal. unfold decode in D. cbn [tag HFH3ControlWire.payload] in D.
     unfold singleton in D. do 14 (destruct ty as [|ty]; [try discriminate; try (destruct (take_integer pl) as [[? [|]]|]; discriminate); try (destruct (settings_payload pl); discriminate); injection D as <- <-; reflexivity|]). injection D as <- <-. reflexivity.
 Qed.
+(** What follows holds of every way to write the parts that is read back:
+    [RefH3Clean] has another, for messages of any length. *)
+Lemma section_back t id fs : fits fs = true -> parse_section lim t id (block_of fs) = Some (plain_section id fs).
+Proof. intros F. exact (plain_back t id _ (fits_tame _ F)). Qed.
+Section Parts.
+Variables (put : part -> bytes) (ok : part -> bool).
+Hypothesis Back : forall p r, ok p = true -> read_one Open (put p ++ r) = Next (part_frame p) r.
+Hypothesis Sect : forall t id fs, ok (P_fields fs) = true -> parse_section lim t id (block_of fs) = Some (plain_section id fs).
 Lemma read_nothing f y : read_one Open [] = Next f y -> False. Proof. discriminate. Qed.
 (** A reader that has not got everything has got some of the parts whole. *)
-Lemma framed_parts x fs y : framed x fs y -> forall ps z, forallb part_ok ps = true -> x ++ z = written ps ->
-  exists a b, ps = a ++ b /\ fs = map part_frame a /\ y ++ z = written b.
+Lemma framed_parts_by x fs y : framed x fs y -> forall ps z, forallb ok ps = true -> x ++ z = flat_map put ps ->
+  exists a b, ps = a ++ b /\ fs = map part_frame a /\ y ++ z = flat_map put b.
 Proof.
   induction 1 as [x|x f y fs w R F IH]; intros ps z Ok E; [exists [],ps; auto|]. destruct ps as [|p ps].
   - cbn in E. apply app_eq_nil in E as [-> _]. destruct (read_nothing _ _ R).
-  - cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 O2]. pose proof (read_more _ _ _ z R) as R'. rewrite E in R'. change (written (p :: ps)) with (put_part p ++ written ps) in R'. rewrite (part_back _ _ O1) in R'. injection R' as <- Y.
+  - cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 O2]. pose proof (read_more _ _ _ z R) as R'. rewrite E in R'. change (flat_map put (p :: ps)) with (put p ++ flat_map put ps) in R'. rewrite (Back _ _ O1) in R'. injection R' as <- Y.
     destruct (IH _ _ O2 (eq_sym Y)) as (a & b & -> & -> & B). exists (p :: a),b. auto.
 Qed.
-Lemma next_part x z ps f y : forallb part_ok ps = true -> x ++ z = written ps -> read_one Open x = Next f y -> exists p r, ps = p :: r /\ f = part_frame p /\ part_ok p = true /\ y ++ z = written r.
+Lemma next_part_by x z ps f y : forallb ok ps = true -> x ++ z = flat_map put ps -> read_one Open x = Next f y -> exists p r, ps = p :: r /\ f = part_frame p /\ ok p = true /\ y ++ z = flat_map put r.
 Proof.
   intros Ok E R. destruct ps as [|p ps].
   - cbn in E. apply app_eq_nil in E as [-> _]. destruct (read_nothing _ _ R).
-  - cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 O2]. pose proof (read_more _ _ _ z R) as R'. rewrite E in R'. change (written (p :: ps)) with (put_part p ++ written ps) in R'. rewrite (part_back _ _ O1) in R'. injection R' as <- Y. exists p,ps. auto.
+  - cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 O2]. pose proof (read_more _ _ _ z R) as R'. rewrite E in R'. change (flat_map put (p :: ps)) with (put p ++ flat_map put ps) in R'. rewrite (Back _ _ O1) in R'. injection R' as <- Y. exists p,ps. auto.
 Qed.
-Lemma no_tear e x z ps : forallb part_ok ps = true -> x ++ z = written ps -> (e = Fin -> z = []) -> e <> HFH3ControlWire.Reset -> read_one e x <> FrameError.
+Lemma no_tear_by e x z ps : forallb ok ps = true -> x ++ z = flat_map put ps -> (e = Fin -> z = []) -> e <> HFH3ControlWire.Reset -> read_one e x <> FrameError.
 Proof.
   intros Ok E F N R. unfold read_one in R. destruct (envelope x) as [[r y]|] eqn:En.
   - destruct (decode r) eqn:D; [discriminate|]. pose proof (HFInterimSeries.suffix3 _ _ _ z En) as En'. rewrite E in En'. destruct ps as [|p ps]; [discriminate|].
-    cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 _]. pose proof (part_back p (written ps) O1) as B. change (written (p :: ps)) with (put_part p ++ written ps) in En'. unfold read_one in B. rewrite En', D in B. discriminate.
+    cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 _]. pose proof (Back p (flat_map put ps) O1) as B. change (flat_map put (p :: ps)) with (put p ++ flat_map put ps) in En'. unfold read_one in B. rewrite En', D in B. discriminate.
   - destruct e; [discriminate| |contradiction]. rewrite (F eq_refl), app_nil_r in E. subst x. destruct ps as [|p ps]; [discriminate|].
-    cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 _]. pose proof (part_back p (written ps) O1) as B. change (written (p :: ps)) with (put_part p ++ written ps) in En. unfold read_one in B. rewrite En in B. discriminate.
+    cbn [forallb] in Ok. apply andb_true_iff in Ok as [O1 _]. pose proof (Back p (flat_map put ps) O1) as B. change (flat_map put (p :: ps)) with (put p ++ flat_map put ps) in En. unfold read_one in B. rewrite En in B. discriminate.
 Qed.
 
 (** ** What the log says of them *)
@@ -82,19 +90,17 @@ Lemma traced_given who seen : forall xs d0 d, trace lim who seen d0 xs d -> fora
 Proof.
   induction 1 as [|d s o n tail final [O _] _ _ IH]; intros src s0 fs f; [intros []|]. intros [E|I]; [|eauto]. injection E as -> ->. inversion O; subst. eauto.
 Qed.
-Lemma section_back t id fs : fits fs = true -> parse_section lim t id (block_of fs) = Some (plain_section id fs).
-Proof. intros F. exact (plain_back t id _ (fits_tame _ F)). Qed.
 Lemma any_decoded t p id fs : decode_section t p (plain_section id fs) = Decoded fs.
 Proof.
   unfold decode_section, plain_section. cbn [ric HFQpackSection.base lines]. rewrite (proj2 (Nat.ltb_ge _ _) (Nat.le_0_l _)). unfold needed, refs. cbn [HFQpackSection.base lines]. rewrite plain_none, plain_says. cbn. now rewrite andb_false_r.
 Qed.
-Lemma halted_plain who seen d0 d xs l s a z ps : lane_ok d xs l -> trace lim who seen d0 xs d -> l_halt l = Some s -> forallb part_ok ps = true -> l_seen l ++ z = written ps -> 
-  a = l_frames l -> exists pre fs r, ps = pre ++ P_fields fs :: r /\ l_frames l = map part_frame (pre ++ [P_fields fs]) /\ s = plain_section (l_id l) fs /\ fits fs = true.
+Lemma halted_plain_by who seen d0 d xs l s a z ps : lane_ok d xs l -> trace lim who seen d0 xs d -> l_halt l = Some s -> forallb ok ps = true -> l_seen l ++ z = flat_map put ps -> 
+  a = l_frames l -> exists pre fs r, ps = pre ++ P_fields fs :: r /\ l_frames l = map part_frame (pre ++ [P_fields fs]) /\ s = plain_section (l_id l) fs /\ ok (P_fields fs) = true.
 Proof.
-  intros [_ Fr (fs0 & _ & T) _ _ _ _ _] Tr H Ok E _. rewrite H in T. destruct T as (_ & b & Fb & Ib). destruct (framed_parts _ _ _ Fr _ _ Ok E) as (p1 & p2 & -> & F1 & _).
+  intros [_ Fr (fs0 & _ & T) _ _ _ _ _] Tr H Ok E _. rewrite H in T. destruct T as (_ & b & Fb & Ib). destruct (framed_parts_by _ _ _ Fr _ _ Ok E) as (p1 & p2 & -> & F1 & _).
   destruct p1 as [|p p1 _] using rev_ind; [rewrite F1 in Fb; destruct fs0; discriminate|]. rewrite map_app in F1. rewrite F1 in Fb. apply app_inj_tail in Fb as [_ Fb]. destruct p as [fs|?|? ?]; try discriminate. injection Fb as <-.
   exists p1,fs,p2. rewrite <- app_assoc in *. split; [reflexivity|]. split; [now rewrite F1, map_app|].
-  rewrite forallb_app in Ok. cbn [app forallb] in Ok. rewrite !andb_true_iff in Ok. destruct Ok as (_ & O & _). cbn [part_ok] in O. destruct (traced_block _ _ _ _ _ Tr _ _ _ _ Ib) as (t & P). rewrite (section_back _ _ _ O) in P. injection P as <-. auto.
+  rewrite forallb_app in Ok. cbn [app forallb] in Ok. rewrite !andb_true_iff in Ok. destruct Ok as (_ & O & _). destruct (traced_block _ _ _ _ _ Tr _ _ _ _ Ib) as (t & P). rewrite (Sect _ _ _ O) in P. injection P as <-. auto.
 Qed.
 Lemma item_given id xs its x : deliveries id xs = map (fun x => (compressed x,decoded x,notice x)) its -> In x its -> exists src, In (src, Deliver (compressed x) (decoded x) (notice x)) xs.
 Proof.
@@ -102,8 +108,8 @@ Proof.
   unfold deliveries in J. apply in_flat_map in J as ((src & op) & J1 & J2). cbn [snd] in J2. destruct op; try destruct J2. destruct (_ =? _); [|destruct J2]. destruct J2 as [E|[]]. injection E as -> -> ->. eauto.
 Qed.
 (** The events are those of the parts. *)
-Lemma plain_events who seen d0 d id xs : trace lim who seen d0 xs d -> forall fs es its, tells id xs fs es its -> (forall x, In x its -> exists src, In (src, Deliver (compressed x) (decoded x) (notice x)) xs) ->
-  forall ps, forallb part_ok ps = true -> fs = map part_frame ps -> es = meant ps.
+Lemma plain_events_by who seen d0 d id xs : trace lim who seen d0 xs d -> forall fs es its, tells id xs fs es its -> (forall x, In x its -> exists src, In (src, Deliver (compressed x) (decoded x) (notice x)) xs) ->
+  forall ps, forallb ok ps = true -> fs = map part_frame ps -> es = meant ps.
 Proof.
   intros Tr. induction 1 as [|b fs es its T IH|ty pl fs es its T IH|b s h fs es its T IH I]; intros G ps Ok E.
   1: now destruct ps.
@@ -112,22 +118,22 @@ Proof.
   - destruct p; try discriminate. injection Ep as <-. cbn [part_event]. f_equal. now apply IH.
   - destruct p; try discriminate. cbn [part_event]. f_equal. now apply IH.
   - destruct p as [f0| |]; try discriminate. injection Ep as ->. cbn [part_event]. rewrite (IH (fun x X => G x (in_or_app _ _ _ (or_introl X))) _ O1 E). f_equal. f_equal. f_equal.
-    cbn [forallb part_ok] in O2. rewrite andb_true_r in O2. destruct (traced_block _ _ _ _ _ Tr _ _ _ _ I) as (t & P). rewrite (section_back _ _ _ O2) in P. injection P as <-.
+    cbn [forallb] in O2. rewrite andb_true_r in O2. destruct (traced_block _ _ _ _ _ Tr _ _ _ _ I) as (t & P). rewrite (Sect _ _ _ O2) in P. injection P as <-.
     destruct (G (Item None (plain_section id f0) h (acknowledge (plain_section id f0)))) as (src & D); [apply in_or_app; right; now left|]. destruct (traced_given _ _ _ _ _ Tr _ _ _ _ D) as (t' & q & X). cbn [compressed decoded] in X. rewrite any_decoded in X. now injection X.
 Qed.
-Lemma lane_events who seen d0 d xs l ps z : lane_ok d xs l -> trace lim who seen d0 xs d -> l_halt l = None -> forallb part_ok ps = true -> l_seen l ++ z = written ps ->
-  exists a b, ps = a ++ b /\ l_events l = meant a /\ l_rest l ++ z = written b.
+Lemma lane_events_by who seen d0 d xs l ps z : lane_ok d xs l -> trace lim who seen d0 xs d -> l_halt l = None -> forallb ok ps = true -> l_seen l ++ z = flat_map put ps ->
+  exists a b, ps = a ++ b /\ l_events l = meant a /\ l_rest l ++ z = flat_map put b.
 Proof.
-  intros [_ Fr (fs0 & Te & T) _ _ Gv _ _] Tr H Ok E. rewrite H in T. subst fs0. destruct (framed_parts _ _ _ Fr _ _ Ok E) as (a & b & -> & F1 & F2). exists a,b. split; [reflexivity|]. split; [|exact F2].
-  rewrite forallb_app in Ok. apply andb_true_iff in Ok as [O1 _]. eapply plain_events; eauto. intros x I. now apply item_given with (id := l_id l) (its := l_items l).
+  intros [_ Fr (fs0 & Te & T) _ _ Gv _ _] Tr H Ok E. rewrite H in T. subst fs0. destruct (framed_parts_by _ _ _ Fr _ _ Ok E) as (a & b & -> & F1 & F2). exists a,b. split; [reflexivity|]. split; [|exact F2].
+  rewrite forallb_app in Ok. apply andb_true_iff in Ok as [O1 _]. eapply plain_events_by; eauto. intros x I. now apply item_given with (id := l_id l) (its := l_items l).
 Qed.
 
 (** ** No flaw *)
 Lemma scan_prefix d a b s : scan d (a ++ b) = Some s -> exists s', scan d a = Some s'.
 Proof. unfold scan. rewrite resume. destruct (consume d (Await []) a); [eauto|discriminate]. Qed.
 (** On what a peer of the family has sent, no lane is refused. *)
-Definition clear_part (es : list event3) (part : nat -> bytes -> bool -> HFH3Frames.direction -> Prop) id := exists ps z, forallb part_ok ps = true /\ heard es id ++ z = written ps /\
-  forall x fin dir, part id x fin dir -> (fin = true -> x = written ps) /\ exists s, scan dir (meant ps) = Some s.
+Definition clear_by (es : list event3) (part : nat -> bytes -> bool -> HFH3Frames.direction -> Prop) id := exists ps z, forallb ok ps = true /\ heard es id ++ z = flat_map put ps /\
+  forall x fin dir, part id x fin dir -> (fin = true -> exists a b, ps = a ++ b /\ x = flat_map put a) /\ exists s, scan dir (meant ps) = Some s.
 Lemma never_crowded who seen d0 d xs ls s : held who seen d0 d xs ls -> ric s = 0 -> (forall x, In x ls -> l_halt x = None \/ exists fs, l_halt x = Some (plain_section (l_id x) fs)) ->
   blocked_count (actual d) (pending d ++ [s]) = 0.
 Proof.
@@ -138,38 +144,65 @@ Proof.
     destruct (P _ K) as [W|(fs & W)]; rewrite W in J; [destruct J|]. destruct J as [<-|[]]. reflexivity. }
   induction (pending d ++ [s]) as [|x l IH]; [reflexivity|]. cbn [filter]. rewrite (A x (or_introl eq_refl)). cbn. apply IH. intros y Y. apply A. now right.
 Qed.
-Theorem flawless es who part id f : (forall j, identifiers AtClient Bidi j -> clear_part es part j) -> ~ flawed_at es who part id f.
+Theorem flawless_by es who part id f : (forall j, identifiers AtClient Bidi j -> clear_by es part j) -> ~ flawed_at es who part id f.
 Proof.
   intros Cl (l & d & Il & Nu & Q & Pt & (z0 & Z & Z0) & Al & (xs & seen & a & b & H & Hd) & Fr & Sc & G).
   destruct (Cl _ Nu) as (ps & z & Ok & W & Pz). destruct (Pz _ _ _ Pt) as [Fz (s & Ps)]. pose proof (he_trace _ _ _ _ _ _ H) as Tr. pose proof (he_lanes _ _ _ _ _ _ H) as Ls. rewrite Forall_forall in Ls.
   assert (Lo : lane_ok d xs l) by (apply Ls, in_or_app; right; now left).
-  assert (W' : l_seen l ++ (z0 ++ z) = written ps) by (rewrite app_assoc, <- Z; exact W).
+  assert (W' : l_seen l ++ (z0 ++ z) = flat_map put ps) by (rewrite app_assoc, <- Z; exact W).
   assert (E0 : l_fin l = false -> z0 ++ z = z) by (intros F; now rewrite (Z0 F)).
-  destruct (framed_parts _ _ _ Fr _ _ Ok W') as (p1 & p2 & Eps & F1 & F2). pose proof Ok as Ok'. rewrite Eps, forallb_app in Ok'. apply andb_true_iff in Ok' as [O1 O2].
-  assert (Nx : forall fr, next_frame l fr -> exists p r, p2 = p :: r /\ fr = part_frame p /\ part_ok p = true) by (intros fr (y & R); destruct (next_part _ _ _ _ _ O2 F2 R) as (p & r & A & B & C & _); eauto).
+  destruct (framed_parts_by _ _ _ Fr _ _ Ok W') as (p1 & p2 & Eps & F1 & F2). pose proof Ok as Ok'. rewrite Eps, forallb_app in Ok'. apply andb_true_iff in Ok' as [O1 O2].
+  assert (Nx : forall fr, next_frame l fr -> exists p r, p2 = p :: r /\ fr = part_frame p /\ ok p = true) by (intros fr (y & R); destruct (next_part_by _ _ _ _ _ O2 F2 R) as (p & r & A & B & C & _); eauto).
   assert (Hf : forall s0, l_halt l = Some s0 -> exists pre fs r, ps = pre ++ P_fields fs :: r /\ l_events l = meant pre /\ s0 = plain_section (l_id l) fs).
-  { intros s0 Hs. destruct (halted_plain _ _ _ _ _ _ _ _ _ _ Lo Tr Hs Ok W' eq_refl) as (pre & fs & r & A & B & C & D). exists pre,fs,r. split; [exact A|]. split; [|exact C].
+  { intros s0 Hs. destruct (halted_plain_by _ _ _ _ _ _ _ _ _ _ Lo Tr Hs Ok W' eq_refl) as (pre & fs & r & A & B & C & D). exists pre,fs,r. split; [exact A|]. split; [|exact C].
     destruct Lo as [_ _ (f0 & Te & T) _ _ Gv _ _]. rewrite Hs in T. destruct T as (_ & b0 & Fb & _). rewrite B, map_app in Fb. apply app_inj_tail in Fb as [Fb _]. subst f0.
-    eapply plain_events; [exact Tr|exact Te|intros x I; now apply item_given with (id := l_id l) (its := l_items l)| |reflexivity]. rewrite A, forallb_app in Ok. now apply andb_true_iff in Ok. }
+    eapply plain_events_by; [exact Tr|exact Te|intros x I; now apply item_given with (id := l_id l) (its := l_items l)| |reflexivity]. rewrite A, forallb_app in Ok. now apply andb_true_iff in Ok. }
   destruct f; cbn [flaw_ground] in G.
-  - assert (Em : l_fin l = true -> z0 ++ z = []) by (intros F; rewrite <- (Fz F) in W'; rewrite <- (app_nil_r (l_seen l)) in W' at 2; now apply app_inv_head in W').
-    revert G. apply (no_tear _ _ _ _ O2 F2); destruct (l_fin l); try discriminate; auto.
+  - destruct (l_fin l) eqn:Fi.
+    + destruct (Fz eq_refl) as (a1 & b1 & E1 & E2). pose proof Ok as Ok1. rewrite E1, forallb_app in Ok1. apply andb_true_iff in Ok1 as [Ok1 _]. rewrite <- (app_nil_r (l_seen l)) in E2.
+      destruct (framed_parts_by _ _ _ Fr _ _ Ok1 E2) as (a2 & b2 & E3 & _ & E4). rewrite E3, forallb_app in Ok1. apply andb_true_iff in Ok1 as [_ Ok1]. revert G. apply (no_tear_by _ _ _ _ Ok1 E4); [auto|discriminate].
+    + revert G. apply (no_tear_by _ _ _ _ O2 F2); discriminate.
   - destruct G as (fr & N & P). destruct (Nx _ N) as (p & r & _ & -> & _). destruct p; discriminate.
   - destruct G as (_ & p & b0 & N). destruct (Nx _ N) as (q & r & _ & E & _). destruct q; discriminate.
-  - destruct G as (N & P & _). destruct (Nx _ N) as (q & r & _ & E & O). destruct q as [fs| |]; try discriminate. injection E as ->. rewrite (section_back _ _ _ O) in P. discriminate.
-  - destruct G as (N & P & _). destruct (Nx _ N) as (q & r & _ & E & O). destruct q as [fs| |]; try discriminate. injection E as ->. rewrite (section_back _ _ _ O) in P. discriminate.
-  - destruct G as (b0 & s0 & N & P & C). destruct (Nx _ N) as (q & r & _ & E & O). destruct q as [fs| |]; try discriminate. injection E as ->. rewrite (section_back _ _ _ O) in P. injection P as <-.
+  - destruct G as (N & P & _). destruct (Nx _ N) as (q & r & _ & E & O). destruct q as [fs| |]; try discriminate. injection E as ->. rewrite (Sect _ _ _ O) in P. discriminate.
+  - destruct G as (N & P & _). destruct (Nx _ N) as (q & r & _ & E & O). destruct q as [fs| |]; try discriminate. injection E as ->. rewrite (Sect _ _ _ O) in P. discriminate.
+  - destruct G as (b0 & s0 & N & P & C). destruct (Nx _ N) as (q & r & _ & E & O). destruct q as [fs| |]; try discriminate. injection E as ->. rewrite (Sect _ _ _ O) in P. injection P as <-.
     rewrite (never_crowded _ _ _ _ _ _ (plain_section (l_id l) fs) H eq_refl) in C; [lia|]. intros x X. destruct (l_halt x) as [s0|] eqn:Hx; [right|now left]. pose proof (Ls _ X) as Lx.
     destruct (Hd _ X) as (z1 & Z1). destruct (Cl _ (lo_id _ _ _ Lx)) as (ps1 & z2 & Ok1 & W1 & _). rewrite Z1, <- app_assoc in W1.
-    destruct (halted_plain _ _ _ _ _ _ _ _ _ _ Lx Tr Hx Ok1 W1 eq_refl) as (? & fs1 & ? & _ & _ & -> & _). eauto.
+    destruct (halted_plain_by _ _ _ _ _ _ _ _ _ _ Lx Tr Hx Ok1 W1 eq_refl) as (? & fs1 & ? & _ & _ & -> & _). eauto.
   - destruct G as (s0 & Hs & D). destruct (Hf _ Hs) as (pre & fs & r & _ & _ & ->). rewrite any_decoded in D. discriminate.
   - destruct G as (e & N & G). assert (X : exists pre p r, ps = pre ++ p :: r /\ l_events l = meant pre /\ e = part_event p).
     { destruct G as [(Hs & fr & Nf & Ev)|(s0 & fs & Hs & D & ->)].
-      - destruct (lane_events _ _ _ _ _ _ _ _ Lo Tr Hs Ok W') as (a1 & b1 & E1 & E2 & E3). destruct Nf as (y & R). rewrite E1, forallb_app in Ok. apply andb_true_iff in Ok as [_ Ok]. destruct (next_part _ _ _ _ _ Ok E3 R) as (p & r & -> & -> & _).
+      - destruct (lane_events_by _ _ _ _ _ _ _ _ Lo Tr Hs Ok W') as (a1 & b1 & E1 & E2 & E3). destruct Nf as (y & R). rewrite E1, forallb_app in Ok. apply andb_true_iff in Ok as [_ Ok]. destruct (next_part_by _ _ _ _ _ Ok E3 R) as (p & r & -> & -> & _).
         exists a1,p,r. split; [exact E1|]. split; [exact E2|]. destruct p; cbn in Ev; try discriminate; now injection Ev as <-.
       - destruct (Hf _ Hs) as (pre & fs0 & r & A & B & ->). rewrite any_decoded in D. injection D as ->. exists pre,(P_fields fs),r. auto. }
     destruct X as (pre & p & r & E1 & E2 & ->). rewrite E1 in Ps. unfold meant in Ps, E2. rewrite map_app in Ps. cbn [map] in Ps. change (part_event p :: map part_event r) with ([part_event p] ++ map part_event r) in Ps. rewrite app_assoc in Ps.
     destruct (scan_prefix _ _ _ _ Ps) as (s' & S'). rewrite E2 in N. congruence.
+Qed.
+End Parts.
+(** For the messages of this program. *)
+Lemma framed_parts x fs y : framed x fs y -> forall ps z, forallb part_ok ps = true -> x ++ z = written ps ->
+  exists a b, ps = a ++ b /\ fs = map part_frame a /\ y ++ z = written b.
+Proof. eapply (framed_parts_by put_part part_ok part_back). Qed.
+Lemma next_part x z ps f y : forallb part_ok ps = true -> x ++ z = written ps -> read_one Open x = Next f y -> exists p r, ps = p :: r /\ f = part_frame p /\ part_ok p = true /\ y ++ z = written r.
+Proof. eapply (next_part_by put_part part_ok part_back). Qed.
+Lemma no_tear e x z ps : forallb part_ok ps = true -> x ++ z = written ps -> (e = Fin -> z = []) -> e <> HFH3ControlWire.Reset -> read_one e x <> FrameError.
+Proof. eapply (no_tear_by put_part part_ok part_back). Qed.
+Lemma halted_plain who seen d0 d xs l s a z ps : lane_ok d xs l -> trace lim who seen d0 xs d -> l_halt l = Some s -> forallb part_ok ps = true -> l_seen l ++ z = written ps -> 
+  a = l_frames l -> exists pre fs r, ps = pre ++ P_fields fs :: r /\ l_frames l = map part_frame (pre ++ [P_fields fs]) /\ s = plain_section (l_id l) fs /\ fits fs = true.
+Proof. eapply (halted_plain_by put_part part_ok part_back section_back). Qed.
+Lemma plain_events who seen d0 d id xs : trace lim who seen d0 xs d -> forall fs es its, tells id xs fs es its -> (forall x, In x its -> exists src, In (src, Deliver (compressed x) (decoded x) (notice x)) xs) ->
+  forall ps, forallb part_ok ps = true -> fs = map part_frame ps -> es = meant ps.
+Proof. eapply (plain_events_by part_ok section_back). Qed.
+Lemma lane_events who seen d0 d xs l ps z : lane_ok d xs l -> trace lim who seen d0 xs d -> l_halt l = None -> forallb part_ok ps = true -> l_seen l ++ z = written ps ->
+  exists a b, ps = a ++ b /\ l_events l = meant a /\ l_rest l ++ z = written b.
+Proof. eapply (lane_events_by put_part part_ok part_back section_back). Qed.
+Definition clear_part (es : list event3) (part : nat -> bytes -> bool -> HFH3Frames.direction -> Prop) id := exists ps z, forallb part_ok ps = true /\ heard es id ++ z = written ps /\
+  forall x fin dir, part id x fin dir -> (fin = true -> x = written ps) /\ exists s, scan dir (meant ps) = Some s.
+Theorem flawless es who part id f : (forall j, identifiers AtClient Bidi j -> clear_part es part j) -> ~ flawed_at es who part id f.
+Proof.
+  intros H. apply (flawless_by put_part part_ok part_back section_back). intros j J. destruct (H j J) as (ps & z & A & B & C). exists ps,z. split; [exact A|]. split; [exact B|].
+  intros x fin dir P. destruct (C _ _ _ P) as [C1 C2]. split; [|exact C2]. intros F. exists ps,[]. rewrite app_nil_r. auto.
 Qed.
 
 (** ** The family *)
