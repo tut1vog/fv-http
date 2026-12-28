@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1360 -->
+### HS596–HS600：把投影的接缝一侧一侧分开
+
+见 [`hs-v-c-sides-v1.md`](hs-v-c-sides-v1.md)（**待用户验收**）。`theories/HSSides.v` 做四项整改。**HS-F247**：`dom_range_no_safe_faithful` 把 `HSBoth.dom_both_no_safe_universal` 的执行域加强到 `HSFinal.DomRange`，保留「写方自己的请求决定这条陈述说的是哪些观察」那层对应关系。**HS-F249**：`StatOK` 的来源收窄到只依赖服务器——`ServerLayout`（`concat ts = s_out s`、每段文本解析成服务器自己那一组的一条响应、状态表＝区间表）足以给出 `server_statok` 与 `server_funr`，客户端是否收全、是否归档全部响应不起作用；更底下的 `table_span_status` 说明函数性只要「状态表＝服务器响应的区间表」与区间非空。**HS-F248**：`layout_split` 把 `HSLayout.LayoutOk` 拆成 `ServerLayout` 与 `ClientSeen`（`c_all k = s_out s`、`map snd (c_got k) = concat (s_said s)`），后者以假设的身份出现——它在本线两条运行上成立（`after_client_seen`、`low42_client_seen`），但不是关于一般执行的定理；`ServerLayoutQ` 按位置取方法，`server_layout_q` 说共用一个方法只是常值情形，于是混合方法的流水线也覆盖。**HS-F250**：接缝两侧分开证明——`seam_tables` 与 `recs_grow_at` 给客户端归档的增长，`idled_no_inst` 是服务器那一侧的一般定理：任何以 `HSDomRun.tags_srv` 为标签的表，在不是「服务器读到的请求」的条目序号上没有实例，所以 `inst_at` 在那里不增长；`after_seam_sides` 把两侧落到 200 后接 408 的运行上。最后 `after_sources` 与 `low42_sources` 是投影条件登记表的形式化版本：正反两条见证的每个分量来自哪一侧，连同「客户端那一侧仍是假设」，写在同一条定理里。
+
 <!-- entry results-main 1359 -->
 ### HS591–HS595：在客户端关闭之前走完运行级路线
 
@@ -1105,6 +1110,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1511 -->
+### 服务器自己就能给出的 `RResolve.StatOK`：`HSSides.server_statok`
+
+`ServerLayout` ＋ 末尾那行是 408 ⇒ `StatOK`，不含客户端的任何执行状态；`HSSides.server_funr` 同理给出 `RHop5.FunR`，`HSSides.table_span_status` 说明两者都只要「状态表＝服务器响应的区间表」与区间非空。`HSSides.idled_no_inst`：以服务器自己的标签为标签的表，在不是「服务器读到的请求」的条目序号上没有实例。
+
 <!-- entry results-proved 1510 -->
 ### 运行级的 408 例外条件，不再要求末状态可读：`HSPre.resolves_pre_run`
 
@@ -1531,6 +1541,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2161 -->
+- HS596–HS600（HS-V-C，**待用户验收**）：`HSSides.dom_range_no_safe_faithful`（F247）、`HSSides.ServerLayout` 与 `HSSides.server_statok`／`server_funr`／`table_span_status`（F249）、`HSSides.layout_split` 与 `HSSides.ServerLayoutQ`（F248）、`HSSides.seam_tables`／`recs_grow_at`／`idled_no_inst`／`after_seam_sides`（F250、F242）、`HSSides.after_sources` 与 `HSSides.low42_sources`（投影条件登记）。
+
 <!-- entry roadmap-done 2160 -->
 - HS591–HS595（HS-V-C，**待用户验收**）：`HSPre.told_not_reads` 与 `HSPre.final_close_not_reads`（`reads` 障碍的一般判定）、`HSPre.after_pre_run`（最终归档前的状态及其标签）、`HSPre.after_framings`、`HSPre.after_gtab`（请求 0 的来源表来自运行）、`HSPre.recs_keep_below`、`HSPre.resolves_of_table` 与 `HSPre.resolves_pre_run`（`Resolves0` 在末状态成立，`reads` 只问更早状态）、`HSPre.after_resolves_run` 与 `HSPre.after_cond_run`（具体执行上的实例化）。
 
@@ -1893,6 +1906,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3539 -->
+- **`HSSides.ClientSeen` 仍是假设**：客户端已收全服务器写出的字节、已归档全部响应，这两条在本线两条运行上成立（`HSSides.after_client_seen`、`HSSides.low42_client_seen`），一般执行上未证。拿 `HSLayout.LayoutOk` 当一般安全定理的执行域，会提前排除尚未收全、部分归档或两侧记录有差异的运行。
+- **双端视图来源与对应的统一陈述仍未闭合**：`HSSides.after_sources` 与 `HSSides.low42_sources` 登记的是两条具体见证的分量来源，不是任意执行的统一忠实投影（HS-F244、HS-F248 的剩余部分）。
 
 <!-- entry limitations-scope 3538 -->
 - **`HSCond.dom_range_tail_iff` 完整前提的非空性仍未判定**：HS-F251 的第三问。本轮没有去构造它，因为 `HSPre.resolves_pre_run` 已经不需要末状态的 `reads`；那条定理作为组合定理保留。
@@ -2394,6 +2411,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7194 -->
+`theories/HSSides.v` 把 `theories/HSLayout.v` 的 `LayoutOk` 拆成服务器侧与客户端侧，`theories/HSSeam.v` 的状态码结论改挂在服务器侧那一半上，并用 `theories/HSDomRun.v` 的 `tags_srv` 给出服务器那一侧接缝的一般定理；正反两条见证的分量来源取自 `theories/HSDomRun.v`、`theories/HSLow.v` 与 `theories/HSPre.v`。
+
 <!-- entry architecture-relations 7193 -->
 `theories/HSPre.v` 把 `theories/HSAfter.v` 的那条运行重放到最终归档之前的状态，再接 `theories/HSProjSeq.v`（`gs_build`）与 `theories/HSResolve.v`（`prefix_tables`、`prefix_nonempty`）读出来源表，最后把 `theories/HSResolve.v` 的 `Resolves0` 装配搬到不看客户端模式的形式上，供 `theories/HSCond.v` 的条件定理使用。它不改 `theories/HSAfter.v`、`theories/HSCond.v` 以及任何既有文件。
 
@@ -2630,6 +2650,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8609 -->
+- 想知道「投影的哪些分量已经有来源、哪些还是假设」：读 `theories/HSSides.v`——`after_sources` 与 `low42_sources` 是那张登记表的形式化版本，`ClientSeen` 是仍然假设的那一条。
 
 <!-- entry guide-paths 8608 -->
 - 想知道「为什么运行级的证明要放在客户端关闭之前」：读 `theories/HSPre.v`——`told_not_reads` 说明归档里有一条说 close 的响应就不在 `reads` 里，`resolves_pre_run` 给出只问更早状态的形式。
@@ -3640,6 +3663,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3870 -->
+### `theories/HSSides.v`
+
+`dom_range_no_safe_faithful`、`layout_split`、`layout_server`、`server_layout_sound`、`table_span_status`、`server_span_status`、`server_statok`、`server_funr`、`after_server_layout`、`low42_server_layout`、`after_statok_server`、`low42_statok_server`、`server_layout_q`、`server_q_sound`、`server_q_statok`、`seam_tables`、`recs_grow_at`、`idled_no_inst`、`after_seam_sides`、`after_client_seen`、`low42_client_seen`、`after_sources`、`low42_sources`。
 
 <!-- entry theorems-lines 3869 -->
 ### `theories/HSPre.v`
