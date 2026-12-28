@@ -849,7 +849,8 @@
 | `theories/UFinalRS.v` | SD-II-VI：F316，REF 执行在最终判定器上没有边界冲突；其余三类缺两跳投影 |
 | `theories/TRLate.v` | SD-TR-V：TR35、TR36，联合简化与读方多读标志 `Late` |
 | `theories/TRLateHcc.v` | SD-TR-V：TR37、TR38，一位标志下 `BoundaryOK` 的观察充要条件与必要性 |
-| `theories/TRJointRun.v` | SD-TR-V：两跳系统的每个执行都有联合历史，其转换都忠实 |
+| `theories/TRJointRun.v` | SD-TR-V：两跳系统的每个执行都有联合历史；历史只陈述发生了什么，转换都忠实是单独的定理 |
+| `theories/TRMake.v` | SD-TR-V：含 HEAD 与代理自产表示的最小两跳执行域；`Realizes` 只记事实，正确性由归属与转换两项决定 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |

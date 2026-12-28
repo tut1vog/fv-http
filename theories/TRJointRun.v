@@ -6,8 +6,12 @@
     - the account of the octets that [TRReal] builds for it ([Follows]),
     - an HF execution as its connection to the origin ([jn_run]), step by
       step with the account ([move_events], [news_spans]),
-    - for each response that is relayed its conversion, made from the
-      response that was read there, and faithful ([relay_facts]).
+    - for each response that is relayed, and for nothing else, its
+      conversion: from the response that was read there to the answer that
+      was settled ([jn_convs], [Carried]).
+    That says what happened.  That the conversions are right is a theorem
+    of its own on this gateway ([carried_right], [joined_transforms]), and
+    no clause of [Joined] asks it (TR55).
 
     [relay_clean]: in this domain a relayed response has none of the
     three fields of V-C13, on either side; its coding is kept, its length
@@ -16,7 +20,8 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response RRole HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst XOneView XTwo
   RefH2Watch RefH2Run RTSys RTObs RTAbort RTAbortObs RTSettled RTGen RTHops RTProxy RTConv TREnd TRRep TRConv TRMach TRRun TREarly TRGround TRConsume TRBound TRReal TRJoint.
-From FvHttp Require SpRun RefClient RefRelay RefLife RefBridge TRVerdict UConvR4 SNField.
+From Stdlib Require String.
+From FvHttp Require HFXPairEx SpRun RefClient RefRelay RefLife RefBridge TRVerdict UConvR4 SNField.
 Import ListNotations.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
@@ -169,14 +174,50 @@ Proof.
 Qed.
 
 (** ** The joint history of an execution *)
+(** What was done for a relayed answer, and nothing on whether it was
+    right: the response read, the answer settled, the gateway's own
+    conversion [down_of] from one to the other. *)
+Definition Carried (s : desk) (v : conv) : Prop := let y := x_core (k_x s) in exists i n q r a, v = relay_of i n r a /\ In (ERelay i n) (k_t s) /\
+  nth_error (c_got (g_up (y_g y))) n = Some (n, r) /\ nth_error (c_sent (g_up (y_g y))) n = Some q /\ slot (y_g y) i = Some (i, a) /\ down_of (req_method q) r = Some a.
+Lemma carried_there jobs p s i n : Walk jobs p s -> In (ERelay i n) (k_t s) -> exists v, Carried s v /\ cv_to v = i /\ cv_key v = (0, n).
+Proof. intros W I. destruct (TRVerdict.relay_kept _ _ _ W _ _ I) as (q & r & a & D & Sl & G & Sq & _). exists (relay_of i n r a). split; [exists i, n, q, r, a; auto 7|split; reflexivity]. Qed.
+Lemma carried_one s v v' : Carried s v -> Carried s v' -> cv_to v = cv_to v' -> cv_key v = cv_key v' -> v = v'.
+Proof. intros (i & n & q & r & a & -> & _ & G & _ & S & _) (i' & n' & q' & r' & a' & -> & _ & G' & _ & S' & _) E K. cbn in E, K. injection K as <-. subst i'. congruence. Qed.
+(** The conversions of this gateway are all right: a theorem on it, not a
+    part of what happened. *)
+Theorem carried_right jobs p s v : Walk jobs p s -> Carried s v -> Faithful v /\ req_method (match nth_error (c_sent (g_up (y_g (x_core (k_x s))))) (snd (cv_key v)) with Some q => q | None => HFXPairEx.get_t String.EmptyString end) <> Response.s_HEAD.
+Proof.
+  intros W (i & n & q & r & a & -> & I & G & Sq & Sl & D). destruct (relay_facts _ _ _ _ _ W I) as (q' & r' & a' & G' & Sq' & Sl' & M & F). cbn [relay_of cv_key snd]. rewrite Sq in *. injection Sq' as <-. split; [|exact M].
+  rewrite G in G'. injection G' as <-. rewrite Sl in Sl'. injection Sl' as <-. exact F.
+Qed.
+Lemma step_ans m y y' es : RTSys.step m y = Some (y', es) -> longer (g_ans (y_g y)) (g_ans (y_g y')).
+Proof. intros H. destruct m; stepped H; cbn; first [apply longer_refl|eexists; reflexivity]. Qed.
+Lemma deed_ans jobs d s s' : deed jobs d s = Some s' -> longer (g_ans (y_g (x_core (k_x s)))) (g_ans (y_g (x_core (k_x s')))).
+Proof.
+  intros D. destruct d as [a|j]; cbn [deed] in D; [|destruct (may_leave s j); [|discriminate]; injection D as <-; apply longer_refl].
+  destruct (minds s a); [|discriminate]. destruct (acts jobs a (k_x s)) as [[[x' es] ns]|] eqn:A; [|discriminate]. injection D as <-. cbn [k_x].
+  assert (C : forall os u v, c_does (k_x s) os u v = Some (x', es, ns) -> g_ans (y_g (x_core x')) = g_ans (y_g (x_core (k_x s)))) by (intros os u v E; unfold c_does in E; destruct (noted _ _ _); [|discriminate E]; injection E as <- <- _; auto).
+  assert (G : forall os u v, g_does (k_x s) os u v = Some (x', es, ns) -> g_ans (y_g (x_core x')) = g_ans (y_g (x_core (k_x s)))) by (intros os u v E; unfold g_does in E; destruct (noted _ _ _); [|discriminate E]; injection E as <- <- _; auto).
+  destruct a as [m|j k|j| |j k|j| | | |j st|j k]; cbn [acts] in A.
+  1: { destruct (allowed (k_x s) m); [|discriminate]. destruct (RTSys.step m _) as [[y' es']|] eqn:M; [|discriminate]. injection A as <- <- _. exact (step_ans _ _ _ _ M). }
+  all: repeat match type of A with match ?q with _ => _ end = _ => destruct q; try discriminate A end; try (rewrite (C _ _ _ A); apply longer_refl); try (rewrite (G _ _ _ A); apply longer_refl); injection A as <- <- _; apply longer_refl.
+Qed.
+Lemma nth_longer {A} (l l' : list A) n v : longer l l' -> nth_error l n = Some v -> nth_error l' n = Some v.
+Proof. intros (z & ->) E. rewrite nth_error_app1; [exact E|]. apply nth_error_Some. now rewrite E. Qed.
+Lemma carried_stays jobs d s s' v : deed jobs d s = Some s' -> longer (c_got (g_up (y_g (x_core (k_x s))))) (c_got (g_up (y_g (x_core (k_x s'))))) -> longer (c_sent (g_up (y_g (x_core (k_x s))))) (c_sent (g_up (y_g (x_core (k_x s'))))) -> Carried s v -> Carried s' v.
+Proof.
+  intros D Lg Ls (i & n & q & r & a & -> & I & G & Sq & Sl & Dn). exists i, n, q, r, a. split; [reflexivity|]. split; [destruct (proj1 (deed_more _ _ _ _ D)) as (z & ->); apply in_or_app; now left|].
+  split; [exact (nth_longer _ _ _ _ Lg G)|]. split; [exact (nth_longer _ _ _ _ Ls Sq)|]. split; [|exact Dn]. destruct (deed_ans _ _ _ _ D) as (z & E). unfold slot in *. rewrite E. now apply find_first.
+Qed.
+(** An execution [(p, s)] and a joint history of it, with the state [r] of
+    its octets.  Every clause says what happened.  None asks a response to
+    be converted, or to be given, as it should. *)
 Record Joined (jobs : list job) (p : list commit) (s : desk) (h : hist) (r : state) : Prop := {
   jn_actual : Actual h r;
   jn_follows : Follows jobs p s r;
   jn_run : XRun U0 O0 (wire 0 h) (hopof (x_core (k_x s)));
   jn_else : forall c, c <> 0 -> wire c h = [];
-  jn_faithful : Transformation h;
-  jn_relays : forall i n, In (ERelay i n) (k_t s) <-> exists v, In v (convs h) /\ cv_to v = i /\ cv_key v = (0, n);
-  jn_relayed : forall v, In v (convs h) -> cv_op v = Relay_ }.
+  jn_convs : forall v, In v (convs h) <-> Carried s v }.
 Lemma relay_in es : {l : list (nat * nat) | forall i n, In (ERelay i n) es <-> In (i, n) l}.
 Proof.
   exists (flat_map (fun e => match e with ERelay i n => [(i, n)] | _ => [] end) es). intros i n. rewrite in_flat_map. split; [intros I; eexists; split; [exact I|now left]|].
@@ -184,41 +225,52 @@ Proof.
 Qed.
 Theorem walk_joint jobs p s : Walk jobs p s -> exists h r, Joined jobs p s h r.
 Proof.
-  induction 1 as [s S|p s d s' W (h & r & [A F X El Fa Re Ro]) D].
+  induction 1 as [s S|p s d s' W (h & r & [A F X El Cv]) D].
   - exists [], start. constructor; try (intros; contradiction).
     + constructor.
     + exact (walk_starts _ _ S).
     + unfold open_desk in S. destruct (begin jobs) as [x|] eqn:B; [|discriminate]. injection S as <-. cbn. unfold begin, RTSys.start in B. destruct (mux_client jobs); [|discriminate]. destruct gate_link; [|discriminate]. injection B as <-. constructor.
     + intros c _. reflexivity.
-    + intros v [].
-    + intros i n. unfold open_desk in S. destruct (begin jobs) as [x|] eqn:B; [|discriminate]. injection S as <-. split; [intros []|intros (v & [] & _)].
+    + intros v. unfold open_desk in S. destruct (begin jobs) as [x|] eqn:B; [|discriminate]. injection S as <-. split; [intros []|intros (i & n & q & r & a & _ & [] & _)].
   - pose proof (Wa_step _ _ _ _ _ W D) as W'. destruct (walk_step _ _ _ _ _ _ W F D) as (r' & (e & P & Lg) & F').
     assert (Z : exists z, XRun U0 O0 (wire 0 h ++ z) (hopof (x_core (k_x s'))) /\ begun_spans z = map snd (fwds (since (k_t s) (k_t s'))) /\ read_spans z = map snd (gots (since (k_t s) (k_t s')))).
     { destruct (deed_hop _ _ _ _ D) as [(m & M)|(Eh & Es)]; [exact (move_events _ _ _ _ _ M X)|]. exists []. rewrite app_nil_r, Eh, Es. auto. }
     destruct Z as (z & X' & Z1 & Z2). destruct (relay_in (since (k_t s) (k_t s'))) as (rl & Rl).
     assert (Kt : k_t s' = k_t s ++ since (k_t s) (k_t s')) by (apply since_grown; exact (proj1 (deed_more _ _ _ _ D))).
-    assert (C : exists cs, (forall v, In v cs -> exists i n q r0 a, v = relay_of i n r0 a /\ In (i, n) rl /\ nth_error (c_got (g_up (y_g (x_core (k_x s'))))) n = Some (n, r0) /\ nth_error (c_sent (g_up (y_g (x_core (k_x s'))))) n = Some q /\ req_method q <> Response.s_HEAD /\ Faithful v) /\
-      forall i n, In (i, n) rl -> exists v, In v cs /\ cv_to v = i /\ cv_key v = (0, n)).
-    { assert (Q : forall i n, In (i, n) rl -> In (ERelay i n) (k_t s')) by (intros i n I; rewrite Kt; apply in_or_app; right; now apply Rl). clear -Q W'. induction rl as [|[i n] rl IH]; [exists []; split; [intros v []|intros i n []]|].
-      destruct IH as (cs & C1 & C2); [intros; apply Q; now right|]. destruct (relay_facts _ _ _ _ _ W' (Q i n (or_introl eq_refl))) as (q & r0 & a & G & Sq & _ & M & Fv). exists (relay_of i n r0 a :: cs). split.
-      - intros v [<-|I]; [exists i, n, q, r0, a; repeat (split; [first [reflexivity|assumption|now left]|]); assumption|]. destruct (C1 _ I) as (i1 & n1 & q1 & r1 & a1 & E1 & I1 & Rest). exists i1, n1, q1, r1, a1. split; [exact E1|]. split; [now right|exact Rest].
-      - intros i1 n1 [E|I]; [injection E as <- <-; eexists; split; [now left|split; reflexivity]|]. destruct (C2 _ _ I) as (v & Iv & E). exists v. split; [now right|exact E]. }
-    destruct C as (cs & C1 & C2). set (x := Turn e (map (pair 0) z) cs).
+    assert (Lgr : longer (c_got (g_up (y_g (x_core (k_x s))))) (c_got (g_up (y_g (x_core (k_x s'))))) /\ longer (c_sent (g_up (y_g (x_core (k_x s))))) (c_sent (g_up (y_g (x_core (k_x s')))))).
+    { destruct (x_core (k_x s)) as [yc yg yo], (x_core (k_x s')) as [yc' yg' yo']. cbn [y_g y_o] in *. destruct (reads_got _ _ _ _ _ X) as (G1 & _). destruct (reads_got _ _ _ _ _ X') as (G2 & _). destruct (run_there _ _ _ _ _ X) as (_ & S1 & _). destruct (run_there _ _ _ _ _ X') as (_ & S2 & _).
+      rewrite <- G1, <- G2, <- S1, <- S2, reads_app, begun_app, !map_app. split; eexists; reflexivity. }
+    assert (C : exists cs, forall v, In v cs <-> Carried s' v /\ In (cv_to v, snd (cv_key v)) rl).
+    { assert (Q : forall i n, In (i, n) rl -> In (ERelay i n) (k_t s')) by (intros i n I; rewrite Kt; apply in_or_app; right; now apply Rl). clear -Q W'. induction rl as [|[i n] rl IH]; [exists []; intros v; split; [intros []|intros [_ []]]|].
+      destruct IH as (cs & C); [intros; apply Q; now right|]. destruct (carried_there _ _ _ _ _ W' (Q i n (or_introl eq_refl))) as (v0 & Cv0 & T0 & K0). exists (v0 :: cs). intros v. split.
+      - intros [<-|I]; [split; [exact Cv0|left; now rewrite T0, K0]|]. apply C in I as [I1 I2]. split; [exact I1|now right].
+      - intros [Cv [E|I]]; [left|right; apply C; auto]. injection E as E1 E2. apply (carried_one s'); [exact Cv0|exact Cv|congruence|]. rewrite K0, E2. destruct Cv as (? & ? & ? & ? & ? & -> & _). reflexivity. }
+    destruct C as (cs & Cs). set (x := Turn e (map (pair 0) z) cs).
     assert (Wz : forall c, on_wire c (map (pair 0) z) = if c =? 0 then z else []).
     { intros c. unfold on_wire. rewrite (Nat.eqb_sym c 0). clear. induction z as [|a z IH]; [now destruct (0 =? c)|]. cbn [map flat_map fst snd]. rewrite IH. now destruct (0 =? c). }
     assert (W0 : wire 0 (h ++ [x]) = wire 0 h ++ z) by (rewrite wire_app, wire_one; cbn [x tn_wire]; now rewrite Wz).
     exists (h ++ [x]), r'. constructor.
     + apply (Ac_more _ r); [exact A|exact P| |].
       * intros c. destruct (actual_tied _ _ A c) as [T1 T2]. destruct (news_spans c s s') as [N1 N2]. rewrite Lg, wire_app, wire_one. cbn [x tn_wire]. rewrite Wz. unfold sent_at, read_at, begun_spans, read_spans in *. rewrite !flat_map_app, begun_app, reads_app, !map_app, T1, T2, N1, N2. destruct (c =? 0); [now rewrite Z1, Z2|split; reflexivity].
-      * intros v Iv. destruct (C1 _ Iv) as (i & n & q & r0 & a & -> & I & G & Sq & M & _). unfold Source. cbn [relay_of cv_key cv_to cv_in cv_head]. split; [apply (relay_settles _ _ _ _ _ _ W' F'); rewrite Kt; apply in_or_app; right; now apply Rl|].
+      * intros v Iv. apply Cs in Iv as [Iv Irl]. pose proof (carried_right _ _ _ _ W' Iv) as [_ M]. destruct Iv as (i & n & q & r0 & a & -> & I & G & Sq & _). cbn [relay_of cv_to cv_key snd] in Irl, M. rewrite Sq in M. unfold Source. cbn [relay_of cv_key cv_to cv_in cv_head]. split; [exact (relay_settles _ _ _ _ _ _ W' F' I)|].
         rewrite W0. destruct (x_core (k_x s')) as [yc yg yo]. cbn [y_g y_o] in *. destruct (reads_got _ _ _ _ _ X') as (Eg & _). destruct (run_there _ _ _ _ _ X') as (_ & Es & _). rewrite <- Eg, nth_error_map in G. destruct (nth_error (reads_in _) n) as [y0|] eqn:N; [|discriminate G]. injection G as G1 G2.
         exists y0, q. split; [reflexivity|]. split; [unfold request_at; now rewrite Es, G1|]. split; [now rewrite G2|]. split; [discriminate|intros H; destruct (M H)].
     + exact F'.
     + now rewrite W0.
     + intros c Nc. rewrite wire_app, wire_one, (El _ Nc). cbn [x tn_wire]. rewrite Wz. now rewrite (proj2 (Nat.eqb_neq c 0) Nc).
-    + intros v I. rewrite convs_app in I. apply in_app_or in I as [I|I]; [exact (Fa _ I)|]. unfold convs in I. cbn in I. rewrite app_nil_r in I. destruct (C1 _ I) as (? & ? & ? & ? & ? & _ & _ & _ & _ & _ & Fv). exact Fv.
-    + intros i n. rewrite Kt, in_app_iff, Rl, Re, convs_app. unfold convs at 3. cbn [flat_map x tn_convs]. rewrite app_nil_r. split.
-      * intros [(v & I & E)|I]; [exists v; split; [apply in_or_app; now left|exact E]|]. destruct (C2 _ _ I) as (v & Iv & E). exists v. split; [apply in_or_app; now right|exact E].
-      * intros (v & I & E1 & E2). apply in_app_or in I as [I|I]; [left; eauto|right]. destruct (C1 _ I) as (i1 & n1 & q & r0 & a & -> & I1 & _). cbn in E1, E2. injection E2 as <-. now subst i.
-    + intros v I. rewrite convs_app in I. apply in_app_or in I as [I|I]; [exact (Ro _ I)|]. unfold convs in I. cbn in I. rewrite app_nil_r in I. now destruct (C1 _ I) as (? & ? & ? & ? & ? & -> & _).
+    + intros v. rewrite convs_app, in_app_iff, Cv. unfold convs. cbn [flat_map x tn_convs]. rewrite app_nil_r, Cs. split.
+      * intros [I|[I _]]; [exact (carried_stays _ _ _ _ _ D (proj1 Lgr) (proj2 Lgr) I)|exact I].
+      * intros I. pose proof I as (i & n & q & r0 & a & -> & J & _). rewrite Kt in J. apply in_app_or in J as [J|J]; [left|right; split; [exact I|now apply Rl]].
+        destruct (carried_there _ _ _ _ _ W J) as (v0 & C0 & T0 & K0). pose proof (carried_stays _ _ _ _ _ D (proj1 Lgr) (proj2 Lgr) C0) as C0'. rewrite (carried_one _ _ _ I C0'); [exact C0|now rewrite T0|now rewrite K0].
+Qed.
+(** On this system every conversion is right, whatever the gateway picks. *)
+Theorem joined_transforms jobs p s h r : Walk jobs p s -> Joined jobs p s h r -> Transformation h /\ forall v, In v (convs h) -> cv_op v = Relay_.
+Proof.
+  intros W Jn. split; intros v I; apply (jn_convs _ _ _ _ _ Jn) in I; [exact (proj1 (carried_right _ _ _ _ W I))|]. now destruct I as (? & ? & ? & ? & ? & -> & _).
+Qed.
+Lemma joined_relays jobs p s h r i n : Walk jobs p s -> Joined jobs p s h r -> (In (ERelay i n) (k_t s) <-> exists v, In v (convs h) /\ cv_to v = i /\ cv_key v = (0, n)).
+Proof.
+  intros W Jn. split.
+  - intros I. destruct (carried_there _ _ _ _ _ W I) as (v & C & E). exists v. split; [now apply (jn_convs _ _ _ _ _ Jn)|exact E].
+  - intros (v & I & E1 & E2). apply (jn_convs _ _ _ _ _ Jn) in I as (i1 & n1 & q & r0 & a & -> & I & _). cbn in E1, E2. injection E2 as <-. now subst i.
 Qed.

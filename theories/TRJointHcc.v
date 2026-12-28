@@ -95,19 +95,21 @@ End Domain.
 
 (** ** The joint reference on executions *)
 (** [h] is a joint history of the execution [e]. *)
-Definition Of_run (jobs : list job) (e : exe) (h : hist) : Prop := exists r, Joined jobs (fst e) (snd e) h r.
-Theorem run_parts jobs e h : Walk jobs (fst e) (snd e) -> Of_run jobs e h -> Boundary h /\ Transformation h /\ EndGrounded h /\ (Attribution h <-> OK (fst e)).
+(** What happened in the execution [e], as a joint history; not that it is
+    right. *)
+Definition Realizes (jobs : list job) (e : exe) (h : hist) : Prop := exists r, Joined jobs (fst e) (snd e) h r.
+Theorem run_parts jobs e h : Walk jobs (fst e) (snd e) -> Realizes jobs e h -> Boundary h /\ Transformation h /\ EndGrounded h /\ (Attribution h <-> OK (fst e)).
 Proof.
-  destruct e as [p s]. cbn [fst snd]. intros W (r & [A F X El Fa _ _]). cbn [fst snd] in *. split; [exact (proj2 (boundary_same _ _ A) (real_bound _ _ _ _ W F))|]. split; [exact Fa|]. split.
+  destruct e as [p s]. cbn [fst snd]. intros W (r & Jn). cbn [fst snd] in *. pose proof (proj1 (joined_transforms _ _ _ _ _ W Jn)) as Fa. destruct Jn as [A F X El _]. split; [exact (proj2 (boundary_same _ _ A) (real_bound _ _ _ _ W F))|]. split; [exact Fa|]. split.
   - intros c. destruct (Nat.eq_dec c 0) as [->|N]; [exact (run_no_bad _ _ _ _ X)|]. rewrite (El _ N). intros (t1 & x & t2 & ? & ? & ? & ? & E & _). destruct t1; discriminate E.
   - rewrite (attribution_same _ _ A), (real_judge _ _ _ _ W F), <- (walk_exactly _ _ _ W). split; [|tauto]. intros H. destruct (ok_dec p) as [K|K]; [exact K|contradiction].
 Qed.
-Theorem run_good jobs e h : Walk jobs (fst e) (snd e) -> Of_run jobs e h -> (Good h <-> OK (fst e)).
+Theorem run_good jobs e h : Walk jobs (fst e) (snd e) -> Realizes jobs e h -> (Good h <-> OK (fst e)).
 Proof. intros W H. destruct (run_parts _ _ _ W H) as (B & T & G & A). unfold Good. tauto. Qed.
 (** Which history is taken does not matter. *)
-Theorem run_joint jobs e : Walk jobs (fst e) (snd e) -> (exists h, Of_run jobs e h) /\ ((exists h, Of_run jobs e h /\ Good h) <-> OK (fst e)) /\ ((forall h, Of_run jobs e h -> Good h) <-> OK (fst e)).
+Theorem run_joint jobs e : Walk jobs (fst e) (snd e) -> (exists h, Realizes jobs e h) /\ ((exists h, Realizes jobs e h /\ Good h) <-> OK (fst e)) /\ ((forall h, Realizes jobs e h -> Good h) <-> OK (fst e)).
 Proof.
-  intros W. assert (Ex : exists h, Of_run jobs e h) by (destruct e as [p s]; destruct (walk_joint _ _ _ W) as (h & r & Jn); exists h, r; exact Jn). split; [exact Ex|]. destruct Ex as (h0 & H0). split; split.
+  intros W. assert (Ex : exists h, Realizes jobs e h) by (destruct e as [p s]; destruct (walk_joint _ _ _ W) as (h & r & Jn); exists h, r; exact Jn). split; [exact Ex|]. destruct Ex as (h0 & H0). split; split.
   - intros (h & H & G). exact (proj1 (run_good _ _ _ W H) G).
   - intros K. exists h0. split; [exact H0|exact (proj2 (run_good _ _ _ W H0) K)].
   - intros A. exact (proj1 (run_good _ _ _ W H0) (A _ H0)).
@@ -121,22 +123,22 @@ Lemma final_shows e : Shows_ e (UFinalS.final_of (snd e)).
 Proof. split; reflexivity. Qed.
 (** Question one: every execution that looks like a Safe observation is
     explained by one good history, and by no wrong one, and is settled. *)
-Theorem safe_joint jobs f : UFinalI.FSafe f -> forall e, FDom jobs e -> Shows_ e f -> Settled (snd e) /\ (exists h, Of_run jobs e h /\ Good h) /\ forall h, Of_run jobs e h -> Good h.
+Theorem safe_joint jobs f : UFinalI.FSafe f -> forall e, FDom jobs e -> Shows_ e f -> Settled (snd e) /\ (exists h, Realizes jobs e h /\ Good h) /\ forall h, Realizes jobs e h -> Good h.
 Proof.
   intros S e D [E _]. destruct (safe_right _ _ D _ E S) as [K St]. destruct (run_joint _ _ (proj1 (proj1 D))) as (_ & J1 & J2). split; [exact St|]. split; [now apply J1|now apply J2].
 Qed.
 (** Question two: every execution that looks like a Viol observation has a
     response at the wrong stream, and that is what is wrong with every joint history of it. *)
 Theorem viol_joint jobs f : UFinalI.FViol f -> forall e, FDom jobs e -> Shows_ e f -> Misdelivered (k_t (snd e)) (x_core (k_x (snd e))) /\
-  forall h, Of_run jobs e h -> ~ Good h /\ ~ Attribution h /\ Boundary h /\ Transformation h /\ EndGrounded h.
+  forall h, Realizes jobs e h -> ~ Good h /\ ~ Attribution h /\ Boundary h /\ Transformation h /\ EndGrounded h.
 Proof.
   intros (_ & C) e D [E L]. apply (conflict_wrong _ _ D _ E L) in C. pose proof (proj1 (proj1 D)) as W. split; [exact (proj1 (walk_exactly _ _ _ W) C)|]. intros h H. destruct (run_parts _ _ _ W H) as (B & T & G & A). unfold Good. tauto.
 Qed.
 (** The conflicts are the errors: none is missed, a Gap has none. *)
-Theorem conflicts_exact jobs f : forall e, FDom jobs e -> Shows_ e f -> (UFinalI.FConf f <-> ~ exists h, Of_run jobs e h /\ Good h).
+Theorem conflicts_exact jobs f : forall e, FDom jobs e -> Shows_ e f -> (UFinalI.FConf f <-> ~ exists h, Realizes jobs e h /\ Good h).
 Proof. intros e D [E L]. rewrite (conflict_wrong _ _ D _ E L). destruct (run_joint _ _ (proj1 (proj1 D))) as (_ & J1 & _). now rewrite J1. Qed.
 (** So no two executions with one observation differ in this. *)
-Theorem same_view jobs e e' : FDom jobs e -> FDom jobs e' -> new_view e = new_view e' -> ((exists h, Of_run jobs e h /\ Good h) <-> exists h, Of_run jobs e' h /\ Good h).
+Theorem same_view jobs e e' : FDom jobs e -> FDom jobs e' -> new_view e = new_view e' -> ((exists h, Realizes jobs e h /\ Good h) <-> exists h, Realizes jobs e' h /\ Good h).
 Proof.
   intros D D' E. destruct (run_joint _ _ (proj1 (proj1 D))) as (_ & J1 & _). destruct (run_joint _ _ (proj1 (proj1 D'))) as (_ & J1' & _). rewrite J1, J1'.
   pose proof (mis_exactly _ _ (proj1 D)) as M. pose proof (mis_exactly _ _ (proj1 D')) as M'. rewrite E in M. unfold ok in *. destruct (ok_dec (fst e)), (ok_dec (fst e')); tauto.
@@ -146,7 +148,7 @@ Qed.
 (** [Assoc] compares the gateway's own tables: the exchange for which a
     response was read, and the exchange it was given to.  In this domain
     it comes to octets: *)
-Theorem assoc_error jobs e : FDom jobs e -> Assoc J (cut (new_view e)) -> Misdelivered (k_t (snd e)) (x_core (k_x (snd e))) /\ forall h, Of_run jobs e h -> ~ Attribution h.
+Theorem assoc_error jobs e : FDom jobs e -> Assoc J (cut (new_view e)) -> Misdelivered (k_t (snd e)) (x_core (k_x (snd e))) /\ forall h, Realizes jobs e h -> ~ Attribution h.
 Proof.
   intros D A. pose proof (proj1 (proj1 D)) as W. assert (N : ~ OK (fst e)) by (apply (mis_exactly _ _ (proj1 D)); apply (conflict_mis _ _ D); unfold UCand2.TConflictV; tauto).
   split; [exact (proj1 (walk_exactly _ _ _ W) N)|]. intros h H. destruct (run_parts _ _ _ W H) as (_ & _ & _ & K). tauto.
