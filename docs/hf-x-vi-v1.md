@@ -7,7 +7,7 @@
 结论分五句：
 
 1. **目标命题在两个可检查的附加条件下成立。** `IndependentH3Execution ∧ SenderConforms ∧ ReceiverConforms ∧ TransportContract ⟹ ConsistentInterpretation` 写成 `HFXH3Life.consistent3`：读方在每条流上读到的单元，是写方在那里写出的前若干个单元；读方解出的每个字段段，就是写方用产生它的 HEADERS 帧想表达的字段。附加条件是两端的动态表最大容量相同，以及读方解析字段段时，它的插入计数落在写方编码 Required Insert Count 的窗口内（`CountWindow`）。
-2. **两个附加条件都是必要的。** 去掉任何一个，同一个字段块都会被静默读成另一个字段，没有任何错误（`HFXH3Need.capacity_matters`、`HFXH3Need.window_matters`）。
+2. **解码这一步用到这两个条件，各有表级见证。** 对两张表与一个字段块，破坏其中任何一个，同一个字段块都会被静默读成另一个字段，没有任何错误（`HFXH3Need.capacity_matters`、`HFXH3Need.window_matters`）。见证不是完整的执行：没有证明合规执行会违反窗口。
 3. **REF 的两个 HTTP/3 程序保持窗口。** REF-X 的联合不变式在每一刻都推出 `Window`，并且两端最大容量相同（`HXH3Ref.ref_window`）；REF 写出、对端尚未读取的每个字段段，对端解出的就是原来的字段（`HXH3Ref.ref_agrees`）。
 4. **等待、拒绝与读错是三件事。** 字段段等待当且仅当读方的插入计数小于 Required Insert Count，读到同一串指令后等待一定结束（`HFXH3Life.wait_iff`、`wait_resolves`）；属实的拒绝理由同一时刻至多一种（`one_reason3`）；读错只在附加条件被破坏时出现。
 5. **流的结束不改变 QPACK 状态，义务却留下。** FIN、复位、STOP_SENDING 与到达不改变任何一端的 QPACK 状态（`lanes_quiet`）；读方放弃一条流时，只要它的动态表容量非零，就欠写方一条 Stream Cancellation，并按次序写在自己的解码器流上（`cancel_owed`）；GOAWAY 等非 HEADERS 帧不改变读方持有的东西（`frames_keep`）。
@@ -22,7 +22,7 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | `theories/HFXH3Plays.v` | HFX54–HFX56 | 写方 `Out` 与读方 `In_`，各有自己的 QPACK 状态；`units_agree`、`fields_agree` |
 | `theories/HFXH3Life.v` | HFX57、HFX58 | 等待、属实的拒绝、流的结束、Stream Cancellation 义务；目标命题 `consistent3` |
 | `theories/HFXH3Ex.v` | HFX57 | 一条完整执行：读方先读到 HEADERS 而等待，读完指令后解出原来的字段 |
-| `theories/HFXH3Need.v` | HFX60 | 两个附加条件各自的反例 |
+| `theories/HFXH3Need.v` | HFX60 | 两个附加条件各自的表级见证 |
 | `theories/HXH3Ref.v` | HFX59 | REF 的联合不变式推出窗口与字段一致（适配层，引用 REF） |
 
 七个 `HFXH3*` 文件只依赖 RFC 层，没有引用任何安全判定或 REF；`HXH3Ref.v` 是适配层。
@@ -88,7 +88,7 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | 等待 | 读方插入计数小于 Required Insert Count；读到足够的指令后一定结束 | `wait_iff`、`wait_resolves` |
 | 拒绝 | 只能是下面四种理由之一，同一时刻至多一种属实：永远切不出单元；自己的限制；表接受不了的指令；表解析不了的字段块 | `Justified3`、`one_reason3` |
 | 连接错误 | 编码器流或解码器流上的拒绝；HF 已把 QPACK 错误映射到连接错误码（`HFQpackBridge.error_code`），编码器流关闭是关键流错误（`HFQpackInput.critical_end`） | 本轮不改动 |
-| 理解错误 | 没有拒绝，却解出写方没有表达的字段；只在两个附加条件之一被破坏时出现 | `capacity_matters`、`window_matters` |
+| 理解错误 | 没有拒绝，却解出写方没有表达的字段；两端合规且两个附加条件成立时不会出现，条件被破坏时的读错只有表级见证 | `fields_agree`；`capacity_matters`、`window_matters` |
 
 `XRefuse` 的理由只是记录，不进入执行条件；是否属实由 `Justified3` 判断。是否把某次拒绝或理解错误判为安全问题，交给安全判定，执行语义不作裁决。
 
@@ -119,8 +119,8 @@ REF 的完整执行（`RefH3Twin.deep3`）没有逐事件映射到 `XRun`，见�
 | --- | --- | --- |
 | 写方合规、读方合规，各自的限制与容量任意 | 所有结论 | 不合规的一端可以写出或读出任意东西 |
 | 传输契约：按流有序、无丢失 | `read_octets` | 不在模型内 |
-| 两端动态表最大容量相同 | Required Insert Count 的模数 | `capacity_matters`：读方把 5 读成 9，解出另一个字段 |
-| `CountWindow` | Required Insert Count 的还原 | `window_matters`：读方把 5 读成 1，解出另一个字段 |
+| 两端动态表最大容量相同 | Required Insert Count 的模数 | 表级见证 `capacity_matters`：读方把 5 读成 9，解出另一个字段 |
+| `CountWindow` | Required Insert Count 的还原 | 表级见证 `window_matters`：读方把 5 读成 1，解出另一个字段 |
 | 不需要：两端限制相同、读方及时读编码器流、各流之间的次序 | | 只影响等待与拒绝，不影响含义 |
 
 `CountWindow` 是跨两端的条件。对 REF 的程序已证它成立（第七节）。对一般的 `Out` 与 `In_`，它应当由「编码器只驱逐已确认条目」与「读方的确认如实」推出，本轮没有证明这一步，把它保留为定理前提，见局限。

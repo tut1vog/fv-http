@@ -22,7 +22,7 @@
 
 <!-- entry results-main 1497 -->
 
-- **HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），开发完成，待评审。** 两端从第一版起各自解释每条 QUIC 流上的原始字节，各有自己的限制、表容量与 QPACK 状态；QUIC 只以「按流有序、无丢失」的传输契约出现（`HFXH3Free.XRun`）。写方合规、读方合规时，读方在每条流上读到的单元是写方写出的前若干个；再加上两端最大容量相同与插入计数窗口 `CountWindow`，读方解出的字段就是写方想表达的字段（`HFXH3Life.consistent3`）。两个附加条件都必要，去掉任一个会静默读成另一字段（`HFXH3Need.capacity_matters`、`window_matters`）。REF 的两个 HTTP/3 程序保持窗口（`HXH3Ref.ref_window`）。流的结束不改变 QPACK 状态，放弃的流仍欠 Stream Cancellation（`HFXH3Life.cancel_owed`）。见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
+- **HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），开发完成，待评审。** 两端从第一版起各自解释每条 QUIC 流上的原始字节，各有自己的限制、表容量与 QPACK 状态；QUIC 只以「按流有序、无丢失」的传输契约出现（`HFXH3Free.XRun`）。写方合规、读方合规时，读方在每条流上读到的单元是写方写出的前若干个；再加上两端最大容量相同与插入计数窗口 `CountWindow`，读方解出的字段就是写方想表达的字段（`HFXH3Life.consistent3`）。解码这一步用到这两个条件，各有表级见证（`HFXH3Need.capacity_matters`、`window_matters`）；没有证明合规执行会违反窗口。REF 的两个 HTTP/3 程序保持窗口（`HXH3Ref.ref_window`）。流的结束不改变 QPACK 状态，放弃的流仍欠 Stream Cancellation（`HFXH3Life.cancel_owed`）。见 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)。
 
 <!-- entry results-proved 1692 -->
 
@@ -238,7 +238,7 @@
 
 <!-- entry roadmap-done 2297 -->
 
-| HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），开发完成，待评审 | 按 QUIC 流原始字节的两端独立执行；两端各自的 QPACK 状态；单元一致与字段一致；等待、拒绝与读错的区分；Stream Cancellation 义务；REF 保持窗口；两个附加条件的反例。后续：由两端合规推出 `CountWindow` | [`hf-x-vi-v1.md`](hf-x-vi-v1.md) |
+| HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），开发完成，待评审 | 按 QUIC 流原始字节的两端独立执行；两端各自的 QPACK 状态；单元一致与字段一致；等待、拒绝与读错的区分；Stream Cancellation 义务；REF 保持窗口；两个附加条件的表级见证。后续：由两端合规推出 `CountWindow` | [`hf-x-vi-v1.md`](hf-x-vi-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
@@ -276,4 +276,4 @@
 
 <!-- entry guide-paths 8617 -->
 
-- 想知道 HTTP/3 两端对同一条连接的理解何时一定相同、QPACK 在什么条件下会静默读错：读 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)（HF-X-VI）。先读第四节与第八节的表，再读 `theories/HFXH3Plays.v` 的 `Out`、`In_` 与 `fields_agree`；反例从 `theories/HFXH3Need.v` 读起，REF 的情形从 `theories/HXH3Ref.v` 读起。
+- 想知道 HTTP/3 两端对同一条连接的理解何时一定相同、QPACK 在什么条件下会静默读错：读 [`hf-x-vi-v1.md`](hf-x-vi-v1.md)（HF-X-VI）。先读第四节与第八节的表，再读 `theories/HFXH3Plays.v` 的 `Out`、`In_` 与 `fields_agree`；表级见证从 `theories/HFXH3Need.v` 读起，REF 的情形从 `theories/HXH3Ref.v` 读起。
