@@ -89,10 +89,22 @@ Definition rsp_hv_known (m : bytes) (r : response) (cl : bool) : hv :=
 
 (** A connection-level response: no method, and the delimitation is the
     one the writer's own bytes carry. *)
+(** The boundary the writer of a connection-level response itself
+    formed: it has no request method to go by, so its own header fields
+    and its own closing decide.  Chunked, a Content-Length, or neither,
+    in which case the response ends when it closes the connection (SD-II
+    V-C8). *)
+Definition bnd_srv (r : response) : bnd :=
+  match coded_kind (rsp_fields r) KClosing KClosing with
+  | KChunks => Chunked
+  | KCount => Len (length (rsp_body r))
+  | _ => ToClose
+  end.
+
 Definition rsp_hv_conn (r : response) (cl : bool) : hv :=
   XOneH1B.HV (Some (if interim (rsp_status r) then XOneView.QInterim else XOneView.QFinal))
     (Some (H1Ser.dec (rsp_status r))) None (Some (rsp_fields r)) (Some (rsp_body r))
-    (Some (rsp_trailers r)) None None (Some (Len (length (rsp_body r)))) (Some cl).
+    (Some (rsp_trailers r)) None None (Some (bnd_srv r)) (Some cl).
 
 Theorem rsp_hv_known_full m r cl : bnd_of m r <> None -> XOneH1B.hfull (rsp_hv_known m r cl).
 Proof.
@@ -135,7 +147,7 @@ Theorem rsp_hv_known_ok m r cl : XOneH1B.hok (rsp_hv_known m r cl) (rsp_hv_known
 Proof. exact (XOneH1B.hok_refl _). Qed.
 
 Theorem rsp_hv_conn_known_ok m r cl :
-  bnd_of m r = Some (Len (length (rsp_body r))) ->
+  bnd_of m r = Some (bnd_srv r) ->
   XOneH1B.hok (rsp_hv_conn r cl) (rsp_hv_known m r cl).
 Proof.
   intros Eb. unfold XOneH1B.hok, rsp_hv_conn, rsp_hv_known.
@@ -423,3 +435,292 @@ Proof.
   split; [cbn [XOne.rs]; rewrite (after_xf_bw cx g); vm_compute; reflexivity|].
   cbn [XOne.rk XOne.wk]. discriminate.
 Qed.
+
+(** ** HS621: the observation without the excused take is consistent
+
+    [XOneH1B.res408_consistent] turns the verdict on the observation
+    [XOneH1B.strip] leaves: the client's last take removed, everything
+    else kept.  On this run that observation has one take in each
+    direction, each of a written instance of its own exchange. *)
+
+Lemma after_xf_hq_bw cx g :
+  XOneH1B.bw (XOneH1B.hq (after_xf cx g)) =
+  [(sq0, Some 0, XOneH1B.HQ (qvf cx g gq)); (sq1, Some 1, XOneH1B.HQ (qvf cx g gq))].
+Proof. cbn [XOneH1B.hq XOneH1B.bw after_xf]. unfold cl_writes. vm_compute. reflexivity. Qed.
+
+Lemma after_xf_hq_br cx g :
+  XOneH1B.br (XOneH1B.hq (after_xf cx g)) = [(sq0, Some 0, XOneH1B.HQ (qvf cx g gq))].
+Proof. cbn [XOneH1B.hq XOneH1B.br after_xf]. unfold after_qrd. vm_compute. reflexivity. Qed.
+
+Lemma after_xf_states cx g :
+  XOneH1B.hcq (after_xf cx g) = [(0, XOne.Ended); (1, XOne.Ended)] /\
+  XOneH1B.hcr (after_xf cx g) = [(0, XOne.Ended); (1, XOne.Ended)] /\
+  XOneH1B.hsq (after_xf cx g) = [(0, XOne.Ended)] /\
+  XOneH1B.hsr (after_xf cx g) = [(0, XOne.Ended)].
+Proof. cbn [XOneH1B.hcq XOneH1B.hcr XOneH1B.hsq XOneH1B.hsr after_xf]. vm_compute. repeat split. Qed.
+
+(** The rows of the stripped observation, as the candidate reads them. *)
+Lemma strip_after_rsp cx g :
+  XOne.r (XOneH1B.xdir (XOneH1B.hr (XOneH1B.strip (after_xf cx g)))) =
+  [XOne.Rd 0 (Some 0) (Some (0, 0)) (rsp_hv_known (cmeth ak8 0) HFDuplexEx.ok3_r false)].
+Proof.
+  cbn [XOneH1B.strip XOneH1B.hr XOneH1B.br XOneH1B.bw XOneH1B.bp].
+  rewrite (after_xf_br cx g), (after_xf_bw cx g). vm_compute. reflexivity.
+Qed.
+
+Lemma strip_after_rsp_w cx g :
+  XOne.w (XOneH1B.xdir (XOneH1B.hr (XOneH1B.strip (after_xf cx g)))) =
+  [XOne.Wr (0, 0) (Some 0) (rsp_hv_known (req_method gq) HFDuplexEx.ok3_r false);
+   XOne.Wr (0, 1) None (rsp_hv_conn HFMultiEx.r408 true)].
+Proof.
+  cbn [XOneH1B.strip XOneH1B.hr XOneH1B.bw]. rewrite (after_xf_bw cx g). vm_compute. reflexivity.
+Qed.
+
+Lemma after_xf_rqs_r cx g :
+  XOne.r (XOneH1B.xdir (XOneH1B.hq (after_xf cx g))) =
+  [XOne.Rd 0 (Some 0) (Some (0, 0)) (XOneH1B.HQ (qvf cx g gq))].
+Proof.
+  cbn [XOneH1B.xdir XOne.r]. rewrite (after_xf_hq_br cx g), (after_xf_hq_bw cx g).
+  cbn [XOne.indexed List.seq length combine map XOneH1B.bkey XOneH1B.bval XOneH1B.bsp fst snd XOneH1B.bp].
+  replace (XOneH1B.srcof [(sq0, Some 0, XOneH1B.HQ (qvf cx g gq)); (sq1, Some 1, XOneH1B.HQ (qvf cx g gq))] sq0)
+    with (Some ((0, 0) : XOne.iid)) by (vm_compute; reflexivity).
+  destruct (XOneH1B.bp (XOneH1B.hq (after_xf cx g))) eqn:E; [discriminate E|reflexivity].
+Qed.
+
+Lemma after_xf_rqs_w cx g :
+  XOne.w (XOneH1B.xdir (XOneH1B.hq (after_xf cx g))) =
+  [XOne.Wr (0, 0) (Some 0) (XOneH1B.HQ (qvf cx g gq)); XOne.Wr (0, 1) (Some 1) (XOneH1B.HQ (qvf cx g gq))].
+Proof.
+  cbn [XOneH1B.xdir XOne.w]. rewrite (after_xf_hq_bw cx g).
+  cbn [XOne.indexed List.seq length combine map XOneH1B.bkey XOneH1B.bval fst snd]. reflexivity.
+Qed.
+
+Lemma lookup_all_ended (l : list (nat * XOne.st)) k s :
+  (forall p, In p l -> snd p = XOne.Ended) -> XOne.lookup l k = Some s -> s = XOne.Ended.
+Proof. intros Ha L. exact (Ha (k, s) (XOne.lookup_in l k s L)). Qed.
+
+Lemma strip_after_br cx g :
+  XOneH1B.br (XOneH1B.hr (XOneH1B.strip (after_xf cx g))) =
+  [(sp200, Some 0, rsp_hv_known (cmeth ak8 0) HFDuplexEx.ok3_r false)].
+Proof.
+  cbn [XOneH1B.strip XOneH1B.hr XOneH1B.br]. rewrite (after_xf_br cx g). reflexivity.
+Qed.
+
+Theorem after_xf_noconflict cx g : ~ XOneH1B.HConflict0 (XOneH1B.strip (after_xf cx g)).
+Proof.
+  pose proof (after_xf_states cx g) as (Ecq & Ecr & Esq & Esr).
+  intros [C | [Bq | [Br | [Oq | [Or | Cc]]]]].
+  - destruct C as [Dq | [Dr | [Orp | [Ef | [Ec | Ec]]]]].
+    + cbn [XOneH1B.xone XOne.rqs] in Dq. rewrite XOneH1B.strip_hq in Dq.
+      unfold XOne.DirConflict, XOne.Misattr, XOne.Changed, XOne.Dup, XOne.Unwritten, XOne.Unmatched in Dq.
+      rewrite (after_xf_rqs_r cx g), (after_xf_rqs_w cx g) in Dq.
+      destruct Dq as [(x & y & Ix & Iy & Es & Ek) | [(x & y & Ix & Iy & Es & Ek & Nk) | [(x & y & i & Ix & Iy & Ep & _ & _) | [(_ & x & i & Ix & Es & Ni) | (_ & x & Ix & Es & _)]]]].
+      * destruct Ix as [<-|[]]. cbn [XOne.rs XOne.rk] in Es, Ek.
+        destruct Iy as [<-|[<-|[]]]; cbn [XOne.wi XOne.wk] in Es, Ek; [exact (Ek eq_refl)|discriminate Es].
+      * destruct Ix as [<-|[]]. cbn [XOne.rs XOne.rk XOne.rv] in Es, Ek, Nk.
+        destruct Iy as [<-|[<-|[]]]; cbn [XOne.wi XOne.wk XOne.wv] in Es, Ek, Nk; [|discriminate Es].
+        exact (Nk (XOneH1B.hok_refl _)).
+      * destruct Ix as [<-|[]]. destruct Iy as [<-|[]]. cbn [XOne.rp] in Ep. exact (Ep eq_refl).
+      * destruct Ix as [<-|[]]. cbn [XOne.rs] in Es. injection Es as <-.
+        apply Ni. cbn [map XOne.wi]. left. reflexivity.
+      * destruct Ix as [<-|[]]. cbn [XOne.rs] in Es. discriminate Es.
+    + cbn [XOneH1B.xone XOne.rsp] in Dr. unfold XOne.DirConflict, XOne.Misattr, XOne.Changed, XOne.Dup, XOne.Unwritten, XOne.Unmatched in Dr.
+      rewrite (strip_after_rsp cx g), (strip_after_rsp_w cx g) in Dr.
+      destruct Dr as [(x & y & Ix & Iy & Es & Ek) | [(x & y & Ix & Iy & Es & Ek & Nk) | [(x & y & i & Ix & Iy & Ep & _ & _) | [(_ & x & i & Ix & Es & Ni) | (_ & x & Ix & Es & _)]]]].
+      * destruct Ix as [<-|[]]. cbn [XOne.rs XOne.rk] in Es, Ek.
+        destruct Iy as [<-|[<-|[]]]; cbn [XOne.wi XOne.wk] in Es, Ek; [exact (Ek eq_refl)|discriminate Es].
+      * destruct Ix as [<-|[]]. cbn [XOne.rs XOne.rk XOne.rv] in Es, Ek, Nk.
+        destruct Iy as [<-|[<-|[]]]; cbn [XOne.wi XOne.wk XOne.wv] in Es, Ek, Nk; [|discriminate Es].
+        rewrite (proj1 after_cmeth) in Nk. exact (Nk (XOneH1B.hok_refl _)).
+      * destruct Ix as [<-|[]]. destruct Iy as [<-|[]]. cbn [XOne.rp] in Ep. exact (Ep eq_refl).
+      * destruct Ix as [<-|[]]. cbn [XOne.rs] in Es. injection Es as <-.
+        apply Ni. cbn [map XOne.wi]. left. reflexivity.
+      * destruct Ix as [<-|[]]. cbn [XOne.rs] in Es. discriminate Es.
+    + unfold XOne.Orphan in Orp. destruct Orp as [(_ & k & Ik & Nk) | (_ & k & Ik & Nk)].
+      * apply Nk. cbn [XOneH1B.xone XOne.rsp XOne.rqs] in Ik |- *.
+        unfold XOne.wkeys in Ik. unfold XOne.rkeys.
+        rewrite (strip_after_rsp_w cx g) in Ik. cbn [map XOne.wk XOne.somes] in Ik.
+        rewrite XOneH1B.strip_hq, (after_xf_rqs_r cx g). cbn [map XOne.rk XOne.somes].
+        destruct Ik as [<-|[]]. left. reflexivity.
+      * apply Nk. cbn [XOneH1B.xone XOne.rsp XOne.rqs] in Ik |- *.
+        unfold XOne.rkeys in Ik. unfold XOne.wkeys.
+        rewrite (strip_after_rsp cx g) in Ik. cbn [map XOne.rk XOne.somes] in Ik.
+        rewrite XOneH1B.strip_hq, (after_xf_rqs_w cx g). cbn [map XOne.wk XOne.somes].
+        destruct Ik as [<-|[]]. left. reflexivity.
+    + unfold XOne.ExtraFinal in Ef. destruct Ef as (x & y & k & Ix & Iy & Ep & _).
+      cbn [XOneH1B.xone XOne.rsp] in Ix, Iy. rewrite (strip_after_rsp cx g) in Ix, Iy.
+      destruct Ix as [<-|[]]. destruct Iy as [<-|[]]. cbn [XOne.rp] in Ep. exact (Ep eq_refl).
+    + unfold XOne.EndConflict in Ec. destruct Ec as (k & s & _ & Lw & Ns).
+      cbn [XOneH1B.xone XOne.cq XOneH1B.strip XOneH1B.hcq] in Lw.
+      rewrite Ecq in Lw. apply Ns.
+      refine (lookup_all_ended _ k s _ Lw). intros p [<-|[<-|[]]]; reflexivity.
+    + unfold XOne.EndConflict in Ec. destruct Ec as (k & s & _ & Lw & Ns).
+      cbn [XOneH1B.xone XOne.sr XOneH1B.strip XOneH1B.hsr] in Lw.
+      rewrite Esr in Lw. apply Ns.
+      refine (lookup_all_ended _ k s _ Lw). intros p [<-|[]]; reflexivity.
+  - unfold XOneH1B.Boundary in Bq. destruct Bq as (_ & [(x & Ix & Nx) | (p & Ep & _)]).
+    + rewrite XOneH1B.strip_hq, (after_xf_hq_br cx g) in Ix.
+      destruct Ix as [<-|[]]. apply Nx. rewrite XOneH1B.strip_hq, (after_xf_hq_bw cx g).
+      cbn [map XOneH1B.bsp fst snd]. left. reflexivity.
+    + rewrite XOneH1B.strip_hq in Ep. discriminate Ep.
+  - unfold XOneH1B.Boundary in Br. destruct Br as (_ & [(x & Ix & Nx) | (p & Ep & _)]).
+    + rewrite (strip_after_br cx g) in Ix.
+      destruct Ix as [<-|[]]. apply Nx.
+      cbn [XOneH1B.strip XOneH1B.hr XOneH1B.bw]. rewrite (after_xf_bw cx g).
+      cbn [map XOneH1B.bsp fst snd]. left. reflexivity.
+    + cbn [XOneH1B.strip XOneH1B.hr XOneH1B.bp] in Ep. discriminate Ep.
+  - unfold XOneH1B.Overlap in Oq. destruct Oq as (p & x & Ep & _). rewrite XOneH1B.strip_hq in Ep. discriminate Ep.
+  - unfold XOneH1B.Overlap in Or. destruct Or as (p & x & Ep & _). cbn [XOneH1B.strip XOneH1B.hr XOneH1B.bp] in Ep. discriminate Ep.
+  - unfold XOneH1B.CompConflict in Cc. destruct Cc as (c & Ic & _). cbn [XOneH1B.strip XOneH1B.hcomp] in Ic. destruct Ic.
+Qed.
+
+(** So the candidate does not judge this execution a violation: the only
+    misattribution is the one the 408 clause excuses. *)
+Theorem after_xf_consistent cx g : ~ XOneH1B.HConflict (after_xf cx g).
+Proof. exact (XOneH1B.res408_consistent _ 1 (after_xf_res408 cx g) (after_xf_noconflict cx g)). Qed.
+
+(** ** HS622: the records are complete
+
+    [XOneH1B.HComplete] asks for the nine items of evidence, the method
+    of every keyed response record, and that the connection be finished.
+    The one condition the execution does not settle by itself is the
+    request views being full, which by HS474 is the target identity
+    being determined - the same condition HCC v1 carries. *)
+
+Lemma hq_full v : RField5.qfull v -> XOneH1B.hfull (XOneH1B.HQ v).
+Proof.
+  intros (M & (t & i & Et & Ec & Ei) & F & C & T & S).
+  cbn [XOneH1B.HQ]. unfold XOneH1B.hfull.
+  cbn [XOneH1B.h1k XOneH1B.h1m XOneH1B.h1f XOneH1B.h1c XOneH1B.h1tr XOneH1B.h1t XOneH1B.h1st].
+  split; [discriminate|]. split; [exact M|]. split; [exact F|]. split; [exact C|]. split; [exact T|].
+  split.
+  - intros _. split; [exists t, i; split; [exact Et|split; [exact Ec|exact Ei]]|exact S].
+  - intros N. exfalso. exact (N eq_refl).
+Qed.
+
+Lemma after_xf_rsp_r cx g :
+  XOne.r (XOneH1B.xdir (XOneH1B.hr (after_xf cx g))) =
+  [XOne.Rd 0 (Some 0) (Some (0, 0)) (rsp_hv_known (cmeth ak8 0) HFDuplexEx.ok3_r false);
+   XOne.Rd 1 (Some 1) (Some (0, 1)) (rsp_hv_known (cmeth ak8 1) HFMultiEx.r408 true)].
+Proof.
+  cbn [XOneH1B.xdir XOne.r]. rewrite (after_xf_br cx g), (after_xf_bw cx g). vm_compute. reflexivity.
+Qed.
+
+Lemma after_xf_rsp_w cx g :
+  XOne.w (XOneH1B.xdir (XOneH1B.hr (after_xf cx g))) =
+  [XOne.Wr (0, 0) (Some 0) (rsp_hv_known (req_method gq) HFDuplexEx.ok3_r false);
+   XOne.Wr (0, 1) None (rsp_hv_conn HFMultiEx.r408 true)].
+Proof. cbn [XOneH1B.xdir XOne.w]. rewrite (after_xf_bw cx g). vm_compute. reflexivity. Qed.
+
+Lemma after_xf_rqs cx g : XOne.rqs (XOneH1B.xone (after_xf cx g)) = XOneH1B.xdir (XOneH1B.hq (after_xf cx g)).
+Proof. reflexivity. Qed.
+
+Lemma after_xf_rsp cx g : XOne.rsp (XOneH1B.xone (after_xf cx g)) = XOneH1B.xdir (XOneH1B.hr (after_xf cx g)).
+Proof. reflexivity. Qed.
+
+Lemma after_xf_keys cx g :
+  XOne.wkeys (XOne.rqs (XOneH1B.xone (after_xf cx g))) = [0; 1] /\
+  XOne.rkeys (XOne.rqs (XOneH1B.xone (after_xf cx g))) = [0].
+Proof.
+  rewrite (after_xf_rqs cx g). unfold XOne.wkeys, XOne.rkeys.
+  rewrite (after_xf_rqs_w cx g), (after_xf_rqs_r cx g).
+  cbn [map XOne.wk XOne.rk XOne.somes]. split; reflexivity.
+Qed.
+
+Theorem after_xf_complete cx g : HSOne.TargetDet cx gq -> XOneH1B.HComplete (after_xf cx g).
+Proof.
+  intros TD.
+  assert (Qf : XOneH1B.hfull (XOneH1B.HQ (qvf cx g gq))).
+  { apply hq_full. unfold qvf. apply HSQview.qv_full. exact TD. }
+  pose proof (after_xf_states cx g) as (Ecq & Ecr & Esq & Esr).
+  pose proof (after_xf_keys cx g) as (Eks & Erd).
+  split; [|split].
+  - unfold XOne.Evidence. rewrite (after_xf_rqs cx g), (after_xf_rsp cx g).
+    split; [cbn [XOneH1B.xone XOne.pc XOne.ps after_xf]; split; discriminate|].
+    split; [split; reflexivity|].
+    split; [split; reflexivity|].
+    split.
+    { intros x Ix. rewrite (after_xf_rqs_r cx g) in Ix. destruct Ix as [<-|[]]. discriminate. }
+    split.
+    { intros x Ix. rewrite (after_xf_rsp_r cx g) in Ix. destruct Ix as [<-|[<-|[]]]; discriminate. }
+    split.
+    { intros x i Ix Es. rewrite (after_xf_rqs_r cx g) in Ix. destruct Ix as [<-|[]].
+      cbn [XOne.rs] in Es. injection Es as <-.
+      rewrite (after_xf_rqs_w cx g). cbn [map XOne.wi]. left. reflexivity. }
+    split.
+    { intros x i Ix Es. rewrite (after_xf_rsp_r cx g) in Ix. rewrite (after_xf_rsp_w cx g).
+      cbn [map XOne.wi]. destruct Ix as [<-|[<-|[]]]; cbn [XOne.rs] in Es; injection Es as <-;
+        [left; reflexivity|right; left; reflexivity]. }
+    split.
+    { split.
+      - intros y Iy. rewrite (after_xf_rqs_w cx g) in Iy.
+        destruct Iy as [<-|[<-|[]]]; cbn [XOne.wv]; exact Qf.
+      - intros x Ix. rewrite (after_xf_rqs_r cx g) in Ix.
+        destruct Ix as [<-|[]]; cbn [XOne.rv]; exact Qf. }
+    split.
+    + intros y Iy. rewrite (after_xf_rsp_w cx g) in Iy. destruct Iy as [<-|[<-|[]]]; cbn [XOne.wv].
+      * apply rsp_hv_known_full. vm_compute. discriminate.
+      * apply rsp_hv_conn_full.
+    + intros x Ix. rewrite (after_xf_rsp_r cx g) in Ix. destruct Ix as [<-|[<-|[]]]; cbn [XOne.rv];
+        apply rsp_hv_known_full; vm_compute; discriminate.
+  - unfold XOneH1B.MethFull. rewrite (after_xf_rsp cx g). split.
+    + intros y Iy Nk. rewrite (after_xf_rsp_w cx g) in Iy. destruct Iy as [<-|[<-|[]]]; cbn [XOne.wv XOne.wk] in *.
+      * apply rsp_hv_known_meth.
+      * exfalso. exact (Nk eq_refl).
+    + intros x Ix _. rewrite (after_xf_rsp_r cx g) in Ix.
+      destruct Ix as [<-|[<-|[]]]; cbn [XOne.rv]; apply rsp_hv_known_meth.
+  - unfold XOneH1B.HFinished. cbv zeta. rewrite Eks, Erd.
+    split.
+    { intros k Ik. cbn [XOneH1B.xone XOne.cq]. rewrite Ecq.
+      exists XOne.Ended. destruct Ik as [<-|[<-|[]]]; split; reflexivity. }
+    split.
+    { intros k Ik. cbn [XOneH1B.xone XOne.cr]. rewrite Ecr.
+      exists XOne.Ended. destruct Ik as [<-|[<-|[]]]; split; reflexivity. }
+    split.
+    { intros k Ik. destruct Ik as [<-|[<-|[]]].
+      - left. split; [left; reflexivity|]. split.
+        + intros j Ij. cbn [XOneH1B.xone XOne.sq]. rewrite Esq.
+          exists XOne.Ended. destruct Ij as [<-|[]]; split; reflexivity.
+        + intros j Ij. cbn [XOneH1B.xone XOne.sr]. rewrite Esr.
+          exists XOne.Ended. destruct Ij as [<-|[]]; split; reflexivity.
+      - right. split; [intros [E|[]]; discriminate E|]. right. exact (after_xf_res408 cx g). }
+    split.
+    { unfold XOneH1B.TakenQ. cbv zeta. intros y Iy. rewrite (after_xf_rqs_w cx g) in Iy.
+      destruct Iy as [<-|[<-|[]]].
+      - left. exists (XOne.Rd 0 (Some 0) (Some (0, 0)) (XOneH1B.HQ (qvf cx g gq))).
+        split; [rewrite (after_xf_rqs_r cx g); left; reflexivity|reflexivity].
+      - right. exists 1. split; [reflexivity|]. right. right. exact (after_xf_res408 cx g). }
+    split.
+    { unfold XOneH1B.TakenR. cbv zeta. intros y Iy. rewrite (after_xf_rsp_w cx g) in Iy.
+      destruct Iy as [<-|[<-|[]]]; left.
+      - exists (XOne.Rd 0 (Some 0) (Some (0, 0)) (rsp_hv_known (cmeth ak8 0) HFDuplexEx.ok3_r false)).
+        split; [rewrite (after_xf_rsp_r cx g); left; reflexivity|reflexivity].
+      - exists (XOne.Rd 1 (Some 1) (Some (0, 1)) (rsp_hv_known (cmeth ak8 1) HFMultiEx.r408 true)).
+        split; [rewrite (after_xf_rsp_r cx g); right; left; reflexivity|reflexivity]. }
+    split.
+    { intros k Lk. cbn [XOneH1B.xone XOne.cr] in Lk. rewrite Ecr in Lk.
+      pose proof (XOne.lookup_in _ _ _ Lk) as Ik. rewrite (after_xf_rsp cx g), (after_xf_rsp_r cx g).
+      destruct Ik as [E|[E|[]]]; injection E as <-.
+      - exists (XOne.Rd 0 (Some 0) (Some (0, 0)) (rsp_hv_known (cmeth ak8 0) HFDuplexEx.ok3_r false)).
+        split; [left; reflexivity|]. split; [reflexivity|vm_compute; reflexivity].
+      - exists (XOne.Rd 1 (Some 1) (Some (0, 1)) (rsp_hv_known (cmeth ak8 1) HFMultiEx.r408 true)).
+        split; [right; left; reflexivity|]. split; [reflexivity|vm_compute; reflexivity]. }
+    split; reflexivity.
+Qed.
+
+(** ** HS623: the verdict on this execution
+
+    Well-formed, consistent, complete: the candidate judges the run of
+    HS516 safe, and it is the 408 clause that carries the one
+    misattribution the client's own records contain. *)
+Theorem after_xf_safe cx g : HSOne.TargetDet cx gq -> XOneH1B.HSafe (after_xf cx g).
+Proof.
+  intros TD. split; [exact (after_xf_wf cx g)|].
+  split; [exact (after_xf_consistent cx g)|exact (after_xf_complete cx g TD)].
+Qed.
+
+Theorem after_xf_not_viol cx g : ~ XOneH1B.HViol (after_xf cx g).
+Proof. intros (_ & C). exact (after_xf_consistent cx g C). Qed.
+
+Theorem after_xf_not_gap cx g : HSOne.TargetDet cx gq -> ~ XOneH1B.HGap (after_xf cx g).
+Proof. intros TD (_ & _ & Nc). exact (Nc (after_xf_complete cx g TD)). Qed.
