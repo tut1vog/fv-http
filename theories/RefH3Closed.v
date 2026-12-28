@@ -71,7 +71,7 @@ Definition finnedb (es : list event3) id := existsb (fun e => match e with H3Cam
 Lemma finnedb_ok es id : finnedb es id = true <-> finned es id.
 Proof.
   unfold finnedb, finned. rewrite existsb_exists. split.
-  - intros (e & I & E). destruct e as [|d| | | |]; try discriminate. apply andb_true_iff in E as [A B]. apply Nat.eqb_eq in A. eauto.
+  - intros (e & I & E). destruct e as [|d| | | | |]; try discriminate. apply andb_true_iff in E as [A B]. apply Nat.eqb_eq in A. eauto.
   - intros (d & I & A & B). exists (H3Came d). split; [exact I|]. now rewrite (proj2 (Nat.eqb_eq _ _) A), B.
 Qed.
 Definition weight3 es id := length (heard es id) + if finnedb es id then 1 else 0.

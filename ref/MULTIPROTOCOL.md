@@ -51,7 +51,7 @@ printf hello | _build/ref-quic/bin/python ref/quic.py client 127.0.0.1 8443 ca.p
 
 **服务范围。** 服务端与 HTTP/1.1、HTTP/2 源站是同一个服务：回答 GET / 与 POST /，其他方法、路径和 authority 得到相应的状态码，`Expect: 100-continue` 先得到 100。合法的 CONNECT 得到 4xx，不提供隧道。不提供推送和早期数据。内容长度不限。客户端接受任意状态码、中间响应和尾部，一次报告全部请求的结果。
 
-**QPACK。** 作为解码器，两端都支持动态表，容量 4096，最多 16 条阻塞流，按 RFC 9204 发送确认、取消和插入计数。作为编码器，两端只用静态表和原文表示，不开启编码器流，RFC 9204 §2.1 允许这样做。
+**QPACK。** 作为解码器，两端都支持动态表，容量 4096，最多 16 条阻塞流，按 RFC 9204 发送确认、取消和插入计数。作为编码器，两端默认只用静态表和原文表示，不开启编码器流，RFC 9204 §2.1 允许这样做。加上 `--table 容量 阻塞流数` 后改用 [RefH3Dynamic](../theories/RefH3Dynamic.v) 的动态表层：按参数声明自己的限制，在对端声明的限制内用动态表编码。客户端的请求在对端的 SETTINGS 到达之前就发出，所以实际用到动态表的是源站的响应。
 
 **对端的合法选择。** 单向流按首部的类型识别，不依赖流号和到达次序。[RefH3Door](../theories/RefH3Door.v) 的 `uni_right` 把每条流的读取对应到 HF 的流类型和控制流转换，`unknown_tolerated` 证明未知与保留类型不引起错误。对端可以使用任意合法设置。客户端不等待对端的 SETTINGS 就发出请求。
 
@@ -59,7 +59,7 @@ printf hello | _build/ref-quic/bin/python ref/quic.py client 127.0.0.1 8443 ca.p
 
 **互操作实验。** `test_mux.py` 让提取程序的服务端和客户端分别与 aioquic 自带的 HTTP/3 层通信，后者使用 ls-qpack 编解码，两个方向都包含并发请求和分段正文。另有逐事件的测试，直接向控制器给出手写的字节。双方共用同一个 QUIC 传输库，所以这只是一次独立 HTTP/3 层的实验，不能说明与一般 HTTP/3 实现互通。
 
-**封闭系统。** 本仓库的客户端与源站直接相连时，[RefH3Closed](../theories/RefH3Closed.v) 证明任意切分、交错和中断下的安全性，以及不中断时的完成。`test_mux.py` 用提取的两个程序按同样的传输规则作随机调度，核对报告。见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
+**封闭系统。** 本仓库的客户端与源站直接相连时，[RefH3Closed](../theories/RefH3Closed.v) 证明任意切分、交错和中断下的安全性，以及不中断时的完成。`test_mux.py` 用提取的两个程序按同样的传输规则作随机调度，核对报告，其中包括取消、拒绝、GOAWAY，以及双方各种表容量与阻塞流上限下的动态表。见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
 
 [RefH3](../theories/RefH3.v) 的 `ref3_decode_ok` 将字节解析接到 InstQpack 和 Qpack 的解码关系。`ref3_progress` 和 [RefMuxPolicy](../theories/RefMuxPolicy.v) 的 `scoped_write`、`scoped_progress` 针对最初的单消息读取函数，证明匹配的 GET、POST 请求在任意合法流号、分段和交错下可得到相应答复。现在的程序不再调用那个读取函数，这些定理作为消息构造的独立结果保留。
 

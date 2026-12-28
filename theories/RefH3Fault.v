@@ -191,14 +191,14 @@ Proof.
   intros Op [[Wt ->]|(So & R & _)] S.
   { assert (W0 : c_life c0 = Waiting3).
     { destruct Op as [(name & ->)|(name & jobs & E)]; [reflexivity|]. unfold conn3_client in E. destruct (_ && _); [|discriminate]. now injection E as <-. }
-    unfold stopped in S. rewrite W0 in S. destruct S as (-> & P & L & N). cbn [ground]. unfold outside. rewrite W0. destruct e as [p| | | | |]; auto.
+    unfold stopped in S. rewrite W0 in S. destruct S as (-> & P & L & N). cbn [ground]. unfold outside. rewrite W0. destruct e as [p| | | | | |j]; auto; [|destruct L; now left|destruct L; right; eauto].
     intros ->. specialize (P _ eq_refl). rewrite (proj2 (bytes_eqb_eq _ _) eq_refl) in P. discriminate. }
   unfold stopped in S. rewrite R in S. destruct S as [S N]. unfold live_step in S. destruct (running_step c e) as [|w'] eqn:X; [discriminate|]. injection S as ->.
   assert (Out : forall id, peer_uni (c_server c) id = false -> request_id id = false \/ (c_server c = false /\ known c id = false) -> (negb (c_server c) && (id mod 4 =? 1)) = false -> foreign c id).
   { intros id A B D. split; [intros U; apply peer_uni_right in U; congruence|]. split.
     - destruct B as [B|B]; [left; intros U; apply request_right in U; congruence|now right].
     - intros V. rewrite V in D. now apply Nat.eqb_neq in D. }
-  pose proof So as [[K Sd] B C D E F]. destruct e as [p|d|id code|id code| |]; cbn [running_step] in X.
+  pose proof So as [[K Sd] B C D E F]. destruct e as [p|d|id code|id code| | |id]; cbn [running_step] in X.
   - injection X as <-. cbn [ground]. unfold outside. now rewrite R.
   - cbv zeta in X. destruct (peer_uni _ _) eqn:U; [apply uni_grounded with (acts := acts3 t); auto; now apply peer_uni_right|].
     destruct (request_id _) eqn:Q.
@@ -241,4 +241,6 @@ Proof.
     + destruct (_ && _); [|discriminate]. unfold refuse3 in X. destruct (lane_of _ _); discriminate.
   - unfold leave3 in X. destruct (c_server c), (c_cut c); try discriminate. destruct (_ <? _)%Z; discriminate.
   - contradiction.
+  - unfold cancel3 in X. destruct (negb _); [discriminate|]. destruct (c_server c); [destruct (over3 c id); [discriminate|]; unfold refuse3 in X; destruct (lane_of _ _); discriminate|].
+    destruct (got c id); [discriminate|]. cbn [leave and_then] in X. unfold finish in X. destruct (forallb _ _); discriminate.
 Qed.

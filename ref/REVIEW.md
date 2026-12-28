@@ -215,3 +215,33 @@ HF 的定义和程序行为都没有为这四项改动。
 需要评审留意的四点。第一，进展针对两个指定的程序，没有证明任意合法对端下的进展。第二，传输是模型，字节终会到达是假设。第三，系统中没有要求源站停止接受请求的操作，因此没有 GOAWAY，复位、动态表和其他 SETTINGS 也不会出现，这些情形仍只有单端的定理。第四，公平性条件只要求传输不永远停住，不要求每条流都轮到，因为每次执行的步数有上限。
 
 验收时指出一处说明不准确：`c3_results` 中的 `Lost3` 在执行中间只表示还没有取得回答，不能一概说成连接已经结束。CONFORMANCE.md 和源文件的注释已把中间状态与最终报告分开说明。验收还要求保留一点：双端完整的 `ProvedConformance` 依赖各自的 `EnvOK`，包括证书验证和目标源站的条件。
+
+## REF-X66 至 X75 的阶段记录
+
+2026-12-28，HTTP/3 的流复位、GOAWAY、取消与 QPACK 动态表双端执行，用户评审有条件通过，整改见下。HF 理论、HTTP/1.1、HTTP/2 和 X65 的定理陈述没有改动。结论与边界见 [CONFORMANCE.md](CONFORMANCE.md#http3-的流复位goaway-与动态表)。
+
+| 项 | 证据 |
+| --- | --- |
+| X66 取消、复位与 STOP_SENDING 的双端系统 | `RefH3Wide.wide3`、`RefH3Wide.carries`，原系统是特例（`RefH3Wide.closed3_wide`） |
+| X67、X68 每条请求的结局与原因，GOAWAY | `RefH3Life.wide3_holds` 的 `w3_refused`、`w3_quits`、`w3_goaway`、`w3_results` |
+| X69 生命周期与进展 | `RefH3Through.wide3_bounded`、`wide3_done`、`wide_finishes`、`wide3_served` |
+| X70 总定理与具体执行 | `RefHFConforms.http3_wide`、`RefH3Ex.wide_fates` |
+| X71 动态表编码 | `RefH3Press.press_right`、`RefH3Press.section_back` |
+| X72 跨流状态依赖与非顺序解码 | `RefH3Joint` 的 `joined_*`、`RefH3Finish.deep3_holds` 的 `d3_tables`、`d3_reading`、`d3_reports` |
+| X73 双端能力协商 | 双方的表容量和阻塞流上限任意且可以不同，`d3_settings` |
+| X74 对静态表系统的模拟 | `RefH3Deep.deep3_twin`、`d3_wide`、`d3_acts`、`d3_streams` |
+| X75 阻塞流的进展、完成与总定理 | `RefH3Deep.gate_through`、`RefH3Finish.deep3_ends`、`deep3_through`、`deep3_completes`、`RefHFConforms.http3_dynamic`、`RefH3DeepEx.overtaken` |
+
+程序行为的变化：控制器新增取消请求的操作；`ref-http quic-worker` 与 `quic.py` 可以带表容量和阻塞流数启动，不带时行为与此前相同。
+
+需要评审留意的四点。第一，动态表系统的双端 `ProvedConformance` 是对内部控制器所见的执行说的，外层的 QPACK 合规由 HF 的历史与 `trace` 给出，两者合起来仍以各自的 `EnvOK` 为条件。第二，双端结论针对两个指定的程序，动态表层没有面对任意对端的单端总定理（REF-H3-10）。第三，动态表系统没有重新证明带用户要求的公平调度定理。第四，测试发现并修正了一处定理没有覆盖的缺陷：读入超过 16383 个八位组的帧时转交的长度有误，它只在对端不是本仓库程序时出现，说明第二点的边界是实在的。
+
+### 交叉评审整改（PR #863）
+
+2026-12-28 的评审有条件通过，接受 REF-H3-10，提出三项。
+
+| 项 | 问题 | 整改与证据 |
+| --- | --- | --- |
+| REF-F25 | 动态表的双向处理能力与封闭系统中实际使用动态编码的方向没有充分区分 | CONFORMANCE 第 11 节写明只有源站的响应实际使用动态编码，并给出请求方向的证据来源。`test_mux.py` 的随机调度测试核对客户端的编码器流上至多有一条设置容量的指令 |
+| REF-F26 | 排除永久阻塞的结论没有限定范围 | 限定在传输自身推动的关系 `RefH3Finish.brought3`，写明用户操作下的公平性尚未证明，列入 REF-X84 |
+| REF-F27 | 大帧缺陷应当成为永久的互操作回归案例，并明确 `retell_back` 直接覆盖的帧 | `test_mux.py` 的 `h3_long_frames`，以及与独立实现双向的大帧。覆盖的帧类型列在 CONFORMANCE 第 11 节 |

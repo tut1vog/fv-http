@@ -183,7 +183,8 @@ Proof.
 Qed.
 Lemma s_gone : c_gone c = [].
 Proof.
-  destruct (c_gone c) as [|id g] eqn:G; [reflexivity|exfalso]. destruct (proj2 T id ltac:(rewrite G; now left)) as [(code & [X|X])|[(m & X & _)|(l & L & W & U)]].
+  destruct (c_gone c) as [|id g] eqn:G; [reflexivity|exfalso]. destruct (proj2 T id ltac:(rewrite G; now left)) as [(code & [X|[X|X]])|[(m & X & _)|(l & L & W & U)]].
+  - destruct (supplied_events _ _ _ S _ X) as [Y|(q & Y)]; discriminate.
   - destruct (supplied_events _ _ _ S _ X) as [Y|(q & Y)]; discriminate.
   - destruct (supplied_events _ _ _ S _ X) as [Y|(q & Y)]; discriminate.
   - congruence.
@@ -254,7 +255,7 @@ Lemma c_outcome id x : In (id,x) (c_got c) -> exists k j l, id = stream_of k /\ 
 Proof.
   intros G. destruct (as_got _ _ _ c_asking _ _ G) as (l & L & R). destruct (c_lane _ _ (or_introl L)) as (k & j & -> & N). destruct (c_lanes _ _ N) as (l' & _ & L' & D & _). assert (l' = l) as -> by congruence. exists k,j,l. repeat (split; [first [reflexivity|assumption]|]).
   assert (W : whole l = true /\ exists m, l_dir l = Reply m /\ x = outcome_of m l).
-  { destruct x as [st b|code| | |]; cbn [outcome_right] in R; try exact R; [|destruct R as (_ & n & P & _); rewrite c_uncut in P; discriminate|destruct R].
+  { destruct x as [st b|code| | | |]; cbn [outcome_right] in R; try exact R; [|destruct R as (_ & n & P & _); rewrite c_uncut in P; discriminate|destruct R|destruct R as [_ R]; destruct (supplied_events _ _ _ S _ R) as [Y|(q & Y)]; discriminate].
     destruct R as [_ R]. destruct (supplied_events _ _ _ S _ R) as [Y|(q & Y)]; discriminate. }
   destruct W as (W & m & D' & ->). rewrite D in D'. injection D' as <-. auto.
 Qed.
@@ -280,7 +281,7 @@ Proof.
 Qed.
 Lemma c_mild e a : act_ok e c a -> forall id code, a <> H3Drop id code /\ a <> H3Quit id code.
 Proof.
-  intros A id code. split; intros ->; cbn [act_ok] in A; [destruct A as (A & _); congruence|]. rewrite Sv in A. destruct A as (_ & _ & n & A & _). rewrite c_uncut in A. discriminate.
+  intros A id code. split; intros ->; cbn [act_ok] in A; [destruct A as (A & _); congruence|]. rewrite Sv in A. destruct A as (_ & [(_ & n & A & _)|(A & _)]); [rewrite c_uncut in A; discriminate|]. destruct (c_outcome _ _ A) as (k & j & l & _ & _ & _ & _ & _ & X). unfold outcome_of in X. destruct (reply_ok _ _), (head_of l) as [h|]; try destruct (replies h); discriminate.
 Qed.
 (** The right answer, or none yet. *)
 Definition right3 j := Answered3 (rsp_status (answer_to here there j)) (rsp_body (answer_to here there j)).
@@ -320,7 +321,7 @@ Proof.
   intros O. destruct (client_open _ _ _ O) as (-> & J & _). constructor; [right; eauto| |].
   - unfold script_ok. cbn [conn3_open c_server c_jobs]. unfold down. rewrite length_map, Nat.eqb_refl. cbn [andb]. clear O. induction jobs as [|j l IH]; [reflexivity|]. cbn [forallb] in J. apply andb_true_iff in J as [J1 J2]. cbn [map combine forallb fst snd]. rewrite (sn_fine _ _ _ (answered_so here _ _ J1)). exact (IH J2).
   - cbn [conn3_open c_server]. intros es acts x So (Sv & Nm & Jb & _) S T _. destruct (c_streams here there jobs J _ _ _ So Sv Nm Jb S) as [A B]. split; [exact A|]. split; [exact B|].
-    intros e a. exact (c_mild here there jobs _ _ _ So Sv S e a).
+    intros e a. exact (c_mild here there jobs _ _ _ So Sv Nm Jb S e a).
 Qed.
 
 (** ** When it is done *)
@@ -368,7 +369,7 @@ Lemma refuse3_plain c id stop : plain3 c (refuse3 c id stop).
 Proof. unfold refuse3. destruct (lane_of _ _); destruct stop; split; try reflexivity; repeat constructor. Qed.
 Theorem step_ends c e : ends_so c (running_step c e).
 Proof.
-  destruct e as [p|d|id code|id code| |]; cbn [running_step]; try constructor.
+  destruct e as [p|d|id code|id code| | |id]; cbn [running_step]; try constructor.
   - cbv zeta. destruct (peer_uni _ _).
     + unfold uni_came. cbv zeta. destruct (uni_step _ _ _ _ _) as [dr|]; [|constructor]. assert (Q : forall c1, c_life c1 = c_life c -> ends_so c (settle c1)) by (intros c1 E; apply (ends_from c c1 _ E), settle_ends).
       destruct (kind_of _ _) as [[]|]; try (apply Q; reflexivity); [destruct (instruct _ _ _ _) as [[m y]|]; [now apply Q|constructor]|destruct (attend _ _); [left; split; [reflexivity|constructor]|constructor]].
@@ -379,6 +380,9 @@ Proof.
     + destruct (known _ _); [|constructor]. destruct (got _ _); [left; split; [reflexivity|constructor]|]. eapply ends_from; [|apply finish_ends]. reflexivity.
   - destruct (my_critical _ _); [constructor|]. destruct (_ && _); [apply plain_ends, refuse3_plain|left; split; [reflexivity|constructor]].
   - unfold leave3. destruct (c_server c), (c_cut c); try (left; split; [reflexivity|constructor]). cbv zeta. destruct (_ <? _)%Z; left; split; try reflexivity; repeat constructor.
+  - unfold cancel3. destruct (negb _); [left; split; [reflexivity|constructor]|]. destruct (c_server c).
+    + destruct (over3 _ _); [left; split; [reflexivity|constructor]|apply plain_ends, refuse3_plain].
+    + destruct (got _ _); [left; split; [reflexivity|constructor]|]. apply ends_then; [split; [reflexivity|repeat constructor]|]. intros c1 a _. apply finish_ends.
 Qed.
 Theorem live_ends c e : ends_so c (live_step c e).
 Proof.

@@ -1,6 +1,6 @@
 From Stdlib Require Import ZArith Extraction ExtrOcamlBasic ExtrOcamlChar Arith.
 From FvHttp Require Abnf RefMatch.
-From FvHttp Require Import RefDesk RefH3Run RefH3Fault RefH2Run RefRelay RefUser RefBridgeWire RefH2 RefH3 RefProxy RefCore RefTimed RefLife RefStream RefOutbound RefTransport RefClient RefServer RSer HFClientConn HFServerConn.
+From FvHttp Require Import RefDesk RefH3Dynamic RefH3Run RefH3Fault RefH2Run RefRelay RefUser RefBridgeWire RefH2 RefH3 RefProxy RefCore RefTimed RefLife RefStream RefOutbound RefTransport RefClient RefServer RSer HFClientConn HFServerConn.
 
 
 Extract Inductive nat => "Ref_nat.t" ["Ref_nat.zero" "Ref_nat.succ"]
@@ -40,4 +40,4 @@ Extraction "Ref_match.ml" RefMatch.quick.
 Extract Inductive Abnf.rule => "Ref_match.rule"
   ["Ref_match.REps" "Ref_match.RRange" "Ref_match.RSeq" "Ref_match.RAlt" "Ref_match.RStar"].
 Extract Constant Abnf.matchb => "Ref_match.quick".
-Extraction "Ref_http.ml" bridge_request_as bridge_response relay_open relay_next relay_did desk_open desk_decide desk_next desk_did desk_shown user_session user_next user_did arriving mux_server mux_client mux_next mux_did mux_shown reason_code blame conn3_server conn3_client conn3_did blame3.
+Extraction "Ref_http.ml" bridge_request_as bridge_response relay_open relay_next relay_did desk_open desk_decide desk_next desk_did desk_shown user_session user_next user_did arriving mux_server mux_client mux_next mux_did mux_shown reason_code blame conn3_server conn3_client conn3_did blame3 dyn3_server dyn3_client dyn3_did.
