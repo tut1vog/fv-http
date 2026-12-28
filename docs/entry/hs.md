@@ -1988,7 +1988,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry limitations-scope 3545 -->
 - **候选版的裁决还没算（F260）**：候选的 `hok_conn` 归 SD-II，而 `XOneH1B.Res408`、`XOneH1B.TakenQ`、`XOneH1B.HFinished`、`XOneH1B.HConflict` 都要跟着换一遍才能算出候选版裁决。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身。
 - **Gap 只有判据，没有落在判据上的具体执行**：`HSXLife.part_q_gap`、`HSXLife.part_r_gap` 给出什么形状判 `XOneH1B.HGap`，但还没有一条具体执行被证明具有那个形状；`HSXViews.after_x1` 已知 `~ XOneH1B.HSafe`，还要排除 `XOneH1B.HConflict` 才能定为 Gap。
-- **候选的观察记不住两个方向之间的事件顺序**（HS625，交 SD-II 与 HF-X）：`XOneH1B.HConflict0` 与 `XOneH1B.HComplete` 的子句只在同一个方向内部比较区间，所以「服务器在读完请求之前就答复」在这份观察里不是一个形状，候选判不出它；要让它可判，跨方向的顺序证据只能由 HF-X 的事件历史提供。
+- **候选的观察记不住两个方向之间的事件顺序**（HS625 提出，SD-II 已登记为 V-11，留待 v0.2 接口）：`XOneH1B.HConflict0` 与 `XOneH1B.HComplete` 的子句只在同一个方向内部比较区间，所以「服务器在读完请求之前就答复」在这份观察里不是一个形状，候选判不出它。提前响应本身合规，顺序证据真正有用的地方是归属——响应写出时对应请求读到了哪里；要补的形状是这一项，证据来自 HF-X 的联合事件历史，与 HF-X-III 的生命周期接口一起设计。
 
 <!-- entry limitations-scope 3544 -->
 - **连接级响应的分界比较过强，已登记为 HCC-X v0.1 的定义缺口**（HS620 提出，SD-II 在 V-C8 裁决，F256–F260）：`XOneH1B.Res408` 要两侧对那条 408 的视图在 `XOneH1B.hok` 下一致，其中含 `h1bd` 相等，即定界方法一致。`HSXHead.head_viol` 给出域内一条真实执行：客户端待答请求是 HEAD，两侧读到同一段字节、同一组字段、同一具空正文、同一个关闭，只因为一侧按 `Content-Length` 一侧按 §6.3 第 1 条，冻结版就判 `XOneH1B.HViol`。候选放松（连接级响应不比较 `h1bd`）归 SD-II；HS 主线仍以冻结版为准。
