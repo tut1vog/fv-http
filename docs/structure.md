@@ -797,6 +797,7 @@
 | `docs/sd-tr-iii.md` | SD-TR-III 报告：响应归属的充分性，请求消费的统一候选，冻结前的三项检查 |
 | `docs/sd-tr-iv.md` | SD-TR-IV 报告：请求边界的充分性，候选在 `RTSys` 上的成立，`Judge` 的使用限制 |
 | `docs/sd-tr-v.md` | SD-TR-V-A 报告：事务级联合精化，哪些联合约束必要、冗余或缺证据 |
+| `docs/sd-tr-v-e.md` | SD-TR-V-E 报告：Desync 核心的必要性、充分性与生效时刻，候选 `Sync2`，v0.2 的派生冲突分类 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -862,6 +863,13 @@
 | `theories/TRSyncEx.v` | SD-TR-V：见证：字节相同而归属不同；状态、方法、长度的两种作用；V-C 见证的重新归类 |
 | `theories/TRInteg.v` | SD-TR-V：内容完整性层：转换来源与授权、描述是否如实；错误、未知与正确三分 |
 | `theories/TRIntegMake.v` | SD-TR-V：内容完整性层在自产表示域上与 v0.2 的对照；单次转换需要登记什么 |
+| `theories/TRApart.v` | SD-TR-V：核心五个分量各有只违反它的历史；`Closes` 由响应种类不变推出 |
+| `theories/TRWhen.v` | SD-TR-V：各项义务的生效时刻；单跳事务对应错误 `Crossing`；候选 `Sync2`（尚未采用）与 `Sync` 的精确差别 |
+| `theories/TRFacts.v` | SD-TR-V：独立列出的失步事实 `OutOfStep`；候选对它充分且必要 |
+| `theories/TRWhenMake.v` | SD-TR-V：含自产表示的域上候选与 `Sync` 判定相同 |
+| `theories/TRWhenRun.v` | SD-TR-V：首轮两跳域上候选等于 `Sync` 加上不重复交付 |
+| `theories/TRWhenEx.v` | SD-TR-V：见证：未交付的乱序、未写出的错误选择、重复交付、只有登记出错 |
+| `theories/TRKinds.v` | SD-TR-V：由 HCC-X v0.2 派生的三类冲突（失步、完整性、证据不足）及其可靠性 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |

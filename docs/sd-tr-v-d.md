@@ -179,7 +179,7 @@ $$\mathrm{CommunicationIntegrity}(E)\iff\exists h,\ \mathrm{Realizes}(E,h)\land\
 | 允许重新编码 | 否，但 v0.2 把它判为 Viol | 不放宽规则；改为说明冲突属于哪一类 |
 | 上游响应未知判为证据不足 | 否，Safe 不变 | 在派生分类中单列为证据不足 |
 
-用户同时批准为 v0.2 增加一个**派生的冲突分类**，v0.2 的定义不变，留给 SD-TR-V-E：`DesyncConflict` 是已证明的事务失步，`IntegrityConflict` 是已证明的内容、字段或表示错误，`EvidenceGap` 是证据不足。同一观察可以同时属于多类，证据不足不能覆盖已经成立的失步。不能把所有 `FConfA` 都等同于 Desync：`TRSyncMake.assoc_core` 依赖响应种类保持不变等条件。
+用户同时批准为 v0.2 增加一个**派生的冲突分类**，v0.2 的定义不变，见 [SD-TR-V-E](sd-tr-v-e.md)：`DesyncConflict` 是已证明的事务失步，`IntegrityConflict` 是已证明的内容、字段或表示错误，`EvidenceGap` 是证据不足。同一观察可以同时属于多类，证据不足不能覆盖已经成立的失步。不能把所有 `FConfA` 都等同于 Desync：`TRSyncMake.assoc_core` 依赖响应种类保持不变等条件。
 
 **3. 暂不设 SD 2.0。** 边界、结束与协议切换在两个域内由系统构造保证，核心的这几项还没有在可能出错的执行上受到检验。
 
@@ -203,8 +203,8 @@ $$\mathrm{CommunicationIntegrity}(E)\iff\exists h,\ \mathrm{Realizes}(E,h)\land\
 
 ## 十、限制
 
-- **两项条件的生效时刻不一致**：`TransactionLink` 只在回答写出至少一个八位组后才要求，`ProtocolState` 的响应种类对尚未写出的转换也要求。前者可能延迟识别源站的乱序作答，后者可能把可撤销的内部选择提前判错。两处都留给 SD-TR-V-E 核对。
-- `Closes` 允许同一事务再次登记同一条最终响应。它没有区分“同一响应分几次写出”与“同一最终响应被完整重复交付”，留给 SD-TR-V-E。
+- **两项条件的生效时刻不一致**：`TransactionLink` 只在回答写出至少一个八位组后才要求，`ProtocolState` 的响应种类对尚未写出的转换也要求。前者可能延迟识别源站的乱序作答，后者可能把可撤销的内部选择提前判错。两处已由 [SD-TR-V-E](sd-tr-v-e.md) 确认，并给出待裁决的候选。
+- `Closes` 允许同一事务再次登记同一条最终响应。它没有区分“同一响应分几次写出”与“同一最终响应被完整重复交付”，后者确实没有分量承担，见 [SD-TR-V-E](sd-tr-v-e.md)。
 
 - `Sync` 与通俗意义上的 Desync 是否一致，靠定义对照与第五节的逐项检查支持，不是定理。
 - 目标命题“满足事务一致性的执行不会错位、混淆或失步”按定义成立；本轮证明的是它不受内容转换影响，且错误不可修复。没有证明某类代理一定满足 `Sync`。
