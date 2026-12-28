@@ -5,6 +5,8 @@
     steps are those of [HapFeed]: they already let a response through while
     the request is written on.  HAProxy makes no response of its own.
 
+    - [ENgx]: what nginx has read, for a request or by the lingering close, is
+      within what arrived at it;
     - [early_order]: at each moment, what a receiver has is a front part of
       what its sender gave.  This is about the run itself;
     - [settled_order]: a state without [NgxEarly.early] satisfies
@@ -61,7 +63,7 @@ Inductive egstep : est -> est -> Prop :=
 | EClient c s l r n x : Cl c (out_of K s) x -> egstep (Est c s l r n) (Est (c ++ x) s l r n)
 | EHap c s l r n s' l' : Hstep s l s' l' -> starts (had K B s') c -> starts (p_in (p_of K s')) (i_wire (x_i n)) -> egstep (Est c s l r n) (Est c s' l' r n)
 | ENet c s l r n x : starts (r ++ x) (sent_of K s) -> egstep (Est c s l r n) (Est c s l (r ++ x) n)
-| ENgx c s l r n n' : Xstep n n' -> (exists z, enc r = j_got (x_j n') ++ z) -> egstep (Est c s l r n) (Est c s l r n').
+| ENgx c s l r n n' : Xstep n n' -> (exists z, enc r = j_got (x_j n') ++ z) -> (read_to n' <= Z.of_nat (length r))%Z -> egstep (Est c s l r n) (Est c s l r n').
 Definition e0 : est := Est B (Sst K (front0 K (HapMany.begin K Qs false B)) q0) l0 [] x0.
 Inductive egrun : est -> Prop :=
 | EG0 : egrun e0

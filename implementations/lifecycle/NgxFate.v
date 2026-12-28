@@ -12,11 +12,19 @@
     the output); the request is finished ([k_end]); the connection goes on to
     another request ([XKeep]).
 
-    [fev] is the record of the octets, by their places on the connection:
-    read from the kernel, taken for a request (and by which call: processed
-    or discarded), read and dropped with no request, the connection kept, the
-    connection closed.  Nothing is recorded for an octet of which the program
-    did nothing: that it is pending is not an event.
+    [fev] is the record of the octets: read from the kernel, taken for a
+    request (and by which call: processed or discarded), read and dropped with
+    no request, the connection kept, the connection closed.  The places of
+    [FTook] and [FCame] are places in the buffer of the request object
+    ([stands]); those of [FLost] are places on the connection.  [NgxOctets]
+    gives the one from the other.  Nothing is recorded for an octet of which
+    the program did nothing: that it is pending is not an event.
+
+    [FLost] (IV845): the octets that the lingering close reads into a buffer
+    of its own.  Such a read begins where the reads of the connection ended,
+    so its first place is given by the state ([read_to]), and there is none
+    after a terminal [recv] or after the close.  That the octets were there
+    is asked where the connection is known ([HccEarly.ENgx]).
 
     - [fate_past]: each octet of the body of a finished request was taken for
       that request, once, and all of them by the same call;
@@ -29,13 +37,21 @@
     - [no_reuse_early]: so not from a state with [early].
 
     Premises.  [duty] (IV-O419): a handler calls the reader or the discarder
-    before it finalizes the request.  [k_gone] (IV-O420): after a [recv] that
-    gave 0 or an error, no more octets come, so the run does not go on to
-    another request (the C code may still set the connection to keepalive,
-    and closes it at the next read).
-    Neither says that a body was read, or whose a response is.  With
-    [duty = false] the step [XRaw] exists: the connection goes on with the
-    body unread ([HccEarlyWit.no_duty]).  No axiom. *)
+    before it finalizes the request.  It is a contract for the paths that were
+    read in the source, not a theorem about each handler that nginx has.
+    [k_gone] stands for two things.  IV-O420a, of the connection: after a
+    [recv] that gave 0, or an error that nginx takes for terminal, no octet
+    comes any more.  NGX_AGAIN is not such a result.  IV-O420b, of nginx: a
+    connection whose input ended so is not used for another request
+    ([k_gone k = false] in [XKeep] and [XRaw]).  In the source,
+    [ngx_http_finalize_connection] closes on [read->eof]; it does not look at
+    [c->error], and may set the connection to keepalive then.  Such a
+    connection is closed at its next read, and by IV-O420a no request can
+    begin on it.
+    None of these says that a body was read, or whose a response is.  With
+    [duty = false] the step [XRaw] exists: the connection goes on, and the
+    buffer that is handed to the next request holds the body that was not
+    processed ([HccEarlyWit.no_duty]).  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
@@ -65,16 +81,20 @@ Definition gone (k : ctl) : ctl := Ctl (k_cnt k) (came_back (k_call k)) false (k
 Definition final (k : ctl) (resp open : bool) : ctl :=
   if k_cnt k =? 1 then Ctl 1 (k_call k) (k_disc k) (k_read k) (k_gone k) resp open true (k_ling k) else Ctl (pred (k_cnt k)) (k_call k) (k_disc k) (k_read k) (k_gone k) resp open (k_end k) (k_ling k).
 Definition lingers (k : ctl) : ctl := Ctl (k_cnt k) (k_call k) (k_disc k) (k_read k) (k_gone k) (k_resp k) (k_open k) (k_end k) true.
-Definition at_work (k : ctl) : Prop := k_gone k = false /\ ((exists h, k_call k = Inside h) \/ k_disc k = true \/ k_read k = true).
+(** A reader of the body may be called: [recv] did not end the input, and the
+    lingering close has not put its own handler in place of the reader. *)
+Definition at_work (k : ctl) : Prop := (k_gone k = false /\ k_ling k = false) /\ ((exists h, k_call k = Inside h) \/ k_disc k = true \/ k_read k = true).
 Definition kind (k : ctl) : how := match k_call k with Inside h | Back h => h | NotCalled => Discarded end.
 
 (** ** Records of the octets of a body: places on the connection *)
 Inductive fev :=
 | FTook (n : nat) (h : how) (a b : Z)      (* the filter took them, for request number [n] *)
 | FCame (a b : Z)                          (* read from the kernel *)
-| FLost (a b : Z)                          (* read by the lingering close, and dropped *)
+| FLost (a b : Z)                          (* read by the lingering close, and dropped: places on the connection *)
 | FKept (n : nat)                          (* the connection goes on behind request [n] *)
 | FShut.                                   (* the connection is closed *)
+Definition losts (F : list fev) : list (Z * Z) := flat_map (fun e => match e with FLost a b => [(a, b)] | _ => [] end) F.
+Definition lost (F : list fev) : Z := fold_right (fun p z => (snd p - fst p + z)%Z) 0%Z (losts F).
 Definition tooks (n : nat) (F : list fev) : list (how * (Z * Z)) := flat_map (fun e => match e with FTook m h a b => if m =? n then [(h, (a, b))] else [] | _ => [] end) F.
 Fixpoint Tile (h : how) (a : Z) (l : list (how * (Z * Z))) (z : Z) : Prop := match l with [] => a = z | (h', (p, q)) :: l' => h' = h /\ p = a /\ (p < q)%Z /\ Tile h q l' z end.
 Definition came (a b : Z) : list fev := if (a <? b)%Z then [FCame a b] else [].
@@ -121,6 +141,9 @@ Proof. intros R S. destruct S; [eapply ELBase; eassumption|eapply EL100; eassump
 
 Record xst := X { x_i : ist; x_e : list tev; x_k : ctl; x_f : list fev }.
 Definition x_j (x : xst) : jst := i_j (x_i x).
+(** How far the connection was read: for the requests, and then by the
+    lingering close. *)
+Definition read_to (x : xst) : Z := (Z.of_nat (length (j_got (x_j x))) + lost (x_f x))%Z.
 Definition x0 : xst := X i0 [] c0 [].
 (** The object at hand, with the same request and the body where it was. *)
 Definition still (j j' : jst) : Prop := exists o o', j_cur j = Some o /\ j_cur j' = Some o' /\ o_req o' = o_req o /\ o_hand o' = o_hand o /\ o_left o' = o_left o /\ o_at o' = o_at o /\ j_lives j' = j_lives j /\ j_got j' = j_got j /\ j_over j' = false.
@@ -152,13 +175,13 @@ Inductive xstep : xst -> xst -> Prop :=
 (* and from the handler of a discarded body *)
 | XFinDrop i E k f : handed (i_j i) = true -> k_open k = true -> k_disc k = false -> xstep (X i E k f) (X i E (final k (k_resp k) false) f)
 (* its last part: keepalive; neither the body nor its length is looked at *)
-| XKeep i E i' E' k f o : i1 i E i' E' -> j_cur (i_j i) = Some o -> j_cur (i_j i') = None -> k_end k = true -> k_gone k = false -> k_read k = false -> o_keep o = true ->
+| XKeep i E i' E' k f o : i1 i E i' E' -> j_cur (i_j i) = Some o -> j_cur (i_j i') = None -> k_end k = true -> k_gone k = false -> k_read k = false -> o_keep o = true -> k_ling k = false ->
     xstep (X i E k f) (X i' E' c0 (f ++ [FKept (pred (length (j_lives (i_j i))))]))
-| XRaw a s bg s0 tb nx g w ls t wi E k f x : k_end k = true -> k_gone k = false -> k_read k = false -> SH.hd_next (SE.kp_hand x) = skipn (Z.to_nat (stands s)) (got (c_ph s)) ->
+| XRaw a s bg s0 tb nx g w ls t wi E k f x : k_end k = true -> k_gone k = false -> k_read k = false -> SH.hd_next (SE.kp_hand x) = skipn (Z.to_nat (stands s)) (got (c_ph s)) -> k_ling k = false ->
     xstep (X (I (J (Some (Obj a s true true true [] true bg (Some s0) tb)) nx [] false g w ls) t wi) E k f) (X (I (J None (Some x) [] false g w ls) t wi) E c0 (f ++ [FKept (length ls)]))
 (* the other ways *)
 | XLinger i E k f : k_end k = true -> xstep (X i E k f) (X i E (lingers k) f)
-| XLost i E k f a b : k_ling k = true -> (a < b)%Z -> xstep (X i E k f) (X i E k (f ++ [FLost a b]))
+| XLost i E k f a b : k_ling k = true -> (a < b)%Z -> a = read_to (X i E k f) -> k_gone k = false -> j_over (i_j i) = false -> xstep (X i E k f) (X i E k (f ++ [FLost a b]))
 | XShut i E i' E' k f : i1 i E i' E' -> j_over (i_j i') = true -> xstep (X i E k f) (X i' E' k (f ++ [FShut])).
 Inductive xrun : xst -> Prop :=
 | XR0 : xrun x0

@@ -480,6 +480,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 51. [`iv-x-d3b1.md`](iv-x-d3b1.md)：IV-X-D3-B1 报告。先读 IV742 的三个时刻与 IV750 的执行域，再读 `implementations/lifecycle/HapFeed.v` 的 `sstep`、`implementations/lifecycle/HapFeedOut.v` 的 `body_prefix` 与 `implementations/lifecycle/HccFeedWit.v` 的 `waits_run`。前置阅读是 [`iv-x-d3a.md`](iv-x-d3a.md)。
 52. [`iv-x-d3b1r.md`](iv-x-d3b1r.md)：IV-X-D3-B1-R 报告。先读 IV772 的两个程序状态与 IV780 的执行域，再读 `implementations/lifecycle/NgxLate.v` 的 `rstep`、`implementations/lifecycle/NgxLateNext.v` 的 `exchange` 与 `implementations/lifecycle/HccLateWit.v` 的 `both_wait`。前置阅读是 [`iv-x-d3b1.md`](iv-x-d3b1.md)。
 53. [`iv-x-d3b2a.md`](iv-x-d3b2a.md)：IV-X-D3-B2-A 报告。先读 IV803 的状态与 IV810 的执行域，再读 `implementations/lifecycle/NgxFate.v` 的 `fate_open` 与 `reuse_done`、`implementations/lifecycle/HccEarlyWit.v` 的 `early_runs`，最后读 IV829 的缺口。前置阅读是 [`iv-x-d3b1r.md`](iv-x-d3b1r.md)。
+54. [`iv-x-d3b2b.md`](iv-x-d3b2b.md)：IV-X-D3-B2-B 报告。先读 IV840 的主定理与 IV839 的前提审计，再读 IV855 的判定表与 IV859 的原因分类。代码先读 `implementations/lifecycle/HccWhose.v` 的 `whose`，再读 `implementations/lifecycle/HccXRun.v` 的文件头与 `run_seen`。前置阅读是 [`iv-x-d3b2a.md`](iv-x-d3b2a.md)。
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
 
@@ -616,6 +617,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「观察里的区间凭什么是那些区间」：读 `theories/HSLayout.v`——`LayoutOk` 是条件，`layout_sound` 是结论，`safe_witness_layout` 与 `viol_witness_layout` 是正反两个见证各自的实例。
 - 想知道「`StatOK` 还要不要归属」：读 `theories/HSSeam.v`——在布局上不要了，只要末尾区间那一行是 408。
 - 想知道「现在离一条无条件的安全定理还差什么」：读 `theories/HSCond.v`——条件按四类列着，剩下的是 `HCCI(strip)` 的运行侧、`Framings`、以及 `reads k` 在末状态上为假这一条。
+- 想知道「为什么运行级的证明要放在客户端关闭之前」：读 `theories/HSPre.v`——`told_not_reads` 说明归档里有一条说 close 的响应就不在 `reads` 里，`resolves_pre_run` 给出只问更早状态的形式。
+- 想知道「投影的哪些分量已经有来源、哪些还是假设」：读 `theories/HSSides.v`——`after_sources` 与 `low42_sources` 是那张登记表的形式化版本，`ClientSeen` 是仍然假设的那一条。
 
 1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
 2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。
@@ -641,6 +644,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 22. [双向流式转发](hf-iii-h2-v1.md#7-双向流式转发)：先对照 `HFRelayFlowEx.before_complete` 和 `HFRelayFlowEx.second_waits`，再读 `HFRelayFlow.copied`、`HFRelayFlow.stream` 与 `HFRelayFlow.resolved`。
 23. [消息定位与切换](hf-iii-h2-v1.md#8-消息定位与切换)：先读 `HFPositions.chain` 和 `HFCutEx.crossed_cut`，再读 `HFTunnelLink.joined`、`HFTunnelLink.bridge` 与 `HFTunnelLinkEx.relay_both`。
 24. [最终角色入口清单](hf-role-entry.md)：实现者先读第 1 节的公共部分，再读自己角色一节。负窗口的判定从 `HFH2DebtHistory.sender_complies` 与 `HFH2DebtHistory.after_reduction_iff` 读起。
+- 想知道「离首要命题还差哪两项」：读 `theories/HSNoViol.v` 的 `dom_range_noviol`——前提里只剩 `HCCI(strip)` 与 `Agree` 两项是候选自己的性质，其余都已归到协议域、执行形状或证明技术条件。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。
@@ -679,6 +683,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 35. [`sd-ii-s2.md`](sd-ii-s2.md)：SD-II-S 第二轮报告。按评审第九节的顺序：PH-05、PH-18、PH-19 迁到 HCC v1，PH-03、PH-07 的组件划分，PH-54 的固定目标身份，其余单元，最后是不严格的原因汇总。定理从 `theories/SHist2.v` 的 `ReadInside` 与 `read_inside` 读起。
 36. [`sd-ii-s3.md`](sd-ii-s3.md)：SD-II-S 第三轮报告。第一节是响应记录跨界（F188），第二节是进行中的读取，第三节是目标身份证据，第四节是 47 项总表与 Kettle 24 项回归。定理从 `theories/SHist3.v` 的 `seq_no_inside` 读起。
 - **SD-II-U 第一轮：从有限历史事实证明通信不一致（待用户验收）。** 在冻结的 HCC-X v0.1 上重审 16 项条件性对应。写方记录完整时，读方一次不对应任何写出消息的完整读取就是违反（`UHist1.unmatched_viol`），由此读方在写出起点开始而在别处结束（`UHist1.same_start_viol`）、在写出内部开始（`UHist1.starts_inside_viol`）、读到的请求多于写出（`UHist1.more_reads_viol`）都推出违反，不需要下一次读取的起点或进一步后果；PH-20、PH-21、PH-32、PH-06、PH-03（转发实例）、PH-33（Varnish 实例）的已确认读取事实对所有完整历史推出违反（`UHist1.early_end`、`UHist1.late_end`、`UHist1.other_end`、`UHist1.rest_as_new`，且没有满足事实的安全观察，`UHist1.early_end_unsafe`）。PH-29、PH-30、PH-04、PH-15、PH-53、PH-54 各有满足全部已确认事实的安全历史，作为证据不足的依据（`UHist1.w29_safe`、`UHist1.w30_safe`、`UHist1.w04_safe`、`UHist1.w_same_target`）。PH-07、PH-16、PH-41、PH-42 保持条件性。候选缺陷 U-I-D1：写方记录未声明完整时 HCC-X 对早结束的读取判 Gap，而任何完整历史都是违反（`UHist1.early_gap`）。若验收，严格对应由 14/47 变为 20/47（Kettle 9/24 变为 15/24）。另附 HS 042 见证的审查答复：HF 双方都把 042 当作最终响应，而投影把它当作中间响应（`UHist1.low_role_split`），建议登记为异常输入适用域上的过强判定候选。见 [`sd-ii-u1.md`](sd-ii-u1.md)。
+- **SD-II-U 第一轮评审整改（F238–F243）。** 评审批准 PH-20、PH-33 为严格（严格对应 16/47，Kettle 11/24）；PH-20 的读取事实改引 F-023，PH-33 改用允许未完成读取的推导（`UHist1F.starts_inside_x`），与已严格的 PH-08 共用 Varnish 机制，新增解释能力为零。PH-06 改用允许未完成读取的越界推导（`UHist1F.crosses_x`），PH-03 改用 Watchfire 的实际观察（F-145 至 F-147，不计入 Kettle 自身事实），两项待用户验收；PH-21、PH-32 保持条件性。安全见证改为保留原始机制事实：PH-04 只在客户端直接按读方划分写出时安全（`UHist1F.w04`），转发者保留其余部分时任何历史都违反（`UHist1F.f04_forwarder`）；PH-54 保留两方取主机的规则仍有安全历史（`UHist1F.w54`）；PH-15、PH-53 保留全部事实时候选仍判 Safe，改登记为观察或定义缺口（路由不在观察中，`UHist1F.w15`、`UHist1F.w53`）。U-I-D1 确认为候选缺陷，补了非空完整扩展见证（`UHist1F.early_ext`、`UHist1F.early_ext_all`）。042 批准登记为异常输入执行域上的过强判定候选。IV-O415a 与 IV829 的三项登记为 HCC-X 后续版本的接口需求。见 [`sd-ii-u1.md`](sd-ii-u1.md)。
+- **SD-II-U 第二轮：Kettle 24 项在冻结 HCC-X v0.1 上的完整复核（待用户验收）。** 每项分到一个类别并给出依据：严格 11 项；已有事实足够、待验收 4 项（PH-06、PH-32，以及依据 Watchfire 事实、不计入 Kettle 的 PH-03、PH-02；PH-02 用 F-156 加 RFC 9112 §6.3 的独立协议语义推出提前结束）；证据确实不足 2 项（PH-29、PH-30，限观察层）；现象本身没有确立 Desync 3 项（PH-11、PH-12 的每连接授权与路由策略，保留全部事实时判 Safe，`UHist2.w_first`；PH-26 只陈述协议允许两个字段并存）；安全定义无法表达 1 项（PH-27）；未决 3 项（PH-21、PH-25、PH-28）。若机制按来源所述发生，24 项中有 21 项在 HCC-X 上推出违反。本轮不改登记（16/47、Kettle 11/24）。见 [`sd-ii-u2.md`](sd-ii-u2.md)。
+- **SD-II-U 第二轮评审整改（F244–F249，待用户验收）。** 登记更新为严格 19/47、Kettle 自身证据 13/24：PH-06（`UHist1F.crosses_x`）与 PH-32 升级，PH-32 依据补录的 Kettle 2022 Akamai 通信示例（F-271 至 F-273，客户端发送、服务器响应、来源解释分开登记），由 `UHist2.facts32_viol` 经 StartsInsideX 推出违反；PH-03 的 Watchfire 实例严格（不计入 Kettle）；PH-02 撤回为条件性。新结果：PH-26 双重主机表示的安全观察（`UHist2.w26`），PH-25 两个 `:path` 的一致与不一致对照（`UHist2.w25_same`、`UHist2.v25_diff`），PH-28 只改 Host 是允许的重新生成而字段名拆分破坏转换一致（`UHist2.host_remade`、`UHist2.name_split`）。21/24 登记为研究判断并逐项注明依据。PH-27 登记为接口需求 IV-PH27。见 [`sd-ii-u2.md`](sd-ii-u2.md) 第〇节。
+- **SD-II-U 第三轮：Kettle 24 项的历史机制补全与统一解释（L1/L2/L3，待用户验收）。** 原始历史事实推出违反 13 项（L1），独立补充证据 1 项（L2，PH-03），完整抽象机制模型 7 项（L3：PH-02、21、25、26、28、29、30，`theories/UMech.v`，用 HF 的降级与读取语义，补充条件都是组件行为，每项有机制事实与只改一个前提的对照），合计 21/24（分层机制解释覆盖率；L3 是具体抽象实例证明，不是机制的全称定理）；PH-11、12、27：已登记的机制事实本身不足以确立通信失步；评审整改 F250–F255 已完成，登记后续版本候选 O-RT-1、O-RT-2；24 项中没有发现机制完整、确实失步而 HCC-X 判 Safe 的情况。冻结的 HCC-X v0.1 未改。见 [`sd-ii-u3.md`](sd-ii-u3.md)。
+- 想知道「哪些执行类别还没被覆盖、附加条件各属哪一类」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第二、四、五节——第二节按协议规范义务／执行范围限制／附加安全策略／当前证明方法依赖四类划分，第四节是六个执行类别，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
 
 ### 可执行参考实现
 
@@ -687,6 +696,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 3. HTTP/1.1 的同一次执行：先读 `theories/RefWalk.v` 的 `Walk` 和 `duties`，再读 `RefOriginConform.origin_run`、`RefRelayConform.relay_run`，联合执行读 `RefRelayJoint.Joint` 和例子 `RefH1Ex.one_get`，三个程序的封闭系统读 `RefClosed.moves`、`closed_joint` 和例子 `RefClosedEx.two_gets_served`。
 4. HTTP/2：先读 `theories/RefH2Run.v` 的 `next_out`、`hear` 和 `pump`，再读 `RefH2Conform.Http2` 的各字段和例子 `RefH2Ex.two_streams_served`，内部失败的排除读 `RefH2Safe.well`，放弃连接的分类读 `theories/RefH2Fault.v` 的 `breach`。封闭系统读 `RefH2Pair.closed`、`RefH2Origin` 的 `traced` 和 `RefH2Closed` 的 `Closed2`，例子在 `theories/RefH2Flows.v`。
 5. [`ref/TRUST.md`](../ref/TRUST.md)：从定理到进程需要相信的内容，以及适配层的五条约定。
+
+### 往返执行
+
+1. [`rt-i.md`](rt-i.md)：RT-I 报告。第三节列出每个证据字段的来源，第六节是限制。
+2. 源码从 `theories/RTSys.v` 的 `move`、`event`、`step` 读起，再读 `theories/RTObs.v` 的 `observed_as`，然后是 `theories/RTEx.v` 的 `same_octets` 与 `theories/RTGen.v` 的 `paired_no_assoc`。
 <!-- END entry guide-paths -->
 
 
