@@ -2,7 +2,7 @@
 
 <!-- entry results-main 1496 -->
 - **参考实现与 HCC-X 的对应 RS（RS01–RS10）。** REF 的三个封闭系统投影到冻结的 HCC-X v0.1。任意可达执行都不被判为违反：HTTP/1.1 连同代理的两跳与转发关联（`RSTwo.closed_two`），HTTP/2（`RSH2.h2_agrees`），HTTP/3（`RSH3.h3_agrees`）。完成且目标有身份的执行判为 Safe（`RSVerdict.closed_safe`、`RSH2.h2_fulfils`、`RSH3.h3_fulfils`），已证明缺少完整性事实的执行判为 Gap（`RSVerdict.stands_open`、`RSH2.h2_open`、`RSH3.h3_open`）；其他执行要用精确判据另行判定。投影不以无违反为前提，调换归属会被判为冲突，内容相同也不例外（`RSEx.crossed`）。一条源站正确拒绝残缺请求的执行，在 HCC-X 示例抽取下为 Viol，在本投影下为 Gap（`RSEx.cut_head_apart`）；SD-II 线裁定采用本投影的登记方式。见 [`rs-v1.md`](rs-v1.md)。
-- **HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20）。** 封闭系统两跳的裁决有不提状态码的精确判据：每个请求在它走过的每一跳上都走完则为 Safe，否则为 Gap（`RSWhole.closed_exact`）。除 12 个状态码外，任何最终状态码都说明请求被完整读取，足以推出 Safe（`RSStatus.told_safe`）。这 12 个决定不了裁决：用户收到同一个 502、代理经历的事件完全相同，一条执行为 Gap，另一条为 Safe（`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe`）。见 [`rs-ii-v1.md`](rs-ii-v1.md)。
+- **HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20）。** 封闭系统两跳的裁决有不提状态码的精确判据：每个请求在它走过的每一跳上都走完则为 Safe，否则为 Gap（`RSWhole.closed_exact`）。除十二个例外状态码以外，收到符合条件的最终响应足以建立 Safe。例外集合中的状态码需要进一步检查通信事实，其中 502 已证明不能单独决定裁决。（`RSStatus.told_safe`、`RSStatusEx.near_same`）不存在只看用户与代理两处的全部状态和事件、又能对每条执行正确裁决的函数（`RSStatusEx.no_near_verdict`）。见 [`rs-ii-v1.md`](rs-ii-v1.md)。
 
 <!-- entry theorems-lines 3896 -->
 
@@ -28,7 +28,8 @@
 | `RSFate.closed_kept`、`RSFate.joint_kept` | 用完的上游连接恰有三种结局：转发、由 502 顶替、没有最终响应而答 502 | 后者允许对端为任意 HF 机器 |
 | `RSStatus.answered_how` | 服务器的最终响应对应完整读取、已拒绝或只凭请求头作答的请求 | 服务器不会空闲超时 |
 | `RSStatus.answers_asked`、`RSStatus.own_answers` | 每条响应都有读到过的请求；代理自产响应属于代理读到的请求，不会与转发的混淆 | 封闭系统 |
-| `RSStatusEx.lost_same`、`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe` | 用户与代理的状态和事件全同，同为 502，裁决一为 `TGap`、一为 `TSafe` | 无 |
+| `RSStatusEx.near_same` | 两条可达执行，用户与代理的状态和事件全同，同为 502；前者的每组对应历史为 `TGap`，后者的每组为 `TSafe` | 对应历史满足 `stands` 与 `Kept` |
+| `RSStatusEx.no_near_verdict` | 没有只依赖用户与代理所知的函数，能对每条可达执行说对裁决 | 无 |
 
 <!-- entry limitations-scope 3796 -->
 

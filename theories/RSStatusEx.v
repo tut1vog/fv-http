@@ -103,9 +103,9 @@ Qed.
 (** The user has a 502.  The proxy has sent the request on, whole, and lost
     the connection.  Whether the origin server had read the request is
     known to neither. *)
-Theorem unread_gap : exists svs w, stands lost_unread svs w /\ RSFate.Kept w /\ TGap J11 (both_hops (side lost_unread) w svs).
+Theorem unread_any svs w : stands lost_unread svs w -> RSFate.Kept w -> TGap J11 (both_hops (side lost_unread) w svs).
 Proof.
-  destruct lost_same as (U & C & _). destruct (closed_exact _ _ U C) as (svs & w & S0 & K & _ & G). exists svs, w. split; [exact S0|]. split; [exact K|]. apply G. intros [_ T].
+  intros S0 K. apply (stands_gap _ _ _ S0 K). intros [_ T].
   assert (D : exists v, d_ups (ledger (y_trace lost_unread)) = [(0, v)] /\ u_sent v <> []) by (eexists; split; [vm_compute; reflexivity|discriminate]). destruct D as (v & D & Nv).
   destruct (one_upstream _ _ _ _ S0 ltac:(vm_compute; reflexivity) D) as (k & Uk & Ok & _). assert (N : nth_error (w_ups w) 0 = Some (0, k)) by now rewrite Uk.
   destruct (stands_joined _ _ _ S0) as (_ & _ & Up). destruct (Up _ _ _ N) as (Ju & _ & _). destruct (conn_ends _ _ _ _ Ju) as (Kr & Sr & _). destruct S0 as (B & _ & _ & _ & Ds).
@@ -120,11 +120,13 @@ Proof.
   pose proof (si_reads _ _ (run_inv _ _ _ (fresh_inv _) Sr)) as Sq. rewrite A in Sq. destruct (s_log s) as [|a l]; [discriminate Lg|]. injection Lg as ->.
   assert (H : exists rl fs x1, Head lenient_req [] rl fs x1) by (inversion Sq; subst; eapply req_head; eassumption). destruct H as (rl & fs & x1 & H). inversion H as [x x2 ? ? ? _ P|x c x2 ? ? ? P]; subst; vm_compute in P; discriminate P.
 Qed.
+Theorem unread_gap : exists svs w, stands lost_unread svs w /\ RSFate.Kept w /\ TGap J11 (both_hops (side lost_unread) w svs).
+Proof. destruct lost_same as (U & C & _). destruct (closed_exact _ _ U C) as (svs & w & S0 & K & _). exists svs, w. auto using unread_any. Qed.
 (** And here it had, and answered 200: the same user, the same proxy, the
     same events at the proxy, the same 502. *)
-Theorem answered_safe : exists svs w, stands lost_answered svs w /\ RSFate.Kept w /\ TSafe J11 (both_hops (side lost_answered) w svs).
+Theorem answered_any svs w : stands lost_answered svs w -> RSFate.Kept w -> TSafe J11 (both_hops (side lost_answered) w svs).
 Proof.
-  destruct lost_same as (_ & _ & C & Same). assert (U : RefUser.u_conn one_get = cfresh) by reflexivity. destruct (closed_exact _ _ U C) as (svs & w & S0 & K & G & _). exists svs, w. split; [exact S0|]. split; [exact K|]. apply G. clear G U Same C.
+  intros S0 K. apply (stands_exact _ _ _ S0 K).
   assert (D : exists v, d_ups (ledger (y_trace lost_answered)) = [(0, v)]) by (eexists; vm_compute; reflexivity). destruct D as (v & D).
   destruct (one_upstream _ _ _ _ S0 ltac:(vm_compute; reflexivity) D) as (k & Uk & _ & Mk). assert (N : nth_error (w_ups w) 0 = Some (0, k)) by now rewrite Uk.
   destruct (stands_joined _ _ _ S0) as (Jr & Jd & Up). destruct S0 as (B & R & _ & _ & Ds). pose proof (relays_linked _ (RefRelayConform.rr_world _ _ _ R)) as Lk.
@@ -156,6 +158,44 @@ Proof.
     destruct (conn_request_text _ _ _ _ _ _ _ Jr T (taken_exact _ _ _ _ _ _ Jr T)) as (? & ? & ? & ? & ? & ? & _ & _ & _ & Rq & _).
     split; [exists q'; split; [exact T2|exact (plain_passed _ _ _ _ _ _ Rq Fw Pq)]|]. split; [exact (nth_lt _ _ _ Gs)|].
     split; [left; rewrite (nth_error_nth _ _ _ Gs); unfold has_final, XOneH13.has_final; cbn; now rewrite St|right; unfold closed_down; now rewrite Mk].
+Qed.
+Theorem answered_safe : exists svs w, stands lost_answered svs w /\ RSFate.Kept w /\ TSafe J11 (both_hops (side lost_answered) w svs).
+Proof. destruct lost_same as (U & _ & C & _). destruct (closed_exact _ _ U C) as (svs & w & S0 & K & _). exists svs, w. auto using answered_any. Qed.
+
+(** ** No verdict from the user and the proxy alone (RS-F05, RS29) *)
+(** All that the user and the proxy have: the whole state of the user's
+    program, its connection and every octet on it included; whether it has
+    ended; every event at the proxy, on either side, in order and with its
+    octets; and the whole state of the proxy's program.  Of the origin
+    servers, nothing. *)
+Definition near y := (y_user y, y_gone y, y_trace y, y_relay y).
+Inductive verdict := IsSafe | IsGap | IsViol | IsIll.
+Definition gives v o := match v with IsSafe => TSafe J11 o | IsGap => TGap J11 o | IsViol => TViol J11 o | IsIll => TIll J11 o end.
+Lemma gives_one v v' o : gives v o -> gives v' o -> v = v'.
+Proof. destruct v, v'; try reflexivity; cbn [gives]; unfold TSafe, TGap, TViol, TIll; tauto. Qed.
+(** Two executions that both can happen, the same to the user and to the
+    proxy.  Each has machines behind it, and whichever these are, the first
+    is open and the second is safe. *)
+Theorem near_same : RefUser.u_conn one_get = cfresh /\ RefClosed.Closed one_get lost_unread /\ RefClosed.Closed one_get lost_answered /\ near lost_unread = near lost_answered /\
+  (exists svs w, stands lost_unread svs w /\ RSFate.Kept w) /\ (forall svs w, stands lost_unread svs w -> RSFate.Kept w -> gives IsGap (both_hops (side lost_unread) w svs)) /\
+  (exists svs w, stands lost_answered svs w /\ RSFate.Kept w) /\ (forall svs w, stands lost_answered svs w -> RSFate.Kept w -> gives IsSafe (both_hops (side lost_answered) w svs)).
+Proof.
+  destruct lost_same as (U & C1 & C2 & E1 & E2 & E3 & E4 & _). split; [exact U|]. split; [exact C1|]. split; [exact C2|]. split; [unfold near; congruence|].
+  destruct unread_gap as (s1 & w1 & A1 & B1 & _), answered_safe as (s2 & w2 & A2 & B2 & _). split; [eauto|]. split; [exact unread_any|]. split; [eauto|exact answered_any].
+Qed.
+(** So no function of these is right about both, with any machines behind
+    the two; *)
+Theorem no_near_pair (f : _ -> verdict) s1 w1 s2 w2 : stands lost_unread s1 w1 -> RSFate.Kept w1 -> stands lost_answered s2 w2 -> RSFate.Kept w2 ->
+  ~ (gives (f (near lost_unread)) (both_hops (side lost_unread) w1 s1) /\ gives (f (near lost_answered)) (both_hops (side lost_answered) w2 s2)).
+Proof.
+  intros A1 B1 A2 B2 [G1 G2]. destruct near_same as (_ & _ & _ & E & _ & X1 & _ & X2). pose proof (gives_one _ _ _ G1 (X1 _ _ A1 B1)) as F1. pose proof (gives_one _ _ _ G2 (X2 _ _ A2 B2)) as F2. rewrite E in F1. congruence.
+Qed.
+(** and none is right about every execution, not even if for each it may be
+    right about some machines behind it only. *)
+Theorem no_near_verdict : ~ exists f : _ -> verdict, forall u0 y, RefUser.u_conn u0 = cfresh -> RefClosed.Closed u0 y ->
+  exists svs w, stands y svs w /\ RSFate.Kept w /\ gives (f (near y)) (both_hops (side y) w svs).
+Proof.
+  intros (f & H). destruct near_same as (U & C1 & C2 & _). destruct (H _ _ U C1) as (s1 & w1 & A1 & B1 & G1), (H _ _ U C2) as (s2 & w2 & A2 & B2 & G2). exact (no_near_pair f _ _ _ _ A1 B1 A2 B2 (conj G1 G2)).
 Qed.
 
 (** ** Answered on the header section alone *)

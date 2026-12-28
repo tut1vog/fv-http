@@ -66,7 +66,7 @@ Proof.
     - exact (proj2 (B _ _ N)). }
   assert (Pr : forall pre u', c_got k = pre ++ [(0, u')] -> pre = [] /\ u' = r0).
   { intros pre u' E. rewrite Z in E. destruct pre as [|p [|? ?]]; try discriminate E. now injection E. }
-  destruct (Kp _ _ _ N M) as [pre u' h r E _ Sd O|pre u' q' Sk E Hi De (h & q & Sd & O & T)|q' e Sk E _ _].
+  destruct (Kp _ _ _ N M) as [pre u' h r E _ Sd O|pre u' q' Sk E Hi De (h & q & Sd & O & T)|q' e Sk _ E _ _].
   - destruct (Pr _ _ E) as [-> _]. left. exists h, r. auto.
   - destruct (Pr _ _ E) as [-> ->]. right. unfold fates. apply in_flat_map. exists (c, (i, k)). split; [exact (index_of _ _ _ N)|]. cbn [fst snd].
     assert (Ow : own_final w i = true).

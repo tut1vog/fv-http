@@ -39,44 +39,52 @@ Proof. intros (a & last & Ra & _ & ->). unfold relay_resp in Ra. cbn [gateway px
 (** ** The three ways a connection ends *)
 (** The program's 502 for request number [i], which was read whole. *)
 Definition stood_in w i := exists h q, said_at (w_srv w) i h (reject_response (req_method q) 502) /\ w_org w i h = None /\ nth_error (s_log (w_srv w)) i = Some (Took q).
+(** With what the program gave up on request [i]: it had [c_in k] left to
+    read, the connection stood at [e], and its own rule ([proxy_out]) said
+    that nothing could be passed on.  [e] is the end as it was at that
+    moment.  The record of the connection has the same end now, unless the
+    connection was open then: HF lets the end of a closed connection still
+    be put on record. *)
+Definition decided_on w i k e := (e = EOpen \/ c_end k = e) /\ exists q last, nth_error (s_log (w_srv w)) i = Some (Took q) /\ proxy_out q last e (c_in k) = FailedUp.
 Inductive over_with w c i k : Prop :=
 | OW_passed pre u h r : c_got k = pre ++ [(0,u)] -> interim (rsp_status u) = false -> said_at (w_srv w) i h r -> w_org w i h = Some (c, length pre) -> over_with w c i k
 | OW_replaced pre u q' : c_sent k = [q'] -> c_got k = pre ++ [(0,u)] -> 200 <= rsp_status u -> declined (req_method q') u = true -> stood_in w i -> over_with w c i k
-| OW_nothing q' e : c_sent k = [q'] -> Forall (fun p => fst p = 0 /\ interim (rsp_status (snd p)) = true) (c_got k) ->
+| OW_nothing q' e : c_sent k = [q'] -> decided_on w i k e -> Forall (fun p => fst p = 0 /\ interim (rsp_status (snd p)) = true) (c_got k) ->
     (forall u z kk, client_says RoleProxy e (req_method q') (c_in k) = CRead u z kk -> rsp_status u < 200) -> stood_in w i -> over_with w c i k.
 Definition Kept w := forall c i k, nth_error (w_ups w) c = Some (i,k) -> c_mode k = MClosed -> over_with w c i k.
 
 (** ** What an execution keeps *)
-Lemma closed_still c k k' : KStep c k k' -> c_mode k = MClosed -> c_mode k' = MClosed /\ c_got k' = c_got k /\ c_sent k' = c_sent k /\ c_in k' = c_in k.
+Lemma closed_still c k k' : KStep c k k' -> c_mode k = MClosed -> c_mode k' = MClosed /\ c_got k' = c_got k /\ c_sent k' = c_sent k /\ c_in k' = c_in k /\ (c_end k = EOpen \/ c_end k' = c_end k).
 Proof.
-  intros S M. destruct S; try (match goal with R : reads _ |- _ => destruct R; congruence end); try congruence; cbn; auto.
+  intros S M. destruct S; try (match goal with R : reads _ |- _ => destruct R; congruence end); try congruence; cbn; auto 12.
 Qed.
 Theorem reaches_keeps w w' : reaches w w' ->
   (forall i h r, said_at (w_srv w) i h r -> said_at (w_srv w') i h r /\ w_org w' i h = w_org w i h) /\
   (forall i a, nth_error (s_log (w_srv w)) i = Some a -> nth_error (s_log (w_srv w')) i = Some a) /\
   (forall c i k, nth_error (w_ups w) c = Some (i,k) -> c_mode k = MClosed ->
-     exists k', nth_error (w_ups w') c = Some (i,k') /\ c_mode k' = MClosed /\ c_got k' = c_got k /\ c_sent k' = c_sent k /\ c_in k' = c_in k).
+     exists k', nth_error (w_ups w') c = Some (i,k') /\ c_mode k' = MClosed /\ c_got k' = c_got k /\ c_sent k' = c_sent k /\ c_in k' = c_in k /\ (c_end k = EOpen \/ c_end k' = c_end k)).
 Proof.
   induction 1 as [|w1 s' org R (A & L & B) S Ca E Sn Lk|w1 j R (A & L & B) Lk|w1 l j k0 k1 m R (A & L & B) E S Lk]; cbn [w_srv w_ups w_org] in *.
-  - split; [auto|]. split; [auto|]. intros c i k N M. exists k. auto.
+  - split; [auto|]. split; [auto|]. intros c i k N M. exists k. auto 8.
   - split; [|split; [|exact B]].
     + intros i h r Sd. destruct (A _ _ _ Sd) as [Sd1 O]. destruct (E _ _ _ Sd1) as [Sd2 O2]. split; [exact Sd2|congruence].
     + intros i a N. specialize (L _ _ N). destruct (HFLimits.sstep_log _ _ _ S) as [->|(b & ->)]; [exact L|]. rewrite nth_error_app1; [exact L|]. exact (nth_lt _ _ _ L).
   - split; [exact A|]. split; [exact L|]. intros c i k N M. destruct (B _ _ _ N M) as (k' & N' & X). exists k'. split; [|exact X]. rewrite nth_error_app1; [exact N'|exact (nth_lt _ _ _ N')].
-  - split; [exact A|]. split; [exact L|]. intros c i k N M. destruct (B _ _ _ N M) as (k' & N' & M' & G & Sk & Ik). rewrite E in N'.
-    destruct (nth_swap _ _ (j,k1) _ _ _ N') as [[-> D]|[_ N2]]; [|exists k'; auto]. injection D as -> ->. destruct (closed_still _ _ _ S M') as (M2 & G2 & S2 & I2).
-    exists k1. split; [rewrite nth_error_app2, Nat.sub_diag by reflexivity; reflexivity|]. split; [exact M2|]. repeat split; congruence.
+  - split; [exact A|]. split; [exact L|]. intros c i k N M. destruct (B _ _ _ N M) as (k' & N' & M' & G & Sk & Ik & Ek). rewrite E in N'.
+    destruct (nth_swap _ _ (j,k1) _ _ _ N') as [[-> D]|[_ N2]]; [|exists k'; auto 12]. injection D as -> ->. destruct (closed_still _ _ _ S M') as (M2 & G2 & S2 & I2 & E2).
+    exists k1. split; [rewrite nth_error_app2, Nat.sub_diag by reflexivity; reflexivity|]. split; [exact M2|]. do 3 (split; [congruence|]). destruct E2, Ek; try (left; congruence); right; congruence.
 Qed.
 Lemma stood_still w w' i : reaches w w' -> stood_in w i -> stood_in w' i.
 Proof.
   intros R (h & q & S & O & T). destruct (reaches_keeps _ _ R) as (A & L & _). destruct (A _ _ _ S) as [S' O']. exists h, q. split; [exact S'|]. split; [congruence|exact (L _ _ T)].
 Qed.
-Lemma over_still w w' c i k k' : reaches w w' -> c_got k' = c_got k -> c_sent k' = c_sent k -> c_in k' = c_in k -> over_with w c i k -> over_with w' c i k'.
+Lemma over_still w w' c i k k' : reaches w w' -> c_got k' = c_got k -> c_sent k' = c_sent k -> c_in k' = c_in k -> (c_end k = EOpen \/ c_end k' = c_end k) -> over_with w c i k -> over_with w' c i k'.
 Proof.
-  intros R G S I [pre u h r E F Sd O|pre u q' Sk E F D St|q' e Sk E F St].
+  intros R G S I En [pre u h r E F Sd O|pre u q' Sk E F D St|q' e Sk (Ee & q & la & Tk & Po) E F St].
   - destruct (proj1 (reaches_keeps _ _ R) _ _ _ Sd) as [Sd' O']. eapply OW_passed; [rewrite G; exact E|exact F|exact Sd'|congruence].
   - eapply OW_replaced; [rewrite S; exact Sk|rewrite G; exact E|exact F|exact D|exact (stood_still _ _ _ R St)].
-  - eapply OW_nothing; [rewrite S; exact Sk|rewrite G; exact E|rewrite I; exact F|exact (stood_still _ _ _ R St)].
+  - eapply OW_nothing; [rewrite S; exact Sk| |rewrite G; exact E|rewrite I; exact F|exact (stood_still _ _ _ R St)].
+    split; [destruct Ee as [Ee|Ee]; [now left|destruct En as [En|En]; [left|right]; congruence]|]. exists q, la. split; [exact (proj1 (proj2 (reaches_keeps _ _ R)) _ _ Tk)|now rewrite I].
 Qed.
 Lemma tracks_count r w W : wires_of w = shown (r_phase r) W -> length (w_ups w) = length (d_ups (shown (r_phase r) W)).
 Proof. intros <-. unfold wires_of. cbn [d_ups]. now rewrite length_map. Qed.
@@ -99,7 +107,7 @@ Proof.
   assert (Lc : c < length (w_ups w)).
   { rewrite (tracks_count _ _ _ E). unfold released in Rl. destruct (r_phase r); cbn [shown open_up d_ups]; rewrite ?length_app; lia. }
   destruct (nth_error (w_ups w) c) as [[j k0]|] eqn:N0; [|apply nth_error_None in N0; lia]. pose proof (released_closed _ _ _ _ _ _ T E Rl N0) as M0.
-  destruct (proj2 (proj2 (reaches_keeps _ _ R)) _ _ _ N0 M0) as (k1 & N1 & _ & G & S & I). rewrite N in N1. injection N1 as -> ->. exact (over_still _ _ _ _ _ _ R G S I (K _ _ _ N0 M0)).
+  destruct (proj2 (proj2 (reaches_keeps _ _ R)) _ _ _ N0 M0) as (k1 & N1 & _ & G & S & I & En). rewrite N in N1. injection N1 as -> ->. exact (over_still _ _ _ _ _ _ R G S I En (K _ _ _ N0 M0)).
 Qed.
 
 (** ** A connection given up *)
@@ -173,7 +181,8 @@ Proof.
         exfalso. destruct Y as (? & ? & ? & ? & _ & _ & _ & _ & _ & _ & Pa & _). refine (own_or_passed _ _ _ _ Pa). left. exists (req_method q), 502. split; [cbn; auto 6|reflexivity]. }
       destruct Got as [(u & Eg & Hi & De)|(Eg & Ei & No)].
       * eapply OW_replaced; [exact Sk|rewrite Gk; exact Eg|exact Hi|exact De|exact St].
-      * eapply OW_nothing; [exact Sk|rewrite Gk, Eg; exact (proj1 Ps)|rewrite Ik, Ei; exact No|exact St].
+      * eapply (OW_nothing _ _ _ _ b ue); [exact Sk| |rewrite Gk, Eg; exact (proj1 Ps)|rewrite Ik, Ei; exact No|exact St].
+        split; [right; injection (Wk1 0) as _ _ X; exact X|]. exists q, last. split; [exact Tk|]. rewrite Ik, Ei. exact E.
   - destruct again; [discriminate|]. intros _. cbn [snd].
     destruct (proxy_back _ _ _ _ _ _ _ E) as (r0 & a0 & kc & c0 & Hr & Fw & _ & Es & Ea & Oc & Ew & Sc & Ec & Cs & Un & Rg & Pa).
     rewrite <- Mb in Cs.
@@ -256,7 +265,7 @@ Proof.
       destruct (busy_ends _ Lk _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Lg P B Rq eq_refl Gp F Md Lf Sy Fw0 U0 eq_refl Ps RL_start D) as (w' & k1 & R & T' & E' & U & Ov).
       exists w'. split; [exact R|]. split; [exact T'|]. split; [exact (E' _ E)|]. intros c i k N M. rewrite U in N. destruct (Nat.lt_ge_cases c (length ups)) as [L|L].
       * rewrite nth_error_app1 in N by exact L. assert (N0 : nth_error (ups ++ [(length l, mkCconn all ux ue [b] [b] got v left m)]) c = Some (i,k)) by (now rewrite nth_error_app1).
-        exact (over_still _ _ _ _ _ _ R eq_refl eq_refl eq_refl (K _ _ _ N0 M)).
+        exact (over_still _ _ _ _ _ _ R eq_refl eq_refl eq_refl (or_intror eq_refl) (K _ _ _ N0 M)).
       * rewrite nth_error_app2 in N by exact L. destruct (c - length ups) as [|[|?]] eqn:X; try discriminate N. injection N as <- <-. replace c with (length ups) by lia. exact Ov.
     + destruct (r_out r); [|discriminate D]. rewrite Hp in D. discriminate D.
 Qed.
