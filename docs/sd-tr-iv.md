@@ -1,6 +1,8 @@
 # SD-TR-IV：请求边界的充分性，与候选在具体执行上的成立
 
-本轮不扩大研究范围，只做四件事：独立定义请求结尾的正确性（TR31），检验统一候选 `BoundaryOK` 是否充分（TR32），在具体的 HTTP 执行上证明候选及登记的真实性（TR33），用 `Judge` 重跑回归执行（TR34）。
+**状态：已验收，SD-TR-IV 闭合。** `TRBound.BoundaryOK` 是 SD-TR 的正式请求边界参考规约；`TRGround.Judge` 维持以写出为准。
+
+本轮不扩大研究范围，只做四件事：独立定义请求结尾的正确性（TR31），检验 `BoundaryOK` 是否充分（TR32），在具体的 HTTP 执行上证明候选及登记的真实性（TR33），用 `Judge` 重跑回归执行（TR34）。
 
 **结论：**
 
@@ -13,8 +15,8 @@
 | --- | --- | --- |
 | TR31 | 完成 | `TRBound.EndCorrect` |
 | TR32 | 完成，得到等价 | `TRBound.bound_exactly` |
-| TR33 | `RTSys` 完成；REF 由 RS 线接入 | `TRReal.real_run`、`TRReal.real_judge`、`TRReal.real_bound`；答复的三个时刻见 `theories/TRPlace.v` |
-| TR34 | `RTSys` 上的中止与 502 完成；REF 的提前响应、合法中止与 502 由 RS 线重跑 | `TRReal.real_examples`、`TRBound.bound_runs` |
+| TR33 | 完成：`RTSys` 与 REF（HTTP/1.1 封闭系统） | `TRReal.real_run`、`TRReal.real_judge`、`TRReal.real_bound`；`RSGround.ground_run`、`RSJudge.ground_all`；答复的三个时刻见 `theories/TRPlace.v` |
+| TR34 | 完成：`RTSys` 上的中止与 502，REF 上的提前响应、合法中止与 502 | `TRReal.real_examples`、`TRBound.bound_runs`；`RSJudge.judge_again`、`RSJudge.unread_again` |
 
 ## 一、请求边界
 
@@ -76,7 +78,7 @@
 - 写出蕴含选定，收到蕴含写出（`TRPlace.emitted_selected`、`TRPlace.received_emitted`），反向都不成立（`TRPlace.chosen_unsent`、`TRPlace.sent_unread`）。
 - **对 `Judge` 的影响：** REF 在选定时就登记 `Place`。`TRPlace.JudgeChoice` 是把 `Place` 移到选定时刻的判定。它蕴含 `Judge`（`TRPlace.choice_sound`），所以按提前登记通过的执行，按写出时登记也通过，已有结论不需要重做，`Judge` 不需要修改。
 - 反向不成立（`TRPlace.choice_strict`）：选错了响应但什么都没有写出时，提前登记的判定会拒绝，而这不是错误。因此提前登记只能用来证明正确，不能单独用来证明错误。
-- 收到的内容可能处处正确，已写出的内容却是错的（`TRPlace.unread_wrong`）。写出正确，当且仅当任何可能收到的前缀都正确（`TRPlace.right_got`）。判定应停在写出这一时刻。
+- 收到的内容可能处处正确，已写出的内容却是错的（`TRPlace.unread_wrong`）。写出正确，当且仅当任何可能收到的前缀都正确（`TRPlace.right_got`）。判定以写出为准；选定不能表述为用户收到。
 
 ## 四、接入 `RTSys`
 
@@ -102,7 +104,9 @@
 | 客户端中途放弃请求 | 是 | 是 |
 | 源站未取走请求就关闭，网关自产 502 | 是 | 是 |
 
-这个源站总是读完整个请求才作答，也不会读错边界。所以上表不涉及提前响应，`real_bound` 只说明 `BoundaryOK` 在正确的源站上不过严。它的区分能力来自第一节的等价。提前响应的具体执行在 REF 上，由 RS 线用 `Judge` 重跑；RS-V 验证的是 `EOK`，不能当作 `Judge` 的结果。
+这个源站总是读完整个请求才作答，也不会读错边界。所以上表不涉及提前响应，`real_bound` 只说明 `BoundaryOK` 在正确的源站上不过严。它的区分能力来自第一节的等价。
+
+提前响应的具体执行在 REF 上，已用 `Judge` 重新证明，没有沿用 RS-V 对 `EOK` 的结果。REF 的每条 HTTP/1.1 可达执行都有登记属实的对应状态，并满足 `Judge`、`Right` 与 `BoundaryOK`（`RSGround.ground_run`、`RSJudge.ground_all`）。源站没读完请求就作答而响应仍被转发的两条执行、残缺请求与三条 502 都在其中（`RSJudge.unread_again`、`RSJudge.judge_again`）。REF 的执行全部正确，所以这同样只说明规约不过严。见 [`rs-judge.md`](rs-judge.md)。
 
 ## 五、停止、关闭与剩余内容
 
@@ -130,7 +134,7 @@
 - `BoundaryOK` 的等价在 `TRGround` 中证明。那里一个请求一次写完，边界由写出者给定；它不判断写出者自己的报文是否合规。
 - 仅从观察判断 `EndCorrect` 需要源站的宣告，近端不一定能看到。
 - 边读边转发、上游多条连接和多源站不在 `RTSys` 的域内。
-- `BoundaryOK` 仍是候选，没有冻结。
+- `BoundaryOK` 的充要性在 `TRGround` 中证明。`RTSys` 上的结论只说明它不误拒正确行为。
 
 ## 七、验证
 

@@ -5387,6 +5387,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RSRight.answered_within` | 源站作答前任意时刻读到的八位组，都是该连接上那个请求的前缀 | 每条连接一个请求 |
 | `RSRight.placed_unsent` | 可达执行中 `Place` 已登记，代理却没有写出任何八位组：它是提前登记 | 无 |
 | `RSRegress.regression`、`RSRegress.early_passes` | 沿规定的步骤保持成立的裁决接受 REF 的全部历史；提前答复候选通过接受与拒绝两项检验 | 每条连接一个请求；拒绝一项只覆盖一种错配，通过两项不等于候选充分 |
+| `RSJudge.ground_all`、`RSJudge.shows_judge` | 每条可达执行的每个历史都有登记属实的状态，满足 `Judge`、`Right`、`BoundaryOK` | HTTP/1.1 封闭系统；作答时的读取数量与写出数量任取 |
+| `RSJudge.one_begun` | 每条上游连接上，源站至多有一个已读完、已拒绝或已开始的请求 | 每条连接一个请求 |
+| `RSJudge.on_stream` | 用户收到最终响应的流上，转发的内容只带本请求的标记，代理自己的答复不带标记 | 用户收到了最终响应 |
+| `RSJudge.judge_again`、`RSJudge.unread_again`、`RSJudge.told_whole_again` | 提前答复、残缺请求、502，以及已选定而没有写出的 417，用 `Judge` 重新检查 | 具体可达执行 |
 
 ## 往返执行 RT
 
@@ -5522,6 +5526,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXJoin.v`
 
 `schain_sum`、`stiles_first`、`stiles_cons`、`stiles_fin`、`recs_schain`、`recs_sfin`、`recs_slen`、`recs_stiles`、`spans_from_stiles`、`tilings_agree`、`forall_from_nth`、`nth_error_lt`、`nth_firstn_some`、`replies_len`、`replied_nonempty`、`replies_texts`、`srv_texts_tile`、`settled_of_done`、`settled_attrib`、`first_settled`、`two_settled`。
+### `theories/HSXPin.v`
+
+`gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
+### `theories/HSXSem.v`
+
+`sim_body`、`sim_trailers`、`step_group_first`、`step_body_pinned`、`group_front`、`run_step_pinned`、`begins_le`、`delivered_front`、`delivered_step_pinned`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

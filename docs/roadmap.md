@@ -507,8 +507,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务 | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
 - HS635（HS-VI-B）：`HSXJoin.recs_stiles`、`HSXJoin.spans_from_stiles`、`HSXJoin.tilings_agree`、`HSXJoin.replies_texts`、`HSXJoin.replied_nonempty`、`HSXJoin.srv_texts_tile`、`HSXJoin.settled_of_done`、`HSXJoin.settled_attrib`、`HSXJoin.first_settled`／`HSXJoin.two_settled`；并整改 HS-F268、HS-F269 的报告措辞与 HS-F270 的前提交代。
 | HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
+- HS636（HS-VI-B）：`HSXPin.gtexts_texts`、`HSXPin.gtexts_pin`、`HSXPin.run_gspans`、`HSXPin.recs_match`、`HSXPin.exchange_fields`、`HSXPin.sentas_body_full`、`HSXPin.forall2_nth`、`HSXPin.two_match`；处理 HS-F271（区间相等）、HS-F273（文本对应）、HS-F274（措辞），HS-F272 的剩余义务写成一句可检验的长度事实。
 | HTTP 协议形式化 HF-III-E（HF131–HF140） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5：一次交换两端的定时执行、Expect 与 100、提前响应、停止与关闭。后续：HF-III-F（代理执行与合法改写） | [`hf-iii-e-v1.md`](hf-iii-e-v1.md) |
 | HTTP 协议形式化 HF-III-F（HF141–HF150） | RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3：代理的两条连接、合法改写、请求正文流式转发、响应转发与本地响应、独立关闭与复用。后续：HF-III-G（协议切换与隧道） | [`hf-iii-f-v1.md`](hf-iii-f-v1.md) |
+- HS637 第一部分（HS-VI-B）：`HSXSem.sim_body`、`HSXSem.sim_trailers`、`HSXSem.step_group_first`、`HSXSem.step_body_pinned`、`HSXSem.group_front`、`HSXSem.run_step_pinned`、`HSXSem.begins_le`、`HSXSem.delivered_front`、`HSXSem.delivered_step_pinned`；HS-F272 在单终局响应组、完整交付的域上推进了一步（正文相等、尾部字段相似、状态码相同），但未闭合：整组覆盖、尾部字段等号、`rsp_sim` 到 HCC-X 视图一致性、字节计数的来源四项仍在。
 | HTTP 协议形式化 HS-O44 的定义修改 | RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6：FIN 的双端对应、空闲连接与不完整请求、连接级 408 | [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md) |
 | HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
 | HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
@@ -541,6 +543,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 对 SD-TR 的独立验证 RS-IV（RS31–RS40） | REF 执行对接 SD-TR 事务机，能走完的充分必要条件，417、502、400、413 见证，两个候选的裁决比较。后续：SD-TR 线扩展到提前答复与多条上游连接，确认 HTTP/1.1 的了结条件（RS-T1 到 RS-T3） | [`rs-iv-v1.md`](rs-iv-v1.md) |
 | 近端记录能否判定事务性质 RS-V（RS41–RS50） | 记录不足的见证与裁决，补哪些源站事实就足够，用提前答复候选重新检验全部可达执行。后续：候选冻结后确认结论（RS-L20） | [`rs-v.md`](rs-v.md) |
 | 独立归属事实与候选回归 RS-VI（RS51–RS60） | 补充信息的上下界，不依赖候选的归属事实，登记与实际动作的核对，候选回归接口。观察信息、独立执行事实与回归接口三组成果已冻结，RS 暂停主动扩展。后续：满足重启条件时继续，例如 SD-TR 的新候选、HCC-X v0.2 或 REF 的连接复用 | [`rs-vi.md`](rs-vi.md) |
+| `Judge` 在 REF 上的重新检查（TR33、TR34 的 REF 一侧） | 登记属实由具体执行证明，归属与请求边界在全部可达执行上成立，提前答复与 502 重新检查。后续：HTTP/2、HTTP/3 与连接复用不在范围内，等待重启条件 | [`rs-judge.md`](rs-judge.md) |
 | 往返执行 RT-I | 已验收：三方系统，由执行算出的两跳观测，七次具体执行的裁决，对任意执行的配对结论 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTEx.v`、`theories/RTGen.v`、[`rt-i.md`](rt-i.md) |
 | 往返执行 RT-II | 已验收：正确代理的任意执行没有冲突；请求目标有身份时，结束的执行判 Safe；四个非空实例，反例不满足前提 | `theories/RTConv.v`、`theories/RTProxy.v`、`theories/RTWay.v`、`theories/RTHops.v`、`theories/RTRight.v`、`theories/RTRightEx.v`、[`rt-ii.md`](rt-ii.md) |
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
