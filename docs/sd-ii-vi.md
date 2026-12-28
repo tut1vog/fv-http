@@ -93,3 +93,40 @@ HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游
 3. 不假设同一执行的所有忠实对应历史裁决唯一（这是 RS-III 的问题）。
 
 这些名字在 #873 中，待其合入后写成 Rocq 回归。
+
+## 六、SD-II-VI-5：冻结的 21 项违反证明在 v0.2 下回归（`theories/UV02R.v`）
+
+在 v0.2 下，一跳的 v0.1 违反只能经由 V-C8 的连接级 408 离开 Viol（`UV02.viol_out`），两跳的只能经由 V-C9 的记录检查离开。基础引理：请求方向的冲突、两个方向的边界冲突、组件冲突、重叠冲突，在任何良构观察上都是 v0.2 违反（`UV02R.req_Q`、`UV02R.boundary_Q`、`UV02R.comp_Q`、`UV02R.overlap_Q`）。原因是 V-C8 的 408 是响应方向的最后一次读取，且位于写出区间上，去掉它之后，错位的响应读取仍然存在（`UV02R.boundary_stripC`）。逐项回归保留原有前提，结论改为 v0.2 的违反：
+
+| 单元 | 层级 | v0.1 依据 | v0.2 回归 |
+| --- | --- | --- | --- |
+| PH-01 | L1 | `XOneH1Hist.x_ph01` | `UV02R.x_ph01_Q` |
+| PH-05 | L1 | `XOneH1Hist.x_body_next` | `UV02R.x_body_next_Q` |
+| PH-06 | L1 | `UHist1F.crosses_x` | `UV02R.crossesX_Q` |
+| PH-08 | L1 | `XOneH1Hist.x_starts_inside`、`UHist1F.starts_inside_x` | `UV02R.x_starts_inside_Q`、`UV02R.startsX_Q` |
+| PH-10 | L1 | `XOneH1Hist.x_field_split` | `UV02R.x_field_split_Q` |
+| PH-19 | L1 | `XOneH1Hist.x_early_cut` | `UV02R.x_early_cut_Q` |
+| PH-20 | L1 | `UHist1.early_end` | `UV02R.early_end_Q` |
+| PH-23 | L1 | `XOneH1Hist.x_ph23` | `UV02R.x_ph23_Q` |
+| PH-24 | L1 | `XOneH1Hist.x_role_split` | `UV02R.x_role_split_Q` |
+| PH-32 | L1 | `UHist2.facts32_viol` | `UV02R.facts32_Q` |
+| PH-33 | L1 | `UHist1F.starts_inside_x` | `UV02R.startsX_Q` |
+| PH-39 | L1 | `XOneH1Hist.x_ph39_next` | `UV02R.x_ph39_next_Q` |
+| PH-40 | L2 | `XOneH1Hist.x_cross_record`（响应方向边界） | `UV02R.x_cross_record_Q` |
+| PH-03 | L2 | `UHist1.other_end` | `UV02R.other_end_Q` |
+| PH-02 | L3 | `UMech.m02`；忠实重建 `UFaith2.f02_viol` | `UV02R.m02_Q`、`UV02R.f02_Q` |
+| PH-21 | L3 | `UMech.m21`；`UFaith2.f21_viol`、`UFaith2.f21_two` | `UV02R.m21_Q`、`UV02R.f21_Q`、`UV02R.f21two_Q` |
+| PH-25 | L3 | `UMech.m25_diff`（HCC-X1 视图） | 不变：v0.2 不改变 `XOne.obs` 上的视图冲突 |
+| PH-26 | L3 | `UMech.m26_diff`（HCC-X1 视图） | 不变：同上 |
+| PH-28 | L3 | `UMech.m28`；`UFaith2.f28_reparse` | `UV02R.m28_Q`、`UV02R.f28_Q` |
+| PH-29 | L3 | `UFaith.f29_two`（忠实重建） | `UV02R.f29_Q` |
+| PH-30 | L3 | `UFaith.f30_two`（忠实重建） | `UV02R.f30_Q` |
+
+另有 `UV02R.x_target_split_Q`、`UV02R.x_method_split_Q`、`UV02R.x_component_Q`、`UV02R.late_end_Q`、`UV02R.rest_as_new_Q`，覆盖 `XOneH1Hist` 与 `UHist1` 中其余的违反谓词。
+
+**结论：** 21 项在 v0.2 下全部保持违反，前提不变。唯一的变化在 PH-29、PH-30 的 SD-II-U 机制观察 `UMech.t29`、`UMech.t30`：它们转发到 B 跳上不存在的交换，V-C9 判为记录无效（`UV02R.m29_ill`、`UV02R.m30_ill`，冲突诊断保留）。这两项的违反按用户对 F278 的裁决，由忠实重建承担。
+
+## 七、RS-III 移交（PR #877，尚未合入，仅登记）
+
+- **RS-P5：** 同一条可达执行，有两组八位组一致、行为都被 HF 允许的历史，一组判 Safe，一组判 Gap（`RSTwoWays.two_ways`）。两者的区别只在代理答复 417 时，历史登记的是请求已读完还是只看到请求头。抽取规则需要按实现自己的读取结果，登记答复时请求是否已读完；加上这一条后裁决唯一（`RSFaithful.verdict_stable`）。`told_whole` 的两组历史列为回归用例。这与 V-C1 和 HF-X 的 `HFXHeadAt` 区间事实同类。
+- **RS-P6：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。这与 RS-P1、V-C7 同类，在 `UHfx` 中由 `HFXOctets.WrittenWhole`（`Unconsumed` 的 `uc_sent`）区分。
