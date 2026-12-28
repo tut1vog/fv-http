@@ -349,7 +349,7 @@
 <!-- entry results-main 1500 -->
 ### HS641：一条真实的 HTTP/2 执行，以及接入安全观察还差什么
 
-见 [`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md)。`theories/HSH2One.v`（新建，3 条）用 `HFXH2Ex` 的驱动造出流 1 上的一条 GET 与它的回答（头部段加一个 DATA 帧），每一步由计算给出：`HSH2One.one_goes` 说驱动接受这串动作，`HSH2One.one_exchange` 说它是一条 `HFXH2Wire.WRun`、请求在服务器一端完整、响应在客户端一端完整，于是由 `HSH2Pair.wire_exchange` 两端在流 1 位置 0 上持有同一对实例，`HSH2One.one_asks` 说服务器读出的请求字段段就是客户端想表达的那一个（逐字段相等）。所以 HS639 的域与 HS640 的配对都不是空的。**接入安全观察这一步缺的是一座桥**：HCC-X1 的 HTTP/2 实例 `XOneH2` 消费的是 `HFH2AuditSession.observation`（客户端一侧、解压之后的审计观察），而本组用的是 HF-X 的 `HFXH2Free.iev` 与 `HFXH2Wire.wev`，两套形式化之间还没有对应定理，所以本轮不投影，也不声称投影过。`XOneH2` 自己列出的五项外部证据义务里，E1、E2 的内容已由 `HSH2Pair.wire_req_inst`、`HSH2Pair.wire_rsp_inst` 给出，E3（完整性标志）与 E4（生命周期记录）还没有，E5 在结构上由 `HFXH2Into.Behaves` 的「各说一端」满足。
+见 [`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md)。`theories/HSH2One.v`（新建，3 条）用 `HFXH2Ex` 的驱动造出流 1 上的一条 GET 与它的回答（头部段加一个 DATA 帧），每一步由计算给出：`HSH2One.one_goes` 说驱动接受这串动作，`HSH2One.one_exchange` 说它是一条 `HFXH2Wire.WRun`、请求在服务器一端完整、响应在客户端一端完整，于是由 `HSH2Pair.wire_exchange` 两端在流 1 位置 0 上持有同一对实例，`HSH2One.one_asks` 说服务器读出的请求字段段就是客户端想表达的那一个（逐字段相等）。所以 HS639 的域与 HS640 的配对都不是空的——而且域的非空性是正式证明的：按评审的 F286，`HSH2One.one_small` 验完 `HFXH2Into.from_wire` 要的 `sized` 条件（`HSH2One.smallb_sized` 把它化成可计算的检查），`HSH2One.one_normal` 由此给出一条 `HSH2Origin.H2Normal` 的执行，而不只是 `WRun` 一侧的对应执行。**接入安全观察这一步缺的是一座桥**：HCC-X1 的 HTTP/2 实例 `XOneH2` 消费的是 `HFH2AuditSession.observation`（客户端一侧、解压之后的审计观察），而本组用的是 HF-X 的 `HFXH2Free.iev` 与 `HFXH2Wire.wev`，两套形式化之间还没有对应定理，所以本轮不投影，也不声称投影过。`XOneH2` 自己列出的五项外部证据义务里，E1、E2 的内容已由 `HSH2Pair.wire_req_inst`、`HSH2Pair.wire_rsp_inst` 给出，E3（完整性标志）与 E4（生命周期记录）还没有，E5 在结构上由 `HFXH2Into.Behaves` 的「各说一端」满足。
 
 <!-- entry results-main 1488 -->
 ### HS640：流身份、请求实例与响应实例
@@ -1743,7 +1743,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2300 -->
-- HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`，以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
+- HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`、`HSH2One.smallb_sized`、`HSH2One.one_small`、`HSH2One.one_normal`（F286：经 `HFXH2Into.from_wire` 落回冻结域），以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
 
 <!-- entry roadmap-done 2288 -->
 - HS640（HS-VI-B 第二组）：`HSH2Pair.ReqInst`／`RspInst`／`Exchange`、`HSH2Pair.inst_unique`、`HSH2Pair.inst_pair_unique`、`HSH2Pair.wire_req_inst`、`HSH2Pair.wire_rsp_inst`、`HSH2Pair.wire_exchange`、`HSH2Pair.h2_exchange`。
@@ -2743,7 +2743,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
 <!-- entry architecture-relations 7330 -->
-`theories/HSH2One.v`（HS641）只用 `theories/HFXH2Ex.v` 的驱动（`told`、`ends_in`、`goes`、`told_runs`、`whole_last` 与帧构造 `head_`、`data_`、`pass_`）、`theories/HFXH2Msg.v` 的 `Delivered`、`theories/HFXH2Unit.v` 的 `events_of` 与 `theories/HSH2Pair.v` 的 `wire_exchange`。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
+`theories/HSH2One.v`（HS641）只用 `theories/HFXH2Ex.v` 的驱动（`told`、`ends_in`、`goes`、`told_runs`、`whole_last` 与帧构造 `head_`、`data_`、`pass_`）、`theories/HFXH2Msg.v` 的 `Delivered`、`theories/HFXH2Unit.v` 的 `events_of`、`theories/HSH2Pair.v` 的 `wire_exchange`，以及 `theories/HFXH2Into.v` 的 `from_wire`（把这条执行落回冻结域）。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
 
 <!-- entry architecture-relations 7318 -->
 `theories/HSH2Pair.v`（HS640）只用 `theories/HFXH2Msg.v` 的 `Generated`／`Delivered`／`delivered_said`、`theories/HFXH2Wire.v` 的 `WRun`、`theories/HFXH2Into.v` 的 `into_run`／`shape`／`no_refusal` 与 `theories/HSH2Origin.v` 的 `H2Normal`。它不碰 HTTP/1.1 一侧的任何文件，也不修改 HF、HCC-X 或其他研究线的任何文件。
@@ -4110,7 +4110,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4010 -->
 ### `theories/HSH2One.v`
 
-`one_goes`、`one_exchange`、`one_asks`。
+`one_goes`、`one_exchange`、`one_asks`、`smallb_sized`、`one_small`、`one_normal`。
 
 <!-- entry theorems-lines 3998 -->
 ### `theories/HSH2Pair.v`
