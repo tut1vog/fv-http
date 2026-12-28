@@ -208,3 +208,41 @@ Proof.
       * pose proof (text_hopeless _ _ y V S) as V'. cbn [app] in V'. rewrite V'. discriminate.
     + unfold short_number in S. rewrite raw_number in N. destruct (raw_integer 5 (b :: x)) as [[n t]|]; discriminate.
 Qed.
+
+(** ** Any stream number *)
+Fixpoint big_end k n := match k with 0 => [] | S k => big_end k (n / 256) ++ [oct3 (n mod 256)] end.
+Lemma big_end_length k : forall n, length (big_end k n) = k.
+Proof. induction k as [|k IH]; intros n; [reflexivity|]. cbn [big_end]. rewrite length_app, IH. cbn. lia. Qed.
+Lemma big_end_back k : forall n a, n < 256 ^ k -> fold_left accumulate (big_end k n) a = a * 256 ^ k + n.
+Proof.
+  induction k as [|k IH]; intros n a L; cbn [big_end].
+  - rewrite Nat.pow_0_r in *. cbn. lia.
+  - rewrite Nat.pow_succ_r' in *. rewrite fold_left_app, IH by (apply Nat.Div0.div_lt_upper_bound; exact L). cbn [fold_left]. unfold accumulate at 1.
+    assert (M : n mod 256 < 256) by (apply Nat.mod_upper_bound; lia). rewrite oct3_nat by exact M. pose proof (Nat.div_mod_eq n 256). nia.
+Qed.
+Definition top := 256 ^ 7.
+Lemma top_some : top <> 0.
+Proof. unfold top. apply Nat.pow_nonzero. discriminate. Qed.
+Lemma top_back n a : n < top -> fold_left accumulate (big_end 7 n) a = a * top + n.
+Proof. exact (big_end_back 7 n a). Qed.
+#[local] Opaque top.
+Definition vint62 n := if n <? vlimit then vint n else oct3 (192 + n / top) :: big_end 7 (n mod top).
+Theorem vint62_read n r : n < 64 * top -> take_integer (vint62 n ++ r) = Some (n,r).
+Proof.
+  intros L. unfold vint62. destruct (n <? vlimit) eqn:V; [apply vint_read; now apply Nat.ltb_lt|]. clear V.
+  pose proof top_some as P.
+  assert (D : n / top < 64) by (apply Nat.Div0.div_lt_upper_bound; lia). assert (M : n mod top < top) by now apply Nat.mod_upper_bound.
+  cbn [app take_integer]. unfold width. rewrite oct3_nat by lia. rewrite (proj2 (Nat.ltb_ge (192 + n / top) 64)), (proj2 (Nat.ltb_ge (192 + n / top) 128)), (proj2 (Nat.ltb_ge (192 + n / top) 192)) by lia.
+  cbn [Nat.sub]. rewrite length_app, big_end_length. rewrite (proj2 (Nat.leb_le 7 (7 + length r))) by lia.
+  rewrite firstn_app, skipn_app, big_end_length, Nat.sub_diag. rewrite firstn_all2, skipn_all2 by (rewrite big_end_length; lia). change (firstn 0 r) with (@nil byte). change (skipn 0 r) with r. rewrite app_nil_r. cbn [app].
+  replace ((192 + n / top) mod 64) with (n / top).
+  - f_equal. f_equal. rewrite (top_back _ _ M). pose proof (Nat.div_mod_eq n top). lia.
+  - replace (192 + n / top) with (n / top + 3 * 64) by lia. rewrite Nat.Div0.mod_add. symmetry. now apply Nat.mod_small.
+Qed.
+Theorem goaway62_back e n r : n < 64 * top -> read_one e (put_frame 7 (vint62 n) ++ r) = Next (FGoaway n) r.
+Proof.
+  intros L. unfold read_one. rewrite frame_back.
+  - unfold decode, singleton. cbn [payload tag]. rewrite <- (app_nil_r (vint62 n)). now rewrite (vint62_read _ _ L).
+  - unfold vlimit; lia.
+  - unfold vint62, vint, vlimit. destruct (_ <? _); [destruct (_ <? _); cbn [length]; lia|]. cbn [length]. rewrite big_end_length. lia.
+Qed.

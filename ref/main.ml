@@ -167,23 +167,29 @@ let h2_client host port m path count =
 (* One QUIC connection. Events come on standard input and the controller's
    actions go to standard output, as length-delimited octets on local
    pipes. The other end of the pipes, quic.py, carries the actions out. *)
-let h3_worker server authority jobs =
+let h3_worker conn =
   let blob n = octets (really_input_string Stdlib.stdin (int_of_string n)) in
-  let rec job n = if n = 0 then [] else
-    match String.split_on_char ' ' (input_line Stdlib.stdin) with
-    | ["job";("GET"|"POST" as m);n'] -> let b = blob n' in (m="POST",b) :: job (n-1)
-    | _ -> failwith "bad job" in
   let put tag b = let s = string b in Printf.printf "%s %d\n%s" tag (String.length s) s in
   let show = function
     | H3Send (id,b,fin) -> put (Printf.sprintf "send %s %d" (Big.to_string id) (Bool.to_int fin)) b
-    | H3Give bs -> List.iter (put "give") bs
     | H3Drop (id,code) -> Printf.printf "drop %s %s\n" (Big.to_string id) (Big.to_string code)
+    | H3Quit (id,code) -> Printf.printf "quit %s %s\n" (Big.to_string id) (Big.to_string code)
+    | H3Give rs -> List.iter (fun (id,r) ->
+        let line kind = put (Printf.sprintf "give %s %s" (Big.to_string id) kind) in
+        match r with
+        | Answered3 (st,b) -> line ("status=" ^ Big.to_string st) b
+        | WasReset3 code -> line ("reset=" ^ Big.to_string code) []
+        | Unprocessed3 -> line "unprocessed" []
+        | Malformed3 -> line "malformed" []
+        | Lost3 -> line "lost" []) rs;
+        Printf.printf "given\n"
     | H3Close code -> Printf.printf "close %s\n" (Big.to_string code) in
   let event line = match String.split_on_char ' ' line with
     | ["begin";n] -> H3Begin (blob n)
     | ["came";id;fin;n] -> H3Came { r3_sid = Big.of_string id; r3_data = blob n; r3_fin = (fin="1") }
     | ["reset";id;code] -> H3Reset (Big.of_string id, Big.of_string code)
     | ["stopped";id;code] -> H3Stopped (Big.of_string id, Big.of_string code)
+    | ["leave"] -> H3Leave
     | ["ends"] -> H3Ends
     | _ -> failwith "bad event" in
   let rec loop c = match input_line Stdlib.stdin with
@@ -191,7 +197,13 @@ let h3_worker server authority jobs =
         let c,actions = conn3_did c (event line) in
         List.iter show actions; Printf.printf "end\n%!"; loop c
     | exception End_of_file -> ()
-  in loop (conn3_open server (octets authority) (job jobs))
+  in loop conn
+let h3_jobs n =
+  let rec job n = if n = 0 then [] else
+    match String.split_on_char ' ' (input_line Stdlib.stdin) with
+    | ["job";m;path;len] -> let b = octets (really_input_string Stdlib.stdin (int_of_string len)) in ((octets m,octets path),b) :: job (n-1)
+    | _ -> failwith "bad job" in
+  job n
 
 let () =
   Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
@@ -212,8 +224,8 @@ let () =
       listen_local (proxy (int_of_string up)) (int_of_string p)
   | [_;"h2-server";p] -> listen_local h2_server (int_of_string p)
   | [_;"h2-client";host;p;m;path;n] -> h2_client host (int_of_string p) m path (int_of_string n)
-  | [_;"quic-worker";"server";authority] -> h3_worker true authority 0
-  | [_;"quic-worker";"client";authority;n] -> h3_worker false authority (int_of_string n)
+  | [_;"quic-worker";"server";authority] -> h3_worker (conn3_server (octets authority))
+  | [_;"quic-worker";"client";authority;n] -> h3_worker (unwrap (conn3_client (octets authority) (h3_jobs (int_of_string n))))
   | _::"client"::host::p::m::t::flags ->
       let has s = List.mem s flags in
       let count = List.fold_left (fun n f ->

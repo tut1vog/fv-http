@@ -385,13 +385,19 @@ def independent():
     from aioquic.asyncio import QuicConnectionProtocol
     from aioquic.h3.connection import H3Connection
     from aioquic.h3.events import DataReceived, HeadersReceived
-    from aioquic.quic.events import ConnectionTerminated, HandshakeCompleted, StreamReset
+    from aioquic.quic.events import ConnectionTerminated, HandshakeCompleted, StreamDataReceived, StreamReset
 
     class Independent(QuicConnectionProtocol):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.http, self.heads, self.bodies = None, {}, {}
             self.done, self.resets, self.ended = asyncio.Queue(), {}, None
+            self.octets, send = {}, self._quic.send_stream_data         # by stream
+
+            def counted(sid, data, end_stream=False):
+                self.octets[sid] = self.octets.get(sid, 0) + len(data)
+                send(sid, data, end_stream)
+            self._quic.send_stream_data = counted
 
         def quic_event_received(self, event):
             if isinstance(event, HandshakeCompleted):
@@ -402,6 +408,8 @@ def independent():
             if isinstance(event, StreamReset):
                 self.resets[event.stream_id] = event.error_code
                 self.done.put_nowait(event.stream_id)
+            if isinstance(event, StreamDataReceived) and event.stream_id % 4 > 1:
+                self.octets[event.stream_id] = self.octets.get(event.stream_id, 0) + len(event.data)
             for e in self.http.handle_event(event) if self.http else ():
                 if isinstance(e, HeadersReceived):
                     self.heads.setdefault(e.stream_id, []).append(e.headers)
@@ -419,7 +427,8 @@ def independent():
 
 async def independent_client(port, cert):
     """That client against our server: concurrent requests in pieces, with
-    a trailer section, then two that we do not serve."""
+    a trailer section, with field lines that go into the dynamic table, and
+    some that are refused."""
     from aioquic.asyncio import connect
     from aioquic.quic.configuration import QuicConfiguration
     config = QuicConfiguration(is_client=True, alpn_protocols=["h3"], cafile=str(cert))
@@ -434,15 +443,20 @@ async def independent_client(port, cert):
                 c.http.send_headers(sid, trailer, end_stream=True)
             c.transmit()
             return sid
+        assert await asyncio.wait_for(settle(c, ask(b"GET")), 10) == b"REF"
         wanted = {ask(b"GET"): b"REF", ask(b"POST", DATA, b"more"): DATA + b"more", ask(b"POST", b"z"*9000, extra=[(b"content-length", b"9000")]): b"z"*9000,
-                  ask(b"POST", b"t", trailer=[(b"x-check", b"1")]): b"t"}
-        refused = [ask(b"PUT", b"x"), ask(b"GET", authority="other.invalid")]
+                  ask(b"POST", b"t", trailer=[(b"x-check", b"1")]): b"t",
+                  **{ask(b"GET", extra=[(b"x-round", b"%d" % (i % 3)), (b"cookie", b"a=%d" % i)]): b"REF" for i in range(20)}}
+        refused = {ask(b"PUT", b"x"): b"405", ask(b"GET", authority="other.invalid"): b"421", ask(b"FROB"): b"501"}
         for _ in range(len(wanted) + len(refused)):
             await asyncio.wait_for(c.done.get(), 10)
         assert c.ended is None, c.ended
-        assert {i: c.bodies[i] for i in wanted} == wanted and all(c.heads[i] == [[(b":status", b"200")]] for i in wanted)
-        assert c.resets == dict.fromkeys(refused, 267)
-        assert await asyncio.wait_for(settle(c, ask(b"GET")), 10) == b"REF"
+        assert {i: c.bodies[i] for i in wanted} == wanted and all(c.heads[i][0][0] == (b":status", b"200") for i in wanted)
+        assert all(c.heads[i][0][0] == (b":status", st) for i, st in refused.items()) and c.resets == {}
+        waits = ask(b"POST", b"later", extra=[(b"expect", b"100-continue")])
+        assert await asyncio.wait_for(settle(c, waits), 10) == b"later"
+        # ls-qpack has used its dynamic table, and has heard about it.
+        assert c.octets[6] > 20 and c.octets[7] > 10, c.octets
 
 
 async def settle(c, sid):
@@ -460,104 +474,222 @@ async def independent_server(cert, key):
     class Server(independent()):
         def finished(self, sid):
             fields = dict(self.heads[sid][0])
+            assert fields[b":scheme"] == b"https" and fields[b":path"] in (b"/", b"/a?b")
+            if fields[b":method"] == b"DELETE":
+                self._quic.reset_stream(sid, 0x10b)
+                self.transmit()
+                return
             body = self.bodies.get(sid, b"") if fields[b":method"] == b"POST" else b"independent"
-            assert fields[b":scheme"] == b"https" and fields[b":path"] == b"/"
+            self.http.send_headers(sid, [(b":status", b"103"), (b"link", b"</a>")])
             self.http.send_headers(sid, [(b":status", b"200"), (b"server", b"independent"), (b"content-length", str(len(body)).encode())])
-            self.http.send_data(sid, body, end_stream=True)
+            self.http.send_data(sid, body, end_stream=False)
+            self.http.send_headers(sid, [(b"x-sum", b"1")], end_stream=True)
             self.transmit()
     config = QuicConfiguration(is_client=False, alpn_protocols=["h3"])
     config.load_cert_chain(cert, key)
     server = await serve(HOST, 0, configuration=config, create_protocol=Server)
     try:
         port = server._transport.get_extra_info("sockname")[1]
-        assert await quic.request(HOST, port, str(cert), [("GET", b""), ("POST", DATA), ("POST", b"z"*4097)]) == [b"independent", DATA, b"z"*4097]
+        got = await quic.request(HOST, port, str(cert), [("GET", "/a?b", b""), ("DELETE", "/", b""), ("POST", "/", DATA), ("POST", "/", b"z"*40000)] + [("GET", "/", b"")]*12)
+        assert [g[0] for g in got] == list(range(0, 64, 4))
+        assert [g[1:] for g in got] == [("status=200", b"independent"), ("reset=267", b""), ("status=200", DATA), ("status=200", b"z"*40000)] + [("status=200", b"independent")]*12, got
     finally:
         server.close()
 
 
-def h3():
-    import quic
+A3 = b"127.0.0.1:7777"
+BEGIN3, CONTROL3 = b"begin 2\nh3", b"\x00\x04\x00"
+QUIET = b"end\n"
+
+
+def came(sid, data, fin=1):
+    return b"came %d %d %d\n" % (sid, fin, len(data)) + data
+
+
+def worker3(*events, jobs=None):
+    """What the controller does on each event, as a list of lists."""
+    mode = ["server", A3] if jobs is None else ["client", A3, str(len(jobs))]
+    given = b"".join(b"job %s %s %d\n" % (m, p, len(b)) + b for m, p, b in jobs or ())
+    out = subprocess.run([EXE, "quic-worker", *mode], input=given + b"".join(events), capture_output=True, timeout=20, check=True).stdout
+    said, now = [], []
+    while out:
+        line, out = out.split(b"\n", 1)
+        words = line.split()
+        if words == [b"end"]:
+            said.append(now)
+            now = []
+        elif words[0] == b"send":
+            n = int(words[3])
+            now.append(("send", int(words[1]), int(words[2]), out[:n]))
+            out = out[n:]
+        elif words[0] == b"give":
+            n = int(words[3])
+            now.append((int(words[1]), words[2].decode(), out[:n]))
+            out = out[n:]
+        elif words != [b"given"]:
+            now.append((words[0].decode(), *map(int, words[1:])))
+    assert len(said) == len(events), said
+    return said
+
+
+def text(tag, bits, v):
+    """A string without Huffman code, RFC 9204 §4.1.2."""
+    top = (1 << bits) - 1
+    if len(v) < top:
+        return bytes([tag + len(v)]) + v
+    assert len(v) - top < 128
+    return bytes([tag + top, len(v) - top]) + v
+
+
+def section(*lines, prefix=b"\0\0"):
+    b = prefix + b"".join(x if isinstance(x, bytes) else text(0x20, 3, x[0]) + text(0, 7, x[1]) for x in lines)
+    assert len(b) < 64
+    return b"\1" + bytes([len(b)]) + b
+
+
+def ask3(method, *lines, path=b"\xc1", scheme=b"\xd7", authority=A3):
+    return section(method, scheme, b"\x50" + text(0, 7, authority), path, *lines)
+
+
+def h3_server():
+    hello = [("send", 3, 0, b"\x00\x04\x05\x01\x50\x00\x07\x10"), ("send", 7, 0, b"\x03")]
+    def server(*events):
+        out = worker3(BEGIN3, *events)
+        assert out[0] == hello
+        return out[1:]
+    get, post = ask3(b"\xd1"), ask3(b"\xd4")
+    def status(actions, sid):
+        """The status of a response that is there from its head to its end."""
+        (kind, i, fin, b), = [a for a in actions if a[0] == "send" and a[1] == sid]
+        assert fin == 1 and b[0] == 1 and b[2:4] == b"\0\0", actions
+        if b[4] == 0xff:
+            return {4: 400, 5: 403, 6: 421}[b[5]]                                # from the static table
+        return 200 if b[4] == 0xd9 else int(b.split(b":status\x03")[1][:3])
+    ref = ("send", 0, 1, section(b"\xd9", (b"content-length", b"3")) + b"\x00\x03REF")
+    assert server(came(2, CONTROL3, 0), came(0, get)) == [[], [ref]]
+    # However the octets are cut, and whichever stream comes first.
+    assert server(came(0, get), came(2, CONTROL3, 0)) == [[ref], []]
+    assert server(came(0, get[:5], 0), came(2, CONTROL3[:1], 0), came(0, get[5:]), came(2, CONTROL3[1:], 0)) == [[], [], [ref], []]
+    # Any order and numbering of the peer's unidirectional streams, and
+    # types that nobody knows: a GREASE one, ended, and one that is reset.
+    assert server(came(2, b"\x02", 0), came(6, b"\x21anything"), came(10, b"\x03", 0), came(14, CONTROL3, 0),
+                  came(18, b"\x40\x5fpart", 0), b"reset 18 256\n", b"reset 22 0\n", came(0, get)) == [[]]*7 + [[ref]]
+    # Extension frames on the control stream and before the request.
+    assert server(came(2, CONTROL3 + b"\x21\x03abc", 0), came(0, b"\x21\x00" + get)) == [[], [ref]]
+    # One request is refused, or taken back, and the others are served.
+    for bad, code in [(b"", 269), (ask3(b"\xd1", b"\xc4") + b"\0\2hi", 270), (ask3(b"\xd1", (b"Upper", b"x")), 270),
+                      (ask3(b"\xd1", scheme=b"\xd6"), 267), (section(b"\xd1", b"\xd7", b"\xc1"), 270)]:
+        assert server(came(4, bad), came(0, get)) == [[("drop", 4, code)], [ref]], bad
+    assert status(server(came(0, ask3(b"\xd1", authority=b"other.invalid")))[0], 0) == 421
+    assert status(server(came(0, ask3((b":method", b"PUT")) + b"\0\2hi"))[0], 0) == 405
+    assert server(came(4, get[:4], 0), b"reset 4 268\n", came(0, get)) == [[], [("send", 7, 0, b"\x44"), ("drop", 4, 267)], [ref]]
+    assert server(came(4, get[:4], 0), b"stopped 4 268\n", came(4, get[4:]), came(0, get))[2:] == [[], [ref]]
+    # A tunnel is refused on its head, and nothing more is read.
+    tunnel = section(b"\xcf", b"\x50" + text(0, 7, b"a:80"))
+    out = server(came(0, tunnel, 0), came(0, b"\x00\x05hello", 0), came(4, get))
+    assert 400 <= status(out[0], 0) < 500 and out[0][-1] == ("quit", 0, 256) and out[1] == [] and out[2][0][1] == 4, out
+    # Content that waits for a go-ahead.
+    waits = ask3(b"\xd4", (b"expect", b"100-continue"))
+    go = ("send", 0, 0, section(b"\xff\x00"))
+    assert server(came(0, waits, 0), came(0, b"\x00\x02hi")) == [[go], [("send", 0, 1, section(b"\xd9", (b"content-length", b"2")) + b"\0\2hi")]]
+    # The peer's dynamic table: a section that comes before what it refers
+    # to waits for it alone, and is acknowledged.
+    insert = b"\x02\x3f\xe1\x1f" + b"\xc0" + text(0, 7, A3)            # capacity 4096, :authority with a value
+    early = section(b"\xd1", b"\xd7", b"\x80", b"\xc1", prefix=b"\x02\x00")
+    assert server(came(0, early), came(4, get), came(6, insert, 0)) == [[], [("send", 4, *ref[2:])], [("send", 7, 0, b"\x80"), ref]]
+    assert server(came(6, insert, 0), came(0, early)) == [[("send", 7, 0, b"\x01")], [("send", 7, 0, b"\x80"), ref]]
+    assert server(came(6, insert[:7], 0), came(6, insert[7:], 0)) == [[], [("send", 7, 0, b"\x01")]]
+    # One that will not be read is cancelled.
+    assert server(came(0, early, 0), b"reset 0 268\n", came(6, insert, 0)) == [[], [("send", 7, 0, b"\x40"), ("drop", 0, 267)], [("send", 7, 0, b"\x01")]]
+    # No more requests: what is under way is answered.
+    out = server(came(0, get[:3], 0), b"leave\n", came(0, get[3:]), came(4, get), b"leave\n")
+    assert out == [[], [("send", 3, 0, b"\x07\x01\x04")], [ref], [("send", 7, 0, b"\x44"), ("drop", 4, 267)], []], out
+    for bad, code in [((came(2, b"\x00\x07\x01\x00", 0),), 266),                         # no SETTINGS first
+                      ((came(2, CONTROL3, 0), came(2, CONTROL3[1:], 0)), 261),            # second SETTINGS
+                      ((came(2, b"\x00\x04\x02\x02\x00", 0),), 265),                      # a setting of HTTP/2
+                      ((came(2, b"\x00\x04\x01\x40", 0),), 262),                           # SETTINGS cut short
+                      ((came(2, CONTROL3 + b"\x03\x01\x00", 0),), 264),                     # CANCEL_PUSH of no push
+                      ((came(2, CONTROL3, 0), came(6, CONTROL3, 0)), 259),                # second control stream
+                      ((came(2, b"\x01\x00", 0),), 259),                # a push stream from a client
+                      ((came(2, CONTROL3, 0), came(2, b"", 1)), 260),                    # the control stream ends
+                      ((came(2, CONTROL3, 0), b"reset 2 256\n"), 260),
+                      ((b"stopped 3 256\n",), 260),
+                      ((b"stopped 7 256\n",), 260),
+                      ((came(2, b"\x02\x3f\xe2\x1f", 0),), 513),                           # more room than was offered
+                      ((came(2, b"\x02\x81\x00", 0),), 513),                               # an entry that is not there
+                      ((came(2, b"\x02\x3f" + b"\xff"*11 + b"\x01", 0),), 513),
+                      ((came(2, b"\x03\x80", 0),), 514),                                  # an acknowledgment of nothing
+                      ((came(2, b"\x03\x01", 0),), 514),
+                      ((came(0, get[:-1]),), 262),                                      # a frame cut short
+                      ((came(0, b"\x04\x00" + get),), 261),                             # SETTINGS on a request
+                      ((came(0, b"\x05\x01\x00" + get),), 261),                         # a promise from a client
+                      ((came(0, b"\x00\x00" + get),), 261),                             # DATA first
+                      ((came(0, get + get + get),), 261),
+                      ((came(0, b"\x01\x03\x02\x00\x80"),), None),                       # waits for the table
+                      (tuple(came(4*i, early) for i in range(17)), 512),                # too many that wait
+                      ((came(6, insert, 0), came(0, section(b"\x81", prefix=b"\x02\x00"))), 512)]:
+        out = server(*bad)
+        assert [a for x in out for a in x if a[0] == "close"] == ([("close", code)] if code else []), (bad, out)
+        if code:
+            assert server(*bad, came(0, get)) == out + [[]], bad
+    assert server(came(0, get), b"ends\n", came(4, get)) == [[ref], [], []]
+    assert worker3(b"begin 2\nh2") == [[("close", 258)]]
+
+
+def h3_client():
+    hello = [("send", 2, 0, b"\x00\x04\x05\x01\x50\x00\x07\x10"), ("send", 6, 0, b"\x03")]
+    jobs = [(b"GET", b"/", b""), (b"POST", b"/x", b"abc")]
+    def client(*events):
+        out = worker3(BEGIN3, *events, jobs=jobs)
+        assert out[0][:2] == hello and [a[1:3] for a in out[0][2:]] == [(0, 1), (4, 1)]
+        return out[1:]
+    ok, early = section(b"\xd9"), section(b"\xd8", prefix=b"\0\0")
+    fine, over = (0, "status=200", b""), ("close", 256)
+    assert client(came(4, ok + b"\0\2hi"), came(0, ok)) == [[], [fine, (4, "status=200", b"hi"), over]]
+    hint = section((b":status", b"103"), (b"link", b"x"))
+    assert client(came(0, hint + ok), came(4, ok + b"\0\1h\0\1i" + section((b"x-sum", b"1")))) == [[], [fine, (4, "status=200", b"hi"), over]]
+    assert client(came(0, ok), b"reset 4 267\n") == [[], [("send", 6, 0, b"\x44"), fine, (4, "reset=267", b""), over]]
+    assert client(came(0, ok), came(3, CONTROL3 + b"\x07\x01\x04", 0)) == [[], [("send", 6, 0, b"\x44"), ("quit", 4, 268), fine, (4, "unprocessed", b""), over]]
+    assert client(came(3, CONTROL3 + b"\x07\x01\x08", 0), came(0, ok), came(4, ok)) == [[], [], [fine, (4, "status=200", b""), over]]
+    # Responses that are malformed are not reported as responses.
+    for bad in (section(b"\xd9", b"\xc4") + b"\0\1x", section((b"x-a", b"b")), hint, section(b"\xd9", (b"connection", b"close")), section((b":status", b"204")) + b"\0\1x", b""):
+        assert client(came(4, bad), came(0, ok)) == [[], [fine, (4, "malformed", b""), over]], bad
+    assert client(came(0, ok), b"ends\n") == [[], [fine, (4, "lost", b"")]]
+    for bad, code in [(came(1, b""), 259), (came(3, b"\x01\x00", 0), 264), (came(0, b"\x05\x01\x00"), 264), (came(0, ok + b"\x01\x01\x00"), 512),
+                      (came(0, b"\0\1x"), 261), (came(3, CONTROL3 + b"\x0d\x01\x00", 0), 261), (came(3, CONTROL3 + b"\x07\x01\x05", 0), 264)]:
+        assert client(came(4, ok), bad) == [[], [(0, "lost", b""), (4, "status=200", b""), ("close", code)]], (bad, code, client(came(4, ok), bad))
+
+
+def certificate(where):
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
     from datetime import datetime, timedelta, timezone
     from ipaddress import ip_address
-    a = b"127.0.0.1:7777"
-    wrong = convert("request", 1, 3, b"GET / HTTP/1.1\r\nHost:a\r\n\r\n")
-    good = convert("request", 1, 3, b"GET / HTTP/1.1\r\nHost:" + a + b"\r\n\r\n")
-    begin, control = b"begin 2\nh3", b"\x00\x04\x00"
-    def came(sid, data, fin=1):
-        return b"came %d %d %d\n" % (sid, fin, len(data)) + data
-    hello = b"send 3 0 3\n" + control + b"end\n"
-    def server(*events):
-        out = subprocess.check_output([EXE, "quic-worker", "server", a], input=b"".join(events))
-        assert out.startswith(hello) or events[0] != begin
-        return out.removeprefix(hello)
-    quiet = b"end\n"
-    def closed(code):
-        return b"close %d\nend\n" % code
-    def dropped(sid, code):
-        return b"drop %d %d\nend\n" % (sid, code)
-    answer = server(begin, came(2, control, 0), came(0, good))
-    assert answer.startswith(quiet + b"send 0 1 ") and answer.endswith(b"REF" + quiet), answer
-    # However the octets are cut, and whichever stream comes first.
-    assert server(begin, came(0, good), came(2, control, 0)) == answer.removeprefix(quiet) + quiet
-    assert server(begin, came(0, good[:5], 0), came(2, control[:1], 0), came(0, good[5:]), came(2, control[1:], 0)) == quiet + answer + quiet
-    # Any order and numbering of the peer's unidirectional streams, and
-    # types that nobody knows: a GREASE one, ended, and one that is reset.
-    grease = b"\x21"
-    assert server(begin, came(2, b"\x02", 0), came(6, grease + b"anything"), came(10, b"\x03", 0), came(14, control, 0),
-                  came(18, b"\x40\x5fpart", 0), b"reset 18 256\n", b"reset 22 0\n", came(0, good)) == quiet*6 + answer
-    # Extension frames on the control stream and before the request.
-    assert server(begin, came(2, control + b"\x21\x03abc", 0), came(0, b"\x21\x00" + good)) == answer
-    assert server(begin, came(2, control, 0), came(0, good), came(0, b"")) == answer + quiet
-    block = b"\x00\x00\xd5\xd7\x50" + bytes([len(a)]) + a + b"\xc1"       # PUT https / from the static table
-    other = b"\x01" + bytes([len(block)]) + block + b"\x00\x02hi"
-    short = b"\x01" + bytes([len(block)+1]) + block + b"\xc4\x00\x02hi"             # content-length: 0
-    # One request is refused, or taken back, and the others are served.
-    for sid, bad, code in [(4, wrong, 267), (4, other, 267), (8, b"", 269), (4, short, 270)]:
-        out = server(begin, came(2, control, 0), came(sid, bad), came(0, good))
-        assert out == quiet + dropped(sid, code) + answer.removeprefix(quiet), (bad, out)
-    assert server(begin, came(2, control, 0), came(4, good[:4], 0), b"reset 4 268\n", came(0, good)) == quiet*2 + dropped(4, 267) + answer.removeprefix(quiet)
-    assert server(begin, came(2, control, 0), came(4, good[:4], 0), b"stopped 4 268\n", came(4, good[4:]), came(0, good)) == quiet*4 + answer.removeprefix(quiet)
-    for bad, code in [((came(2, b"\x00\x07\x01\x00", 0),), 266),                         # no SETTINGS first
-                      ((came(2, control, 0), came(2, control[1:], 0)), 261),            # second SETTINGS
-                      ((came(2, b"\x00\x04\x02\x02\x00", 0),), 265),                      # a setting of HTTP/2
-                      ((came(2, b"\x00\x04\x01\x40", 0),), 262),                           # SETTINGS cut short
-                      ((came(2, control + b"\x03\x01\x00", 0),), 264),                     # CANCEL_PUSH of no push
-                      ((came(2, control, 0), came(6, control, 0)), 259),                # second control stream
-                      ((came(2, b"\x01\x00", 0),), 259),                # a push stream from a client
-                      ((came(2, control, 0), came(2, b"", 1)), 260),                    # the control stream ends
-                      ((came(2, control, 0), b"reset 2 256\n"), 260),
-                      ((b"stopped 3 256\n",), 260),
-                      ((came(2, b"\x02\x3f", 0),), 513),
-                      ((came(2, b"\x03\x80", 0),), 514),
-                      ((came(0, good[:-1]),), 262),                                      # a frame cut short
-                      ((came(0, b"\x04\x00" + good),), 261),                             # SETTINGS on a request
-                      ((came(0, b"\x00\x00" + good),), 261),                             # DATA first
-                      ((came(0, b"\x01\x03\x02\x00\x80"),), 512)]:                        # a dynamic table
-        out = server(begin, *bad)
-        assert out.endswith(closed(code)) and out.count(b"close") == 1, (bad, out)
-        assert server(begin, *bad, came(0, good)) == out + quiet, bad
-    assert server(begin, came(0, good), b"ends\n").endswith(quiet + quiet)
-    assert server(b"begin 2\nh2") == closed(258)
+    key, cert = where/"key.pem", where/"cert.pem"
+    k = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, HOST)])
+    now = datetime.now(timezone.utc)
+    c = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(k.public_key())
+         .serial_number(x509.random_serial_number()).not_valid_before(now-timedelta(minutes=5))
+         .not_valid_after(now+timedelta(hours=1))
+         .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ip_address(HOST))]), False)
+         .sign(k, hashes.SHA256()))
+    cert.write_bytes(c.public_bytes(serialization.Encoding.PEM))
+    key.write_bytes(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    return key, cert
+
+
+def h3():
+    import quic
+    h3_server()
+    h3_client()
     with tempfile.TemporaryDirectory() as tmp:
-        key, cert = Path(tmp)/"key.pem", Path(tmp)/"cert.pem"
-        k = ec.generate_private_key(ec.SECP256R1())
-        name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, HOST)])
-        now = datetime.now(timezone.utc)
-        c = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(k.public_key())
-             .serial_number(x509.random_serial_number()).not_valid_before(now-timedelta(minutes=5))
-             .not_valid_after(now+timedelta(hours=1))
-             .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ip_address(HOST))]), False)
-             .sign(k, hashes.SHA256()))
-        cert.write_bytes(c.public_bytes(serialization.Encoding.PEM))
-        key.write_bytes(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                                        serialization.NoEncryption()))
+        key, cert = certificate(Path(tmp))
         with running(sys.executable, HERE/"quic.py", "server", "0", cert, key) as p:
-            jobs = [("GET", b""), ("POST", DATA), ("POST", b"z"*4097)]
+            jobs = [("GET", "/", b""), ("POST", "/", DATA), ("POST", "/", b"z"*40000), ("HEAD", "/", b"")]
             got = asyncio.run(quic.request(HOST, p, str(cert), jobs))
-            assert got == [b"REF", DATA, jobs[-1][1]]
+            assert [g[1:] for g in got] == [("status=200", b) for b in (b"REF", DATA, b"z"*40000, b"")], got
             asyncio.run(independent_client(p, cert))
         asyncio.run(independent_server(cert, key))
     print("PASS HTTP/3 over QUIC, authenticated loopback, concurrent streams, both ways with an independent HTTP/3", flush=True)
