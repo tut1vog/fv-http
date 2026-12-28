@@ -8,7 +8,7 @@
 
 <!-- entry limitations-scope 3797 -->
 
-- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。
+- **事务精化候选 SD-TR**：只判断响应归属，不判断边界、内容转换和请求改写。域内一个代理、两跳，每个请求至多转发一次，没有共享、重试、缓存和 1xx。源站与代理在这个域里对边界没有分歧。源站只对完整读完的请求作答；`TRMach` 不接受提前作答，即使归属正确；扩展候选 `TREarly.EOK` 接受，但尚未绑定到执行系统。`RTSys` 上的双向定理要求 `TRRun.sourced`，只对具体执行逐步检查。观察裁决量化所有相容执行，没有一般算法。来源记录可以少一条的结论要求代理每条响应至多取用一次。见 [`sd-tr-i.md`](sd-tr-i.md) 第九节。
 
 <!-- entry architecture-relations 7357 -->
 | RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
@@ -17,7 +17,7 @@
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md) 与 [`sd-tr-ii.md`](sd-tr-ii.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -34,6 +34,13 @@
 | `TRHcc.gaps_closed` | 四次执行在 HCC-X v0.1 与 v0.2 两跳层为 Gap，在 SD-TR 为 Safe | 具体执行 |
 | `TRHcc.no_reading`、`TRHcc.begun_decides` | HCC-X 的执行观察不能判断 `OK`；加上已开始回答的来源后可以 | 前者为具体执行，后者为任意执行 |
 | `TRHcc.row_implied` | HCC-X 要求的一条来源记录可由其他证据推出 | 具体执行，代理每条响应至多取用一次 |
+| `TRV02.v02_exactly` | v0.2 两跳层判 Safe，当且仅当已了结且没有 `RTOver` 的四类原因 | 代理正确 |
+| `TRV02.short_of_evidence`、`TRV02.evidence_there` | 四次旧 Gap 执行中，两次缺少证据，两次证据已足够 | 具体执行 |
+| `TRV02.told_safe` | 满足 `TRV02.Told` 的 v0.2 观察判 Safe | 首轮域 |
+| `TRJudge.ready_safe`、`TRJudge.ready_alone` | 只凭观察即可省略一条来源记录；代理的取用规则不能省 | 前者要求代理每条响应至多取用一次；后者为具体执行 |
+| `TREarly.same_as_before` | 接受提前答复的事务机与 `TRMach` 裁决相同 | 首轮域的任意执行 |
+| `TREarly.octet_one`、`TREarly.rest_unread`、`TREarly.next_waits` | 每个八位组至多属于一个请求；未读部分不能作为新请求的起点；再开始一个请求前先前的必须读完 | 被接受的任意历史，连接可复用 |
+| `TREarly.only_place`、`TREarly.placed_right` | 其余事实自洽时，唯一可能的错误是回答放错交换；获准的回答回到自己的请求 | 任意历史 |
 
 <!-- entry guide-paths 8622 -->
 

@@ -768,6 +768,10 @@
 | `theories/TRSource.v` | SD-TR-I：响应至多取用一次的代理，最后一条来源记录可以推出 |
 | `theories/TREx.v` | SD-TR-I：具体执行的裁决，同八位组的 Gap，合法终止，隐藏来源记录的正反见证 |
 | `theories/TRHcc.v` | SD-TR-I：与 HCC-X v0.1、v0.2 两跳层的对照 |
+| `theories/TREarly.v` | SD-TR 扩展候选：区分已开始读取、已读完、已作答的事务机，接受提前答复，允许复用连接，与首轮等价 |
+| `theories/TRJudge.v` | SD-TR-II：只凭观察判断省略一条来源记录是否安全，代理取用规则不可省 |
+| `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的四种成因，旧观察已经够用的条件 |
+| `docs/sd-tr-ii.md` | SD-TR-II 报告（进行中） |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
