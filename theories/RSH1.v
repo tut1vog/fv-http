@@ -35,12 +35,13 @@ Definition client_book k := Book (map asked_line (indexed (c_sent k))) (map (hea
 Definition taken_line (p : nat * entry) := match snd p with
   | Took q => Line (fst p) [((0, fst p), req_view q)] Ended
   | _ => Line (fst p) [((0, fst p), blank)] Aborted end.
-(** A request that is answered before it has been read whole. *)
-Definition answered_early s := match s_pre s with [] => false | _ => s_done s =? length (s_log s) end.
-Definition early_line s := if answered_early s then
+(** A request that the server has begun to read and works on, or has
+    answered, before it has been read whole. *)
+Definition begun s := match s_mode s with Bodying _ => true | _ => false end || match s_pre s with [] => false | _ => s_done s =? length (s_log s) end.
+Definition begun_line s := if begun s then
   [Line (length (s_log s)) [((0, length (s_log s)), blank)] (match s_mode s with Halted => Aborted | _ => Going end)] else [].
 Definition said_line s i := Line i (of_exchange 0 i (tag 0 (vgroups s))) (far (RefWalk.shut (s_write s)) (has_final (nth i (vgroups s) []))).
-Definition server_book s := Book (map (said_line s) (seq 0 (length (vgroups s)))) (map taken_line (indexed (s_log s)) ++ early_line s).
+Definition server_book s := Book (map (said_line s) (seq 0 (length (vgroups s)))) (map taken_line (indexed (s_log s)) ++ begun_line s).
 Definition h1_seen k s := observed (client_book k) (server_book s).
 
 (** ** Places *)
@@ -50,9 +51,9 @@ Lemma asked_keys k : map key (out (client_book k)) = seq 0 (length (c_sent k)).
 Proof. cbn [out client_book]. rewrite map_map. exact (indexed_keys _). Qed.
 Lemma heard_keys k : map key (into (client_book k)) = seq 0 (length (c_sent k)).
 Proof. cbn [into client_book]. rewrite map_map. apply map_id. Qed.
-Lemma taken_keys s : map key (into (server_book s)) = seq 0 (length (s_log s) + if answered_early s then 1 else 0).
+Lemma taken_keys s : map key (into (server_book s)) = seq 0 (length (s_log s) + if begun s then 1 else 0).
 Proof.
-  cbn [into server_book]. rewrite map_app, map_map, seq_app. f_equal; [|unfold early_line; now destruct (answered_early s)].
+  cbn [into server_book]. rewrite map_app, map_map, seq_app. f_equal; [|unfold begun_line; now destruct (begun s)].
   rewrite <- indexed_keys. apply map_ext. intros [i [q|st m|m]]; reflexivity.
 Qed.
 Lemma said_keys s : map key (out (server_book s)) = seq 0 (length (vgroups s)).
@@ -117,7 +118,7 @@ Proof.
   - intros ([i q] & <- & I). apply indexed_nth in I. eauto.
   - intros (i & q & N & ->). exists (i, q). split; [reflexivity|exact (index_of _ _ _ N)].
 Qed.
-Lemma taken_in s x : In x (into (server_book s)) <-> (exists i a, nth_error (s_log s) i = Some a /\ x = taken_line (i, a)) \/ In x (early_line s).
+Lemma taken_in s x : In x (into (server_book s)) <-> (exists i a, nth_error (s_log s) i = Some a /\ x = taken_line (i, a)) \/ In x (begun_line s).
 Proof.
   cbn [into server_book]. rewrite in_app_iff, in_map_iff. split; (intros [H|H]; [left|right; exact H]).
   - destruct H as ([i a] & <- & I). apply indexed_nth in I. eauto.
@@ -125,7 +126,7 @@ Proof.
 Qed.
 Lemma taken_single s x : In x (into (server_book s)) -> single x.
 Proof.
-  intros I. apply taken_in in I as [(i & a & _ & ->)|I]; [destruct a; eexists; reflexivity|]. unfold early_line in I. destruct (answered_early s); [|destruct I].
+  intros I. apply taken_in in I as [(i & a & _ & ->)|I]; [destruct a; eexists; reflexivity|]. unfold begun_line in I. destruct (begun s); [|destruct I].
   destruct I as [<-|[]]. eexists. reflexivity.
 Qed.
 
@@ -147,7 +148,7 @@ Qed.
 Record Joined k s : Prop := {
   jo_taken : forall i q, nth_error (s_log s) i = Some (Took q) -> nth_error (c_sent k) i = Some q;
   jo_logged : length (s_log s) <= length (c_sent k);
-  jo_early : answered_early s = true -> length (s_log s) < length (c_sent k);
+  jo_early : begun s = true -> length (s_log s) < length (c_sent k);
   jo_done : length (s_said s) = s_done s /\ s_done s <= length (s_log s);
   jo_read : exists rest, tag 0 (vgroups s) = c_got k ++ rest;
   jo_below : forall i r, In (i, r) (c_got k) -> i < length (c_sent k);
@@ -165,7 +166,9 @@ Proof.
   constructor.
   - intros i q N. exact (taken_exact _ _ _ _ _ _ R N).
   - destruct (length (s_log s)) as [|n] eqn:El; [lia|]. destruct (nth_error (s_log s) n) as [a|] eqn:N; [exact (As _ _ N)|apply nth_error_None in N; lia].
-  - unfold answered_early. destruct (s_pre s) as [|e l] eqn:Ep; [discriminate|]. intros D. apply Nat.eqb_eq in D. destruct (proj1 (proj2 M)) as (q & Q & _); [rewrite Ep; discriminate|]. rewrite <- D. exact (nth_lt _ _ _ Q).
+  - unfold begun. intros Bg. apply orb_true_iff in Bg as [Bg|Bg].
+    { destruct (s_mode s) eqn:Md; try discriminate Bg. destruct (conn_head _ _ _ _ _ R Md) as (q0 & Q0 & _). exact (nth_lt _ _ _ Q0). }
+    revert Bg. destruct (s_pre s) as [|e l] eqn:Ep; [discriminate|]. intros D. apply Nat.eqb_eq in D. destruct (proj1 (proj2 M)) as (q & Q & _); [rewrite Ep; discriminate|]. rewrite <- D. exact (nth_lt _ _ _ Q).
   - split; [exact (said_done _ _ R2)|exact Ld].
   - eauto.
   - intros i r I. destruct (ki_owns _ _ KI _ _ I) as [Ow _]. destruct Ow as (q & ? & ? & ? & ? & Q & _). exact (nth_lt _ _ _ Q).
@@ -180,16 +183,16 @@ Qed.
 (** ** No conflict *)
 Lemma blank_ok v : vrole v = QReq -> vok1 v blank.
 Proof. intros R. unfold vok1, RHop4.agree. cbn. repeat split; try exact R; intros x y _ E; discriminate E. Qed.
-Lemma early_at s x : In x (early_line s) -> answered_early s = true /\ key x = length (s_log s) /\ msgs x = [((0, length (s_log s)), blank)] /\ stage x <> Ended.
-Proof. unfold early_line. destruct (answered_early s); [|intros []]. intros [<-|[]]. cbn. destruct (s_mode s); repeat split; discriminate. Qed.
+Lemma begun_at s x : In x (begun_line s) -> begun s = true /\ key x = length (s_log s) /\ msgs x = [((0, length (s_log s)), blank)] /\ stage x <> Ended.
+Proof. unfold begun_line. destruct (begun s); [|intros []]. intros [<-|[]]. cbn. destruct (s_mode s); repeat split; discriminate. Qed.
 Lemma same_msgs l : Forall2 same_msg l l.
 Proof. induction l as [|m l IH]; constructor; [split; [reflexivity|apply vok1_refl]|exact IH]. Qed.
 Theorem joined_links k s : Joined k s -> Linked (client_book k) (server_book s).
 Proof.
   intros [Tk Lg Ea [Sd Dn] (rest & Rd) Be Fi Wh].
-  assert (Vl : length (vgroups s) <= length (s_log s) + if answered_early s then 1 else 0).
-  { unfold vgroups, answered_early. rewrite length_app, Sd. destruct (s_pre s); [cbn; lia|]. cbn [length]. destruct (Nat.eqb_spec (s_done s) (length (s_log s))); lia. }
-  assert (Tl : length (s_log s) + (if answered_early s then 1 else 0) <= length (c_sent k)) by (destruct (answered_early s) eqn:E; [specialize (Ea eq_refl)|]; lia).
+  assert (Vl : length (vgroups s) <= length (s_log s) + if begun s then 1 else 0).
+  { unfold vgroups, begun. rewrite length_app, Sd. destruct (s_pre s); [cbn; lia|]. cbn [length]. destruct (Nat.eqb_spec (s_done s) (length (s_log s))); rewrite ?orb_true_r; [lia|]. destruct (_ || _); lia. }
+  assert (Tl : length (s_log s) + (if begun s then 1 else 0) <= length (c_sent k)) by (destruct (begun s) eqn:E; [specialize (Ea eq_refl)|]; lia).
   assert (Ks : NoDup (map key (into (server_book s)))) by (rewrite taken_keys; apply seq_NoDup).
   constructor.
   - rewrite asked_keys, heard_keys, said_keys. repeat split; first [apply seq_NoDup|exact Ks].
@@ -207,7 +210,7 @@ Proof.
       * cbn. rewrite (Tk _ _ N) in Q. injection Q as ->. apply vok1_refl.
       * now apply blank_ok.
       * now apply blank_ok.
-    + apply early_at in I as (E & K & M & St). specialize (Ea E). destruct (nth_error (c_sent k) (length (s_log s))) as [q|] eqn:Q; [|apply nth_error_None in Q; lia].
+    + apply begun_at in I as (E & K & M & St). specialize (Ea E). destruct (nth_error (c_sent k) (length (s_log s))) as [q|] eqn:Q; [|apply nth_error_None in Q; lia].
       exists (asked_line (length (s_log s), q)). split; [apply asked_in; eauto|]. rewrite K, M. split; [reflexivity|]. split; [|intros X; contradiction].
       eexists _, []. split; [rewrite app_nil_r; reflexivity|]. constructor; [|constructor]. split; [reflexivity|now apply blank_ok].
   - intros x I H. cbn [into client_book] in I. apply in_map_iff in I as (i & <- & I). cbn [msgs stage key heard_line] in *.
@@ -252,20 +255,20 @@ Proof.
         -- exists q'. split; [exact N|]. exact (K2 _ _ Iy' (or_introl eq_refl)).
         -- destruct (K2 _ _ Iy' (or_introl eq_refl)) as [X _]. now destruct X.
         -- destruct (K2 _ _ Iy' (or_introl eq_refl)) as [X _]. now destruct X.
-      * apply early_at in Iy as (_ & _ & M & _). destruct (K2 y _ Iy' ltac:(rewrite M; now left)) as [X _]. now destruct X.
+      * apply begun_at in Iy as (_ & _ & M & _). destruct (K2 y _ Iy' ltac:(rewrite M; now left)) as [X _]. now destruct X.
     + cbn [out server_book] in Iz. apply in_map_iff in Iz as (j & <- & Iz). apply in_seq in Iz. cbn in Kz. lia.
     + pose proof (O3 _ Iz) as X. cbn [out server_book] in Iz. apply in_map_iff in Iz as (j & <- & Iz). cbn in Kz. subst j. exact (proj1 (far_over _ _) X).
     + pose proof (O4 _ Ih) as X. cbn [into client_book] in Ih. apply in_map_iff in Ih as (j & <- & Ih). cbn in Kh. subst j. exact (proj1 (far_over _ _) X).
   - intros S.
     assert (Tq : forall i a, nth_error (s_log s) i = Some a -> exists q, a = Took q /\ target_known q).
     { intros i a N. destruct (S i) as ((q & N' & T) & _); [pose proof (nth_lt _ _ _ N); lia|]. rewrite N in N'. injection N' as ->. eauto. }
-    assert (Ne : forall x, ~ In x (early_line s)).
-    { intros x I. apply early_at in I as (E & _). destruct (S _ (Ea E)) as ((q & N & _) & _). pose proof (nth_lt _ _ _ N). lia. }
+    assert (Ne : forall x, ~ In x (begun_line s)).
+    { intros x I. apply begun_at in I as (E & _). destruct (S _ (Ea E)) as ((q & N & _) & _). pose proof (nth_lt _ _ _ N). lia. }
     assert (Al : forall i q, nth_error (c_sent k) i = Some q -> nth_error (s_log s) i = Some (Took q) /\ target_known q).
     { intros i q Q. destruct (S i (nth_lt _ _ _ Q)) as ((q' & N & T) & _). rewrite (Tk _ _ N) in Q. injection Q as ->. auto. }
     assert (Vr : length (vgroups s) <= length (c_sent k)).
     { unfold vgroups. rewrite length_app, Sd. destruct (s_pre s) as [|e l] eqn:Ep; [cbn; lia|]. cbn [length]. destruct (Nat.eq_dec (s_done s) (length (s_log s))) as [X|X]; [|lia].
-      assert (E : answered_early s = true) by (unfold answered_early; rewrite Ep; now apply Nat.eqb_eq). specialize (Ea E). lia. }
+      assert (E : begun s = true) by (unfold begun; rewrite Ep, (proj2 (Nat.eqb_eq _ _) X); apply orb_true_r). specialize (Ea E). lia. }
     constructor.
     + split; [|split; [|split]]; intros x m I M.
       * apply asked_in in I as (i & q & Q & ->). destruct M as [<-|[]]. exact (proj2 (Al _ _ Q)).
