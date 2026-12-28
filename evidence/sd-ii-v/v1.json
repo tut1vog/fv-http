@@ -437,7 +437,11 @@
   "F272",
   "F273",
   "F274",
-  "F275"
+  "F275",
+  "F280",
+  "F281",
+  "F282",
+  "F283"
  ],
  "faithful_recheck": {
   "id": "F264",
@@ -539,15 +543,28 @@
   ],
   "v15": "not affected",
   "dangling_unrelayed": "none",
-  "ph40_level": "proposed L1->L2 (F-119, F-120 from SRC-CRLF2026), pending ruling",
+  "ph40_level": "L2 (F280, PR #871): CRLF2026 cross-record variant; Kettle F-100 gap kept",
   "final": {
-   "L1": "12 (13 before the PH-40 ruling)",
-   "L2": "1 (2 after)",
+   "L1": 12,
+   "L2": 2,
    "L3": 7,
    "not_desync": 3,
    "unresolved": 0,
+   "strict_with_independent": "14/24",
+   "explanatory": "21/24",
    "independent_error": "21/24 under stated premises",
-   "safe_desync_found": false
-  }
+   "safe_desync_found": 0,
+   "all47_strict": "19/47"
+  },
+  "frozen": "F283",
+  "premises": {
+   "L1/L2": "ExactFrame (writer); reader consumption from the historical facts; Faithful (request direction) for PH-10, PH-24",
+   "L3": "supplied premises of docs/sd-ii-v1.md section 8"
+  },
+  "limits": [
+   "ExactFrame is a writer-side premise; reader consumption rests on the historical facts or on execution semantics",
+   "EView is a disjunction of errors, not one determined error",
+   "instance or predicate level, not mechanism-universal theorems"
+  ]
  }
 }

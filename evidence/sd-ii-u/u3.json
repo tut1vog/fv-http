@@ -64,7 +64,9 @@
   },
   {
    "id": "PH-40",
-   "level": "L1"
+   "level": "L2",
+   "ruling": "F280 (PR #871)",
+   "scope": "CRLF2026 跨响应记录变体；Kettle F-100 的响应字段语义缺口单独保留"
   },
   {
    "id": "PH-03",
@@ -343,8 +345,8 @@
   }
  ],
  "answers": {
-  "l1": 13,
-  "l2": 1,
+  "l1": 12,
+  "l2": 2,
   "l3": 7,
   "not_desync": 3,
   "false_safe": 0
@@ -411,5 +413,9 @@
    "witness": "RTRightEx.two_slashes_gap",
    "pr": 847
   }
- ]
+ ],
+ "answers_before_F280": {
+  "l1": 13,
+  "l2": 1
+ }
 }
