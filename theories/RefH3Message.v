@@ -1,6 +1,5 @@
-(** Decision procedures for the final HTTP/3 message entries, and the
-    reading of one finished request stream with the final frame and QPACK
-    definitions. The QPACK table has capacity zero in both directions. *)
+(** Decision procedures for the final HTTP/3 message entries: what they
+    let through satisfies them, and what they refuse is malformed. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri HFWebTarget HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire
@@ -131,16 +130,27 @@ Definition request_ok m es :=
   match settled (scan Request es) with
   | Some ([],h,bs,tr) => layout_ok RequestHead h && asks m h && tail_ok tr && size_ok h bs
   | _ => false end.
+(** An interim response: only its section can be wrong (RFC 9114 §4.1). *)
+Definition info_ok fs := layout_ok ResponseHead fs &&
+  match field_values status_name fs with
+  | [v] => matchb status_code v && (100 <=? decimal_value v) && (decimal_value v <? 200) && negb (decimal_value v =? 101)
+  | _ => false end.
+Lemma info_right fs : info_ok fs = true -> interim_message unextended nohop fs.
+Proof.
+  unfold info_ok. rewrite andb_true_iff. intros [L H]. destruct (field_values _ _) as [|v [|]] eqn:E; try discriminate.
+  rewrite !andb_true_iff, negb_true_iff, Nat.leb_le, Nat.ltb_lt, Nat.eqb_neq in H. destruct H as [[[A B0] C] D].
+  exists (decimal_value v). split; [|lia]. split; [now apply layout_right|]. exists v. rewrite E. repeat split; try lia. now apply matchb_spec.
+Qed.
 Definition reply_ok m es :=
   match settled (scan (Reply m) es) with
-  | Some ([],h,bs,tr) =>
-      negb (bytes_eqb m s_CONNECT) && layout_ok ResponseHead h && tail_ok tr &&
+  | Some (i,h,bs,tr) =>
+      forallb info_ok i && negb (bytes_eqb m s_CONNECT) && layout_ok ResponseHead h && tail_ok tr &&
       match replies h with
       | Some st =>
           (negb ((st =? 204) || (st =? 304)) || match tr with None => true | _ => false end) &&
           (if bytes_eqb m s_HEAD || (st =? 204) || (st =? 304) then data_octets bs =? 0 else size_ok h bs)
       | None => false end
-  | _ => false end.
+  | None => false end.
 Theorem both_exchange id m q r : (id mod 4 =? 0) = true -> request_ok m q = true -> reply_ok m r = true ->
   exchange unextended nohop noweb id id q r m.
 Proof.
@@ -150,12 +160,12 @@ Proof.
     { unfold settled in S. destruct (scan _ _) as [[]|]; try discriminate; injection S as -> -> -> <-; reflexivity. }
     destruct (asks_ok _ _ A) as [N C]. split; [split; [now apply layout_right|exact C]|]. split; [now apply tail_right|].
     split; [contradiction|]. apply ordinary_size; [exact N|]. now apply size_right.
-  - unfold reply_ok in R. destruct (settled _) as [[[[i h] bs] tr]|] eqn:S; [|discriminate]. destruct i; [|discriminate].
-    rewrite !andb_true_iff in R. destruct R as [[[N L] T] Z]. destruct (replies h) as [st|] eqn:P; [|discriminate].
+  - unfold reply_ok in R. destruct (settled _) as [[[[i h] bs] tr]|] eqn:S; [|discriminate].
+    rewrite !andb_true_iff in R. destruct R as [[[[In_ N] L] T] Z]. destruct (replies h) as [st|] eqn:P; [|discriminate].
     apply replies_ok in P as [P G]. apply andb_true_iff in Z as [V Z].
     assert (NC : m <> s_CONNECT) by (intros ->; discriminate).
-    assert (W : whole unextended nohop noweb (Reply m) [] h bs tr).
-    { split; [constructor|]. exists st. split; [split; [now apply layout_right|exact P]|]. split; [exact G|].
+    assert (W : whole unextended nohop noweb (Reply m) i h bs tr).
+    { split; [apply Forall_forall; intros x X; rewrite forallb_forall in In_; now apply info_right, In_|]. exists st. split; [split; [now apply layout_right|exact P]|]. split; [exact G|].
       split; [now apply tail_right|]. split.
       - intros E. destruct tr; [|reflexivity]. destruct E as [->| ->]; discriminate.
       - right. split; [intros [E _]; contradiction|].
@@ -167,63 +177,14 @@ Proof.
         + right. split; [|now apply size_right]. rewrite !orb_false_iff in D. destruct D as [[D1 D2] D3].
           apply Nat.eqb_neq in D2, D3. intros [E|[E|[E|E]]]; try congruence; [|lia].
           rewrite (proj2 (bytes_eqb_eq _ _) E) in D1. discriminate. }
-    unfold settled in S. destruct (scan (Reply m) r) as [[|i h' bs'|i h' bs' t]|] eqn:SC; try discriminate; injection S as -> -> -> <-;
-      exists [],h,bs; [left; auto|right; eauto].
+    unfold settled in S. destruct (scan (Reply m) r) as [[|i0 h' bs'|i0 h' bs' t]|] eqn:SC; try discriminate; injection S as -> -> -> <-;
+      exists i,h,bs; [left; auto|right; eauto].
 Qed.
 
-(** ** One finished stream *)
+(** ** The bounds of the QPACK integers *)
 Definition lim : limits := Bound (Some (2 ^ 62 - 1)%N) (Some 10).
 Lemma lim_range : supporting_range lim.
 Proof. split; [cbn; lia|cbn; lia]. Qed.
-Definition section_of id (block : bytes) : option (section * list field) :=
-  match parse_section lim (start 0) id block with
-  | Some s => match decode_section (start 0) true s with
-              | Decoded fs => if (ric s =? 0) && (stream s =? id) then Some (s,fs) else None
-              | _ => None end
-  | None => None end.
-Definition part := (bytes * section * list field)%type.
-Fixpoint read_stream fuel id (x : bytes) : option (list frame * list event * list part) :=
-  match fuel with
-  | 0 => None
-  | S n =>
-      match read_one Fin x with
-      | Done => Some ([],[],[])
-      | Next f rest =>
-          match read_stream n id rest with
-          | None => None
-          | Some (fs,es,ps) =>
-              match f with
-              | FData b => Some (f::fs, Data b :: es, ps)
-              | FUnknown _ _ => Some (f::fs, Unknown :: es, ps)
-              | FHeaders b => match section_of id b with Some (s,h) => Some (f::fs, Headers h :: es, (b,s,h) :: ps) | None => None end
-              | _ => None end
-          end
-      | _ => None end
-  end.
-Definition heard id x := read_stream (S (length x)) id x.
-
-(** The octets are exactly these frames, up to the end of the stream. *)
-Inductive tiles : bytes -> list frame -> Prop :=
-| T_done x : read_one Fin x = Done -> tiles x []
-| T_next x f rest fs : read_one Fin x = Next f rest -> tiles rest fs -> tiles x (f :: fs).
-Definition entry_items (ps : list part) := map (fun p : part => let '(_,s,h) := p in Item None s h None) ps.
-Definition entry_log id (ps : list part) : HFH3Audit.log :=
-  flat_map (fun p : part => let '(b,s,h) := p in [(Block id None b, Begin s); (HFH3Audit.Local, Deliver s h None)]) ps.
-Definition good_part id (p : part) := let '(b,s,h) := p in section_of id b = Some (s,h).
-
-Lemma read_right fuel id : forall x fs es ps, read_stream fuel id x = Some (fs,es,ps) ->
-  tiles x fs /\ Forall (good_part id) ps /\ assembly nopush (entry_items ps) es.
-Proof.
-  induction fuel as [|n IH]; intros x fs es ps; cbn [read_stream]; [discriminate|].
-  destruct (read_one Fin x) as [p| | | |f rest] eqn:R; try discriminate.
-  1: { intros [= <- <- <-]. split; [now constructor|]. split; constructor. }
-  destruct (read_stream n id rest) as [[[fs' es'] ps']|] eqn:E; [|discriminate]. destruct (IH _ _ _ _ E) as (A & B0 & C).
-  destruct f; try discriminate.
-  - intros [= <- <- <-]. split; [econstructor; eauto|]. split; [exact B0|now constructor].
-  - destruct (section_of id block) as [[s h]|] eqn:S; [|discriminate]. intros [= <- <- <-].
-    split; [econstructor; eauto|]. split; [constructor; [exact S|exact B0]|]. cbn [entry_items map]. now constructor.
-  - intros [= <- <- <-]. split; [econstructor; eauto|]. split; [exact B0|now constructor].
-Qed.
 
 (** ** What is refused is malformed *)
 Lemma control_full p f : control_line unextended p f -> control_ok p f = true.
@@ -282,13 +243,19 @@ Proof.
   destruct (S h bs) as [M St]; [rewrite E; destruct tr; eauto|]. assert (m' = m) by (destruct C as [C _]; congruence). subst m'.
   rewrite (layout_full _ _ L), (asks_full _ _ _ C N St), (tail_full _ T). cbn [andb]. apply size_full. now apply (ordinary_size _ _ _ N).
 Qed.
-Theorem reply_full other m es h bs tr : accepted unextended nohop other (Reply m) es -> m <> s_CONNECT ->
-  settled (scan (Reply m) es) = Some ([],h,bs,tr) -> reply_ok m es = true.
+Lemma info_full fs : interim_message unextended nohop fs -> info_ok fs = true.
 Proof.
-  intros (i & h' & bs' & D) N S.
-  assert (E : whole unextended nohop other (Reply m) [] h bs tr).
+  intros (st & [L (v & E & M & V & R & N)] & G). unfold info_ok. rewrite (layout_full _ _ L), E, (proj2 (matchb_spec _ _) M), V.
+  rewrite (proj2 (Nat.leb_le _ _) (proj1 G)), (proj2 (Nat.ltb_lt _ _) (proj2 G)), (proj2 (Nat.eqb_neq _ _) N). reflexivity.
+Qed.
+Theorem reply_full other m es i h bs tr : accepted unextended nohop other (Reply m) es -> m <> s_CONNECT ->
+  settled (scan (Reply m) es) = Some (i,h,bs,tr) -> reply_ok m es = true.
+Proof.
+  intros (i' & h' & bs' & D) N S.
+  assert (E : whole unextended nohop other (Reply m) i h bs tr).
   { destruct D as [[E D]|(t & E & D)]; rewrite E in S; injection S as -> -> -> <-; exact D. }
-  destruct E as (_ & st & [L (v & V1 & V2 & V3 & V4 & _)] & G & T & Ve & Z). unfold reply_ok. rewrite S, (layout_full _ _ L), (tail_full _ T).
+  destruct E as (In_ & st & [L (v & V1 & V2 & V3 & V4 & _)] & G & T & Ve & Z). unfold reply_ok. rewrite S, (layout_full _ _ L), (tail_full _ T).
+  assert (Q : forallb info_ok i = true) by (apply forallb_forall; intros x X; rewrite Forall_forall in In_; now apply info_full, In_). rewrite Q. clear Q In_.
   assert (R : replies h = Some st).
   { unfold replies. rewrite V1, (proj2 (matchb_spec _ _) V2), V3, (proj2 (Nat.leb_le _ _) G), (proj2 (Nat.ltb_lt _ _) (proj2 V4)). reflexivity. }
   rewrite R. destruct (bytes_eqb m s_CONNECT) eqn:C; [apply bytes_eqb_eq in C; contradiction|]. cbn [negb andb].
