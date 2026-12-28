@@ -41,15 +41,15 @@ Proof.
   - assert (A : alive c0 t c) by (inversion Co as [t1 c1 A E1 E2|t1 c1 _ X _ E1 E2|t1 c1 A E1 E2|t1 c1 e1 w1 A B D E1 E2|t1 c1 e1 A [B|(w1 & B)] E1 E2]; subst; try congruence; try discriminate; exact A).
     assert (C0 : c = c0) by (destruct A as [[_ A]|(_ & A & _)]; [exact A|congruence]).
     pose proof F as F'. unfold conn3_did in F'. rewrite L in F'. pose proof (Now A) as N. unfold conn3_did, stopped in N. rewrite L in N.
-    destruct e as [p|d|id code|id code| |]; cbn [ends3 fst with_life c_life] in F'; try (injection F' as <-); try discriminate; try congruence.
+    destruct e as [p|d|id code|id code| | |id]; cbn [ends3 fst with_life c_life] in F'; try (injection F' as <-); try discriminate; try congruence.
     + destruct (bytes_eqb p alpn_h3) eqn:P.
       * destruct (begin3 c) as [c' a|w1] eqn:B; [|rewrite C0 in B; destruct (begins_well _ _ Op _ B eq_refl)]. exfalso.
         rewrite C0 in B. destruct (begin_right (events3 []) c0 p Op (fun _ => eq_refl)) as (c2 & a2 & B2 & S & _). rewrite B2 in B. injection B as -> ->.
         pose proof (so_life _ _ _ S) as Lf. unfold lifeful in Lf. cbn [fst] in F'. destruct (c_server c'); [|destruct (all_got c')]; congruence.
-      * cbn [ends3 fst with_life c_life] in F'. injection F' as <-. unfold conn3_did. rewrite L, P. apply N; [split; [reflexivity|]; split; [intros q [= <-]; exact P|split; discriminate]|reflexivity].
-    + unfold conn3_did. rewrite L. apply N; [repeat split; discriminate|reflexivity].
-    + unfold conn3_did. rewrite L. apply N; [repeat split; discriminate|reflexivity].
-    + unfold conn3_did. rewrite L. apply N; [repeat split; discriminate|reflexivity].
+      * cbn [ends3 fst with_life c_life] in F'. injection F' as <-. unfold conn3_did. rewrite L, P. apply N; [split; [reflexivity|]; split; [intros q [= <-]; exact P|split; [now intros [|(? & ?)]|discriminate]]|reflexivity].
+    + unfold conn3_did. rewrite L. apply N; [repeat split; try discriminate; now intros [|(? & ?)]|reflexivity].
+    + unfold conn3_did. rewrite L. apply N; [repeat split; try discriminate; now intros [|(? & ?)]|reflexivity].
+    + unfold conn3_did. rewrite L. apply N; [repeat split; try discriminate; now intros [|(? & ?)]|reflexivity].
   - assert (A : alive c0 t c) by (inversion Co as [t1 c1 A E1 E2|t1 c1 _ X _ E1 E2|t1 c1 A E1 E2|t1 c1 e1 w1 A B D E1 E2|t1 c1 e1 A [B|(w1 & B)] E1 E2]; subst; try congruence; try discriminate; exact A).
     assert (So : sound (events3 t) (acts3 t) c) by (destruct A as [[_ ->]|(A & _)]; [rewrite (proj1 (opened_fresh _ Op)) in L; discriminate|exact A]).
     assert (E : e = H3Ends \/ e <> H3Ends) by (destruct e; auto; right; discriminate). destruct E as [->|E]; [unfold conn3_did in F; rewrite L in F; discriminate|].

@@ -21,14 +21,17 @@ Import ListNotations String.StringSyntax.
 (** [H3Reset]: the peer ends a stream without the rest of its octets
     (RESET_STREAM). [H3Stopped]: it no longer reads one of ours
     (STOP_SENDING). [H3Leave]: the operator wants the server to take no
-    more requests. [H3Ends]: the connection is over. *)
-Inductive event3 := H3Begin (protocol : bytes) | H3Came (d : ref3_delivery) | H3Reset (id code : nat) | H3Stopped (id code : nat) | H3Leave | H3Ends.
+    more requests. [H3Ends]: the connection is over. [H3Cancel]: the user
+    of the client takes a request back, or the operator of the server
+    declines one that has no answer yet. *)
+Inductive event3 := H3Begin (protocol : bytes) | H3Came (d : ref3_delivery) | H3Reset (id code : nat) | H3Stopped (id code : nat) | H3Leave | H3Ends | H3Cancel (id : nat).
 Inductive outcome3 :=
 | Answered3 (status : nat) (b : bytes)
 | WasReset3 (code : nat)         (* the server gave up its response *)
 | Unprocessed3                   (* a GOAWAY says that it was not looked at *)
 | Malformed3                     (* a response that HTTP/3 calls malformed *)
-| Lost3.                         (* no response: as yet, or, in a report, before the connection ended *)
+| Lost3                          (* no response: as yet, or, in a report, before the connection ended *)
+| Cancelled3.                    (* the user took the request back *)
 (** [H3Drop]: this side ends its part of a stream without the rest
     (RESET_STREAM). [H3Quit]: it reads no more of the peer's part
     (STOP_SENDING). [H3Give]: the outcome of every request of the user. *)
@@ -256,11 +259,19 @@ Definition leave3 c : result3 :=
       if (Z.of_nat n <? 2 ^ 62)%Z then Goes (with_cut c n) [H3Send (my_control true) (put_frame 7 (vint62 n)) false]
       else Goes c []      (* every stream that a client can open has been opened *)
   | _,_ => Goes c [] end.
+(** The client's part of the stream has been handed over whole, so only the
+    direction that is still open is given up (RFC 9114 §4.1.1).  What has
+    come of the response is not shown to the user as one. *)
+Definition cancel3 c id : result3 :=
+  if negb (known c id) then Goes c []
+  else if c_server c then if over3 c id then Goes c [] else refuse3 c id true
+  else if got c id then Goes c [] else and_then (leave (with_got c (id,Cancelled3)) id cancelled_code) finish.
 Definition my_critical c id := (id =? my_control (c_server c)) || (id =? my_decoder (c_server c)).
 Definition running_step c e : result3 :=
   match e with
   | H3Begin _ | H3Ends => Stops Misused
   | H3Leave => leave3 c
+  | H3Cancel id => cancel3 c id
   | H3Came d => let id := r3_sid d in
       if peer_uni (c_server c) id then uni_came c d
       else if request_id id then request_step c d
@@ -290,7 +301,7 @@ Definition conn3_did c e : conn3 * list action3 :=
   | Waiting3 => match e with
       | H3Begin p => if bytes_eqb p alpn_h3 then match begin3 c with Goes c' a => (c',a) | Stops w => ends3 c w end else ends3 c Misused
       | H3Ends => (with_life c Finished3,lost c)
-      | H3Leave => (c,[])
+      | H3Leave | H3Cancel _ => (c,[])
       | _ => ends3 c Misused end
   | Running3 => match e with
       | H3Ends => (with_life c Finished3,lost c)

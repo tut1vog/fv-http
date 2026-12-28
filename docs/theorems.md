@@ -5205,6 +5205,31 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXRtAbort.not_kept`、`HXRtAbortEx.used_after_drop` | `RTAbort` 允许使用已丢弃的响应，这样的执行有不满足 `Kept` 的历史 | 后者为实例 |
 | `HXRtAbortEx.twelve_histories`、`HXRtAbortEx.untaken_unread`、`HXRtAbortEx.half_cut`、`HXRtAbortEx.early_cut` | RT 十二条中止执行结束时上游连接的状态与终止事实 | 实例 |
 
+## HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40）
+
+见 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXH2Wire.records`、`HFXH2Wire.read_cause`、`HFXH2Wire.read_extracts` | 读到的帧依次就是对端所说的帧，此前已生成、写出并到达；HF 的解析器在到达的字节上切出同一帧 | 无 |
+| `HFXH2Wire.wire_units` | 帧级执行去掉帧与字节是流级执行 | 无 |
+| `HFXH2Wire.frame_there`、`HFXH2Wire.frames_apart` | 帧在连接上的字节区间；一个字节至多属于一个帧 | 无 |
+| `HFXH2Wire.cut_unread` | 发现连接结束时没有到齐的帧，此后不会在那里被读到 | 无 |
+| `HFXH2Unit.opened_once` | 一条流至多打开一次 | 无 |
+| `HFXH2Msg.block_source`、`HFXH2Msg.body_source` | 字段来自哪些帧的头块、按哪张压缩表解码；正文来自哪些字节区间 | 无 |
+| `HFXH2Msg.kept_said`、`HFXH2Msg.delivered_said` | 保留的内容是对端所说的开头；完整读到的消息就是对端生成的同一条 | 无；执行要求读方与说方对同一帧理解相同 |
+| `HFXH2Ends.over_step`、`HFXH2Ends.over_never` | 已终止的动作保持终止，并且不再出现 | 无 |
+| `HFXH2Ends.fin_over`、`HFXH2Ends.reset_over`、`HFXH2Ends.bye_over`、`HFXH2Ends.stop_over` | END_STREAM、RST_STREAM、GOAWAY、停止写出各自终止哪些动作 | 无 |
+| `HFXH2Ends.streams_apart`、`HFXH2Ends.goes_on` | 一条流的事不改变其他已打开的流；GOAWAY 不改变已打开的流 | 前者需要该流已打开 |
+| `HFXH2Ends.never_got`、`HFXH2Ends.reset_never_got` | 没有读完就关闭或重置的流，这一端永远读不完它的消息 | 无 |
+| `HFXH2Ex.interleaved`、`HFXH2Ex.table_shared` | 两条请求的帧交错；字节相同的帧含义不同 | 实例 |
+| `HFXH2Ex.answered_early`、`HFXH2Ex.last_words`、`HFXH2Ex.cut_short` | 请求结束前的完整响应；GOAWAY 之后仍读完在途请求；帧中途断开 | 实例 |
+| `HFXH2Front.h2_origin`、`HFXH2Front.right_delivered` | HTTP/2 客户端读到的响应能追到代理的决定与来源；代理选择正确时，它是上游为同一条流的请求读到的 | 后者需要 `Right2` |
+| `HFXH2PairEx.either_run`、`HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_wrong` | 有一条错配的执行，与正确配对的执行在所有连接上完全相同 | 实例 |
+| `HXRefH2.closed_wire`、`HXRefH2.closed_execution` | REF 双端封闭系统的每条运行都有帧级历史，每条流的消息内容与两端程序的记录一致，两个方向的字节数相等 | REF 的两个程序；字节部分只是计数 |
+| `HXRtUnits.cut_units`、`HXRtUnits.cut_never` | `RTAbort` 的 HTTP/2 一侧是流级执行；已关闭而没有读完的流永远读不完 | 无 |
+| `HXRtSettled.desk_history`、`HXRtSettled.desk_unsent` | `RTSettled` 的每条执行都有遵守放弃、归属忠实的历史；放弃的请求不会转发 | 后者的继续需要 `Kept` |
+
 ## 可执行参考实现 REF
 
 见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)。
@@ -5232,6 +5257,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefHFConforms.http3_progress` | 源站收齐的每条请求都已得到服务定义的回答；客户端收齐全部响应时已完成并报告每个任务的响应 | 对端的消息通过 `RefH3Support.script_ok`，字节切分与交错任意 |
 | `RefHFConforms.http3_closed`、`RefH3Closed.closed3_holds` | HTTP/3 客户端与源站两个程序相连，双端各自合规，都不放弃连接，也不复位任何流；每条流上读到的是对方写出的开头，每个请求和响应对应确定的任务与字段段实例，客户端对每条请求的结论准确 | 任意切分、跨流交错和中断，传输符合 `RefH3Pair.brings`，证书已验证，客户端部分需连接通向目标 |
 | `RefH3Closed.closed3_bounded`、`RefH3Closed.closed3_done`、`RefH3Closed.fair_finishes` | 任何执行的步数有上限；结束时客户端报告了每条请求的正确响应 | 上限无条件；完成要求连接不中断，并且还有事件可以发生时传输不永远停住 |
+| `RefHFConforms.http3_wide`、`RefH3Life.wide3_holds` | 同一封闭系统，另外允许用户取消请求、源站拒绝请求和停止接受请求：双端仍各自合规，不放弃连接；每条请求的结局有对应的原因；被拒绝或 GOAWAY 排除的请求没有得到任何回答的内容；没有人放弃的请求得到正确响应 | 证书已验证，客户端部分需连接通向目标，传输符合 `RefH3Wide.carries`；完成另要求连接不中断且传输不永远停住 |
+| `RefHFConforms.http3_dynamic`、`RefH3Finish.deep3_holds` | 两个程序都使用 QPACK 动态表时，每次执行对应一次 `http3_wide` 的执行；双向的编码器、编码器流和解码器落入 HF 的历史；传输不能无限进行，停下时执行已经完成，引用表项的字段段先到时会等待，但传输模型中没有死锁 | 双方的表容量和阻塞流上限任意（小于 16384），连接不中断时才保证完成 |
+| `RefH3DeepEx.overtaken` | 两个响应引用同一个动态表条目，都先于插入指令到达，等待后都得到 200 | 具体执行 |
+| `RefH3Dynamic.retell_back` | 动态表层转交给控制器的 DATA 帧和重新编码的 HEADERS 帧都能读回，后续八位组不变，长度不限于本程序会写的范围 | 长度小于 2^62 |
 | `RefH3Conform.sound_facts` | 会话的建立、QPACK 历史、双向审计、响应的归属、GOAWAY 和连接管理针对同一个状态 | 任意输入 |
 | `RefH3Origin.crossed`、`RefH3Origin.content_is_no_origin` | 一端读到的事件是另一端写出的事件的开头，每个消息头的流号、序号和八位组区间相同；内容相同不说明来源相同 | 传输按序不变地传送该流 |
 | `RefH3Ex.all_served`、`RefH3Ex.table_awaited` | 两个 HTTP/3 程序之间一次完整的执行；引用动态表的请求等待表项后得到回答 | 具体执行 |
@@ -5252,6 +5281,31 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefRelay.relay_runs`、`RefRelay.relayed_origin` | 代理两侧是 HF 的连接执行，每个响应来自对应的上游响应，或者是代理自己的回答 | 任意输入 |
 | `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |
 | `RefH2Conform.mux_conforms`、`RefH3Conform.all_audited` | 帧、流状态、压缩、流量控制和消息检查 | 任意输入 |
+
+## 参考实现与 HCC-X 的对应 RS（RS01–RS10）
+
+见 [`rs-v1.md`](rs-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RSExact.request_exact`、`RSExact.response_exact` | 严格 profile 接受的八位组，任何 profile 读出的消息都与它相同；不涉及剩余字节、连接状态与后续执行 | 无 |
+| `RSTwo.closed_two` | HTTP/1.1 封闭系统的每条执行，存在与其历史对应的代理与源站状态，使两跳观察良构且没有任何一类 `TConflict` | 用户的连接从头开始 |
+| `RSRelay.closed_agrees` | 每条 HTTP/1.1 连接无冲突，裁决等价于每个请求都走完 | 同上 |
+| `RSConv.asked_on`、`RSConv.answered_on` | 参考代理的转发满足冻结的 `XTwo.fwd1` | 请求已读入并转发 |
+| `RSTwo.replaced_so` | 登记为已替换的上游响应，确由代理的规则拒绝、由代理自己的最终响应顶替，且没有被转发 | 代理账目为 `Linked` |
+| `RSVerdict.closed_safe` | HTTP/1.1 两跳观察为 `TSafe` | 每个请求得到 2xx，目标有身份且为 origin-form，代理没有多开连接 |
+| `RSVerdict.stands_open` | 任一跳有交换没有走完即为 `TGap` | 同 `closed_two` |
+| `RSH2.h2_agrees`、`RSH2.h2_verdict`、`RSH2.h2_fulfils` | HTTP/2 封闭系统无冲突，裁决的等价条件，完成即 `SafeHF` | 完成的结论需要目标有身份 |
+| `RSH3.h3_agrees`、`RSH3.h3_verdict`、`RSH3.h3_fulfils` | HTTP/3 封闭系统，同上 | 同上 |
+| `RSEx.refused_viol`、`RSEx.cut_head_apart` | 被拒绝并已答复的消息在 `XOneH13.h1obs` 下为 Viol；同一条可达执行在本投影下为 Gap | 无 |
+| `RSEx.refused_read`、`RSEx.idle_unread` | 被拒绝的消息登记为读到过、内容未知的请求；没有请求来源的 408 不登记为请求 | 后者是 HF 的执行，不属于 REF |
+| `RSWhole.closed_exact` | HTTP/1.1 两跳为 `TSafe` 当且仅当每个请求在每一跳上走完，否则为 `TGap`；存在性结论 | 用户的连接从头开始 |
+| `RSStatus.told_safe` | 每个请求收到的最终状态码不在 `RSStatus.untold` 的 12 个之内，则为 `TSafe` | 同上，且目标有身份、为 origin-form |
+| `RSFate.closed_kept`、`RSFate.joint_kept` | 用完的上游连接恰有三种结局：转发、由 502 顶替、没有最终响应而答 502 | 后者允许对端为任意 HF 机器 |
+| `RSStatus.answered_how` | 服务器的最终响应对应完整读取、已拒绝或只凭请求头作答的请求 | 服务器不会空闲超时 |
+| `RSStatus.answers_asked`、`RSStatus.own_answers` | 每条响应都有读到过的请求；代理自产响应属于代理读到的请求，不会与转发的混淆 | 封闭系统 |
+| `RSStatusEx.near_same` | 两条可达执行，用户与代理的状态和事件全同，同为 502；前者的每组对应历史为 `TGap`，后者的每组为 `TSafe` | 对应历史满足 `stands` 与 `Kept` |
+| `RSStatusEx.no_near_verdict` | 没有只依赖用户与代理所知的函数，能对每条可达执行说对裁决 | 无 |
 
 ## 往返执行 RT
 

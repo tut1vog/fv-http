@@ -248,6 +248,24 @@
 | `theories/HXRt.v` | HFX19：`RTSys.Exec` 的联合历史 `exec_history` 与事件对应 |
 | `theories/HXRef.v` | HFX20：`RefRelayJoint.Joint` 的联合历史 `joint_history` 与配对定理 `ref_pairs` |
 | `theories/HXPair.v` | HFX20：两条连接各自有序时的选取链 `chain` |
+| `theories/RSLedger.v` | RS02：每一端的账本 `book`、并排的观察 `observed`，`Linked` 推出无冲突（[`rs-v1.md`](rs-v1.md)） |
+| `theories/RSRows.v` | RS02、RS04、RS05：HTTP/2、HTTP/3 共用的交换表 `Tabled` |
+| `theories/RSH2.v` | RS04：HTTP/2 封闭系统的账与裁决 |
+| `theories/RSH3.v` | RS05：HTTP/3 封闭系统的账与裁决 |
+| `theories/RSExact.v` | RS03：严格读取的唯一性 `request_exact`、`response_exact` |
+| `theories/RSReads.v` | RS03：HTTP/1.1 两端读到的消息完全相同 |
+| `theories/RSOrigin.v` | RS03：REF 源站的第一条答复及其长度 |
+| `theories/RSH1.v` | RS03：一条 HTTP/1.1 连接的账与裁决 |
+| `theories/RSRelay.v` | RS03：HTTP/1.1 封闭系统的每条连接 |
+| `theories/RSConv.v` | RS03：参考代理的转发满足 `XTwo.fwd1` |
+| `theories/RSHops.v` | RS03：多条单交换连接合成一跳 |
+| `theories/RSTwo.v` | RS03：代理与它的两跳，`closed_two` |
+| `theories/RSVerdict.v` | RS07、RS08：两跳何时为 `TSafe`、何时为 `TGap` |
+| `theories/RSEx.v` | RS06–RS09：具体执行、归属检查、被拒绝的消息、Gap 的原因 |
+| `theories/RSFate.v` | RS15、RS16：代理对每条上游响应的处置 `Kept`（[`rs-ii-v1.md`](rs-ii-v1.md)） |
+| `theories/RSWhole.v` | RS12、RS19：HTTP/1.1 两跳 `TSafe`、`TGap` 的精确判据，不提状态码 |
+| `theories/RSStatus.v` | RS11、RS13、RS14、RS16–RS18：哪些状态码说明请求已完整读取，每条答复属于哪条请求 |
+| `theories/RSStatusEx.v` | RS20、RS29：同一个 502 的两种裁决与不可区分性 `no_near_verdict`，只凭请求头的 417 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
@@ -258,6 +276,16 @@
 | `theories/HXRtAbort.v` | HFX23、HFX24：`RTAbort.Run` 的联合历史 `cut_history` 与来源对应 |
 | `theories/HXRtAbortEx.v` | HFX29：RT 十二条中止执行的历史与上游连接的状态 |
 | `theories/HXRtFaithful.v` | HFX-F08：`RTAbort` 丢弃记录的请求归属何时正确，归属错误的执行 `wrong_label` |
+| `theories/HFXH2Unit.v` | HFX32、HFX36、HFX37：HTTP/2 流级执行 `URun`，两端各自的流状态，读到的就是说过的（[`hf-x-iv-v1.md`](hf-x-iv-v1.md)） |
+| `theories/HFXH2Ends.v` | HFX36、HFX37：流级动作的终止 `OverU`，END_STREAM、RST_STREAM、GOAWAY 与连接结束的区别，`NeverU`、`OpenU` |
+| `theories/HFXH2Wire.v` | HFX32、HFX33：HTTP/2 帧与字节级执行 `WRun`，帧的生成、写出、到达、读取 |
+| `theories/HFXH2Msg.v` | HFX34、HFX35：消息的帧与字节来源，`Generated`、`Delivered`、`delivered_said` |
+| `theories/HFXH2Front.v` | HFX40：HTTP/2 下游接口 `h2_front`，`DeliveredAs2`、`h2_origin` |
+| `theories/HFXH2Ex.v` | HFX33–HFX37：帧交错、共享压缩表、单流重置、提前响应、GOAWAY、帧中途断开的执行 |
+| `theories/HFXH2PairEx.v` | HFX40：H2→H1 的正确配对与错配，所有连接相同 |
+| `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
+| `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
+| `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |

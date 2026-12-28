@@ -1,0 +1,46 @@
+<!-- 参考实现与统一安全定义的对应 RS：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
+
+<!-- entry results-main 1496 -->
+- **参考实现与 HCC-X 的对应 RS（RS01–RS10）。** REF 的三个封闭系统投影到冻结的 HCC-X v0.1。任意可达执行都不被判为违反：HTTP/1.1 连同代理的两跳与转发关联（`RSTwo.closed_two`），HTTP/2（`RSH2.h2_agrees`），HTTP/3（`RSH3.h3_agrees`）。完成且目标有身份的执行判为 Safe（`RSVerdict.closed_safe`、`RSH2.h2_fulfils`、`RSH3.h3_fulfils`），已证明缺少完整性事实的执行判为 Gap（`RSVerdict.stands_open`、`RSH2.h2_open`、`RSH3.h3_open`）；其他执行要用精确判据另行判定。投影不以无违反为前提，调换归属会被判为冲突，内容相同也不例外（`RSEx.crossed`）。一条源站正确拒绝残缺请求的执行，在 HCC-X 示例抽取下为 Viol，在本投影下为 Gap（`RSEx.cut_head_apart`）；SD-II 线裁定采用本投影的登记方式。见 [`rs-v1.md`](rs-v1.md)。
+- **HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20）。** 封闭系统两跳的裁决有不提状态码的精确判据：每个请求在它走过的每一跳上都走完则为 Safe，否则为 Gap（`RSWhole.closed_exact`）。除十二个例外状态码以外，收到符合条件的最终响应足以建立 Safe。例外集合中的状态码需要进一步检查通信事实，其中 502 已证明不能单独决定裁决。（`RSStatus.told_safe`、`RSStatusEx.near_same`）不存在只看用户与代理两处的全部状态和事件、又能对每条执行正确裁决的函数（`RSStatusEx.no_near_verdict`）。见 [`rs-ii-v1.md`](rs-ii-v1.md)。
+
+<!-- entry theorems-lines 3896 -->
+
+## 参考实现与 HCC-X 的对应 RS（RS01–RS10）
+
+见 [`rs-v1.md`](rs-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RSExact.request_exact`、`RSExact.response_exact` | 严格 profile 接受的八位组，任何 profile 读出的消息都与它相同；不涉及剩余字节、连接状态与后续执行 | 无 |
+| `RSTwo.closed_two` | HTTP/1.1 封闭系统的每条执行，存在与其历史对应的代理与源站状态，使两跳观察良构且没有任何一类 `TConflict` | 用户的连接从头开始 |
+| `RSRelay.closed_agrees` | 每条 HTTP/1.1 连接无冲突，裁决等价于每个请求都走完 | 同上 |
+| `RSConv.asked_on`、`RSConv.answered_on` | 参考代理的转发满足冻结的 `XTwo.fwd1` | 请求已读入并转发 |
+| `RSTwo.replaced_so` | 登记为已替换的上游响应，确由代理的规则拒绝、由代理自己的最终响应顶替，且没有被转发 | 代理账目为 `Linked` |
+| `RSVerdict.closed_safe` | HTTP/1.1 两跳观察为 `TSafe` | 每个请求得到 2xx，目标有身份且为 origin-form，代理没有多开连接 |
+| `RSVerdict.stands_open` | 任一跳有交换没有走完即为 `TGap` | 同 `closed_two` |
+| `RSH2.h2_agrees`、`RSH2.h2_verdict`、`RSH2.h2_fulfils` | HTTP/2 封闭系统无冲突，裁决的等价条件，完成即 `SafeHF` | 完成的结论需要目标有身份 |
+| `RSH3.h3_agrees`、`RSH3.h3_verdict`、`RSH3.h3_fulfils` | HTTP/3 封闭系统，同上 | 同上 |
+| `RSEx.refused_viol`、`RSEx.cut_head_apart` | 被拒绝并已答复的消息在 `XOneH13.h1obs` 下为 Viol；同一条可达执行在本投影下为 Gap | 无 |
+| `RSEx.refused_read`、`RSEx.idle_unread` | 被拒绝的消息登记为读到过、内容未知的请求；没有请求来源的 408 不登记为请求 | 后者是 HF 的执行，不属于 REF |
+| `RSWhole.closed_exact` | HTTP/1.1 两跳为 `TSafe` 当且仅当每个请求在每一跳上走完，否则为 `TGap`；存在性结论 | 用户的连接从头开始 |
+| `RSStatus.told_safe` | 每个请求收到的最终状态码不在 `RSStatus.untold` 的 12 个之内，则为 `TSafe` | 同上，且目标有身份、为 origin-form |
+| `RSFate.closed_kept`、`RSFate.joint_kept` | 用完的上游连接恰有三种结局：转发、由 502 顶替、没有最终响应而答 502 | 后者允许对端为任意 HF 机器 |
+| `RSStatus.answered_how` | 服务器的最终响应对应完整读取、已拒绝或只凭请求头作答的请求 | 服务器不会空闲超时 |
+| `RSStatus.answers_asked`、`RSStatus.own_answers` | 每条响应都有读到过的请求；代理自产响应属于代理读到的请求，不会与转发的混淆 | 封闭系统 |
+| `RSStatusEx.near_same` | 两条可达执行，用户与代理的状态和事件全同，同为 502；前者的每组对应历史为 `TGap`，后者的每组为 `TSafe` | 对应历史满足 `stands` 与 `Kept` |
+| `RSStatusEx.no_near_verdict` | 没有只依赖用户与代理所知的函数，能对每条可达执行说对裁决 | 无 |
+
+<!-- entry limitations-scope 3796 -->
+
+- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 两跳有不提状态码的精确判据；请求被拒绝、只凭请求头作答，或源站在连接丢失前没有读到请求时为 Gap，其中一些不会随继续执行而消除（RS-P1、RS-P2）。HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决；SD-II 线裁定按读到过、内容未知的请求登记（RS-O1）。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
+
+<!-- entry roadmap-done 2297 -->
+| 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75） | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、缺少完整性事实的执行的 Gap 分类。后续：SD-II 登记被拒绝消息的登记方式并处理截断的消息（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
+| HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20） | 两跳裁决的精确判据，哪些状态码足以推出 Safe，上游响应的处置，Gap 的执行见证。后续：SD-II 决定确知未读的请求与只凭请求头的答复怎样了结（RS-P1、RS-P2） | [`rs-ii-v1.md`](rs-ii-v1.md) |
+
+<!-- entry architecture-relations 7356 -->
+| REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v`、`theories/RSWhole.v`、`theories/RSStatus.v` | 被拒绝消息按 SD-II 线的裁定登记 |
+
+<!-- entry guide-paths 8621 -->
+- 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。状态码与裁决的关系读 [`rs-ii-v1.md`](rs-ii-v1.md) 与 `theories/RSStatusEx.v`。
