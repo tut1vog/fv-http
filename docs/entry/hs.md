@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1560 -->
+### HS645：同一执行内双端解释一致，E1 与 E2 一般化
+
+见 [`hs-vi-b-h2both-v1.md`](hs-vi-b-h2both-v1.md)。补充那一轮说明原始帧之间并不互不相干（HPACK 的表属于整条连接），所以跨执行的交错不变性（命题 A）不是自由的；本轮（`theories/HSH2Both.v`，新建，18 条）证的是**命题 B**——同一条执行里两端对越过线路的东西解释相同。`HSH2Both.both_front` 说在任何线路执行、任何流上，一端整条读到的逐事件就是另一端在那条流上说过的开头；它经 `HFXH2Msg.kept_said` 用的是 HF-X-V 的 `HFXH2Same.same_frames`，那条定理不问两端各自选了多大的表尺寸或上限，所以这里既不要求流隔离，也不要求两端设置相同。接着 `HSH2Both.chrono_sreq`、`HSH2Both.chrono_srsp` 证明保序投影逐流给出的正是客户端自己说出与留下的事件，于是 `HSH2Both.e1_general`、`HSH2Both.e2_general` 把 HS641 补充里只在两条执行上算过的 E1、E2 变成对**任何**执行成立的定理（差一个尾巴，两边投影的消息事件条数相等时由 `HSH2Both.e1_read_all`、`HSH2Both.e2_read_all` 合上），两条见证成了它们的实例（`HSH2Both.one_e1_general`、`HSH2Both.two_e1_general`、`HSH2Both.two_e2_general`）。按 F297，那个尾巴不只是「尚未读到」：`kept_units` 数的是接收端**保留**下来的事件，所以它也可以装已经读到、但因为那一端重置了这条流而没有保留的事件（`HFXH2Ex.other_goes_on` 就是这样一条执行），非空的尾巴本身并不等于通信有缺失。按 F298，`HSH2Both.normal_front` 直接以 `HSH2Origin.H2Normal`——两端各有自己的策略与上限的那个域——为前提，经 `HSH2Origin.h2_stream_front` 在同一条线路见证上同时给出 E1、E2 的前缀结论，并保留与原执行的事件对应。全程只用 `events_of` 比较消息语义，不要求跨执行的 `uinst` 坐标相等（F292）。
+
 <!-- entry results-main 1548 -->
 ### HS644：响应交付的流与它的来源
 
@@ -1225,6 +1230,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1710 -->
+### 命题 B：`HSH2Both.both_front` 与一般化的 E1、E2
+
+HTTP/2 的字段块经过连接级的压缩表，所以「别的流换个交错方式，这条流的消息还一样吗」（命题 A）要另加条件。协议本该给的那条性质是命题 B：同一条执行里，两端对越过线路的东西解释相同。`HSH2Both.both_front` 把它写成逐事件的形式，对任何 `HFXH2Wire.WRun`、任何流成立，依据是 HF-X-V 的 `HFXH2Same.same_frames`（同样的八位组、同样的表，两个解码器给出同样的意思，不问各自的尺寸与上限）。由此 `HSH2Both.e1_general` 与 `HSH2Both.e2_general` 让安全观察的 E1、E2 不再逐执行验证：观察在一条流上显示的请求就是服务器在那条流上保留的加一个尾巴，服务器封出的响应就是客户端保留的加一个尾巴；`HSH2Both.normal_front` 把同样两条结论直接挂在两端各自选配置的域 `HSH2Origin.H2Normal` 上。尾巴可以是尚未读到的事件，也可以是已读而未保留的事件（合法重置之后就是这样）。未证的是：某一端破坏表纪律的执行不在范围内，尾巴的闭合目前靠条数相等而非协议论证，命题 A 一概未证。
+
 <!-- entry results-proved 1698 -->
 ### 交付指认生成者，但生成不是答复：`HSH2Src.resp_origin` 与 `HSH2Src.early_not_after`
 
@@ -1782,6 +1792,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2360 -->
+- HS645（HS-VI-B 第二组，F291、F292、F297、F298）：`HSH2Both.both_front`、`HSH2Both.half_local_from`、`HSH2Both.half_remote_from`、`HSH2Both.combine_filter`、`HSH2Both.chrono_sreq`、`HSH2Both.chrono_srsp`、`HSH2Both.e1_general`、`HSH2Both.e2_general`、`HSH2Both.e1_read_all`、`HSH2Both.e2_read_all`、`HSH2Both.normal_front`、`HSH2Both.one_e1_general`、`HSH2Both.two_e1_general`、`HSH2Both.two_e2_general`。
+
 <!-- entry roadmap-done 2348 -->
 - HS644（HS-VI-B 第二组，F289、F290、F294–F296）：`HSH2Src.resp_origin`、`HSH2Src.req_origin`、`HSH2Src.lost_undelivered`、`HSH2Src.AfterRequest`、`HSH2Src.one_after`、`HSH2Src.early_no_request`、`HSH2Src.early_not_after`、`HSH2Src.early_answered_without_after`、`HSH2Src.again`、`HSH2Src.EndsStream`、`HSH2Src.InterimResp`、`HSH2Src.FinalResp`、`HSH2Src.interim_not_fin`、`HSH2Src.parts_head`、`HSH2Src.inst_kind`、`HSH2Src.final_before_end`、`HSH2Src.again_answers`、`HSH2Src.again_no_exchange`、`HSH2Src.Answers`、`HSH2Src.exchange_answers`、`HSH2Src.aid_reads_the_record`、`HSH2Src.aid_not_free`、`HSH2Src.aid_unique`。
 
@@ -2215,6 +2228,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3750 -->
+- **命题 B 的范围（HS645）**：`HSH2Both.both_front` 讲的是越过线路的东西——`HFXH2Wire` 只有「帧按说出的样子被读到」的执行，两端的表纪律是 HF-X 放在那里的；某一端破坏这个纪律的执行不在结论范围内，也没有被判安全。`HSH2Both.e1_general`、`HSH2Both.e2_general` 留了一个尾巴，它可能是尚未读到的事件，也可能是已读而未保留的事件（合法重置之后，`HFXH2Ex.other_goes_on`），所以非空尾巴不等于通信缺失；两条推论靠两边投影的条数相等合上，不是协议论证，哪些终止条件能消掉它是 HS646 的问题。命题 A（跨执行的交错不变性）一概未证。
 
 <!-- entry limitations-scope 3738 -->
 - **答复关系仍是开的（HS644）**：按 F296，`HSH2Src.AfterRequest` 既不是答复性的必要条件（提前响应与中间响应都合法，`TRSync.TransactionLink` 也不要求先读完请求），也没有给出充分条件，而且它与 `TRSync.TransactionLink` 之间没有映射证明；`HSH2Src.one_after` 里的时点是算出来的执行前缀，没有一般性的前缀单调性引理把它推广。P₃c（响应的生成来源确实是该请求所属事务）仍然 OPEN：HF-X 的事件只带端点、序号、流号和单元，没有记录生成响应时依据的事务身份，这是交给语义适用性审查的表达能力缺口，不在 HS 内部用假设补。`ProtocolState` 的「最终响应之后不再有别的响应归给该事务」一项在 HTTP/2 上也还没有证，`HSH2Src.inst_kind` 只是在完整实例上把种类与终结流对齐；`HSH2Src.aid_unique` 是逐执行的结论，不是归属唯一性的一般定理。
@@ -2806,6 +2822,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7390 -->
+`theories/HSH2Both.v`（HS645）把 `theories/HFXH2Same.v`（HF-X-V）经 `theories/HFXH2Msg.v` 的 `kept_said` 接到本组的投影上：它用 `theories/HFXH2Wire.v` 的 `carried_units`、`theories/HFXH2Msg.v` 的 `uinsts_carried` 与 `events_project`，把 `theories/HSH2Proj.v` 的 `obs_chrono` 逐流还原成客户端自己的事件，再用 `theories/XH2.v` 的 `sreq`、`srsp` 接到 `theories/XOneH2.v` 的观察上。
+
 <!-- entry architecture-relations 7378 -->
 `theories/HSH2Src.v`（HS644）用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`、`theories/HFXH2Ex.v` 的 `lost` 与 `early` 两条执行，以及（为 F290）`theories/XOneH2.v` 的 `rw_id`、`viol_of` 与本组的 `theories/HSH2Proj.v`。它不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -3113,6 +3132,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8805 -->
+- 想知道 HTTP/2 的双端解释一致到底证到了哪一步：读 `theories/HSH2Both.v` 的 `both_front`（命题 B，一般结论）、`e1_general` 与 `e2_general`（安全观察的 E1、E2 一般化）、`normal_front`（两端各自选配置的域上的同一结论），再读同一文件末尾列出的四项未证，特别是尾巴的两种来源。
 
 <!-- entry guide-paths 8793 -->
 - 想知道「这条响应是不是对那条请求的答复」在形式化里到哪一步为止：读 `theories/HSH2Src.v` 的 `resp_origin`（协议层面给出的）与 `early_not_after`（协议层面给不出的）；想知道中间响应为什么不能和请求共用一个序号，读同一文件的 `again_no_exchange` 与 `Answers`。
@@ -4194,6 +4216,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4070 -->
+### `theories/HSH2Both.v`
+
+`events_app`、`both_front`、`half_app`、`obs_from_app`、`says_app`、`hears_app`、`half_local_from`、`half_remote_from`、`combine_filter`、`chrono_sreq`、`chrono_srsp`、`e1_general`、`e2_general`、`e1_read_all`、`e2_read_all`、`normal_front`、`one_e1_general`、`two_e1_general`、`two_e2_general`。
 
 <!-- entry theorems-lines 4058 -->
 ### `theories/HSH2Src.v`
