@@ -4,7 +4,8 @@
  "two_hop_judge": "UV02T.TViolQ（J21q）",
  "proof_files": [
   "theories/UV02R.v",
-  "theories/UV02T.v"
+  "theories/UV02T.v",
+  "theories/UBaseline21.v"
  ],
  "items": [
   {
@@ -17,7 +18,8 @@
    "v02": [
     "UV02R.x_ph01_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-05",
@@ -29,7 +31,8 @@
    "v02": [
     "UV02R.x_body_next_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-06",
@@ -41,7 +44,8 @@
    "v02": [
     "UV02R.crossesX_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-08",
@@ -55,7 +59,8 @@
     "UV02R.x_starts_inside_Q",
     "UV02R.startsX_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-10",
@@ -67,7 +72,8 @@
    "v02": [
     "UV02R.x_field_split_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-19",
@@ -79,7 +85,8 @@
    "v02": [
     "UV02R.x_early_cut_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-20",
@@ -91,7 +98,8 @@
    "v02": [
     "UV02R.early_end_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-23",
@@ -103,7 +111,8 @@
    "v02": [
     "UV02R.x_ph23_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-24",
@@ -115,7 +124,8 @@
    "v02": [
     "UV02R.x_role_split_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-32",
@@ -127,7 +137,8 @@
    "v02": [
     "UV02R.facts32_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-33",
@@ -139,7 +150,8 @@
    "v02": [
     "UV02R.startsX_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-39",
@@ -151,7 +163,8 @@
    "v02": [
     "UV02R.x_ph39_next_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-40",
@@ -163,7 +176,8 @@
    "v02": [
     "UV02R.x_cross_record_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-03",
@@ -175,7 +189,8 @@
    "v02": [
     "UV02R.other_end_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "general"
   },
   {
    "unit": "PH-02",
@@ -189,7 +204,8 @@
     "UV02R.m02_Q",
     "UV02R.f02_Q"
    ],
-   "two_hop": []
+   "two_hop": [],
+   "evidence": "concrete"
   },
   {
    "unit": "PH-21",
@@ -208,7 +224,8 @@
    "two_hop": [
     "UV02T.m21_T",
     "UV02T.f21two_T"
-   ]
+   ],
+   "evidence": "concrete"
   },
   {
    "unit": "PH-25",
@@ -219,7 +236,8 @@
    ],
    "v02": [],
    "two_hop": [],
-   "unchanged": "v0.2 不改变 XOne.obs 上的视图冲突"
+   "unchanged": "v0.2 不改变 XOne.obs 上的视图冲突",
+   "evidence": "unchanged_view"
   },
   {
    "unit": "PH-26",
@@ -230,7 +248,8 @@
    ],
    "v02": [],
    "two_hop": [],
-   "unchanged": "v0.2 不改变 XOne.obs 上的视图冲突"
+   "unchanged": "v0.2 不改变 XOne.obs 上的视图冲突",
+   "evidence": "unchanged_view"
   },
   {
    "unit": "PH-28",
@@ -247,7 +266,8 @@
    "two_hop": [
     "UV02T.m28_T",
     "UV02T.f28_T"
-   ]
+   ],
+   "evidence": "concrete"
   },
   {
    "unit": "PH-29",
@@ -264,7 +284,8 @@
     "UV02T.f29_T",
     "UV02T.m29_ill_T",
     "UV02T.m29_conf_T"
-   ]
+   ],
+   "evidence": "mechanism_and_faithful"
   },
   {
    "unit": "PH-30",
@@ -281,7 +302,12 @@
     "UV02T.f30_T",
     "UV02T.m30_ill_T",
     "UV02T.m30_conf_T"
-   ]
+   ],
+   "evidence": "mechanism_and_faithful"
   }
- ]
+ ],
+ "frozen_module": {
+  "path": "theories/UBaseline21.v",
+  "sha256": "3dcb3998b647797ae77c117b2986d328f29481d077e34465383104b47662f1f9"
+ }
 }
