@@ -496,6 +496,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 往返执行 RT-I | 已验收：三方系统，由执行算出的两跳观测，七次具体执行的裁决，对任意执行的配对结论 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTEx.v`、`theories/RTGen.v`、[`rt-i.md`](rt-i.md) |
 | 往返执行 RT-II | 已验收：正确代理的任意执行没有冲突；请求目标有身份时，结束的执行判 Safe；四个非空实例，反例不满足前提 | `theories/RTConv.v`、`theories/RTProxy.v`、`theories/RTWay.v`、`theories/RTHops.v`、`theories/RTRight.v`、`theories/RTRightEx.v`、[`rt-ii.md`](rt-ii.md) |
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
+| 往返执行 RT-III-B | 待验收：消息的各个阶段与是否继续，放弃的时刻与唯一性，永久的 Gap，四条 Gap 见证的归因 | `theories/RTStages.v`、`theories/RTSettled.v`、`theories/RTCut.v`、`theories/RTCutEx.v`、[`rt-iii-b.md`](rt-iii-b.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -574,7 +575,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26，但它的对应是 PARTIAL，M/N 的可达上界仍是 0/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
 | 可执行参考实现 REF-X66 至 REF-X-FINAL | X66–X75：参考实现与统一通信安全性质的对应，把三种协议的封闭系统投影到统一的请求与响应实例，对已完成的执行证明适用的 HCC-X 结论，对中断的执行证明无冲突并分类剩余的 Gap。此后依次为与独立的 HTTP/3 和 QUIC 实现互操作，HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
-| 往返执行 RT 的后续 | 未完成消息的观察（RT-III-B），合法终止下的一般 Safe（RT-III-C），Expect、重试、缓存和连接池；证明某个代理程序满足 `RTProxy.CorrectProxy` | [`rt-iii-a.md`](rt-iii-a.md) 第五节至第七节 |
+| 往返执行 RT 的后续 | 合法终止下的一般 Safe（RT-III-C），Expect、重试、缓存和连接池；证明某个代理程序满足 `RTProxy.CorrectProxy` | [`rt-iii-b.md`](rt-iii-b.md) 第六节、第八节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

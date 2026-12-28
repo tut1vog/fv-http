@@ -5229,7 +5229,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 往返执行 RT
 
-见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md) 与 [`rt-iii-a.md`](rt-iii-a.md)。
+见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md)、[`rt-iii-a.md`](rt-iii-a.md) 与 [`rt-iii-b.md`](rt-iii-b.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5249,6 +5249,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RTAbortObs.unsent_disposed` | 登记为放弃的上游响应满足 HCC-X 对处置的要求 | 同上 |
 | `RTAbortObs.cut_message_gap`、`RTAbortObs.unserved_gap`、`RTAbortObs.untaken_gap` | 判 Gap | 同上，且当前状态分别有未完成的消息、读到而没有转发也没有答完的请求、已写出而未被读取的请求 |
 | `RTAbortEx.gateway_cannot_say` | 代理对请求记任何状态，都不能同时适用于源站读过与没有读过请求的两次关闭 | 具体执行 |
+| `RTStages.stages`、`RTStages.stopped_stays` | 写出、到达、读取依次是前一阶段的开头；停止的消息不再增加 | 任意执行的任意时刻 |
+| `RTStages.cut_exactly` | 消息不会再写，当且仅当写方见到流重置 | 任意执行，消息已开始、未结束 |
+| `RTSettled.drop_in_time`、`RTSettled.used_once`、`RTSettled.one_fate` | 丢弃时流已重置；每条上游响应至多使用或丢弃一次，至多有一个处置 | 按 `RTSettled.desk` 的条件运行；后两条要求代理正确 |
+| `RTCut.cut_gap_stays`、`RTSettled.left_gap`、`RTCut.unserved_gap_stays`、`RTCut.untaken_gap_stays` | 此后一直判 Gap | 分别有流重置、放弃动作或连接结束的事实，此后代理仍正确 |
+| `RTCut.request_needs_fate`、`RTCut.untaken_needs_abort` | 观察不完整；完整就必须把写方记为 `Aborted` | 任意 HCC-X 观察，分别有没有去向的请求、写出而未读取且没有 408 的请求 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -524,6 +524,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **往返执行 RT-I：H2 客户端 → 代理 → H1 源站 → 回程的一次完整执行。** 转发关联、响应来源和处置由执行的事件与状态算出（`RTObs.observed_as`），不再手工给出，用冻结的 HCC-X v0.1 裁决。两次执行的字节、连接状态和逐跳观测都相同，裁决却一个是 Safe、一个是 Viol，区别只在代理内部的配对（`RTEx.same_octets`）。在任意执行中，关联冲突必然来自错误配对（`RTGen.assoc_mispaired`），正确配对的代理没有代理关联类冲突（`RTGen.paired_no_assoc`）。见 [`rt-i.md`](rt-i.md)。
 - **往返执行 RT-II：正确代理的端到端一般安全。** 在同一个系统中，对任意数目的请求、任意字节切分和动作顺序：代理正确（`RTProxy.CorrectProxy`）时，任意时刻的两跳观测都良构且没有冲突（`RTRight.right_consistent`）；执行也结束（`RTProxy.CompleteExec`）、且请求目标满足 `RTRight.known_targets` 时，观测判 Safe（`RTRight.right_safe`）。前两个前提只谈执行的事件与状态，不提 HCC-X；第三个来自 HCC-X v0.1 表达目标身份的能力，去掉它结论不成立（`RTRightEx.two_slashes_gap`）。连接不中断，没有 Expect、重试、缓存和连接池，代理是抽象模型。见 [`rt-ii.md`](rt-ii.md)。
 - **往返执行 RT-III-A：流中止与连接关闭。** 任一端可以在任意时刻重置 HTTP/2 流，源站可以在任意时刻关闭 HTTP/1.1 连接。正确代理（`RTAbortObs.CorrectAbort`）的任意执行仍然良构且没有冲突（`RTAbortObs.abort_consistent`），所以合法中止不会判为 Viol。十二次具体的合法中止中八次判 Safe，四次判 Gap；已证明三类使当前观察判 Gap 的充分原因：未完成的消息、读到而没有转发也没有答完的请求、已写出而未被读取的请求；它们是否穷尽尚未证明。HTTP/2 一跳是帧层次的模型，没有与 RT-II 的字节层次建立精化关系。见 [`rt-iii-a.md`](rt-iii-a.md)。
+- **往返执行 RT-III-B：未完成的消息与永久的 Gap。** 执行自身能说明每条消息已生成、写出、到达、读取到哪里（`RTStages.stages`），也能区分还没有写完与不会再写（`RTStages.cut_exactly`）。三类 Gap 原因单独都不使 Gap 永久，加上终止事实后才永久（`RTCut.cut_gap_stays`、`RTSettled.left_gap`、`RTCut.untaken_gap_stays`）。丢弃响应时流已经重置，每条上游响应至多有一个处置（`RTSettled.drop_in_time`、`RTSettled.one_fate`）。HCC-X v0.1 没有位置表达截断的请求、放弃的请求和从未读取的请求。见 [`rt-iii-b.md`](rt-iii-b.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
