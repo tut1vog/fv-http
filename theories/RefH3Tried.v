@@ -278,3 +278,66 @@ Proof.
     pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sc in Sd. assert (Lq : l_id l' / 4 < count c') by (unfold count; apply nth_error_Some; congruence). destruct (as_jobs _ _ _ Sd _ _ Lq J) as (q & _ & Lk & _).
     assert (Es : stream_of (l_id l' / 4) = l_id l') by (unfold stream_of, HFH3Transport.number; destruct Nu as [_ Nu]; cbn [residue] in *; pose proof (Nat.div_mod_eq (l_id l') 4); lia). rewrite Es in Lk. unfold known in Kn. rewrite Lk in Kn. discriminate.
 Qed.
+
+(** ** One event *)
+(** What the controller is given for an event is the event itself, or the
+    same delivery with other octets, or news of the request streams. *)
+Definition alike e e' := e' = e \/ exists d b, e = H3Came d /\ e' = H3Came (mkDelivery (r3_sid d) b (r3_fin d)).
+Lemma alike_closing e e' id : alike e e' -> closing e' id -> closing e id.
+Proof. intros [->|(d & b & -> & ->)] C; [exact C|]. destruct C as [(d' & [= <-] & E & F)|(code & [=])]. left. exists d. auto. Qed.
+Lemma alike_stopped e e' id code : alike e e' -> e' = H3Stopped id code -> e = H3Stopped id code.
+Proof. intros [->|(d & b & -> & ->)] E; [exact E|discriminate]. Qed.
+Lemma alike_theirs e e' id : alike e e' -> (exists d, e' = H3Came d /\ r3_sid d = id) \/ (exists code, e' = H3Reset id code) -> (exists d, e = H3Came d /\ r3_sid d = id) \/ exists code, e = H3Reset id code.
+Proof. intros [->|(d & b & -> & ->)] C; [exact C|]. destruct C as [(d' & [= <-] & E)|(code & [=])]. left. exists d. auto. Qed.
+Lemma alike_outside c e e' : alike e e' -> outside c e' -> outside c e.
+Proof. intros [->|(d & b & -> & ->)] C; [exact C|]. unfold outside in *. destruct (c_life c); exact C. Qed.
+Lemma refresh_onto y0 m y1 pre inn : onto (y_in y0) m -> refresh y0 m = Brings y1 pre inn -> inn = news (y_in y0) (y_in y1) /\ onto (y_in y0) (y_in y1).
+Proof.
+  intros O R. split; [exact (proj1 (refresh_shape _ _ _ _ _ R))|]. unfold refresh in R. destruct (swept _ _) as [m1|[i f]] eqn:S; [|discriminate]. injection R as <- _ _. cbn [set_in y_in].
+  apply onto_trans with m1; [exact (onto_grown _ _ _ O (swept_grown _ _ _ S))|]. apply onto_same. unfold counted. now destruct (owes_count _).
+Qed.
+Lemma instruct_lanes_ : forall n b m sid m' z, instruct n m sid b = inl (m',z) -> m_lanes m' = m_lanes m.
+Proof.
+  induction n as [|n IH]; intros b m0 sid m' z; cbn [instruct]; [now intros [= <- _]|]. destruct (read_instruction _ _) as [[cmd r]|]; [|destruct (short b); [now intros [= <- _]|discriminate]]. destruct (apply_instruction _ _); [|discriminate]. intros E. now rewrite (IH _ _ _ _ _ E).
+Qed.
+Theorem inlet_shape y e y1 pre inn : inlet y e = Brings y1 pre inn -> inn = [] \/ (exists e', inn = [e'] /\ alike e e') \/ (inn = news (y_in y) (y_in y1) /\ onto (y_in y) (y_in y1)).
+Proof.
+  assert (Q : Brings y [] [e] = Brings y1 pre inn -> inn = [] \/ (exists e', inn = [e'] /\ alike e e') \/ (inn = news (y_in y) (y_in y1) /\ onto (y_in y) (y_in y1))) by (intros [= _ _ <-]; right; left; exists e; split; [reflexivity|now left]).
+  destruct e as [p|d|id code|id code| | |id]; cbn [inlet]; try exact Q.
+  - destruct (peer_uni _ _).
+    + assert (S : forall b, straight y (r3_sid d) b (r3_fin d) = Brings y1 pre inn -> inn = [] \/ (exists e', inn = [e'] /\ alike (H3Came d) e') \/ (inn = news (y_in y) (y_in y1) /\ onto (y_in y) (y_in y1))) by (intros b [= _ _ <-]; right; left; eexists; split; [reflexivity|]; right; exists d,b; auto).
+      assert (T : forall v, came_typed y (r3_sid d) v (r3_fin d) = Brings y1 pre inn -> inn = [] \/ (exists e', inn = [e'] /\ alike (H3Came d) e') \/ (inn = news (y_in y) (y_in y1) /\ onto (y_in y) (y_in y1))).
+      { intros v. destruct v as [b|b| |b|b]; cbn [came_typed]; try (intros [= _ _ <-]; now left).
+        - unfold greeting_came. assert (Wt : (if r3_fin d then straight y (r3_sid d) (vint 0 ++ b) (r3_fin d) else Brings (set_ways y ((r3_sid d,Greeting b) :: y_ways y)) [] []) = Brings y1 pre inn -> inn = [] \/ (exists e', inn = [e'] /\ alike (H3Came d) e') \/ (inn = news (y_in y) (y_in y1) /\ onto (y_in y) (y_in y1))) by (destruct (r3_fin d) eqn:F; [rewrite <- F in *; apply S|intros [= _ _ <-]; now left]).
+          destruct (read_one Open b) as [| | | |g z]; try exact Wt; try (apply S). destruct g; try (apply S). destruct (enter _ _ _); [|apply S]. destruct (adopt _ _) as [e x]. set (hz := my_hello ++ z). intros [= _ _ <-]. right. left. eexists. split; [reflexivity|]. right. exists d,hz. auto.
+        - destruct (r3_fin d); [discriminate|]. unfold instructions_came. destruct (instruct _ _ _ _) as [[m z]|] eqn:I; [|discriminate]. intros R. right. right. apply (refresh_onto _ m _ pre) in R; [exact R|]. cbn [set_ways y_in]. apply onto_same. now rewrite (instruct_lanes_ _ _ _ _ _ _ I).
+        - destruct (r3_fin d); [discriminate|]. unfold feedback_came. destruct (hear _ _ _ _) as [[[e df] z]|]; [|discriminate]. intros [= _ _ <-]. now left. }
+      unfold came_uni. cbv zeta. destruct (way_of _ _) as [b|b| |b|b]; try (apply T); [|exact Q].
+      assert (Un : (if r3_fin d then straight y (r3_sid d) (b ++ r3_data d) (r3_fin d) else Brings (set_ways y ((r3_sid d,Untyped (b ++ r3_data d)) :: y_ways y)) [] []) = Brings y1 pre inn -> inn = [] \/ (exists e', inn = [e'] /\ alike (H3Came d) e') \/ (inn = news (y_in y) (y_in y1) /\ onto (y_in y) (y_in y1))) by (destruct (r3_fin d) eqn:F; [rewrite <- F in *; apply S|intros [= _ _ <-]; now left]).
+      destruct (read_type _ _ _) as [| |k z]; [exact Un|exact Un|]. destruct k; try (apply S); (destruct (existsb _ _); [discriminate|apply T]).
+    + destruct (request_id _); [|exact Q]. unfold came_request. cbv zeta. destruct (lane_of (m_lanes (y_in y)) (r3_sid d)) as [l|] eqn:L.
+      * destruct (l_quit l) eqn:Qt; [intros [= _ _ <-]; now left|]. intros R. right. right. eapply refresh_onto; [|exact R]. apply onto_pour. intros l0 L0. congruence.
+      * destruct (c_server _); [|exact Q]. intros R. right. right. eapply refresh_onto; [|exact R]. apply onto_trans with (enroll (y_in y) (r3_sid d) Request); [apply onto_enroll; now apply lane_out|]. apply onto_pour.
+        intros l0. cbn [enroll m_lanes]. rewrite lane_app, L. unfold lane_of. cbn [find new_lane l_id]. rewrite Nat.eqb_refl. now intros [= <-].
+  - destruct (way_of _ _); try discriminate; exact Q.
+  - destruct (_ =? _); [discriminate|exact Q].
+Qed.
+Theorem step_grounded c0 t es y e y1 pre inn A w : opened3 c0 -> runs3 c0 t (y_base y) -> c_life (y_base y) = Running3 -> reads es y -> relayed es (events3 t) y -> filed es y -> ways_in y ->
+  inlet y e = Brings y1 pre inn -> modest (y_in y1) -> c_life (fst (feed (y_base y) inn)) = Failed3 w -> past_end (es ++ [e]) \/ told_off (y_room y) (y_wait y) es A (y_base y) e w.
+Proof.
+  intros Op R L Rd Re Fl W I Mo F. pose proof (live_alive _ _ _ Op R (or_intror L)) as Al. destruct (inlet_heeds _ _ _ _ _ _ Rd I) as (Eb & _ & _ & [[S ->]|[H1 _]]).
+  - right. destruct (stranger_misused _ _ _ Rd S L) as [D Ne]. cbn [feed] in F. rewrite (stops_so _ _ _ L D Ne) in F. injection F as <-. cbn [told_off].
+    assert (St : stopped (y_base y) e Misused) by (unfold stopped; rewrite L; auto). exact (stops_grounded _ _ _ _ _ Op Al St).
+  - pose proof (he_apart _ _ _ _ _ _ (hd_mind _ _ H1)) as Nd. pose proof (inlet_ways _ _ _ _ _ _ (rl_fins _ _ _ Re) W I) as W1. destruct (inlet_shape _ _ _ _ _ I) as [->|[(e' & -> & Ak)|(-> & On)]].
+    + cbn [feed fst] in F. congruence.
+    + assert (Cl : (forall d, e = H3Came d -> req (r3_sid d) -> lane_of (m_lanes (y_in y)) (r3_sid d) = None -> c_server (y_base y) = true) \/ stranger y e).
+      { destruct e as [p|d|id code|id code| | |id]; try (left; discriminate). destruct (c_server (y_base y)) eqn:Sv; [left; auto|]. destruct (request_id (r3_sid d)) eqn:Q; [apply request_right in Q|left; intros d' [= <-] Nu; apply request_right in Nu; congruence].
+        destruct (lane_of (m_lanes (y_in y)) (r3_sid d)) eqn:La; [left; intros d' [= <-] _ X; congruence|]. right. exists d. auto. }
+      cbn [feed] in F. destruct (stops_here _ _ _ e' w Op R (or_intror L)) as (_ & St & _); [destruct (conn3_did (y_base y) e'); exact F|]. destruct Cl as [Cl|S].
+      * pose proof (inlet_relayed _ _ _ _ _ _ _ (re_heeds _ _ Rd) Re Nd Cl I) as R1. pose proof (inlet_filed _ _ _ _ _ _ Rd Fl I) as F1. 
+        refine (ground_carried c0 t es y y1 e e' w A Op Al St Eb R1 F1 _ _ _ _ _); [intros id; now apply alike_closing|intros id code; now apply alike_stopped|intros id; now apply alike_theirs|now apply alike_outside|].
+        apply (told_clean c0 t (y_base y) e' w Op Al); [|exact St]. intros id Nu. apply (told_fed (es ++ [e]) y1); auto; [now rewrite Eb|now rewrite Eb|exact (proj1 (rl_requests _ _ _ R1 id Nu))].
+      * right. destruct (stranger_misused _ _ _ Rd S L) as [D Ne]. assert (e' = e) as ->. { destruct S as (d & -> & Q & La & Sv). cbn [inlet] in I. rewrite Sv in I. assert (U : peer_uni false (r3_sid d) = false) by (destruct (peer_uni _ _) eqn:U; [rewrite <- Sv in U; apply peer_uni_right in U; destruct (uni_request _ _ U Q)|reflexivity]). rewrite U, (proj2 (request_right _) Q) in I. unfold came_request in I. cbv zeta in I. rewrite La, Sv in I. now injection I as _ _ <-. }
+        unfold stopped in St. rewrite L in St. destruct St as [St _]. assert (w = Misused) as -> by congruence. cbn [told_off]. assert (St' : stopped (y_base y) e Misused) by (unfold stopped; rewrite L; auto). exact (stops_grounded _ _ _ _ _ Op Al St').
+    + destruct (requests_clean c0 t es (es ++ [e]) y y1 Op R L (re_heeds _ _ Rd) H1 Eb (rl_requests _ _ _ Re) On W W1 Mo w F).
+Qed.
