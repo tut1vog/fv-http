@@ -15,6 +15,7 @@
 From Stdlib Require Import List Bool Arith Lia Strings.Byte.
 From FvHttp Require Import Bytes Spec SpRun Response HFContext HFServerRead HFClientRead HFDuplex HFOctets HFSeq HFServerConn HFClientConn HFConn HFInterleave HFProxy HFMulti.
 From FvHttp Require Import RefTransport RefDesk RefRelay RefRelayJoint RefClosed RefClosedEx.
+From FvHttp Require XOneH1B XOneH1Ex XOneDec H1Ser RSer SMCore.
 From FvHttp Require RefUser RefRelayConform RefRefusals RefLife XOneH13 HFTargetUri.
 From FvHttp Require Import XOne XOneView XTwo RSLedger RSRows RSReads RSH1 RSRelay RSHops RSTwo RSVerdict.
 Import ListNotations.
@@ -78,6 +79,35 @@ Proof.
     apply In_nth_error in I as (n & I). apply in_wkeys. eexists. split; [|shelve]. unfold XOneH13.h1obs. cbn [w rsp]. unfold XOneH13.h1_sw. apply in_map. exact (index_of _ _ _ I).
     Unshelve. reflexivity.
   - intros I. apply in_rkeys in I as (x & X & K). cbn [r rqs XOneH13.h1obs] in X. apply sr_in in X as (j & q & Q & ->). cbn in K. injection K as ->. congruence.
+Qed.
+
+(** The other extraction ([XOneH1Ex.h1b_of]) marks the server's record as
+    incomplete when something was refused.  Once the client has read the
+    answer, that does not help: it was written for no exchange and read for
+    one. *)
+Theorem refused_bounds_viol k s q st m r0 : c_sent k = [q] -> c_got k = [(0, r0)] -> s_log s = [Refused st m] -> s_said s = [[r0]] -> rsp_status r0 = st -> st <> 408 ->
+  XOneH1B.HViol (XOneH1Ex.h1b_of k s).
+Proof.
+  intros Sk Gk L G S N.
+  assert (E : XOneH1Ex.h1b_of k s = XOneH1B.HObs
+    (XOneH1B.BDir [((0, length (H1Ser.ser q)), Some 0, XOneH1Ex.reqv q)] [] None true false)
+    (XOneH1B.BDir [((0, length (RSer.rser r0)), None, XOneH1Ex.rspv None r0)] [((0, length (RSer.rser r0)), Some 0, XOneH1Ex.rspv (Some (req_method q)) r0)] None true true)
+    [] (XOneH13.h1_cq k) (XOneH13.h1_crs k) [] [] FromHF FromHF (match c_mode k with MClosed => true | _ => false end)).
+  { unfold XOneH1Ex.h1b_of, XOneH1Ex.took, XOneH13.said, XOneH1Ex.took_at. rewrite Sk, Gk, L, G. reflexivity. }
+  assert (Self : forall n, XOneH1B.span_eqb (0, n) (0, n) = true) by (intros n; now apply XOneH1B.span_eqb_ok).
+  assert (Cf : forall o, XOneH1B.hr o = XOneH1B.hr (XOneH1Ex.h1b_of k s) -> XOneH1B.HConflict0 o).
+  { intros o Eo. left. right. left. left. unfold XOneH1B.xone. cbn [rsp]. rewrite Eo, E. exists (Rd 0 (Some 0) (Some (0, 0)) (XOneH1Ex.rspv (Some (req_method q)) r0)), (Wr (0, 0) None (XOneH1Ex.rspv None r0)).
+    split; [|split; [now left|split; [reflexivity|discriminate]]]. cbn [r XOneH1B.xdir XOneH1B.br XOneH1B.hr XOneH1B.bw XOneH1B.bp app]. unfold XOneH1B.srcof, indexed. cbn [length seq combine map find fst snd XOneH1B.bsp XOneH1B.bkey XOneH1B.bval]. rewrite Self. now left. }
+  assert (P1 : 0 < length (H1Ser.ser q)) by (unfold H1Ser.ser; rewrite !length_app; cbn [length]; lia).
+  assert (P2 : 0 < length (RSer.rser r0)) by (unfold RSer.rser; rewrite length_app; cbn; lia).
+  assert (Sq1 : forall n, 0 < n -> XOneH1B.Seq [(0, n)]).
+  { intros n Pn. split; [intros i j A B; cbn in B; lia|]. intros [|j] A; cbn in *; lia. }
+  split.
+  - rewrite E. split; [|split; (split; [|split]); cbn; try apply Sq1; auto; try (intros p X; discriminate X)]. 2: { split; [intros i j A B|intros j B]; cbn in B; lia. }
+    unfold XOneH1B.xone, XOneH13.h1_cq, XOneH13.h1_crs. rewrite Sk. cbn. apply XOneDec.wfb_ok. reflexivity.
+  - split; [now apply Cf|]. intros k0 (pre & z & prew & y & _ & _ & _ & Bw & _ & _ & M & _). exfalso. rewrite E in Bw. cbn in Bw.
+    assert (y = ((0, length (RSer.rser r0)), None, XOneH1Ex.rspv None r0)) as -> by (destruct prew as [|? [|? ?]]; [now injection Bw|discriminate Bw|discriminate Bw]).
+    change (Some (H1Ser.dec (rsp_status r0)) = Some (H1Ser.dec 408)) in M. remember (H1Ser.dec 408) as d eqn:Ed. injection M as M. subst d. apply (f_equal decimal_value) in M. rewrite !(proj2 (H1Ser.dec_ok _)) in M. congruence.
 Qed.
 
 (** ** A server that answers what it could not read *)
