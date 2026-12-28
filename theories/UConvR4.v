@@ -64,3 +64,36 @@ Proof.
   - intros f g Ef Eg. apply kept_r3; [intros n I; exact (proj1 (Nb n I) _ Eg)|exact (H4 _ _ Ef Eg)].
   - intros f g Ef Eg. destruct (H6 _ _ Ef Eg) as [E|K]; [now left|right]. apply kept_r3; [intros n I; exact (proj2 (Nb n I) _ Eg)|exact K].
 Qed.
+
+(** ** Regressions (F310)
+    A final response with [Host: a] relayed as one without: a conflict
+    under [fwd1r], none under [fwd1r3].  Relayed with [Host: b]: a conflict
+    under both.  Relayed unchanged: none under either. *)
+Definition with_host (v : bytes) : view1 := fnview [(H2Trans.s_host, v)] [] [].
+Definition no_host : view1 := fnview [] [] [].
+
+Lemma fv_one n k v : field_values n [(k, v)] = if bytes_eqb (lower k) n then [v] else [].
+Proof. unfold field_values. cbn [filter fst]. destruct (bytes_eqb (lower k) n); reflexivity. Qed.
+
+Lemma fkeep_host_drop : ~ SNField.FKeep H2Trans.s_host [(H2Trans.s_host, [Byte.x61])] [].
+Proof. vm_compute. discriminate. Qed.
+Lemma fkeep_host_change : ~ SNField.FKeep H2Trans.s_host [(H2Trans.s_host, [Byte.x61])] [(H2Trans.s_host, [Byte.x62])].
+Proof. vm_compute. discriminate. Qed.
+
+Theorem r_host_dropped : ~ UConvR.fwd1r (with_host [Byte.x61]) no_host /\ fwd1r3 (with_host [Byte.x61]) no_host.
+Proof.
+  split.
+  - intros (_ & _ & _ & H & _). apply fkeep_host_drop. exact (H _ _ eq_refl eq_refl H2Trans.s_host eq_refl).
+  - split; [reflexivity|split; [intros ? ? E1 E2; vm_compute in E1, E2; congruence|split; [intros ? ? E1; discriminate E1|split; [|split; [intros ? ? E1 E2; vm_compute in E1, E2; congruence|]]]]].
+    + intros f g Ef Eg n En. vm_compute in Ef, Eg. injection Ef as <-. injection Eg as <-. destruct (reqonly n) eqn:R; [left; split; reflexivity|right].
+      unfold SNField.FKeep. rewrite fv_one. destruct (bytes_eqb (lower _) n) eqn:Q.
+      { exfalso. apply bytes_eqb_eq in Q. subst n. vm_compute in R. discriminate R. } destruct (SNField.memb n HFField.std_lists); [split; [reflexivity|intros _; reflexivity]|reflexivity].
+    + intros f g Ef Eg. injection Eg as <-. left. reflexivity.
+Qed.
+
+Theorem r_host_changed : ~ UConvR.fwd1r (with_host [Byte.x61]) (with_host [Byte.x62]) /\ ~ fwd1r3 (with_host [Byte.x61]) (with_host [Byte.x62]).
+Proof.
+  split.
+  - intros (_ & _ & _ & H & _). apply fkeep_host_change. exact (H _ _ eq_refl eq_refl H2Trans.s_host eq_refl).
+  - intros (_ & _ & _ & H & _). destruct (H _ _ eq_refl eq_refl H2Trans.s_host eq_refl) as [(_ & Z)|K]; [vm_compute in Z; discriminate Z|exact (fkeep_host_change K)].
+Qed.

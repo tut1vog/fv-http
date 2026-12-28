@@ -457,3 +457,18 @@ V-C11 与 V-C12 合起来是请求字节"至多解释一次，并且解释给正
 - F308：`CLCover`：每个转发的响应（`RelayAt`：A 跳写出、来源为 B 跳读到的某个响应）都有 `CLAt` 上下文（方法与状态）。`CSafe` 要求 `CLCover`，`CGap` 在它不成立时成立。`safe_covered`：`CSafe` 下每个转发的响应都在其上下文中检查过，结果为 `COK`。`kept_ok` 改为以已知输入陈述。
 
 这解决第三十一节记下的两项限制；`cl_judge` 对原值不变返回 `COK` 的含义（没有长度转换错误，不证明原始长度正确）不变。
+
+## 三十三、F310：V-C13 的回归（`theories/UConvR4.v`）
+
+V-C13 写成可评审的候选并附回归：带 `Host: a` 的最终响应转发为不带 Host，`fwd1r` 判冲突、`fwd1r3` 不判（`r_host_dropped`）；转发为 `Host: b`，两者都判冲突（`r_host_changed`）。`fwd1r_r3` 说明 `fwd1r3` 只放宽这三个名字的"去掉"一种情况。仍待用户裁决。
+
+## 三十四、F304 至 F306：与 SD-TR-III 对齐（#895，`TRConsume`）
+
+SD-TR-III（#895）给出统一候选 `TRConsume.Intact`：起点正确，且任何时刻不越过结尾。SD-II 直接采用它，不另写一份：
+
+- `intact_two`：`Intact` 等于 `Starts`（没有请求从另一请求内部开始，对应 V-C11）加 `Within`（任何时刻不越过结尾，对应 V-C12 的全时刻版本）；`kinds_apart`：两者互不蕴含。
+- F305：`intact_judge`：EOK 加 `Intact` 推出归属判定 Judge；反向不成立，见证 `overrun_later`（`later_apart`）。所以作答前越界只影响归属，作答后越界由 `Within` 单独负责。作答前后由每条连接按请求登记的消费量（起点、至今计入多少）与作答时的读取量区分；缓冲预读没有登记，不算逻辑消费（SD260 裁决不变）。
+- F306：集合表述 `Sets` 缺少起点（`sets_short`），补上后与 `Intact` 等价（`sets_start`，前提是每个交换在一条连接上至多一个请求）；不同请求的消费不相交在字节流上自动成立（`octets_once`），不必作为条件。`Intact` 不检查源站认定的结尾（`end_short`），仍由 EOK 对 Consumed 的检查负责。
+- F304：只要有剩余，源站下一步就能把它当作新请求，与是否再写入无关（`rest_open`）；连接已停止也一样（`rest_undecided`）。充分的终止依据是源站不再从该连接消费（`rest_sealed`）。所以 V-C11 原条件中"代理不再写入新请求"删除，改为：未消费的剩余仍归属原请求，或有 `rest_sealed` 意义上的终止依据；只缺终止依据判 Gap，出现错误解释才判 Viol。
+
+边界：`Intact` 对完整边界安全是否充分没有证明，也没有绑定到 RTSys 或 REF。下一步由 SD-II 在 HCC-X 观察上写出对应条件，SD-TR 证明它与 `Intact` 一致。V-C11、V-C12 仍只登记，待联合裁决。
