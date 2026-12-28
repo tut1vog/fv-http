@@ -649,3 +649,11 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 - 观察的真实性：`Ended`（读方记录宣告结束的位置）、`of_late` 标志为真当且仅当 `LateOn`、`of_seal` 是独立的终止证据、长度日志来自代理自己的生成（`EvFrom`）。这些由各具体系统证明；RT 上已证（`rt_bound`、`real_not_late`、`rt_sealed`）。
 - SD-TR 对应的执行域：RTSys 首轮域，源站总是正确读取完整请求，边界错误的区分能力主要来自 `TRGround`（用户 12:01 的限制）。
 - `Judge` 以写出为准（`TRPlace`），选定不等于用户收到。
+
+## 四十七、F316：REF 执行接到最终判定器（`theories/UFinalRS.v`，叠在 #897 上）
+
+RS 线 #899 的 `RSJudge.shows_judge`、`judged_real`：REF 的每个可达执行都有一个 SD-TR 状态，满足 `Judge`、`Right`、`BoundaryOK`。
+
+- `ref_bound_clean`、`ref_all`：在这样的状态上，以 SD-TR 的 `ended_of` 作各连接的 hop B 观察、`lateb_on` 作读方标志，任何最终观察都没有边界冲突；`ref_not_late`：标志在每条连接上为假。`Judge` 推出 `EOK`，后者推出 `LastOpen`，没有其他前提。
+- 接不上的部分：最终判定的归属、转换、单跳三类和完整性部分，判定对象是执行的 HCC-X 两跳记录（`UObsD.obsD_of`），它只对 RT 的 desk 定义。REF 没有这样的投影（没有带转发、转送行的两跳记录，没有已开始交付表，没有长度日志），SD-TR 在 REF 上的 `Right` 也没有像 RT 的 `TRBegun.mis_exactly` 那样与 `DMis` 对应。缺的就是 REF 执行到 HCC-X 两跳观察的投影及其忠实性证明。
+- REF 的执行全部正确，这只检验误拒风险。
