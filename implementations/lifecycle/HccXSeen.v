@@ -118,4 +118,3 @@ End SEEN.
 (** The observation does not depend on what became of the octets of a body. *)
 Theorem fate_unseen (K : Type) K0 c s l r i E k k' f f' all wc v : seen K K0 all wc (HccEarly.Est K c s l r (X i E k f)) v = seen K K0 all wc (HccEarly.Est K c s l r (X i E k' f')) v.
 Proof. reflexivity. Qed.
-
