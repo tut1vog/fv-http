@@ -343,3 +343,15 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 ## 二十二、F300：21 项持续检查改用冻结的定理类型（`theories/UBaseline21.v`）
 
 按用户 #880 评审第五节：`UBaseline21` 为 21 项的每条 v0.2 一跳回归与 `J21q` 两跳回归各写一个 `Example`，完整写出预期类型（单元、观察对象、前提、判定），由回归定理本身证明，共 35 条。回归定理的结论被削弱、前提被改动，类型就对不上，构建失败。该文件冻结：它的 SHA-256 记在 `evidence/sd-ii-vi/baseline21.json` 的 `frozen_module` 中。`scripts/check-baseline21.py` 另外检查：21 项的编号集合与冻结的集合完全相同（不只是数量）；每项有证据等级（`general` 任意满足前提的观察、`concrete` 具体观察、`mechanism_and_faithful` 机制观察与忠实重建、`unchanged_view` 视图冲突不变）；每条 v0.2 与两跳回归定理都在冻结模块中有固定类型；冻结模块的散列没有变化。测试 11 条（`scripts/test_check_baseline21.py`），对每种破坏都确认报错。
+
+## 二十三、F296 至 F298：带上下文、三值、以证据为据的 Content-Length 判定（`theories/UConvR3.v`）
+
+按用户 #880 评审第三节，`UConvR2.CLOk` 不作为最终冲突判定，改为 `UConvR3.cl_judge`：
+
+- F296：判定带上下文 `clctx`（请求方法取自本次交换的请求，以及响应状态码）。HEAD 与 304 响应的长度指 GET 或 200 响应本应有的长度（RFC 9110 8.6）；1xx、204 与 CONNECT 的 2xx 不得带此字段。
+- F297：结果三值 `COK`、`CConflict`、`CUnknown`。只有 `CConflict` 算冲突；`CUnknown` 留作 Gap，不判违反。`cl_unknown_iff`：结果为 Unknown 恰当长度被改写、没有内容可对照（HEAD 或 304）、且没有执行证据。`cl_conflict_sound`：冲突只在写出的值与转发的内容长度或证据矛盾、或出现多个值时成立。
+- F298：没有内容的响应改写长度，只有代理自己计算的证据（`clev.ev_len`）能支持；写出的值不能证明自己（`written_not_evidence`）。
+- 在不得发送的位置出现此字段，是发送方违反自身义务，不是两跳之间的不一致，另行报告（`cl_noncompliant`）。
+- 回归：重算的长度（`r_recomputed`）、写错的长度（`r_wrong_len`）、HEAD 改写无证据为 Unknown（`r_head_noev`）、有证据为 OK（`r_head_ev`）、证据矛盾为冲突（`r_head_badev`）、空内容补 0（`r_empty_get`）、204 带长度另行报告（`r_204`）。
+
+接入 `J21q`（F299）在下一步：证据来自执行轨迹，Unknown 进入 `UObsD.DGap`。
