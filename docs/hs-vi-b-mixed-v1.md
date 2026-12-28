@@ -13,7 +13,7 @@ HS632 的两条请求都是 `gq`、两条响应都是 `ok3`，所以那一轮只
 | 请求 | `gq`，目标 `/` | `bq`，目标 `/b` |
 | 响应 | `ok3`，200，正文 `abc` | `nf`，404，正文 `none` |
 
-四段字节的长度互不相同（`mix_lengths`），所以区间也彼此不同。
+`mix_lengths` 证明的是：两条请求的字节长度不同，两条响应的字节长度不同，而且同一方向内部的两个区间不同。它没有断言这四段字节的长度两两互不相同（例如请求与响应之间的长度关系不在该定理之内）。（HS-F268）
 
 ```coq
 Theorem mix_run : STRun cl2 origin2 l_mix (mix_k, mix_s).
@@ -51,7 +51,7 @@ Theorem recs_tiles c d l k s : STRun c d l (k, s) -> rlen (recs l) = cpos k ->
   Tiles 0 (recs l) /\ rend 0 (recs l) = cpos k.
 ```
 
-- `recs_chain` 对任意运行成立：客户端自己归档每条响应时记下的区间互不重叠、按序排列，而且都落在它已经消费掉的那段字节之内。证明是对 `SORead.STRun` 归纳：标签由 `SORead.jlab` 从两端状态算出，读取步的区间正是 `cpos` 从读前到读后的那一段，而 `SORead.says_cut` 保证每次读取至少吃掉一个字节。
+- `recs_chain` 对任意 `SORead.STRun` 成立（该关系在每一步都要求 `s_done ≤ length c_sent` 一类的限制；HS629 的 `HSXBegun.dom_run_not_genafter` 已经证明这类逐步限制不能推广到全部 HF 执行，所以这里的「任意」是指这一关系之内的任意运行，不是任意 HF 执行）（HS-F269）：客户端自己归档每条响应时记下的区间互不重叠、按序排列，而且都落在它已经消费掉的那段字节之内。证明是对 `SORead.STRun` 归纳：标签由 `SORead.jlab` 从两端状态算出，读取步的区间正是 `cpos` 从读前到读后的那一段，而 `SORead.says_cut` 保证每次读取至少吃掉一个字节。
 - `recs_tiles` 多要一个条件：这些区间的长度之和等于 `cpos k`。它说的是「客户端只因为归档响应而消费字节」——没有 `K_skip`、也没有 `K_extra` 吃掉任何字节。这是关于客户端自己行为的条件，不涉及任何服务器记录。
 - `tiles_consec` 由此给出：第 j+1 段从第 j 段结束的地方开始。
 
