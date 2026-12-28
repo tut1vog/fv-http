@@ -386,7 +386,7 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 
 按第二十五节的双向审查：此前的 Gap 所缺的不是观察事实（事实已在观察中），而是接口把列表固定为空，属于候选定义多要求了一项声明。`UObsD`、`UObsC` 仍以 `J21q` 为基础，改用 `J21u` 留在下一步。
 
-## 二十七、F302：V-C10 接入 RT 的 `two_slashes_gap`，仍为 OPEN
+## 二十七、F302：V-C10 接入 RT 的 `two_slashes_gap`（当时为 OPEN，第三十五节闭合）
 
 按用户裁决，F291 保持 OPEN，本轮不声称闭合。已查清的接入条件：
 
@@ -423,6 +423,24 @@ SD-TR 的充分性检验（`TRGround`，SD-TR-III，尚未进 PR）给出反例 
 
 **候选（登记，未应用）V-C12：** 采用 SD-TR 的 `kept_in`：对每个已开始作答的请求，"起点 + 作答时已读的八位组数 ≤ 该请求的结尾"，读取数来自执行状态。SD-TR 的结果：`right_sound`（登记属实时 Judge 推出 Right）；`right_exactly`（另加 Once、Shown 与其余事实自洽时等价）；`false_records`（登记不属实时判定无效）；`overrun_later`（作答之后才读过结尾不影响归属，但其后同连接的请求由 EOK 拒绝）；`overrun_ended`（源站登记了结尾时 EOK 已能拒绝）。
 
+V-C11 与 V-C12 合起来是请求字节"恰好解释一次"的两个方向：剩余不被当作新请求（不少读），作答前不读入下一请求（不多读）。两者都只登记，接入 v0.2 待 SD-TR-III 的 PR 与用户裁决。边界：模型假设请求与响应各自一次写入，不含边读边转发。
+
+## 二十九、v0.2 冻结清单第 3、6 项（`theories/UFinal.v`）
+
+**第 3 项（最终判定改到 `J21u`）。** `UObsD` 的判定只经有效性（`UCand2.TWFV`）、冲突（`UCand2.TConflictV`）与 `UObsD.DDone`（第二跳的读取、`finalB`、`Disposed`）读 `UV02T.J21q`，都不读第二跳的完整性 `pcomp`，而 `UV02U.J21u` 只在这里不同。所以判定在 `J21u` 下不变（`valid_u`、`conf_u`、`done_u`、`disposed_u`，都由定义相等证明）。F301 对最终判定没有增量，原因是 F303 的 `DSafe` 以 `DDone` 代替了 `TCompleteR`；V-C7 留在 `UV02U` 的两跳层（`UV02U.tsafe_u`）。按第二十五节的双向审查，这说明最终判定不再需要第二跳的完整性声明。
+
+**第 6 项（写明执行域）。** `UDomain` 的判定与 SD-TR 的 `TRObs` 判定一致（`safe_in_iff`、`viol_in_iff`）。v0.2 最终判定的执行域为 `TRHcc.FDom jobs`（首轮域中由这些作业产生、只含最终响应的执行），观察为 `TRBegun.new_view`：
+- `dsafe_in`：`UObsD.DSafe o` 推出在该域上对"正确且了结"为 `SafeIn`；
+- `dviol_in`：在 `TRVerdict.Plain_names` 下，`UObsD.DViol o` 推出在该域上对"正确"为 `ViolIn`；
+- `dgap_domain`：该域上的 `GapIn` 观察，任何观察谓词都不能判定"正确且了结"。
+
+## 三十、v0.2 冻结清单第 2 项：响应中的请求专用字段，候选 V-C13（`theories/UConvR4.v`，登记，未应用）
+
+`UConvR.fwd1r` 要求网关在响应中保留 Host、Max-Forwards、Proxy-Authorization；RT 的网关去掉它们，所以 SD-TR 需要 `TRVerdict.Plain_names`（响应中没有这三个字段）才能证明正确网关不冲突。这三个是请求字段（RFC 9110 第 7.2、7.6.2、11.7.2 节），在响应中没有含义，去掉不改变响应的意思。
+
+候选 V-C13 `fwd1r3`：这三个名字在响应中允许被去掉（转换后的响应没有该字段）；其他任何改动仍是冲突；其余名字照 `fwd1r` 判。结果：`fwd1r_r3`（`fwd1r` 推出 `fwd1r3`，只放宽这三项）；`kept_r3`、`fwd_r3`（`fwd1` 保留、且转换后响应没有这三个字段的转换，在 `fwd1r3` 下保留，对上游响应不加条件，`Plain_names` 的下游一半不再需要，上游一半本来不需要）。
+
+这改的是冲突关系，所以按长期原则只登记，待用户裁决；它不是为完整性放宽冲突：它只移动"转换后响应缺少一个在响应中没有含义的字段"的执行。采纳后，SD-TR 的 `conflict_any` 可以去掉 `Plain_names`，需要 SD-TR 重写其中的 `kept_r` 与 `fwd_r` 两处。
 V-C11 与 V-C12 合起来是请求字节"至多解释一次，并且解释给正确的事务"的两个方向：剩余不被当作新请求（不少读），作答前不读入下一请求（不多读）。不是"恰好解释一次"：合法丢弃的字节可以从未被解释（用户 10:58 评审第五节）。两者都只登记，接入 v0.2 待 SD-TR-III 的 PR 与用户裁决。边界：模型假设请求与响应各自一次写入，不含边读边转发。
 
 ## 三十一、#888 合入前的限制说明（用户 10:58 评审）
@@ -432,3 +450,99 @@ V-C11 与 V-C12 合起来是请求字节"至多解释一次，并且解释给正
 **F308：`CLAt` 的覆盖性。** `CLConf` 与 `CLUnk` 都用存在量词定义。若缺少请求方法、状态或来源关联，使某个应当检查的响应不满足任何 `CLAt`，两者都不成立，`CSafe` 不会因此判 Gap。目前未发现可达的错误 Safe 执行，但源码层面未排除。后续（F308）：证明每个适用响应都有 `CLAt`，或在建立不了上下文时判 Gap。另外，`cl_judge` 对原值不变直接返回 `COK`，含义是"没有出现长度转换错误"，不证明原始长度本身正确，后者由单跳性质负责。
 
 **归属子判定与完整判定的区别。** `UObsD.DSafe`、`DViol`、`DGap`（F303）是**响应归属子判定**：只由 `DMis`（归属冲突）与 `DDone`（了结）以及两跳的有效性与冲突决定，SD-TR 的 `TRBegun` 与 `TRVerdict` 证明它们在首轮域上准确。`UObsC.CSafe` 等在其上加了 Content-Length 判定，仍不是完整判定：请求边界（V-C11、V-C12 及其统一形式）、目标身份（F302）、第二跳未消费请求的执行语义（F301 的最终整合）都还没有接入同一个判定接口（F311）。历史回归 `TRBegun.regression` 用的是 `TRBegun.judged`，尚未在最终整合的判定上重跑（F312）。在 F311、F312 完成之前，本文件中的 Safe 只指响应归属子判定意义上的 Safe。
+
+## 三十二、F307、F308：长度检查的未知输入与覆盖性（`theories/UObsC.v`）
+
+- F307：`judge_at` 不再把未知字段当作没有 Content-Length、把未知内容当作空内容。B 跳视图未知、任一跳字段未知或 A 跳内容未知时，判定直接为 `CUnknown`（`unknown_in`），从而进入 Gap。原来的 `clv` 已删除。
+- F308：`CLCover`：每个转发的响应（`RelayAt`：A 跳写出、来源为 B 跳读到的某个响应）都有 `CLAt` 上下文（方法与状态）。`CSafe` 要求 `CLCover`，`CGap` 在它不成立时成立。`safe_covered`：`CSafe` 下每个转发的响应都在其上下文中检查过，结果为 `COK`。`kept_ok` 改为以已知输入陈述。
+
+这解决第三十一节记下的两项限制；`cl_judge` 对原值不变返回 `COK` 的含义（没有长度转换错误，不证明原始长度正确）不变。
+
+## 三十三、F310：V-C13 的回归（`theories/UConvR4.v`）
+
+V-C13 写成可评审的候选并附回归：带 `Host: a` 的最终响应转发为不带 Host，`fwd1r` 判冲突、`fwd1r3` 不判（`r_host_dropped`）；转发为 `Host: b`，两者都判冲突（`r_host_changed`）。`fwd1r_r3` 说明 `fwd1r3` 只放宽这三个名字的"去掉"一种情况。仍待用户裁决。
+
+## 三十四、F304 至 F306：与 SD-TR-III 对齐（#895，`TRConsume`）
+
+SD-TR-III（#895）给出统一候选 `TRConsume.Intact`：起点正确，且任何时刻不越过结尾。SD-II 直接采用它，不另写一份：
+
+- `intact_two`：`Intact` 等于 `Starts`（没有请求从另一请求内部开始，对应 V-C11）加 `Within`（任何时刻不越过结尾，对应 V-C12 的全时刻版本）；`kinds_apart`：两者互不蕴含。
+- F305：`intact_judge`：EOK 加 `Intact` 推出归属判定 Judge；反向不成立，见证 `overrun_later`（`later_apart`）。所以作答前越界只影响归属，作答后越界由 `Within` 单独负责。作答前后由每条连接按请求登记的消费量（起点、至今计入多少）与作答时的读取量区分；缓冲预读没有登记，不算逻辑消费（SD260 裁决不变）。
+- F306：集合表述 `Sets` 缺少起点（`sets_short`），补上后与 `Intact` 等价（`sets_start`，前提是每个交换在一条连接上至多一个请求）；不同请求的消费不相交在字节流上自动成立（`octets_once`），不必作为条件。`Intact` 不检查源站认定的结尾（`end_short`），仍由 EOK 对 Consumed 的检查负责。
+- F304：只要有剩余，源站下一步就能把它当作新请求，与是否再写入无关（`rest_open`）；连接已停止也一样（`rest_undecided`）。充分的终止依据是源站不再从该连接消费（`rest_sealed`）。所以 V-C11 原条件中"代理不再写入新请求"删除，改为：未消费的剩余仍归属原请求，或有 `rest_sealed` 意义上的终止依据；只缺终止依据判 Gap，出现错误解释才判 Viol。
+
+边界：`Intact` 对完整边界安全是否充分没有证明，也没有绑定到 RTSys 或 REF。下一步由 SD-II 在 HCC-X 观察上写出对应条件，SD-TR 证明它与 `Intact` 一致。V-C11、V-C12 仍只登记，待联合裁决。
+
+### 补：`Intact` 在 HCC-X 观察上的对应条件（`theories/UConsume.v`）
+
+在一条 HTTP/1.1 跳的观察 `XOneH1B.hobs` 上，读方已取的请求是 `br`（完整）与 `bp`（进行中），写方的是 `bw`，各带字节区间。`HStarts`：每个已取或已开始的请求都从某个写出请求的起点开始；`HWithin`：不越过它所在写出请求的结尾；`HIntact := HStarts ∧ HWithin`。`HSealed`（读方已关闭，`brc`）是 F304 的终止依据，`HRest` 表示有写出请求没被完整取走；有剩余而没有 `HSealed` 判 Gap。`hintactb_ok` 给出有限观察上的判定。回归：`r_unread`（写出未读：完整、已封闭、有剩余）、`r_overrun`（SD-TR 的 `overrun` 形状：起点对、越过结尾）、`r_midstart`（从请求内部开始：起点错、未越界）。`HIntact` 与 `TRConsume.Intact` 在 SD-TR 观察到的执行上一致，由 SD-TR 证明。尚未接入最终判定（F311）。
+
+### 补：`HSealed` 改为独立字段；`brc` 不是终止依据（SD-TR 11:08）
+
+SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察如实显示已写区间与每个已开始请求的起点和至今计入位置时，`Intact` 当且仅当每条连接满足 `HIntact`），`starts_seen`、`within_seen`，`shown_of`、`intact_shown`，`rt_intact`（RT 的可达执行都满足 `HIntact`；RT 的源站要么整条取走、要么不取，只能检验接受的一面）。`bp` 的结尾须取当前已计入的位置。
+
+但 `brc` 不能作为终止依据：在 `RTObs.hopB` 中它表示"至今的读取都已登记"，不是"以后不再读取"（`brc_always`：RT 任意时刻 `brc` 为真；`brc_no_seal`：`half_right` 第 5 步 `brc` 为真、有剩余，第 6 步源站就取走了那个请求）。因此 `UConsume.HSealed` 改为独立字段：`sealed_obs` 带 `so_stop`（读方连接已结束，且之后不再从中读取），由读方的执行语义给出，RT 上的绑定由 SD-TR 证明；`HRestGap`：完整、有剩余而没有封闭，判 Gap。`r_unread`：没有封闭时为 Gap，有封闭时不是。
+
+**同一问题影响 F301。** `UClose.Unconsumed`（V-C7）与 `UV02U.uncons` 都以 `brc = true` 为前提，所以 `UV02U` 的 Safe 增量（`tsafe_u`、`r_unread_u`）在读方仍可能继续读取的执行上没有依据。这正是用户对 F301 的担心（"截至当前没有读取"不能解释为"以后不可能读取"）。处理：F301 的最终整合维持 OPEN；最终判定不依赖它（`UFinal`：`UObsD` 的判定不读第二跳完整性）；`UV02U` 在 F311 中改为以 `so_stop` 代替 `brc`，在此之前不作为安全结论使用。
+
+## 三十五、F302：V-C10 接入 RT，`two_slashes` 判 Safe（`theories/UTargetRT.v`、`theories/UTargetRT2.v`）
+
+第二十七节的障碍是视图不保留目标形式。进一步分析表明可以在视图上区分：OPTIONS 目标中被 v0.1 判为不受支持、又有身份的，星号形式与整服务器的 absolute-form 的身份路径都是 `/`（空路径的 `path_norm`），只有 origin-form 的 `//x` 一类路径不是 `/`。
+
+- `unsup2_ident`：分类为 `TUnsupported`、方法为 OPTIONS、有身份且身份路径不是 `/`，则 V-C10 的分类为 `TIdent`。
+- `vfull2`：`vfull1` 的目标条件放宽为 `tok2`（`TIdent`，或上面这一种情况）。`vfull2_sound`：`vfull2` 接受的目标身份都是 V-C10 做出的身份；`vfull1_2`：`vfull1` 推出 `vfull2`。反方向不声称：路径规范化后为 `/` 的 origin-form（如 `//x/..`）不被接受。
+- 候选第一跳协议 `x1p2`（`XTwo.x1p` 以 `vfull2` 代替 `vfull1`），`J21v := jd x1p2 h1p p1 v1of`；有效性与冲突与 `XTwoEx.J21` 相同，冲突没有放松。
+- `hop_a_complete2`、`right_complete2`、`right_safe2`：RT 的第二层定理，以"每个作业的视图满足 `vfull2`"（`Known2`）代替 `RTRight.known_targets`，证明是 RT 原证明只改这一个前提；`known_known2`：原前提推出新前提。
+- `two_slashes_safe`：RT 的 `two_slashes`（v0.1 下为 Gap）在 `J21v` 下为 Safe；`two_slashes_both`：同一执行在 `J21` 下 Gap、在 `J21v` 下 Safe。F291 与 F302 闭合。
+
+7 条定理 Print Assumptions 闭合。尚未做：REF 的 HTTP/2、HTTP/3 来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`）是否同一原因；`J21v` 接入最终判定接口（F311）。
+
+### 补：RT 上的封闭依据（SD-TR 11:13，`TRConsumeHcc`，候选）
+
+`rt_sealed`：RT 上 `so_stop` 取源站已关闭自己的连接（`x_shut`）。`stop_seals`：从这样的状态出发，之后无论发生什么（重置、放弃、代理的任何选择），`so_stop` 保持为真，不再出现 `ETake`，已取的不变，源站已收到未解析的内容也不再被取走。`end_shut`：代理看到连接结束时源站必已关闭。`sealed_runs`：`closed_untaken` 有剩余、`HIntact` 成立且已封闭，不是 Gap；`half_right` 第 5 步是 `HRestGap`。
+
+边界：`stop_seals` 成立，是因为 RT 的源站关闭后就不再解析已收到的内容。真实源站可能关闭写方向后仍处理缓冲，所以其他系统的 `so_stop` 必须各自证明，不能只凭传输层关闭来设。`TRConsume.Intact`、`Judge` 与这些结果都来自 SD-TR-III（#895），是候选，用户尚未评审；合入 main 不代表采用。
+
+## 三十六、F311：统一的最终判定接口（`theories/UFinalI.v`）
+
+把已登记的各部分放进一个记录 `obsF`（`UObsC.obsC` 加第二跳的封闭依据 `of_seal`）和一组判定：
+
+- 有效性 `FValid`：`UObsC.CValid`（V-C9 的两跳记录检查，长度日志绑定到写出）。
+- 冲突 `FConf`：`UObsC.CConf`（两跳冲突、`DMis`、长度冲突），或第二跳的请求消费不满足 `HIntact`。
+- 完整性 `FDone`：`DDone`（V-17）；第一跳每个视图满足 `vfull2`（V-C10 做出的目标身份，F302）；每个转发响应的长度在上下文中检查过且已知（F307、F308）；第二跳没有"有剩余而未封闭"（F301 与 F304，用封闭字段而不是 `brc`）。
+
+结果：`fverdicts`（互斥）；`fsafe_csafe`、`fsafe_dsafe`（最终 Safe 推出各部分的 Safe，没有放松）；`cviol_fviol`（各部分的违反仍是违反）；`intact_viol`（消费不完整即违反）；`rest_gap`（有剩余而未封闭为 Gap，不是违反）；`unknown_fgap`（长度未知为 Gap）。6 条定理 Print Assumptions 闭合。
+
+接口中哪些候选算数由用户决定：消费条件来自 SD-TR-III 的候选 `TRConsume.Intact`（#895，尚未评审）；V-C13 不在接口中。F312（在此接口上重跑历史 21 项、SD-TR 正反对照、HS、RT、RS 适用执行）是下一步。
+
+## 三十七、用户对 SD-TR-III（#895）的验收与 v0.2 冻结清单（11:22）
+
+裁决中与 SD-II 有关的部分：
+
+- `Judge` 作为限定执行域内的响应归属参考规约（`right_sound`、`right_exactly`，限定：`Run true` 的登记真实性由具体执行证明；等价性依赖 `Once`、`Shown`、`EOK (unplaced …)`；`Right` 是保守的字节来源语义）。不能把任意 `¬Judge` 解释为归属错误。
+- 请求边界的统一候选 `BoundaryOK = Starts ∧ Within ∧ EndCorrect`，暂不冻结。`EndCorrect`（已宣告结束的请求结尾正确）由 SD-TR-IV（TR31）提取；`end_short` 说明只有 `Intact` 不够。V-C11 取消单独接入；V-C11、V-C12 与结尾正确性合为这一统一候选。修正表述：少读本身可以合法，违反 `Starts` 的是把剩余重新解释为另一条请求。
+- 响应归属与请求边界是两项独立的安全义务（`later_apart`）。`UFinalI` 据此把冲突分为 `FConfR`（归属，`UObsC.CConf`）与 `FConfB`（边界，目前为 `¬HIntact`），`fviol_kind` 指出违反属于哪一项。
+- 停止写入、关闭连接、停止读取、解除通信义务分别建模。判定原则：已发生边界错误为 Viol；已证明剩余得到合法处置且其他义务了结为 Safe；只知道连接关闭、无法确定剩余如何处置为 Gap；能否推出合法处置尚无证明为 OPEN。`UConsume.so_stop` 对应"停止读取"；`rest_sealed` 是充分条件，以后应允许其他合法处置（继续完成原请求的消费、有依据地丢弃）。
+
+**v0.2 冻结清单（更新）：**
+
+| 项 | 状态 |
+|---|---|
+| 目标身份（F302） | 已接入 RT，`two_slashes` 判 Safe |
+| 允许转换规则（V-C13，F310） | 候选，附回归，待用户裁决 |
+| 观察证据真实性：长度证据与执行动作绑定（F309） | 已做（`UObsCE`）；具体代理的生成记录各自证明 |
+| 未知状态传播与覆盖（F307、F308） | 已做 |
+| 部分消息、未消费消息、在途事务（F301、F304） | 统一接口中以封闭字段处理；RT 上封闭依据已证（SD-TR） |
+| 请求边界 `BoundaryOK` | **依赖 SD-TR-IV**：TR31（`EndCorrect`）、TR32（充分性）、TR33（具体执行接入）的结果决定 v0.2 如何接入 |
+| 统一判定接口（F311） | `UFinalI`，归属与边界分开 |
+| 完整回归（F312） | 未做，在 SD-TR-IV 之后的最终接口上进行 |
+
+## 三十八、F309：长度证据绑定到代理自己的生成（`theories/UObsCE.v`）
+
+`genrep` 是代理的生成记录：对每个写实例，它生成的表示（HEAD 或 304 时为 GET 或 200 本应携带的内容）。`EvFrom c g`：`oc_len` 恰好是 A 跳写出的响应按次序对应的表示长度。
+
+- `evfrom_bound`：写实例互不相同时，这样的日志满足 `UObsC.EvBound`；
+- `lookup_rep`：为某个写实例查到的长度就是代理为它生成的表示的长度；
+- `ok_rep`：在没有内容的响应上，判定只有在写出的值是代理自己生成的表示长度的十进制形式时，才接受一个改写过的 Content-Length（单向：接受推出相等）。写出的值不能证明自己，代理没有计算过的值不被接受。
+
+3 条定理 Print Assumptions 闭合。边界：`genrep` 由各代理自己的执行语义给出（转换表示的代理，由它的转换给出），这是各系统的义务；RT 的网关不改转发响应的长度，不需要生成记录。用户评审中的 F298"来源仍待证明"由此变为：来源接口已定义并与判定绑定，具体代理的生成记录各自证明。
