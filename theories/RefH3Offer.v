@@ -194,9 +194,9 @@ Proof.
   - destruct G as [Nu G]. rewrite Mo in Nu. revert G. apply (offered_uni _ _ _ _ _ _ _ _ S Ks); [unfold me; now rewrite Sv| |exact Nu]. intros [(d & -> & <- & F)|(code & ->)].
     + destruct Le as [[X|(j & X)]|[[X _]|(_ & [(d' & X & Ar)|[(j & k & X & _)|(j & k & X & _)]])]]; try discriminate. injection X as <-. destruct Ar as [(ps & P & _)|(y & _ & _ & X)]; [destruct (uni_request _ _ Nu (proj1 (script_request _ _ _ P)))|congruence].
     + destruct Le as [[X|(j & X)]|[[X _]|(_ & [(d' & X & Ar)|[(j & k & X & P)|(j & k & X & _)]])]]; try discriminate. injection X as <- _. destruct (Uw _ P Nu).
-  - destruct G as (seen & u & y & (id & r & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
-  - destruct G as (seen & u & y & (id & r & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
-  - destruct G as (id & r & y & f & z & T & H & Rd & Bad). destruct (proj2 (Tys _ _ _ T) eq_refl) as (ids & St'). destruct (cancels_heeded _ _ H _ St') as (ids' & St2). destruct (cancels_read _ _ _ _ St2 Rd) as (i & ? & -> & _). specialize (Bad 0 0). discriminate.
+  - destruct G as (seen & u & y & (id & r & _ & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
+  - destruct G as (seen & u & y & (id & r & _ & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
+  - destruct G as (id & r & y & f & z & _ & T & H & Rd & Bad). destruct (proj2 (Tys _ _ _ T) eq_refl) as (ids & St'). destruct (cancels_heeded _ _ H _ St') as (ids' & St2). destruct (cancels_read _ _ _ _ St2 Rd) as (i & ? & -> & _). specialize (Bad 0 0). discriminate.
   - exact (flawless _ _ _ _ _ Clear G).
   - destruct G as (Cr & code & ->). destruct Le as [[X|(j & X)]|[[X _]|(_ & [(d' & X & Ar)|[(j & k & X & _)|(j & k & X & P)]])]]; try discriminate. injection X as <- _.
     destruct (script msgs id) as [ps|] eqn:E; [|now destruct P]. destruct (control_apart (c_server c) _ (proj1 (script_request _ _ _ E))) as [N1 N2]. destruct Cr; contradiction.

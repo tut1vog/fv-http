@@ -142,14 +142,14 @@ Definition outside c e :=
   | _ => match e with H3Begin _ => True | H3Came d => foreign c (r3_sid d) | H3Reset id _ => foreign c id | _ => False end end.
 (** ** The grounds of all reasons *)
 (** What the peer's encoder stream says, up to the instruction at fault. *)
-Definition instruction_at es seen u y := exists id rest, In (id,HFH3Control.Encoder) seen /\ RefH3Door.typed (heard es id) HFH3Control.Encoder rest /\ drained (resident_table (m_dec fresh_in)) rest u y.
+Definition instruction_at who es seen u y := exists id rest, identifiers (opposite who) Uni id /\ In (id,HFH3Control.Encoder) seen /\ RefH3Door.typed (heard es id) HFH3Control.Encoder rest /\ drained (resident_table (m_dec fresh_in)) rest u y.
 Definition ground es c e w :=
   match w with
   | Breach id b => identifiers (opposite (me c)) Uni id /\ faulted (me c) (d_kinds (c_door c)) id (heard es id) ((exists d, e = H3Came d /\ r3_sid d = id /\ r3_fin d = true) \/ exists code, e = H3Reset id code) b
-  | BadInstruction => exists seen u y, instruction_at es seen u y /\
+  | BadInstruction => exists seen u y, instruction_at (me c) es seen u y /\
       (HFQpackInput.inspect (read_instruction HFHpackWire.unlimited) y HFQpackInput.Invalid \/ exists cmd z, read_instruction lim y = Some (cmd,z) /\ apply_instruction u cmd = None)
-  | LongInstruction => exists seen u y, instruction_at es seen u y /\ read_instruction lim y = None /\ exists cz, read_instruction HFHpackWire.unlimited y = Some cz
-  | BadFeedback => exists id rest y f z, RefH3Door.typed (heard es id) HFH3Control.Decoder rest /\ heeded rest y /\ read_feedback HFHpackWire.unlimited y = Some (f,z) /\
+  | LongInstruction => exists seen u y, instruction_at (me c) es seen u y /\ read_instruction lim y = None /\ exists cz, read_instruction HFHpackWire.unlimited y = Some cz
+  | BadFeedback => exists id rest y f z, identifiers (opposite (me c)) Uni id /\ RefH3Door.typed (heard es id) HFH3Control.Decoder rest /\ heeded rest y /\ read_feedback HFHpackWire.unlimited y = Some (f,z) /\
       forall cap bound, feedback_error (fresh cap bound) f = Some DecoderStreamError
   | Flawed id f => flawed_at es (me c) (part_then es c e) id f
   | Choked id => (id = my_control (c_server c) \/ id = my_decoder (c_server c)) /\ exists code, e = H3Stopped id code
@@ -179,12 +179,12 @@ Proof.
     + destruct I as (I1 & I2 & _). apply St; [|exact R|reflexivity|exact I2]. destruct K1 as [K1 S1]. split.
       * destruct K1 as [X1 X2 X3 X4 X5 X6 X7 X8 X9 X10]. constructor; auto; change (c_in (with_ins (with_in c1 m) z)) with m; rewrite I2; auto.
       * apply side_onward with c1; [exact S1|repeat split| |now apply cut_same]. intros j. change (c_in (with_ins (with_in c1 m) z)) with m. rewrite I2. change (c_in c1) with (c_in c). destruct (lane_of _ j) as [x|]; [|reflexivity]. exists x. split; [reflexivity|]. split; [apply evolves_refl|reflexivity].
-    + intros [= <-]. destruct I as (u & v & I1 & I2). assert (At : instruction_at (es ++ [H3Came d]) (d_kinds dr') u v).
-      { exists (r3_sid d),rest. split; [exact (proj2 Ty)|]. split; [exact Tr|]. eapply drained_trans; [exact Dr|exact I1]. }
+    + intros [= <-]. destruct I as (u & v & I1 & I2). assert (At : instruction_at (me c) (es ++ [H3Came d]) (d_kinds dr') u v).
+      { exists (r3_sid d),rest. split; [exact Nu|]. split; [exact (proj2 Ty)|]. split; [exact Tr|]. eapply drained_trans; [exact Dr|exact I1]. }
       destruct I2 as [(-> & I2)|[(-> & I2 & I3)|(-> & I2 & I3)]]; cbn [ground]; exists (d_kinds dr'),u,v; (split; [exact At|]); [now right|left; now apply hopeless|auto].
   - destruct (decoder_reads _ _ _ _ _ _ K D Nu U Kd) as (rest & Tr & Dr). change (c_ack c1) with (c_ack c). set (y := c_ack c ++ payload (c_door c) (r3_sid d) (r3_data d)) in *.
     pose proof (attend_right (S (length y)) y) as I. destruct (attend _ _) as [z|]; [discriminate|]. intros [= <-]. destruct I as (v & f & z & I1 & I2 & I3).
-    cbn [ground]. exists (r3_sid d),rest,v,f,z. split; [exact Tr|]. split; [eapply heeded_trans; [exact Dr|exact I1]|]. split; [exact I2|now apply fresh_feedback].
+    cbn [ground]. exists (r3_sid d),rest,v,f,z. split; [exact Nu|]. split; [exact Tr|]. split; [eapply heeded_trans; [exact Dr|exact I1]|]. split; [exact I2|now apply fresh_feedback].
 Qed.
 
 Theorem stops_grounded c0 t c e w : opened3 c0 -> alive c0 t c -> stopped c e w -> ground (events3 t ++ [e]) c e w.

@@ -390,9 +390,9 @@ Proof.
   - destruct G as [Nu G]. rewrite Mo in Nu. revert G. apply (supplied_uni _ _ _ _ _ _ _ _ S Ks); [|exact Nu]. intros [(d & -> & <- & F)|(code & ->)].
     + destruct Le as [[_ X]|(_ & d' & X & Ar)]; [discriminate|]. injection X as <-. destruct Ar as [(ps & P & _)|(y & _ & _ & X)]; [destruct (uni_request _ _ Nu (proj1 (script_request _ _ _ P)))|exact (X F)].
     + destruct Le as [[_ X]|(_ & d' & X & _)]; discriminate.
-  - destruct G as (seen & u & y & (id & r & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
-  - destruct G as (seen & u & y & (id & r & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
-  - destruct G as (id & r & y & f & z & T & H & Rd & _). rewrite (proj2 (Tys _ _ _ T) eq_refl) in H.
+  - destruct G as (seen & u & y & (id & r & _ & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
+  - destruct G as (seen & u & y & (id & r & _ & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
+  - destruct G as (id & r & y & f & z & _ & T & H & Rd & _). rewrite (proj2 (Tys _ _ _ T) eq_refl) in H.
     assert (y = []) as ->; [|discriminate]. clear -H. induction H as [|y id z _ IH E]; [reflexivity|]. subst y. discriminate.
   - exact (flawless _ _ _ _ _ Clear G).
   - destruct G as (_ & code & ->). destruct Le as [[_ X]|(_ & d' & X & _)]; discriminate.
