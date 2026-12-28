@@ -5255,7 +5255,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 往返执行 RT
 
-见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md)、[`rt-iii-a.md`](rt-iii-a.md) 与 [`rt-iii-b.md`](rt-iii-b.md)。
+见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md)、[`rt-iii-a.md`](rt-iii-a.md)、[`rt-iii-b.md`](rt-iii-b.md) 与 [`rt-iii-c.md`](rt-iii-c.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5280,6 +5280,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RTSettled.drop_in_time`、`RTSettled.used_once`、`RTSettled.one_fate` | 丢弃时流已重置；每条上游响应至多使用或丢弃一次，至多有一个处置 | 按 `RTSettled.desk` 的条件运行；后两条要求代理正确 |
 | `RTCut.cut_gap_stays`、`RTSettled.left_gap`、`RTCut.unserved_gap_stays`、`RTCut.untaken_gap_stays` | 此后一直判 Gap | 分别有流重置、放弃动作或连接结束的事实，此后代理仍正确 |
 | `RTCut.request_needs_fate`、`RTCut.untaken_needs_abort` | 观察不完整；完整就必须把写方记为 `Aborted` | 任意 HCC-X 观察，分别有没有去向的请求、写出而未读取且没有 408 的请求 |
+| `RTOver.safe_exactly`、`RTOver.gap_exactly` | 判 Safe 当且仅当执行已结束且四类原因都不成立；否则判 Gap | 按 `RTSettled.desk` 的条件运行，代理正确 |
+| `RTOver.over_gap_stays` | 结束后的 Gap 此后一直是 Gap | 同上，此后代理仍正确 |
+| `RTOver.not_used_again` | 丢弃过的响应不再回传或替换 | 按 `RTSettled.desk` 的条件运行 |
+| `RTOver.wrong_shows`、`RTOver.wrong_stays` | 错误归属的响应写完后判关联冲突，此后不消失 | 任意执行，不要求代理正确 |
+| `RTOverEx.frozen_keeps`、`RTOverEx.may_change` | v0.1 满足五个条件；满足它们的版本只能在已结束且有四类原因之一的执行上把 Gap 改为 Safe | 按 `RTSettled.desk` 的条件运行，代理正确 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

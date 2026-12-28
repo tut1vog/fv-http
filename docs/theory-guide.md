@@ -712,6 +712,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 3. [`rt-ii.md`](rt-ii.md)：RT-II 报告。源码先读 `theories/RTProxy.v` 的 `CorrectProxy` 与 `CompleteExec`，再读 `theories/RTRight.v` 末尾的 `right_consistent`、`right_safe`，最后是 `theories/RTRightEx.v` 的实例与反例。
 4. [`rt-iii-a.md`](rt-iii-a.md)：RT-III-A 报告。源码先读 `theories/RTAbort.v` 的 `acts`，再读 `theories/RTAbortObs.v` 的 `observed_cut`、`CorrectAbort` 与 `abort_consistent`，最后是 `theories/RTAbortEx.v` 开头的表。
 5. [`rt-iii-b.md`](rt-iii-b.md)：RT-III-B 报告，先读第四节与第五节。源码先读 `theories/RTStages.v` 的 `cut_exactly`，再读 `theories/RTSettled.v` 的 `minds` 与 `drop_in_time`，最后是 `theories/RTCutEx.v` 的四条归因。
+6. [`rt-iii-c.md`](rt-iii-c.md)：RT-III-C 报告，第七节列出每条主定理适用的执行域。源码先读 `theories/RTOver.v` 开头的 `Over` 与四类原因，再读 `safe_exactly`，最后是 `theories/RTOverEx.v` 开头的表与 `Keeps`。
 <!-- END entry guide-paths -->
 
 
