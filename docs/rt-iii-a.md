@@ -9,7 +9,7 @@ RT-II（[`rt-ii.md`](rt-ii.md)）的执行没有中断。本轮（RT31–RT40）
 | 正确代理的任意执行，无论哪一端何时重置流、源站何时关闭连接，都良构且无冲突 | YES | `RTAbortObs.abort_consistent` |
 | 合法中止必然判 Gap | NO | 八次具体执行判 Safe，见第四节 |
 | 合法中止之后，两端都不再动作，必然判 Safe | NO | 四次具体执行判 Gap，见第四节 |
-| 第五节的三类原因穷尽了全部 Gap | OPEN | 见 RT-III-A-L2 |
+| 第五节的三类原因穷尽了全部 Gap | 本轮 OPEN；RT-III-C 在更严的动作条件下证明，加上目标身份共四类，见 [`rt-iii-c.md`](rt-iii-c.md) | RT-III-A-L2 |
 | 流被重置后，被截断的消息以后可能补全 | NO | `RTAbort.cut_stays` |
 | 中止会掩盖错误配对 | 有反例：中止之后的错误配对仍判 Viol | `RTAbortEx.misrouted_viol` |
 

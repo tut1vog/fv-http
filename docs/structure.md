@@ -703,7 +703,9 @@
 | `theories/RTSettled.v` | RT-III-B：放弃响应与请求的动作条件，丢弃的时刻，每条响应至多一个处置 |
 | `theories/RTCut.v` | RT-III-B：永久的 Gap，HCC-X v0.1 对任意观察的三条限制，未完成消息的候选记录 |
 | `theories/RTCutEx.v` | RT-III-B：可以恢复的 Gap，丢弃时刻与唯一性的反例，四条 Gap 见证的归因 |
-| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/rt-iii-b.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A、RT-III-B 报告；往返执行 RT 的入口文档片段 |
+| `theories/RTOver.v` | RT-III-C：已结束的执行，判 Safe 与判 Gap 的充要条件，四类原因的穷尽，结束后的 Gap 永久，错误归属不消失 |
+| `theories/RTOverEx.v` | RT-III-C：各次执行按原因分类，四类原因的边界见证，对后续版本的五个条件 |
+| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/rt-iii-b.md`、`docs/rt-iii-c.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A、RT-III-B、RT-III-C 报告；往返执行 RT 的入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |
