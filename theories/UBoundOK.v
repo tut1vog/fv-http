@@ -10,9 +10,21 @@
 
     [HBoundOK := HIntact /\ HEndOK]; [hboundb_ok]; regressions
     [r_short_end] (a written [0, 10) taken whole as [0, 5): intact, end
-    wrong) and [r_unread_ok] (nothing taken: all three hold).  That
-    [HEndOK] agrees with [EndCorrect] on the executions SD-TR observes is
-    SD-TR's to prove, as for [HIntact] ([TRConsumeHcc.intact_seen]). *)
+    wrong) and [r_unread_ok] (nothing taken: all three hold).
+
+    Reading of [br]: the end of a request taken whole is its announced
+    end, including content the server discarded up to that end after
+    answering; it is not the point counted so far.  SD-TR
+    ([TRBoundHcc], awaiting #896): on the record [Ended] (announced end
+    for [br], counted point for [bp], only unended requests registered)
+    [HEndOK] is equivalent to [EndCorrect] ([ends_seen]); [HBoundOK] is
+    equivalent to [BoundaryOK] per connection under [Tidy], no content
+    counted for a request after its end is announced ([bound_seen]); RT
+    satisfies [HBoundOK] on every reachable execution ([rt_bound]).
+
+    Limit: [HBoundOK] does not see a further read after the announced
+    end; the interval is fixed by then ([two_seen] is such an execution).
+    That read is outside this condition. *)
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require Import XOne XOneH1B UConsume.
 From FvHttp Require UClose XOneH1Ex.

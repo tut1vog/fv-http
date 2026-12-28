@@ -549,7 +549,7 @@ SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察
 
 ## 三十九、BoundaryOK 接入最终接口（`theories/UBoundOK.v`，候选，草稿）
 
-SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ EndCorrect`，`bound_exactly`：它成立恰当没有请求被解释错。`UBoundOK.HEndOK`：读方完整取走的请求（`br`）在它起点所在的写出请求的结尾结束；`HBoundOK := HIntact ∧ HEndOK`，`hboundb_ok`；回归 `r_short_end`（写出 [0,10)、完整取走为 [0,5)：完整但结尾错）、`r_unread_ok`。`UFinalI.FConfB` 改为 `¬HBoundOK`（`bound_viol`；`intact_viol` 由它推出）。`HEndOK` 与 `EndCorrect` 在 SD-TR 观察的执行上一致，请 SD-TR 证明。
+SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ EndCorrect`，`bound_exactly`：它成立恰当没有请求被解释错。`UBoundOK.HEndOK`：读方完整取走的请求（`br`）在它起点所在的写出请求的结尾结束；`HBoundOK := HIntact ∧ HEndOK`，`hboundb_ok`；回归 `r_short_end`（写出 [0,10)、完整取走为 [0,5)：完整但结尾错）、`r_unread_ok`。`UFinalI.FConfB` 改为 `¬HBoundOK`（`bound_viol`；`intact_viol` 由它推出）。`br` 的结尾指宣告的结尾，包括作答后丢弃到该结尾的内容，不是已计入处。SD-TR 已证（`TRBoundHcc`，依赖 #896，#896 合入后收入本 PR）：在新记录 `Ended`（`br` 取宣告的结尾，`bp` 取已计入处，只登记未宣告结束的请求）上，`HEndOK` 与 `EndCorrect` 等价（`ends_seen`）；在条件 Tidy（宣告结束后不再为该请求计入内容）下，各连接上的 `HBoundOK` 与 `BoundaryOK` 等价（`bound_seen`）；RT 的任意可达执行满足 `HBoundOK`（`rt_bound`）。局限：`HBoundOK` 看不到宣告结束之后的多读，那时区间已固定（`two_seen`）。
 
 ## 四十、F312：最终接口上的回归（第一部分，`theories/UFinalR.v`）
 
