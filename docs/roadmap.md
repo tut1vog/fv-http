@@ -477,6 +477,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-II-E（HF81–HF90） | RFC 9110 §12：主动与响应式协商、权重、四个偏好字段、Vary、协商后的各种响应、完整往返、逐条追溯 | [`hf-ii-e-v1.md`](hf-ii-e-v1.md) |
 - HS630（HS-VI-B）：`HSXFirst.first_run`（真实运行，末状态 `HSAfter.ak4`／`HSAfter.as4`）、`HSXFirst.first_out`／`first_said`／`first_cmeth`、`HSXFirst.first_dirq_same`／`first_dirr_same`（两端分别算出的表相同，证出来的）、`HSXFirst.first_xf_wf`、`HSXFirst.first_xf_normal`（`HSXNormal.NormalObs`，前提只剩 `HSOne.TargetDet`）、`HSXFirst.first_xf_safe`／`first_xf_not_viol`／`first_xf_not_gap`。HS-F261 第三层的第一个实例。
 | HTTP 协议形式化 HF-III-A（HF91–HF100） | RFC 9112 的消息分帧、错误处理、不完整消息、响应关联与双向单次交换 | [`hf-iii-a-v1.md`](hf-iii-a-v1.md) |
+- HS632（HS-VI-B）：`HSXPipe.two_run`（双请求流水线的带标签真实运行）、`HSXPipe.two_out`／`two_said`／`two_cmeth`、`HSXPipe.two_dirq_same`／`two_dirr_same`（两端分别算出的表相同）、`HSXPipe.two_hq_bw`／`two_hr_bw`／`two_tabs`／`two_keys`／`two_keys_r`／`two_sp_q`／`two_sp_qr`／`two_sp_r`／`two_sp_rr`、`HSXPipe.two_dirq_normal`／`two_dirr_normal`、`HSXPipe.two_xf_wf`／`two_xf_normal`／`two_xf_safe`／`two_xf_not_viol`／`two_xf_not_gap`、`HSXPipe.two_jrun`／`two_srv_reads`／`two_read_spans`／`two_buffers`。
 | HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择 | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
 | HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务 | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
 | HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
