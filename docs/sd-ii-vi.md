@@ -424,3 +424,20 @@ SD-TR 的充分性检验（`TRGround`，SD-TR-III，尚未进 PR）给出反例 
 **候选（登记，未应用）V-C12：** 采用 SD-TR 的 `kept_in`：对每个已开始作答的请求，"起点 + 作答时已读的八位组数 ≤ 该请求的结尾"，读取数来自执行状态。SD-TR 的结果：`right_sound`（登记属实时 Judge 推出 Right）；`right_exactly`（另加 Once、Shown 与其余事实自洽时等价）；`false_records`（登记不属实时判定无效）；`overrun_later`（作答之后才读过结尾不影响归属，但其后同连接的请求由 EOK 拒绝）；`overrun_ended`（源站登记了结尾时 EOK 已能拒绝）。
 
 V-C11 与 V-C12 合起来是请求字节"恰好解释一次"的两个方向：剩余不被当作新请求（不少读），作答前不读入下一请求（不多读）。两者都只登记，接入 v0.2 待 SD-TR-III 的 PR 与用户裁决。边界：模型假设请求与响应各自一次写入，不含边读边转发。
+
+## 二十九、v0.2 冻结清单第 3、6 项（`theories/UFinal.v`）
+
+**第 3 项（最终判定改到 `J21u`）。** `UObsD` 的判定只经有效性（`UCand2.TWFV`）、冲突（`UCand2.TConflictV`）与 `UObsD.DDone`（第二跳的读取、`finalB`、`Disposed`）读 `UV02T.J21q`，都不读第二跳的完整性 `pcomp`，而 `UV02U.J21u` 只在这里不同。所以判定在 `J21u` 下不变（`valid_u`、`conf_u`、`done_u`、`disposed_u`，都由定义相等证明）。F301 对最终判定没有增量，原因是 F303 的 `DSafe` 以 `DDone` 代替了 `TCompleteR`；V-C7 留在 `UV02U` 的两跳层（`UV02U.tsafe_u`）。按第二十五节的双向审查，这说明最终判定不再需要第二跳的完整性声明。
+
+**第 6 项（写明执行域）。** `UDomain` 的判定与 SD-TR 的 `TRObs` 判定一致（`safe_in_iff`、`viol_in_iff`）。v0.2 最终判定的执行域为 `TRHcc.FDom jobs`（首轮域中由这些作业产生、只含最终响应的执行），观察为 `TRBegun.new_view`：
+- `dsafe_in`：`UObsD.DSafe o` 推出在该域上对"正确且了结"为 `SafeIn`；
+- `dviol_in`：在 `TRVerdict.Plain_names` 下，`UObsD.DViol o` 推出在该域上对"正确"为 `ViolIn`；
+- `dgap_domain`：该域上的 `GapIn` 观察，任何观察谓词都不能判定"正确且了结"。
+
+## 三十、v0.2 冻结清单第 2 项：响应中的请求专用字段，候选 V-C13（`theories/UConvR4.v`，登记，未应用）
+
+`UConvR.fwd1r` 要求网关在响应中保留 Host、Max-Forwards、Proxy-Authorization；RT 的网关去掉它们，所以 SD-TR 需要 `TRVerdict.Plain_names`（响应中没有这三个字段）才能证明正确网关不冲突。这三个是请求字段（RFC 9110 第 7.2、7.6.2、11.7.2 节），在响应中没有含义，去掉不改变响应的意思。
+
+候选 V-C13 `fwd1r3`：这三个名字在响应中允许被去掉（转换后的响应没有该字段）；其他任何改动仍是冲突；其余名字照 `fwd1r` 判。结果：`fwd1r_r3`（`fwd1r` 推出 `fwd1r3`，只放宽这三项）；`kept_r3`、`fwd_r3`（`fwd1` 保留、且转换后响应没有这三个字段的转换，在 `fwd1r3` 下保留，对上游响应不加条件，`Plain_names` 的下游一半不再需要，上游一半本来不需要）。
+
+这改的是冲突关系，所以按长期原则只登记，待用户裁决；它不是为完整性放宽冲突：它只移动"转换后响应缺少一个在响应中没有含义的字段"的执行。采纳后，SD-TR 的 `conflict_any` 可以去掉 `Plain_names`，需要 SD-TR 重写其中的 `kept_r` 与 `fwd_r` 两处。
