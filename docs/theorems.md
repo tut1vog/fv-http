@@ -5253,6 +5253,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |
 | `RefH2Conform.mux_conforms`、`RefH3Conform.all_audited` | 帧、流状态、压缩、流量控制和消息检查 | 任意输入 |
 
+## 参考实现与 HCC-X 的对应 RS（RS01–RS10）
+
+见 [`rs-v1.md`](rs-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RSExact.request_exact`、`RSExact.response_exact` | 严格 profile 接受的八位组，任何 profile 读出的消息都与它相同；不涉及剩余字节、连接状态与后续执行 | 无 |
+| `RSTwo.closed_two` | HTTP/1.1 封闭系统的每条执行，存在与其历史对应的代理与源站状态，使两跳观察良构且没有任何一类 `TConflict` | 用户的连接从头开始 |
+| `RSRelay.closed_agrees` | 每条 HTTP/1.1 连接无冲突，裁决等价于每个请求都走完 | 同上 |
+| `RSConv.asked_on`、`RSConv.answered_on` | 参考代理的转发满足冻结的 `XTwo.fwd1` | 请求已读入并转发 |
+| `RSTwo.replaced_so` | 登记为已替换的上游响应，确由代理的规则拒绝、由代理自己的最终响应顶替，且没有被转发 | 代理账目为 `Linked` |
+| `RSVerdict.closed_safe` | HTTP/1.1 两跳观察为 `TSafe` | 每个请求得到 2xx，目标有身份且为 origin-form，代理没有多开连接 |
+| `RSVerdict.stands_open` | 任一跳有交换没有走完即为 `TGap` | 同 `closed_two` |
+| `RSH2.h2_agrees`、`RSH2.h2_verdict`、`RSH2.h2_fulfils` | HTTP/2 封闭系统无冲突，裁决的等价条件，完成即 `SafeHF` | 完成的结论需要目标有身份 |
+| `RSH3.h3_agrees`、`RSH3.h3_verdict`、`RSH3.h3_fulfils` | HTTP/3 封闭系统，同上 | 同上 |
+| `RSEx.refused_viol`、`RSEx.cut_head_apart` | 被拒绝并已答复的消息在 `XOneH13.h1obs` 下为 Viol；同一条可达执行在本投影下为 Gap | 无 |
+| `RSEx.refused_read`、`RSEx.idle_unread` | 被拒绝的消息登记为读到过、内容未知的请求；没有请求来源的 408 不登记为请求 | 后者是 HF 的执行，不属于 REF |
+
 ## 往返执行 RT
 
 见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md)、[`rt-iii-a.md`](rt-iii-a.md)、[`rt-iii-b.md`](rt-iii-b.md) 与 [`rt-iii-c.md`](rt-iii-c.md)。
