@@ -5053,6 +5053,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSNoViol.v`
 
 `finalok_pre_run`、`finalok_pre_range`、`dom_range_noviol`、`after_path_nil`、`after_dom_range_nil`、`after_vgroups`、`after_corr`、`after_no101`、`after_dom_range_noviol`、`after_finalok_pre`、`after_noviol`。
+### `theories/HSConverge.v`
+
+`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`、`strun_ext`、`dom_range_noviol_step`、`after_ext`、`after_noviol_step`（另有两状态之间的运行关系 `HSConverge.STExt`）。
 
 ## HTTP 协议形式化 HS-O51 的审查
 

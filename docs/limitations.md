@@ -404,10 +404,14 @@
 - **`HSCond.dom_range_tail_iff` 完整前提的非空性仍未判定**：HS-F251 的第三问。本轮没有去构造它，因为 `HSPre.resolves_pre_run` 已经不需要末状态的 `reads`；那条定理作为组合定理保留。
 - **`HSPre.resolves_pre_run` 仍要求更早状态上的 `HFMulti.Framings`**：域给不出这一条（`HSResolve.dom_both_framings_no`），那条 200 运行上成立（`HSPre.after_framings`）。
 - **`HSPre.after_gtab` 只给请求 0 这一项的来源**：不是任意执行的统一忠实投影，HS-F244 与 HS-F248 仍未关闭。
-- **`HSSides.ClientSeen` 仍是假设**：客户端已收全服务器写出的字节、已归档全部响应，这两条在本线两条运行上成立（`HSSides.after_client_seen`、`HSSides.low42_client_seen`），一般执行上未证。拿 `HSLayout.LayoutOk` 当一般安全定理的执行域，会提前排除尚未收全、部分归档或两侧记录有差异的运行。
+- **`HSSides.ClientSeen` 是一项执行范围限制，不是证明技术条件**（HS-F258）：客户端已收全服务器写出的字节、已归档全部响应，这两条在本线两条运行上成立（`HSSides.after_client_seen`、`HSSides.low42_client_seen`），一般执行上未证，而要求它就把客户端尚未读完或只归档了一部分的执行排除在外。拿 `HSLayout.LayoutOk` 当一般安全定理的执行域，会提前排除尚未收全、部分归档或两侧记录有差异的运行。
 - **双端视图来源与对应的统一陈述仍未闭合**：`HSSides.after_sources` 与 `HSSides.low42_sources` 登记的是两条具体见证的分量来源，不是任意执行的统一忠实投影（HS-F244、HS-F248 的剩余部分）。
 - **条件性排除 `Viol` 的前提里仍有两项是 HCC 自己的性质**：`RHccI.HCCI qok (strip o cpre)` 与 `RResp5.Agree rokc (wv, rv)`。它们不是协议义务，所以 `HSNoViol.dom_range_noviol` 还不能由协议域单独推出首要命题。
 - **`SORead.STRun` 隐含要求 `HFMulti.Steady`**（`SORead.strun_steady`，HS-F252）：`HSNoViol.dom_range_noviol` 两处都要 `STRun`，所以它仍然隐含要求 `Steady`；`HSFinal.DomRange` 能否给出这条带标签的执行仍是独立问题。
+- **未覆盖的执行类别（HS606–HS610 第四节）**：没有说 close 的响应的正常连接（契约含归属）、连接级响应已写出但客户端尚未归档、连接级响应是非 408 的 `Refused`、较早响应里有 101、含中间响应或 HEAD／CONNECT 升级或三条以上请求的流水线、客户端走 `K_skip` 的执行。后两类没有实例，前四类各自缺一条路。
+- **非 408 的连接级拒绝登记为 OPEN**（HS-F257）：`RResolve.StatOK` 无来源而普通路线必然失败（`HSNeeded.tail_breaks_plain`），但这类执行是否满足必要性定理的全部观察前提、`Refused` 的实际来源与归属、以及该裁决是否对应一处独立的通信历史分歧都未证，所以它**不是协议安全性的负面证据**，只是未覆盖的类别，移交 HS-VI 在 HCC-X 下重新裁决。101 的那一类已在目标子域内关闭（`HSConverge.no101_earlier`）。
+- **一般条件定理只要求对应关系，不要求执行关系**（HS-F254）：`HSNoViol.dom_range_noviol` 与 `HSConverge.dom_range_noviol_closed` 取两条分别可达的运行加若干对应关系，字面上允许它们不是同一条执行；带执行关系的版本是 `HSConverge.dom_range_noviol_step`（`HSConverge.STExt` 加 `l = l0 ++ ls`），本线见证经 `HSConverge.after_ext` 满足它。
+- **运行侧实例化不等于具体观察的裁决**（HS-F255）：`HSNoViol.after_dom_range_noviol` 与 `HSConverge.after_noviol_closed`／`after_noviol_step` 的结论是 `exists gtab, forall o, …`，源码没有展示这里的见证必然就是本线那份具体观察的实例表；具体观察的 `¬Viol` 由 `HSNoViol.after_noviol` 单独给出。本阶段按「执行侧前提已实例化／五项义务各自已证／具体观察的 `¬Viol` 成立」三条分开登记，不扩大为任意忠实投影下的一般安全保证。
 - **HTTP 语义完整性（SD-II-A）**：覆盖状态是一人作出的研究判断，没有第二人复核；14 个 `GAP` 中 12 个是 `CANDIDATE`：安全违反已确认，但没有建立 SD 1.0 成立而违反发生的逐案例执行；PH-11 的确认是由已有定理拼成的论证，PH-42 的确认限于抽象执行层；PH-02、PH-22 中 SD 1.0 所需的提交没有确立；事实都取自 EVAL 已有的提取，没有读原文。每个 `CONDITIONAL` 都相对一个显式的观察约定（C-MAP）。引用的 SC-II、SC-III、HS-IV-C3-B 定理尚未合入。见 [`sd-ii-a-v1.md`](sd-ii-a-v1.md) 第 11 节。
 - **HTTP 语义完整性（SD-II-B）**：R3、R7 是候选规约，见证在很小的抽象模型上，没有接到字节级模型，也没有证明任何实现满足它们；规范化函数还没有完整的 HTTP 实例，所以 10 个历史单元只能在给定语义参数后判为违反；决定的保持只有模型内反例，没有历史案例单独需要它；R7 没有请求与响应的联合执行，不表达等待、关闭与协议切换。见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md) 第 7 节。
 - **HTTP 语义完整性（SD-II-C）**：R3 的正面定理只覆盖两跳 HTTP/1.1 与按 `qw_ok_ctl` 写出的前端，检查记录是构造的；请求目标只覆盖百分号编码的规范化（点路径段、默认端口、空路径、查询、scheme 没有处理），尚未换成 HF 的定义；可接纳性的角色表是对已登记 RFC 条文的人工读法，不完整；`R3canon` 与 `CanonInterp` 是未批准的候选要求；响应方向只有视图前缀，没有字节级 R1，R7 的归属由构造给定，1xx、101、隧道与多路复用不在模型内。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节。
