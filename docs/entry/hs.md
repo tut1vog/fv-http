@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1367 -->
+### HS626–HS628：HCC-X 的第一条一般安全定理
+
+见 [`hs-vi-a-normal-v1.md`](hs-vi-a-normal-v1.md)（**待用户验收**）。`theories/HSXNormal.v`（新建）。前四轮算的都是具体执行的裁决，这一轮反过来问记录要长成什么样候选才判安全。**一个方向**：`HSXNormal.NormalDir` 说两张表就是同一张表（`XOneH1B.br b = XOneH1B.bw b`）、没有部分读取、两个记录标志置位、写出区间互不相同；于是 `HSXNormal.normal_dir_noconflict` 排除 `XOne.DirConflict` 的五支，`HSXNormal.normal_dir_no_boundary`／`normal_dir_no_overlap` 排除另两条，`HSXNormal.normal_dir_taken`／`normal_dir_keys`／`normal_dir_sourced`／`normal_dir_traced`／`normal_dir_full` 给出取用与证据三项。关键一步是 `HSXNormal.src_of_nodup`：候选用字节区间作实例身份，同一方向里区间互异时取用关系唯一，而区间互异由良构性的区间排序给出，不是额外假设——**用字节区间作实例身份在 HTTP/1.1 的单连接顺序语义下是良定义的**。**两个方向**：`HSXNormal.NormalObs` 再加没有分量划分、两侧非镜像、响应键都是请求键、同键不会有两行响应、四张生命周期表每项 `Ended` 且覆盖每个键、每个交换都有终局响应、视图完整带方法，于是 `HSXNormal.normal_safe`（良构 ＋ `NormalObs` ⟹ `XOneH1B.HSafe`），连带 `normal_not_viol`、`normal_not_gap`。**非空**：`HSXNormal.one_obs_normal`、`one_obs_safe` 给出一份满足它的具体观察。**还差的一半**：`one_obs` 是按 HF 的记录手工装配的，「正常的 HF 执行投影出来的观察满足 `NormalObs`」还没有证——那要两端记录相同的投影定理（`HSJoint.conn_read_at`），归 HS-VI-B，所以本轮不把这条定理计入已获得的协议安全保证。
+
 <!-- entry results-main 1366 -->
 ### HS625：通信无法继续时，HCC-X 卡在哪一条子句
 
@@ -1140,6 +1145,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1518 -->
+### 记录两端一致的连接判为安全：`HSXNormal.normal_safe`
+
+候选的第一条一般安全定理。`HSXNormal.NormalObs` 把条件写成可以逐条核对的形状——每个方向写出的每条消息都被完整读到（两张表相同、没有部分读取、区间互异）、响应键都是请求键、同键不会有两行响应、四张生命周期表每项 `Ended`、每个交换都有终局响应、写出视图完整且响应视图带方法——结论是 `XOneH1B.HSafe`。它不针对某条执行，任何记录长成这样的执行都适用。`HSXNormal.one_obs_safe` 是一份满足它的具体观察；从一条正常 HF 执行投影出这个形状还没有证，那是两端记录相同那一步，归 HS-VI-B。
+
 <!-- entry results-proved 1517 -->
 ### 协议切换之后没有 HTTP/1.1 定界值：`HSXLife.switch_101_no_bnd`
 
@@ -1601,6 +1611,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2168 -->
+- HS626–HS628（HS-VI-A，**待用户验收**）：`HSXNormal.src_of_nodup`（区间互异时取用关系唯一，字节区间作实例身份是良定义的）、`HSXNormal.NormalDir` 与 `normal_dir_noconflict`／`normal_dir_no_boundary`／`normal_dir_no_overlap`／`normal_dir_taken`／`normal_dir_keys`／`normal_dir_sourced`／`normal_dir_traced`／`normal_dir_full`（一个方向写出的每条消息都被完整读到时，候选的冲突子句与证据三项）、`HSXNormal.NormalObs` 与 `normal_no_conflict`／`normal_complete`／`normal_safe`／`normal_not_viol`／`normal_not_gap`（第一条一般安全定理）、`HSXNormal.one_obs_normal`／`one_obs_safe`（定理非空）。
+
 <!-- entry roadmap-done 2167 -->
 - HS625（HS-VI-A，**待用户验收**）：`HSXLife.part_q_not_complete`／`part_r_not_complete`／`part_q_gap`／`part_r_gap`（部分读取两类落在 `XOneH1B.HFinished` 上，无冲突时判 `XOneH1B.HGap`）、`HSXLife.unread_q_not_complete`／`unread_r_not_complete`（写出而对端从未读取，带三个否定前提）、`HSXLife.going_not_complete`（交换仍在进行）、`HSXLife.switch_no_bnd`／`switch_101_no_bnd`／`switch_not_full`／`switch_take_not_complete`（协议切换是定界证据缺口）、`HSXLife.cl_takes_meth_cons`／`head_meth_cons`（SD-II F263：解释响应所用的方法就是该事务请求的方法）。
 
@@ -1984,6 +1997,13 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3560 -->
+- **HS626 的一般安全定理分三层归档**（HS-F261）：`HSXNormal.normal_safe`（满足 `NormalObs` 的良构观察判 `XOneH1B.HSafe`）已证；`HSXNormal.one_obs_normal`／`one_obs_safe`（存在满足条件的观察）已证，保留 `HSOne.TargetDet` 前提，而且那是**手工装配的观察，不是第二条真实 HF 执行见证**；「正常 HF 执行必然产生这样的观察」仍是 OPEN。`NormalDir` 已经要求读写两表相等，这本身就承担了协议执行里重要的一部分一致性义务，所以第一条不能读成协议保证了它。`HSXNormal.src_of_nodup` 归为区间身份构造的条件正确性：HF 执行的记录是否满足所需的区间互异性质，需要另外证明。
+
+<!-- entry limitations-scope 3546 -->
+- **一般安全定理只证了候选侧那一半**（HS626）：`HSXNormal.normal_safe` 说记录长成 `HSXNormal.NormalObs` 的观察判为 Safe，`HSXNormal.one_obs_normal` 说这个形状可满足；但「正常的 HF 执行投影出来的观察满足 `NormalObs`」还没有证。`NormalObs` 要求两端的表相同，那正是两端一致那一步，要由 `HSJoint.conn_read_at` 从运行证出来——`HSXObs.srv_reads_of_run` 已走通服务器读取一侧，客户端归档一侧还没有。所以这条定理不计入已获得的协议安全保证。
+- **同一个键的多条响应与多条连接级响应未定**（HS628，SD-II 已登记为 V-12 与 V-13）：`HSXNormal.NormalObs` 为排除 `XOne.ExtraFinal` 假设了同一个键不会有两行响应，这对只有终局响应的交换成立，带 100-continue 或 103 的交换则不成立，而候选没有说该怎么判（V-12：本阶段接受这条假设，`HSXNormal.normal_safe` 的适用域已写明只覆盖只有终局响应的交换，v0.2 方向交用户裁决）；`XOneH1B.Res408` 也只给了一条终止性 408 的例外，一条连接上若有两条无交换号的响应，候选一律判误归属（V-13：维持现判，要放开需先有执行见证说明那是合法通信，本线目前没有这样的执行）。
 
 <!-- entry limitations-scope 3545 -->
 - **放宽版的完整裁决归 SD-II（HS-F259）**：HS 只证了冻结版的裁决，以及「十项比较里差异仅在 `h1bd`」这一条事实（`HSXHead.head_agree_but_bnd`、`HSXHead.head_not_hok`）。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身；放宽后的 `XOneH1B.HSafe` 本线**没有证明**，它归 SD-II 的 F260，对的是 `UViewC` 的候选定义。
@@ -2515,6 +2535,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7201 -->
+`theories/HSXNormal.v` 只对任意 `XOneH1B.hobs` 说话：它把「一个方向写出的每条消息都被完整读到」写成 `NormalDir`，由此推出该方向上候选的全部冲突子句与证据三项，再由 `NormalObs` 合成一般安全定理。它用 `theories/HSXObs.v` 的区间引理（`src_of_in`、`in_indexed`）与 `theories/HSXViews.v` 的视图完整性引理，但不依赖任何一条具体执行；非空实例按 HF 的记录手工装配，与运行的连接留给 HS-VI-B。
+
 <!-- entry architecture-relations 7200 -->
 `theories/HSXLife.v` 不造执行也不造观察：它只对任意 `XOneH1B.hobs` 说话，把六类生命周期终止各自对应到候选的一条子句上，所以任何一条被证明具有那个形状的执行都直接得到裁决。它用到 `theories/HSXHead.v` 只为给 SD-II F263 的一般结论配一个实例。
 
@@ -2772,6 +2795,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8616 -->
+- 想知道「候选到底要一条连接长成什么样才判安全」：读 `theories/HSXNormal.v` 的 `NormalDir` 与 `NormalObs` 两个定义，再看 [`hs-vi-a-normal-v1.md`](hs-vi-a-normal-v1.md) 第一节；第二节是 HCC v1 与 HCC-X 已证差异的完整对照表，第三节是交给 SD-II 的问题清单。
 
 <!-- entry guide-paths 8615 -->
 - 想知道「合法关闭为什么会判成 Gap、协议切换为什么判不出 Safe」：读 [`hs-vi-a-life-v1.md`](hs-vi-a-life-v1.md) 第一节的六行表，每一行给了协议允许什么、观察里的形状、卡住的子句与裁决；为什么「提前响应」不在表里，看第二节。
@@ -3803,6 +3829,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3877 -->
+### `theories/HSXNormal.v`
+
+`src_of_nodup`、`normal_dir_rows`、`normal_dir_writes`、`normal_dir_noconflict`、`normal_dir_no_boundary`、`normal_dir_no_overlap`、`normal_dir_taken`、`normal_dir_take_of`、`normal_dir_keys`、`normal_dir_sourced`、`normal_dir_traced`、`normal_dir_full`、`all_ended_closed`、`all_ended_no_endconflict`、`normal_no_conflict`、`normal_complete`、`normal_safe`、`normal_not_viol`、`normal_not_gap`、`one_dirq_normal`、`one_dirr_normal`、`one_obs_wf`、`one_obs_keys`、`one_obs_normal`、`one_obs_safe`。
 
 <!-- entry theorems-lines 3876 -->
 ### `theories/HSXLife.v`
