@@ -354,4 +354,15 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 - 在不得发送的位置出现此字段，是发送方违反自身义务，不是两跳之间的不一致，另行报告（`cl_noncompliant`）。
 - 回归：重算的长度（`r_recomputed`）、写错的长度（`r_wrong_len`）、HEAD 改写无证据为 Unknown（`r_head_noev`）、有证据为 OK（`r_head_ev`）、证据矛盾为冲突（`r_head_badev`）、空内容补 0（`r_empty_get`）、204 带长度另行报告（`r_204`）。
 
-接入 `J21q`（F299）在下一步：证据来自执行轨迹，Unknown 进入 `UObsD.DGap`。
+
+## 二十四、F299：把 Content-Length 判定接入两跳判定（`theories/UObsC.v`）
+
+`UV02T.J21q` 的响应转换 `UConvR.fwd1r` 不检查 Content-Length（它在 `HFProxy.remade_resp` 中）。`UObsC` 把 `UConvR3.cl_judge` 接到这一字段上：
+
+- 上下文绑定到执行（`CLAt`）：代理在 A 跳写出的响应 `y`，由 B 跳读到的 `x` 转发而来；方法取 A 跳同一交换（`wk y`）的请求；状态取自 `y` 自己的视图。
+- 证据是观察中的代理生成日志 `oc_len`（写实例、它计算的长度）。`EvBound`（F298）：每条日志都指向代理在 A 跳写出的一个响应，每个写实例至多一条。写出的值从不用作证据。
+- `CConflict` 进入冲突（`CLConf`，属于 `CConf`）；`CUnknown` 是 Gap（`CLUnk`：`CSafe` 要求没有，`CGap` 在有它时成立）。
+
+结果：`cverdicts`（互斥）；`csafe_dsafe`（`CSafe` 推出 `UObsD.DSafe`，不放松任何冲突）；`dviol_cviol`（`UObsD` 的违反仍是违反）；`unknown_gap`（只有 Unknown 时判 Gap，不判违反）；`cl_conflict_viol`；`kept_ok`（值不变时判 OK）。
+
+尚未处理：日志的来源（代理确实计算了这个长度）是观察的前提，模型里没有代理的表示生成；`fwd1r` 对 Host、Max-Forwards、Proxy-Authorization 的处理（SD-TR 的 `Plain_names`）未改，留在 F299 的后续中决定。
