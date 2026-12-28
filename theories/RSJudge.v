@@ -153,7 +153,7 @@ Definition cases : list (system * nat * bool * nat) :=
   [(early_413, 413, true, 63); (RefClosedEx.cut_head, 400, true, 1); (behind_back, 502, false, 10); (RSStatusEx.lost_unread, 502, false, 0); (RSStatusEx.lost_answered, 502, false, 39)].
 Lemma cases_are y st0 v m : In (y, st0, v, m) cases -> user_has y = [(0, st0, v)] /\ came_to y 0 = m /\ 200 <= st0 /\ RSFaithful.at_rest (y_relay y) /\ answered y /\ exists u0, RefUser.u_conn u0 = cfresh /\ Closed u0 y.
 Proof.
-  assert (P : forall y0 st1 v0 m0, user_has y0 = [(0, st1, v0)] -> came_to y0 0 = m0 -> 200 <=? st1 = true -> RSFaithful.at_rest (y_relay y0) -> answered y0 -> (exists u0, RefUser.u_conn u0 = cfresh /\ Closed u0 y0) -> (y0, st1, v0, m0) = (y, st0, v, m) ->
+  assert (P : forall y0 st1 v0 m0, user_has y0 = [(0, st1, v0)] -> came_to y0 0 = m0 -> (200 <=? st1) = true -> RSFaithful.at_rest (y_relay y0) -> answered y0 -> (exists u0, RefUser.u_conn u0 = cfresh /\ Closed u0 y0) -> (y0, st1, v0, m0) = (y, st0, v, m) ->
     user_has y = [(0, st0, v)] /\ came_to y 0 = m /\ 200 <= st0 /\ RSFaithful.at_rest (y_relay y) /\ answered y /\ exists u0, RefUser.u_conn u0 = cfresh /\ Closed u0 y).
   { intros y0 st1 v0 m0 H1 H2 H3 H4 H5 H6 [= <- <- <- <-]. apply Nat.leb_le in H3. auto 7. }
   unfold cases. intros [I|[I|[I|[I|[I|[]]]]]]; refine (P _ _ _ _ _ _ _ _ _ _ I); try (vm_compute; reflexivity); try (unfold RSFaithful.at_rest; vm_compute; exact Logic.I).
