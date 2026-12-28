@@ -33,7 +33,7 @@ Qed.
 (** [z] is on its way; the cells [told] have been told, [todo] have not. *)
 Definition follows max z l (told todo : list cell) :=
   l_events l = map said told /\ match l_halt l with None => l_rest l ++ z = flat_map (raw max) todo | Some s => exists fs t, todo = Fields s fs :: t /\ l_rest l ++ z = flat_map (raw max) t end.
-Definition grown l l' := same_stream l l' /\ (exists more, l_events l' = l_events l ++ more) /\ (read_out l = true -> l' = l).
+Definition grown l l' := same_stream l l' /\ (exists more, l_events l' = l_events l ++ more) /\ (read_out l = true \/ l_quit l = true -> l' = l).
 Lemma grown_refl l : grown l l.
 Proof. split; [repeat split|]. split; [exists []; now rewrite app_nil_r|auto]. Qed.
 Lemma grown_trans a b c : grown a b -> grown b c -> grown a c.
@@ -43,15 +43,15 @@ Qed.
 Lemma ate_grown who d l d' ys l' : chew1 who d l = Ate d' ys l' -> grown l l'.
 Proof.
   unfold chew1. destruct (l_quit l) eqn:Q; [discriminate|]. destruct (l_halt l) as [s|] eqn:H.
-  - destruct (decode_section _ _ _); try discriminate. destruct (step _ _ _); [|discriminate]. intros [= _ _ <-]. split; [repeat split|]. split; [eexists; reflexivity|]. unfold read_out. rewrite H, andb_false_r. discriminate.
+  - destruct (decode_section _ _ _); try discriminate. destruct (step _ _ _); [|discriminate]. intros [= _ _ <-]. split; [repeat split|]. split; [eexists; reflexivity|]. unfold read_out. rewrite H, andb_false_r, Q. intros [X|X]; discriminate.
   - assert (Ro : read_out l = true -> l_fin l = true /\ l_rest l = []).
     { unfold read_out. rewrite H. intros X. apply andb_true_iff in X as [X Y]. now destruct (l_rest l). }
     destruct (read_one _ _) as [| | | |f rest] eqn:R; try discriminate.
     assert (N : read_out l = true -> False) by (intros X; destruct (Ro X) as [A B]; rewrite A, B in R; discriminate). destruct (placement _ _ _); [|discriminate].
     assert (K : forall e, tell d l e rest f = Ate d' ys l' -> grown l l').
-    { intros e. unfold tell. destruct (step _ _ _); [|discriminate]. intros [= _ _ <-]. split; [repeat split|]. split; [eexists; reflexivity|]. intros X. destruct (N X). }
+    { intros e. unfold tell. destruct (step _ _ _); [|discriminate]. intros [= _ _ <-]. split; [repeat split|]. split; [eexists; reflexivity|]. intros [X|X]; [destruct (N X)|congruence]. }
     destruct f; try discriminate; try exact (K _). destruct (parse_section _ _ _ _); [|discriminate]. destruct (enqueue _ _); [|discriminate]. intros [= _ _ <-].
-    split; [repeat split|]. split; [exists []; now rewrite app_nil_r|]. intros X. destruct (N X).
+    split; [repeat split|]. split; [exists []; now rewrite app_nil_r|]. intros [X|X]; [destruct (N X)|congruence].
 Qed.
 
 Section Goes.
