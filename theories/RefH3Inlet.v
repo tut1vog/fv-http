@@ -486,11 +486,11 @@ Theorem inlet_right e : e <> H3Ends -> idle3 e \/ carries cuts P R e -> exists y
 Proof.
   intros Ne [I|B]; [destruct (idle_brought _ I); eauto|]. pose proof B as B0. destruct B as [Id|d z Oo Nf Nr E S F|id code _ _ _ _|id code _ _ _|_ _].
   - exfalso. destruct Op as [Bg _]. apply (si_open _ _ _ _ _ _ Hi) in Bg. exact (idle_begun _ Id Bg).
-  - destruct (which d z Nf Nr E S F) as [U|[U|[U|U]]].
-    + destruct (request_brought d z Nf Nr E S F U) as (y1 & es & X). eauto.
-    + exact (greeting_brought d z Nf Nr E S F U).
-    + destruct (feedback_brought d z Nf Nr E S F U) as (y1 & X). eauto.
-    + destruct (instructions_brought d z Nf Nr E S F U) as (y1 & es & X). eauto.
+  - destruct (which d z E S F) as [U|[U|[U|U]]].
+    + edestruct request_brought as (y1 & es & X); eauto.
+    + eapply greeting_brought; eauto.
+    + edestruct feedback_brought as (y1 & X); eauto.
+    + edestruct instructions_brought as (y1 & es & X); eauto.
   - destruct (reset_brought _ _ B0). eauto.
   - destruct (stopped_brought _ _ B0). eauto.
   - congruence.
