@@ -39,6 +39,29 @@ Proof.
   destruct two_gets_served as (U & C & _). apply (closed_safe _ _ U C); [apply answeredb_ok; vm_compute; reflexivity|]. unfold one_each. apply Nat.leb_le. vm_compute. reflexivity.
 Qed.
 
+(** ** A message refused, and an answer to nothing
+    [refused_read]: a refused message is on the record as a request read,
+    all of it unknown.  [idle_unread]: HF's own run in which the server
+    gives a 408 having read nothing ([HFMultiEx.idle_crosses]) has no
+    request on the server's record at all.  The two are apart on the record;
+    the second is of a server that the REF system does not have
+    ([k_late] is empty for the proxy and for the origin server), and it is
+    not [Joined], so nothing that is proved here about REF speaks of it. *)
+Theorem refused_read k s i st m : nth_error (s_log s) i = Some (Refused st m) -> exists x, In x (r (rqs (h1_seen k s))) /\ rk x = Some i /\ rs x = Some (0, i) /\ rv x = blank.
+Proof.
+  intros N. destruct (reads_in (into (server_book s)) (taken_line (i, Refused st m)) ((0, i), blank)) as (x & X & K & S & V); [apply taken_in; left; eauto|now left|]. exists x. auto.
+Qed.
+Theorem idle_unread : exists k s m, Steady HFMultiEx.cl2 HFMultiEx.origin_idle (k, s) /\ s_log s = [Idled m] /\ s_said s = [[HFMultiEx.r408]] /\ c_got k = [(0, HFMultiEx.r408)] /\
+  r (rqs (h1_seen k s)) = [] /\ ~ Joined k s.
+Proof.
+  destruct HFMultiEx.idle_crosses as (k & s & m & Sy & _ & Lg & _ & Sd & _ & Sw & _ & _ & _ & Cg & Cm & _ & Lf & _ & Pr).
+  exists k, s, m. split; [exact Sy|]. do 3 (split; [assumption|]). split; [|intros J; apply (jo_awake _ _ J 0 m); now rewrite Lg].
+  assert (Md : begun s = false).
+  { unfold begun. rewrite Pr. destruct (s_mode s) eqn:Md; try reflexivity. exfalso.
+    pose proof (run_inv _ _ _ (fresh_inv _) (proj1 (proj2 (conn_ends _ _ _ _ (steady_run _ _ _ Sy))))) as V. pose proof (si_reads _ _ V) as Q. rewrite Lg, Md in Q. inversion Q. }
+  cbn [h1_seen observed rqs r into server_book]. unfold begun_line. rewrite Md, Lg. reflexivity.
+Qed.
+
 (** ** A message refused, in the extraction that came with HCC-X *)
 Lemma sr_in s x : In x (XOneH13.h1_sr s) <-> exists i q, nth_error (s_log s) i = Some (Took q) /\ x = Rd i (Some i) (Some (0, i)) (h1req XOneH13.cx1 q).
 Proof.

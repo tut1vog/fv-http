@@ -33,11 +33,20 @@ Fixpoint places (a : nat) (gs : list (list response)) : list (nat * nat) :=
   match gs with [] => [] | g :: gs => map (fun h => (a, h)) (seq 0 (length g)) ++ places (S a) gs end.
 Definition source_at w (p : nat * nat) := match w_org w (fst p) (snd p) with Some (c, n) => Relayed (c, n) | None => Local end.
 Definition sources w := map (fun x => ((0, fst x), source_at w (snd x))) (indexed (places 0 (vgroups (w_srv w)))).
-(** A final response that was read and not passed on was replaced, when the
-    proxy has given a final response of its own instead. *)
+(** What the proxy does not pass on ([RefProxy.proxy_out]): a response that
+    is of no use to it, or that it cannot write again. *)
+Definition declined m u := unusable m u || match relay_resp gateway m u with Some _ => false | None => true end.
 Definition own_final w i := existsb (fun h => match w_org w i h with None => true | _ => false end && (200 <=? rsp_status (nth h (nth i (vgroups (w_srv w)) []) HFAssoc.none_yet)))
   (seq 0 (length (nth i (vgroups (w_srv w)) []))).
-Definition fates w : list (iid * disp) := flat_map (fun p => if own_final w (fst (snd p)) then map (fun n => ((fst p, n), Replaced)) (seq 0 (length (c_got (snd (snd p))))) else []) (indexed (w_ups w)).
+(** A response is on record as replaced only if it is a final one that the
+    proxy's own rule declines, and the proxy gave the same request a final
+    response of its own.  That it was then passed on nowhere is a theorem
+    ([replaced_so]).  Everything else that was read and has no place
+    downstream stays without a disposition: an interim response, and a final
+    one for which there is no such ground. *)
+Definition fates w : list (iid * disp) := flat_map (fun p => let k := snd (snd p) in if own_final w (fst (snd p)) then
+    flat_map (fun e => if (200 <=? rsp_status (snd (snd e))) && match c_sent k with [q'] => declined (req_method q') (snd (snd e)) | _ => false end then [((fst p, fst e), Replaced)] else []) (indexed (c_got k))
+  else []) (indexed (w_ups w)).
 Definition both_hops kd w svs : two (@obs view1) (@obs view1) :=
   Two (hop_a kd w) (hop_b w svs) (forwards w) true [] (sources w) true [] (fates w).
 Definition J11 := jd x1p x1p p1 p1.
@@ -134,6 +143,24 @@ Proof.
   - intros (p & N & ->). exists (n, p). split; [reflexivity|exact (index_of _ _ _ N)].
 Qed.
 
+(** What a response on record as replaced is. *)
+Theorem replaced_so w c n d : RefRelay.Linked w -> In ((c, n), d) (fates w) -> d = Replaced /\ exists i k q' j u, nth_error (w_ups w) c = Some (i, k) /\ c_sent k = [q'] /\
+  nth_error (c_got k) n = Some (j, u) /\ 200 <= rsp_status u /\ declined (req_method q') u = true /\
+  (exists h r, said_at (w_srv w) i h r /\ w_org w i h = None /\ own_answer r /\ 200 <= rsp_status r) /\
+  forall i' h r, said_at (w_srv w) i' h r -> w_org w i' h <> Some (c, n).
+Proof.
+  intros Lk I. unfold fates in I. apply in_flat_map in I as ([c0 [i k]] & Ic & I). apply indexed_nth in Ic. cbn [fst snd] in I. destruct (own_final w i) eqn:Ow; [|destruct I].
+  apply in_flat_map in I as ([n0 [j u]] & In0 & I). apply indexed_nth in In0. cbn [fst snd] in I. destruct (200 <=? rsp_status u) eqn:F; [|destruct I]. apply Nat.leb_le in F.
+  destruct (c_sent k) as [|q' [|? ?]] eqn:Sk; try (destruct I; fail). cbn [andb] in I. destruct (declined (req_method q') u) eqn:De; [|destruct I]. destruct I as [I|[]]. injection I as -> -> <-.
+  split; [reflexivity|]. exists i, k, q', j, u. do 5 (split; [assumption|]). split.
+  - unfold own_final in Ow. apply existsb_exists in Ow as (h & Ih & Ow). apply in_seq in Ih. apply andb_true_iff in Ow as [O S]. apply Nat.leb_le in S.
+    destruct (nth_error (vgroups (w_srv w)) i) as [g|] eqn:G; [|rewrite nth_overflow in Ih by (now apply nth_error_None); cbn in Ih; lia]. rewrite (nth_error_nth _ _ [] G) in Ih, S.
+    destruct (nth_error g h) as [r|] eqn:H; [|apply nth_error_None in H; lia]. rewrite (nth_error_nth _ _ HFAssoc.none_yet H) in S. exists h, r. assert (Sd : said_at (w_srv w) i h r) by (exists g; auto).
+    pose proof (lk_replies _ Lk _ _ _ Sd) as Y. destruct (w_org w i h); [discriminate O|]. auto.
+  - intros i' h r Sd E. pose proof (lk_replies _ Lk _ _ _ Sd) as Y. rewrite E in Y. destruct Y as (k1 & q & q1 & u1 & N1 & _ & Sk1 & G1 & _ & (Fw & _) & (a & last & Ra & Un & _) & _).
+    rewrite Ic in N1. injection N1 as <- <-. rewrite Sk in Sk1. injection Sk1 as <-. rewrite In0 in G1. injection G1 as -> ->. unfold declined in De. rewrite (fq_method _ _ _ _ Fw), Un, Ra in De. discriminate De.
+Qed.
+
 (** ** No conflict *)
 (** Each connection's books, and the exchange that is on them. *)
 Lemma up_length svs w : length (up_clients w) = length (up_servers w svs).
@@ -153,17 +180,17 @@ Proof.
   intros c a b Na Nb. assert (E : exists i k, nth_error (w_ups w) c = Some (i, k)).
   { unfold up_clients in Na. rewrite nth_error_map in Na. destruct (nth_error (w_ups w) c) as [[i k]|]; [eauto|discriminate Na]. }
   destruct E as (i & k & N). destruct (up_at _ svs _ _ _ N) as [Ea Eb]. rewrite Ea in Na. rewrite Eb in Nb. injection Na as <-. injection Nb as <-. split; [eauto|].
-  destruct (Up _ _ _ N) as (_ & J & _). pose proof (One _ _ _ N) as O. split; [exact (joined_links _ _ J)|]. pose proof (joined_links _ _ J) as Lj. destruct J as [_ _ _ _ _ Be _ _].
+  destruct (Up _ _ _ N) as (_ & J & _). pose proof (One _ _ _ N) as O. split; [exact (joined_links _ _ J)|]. pose proof (joined_links _ _ J) as Lj. destruct J as [_ _ _ _ _ Be _ _ Aw].
   assert (Lt : forall x, (In x (out (client_book k)) \/ In x (into (client_book k)) \/ In x (out (server_book (fst (server_at svs c)))) \/ In x (into (server_book (fst (server_at svs c))))) -> key x = 0).
   { destruct Lj as [_ _ [K1 K2] _ Cu _ _]. assert (Z : forall j, In j (map key (out (client_book k))) -> j = 0) by (intros j I; rewrite asked_keys in I; apply in_seq in I; lia).
     assert (Zi : forall x, In x (into (server_book (fst (server_at svs c)))) -> key x = 0).
-    { intros x I. destruct (Cu x I) as (z & Iz & Kz & _); [left; intros E; destruct (taken_single _ _ I) as (v & V); rewrite V in E; discriminate E|]. rewrite <- Kz. apply Z. now apply in_map. }
+    { intros x I. destruct (Cu x I) as (z & Iz & Kz & _); [left; intros E; destruct (taken_single _ _ Aw I) as (v & V); rewrite V in E; discriminate E|]. rewrite <- Kz. apply Z. now apply in_map. }
     intros x [I|[I|[I|I]]]; [apply Z; now apply in_map|apply Z, K1; now apply in_map| |exact (Zi _ I)]. pose proof (K2 _ (in_map key _ _ I)) as I'. apply in_map_iff in I' as (z & <- & Iz). exact (Zi _ Iz). }
   split; split; intros x I; (split; [apply Lt; tauto|]); intros m M.
   - apply asked_in in I as (j & q & Q & ->). destruct M as [<-|[]]. reflexivity.
   - cbn [into client_book] in I. apply in_map_iff in I as (j & <- & _). destruct (exchange_in _ _ _ _ M) as (? & ? & _ & ->). reflexivity.
   - cbn [out server_book] in I. apply in_map_iff in I as (j & <- & _). destruct (exchange_in _ _ _ _ M) as (? & ? & _ & ->). reflexivity.
-  - destruct (taken_single _ _ I) as (v & V). rewrite V in M. destruct M as [<-|[]]. reflexivity.
+  - destruct (taken_single _ _ Aw I) as (v & V). rewrite V in M. destruct M as [<-|[]]. reflexivity.
 Qed.
 (** What the proxy wrote on a connection is the request that it was opened for. *)
 Lemma stands_asked y svs w : stands y svs w -> forall i c x v, In (i, c) (forwards w) -> In x (r (rqs (hop_a (side y) w))) -> rk x = Some i ->
@@ -175,7 +202,7 @@ Proof.
   apply in_writes in V as (z & m & Z & M & ->). apply client_lines in Z as (c0 & i0 & k0 & q' & j & N0 & Q & ->). cbn in Kv. injection Kv as ->. rewrite N in N0. injection N0 as <- <-. cbn in M. destruct M as [<-|[]]. cbn [wv snd mark].
   destruct (lk_requests _ Lk _ _ _ N) as [E|(q & q1 & E & Sn & Fw)]; [rewrite E in Q; destruct j; discriminate Q|]. rewrite E in Q. destruct j as [|[|?]]; try discriminate Q. injection Q as <-.
   apply in_reads in X as (z & m & Z & M & K & _ & Vx & _). rewrite Kx in K. injection K as K. rewrite Vx. apply taken_in in Z as [(j & a & A & ->)|Z].
-  * assert (j = i) as -> by (rewrite K; now destruct a). destruct a as [q0|st m0|m0]; destruct M as [<-|[]]; [|apply blank_forward|apply blank_forward]. cbn [snd].
+  * assert (j = i) as -> by (rewrite K; now destruct a). destruct a as [q0|st m0|m0]; [..|destruct M]; destruct M as [<-|[]]; [|apply blank_forward]. cbn [snd].
     pose proof (seen_taken _ _ _ Sn (nth_lt _ _ _ A)) as T. rewrite A in T. injection T as ->.
     destruct (conn_request_text _ _ _ _ _ _ _ Jr A (taken_exact _ _ _ _ _ _ Jr A)) as (? & ? & ? & ? & ? & ? & _ & _ & _ & Rq & _). exact (asked_on _ _ _ _ _ _ Rq Fw).
   * apply begun_at in Z as (_ & _ & Z & _). rewrite Z in M. destruct M as [<-|[]]. apply blank_forward.
@@ -202,7 +229,7 @@ Proof.
     rewrite S in Sm. cbn in Sm. injection Sm as <- <-. exists i, k, j, u. auto. }
   assert (Fwd : forall c i k, nth_error (w_ups w) c = Some (i, k) -> c_sent k <> [] -> In i (rkeys (rqs (hop_a (side y) w)))).
   { intros c i k N E. apply reads_keys. destruct (placed_at _ _ _ _ Tr (nth_error_In _ _ N)) as [L|[L (q & M)]].
-    - destruct (nth_error (s_log (w_srv w)) i) as [a|] eqn:A; [|apply nth_error_None in A; lia]. exists (taken_line (i, a)). split; [apply taken_in; eauto|]. destruct a; split; (reflexivity || discriminate).
+    - destruct (nth_error (s_log (w_srv w)) i) as [a|] eqn:A; [|apply nth_error_None in A; lia]. exists (taken_line (i, a)). split; [apply taken_in; eauto|]. destruct a; [..|destruct (jo_awake _ _ Jd _ _ A)]; split; (reflexivity || discriminate).
     - unfold begun_line in *. eexists. split; [apply taken_in; right; unfold begun_line, begun; rewrite M; now left|]. split; [now symmetry|discriminate]. }
   split.
   - split; [exact (proj1 La)|]. split; [exact (proj1 Lb)|]. split; cbn [fr fq both_hops].

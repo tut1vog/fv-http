@@ -4,8 +4,12 @@
     direction: the client's record says where it read a response, not whose
     answer it is; that it attributes the response to the request for which
     the server wrote it is what is checked ([h1_agrees]).  The exchanges are
-    the client's requests, by number.  A message refused by the server is on
-    its record as a request of which nothing is known.
+    the client's requests, by number.  A message that the server refused is
+    on its record as a request read of which nothing is known.  That is for
+    messages only: a server that has read nothing and answers all the same
+    (a 408 on an idle connection, [Idled] in HF) has no request on its
+    record.  No server of the REF system does so, which is a theorem
+    ([RefClosed.never_idle]) and part of [Joined], not a convention.
 
     [h1_agrees]: at any moment the two records are well-formed and without
     conflict, whether or not HCC-X1 calls them safe.
@@ -34,7 +38,8 @@ Definition client_book k := Book (map asked_line (indexed (c_sent k))) (map (hea
 
 Definition taken_line (p : nat * entry) := match snd p with
   | Took q => Line (fst p) [((0, fst p), req_view q)] Ended
-  | _ => Line (fst p) [((0, fst p), blank)] Aborted end.
+  | Refused _ _ => Line (fst p) [((0, fst p), blank)] Aborted
+  | Idled _ => Line (fst p) [] Aborted end.
 (** A request that the server has begun to read and works on, or has
     answered, before it has been read whole. *)
 Definition begun s := match s_mode s with Bodying _ => true | _ => false end || match s_pre s with [] => false | _ => s_done s =? length (s_log s) end.
@@ -124,9 +129,9 @@ Proof.
   - destruct H as ([i a] & <- & I). apply indexed_nth in I. eauto.
   - destruct H as (i & a & N & ->). exists (i, a). split; [reflexivity|exact (index_of _ _ _ N)].
 Qed.
-Lemma taken_single s x : In x (into (server_book s)) -> single x.
+Lemma taken_single s x : NoIdled (s_log s) -> In x (into (server_book s)) -> single x.
 Proof.
-  intros I. apply taken_in in I as [(i & a & _ & ->)|I]; [destruct a; eexists; reflexivity|]. unfold begun_line in I. destruct (begun s); [|destruct I].
+  intros Aw I. apply taken_in in I as [(i & a & N & ->)|I]; [destruct a; [eexists; reflexivity..|destruct (Aw _ _ N)]|]. unfold begun_line in I. destruct (begun s); [|destruct I].
   destruct I as [<-|[]]. eexists. reflexivity.
 Qed.
 
@@ -154,7 +159,9 @@ Record Joined k s : Prop := {
   jo_below : forall i r, In (i, r) (c_got k) -> i < length (c_sent k);
   jo_final : forall i, length (filter (fun r => 200 <=? rsp_status r) (got_of i (c_got k))) <= 1;
   (** once the client has the final response, it has them all *)
-  jo_whole : forall i, has_final (got_of i (c_got k)) = true -> nth_error (vgroups s) i = Some (got_of i (c_got k)) }.
+  jo_whole : forall i, has_final (got_of i (c_got k)) = true -> nth_error (vgroups s) i = Some (got_of i (c_got k));
+  (** every answer is to something that was read *)
+  jo_awake : NoIdled (s_log s) }.
 
 Theorem connection_joined c d k s : (forall x, ~ k_late d x) -> JRun c d jfresh (k, s) -> RefRefusals.plainly s -> measured k -> Joined k s.
 Proof.
@@ -178,6 +185,7 @@ Proof.
     pose proof (ki_final _ _ KI _ _ _ N Q Fi) as Lt. destruct (proj1 M i (or_intror Lt)) as (g & V & _ & Le). specialize (Le Lt). rewrite V. f_equal.
     rewrite <- (firstn_all g), <- Le. apply same_firstn. intros m r' X. destruct (G _ _ _ X) as (r0 & q0 & W & Q0 & Wh). pose proof W as (g' & V' & W'). rewrite V in V'. injection V' as <-.
     now rewrite (measured_whole _ _ _ Wh (Cn _ _ _ (proj2 (in_got_of _ _ _) (nth_error_In _ _ X)) Q0)).
+  - exact Ni.
 Qed.
 
 (** ** No conflict *)
@@ -189,26 +197,25 @@ Lemma same_msgs l : Forall2 same_msg l l.
 Proof. induction l as [|m l IH]; constructor; [split; [reflexivity|apply vok1_refl]|exact IH]. Qed.
 Theorem joined_links k s : Joined k s -> Linked (client_book k) (server_book s).
 Proof.
-  intros [Tk Lg Ea [Sd Dn] (rest & Rd) Be Fi Wh].
+  intros [Tk Lg Ea [Sd Dn] (rest & Rd) Be Fi Wh Aw].
   assert (Vl : length (vgroups s) <= length (s_log s) + if begun s then 1 else 0).
   { unfold vgroups, begun. rewrite length_app, Sd. destruct (s_pre s); [cbn; lia|]. cbn [length]. destruct (Nat.eqb_spec (s_done s) (length (s_log s))); rewrite ?orb_true_r; [lia|]. destruct (_ || _); lia. }
   assert (Tl : length (s_log s) + (if begun s then 1 else 0) <= length (c_sent k)) by (destruct (begun s) eqn:E; [specialize (Ea eq_refl)|]; lia).
   assert (Ks : NoDup (map key (into (server_book s)))) by (rewrite taken_keys; apply seq_NoDup).
   constructor.
   - rewrite asked_keys, heard_keys, said_keys. repeat split; first [apply seq_NoDup|exact Ks].
-  - split; intros x I; [apply asked_in in I as (i & q & _ & ->); discriminate|destruct (taken_single _ _ I) as (v & ->); discriminate].
+  - split; intros x I; [apply asked_in in I as (i & q & _ & ->); discriminate|destruct (taken_single _ _ Aw I) as (v & ->); discriminate].
   - rewrite asked_keys, heard_keys, said_keys, taken_keys. split; [apply incl_refl|]. intros i I. apply in_seq in I. apply in_seq. lia.
   - split; [|split; [|split]].
     + apply ids_single; [intros x I; apply asked_in in I as (i & q & _ & ->); eexists; reflexivity|rewrite asked_keys; apply seq_NoDup].
-    + apply ids_single; [apply taken_single|exact Ks].
+    + apply ids_single; [intros x; now apply taken_single|exact Ks].
     + eapply ids_responses; [intros i; reflexivity|reflexivity].
     + eapply ids_responses; [intros i; reflexivity|reflexivity].
   - intros x I _. apply taken_in in I as [(i & a & N & ->)|I].
     + assert (L : i < length (c_sent k)) by (pose proof (nth_lt _ _ _ N); lia).
       destruct (nth_error (c_sent k) i) as [q|] eqn:Q; [|apply nth_error_None in Q; lia]. exists (asked_line (i, q)). split; [apply asked_in; eauto|].
-      destruct a as [q'|st m|m]; (split; [reflexivity|split; [|intros E; first [reflexivity|discriminate E]]]); eexists _, []; (split; [rewrite app_nil_r; reflexivity|]); constructor; try constructor; try reflexivity.
+      destruct a as [q'|st m|m]; [..|destruct (Aw _ _ N)]; (split; [reflexivity|split; [|intros E; first [reflexivity|discriminate E]]]); eexists _, []; (split; [rewrite app_nil_r; reflexivity|]); constructor; try constructor; try reflexivity.
       * cbn. rewrite (Tk _ _ N) in Q. injection Q as ->. apply vok1_refl.
-      * now apply blank_ok.
       * now apply blank_ok.
     + apply begun_at in I as (E & K & M & St). specialize (Ea E). destruct (nth_error (c_sent k) (length (s_log s))) as [q|] eqn:Q; [|apply nth_error_None in Q; lia].
       exists (asked_line (length (s_log s), q)). split; [apply asked_in; eauto|]. rewrite K, M. split; [reflexivity|]. split; [|intros X; contradiction].
@@ -246,7 +253,7 @@ Lemma far_over d f : far d f <> Going <-> f = true \/ d = true.
 Proof. destruct d, f; cbn; intuition congruence. Qed.
 Theorem h1_verdict k s : Joined k s -> (Fulfils (h1_seen k s) <-> Served k s).
 Proof.
-  intros J. pose proof (joined_links _ _ J) as Ln. rewrite (fulfils_settled _ _ Ln). destruct J as [Tk Lg Ea [Sd Dn] (rest & Rd) Be Fi Wh]. split.
+  intros J. pose proof (joined_links _ _ J) as Ln. rewrite (fulfils_settled _ _ Ln). destruct J as [Tk Lg Ea [Sd Dn] (rest & Rd) Be Fi Wh Aw]. split.
   - intros [(_ & K2 & _ & _) (_ & _ & O3 & O4) Me _ _] i L. destruct (nth_error (c_sent k) i) as [q|] eqn:Q; [|apply nth_error_None in Q; lia].
     destruct (Me (asked_line (i, q))) as [(h & Ih & Kh) [(y & z & (Iy & Ky) & (Iz & Kz))|[X _]]]; [apply asked_in; eauto| |discriminate X].
     cbn [key asked_line fst] in Kh, Ky, Kz. split; [|split; [|split]].
@@ -254,7 +261,7 @@ Proof.
       * assert (j = i) as -> by (destruct a; exact Ky). destruct a as [q'|st m|m].
         -- exists q'. split; [exact N|]. exact (K2 _ _ Iy' (or_introl eq_refl)).
         -- destruct (K2 _ _ Iy' (or_introl eq_refl)) as [X _]. now destruct X.
-        -- destruct (K2 _ _ Iy' (or_introl eq_refl)) as [X _]. now destruct X.
+        -- destruct (Aw _ _ N).
       * apply begun_at in Iy as (_ & _ & M & _). destruct (K2 y _ Iy' ltac:(rewrite M; now left)) as [X _]. now destruct X.
     + cbn [out server_book] in Iz. apply in_map_iff in Iz as (j & <- & Iz). apply in_seq in Iz. cbn in Kz. lia.
     + pose proof (O3 _ Iz) as X. cbn [out server_book] in Iz. apply in_map_iff in Iz as (j & <- & Iz). cbn in Kz. subst j. exact (proj1 (far_over _ _) X).

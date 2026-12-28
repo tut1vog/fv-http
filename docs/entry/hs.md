@@ -1901,7 +1901,7 @@
 - **HS442–HS450 之后**：`HSKeepStrict.fileok_iff_strict` 是按**配置**量化的，而冻结域限制的是路径，所以它不能用来归结冻结域（HS-F202）；「域强制 `FileOk`」这条更强的命题已判为 **NO**（HS-F203）。`HSFixed.DomShould`、`HSFixed.DomKeep` 上的严格归属仍为 **OPEN**，原样未动。要推进它仍需要归档步上实际读取字节与服务器写出实例的来源对应（HS-F191 第四层）——注意这与 `FileOk` 不是一回事，`FileOk` 只要求同序号存在内容相符（`HFDuplex.SentAs`）的服务器决定，不记录写出事件的身份。另外 `HSTimeout.IdleHead` 对运行前缀不封闭，整配置的归纳等价搬不到这一支上。
 
 <!-- entry limitations-scope 3488 -->
-- **HS-V 的两条范围限制**：其一，`HSHccFix.hok`（＝`SpRun.req_sim`）**只批准用于 HS-V 的执行域**，不是通用语义等价关系——`SpRun.sq` 压缩所有连续空格而不保留来源（对照 `SNField.quote_missed`），所以「无 obs-fold 时能否推出字段值完全相等」（G3）在 HS-V 内是 OPEN；它所缺的核心命题后来由 `RSExact.request_exact` 证明（严格 profile 接受的八位组，任何 profile 读出的请求都与它相同），HS-V 的定理尚未改用它。其二，需要 `HSHccFix.ExecPolicy` 这一层（含 `HFLimits.CloseOn408`）的结论属额外部署策略下的保证，不能说成 HTTP 标准自身的保证。
+- **HS-V 的两条范围限制**：其一，`HSHccFix.hok`（＝`SpRun.req_sim`）**只批准用于 HS-V 的执行域**，不是通用语义等价关系——`SpRun.sq` 压缩所有连续空格而不保留来源（对照 `SNField.quote_missed`），所以「无 obs-fold 时能否推出字段值完全相等」（G3）在 HS-V 内是 OPEN；它所缺的核心命题后来由 `RSExact.request_exact` 证明（严格 profile 接受的八位组，任何 profile 读出的请求都与它相同；只给出请求对象相等，剩余字节、连接状态与后续执行的相等都不在内），HS-V 的定理尚未改用它。其二，需要 `HSHccFix.ExecPolicy` 这一层（含 `HFLimits.CloseOn408`）的结论属额外部署策略下的保证，不能说成 HTTP 标准自身的保证。
 
 <!-- entry limitations-scope 3489 -->
 - **请求侧投影的两项排除**：`HSProjReq.ReqProj` 含 `NoPartial`，所以服务器处在 `Bodying`（读了请求的头部、还没读完内容）时，本项目**没有**给出请求投影，`ip` 该填什么仍是 OPEN（`bodying_not_reqproj` 把这一排除机证了）；`HSProjReq.ir_of_complete` 需要 `NoLateTook`（拒绝或空闲记录之后不再有完整读取），不满足它的执行会漏掉读取事件，完整性仍是 OPEN。两项都写在前提里而不是悄悄按 `None` 处理，因为任一项若被默默丢弃都会让候选更容易成立。
