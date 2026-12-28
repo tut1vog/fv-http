@@ -157,12 +157,13 @@ Proof.
   - rewrite (proj2 (Nat.ltb_ge _ _)) by lia. replace (q * p + r) with n by lia. now rewrite (proj2 (Nat.eqb_neq _ _)) by lia.
   - rewrite (proj2 (Nat.ltb_lt _ _)) by lia. replace (S a * p + r - p) with n by lia. now rewrite (proj2 (Nat.eqb_neq _ _)) by lia.
 Qed.
-Lemma encode_small max n : 0 < max / 32 -> max < vlimit -> small (N.of_nat (encode_required max n)).
+Lemma encode_small max n : 0 < max / 32 -> small (N.of_nat max) -> small (N.of_nat (encode_required max n)).
 Proof.
-  intros P L. unfold encode_required. destruct (n =? 0); [unfold small; cbn; lia|]. assert (max / 32 <= 512) by (apply Nat.Div0.div_le_upper_bound; unfold vlimit in L; lia).
-  pose proof (Nat.mod_upper_bound n (2 * (max / 32)) ltac:(lia)). unfold small. lia.
+  intros P L. unfold encode_required. destruct (n =? 0); [unfold small; cbn; lia|]. pose proof (Nat.Div0.mul_div_le max 32).
+  pose proof (Nat.mod_upper_bound n (2 * (max / 32)) ltac:(lia)). unfold small in *. lia.
 Qed.
-Theorem section_back t id s : written_section (maximum t) id s -> maximum t < vlimit -> (0 < ric s -> 0 < maximum t / 32 /\ ric s <= inserted t + maximum t / 32 /\ inserted t < ric s + maximum t / 32) ->
+(** The peer may have announced a table of any size that SETTINGS can say. *)
+Theorem section_back_wide t id s : written_section (maximum t) id s -> small (N.of_nat (maximum t)) -> (0 < ric s -> 0 < maximum t / 32 /\ ric s <= inserted t + maximum t / 32 /\ inserted t < ric s + maximum t / 32) ->
   parse_section lim t id (block_in (maximum t) s) = Some s.
 Proof.
   intros [W1 _ W3 W4 _] M H. destruct s as [i n b ls]. cbn [stream ric base lines] in *. subst i b. unfold block_in. cbn [ric lines]. destruct n as [|n]; [now apply plain_back|].
@@ -171,6 +172,9 @@ Proof.
   change (N.of_nat 0) with 0%N in *. change (prefixed 0 7 0) with [x00] in *. cbn [app] in *. rewrite N, (reconstruct_right _ _ _ A (Nat.lt_0_succ n) B C). change (flag x00 7) with false.
   cbn [section_base]. rewrite Nat.add_0_r. now rewrite (enough_fuel _ _ _ (lines_back _ W4) _ (le_n _)).
 Qed.
+Corollary section_back t id s : written_section (maximum t) id s -> maximum t < vlimit -> (0 < ric s -> 0 < maximum t / 32 /\ ric s <= inserted t + maximum t / 32 /\ inserted t < ric s + maximum t / 32) ->
+  parse_section lim t id (block_in (maximum t) s) = Some s.
+Proof. intros W L. apply section_back_wide; [exact W|]. unfold small, vlimit in *. lia. Qed.
 
 (** ** The instructions on the wire *)
 Theorem instruction_back c r : match c with SetCapacity n => small (N.of_nat n) | Insert (n,v) => small (N.of_nat (length n)) /\ small (N.of_nat (length v)) | _ => False end ->

@@ -503,7 +503,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 可执行参考实现 REF-X（REF-X36–REF-X45）：HTTP/2 封闭系统 | 客户端与源站两个程序直接相连，任意切分、交错和中断下双端合规且不放弃连接，请求与响应的来源按流号、流内序号和连接位置证明，内容相同也不影响。不中断时执行必然结束并回答每条请求。`support_duty` 已证，REF-F21 完成。进展依赖指定的对端和传输模型。用户已验收，HTTP/2 阶段冻结 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http2-封闭系统) |
 | 可执行参考实现 REF-X（REF-X46–REF-X55）：HTTP/3 完整执行符合性 | 控制器直接在 HF 审计状态上运行，适用于 HTTP/3 客户端和源站的 HF 入口全部已证，包括 QPACK 动态表、阻塞流、流复位、GOAWAY、中间响应和尾部。内部失败不可达，放弃连接有依据和归责。QUIC 的外部保证与 REF 证明的义务分别列出。给出按对端字节判定的输入族和其上的进展，并保留流、消息和八位组区间的来源信息。剩余义务登记为 REF-H3-1 至 REF-H3-8 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#11-http3-阶段的结论) |
 | 可执行参考实现 REF-X（REF-X56–REF-X65）：HTTP/3 封闭系统 | 客户端与源站两个程序处在同一条 QUIC 连接的两端，任意切分、跨流交错和中断下双端合规且不放弃连接，双方的输出满足对方的输入条件，字节来源和字段段实例逐一对应。执行的步数有上限，不中断时以全部请求得到回答而结束，只需要最弱的公平性。进展依赖指定的对端和传输模型。REF-H3-1 关闭，用户已验收，HTTP/3 双端封闭系统阶段闭合 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-封闭系统) |
-| 可执行参考实现 REF-X（REF-X66–REF-X75）：HTTP/3 流复位、GOAWAY、取消与 QPACK 动态表 | 封闭系统扩充到用户取消、源站拒绝、流复位、STOP_SENDING 和 GOAWAY，每条请求都有结局和原因，运行必然结束。在不改动控制器的前提下加上动态表层，双方各自选定表容量和阻塞流上限，任意的跨流越序到达都不造成传输模型中的死锁，每次执行对应一次静态表的执行，双向的编码器与解码器都落入 HF 的历史。实际用到动态编码的是源站的响应，用户不断提出要求时的公平调度定理尚未证明。用户评审有条件通过，REF-F25 至 REF-F27 已整改。REF-H3-2 关闭，REF-H3-3 收窄，新增 REF-H3-10 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-的流复位goaway-与动态表) |
+| 可执行参考实现 REF-X（REF-X66–REF-X75）：HTTP/3 流复位、GOAWAY、取消与 QPACK 动态表 | 封闭系统扩充到用户取消、源站拒绝、流复位、STOP_SENDING 和 GOAWAY，每条请求都有结局和原因，运行必然结束。在不改动控制器的前提下加上动态表层，双方各自选定表容量和阻塞流上限，任意的跨流越序到达都不造成传输模型中的死锁，每次执行对应一次静态表的执行，双向的编码器与解码器都落入 HF 的历史。实际用到动态编码的是源站的响应。用户评审有条件通过，REF-F25 至 REF-F27 已整改。REF-H3-2 关闭，REF-H3-3 收窄，新增 REF-H3-10 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-的流复位goaway-与动态表) |
+| 可执行参考实现 REF-X（REF-X76–REF-X85）：任意对端的 HTTP/3 动态表符合性 | 带动态表的客户端和源站面对任意对端的单端总定理：外部执行满足 `Dynamic3`，并对应一条满足 `ProvedConformance` 的内部控制器执行。控制器听到的正是从对端八位组中读出的内容；写出的字段段在对端表状态满足列明的条件时按原意读回；除 REF-H3-11 的例外，放弃连接的依据写在对端的八位组上；内部失败不可达。用户和操作员不断提出要求时，双端系统在公平调度下必然完成。与 nghttp3 和 quic-go 双向互通。REF-H3-10 关闭，REF-H3-7 收窄，新增 REF-H3-11 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#动态表程序面对任意对端) |
+
+| HTTP/3 独立通信执行与 QPACK 一致性 HF-X-VI（HFX51–HFX60），评审有条件通过，整改已完成 | 按 QUIC 流原始字节的两端独立执行；两端各自的 QPACK 状态；单元一致与字段一致；等待、拒绝与读错的区分；Stream Cancellation 义务；REF 联合模型的局部 `Window`；两个附加充分条件的表级见证。后续（HF-X-VII）：开放命题 HFX-O1（容量一致）、HFX-O2（由两端合规推出 `CountWindow`） | [`hf-x-vi-v1.md`](hf-x-vi-v1.md) |
 | 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75） | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、缺少完整性事实的执行的 Gap 分类。后续：SD-II 登记被拒绝消息的登记方式并处理截断的消息（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
 | HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20） | 两跳裁决的精确判据，哪些状态码足以推出 Safe，上游响应的处置，Gap 的执行见证。后续：SD-II 决定确知未读的请求与只凭请求头的答复怎样了结（RS-P1、RS-P2） | [`rs-ii-v1.md`](rs-ii-v1.md) |
 | 对应历史与裁决稳定性 RS-III（RS21–RS30） | 忠实历史的定义与存在，裁决唯一，只看执行的可判定判据，以及不忠实时裁决不唯一的见证。后续：SD-II 决定抽取规则怎样登记读取时机与没有送出的请求（RS-P5、RS-P6） | [`rs-iii-v1.md`](rs-iii-v1.md) |
@@ -512,6 +515,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
 | 往返执行 RT-III-B | 已验收：消息的各个阶段与是否继续，放弃的时刻与唯一性，永久的 Gap，四条 Gap 见证的归因 | `theories/RTStages.v`、`theories/RTSettled.v`、`theories/RTCut.v`、`theories/RTCutEx.v`、[`rt-iii-b.md`](rt-iii-b.md) |
 | 往返执行 RT-III-C | 已验收，RT-III 闭合：判 Safe 的充要条件，四类 Gap 原因的穷尽，交给 SD-II 的回归材料与五个条件 | `theories/RTOver.v`、`theories/RTOverEx.v`、[`rt-iii-c.md`](rt-iii-c.md) |
+| 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -589,7 +593,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 独立评价基准 EB-III 至 EB-FINAL（暂缓） | 正式独立编码与复核、历史材料审计、独立编码、证据充分性与偏差、封存与集成、独立验收。开始收集留出材料之前，需要研究负责人批准，按现行政策定下项目之外的整理者、编码者、复核者与保管者；准入条件见 EB-II-C1 第 8 节。G-09 至 G-11 落实之前暂缓；DSP-01 等待独立复核 | [`eb-v1.md`](eb-v1.md) 第 1、7 节，[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md) 第 8 节，[`eb-ii-c2-v1.md`](eb-ii-c2-v1.md) 第 9 节 |
 | TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26，但它的对应是 PARTIAL，M/N 的可达上界仍是 0/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
-| 可执行参考实现 REF-X76 至 REF-X-FINAL | 参考实现与统一通信安全性质的对应由另一条线进行，以 X65 的封闭系统为基线。HTTP/3 的流量控制与完整 QUIC 形式化暂缓。此后依次为与独立的 HTTP/3 和 QUIC 实现互操作，HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
+| 可执行参考实现 REF-X86 至 REF-X-FINAL | 参考实现与统一通信安全性质的对应由另一条线进行，以 X65 的封闭系统为基线。HTTP/3 的流量控制与完整 QUIC 形式化暂缓。此后为 HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
 | 往返执行 RT 的后续 | RT-IV 暂不启动，等 HCC-X 新候选或 HF-X 的公共终止接口，届时先迁移现有定理。范围之外：GOAWAY 与 HTTP/2 连接失败，Expect、重试、缓存、连接池和流式转发；四类 Gap 原因中哪些改为可表达，由 SD-II 决定（O-RT-3、4、5 与目标身份）；证明某个代理程序满足 `RTProxy.CorrectProxy` 或 `RTSettled.RightDesk` | [`rt-iii-c.md`](rt-iii-c.md) 第五节、第八节 |
 <!-- END entry roadmap-coverage -->
 

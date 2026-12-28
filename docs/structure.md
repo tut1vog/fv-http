@@ -295,6 +295,14 @@
 | `theories/HFXH2Refuse.v` | HFX-F11–F14：合规只依赖自己的事件，拒绝前后的对应，属实的拒绝原因 `Justified` |
 | `theories/HFXH2FreeEx.v` | 漏解头块的静默读错；容量不同步、自身限制与 GOAWAY 编号上升造成的拒绝 |
 | `theories/HFXHeadAt.v` | HTTP/1.1 放弃的请求，请求头占服务器输入的哪一段原始字节 |
+| `theories/HFXH3Free.v` | HFX52–HFX54：两端独立的 HTTP/3 执行 `XRun`，按 QUIC 流的原始字节与传输契约（[`hf-x-vi-v1.md`](hf-x-vi-v1.md)） |
+| `theories/HFXH3Units.v` | HFX53：每条流上的单元怎么切，两种限制切出的单元相同 |
+| `theories/HFXH3Table.v` | HFX55：同一串指令建成的两张动态表，Required Insert Count 的窗口，字段段与字段一致 |
+| `theories/HFXH3Plays.v` | HFX54–HFX56：写方 `Out` 与读方 `In_`，`units_agree`、`fields_agree` |
+| `theories/HFXH3Life.v` | HFX57、HFX58：等待、属实的拒绝、流的结束、Stream Cancellation 义务，目标命题 `consistent3` |
+| `theories/HFXH3Ex.v` | HFX57：读方先等待、后解出原字段的一条执行 |
+| `theories/HFXH3Need.v` | HFX60：最大容量不同、计数越出窗口时静默读错的表级见证 |
+| `theories/HXH3Ref.v` | HFX59：REF 的 QPACK 联合不变式推出待处理字段段的局部 `Window` 与字段一致（适配层） |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -746,6 +754,15 @@
 | `theories/RTOver.v` | RT-III-C：已结束的执行，判 Safe 与判 Gap 的充要条件，四类原因的穷尽，结束后的 Gap 永久，错误归属不消失 |
 | `theories/RTOverEx.v` | RT-III-C：各次执行按原因分类，四类原因的边界见证，对后续版本的五个条件 |
 | `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/rt-iii-b.md`、`docs/rt-iii-c.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A、RT-III-B、RT-III-C 报告；往返执行 RT 的入口文档片段 |
+| `theories/TRObs.v` | SD-TR-I：由相容执行定义的四种裁决，互斥、单调、观察充分与不可判定的条件 |
+| `theories/TRRow.v` | SD-TR-I：来源记录数量的有限定理，n 与 n − 1 |
+| `theories/TRMach.v` | SD-TR-I：提交事件与抽象事务机，`OK` 与失步不可修复 |
+| `theories/TRRun.v` | SD-TR-I：RT 两个系统的提交投影，独立的错误归属，与抽象机拒绝的双向定理 |
+| `theories/TRSettle.v` | SD-TR-I：`Settled` 及其与 `RTOver.Over` 的关系，客户端与代理的记录足以裁决 |
+| `theories/TRSource.v` | SD-TR-I：响应至多取用一次的代理，最后一条来源记录可以推出 |
+| `theories/TREx.v` | SD-TR-I：具体执行的裁决，同八位组的 Gap，合法终止，隐藏来源记录的正反见证 |
+| `theories/TRHcc.v` | SD-TR-I：与 HCC-X v0.1、v0.2 两跳层的对照 |
+| `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |
