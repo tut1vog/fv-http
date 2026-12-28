@@ -1125,44 +1125,51 @@ Proof.
 Qed.
 Lemma late_cut c id : late c id = false -> forall k, c_cut c = Some k -> id < k.
 Proof. unfold late. intros L k E. rewrite E in L. now apply Nat.leb_gt in L. Qed.
+Lemma poured_onward c d : onward c (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))).
+Proof.
+  intros j. change (m_lanes (c_in (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c)) (r3_sid d) (poured (r3_data d) (r3_fin d))).
+  rewrite change_lookup by (intros x; unfold poured; now destruct (_ || _)). destruct (lane_of (m_lanes (c_in c)) j) as [x|] eqn:X; [|now destruct (j =? _)].
+  pose proof (pour_later (c_in c) (r3_sid d) (r3_data d) (r3_fin d) _ _ X) as (y & Y1 & Y2). cbn [pour m_lanes] in Y1. rewrite change_lookup in Y1 by (intros z; unfold poured; now destruct (_ || _)). rewrite X in Y1.
+  exists y. split; [exact Y1|]. split; [exact Y2|]. destruct (j =? _); cbn in Y1; injection Y1 as <-; [unfold poured; now destruct (_ || _)|reflexivity].
+Qed.
+Lemma unknown_open es acts n c id : core es acts n c -> c_server c = true -> lane_of (m_lanes (c_in c)) id = None -> over3 c id = false.
+Proof.
+  intros [K S] Sv L. unfold side in S. rewrite Sv in S. destruct (over3 c id) eqn:O; [|reflexivity]. exfalso. apply over_in in O as [O|O]; [destruct (se_gone _ S _ O) as (_ & l & X & _); congruence|].
+  unfold replied in O. destruct (lane_of (m_lanes (c_out c)) _) as [o|] eqn:X; [|discriminate]. destruct (se_said _ S _ _ X) as (l & h & Y & _). congruence.
+Qed.
+(** The first octets of a request. *)
+Lemma enrolled_core es acts n c d : core es acts n c -> c_server c = true -> identifiers AtClient Bidi (r3_sid d) -> lane_of (m_lanes (c_in c)) (r3_sid d) = None -> late c (r3_sid d) = false ->
+  core (es ++ [H3Came d]) acts n (with_in c (pour (enroll (c_in c) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d))).
+Proof.
+  intros [K S] Sv Nu L La. pose proof (unknown_open _ _ _ _ _ (conj K S) Sv L) as O. unfold side in S. rewrite Sv in S.
+  set (c0 := with_in c (enroll (c_in c) (r3_sid d) Request)).
+  assert (K0 : base es acts c0) by now apply base_enroll.
+  assert (Li : forall j, lane_of (m_lanes (c_in c0)) j = if j =? r3_sid d then Some (new_lane (r3_sid d) Request) else lane_of (m_lanes (c_in c)) j).
+  { intros j. change (m_lanes (c_in c0)) with (m_lanes (c_in c) ++ [new_lane (r3_sid d) Request]). rewrite lane_app. destruct (Nat.eqb_spec j (r3_sid d)) as [->|N]; [rewrite L; unfold lane_of; cbn; now rewrite Nat.eqb_refl|].
+    destruct (lane_of _ j); [reflexivity|]. unfold lane_of. cbn. now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence. }
+  assert (S0 : serving c0).
+  { apply over3_split in O as [O1 O2]. apply serving_moves with (c := c) (id := r3_sid d) (l' := new_lane (r3_sid d) Request); auto; try reflexivity.
+    - discriminate.
+    - intros o X. change (lane_of (m_lanes (c_out c)) (r3_sid d) = Some o) in X. destruct (se_said _ S _ _ X) as (l & h & Y & _). congruence.
+    - intros k X Y. pose proof (late_cut _ _ La _ X). lia. }
+  assert (L0 : lane_of (m_lanes (c_in c0)) (r3_sid d) = Some (new_lane (r3_sid d) Request)) by (now rewrite Li, Nat.eqb_refl).
+  change (core (es ++ [H3Came d]) acts n (with_in c0 (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d)))). split.
+  - now apply base_pour with (new_lane (r3_sid d) Request).
+  - apply side_more. apply side_onward with c0; [unfold side; change (c_server c0) with (c_server c); now rewrite Sv|repeat split|apply poured_onward|now apply cut_same].
+Qed.
 Theorem request_fair es acts c d : sound es acts c -> c_life c = Running3 -> identifiers AtClient Bidi (r3_sid d) -> fair (es ++ [H3Came d]) acts c (request_step c d).
 Proof.
   intros So R Nu. pose proof So as [[K S] B C D E F]. unfold request_step. cbv zeta. unfold known. destruct (lane_of (m_lanes (c_in c)) (r3_sid d)) as [l|] eqn:L.
   - apply settle_fair; [split|exact R| |].
     + now apply base_pour with l.
-    + apply side_more. apply side_onward with c; [exact S|repeat split| |now apply cut_same]. intros j.
-      change (m_lanes (c_in (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c)) (r3_sid d) (poured (r3_data d) (r3_fin d))).
-      rewrite change_lookup by (intros x; unfold poured; now destruct (_ || _)). destruct (lane_of (m_lanes (c_in c)) j) as [x|] eqn:X; [|now destruct (j =? _)].
-      pose proof (pour_later (c_in c) (r3_sid d) (r3_data d) (r3_fin d) _ _ X) as (y & Y1 & Y2). cbn [pour m_lanes] in Y1. rewrite change_lookup in Y1 by (intros z; unfold poured; now destruct (_ || _)). rewrite X in Y1.
-      exists y. split; [exact Y1|]. split; [exact Y2|]. destruct (j =? _); cbn in Y1; injection Y1 as <-; [unfold poured; now destruct (_ || _)|reflexivity].
+    + apply side_more. apply side_onward with c; [exact S|repeat split|apply poured_onward|now apply cut_same].
     + repeat split. exists []. now rewrite app_nil_r.
     + change (channels (es ++ [H3Came d]) (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d)))). eapply channels_same; [reflexivity| | | | |exact (request_quiet _ _ _ Nu (co_door _ _ _ K) D)]; reflexivity.
-  - destruct (c_server c) eqn:Sv; [|discriminate]. cbn [negb]. unfold side in S. rewrite Sv in S.
-    assert (O : over3 c (r3_sid d) = false).
-    { destruct (over3 c (r3_sid d)) eqn:O; [|reflexivity]. exfalso. apply over_in in O as [O|O]; [destruct (se_gone _ S _ O) as (_ & l & X & _); congruence|].
-      unfold replied in O. destruct (lane_of (m_lanes (c_out c)) _) as [o|] eqn:X; [|discriminate]. destruct (se_said _ S _ _ X) as (l & h & Y & _). congruence. }
+  - destruct (c_server c) eqn:Sv; [|discriminate]. cbn [negb].
+    pose proof (unknown_open _ _ _ _ _ (conj K S) Sv L) as O.
     destruct (late c (r3_sid d)) eqn:La.
     { apply refused_middle; auto. intros j. right. eauto. }
-    set (c0 := with_in c (enroll (c_in c) (r3_sid d) Request)).
-    assert (K0 : base es acts c0) by now apply base_enroll.
-    assert (Li : forall j, lane_of (m_lanes (c_in c0)) j = if j =? r3_sid d then Some (new_lane (r3_sid d) Request) else lane_of (m_lanes (c_in c)) j).
-    { intros j. change (m_lanes (c_in c0)) with (m_lanes (c_in c) ++ [new_lane (r3_sid d) Request]). rewrite lane_app. destruct (Nat.eqb_spec j (r3_sid d)) as [->|N]; [rewrite L; unfold lane_of; cbn; now rewrite Nat.eqb_refl|].
-      destruct (lane_of _ j); [reflexivity|]. unfold lane_of. cbn. now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence. }
-    assert (S0 : serving c0).
-    { apply over3_split in O as [O1 O2]. apply serving_moves with (c := c) (id := r3_sid d) (l' := new_lane (r3_sid d) Request); auto; try reflexivity.
-      - discriminate.
-      - intros o X. change (lane_of (m_lanes (c_out c)) (r3_sid d) = Some o) in X. destruct (se_said _ S _ _ X) as (l & h & Y & _). congruence.
-      - intros k X Y. pose proof (late_cut _ _ La _ X). lia. }
-    assert (L0 : lane_of (m_lanes (c_in c0)) (r3_sid d) = Some (new_lane (r3_sid d) Request)) by (now rewrite Li, Nat.eqb_refl).
-    change (pour (enroll (c_in c) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d)) with (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d)).
-    change (with_in c (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d))) with (with_in c0 (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d))).
-    apply settle_fair; [split|exact R| |].
-    + now apply base_pour with (new_lane (r3_sid d) Request).
-    + apply side_more. apply side_onward with c0; [unfold side; change (c_server c0) with (c_server c); now rewrite Sv|repeat split| |now apply cut_same]. intros j.
-      change (m_lanes (c_in (with_in c0 (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c0)) (r3_sid d) (poured (r3_data d) (r3_fin d))).
-      rewrite change_lookup by (intros x; unfold poured; now destruct (_ || _)). destruct (lane_of (m_lanes (c_in c0)) j) as [x|] eqn:X; [|now destruct (j =? _)].
-      pose proof (pour_later (c_in c0) (r3_sid d) (r3_data d) (r3_fin d) _ _ X) as (y & Y1 & Y2). cbn [pour m_lanes] in Y1. rewrite change_lookup in Y1 by (intros z; unfold poured; now destruct (_ || _)). rewrite X in Y1.
-      exists y. split; [exact Y1|]. split; [exact Y2|]. destruct (j =? _); cbn in Y1; injection Y1 as <-; [unfold poured; now destruct (_ || _)|reflexivity].
+    apply settle_fair; [exact (enrolled_core _ _ _ _ _ (conj K S) Sv Nu L La)|exact R| |].
     + repeat split. exists []. now rewrite app_nil_r.
     + eapply channels_same; [reflexivity| | | | |exact (request_quiet _ _ _ Nu (co_door _ _ _ K) D)]; reflexivity.
 Qed.

@@ -49,7 +49,7 @@ Definition flaw_code f :=
   match f with
   | Torn => wire_code Layout | Misplaced => wire_code UnexpectedFrame | Promised => wire_code Identifier
   | Disordered => wire_code UnexpectedFrame
-  | Unreadable _ | Crowded | Undecodable => error_code DecompressionFailed end.
+  | Unreadable _ | Overlong _ | Crowded | Undecodable => error_code DecompressionFailed end.
 Definition code3 w :=
   match w with
   | Breach _ b => breach_code b

@@ -37,6 +37,7 @@ Inductive flaw3 :=
 | Misplaced             (* a frame that has no place on a request stream *)
 | Promised              (* a promise, where no push was allowed *)
 | Unreadable (b : bytes)(* no field section *)
+| Overlong (b : bytes)  (* a field section, but with an integer or a string past the bounds [lim] *)
 | Crowded               (* more blocked streams than were announced *)
 | Undecodable           (* a field section that says what nothing stands for *)
 | Disordered.           (* HEADERS and DATA in an order without a meaning *)
@@ -68,7 +69,7 @@ Definition chew1 who d l : bite :=
             | FUnknown _ _ => tell d l Unknown rest f
             | FHeaders b =>
                 match parse_section lim (resident_table d) (l_id l) b with
-                | None => Foul (Unreadable b)
+                | None => Foul (match parse_section HFHpackWire.unlimited (resident_table d) (l_id l) b with None => Unreadable b | Some _ => Overlong b end)
                 | Some s => match enqueue d s with None => Foul Crowded | Some d' => Ate d' [(Block (l_id l) None b, Begin s)] (halted l b s rest) end end
             | _ => Foul Promised end
           else Foul Misplaced
