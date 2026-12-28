@@ -4,7 +4,7 @@
     gives up an upstream connection: the machine may close without reading.
     The program has read, though.  It declines a response that it cannot
     use, and answers in its place.  Here the execution of the closed system
-    is run once more with that reading on the record ([kept_joint]).  The
+    is run once more with that reading on the record ([joint_kept]).  The
     states are states of the same relation, with the same octets on every
     connection.
 
@@ -16,12 +16,12 @@
     final response is read and then lost sight of. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import RefLife RefOutbound RefTransport HFProxy HFRoles HFConn HFExpectConn HFInterleave RefProxy RefRelaySession RefRelay RefRelayJoint.
-From FvHttp Require RefWalk RefVerdict Mono HFLimits RefCore.
+From FvHttp Require RefWalk RefVerdict Mono HFLimits RefCore RSTwo.
 Import ListNotations.
 Set Default Goal Selector "!".
 
 (** ** Whose a response is can be told from it *)
-Definition declined m u := unusable m u || match relay_resp gateway m u with Some _ => false | None => true end.
+Local Abbreviation declined := RSTwo.declined.
 Lemma passed_via m u r : passed_as m u r -> field_values s_via_n (rsp_fields r) <> [].
 Proof.
   intros (a & last & R & _ & ->). unfold relay_resp in R. cbn [gateway px_clock px_name] in R. destruct (_ && _ && _ && _); [|discriminate R]. injection R as <-.

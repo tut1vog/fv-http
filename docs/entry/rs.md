@@ -2,6 +2,7 @@
 
 <!-- entry results-main 1496 -->
 - **参考实现与 HCC-X 的对应 RS（RS01–RS10）。** REF 的三个封闭系统投影到冻结的 HCC-X v0.1。任意可达执行都不被判为违反：HTTP/1.1 连同代理的两跳与转发关联（`RSTwo.closed_two`），HTTP/2（`RSH2.h2_agrees`），HTTP/3（`RSH3.h3_agrees`）。完成且目标有身份的执行判为 Safe（`RSVerdict.closed_safe`、`RSH2.h2_fulfils`、`RSH3.h3_fulfils`），已证明缺少完整性事实的执行判为 Gap（`RSVerdict.stands_open`、`RSH2.h2_open`、`RSH3.h3_open`）；其他执行要用精确判据另行判定。投影不以无违反为前提，调换归属会被判为冲突，内容相同也不例外（`RSEx.crossed`）。一条源站正确拒绝残缺请求的执行，在 HCC-X 示例抽取下为 Viol，在本投影下为 Gap（`RSEx.cut_head_apart`）；SD-II 线裁定采用本投影的登记方式。见 [`rs-v1.md`](rs-v1.md)。
+- **HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20）。** 封闭系统两跳的裁决有不提状态码的精确判据：每个请求在它走过的每一跳上都走完则为 Safe，否则为 Gap（`RSWhole.closed_exact`）。除 12 个状态码外，任何最终状态码都说明请求被完整读取，足以推出 Safe（`RSStatus.told_safe`）。这 12 个决定不了裁决：用户收到同一个 502、代理经历的事件完全相同，一条执行为 Gap，另一条为 Safe（`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe`）。见 [`rs-ii-v1.md`](rs-ii-v1.md)。
 
 <!-- entry theorems-lines 3896 -->
 
@@ -22,16 +23,23 @@
 | `RSH3.h3_agrees`、`RSH3.h3_verdict`、`RSH3.h3_fulfils` | HTTP/3 封闭系统，同上 | 同上 |
 | `RSEx.refused_viol`、`RSEx.cut_head_apart` | 被拒绝并已答复的消息在 `XOneH13.h1obs` 下为 Viol；同一条可达执行在本投影下为 Gap | 无 |
 | `RSEx.refused_read`、`RSEx.idle_unread` | 被拒绝的消息登记为读到过、内容未知的请求；没有请求来源的 408 不登记为请求 | 后者是 HF 的执行，不属于 REF |
+| `RSWhole.closed_exact` | HTTP/1.1 两跳为 `TSafe` 当且仅当每个请求在每一跳上走完，否则为 `TGap`；存在性结论 | 用户的连接从头开始 |
+| `RSStatus.told_safe` | 每个请求收到的最终状态码不在 `RSStatus.untold` 的 12 个之内，则为 `TSafe` | 同上，且目标有身份、为 origin-form |
+| `RSFate.closed_kept`、`RSFate.joint_kept` | 用完的上游连接恰有三种结局：转发、由 502 顶替、没有最终响应而答 502 | 后者允许对端为任意 HF 机器 |
+| `RSStatus.answered_how` | 服务器的最终响应对应完整读取、已拒绝或只凭请求头作答的请求 | 服务器不会空闲超时 |
+| `RSStatus.answers_asked`、`RSStatus.own_answers` | 每条响应都有读到过的请求；代理自产响应属于代理读到的请求，不会与转发的混淆 | 封闭系统 |
+| `RSStatusEx.lost_same`、`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe` | 用户与代理的状态和事件全同，同为 502，裁决一为 `TGap`、一为 `TSafe` | 无 |
 
 <!-- entry limitations-scope 3796 -->
 
-- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 的 Safe 充分条件只覆盖 2xx 答复，4xx、5xx 执行与代理自己作答的请求既没有证明为 Safe，也没有证明为 Gap；HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决；SD-II 线裁定按读到过、内容未知的请求登记（RS-O1）。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
+- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 两跳有不提状态码的精确判据；请求被拒绝、只凭请求头作答，或源站在连接丢失前没有读到请求时为 Gap，其中一些不会随继续执行而消除（RS-P1、RS-P2）。HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决；SD-II 线裁定按读到过、内容未知的请求登记（RS-O1）。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
 
 <!-- entry roadmap-done 2297 -->
 | 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75） | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、缺少完整性事实的执行的 Gap 分类。后续：SD-II 登记被拒绝消息的登记方式并处理截断的消息（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
+| HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20） | 两跳裁决的精确判据，哪些状态码足以推出 Safe，上游响应的处置，Gap 的执行见证。后续：SD-II 决定确知未读的请求与只凭请求头的答复怎样了结（RS-P1、RS-P2） | [`rs-ii-v1.md`](rs-ii-v1.md) |
 
 <!-- entry architecture-relations 7356 -->
-| REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v` | 被拒绝消息按 SD-II 线的裁定登记 |
+| REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v`、`theories/RSWhole.v`、`theories/RSStatus.v` | 被拒绝消息按 SD-II 线的裁定登记 |
 
 <!-- entry guide-paths 8621 -->
-- 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。
+- 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。状态码与裁决的关系读 [`rs-ii-v1.md`](rs-ii-v1.md) 与 `theories/RSStatusEx.v`。

@@ -262,6 +262,10 @@
 | `theories/RSTwo.v` | RS03：代理与它的两跳，`closed_two` |
 | `theories/RSVerdict.v` | RS07、RS08：两跳何时为 `TSafe`、何时为 `TGap` |
 | `theories/RSEx.v` | RS06–RS09：具体执行、归属检查、被拒绝的消息、Gap 的原因 |
+| `theories/RSFate.v` | RS15、RS16：代理对每条上游响应的处置 `Kept`（[`rs-ii-v1.md`](rs-ii-v1.md)） |
+| `theories/RSWhole.v` | RS12、RS19：HTTP/1.1 两跳 `TSafe`、`TGap` 的精确判据，不提状态码 |
+| `theories/RSStatus.v` | RS11、RS13、RS14、RS16–RS18：哪些状态码说明请求已完整读取，每条答复属于哪条请求 |
+| `theories/RSStatusEx.v` | RS20：同一个 502 的两种裁决，只凭请求头的 417 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |

@@ -34,6 +34,12 @@ Lemma relay_unread h r : relay_dec h r -> In (rsp_status r) unread.
 Proof. intros (q & _ & [[_ ->]|[_ ->]]); cbn; tauto. Qed.
 Lemma origin_unread h r : RefOriginRun.early_decision h r -> In (rsp_status r) unread.
 Proof. intros [(q & f & _ & _ & ->)|I]; [rewrite RefRender.same_status; cbn; tauto|]. cbn [In unread] in *. intuition congruence. Qed.
+(** What the origin server says to a request that it has read (RS11). *)
+Theorem reply_status q cl r u k : reply q cl = (r, u, k) -> In (rsp_status r) [101;200;304;400;403;405;412;415;417;421;501].
+Proof.
+  unfold reply. destruct (policy q) as [p|]; [intros [= <- _ _]; destruct p; cbn; tauto|]. cbv zeta.
+  repeat match goal with |- context [if ?b then _ else _] => destruct b end; intros E; injection E as <- _ _; cbn; tauto.
+Qed.
 (** One response of a server, and what became of the request (RS17): read
     whole; refused, and this is the only answer; or answered on its header
     section, or on less, while it was still coming. *)
