@@ -21,9 +21,9 @@
       never go on.
 
     Left out on the HTTP/2 connection: octets, header compression,
-    settings, flow control and GOAWAY.  They limit when a frame can be
-    sent; they change no message.  What is proved of every run here holds
-    of the runs that keep the limits too.
+    settings, flow control and GOAWAY, and with them connection errors and
+    the state that decoding depends on.  No refinement between this model
+    and the octets of [RTSys]'s HTTP/2 connection is proved.
 
     The origin's close is a fact apart from the octets: [AClose] stops the
     origin, with any part of its last answer unsent; [ASeeEnd] is the

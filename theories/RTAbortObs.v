@@ -19,8 +19,8 @@
 
     [abort_consistent]: at every moment of every execution of a right
     gateway the observation is well formed and has no conflict.  So no
-    lawful abort is taken for a violation.  What it may be is a gap; the
-    general causes are at the end of this file, the runs are in
+    lawful abort is taken for a violation.  What it may be is a gap; three
+    sufficient causes are at the end of this file, the runs are in
     [RTAbortEx]. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
@@ -70,8 +70,9 @@ Record CorrectAbort (t : list event) (u : list note) (x : cut) : Prop := {
   ca_refuses : forall i a, failed x i = Some a -> refusal a;
   (** It gives such an answer only if no response came for the request. *)
   ca_waits : forall i n, In (NFail i) u -> In (i, n) (fwd_pairs t) -> length (c_got (g_up (y_g (x_core x)))) <= n;
-  (** It drops a response only for a stream that was reset, and the one
-      that was read for it. *)
+  (** It drops a response only for a stream that is reset in the state
+      observed, and the one that was read for it.  This does not say that
+      the stream was reset already when the response was dropped. *)
   ca_drops : forall i n, In (NDrop i n) u -> In (i, n) (fwd_pairs t) /\ given_up (gw_seen (x_core x)) i = true }.
 
 (** ** The statuses say more; nothing else changes *)
@@ -258,17 +259,19 @@ Proof.
 Qed.
 
 (** ** What the evidence lacks
-    Three facts about a lawful abort have no place in HCC-X v0.1.  Each
-    makes every observation with it a gap. *)
-(** 1. A message cut short on the HTTP/2 connection. *)
+    Three sufficient causes of a gap, not shown to be all.  Each is of the
+    state observed: none asks that a stream was reset or the connection
+    closed, so each holds of some ordinary runs under way too, which may
+    become safe as they go on. *)
+(** 1. A message begun and not ended on the HTTP/2 connection. *)
 Theorem cut_message_gap jobs t u x d : Run jobs t u x -> CorrectAbort t u x -> in_progress (cl_seen (x_core x)) d \/ in_progress (gw_seen (x_core x)) d -> TGap J21 (observed_cut t u x).
 Proof.
   intros R C P. destruct (abort_consistent _ _ _ _ R C) as [W N]. split; [exact W|]. split; [exact N|]. intros [[Ev _] _]. destruct Ev as (_ & [Q1 Q2] & [R1 R2] & _).
   change (told (cl_seen (x_core x)) HFH2State.Local = true) in Q1. change (told (gw_seen (x_core x)) HFH2State.Local = true) in Q2. change (told (gw_seen (x_core x)) HFH2State.Remote = true) in R1. change (told (cl_seen (x_core x)) HFH2State.Remote = true) in R2.
   destruct P as [P|P]; apply progress_told in P; destruct d; congruence.
 Qed.
-(** 2. A request that the gateway has read and, since its stream was
-    reset, neither sent on nor answered. *)
+(** 2. A request that the gateway has read and neither sent on nor
+    answered to the end. *)
 Theorem unserved_gap jobs t u x i : Run jobs t u x -> CorrectAbort t u x -> done_on (gw_seen (x_core x)) HFH2State.Local i = true -> (forall n, ~ In (i, n) (fwd_pairs t)) -> done_on (gw_seen (x_core x)) HFH2State.Remote i = false -> TGap J21 (observed_cut t u x).
 Proof.
   intros R C D F N. destruct (abort_consistent _ _ _ _ R C) as [W V]. split; [exact W|]. split; [exact V|]. intros (_ & _ & _ & _ & _ & K & _). pose proof (run_ends _ _ _ _ R C) as En.

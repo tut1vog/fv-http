@@ -21,9 +21,9 @@
     The last run is of a wrong gateway: an abort hides no wrong pairing
     ([misrouted]).
 
-    So an abort as such is no gap: where both ends can say what became of
-    each whole message, the verdict is safe.  The three causes of a gap are
-    the three of [RTAbortObs], which hold of every run. *)
+    So an abort as such need not be a gap.  The four gaps come from the
+    three sufficient causes of [RTAbortObs]; that there are no others is
+    not proved. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec Response HFUri HFSeq HFServerConn HFClientConn HFH2AuditSession RefH2Watch RefH2Run XOne XOneView XOneH1B XOneH1Ex XOneH2 XOneDec XTwo XTwoHF RTSys RTObs RTEx RTGen RTConv RTProxy RTRight RTRightEx RTAbort RTAbortObs.
