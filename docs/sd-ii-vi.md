@@ -163,7 +163,11 @@ HCC-X v0.1 的转换关系 `XTwo.fwd1` 要求保留所有端到端字段，端�
 
 ### V-12 信息性响应（仅登记）
 
-用户的方向：同一个键上，前若干行是 1xx，最后恰好一行终局响应，1xx 不出现在终局之后；同一跳两侧对 1xx 的边界与归属必须一致，语义内容不要求一致。现有 HCC-X 的 `ExtraFinal` 已限制终局响应只有一个；1xx 的边界与归属由 `Boundary` 与读写配对覆盖。是否需要新增条款（1xx 出现在终局之后），要先找到 HS 或 HF-X 中带 1xx 的执行见证（HF-X 的 `XsEarly` 可以产生 1xx），再交用户裁决。
+用户的方向：同一个键上，前若干行是 1xx，最后恰好一行终局响应，1xx 不出现在终局之后；同一跳两侧对 1xx 的边界与归属必须一致，语义内容不要求一致。现有 HCC-X 的 `ExtraFinal` 已限制终局响应只有一个；1xx 的边界与归属由 `Boundary` 与读写配对覆盖。是否需要新增条款（1xx 出现在终局之后），要先有带 1xx 的执行见证，再交用户裁决。main 上已有的材料：
+
+- IV-X-D3-A（`implementations/lifecycle/HccInterim.v`）：HAProxy 与 nginx 函数模型的联合执行，带 `100 Continue`。`HccInterim.interim_observed` 给出一次执行的观察，在 HCC v1 中良构、一致，目标身份齐全时为 Safe（`HccInterim.interim_verdict`）。这是 HCC v1 的观察（同键上 100 与终局响应并存），可经 `XOneH1Hist.alpha_e` 转到 HCC-X 的一跳观察；转换后在 v0.1 与 v0.2 下的裁决尚未证明。该目录依赖 HAProxy 模型库，不在 `theories` 的构建中，需要确认能否在本线引用。
+- RS-II 的 RS16：REF 封闭系统中没有中间响应（`RSStatus.single_answers`）；对端为任意 HF 机器时，最终响应之前可以有中间响应，三种处置结局仍成立（`RSFate.joint_kept`）。这是对任意执行的结构性结论，没有给出一条具体的带 1xx 的执行，也没有整链判据，不能直接作 V-12 的见证。
+- HF-X：`XsEarly` 可以生成 1xx 而不关闭连接（`HFXRun.SOccurs` 中 `interim` 一支），`UHfx.hx` 可以把这样的运行投影为一跳观察；目前 HF-X 的示例运行里没有带 1xx 的。
 
 ### 部分消息：V-14、O-RT-3、RS-P4（仅登记）
 
