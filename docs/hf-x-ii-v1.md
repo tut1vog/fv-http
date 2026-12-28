@@ -167,7 +167,7 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 - 消息在生成时文本已经完整，不支持流式生成。
 - `HXPair.chain` 需要 `InOrder`、已经推进过去的请求编号与完整读取的响应，没有证明任意两条合规连接组合后都只剩代理选择问题。
 - `program` 记录代理能把消息做成什么样，只在各个适配里具体给出。`PPick` 的「只到了响应头」目前只有 `broken_off` 使用；一条响应边收边发的过程（`HFRelayFlow`）没有接入，由 `Arriving` 做成的下游响应仍是整条生成。
-- RT 的中止与重置（RT-III-A 的 `RTAbort`）没有接入，它在本轮期间才定稿，适合作为后续适配。
+- RT 的中止与重置（RT-III-A 的 `RTAbort`）在本轮没有接入，已由 [HF-X-III](hf-x-iii-v1.md) 接入。
 - `InOrder` 是条件，不是一般执行的性质；它是否由 `DomRange` 推出仍未判定，属于 HS 线登记的同一问题。
 - 与 HF-X-I 一样，执行层的定理不能证明 HF 规则对 RFC 的解释正确。这由与原有规则的对应、具体执行与人工审查承担。
 - 协议切换之后的字节、HTTP/3 与统一接口不在本轮。

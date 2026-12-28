@@ -262,6 +262,16 @@
 | `theories/RSTwo.v` | RS03：代理与它的两跳，`closed_two` |
 | `theories/RSVerdict.v` | RS07、RS08：两跳何时为 `TSafe`、何时为 `TGap` |
 | `theories/RSEx.v` | RS06–RS09：具体执行、归属检查、被拒绝的消息、Gap 的原因 |
+| `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
+| `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
+| `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
+| `theories/HFXStatus.v` | HFX30：供裁决使用的执行事实 `Unconsumed`、`GivenUp`，代理对请求的处置 `Held`、`Sent`、`Replied`、`Left`、`Idle` |
+| `theories/HFXStatusEx.v` | HFX30：上述谓词的具体执行 |
+| `theories/HFXWhole.v` | HFX-F07 至 F09：完整接收 `Complete`、`Forsaken`，请求归属忠实性 `Faithful`，三种事实能否穷尽 |
+| `theories/HFXWholeEx.v` | HFX-F07：只取用请求头就放弃、完整接收后放弃、仍可能转发的执行 |
+| `theories/HXRtAbort.v` | HFX23、HFX24：`RTAbort.Run` 的联合历史 `cut_history` 与来源对应 |
+| `theories/HXRtAbortEx.v` | HFX29：RT 十二条中止执行的历史与上游连接的状态 |
+| `theories/HXRtFaithful.v` | HFX-F08：`RTAbort` 丢弃记录的请求归属何时正确，归属错误的执行 `wrong_label` |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
@@ -703,11 +713,22 @@
 | `theories/RTAbort.v` | RT-III-A：带流重置、在途帧与上游关闭的执行系统及其不变量 |
 | `theories/RTAbortObs.v` | RT-III-A：中止时的观测，正确代理的任意执行良构且无冲突，三类已证明的 Gap 充分原因 |
 | `theories/RTAbortEx.v` | RT-III-A：十二次合法中止的裁决，关闭时代理不能知道的事实，一个错误配对的反例 |
-| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A 报告；往返执行 RT 的入口文档片段 |
+| `theories/RTStages.v` | RT-III-B：每条消息已生成、写出、到达、读取的部分，是否还会继续，源站关闭后的事实 |
+| `theories/RTSettled.v` | RT-III-B：放弃响应与请求的动作条件，丢弃的时刻，每条响应至多一个处置 |
+| `theories/RTCut.v` | RT-III-B：永久的 Gap，HCC-X v0.1 对任意观察的三条限制，未完成消息的候选记录 |
+| `theories/RTCutEx.v` | RT-III-B：可以恢复的 Gap，丢弃时刻与唯一性的反例，四条 Gap 见证的归因 |
+| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/rt-iii-b.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A、RT-III-B 报告；往返执行 RT 的入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |
 | `theories/UMech.v` | SD-II-U-III：Kettle 七项的 L3 机制模型（HF 降级与读取语义上的判定定理、机制事实与对照） |
+| `theories/UErr.v` | SD-II-V：独立通信错误、忠实观察条件，以及 HCC-X 冲突在忠实观察下推出独立错误的定理 |
+| `theories/UClose.v` | SD-II-V：完成性限制的下一版候选，只登记不应用：V-C1 合法放弃的请求（`HSafeA`）与 V-C7 完整发出而未消费的请求（O-RT-5，`HSafeU`），含对 v0.1 的保守性定理与回归 |
+| `theories/UErr2.v` | SD-II-V-3：代理的真实行为与两跳记录的忠实条件；ConvQ、DupRelay、两跳 Orphan 推出独立错误，Dangling、Unrelayed 在忠实观察上不成立（记录检查） |
+| `theories/UErr3.v` | SD-II-V-4：HTTP/1.1 边界类条款的独立意义：Boundary、CompConflict 推出分界错误，Overlap 是读方自身的事实 |
+| `theories/UCand.v` | SD-II-V-4：下一版候选 V-C2（部分记录已确定的同起点边界冲突）与 V-C6（代理放弃的请求，O-RT-4），只登记不应用 |
+| `theories/UViewC.v` | SD-II-V-4：下一版候选 V-C8（F256–F259：终止性连接级 408 按实际字节区间比较，不比较定界方法），放松冲突比较，只登记不应用 |
+| `theories/UFaith.v` | SD-II-V F264：PH-29、PH-30 在忠实观察上的违反依据（B 跳写方记录为代理生成的消息），仅凭 Changed 判 Viol 并推出 EAlter，不依赖 Dangling |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
