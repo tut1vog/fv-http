@@ -272,9 +272,9 @@ Proof. intros N. destruct (eqm a b) eqn:E; [apply eqm_ok in E; contradiction|ref
 Section Look.
 Variable e : ex.
 Hypothesis Sh : Shape e.
-Local Lemma qpos : forall i, In i (x_sent e) -> 0 < qlen i.
+Lemma qpos : forall i, In i (x_sent e) -> 0 < qlen i.
 Proof. intros i I. exact (qlen_pos _ (sh_jobs _ Sh _ I)). Qed.
-Local Lemma rpos : forall i, In i (x_sent e) -> 0 < rlen i.
+Lemma rpos : forall i, In i (x_sent e) -> 0 < rlen i.
 Proof. intros i I. exact (rlen_pos _ (sh_jobs _ Sh _ I)). Qed.
 Lemma offq_inj j j' : j <= len (x_sent e) -> j' <= len (x_sent e) -> offq e j = offq e j' -> j = j'.
 Proof. exact (off_inj _ _ _ _ qpos). Qed.
