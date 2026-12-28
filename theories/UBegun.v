@@ -18,7 +18,7 @@
       [n]-th response), [BFail] (the gateway's answer because the
       connection closed), [BNone] (no decision recorded);
     - [brow]: stream, source, the units delivered ([b_said]), whether
-      the delivery ended ([b_ended]), whether the stream was reset at
+      the delivery ended ([b_ended], [row_ended]: the end of [b_said]), whether the stream was reset at
       the gateway ([b_reset]);
     - [begun_table t x ids]: one row per stream of [ids] that has begun;
 
@@ -60,7 +60,7 @@ Definition bsrc_of (t : list event) (x : cut) (i : nat) : bsrc :=
 Definition begun (x : cut) (i : nat) : bool := match g_said (x_core x) i with [] => false | _ => true end.
 
 Definition row_of (t : list event) (x : cut) (i : nat) : brow :=
-  BRow i (bsrc_of t x i) (g_said (x_core x) i) (done_on (gw_seen (x_core x)) HFH2State.Local i)
+  BRow i (bsrc_of t x i) (g_said (x_core x) i) (RefH2Duo.ended (g_said (x_core x) i))
        (given_up (gw_seen (x_core x)) i).
 
 Definition begun_table (t : list event) (x : cut) (ids : list nat) : list brow :=
@@ -85,6 +85,11 @@ Proof.
   unfold begun_table. intros I. apply in_map_iff in I as (i & <- & I). apply filter_In in I as (_ & B).
   cbn [b_said b_stream b_src row_of]. unfold begun in B. split; [reflexivity|split; [destruct (g_said (x_core x) i); [discriminate|discriminate]|reflexivity]].
 Qed.
+
+(** [b_ended] is the end of the delivery itself: of the answer the
+    gateway wrote, not of the request it read (SD-TR's check). *)
+Theorem row_ended t x ids r : In r (begun_table t x ids) -> b_ended r = RefH2Duo.ended (b_said r).
+Proof. unfold begun_table. intros I. apply in_map_iff in I as (i & <- & _). reflexivity. Qed.
 
 Theorem begun_answered jobs t x i : Held jobs t x -> g_said (x_core x) i <> [] ->
   exists fs b, answer_of x i = Some (fs, b) /\ RefH2Duo.Script fs b (g_said (x_core x) i).
