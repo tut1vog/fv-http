@@ -7,6 +7,7 @@
 - **对 SD-TR 的独立验证 RS-IV（RS31–RS40）。** 把 HTTP/1.1 封闭系统的执行翻译成 SD-TR-I（`e468f383`）的提交序列。事务机能走完，当且仅当每个给出答复的源站都已读完请求（`RSCommit.follows_iff`）。在源站不提前答复的限定域内，用户与代理的记录足以判定事务是否了结；这没有证明记录本身能识别源站是否提前答复。域内 HCC-X 判 Safe 的执行 SD-TR 也判 Safe（`RSApart.patient_verdict`、`RSApart.hcc_safe_sound`）。源站提前答复的两条可达执行为 `¬OK`，但响应没有错配（`RSApart.hasty_reached`）：候选在首轮的域外过严，SD-TR 线将提出扩展方案（RS-T1）。见 [`rs-iv-v1.md`](rs-iv-v1.md)。
 - **近端记录能否判定事务性质 RS-V（RS41–RS50）。** 源站可能提前答复时，用户与代理的记录不足以判定 SD-TR-I 的 `OK`：两条可达执行记录相同，一条满足，另一条不满足（`RSBlind.blind_pair`）。不足只出现在代理没有读到答复的连接上，每条补一位源站事实就够（`RSBlind.bits_enough`）。改用 SD-TR 的提前答复候选后，每条可达执行都被接受，同样的记录就足够（`RSEarly.early_follows`、`RSEarly.early_enough`）。见 [`rs-v.md`](rs-v.md)。
 - **独立归属事实与候选回归 RS-VI（RS51–RS60）。** 判定首轮的 `OK`，在用户与代理的记录之外只需补全局一位，且不能更少（`RSBit.one_bit_enough`、`RSBit.one_bit_least`）。REF 用户收到的每条最终响应都属于它的请求，这一事实的定义不使用任何候选（`RSRight.rightful_all`）。REF 的执行整理成回归接口，候选须接受全部正确历史并拒绝错配（`RSRegress.regression`、`RSRegress.early_passes`）；恒答“是”的判定只能通过前一项，通过两项也不等于候选充分。见 [`rs-vi.md`](rs-vi.md)。
+- **`Judge` 在参考实现上成立（SD-TR-IV 的 TR33、TR34，REF 一侧）。** REF 的 HTTP/1.1 可达执行，都有登记属实的 SD-TR 状态与之对应，并满足 `Judge`、`Right` 与 `BoundaryOK`；登记属实由执行证明，不再是假设（`RSGround.ground_run`、`RSJudge.ground_all`）。提前的 413、残缺请求的 400 与三条 502 都重新检查过（`RSJudge.judge_again`）。这只说明规约不误拒 REF。见 [`rs-judge.md`](rs-judge.md)。
 
 <!-- entry theorems-lines 3896 -->
 
@@ -63,10 +64,14 @@
 | `RSRight.answered_within` | 源站作答前任意时刻读到的八位组，都是该连接上那个请求的前缀 | 每条连接一个请求 |
 | `RSRight.placed_unsent` | 可达执行中 `Place` 已登记，代理却没有写出任何八位组：它是提前登记 | 无 |
 | `RSRegress.regression`、`RSRegress.early_passes` | 沿规定的步骤保持成立的裁决接受 REF 的全部历史；提前答复候选通过接受与拒绝两项检验 | 每条连接一个请求；拒绝一项只覆盖一种错配，通过两项不等于候选充分 |
+| `RSJudge.ground_all`、`RSJudge.shows_judge` | 每条可达执行的每个历史都有登记属实的状态，满足 `Judge`、`Right`、`BoundaryOK` | HTTP/1.1 封闭系统；作答时的读取数量与写出数量任取 |
+| `RSJudge.one_begun` | 每条上游连接上，源站至多有一个已读完、已拒绝或已开始的请求 | 每条连接一个请求 |
+| `RSJudge.on_stream` | 用户收到最终响应的流上，转发的内容只带本请求的标记，代理自己的答复不带标记 | 用户收到了最终响应 |
+| `RSJudge.judge_again`、`RSJudge.unread_again`、`RSJudge.none_out` | 提前答复、残缺请求、502 与没有写出的 417，用 `Judge` 重新检查 | 具体可达执行 |
 
 <!-- entry limitations-scope 3796 -->
 
-- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 两跳有不提状态码的精确判据；裁决唯一要求历史忠实，即与程序自己读完的请求一致，仅满足 HF 允许的行为不够（RS-P5）；请求被拒绝、只凭请求头作答，或源站在连接丢失前没有读到请求时为 Gap，其中一些不会随继续执行而消除（RS-P1、RS-P2）。HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决；SD-II 线裁定按读到过、内容未知的请求登记（RS-O1）。与 SD-TR 的比较只针对首轮定义和响应归属；REF 的代理不会错配，所以它是正向材料，不检验 SD-TR 能否发现错配；源站可能提前答复时，用户与代理的记录不足以判定首轮的 `OK`，对提前答复候选则足够（RS-L15、RS-L17、RS-L20）；每条上游连接只有一个请求，不涉及连接复用（RS-L19、RS-L24）；登记为交付不表示用户已收到响应。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
+- **参考实现与 HCC-X 的对应 RS**：结论针对 Rocq 中的 REF 封闭系统，两端都是 REF 程序。观察中的 `FromHF` 是投影写上的标签。HTTP/1.1 两跳有不提状态码的精确判据；裁决唯一要求历史忠实，即与程序自己读完的请求一致，仅满足 HF 允许的行为不够（RS-P5）；请求被拒绝、只凭请求头作答，或源站在连接丢失前没有读到请求时为 Gap，其中一些不会随继续执行而消除（RS-P1、RS-P2）。HTTP/2、HTTP/3 只有一跳。被拒绝的消息应当怎样登记，HCC-X v0.1 没有规定，不同登记会改变裁决；SD-II 线裁定按读到过、内容未知的请求登记（RS-O1）。与 SD-TR 的比较只针对首轮定义和响应归属；REF 的代理不会错配，所以它是正向材料，不检验 SD-TR 能否发现错配；源站可能提前答复时，用户与代理的记录不足以判定首轮的 `OK`，对提前答复候选则足够（RS-L15、RS-L17、RS-L20）；每条上游连接只有一个请求，不涉及连接复用（RS-L19、RS-L24）；`Judge` 与 `BoundaryOK` 在 REF 上成立，只说明它们不误拒正确执行（RS-L26 到 RS-L28）；登记为交付不表示用户已收到响应。没有任何请求时 Safe 不含内容（`RSEx.nothing_asked`）。
 
 <!-- entry roadmap-done 2297 -->
 | 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75） | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、缺少完整性事实的执行的 Gap 分类。后续：SD-II 登记被拒绝消息的登记方式并处理截断的消息（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
@@ -75,10 +80,11 @@
 | 对 SD-TR 的独立验证 RS-IV（RS31–RS40） | REF 执行对接 SD-TR 事务机，能走完的充分必要条件，417、502、400、413 见证，两个候选的裁决比较。后续：SD-TR 线扩展到提前答复与多条上游连接，确认 HTTP/1.1 的了结条件（RS-T1 到 RS-T3） | [`rs-iv-v1.md`](rs-iv-v1.md) |
 | 近端记录能否判定事务性质 RS-V（RS41–RS50） | 记录不足的见证与裁决，补哪些源站事实就足够，用提前答复候选重新检验全部可达执行。后续：候选冻结后确认结论（RS-L20） | [`rs-v.md`](rs-v.md) |
 | 独立归属事实与候选回归 RS-VI（RS51–RS60） | 补充信息的上下界，不依赖候选的归属事实，登记与实际动作的核对，候选回归接口。观察信息、独立执行事实与回归接口三组成果已冻结，RS 暂停主动扩展。后续：满足重启条件时继续，例如 SD-TR 的新候选、HCC-X v0.2 或 REF 的连接复用 | [`rs-vi.md`](rs-vi.md) |
+| `Judge` 在 REF 上的重新检查（TR33、TR34 的 REF 一侧） | 登记属实由具体执行证明，归属与请求边界在全部可达执行上成立，提前答复与 502 重新检查。后续：HTTP/2、HTTP/3 与连接复用不在范围内，等待重启条件 | [`rs-judge.md`](rs-judge.md) |
 
 <!-- entry architecture-relations 7356 -->
 | REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v`、`theories/RSWhole.v`、`theories/RSStatus.v`、`theories/RSFaithful.v` | 被拒绝消息按 SD-II 线的裁定登记 |
-| REF 封闭系统（HTTP/1.1）→ SD-TR-I | 已证：源站不提前答复的执行都能由事务机走完，提前答复的不能；SD-TR 的提前答复候选接受全部可达执行。SD-TR 的定义不依赖它 | `theories/RSFacts.v`、`theories/RSCommit.v`、`theories/RSApart.v`、`theories/RSBlind.v`、`theories/RSEarly.v`、`theories/RSRight.v`、`theories/RSRegress.v` | 候选尚未冻结（RS-L20） |
+| REF 封闭系统（HTTP/1.1）→ SD-TR-I | 已证：源站不提前答复的执行都能由事务机走完，提前答复的不能；SD-TR 的提前答复候选、`Judge` 与 `BoundaryOK` 都接受全部可达执行。SD-TR 的定义不依赖它 | `theories/RSFacts.v`、`theories/RSCommit.v`、`theories/RSApart.v`、`theories/RSBlind.v`、`theories/RSEarly.v`、`theories/RSRight.v`、`theories/RSRegress.v`、`theories/RSGround.v`、`theories/RSJudge.v` | 响应归属规约为 `Judge`；请求边界候选尚未冻结（RS-L20） |
 
 <!-- entry guide-paths 8621 -->
-- 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。状态码与裁决的关系读 [`rs-ii-v1.md`](rs-ii-v1.md) 与 `theories/RSStatusEx.v`。历史怎样才算忠实、裁决为何唯一，读 [`rs-iii-v1.md`](rs-iii-v1.md) 与 `theories/RSFaithful.v`。同一批执行在 HCC-X 与 SD-TR 下的裁决有何不同，读 [`rs-iv-v1.md`](rs-iv-v1.md) 与 `theories/RSApart.v`。只有用户与代理的记录时能判定什么，读 [`rs-v.md`](rs-v.md) 与 `theories/RSBlind.v`。要用 REF 检验新的候选，读 [`rs-vi.md`](rs-vi.md) 与 `theories/RSRegress.v`。
+- 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。状态码与裁决的关系读 [`rs-ii-v1.md`](rs-ii-v1.md) 与 `theories/RSStatusEx.v`。历史怎样才算忠实、裁决为何唯一，读 [`rs-iii-v1.md`](rs-iii-v1.md) 与 `theories/RSFaithful.v`。同一批执行在 HCC-X 与 SD-TR 下的裁决有何不同，读 [`rs-iv-v1.md`](rs-iv-v1.md) 与 `theories/RSApart.v`。只有用户与代理的记录时能判定什么，读 [`rs-v.md`](rs-v.md) 与 `theories/RSBlind.v`。要用 REF 检验新的候选，读 [`rs-vi.md`](rs-vi.md) 与 `theories/RSRegress.v`。登记怎样由执行证明属实，读 [`rs-judge.md`](rs-judge.md) 与 `theories/RSGround.v` 的 `Mirror`。

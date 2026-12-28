@@ -278,6 +278,8 @@
 | `theories/RSBit.v` | RS51–RS53：近端记录之外只需全局一位，没有收到响应的上游连接至多一条，全正确域的证明边界 |
 | `theories/RSRight.v` | RS54–RS58：不依赖候选的响应归属事实，自产、替换、开始、读完、交付的登记与实际动作的核对 |
 | `theories/RSRegress.v` | RS59：检验候选裁决的接口，接受 REF 的全部历史并拒绝错配 |
+| `theories/RSGround.v` | TR33（REF 一侧）：从 REF 的历史构造登记属实的 SD-TR 执行，满足 `Judge` 与请求边界 |
+| `theories/RSJudge.v` | TR33、TR34（REF 一侧）：全部可达执行的 `Judge` 与 `BoundaryOK`，提前答复、残缺请求、502 的重新检查 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
