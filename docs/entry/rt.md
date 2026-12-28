@@ -12,10 +12,10 @@
 | 往返执行 RT-II | 已验收：正确代理的任意执行没有冲突；请求目标有身份时，结束的执行判 Safe；四个非空实例，反例不满足前提 | `theories/RTConv.v`、`theories/RTProxy.v`、`theories/RTWay.v`、`theories/RTHops.v`、`theories/RTRight.v`、`theories/RTRightEx.v`、[`rt-ii.md`](rt-ii.md) |
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
 | 往返执行 RT-III-B | 已验收：消息的各个阶段与是否继续，放弃的时刻与唯一性，永久的 Gap，四条 Gap 见证的归因 | `theories/RTStages.v`、`theories/RTSettled.v`、`theories/RTCut.v`、`theories/RTCutEx.v`、[`rt-iii-b.md`](rt-iii-b.md) |
-| 往返执行 RT-III-C | 待验收：判 Safe 的充要条件，四类 Gap 原因的穷尽，交给 SD-II 的回归材料与五个条件 | `theories/RTOver.v`、`theories/RTOverEx.v`、[`rt-iii-c.md`](rt-iii-c.md) |
+| 往返执行 RT-III-C | 已验收，RT-III 闭合：判 Safe 的充要条件，四类 Gap 原因的穷尽，交给 SD-II 的回归材料与五个条件 | `theories/RTOver.v`、`theories/RTOverEx.v`、[`rt-iii-c.md`](rt-iii-c.md) |
 
 <!-- entry roadmap-coverage 2597 -->
-| 往返执行 RT 的后续 | GOAWAY 与 HTTP/2 连接失败，Expect、重试、缓存、连接池和流式转发；四类 Gap 原因中哪些改为可表达，由 SD-II 决定（O-RT-3、4、5）；证明某个代理程序满足 `RTProxy.CorrectProxy` 或 `RTSettled.RightDesk` | [`rt-iii-c.md`](rt-iii-c.md) 第五节、第八节 |
+| 往返执行 RT 的后续 | RT-IV 暂不启动，等 HCC-X 新候选或 HF-X 的公共终止接口，届时先迁移现有定理。范围之外：GOAWAY 与 HTTP/2 连接失败，Expect、重试、缓存、连接池和流式转发；四类 Gap 原因中哪些改为可表达，由 SD-II 决定（O-RT-3、4、5 与目标身份）；证明某个代理程序满足 `RTProxy.CorrectProxy` 或 `RTSettled.RightDesk` | [`rt-iii-c.md`](rt-iii-c.md) 第五节、第八节 |
 
 <!-- entry limitations-scope 3796 -->
 
