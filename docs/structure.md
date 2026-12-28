@@ -798,6 +798,7 @@
 | `docs/sd-tr-iv.md` | SD-TR-IV 报告：请求边界的充分性，候选在 `RTSys` 上的成立，`Judge` 的使用限制 |
 | `docs/sd-tr-v.md` | SD-TR-V-A 报告：事务级联合精化，哪些联合约束必要、冗余或缺证据 |
 | `docs/sd-tr-v-e.md` | SD-TR-V-E 报告：Desync 核心的必要性、充分性与生效时刻，候选 `Sync2`，v0.2 的派生冲突分类 |
+| `docs/sd2-i.md` | SD-2.0-I 报告：`Sync2` 的独立充分性、必要性、适用域与剩余缺口 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -869,6 +870,13 @@
 | `theories/TRWhenMake.v` | SD-TR-V：含自产表示的域上候选与 `Sync` 判定相同 |
 | `theories/TRWhenRun.v` | SD-TR-V：首轮两跳域上候选等于 `Sync` 加上不重复交付 |
 | `theories/TRWhenEx.v` | SD-TR-V：见证：未交付的乱序、未写出的错误选择、重复交付、只有登记出错 |
+| `theories/TROnce.v` | SD-2.0-I：重复写出的八位组可以略去，其余不变 |
+| `theories/TRCore.v` | SD-2.0-I：按八位组来源判断的对照核心 `Core`、`HopRight`，与 `Sync2` 及七类失步事实的关系 |
+| `theories/TRSeven.v` | SD-2.0-I：`Sync2` 七个分量各自必要的见证；登记、重复交付、无请求响应、先中间后最终的见证 |
+| `theories/TRCut.v` | SD-2.0-I：源站可取任意长度的系统，请求边界的充要判定 |
+| `theories/TRCutEnd.v` | SD-2.0-I：客户端可按任意规则宣告响应结束的系统，响应结束的充要判定 |
+| `theories/TRLevel.v` | SD-2.0-I：HF 有序执行没有不一致的协议切换 |
+| `theories/TRAgree.v` | SD-2.0-I：两个执行域上两种核心与 v0.2 冲突的对应；首轮域不决定重复交付 |
 | `theories/TRKinds.v` | SD-TR-V：由 HCC-X v0.2 派生的三类冲突（失步、完整性、证据不足）及其可靠性 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
