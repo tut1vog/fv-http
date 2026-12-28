@@ -5,6 +5,8 @@
     otherwise; the recipient reads.  The stages of several messages
     overlap, and none waits for the end of the one before: the client may
     be reading a response of which the server has written a part.
+    Generating is one step, as in HF: the whole text of a message is fixed
+    when it is begun, and only its writing is spread out.
 
     [dir] is the way: [ToClient] for responses, [ToServer] for requests.
     For each, an event may generate messages ([made]), write octets

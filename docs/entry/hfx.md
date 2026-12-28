@@ -6,7 +6,7 @@
 
 <!-- entry results-main 1493 -->
 
-- **代理双连接执行历史 HF-X-II（HFX11–HFX20），待验收。** 一个代理与它的各条连接共用一条执行历史（`HFXProxy.PRun`）。为谁生成（`HFXHops.GeneratedFor`）、代理取用了哪一条（`HFXHops.SelectedByProxy`）、客户端记在谁名下（`HFXHops.DeliveredAs`）分别从不同一方的事件读出，定义里不要求三者对得上；对得上与对不上的两条执行在所有连接上可以完全相同（`HFXPairEx.same_wire`）。`HFInterleave`、REF 参考代理与 RT 的每条执行都有这样的历史（`HFXLink.interleave_history`、`HXRef.joint_history`、`HXRt.exec_history`）。另外区分了响应的生成、写出、到达与读取，每个读到的字节都能追到写出它的事件和所属消息（`HFXOctets.over_origin`）。见 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)。
+- **代理双连接执行历史 HF-X-II（HFX11–HFX20），评审有条件通过，整改已完成。** 一个代理与它的各条连接共用一条执行历史（`HFXProxy.PRun`）。为谁生成（`HFXHops.GeneratedFor`）、代理取用了哪一条（`HFXHops.SelectedByProxy`）、客户端记在谁名下（`HFXHops.DeliveredAs`）分别从不同一方的事件读出，定义里不要求三者对得上；对得上与对不上的两条执行在所有连接上可以完全相同，所以只看连接事件无法判定配对是否正确（`HFXPairEx.wire_blind`、`HFXPairEx.no_wire_test`）。`HFInterleave`、REF 参考代理与 RT 的每条执行都有这样的历史（`HFXLink.interleave_history`、`HXRef.joint_history`、`HXRt.exec_history`）。另外区分了响应的生成、写出、到达与读取，每个读到的字节都能追到写出它的事件和所属消息（`HFXOctets.over_origin`）。见 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)。
 
 <!-- entry results-proved 1692 -->
 
@@ -51,7 +51,8 @@
 | `HFXProxy.send_cause`、`HFXProxy.give_cause`、`HFXProxy.records_kept` | 来源记录所指的事情在它之前发生，执行继续时记录不变 | 无 |
 | `HFXHops.one_origin`、`HFXHops.one_client` | 取用的响应与客户端读到的响应各对应至多一个生成实例 | 无 |
 | `HFXHops.cut_off`、`HFXHops.never_answered`、`HFXHops.shut_gives` | 连接结束后，没读完的响应、没得到回答的请求保持原状；停止写出后不再给出响应 | 无 |
-| `HFXPairEx.crossed`、`HFXPairEx.same_wire` | 有一条错配的执行，与正确配对的执行在所有连接上完全相同 | 实例 |
+| `HFXHops.sent_once` | 上游的一条请求最多由下游的一条请求做成 | 无 |
+| `HFXPairEx.crossed`、`HFXPairEx.wire_blind`、`HFXPairEx.no_wire_test` | 有一条严格错配的执行，与正确配对的执行在所有连接上完全相同；没有只看连接的性质与 `HFXHops.Paired` 等价 | 实例 |
 | `HFXLink.interleave_history`、`HFXLink.history_aligned` | `HFInterleave.run` 的每条运行都有历史；`aligned` 由历史推出 | 后者需要 `Proper` |
 | `HFXOctets.put_origin`、`HFXOctets.got_origin`、`HFXOctets.over_origin` | 写出、到达、读取的字节依次追到此前的写出事件与所属消息 | 无 |
 | `HFXOctets.stopped_unwritten`、`HFXOctets.origin_kept` | 写方停止后没写完的消息永远不完整；字节的来源在执行继续时不变 | 无 |
@@ -66,13 +67,13 @@
 
 <!-- entry limitations-scope 3793 -->
 
-- **代理双连接执行历史（HF-X-II）**：历史本身允许任何选择，不保证响应归属正确。三个关系只对两侧都是 HTTP/1.1 的执行定义，RT 的 HTTP/2 下游没有按字节给出客户端读取。边收边发的单条响应（`HFRelayFlow`）、RT 的中止与重置、协议切换之后的字节没有接入。`HXPair.chain` 要求两条连接各自满足 `InOrder`，它在 `DomRange` 内是否成立尚未判定。
+- **代理双连接执行历史（HF-X-II）**：历史本身允许任何选择，不保证响应归属正确。消息的文本在生成时一次确定，不支持流式生成。三个关系只对两侧都是 HTTP/1.1 的执行定义，RT 的 HTTP/2 下游没有按字节给出客户端读取。边收边发的单条响应（`HFRelayFlow`）、RT 的中止与重置、协议切换之后的字节没有接入。`HXPair.chain` 要求两条连接各自满足 `InOrder`，它在 `DomRange` 内是否成立尚未判定。
 
 <!-- entry roadmap-done 2292 -->
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
 
 <!-- entry roadmap-done 2293 -->
-| 代理双连接执行历史 HF-X-II（HFX11–HFX20），待验收 | 代理与各条连接的联合历史，生成、取用、送达三个独立关系，字节来源，接入 `HFInterleave`、REF 与 RT。后续：HTTP/2、HTTP/3 与统一接口 | [`hf-x-ii-v1.md`](hf-x-ii-v1.md) |
+| 代理双连接执行历史 HF-X-II（HFX11–HFX20），评审有条件通过，整改已完成 | 代理与各条连接的联合历史，生成、取用、送达三个独立关系，字节来源，接入 `HFInterleave`、REF 与 RT。后续：HTTP/2、HTTP/3 与统一接口 | [`hf-x-ii-v1.md`](hf-x-ii-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
@@ -84,4 +85,4 @@
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
 
 <!-- entry guide-paths 8613 -->
-- 想分清代理中「为谁生成、代理选了哪条、交给了谁」：读 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)（HF-X-II）。先读第三节的三个关系与 `theories/HFXPairEx.v` 的 `paired`、`crossed`、`same_wire`，再读 `theories/HFXProxy.v` 的 `pev` 与 `PStep`；字节来源从 `theories/HFXOctets.v` 读起。
+- 想分清代理中「为谁生成、代理选了哪条、交给了谁」：读 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)（HF-X-II）。先读第三节的三个关系与 `theories/HFXPairEx.v` 的 `paired`、`crossed`、`wire_blind`，再读 `theories/HFXProxy.v` 的 `pev` 与 `PStep`；字节来源从 `theories/HFXOctets.v` 读起。

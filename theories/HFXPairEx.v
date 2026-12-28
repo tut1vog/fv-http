@@ -14,6 +14,9 @@
       octet for octet and step for step.  So who a response was made for
       is not to be had from the connections, and an execution that did not
       record the act of taking it could not tell the two apart;
+    - [wire_blind]: the two together: with the connections the same,
+      [HFXHops.Paired] holds in the first and not in the second; so
+      ([no_wire_test]) no property of the connections is equivalent to it;
     - [head_first]: HF's own execution [HFInterleaveEx.expect_relay], in
       which the request goes on when only its header section is there: its
       history says that it was made of that header section;
@@ -203,14 +206,40 @@ Proof.
 Qed.
 Corollary paired : exists t s, PRun copier cx origin2 jfresh t s /\ exists c g x i, GeneratedFor cl2 px t c g 0 /\ SentFor cl2 px t i c 0 /\ SelectedByProxy cl2 px t c g x /\ DeliveredAs cl2 px t x i.
 Proof. destruct (tale_run 0 ltac:(lia)) as (s & R). destruct (tale_facts 0 ltac:(lia)) as (A & B & C & D). exists (tale 0), s. split; [exact R|]. exists 0, x0, x0, 0. auto. Qed.
-Corollary crossed : exists t s, PRun copier cx origin2 jfresh t s /\ exists c g x i i', GeneratedFor cl2 px t c g 0 /\ SentFor cl2 px t i c 0 /\ SelectedByProxy cl2 px t c g x /\ DeliveredAs cl2 px t x i' /\ i <> i' /\
-  nth_error (begun (down_ev t)) i = Some (mkQinst 1 qb gb (length ga)) /\ nth_error (begun (down_ev t)) i' = Some (mkQinst 0 qa ga 0).
+Corollary crossed : exists t s, PRun copier cx origin2 jfresh t s /\ exists c g x i i', GeneratedFor cl2 px t c g 0 /\ SentFor cl2 px t i c 0 /\ SelectedByProxy cl2 px t c g x /\ DeliveredAs cl2 px t x i' /\
+  ~ SentFor cl2 px t i' c 0 /\ i <> i' /\ nth_error (begun (down_ev t)) i = Some (mkQinst 1 qb gb (length ga)) /\ nth_error (begun (down_ev t)) i' = Some (mkQinst 0 qa ga 0).
 Proof.
   destruct (tale_run 1 ltac:(lia)) as (s & R). destruct (tale_facts 1 ltac:(lia)) as (A & B & C & D). exists (tale 1), s. split; [exact R|]. exists 1, x0, x0, 1, 0.
-  do 4 (split; [assumption|]). split; [discriminate|]. split; vm_compute; reflexivity.
+  do 4 (split; [assumption|]). split; [intros B'; discriminate (sent_once _ _ _ _ _ _ _ _ _ _ _ R B B')|]. split; [discriminate|]. split; vm_compute; reflexivity.
 Qed.
 Theorem same_wire : conns (tale 0) = conns (tale 1) /\ tale 0 <> tale 1.
 Proof. split; [reflexivity|]. intros E. apply (f_equal gives) in E. vm_compute in E. discriminate E. Qed.
+
+Lemma tale_paired : Paired cl2 px (tale 0).
+Proof.
+  intros c g j x i [Ig <-] (k & h & Ix & Nk & <- & _) (y & Iy & _ & <-).
+  assert (Eg : gives (tale 0) = [(x0, OfHand 0)]) by (vm_compute; reflexivity). rewrite Eg in Ix. destruct Ix as [Ix|[]]. injection Ix as <- <-.
+  assert (Ek : nth_error (picks (tale 0)) 0 = Some ha) by (vm_compute; reflexivity). rewrite Ek in Nk. injection Nk as <-. cbn [h_conn ha] in *.
+  assert (Eu : gens (up_ev 0 (tale 0)) = [x0]) by (vm_compute; reflexivity). rewrite Eu in Ig. destruct Ig as [<-|[]].
+  assert (Er : reads_in (down_ev (tale 0)) = [mkReading 0 ok3_r 0 (length ok3) true]) by (vm_compute; reflexivity). rewrite Er in Iy. destruct Iy as [<-|[]].
+  exact (proj1 (proj2 (tale_facts 0 ltac:(lia)))).
+Qed.
+Lemma tale_unpaired : ~ Paired cl2 px (tale 1).
+Proof.
+  intros P. destruct (tale_run 1 ltac:(lia)) as (s & R). destruct (tale_facts 1 ltac:(lia)) as (A & B & C & D).
+  discriminate (sent_once _ _ _ _ _ _ _ _ _ _ _ R B (P _ _ _ _ _ A C D)).
+Qed.
+(** Two executions of one intermediary, the same on every connection: in
+    one every response goes to the request it was made for, in the other
+    not. *)
+Theorem wire_blind : exists t t' s s', PRun copier cx origin2 jfresh t s /\ PRun copier cx origin2 jfresh t' s' /\ conns t = conns t' /\ Paired cl2 px t /\ ~ Paired cl2 px t'.
+Proof.
+  destruct (tale_run 0 ltac:(lia)) as (s & R), (tale_run 1 ltac:(lia)) as (s' & R'). exists (tale 0), (tale 1), s, s'.
+  split; [exact R|]. split; [exact R'|]. split; [reflexivity|]. split; [exact tale_paired|exact tale_unpaired].
+Qed.
+(** So nothing that is said of the connections alone decides it. *)
+Corollary no_wire_test : ~ exists f : list (cev F) -> Prop, forall t s, PRun copier cx origin2 jfresh t s -> (f (conns t) <-> Paired cl2 px t).
+Proof. intros (f & H). destruct wire_blind as (t & t' & s & s' & R & R' & E & P & N). apply N, (H _ _ R'). rewrite <- E. apply (H _ _ R), P. Qed.
 
 
 (** ** On the header section alone *)

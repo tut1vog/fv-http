@@ -1,18 +1,18 @@
 # HF-X-II：代理双连接执行历史（HFX11–HFX20）
 
-> 状态：已完成，待验收。本轮先处理上一轮保留的 HFX-F04，再完成 HFX11–HFX20。
+> 状态：2026-12-28 评审有条件通过，HFX-F04 正式闭合；评审提出的 HFX-F05、HFX-F06 已整改（第九节）。
 
 本轮给「一个代理和它的各条连接」建立**一条共同的执行历史**。历史记录每条连接上发生了什么、按什么次序发生，以及代理在两侧之间做了什么。HF 的协议定义没有改动，HF-X-I 的 `HFXRun.XRun` 原样使用。
 
 结论分五句：
 
 1. 下面三个关系分别从不同一方的事件读出，定义互不引用：`GeneratedFor`（上游服务器为哪条请求生成）、`SelectedByProxy`（代理取用了哪一条）、`DeliveredAs`（下游客户端记在哪条请求名下）。三者是否对得上，定义里没有要求。
-2. 对得上和对不上的执行都存在，而且**两条执行在所有连接上可以逐字节、逐步骤完全相同**（`HFXPairEx.same_wire`）。所以响应归属无法只从连接上的字节得出，代理的选择必须单独记录。
+2. 对得上和对不上的执行都存在，而且**两条执行在所有连接上可以逐字节、逐步骤完全相同**（`HFXPairEx.wire_blind`）。所以仅凭连接事件无法一般地判定配对是否正确（`HFXPairEx.no_wire_test`），代理的选择必须单独记录。这说的是来源信息的缺失，没有证明两条执行有不同的外部安全影响。
 3. 已有的三种代理执行都接进来了：`HFInterleave.run`、REF 参考代理的 `RefRelayJoint.Joint`、RT 的 `RTSys.Exec`，每一条执行都有对应的历史。
 4. 「正确配对」现在是这些历史上的定理或待证性质，不再是准入条件。
 5. HFX-F04 要求区分的「生成、写出、到达、读取」已分别定义，评审列出的五项性质全部证明，不附带任何执行条件；并给出「响应没写完、服务器就关闭、客户端却读成一条完整响应」的具体执行。
 
-HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheAdmission HFCacheAge HFCacheAgeEx HFCacheAgeFresh HFCacheAgeServe HFCacheAudit HFCacheCompletion HFCacheDuties HFCacheInstant HFCacheInstantGenerate HFCacheInstantUpdate HFCacheMutation HFCachePolicy HFCachePolicyEx HFCachePolicyStore HFCachePolicyUse HFCachePolicyWire HFCacheRange HFCacheRangeEx HFCacheRangeHeaders HFCacheRangeInvalidation HFCacheRangeUnion HFCacheReceipt HFCacheReceiptDecision HFCacheReceiptGenerate HFCacheReceiptServe HFCacheReview HFCacheStatusDelivery HFCacheStorage HFCacheValidate HFCacheValidateDate HFCacheValidateEx HFCacheValidateRequest HFCacheValidateUpdate HFCheck HFClient HFClientConn HFClientRead HFClientStream HFConditional HFConditionalDate HFConditionalDateEx HFConditionalInstant HFConformance HFConn HFConnEx HFContext HFCoreAudit HFCoreCompletion HFCut HFCutEx HFDecode HFDeployment HFDesigner HFDirectTunnel HFDirectTunnelEx HFDrainHistory HFDrainQueue HFDuplex HFDuplexEx HFEndAudit HFEndCompletion HFErrata HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFExtension HFExternal HFExternalChecks HFField HFFieldPolicyDate HFFieldPolicyMeaning HFFieldPolicyRepresentation HFFieldPolicyRoute HFFieldPolicySyntax HFFlow HFFlowEx HFGatewayHost HFGatewayProjection HFGenerate HFGiven HFGoaway HFH1Channel HFH1CloseAudit HFH1CodingRegistry HFH1CoverageLifecycle HFH1CoverageSyntax HFH1CoverageTransfer HFH1CoverageWire HFH1Detail HFH1DetailEnvelope HFH1DetailEx HFH1DetailMime HFH1DetailTransfer HFH1DetailTransport HFH1DuplexPolicy HFH1FieldTiming HFH1Lifetime HFH1MimeDate HFH1PersistenceReview HFH1PersistenceReviewEx HFH1Receive HFH1Recovery HFH1Routing HFH1Sections HFH1SyntaxReview HFH1TransferEnd HFH1TransferReview HFH1TransferUse HFH2Audit HFH2AuditEx HFH2AuditSession HFH2Compression HFH2Control HFH2ControlSettings HFH2ControlSync HFH2ControlUse HFH2Credit HFH2DebtHistory HFH2DetailCodes HFH2DetailExamples HFH2DetailFlow HFH2DetailStack HFH2DetailWire HFH2Early HFH2Effects HFH2Envelope HFH2EnvelopeSignals HFH2EnvelopeTLS HFH2Examples HFH2Fields HFH2FlowHistory HFH2FrameCompletion HFH2Frames HFH2Hop HFH2Message HFH2MessageCompletion HFH2Push HFH2Recovery HFH2SendAudit HFH2StartCompletion HFH2State HFH2StateErrors HFH2StateEx HFH2StateFlow HFH2Tunnel HFH3Adapt HFH3Audit HFH3AuditControl HFH3BaseResume HFH3CancelWire HFH3Control HFH3ControlEx HFH3ControlSettings HFH3ControlWire HFH3Delivery HFH3Examples HFH3ExtensionUse HFH3Fields HFH3FrameUse HFH3Frames HFH3Lifecycle HFH3Message HFH3PushChecked HFH3PushOrder HFH3RequestPath HFH3Resumption HFH3Session HFH3SessionEarly HFH3SessionPolicy HFH3Shutdown HFH3SignalPolicy HFH3StopDelivery HFH3Transition HFH3TransitionEx HFH3TransitionPolicy HFH3Transport HFH3TunnelEx HFHpack HFHpackAudit HFHpackControl HFHpackEx HFHpackFold HFHpackLimits HFHpackReplay HFHpackTable HFHpackWire HFIncr HFIngress HFIngressChecked HFIngressCheckedEx HFIngressDecision HFIngressDecisionEx HFIngressDecisionLegacy HFIngressDecisionRun HFIngressEx HFIngressExpect HFIngressExpectEx HFIngressJoint HFIngressJointEx HFIngressLines HFIngressLinesEx HFIngressResponse HFIngressReuse HFIngressReuseEx HFIngressReview HFIngressReviewEx HFIngressRun HFIngressSwitch HFIngressSwitchEx HFIngressTotal HFIngressTransaction HFIngressTransactionEx HFInterimSeries HFInterleave HFInterleaveEx HFJoinedRelay HFJoinedRelayEx HFLengthPolicy HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMethodsAudit HFMethodsCompletion HFMulti HFMultiEx HFMultipart HFMultiplexPolicy HFNegotiate HFNegotiated HFOctets HFOrigin HFOriginInstant HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFPrivacy HFProcessing HFProcessingDate HFProcessingDateEx HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFQpackAudit HFQpackBridge HFQpackCompletion HFQpackDecode HFQpackEx HFQpackInput HFQpackSection HFQpackState HFQpackTable HFQpackTransit HFQpackWire HFReceive HFRegisteredDate HFRegistry HFRegress HFRelay HFRelayConflict HFRelayFlow HFRelayFlowEx HFRelayPartial HFRelayScope HFRenegotiate HFRenegotiateEx HFRepr HFRequestFields HFRequestPolicy HFRequestPolicyFields HFResource HFResponseFields HFResponsePolicy HFResponsePolicyEx HFResponsePolicyRange HFResponsePolicyStatus HFReviewCompose HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerInterim HFServerRead HFStatus HFSwitch HFSwitchEx HFSwitchJoin HFSwitchJoinEx HFSwitchPath HFSyntax HFTarget HFTargetUri HFTrailer HFTrailerRelay HFTranslateContent HFTranslateEx HFTranslateFields HFTranslateIngress HFTranslateLedger HFTranslateLength HFTranslateMarks HFTranslateQueue HFTranslateQueueEx HFTranslateTarget HFTranslateTrailers HFTranslateTunnel HFTranslateTunnelEx HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget HFXEvents HFXHops HFXInst HFXLink HFXOctets HFXOctetsEx HFXPairEx HFXProxy HFXRun = 6407 -->都受公理检查。本轮新增九个文件共 195 条结论，都不含公理。
+HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCacheAdmission HFCacheAge HFCacheAgeEx HFCacheAgeFresh HFCacheAgeServe HFCacheAudit HFCacheCompletion HFCacheDuties HFCacheInstant HFCacheInstantGenerate HFCacheInstantUpdate HFCacheMutation HFCachePolicy HFCachePolicyEx HFCachePolicyStore HFCachePolicyUse HFCachePolicyWire HFCacheRange HFCacheRangeEx HFCacheRangeHeaders HFCacheRangeInvalidation HFCacheRangeUnion HFCacheReceipt HFCacheReceiptDecision HFCacheReceiptGenerate HFCacheReceiptServe HFCacheReview HFCacheStatusDelivery HFCacheStorage HFCacheValidate HFCacheValidateDate HFCacheValidateEx HFCacheValidateRequest HFCacheValidateUpdate HFCheck HFClient HFClientConn HFClientRead HFClientStream HFConditional HFConditionalDate HFConditionalDateEx HFConditionalInstant HFConformance HFConn HFConnEx HFContext HFCoreAudit HFCoreCompletion HFCut HFCutEx HFDecode HFDeployment HFDesigner HFDirectTunnel HFDirectTunnelEx HFDrainHistory HFDrainQueue HFDuplex HFDuplexEx HFEndAudit HFEndCompletion HFErrata HFExact HFExchange HFExpect HFExpectConn HFExpectConnEx HFExpectEx HFExtension HFExternal HFExternalChecks HFField HFFieldPolicyDate HFFieldPolicyMeaning HFFieldPolicyRepresentation HFFieldPolicyRoute HFFieldPolicySyntax HFFlow HFFlowEx HFGatewayHost HFGatewayProjection HFGenerate HFGiven HFGoaway HFH1Channel HFH1CloseAudit HFH1CodingRegistry HFH1CoverageLifecycle HFH1CoverageSyntax HFH1CoverageTransfer HFH1CoverageWire HFH1Detail HFH1DetailEnvelope HFH1DetailEx HFH1DetailMime HFH1DetailTransfer HFH1DetailTransport HFH1DuplexPolicy HFH1FieldTiming HFH1Lifetime HFH1MimeDate HFH1PersistenceReview HFH1PersistenceReviewEx HFH1Receive HFH1Recovery HFH1Routing HFH1Sections HFH1SyntaxReview HFH1TransferEnd HFH1TransferReview HFH1TransferUse HFH2Audit HFH2AuditEx HFH2AuditSession HFH2Compression HFH2Control HFH2ControlSettings HFH2ControlSync HFH2ControlUse HFH2Credit HFH2DebtHistory HFH2DetailCodes HFH2DetailExamples HFH2DetailFlow HFH2DetailStack HFH2DetailWire HFH2Early HFH2Effects HFH2Envelope HFH2EnvelopeSignals HFH2EnvelopeTLS HFH2Examples HFH2Fields HFH2FlowHistory HFH2FrameCompletion HFH2Frames HFH2Hop HFH2Message HFH2MessageCompletion HFH2Push HFH2Recovery HFH2SendAudit HFH2StartCompletion HFH2State HFH2StateErrors HFH2StateEx HFH2StateFlow HFH2Tunnel HFH3Adapt HFH3Audit HFH3AuditControl HFH3BaseResume HFH3CancelWire HFH3Control HFH3ControlEx HFH3ControlSettings HFH3ControlWire HFH3Delivery HFH3Examples HFH3ExtensionUse HFH3Fields HFH3FrameUse HFH3Frames HFH3Lifecycle HFH3Message HFH3PushChecked HFH3PushOrder HFH3RequestPath HFH3Resumption HFH3Session HFH3SessionEarly HFH3SessionPolicy HFH3Shutdown HFH3SignalPolicy HFH3StopDelivery HFH3Transition HFH3TransitionEx HFH3TransitionPolicy HFH3Transport HFH3TunnelEx HFHpack HFHpackAudit HFHpackControl HFHpackEx HFHpackFold HFHpackLimits HFHpackReplay HFHpackTable HFHpackWire HFIncr HFIngress HFIngressChecked HFIngressCheckedEx HFIngressDecision HFIngressDecisionEx HFIngressDecisionLegacy HFIngressDecisionRun HFIngressEx HFIngressExpect HFIngressExpectEx HFIngressJoint HFIngressJointEx HFIngressLines HFIngressLinesEx HFIngressResponse HFIngressReuse HFIngressReuseEx HFIngressReview HFIngressReviewEx HFIngressRun HFIngressSwitch HFIngressSwitchEx HFIngressTotal HFIngressTransaction HFIngressTransactionEx HFInterimSeries HFInterleave HFInterleaveEx HFJoinedRelay HFJoinedRelayEx HFLengthPolicy HFLife HFLimits HFLookup HFMedia HFMessage HFMethod HFMethodsAudit HFMethodsCompletion HFMulti HFMultiEx HFMultipart HFMultiplexPolicy HFNegotiate HFNegotiated HFOctets HFOrigin HFOriginInstant HFPartial HFPercent HFPersist HFPipe HFPositions HFPositionsEx HFPrivacy HFProcessing HFProcessingDate HFProcessingDateEx HFProxy HFProxyExpect HFProxyExpectEx HFProxyRun HFProxyRunEx HFQpackAudit HFQpackBridge HFQpackCompletion HFQpackDecode HFQpackEx HFQpackInput HFQpackSection HFQpackState HFQpackTable HFQpackTransit HFQpackWire HFReceive HFRegisteredDate HFRegistry HFRegress HFRelay HFRelayConflict HFRelayFlow HFRelayFlowEx HFRelayPartial HFRelayScope HFRenegotiate HFRenegotiateEx HFRepr HFRequestFields HFRequestPolicy HFRequestPolicyFields HFResource HFResponseFields HFResponsePolicy HFResponsePolicyEx HFResponsePolicyRange HFResponsePolicyStatus HFReviewCompose HFRole HFRoles HFRouted HFSend HFSeq HFServerConn HFServerInterim HFServerRead HFStatus HFSwitch HFSwitchEx HFSwitchJoin HFSwitchJoinEx HFSwitchPath HFSyntax HFTarget HFTargetUri HFTrailer HFTrailerRelay HFTranslateContent HFTranslateEx HFTranslateFields HFTranslateIngress HFTranslateLedger HFTranslateLength HFTranslateMarks HFTranslateQueue HFTranslateQueueEx HFTranslateTarget HFTranslateTrailers HFTranslateTunnel HFTranslateTunnelEx HFTrip HFTunnelLink HFTunnelLinkEx HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits HFWebTarget HFXEvents HFXHops HFXInst HFXLink HFXOctets HFXOctetsEx HFXPairEx HFXProxy HFXRun = 6412 -->都受公理检查。本轮新增九个文件共 200 条结论，都不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -79,10 +79,13 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | `DeliveredAs t x i` | 下游客户端从 `x` 的字节区间读出一条响应，并记在自己的请求 `i` 名下 | 下游客户端 |
 | `SentFor t i c j` | 连接 `c` 的第 `j` 条请求是用下游第 `i` 条请求做成的 | 代理 |
 
-安全证明最终关心的是：`GeneratedFor t c g j`、`SelectedByProxy t c g x`、`DeliveredAs t x i` 同时成立时，是否有 `SentFor t i c j`。**本轮没有把它写进任何定义，也没有声称它对一般代理成立。**
+安全证明最终关心的是 `HFXHops.Paired`：`GeneratedFor t c g j`、`SelectedByProxy t c g x`、`DeliveredAs t x i` 同时成立时，有 `SentFor t i c j`。**它是单独的一条性质，没有写进执行的任何定义，也没有声称它对一般代理成立。**
+
+**单独使用时的边界。** `SelectedByProxy` 按连接编号和起点找 `g`，`DeliveredAs` 按区间找 `x`，两者单独成立都不说明那个实例确实生成过。`g` 的存在由 `GeneratedFor` 给出；`x` 的存在由 `SelectedByProxy` 给出，因为它要求 `x` 在代理给出的响应之中。所以三个关系要一起使用，`Paired` 就是这样写的。
 
 支撑这些关系有意义的定理：
 
+- `sent_once`：上游的一条请求最多由下游的一条请求做成，所以 `SentFor` 里的 `i` 由连接和请求编号唯一确定。
 - `one_origin`、`one_client`：同一处字节最多对应一个生成实例，所以「取用了哪一条」「客户端读到哪一条」不会有歧义。
 - `hold_begun`：代理取用的请求，方法、目标与版本都与客户端开始的同编号请求一致，只有请求头时也成立。
 - `pick_sent`：代理取用的响应，是为一条确实在那条连接上开始过的请求而读的。
@@ -96,8 +99,10 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | 定理 | 内容 |
 | --- | --- |
 | `paired` | 代理用 `/a` 的响应回答第一条请求，四个关系成立且对得上 |
-| `crossed` | 代理用 `/b` 的响应回答第一条请求。四个关系同样成立，只是响应原本为 `/b` 生成，客户端却记在 `/a` 名下 |
+| `crossed` | 代理用 `/b` 的响应回答第一条请求。响应原本为 `/b` 生成，客户端却记在 `/a` 名下，并且证明了那条上游请求**不是**由 `/a` 做成（`~ SentFor`） |
 | `same_wire` | 上面两条执行在所有连接上的事件完全相同，只有代理的选择不同 |
+| `wire_blind` | 合在一起的结论：同一个代理程序有两条执行，连接投影相同，一条满足 `Paired`，另一条不满足 |
+| `no_wire_test` | 推论：对这个代理程序，没有任何只看连接事件的性质与 `Paired` 等价 |
 
 这是模型里的执行，说明关系之间确实相互独立，不涉及任何真实软件。
 
@@ -125,7 +130,7 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | 读取或越过 | 事件的区间 `overs w t` |
 | 提交或放弃 | 沿用 HF-X-I 的 `HFXInst.Committed`、`XsDrop` 与读取事件 |
 
-各阶段可以交错：到达的条件只是「已写出的开头」，读取的条件只是「已到达」。没有哪一步要求消息已经完整生成或完整写出。
+各阶段可以交错：到达的条件只是「已写出的开头」，读取的条件只是「已到达」。对端开始读取时，消息不必已经完整写出。**生成仍是一步完成的**：HF 在开始一条请求、回答一条请求或给出提前响应时，一次确定整条消息的文本，之后才逐段写出。所以这里支持的是「边写边读」，不是「边生成边写」；流式生成不在本模型内。
 
 | 评审要求 | 定理 | 内容 |
 | --- | --- | --- |
@@ -137,7 +142,7 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 
 这些定理的条件只有 `XRun`。它们说明字节**从哪条消息来**，不说明对端把它**当成哪条消息**。`HFXOctetsEx.cut_short` 说明两者可以不同：服务器生成了正文五个字节、以关闭连接定界的响应，只写出三个就关闭，客户端读到一条正文为三个字节的完整响应。原响应始终没有写完，而客户端的读取没有任何错误迹象。
 
-这也回答了上一轮关于 `HXTail.tr_whole` 的问题：没有 HF 规则排除这种情况，所以这个条件不是多余的。
+这也回答了上一轮关于 `HXTail.tr_whole` 的问题：没有 HF 规则排除这种情况，所以保留这个条件有理由。这里没有证明在 HS610 其余前提都成立时，去掉它主定理就一定不成立。
 
 ## 六、与 RT、REF 的对应（HFX19、HFX20）
 
@@ -159,6 +164,8 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 
 - 三个关系的定义针对两侧都是 HTTP/1.1 的执行。RT 的下游是 HTTP/2，这一侧只用到「哪条流得到了哪个回答」，没有给出 HTTP/2 客户端按字节读取的 `DeliveredAs`。
 - `PRun` 允许任何选择，因此它本身不保证任何安全性质；`crossed` 就是它允许的执行。
+- 消息在生成时文本已经完整，不支持流式生成。
+- `HXPair.chain` 需要 `InOrder`、已经推进过去的请求编号与完整读取的响应，没有证明任意两条合规连接组合后都只剩代理选择问题。
 - `program` 记录代理能把消息做成什么样，只在各个适配里具体给出。`PPick` 的「只到了响应头」目前只有 `broken_off` 使用；一条响应边收边发的过程（`HFRelayFlow`）没有接入，由 `Arriving` 做成的下游响应仍是整条生成。
 - RT 的中止与重置（RT-III-A 的 `RTAbort`）没有接入，它在本轮期间才定稿，适合作为后续适配。
 - `InOrder` 是条件，不是一般执行的性质；它是否由 `DomRange` 推出仍未判定，属于 HS 线登记的同一问题。
@@ -178,3 +185,10 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | 字节来自哪条消息 | `HFXOctets.over_origin`、`HFXOctets.origin_kept` |
 | 消息没有写完 | `HFXOctets.WrittenWhole`、`HFXOctets.stopped_unwritten` |
 | RT、REF 的执行 | `HXRt.exec_history`、`HXRef.joint_history` |
+
+## 九、评审整改
+
+| 意见 | 处理 |
+| --- | --- |
+| HFX-F05：错配要有严格的否定证明 | `HFXHops.sent_once` 证明来源唯一；`HFXPairEx.crossed` 明确给出 `~ SentFor`；`HFXPairEx.wire_blind` 把两条执行合并为一个不可区分性定理，另有推论 `no_wire_test` |
+| HFX-F06：收紧关系与完整性的表述 | 第三节写明两个关系单独使用时的边界；第五节与第七节写明生成是一步完成的，不支持流式生成 |

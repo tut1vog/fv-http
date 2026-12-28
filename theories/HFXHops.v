@@ -18,6 +18,15 @@
     [SentFor i c j] have the same [i] is a property that an execution may
     have or not ([HFXPairEx] has one of each kind).
 
+    [SelectedByProxy c g x] finds [g] by its connection and its first octet
+    and [DeliveredAs x i] finds [x] by its interval: neither says that such
+    an instance was generated.  They are to be used with [GeneratedFor],
+    and with [x] among the responses given ([SelectedByProxy] has that).
+    [Paired] is the property to be proved of an intermediary, on top of
+    these.
+
+    - [sent_once]: a request upstream was sent for at most one request
+      downstream;
     - [one_origin], [one_client]: the first two are functions of the
       octets: a response in hand has at most one origin, and what the
       client read has at most one generated instance;
@@ -139,6 +148,26 @@ Proof.
 Qed.
 Theorem one_client t s (x x' : rinst) y : Run t s -> In x (gens (down_ev t)) -> In x' (gens (down_ev t)) -> (rd_from y, rd_to y) = ri_span x -> (rd_from y, rd_to y) = ri_span x' -> x = x'.
 Proof. intros R I I' E E'. apply (gens_at _ _ _ _ _ _ (h1_down _ _ _ _ _ _ _ R) I I'). rewrite E in E'. injection E' as E' _. exact E'. Qed.
+
+(** A request upstream is made of one request in hand: so there is at most
+    one request downstream that it was sent for. *)
+Theorem sent_once t s c j i i' : Run t s -> SentFor t i c j -> SentFor t i' c j -> i = i'.
+Proof.
+  intros R (r & k & v & I & Ec & Ej & Es & N) (r' & k' & v' & I' & Ec' & Ej' & Es' & N').
+  pose proof (sends_begun _ _ _ _ _ _ _ c R) as Eb.
+  assert (P : forall y, In y (sends t) -> sd_conn y = c -> qi_num (sd_inst y) = j -> nth_error (filter (fun x => sd_conn x =? c) (sends t)) j = Some y).
+  { intros y Iy Cy Jy. assert (If : In y (filter (fun x => sd_conn x =? c) (sends t))) by (apply filter_In; split; [exact Iy|apply Nat.eqb_eq; exact Cy]).
+    apply In_nth_error in If as (n & Nn). pose proof (map_nth_error sd_inst _ _ Nn) as Nb. rewrite Eb in Nb.
+    destruct (nth_error (p_up s) c) as [[kc sc]|] eqn:Nc.
+    - pose proof (proj2 (begun_back _ _ _ _ _ _ _ (proj1 (up_proj _ _ _ _ _ _ _ R) _ _ Nc) Nb)) as En. rewrite Jy in En. subst n. exact Nn.
+    - apply nth_error_None in Nc. rewrite (proj2 (up_proj _ _ _ _ _ _ _ R) _ Nc) in Nb. destruct n; discriminate Nb. }
+  pose proof (P _ I Ec Ej) as A. rewrite (P _ I' Ec' Ej') in A. injection A as ->. congruence.
+Qed.
+
+(** What the two connections and the intermediary's own choice should give
+    together: whoever gets a response is the one it was generated for.  It
+    is no part of an execution. *)
+Definition Paired t : Prop := forall c g j x i, GeneratedFor t c g j -> SelectedByProxy t c g x -> DeliveredAs t x i -> SentFor t i c j.
 
 (** A response in hand was read for a request that was begun there. *)
 Theorem pick_sent t s k h : Run t s -> nth_error (picks t) k = Some h -> exists x, nth_error (begun (up_ev (h_conn h) t)) (h_for h) = Some x /\ qi_num x = h_for h /\ qi_req x = h_req h.
