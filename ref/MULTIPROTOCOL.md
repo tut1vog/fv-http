@@ -49,13 +49,17 @@ printf hello | _build/ref-quic/bin/python ref/quic.py client 127.0.0.1 8443 ca.p
 
 每条 QUIC 连接启动一个提取核心进程。传输层提供已协商 h3 的加密连接，以及按流有序的二进制片段、流号和 FIN，并分别通知流复位、停止发送和连接终止。控制器 [RefH3Run](../theories/RefH3Run.v) 决定每条流的用途、何时发出请求、怎样回答以及全部错误码。
 
-**服务范围。** 服务端回答 GET / 与 POST /，只接受 https 且 authority 精确匹配本地监听地址和端口，返回的正文小于 16384 字节。QPACK 只使用静态表和原文字段表示，动态表容量为零。不提供推送和 CONNECT。客户端只接受一个状态为 200 的最终响应，对其他响应用 0x100 结束连接。
+**服务范围。** 服务端与 HTTP/1.1、HTTP/2 源站是同一个服务：回答 GET / 与 POST /，其他方法、路径和 authority 得到相应的状态码，`Expect: 100-continue` 先得到 100。合法的 CONNECT 得到 4xx，不提供隧道。不提供推送和早期数据。内容长度不限。客户端接受任意状态码、中间响应和尾部，一次报告全部请求的结果。
 
-**对端的合法选择。** 单向流按首部的类型识别，不依赖流号和到达次序。[RefH3Door](../theories/RefH3Door.v) 的 `uni_right` 把每条流的读取对应到 HF 的流类型和控制流转换，`unknown_tolerated` 证明未知与保留类型不引起错误。对端可以使用任意合法设置，可以打开 QPACK 编码器流和解码器流，只要不发改动动态表的指令。客户端不等待对端的 SETTINGS 就发出请求。
+**QPACK。** 作为解码器，两端都支持动态表，容量 4096，最多 16 条阻塞流，按 RFC 9204 发送确认、取消和插入计数。作为编码器，两端只用静态表和原文表示，不开启编码器流，RFC 9204 §2.1 允许这样做。
 
-**结束的方式。** 单条请求出错时只结束这一条流：不提供的请求为 0x10b，不完整的请求为 0x10d，格式错误的请求为 0x10e，其他流继续。放弃整条连接时，错误码与依据对应，例如关键流关闭为 0x104，控制流缺少 SETTINGS 为 0x10a，帧出现在错误的流上为 0x105，字段段无法解码为 0x200。没有对端过错时用 0x100。[RefH3Abort](../theories/RefH3Abort.v) 的 `stops_grounded` 和 `refused_grounded` 证明每次放弃和拒绝都有依据，`supported_served` 证明在预先判定的输入族上服务端不放弃连接，并回答每个应当回答的请求。[RefH3Conform](../theories/RefH3Conform.v) 的 `h3_conforms`、`h3_reports`、`h3_addressed` 和 `h3_closes` 覆盖任意执行。
+**对端的合法选择。** 单向流按首部的类型识别，不依赖流号和到达次序。[RefH3Door](../theories/RefH3Door.v) 的 `uni_right` 把每条流的读取对应到 HF 的流类型和控制流转换，`unknown_tolerated` 证明未知与保留类型不引起错误。对端可以使用任意合法设置。客户端不等待对端的 SETTINGS 就发出请求。
 
-**互操作实验。** `test_mux.py` 让提取程序的服务端和客户端分别与 aioquic 自带的 HTTP/3 层通信，后者使用 ls-qpack 编解码，两个方向都包含并发请求和分段正文。双方共用同一个 QUIC 传输库，对端的动态表也保持关闭，所以这只是一次独立 HTTP/3 层的实验，不能说明与一般 HTTP/3 实现互通。
+**结束的方式。** 单条请求出错时只结束这一条流：不提供的请求、被取消的请求和 GOAWAY 之后的请求为 0x10b，不完整的请求为 0x10d，格式错误的请求为 0x10e，其他流继续。客户端对 GOAWAY 排除的请求以 0x10c 停止读取。放弃整条连接时，错误码与依据对应，例如关键流关闭为 0x104，控制流缺少 SETTINGS 为 0x10a，帧出现在错误的流上为 0x105，字段段无法解码为 0x200。源站收到 SIGTERM 后以 GOAWAY 声明不再接受新的请求，把已经开始的回答完。客户端得到全部结果后以 0x100 关闭。[RefH3Fault](../theories/RefH3Fault.v) 的 `stops_grounded` 和 [RefH3Acts](../theories/RefH3Acts.v) 的 `http3_holds` 证明每次放弃、复位和停止读取都有依据。放弃的原因分为对端违规、本地限制和传输三类，程序写到标准错误。
+
+**互操作实验。** `test_mux.py` 让提取程序的服务端和客户端分别与 aioquic 自带的 HTTP/3 层通信，后者使用 ls-qpack 编解码，两个方向都包含并发请求和分段正文。另有逐事件的测试，直接向控制器给出手写的字节。双方共用同一个 QUIC 传输库，所以这只是一次独立 HTTP/3 层的实验，不能说明与一般 HTTP/3 实现互通。
+
+**封闭系统。** 本仓库的客户端与源站直接相连时，[RefH3Closed](../theories/RefH3Closed.v) 证明任意切分、交错和中断下的安全性，以及不中断时的完成。`test_mux.py` 用提取的两个程序按同样的传输规则作随机调度，核对报告。见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
 
 [RefH3](../theories/RefH3.v) 的 `ref3_decode_ok` 将字节解析接到 InstQpack 和 Qpack 的解码关系。`ref3_progress` 和 [RefMuxPolicy](../theories/RefMuxPolicy.v) 的 `scoped_write`、`scoped_progress` 针对最初的单消息读取函数，证明匹配的 GET、POST 请求在任意合法流号、分段和交错下可得到相应答复。现在的程序不再调用那个读取函数，这些定理作为消息构造的独立结果保留。
 

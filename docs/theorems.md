@@ -3945,24 +3945,86 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 具体实现验证 IV-X-D3-B2-A：提前最终响应（IV801–IV830）
 
-见 [`iv-x-d3b2a.md`](iv-x-d3b2a.md)。待用户验收。
+见 [`iv-x-d3b2a.md`](iv-x-d3b2a.md)。结果 C，两个子域达到 A。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `NgxEarly.attributed`、`NgxEarly.attributed_after` | 每个最终响应属于一个已完成的请求，或者是最后一个事件，属于处理器手中的当前请求 | 对 `Expect` 的检查只看请求字段 |
 | `NgxEarly.early_counted` | 每个请求至多一个最终响应 | 同上 |
 | `NgxEarly.settled`、`NgxEarly.late_runs` | 没有提前响应的状态由 `NgxLateRun` 的执行到达；先前的执行都在内。不保持时间次序 | 同上 |
-| `NgxFate.fate_past` | 已完成请求的正文，每个字节都为它取走，全部是处理或全部是丢弃 | IV-O419、IV-O420 |
+| `NgxFate.fate_past` | 已完成请求的正文，每个字节都为它取走，全部是处理或全部是丢弃 | IV-O419、IV-O420b |
 | `NgxFate.fate_open`、`NgxFate.shut_stays` | 未完成请求中，读取位置之后的字节既没有处理也没有丢弃；连接关闭后保持不变 | 同上 |
 | `NgxFate.reuse_done`、`NgxFate.no_reuse_early` | 连接交给下一个请求时，正文已经全部取走，响应已经写完；提前响应的状态不能直接复用 | 同上 |
 | `NgxEarlyNext.early_exchange`、`NgxEarlyNext.second_ip` | 下一个请求从上一个请求的结尾开始；第二个请求已读的区间 | 后者要求连接上是合法请求 |
-| `HccEarly.early_order` | 三方时序中，每个接收方只有发送方已给出的字节 | IV-O419、IV-O420 |
+| `HccEarly.early_order` | 三方时序中，每个接收方只有发送方已给出的字节 | 函数模型 `HccEarly.egrun` |
 | `HccEarly.early_observed` | 第二个请求的正文未读完、响应可以已写出时，观察良构、一致，目标都能识别时是 `Safe` | `HccEarly.Whole`：HAProxy 已读完两个请求；并且已写完它们 |
 | `HccLess.less_Safe`、`HccLess.less_Gap` | 只减少读方的信息，`Safe` 保持；去掉写方的列表，成为 `Gap` | 原观察良构、一致 |
-| `HccLess.unfinished_viol`、`HccLess.safe_needs_message` | 只列已写完的消息时判为 `Viol`；`Safe` 的记录必须列出响应所属的完整消息 | 只涉及 HCC v1 的定义 |
+| `HccLess.unfinished_viol`、`HccLess.safe_needs_message` | 只列已写完的消息时判为 `Viol`；`Safe` 的记录必须列出响应所属的完整消息 | 只涉及 HCC v1 的定义；要求没有连接级响应 |
 | `HccEarlyWit.early_runs` | 提前响应、随后丢弃正文、关闭、复用四种执行 | 函数模型的运行 |
-| `HccEarlyWit.no_duty` | 没有 IV-O419 时，下一个请求从上一个请求的正文开始 | 去掉前提的模型，不是关于 nginx 的结论 |
-| `HccEarlyTwo.early_two_safe` | 第二个请求提前响应时的五种观察都是 `Safe`，去掉写方列表后是 `Gap` | 函数模型的状态 |
+| `HccEarlyWit.no_duty` | 没有 IV-O419 时，交接给下一请求的缓冲区仍包含上一请求的未处理正文 | 去掉前提的模型，不是关于 nginx 的结论 |
+| `HccEarlyTwo.early_two_safe` | 第二个请求提前响应时的五种观察都是 `Safe`，去掉写方列表后是 `Gap` | 函数模型的状态；同样形状的状态由一次执行到达（`HccEarlyRun.run_safe`） |
+
+## 具体实现验证 IV-X-D3-B2-B：提前响应的端到端证据（IV831–IV860）
+
+见 [`iv-x-d3b2b.md`](iv-x-d3b2b.md)。结果 C，三个子项达到 A。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapNums.forwarded`、`HapNums.relayed_unfinished` | 每条后端消息由哪个客户端请求生成，写给该请求的响应从哪里读到；请求可以未完成 | 只用 HAProxy 的执行 |
+| `NgxPlace.begins_at`、`NgxPlace.answers_message` | nginx 的第 `n` 个请求对象从第 `n` 条消息的开头开始，编号为 `n` 的响应按这条消息的方法生成 | 连接上是合法请求文本的前缀 |
+| `HccWhose.whose`、`HccWhose.whose_apart` | 回传给客户端的每个响应，对应一个客户端请求、一条后端消息与 nginx 的一个生成事件；按编号而不是内容区分 | IV-O419、IV-O420b；`HccWhose.Scene` |
+| `NgxOctets.took_once`、`NgxOctets.apart`、`NgxOctets.handed_rest` | 每个位置至多取走一次；取走与丢弃的区间不重叠；下一个请求得到其后的全部字节 | IV-O419、IV-O420b |
+| `HccOctets.where_is`、`HccOctets.taken_was` | 当前正文剩余的每个字节恰好处于四种状态之一；已取走的字节只属于一个请求 | 同上 |
+| `HccOctets.lost_came`、`HccOctets.closed_run` | 延迟关闭丢弃的字节确实到达过；关闭之后已有的归属记录不再改变，新的字节仍可能到达 | 函数模型 `HccEarly.egrun` |
+| `HccEarlyRun.run_all`、`HccEarlyRun.lingers` | 两个请求都被提前回答的一次完整执行；失败关闭与延迟关闭 | 函数模型的运行 |
+| `HccEarlyRun.run_safe`、`HccEarlyRun.run_whose` | 执行到达的状态在 HCC v1 中是 `Safe`；第二个响应的归属 | 同上 |
+| `HccXLess.safe_reads`、`HccXLess.unread_not_safe` | HCC-X v0.1 的 `Safe` 要求每个被回答的请求都被完整读取 | 只涉及 HCC-X v0.1 的定义 |
+| `HccXRun.run_seen` | 同一次执行的七个状态在 HCC-X v0.1 中的判定 | 具体执行 |
+| `HccXSeen.begun_not_safe`、`HccXRun.closed_never_safe`、`HccXRun.lingers_never_safe` | 当前请求未读完时不是 `Safe`；带着未读正文关闭之后永远不是 `Safe` | 后两条限于见证的配置 |
+
+## 具体实现验证 IV-X-D3-B2-C：一般的 Safe（IV861–IV890）
+
+见 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)。结果 A。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccXSafe.never_viol` | 任意执行的任意时刻，观察都不是 `Viol` | `HccXSafe.Env`；内容符合 `HccXSeen.Views`；列出正在写的消息 |
+| `HccXSafe.settled_safe`、`HccXSafe.safe_iff`、`HccXSafe.two_verdicts` | 观察是 `Safe`，当且仅当状态已完成；否则是 `Gap` | 同上，并且声明写方的列表完整 |
+| `HccXSafe.views_there` | 符合条件的内容存在 | `HccXSafe.Env` |
+| `HccXSafe.settled_means` | 已完成时没有读到一半的请求，消息全部写出并取得，响应全部读到，每个正文都已取完 | 同上 |
+| `HccXSafe.settled_whose` | 已完成时写给客户端的每个响应属于哪个请求 | 同上 |
+| `NgxSpans.life_place`、`NgxSpans.ip_place` | nginx 的第 `n` 个请求对象占据第 `n` 条消息；当前请求的读取从它的开头开始 | 连接上是合法请求文本的前缀 |
+| `HapSpans.texts_now`、`HapSpans.made_whole` | HAProxy 的消息都非空，只有最后一条可以不完整；完整消息的内容来自哪个请求 | 只用 HAProxy 的执行 |
+| `HccPlainRun.run_plain` | 先读完正文再回答的执行 | 函数模型的运行 |
+| `HccXSafeWit.closed_stays_gap` | 带着未读正文关闭之后，域内的后续状态都是 `Gap` | 见证的配置；后续状态仍在域内 |
+| `HccXSafeWit.verdicts`、`HccXSafeWit.f_apart` | 九个状态由一般定理得到的判定；内容相同的两个请求各自的响应 | 具体执行 |
+
+## 具体实现验证 IV-X-E1：完整两跳的转发一致性（IV891–IV920）
+
+见 [`iv-x-e1.md`](iv-x-e1.md)。结果 A。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccTwoSafe.two_never_viol` | 任意执行的任意时刻，两跳观察都不是 `TViol` | `HccTwoFirst.Env2`；内容符合 `HccTwoSeen.Views1` 与 `HccXSeen.Views` |
+| `HccTwoSafe.two_safe`、`HccTwoSafe.two_safe_iff`、`HccTwoSafe.two_hop_verdicts` | 整链是 `TSafe`，当且仅当状态已完成（`HccTwoSafe.Settled2`）；否则是 `TGap` | 同上 |
+| `HccTwoSafe.two_views` | 两跳符合条件的内容存在 | `HccTwoFirst.Env2` |
+| `HccTwoSafe.proxy_evidence` | 每条消息由哪个客户端请求生成，每个响应由哪个 nginx 响应转来，两者经由同一条消息相连，没有重复 | 同上 |
+| `HccTwoSafe.converted`、`HccTwoSafe.converted_back` | 请求与响应的转发符合 HCC-X 的转换条件 | 同上 |
+| `HccTwoFirst.first_never_viol`、`HccTwoFirst.first_safe` | 客户端到 HAProxy 一跳不是 `Viol`；已完成则 `Safe` | 同上 |
+| `HccClient.client_matches` | 按 RFC 9112 读取的客户端，读出的响应就是写出的响应的前若干个 | 收到的字节是响应文本序列的前缀 |
+| `HapTaken.taken_at`、`HapTaken.taking_at` | HAProxy 读取的位置就是客户端请求的位置 | 只用 HAProxy 的执行；后者需要 IV-O411 |
+| `HccTwoSafe.rest_reached` | 第二跳已完成、响应都已写出时，客户端可以读出全部响应 | `HccXSafe.Env` 等 |
+| `HccTwoWit.early_two`、`HccTwoWit.reuse_two`、`HccTwoWit.unread_gap` | 提前响应、正文丢弃与连接复用；内容相同的两个请求，以及对调记录后的 `TViol`；客户端没有读取时是 `TGap` | 具体执行 |
+
+## 具体实现验证 IV-X-FINAL：总报告（IV921–IV930）
+
+见 [`iv-x-final.md`](iv-x-final.md)。这是引用 IV-X 的统一入口，所列定理已冻结。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HccTwoFinal.two_hop_final` | 域内执行的任一状态：内容存在，两跳观察良构且无冲突，`TSafe` 当且仅当已完成，否则 `TGap`；转发记录正确 | `HccTwoFirst.Env2` 与执行模型的合同 |
+| `HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_settled` | 域内两跳各自 `Safe`，当且仅当整链 `TSafe` | 同上 |
+| `HccTwoFinal.hops_not_chain` | 两份观察只有转发记录不同，两跳都是 `Safe`，整链一个是 `TSafe`，一个是 `TViol` | 具体观察；后一份没有执行见证 |
 
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
@@ -5004,6 +5066,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSCond.v`
 
 `layout_funr`、`dom_range_tail_iff`、`answers_for_nil`、`ok3_framings`、`layout_tail_iff`、`after_cond`。
+### `theories/HSPre.v`
+
+`closed_not_reads`、`told_not_reads`、`r408_says_close`、`after_not_reads`、`low_not_reads`、`l_after_pre`、`after_pre_run`、`ak7_reads`、`ak7_owner`、`as7_done`、`pre_ic`、`after_framings`、`after_gtab`、`ic_ev_snoc_rec`、`recs_keep_below`、`after_keeps_below`、`resolves_of_table`、`resolves_pre_run`、`after_got1`、`after_resolves_run`、`final_close_not_reads`、`after_cond_run`。
 
 ## HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）
 
@@ -5026,6 +5091,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExpectConnEx.late_continue`、`HFExpectConnEx.decided_not_written` | 内容先到再决定 100：只到第一档；100 已决定未写出就读内容：只到第二档 | 具体字节 |
 | `HFExpectConnEx.direct_take_breaks`、`HFExpectConnEx.together_ok` | 头部单独到达后一步读完整个请求不合规；头部与内容一起到达时一步读完合规 | 具体字节 |
 | `HFExpectConnEx.joint_two_expect`、`HFExpectConnEx.joint_early_reuse`、`HFExpectConnEx.joint_early_dropped`、`HFExpectConnEx.joint_waiting_breaks` | 客户端不等 100 的整条连接合规运行；等待内容的服务器在任何客户端下都不合规 | 具体字节 |
+### `theories/HSSides.v`
+
+`dom_range_no_safe_faithful`、`layout_split`、`layout_server`、`server_layout_sound`、`table_span_status`、`server_span_status`、`server_statok`、`server_funr`、`after_server_layout`、`low42_server_layout`、`after_statok_server`、`low42_statok_server`、`server_layout_q`、`server_q_sound`、`server_q_statok`、`seam_tables`、`recs_grow_at`、`idled_no_inst`、`after_seam_sides`、`after_client_seen`、`low42_client_seen`、`after_sources`、`low42_sources`。
+### `theories/HSNoViol.v`
+
+`finalok_pre_run`、`finalok_pre_range`、`dom_range_noviol`、`after_path_nil`、`after_dom_range_nil`、`after_vgroups`、`after_corr`、`after_no101`、`after_dom_range_noviol`、`after_finalok_pre`、`after_noviol`。
+### `theories/HSConverge.v`
+
+`said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`、`strun_ext`、`dom_range_noviol_step`、`after_ext`、`after_noviol_step`（另有两状态之间的运行关系 `HSConverge.STExt`）。
 
 ## HTTP 协议形式化 HS-O51 的审查
 
@@ -5064,14 +5138,55 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFReviewCompose.hit_verdict`、`HFReviewCompose.raised_midway` | 缓存命中的条件结果与通用裁决一致；推送额度中途增大时可分段接续 | 条件适用；两段之间解码器与承诺历史不变 |
 | `HFTunnelLink.start_bridge`、`HFTunnelLink.through` | 从匹配的切换位置接入隧道，两个方向分别给出来源 | 已建立的匹配握手、协议契约与逐跳切换条件 |
 
+## HTTP 执行语义 HF-X-I（HFX01–HFX10）
+
+见 [`hf-x-i-v1.md`](hf-x-i-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXRun.xrun_jrun`、`HFXRun.xlift`、`HFXRun.xlift_from` | 带事件的执行与 HF 的运行互相转换，提升可以接在给定前段之后 | 无 |
+| `HXRead.jtr_xrun`、`HXRead.xrun_jtr` | 转换保留逐步的状态与标签 | 无 |
+| `HFXRun.xstep_jstep`、`HFXEvents.xrun_authentic`、`HFXEvents.authentic_xrun` | 每个事件所指动作的条件在发生时成立，且该步就是那条 HF 规则；由这样的事件组成的序列是执行 | 无 |
+| `HFXEvents.no_false_event` | 没有把读头部记成越过字节、没有零长度的越过响应、没有「未结束」的结束事件 | 无 |
+| `HFXInst.gens_layout`、`HFXInst.gens_one` | 生成的响应实例就是服务器各组，文本首尾相接为已写与待写的字节，一个位置只有一个实例 | 无 |
+| `HFXInst.early_kept`、`HFXInst.answer_new` | 提前响应并入响应组前后是同一实例，回答时只生成其后的响应 | 无 |
+| `HFXInst.idled_alone`、`HFXInst.dropped_not_taken`、`HFXInst.closed_unsent` | 连接自己的 408 不对应已提交的请求；被放弃的请求不会再被提交；客户端关闭后没发完的请求不会发完 | 无 |
+| `HXRead.steady_begun`、`HXRead.begun_steady` | `Steady` 对执行的要求就是连接自己的 408 在同编号请求开始之后生成 | 无 |
+| `HXRead.read_gen` | 读取区间等于同组同次序的生成区间 | `SteadyT`、`Framings`、`reads` |
+| `HXRead.cross_apart` | 有一条执行，客户端记录的读取区间不属于任何生成的响应 | 宽松档客户端 |
+| `HXTail.tail_facts` | 以客户端读取连接自己的 408 结尾的执行，给出前段、两侧事实与布局事实 | `TailRun` |
+| `HXTail.tail_run_noviol_dom`、`HXTail.tail_run_noviol_own` | 在满足 `TailRun` 的执行上重新建立 HS610 的条件性结论，状态表由执行算出；后者的域直接使用执行自己的服务器路径 | `TailRun`、`DomRange`、`HCCI(strip)`、`Agree` |
+| `HXEx.after_run`、`HXEx.after_run_noviol` | 上一条的条件在 HS516 的执行上全部成立，状态表与手写的相同 | 实例 |
+| `HXEx.early_run` | 先写 100、再读正文、再回答的执行，全程两个实例 | 实例 |
+
+## 代理双连接执行历史 HF-X-II（HFX11–HFX20）
+
+见 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXProxy.down_proj`、`HFXProxy.up_proj`、`HFXProxy.erase`、`HFXProxy.lift` | 联合历史在每条连接上的部分是该连接的执行；去掉代理动作得到连接的交错执行，反过来都能补上历史 | 无 |
+| `HFXProxy.send_cause`、`HFXProxy.give_cause`、`HFXProxy.records_kept` | 来源记录所指的事情在它之前发生，执行继续时记录不变 | 无 |
+| `HFXHops.one_origin`、`HFXHops.one_client` | 取用的响应与客户端读到的响应各对应至多一个生成实例 | 无 |
+| `HFXHops.cut_off`、`HFXHops.never_answered`、`HFXHops.shut_gives` | 连接结束后，没读完的响应、没得到回答的请求保持原状；停止写出后不再给出响应 | 无 |
+| `HFXHops.sent_once` | 上游的一条请求最多由下游的一条请求做成 | 无 |
+| `HFXPairEx.crossed`、`HFXPairEx.wire_blind`、`HFXPairEx.no_wire_test` | 有一条严格错配的执行，与正确配对的执行在所有连接上完全相同；没有只看连接的性质与 `HFXHops.Paired` 等价 | 实例 |
+| `HFXLink.interleave_history`、`HFXLink.history_aligned` | `HFInterleave.run` 的每条运行都有历史；`aligned` 由历史推出 | 后者需要 `Proper` |
+| `HFXOctets.put_origin`、`HFXOctets.got_origin`、`HFXOctets.over_origin` | 写出、到达、读取的字节依次追到此前的写出事件与所属消息 | 无 |
+| `HFXOctets.stopped_unwritten`、`HFXOctets.origin_kept` | 写方停止后没写完的消息永远不完整；字节的来源在执行继续时不变 | 无 |
+| `HFXOctetsEx.cut_short` | 以关闭定界的响应没写完就关闭，客户端读成一条完整响应 | 实例 |
+| `HXRt.exec_history`、`HXRt.exec_mispaired` | RT 的每条执行都有历史，事件表逐项同序相等；RT 的错配就是历史上的错配 | 无 |
+| `HXRef.joint_history`、`HXRef.ref_pairs` | 参考代理的每条执行都有覆盖全部连接的历史，响应读自只为同一条请求服务的连接 | 参考代理 |
+| `HXPair.chain` | 上下游两侧各自的归属都正确，剩下的一环是代理的选择 | 两条连接各自满足 `InOrder` |
+
 ## 可执行参考实现 REF
 
 见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务的已证子集 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站，HTTP/2 目标已知支持明文 HTTP/2 |
-| `RefHFConforms.ref_aborts` | 放弃连接的那一步有依据，写在对端发来的内容上。HTTP/2 的依据分为三类，不都是对端违规。HTTP/3 的错误码与对端实际发来的内容相符 | HTTP/2 或 HTTP/3 执行放弃了连接 |
+| `RefHFConforms.ref_conforms` | 五种执行各自满足 `ProvedConformance`，即 HF 适用义务中已证的部分 | 没有放弃连接，连接通向目标源站，HTTP/3 证书已验证，请求目标属于同一源站，HTTP/2 目标已知支持明文 HTTP/2 |
+| `RefHFConforms.ref_aborts` | 放弃连接的那一步有依据，写在对端发来的内容上。HTTP/2 的依据分为三类，不都是对端违规。HTTP/3 的依据归为对端违规、本地限制或传输 | HTTP/2 或 HTTP/3 执行放弃了连接 |
 | `RefH2Safe.never_stuck` | HTTP/2 程序没有内部失败，自己写出的每一帧都通过 HF 的审计 | 任意输入 |
 | `RefHFConforms.http2_conforms` | HTTP/2 客户端和源站的每次执行在每个时刻都满足 `ProvedConformance`，包括已被放弃的执行 | 客户端的连接通向目标源站，该源站已知支持明文 HTTP/2，对端任意 |
 | `RefH2Abort.blame_shown`、`RefH2Abort.no_false_blame` | 归咎于对端时有不依赖审计的 HF 证据，其余情形 GOAWAY 只报 INTERNAL_ERROR | 任意一次放弃 |
@@ -5084,7 +5199,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefH2Support.support` | GET 与带任意内容的 POST 在同一连接上都得到源站的回答 | 请求通过 `RefH2Support.served_jobs` |
 | `RefH2Flows.client_prompt`、`RefH2Flows.server_goes_on` | 程序等待输入时，没有发完的内容只在等窗口、有流量控制的欠账，或该流被 GOAWAY 排除 | 任意输入 |
 | `RefH2Flows.content_is_no_origin` | 两个内容相同的响应各有来源；对调之后内容看不出区别，来源的结论不成立 | 具体执行 |
-| `RefHFConforms.ref_lives` | 不会放弃连接，HTTP/3 源站回答每个应当回答的请求 | 输入满足 `SupportedInput`，HTTP/2 要求对端是本仓库的另一个程序 |
+| `RefHFConforms.ref_lives` | 不会放弃连接 | 输入满足 `SupportedInput`，HTTP/2 要求对端是本仓库的另一个程序，HTTP/3 按对端的字节判定 |
+| `RefHFConforms.http3_conforms` | HTTP/3 客户端和源站的每次执行在每个时刻都满足 `ProvedConformance`，包括已被放弃的执行，放弃时有依据和归责 | 证书已验证，客户端的连接通向目标源站，对端与传输事件任意 |
+| `RefH3Verdict.given_up`、`RefH3Safe.never_stuck` | HTTP/3 放弃连接的事件、依据和类别，此后不再有动作；没有内部失败 | 任意输入 |
+| `RefH3Verdict.served_origin` | HTTP/3 源站的每个响应都关联到同一次通信的请求实例、正文、写出的字节、授权决定和目标，同意提供的请求都指向本机源站 | 任意输入 |
+| `RefHFConforms.http3_progress` | 源站收齐的每条请求都已得到服务定义的回答；客户端收齐全部响应时已完成并报告每个任务的响应 | 对端的消息通过 `RefH3Support.script_ok`，字节切分与交错任意 |
+| `RefHFConforms.http3_closed`、`RefH3Closed.closed3_holds` | HTTP/3 客户端与源站两个程序相连，双端各自合规，都不放弃连接，也不复位任何流；每条流上读到的是对方写出的开头，每个请求和响应对应确定的任务与字段段实例，客户端对每条请求的结论准确 | 任意切分、跨流交错和中断，传输符合 `RefH3Pair.brings`，证书已验证，客户端部分需连接通向目标 |
+| `RefH3Closed.closed3_bounded`、`RefH3Closed.closed3_done`、`RefH3Closed.fair_finishes` | 任何执行的步数有上限；结束时客户端报告了每条请求的正确响应 | 上限无条件；完成要求连接不中断，并且还有事件可以发生时传输不永远停住 |
+| `RefH3Conform.sound_facts` | 会话的建立、QPACK 历史、双向审计、响应的归属、GOAWAY 和连接管理针对同一个状态 | 任意输入 |
+| `RefH3Origin.crossed`、`RefH3Origin.content_is_no_origin` | 一端读到的事件是另一端写出的事件的开头，每个消息头的流号、序号和八位组区间相同；内容相同不说明来源相同 | 传输按序不变地传送该流 |
+| `RefH3Ex.all_served`、`RefH3Ex.table_awaited` | 两个 HTTP/3 程序之间一次完整的执行；引用动态表的请求等待表项后得到回答 | 具体执行 |
 | `RefHFConforms.aborted_order` | 放弃连接之后不再有动作，此前发出的内容有序合规 | 执行放弃了连接 |
 | `RefHFConforms.http1_conforms` | HTTP/1.1 源站、客户端和代理的每次执行满足 `ProvedConformance`，不会放弃连接 | 客户端的连接通向目标源站，其余无条件 |
 | `RefOriginConform.origin_holds` | 源站的一次执行同时对应一个接收会话和一条服务器状态序列，拒绝路径、期待、生命期和处理次序都是后者的结论 | 任意输入 |
@@ -5101,7 +5225,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefUserSend.client_exchange` | 客户端与任意服务器之间的等待、提前响应与分段发送 | 单条请求 |
 | `RefRelay.relay_runs`、`RefRelay.relayed_origin` | 代理两侧是 HF 的连接执行，每个响应来自对应的上游响应，或者是代理自己的回答 | 任意输入 |
 | `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |
-| `RefH2Conform.mux_conforms`、`RefH3Conform.h3_conforms` | 帧、流状态、压缩、流量控制和消息检查 | 任意输入 |
+| `RefH2Conform.mux_conforms`、`RefH3Conform.all_audited` | 帧、流状态、压缩、流量控制和消息检查 | 任意输入 |
+
+## 往返执行 RT
+
+见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md) 与 [`rt-iii-a.md`](rt-iii-a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RTSys.exec_facts` | 事件都符合状态中的数据，每次转发、读取、写出和回答恰好有一个事件 | 任意执行 |
+| `RTGen.source_found` | 代理读到的每条响应都有来源，即源站为同号请求写出的实例 | 任意执行 |
+| `RTGen.assoc_mispaired`、`RTGen.mispaired_assoc` | 关联冲突来自错误配对；错误配对成为关联冲突 | 任意执行；后者要求响应已写给客户端 |
+| `RTGen.paired_no_assoc` | 没有代理关联类冲突 | 代理把每条流自己请求的响应交还给它 |
+| `RTEx.right_way_safe`、`RTEx.crossed_viol` | 正确配对判 Safe；响应互换判 Viol，而两跳各自 Safe | 具体执行 |
+| `RTEx.same_octets` | 字节、连接状态和逐跳观测都相同的两次执行，裁决相反 | 具体执行 |
+| `RTRightEx.no_judge_of_hops` | 只看两条连接双方状态和两跳观测的判定函数，分不出 Safe 与 Viol | 具体执行 |
+| `RTRight.right_consistent` | 观测良构，没有任何一类冲突 | 任意执行的任意时刻，代理正确 |
+| `RTRight.right_safe` | 观测判 Safe | 代理正确，执行结束，没有以两个斜线开头的 OPTIONS 目标 |
+| `RTRight.partial_gap` | HTTP/2 连接上有未完成的消息时判 Gap | 任意执行，代理正确 |
+| `RTRight.nothing_waits` | HTTP/1.1 连接上决定发送的消息都已发出、收到并读取 | 没有上游请求在等响应 |
+| `RTRightEx.paired_not_right` | 响应配对正确不等于代理正确 | 具体执行 |
+| `RTAbortObs.abort_consistent` | 观测良构，没有任何一类冲突 | 任意执行的任意时刻，流可被重置，上游可关闭，代理正确 |
+| `RTAbortObs.unsent_disposed` | 登记为放弃的上游响应满足 HCC-X 对处置的要求 | 同上 |
+| `RTAbortObs.cut_message_gap`、`RTAbortObs.unserved_gap`、`RTAbortObs.untaken_gap` | 判 Gap | 同上，且当前状态分别有未完成的消息、读到而没有转发也没有答完的请求、已写出而未被读取的请求 |
+| `RTAbortEx.gateway_cannot_say` | 代理对请求记任何状态，都不能同时适用于源站读过与没有读过请求的两次关闭 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

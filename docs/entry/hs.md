@@ -351,6 +351,10 @@
 
 见 [`hs-vi-b-first-v1.md`](hs-vi-b-first-v1.md)。`theories/HSXFirst.v` 关闭了 HS-F261 第三层的第一个实例。`HSXFirst.first_run` 是 `HSAfter.l_after` 的第一次交换走到两端都办完为止的真实运行（末状态是 HF 自己走到的 `HSAfter.ak4` 与 `HSAfter.as4`）；`HSXFirst.first_xf` 的每一张表都由 `HSXObs`／`HSXViews` 的投影函数从那个末状态算出来，手工给的只有 span 布局要的响应文本，而 `HSXFirst.first_out` 证明它就是服务器写出的字节。**关键差别**：`HSXNormal.NormalDir` 要的 `br b = bw b` 在 `HSXNormal.one_obs` 里是装配进去的，这里两张表分别从两端算出来而相同是证出来的——`HSXFirst.first_dirq_same` 与 `HSXFirst.first_dirr_same`；响应方向那一条的理由是客户端按 `HSXObs.cmeth` 取自己发出那条请求的方法、服务器按日志里 `Took q` 的 `req_method q`，两者相同（`HSXFirst.first_cmeth`）。裁决是 `HSXFirst.first_xf_safe`（`XOneH1B.HSafe`）、`first_xf_not_viol`、`first_xf_not_gap`，前提只剩 `HSOne.TargetDet`。仍 OPEN 的是一般投影定理：响应方向缺一条 HF 定理，说客户端归档的响应实例就是服务器写出的那一个实例。
 
+<!-- entry results-main 1368 -->
+### HS629：连接级 408 可以先于任何请求
+
+见 [`hs-vi-b-begun-v1.md`](hs-vi-b-begun-v1.md)。`theories/HSXBegun.v` 回答「`HSFinal.DomRange` 与 `HFXRun.XRun` 能否推出 `HXRead.GenAfterBegun`」，**答案是不能，反例在域内**。`HSXBegun.tbegun` 是两步执行：服务器在一个请求字节都没有收到的连接上登记一条 `Idled` 条目（空输入时 `HFDuplex.AnswersFor` 的方法标记就是空串，`HSXBegun.answers_nil`），然后写出带 `connection: close` 的 408 并关闭连接，RFC 9110 §15.5.9 明确允许。`HSXBegun.begun_run` 给出这条 `HFXRun.XRun`，`HSXBegun.begun_refusals`（没有 `Refused` 条目）与 `HSXBegun.begun_status`（唯一响应是 408）让 `HXTail.own_dom_range` 给出 `HSXBegun.begun_dom` 的域成员资格，而 `HSXBegun.not_genafter` 说明条件不成立：这条 408 是服务器日志第 0 条，组号为 0，而前缀里 `begun` 为空，条件要的是 `0 < 0`。汇总定理是 `HSXBegun.dom_run_not_genafter`。域里没有能排除它的条件：`HFLimits.RefusalEntry` 只约束 `Refused` 形状的条目，对 `Idled` 恒真，而会排除这条执行的计数条件属于 `SORead.STRun`，不属于域。结论是 `HXRead.GenAfterBegun` 是一条**排除了合法执行的额外条件**，HF-X 把它作为显式前提携带是正确的，凡是用到它的结论都应当写明不覆盖连接级响应先行的执行。
 <!-- entry results-main 1367 -->
 ### HS626–HS628：HCC-X 的第一条一般安全定理
 
@@ -1155,6 +1159,10 @@
 
 `HSXFirst.first_run` 是一条真实运行，`HSXFirst.first_xf` 完全由投影函数从它的末状态算出，`HSXFirst.first_dirq_same` 与 `HSXFirst.first_dirr_same` 证明两端的表相同（不是装配进去的），`HSXFirst.first_xf_normal` 给出 `HSXNormal.NormalObs`，于是 `HSXNormal.normal_safe` 给出 `XOneH1B.HSafe`。前提只剩 `HSOne.TargetDet`。
 
+<!-- entry results-proved 1519 -->
+### 域不蕴含「响应生成在请求开始之后」：`HSXBegun.dom_run_not_genafter`
+
+`HSXBegun.begun_run` 是一条真实执行：服务器未收到任何请求字节就以 408 关闭连接。`HSXBegun.begun_dom` 给出 `HSFinal.DomRange`，`HSXBegun.not_genafter` 给出 `~ HXRead.GenAfterBegun`。`HFLimits.RefusalEntry` 只约束 `Refused` 形状的条目，计数条件属于 `SORead.STRun` 而非域。
 <!-- entry results-proved 1518 -->
 ### 记录两端一致的连接判为安全：`HSXNormal.normal_safe`
 
@@ -1624,6 +1632,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2180 -->
 - HS630（HS-VI-B）：`HSXFirst.first_run`（真实运行，末状态 `HSAfter.ak4`／`HSAfter.as4`）、`HSXFirst.first_out`／`first_said`／`first_cmeth`、`HSXFirst.first_dirq_same`／`first_dirr_same`（两端分别算出的表相同，证出来的）、`HSXFirst.first_xf_wf`、`HSXFirst.first_xf_normal`（`HSXNormal.NormalObs`，前提只剩 `HSOne.TargetDet`）、`HSXFirst.first_xf_safe`／`first_xf_not_viol`／`first_xf_not_gap`。HS-F261 第三层的第一个实例。
 
+<!-- entry roadmap-done 2169 -->
+- HS629（HS-VI-B）：`HSXBegun.answers_nil`、`HSXBegun.u408`、`HSXBegun.begun_run`（服务器未收到任何请求字节即以连接级 408 关闭的真实执行）、`HSXBegun.begun_refusals`、`HSXBegun.begun_status`、`HSXBegun.begun_dom`（域成员资格）、`HSXBegun.not_genafter`、`HSXBegun.dom_run_not_genafter`（`HSFinal.DomRange` 与 `HFXRun.XRun` 不蕴含 `HXRead.GenAfterBegun`，反例在域内）。
 <!-- entry roadmap-done 2168 -->
 - HS626–HS628（HS-VI-A，**待用户验收**）：`HSXNormal.src_of_nodup`（区间互异时取用关系唯一，字节区间作实例身份是良定义的）、`HSXNormal.NormalDir` 与 `normal_dir_noconflict`／`normal_dir_no_boundary`／`normal_dir_no_overlap`／`normal_dir_taken`／`normal_dir_keys`／`normal_dir_sourced`／`normal_dir_traced`／`normal_dir_full`（一个方向写出的每条消息都被完整读到时，候选的冲突子句与证据三项）、`HSXNormal.NormalObs` 与 `normal_no_conflict`／`normal_complete`／`normal_safe`／`normal_not_viol`／`normal_not_gap`（第一条一般安全定理）、`HSXNormal.one_obs_normal`／`one_obs_safe`（定理非空）。
 
@@ -2014,6 +2024,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry limitations-scope 3570 -->
 - **HS630 关闭的是第三层的一个实例，不是一般投影定理**：`HSXFirst.first_xf_normal` 证的是这一条执行上两端的表相同，用的是计算。一般形式要走 `HSJoint.conn_read_at` 加上响应方向的对应物，而响应方向那一半目前没有：**客户端归档一条响应时，没有一条 HF 定理说它归档的实例就是服务器写出的那一个实例**。另外完整性标志（两个方向的 `bwc`、`brc` 与 `bp = None`）仍是观察自己声明的字段，本轮的运行满足所声明的情况，但不是执行强迫取这些值；这条执行也只有一次正常完成的交换，流水线、连接级响应与 HEAD 的执行都不满足 `HSXNormal.NormalObs`。
 
+<!-- entry limitations-scope 3547 -->
+- **用到 `HXRead.GenAfterBegun` 的结论不覆盖连接级响应先行的执行**（HS629）：该条件不能由 `HSFinal.DomRange` 导出，`HSXBegun.dom_run_not_genafter` 给出域内反例（服务器未收到任何请求字节即以 408 关闭连接，`Idled` 条目不受 `HFLimits.RefusalEntry` 约束）。它是一条排除了合法执行的额外前提，不是派生性质；要覆盖这类执行需要把「响应归档到哪条请求」与「这条请求是否已经开始」分开记录，而不是加强域。
 <!-- entry limitations-scope 3560 -->
 - **HS626 的一般安全定理分三层归档**（HS-F261）：`HSXNormal.normal_safe`（满足 `NormalObs` 的良构观察判 `XOneH1B.HSafe`）已证；`HSXNormal.one_obs_normal`／`one_obs_safe`（存在满足条件的观察）已证，保留 `HSOne.TargetDet` 前提，而且那是**手工装配的观察，不是第二条真实 HF 执行见证**；「正常 HF 执行必然产生这样的观察」仍是 OPEN。`NormalDir` 已经要求读写两表相等，这本身就承担了协议执行里重要的一部分一致性义务，所以第一条不能读成协议保证了它。`HSXNormal.src_of_nodup` 归为区间身份构造的条件正确性：HF 执行的记录是否满足所需的区间互异性质，需要另外证明。
 
@@ -2554,6 +2566,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7210 -->
 `theories/HSXFirst.v` 只用 `theories/HSAfter.v` 的状态与步骤构件重走第一次交换，观察的每一张表取自 `theories/HSXObs.v` 与 `theories/HSXViews.v` 的投影函数，裁决走 `theories/HSXNormal.v` 的 `normal_safe`；它不修改 HF、HCC-X 或其他研究线的任何文件。
 
+<!-- entry architecture-relations 7202 -->
+`theories/HSXBegun.v` 把 `theories/HFServerConn.v` 的空闲拒绝规则与 `theories/HFDuplex.v` 的 `AnswersFor` 接到 `theories/HFXRun.v` 的事件执行上，域成员资格取自 `theories/HXTail.v` 的 `own_dom_range`，被否证的条件取自 `theories/HXRead.v` 的 `GenAfterBegun`；它不修改 HF、HCC-X 或其他研究线的任何文件。
 <!-- entry architecture-relations 7201 -->
 `theories/HSXNormal.v` 只对任意 `XOneH1B.hobs` 说话：它把「一个方向写出的每条消息都被完整读到」写成 `NormalDir`，由此推出该方向上候选的全部冲突子句与证据三项，再由 `NormalObs` 合成一般安全定理。它用 `theories/HSXObs.v` 的区间引理（`src_of_in`、`in_indexed`）与 `theories/HSXViews.v` 的视图完整性引理，但不依赖任何一条具体执行；非空实例按 HF 的记录手工装配，与运行的连接留给 HS-VI-B。
 
@@ -2818,6 +2832,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry guide-paths 8625 -->
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 
+<!-- entry guide-paths 8617 -->
+- 想知道「HF-X 的 `HXRead.GenAfterBegun` 是不是可以从域证出来」：读 `theories/HSXBegun.v`——`dom_run_not_genafter` 是域内反例，报告 [`hs-vi-b-begun-v1.md`](hs-vi-b-begun-v1.md) 第二节逐条列出域里为什么没有能排除它的条件。
 <!-- entry guide-paths 8616 -->
 - 想知道「候选到底要一条连接长成什么样才判安全」：读 `theories/HSXNormal.v` 的 `NormalDir` 与 `NormalObs` 两个定义，再看 [`hs-vi-a-normal-v1.md`](hs-vi-a-normal-v1.md) 第一节；第二节是 HCC v1 与 HCC-X 已证差异的完整对照表，第三节是交给 SD-II 的问题清单。
 
@@ -3857,6 +3873,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 `first_run`、`first_out`、`first_said`、`first_cmeth`、`first_dirq_same`、`first_dirr_same`、`first_hq_bw`、`first_hr_bw`、`first_tabs`、`first_keys`、`first_keys_r`、`first_dirq_normal`、`first_dirr_normal`、`first_xf_wf`、`first_xf_normal`、`first_xf_safe`、`first_xf_not_viol`、`first_xf_not_gap`。
 
+<!-- entry theorems-lines 3878 -->
+### `theories/HSXBegun.v`
+
+`answers_nil`、`u408`、`begun_run`、`begun_refusals`、`begun_status`、`begun_dom`、`not_genafter`、`dom_run_not_genafter`。
 <!-- entry theorems-lines 3877 -->
 ### `theories/HSXNormal.v`
 

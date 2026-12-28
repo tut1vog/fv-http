@@ -3,6 +3,7 @@ import argparse
 import asyncio
 from functools import partial
 from pathlib import Path
+import signal
 import subprocess
 import sys
 
@@ -29,14 +30,14 @@ class Endpoint(QuicConnectionProtocol):
             port = self._transport.get_extra_info("sockname")[1]
             mode = ["server", f"127.0.0.1:{port}"]
         self.worker = subprocess.Popen([EXE, "quic-worker", *mode], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        for method, body in self.jobs:
-            self.worker.stdin.write(f"job {method} {len(body)}\n".encode() + body)
+        for method, path, body in self.jobs:
+            self.worker.stdin.write(f"job {method} {path} {len(body)}\n".encode() + body)
 
     def event(self, line, data=b""):
         w = self.worker
         w.stdin.write(line.encode("ascii") + b"\n" + data)
         w.stdin.flush()
-        given = []
+        given = []  # the outcome of each request, in order
         while (action := w.stdout.readline()) != b"end\n":
             match action.split():
                 case [b"send", i, fin, n]:
@@ -44,16 +45,23 @@ class Endpoint(QuicConnectionProtocol):
                     self.transmit()
                 case [b"drop", i, code]:
                     self._quic.reset_stream(int(i), int(code))
+                    self.transmit()
+                case [b"quit", i, code]:
                     self._quic.stop_stream(int(i), int(code))
                     self.transmit()
-                case [b"give", n]:
-                    given.append(w.stdout.read(int(n)))
-                case [b"close", code]:
-                    if given:
+                case [b"give", i, what, n]:
+                    given.append((int(i), what.decode(), w.stdout.read(int(n))))
+                case [b"given"]:
+                    if not self.answers.done():
                         self.answers.set_result(given)
+                case [b"close", code]:
                     self.close(error_code=int(code))
                 case _:
                     raise RuntimeError("the controller stopped")
+
+    def leave(self):
+        if self.worker:
+            self.event("leave")
 
     def stop(self):
         w, self.worker = self.worker, None
@@ -90,10 +98,55 @@ class Endpoint(QuicConnectionProtocol):
 
 
 async def request(host, port, ca, jobs):
+    """The outcome of each job (method, path, content), in order, as
+    (stream, "status=200" or why there is none, content)."""
     config = QuicConfiguration(is_client=True, alpn_protocols=["h3"], cafile=ca)
     make = partial(Endpoint, authority=f"{host}:{port}", jobs=jobs)
     async with connect(host, port, configuration=config, create_protocol=make) as p:
         return await asyncio.wait_for(p.answers, 15)
+
+
+async def listen(port, cert, key):
+    # This listener accepts exactly the local IPv4 authority. The
+    # client independently verifies the certificate chain and host.
+    from cryptography import x509
+    from ipaddress import ip_address
+    names = x509.load_pem_x509_certificate(Path(cert).read_bytes()).extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    if ip_address("127.0.0.1") not in names.get_values_for_type(x509.IPAddress):
+        raise ValueError("the listener requires a certificate covering 127.0.0.1")
+    config = QuicConfiguration(is_client=False, alpn_protocols=["h3"])
+    config.load_cert_chain(cert, key)
+    live, leaving = set(), asyncio.Event()
+
+    def leave():
+        """SIGTERM: every connection says that it takes no more requests,
+        and the program ends with the last of them."""
+        leaving.set()
+        for p in list(live):
+            p.leave()
+
+    class Served(Endpoint):
+        def start(self):
+            super().start()
+            live.add(self)
+
+        def stop(self):
+            super().stop()
+            live.discard(self)
+
+        def quic_event_received(self, event):
+            super().quic_event_received(event)
+            if leaving.is_set() and isinstance(event, HandshakeCompleted):
+                self.leave()
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, leave)
+    server = await serve("127.0.0.1", port, configuration=config, create_protocol=Served)
+    print("READY", server._transport.get_extra_info("sockname")[1], flush=True)
+    try:
+        await leaving.wait()
+        while live:
+            await asyncio.sleep(0.05)
+    finally:
+        server.close()
 
 
 async def main():
@@ -107,31 +160,21 @@ async def main():
     c.add_argument("host")
     c.add_argument("port", type=int)
     c.add_argument("ca")
-    c.add_argument("method", choices=["GET", "POST"])
+    c.add_argument("method")
+    c.add_argument("--path", default="/")
     c.add_argument("--count", type=int, default=1, choices=range(1, 33))
     a = parser.parse_args()
     if a.mode == "server":
-        # This listener accepts exactly the local IPv4 authority. The
-        # client independently verifies the certificate chain and host.
-        from cryptography import x509
-        from ipaddress import ip_address
-        cert = x509.load_pem_x509_certificate(Path(a.cert).read_bytes())
-        names = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-        if ip_address("127.0.0.1") not in names.get_values_for_type(x509.IPAddress):
-            raise ValueError("the listener requires a certificate covering 127.0.0.1")
-        config = QuicConfiguration(is_client=False, alpn_protocols=["h3"])
-        config.load_cert_chain(a.cert, a.key)
-        server = await serve("127.0.0.1", a.port, configuration=config, create_protocol=Endpoint)
-        print("READY", server._transport.get_extra_info("sockname")[1], flush=True)
-        try:
-            await asyncio.Future()
-        finally:
-            server.close()
-    else:
-        body = sys.stdin.buffer.read() if a.method == "POST" else b""
-        for b in await request(a.host, a.port, a.ca, [(a.method, body)] * a.count):
-            sys.stdout.buffer.write(b)
+        await listen(a.port, a.cert, a.key)
+        return 0
+    body = sys.stdin.buffer.read() if a.method == "POST" else b""
+    good = True
+    for sid, what, b in await request(a.host, a.port, a.ca, [(a.method, a.path, body)] * a.count):
+        print(f"stream={sid} {what}", file=sys.stderr)
+        sys.stdout.buffer.write(b)
+        good = good and what.startswith("status=")
+    return 0 if good else 1
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(asyncio.run(main()))

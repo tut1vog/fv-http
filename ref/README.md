@@ -1,6 +1,6 @@
 # REF · 可执行 HTTP 参考实现
 
-首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。总定理 `RefHFConforms.ref_conforms` 证明的是 HF 适用义务的一个子集，完整的适用义务尚未证明，尚缺的入口列在 [CONFORMANCE.md](CONFORMANCE.md#7-适用而尚未证明的义务)，同一文件给出全部入口的逐条判定。可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
+首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。总定理 `RefHFConforms.ref_conforms` 给出 HF 适用义务中已证的部分。入口清单中适用于三种协议的入口都已证，其中一个带有条件，逐条判定与各阶段的剩余义务见 [CONFORMANCE.md](CONFORMANCE.md)。可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
 
 ## 完整复验
 
@@ -87,6 +87,18 @@ REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个�
 ## REF-X：HTTP/2 的完整执行
 
 HTTP/2 双端的每次执行合在 `RefHFConforms.http2_conforms` 中，适用的 HF 入口全部已证，程序没有内部失败。客户端与源站直接相连的封闭系统合在 `RefHFConforms.http2_closed` 中：任意切分、交错和中断下，每个响应都有按流号和序号确定的来源；连接不中断时，执行一定结束，每条请求都得到正确的响应。各文件的分工见 [REF-VII](MULTIPROTOCOL.md#ref-vii--http2)，结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
+
+## REF-X：HTTP/3 的完整执行
+
+HTTP/3 双端的每次执行合在 `RefHFConforms.http3_conforms` 中，对端和传输事件任意。同一条 QUIC 连接两端的封闭系统合在 `RefHFConforms.http3_closed` 中，由三个文件给出。
+
+| 文件 | 可核验的结论 |
+| --- | --- |
+| [RefH3Speak](../theories/RefH3Speak.v) | 两个程序各自会在每条流上写出什么。这份清单在执行之前就能写出，只要对方按它说话，自己也按它说话（`server_party`、`client_party`）。 |
+| [RefH3Pair](../theories/RefH3Pair.v) | 封闭系统 `closed3` 和传输能够报告的事件 `brings`。双方始终满足对方的输入条件（`closed3_joined`）。 |
+| [RefH3Closed](../theories/RefH3Closed.v) | 来源、实例对应和不放弃连接（`closed3_holds`），执行必然结束（`closed3_ends`），不中断时以全部请求得到回答而结束（`closed3_done`、`fair_finishes`）。 |
+
+结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
 
 ## 与 HF 最终入口的对应
 
