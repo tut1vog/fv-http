@@ -2,7 +2,7 @@
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-**状态：** 第一至四轮与 F261–F269 已随 PR #850 合入 main。第八、九节是下一轮（L3 其余五项复查与登记），待用户验收。
+**状态：** 第一至四轮与 F261–F269 已随 PR #850 合入 main。第八、九节是下一轮（L3 其余五项复查与登记，PR #867），第十节是 F265、F266，待用户验收。
 
 **原则（RT-III-A 评审第八节）：安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题。** 本阶段的完成性候选都只改完整性条件，冲突一律仍由 v0.1 在原观察上判定（`UClose.viol_not_safeA`、`UClose.viol_not_safeU`）。
  按 PR #846 评审第六节，从“历史机制推出违反”转向反方向：HCC-X 的冲突能否在忠实观察下推出独立定义的通信错误。冻结的 HCC-X v0.1 一处未改（`check-sd-ii-v1.py` 核对冻结登记的散列）。新定理在 `theories/UErr.v`，第三轮的两跳条款在 `theories/UErr2.v`，第四轮的 H1 边界类条款在 `theories/UErr3.v`；候选：V-C1、V-C7 在 `theories/UClose.v`，V-C2、V-C6 在 `theories/UCand.v`，V-C8 在 `theories/UViewC.v`；全部登记在 `evidence/sd-ii-v/v1.json`。
@@ -270,3 +270,27 @@ RT 的见证 `cancel_unsent_gap` 在 PR #853，尚未合入，本轮没有在 RT
 - `RTOverEx.Keeps` 的五项（ke_lawful、ke_safe、ke_open、ke_wrong、ke_cut）登记为后续版本的必要回归检查，不是充分标准。
 - 接受新的 Safe 判定时逐项回答：新增的终止事实由哪一方提供；能否从该方自身的执行历史推出；是否保留已经发生的写入、读取和归属事实；为什么这些事实足以解除原来的完整性义务。
 - RT 的四条验收限制：不能通过省略已经发生的通信事实获得 Safe；不得要求一端声明只有另一端才能知道的事实；仍可能继续的部分消息不得被提前认定为永久终止；新增合法终止表达后，必须保持既有真实冲突的判定。
+
+## 十、F265、F266（`UCand2`，只是候选，不应用）
+
+### F265：把 Changed 分成语义差异与定界差异
+
+`XOneH1B.hok` 比较十个分量。其中七个是消息说了什么（`UCand2.hsem`：角色、方法、目标、字段、内容、尾部字段、响应所答复的方法），三个是定界证据（`UCand2.hframe`：请求内容的起点、响应正文规则、是否关闭连接），`UCand2.hok_split`。据此：
+
+- `ChangedSem`：双方视图在消息内容上不一致；`ChangedFrame`：内容一致，只在定界证据上不同。两者都蕴含 Changed（`UCand2.sem_changed`、`UCand2.frame_changed`）；反过来 Changed 必属其一（`UCand2.changed_split`，不用公理，所以写成双重否定）。
+- 依赖 Changed 的 L3 见证都是语义差异：`UCand2.f30_sem`、`UCand2.f29_sem`、`UCand2.f28_sem`；PH-25、26 是目标身份不同（`UFaith2.f25`、`UFaith2.f26`）。
+- `UCand2.frame_witness`：一跳上两侧记录覆盖相同字节，视图只差请求内容起点，v0.1 判 Viol，它是 ChangedFrame 而不是 ChangedSem。区间由区间条款单独比较，所以区间一致时这种差异没有独立的通信意义。按 V-C8 的裁决（不全局修改 hok），这里不提出全局修改，只登记分类；`h1cl`（是否关闭连接）该归入哪一类，交用户裁决。
+
+### F266：Dangling、Unrelayed 改为记录有效性检查（候选 V-C9）
+
+`UCand2.TConflictV` 去掉 Unrelayed 与 Dangling，`UCand2.TWFV` 把“没有这两种情况”作为记录检查，判定为 `UCand2.TSafeV`、`UCand2.TViolV`、`UCand2.TGapV`。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UCand2.tsafe_iff`、`UCand2.tgap_iff` | Safe、Gap 完全不变 |
+| `UCand2.tviolV_tviol`、`UCand2.tviol_V` | 候选的 Viol 就是记录通过两项检查的 v0.1 Viol |
+| `UCand2.faithful_same` | 对物理代理的忠实观察，两版 Viol 一致（依据 `UErr2.dangling_unfaithful`、`UErr2.unrelayed_unfaithful`） |
+| `UCand2.m30_changes`、`UCand2.m29_changes`、`UCand2.t77_changes` | 裁决改变的例子：v0.1 判 Viol，候选判记录无效。这三条都建立在 B 跳空写方记录与 Dangling 上 |
+| `UCand2.f30_kept`、`UCand2.f29_kept`、`UCand2.f21_kept` | 忠实重建后的违反在候选下保持 |
+
+这个候选去掉了两个冲突子句，按登记规则标为放松冲突、待用户裁决。它不把任何观察改成 Safe：改变的只是记录不忠实的观察，从 Viol 变为记录无效。
