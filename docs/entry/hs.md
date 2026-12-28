@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1361 -->
+### HS601–HS605：条件性排除 Viol，一条有实例的定理
+
+见 [`hs-v-c-noviol-v1.md`](hs-v-c-noviol-v1.md)（**待用户验收**）。`theories/HSNoViol.v` 按评审要求交 `DomRange(e) ∧ C(e) ⇒ ¬Viol(π(e))` 的形式。`HSPrefix.tail_noviol` 早已说明排除 `HCCv1.Viol` 比 `HCCv1.Safe` 便宜：只要 `RResolve.Resolves0`、`RHccI.HCCI qok (strip o cpre)`、`RResolve.StatOK`、`RResolve.FinalOK`、`RResp5.Agree` 五项，不要任何完整性条件，也不要 `RHccI.ObsWF`、`HSPrefix.OneTail`、`RHop5.FunR`。本轮把这五项按 HS591–HS600 找到的最窄来源各自接到运行上：`Resolves0` 来自 `HSPre.resolves_pre_run`、`StatOK` 来自 `HSSides.server_statok`（只依赖服务器）、`FinalOK` 来自本轮的 `finalok_pre_range`——`FinalOK cpre i sts` 只谈 `cpre` 与状态表，读的归档正是更早那个状态已经有的那份，所以 `reads` 同样只问最终归档之前的状态（`finalok_pre_run`）。剩下 `HCCI(strip)` 与 `Agree` 两项仍是显式前提，而且报告写明：**这两项是候选自己的性质，不是协议义务**。主定理是 `dom_range_noviol`，`C` 按「已由协议域保证／需要证明的执行形状／可选安全策略／当前证明技术限制／仍直接包含 HCC 性质」五类列在报告里；按 HS-F252 的要求，`SORead.STRun ⇒ HFMulti.Steady` 这条隐含依赖登记在「当前证明技术限制」一行。前提可满足：`after_dom_range_noviol` 把主定理应用到 200 后接连接级 408 的运行上，十八项前提逐条兑现（为此把 `HSDomRun.after_path` 按空闲方法＝空方法重放成 `after_path_nil`、`after_dom_range_nil`，使域成员资格与 `HSPre.after_pre_run` 说的是同一条运行），裁决本身是 `after_noviol`。
+
 <!-- entry results-main 1360 -->
 ### HS596–HS600：把投影的接缝一侧一侧分开
 
@@ -1110,6 +1115,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1512 -->
+### 条件性排除 Viol：`HSNoViol.dom_range_noviol`
+
+`DomRange` ＋ 执行形状 ＋ 服务器布局 ＋ 两项候选自己的性质（`HCCI(strip)`、`Agree`）⇒ `¬HCCv1.Viol`。`HSNoViol.finalok_pre_range` 把 `FinalOK` 的 `reads` 也移到更早的状态，`HSNoViol.after_dom_range_noviol` 是前提全部兑现的实例，`HSNoViol.after_noviol` 是那条运行上的裁决。
+
 <!-- entry results-proved 1511 -->
 ### 服务器自己就能给出的 `RResolve.StatOK`：`HSSides.server_statok`
 
@@ -1541,6 +1551,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2162 -->
+- HS601–HS605（HS-V-C，**待用户验收**）：`HSNoViol.finalok_pre_run` 与 `HSNoViol.finalok_pre_range`（`FinalOK` 只问更早状态）、`HSNoViol.dom_range_noviol`（条件性排除 `Viol`，`C` 分五类）、`HSNoViol.after_path_nil` 与 `HSNoViol.after_dom_range_nil`（域成员资格与运行同指一条执行）、`HSNoViol.after_dom_range_noviol`（前提全部兑现的实例）、`HSNoViol.after_noviol`（裁决）。
+
 <!-- entry roadmap-done 2161 -->
 - HS596–HS600（HS-V-C，**待用户验收**）：`HSSides.dom_range_no_safe_faithful`（F247）、`HSSides.ServerLayout` 与 `HSSides.server_statok`／`server_funr`／`table_span_status`（F249）、`HSSides.layout_split` 与 `HSSides.ServerLayoutQ`（F248）、`HSSides.seam_tables`／`recs_grow_at`／`idled_no_inst`／`after_seam_sides`（F250、F242）、`HSSides.after_sources` 与 `HSSides.low42_sources`（投影条件登记）。
 
@@ -1906,6 +1919,10 @@
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3540 -->
+- **条件性排除 `Viol` 的前提里仍有两项是 HCC 自己的性质**：`RHccI.HCCI qok (strip o cpre)` 与 `RResp5.Agree rokc (wv, rv)`。它们不是协议义务，所以 `HSNoViol.dom_range_noviol` 还不能由协议域单独推出首要命题。
+- **`SORead.STRun` 隐含要求 `HFMulti.Steady`**（`SORead.strun_steady`，HS-F252）：`HSNoViol.dom_range_noviol` 两处都要 `STRun`，所以它仍然隐含要求 `Steady`；`HSFinal.DomRange` 能否给出这条带标签的执行仍是独立问题。
 
 <!-- entry limitations-scope 3539 -->
 - **`HSSides.ClientSeen` 仍是假设**：客户端已收全服务器写出的字节、已归档全部响应，这两条在本线两条运行上成立（`HSSides.after_client_seen`、`HSSides.low42_client_seen`），一般执行上未证。拿 `HSLayout.LayoutOk` 当一般安全定理的执行域，会提前排除尚未收全、部分归档或两侧记录有差异的运行。
@@ -2411,6 +2428,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7195 -->
+`theories/HSNoViol.v` 把 `theories/HSPrefix.v` 的 `tail_noviol` 作为出口，五项义务分别取自 `theories/HSPre.v`（`Resolves0`）、`theories/HSSides.v`（`StatOK`）、本文件（`FinalOK`）与 `theories/HSAfter.v`、`theories/HSDomRun.v` 已证的那两项，域成员资格取自 `theories/HSFinal.v` 的 `DomRange`。
+
 <!-- entry architecture-relations 7194 -->
 `theories/HSSides.v` 把 `theories/HSLayout.v` 的 `LayoutOk` 拆成服务器侧与客户端侧，`theories/HSSeam.v` 的状态码结论改挂在服务器侧那一半上，并用 `theories/HSDomRun.v` 的 `tags_srv` 给出服务器那一侧接缝的一般定理；正反两条见证的分量来源取自 `theories/HSDomRun.v`、`theories/HSLow.v` 与 `theories/HSPre.v`。
 
@@ -2650,6 +2670,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8610 -->
+- 想知道「离首要命题还差哪两项」：读 `theories/HSNoViol.v` 的 `dom_range_noviol`——前提里只剩 `HCCI(strip)` 与 `Agree` 两项是候选自己的性质，其余都已归到协议域、执行形状或证明技术条件。
 
 <!-- entry guide-paths 8609 -->
 - 想知道「投影的哪些分量已经有来源、哪些还是假设」：读 `theories/HSSides.v`——`after_sources` 与 `low42_sources` 是那张登记表的形式化版本，`ClientSeen` 是仍然假设的那一条。
@@ -3663,6 +3686,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3871 -->
+### `theories/HSNoViol.v`
+
+`finalok_pre_run`、`finalok_pre_range`、`dom_range_noviol`、`after_path_nil`、`after_dom_range_nil`、`after_vgroups`、`after_corr`、`after_no101`、`after_dom_range_noviol`、`after_finalok_pre`、`after_noviol`。
 
 <!-- entry theorems-lines 3870 -->
 ### `theories/HSSides.v`
