@@ -1,8 +1,8 @@
 # HS-VI-B HS630：一条真实执行的记录满足 `NormalObs`
 
-HS626 证明了「满足 `HSXNormal.NormalObs` 的良构观察判 `XOneH1B.HSafe`」，HS-F261 把第三层「正常 HF 执行必然产生这样的观察」登记为 OPEN。本轮关闭这一层的第一个实例：**一条真实的 HF 运行，一份完全由投影函数从它末状态读出来的观察，以及这份观察满足 `NormalObs` 的证明。**
+HS626 证明了「满足 `HSXNormal.NormalObs` 的良构观察判 `XOneH1B.HSafe`」，HS-F261 把第三层「正常 HF 执行必然产生这样的观察」登记为 OPEN。本轮关闭这一层的第一个实例，按 HS-F266 的措辞归档为：**首条真实 HF 执行上的条件安全见证，读写记录相等已证明，完整性标志的统一提取仍待完成。**
 
-Rocq 文件是新增的 `theories/HSXFirst.v`（18 条结果）。HS 一百三十个文件<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXFirst HSXHead HSXLife HSXNormal HSXObs HSXViews = 2264 -->共有 2264 条定理、引理与推论。本轮没有引入公理，也没有未完成的证明（`scripts/check-hs.sh` 对每条逐一 `Print Assumptions`）。没有修改 HF、HCC-X 或其他研究线的任何文件。
+Rocq 文件是新增的 `theories/HSXFirst.v`（22 条结果）。HS 一百三十个文件<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXFirst HSXHead HSXLife HSXNormal HSXObs HSXViews = 2268 -->共有 2268 条定理、引理与推论。本轮没有引入公理，也没有未完成的证明（`scripts/check-hs.sh` 对每条逐一 `Print Assumptions`）。没有修改 HF、HCC-X 或其他研究线的任何文件。
 
 ## 一、运行
 
@@ -45,6 +45,20 @@ Lemma first_dirr_same : cl_takes_full ak4 l_first = srv_writes_full as4 [HFDuple
 | `first_xf_not_viol` | `~ XOneH1B.HViol` |
 | `first_xf_not_gap` | `~ XOneH1B.HGap` |
 
+## 三甲、HS-F265：请求区间也是服务器自己读出来的
+
+`first_qrd` 的请求取自服务器日志，而区间取自客户端的 `HSProjReq.qspan`，所以单凭 `first_dirq_same` 还不能说两端算出的区间相同。缺的那一环是 `HSXObs.srv_reads_of_run`（它背后是 `HSJoint.conn_read_at`）：那张表是服务器读取的记录，每一行的区间就是服务器自己的读取器落在的位置。本轮把它实例化到这条运行上——
+
+| 结果 | 内容 |
+|---|---|
+| `first_jrun` | 这条运行给出 `HFConn.JRun`（经 `SORead.strun_steady` 与 `HFMulti.steady_run`） |
+| `first_srv_reads` | `HSXObs.SrvReadRows`：请求行是服务器读取的记录 |
+| `first_read_span` | 这一行的区间就是服务器的 `HSJoint.ReadSpan` |
+
+## 三乙、HS-F266：还有哪些信息来自投影之外
+
+三类：span 布局要的响应文本列表（由 `first_out` 支撑）、完整性标志与「没有部分读取」的声明、以及 `HSOne.TargetDet` 这个前提。`first_buffers` 给出标志背后的执行事实——运行结束时两端都没有未读未写的字节，而且客户端收到的字节就是服务器写出的字节、服务器收到的就是客户端写出的——但标志本身仍是观察自己声明的字段。
+
 ## 四、这条结果的位置，以及还差什么
 
 按 HS-F261 的三层归档，本轮动的是第三层，但只动了一个实例：
@@ -60,7 +74,7 @@ Lemma first_dirr_same : cl_takes_full ak4 l_first = srv_writes_full as4 [HFDuple
 
 还要注意两处限定，它们没有因为本轮而消失：
 
-- 完整性标志（两个方向的 `bwc`、`brc`，以及 `bp = None`）仍是观察自己声明的字段。本轮的运行确实满足它们所声明的情况（运行结束时两端都没有未读未写的字节），但不是执行强迫取这些值。
+- 完整性标志（两个方向的 `bwc`、`brc`，以及 `bp = None`）仍是观察自己声明的字段。本轮的运行确实满足它们所声明的情况（`first_buffers`），但不是执行强迫取这些值；统一提取留给 HS637。
 - 本轮这条执行只有一次交换，而且是正常完成的那一类。双请求流水线、连接级响应、HEAD 那几条执行都不满足 `NormalObs`（`HSXHead.head_viol` 就是其中一条判 Viol 的）。
 
 坐标按 SD-II 的 V-15 是原始通信字节。
@@ -100,4 +114,4 @@ Lemma first_dirr_same : cl_takes_full ak4 l_first = srv_writes_full as4 [HFDuple
 
 ## 本轮的定理
 
-`theories/HSXFirst.v`（新建）：`first_run`、`first_out`、`first_said`、`first_cmeth`、`first_dirq_same`、`first_dirr_same`、`first_hq_bw`、`first_hr_bw`、`first_tabs`、`first_keys`、`first_keys_r`、`first_dirq_normal`、`first_dirr_normal`、`first_xf_wf`、`first_xf_normal`、`first_xf_safe`、`first_xf_not_viol`、`first_xf_not_gap`。
+`theories/HSXFirst.v`（新建）：`first_run`、`first_out`、`first_said`、`first_cmeth`、`first_dirq_same`、`first_dirr_same`、`first_hq_bw`、`first_hr_bw`、`first_tabs`、`first_keys`、`first_keys_r`、`first_dirq_normal`、`first_dirr_normal`、`first_xf_wf`、`first_xf_normal`、`first_xf_safe`、`first_xf_not_viol`、`first_xf_not_gap`；HS-F265／F266 整改新增 `first_jrun`、`first_srv_reads`、`first_read_span`、`first_buffers`。

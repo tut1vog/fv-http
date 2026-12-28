@@ -277,7 +277,7 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 
 4 条定理闭合。F291（接入 RT 的 `two_slashes_gap`）的情况：RT 的第一跳观察用 `XOneView.vfull1`，它要求 `RCore5.tview_of` 给出的分类为 `TIdent`，这个分类由 `SNTarget.tclass_of` 算出，属于冻结的 v0.1。V-C10 接入 RT 需要一个候选第一跳协议，用 `UTarget.tclass2` 重算请求视图的分类，再在 `RTRight.right_safe` 的证明中替换 `known_targets` 前提（它只在 `RTRight.job_full` 中用到）。下一步做这个候选协议与 `two_slashes` 的 Safe 证明。
 
-## 十七、F292、F293：响应重建字段的分类与对照（`theories/UConvR2.v`，候选，待用户评审）
+## 十七、F292、F293：响应重建字段的分类与对照（`theories/UConvR2.v`）
 
 按用户的四类划分 `HFProxy.remade_resp` 的六个字段。判断标准：转换差异是否有独立的通信错误意义，即接收方会不会因为这个差异，对同一条消息得出不同的语义。
 
@@ -290,7 +290,7 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 | Via | 不属于当前安全性质（登记理由） | RFC 9110 §7.6.3 允许编辑与合并成员；Via 不改变客户端或源站对消息的解释。循环检测是另一项性质，不在 HCC-X 中 |
 | Connection | 不属于当前转换性质（登记理由） | 逐跳字段；连接是否关闭由每一跳的 `h1cl` 与单跳判定检查 |
 
-**采用备选甲（协调者先选，待用户评审）。** 原划分把 Content-Length 登记为“不属于当前转换性质”，理由是有内容时内容由 `vc` 比较（`UConvR.fwd1r` 的 `agree eq (vc a) (vc b)`），HTTP/1.1 一跳上长度决定读方边界（`XOneH1B.hv` 的 `h1bd`，由 `XOneH1B.hok` 比较，读错长度即 `XOneH1B.Boundary` 冲突）。这个理由有两种情况覆盖不到：（1）HEAD 与 304：两侧边界都是 `NoBody`，内容为空，`vc` 与 `h1bd` 都比较不到长度值，而 Content-Length 在这里说的是对应 GET 的表示长度（RFC 9110 §8.6）；（2）下游一跳是 HTTP/2 或 HTTP/3（`XOneView.view1`）时，长度不决定边界，`vok1` 不检查 Content-Length 与内容是否一致（RFC 9113 §8.1.1 规定这样的消息格式错误）。所以改为在转换中检查。原划分列为备选；另一备选是 Via 也检查，按 `HFProxy.ViaOk` 的形式。
+**用户已批准备选甲（09:50 评审 #880）：** Content-Length、Date、Proxy-Authenticate、Proxy-Authentication-Info 纳入跨跳转换检查；Via 排除（当前研究范围不含代理路径与循环检测，Via 的协议义务仍属 HF 合规性研究）；Connection 排除跨跳比较（逐跳语义，由各跳分别验证）。用户同时指出 `CLOk` 还不能直接作为最终冲突判据：须取得请求方法与响应状态（F296），区分转换正确、冲突与证据不足（F297，缺声明应为 Gap 而不是 Viol），声明须绑定到独立的生成或转换事实（F298）。 原划分把 Content-Length 登记为“不属于当前转换性质”，理由是有内容时内容由 `vc` 比较（`UConvR.fwd1r` 的 `agree eq (vc a) (vc b)`），HTTP/1.1 一跳上长度决定读方边界（`XOneH1B.hv` 的 `h1bd`，由 `XOneH1B.hok` 比较，读错长度即 `XOneH1B.Boundary` 冲突）。这个理由有两种情况覆盖不到：（1）HEAD 与 304：两侧边界都是 `NoBody`，内容为空，`vc` 与 `h1bd` 都比较不到长度值，而 Content-Length 在这里说的是对应 GET 的表示长度（RFC 9110 §8.6）；（2）下游一跳是 HTTP/2 或 HTTP/3（`XOneView.view1`）时，长度不决定边界，`vok1` 不检查 Content-Length 与内容是否一致（RFC 9113 §8.1.1 规定这样的消息格式错误）。所以改为在转换中检查。原划分列为备选；另一备选是 Via 也检查，按 `HFProxy.ViaOk` 的形式。
 
 **CLOk 的两处限制。**（1）变换内容的代理：RFC 9110 §8.6 允许对 HEAD 给出 GET 响应本应发送的长度，对 304 给出 200 响应本应发送的长度；代理按 §7.7 变换了表示时，这就是变换后的长度，是合规的。HF 的 `HFProxy.fr_length` 只允许删除或保持，比 RFC 严。`CLOk` 在没有内容时只接受保持、删除或声明的长度（`UConvR2.len_bodiless`：未声明时拒绝，声明了就接受），所以变换内容的代理必须声明它给出的长度，否则会被误判为转换冲突。这是放宽条件：声明须由执行给出。（2）视图里没有请求方法，HEAD 的响应与内容为空的普通响应分不开：对后者，代理新加的 `Content-Length: 0`（例如上游用分块编码发了空内容）同样需要声明，否则误判。对照：`UConvR2.len_remade`（重算为转发后内容的长度，接受）、`UConvR2.len_wrong`（不是内容长度又没有声明，拒绝）。
 
@@ -302,7 +302,7 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 - 合法重建：`UConvR2.date_added`，原本没有 Date，代理加上声明过的 Date，转换成立；未声明时不成立；
 - 不应接受的语义变化：`UConvR2.date_changed`，有效的 Date 被改写，在任何声明下都不成立；而 `fwd1r` 根本不看 Date（`UConvR2.date_unseen`）。
 
-8 条定理闭合。字段分类本身是 V-C4 应用前要定的事，待用户评审；在此之前 `fwd1rc` 只是登记的候选。
+8 条定理闭合。字段分类已获批准；`fwd1rc` 仍是候选，按 F296 至 F299 修正后接入。
 
 ## 十八、V-16、V-17：以 desk 为参数的观察（`theories/UObsD.v`）
 
@@ -321,3 +321,11 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead 都成立（后两项含目标身份要求）；在 `Patient` 域内 TRSafe 当且仅当 Done。所以 HCCSafe 推出 TRSafe，反之不成立（417 只登记请求头、502 源站完全未读时，HCC-X 判 Gap，SD-TR 判 Safe）。用户的判断：SD-TR 在响应归属这一维度上更精确，但不能据此认定它整体上更好。HCC-X 额外要求的**请求完整性**（源站读完请求）和**目标身份**，后续要分别论证是否必要：各自找一个违反该义务、而响应归属正确的执行，说明它是否构成独立的通信错误（参照 REF-T3：检查是否缺了反方向的义务），否则登记为过严并给出放宽候选。登记为 SD-II 后续义务，不改变现有优先级。
 
 **SD-TR 提议的下一步判定（候选，登记，未应用）：** 归属冲突 `DMis`（`od_begun` 中有转发行，其流与上游响应的配对不在 `fq` 中），`DViol` 改为有效且（`TConflictV` 或 `DMis`）；了结 `DDone` 四条（`DSettledObs`；上游连接已关闭或请求都有响应；每个已读请求已转发、已放弃或已决定；每个已读最终响应都有处置）；`DSafe` 改为有效、无冲突、无 `DMis`、`DDone`，不再要求完整的 `TCompleteR`，否则 `cancel_half`、`cancel_unsent`、`cancel_reading`、`closed_untaken` 都停在 Gap，与 V-16 的强制回归不符。SD-TR 预计可证 `DDone` 与 `Settled` 等价，证明由 SD-TR 写。这改的是完整性层，不放宽冲突判定；是否保留目标身份等其他义务，按第十九节分别论证。
+
+## 二十、合入前的三项限制（用户 09:50 评审 #880）
+
+1. **F288 的检查能力。** `scripts/check-baseline21.py` 用正则表达式检查定理名字存在、数量为 21、不重复、证明文件中没有 Admitted 或公理、报告提及定理。它不能保证“改坏任何一条都会失败”：定理保留原名而结论被削弱（例如改为 `True`），名字检查仍会通过；数量为 21 也不保证单元集合没有被替换。语义保护要靠冻结的 Rocq 回归模块，逐项写出预期的定理类型，并固定 21 项的编号集合与证据等级（F300）。
+2. **`fwd1rc` 尚未接入。** 两跳判定器 `UV02T.J21q` 的响应转换仍是 `UConvR.fwd1r`：响应专用字段表已接入，Date、Content-Length 与认证字段的重建约束在 `UConvR2.fwd1rc` 中独立建模，但最终两跳判定尚未使用它们（F299）。
+3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。
+
+V-C8 已由用户正式批准纳入 v0.2（`UHead.head_f260`、`UHead.after_f260`），保留两项限制：观察仍由 HS 手工装配；尚无一般的自动忠实投影定理。
