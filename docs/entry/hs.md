@@ -2220,7 +2220,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - **答复关系仍是开的（HS644）**：`HSH2Src.AfterRequest` 只是必要条件，没有给出充分条件，也没有定义「响应由该请求算出」——那是关于服务器自身处理的事实，HF-X 不建模，按 SD-TR 的口径属于 `TransactionLink`。`HSH2Src.one_after` 里的时点是算出来的执行前缀，没有一般性的前缀单调性引理把它推广。`ProtocolState` 的「最终响应之后不再有别的响应归给该事务」一项在 HTTP/2 上也还没有证，`HSH2Src.FinalKind` 只把终局性算了出来；`HSH2Src.aid_not_free` 是逐执行的结论，不是归属唯一性的一般定理。
 
 <!-- entry limitations-scope 3726 -->
-- **交错结论的接口（第二组补充）**：`HSH2Weave.weave_stream` 讲的是单元列，从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」还差一步，因为 `kept_units` 带着保留标志。交错执行也还没有接进安全观察：`HSH2Proj.obs_of` 的审计运行证明目前只覆盖单帧头部段的执行，分帧头部段与多帧正文需要新的书册引理。
+- **交错结论的三层边界（第二组补充，F291–F293）**：`HSH2Weave.weave_stream` 讲的是**已解释**单元列，从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」还差一步（`kept_units` 带着保留标志）；「任意合法原始帧交错都保持目标流的消息解释」没有证，也不能无条件推广，因为 HPACK 的表属于整条连接（`HSH2Weave.shared_state_matters`）。跨执行比较只用消息语义，不要求 `uinst` 坐标相等（F292）。`HSH2Proj.obs_chrono` 目前过滤掉控制事件，`RST_STREAM`、`GOAWAY` 的保留方式要在 HS646 之前定清楚（F293）。交错执行也还没有接进安全观察：审计运行的证明目前只覆盖单帧头部段。
 
 <!-- entry limitations-scope 3714 -->
 - **审计忠实性缺口（HS641 的补充）**：`HSH2Proj.obs_chrono`／`HSH2Proj.obs_of` 是 HS 自己定义的、从 HF-X 执行到 `HFH2AuditSession` 观察的投影（前者保序，后者按流整理）。`HSH2Proj.one_audit` 说明它的像是一条合法的审计运行，E1、E2 说明逐流事件列与服务器自己一侧相符，但没有 HF 一侧的定理说“HF 的客户端审计对这条执行给出的就是 `obs_of t`”。E1、E2 也只在 HS641、HS642 的两条执行上由计算给出，不是对一切 `HFXH2Wire.WRun` 的一般定理；E3 只到“由服务器自己经手的流算出”这一档，其来源（例如由连接关闭保证）未证；还没有带 `RST_STREAM` 或 `GOAWAY` 的执行。
@@ -3118,7 +3118,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 想知道「这条响应是不是对那条请求的答复」在形式化里到哪一步为止：读 `theories/HSH2Src.v` 的 `resp_origin`（协议层面给出的）与 `early_not_after`（协议层面给不出的）；想知道中间响应为什么不能和请求共用一个序号，读同一文件的 `again_no_exchange` 与 `Answers`。
 
 <!-- entry guide-paths 8781 -->
-- 想知道帧交错会不会制造新的歧义：读 `theories/HSH2Weave.v` 的 `weave_stream`（一般结论）与 `woven_alone`（同一条流在交错与不交错下读到同一条请求）。
+- 想知道帧交错会不会制造新的歧义：读 `theories/HSH2Weave.v` 的 `weave_stream`（已解释单元这一层的一般结论）、`woven_alone`（两条具体执行上读到同一条请求），再读 `shared_state_matters`（原始帧这一层为什么不能推广）。
 
 <!-- entry guide-paths 8769 -->
 - 想看一条 HTTP/2 执行怎样接进 HCC-X1 的安全判定，而且不走完成假设：读 `theories/HSH2Proj.v` 的 `obs_chrono`（保序观察）、`srv_of`、`two_safehf_chrono`，再读该文件开头列出的、仍未证的几项；`covers_not_circular` 说明为什么客户端的流要从执行本身枚举。
@@ -4203,7 +4203,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4046 -->
 ### `theories/HSH2Weave.v`
 
-`weave_stream`、`weave_events`、`woven_goes`、`woven_exchange`、`woven_asks`、`alone_goes`、`woven_alone`。
+`weave_stream`、`weave_events`、`woven_goes`、`woven_exchange`、`woven_asks`、`alone_goes`、`woven_alone`、`shared_state_matters`。
 
 <!-- entry theorems-lines 4034 -->
 ### `theories/HSH2Proj.v`
