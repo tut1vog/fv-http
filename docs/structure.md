@@ -752,6 +752,8 @@
 | `theories/UHfx.v` | SD-II-VI-2：HF-X 运行到 HCC-X 一跳观察的投影；V-C7 由 `HFXStatus.Unconsumed` 推出，V-C1 除部分读取外由 `HFXStatus.GivenUp` 推出 |
 | `theories/UHfx2.v` | SD-II-VI-2：HF-X 中间方执行到 HCC-X 两跳观察的投影；V-C6 由 `HFXWhole.Forsaken` 推出 |
 | `theories/UV02R.v` | SD-II-VI-5：冻结的 21 项违反证明在 v0.2 下的回归 |
+| `theories/UTarget.v` | SD-II-VI-3：O-RT-2，origin-form 目标的整服务器判断修正（候选 V-C10） |
+| `theories/UConvR.v` | SD-II-VI-3：O-RT-1，响应转换改用响应侧重建字段表（候选 V-C4） |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

@@ -130,3 +130,41 @@ HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游
 
 - **RS-P5：** 同一条可达执行，有两组八位组一致、行为都被 HF 允许的历史，一组判 Safe，一组判 Gap（`RSTwoWays.two_ways`）。两者的区别只在代理答复 417 时，历史登记的是请求已读完还是只看到请求头。抽取规则需要按实现自己的读取结果，登记答复时请求是否已读完；加上这一条后裁决唯一（`RSFaithful.verdict_stable`）。`told_whole` 的两组历史列为回归用例。这与 V-C1 和 HF-X 的 `HFXHeadAt` 区间事实同类。
 - **RS-P6：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。这与 RS-P1、V-C7 同类，在 `UHfx` 中由 `HFXOctets.WrittenWhole`（`Unconsumed` 的 `uc_sent`）区分。
+
+## 八、SD-II-VI-3：目标身份、响应转换、信息性响应、部分消息
+
+### O-RT-2 目标身份（V-C10，`theories/UTarget.v`）
+
+RT 的 `RTRightEx.two_slashes_gap`：请求 `OPTIONS //x` 在正确且完整的执行中判 Gap，原因是它的目标类别为 `TUnsupported`，尽管模型已经做出了目标身份（路径 `//x`）。根源在 `SNTarget.supported`：它在 `HFUri.parse_ref t` 上判断请求是否针对整个服务器，即把目标当作一般 URI 引用来读，而 `//x` 这样读是权威部分为 `x`、路径为空的网络路径引用。按 RFC 9112 §3.2.1，origin-form 就是绝对路径，`//x` 是路径；针对整个服务器的请求是 asterisk-form，或代理转发的空路径 absolute-form（§3.2.4），origin-form 从来不是。
+
+候选 V-C10（`UTarget.supported2`、`UTarget.tclass2`）只对 absolute-form 做整服务器判断，其余不变。HCC-X v0.1 与 `SNTarget` 不改。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UTarget.tclass2_change` | 两种分类只在 origin-form、OPTIONS、`parse_ref` 读出空路径且无查询时不同，此时旧分类为 `TUnsupported` |
+| `UTarget.tclass2_ident` | 新分类为 `TIdent` 时，要么旧分类也是，要么是上面这一种情况且模型做出了身份：V-C10 不接受模型没有做出的目标身份 |
+| `UTarget.slashes` | RT 的请求：旧分类 `TUnsupported`，新分类 `TIdent` |
+| `UTarget.cases_kept` | `SNTarget.tclass_cases` 的其余情形（`*`、`http://a`、CONNECT、`/x`）类别不变；`GET //x` 仍为 `TIdent` |
+
+这是完整性方向的放宽，不涉及冲突判定。尚未完成：把 `tclass2` 代入 RT 的观察，证明 `two_slashes` 在 V-C10 下判 Safe；以及 REF 的 HTTP/2、HTTP/3 来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`），需要先确认它们是否属于同一原因。
+
+### O-RT-1 响应转换（V-C4，`theories/UConvR.v`）
+
+HCC-X v0.1 的转换关系 `XTwo.fwd1` 要求保留所有端到端字段，端到端由 `SNField.e2e` 判定，用的是请求侧的重建字段表 `HFProxy.remade_req`。响应方向沿用同一关系，所以代理按 RFC 9110 §11.7.3 删除 `Proxy-Authentication-Info` 也破坏转换（`RTConv.auth_info_dropped`，RT-F08 已改为合法字段值）。
+
+候选 V-C4（`UConvR.e2e_r`、`UConvR.fwd1r`）在响应方向改用响应侧的表 `HFProxy.remade_resp`，请求方向不变。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UConvR.e2e_differ` | 两种端到端判定只在两张表之一列出该字段名时不同 |
+| `UConvR.auth_info_r` | RT 的响应删除该字段后，在 `fwd1r` 下是合法转换，在 `fwd1` 下不是 |
+
+尚未完成：以 `fwd1r` 构造两跳判定器，并重跑 `UMech.m28` 等依赖转换的回归。
+
+### V-12 信息性响应（仅登记）
+
+用户的方向：同一个键上，前若干行是 1xx，最后恰好一行终局响应，1xx 不出现在终局之后；同一跳两侧对 1xx 的边界与归属必须一致，语义内容不要求一致。现有 HCC-X 的 `ExtraFinal` 已限制终局响应只有一个；1xx 的边界与归属由 `Boundary` 与读写配对覆盖。是否需要新增条款（1xx 出现在终局之后），要先找到 HS 或 HF-X 中带 1xx 的执行见证（HF-X 的 `XsEarly` 可以产生 1xx），再交用户裁决。
+
+### 部分消息：V-14、O-RT-3、RS-P4（仅登记）
+
+V-14 已定：被拒绝并已答复的消息登记为“读到过一条请求、内容未知”，同一执行判 Gap（`RSEx.cut_head_apart` 为永久回归）。O-RT-3 的反面对照 `RTCutEx.half_forgotten`（省略已开始的请求并标为完整，得到 Safe）说明不能靠删记录了结。可用的执行事实：HF-X 的 `HFXHeadAt.headed_span` 给出任何读过请求头的请求的区间，`UHfx` 的投影据此可以把部分读取登记在 `bp` 上，而不是省略。具体条款待 HF-X-V 合入后，与 V-C1 一起提交。
