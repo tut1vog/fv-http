@@ -492,10 +492,13 @@
 - **HTTP 协议形式化（HF-II-E）**：服务器有哪些表示、考虑哪些字段、怎样排序，都是应用的选择；语言范围的过滤方案是参数，给出基本过滤，查找另有完整的关系，没有扩展过滤。协商的往返只覆盖直接连接的 GET 与 HEAD。清单的格式是外部事实。Vary 只说明选择的依据；已有的 `Cache.vary_match` 是保守匹配，RFC 9111 §4.1 的完整匹配与缓存的存储、复用、验证归 HF-IV；有意不列入 Vary 的字段，缓存无从得知。`Refuses415` 没有并入 `Exchange`。实现语义接受而 HF 读不出的一类输入登记为覆盖差异 HF-R1，已在 HF-III-A 复核：HF 的定义一致，不需要修改。解释决定列为 HF-Q46 到 HF-Q52。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
 
 - **HTTP 协议形式化（HF-III-A）**：`Trip` 是一次交换，输入是已到达的字节。增量读取与流式交付归 HF-III-B，多次交换归 HF-III-C、HF-III-D，提前响应与 100 (Continue) 的时序归 HF-III-E，代理归 HF-III-F。以关闭定界的正文被截断而连接正常关闭时，客户端无法察觉，这是协议本身的限制。`Spec.Allowed` 与 `RAllowed` 在少数情形比 RFC 宽松，没有改动，由 `ServerSays` 与 `ClientSays` 补上，两者不等价。字节执行可以实现，不等于完整协议交换可以实现，后者是 `Compliant`。解释决定列为 HF-Q53 到 HF-Q56。见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
+- **HF-X 的 HTTP/2 执行与 HCC-X1 的 HTTP/2 观察之间没有桥**：`XOneH2.h2obs` 的输入是 `HFH2AuditSession.observation`，而 HS 本组用的是 `HFXH2Free.iev` 与 `HFXH2Wire.wev`，两套形式化之间没有对应定理，所以纯 HTTP/2 域上的三项固定报告都还是 OPEN——缺的不是判据，是投影。`XOneH2` 的外部证据义务里 E3（完整性标志有依据）与 E4（生命周期记录跟着自己的 END_STREAM 与 RST_STREAM）也还没有。把 `wev` 执行与审计观察对上，是由 HS 做成投影定理还是由 SD-II 为观察层加一个以 `HFXH2Wire.WRun` 为输入的变体，需要先定下来再动手。
 
 - **HTTP 协议形式化（HF-III-B）**：没有描述缓冲区、超时与两个方向上字节的先后；提前响应归 HF-III-E，中间组件的流式转发归 HF-III-F。已交付的数据可能属于一条最终被拒绝或不完整的消息，应用必须能够放弃。chunked 以外的传输编码没有增量解码。增量与一次性读取的等价限于一条消息。解释决定列为 HF-Q57、HF-Q58。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
+- **HTTP/2 这一侧的并发结论目前只有具体执行**：`HSH2Two.two` 说明答复顺序相反时归属不动，但这是一条执行上的计算结果，不是帧交错下的一般性定理（HS643 的任务）；响应方向的逐字段相等也还没有给出，`RST_STREAM`、`GOAWAY` 与合法提前结束没有处理。
 
 - **HTTP 协议形式化（HF-III-C）**：连接的结束方式是自由的，不描述 TCP 重置造成的丢失；超时等运行策略不在内。响应方向的逐条对应与流水线规则已由 HF-III-D 补上。解释决定列为 HF-Q59 到 HF-Q61。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
+- **审计忠实性缺口（HS641 的补充）**：`HSH2Proj.obs_chrono`／`HSH2Proj.obs_of` 是 HS 自己定义的、从 HF-X 执行到 `HFH2AuditSession` 观察的投影（前者保序，后者按流整理）。`HSH2Proj.one_audit` 说明它的像是一条合法的审计运行，E1、E2 说明逐流事件列与服务器自己一侧相符，但没有 HF 一侧的定理说“HF 的客户端审计对这条执行给出的就是 `obs_of t`”。E1、E2 也只在 HS641、HS642 的两条执行上由计算给出，不是对一切 `HFXH2Wire.WRun` 的一般定理；E3 只到“由服务器自己经手的流算出”这一档，其来源（例如由连接关闭保证）未证；还没有带 `RST_STREAM` 或 `GOAWAY` 的执行。
 
 - **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求每一步服务器选定的响应组数不超过客户端登记的请求数（空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，单独计数，见 HS-O44 的定义修改），并且拒绝时按客户端请求的方法分帧（HF-Q62）；逐组消费区间在客户端仍在读取时取得，之后由 `interval_kept` 保持；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 

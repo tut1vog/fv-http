@@ -5611,6 +5611,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Pair.v`
 
 `inst_unique`、`inst_pair_unique`、`wire_req_inst`、`wire_rsp_inst`、`wire_exchange`、`h2_exchange`。
+### `theories/HSH2One.v`
+
+`one_goes`、`one_exchange`、`one_asks`、`smallb_sized`、`one_small`、`one_normal`。
+### `theories/HSH2Two.v`
+
+`two_goes`、`two_exchange`、`two_asks`、`two_small`、`two_normal`。
+### `theories/HSH2Proj.v`
+
+`open1_any`、`open3_any`、`head_any`、`one_audit`、`one_reads`、`one_writes`、`one_record`、`one_life`、`one_x1safe`、`one_safehf`、`two_reads_writes`、`two_safehf`、`one_chrono`、`two_chrono_order`、`two_audit`、`two_chrono_reads_writes`、`two_safehf_chrono`、`two_same_streams`、`flat_map_in`、`h2obs_same`、`one_covered`、`two_covered`、`covers_not_circular`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -756,6 +756,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看 HS-VI-B 第一组最后得到的是什么：读 `theories/HSXConv.v` 的 `normal_match`，以及它在 HS630 运行上的回归 `first_normal`；想知道「归档条件到底写在谁身上」：读同一个文件的 `FiledRun` 与 `first_filed`；想知道离 HCC-X 的字段视图还差什么：读同一个文件的 `fs_sim_not_fkeep_list` 与 `fs_sim_norm`。
 - 想知道 HS 在纯 HTTP/2 上能从 HF-X 直接拿到什么、各要什么条件：读 [`hs-vi-b-h2-v1.md`](hs-vi-b-h2-v1.md) 第三节的清单；想看 HS 在 HTTP/2 上的第一条定理：读 `theories/HSH2Origin.v` 的 `h2_stream_origin` 与它的执行域 `H2Normal`。
 - 想知道 HTTP/2 的流号替 HS 省下了哪一步：读 `theories/HSH2Pair.v` 的 `inst_unique` 与 `wire_exchange`，再对照 HTTP/1.1 一侧的 `HSXConv.normal_match`；想知道它没有说什么：读同一个文件开头关于 P₃ 与 P₄ 的说明。
+- 想看纯 HTTP/2 上的一条具体执行：读 `theories/HSH2One.v` 的 `one` 与 `one_exchange`；想知道它为什么还没有接进安全观察：读 [`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节，以及 `theories/XOneH2.v` 开头列出的 E1 到 E5。
+- 想看 HTTP/2 的流号替代顺序的那一步在具体执行上是什么样：读 `theories/HSH2Two.v` 的 `two_exchange` 与 `two_asks`——答复顺序是反的，归属没有动。
+- 想看一条 HTTP/2 执行怎样接进 HCC-X1 的安全判定，而且不走完成假设：读 `theories/HSH2Proj.v` 的 `obs_chrono`（保序观察）、`srv_of`、`two_safehf_chrono`，再读该文件开头列出的、仍未证的几项；`covers_not_circular` 说明为什么客户端的流要从执行本身枚举。
 <!-- END entry guide-paths -->
 
 

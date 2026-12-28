@@ -562,6 +562,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 代理自产表示与联合转换 SD-TR-V-C | 已验收：含 HEAD 与自产表示的两跳执行域、可达的三类差别、上游响应未知的误报、两项修订候选。当时的 v0.3 建议由 SD-TR-V-D 重新评价 | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeRev.v`、`theories/TRMakeDark.v`、[`sd-tr-v-c.md`](sd-tr-v-c.md) |
 | HTTP Desync 语义边界 SD-TR-V-D | 已验收，核心定义已采用：Desync 核心与内容完整性分开、内容替换不变性、同字节不同归属的见证、历史 21 项逐项检查。HCC-X v0.3 暂不启动，SD 2.0 暂不冻结 | `theories/TRSync.v`、`theories/TRSyncMake.v`、`theories/TRSyncRun.v`、`theories/TRSyncEx.v`、`theories/TRInteg.v`、`theories/TRIntegMake.v`、[`sd-tr-v-d.md`](sd-tr-v-d.md) |
 | HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
+- HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`、`HSH2One.smallb_sized`、`HSH2One.one_small`、`HSH2One.one_normal`（F286：经 `HFXH2Into.from_wire` 落回冻结域），以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
+- HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`、`HSH2Two.two_small`、`HSH2Two.two_normal`（F286）；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
+- HS641 的补充（HS-VI-B 第二组，不占用 HS643）：`HSH2Proj.obs_of`、`HSH2Proj.srv_of`、`HSH2Proj.one_audit`、`HSH2Proj.one_reads`、`HSH2Proj.one_writes`、`HSH2Proj.one_record`、`HSH2Proj.one_life`、`HSH2Proj.one_x1safe`、`HSH2Proj.one_safehf`、`HSH2Proj.two_reads_writes`、`HSH2Proj.two_safehf`，以及按评审整改的 `HSH2Proj.obs_chrono`、`HSH2Proj.two_chrono_order`、`HSH2Proj.two_audit`、`HSH2Proj.two_safehf_chrono`、`HSH2Proj.two_same_streams`、`HSH2Proj.h2obs_same`（F287）与 `HSH2Proj.ccovers`、`HSH2Proj.one_covered`、`HSH2Proj.two_covered`、`HSH2Proj.covers_not_circular`（F288）。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

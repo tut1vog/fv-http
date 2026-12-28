@@ -596,6 +596,15 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP Desync 语义边界 SD-TR-V-D：事务失步与内容错误分开。** Desync 定义为：双方已作出的消息分界、协议状态、事务身份或消息归属解释，不能共同成立于同一条实际历史（`TRSync.Desync`）。原参考规约的转换义务中只有响应种类属于这个核心，其余归入独立的内容完整性（`TRSync.faithful_split`）。内容、编码与状态码可以替换而判定不变（`TRSync.substitution`）；所有字节相同，归属不同仍能区分（`TRSyncEx.same_octets_apart`）。HCC-X v0.2 在两个两跳域内都不漏 Desync（`TRSyncMake.desync_conflict`、`TRSyncRun.conflicts_desync`）；代理自产表示时，它多报的只涉及内容或长度（`TRSyncMake.conflict_in_step`）。这个核心定义已采用，适用于已建立忠实历史对应的执行域；HCC-X v0.3 暂不启动，SD 2.0 暂不冻结。历史 21 项违反中 17 项属于 Desync，4 项视效果而定。见 [`sd-tr-v-d.md`](sd-tr-v-d.md)。
 - **HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成。** HF-X-VI 的两个附加条件都已消去。`CountWindow` 由一个 QPACK 方向的联合不变式推出（`HFXH3Joint.count_window`），另需读方的一条义务 `Final`：放弃一条流之后不再读它（RFC 9204 §2.2.2.2）。没有这一条，存在满足其余全部前提（含 SETTINGS 对容量的绑定）、却交付另一个字段的完整执行（`HFXH3JointEx.final_needed`），所以这是 `In_` 的形式化遗漏（B 类）。同一方向的最大容量由 SETTINGS 推出相等（`HFXH3Cap.capacity_agrees`），双向一致是 `HFXH3Cap.consistent_both`。解释一致依赖 Increment 不高估已处理的插入数，不依赖反馈及时或充分。0-RTT 中记住的容量非零时，容量一致依赖服务器的 §3.2.3 义务。没有找到协议层面的证伪。见 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)。
 - **HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结。** 静态表阶段不需要任何附加条件：容量为 0 的写方与任意容量的合规读方解释一致（`HFXH3Static.static_consistent`），写方第一条指令之前的执行都是这样（`static_phase`），静态执行可以提升为宣告容量下的写方（`static_lifts`），整条执行满足宣告容量下的 `Out` 时由 HF-X-VII 的定理覆盖；处理 SETTINGS 之前不发指令（HFX-O3b）与具体实现的容量切换留给实现符合性验证。HTTP/2 与 HTTP/3 的独立端点合规谓词有了同一形式（`HFXConform.h2_both`、`h3_both`）。解释一致不推出此刻已交付（有限前缀见证 `HFXConform.agree_without_delivery`），也不推出代理链上的响应归属。给 HS、SD-II、SD-TR 的稳定接口与开放命题见 [`hf-x-viii-v1.md`](hf-x-viii-v1.md)。
+### HS641：一条真实的 HTTP/2 执行，以及接入安全观察还差什么
+
+见 [`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md)。`theories/HSH2One.v`（新建，3 条）用 `HFXH2Ex` 的驱动造出流 1 上的一条 GET 与它的回答（头部段加一个 DATA 帧），每一步由计算给出：`HSH2One.one_goes` 说驱动接受这串动作，`HSH2One.one_exchange` 说它是一条 `HFXH2Wire.WRun`、请求在服务器一端完整、响应在客户端一端完整，于是由 `HSH2Pair.wire_exchange` 两端在流 1 位置 0 上持有同一对实例，`HSH2One.one_asks` 说服务器读出的请求字段段就是客户端想表达的那一个（逐字段相等）。所以 HS639 的域与 HS640 的配对都不是空的——而且域的非空性是正式证明的：按评审的 F286，`HSH2One.one_small` 验完 `HFXH2Into.from_wire` 要的 `sized` 条件（`HSH2One.smallb_sized` 把它化成可计算的检查），`HSH2One.one_normal` 由此给出一条 `HSH2Origin.H2Normal` 的执行，而不只是 `WRun` 一侧的对应执行。**接入安全观察这一步缺的是一座桥**：HCC-X1 的 HTTP/2 实例 `XOneH2` 消费的是 `HFH2AuditSession.observation`（客户端一侧、解压之后的审计观察），而本组用的是 HF-X 的 `HFXH2Free.iev` 与 `HFXH2Wire.wev`，两套形式化之间还没有对应定理，所以本轮不投影，也不声称投影过。`XOneH2` 自己列出的五项外部证据义务里，E1、E2 的内容已由 `HSH2Pair.wire_req_inst`、`HSH2Pair.wire_rsp_inst` 给出，E3（完整性标志）与 E4（生命周期记录）还没有，E5 在结构上由 `HFXH2Into.Behaves` 的「各说一端」满足。
+### HS642：两条内容不同的并发流，答复顺序相反
+
+见 [`hs-vi-b-h2two-v1.md`](hs-vi-b-h2two-v1.md)。`theories/HSH2Two.v`（新建，3 条）给出两条并发的流：客户端在流 1 与流 3 上各发一条权威不同的 GET，服务器**先答流 3、后答流 1**。`HSH2Two.two_goes` 由计算确认驱动接受它，`HSH2Two.two_exchange` 说它是一条 `HFXH2Wire.WRun`、两条请求在服务器一端都完整、两条响应在客户端一端都完整，于是由 `HSH2Pair.wire_exchange` 每条流各有自己的一对实例；`HSH2Two.two_asks` 算出服务器在两条流上读到的是两个不同的字段段（权威分别是 `a` 与 `b`），两条流没有混。这正是 HTTP/2 相对 HTTP/1.1 省下来的那一步：HTTP/1.1 里对应靠顺序（第一组的 `HSXConv.normal_match` 要从归档顺序与字节区间重建），这里答复顺序反过来也不影响归属，流号自己带着它。按评审的 F286，`HSH2Two.two_small` 与 `HSH2Two.two_normal` 把这条执行经 `HFXH2Into.from_wire` 落回冻结的 `HSH2Origin.H2Normal` 域。接缝的归属（HF-X 执行到 HCC-X1 的 HTTP/2 审计观察）由协调者先定为 HS 做投影定理，报告第三节注明待用户评审。
+### HS641（续）：把 HF-X 的执行投影进安全观察
+
+见 [`hs-vi-b-h2proj-v1.md`](hs-vi-b-h2proj-v1.md)。`theories/HSH2Proj.v`（新建，12 条）接上了 HS641 登记的那处接缝：`HSH2Proj.obs_of` 把一条 `HFXH2Wire.WRun` 投影成一串 `HFH2AuditSession` 的审计观察（客户端说出的单元成为 `Local` 帧，客户端留下的成为 `Remote` 帧），`HSH2Proj.srv_of` 则把服务器记录全部取自执行里服务器自己的一侧——读取取自 `kept_units Server`、封出取自 `said_units Server`、生命周期取自它自己的 END_STREAM 与 RST_STREAM（`HSH2Proj.own_rst`）、完整性标志取自它自己经手的流（`HSH2Proj.scovers`），所以 `XOneH2` 列的 E5 由构造给出。`HSH2Proj.one_audit` 说明 HS641 那条执行的投影是一条真正的审计运行，`HSH2Proj.one_reads` 是 E1、`HSH2Proj.one_writes` 是 E2、`HSH2Proj.one_life` 是这条执行上的 E4，于是 `HSH2Proj.one_record` 说由服务器一侧造出的记录与 `XOneH2` 从客户端审计算出的相等——这在这里是关于执行的定理，不是 `ideal` 的完成假设。结论 `HSH2Proj.one_safehf` 与 `HSH2Proj.two_safehf`（HS642 的两条并发流）是**两端都来自 HF 的安全判定**，正是 `XOneH2.ideal_not_safehf` 对 `Ideal` 记录排除掉的那一档；本项目此前在 HTTP/2 上的安全结论都建立在完成假设上。按评审的三项整改：F286 由 `HSH2One.one_normal`、`HSH2Two.two_normal` 把两条见证经 `HFXH2Into.from_wire` 送回冻结域；F287 更正了「投影对这两条执行是按时间的」这一说法——`HSH2Proj.obs_of` 其实是**按流整理的观察**，`HSH2Proj.obs_chrono` 才保留客户端事件的实际顺序（`HSH2Proj.two_chrono_order` 证明两者在 HS642 的逆序答复上确实不同），`HSH2Proj.two_audit` 说保序观察是真正的审计运行，`HSH2Proj.two_safehf_chrono` 直接对它给出 `SafeHF`，`HSH2Proj.h2obs_same` 则一般地说明 `XOneH2.h2obs` 只通过逐流投影、逐流重置与覆盖检查读取观察，所以这三项相同时整理不改判定；F288 用 `HSH2Proj.cstreams`／`HSH2Proj.ccovers` 从执行本身枚举客户端的流（含服务器尚未读到的），`HSH2Proj.covers_not_circular` 给出 `XOneH2.covers` 的循环取证风险的具体见证。剩下的主要缺口是审计忠实性：HF 没有定义从 `WRun` 到 `observation` 的映射，所以没有 HF 一侧的定理说“HF 的客户端审计给出的就是 `obs_of t`”。接缝归属是协调者的选择，待用户评审。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1323,10 +1332,19 @@ RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1
 - HF141–HF150（HF-III-F）：代理在两条连接上的联合执行；请求正文流式转发；响应转发与本地响应的混合；代理自己的 Expect 义务与 407 认证挑战；继承两侧合规条件的入口；两条连接各自结束。全部不含公理。
 
 - HS-O44 的定义修改：FIN 的双端对应与半关闭；空闲连接与已开始请求的区分；连接级 408 的来源、关闭与计数；HF-III-C 到 HF-III-F 的复核。全部不含公理。
+### 纯 HTTP/2 的域与配对不是空的：`HSH2One.one_exchange`
+
+`HSH2One.one` 是用 `HFXH2Ex` 的驱动写出的一条执行：客户端发前导与 `HEADERS(stream 1, END_STREAM|END_HEADERS)`，服务器读到；服务器发 `HEADERS(1, END_HEADERS)` 与 `DATA(1, END_STREAM)`，客户端读到。`HSH2One.one_goes` 由计算确认驱动接受它，`HFXH2Ex.told_runs` 把它变成 `HFXH2Wire.WRun`；两个方向的 `HFXH2Msg.Delivered` 也由计算给出（`HFXH2Ex.whole_last`），于是 `HSH2Pair.wire_exchange` 给出两端同一对实例。`HSH2One.one_asks` 进一步算出服务器读到的请求就是客户端想表达的字段段，这比 HF-X 的一般结论更具体，但只对这条执行成立。
 
 - HF151–HF160（HF-III-G）：协议切换的合法条件；两端切换的条件、三种切换状态与不可逆性；以新协议契约为参数的联合执行，与 HF-III-C 联合执行的关系；新协议字节的发送资格与切换点的字节边界；协议归属的两条见证；CONNECT 的隧道与拒绝；隧道中介的盲转发与关闭。全部不含公理。
+### 答复顺序相反也不动归属：`HSH2Two.two_exchange`
+
+`HSH2Two.two` 是一条算得出的执行：流 1 与流 3 上各一条 GET（权威分别是 `a`、`b`），服务器先答流 3 再答流 1。两条流的四条消息都完整交付，`HSH2Pair.wire_exchange` 对两条流分别给出两端同一对实例，`HSH2Two.two_asks` 证明服务器在两条流上读到的字段段确实不同。所以 `HSH2Pair.inst_unique` 在具体执行上的含义是：定实例的是流号与位置，不是先来后到；HTTP/1.1 一侧那条靠顺序与字节区间重建的对应（`HSXConv.normal_match`），在 HTTP/2 上由协议本身给出。
 
 - HF-R3、HF-R4（HF-III-H1）：请求先读头部再读内容；提前响应与响应组的合并；客户端可读组 `vgroups` 上的联合不变量与字节区间；源服务器在连接运行上读内容这一步的 Expect 义务（回答绑定当前请求、按字节触发、三档时机、提前决定的外部契约）、不阻塞与角色差异；整条连接的合规运行与完成契约；上一次交换的结束状态与下一次的开始；读完即关闭、读完即切换时的区间保持；具体字节上的见证与反向回归。全部不含公理。
+### 不依赖完成假设的 HTTP/2 安全判定：`HSH2Proj.one_safehf`
+
+`XOneH2` 的服务器记录是外部输入，它自己列了 E1 到 E5 五项证据义务，并用 `XOneH2.ideal_not_safehf` 说明在完成假设下造出的 `ideal` 记录永远拿不到 `SafeHF`。`HSH2Proj.srv_of` 改从 HF-X 执行里服务器自己的一侧造记录，`HSH2Proj.one_reads`（E1）与 `HSH2Proj.one_writes`（E2）证明它与客户端审计算出的记录相符，`HSH2Proj.one_life` 给出 E4，E5 由构造给出；于是 `HSH2Proj.one_safehf` 与 `HSH2Proj.two_safehf` 是 HTTP/2 上第一组不依赖完成假设的安全判定。未证的是审计忠实性（HF 一侧没有 `WRun` 到 `observation` 的映射定理）、E1／E2 的一般版本（只在这两条执行上由计算给出）、以及 E3 的来源论证。
 
 - HS-O51 的审查：超限的外部契约与协议对象的必要条件；方法已确定时的定界；按日志序号的拒绝来源；条件集合中限制拒绝的定界与 HEAD 无正文；实际触发 414 的运行；请求级 408 关闭的可选策略；HS291 配置的回归。全部不含公理。
 
