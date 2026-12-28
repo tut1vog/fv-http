@@ -203,7 +203,7 @@ $$\mathrm{CommunicationIntegrity}(E)\iff\exists h,\ \mathrm{Realizes}(E,h)\land\
 
 ## 十、限制
 
-- **两项条件的生效时刻不一致**：`TransactionLink` 只在回答写出至少一个八位组后才要求，`ProtocolState` 的响应种类对尚未写出的转换也要求。前者可能延迟识别源站的乱序作答，后者可能把可撤销的内部选择提前判错。两处已由 [SD-TR-V-E](sd-tr-v-e.md) 确认，并给出待裁决的候选。
+- **两项条件的生效时刻不一致**：`TransactionLink` 只在回答写出至少一个八位组后才要求，`ProtocolState` 的响应种类对尚未写出的转换也要求。前者可能延迟识别源站的乱序作答，后者可能把可撤销的内部选择提前判错。两处已由 [SD-TR-V-E](sd-tr-v-e.md) 确认，修正后的 `Sync2` 已采用为核心定义。
 - `Closes` 允许同一事务再次登记同一条最终响应。它没有区分“同一响应分几次写出”与“同一最终响应被完整重复交付”，后者确实没有分量承担，见 [SD-TR-V-E](sd-tr-v-e.md)。
 
 - `Sync` 与通俗意义上的 Desync 是否一致，靠定义对照与第五节的逐项检查支持，不是定理。

@@ -864,8 +864,8 @@
 | `theories/TRInteg.v` | SD-TR-V：内容完整性层：转换来源与授权、描述是否如实；错误、未知与正确三分 |
 | `theories/TRIntegMake.v` | SD-TR-V：内容完整性层在自产表示域上与 v0.2 的对照；单次转换需要登记什么 |
 | `theories/TRApart.v` | SD-TR-V：核心五个分量各有只违反它的历史；`Closes` 由响应种类不变推出 |
-| `theories/TRWhen.v` | SD-TR-V：各项义务的生效时刻；单跳事务对应错误 `Crossing`；候选 `Sync2`（尚未采用）与 `Sync` 的精确差别 |
-| `theories/TRFacts.v` | SD-TR-V：独立列出的失步事实 `OutOfStep`；候选对它充分且必要 |
+| `theories/TRWhen.v` | SD-TR-V：各项义务的生效时刻；单跳事务对应错误 `Crossing`；核心定义 `Sync2`（SD 2.0 候选）与原 `Sync` 的精确差别 |
+| `theories/TRFacts.v` | SD-TR-V：列出的七类失步事实 `OutOfStep` 与 `Sync2` 互补；两类有独立语义对应 |
 | `theories/TRWhenMake.v` | SD-TR-V：含自产表示的域上候选与 `Sync` 判定相同 |
 | `theories/TRWhenRun.v` | SD-TR-V：首轮两跳域上候选等于 `Sync` 加上不重复交付 |
 | `theories/TRWhenEx.v` | SD-TR-V：见证：未交付的乱序、未写出的错误选择、重复交付、只有登记出错 |
