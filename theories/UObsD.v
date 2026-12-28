@@ -28,7 +28,7 @@
     told apart by [od_started] and [od_left]. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import HFH2State HFH2AuditSession RTSys RTObs RTAbort RTAbortObs RTSettled RTOver TRSettle TRRun.
-From FvHttp Require UBegun XTwo XOne XOneH1B XOneView.
+From FvHttp Require UBegun XTwo XOne XOneH1B XOneView UV02T UCand UCand2.
 Import ListNotations.
 Local Abbreviation L := HFH2State.Local.
 
@@ -98,3 +98,31 @@ Qed.
 
 Theorem left_exact s : od_left (obsD_of s) = k_left s.
 Proof. reflexivity. Qed.
+
+(** ** The verdicts on a desk (names for SD-TR's TR13 to TR16)
+
+    Over [UV02T]'s two-hop judge [J21q]: Safe asks in addition that every
+    stream the client began is over at both ends and has arrived
+    ([DSettledObs]).  V-16's ownership check on [od_begun] is not yet in
+    [DViol]: it waits for SD-TR's misdelivery predicate. *)
+Definition DSettledObs (o : obsD) : Prop := forall r, In r (od_started o) -> all_flags r = true.
+Definition DSafe (o : obsD) : Prop := UV02T.TSafeQ (od_cut o) /\ DSettledObs o.
+Definition DViol (o : obsD) : Prop := UV02T.TViolQ (od_cut o).
+Definition DGap (o : obsD) : Prop :=
+  UCand2.TWFV UV02T.J21q (od_cut o) /\ ~ UCand2.TConflictV UV02T.J21q (od_cut o) /\
+  ~ (UCand.TCompleteR UV02T.J21q (od_cut o) /\ DSettledObs o).
+Definition DIll (o : obsD) : Prop := UV02T.TIllQ (od_cut o).
+
+Theorem dverdicts o : ~ (DSafe o /\ DViol o) /\ ~ (DSafe o /\ DGap o) /\ ~ (DViol o /\ DGap o) /\
+  (DIll o -> ~ DSafe o /\ ~ DViol o /\ ~ DGap o).
+Proof.
+  unfold DSafe, DViol, DGap, DIll, UV02T.TSafeQ, UV02T.TViolQ, UV02T.TIllQ. tauto.
+Qed.
+
+(** Safe on a desk is the old two-hop Safe and the three facts of V-17. *)
+Theorem dsafe_settled s : DSafe (obsD_of s) -> UV02T.TSafeQ (observed_cut (k_t s) (k_u s) (k_x s)) /\
+  (forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> closed_at (cl_seen (x_core (k_x s))) i = true) /\
+  (forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> exists e', In (i, e') (half L (gw_seen (x_core (k_x s))))).
+Proof.
+  intros (S & D). destruct (proj1 (startedD_settled s) D) as (C & A & _). split; [exact S|split; [exact C|exact A]].
+Qed.
