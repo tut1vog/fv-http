@@ -18,9 +18,10 @@ class Endpoint(QuicConnectionProtocol):
     """Carries QUIC events to the controller and its actions back. Stream
     numbers, frames, waiting and faults are all the controller's business."""
 
-    def __init__(self, *args, authority=None, jobs=(), **kwargs):
+    def __init__(self, *args, authority=None, jobs=(), table=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.authority, self.jobs = authority, jobs
+        self.table = table  # with the dynamic table: its size, and how many streams may wait
         self.worker = None
         self.answers = asyncio.get_running_loop().create_future()
 
@@ -29,7 +30,7 @@ class Endpoint(QuicConnectionProtocol):
         if self.authority is None:
             port = self._transport.get_extra_info("sockname")[1]
             mode = ["server", f"127.0.0.1:{port}"]
-        self.worker = subprocess.Popen([EXE, "quic-worker", *mode], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.worker = subprocess.Popen([EXE, "quic-worker", *mode, *map(str, self.table)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         for method, path, body in self.jobs:
             self.worker.stdin.write(f"job {method} {path} {len(body)}\n".encode() + body)
 
@@ -97,16 +98,16 @@ class Endpoint(QuicConnectionProtocol):
             self.close(error_code=0x102)  # H3_INTERNAL_ERROR
 
 
-async def request(host, port, ca, jobs):
+async def request(host, port, ca, jobs, table=()):
     """The outcome of each job (method, path, content), in order, as
     (stream, "status=200" or why there is none, content)."""
     config = QuicConfiguration(is_client=True, alpn_protocols=["h3"], cafile=ca)
-    make = partial(Endpoint, authority=f"{host}:{port}", jobs=jobs)
+    make = partial(Endpoint, authority=f"{host}:{port}", jobs=jobs, table=table)
     async with connect(host, port, configuration=config, create_protocol=make) as p:
         return await asyncio.wait_for(p.answers, 15)
 
 
-async def listen(port, cert, key):
+async def listen(port, cert, key, table=()):
     # This listener accepts exactly the local IPv4 authority. The
     # client independently verifies the certificate chain and host.
     from cryptography import x509
@@ -139,7 +140,7 @@ async def listen(port, cert, key):
             if leaving.is_set() and isinstance(event, HandshakeCompleted):
                 self.leave()
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, leave)
-    server = await serve("127.0.0.1", port, configuration=config, create_protocol=Served)
+    server = await serve("127.0.0.1", port, configuration=config, create_protocol=partial(Served, table=table))
     print("READY", server._transport.get_extra_info("sockname")[1], flush=True)
     try:
         await leaving.wait()
@@ -163,13 +164,16 @@ async def main():
     c.add_argument("method")
     c.add_argument("--path", default="/")
     c.add_argument("--count", type=int, default=1, choices=range(1, 33))
+    for m in (s, c):
+        m.add_argument("--table", type=int, nargs=2, default=(), metavar=("OCTETS", "STREAMS"),
+                       help="use the dynamic table: its size, and how many streams may wait for it")
     a = parser.parse_args()
     if a.mode == "server":
-        await listen(a.port, a.cert, a.key)
+        await listen(a.port, a.cert, a.key, a.table)
         return 0
     body = sys.stdin.buffer.read() if a.method == "POST" else b""
     good = True
-    for sid, what, b in await request(a.host, a.port, a.ca, [(a.method, a.path, body)] * a.count):
+    for sid, what, b in await request(a.host, a.port, a.ca, [(a.method, a.path, body)] * a.count, a.table):
         print(f"stream={sid} {what}", file=sys.stderr)
         sys.stdout.buffer.write(b)
         good = good and what.startswith("status=")

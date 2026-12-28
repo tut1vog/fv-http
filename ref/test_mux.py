@@ -465,7 +465,7 @@ async def settle(c, sid):
     return c.bodies[sid]
 
 
-async def independent_server(cert, key):
+async def independent_server(cert, key, table=()):
     """Our client against that server."""
     import quic
     from aioquic.asyncio import serve
@@ -490,7 +490,7 @@ async def independent_server(cert, key):
     server = await serve(HOST, 0, configuration=config, create_protocol=Server)
     try:
         port = server._transport.get_extra_info("sockname")[1]
-        got = await quic.request(HOST, port, str(cert), [("GET", "/a?b", b""), ("DELETE", "/", b""), ("POST", "/", DATA), ("POST", "/", b"z"*40000)] + [("GET", "/", b"")]*12)
+        got = await quic.request(HOST, port, str(cert), [("GET", "/a?b", b""), ("DELETE", "/", b""), ("POST", "/", DATA), ("POST", "/", b"z"*40000)] + [("GET", "/", b"")]*12, table)
         assert [g[0] for g in got] == list(range(0, 64, 4))
         assert [g[1:] for g in got] == [("status=200", b"independent"), ("reset=267", b""), ("status=200", DATA), ("status=200", b"z"*40000)] + [("status=200", b"independent")]*12, got
     finally:
@@ -506,9 +506,9 @@ def came(sid, data, fin=1):
     return b"came %d %d %d\n" % (sid, fin, len(data)) + data
 
 
-def worker3(*events, jobs=None):
+def worker3(*events, jobs=None, table=()):
     """What the controller does on each event, as a list of lists."""
-    mode = ["server", A3] if jobs is None else ["client", A3, str(len(jobs))]
+    mode = [*(["server", A3] if jobs is None else ["client", A3, str(len(jobs))]), *map(str, table)]
     given = b"".join(b"job %s %s %d\n" % (m, p, len(b)) + b for m, p, b in jobs or ())
     done = subprocess.run([EXE, "quic-worker", *mode], input=given + b"".join(events), capture_output=True, timeout=20, check=True)
     out, worker3.why = done.stdout, done.stderr
@@ -780,6 +780,66 @@ def h3_pair():
     assert seen == {"status=200", "status=405", "cancelled", "reset=267", "unprocessed"}, seen
 
 
+def h3_dynamic():
+    """The programs with the dynamic table: every run gives what the static
+    ones give, whatever each side allows, and however the streams overtake
+    each other."""
+    jobs = [(b"GET", b"/", b""), (b"GET", b"/", b""), (b"POST", b"/", b"a\0b"*9), (b"HEAD", b"/", b""), (b"PUT", b"/", b"hi")]
+    whole, _ = h3_between(jobs, 0)
+    for rooms in ((4096, 16), (4096, 16)), ((4096, 1), (0, 0)), ((200, 2), (100, 1)), ((100, 16), (64, 3)), ((33, 0), (4096, 16)), ((16383, 100), (1, 1)):
+        fills = answers = 0
+        for seed in range(8):
+            written = {}
+            assert h3_between(jobs, seed, rooms=rooms, written=written)[0] == whole, (rooms, seed)
+            fills = max(fills, len(written.get((1, 11), b"")))      # insertions by the server
+            answers = max(answers, len(written.get((0, 6), b"")))   # what the client reports
+        assert (fills > 40 and answers > 2) == (rooms[0][0] >= 100), (rooms, fills, answers)
+    wishes = [(0, b"cancel 0\n"), (1, b"cancel 4\n"), (0, b"cancel 8\n"), (1, b"leave\n")]
+    seen = set()
+    for seed in range(40):
+        got, steps = h3_between(jobs, seed, wishes=wishes, rooms=((4096, 4), (4096, 4)))
+        assert [g[0] for g in got] == [w[0] for w in whole] and all(g == w or g[1] in ("cancelled", "reset=267", "unprocessed") and not g[2] for g, w in zip(got, whole)), (seed, got)
+        seen |= {g[1] for g in got}
+        cut, _ = h3_between(jobs, seed, steps//2, rooms=((4096, 4), (4096, 4)))
+        assert all(c in (w, (w[0], "lost", b"")) for c, w in zip(cut, whole)), (seed, cut)
+    assert seen == {"status=200", "status=405", "cancelled", "reset=267", "unprocessed"}, seen
+    # Both answers refer to a line that is still on its way; they wait, and
+    # are read when it comes.
+    lines, uses = b"\x02\x3f\xe1\x1f\x4e" + b"content-length\x013", b"\1\4\2\0\xd9\x80\0\3REF"
+    two = [(b"GET", b"/", b"")]*2
+    ok = (0, "status=200", b"REF"), (4, "status=200", b"REF")
+    out = worker3(BEGIN3, came(4, uses), came(0, uses), came(11, lines[:-1], 0), came(11, lines[-1:], 0), jobs=two, table=(4096, 4))
+    assert out[1:] == [[], [], [], [("send", 6, 0, b"\x80\x84"), *ok, ("close", 256)]], out
+    # A frame longer than any that these programs write.
+    for n in 16383, 16384, 40000, 70000:
+        long = section(b"\xd9") + b"\0" + (0x80000000 + n).to_bytes(4, "big") + b"z"*n
+        out = worker3(BEGIN3, came(0, long[:100], 0), came(0, long[100:]), jobs=two[:1], table=(4096, 4))
+        assert out[1:] == [[], [(0, "status=200", b"z"*n), ("close", 256)]], (n, out)
+    # Such a server and what a peer must not do.
+    insert = b"\x02\x3f\xe1\x1f" + b"\xc0" + text(0, 7, A3)
+    early = section(b"\xd1", b"\xd7", b"\x80", b"\xc1", prefix=b"\x02\x00")
+    def server(*events, table=(4096, 2)):
+        return worker3(BEGIN3, *events, table=table)[1:]
+    for bad, code in [((came(2, b"\x02\x3f\xe2\x1f", 0),), 513),                       # more room than was offered
+                      ((came(2, b"\x02\x81\x00", 0),), 513),
+                      ((came(2, b"\x02", 0), came(6, b"\x02", 0)), 259),               # a second encoder stream
+                      ((came(2, b"\x03", 0), came(6, b"\x03", 0)), 259),
+                      ((came(2, CONTROL3, 0), came(6, CONTROL3, 0)), 259),
+                      ((came(2, b"\x02", 1),), 260),
+                      ((came(2, b"\x03", 0), b"reset 2 256\n"), 260),
+                      ((b"stopped 11 256\n",), 260), ((b"stopped 7 256\n",), 260),
+                      ((came(2, b"\x03\x80", 0),), 514), ((came(2, b"\x03\x01", 0),), 514),
+                      ((came(2, b"\x00\x07\x01\x00", 0),), 266),
+                      ((came(2, CONTROL3 + CONTROL3[1:], 0),), 261),
+                      ((came(2, b"\x00\x04\x02\x02\x00", 0),), 265),
+                      (tuple(came(4*i, early) for i in range(3)), 512),                 # one more than may wait
+                      ((came(6, insert, 0), came(0, section(b"\x81", prefix=b"\x02\x00"))), 512)]:
+        out = server(*bad)
+        assert [a[1] for x in out for a in x if a[0] == "close"] == [code], (bad, out)
+        assert worker3.why == b"the peer broke the protocol\n", (bad, worker3.why)
+    assert server(came(0, early), came(6, insert, 0))[1][0] == ("send", 7, 0, b"\x80")
+
+
 def certificate(where):
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -805,15 +865,17 @@ def h3():
     h3_server()
     h3_client()
     h3_pair()
+    h3_dynamic()
     with tempfile.TemporaryDirectory() as tmp:
         key, cert = certificate(Path(tmp))
-        with running(sys.executable, HERE/"quic.py", "server", "0", cert, key) as p:
-            jobs = [("GET", "/", b""), ("POST", "/", DATA), ("POST", "/", b"z"*40000), ("HEAD", "/", b"")]
-            got = asyncio.run(quic.request(HOST, p, str(cert), jobs))
-            assert [g[1:] for g in got] == [("status=200", b) for b in (b"REF", DATA, b"z"*40000, b"")], got
-            asyncio.run(independent_client(p, cert))
-        asyncio.run(independent_server(cert, key))
-    print("PASS HTTP/3 over QUIC, authenticated loopback, concurrent streams, both ends under random schedules, both ways with an independent HTTP/3", flush=True)
+        for table in (), (4096, 16):
+            with running(sys.executable, HERE/"quic.py", "server", "0", cert, key, *(["--table", *map(str, table)] if table else [])) as p:
+                jobs = [("GET", "/", b""), ("POST", "/", DATA), ("POST", "/", b"z"*40000), ("HEAD", "/", b"")]
+                got = asyncio.run(quic.request(HOST, p, str(cert), jobs, table))
+                assert [g[1:] for g in got] == [("status=200", b) for b in (b"REF", DATA, b"z"*40000, b"")], got
+                asyncio.run(independent_client(p, cert))
+            asyncio.run(independent_server(cert, key, table))
+    print("PASS HTTP/3 over QUIC, authenticated loopback, concurrent streams, both ends under random schedules, with the static and with the dynamic table, both ways with an independent HTTP/3", flush=True)
 
 
 if __name__ == "__main__":

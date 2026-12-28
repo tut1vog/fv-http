@@ -378,14 +378,19 @@ Qed.
 (** A message goes out. *)
 Lemma sized_small f : sized f = true -> read_instruction lim (put_instruction (Insert f)) = Some (Insert f,[]).
 Proof. destruct f as [n v]. unfold sized. cbn [fst snd]. rewrite andb_true_iff, !Nat.ltb_lt. unfold vlimit. intros [A B]. rewrite <- (app_nil_r (put_instruction _)). apply instruction_back. unfold small. lia. Qed.
-Lemma retold_message fs b : flat_map retell (meant (message_parts fs b)) = written (message_parts fs b).
-Proof. unfold meant, message_parts, written. cbn [map flat_map part_event retell put_part]. f_equal. induction (pieces b) as [|p l IH]; [reflexivity|]. cbn [map flat_map part_event retell put_part]. now rewrite IH. Qed.
+Lemma retold_message fs b : fits fs = true -> flat_map retell (meant (message_parts fs b)) = written (message_parts fs b).
+Proof.
+  intros F. unfold fits in F. apply andb_true_iff in F as [_ F]. apply Nat.ltb_lt in F.
+  unfold meant, message_parts, written. cbn [map flat_map part_event retell put_part]. rewrite long_short by exact F. f_equal.
+  pose proof (chop_short (length b) b (le_n _)) as C. change (chop (length b) b) with (pieces b) in C. induction (pieces b) as [|p l IH]; [reflexivity|].
+  inversion C as [|? ? [_ L] C']; subst. cbn [map flat_map part_event retell put_part]. now rewrite IH, long_short.
+Qed.
 Lemma retold_none W : retold W = [] -> W = [].
-Proof. destruct W as [|[sec fs|b] W]; [auto|..]; unfold retold; cbn [map said flat_map retell]; unfold put_frame, vint; destruct (_ <? _); discriminate. Qed.
+Proof. destruct W as [|[sec fs|b] W]; [auto|..]; unfold retold; cbn [map said flat_map retell]; unfold long_frame, vint; cbn; discriminate. Qed.
 Lemma cells_raw sec fs b : flat_map (raw room) (cells sec fs b) = put_frame 1 (block_in room sec) ++ put_content b.
 Proof. unfold cells. cbn [flat_map raw]. f_equal. unfold put_content. induction (pieces b) as [|p l IH]; [reflexivity|]. cbn [map flat_map raw]. now rewrite IH. Qed.
-Lemma cells_retold sec fs b : retold (cells sec fs b) = written (message_parts fs b).
-Proof. rewrite <- retold_message. unfold retold, cells, meant, message_parts. cbn [map said part_event]. now rewrite !map_map. Qed.
+Lemma cells_retold sec fs b : fits fs = true -> retold (cells sec fs b) = written (message_parts fs b).
+Proof. intros F. rewrite <- retold_message by exact F. unfold retold, cells, meant, message_parts. cbn [map said part_event]. now rewrite !map_map. Qed.
 Lemma plain_written id fs : fits fs = true -> written_section room id (plain_section id fs).
 Proof.
   intros F. unfold fits in F. apply andb_true_iff in F as [Z L]. apply Nat.ltb_lt in L. constructor; [reflexivity| |reflexivity| |exact L].
@@ -412,7 +417,7 @@ Proof.
   { intros enc0 out _ -> ->. exists (y_enc y),[H3Send id (written (message_parts fs b)) true]. split; [f_equal; now destruct y|]. split.
     - destruct (rows_emits _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Nu W0 P (plain_emits e id fs Ok) (plain_written id fs Ft) Nf (fun _ => eq_refl)) as (due' & A').
       do 7 eexists. rewrite Ey. constructor; [|exact B|exact C|exact D| |exact F].
-      + eapply rows_ext; [exact A'|]. intros j Nj. unfold put_s. unfold sent. cbn [flat_map sent1]. rewrite app_nil_r. rewrite cells_raw, cells_retold, Wr, (Nat.eqb_sym id j), S0. destruct (Nat.eqb_spec j id) as [->|_]; [auto|]. now rewrite app_nil_r.
+      + eapply rows_ext; [exact A'|]. intros j Nj. unfold put_s. unfold sent. cbn [flat_map sent1]. rewrite app_nil_r. rewrite cells_raw, cells_retold, Wr by exact Ft. rewrite (Nat.eqb_sym id j), S0. destruct (Nat.eqb_spec j id) as [->|_]; [auto|]. now rewrite app_nil_r.
       + replace (S ke ++ sent [H3Send id (written (message_parts fs b)) true] ke) with (S ke); [exact E|]. unfold sent. cbn [flat_map sent1]. now rewrite (proj2 (Nat.eqb_neq _ _) N2), app_nil_r.
     - exists [],(written (message_parts fs b)). split; [reflexivity|]. split; [rewrite Wr; unfold put_frame, vint; discriminate|now left]. }
   assert (W1 : write1 y (H3Send id (written (message_parts fs b)) true) = match y_enc y with Some e => if existsb (Nat.eqb id) (y_deaf y) then (y,[H3Send id (written (message_parts fs b)) true]) else press_out y e id (written (message_parts fs b)) true | None => (y,[H3Send id (written (message_parts fs b)) true]) end).
@@ -432,7 +437,7 @@ Proof.
   { intros j. unfold front. destruct cmds; [now destruct (_ =? _)|]. unfold sent. cbn [flat_map sent1]. rewrite app_nil_r, (Nat.eqb_sym ke j). reflexivity. }
   exists (Some e'),(front ++ [H3Send id back true]). split; [reflexivity|]. split.
   - do 7 eexists. constructor; [|exact B|reflexivity|exact D| |exact F].
-    + eapply rows_ext; [exact A'|]. intros j Nj. rewrite sent_app, Sf, (proj2 (Nat.eqb_neq _ _) (encoder_apart _ Nj)). unfold sent. cbn [flat_map sent1 app]. rewrite app_nil_r, (Nat.eqb_sym id j), cells_raw, cells_retold. fold back. unfold put_s, S1. rewrite S0.
+    + eapply rows_ext; [exact A'|]. intros j Nj. rewrite sent_app, Sf, (proj2 (Nat.eqb_neq _ _) (encoder_apart _ Nj)). unfold sent. cbn [flat_map sent1 app]. rewrite app_nil_r, (Nat.eqb_sym id j), cells_raw, cells_retold by exact Ft. fold back. unfold put_s, S1. rewrite S0.
       destruct (Nat.eqb_spec j id) as [->|_]; [rewrite put_s_other by exact N2; auto|rewrite app_nil_r, put_s_other by (now apply encoder_apart); auto].
     + replace (S ke ++ sent (front ++ [H3Send id back true]) ke) with (S1 ke); [apply E1|]. rewrite sent_app, Sf, Nat.eqb_refl. unfold sent. cbn [flat_map sent1]. rewrite (proj2 (Nat.eqb_neq _ _) N2). cbn [app]. rewrite app_nil_r. unfold S1. apply put_s_same.
   - exists front,back. split; [reflexivity|]. split; [unfold back, put_frame, vint; discriminate|]. unfold front. destruct cmds; [now left|right; eauto].

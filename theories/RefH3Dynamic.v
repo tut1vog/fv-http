@@ -52,7 +52,24 @@ Definition my_encoder server := HFH3Transport.number (side3 server) Uni 2.
 Definition settings_of room wait : bytes := put_frame 4 (flat_map (fun p => vint (fst p) ++ vint (snd p)) [(1,room);(7,wait)]).
 
 (** ** The way in *)
-Definition retell (e : event) : bytes := match e with Headers h => put_frame 1 (block_of h) | Data b => put_frame 0 b | _ => [] end.
+(** A peer's frame can be longer than any that this program writes; the
+    controller gets it as one frame still. *)
+Definition long_frame ty (pl : bytes) := vint ty ++ vint62 (length pl) ++ pl.
+Lemma long_short ty pl : length pl < vlimit -> long_frame ty pl = put_frame ty pl.
+Proof. intros L. unfold long_frame, put_frame, vint62. now rewrite (proj2 (Nat.ltb_lt _ _) L). Qed.
+Lemma long_back ty pl r : ty < vlimit -> length pl < 64 * top -> envelope (long_frame ty pl ++ r) = Some (Raw ty pl,r).
+Proof.
+  intros T L. unfold envelope, long_frame. rewrite <- !app_assoc, (vint_read _ _ T), (vint62_read _ _ L).
+  rewrite (proj2 (Nat.leb_le _ _)) by (rewrite length_app; lia). now rewrite firstn_app, skipn_app, firstn_all, skipn_all, Nat.sub_diag, app_nil_r.
+Qed.
+Definition retell (e : event) : bytes := match e with Headers h => long_frame 1 (block_of h) | Data b => long_frame 0 b | _ => [] end.
+(** Whatever the peer has sent, however long, comes back as it was. *)
+Theorem retell_back role e r :
+  match e with
+  | Headers h => length (block_of h) < 64 * top -> read_one role (retell e ++ r) = Next (FHeaders (block_of h)) r
+  | Data b => length b < 64 * top -> read_one role (retell e ++ r) = Next (FData b) r
+  | _ => True end.
+Proof. destruct e; try exact I; intros L; cbn [retell]; unfold read_one; rewrite long_back by (exact L || (unfold vlimit; lia)); reflexivity. Qed.
 Definition read_out l := l_fin l && match l_halt l, l_rest l with None,[] => true | _,_ => false end.
 (** What the lanes have got to say since they were as in [m]. *)
 Definition news1 (m : mind) (l' : lane) : list event3 :=
