@@ -695,6 +695,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
 - 想分清代理中「为谁生成、代理选了哪条、交给了谁」：读 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)（HF-X-II）。先读第三节的三个关系与 `theories/HFXPairEx.v` 的 `paired`、`crossed`、`wire_blind`，再读 `theories/HFXProxy.v` 的 `pev` 与 `PStep`；字节来源从 `theories/HFXOctets.v` 读起。
 - 想知道连接关闭或流重置之后还可能发生什么：读 [`hf-x-iii-v1.md`](hf-x-iii-v1.md)（HF-X-III）。先读第二节与第七节的两张表，再读 `theories/HFXEnds.v` 的 `Over`、`Never`、`Unread` 与 `theories/HFXEndsEx.v` 的具体执行；RT 的对应从 `theories/HXRtAbort.v` 的 `cut_history` 读起。
+- 想知道 HTTP/2 上一条消息由哪些帧、哪些字节组成，流怎样结束：读 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)（HF-X-IV）。先读第二节与第五节的表，再读 `theories/HFXH2Ex.v` 的具体执行；定义从 `theories/HFXH2Unit.v` 的 `UStep`、`theories/HFXH2Wire.v` 的 `WStep` 读起，H2→H1 从 `theories/HFXH2Front.v` 的 `HStep` 读起。
 
 ### 可执行参考实现
 
@@ -702,7 +703,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 2. [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)：总定理的前提和结论，HF 入口的逐条判定，适用而未证的义务。定理从 `theories/RefHFConforms.v` 的 `execution`、`SupportedInput`、`Aborted`、`EnvOK`、`ProvedConformance` 读起。
 3. HTTP/1.1 的同一次执行：先读 `theories/RefWalk.v` 的 `Walk` 和 `duties`，再读 `RefOriginConform.origin_run`、`RefRelayConform.relay_run`，联合执行读 `RefRelayJoint.Joint` 和例子 `RefH1Ex.one_get`，三个程序的封闭系统读 `RefClosed.moves`、`closed_joint` 和例子 `RefClosedEx.two_gets_served`。
 4. HTTP/2：先读 `theories/RefH2Run.v` 的 `next_out`、`hear` 和 `pump`，再读 `RefH2Conform.Http2` 的各字段和例子 `RefH2Ex.two_streams_served`，内部失败的排除读 `RefH2Safe.well`，放弃连接的分类读 `theories/RefH2Fault.v` 的 `breach`。封闭系统读 `RefH2Pair.closed`、`RefH2Origin` 的 `traced` 和 `RefH2Closed` 的 `Closed2`，例子在 `theories/RefH2Flows.v`。
-5. HTTP/3：先读 `theories/RefH3Run.v` 的 `running_step` 和 `RefH3Mind` 的 `lane`，再读 `RefH3Safe.sound`、`RefH3Conform.Facts3` 的各字段和 `RefH3Acts.Http3`。放弃连接读 `RefH3Fault.ground`，输入族读 `RefH3Support` 的 `script_ok` 和 `supplied`，来源读 `RefH3Origin`，封闭系统读 `RefH3Pair` 的 `brings`、`closed3` 和 `RefH3Closed` 的 `Closed3`，例子在 `theories/RefH3Ex.v`。
+5. HTTP/3：先读 `theories/RefH3Run.v` 的 `running_step` 和 `RefH3Mind` 的 `lane`，再读 `RefH3Safe.sound`、`RefH3Conform.Facts3` 的各字段和 `RefH3Acts.Http3`。放弃连接读 `RefH3Fault.ground`，输入族读 `RefH3Support` 的 `script_ok` 和 `supplied`，来源读 `RefH3Origin`，封闭系统读 `RefH3Pair` 的 `brings`、`closed3` 和 `RefH3Closed` 的 `Closed3`，例子在 `theories/RefH3Ex.v`。取消、复位与 GOAWAY 读 `RefH3Wide` 的 `wide3`、`RefH3Life` 的 `Wide3` 和 `RefH3Through`。动态表读 `RefH3Dynamic` 的 `dyn3_did`、`RefH3Press.press`、`RefH3Joint.joined`，双端模拟读 `RefH3Twin.deep3`、`RefH3Deep.mirrored`，结论读 `RefH3Finish` 的 `Deep3`，例子在 `theories/RefH3DeepEx.v`。
 6. [`ref/TRUST.md`](../ref/TRUST.md)：从定理到进程需要相信的内容，适配层的五条约定，QUIC 与 HTTP/3 的分工。
 - 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。
 
