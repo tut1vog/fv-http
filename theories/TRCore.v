@@ -1,8 +1,8 @@
 (** * SD-2.0-I: the core by its octets (SD2-01, SD2-03, SD2-07)
 
     [TRWhen.Sync2] asks what the gateway has on record.  [Core] asks where
-    the octets came from.  It is put beside [Sync2] to be compared, and
-    replaces nothing.
+    the octets came from.  It is the candidate for the core of SD 2.0;
+    [Sync2] is kept as it was, to compare with.
 
     - [sync2_core], [core_sync2]: [Sync2] gives [Core]; the other way
       round needs the record to be in order.

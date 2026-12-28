@@ -133,14 +133,34 @@ Qed.
 (** The octets [a, b) of a connection's way back are all put on the
     stream of [i], by [e]. *)
 Definition Covers (e : list act) (i c a b : nat) : Prop := forall p, a <= p < b -> exists x n, In (Copy i c x n) e /\ x <= p < x + n.
-(** The response that [i] settled on is handed over whole, and then
-    whole once more. *)
-Definition Resubmitted (e : list act) : Prop := exists e1 e2 i c a b, e = e1 ++ e2 /\ a < b /\ Covers e1 i c a b /\ Covers e2 i c a b.
-Theorem resubmitted_repeats e : Resubmitted e -> Repeats e.
+(** Some octets are given to one exchange, and given to it once more.
+    That is no more than [Repeats]: a single octet is enough
+    ([some_again]). *)
+Definition SomeAgain (e : list act) : Prop := exists e1 e2 i c a b, e = e1 ++ e2 /\ a < b /\ Covers e1 i c a b /\ Covers e2 i c a b.
+Lemma again_repeats e : SomeAgain e -> Repeats e.
 Proof.
   intros (e1 & e2 & i & c & a & b & -> & L & C1 & C2). destruct (C1 a ltac:(lia)) as (x & n & I1 & L1). destruct (C2 a ltac:(lia)) as (x' & n' & I2 & L2). apply in_split in I1 as (u1 & u2 & ->). apply in_split in I2 as (w1 & w2 & ->).
   exists u1, (u2 ++ w1), w2, i, c, x, n, x', n'. split; [rewrite <- !app_assoc; reflexivity|lia].
 Qed.
+Lemma copies_some b e : forall s s', play b s e = Some s' -> forall i c x n, In (Copy i c x n) e -> 0 < n.
+Proof.
+  induction e as [|y e IH]; intros s s' P i c x n; [intros []|]. cbn [play] in P. destruct (_ || _); [|discriminate P]. destruct (does s y) as [s1|] eqn:D; [|discriminate P]. intros [->|I]; [|exact (IH _ _ P _ _ _ _ I)].
+  destruct s as [f o l r]. cbn [does] in D. destruct (0 <? n) eqn:L; [now apply Nat.ltb_lt|discriminate D].
+Qed.
+Theorem some_again h : Real h -> (SomeAgain (deeds h) <-> Repeats (deeds h)).
+Proof.
+  intros (s & A). split; [apply again_repeats|]. intros (u1 & u2 & u3 & i & c & x & n & x' & n' & E & L). pose proof (copies_some _ _ _ _ (actual_account _ _ A)) as P. rewrite E in P.
+  assert (P1 : 0 < n) by (apply (P i c x n), in_elt). assert (P2 : 0 < n') by (apply (P i c x' n'); apply in_or_app; right; right; apply in_elt).
+  exists (u1 ++ [Copy i c x n]), (u2 ++ Copy i c x' n' :: u3), i, c, (Nat.max x x'), (S (Nat.max x x')). split; [rewrite E, <- !app_assoc; reflexivity|]. split; [lia|].
+  split; intros p Lp; [exists x, n|exists x', n']; (split; [apply in_elt|lia]).
+Qed.
+(** A response that was read, from its first octet to its last, is given
+    to one exchange whole, and then to the same exchange whole once
+    more (SD2-F01).  It is still said of the octets that were copied, and
+    not of messages on the way down, which are not on record here. *)
+Definition Resubmitted (h : hist) : Prop := exists e1 e2 i c k y, deeds h = e1 ++ e2 /\ nth_error (reads_in (wire c h)) k = Some y /\ rd_from y < rd_to y /\ Covers e1 i c (rd_from y) (rd_to y) /\ Covers e2 i c (rd_from y) (rd_to y).
+Theorem resubmitted_repeats h : Resubmitted h -> Repeats (deeds h).
+Proof. intros (e1 & e2 & i & c & k & y & E & _ & L & C1 & C2). apply again_repeats. exists e1, e2, i, c, (rd_from y), (rd_to y). auto. Qed.
 (** Three octets of a response are sent a second time within one
     response, for example by a conversion of the content. *)
 Definition stutter : hist := two_asked 0 1 ++ [onto 0 0 ra ra; Turn [Copy 0 0 0 3] [] []].
@@ -151,26 +171,36 @@ Lemma copies_in e i c x n : In (Copy i c x n) e -> In (i, (c, (x, n))) (copies e
 Proof. intros I. unfold copies. apply in_flat_map. exists (Copy i c x n). split; [exact I|now left]. Qed.
 Lemma copies_app a b : copies (a ++ b) = copies a ++ copies b.
 Proof. apply flat_map_app. Qed.
-Theorem stutter_apart : Real stutter /\ ~ OnceGiven stutter /\ ~ Sync2 stutter /\ (forall q, q <> POnce -> holds q stutter) /\ ~ (exists e1 e2, deeds stutter = e1 ++ e2 /\ Covers e1 0 0 0 n5 /\ Covers e2 0 0 0 n5).
+Theorem stutter_apart : Real stutter /\ ~ OnceGiven stutter /\ ~ Sync2 stutter /\ (forall q, q <> POnce -> holds q stutter) /\ ~ Resubmitted stutter.
 Proof.
   assert (R : Real stutter) by (apply real_all; unfold stutter, two_asked, onto; cbn [app]; fit; apply src_a; vm_compute; reflexivity).
   assert (N : ~ OnceGiven stutter).
   { intros O. apply O. unfold stutter. rewrite deeds_app. cbn [deeds flat_map tn_acts onto app Nat.mul]. exists (deeds (two_asked 0 1) ++ [Pick 0 0 0]), [], [], 0, 0, 0, n5, 0, 3. split; [rewrite <- app_assoc; reflexivity|vm_compute; lia]. }
   split; [exact R|]. split; [exact N|]. split; [intros S; exact (N (s2_once _ S))|]. split.
   - intros [] D; cbn [holds]; try congruence; [parts|parts|apply phase_told; kinds|quiet|hop|now apply flat_ends].
-  - intros (e1 & e2 & E & C1 & C2). assert (Z : copies (deeds stutter) = [(0, (0, (0, n5))); (0, (0, (0, 3)))]) by reflexivity. rewrite E, copies_app in Z. assert (L4 : 4 < n5) by (vm_compute; lia).
-    destruct (C1 4 ltac:(lia)) as (x & n & I & L). destruct (C2 4 ltac:(lia)) as (x' & n' & I' & L'). apply copies_in in I, I'. destruct (copies e1) as [|v1 [|v2 l1]]; [destruct I| |].
-    + cbn [app] in Z. injection Z as -> Z. rewrite Z in I'. destruct I' as [Q|[]]. injection Q as <- <-. lia.
+  - intros (e1 & e2 & i & c & k & y & E & N1 & L & C1 & C2). assert (Z : copies (deeds stutter) = [(0, (0, (0, n5))); (0, (0, (0, 3)))]) by reflexivity. rewrite E, copies_app in Z. assert (L4 : 4 < n5) by (vm_compute; lia).
+    destruct (Nat.eq_dec c 0) as [->|D]; [|rewrite (off_wire stutter c (quiet_wire [onto 0 0 ra ra; Turn [Copy 0 0 0 3] [] []] eq_refl) D) in N1; destruct k; discriminate N1].
+    assert (Y : rd_from y = 0 /\ rd_to y = n5 \/ rd_from y = n5 /\ rd_to y = n5 + n5).
+    { change (reads_in (wire 0 stutter)) with (reads_in [got_a; got_b]) in N1. destruct k as [|[|k]]; [left|right|destruct k; discriminate N1]; cbn in N1; injection N1 as <-; split; vm_compute; reflexivity. }
+    destruct (C1 (rd_from y + 4) ltac:(lia)) as (x & n & I & Lx). destruct (C2 (rd_from y + 4) ltac:(lia)) as (x' & n' & I' & Lx'). apply copies_in in I, I'. destruct (copies e1) as [|v1 [|v2 l1]]; [destruct I| |].
+    + cbn [app] in Z. injection Z as -> Z. rewrite Z in I'. destruct I' as [Q|[]]. injection Q as _ <- <-. lia.
     + cbn [app] in Z. injection Z as -> -> Z. apply app_eq_nil in Z as [_ Z]. rewrite Z in I'. destruct I'.
+Qed.
+(** So the repetition of a whole response is strictly less than that of
+    an octet. *)
+Corollary whole_is_less : (forall h, Resubmitted h -> Repeats (deeds h)) /\ exists h, Real h /\ Repeats (deeds h) /\ ~ Resubmitted h.
+Proof.
+  split; [exact resubmitted_repeats|]. exists stutter. destruct stutter_apart as (R & _ & _ & _ & N). split; [exact R|]. split; [|exact N].
+  unfold stutter. rewrite deeds_app. cbn [deeds flat_map tn_acts onto app Nat.mul]. exists (deeds (two_asked 0 1) ++ [Pick 0 0 0]), [], [], 0, 0, 0, n5, 0, 3. split; [rewrite <- app_assoc; reflexivity|vm_compute; lia].
 Qed.
 Theorem turned_round_kept : Real turned_round /\ Sync2 turned_round.
 Proof.
   assert (R : Real turned_round) by (apply real_all; unfold turned_round, two_asked; cbn [app]; fit; apply src_a; vm_compute; reflexivity). split; [exact R|].
   apply two_two; [exact R|reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|]. apply phase_told. kinds.
 Qed.
-Theorem twice_resubmitted : Resubmitted (deeds twice).
+Theorem twice_resubmitted : Resubmitted twice.
 Proof.
-  unfold twice. rewrite deeds_app. cbn [deeds flat_map tn_acts onto app Nat.mul]. exists (deeds (two_asked 0 1) ++ [Pick 0 0 0; Copy 0 0 0 n5]), [Copy 0 0 0 n5], 0, 0, 0, n5. split; [rewrite <- app_assoc; reflexivity|]. split; [vm_compute; lia|].
+  exists (deeds (two_asked 0 1) ++ [Pick 0 0 0; Copy 0 0 0 n5]), [Copy 0 0 0 n5], 0, 0, 0, (mkReading 0 ra 0 n5 true). split; [unfold twice; rewrite deeds_app; cbn [deeds flat_map tn_acts onto app Nat.mul]; rewrite <- app_assoc; reflexivity|]. split; [reflexivity|]. cbn [rd_from rd_to]. split; [vm_compute; lia|].
   split; intros p L; exists 0, n5; (split; [|lia]); [apply in_or_app; right; right; now left|now left].
 Qed.
 

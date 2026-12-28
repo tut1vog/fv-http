@@ -871,7 +871,7 @@
 | `theories/TRWhenRun.v` | SD-TR-V：首轮两跳域上候选等于 `Sync` 加上不重复交付 |
 | `theories/TRWhenEx.v` | SD-TR-V：见证：未交付的乱序、未写出的错误选择、重复交付、只有登记出错 |
 | `theories/TROnce.v` | SD-2.0-I：重复写出的八位组可以略去，其余不变 |
-| `theories/TRCore.v` | SD-2.0-I：按八位组来源判断的对照核心 `Core`、`HopRight`，与 `Sync2` 及七类失步事实的关系 |
+| `theories/TRCore.v` | SD-2.0-I：按八位组来源判断的核心候选 `Core`、`HopRight`，与 `Sync2` 及七类失步事实的关系 |
 | `theories/TRSeven.v` | SD-2.0-I：`Sync2` 七个分量各自必要的见证；登记、重复交付、无请求响应、先中间后最终的见证 |
 | `theories/TRCut.v` | SD-2.0-I：源站可取任意长度的系统，请求边界的充要判定 |
 | `theories/TRCutEnd.v` | SD-2.0-I：客户端可按任意规则宣告响应结束的系统，响应结束的充要判定 |
