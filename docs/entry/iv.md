@@ -321,7 +321,7 @@
 | 具体实现验证 IV-X-D3-B2-C（IV861–IV890） | 完成，结果 A：HAProxy 到 nginx 一跳上，任意执行都不是 HCC-X v0.1 的 `Viol`，已完成的状态都是 `Safe`，请求个数不限。完整两跳由 IV-X-E1 处理 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
 
 <!-- entry roadmap-done 2070 -->
-| 具体实现验证 IV-X-E1（IV891–IV920） | 证明完成，待用户验收，建议结果 A：完整两跳的转发一致性，任意执行都不是 HCC-X v0.1 的 `TViol`，已完成的状态都是 `TSafe`，请求个数不限。IV-O417 只处理第一跳所需的部分。没有处理活性、分块正文与 HAProxy 自己生成的最终响应 | [`iv-x-e1.md`](iv-x-e1.md) |
+| 具体实现验证 IV-X-E1（IV891–IV920） | 完成，结果 A：完整两跳的转发一致性，任意执行都不是 HCC-X v0.1 的 `TViol`，已完成的状态都是 `TSafe`，请求个数不限。客户端的独立接收与解析（IV-O417a）关闭，IV-O417b、IV-O417c 仍开放。没有处理活性、分块正文与 HAProxy 自己生成的响应 | [`iv-x-e1.md`](iv-x-e1.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -493,7 +493,7 @@
 | 具体实现验证 IV-X-D3-B2-C | 执行域与前提同 IV-X-D3-B2-B，都是函数模型；另外限制了请求的字段名与目标（`HccView.Dom`）。程序拒绝请求之后的状态不在域内。只覆盖 HAProxy 与 nginx 之间的一跳，响应来源标为 `External`，HAProxy 对后端连接关闭的认知没有记录。提前响应后关闭的执行不是已完成的执行，仍不能判为 `Safe`。没有证明执行最终会完成。完整两跳见 IV-X-E1 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-X-E1 | 执行域与前提同 IV-X-D3-B2-C，都是函数模型；另外要求 HAProxy 没有自己生成最终响应。客户端是按 RFC 9112 读取响应的模型，不对应具体程序；它的关闭、`101` 与只收到一部分的响应没有建模（IV-O417 的其余部分）。一个客户端连接对一个后端连接，没有分块正文、重试、连接池与其他协议版本。带着未读正文关闭的执行停在 `TGap`。没有证明执行最终会完成 | [`iv-x-e1.md`](iv-x-e1.md) |
+| 具体实现验证 IV-X-E1 | 执行域与前提同 IV-X-D3-B2-C，都是函数模型；执行域另外排除 HAProxy 自己生成的响应，代理拒绝请求或替换响应时没有整链定理。客户端是按 RFC 9112 读取响应的模型，收到的字节假设有序、无篡改；它的关闭、`101`、未完成响应的解析进度与具体客户端程序没有处理（IV-O417b），发送决定与实际读到的内容之间的因果也没有约束（IV-O417c）。一个客户端连接对一个后端连接，没有分块正文、重试、连接池与其他协议版本。带着未读正文关闭的执行停在 `TGap`。没有证明执行最终会完成 | [`iv-x-e1.md`](iv-x-e1.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -1769,7 +1769,7 @@
 
 ## 具体实现验证 IV-X-E1：完整两跳的转发一致性（IV891–IV920）
 
-见 [`iv-x-e1.md`](iv-x-e1.md)。证明完成，待用户验收，建议结果 A。
+见 [`iv-x-e1.md`](iv-x-e1.md)。结果 A。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
