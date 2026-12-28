@@ -706,6 +706,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`rt-i.md`](rt-i.md)：RT-I 报告。第三节列出每个证据字段的来源，第六节是限制。
 2. 源码从 `theories/RTSys.v` 的 `move`、`event`、`step` 读起，再读 `theories/RTObs.v` 的 `observed_as`，然后是 `theories/RTEx.v` 的 `same_octets` 与 `theories/RTGen.v` 的 `paired_no_assoc`。
 3. [`rt-ii.md`](rt-ii.md)：RT-II 报告。源码先读 `theories/RTProxy.v` 的 `CorrectProxy` 与 `CompleteExec`，再读 `theories/RTRight.v` 末尾的 `right_consistent`、`right_safe`，最后是 `theories/RTRightEx.v` 的实例与反例。
+4. [`rt-iii-a.md`](rt-iii-a.md)：RT-III-A 报告。源码先读 `theories/RTAbort.v` 的 `acts`，再读 `theories/RTAbortObs.v` 的 `observed_cut`、`CorrectAbort` 与 `abort_consistent`，最后是 `theories/RTAbortEx.v` 开头的表。
 <!-- END entry guide-paths -->
 
 
