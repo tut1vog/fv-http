@@ -699,3 +699,35 @@ Proof.
     + injection Nj as ->. rewrite Nat.add_0_r. now left.
     + right. replace (n + S k) with (S n + k) by lia. now apply IH.
 Qed.
+
+(** ** The messages of the two programs belong to the family *)
+Definition message_parts fs b := P_fields fs :: map P_data (pieces b).
+Definition note_parts (i : list (list field)) := map P_fields i.
+Lemma message_written fs b : written (message_parts fs b) = put_message fs b /\ meant (message_parts fs b) = says fs b.
+Proof.
+  unfold message_parts, written, meant, put_message, put_content, says. cbn [flat_map map put_part part_event]. rewrite flat_map_concat_map, !map_map, <- flat_map_concat_map. split; reflexivity.
+Qed.
+Lemma notes_written i : written (note_parts i) = put_notes i /\ meant (note_parts i) = map Headers i.
+Proof. unfold note_parts, written, meant, put_notes. rewrite flat_map_concat_map, !map_map, <- flat_map_concat_map. split; reflexivity. Qed.
+Lemma message_fine fs b : fits fs = true -> forallb part_ok (message_parts fs b) = true.
+Proof.
+  intros F. unfold message_parts. cbn [forallb part_ok]. rewrite F. apply forallb_forall. intros p I. apply in_map_iff in I as (x & <- & I). cbn [part_ok].
+  pose proof (chop_short (length b) b (le_n _)) as S. rewrite Forall_forall in S. apply Nat.ltb_lt, (S _ I).
+Qed.
+Theorem job_supported name j : job3_ok name j = true -> ask_fine (message_parts (ask3 name j) (job_body j)) = true /\ written (message_parts (ask3 name j) (job_body j)) = put_message (ask3 name j) (job_body j).
+Proof.
+  intros J. destruct (job_sent _ _ J) as (F & Q & _). destruct (message_written (ask3 name j) (job_body j)) as [W M]. split; [|exact W]. unfold ask_fine. rewrite M, (message_fine _ _ F). change (opening (says (ask3 name j) (job_body j))) with (ask3 name j).
+  assert (E : method3 (ask3 name j) = job_method j) by (destruct j as [[m p] b]; unfold ask3; destruct (_ || _); reflexivity). rewrite E, Q. destruct j as [[m p] b]. unfold willing. apply orb_true_iff. right. unfold ask3. destruct (_ || _); reflexivity.
+Qed.
+Theorem reply_supported m r i : fitting3 m r -> fits (RefH2App.section_of r) = true -> m <> s_CONNECT -> (i = [] \/ i = [RefH2App.go_ahead]) ->
+  reply_fine m (note_parts i ++ message_parts (RefH2App.section_of r) (rsp_body r)) = true /\ written (note_parts i ++ message_parts (RefH2App.section_of r) (rsp_body r)) = put_notes i ++ put_message (RefH2App.section_of r) (rsp_body r).
+Proof.
+  intros F Fi N I. destruct (message_written (RefH2App.section_of r) (rsp_body r)) as [W M]. destruct (notes_written i) as [W' M']. split; [|unfold written; rewrite flat_map_app; fold (written (note_parts i)); fold (written (message_parts (RefH2App.section_of r) (rsp_body r))); now rewrite W, W'].
+  unfold reply_fine. rewrite forallb_app, (message_fine _ _ Fi), andb_true_r. apply andb_true_iff. split; [destruct I as [-> | ->]; vm_compute; reflexivity|].
+  unfold meant. rewrite map_app. fold (meant (note_parts i)) (meant (message_parts (RefH2App.section_of r) (rsp_body r))). rewrite M, M'. apply fitting_reply; [exact F|exact N|now apply infos].
+Qed.
+(** The family has more in it: a request in two DATA frames, one of them
+    empty, with a reserved frame type (RFC 9114 §7.2.8) before, between
+    and after them. *)
+Example wider : ask_fine [P_other 33 [x00]; P_fields [(HFUri.B ":method",HFUri.B "POST");(HFUri.B ":scheme",https);(HFUri.B ":authority",HFUri.B "a.example");(HFUri.B ":path",HFUri.B "/")]; P_data []; P_other 64 []; P_data (HFUri.B "ab"); P_other 95 (HFUri.B "xyz")] = true.
+Proof. vm_compute. reflexivity. Qed.
