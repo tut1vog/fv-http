@@ -255,13 +255,13 @@ Proof.
 Qed.
 Lemma facts_app p q : all_facts (p ++ q) = all_facts p ++ all_facts q.
 Proof. apply flat_map_app. Qed.
-Lemma follow_one jobs p t u y es ns y' mid r : Reach jobs (t ++ es) y' ->
-  To start r (all_facts p) -> Sim t (settled_somehow t u) r -> Real r -> (forall i, Emitted r i <-> g_said y i <> []) -> (forall i, Emitted r i -> settled_somehow t u i) ->
+Lemma follow_one jobs t u y es ns y' mid r : Reach jobs (t ++ es) y' ->
+  Sim t (settled_somehow t u) r -> Real r -> (forall i, Emitted r i <-> g_said y i <> []) -> (forall i, Emitted r i -> settled_somehow t u i) ->
   (shape es /\ ns = [] \/ es = [] /\ ((exists i, ns = [NFail i]) \/ exists i n, ns = [NDrop i n])) -> forallb stops mid = true ->
   (forall i, g_said y i <> [] -> g_said y' i <> []) -> (forall i, g_said y' i <> [] -> settled_somehow (t ++ es) (u ++ ns) i) ->
-  exists r', To start r' (all_facts (p ++ map Ev es ++ map Nt ns ++ mid ++ puts y y')) /\ Sim (t ++ es) (settled_somehow (t ++ es) (u ++ ns)) r' /\ Real r' /\ forall i, Emitted r' i <-> g_said y' i <> [].
+  exists r', To r r' (all_facts (map Ev es ++ map Nt ns ++ mid ++ puts y y')) /\ Sim (t ++ es) (settled_somehow (t ++ es) (u ++ ns)) r' /\ Real r' /\ forall i, Emitted r' i <-> g_said y' i <> [].
 Proof.
-  intros X' T M Rl Em Se Sh St Gr So.
+  intros X' M Rl Em Se Sh St Gr So.
   assert (A : exists r1, To r r1 (all_facts (map Ev es ++ map Nt ns)) /\ st_out r1 = st_out r /\ Sim (t ++ es) (settled_somehow (t ++ es) (u ++ ns)) r1).
   { destruct Sh as [[Sh ->]|[-> [(i & ->)|(i & n & ->)]]].
     - destruct (step_sim jobs t es y' _ r X' M Sh) as (r1 & T1 & O1 & M1). exists r1. cbn [map]. rewrite !app_nil_r. split; [exact T1|]. split; [exact O1|]. apply (sim_weak _ _ _ _ (fun i H => H)) in M1. revert M1. apply sim_weak. intros i [H|H]; [|left; now right].
@@ -276,24 +276,34 @@ Proof.
   destruct (puts_sim _ _ l (gots_full _ _ (proj1 (exec_facts _ _ _ X'))) ltac:(apply NoDup_filter, NoDup_nodup) r2 M2 R2) as (r3 & T3 & M3 & R3 & E3).
   { intros i I. apply L in I as [N G]. split; [exact (So i G)|]. intros K. apply E2 in K. exact (K N). }
   exists r3. split; [|split; [exact M3|split; [exact R3|]]].
-  - rewrite facts_app, (app_assoc (map Ev es)), !facts_app. rewrite <- facts_app. apply (to_on _ _ _ _ _ T). rewrite app_assoc. exact (to_on _ _ _ _ _ T12 T3).
+  - rewrite (app_assoc (map Ev es)), !facts_app. rewrite <- facts_app, app_assoc. exact (to_on _ _ _ _ _ T12 T3).
   - intros i. rewrite E3, E2, L. split; [intros [K|[_ K]]; auto|]. intros G. destruct (g_said y i) as [|e z] eqn:Q; [right; auto|left; discriminate].
+Qed.
+Theorem walk_step jobs p s d s' r : Walk jobs p s -> Follows jobs p s r -> deed jobs d s = Some s' ->
+  exists r', To r r' (all_facts (news s s')) /\ Follows jobs (p ++ news s s') s' r'.
+Proof.
+  intros W (T & M & Rl & Em) D.
+  assert (G : exists r', To r r' (all_facts (news s s')) /\ Sim (k_t s') (settled_somehow (k_t s') (k_u s')) r' /\ Real r' /\ forall i, Emitted r' i <-> g_said (x_core (k_x s')) i <> []).
+  2: { destruct G as (r' & T' & G). exists r'. split; [exact T'|]. split; [|exact G]. rewrite facts_app. exact (to_on _ _ _ _ _ T T'). }
+  pose proof (desk_run _ _ (walk_at _ _ _ W)) as R. pose proof (desk_run _ _ (walk_at _ _ _ (Wa_step _ _ _ _ _ W D))) as R'. pose proof (run_reach _ _ _ _ R') as X'.
+  assert (Sr' : forall i, g_said (x_core (k_x s')) i <> [] -> settled_somehow (k_t s') (k_u s') i) by (intros i; exact (walk_sourced _ _ _ _ i R')).
+  assert (Se : forall i, Emitted r i -> settled_somehow (k_t s) (k_u s) i) by (intros i K; apply Em in K; exact (walk_sourced _ _ _ _ i R K)).
+  destruct (news_are s s') as (mid & Sm & Ne). rewrite Ne. clear Ne. destruct d as [a|j]; cbn [deed] in D.
+  - destruct (minds s a); [|discriminate]. destruct (acts jobs a (k_x s)) as [[[x' es] ns]|] eqn:A; [|discriminate]. injection D as <-. cbn [k_t k_u k_x] in *. rewrite !since_app.
+    apply (follow_one jobs _ _ _ _ _ _ mid r X' M Rl Em Se); auto; [|exact (said_log _ _ (acts_seen _ _ _ _ _ _ A))].
+    destruct (acts_events _ _ _ _ _ _ A) as [(-> & Sh & _)|[(-> & i & -> & _)|(-> & i & n & ->)]]; [left; auto|right; eauto|right; eauto 6].
+  - destruct (may_leave s j); [|discriminate]. injection D as <-. cbn [k_t k_u k_x] in *. rewrite !since_same. pose proof (follow_one jobs (k_t s) (k_u s) (x_core (k_x s)) [] [] (x_core (k_x s)) mid r) as G. rewrite !app_nil_r in G. apply G; auto. left. split; [now left|reflexivity].
+Qed.
+Lemma walk_starts jobs s : open_desk jobs = Some s -> Follows jobs [] s start.
+Proof.
+  intros S. unfold open_desk in S. destruct (begin jobs) as [x|] eqn:B; [|discriminate]. injection S as <-. split; [apply to_none|]. cbn [k_t k_u k_x]. split; [|split].
+  - constructor; cbn; auto; [intros i [[]|[]]|discriminate].
+  - intros i c k H. discriminate H.
+  - intros i. split; [intros (z & [])|]. intros G. exfalso. pose proof (walk_sourced _ _ _ _ i (RTAbort.R_start _ _ B) G) as [[]|[]].
 Qed.
 Theorem walk_plays jobs p s : Walk jobs p s -> exists r, Follows jobs p s r.
 Proof.
-  induction 1 as [s S|p s d s' W (r & T & M & Rl & Em) D].
-  - unfold open_desk in S. destruct (begin jobs) as [x|] eqn:B; [|discriminate]. injection S as <-. exists start. split; [apply to_none|]. cbn [k_t k_u k_x]. split; [|split].
-    + constructor; cbn; auto; [intros i [[]|[]]|discriminate].
-    + intros i c k H. discriminate H.
-    + intros i. split; [intros (z & [])|]. intros G. exfalso. pose proof (walk_sourced _ _ _ _ i (RTAbort.R_start _ _ B) G) as [[]|[]].
-  - pose proof (desk_run _ _ (walk_at _ _ _ W)) as R. pose proof (desk_run _ _ (walk_at _ _ _ (Wa_step _ _ _ _ _ W D))) as R'. pose proof (run_reach _ _ _ _ R') as X'.
-    assert (Sr' : forall i, g_said (x_core (k_x s')) i <> [] -> settled_somehow (k_t s') (k_u s') i) by (intros i; exact (walk_sourced _ _ _ _ i R')).
-    assert (Se : forall i, Emitted r i -> settled_somehow (k_t s) (k_u s) i) by (intros i K; apply Em in K; exact (walk_sourced _ _ _ _ i R K)).
-    destruct (news_are s s') as (mid & Sm & Ne). unfold Follows. rewrite Ne. clear Ne. destruct d as [a|j]; cbn [deed] in D.
-    + destruct (minds s a); [|discriminate]. destruct (acts jobs a (k_x s)) as [[[x' es] ns]|] eqn:A; [|discriminate]. injection D as <-. cbn [k_t k_u k_x] in *. rewrite !since_app.
-      apply (follow_one jobs p _ _ _ _ _ _ mid r X' T M Rl Em Se); auto; [|exact (said_log _ _ (acts_seen _ _ _ _ _ _ A))].
-      destruct (acts_events _ _ _ _ _ _ A) as [(-> & Sh & _)|[(-> & i & -> & _)|(-> & i & n & ->)]]; [left; auto|right; eauto|right; eauto 6].
-    + destruct (may_leave s j); [|discriminate]. injection D as <-. cbn [k_t k_u k_x] in *. rewrite !since_same. pose proof (follow_one jobs p (k_t s) (k_u s) (x_core (k_x s)) [] [] (x_core (k_x s)) mid r) as G. rewrite !app_nil_r in G. apply G; auto. left. split; [now left|reflexivity].
+  induction 1 as [s S|p s d s' W (r & F) D]; [exists start; now apply walk_starts|]. destruct (walk_step _ _ _ _ _ _ W F D) as (r' & _ & F'). now exists r'.
 Qed.
 
 (** ** Without [Place], nothing is wrong with the record *)
