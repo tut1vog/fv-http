@@ -107,7 +107,9 @@ Definition instructions_came y id b : inlet3 :=
   match instruct (S (length b)) (y_in y) id b with
   | inr w => Halts w
   | inl (m,rest) => refresh (set_ways y ((id,Instructions rest) :: y_ways y)) m end.
-(** The SETTINGS of the peer: from now on there is an encoder. *)
+(** The SETTINGS of the peer: from now on there is an encoder. The stream is
+    passed on as it comes, but stays known as the control stream, so that a
+    second one is a fault from its type on (RFC 9114 §6.2.1). *)
 Definition own_room := 4096.
 Definition setting_in (ps : settings_list) i := match values ps i with v :: _ => v | [] => 0 end.
 Definition adopt room wait : encoder * bytes :=
@@ -120,7 +122,7 @@ Definition greeting_came y id b (fin : bool) : inlet3 :=
       match enter (me (y_base y)) NeedSettings (FSettings ps) with
       | Live _ =>
           let '(e,x) := adopt (setting_in ps 1) (setting_in ps 7) in
-          Brings (set_enc (set_ways y ((id,Straight) :: y_ways y)) (Some e))
+          Brings (set_enc (set_ways y ((id,Straight) :: (id,Greeting []) :: y_ways y)) (Some e))
             (match x with [] => [] | _ => [H3Send (my_encoder (c_server (y_base y))) x false] end) [H3Came (mkDelivery id (my_hello ++ rest) fin)]
       | Fatal _ => straight y id (vint 0 ++ b) fin end
   | Next _ _ | FrameError => straight y id (vint 0 ++ b) fin
@@ -142,13 +144,13 @@ Definition came_uni y (d : ref3_delivery) : inlet3 :=
       match read_type (fun _ => false) Open (b ++ data) with
       | Typed HFH3Control.Encoder rest => if existsb is_instructions (y_ways y) then Halts (Breach id (Broke StreamCreation)) else came_typed y id (Instructions rest) fin
       | Typed HFH3Control.Decoder rest => if existsb is_feedback (y_ways y) then Halts (Breach id (Broke StreamCreation)) else came_typed y id (Feedback rest) fin
-      | Typed Control rest => if existsb is_control (y_ways y) then straight y id (b ++ data) fin else came_typed y id (Greeting rest) fin
+      | Typed Control rest => if existsb is_control (y_ways y) then Halts (Breach id (Broke StreamCreation)) else came_typed y id (Greeting rest) fin
       | Typed _ _ => straight y id (b ++ data) fin
       | _ => if fin then straight y id (b ++ data) fin else Brings (set_ways y ((id,Untyped (b ++ data)) :: y_ways y)) [] [] end end.
 Definition inlet y e : inlet3 :=
   match e with
   | H3Came d => if peer_uni (c_server (y_base y)) (r3_sid d) then came_uni y d else if request_id (r3_sid d) then came_request y d else Brings y [] [e]
-  | H3Reset id _ => match way_of (y_ways y) id with Instructions _ | Feedback _ => Halts (Breach id (Broke ClosedCritical)) | _ => Brings y [] [e] end
+  | H3Reset id _ => match way_of (y_ways y) id with Greeting _ | Instructions _ | Feedback _ => Halts (Breach id (Broke ClosedCritical)) | _ => Brings y [] [e] end
   | H3Stopped id _ => if id =? my_encoder (c_server (y_base y)) then Halts (Choked id) else Brings y [] [e]
   | _ => Brings y [] [e] end.
 
