@@ -186,7 +186,7 @@ Definition no_choice (h : hist) := (map blur (deeds h), flat_map tn_wire h, map 
     with the other's entity tag. *)
 Definition crossed : hist := two_asked 0 1 ++ [onto 1 0 ra ra].
 Definition retagged : hist := two_asked 0 1 ++ [onto 1 1 rb ra].
-Lemma pair_real : Real crossed /\ Real retagged.
+Lemma choices_real : Real crossed /\ Real retagged.
 Proof. split; apply real_all; unfold crossed, retagged, two_asked, onto; cbn [app]; fit; [apply src_a|apply src_b]; vm_compute; reflexivity. Qed.
 Lemma wire_flat c h : wire c h = on_wire c (flat_map tn_wire h).
 Proof. induction h as [|x h IH]; [reflexivity|]. change (wire c (x :: h)) with (on_wire c (tn_wire x) ++ wire c h). rewrite IH. unfold on_wire. cbn [flat_map]. now rewrite flat_map_app. Qed.
@@ -231,7 +231,7 @@ Proof.
 Qed.
 Theorem apart_not_joint : ApartOK no_choice (no_choice crossed) /\ ~ JointOK no_choice (no_choice crossed).
 Proof.
-  split; [|exact never_joint]. destruct pair_real as [R1 R2]. assert (L : no_choice retagged = no_choice crossed) by reflexivity.
+  split; [|exact never_joint]. destruct choices_real as [R1 R2]. assert (L : no_choice retagged = no_choice crossed) by reflexivity.
   assert (G : Boundary retagged /\ Attribution retagged) by (apply good_both; vm_compute; reflexivity).
   split; [exists retagged; tauto|]. split; [exists retagged; tauto|]. split; exists crossed; (split; [exact R1|]); (split; [reflexivity|]).
   - intros v [<-|[]]. apply same_faithful.
