@@ -62,11 +62,27 @@ Proof.
   apply (origin_ident m p a); auto. exact (K _ _ _ _ I).
 Qed.
 
+(** One response instance has one source, whatever says which. *)
+Lemma sources_nodup y (f : nat -> option src) : NoDup (map fst (flat_map (fun w => match wi w with (i, 0) => match f i with Some s => [((i, 0), s)] | None => [] end | _ => [] end) (swrites (gw_srv y)))).
+Proof.
+  assert (N : NoDup (map wi (swrites (gw_srv y)))) by (apply rw_nodup, ks_nodup). revert N. generalize (swrites (gw_srv y)) as l. induction l as [|v l IH]; intros N; [constructor|]. cbn [map flat_map] in *. inversion N as [|? ? N1 N2]; subst. rewrite map_app.
+  assert (K : forall x, In x (map fst (flat_map (fun w => match wi w with (i, 0) => match f i with Some s => [((i, 0), s)] | None => [] end | _ => [] end) l)) -> In x (map wi l)).
+  { intros x I. apply in_map_iff in I as ([z s] & <- & I). apply in_flat_map in I as (v' & I & J). apply in_map_iff. exists v'. split; [|exact I]. destruct (wi v') as [i [|o]]; [|destruct J]. destruct (f i); [|destruct J]. destruct J as [J|[]]. injection J as <- _. reflexivity. }
+  apply NoDup_app; [|exact (IH N2)|].
+  - destruct (wi v) as [i [|o]]; [destruct (f i)|]; repeat constructor. intros [].
+  - intros x I J. apply N1. apply K in J. destruct (wi v) as [i [|o]]; [destruct (f i)|]; cbn in I; [destruct I as [<-|[]]; exact J|destruct I|destruct I].
+Qed.
+
 (** ** What a right gateway sends on is what it read *)
 Section Right.
 Variables (jobs : list job) (t : list event) (y : core).
-Hypothesis X : Exec jobs t y.
+Hypothesis X : Reach jobs t y.
 Hypothesis C : CorrectProxy t y.
+Hypothesis A : Asked jobs y.
+(** The answers that the gateway gives, those of the table among them. *)
+Variable S : table.
+Hypothesis Tab : forall i a, slot (y_g y) i = Some (i, a) -> S i = Some a.
+Hypothesis H : Ends jobs S y.
 Local Abbreviation seen := (observed_as t y).
 Local Abbreviation up := (g_up (y_g y)).
 Local Abbreviation lg := (gw_seen y).
@@ -78,7 +94,7 @@ Let F : Facts t y := proj1 (exec_facts _ _ _ X).
 Lemma sent_on_as i n : In (i, n) (fwd_pairs t) -> exists j u q, In (i, j) (asks jobs) /\ job_ok j = true /\ whole (y_g y) i = Some (ask_fields j, content_of j) /\ up_of (ask_fields j) (content_of j) = Some (u, q) /\ nth_error (c_sent up) n = Some q.
 Proof.
   intros I. pose proof I as I0. apply fwd_pair_in in I as (a & b & I). apply (fa_true _ _ F) in I. destruct I as (_ & _ & _ & q & _ & _ & N).
-  destruct (sent_from _ _ _ X C n q N) as (i' & j & u & I' & R). rewrite (fwd_pair_once _ _ _ _ _ _ X I0 I') in *. exists j, u, q. tauto.
+  destruct (sent_from _ _ _ X A n q N) as (i' & j & u & I' & R). rewrite (fwd_pair_once _ _ _ _ _ _ X I0 I') in *. exists j, u, q. tauto.
 Qed.
 Lemma sent_value j q u : up_of (ask_fields j) (content_of j) = Some (u, q) -> fwdq J21 (qv j) (XOneH1Ex.reqv q).
 Proof. intros Up. destruct (req_kept _ _ _ _ Up (proj2 (job_solid j))) as [K _]. exists (qv j), (h1req XOneH13.cx1 q). split; [reflexivity|]. split; [reflexivity|exact K]. Qed.
@@ -89,62 +105,66 @@ Qed.
 Lemma b_got v n : In v (r (rsp (xone (hopB t y)))) -> rs v = Some (0, n) -> rk v = Some n /\ exists q w r, nth_error (c_got up) n = Some (n, r) /\ nth_error (c_sent up) n = Some q /\ reply q false = (r, w, CKeep) /\ 200 <= rsp_status r /\ rv v = XOneH1Ex.rspv (Some (req_method q)) r.
 Proof.
   intros I K. apply (way_r _ _ _ _ _ _ _ _ (said_on _ _ _ X) (got_on _ _ _ X) (lv_r _ _ (same_places _ _ _ X))) in I as (m & x & N & ->). injection K as ->. split; [reflexivity|].
-  destruct (got_val _ _ _ X _ _ N) as (r & Q & E). destruct (got_same _ _ _ X C _ _ _ Q) as (_ & q & w & _ & Sq & _ & Re & St). exists q, w, r. rewrite Sq in E. auto.
+  destruct (got_val _ _ _ X _ _ N) as (r & Q & E). destruct (got_same _ _ _ X A _ _ _ Q) as (_ & q & w & _ & Sq & _ & Re & St). exists q, w, r. rewrite Sq in E. auto.
 Qed.
 Lemma relayed_as i n : In (ERelay i n) t -> In (i, n) (fwd_pairs t) /\ exists q r a, fetched up n = Some (q, r) /\ down_of (req_method q) r = Some a /\ slot (y_g y) i = Some (i, a) /\
   nth_error (c_got up) n = Some (n, r) /\ nth_error (c_sent up) n = Some q /\ fwd1 (h1rsp r) (fnview (fst a) (snd a) []).
 Proof.
   intros I. split; [exact (cp_relay _ _ C _ _ I)|]. pose proof (fa_true _ _ F _ I) as (q & r & [fs b] & Fe & Dn & Sl). destruct (got_sent _ _ _ _ _ X Fe) as (_ & r' & G & Sq & Er & _). cbn [fst snd] in *. subst r'.
-  destruct (got_same _ _ _ X C _ _ _ G) as (_ & q' & w & _ & Sq' & _ & Re & _). rewrite Sq in Sq'. injection Sq' as <-.
+  destruct (got_same _ _ _ X A _ _ _ G) as (_ & q' & w & _ & Sq' & _ & Re & _). rewrite Sq in Sq'. injection Sq' as <-.
   assert (Rf : rsp_sim r r) by (unfold rsp_sim; repeat split; apply fs_sim_refl).
   destruct (relay_fit _ _ _ _ _ _ Re Rf Dn) as (_ & _ & Pl). exists q, r, (fs, b). split; [exact Fe|]. split; [exact Dn|]. split; [exact Sl|]. split; [exact G|]. split; [exact Sq|]. exact (proj1 (rsp_kept _ _ _ _ Dn Pl)).
 Qed.
 
 Lemma prov_nodup : NoDup (map fst (provenance t y)).
-Proof.
-  unfold provenance. assert (N : NoDup (map wi (swrites (gw_srv y)))) by (apply rw_nodup, ks_nodup). revert N. generalize (swrites (gw_srv y)) as l. induction l as [|v l IH]; intros N; [constructor|]. cbn [map flat_map] in *. inversion N as [|? ? N1 N2]; subst. rewrite map_app.
-  assert (K : forall x, In x (map fst (flat_map (fun w => match wi w with (i, 0) => match src_of t y i with Some s => [((i, 0), s)] | None => [] end | _ => [] end) l)) -> In x (map wi l)).
-  { intros x I. apply in_map_iff in I as ([z s] & <- & I). apply in_flat_map in I as (v' & I & J). apply in_map_iff. exists v'. split; [|exact I]. destruct (wi v') as [i [|o]]; [|destruct J]. destruct (src_of t y i); [|destruct J]. destruct J as [J|[]]. injection J as <- _. reflexivity. }
-  apply NoDup_app; [|exact (IH N2)|].
-  - destruct (wi v) as [i [|o]]; [destruct (src_of t y i)|]; repeat constructor. intros [].
-  - intros x I J. apply N1. apply K in J. destruct (wi v) as [i [|o]]; [destruct (src_of t y i)|]; cbn in I; [destruct I as [<-|[]]; exact J|destruct I|destruct I].
-Qed.
-Lemma nodup_fst {A B} (l : list (A * B)) : NoDup (map fst l) -> NoDup l.
+Proof. exact (sources_nodup y (src_of t y)). Qed.
+Lemma nodup_fst {T1 T2} (l : list (T1 * T2)) : NoDup (map fst l) -> NoDup l.
 Proof. apply NoDup_map_inv. Qed.
 
 (** ** Layer 1: at every moment *)
-Theorem right_wf : TWF J21 seen.
+Theorem agreed_wf : TWF J21 seen.
 Proof.
-  destruct (exec_way _ _ _ X C) as (P & Q & H). split; [exact (hop_a_wf _ _ _ _ H)|]. split; [exact (hop_b_wf _ _ _ X)|]. split; [exact prov_nodup|]. exact (nodup_fst _ (cp_once _ _ C)).
+  split; [exact (hop_a_wf _ _ _ H)|]. split; [exact (hop_b_wf _ _ _ X)|]. split; [exact prov_nodup|]. exact (nodup_fst _ (cp_once _ _ C)).
 Qed.
 Lemma read_value x i j : In x (r (rqs (hopA y))) -> rk x = Some i -> In (i, j) (asks jobs) -> rv x = qv j.
 Proof.
-  intros I K J. destruct (exec_way _ _ _ X C) as (P & Q & H). apply (a_rq _ _ _ _ H) in I as (n & i' & j' & I & _ & ->). injection K as ->. cbn. f_equal. exact (RefH2Safe.numbered_one _ _ _ _ _ I J).
+  intros I K J. apply (a_rq _ _ _ H) in I as (n & i' & j' & I & _ & ->). injection K as ->. cbn. f_equal. exact (RefH2Safe.numbered_one _ _ _ _ _ I J).
 Qed.
 Lemma asked_same i n x v : In (i, n) (fwd_pairs t) -> In x (r (rqs (hopA y))) -> rk x = Some i -> In v (w (rqs (xone (hopB t y)))) -> wk v = Some n -> fwdq J21 (rv x) (wv v).
 Proof.
   intros I Ix Kx Iv Kv. destruct (sent_on_as _ _ I) as (j & u & q & Ij & _ & _ & Up & Nq). rewrite (read_value _ _ _ Ix Kx Ij). destruct (b_sent _ _ Iv Kv) as (q' & Nq' & ->). rewrite Nq in Nq'. injection Nq' as <-. exact (sent_value _ _ _ Up).
 Qed.
-Theorem right_no_conflict : ~ TConflict J21 seen.
+Theorem agreed_no_conflict : ~ TConflict J21 seen.
 Proof.
-  destruct (exec_way _ _ _ X C) as (P & Q & H). rewrite tconflict_kinds. intros [[A|A]|[[A|A]|A]].
-  - exact (hop_a_consistent _ _ _ _ H A).
-  - exact (hop_b_consistent _ _ _ X C A).
-  - destruct A as (i & n & x & v & I & Ix & Kx & Iv & Kv & N & _). exact (N (asked_same _ _ _ _ I Ix Kx Iv Kv)).
-  - destruct A as (v & b & x & Iv & Ip & Ix & Sx & N). destruct (source_relay _ _ _ _ _ X Ip (gate_write _ _ Iv)) as (i & n & R & Wi & Wk & -> & _).
-    destruct (relayed_as _ _ R) as (_ & q & r & a & _ & _ & Sl & G & Sq & K). destruct (b_got _ _ Ix Sx) as (_ & q' & w & r' & G' & Sq' & _ & _ & Vx). rewrite G in G'. injection G' as <-.
-    apply (a_wr _ _ _ _ H) in Iv as (i' & fs & bd & Sv & _ & ->). injection Wi as ->. unfold settled in Sv. rewrite Sl in Sv. injection Sv as ->. apply N. rewrite Vx. exists (h1rsp r), (fnview fs bd []). split; [reflexivity|]. split; [reflexivity|exact K].
-  - exact (paired_no_assoc _ _ _ X (cp_relay _ _ C) A).
+  rewrite tconflict_kinds. intros [[Z|Z]|[[Z|Z]|Z]].
+  - exact (hop_a_consistent _ _ _ H Z).
+  - exact (hop_b_consistent _ _ _ X A Z).
+  - destruct Z as (i & n & x & v & I & Ix & Kx & Iv & Kv & N & _). exact (N (asked_same _ _ _ _ I Ix Kx Iv Kv)).
+  - destruct Z as (v & b & x & Iv & Ip & Ix & Sx & N). destruct (source_relay _ _ _ _ _ X Ip (gate_write _ _ Iv)) as (i & n & R & Wi & Wk & -> & _).
+    destruct (relayed_as _ _ R) as (_ & q & r & a & _ & _ & So & G & Sq & K). destruct (b_got _ _ Ix Sx) as (_ & q' & w & r' & G' & Sq' & _ & _ & Vx). rewrite G in G'. injection G' as <-.
+    apply (a_wr _ _ _ H) in Iv as (i' & fs & bd & Sv & _ & ->). injection Wi as ->. rewrite (Tab _ _ So) in Sv. injection Sv as ->. apply N. rewrite Vx. exists (h1rsp r), (fnview fs bd []). split; [reflexivity|]. split; [reflexivity|exact K].
+  - exact (paired_no_assoc _ _ _ X (cp_relay _ _ C) Z).
 Qed.
+
+End Right.
 
 (** ** Layer 2: when the execution is over *)
 Section Over.
+Variables (jobs : list job) (t : list event) (y : core).
+Hypothesis X : Exec jobs t y.
+Hypothesis C : CorrectProxy t y.
+Local Abbreviation seen := (observed_as t y).
+Local Abbreviation up := (g_up (y_g y)).
+Local Abbreviation lg := (gw_seen y).
+Local Abbreviation lc := (cl_seen y).
+Let F : Facts t y := proj1 (exec_facts _ _ _ X).
+Let Ak : Asked jobs y := exec_asked _ _ _ X C.
 Hypothesis E : CompleteExec t y.
 Hypothesis K : known_targets jobs.
 (** The client's exchanges are over because their messages are whole. *)
 Lemma all_done i j : In (i, j) (asks jobs) -> done_on lc HFH2State.Local i = true /\ done_on lc HFH2State.Remote i = true.
 Proof.
-  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T.
+  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T.
   assert (Dn : m_phase (y_c y) = Done).
   { pose proof (ce_client _ _ E) as M. unfold mux_next in M. destruct (k_left _); [|discriminate M]. destruct (m_phase (y_c y)) as [| |r] eqn:Ph; [discriminate M|reflexivity|]. destruct (RefH2Pair.ps_never _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H) _ Ph). }
   pose proof (ho_done _ _ _ _ H Dn) as Th. unfold through in Th. rewrite forallb_forall in Th. specialize (Th _ I). cbn [fst] in Th. unfold over_with, disowned in Th. rewrite (tr_open _ _ _ _ _ _ T), andb_false_r, orb_false_r in Th.
@@ -163,28 +183,28 @@ Lemma project_some i e l : In (i, e) l -> RefH2Safe.event_of e <> [] -> project 
 Proof. intros I N Z. apply in_split in I as (a & b & ->). rewrite RefH2Duo.project_next in Z. apply app_eq_nil in Z as [_ Z]. now apply app_eq_nil in Z as [Z _]. Qed.
 Lemma gate_frame i e d : In (i, e) (half d (w_seen (watch_of (y_g y)))) -> exists j, In (i, j) (asks jobs).
 Proof.
-  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T.
+  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T.
   pose proof (project_some _ _ _ I (frames_said _ _ _ _ _ _ _ (linked_goes _ _ (h2_gate _ _ (exec_h2 _ _ _ X))) I)) as N. destruct d.
   - destruct (answer_state _ _ _ _ _ _ i T N) as (j & _ & _ & Ij & _). eauto.
   - destruct (asked_of _ _ _ _ _ _ i T N) as (j & Ij & _). eauto.
 Qed.
 Lemma client_frame i e d : In (i, e) (half d (w_seen (k_watch (m_link (y_c y))))) -> exists j, In (i, j) (asks jobs).
 Proof.
-  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T. destruct d.
+  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T. destruct d.
   - exact (RefH2Safe.cs_mine _ _ (RefH2Safe.we_shape _ _ _ (tr_client _ _ _ _ _ _ T)) i e I).
   - destruct (RefH2Way.wy_read _ _ _ _ _ (tr_down _ _ _ _ _ _ T)) as (ev & _ & Z). apply (gate_frame i e HFH2State.Local). rewrite Z. apply in_or_app. now left.
 Qed.
 Lemma all_job i : (exists j, In (i, j) (asks jobs)) -> done_on lc HFH2State.Local i = true /\ done_on lc HFH2State.Remote i = true /\ done_on lg HFH2State.Local i = true /\ done_on lg HFH2State.Remote i = true.
 Proof.
-  intros (j & I). destruct (exec_way _ _ _ X C) as (P & Q & H). destruct (all_done _ _ I) as [A B]. destruct (cl_answers _ _ _ _ H _ B) as (D & _). destruct (gw_answers _ _ _ _ H _ D) as (G & _). auto.
+  intros (j & I). destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. destruct (all_done _ _ I) as [A B]. destruct (en_cl_answers _ _ _ En _ B) as (D & _). destruct (en_gw_answers _ _ _ En _ D) as (G & _). auto.
 Qed.
 Theorem hop_a_complete : Complete vfull1 final1 (hopA y).
 Proof.
-  destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T.
+  destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. pose proof (RefH2Pair.ps_still _ _ _ _ _ _ _ _ (ho_client _ _ _ _ H)) as T.
   assert (Cc : covers lc (ones (wholes lc)) = true).
-  { apply (k_covers jobs _ _ (kept_c _ _ _ _ H)). intros i e d I. exact (proj1 (all_job i (client_frame i e d I))). }
+  { apply (k_covers jobs _ _ (kept_c _ _ _ En)). intros i e d I. exact (proj1 (all_job i (client_frame i e d I))). }
   assert (Cg : covers lg (ones (wholes lg)) = true).
-  { apply (k_covers jobs _ _ (kept_g _ _ _ _ H)). intros i e d I. apply (all_job i). unfold gw_seen in I. destruct d; [rewrite mirror_half in I|rewrite turned_half in I]; exact (gate_frame _ _ _ I). }
+  { apply (k_covers jobs _ _ (kept_g _ _ _ En)). intros i e d I. apply (all_job i). unfold gw_seen in I. destruct d; [rewrite mirror_half in I|rewrite turned_half in I]; exact (gate_frame _ _ _ I). }
   assert (Nc : forall d, told lc d = true).
   { intros d. unfold told. rewrite Cc. apply forallb_forall. intros [i e] I. cbn [fst]. destruct (all_job i (client_frame i e d I)) as (D1 & D2 & _). destruct d; assumption. }
   assert (Ng : forall d, told lg d = true).
@@ -193,29 +213,29 @@ Proof.
   assert (Fq : forall i j, In (i, j) (asks jobs) -> vfull1 (qv j)).
   { intros i j I. destruct (asked_job _ _ _ _ _ _ _ _ T I) as (J & _). destruct j as [[[m a] p] b]. refine (job_full jobs _ _ _ _ K _ J). destruct (RefH2Safe.numbered_in _ _ _ _ I) as (Ij & _). exact Ij. }
   assert (Fr : forall i fs b, settled (y_g y) i = Some (fs, b) -> done_on lg HFH2State.Local i = true -> vfull1 (fnview fs b [])).
-  { intros i fs b Si D. destruct (gw_asks _ _ _ _ H _ D) as (_ & j & Ij & _). destruct (asked_job _ _ _ _ _ _ _ _ T Ij) as (J & _). destruct (RefH2Duo.job_facts _ J) as (m & M & _).
+  { intros i fs b Si D. destruct (en_gw_asks _ _ _ En _ D) as (_ & j & Ij & _). destruct (asked_job _ _ _ _ _ _ _ _ T Ij) as (J & _). destruct (RefH2Duo.job_facts _ J) as (m & M & _).
     destruct (tr_fit _ _ _ _ _ _ T _ _ _ _ _ Si Ij M) as (r & -> & _). unfold vfull1, fnview. cbn [vm vrole vt vf vc vtr]. repeat split; discriminate. }
   split.
   - split; [split; discriminate|]. split; [split; [exact (Nc _)|exact (Ng _)]|]. split; [split; [exact (Ng _)|exact (Nc _)]|].
-    split; [intros v I; apply (a_rq _ _ _ _ H) in I as (? & ? & ? & _ & _ & ->); discriminate|]. split; [intros v I; apply (a_rr _ _ _ _ H) in I as (? & ? & ? & ? & _ & _ & ->); discriminate|].
+    split; [intros v I; apply (a_rq _ _ _ En) in I as (? & ? & ? & _ & _ & ->); discriminate|]. split; [intros v I; apply (a_rr _ _ _ En) in I as (? & ? & ? & ? & _ & _ & ->); discriminate|].
     split; [|split; [|split; split]].
-    + intros v b I. apply (a_rq _ _ _ _ H) in I as (n & i & j & Ij & D & ->). intros [= <-]. apply in_map_iff. exists (Wr (i, 0) (Some i) (qv j)). split; [reflexivity|]. apply (a_wq _ _ _ _ H). exists i, j. split; [exact Ij|]. split; [apply (all_job i); eauto|reflexivity].
-    + intros v b I. apply (a_rr _ _ _ _ H) in I as (n & i & fs & bd & Si & D & ->). intros [= <-]. apply in_map_iff. exists (Wr (i, 0) (Some i) (fnview fs bd [])). split; [reflexivity|]. apply (a_wr _ _ _ _ H). exists i, fs, bd. split; [exact Si|]. split; [exact (proj1 (cl_answers _ _ _ _ H _ D))|reflexivity].
-    + intros v I. apply (a_wq _ _ _ _ H) in I as (i & j & Ij & _ & ->). exact (Fq _ _ Ij).
-    + intros v I. apply (a_rq _ _ _ _ H) in I as (n & i & j & Ij & _ & ->). exact (Fq _ _ Ij).
-    + intros v I. apply (a_wr _ _ _ _ H) in I as (i & fs & bd & Si & D & ->). exact (Fr _ _ _ Si (proj1 (gw_answers _ _ _ _ H _ D))).
-    + intros v I. apply (a_rr _ _ _ _ H) in I as (n & i & fs & bd & Si & D & ->). exact (Fr _ _ _ Si (proj1 (gw_answers _ _ _ _ H _ (proj1 (cl_answers _ _ _ _ H _ D))))).
+    + intros v b I. apply (a_rq _ _ _ En) in I as (n & i & j & Ij & D & ->). intros [= <-]. apply in_map_iff. exists (Wr (i, 0) (Some i) (qv j)). split; [reflexivity|]. apply (a_wq _ _ _ En). exists i, j. split; [exact Ij|]. split; [apply (all_job i); eauto|reflexivity].
+    + intros v b I. apply (a_rr _ _ _ En) in I as (n & i & fs & bd & Si & D & ->). intros [= <-]. apply in_map_iff. exists (Wr (i, 0) (Some i) (fnview fs bd [])). split; [reflexivity|]. apply (a_wr _ _ _ En). exists i, fs, bd. split; [exact Si|]. split; [exact (proj1 (en_cl_answers _ _ _ En _ D))|reflexivity].
+    + intros v I. apply (a_wq _ _ _ En) in I as (i & j & Ij & _ & ->). exact (Fq _ _ Ij).
+    + intros v I. apply (a_rq _ _ _ En) in I as (n & i & j & Ij & _ & ->). exact (Fq _ _ Ij).
+    + intros v I. apply (a_wr _ _ _ En) in I as (i & fs & bd & Si & D & ->). exact (Fr _ _ _ Si (proj1 (en_gw_answers _ _ _ En _ D))).
+    + intros v I. apply (a_rr _ _ _ En) in I as (n & i & fs & bd & Si & D & ->). exact (Fr _ _ _ Si (proj1 (en_gw_answers _ _ _ En _ (proj1 (en_cl_answers _ _ _ En _ D))))).
   - assert (Kj : forall i, In i (wkeys (rqs (hopA y))) -> exists j, In (i, j) (asks jobs)).
-    { intros i I. apply (a_wkeys _ _ _ _ H) in I. destruct (cl_asks _ _ _ _ H _ I) as (j & Ij & _). eauto. }
+    { intros i I. apply (a_wkeys _ _ _ En) in I. destruct (en_cl_asks _ _ _ En _ I) as (j & Ij & _). eauto. }
     split; [|split; [|split; [|split; [|split]]]].
-    + intros i I. exists Ended. split; [|reflexivity]. apply (k_ccq _ _ _ (kept_c _ _ _ _ H)). exact (proj1 (all_job i (Kj i I))).
-    + intros i I. exists Ended. split; [|reflexivity]. apply (k_ccr _ _ _ (kept_c _ _ _ _ H)). exact (proj1 (proj2 (all_job i (Kj i I)))).
-    + intros i I. left. destruct (all_job i (Kj i I)) as (_ & _ & G1 & G2). split; [now apply (a_rkeys _ _ _ _ H)|]. split; intros i' [<-|[]]; exists Ended; (split; [|reflexivity]).
-      * exact (k_ccq _ _ _ (kept_g _ _ _ _ H) _ G1).
-      * exact (proj2 (k_ccr _ _ _ (kept_g _ _ _ _ H) _) G2).
-    + intros v I. left. apply (a_wq _ _ _ _ H) in I as (i & j & Ij & _ & ->). destruct (all_job i (ex_intro _ j Ij)) as (_ & _ & G1 & _). destruct (a_rq_in _ _ _ _ H _ _ Ij G1) as (n & I). eexists. split; [exact I|reflexivity].
-    + intros v I. left. apply (a_wr _ _ _ _ H) in I as (i & fs & bd & Si & D & ->). destruct (gw_answers _ _ _ _ H _ D) as (G1 & _). destruct (gw_asks _ _ _ _ H _ G1) as (_ & j & Ij & _). destruct (all_job i (ex_intro _ j Ij)) as (_ & G2 & _). destruct (a_rr_in _ _ _ _ H _ _ _ Si G2) as (n & I). eexists. split; [exact I|reflexivity].
-    + intros i I. apply (k_ccr _ _ _ (kept_c _ _ _ _ H)) in I. destruct (cl_answers _ _ _ _ H _ I) as (_ & _ & fs & bd & Si & _ & Nt). destruct (a_rr_in _ _ _ _ H _ _ _ Si I) as (n & I'). eexists. split; [exact I'|]. split; [reflexivity|]. reflexivity.
+    + intros i I. exists Ended. split; [|reflexivity]. apply (k_ccq _ _ _ (kept_c _ _ _ En)). exact (proj1 (all_job i (Kj i I))).
+    + intros i I. exists Ended. split; [|reflexivity]. apply (k_ccr _ _ _ (kept_c _ _ _ En)). exact (proj1 (proj2 (all_job i (Kj i I)))).
+    + intros i I. left. destruct (all_job i (Kj i I)) as (_ & _ & G1 & G2). split; [now apply (a_rkeys _ _ _ En)|]. split; intros i' [<-|[]]; exists Ended; (split; [|reflexivity]).
+      * exact (k_ccq _ _ _ (kept_g _ _ _ En) _ G1).
+      * exact (proj2 (k_ccr _ _ _ (kept_g _ _ _ En) _) G2).
+    + intros v I. left. apply (a_wq _ _ _ En) in I as (i & j & Ij & _ & ->). destruct (all_job i (ex_intro _ j Ij)) as (_ & _ & G1 & _). destruct (a_rq_in _ _ _ En _ _ Ij G1) as (n & I). eexists. split; [exact I|reflexivity].
+    + intros v I. left. apply (a_wr _ _ _ En) in I as (i & fs & bd & Si & D & ->). destruct (en_gw_answers _ _ _ En _ D) as (G1 & _). destruct (en_gw_asks _ _ _ En _ G1) as (_ & j & Ij & _). destruct (all_job i (ex_intro _ j Ij)) as (_ & G2 & _). destruct (a_rr_in _ _ _ En _ _ _ Si G2) as (n & I). eexists. split; [exact I|reflexivity].
+    + intros i I. apply (k_ccr _ _ _ (kept_c _ _ _ En)) in I. destruct (en_cl_answers _ _ _ En _ I) as (_ & _ & fs & bd & Si & _ & Nt). destruct (a_rr_in _ _ _ En _ _ _ Si I) as (n & I'). eexists. split; [exact I'|]. split; [reflexivity|]. reflexivity.
 Qed.
 
 Lemma answered : length (c_got up) = length (c_sent up).
@@ -235,7 +255,7 @@ Proof.
 Qed.
 Lemma write_source v : In v (swrites (gw_srv y)) -> exists i s, wi v = (i, 0) /\ src_of t y i = Some s.
 Proof.
-  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). apply (a_wr _ _ _ _ H) in I as (i & fs & b & Si & _ & ->). unfold settled in Si. destruct (slot (y_g y) i) as [a|] eqn:S; [|discriminate Si]. destruct (slot_source _ _ S) as (s & Sr). exists i, s. auto.
+  intros I. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. apply (a_wr _ _ _ En) in I as (i & fs & b & Si & _ & ->). unfold settled in Si. destruct (slot (y_g y) i) as [a|] eqn:S; [|discriminate Si]. destruct (slot_source _ _ S) as (s & Sr). exists i, s. auto.
 Qed.
 Lemma prov_in v i s : In v (swrites (gw_srv y)) -> wi v = (i, 0) -> src_of t y i = Some s -> In (wi v, s) (provenance t y).
 Proof. intros I W S. unfold provenance. apply in_flat_map. exists v. split; [exact I|]. rewrite W, S. now left. Qed.
@@ -245,39 +265,42 @@ Proof.
 Qed.
 Lemma answer_there i a j : In (i, j) (asks jobs) -> slot (y_g y) i = Some (i, a) -> In (Wr (i, 0) (Some i) (fnview (fst a) (snd a) [])) (swrites (gw_srv y)).
 Proof.
-  intros Ij S. destruct (exec_way _ _ _ X C) as (P & Q & H). apply (a_wr _ _ _ _ H). exists i, (fst a), (snd a). split; [unfold settled; rewrite S; now destruct a|]. split; [apply (all_job i); eauto|reflexivity].
+  intros Ij S. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. apply (a_wr _ _ _ En). exists i, (fst a), (snd a). split; [unfold settled; rewrite S; now destruct a|]. split; [apply (all_job i); eauto|reflexivity].
 Qed.
 Theorem right_complete_here : TComplete J21 seen.
 Proof.
-  destruct (exec_way _ _ _ X C) as (P & Q & H).
-  split; [exact hop_a_complete|]. split; [exact (hop_b_complete _ _ _ X C answered)|].
+  destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En.
+  split; [exact hop_a_complete|]. split; [exact (hop_b_complete _ _ _ X Ak answered)|].
   split; [|split; [|split; [|split; [|split]]]].
   - apply Nat.eqb_eq. rewrite <- (length_map snd), pairs_fwds, (proj1 (fa_fwds _ _ F)). apply length_seq.
   - apply Nat.eqb_eq. exact prov_length.
   - intros v I. destruct (write_source _ I) as (i & s & W & S). exists s. exact (prov_in _ _ _ I W S).
-  - intros i I. apply (a_rkeys _ _ _ _ H) in I. destruct (gw_asks _ _ _ _ H _ I) as (_ & j & Ij & Fu).
+  - intros i I. apply (a_rkeys _ _ _ En) in I. destruct (en_gw_asks _ _ _ En _ I) as (_ & j & Ij & Fu).
     assert (W : whole (y_g y) i <> None).
-    { unfold whole, asked. rewrite (RefH2Duo.full_ended _ _ _ Fu). destruct (full_heads _ _ _ Fu) as [-> _]. discriminate. }
+    { rewrite gw_q in Fu. unfold whole, asked. rewrite (RefH2Duo.full_ended _ _ _ Fu). destruct (full_heads _ _ _ Fu) as [-> _]. discriminate. }
     apply (ce_settled _ _ E) in W. destruct (slot (y_g y) i) as [a|] eqn:S; [|now destruct W]. destruct (slot_event _ _ S) as (e & Ie & Z & Fd). destruct e as [| | | |i' n|i'|i' n]; try discriminate Z; injection Z as ->.
     + left. exists n. exact (cp_relay _ _ C _ _ Ie).
     + right. pose proof (fa_true _ _ F _ Ie) as (fs & bd & st & _ & _ & S'). pose proof (answer_there _ _ _ Ij S') as A. eexists. split; [exact A|]. split; [reflexivity|]. split; [|reflexivity]. apply (prov_in _ i); [exact A|reflexivity|]. unfold src_of. now rewrite Fd.
     + left. exists n. exact (cp_replace _ _ C _ _ Ie).
-  - intros (i & n & x & v & I & Ix & Kx & Iv & Kv & N & _). exact (N (asked_same _ _ _ _ I Ix Kx Iv Kv)).
+  - intros (i & n & x & v & I & Ix & Kx & Iv & Kv & N & _). exact (N (asked_same _ _ _ X Ak _ En _ _ _ _ I Ix Kx Iv Kv)).
   - intros x I _ b Sx. pose proof I as I0. destruct (read_row _ _ _ _ X I) as (n & Kx & Sx' & L). rewrite Sx in Sx'. injection Sx' as ->.
     destruct (fwd_pair_of _ _ _ n X) as (i & Fw); [rewrite <- answered; exact L|]. destruct (ce_used _ _ E _ _ Fw) as (k & [R|R]).
-    + left. destruct (relayed_as _ _ R) as (Fk & q & r & a & Fe & _ & S & _). destruct (sent_on_as _ _ Fk) as (j & _ & _ & Ij & _). pose proof (answer_there _ _ _ Ij S) as A. eexists. split; [exact A|]. apply (prov_in _ k); [exact A|reflexivity|].
+    + left. destruct (relayed_as _ _ _ X C Ak _ _ R) as (Fk & q & r & a & Fe & _ & S & _). destruct (sent_on_as _ _ _ X Ak _ _ Fk) as (j & _ & _ & Ij & _). pose proof (answer_there _ _ _ Ij S) as A. eexists. split; [exact A|]. apply (prov_in _ k); [exact A|reflexivity|].
       unfold src_of. rewrite (settled_once _ (fa_once _ _ F) k _ R eq_refl), (read_origin _ _ _ Fe). reflexivity.
     + right. left. pose proof (fa_true _ _ F _ R) as (q & r & st & Fe & _). cbn [fd observed_as]. unfold fates. apply in_flat_map. eexists. split; [exact R|]. cbn beta iota. rewrite (read_origin _ _ _ Fe). now left.
 Qed.
 End Over.
-End Right.
 
 (** ** The main theorems *)
 (** Layer 1.  At every moment of every execution of a right gateway, the
     observation is well formed and free of conflict: no violation, and not
     because the observation says nothing. *)
 Theorem right_consistent jobs t y : Exec jobs t y -> CorrectProxy t y -> TWF J21 (observed_as t y) /\ ~ TConflict J21 (observed_as t y).
-Proof. intros X C. split; [exact (right_wf _ _ _ X C)|exact (right_no_conflict _ _ _ X C)]. Qed.
+Proof.
+  intros X C. destruct (exec_way _ _ _ X C) as (P & Q & H). pose proof (exec_ends _ _ _ _ H) as En. pose proof (exec_asked _ _ _ X C) as A.
+  assert (Sl : forall i a, slot (y_g y) i = Some (i, a) -> settled (y_g y) i = Some a) by (intros i a S; unfold settled; now rewrite S).
+  split; [exact (agreed_wf _ _ _ X C _ En)|exact (agreed_no_conflict _ _ _ X C A _ Sl En)].
+Qed.
 (** Layer 2.  Once such an execution is over, nothing is missing either. *)
 Theorem right_complete jobs t y : known_targets jobs -> Exec jobs t y -> CorrectProxy t y -> CompleteExec t y -> TComplete J21 (observed_as t y).
 Proof. intros K X C E. exact (right_complete_here _ _ _ X C E K). Qed.

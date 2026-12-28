@@ -120,10 +120,17 @@ Qed.
 End Way.
 
 (** ** The messages of the HTTP/1.1 connection *)
+(** What the gateway holds as a whole request is one of the client's jobs. *)
+Definition Asked (jobs : list job) (y : core) := forall i fs b, whole (y_g y) i = Some (fs, b) -> exists j, In (i, j) (asks jobs) /\ job_ok j = true /\ fs = ask_fields j /\ b = content_of j.
+Theorem exec_asked jobs t y : Exec jobs t y -> CorrectProxy t y -> Asked jobs y.
+Proof.
+  intros X C i fs b W. destruct (exec_way _ _ _ X C) as (P & Q & [[_ T _ _ _] _ _]). unfold still in T.
+  assert (Nq : asked (y_g y) i <> []) by (intros Z; unfold whole in W; rewrite Z in W; discriminate W). destruct (asked_of _ _ _ _ _ _ i T Nq) as (j & I & J & _). destruct (whole_job _ _ _ _ _ _ _ _ _ _ T W I) as (-> & -> & _). eauto 6.
+Qed.
 Section Conn.
 Variables (jobs : list job) (t : list event) (y : core).
-Hypothesis X : Exec jobs t y.
-Hypothesis C : CorrectProxy t y.
+Hypothesis X : Reach jobs t y.
+Hypothesis C : Asked jobs y.
 Let k := g_up (y_g y).
 Let s := y_o y.
 Let F : Facts t y := proj1 (exec_facts _ _ _ X).
@@ -160,8 +167,7 @@ Qed.
 Lemma sent_from n q : nth_error (c_sent k) n = Some q -> exists i j u, In (i, n) (fwd_pairs t) /\ In (i, j) (asks jobs) /\ job_ok j = true /\ whole (y_g y) i = Some (ask_fields j, content_of j) /\ up_of (ask_fields j) (content_of j) = Some (u, q).
 Proof.
   intros N. destruct (fwd_pair_of _ _ _ n X) as (i & I); [apply nth_error_Some; fold k; congruence|]. pose proof I as I0. apply fwd_pair_in in I as (a & b & I). apply (fa_true _ _ F) in I. cbn [true_of] in I. destruct I as (_ & fs & bd & q' & Wh & Up & N').
-  fold k in N'. rewrite N in N'. injection N' as <-. destruct (exec_way _ _ _ X C) as (P & Q & [[_ T _ _ _] _ _]). unfold still in T.
-  assert (Nq : asked (y_g y) i <> []) by (intros Z; unfold whole in Wh; rewrite Z in Wh; discriminate Wh). destruct (asked_of _ _ _ _ _ _ i T Nq) as (j & I & J & _). destruct (whole_job _ _ _ _ _ _ _ _ _ _ T Wh I) as (-> & -> & _). eauto 10.
+  fold k in N'. rewrite N in N'. injection N' as <-. destruct (C _ _ _ Wh) as (j & Ij & J & -> & ->). eauto 10.
 Qed.
 Lemma job_solid j : forallb solid (RefBridge.regular (regular (ask_fields j))) = true /\ plain_hop (ask_fields j) = true.
 Proof. destruct j as [[[m a] p] b]. unfold ask_fields. destruct (_ || _); split; reflexivity. Qed.
@@ -177,7 +183,7 @@ Proof.
 Qed.
 Lemma took_same n q : nth_error (s_log s) n = Some (HFSeq.Took q) -> nth_error (c_sent k) n = Some q.
 Proof.
-  intros N. destruct (conn_requests _ _ _ _ _ _ (exec_h1 _ _ _ X) N) as (q0 & N0 & (E1 & E2 & E3 & E4 & E5 & E6) & _). fold k in N0. rewrite N0. destruct (sent_solid _ _ N0) as (S & Tr & _). f_equal. rewrite Tr in E6. inversion E6 as [E|]. symmetry in E.
+  intros N. destruct (conn_requests _ _ _ _ _ _ (reach_h1 _ _ _ X) N) as (q0 & N0 & (E1 & E2 & E3 & E4 & E5 & E6) & _). fold k in N0. rewrite N0. destruct (sent_solid _ _ N0) as (S & Tr & _). f_equal. rewrite Tr in E6. inversion E6 as [E|]. symmetry in E.
   pose proof (solid_same _ _ E4 S) as E7. destruct q, q0. cbn in *. congruence.
 Qed.
 Lemma reply_solid q r w : req_method q = U "GET" \/ req_method q = U "POST" -> reply q false = (r, w, CKeep) -> forallb solid (rsp_fields r) = true /\ forallb solid (rsp_trailers r) = true /\ 200 <= rsp_status r.
@@ -417,7 +423,14 @@ Lemma ended_some (es : list HFH2Frames.event) : RefH2Duo.ended es = true -> es <
 Proof. intros E ->. discriminate E. Qed.
 Lemma turned_half os : half HFH2State.Remote (mirror os) = half HFH2State.Local os.
 Proof. unfold mirror, half. induction os as [|o os IH]; [reflexivity|]. cbn [map flat_map]. rewrite IH. destruct o as [[]| [] | |]; reflexivity. Qed.
-Section HopA.
+(** What the two ends' logs have to say to each other: the messages that
+    are whole at one end were written by the other. *)
+Record Ends (jobs : list job) (S : table) (y : core) : Prop := {
+  en_cl_asks : forall i, done_on (cl_seen y) HFH2State.Local i = true -> exists j, In (i, j) (asks jobs) /\ RefH2Duo.full (ask_fields j) (content_of j) (project i (half HFH2State.Local (cl_seen y)));
+  en_gw_asks : forall i, done_on (gw_seen y) HFH2State.Local i = true -> done_on (cl_seen y) HFH2State.Local i = true /\ exists j, In (i, j) (asks jobs) /\ RefH2Duo.full (ask_fields j) (content_of j) (project i (half HFH2State.Local (gw_seen y)));
+  en_gw_answers : forall i, done_on (gw_seen y) HFH2State.Remote i = true -> done_on (gw_seen y) HFH2State.Local i = true /\ exists fs b, S i = Some (fs, b) /\ RefH2Duo.full fs b (project i (half HFH2State.Remote (gw_seen y))) /\ XRun.interim_fs fs = false;
+  en_cl_answers : forall i, done_on (cl_seen y) HFH2State.Remote i = true -> done_on (gw_seen y) HFH2State.Remote i = true /\ done_on (cl_seen y) HFH2State.Local i = true /\ exists fs b, S i = Some (fs, b) /\ RefH2Duo.full fs b (project i (half HFH2State.Remote (cl_seen y))) /\ XRun.interim_fs fs = false }.
+Section Reached.
 Variables (jobs : list job) (y : core) (P Q : list RefH2Notes.note).
 Hypothesis H : Hop jobs y P Q.
 Let S := settled (y_g y).
@@ -430,33 +443,51 @@ Lemma gw_q i : project i (half HFH2State.Local lg) = request_of Server i (w_seen
 Proof. unfold lg, gw_seen. now rewrite mirror_half. Qed.
 Lemma gw_r i : project i (half HFH2State.Remote lg) = reply_of Server i (w_seen ws).
 Proof. unfold lg, gw_seen. now rewrite turned_half. Qed.
-Lemma cl_asks i : done_on lc HFH2State.Local i = true -> exists j, In (i, j) (asks jobs) /\ RefH2Duo.full (ask_fields j) (content_of j) (request_of Client i (w_seen wc)).
+Lemma x_cl_asks i : done_on lc HFH2State.Local i = true -> exists j, In (i, j) (asks jobs) /\ RefH2Duo.full (ask_fields j) (content_of j) (request_of Client i (w_seen wc)).
 Proof.
   intros D. change (RefH2Duo.ended (request_of Client i (w_seen wc)) = true) in D. destruct (request_of Client i (w_seen wc)) as [|u z] eqn:E; [discriminate D|]. destruct (project_in _ _ _ _ E) as (e & I).
   destruct (RefH2Safe.cs_mine _ _ (RefH2Safe.we_shape _ _ _ (tr_client _ _ _ _ _ _ T)) i e I) as (j & Ij). exists j. split; [exact Ij|]. rewrite <- E in *. exact (RefH2Duo.script_ended _ _ _ (tr_ask _ _ _ _ _ _ T _ _ Ij) D).
 Qed.
-Lemma gw_asks i : done_on lg HFH2State.Local i = true -> done_on lc HFH2State.Local i = true /\ exists j, In (i, j) (asks jobs) /\ RefH2Duo.full (ask_fields j) (content_of j) (request_of Server i (w_seen ws)).
+Lemma x_gw_asks i : done_on lg HFH2State.Local i = true -> done_on lc HFH2State.Local i = true /\ exists j, In (i, j) (asks jobs) /\ RefH2Duo.full (ask_fields j) (content_of j) (request_of Server i (w_seen ws)).
 Proof.
   intros D. unfold done_on in D. rewrite gw_q in D. pose proof (ended_some _ D) as N. destruct (asked_of _ _ _ _ _ _ i T N) as (j & Ij & _ & _ & Sc). pose proof (RefH2Duo.script_ended _ _ _ Sc D) as Fu. split; [|eauto].
   destruct (RefH2Duo.behind _ _ _ _ _ i (tr_up _ _ _ _ _ _ T)) as (z & Z). pose proof (tr_ask _ _ _ _ _ _ T _ _ Ij) as K. unfold request_of in K, Fu. cbn [asking] in K, Fu. rewrite Z in K. pose proof (RefH2Duo.full_stops _ _ _ _ Fu K) as ->. rewrite app_nil_r in Z.
   change (RefH2Duo.ended (project i (half HFH2State.Local (w_seen wc))) = true). rewrite Z. exact (RefH2Duo.full_ended _ _ _ Fu).
 Qed.
-Lemma gw_answers i : done_on lg HFH2State.Remote i = true -> done_on lg HFH2State.Local i = true /\ exists fs b, S i = Some (fs, b) /\ RefH2Duo.full fs b (reply_of Server i (w_seen ws)) /\ XRun.interim_fs fs = false.
+Lemma x_gw_answers i : done_on lg HFH2State.Remote i = true -> done_on lg HFH2State.Local i = true /\ exists fs b, S i = Some (fs, b) /\ RefH2Duo.full fs b (reply_of Server i (w_seen ws)) /\ XRun.interim_fs fs = false.
 Proof.
   intros D. unfold done_on in *. rewrite gw_r in D. rewrite gw_q. pose proof (ended_some _ D) as N. destruct (answer_state _ _ _ _ _ _ i T N) as (j & fs & b & Ij & J & _ & _ & Fu & Si & Sc). split; [exact (RefH2Duo.full_ended _ _ _ Fu)|]. exists fs, b. split; [exact Si|].
   split; [exact (RefH2Duo.script_ended _ _ _ Sc D)|]. destruct (RefH2Duo.job_facts _ J) as (m & M & _). exact (fit_final _ _ _ (tr_fit _ _ _ _ _ _ T _ _ _ _ _ Si Ij M)).
 Qed.
-Lemma cl_answers i : done_on lc HFH2State.Remote i = true -> done_on lg HFH2State.Remote i = true /\ done_on lc HFH2State.Local i = true /\ exists fs b, S i = Some (fs, b) /\ RefH2Duo.full fs b (reply_of Client i (w_seen wc)) /\ XRun.interim_fs fs = false.
+Lemma x_cl_answers i : done_on lc HFH2State.Remote i = true -> done_on lg HFH2State.Remote i = true /\ done_on lc HFH2State.Local i = true /\ exists fs b, S i = Some (fs, b) /\ RefH2Duo.full fs b (reply_of Client i (w_seen wc)) /\ XRun.interim_fs fs = false.
 Proof.
   intros D. change (RefH2Duo.ended (reply_of Client i (w_seen wc)) = true) in D. destruct (RefH2Duo.behind _ _ _ _ _ i (tr_down _ _ _ _ _ _ T)) as (z & Z). change (reply_of Server i (w_seen ws) = reply_of Client i (w_seen wc) ++ z) in Z.
   assert (N : reply_of Server i (w_seen ws) <> []) by (rewrite Z; intros E; apply app_eq_nil in E as [E _]; rewrite E in D; discriminate D). destruct (answer_state _ _ _ _ _ _ i T N) as (j & fs & b & Ij & J & Fc & _ & Fu & Si & Sc).
   rewrite Z in Sc. pose proof (RefH2Duo.script_ended _ _ _ (RefH2Duo.script_prefix _ _ _ _ Sc) D) as Fr. pose proof (RefH2Duo.full_stops _ _ _ _ Fr Sc) as ->. rewrite app_nil_r in Z.
   split; [unfold done_on; rewrite gw_r, Z; exact D|]. split; [exact (RefH2Duo.full_ended _ _ _ Fc)|]. exists fs, b. split; [exact Si|]. split; [exact Fr|]. destruct (RefH2Duo.job_facts _ J) as (m & M & _). exact (fit_final _ _ _ (tr_fit _ _ _ _ _ _ T _ _ _ _ _ Si Ij M)).
 Qed.
+Theorem exec_ends : Ends jobs S y.
+Proof.
+  constructor.
+  - exact x_cl_asks.
+  - intros i D. rewrite gw_q. exact (x_gw_asks _ D).
+  - intros i D. rewrite gw_r. exact (x_gw_answers _ D).
+  - exact x_cl_answers.
+Qed.
+End Reached.
+Section HopA.
+Variables (jobs : list job) (S : table) (y : core).
+Hypothesis H : Ends jobs S y.
+Let lc := cl_seen y.
+Let lg := gw_seen y.
+Let cl_asks := en_cl_asks _ _ _ H.
+Let gw_asks := en_gw_asks _ _ _ H.
+Let gw_answers := en_gw_answers _ _ _ H.
+Let cl_answers := en_cl_answers _ _ _ H.
 Lemma kept_c : Kept jobs S lc.
 Proof. constructor; [exact cl_asks|]. intros i D. exact (proj2 (cl_answers _ D)). Qed.
 Lemma kept_g : Kept jobs S lg.
-Proof. constructor; intros i D; [destruct (gw_asks _ D) as (_ & j & R); exists j; now rewrite gw_q|]. destruct (gw_answers _ D) as (A & fs & b & R). split; [exact A|]. exists fs, b. now rewrite gw_r. Qed.
+Proof. constructor; intros i D; [exact (proj2 (gw_asks _ D))|exact (gw_answers _ D)]. Qed.
 Let oc := wholes lc.
 Let og := wholes lg.
 Let o := hopA y.
