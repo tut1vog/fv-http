@@ -12,7 +12,7 @@ Import ListNotations.
 Local Abbreviation req := (identifiers AtClient Bidi).
 
 Definition neat (sv : bool) a : Prop := match a with
-  | H3Send id b fin => (id = my_control sv /\ fin = false /\ (b = my_hello \/ exists n, b = put_frame 7 (vint62 n))) \/ (id = my_decoder sv /\ fin = false) \/
+  | H3Send id b fin => (id = my_control sv /\ fin = false /\ exists n, b = put_frame 7 (vint62 n)) \/ (id = my_decoder sv /\ fin = false) \/
       (req id /\ exists fs t, fits fs = true /\ b = put_message fs t)
   | _ => True end.
 Lemma sendless_neat sv a : Forall sendless a -> Forall (neat sv) a. Proof. apply Forall_impl. now intros [| | | |]. Qed.
@@ -90,7 +90,7 @@ Proof.
   - destruct (peer_uni _ _); [destruct (uni_reset _ _); [discriminate|exact Idle]|]. destruct (request_id _); [|destruct (_ && _); discriminate]. destruct (c_server c); [destruct (over3 _ _); [exact Idle|apply Rf]|].
     destruct (known _ _); [|discriminate]. destruct (got _ _); [exact Idle|]. intros E. apply sendless_neat. exact (finish_sendless _ _ _ E).
   - destruct (my_critical _ _); [discriminate|]. destruct (_ && _); [apply Rf|exact Idle].
-  - unfold leave3. destruct (c_server c) eqn:S1, (c_cut c); try exact Idle. cbv zeta. destruct (_ <? _)%Z; [|exact Idle]. intros [= _ <-]. constructor; [|constructor]. left. split; [reflexivity|]. split; [reflexivity|]. right. eauto.
+  - unfold leave3. destruct (c_server c) eqn:S1, (c_cut c); try exact Idle. cbv zeta. destruct (_ <? _)%Z; [|exact Idle]. intros [= _ <-]. constructor; [|constructor]. left. split; [reflexivity|]. split; [reflexivity|]. eauto.
   - unfold cancel3. destruct (negb _); [exact Idle|]. destruct (c_server c); [destruct (over3 _ _); [exact Idle|apply Rf]|]. destruct (got _ _); [exact Idle|]. cbn [leave and_then]. destruct (finish _) as [c2 a2|] eqn:G; [|discriminate]. intros [= _ <-]. apply sendless_neat. constructor; [exact I|exact (finish_sendless _ _ _ G)].
 Qed.
 
@@ -111,20 +111,39 @@ Lemma ends3_neat c w sv : Forall (neat sv) (snd (ends3 c w)).
 Proof. apply sendless_neat. unfold ends3, lost. cbn [snd]. destruct (c_server c); repeat constructor. Qed.
 
 (** ** Every run *)
-Theorem runs_neat c0 t c e : opened3 c0 -> runs3 c0 t c -> Forall (neat (c_server c)) (snd (conn3_did c e)).
+Definition hello sv := [H3Send (my_control sv) my_hello false; H3Send (my_decoder sv) (vint 3) false].
+Theorem runs_neat c0 t c e : opened3 c0 -> runs3 c0 t c ->
+  (Forall (neat (c_server c)) (snd (conn3_did c e)) /\ (c_life c = Waiting3 -> (forall p, e = H3Begin p -> bytes_eqb p alpn_h3 = false) /\ Forall sendless (snd (conn3_did c e)))) \/
+  (c_life c = Waiting3 /\ (exists p, e = H3Begin p /\ bytes_eqb p alpn_h3 = true) /\ exists rest, snd (conn3_did c e) = hello (c_server c) ++ rest /\ Forall (neat (c_server c)) rest).
 Proof.
-  intros Op R. unfold conn3_did. assert (Lo : Forall (neat (c_server c)) (lost c)) by (apply sendless_neat; unfold lost; destruct (c_server c); repeat constructor).
-  destruct (c_life c) as [| | |w] eqn:L; [| |constructor|constructor].
-  - destruct (live_alive _ _ _ Op R (or_introl L)) as [[_ ->]|(_ & X & _)]; [|congruence]. destruct e; try exact Lo; try constructor; try apply ends3_neat. destruct (bytes_eqb _ _); [|apply ends3_neat]. destruct (begin3 c0) as [c' a|w] eqn:B; [|apply ends3_neat]. cbn [snd].
-    unfold begin3 in B. cbn [and_then with_life c_server c_jobs c_name] in B. assert (Hi : Forall (neat (c_server c0)) [H3Send (my_control (c_server c0)) my_hello false; H3Send (my_decoder (c_server c0)) (vint 3) false]) by (constructor; [left; auto|constructor; [right; left; auto|constructor]]).
-    destruct (c_server c0) eqn:Sv; [injection B as _ <-; exact Hi|]. destruct (each ask_one _ _) as [c1 a1|] eqn:E; [|discriminate]. cbn [and_then] in B. destruct (finish c1) as [c2 a2|] eqn:G; [|discriminate]. injection B as _ <-.
-    apply (Forall_app (neat false) [_;_]). split; [exact Hi|]. apply Forall_app. split; [|apply sendless_neat; exact (finish_sendless _ _ _ G)]. eapply asks_neat; [|exact E]. cbn [with_life c_name]. exact (opened_jobs _ Op Sv).
-  - assert (Ap : apts c).
+  intros Op R. assert (Lo : Forall sendless (lost c)) by (unfold lost; destruct (c_server c); repeat constructor).
+  assert (En : forall w, Forall sendless (snd (ends3 c w))) by (intros w; unfold ends3; cbn [snd]; apply Forall_app; split; [exact Lo|repeat constructor]).
+  destruct (c_life c) as [| | |w] eqn:L.
+  - assert (Quiet : (forall p, e = H3Begin p -> bytes_eqb p alpn_h3 = false) -> Forall sendless (snd (conn3_did c e)) -> (Forall (neat (c_server c)) (snd (conn3_did c e)) /\ (Waiting3 = Waiting3 -> (forall p, e = H3Begin p -> bytes_eqb p alpn_h3 = false) /\ Forall sendless (snd (conn3_did c e)))) \/
+      (Waiting3 = Waiting3 /\ (exists p, e = H3Begin p /\ bytes_eqb p alpn_h3 = true) /\ exists rest, snd (conn3_did c e) = hello (c_server c) ++ rest /\ Forall (neat (c_server c)) rest)).
+    { intros N S. left. split; [now apply sendless_neat|auto]. }
+    destruct (live_alive _ _ _ Op R (or_introl L)) as [[_ ->]|(_ & X & _)]; [|congruence]. pose proof (R3_step _ _ _ e R) as R1.
+    destruct e; try (apply Quiet; [discriminate|]; unfold conn3_did; rewrite L; first [exact Lo|constructor|apply En]). destruct (bytes_eqb protocol alpn_h3) eqn:Al; [|apply Quiet; [intros p [= <-]; exact Al|unfold conn3_did; rewrite L, Al; apply En]]. clear Quiet.
+    right. split; [reflexivity|]. split; [eauto|]. destruct (begin3 c0) as [c' a|w] eqn:B.
+    2: { exfalso. pose proof (coursed _ _ _ Op R1) as C. unfold conn3_did in C. rewrite L, Al, B in C. cbn [ends3 fst snd] in C.
+      remember (t ++ [(H3Begin protocol,lost c0 ++ [H3Close (code3 w)])]) as t1 eqn:Et. remember (with_life c0 (Failed3 w)) as c1 eqn:Ec. assert (F : c_life c1 = Failed3 w) by now rewrite Ec.
+      destruct C as [t1 c1 [[[_ Wt] _]|(_ & X & _)]|t1 c1 _ X _|t1 c1 _|t1 c1 e1 w1 A St _|t1 c1 e1 _ _]; try congruence; try discriminate F.
+      - rewrite Et, events3_snoc in Wt. apply Forall_app in Wt as [_ Wt]. inversion Wt as [|? ? [Wt1|(? & Wt1)] _]; discriminate Wt1.
+      - apply app_inj_tail in Et as [-> Et]. injection Et as -> _. assert (Li : c_life c1 = Waiting3).
+        { destruct A as [[_ ->]|(So1 & Rn1 & _)]; [exact L|]. exfalso. pose proof (so_told _ _ _ So1) as T. destruct (live_alive _ _ _ Op R (or_introl L)) as [[[T0 _] _]|(_ & X & _)]; [|congruence]. rewrite T0 in T. discriminate T. }
+        unfold stopped in St. rewrite Li in St. destruct St as (_ & P & _). rewrite (P _ eq_refl) in Al. discriminate.
+      - apply app_inj_tail in Et as [_ Et]. injection Et as _ Et. symmetry in Et. now apply app_eq_nil in Et as [_ Et]. }
+    unfold conn3_did. rewrite L, Al, B. cbn [snd]. unfold begin3 in B. cbn [and_then with_life c_server c_jobs c_name] in B. destruct (c_server c0) eqn:Sv; [injection B as _ <-; exists []; split; [reflexivity|constructor]|].
+    destruct (each ask_one _ _) as [c1 a1|] eqn:E; [|discriminate]. cbn [and_then] in B. destruct (finish c1) as [c2 a2|] eqn:G; [|discriminate]. injection B as _ <-. exists (a1 ++ a2). split; [reflexivity|].
+    apply Forall_app. split; [|apply sendless_neat; exact (finish_sendless _ _ _ G)]. eapply asks_neat; [|exact E]. cbn [with_life c_name]. exact (opened_jobs _ Op Sv).
+  - left. split; [|discriminate]. unfold conn3_did. rewrite L. assert (Ap : apts c).
     { intros Sv. destruct (live_alive _ _ _ Op R (or_intror L)) as [[_ ->]|(S & _)]; [rewrite (proj2 (opened_waits _ Op)); constructor|]. pose proof (so_core _ _ _ S) as [K Sd]. unfold side in Sd. rewrite Sv in Sd. pose proof (co_in _ _ _ K) as M.
       pose proof (he_lanes _ _ _ _ _ _ M) as Fl. rewrite Forall_forall in *. intros l I. pose proof (Fl _ I) as Ok. split; [exact (lo_id _ _ _ Ok)|]. split; [|exact (lo_scan _ _ _ Ok)].
       assert (La : lane_of (m_lanes (c_in c)) (l_id l) = Some l). { destruct (lane_of (m_lanes (c_in c)) (l_id l)) as [q|] eqn:Q; [|apply (proj1 (lane_out _ _)) in Q; destruct Q; now apply in_map]. f_equal. symmetry. exact (lane_unique _ _ _ _ (he_apart _ _ _ _ _ _ M) I eq_refl Q). }
       exact (proj1 (se_lanes _ Sd _ _ La)). }
     assert (Li : forall c' a, live_step c e = Goes c' a -> Forall (neat (c_server c)) a).
     { intros c' a. unfold live_step. destruct (running_step c e) as [c1 a1|] eqn:E; [|discriminate]. intros [= _ <-]. apply Forall_app. split; [|exact (step_neat _ _ _ _ Ap E)]. unfold tell_back. destruct (flat_map _ _); [constructor|]. constructor; [|constructor]. right. left. auto. }
-    destruct e; try exact Lo; (destruct (live_step c _) as [c' a|w] eqn:E; [exact (Li _ _ eq_refl)|apply ends3_neat]).
+    destruct e; try (now apply sendless_neat); (destruct (live_step c _) as [c' a|w] eqn:E; [exact (Li _ _ eq_refl)|apply sendless_neat, En]).
+  - left. split; [|discriminate]. unfold conn3_did. rewrite L. constructor.
+  - left. split; [|discriminate]. unfold conn3_did. rewrite L. constructor.
 Qed.
