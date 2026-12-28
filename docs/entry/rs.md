@@ -4,7 +4,7 @@
 - **参考实现与 HCC-X 的对应 RS（RS01–RS10）。** REF 的三个封闭系统投影到冻结的 HCC-X v0.1。任意可达执行都不被判为违反：HTTP/1.1 连同代理的两跳与转发关联（`RSTwo.closed_two`），HTTP/2（`RSH2.h2_agrees`），HTTP/3（`RSH3.h3_agrees`）。完成且目标有身份的执行判为 Safe（`RSVerdict.closed_safe`、`RSH2.h2_fulfils`、`RSH3.h3_fulfils`），已证明缺少完整性事实的执行判为 Gap（`RSVerdict.stands_open`、`RSH2.h2_open`、`RSH3.h3_open`）；其他执行要用精确判据另行判定。投影不以无违反为前提，调换归属会被判为冲突，内容相同也不例外（`RSEx.crossed`）。一条源站正确拒绝残缺请求的执行，在 HCC-X 示例抽取下为 Viol，在本投影下为 Gap（`RSEx.cut_head_apart`）；SD-II 线裁定采用本投影的登记方式。见 [`rs-v1.md`](rs-v1.md)。
 - **HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20）。** 封闭系统两跳的裁决有不提状态码的精确判据：每个请求在它走过的每一跳上都走完则为 Safe，否则为 Gap（`RSWhole.closed_exact`）。除十二个例外状态码以外，收到符合条件的最终响应足以建立 Safe。例外集合中的状态码需要进一步检查通信事实，其中 502 已证明不能单独决定裁决。（`RSStatus.told_safe`、`RSStatusEx.near_same`）不存在只看用户与代理两处的全部状态和事件、又能对每条执行正确裁决的函数（`RSStatusEx.no_near_verdict`）。见 [`rs-ii-v1.md`](rs-ii-v1.md)。
 - **对应历史与裁决稳定性 RS-III（RS21–RS30）。** 对 HTTP/1.1 封闭系统的同一次执行，只要求八位组一致、行为被 HF 允许的历史可以得到不同裁决（`RSTwoWays.two_ways`）。历史再与程序自己读完的请求一致，就称为忠实；忠实历史总存在，同一次执行的忠实历史裁决相同，且由一个只看执行、可判定的条件决定（`RSFaithful.faithful_exists`、`RSFaithful.verdict_stable`、`RSFaithful.faithful_exact`）。见 [`rs-iii-v1.md`](rs-iii-v1.md)。
-- **对 SD-TR 的独立验证 RS-IV（RS31–RS40）。** 把 HTTP/1.1 封闭系统的执行翻译成 SD-TR-I（`e468f383`）的提交序列。事务机能走完，当且仅当每个给出答复的源站都已读完请求（`RSCommit.follows_iff`）。源站都读完再答时，用户与代理的记录足以决定 SD-TR 的裁决，HCC-X 判 Safe 的执行 SD-TR 也判 Safe（`RSApart.patient_verdict`、`RSApart.hcc_safe_sound`）。源站提前答复的两条可达执行为 `¬OK`，但响应没有错配（`RSApart.hasty_reached`）：候选在首轮的域外过严，SD-TR 线将提出扩展方案（RS-T1）。见 [`rs-iv-v1.md`](rs-iv-v1.md)。
+- **对 SD-TR 的独立验证 RS-IV（RS31–RS40）。** 把 HTTP/1.1 封闭系统的执行翻译成 SD-TR-I（`e468f383`）的提交序列。事务机能走完，当且仅当每个给出答复的源站都已读完请求（`RSCommit.follows_iff`）。在源站不提前答复的限定域内，用户与代理的记录足以判定事务是否了结；这没有证明记录本身能识别源站是否提前答复。域内 HCC-X 判 Safe 的执行 SD-TR 也判 Safe（`RSApart.patient_verdict`、`RSApart.hcc_safe_sound`）。源站提前答复的两条可达执行为 `¬OK`，但响应没有错配（`RSApart.hasty_reached`）：候选在首轮的域外过严，SD-TR 线将提出扩展方案（RS-T1）。见 [`rs-iv-v1.md`](rs-iv-v1.md)。
 
 <!-- entry theorems-lines 3896 -->
 
@@ -40,7 +40,9 @@
 | `RSFacts.took_whole`、`RSFacts.same_octets` | 源站已读完请求时，它读到的是代理发送的全部八位组；代理读到的是源站要写的全部八位组 | HTTP/1.1 封闭系统；后者要求代理已读到响应 |
 | `RSCommit.follows_iff` | SD-TR 的事务机能走完一个提交序列，当且仅当其中给出答复的源站都已读完请求 | 序列合乎因果、提交属于该执行；SD-TR-I，`e468f383` |
 | `RSCommit.relay_needs_take` | 通过事务机的序列若转发过响应，就含有一次源站读取 | 无 |
-| `RSApart.patient_verdict` | SD-TR 的观察裁决为 Safe 当且仅当双方已了结，否则为等待中的 Gap | 源站不提前答复；观察为用户与代理的记录 |
+| `RSApart.patient_verdict` | SD-TR 的观察裁决为 Safe 当且仅当双方已了结，否则为等待中的 Gap | 限定域：源站不提前答复，域内每条执行都满足 `OK`；观察为用户与代理的记录 |
+| `RSApart.unseen_runs` | 源站自己的动作不改变用户与代理的状态时，前后两条执行可取同一个代理历史，`near_run` 相同 | 封闭系统可达 |
+| `RSCommit.stops_aside` | 删去所有停止提交，事务机的结果与 `OK` 都不变 | 无 |
 | `RSApart.hcc_exactly` | HCC-X 判 Safe 当且仅当双方已了结，并且每个请求在代理与每个源站处都读完、目标可识别 | 历史忠实 |
 | `RSApart.hcc_safe_sound` | HCC-X 判 Safe 的执行，SD-TR 判 Safe | 历史忠实 |
 | `RSApart.hasty_reached` | 两条可达执行：HCC-X 为 `TGap`，SD-TR 为 `¬OK`，响应交给了正确的请求 | 每组忠实历史与每个不遗漏的序列 |
