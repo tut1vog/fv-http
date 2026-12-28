@@ -1,5 +1,5 @@
 {
- "stage": "SD-II-V-1/2/3/4",
+ "stage": "SD-II-V-1/2/3/4/5",
  "report": "docs/sd-ii-v1.md",
  "status": "pending_review",
  "candidate_changed": false,
@@ -195,7 +195,11 @@
   "V-6",
   "V-7",
   "V-8",
-  "V-9"
+  "V-9",
+  "V-11",
+  "V-12",
+  "V-13",
+  "V-14"
  ],
  "candidates": [
   {
@@ -348,6 +352,22 @@
    "item": "V-C8",
    "status": "candidate_registered_pending_ruling",
    "source": "HS PR #854, docs/hs-vi-a-views-v1.md"
+  },
+  {
+   "id": "O-RT-3",
+   "item": "RTCut.cuts",
+   "status": "registered",
+   "priority": "second"
+  },
+  {
+   "id": "O-RT-2",
+   "item": "RSH2.h2_wide_gap",
+   "status": "registered",
+   "sources": [
+    "RT OPTIONS",
+    "RSH2.h2_wide_gap",
+    "RSH3.h3_wide_gap"
+   ]
   }
  ],
  "principle": "安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题",
@@ -393,5 +413,32 @@
    "generated instance view = intended request",
    "PH-29: reader model UMech.b_junk (line cut) maps raw interval [0,68) to the rewritten input"
   ]
+ },
+ "faithful_recheck_l3": {
+  "items": [
+   "PH-02",
+   "PH-21",
+   "PH-25",
+   "PH-26",
+   "PH-28"
+  ],
+  "names": [
+   "UFaith2.x02_cut",
+   "UFaith2.f02_viol",
+   "UFaith2.x21_cut",
+   "UFaith2.f21_viol",
+   "UFaith2.f21_two",
+   "UFaith2.x28_exact",
+   "UFaith2.f28",
+   "UFaith2.f28_reparse",
+   "UFaith2.f25",
+   "UFaith2.f26"
+  ],
+  "result": "7/7 L3 rebuilt on faithful observations with an independent error; 21/24 OPEN (L1, L2 not rechecked)"
+ },
+ "acceptance": {
+  "keeps": "RTOverEx.Keeps (necessary)",
+  "questions": 4,
+  "rt_limits": 4
  }
 }

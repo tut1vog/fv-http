@@ -2,7 +2,7 @@
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-**状态：待用户验收。** PR #850 首次评审为有条件通过，F261、F262、F264 已整改（见第七节）。
+**状态：** 第一至四轮与 F261–F269 已随 PR #850 合入 main。第八、九节是下一轮（L3 其余五项复查与登记），待用户验收。
 
 **原则（RT-III-A 评审第八节）：安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题。** 本阶段的完成性候选都只改完整性条件，冲突一律仍由 v0.1 在原观察上判定（`UClose.viol_not_safeA`、`UClose.viol_not_safeU`）。
  按 PR #846 评审第六节，从“历史机制推出违反”转向反方向：HCC-X 的冲突能否在忠实观察下推出独立定义的通信错误。冻结的 HCC-X v0.1 一处未改（`check-sd-ii-v1.py` 核对冻结登记的散列）。新定理在 `theories/UErr.v`，第三轮的两跳条款在 `theories/UErr2.v`，第四轮的 H1 边界类条款在 `theories/UErr3.v`；候选：V-C1、V-C7 在 `theories/UClose.v`，V-C2、V-C6 在 `theories/UCand.v`，V-C8 在 `theories/UViewC.v`；全部登记在 `evidence/sd-ii-v/v1.json`。
@@ -232,3 +232,41 @@ RT 的见证 `cancel_unsent_gap` 在 PR #853，尚未合入，本轮没有在 RT
 - **F265、F266**（P1）留到下一轮：Changed 区分视图差异与有通信意义的语义差异；Dangling、Unrelayed 迁到记录有效性检查的候选。
 - **F267**（P1）已与 HF-X-III 对接：V-C1、V-C6、V-C7 需要的终止事实（已完整发出、已逻辑消费的范围、读方终止、流重置或事务终止、代理处置，以及“此后不会再发生”的单调性）请其在 HFX30 接口中给出，候选随后改为引用。RT 的 O-RT-4、O-RT-5 见证（`RTAbortObs.unserved_gap`、`RTAbortEx.cancel_unsent_gap`、`RTAbortEx.closed_untaken_gap`、`RTAbortEx.gateway_cannot_say`）已随 #853 合入，可在下一轮做执行级回归。
 - **F268**（P1）已告知 HS F257 的 GET/HEAD 问题与候选定义；HS 的执行 `HSXHead.head_run` 在 PR #859，候选合入 main 后由 HS 并列计算两版判定，区分抽象过强与执行级过强。
+
+## 八、L3 其余五项的忠实性复查（`UFaith2`）
+
+每项回答用户的三个问题：判 Viol 所依据的观察是否忠实；去掉纯记录错误后是否仍判 Viol；能否推出不依赖 HCC-X 冲突定义的通信错误。
+
+| 项 | 原观察的问题 | 忠实观察上的结论 | 独立错误 |
+| --- | --- | --- | --- |
+| PH-02 | 记录区间按重新序列化后的长度放置（`XTwoHF.placedq`），不是实际字节：写方 [0, 100)，读方 [0, 49)、[49, 76)。实际上前端转发 114 字节，后端先删 transfer-encoding 行再解析，取走 [0, 79) 和 [79, 107)（`UFaith2.x02_cut`：每次解析的剩余就是原始输入的后缀）。之后后端以 400 拒绝剩下的 7 字节，原观察仍把读记录标为完整 | 按实际区间重建，读记录标为不完整（被拒绝的消息在 v0.1 中没有登记位置，见 V-14）。第二次读取仍从唯一一条写出消息内部开始，HViol（`UFaith2.f02_viol`） | `UErr3.EFrame`：读方取走的区间不是写方实际生成的消息 |
+| PH-21 | 同上：写方 [0, 76)，读方 [0, 29)、[29, 56)；实际 78 字节，读取 [0, 50)、[50, 78)，剩余为空（`UFaith2.x21_cut`）；PH-28 的源站同样恰好消费 65 字节（`UFaith2.x28_exact`） | HViol（`UFaith2.f21_viol`）；两跳 TViol 且没有 Dangling（`UFaith2.f21_two`） | `UErr3.EFrame` |
+| PH-28 | 写方记录的视图是严格文法对代理字节的重新解析，不是代理打算转发的请求；区间按重新序列化放置（62 对实际 65），但两侧一致，不影响判定 | 按 F264 的约定（生成实例取代理打算转发的请求，字段名为 `x-host: evil`），B 跳本身就是 Changed，HViol（`UFaith2.f28`）。按重新解析的约定，B 跳无冲突，违反来自转换条款 ConvQ（`UFaith2.f28_reparse`，用实际 65 字节）。两种约定都判 Viol | `UErr.EAlter`（F264 约定）。语义变化有通信意义：客户端的字段名含冒号，不是合法的 field-name；源站却收到了一个客户端从未作为字段发送的 `x-host`，值为 `evil: 443` |
+| PH-25 | 服务器记录为 External：目标由选择规则给出（supplied），其余分量取自 HF 客户端记录 | 以“流 1 承载客户端唯一的请求”为真相（`UFaith2.sgt`），记录忠实；仅凭 Changed 判 Viol | `UErr.EAlter`，且双方目标身份都已确定并且不同（`UFaith2.f25`） |
+| PH-26 | 同 PH-25 | 同上（`UFaith2.f26`） | `UErr.EAlter`，`:authority` 为 a、服务器按 Host 取 b，目标身份不同。按 RFC 9113 §8.3.1 应以 `:authority` 为准，所以服务器服务的是客户端没有请求的权威方，这一差异有独立的通信意义 |
+
+补充前提（supplied）：PH-02 前端原样转发字节（F250），后端读取时删去 transfer-encoding 行（`UMech.b_cl`）；PH-21 后端读取时删去 content-length 行（`UMech.b_nocl`）；PH-28 生成实例的视图（两种约定都已给出）；PH-25、PH-26 服务器的目标选择规则。
+
+**结论。** 加上 F264、F269 的 PH-29、PH-30，L3 七项都已在忠实观察上重建：去掉记录错误后仍判 Viol，并且都推出不依赖 HCC-X 冲突定义的错误（PH-02、21 为 EFrame，PH-25、26、28、29、30 为 EAlter），都依赖上面列出的 supplied 前提。PH-02、PH-21 的旧证明所用坐标与实际字节不一致，这是本轮新发现的投影问题，与 V-14 同类：判定函数不变，换一种登记方式就会改变观察。本轮没有逐项复查 L1 的 13 项与 L2 的 1 项，所以“21/24 全部具有独立通信错误证明”仍为 OPEN。
+
+## 九、本轮登记（只登记，不修改冻结版本，也不应用候选）
+
+**限制与缺口。**
+- **V-11** 观察记不住两个方向之间的事件顺序（HS PR #862 提出）。HConflict0、HComplete 只在同一方向内部比较区间，“服务器在读完请求之前答复”在观察里没有形状。提前响应本身合法，顺序证据的用处在归属，即响应写出时对应请求的读取进度。登记为 v0.2 接口候选，证据来源应是 HF-X 的联合事件历史。
+- **V-12** 同键多行响应（100-continue、103）。HS 的 `NormalObs` 假设同键只有一行响应，适用域限于只有终局响应的交换。v0.2 方向交用户裁决：前若干行是 1xx，最后恰好一行终局响应，1xx 不在终局之后；同一跳两侧对 1xx 的边界与归属必须一致，语义内容不要求一致。
+- **V-13** 一条连接上多条没有交换号的响应。维持现判：按 V-C8 裁决只放开终止性 408；其他连接级响应的例外须先有合法通信的执行见证，再交用户裁决。
+- **V-14** 被拒绝并已答复的消息如何登记（REF 线 PR #866，用户已确认）。按“读到过一条请求、内容未知”登记，同一执行判 Gap（`RSEx.cut_head_apart`），列为永久回归案例。不推广到没有请求来源的连接级响应（用户的 RS-F02）。依赖旧抽取规则的结论：`XOneH13.h1obs` 不登记 Refused 项且把读记录标为完整，由它得到的 Viol（`RSEx.refused_viol`）只说明该抽取不忠实；`XOneH1Ex.h1b_of` 给 Refused 项写出的响应没有事务号，触发 Misattr（`RSEx.refused_bounds_viol`）。本节 PH-02 的复查也属于这一类：后端拒绝的尾部消息没有登记位置。
+
+**提交给 SD-II 的需求（用户已正式转交，优先级 O-RT-5、O-RT-3、O-RT-4）。**
+- **O-RT-5** 完整发送而永久未消费：`RTAbortEx.closed_untaken_gap`、`RTAbortEx.gateway_cannot_say`、`RTStages.never_taken`、`RTCut.untaken_needs_abort`。用户不接受通过修改写方记录消除这个 Gap（`untaken_if_aborted`）。HF-X 的执行事实为 `HFXStatus.Unconsumed`、`unconsumed_stays`，已被用户接受为 V-C7 的候选证据。
+- **O-RT-3** 部分消息与永久截断：`RTCutEx.half_forgotten` 是反面对照（省略已开始的请求并标为完整可得 Safe），候选记录为 `RTCut.cuts`。与 IV 的提前关闭问题、V-14 联合处理。
+- **O-RT-4** 请求侧放弃处置：`RTAbortObs.unserved_gap`、`RTAbortEx.cancel_unsent_gap`、`RTSettled.left_gap`。只为“放弃”设一个位置不够：代理已决定回 503 而回答没有写出时也缺去向（`RTOverEx.refused_unsent`）。V-C6 的执行事实改用 `HFXWhole.Forsaken`（完整接收、放弃、未转发、未回答并遵守放弃），`HFXStatus` 的 Idle 加 Left 不够（`HFXWholeEx.idle_left_early`）。
+- **O-RT-2** 目标身份：RT 的 OPTIONS 见证之外，REF 的 HTTP/2、HTTP/3 封闭系统给出第二处独立来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`）。
+- V-C1 引用 `HFXStatus.GivenUp` 时须写明最终响应的归属（`gu_said` 中 `ri_group g = i`，这是服务器一侧的归属）。未提交的请求不能一律当作从未消费（`HFXStatusEx.read_then_left`）。
+
+以上 RT、HF-X、REF 的名字来自各线尚未全部合入 main 的 PR，本 PR 只登记，不引用。
+
+**后续版本的验收要求（用户已裁决）。**
+- `RTOverEx.Keeps` 的五项（ke_lawful、ke_safe、ke_open、ke_wrong、ke_cut）登记为后续版本的必要回归检查，不是充分标准。
+- 接受新的 Safe 判定时逐项回答：新增的终止事实由哪一方提供；能否从该方自身的执行历史推出；是否保留已经发生的写入、读取和归属事实；为什么这些事实足以解除原来的完整性义务。
+- RT 的四条验收限制：不能通过省略已经发生的通信事实获得 Safe；不得要求一端声明只有另一端才能知道的事实；仍可能继续的部分消息不得被提前认定为永久终止；新增合法终止表达后，必须保持既有真实冲突的判定。

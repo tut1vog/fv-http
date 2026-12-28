@@ -5,7 +5,7 @@ import importlib.util, json, os, shutil, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-v1.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
-MODS = ("UErr", "UErr2", "UErr3", "UClose", "UCand", "UViewC", "UFaith", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
+MODS = ("UErr", "UErr2", "UErr3", "UClose", "UCand", "UViewC", "UFaith", "UFaith2", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
 FILES = (C.J, C.DOC, C.FREEZE) + tuple(f"theories/{m}.v" for m in MODS)
 
 
