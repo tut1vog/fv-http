@@ -20,6 +20,18 @@ Import ListNotations.
 
 Inductive deed := Told (c : instruction) | Said (s : section) (fs : list field) | Heard_ (f : feedback).
 Definition orders (l : list deed) := flat_map (fun o => match o with Told c => [c] | _ => [] end) l.
+(** What the peer has said back, and what its octets [x] say up to [y]. *)
+Definition hears (l : list deed) := flat_map (fun o => match o with Heard_ f => [f] | _ => [] end) l.
+Lemma hears_app a b : hears (a ++ b) = hears a ++ hears b. Proof. apply flat_map_app. Qed.
+Lemma hears_told cmds : hears (map Told cmds) = []. Proof. induction cmds as [|c cs IH]; [reflexivity|exact IH]. Qed.
+Lemma hears_heard fs : hears (map Heard_ fs) = fs. Proof. induction fs as [|f fs IH]; [reflexivity|]. unfold hears in *. cbn [map flat_map app]. now rewrite IH. Qed.
+Inductive reported x : list feedback -> bytes -> Prop :=
+| RP_none : reported x [] x
+| RP_more fs y f z : reported x fs y -> read_feedback HFHpackWire.unlimited y = Some (f,z) -> reported x (fs ++ [f]) z.
+Lemma reported_trans x a y b z : reported x a y -> reported y b z -> reported x (a ++ b) z.
+Proof. intros H. induction 1 as [|fs u f v _ IH R]; [now rewrite app_nil_r|]. rewrite app_assoc. now apply RP_more with u. Qed.
+Lemma reported_more x a y w : reported x a y -> reported (x ++ w) a (y ++ w).
+Proof. induction 1 as [|fs u f v _ IH R]; [constructor|]. apply RP_more with (u ++ w); [exact IH|]. exact (FvHttp.HFQpackInput.feedback_stable _ _ _ _ R w). Qed.
 Definition put_orders l := flat_map put_instruction (orders l).
 Definition legible c := read_instruction lim (put_instruction c) = Some (c,[]).
 Inductive coded cap bound : encoder -> list deed -> Prop :=
