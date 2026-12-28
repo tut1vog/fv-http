@@ -30,7 +30,7 @@
     told apart by [od_started] and [od_left]. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import HFH2State HFH2AuditSession RTSys RTObs RTAbort RTAbortObs RTSettled RTOver TRSettle TRRun.
-From FvHttp Require UBegun XTwo XOne XOneH1B XOneView UV02T UCand UCand2.
+From FvHttp Require UBegun XTwo XTwoHF XOne XOneH1B XOneView UV02T UCand UCand2 UViewC.
 Import ListNotations.
 Local Abbreviation L := HFH2State.Local.
 
@@ -115,28 +115,83 @@ Qed.
 
 (** ** The verdicts on a desk (names for SD-TR's TR13 to TR16)
 
-    Over [UV02T]'s two-hop judge [J21q]: Safe asks in addition that every
-    stream the client began is over at both ends and has arrived
-    ([DSettledObs]).  V-16's ownership check on [od_begun] is not yet in
-    [DViol]: it waits for SD-TR's misdelivery predicate. *)
+    V-16's ownership conflict [DMis]: a begun response relayed from the
+    [n]-th upstream response on a stream that the forwarding record does
+    not pair with [n].  [DDone]: the execution is settled as far as the
+    observation shows: every stream the client began is over at both ends
+    and has arrived; upstream, the connection has ended or every request
+    has its response; every request the gateway read was sent on, given
+    up, or answered by the gateway; every final response read upstream has
+    its disposition.  Both are SD-TR's (TR13 to TR16, [TRBegun]); the
+    proofs there give: in the first round's domain [~ ok] iff [DMis]
+    ([TRBegun.mis_exactly]); [DDone] implies [TRSettle.Settled], and for a
+    right gateway the converse ([TRBegun.done_settled],
+    [TRBegun.settled_done]).
+
+    The verdicts keep V-C9's validity and the two-hop conflicts of
+    [UV02T.J21q] and add [DMis] as a conflict; [DSafe] asks [DDone] in
+    place of [UCand.TCompleteR] (a change of the completeness layer only:
+    no conflict is relaxed).  No target-identity obligation is in
+    [DSafe]: [Settled] does not need it; whether HCC-X keeps one is the
+    follow-up of docs/sd-ii-vi.md section 十九. *)
 Definition DSettledObs (o : obsD) : Prop := forall r, In r (od_started o) -> all_flags r = true.
-Definition DSafe (o : obsD) : Prop := UV02T.TSafeQ (od_cut o) /\ DSettledObs o.
-Definition DViol (o : obsD) : Prop := UV02T.TViolQ (od_cut o).
-Definition DGap (o : obsD) : Prop :=
-  UCand2.TWFV UV02T.J21q (od_cut o) /\ ~ UCand2.TConflictV UV02T.J21q (od_cut o) /\
-  ~ (UCand.TCompleteR UV02T.J21q (od_cut o) /\ DSettledObs o).
-Definition DIll (o : obsD) : Prop := UV02T.TIllQ (od_cut o).
+
+Definition DMis (o : obsD) : Prop :=
+  exists r n b, In r (od_begun o) /\ UBegun.b_src r = UBegun.BRelay n b /\ ~ In (UBegun.b_stream r, n) (XTwo.fq (od_cut o)).
+
+Record DDone (o : obsD) : Prop := {
+  dd_streams : DSettledObs o;
+  dd_upstream : XOneH1B.hclose (XTwo.tb (od_cut o)) = true \/
+    List.length (XOneH1B.bw (XOneH1B.hq (XTwo.tb (od_cut o)))) <= List.length (XOneH1B.br (XOneH1B.hr (XTwo.tb (od_cut o))));
+  dd_requests : forall i, In i (XOne.rkeys (XOne.rqs (XTwo.ta (od_cut o)))) ->
+    (exists n, In (i, n) (XTwo.fq (od_cut o))) \/ In i (od_left o) \/ In i (od_decided o);
+  dd_responses : forall v, In v (XOne.r (XOne.rsp (XTwo.ob UV02T.J21q (od_cut o)))) ->
+    XTwo.finalB UV02T.J21q (XOne.rv v) = true -> XTwo.Disposed UV02T.J21q (od_cut o) v }.
+
+Definition DValid (o : obsD) : Prop := UCand2.TWFV UV02T.J21q (od_cut o).
+Definition DConf (o : obsD) : Prop := UCand2.TConflictV UV02T.J21q (od_cut o) \/ DMis o.
+Definition DSafe (o : obsD) : Prop := DValid o /\ ~ DConf o /\ DDone o.
+Definition DViol (o : obsD) : Prop := DValid o /\ DConf o.
+Definition DGap (o : obsD) : Prop := DValid o /\ ~ DConf o /\ ~ DDone o.
+Definition DIll (o : obsD) : Prop := ~ DValid o.
 
 Theorem dverdicts o : ~ (DSafe o /\ DViol o) /\ ~ (DSafe o /\ DGap o) /\ ~ (DViol o /\ DGap o) /\
   (DIll o -> ~ DSafe o /\ ~ DViol o /\ ~ DGap o).
-Proof.
-  unfold DSafe, DViol, DGap, DIll, UV02T.TSafeQ, UV02T.TViolQ, UV02T.TIllQ. tauto.
-Qed.
+Proof. unfold DSafe, DViol, DGap, DIll. tauto. Qed.
 
-(** Safe on a desk is the old two-hop Safe and the three facts of V-17. *)
-Theorem dsafe_settled s : DSafe (obsD_of s) -> UV02T.TSafeQ (observed_cut (k_t s) (k_u s) (k_x s)) /\
+(** Safe on a desk gives V-17's facts. *)
+Theorem dsafe_settled s : DSafe (obsD_of s) ->
   (forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> closed_at (cl_seen (x_core (k_x s))) i = true) /\
   (forall i e, In (i, e) (half L (cl_seen (x_core (k_x s)))) -> exists e', In (i, e') (half L (gw_seen (x_core (k_x s))))).
 Proof.
-  intros (S & D). destruct (proj1 (startedD_settled s) D) as (C & A & _). split; [exact S|split; [exact C|exact A]].
+  intros (_ & _ & D). destruct (proj1 (startedD_settled s) (dd_streams _ D)) as (C & A & _). split; [exact C|exact A].
+Qed.
+
+(** A v0.1-style violation of the two-hop layer stays one. *)
+Theorem dviol_of o : UV02T.TViolQ (od_cut o) -> DViol o.
+Proof. intros (W & C). split; [exact W|left; exact C]. Qed.
+
+(** ** What a right gateway still has to show for [DValid] and [~ DConf]
+
+    RT-III proves validity and no conflict under v0.1's [J21]
+    ([RTAbortObs.abort_consistent]).  Under [J21q] validity is the same,
+    and the conflicts differ only in two places: V-C2's [SameStartD] on
+    hop B, and the response conversion [UConvR.fwd1r] in [ConvR]. *)
+Theorem valid_q t : XTwo.TWF XTwoHF.J21 t -> ~ XTwo.TConflict XTwoHF.J21 t -> UCand2.TWFV UV02T.J21q t.
+Proof.
+  intros W N. split; [exact W|split; intros X; apply N; unfold XTwo.TConflict; tauto].
+Qed.
+
+Theorem noconf_q t : ~ XTwo.TConflict XTwoHF.J21 t -> ~ UCand.SameStartD (XTwo.tb t) -> ~ XTwo.ConvR UV02T.J21q t ->
+  ~ UCand2.TConflictV UV02T.J21q t.
+Proof.
+  intros N S R C. unfold UCand2.TConflictV in C.
+  destruct C as [[A|B]|[Q|[Rr|[As|[O|D]]]]].
+  - apply N. left. left. exact A.
+  - destruct B as [B|B]; [apply N; left; right; exact (UViewC.conflictC_conflict _ B)|exact (S B)].
+  - apply N. right. left. exact Q.
+  - exact (R Rr).
+  - apply N. unfold XTwo.TConflict. tauto.
+  - apply N. unfold XTwo.TConflict. tauto.
+  - apply N. unfold XTwo.TConflict. tauto.
 Qed.

@@ -326,6 +326,109 @@ RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead �
 
 1. **F288 的检查能力。** `scripts/check-baseline21.py` 用正则表达式检查定理名字存在、数量为 21、不重复、证明文件中没有 Admitted 或公理、报告提及定理。它不能保证“改坏任何一条都会失败”：定理保留原名而结论被削弱（例如改为 `True`），名字检查仍会通过；数量为 21 也不保证单元集合没有被替换。语义保护要靠冻结的 Rocq 回归模块，逐项写出预期的定理类型，并固定 21 项的编号集合与证据等级（F300）。
 2. **`fwd1rc` 尚未接入。** 两跳判定器 `UV02T.J21q` 的响应转换仍是 `UConvR.fwd1r`：响应专用字段表已接入，Date、Content-Length 与认证字段的重建约束在 `UConvR2.fwd1rc` 中独立建模，但最终两跳判定尚未使用它们（F299）。
-3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。
+3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。（已由第二十六节 `UV02U` 处理。）
 
 V-C8 已由用户正式批准纳入 v0.2（`UHead.head_f260`、`UHead.after_f260`），保留两项限制：观察仍由 HS 手工装配；尚无一般的自动忠实投影定理。
+
+## 二十一、F303：接入 SD-TR 的归属证明（`theories/UObsD.v`、`theories/TRBegun.v`）
+
+`UObsD.DMis`（V-16 的归属冲突）与 `UObsD.DDone`（观察可见的了结，四条）移入 `UObsD`，判定改为：`UObsD.DValid`（V-C9 有效性，在 `UV02T.J21q` 上）；`UObsD.DConf`（`J21q` 的两跳冲突或 `DMis`）；`UObsD.DSafe`（有效、无冲突、`DDone`）；`UObsD.DViol`；`UObsD.DGap`；`UObsD.DIll`，互斥（`UObsD.dverdicts`）。`DSafe` 用 `DDone` 代替 `UCand.TCompleteR`，只改完整性层，不放宽任何冲突；`DSafe` 不含目标身份义务，`Settled` 不需要它（是否保留见第十九节）。
+
+SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定义）：`TRBegun.mis_exactly`（首轮域内 ¬ok 当且仅当 `DMis`，不论回答是否写完、是否已重置）；`TRBegun.done_settled`（任意网关，`DDone` 推出 `Settled`）；`TRBegun.settled_done`（正确网关，反方向）；`TRBegun.new_right`、`TRBegun.new_exactly`；`TRBegun.regression`、`TRBegun.regression_more`（21 次执行：`half_right`、`cancel_half`、放弃后的 `cancel_unsent`、`cancel_reading`、`closed_untaken`、`crossed_unsent` 判 Safe 一侧；`half_wrong`、`begun_wrong` 判 Viol；`right_begun` 判 Gap）。
+
+**SD-TR 的 `TRVerdict`（在 SD-TR-I 的共同域 `FDom` 上，网关对错都算，源站不提前答复）补上了这一缺口：** `TRVerdict.valid_any`（`DValid` 总成立，域内没有 `DIll`）；`same_start_none`（第二跳没有 `SameStartD`）；`TRVerdict.conflict_any`（在 `Plain_names` 下，`J21q` 的两跳冲突推出 `DMis`，即域内除归属错误外没有别的冲突）；`TRVerdict.dsafe_iff`、`TRVerdict.dviol_iff`、`TRVerdict.dgap_iff`（三个判定就是 `DMis` 与 `DDone` 的组合）；`TRVerdict.verdict_sound`（`DSafe` 对所有观察相同的执行可靠，不需要 `Plain_names`；`DViol` 的可靠需要它）；`TRVerdict.verdict_right`（正确网关：`DSafe` 当且仅当 `Settled`，且不会 `DViol`）；`TRVerdict.final_runs`（21 次执行按完整的 `DSafe`、`DViol`、`DGap` 判定）。`Plain_names` 是观察上的条件：两跳的响应都不带 Host、Max-Forwards、Proxy-Authorization，就是下面所说 `fwd1r` 过严的那一处，是否去掉在 F299 中决定。
+
+**尚缺（用户 #880 评审第七节、SD-TR 的提醒）：** `TRBegun` 只证了归属与了结两部分。最终 `DSafe` 还要求 `DValid` 与无 `J21q` 两跳冲突。归约：`UObsD.valid_q`，RT-III 在 `J21` 上的有效且无冲突（`RTAbortObs.abort_consistent`）推出 `DValid`；`UObsD.noconf_q`，再加上第二跳没有 V-C2 的 `SameStartD`、响应转换在 `UConvR.fwd1r` 下没有冲突，就推出 `J21q` 下无冲突。这两条剩余义务由 `TRVerdict` 在共同域内证明（上文），只有响应转换一条需要 `Plain_names`。原因是在一般情形下不成立：RT 的网关从所有消息中删去 Host（`RefBridge.hop`），带 Host 的响应在 `fwd1` 下转换成立、在 `fwd1r` 下不成立（Host 在 `remade_req` 中、不在 `remade_resp` 中）。Host 在响应中没有意义（RFC 9110 §7.2 只为请求定义它），所以这是 `fwd1r` 过严，不是网关错误；F299 接入重建约束时一并处理。
+
+## 二十二、F300：21 项持续检查改用冻结的定理类型（`theories/UBaseline21.v`）
+
+按用户 #880 评审第五节：`UBaseline21` 为 21 项的每条 v0.2 一跳回归与 `J21q` 两跳回归各写一个 `Example`，完整写出预期类型（单元、观察对象、前提、判定），由回归定理本身证明，共 35 条。回归定理的结论被削弱、前提被改动，类型就对不上，构建失败。该文件冻结：它的 SHA-256 记在 `evidence/sd-ii-vi/baseline21.json` 的 `frozen_module` 中。`scripts/check-baseline21.py` 另外检查：21 项的编号集合与冻结的集合完全相同（不只是数量）；每项有证据等级（`general` 任意满足前提的观察、`concrete` 具体观察、`mechanism_and_faithful` 机制观察与忠实重建、`unchanged_view` 视图冲突不变）；每条 v0.2 与两跳回归定理都在冻结模块中有固定类型；冻结模块的散列没有变化。测试 11 条（`scripts/test_check_baseline21.py`），对每种破坏都确认报错。
+
+## 二十三、F296 至 F298：带上下文、三值、以证据为据的 Content-Length 判定（`theories/UConvR3.v`）
+
+按用户 #880 评审第三节，`UConvR2.CLOk` 不作为最终冲突判定，改为 `UConvR3.cl_judge`：
+
+- F296：判定带上下文 `clctx`（请求方法取自本次交换的请求，以及响应状态码）。HEAD 与 304 响应的长度指 GET 或 200 响应本应有的长度（RFC 9110 8.6）；1xx、204 与 CONNECT 的 2xx 不得带此字段。
+- F297：结果三值 `COK`、`CConflict`、`CUnknown`。只有 `CConflict` 算冲突；`CUnknown` 留作 Gap，不判违反。`cl_unknown_iff`：结果为 Unknown 恰当长度被改写、没有内容可对照（HEAD 或 304）、且没有执行证据。`cl_conflict_sound`：冲突只在写出的值与转发的内容长度或证据矛盾、或出现多个值时成立。
+- F298：没有内容的响应改写长度，只有代理自己计算的证据（`clev.ev_len`）能支持；写出的值不能证明自己（`written_not_evidence`）。
+- 在不得发送的位置出现此字段，是发送方违反自身义务，不是两跳之间的不一致，另行报告（`cl_noncompliant`）。
+- 回归：重算的长度（`r_recomputed`）、写错的长度（`r_wrong_len`）、HEAD 改写无证据为 Unknown（`r_head_noev`）、有证据为 OK（`r_head_ev`）、证据矛盾为冲突（`r_head_badev`）、空内容补 0（`r_empty_get`）、204 带长度另行报告（`r_204`）。
+
+
+## 二十四、F299：把 Content-Length 判定接入两跳判定（`theories/UObsC.v`）
+
+`UV02T.J21q` 的响应转换 `UConvR.fwd1r` 不检查 Content-Length（它在 `HFProxy.remade_resp` 中）。`UObsC` 把 `UConvR3.cl_judge` 接到这一字段上：
+
+- 上下文绑定到执行（`CLAt`）：代理在 A 跳写出的响应 `y`，由 B 跳读到的 `x` 转发而来；方法取 A 跳同一交换（`wk y`）的请求；状态取自 `y` 自己的视图。
+- 证据是观察中的代理生成日志 `oc_len`（写实例、它计算的长度）。`EvBound`（F298）：每条日志都指向代理在 A 跳写出的一个响应，每个写实例至多一条。写出的值从不用作证据。
+- `CConflict` 进入冲突（`CLConf`，属于 `CConf`）；`CUnknown` 是 Gap（`CLUnk`：`CSafe` 要求没有，`CGap` 在有它时成立）。
+
+结果：`cverdicts`（互斥）；`csafe_dsafe`（`CSafe` 推出 `UObsD.DSafe`，不放松任何冲突）；`dviol_cviol`（`UObsD` 的违反仍是违反）；`unknown_gap`（只有 Unknown 时判 Gap，不判违反）；`cl_conflict_viol`；`kept_ok`（值不变时判 OK）。
+
+尚未处理：日志的来源（代理确实计算了这个长度）是观察的前提，模型里没有代理的表示生成；`fwd1r` 对 Host、Max-Forwards、Proxy-Authorization 的处理（SD-TR 的 `Plain_names`）未改，留在 F299 的后续中决定。
+
+## 二十五、RS-V 验收的两条方法结论并入 v0.2（`theories/UDomain.v`）
+
+按用户 RS-V 总验收第二节与第七节，v0.2 直接采纳：
+
+1. **安全裁决必须显式包含相容执行域。** `UDomain` 对执行集 `D`、观察映射 `obs` 与性质 `OK` 定义 `SafeIn D o`（`D` 中观察为 `o` 的执行都 OK，且至少一条）、`ViolIn`、`GapIn`（两种都有）、`IllIn`（一条都没有）。结果：`in_verdicts`（至多一种成立）；`narrow_safe`（缩小执行域后，只要仍有该观察的执行，Safe 与 Viol 保持不变）；`gap_undecidable`（域内有 Gap 观察时，观察上的任何谓词，可计算与否，都不能在该域上等价于 OK，即 RS 的 `blind_pair` 的抽象形式）；`decidable_no_gap`（反过来，若某个观察谓词在域上等价于 OK，则没有 Gap 观察）。全部不依赖公理。
+   v0.2 的裁决（`UObsD.DSafe`、`UObsC.CSafe` 等）是对截面的判断，其执行域随之写明：截面等于给定截面、并由所述网关模型抽取出来的执行。以后每条 Safe、Viol、Gap 的结论都要注明执行域；同一观察在较窄的域上可能从 Gap 变为 Safe（RS 的 Patient 域），这不是放松冲突判定，而是换了陈述的域，必须单独登记。
+2. **遇到 Gap 时双向审查。** 一个 Gap 可能是观察遗漏了有独立安全意义的事实，也可能是候选定义要求了目标安全性质并不需要的事实（RS-V 首次给出了后一种的完整见证）。以后登记 Gap 时同时写明两项：所缺事实是什么；该事实是否为目标性质所必需。后者若不必需，作为候选修订登记，不直接改冻结的定义。例：本文件 `UObsC.CLUnk` 的 Gap 所缺的是代理计算长度的证据，对“响应内容长度与转发内容一致”这一性质是必需的，因此保留为 Gap。
+
+## 二十六、F301：V-C7 的未消费请求从观察导出（`theories/UV02U.v`）
+
+`UV02T.h1q` 的第二跳完整性是 `UV02.QComplete []`，V-C7 的能力没有进入两跳判定（第二十节限制 3）。未消费列表其实不必声明：`UClose.Unconsumed o u` 本身是观察中的事实（读方关闭了连接、没有读到请求 `k`），`uncons o` 是它在已写请求中允许的最大列表。
+
+- `uncons_ok`：`Unconsumed o (uncons o)`；`uncons_max`：任何满足事实的已写请求都在 `uncons o` 中。
+- `qcomp_mono`：完整性对列表单调。
+- `complete_nil_u`、`tcomplete_u`：空列表下完整的，用 `uncons` 也完整；`J21u` 只改第二跳的完整性，有效性与冲突与 `J21q` 定义上相同（`twfv_u`、`tconf_u`）。因此 `tsafe_u`：Safe 保持 Safe；`tviol_u`：违反集合不变；`tgap_u_of`：新的 Gap 原来也是 Gap。冲突判定没有任何放松，变化只在完整性层。
+- `r_unread_u`：V-C7 的回归 `UV02.r_unread_safe` 不再需要声明，`UClose.sent_unread` 在 `h1qu` 下安全；`r_unread_q`：在 `h1q` 下不安全。
+
+按第二十五节的双向审查：此前的 Gap 所缺的不是观察事实（事实已在观察中），而是接口把列表固定为空，属于候选定义多要求了一项声明。`UObsD`、`UObsC` 仍以 `J21q` 为基础，改用 `J21u` 留在下一步。
+
+## 二十七、F302：V-C10 接入 RT 的 `two_slashes_gap`，仍为 OPEN
+
+按用户裁决，F291 保持 OPEN，本轮不声称闭合。已查清的接入条件：
+
+- 两跳的冲突判定只通过 `SFinal.tok_u` 比较目标的身份 `tid`，不读分类 `tcls`；分类只在第一跳完整性 `XOneView.vfull1` 中出现。因此 V-C10 只影响完整性层，不会放松任何冲突。
+- 但 `view1` 中的 `tview` 只保留分类与身份，不保留请求目标的形式（origin-form、absolute-form）与方法之外的信息。`UTarget.tclass2` 需要原始的 `fview` 才能区分"origin-form 的整服务器目标"与其他不受支持的目标；只在视图上放宽 `vfull1`（例如接受任何带身份的 `TUnsupported`）会把 V-C10 没有批准的形式一并放进来，不可取。
+- 可行的路径：在 RT 的第一跳观察中用 `RCore5.tview_of` 的候选版本（分类取 `tclass2`）构造请求视图，得到候选的 `observed_as`，再证明它与原观察只在第一跳请求视图的分类上不同，冲突与有效性因 `tok_u` 不读分类而不变，最后在 `RTRight.right_safe` 中以"`tclass2` 给出 `TIdent`"替换 `known_targets`（它只在 `RTRight.job_full` 中用到）。这需要重做 `RTRight` 中依赖 `observed_as` 的完整性证明，作为下一项独立任务。
+
+## 二十八、第十九节后续义务的分别论证（请求完整性与目标身份）
+
+按第十九节的要求，逐项找"违反该义务而响应归属正确"的执行，判断它是否是独立的通信错误；按第二十五节，同时审查所缺事实是否为目标性质所必需。本节是论证与登记，所用见证来自 RS-V（用户 10:39 验收通过），未改任何冻结定义。
+
+**一、请求完整性（AllRead、OriginsRead：源站读完请求）**
+
+RS-V 的 `blind_pair` 给出两条执行 `lost_unread` 与 `behind_back`：同一代理历史、相同的近端观察、Done 成立、提前答复候选 EOK 成立（响应归属正确），区别只在源站读了多少（0 字节与 10 字节）、是否作答（无与 400）。RS-V 又证明 `OK ⇔ EOK ∧ Heeded`（Heeded：作答的源站都读完了请求）。据此分两种情况：
+
+1. 源站没有作答、也没有读完（`lost_unread`）。客户端收到代理的 502，没有任何源站响应被交付，也没有剩余字节被当作新请求解析。这里没有独立的通信错误：要求"源站读完"是**过严**。
+2. 源站读了一部分就作答（`behind_back`）。危险不在于"没读完"本身，而在于未读的剩余字节可能在同一连接上被解析为下一条请求（走私的核心）。在 `behind_back` 中连接随后不再复用，剩余字节没有被当作请求，所以这条执行也没有独立的通信错误。
+
+结论：目标性质需要的不是"源站读完请求"，而是"源站未读完的请求剩余部分，永远不会作为另一条请求的开头被解析"。**候选（登记，未应用）V-C11：** 以"剩余处置"义务替换 AllRead/OriginsRead：对每条源站未读完的请求，该上游连接在剩余部分被读作新请求的起点之前关闭（或代理不再在其上写入新请求）。它保留了反方向的义务（REF-T3 的教训：不只问"响应是否归属正确"，还要问"请求字节是否只被解释一次"），并在 `lost_unread`、`behind_back` 上判 Safe。需要的事实（上游连接何时关闭、之后是否再写）在 HF-X 的连接状态中已有；接入时须证明：违反 V-C11 的执行存在被重复解释的字节，这一方向由 SD-TR 的候选充分性检验（RS-V 验收第六节）覆盖。
+
+**二、目标身份（第一跳请求的身份可由模型做出）**
+
+违反该义务而响应归属正确的执行：RT 的 `two_slashes`（路径 `//x`，v0.1 分类为不受支持，代理正确转发、响应归属正确）。这条执行没有通信错误；Gap 的原因是 v0.1 做不出身份，V-C10 已处理（第十六、二十七节）。
+
+但这一义务不是过严：两跳冲突判定通过 `tok_u` 比较两跳的目标身份（第二十七节），身份缺失时 `tok_u` 恒真，代理改写目标（把请求发往另一资源）就无法被判为冲突。所以目标身份是**另一项性质（目标保持）的证据义务**，不是响应归属的义务：缺少它时应判 Gap 而不是 Safe，否则目标改写会被漏判。保留该义务，并在登记时注明它服务的性质是目标保持，与 RS-IV 所说"在响应归属维度上更精确"不矛盾：SD-TR 只裁决响应归属，HCC-X 同时裁决目标保持。
+
+**三、对统一定义的影响**
+
+v0.2 的 Safe 按性质分开写明所需证据：响应归属（SD-TR 的 `DDone` 与 `DMis`）、请求字节只解释一次（候选 V-C11）、目标保持（目标身份）。每项的 Gap 只由该项缺失的证据引起，不再用一个整体的完整性条件同时承担三项。这是第二十五节"双向审查"的第一次应用。V-C11 的处理：协调者先选择只登记为候选、暂不接入 v0.2，等 SD-TR 的候选充分性结果，待用户评审。
+
+### 补：V-C11 不排除"读过结尾"的执行，另登记 V-C12（SD-TR 10:51）
+
+SD-TR 的充分性检验（`TRGround`，SD-TR-III，尚未进 PR）给出反例 `overrun`：请求 0 占 [0,10)，请求 1 占 [10,20)，源站从 0 开始读了 15 个八位组后作答，响应混入了请求 1 的内容；EOK 成立而独立定义的归属正确 `Right` 不成立（`ground_runs` 第三项）。V-C11 对它无内容：请求 0 已读完且读过了头，没有剩余；请求 1 从未被当作新请求开始。V-C11 管**读得过少**，这里是**读得过多**。
+
+**候选（登记，未应用）V-C12：** 采用 SD-TR 的 `kept_in`：对每个已开始作答的请求，"起点 + 作答时已读的八位组数 ≤ 该请求的结尾"，读取数来自执行状态。SD-TR 的结果：`right_sound`（登记属实时 Judge 推出 Right）；`right_exactly`（另加 Once、Shown 与其余事实自洽时等价）；`false_records`（登记不属实时判定无效）；`overrun_later`（作答之后才读过结尾不影响归属，但其后同连接的请求由 EOK 拒绝）；`overrun_ended`（源站登记了结尾时 EOK 已能拒绝）。
+
+V-C11 与 V-C12 合起来是请求字节"至多解释一次，并且解释给正确的事务"的两个方向：剩余不被当作新请求（不少读），作答前不读入下一请求（不多读）。不是"恰好解释一次"：合法丢弃的字节可以从未被解释（用户 10:58 评审第五节）。两者都只登记，接入 v0.2 待 SD-TR-III 的 PR 与用户裁决。边界：模型假设请求与响应各自一次写入，不含边读边转发。
+
+## 三十一、#888 合入前的限制说明（用户 10:58 评审）
+
+**F307：长度检查输入的未知状态。** `UObsC.clv` 把视图中未知的字段（`vf = None`）当作没有 Content-Length，`judge_at` 把未知的内容（`vc = None`）当作空内容。这把"已确认不存在"与"尚不知道"合并了，三值判定可能在输入阶段就丢失 Unknown。目前没有接口保证进入 `judge_at` 的视图已知。后续（F307）：证明相关视图必然已知，或者把未知输入直接判为 `CUnknown`。
+
+**F308：`CLAt` 的覆盖性。** `CLConf` 与 `CLUnk` 都用存在量词定义。若缺少请求方法、状态或来源关联，使某个应当检查的响应不满足任何 `CLAt`，两者都不成立，`CSafe` 不会因此判 Gap。目前未发现可达的错误 Safe 执行，但源码层面未排除。后续（F308）：证明每个适用响应都有 `CLAt`，或在建立不了上下文时判 Gap。另外，`cl_judge` 对原值不变直接返回 `COK`，含义是"没有出现长度转换错误"，不证明原始长度本身正确，后者由单跳性质负责。
+
+**归属子判定与完整判定的区别。** `UObsD.DSafe`、`DViol`、`DGap`（F303）是**响应归属子判定**：只由 `DMis`（归属冲突）与 `DDone`（了结）以及两跳的有效性与冲突决定，SD-TR 的 `TRBegun` 与 `TRVerdict` 证明它们在首轮域上准确。`UObsC.CSafe` 等在其上加了 Content-Length 判定，仍不是完整判定：请求边界（V-C11、V-C12 及其统一形式）、目标身份（F302）、第二跳未消费请求的执行语义（F301 的最终整合）都还没有接入同一个判定接口（F311）。历史回归 `TRBegun.regression` 用的是 `TRBegun.judged`，尚未在最终整合的判定上重跑（F312）。在 F311、F312 完成之前，本文件中的 Safe 只指响应归属子判定意义上的 Safe。

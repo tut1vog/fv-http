@@ -4,11 +4,35 @@
 
 **长期目标。** 建立机器可验证的 HTTP 安全理论基础，使它对协议设计、实现验证、安全评估与独立的安全研究具有现实价值：让每条结论的适用范围、证明前提与局限都明确可查，让模型中的见证与证明不出的地方成为安全专家寻找潜在问题的线索。现实价值通过理论成果实现，漏洞挖掘、复现与利用研究不在本仓库范围内（[`limitations.md`](limitations.md) 第 1 节）。
 
-## 核心问题与终极命题
+## 核心目标与优先级
 
-**核心问题**（[README](../README.md)）只要求抽象保留指定安全性质所需的信息，并在明确的研究域与假设下，从抽象语义得到安全保证，再确定这些保证的有效可判定范围。
+核心目标分为协议安全性（A）、实现语义对应（B）、实现组合安全性（C）三个命题，陈述与优先级见 [`research-goals.md`](research-goals.md#核心目标)，现状见 [`semantic-delta.md`](semantic-delta.md#三个命题的现状)。近期工作按下列缺口推进：
 
-**终极命题**是更强的理论目标，也是元理论分支 MT 最初研究的命题。它要求 Profile 空间准确表达每个实现的全部安全相关行为，并对任意有限组合可判定：
+| 命题 | 最直接的缺口 | 优先级 |
+| --- | --- | --- |
+| A | 冻结 HCC-X v0.2（v0.1 在一条合规执行上判违反，是定义过强）；证明正常的 HF 执行必然给出满足安全条件的观察 | P0 |
+| A、C | 用同一套事件描述协议执行与实现执行，使两边的安全观察可以直接比较 | P0 |
+| B | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，差异逐条写明；由[差分试点 IV-XI](iv-xi.md) 承担，**有条件重启，当前暂停** | P1 |
+| C | 在命题 B 的对应建立后，由协议定理推出没有偏离的实现的安全性，只为偏离部分另作证明 | P1 |
+
+**差分试点 IV-XI 是有条件重启任务，当前不启动。** 近期顺序是：
+
+1. SD-II 完成 HCC-X v0.2 冻结。
+2. HS 完成当前的一般投影与协议安全性研究阶段。
+3. IV-XI（IV931–IV940）用 HAProxy 到 nginx 这一个现有组合开展语义差分试点。
+4. 根据 IV940 的裁决决定是否推广；结果为 C 或 D 时不自动追加阶段。
+
+试点可以复用已有投影 `UHfx2.hx2`（HF-X 执行到 HCC-X v0.2 候选的两跳观察）。它的限制是：响应未读完就转发时记录不到来源，第二跳只看第一条上游连接，所以不能预设它与 IV-X 的观察相等。启动条件、目标定理与裁决标准见 [`iv-xi.md`](iv-xi.md)。
+
+**公共 Profile 不是以上任何一项的前提。** TD 保持暂停。
+
+## 长期开放问题：通用 Profile 与一般可判定性
+
+以下是项目前两个阶段的核心问题与终极命题，由元理论分支 MT 研究，结论继续有效。它们现在是长期开放问题，不再是项目整体要达到的目标。
+
+**原核心问题**只要求抽象保留指定安全性质所需的信息，并在明确的研究域与假设下，从抽象语义得到安全保证，再确定这些保证的有效可判定范围。
+
+**原终极命题**是更强的理论目标，也是元理论分支 MT 最初研究的命题。它要求 Profile 空间准确表达每个实现的全部安全相关行为，并对任意有限组合可判定：
 
 > 是否存在一个具有充分表达能力的 HTTP 实现 Profile 空间，以及一个可靠、完备的请求走私形式化定义，使得对于该空间中任意有限 Profile 组合，其请求走私安全性均可被有效判定？
 
@@ -19,7 +43,7 @@
 \;\land\;\mathrm{Decidable}(\mathcal P,\mathrm{SD},D)
 ```
 
-其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间， $\mathrm{SD}$ 为形式化请求走私安全定义， $D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，是本项目的研究对象。
+其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间， $\mathrm{SD}$ 为形式化请求走私安全定义， $D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，仍然开放。
 
 **1. Expressiveness（可表达性）** 研究范围内的任意 HTTP 实现，能否由某个 Profile 准确表示其安全相关行为？ $\approx_{\mathrm{sec}}$ 要求在任意合法组合上下文中保持对应，而不只是单体行为一致。
 
@@ -481,6 +505,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择 | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
 - HS633–HS634（HS-VI-B）：`HSXMixed.nf_octets`、`HSXMixed.mix_run`（异质流水线的真实运行）、`HSXMixed.mix_lengths`、`HSXMixed.mix_dirq_same`／`mix_dirr_same`、`HSXMixed.mix_rows`、`HSXMixed.mix_xf_wf`／`mix_xf_normal`／`mix_xf_safe`／`mix_xf_not_viol`、`HSXMixed.mix_jrun`／`mix_srv_reads`／`mix_buffers`／`mix_tiles`；`HSXTile.chain_sum`、`HSXTile.tiles_first`／`tiles_cons`／`tiles_consec`、`HSXTile.recs_chain`、`HSXTile.recs_tiles`、`HSXTile.first_tiles`／`two_tiles`／`two_reads_consecutive`。
 | HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务 | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
+- HS635（HS-VI-B）：`HSXJoin.recs_stiles`、`HSXJoin.spans_from_stiles`、`HSXJoin.tilings_agree`、`HSXJoin.replies_texts`、`HSXJoin.replied_nonempty`、`HSXJoin.srv_texts_tile`、`HSXJoin.settled_of_done`、`HSXJoin.settled_attrib`、`HSXJoin.first_settled`／`HSXJoin.two_settled`；并整改 HS-F268、HS-F269 的报告措辞与 HS-F270 的前提交代。
 | HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
 | HTTP 协议形式化 HF-III-E（HF131–HF140） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5：一次交换两端的定时执行、Expect 与 100、提前响应、停止与关闭。后续：HF-III-F（代理执行与合法改写） | [`hf-iii-e-v1.md`](hf-iii-e-v1.md) |
 | HTTP 协议形式化 HF-III-F（HF141–HF150） | RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3：代理的两条连接、合法改写、请求正文流式转发、响应转发与本地响应、独立关闭与复用。后续：HF-III-G（协议切换与隧道） | [`hf-iii-f-v1.md`](hf-iii-f-v1.md) |
@@ -523,6 +548,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续（HF-X-VIII）：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O5（0-RTT 中零记忆容量的静态编码与切换）；HFX-O4（REF 完整执行投影到 `XRun`）暂缓 | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
+| HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -602,6 +628,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
 | 可执行参考实现 REF-X91 至 REF-X-FINAL | REF-X90 之后阶段性闭合，不主动扩充功能，保留维护和证明支持，出现具体的上游证明需求时再恢复。参考实现与统一通信安全性质的对应由另一条线进行，以 X65 的封闭系统为基线。HTTP/3 的流量控制与完整 QUIC 形式化暂缓。此后为 HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
 | 往返执行 RT 的后续 | RT-IV 暂不启动，等 HCC-X 新候选或 HF-X 的公共终止接口，届时先迁移现有定理。范围之外：GOAWAY 与 HTTP/2 连接失败，Expect、重试、缓存、连接池和流式转发；四类 Gap 原因中哪些改为可表达，由 SD-II 决定（O-RT-3、4、5 与目标身份）；证明某个代理程序满足 `RTProxy.CorrectProxy` 或 `RTSettled.RightDesk` | [`rt-iii-c.md`](rt-iii-c.md) 第五节、第八节 |
+| 语义差分架构 | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，只允许已写明的差异；列为差分试点 IV-XI，有条件重启，当前暂停。不建立一般的差分代数 | [`iv-xi.md`](iv-xi.md) |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

@@ -316,6 +316,8 @@
 | `theories/HFXH3Joint.v` | HFX63–HFX68：一个 QPACK 方向的联合不变式，由两端合规与读方的 `Final` 推出 `CountWindow` 与解释一致 |
 | `theories/HFXH3JointEx.v` | HFX67：读方放弃流之后再读的完整执行，两端合规而交付另一个字段 |
 | `theories/HFXH3Cap.v` | HFX62、HFX69：由 SETTINGS 推出同一方向的容量一致；单向与双向的一致性定理；0-RTT 的服务器义务 |
+| `theories/HFXH3Static.v` | HFX73–HFX75：静态表阶段的解释一致；第一条指令之前等同容量 0；容量 0 可提升为任意容量 |
+| `theories/HFXConform.v` | HFX72、HFX76、HFX77：HTTP/2 与 HTTP/3 统一的独立端点合规谓词与双向一致；HTTP/3 消息来源；解释一致不等于交付 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -780,8 +782,12 @@
 | `theories/TRConsume.v` | 请求消费的来源完整性：起点正确且不越过结尾；与响应归属的关系；集合包含缺少什么；剩余部分何时算已处置 |
 | `theories/TRJudge.v` | SD-TR-II：只凭观察判断省略一条来源记录是否安全，代理取用规则不可省 |
 | `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的四种成因，旧观察已经够用的条件 |
-| `docs/sd-tr-ii.md` | SD-TR-II 报告（进行中） |
+| `theories/TRBound.v` | SD-TR-IV：`EndCorrect` 与 `BoundaryOK`；独立定义的请求解释错误 `Misread`，两者等价；与响应归属的双向分离 |
+| `theories/TRPlace.v` | SD-TR-IV：回答的选定、写出、收到；提前登记 `Place` 对 `Judge` 的影响 |
+| `theories/TRReal.v` | SD-TR-IV：`RTSys` 的每个执行都对应一次如实登记的执行；其上 `Judge` 与没有错误归属等价，`BoundaryOK` 成立 |
+| `docs/sd-tr-ii.md` | SD-TR-II 报告：与 HCC-X v0.2 及新观察的交叉验证 |
 | `docs/sd-tr-iii.md` | SD-TR-III 报告：响应归属的充分性，请求消费的统一候选，冻结前的三项检查 |
+| `docs/sd-tr-iv.md` | SD-TR-IV 报告：请求边界的充分性，候选在 `RTSys` 上的成立，`Judge` 的使用限制 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -810,6 +816,13 @@
 | `theories/UTargetId.v` | SD-II-VI：F290，V-C10 接受的目标身份的 authority、path 与区分性 |
 | `theories/UConvR2.v` | SD-II-VI：F292、F293，响应重建字段的约束（Date、代理认证字段）与对照 |
 | `theories/UObsD.v` | SD-II-VI：V-16、V-17，以 desk 为参数的观察：切面观察、已开始交付响应、客户端开始的流的到达与结束、放弃列表 |
+| `theories/TRBegun.v` | SD-TR（TR13–TR16）：desk 观察上的归属冲突与了结，`mis_exactly`、`done_settled`、21 次执行的回归 |
+| `theories/TRVerdict.v` | SD-TR：SD-TR-I 共同域上 desk 判定的完整形式，`valid_any`、`conflict_any`、`verdict_sound`、`verdict_right`、21 次执行的完整判定 |
+| `theories/UBaseline21.v` | SD-II-VI：F300，冻结的 21 项历史违反，逐项固定定理类型 |
+| `theories/UConvR3.v` | SD-II-VI：F296 至 F298，带方法与状态、三值、以执行证据为据的 Content-Length 判定 |
+| `theories/UObsC.v` | SD-II-VI：F299，Content-Length 判定接入两跳判定，Unknown 为 Gap，证据取自生成日志 |
+| `theories/UDomain.v` | SD-II-VI：按执行域给出的 Safe、Viol、Gap、Ill，Gap 域上观察不可判定 OK |
+| `theories/UV02U.v` | SD-II-VI：F301，第二跳的未消费请求从观察导出，V-C7 进入两跳判定 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
@@ -1192,7 +1205,9 @@
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
-| `docs/research-goals.md` | 研究目标：四项目标的公式、联合命题与当前进展、各研究线的任务（README 只保留摘要） |
+| `docs/research-goals.md` | 研究目标：三个核心命题与优先级；候选抽象理论的四项目标、联合命题与各研究线的任务（README 只保留摘要） |
+| `docs/semantic-delta.md` | 语义差分：以标准语义为基准的架构、各研究线对 Profile 的依赖核对、HAProxy 与 nginx 的实例、三个命题的现状 |
+| `docs/iv-xi.md` | 差分试点 IV-XI 的登记：启动条件、任务 IV931–IV940、目标定理、假成功的防范、裁决标准（有条件重启，当前暂停） |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |

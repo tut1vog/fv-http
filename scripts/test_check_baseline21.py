@@ -12,7 +12,7 @@ class T(unittest.TestCase):
         self.d = tempfile.mkdtemp()
         o = json.load(open(os.path.join(ROOT, C.J), encoding="utf-8"))
         mods = {t.partition(".")[0] for i in o["items"] for t in i["v01"] + i["v02"] + i["two_hop"]}
-        for f in [C.J, C.DOC] + [f"theories/{m}.v" for m in mods]:
+        for f in [C.J, C.DOC, "theories/UBaseline21.v"] + [f"theories/{m}.v" for m in mods]:
             os.makedirs(os.path.dirname(os.path.join(self.d, f)), exist_ok=True)
             shutil.copy(os.path.join(ROOT, f), os.path.join(self.d, f))
 
@@ -32,6 +32,16 @@ class T(unittest.TestCase):
     def test_name(self): self.bad("UV02R.nope not defined", lambda x: x["items"][0]["v02"].append("UV02R.nope"))
     def test_unchanged(self): self.bad("neither a v0.2", lambda x: [i.pop("unchanged") for i in x["items"] if i["unit"] == "PH-25"])
     def test_outside(self): self.bad("outside the proof files", lambda x: x["items"][0]["v02"].append("UMech.m02"))
+
+    def test_unit_set(self): self.bad("unit set changed", lambda x: x["items"][0].update(unit="PH-99"))
+    def test_evidence(self): self.bad("evidence maybe", lambda x: x["items"][0].update(evidence="maybe"))
+
+    def test_frozen_changed(self):
+        p = os.path.join(self.d, "theories/UBaseline21.v")
+        open(p, "a", encoding="utf-8").write("\n")
+        self.assertTrue(any("frozen module changed" in m for m in C.check(self.d)))
+
+    def test_frozen_missing_type(self): self.bad("has no frozen type", lambda x: x["items"][0]["v02"].append("UV02R.req_Q"))
 
     def test_admitted(self):
         p = os.path.join(self.d, "theories/UV02T.v")
