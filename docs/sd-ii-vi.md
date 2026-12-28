@@ -238,3 +238,14 @@ SD-TR（PR #879，尚未评审）的相关结果，供设计参考：HCC-X 的�
 | PH-30 | L3 | `UV02R.f30_Q`、`UV02R.m30_ill` | `UV02T.f30_T`、`UV02T.m30_ill_T`、`UV02T.m30_conf_T` |
 
 PH-29、PH-30 的机制观察在两种两跳判定器下都判记录无效，冲突诊断保留；违反由忠实重建承担（F278）。
+
+## 十二、F260：HS 的 HEAD 执行在候选下的判定（`theories/UHead.v`）
+
+HS 的 `HSXHead.head_run` 是一条真实 HTTP/1.1 执行：服务器超时，按自己的字段（`Content-Length: 0`）写出连接级 408；客户端在等一个 HEAD，按 RFC 9112 6.3 第 1 项以 `NoBody` 读同样的字节。冻结的 v0.1 上 408 条款不适用，判 Viol（`HSXHead.head_viol`）。HS 把候选判定留给 SD-II，这里在 HS 自己的观察 `head_xf` 上证明：
+
+- `UHead.head_res408C`：V-C8 的 `UViewC.Res408C` 在该执行上成立，两侧视图只在边界读法上不同（`HSXHead.head_agree_but_bnd`）；
+- `UHead.head_noconflict`、`UHead.head_consistentC`：去掉被解释的读取后观察一致，所以没有 `UViewC.HConflictC`；
+- `UHead.head_completeC`：两条请求的目标都确定（`HSOne.TargetDet`，HS 的 GET 执行同样带这个前提，这里对 HEAD 请求也要）时完整；
+- `UHead.head_f260`：v0.1 判 Viol，V-C8 判 Safe，整合候选 `UV02.QSafe []` 判 Safe；`UHead.after_f260`：HS516 的 GET 执行三者都判 Safe。两条执行只差待答请求的方法，判定的差别只来自 V-C8。
+
+证明沿用 HS 对 GET 执行的证明（HS620 到 HS623），把 `Res408` 换成 `Res408C`。8 条定理的 Print Assumptions 均闭合。观察仍是 HS 在执行终态上手工装配的观察（“可达执行及其手工装配观察”，HS-F260），不是统一投影。
