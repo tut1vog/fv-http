@@ -5462,7 +5462,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md) 与 [`sd-tr-v-d.md`](sd-tr-v-d.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md) 与 [`sd-tr-v-e.md`](sd-tr-v-e.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5553,6 +5553,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRSyncEx.order_disputed` | 源站颠倒次序作答：原参考规约接受，核心定义拒绝 | 具体历史，不是可达执行 |
 | `TRInteg.fit_machine`、`TRInteg.allfit_kinds` | 内容完整性层可以逐步检查；它与核心的衔接 | 转换来源的关系由外部给出 |
 | `TRIntegMake.head_two`、`TRIntegMake.enough` | 同一条 HEAD 响应对一个资源正确，对另一个错误；同时登记编码、长度与授权即可裁决单次转换 | 前者为具体执行；后者要求写出的内容就是登记的内容 |
+| `TRApart.boundary_alone`、`TRApart.attribution_alone`、`TRApart.link_alone`、`TRApart.state_alone`、`TRApart.switch_alone`、`TRApart.end_alone` | 原 `Sync` 的每个分量都有只违反它的历史；对 `Sync2` 的七个分量尚未证明 | 具体历史，不是可达执行 |
+| `TRApart.closes_free` | 响应种类不变时，最终响应之后不再有别的响应自动成立 | 实际历史 |
+| `TRWhen.crossing_stays`、`TRWhen.crossing_catches` | 源站颠倒次序作答在代理读到时即可识别，不可修复；无论怎样交付，原 `Sync` 也拒绝 | 实际历史 |
+| `TRWhen.sync_two`、`TRWhen.link_from_hop` | 核心定义 `TRWhen.Sync2` 与原 `TRSync.Sync` 的精确差别；单跳对应与归属合起来推出事务对应 | 实际历史 |
+| `TRFacts.step_enough`、`TRFacts.step_needed` | `Sync2` 接受的历史没有列出的七类事实；没有这些事实的历史都被接受 | 五类与核心共用谓词；前者无条件，后者要求登记自洽，且已开始的回答含有所登记响应的八位组 |
+| `TRWhenMake.make_two`、`TRWhenRun.run_two` | 自产表示域上 `Sync2` 与原 `Sync` 判定相同；首轮域上它等于原 `Sync` 加上不重复交付 | 任意可达执行，不要求代理正确 |
+| `TRWhenEx.unseen_yet`、`TRWhenEx.unsent_apart`、`TRWhenEx.parts_and_twice` | 原 `Sync` 不识别未交付的乱序，拒绝从未写出的错误选择，接受完整的重复交付 | 具体历史，不是可达执行 |
+| `TRKinds.desync_exact`、`TRKinds.integrity_sound`、`TRKinds.classes_there` | v0.2 的派生分类：失步一类恰好是 Desync，完整性一类蕴含内容错误，每个 Viol 与 Gap 都有归类 | 含 HEAD 与自产表示的两跳域，不要求代理正确；第一项要求上游响应已登记，上游记录缺失时只有可靠性 |
+| `TRKinds.recoding_open`、`TRKinds.gap_undecided` | 正确的重新编码只列为证据不足；同一观察可来自一个正确和一个错误的执行 | 具体可达执行 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
