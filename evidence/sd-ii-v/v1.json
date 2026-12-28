@@ -199,7 +199,8 @@
   "V-11",
   "V-12",
   "V-13",
-  "V-14"
+  "V-14",
+  "V-15"
  ],
  "candidates": [
   {
@@ -430,7 +431,13 @@
   "F276",
   "F277",
   "F278",
-  "F279"
+  "F279",
+  "F270",
+  "F271",
+  "F272",
+  "F273",
+  "F274",
+  "F275"
  ],
  "faithful_recheck": {
   "id": "F264",
@@ -492,5 +499,55 @@
   ],
   "global_change": false,
   "h1cl": "hsem (F276)"
+ },
+ "faithful_recheck_l1l2": {
+  "items": [
+   "PH-01",
+   "PH-05",
+   "PH-06",
+   "PH-08",
+   "PH-10",
+   "PH-19",
+   "PH-20",
+   "PH-23",
+   "PH-24",
+   "PH-32",
+   "PH-33",
+   "PH-39",
+   "PH-40",
+   "PH-03"
+  ],
+  "names": [
+   "UFaith3.ExactFrame",
+   "UFaith3.boundary_exact",
+   "UFaith3.ph01_err",
+   "UFaith3.ph23_err",
+   "UFaith3.body_err",
+   "UFaith3.starts_err",
+   "UFaith3.cut_err",
+   "UFaith3.early_err",
+   "UFaith3.crossesX_err",
+   "UFaith3.startsX_err",
+   "UFaith3.facts32_err",
+   "UFaith3.ph39_err",
+   "UFaith3.record_err",
+   "UFaith3.other_err",
+   "UFaith3.field_err",
+   "UFaith3.role_err",
+   "UFaith3.EView",
+   "UFaith3.split_err"
+  ],
+  "v15": "not affected",
+  "dangling_unrelayed": "none",
+  "ph40_level": "proposed L1->L2 (F-119, F-120 from SRC-CRLF2026), pending ruling",
+  "final": {
+   "L1": "12 (13 before the PH-40 ruling)",
+   "L2": "1 (2 after)",
+   "L3": 7,
+   "not_desync": 3,
+   "unresolved": 0,
+   "independent_error": "21/24 under stated premises",
+   "safe_desync_found": false
+  }
  }
 }

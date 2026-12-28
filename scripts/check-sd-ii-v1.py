@@ -63,6 +63,7 @@ def check(root=ROOT):
     for t in (o.get("faithful_recheck") or {}).get("names", []): named(t, "F264")
     for t in (o.get("faithful_recheck_l3") or {}).get("names", []): named(t, "L3 recheck")
     for t in (o.get("changed_split") or {}).get("names", []): named(t, "F265")
+    for t in (o.get("faithful_recheck_l1l2") or {}).get("names", []): named(t, "L1/L2 recheck")
     if o.get("principle") and o["principle"] not in doc: err(f"{DOC}: the principle is not stated")
     if o.get("candidate_changed") is not False: err("the candidate is not the frozen HCC-X v0.1")
     for x in o.get("completeness", []) + o.get("limits", []):
