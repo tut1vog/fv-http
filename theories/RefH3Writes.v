@@ -284,3 +284,145 @@ Proof.
 Qed.
 End Inlet.
 End Side.
+
+(** ** Runs *)
+Lemma idle_waits c0 t c : opened3 c0 -> runs3 c0 t c -> Forall idle3 (events3 t) -> c = c0.
+Proof.
+  intros Op. induction 1 as [|t c e R IH]; intros F; [reflexivity|]. rewrite events3_snoc in F. apply Forall_app in F as [F1 F2]. rewrite (IH F1). destruct (opened_waits _ Op) as [W _]. unfold conn3_did. rewrite W. inversion F2 as [|? ? [->|(id & ->)] _]; subst; reflexivity.
+Qed.
+Lemma woken c0 t c e : opened3 c0 -> runs3 c0 t c -> c_life c <> Waiting3 -> c_life (fst (conn3_did c e)) <> Waiting3.
+Proof.
+  intros Op R N L. pose proof (R3_step _ _ _ e R) as R1. destruct (live_alive _ _ _ Op R1 (or_introl L)) as [[[_ F] E]|(_ & X & _)]; [|congruence]. rewrite events3_snoc in F. apply Forall_app in F as [F _]. apply N. rewrite (idle_waits _ _ _ Op R F). exact (proj1 (opened_waits _ Op)).
+Qed.
+Lemma feed_neat c0 : opened3 c0 -> forall es t c, runs3 c0 t c -> c_life c <> Waiting3 -> Forall (neat (c_server c0)) (snd (feed c es)) /\ c_life (fst (feed c es)) <> Waiting3.
+Proof.
+  intros Op. induction es as [|e es IH]; intros t c R N; cbn [feed]; [split; [constructor|exact N]|]. pose proof (woken _ _ _ e Op R N) as N1. destruct (IH _ _ (R3_step _ _ _ e R) N1) as [A B].
+  destruct (runs_neat _ _ _ e Op R) as [[C _]|(X & _)]; [|congruence]. assert (S : live c \/ snd (conn3_did c e) = []).
+  { unfold conn3_did. destruct (c_life c) eqn:L; [now left; left|now left; right|now right|now right]. }
+  destruct (conn3_did c e) as [c1 a]. cbn [fst snd] in *. destruct (feed c1 es) as [c2 b]. cbn [fst snd] in *. split; [|exact B]. apply Forall_app. split; [|exact A]. destruct S as [S| ->]; [|constructor]. now rewrite <- (proj1 (live_lanes _ _ _ Op R S)).
+Qed.
+Lemma sendless_writes y : forall acts, Forall sendless acts -> writes y acts = (y,acts).
+Proof. induction 1 as [|a acts S F IH]; [reflexivity|]. cbn [writes]. replace (write1 y a) with (y,[a]) by (now destruct a). now rewrite IH. Qed.
+(** The role stays. *)
+Lemma runs_server c0 t c : opened3 c0 -> runs3 c0 t c -> c_server c = c_server c0.
+Proof.
+  intros Op R. pose proof (coursed _ _ _ Op R) as C. clear R. induction C as [t c A|t c _ _ F|t c A|t c e w A _ _|t c e C IH _].
+  - exact (proj1 (opened_way _ _ _ Op A)).
+  - exact (proj1 F).
+  - exact (proj1 (opened_way _ _ _ Op A)).
+  - exact (proj1 (opened_way _ _ _ Op A)).
+  - exact IH.
+Qed.
+Lemma reports_step xs ys : flat_map write_feedback (reports (xs ++ ys)) = flat_map write_feedback (reports xs) ++ flat_map write_feedback (reports ys). Proof. now rewrite reports_app, flat_map_app. Qed.
+
+(** How the writes stand after a run. Before the handshake there are none;
+    a connection that never got through it has only been given up. Else
+    [A] is what the layer has written while it was live, and what is left
+    belongs to giving up. *)
+Inductive written_so (c0 : conn3) room wait (T : trace3) (y : dyn3) (t : trace3) : Prop :=
+| WS_asleep : c_life (y_base y) = Waiting3 -> acts3 T = [] -> acts3 t = [] -> y_enc y = None -> m_log (y_in y) = [] -> y_ways y = [] -> written_so c0 room wait T y t
+| WS_never : ~ live (y_base y) -> acts3 T = acts3 t -> Forall sendless (acts3 T) -> written_so c0 room wait T y t
+| WS_awake A tail l : c_life (y_base y) <> Waiting3 -> acts3 T = A ++ tail -> wrote (c_server c0) room wait (events3 T) (y_enc y) (m_log (y_in y)) A (acts3 t) l -> keyed y ->
+    (tail = [] \/ exists w, c_life (y_base y) = Failed3 w /\ tail = lost (y_base y) ++ [H3Close (code3 w)]) -> written_so c0 room wait T y t.
+Section Runs.
+Variables (c0 : conn3) (room wait : nat).
+Hypothesis Op : opened3 c0.
+Local Abbreviation y0 := (dyn3_open c0 room wait).
+(** What follows the inlet: the controller is fed, the layer follows, and
+    both write. *)
+Lemma carry_wrote y y1 pre inn es t A l : c_server (y_base y) = c_server c0 -> y_base y1 = y_base y -> runs3 c0 t (y_base y) -> c_life (y_base y) <> Waiting3 ->
+  wrote (c_server c0) room wait es (y_enc y1) (m_log (y_in y)) (A ++ pre) (acts3 t) l -> keyed y1 -> grew (y_in y) (y_in y1) ->
+  let '(y2,out) := carry_on y y1 pre inn in exists l', wrote (c_server c0) room wait es (y_enc y2) (m_log (y_in y2)) (A ++ out) (acts3 (t ++ fed (y_base y) inn)) l' /\ keyed y2 /\ c_life (y_base y2) <> Waiting3.
+Proof.
+  intros Sv Eb R N W K G. destruct (feed_neat _ Op inn _ _ R N) as [Ne N2]. destruct (fed_right _ inn _ _ R) as (_ & _ & Ea). unfold carry_on. rewrite Eb. destruct (feed (y_base y) inn) as [c acts] eqn:Fe. cbn [fst snd] in *.
+  set (m := follow (y_in y1) (m_lanes (c_in c))). destruct (writes _ acts) as [y3 o] eqn:Wr. pose proof (writes_same _ _ _ _ Wr) as E3.
+  assert (G2 : grew (y_in y) m) by (exact (grew_trans _ _ _ G (follow_log _ _))). destruct G2 as (ys & G2).
+  assert (W1 : wrote (c_server c0) room wait es (y_enc y1) (m_log m) ((A ++ pre) ++ report_out y m) (acts3 t) l).
+  { unfold report_out. rewrite G2, skipn_app, skipn_all, Nat.sub_diag. cbn [skipn app]. rewrite Sv. destruct (flat_map write_feedback (reports ys)) as [|b x] eqn:Z.
+    - rewrite app_nil_r. destruct W as [W1 W2 W3 W4 W5 W6 W7 W8]. constructor; auto. now rewrite reports_step, Z, app_nil_r.
+    - rewrite <- (app_nil_r l). apply wrote_own with (enc := y_enc y1) (xs := m_log (y_in y)); auto.
+      + intros cap L. exists cap. rewrite app_nil_r. auto.
+      + destruct (uni_apart (c_server c0)) as (_ & _ & U). now rewrite (proj2 (Nat.eqb_neq _ _) U).
+      + now rewrite Nat.eqb_refl, reports_step, Z. }
+  assert (Sc : c_server c = c_server c0) by (destruct (fed_right _ inn _ _ R) as (Rf & _); rewrite Fe in Rf; exact (runs_server _ _ _ Op Rf)).
+  destruct (writes_wrote (c_server c0) room wait es (m_log m) acts (set_in (set_base y1 c) m) _ _ _ _ _ Sc W1 Ne Wr) as (l' & W2). exists (l ++ l'). rewrite E3 in *. cbn [set_enc set_in set_base y_enc y_in y_base] in *. unfold acts3 in *. rewrite flat_map_app, Ea. rewrite <- !app_assoc in *. split; [exact W2|]. split; [|exact N2].
+  destruct K as [K1 K2]. constructor; cbn [set_enc set_in set_base y_enc y_ways]; [|exact K2]. intros X. apply K1. intros Z. apply X. clear -Wr Z.
+  assert (Q : forall acts y y' o, writes y acts = (y',o) -> y_enc y = None -> y_enc y' = None).
+  { clear. induction acts as [|a acts IH]; intros y y' o; cbn [writes]; [now intros [= <- _]|]. destruct (write1 y a) as [y1 b] eqn:E. destruct (writes y1 acts) as [y2 d] eqn:G. intros [= <- _] En. apply (IH _ _ _ G). unfold write1 in E. rewrite En in E. destruct a; try (injection E as <- _; exact En). destruct (_ =? _); [injection E as <- _; exact En|]. destruct (_ =? _); injection E as <- _; exact En. }
+  exact (Q _ _ _ _ Wr Z).
+Qed.
+Lemma openings_wrote y es : c_server (y_base y) = c_server c0 -> y_room y = room -> y_wait y = wait -> wrote (c_server c0) room wait es None [] (openings y) (hello (c_server c0)) [].
+Proof.
+  intros Sv Er Ew. unfold openings. rewrite Sv, Er, Ew. set (r := c_server c0). destruct (uni_apart r) as (U1 & U2 & U3). constructor.
+  - exists 0. split; [reflexivity|]. intros id R. destruct (apart r _ R) as (N1 & N2 & N3).
+    assert (E1 : sent (hello r) id = []) by (unfold hello, sent; cbn [flat_map sent1]; now rewrite !(proj2 (Nat.eqb_neq _ _)) by congruence). assert (E2 : sent [H3Send (my_control r) (vint 0 ++ settings_of room wait) false; H3Send (my_decoder r) (vint 3) false; H3Send (my_encoder r) (vint 2) false] id = []) by (unfold sent; cbn [flat_map sent1]; now rewrite !(proj2 (Nat.eqb_neq _ _)) by congruence).
+    rewrite E1, E2. constructor.
+  - unfold sent. cbn [flat_map sent1]. rewrite Nat.eqb_refl, !(proj2 (Nat.eqb_neq _ _)) by congruence. reflexivity.
+  - unfold sent. cbn [flat_map sent1]. rewrite Nat.eqb_refl, !(proj2 (Nat.eqb_neq _ _)) by congruence. reflexivity.
+  - exists []. unfold hello, sent. cbn [flat_map sent1]. rewrite Nat.eqb_refl, !(proj2 (Nat.eqb_neq _ _)) by congruence. rewrite !app_nil_r. auto.
+  - reflexivity.
+  - reflexivity.
+  - intros id b [I|[I|[I|[]]]]; discriminate.
+  - intros _ x a z id R E U. exfalso. assert (I : In a [H3Send (my_control r) (vint 0 ++ settings_of room wait) false; H3Send (my_decoder r) (vint 3) false; H3Send (my_encoder r) (vint 2) false]) by (rewrite E; apply in_or_app; right; now left).
+    destruct (apart r _ R) as (N1 & N2 & N3). destruct I as [<-|[<-|[<-|[]]]]; cbn [uses] in U; apply Nat.eqb_eq in U; congruence.
+Qed.
+Theorem nested_wrote T y t : nested y0 T y t -> written_so c0 room wait T y t.
+Proof.
+  induction 1 as [|T y t e N IH]; [apply WS_asleep; try reflexivity; exact (proj1 (opened_waits _ Op))|].
+  destruct (lone_reads c0 Op _ _ _ _ (nested_lone _ _ _ _ N)) as (Rm & Wt & Rd & _). destruct (nested_runs _ _ _ _ _ _ N) as (c & R & B).
+  assert (Ov : ~ live (y_base y) -> dyn3_did y e = (y,[]) /\ given y e = []) by (intros L; unfold dyn3_did, given; destruct (c_life (y_base y)) eqn:Li; [destruct L; now left|destruct L; now right|auto|auto]).
+  destruct IH as [Li A1 A2 En Lg Wy|L A S|A tail l Li A0 W K Tl].
+  - (* before the handshake *)
+    assert (E : y_base y = c) by (destruct B as [E|(_ & w & E)]; [exact E|rewrite E in Li; discriminate]). subst c.
+    assert (Ec : y_base y = c0) by (destruct (live_alive _ _ _ Op R (or_introl Li)) as [[_ E]|(_ & X & _)]; [exact E|congruence]). destruct (opened_waits _ Op) as [W0 L0].
+    destruct (fed_right _ [e] _ _ R) as (R1 & _ & Ea). cbn [feed] in Ea, R1. assert (Ca : forall pre, let m0 := y_in y in
+      carry_on y y pre [e] = let '(c',a) := conn3_did (y_base y) e in let m := follow (y_in y) (m_lanes (c_in c')) in let '(y2,o) := writes (set_in (set_base y c') m) a in (y2,pre ++ report_out y m ++ o)) by (intros pre; unfold carry_on; cbn [feed]; destruct (conn3_did (y_base y) e) as [c' a]; now rewrite app_nil_r).
+    assert (Fd : fed (y_base y) (given y e) = [(e,snd (conn3_did (y_base y) e))]) by (unfold given; now rewrite Li).
+    destruct (runs_neat _ _ _ e Op R) as [[_ X]|(_ & (p & -> & Al) & rest & Sn & Nr)].
+    + destruct (X Li) as [Na Sl]. clear X. assert (D : dyn3_did y e = carry_on y y [] [e]) by (unfold dyn3_did; rewrite Li; destruct e; try reflexivity; now rewrite (Na _ eq_refl)).
+      rewrite Fd, D, Ca. assert (La : m_lanes (c_in (fst (conn3_did (y_base y) e))) = []).
+      { rewrite Ec. unfold conn3_did. rewrite W0. destruct e; try (cbn; exact L0). now rewrite (Na _ eq_refl). }
+      destruct (conn3_did (y_base y) e) as [c' a] eqn:Cd. cbn [fst snd] in *. rewrite La. cbn [follow fold_left]. rewrite (sendless_writes _ _ Sl). cbn [fst snd app]. unfold report_out. rewrite skipn_all. cbn [reports flat_map app].
+      assert (Dis : (c' = c0 /\ a = []) \/ ~ live c').
+      { rewrite Ec in Cd. unfold conn3_did in Cd. rewrite W0 in Cd. destruct e; try (injection Cd as <- <-; first [now left|right; intros [Z|Z]; discriminate]). rewrite (Na _ eq_refl) in Cd. injection Cd as <- _. right. intros [Z|Z]; discriminate. }
+      destruct Dis as [[-> ->]|Dis].
+      * apply WS_asleep; cbn [set_in set_base y_base y_enc y_in y_ways]; auto; rewrite acts3_snoc; [now rewrite A1|now rewrite A2].
+      * apply WS_never; [exact Dis|now rewrite !acts3_snoc, A1, A2|now rewrite acts3_snoc, A1].
+    + assert (D : dyn3_did y (H3Begin p) = carry_on y y (openings y) [H3Begin p]) by (unfold dyn3_did; now rewrite Li, Al). rewrite Fd, D, Ca. destruct (conn3_did (y_base y) (H3Begin p)) as [c' a] eqn:Cd. cbn [fst snd] in *. subst a.
+      assert (Sv : c_server (y_base y) = c_server c0) by now rewrite Ec. rewrite Sv in *. set (m := follow (y_in y) (m_lanes (c_in c'))). set (y1 := set_in (set_base y c') m).
+      assert (Sc : c_server c' = c_server c0) by exact (runs_server _ _ _ Op R1). destruct (uni_apart (c_server c0)) as (U1 & U2 & U3).
+      assert (He : writes y1 (hello (c_server c0) ++ rest) = writes y1 rest).
+      { assert (S1 : c_server (y_base y1) = c_server c0) by exact Sc. clearbody y1. unfold hello. cbn [app writes].
+        assert (E1 : write1 y1 (H3Send (my_control (c_server c0)) my_hello false) = (y1,[])). { unfold write1. rewrite S1, (proj2 (Nat.eqb_neq _ _) U1), Nat.eqb_refl. now replace (bytes_eqb my_hello my_hello) with true by (symmetry; now apply bytes_eqb_eq). }
+        assert (E2 : write1 y1 (H3Send (my_decoder (c_server c0)) (vint 3) false) = (y1,[])) by (unfold write1; now rewrite S1, Nat.eqb_refl).
+        rewrite E1, E2. now destruct (writes y1 rest). }
+      rewrite He. destruct (writes y1 rest) as [y2 o] eqn:Wr. cbn [fst snd].
+      destruct (follow_log (m_lanes (c_in c')) (y_in y)) as (ys & G). fold m in G.
+      assert (W1 : wrote (c_server c0) room wait (events3 T ++ [H3Begin p]) (y_enc y1) (m_log m) (openings y ++ report_out y m) (hello (c_server c0)) []).
+      { cbn [y1 set_in set_base y_enc]. rewrite En. pose proof (openings_wrote y (events3 T ++ [H3Begin p]) Sv Rm Wt) as W. unfold report_out. rewrite G, skipn_app, skipn_all, Nat.sub_diag, Lg. cbn [skipn app]. rewrite Sv. destruct (flat_map write_feedback (reports ys)) as [|b x] eqn:Z.
+        - rewrite app_nil_r. destruct W as [Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8]. constructor; auto. now rewrite Z.
+        - rewrite <- (app_nil_r (@nil deed)). apply wrote_own with (enc := None) (xs := []); auto.
+          + intros cap L. exists cap. auto.
+          + now rewrite (proj2 (Nat.eqb_neq _ _) U3).
+          + rewrite Nat.eqb_refl, Z. reflexivity. }
+      destruct (writes_wrote (c_server c0) room wait _ (m_log m) rest y1 _ _ _ _ _ Sc W1 Nr Wr) as (l' & W2). pose proof (writes_same _ _ _ _ Wr) as E2.
+      apply WS_awake with (openings y ++ report_out y m ++ o) [] ([] ++ l').
+      * rewrite E2. cbn [set_enc y1 set_in set_base y_base]. pose proof (coursed _ _ _ Op R1) as Co. intros Z. destruct (live_alive _ _ _ Op R1 (or_introl Z)) as [[[Z1 _] _]|(_ & Z1 & _)]; [|congruence]. unfold acts3 in Z1, A2, Ea. rewrite flat_map_app, A2, Ea in Z1. discriminate Z1.
+      * now rewrite acts3_snoc, A1, app_nil_r.
+      * rewrite events3_snoc, acts3_snoc, A2. cbn [app] in W2 |- *. rewrite E2 in *. cbn [set_enc y1 set_in set_base y_enc y_in] in *. rewrite <- app_assoc in W2. exact W2.
+      * constructor; [|rewrite E2; change (y_ways (set_enc y1 (y_enc y2))) with (y_ways y); rewrite Wy; intros i j b c1 []]. intros X. exfalso. apply X.
+        assert (Q : forall acts y y' o, writes y acts = (y',o) -> y_enc y = None -> y_enc y' = None).
+        { clear. induction acts as [|a acts IH]; intros y y' o; cbn [writes]; [now intros [= <- _]|]. destruct (write1 y a) as [y1 b] eqn:E. destruct (writes y1 acts) as [y2 d] eqn:G. intros [= <- _] En. apply (IH _ _ _ G). unfold write1 in E. rewrite En in E. destruct a; try (injection E as <- _; exact En). destruct (_ =? _); [injection E as <- _; exact En|]. destruct (_ =? _); injection E as <- _; exact En. }
+        exact (Q _ _ _ _ Wr En).
+      * now left.
+  - destruct (Ov L) as [-> ->]. cbn [fst snd fed]. rewrite app_nil_r. apply WS_never; [exact L|now rewrite acts3_snoc, app_nil_r|now rewrite acts3_snoc, app_nil_r].
+  - destruct (c_life (y_base y)) as [| | |w] eqn:Lf; [congruence| | |].
+    + assert (Lv : live (y_base y)) by now right. assert (E : y_base y = c) by (destruct B as [E|(_ & w & E)]; [exact E|rewrite E in Lf; discriminate]). subst c. assert (tail = []) as -> by (destruct Tl as [->|(w & X & _)]; [reflexivity|discriminate]). rewrite app_nil_r in A0. pose proof (runs_server _ _ _ Op R) as Sv.
+      unfold dyn3_did, given in *. rewrite Lf in *. destruct (inlet y e) as [w|y1 pre inn] eqn:In_.
+      * unfold ends3 in *. cbn [fst snd fed] in *. rewrite app_nil_r. apply WS_awake with A (lost (y_base y) ++ [H3Close (code3 w)]) l; cbn [set_base y_base y_enc y_in with_life c_life]; [discriminate|now rewrite acts3_snoc, A0|rewrite events3_snoc; now apply wrote_more|destruct K as [K1 K2]; now constructor|]. right. exists w. split; [reflexivity|]. unfold lost. reflexivity.
+      * destruct (inlet_well _ _ _ _ _ _ _ _ _ Sv (re_heeds _ _ (Rd Lv)) K W _ _ _ _ In_) as (l1 & W1 & K1 & G1). destruct (inlet_base _ _ _ _ _ In_) as (Eb & _).
+        pose proof (carry_wrote y y1 pre inn _ t A _ Sv Eb R ltac:(congruence) W1 K1 G1) as X. destruct (carry_on y y1 pre inn) as [y2 out]. cbn [fst snd] in *. destruct X as (l2 & W2 & K2 & L2). apply WS_awake with (A ++ out) [] l2; [exact L2|now rewrite acts3_snoc, A0, app_nil_r|now rewrite events3_snoc|exact K2|now left].
+    + destruct (Ov ltac:(intros [Z|Z]; congruence)) as [Oa Ob]. rewrite Ob in *. rewrite Oa in *. cbn [fst snd fed] in *. rewrite app_nil_r. apply WS_awake with A tail l; [congruence|now rewrite acts3_snoc, app_nil_r|rewrite events3_snoc; now apply wrote_more|exact K|]. rewrite Lf. exact Tl.
+    + destruct (Ov ltac:(intros [Z|Z]; congruence)) as [Oa Ob]. rewrite Ob in *. rewrite Oa in *. cbn [fst snd fed] in *. rewrite app_nil_r. apply WS_awake with A tail l; [congruence|now rewrite acts3_snoc, app_nil_r|rewrite events3_snoc; now apply wrote_more|exact K|]. rewrite Lf. exact Tl.
+Qed.
+End Runs.

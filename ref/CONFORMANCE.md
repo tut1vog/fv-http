@@ -548,13 +548,13 @@ X66 至 X75 在上面的封闭系统之外另立两个更宽的系统。原有�
 
 | 环节 | 需要证明的内容 | 状态 |
 | --- | --- | --- |
-| 内部执行 | 内部控制器的历史是它单独的一次执行，或在动态表层自己放弃时停在这样的一次执行上 | 已证，`RefH3Lone.lone_reads` |
+| 内部执行 | 内部控制器的历史是它单独的一次执行，或在动态表层自己放弃时停在这样的一次执行上 | 已证，`RefH3Relay.nested_runs` |
 | 读入，QPACK | 字段段与编码器流的读取是 HF 的一条 `trace`，表由编码器流的八位组确定 | 已证，`RefH3Heeds.request_heeds`、`RefH3Heeds.uni_heeds`、`RefH3Lone.lone_reads` |
 | 读入，来源 | 每条请求流已读的八位组就是对端写出的开头；动态表层不认识的请求流没有带来内容；控制器认识的流它都在读 | 已证，同上 |
-| 转交 | 控制器在每条请求流上听到的，正是动态表层读出的事件，流的结束也恰好在读完时告知；每个 DATA 与 HEADERS 帧能原样读回 | 已证，`RefH3Relay.lone_passes`、`RefH3Dynamic.retell_back` |
-| 控制流 | 对端的 SETTINGS 由动态表层检查，其余内容原样转交；违规的 SETTINGS 仍由控制器裁决 | X79 |
-| 写出 | 每个动态字段段在对端遵守规约时解码为控制器写出的字段行；编码器在任意反馈下守住容量与阻塞上限 | X80 |
-| 解码器流 | 写出的正是日志中的确认、取消和插入计数，取消与复位一一对应 | X80 |
+| 转交 | 控制器在每条请求流上听到的，正是动态表层读出的事件，流的结束也恰好在读完时告知；每个 DATA 与 HEADERS 帧能原样读回 | 已证，`RefH3Relay.nested_relayed`、`RefH3Dynamic.retell_back` |
+| 控制流 | 对端的 SETTINGS 由动态表层检查，其余内容原样转交；违规的 SETTINGS 仍由控制器裁决；其他事件原样保留 | 已证，`RefH3Relay.nested_relayed` |
+| 写出 | 每个动态字段段在对端遵守规约时解码为控制器写出的字段行；编码器在任意反馈下守住容量与阻塞上限 | 已证，`RefH3Encodes.coded_right`、`RefH3Encodes.coded_reads`、`RefH3Writes.nested_wrote` |
+| 解码器流 | 写出的正是日志中的确认、取消和插入计数 | 已证，`RefH3Writes.nested_wrote` |
 | 放弃，动态表层 | `Halts` 的每个原因都写在对端发来的八位组上 | X81 |
 | 放弃，控制器 | 控制器放弃的原因能换成外部输入上的原因，不会把转交造成的错误归咎于对端 | X82 |
 | 总定理 | 外部执行上的 `ProvedConformance` | X83 |
