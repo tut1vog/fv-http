@@ -5303,6 +5303,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefRelay.proxy_history` | 从执行的实际收发内容得到每条请求、上游连接和响应来源的历史 | 任意输入 |
 | `RefH2Conform.mux_conforms`、`RefH3Conform.all_audited` | 帧、流状态、压缩、流量控制和消息检查 | 任意输入 |
 
+## HTTP/2 独立解释与压缩状态一致性 HF-X-V（HFX41–HFX50）
+
+见 [`hf-x-v-v1.md`](hf-x-v-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXH2Free.consistent` | 读方理解的各帧就是说方所说的前若干帧 | `SenderConforms`、`ReceiverConforms`，各自只谈一端 |
+| `HFXH2Free.read_octets`、`HFXH2Free.same_cuts` | 读到的字节是写出字节的开头；两端切出的帧相同 | 后者需要两端合规 |
+| `HFXH2Same.same_block`、`HFXH2Same.same_frames`、`HFXH2Same.same_prefix` | 两个独立解码器读同样的头块或帧，含义与之后的表相同 | 两者都接受；限制与容量可以不同 |
+| `HFXH2Tables.same_sizes` | 两端解码器完全相同，包括允许的容量与尚欠的更新 | 两端合规，并按 `Sized` 采用容量 |
+| `HFXH2Tables.next_frame` | 说方的下一帧，读方能解码，或只因自己的整数与字符串限制而拒绝 | 同上 |
+| `HFXH2Accept.can_read` | 流级执行中，说方所说的下一项读方总能接受 | 说方的 GOAWAY 编号不上升 |
+| `HFXH2Into.no_stream_error` | 读方能解出的下一帧，它的流状态总能接受 | 两端各自 `Behaves`，GOAWAY 编号不上升 |
+| `HFXH2Into.into_wire`、`HFXH2Into.into_run` | 两端各自合规的执行，去掉拒绝后逐事件就是 `HFXH2Wire.WRun` | 两端各自 `Behaves` |
+| `HFXH2Into.from_wire` | `HFXH2Wire.WRun` 的执行都是两端各自合规的执行 | 确认的容量在 32 位之内 |
+| `HFXH2Refuse.conforms_own`、`HFXH2Refuse.behaves_own` | 一端是否合规只由它自己的事件决定 | 无 |
+| `HFXH2Refuse.into_prefix`、`HFXH2Refuse.refused_quiet` | 拒绝前后两段分别对应；拒绝之后不再读取 | 前者需要两端各自 `Behaves` |
+| `HFXH2Refuse.one_reason` | 同一时刻至多一种拒绝原因属实 | 无 |
+| `HFXH2Refuse.refused_for_limits` | 属实的拒绝只可能来自读方自己的限制 | 两端 `Punctual`，GOAWAY 编号不上升 |
+| `HFXH2FreeEx.skipped` | 读方漏解一个被丢弃的头块，后面的请求被读成另一条，没有错误 | 实例，读方不合规 |
+| `HFXH2FreeEx.too_early`、`HFXH2FreeEx.too_late`、`HFXH2FreeEx.own_limits` | 容量提前或推迟采用、自身限制都只造成拒绝 | 实例 |
+| `HFXH2FreeEx.last_goes_up` | GOAWAY 编号上升时，第二个 GOAWAY 不能被读取 | 实例 |
+| `HFXHeadAt.headed_span`、`HFXHeadAt.given_up_span` | HTTP/1.1 服务器读过请求头而后放弃的请求，请求头占输入中的一段原始字节，起点是服务器停下的位置 | 后者需要 `HFXStatus.GivenUp` |
+
 ## 参考实现与 HCC-X 的对应 RS（RS01–RS10）
 
 见 [`rs-v1.md`](rs-v1.md)。
@@ -5327,6 +5351,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RSStatus.answers_asked`、`RSStatus.own_answers` | 每条响应都有读到过的请求；代理自产响应属于代理读到的请求，不会与转发的混淆 | 封闭系统 |
 | `RSStatusEx.near_same` | 两条可达执行，用户与代理的状态和事件全同，同为 502；前者的每组对应历史为 `TGap`，后者的每组为 `TSafe` | 对应历史满足 `stands` 与 `Kept` |
 | `RSStatusEx.no_near_verdict` | 没有只依赖用户与代理所知的函数，能对每条可达执行说对裁决 | 无 |
+| `RSTwoWays.two_ways` | 同一条可达执行，两组满足 `stands` 与 `Kept` 的历史，一组 `TSafe`，一组 `TGap` | 无 |
+| `RSFaithful.faithful_exists` | 每条 HTTP/1.1 可达执行有忠实历史 | 用户的连接从头开始 |
+| `RSFaithful.faithful_exact`、`RSFaithful.verdict_stable` | 忠实历史为 `TSafe` 当且仅当执行满足 `Settled`，否则为 `TGap`；两组忠实历史裁决相同 | 历史忠实 |
+| `RSFaithful.always_decided` | 每条可达执行，要么所有忠实历史都为 `TSafe`，要么都为 `TGap` | 用户的连接从头开始 |
+| `RSUnique.same_requests`、`RSUnique.same_responses`、`RSUnique.same_sources` | 两组忠实历史中，代理读完的请求、对它们的响应及每条响应的来源相同 | 同一执行 |
 
 ## 往返执行 RT
 

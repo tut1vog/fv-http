@@ -266,6 +266,10 @@
 | `theories/RSWhole.v` | RS12、RS19：HTTP/1.1 两跳 `TSafe`、`TGap` 的精确判据，不提状态码 |
 | `theories/RSStatus.v` | RS11、RS13、RS14、RS16–RS18：哪些状态码说明请求已完整读取，每条答复属于哪条请求 |
 | `theories/RSStatusEx.v` | RS20、RS29：同一个 502 的两种裁决与不可区分性 `no_near_verdict`，只凭请求头的 417 |
+| `theories/RSSeat.v` | RS23、RS24：源站程序读到的请求登记在它背后的机器上（[`rs-iii-v1.md`](rs-iii-v1.md)） |
+| `theories/RSFaithful.v` | RS23、RS24、RS28、RS30：忠实历史及其存在，只看执行的判据 `Settled`，裁决稳定 |
+| `theories/RSUnique.v` | RS25–RS27：同一执行的两组忠实历史有相同的请求、响应、来源与关闭 |
+| `theories/RSTwoWays.v` | RS21、RS22、RS28：只满足 `stands` 与 `Kept` 的两组历史，同一执行，两种裁决 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
@@ -283,6 +287,14 @@
 | `theories/HFXH2Front.v` | HFX40：HTTP/2 下游接口 `h2_front`，`DeliveredAs2`、`h2_origin` |
 | `theories/HFXH2Ex.v` | HFX33–HFX37：帧交错、共享压缩表、单流重置、提前响应、GOAWAY、帧中途断开的执行 |
 | `theories/HFXH2PairEx.v` | HFX40：H2→H1 的正确配对与错配，所有连接相同 |
+| `theories/HFXH2Same.v` | HFX44、HFX46、HFX47：两个独立解码器读同样的帧，含义与压缩表相同（[`hf-x-v-v1.md`](hf-x-v-v1.md)） |
+| `theories/HFXH2Free.v` | HFX41–HFX43：两端各自解释的执行 `IRun`，`SenderConforms`、`ReceiverConforms`，解释一致 `consistent` |
+| `theories/HFXH2Tables.v` | HFX45、HFX46、HFX48：SETTINGS 容量与确认历史 `Sized`，两端解码器相同，下一帧能否接受 |
+| `theories/HFXH2Accept.v` | HFX48：两端流状态有时差时，下一项总能接受 `can_read` |
+| `theories/HFXH2Into.v` | HFX49：各自合规的一端 `Behaves`，与 `WRun` 的双向关系 |
+| `theories/HFXH2Refuse.v` | HFX-F11–F14：合规只依赖自己的事件，拒绝前后的对应，属实的拒绝原因 `Justified` |
+| `theories/HFXH2FreeEx.v` | 漏解头块的静默读错；容量不同步、自身限制与 GOAWAY 编号上升造成的拒绝 |
+| `theories/HFXHeadAt.v` | HTTP/1.1 放弃的请求，请求头占服务器输入的哪一段原始字节 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
