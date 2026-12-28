@@ -245,3 +245,24 @@ HF 的定义和程序行为都没有为这四项改动。
 | REF-F25 | 动态表的双向处理能力与封闭系统中实际使用动态编码的方向没有充分区分 | CONFORMANCE 第 11 节写明只有源站的响应实际使用动态编码，并给出请求方向的证据来源。`test_mux.py` 的随机调度测试核对客户端的编码器流上至多有一条设置容量的指令 |
 | REF-F26 | 排除永久阻塞的结论没有限定范围 | 限定在传输自身推动的关系 `RefH3Finish.brought3`，写明用户操作下的公平性尚未证明，列入 REF-X84 |
 | REF-F27 | 大帧缺陷应当成为永久的互操作回归案例，并明确 `retell_back` 直接覆盖的帧 | `test_mux.py` 的 `h3_long_frames`，以及与独立实现双向的大帧。覆盖的帧类型列在 CONFORMANCE 第 11 节 |
+
+## REF-X76 至 X85 的阶段记录
+
+2026-12-28，任意对端的 HTTP/3 动态表符合性，待用户评审。HF 理论、HTTP/1.1、HTTP/2 和 X65 的定理陈述没有改动。结论与边界见 [CONFORMANCE.md](CONFORMANCE.md#动态表程序面对任意对端)。
+
+| 项 | 证据 |
+| --- | --- |
+| X76 义务盘点 | CONFORMANCE 第 11 节的“义务盘点”，每一行都已证 |
+| X77 任意输入下的执行不变量 | `RefH3Lone.lone_reads`、`RefH3Relay.nested_runs` |
+| X78 字段段解码与控制器输入的对应 | `RefH3Heeds.request_heeds`、`RefH3Heeds.uni_heeds`、`RefH3Relay.nested_relayed` |
+| X79 帧转换、长度与剩余字节 | `RefH3Dynamic.retell_back`、`RefH3Clean.told_clean` |
+| X80 阻塞流、插入、确认与取消的一致历史 | `RefH3Encodes.coded_right`、`RefH3Encodes.coded_reads`、`RefH3Writes.nested_wrote` |
+| X81 外层的拒绝与归责 | `RefH3Blame.halts_grounded`、`RefH3Blame.told_off` |
+| X82 内部失败不可达 | `RefH3Any.dynamic3_sound` 不带条件；依据由 `RefH3Tried.nested_grounds` 给出，例外登记为 REF-H3-11 |
+| X83 单端总定理 | `RefHFConforms.http3_dynamic_conforms` |
+| X84 公平调度下的进展 | `RefH3Fair.deep3_finishes`、`RefHFConforms.http3_dynamic_fair` |
+| X85 独立互操作与总验收 | `ref/interop3.py`，nghttp3 与 quic-go 双向；`test_mux.py` 全部通过 |
+
+证明过程中发现并修正了动态表层的两处缺陷，都在对端的 SETTINGS 到达之前出现，都违反 RFC 9114 §6.2.1：第二条控制流没有立即作为错误处理；控制流被复位时没有放弃连接。两者已有固定的回归测试。程序的其他行为没有改变。
+
+需要评审留意的四点。第一，单端总定理的 `ProvedConformance` 仍是对内部控制器的执行说的，外层由 `Input3` 和 `wrote` 两组关系连到对端实际收发的八位组。第二，放弃连接的依据有两个写明的例外（REF-H3-11）。第三，进展只针对两个指定的程序。第四，互操作发现 nghttp3 在极小的表容量下会淘汰未经确认的表项，REF 拒绝它写出的字段段；ls-qpack 在同样的输入上也拒绝。

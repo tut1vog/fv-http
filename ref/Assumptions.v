@@ -46,7 +46,7 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH2Ex RefH2Fault RefH2Message RefH2Safe RefH2App RefH3App RefH3Conform RefH3Acts RefH3Fault RefH3Safe RefH3Support RefH3Verdict RefH3Origin RefH3Ex RefH3DeepEx RefH3Dynamic RefH3Wire RefH2Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH2Ex RefH2Fault RefH2Message RefH2Safe RefH2App RefH3App RefH3Conform RefH3Acts RefH3Fault RefH3Safe RefH3Support RefH3Verdict RefH3Origin RefH3Ex RefH3DeepEx RefH3Heeds RefH3Lone RefH3Relay RefH3Encodes RefH3Writes RefH3Clean RefH3Blame RefH3Tried RefH3Any RefH3Fair RefH3Dynamic RefH3Wire RefH2Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
@@ -256,6 +256,30 @@ Print Assumptions RefH3Through.wide_finishes.
 Print Assumptions RefH3Through.wide3_served.
 Print Assumptions RefH3Ex.wide_fates.
 Print Assumptions RefHFConforms.http3_dynamic.
+Print Assumptions RefHFConforms.http3_dynamic_fair.
+Print Assumptions RefHFConforms.http3_dynamic_conforms.
+Print Assumptions RefH3Heeds.request_heeds.
+Print Assumptions RefH3Heeds.uni_heeds.
+Print Assumptions RefH3Lone.lone_reads.
+Print Assumptions RefH3Relay.nested_runs.
+Print Assumptions RefH3Relay.nested_relayed.
+Print Assumptions RefH3Encodes.coded_right.
+Print Assumptions RefH3Encodes.coded_reads.
+Print Assumptions RefH3Writes.nested_wrote.
+Print Assumptions RefH3Clean.told_clean.
+Print Assumptions RefH3Blame.halts_grounded.
+Print Assumptions RefH3Tried.ground_carried.
+Print Assumptions RefH3Tried.requests_clean.
+Print Assumptions RefH3Tried.nested_grounds.
+Print Assumptions RefH3Any.input_right.
+Print Assumptions RefH3Any.sections_read.
+Print Assumptions RefH3Any.dynamic3_holds.
+Print Assumptions RefH3Any.dynamic3_given_up.
+Print Assumptions RefH3Any.dynamic3_sound.
+Print Assumptions RefH3Any.dynamic3_asks.
+Print Assumptions RefH3Fair.act_stirs.
+Print Assumptions RefH3Fair.deep3_finishes.
+Print Assumptions RefH3DeepEx.refused_line.
 Print Assumptions RefH3Press.press_right.
 Print Assumptions RefH3Follow.sweep_goes.
 Print Assumptions RefH3Follow.still_through.
