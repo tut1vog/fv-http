@@ -46,7 +46,7 @@ Print Assumptions request_conversion.
 Print Assumptions response_conversion.
 Print Assumptions all_pairs.
 Print Assumptions h1_h3_exchange.
-From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH2Ex RefH2Fault RefH2Message RefH2Safe RefH2App RefH3App RefH3Conform RefH3Acts RefH3Fault RefH3Safe RefH3Support RefH3Verdict RefH3Origin RefH3Ex RefH3DeepEx RefH3Heeds RefH3Lone RefH3Relay RefH3Encodes RefH3Writes RefH3Clean RefH3Blame RefH3Tried RefH3Any RefH3Fair RefH3Dynamic RefH3Wire RefH2Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
+From FvHttp Require RefConform RefDesk RefDuty RefH2Conform RefH2Ex RefH2Fault RefH2Message RefH2Safe RefH2App RefH3App RefH3Conform RefH3Acts RefH3Fault RefH3Safe RefH3Support RefH3Verdict RefH3Origin RefH3Ex RefH3DeepEx RefH3Heeds RefH3Lone RefH3Relay RefH3Encodes RefH3Writes RefH3Clean RefH3Blame RefH3Tried RefH3Any RefH3Fair RefFinal RefH3Dynamic RefH3Wire RefH2Abort RefH3Door RefAim RefHFConforms RefHFExtras RefMatch RefMethod RefRefusals RefOriginConform RefOriginRun RefProxy RefIncomplete RefH1Ex RefClosedEx RefRelay RefRelayJoint RefRelayConform RefUser RefUserLife RefUserSend RefUserText RefWalk.
 Print Assumptions RefHFConforms.ref_conforms.
 Print Assumptions RefHFConforms.ref_aborts.
 Print Assumptions RefHFConforms.ref_lives.
@@ -315,3 +315,13 @@ Print Assumptions RefH3Ex.all_served.
 Print Assumptions RefH3Ex.equal_answers.
 Print Assumptions RefH3Ex.table_awaited.
 Print Assumptions RefH3Ex.three_causes.
+Print Assumptions RefFinal.reference_conforms.
+Print Assumptions RefFinal.assembly_conforms.
+Print Assumptions RefFinal.tables_assembled.
+Print Assumptions RefFinal.flows_kept.
+Print Assumptions RefFinal.tables_meet.
+Print Assumptions RefH3Message.tunnel_right.
+Print Assumptions RefH3Message.tunnel_full.
+Print Assumptions RefH3Acts.connects_lawful.
+Print Assumptions RefH3Acts.connects_refused.
+Print Assumptions RefH3Ex.connects_apart.

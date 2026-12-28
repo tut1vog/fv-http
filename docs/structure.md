@@ -270,6 +270,9 @@
 | `theories/RSFaithful.v` | RS23、RS24、RS28、RS30：忠实历史及其存在，只看执行的判据 `Settled`，裁决稳定 |
 | `theories/RSUnique.v` | RS25–RS27：同一执行的两组忠实历史有相同的请求、响应、来源与关闭 |
 | `theories/RSTwoWays.v` | RS21、RS22、RS28：只满足 `stands` 与 `Kept` 的两组历史，同一执行，两种裁决 |
+| `theories/RSFacts.v` | RS31、RS32：源站程序读到与答复的八位组，代理读到的八位组（[`rs-iv-v1.md`](rs-iv-v1.md)） |
+| `theories/RSCommit.v` | RS32、RS37、RS38：REF 执行作为 SD-TR 事务机的提交序列，能走完的充分必要条件 |
+| `theories/RSApart.v` | RS33–RS36、RS38、RS39：413、400、417、502 见证，HCC-X 与 SD-TR 的裁决比较 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
@@ -303,6 +306,9 @@
 | `theories/HFXH3Ex.v` | HFX57：读方先等待、后解出原字段的一条执行 |
 | `theories/HFXH3Need.v` | HFX60：最大容量不同、计数越出窗口时静默读错的表级见证 |
 | `theories/HXH3Ref.v` | HFX59：REF 的 QPACK 联合不变式推出待处理字段段的局部 `Window` 与字段一致（适配层） |
+| `theories/HFXH3Joint.v` | HFX63–HFX68：一个 QPACK 方向的联合不变式，由两端合规与读方的 `Final` 推出 `CountWindow` 与解释一致 |
+| `theories/HFXH3JointEx.v` | HFX67：读方放弃流之后再读的完整执行，两端合规而交付另一个字段 |
+| `theories/HFXH3Cap.v` | HFX62、HFX69：由 SETTINGS 推出同一方向的容量一致；单向与双向的一致性定理；0-RTT 的服务器义务 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -787,6 +793,13 @@
 | `theories/UV02R.v` | SD-II-VI-5：冻结的 21 项违反证明在 v0.2 下的回归 |
 | `theories/UTarget.v` | SD-II-VI-3：O-RT-2，origin-form 目标的整服务器判断修正（候选 V-C10） |
 | `theories/UConvR.v` | SD-II-VI-3：O-RT-1，响应转换改用响应侧重建字段表（候选 V-C4） |
+| `theories/UV02T.v` | SD-II-VI：F285–F287，承载 v0.2 单跳语义与 V-C4 的两跳判定器及两跳回归 |
+| `theories/UHead.v` | SD-II F260：HS 的 HEAD 真实执行上 v0.1 判 Viol、V-C8 与 v0.2 候选判 Safe |
+| `theories/UHfxHead.v` | SD-II-VI-2：V-C1 的部分读取与合法放弃，由 HF-X 的 `GivenUp` 与 `HFXHeadAt.given_up_span` 推出 |
+| `theories/UBegun.v` | SD-II-VI：V-16 第一步，RT-III 执行上已开始交付的响应及其来源表 |
+| `theories/UTargetId.v` | SD-II-VI：F290，V-C10 接受的目标身份的 authority、path 与区分性 |
+| `theories/UConvR2.v` | SD-II-VI：F292、F293，响应重建字段的约束（Date、代理认证字段）与对照 |
+| `theories/UObsD.v` | SD-II-VI：V-16、V-17，以 desk 为参数的观察：切面观察、已开始交付响应、客户端开始的流的到达与结束、放弃列表 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

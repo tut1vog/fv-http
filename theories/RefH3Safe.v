@@ -260,7 +260,7 @@ Qed.
 Record answered name l h o : Prop := {
   an_begun : exists i, (i = [] \/ i = [RefH2App.go_ahead] /\ well_begun h = true /\ Server.expects_continue (as3 [] h []) = true) /\
     if l_fin o then exists b, frozen l = true /\ field_values (HFUri.B ":method") h = [method3 h] /\
-        ((RefH2App.is_connect h = true /\ b = []) \/ (RefH2App.is_connect h = false /\ whole l = true /\ request_ok (method3 h) (l_events l) = true /\ willing h = true /\ b = content_of l)) /\
+        ((RefH2App.is_connect h = true /\ tunnel_ok h = true /\ b = []) \/ (RefH2App.is_connect h = false /\ whole l = true /\ request_ok (method3 h) (l_events l) = true /\ willing h = true /\ b = content_of l)) /\
         let r := decide3 name h b in closed_with o (Reply (method3 h)) i (RefH2App.section_of r) (rsp_body r)
     else i <> [] /\ opened o (Reply (method3 h)) i }.
 Record serving c : Prop := {
@@ -359,16 +359,21 @@ Lemma connect_method h : RefH2App.is_connect h = true -> field_values (HFUri.B "
 Proof.
   unfold RefH2App.is_connect, method3, RefH2App.the. destruct (field_values _ _) as [|x [|]]; intros E; apply bytes_eqb_eq in E; [discriminate|reflexivity|discriminate].
 Qed.
+Lemma asked_plain m es h : request_ok m es = true -> field_values (HFUri.B ":method") h = [m] -> RefH2App.is_connect h = false.
+Proof.
+  intros R M. unfold RefH2App.is_connect, RefH2App.the. rewrite M. cbn [hd]. destruct (bytes_eqb m s_CONNECT) eqn:E; [|reflexivity]. exfalso. apply bytes_eqb_eq in E. subst m.
+  unfold request_ok in R. destruct (RefH3Message.settled _) as [[[[i x] bs] tr]|]; [|discriminate]. destruct i; [|discriminate]. rewrite !andb_true_iff in R. destruct R as [[[_ A] _] _]. unfold asks in A. discriminate A.
+Qed.
 Lemma due_answer c l h b stop : l_dir l = Request -> scan (l_dir l) (l_events l) = Some (l_phase l) -> due c l = Answer h b stop ->
   l_quit l = false /\ over3 c (l_id l) = false /\ head_of l = Some h /\ field_values (HFUri.B ":method") h = [method3 h] /\
-  ((RefH2App.is_connect h = true /\ b = [] /\ stop = (if whole l then None else Some finished_code)) \/
+  ((RefH2App.is_connect h = true /\ tunnel_ok h = true /\ b = [] /\ stop = (if whole l then None else Some finished_code)) \/
    (RefH2App.is_connect h = false /\ whole l = true /\ request_ok (method3 h) (l_events l) = true /\ willing h = true /\ b = content_of l /\ stop = None)).
 Proof.
   intros D Sc. unfold due. destruct (_ || _) eqn:Q; [discriminate|]. apply orb_false_iff in Q as [Q O]. destruct (head_of l) as [x|] eqn:H; [|destruct (whole l); discriminate].
-  destruct (RefH2App.is_connect x) eqn:C.
-  - intros [= -> <- <-]. do 3 (split; [auto|]). split; [now apply connect_method|]. auto.
-  - destruct (whole l) eqn:W; [|destruct (_ && _); discriminate]. destruct (request_ok _ _) eqn:R; cbn [andb orb]; [|destruct (strange x); discriminate].
-    destruct (willing x) eqn:Wi; [|discriminate]. intros [= -> <- <-]. pose proof (request_head _ _ _ D Sc H R). do 4 (split; [auto|]). right. auto 7.
+  destruct (RefH2App.is_connect x && tunnel_ok x) eqn:C.
+  - apply andb_true_iff in C as [C T]. intros [= -> <- <-]. do 3 (split; [auto|]). split; [now apply connect_method|]. left. auto.
+  - destruct (whole l) eqn:W; [|destruct (well_begun x && _ && _); discriminate]. destruct (request_ok _ _) eqn:R; cbn [andb orb]; [|destruct (strange x && _); discriminate].
+    destruct (willing x) eqn:Wi; [|discriminate]. intros [= -> <- <-]. pose proof (request_head _ _ _ D Sc H R) as M. do 4 (split; [auto|]). right. split; [exact (asked_plain _ _ _ R M)|]. auto 7.
 Qed.
 Lemma tells_apart server : my_control server <> my_decoder server. Proof. destruct server; discriminate. Qed.
 Ltac parts := cbn [with_door with_ins with_ack with_in with_out with_gone with_got with_cut with_life c_server c_name c_jobs c_door c_ins c_ack c_in c_out c_gone c_got c_cut c_life] in *.
@@ -480,7 +485,7 @@ Proof.
   - exists c,[]. rewrite app_nil_r. split; [reflexivity|]. split; [split; [exact K|unfold side; now rewrite Sv]|]. split; [apply kin_refl|]. split; [exact St|]. split; [reflexivity|]. split; [apply aside_refl|]. intros x X. congruence.
   - (* the go-ahead *)
     pose proof Du as Du'. unfold due in Du'. destruct (_ || _) eqn:Q in Du'; [discriminate|]. apply orb_false_iff in Q as [Q O]. rewrite Il in O. destruct (head_of l) as [h|] eqn:H; [|destruct (whole l); discriminate].
-    destruct (RefH2App.is_connect h) eqn:Co; [discriminate|]. destruct (whole l) eqn:W; [destruct (_ && _); discriminate|]. destruct (_ && _) eqn:E in Du'; [|discriminate]. injection Du' as <-.
+    destruct (RefH2App.is_connect h && tunnel_ok h) eqn:Co; [discriminate|]. destruct (whole l) eqn:W; [destruct (request_ok _ _ && _); discriminate|]. destruct (well_begun h && _ && _) eqn:E in Du'; [|discriminate]. injection Du' as <-.
     rewrite !andb_true_iff, negb_true_iff in E. destruct E as [[E1 E2] E3]. rewrite Il in E3. unfold noted3 in E3. destruct (lane_of (m_lanes (c_out c)) id) as [|] eqn:Lo; [discriminate|].
     destruct (say_notice c (my_streams (c_server c)) id (Reply (method3 h)) [] RefH2App.go_ahead (co_out _ _ _ K) (co_calm _ _ _ K)) as (m' & o' & S1 & S2 & S3 & S4 & S5).
     { unfold ready. now rewrite Lo. } { vm_compute. reflexivity. } { vm_compute. reflexivity. }
@@ -513,7 +518,7 @@ Proof.
     assert (Ng : ~ In id (c_gone c)) by (intros X; assert (over3 c id = true) by (apply over_in; now left); congruence).
     assert (An : forall l', frozen l' = true -> (whole l = true -> l' = l) -> answered (c_name c) l' h o').
     { intros l' Fz Wl. constructor. exists i. split; [exact I|]. rewrite (cl_fin _ _ _ _ _ S4). exists b. split; [exact Fz|]. split; [exact M|]. split; [|exact S4].
-      destruct Cs as [(C1 & C2 & _)|(C1 & C2 & C3 & C4 & C5 & _)]; [left; auto|right]. rewrite (Wl C2). auto. }
+      destruct Cs as [(C1 & Ct & C2 & _)|(C1 & C2 & C3 & C4 & C5 & _)]; [left; auto|right]. rewrite (Wl C2). auto. }
     assert (Out : forall j, j <> id -> lane_of (m_lanes m') j = lane_of (m_lanes (c_out c)) j) by (intros j N; now rewrite S5, (proj2 (Nat.eqb_neq _ _) N)).
     destruct (match stop with Some _ => true | None => false end) eqn:Sp.
     + destruct stop as [code|]; [|discriminate]. eexists _,_. split; [reflexivity|]. assert (W : whole l = false) by (destruct Cs as [(_ & _ & C)|(_ & _ & _ & _ & _ & C)]; [now destruct (whole l)|discriminate]).
@@ -544,7 +549,7 @@ Proof.
   - (* given up *)
     assert (Q : l_quit l = false /\ over3 c id = false /\ whole l = true).
     { unfold due in Du. destruct (_ || _) eqn:Q; [discriminate|]. apply orb_false_iff in Q as [Q O]. rewrite Il in O. split; [exact Q|]. split; [exact O|].
-      destruct (whole l); [reflexivity|]. destruct (head_of l) as [h|]; [|discriminate]. destruct (RefH2App.is_connect h); [discriminate|]. destruct (_ && _); discriminate. }
+      destruct (whole l); [reflexivity|]. destruct (head_of l) as [h|]; [|discriminate]. destruct (RefH2App.is_connect h && _); [discriminate|]. destruct (_ && _); discriminate. }
     destruct Q as (Q & O & W). eexists _,_. split; [reflexivity|]. assert (R : replied c id = false) by (unfold over3 in O; now apply orb_false_iff in O).
     split; [split; [now apply base_drop|]|].
     + unfold side. change (c_server (with_gone c id)) with (c_server c). rewrite Sv. apply serving_moves with (c := c) (id := id) (l' := l); auto.

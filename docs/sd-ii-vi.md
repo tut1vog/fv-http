@@ -181,3 +181,151 @@ HCC-X v0.1 的转换关系 `XTwo.fwd1` 要求保留所有端到端字段，端�
 V-14 已定：被拒绝并已答复的消息登记为“读到过一条请求、内容未知”，同一执行判 Gap（`RSEx.cut_head_apart` 为永久回归）。O-RT-3 的反面对照 `RTCutEx.half_forgotten`（省略已开始的请求并标为完整，得到 Safe）说明不能靠删记录了结。可用的执行事实：HF-X 的 `HFXHeadAt.headed_span` 给出任何读过请求头的请求的区间，`UHfx` 的投影据此可以把部分读取登记在 `bp` 上，而不是省略。具体条款待 HF-X-V 合入后，与 V-C1 一起提交。
 
 SD-TR（PR #879，尚未评审）的相关结果，供设计参考：HCC-X 的执行观察分不出 `half_right` 与 `half_wrong` 两次可达执行（`TRHcc.no_reading`），后者已把别人回答的开头交给了客户端；登记每个已经开始的回答的来源，就能把两者区分开（`TRHcc.begun_decides`）。这说明部分消息的登记不只是请求方向的部分读取：响应方向已开始交付的回答，也需要登记它的来源。
+
+## 九、下一轮整合的强制项（用户 08:44、08:46 裁决）
+
+**F285–F288（#872 评审）：** F285 构造能承载 v0.2 单跳语义的两跳判定接口；F286 整合 V-C4 响应转换并保持请求转换回归；F287 PH-29 原观察的冲突诊断保持证明，与 PH-30 对齐；F288 把冻结的 21 项登记为持续检查，写明每项使用的观察与定理。
+
+**V-16 部分响应的来源与提交（SD-TR，PR #879，强制验收）。** HCC-X 的观察分不出 `half_right` 与 `half_wrong`（`TRHcc.no_reading`）：只要保留当前观察结构，任何判定函数都无法区分。新观察须对每条已开始对外交付的响应表达：所属客户端事务；实际使用的上游响应实例，或有依据的自产、替换；首次不可撤销的交付事件；已交付范围；是否完整结束；后续中止或终止的依据。归属检查不得以完整写出为前提：首次不可撤销的错误交付发生时就要识别；尚未对外产生作用、后被撤销的内部选择不单独判 Viol。强制回归：`half_right`（终止证据充分）Safe；`half_wrong`、`begun_wrong`、已错误交付后重置全部流均为 Viol；正确选择后尚未完成仍有义务为 Gap；隐藏关键来源后的共同观察为 Gap；`cancel_half`、`cancel_reading`、已合法放弃的 `cancel_unsent`、证据充分的 `closed_untaken` 为 Safe（后四项限于没有其他冲突且终止事实充分的对应执行）。一般定理：同一适用域内 HCCX.Safe(O(E)) 推出 OK(E) 且 Settled(E)；响应归属子域内 Misdelivered(E) 推出关联冲突。
+
+**V-17 在途事务的生命周期覆盖。** `TRSettle.settled_iff`：Settled 等价于 Over 加 Arrived。完成性审查必须覆盖客户端已发起、尚未到达代理的事务：谁开始了事务、是否已到达下一参与方、未到达的事务是否有可靠的终止依据。不能直接把 `RTOver.Over` 当作最终的完成性定义。`UHfx2` 中下游请求的“开始”（`HFXInst.begun`）与“到达”（`HFXOctets.ArrivedWhole`）都是执行事实，可以作为接口。
+
+部分响应来源的接口确定后，直接告诉 SD-TR 线程（TR13 起使用）。
+
+## 十、F285–F287：新版两跳判定器（`theories/UV02T.v`）
+
+`UV02.QTViol` 建在 `XTwoHF.J21` 上，第二跳仍按 v0.1 的 `h1p` 判定，响应仍用 `fwd1` 转换（F284）。`UV02T` 换上 v0.2 的接口：
+
+- `h1q`：第二跳协议，冲突为 `UV02.QConflict`（V-C8、V-C2），完整性为 `UV02.QComplete []`（V-C8、V-C1）；
+- `jdq`：请求仍用 `fwd1`、`fwd1x`，响应改用 `UConvR.fwd1r`（V-C4）；`J21q := jdq x1p h1q p1 v1of`；
+- 判定 `TSafeQ`、`TViolQ`、`TGapQ`、`TIllQ`（V-C9、V-C6 的两跳层），互斥（`tverdicts_q`）。
+
+结果：
+
+- 记录有效性与判定器无关：`twfv_q`（`J21` 与 `J21q` 的 V-C9 有效性相同）。
+- 第二跳上 v0.1 的冲突，只要 V-C8 的 408 不能解释，在 `J21q` 下仍是冲突（`hop_b_q`）。
+- 两跳回归全部保持违反（F285、F286）：`f30_T`、`f29_T`、`f21two_T`、`m21_T` 经第二跳冲突；`f28_T`、`m28_T` 经请求转换冲突，请求方向未变。
+- PH-29、PH-30 的机制观察仍判记录无效（`m29_ill_T`、`m30_ill_T`），而冲突诊断在 `J21q` 下保持（`m30_conf_T`；F287：`m29_conf_T`，与 PH-30 对齐）。
+
+13 条定理的 Print Assumptions 均为闭合。限制：V-C4 的字段划分（F292、F293）尚未做，`J21q` 的响应方向因此仍是登记候选；本文件只证明换上新接口后历史违反不丢失，不涉及新接口下的 Safe 增量。F288 见第十一节。
+
+## 十一、F288：21 项历史违反登记为持续检查
+
+登记表 `evidence/sd-ii-vi/baseline21.json` 逐项写明使用的观察、v0.1 依据、v0.2 一跳回归（`UV02.QViol` 或 `UV02.QTViol`），以及新版两跳判定器 `UV02T.J21q` 下的回归。`scripts/check-baseline21.py` 随 PR 检查运行（`scripts/pr-check.py`），检查：恰好 21 个不同单元；每项都有观察、v0.1 依据，以及 v0.2 定理或不变的理由；所列定理都在对应模块中定义；证明文件 `UV02R.v`、`UV02T.v` 中没有 Admitted、admit 或公理；每项单元与定理都写进本报告。定理本身由 Rocq 编译检查，所以删掉或改坏其中任何一条，CI 都会失败。
+
+| 单元 | 层级 | v0.2 一跳回归 | `J21q` 两跳回归 |
+| --- | --- | --- | --- |
+| PH-01 | L1 | `UV02R.x_ph01_Q` | — |
+| PH-05 | L1 | `UV02R.x_body_next_Q` | — |
+| PH-06 | L1 | `UV02R.crossesX_Q` | — |
+| PH-08 | L1 | `UV02R.x_starts_inside_Q`、`UV02R.startsX_Q` | — |
+| PH-10 | L1 | `UV02R.x_field_split_Q` | — |
+| PH-19 | L1 | `UV02R.x_early_cut_Q` | — |
+| PH-20 | L1 | `UV02R.early_end_Q` | — |
+| PH-23 | L1 | `UV02R.x_ph23_Q` | — |
+| PH-24 | L1 | `UV02R.x_role_split_Q` | — |
+| PH-32 | L1 | `UV02R.facts32_Q` | — |
+| PH-33 | L1 | `UV02R.startsX_Q` | — |
+| PH-39 | L1 | `UV02R.x_ph39_next_Q` | — |
+| PH-40 | L2 | `UV02R.x_cross_record_Q` | — |
+| PH-03 | L2 | `UV02R.other_end_Q` | — |
+| PH-02 | L3 | `UV02R.m02_Q`、`UV02R.f02_Q` | — |
+| PH-21 | L3 | `UV02R.m21_Q`、`UV02R.f21_Q`、`UV02R.f21two_Q` | `UV02T.m21_T`、`UV02T.f21two_T` |
+| PH-25 | L3 | 不变（v0.2 不改变 XOne.obs 上的视图冲突） | — |
+| PH-26 | L3 | 不变（v0.2 不改变 XOne.obs 上的视图冲突） | — |
+| PH-28 | L3 | `UV02R.m28_Q`、`UV02R.f28_Q` | `UV02T.m28_T`、`UV02T.f28_T` |
+| PH-29 | L3 | `UV02R.f29_Q`、`UV02R.m29_ill` | `UV02T.f29_T`、`UV02T.m29_ill_T`、`UV02T.m29_conf_T` |
+| PH-30 | L3 | `UV02R.f30_Q`、`UV02R.m30_ill` | `UV02T.f30_T`、`UV02T.m30_ill_T`、`UV02T.m30_conf_T` |
+
+PH-29、PH-30 的机制观察在两种两跳判定器下都判记录无效，冲突诊断保留；违反由忠实重建承担（F278）。
+
+## 十二、F260：HS 的 HEAD 执行在候选下的判定（`theories/UHead.v`）
+
+HS 的 `HSXHead.head_run` 是一条真实 HTTP/1.1 执行：服务器超时，按自己的字段（`Content-Length: 0`）写出连接级 408；客户端在等一个 HEAD，按 RFC 9112 6.3 第 1 项以 `NoBody` 读同样的字节。冻结的 v0.1 上 408 条款不适用，判 Viol（`HSXHead.head_viol`）。HS 把候选判定留给 SD-II，这里在 HS 自己的观察 `head_xf` 上证明：
+
+- `UHead.head_res408C`：V-C8 的 `UViewC.Res408C` 在该执行上成立，两侧视图只在边界读法上不同（`HSXHead.head_agree_but_bnd`）；
+- `UHead.head_noconflict`、`UHead.head_consistentC`：去掉被解释的读取后观察一致，所以没有 `UViewC.HConflictC`；
+- `UHead.head_completeC`：两条请求的目标都确定（`HSOne.TargetDet`，HS 的 GET 执行同样带这个前提，这里对 HEAD 请求也要）时完整；
+- `UHead.head_f260`：v0.1 判 Viol，V-C8 判 Safe，整合候选 `UV02.QSafe []` 判 Safe；`UHead.after_f260`：HS516 的 GET 执行三者都判 Safe。两条执行只差待答请求的方法，判定的差别只来自 V-C8。
+
+证明沿用 HS 对 GET 执行的证明（HS620 到 HS623），把 `Res408` 换成 `Res408C`。8 条定理的 Print Assumptions 均闭合。观察仍是 HS 在执行终态上手工装配的观察（“可达执行及其手工装配观察”，HS-F260），不是统一投影。
+
+## 十三、V-C1 接上 HF-X 的执行事实（`theories/UHfxHead.v`）
+
+HF-X-V（#876）合入后，`HFXHeadAt.given_up_span` 给出服务器读过请求头而后放弃的请求，其请求头在服务器输入中所占的原始字节段，起点是服务器停下的位置。`UHfxHead.hxp t p` 是 `UHfx.hx t` 再加上这段部分读取。`UHfxHead.given_up_abandoned`：HF-X 的 `GivenUp`，加上该请求是客户端最后开始的请求、服务器为它写出且客户端读到了最终响应（状态 200 及以上），推出投影上 V-C1 的合法放弃（`UClose.Abandoned`），部分读取就在 HF-X 给出的区间上。记录的每一部分都来自执行，Print Assumptions 闭合。
+
+## 十四、固定参考案例 REF-T3（用户 09:14 裁决）
+
+REF-T3：此前的证明同时满足“被复位的请求有合法依据”与“CONNECT 得到 4xx”，却仍允许格式错误的 CONNECT 被当作普通 CONNECT 处理；缺的是反方向的义务（回答了的 CONNECT 必须合法）。也就是说，全部登记入口都已证明时，合规谓词仍可能少一个方向。用户把它定为 HF、HS、SD-II 后续评审的固定参考案例。SD-II 检查 v0.2 定义是否充分时逐项对照：每个判定条款除了“冲突推出错误”（`UErr` 方向）和“Safe 推出 OK 且 Settled”（V-16 的一般定理）之外，还要问反方向是否也有义务，例如 V-C4 的“允许重建”是否同时要求重建结果满足重建约束（F292、F293），V-C1、V-C7 的“合法放弃”是否同时要求放弃有执行依据（已由 `UHfxHead.given_up_abandoned`、`UHfx.unconsumed_proj` 从执行事实推出）。不改变 F290 至 F295 的顺序。
+
+## 十五、V-16 第一步：已开始交付的响应表（`theories/UBegun.v`）
+
+在 RT-III 的执行（`RTAbort.cut`）上，按 `(t, u, x)` 和候选流列表 `ids` 给出表 `UBegun.begun_table`。“开始”按网关在该流上已写出的内容判定（`RTAbort.g_said` 非空），不按流是否有答案槽（SD-TR 的要求）。每行：流号；来源 `UBegun.bsrc`（`BRelay n o` 转发上游第 n 个响应、来源实例 o；`BOwn` 网关自产；`BReplace n o` 替换第 n 个上游响应；`BFail` 连接关闭时网关的答复；`BNone` 没有记录的决定）；已交付的内容；交付是否结束（`UBegun.row_ended`：就是已交付内容本身是否结束，不是请求是否读完）；网关侧是否已重置。
+
+- `UBegun.begun_iff`、`UBegun.begun_once`：每条已开始的流恰有一行；
+- `UBegun.row_said`：行中的交付内容就是网关自己的写出记录；
+- `UBegun.begun_answered`：正确网关的每一时刻（`RTAbort.Held`），已开始的流都有答案，交付内容遵循该答案；
+- `UBegun.src_relay`、`UBegun.src_local`：来源与 RT-III 的 `source_cut` 一致。
+
+7 条定理闭合。按 desk 实例化时，`ids` 固定为全部已开始的流（SD-TR 的 `TRRun.said_streams`，`TRRun.said_in` 证明不漏），观察函数以 desk 为参数，外包现有的 `(t, u, x)` 函数。尚未做：首次不可撤销交付事件与归属检查（`half_right`、`half_wrong`、`begun_wrong` 的回归需要 SD-TR 的 #879）。SD-TR 已证明（`TRV02.short_of_evidence`，尚未开 PR）只加这张表不够：`cancel_half` 与放弃后的 `cancel_unsent` 各有一条未了结的执行与它观察完全相同。新观察还须由执行给出：客户端开始的每条流是否已到达代理并在代理侧结束（V-17）；代理放弃的请求列表（desk 的 `k_left`，不在 `(t, u, x)` 中，所以观察函数要多一个参数或直接以 desk 为参数）。在此之前这两项不放宽为 Safe。
+
+## 十六、F290：V-C10 接受的身份是正确的身份（`theories/UTargetId.v`）
+
+- `UTargetId.origin_ident`：任何 origin-form 目标的身份，都是 Host 给出的 authority 加上目标自己的路径和查询，不经过通用 URI 引用的解读；
+- `UTargetId.slashes_ident`：RT 的 `OPTIONS //x`（`Host: a`）的身份是 http、主机 `a`、端口 80，路径 `//x`，无查询；`UTargetId.slashes_class`：分类由 `TUnsupported` 变为 `TIdent`，就是这个身份；
+- `UTargetId.slashes_apart`：它与 `/x`、`/`、按网络路径解读得到的 `http://x/`、整服务器的 `OPTIONS *` 的身份都不同，`//x` 与 `//y` 也不同，没有把不同资源合并。
+
+4 条定理闭合。F291（接入 RT 的 `two_slashes_gap`）的情况：RT 的第一跳观察用 `XOneView.vfull1`，它要求 `RCore5.tview_of` 给出的分类为 `TIdent`，这个分类由 `SNTarget.tclass_of` 算出，属于冻结的 v0.1。V-C10 接入 RT 需要一个候选第一跳协议，用 `UTarget.tclass2` 重算请求视图的分类，再在 `RTRight.right_safe` 的证明中替换 `known_targets` 前提（它只在 `RTRight.job_full` 中用到）。下一步做这个候选协议与 `two_slashes` 的 Safe 证明。
+
+## 十七、F292、F293：响应重建字段的分类与对照（`theories/UConvR2.v`）
+
+按用户的四类划分 `HFProxy.remade_resp` 的六个字段。判断标准：转换差异是否有独立的通信错误意义，即接收方会不会因为这个差异，对同一条消息得出不同的语义。
+
+| 字段 | 类别 | 依据与判定 |
+| --- | --- | --- |
+| Date | 允许重建，检查重建约束 | RFC 9110 §6.6.1；`HFProxy.fr_date`、`fr_date_made`。原有的有效 Date 必须保持；否则可以保持、删除，或换成代理自己的值。Date 参与缓存新鲜度的计算（RFC 9111 §4.2.3），无依据的改写会改变语义。`UConvR2.DateOk` |
+| Proxy-Authenticate | 允许删除或重建，检查重建约束 | RFC 9110 §11.7.1；`HFProxy.fr_proxy_auth`（`HopAuth`）。可以删除、保持，或换成代理自己的值；换成其他值会让客户端回答错误的认证质询。`UConvR2.AuthOk` |
+| Proxy-Authentication-Info | 允许删除或重建，检查重建约束 | RFC 9110 §11.7.3；同上 |
+| Content-Length | 允许重建，检查重建约束 | RFC 9110 §8.6；`HFProxy.fr_length`、`fr_framed`。可以保持、删除，有内容时可以重算为转发后内容的长度，或者是代理声明的长度。`UConvR2.CLOk` |
+| Via | 不属于当前安全性质（登记理由） | RFC 9110 §7.6.3 允许编辑与合并成员；Via 不改变客户端或源站对消息的解释。循环检测是另一项性质，不在 HCC-X 中 |
+| Connection | 不属于当前转换性质（登记理由） | 逐跳字段；连接是否关闭由每一跳的 `h1cl` 与单跳判定检查 |
+
+**用户已批准备选甲（09:50 评审 #880）：** Content-Length、Date、Proxy-Authenticate、Proxy-Authentication-Info 纳入跨跳转换检查；Via 排除（当前研究范围不含代理路径与循环检测，Via 的协议义务仍属 HF 合规性研究）；Connection 排除跨跳比较（逐跳语义，由各跳分别验证）。用户同时指出 `CLOk` 还不能直接作为最终冲突判据：须取得请求方法与响应状态（F296），区分转换正确、冲突与证据不足（F297，缺声明应为 Gap 而不是 Viol），声明须绑定到独立的生成或转换事实（F298）。 原划分把 Content-Length 登记为“不属于当前转换性质”，理由是有内容时内容由 `vc` 比较（`UConvR.fwd1r` 的 `agree eq (vc a) (vc b)`），HTTP/1.1 一跳上长度决定读方边界（`XOneH1B.hv` 的 `h1bd`，由 `XOneH1B.hok` 比较，读错长度即 `XOneH1B.Boundary` 冲突）。这个理由有两种情况覆盖不到：（1）HEAD 与 304：两侧边界都是 `NoBody`，内容为空，`vc` 与 `h1bd` 都比较不到长度值，而 Content-Length 在这里说的是对应 GET 的表示长度（RFC 9110 §8.6）；（2）下游一跳是 HTTP/2 或 HTTP/3（`XOneView.view1`）时，长度不决定边界，`vok1` 不检查 Content-Length 与内容是否一致（RFC 9113 §8.1.1 规定这样的消息格式错误）。所以改为在转换中检查。原划分列为备选；另一备选是 Via 也检查，按 `HFProxy.ViaOk` 的形式。
+
+**CLOk 的两处限制。**（1）变换内容的代理：RFC 9110 §8.6 允许对 HEAD 给出 GET 响应本应发送的长度，对 304 给出 200 响应本应发送的长度；代理按 §7.7 变换了表示时，这就是变换后的长度，是合规的。HF 的 `HFProxy.fr_length` 只允许删除或保持，比 RFC 严。`CLOk` 在没有内容时只接受保持、删除或声明的长度（`UConvR2.len_bodiless`：未声明时拒绝，声明了就接受），所以变换内容的代理必须声明它给出的长度，否则会被误判为转换冲突。这是放宽条件：声明须由执行给出。（2）视图里没有请求方法，HEAD 的响应与内容为空的普通响应分不开：对后者，代理新加的 `Content-Length: 0`（例如上游用分块编码发了空内容）同样需要声明，否则误判。对照：`UConvR2.len_remade`（重算为转发后内容的长度，接受）、`UConvR2.len_wrong`（不是内容长度又没有声明，拒绝）。
+
+**观察的缺口：** 观察里没有代理自己生成了什么，所以“换成代理自己的值”与“任意改写”分不开。`UConvR2.decl` 把代理自己的值作为声明交给判定（Date 的生成值、认证字段的生成值、无内容时给出的长度）；没有声明时（`UConvR2.nodecl`），只接受“保持”和“删除”。这与 REF-T3 的教训一致：“允许重建”还须有反方向的义务，即重建的结果有依据。声明应当由执行给出（HF-X 或 RT 的代理状态），不能由观察构造者自填，这是后续接入项。
+
+`UConvR2.fwd1rc d` 是 `UConvR.fwd1r` 加上上述三类检查（`UConvR2.fwd1rc_r`：只多检查，不多接受）。对照（F293）：
+
+- 合法删除：`UConvR2.drop_ok`，RT 的响应删掉 Proxy-Authentication-Info，在 `fwd1rc nodecl` 下转换成立，在 `fwd1` 下不成立；
+- 合法重建：`UConvR2.date_added`，原本没有 Date，代理加上声明过的 Date，转换成立；未声明时不成立；
+- 不应接受的语义变化：`UConvR2.date_changed`，有效的 Date 被改写，在任何声明下都不成立；而 `fwd1r` 根本不看 Date（`UConvR2.date_unseen`）。
+
+8 条定理闭合。字段分类已获批准；`fwd1rc` 仍是候选，按 F296 至 F299 修正后接入。
+
+## 十八、V-16、V-17：以 desk 为参数的观察（`theories/UObsD.v`）
+
+按 SD-TR 的要求，下一轮观察以 `RTSettled.desk` 为参数，外包现有的 `(t, u, x)` 函数。`UObsD.obsD_of s` 有四部分，全部由执行的 desk 算出，不含任何声明：
+
+- `od_cut`：RT-III 的 `observed_cut`；
+- `od_begun`：V-16 的已开始交付响应表，流列表固定为 `TRRun.said_streams`，不漏行（`UObsD.begunD_all`，用 `TRRun.said_in`）；
+- `od_started`：V-17，客户端开始的每条流在客户端是否结束、是否已到达网关、在网关是否结束（`UObsD.srow`）；
+- `od_left`：网关放弃的请求（`k_left`，`UObsD.left_exact`）；
+- `od_decided`：客户端开始、网关已决定答复的流（`RTAbort.answer_of`，`UObsD.decided_iff`），按 SD-TR 的要求加入：否则“网关决定自己作答、一个单元都没写就被重置”的已了结执行看不出已作出决定。
+
+结果：`UObsD.startedD_settled`，所有行的三个标志都为真，当且仅当 `TRSettle.Settled` 的 `st_client`、`st_arrived` 成立，且客户端开始的每条流在网关都已结束；`UObsD.settled_flags`，`Settled` 推出所有标志为真（`st_gate` 本身还覆盖网关看到、客户端未开始的流，这些不在行中）；`UObsD.arrived_rows`，到达标志就是 `TRSettle.Arrived`。SD-TR 的 `cancel_half` 与 `cancel_unsent` 两对执行（`TRV02.short_of_evidence`）有相同的 `observed_cut`，由 `od_started` 与 `od_left` 区分。判定名（供 SD-TR 的 TR13 到 TR16 使用）：`UObsD.DSafe`（`UV02T.TSafeQ` 加上 `UObsD.DSettledObs`，即所有开始的流在两端结束且已到达）、`UObsD.DViol`、`UObsD.DGap`、`UObsD.DIll`，互斥（`UObsD.dverdicts`）；`UObsD.dsafe_settled`：DSafe 推出旧两跳 Safe 和 V-17 的两条事实。V-16 的归属检查还没有进 `DViol`，要等 SD-TR 的错配谓词。8 条定理闭合。
+
+## 十九、后续义务：HCC-X 比 SD-TR 多要求的两项（用户 09:39，RS-IV 评审第四节）
+
+RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead 都成立（后两项含目标身份要求）；在 `Patient` 域内 TRSafe 当且仅当 Done。所以 HCCSafe 推出 TRSafe，反之不成立（417 只登记请求头、502 源站完全未读时，HCC-X 判 Gap，SD-TR 判 Safe）。用户的判断：SD-TR 在响应归属这一维度上更精确，但不能据此认定它整体上更好。HCC-X 额外要求的**请求完整性**（源站读完请求）和**目标身份**，后续要分别论证是否必要：各自找一个违反该义务、而响应归属正确的执行，说明它是否构成独立的通信错误（参照 REF-T3：检查是否缺了反方向的义务），否则登记为过严并给出放宽候选。登记为 SD-II 后续义务，不改变现有优先级。
+
+**SD-TR 提议的下一步判定（候选，登记，未应用）：** 归属冲突 `DMis`（`od_begun` 中有转发行，其流与上游响应的配对不在 `fq` 中），`DViol` 改为有效且（`TConflictV` 或 `DMis`）；了结 `DDone` 四条（`DSettledObs`；上游连接已关闭或请求都有响应；每个已读请求已转发、已放弃或已决定；每个已读最终响应都有处置）；`DSafe` 改为有效、无冲突、无 `DMis`、`DDone`，不再要求完整的 `TCompleteR`，否则 `cancel_half`、`cancel_unsent`、`cancel_reading`、`closed_untaken` 都停在 Gap，与 V-16 的强制回归不符。SD-TR 预计可证 `DDone` 与 `Settled` 等价，证明由 SD-TR 写。这改的是完整性层，不放宽冲突判定；是否保留目标身份等其他义务，按第十九节分别论证。
+
+## 二十、合入前的三项限制（用户 09:50 评审 #880）
+
+1. **F288 的检查能力。** `scripts/check-baseline21.py` 用正则表达式检查定理名字存在、数量为 21、不重复、证明文件中没有 Admitted 或公理、报告提及定理。它不能保证“改坏任何一条都会失败”：定理保留原名而结论被削弱（例如改为 `True`），名字检查仍会通过；数量为 21 也不保证单元集合没有被替换。语义保护要靠冻结的 Rocq 回归模块，逐项写出预期的定理类型，并固定 21 项的编号集合与证据等级（F300）。
+2. **`fwd1rc` 尚未接入。** 两跳判定器 `UV02T.J21q` 的响应转换仍是 `UConvR.fwd1r`：响应专用字段表已接入，Date、Content-Length 与认证字段的重建约束在 `UConvR2.fwd1rc` 中独立建模，但最终两跳判定尚未使用它们（F299）。
+3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。
+
+V-C8 已由用户正式批准纳入 v0.2（`UHead.head_f260`、`UHead.after_f260`），保留两项限制：观察仍由 HS 手工装配；尚无一般的自动忠实投影定理。

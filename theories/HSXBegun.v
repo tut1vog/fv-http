@@ -17,12 +17,16 @@
     ([HFLimits.RefusalEntry], which says nothing of an [Idled] entry).
     The counting condition that would exclude the run - the server has
     answered no more messages than the client has sent - belongs to
-    [HSConverge.STRun], not to the domain.
+    [SORead.STRun], not to the domain.
 
     So [GenAfterBegun] is not derivable: it is a condition that excludes
     legal executions, and HF-X is right to carry it rather than drop it.
-    What it excludes is exactly the connection-level response generated
-    before the request it is filed under was begun.
+    What it constrains directly is the order of two events - a response
+    is generated only once the request it is registered under has begun;
+    this run is one legal execution it excludes.  Whether the runs it
+    excludes are exactly those where a connection-level response comes
+    first is not proved here, and claiming it would need an equivalence
+    of its own (HS-F263).
 
     No axiom; no file of HF, of HCC-X or of another line is changed. *)
 From Stdlib Require Import List Bool Arith Lia.

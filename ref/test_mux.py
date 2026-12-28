@@ -590,6 +590,12 @@ def h3_server():
     tunnel = section(b"\xcf", b"\x50" + text(0, 7, b"a:80"))
     out = server(came(0, tunnel, 0), came(0, b"\x00\x05hello", 0), came(4, get))
     assert 400 <= status(out[0], 0) < 500 and out[0][-1] == ("quit", 0, 256) and out[1] == [] and out[2][0][1] == 4, out
+    # One that is malformed gets no answer: its stream is reset, once it is
+    # whole, and the connection goes on (RFC 9114, 4.1.2 and 4.4).
+    host = b"\x50" + text(0, 7, b"a:80")
+    for more in ((b"\xc1",), (b"\xd7",), (b"\xd7", b"\xc1", (b":protocol", b"websocket")), ((b"X", b"1"),), (b"\xcf",)):
+        assert server(came(0, section(b"\xcf", host, *more)), came(4, get)) == [[("drop", 0, 270)], [("send", 4, *ref[2:])]], more
+    assert server(came(0, section(b"\xcf")), came(4, get))[0] == [("drop", 0, 270)]
     # Content that waits for a go-ahead.
     waits = ask3(b"\xd4", (b"expect", b"100-continue"))
     go = ("send", 0, 0, section(b"\xff\x00"))

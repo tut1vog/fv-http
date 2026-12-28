@@ -282,7 +282,7 @@ Lemma t_drop e id code : act_ok e c (H3Drop id code) -> code = rejected_code /\ 
 Proof.
   cbn [act_ok]. intros (_ & G & l & L & F & R). assert (Sound : whole l = true -> l_events l = meant (ask_parts there (nth (id / 4) jobs (nth 0 jobs (([],[]),[])))) /\ exists j, head_of l = Some (ask3 there j) /\ job3_ok there j = true /\ l_events l = meant (ask_parts there j)).
   { intros W. destruct (whole_flat _ W) as (_ & _ & Q & Fl). destruct (t_whole _ _ L Fl Q) as (k & j & -> & N & _ & Ev & H & _). split; [rewrite stream_div, (nth_error_nth _ _ _ N); exact Ev|]. exists j. split; [exact H|]. split; [exact (job_fine _ _ J _ _ N)|exact Ev]. }
-  destruct R as [W N|W N|h W H X|k Q E|Q E|n Q Ct Le]; [exfalso..| | |].
+  destruct R as [W _ N|W N|h W H _ X|k Q E|Q E|n Q Ct Le]; [exfalso..| | |].
   - destruct (Sound W) as (_ & j & _ & Jj & Ev). apply N. rewrite Ev. pose proof (sk_scan _ _ (asked_so _ _ Jj)) as Sc. eexists. split; [exact Sc|exact I].
   - destruct (Sound W) as (_ & j & _ & Jj & Ev). apply (N noweb). rewrite Ev. exact (proj2 (request_finished _ _ (sk_ok _ _ (asked_so _ _ Jj)))).
   - destruct (Sound W) as (_ & j & H' & Jj & _). rewrite H in H'. injection H' as ->. pose proof (sk_willing _ _ (asked_so _ _ Jj)) as Y. unfold willing in Y. rewrite (ask_plain _ _ Jj) in Y. cbn [orb] in Y. congruence.

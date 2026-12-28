@@ -160,3 +160,14 @@ Proof.
   { intros es w E. unfold ends_for, run_server in *. pose proof (feed_runs (conn3_server name) es [] _ (R3_open _)) as R. destruct (feed _ _ es) as [t c]. auto. }
   repeat split; eexists; (split; [apply G; lazy; reflexivity|reflexivity]).
 Qed.
+
+(** ** CONNECT *)
+(** The first is lawful, and it is answered with 403 on its head. The
+    second has a path and the third a name that was not agreed on: both
+    are malformed, and their streams are reset with H3_MESSAGE_ERROR. The
+    connection goes on. *)
+Definition tunnel more := put_message ([(B ":method",B "CONNECT");(B ":authority",B "a:80")] ++ more) [].
+Definition three_tunnels := run_server [H3Begin alpn_h3; came 0 (tunnel []) false; came 4 (tunnel [(B ":path",B "/")]) true; came 8 (tunnel [(B ":scheme",B "https");(B ":path",B "/");(B ":protocol",B "websocket")]) true; came 12 get_plain true].
+Theorem connects_apart : runs3 (conn3_server name) (fst three_tunnels) (snd three_tunnels) /\ c_life (snd three_tunnels) = Running3 /\
+  exists hello refusal answer, map snd (fst three_tunnels) = [hello;[H3Send 7 [x40] false;H3Send 0 refusal true;H3Quit 0 finished_code];[H3Drop 4 malformed_code];[H3Drop 8 malformed_code];[H3Send 12 answer true]].
+Proof. split; [apply feed_runs; constructor|]. split; [lazy; reflexivity|]. do 3 eexists. lazy. reflexivity. Qed.
