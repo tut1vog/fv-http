@@ -348,7 +348,7 @@ Definition ProvedConformance e :=
         exists rest, HFH2Control.read_preface HFH2Control.Client false (RefH2Run.wrote t ++ RefH2Run.k_left (RefH2Run.m_link m)) = HFH2Control.Read RefH2Conform.client_settings rest)
   | Quic3 c0 t c =>
       RefH3Acts.Http3 c0 t c /\
-      (RefH3Run.c_server c0 = true -> Verified W ch o /\ RefH3Verdict.serves_for c0 c o) /\
+      (RefH3Run.c_server c0 = true -> Verified W ch o /\ RefH3Verdict.serves_for c0 t c o) /\
       (RefH3Run.c_server c0 = false -> may_ask /\ HFH3Session.request_on W ch o True /\ asks_o e) end.
 
 Lemma plain_asks : plain_client -> may_ask.
@@ -378,7 +378,7 @@ Qed.
 Lemma quic_holds c0 t c : RefExec (Quic3 c0 t c) -> EnvOK (Quic3 c0 t c) -> ProvedConformance (Quic3 c0 t c).
 Proof.
   intros [O R] (S & V & N & L). split; [now apply RefH3Acts.http3_holds|]. split.
-  - intros Sv. split; [exact V|]. now apply RefH3Verdict.served_origin with (t := t).
+  - intros Sv. split; [exact V|]. now apply RefH3Verdict.served_origin.
   - intros Sv. destruct (L Sv) as [L1 L2]. destruct (secure_asks S V L1 L2) as [A B]. split; [exact A|]. split; [exact B|]. now apply RefH3Verdict.asked_origin with (c := c).
 Qed.
 Theorem ref_conforms e : RefExec e -> ~ Aborted e -> EnvOK e -> ProvedConformance e.

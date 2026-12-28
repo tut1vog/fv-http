@@ -729,5 +729,17 @@ Qed.
 (** The family has more in it: a request in two DATA frames, one of them
     empty, with a reserved frame type (RFC 9114 §7.2.8) before, between
     and after them. *)
+(** So the family holds what the two programs write to each other. The
+    server's answer to a job of the client meets the premises of
+    [reply_supported], whatever content goes with it; such a job is never a
+    CONNECT. Answers to CONNECT, which other clients may ask for, are not
+    claimed to be in the family. *)
+Theorem answer_supported here name j b i : job3_ok name j = true -> (i = [] \/ i = [RefH2App.go_ahead]) -> let r := decide3 here (ask3 name j) b in
+  let ps := note_parts i ++ message_parts (RefH2App.section_of r) (rsp_body r) in
+  reply_fine (job_method j) ps = true /\ written ps = put_notes i ++ put_message (RefH2App.section_of r) (rsp_body r).
+Proof.
+  intros J I r ps. assert (M : field_values (HFUri.B ":method") (ask3 name j) = [job_method j]) by (destruct j as [[m p] c]; unfold ask3; destruct (_ || _); reflexivity).
+  apply reply_supported; [exact (proj1 (decided3 here _ b _ M))|exact (answer_fits here _ b _ M)|exact (proj1 (request_finished _ _ (proj1 (proj2 (job_sent _ _ J)))))|exact I].
+Qed.
 Example wider : ask_fine [P_other 33 [x00]; P_fields [(HFUri.B ":method",HFUri.B "POST");(HFUri.B ":scheme",https);(HFUri.B ":authority",HFUri.B "a.example");(HFUri.B ":path",HFUri.B "/")]; P_data []; P_other 64 []; P_data (HFUri.B "ab"); P_other 95 (HFUri.B "xyz")] = true.
 Proof. vm_compute. reflexivity. Qed.

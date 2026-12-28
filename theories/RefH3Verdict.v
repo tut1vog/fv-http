@@ -5,9 +5,11 @@
     event at which that happened, with its ground in the terms of HF and
     on the octets up to there, and shows that afterwards nothing is done.
     [asked_origin] and [served_origin] are the two statements that tie a
-    run to the origin the connection is about. *)
+    run to the origin the connection is about; the second goes with one
+    exchange at a time, from the octets of the request to those of the
+    response ([served_at]). *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
-From FvHttp Require Import Bytes Grammar Spec Response HFH3ControlWire HFH3ControlSettings HFH3Fields HFH3Control HFH3Transport HFH3Audit HFH3Session HFH3SessionPolicy RefH3 RefH3Message RefH3Door RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Run RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefAim.
+From FvHttp Require Import Bytes Grammar Spec Response HFH3ControlWire HFH3ControlSettings HFH3Fields HFH3Control HFH3Message HFH3Frames HFH3Transport HFH3Audit HFH3Session HFH3SessionPolicy RefH3 RefH3Message RefH3Door RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Run RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Origin RefAim.
 From FvHttp Require RefEntries RefH2Fault HFOrigin HFTargetUri HFTranslateTarget HFResource HFH3BaseResume.
 Import ListNotations.
 
@@ -99,19 +101,70 @@ Proof.
     destruct (f3_client _ _ _ F ltac:(congruence)) as (A & B & _). destruct (B _ Nu Ne) as (k & j & Nj & ->). pose proof (A _ _ Nj) as X. rewrite F2, F3 in *. exists k,j. split; [reflexivity|]. split; [exact Nj|].
     destruct X as [X1 X2 X3 X4 X5]. destruct (sent_still acts y (stream_of k) Q) as [S1 S2]. split; [constructor; auto; now rewrite S1, S2|]. rewrite (proj2 X4). exact St.
 Qed.
-(** Whatever the server has granted, it has granted for its own origin:
-    the target of the request, read as RFC 9110 §7.1 says, is one there. *)
-Definition serves_for c0 c o := forall id, replied c id = true -> exists h b, (forall l x, lane_of (m_lanes (c_in c)) id = Some l -> head_of l = Some x -> h = x) /\
-  (RefEntries.granted (decide3 (c_name c0) h b) = true -> exists u, HFTargetUri.target_of secured_in (as3 (c_name c0) h b) = Some u /\ HFOrigin.origin_of u = Some o).
-Theorem served_origin c0 t c o : opened3 c0 -> runs3 c0 t c -> c_server c0 = true -> site https (c_name c0) = Some o -> serves_for c0 c o.
+(** One answer of the server, tied at both ends to what went over the
+    connection.  [l] is the request stream, [h] the head on it, which is
+    the instance [inst] of the octets that have come, [b] the content, and
+    [decide3 name h b] the response whose octets are the ones written
+    there.  The decision to grant, the target and its origin are about this
+    [h] and this [b] and nothing else. *)
+Lemma first_head : forall es s h, consume Request (Await []) es = Some s -> head_in s = Some h -> exists a b, es = a ++ Headers h :: b /\ head_count a = 0.
+Proof.
+  induction es as [|e es IH]; intros s h C H; cbn [consume] in C; [injection C as <-; discriminate|]. destruct (step Request (Await []) e) as [q|] eqn:S; [|discriminate].
+  destruct e; cbn [step next_is_interim switched] in S; try discriminate.
+  2-3: repeat match type of S with (if ?x then _ else _) = _ => destruct x end; try discriminate; injection S as <-; destruct (IH _ _ C H) as (a & b & -> & N); eexists (_ :: a),b; (split; [reflexivity|exact N]).
+  injection S as <-. exists [],es. pose proof (head_consumed _ _ _ _ _ C eq_refl) as X. rewrite H in X. injection X as ->. auto.
+Qed.
+Record served_at name (t : trace3) c o id l h b i inst s : Prop := {
+  sa_id : identifiers AtClient Bidi id;
+  (** The request as it was read, and the octets it was read from. *)
+  sa_stream : lane_of (m_lanes (c_in c)) id = Some l /\ exists z, heard (events3 t) id = l_seen l ++ z;
+  sa_head : exists a y, l_events l = a ++ Headers h :: y /\ head_count a = 0;
+  sa_instance : placed (m_log (c_in c)) id (heard (events3 t) id) 0 h inst s;
+  (** The content of the whole request, which has come to its end; a
+      CONNECT is refused on its head, before that. *)
+  sa_content : RefH2App.is_connect h = true /\ b = [] \/
+    RefH2App.is_connect h = false /\ whole l = true /\ request_ok (method3 h) (l_events l) = true /\ b = body_of (l_events l) /\
+    exists t1 d t2, events3 t = t1 ++ H3Came d :: t2 /\ r3_sid d = id /\ r3_fin d = true /\ heard (t1 ++ [H3Came d]) id = l_seen l;
+  (** The response to it is all that was written on the stream. *)
+  sa_response : (i = [] \/ i = [RefH2App.go_ahead]) /\ shut (acts3 t) id = true /\
+    let r := decide3 name h b in sent (acts3 t) id = put_notes i ++ put_message (RefH2App.section_of r) (rsp_body r);
+  (** What it grants, it grants to a request for the origin [o]. *)
+  sa_granted : RefEntries.granted (decide3 name h b) = true -> RefH2App.is_connect h = false /\
+    exists u, HFTargetUri.target_of secured_in (as3 name h b) = Some u /\ HFOrigin.origin_of u = Some o }.
+Definition serves_for c0 t c o := forall id, replied c id = true -> exists l h b i inst s, served_at (c_name c0) t c o id l h b i inst s.
+Theorem served_origin c0 t c o : opened3 c0 -> runs3 c0 t c -> c_server c0 = true -> site https (c_name c0) = Some o -> serves_for c0 t c o.
 Proof.
   intros Op R Sv St id Re. destruct (h3_state _ _ _ (http3_holds _ _ _ Op R)) as [[Q _]|(es & acts & c1 & K & F & _)].
   - exfalso. rewrite Q in Re. unfold replied in Re. change (c_out (with_life c0 (c_life c))) with (c_out c0) in Re.
     destruct Op as [(name & ->)|(name & jobs & E)]; [discriminate|]. unfold conn3_client in E. destruct (_ && _); [injection E as <-; discriminate Sv|discriminate].
-  - pose proof (ke_state _ _ _ _ _ _ K) as Q. destruct (ke_forth _ _ _ _ _ _ K) as (F1 & F2 & _). rewrite Q in *.
-    change (replied (with_life c1 (c_life c)) id) with (replied c1 id) in Re. change (c_in (with_life c1 (c_life c))) with (c_in c1).
-    destruct (proj1 (f3_server _ _ _ F ltac:(congruence)) _ Re) as [_ (i & b & A)]. cbv zeta in A. exists (head_at c1 id),b. split; [intros l x L H; unfold head_at; now rewrite L, H|].
-    intros G. rewrite F2 in A. destruct A as (_ & _ & _ & _ & _ & _ & _ & [(X & _)|(_ & _ & _ & X)]).
-    + exfalso. destruct (three_turns_down (c_name c0) _ b X) as (p & I & Y). unfold decide3 in G. rewrite Y in G. cbn [fst] in G. destruct I as [<-|[<-|[<-|[]]]]; discriminate.
-    + destruct (X G) as [_ (u & U & O)]. exists u. split; [exact U|congruence].
+  - pose proof (ke_state _ _ _ _ _ _ K) as Q. destruct (ke_forth _ _ _ _ _ _ K) as (F1 & F2 & _). destruct (ke_events _ _ _ _ _ _ K) as (x & Ex). destruct (ke_acts _ _ _ _ _ _ K) as (y & Ey & Qy).
+    change (replied c id) with (replied c id) in Re. rewrite Q in Re. change (replied (with_life c1 (c_life c)) id) with (replied c1 id) in Re. assert (Sv1 : c_server c1 = true) by congruence.
+    pose proof (so_core _ _ _ (ke_sound _ _ _ _ _ _ K)) as Co. pose proof Co as [Ba Si]. unfold side in Si. rewrite Sv1 in Si.
+    destruct (proj1 (f3_server _ _ _ F Sv1) _ Re) as [Nu (i0 & b0 & A)]. cbv zeta in A.
+    pose proof Re as R'. unfold replied in R'. destruct (lane_of (m_lanes (c_out c1)) id) as [ou|] eqn:O; [|discriminate].
+    destruct (se_said _ Si _ _ O) as (l & h & L & H & An). destruct (answered_said _ _ _ _ An R') as (_ & b & _ & _ & _ & X).
+    unfold head_at in A. rewrite L, H in A. destruct A as (I & M & Se & Sh & _ & _ & _ & Y).
+    assert (Nm : ended3 c1 id -> RefH2App.is_connect h = false).
+    { intros E3. unfold ended3 in E3. rewrite Sv1 in E3. destruct E3 as [_ E3]. rewrite (connect_is _ M). apply Bool.not_true_iff_false. intros C. apply E3. apply Bytes.bytes_eqb_eq in C. rewrite <- C.
+      unfold method_at, responses. rewrite Sv1, O. destruct An as [(j & _ & An)]. unfold replied in Re. rewrite O in Re. rewrite Re in An. destruct An as (? & _ & _ & _ & D). now rewrite (cl_dir _ _ _ _ _ D). }
+    assert (Eb : b0 = b).
+    { destruct Y as [(C & -> & _)|(E3 & _ & Y & _)], X as [(C' & ->)|(C' & _ & _ & _ & ->)]; auto; try congruence. rewrite (Nm E3) in C'. discriminate. }
+    subst b0. destruct (co_heard _ _ _ Ba _ _ L) as (z & Z & _). destruct (in_lane _ _ _ _ _ Ba L) as (_ & Il & Lo).
+    assert (Hh : heard (events3 t) id = l_seen l ++ z ++ heard x id) by (rewrite Ex, heard_app, Z; now rewrite <- app_assoc).
+    pose proof (proj1 (se_lanes _ Si _ _ L)) as Di. pose proof (lo_scan _ _ _ Lo) as Sc. rewrite Di in Sc.
+    destruct (first_head _ _ h Sc) as (a & e & Ea & Na); [unfold head_of in H; destruct (l_phase l); exact H|].
+    destruct (lane_placed _ _ _ (z ++ heard x id) _ _ _ Lo Ea) as (inst & s & Pl). rewrite Il, <- Hh, Na in Pl. destruct (sent_still acts y id Qy) as [Sy1 Sy2].
+    exists l,h,b,i0,inst,s. rewrite Q. constructor; change (c_in (with_life c1 (c_life c))) with (c_in c1).
+    + exact Nu.
+    + split; [exact L|]. eauto.
+    + eauto.
+    + exact Pl.
+    + destruct X as [X|(X1 & X2 & X3 & _ & X4)]; [now left|right]. split; [exact X1|]. split; [exact X2|]. split; [exact X3|]. split.
+      { rewrite X4. rewrite <- (body_scanned _ _ _ Sc). unfold content_of. now destruct (l_phase l). }
+      assert (Fi : l_fin l = true) by (unfold whole in X2; destruct (l_fin l); [reflexivity|discriminate]).
+      destruct (proj1 (ke_fins _ _ _ _ _ _ K) _ _ L Fi) as (t1 & d & t2 & E1 & E2 & E3 & E4). exists t1,d,(t2 ++ x). split; [rewrite Ex, E1; now rewrite <- app_assoc|auto].
+    + rewrite Ey, Sy1, Sy2. rewrite <- F2. auto.
+    + intros G. rewrite F2 in Y. destruct Y as [(C & _)|(E3 & _ & _ & V)].
+      * exfalso. destruct (three_turns_down (c_name c0) _ b C) as (p & J & Y). unfold decide3 in G. rewrite Y in G. cbn [fst] in G. destruct J as [<-|[<-|[<-|[]]]]; discriminate.
+      * split; [exact (Nm E3)|]. destruct (V G) as [_ (u & U & Ou)]. exists u. split; [exact U|congruence].
 Qed.

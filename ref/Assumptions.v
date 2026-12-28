@@ -233,6 +233,7 @@ Print Assumptions RefH3Support.server_serves.
 Print Assumptions RefH3Support.client_done.
 Print Assumptions RefH3Support.job_supported.
 Print Assumptions RefH3Support.reply_supported.
+Print Assumptions RefH3Support.answer_supported.
 Print Assumptions RefH3Origin.instances_grow.
 Print Assumptions RefH3Origin.instance_octets.
 Print Assumptions RefH3Origin.named_once.

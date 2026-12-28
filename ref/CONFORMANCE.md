@@ -199,7 +199,7 @@ HF 的 `begin_connection` 是一个例子，其中客户端的 SETTINGS 为空�
 | HF 入口 | 判定 | 依据与说明 |
 | --- | --- | --- |
 | `Spec.host_ok`、`HFFieldPolicyRoute.ProperTarget`、`HFTargetUri.form_rule` | 已证 | `RefHFExtras.accepted_target` |
-| `HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission` | 已证 | HTTP/1.1 已证：`RefEntries.admission` 说明被接受的请求由 `HFTargetUri.target_of` 还原出目标，明文连接不接受 https 目标，每个最终响应见 `RefEntries.entries_met`。HTTP/2 已证：服务端把字段段读成它所表示的请求（`RefH2App.as_request`），由同一个源站回答，每个完整的交换见 `RefH2Conform.server_answers`。HTTP/3 已证：同样的读法和同一个服务，见 `RefH3App.duties3`、`RefH3Conform.answers_right`。它同意提供的每条请求，目标都在本机的 https 源站内（`RefH3App.granted_served`、`RefH3Verdict.served_origin`） |
+| `HFTargetUri.target_of`、`HFFieldPolicyRoute.OriginAdmission` | 已证 | HTTP/1.1 已证：`RefEntries.admission` 说明被接受的请求由 `HFTargetUri.target_of` 还原出目标，明文连接不接受 https 目标，每个最终响应见 `RefEntries.entries_met`。HTTP/2 已证：服务端把字段段读成它所表示的请求（`RefH2App.as_request`），由同一个源站回答，每个完整的交换见 `RefH2Conform.server_answers`。HTTP/3 已证：同样的读法和同一个服务，见 `RefH3App.duties3`、`RefH3Conform.answers_right`。它同意提供的每条请求，目标都在本机的 https 源站内。`RefH3Verdict.served_origin` 对每个响应给出同一次通信的全部环节：收到的请求实例及其字节区间，读到结束标志的正文（CONNECT 只凭头部拒绝，正文为空），由它们算出并实际写出的响应，以及这个响应的授权决定、目标 URI 和源站 |
 | `HFExchange.Exchange` | 已证 | HTTP/1.1 已证：每个最终响应见 `RefEntries.entries_met`，CONNECT 的成功响应见 `RefEntries.switch_entries`。HTTP/2 已证：`RefH2Conform.server_answers`，对象是字段段所表示的请求（`RefH2App.origin_duties`）。HTTP/3 已证：`RefH3App.duties3`、`RefH3Conform.answers_right` |
 | `HFCacheAdmission.registered_processing` | 已证 | HTTP/1.1 已证：`RefEntries.entries_met` 对任意方法登记表成立，因为程序不作 `OAlready` 处理。HTTP/2 和 HTTP/3 已证，与上一行相同 |
 | `HFRegisteredDate.processing`、`HFOriginInstant.exchange`、`HFValidator.TagsMarked` | 不适用 | 表示没有修改时间和实体标签 |
@@ -427,7 +427,7 @@ REF-X46 至 X55，待用户验收。清单中适用于 HTTP/3 双端的入口全
 
 ### 支持的输入与进展
 
-`RefH3Support.script_ok` 只检查对端的消息，运行之前就能计算。族内包括：任意多条消息，字段段用静态表和原文表示，内容分成任意多个 DATA 帧，任何允许的位置上的未知帧，未知类型的单向流；客户端一侧还包括中间响应和尾部。字节的切分以及不同流之间的交错任意。控制流是本仓库程序自己的 SETTINGS，解码器流没有指令。两个程序自己写出的请求和响应都在族内（`RefH3Support.job_supported`、`RefH3Support.reply_supported`）。
+`RefH3Support.script_ok` 只检查对端的消息，运行之前就能计算。族内包括：任意多条消息，字段段用静态表和原文表示，内容分成任意多个 DATA 帧，任何允许的位置上的未知帧，未知类型的单向流；客户端一侧还包括中间响应和尾部。字节的切分以及不同流之间的交错任意。控制流是本仓库程序自己的 SETTINGS，解码器流没有指令。客户端接受的每个任务，它写出的请求在族内（`RefH3Support.job_supported`）；源站对这样的请求写出的响应也在族内，不论内容是什么、前面有没有 100（`RefH3Support.answer_supported`）。客户端不发 CONNECT。其他客户端发来的 CONNECT 会得到 4xx，这种响应不在上述结论之内。
 
 族内的结论（`RefHFConforms.ref_lives`、`RefHFConforms.http3_progress`）：连接不会被放弃；源站收齐的每条请求都已得到服务定义的回答，并结束该流；客户端收齐全部响应时已经完成，并报告了每个任务的响应。
 
