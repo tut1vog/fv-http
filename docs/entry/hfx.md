@@ -14,7 +14,7 @@
 
 <!-- entry results-main 1495 -->
 
-- **HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），待评审。** 一条 HTTP/2 连接的执行历史，精确到帧与字节：生成、写出、到达、读取四个事件，连接、流、消息、帧各有身份（`HFXH2Wire.WRun`）。消息的正文是连接上若干个互不相邻的区间，字段由头块按此前所有流留下的压缩表解码得到（`HFXH2Msg.body_source`、`HFXH2Msg.block_source`）；完整读到的消息就是对端在同一条流上生成的同编号消息（`HFXH2Msg.delivered_said`）。END_STREAM、RST_STREAM、GOAWAY 与连接结束各自终止不同的动作，「永远不会」与「仍可能」推广到单条流（`HFXH2Ends.over_step`、`HFXH2Ends.never_got`）。REF 的 HTTP/2 双端封闭系统、RT 的中止与放弃都已接入（`HXRefH2.closed_wire`、`HXRtUnits.cut_units`、`HXRtSettled.desk_history`）。HTTP/2 下游、HTTP/1.1 上游的代理使用与 HF-X-II 相同的联合历史；流标识保证响应交给哪条流，不保证它原本为谁生成（`HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_wrong`）。见 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)。
+- **HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），评审通过。** 一条 HTTP/2 连接的执行历史，精确到帧与字节：生成、写出、到达、读取四个事件，连接、流、消息、帧各有身份（`HFXH2Wire.WRun`）。消息的正文是连接上若干个互不相邻的区间，字段由头块按此前所有流留下的压缩表解码得到（`HFXH2Msg.body_source`、`HFXH2Msg.block_source`）；在两端对帧解释一致的执行里，完整读到的消息就是对端在同一条流上生成的同编号消息（`HFXH2Msg.delivered_said`）；解释一致写在执行规则里，不是由协议推出的。END_STREAM、RST_STREAM、GOAWAY 与连接结束各自终止不同的动作，「永远不会」与「仍可能」推广到单条流（`HFXH2Ends.over_step`、`HFXH2Ends.never_got`）。REF 的 HTTP/2 双端封闭系统、RT 的中止与放弃都已接入（`HXRefH2.closed_wire`、`HXRtUnits.cut_units`、`HXRtSettled.desk_history`）。HTTP/2 下游、HTTP/1.1 上游的代理使用与 HF-X-II 相同的联合历史；流标识保证响应交给哪条流，不保证它原本为谁生成（`HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_wrong`）。见 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)。
 
 <!-- entry results-proved 1692 -->
 
@@ -128,7 +128,7 @@
 | `HFXH2Ex.answered_early`、`HFXH2Ex.last_words`、`HFXH2Ex.cut_short` | 请求结束前的完整响应；GOAWAY 之后仍读完在途请求；帧中途断开 | 实例 |
 | `HFXH2Front.h2_origin`、`HFXH2Front.right_delivered` | HTTP/2 客户端读到的响应能追到代理的决定与来源；代理选择正确时，它是上游为同一条流的请求读到的 | 后者需要 `Right2` |
 | `HFXH2PairEx.either_run`、`HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_wrong` | 有一条错配的执行，与正确配对的执行在所有连接上完全相同 | 实例 |
-| `HXRefH2.closed_wire`、`HXRefH2.closed_execution` | REF 双端封闭系统的每条运行都有帧级历史，内容与两端程序的记录一致 | REF 的两个程序 |
+| `HXRefH2.closed_wire`、`HXRefH2.closed_execution` | REF 双端封闭系统的每条运行都有帧级历史，每条流的消息内容与两端程序的记录一致，两个方向的字节数相等 | REF 的两个程序；字节部分只是计数 |
 | `HXRtUnits.cut_units`、`HXRtUnits.cut_never` | `RTAbort` 的 HTTP/2 一侧是流级执行；已关闭而没有读完的流永远读不完 | 无 |
 | `HXRtSettled.desk_history`、`HXRtSettled.desk_unsent` | `RTSettled` 的每条执行都有遵守放弃、归属忠实的历史；放弃的请求不会转发 | 后者的继续需要 `Kept` |
 
@@ -146,7 +146,7 @@
 
 <!-- entry limitations-scope 3795 -->
 
-- **HTTP/2 通信执行（HF-X-IV）**：执行要求读方与说方对同一帧理解相同，两端压缩表不同步而解出不同字段的情形不在其中。流量控制、SETTINGS 的内容、优先级、并发流数与服务器推送没有写入执行；「永远不会」的结论对遵守它们的执行仍成立，「仍可能」的结论没有检查它们。GOAWAY 只是声明，执行不强制。RT 的 HTTP/2 一侧没有字节，只接到流级。响应内容在代理作出决定时一次确定，不支持流式生成。只有 HTTP/2 下游、HTTP/1.1 上游；HTTP/2 上游与 HTTP/3 不在内。是否安全不在本线判定。
+- **HTTP/2 通信执行（HF-X-IV）**：执行要求读方与说方对同一帧理解相同，两端压缩表不同步而解出不同字段的情形不在其中。流量控制、SETTINGS 的内容、优先级、并发流数与服务器推送没有写入执行；「永远不会」的结论对遵守它们的执行仍成立，「仍可能」的结论没有检查它们。因此 `HFXH2Msg.delivered_said` 不能用来论证 HTTP/2 本身排除语义失步。GOAWAY 只是声明，与实际是否处理请求没有关联。REF 接到帧级，RT 的 HTTP/2 一侧没有字节，只接到流级。`HXRefH2.closed_execution` 的字节部分只说计数相等，不能单独解释成字节序列相等。引用范围见报告第八节。响应内容在代理作出决定时一次确定，不支持流式生成。只有 HTTP/2 下游、HTTP/1.1 上游；HTTP/2 上游与 HTTP/3 不在内。是否安全不在本线判定。
 
 <!-- entry roadmap-done 2292 -->
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
@@ -158,7 +158,7 @@
 | 中止、重置与未完成通信 HF-X-III（HFX21–HFX30），评审有条件通过，整改已完成 | 已完成、永远不会、仍可能三种执行事实；放弃的记录；接入 RT 含中止的执行；对照 RT 十二条执行与 IV-X 的关闭案例。HTTP/2 下游按字节读取由 HF-X-IV 完成 | [`hf-x-iii-v1.md`](hf-x-iii-v1.md) |
 
 <!-- entry roadmap-done 2295 -->
-| HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），待评审 | 帧与字节级的 HTTP/2 双端执行；消息的多区间来源与压缩表依赖；流级的终止事实；接入 REF 双端封闭系统、`RTAbort` 与 `RTSettled`；H2→H1 统一接口与错配执行。后续：流式生成与 HTTP/3 | [`hf-x-iv-v1.md`](hf-x-iv-v1.md) |
+| HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），评审通过 | 帧与字节级的 HTTP/2 双端执行；消息的多区间来源与压缩表依赖；流级的终止事实；接入 REF 双端封闭系统、`RTAbort` 与 `RTSettled`；H2→H1 统一接口与错配执行。后续：流式生成与 HTTP/3 | [`hf-x-iv-v1.md`](hf-x-iv-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
