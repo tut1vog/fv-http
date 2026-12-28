@@ -2,7 +2,7 @@
 
 <!-- entry results-main 1492 -->
 
-- **HTTP 执行语义 HF-X-I（HFX01–HFX10），已按第一次评审整改，待复审。** HTTP/1.1 一条连接两端的通信执行历史。`HFXRun.XRun` 在 HF 的双端步骤 `JStep` 上记录事件，每个事件带着所指动作的全部条件，因此历史里的事件都确实发生过（`HFXEvents.xrun_authentic`）；不以 `Steady` 为准入条件；去掉事件得到原来的运行（`HFXRun.xrun_jrun`），原来的每条运行都能补上事件并保留具体路径（`HFXRun.xlift`、`HXRead.jtr_xrun`）。请求与响应各有实例记录，提前响应并入响应组前后是同一实例（`HFXInst.early_kept`），连接自己的 408 不归于任何请求（`HFXInst.idled_alone`）。应用于 HS610：在以指定客户端响应读取事件结束的执行上，额外满足五个条件，即可重新建立它的条件性结论（`HXTail.tail_run_noviol_own`）；原来的十八项运行前提中十四项推出、两项由定义成立、两项不再需要。见 [`hf-x-i-v1.md`](hf-x-i-v1.md)。
+- **HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审。** HTTP/1.1 一条连接两端的通信执行历史。`HFXRun.XRun` 在 HF 的双端步骤 `JStep` 上记录事件，每个事件带着所指动作的全部条件，因此历史里的事件都确实发生过（`HFXEvents.xrun_authentic`）；不以 `Steady` 为准入条件；去掉事件得到原来的运行（`HFXRun.xrun_jrun`），原来的每条运行都能补上事件并保留具体路径（`HFXRun.xlift`、`HXRead.jtr_xrun`）。请求与响应各有实例记录，提前响应并入响应组前后是同一实例（`HFXInst.early_kept`），连接自己的 408 不归于任何请求（`HFXInst.idled_alone`）。应用于 HS610：在以指定客户端响应读取事件结束的执行上，额外满足五个条件，即可重新建立它的条件性结论（`HXTail.tail_run_noviol_own`）；原来的十八项运行前提中十四项推出、两项由定义成立、两项不再需要。见 [`hf-x-i-v1.md`](hf-x-i-v1.md)。
 
 <!-- entry results-proved 1692 -->
 
@@ -36,7 +36,7 @@
 - **HTTP 执行语义（HF-X-I）**：只覆盖一条 HTTP/1.1 连接的两端，协议切换之后的字节、代理、HTTP/2 与 HTTP/3 不在内。HS610 的条件性结论只在以指定读取事件结束、且满足五个条件（`HXTail.TailRun`）的执行上重新建立，不等于在任意执行上与原定理等价；其中「408 在同编号请求开始之后生成」在 `DomRange` 内是否必需尚未判定；`HCCI(strip)` 与 `Agree` 未处理。请求的消费与提交在 HF 里是同一步，这里没有拆开。
 
 <!-- entry roadmap-done 2292 -->
-| HTTP 执行语义 HF-X-I（HFX01–HFX10），整改后待复审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
+| HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
