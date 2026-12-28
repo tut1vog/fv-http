@@ -494,8 +494,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
 | 代理双连接执行历史 HF-X-II（HFX11–HFX20），评审有条件通过，整改已完成 | 代理与各条连接的联合历史，生成、取用、送达三个独立关系，字节来源，接入 `HFInterleave`、REF 与 RT。后续：HTTP/2、HTTP/3 与统一接口 | [`hf-x-ii-v1.md`](hf-x-ii-v1.md) |
 | 中止、重置与未完成通信 HF-X-III（HFX21–HFX30），评审有条件通过，整改已完成 | 已完成、永远不会、仍可能三种执行事实；放弃的记录；接入 RT 含中止的执行；对照 RT 十二条执行与 IV-X 的关闭案例。HTTP/2 下游按字节读取由 HF-X-IV 完成 | [`hf-x-iii-v1.md`](hf-x-iii-v1.md) |
-| HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），评审通过 | 帧与字节级的 HTTP/2 双端执行；消息的多区间来源与压缩表依赖；流级的终止事实；接入 REF 双端封闭系统、`RTAbort` 与 `RTSettled`；H2→H1 统一接口与错配执行。后续：流式生成与 HTTP/3 | [`hf-x-iv-v1.md`](hf-x-iv-v1.md) |
+| HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），评审通过 | 帧与字节级的 HTTP/2 双端执行；消息的多区间来源与压缩表依赖；流级的终止事实；接入 REF 双端封闭系统、`RTAbort` 与 `RTSettled`；H2→H1 统一接口与错配执行。解释一致的来源由 HF-X-V 完成 | [`hf-x-iv-v1.md`](hf-x-iv-v1.md) |
 | 可执行参考实现 REF（REF-F01–REF-F10） | 迁移到 HF 最终入口，代理双连接执行，按角色的已证合规子集与入口逐条对照，预先判定的支持输入与放弃连接的依据，请求目标与来源证据绑定，HTTP/3 的合法输入与错误码，可信边界，仓库 CI 的 `ref` 检查组。完整 HF 适用义务的实现符合性尚未证明 | [`ref/README.md`](../ref/README.md) |
+| HTTP/2 独立解释与压缩状态一致性 HF-X-V（HFX41–HFX50），预评审原则通过，待代码级复审 | 两端各自解释的执行；解释一致由两端各自合规推出；拒绝与读错的区分；流状态时差不构成错误；与 `WRun` 的双向关系；漏解头块的静默读错。后续：HTTP/3 执行语义 | [`hf-x-v-v1.md`](hf-x-v-v1.md) |
 | 可执行参考实现 REF-X（REF-X01–REF-X10）：HTTP/1.1 完整执行符合性 | 源站、客户端、代理各有一条针对同一次执行的总陈述，此前列为部分或未证的八个 HTTP/1.1 入口改为已证，代理与任意合规对端、多条上游连接的联合执行落入 `HFInterleave.run` | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
 | 可执行参考实现 REF-X（REF-X11 起）：HTTP/1.1 剩余入口与封闭系统 | 剩余 15 个入口中适用于 HTTP/1.1 的九个全部并入同一次执行的总陈述，八个无条件，`relay_response` 在封闭系统之外带有条件，三个 REF 程序合成封闭系统，每次执行都是 HF 的一次联合执行，用户收到的响应有确定的来源，不需要前提（REF-R1 已证明）。HTTP/1.1 阶段冻结 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) |
 | 可执行参考实现 REF-X（REF-X26–REF-X35）：HTTP/2 完整执行符合性 | 控制器改为直接在 HF 审计状态上运行，适用于 HTTP/2 客户端和源站的 HF 入口全部已证，包括流量控制、流复位、GOAWAY、中间响应和尾部。内部失败证明为不可达。合法的 CONNECT 在单条流上被拒绝，失败的连接也逐条报告结果。剩余义务登记为 REF-H2-2 至 REF-H2-8 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#10-http2-阶段的结论) |
@@ -505,6 +506,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 可执行参考实现 REF-X（REF-X66–REF-X75）：HTTP/3 流复位、GOAWAY、取消与 QPACK 动态表 | 封闭系统扩充到用户取消、源站拒绝、流复位、STOP_SENDING 和 GOAWAY，每条请求都有结局和原因，运行必然结束。在不改动控制器的前提下加上动态表层，双方各自选定表容量和阻塞流上限，任意的跨流越序到达都不造成传输模型中的死锁，每次执行对应一次静态表的执行，双向的编码器与解码器都落入 HF 的历史。实际用到动态编码的是源站的响应，用户不断提出要求时的公平调度定理尚未证明。用户评审有条件通过，REF-F25 至 REF-F27 已整改。REF-H3-2 关闭，REF-H3-3 收窄，新增 REF-H3-10 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md#http3-的流复位goaway-与动态表) |
 | 参考实现与 HCC-X 的对应 RS（RS01–RS10，即用户原表 X66–X75） | 三个封闭系统的统一投影、无冲突、完成执行的 Safe、缺少完整性事实的执行的 Gap 分类。后续：SD-II 登记被拒绝消息的登记方式并处理截断的消息（RS-O1），HF-X 支持 HTTP/2、HTTP/3 后接上交换表（RS-O2） | [`rs-v1.md`](rs-v1.md) |
 | HTTP/1.1 的安全结论与状态码 RS-II（RS11–RS20） | 两跳裁决的精确判据，哪些状态码足以推出 Safe，上游响应的处置，Gap 的执行见证。后续：SD-II 决定确知未读的请求与只凭请求头的答复怎样了结（RS-P1、RS-P2） | [`rs-ii-v1.md`](rs-ii-v1.md) |
+| 对应历史与裁决稳定性 RS-III（RS21–RS30） | 忠实历史的定义与存在，裁决唯一，只看执行的可判定判据，以及不忠实时裁决不唯一的见证。后续：SD-II 决定抽取规则怎样登记读取时机与没有送出的请求（RS-P5、RS-P6） | [`rs-iii-v1.md`](rs-iii-v1.md) |
 | 往返执行 RT-I | 已验收：三方系统，由执行算出的两跳观测，七次具体执行的裁决，对任意执行的配对结论 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTEx.v`、`theories/RTGen.v`、[`rt-i.md`](rt-i.md) |
 | 往返执行 RT-II | 已验收：正确代理的任意执行没有冲突；请求目标有身份时，结束的执行判 Safe；四个非空实例，反例不满足前提 | `theories/RTConv.v`、`theories/RTProxy.v`、`theories/RTWay.v`、`theories/RTHops.v`、`theories/RTRight.v`、`theories/RTRightEx.v`、[`rt-ii.md`](rt-ii.md) |
 | 往返执行 RT-III-A | 已验收：带流重置与上游关闭的系统，任意执行没有冲突，十二次合法中止的裁决，三类已证明的 Gap 充分原因 | `theories/RTAbort.v`、`theories/RTAbortObs.v`、`theories/RTAbortEx.v`、[`rt-iii-a.md`](rt-iii-a.md) |
