@@ -1,0 +1,183 @@
+# SD-II-VI：HCC-X v0.2 整合
+
+**状态：SD-II-VI-5（21 项历史回归）用户已批准（PR #872 评审，版本 `505cd4ec`）；v0.2 尚未冻结。** HCC-X v0.1 冻结不变；本阶段只建立整合候选，不应用。不新增评价体系。
+
+## 一、三层结构
+
+按用户的建议，候选分为三层：
+
+| 层次 | 回答的问题 | 判定 | 已整合的候选 |
+| --- | --- | --- | --- |
+| 观察有效性 | 记录能否代表一次自洽的通信执行 | Invalid（两跳 `UV02.QTIll`） | V-C9（`UCand2.TWFV`） |
+| 通信一致性 | 是否已经存在可确认的通信冲突 | Viol（`UV02.QViol`、`UV02.QTViol`） | V-C8（`UViewC.HConflictC`）、V-C2（`UCand.SameStartD`）、V-C9（`UCand2.TConflictV`） |
+| 证据完整性 | 是否掌握足够证据确认通信安全 | Safe / Gap（`UV02.QSafe`、`UV02.QGap`） | V-C8（`Res408C`）、V-C1（`UClose.Abandoned`）、V-C7（`UClose.Unconsumed`）、V-C6（`UCand.TCompleteR`） |
+
+## 二、SD-II-VI-1 的结论（`theories/UV02.v`）
+
+| 定理 | 结论 |
+| --- | --- |
+| `UV02.samestart_conflictC`、`UV02.q_conflict_C` | 写方记录完整时，V-C2 不在 V-C8 的冲突之外增加任何东西；两者只在写方记录不完整时有区别 |
+| `UV02.safe_Q`、`UV02.safeC_Q`、`UV02.safeA_Q`、`UV02.safeU_Q` | v0.1 与各单独候选判 Safe 的一跳观察，整合候选仍判 Safe |
+| `UV02.tsafe_Q`、`UV02.tsafeR_Q` | 两跳同上 |
+| `UV02.qviol_violD` | 整合候选的每个 Viol 都是 v0.1 的 Viol 或 V-C2 新增的 Viol |
+| `UV02.viol_out` | v0.1 的 Viol 离开 Viol 的唯一途径是 V-C8 的终止性连接级 408 |
+| `UV02.qtviol_tviol`、`UV02.faithful_Q`、`UV02.qtsafe_not_viol` | 两跳：候选 Viol 都是 v0.1 Viol；物理代理的忠实观察上两者一致；v0.1 Viol 不会变成 Safe |
+| `UV02.qverdicts_disjoint`、`UV02.qtverdicts_disjoint` | 判定两两互斥 |
+
+**回归（各候选的代表见证在整合后保持各自的判定变化）：**
+
+| 见证 | v0.1 | 整合候选 | 来源 |
+| --- | --- | --- | --- |
+| `UV02.r_early_viol` | Gap | Viol | V-C2 |
+| `UV02.r_abandon_safe` | Gap | Safe | V-C1 |
+| `UV02.r_unread_safe` | Gap | 有声明时 Safe，无声明时不是 Safe | V-C7 |
+| `UV02.r_head_safe` | Viol | Safe | V-C8 |
+| `UV02.r_two_ill` | Viol | 记录无效（冲突诊断保留） | V-C9 |
+| `UV02.r_two_kept` | Viol | Viol | V-C9（忠实重建） |
+
+各候选之间没有出现相互抵触：V-C2 只在写方记录不完整时起作用，V-C1 的合法放弃使用部分读取记录，不会触发 V-C2；V-C8 的放宽只针对终止性 408。
+
+## 三、尚未完成（后续步骤）
+
+1. **SD-II-VI-2：接入 HF-X 生命周期事实。** V-C1、V-C6、V-C7 目前仍依赖记录标志（Aborted、声明列表 u）。用户要求以 HF-X 的执行事实支撑：V-C1 对应 `HFXStatus.GivenUp`（须写明最终响应归属 `ri_group g = i`），V-C7 对应 `HFXStatus.Unconsumed`，V-C6 对应 `HFXWhole.Forsaken`。需要的是“记录标志由执行事实推出”的投影定理。RS 移交的 RS-P1（确知未读且以后也不会读）与 V-C7 同类，RS-P2（只凭请求头答复后的了结）与 V-C1 同类。
+2. **方法一致性。** `UViewC.MethCons` 暂不进入有效性层：按用户对 F263 的裁决，先区分记录错误与客户端实际用错方法。
+3. **目标身份、响应转换、信息性响应**（O-RT-2、O-RT-1、V-12），以及部分消息（O-RT-3、V-14、RS-P4）与代理弃用响应的登记（RS-P3）。
+4. **21 项违反证明的完整回归**（L1、L2 走单跳边界与视图条款，L3 见第八节），以及新增 Safe 的四个问题与 `RTOverEx.Keeps` 五项必要检查。
+5. **用 HS、IV、RT、RS 的执行验证可满足性**（含 F260）。
+
+## 四、SD-II-VI-2：从 HF-X 运行到 HCC-X 观察（`theories/UHfx.v`，进行中）
+
+按协调者的安排，这条投影由 SD-II 建立，HF-X 只陈述执行事实。RS 的 `RSLedger`、`RSH1`（#866）投影到 `XOne.obs`（不带八位组区间），V-C1、V-C7 所在的一跳候选建在 `XOneH1B.hobs` 上，需要每条消息的八位组区间，所以这里另建 `UHfx.hx`，取法与 `RTObs.hopB` 相同：
+
+- 客户端写出的请求取 `HFXInst.begun`，区间是它在连接上的八位组 `qi_at`、`qi_text`；服务器的读取取 `HFXInst.takes`，区间是该次读取实际消耗的 `tk_from`、`tk_to`；被拒绝的请求记为只知道角色的读取；`Idled` 不算请求；
+- 服务器写出的响应取 `HFXInst.gens`（`ri_span`，归在它所属的组下），客户端读取取 `HFXInst.reads_in`（归在客户端交给的请求下）；
+- 请求的内容起点 h1st 在本次执行的八位组上量（V-15），不用重新序列化的文本；
+- 每端的记录包含该端写过、读过的一切，所以两边记录都是完整的。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UHfx.unconsumed_proj` | HF-X 的 `HFXStatus.Unconsumed` 推出投影上 V-C7 的条件 `UClose.Unconsumed` |
+| `UHfx.never_consumed_verdict` | HF-X 自己的运行 `HFXStatusEx.never_consumed`（请求完整发出、从未被读、连接关闭）：v0.1 判 Gap；有 HF-X 提供的声明时 V-C7 与整合候选判 Safe；没有声明时 V-C7 不判 Safe |
+| `UHfx.given_up_parts` | HF-X 的 `HFXStatus.GivenUp`，加上响应为最终响应（状态码不低于 200）且客户端读到，推出 `UClose.Abandoned` 除部分读取以外的各项：服务器没有读取记录、服务器阶段为 Aborted、双方各有该请求的最终响应 |
+| `UHfx.read_then_left_proj` | HF-X 的 `read_then_left` 运行在投影上服务器阶段为 Aborted，但请求没有任何读取：缺的正是请求头那一次部分读取 |
+
+**缺口（已向 HF-X 提需求）：** 服务器读了请求头又放弃的请求（`XsHead` 后 `XsDrop`），请求头在服务器输入中的区间不是 HF-X 事件里的事实：`XsHead` 不消耗八位组，也不带位置。投影不编造这段区间，`bp` 暂为空，因此 V-C1 还不能完整由执行推出。此外 `UClose.Abandoned` 要求该请求是客户端写出的最后一个请求、响应状态码不低于 200（`GivenUp` 的 `gu_said` 只要求非 1xx 临时响应，101 不算最终响应），这两条在 `given_up_parts` 中作为前提写明。
+**V-C1 补全（待 HF-X-V 合入后提交）：** HF-X 已证明放弃请求的请求头区间（`HFXHeadAt.given_up_span`，原始通信字节，八位组即请求头本身，客户端在同一段写出的也是它）。据此 `UHfxHead.given_up_abandoned` 证明：`GivenUp`、该请求是客户端开始的最后一个请求、服务器写出且客户端读到其最终响应，则投影（部分读取取 HF-X 给出的区间）上成立 V-C1 的合法放弃。该文件依赖 HF-X-V 的 `HFXHeadAt.v`，随其合入后提交。
+
+### 两跳：V-C6（`theories/UHfx2.v`）
+
+HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游都是 HTTP/1.1）投影为两跳观察 `UHfx2.hx2`（由 `XTwoEx.J11` 判定）：A 跳是下游连接，B 跳是第一条上游连接，各按 `UHfx.hx` 投影；中间方放弃的请求（`HFXFate.leaves`）在 A 跳上的中间方阶段记为 Aborted；转发对来自用手中请求做成的上游请求（`sd_src`），只有全部上游请求都在 0 号连接上时才声明完整；下游响应的来源是中间方自身（Own、InPlace）或中间方读作该响应的上游实例（完整读到的 OfHand）；仍在到达中就转出的响应不列出，来源列表随之声明不完整；被替换、被放弃（`HFXFate.drops`）的上游响应分别记为 Replaced、Abandoned。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UHfx2.forsaken_abandoned` | 上游请求都在 0 号连接上时，HF-X 的 `HFXWhole.Forsaken`（完整收下、放弃、既未转发也未答复）推出投影上 V-C6 的 `UCand.AbandonedReq` |
+| `UHfx2.whole_forsaken_proj` | 在 HF-X 自己的运行 `HFXWholeEx.whole_forsaken` 上成立 |
+
+按 HF-X 的 F07，`Idle` 加 `Left` 不足以说明请求已完整收到（`HFXWholeEx.idle_left_early`），所以这里用的是 `Forsaken`（其中含 `LeftWhole`），没有用 `Idle`。
+
+## 五、RS-II 移交登记（用户 07:32 裁决）
+
+用户接受 RS 的四项移交，分别并入下列 v0.2 候选：
+
+| 移交项 | 内容 | 并入 | 在 SD-II-VI 中的对应 |
+| --- | --- | --- | --- |
+| RS-P1 | 完整写出、源站永远未读 | V-C7 | `UHfx.unconsumed_proj`（由 HF-X 的 `HFXStatus.Unconsumed` 推出） |
+| RS-P2 | 仅凭请求头提前答复后的了结 | V-C1 | `UHfx.given_up_parts`，部分读取区间随 HF-X-V 接上 |
+| RS-P3 | 上游响应处置须有记录 | 投影忠实性要求 | `UHfx2.hx2` 的处置表：被替换记 Replaced，被放弃记 Abandoned；来源只取中间方实际读作该响应的上游实例 |
+| RS-P4 | 残缺消息 | V-14、O-RT-3 | 第三步统一处理（`RSEx.cut_head_apart` 为永久回归） |
+
+**v0.2 回归：`RSStatusEx.lost_unread` 与 `RSStatusEx.lost_answered`。** 两次执行在用户与代理一侧的观察相同，源站事实不同：前者源站没有读到请求，后者源站读完并生成了 200，但响应没有回到代理。v0.1 在 RS 构造的对应历史上分别判 Gap、Safe（`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe`）。回归要求：
+
+1. 在 v0.2 下重新给出两者的裁决，引用的是同一组对应历史；
+2. 如果 V-C7 使 `lost_unread` 也判 Safe，必须同时保留两次执行在源站处理事实上的区别（源站读取字节数、是否生成响应）。安全判定相同，不等于业务处理结果相同；
+3. 不假设同一执行的所有忠实对应历史裁决唯一（这是 RS-III 的问题）。
+
+这些名字在 #873 中，待其合入后写成 Rocq 回归。
+
+## 六、SD-II-VI-5：冻结的 21 项违反证明在 v0.2 下回归（`theories/UV02R.v`）
+
+在 v0.2 下，一跳的 v0.1 违反只能经由 V-C8 的连接级 408 离开 Viol（`UV02.viol_out`），两跳的只能经由 V-C9 的记录检查离开。基础引理：请求方向的冲突、两个方向的边界冲突、组件冲突、重叠冲突，在任何良构观察上都是 v0.2 违反（`UV02R.req_Q`、`UV02R.boundary_Q`、`UV02R.comp_Q`、`UV02R.overlap_Q`）。原因是 V-C8 的 408 是响应方向的最后一次读取，且位于写出区间上，去掉它之后，错位的响应读取仍然存在（`UV02R.boundary_stripC`）。逐项回归保留原有前提，结论改为 v0.2 的违反：
+
+| 单元 | 层级 | v0.1 依据 | v0.2 回归 |
+| --- | --- | --- | --- |
+| PH-01 | L1 | `XOneH1Hist.x_ph01` | `UV02R.x_ph01_Q` |
+| PH-05 | L1 | `XOneH1Hist.x_body_next` | `UV02R.x_body_next_Q` |
+| PH-06 | L1 | `UHist1F.crosses_x` | `UV02R.crossesX_Q` |
+| PH-08 | L1 | `XOneH1Hist.x_starts_inside`、`UHist1F.starts_inside_x` | `UV02R.x_starts_inside_Q`、`UV02R.startsX_Q` |
+| PH-10 | L1 | `XOneH1Hist.x_field_split` | `UV02R.x_field_split_Q` |
+| PH-19 | L1 | `XOneH1Hist.x_early_cut` | `UV02R.x_early_cut_Q` |
+| PH-20 | L1 | `UHist1.early_end` | `UV02R.early_end_Q` |
+| PH-23 | L1 | `XOneH1Hist.x_ph23` | `UV02R.x_ph23_Q` |
+| PH-24 | L1 | `XOneH1Hist.x_role_split` | `UV02R.x_role_split_Q` |
+| PH-32 | L1 | `UHist2.facts32_viol` | `UV02R.facts32_Q` |
+| PH-33 | L1 | `UHist1F.starts_inside_x` | `UV02R.startsX_Q` |
+| PH-39 | L1 | `XOneH1Hist.x_ph39_next` | `UV02R.x_ph39_next_Q` |
+| PH-40 | L2 | `XOneH1Hist.x_cross_record`（响应方向边界） | `UV02R.x_cross_record_Q` |
+| PH-03 | L2 | `UHist1.other_end` | `UV02R.other_end_Q` |
+| PH-02 | L3 | `UMech.m02`；忠实重建 `UFaith2.f02_viol` | `UV02R.m02_Q`、`UV02R.f02_Q` |
+| PH-21 | L3 | `UMech.m21`；`UFaith2.f21_viol`、`UFaith2.f21_two` | `UV02R.m21_Q`、`UV02R.f21_Q`、`UV02R.f21two_Q` |
+| PH-25 | L3 | `UMech.m25_diff`（HCC-X1 视图） | 不变：v0.2 不改变 `XOne.obs` 上的视图冲突 |
+| PH-26 | L3 | `UMech.m26_diff`（HCC-X1 视图） | 不变：同上 |
+| PH-28 | L3 | `UMech.m28`；`UFaith2.f28_reparse` | `UV02R.m28_Q`、`UV02R.f28_Q` |
+| PH-29 | L3 | `UFaith.f29_two`（忠实重建） | `UV02R.f29_Q` |
+| PH-30 | L3 | `UFaith.f30_two`（忠实重建） | `UV02R.f30_Q` |
+
+另有 `UV02R.x_target_split_Q`、`UV02R.x_method_split_Q`、`UV02R.x_component_Q`、`UV02R.late_end_Q`、`UV02R.rest_as_new_Q`，覆盖 `XOneH1Hist` 与 `UHist1` 中其余的违反谓词。
+
+**结论：** 21 项在 v0.2 下全部保持违反，前提不变（用户已批准）。
+
+**限制（F284）：** 这里的“v0.2”是当前的分层整合候选。一跳判定已整合 V-C8、V-C2（`UV02.QConflict`），但两跳判定 `UV02.QTViol` 仍建在 `XTwoHF.J21 = jd x1p h1p p1 v1of` 上，其中 B 跳的单跳接口是旧的 `XTwo.h1p`（v0.1 的 `HConflict`、`HComplete`），响应转换仍是 `XTwo.fwd1`。所以两跳层目前只整合了 V-C9、V-C6。“21 项在完整嵌入新版单跳语义和 V-C4 响应转换的最终两跳判定器下保持违反”仍为 OPEN，须在 v0.2 冻结前解决（F285、F286）。这 21 项从此作为 HCC-X 与 SD-TR 共同的历史回归基线，后续修改以保持它们为硬性要求。唯一的变化在 PH-29、PH-30 的 SD-II-U 机制观察 `UMech.t29`、`UMech.t30`：它们转发到 B 跳上不存在的交换，V-C9 判为记录无效（`UV02R.m29_ill`、`UV02R.m30_ill`，冲突诊断保留）。这两项的违反按用户对 F278 的裁决，由忠实重建承担。
+
+## 七、RS-III 移交（PR #877，尚未合入，仅登记）
+
+- **RS-P5：** 同一条可达执行，有两组八位组一致、行为都被 HF 允许的历史，一组判 Safe，一组判 Gap（`RSTwoWays.two_ways`）。两者的区别只在代理答复 417 时，历史登记的是请求已读完还是只看到请求头。抽取规则需要按实现自己的读取结果，登记答复时请求是否已读完；加上这一条后裁决唯一（`RSFaithful.verdict_stable`）。`told_whole` 的两组历史列为回归用例。这与 V-C1 和 HF-X 的 `HFXHeadAt` 区间事实同类。
+- **RS-P6（用户已接受为投影缺口，交 SD-II；`UHfx.written_stage` 已获批准）：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。`UHfx` 的投影与 HF-X 的阶段直接衔接：写方记录上的请求是客户端开始的请求（`HFXOctets.Generated`），它的阶段为 Ended 当且仅当每个八位组都已写出（`UHfx.written_stage`，即 `HFXOctets.WrittenWhole`）；只写出一部分或完全没写出的请求是 Going（客户端看到连接结束后为 Aborted），不会是 Ended。两跳投影中，上游请求只能在已打开的连接上开始（`HFXProxy.PSend` 要求连接存在）。
+- **RS-P5（用户已接受，纳入统一投影要求）：** 登记答复时请求是否已读完，按实现自己的读取结果；`UHfx` 中服务器的读取取自它实际的 `XsTake`，请求头读取的区间来自 `HFXHeadAt`。
+
+## 八、SD-II-VI-3：目标身份、响应转换、信息性响应、部分消息
+
+### O-RT-2 目标身份（V-C10，`theories/UTarget.v`）
+
+RT 的 `RTRightEx.two_slashes_gap`：请求 `OPTIONS //x` 在正确且完整的执行中判 Gap，原因是它的目标类别为 `TUnsupported`，尽管模型已经做出了目标身份（路径 `//x`）。根源在 `SNTarget.supported`：它在 `HFUri.parse_ref t` 上判断请求是否针对整个服务器，即把目标当作一般 URI 引用来读，而 `//x` 这样读是权威部分为 `x`、路径为空的网络路径引用。按 RFC 9112 §3.2.1，origin-form 就是绝对路径，`//x` 是路径；针对整个服务器的请求是 asterisk-form，或代理转发的空路径 absolute-form（§3.2.4），origin-form 从来不是。
+
+候选 V-C10（`UTarget.supported2`、`UTarget.tclass2`）只对 absolute-form 做整服务器判断，其余不变。HCC-X v0.1 与 `SNTarget` 不改。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UTarget.tclass2_change` | 两种分类只在 origin-form、OPTIONS、`parse_ref` 读出空路径且无查询时不同，此时旧分类为 `TUnsupported` |
+| `UTarget.tclass2_ident` | 新分类为 `TIdent` 时，要么旧分类也是，要么是上面这一种情况且模型做出了身份：V-C10 不接受模型没有做出的目标身份 |
+| `UTarget.slashes` | RT 的请求：旧分类 `TUnsupported`，新分类 `TIdent` |
+| `UTarget.cases_kept` | `SNTarget.tclass_cases` 的其余情形（`*`、`http://a`、CONNECT、`/x`）类别不变；`GET //x` 仍为 `TIdent` |
+
+**用户裁决：批准纳入 v0.2。** 后续要求（F290、F291）：证明新身份的 authority 为 Host 给出的 `a`、path 为 `//x`，且不会与其他资源的身份合并；接入 RT 的 `two_slashes_gap`，证明该正确执行由 Gap 变为 Safe；核查 H2、H3 的目标身份缺口。
+
+这是完整性方向的放宽，不涉及冲突判定。尚未完成：把 `tclass2` 代入 RT 的观察，证明 `two_slashes` 在 V-C10 下判 Safe；以及 REF 的 HTTP/2、HTTP/3 来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`），需要先确认它们是否属于同一原因。
+
+### O-RT-1 响应转换（V-C4，`theories/UConvR.v`）
+
+HCC-X v0.1 的转换关系 `XTwo.fwd1` 要求保留所有端到端字段，端到端由 `SNField.e2e` 判定，用的是请求侧的重建字段表 `HFProxy.remade_req`。响应方向沿用同一关系，所以代理按 RFC 9110 §11.7.3 删除 `Proxy-Authentication-Info` 也破坏转换（`RTConv.auth_info_dropped`，RT-F08 已改为合法字段值）。
+
+候选 V-C4（`UConvR.e2e_r`、`UConvR.fwd1r`）在响应方向改用响应侧的表 `HFProxy.remade_resp`，请求方向不变。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UConvR.e2e_differ` | 两种端到端判定只在两张表之一列出该字段名时不同 |
+| `UConvR.auth_info_r` | RT 的响应删除该字段后，在 `fwd1r` 下是合法转换，在 `fwd1` 下不是 |
+
+尚未完成：以 `fwd1r` 构造两跳判定器，并重跑 `UMech.m28` 等依赖转换的回归。
+
+**用户裁决（复审 `b10ea88c`）：方向批准，整合前须补约束。** 列入 `remade_resp` 的字段在 `fwd1r` 中不再受保持关系约束，但“允许重建”不等于“允许任意修改”。`HFProxy.FwdResp` 对这些字段另有约束（Date：`fr_date`、`fr_date_made`、`fr_dated`；代理认证字段：`fr_proxy_auth`；Via：`fr_via`；Content-Length：`fr_length`、`fr_framed`），`fwd1r` 没有包含它们：例如只有 Date 被无依据改写的响应，`fwd1r` 不会发现差异。V-C4 正式应用前，须把字段分为必须保持（比较有效语义）、允许删除（有独立协议或代理操作依据）、允许重建（检查适用的重建约束）、不属于当前安全性质（登记排除理由）四类（F292、F293）。不要求复制 `FwdResp` 的全部合规要求，只确定哪些转换差异具有独立的通信错误意义。在此之前 V-C4 只是登记的候选。
+
+### V-12 信息性响应（仅登记）
+
+用户的方向：同一个键上，前若干行是 1xx，最后恰好一行终局响应，1xx 不出现在终局之后；同一跳两侧对 1xx 的边界与归属必须一致，语义内容不要求一致。现有 HCC-X 的 `ExtraFinal` 已限制终局响应只有一个；1xx 的边界与归属由 `Boundary` 与读写配对覆盖。是否需要新增条款（1xx 出现在终局之后），要先有带 1xx 的执行见证，再交用户裁决。main 上已有的材料：
+
+- IV-X-D3-A（`implementations/lifecycle/HccInterim.v`）：HAProxy 与 nginx 函数模型的联合执行，带 `100 Continue`。`HccInterim.interim_observed` 给出一次执行的观察，在 HCC v1 中良构、一致，目标身份齐全时为 Safe（`HccInterim.interim_verdict`）。这是 HCC v1 的观察（同键上 100 与终局响应并存），可经 `XOneH1Hist.alpha_e` 转到 HCC-X 的一跳观察；转换后在 v0.1 与 v0.2 下的裁决尚未证明。该目录依赖 HAProxy 模型库，不在 `theories` 的构建中，需要确认能否在本线引用。
+- RS-II 的 RS16：REF 封闭系统中没有中间响应（`RSStatus.single_answers`）；对端为任意 HF 机器时，最终响应之前可以有中间响应，三种处置结局仍成立（`RSFate.joint_kept`）。这是对任意执行的结构性结论，没有给出一条具体的带 1xx 的执行，也没有整链判据，不能直接作 V-12 的见证。
+- HF-X：`XsEarly` 可以生成 1xx 而不关闭连接（`HFXRun.SOccurs` 中 `interim` 一支），`UHfx.hx` 可以把这样的运行投影为一跳观察；目前 HF-X 的示例运行里没有带 1xx 的。
+
+### 部分消息：V-14、O-RT-3、RS-P4（仅登记）
+
+V-14 已定：被拒绝并已答复的消息登记为“读到过一条请求、内容未知”，同一执行判 Gap（`RSEx.cut_head_apart` 为永久回归）。O-RT-3 的反面对照 `RTCutEx.half_forgotten`（省略已开始的请求并标为完整，得到 Safe）说明不能靠删记录了结。可用的执行事实：HF-X 的 `HFXHeadAt.headed_span` 给出任何读过请求头的请求的区间，`UHfx` 的投影据此可以把部分读取登记在 `bp` 上，而不是省略。具体条款待 HF-X-V 合入后，与 V-C1 一起提交。
+
+SD-TR（PR #879，尚未评审）的相关结果，供设计参考：HCC-X 的执行观察分不出 `half_right` 与 `half_wrong` 两次可达执行（`TRHcc.no_reading`），后者已把别人回答的开头交给了客户端；登记每个已经开始的回答的来源，就能把两者区分开（`TRHcc.begun_decides`）。这说明部分消息的登记不只是请求方向的部分读取：响应方向已开始交付的回答，也需要登记它的来源。
