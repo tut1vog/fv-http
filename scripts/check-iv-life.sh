@@ -110,7 +110,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
         bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v, HccClose.v, HccJoint.v, HccPartial.v, HccExpand.v, HccMerge.v, HccInterim.v, HccFeed.v, HccLate.v, HccLess.v, HccEarly.v and their witnesses only")
     xone = {w for _, w in loaded if re.match(r"XO|XT", w)}     # HCC-X v0.1, frozen: only where a state is extracted for it and judged
     six = {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}
-    if xone != {"HccXLess.v": {"XOne", "XOneDec", "XOneH1B"}, "HccXSeen.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXLook.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXRun.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXSafe.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXSafeWit.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccTwoLook.v": six, "HccTwoSeen.v": six | {"XTwo"}, "HccTwoFirst.v": six | {"XTwo"}, "HccTwoSafe.v": six | {"XTwo"}, "HccTwoWit.v": six | {"XTwo"}}.get(base, set()):
+    if xone != {"HccXLess.v": {"XOne", "XOneDec", "XOneH1B"}, "HccXSeen.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXLook.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXRun.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXSafe.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXSafeWit.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccTwoLook.v": six, "HccTwoSeen.v": six | {"XTwo"}, "HccTwoFirst.v": six | {"XTwo"}, "HccTwoSafe.v": six | {"XTwo"}, "HccTwoWit.v": six | {"XTwo"}, "HccTwoFinal.v": six | {"XTwo"}}.get(base, set()):
         bad.append(f"{f}: loads {sorted(xone)} of HCC-X, expected it in the files HccX*.v and HccTwo*.v only")
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
@@ -135,7 +135,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 2755 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 2758 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
