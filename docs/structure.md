@@ -239,6 +239,15 @@
 | `theories/HXRead.v` | HFX08：HF-X 执行与 `JTr`、`STRun`、`JPathG`、响应区间的关系，反例执行 `cross_apart` |
 | `theories/HXTail.v` | HFX09：在满足 `TailRun` 的执行上重新建立 HS610 的条件性结论 `tail_facts`、`tail_run_noviol_own` |
 | `theories/HXEx.v` | HFX09：HS516 的执行与一条提前响应的执行 |
+| `theories/HFXOctets.v` | HFX-F04：消息的生成、写出、到达、读取四个阶段，字节来源 `put_origin`、`got_origin`、`over_origin`（[`hf-x-ii-v1.md`](hf-x-ii-v1.md)） |
+| `theories/HFXOctetsEx.v` | HFX-F04：没写完就关闭、却被读成完整响应的执行 `cut_short` |
+| `theories/HFXProxy.v` | HFX12–HFX16、HFX18：代理与各条连接的联合执行 `PRun`，投影、擦除、提升，来源记录 |
+| `theories/HFXHops.v` | HFX13–HFX17：`GeneratedFor`、`SelectedByProxy`、`DeliveredAs`、`SentFor`，中止与关闭 |
+| `theories/HFXLink.v` | HFX11、HFX18：`HFInterleave.run` 与联合历史的双向联系 |
+| `theories/HFXPairEx.v` | HFX14–HFX17：配对正确与错配、只凭请求头转发、响应中途断开的执行 |
+| `theories/HXRt.v` | HFX19：`RTSys.Exec` 的联合历史 `exec_history` 与事件对应 |
+| `theories/HXRef.v` | HFX20：`RefRelayJoint.Joint` 的联合历史 `joint_history` 与配对定理 `ref_pairs` |
+| `theories/HXPair.v` | HFX20：两条连接各自有序时的选取链 `chain` |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
