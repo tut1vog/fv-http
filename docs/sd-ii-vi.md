@@ -546,3 +546,13 @@ SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察
 - `ok_rep`：在没有内容的响应上，判定只有在写出的值是代理自己生成的表示长度的十进制形式时，才接受一个改写过的 Content-Length（单向：接受推出相等）。写出的值不能证明自己，代理没有计算过的值不被接受。
 
 3 条定理 Print Assumptions 闭合。边界：`genrep` 由各代理自己的执行语义给出（转换表示的代理，由它的转换给出），这是各系统的义务；RT 的网关不改转发响应的长度，不需要生成记录。用户评审中的 F298"来源仍待证明"由此变为：来源接口已定义并与判定绑定，具体代理的生成记录各自证明。
+
+## 三十九、BoundaryOK 接入最终接口（`theories/UBoundOK.v`，候选，草稿）
+
+SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ EndCorrect`，`bound_exactly`：它成立恰当没有请求被解释错。`UBoundOK.HEndOK`：读方完整取走的请求（`br`）在它起点所在的写出请求的结尾结束；`HBoundOK := HIntact ∧ HEndOK`，`hboundb_ok`；回归 `r_short_end`（写出 [0,10)、完整取走为 [0,5)：完整但结尾错）、`r_unread_ok`。`UFinalI.FConfB` 改为 `¬HBoundOK`（`bound_viol`；`intact_viol` 由它推出）。`HEndOK` 与 `EndCorrect` 在 SD-TR 观察的执行上一致，请 SD-TR 证明。
+
+## 四十、F312：最终接口上的回归（第一部分，`theories/UFinalR.v`）
+
+- `final_viol`、`final_ill`：只有两跳记录的最终观察 `embed t` 上，`UV02T` 的两跳违反是最终违反（属于归属冲突 `FConfR`），记录无效仍无效。冻结 21 项中的两跳单元 PH-21、PH-28、PH-29、PH-30 在最终接口上保持判定：`r_f30`、`r_f29`、`r_f21two`、`r_f28`、`r_m21`、`r_m28`（违反），`r_m30_ill`、`r_m29_ill`（记录无效）。
+- `dviol_fviol`：`UObsD` 的违反（`DMis` 或两跳冲突）在没有长度日志时是最终违反，SD-TR 的 Viol 对照（`half_wrong`、`begun_wrong`，经 `TRVerdict.final_runs`）因此保持 Viol。
+- `dsafe_fsafe`：`UObsD` 的 Safe 加上其余义务（长度检查、目标身份、边界、没有未封闭的剩余）即最终 Safe。SD-TR 的 Safe 对照、一跳单元、HS、RT、RS 执行在最终接口上的回归是 F312 的后续部分。

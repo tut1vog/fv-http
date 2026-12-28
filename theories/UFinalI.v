@@ -22,17 +22,17 @@
     intact is a violation); [rest_gap] (a rest without the seal is a Gap,
     not a violation, F304); [unknown_fgap] (an unknown length is a Gap).
 
-    The boundary obligation is [HIntact] only: the user's candidate
-    [BoundaryOK] also asks [EndCorrect] (an announced end is right,
-    [TRConsume.end_short]), which SD-TR-IV (TR31) is to extract; how
-    v0.2 takes it in depends on SD-TR-IV.
+    The boundary obligation is SD-TR-IV's candidate [BoundaryOK] on the
+    observation ([UBoundOK.HBoundOK]: [HIntact] and an announced end is
+    right); [bound_viol].  How v0.2 takes it in depends on the user's
+    review of SD-TR-IV (#896).
 
     Which candidates are in this interface is the user's to decide: the
     consumption condition is SD-TR-III's candidate [TRConsume.Intact]
     (#895, not yet reviewed), V-C13 is not in it. *)
 From Stdlib Require Import List.
 From FvHttp Require Import XOne XOneView XTwo.
-From FvHttp Require UObsD UObsC UConsume UTargetRT UV02T XOneH1B.
+From FvHttp Require UObsD UObsC UConsume UBoundOK UTargetRT UV02T XOneH1B.
 Import ListNotations.
 
 Set Default Goal Selector "!".
@@ -49,7 +49,7 @@ Definition FValid f := UObsC.CValid (of_c f).
     covers the other ([TRConsume.later_apart]); [fviol_kind] says which
     one a violation breaks. *)
 Definition FConfR f := UObsC.CConf (of_c f).
-Definition FConfB f := ~ UConsume.HIntact (hopB f).
+Definition FConfB f := ~ UBoundOK.HBoundOK (hopB f).
 Definition FConf f := FConfR f \/ FConfB f.
 Record FDone (f : obsF) : Prop := {
   fd_settled : UObsD.DDone (UObsC.oc_obs (of_c f));
@@ -79,8 +79,10 @@ Proof. intros S. exact (UObsC.csafe_dsafe _ (fsafe_csafe _ S)). Qed.
 Theorem cviol_fviol f : UObsC.CViol (of_c f) -> FViol f.
 Proof. intros (V & C). split; [exact V|left; exact C]. Qed.
 
-Theorem intact_viol f : FValid f -> ~ UConsume.HIntact (hopB f) -> FViol f.
+Theorem bound_viol f : FValid f -> ~ UBoundOK.HBoundOK (hopB f) -> FViol f.
 Proof. intros V N. split; [exact V|right; exact N]. Qed.
+Theorem intact_viol f : FValid f -> ~ UConsume.HIntact (hopB f) -> FViol f.
+Proof. intros V N. apply bound_viol; [exact V|intros [I _]; exact (N I)]. Qed.
 
 Theorem rest_gap f : FValid f -> ~ FConf f -> UConsume.HRestGap (sealedB f) -> FGap f /\ ~ FViol f /\ ~ FSafe f.
 Proof.
