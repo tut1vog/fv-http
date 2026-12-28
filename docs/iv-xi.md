@@ -1,6 +1,8 @@
 # IV-XI：语义差分试点（Semantic Delta Pilot）
 
-> **状态：有条件重启，当前暂停，不启动 IV931。** 由用户于 2026-12-28 裁决。本文只登记任务、目标与验收标准，没有新增定理。架构背景见[语义差分](semantic-delta.md)。
+> **状态：完成，IV931–IV940 已由用户裁决（2026-12-28）：技术上记为 A（限试点域），处置按 B。** 保留差分架构，只主张安全结论可由协议定理得出，不主张证明更省。 用户于 2026-12-28 批准启动。本阶段只做一个语义差分实例，不自动追加；其余 IV 方向继续冻结。
+>
+> **结论。** 在试点域（两跳都静止的状态）上，执行覆盖、观察相等、由协议定理得出安全这三项都已证明。安全结论确实被复用，但**这一个实例没有显示净节省**，见 [IV940](#iv940)。架构背景见[语义差分](semantic-delta.md)。
 
 **要回答的问题。** 能否以形式化的 HTTP 标准语义为基础，仅通过显式描述实现差异，就得到一个忠实保留安全相关行为、并能复用既有协议证明的实现模型？
 
@@ -10,14 +12,93 @@
 
 ## 启动条件
 
-状态按 2026-12-28 记录。
+状态按 2026-12-28 记录，对应提交 `1769363`。
 
 | 条件 | 状态 |
 | --- | --- |
-| HCC-X v0.2 正式冻结 | 未满足；[#888](https://github.com/tut1vog/fv-http/pull/888) 推进中 |
-| HS 当前阶段（一般投影与协议安全性）完成 | 未满足；[#886](https://github.com/tut1vog/fv-http/pull/886) 完成到 HS634 |
-| HF-X 接口冻结 | 用户已有条件批准，完成 HFX-F04 至 F06 整改后冻结；[#891](https://github.com/tut1vog/fv-http/pull/891) |
-| 架构评审整改 ARCH-F01 至 F03 | 随 [#890](https://github.com/tut1vog/fv-http/pull/890) 落实 |
+| HCC-X v0.2 正式冻结 | 已满足：[#897](https://github.com/tut1vog/fv-http/pull/897)，限定域冻结声明见 [`sd-ii-vi.md`](sd-ii-vi.md) 第四十八节 |
+| HS 当前阶段完成 | 已满足：[#905](https://github.com/tut1vog/fv-http/pull/905)，条件性的 `HSXConv.normal_match`（HS638）。HS-F280 仍开放，用户裁决不作为启动条件 |
+| HF-X 接口冻结 | 已满足，见 [`hf-x-viii-v1.md`](hf-x-viii-v1.md) 第十节 |
+| 架构评审整改 ARCH-F01 至 F03 | 已满足 |
+
+<a id="iv931"></a>
+## IV931：冻结的五项内容
+
+本节在写任何证明之前提交。之后的改动只能以“修订”列在本节末尾，写明原因。
+
+### 一、IV-X 的实现执行与可信前提
+
+- 执行：`HccTwoSeen.trun`，从 `HccTwoSeen.two0` 起的任意有限执行；状态是 `HccTwoSeen.two_st`。
+- 观察：`HccTwoSeen.seen_two`；内容由 `HccTwoSeen.Views1`、`HccXSeen.Views` 限定。
+- 可信前提：[IV922](iv-x-final.md#iv922) 与 [IV923](iv-x-final.md#iv923) 原样沿用，不增加，也不省略。尤其是 IV-O414、IV-O418、IV-O419、IV-O420b。
+- 对照定理 `HccTwoFinal.two_hop_final` 只在验收时用来比较。执行对应与观察对应的证明**不得**引用它，也不得引用任何以 `TSafe`、`TViol`、`TConflict`、`HSafe`、`HConflict` 为结论的 IV-X 定理。这一条用依赖检查验证。
+
+### 二、目标执行语义
+
+- `HFXFate.LRun`，代理的下游取 `HFXProxy.h1_front`，其下是 `HFXProxy.PRun` 与 `HFXRun.XStep`，使用 HF-X 冻结版本。
+- 投影 `UHfx2.hx2`（每一跳为 `UHfx.hx`），不修改。
+
+### 三、安全观察与判定的版本
+
+HCC-X v0.2 的最终接口 `UFinalI.obsF` 与两跳判定器 `UConvR5.J21r` 的前一跳是 HTTP/2。**冻结清单里没有 HTTP/1.1 到 HTTP/1.1 的 v0.2 判定器。** IV-X 的两跳都是 HTTP/1.1，所以不能把“HCC-X v0.2”直接套在它的观察上。处理办法：
+
+| 名称 | 定义 | 用途 |
+| --- | --- | --- |
+| v0.1 判定 | `XTwoEx.J11`，与 `HccTwoSeen.J` 是同一个定义 | 与 IV-X 对照 |
+| v0.2 判定 | `UConvR5.jdq3` 取两跳都为 `UV02U.h1qu`，再用 `UCand2.TWFV`、`UCand2.TConflictV`、`UCand.TCompleteR` | 本试点的主判定 |
+
+第二行只是把冻结的参数化定义取在 HTTP/1.1 上，没有新的规则。它**不包括** `obsF` 另外携带的三项：长度记录、读方的迟到标志、独立的封口证据；IV-X 的状态没有这些记录。所以引用时写“HCC-X v0.2 的两跳条款在 HTTP/1.1 上的实例”，不写“HCC-X v0.2 的最终判定”。
+
+`Viol` 的限制照抄冻结声明：只依赖 `Assoc` 或 V-C13 下 `ConvR` 的 `Viol`，不说明发生了独立定义的通信错误。
+
+### 四、试点执行域
+
+$D_{IV}$ 是 IV-X 的域：`trun` 可达，并且满足 `HccTwoFirst.Env2`。试点域 $D_P$ 另加两条限制：
+
+| 限制 | 内容 | 排除了什么 | 原因 |
+| --- | --- | --- | --- |
+| P1 | `HccTwoSafe.Settled2`：每个已开始的请求都已读完、转发并得到最终响应 | 全部未完成的状态：请求或响应还在途中；nginx 提前响应后关闭而正文未读完。IV-X 把它们判为 `Gap` | `UHfx.hx` 不记录读到一半的请求，并把只写出一部分的请求按完整区间列出。IV938 要用定理说明这个障碍，不能只作说明 |
+| P2 | 解释目标的环境参数 `cx` 取 `XOneH13.cx1` | 其他环境参数下的陈述 | `UHfx.reqv_at` 固定使用它 |
+
+P1 是实质性的缩小。**在 P1 之下，IV-X 的结论全部是 `Safe`，没有 `Gap`，所以在试点域上得到的安全结论弱于 IV-X 的原定理。** 提前响应之后正文到齐、再复用连接的执行仍在域内。
+
+### 五、R、D、E 与证明义务
+
+| 编号 | 类 | 行为 | 替换或限制的 HF、HF-X 条款 | 证明义务 |
+| --- | --- | --- | --- | --- |
+| R1 | R | 删除 `Upgrade`、名字含下划线的字段，`TE` 只留 `trailers`；可加 `Connection: close` | 无，HF 允许（下划线一项取 `HFProxy.px_blocks`） | 说明它是 HF 条款允许的选择 |
+| R2 | R | 响应读完整之后才转发 | `HFXProxy.rview` 只取 `Read` | 从执行推出 |
+| R3 | R | 只用一条上游连接，不重试，不自己发起请求 | `HFXProxy.g_ask` 取空；只有一次 `POpen` | 从执行推出 |
+| D1 | D | 请求和响应都不加 `Via` | `HFProxy.fq_via`、`HFProxy.fr_via` | 列出被替换的条款，并有定理说明原条款不成立 |
+| D2 | D | 不更新 `Max-Forwards` | `HFProxy.fq_max` | 同上 |
+| D3 | D | 请求和响应都保留 `Connection` 点名的字段 | `HFProxy.fq_hop`、`HFProxy.fq_proxy_auth`、`HFProxy.fr_hop` | 同上 |
+| D4 | D | 保留被 `Connection` 点名的 `Host` | `HFProxy.fq_host_gone` | 同上；只在输入已违规时出现 |
+| D5 | D | 先写 `close` 后写 `keep-alive` 时，nginx 继续读下一个请求 | `HFServerConn.Ends` | 判断在域内是否可达 |
+| E1 | E | 每条后端消息由哪个客户端请求生成 | `HFXProxy.MadeOf` 中开放的选择 | 从执行推出，不能只写进定义 |
+| E2 | E | 每个写给客户端的响应由哪个上游响应转来，且属于同一请求 | `HFXProxy.GivenOf` 中开放的选择 | 同上 |
+| E3 | E | 一个上游响应不转发两次 | 同上 | 同上 |
+
+差分只能替换上表点名的条款；连接上的全部事件规则（`HFXRun.XStep`）原样复用。
+
+### 登记的开放问题：`fs_sim` 与 `fsame`
+
+HF 只保证读方得到的字段与写方的字段满足 `SpRun.fs_sim`（连续空白压缩后相等），HCC-X 比较的是 `RField5.fsame`。HS638 证明前者推不出后者（`HSXConv.fs_sim_not_fkeep_list`），并给出一个充分条件：两端的字段值都已压缩（`HSXConv.fs_sim_fsame_norm`）。它是不是真实语义允许的差异，仍为 **OPEN**（HS-F280、HS-F283）。
+
+本试点登记为 **IV-O421**：
+
+- 不默认两侧字段相等；凡是用到相等的地方，必须指出它来自实现执行的哪条定理。
+- 如果实现一侧能给出更强的事实，只能说明这个实例不受影响，不能说 HF-X 层的问题已解决。
+- 由 $H\oplus\Delta$ 的一般执行推出安全时，如果需要这条相等，就作为显式前提写出，并计入证明复用的缺口。
+
+### 修订
+
+以下改动在证明过程中作出，冻结的文字保持原样。
+
+| 编号 | 改动 | 原因 |
+| --- | --- | --- |
+| M1 | 投影改用 `DeltaTwo.twoV`，它是 `UHfx2.hx2` 把内容提取函数与端点来源换成参数后的形式；取回原来的参数就是 `hx2`（`DeltaTwo.twoV_hx2`） | `hx2` 固定使用自己的内容提取函数，与 IV-X 的内容（去掉 `Connection` 字段）不是同一个函数，两侧不可能逐字相等。边界、编号、来源、关联各项的定义没有改 |
+| M2 | 限制 P2 取消，环境参数 `cx` 任意 | M1 之后不再固定使用 `cx1` |
+| M3 | 目标执行另加三项要求：`Ordinary`（每条连接上只有普通的请求与响应）、`Straight`（转发关联正确）、`SettledTwo`（静止），合称 `DeltaSem.Pair` | `PRun` 本身不约束关联，见 [IV934](#iv934) |
 
 ## 使用的模块
 
@@ -34,10 +115,10 @@
 
 ```mermaid
 flowchart TD
-    I["IV-X 两跳实现执行"] -.->|待证：执行对应| H["HF-X 加显式差分的执行"]
+    I["IV-X 两跳实现执行"] -->|静止状态：state_cover| H["HF-X 加显式差分的执行"]
     I -->|已有，用于 v0.1| O1["IV-X 直接提取的安全观察"]
-    H -->|投影已有，待验证是否够用| O2["HF-X 投影得到的安全观察"]
-    O1 -.->|待证：观察对应| O2
+    H -->|投影 twoV| O2["HF-X 投影得到的安全观察"]
+    O1 <-->|静止状态：相等| O2
     O1 --> S["统一的安全判定"]
     O2 --> S
 ```
@@ -72,7 +153,7 @@ IV-X 的观察 `HccTwoSeen.seen_two` 则总把这两份记录标为完整。记�
 
 ## 目标定理
 
-记 $D_{IV}$ 为冻结的试点执行域。以下三条都**待证**。
+记 $D_{IV}$ 为冻结的试点执行域。以下三条在试点域 $D_P$ 上都已证明，见 [IV935](#iv935) 与 [IV939](#iv939)；在 $D_P$ 之外没有证明。
 
 **1. 执行覆盖。** 从 IV-X 独立的实现执行，构造 HF-X 加显式差分的执行。
 
@@ -122,6 +203,142 @@ $\mathrm{SafeDomain}$ 暂指域内不存在 `Viol`，不要求每条执行都完
 | D | 必须近乎完整地重写实现才能表达差分，缺乏有效复用 | 重新评估架构 |
 
 C 和 D 都是有价值的研究结果。IV940 必须重新裁决；即使结果是 C 或 D，也不自动追加阶段，不为取得 A 而持续扩展试点。
+
+<a id="iv932"></a>
+## IV932：对应表
+
+代码在 `implementations/delta/`（`IVDelta`）。
+
+| IV-X | HF-X 加差分 | 对应的依据 |
+| --- | --- | --- |
+| 客户端写出的第 $k$ 个请求 | 下游连接上的第 $k$ 个请求 | `DeltaCover.asked` |
+| HAProxy 的第 $j$ 条后端消息 | 唯一一条上游连接上的第 $j$ 个请求 | `HccTwoSafe.att_self`、`DeltaCover.asked` |
+| nginx 的第 $m$ 个响应（含 `100`） | 上游连接上的第 $m$ 个响应 | `DeltaCover.up_event`；内容见 `DeltaText.ngx_item` |
+| HAProxy 写给客户端的第 $p$ 个响应 | 下游连接上的第 $p$ 个响应 | `DeltaCover.down_event`；内容见 `DeltaText.hap_item` |
+| HAProxy 的转发记录、响应来源记录 | `twoV` 的 `fq`、`fr` | `DeltaCover.state_seen` |
+| 连接在哪个响应之后结束 | 最后一个响应带 `Connection: close` | `DeltaLife.shut_last`、`DeltaLife.ngx_last` |
+
+身份在两侧都是顺序号，没有用到重命名：$\equiv$ 在这里就是相等。
+
+<a id="iv933"></a>
+## IV933：规则的替换
+
+差分的两条转换规则是 `DeltaSem.Sends`（请求）与 `DeltaSem.Gives`（响应）。连接上的事件规则 `HFXRun.XStep` 与代理的事件规则 `HFXProxy.PRun` 没有改动。
+
+| 编号 | 结果 |
+| --- | --- |
+| D1 | 被替换的条款确实不成立：没有 `Via` 的请求与响应，转发后不满足 `HFProxy.fq_via` 与 `HFProxy.ViaOk`（`DeltaClauses.no_via`、`DeltaClauses.no_via_back`） |
+| D2 | 同上：`Max-Forwards` 适用而且有值时，转发后不满足 `HFProxy.fq_max`（`DeltaClauses.no_max`） |
+| D3、D4 | 域内不会出现：`HccView.Dom` 排除了 `Connection`（`DeltaClauses.no_options`） |
+| D5 | 域内不可达：域内的请求都不要求关闭（`DeltaClauses.stays_open`） |
+| R1 | 域内没有 `Upgrade`、`TE` 与带下划线的字段名（`DeltaClauses.no_options`），剩下的只有 HAProxy 自己加的 `Connection: close` |
+| R2、R3 | 由构造的执行满足：只取读完整的响应，只有一条上游连接 |
+| E1、E2、E3 | 写成 `DeltaTwo.Straight` 的三个条款。HAProxy 满足它们，依据是 IV-X 关于记录的事实 `HccTwoFirst.delivered` 与 `HapNums.apart` |
+
+**IV-F214（发现）。** IV931 登记的五个 D 中，只有 D1、D2 在 IV-X 的执行域内会发生。所以本试点检验的差分比登记表看上去小：没有检验 `Connection` 点名字段的处理，那恰好是 HAProxy 偏离标准最多的地方。
+
+<a id="iv934"></a>
+## IV934：差分执行语义
+
+`DeltaSem.Pair` 是目标执行的集合：`HFXProxy.PRun` 在规则 `Sends`、`Gives` 下的任意执行，任意交错，并且普通、关联正确、静止。`DeltaClauses.state_lrun` 把它提升为 `HFXFate.LRun`。
+
+**IV-F215（发现，回答用户的第一个审查问题）。** `PRun` 加上 `Sends` 与 `Gives` **不约束代理的关联选择**。`DeltaWit.crossed_run` 给出同一个程序的两条执行：线上的字节完全相同，两条连接都普通而且静止，每条消息都按规则转换，但第二条把两个响应对调了。排除它的只有 `Straight` 中“响应回到它所回答的请求”这一条（`DeltaWit.crossed_not_straight`）。这一条必须由实现来证明，不能从 HF-X 得到。
+
+<a id="iv935"></a>
+## IV935–IV938：执行与观察的对应
+
+**主定理 `DeltaFinal.state_cover`。** 设状态由 `trun` 可达，满足 `Env2` 与 `Settled2`，$v_1,v_2$ 是符合条件的内容。则存在 `Pair` 中的执行 `tr`，并且
+
+```math
+\mathrm{twoV}(tr)=\mathrm{seen\_two}(t,v_1,v_2)
+```
+
+等式是整个观察记录的相等：两跳的边界与编号、读写两侧的内容、四个方向的生命周期、转发关联、响应来源、完整性标志，没有删去任何一项。前提另有六条，说两侧角色愿意保持连接；`DeltaFinal` 取了一组满足它们的角色。
+
+证明分三步：状态整理成一张表（`DeltaCover.state_table`），表整理成一串往返（`DeltaRows.table_cover`），往返构造成执行（`DeltaPict.rounds_run`）。后两步与实现无关。
+
+**构造的执行是串行的。** 它一个往返接一个往返地进行，**不是**实现执行的逐步模拟。因此本试点证明的是：每个静止状态都能由差分语义的某条执行得到，并且看上去完全相同。它没有证明中间状态的对应，也不保留各事件之间的先后，例如正文边到边转发、nginx 提前响应。
+
+**域的界线（IV938）。**
+
+- `DeltaClauses.covered_iff`：IV-X 的状态能被 `Pair` 覆盖，当且仅当它静止。“仅当”这一半用到 IV-X 的判定定理，只用来划界，不用于对应证明。
+- `DeltaFinal.part_front`、`DeltaFinal.part_back`：任何一跳正读到一条消息的一半时，**没有任何** HF-X 执行的投影等于 IV-X 的观察，与代理程序、规则、是否静止都无关。原因是投影总把“读到一半”的记录写为空。
+- **IV-F216（发现）：** 所以 P1 不是证明方法的限制，而是公共观察投影缺一项。要覆盖未完成的状态，需要先给 HF-X 的投影补上读取进度。
+
+**IV-O421（`fs_sim` 与 `fsame`）在本实例中的处理。** 没有默认字段相等。用到相等的地方来自 `DeltaExact.req_text_exact` 与 `DeltaExact.rsp_text_exact`：两端读的是同一段 HTTP/1.1 文本，而写方是严格写出、没有 trailer 的，这时任何合规读方读出的消息与写出的**完全相同**。
+
+- 这两条是协议层定理，不依赖实现；适用条件由实现满足。
+- 它只说明本实例不受影响。**HF-X 层的问题仍为 OPEN**（HS-F280、HS-F283），IV-O421 保持开放：换成重新编码消息的协议，例如 HTTP/2，这个办法不适用。
+
+<a id="iv939"></a>
+## IV939：协议定理的复用与负向对照
+
+| 定理 | 内容 |
+| --- | --- |
+| `DeltaTwo.two_safe` | 协议层：HF-X 代理的任意执行，只要普通、关联正确、静止，并且转换规则保持含义，就是 `TSafe`。不提到任何实现 |
+| `DeltaSem.pair_safe`、`DeltaFinal.pair_safe2` | 差分语义的每条执行都安全，分别用 v0.1 判定与 v0.2 判定 |
+| `DeltaFinal.state_safe` | IV-X 的每个静止状态都安全，v0.1 与 v0.2 都成立。由 `state_cover` 与上一行得出，**不用** IV-X 的安全定理 |
+
+v0.2 判定是 IV931 第三项规定的 HTTP/1.1 实例。IV-X 原来只有 v0.1 的结论，所以这一项是新的。
+
+**负向对照（回答用户的第二个审查问题）。** 观察能区分关联对调：
+
+- `DeltaWit.crossed_run`：对调的执行线上相同，每一跳各自安全，整链判为 `TViol`。
+- `DeltaChain.chain_covered`：IV-X 的一次具体运行（两个内容相同的请求，两个内容相同的响应）被覆盖；把它的转发记录对调之后就是 `HccTwoFinal.hops_not_chain` 的第二份观察，判为 `TViol`，并且**没有**任何 `Pair` 执行看上去是它。
+
+以上都是模型中的见证，没有在真实软件上运行。对调的见证只说明标准的通信语义不排除它，不说明 HAProxy 会这样做；IV-X 已证明域内的 HAProxy 不会。
+
+<a id="iv940"></a>
+## IV940：总验收
+
+### 四种假成功的核对
+
+| 风险 | 核对结果 |
+| --- | --- |
+| 把 IV-X 复制进差分 | 没有。目标执行只用 HF-X 的规则；九个协议层文件不加载任何实现（`scripts/check-iv-xi.sh`）。差分只有 `Sends`、`Gives` 与 `Straight` |
+| 削弱执行域 | 只有 P1，已登记；P2 取消。P1 排除了全部未静止的状态，界线由 `covered_iff` 精确给出 |
+| 删除观察信息 | 没有。等式是整个观察记录的相等 |
+| 引用 IV-X 的安全结论 | 没有。检查脚本读出 `state_cover` 与 `state_safe` 的全部依赖，其中没有任何以判定为结论的 IV-X 常量；同一检查用在 `two_hop_final` 上能查出它们 |
+
+### 证明收益
+
+比较两种得到“静止状态是 `TSafe`”的办法：IV-X 的 `HccTwoSafe.two_safe`，与本试点的 `DeltaFinal.state_safe`。用 `Print All Dependencies` 读出两者的全部依赖，按定义与证明的源码行数合计。
+
+| 项 | 行数 |
+| --- | ---: |
+| IV-X 的办法用到的 `implementations/lifecycle/` | 7,257 |
+| 其中两种办法都要用（关于程序的事实） | 6,668 |
+| 只有 IV-X 的办法要用（针对这一实例的安全论证） | 589 |
+| 本试点另外用到的 IV-X 事实 | 181 |
+| 本试点新增，针对实现（`DeltaSem`、`DeltaText`、`DeltaEvs`、`DeltaLife`、`DeltaCover`、`DeltaFinal`） | 566 |
+| 本试点新增，与实现无关（其余九个协议层文件） | 1,444 |
+
+由此得出：
+
+1. **安全结论确实被复用。** 替换掉的 589 行是两跳各自的安全证明与整链的合成，它们不再需要。
+2. **这一个实例没有净节省。** 省下 589 行，针对实现新增 566 行，再加 1,444 行协议层证明。92% 的工作是关于程序的事实，差分办法一行也省不掉。
+3. **协议层是可以再用的，但还没有被第二次使用。** 1,444 行与实现无关，已由依赖检查确认；第二个实例能省多少，没有证据。
+4. **HF-X 原来没有可以直接引用的代理安全定理。** `DeltaTwo.two_safe` 是为本试点写的，所以这里的“复用”是指实现的证明引用协议定理，不是引用早已存在的定理。
+5. **得到了 IV-X 没有的结果：** v0.2 判定；对任意交错的差分执行都成立的安全定理；关联条款是唯一必须由实现承担的安全义务这一点，有了正反两面的证据。
+
+### 开放义务
+
+| 编号 | 内容 |
+| --- | --- |
+| IV-O421 | `fs_sim` 与 `fsame`：本实例不受影响，HF-X 层仍开放 |
+| IV-O422 | HF-X 的投影没有读取进度，未静止的状态不能对应（IV-F216） |
+| IV-O423 | 没有逐步模拟：只对应静止状态，不对应中间状态与事件的先后 |
+| IV-O424 | `Connection` 点名字段的差分（D3、D4、D5）在 IV-X 的域外，没有检验（IV-F214） |
+
+IV-X 的全部可信前提原样保留（[IV922](iv-x-final.md#iv922)、[IV923](iv-x-final.md#iv923)），结论在函数模型上，不是关于 C 程序的结论。
+
+### 裁决
+
+用户于 2026-12-28 采纳下面的建议。IV 继续冻结，第二个实例与 IV-O422 都没有批准启动。
+
+按裁决表的字面，A 的三个条件（执行对应、观察保留、实际复用协议安全定理）在试点域 $D_P$ 上都满足，B 所说的“安全证明仍需独立完成”不符合事实。但核心验收标准是**实际证明收益**，而收益在这一个实例上没有显示出来，域也只有静止状态。
+
+所以建议：**技术上记为 A（限 $D_P$），处置上采用 B 的办法**，即保留架构，把主张限定为“安全结论可以由协议定理得出”，不主张“证明更省”。本阶段到此停止。
 
 ## 优先级与冻结决定
 

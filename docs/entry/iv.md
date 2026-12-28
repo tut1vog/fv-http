@@ -160,6 +160,9 @@
 <!-- entry results-proved 1470 -->
 - IV921–IV930（IV-X-FINAL）：IV-X 的结论合成一条定理 `HccTwoFinal.two_hop_final`，对域内执行的任一状态同时给出整链判定与转发记录。单跳与整链的关系：一般观察中，两跳各自 `Safe` 推不出整链 `TSafe`（`HccTwoFinal.hops_not_chain`）；在执行域内两者等价（`HccTwoFinal.chain_of_hops`），因为跨跳关联由同一次执行给出
 
+<!-- entry results-proved 1470 -->
+- IV931–IV940（IV-XI，语义差分试点）：IV-X 的每个静止状态，都能由 HF-X 代理执行加两条转换规则与一个关联条款得到，两跳观察完全相等（`DeltaFinal.state_cover`）。由与实现无关的协议定理 `DeltaTwo.two_safe` 得出这些状态安全，不用 IV-X 的安全定理，v0.1 与 v0.2 判定都成立（`DeltaFinal.state_safe`）。标准的通信语义本身不约束代理把响应还给谁：线上相同的两条执行，一条安全，一条违反（`DeltaWit.crossed_run`）。只覆盖静止状态，边界是精确的（`DeltaClauses.covered_iff`）；这一个实例没有显示证明上的净节省
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -328,6 +331,9 @@
 
 <!-- entry roadmap-done 2070 -->
 | 具体实现验证 IV-X-FINAL（IV921–IV930） | 完成，已总验收：IV-X 闭合，最终定理冻结，IV 全线暂停主动扩展。总报告汇总主定理、可信前提、C 合同与源码阅读的界线、见证、开放义务与重启条件 | [`iv-x-final.md`](iv-x-final.md) |
+
+<!-- entry roadmap-done 2070 -->
+| 具体实现验证 IV-XI（IV931–IV940） | 完成。用户裁决：技术上记为 A（限静止状态），处置按 B：在静止状态上，执行覆盖、观察相等与协议安全定理的复用都已证明；单个实例没有净节省。不自动追加阶段 | [`iv-xi.md`](iv-xi.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -501,6 +507,9 @@
 <!-- entry limitations-scope 3500 -->
 | 具体实现验证 IV-X-E1 | 执行域与前提同 IV-X-D3-B2-C，都是函数模型；执行域另外排除 HAProxy 自己生成的响应，代理拒绝请求或替换响应时没有整链定理。客户端是按 RFC 9112 读取响应的模型，收到的字节假设有序、无篡改；它的关闭、`101`、未完成响应的解析进度与具体客户端程序没有处理（IV-O417b），发送决定与实际读到的内容之间的因果也没有约束（IV-O417c）。一个客户端连接对一个后端连接，没有分块正文、重试、连接池与其他协议版本。带着未读正文关闭的执行停在 `TGap`。没有证明执行最终会完成 | [`iv-x-e1.md`](iv-x-e1.md) |
 
+<!-- entry limitations-scope 3500 -->
+| 语义差分试点 IV-XI | 前提与执行域同 IV-X，都是函数模型，另外只覆盖静止的状态：每个请求都已读完、转发并得到最终响应。未静止的状态不能对应，因为 HF-X 的观察投影不记录读到一半的消息（IV-O422）。构造的执行是串行的，没有逐步模拟（IV-O423）。执行域不含 `Connection` 字段，所以标准偏离中只检验了不加 `Via` 与不更新 `Max-Forwards`（IV-O424）。字段相等只对原样转发的 HTTP/1.1 文本成立，HF-X 层的 `fs_sim` 与 `fsame` 问题仍开放（IV-O421）。协议层证明没有在第二个实例上用过 | [`iv-xi.md`](iv-xi.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -642,6 +651,9 @@
 
 <!-- entry architecture-relations 7087 -->
 | 两跳各自的判定 ↔ 整链判定（IV-X-FINAL） | 执行域内等价，已证；一般观察中不成立，已有反例 | `HccTwoFinal.two_hop_final`、`HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_not_chain` | 同 IV-X-E1，见 [`iv-x-final.md`](iv-x-final.md) |
+
+<!-- entry architecture-relations 7087 -->
+| IV-X 的两跳执行 → HF-X 代理执行加显式差分 → 协议安全定理（IV-XI） | 一般定理，限于静止状态 | `DeltaFinal.state_cover`、`DeltaTwo.two_safe`、`DeltaFinal.state_safe`、`DeltaClauses.covered_iff`、`DeltaWit.crossed_run` | 同 IV-X-E1，另加静止，见 [`iv-xi.md`](iv-xi.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -816,6 +828,9 @@
 
 <!-- entry guide-paths 8429 -->
 57. [`iv-x-final.md`](iv-x-final.md)：IV-X 总报告，引用 IV-X 时从这里开始。先读 IV921 的主定理与量化范围，再读 IV922、IV923 的前提与证据等级，最后读 IV925 的单跳与整链关系。代码只需先读 `implementations/lifecycle/HccTwoFinal.v`。
+
+<!-- entry guide-paths 8429 -->
+58. [`iv-xi.md`](iv-xi.md)：语义差分试点。先读 IV934 的关联问题与 IV935 的主定理，再读 IV940 的收益表。代码先读 `implementations/delta/DeltaSem.v` 的 `Pair` 与 `implementations/delta/DeltaTwo.v` 的 `Straight`，再读 `implementations/delta/DeltaFinal.v`。前置阅读是 [`iv-x-final.md`](iv-x-final.md) 与 [`semantic-delta.md`](semantic-delta.md)。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1807,3 +1822,19 @@
 | `HccTwoFinal.two_hop_final` | 域内执行的任一状态：内容存在，两跳观察良构且无冲突，`TSafe` 当且仅当已完成，否则 `TGap`；转发记录正确 | `HccTwoFirst.Env2` 与执行模型的合同 |
 | `HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_settled` | 域内两跳各自 `Safe`，当且仅当整链 `TSafe` | 同上 |
 | `HccTwoFinal.hops_not_chain` | 两份观察只有转发记录不同，两跳都是 `Safe`，整链一个是 `TSafe`，一个是 `TViol` | 具体观察；后一份没有执行见证 |
+
+<!-- entry theorems-lines 3624 -->
+
+## 语义差分试点 IV-XI（IV931–IV940）
+
+见 [`iv-xi.md`](iv-xi.md)。用户裁决：技术上记为 A（限静止状态），处置按 B。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaFinal.state_cover` | IV-X 的状态有一条 HF-X 加差分的执行，两跳观察与它的完全相等 | 状态静止（`HccTwoSafe.Settled2`）；`HccTwoFirst.Env2`；两侧角色愿意保持连接 |
+| `DeltaTwo.two_safe` | HF-X 代理的任意执行是 `TSafe` | 连接普通而且静止，关联正确（`DeltaTwo.Straight`），转换保持含义（`DeltaTwo.Faithful`） |
+| `DeltaFinal.state_safe` | IV-X 的静止状态在 v0.1 与 v0.2 判定下都安全，不用 IV-X 的安全定理 | 同第一行，不需要角色的条件 |
+| `DeltaClauses.covered_iff` | 状态能被覆盖，当且仅当它静止 | `HccTwoFirst.Env2` |
+| `DeltaFinal.part_front`、`DeltaFinal.part_back` | 正读到一条消息的一半时，没有任何 HF-X 执行的投影等于 IV-X 的观察 | 无 |
+| `DeltaWit.crossed_run` | 线上相同的两条执行，一条 `TSafe`，一条把响应对调而是 `TViol` | 具体执行 |
+| `DeltaChain.chain_covered` | IV-X 的一次运行被覆盖，对调它的转发记录之后没有差分执行与之相同 | 具体执行 |
