@@ -49,8 +49,14 @@ Check (@RefHFConforms.http2_closed :
       Acc (fun y x => RefH2Closed.onward false x y) (z,c,s) /\\
       ((exists y, RefH2Closed.onward false (z,c,s) y) \\/ RefH2Closed.finished jobs z c s))).
 Check (RefH2Support.support : RefH2Ex.support_duty).
-Check (fun e (R : RefHFConforms.RefExec e) (S : RefHFConforms.SupportedInput e) =>
-  proj1 (RefHFConforms.ref_lives e R S) : ~ RefHFConforms.Aborted e)."""
+Check (@RefHFConforms.http3_conforms :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c c0 t c,
+    let e := RefHFConforms.Quic3 c0 t c in
+    RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o h2c e ->
+    RefHFConforms.ProvedConformance W ch o h2c e /\\
+    (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)).
+Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
+  RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 
 spec = importlib.util.spec_from_file_location("hf_entries", ROOT / "scripts/hf-entries.py")
 entries = importlib.util.module_from_spec(spec)

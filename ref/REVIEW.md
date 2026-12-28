@@ -150,7 +150,7 @@ HF 的定义和程序行为都没有为这四项改动。
 
 ## REF-X36 至 X45 的阶段记录
 
-2026-12-27，HTTP/2 的封闭系统与多流端到端符合性，待用户验收。HF、HTTP/1.1 的定理和控制器都没有改动，新增的只有证明、具体执行和回环测试。结论见 [CONFORMANCE.md](CONFORMANCE.md#http2-封闭系统)。
+2026-12-27，HTTP/2 的封闭系统与多流端到端符合性。用户于 2026-12-28 验收，REF-F21 关闭，HTTP/2 阶段冻结。HF、HTTP/1.1 的定理和控制器都没有改动，新增的只有证明、具体执行和回环测试。结论见 [CONFORMANCE.md](CONFORMANCE.md#http2-封闭系统)。
 
 | 项 | 证据 |
 | --- | --- |
@@ -166,3 +166,32 @@ HF 的定义和程序行为都没有为这四项改动。
 | X45 总定理 | `RefHFConforms.http2_closed`，`RefHFConforms.ref_lives` 覆盖 HTTP/2 |
 
 需要评审留意的三点。第一，`SupportedInput` 对 HTTP/2 的条件包含“对端是本仓库的另一个程序”，不是对任意对端字节的条件。第二，RST_STREAM、中途的 GOAWAY 和变化的 SETTINGS 不会在这两个程序之间出现，所以由单个程序面对任意对端的定理和具体执行覆盖。第三，来源使用 HCC-X1 的记录类型，没有证明 HCC-X1 的判定。
+
+用户验收时要求保留三条边界，已写入 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)：支持输入的两个条件分开理解，进展依赖指定的对端和传输模型；双端系统中不出现中途的 GOAWAY、RST_STREAM 和变化的 SETTINGS，没有包含它们的双端一般进展定理；REF-H2-2 继续开放，审计不接受不等于对端违规。
+
+## REF-X46 至 X55 的阶段记录
+
+2026-12-28，HTTP/3 双端的完整执行符合性，待用户验收。HF、HTTP/1.1 和 HTTP/2 的定理与控制器没有改动。HTTP/3 控制器重写为直接在 HF 审计状态上运行，原来的 `RefH3Audit`、`RefH3Abort` 和旧的 `RefH3Conform` 随之删去。结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#11-http3-阶段的结论)。
+
+| 项 | 证据 |
+| --- | --- |
+| X46 入口与缺口 | 旧清单中缺少 HTTP/3 部分的入口全部改判为已证：`established`、`history`、`target_of`、`OriginAdmission`、`Exchange`、`registered_processing`、`ua_length`、`client_advice`、`server_advice`。GOAWAY 的三个入口由不适用改为已证，因为源站现在发送它 |
+| X47 QUIC 边界 | [TRUST.md](TRUST.md#quic-与-http3-的分工) 分别列出 QUIC 的外部保证和 REF 证明的义务 |
+| X48 至 X52 | `RefH3Conform.sound_facts`、`RefH3Acts.http3_holds`，逐项对应见第 11 节的表 |
+| X53 归责 | `RefH3Verdict.given_up`、`RefH3Fault.blame3`、`RefH3Safe.never_stuck` |
+| X54 输入族 | `RefH3Support.supported_lives`、`RefHFConforms.http3_progress` |
+| X55 总定理与剩余义务 | `RefHFConforms.http3_conforms`，REF-H3-1 至 REF-H3-8 |
+| 来源信息 | `RefH3Origin` 的 `instances`、`placed`、`crossed` |
+
+程序行为的变化：解码器支持动态表与阻塞流；源站与 HTTP/1.1、HTTP/2 使用同一个服务，不再只有 200 和拒绝两种结果；发送 100 和 GOAWAY；CONNECT 只影响自己的流；客户端接受任意状态码、中间响应和尾部，连接中途结束时仍逐条报告结果；放弃连接的原因按类别输出。
+
+需要评审留意的四点。第一，支持的输入族写在字节上，不指定对端，但它不含动态表、GOAWAY、复位和其他 SETTINGS，这些情形只有单端的安全性质。第二，本侧的编码器不使用动态表，`HFQpackTransit.history` 证明的是这个编码器面对任意上限的对端。第三，`RefH3Origin.crossed` 以传输按序不变地传送为前提，不是封闭系统。第四，“没有审计拒绝这一类”只说程序的每个放弃原因都另有依据，不是审计完备的定理，HTTP/2 的 REF-H2-2 仍然开放。
+
+### 交叉评审整改（PR #849）
+
+2026-12-28 的评审有条件通过，提出两项。评审意见中的编号 REF-F19、REF-F20 在 HTTP/2 阶段已经用过，这里登记为 REF-F23、REF-F24。
+
+| 项 | 评审中的编号 | 问题 | 整改与证据 |
+| --- | --- | --- | --- |
+| REF-F23 | REF-F19 | `serves_for` 没有把正文、响应和授权决定关联到同一次通信 | `RefH3Verdict` 的 `served_at` 逐个响应关联请求实例与字节区间、读完的正文、实际写出的响应、授权决定、目标 URI 和源站，CONNECT 的提前拒绝单独列出。由 `RefH3Verdict.served_origin` 证明，并入 `RefHFConforms.http3_conforms` |
+| REF-F24 | REF-F20 | 支持族闭合性的表述比所引定理更宽 | 新增 `RefH3Support.answer_supported`，对客户端能产生的每个任务消去 `reply_supported` 的前提，文档收窄到这个范围。入口摘要补引 `RefHFConforms.ref_lives` |
