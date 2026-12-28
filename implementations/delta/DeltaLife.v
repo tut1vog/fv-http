@@ -58,37 +58,54 @@ Proof.
   - exists a, (Strm_obj rq (Some (r, why))), (hap_text kp why r). split; [reflexivity|]. split; [exact H|]. split; [reflexivity|]. split; [discriminate|]. right. exists r, why. do 3 (split; [reflexivity || assumption|]). destruct kp; [left; reflexivity|right; left; flat]. repeat split. discriminate.
   - exists a, (Strm_obj rq None), t. do 4 (split; [reflexivity || assumption|]). left. reflexivity.
 Qed.
-Definition Said_open (p : pst) (x : ev) : Prop := exists r why, Out_ok r /\ at_place (p_out p) (ev_at x) = hap_text true why r.
-Definition Kinds (p : pst) (lW : list wev) : Prop := forall k x s, nth_error lW k = Some (x, s) -> ev_fin x = true -> s = None \/ Said_open p x \/ Shut p /\ S k = length lW.
+(** Behind such a response the connection goes on: it is response [m] of
+    nginx, written with the mode at keep-alive. *)
+Definition Said_open (p : pst) (R : list ev) (x : ev) (m : nat) : Prop := exists r why, Read_as p R m r /\ Reason_is p R m why /\ at_place (p_out p) (ev_at x) = hap_text true why r.
+Definition Kinds (p : pst) (R : list ev) (lW : list wev) : Prop := forall k x m, nth_error lW k = Some (x, Some m) -> ev_fin x = true -> Said_open p R x m \/ Shut p /\ S k = length lW.
 Local Abbreviation Nlog x := (nlog K Sg kf cap x).
-Theorem shut_last x s l n : Nlog x s l n -> Kinds (p_of K s) (l_W l).
+Lemma step_keeps x s l s' l' n : Nlog x s l n -> sstep K Sg kf cap s l s' l' -> exists z Rx, p_in (p_of K s') = p_in (p_of K s) ++ z /\ l_R l' = l_R l ++ Rx /\ Kept_log (p_of K s) (p_of K s').
 Proof.
-  induction 1 as [|s l s' l' n R IH S]; [intros [|k] x1 s1 E; discriminate E|]. destruct (owned _ _ _ _ _ _ _ _ R) as (_ & _ & T).
-  assert (Same : forall p p' lW, p_out p' = p_out p -> (Shut p -> Shut p') -> Kinds p lW -> Kinds p' lW).
-  { intros p p' lW Eo Sh H k x1 s1 E F. destruct (H k x1 s1 E F) as [A|[(r & why & O & A)|(A & B)]]; [auto|right; left; exists r, why; rewrite Eo; auto|right; right; split; [exact (Sh A)|exact B]]. }
+  intros Nl St. pose proof (owned _ _ _ _ _ _ _ _ Nl) as Ow.
+  destruct St as [f q l v y S E|f p ic l a kp G W Fc Fe Ha Md|f p ic l v y h h' z a ch G S Eh Eh' D Nz W Fc Ha|f p ic l v y h h' z a G S Eh Eh' D Nz Bc Fc Cu|f p ic l p' S Sil|f p ic l a st t rest why Ba A Cu Pu Ve Rs Sk Rd|f p ic l a why r Fa A Fs Ic|f q l m c d e c' w' G Fc Rc Lo A1 N1 A2 Le];
+    unfold p_of in *; cbn [s_f s_q q_p] in *; try (exists [], []; rewrite !app_nil_r; repeat split; apply HapNums.kept_refl; reflexivity).
+  - exists [], []. unfold base_l. cbn [l_R]. unfold p', with_stream. flat. rewrite Nat.eqb_refl, !app_nil_r. repeat split. apply HapNums.kept_refl. reflexivity.
+  - exists [], []. rewrite !app_nil_r. do 2 (split; [reflexivity|]). destruct Ow as (P & _). unfold p_of in P. cbn [s_f s_q q_p] in P. exact (proj2 (ptr_more K f p n _ _ v y h h' z a P G Eh Eh' (ds_meth K Sg cap _ _ _ _ _ _ S Eh Eh' D Nz) Bc Fc)).
+  - pose proof (HapNums.log_kept K Sg p p' S) as Lg. destruct (HapInterim.kind K _ p p' S) as [_ _ (z & Ki) _|a o o' t _ _ _ _ _ _ _ _ Ki _ _ _|a o o' t _ _ _ _ _ _ _ _ _ _ Ki _].
+    + exists z. eexists. split; [exact Ki|]. split; [reflexivity|exact Lg].
+    + exists []. eexists. rewrite app_nil_r. split; [exact Ki|]. split; [reflexivity|exact Lg].
+    + exists []. eexists. rewrite app_nil_r. split; [exact Ki|]. split; [reflexivity|exact Lg].
+  - exists [], [Ev (now_up p) false (p_pos p, p_pos p + length t)]. rewrite app_nil_r. repeat split. apply HapNums.kept_refl. reflexivity.
+Qed.
+Theorem shut_last x s l n : Nlog x s l n -> Kinds (p_of K s) (l_R l) (l_W l).
+Proof.
+  induction 1 as [|s l n s' l' R IH S]; [intros [|k] x1 s1 E; discriminate E|]. destruct (step_keeps _ _ _ _ _ _ R S) as (z & Rx & Ei & Er & Lg). destruct (owned _ _ _ _ _ _ _ _ R) as (_ & _ & T). pose proof (told _ _ _ _ _ _ _ _ R) as D.
+  pose proof (ts_runW _ _ _ T) as Rw. pose proof (ts_runR _ _ _ T) as Rr. pose proof (ts_pos _ _ _ T) as Lp. set (p := p_of K s) in *. set (p' := p_of K s') in *.
+  assert (Old : forall t k x1 m, p_out p' = p_out p ++ t -> nth_error (l_W l) k = Some (x1, Some m) -> Said_open p (l_R l) x1 m -> Said_open p' (l_R l') x1 m).
+  { intros t k x1 m Eo E (r & why & A & W & Tx). exists r, why. rewrite Er. split; [exact (HapNums.as_more p p' _ Rx z Rr Lp Ei Lg m r A)|]. split; [exact (reason_more p p' _ Rx z m why Rr Lp Ei W)|]. rewrite Eo, place_app; [exact Tx|].
+    pose proof (run_le _ _ _ Rw (ev_at x1) (in_map ev_at _ _ (in_map fst _ _ (nth_error_In _ _ E)))). lia. }
+  assert (Same : p_out p' = p_out p -> l_W l' = l_W l -> (Shut p -> Shut p') -> Kinds p' (l_R l') (l_W l')).
+  { intros Eo Ew Sh k x1 m E F. rewrite Ew in *. destruct (IH k x1 m E F) as [A|(A & B)]; [left; exact (Old [] k x1 m ltac:(rewrite app_nil_r; exact Eo) E A)|right; auto]. }
   (* one more event, behind the old ones *)
-  assert (More : forall p p' y t, p_out p' = p_out p ++ t -> HapRelay.Run 0 (map ev_at (evs (l_W l))) (length (p_out p)) -> Kinds p (l_W l) -> ~ Shut p ->
-    (forall x1 s1, y = (x1, s1) -> ev_fin x1 = true -> s1 = None \/ Said_open p' x1 \/ Shut p') -> Kinds p' (l_W l ++ [y])).
-  { intros p p' y t Eo Rw H Ns Hy k x1 s1 E F. destruct (nth_snoc _ _ _ _ E) as [E'|(-> & Ey)].
-    - destruct (H k x1 s1 E' F) as [A|[(r & why & O & A)|(A & _)]]; [auto| |destruct (Ns A)]. right. left. exists r, why. split; [exact O|]. rewrite Eo, place_app; [exact A|].
-      pose proof (run_le _ _ _ Rw (ev_at x1) (in_map ev_at _ _ (in_map fst _ _ (nth_error_In _ _ E')))). lia.
-    - destruct (Hy x1 s1 (eq_sym Ey) F) as [A|[A|A]]; auto. right. right. split; [exact A|]. rewrite length_app, Nat.add_1_r. reflexivity. }
-  pose proof (ts_runW _ _ _ T) as Rw. destruct S; unfold p_of in *; cbn [s_q q_p l_W base_l read_l write_l] in *.
-  - exact IH.
-  - subst p'. unfold with_stream. flat. rewrite Nat.eqb_refl, !app_nil_r. eapply (Same p); [reflexivity| |exact IH]. unfold Shut. flat. intros [(_ & _ & X)|(X & _)]; congruence.
-  - eapply (Same p); [reflexivity|unfold Shut, with_heap; flat; auto|exact IH].
-  - eapply (Same p); [reflexivity|unfold Shut, with_heap; flat; auto|exact IH].
-  - destruct (step_put _ _ H) as [Eo|(a & o & t & Fa & Ho & Eo & Nt & C)].
-    + rewrite Eo, Nat.eqb_refl, !app_nil_r. eapply (Same p); [exact Eo| |exact IH]. intros Sh. exact (proj1 (step_shut _ _ H Sh)).
-    + assert (Ln : (length (p_out p') =? length (p_out p)) = false) by (apply Nat.eqb_neq; rewrite Eo, length_app; destruct t; [congruence|cbn; lia]). rewrite Ln, Fa.
-      eapply (More p p' _ t Eo Rw IH).
+  assert (More : forall y t, p_out p' = p_out p ++ t -> l_W l' = l_W l ++ [y] -> ~ Shut p -> (forall x1 m, y = (x1, Some m) -> ev_fin x1 = true -> Said_open p' (l_R l') x1 m \/ Shut p') -> Kinds p' (l_R l') (l_W l')).
+  { intros y t Eo Ew Ns Hy k x1 m E F. rewrite Ew in *. destruct (nth_snoc _ _ _ _ E) as [E'|(-> & Ey)].
+    - destruct (IH k x1 m E' F) as [A|(A & _)]; [left; exact (Old t k x1 m Eo E' A)|destruct (Ns A)].
+    - destruct (Hy x1 m (eq_sym Ey) F) as [A|A]; auto. right. split; [exact A|]. rewrite length_app, Nat.add_1_r. reflexivity. }
+  destruct S; unfold p_of in p, p'; cbn [s_q q_p] in p, p'; subst p p'.
+  - apply Same; auto.
+  - apply Same; [reflexivity|unfold base_l, with_stream; cbn [l_W p_out]; rewrite Nat.eqb_refl, app_nil_r; reflexivity|]. unfold Shut, with_stream. flat. intros [(_ & _ & X)|(X & _)]; congruence.
+  - apply Same; [reflexivity|reflexivity|unfold Shut, with_heap; flat; auto].
+  - apply Same; [reflexivity|reflexivity|unfold Shut, with_heap; flat; auto].
+  - destruct (step_put _ _ H) as [Eo|(a & o & t & Fa & Ho & Eo & Nt & Cc)].
+    + apply Same; [exact Eo|unfold base_l; cbn [l_W]; rewrite Eo, Nat.eqb_refl, app_nil_r; reflexivity|]. intros Sh. exact (proj1 (step_shut _ _ H Sh)).
+    + assert (Ln : (length (p_out p'0) =? length (p_out p0)) = false) by (apply Nat.eqb_neq; rewrite Eo, length_app; destruct t; [congruence|cbn; lia]).
+      eapply (More _ t Eo); [unfold base_l; cbn [l_W]; rewrite Ln, Fa; reflexivity| |].
       * intros Sh. destruct (step_shut _ _ H Sh) as (_ & X). rewrite Eo in X. apply (f_equal (@length _)) in X. rewrite length_app in X. destruct t; [congruence|cbn in X; lia].
-      * intros x1 s1 E _. injection E as <- <-. pose proof (ts_ch _ _ _ T a o Ho) as Ch. unfold Chan in Ch. destruct C as [C|(r & why & C & O & -> & D)].
-        -- rewrite C in Ch. destruct (l_fin l a); [destruct Ch|auto].
-        -- right. destruct D as [D|D]; [|auto]. left. exists r, why. split; [exact O|]. rewrite D in Eo. cbn [ev_at]. rewrite Eo. unfold at_place. cbn [fst snd]. rewrite length_app, skipn_app, skipn_all, Nat.sub_diag. cbn [skipn app]. apply firstn_all2. lia.
-  - eapply (Same p); [reflexivity|unfold Shut, took; flat; auto|exact IH].
-  - eapply (More p _ _ (text100 why)); [reflexivity|exact Rw|exact IH|unfold Shut; intros [(X & _)|(_ & X)]; congruence|]. intros x1 s1 E F. injection E as <- _. discriminate F.
-  - exact IH.
+      * intros x1 m E _. injection E as <- E. pose proof (ts_ch _ _ _ T a o Ho) as Ch. pose proof (td_ch _ _ D a o Ho) as Cw. unfold Chan, ChanW in Ch, Cw. rewrite E in Ch, Cw. destruct Cc as [Cc|(r & why & Cc & O & -> & Dd)]; rewrite Cc in Ch, Cw; [destruct Ch|].
+        destruct Dd as [Dd|Dd]; [|auto]. left. exists r, why. rewrite Er. split; [exact (HapNums.as_more _ _ _ Rx z Rr Lp Ei Lg m r Ch)|]. split; [exact (reason_more _ _ _ Rx z m why Rr Lp Ei Cw)|].
+        rewrite Dd in Eo. cbn [ev_at]. rewrite Eo, length_app. apply at_new.
+  - apply Same; [reflexivity|reflexivity|unfold Shut, took; flat; auto].
+  - eapply (More _ (text100 why)); [reflexivity|reflexivity|unfold Shut; intros [(X & _)|(_ & X)]; congruence|]. intros x1 s1 E F. injection E as <- _. discriminate F.
+  - apply Same; auto.
 Qed.
 End Hap.
 
@@ -99,14 +116,14 @@ Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> P
 Hypotheses (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Theorem ngx_last i E : elog C V Call Disp PCall KR IR BR CR K0 Expects i E -> (forall x, In x E -> t_no x < length (j_lives (i_j i))) ->
-  forall m x, nth_error E m = Some x -> t_fin x = true -> exists mt r, nresp_ok r /\ t_txt x = ngx_text mt r /\ (nr_keep r = false -> S m = length E) /\ exists j, AnsL (j_lives j) (t_no x) (nr_keep r) (t_txt x).
+  forall m x, nth_error E m = Some x -> t_fin x = true -> exists l d r, nth_error (j_lives (i_j i)) (t_no x) = Some l /\ NgxJoint.Held (l_end l) d /\ nresp_ok r /\ t_txt x = ngx_text (req_method d) r /\ (nr_keep r = false -> S m = length E).
 Proof.
   intros R Lo m x N F. assert (Ea : NgxEarly.early (i_j i) = false).
   { pose proof (beside_inv C V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as X. unfold EInv in X. destruct (NgxEarly.early (i_j i)); [|reflexivity]. destruct X as (o & j' & w' & E' & m0 & r & u & B). exfalso.
     pose proof (Lo (Tev (length (j_lives (i_j i))) true (ngx_text m0 r))) as Q. rewrite (bh_ev _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ B) in Q. specialize (Q ltac:(apply in_or_app; right; left; reflexivity)). cbn [t_no] in Q. lia. }
-  pose proof (settled C V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R Ea) as Kl. destruct (brought _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf _ _ Kl) as (j' & L & _).
-  pose proof (good _ _ _ _ _ _ _ _ _ _ _ _ L) as G. cbn [i_j i_wire i_test] in G. destruct (gd_ans _ _ _ _ G m x N F) as (b & An & Q). pose proof An as (l & d & r & El & H & Ok & Tx & <-). exists (req_method d), r. split; [exact Ok|]. split; [exact Tx|].
-  split; [intros X; exact (proj1 (Q X))|]. exists j'. exact An.
+  pose proof (settled C V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R Ea) as Kl. destruct (brought _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf _ _ Kl) as (j' & L & Sm).
+  pose proof (good _ _ _ _ _ _ _ _ _ _ _ _ L) as G. cbn [i_j i_wire i_test] in G. destruct (gd_ans _ _ _ _ G m x N F) as (b & An & Q). pose proof An as (l & d & r & El & H & Ok & Tx & <-). destruct (nth_some (j_lives (i_j i)) (t_no x) (Lo x (nth_error_In _ _ N))) as (l0 & E0). exists l0.
+  destruct (forall2_fwd _ _ _ (sm_lives _ _ Sm) (t_no x) l0 E0) as (l1 & E1 & (_ & Le & _)). rewrite El in E1. injection E1 as <-. exists d, r. split; [exact E0|]. split; [rewrite <- Le; exact H|]. split; [exact Ok|]. split; [exact Tx|]. intros X. exact (proj1 (Q X)).
 Qed.
 End Ngx.
 
