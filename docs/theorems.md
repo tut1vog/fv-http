@@ -5448,7 +5448,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md) 、[`sd-tr-iv.md`](sd-tr-iv.md) 与 [`sd-tr-v.md`](sd-tr-v.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md) 与 [`sd-tr-v-b.md`](sd-tr-v-b.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5498,6 +5498,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TREnd.marks_free`、`TREnd.end_one` | 判定不使用读方自己的读完标记；结束位置与是否最终响应唯一 | 后者要求正常结束之后不再有内容到达 |
 | `TREnd.run_grounded`、`TREnd.run_no_bad` | 执行中宣告的每个结束都有依据 | HF 单条 HTTP/1.1 连接的任意执行 |
 | `TREndEx.cut_short_right`、`TREndEx.early_bad` | 截断的响应分界正确而内容没有交付；关闭之前的宣告是错误，之后关闭也不能补救 | 具体执行；后者为具体历史及其任意后续 |
+| `TRJoint.machine_exactly` | 联合参考机接受，当且仅当是实际历史且四个条件都成立 | 任意联合历史 |
+| `TRJoint.error_stays`、`TRJoint.joint_error_stays` | 违反任一条件的历史没有合法的后续；没有合法历史的观察，增长后仍没有 | 后者要求观察逐步增长 |
+| `TRJoint.conserves` | 每个如实登记的八位组执行都有联合历史，边界与归属的裁决不变 | `TRGround` 系统 |
+| `TRJoint.one_look` | 存在合法历史与所有历史都合法一致 | 相同观察的历史裁决相同 |
+| `TRJointEx.apart_not_joint` | 每个条件各有历史满足，却没有一条历史同时满足 | 具体观察 |
+| `TRJointEx.end_not_seen`、`TRJointEx.run_ends` | HCC-X 的响应投影不能判定结束是否有依据；连接是 HF 执行时总有依据 | 前者为具体历史，不是可达执行 |
+| `TRJointEx.coding_unseen`、`TRJointEx.both_seen` | 自产表示只登记长度时，合法与不合法的历史看起来相同；同时登记编码后，编码与长度的裁决相同 | 前者为具体历史，不是可达执行 |
+| `TRJointEx.length_let_pass` | 沿用不符的旧长度时，登记相同的历史全都不合法，现有规则仍通过 | 具体历史，不是可达执行 |
+| `TRConv.convr_told`、`TRConv.unknown_convr` | HCC-X 的响应转换冲突成立，当且仅当读者被误导或上游响应未知；后者未必有错误 | 前者要求上游响应没有请求目标；后者为具体观察 |
+| `TRJointRun.walk_joint` | 两跳系统的每个执行都有联合历史，其转换都忠实 | 任意可达执行的任意时刻，不要求代理正确 |
+| `TRJointHcc.safe_joint`、`TRJointHcc.viol_joint` | v0.2 判 Safe 的执行已了结且联合历史都合法；判 Viol 的执行有错误归属，其余条件都正确 | 首轮域，代理的回答都是最终响应 |
+| `TRJointHcc.assoc_error` | HCC-X 关联冲突成立时，有响应内容给了别的请求 | 同上 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 

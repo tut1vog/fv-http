@@ -738,7 +738,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 ### 事务精化候选
 
-响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。
+响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 - 想知道「流水线上第二条响应会不会被归档到第一条请求」：读 `theories/HSXPipe.v`——`two_run` 是运行，`two_dirr_same` 是两端响应记录逐行相等（区间、归属键、视图三项），报告 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md) 第二节解释为什么这正是走私见证必须破坏的东西。
 
