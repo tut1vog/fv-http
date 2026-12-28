@@ -207,4 +207,34 @@ SD-TR（PR #879，尚未评审）的相关结果，供设计参考：HCC-X 的�
 - 两跳回归全部保持违反（F285、F286）：`f30_T`、`f29_T`、`f21two_T`、`m21_T` 经第二跳冲突；`f28_T`、`m28_T` 经请求转换冲突，请求方向未变。
 - PH-29、PH-30 的机制观察仍判记录无效（`m29_ill_T`、`m30_ill_T`），而冲突诊断在 `J21q` 下保持（`m30_conf_T`；F287：`m29_conf_T`，与 PH-30 对齐）。
 
-13 条定理的 Print Assumptions 均为闭合。限制：V-C4 的字段划分（F292、F293）尚未做，`J21q` 的响应方向因此仍是登记候选；本文件只证明换上新接口后历史违反不丢失，不涉及新接口下的 Safe 增量。F288（21 项持续检查登记）在下一步。
+13 条定理的 Print Assumptions 均为闭合。限制：V-C4 的字段划分（F292、F293）尚未做，`J21q` 的响应方向因此仍是登记候选；本文件只证明换上新接口后历史违反不丢失，不涉及新接口下的 Safe 增量。F288 见第十一节。
+
+## 十一、F288：21 项历史违反登记为持续检查
+
+登记表 `evidence/sd-ii-vi/baseline21.json` 逐项写明使用的观察、v0.1 依据、v0.2 一跳回归（`UV02.QViol` 或 `UV02.QTViol`），以及新版两跳判定器 `UV02T.J21q` 下的回归。`scripts/check-baseline21.py` 随 PR 检查运行（`scripts/pr-check.py`），检查：恰好 21 个不同单元；每项都有观察、v0.1 依据，以及 v0.2 定理或不变的理由；所列定理都在对应模块中定义；证明文件 `UV02R.v`、`UV02T.v` 中没有 Admitted、admit 或公理；每项单元与定理都写进本报告。定理本身由 Rocq 编译检查，所以删掉或改坏其中任何一条，CI 都会失败。
+
+| 单元 | 层级 | v0.2 一跳回归 | `J21q` 两跳回归 |
+| --- | --- | --- | --- |
+| PH-01 | L1 | `UV02R.x_ph01_Q` | — |
+| PH-05 | L1 | `UV02R.x_body_next_Q` | — |
+| PH-06 | L1 | `UV02R.crossesX_Q` | — |
+| PH-08 | L1 | `UV02R.x_starts_inside_Q`、`UV02R.startsX_Q` | — |
+| PH-10 | L1 | `UV02R.x_field_split_Q` | — |
+| PH-19 | L1 | `UV02R.x_early_cut_Q` | — |
+| PH-20 | L1 | `UV02R.early_end_Q` | — |
+| PH-23 | L1 | `UV02R.x_ph23_Q` | — |
+| PH-24 | L1 | `UV02R.x_role_split_Q` | — |
+| PH-32 | L1 | `UV02R.facts32_Q` | — |
+| PH-33 | L1 | `UV02R.startsX_Q` | — |
+| PH-39 | L1 | `UV02R.x_ph39_next_Q` | — |
+| PH-40 | L2 | `UV02R.x_cross_record_Q` | — |
+| PH-03 | L2 | `UV02R.other_end_Q` | — |
+| PH-02 | L3 | `UV02R.m02_Q`、`UV02R.f02_Q` | — |
+| PH-21 | L3 | `UV02R.m21_Q`、`UV02R.f21_Q`、`UV02R.f21two_Q` | `UV02T.m21_T`、`UV02T.f21two_T` |
+| PH-25 | L3 | 不变（v0.2 不改变 XOne.obs 上的视图冲突） | — |
+| PH-26 | L3 | 不变（v0.2 不改变 XOne.obs 上的视图冲突） | — |
+| PH-28 | L3 | `UV02R.m28_Q`、`UV02R.f28_Q` | `UV02T.m28_T`、`UV02T.f28_T` |
+| PH-29 | L3 | `UV02R.f29_Q`、`UV02R.m29_ill` | `UV02T.f29_T`、`UV02T.m29_ill_T`、`UV02T.m29_conf_T` |
+| PH-30 | L3 | `UV02R.f30_Q`、`UV02R.m30_ill` | `UV02T.f30_T`、`UV02T.m30_ill_T`、`UV02T.m30_conf_T` |
+
+PH-29、PH-30 的机制观察在两种两跳判定器下都判记录无效，冲突诊断保留；违反由忠实重建承担（F278）。
