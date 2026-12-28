@@ -249,3 +249,11 @@ HS 的 `HSXHead.head_run` 是一条真实 HTTP/1.1 执行：服务器超时，�
 - `UHead.head_f260`：v0.1 判 Viol，V-C8 判 Safe，整合候选 `UV02.QSafe []` 判 Safe；`UHead.after_f260`：HS516 的 GET 执行三者都判 Safe。两条执行只差待答请求的方法，判定的差别只来自 V-C8。
 
 证明沿用 HS 对 GET 执行的证明（HS620 到 HS623），把 `Res408` 换成 `Res408C`。8 条定理的 Print Assumptions 均闭合。观察仍是 HS 在执行终态上手工装配的观察（“可达执行及其手工装配观察”，HS-F260），不是统一投影。
+
+## 十三、V-C1 接上 HF-X 的执行事实（`theories/UHfxHead.v`）
+
+HF-X-V（#876）合入后，`HFXHeadAt.given_up_span` 给出服务器读过请求头而后放弃的请求，其请求头在服务器输入中所占的原始字节段，起点是服务器停下的位置。`UHfxHead.hxp t p` 是 `UHfx.hx t` 再加上这段部分读取。`UHfxHead.given_up_abandoned`：HF-X 的 `GivenUp`，加上该请求是客户端最后开始的请求、服务器为它写出且客户端读到了最终响应（状态 200 及以上），推出投影上 V-C1 的合法放弃（`UClose.Abandoned`），部分读取就在 HF-X 给出的区间上。记录的每一部分都来自执行，Print Assumptions 闭合。
+
+## 十四、固定参考案例 REF-T3（用户 09:14 裁决）
+
+REF-T3：此前的证明同时满足“被复位的请求有合法依据”与“CONNECT 得到 4xx”，却仍允许格式错误的 CONNECT 被当作普通 CONNECT 处理；缺的是反方向的义务（回答了的 CONNECT 必须合法）。也就是说，全部登记入口都已证明时，合规谓词仍可能少一个方向。用户把它定为 HF、HS、SD-II 后续评审的固定参考案例。SD-II 检查 v0.2 定义是否充分时逐项对照：每个判定条款除了“冲突推出错误”（`UErr` 方向）和“Safe 推出 OK 且 Settled”（V-16 的一般定理）之外，还要问反方向是否也有义务，例如 V-C4 的“允许重建”是否同时要求重建结果满足重建约束（F292、F293），V-C1、V-C7 的“合法放弃”是否同时要求放弃有执行依据（已由 `UHfxHead.given_up_abandoned`、`UHfx.unconsumed_proj` 从执行事实推出）。不改变 F290 至 F295 的顺序。
