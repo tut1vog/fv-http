@@ -689,7 +689,11 @@
 | `theories/RTAbort.v` | RT-III-A：带流重置、在途帧与上游关闭的执行系统及其不变量 |
 | `theories/RTAbortObs.v` | RT-III-A：中止时的观测，正确代理的任意执行良构且无冲突，三类已证明的 Gap 充分原因 |
 | `theories/RTAbortEx.v` | RT-III-A：十二次合法中止的裁决，关闭时代理不能知道的事实，一个错误配对的反例 |
-| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A 报告；往返执行 RT 的入口文档片段 |
+| `theories/RTStages.v` | RT-III-B：每条消息已生成、写出、到达、读取的部分，是否还会继续，源站关闭后的事实 |
+| `theories/RTSettled.v` | RT-III-B：放弃响应与请求的动作条件，丢弃的时刻，每条响应至多一个处置 |
+| `theories/RTCut.v` | RT-III-B：永久的 Gap，HCC-X v0.1 对任意观察的三条限制，未完成消息的候选记录 |
+| `theories/RTCutEx.v` | RT-III-B：可以恢复的 Gap，丢弃时刻与唯一性的反例，四条 Gap 见证的归因 |
+| `docs/rt-i.md`、`docs/rt-ii.md`、`docs/rt-iii-a.md`、`docs/rt-iii-b.md`、`docs/entry/rt.md` | RT-I、RT-II、RT-III-A、RT-III-B 报告；往返执行 RT 的入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
 | `theories/UHist2.v` | SD-II-U-II：Kettle 24 项复核所需的新结果，PH-11、PH-12 保留事实的安全历史（补充记录 `policyobs`）；F244–F249：PH-32 的补录事实推论，PH-25、PH-26、PH-28 的对照与推论 |
