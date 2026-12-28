@@ -1973,7 +1973,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3545 -->
-- **候选版的裁决还没算（F260）**：候选的 `hok_conn` 归 SD-II，而 `XOneH1B.Res408`、`XOneH1B.TakenQ`、`XOneH1B.HFinished`、`XOneH1B.HConflict` 都要跟着换一遍才能算出候选版裁决。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身。
+- **放宽版的完整裁决归 SD-II（HS-F259）**：HS 只证了冻结版的裁决，以及「十项比较里差异仅在 `h1bd`」这一条事实（`HSXHead.head_agree_but_bnd`、`HSXHead.head_not_hok`）。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身；放宽后的 `XOneH1B.HSafe` 本线**没有证明**，它归 SD-II 的 F260，对的是 `UViewC` 的候选定义。
+- **HS-VI-A 的两条 H1 观察是「可达执行＋手工装配的观察」**（HS-F260）：`HSAfter.after_run` 已改成一条具体运行（空输入时的空标记，`HSAfter.answers_nil`），`HSXViews.after_said`／`after_out`／`after_ok3_octets`／`after_t408_octets` 证明观察里的响应与文本就是运行自己的记录与写出的字节，`HSXViews.after_buffers` 给出两侧都没有未读未写字节这一执行事实；但 `XOneH1B.hobs` 的完整性标志是观察自己声明的字段，上面的引理只说明执行与所声明的值一致，**不是执行强迫取这个值**。所以这里是可达执行上手工装配的观察，不是统一执行投影上的存在性。坐标按 SD-II 的 V-15 取原始通信字节：请求区间来自 `HSProjReq.qspan`（切 `c_out`），响应区间来自 `HSLayout.spans_of`（取 `after_out` 认定的写出字节）。
 - **生命周期回归还没做**（HS625）：提前响应、请求未发完、响应未读完、连接关闭、消息放弃、协议切换这六类，各自「协议允许什么、实际观察是什么、最终裁决是什么」都还没有在 HCC-X 上给出；`HSXViews.after_x1` 已知 `~ XOneH1B.HSafe`，但还要排除 `XOneH1B.HConflict` 才能定为 `XOneH1B.HGap`。
 
 <!-- entry limitations-scope 3544 -->

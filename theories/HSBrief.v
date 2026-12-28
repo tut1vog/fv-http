@@ -124,7 +124,7 @@ Theorem after_prefix_gotinv : exists m l0 b0,
   STRun cl2 origin_idle l0 b0 /\ s_log (snd b0) = [Took gq] /\
   JRun cl2 origin_idle b0 (ak8, as7 m) /\ GotInv (fst b0) (snd b0).
 Proof.
-  destruct after_run as (m & T). exists m.
+  pose proof after_run as T. pose ([] : bytes) as m. exists m.
   assert (Pl : plainly (as7 m)).
   { apply plainly_no_refusal. intros [|[|i]] st a N; cbn [s_log as7 nth_error] in N;
       [discriminate N|discriminate N|destruct i; discriminate N]. }

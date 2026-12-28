@@ -64,9 +64,21 @@ SD-II 的 V-C8 定了规则：写方视图的定界是写方自己的事实，�
 
 **同一套协议行为，只因为客户端待答的请求从 GET 换成 HEAD，裁决就从 Safe 变成 Viol，而两侧读到的字节、字段、正文与关闭完全一样。** 这就是 SD-II 在 F257 里要的「只有定界方法不同」的形状，现在它有一条真实执行作见证，不必用抽象观察。
 
-### F260 还没做
+### 放宽版的完整裁决归 SD-II（HS-F259 整改）
 
-候选的 `hok_conn` 归 SD-II，它所在的 PR 还没合入 main，而 `XOneH1B.Res408`、`XOneH1B.TakenQ`、`XOneH1B.HFinished`、`XOneH1B.HConflict` 都要跟着换一遍才能算出候选版的裁决。等 SD-II 的候选落地，我用这条同一执行并列算两版判定。本轮只给冻结版的裁决，以及「差异仅在 `h1bd`」这一条机器检查过的事实。
+按评审，这里把证了什么、没证什么分清楚。**已证**：十项比较里除 `h1bd` 外的九项成立（`head_agree_but_bnd`）、`XOneH1B.hok` 不成立（`head_not_hok`）、408 条款因此不适用（`head_no_res408`，对任何 k）、冻结版的裁决是 `XOneH1B.HViol`（`head_viol`、`head_not_safe`）。**未证**：放宽后这条执行的 `HSafe`。`hok_conn` 只是 HS 这边为指明冻结版卡在哪一项而写的本地镜像，不是候选本身；候选定义在 SD-II 的 `theories/UViewC.v`（`Res408C`、`HConflictC`、`HCompleteC`、`HSafeC`、`HViolC`，#850 已合入 main），放宽后的完整裁决由 SD-II 的 F260 在这条同一执行上给出，HS 不重复构造候选。
+
+### HS-F260 整改：真实执行与这份观察的对应
+
+`head_run` 从 `exists m, STRun …(bk8, as7 m)` 改成具体运行 `STRun cl2 origin_idle l_after (bk8, as7 [])`（空输入时的空标记，`HSAfter.answers_nil`），正好是 `head_xf` 所用的末状态。
+
+| 评审要求 | 本轮给出的 |
+|---|---|
+| 运行中的 `m` 对所提取的记录没有影响，或提供对应的具体运行 | 给出具体运行（`head_run`） |
+| 手工提供的响应列表与实际执行记录一致 | `head_said`（响应来自服务器自己的 `s_said`）、`head_out`（手工给的两段文本拼起来就是写出的字节 `s_out`）、`HSXViews.after_ok3_octets`／`HSXViews.after_t408_octets`（每段文本是对应响应的八位组形式） |
+| 完整性标志有对应的执行事实依据 | `head_buffers`：客户端该写的都写完了、该读的都读完了，服务器把到达的字节都读完了，`s_all (as7 []) = gu`——HEAD 的字节始终没有到达服务器，这正是服务器算 408 分界时没有方法的原因。但标志仍是观察自己声明的字段，这只说明执行与所声明的值一致 |
+
+所以本轮的定位按评审的措辞保留限定：**可达执行＋在它末状态上手工装配的观察**，不是统一执行投影上的存在性。坐标按 SD-II 的 V-15 取原始通信字节（请求区间切 `c_out`，响应区间取 `head_out` 认定的写出字节）。
 
 ## 五、HCC v1 与 HCC-X 的差异（累计已证）
 
@@ -117,6 +129,8 @@ SD-II 的 V-C8 定了规则：写方视图的定界是写方自己的事实，�
 
 `theories/HSXViews.v`（新增）：`bnd_srv`、`hq_full`、`after_xf_hq_bw`、`after_xf_hq_br`、`after_xf_states`、`strip_after_rsp`、`strip_after_rsp_w`、`after_xf_rqs_r`、`after_xf_rqs_w`、`lookup_all_ended`、`strip_after_br`、`after_xf_noconflict`、`after_xf_consistent`、`after_xf_rsp_r`、`after_xf_rsp_w`、`after_xf_rqs`、`after_xf_rsp`、`after_xf_keys`、`after_xf_complete`、`after_xf_safe`、`after_xf_not_viol`、`after_xf_not_gap`。
 
+HS-F259／F260 整改新增：`theories/HSAfter.v` 的 `answers_nil`（`after_run` 改成具体运行），`theories/HSXViews.v` 的 `after_said`、`after_out`、`after_ok3_octets`、`after_t408_octets`、`after_buffers`，`theories/HSXHead.v` 的 `head_said`、`head_out`、`head_buffers`。
+
 `theories/HSXHead.v`（新建）：`head_run`、`head_cl_bnd`、`head_srv_bnd`、`head_sent`、`head_hq_bw`、`head_hq_br`、`head_br`、`head_bw`、`head_cmeth`、`head_states`、`head_xf_wf`、`head_agree_but_bnd`、`head_not_hok`、`tail_of_two`、`head_no_res408`、`head_misattr`、`head_conflict`、`head_viol`、`head_not_safe`。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXHead HSXObs HSXViews = 2189 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXHead HSXObs HSXViews = 2198 -->
