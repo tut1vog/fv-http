@@ -1,5 +1,5 @@
 {
- "stage": "SD-II-V-1/2/3",
+ "stage": "SD-II-V-1/2/3/4",
  "report": "docs/sd-ii-v1.md",
  "status": "pending_review",
  "candidate_changed": false,
@@ -14,7 +14,10 @@
   "UErr.EEarlyEnd",
   "UErr2.EDupRelay",
   "UErr2.EUnasked",
-  "UErr2.EBadConv"
+  "UErr2.EBadConv",
+  "UErr3.EFrame",
+  "UErr3.EPartFrame",
+  "UErr3.ERetake"
  ],
  "faithful": [
   "UErr.Faithful",
@@ -22,7 +25,8 @@
   "UErr.FaithfulOpened",
   "UErr.FaithfulEnds",
   "UErr2.Physical",
-  "UErr2.FaithfulP"
+  "UErr2.FaithfulP",
+  "UErr3.FaithfulFrame"
  ],
  "clauses": [
   {
@@ -140,13 +144,37 @@
    "clause": "HopConf",
    "result": "sound_cited",
    "cite": "UErr.dirconflict_err"
+  },
+  {
+   "clause": "Boundary",
+   "result": "sound",
+   "names": [
+    "UErr3.boundary_err"
+   ]
+  },
+  {
+   "clause": "CompConflict",
+   "result": "sound",
+   "names": [
+    "UErr3.startinside_err",
+    "UErr3.twoinone_err",
+    "UErr3.compconflict_err"
+   ]
+  },
+  {
+   "clause": "Overlap",
+   "result": "reader_fact",
+   "names": [
+    "UErr3.overlap_reader"
+   ]
   }
  ],
  "nonvacuous": [
   "UErr.misattr_inst"
  ],
  "necessity": [
-  "UErr.unfaithful_unwritten"
+  "UErr.unfaithful_unwritten",
+  "UErr3.unfaithful_boundary"
  ],
  "completeness": [
   "V-C1",
@@ -165,7 +193,9 @@
   "V-4",
   "V-5",
   "V-6",
-  "V-7"
+  "V-7",
+  "V-8",
+  "V-9"
  ],
  "candidates": [
   {
@@ -199,7 +229,8 @@
      "safe_kept"
     ],
     "compiled_locally": true
-   }
+   },
+   "relaxes_conflict": false
   },
   {
    "id": "V-C7",
@@ -216,14 +247,91 @@
    "regression": [
     "UClose.sent_unread_safeU",
     "UClose.read_not_unconsumed"
+   ],
+   "relaxes_conflict": false
+  },
+  {
+   "id": "V-C2",
+   "source": "U-I-D1",
+   "module": "UCand",
+   "changes_v01": false,
+   "relaxes_conflict": false,
+   "adds_viol": true,
+   "names": [
+    "UCand.SameStartD",
+    "UCand.HViolD",
+    "UCand.HSafeD",
+    "UCand.viol_violD",
+    "UCand.samestart_ext",
+    "UCand.safe_not_samestart",
+    "UCand.safe_safeD"
+   ],
+   "regression": [
+    "UCand.early_violD"
    ]
+  },
+  {
+   "id": "V-C6",
+   "source": "O-RT-4",
+   "module": "UCand",
+   "changes_v01": false,
+   "relaxes_conflict": false,
+   "names": [
+    "UCand.AbandonedReq",
+    "UCand.TCompleteR",
+    "UCand.TSafeR",
+    "UCand.tsafe_tsafeR",
+    "UCand.tviol_not_safeR"
+   ],
+   "regression": [
+    "UCand.abandonedR_control"
+   ]
+  },
+  {
+   "id": "V-C8",
+   "source": "HS PR #854",
+   "module": "UViewC",
+   "changes_v01": false,
+   "status": "pending_ruling",
+   "names": [
+    "UViewC.hok_conn",
+    "UViewC.Res408C",
+    "UViewC.HConflictC",
+    "UViewC.HCompleteC",
+    "UViewC.HSafeC",
+    "UViewC.HViolC",
+    "UViewC.HGapC",
+    "UViewC.conflictC_conflict",
+    "UViewC.violC_viol",
+    "UViewC.safe_safeC",
+    "UViewC.kept_unless_res",
+    "UViewC.res_only_bd",
+    "UViewC.keyed_same",
+    "UViewC.head_only_bd",
+    "UViewC.head_viol_safe"
+   ],
+   "regression": [
+    "UViewC.bd_only_safe",
+    "UViewC.interval_kept",
+    "UViewC.content_kept",
+    "UViewC.misattr_kept",
+    "UViewC.unknown_gap",
+    "UViewC.keyed_same",
+    "UViewC.witness_kept",
+    "UViewC.idle_kept"
+   ],
+   "ruling": "approved_as_candidate_F256_F260",
+   "scope": "Res408 的终止性连接级 408，只放开 h1bd",
+   "f257_witness": "abstract",
+   "f260": "asked HS (HS624-HS625)",
+   "relaxes_conflict": true
   }
  ],
  "submitted": [
   {
    "id": "O-RT-4",
    "item": "V-C6",
-   "status": "direction_only"
+   "status": "candidate_registered"
   },
   {
    "id": "O-RT-5",
@@ -235,9 +343,30 @@
   {
    "id": "HS-854",
    "item": "V-C8",
-   "status": "pending_review",
+   "status": "candidate_registered_pending_ruling",
    "source": "HS PR #854, docs/hs-vi-a-views-v1.md"
   }
  ],
- "principle": "安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题"
+ "principle": "安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题",
+ "deferred": [
+  {
+   "id": "V-C3",
+   "reason": "RT 的目标身份模块（RTRightEx）"
+  },
+  {
+   "id": "V-C4",
+   "reason": "RT 的响应转换模块（RTConv、HFProxy.remade_resp）"
+  },
+  {
+   "id": "V-C5",
+   "reason": "HS 的 042 模块（XFinal）"
+  }
+ ],
+ "corrections": [
+  "F256",
+  "F257",
+  "F258",
+  "F259",
+  "F260"
+ ]
 }

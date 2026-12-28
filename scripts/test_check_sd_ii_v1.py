@@ -5,7 +5,7 @@ import importlib.util, json, os, shutil, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-v1.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
-MODS = ("UErr", "UErr2", "UClose", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
+MODS = ("UErr", "UErr2", "UErr3", "UClose", "UCand", "UViewC", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
 FILES = (C.J, C.DOC, C.FREEZE) + tuple(f"theories/{m}.v" for m in MODS)
 
 
@@ -37,6 +37,8 @@ class T(unittest.TestCase):
 
     def test_record_check(self): self.bad("record_check without", lambda x: [c.update(names=[]) for c in x["clauses"] if c["clause"] == "Dangling"])
     def test_principle(self): self.bad("principle is not stated", lambda x: x.update(principle="不存在的原则"))
+
+    def test_relaxing(self): self.bad("must wait for the user's ruling", lambda x: [c.pop("status") for c in x["candidates"] if c["id"] == "V-C8"])
 
     def test_independent(self):
         p = os.path.join(self.d, "theories/UErr.v")
