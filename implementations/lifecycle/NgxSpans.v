@@ -193,6 +193,22 @@ Theorem lives_few : length (j_lives (i_j i)) <= length os.
 Proof. destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (i' & E' & L & Ls & Gt & _). rewrite <- Gt in Ew. rewrite <- Ls. exact (lives_le i' E' z L Ew). Qed.
 Theorem life_place n l : nth_error (j_lives (i_j i)) n = Some l -> life_at K0 l = place os n.
 Proof. destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (i' & E' & L & Ls & Gt & _). rewrite <- Gt in Ew. rewrite <- Ls. exact (life_span i' E' z n l L Ew). Qed.
+(** All of it has been received. *)
+Theorem life_got n l : nth_error (j_lives (i_j i)) n = Some l -> snd (place os n) <= length (j_got (i_j i)).
+Proof.
+  intros El. rewrite <- (life_place n l El). destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (i' & E' & L & Ls & Gt & _). rewrite <- Ls in El. rewrite <- Gt.
+  destruct (life_facts V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i' E' n l L El) as (_ & (W & pos & out & Ac) & d & d2 & G & Te & Eg).
+  assert (Lp : (pos <= PL.blen W)%Z).
+  { destruct (run_beside V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i' E' L) as (j & Rj & Sm). pose proof (inv _ _ _ _ _ _ _ _ _ _ Rj) as (Ch & _).
+    destruct (nth_some os n ltac:(pose proof (nth_lt _ _ _ El); pose proof lives_few; rewrite Ls in *; lia)) as (u & Eu). destruct (os_at os qs Os n u Eu) as (a & c & _ & U). pose proof (short_from os Sh n) as Su.
+    pose proof Ew as Ew'. rewrite <- Gt in Ew'. destruct (At i' E' z L Ew' n _ _ ltac:(pose proof (nth_lt _ _ _ Eu); lia) (begun_life _ _ _ El)) as (K & R0 & q & D & Eb & Fq & Ed & Er). rewrite (from_cons os n u Eu) in Er, Su.
+    destruct (life_facts V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i' E' n l L El) as (St & _). rewrite Eb in St, G. cbn [start_in c_ph got CL.c_w] in G. assert (ED : D = d ++ d2) by (apply (app_inv_head (l_tb l)); rewrite <- Ed, Eg, Te, <- app_assoc; reflexivity).
+    destruct (entry_refines _ _ _ _ _ _ _ _ _ _ Fq St) as (t & St' & Rl). pose proof (srel_got _ _ _ Rl) as Gt1. rewrite G, <- app_assoc in Gt1. apply app_inv_head in Gt1.
+    assert (Rn : CallerRun Q.conf_default V Call Disp PCall KR (enc (u ++ concat (skipn (S n) os))) t) by (exists R0, q; split; [exact Fq|]; split; [exact St'|]; exists (d2 ++ z); rewrite Er, <- Gt1, ED, <- !app_assoc; reflexivity).
+    pose proof (sr_ph _ _ _ Rl) as Pr. pose proof (srel_scan _ _ _ Rl) as Sc. unfold scan in Sc at 1. rewrite Ac in Pr, Sc, G. destruct (c_ph t) as [| | | | | | |et] eqn:Et; cbn [prel] in Pr; try contradiction Pr. destruct et as [| | | | | | |W' pos' out'|]; try discriminate Pr.
+    unfold scan in Sc. rewrite Et in Sc. cbn [option_map] in Sc. injection Sc as Sc. destruct (whole_in on V Call Disp PCall KR CS u a c _ t W' pos' out' U Su Rn Et) as (_ & Lp). cbn [got] in *. rewrite Sc, G, <- app_assoc, blen_app, Gt1. lia. }
+  unfold life_at, base, stands. cbn [snd]. rewrite Ac. apply (f_equal (@length _)) in G, Te, Eg. rewrite Ac in G. cbn [got] in G. rewrite !length_app in *. unfold PL.blen in Lp. lia.
+Qed.
 Hypothesis Go : Going (i_j i).
 Theorem ip_place sp : ngx_ip (i_j i) = Some sp -> let n := length (j_lives (i_j i)) in n < length os /\ fst sp = fst (place os n) /\ fst sp < snd sp /\ snd sp <= snd (place os n) /\ snd sp <= length (j_got (i_j i)).
 Proof.
