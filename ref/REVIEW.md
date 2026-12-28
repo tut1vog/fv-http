@@ -171,7 +171,7 @@ HF 的定义和程序行为都没有为这四项改动。
 
 ## REF-X46 至 X55 的阶段记录
 
-2026-12-28，HTTP/3 双端的完整执行符合性，待用户验收。HF、HTTP/1.1 和 HTTP/2 的定理与控制器没有改动。HTTP/3 控制器重写为直接在 HF 审计状态上运行，原来的 `RefH3Audit`、`RefH3Abort` 和旧的 `RefH3Conform` 随之删去。结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#11-http3-阶段的结论)。
+2026-12-28，HTTP/3 双端的完整执行符合性，评审有条件通过，下文的整改完成后合入。HF、HTTP/1.1 和 HTTP/2 的定理与控制器没有改动。HTTP/3 控制器重写为直接在 HF 审计状态上运行，原来的 `RefH3Audit`、`RefH3Abort` 和旧的 `RefH3Conform` 随之删去。结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#11-http3-阶段的结论)。
 
 | 项 | 证据 |
 | --- | --- |
