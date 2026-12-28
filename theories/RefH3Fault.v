@@ -102,8 +102,9 @@ Definition flawed_at (es : list event3) who (part : nat -> bytes -> bool -> HFH3
   allowance d = blocked_room /\ (exists xs seen a b, held who seen (m_dec fresh_in) d xs (a ++ l :: b) /\ forall x, In x (a ++ l :: b) -> exists z, heard es (l_id x) = l_seen x ++ z) /\ flaw_ground who d l f.
 Lemma flawed_over es who (o o' : nat -> bytes -> bool -> HFH3Frames.direction -> Prop) id f : (forall x fin dir, o id x fin dir -> o' id x fin dir) -> flawed_at es who o id f -> flawed_at es who o' id f.
 Proof. intros H (l & d & A & B & C & D & E). exists l,d. do 3 (split; [assumption|]). split; [auto|exact E]. Qed.
-(** The peer's part of a stream: ended or not, a request or a response. *)
-Definition part_in c id x fin dir := exists l, lane_of (m_lanes (c_in c)) id = Some l /\ l_seen l = x /\ l_fin l = fin /\ l_dir l = dir.
+(** The peer's part of a stream that is read: ended or not, a request or a
+    response. *)
+Definition part_in c id x fin dir := exists l, lane_of (m_lanes (c_in c)) id = Some l /\ l_seen l = x /\ l_fin l = fin /\ l_dir l = dir /\ l_quit l = false.
 (** The same with one event more. *)
 Definition part_then es c e id x fin dir := (fin = true -> part_in c id x true dir \/ (heard es id = x /\ exists d, e = H3Came d /\ r3_sid d = id /\ r3_fin d = true)) /\
   ((exists x' fin', part_in c id x' fin' dir) \/ (c_server c = true /\ dir = Request)).
@@ -219,7 +220,7 @@ Proof.
            destruct (settle_grounded _ _ _ _ _ K1 R X) as (id & f & -> & G). eapply flawed_over; [|exact G]. intros x fin dir (y & Y & Sn & Fi & Di).
            change (m_lanes (c_in (with_in c (pour (enroll (c_in c) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c) ++ [new_lane (r3_sid d) Request]) (r3_sid d) (poured (r3_data d) (r3_fin d))) in Y.
            rewrite change_lookup, lane_app in Y by (intros q; unfold poured; now destruct (_ || _)). destruct (Nat.eqb_spec id (r3_sid d)) as [->|Nq].
-           ++ rewrite L in Y. unfold lane_of in Y. cbn [find new_lane l_id] in Y. rewrite Nat.eqb_refl in Y. cbn [option_map] in Y. injection Y as <-. cbn in Sn, Fi, Di. split; [intros ->; right; split; [|exists d; auto]|right; auto]. now rewrite heard_snoc, heard1_here, (co_new _ _ _ K _ Nu L).
+           ++ rewrite L in Y. unfold lane_of in Y. cbn [find new_lane l_id] in Y. rewrite Nat.eqb_refl in Y. cbn [option_map] in Y. injection Y as <-. cbn in Sn, Fi, Di. destruct Di as [Di _]. split; [intros ->; right; split; [|exists d; auto]|right; auto]. now rewrite heard_snoc, heard1_here, (co_new _ _ _ K _ Nu L).
            ++ apply part_same. exists y. split; [|auto]. destruct (lane_of (m_lanes (c_in c)) id); [exact Y|]. unfold lane_of in Y. cbn [find new_lane l_id] in Y. rewrite (proj2 (Nat.eqb_neq _ _)) in Y by congruence. discriminate.
         -- injection X as <-. cbn [ground]. unfold outside. rewrite R. apply Out; [exact U|right; auto|]. destruct (_ && _) eqn:Z; [|reflexivity]. apply andb_true_iff in Z as [_ Z]. apply Nat.eqb_eq in Z. destruct Nu as [_ Nu]. rewrite Nu in Z. discriminate.
     + destruct (negb _ && _) eqn:Z; injection X as <-.

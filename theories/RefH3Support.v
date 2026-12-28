@@ -378,9 +378,9 @@ Proof.
         * rewrite <- Hx, <- Ed. rewrite <- Ed in Nu. destruct (supplied_ends _ _ _ S d (in_or_app _ _ _ (or_intror (in_eq _ _))) Fi Nu) as (ps' & P' & ->). congruence.
       + unfold script_ok in Ok. destruct (c_server c0) eqn:Sv0.
         * assert (dir = Request) as ->.
-          { destruct Pd as [(x' & fin' & l & L & _ & _ & <-)|[_ ->]]; [|reflexivity]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd. exact (proj1 (se_lanes _ Sd _ _ L)). }
+          { destruct Pd as [(x' & fin' & l & L & _ & _ & <- & _)|[_ ->]]; [|reflexivity]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd. exact (proj1 (se_lanes _ Sd _ _ L)). }
           rewrite forallb_forall in Ok. exact (proj2 (ask_scan _ (Ok _ (nth_error_In _ _ Nt)))).
-        * destruct Pd as [(x' & fin' & l & L & _ & _ & <-)|[X _]]; [|congruence]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd.
+        * destruct Pd as [(x' & fin' & l & L & _ & _ & <- & _)|[X _]]; [|congruence]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd.
           destruct (script_reply c0 msgs _ _ ltac:(unfold script_ok; now rewrite Sv0) Sv0 Nt) as (q & Nq & F). rewrite <- Jb in Nq. assert (Lq : j / 4 < count c) by (unfold count; apply nth_error_Some; congruence).
           destruct (as_jobs _ _ _ Sd _ _ Lq Nq) as (l' & _ & L' & D & _). rewrite <- Ej in L'. assert (l' = l) as -> by congruence. rewrite D. exact (proj2 (reply_scan _ _ F)).
     - exists [],[]. assert (E : heard (events3 t ++ [e]) j = []) by (destruct (supplied_heard _ _ _ S j) as [E|[(ps' & P' & _)|(y & Gr & _)]]; [exact E|congruence|destruct (uni_request _ _ (greeting_uni _ _ _ Gr) Nu)]).
