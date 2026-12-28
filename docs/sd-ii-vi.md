@@ -496,3 +496,9 @@ SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察
 - `two_slashes_safe`：RT 的 `two_slashes`（v0.1 下为 Gap）在 `J21v` 下为 Safe；`two_slashes_both`：同一执行在 `J21` 下 Gap、在 `J21v` 下 Safe。F291 与 F302 闭合。
 
 7 条定理 Print Assumptions 闭合。尚未做：REF 的 HTTP/2、HTTP/3 来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`）是否同一原因；`J21v` 接入最终判定接口（F311）。
+
+### 补：RT 上的封闭依据（SD-TR 11:13，`TRConsumeHcc`，候选）
+
+`rt_sealed`：RT 上 `so_stop` 取源站已关闭自己的连接（`x_shut`）。`stop_seals`：从这样的状态出发，之后无论发生什么（重置、放弃、代理的任何选择），`so_stop` 保持为真，不再出现 `ETake`，已取的不变，源站已收到未解析的内容也不再被取走。`end_shut`：代理看到连接结束时源站必已关闭。`sealed_runs`：`closed_untaken` 有剩余、`HIntact` 成立且已封闭，不是 Gap；`half_right` 第 5 步是 `HRestGap`。
+
+边界：`stop_seals` 成立，是因为 RT 的源站关闭后就不再解析已收到的内容。真实源站可能关闭写方向后仍处理缓冲，所以其他系统的 `so_stop` 必须各自证明，不能只凭传输层关闭来设。`TRConsume.Intact`、`Judge` 与这些结果都来自 SD-TR-III（#895），是候选，用户尚未评审；合入 main 不代表采用。
