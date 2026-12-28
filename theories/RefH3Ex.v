@@ -84,13 +84,15 @@ Proof.
 Qed.
 Lemma closed_ok acts : closed_by acts = true -> closes acts.
 Proof. intros H. apply existsb_exists in H as (a & I & H). destruct a; try discriminate. eexists. exact I. Qed.
-Lemma event_right p q m e : flows p q -> (forall x, In (H3Begin x) (events3 q) -> x = alpn_h3) -> event_of p q m = Some e -> idle3 e \/ carries false p q e.
+(** What comes is the start of what was written. *)
+Definition in_order (p q : trace3) := forall id, exists z, heard (events3 q) id ++ z = sent (acts3 p) id.
+Lemma event_right p q m e : in_order p q -> (forall x, In (H3Begin x) (events3 q) -> x = alpn_h3) -> event_of p q m = Some e -> idle3 e \/ carries false p q e.
 Proof.
   intros F Bg E. destruct m as [e'| |id n|id|id|]; cbn [event_of] in E.
   - destruct (idleb e') eqn:I; [|discriminate]. injection E as <-. left. now apply idleb_ok.
   - destruct (forallb _ _) eqn:I; [|discriminate]. injection E as <-. right. apply C_begin. apply Forall_forall. rewrite forallb_forall in I. intros e X. apply idleb_ok. auto.
   - cbv zeta in E. destruct (_ && _) eqn:C; [|discriminate]. injection E as <-. right. rewrite !andb_true_iff, !negb_true_iff in C. destruct C as [[[C1 C2] C3] C4]. cbn [r3_data r3_fin] in C4.
-    destruct (F id) as [(z & Z) _]. apply (C_came _ _ _ _ (skipn n (skipn (length (heard (events3 q) id)) (sent (acts3 p) id)))); cbn [r3_sid r3_data r3_fin].
+    destruct (F id) as (z & Z). apply (C_came _ _ _ _ (skipn n (skipn (length (heard (events3 q) id)) (sent (acts3 p) id)))); cbn [r3_sid r3_data r3_fin].
     + now apply openb_ok.
     + rewrite <- finnedb_ok. congruence.
     + rewrite <- resetb_ok. congruence.
@@ -109,7 +111,7 @@ Theorem walk_wide here there js c0 : conn3_client there js = Some c0 -> forall m
   walk ms (t,c,s) = Some (t',c',s') -> wide3 false c0 (conn3_server here) t' c' s'.
 Proof.
   intros O. induction ms as [|[who m] ms IH]; intros t c s t' c' s' C Bg E; cbn [walk] in E; [injection E as <- <- <-; exact C|]. destruct (event_of _ _ m) as [e|] eqn:V; [|discriminate].
-  destruct (wide3_joined here _ _ _ O _ _ _ _ C) as [_ _ _ F1 F2 _ _]. assert (X : idle3 e \/ carries false (of3 (negb who) t) (of3 who t) e) by (refine (event_right _ _ _ _ _ (Bg who) V); destruct who; assumption).
+  destruct (wide3_joined here _ _ _ O _ _ _ _ C) as [_ _ _ F1 F2 _ _]. assert (X : idle3 e \/ carries false (of3 (negb who) t) (of3 who t) e) by (refine (event_right _ _ _ _ _ (Bg who) V); destruct who; intros id; [exact (proj1 (F1 id))|exact (proj1 (F2 id))]).
   assert (B : forall x, e = H3Begin x -> x = alpn_h3) by (intros x ->; destruct X as [[X|(j & X)]|X]; try discriminate; now inversion X).
   destruct who; (eapply IH; [| |exact E]; [now constructor|]); intros who x I; rewrite of3_snoc, events3_app in I; apply in_app_or in I as [I|I]; try exact (Bg _ _ I); destruct who; cbn in I; destruct I as [I|[]] || destruct I; auto.
 Qed.
