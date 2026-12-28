@@ -74,3 +74,22 @@ HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游
 | `UHfx2.whole_forsaken_proj` | 在 HF-X 自己的运行 `HFXWholeEx.whole_forsaken` 上成立 |
 
 按 HF-X 的 F07，`Idle` 加 `Left` 不足以说明请求已完整收到（`HFXWholeEx.idle_left_early`），所以这里用的是 `Forsaken`（其中含 `LeftWhole`），没有用 `Idle`。
+
+## 五、RS-II 移交登记（用户 07:32 裁决）
+
+用户接受 RS 的四项移交，分别并入下列 v0.2 候选：
+
+| 移交项 | 内容 | 并入 | 在 SD-II-VI 中的对应 |
+| --- | --- | --- | --- |
+| RS-P1 | 完整写出、源站永远未读 | V-C7 | `UHfx.unconsumed_proj`（由 HF-X 的 `HFXStatus.Unconsumed` 推出） |
+| RS-P2 | 仅凭请求头提前答复后的了结 | V-C1 | `UHfx.given_up_parts`，部分读取区间随 HF-X-V 接上 |
+| RS-P3 | 上游响应处置须有记录 | 投影忠实性要求 | `UHfx2.hx2` 的处置表：被替换记 Replaced，被放弃记 Abandoned；来源只取中间方实际读作该响应的上游实例 |
+| RS-P4 | 残缺消息 | V-14、O-RT-3 | 第三步统一处理（`RSRelay.cut_head_apart` 为永久回归） |
+
+**v0.2 回归：`RSStatusEx.lost_unread` 与 `RSStatusEx.lost_answered`。** 两次执行在用户与代理一侧的观察相同，源站事实不同：前者源站没有读到请求，后者源站读完并生成了 200，但响应没有回到代理。v0.1 在 RS 构造的对应历史上分别判 Gap、Safe（`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe`）。回归要求：
+
+1. 在 v0.2 下重新给出两者的裁决，引用的是同一组对应历史；
+2. 如果 V-C7 使 `lost_unread` 也判 Safe，必须同时保留两次执行在源站处理事实上的区别（源站读取字节数、是否生成响应）。安全判定相同，不等于业务处理结果相同；
+3. 不假设同一执行的所有忠实对应历史裁决唯一（这是 RS-III 的问题）。
+
+这些名字在 #873 中，待其合入后写成 Rocq 回归。
