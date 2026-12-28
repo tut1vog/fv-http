@@ -5562,6 +5562,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXConv.v`
 
 `filed_strun`、`filed_of_order`、`got_keys_filed`、`recs_indexed_filed`、`said_index`、`said_group`、`fs_sim_not_fkeep_list`、`fsim_values`、`fs_sim_elems`、`filed_at_last`、`normal_match`、`first_filed`、`first_normal`、`fs_sim_norm`、`fsame_same`、`fs_sim_fsame_norm`、`rsp_sim_fsame`。
+### `theories/HSH2Origin.v`
+
+`h2_stream_origin`、`h2_stream_front`。
+### `theories/HSH2Pair.v`
+
+`inst_unique`、`inst_pair_unique`、`wire_req_inst`、`wire_rsp_inst`、`wire_exchange`、`h2_exchange`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

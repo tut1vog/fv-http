@@ -516,7 +516,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
 - HS638（HS-VI-B 第一组收敛）：`HSXConv.FiledRun` 与 `HSXConv.filed_of_order`、`HSXConv.got_keys_filed`、`HSXConv.recs_indexed_filed`、`HSXConv.first_filed`（HS-F281 关闭）、`HSXConv.said_index`／`said_group`（HS-F282 关闭）、`HSXConv.normal_match`／`first_normal`（不含 HCC-X 概念的条件性响应对应总定理）、`HSXConv.fs_sim_not_fkeep_list`／`fs_sim_elems`（HS-F279 判定为不充分）、`HSXConv.fs_sim_norm`／`rsp_sim_fsame`（HS-F280 的归一化侧桥接）。
 | HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
+- HS639（HS-VI-B 第二组起步）：第一组的冻结登记与重启条件、HF-X-IV／HF-X-V 执行定义的审查与纯 HTTP/2 可用接口清单（[`hs-vi-b-h2-v1.md`](hs-vi-b-h2-v1.md) 第零到第三节）、HS-F283 的登记与 HS-F284／HS-F285 的措辞整改，以及冻结的目标域 `HSH2Origin.H2Normal` 与 `HSH2Origin.h2_stream_origin`、`HSH2Origin.h2_stream_front`。
 | HTTP 协议形式化 HS-O51 的审查 | RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15，RFC 6585 §5：请求限制的协议对象、方法已确定时的定界、拒绝的来源、拒绝与限制的条件集合 | [`hf-o51-v1.md`](hf-o51-v1.md) |
+- HS640（HS-VI-B 第二组）：`HSH2Pair.ReqInst`／`RspInst`／`Exchange`、`HSH2Pair.inst_unique`、`HSH2Pair.inst_pair_unique`、`HSH2Pair.wire_req_inst`、`HSH2Pair.wire_rsp_inst`、`HSH2Pair.wire_exchange`、`HSH2Pair.h2_exchange`。
 | HTTP 协议形式化 HF-III-H2 第 0 部分 | RFC 9110 §3.7、§7.6.1、§7.6.3、§8.6，RFC 9112 §3.2：代理转发的长度条件、Host 被点名为连接选项、代理与网关的角色区分。后续：第 1 部分见下行 | [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md) |
 | HTTP 协议形式化 HF-III-H2 第 1 部分 | 持久连接交错、请求头转发和有条件的响应追溯。流式转发见第 2 部分，后续仍需代理 Expect 时序和隧道接续 | [第 6 节](hf-iii-h2-v1.md#6-双连接执行) |
 | HTTP 协议形式化 HF-III-H2 第 2 部分 | 双向正文流式转发和已读来源核对。剩余工作包括消息区间的覆盖、转换契约与中断处理 | [第 7 节](hf-iii-h2-v1.md#7-双向流式转发) |

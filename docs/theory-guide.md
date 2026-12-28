@@ -753,6 +753,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「客户端归档的响应和服务器写出的那条到底是不是同一条」：读 `theories/HSXSem.v` 的 `delivered_step_pinned`——正文相等、尾部字段相似、状态码相同，条件是服务器写到了这一组且客户端收到了这么多字节；想知道为什么不用 `HFDuplex.SentAs`：读同一个文件的开头与 `HSFull.sentas_not_bodies`。
 - 想知道「客户端按序归档是假设还是定理」：读 `theories/HSXIdx.v` 的 `recs_indexed` 与它的域 `FilesInOrder`；想知道「那些区间是不是服务器输出上的区间」：读同一个文件的 `match_bytes`；想看一般定理在三条已有运行上的回归：`HSXPin.two_match` 与 `HSXIdx.first_match`、`HSXIdx.mix_match`。想知道「客户端归档的整组响应和服务器写出的那一组是不是同一组」：读同一个文件的 `recs_full`；想知道离 HCC-X 的视图一致还差什么：读同一个文件的 `fs_sim_not_fsame`。
 - 想看 HS-VI-B 第一组最后得到的是什么：读 `theories/HSXConv.v` 的 `normal_match`，以及它在 HS630 运行上的回归 `first_normal`；想知道「归档条件到底写在谁身上」：读同一个文件的 `FiledRun` 与 `first_filed`；想知道离 HCC-X 的字段视图还差什么：读同一个文件的 `fs_sim_not_fkeep_list` 与 `fs_sim_norm`。
+- 想知道 HS 在纯 HTTP/2 上能从 HF-X 直接拿到什么、各要什么条件：读 [`hs-vi-b-h2-v1.md`](hs-vi-b-h2-v1.md) 第三节的清单；想看 HS 在 HTTP/2 上的第一条定理：读 `theories/HSH2Origin.v` 的 `h2_stream_origin` 与它的执行域 `H2Normal`。
+- 想知道 HTTP/2 的流号替 HS 省下了哪一步：读 `theories/HSH2Pair.v` 的 `inst_unique` 与 `wire_exchange`，再对照 HTTP/1.1 一侧的 `HSXConv.normal_match`；想知道它没有说什么：读同一个文件开头关于 P₃ 与 P₄ 的说明。
 <!-- END entry guide-paths -->
 
 
