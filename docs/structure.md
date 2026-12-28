@@ -273,6 +273,8 @@
 | `theories/RSFacts.v` | RS31、RS32：源站程序读到与答复的八位组，代理读到的八位组（[`rs-iv-v1.md`](rs-iv-v1.md)） |
 | `theories/RSCommit.v` | RS32、RS37、RS38：REF 执行作为 SD-TR 事务机的提交序列，能走完的充分必要条件 |
 | `theories/RSApart.v` | RS33–RS36、RS38、RS39：413、400、417、502 见证，HCC-X 与 SD-TR 的裁决比较 |
+| `theories/RSBlind.v` | RS41–RS48、RS50：用户与代理的记录不足以判定 SD-TR-I 的 `OK`，以及补哪些源站事实就足够 |
+| `theories/RSEarly.v` | RS49：REF 的可达执行都被 SD-TR 的提前答复候选接受，近端记录随之足够 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
