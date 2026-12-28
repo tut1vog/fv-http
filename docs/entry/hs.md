@@ -1901,7 +1901,7 @@
 - **HS442–HS450 之后**：`HSKeepStrict.fileok_iff_strict` 是按**配置**量化的，而冻结域限制的是路径，所以它不能用来归结冻结域（HS-F202）；「域强制 `FileOk`」这条更强的命题已判为 **NO**（HS-F203）。`HSFixed.DomShould`、`HSFixed.DomKeep` 上的严格归属仍为 **OPEN**，原样未动。要推进它仍需要归档步上实际读取字节与服务器写出实例的来源对应（HS-F191 第四层）——注意这与 `FileOk` 不是一回事，`FileOk` 只要求同序号存在内容相符（`HFDuplex.SentAs`）的服务器决定，不记录写出事件的身份。另外 `HSTimeout.IdleHead` 对运行前缀不封闭，整配置的归纳等价搬不到这一支上。
 
 <!-- entry limitations-scope 3488 -->
-- **HS-V 的两条范围限制**：其一，`HSHccFix.hok`（＝`SpRun.req_sim`）**只批准用于 HS-V 的执行域**，不是通用语义等价关系——`SpRun.sq` 压缩所有连续空格而不保留来源（对照 `SNField.quote_missed`），所以「无 obs-fold 时能否推出字段值完全相等」（G3）仍是 OPEN，登记为局限。其二，需要 `HSHccFix.ExecPolicy` 这一层（含 `HFLimits.CloseOn408`）的结论属额外部署策略下的保证，不能说成 HTTP 标准自身的保证。
+- **HS-V 的两条范围限制**：其一，`HSHccFix.hok`（＝`SpRun.req_sim`）**只批准用于 HS-V 的执行域**，不是通用语义等价关系——`SpRun.sq` 压缩所有连续空格而不保留来源（对照 `SNField.quote_missed`），所以「无 obs-fold 时能否推出字段值完全相等」（G3）在 HS-V 内是 OPEN；它所缺的核心命题后来由 `RSExact.request_exact` 证明（严格 profile 接受的八位组，任何 profile 读出的请求都与它相同），HS-V 的定理尚未改用它。其二，需要 `HSHccFix.ExecPolicy` 这一层（含 `HFLimits.CloseOn408`）的结论属额外部署策略下的保证，不能说成 HTTP 标准自身的保证。
 
 <!-- entry limitations-scope 3489 -->
 - **请求侧投影的两项排除**：`HSProjReq.ReqProj` 含 `NoPartial`，所以服务器处在 `Bodying`（读了请求的头部、还没读完内容）时，本项目**没有**给出请求投影，`ip` 该填什么仍是 OPEN（`bodying_not_reqproj` 把这一排除机证了）；`HSProjReq.ir_of_complete` 需要 `NoLateTook`（拒绝或空闲记录之后不再有完整读取），不满足它的执行会漏掉读取事件，完整性仍是 OPEN。两项都写在前提里而不是悄悄按 `None` 处理，因为任一项若被默默丢弃都会让候选更容易成立。
@@ -2066,7 +2066,7 @@
 - HS487–HS489 给的是等价式，不是安全结论：`normal_safe` 说 HCC v1 的 `Safe` 等价于四项响应视图义务加请求视图完整性，并没有说这些义务成立。装配响应视图表还要先定清楚取服务器的哪一个视图（`HSRview.sent_not_rokc` 说明 `HFDuplex.SentAs` 只给 `RResp5.rfwdc`），并按 IV-F169 把四种「结束」分开记（`docs/iv-x-c3.md`、`HccClose.closed_other`）。
 
 <!-- entry limitations-scope 3504 -->
-- 请求一致性带条件：HF 两侧之间的保证是 `SpRun.req_sim`，只把字段值等同到 SP 连续串（展开 obs-fold 时用几个 SP 由接收方决定，NUL→SP 同理；`Main.spec_complete`），而 HCC v1 逐字节比较，这样一对会被候选分开（`HSQview.sim_not_qok`）。消除条件所需的命题是「被 `Spec.strict` 接受的字节，任何 profile 读出的请求都与它相同」，现有核心定理只给到 `req_sim`，这一条尚未证出；在它证出之前 `run_qok` 带 `QN` 或 `NoSP`。
+- 请求一致性带条件：HF 两侧之间的保证是 `SpRun.req_sim`，只把字段值等同到 SP 连续串（展开 obs-fold 时用几个 SP 由接收方决定，NUL→SP 同理；`Main.spec_complete`），而 HCC v1 逐字节比较，这样一对会被候选分开（`HSQview.sim_not_qok`）。消除条件所需的命题是「被 `Spec.strict` 接受的字节，任何 profile 读出的请求都与它相同」，现有核心定理只给到 `req_sim`，HS-V 内没有证出，后来由 `RSExact.request_exact` 证明；`run_qok` 尚未改用它，仍带 `QN` 或 `NoSP`。
 
 <!-- entry limitations-scope 3503 -->
 - 写方区间与实际上线字节之间的差额只被界定而未消除：`c_left k <> []` 时 `HSProjReq.qspan` 的上界含未发送的字节（`iw_in_written`），落在 `c_out` 之内只在 `c_left k = []` 的运行上证明（`iw_in_out`）。按 SD-II 对 F209 的裁决这不是候选的缺陷，而是投影必须标明的适用范围。

@@ -248,6 +248,20 @@
 | `theories/HXRt.v` | HFX19：`RTSys.Exec` 的联合历史 `exec_history` 与事件对应 |
 | `theories/HXRef.v` | HFX20：`RefRelayJoint.Joint` 的联合历史 `joint_history` 与配对定理 `ref_pairs` |
 | `theories/HXPair.v` | HFX20：两条连接各自有序时的选取链 `chain` |
+| `theories/RSLedger.v` | RS02：每一端的账本 `book`、并排的观察 `observed`，`Linked` 推出无冲突（[`rs-v1.md`](rs-v1.md)） |
+| `theories/RSRows.v` | RS02、RS04、RS05：HTTP/2、HTTP/3 共用的交换表 `Tabled` |
+| `theories/RSH2.v` | RS04：HTTP/2 封闭系统的账与裁决 |
+| `theories/RSH3.v` | RS05：HTTP/3 封闭系统的账与裁决 |
+| `theories/RSExact.v` | RS03：严格读取的唯一性 `request_exact`、`response_exact` |
+| `theories/RSReads.v` | RS03：HTTP/1.1 两端读到的消息完全相同 |
+| `theories/RSOrigin.v` | RS03：REF 源站的第一条答复及其长度 |
+| `theories/RSH1.v` | RS03：一条 HTTP/1.1 连接的账与裁决 |
+| `theories/RSRelay.v` | RS03：HTTP/1.1 封闭系统的每条连接 |
+| `theories/RSConv.v` | RS03：参考代理的转发满足 `XTwo.fwd1` |
+| `theories/RSHops.v` | RS03：多条单交换连接合成一跳 |
+| `theories/RSTwo.v` | RS03：代理与它的两跳，`closed_two` |
+| `theories/RSVerdict.v` | RS07、RS08：两跳何时为 `TSafe`、何时为 `TGap` |
+| `theories/RSEx.v` | RS06–RS09：具体执行、归属检查、被拒绝的消息、Gap 的原因 |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
