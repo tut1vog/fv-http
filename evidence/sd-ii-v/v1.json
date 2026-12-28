@@ -1,0 +1,104 @@
+{
+ "stage": "SD-II-V-1",
+ "report": "docs/sd-ii-v1.md",
+ "status": "pending_review",
+ "candidate_changed": false,
+ "errors": [
+  "UErr.EMisattr",
+  "UErr.EAlter",
+  "UErr.EDup",
+  "UErr.ESourceless",
+  "UErr.EOrphanResp"
+ ],
+ "faithful": [
+  "UErr.Faithful",
+  "UErr.FaithfulTook"
+ ],
+ "clauses": [
+  {
+   "clause": "Misattr",
+   "result": "sound",
+   "names": [
+    "UErr.misattr_err"
+   ]
+  },
+  {
+   "clause": "Changed",
+   "result": "sound",
+   "names": [
+    "UErr.changed_err"
+   ]
+  },
+  {
+   "clause": "Dup",
+   "result": "sound",
+   "names": [
+    "UErr.dup_err"
+   ]
+  },
+  {
+   "clause": "Unwritten",
+   "result": "sound",
+   "names": [
+    "UErr.unwritten_err"
+   ]
+  },
+  {
+   "clause": "Unmatched",
+   "result": "sound",
+   "names": [
+    "UErr.unmatched_err"
+   ]
+  },
+  {
+   "clause": "DirConflict",
+   "result": "sound",
+   "names": [
+    "UErr.dirconflict_err"
+   ]
+  },
+  {
+   "clause": "Orphan",
+   "result": "sound",
+   "names": [
+    "UErr.orphan_resp_err"
+   ]
+  },
+  {
+   "clause": "Assoc",
+   "result": "sound_cited",
+   "cite": "RTGen.assoc_mispaired"
+  },
+  {
+   "clause": "ConvR",
+   "result": "over_strict_candidate",
+   "cite": "O-RT-1"
+  },
+  {
+   "clause": "ExtraFinal",
+   "result": "open"
+  },
+  {
+   "clause": "EndConflict",
+   "result": "open"
+  }
+ ],
+ "nonvacuous": [
+  "UErr.misattr_inst"
+ ],
+ "necessity": [
+  "UErr.unfaithful_unwritten"
+ ],
+ "completeness": [
+  "V-C1",
+  "V-C2",
+  "V-C3",
+  "V-C4",
+  "V-C5"
+ ],
+ "limits": [
+  "V-1",
+  "V-2",
+  "V-3"
+ ]
+}
