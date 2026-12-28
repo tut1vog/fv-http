@@ -11,7 +11,9 @@
     - [od_started]: V-17, for every stream the client began, whether it is
       over at the client, has arrived at the gateway, and is over there
       ([srow]);
-    - [od_left]: the requests the gateway gave up ([k_left]).
+    - [od_left]: the requests the gateway gave up ([k_left]);
+    - [od_decided]: the streams the client began whose answer the gateway
+      has decided ([RTAbort.answer_of], [decided_iff]).
 
     Every part is computed from the execution's desk: nothing is declared.
 
@@ -38,7 +40,8 @@ Record obsD := ObsD {
   od_cut : XTwo.two (@XOne.obs XOneView.view1) XOneH1B.hobs;
   od_begun : list UBegun.brow;
   od_started : list srow;
-  od_left : list nat }.
+  od_left : list nat;
+  od_decided : list nat }.
 
 Definition started (s : desk) : list nat := nodup Nat.eq_dec (map fst (half L (cl_seen (x_core (k_x s))))).
 
@@ -49,7 +52,8 @@ Definition srow_of (s : desk) (i : nat) : srow :=
 Definition obsD_of (s : desk) : obsD :=
   ObsD (observed_cut (k_t s) (k_u s) (k_x s))
        (UBegun.begun_table (k_t s) (k_x s) (said_streams (x_core (k_x s))))
-       (map (srow_of s) (started s)) (k_left s).
+       (map (srow_of s) (started s)) (k_left s)
+       (filter (fun i => match answer_of (k_x s) i with Some _ => true | None => false end) (started s)).
 
 Theorem begunD_all s i :
   In i (map UBegun.b_stream (od_begun (obsD_of s))) <-> g_said (x_core (k_x s)) i <> [].
@@ -98,6 +102,16 @@ Qed.
 
 Theorem left_exact s : od_left (obsD_of s) = k_left s.
 Proof. reflexivity. Qed.
+
+(** The streams the client began on which the gateway has decided its
+    answer, written or not (SD-TR's request: a decision to answer alone,
+    reset before any unit is written, is otherwise not seen). *)
+Theorem decided_iff s i : In i (od_decided (obsD_of s)) <->
+  (exists e, In (i, e) (half L (cl_seen (x_core (k_x s))))) /\ answer_of (k_x s) i <> None.
+Proof.
+  cbn [od_decided obsD_of]. rewrite filter_In, started_in.
+  destruct (answer_of (k_x s) i); split; intros (A & B); split; auto; try discriminate; try congruence.
+Qed.
 
 (** ** The verdicts on a desk (names for SD-TR's TR13 to TR16)
 

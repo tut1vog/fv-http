@@ -311,10 +311,13 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 - `od_cut`：RT-III 的 `observed_cut`；
 - `od_begun`：V-16 的已开始交付响应表，流列表固定为 `TRRun.said_streams`，不漏行（`UObsD.begunD_all`，用 `TRRun.said_in`）；
 - `od_started`：V-17，客户端开始的每条流在客户端是否结束、是否已到达网关、在网关是否结束（`UObsD.srow`）；
-- `od_left`：网关放弃的请求（`k_left`，`UObsD.left_exact`）。
+- `od_left`：网关放弃的请求（`k_left`，`UObsD.left_exact`）；
+- `od_decided`：客户端开始、网关已决定答复的流（`RTAbort.answer_of`，`UObsD.decided_iff`），按 SD-TR 的要求加入：否则“网关决定自己作答、一个单元都没写就被重置”的已了结执行看不出已作出决定。
 
 结果：`UObsD.startedD_settled`，所有行的三个标志都为真，当且仅当 `TRSettle.Settled` 的 `st_client`、`st_arrived` 成立，且客户端开始的每条流在网关都已结束；`UObsD.settled_flags`，`Settled` 推出所有标志为真（`st_gate` 本身还覆盖网关看到、客户端未开始的流，这些不在行中）；`UObsD.arrived_rows`，到达标志就是 `TRSettle.Arrived`。SD-TR 的 `cancel_half` 与 `cancel_unsent` 两对执行（`TRV02.short_of_evidence`）有相同的 `observed_cut`，由 `od_started` 与 `od_left` 区分。判定名（供 SD-TR 的 TR13 到 TR16 使用）：`UObsD.DSafe`（`UV02T.TSafeQ` 加上 `UObsD.DSettledObs`，即所有开始的流在两端结束且已到达）、`UObsD.DViol`、`UObsD.DGap`、`UObsD.DIll`，互斥（`UObsD.dverdicts`）；`UObsD.dsafe_settled`：DSafe 推出旧两跳 Safe 和 V-17 的两条事实。V-16 的归属检查还没有进 `DViol`，要等 SD-TR 的错配谓词。8 条定理闭合。
 
 ## 十九、后续义务：HCC-X 比 SD-TR 多要求的两项（用户 09:39，RS-IV 评审第四节）
 
 RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead 都成立（后两项含目标身份要求）；在 `Patient` 域内 TRSafe 当且仅当 Done。所以 HCCSafe 推出 TRSafe，反之不成立（417 只登记请求头、502 源站完全未读时，HCC-X 判 Gap，SD-TR 判 Safe）。用户的判断：SD-TR 在响应归属这一维度上更精确，但不能据此认定它整体上更好。HCC-X 额外要求的**请求完整性**（源站读完请求）和**目标身份**，后续要分别论证是否必要：各自找一个违反该义务、而响应归属正确的执行，说明它是否构成独立的通信错误（参照 REF-T3：检查是否缺了反方向的义务），否则登记为过严并给出放宽候选。登记为 SD-II 后续义务，不改变现有优先级。
+
+**SD-TR 提议的下一步判定（候选，登记，未应用）：** 归属冲突 `DMis`（`od_begun` 中有转发行，其流与上游响应的配对不在 `fq` 中），`DViol` 改为有效且（`TConflictV` 或 `DMis`）；了结 `DDone` 四条（`DSettledObs`；上游连接已关闭或请求都有响应；每个已读请求已转发、已放弃或已决定；每个已读最终响应都有处置）；`DSafe` 改为有效、无冲突、无 `DMis`、`DDone`，不再要求完整的 `TCompleteR`，否则 `cancel_half`、`cancel_unsent`、`cancel_reading`、`closed_untaken` 都停在 Gap，与 V-16 的强制回归不符。SD-TR 预计可证 `DDone` 与 `Settled` 等价，证明由 SD-TR 写。这改的是完整性层，不放宽冲突判定；是否保留目标身份等其他义务，按第十九节分别论证。
