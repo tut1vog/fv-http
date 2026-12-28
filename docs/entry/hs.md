@@ -1959,6 +1959,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3545 -->
+- **HS-VI-A 的两条 H1 观察是「可达执行＋手工装配的观察」**（HS-F260）：`HSAfter.after_run` 已改成一条具体运行（空输入时的空标记，`HSAfter.answers_nil`），`HSXViews.after_said`／`after_out`／`after_ok3_octets`／`after_t408_octets` 证明观察里的响应与文本就是运行自己的记录与写出的字节，`HSXViews.after_buffers` 给出两侧都没有未读未写字节这一执行事实；但 `XOneH1B.hobs` 的完整性标志是观察自己声明的字段，上面的引理只说明执行与所声明的值一致，**不是执行强迫取这个值**。所以这里是可达执行上手工装配的观察，不是统一执行投影上的存在性。坐标按 SD-II 的 V-15 取原始通信字节：请求区间来自 `HSProjReq.qspan`（切 `c_out`），响应区间来自 `HSLayout.spans_of`（取 `after_out` 认定的写出字节）。
+
 <!-- entry limitations-scope 3544 -->
 - **连接级响应的分界证据由谁给出未定**（HS620，交 SD-II）：`XOneH1B.Res408` 要两侧对那条 408 的视图在 `XOneH1B.hok` 下一致，其中分界要两侧算出同一个值；服务器写连接级响应时没有方法，只能按自己的字节算，客户端按方法与状态算。本线的见证上两者相等，但那是因为那条响应恰好带 `Content-Length`，不是定义保证的。
 - **HCC-X 下的裁决只到 `Res408` 为止**：`HSXViews.after_xf_misattr` 说明客户端归档连接级 408 在候选眼里是一次 `XOne.Misattr`，裁决取决于去掉那次读取之后的观察是否一致（`XOneH1B.res408_consistent`），这一步与 `XOne.Finished` 都还没有证。

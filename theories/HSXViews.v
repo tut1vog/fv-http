@@ -263,6 +263,58 @@ Definition after_xf (cx : HFTargetUri.inbound) (g : request -> nat) : XOneH1B.ho
     (XOneH1B.BDir (srv_writes_full (as7 []) [ok3; HFMultiEx.t408]) (cl_takes_full ak8 l_after) None true true)
     [] (cl_cq ak8) (cl_cr ak8) (srv_sq (as7 [])) (srv_sr (as7 [])) XOne.FromHF XOne.FromHF true.
 
+(** ** HS-F260: what ties this observation to the run
+
+    [HSAfter.after_run] is now one concrete run, not an existential over
+    the idle marker, and [ak8] with [as7 []] is its final state.  Every
+    row of either direction is computed from that state by the functions
+    of [HSXObs]; the only data written in by hand is the list of
+    response texts the span layout needs, and the lemmas here say that
+    list is what the run's own records hold:
+
+    - [after_said]: the responses in the record are the server's own
+      [s_said], group by group;
+    - [after_out] with [after_ok3_octets] and [after_t408_octets]: the
+      two hand-given texts concatenate to the bytes the server wrote,
+      and each is the octet form of the response recorded for it;
+    - [after_buffers]: at the end of the run nothing is left unread or
+      unwritten on either side, which is the execution fact behind the
+      [None] partial read and the two complete flags of each direction.
+
+    What is still not proved is that [XOneH1B.hobs]'s flags are forced
+    by the run: they are fields the observation declares, and these
+    lemmas show the run agrees with the values declared, not that no
+    other value could be declared.  So this is a reachable execution
+    together with an observation assembled by hand over its final state,
+    not yet a uniform projection of executions.
+
+    On SD-II's V-15: the coordinates here are the raw wire bytes of this
+    run, not a re-serialized form.  Request spans come from
+    [HSProjReq.qspan], which cuts [c_out] (the bytes the client actually
+    wrote); response spans come from [HSLayout.spans_of] of the texts
+    [after_out] shows to be the bytes the server actually wrote. *)
+Lemma after_said : s_said (as7 []) = [[ok3_r]; [HFMultiEx.r408]].
+Proof. reflexivity. Qed.
+
+Lemma after_out : s_out (as7 []) = concat [ok3; HFMultiEx.t408].
+Proof. cbn [concat]. rewrite app_nil_r. reflexivity. Qed.
+
+Lemma after_ok3_octets : RspOctets rstrict (B "GET") ok3 ok3_r CKeep.
+Proof.
+  pose proof (resp_exec_sound rstrict false 200 (B "GET") ok3 ok3_r [] CKeep ltac:(vm_compute; reflexivity)) as R.
+  destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W.
+Qed.
+
+Lemma after_t408_octets : RspOctets rstrict (B "GET") HFMultiEx.t408 HFMultiEx.r408 CClose.
+Proof.
+  pose proof (resp_exec_sound rstrict false 200 (B "GET") HFMultiEx.t408 HFMultiEx.r408 [] CClose ltac:(vm_compute; reflexivity)) as R.
+  destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W.
+Qed.
+
+Lemma after_buffers :
+  s_in (as7 []) = [] /\ s_left (as7 []) = [] /\ c_in ak8 = [] /\ c_left ak8 = [] /\ s_done (as7 []) = length (s_said (as7 [])).
+Proof. repeat split. Qed.
+
 (** The same observation with HCC v1's response views, for the
     comparison: only the two response records differ. *)
 Definition after_x1 (cx : HFTargetUri.inbound) (g : request -> nat) : XOneH1B.hobs :=

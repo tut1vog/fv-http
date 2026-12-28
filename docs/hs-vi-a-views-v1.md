@@ -126,7 +126,21 @@ after_xf_res408 : XOneH1B.Res408 (after_xf cx g) 1
 
 一项，交 SD-II：`XOneH1B.Res408` 要求两侧对那条 408 的视图在 `hok` 下一致，其中**分界**要两侧算出同一个值。服务器写连接级响应时没有方法，所以它算分界只能按自己的字节；客户端按方法与状态算。本例两者相等，但这不是定义保证的，而是这条响应恰好带 `Content-Length` 的结果。请 SD-II 裁决：连接级响应的分界证据应当由谁给出，两侧算法不同是否应当算作一次冲突。
 
+## HS-F260 整改：真实执行与这份观察的对应
+
+按评审要求补上最小的对应证明，并把仍然缺的那一项如实降级。
+
+| 评审要求 | 本轮给出的 |
+|---|---|
+| 运行中的 `m` 对所提取的记录没有影响，或提供对应的具体运行 | **给出具体运行**。`HSAfter.answers_nil` 证明空输入时 `HFDuplex.AnswersFor [] []`，于是 `HSAfter.after_run` 从 `exists m, STRun …(ak8, as7 m)` 改成 `STRun cl2 origin_idle l_after (ak8, as7 [])`，正好就是 `after_xf` 所用的那个状态 |
+| 手工提供的响应列表与实际执行记录一致 | `after_said`：观察里的响应来自服务器自己的 `s_said`，逐组相同；`after_out`：手工给的两段文本拼起来就是服务器写出的字节 `s_out`；`after_ok3_octets`、`after_t408_octets`：每段文本确实是对应那条响应的八位组形式 |
+| 完整性标志有对应的执行事实依据 | `after_buffers`：运行结束时两侧都没有未读或未写的字节（`s_in`、`s_left`、`c_in`、`c_left` 全为空），`s_done` 等于 `s_said` 的组数。这是标志背后的执行事实，**但不是标志被执行强迫取这个值的证明** |
+
+因此本轮的定位按评审的措辞降级并保留在判定表里：**这是一条可达执行，加上在它末状态上手工装配的观察**，还不是统一执行投影上的存在性。`XOneH1B.hobs` 的那几个标志是观察自己声明的字段，上面的引理只说明执行与所声明的值一致。
+
+关于 SD-II 的 V-15（原始字节坐标与规范化坐标混用）：本观察用的是这条运行的原始通信字节坐标。请求区间来自 `HSProjReq.qspan`，它切的是客户端实际写出的 `c_out`；响应区间来自 `HSLayout.spans_of`，取的文本由 `after_out` 证明就是服务器实际写出的字节。没有使用重新序列化的长度。
+
 ## 本轮的定理
 
-`theories/HSXViews.v`（新增）：`hr_not_full`、`hr_unknown`、`v1_views_not_safe`、`rsp_hv_known_full`、`rsp_hv_conn_full`、`rsp_hv_known_meth`、`rsp_hv_known_final`、`rsp_hv_conn_final`、`rsp_hv_known_ok`、`rsp_hv_conn_known_ok`、`cl_takes_as_takes_of`、`srv_writes_as_writes_of`、`takes_of_shape`、`writes_of_shape`、`xobs_wf_crit`、`qrows_spans`、`after_sent`、`after_sread`、`after_xf_wf`、`after_x1_wf`、`after_x1_not_safe`、`after_xf_br`、`after_xf_bw`、`after_cmeth`、`after_xf_res408`、`after_xf_misattr`。
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXObs HSXViews = 2149 -->
+`theories/HSXViews.v`（新增）：`hr_not_full`、`hr_unknown`、`v1_views_not_safe`、`rsp_hv_known_full`、`rsp_hv_conn_full`、`rsp_hv_known_meth`、`rsp_hv_known_final`、`rsp_hv_conn_final`、`rsp_hv_known_ok`、`rsp_hv_conn_known_ok`、`cl_takes_as_takes_of`、`srv_writes_as_writes_of`、`takes_of_shape`、`writes_of_shape`、`xobs_wf_crit`、`qrows_spans`、`after_sent`、`after_sread`、`after_xf_wf`、`after_x1_wf`、`after_x1_not_safe`、`after_xf_br`、`after_xf_bw`、`after_cmeth`、`after_xf_res408`、`after_xf_misattr`；HS-F260 整改新增 `after_said`、`after_out`、`after_ok3_octets`、`after_t408_octets`、`after_buffers`，另在 `theories/HSAfter.v` 新增 `answers_nil` 并把 `after_run` 改成具体运行。
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXObs HSXViews = 2155 -->
