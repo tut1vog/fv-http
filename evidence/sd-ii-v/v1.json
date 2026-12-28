@@ -1,5 +1,5 @@
 {
- "stage": "SD-II-V-1/2",
+ "stage": "SD-II-V-1/2/3",
  "report": "docs/sd-ii-v1.md",
  "status": "pending_review",
  "candidate_changed": false,
@@ -11,13 +11,18 @@
   "UErr.EOrphanResp",
   "UErr.EUnopened",
   "UErr.ETwoFinals",
-  "UErr.EEarlyEnd"
+  "UErr.EEarlyEnd",
+  "UErr2.EDupRelay",
+  "UErr2.EUnasked",
+  "UErr2.EBadConv"
  ],
  "faithful": [
   "UErr.Faithful",
   "UErr.FaithfulTook",
   "UErr.FaithfulOpened",
-  "UErr.FaithfulEnds"
+  "UErr.FaithfulEnds",
+  "UErr2.Physical",
+  "UErr2.FaithfulP"
  ],
  "clauses": [
   {
@@ -77,11 +82,6 @@
    "cite": "RTGen.assoc_mispaired"
   },
   {
-   "clause": "ConvR",
-   "result": "over_strict_candidate",
-   "cite": "O-RT-1"
-  },
-  {
    "clause": "ExtraFinal",
    "result": "sound",
    "names": [
@@ -95,6 +95,51 @@
    "names": [
     "UErr.endconflict_err"
    ]
+  },
+  {
+   "clause": "ConvR",
+   "result": "over_strict_candidate",
+   "cite": "O-RT-1"
+  },
+  {
+   "clause": "ConvQ",
+   "result": "sound",
+   "names": [
+    "UErr2.convq_err"
+   ]
+  },
+  {
+   "clause": "DupRelay",
+   "result": "sound",
+   "names": [
+    "UErr2.duprelay_err"
+   ]
+  },
+  {
+   "clause": "Orphan2",
+   "result": "sound",
+   "names": [
+    "UErr2.orphan2_err"
+   ]
+  },
+  {
+   "clause": "Dangling",
+   "result": "record_check",
+   "names": [
+    "UErr2.dangling_unfaithful"
+   ]
+  },
+  {
+   "clause": "Unrelayed",
+   "result": "record_check",
+   "names": [
+    "UErr2.unrelayed_unfaithful"
+   ]
+  },
+  {
+   "clause": "HopConf",
+   "result": "sound_cited",
+   "cite": "UErr.dirconflict_err"
   }
  ],
  "nonvacuous": [
@@ -108,14 +153,18 @@
   "V-C2",
   "V-C3",
   "V-C4",
-  "V-C5"
+  "V-C5",
+  "V-C6",
+  "V-C7"
  ],
  "limits": [
   "V-1",
   "V-2",
   "V-3",
   "V-4",
-  "V-5"
+  "V-5",
+  "V-6",
+  "V-7"
  ],
  "candidates": [
   {
@@ -150,6 +199,38 @@
     ],
     "compiled_locally": true
    }
+  },
+  {
+   "id": "V-C7",
+   "source": "O-RT-5",
+   "module": "UClose",
+   "changes_v01": false,
+   "names": [
+    "UClose.Unconsumed",
+    "UClose.HFinishedU",
+    "UClose.HSafeU",
+    "UClose.safeU_nil",
+    "UClose.viol_not_safeU"
+   ],
+   "regression": [
+    "UClose.sent_unread_safeU",
+    "UClose.read_not_unconsumed"
+   ]
   }
- ]
+ ],
+ "submitted": [
+  {
+   "id": "O-RT-4",
+   "item": "V-C6",
+   "status": "direction_only"
+  },
+  {
+   "id": "O-RT-5",
+   "item": "V-C7",
+   "status": "candidate_registered",
+   "priority": "above O-RT-4",
+   "joint_with": "V-C1"
+  }
+ ],
+ "principle": "安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题"
 }

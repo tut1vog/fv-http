@@ -5,7 +5,7 @@ import importlib.util, json, os, shutil, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-v1.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
-MODS = ("UErr", "UClose", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
+MODS = ("UErr", "UErr2", "UClose", "XOneH1Ex", "XOne", "XOneView", "XOneDec", "XOneH1B", "XTwo")
 FILES = (C.J, C.DOC, C.FREEZE) + tuple(f"theories/{m}.v" for m in MODS)
 
 
@@ -34,6 +34,9 @@ class T(unittest.TestCase):
     def test_candidate_v01(self): self.bad("must not change v0.1", lambda x: x["candidates"][0].update(changes_v01=True))
     def test_candidate_regression(self): self.bad("without regression", lambda x: x["candidates"][0].update(regression=[]))
     def test_candidate_name(self): self.bad("UClose.nope not defined", lambda x: x["candidates"][0]["regression"].append("UClose.nope"))
+
+    def test_record_check(self): self.bad("record_check without", lambda x: [c.update(names=[]) for c in x["clauses"] if c["clause"] == "Dangling"])
+    def test_principle(self): self.bad("principle is not stated", lambda x: x.update(principle="不存在的原则"))
 
     def test_independent(self):
         p = os.path.join(self.d, "theories/UErr.v")

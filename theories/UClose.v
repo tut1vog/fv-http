@@ -138,3 +138,100 @@ Proof.
   - destruct F as (_ & _ & _ & _ & _ & _ & P & _). discriminate P.
   - destruct A as (_ & _ & _ & _ & _ & _ & _ & _ & _ & Ab & _). destruct k; discriminate Ab.
 Qed.
+
+(** ** V-C7 (O-RT-5): a request sent whole that the reader never consumed
+
+    v0.1 asks, of a request written and never read, that its writer abort
+    it ([HFinished]: [lookup (cq e) k = Some Aborted]) or the connection's
+    408 resolve it.  A writer that sent the request whole cannot know
+    whether the reader consumed it (RT PR #853, [RTAbortEx.gateway_cannot_say]),
+    so it cannot give that record.  The reader can: its read record is
+    complete and has no read of [k], and it says that it will read no
+    more.  v0.1 has no place for that: the reader's state list may name
+    only exchanges it read ([StWF (sq o) (rkeys ...)]).
+
+    The candidate gives the reader that place: [u], the exchanges the
+    reader declares never consumed, with the connection over.  [Unconsumed]
+    is what such a declaration must agree with: the reader's read record is
+    complete, and has neither a whole nor a partial read of [k].  A
+    declaration cannot hide a read that happened.  The conflict is still
+    judged by v0.1 on the observation itself, and the writer's records are
+    taken as they are: the writer is not asked to change them.
+
+    - [safeU_nil]: with no declaration, the candidate is exactly v0.1's Safe
+      (only the writer's evidence: Gap stays Gap);
+    - [viol_not_safeU]: no Viol becomes Safe;
+    - [sent_unread_safeU]: the shape of [RTAbortEx.closed_untaken_gap] on one
+      HTTP/1.1 hop, the request sent whole and never read, the connection
+      over: Gap for v0.1, Safe with the reader's declaration;
+    - [read_not_unconsumed]: the same with the request read by the reader:
+      the declaration is refused. *)
+
+Definition TakenQU (u : list nat) (o : hobs) : Prop :=
+  let d := xdir (hq o) in
+  forall y, In y (w d) -> (exists x, In x (r d) /\ rs x = Some (wi y)) \/
+    (exists k, wk y = Some k /\ (lookup (hcq o) k = Some Aborted \/ lookup (hsq o) k = Some Aborted \/ Res408 o k \/ In k u)).
+
+Definition HFinishedU (u : list nat) (o : hobs) : Prop :=
+  let e := xone o in let ks := wkeys (rqs e) in let rd := rkeys (rqs e) in
+  Closed (cq e) ks /\ Closed (cr e) ks /\
+  (forall k, In k ks -> (In k rd /\ Closed (sq e) [k] /\ Closed (sr e) [k]) \/ (~ In k rd /\ (lookup (cq e) k = Some Aborted \/ Res408 o k \/ In k u))) /\
+  TakenQU u o /\ TakenR o /\
+  (forall k, lookup (cr e) k = Some Ended -> exists x, In x (r (rsp e)) /\ rk x = Some k /\ hfinal (rv x) = true) /\
+  bp (hq o) = None /\ bp (hr o) = None.
+
+Definition Unconsumed (o : hobs) (u : list nat) : Prop :=
+  forall k, In k u -> brc (hq o) = true /\ ~ In k (rkeys (rqs (xone o))).
+
+Definition HSafeU (u : list nat) (o : hobs) : Prop :=
+  HWF o /\ ~ HConflict o /\ Unconsumed o u /\ Evidence hfull (xone o) /\ MethFull o /\ HFinishedU u o.
+
+Theorem safeU_nil o : HSafeU [] o <-> HSafe o.
+Proof.
+  split.
+  - intros (W & N & _ & E & M & (A & B & C & D & T & F & P & Q)). split; [exact W|split; [exact N|]]. split; [exact E|split; [exact M|]].
+    refine (conj A (conj B (conj _ (conj _ (conj T (conj F (conj P Q))))))).
+    + intros k K. destruct (C k K) as [X|(X & [Y|[Y|[]]])]; [left; exact X|right; split; [exact X|left; exact Y]|right; split; [exact X|right; exact Y]].
+    + intros y Y. destruct (D y Y) as [X|(k & K & [Z|[Z|[Z|[]]]])]; [left; exact X|right; exists k; auto|right; exists k; auto|right; exists k; auto].
+  - intros (W & N & E & M & (A & B & C & D & T & F & P & Q)). split; [exact W|split; [exact N|split; [intros k []|]]]. split; [exact E|split; [exact M|]].
+    refine (conj A (conj B (conj _ (conj _ (conj T (conj F (conj P Q))))))).
+    + intros k K. destruct (C k K) as [X|(X & [Y|Y])]; [left; exact X|right; split; [exact X|left; exact Y]|right; split; [exact X|right; left; exact Y]].
+    + intros y Y. destruct (D y Y) as [X|(k & K & [Z|[Z|Z]])]; [left; exact X|right; exists k; auto|right; exists k; auto|right; exists k; auto].
+Qed.
+
+Theorem viol_not_safeU u o : HViol o -> ~ HSafeU u o.
+Proof. intros (_ & C) (_ & N & _). exact (N C). Qed.
+
+(** One HTTP/1.1 hop: request 0 written whole ([Ended] at the writer), no
+    read of it at the reader, no response, the writer's exchange over
+    without a response ([Aborted] on its response side). *)
+Definition sent_unread : hobs :=
+  HObs (BDir [((0, 10), Some 0, XOneH1Ex.qa)] [] None true true) (BDir [] [] None true true)
+       [] [(0, Ended)] [(0, Aborted)] [] [] External External false.
+
+Theorem sent_unread_safeU : HGap sent_unread /\ ~ HSafeU [] sent_unread /\ HSafeU [0] sent_unread.
+Proof.
+  assert (W : HWF sent_unread) by XOneH1Ex.hwf.
+  assert (N : ~ HConflict sent_unread) by (intros (C & _); revert C; XOneH1Ex.noconf0).
+  assert (G : ~ HComplete sent_unread).
+  { intros (_ & _ & (_ & _ & C & _)). destruct (C 0 (or_introl eq_refl)) as [(X & _)|(_ & [Y|Y])]; [exact X|discriminate Y|].
+    destruct Y as (pre & z & _ & _ & E & _). destruct pre as [|? []]; discriminate E. }
+  split; [exact (conj W (conj N G))|split; [rewrite safeU_nil; intros (_ & _ & C); exact (G C)|]].
+  split; [exact W|split; [exact N|split; [intros k [<-|[]]; split; [reflexivity|intros []]|]]].
+  assert (E : Evidence hfull (xone sent_unread)) by (apply (evb_ok hfull hfullb hfullb_ok); vm_compute; reflexivity).
+  split; [exact E|split; [XOneH1Ex.meth|]].
+  split; [intros k [<-|[]]; eexists; split; reflexivity|split; [intros k [<-|[]]; eexists; split; reflexivity|]].
+  split; [intros k [<-|[]]; right; split; [intros []|right; right; left; reflexivity]|].
+  split; [intros y [<-|[]]; right; exists 0; split; [reflexivity|right; right; right; left; reflexivity]|].
+  split; [intros y Y; vm_compute in Y; destruct Y|split; [intros [|k] L; vm_compute in L; discriminate L|split; reflexivity]].
+Qed.
+
+Definition sent_read : hobs :=
+  HObs (BDir [((0, 10), Some 0, XOneH1Ex.qa)] [((0, 10), Some 0, XOneH1Ex.qa)] None true true) (BDir [] [] None true true)
+       [] [(0, Ended)] [(0, Aborted)] [(0, Ended)] [(0, Aborted)] External External false.
+
+Theorem read_not_unconsumed : ~ Unconsumed sent_read [0] /\ forall o, ~ Unconsumed o [0] -> ~ HSafeU [0] o.
+Proof.
+  split; [intros U; destruct (U 0 (or_introl eq_refl)) as (_ & N); apply N; left; reflexivity|].
+  intros o U (_ & _ & U' & _). exact (U U').
+Qed.

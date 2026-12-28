@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DOC = "docs/sd-ii-v1.md"
 J = "evidence/sd-ii-v/v1.json"
 FREEZE = "evidence/sd-ii-t/hccx-v01.json"
-RESULTS = {"sound", "sound_cited", "over_strict_candidate", "open"}
+RESULTS = {"sound", "sound_cited", "over_strict_candidate", "record_check", "open"}
 HCCX = ("Misattr", "Changed", "Dup", "Unwritten", "Unmatched", "DirConflict", "Orphan", "Conflict", "Viol")
 
 
@@ -43,7 +43,7 @@ def check(root=ROOT):
     for t in o.get("faithful", []) + o.get("nonvacuous", []) + o.get("necessity", []): named(t, "register")
     for c in o.get("clauses", []):
         if c.get("result") not in RESULTS: err(f"{c['clause']}: result {c.get('result')}")
-        if c.get("result") == "sound" and not c.get("names"): err(f"{c['clause']}: sound without a theorem")
+        if c.get("result") in ("sound", "record_check") and not c.get("names"): err(f"{c['clause']}: {c.get('result')} without a theorem")
         for t in c.get("names", []): named(t, c["clause"])
         if c.get("cite") and c["cite"] not in doc: err(f"{DOC}: {c['cite']} not mentioned")
     for p, h in json.load(open(os.path.join(root, FREEZE), encoding="utf-8"))["anchor"]["files"].items():
@@ -54,6 +54,9 @@ def check(root=ROOT):
         if c.get("id") not in doc: err(f"{DOC}: {c.get('id')} not mentioned")
         if not c.get("regression"): err(f"{c.get('id')}: a candidate without regression")
         for t in c.get("names", []) + c.get("regression", []): named(t, c.get("id"))
+    for x in o.get("submitted", []):
+        if x.get("id") not in doc or x.get("item") not in doc: err(f"{DOC}: {x.get('id')} / {x.get('item')} not mentioned")
+    if o.get("principle") and o["principle"] not in doc: err(f"{DOC}: the principle is not stated")
     if o.get("candidate_changed") is not False: err("the candidate is not the frozen HCC-X v0.1")
     for x in o.get("completeness", []) + o.get("limits", []):
         if x not in doc: err(f"{DOC}: {x} not mentioned")

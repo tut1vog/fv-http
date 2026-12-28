@@ -1,8 +1,11 @@
-# SD-II-V 第一、二轮：HCC-X 冲突的独立安全意义
+# SD-II-V 第一至三轮：HCC-X 冲突的独立安全意义
 
 > 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
 
-**状态：待用户验收。** 按 PR #846 评审第六节，从“历史机制推出违反”转向反方向：HCC-X 的冲突能否在忠实观察下推出独立定义的通信错误。冻结的 HCC-X v0.1 一处未改（`check-sd-ii-v1.py` 核对冻结登记的散列）。新定理在 `theories/UErr.v`，第二轮的 V-C1 候选及其回归在 `theories/UClose.v`；全部登记在 `evidence/sd-ii-v/v1.json`。
+**状态：待用户验收。**
+
+**原则（RT-III-A 评审第八节）：安全性与完整性分别维护，不通过放松冲突判定来解决完整性问题。** 本阶段的完成性候选都只改完整性条件，冲突一律仍由 v0.1 在原观察上判定（`UClose.viol_not_safeA`、`UClose.viol_not_safeU`）。
+ 按 PR #846 评审第六节，从“历史机制推出违反”转向反方向：HCC-X 的冲突能否在忠实观察下推出独立定义的通信错误。冻结的 HCC-X v0.1 一处未改（`check-sd-ii-v1.py` 核对冻结登记的散列）。新定理在 `theories/UErr.v`，第三轮的两跳条款在 `theories/UErr2.v`，V-C1、V-C7 的候选及其回归在 `theories/UClose.v`；全部登记在 `evidence/sd-ii-v/v1.json`。
 
 ## 一、独立的通信错误（V-I）
 
@@ -18,6 +21,11 @@
 | `UErr.EUnopened` | 客户端为一个它从未发起的事务读取了响应（第二轮） |
 | `UErr.ETwoFinals` | 服务器为同一事务实际生成了两个最终响应（第二轮，陈述的是生成的实例） |
 | `UErr.EEarlyEnd` | 读方认定一条消息已结束，而写方实际从未结束它（第二轮） |
+| `UErr2.EDupRelay` | 代理把同一条上游响应实际做成了两条客户端响应（第三轮） |
+| `UErr2.EUnasked` | 代理向源站写出了一个请求，它既不是任何客户端事务的转发，也不是代理自己发起的（第三轮） |
+| `UErr2.EBadConv` | 代理实际转发了一个请求，写出的请求不是读到的请求按转发规则的转换（第三轮；规则是判定器的 `fwdq`、`fwdqx`，见 V-6） |
+
+两跳的真实情况 `UErr2.ptruth`：代理实际做过的转发、读过的 A 侧请求、写过的 B 侧请求、自己发起的 B 事务、收到的上游响应实例和回传关系。`UErr2.Physical` 是代理的两条物理事实（转发是先在 A 读、再在 B 写；回传来自收到的实例），`UErr2.FaithfulP` 是两跳记录的忠实条件。
 
 **忠实观察 `UErr.Faithful`**（把观察当作真实情况的证据所需的条件，都是关于记录与执行的独立陈述）：写方记录都是真实生成的实例；标为完整的写方列表列出全部生成的实例；读取的交付证据指向它实际读到的实例；生成的身份唯一。孤立响应另需 `UErr.FaithfulTook`：标为完整的请求读取列表列出服务器实际读取的全部事务；另一方向需 `UErr.FaithfulOpened`：标为完整的请求写出列表列出客户端实际发起的全部事务。EndConflict 需 `UErr.FaithfulEnds`：写方状态记录说 Ended 当且仅当它实际结束了该消息。
 
@@ -37,7 +45,12 @@
 | EndConflict（读方见到写方没有结束的消息结尾，第二轮） | 推出 EEarlyEnd | `UErr.endconflict_err` |
 | 关联冲突（两跳） | 推出代理执行中的错误配对（RT，PR #844，`RTGen.assoc_mispaired`；反方向 `RTGen.mispaired_assoc` 需要错误响应已写出） | 引用 |
 | ConvR（响应转换） | **过强候选**：代理依法删除 `Proxy-Authentication-Info` 也判 ConvR（O-RT-1，见证待 RT-F08 修正） | 引用 |
-| 两跳其余条款（ConvQ、Unrelayed、Dangling、DupRelay）、H1 边界类条款（Boundary、Overlap、CompConflict） | 未决（下一轮） | — |
+| ConvQ（请求转换，第三轮） | 推出 EBadConv | `UErr2.convq_err` |
+| DupRelay（第三轮） | 推出 EDupRelay | `UErr2.duprelay_err` |
+| 两跳 Orphan（第三轮） | 推出 EUnasked | `UErr2.orphan2_err` |
+| Dangling、Unrelayed（第三轮） | **记录检查**：在物理代理的忠实观察上永远不成立。依据它们的 Viol 说明观察不忠实，不说明通信出错 | `UErr2.dangling_unfaithful`、`UErr2.unrelayed_unfaithful` |
+| HopConf（单跳冲突） | 归到单跳结果 | 引用 `UErr.dirconflict_err` |
+| H1 边界类条款（Boundary、Overlap、CompConflict） | 未决（下一轮） | — |
 
 `UErr.misattr_inst` 证明忠实性与冲突可以同时成立（非空）。忠实性不能省：`UErr.unfaithful_unwritten` 给出一条标为完整、却漏列读方实际读到的实例的写方记录，HCC-X 判 Unwritten，而真实情况中没有任何错误。IV #845 的第一种不准确观察就是这个形状，PH-29、PH-30 的严格写方记录（限制 U-III-5）也属于同类问题。
 
@@ -52,6 +65,8 @@
 | V-C3 | `OPTIONS //x` 没有目标身份，正确完整执行判 Gap（O-RT-2） | RT PR #847：`RTRightEx.two_slashes_gap` | 目标身份表示接受 RFC 9110 absolute-path 允许的路径 | 该执行变为 Safe |
 | V-C4 | 响应转换沿用请求侧重建字段表（O-RT-1，另一方向：过强） | `RTConv.auth_info_dropped`（待 RT-F08） | 响应转换使用响应侧字段表 | 合法删除不判 ConvR；`UMech.m28` 等请求转换冲突不变 |
 | V-C5 | 042：原始状态与参与者实际解释分离（过强候选） | `XFinal.h1rsp_low`、`XFinal.res408_earlier_final` | 按双方的有效解释判定 | HS 的 042 见证按有效解释重新判定 |
+| V-C6 | O-RT-4（RT-III-A 正式提交）：代理完整接收的请求在下游流取消后合法结束，既不转发也不回答，完整性条件不接受 | RT PR #853：`RTAbortObs.unserved_gap`、`cancel_unsent_gap` | 请求侧的终止处置，对应已有的上游响应 `Abandoned` 处置；处置必须由真实的流重置或终止事件支持 | `cancel_unsent_gap` 在证据充分时判 Safe；负面对照：仅凭代理声明放弃，不能抹去已经发生的转发、处理或响应事实 |
+| V-C7 | O-RT-5（RT-III-A 正式提交，优先于 O-RT-4，与 V-C1 联合审查）：请求已完整发出、源站从未读取、连接终止。写方无法知道读方是否消费，v0.1 却要求写方记 Aborted | RT PR #853：`RTAbortEx.gateway_cannot_say`、`closed_untaken_gap` | 由读方提供“未消费且不再读取”的终止记录，写方记录不变 | 只有写方证据时仍为 Gap；有读方完整证据时判 Safe；读方确实读过时拒绝该声明（见下文 V-C7 候选） |
 
 HS 转来的两条线索（较早响应为 101；非 408 的连接级拒绝）按 HS-F256、HS-F257 只算未覆盖类别。
 
@@ -93,16 +108,36 @@ IV 执行上的回归（IV 的状态 g：HAProxy 到 nginx，nginx 在正文上�
 
 这个文件不能放进本仓库的任何库：IV 的分层检查 `check-iv-life.sh` 不允许生命周期库以外的文件加载 IVLife，也不允许库内的文件加载 SD-II 文件或 `HccXLess`、`HccXRun` 以外的 HCC-X 文件。所以它作为交接文件放在共享文件夹 `sd-ii-v/UCloseRun.v`，是否收入、如何收入由 IV 线决定；本 PR 不改 IV 的文件和检查。
 
+### V-C7 候选：完整发出而未消费的请求（第三轮，O-RT-5）
+
+v0.1 对“写出但从未被读取”的请求，要求写方记 Aborted 或由连接自己的 408 解决。完整发出请求的写方无法知道读方是否消费了它（RT 的 `RTAbortEx.gateway_cannot_say`），所以给不出这条记录。读方可以给出：它的读取记录完整，没有读过该请求，并且不会再读。v0.1 没有位置放这条记录，因为读方状态列表只能列它读过的事务（`StWF (sq o) (rkeys …)`）。按 RT-III-B 的四分法，这属于“HCC-X 没有位置表达已有证据”。
+
+候选在 `UClose` 中：`UClose.Unconsumed o u` 是读方的未消费声明 `u` 必须满足的条件（读方读取记录完整，且对 u 中的事务既无完整读取也无部分读取）；`UClose.HFinishedU` 在 v0.1 的完成条件上只多接受“k 在 u 中”这一种结束方式；`UClose.HSafeU u o` 仍要求 `o` 本身没有 v0.1 冲突。写方记录原样采用，不要求写方修改。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UClose.safeU_nil` | 没有读方声明时，候选与 v0.1 的 Safe 完全相同（情况一：只有代理侧证据，Gap 保持 Gap） |
+| `UClose.viol_not_safeU` | 任何 Viol 都不会变成候选 Safe |
+| `UClose.sent_unread_safeU` | 单跳 HTTP/1.1 上请求完整写出、从未被读、连接结束：v0.1 判 Gap；没有读方声明时候选也不判 Safe；有读方声明时判 Safe（情况二） |
+| `UClose.read_not_unconsumed` | 读方确实读过该请求时，声明被拒绝，不能借声明判 Safe |
+
+与 V-C1 的联合审查：两者都是读方的终止事实。V-C1 是读方读了一部分后放弃（`Abandoned`，部分读取加 Aborted），V-C7 是读方一点没读、不再读取（`Unconsumed`）。两个候选都只放宽完整性条件，冲突判定不动；IV 与 RT 的执行见证分别保留（IV 的在交接文件 `UCloseRun.v`，RT 的在 PR #853，尚未合入，本轮只按名字引用，没有在 RT 的执行上做回归）。两者是否合并成一个读方终止记录，留给下一版设计时与 RT-III-B 的部分消息观察一起决定。
+
 所以 V-C1 的回归要求在 v0.1 自己的对照上已满足：提前响应后放弃的观察变为 Safe，PH-19 形状仍判违反，连接未关时的 Gap 不变。IV 执行上的那一条见上一段。候选的范围限制见 V-4、V-5。
 
 ## 四、限制
 
-- **V-1** 可靠性定理目前覆盖单方向、Orphan 两个方向、ExtraFinal 与 EndConflict；H1 的边界、重叠与组件冲突，以及两跳的其余条款留到下一轮。
+- **V-1** 可靠性定理目前覆盖单方向、Orphan 两个方向、ExtraFinal、EndConflict，以及两跳的 ConvQ、DupRelay、Orphan、Dangling、Unrelayed；H1 的边界、重叠与组件冲突留到下一轮。
 - **V-2** `EAlter` 用视图相等比较；HCC-X 的视图比较只比较双方都已知的分量，所以 Changed 推出的是“视图不同”，不是“有效语义不同”。
-- **V-3** V-C2 到 V-C5 的候选修正只是方向，尚未写成候选模块，也没有回归。
+- **V-3** V-C2 到 V-C6 的候选修正只是方向，尚未写成候选模块，也没有回归。
 - **V-4** V-C1 候选只放过“最后写出的请求”被放弃；客户端在其后还流水线写出了请求的情形不在候选内，仍判 Gap。服务器的关闭用它对该请求的 Aborted 记录表示，观察接口里没有服务器关闭连接的单独记录（`hclose` 是客户端一侧看到的关闭）。
 - **V-5** V-C1 回归是具体观察上的证明；IV 的 `closed_never_safe` 是对关闭后所有状态的命题，候选是否对 IV 关闭后的所有状态都给出 Safe 尚未证明。ExtraFinal 推出的 ETwoFinals 是服务器一侧的错误，但它是否构成通信失步还取决于客户端如何处理第二个最终响应。
 
 ## 五、检查
 
-`check-sd-ii-v1.py` 及其测试（已加入 `pr-check.py`；第二轮加了候选登记的检查：候选不改 v0.1、必须有回归、名字必须有定义）；`UErr`、`UClose` 本地编译，`Print Assumptions` 全部闭合。
+`check-sd-ii-v1.py` 及其测试（已加入 `pr-check.py`；第二轮加了候选登记的检查：候选不改 v0.1、必须有回归、名字必须有定义）；`UErr`、`UErr2`、`UClose` 本地编译，`Print Assumptions` 全部闭合（第二轮 17 条，第三轮 12 条）。
+
+## 六、第三轮补充限制
+
+- **V-6** EBadConv 用判定器的转换关系 `fwdq`、`fwdqx` 陈述。它的独立性取决于这两个关系是协议的转换规则，而不是冲突定义本身；V-C4（O-RT-1）说明响应方向的对应关系目前过强，请求方向的 `fwdq` 是否也有过强之处尚未审查。
+- **V-7** V-C7 候选的读方声明“不再读取”是声明内容的一部分，观察接口里没有读方关闭连接的单独记录；候选只核对声明与读方读取记录不矛盾。回归只在单跳构造观察上证明，没有在 RT 的执行上做（RT 的见证尚未合入）。
