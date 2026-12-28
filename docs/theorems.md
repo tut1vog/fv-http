@@ -5179,6 +5179,32 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXRef.joint_history`、`HXRef.ref_pairs` | 参考代理的每条执行都有覆盖全部连接的历史，响应读自只为同一条请求服务的连接 | 参考代理 |
 | `HXPair.chain` | 上下游两侧各自的归属都正确，剩下的一环是代理的选择 | 两条连接各自满足 `InOrder` |
 
+## 中止、重置与未完成通信 HF-X-III（HFX21–HFX30）
+
+见 [`hf-x-iii-v1.md`](hf-x-iii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXEnds.over_step`、`HFXEnds.over_run` | 已终止的动作保持终止，并且不再出现 | 无 |
+| `HFXEnds.shut_over`、`HFXEnds.gone_over`、`HFXEnds.client_closed_over`、`HFXEnds.end_seen_over` | 停止写出、完全关闭、客户端关闭、看到结束各自终止哪些动作 | 无 |
+| `HFXEnds.never_stays`、`HFXEnds.done_stays`、`HFXEnds.open_not_never` | 已完成、永远不会、仍可能两两互斥；「永远不会」在执行继续时不变，「已完成」在命题自身保持时不变 | 合法执行；`done_stays` 需要 `Stays` |
+| `HFXEnds.unread_stays`、`HFXEnds.answerless_stays`、`HFXEnds.settled` | 未读即关闭、读后未答、部分写出与到达的事实不再改变 | 相应动作已终止 |
+| `HFXEndsEx.same_client` | 请求未读就关闭与读后未答就关闭，客户端一侧状态相同 | 实例 |
+| `HFXFate.up_never`、`HFXFate.down_never` | 一条连接上不可能的事，在整个代理的任意继续中仍不可能 | 无 |
+| `HFXFate.kept_leave`、`HFXFate.kept_drop` | 放弃的消息只在放弃之前被用过 | `Kept` |
+| `HFXEndsEx.sent_after_all` | 客户端关闭之后，代理仍可转发它的请求 | 实例 |
+| `HFXStatus.unconsumed_stays`、`HFXStatus.given_up_stays` | 「从未消费」与「读过请求头后放弃正文并已回答」在执行继续时不变 | 读取已终止 |
+| `HFXStatus.disposed_stays`、`HFXStatus.left_unsent` | 代理对请求的取用、转发、回答、放弃四项记录保持不变；放弃过的请求不会再被转发 | 后者需要 `Kept` |
+| `HFXWhole.held_whole`、`HFXWhole.complete_arrived`、`HFXWhole.left_when` | 完整接收与实际读取事件的关系；放弃分为完整接收之前与之后两种 | 下游为 HTTP/1.1 |
+| `HFXWhole.forsaken_facts`、`HFXWhole.forsaken_stays`、`HFXWhole.may_send` | 完整接收后放弃并遵守，则不会再被转发；没有放弃时仍可能转发 | `Kept`；`may_send` 另有前提 |
+| `HFXWholeEx.idle_left_early`、`HFXWholeEx.whole_after_left` | 未转发、未回答且已放弃，仍不说明完整接收后才放弃 | 实例 |
+| `HXRtFaithful.correct_faithful`、`HXRtFaithful.wrong_label` | `RTAbort` 的丢弃记录归属正确的条件，以及归属错误的执行 | `CorrectAbort`；后者为实例 |
+| `HFXWhole.three_cover`、`HFXWhole.cover_classical` | 三种事实在可判定时穷尽；无条件穷尽等价于排中律 | 前者需要可判定性 |
+| `HXRtAbort.cut_history` | `RTAbort.Run` 的每条执行都有历史，事件与通知逐项同序相等 | 无 |
+| `HXRtAbort.cut_relay`、`HXRtAbort.cut_fwd`、`HXRtAbort.cut_fail`、`HXRtAbort.cut_generated` | 中止之后，回答、转发与上游生成的来源仍与记录一致 | 无 |
+| `HXRtAbort.not_kept`、`HXRtAbortEx.used_after_drop` | `RTAbort` 允许使用已丢弃的响应，这样的执行有不满足 `Kept` 的历史 | 后者为实例 |
+| `HXRtAbortEx.twelve_histories`、`HXRtAbortEx.untaken_unread`、`HXRtAbortEx.half_cut`、`HXRtAbortEx.early_cut` | RT 十二条中止执行结束时上游连接的状态与终止事实 | 实例 |
+
 ## 可执行参考实现 REF
 
 见 [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md)。
@@ -5229,7 +5255,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 往返执行 RT
 
-见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md)、[`rt-iii-a.md`](rt-iii-a.md) 与 [`rt-iii-b.md`](rt-iii-b.md)。
+见 [`rt-i.md`](rt-i.md)、[`rt-ii.md`](rt-ii.md)、[`rt-iii-a.md`](rt-iii-a.md)、[`rt-iii-b.md`](rt-iii-b.md) 与 [`rt-iii-c.md`](rt-iii-c.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5254,6 +5280,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RTSettled.drop_in_time`、`RTSettled.used_once`、`RTSettled.one_fate` | 丢弃时流已重置；每条上游响应至多使用或丢弃一次，至多有一个处置 | 按 `RTSettled.desk` 的条件运行；后两条要求代理正确 |
 | `RTCut.cut_gap_stays`、`RTSettled.left_gap`、`RTCut.unserved_gap_stays`、`RTCut.untaken_gap_stays` | 此后一直判 Gap | 分别有流重置、放弃动作或连接结束的事实，此后代理仍正确 |
 | `RTCut.request_needs_fate`、`RTCut.untaken_needs_abort` | 观察不完整；完整就必须把写方记为 `Aborted` | 任意 HCC-X 观察，分别有没有去向的请求、写出而未读取且没有 408 的请求 |
+| `RTOver.safe_exactly`、`RTOver.gap_exactly` | 判 Safe 当且仅当执行已结束且四类原因都不成立；否则判 Gap | 按 `RTSettled.desk` 的条件运行，代理正确 |
+| `RTOver.over_gap_stays` | 结束后的 Gap 此后一直是 Gap | 同上，此后代理仍正确 |
+| `RTOver.not_used_again` | 丢弃过的响应不再回传或替换 | 按 `RTSettled.desk` 的条件运行 |
+| `RTOver.wrong_shows`、`RTOver.wrong_stays` | 错误归属的响应写完后判关联冲突，此后不消失 | 任意执行，不要求代理正确 |
+| `RTOverEx.frozen_keeps`、`RTOverEx.may_change` | v0.1 满足五个条件；满足它们的版本只能在已结束且有四类原因之一的执行上把 Gap 改为 Safe | 按 `RTSettled.desk` 的条件运行，代理正确 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

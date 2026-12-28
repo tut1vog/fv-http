@@ -163,9 +163,11 @@ Proof.
   { intros c gs S' D' F'. unfold HFTargetUri.target_of, HFTargetUri.host_field, HFTargetUri.named_auth. cbn [SNTarget.hreq req_target req_method req_fields]. rewrite F', S', D'. destruct (Spec.host_of a); reflexivity. }
   refine (f_equal (fun o => match o with Some u => HFOrigin.ident_of u | None => None end) _). exact (eq_trans (T cx fs S D F) (eq_sym (T XOneH13.cx1 [(U "Host", a)] eq_refl eq_refl eq_refl))).
 Qed.
-(** The one shape of target that HCC-X does not identify: [SNTarget]
-    reads the path "//x" of an OPTIONS as an authority without a path, and
-    takes the request for one about the whole server. *)
+(** A shape of target that HCC-X may not identify: [SNTarget] reads the
+    path "//x" of an OPTIONS as an authority without a path, and takes the
+    request for one about the whole server.  The shape is wider than that:
+    "//x/y" has it and has an identity.  [origin_named] below has the
+    exact condition. *)
 Definition slashes (m t : bytes) : bool := bytes_eqb m s_OPTIONS && match t with c :: d :: _ => byte_eqb c x2f && byte_eqb d x2f | _ => false end.
 Lemma cut_slash sep r : byte_eqb x2f sep = false -> exists r' o, cut sep (x2f :: r) = (x2f :: r', o) /\ (r = [] -> r' = []) /\ (forall c l, r' = c :: l -> exists l', r = c :: l').
 Proof.
@@ -180,13 +182,15 @@ Proof.
   cbn [split_first]. change (byte_eqb x2f COLON) with false. cbn iota. destruct (split_first COLON r2) as [[s z]|]; cbn iota beta; [change (is_nil (x2f :: s) || has SLASH (x2f :: s)) with true; cbn iota beta|];
     (destruct r2 as [|c l]; [reflexivity|]; change SLASH with x2f; rewrite N2, andb_false_r; reflexivity).
 Qed.
-Lemma origin_ident m t a cx fs : matchb origin_form t = true -> bytes_eqb m s_CONNECT = false -> slashes m t = false -> HFTargetUri.in_scheme cx = HFResource.Http -> HFTargetUri.in_default cx = None ->
+(** Any target whose reference is not read as one to the server as a
+    whole has an identity. *)
+Lemma origin_named m t a cx fs : matchb origin_form t = true -> bytes_eqb m s_CONNECT = false -> HFTargetUri.server_wide m (parse_ref t) = false -> HFTargetUri.in_scheme cx = HFResource.Http -> HFTargetUri.in_default cx = None ->
   matchb host_value a = true -> field_values s_host fs = [a] -> HFResource.a_host (HFResource.parse_auth a) <> [] -> tident (tview_of cx (m, t, fs, [])) = true.
 Proof.
   intros O C W S D M F H. apply matchb_spec in O, M. destruct (HFTargetUri.origin_slash _ O) as (r & ->).
   assert (Fo : HFTargetUri.form_of m (x2f :: r) = HFTargetUri.FOrigin) by (unfold HFTargetUri.form_of; rewrite C; reflexivity).
   assert (Su : SNTarget.supported (m, x2f :: r, fs, []) = true).
-  { unfold SNTarget.supported. rewrite C, Fo. cbn [negb andb]. unfold HFTargetUri.server_wide. unfold slashes in W. destruct (bytes_eqb m s_OPTIONS); [|reflexivity]. cbn [andb] in W |- *. rewrite slash_path; [reflexivity|exact W]. }
+  { unfold SNTarget.supported. now rewrite C, Fo, W. }
   assert (Hn : exists x, SNTarget.hident cx (m, x2f :: r, fs, []) = Some x).
   { unfold SNTarget.hident, HFTargetUri.target_of. cbn [SNTarget.hreq req_target req_method]. rewrite Fo. unfold HFTargetUri.host_field. cbn [req_fields]. rewrite F. unfold HFTargetUri.named_auth.
     assert (Na : split_first x40 a = None).
@@ -196,6 +200,13 @@ Proof.
     destruct (Spec.host_of a) as [|c l]; [now destruct H|]. destruct (cut x3f (x2f :: r)) as [p qs]. unfold HFOrigin.ident_of, HFOrigin.origin_of. cbn [u_sch u_auth]. rewrite S. change (HFResource.scheme_of (HFResource.scheme_name HFResource.Http)) with (Some HFResource.Http). cbn iota. eauto. }
   destruct Hn as (x & Hx). change (match SNTarget.tclass_of cx (m, x2f :: r, fs, []), SNTarget.hident cx (m, x2f :: r, fs, []) with SNTarget.TIdent, Some _ => true | _, _ => false end = true).
   assert (K : SNTarget.tclass_of cx (m, x2f :: r, fs, []) = SNTarget.TIdent) by (unfold SNTarget.tclass_of; now rewrite Su, Hx). now rewrite K, Hx.
+Qed.
+Lemma slashes_wide m r : slashes m (x2f :: r) = false -> HFTargetUri.server_wide m (parse_ref (x2f :: r)) = false.
+Proof. unfold slashes, HFTargetUri.server_wide. destruct (bytes_eqb m s_OPTIONS); [|reflexivity]. cbn [andb]. intros W. rewrite slash_path; [reflexivity|exact W]. Qed.
+Lemma origin_ident m t a cx fs : matchb origin_form t = true -> bytes_eqb m s_CONNECT = false -> slashes m t = false -> HFTargetUri.in_scheme cx = HFResource.Http -> HFTargetUri.in_default cx = None ->
+  matchb host_value a = true -> field_values s_host fs = [a] -> HFResource.a_host (HFResource.parse_auth a) <> [] -> tident (tview_of cx (m, t, fs, [])) = true.
+Proof.
+  intros O C W. apply origin_named; [exact O|exact C|]. pose proof O as O1. apply matchb_spec in O1. destruct (HFTargetUri.origin_slash _ O1) as (r & ->). exact (slashes_wide _ _ W).
 Qed.
 
 (** ** A request's conversion *)
