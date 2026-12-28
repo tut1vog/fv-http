@@ -151,6 +151,21 @@ Proof.
 Qed.
 Lemma whole_there l d i e : ~ in_progress l d -> In (i, e) (half d l) -> done_on l d i = true.
 Proof. intros N I. destruct (done_on l d i) eqn:D; [reflexivity|]. exfalso. apply N. exists i, e. auto. Qed.
+Lemma disposed_used : (forall v, In v (r (rsp (ob J21 (seen s)))) -> finalB J21 (rv v) = true -> Disposed J21 (seen s) v) ->
+  forall n, n < length (c_got k) -> In n (uses t) \/ In n (dropped u).
+Proof.
+  intros Dp n I. destruct (read_there _ _ A n I) as (v & Iv & Kv & Sv & Fv). destruct (Dp v Iv Fv _ Sv) as [(z & Iz & Pz)|[Q|(Q & _)]].
+  - left. pose proof (cut_rel _ _ _ _ Pz) as Pz0. destruct (source_relay _ _ _ _ _ X Pz0 (gate_write _ _ Iz)) as (i & m & Rl & _ & _ & E & _). injection E as <-. apply uses_in. eauto.
+  - left. unfold fates_cut in Q. cbn [observed_cut fd] in Q. apply in_app_or in Q as [Q|Q].
+    + unfold fates in Q. apply in_flat_map in Q as (e & Ie & Q). destruct e as [| | | | | |i m]; try (now destruct Q). destruct (origin_of t y m) as [b|] eqn:O; [|destruct Q]. destruct Q as [Q|[]]. injection Q as ->. destruct (origin_num _ _ _ _ _ X O) as [E _]. injection E as <-. apply uses_in. eauto.
+    + apply in_flat_map in Q as (q & _ & Q). destruct (origin_of _ _ _); [|destruct Q]. destruct Q as [Q|[]]. discriminate Q.
+  - unfold fates_cut in Q. cbn [observed_cut fd] in Q. apply in_app_or in Q as [Q|Q].
+    + unfold fates in Q. apply in_flat_map in Q as (e & Ie & Q). destruct e as [| | | | | |i m]; try (now destruct Q). destruct (origin_of t y m); [|destruct Q]. destruct Q as [Q|[]]. discriminate Q.
+    + apply in_flat_map in Q as ([i m] & Iq & Q). cbn [snd] in Q. destruct (origin_of t y m) as [b|] eqn:O; [|destruct Q]. destruct Q as [Q|[]]. injection Q as ->. destruct (origin_num _ _ _ _ _ X O) as [E _]. injection E as <-.
+      unfold unsent in Iq. apply filter_In in Iq as [Iq _]. apply in_app_or in Iq as [Iq|Iq]; apply in_flat_map in Iq as (e & Ie & Iq).
+      * destruct e as [| | | |i' m'| |]; try (now destruct Iq). destruct Iq as [Iq|[]]. injection Iq as -> ->. left. apply uses_in. eauto.
+      * destruct e as [|i' m']; [destruct Iq|]. destruct Iq as [Iq|[]]. injection Iq as -> ->. right. apply dropped_in. eauto.
+Qed.
 (** Complete in v0.1's sense, for any gateway: nothing is owed. *)
 Theorem complete_settled : TComplete J21 (seen s) -> Settled s.
 Proof.
@@ -164,17 +179,7 @@ Proof.
   - intros i e I. exact (G1 i (whole_there _ _ _ _ (proj2 (Wh L)) I)).
   - destruct (x_end x) eqn:E; [now left|right]. destruct (Nat.lt_ge_cases (length (c_got k)) (length (c_sent k))) as [J|J]; [|lia]. destruct (B1 _ J) as [Z|Z]; [lia|discriminate Z].
   - intros i D. destruct (K i (proj2 (a_rkeys _ _ _ En i) D)) as [Q|(v & I & Kv & _)]; [now left|right; left]. apply (a_wr _ _ _ En) in I as (i' & fs & b & S & _ & ->). injection Kv as ->. congruence.
-  - intros n I. destruct (read_there _ _ A n I) as (v & Iv & Kv & Sv & Fv). destruct (Dp v Iv Fv _ Sv) as [(z & Iz & Pz)|[Q|(Q & _)]].
-    + left. pose proof (cut_rel _ _ _ _ Pz) as Pz0. destruct (source_relay _ _ _ _ _ X Pz0 (gate_write _ _ Iz)) as (i & m & Rl & _ & _ & E & _). injection E as <-. apply uses_in. eauto.
-    + left. unfold fates_cut in Q. cbn [observed_cut fd] in Q. apply in_app_or in Q as [Q|Q].
-      * unfold fates in Q. apply in_flat_map in Q as (e & Ie & Q). destruct e as [| | | | | |i m]; try (now destruct Q). destruct (origin_of t y m) as [b|] eqn:O; [|destruct Q]. destruct Q as [Q|[]]. injection Q as ->. destruct (origin_num _ _ _ _ _ X O) as [E _]. injection E as <-. apply uses_in. eauto.
-      * apply in_flat_map in Q as (q & _ & Q). destruct (origin_of _ _ _); [|destruct Q]. destruct Q as [Q|[]]. discriminate Q.
-    + unfold fates_cut in Q. cbn [observed_cut fd] in Q. apply in_app_or in Q as [Q|Q].
-      * unfold fates in Q. apply in_flat_map in Q as (e & Ie & Q). destruct e as [| | | | | |i m]; try (now destruct Q). destruct (origin_of t y m); [|destruct Q]. destruct Q as [Q|[]]. discriminate Q.
-      * apply in_flat_map in Q as ([i m] & Iq & Q). cbn [snd] in Q. destruct (origin_of t y m) as [b|] eqn:O; [|destruct Q]. destruct Q as [Q|[]]. injection Q as ->. destruct (origin_num _ _ _ _ _ X O) as [E _]. injection E as <-.
-        unfold unsent in Iq. apply filter_In in Iq as [Iq _]. apply in_app_or in Iq as [Iq|Iq]; apply in_flat_map in Iq as (e & Ie & Iq).
-        -- destruct e as [| | | |i' m'| |]; try (now destruct Iq). destruct Iq as [Iq|[]]. injection Iq as -> ->. left. apply uses_in. eauto.
-        -- destruct e as [|i' m']; [destruct Iq|]. destruct Iq as [Iq|[]]. injection Iq as -> ->. right. apply dropped_in. eauto.
+  - exact (disposed_used Dp).
 Qed.
 Theorem v01_safe_settled : TSafe J21 (seen s) -> Settled s.
 Proof. intros (_ & _ & C). exact (complete_settled C). Qed.

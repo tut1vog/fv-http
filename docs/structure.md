@@ -763,7 +763,7 @@
 | `theories/TREx.v` | SD-TR-I：具体执行的裁决，同八位组的 Gap，合法终止，隐藏来源记录的正反见证 |
 | `theories/TRHcc.v` | SD-TR-I：与 HCC-X v0.1、v0.2 两跳层的对照 |
 | `theories/TRJudge.v` | SD-TR-II：只凭观察判断省略一条来源记录是否安全，代理取用规则不可省 |
-| `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的成因 |
+| `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的四种成因，旧观察已经够用的条件 |
 | `docs/sd-tr-ii.md` | SD-TR-II 报告（进行中） |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
