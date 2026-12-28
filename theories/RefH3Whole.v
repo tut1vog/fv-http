@@ -33,7 +33,7 @@ Lemma serve3_shaped c id c' a : unasking c' -> serve3 c id = Goes c' a -> Forall
 Proof.
   intros U E. pose proof (heads_unasking _ _ (serve3_heads _ _ _ _ E) U) as U0. revert E. unfold serve3. destruct (lane_of _ id) as [l|] eqn:L; [|now intros [= _ <-]].
   destruct (due c l) as [|m|h b stop|code] eqn:Du; [now intros [= _ <-]| | |intros [= _ <-]; repeat constructor].
-  - exfalso. unfold due in Du. destruct (_ || _); [discriminate|]. destruct (head_of l) as [h|] eqn:H; [|destruct (whole l); discriminate]. rewrite (U0 _ _ _ L H), andb_false_r in Du. cbn [andb] in Du. destruct (RefH2App.is_connect h); [discriminate|]. destruct (whole l); [destruct (_ && _); discriminate|discriminate].
+  - exfalso. unfold due in Du. destruct (_ || _); [discriminate|]. destruct (head_of l) as [h|] eqn:H; [|destruct (whole l); discriminate]. rewrite (U0 _ _ _ L H), andb_false_r in Du. cbn [andb] in Du. destruct (RefH2App.is_connect h && _); [discriminate|]. destruct (whole l); [destruct (request_ok _ _ && _); discriminate|discriminate].
   - cbv zeta. destruct (say _ _ _ _ _) as [c1 a1|] eqn:Y; [|discriminate]. apply (say_whole true) in Y as [Y _]. cbn [and_then]. destruct stop; cbn [leave]; intros [= _ <-]; apply Forall_app; (split; [exact Y|repeat constructor]).
 Qed.
 Lemma serves_shaped ids : forall c c' a, unasking c' -> each serve3 ids c = Goes c' a -> heads c c' /\ Forall (shaped true) a.

@@ -170,7 +170,7 @@ Qed.
 (** One step with the connection open. *)
 Theorem within_step x0 ins outs t x e c' a : player x0 ins outs -> runs3 x0 t x -> within x0 ins t x -> c_life x = Running3 -> offered (c_server x0) ins (events3 t ++ [e]) -> live_step x e = Goes c' a -> within x0 ins (t ++ [(e,a)]) c'.
 Proof.
-  intros Pl R [Bg Fa So Fo Ti Gn Ac La Th] Rn Fa' Ls. pose proof (live_right _ _ _ e So Rn) as L. pose proof (live_acts _ _ _ e So Rn) as A. rewrite Ls in L, A. destruct L as [S' F'], A as [T' A']. specialize (T' Ti). pose proof (forth_trans _ _ _ Fo F') as Fo'.
+  intros Pl R [Bg Fa So Fo Ti Gn Ac La Th] Rn Fa' Ls. pose proof (live_right _ _ _ e So Rn) as L. pose proof (live_acts _ _ _ e So Rn) as A. rewrite Ls in L, A. destruct L as [S' F'], A as (T' & _ & A'). specialize (T' Ti). pose proof (forth_trans _ _ _ Fo F') as Fo'.
   pose proof (live_grows _ _ _ _ Ls) as G. assert (St : exists a1, running_step x e = Goes c' a1) by (unfold live_step in Ls; destruct (running_step x e) as [c1 a1|]; [injection Ls as -> _; eauto|discriminate]). destruct St as (a1 & St).
   assert (La' : forall id l, lane_of (m_lanes (c_in c')) id = Some l -> script ins id <> None).
   { destruct (c_server x0) eqn:Sv; [|exact (pl_lanes _ _ _ Pl Sv _ _ _ S' Fo')]. intros id l L. destruct (in_lane _ _ _ _ _ (proj1 (so_core _ _ _ S')) L) as (Nu & _). destruct (lane_of (m_lanes (c_in x)) id) as [l0|] eqn:L0; [exact (La _ _ L0)|].

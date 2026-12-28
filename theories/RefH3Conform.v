@@ -96,7 +96,7 @@ Record exchanged3 es acts c id : Prop := {
 Definition honest c := Forall (fun j => job3_ok (c_name c) j = true) (c_jobs c).
 Lemma answered_said name l h o : answered name l h o -> l_fin o = true -> exists i b, let r := decide3 name h b in
   (i = [] \/ i = [RefH2App.go_ahead]) /\ field_values (HFUri.B ":method") h = [method3 h] /\ closed_with o (Reply (method3 h)) i (RefH2App.section_of r) (rsp_body r) /\
-  ((RefH2App.is_connect h = true /\ b = []) \/ (RefH2App.is_connect h = false /\ whole l = true /\ request_ok (method3 h) (l_events l) = true /\ willing h = true /\ b = content_of l)).
+  ((RefH2App.is_connect h = true /\ tunnel_ok h = true /\ b = []) \/ (RefH2App.is_connect h = false /\ whole l = true /\ request_ok (method3 h) (l_events l) = true /\ willing h = true /\ b = content_of l)).
 Proof. intros [(i & I & A)] F. rewrite F in A. destruct A as (b & _ & M & C & X). exists i,b. split; [tauto|]. auto. Qed.
 Lemma infos i : i = [] \/ i = [RefH2App.go_ahead] -> forallb info_ok i = true.
 Proof. intros [-> | ->]; vm_compute; reflexivity. Qed.
@@ -210,7 +210,7 @@ Proof.
   assert (Cn : RefH2App.is_connect h = true -> 400 <= rsp_status (decide3 (c_name c) h b) < 500) by (intros Co; now apply connect_refused3).
   split.
   { apply fitting_final; [exact (proj1 (decided3 _ _ _ _ M))| |now apply infos]. intros E. enough (400 <= rsp_status (decide3 (c_name c) h b)) by lia. apply Cn. rewrite (connect_is _ M). now apply bytes_eqb_eq. }
-  split; [exact (duties3 _ _ _ _ M)|]. split; [apply undated3|]. destruct X as [(X & ->)|(X & W & Q & V & ->)]; [left; auto|]. right.
+  split; [exact (duties3 _ _ _ _ M)|]. split; [apply undated3|]. destruct X as [(X & _ & ->)|(X & W & Q & V & ->)]; [left; auto|]. right.
   split; [unfold ended3; rewrite Sv; split; [exact R|]; unfold method_at, responses; rewrite Sv, O, (cl_dir _ _ _ _ _ C); intros E; rewrite (connect_is _ M), E in X; discriminate|].
   split; [exact V|]. split; [intros l0 E; congruence|]. intros G. apply (granted_served _ _ _ _ M); [|exact G].
   destruct (in_lane _ _ _ _ _ K L) as (_ & _ & Ok). pose proof (lo_scan _ _ _ Ok) as Sc. destruct (se_lanes _ S _ _ L) as [Dl _]. rewrite Dl in Sc.
@@ -342,11 +342,11 @@ Proof.
 Qed.
 
 (** ** One state *)
-(** What is due has been done: every whole request, and every CONNECT,
-    has its answer or is refused; every whole response is in the report,
+(** What is due has been done: every whole request, and every lawful
+    CONNECT, has its answer or is refused; every whole response is in the report,
     and nothing waits for what a GOAWAY has ruled out. *)
 Definition up_to_date c := forall id l, lane_of (m_lanes (c_in c)) id = Some l ->
-  if c_server c then (whole l = true \/ (exists h, head_of l = Some h /\ RefH2App.is_connect h = true)) -> replied c id = true \/ In id (c_gone c)
+  if c_server c then (whole l = true \/ (exists h, head_of l = Some h /\ RefH2App.is_connect h && tunnel_ok h = true)) -> replied c id = true \/ In id (c_gone c)
   else (whole l = true \/ exists n, peer_cut c = Some n /\ n <= id) -> got c id = true.
 Lemma content_done es acts n c : core es acts n c -> (forall id, content1 c id) -> up_to_date c.
 Proof.
@@ -354,7 +354,7 @@ Proof.
   - intros H. unfold due in C. rewrite Il in C. destruct (l_quit l) eqn:Q; cbn [orb] in C.
     + destruct (se_lanes _ S _ _ L) as [_ O]. apply O, over_in in Q. tauto.
     + destruct (over3 c id) eqn:O; [apply over_in in O; tauto|]. destruct (head_of l) as [h|] eqn:Hd.
-      * destruct (RefH2App.is_connect h) eqn:Co; [discriminate|]. destruct H as [W|(h' & E & X)]; [|congruence]. rewrite W in C. destruct (_ && _); discriminate.
+      * destruct (RefH2App.is_connect h && tunnel_ok h) eqn:Co; [discriminate|]. destruct H as [W|(h' & E & X)]; [|congruence]. rewrite W in C. destruct (request_ok _ _ && _); discriminate.
       * destruct H as [W|(h' & E & _)]; [|discriminate]. rewrite W in C. discriminate.
   - intros H. destruct C as [C|[W C]]; [exact C|]. destruct H as [H|(i & P & Le)]; [congruence|]. specialize (C _ P). lia.
 Qed.

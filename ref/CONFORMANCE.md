@@ -2,7 +2,7 @@
 
 本文件说明参考程序的执行满足 HF 的哪些最终入口，以及哪些适用的入口还没有证明。依据是[角色入口清单](../docs/hf-role-entry.md)，清单中的每个名字在下文各有一个判定。`scripts/check-ref.sh` 检查清单没有漏项，检查[第 7 节](#7-适用而尚未证明的义务)与各表的判定一致，并把下文引用的 REF 定理交给 Rocq 核对。证明之外的部分见[可信边界](TRUST.md)。
 
-**结论的强度。** 总定理证明的内容由 `ProvedConformance` 写出，清单中适用于三种协议的入口都在其中，或由单独的定理给出。[第 7 节](#7-适用而尚未证明的义务)现在没有名字。只在条件下成立的入口列在[第 8 节](#8-条件成立的入口)，HTTP/1.1 阶段的最终结论见[第 9 节](#9-http11-阶段的最终结论)，HTTP/2 阶段的结论与剩余义务见[第 10 节](#10-http2-阶段的结论)，其中包括两个 HTTP/2 程序的[封闭系统](#http2-封闭系统)。HTTP/3 阶段的结论与剩余义务见[第 11 节](#11-http3-阶段的结论)，它还没有封闭系统。入口全部有判定，不等于程序没有偏差，也不等于实现完整：清单之外的行为、功能限制和可信边界在各阶段的剩余义务清单中。
+**结论的强度。** 总定理证明的内容由 `ProvedConformance` 写出，清单中适用于三种协议的入口都在其中，或由单独的定理给出。[第 7 节](#7-适用而尚未证明的义务)现在没有名字。只在条件下成立的入口列在[第 8 节](#8-条件成立的入口)，HTTP/1.1 阶段的最终结论见[第 9 节](#9-http11-阶段的最终结论)，HTTP/2 阶段的结论与剩余义务见[第 10 节](#10-http2-阶段的结论)，其中包括两个 HTTP/2 程序的[封闭系统](#http2-封闭系统)。HTTP/3 阶段的结论与剩余义务见[第 11 节](#11-http3-阶段的结论)，其中包括[封闭系统](#http3-封闭系统)和[动态表](#动态表程序面对任意对端)。一条覆盖全部协议与角色的总定理是 `RefFinal.reference_conforms`，见 [ACCEPTANCE.md](ACCEPTANCE.md)。入口全部有判定，不等于程序没有偏差，也不等于实现完整：清单之外的行为、功能限制和可信边界在各阶段的剩余义务清单中。
 
 ## 总定理
 
@@ -161,13 +161,13 @@ HF 的 `begin_connection` 是一个例子，其中客户端的 SETTINGS 为空�
 | `HFH3Audit.completed_set`、`HFH3RequestPath.finished_message` | 已证 | `RefH3Conform.all_audited`、`RefH3Conform.ended_right`：任意一组双向都已结束的流同时满足，字段段的历史和流的登记对它们是同一份 |
 | `HFH3PushChecked.reply`、`HFH3PushChecked.fulfilled`、`HFH3Audit.matched_push` | 不适用 | 服务端不推送，客户端不发 MAX_PUSH_ID，对端因此无权推送 |
 | `HFH3Audit.observed`、`HFH3Audit.trace` | 已证 | `RefH3Conform.all_audited`，控制器的状态就是这份审计的状态，双向各一份 |
-| `HFQpackTransit.history` | 已证 | 对象是本侧编码、对端解码的方向：不论对端声明的容量和阻塞上限是多少，也不论各字段段和流取消的次序，本侧的字段段构成这样一段历史（`RefH3Conform.spoken`、`RefH3Conform.dialogue_history`，合入 `RefH3Conform.sound_facts` 的 `f3_sections`）。本侧的编码器从不使用动态表，RFC 9204 §2.1 允许这样选择。反方向的编码器属于对端，本侧作为解码器支持动态表和阻塞流，由上一行的 `HFH3Audit.trace` 约束；双向合并的历史属于下一阶段的封闭系统 |
+| `HFQpackTransit.history` | 已证 | 对象是本侧编码、对端解码的方向：不论对端声明的容量和阻塞上限是多少，也不论各字段段和流取消的次序，本侧的字段段构成这样一段历史（`RefH3Conform.spoken`、`RefH3Conform.dialogue_history`，合入 `RefH3Conform.sound_facts` 的 `f3_sections`）。这里的编码器从不使用动态表，RFC 9204 §2.1 允许这样选择；带动态表的程序见[第 11 节](#动态表程序面对任意对端)。反方向的编码器属于对端，本侧作为解码器支持动态表和阻塞流，由上一行的 `HFH3Audit.trace` 约束；双向合并的历史见 `RefH3Finish.deep3_holds` 的 `d3_tables` |
 | `HFH3SignalPolicy.immediate`、`HFH3SignalPolicy.reactive`、`HFH3SignalPolicy.resumed` | 环境 | 收到 STOP_SENDING 后按收到的错误码复位该流，由 QUIC 传输库完成。控制器从此不在该流上写出响应，并停止读取尚未回答的请求 |
 | `HFGoaway.send`、`HFGoaway.history`、`HFH3Session.advance_notice` | 已证 | 源站在操作员要求不再接受请求时发出 GOAWAY，此后更大的流号都被拒绝且没有处理过（`RefH3Conform.sound_facts` 的 `f3_server`、`RefH3Verdict.leave_noticed`）。标识符用尽时不发。放弃连接时直接关闭，不先发 GOAWAY。客户端不发 GOAWAY。收到的 GOAWAY 见 `RefH3Conform.cut_noticed` |
 | `HFH3SessionEarly.early`、`HFH3SessionEarly.permitted`、`HFH3SessionEarly.restart` | 不适用 | 没有早期数据 |
 | `HFMultiplexPolicy.client_advice`、`HFMultiplexPolicy.server_advice` | 已证 | HTTP/2 见 `RefH2Conform.persistence`，HTTP/3 见 `RefH3Conform.sound_facts` 的 `f3_persistence`。客户端只在没有请求等待时结束连接，服务端从不主动结束正常的连接。只用于没有失败的连接 |
 
-对端的单向流按首部的类型识别，与流号无关。未知和保留类型读出后丢弃，不引起错误（`RefH3Door.unknown_tolerated`）。流复位、停止发送和连接终止是三种不同的事件。关键流结束时错误码为 `H3_CLOSED_CRITICAL_STREAM`，每种错误与依据的对应见 `RefH3Fault.ground`。程序不提供推送和 CONNECT 隧道，合法的 CONNECT 在该流上得到 4xx，然后停止读取，其他流不受影响。
+对端的单向流按首部的类型识别，与流号无关。未知和保留类型读出后丢弃，不引起错误（`RefH3Door.unknown_tolerated`）。流复位、停止发送和连接终止是三种不同的事件。关键流结束时错误码为 `H3_CLOSED_CRITICAL_STREAM`，每种错误与依据的对应见 `RefH3Fault.ground`。程序不提供推送和 CONNECT 隧道，合法的 CONNECT 在该流上得到 4xx，然后停止读取，其他流不受影响。格式错误的 CONNECT 收完后以 H3_MESSAGE_ERROR 复位该流（`RefH3Acts.connects_lawful`、`RefH3Ex.connects_apart`）。
 
 ### 1.4 缓存
 
