@@ -385,3 +385,11 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 - `r_unread_u`：V-C7 的回归 `UV02.r_unread_safe` 不再需要声明，`UClose.sent_unread` 在 `h1qu` 下安全；`r_unread_q`：在 `h1q` 下不安全。
 
 按第二十五节的双向审查：此前的 Gap 所缺的不是观察事实（事实已在观察中），而是接口把列表固定为空，属于候选定义多要求了一项声明。`UObsD`、`UObsC` 仍以 `J21q` 为基础，改用 `J21u` 留在下一步。
+
+## 二十七、F302：V-C10 接入 RT 的 `two_slashes_gap`，仍为 OPEN
+
+按用户裁决，F291 保持 OPEN，本轮不声称闭合。已查清的接入条件：
+
+- 两跳的冲突判定只通过 `SFinal.tok_u` 比较目标的身份 `tid`，不读分类 `tcls`；分类只在第一跳完整性 `XOneView.vfull1` 中出现。因此 V-C10 只影响完整性层，不会放松任何冲突。
+- 但 `view1` 中的 `tview` 只保留分类与身份，不保留请求目标的形式（origin-form、absolute-form）与方法之外的信息。`UTarget.tclass2` 需要原始的 `fview` 才能区分"origin-form 的整服务器目标"与其他不受支持的目标；只在视图上放宽 `vfull1`（例如接受任何带身份的 `TUnsupported`）会把 V-C10 没有批准的形式一并放进来，不可取。
+- 可行的路径：在 RT 的第一跳观察中用 `RCore5.tview_of` 的候选版本（分类取 `tclass2`）构造请求视图，得到候选的 `observed_as`，再证明它与原观察只在第一跳请求视图的分类上不同，冲突与有效性因 `tok_u` 不读分类而不变，最后在 `RTRight.right_safe` 中以"`tclass2` 给出 `TIdent`"替换 `known_targets`（它只在 `RTRight.job_full` 中用到）。这需要重做 `RTRight` 中依赖 `observed_as` 的完整性证明，作为下一项独立任务。
