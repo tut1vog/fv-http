@@ -276,3 +276,26 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 - `UTargetId.slashes_apart`：它与 `/x`、`/`、按网络路径解读得到的 `http://x/`、整服务器的 `OPTIONS *` 的身份都不同，`//x` 与 `//y` 也不同，没有把不同资源合并。
 
 4 条定理闭合。F291（接入 RT 的 `two_slashes_gap`）的情况：RT 的第一跳观察用 `XOneView.vfull1`，它要求 `RCore5.tview_of` 给出的分类为 `TIdent`，这个分类由 `SNTarget.tclass_of` 算出，属于冻结的 v0.1。V-C10 接入 RT 需要一个候选第一跳协议，用 `UTarget.tclass2` 重算请求视图的分类，再在 `RTRight.right_safe` 的证明中替换 `known_targets` 前提（它只在 `RTRight.job_full` 中用到）。下一步做这个候选协议与 `two_slashes` 的 Safe 证明。
+
+## 十七、F292、F293：响应重建字段的分类与对照（`theories/UConvR2.v`，候选，待用户裁决）
+
+按用户的四类划分 `HFProxy.remade_resp` 的六个字段。判断标准：转换差异是否有独立的通信错误意义，即接收方会不会因为这个差异，对同一条消息得出不同的语义。
+
+| 字段 | 类别 | 依据与判定 |
+| --- | --- | --- |
+| Date | 允许重建，检查重建约束 | RFC 9110 §6.6.1；`HFProxy.fr_date`、`fr_date_made`。原有的有效 Date 必须保持；否则可以保持、删除，或换成代理自己的值。Date 参与缓存新鲜度的计算（RFC 9111 §4.2.3），无依据的改写会改变语义。`UConvR2.DateOk` |
+| Proxy-Authenticate | 允许删除或重建，检查重建约束 | RFC 9110 §11.7.1；`HFProxy.fr_proxy_auth`（`HopAuth`）。可以删除、保持，或换成代理自己的值；换成其他值会让客户端回答错误的认证质询。`UConvR2.AuthOk` |
+| Proxy-Authentication-Info | 允许删除或重建，检查重建约束 | RFC 9110 §11.7.3；同上 |
+| Content-Length | 不属于当前转换性质（登记理由） | 内容本身由 `vc` 逐字比较；长度与边界由每一跳自己的单跳判定检查（`h1bd`、`HFProxy.fr_framed`）。转换关系再比较一次，不会多发现通信错误 |
+| Via | 不属于当前安全性质（登记理由） | RFC 9110 §7.6.3 允许编辑与合并成员；Via 不改变客户端或源站对消息的解释。循环检测是另一项性质，不在 HCC-X 中 |
+| Connection | 不属于当前转换性质（登记理由） | 逐跳字段；连接是否关闭由每一跳的 `h1cl` 与单跳判定检查 |
+
+**观察的缺口：** 观察里没有代理自己生成了什么，所以“换成代理自己的值”与“任意改写”分不开。`UConvR2.decl` 把代理自己的值作为声明交给判定（Date 的生成值、认证字段的生成值）；没有声明时（`UConvR2.nodecl`），只接受“保持”和“删除”。这与 REF-T3 的教训一致：“允许重建”还须有反方向的义务，即重建的结果有依据。声明应当由执行给出（HF-X 或 RT 的代理状态），不能由观察构造者自填，这是后续接入项。
+
+`UConvR2.fwd1rc d` 是 `UConvR.fwd1r` 加上上述两类检查（`UConvR2.fwd1rc_r`：只多检查，不多接受）。对照（F293）：
+
+- 合法删除：`UConvR2.drop_ok`，RT 的响应删掉 Proxy-Authentication-Info，在 `fwd1rc nodecl` 下转换成立，在 `fwd1` 下不成立；
+- 合法重建：`UConvR2.date_added`，原本没有 Date，代理加上声明过的 Date，转换成立；未声明时不成立；
+- 不应接受的语义变化：`UConvR2.date_changed`，有效的 Date 被改写，在任何声明下都不成立；而 `fwd1r` 根本不看 Date（`UConvR2.date_unseen`）。
+
+5 条定理闭合。字段分类本身是 V-C4 应用前要定的事，请用户裁决；在此之前 `fwd1rc` 只是登记的候选。
