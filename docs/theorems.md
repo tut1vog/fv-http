@@ -5448,7 +5448,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md) 与 [`sd-tr-v-b.md`](sd-tr-v-b.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md) 与 [`sd-tr-v-c.md`](sd-tr-v-c.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5510,6 +5510,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRJointRun.walk_joint` | 两跳系统的每个执行都有联合历史，其转换都忠实 | 任意可达执行的任意时刻，不要求代理正确 |
 | `TRJointHcc.safe_joint`、`TRJointHcc.viol_joint` | v0.2 判 Safe 的执行已了结且联合历史都合法；判 Viol 的执行有错误归属，其余条件都正确 | 首轮域，代理的回答都是最终响应 |
 | `TRJointHcc.assoc_error` | HCC-X 关联冲突成立时，有响应内容给了别的请求 | 同上 |
+| `TRMake.good_is`、`TRMake.one_verdict` | 执行的联合历史合法，当且仅当每个回答都给对了请求且转换忠实；同一执行的历史裁决相同 | 含 HEAD 与自产表示的两跳域，不要求代理正确 |
+| `TRMake.right_maker`、`TRMakeEx.careful_right` | 转换策略正确的代理，所有执行的转换都忠实 | 前者对任意策略；后者为具体的编辑策略 |
+| `TRMakeObs.fconf_is`、`TRMakeObs.fsafe_is` | v0.2 的冲突恰为归属错、读者被误导或长度冲突；Safe 恰为已了结且三者都没有 | 同域；后者要求请求目标都已知 |
+| `TRMakeJudge.conflicts_exact_made`、`TRMakeJudge.safe_good` | v0.2 的冲突恰好是没有合法联合历史的执行；判 Safe 的执行合法 | 自产表示不改编码、不改内容、不沿用不符的旧长度；转发时长度保留或删除；写出的内容就是登记的内容；HEAD 响应没有内容 |
+| `TRMakeJudge.refused_good` | 被 v0.2 拒绝的合法执行，都有一次改了内容或编码的自产 | 同域 |
+| `TRMakeJudge.escapes_head` | HEAD 自产表示通过 v0.2 而不忠实，当且仅当编码与写出的不符，或沿用了不符的旧长度 | 单次转换；编码字段不是源站连接专用的 |
+| `TRMakeEx.old_length_reached` | 可达执行沿用旧长度，v0.2 判 Safe，它的历史都只有转换错误 | 具体执行 |
+| `TRMakeEx.errors_apart` | 归属错误与转换错误可以单独出现，也可以同时出现 | 具体执行 |
+| `TRMakeEx.same_seen`、`TRMakeEx.no_final_judge` | 两个可达执行观察相同，一个合法一个不合法；没有只看最终观察的判定器 | 具体执行 |
+| `TRMakeEx.recoding_refused` | 正确的重新编码可达，联合参考机接受，v0.2 判 Viol | 具体执行，HEAD 与 GET |
+| `TRMakeEx.stray_passes`、`TRMakeRev.length_added` | 联合参考机的遗漏与误拒：接受与所选响应无关的自产内容；拒绝为转发内容补上正确长度 | 前者为可达执行；后者为单次转换，不是域内的执行 |
+| `TRMakeRev.good'_prefix`、`TRMakeRev.revised_apart` | 修订候选仍满足错误不可修复；它接受正确的重新编码，拒绝无关内容 | 候选，尚未采用；后者为具体执行 |
+| `TRMakeRev.allowed_exact`、`TRMakeRev.allowed_blind` | 编码与长度一起登记后，单次转换的规则与忠实等价；有内容时仍须内容与登记的表示相同 | 前者要求写出的内容就是登记的内容 |
+| `TRMakeDark.false_violation` | 同一个合法执行，记录完整时 v0.2 判 Safe，缺少上游响应的记录时判 Viol | 具体执行 |
+| `TRMakeDark.safe_kept`、`TRMakeDark.viol_split` | 把上游响应未知改判为证据不足：Safe 不变，离开 Viol 的都成为 Gap | 候选，尚未采用；上游响应不含推送的请求 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 

@@ -557,7 +557,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成 | `Out` 与 `In_` 对照 RFC 9204 的审计；一个方向的联合不变式与 `CountWindow` 的推导；读方 `Final` 义务的执行级见证；由 SETTINGS 推出的容量一致；双向一致定理；A–E 裁决（B）。后续（HF-X-VIII）：HFX-O3（1-RTT 中读到 SETTINGS 之前不用动态表）、HFX-O5（0-RTT 中零记忆容量的静态编码与切换）；HFX-O4（REF 完整执行投影到 `XRun`）暂缓 | [`hf-x-vii-v1.md`](hf-x-vii-v1.md) |
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
 | 事务级联合精化 SD-TR-V-A | 已验收：联合规约简化、联合分解、HEAD 表示转换、响应结束语义；完整的联合参考机不在本阶段 | `theories/TRLate.v`、`theories/TRJoin.v`、`theories/TRRep.v`、`theories/TREnd.v`、`theories/TREndEx.v`、[`sd-tr-v.md`](sd-tr-v.md) |
-| 联合参考机 SD-TR-V-B | 待评审：联合历史与参考机、两跳域联合可靠性、`Assoc` 与 `ConvR` 的独立解释、与冻结的 HCC-X v0.2 对照。后续：扩大执行域，或裁决 v0.3 与 SD 2.0 | `theories/TRJoint.v`、`theories/TRConv.v`、`theories/TRJointRun.v`、`theories/TRJointHcc.v`、`theories/TRJointEx.v`、[`sd-tr-v-b.md`](sd-tr-v-b.md) |
+| 联合参考机 SD-TR-V-B | 已验收：联合历史与参考机、两跳域联合可靠性、`Assoc` 与 `ConvR` 的独立解释、与冻结的 HCC-X v0.2 对照 | `theories/TRJoint.v`、`theories/TRConv.v`、`theories/TRJointRun.v`、`theories/TRJointHcc.v`、`theories/TRJointEx.v`、[`sd-tr-v-b.md`](sd-tr-v-b.md) |
+| 代理自产表示与联合转换 SD-TR-V-C | 待评审：含 HEAD 与自产表示的两跳执行域、可达的三类差别、上游响应未知的误报、两项修订候选。建议先修订参考规约，再启动 HCC-X v0.3，暂不设 SD 2.0 | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeRev.v`、`theories/TRMakeDark.v`、[`sd-tr-v-c.md`](sd-tr-v-c.md) |
 | HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 <!-- END entry roadmap-done -->
 
