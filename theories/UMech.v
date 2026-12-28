@@ -328,3 +328,45 @@ Qed.
     request the front end wrote. *)
 Lemma c02 : rd b_te x02 = wr02.
 Proof. vm_compute. reflexivity. Qed.
+
+(** ** F251: the Host case of PH-28, with the stop states
+
+    The full result of the stream, not only the requests it accepted:
+    both the strict and the lenient reader stop with a rejection (400),
+    neither waits for more input.  This is what HF computes; RFC 9112
+    §3.2 asks for the 400; no HCC-X verdict on the Host case is claimed. *)
+Lemma m28_host_stop : let x := serialize t_base (mk (s2b "GET") (s2b "/") [(s2b "host: evil", s2b "443")]) in
+  stream strict x = ([], SReject 400) /\ stream lenient x = ([], SReject 400).
+Proof. split; vm_compute; reflexivity. Qed.
+
+(** ** F254: PH-30 and PH-29 without the strict write record
+
+    In [m30] and [m29_viol] hop B's write record is what the strict
+    grammar delimits in the proxy's bytes; it rejects them (400), so the
+    record is empty and marked complete, the origin's take has no written
+    message (the hop conflict), and the forwarded stream has no request on
+    B ([Dangling]).  The verdicts therefore rest partly on how the
+    observation records a write the strict grammar cannot parse.  The
+    comparison below does not use that record: the message the proxy
+    meant to write and the message the origin read disagree, on a field
+    for PH-30 and on the target for PH-29. *)
+Lemma m30_strict_stop : snd (stream strict (serialize t_base (mk (s2b "GET") (s2b "/") fs30))) = SReject 400.
+Proof. vm_compute. reflexivity. Qed.
+Lemma m29_strict_stop : snd (stream strict (serialize t_base (mk m29 (s2b "/public") []))) = SReject 400.
+Proof. vm_compute. reflexivity. Qed.
+
+Definition dreq : request := mkRequest [] [] (0, 0) [] [] [].
+(** The request the proxy meant (PH-30): the stream's fields as written. *)
+Definition req30 : request :=
+  mkRequest (s2b "GET") (s2b "/") (1, 1) [(s2b "host", s2b "a"); (s2b "foo", s2b "bar"); (s2b " x-internal", s2b "evil"); (s2b "content-length", s2b "0")] [] [].
+
+Lemma m30_intent : ~ hok (reqv req30) (reqv (nth 0 rd30 dreq)).
+Proof.
+  intros (_ & _ & _ & F & _). specialize (F _ _ eq_refl eq_refl (s2b "foo")). vm_compute in F. discriminate F.
+Qed.
+
+(** PH-29: the stream's target and the origin's target are both
+    determined and different. *)
+Lemma m29_intent : exists a b, option_map RCore5.tid (vt va29) = Some (Some a) /\
+  option_map RCore5.tid (h1t (reqv (nth 0 rd29 dreq))) = Some (Some b) /\ a <> b.
+Proof. do 2 eexists. split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|discriminate]]. Qed.

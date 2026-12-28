@@ -77,6 +77,14 @@ def check(root=ROOT):
         if r["id"] not in doc: err(f"{DOC}: reference {r['id']} not mentioned")
     for x in o.get("uncovered", []) + o.get("limits", []):
         if x not in doc: err(f"{DOC}: {x} not mentioned")
+    if o.get("l3_form") != "instance" or "具体抽象实例" not in doc: err("L3 results are not stated as concrete abstract instances (F253)")
+    p02 = by.get("PH-02", {}).get("premises", [])
+    if not any(p.get("kind") == "supplied" and "Content-Length" in p.get("what", "") for p in p02): err("PH-02: forwarding the original bytes is not registered as supplied (F250)")
+    h = by.get("PH-28", {}).get("host_case", {})
+    if not h.get("names"): err("PH-28: Host case not registered apart (F252)")
+    for t in h.get("names", []): named(t, "PH-28 host")
+    for x in o.get("next_version", []) + [{"id": c} for c in o.get("corrections", [])]:
+        if x["id"] not in doc: err(f"{DOC}: {x['id']} not mentioned")
     if o.get("status") != "pending_review" or "待用户验收" not in doc: err("not marked as pending the user's review")
     return errs
 

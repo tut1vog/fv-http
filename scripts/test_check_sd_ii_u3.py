@@ -35,6 +35,10 @@ class T(unittest.TestCase):
     def test_answers(self): self.bad("answers do not match", lambda x: x["answers"].update(l3=8))
     def test_theorem(self): self.bad("UMech.nope not defined", lambda x: self.unit(x, "PH-02").update(verdict=["UMech.nope"]))
 
+    def test_f250(self): self.bad("PH-02: forwarding", lambda x: self.unit(x, "PH-02")["premises"].pop())
+    def test_f252(self): self.bad("PH-28: Host case", lambda x: self.unit(x, "PH-28").pop("host_case"))
+    def test_f253(self): self.bad("concrete abstract instances", lambda x: x.update(l3_form="general"))
+
     def test_frozen(self):
         with open(os.path.join(self.d, "theories/XOne.v"), "a") as h: h.write("\n")
         self.assertTrue(any("frozen file changed" in m for m in C.check(self.d)))

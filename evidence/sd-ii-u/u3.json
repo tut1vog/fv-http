@@ -106,6 +106,11 @@
      "what": "chunk 数据是一个完整请求",
      "kind": "supplied",
      "basis": "F-005 的攻击形态"
+    },
+    {
+     "what": "前端转发时保留原始字节，不先移除 Content-Length",
+     "kind": "supplied",
+     "basis": "RFC 9112 §6.3 要求中间组件转发前移除收到的 Content-Length；F250"
     }
    ],
    "verdict": [
@@ -230,12 +235,19 @@
     "UMech.m28"
    ],
    "mechanism": [
-    "UMech.m28_split",
-    "UMech.m28_host_refused"
+    "UMech.m28_split"
    ],
    "control": [
     "UHist2.host_remade"
-   ]
+   ],
+   "scope": "一般字段转换机制（含冒号的非 Host 字段名）",
+   "host_case": {
+    "names": [
+     "UMech.m28_host_refused",
+     "UMech.m28_host_stop"
+    ],
+    "result": "HF 的严格与宽松读取都以 400 拒绝（SReject 400），不是等待；不声称 HCC-X 判定，不声称不失步"
+   }
   },
   {
    "id": "PH-29",
@@ -260,11 +272,14 @@
     "UMech.m29_viol"
    ],
    "mechanism": [
-    "UMech.m29_target"
+    "UMech.m29_target",
+    "UMech.m29_strict_stop",
+    "UMech.m29_intent"
    ],
    "control": [
     "UMech.c29"
-   ]
+   ],
+   "observation_limit": "U-III-5"
   },
   {
    "id": "PH-30",
@@ -289,11 +304,14 @@
     "UMech.m30"
    ],
    "mechanism": [
-    "UMech.m30_tamper"
+    "UMech.m30_tamper",
+    "UMech.m30_strict_stop",
+    "UMech.m30_intent"
    ],
    "control": [
     "UMech.c30"
-   ]
+   ],
+   "observation_limit": "U-III-5"
   },
   {
    "id": "PH-11",
@@ -302,7 +320,8 @@
     "UHist2.w_first",
     "UHist2.FirstReq"
    ],
-   "ruling": "每连接的授权策略"
+   "ruling": "每连接的授权策略",
+   "scope": "已登记的机制事实本身不足以确立通信失步"
   },
   {
    "id": "PH-12",
@@ -311,14 +330,16 @@
     "UHist2.w_first",
     "UHist2.FirstReq"
    ],
-   "ruling": "每连接的路由策略"
+   "ruling": "每连接的路由策略",
+   "scope": "已登记的机制事实本身不足以确立通信失步"
   },
   {
    "id": "PH-27",
    "level": "not_desync",
    "names": [],
    "ruling": "单个组件依据 :scheme 构造 URL 与缓存键；资源身份问题，登记 IV-PH27",
-   "interface": "IV-PH27"
+   "interface": "IV-PH27",
+   "scope": "已登记的机制事实本身不足以确立通信失步"
   }
  ],
  "answers": {
@@ -363,6 +384,32 @@
   "U-III-1",
   "U-III-2",
   "U-III-3",
-  "U-III-4"
+  "U-III-4",
+  "U-III-5"
+ ],
+ "l3_form": "instance",
+ "corrections": [
+  "F250",
+  "F251",
+  "F252",
+  "F253",
+  "F254",
+  "F255"
+ ],
+ "next_version": [
+  {
+   "id": "O-RT-1",
+   "kind": "definition_defect",
+   "note": "响应转换沿用请求侧重建字段表；见证待 RT 按 RT-F08 改为合法字段值后引用",
+   "witness": "RTConv.auth_info_dropped",
+   "pr": 847
+  },
+  {
+   "id": "O-RT-2",
+   "kind": "target_identity_gap",
+   "note": "OPTIONS //x 无目标身份，正确且完整的执行判 Gap",
+   "witness": "RTRightEx.two_slashes_gap",
+   "pr": 847
+  }
  ]
 }
