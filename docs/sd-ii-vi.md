@@ -314,3 +314,7 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 - `od_left`：网关放弃的请求（`k_left`，`UObsD.left_exact`）。
 
 结果：`UObsD.startedD_settled`，所有行的三个标志都为真，当且仅当 `TRSettle.Settled` 的 `st_client`、`st_arrived` 成立，且客户端开始的每条流在网关都已结束；`UObsD.settled_flags`，`Settled` 推出所有标志为真（`st_gate` 本身还覆盖网关看到、客户端未开始的流，这些不在行中）；`UObsD.arrived_rows`，到达标志就是 `TRSettle.Arrived`。SD-TR 的 `cancel_half` 与 `cancel_unsent` 两对执行（`TRV02.short_of_evidence`）有相同的 `observed_cut`，由 `od_started` 与 `od_left` 区分。判定名（供 SD-TR 的 TR13 到 TR16 使用）：`UObsD.DSafe`（`UV02T.TSafeQ` 加上 `UObsD.DSettledObs`，即所有开始的流在两端结束且已到达）、`UObsD.DViol`、`UObsD.DGap`、`UObsD.DIll`，互斥（`UObsD.dverdicts`）；`UObsD.dsafe_settled`：DSafe 推出旧两跳 Safe 和 V-17 的两条事实。V-16 的归属检查还没有进 `DViol`，要等 SD-TR 的错配谓词。8 条定理闭合。
+
+## 十九、后续义务：HCC-X 比 SD-TR 多要求的两项（用户 09:39，RS-IV 评审第四节）
+
+RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead 都成立（后两项含目标身份要求）；在 `Patient` 域内 TRSafe 当且仅当 Done。所以 HCCSafe 推出 TRSafe，反之不成立（417 只登记请求头、502 源站完全未读时，HCC-X 判 Gap，SD-TR 判 Safe）。用户的判断：SD-TR 在响应归属这一维度上更精确，但不能据此认定它整体上更好。HCC-X 额外要求的**请求完整性**（源站读完请求）和**目标身份**，后续要分别论证是否必要：各自找一个违反该义务、而响应归属正确的执行，说明它是否构成独立的通信错误（参照 REF-T3：检查是否缺了反方向的义务），否则登记为过严并给出放宽候选。登记为 SD-II 后续义务，不改变现有优先级。
