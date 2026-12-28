@@ -52,7 +52,7 @@ Definition Settled (k : cconn) (s : sconn) (l : list jev) : Prop :=
   forall i a e, In (i, a, e) (recs l) -> i < c_owner k /\ i < s_done s.
 ```
 
-- `settled_of_done`：`Settled` 可以从「客户端只为自己已经完成拥有的组归档」加上 `c_owner k <= s_done s` 得到。后一项正是**连接在最后一条响应写完之前关闭**、或者**某一组还在写**的时候不成立的那一项，所以它是假设，不是本轮证明出来的事实。
+- `settled_of_done`：`Settled` 可以从「客户端只为自己已经完成拥有的组归档」加上 `c_owner k <= s_done s` 得到。后一项是充分条件里的一项假设，不是本轮证明出来的事实。连接在最后一条响应写完之前关闭、或者某一组还在写的时候，它**可能**不成立；但并没有证明这类情形必然使它失效——服务器还在写某条响应而客户端也尚未完成对应归档时，数量界仍可能成立（HS-F274）。
 - `settled_attrib`：在 `Settled` 之下，每条记录都拿得到同序号的日志条目、响应组、文本与 `Replied`，以及两侧的 `Begins` 和区间包含。
 - 尚未答复完的那一组（`i = s_done s`，HF-III-H 的提前响应）不在 `Settled` 里，只能走 `SORead.inst_attrib_v`：它对这一组给出的是「提前组」那一支，没有日志条目。客户端仍然拥有的组（`c_owner k <= i`）两条路都够不着。
 - `first_settled`、`two_settled`：HS630 与 HS632 的两条归档运行都满足 `Settled`，所以这个域不是空的。
