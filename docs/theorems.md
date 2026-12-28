@@ -5436,7 +5436,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md) 与 [`sd-tr-ii.md`](sd-tr-ii.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md) 与 [`sd-tr-iii.md`](sd-tr-iii.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5460,6 +5460,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TREarly.same_as_before` | 接受提前答复的事务机与 `TRMach` 裁决相同 | 首轮域的任意执行 |
 | `TREarly.octet_one`、`TREarly.rest_unread`、`TREarly.next_waits` | 每个八位组至多属于一个请求；未读部分不能作为新请求的起点；再开始一个请求前先前的必须读完 | 被接受的任意历史，连接可复用 |
 | `TREarly.only_place`、`TREarly.placed_right` | 其余事实自洽时，唯一可能的错误是回答放错交换；获准的回答回到自己的请求 | 任意历史 |
+| `TRGround.led_sound`、`TRGround.right_sound` | `EOK` 保证源站开始处理的是正确的请求；再要求作答时没有读过请求结尾，响应就只由本交换的内容生成 | 连接可复用；网关的登记属实 |
+| `TRGround.right_exactly` | 补一项记录后的候选 `TRGround.Judge` 与独立定义的归属正确等价 | 同上；其余事实自洽；每个交换在一条连接上至多一个请求；已开始的回答含有所选响应的内容 |
+| `TRGround.ground_runs` | 源站读过请求结尾并提前作答时，`EOK` 接受，归属却不正确 | 具体执行 |
+| `TRGround.false_records` | 网关把复制的内容登记为自产或替换时，事务机不能发现 | 具体执行 |
+| `TRConsume.intact_right`、`TRConsume.later_apart` | 请求消费完整蕴含响应归属正确；反向不成立，作答之后的越界消费是独立的边界错误 | 前者要求 `EOK` 成立且网关的登记属实；后者为具体执行 |
+| `TRConsume.sets_start`、`TRConsume.sets_short` | 只用集合包含表述时缺少起点；补上后与 `TRConsume.Intact` 等价 | 前者要求每个交换在一条连接上至多一个请求；后者为具体执行 |
+| `TRConsume.rest_open`、`TRConsume.rest_sealed` | 请求有剩余时，无需任何新写入，剩余部分就可能被当作新请求；源站不再消费才能排除 | `TRGround` 系统的任意执行 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
