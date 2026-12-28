@@ -173,7 +173,8 @@ Fixpoint writes y (acts : list action3) : dyn3 * list action3 :=
   match acts with [] => (y,[]) | a :: acts => let '(y1,b) := write1 y a in let '(y2,d) := writes y1 acts in (y2,b ++ d) end.
 
 (** ** One event *)
-(** What the reading has to tell the peer's encoder goes out first. *)
+(** What the reading has to tell the peer's encoder goes out first, after
+    the types of the streams. *)
 Definition report_out y0 m : list action3 :=
   match flat_map write_feedback (reports (skipn (length (m_log (y_in y0))) (m_log m))) with
   | [] => [] | x => [H3Send (my_decoder (c_server (y_base y0))) x false] end.
@@ -181,7 +182,7 @@ Definition carry_on y0 y1 pre es : dyn3 * list action3 :=
   let '(c,acts) := feed (y_base y1) es in
   let m := follow (y_in y1) (m_lanes (c_in c)) in
   let '(y2,out) := writes (set_in (set_base y1 c) m) acts in
-  (y2,report_out y0 m ++ pre ++ out).
+  (y2,pre ++ report_out y0 m ++ out).
 Definition dyn3_did y e : dyn3 * list action3 :=
   match c_life (y_base y) with
   | Finished3 | Failed3 _ => (y,[])
