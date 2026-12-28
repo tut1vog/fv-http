@@ -10,6 +10,35 @@
 
 **独立性。** 本仓库是自足的形式化研究项目：所有定理只依赖本仓库的源码与锁定的工具链，从干净检出即可构建与检查，不依赖任何其他研究项目的代码、数据或结论。外部的安全研究可以引用这里的结论，但不构成本仓库的依赖或交付内容。
 
+## 核心架构
+
+HTTP 协议语义、通信执行语义与安全定义是三个核心对象。具体实现写成与标准语义的差异，不必先映射到公共的 Profile 空间。实线是已有定理连接的部分，虚线是待证或可选的部分；每条实线都只在各自报告写明的范围内成立。
+
+```mermaid
+flowchart TD
+    HF["HF<br/>HTTP 标准语义"] -->|已证：HF-X 建在 HF 的机器上| X["HF-X<br/>通信执行语义"]
+    HF -->|已证：ref_conforms（部分义务）| REF["REF<br/>参考实现"]
+    HF -->|已证：限定域内的请求读取与连接运行| IV["IV<br/>实现语义对应"]
+    D["具体实现的差异<br/>选择 R、偏离 D、扩展 E"] -.->|待证：没有统一的差分模型| IV
+    HF -.->|具体执行已证；一般投影待证| HS["HS<br/>协议安全性"]
+    SP["Spec<br/>RFC 分帧关系"] -->|已证：hs_proto_no，限定域| HS
+    SP -->|HF 建在它上面| HF
+    SD["SD 1.0、HCC-X、SD-TR<br/>安全定义"] --> HS
+    SD --> S["IV-X、RS、RT<br/>系统安全证明"]
+    IV -->|已证：two_hop_final| S
+    REF -->|已证：closed_two、faithful_exact| S
+    X -.->|待证：IV-XI 建立执行对应| IV
+    X -->|已证：REF 的 HTTP/1.1、HTTP/2 执行有 HF-X 历史| REF
+    X -->|已有投影 UHfx2.hx2；定义未冻结| SD
+    X -->|已证：HTTP/1.1 运行级条件定理；一般投影待证| HS
+    D -.->|可选：重复出现时提取| P["公共 Profile"]
+    P -.->|可选：复用证明| S
+```
+
+HF-X 具备成为公共执行语义接口的条件，但还没有与具体软件的模型建立对应，IV-X、RS、RT 的主定理也不引用它。第一个实现对应由[差分试点 IV-XI](iv-xi.md) 检验，当前暂停。
+
+这张图说明新工作应当怎样接入。下面的总图与逐条关系记录全部已有成果，其中从 Profile v1 到 v3、MT、PES、JD、TD 的部分属于前两个阶段的路线，结论不变。依赖核对与实例见 [`semantic-delta.md`](semantic-delta.md)。
+
 ## 1. 总图
 
 实线表示已证，虚线表示概念或待证（边上标注）。
@@ -496,7 +525,9 @@ flowchart TD
 | HF 表示语义 → HF 处理与往返（HF-II-C） | 已证：206 的生成与读取使用同一个 multipart 关系（`HFReceive.gen206_read`、`HFReceive.gen206_only`）；合并部分响应的前提由强标签的规则推出（`HFValidator.parts_same`）；表示在直接往返中保持（`HFValidator.rep_arrives`） | `theories/HFMedia.v`、`theories/HFMultipart.v`、`theories/HFRepr.v`、`theories/HFValidator.v` | 内容协商见 HF-II-E |
 `theories/HSXPipe.v` 重走 `theories/HFMultiEx.v` 的 `two_done` 那条双请求执行，改用 `theories/SORead.v` 的 `ST_step` 以取得客户端读取标签；观察的每一张表取自 `theories/HSXObs.v` 与 `theories/HSXViews.v` 的投影函数，区间序列用 `theories/HSAfter.v` 的 `seq_two`，裁决走 `theories/HSXNormal.v` 的 `normal_safe`／`normal_not_viol`。它不修改 HF、HCC-X 或其他研究线的任何文件。
 | HF 上下文字段与认证 → HF 处理与往返（HF-II-D） | 已证：任何抽象应用可以加上认证检查并保持已有的回答（`HFAccess.guard_open`），并由 `AuthExchange` 强制拒绝（`HFAccess.auth_refused`）；凭据经直接往返与一个代理送达（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；重定向时凭据不沿用（`HFAccess.redirect_creds`） | `theories/HFAuth.v`、`theories/HFAccess.v`、`theories/HFRequestFields.v`、`theories/HFResponseFields.v` | Expect 的时序（HF-III） |
+`theories/HSXTile.v` 只用 `theories/SORead.v` 的标签与 `theories/HFClientConn.v` 的客户端步进，整条不提服务器记录；`theories/HSXMixed.v` 沿用 `theories/HSXPipe.v` 的运行骨架，换掉第二条请求与第二条响应，响应字节的合法性走 `theories/Server.v` 的 `resp_exec_sound`，裁决仍走 `theories/HSXNormal.v`。两者都不修改 HF、HCC-X 或其他研究线的任何文件。
 | HF 内容协商 → HF 处理、表示与往返（HF-II-E） | 已证：由任意抽象应用构造出协商的应用（`HFNegotiated.not_negotiated`、`HFNegotiated.serve_exists`）；所得表示在客户端看来也可以合用（`HFNegotiated.negotiated_trip`）；`Cache.vary_match` 是 Vary 匹配的保守情形（`HFVary.match_conservative`、`HFVary.vary_reuse`） | `theories/HFAccept.v`、`theories/HFLookup.v`、`theories/HFVary.v`、`theories/HFNegotiate.v`、`theories/HFNegotiated.v` | 缓存的存储与复用（HF-IV） |
+`theories/HSXJoin.v`（HS635）分三层，彼此不交叉：区间算术层只谈自然数（`HSXJoin.STiles`、`HSXJoin.tilings_agree`），不提任何一端；服务器层只用 `theories/HFServerConn.v` 的 `server_replies_nopre` 与 `theories/HSProjResp.v` 的 `wrote_chunks`，不提客户端；前提交代层（`HSXJoin.Settled`）只谈序号，不比较任何字节。它不修改 HF、HCC-X 或其他研究线的任何文件。
 | HF 双向字节执行 → 读取定义与 HF 往返（HF-III-A） | 已证：已有读取关系的分帧与消费位置（`HFOctets.req_octets`、`HFOctets.rsp_octets`）；参考算法满足接收方的关系（`HFServerRead.server_says_ok`、`HFClientRead.client_says_ok`）；HF-I-D 的直接往返是合规的双向交换（`HFDuplex.direct_compliant`） | `theories/HFOctets.v`、`theories/HFWaits.v`、`theories/HFServerRead.v`、`theories/HFClientRead.v`、`theories/HFAssoc.v`、`theories/HFDuplex.v` | 增量读取、持久连接、提前响应与代理（HF-III-B 至 HF-III-G）；HS 对这些定义的引用 |
 | HF 增量读取与分批发送 → HF 双向字节执行（HF-III-B） | 已证：部分到达时交付的数据属于最终读出的消息（`HFGiven.req_part_final`、`HFGiven.rsp_part_final`）；在交换中成立（`HFFlow.flow_request`、`HFFlow.flow_response`）；中途中断的发送包含在已有的交换中（`HFFlow.sent_in_trip`）；增量读取与一次性读取对应（`HFIncr.serving_once`） | `theories/HFDecode.v`、`theories/HFGiven.v`、`theories/HFSend.v`、`theories/HFFlow.v`、`theories/HFIncr.v` | 提前响应（HF-III-E）与中间组件的流式转发（HF-III-F） |
 | HF 连接 → HF 双向字节执行（HF-III-C） | 已证：一次交换是连接的运行（`HFConn.trip_conn`）；请求方向逐条对应（`HFConn.conn_requests`）；逐条应用参考算法是合法的读法（`HFSeq.sequence_exists`） | `theories/HFPersist.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFClientConn.v`、`theories/HFConn.v` | 响应方向见下一行 |
@@ -518,10 +549,14 @@ flowchart TD
 | HF 最终角色入口 → 可执行参考实现（REF） | 已证：未放弃连接的执行满足适用义务中已证的部分（`RefHFConforms.ref_conforms`），HTTP/1.1 三个角色、HTTP/2 双端与 HTTP/3 双端的任意执行都满足（`RefHFConforms.http1_conforms`、`RefHFConforms.http2_conforms`、`RefHFConforms.http3_conforms`，客户端需连接通向目标，HTTP/2 客户端还需事先知道目标支持 HTTP/2，HTTP/3 需证书已验证），反方向 HF 不依赖 REF | `theories/RefHFConforms.v`、`theories/Ref*.v`、`ref/` | 提取、适配层与 QUIC 属于可信边界 |
 | 两端独立解释的 HTTP/2 执行 → HTTP/2 执行历史 | 已证：两端各自合规的执行，去掉拒绝后逐事件就是 `HFXH2Wire.WRun`，反向也成立；解释一致不再是假设；执行层不依赖安全定义 | `theories/HFXH2Same.v`、`theories/HFXH2Free.v`、`theories/HFXH2Tables.v`、`theories/HFXH2Accept.v`、`theories/HFXH2Into.v`、`theories/HFXH2Refuse.v`、`theories/HFXH2FreeEx.v` | 两端各自合规；反向需要确认的容量在 32 位之内 |
 | REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v`、`theories/RSWhole.v`、`theories/RSStatus.v`、`theories/RSFaithful.v` | 被拒绝消息按 SD-II 线的裁定登记 |
+| REF 封闭系统（HTTP/1.1）→ SD-TR-I | 已证：源站不提前答复的执行都能由事务机走完，提前答复的不能；SD-TR 的提前答复候选接受全部可达执行。SD-TR 的定义不依赖它 | `theories/RSFacts.v`、`theories/RSCommit.v`、`theories/RSApart.v`、`theories/RSBlind.v`、`theories/RSEarly.v` | 候选尚未冻结（RS-L20） |
 | REF 与 HF 的执行 → HCC-X v0.1（RT） | 已证：HTTP/1.1 一跳是 HF 联合机器的运行（`RTSys.exec_h1`），事件符合状态中的数据（`RTSys.exec_facts`），两跳观测是执行的函数（`RTObs.observed_as`），正确代理的执行没有冲突；请求目标有身份时，结束的执行判 Safe（`RTRight.right_safe`），流重置与上游关闭时仍没有冲突（`RTAbortObs.abort_consistent`），判 Safe 的充要条件是执行已结束且没有四类缺口（`RTOver.safe_exactly`）；HCC-X v0.1 不变 | `theories/RTSys.v`、`theories/RTObs.v`、`theories/RTGen.v`、`theories/RTRight.v`、`theories/RTAbortObs.v`、`theories/RTOver.v` | 有中断时 HTTP/2 一跳在帧的层次；不含 GOAWAY 与 Expect；代理是抽象模型 |
 
 | 两端独立解释的 HTTP/3 执行 → HF 的 HTTP/3 帧与 QPACK | 已证：两端各自用 HF 的规则读写时，单元一致；同一方向最大容量相同且计数在窗口内时字段一致；执行层不依赖安全定义与 REF | `theories/HFXH3Free.v`、`theories/HFXH3Units.v`、`theories/HFXH3Table.v`、`theories/HFXH3Plays.v`、`theories/HFXH3Life.v` | 写方 `Out`、读方 `In_`；字段一致另加两个充分条件：同一方向最大容量相同与 `CountWindow` |
 | RT 的执行 → 抽象事务机（SD-TR）→ HCC-X 的对照 | 已证：抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；HCC-X v0.1 与 v0.2 两跳层的 Safe 蕴含 SD-TR 的 Safe（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），反向不成立（`TRHcc.gaps_closed`） | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRHcc.v` | 单代理、两跳、一对一转发；抽象机的定义不含 HCC-X 的冲突或裁决 |
+| 两端各自合规的 HTTP/3 执行 → QPACK 解释一致 | 已证：联合不变式推出 `CountWindow`；SETTINGS 推出同一方向的容量一致；两个方向都解释一致；执行层不依赖安全定义与 REF | `theories/HFXH3Joint.v`、`theories/HFXH3Cap.v`、`theories/HFXH3JointEx.v` | 读方 `Final`；容量由 `Announces`、`Adopts` 绑定；0-RTT 依赖服务器义务 |
+| HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
+| HTTP 标准语义加上差异 → 具体实现语义 | 概念 | `docs/semantic-delta.md` | $H\oplus\Delta_I$ 没有 Rocq 定义。逐项对应的已证部分见 IV 与 REF 各行；完整两跳与响应方向到 HF 执行的对应待证 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

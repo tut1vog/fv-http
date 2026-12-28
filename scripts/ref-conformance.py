@@ -19,11 +19,11 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LIST = ROOT / "docs/hf-role-entry.md"
 ANSWER = ROOT / "ref/CONFORMANCE.md"
-CITING = (ANSWER, ROOT / "ref/TRUST.md")
+CITING = (ANSWER, ROOT / "ref/TRUST.md", ROOT / "ref/ACCEPTANCE.md")
 VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
 STATEMENT = """From Stdlib Require List.
-From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Safe RefH3Speak RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through.
+From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Safe RefH3Speak RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through RefH3Acts RefFinal.
 Check (@RefHFConforms.ref_conforms :
   forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
@@ -131,6 +131,31 @@ Check (@RefHFConforms.http3_dynamic_conforms :
       forall w, RefH3Run.c_life (RefH3Dynamic.y_base y) = RefH3Run.Failed3 w ->
         RefH3Fault.blame3 w <> RefH3Fault.OfThisSide /\\
         (RefH3Tried.modest (RefH3Dynamic.y_in y) -> RefH3Any.Given_up c0 room wait T y w)).
+Check (@RefFinal.reference_conforms :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c,
+    (forall e, RefHFConforms.RefExec e ->
+      (RefHFConforms.EnvOK W ch o h2c e -> RefHFConforms.ProvedConformance W ch o h2c e) /\\
+      (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)) /\\
+    (forall c0 room wait T y, RefH3Run.opened3 c0 -> RefH3Lone.lone (RefH3Dynamic.dyn3_open c0 room wait) T y ->
+      exists t c, RefH3Any.Dynamic3 c0 room wait T y t c /\\ RefHFConforms.RefExec (RefHFConforms.Quic3 c0 t c) /\\
+        forall w, RefH3Run.c_life (RefH3Dynamic.y_base y) = RefH3Run.Failed3 w ->
+          RefH3Fault.blame3 w <> RefH3Fault.OfThisSide /\\
+          (RefH3Tried.modest (RefH3Dynamic.y_in y) -> RefH3Any.Given_up c0 room wait T y w)) /\\
+    forall a, RefFinal.Assembled a -> List.Forall (fun e => RefHFConforms.RefExec e /\\ ~ RefHFConforms.Aborted e /\\
+      (RefHFConforms.EnvOK W ch o h2c e -> RefHFConforms.ProvedConformance W ch o h2c e)) (RefFinal.parties a)).
+Check (RefFinal.flows_kept : forall a, RefFinal.Assembled a ->
+  match a with RefFinal.Pair3 _ _ _ _ _ z _ _ | RefFinal.Tables3 _ _ _ _ _ _ _ z _ _ _ => RefFinal.follows z | _ => True end).
+Check (RefFinal.tables_meet : forall cuts here there jobs c0 room wait T c s t w,
+  RefFinal.Assembled (RefFinal.Tables3 cuts here there jobs c0 room wait T c s t) ->
+  exists e x fb due, RefH3Joint.joined (room (negb w)) (wait (negb w)) e x fb
+      (RefH3Mind.m_dec (RefH3Dynamic.y_in (if w then c else s))) due /\\
+    RefH3Link.stands (room (negb w)) (wait (negb w)) (RefH3Dynamic.y_enc (if w then s else c)) e).
+Check (RefH3Acts.connects_refused : forall c0 t c id, RefH3Run.opened3 c0 -> RefH3Run.runs3 c0 t c -> RefH3Run.c_server c = true ->
+  (exists l h, RefH3Mind.lane_of (RefH3Mind.m_lanes (RefH3Run.c_in c)) id = Some l /\\ RefH3Mind.whole l = true /\\
+    RefH3Run.head_of l = Some h /\\ RefH2App.is_connect h = true /\\
+    ~ HFH3Message.initial_request HFH3Fields.unextended RefH3Message.nohop RefH3Message.noweb Grammar.s_CONNECT h) ->
+  List.In (RefH3Run.H3Drop id RefH3Run.malformed_code) (RefH3Safe.acts3 t) /\\ RefH3Run.replied c id = false).
+Check (eq_refl : RefH3Run.malformed_code = 270).
 Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
   RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 

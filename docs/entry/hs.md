@@ -346,6 +346,16 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1416 -->
+### HS635：服务器一侧的响应文本铺满它的输出
+
+见 [`hs-vi-b-join-v1.md`](hs-vi-b-join-v1.md)。`theories/HSXJoin.v`（新建，21 条）做一般响应对应定理的另一半与它的前提交代。**区间算术**：`HSXJoin.STiles` 说一串区间首尾相接、每段非空、长度之和等于终点；`HSXJoin.recs_stiles` 把 HS634 的客户端铺砌转成区间铺砌；`HSXJoin.spans_from_stiles` 说只要每段文本非空，`HSLayout.spans_from` 这个布局就铺满这些文本；`HSXJoin.tilings_agree` 说两个起点相同、终点相同、段数相同且逐段包含的铺砌逐段相等——「终点相同」是本轮补上的前提，它是一条字节计数等式，不是「两端记录相等」。**服务器一侧**：`HSXJoin.replies_texts` 给 `HFServerConn.server_replies_nopre` 拆出的每组文本命名并支持双向按序号取用，`HSXJoin.srv_texts_tile` 说在服务器自己的条件下（从 `sfresh` 起的运行、没有提前写出的字节、没有欠着没写的字节、已答复条数等于响应组数、每组至少一条响应）这些文本按序铺满它的输出，文本非空由 `HSXJoin.replied_nonempty` 从组里有响应推出。**前提交代（HS-F270）**：`HSXJoin.Settled` 单独命名 `SORead.inst_attrib` 对每条记录要求的 `i < c_owner k` 与 `i < s_done s`，`HSXJoin.settled_of_done` 说它来自「只为已完成拥有的组归档」加 `c_owner k <= s_done s`——后者正是连接提前关闭或某组还在写时不成立的那一项；`HSXJoin.settled_attrib` 在此之下取到同序号的日志条目、响应组、文本与 `Replied`；`HSXJoin.first_settled`、`HSXJoin.two_settled` 说这个域不空。`HSAnswer.RespSpan` 已同时引用两端记录，本轮按用户评审不再把它归为服务器内部条件。
+
+<!-- entry results-main 1404 -->
+### HS633–HS634：异质流水线，以及客户端自己的读取铺满
+
+见 [`hs-vi-b-mixed-v1.md`](hs-vi-b-mixed-v1.md)。两件事。其一（HS633，HS-F267）：`theories/HSXMixed.v` 把流水线那条见证换成两侧都可区分的内容——客户端先请求 `/` 再请求 `/b`，服务器先答 200（正文 `abc`）再答 404（正文 `none`），四段字节的长度互不相同（`HSXMixed.mix_lengths`）。`HSXMixed.mix_run` 是这条真实运行，`HSXMixed.mix_dirq_same`／`mix_dirr_same` 仍证明两端分别算出的表逐行相等，`HSXMixed.mix_rows` 把两端的响应记录逐行列出，并且两条响应的状态码与正文不同、两条请求的目标不同；裁决是 `HSXMixed.mix_xf_safe`、`mix_xf_not_viol`，前提是两个目标各一条 `HSOne.TargetDet`。这条回归对照的是 REF-X 的 REF-T3：HS632 里每条消息都长得一样，所以「归属正确」有可能只是因为无从区分，换成可区分的内容之后结论仍然成立。其二（HS634）：`theories/HSXTile.v` 给出一般响应对应定理里只提客户端的那一半——`HSXTile.recs_chain` 对任意运行证明客户端自己归档时记下的区间互不重叠、按序排列、都落在它消费掉的字节之内；加上「客户端只因为归档响应而消费字节」这一条（区间长度之和等于 `SORead.cpos`，不涉及任何服务器记录），`HSXTile.recs_tiles` 给出这些区间恰好铺满那段前缀，`HSXTile.tiles_consec` 给出第 j+1 段从第 j 段结束处开始。三条见证都满足：`HSXTile.first_tiles`、`HSXTile.two_tiles`、`HSXMixed.mix_tiles`。
+
 <!-- entry results-main 1392 -->
 ### HS632：双请求流水线的真实执行接入统一观察
 
@@ -1160,6 +1170,16 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1566 -->
+### 服务器自己的响应文本铺满它的输出：`HSXJoin.srv_texts_tile`
+
+在服务器一端自己的条件下（`HFServerConn.SRun` 从 `sfresh` 起、`s_pre s = []`、`s_left s = []`、已答复条数等于响应组数、每组至少一条响应），它写出的字节恰好是每个已答复日志条目一段文本按序拼起来的，而且这些文本给出的区间布局（`HSLayout.spans_of`）首尾相接、每段非空、长度之和等于终点（`HSXJoin.STiles`）。每段文本非空不是额外假设：它由 `HSXJoin.replied_nonempty` 经 `HSProjResp.wrote_chunks` 与 `rsptext_nonempty` 从「该组里有响应」推出。这一条与 HS634 的客户端铺砌对称，两条都不提另一端。
+
+<!-- entry results-proved 1554 -->
+### 客户端的读取区间铺满它消费的字节：`HSXTile.recs_tiles`
+
+对任意 `SORead.STRun`，客户端归档响应时记下的区间互不重叠、按序排列（`HSXTile.recs_chain`）；若这些区间的长度之和等于 `SORead.cpos`，它们就恰好铺满客户端消费掉的那段前缀。条件只讲客户端自己的行为——没有 `K_skip`、也没有 `K_extra` 吃掉字节——不涉及服务器记录。
+
 <!-- entry results-proved 1542 -->
 ### 流水线执行的投影记录判 Safe：`HSXPipe.two_xf_safe`
 
@@ -1640,6 +1660,12 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2216 -->
+- HS635（HS-VI-B）：`HSXJoin.recs_stiles`、`HSXJoin.spans_from_stiles`、`HSXJoin.tilings_agree`、`HSXJoin.replies_texts`、`HSXJoin.replied_nonempty`、`HSXJoin.srv_texts_tile`、`HSXJoin.settled_of_done`、`HSXJoin.settled_attrib`、`HSXJoin.first_settled`／`HSXJoin.two_settled`；并整改 HS-F268、HS-F269 的报告措辞与 HS-F270 的前提交代。
+
+<!-- entry roadmap-done 2204 -->
+- HS633–HS634（HS-VI-B）：`HSXMixed.nf_octets`、`HSXMixed.mix_run`（异质流水线的真实运行）、`HSXMixed.mix_lengths`、`HSXMixed.mix_dirq_same`／`mix_dirr_same`、`HSXMixed.mix_rows`、`HSXMixed.mix_xf_wf`／`mix_xf_normal`／`mix_xf_safe`／`mix_xf_not_viol`、`HSXMixed.mix_jrun`／`mix_srv_reads`／`mix_buffers`／`mix_tiles`；`HSXTile.chain_sum`、`HSXTile.tiles_first`／`tiles_cons`／`tiles_consec`、`HSXTile.recs_chain`、`HSXTile.recs_tiles`、`HSXTile.first_tiles`／`two_tiles`／`two_reads_consecutive`。
+
 <!-- entry roadmap-done 2192 -->
 - HS632（HS-VI-B）：`HSXPipe.two_run`（双请求流水线的带标签真实运行）、`HSXPipe.two_out`／`two_said`／`two_cmeth`、`HSXPipe.two_dirq_same`／`two_dirr_same`（两端分别算出的表相同）、`HSXPipe.two_hq_bw`／`two_hr_bw`／`two_tabs`／`two_keys`／`two_keys_r`／`two_sp_q`／`two_sp_qr`／`two_sp_r`／`two_sp_rr`、`HSXPipe.two_dirq_normal`／`two_dirr_normal`、`HSXPipe.two_xf_wf`／`two_xf_normal`／`two_xf_safe`／`two_xf_not_viol`／`two_xf_not_gap`、`HSXPipe.two_jrun`／`two_srv_reads`／`two_read_spans`／`two_buffers`。
 
@@ -2034,6 +2060,12 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3606 -->
+- **区间相等还不等于实例相等**：`HSXJoin.tilings_agree` 只给区间。要把它用到真实运行上，还缺把 `SORead.inst_attrib` 的起点 `v0`（该组之前那些组的文本拼起来）钉到 `concat (firstn i ts)` 上这一步，可用的工具是 `SORead.begins_unique_gtexts`。此外 `HSXJoin.settled_of_done` 的 `c_owner k <= s_done s` 是假设：连接在最后一条响应写完之前关闭、或某一组还在写时它不成立，这类记录只能走 `SORead.inst_attrib_v` 的提前组那一支。区间相等之后，响应语义一致仍需单独交代（HS-F271，归 HS636）。
+
+<!-- entry limitations-scope 3594 -->
+- **HS634 只是一般对应定理的一半**：`HSXTile.recs_chain` 与 `recs_tiles` 只讲客户端一端。拼成「客户端归档的每条完整响应都唯一对应一条服务器写出实例，且区间、交换归属与响应语义一致」，还需要服务器各组按序铺满它的输出（`HSProjResp.resp_instance_spans` 配 `HSAnswer.RespSpan`）与记录条数等于写出条数；HS635、HS636 做这一步。HS633 的异质见证仍是单条执行，响应组里只有一条最终响应，带中间响应（1xx）的组没有见证。
 
 <!-- entry limitations-scope 3582 -->
 - **HS632 仍是实例，不是一般投影定理**：`HSXPipe.two_xf_normal` 证的是这条流水线执行上两端的表相同，仍然用的是计算。一般形式要走 `HFConn.conn_ends` 给出的前缀前提与 `HSJoint.conn_read_at`，而且按用户的要求不能把「两端记录相等」写进执行域。完整性标志在这条执行上也仍是观察声明的字段（`HSXPipe.two_buffers` 只给出标志背后的执行事实）。
@@ -2580,6 +2612,12 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7246 -->
+`theories/HSXJoin.v`（HS635）分三层，彼此不交叉：区间算术层只谈自然数（`HSXJoin.STiles`、`HSXJoin.tilings_agree`），不提任何一端；服务器层只用 `theories/HFServerConn.v` 的 `server_replies_nopre` 与 `theories/HSProjResp.v` 的 `wrote_chunks`，不提客户端；前提交代层（`HSXJoin.Settled`）只谈序号，不比较任何字节。它不修改 HF、HCC-X 或其他研究线的任何文件。
+
+<!-- entry architecture-relations 7234 -->
+`theories/HSXTile.v` 只用 `theories/SORead.v` 的标签与 `theories/HFClientConn.v` 的客户端步进，整条不提服务器记录；`theories/HSXMixed.v` 沿用 `theories/HSXPipe.v` 的运行骨架，换掉第二条请求与第二条响应，响应字节的合法性走 `theories/Server.v` 的 `resp_exec_sound`，裁决仍走 `theories/HSXNormal.v`。两者都不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7222 -->
 `theories/HSXPipe.v` 重走 `theories/HFMultiEx.v` 的 `two_done` 那条双请求执行，改用 `theories/SORead.v` 的 `ST_step` 以取得客户端读取标签；观察的每一张表取自 `theories/HSXObs.v` 与 `theories/HSXViews.v` 的投影函数，区间序列用 `theories/HSAfter.v` 的 `seq_two`，裁决走 `theories/HSXNormal.v` 的 `normal_safe`／`normal_not_viol`。它不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -2848,6 +2886,12 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8661 -->
+- 想知道「服务器写出的那些响应有没有缝隙或重叠」：读 `theories/HSXJoin.v` 的 `HSXJoin.srv_texts_tile`；想知道「两个铺砌要满足什么才能逐段相等」：读同一个文件的 `HSXJoin.tilings_agree`，它的四项前提（同起点、同终点、同段数、逐段包含）里没有一项是「两端记录相等」。想知道 `SORead.inst_attrib` 的那两项索引前提从哪里来、什么时候不成立：读同一个文件的 `HSXJoin.Settled` 与 `HSXJoin.settled_of_done`。
+
+<!-- entry guide-paths 8649 -->
+- 想知道「内容不同的两条响应会不会被弄混归属」：读 `theories/HSXMixed.v`——`mix_run` 是 200 与 404 混排的真实运行，`mix_rows` 逐行列出两端的记录并说明两条响应的状态码与正文确实不同。想知道「客户端自己有没有漏读或跳读」：读 `theories/HSXTile.v` 的 `recs_tiles`。
 
 <!-- entry guide-paths 8637 -->
 - 想知道「流水线上第二条响应会不会被归档到第一条请求」：读 `theories/HSXPipe.v`——`two_run` 是运行，`two_dirr_same` 是两端响应记录逐行相等（区间、归属键、视图三项），报告 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md) 第二节解释为什么这正是走私见证必须破坏的东西。
@@ -3890,6 +3934,20 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3926 -->
+### `theories/HSXJoin.v`
+
+`schain_sum`、`stiles_first`、`stiles_cons`、`stiles_fin`、`recs_schain`、`recs_sfin`、`recs_slen`、`recs_stiles`、`spans_from_stiles`、`tilings_agree`、`forall_from_nth`、`nth_error_lt`、`nth_firstn_some`、`replies_len`、`replied_nonempty`、`replies_texts`、`srv_texts_tile`、`settled_of_done`、`settled_attrib`、`first_settled`、`two_settled`。
+
+<!-- entry theorems-lines 3914 -->
+### `theories/HSXTile.v`
+
+`rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。
+
+### `theories/HSXMixed.v`
+
+`nf_octets`、`mix_run`、`mix_out`、`mix_said`、`mix_cmeth`、`mix_lengths`、`mix_dirq_same`、`mix_dirr_same`、`mix_hq_bw`、`mix_hr_bw`、`mix_tabs`、`mix_keys`、`mix_keys_r`、`mix_dirq_normal`、`mix_dirr_normal`、`mix_xf_wf`、`mix_xf_normal`、`mix_xf_safe`、`mix_xf_not_viol`、`mix_rows`、`mix_jrun`、`mix_srv_reads`、`mix_buffers`、`mix_tiles`。
 
 <!-- entry theorems-lines 3902 -->
 ### `theories/HSXPipe.v`

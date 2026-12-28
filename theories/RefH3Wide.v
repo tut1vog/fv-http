@@ -221,7 +221,7 @@ Proof.
     assert (Al : alive x0 t x) by (right; split; [exact (wi_sound _ _ _ _ W)|split; [exact Rn|exact (wi_forth _ _ _ _ W)]]).
     pose proof (live_acts _ _ _ e (wi_sound _ _ _ _ W) Rn) as A. assert (D : conn3_did x e = match live_step x e with Goes c' a => (c',a) | Stops w => ends3 x w end) by (unfold conn3_did; rewrite Rn; destruct e; try reflexivity; discriminate). rewrite D in *.
     destruct (live_step x e) as [c' b|w] eqn:Ls; [|destruct (offered_lives _ _ _ _ _ w Op (pl_script _ _ _ Pl) R Al Fa'); unfold stopped; rewrite Rn; auto].
-    cbn [fst snd] in *. destruct A as [_ A]. rewrite Forall_forall in A. split; [exact (within_step _ _ _ _ _ _ _ _ Pl R W Rn Fa' Ls)|exact (A _ Ia)].
+    cbn [fst snd] in *. destruct A as (_ & _ & A). rewrite Forall_forall in A. split; [exact (within_step _ _ _ _ _ _ _ _ Pl R W Rn Fa' Ls)|exact (A _ Ia)].
   - rewrite (dead_step _ _ (proj1 D)) in Ia. destruct Ia.
   - rewrite (dead_step (with_life x' Finished3) e eq_refl) in Ia. destruct Ia.
 Qed.

@@ -270,6 +270,11 @@
 | `theories/RSFaithful.v` | RS23、RS24、RS28、RS30：忠实历史及其存在，只看执行的判据 `Settled`，裁决稳定 |
 | `theories/RSUnique.v` | RS25–RS27：同一执行的两组忠实历史有相同的请求、响应、来源与关闭 |
 | `theories/RSTwoWays.v` | RS21、RS22、RS28：只满足 `stands` 与 `Kept` 的两组历史，同一执行，两种裁决 |
+| `theories/RSFacts.v` | RS31、RS32：源站程序读到与答复的八位组，代理读到的八位组（[`rs-iv-v1.md`](rs-iv-v1.md)） |
+| `theories/RSCommit.v` | RS32、RS37、RS38：REF 执行作为 SD-TR 事务机的提交序列，能走完的充分必要条件 |
+| `theories/RSApart.v` | RS33–RS36、RS38、RS39：413、400、417、502 见证，HCC-X 与 SD-TR 的裁决比较 |
+| `theories/RSBlind.v` | RS41–RS48、RS50：用户与代理的记录不足以判定 SD-TR-I 的 `OK`，以及补哪些源站事实就足够 |
+| `theories/RSEarly.v` | RS49：REF 的可达执行都被 SD-TR 的提前答复候选接受，近端记录随之足够 |
 | `theories/HFXEnds.v` | HFX22、HFX25–HFX28：动作的终止 `Over`，`Never` 与 `Open`，`Unread`、`Answerless`、`settled`（[`hf-x-iii-v1.md`](hf-x-iii-v1.md)） |
 | `theories/HFXEndsEx.v` | HFX25–HFX29：未读即关闭、读后未答、两者不可区分、单侧丢失、提前回答后关闭等执行 |
 | `theories/HFXFate.v` | HFX22、HFX28：终止事实推广到整个代理；放弃的记录 `LRun` 与 `Kept` |
@@ -303,6 +308,11 @@
 | `theories/HFXH3Ex.v` | HFX57：读方先等待、后解出原字段的一条执行 |
 | `theories/HFXH3Need.v` | HFX60：最大容量不同、计数越出窗口时静默读错的表级见证 |
 | `theories/HXH3Ref.v` | HFX59：REF 的 QPACK 联合不变式推出待处理字段段的局部 `Window` 与字段一致（适配层） |
+| `theories/HFXH3Joint.v` | HFX63–HFX68：一个 QPACK 方向的联合不变式，由两端合规与读方的 `Final` 推出 `CountWindow` 与解释一致 |
+| `theories/HFXH3JointEx.v` | HFX67：读方放弃流之后再读的完整执行，两端合规而交付另一个字段 |
+| `theories/HFXH3Cap.v` | HFX62、HFX69：由 SETTINGS 推出同一方向的容量一致；单向与双向的一致性定理；0-RTT 的服务器义务 |
+| `theories/HFXH3Static.v` | HFX73–HFX75：静态表阶段的解释一致；第一条指令之前等同容量 0；容量 0 可提升为任意容量 |
+| `theories/HFXConform.v` | HFX72、HFX76、HFX77：HTTP/2 与 HTTP/3 统一的独立端点合规谓词与双向一致；HTTP/3 消息来源；解释一致不等于交付 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -762,6 +772,13 @@
 | `theories/TRSource.v` | SD-TR-I：响应至多取用一次的代理，最后一条来源记录可以推出 |
 | `theories/TREx.v` | SD-TR-I：具体执行的裁决，同八位组的 Gap，合法终止，隐藏来源记录的正反见证 |
 | `theories/TRHcc.v` | SD-TR-I：与 HCC-X v0.1、v0.2 两跳层的对照 |
+| `theories/TREarly.v` | SD-TR 扩展候选：区分已开始读取、已读完、已作答的事务机，接受提前答复，允许复用连接，与首轮等价 |
+| `theories/TRGround.v` | 独立于事务机的归属事实：八位组携带来源的小系统；`EOK` 过宽的见证，补记源站读取范围后与归属正确等价 |
+| `theories/TRConsume.v` | 请求消费的来源完整性：起点正确且不越过结尾；与响应归属的关系；集合包含缺少什么；剩余部分何时算已处置 |
+| `theories/TRJudge.v` | SD-TR-II：只凭观察判断省略一条来源记录是否安全，代理取用规则不可省 |
+| `theories/TRV02.v` | SD-TR-II：与正式 v0.2 两跳层的等价，其完成性与 `Settled` 的差别，Gap 的四种成因，旧观察已经够用的条件 |
+| `docs/sd-tr-ii.md` | SD-TR-II 报告（进行中） |
+| `docs/sd-tr-iii.md` | SD-TR-III 报告：响应归属的充分性，请求消费的统一候选，冻结前的三项检查 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -1185,7 +1202,9 @@
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
-| `docs/research-goals.md` | 研究目标：四项目标的公式、联合命题与当前进展、各研究线的任务（README 只保留摘要） |
+| `docs/research-goals.md` | 研究目标：三个核心命题与优先级；候选抽象理论的四项目标、联合命题与各研究线的任务（README 只保留摘要） |
+| `docs/semantic-delta.md` | 语义差分：以标准语义为基准的架构、各研究线对 Profile 的依赖核对、HAProxy 与 nginx 的实例、三个命题的现状 |
+| `docs/iv-xi.md` | 差分试点 IV-XI 的登记：启动条件、任务 IV931–IV940、目标定理、假成功的防范、裁决标准（有条件重启，当前暂停） |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |

@@ -148,7 +148,7 @@ Proof.
     { intros E3. unfold ended3 in E3. rewrite Sv1 in E3. destruct E3 as [_ E3]. rewrite (connect_is _ M). apply Bool.not_true_iff_false. intros C. apply E3. apply Bytes.bytes_eqb_eq in C. rewrite <- C.
       unfold method_at, responses. rewrite Sv1, O. destruct An as [(j & _ & An)]. unfold replied in Re. rewrite O in Re. rewrite Re in An. destruct An as (? & _ & _ & _ & D). now rewrite (cl_dir _ _ _ _ _ D). }
     assert (Eb : b0 = b).
-    { destruct Y as [(C & -> & _)|(E3 & _ & Y & _)], X as [(C' & ->)|(C' & _ & _ & _ & ->)]; auto; try congruence. rewrite (Nm E3) in C'. discriminate. }
+    { destruct Y as [(C & -> & _)|(E3 & _ & Y & _)], X as [(C' & _ & ->)|(C' & _ & _ & _ & ->)]; auto; try congruence. rewrite (Nm E3) in C'. discriminate. }
     subst b0. destruct (co_heard _ _ _ Ba _ _ L) as (z & Z & _). destruct (in_lane _ _ _ _ _ Ba L) as (_ & Il & Lo).
     assert (Hh : heard (events3 t) id = l_seen l ++ z ++ heard x id) by (rewrite Ex, heard_app, Z; now rewrite <- app_assoc).
     pose proof (proj1 (se_lanes _ Si _ _ L)) as Di. pose proof (lo_scan _ _ _ Lo) as Sc. rewrite Di in Sc.
