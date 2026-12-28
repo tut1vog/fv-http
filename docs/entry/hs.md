@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1596 -->
+### HS648：阶段验收，协议规则的分界线
+
+见 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md)。`theories/HSH2Line.v`（新建，4 条）回答本阶段的问题——HTTP/2 的协议规则能独立保证到哪一层，从哪一层起要端点内部的来源事实——答案是三层。第一层由连接事件自己决定：`HSH2Line.what_the_protocol_gives` 把交付指认生成者（`HFXH2Msg.delivered_said`）、两端解释一致（`HSH2Both.both_front`）与残留的分类（`HSH2Stop.residue_cases`）并排，对任何线路执行、任何流成立。第二层要审计忠实性条件：`HSH2Cond.attribution_forced` 与 `HSH2Cond.srv_is_ideal` 在 `HSH2Cond.Faithful` 之下成立。第三层协议给不出，而且**可以证明**它给不出：`HSH2Line.obs_from_events` 与 `HSH2Line.verdict_from_events` 说审计观察以及它上面的任何判定都只是连接单元事件的函数，`HSH2Line.frames_do_not_fix_origin` 则取 HF-X 自己的两条代理故事——连接上的帧完全相同（`HFXH2PairEx.same_frames`），其中一条里交下去的响应却是为另一条请求做的（`HFXH2PairEx.stream_right`、`HFXH2PairEx.stream_wrong`）。两条并排就是：任何读连接事件的判定都决定不了响应的来源，所以 P₃c 不是还没证，是这一层的执行语义不记录它要讲的那件事。按 QA 线的核对，缺口的范围是单条连接的执行（`HFXH2Wire.WRun`），HF-X 的代理层已经带着这项事实，P₃c 应陈述在 `HFXProxy.PRun` 上并作为代理的义务。
+
 <!-- entry results-main 1584 -->
 ### HS647：条件性一般安全定理，P₃b 终于对每条执行成立
 
@@ -1240,6 +1245,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1746 -->
+### 为什么 P₃c 不是「还没证」：`HSH2Line.frames_do_not_fix_origin`
+
+一个性质要么由执行记录的事实决定，要么不被它决定。`HSH2Line.obs_from_events` 说 HTTP/2 审计观察是连接单元事件的函数，`HSH2Line.verdict_from_events` 把这件事推到判定上。HF-X 的两条代理故事则给出反面：连接上的帧完全相同，而响应是为哪条请求做的并不相同（`HFXH2PairEx.same_frames` 配 `HFXH2PairEx.stream_right`、`HFXH2PairEx.stream_wrong`）。所以在单条连接的执行语义里，响应的事务来源不可表述，补救的办法不是往执行域加假设，而是换到记录了这项事实的那一层（`HFXH2Front.h2_origin` 的代理层），并在那里把它作为代理的义务去证。
+
 <!-- entry results-proved 1734 -->
 ### P₃b 的一般形式：`HSH2Cond.attribution_forced`
 
@@ -1812,6 +1822,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2396 -->
+- HS648（HS-VI-B 第二组，阶段验收）：`HSH2Line.obs_from_events`、`HSH2Line.verdict_from_events`、`HSH2Line.what_the_protocol_gives`、`HSH2Line.frames_do_not_fix_origin`。
+
 <!-- entry roadmap-done 2384 -->
 - HS647（HS-VI-B 第二组，条件性一般安全定理）：`HSH2Cond.Faithful`、`HSH2Cond.map_in`、`HSH2Cond.srv_is_ideal`、`HSH2Cond.obs_is_ideal`、`HSH2Cond.attribution_forced`、`HSH2Cond.aid_keeps`、`HSH2Cond.faithful_counts`、`HSH2Cond.one_faithful`、`HSH2Cond.two_faithful`、`HSH2Cond.two_forced`。
 
@@ -2254,6 +2267,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3786 -->
+- **第二组收口时仍开着的（HS648）**：`∀e∈D, Safe(π(e))` 与 `∀e∈D, ¬Viol(π(e))`（归属方向已闭合，其余分量要的是执行事实）、审计忠实性（HF 没有从执行到观察的映射，`HSH2Stop.obs_wire` 仍是 HS 自己的投影）、命题 A（跨执行的交错不变性）、HTTP/2 的 101 与隧道切换、以及「每个事务至多一个最终响应实例」。`HSH2Proj.obs_chrono` 与 `HSH2Stop.obs_wire` 并存，判定相同但 `XOneH2.reset` 只在后者上非空，统一用哪个待用户裁决。
 
 <!-- entry limitations-scope 3774 -->
 - **无条件的安全判定仍然没有（HS647）**：`HSH2Cond` 的结论都在 `HSH2Cond.Faithful` 之下。`XOne.Complete` 要的 `Evidence` 与 `Finished`——记录完整性、每条写出的实例都被取走或被中止、收全响应的事务有最终响应——在任意执行上是那条执行的事实，不是协议的推论，所以 `∀e∈D, Safe(π(e))` 与 `∀e∈D, ¬Viol(π(e))` 仍然 OPEN（归属方向已由 `HSH2Cond.attribution_forced` 闭合）。`Faithful` 的覆盖与重置两项目前是执行上的计算条件，没有从协议规则推出来。
@@ -2854,6 +2870,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7426 -->
+`theories/HSH2Line.v`（HS648）是第二组的收口：它把 `theories/HFXH2Msg.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 的三条一般结论合成一条「协议自己给的」定理，并把 `theories/HFXH2PairEx.v` 的两条代理故事引进来，作为「连接事件决定不了响应来源」的反面证据。
+
 <!-- entry architecture-relations 7414 -->
 `theories/HSH2Cond.v`（HS647）是本组的汇合点：它以 `theories/HSH2Stop.v` 的 `obs_wire` 为观察，用 `theories/HSH2Both.v` 的 `e1_read_all`、`e2_read_all` 把记录条件化归为执行上的条数事实，用 `theories/HSH2Proj.v` 的 `srv_of`、`ccovers` 作为服务器一侧的证据，再接 `theories/XOneH2.v` 的 `ideal`、`relabel`、`viol_of` 得到条件性的判定结论。
 
@@ -3170,6 +3189,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8841 -->
+- 想一眼看到 HTTP/2 这一组的分界线：读 `theories/HSH2Line.v`（四条）与 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md) 的第一节表格——哪一层由连接事件决定、哪一层要忠实性条件、哪一层必须换到记录了来源的代理层。
 
 <!-- entry guide-paths 8829 -->
 - 想知道「协议能独立保证到哪一层」：读 `theories/HSH2Cond.v` 的 `Faithful`（条件逐条命名）、`srv_is_ideal`（服务器记录就是理想记录）与 `attribution_forced`（P₃b 的一般形式），再读同一文件开头关于 P₃c 与无条件 `Safe` 的两段。
@@ -4260,6 +4282,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4106 -->
+### `theories/HSH2Line.v`
+
+`obs_from_events`、`verdict_from_events`、`what_the_protocol_gives`、`frames_do_not_fix_origin`。
 
 <!-- entry theorems-lines 4094 -->
 ### `theories/HSH2Cond.v`
