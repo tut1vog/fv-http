@@ -1,5 +1,5 @@
 {
- "stage": "SD-II-V-1/2/3/4/5",
+ "stage": "SD-II-V-1/2/3/4/5/6",
  "report": "docs/sd-ii-v1.md",
  "status": "pending_review",
  "candidate_changed": false,
@@ -332,6 +332,37 @@
    "f257_witness": "abstract (F262: written request HEAD); HS execution HSXHead.head_run in PR #859",
    "f260": "asked HS (HS624-HS625)",
    "relaxes_conflict": true
+  },
+  {
+   "id": "V-C9",
+   "source": "F266",
+   "module": "UCand2",
+   "changes_v01": false,
+   "status": "approved_v02_candidate",
+   "relaxes_conflict": true,
+   "names": [
+    "UCand2.TConflictV",
+    "UCand2.TWFV",
+    "UCand2.TSafeV",
+    "UCand2.TViolV",
+    "UCand2.TGapV",
+    "UCand2.tsafe_iff",
+    "UCand2.tgap_iff",
+    "UCand2.tviolV_tviol",
+    "UCand2.tviol_V",
+    "UCand2.faithful_same"
+   ],
+   "regression": [
+    "UCand2.m30_changes",
+    "UCand2.m29_changes",
+    "UCand2.t77_changes",
+    "UCand2.f30_kept",
+    "UCand2.f29_kept",
+    "UCand2.f21_kept",
+    "UCand2.mixed_kept"
+   ],
+   "scope": "Dangling、Unrelayed 改为记录有效性检查；Safe、Gap 不变，Viol 只在记录未通过检查时改为记录无效",
+   "ruling": "approved_F278"
   }
  ],
  "submitted": [
@@ -395,7 +426,11 @@
   "F262",
   "F263",
   "F264",
-  "F269"
+  "F269",
+  "F276",
+  "F277",
+  "F278",
+  "F279"
  ],
  "faithful_recheck": {
   "id": "F264",
@@ -440,5 +475,22 @@
   "keeps": "RTOverEx.Keeps (necessary)",
   "questions": 4,
   "rt_limits": 4
+ },
+ "changed_split": {
+  "id": "F265",
+  "names": [
+   "UCand2.hsem",
+   "UCand2.hframe",
+   "UCand2.hok_split",
+   "UCand2.sem_changed",
+   "UCand2.frame_changed",
+   "UCand2.changed_split",
+   "UCand2.f30_sem",
+   "UCand2.f29_sem",
+   "UCand2.f28_sem",
+   "UCand2.frame_witness"
+  ],
+  "global_change": false,
+  "h1cl": "hsem (F276)"
  }
 }
