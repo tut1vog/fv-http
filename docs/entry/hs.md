@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1572 -->
+### HS646：重置、GOAWAY，以及残留的两种来源
+
+见 [`hs-vi-b-h2stop-v1.md`](hs-vi-b-h2stop-v1.md)。`theories/HSH2Stop.v`（新建，18 条）补上 HS645 留下的两件事。第一，残留的来源分得开：`HSH2Stop.heard_units` 是一端在一条流上读到的单元，`HSH2Stop.kept_heard` 说它保留的是读到的开头（一端一旦在某条流上不再保留就不会再保留），`HSH2Stop.heard_said` 说它读到的是另一端说过的开头，于是 `HSH2Stop.residue_cases` 把 HS645 的尾巴拆成「已读未保留」与「尚未读到」两段——非空的尾巴本身不是通信缺失（F297）。第二，控制事件进入观察（F293）：`HSH2Stop.obs_all`、`HSH2Stop.obs_wire` 保留 `RST_STREAM` 与 `GOAWAY`，`HSH2Stop.half_all`、`HSH2Stop.wire_sreq`、`HSH2Stop.wire_srsp` 证明两个半边没变，所以 HS645 的一般结论原样适用（`HSH2Stop.wire_e1`、`HSH2Stop.wire_e2`），而 `HSH2Stop.reset_said`、`HSH2Stop.drain_said` 说明审计记下的中止与 GOAWAY 都对应执行里的事件，不是投影的发明。谁能留下「已读未保留」的残留也判清楚了：`HSH2Stop.drop_needs_reset` 由 `HFXH2Unit` 的 `US_late` 规则说明一端读而不保留只发生在它自己已重置那条流时，`HSH2Stop.rst_said` 说那个状态必定来自它自己说出的 `RST_STREAM`，`HSH2Stop.dropped_was_reset` 把两者合起来。回归见证是 `HSH2Stop.gives_up_residue`（`HFXH2Ex.gives_up`：客户端重置流 1 后照读不误，尾巴是已读未保留的，而 `HSH2Proj.obs_chrono` 丢掉了那条重置），判据一侧是 `HSH2Stop.abort_is_recorded`（流 1 报成 `Aborted`，不是缺失的响应）。
+
 <!-- entry results-main 1560 -->
 ### HS645：同一执行内双端解释一致，E1 与 E2 一般化
 
@@ -1230,6 +1235,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1722 -->
+### 合法中止不是通信缺失：`HSH2Stop.residue_cases` 与 `HSH2Stop.dropped_was_reset`
+
+HTTP/2 允许一端中途重置一条流，之后它仍会读那条流上来的帧而不再保留。所以「观察里显示的消息比另一端说过的少」有两种完全不同的来源。`HSH2Stop.residue_cases` 把它们分开：保留的是读到的开头（`HSH2Stop.kept_heard`），读到的是说过的开头（`HSH2Stop.heard_said`）。`HSH2Stop.dropped_was_reset` 再给出第二种来源的充要前提：执行里任何一条「读到而不保留」的消息事件，都蕴含读的那一端此前在那条流上说过 `RST_STREAM`（经 `HSH2Stop.drop_needs_reset` 与 `HSH2Stop.rst_said`）。所以自己没有重置过的流上，读到的都保留了。未证的是「所有执行的尾巴都为空」——按评审，这个命题很可能过强，`HSH2Both.e1_read_all` 给的仍是条数相等这个计算条件。
+
 <!-- entry results-proved 1710 -->
 ### 命题 B：`HSH2Both.both_front` 与一般化的 E1、E2
 
@@ -1792,6 +1802,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2372 -->
+- HS646（HS-VI-B 第二组，F293、F297）：`HSH2Stop.heard_units`、`HSH2Stop.kept_heard`、`HSH2Stop.heard_said`、`HSH2Stop.residue_cases`、`HSH2Stop.obs_all`、`HSH2Stop.obs_wire`、`HSH2Stop.half_all`、`HSH2Stop.wire_sreq`、`HSH2Stop.wire_srsp`、`HSH2Stop.wire_e1`、`HSH2Stop.wire_e2`、`HSH2Stop.reset_said`、`HSH2Stop.drain_said`、`HSH2Stop.gives_up_residue`、`HSH2Stop.drop_needs_reset`、`HSH2Stop.rst_said`、`HSH2Stop.dropped_was_reset`、`HSH2Stop.abort_is_recorded`。
+
 <!-- entry roadmap-done 2360 -->
 - HS645（HS-VI-B 第二组，F291、F292、F297、F298）：`HSH2Both.both_front`、`HSH2Both.half_local_from`、`HSH2Both.half_remote_from`、`HSH2Both.combine_filter`、`HSH2Both.chrono_sreq`、`HSH2Both.chrono_srsp`、`HSH2Both.e1_general`、`HSH2Both.e2_general`、`HSH2Both.e1_read_all`、`HSH2Both.e2_read_all`、`HSH2Both.normal_front`、`HSH2Both.one_e1_general`、`HSH2Both.two_e1_general`、`HSH2Both.two_e2_general`。
 
@@ -2228,6 +2241,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3762 -->
+- **残留与观察的并存（HS646）**：`HSH2Stop.dropped_was_reset` 说清了「已读未保留」的残留必定带着读方自己的 `RST_STREAM`，但「所有执行的尾巴都为空」没有证，也不打算证。`HSH2Proj.obs_chrono` 与 `HSH2Stop.obs_wire` 目前并存：安全判据只看两个半边，所以两者判定相同，但 `XOneH2.reset` 只在带控制事件的投影上非空——一般定理该统一用哪一个，待用户裁决。审计忠实性缺口仍在：HF 没有定义从执行到观察的映射，这两个投影都是 HS 自己的。
 
 <!-- entry limitations-scope 3750 -->
 - **命题 B 的范围（HS645）**：`HSH2Both.both_front` 讲的是越过线路的东西——`HFXH2Wire` 只有「帧按说出的样子被读到」的执行，两端的表纪律是 HF-X 放在那里的；某一端破坏这个纪律的执行不在结论范围内，也没有被判安全。`HSH2Both.e1_general`、`HSH2Both.e2_general` 留了一个尾巴，它可能是尚未读到的事件，也可能是已读而未保留的事件（合法重置之后，`HFXH2Ex.other_goes_on`），所以非空尾巴不等于通信缺失；两条推论靠两边投影的条数相等合上，不是协议论证，哪些终止条件能消掉它是 HS646 的问题。命题 A（跨执行的交错不变性）一概未证。
@@ -2822,6 +2838,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7402 -->
+`theories/HSH2Stop.v`（HS646）在 `theories/HSH2Both.v` 之上把控制事件接进观察：它用 `theories/HFXH2Msg.v` 的 `fronted_front`、`hears_fronted`、`same_seen` 排出「保留 ⊑ 读到 ⊑ 说过」的链条，用 `theories/HFXH2Unit.v` 的 `US_late` 规则与 `p_rst` 判断谁能留下未保留的残留，并把 `theories/XOneH2.v` 的 `reset`、`ccq`、`ccr` 接到这个带控制事件的投影上。
+
 <!-- entry architecture-relations 7390 -->
 `theories/HSH2Both.v`（HS645）把 `theories/HFXH2Same.v`（HF-X-V）经 `theories/HFXH2Msg.v` 的 `kept_said` 接到本组的投影上：它用 `theories/HFXH2Wire.v` 的 `carried_units`、`theories/HFXH2Msg.v` 的 `uinsts_carried` 与 `events_project`，把 `theories/HSH2Proj.v` 的 `obs_chrono` 逐流还原成客户端自己的事件，再用 `theories/XH2.v` 的 `sreq`、`srsp` 接到 `theories/XOneH2.v` 的观察上。
 
@@ -3132,6 +3151,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8817 -->
+- 想知道合法中止与通信缺失怎么区分：读 `theories/HSH2Stop.v` 的 `residue_cases`（残留的两种来源）、`dropped_was_reset`（未保留的残留必定带着读方自己的重置）与 `abort_is_recorded`（判据把中止报成 `Aborted`）。
 
 <!-- entry guide-paths 8805 -->
 - 想知道 HTTP/2 的双端解释一致到底证到了哪一步：读 `theories/HSH2Both.v` 的 `both_front`（命题 B，一般结论）、`e1_general` 与 `e2_general`（安全观察的 E1、E2 一般化）、`normal_front`（两端各自选配置的域上的同一结论），再读同一文件末尾列出的四项未证，特别是尾巴的两种来源。
@@ -4216,6 +4238,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4082 -->
+### `theories/HSH2Stop.v`
+
+`heard_units`、`kept_heard`、`heard_said`、`residue_cases`、`obs_all`、`obs_wire`、`half_all`、`wire_sreq`、`wire_srsp`、`wire_e1`、`wire_e2`、`reset_said`、`drain_said`、`gives_up_residue`、`drop_needs_reset`、`rst_said`、`dropped_was_reset`、`abort_is_recorded`。
 
 <!-- entry theorems-lines 4070 -->
 ### `theories/HSH2Both.v`
