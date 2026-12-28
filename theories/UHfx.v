@@ -201,3 +201,41 @@ Proof.
   destruct HFXStatusEx.never_consumed as (b & _ & U). split; [exact U|].
   destruct S as (G & N & S). exact (conj G (conj N (conj S (UV02.safeU_Q _ _ S)))).
 Qed.
+
+(** ** RS-P6: what the client's stage says
+
+    A request on the client's written record is one it began (decided on
+    and put in line, [HFXOctets.Generated]); its stage is [Ended] exactly
+    when every octet of it was written out ([HFXOctets.WrittenWhole]).
+    So the projection does not record an intention as a sending: a request
+    begun and written in part, or not at all, is [Going] (or [Aborted]
+    once the client has seen the end), never [Ended]. *)
+Lemma qinsts_nums i a qs us : map qi_num (qinsts i a qs us) = seq i (length (qinsts i a qs us)).
+Proof. revert i a us. induction qs as [|q qs IH]; intros i a [|u us]; try reflexivity. cbn. f_equal. apply IH. Qed.
+
+Lemma begun_nodup c d t b : XRun c d t b -> NoDup (map qi_num (begun t)).
+Proof.
+  intros R. destruct b as [k s]. destruct (begun_sent _ _ _ _ _ R) as (us & _ & E & _). rewrite E, qinsts_nums. apply seq_NoDup.
+Qed.
+
+Lemma lookup_keyed {A} (f : A -> nat) (g : A -> st) l x : NoDup (map f l) -> In x l -> lookup (map (fun y => (f y, g y)) l) (f x) = Some (g x).
+Proof.
+  unfold lookup. induction l as [|y l IH]; intros N I; [destruct I|]. cbn. inversion N as [|? ? Ny Nl]; subst.
+  destruct (Nat.eqb_spec (f y) (f x)) as [E|D].
+  - destruct I as [->|I]; [reflexivity|]. exfalso. apply Ny. rewrite E. apply in_map. exact I.
+  - destruct I as [->|I]; [contradiction|]. exact (IH Nl I).
+Qed.
+
+Lemma stage_ended f o : stage_of f o = Ended <-> f = true.
+Proof. unfold stage_of. destruct f, o; split; intros H; try reflexivity; discriminate H. Qed.
+
+Theorem written_stage c d t b x : XRun c d t b -> In x (begun t) ->
+  (lookup (hcq (hx t)) (qi_num x) = Some Ended <-> WrittenWhole ToServer t (IReq x)).
+Proof.
+  intros R I. cbn [hx hcq]. rewrite (lookup_keyed qi_num (fun x => stage_of (sent_out t x) (c_over t)) _ _ (begun_nodup _ _ _ _ R) I).
+  unfold sent_out. split.
+  - intros E. injection E as E. apply stage_ended in E. apply Nat.leb_le in E. split; [|exact E].
+    unfold Generated, mades. apply in_flat_map. revert I. unfold begun. intros I. apply in_flat_map in I as (e & Ie & X).
+    exists e. split; [exact Ie|]. cbn. apply in_map. exact X.
+  - intros (_ & W). f_equal. apply stage_ended. apply Nat.leb_le. exact W.
+Qed.

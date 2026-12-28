@@ -749,7 +749,7 @@
 | `theories/UCand2.v` | SD-II-V F265、F266：Changed 分为语义差异与定界差异；Dangling、Unrelayed 改为记录检查的候选 V-C9 |
 | `theories/UFaith3.v` | SD-II-V-6：L1、L2 十四项的忠实性复核，在写方记录恰为实际生成划分的前提下推出 EFrame、EPartFrame 或视图错误 |
 | `theories/UV02.v` | SD-II-VI：HCC-X v0.2 整合候选，一跳（V-C8、V-C2、V-C1、V-C7）与两跳（V-C9、V-C6），保守性与回归 |
-| `theories/UHfx.v` | SD-II-VI-2：HF-X 运行到 HCC-X 一跳观察的投影；V-C7 由 `HFXStatus.Unconsumed` 推出，V-C1 除部分读取外由 `HFXStatus.GivenUp` 推出 |
+| `theories/UHfx.v` | SD-II-VI-2：HF-X 运行到 HCC-X 一跳观察的投影；V-C7 由 `HFXStatus.Unconsumed` 推出，V-C1 除部分读取外由 `HFXStatus.GivenUp` 推出；写方阶段与 `WrittenWhole` 一致（RS-P6） |
 | `theories/UHfx2.v` | SD-II-VI-2：HF-X 中间方执行到 HCC-X 两跳观察的投影；V-C6 由 `HFXWhole.Forsaken` 推出 |
 | `theories/UV02R.v` | SD-II-VI-5：冻结的 21 项违反证明在 v0.2 下的回归 |
 | `theories/UTarget.v` | SD-II-VI-3：O-RT-2，origin-form 目标的整服务器判断修正（候选 V-C10） |

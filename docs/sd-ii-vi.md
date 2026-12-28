@@ -1,6 +1,6 @@
 # SD-II-VI：HCC-X v0.2 整合
 
-**状态：第一步（SD-II-VI-1）待用户验收。** HCC-X v0.1 冻结不变；本阶段只建立整合候选，不应用。不新增评价体系。
+**状态：SD-II-VI-5（21 项历史回归）用户已批准（PR #872 评审，版本 `505cd4ec`）；v0.2 尚未冻结。** HCC-X v0.1 冻结不变；本阶段只建立整合候选，不应用。不新增评价体系。
 
 ## 一、三层结构
 
@@ -124,12 +124,15 @@ HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游
 
 另有 `UV02R.x_target_split_Q`、`UV02R.x_method_split_Q`、`UV02R.x_component_Q`、`UV02R.late_end_Q`、`UV02R.rest_as_new_Q`，覆盖 `XOneH1Hist` 与 `UHist1` 中其余的违反谓词。
 
-**结论：** 21 项在 v0.2 下全部保持违反，前提不变。唯一的变化在 PH-29、PH-30 的 SD-II-U 机制观察 `UMech.t29`、`UMech.t30`：它们转发到 B 跳上不存在的交换，V-C9 判为记录无效（`UV02R.m29_ill`、`UV02R.m30_ill`，冲突诊断保留）。这两项的违反按用户对 F278 的裁决，由忠实重建承担。
+**结论：** 21 项在 v0.2 下全部保持违反，前提不变（用户已批准）。
+
+**限制（F284）：** 这里的“v0.2”是当前的分层整合候选。一跳判定已整合 V-C8、V-C2（`UV02.QConflict`），但两跳判定 `UV02.QTViol` 仍建在 `XTwoHF.J21 = jd x1p h1p p1 v1of` 上，其中 B 跳的单跳接口是旧的 `XTwo.h1p`（v0.1 的 `HConflict`、`HComplete`），响应转换仍是 `XTwo.fwd1`。所以两跳层目前只整合了 V-C9、V-C6。“21 项在完整嵌入新版单跳语义和 V-C4 响应转换的最终两跳判定器下保持违反”仍为 OPEN，须在 v0.2 冻结前解决（F285、F286）。这 21 项从此作为 HCC-X 与 SD-TR 共同的历史回归基线，后续修改以保持它们为硬性要求。唯一的变化在 PH-29、PH-30 的 SD-II-U 机制观察 `UMech.t29`、`UMech.t30`：它们转发到 B 跳上不存在的交换，V-C9 判为记录无效（`UV02R.m29_ill`、`UV02R.m30_ill`，冲突诊断保留）。这两项的违反按用户对 F278 的裁决，由忠实重建承担。
 
 ## 七、RS-III 移交（PR #877，尚未合入，仅登记）
 
 - **RS-P5：** 同一条可达执行，有两组八位组一致、行为都被 HF 允许的历史，一组判 Safe，一组判 Gap（`RSTwoWays.two_ways`）。两者的区别只在代理答复 417 时，历史登记的是请求已读完还是只看到请求头。抽取规则需要按实现自己的读取结果，登记答复时请求是否已读完；加上这一条后裁决唯一（`RSFaithful.verdict_stable`）。`told_whole` 的两组历史列为回归用例。这与 V-C1 和 HF-X 的 `HFXHeadAt` 区间事实同类。
-- **RS-P6：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。这与 RS-P1、V-C7 同类，在 `UHfx` 中由 `HFXOctets.WrittenWhole`（`Unconsumed` 的 `uc_sent`）区分。
+- **RS-P6（用户已接受为投影缺口，交 SD-II）：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。`UHfx` 的投影与 HF-X 的阶段直接衔接：写方记录上的请求是客户端开始的请求（`HFXOctets.Generated`），它的阶段为 Ended 当且仅当每个八位组都已写出（`UHfx.written_stage`，即 `HFXOctets.WrittenWhole`）；只写出一部分或完全没写出的请求是 Going（客户端看到连接结束后为 Aborted），不会是 Ended。两跳投影中，上游请求只能在已打开的连接上开始（`HFXProxy.PSend` 要求连接存在）。
+- **RS-P5（用户已接受，纳入统一投影要求）：** 登记答复时请求是否已读完，按实现自己的读取结果；`UHfx` 中服务器的读取取自它实际的 `XsTake`，请求头读取的区间来自 `HFXHeadAt`。
 
 ## 八、SD-II-VI-3：目标身份、响应转换、信息性响应、部分消息
 
