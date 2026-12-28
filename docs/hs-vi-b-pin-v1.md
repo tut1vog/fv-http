@@ -57,20 +57,21 @@ Theorem recs_match c d l k s :
          a = length (concat (firstn i us)) /\ e = a + length u).
 ```
 
-每一项前提都只说一端的事：
+前提里有一项是跨端的，其余各项只说一端（HS-F276 的更正：`HFMulti.Framings` 同时检查 `s_log` 与 `c_sent`，不是单端条件）：
 
 | 前提 | 说的是谁 |
 |---|---|
-| `STRun`、`Framings`、`reads` | 执行关系与两端各自的分帧、读取义务（沿用 HS635 的交代） |
+| `STRun`、`reads` | 执行关系与客户端自己的读取义务（沿用 HS635 的交代） |
+| `Framings` | **跨端**：同时检查 `s_log` 与 `c_sent`（HS-F276） |
 | 记录只属于已完成拥有的组 | 客户端 |
 | 每个已答复组至少有一条响应 | 服务器 |
-| `RecIndexed`（第 j 条记录的组序号是 j） | 客户端：每个请求恰有一次归档，按序 |
+| `RecIndexed`（第 j 条记录的组序号是 j） | 客户端：每个请求恰有一次归档，按序。**这一项已经承担了一部分归属义务**，所以本轮结论应读作「在客户端按序归档等条件下」，不是无条件的归属（HS-F275） |
 | `rlen (recs l) = cpos k` | 客户端：归档区间的长度之和等于它消费掉的字节数 |
 | `length (recs l) = c_owner k` | 客户端：记录条数等于它完成拥有的组数 |
 | `c_owner k <= length (c_sent k)` | 客户端 |
 | `cpos k + length (c_in k) = length (c_all k)` | 客户端：消费掉的加上手上没解析完的，等于收到的 |
 
-没有任何一项是「两端记录相等」或同等强度的假设。F271 举的那个反例（S=[0,4),[4,10) 与 C=[0,6),[6,10)）正是被 `tilings_agree` 的「逐段包含」挡住的：两套区间连续覆盖且数量相等还不够，必须逐段包含，而逐段包含在这里来自 `SORead.RecOK`。
+没有任何一项是「两端记录相等」或同等强度的假设，但 `RecIndexed` 预设了客户端归档序号的正确排列（HS-F275），`Framings` 是跨端条件（HS-F276）。从正常客户端的执行规则推出 `RecIndexed`（没有跳读、没有中间响应的运行）是 HS637 的首要任务。F271 举的那个反例（S=[0,4),[4,10) 与 C=[0,6),[6,10)）正是被 `tilings_agree` 的「逐段包含」挡住的：两套区间连续覆盖且数量相等还不够，必须逐段包含，而逐段包含在这里来自 `SORead.RecOK`。
 
 ## 三、响应语义：只有 `SentAs` 不能宣布语义一致（HS-F272）
 
@@ -88,9 +89,13 @@ Theorem exchange_fields c d k s i :
 
 `sentas_body_full` 是其中的正文那一条：正文相等被归约为一个长度事实。所以 F272 的剩余义务是明确的一句话：**从完整交付推出客户端正文不短于服务器正文**。可走的两条路都已登记：复用 `HFExpect.received_decided` 的 `rsp_sim` 路线（`HFDuplex.sim_sent` 说明 `rsp_sim` 严格强于 `SentAs`），或者从本轮的区间相等加解析唯一性（`HFMulti.rsp_text_unique` 只给文本边界唯一，不给取值唯一，所以还需要一条取值层的往返引理）重新推出。在这一步做完之前，HS 不声称「客户端归档的响应与服务器写出的响应语义一致」，也不声称由此得到 HCC-X 视图一致。
 
+### 还没有给出的两条（HS-F276）
+
+`recs_match` 的结论是关于 `c_all k` 的：`c_all k = concat us ++ c_in k`。它**没有**直接给出 `s_out s = concat us`，也**没有**给出 `us` 与 HS635 的 `HSXJoin.srv_texts_tile` 构造的服务器文本列表逐项相等。这不影响区间定理本身；结合 `HFConn.conn_ends` 已有的前缀关系可以补一个推论，明确「这些字节确实来自服务器输出」，归 HS637。
+
 ## 四、在归档见证上检验全部前提
 
-`two_match` 把 `recs_match` 的全部十项前提落到 HS632 的流水线运行上：两项分帧与读取义务来自 `HFMultiEx.two_done` 与 `HSProjEx.two_reads`，其余七项都是那次运行自己的状态事实。所以这个域不空，结论对一条真实执行成立。
+`two_match` 把 `recs_match` 的全部十项前提落到 HS632 的流水线运行上：两项分帧与读取义务来自 `HFMultiEx.two_done` 与 `HSProjEx.two_reads`，其余七项都是那次运行自己的状态事实。所以这个域不空，结论对一条真实执行成立。另外两条已有运行（HS630 的单请求、HS633 的异质流水线）的回归 `first_match`、`mix_match` 还没有补，归 HS637（不新造运行，HS-F277）。
 
 ## 五、HS-F274 的措辞整改
 
