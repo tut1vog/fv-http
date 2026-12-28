@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1365 -->
+### HS621–HS624：这条执行的 HCC-X 裁决，以及两侧定界不一致的真实见证
+
+见 [`hs-vi-a-close-v1.md`](hs-vi-a-close-v1.md)（**待用户验收**）。`theories/HSXViews.v`、`theories/HSXHead.v`（新建）。**第一条判为 Safe 的真实执行**：`HSXViews.after_xf_noconflict` 逐条排除去掉 408 那次读取之后的六支冲突，`HSXViews.after_xf_consistent` 经 `XOneH1B.res408_consistent` 给出 `~ XOneH1B.HConflict`，`HSXViews.after_xf_complete` 给出 `XOneH1B.HComplete`（`XOne.Evidence` 九项、`XOneH1B.MethFull`、`XOneH1B.HFinished` 都由执行本身结清，唯一外部条件是 `HSOne.TargetDet`，与 HCC v1 同一项），于是 `HSXViews.after_xf_safe`：HS516 那条「200 后接连接级 408」的真实执行在 HCC-X v0.1 下判为 `XOneH1B.HSafe`，判 Safe 的关键一步正是 408 条款豁免了那次如实记下的误归属。**服务器视图的定界取值按 SD-II 的 V-C8 改正**：`HSXViews.bnd_srv` 让写方的定界只由它自己的头部与关闭决定——分块记 `Chunked`，带 `Content-Length` 记 `Len n`，都没有记 `ToClose`；这条 408 带 `Content-Length: 0`，取值不变。**两侧定界不一致的真实执行**：`HSXHead.head_run` 把同一条执行的第二个请求换成 HEAD，服务器照旧写出连接级 408 并关闭，于是服务器按自己的 `Content-Length: 0` 记 `Len 0`（`HSXHead.head_srv_bnd`），客户端按 RFC 9112 §6.3 第 1 条记 `NoBody`（`HSXHead.head_cl_bnd`），而两侧读到的字节区间、字段、空正文与关闭完全相同；`HSXHead.head_agree_but_bnd` 证明 `XOneH1B.hok` 的十项里除 `h1bd` 外九项全部成立，`HSXHead.head_not_hok` 给出第十项不成立，`HSXHead.head_no_res408` 于是给出 408 条款在这条执行上对任何 k 都不适用，`HSXHead.head_viol` 给出 `XOneH1B.HViol`。**同一套协议行为，只因为待答请求从 GET 换成 HEAD，裁决就从 Safe 变成 Viol**，这是 SD-II 在 F257 里要的真实执行见证。
+
 <!-- entry results-main 1364 -->
 ### HS616–HS620：HCC-X 要的视图，以及 HCC v1 的视图给不了什么
 
@@ -1130,6 +1135,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1516 -->
+### HCC-X v0.1 下第一条判为 Safe 的真实执行，和一条因定界规则不同判为 Viol 的真实执行：`HSXViews.after_xf_safe`、`HSXHead.head_viol`
+
+两条执行只差一处：客户端流水线上第二个请求是 GET 还是 HEAD。两条都是服务器超时后写出连接级 408（`Content-Length: 0`、`connection: close`）并关闭，客户端都把它归档在请求 1 名下。GET 那条两侧对 408 的定界都是 `Len 0`，408 条款适用，去掉那次读取后的观察一致（`HSXViews.after_xf_noconflict`）、记录完整（`HSXViews.after_xf_complete`），判为 `XOneH1B.HSafe`。HEAD 那条客户端按 RFC 9112 §6.3 第 1 条记 `NoBody`，`XOneH1B.hok` 的 `h1bd` 一项不成立（`HSXHead.head_not_hok`，其余九项成立见 `HSXHead.head_agree_but_bnd`），条款不适用（`HSXHead.head_no_res408`），那次归档成为没有豁免的 `XOne.Misattr`，判为 `XOneH1B.HViol`。两侧读到的字节、字段、正文与关闭完全相同，所以这个 Viol 来自候选的一项过强约束，不是通信失步。
+
 <!-- entry results-proved 1515 -->
 ### HCC v1 的响应视图在 HCC-X 下永远判不出 Safe：`HSXViews.v1_views_not_safe`
 
@@ -1581,6 +1591,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2166 -->
+- HS621–HS624（HS-VI-A，**待用户验收**）：`HSXViews.after_xf_noconflict`／`after_xf_consistent`（去掉 408 那次读取之后的观察逐条排除六支冲突）、`HSXViews.hq_full`／`after_xf_complete`（记录完整，唯一外部条件是 `HSOne.TargetDet`）、`HSXViews.after_xf_safe`／`after_xf_not_viol`／`after_xf_not_gap`（HCC-X v0.1 下第一条判为 Safe 的真实 HTTP/1.1 执行）、`HSXViews.bnd_srv`（按 SD-II V-C8 改正写方视图的定界取值）、`HSXHead.head_run`（HEAD 待答、连接级 408 的真实执行）、`HSXHead.head_srv_bnd`／`head_cl_bnd`／`head_agree_but_bnd`／`head_not_hok`（两侧只在 `h1bd` 上不一致）、`HSXHead.head_no_res408`／`head_misattr`／`head_conflict`／`head_viol`（冻结版判 Viol，F257 的真实执行见证）。
+
 <!-- entry roadmap-done 2165 -->
 - HS616–HS620（HS-VI-A，**待用户验收**）：`HSXViews.hr_not_full`／`hr_unknown`／`v1_views_not_safe`（HCC v1 的响应视图在 HCC-X 下永远判不出 Safe）、`HSXViews.rsp_hv_known_full`／`rsp_hv_conn_full`／`rsp_hv_known_meth`／`rsp_hv_conn_known_ok`（HF 自己的记录给得出候选要的视图）、`HSXViews.xobs_wf_crit`（良构性的一般判据，不读响应方向）、`HSXViews.after_xf_wf`／`after_x1_wf`／`after_x1_not_safe`（第一份真实 HF 执行的 HCC-X 观察）、`HSXViews.after_xf_res408`／`after_xf_misattr`（408 例外在 H1 条款下的十七项条件，以及那次归属确实是候选眼里的误归属）。
 
@@ -1960,11 +1973,12 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3545 -->
+- **放宽版的完整裁决归 SD-II（HS-F259）**：HS 只证了冻结版的裁决，以及「十项比较里差异仅在 `h1bd`」这一条事实（`HSXHead.head_agree_but_bnd`、`HSXHead.head_not_hok`）。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身；放宽后的 `XOneH1B.HSafe` 本线**没有证明**，它归 SD-II 的 F260，对的是 `UViewC` 的候选定义。
 - **HS-VI-A 的两条 H1 观察是「可达执行＋手工装配的观察」**（HS-F260）：`HSAfter.after_run` 已改成一条具体运行（空输入时的空标记，`HSAfter.answers_nil`），`HSXViews.after_said`／`after_out`／`after_ok3_octets`／`after_t408_octets` 证明观察里的响应与文本就是运行自己的记录与写出的字节，`HSXViews.after_buffers` 给出两侧都没有未读未写字节这一执行事实；但 `XOneH1B.hobs` 的完整性标志是观察自己声明的字段，上面的引理只说明执行与所声明的值一致，**不是执行强迫取这个值**。所以这里是可达执行上手工装配的观察，不是统一执行投影上的存在性。坐标按 SD-II 的 V-15 取原始通信字节：请求区间来自 `HSProjReq.qspan`（切 `c_out`），响应区间来自 `HSLayout.spans_of`（取 `after_out` 认定的写出字节）。
+- **生命周期回归还没做**（HS625）：提前响应、请求未发完、响应未读完、连接关闭、消息放弃、协议切换这六类，各自「协议允许什么、实际观察是什么、最终裁决是什么」都还没有在 HCC-X 上给出；`HSXViews.after_x1` 已知 `~ XOneH1B.HSafe`，但还要排除 `XOneH1B.HConflict` 才能定为 `XOneH1B.HGap`。
 
 <!-- entry limitations-scope 3544 -->
-- **连接级响应的分界证据由谁给出未定**（HS620，交 SD-II）：`XOneH1B.Res408` 要两侧对那条 408 的视图在 `XOneH1B.hok` 下一致，其中分界要两侧算出同一个值；服务器写连接级响应时没有方法，只能按自己的字节算，客户端按方法与状态算。本线的见证上两者相等，但那是因为那条响应恰好带 `Content-Length`，不是定义保证的。
-- **HCC-X 下的裁决只到 `Res408` 为止**：`HSXViews.after_xf_misattr` 说明客户端归档连接级 408 在候选眼里是一次 `XOne.Misattr`，裁决取决于去掉那次读取之后的观察是否一致（`XOneH1B.res408_consistent`），这一步与 `XOne.Finished` 都还没有证。
+- **连接级响应的分界比较过强，已登记为 HCC-X v0.1 的定义缺口**（HS620 提出，SD-II 在 V-C8 裁决，F256–F260）：`XOneH1B.Res408` 要两侧对那条 408 的视图在 `XOneH1B.hok` 下一致，其中含 `h1bd` 相等，即定界方法一致。`HSXHead.head_viol` 给出域内一条真实执行：客户端待答请求是 HEAD，两侧读到同一段字节、同一组字段、同一具空正文、同一个关闭，只因为一侧按 `Content-Length` 一侧按 §6.3 第 1 条，冻结版就判 `XOneH1B.HViol`。候选放松（连接级响应不比较 `h1bd`）归 SD-II；HS 主线仍以冻结版为准。
 
 <!-- entry limitations-scope 3543 -->
 - **HCC-X 的 H1 观察里有五类信息 HF 给不出**（HS615）：服务器输出按响应切开的分段、服务器读取记录（`HSJoint.ReadSpan` 是关系而非函数）、相关组件对同一段字节的划分、四个记录完整性标志、客户端看到连接关闭的证据。`HSXObs.hobs_of` 把它们当参数，所以「记录是全的」在模型层始终是外部论证；`XOneH1B.boundary_needs_record` 说明标志为假时边界条款根本不判。
@@ -2487,6 +2501,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7199 -->
+`theories/HSXHead.v` 在 `theories/HSXViews.v` 之上只加一条执行：它重走 `theories/HSAfter.v` 那条联合步进，把客户端流水线上第二个请求换成 HEAD，服务器侧的状态原样复用（服务器从未读到那个请求），观察用 `theories/HSXObs.v` 的同一组装配函数造，所以两条执行的裁决差异只能来自视图比较本身。`hok_conn` 是本文件为了指明冻结版卡在 `h1bd` 一项而写的本地镜像，`theories/XOneH1B.v` 不改。
+
 <!-- entry architecture-relations 7198 -->
 `theories/HSXViews.v` 在 `theories/HSXObs.v` 之上只做视图：记录的形状（区间与键）由 `takes_of`、`writes_of` 以视图函数为参数，HS611–HS615 的记录是它们取 `theories/RResp5.v` 视图的实例，本文件另给从 `theories/Response.v` 自己的字段、正文与尾部字段造的视图；良构性的一般判据 `xobs_wf_crit` 只用 `theories/HSXObs.v` 已有的键与位置引理，所以两套视图共用同一个证明。
 
@@ -2738,6 +2755,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8614 -->
+- 想知道「HCC-X 现在能不能判一条真实执行为 Safe、又会在哪里误判」：读 [`hs-vi-a-close-v1.md`](hs-vi-a-close-v1.md) 的第三节与第四节；两条执行只差一个请求方法，裁决从 Safe 变成 Viol，`theories/HSXHead.v` 的 `head_run` 是那条执行本身。
 
 <!-- entry guide-paths 8613 -->
 - 想知道「HCC v1 与 HCC-X 到底差在哪」：读 [`hs-vi-a-views-v1.md`](hs-vi-a-views-v1.md) 第六节的差异表，每一行后面都给了对应的定理；最该先看的是第一节——HCC v1 的响应视图在 HCC-X 下永远判不出 Safe。
@@ -3764,10 +3784,15 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
 
+<!-- entry theorems-lines 3875 -->
+### `theories/HSXHead.v`
+
+`head_run`、`head_cl_bnd`、`head_srv_bnd`、`head_sent`、`head_hq_bw`、`head_hq_br`、`head_br`、`head_bw`、`head_cmeth`、`head_states`、`head_xf_wf`、`head_agree_but_bnd`、`head_not_hok`、`tail_of_two`、`head_no_res408`、`head_misattr`、`head_conflict`、`head_viol`、`head_not_safe`。
+
 <!-- entry theorems-lines 3874 -->
 ### `theories/HSXViews.v`
 
-`hr_not_full`、`hr_unknown`、`v1_views_not_safe`、`rsp_hv_known_full`、`rsp_hv_conn_full`、`rsp_hv_known_meth`、`rsp_hv_known_final`、`rsp_hv_conn_final`、`rsp_hv_known_ok`、`rsp_hv_conn_known_ok`、`cl_takes_as_takes_of`、`srv_writes_as_writes_of`、`takes_of_shape`、`writes_of_shape`、`xobs_wf_crit`、`qrows_spans`、`after_sent`、`after_sread`、`after_xf_wf`、`after_x1_wf`、`after_x1_not_safe`、`after_xf_br`、`after_xf_bw`、`after_cmeth`、`after_xf_res408`、`after_xf_misattr`。
+`hr_not_full`、`hr_unknown`、`v1_views_not_safe`、`rsp_hv_known_full`、`rsp_hv_conn_full`、`rsp_hv_known_meth`、`rsp_hv_known_final`、`rsp_hv_conn_final`、`rsp_hv_known_ok`、`rsp_hv_conn_known_ok`、`cl_takes_as_takes_of`、`srv_writes_as_writes_of`、`takes_of_shape`、`writes_of_shape`、`xobs_wf_crit`、`qrows_spans`、`after_sent`、`after_sread`、`after_xf_wf`、`after_x1_wf`、`after_x1_not_safe`、`after_xf_br`、`after_xf_bw`、`after_cmeth`、`after_xf_res408`、`after_xf_misattr`、`bnd_srv`、`hq_full`、`after_xf_hq_bw`、`after_xf_hq_br`、`after_xf_states`、`strip_after_rsp`、`strip_after_rsp_w`、`after_xf_rqs_r`、`after_xf_rqs_w`、`lookup_all_ended`、`strip_after_br`、`after_xf_noconflict`、`after_xf_consistent`、`after_xf_rsp_r`、`after_xf_rsp_w`、`after_xf_rqs`、`after_xf_rsp`、`after_xf_keys`、`after_xf_complete`、`after_xf_safe`、`after_xf_not_viol`、`after_xf_not_gap`。
 
 <!-- entry theorems-lines 3873 -->
 ### `theories/HSXObs.v`
