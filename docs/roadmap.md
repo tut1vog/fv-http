@@ -338,6 +338,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-D3-B2-C（IV861–IV890） | 完成，结果 A：HAProxy 到 nginx 一跳上，任意执行都不是 HCC-X v0.1 的 `Viol`，已完成的状态都是 `Safe`，请求个数不限。完整两跳由 IV-X-E1 处理 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
 | 具体实现验证 IV-X-E1（IV891–IV920） | 完成，结果 A：完整两跳的转发一致性，任意执行都不是 HCC-X v0.1 的 `TViol`，已完成的状态都是 `TSafe`，请求个数不限。客户端的独立接收与解析（IV-O417a）关闭，IV-O417b、IV-O417c 仍开放。没有处理活性、分块正文与 HAProxy 自己生成的响应 | [`iv-x-e1.md`](iv-x-e1.md) |
 | 具体实现验证 IV-X-FINAL（IV921–IV930） | 完成，已总验收：IV-X 闭合，最终定理冻结，IV 全线暂停主动扩展。总报告汇总主定理、可信前提、C 合同与源码阅读的界线、见证、开放义务与重启条件 | [`iv-x-final.md`](iv-x-final.md) |
+| 具体实现验证 IV-XI（IV931–IV940） | 完成。用户裁决：技术上记为 A（限静止状态），处置按 B：在静止状态上，执行覆盖、观察相等与协议安全定理的复用都已证明；单个实例没有净节省。不自动追加阶段 | [`iv-xi.md`](iv-xi.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
 | HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步） | `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered`、`HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back`、`HSFree.jrun_steady_idle_unanswered`、`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`、`HSFree.idle_unanswered_weaker`。后续：把两个条件在**可达运行**上分开，以及 HS274 本身的判定 | `theories/HSFree.v`（17 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
@@ -558,7 +559,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
 | 事务级联合精化 SD-TR-V-A | 已验收：联合规约简化、联合分解、HEAD 表示转换、响应结束语义；完整的联合参考机不在本阶段 | `theories/TRLate.v`、`theories/TRJoin.v`、`theories/TRRep.v`、`theories/TREnd.v`、`theories/TREndEx.v`、[`sd-tr-v.md`](sd-tr-v.md) |
 | 联合参考机 SD-TR-V-B | 已验收：联合历史与参考机、两跳域联合可靠性、`Assoc` 与 `ConvR` 的独立解释、与冻结的 HCC-X v0.2 对照 | `theories/TRJoint.v`、`theories/TRConv.v`、`theories/TRJointRun.v`、`theories/TRJointHcc.v`、`theories/TRJointEx.v`、[`sd-tr-v-b.md`](sd-tr-v-b.md) |
-| 代理自产表示与联合转换 SD-TR-V-C | 待评审：含 HEAD 与自产表示的两跳执行域、可达的三类差别、上游响应未知的误报、两项修订候选。建议先修订参考规约，再启动 HCC-X v0.3，暂不设 SD 2.0 | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeRev.v`、`theories/TRMakeDark.v`、[`sd-tr-v-c.md`](sd-tr-v-c.md) |
+| 代理自产表示与联合转换 SD-TR-V-C | 已验收：含 HEAD 与自产表示的两跳执行域、可达的三类差别、上游响应未知的误报、两项修订候选。当时的 v0.3 建议由 SD-TR-V-D 重新评价 | `theories/TRMake.v`、`theories/TRMakeObs.v`、`theories/TRMakeJudge.v`、`theories/TRMakeEx.v`、`theories/TRMakeRev.v`、`theories/TRMakeDark.v`、[`sd-tr-v-c.md`](sd-tr-v-c.md) |
+| HTTP Desync 语义边界 SD-TR-V-D | 已验收，核心定义已采用：Desync 核心与内容完整性分开、内容替换不变性、同字节不同归属的见证、历史 21 项逐项检查。HCC-X v0.3 暂不启动，SD 2.0 暂不冻结 | `theories/TRSync.v`、`theories/TRSyncMake.v`、`theories/TRSyncRun.v`、`theories/TRSyncEx.v`、`theories/TRInteg.v`、`theories/TRIntegMake.v`、[`sd-tr-v-d.md`](sd-tr-v-d.md) |
 | HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 <!-- END entry roadmap-done -->
 
@@ -639,7 +641,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
 | 可执行参考实现 REF-X91 至 REF-X-FINAL | REF-X90 之后阶段性闭合，不主动扩充功能，保留维护和证明支持，出现具体的上游证明需求时再恢复。参考实现与统一通信安全性质的对应由另一条线进行，以 X65 的封闭系统为基线。HTTP/3 的流量控制与完整 QUIC 形式化暂缓。此后为 HTTP/1.1、HTTP/2、HTTP/3 之间的代理与转换符合性，编号另定。REF-X-FINAL：统一的总定理、覆盖审计与最终冻结。最终验收要求：三种协议都有可执行参考实现；每种协议适用的 HF 入口已证，或带有经批准的明确外部条件；每种协议有封闭系统证明；支持的跨协议转换在执行层面符合；一条定理覆盖全部支持的协议和角色；TLS、QUIC、提取器和运行时的可信边界明确；与独立实现完成互操作 | [`ref/CONFORMANCE.md`](../ref/CONFORMANCE.md) 第 7、10、11 节 |
 | 往返执行 RT 的后续 | RT-IV 暂不启动，等 HCC-X 新候选或 HF-X 的公共终止接口，届时先迁移现有定理。范围之外：GOAWAY 与 HTTP/2 连接失败，Expect、重试、缓存、连接池和流式转发；四类 Gap 原因中哪些改为可表达，由 SD-II 决定（O-RT-3、4、5 与目标身份）；证明某个代理程序满足 `RTProxy.CorrectProxy` 或 `RTSettled.RightDesk` | [`rt-iii-c.md`](rt-iii-c.md) 第五节、第八节 |
-| 语义差分架构 | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，只允许已写明的差异；列为差分试点 IV-XI，有条件重启，当前暂停。不建立一般的差分代数 | [`iv-xi.md`](iv-xi.md) |
+| 语义差分架构 | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，只允许已写明的差异；差分试点 IV-XI 已在静止状态上证明执行覆盖、观察相等与协议安全定理的复用，单个实例没有净节省。用户裁决：技术上记为 A（限静止状态），处置按 B：保留架构，不主张证明更省。不建立一般的差分代数 | [`iv-xi.md`](iv-xi.md) |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

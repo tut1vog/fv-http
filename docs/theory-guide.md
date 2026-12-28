@@ -487,6 +487,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 55. [`iv-x-d3b2c.md`](iv-x-d3b2c.md)：IV-X-D3-B2-C 报告。先读 IV878 与 IV879 的两条主定理，再读 IV880 对循环与空真的审计。代码先读 `implementations/lifecycle/HccXSafe.v` 的文件头、`Settled` 与末尾一节，再读 `implementations/lifecycle/HccXLook.v` 的 `Fits`。前置阅读是 [`iv-x-d3b2b.md`](iv-x-d3b2b.md)。
 56. [`iv-x-e1.md`](iv-x-e1.md)：IV-X-E1 报告。先读 IV891 的证据清单与 IV913、IV915 的主定理，再读 IV909 与 IV919 的审计。代码先读 `implementations/lifecycle/HccTwoSeen.v` 的文件头与 `seen_two`，再读 `implementations/lifecycle/HccTwoSafe.v` 的 `Settled2` 与末尾一节。前置阅读是 [`iv-x-d3b2c.md`](iv-x-d3b2c.md)。
 57. [`iv-x-final.md`](iv-x-final.md)：IV-X 总报告，引用 IV-X 时从这里开始。先读 IV921 的主定理与量化范围，再读 IV922、IV923 的前提与证据等级，最后读 IV925 的单跳与整链关系。代码只需先读 `implementations/lifecycle/HccTwoFinal.v`。
+58. [`iv-xi.md`](iv-xi.md)：语义差分试点。先读 IV934 的关联问题与 IV935 的主定理，再读 IV940 的收益表。代码先读 `implementations/delta/DeltaSem.v` 的 `Pair` 与 `implementations/delta/DeltaTwo.v` 的 `Straight`，再读 `implementations/delta/DeltaFinal.v`。前置阅读是 [`iv-x-final.md`](iv-x-final.md) 与 [`semantic-delta.md`](semantic-delta.md)。
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
 
@@ -738,7 +739,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 ### 事务精化候选
 
-响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。
+**Desync 的定义见 [`sd-tr-v-d.md`](sd-tr-v-d.md)，建议先读它的前两节**；源码读 `theories/TRSync.v` 的 `Sync`、`Integrity`、`Desync`，再读 `theories/TRSyncEx.v` 的 `same_octets_apart`。响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 - 想知道「流水线上第二条响应会不会被归档到第一条请求」：读 `theories/HSXPipe.v`——`two_run` 是运行，`two_dirr_same` 是两端响应记录逐行相等（区间、归属键、视图三项），报告 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md) 第二节解释为什么这正是走私见证必须破坏的东西。
 

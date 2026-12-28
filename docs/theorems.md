@@ -4026,6 +4026,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_settled` | 域内两跳各自 `Safe`，当且仅当整链 `TSafe` | 同上 |
 | `HccTwoFinal.hops_not_chain` | 两份观察只有转发记录不同，两跳都是 `Safe`，整链一个是 `TSafe`，一个是 `TViol` | 具体观察；后一份没有执行见证 |
 
+## 语义差分试点 IV-XI（IV931–IV940）
+
+见 [`iv-xi.md`](iv-xi.md)。用户裁决：技术上记为 A（限静止状态），处置按 B。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaFinal.state_cover` | IV-X 的状态有一条 HF-X 加差分的执行，两跳观察与它的完全相等 | 状态静止（`HccTwoSafe.Settled2`）；`HccTwoFirst.Env2`；两侧角色愿意保持连接 |
+| `DeltaTwo.two_safe` | HF-X 代理的任意执行是 `TSafe` | 连接普通而且静止，关联正确（`DeltaTwo.Straight`），转换保持含义（`DeltaTwo.Faithful`） |
+| `DeltaFinal.state_safe` | IV-X 的静止状态在 v0.1 与 v0.2 判定下都安全，不用 IV-X 的安全定理 | 同第一行，不需要角色的条件 |
+| `DeltaClauses.covered_iff` | 状态能被覆盖，当且仅当它静止 | `HccTwoFirst.Env2` |
+| `DeltaFinal.part_front`、`DeltaFinal.part_back` | 正读到一条消息的一半时，没有任何 HF-X 执行的投影等于 IV-X 的观察 | 无 |
+| `DeltaWit.crossed_run` | 线上相同的两条执行，一条 `TSafe`，一条把响应对调而是 `TViol` | 具体执行 |
+| `DeltaChain.chain_covered` | IV-X 的一次运行被覆盖，对调它的转发记录之后没有差分执行与之相同 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -5448,7 +5462,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md) 与 [`sd-tr-v-c.md`](sd-tr-v-c.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md) 与 [`sd-tr-v-d.md`](sd-tr-v-d.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5525,6 +5539,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRMakeRev.allowed_exact`、`TRMakeRev.allowed_blind` | 编码与长度一起登记后，单次转换的规则与忠实等价；有内容时仍须内容与登记的表示相同 | 前者要求写出的内容就是登记的内容 |
 | `TRMakeDark.false_violation` | 同一个合法执行，记录完整时 v0.2 判 Safe，缺少上游响应的记录时判 Viol | 具体执行 |
 | `TRMakeDark.safe_kept`、`TRMakeDark.viol_split` | 把上游响应未知改判为证据不足：Safe 不变，离开 Viol 的都成为 Gap | 候选，尚未采用；上游响应不含推送的请求 |
+| `TRSync.faithful_split`、`TRSync.sync_good` | 一次转换忠实，恰好是响应种类不变、告诉的内容不变、描述如实；核心加完整性等于原参考规约再加四项 | 任意历史 |
+| `TRSync.substitution`、`TRSync.content_free` | 只替换操作、状态码、字段、内容或 Trailer，Desync 判定不变 | 连接上的事件、归属、所用响应与响应种类不变 |
+| `TRSync.sync_prefix`、`TRSync.desync_stays` | 失步的历史没有一致的后续 | 实际历史 |
+| `TRSyncMake.sync_is` | 历史一致，当且仅当每个回答都给对了请求，且响应种类不变 | 含 HEAD 与自产表示的两跳域，不要求代理正确 |
+| `TRSyncMake.desync_conflict`、`TRSyncMake.safe_in_step` | 每个 Desync 都是 v0.2 的冲突；判 Safe 的执行已了结且没有 Desync | 同域；后者要求请求目标都已知 |
+| `TRSyncMake.assoc_core` | v0.2 的关联冲突恰好是 Desync，上游响应未知时也成立 | 同域，代理保持响应种类 |
+| `TRSyncMake.same_routes` | 请求、源站、代理都不同的两个执行，只要发送次序与归属相同，判定就相同 | 同域 |
+| `TRSyncMake.final_judge` | 最终观察足以裁决是否一致 | 同域，源站只给最终响应；不是算法 |
+| `TRSyncRun.conflicts_desync`、`TRSyncRun.safe_desync` | v0.2 的冲突恰好是 Desync；判 Safe 的执行已了结且没有 Desync | 首轮两跳域 |
+| `TRSyncEx.same_octets_apart`、`TRSyncEx.made_or_taken` | 字节相同，归属不同：一个没有 Desync，一个是 Desync | 具体可达执行 |
+| `TRSyncEx.status_roles`、`TRSyncEx.method_roles`、`TRSyncEx.length_roles` | 同一元素可以只影响内容，也可以改变结尾或状态 | 第一项为可达执行，后两项为具体字节 |
+| `TRSyncEx.order_disputed` | 源站颠倒次序作答：原参考规约接受，核心定义拒绝 | 具体历史，不是可达执行 |
+| `TRInteg.fit_machine`、`TRInteg.allfit_kinds` | 内容完整性层可以逐步检查；它与核心的衔接 | 转换来源的关系由外部给出 |
+| `TRIntegMake.head_two`、`TRIntegMake.enough` | 同一条 HEAD 响应对一个资源正确，对另一个错误；同时登记编码、长度与授权即可裁决单次转换 | 前者为具体执行；后者要求写出的内容就是登记的内容 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
