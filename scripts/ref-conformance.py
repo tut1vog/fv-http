@@ -87,6 +87,24 @@ Check (@RefHFConforms.http3_wide :
     forall z c s k j, RefH3Wide.wide3 false c0 s0 z c s -> RefH3Run.c_life c = RefH3Run.Finished3 ->
       List.nth_error jobs k = Some j -> ~ RefH3Wide.cause z s (RefH3Safe.stream_of k) ->
       List.nth_error (RefH3Run.outcomes c) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
+Check (@RefHFConforms.http3_dynamic :
+  forall here there jobs c0 room wait,
+    let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 ->
+    (forall w, room w < RefH3Wire.vlimit /\\ wait w < RefH3Wire.vlimit) ->
+    let cd := RefH3Dynamic.dyn3_open c0 (room false) (wait false) in
+    let sd := RefH3Dynamic.dyn3_open s0 (room true) (wait true) in
+    (forall cuts z c s, RefH3Twin.deep3 cuts cd sd z c s ->
+      (forall w, RefH3Run.c_life (RefH3Dynamic.y_base c) <> RefH3Run.Failed3 w /\\ RefH3Run.c_life (RefH3Dynamic.y_base s) <> RefH3Run.Failed3 w) /\\
+      (exists t, RefH3Finish.Deep3 here there jobs c0 room wait cuts z c s t /\\
+        RefH3Life.Wide3 here there jobs c0 s0 t (RefH3Dynamic.y_base c) (RefH3Dynamic.y_base s)) /\\
+      Acc (fun y x => RefH3Finish.brought3 cuts x y) (z,c,s)) /\\
+    (forall z c s, RefH3Twin.deep3 false cd sd z c s ->
+      (exists y, RefH3Finish.brought3 false (z,c,s) y) \\/ RefH3Finish.deep_well here there jobs c0 room wait z c s) /\\
+    (forall z c s, RefH3Twin.deep3 false cd sd z c s -> exists z' c' s',
+      RefH3Twin.deep3 false cd sd (app z z') c' s' /\\ RefH3Finish.deep_well here there jobs c0 room wait (app z z') c' s') /\\
+    forall z c s k j, RefH3Twin.deep3 false cd sd z c s -> RefH3Run.c_life (RefH3Dynamic.y_base c) = RefH3Run.Finished3 ->
+      List.nth_error jobs k = Some j -> ~ RefH3Finish.given_up z s (RefH3Safe.stream_of k) ->
+      List.nth_error (RefH3Run.outcomes (RefH3Dynamic.y_base c)) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
 Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
   RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 
