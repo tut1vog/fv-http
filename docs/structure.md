@@ -820,6 +820,7 @@
 | `theories/UTargetRT.v` | SD-II-VI：F302，在视图上识别 V-C10 的身份（`vfull2`），且只接受 V-C10 做出的身份 |
 | `theories/UTargetRT2.v` | SD-II-VI：F302，候选第一跳协议下 RT 的第二层定理，`two_slashes` 判 Safe |
 | `theories/UFinalI.v` | SD-II-VI：F311，v0.2 统一最终判定接口（归属、了结、长度、消费、目标身份、封闭） |
+| `theories/UObsCE.v` | SD-II-VI：F309，长度证据取自代理自己生成的表示，判定接受的改写长度即该表示的长度 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
