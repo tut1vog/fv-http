@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1536 -->
+### HS643：合法帧交错下的请求实例一致性
+
+见 [`hs-vi-b-h2weave-v1.md`](hs-vi-b-h2weave-v1.md)。`theories/HSH2Weave.v`（新建，7 条）说交错碰不到消息。一般结论不依赖具体执行：`HSH2Weave.Weave` 是保序交错关系，`HSH2Weave.weave_stream` 说只要插进来的单元都不在流 `i` 上，`stream_units i` 的结果就是这条流单独时的那些，`HSH2Weave.weave_events` 给出事件列相同。具体执行 `HSH2Weave.woven` 在 `HFXH2Ex.crossing` 上加了两端答复：流 1 的头部段分两帧、正文再分两帧，流 3 的帧插在中间，服务器先答流 3 后答流 1；`HSH2Weave.woven_exchange` 由 `HSH2Pair.wire_exchange` 给出两条流各自的一对实例，`HSH2Weave.woven_asks` 算出服务器读到的两条请求正是客户端分别想发的那两条（跨越交错拼起来，内容不同），`HSH2Weave.woven_alone` 则把流 3 的帧全部拿掉后算出流 1 上读到的请求消息完全相同。HTTP/1.1 的连接上两条请求的字节只能首尾相接，「谁的字节到哪里为止」要靠长度或分块编码说清楚；HTTP/2 的帧自带流号与长度，所以交错不产生新的歧义。
+
 <!-- entry results-main 1524 -->
 ### HS641（续）：把 HF-X 的执行投影进安全观察
 
@@ -1215,6 +1220,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1686 -->
+### 交错与消息无关：`HSH2Weave.weave_stream`
+
+把别的流的单元以任意位置保序地插进一条流的单元之间（`HSH2Weave.Weave`），只要插进来的都不在这条流上，`stream_units` 取出的就还是这条流单独时的那些单元，事件列也一样（`HSH2Weave.weave_events`）。这条结论与具体执行无关，补上了此前只有逐执行计算的那一面；`HSH2Weave.woven_alone` 在一条真实的交错执行上把它算了出来——流 3 的帧在与不在，服务器在流 1 上读到的请求消息相同。还差的一步是从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」，因为 `kept_units` 还带着保留标志。
+
 <!-- entry results-proved 1674 -->
 ### 不依赖完成假设的 HTTP/2 安全判定：`HSH2Proj.one_safehf`
 
@@ -1762,6 +1772,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2336 -->
+- HS643（HS-VI-B 第二组）：`HSH2Weave.Weave`、`HSH2Weave.weave_stream`、`HSH2Weave.weave_events`、`HSH2Weave.woven_goes`、`HSH2Weave.woven_exchange`、`HSH2Weave.woven_asks`、`HSH2Weave.alone_goes`、`HSH2Weave.woven_alone`。
+
 <!-- entry roadmap-done 2324 -->
 - HS641 的补充（HS-VI-B 第二组，不占用 HS643）：`HSH2Proj.obs_of`、`HSH2Proj.srv_of`、`HSH2Proj.one_audit`、`HSH2Proj.one_reads`、`HSH2Proj.one_writes`、`HSH2Proj.one_record`、`HSH2Proj.one_life`、`HSH2Proj.one_x1safe`、`HSH2Proj.one_safehf`、`HSH2Proj.two_reads_writes`、`HSH2Proj.two_safehf`。
 
@@ -2189,6 +2202,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3726 -->
+- **交错结论的接口（HS643）**：`HSH2Weave.weave_stream` 讲的是单元列，从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」还差一步，因为 `kept_units` 带着保留标志。交错执行也还没有接进安全观察：`HSH2Proj.obs_of` 的审计运行证明目前只覆盖单帧头部段的执行，分帧头部段与多帧正文需要新的书册引理。
 
 <!-- entry limitations-scope 3714 -->
 - **审计忠实性缺口（HS641 的补充）**：`HSH2Proj.obs_of` 是 HS 自己定义的、从 HF-X 执行到 `HFH2AuditSession` 观察的投影。`HSH2Proj.one_audit` 说明它的像是一条合法的审计运行，E1、E2 说明逐流事件列与服务器自己一侧相符，但没有 HF 一侧的定理说“HF 的客户端审计对这条执行给出的就是 `obs_of t`”。E1、E2 也只在 HS641、HS642 的两条执行上由计算给出，不是对一切 `HFXH2Wire.WRun` 的一般定理；E3 只到“由服务器自己经手的流算出”这一档，其来源（例如由连接关闭保证）未证；还没有带 `RST_STREAM` 或 `GOAWAY` 的执行。
@@ -2774,6 +2790,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7366 -->
+`theories/HSH2Weave.v`（HS643）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7354 -->
 `theories/HSH2Proj.v`（HS641 的补充）是本组与安全层之间的接缝文件：它一侧用 `theories/HFXH2Msg.v` 的 `kept_units`／`said_units`／`events_of`，另一侧用 `theories/HFH2AuditSession.v` 的 `observation`／`run` 与 `theories/XOneH2.v` 的 `h2obs`／`srv`／`X1Safe`，并借 `theories/XH2.v` 的书册引理走通审计运行。它不修改任一侧，也不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -3075,6 +3094,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8781 -->
+- 想知道帧交错会不会制造新的歧义：读 `theories/HSH2Weave.v` 的 `weave_stream`（一般结论）与 `woven_alone`（同一条流在交错与不交错下读到同一条请求）。
 
 <!-- entry guide-paths 8769 -->
 - 想看一条 HTTP/2 执行怎样接进 HCC-X1 的安全判定，而且不走完成假设：读 `theories/HSH2Proj.v` 的 `obs_of`、`srv_of` 与 `one_safehf`，再读该文件开头列出的、仍未证的几项。
@@ -4150,6 +4172,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4046 -->
+### `theories/HSH2Weave.v`
+
+`weave_stream`、`weave_events`、`woven_goes`、`woven_exchange`、`woven_asks`、`alone_goes`、`woven_alone`。
 
 <!-- entry theorems-lines 4034 -->
 ### `theories/HSH2Proj.v`
