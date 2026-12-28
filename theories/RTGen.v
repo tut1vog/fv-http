@@ -260,7 +260,7 @@ Proof.
 Qed.
 
 (** ** Forwarding and relaying *)
-Lemma pair_in t i j : In (i, j) (fwd_pairs t) <-> exists a b, In (EFwd i j a b) t.
+Lemma fwd_pair_in t i j : In (i, j) (fwd_pairs t) <-> exists a b, In (EFwd i j a b) t.
 Proof.
   unfold fwd_pairs. rewrite in_flat_map. split.
   - intros (e & I & J). destruct e; cbn in J; first [destruct J as [J|[]]|destruct J]. injection J as <- <-. eauto.
@@ -367,7 +367,7 @@ Proof.
 Qed.
 Lemma forwarded_read jobs t y i j : Exec jobs t y -> In (i, j) (fwd_pairs t) -> In i (rkeys (rqs (hopA y))).
 Proof.
-  intros X I. apply pair_in in I as (a & b & I). destruct (exec_facts _ _ _ X) as [F _]. apply (fa_true _ _ F) in I. cbn [true_of] in I. destruct I as (_ & fs & bd & q & W & _).
+  intros X I. apply fwd_pair_in in I as (a & b & I). destruct (exec_facts _ _ _ X) as [F _]. apply (fa_true _ _ F) in I. cbn [true_of] in I. destruct I as (_ & fs & bd & q & W & _).
   unfold whole in W. destruct (RefH2Duo.ended _); [|discriminate]. destruct (h2heads (asked (y_g y) i)) as [|gs l] eqn:H; [discriminate|].
   assert (E : XH2.sreq (gw_seen y) i = asked (y_g y) i) by (unfold XH2.sreq, gw_seen, asked, request_of; cbn [asking]; now rewrite mirror_half).
   assert (O : In i (ones (gw_seen y))).
@@ -396,7 +396,7 @@ Proof.
   intros X (v & v' & b & Y & Y' & N & I & I'). destruct (source_relay _ _ _ _ _ X I (gate_write _ _ Y)) as (i & n & A & B & _ & -> & _).
   destruct (source_relay _ _ _ _ _ X I' (gate_write _ _ Y')) as (i' & n' & A' & B' & _ & [= <-] & _). exists i, i', n. split; [intros ->; apply N; congruence|auto].
 Qed.
-Lemma pair_once jobs t y i i' j : Exec jobs t y -> In (i, j) (fwd_pairs t) -> In (i', j) (fwd_pairs t) -> i = i'.
+Lemma fwd_pair_once jobs t y i i' j : Exec jobs t y -> In (i, j) (fwd_pairs t) -> In (i', j) (fwd_pairs t) -> i = i'.
 Proof.
   intros X. destruct (exec_facts _ _ _ X) as [F _]. pose proof (proj1 (fa_fwds _ _ F)) as E. rewrite <- pairs_fwds in E.
   assert (D : NoDup (map snd (fwd_pairs t))) by (rewrite E; apply seq_NoDup). clear -D. induction (fwd_pairs t) as [|[a b] l IH]; intros I I'; [destruct I|]. cbn [map snd] in D. inversion D as [|? ? D1 D2]; subst.
@@ -417,5 +417,5 @@ Proof.
   - exact (no_unrelayed _ _ _ X A).
   - exact (no_dangling _ _ _ X A).
   - exact (no_orphan _ _ _ X A).
-  - destruct (dup_twice _ _ _ X A) as (i & i' & n & N & R & R'). exact (N (pair_once _ _ _ _ _ _ X (P _ _ R) (P _ _ R'))).
+  - destruct (dup_twice _ _ _ X A) as (i & i' & n & N & R & R'). exact (N (fwd_pair_once _ _ _ _ _ _ X (P _ _ R) (P _ _ R'))).
 Qed.
