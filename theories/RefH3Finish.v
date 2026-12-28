@@ -117,4 +117,65 @@ Proof.
     + destruct (P1 false) as [P|P]; [|now destruct P]. cbn [negb] in P. rewrite P. rewrite acts3_snoc in *. lia.
     + destruct (P1 true) as [P|P]; [|now destruct P]. cbn [negb] in P. rewrite P. lia.
 Qed.
+
+(** ** It ends *)
+Local Abbreviation deep_ := (deep3 cuts cd sd).
+(** What the transport brings next. *)
+Inductive brought3 : history * dyn3 * dyn3 -> history * dyn3 * dyn3 -> Prop :=
+| B_client T c s e : carries cuts (of3 true T) (of3 false T) e -> brought3 (T,c,s) (T ++ [(false,(e,snd (dyn3_did c e)))],fst (dyn3_did c e),s)
+| B_server T c s e : carries cuts (of3 false T) (of3 true T) e -> brought3 (T,c,s) (T ++ [(true,(e,snd (dyn3_did s e)))],c,fst (dyn3_did s e)).
+Lemma brought3_deep T c s T' c' s' : deep_ T c s -> brought3 (T,c,s) (T',c',s') -> deep_ T' c' s'.
+Proof. intros D O. inversion O; subst; constructor; auto. Qed.
+Lemma brought3_which T c s y : brought3 (T,c,s) y -> exists r e, carries cuts (of3 (negb r) T) (of3 r T) e /\ exists c' s', y = (T ++ [(r,(e,snd (dyn3_did (both c s r) e)))],c',s') /\ forall w, set_at (both c s) r (fst (dyn3_did (both c s r) e)) w = both c' s' w.
+Proof. intros O. inversion O as [? ? ? e B|? ? ? e B]; subst; [exists false|exists true]; exists e; (split; [exact B|]); do 2 eexists; (split; [reflexivity|]); now apply both_set. Qed.
+Lemma more_heard (t : history) r (tr : trace3) : Forall (fun u => ~ idle3 u) (events3 tr) -> all_moves (t ++ map (fun a => (r,a)) tr) = all_moves t + length tr.
+Proof.
+  intros F. unfold all_moves. rewrite !of3_add.
+  assert (X : forall w, w <> r -> of3 w (map (fun a => (r,a)) tr) = []) by (intros w N; assert (w = negb r) as -> by (destruct w, r; cbn; congruence); apply of3_across).
+  assert (L : moves (events3 tr) = length tr).
+  { clear - F. unfold moves. induction tr as [|[e a] tr IH]; [reflexivity|]. change (events3 ((e,a) :: tr)) with (e :: events3 tr) in *. inversion F as [|? ? F1 F2]; subst. cbn [filter length]. destruct (idleb e) eqn:I; [apply idleb_ok in I; contradiction|]. cbn [negb length]. now rewrite IH. }
+  assert (A : forall a b, moves (a ++ b) = moves a + moves b) by (intros a b; unfold moves; now rewrite filter_app, length_app).
+  assert (S1 : of3 r (map (fun a => (r,a)) tr) = tr) by apply of3_same.
+  destruct r; [rewrite S1, (X false) by discriminate|rewrite S1, (X true) by discriminate]; rewrite app_nil_r, events3_app, A, L; lia.
+Qed.
+Theorem deep3_ends T c s : deep_ T c s -> Acc (fun y x => brought3 x y) (T,c,s).
+Proof.
+  intros D. destruct (deep3_twin here there jobs c0 cuts room wait Oc Small _ _ _ D) as (t & l & d & M).
+  remember (S (wide_limit here there jobs) - all_moves t) as a eqn:Ea. revert T c s t l d D M Ea. induction a as [a IHa] using lt_wf_ind. intros T c s t l d D M Ea.
+  remember (coming T) as b eqn:Eb. revert T c s l d D M Eb. induction b as [b IHb] using lt_wf_ind. intros T c s l d D M Eb.
+  remember (answering T) as g eqn:Eg. revert T c s l d D M Eb Eg. induction g as [g IHg] using lt_wf_ind. intros T c s l d D M Eb Eg.
+  constructor. intros [[T' c'] s'] O. pose proof (brought3_deep _ _ _ _ _ _ D O) as D'. destruct (brought3_which _ _ _ _ O) as (r & e & B & c1 & s1 & Ey & Sa). injection Ey as -> <- <-.
+  destruct (mirrored_step here there jobs c0 cuts room wait Oc Small _ _ _ _ _ r e M (or_intror B)) as (tr & l' & d' & M' & Ni & Hu). apply (mirrored_same _ _ _ _ _ _ _ _ _ _ _ _ _ Sa) in M'.
+  assert (Nu : ~ idle3 e) by (intros I; apply idleb_ok in I; rewrite (carried_moves _ _ _ _ B) in I; discriminate). specialize (Ni Nu). destruct tr as [|x tr].
+  - cbn [map] in M'. rewrite app_nil_r in M'. destruct (measures _ _ _ _ _ _ _ M B Hu) as [L|[L1 L2]].
+    + eapply (IHb (coming _)); [|exact D'|exact M'|reflexivity]. subst b. exact L.
+    + destruct (Nat.eq_dec (coming (T ++ [(r,(e,snd (dyn3_did (both c s r) e)))])) (coming T)) as [E|N]; [eapply (IHg (answering _)); [|exact D'|exact M'|congruence|reflexivity]; subst g; exact L2|eapply (IHb (coming _)); [|exact D'|exact M'|reflexivity]; subst b; lia].
+  - pose proof (more_heard t r (x :: tr) Ni) as E. pose proof (wide3_bounded here _ _ _ Oc _ _ _ _ (moment_wide _ _ _ _ _ _ _ _ _ _ _ _ M')) as Bd. cbn [length] in E. eapply (IHa _); [|exact D'|exact M'|reflexivity]. subst a. rewrite E in *. lia.
+Qed.
 End Finish.
+
+(** ** It ends well *)
+Section Well.
+Variables (here there : bytes) (jobs : list job3) (c0 : conn3) (room wait : bool -> nat).
+Hypothesis Oc : conn3_client there jobs = Some c0.
+Hypothesis Small : forall w, room w < vlimit /\ wait w < vlimit.
+Local Abbreviation deep_ := (deep3 false (start here c0 room wait false) (start here c0 room wait true)).
+(** Both have closed in order and the user of the client has been given an
+    outcome for every request, which says what became of it. *)
+Definition deep_well T c s := c_life (y_base c) = Finished3 /\ c_life (y_base s) = Finished3 /\ In (H3Give (outcomes (y_base c))) (acts3 (of3 false T)) /\ closes (acts3 (of3 false T)) /\
+  exists t l d, mirrored here there jobs c0 false room wait T (both c s) t l d /\ settled3 here there jobs t (y_base c) (y_base s).
+Theorem deep3_through T c s : deep_ T c s -> (exists y, brought3 false (T,c,s) y) \/ deep_well T c s.
+Proof.
+  intros D. destruct (deep3_twin here there jobs c0 false room wait Oc Small _ _ _ D) as (t & l & d & M). destruct (deep3_done here there jobs c0 room wait Oc _ _ _ _ _ _ D M) as [([|] & e & B)|(F1 & F2 & G & (k & Cl) & S)]; [left; eexists; exact (B_server _ _ _ _ _ B)|left; eexists; exact (B_client _ _ _ _ _ B)|right].
+  assert (Out : forall a, In a (acts3 (of3 false t)) -> sendless a -> In a (acts3 (of3 false T))).
+  { intros a I Sa. rewrite (mirrored_acts _ _ _ _ _ _ _ _ _ _ _ _ false M). now apply (so_acts _ _ _ (be_out _ _ _ _ _ _ _ _ (moment_beside _ _ _ _ _ _ _ _ _ _ _ _ M false))). }
+  split; [exact F1|]. split; [exact F2|]. split; [now apply Out|]. split; [exists k; now apply Out|]. exists t,l,d. auto.
+Qed.
+Theorem deep3_completes T c s : deep_ T c s -> exists T' c' s', deep_ (T ++ T') c' s' /\ deep_well (T ++ T') c' s'.
+Proof.
+  intros D. pose proof (deep3_ends here there jobs c0 false room wait Oc Small _ _ _ D) as A. remember (T,c,s) as x eqn:E. revert T c s D E. induction A as [x _ IH]. intros T c s D ->.
+  destruct (deep3_through _ _ _ D) as [([[T1 c1] s1] & O)|F]; [|exists [],c,s; rewrite app_nil_r; auto].
+  destruct (IH _ O _ _ _ (ltac:(eapply brought3_deep; [exact D|exact O])) eq_refl) as (T' & c' & s' & D' & F). assert (X : exists z, T1 = T ++ z) by (inversion O; subst; eauto). destruct X as (z & ->).
+  exists (z ++ T'),c',s'. rewrite app_assoc. auto.
+Qed.
+End Well.
