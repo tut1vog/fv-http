@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1359 -->
+### HS591–HS595：在客户端关闭之前走完运行级路线
+
+见 [`hs-v-c-pre-v1.md`](hs-v-c-pre-v1.md)（**待用户验收**）。上一轮查到的障碍——`HSResolve.resolves_of_run` 要 `reads k`，而目标子域的末状态上客户端已关闭——本轮按「把证明放到最终归档之前」的路线解决。`HSPre.told_not_reads` 先把障碍判成一般结论：由 `HFClientConn.KInv` 的 `ki_told`，客户端归档里只要有一条 `says_close` 的响应，它就在 `MClosed` 或 `MSwitched`，因而不在 `reads` 里；配合 `HSPre.final_close_not_reads`（以 `CClose` 收下终响应的那一步，走到的状态同时持有记录并在 `reads` 之外），可知这不是两条见证的偶然，而是这一形状的每条运行都如此，所以运行级论证只能在更早的状态上读归档。`HSPre.after_pre_run` 把 HS516 那条运行重放到最终归档前的状态（`HSAfter.ak7`，`c_mode = MSend`），并让两个状态都带自己的标签（`l_after = l_pre ++ [JRec 1 …]`）；空闲方法取空方法，于是 `HSPre.after_framings` 成立。`HSPre.after_gtab`：请求 0 的来源表不再是手写的——`HSProjSeq.gs_build` 按服务器自己写出的字节铺开那一组，`HSResolve.prefix_tables` 说它与客户端自己的记录逐项相等，`length gs = 1` 定死它只能是 `[(sp200, Some 0)]`，正是 HS516 手写进 `HSAfter.oafter` 的那一项。`HSPre.recs_keep_below` 是最后一步保持较早序号归档的一般引理。核心成果是 `HSPre.resolves_pre_run`：`RResolve.Resolves0` 在运行的末状态成立，而 `reads` **只问更早的状态**；装配部分抽成 `HSPre.resolves_of_table`，其中没有一处看客户端的模式。`HSPre.after_resolves_run` 与 `HSPre.after_cond_run` 是在 200 后接连接级 408 的完整执行上的实例化。
+
 <!-- entry results-main 1358 -->
 ### HS586–HS590：一条条件安全定理，条件分了类
 
@@ -1100,6 +1105,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1510 -->
+### 运行级的 408 例外条件，不再要求末状态可读：`HSPre.resolves_pre_run`
+
+`reads` 只问最终归档之前的状态，末状态只需形状条件。`HSPre.resolves_of_table` 是它的装配部分（来源表作输入，不看客户端模式），`HSPre.after_resolves_run` 是具体执行上的实例，`HSPre.after_gtab` 说明那条执行里请求 0 的来源表来自运行而不是手写。
+
 <!-- entry results-proved 1509 -->
 ### 条件安全定理：`HSCond.dom_range_tail_iff` 与 `HSCond.layout_tail_iff`
 
@@ -1521,6 +1531,9 @@
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2160 -->
+- HS591–HS595（HS-V-C，**待用户验收**）：`HSPre.told_not_reads` 与 `HSPre.final_close_not_reads`（`reads` 障碍的一般判定）、`HSPre.after_pre_run`（最终归档前的状态及其标签）、`HSPre.after_framings`、`HSPre.after_gtab`（请求 0 的来源表来自运行）、`HSPre.recs_keep_below`、`HSPre.resolves_of_table` 与 `HSPre.resolves_pre_run`（`Resolves0` 在末状态成立，`reads` 只问更早状态）、`HSPre.after_resolves_run` 与 `HSPre.after_cond_run`（具体执行上的实例化）。
+
 <!-- entry roadmap-done 2159 -->
 - HS586–HS590（HS-V-C，**待用户验收**）：`HSCond.layout_funr`、`HSCond.dom_range_tail_iff`（运行级条件安全定理，四项义务在内部消掉）、`HSCond.layout_tail_iff` 与 `HSCond.after_cond`（布局级形式＋具体执行）、`HSCond.answers_for_nil` 与 `HSCond.ok3_framings`；并查明 `reads k` 在目标子域末状态上为假这一障碍。
 
@@ -1881,8 +1894,12 @@
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3538 -->
+- **`HSCond.dom_range_tail_iff` 完整前提的非空性仍未判定**：HS-F251 的第三问。本轮没有去构造它，因为 `HSPre.resolves_pre_run` 已经不需要末状态的 `reads`；那条定理作为组合定理保留。
+- **`HSPre.resolves_pre_run` 仍要求更早状态上的 `HFMulti.Framings`**：域给不出这一条（`HSResolve.dom_both_framings_no`），那条 200 运行上成立（`HSPre.after_framings`）。
+- **`HSPre.after_gtab` 只给请求 0 这一项的来源**：不是任意执行的统一忠实投影，HS-F244 与 HS-F248 仍未关闭。
+
 <!-- entry limitations-scope 3537 -->
-- **运行级的 `Resolves0` 暂时接不到目标子域的末状态**：`HSResolve.resolves_of_run` 要求 `reads k`，而那里客户端在归档连接级 408 的同一步里关闭，`c_mode` 是 `MClosed`。所以 `HSCond.dom_range_tail_iff` 本轮没有具体执行作证，有实例的是把 `Resolves0` 作前提的 `HSCond.layout_tail_iff`。
 - **`HFMulti.Steady` 与 `RefRefusals.plainly` 在 `HSFinal.DomRange` 上仍未判定**：本轮这条路线不经过它们，所以没有被迫判定，它们挡的是第二条归属路线。
 
 <!-- entry limitations-scope 3536 -->
@@ -2377,6 +2394,9 @@
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7193 -->
+`theories/HSPre.v` 把 `theories/HSAfter.v` 的那条运行重放到最终归档之前的状态，再接 `theories/HSProjSeq.v`（`gs_build`）与 `theories/HSResolve.v`（`prefix_tables`、`prefix_nonempty`）读出来源表，最后把 `theories/HSResolve.v` 的 `Resolves0` 装配搬到不看客户端模式的形式上，供 `theories/HSCond.v` 的条件定理使用。它不改 `theories/HSAfter.v`、`theories/HSCond.v` 以及任何既有文件。
+
 <!-- entry architecture-relations 7192 -->
 `theories/HSCond.v` 把 `theories/HSFinal.v`（域与 `FinalOK`）、`theories/HSResolve.v`（运行到 `Resolves0`）、`theories/HSLayout.v` 与 `theories/HSSeam.v`（布局、`StatOK`、`FunR`）接到 `theories/HSPrefix.v` 的 `tail_safe` 上，给出条件安全定理；它的具体执行取自 `theories/HSAfter.v` 与 `theories/HSDomRun.v` 已证的那几条。
 
@@ -2610,6 +2630,9 @@
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8608 -->
+- 想知道「为什么运行级的证明要放在客户端关闭之前」：读 `theories/HSPre.v`——`told_not_reads` 说明归档里有一条说 close 的响应就不在 `reads` 里，`resolves_pre_run` 给出只问更早状态的形式。
 
 <!-- entry guide-paths 8607 -->
 - 想知道「现在离一条无条件的安全定理还差什么」：读 `theories/HSCond.v`——条件按四类列着，剩下的是 `HCCI(strip)` 的运行侧、`Framings`、以及 `reads k` 在末状态上为假这一条。
@@ -3617,6 +3640,11 @@
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3869 -->
+### `theories/HSPre.v`
+
+`closed_not_reads`、`told_not_reads`、`r408_says_close`、`after_not_reads`、`low_not_reads`、`l_after_pre`、`after_pre_run`、`ak7_reads`、`ak7_owner`、`as7_done`、`pre_ic`、`after_framings`、`after_gtab`、`ic_ev_snoc_rec`、`recs_keep_below`、`after_keeps_below`、`resolves_of_table`、`resolves_pre_run`、`after_got1`、`after_resolves_run`、`final_close_not_reads`、`after_cond_run`。
 
 <!-- entry theorems-lines 3868 -->
 ### `theories/HSCond.v`
