@@ -208,6 +208,11 @@ Proof.
   exact (Ha (k, s) (XOne.lookup_in wl k s Ew)).
 Qed.
 
+(** The applicable domain, stated plainly (SD-II V-12): the condition
+    that no two response rows carry one key covers an exchange whose
+    only response is its final one.  It does NOT cover an exchange with
+    a 100-continue or a 103, which has several rows under one key; what
+    the candidate should say about those is V-12, left to v0.2. *)
 Definition NormalObs (o : XOneH1B.hobs) : Prop :=
   let ks := XOne.wkeys (XOne.rqs (XOneH1B.xone o)) in
   NormalDir (XOneH1B.hq o) /\ NormalDir (XOneH1B.hr o) /\ XOneH1B.hcomp o = [] /\
@@ -302,7 +307,13 @@ Proof.
     split; [exact (proj1 Nq)|exact (proj1 Nr)].
 Qed.
 
-(** ** The general theorem *)
+(** ** The general theorem
+
+    It holds of exchanges whose only response is the final one.  An
+    exchange carrying a 1xx has several response rows under one key and
+    so does not satisfy [NormalObs] (SD-II V-12); a connection-level
+    response other than the one terminal 408 the clause excuses is
+    likewise outside it (SD-II V-13, verdict unchanged). *)
 
 Theorem normal_safe (o : XOneH1B.hobs) : XOneH1B.HWF o -> NormalObs o -> XOneH1B.HSafe o.
 Proof.

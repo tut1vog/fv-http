@@ -2000,7 +2000,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry limitations-scope 3546 -->
 - **一般安全定理只证了候选侧那一半**（HS626）：`HSXNormal.normal_safe` 说记录长成 `HSXNormal.NormalObs` 的观察判为 Safe，`HSXNormal.one_obs_normal` 说这个形状可满足；但「正常的 HF 执行投影出来的观察满足 `NormalObs`」还没有证。`NormalObs` 要求两端的表相同，那正是两端一致那一步，要由 `HSJoint.conn_read_at` 从运行证出来——`HSXObs.srv_reads_of_run` 已走通服务器读取一侧，客户端归档一侧还没有。所以这条定理不计入已获得的协议安全保证。
-- **同一个键的多条响应与多条连接级响应未定**（HS628，交 SD-II）：`HSXNormal.NormalObs` 为排除 `XOne.ExtraFinal` 假设了同一个键不会有两行响应，这对只有终局响应的交换成立，带 100-continue 或 103 的交换则不成立，而候选没有说该怎么判；`XOneH1B.Res408` 也只给了一条终止性 408 的例外，一条连接上若有两条无交换号的响应，候选一律判误归属。
+- **同一个键的多条响应与多条连接级响应未定**（HS628，SD-II 已登记为 V-12 与 V-13）：`HSXNormal.NormalObs` 为排除 `XOne.ExtraFinal` 假设了同一个键不会有两行响应，这对只有终局响应的交换成立，带 100-continue 或 103 的交换则不成立，而候选没有说该怎么判（V-12：本阶段接受这条假设，`HSXNormal.normal_safe` 的适用域已写明只覆盖只有终局响应的交换，v0.2 方向交用户裁决）；`XOneH1B.Res408` 也只给了一条终止性 408 的例外，一条连接上若有两条无交换号的响应，候选一律判误归属（V-13：维持现判，要放开需先有执行见证说明那是合法通信，本线目前没有这样的执行）。
 
 <!-- entry limitations-scope 3545 -->
 - **候选版的裁决还没算（F260）**：候选的 `hok_conn` 归 SD-II，而 `XOneH1B.Res408`、`XOneH1B.TakenQ`、`XOneH1B.HFinished`、`XOneH1B.HConflict` 都要跟着换一遍才能算出候选版裁决。`HSXHead.hok_conn` 只是 HS 这边为了指明冻结版卡在哪一项而写的本地镜像，不是候选本身。
