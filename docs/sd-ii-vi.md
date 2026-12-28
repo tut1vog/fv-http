@@ -44,3 +44,21 @@
 3. **目标身份、响应转换、信息性响应**（O-RT-2、O-RT-1、V-12），以及部分消息（O-RT-3、V-14、RS-P4）与代理弃用响应的登记（RS-P3）。
 4. **21 项违反证明的完整回归**（L1、L2 走单跳边界与视图条款，L3 见第八节），以及新增 Safe 的四个问题与 `RTOverEx.Keeps` 五项必要检查。
 5. **用 HS、IV、RT、RS 的执行验证可满足性**（含 F260）。
+
+## 四、SD-II-VI-2：从 HF-X 运行到 HCC-X 观察（`theories/UHfx.v`，进行中）
+
+按协调者的安排，这条投影由 SD-II 建立，HF-X 只陈述执行事实。RS 的 `RSLedger`、`RSH1`（#866）投影到 `XOne.obs`（不带八位组区间），V-C1、V-C7 所在的一跳候选建在 `XOneH1B.hobs` 上，需要每条消息的八位组区间，所以这里另建 `UHfx.hx`，取法与 `RTObs.hopB` 相同：
+
+- 客户端写出的请求取 `HFXInst.begun`，区间是它在连接上的八位组 `qi_at`、`qi_text`；服务器的读取取 `HFXInst.takes`，区间是该次读取实际消耗的 `tk_from`、`tk_to`；被拒绝的请求记为只知道角色的读取；`Idled` 不算请求；
+- 服务器写出的响应取 `HFXInst.gens`（`ri_span`，归在它所属的组下），客户端读取取 `HFXInst.reads_in`（归在客户端交给的请求下）；
+- 请求的内容起点 h1st 在本次执行的八位组上量（V-15），不用重新序列化的文本；
+- 每端的记录包含该端写过、读过的一切，所以两边记录都是完整的。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UHfx.unconsumed_proj` | HF-X 的 `HFXStatus.Unconsumed` 推出投影上 V-C7 的条件 `UClose.Unconsumed` |
+| `UHfx.never_consumed_verdict` | HF-X 自己的运行 `HFXStatusEx.never_consumed`（请求完整发出、从未被读、连接关闭）：v0.1 判 Gap；有 HF-X 提供的声明时 V-C7 与整合候选判 Safe；没有声明时 V-C7 不判 Safe |
+| `UHfx.given_up_parts` | HF-X 的 `HFXStatus.GivenUp`，加上响应为最终响应（状态码不低于 200）且客户端读到，推出 `UClose.Abandoned` 除部分读取以外的各项：服务器没有读取记录、服务器阶段为 Aborted、双方各有该请求的最终响应 |
+| `UHfx.read_then_left_proj` | HF-X 的 `read_then_left` 运行在投影上服务器阶段为 Aborted，但请求没有任何读取：缺的正是请求头那一次部分读取 |
+
+**缺口（已向 HF-X 提需求）：** 服务器读了请求头又放弃的请求（`XsHead` 后 `XsDrop`），请求头在服务器输入中的区间不是 HF-X 事件里的事实：`XsHead` 不消耗八位组，也不带位置。投影不编造这段区间，`bp` 暂为空，因此 V-C1 还不能完整由执行推出。此外 `UClose.Abandoned` 要求该请求是客户端写出的最后一个请求、响应状态码不低于 200（`GivenUp` 的 `gu_said` 只要求非 1xx 临时响应，101 不算最终响应），这两条在 `given_up_parts` 中作为前提写明。V-C6（两跳 `HFXWhole.Forsaken`）尚未开始。
