@@ -73,12 +73,22 @@ Proof.
 Qed.
 
 (** ** The system *)
-Theorem closed_joined u0 y : conn u0 = cfresh -> Closed u0 y -> exists svs w, behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\
+(** The machines behind a state of the closed system ([RefClosed.closed_joint]). *)
+Definition stands y svs w := behind y svs /\ RefRelayConform.relay_run (y_trace y) (y_relay y) w /\
+  EJPath ua hop relay_dec BySent (side y,w_srv w) (w_srv w :: w_past w) /\
+  (forall c i k, nth_error (w_ups w) c = Some (i,k) -> let s := server_at svs c in
+    JRun upc origin jfresh (k,fst s) /\
+    HFInterleave.run (link_to (line_down ua) (line_up origin early_decision BySent) w c i) (Pt (side y) (w_srv w) (w_past w)) (Pt k (fst s) (snd s))) /\
+  (forall c h k s past, nth_error (y_desks y) c = Some (h,k) -> nth_error svs c = Some (s,past) ->
+    attends h k /\ duties origin early_decision s past /\ s_all s = in_of h /\ s_out s = out_of h).
+Theorem closed_stands u0 y : conn u0 = cfresh -> Closed u0 y -> exists svs w, stands y svs w.
+Proof. exact (closed_joint u0 y). Qed.
+Theorem stands_joined y svs w : stands y svs w ->
   JRun ua hop jfresh (side y, w_srv w) /\ Joined (side y) (w_srv w) /\
   forall c i k, nth_error (w_ups w) c = Some (i, k) -> JRun upc origin jfresh (k, fst (server_at svs c)) /\ Joined k (fst (server_at svs c)) /\
     (c_got k = [] \/ exists r, c_got k = [(0, r)] /\ interim (rsp_status r) = false).
 Proof.
-  intros U C. destruct (closed_joint _ _ U C) as (svs & w & B & R & D & Up & Ds). exists svs, w. split; [exact B|]. split; [exact R|].
+  intros (B & R & D & Up & Ds).
   pose proof (RefRefusals.walk_plainly _ _ _ _ (RefRelayConform.rr_machine _ _ _ R)) as Pd. pose proof (RefRelayConform.rr_world _ _ _ R) as Rw.
   split; [exact (ejpath_jrun _ _ _ _ _ _ D)|]. split; [exact (connection_joined ua hop _ _ (fun _ X => X) (ejpath_jrun _ _ _ _ _ _ D) Pd (down_measured _ _ Rw D Pd))|].
   intros c i k N. destruct (Up _ _ _ N) as [Ju _]. split; [exact Ju|].
@@ -105,6 +115,6 @@ Theorem closed_agrees u0 y : conn u0 = cfresh -> Closed u0 y -> exists svs w, be
   forall c i k, nth_error (w_ups w) c = Some (i, k) -> let s := fst (server_at svs c) in
     Agrees (h1_seen k s) /\ (Fulfils (h1_seen k s) <-> Served k s).
 Proof.
-  intros U C. destruct (closed_joined _ _ U C) as (svs & w & B & R & _ & D & Up). exists svs, w. do 2 (split; [assumption|]). split; [exact (h1_agrees _ _ D)|]. split; [exact (h1_verdict _ _ D)|].
+  intros U C. destruct (closed_stands _ _ U C) as (svs & w & S0). destruct (stands_joined _ _ _ S0) as (_ & D & Up). destruct S0 as (B & R & _). exists svs, w. do 2 (split; [assumption|]). split; [exact (h1_agrees _ _ D)|]. split; [exact (h1_verdict _ _ D)|].
   intros c i k N s. destruct (Up _ _ _ N) as (_ & J & _). split; [exact (h1_agrees _ _ J)|exact (h1_verdict _ _ J)].
 Qed.
