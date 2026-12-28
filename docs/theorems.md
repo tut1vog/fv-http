@@ -5462,7 +5462,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md) 与 [`sd2-i.md`](sd2-i.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md)、[`sd2-i.md`](sd2-i.md) 与 [`sd2-ii.md`](sd2-ii.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5572,6 +5572,14 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRLevel.run_level`、`TRLevel.other_level` | HF 有序执行没有不一致的协议切换；客户端取错模式时恰好被拒绝 | 有序执行，不含提前作出最终响应 |
 | `TRAgree.conflicts_desync2`、`TRAgree.make_desync` | 首轮域上 v0.2 的冲突恰好是 `Sync2` 意义下的失步；自产表示域上三种核心的失步相同 | 两个两跳域，前者要求观察完整 |
 | `TRAgree.joined_once`、`TRAgree.joined_twice` | 首轮域上同一次执行既有不重复交付的历史，写出过上游八位组时也有重复的历史 | 首轮两跳域 |
+| `TRDownEx.eight_lone` | 候选核心 `Core2` 的每个分量都有只违反它的实际历史 | 具体历史，不是可达执行 |
+| `TRDown.one_final`、`TRDown.nothing_after`、`TRDown.interim_free` | 一个事务至多开始一条最终响应；结束后不再有内容或提交；中间响应不消耗最终响应 | 满足 `Living` 的历史 |
+| `TRDown.named_enough` | 八位组归属与取材对应由 `HopRight` 与 `Sourced` 推出 | 每条消息都写明代理所用的响应 |
+| `TRDownEx.same_octets_two_ways`、`TRDownEx.hint_kept`、`TRDownEx.interim_as_final`、`TRDownEx.misplaced_refused` | 内容重复与重复响应分开；先中间后最终被接受；中间响应当作最终响应、归入别的事务都被拒绝 | 具体历史，不是可达执行 |
+| `TRDecide.determined_one`、`TRDecide.open_no_answer` | 执行决定核心时，一条合法历史即足够；否则不能排除不合法的历史 | 每个执行至少有一条历史 |
+| `TRDecide.first_open`、`TRDecide.first_determined`、`TRDecide.made_determined` | 首轮域不能决定 `Sync2` 与 `Core`，两个域都能决定 `Core2` | 首项要求归属正确且写出过上游八位组；后两项要求下游提交按执行状态登记 |
+| `TRDecide.first_desync2`、`TRDecide.made_old`、`TRDecide.silent_core2` | v0.2 的冲突恰好是没有满足 `Core2` 的历史；自产表示域上与 `Core` 只差响应种类；没有下游交付时两者相同 | 依次为首轮域、自产表示域、任意无下游交付的历史 |
+| `TRDownH2.answers_open`、`TRDownH2.one_final_inst`、`TRDownH2.src_free` | HTTP/2 流上第 `j` 个响应实例是第 `j` 次提交；至多一个最终实例；生命周期不依赖登记的来源 | HTTP/2 的任意记录；不涉及归属来源 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
@@ -5586,6 +5594,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXH3Cap.capacity_agrees` | 写方采用的最大容量等于读方在 SETTINGS 中宣告的值 | 另一方向两端合规 |
 | `HFXH3Cap.consistent_settled`、`HFXH3Cap.consistent_both` | 容量各自由执行中的 SETTINGS 绑定时，一个方向或两个方向都解释一致 | `Announces`、`Adopts`、`Final` |
 | `HFXH3Cap.remembered_agrees` | 0-RTT 中，服务器履行 §3.2.3 的义务时，记住的非零容量等于宣告的容量 | 显式前提 `Remembered` |
+
+## 语义适用性审查 QA
+
+见 [`qa-i.md`](qa-i.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `QAFrame.takes_whole`、`QAFrame.never_misframed` | 服务端取走的每个请求恰好是客户端同一序号的请求的全部八位组 | HF-X 任意 HTTP/1.1 连接执行，任意配置 |
+| `QAFrame.no_cover`、`QAFrame.no_program` | 读错边界的执行没有保留这一事实的 HF-X 历史，换代理程序也没有 | 同上 |
+| `QAFinal.final_once` | 每个请求至多生成一条最终响应 | HF-X 任意 HTTP/1.1 连接执行 |
+| `QAStage.body_atomic` | 读完头部之后，读取位置只随取走整个请求而改变 | 同上 |
+| `QAStage.arrival_no_take` | 把已到达的内容当作部分读取会误判协议允许的执行 | 具体执行 |
+| `QASound.safe_sound`、`QASound.safe_prefixes` | 观察判为 Safe 时，此刻与此前都没有错误交付 | 两跳 HTTP/1.1，任意代理程序、任意交错 |
+| `QABlind.no_judge` | 没有关于两跳观察的判定等价于错误交付 | 具体执行 |
+| `QABlind.viol_early`、`QABlind.viol_undone` | `Viol` 可以早于任何写出，也可以在后续执行中不再成立 | 具体执行，HCC-X v0.1 |
+| `QASync.six_settled` | `Sync2` 的六项由执行决定，其中五项恒成立（`QASync.five_free`） | SD-TR 首轮两跳域 |
 
 ## HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80）
 
@@ -5642,6 +5666,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Weave.v`
 
 `weave_stream`、`weave_events`、`woven_goes`、`woven_exchange`、`woven_asks`、`alone_goes`、`woven_alone`、`shared_state_matters`。
+### `theories/HSH2Src.v`
+
+`resp_origin`、`req_origin`、`lost_undelivered`、`one_after`、`early_no_request`、`early_not_after`、`early_answered_without_after`、`again_goes`、`interim_not_fin`、`parts_head`、`inst_kind`、`final_before_end`、`again_answers`、`again_no_exchange`、`exchange_answers`、`aid_reads_the_record`、`aid_not_free`、`aid_unique`、`aid_keeps_keys`。
+### `theories/HSH2Both.v`
+
+`events_app`、`both_front`、`half_app`、`obs_from_app`、`says_app`、`hears_app`、`half_local_from`、`half_remote_from`、`combine_filter`、`chrono_sreq`、`chrono_srsp`、`e1_general`、`e2_general`、`e1_read_all`、`e2_read_all`、`normal_front`、`one_e1_general`、`two_e1_general`、`two_e2_general`。
+### `theories/HSH2Stop.v`
+
+`heard_units`、`kept_heard`、`heard_said`、`residue_cases`、`obs_all`、`obs_wire`、`half_all`、`wire_sreq`、`wire_srsp`、`wire_e1`、`wire_e2`、`reset_said`、`drain_said`、`gives_up_residue`、`drop_needs_reset`、`rst_said`、`dropped_was_reset`、`abort_is_recorded`。
+### `theories/HSH2Cond.v`
+
+`Faithful`、`map_in`、`srv_is_ideal`、`obs_is_ideal`、`attribution_forced`、`aid_keeps`、`faithful_counts`、`one_faithful`、`two_faithful`、`two_forced`。
+### `theories/HSH2Line.v`
+
+`obs_from_events`、`verdict_from_events`、`what_the_protocol_gives`、`frames_do_not_fix_origin`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

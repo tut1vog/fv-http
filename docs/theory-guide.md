@@ -739,7 +739,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 ### 事务精化候选
 
-**Desync 的定义见 [`sd-tr-v-d.md`](sd-tr-v-d.md)，建议先读它的前两节**；源码读 `theories/TRSync.v` 的 `Sync`、`Integrity`、`Desync`，再读 `theories/TRSyncEx.v` 的 `same_octets_apart`。各项义务从何时起生效、核心是否充分，见 [`sd-tr-v-e.md`](sd-tr-v-e.md)；源码读 `theories/TRWhen.v` 的 `Sync2` 与 `theories/TRFacts.v`。对这个核心的检验见 [`sd2-i.md`](sd2-i.md)；源码先读 `theories/TRSeven.v`，再读 `theories/TRCut.v` 的 `core_cut`。响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。
+**Desync 的定义见 [`sd-tr-v-d.md`](sd-tr-v-d.md)，建议先读它的前两节**；源码读 `theories/TRSync.v` 的 `Sync`、`Integrity`、`Desync`，再读 `theories/TRSyncEx.v` 的 `same_octets_apart`。各项义务从何时起生效、核心是否充分，见 [`sd-tr-v-e.md`](sd-tr-v-e.md)；源码读 `theories/TRWhen.v` 的 `Sync2` 与 `theories/TRFacts.v`。对这个核心的检验见 [`sd2-i.md`](sd2-i.md)；源码先读 `theories/TRSeven.v`，再读 `theories/TRCut.v` 的 `core_cut`。响应实例与事务生命周期见 [`sd2-ii.md`](sd2-ii.md)；源码先读 `theories/TRDown.v` 的 `next` 与 `Core2`，再读 `theories/TRDownEx.v` 的 `same_octets_two_ways`。响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 - 想知道「流水线上第二条响应会不会被归档到第一条请求」：读 `theories/HSXPipe.v`——`two_run` 是运行，`two_dirr_same` 是两端响应记录逐行相等（区间、归属键、视图三项），报告 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md) 第二节解释为什么这正是走私见证必须破坏的东西。
 
@@ -760,6 +760,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看 HTTP/2 的流号替代顺序的那一步在具体执行上是什么样：读 `theories/HSH2Two.v` 的 `two_exchange` 与 `two_asks`——答复顺序是反的，归属没有动。
 - 想看一条 HTTP/2 执行怎样接进 HCC-X1 的安全判定，而且不走完成假设：读 `theories/HSH2Proj.v` 的 `obs_chrono`（保序观察）、`srv_of`、`two_safehf_chrono`，再读该文件开头列出的、仍未证的几项；`covers_not_circular` 说明为什么客户端的流要从执行本身枚举。
 - 想知道帧交错会不会制造新的歧义：读 `theories/HSH2Weave.v` 的 `weave_stream`（已解释单元这一层的一般结论）、`woven_alone`（两条具体执行上读到同一条请求），再读 `shared_state_matters`（原始帧这一层为什么不能推广）。
+- 想知道「这条响应是不是对那条请求的答复」在形式化里到哪一步为止：读 `theories/HSH2Src.v` 的 `resp_origin`（协议层面给出的）与 `early_not_after`（协议层面给不出的）；想知道中间响应为什么不能和请求共用一个序号，读同一文件的 `again_no_exchange` 与 `Answers`。
+- 想知道 HTTP/2 的双端解释一致到底证到了哪一步：读 `theories/HSH2Both.v` 的 `both_front`（命题 B，一般结论）、`e1_general` 与 `e2_general`（安全观察的 E1、E2 一般化）、`normal_front`（两端各自选配置的域上的同一结论），再读同一文件末尾列出的四项未证，特别是尾巴的两种来源。
+- 想知道合法中止与通信缺失怎么区分：读 `theories/HSH2Stop.v` 的 `residue_cases`（残留的两种来源）、`dropped_was_reset`（未保留的残留必定带着读方自己的重置）与 `abort_is_recorded`（判据把中止报成 `Aborted`）。
+- 想知道「协议能独立保证到哪一层」：读 `theories/HSH2Cond.v` 的 `Faithful`（条件逐条命名）、`srv_is_ideal`（服务器记录就是理想记录）与 `attribution_forced`（P₃b 的一般形式），再读同一文件开头关于 P₃c 与无条件 `Safe` 的两段。
+- 想一眼看到 HTTP/2 这一组的分界线：读 `theories/HSH2Line.v`（四条）与 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md) 的第一节表格——哪一层由连接事件决定、哪一层要忠实性条件、哪一层必须换到记录了来源的代理层。
 <!-- END entry guide-paths -->
 
 
