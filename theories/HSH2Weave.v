@@ -10,14 +10,31 @@
     interleaving changes a stream's message at all.
 
     A stream's message is made of its own frames, and HTTP/2 lets the
-    frames of other streams sit between them.  This file says that the
-    interleaving does not reach the message.
+    frames of other streams sit between them.  What this file proves
+    comes in three layers, and the third is not proved (F291):
+
+    1. the order-preserving interleaving of *interpreted units* leaves a
+       stream's own projection alone ([weave_stream], [weave_events]) -
+       general, no execution needed;
+    2. on the two concrete runs here, the request message the server
+       reads on stream 1 is the same with and without the frames of
+       stream 3 ([woven_alone]) - computed;
+    3. that *any* legal interleaving of raw frames leaves the target
+       stream's interpretation alone is **not** proved and must not be
+       claimed: HPACK's table is the connection's, so earlier frames of
+       another stream can decide what a field block means.
+       [shared_state_matters] exhibits HF-X's own witness for that.
+
+    F292: comparing two executions is done on the messages
+    ([events_of]), never on [uinst] itself, whose [u_from] and [u_to]
+    are positions in the connection's frame sequence and legitimately
+    move when other frames are woven in.
 
     - [weave_stream] and [weave_events]: whatever other streams' units
       are woven into a stream's units, in any positions, the stream's
       own units - and so its events - are the ones it would have had
-      alone.  This is about unit lists, which is where the frames of a
-      run turn into messages;
+      alone.  This is about lists of units that are already interpreted:
+      each carries its stream and its message;
     - [woven_exchange]: a concrete run where the header section of
       stream 1 comes in two frames and its content in two more, with the
       frames of stream 3 in between (HF-X's [crossing], here answered on
@@ -114,4 +131,26 @@ Theorem woven_alone :
 Proof.
   split; [vm_compute; reflexivity|].
   split; [vm_compute; reflexivity|apply whole_last; vm_compute; reflexivity].
+Qed.
+
+(** ** F291: the raw frames are not free of each other
+
+    HPACK's dynamic table belongs to the connection, so the same field
+    block can mean different things after different histories.  HF-X's
+    [HFXH2Ex.table_shared] is the witness: two runs whose stream-3
+    request frame is the same octet for octet, decoded with different
+    tables, give different authorities - and that block does not decode
+    at all without the table state the other stream left.  So layer 3
+    above cannot be had by reading layer 1: an interleaving theorem
+    about raw frames needs the two ends' table discipline (HF-X-V), not
+    an isolation assumption. *)
+
+Theorem shared_state_matters :
+  nth_error (w_txt (ends_in (after (B "a"))) Client) 1
+    = nth_error (w_txt (ends_in (after (B "b"))) Client) 1 /\
+  asks_of (after (B "a")) 3 <> asks_of (after (B "b")) 3 /\
+  HFHpack.decode lim HFHpack.initial (get_ ++ first_) = None.
+Proof.
+  destruct table_shared as (_ & _ & E & A & B' & D).
+  split; [exact E|]. split; [rewrite A, B'; discriminate|exact D].
 Qed.
