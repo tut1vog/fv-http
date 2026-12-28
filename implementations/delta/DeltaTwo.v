@@ -245,15 +245,23 @@ Proof.
   replace nb' with nb in Nb' by congruence. rewrite Nb in Nb'. injection Nb' as <-. exact (fa_send Fa _ _ _ _ Gs).
 Qed.
 
+(** A response given and the one that it is made of, for any relation that the
+    conversions keep. *)
+Lemma passed (Rr : hv -> hv -> Prop) : (forall h x n r me me', h_view h = Read n r -> g_pass G h x -> Rr (vr me r) (vr me' (ri_rsp x))) ->
+  forall y i x, In y (w (xdir (hr (hopV D)))) -> In (wi y, Relayed i) (relV t) -> In x (r (xdir (hr (hopV U)))) -> rs x = Some i -> Rr (rv x) (wv y).
+Proof.
+  intros H y i x Iy Rl Ix Sx. destruct (row_w _ _ Iy) as (m & a & Na & ->). cbn [wi wv] in *. apply rel_in in Rl as (m' & x' & s0 & Ng & Em & Er). injection Em as <-.
+  destruct (give_at _ _ _ Ng) as (k & h & n & r0 & g & -> & Np & V & Gn & Eg & _ & _ & Er' & Gp & Na'). rewrite Er in Er'. injection Er' as ->. rewrite Na in Na'. injection Na' as <-.
+  destruct (row_r _ Ix) as (n' & g' & Gn' & _ & Sx' & ->). rewrite Sx in Sx'. injection Sx' as <-. rewrite Gn in Gn'. injection Gn' as <-. rewrite Eg. exact (H _ _ _ _ _ _ V Gp).
+Qed.
+
 Theorem two_safe : TSafe J (twoV t).
 Proof.
   apply tsafe_of.
   - split; [exact (proj1 safe_d)|]. split; [exact (proj1 safe_u)|]. split; [exact rel_nodup|exact pairs_nodup].
   - intros [C|C]; [exact (proj1 (proj2 safe_d) C)|exact (proj1 (proj2 safe_u) C)].
   - intros (i & j & x & y & P & Ix & Kx & Iy & Ky & N & _). apply N. exact (sent_fwd _ _ _ _ (proj1 (pairs_sent _ _) P) Ix Kx Iy Ky).
-  - intros (y & i & x & Iy & Rl & Ix & Sx & N). apply N. destruct (row_w _ _ Iy) as (m & a & Na & ->). cbn [wi wv] in *. apply rel_in in Rl as (m' & x' & s0 & Ng & Em & Er). injection Em as <-.
-    destruct (give_at _ _ _ Ng) as (k & h & n & r0 & g & -> & Np & V & Gn & Eg & _ & _ & Er' & Gp & Na'). rewrite Er in Er'. injection Er' as ->. rewrite Na in Na'. injection Na' as <-.
-    destruct (row_r _ Ix) as (n' & g' & Gn' & _ & Sx' & ->). rewrite Sx in Sx'. injection Sx' as <-. rewrite Gn in Gn'. injection Gn' as <-. rewrite Eg. exact (fa_pass Fa _ _ _ _ _ _ V Gp).
+  - intros (y & i & x & Iy & Rl & Ix & Sx & N). apply N. exact (passed _ (fa_pass Fa) y i x Iy Rl Ix Sx).
   - intros (_ & y & i & x & kA & kB & Iy & Ky & Rl & Ix & Sx & Kx & N). apply N, pairs_sent. destruct (row_w _ _ Iy) as (m & a & Na & ->). cbn [wi wk] in *. injection Ky as <-.
     apply rel_in in Rl as (m' & x' & s0 & Ng & Em & Er). injection Em as <-.
     destruct (give_at _ _ _ Ng) as (k & h & n & r0 & g & -> & Np & V & Gn & _ & Eo & Sf & Er' & _ & Na'). rewrite Er in Er'. injection Er' as ->. rewrite Na in Na'. injection Na' as <-.

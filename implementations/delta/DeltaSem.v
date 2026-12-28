@@ -92,14 +92,18 @@ Lemma sem_faithful : Faithful cd sd vqD vrD G.
 Proof. split; [intros q q' n n' S; exact (send_kept _ _ _ _ S)|intros h x n r me me' V (n1 & r1 & V1 & P); rewrite V in V1; injection V1 as _ <-; exact (give_kept _ _ _ _ _ P)]. Qed.
 Lemma rsp_full X : (forall x, In x (begun X) -> SNTarget.IdentT cx (fview_of (qi_req x))) -> FullViews vqD vrD X.
 Proof. intros H. split; [intros x I; apply vq_full; exact (H x I)|intros g m _; apply client_full|intros g m _; apply client_full|intros g m _; apply client_final]. Qed.
-Theorem pair_safe t : Pair t -> TSafe XTwoEx.J11 (twoV cd sd vqD vrD External t).
+Lemma pair_full t : Pair t -> FullViews vqD vrD (down_ev t) /\ FullViews vqD vrD (up_ev 0 t).
 Proof.
-  intros [(s & bu & R & Se) O1 O2 Sr]. refine (two_safe cd cu sd su vqD vrD External G t s bu R O1 O2 Sr Se sem_faithful _ _ ltac:(discriminate)); apply rsp_full; intros x I.
+  intros [(s & bu & R & Se) O1 O2 Sr]. split; apply rsp_full; intros x I.
   - pose proof (se_down _ _ _ _ _ Se) as (_ & Ln & _). apply In_nth_error in I as (i & N). assert (L : i < length (takes (down_ev t))) by (rewrite Ln; apply nth_error_Some; congruence).
     destruct (se_sent _ _ _ _ _ Se i L) as (j & Sf). edestruct sent_made as (x' & y & Nx & _ & _ & S); [exact R|exact O1|exact Sr|exact Se|exact Sf|]. rewrite N in Nx. injection Nx as <-. exact (proj1 (send_ident _ _ S)).
   - pose proof (proj1 (up_proj _ _ _ _ _ _ _ R) _ _ (se_one _ _ _ _ _ Se)) as Xu. destruct bu as [b1 b2]. pose proof (num_low _ _ _ _ _ Xu x I) as L.
     edestruct all_sent as (i & Sf); [exact R|exact Sr|exact Se|exact L|]. edestruct sent_made as (x' & y & _ & Iy & Ey & S); [exact R|exact O1|exact Sr|exact Se|exact Sf|].
     assert (y = x) as ->. { apply In_nth_error in Iy as (n1 & N1). apply In_nth_error in I as (n2 & N2). pose proof (st_num _ _ _ _ _ Xu _ _ N1). pose proof (st_num _ _ _ _ _ Xu _ _ N2). replace n2 with n1 in N2 by congruence. congruence. }
     exact (proj2 (send_ident _ _ S)).
+Qed.
+Theorem pair_safe t : Pair t -> TSafe XTwoEx.J11 (twoV cd sd vqD vrD External t).
+Proof.
+  intros P. destruct (pair_full t P) as [Vd Vu]. destruct P as [(s & bu & R & Se) O1 O2 Sr]. exact (two_safe cd cu sd su vqD vrD External G t s bu R O1 O2 Sr Se sem_faithful Vd Vu ltac:(discriminate)).
 Qed.
 End Sem.
