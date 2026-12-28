@@ -1,10 +1,10 @@
 <!-- 事务精化候选 SD-TR：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1497 -->
-- **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。待用户验收。见 [`sd-tr-i.md`](sd-tr-i.md)。
+- **事务精化候选 SD-TR-I：允许中止的抽象事务机，独立于 HCC-X。** 安全定义为执行的提交前缀可由抽象机执行（`TRMach.OK`）且义务已了结（`TRSettle.Settled`）。在单代理、两跳、一对一转发的域内，对会选错的任意代理和任意时刻，抽象机拒绝当且仅当响应错误归属（`TRRun.walk_exactly`）；失步不可修复（`TRMach.never_mended`）。HCC-X v0.1 与 v0.2 两跳层的 Safe 在这个域内可靠（`TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound`），四条永久 Gap 的执行判 Safe（`TRHcc.gaps_closed`）。HCC-X 的执行观察分不出两次执行，其中一次已把别人回答的开头交给客户端（`TRHcc.no_reading`）；登记每个已开始回答的来源就够（`TRHcc.begun_decides`）。裁决为参考安全规约，不替代 HCC-X；不判断边界与转换错误。见 [`sd-tr-i.md`](sd-tr-i.md)。
 
 <!-- entry roadmap-done 2298 -->
-| 事务精化候选 SD-TR-I | 已完成，待用户验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
+| 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
 
 <!-- entry limitations-scope 3797 -->
 
@@ -28,7 +28,7 @@
 | `TRObs.safe_mono`、`TRObs.viol_mono` | 证据增加时已确定的裁决不反转 | 仍有相容执行 |
 | `TREx.octets_gap` | 只看八位组时裁决为 Gap，且没有判定函数 | 具体执行 |
 | `TRRow.all_needs`、`TRRow.inj_needs` | 建立正确归属至少要 n 条来源记录；有单射证据时 n − 1 条 | n ≥ 2 |
-| `TRSource.last_row_safe` | 缺一条来源记录仍判 Safe | 代理每条响应至多取用一次，其余来源正确，执行正确且已了结 |
+| `TRSource.last_row_safe` | 正确且已了结的执行，隐藏一条来源记录后仍判 Safe（观察充分性，不是判定程序） | 代理每条响应至多取用一次，其余来源正确，执行正确且已了结 |
 | `TRHcc.v01_safe_sound`、`TRHcc.v2_safe_sound` | HCC-X 判 Safe 时，所有同样观察的执行都正确且已了结 | 不要求代理正确；代理的回答都是最终响应 |
 | `TRHcc.assoc_exactly` | HCC-X 关联冲突成立，当且仅当错误归属的回答已写完 | 任意执行 |
 | `TRHcc.gaps_closed` | 四次执行在 HCC-X v0.1 与 v0.2 两跳层为 Gap，在 SD-TR 为 Safe | 具体执行 |
