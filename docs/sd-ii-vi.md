@@ -502,3 +502,15 @@ SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察
 `rt_sealed`：RT 上 `so_stop` 取源站已关闭自己的连接（`x_shut`）。`stop_seals`：从这样的状态出发，之后无论发生什么（重置、放弃、代理的任何选择），`so_stop` 保持为真，不再出现 `ETake`，已取的不变，源站已收到未解析的内容也不再被取走。`end_shut`：代理看到连接结束时源站必已关闭。`sealed_runs`：`closed_untaken` 有剩余、`HIntact` 成立且已封闭，不是 Gap；`half_right` 第 5 步是 `HRestGap`。
 
 边界：`stop_seals` 成立，是因为 RT 的源站关闭后就不再解析已收到的内容。真实源站可能关闭写方向后仍处理缓冲，所以其他系统的 `so_stop` 必须各自证明，不能只凭传输层关闭来设。`TRConsume.Intact`、`Judge` 与这些结果都来自 SD-TR-III（#895），是候选，用户尚未评审；合入 main 不代表采用。
+
+## 三十六、F311：统一的最终判定接口（`theories/UFinalI.v`）
+
+把已登记的各部分放进一个记录 `obsF`（`UObsC.obsC` 加第二跳的封闭依据 `of_seal`）和一组判定：
+
+- 有效性 `FValid`：`UObsC.CValid`（V-C9 的两跳记录检查，长度日志绑定到写出）。
+- 冲突 `FConf`：`UObsC.CConf`（两跳冲突、`DMis`、长度冲突），或第二跳的请求消费不满足 `HIntact`。
+- 完整性 `FDone`：`DDone`（V-17）；第一跳每个视图满足 `vfull2`（V-C10 做出的目标身份，F302）；每个转发响应的长度在上下文中检查过且已知（F307、F308）；第二跳没有"有剩余而未封闭"（F301 与 F304，用封闭字段而不是 `brc`）。
+
+结果：`fverdicts`（互斥）；`fsafe_csafe`、`fsafe_dsafe`（最终 Safe 推出各部分的 Safe，没有放松）；`cviol_fviol`（各部分的违反仍是违反）；`intact_viol`（消费不完整即违反）；`rest_gap`（有剩余而未封闭为 Gap，不是违反）；`unknown_fgap`（长度未知为 Gap）。6 条定理 Print Assumptions 闭合。
+
+接口中哪些候选算数由用户决定：消费条件来自 SD-TR-III 的候选 `TRConsume.Intact`（#895，尚未评审）；V-C13 不在接口中。F312（在此接口上重跑历史 21 项、SD-TR 正反对照、HS、RT、RS 适用执行）是下一步。
