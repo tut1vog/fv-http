@@ -100,6 +100,20 @@ HTTP/3 双端的每次执行合在 `RefHFConforms.http3_conforms` 中，对端�
 
 结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
 
+带 QPACK 动态表的程序单独面对任意对端的总定理是 `RefHFConforms.http3_dynamic_conforms`，两个这样的程序在公平调度下必然完成由 `RefHFConforms.http3_dynamic_fair` 给出，见 [CONFORMANCE.md](CONFORMANCE.md#动态表程序面对任意对端)。
+
+### 与独立 HTTP/3 实现的互操作
+
+`interop3.py` 让程序与 nghttp3（C）和 quic-go（Go，使用它自己的 QUIC）双向通信。它不参与证明和构建，也不在 CI 中运行，因为两个对端需要另外构建。只使用回环网络。
+
+```sh
+# nghttp3 1.12.0 官方发布包，用 cmake 安装到 $NG
+gcc -O1 -Wall -o nw ref/interop3/nghttp3_worker.c -I$NG/include -L$NG/lib -lnghttp3 -Wl,-rpath,$NG/lib
+(cd ref/interop3/quic-go && go build -o "$OLDPWD/qg" .)
+# Python 环境需要 aioquic 与 pylsqpack
+python3 -B ref/interop3.py _build/ref-http ./nw ./qg
+```
+
 ## 与 HF 最终入口的对应
 
 REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。对应 HF [角色入口清单](../docs/hf-role-entry.md)如下。

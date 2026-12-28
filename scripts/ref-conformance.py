@@ -105,6 +105,32 @@ Check (@RefHFConforms.http3_dynamic :
     forall z c s k j, RefH3Twin.deep3 false cd sd z c s -> RefH3Run.c_life (RefH3Dynamic.y_base c) = RefH3Run.Finished3 ->
       List.nth_error jobs k = Some j -> ~ RefH3Finish.given_up z s (RefH3Safe.stream_of k) ->
       List.nth_error (RefH3Run.outcomes (RefH3Dynamic.y_base c)) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
+Check (@RefHFConforms.http3_dynamic_fair :
+  forall here there jobs c0 room wait f, RefH3Run.conn3_client there jobs = Some c0 ->
+    (forall w, room w < RefH3Wire.vlimit /\\ wait w < RefH3Wire.vlimit) ->
+    RefH3Fair.deep_schedule here c0 room wait f -> exists n, let '(z,c,s) := f n in
+      RefH3Twin.deep3 false (RefH3Dynamic.dyn3_open c0 (room false) (wait false))
+        (RefH3Dynamic.dyn3_open (RefH3Run.conn3_server here) (room true) (wait true)) z c s /\\
+      RefH3Finish.deep_well here there jobs c0 room wait z c s /\\
+      forall k j, List.nth_error jobs k = Some j -> ~ RefH3Finish.given_up z s (RefH3Safe.stream_of k) ->
+        List.nth_error (RefH3Run.outcomes (RefH3Dynamic.y_base c)) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
+Check (@RefHFConforms.http3_dynamic_conforms :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c c0 room wait T y,
+    RefH3Run.opened3 c0 -> RefH3Lone.lone (RefH3Dynamic.dyn3_open c0 room wait) T y ->
+    exists t c, let e := RefHFConforms.Quic3 c0 t c in
+      RefH3Any.Dynamic3 c0 room wait T y t c /\\ RefHFConforms.RefExec e /\\
+      (RefHFConforms.EnvOK W ch o h2c e -> RefHFConforms.ProvedConformance W ch o h2c e) /\\
+      (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e) /\\
+      (RefHFConforms.EnvOK W ch o h2c e -> RefH3Run.c_server c0 = false ->
+        forall id, HFH3Transport.identifiers HFH3Control.AtClient HFH3Transport.Bidi id ->
+        RefH3Safe.sent (RefH3Safe.acts3 T) id <> nil ->
+        exists k j cap l, id = RefH3Safe.stream_of k /\\ List.nth_error (RefH3Run.c_jobs c0) k = Some j /\\
+          RefH3Conform.asked3 (RefH3Safe.acts3 t) (RefH3Run.c_name c0) k j /\\
+          RefAim.request_origin (RefH3App.ask3 (RefH3Run.c_name c0) j) = Some o /\\
+          RefH3Writes.restates cap l id (RefH3Safe.sent (RefH3Safe.acts3 t) id) (RefH3Safe.sent (RefH3Safe.acts3 T) id)) /\\
+      forall w, RefH3Run.c_life (RefH3Dynamic.y_base y) = RefH3Run.Failed3 w ->
+        RefH3Fault.blame3 w <> RefH3Fault.OfThisSide /\\
+        (RefH3Tried.modest (RefH3Dynamic.y_in y) -> RefH3Any.Given_up c0 room wait T y w)).
 Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
   RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 

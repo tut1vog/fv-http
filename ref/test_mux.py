@@ -855,6 +855,12 @@ def h3_dynamic():
                       ((came(2, b"\x02", 0), came(6, b"\x02", 0)), 259),               # a second encoder stream
                       ((came(2, b"\x03", 0), came(6, b"\x03", 0)), 259),
                       ((came(2, CONTROL3, 0), came(6, CONTROL3, 0)), 259),
+                      # At once, before either has said its SETTINGS; and a
+                      # control stream that ends before them.
+                      ((came(2, b"\0", 0), came(6, b"\0", 0)), 259),
+                      ((came(2, CONTROL3, 0), came(6, b"\0", 0)), 259),
+                      ((came(2, b"\0", 0), b"reset 2 256\n"), 260),
+                      ((came(2, b"\0\4", 1),), 260),
                       ((came(2, b"\x02", 1),), 260),
                       ((came(2, b"\x03", 0), b"reset 2 256\n"), 260),
                       ((b"stopped 11 256\n",), 260), ((b"stopped 7 256\n",), 260),

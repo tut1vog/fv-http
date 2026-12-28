@@ -180,9 +180,9 @@ Proof.
         * rewrite <- Hx, <- Ed. rewrite <- Ed in Nu. destruct (offered_ends _ _ _ S d (in_or_app _ _ _ (or_intror (in_eq _ _))) Fi Nu) as (ps' & P' & ->). congruence.
       + unfold script_ok in Ok. destruct (c_server c0) eqn:Sv0.
         * assert (dir = Request) as ->.
-          { destruct Pd as [(x' & fin' & l & L & _ & _ & <-)|[_ ->]]; [|reflexivity]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd. exact (proj1 (se_lanes _ Sd _ _ L)). }
+          { destruct Pd as [(x' & fin' & l & L & _ & _ & <- & _)|[_ ->]]; [|reflexivity]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd. exact (proj1 (se_lanes _ Sd _ _ L)). }
           rewrite forallb_forall in Ok. exact (proj2 (ask_scan _ (Ok _ (nth_error_In _ _ Nt)))).
-        * destruct Pd as [(x' & fin' & l & L & _ & _ & <-)|[X _]]; [|congruence]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd.
+        * destruct Pd as [(x' & fin' & l & L & _ & _ & <- & _)|[X _]]; [|congruence]. destruct A as [[_ ->]|(So & _)]; [destruct (opened_fresh _ Op) as (_ & M0 & _); rewrite M0 in L; discriminate|]. pose proof (proj2 (so_core _ _ _ So)) as Sd. unfold side in Sd. rewrite Sv in Sd.
           destruct (script_reply c0 msgs _ _ ltac:(unfold script_ok; now rewrite Sv0) Sv0 Nt) as (q & Nq & F). rewrite <- Jb in Nq. assert (Lq : j / 4 < count c) by (unfold count; apply nth_error_Some; congruence).
           destruct (as_jobs _ _ _ Sd _ _ Lq Nq) as (l' & _ & L' & D & _). rewrite <- Ej in L'. assert (l' = l) as -> by congruence. rewrite D. exact (proj2 (reply_scan _ _ F)).
     - exists [],[]. assert (E : heard (events3 t ++ [e]) j = []) by (destruct (offered_heard _ _ _ S j) as [E|[(ps' & P' & _)|(y & Gr & _)]]; [exact E|congruence|destruct (uni_request _ _ (opening_uni _ _ _ Gr) Nu)]).
@@ -194,9 +194,9 @@ Proof.
   - destruct G as [Nu G]. rewrite Mo in Nu. revert G. apply (offered_uni _ _ _ _ _ _ _ _ S Ks); [unfold me; now rewrite Sv| |exact Nu]. intros [(d & -> & <- & F)|(code & ->)].
     + destruct Le as [[X|(j & X)]|[[X _]|(_ & [(d' & X & Ar)|[(j & k & X & _)|(j & k & X & _)]])]]; try discriminate. injection X as <-. destruct Ar as [(ps & P & _)|(y & _ & _ & X)]; [destruct (uni_request _ _ Nu (proj1 (script_request _ _ _ P)))|congruence].
     + destruct Le as [[X|(j & X)]|[[X _]|(_ & [(d' & X & Ar)|[(j & k & X & P)|(j & k & X & _)]])]]; try discriminate. injection X as <- _. destruct (Uw _ P Nu).
-  - destruct G as (seen & u & y & (id & r & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
-  - destruct G as (seen & u & y & (id & r & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
-  - destruct G as (id & r & y & f & z & T & H & Rd & Bad). destruct (proj2 (Tys _ _ _ T) eq_refl) as (ids & St'). destruct (cancels_heeded _ _ H _ St') as (ids' & St2). destruct (cancels_read _ _ _ _ St2 Rd) as (i & ? & -> & _). specialize (Bad 0 0). discriminate.
+  - destruct G as (seen & u & y & (id & r & _ & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
+  - destruct G as (seen & u & y & (id & r & _ & _ & T & _) & _). exact (proj1 (Tys _ _ _ T) eq_refl).
+  - destruct G as (id & r & y & f & z & _ & T & H & Rd & Bad). destruct (proj2 (Tys _ _ _ T) eq_refl) as (ids & St'). destruct (cancels_heeded _ _ H _ St') as (ids' & St2). destruct (cancels_read _ _ _ _ St2 Rd) as (i & ? & -> & _). specialize (Bad 0 0). discriminate.
   - exact (flawless _ _ _ _ _ Clear G).
   - destruct G as (Cr & code & ->). destruct Le as [[X|(j & X)]|[[X _]|(_ & [(d' & X & Ar)|[(j & k & X & _)|(j & k & X & P)]])]]; try discriminate. injection X as <- _.
     destruct (script msgs id) as [ps|] eqn:E; [|now destruct P]. destruct (control_apart (c_server c) _ (proj1 (script_request _ _ _ E))) as [N1 N2]. destruct Cr; contradiction.

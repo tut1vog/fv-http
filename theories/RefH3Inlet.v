@@ -439,12 +439,12 @@ Proof.
       - now left. }
     destruct (read_one Open B) as [| | | |f y1] eqn:Rb; try (apply Wait; intros; congruence); [destruct Rp|]. destruct Rp as [-> Rp]. destruct (settings_enter (me (y_base y)) room' wait') as (st0 & ->). destruct (settings_in room' wait') as [-> ->].
     destruct (adopt room' wait') as [en a] eqn:Ad. do 3 eexists. split; [reflexivity|].
-    assert (Wn : forall j, j <> kc -> way_of ((kc,Straight) :: y_ways y) j = way_of (y_ways y) j) by (intros j Nj; rewrite way_new; now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence).
+    assert (Wn : forall j, j <> kc -> way_of ((kc,Straight) :: (kc,Greeting []) :: y_ways y) j = way_of (y_ways y) j) by (intros j Nj; rewrite !way_new; now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence).
     assert (Pre : forall j, sent (match a with [] => [] | _ => [H3Send (my_encoder (c_server (y_base y))) a false] end) j = if j =? my_encoder r then a else []) by (intros j; rewrite Sv; destruct a; [now destruct (_ =? _)|]; unfold sent; cbn [flat_map sent1]; rewrite app_nil_r, Nat.eqb_sym; reflexivity).
     constructor; try reflexivity.
     - apply Ca; [unfold my_hello, vint; discriminate|]. rewrite H0, st. cbn [app]. now rewrite <- app_assoc, Rp.
     - apply uni_in; try reflexivity; auto; [right; eexists; split; reflexivity| |]; cbn [set_enc set_ways y_ways].
-      + intros c [<-|I]; [right; reflexivity|now left].
+      + intros c [<-|[<-|I]]; [right; reflexivity|right; reflexivity|now left].
       + rewrite way_new, Nat.eqb_refl. congruence.
     - apply onto_refl.
     - apply log_same.

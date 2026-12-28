@@ -3,6 +3,7 @@
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes HFUri HFH3Session HFQpackAudit RefH3 RefH3Mind RefH3App RefH3Run RefH3Safe RefH3Fault RefH3Origin RefH3Pair RefH3Closed RefH3Side RefH3Wide RefH3Through RefH3Dynamic RefH3Twin RefH3Finish RefH3Ex.
+From FvHttp Require RefH3Lone RefH3Tried.
 Import ListNotations String.StringSyntax.
 
 Fixpoint deep_walk (ms : list (bool * move3)) (x : history * dyn3 * dyn3) : option (history * dyn3 * dyn3) :=
@@ -59,4 +60,19 @@ Proof.
   pose proof (walk_deep _ _ _ _ _ _ _ _ _ D E') as D'. split; [exact D|]. lazy in O. injection O as <-. lazy in E. injection E as <- <- <-. split; [lazy; reflexivity|]. split; [lazy; reflexivity|].
   split; [apply finnedb_ok; lazy; reflexivity|]. split; [apply finnedb_ok; lazy; reflexivity|]. split; [exact D'|]. lazy in E'. injection E' as <- <- <-.
   split; [eexists; cbn [app]; reflexivity|]. split; [lazy; reflexivity|]. split; [lazy; reflexivity|]. lazy. tauto.
+Qed.
+
+(** ** A peer that is none of these programs *)
+Fixpoint alone (y : dyn3) (T : trace3) (es : list event3) : dyn3 * trace3 :=
+  match es with [] => (y,T) | e :: es => alone (fst (dyn3_did y e)) (T ++ [(e,snd (dyn3_did y e))]) es end.
+Lemma alone_lone y0 es : forall T y, RefH3Lone.lone y0 T y -> let '(y',T') := alone y T es in RefH3Lone.lone y0 T' y'.
+Proof. induction es as [|e es IH]; intros T y L; cbn [alone]; [exact L|]. apply IH. now constructor. Qed.
+(** Its encoder stream asks for a line that is not in the table: the
+    server gives up at that event, for that reason. *)
+Definition no_such_line : list event3 := [H3Begin alpn_h3;H3Came (mkDelivery 2 [x00;x04;x00] false);H3Came (mkDelivery 6 [x02;x00] false);H3Leave].
+Theorem refused_line : exists T y, RefH3Lone.lone (dyn3_open (conn3_server name) 4096 4) T y /\ events3 T = no_such_line /\ c_life (y_base y) = Failed3 BadInstruction /\ RefH3Tried.modest (y_in y) /\
+  In (H3Close 513) (acts3 T).
+Proof.
+  pose proof (alone_lone (dyn3_open (conn3_server name) 4096 4) no_such_line [] _ (RefH3Lone.LN_open _)) as L. destruct (alone _ _ _) as [y T] eqn:E. lazy in E. injection E as <- <-. do 2 eexists.
+  split; [exact L|]. split; [reflexivity|]. split; [reflexivity|]. split; [intros id l; discriminate|]. lazy. tauto.
 Qed.
