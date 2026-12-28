@@ -514,3 +514,25 @@ SD-TR 证明（`TRConsumeHcc`，依赖 #893 与 #895）：`intact_seen`（观察
 结果：`fverdicts`（互斥）；`fsafe_csafe`、`fsafe_dsafe`（最终 Safe 推出各部分的 Safe，没有放松）；`cviol_fviol`（各部分的违反仍是违反）；`intact_viol`（消费不完整即违反）；`rest_gap`（有剩余而未封闭为 Gap，不是违反）；`unknown_fgap`（长度未知为 Gap）。6 条定理 Print Assumptions 闭合。
 
 接口中哪些候选算数由用户决定：消费条件来自 SD-TR-III 的候选 `TRConsume.Intact`（#895，尚未评审）；V-C13 不在接口中。F312（在此接口上重跑历史 21 项、SD-TR 正反对照、HS、RT、RS 适用执行）是下一步。
+
+## 三十七、用户对 SD-TR-III（#895）的验收与 v0.2 冻结清单（11:22）
+
+裁决中与 SD-II 有关的部分：
+
+- `Judge` 作为限定执行域内的响应归属参考规约（`right_sound`、`right_exactly`，限定：`Run true` 的登记真实性由具体执行证明；等价性依赖 `Once`、`Shown`、`EOK (unplaced …)`；`Right` 是保守的字节来源语义）。不能把任意 `¬Judge` 解释为归属错误。
+- 请求边界的统一候选 `BoundaryOK = Starts ∧ Within ∧ EndCorrect`，暂不冻结。`EndCorrect`（已宣告结束的请求结尾正确）由 SD-TR-IV（TR31）提取；`end_short` 说明只有 `Intact` 不够。V-C11 取消单独接入；V-C11、V-C12 与结尾正确性合为这一统一候选。修正表述：少读本身可以合法，违反 `Starts` 的是把剩余重新解释为另一条请求。
+- 响应归属与请求边界是两项独立的安全义务（`later_apart`）。`UFinalI` 据此把冲突分为 `FConfR`（归属，`UObsC.CConf`）与 `FConfB`（边界，目前为 `¬HIntact`），`fviol_kind` 指出违反属于哪一项。
+- 停止写入、关闭连接、停止读取、解除通信义务分别建模。判定原则：已发生边界错误为 Viol；已证明剩余得到合法处置且其他义务了结为 Safe；只知道连接关闭、无法确定剩余如何处置为 Gap；能否推出合法处置尚无证明为 OPEN。`UConsume.so_stop` 对应"停止读取"；`rest_sealed` 是充分条件，以后应允许其他合法处置（继续完成原请求的消费、有依据地丢弃）。
+
+**v0.2 冻结清单（更新）：**
+
+| 项 | 状态 |
+|---|---|
+| 目标身份（F302） | 已接入 RT，`two_slashes` 判 Safe |
+| 允许转换规则（V-C13，F310） | 候选，附回归，待用户裁决 |
+| 观察证据真实性：长度证据与执行动作绑定（F309） | 未做 |
+| 未知状态传播与覆盖（F307、F308） | 已做 |
+| 部分消息、未消费消息、在途事务（F301、F304） | 统一接口中以封闭字段处理；RT 上封闭依据已证（SD-TR） |
+| 请求边界 `BoundaryOK` | **依赖 SD-TR-IV**：TR31（`EndCorrect`）、TR32（充分性）、TR33（具体执行接入）的结果决定 v0.2 如何接入 |
+| 统一判定接口（F311） | `UFinalI`，归属与边界分开 |
+| 完整回归（F312） | 未做，在 SD-TR-IV 之后的最终接口上进行 |

@@ -22,6 +22,11 @@
     intact is a violation); [rest_gap] (a rest without the seal is a Gap,
     not a violation, F304); [unknown_fgap] (an unknown length is a Gap).
 
+    The boundary obligation is [HIntact] only: the user's candidate
+    [BoundaryOK] also asks [EndCorrect] (an announced end is right,
+    [TRConsume.end_short]), which SD-TR-IV (TR31) is to extract; how
+    v0.2 takes it in depends on SD-TR-IV.
+
     Which candidates are in this interface is the user's to decide: the
     consumption condition is SD-TR-III's candidate [TRConsume.Intact]
     (#895, not yet reviewed), V-C13 is not in it. *)
@@ -39,7 +44,13 @@ Definition hopB (f : obsF) : XOneH1B.hobs := tb (cut f).
 Definition sealedB (f : obsF) : UConsume.sealed_obs := UConsume.Sealed (hopB f) (of_seal f).
 
 Definition FValid f := UObsC.CValid (of_c f).
-Definition FConf f := UObsC.CConf (of_c f) \/ ~ UConsume.HIntact (hopB f).
+(** Two obligations, kept apart (the user's ruling on #895): response
+    attribution ([FConfR]) and request boundaries ([FConfB]).  Neither
+    covers the other ([TRConsume.later_apart]); [fviol_kind] says which
+    one a violation breaks. *)
+Definition FConfR f := UObsC.CConf (of_c f).
+Definition FConfB f := ~ UConsume.HIntact (hopB f).
+Definition FConf f := FConfR f \/ FConfB f.
 Record FDone (f : obsF) : Prop := {
   fd_settled : UObsD.DDone (UObsC.oc_obs (of_c f));
   fd_targets : Complete UTargetRT.vfull2 final1 (ta (cut f));
@@ -54,6 +65,9 @@ Definition FIll f := ~ FValid f.
 Theorem fverdicts f : ~ (FSafe f /\ FViol f) /\ ~ (FSafe f /\ FGap f) /\ ~ (FViol f /\ FGap f) /\
   (FIll f -> ~ FSafe f /\ ~ FViol f /\ ~ FGap f).
 Proof. unfold FSafe, FViol, FGap, FIll. tauto. Qed.
+
+Theorem fviol_kind f : FViol f -> FValid f /\ (FConfR f \/ FConfB f).
+Proof. intros (V & C). split; [exact V|exact C]. Qed.
 
 Theorem fsafe_csafe f : FSafe f -> UObsC.CSafe (of_c f).
 Proof.
