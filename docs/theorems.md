@@ -5462,7 +5462,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md) 与 [`sd-tr-v-e.md`](sd-tr-v-e.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md) 与 [`sd2-i.md`](sd2-i.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5553,7 +5553,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRSyncEx.order_disputed` | 源站颠倒次序作答：原参考规约接受，核心定义拒绝 | 具体历史，不是可达执行 |
 | `TRInteg.fit_machine`、`TRInteg.allfit_kinds` | 内容完整性层可以逐步检查；它与核心的衔接 | 转换来源的关系由外部给出 |
 | `TRIntegMake.head_two`、`TRIntegMake.enough` | 同一条 HEAD 响应对一个资源正确，对另一个错误；同时登记编码、长度与授权即可裁决单次转换 | 前者为具体执行；后者要求写出的内容就是登记的内容 |
-| `TRApart.boundary_alone`、`TRApart.attribution_alone`、`TRApart.link_alone`、`TRApart.state_alone`、`TRApart.switch_alone`、`TRApart.end_alone` | 原 `Sync` 的每个分量都有只违反它的历史；对 `Sync2` 的七个分量尚未证明 | 具体历史，不是可达执行 |
+| `TRApart.boundary_alone`、`TRApart.attribution_alone`、`TRApart.link_alone`、`TRApart.state_alone`、`TRApart.switch_alone`、`TRApart.end_alone` | 原 `Sync` 的每个分量都有只违反它的历史；`Sync2` 的七个分量见 `TRSeven.seven_independent` | 具体历史，不是可达执行 |
 | `TRApart.closes_free` | 响应种类不变时，最终响应之后不再有别的响应自动成立 | 实际历史 |
 | `TRWhen.crossing_stays`、`TRWhen.crossing_catches` | 源站颠倒次序作答在代理读到时即可识别，不可修复；无论怎样交付，原 `Sync` 也拒绝 | 实际历史 |
 | `TRWhen.sync_two`、`TRWhen.link_from_hop` | 核心定义 `TRWhen.Sync2` 与原 `TRSync.Sync` 的精确差别；单跳对应与归属合起来推出事务对应 | 实际历史 |
@@ -5562,6 +5562,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRWhenEx.unseen_yet`、`TRWhenEx.unsent_apart`、`TRWhenEx.parts_and_twice` | 原 `Sync` 不识别未交付的乱序，拒绝从未写出的错误选择，接受完整的重复交付 | 具体历史，不是可达执行 |
 | `TRKinds.desync_exact`、`TRKinds.integrity_sound`、`TRKinds.classes_there` | v0.2 的派生分类：失步一类恰好是 Desync，完整性一类蕴含内容错误，每个 Viol 与 Gap 都有归类 | 含 HEAD 与自产表示的两跳域，不要求代理正确；第一项要求上游响应已登记，上游记录缺失时只有可靠性 |
 | `TRKinds.recoding_open`、`TRKinds.gap_undecided` | 正确的重新编码只列为证据不足；同一观察可来自一个正确和一个错误的执行 | 具体可达执行 |
+| `TRSeven.seven_independent`、`TRSeven.not_implied` | `Sync2` 的每个分量都有只违反它的实际历史，不能由其余六个推出 | 具体历史，不是可达执行 |
+| `TRCore.sync2_core`、`TRCore.core_sync2`、`TRCore.core_facts` | 按登记与按八位组两种核心的关系；后者恰好排除七类失步事实，并要求读入与自产回答各出自自己的请求 | 反向要求登记能衔接，且已开始的回答含有所登记响应的八位组 |
+| `TRCore.hop_linked_right` | 请求边界正确、登记自洽、单跳不错配时，读入的每个八位组都是为对应请求写出的 | 实际历史 |
+| `TRSeven.whole_is_less`、`TRSeven.some_again` | 整条响应的重复提交严格弱于八位组的重复；不绑定完整区间时两者等价 | 实际历史；下游的消息分界没有登记 |
+| `TRSeven.own_core`、`TRSeven.unasked_kept` | 只有登记出错的历史被 `Sync2` 拒绝而被 `Core` 接受；没有请求的响应只由登记检查或 `HopRight` 拒绝 | 具体历史，不是可达执行 |
+| `TRCut.core_cut`、`TRCut.system_right`、`TRCut.cut_reached` | 源站任意取长度：核心接受当且仅当已取的长度都对；每个错误的长度都可达 | 一条连接，无代理交付；对 `Core` 陈述 |
+| `TRCutEnd.core_end`、`TRCutEnd.end_reached`、`TRCutEnd.sound_core` | 客户端按任意规则宣告响应结束：核心拒绝当且仅当宣告的不是一条完整的最终响应 | 一个请求，一条连接；对 `Core` 陈述 |
+| `TRLevel.run_level`、`TRLevel.other_level` | HF 有序执行没有不一致的协议切换；客户端取错模式时恰好被拒绝 | 有序执行，不含提前作出最终响应 |
+| `TRAgree.conflicts_desync2`、`TRAgree.make_desync` | 首轮域上 v0.2 的冲突恰好是 `Sync2` 意义下的失步；自产表示域上三种核心的失步相同 | 两个两跳域，前者要求观察完整 |
+| `TRAgree.joined_once`、`TRAgree.joined_twice` | 首轮域上同一次执行既有不重复交付的历史，写出过上游八位组时也有重复的历史 | 首轮两跳域 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
