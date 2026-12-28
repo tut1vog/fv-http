@@ -131,7 +131,7 @@ HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游
 ## 七、RS-III 移交（PR #877，尚未合入，仅登记）
 
 - **RS-P5：** 同一条可达执行，有两组八位组一致、行为都被 HF 允许的历史，一组判 Safe，一组判 Gap（`RSTwoWays.two_ways`）。两者的区别只在代理答复 417 时，历史登记的是请求已读完还是只看到请求头。抽取规则需要按实现自己的读取结果，登记答复时请求是否已读完；加上这一条后裁决唯一（`RSFaithful.verdict_stable`）。`told_whole` 的两组历史列为回归用例。这与 V-C1 和 HF-X 的 `HFXHeadAt` 区间事实同类。
-- **RS-P6（用户已接受为投影缺口，交 SD-II）：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。`UHfx` 的投影与 HF-X 的阶段直接衔接：写方记录上的请求是客户端开始的请求（`HFXOctets.Generated`），它的阶段为 Ended 当且仅当每个八位组都已写出（`UHfx.written_stage`，即 `HFXOctets.WrittenWhole`）；只写出一部分或完全没写出的请求是 Going（客户端看到连接结束后为 Aborted），不会是 Ended。两跳投影中，上游请求只能在已打开的连接上开始（`HFXProxy.PSend` 要求连接存在）。
+- **RS-P6（用户已接受为投影缺口，交 SD-II；`UHfx.written_stage` 已获批准）：** 上游请求按意图登记为已送出，不区分全部写出、写出一部分和连接没有打开；后两种裁决总是 Gap，保守但无法了结。`UHfx` 的投影与 HF-X 的阶段直接衔接：写方记录上的请求是客户端开始的请求（`HFXOctets.Generated`），它的阶段为 Ended 当且仅当每个八位组都已写出（`UHfx.written_stage`，即 `HFXOctets.WrittenWhole`）；只写出一部分或完全没写出的请求是 Going（客户端看到连接结束后为 Aborted），不会是 Ended。两跳投影中，上游请求只能在已打开的连接上开始（`HFXProxy.PSend` 要求连接存在）。
 - **RS-P5（用户已接受，纳入统一投影要求）：** 登记答复时请求是否已读完，按实现自己的读取结果；`UHfx` 中服务器的读取取自它实际的 `XsTake`，请求头读取的区间来自 `HFXHeadAt`。
 
 ## 八、SD-II-VI-3：目标身份、响应转换、信息性响应、部分消息
@@ -149,6 +149,8 @@ RT 的 `RTRightEx.two_slashes_gap`：请求 `OPTIONS //x` 在正确且完整的�
 | `UTarget.slashes` | RT 的请求：旧分类 `TUnsupported`，新分类 `TIdent` |
 | `UTarget.cases_kept` | `SNTarget.tclass_cases` 的其余情形（`*`、`http://a`、CONNECT、`/x`）类别不变；`GET //x` 仍为 `TIdent` |
 
+**用户裁决：批准纳入 v0.2。** 后续要求（F290、F291）：证明新身份的 authority 为 Host 给出的 `a`、path 为 `//x`，且不会与其他资源的身份合并；接入 RT 的 `two_slashes_gap`，证明该正确执行由 Gap 变为 Safe；核查 H2、H3 的目标身份缺口。
+
 这是完整性方向的放宽，不涉及冲突判定。尚未完成：把 `tclass2` 代入 RT 的观察，证明 `two_slashes` 在 V-C10 下判 Safe；以及 REF 的 HTTP/2、HTTP/3 来源（`RSH2.h2_wide_gap`、`RSH3.h3_wide_gap`），需要先确认它们是否属于同一原因。
 
 ### O-RT-1 响应转换（V-C4，`theories/UConvR.v`）
@@ -163,6 +165,8 @@ HCC-X v0.1 的转换关系 `XTwo.fwd1` 要求保留所有端到端字段，端�
 | `UConvR.auth_info_r` | RT 的响应删除该字段后，在 `fwd1r` 下是合法转换，在 `fwd1` 下不是 |
 
 尚未完成：以 `fwd1r` 构造两跳判定器，并重跑 `UMech.m28` 等依赖转换的回归。
+
+**用户裁决（复审 `b10ea88c`）：方向批准，整合前须补约束。** 列入 `remade_resp` 的字段在 `fwd1r` 中不再受保持关系约束，但“允许重建”不等于“允许任意修改”。`HFProxy.FwdResp` 对这些字段另有约束（Date：`fr_date`、`fr_date_made`、`fr_dated`；代理认证字段：`fr_proxy_auth`；Via：`fr_via`；Content-Length：`fr_length`、`fr_framed`），`fwd1r` 没有包含它们：例如只有 Date 被无依据改写的响应，`fwd1r` 不会发现差异。V-C4 正式应用前，须把字段分为必须保持（比较有效语义）、允许删除（有独立协议或代理操作依据）、允许重建（检查适用的重建约束）、不属于当前安全性质（登记排除理由）四类（F292、F293）。不要求复制 `FwdResp` 的全部合规要求，只确定哪些转换差异具有独立的通信错误意义。在此之前 V-C4 只是登记的候选。
 
 ### V-12 信息性响应（仅登记）
 
