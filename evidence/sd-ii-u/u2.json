@@ -1,0 +1,247 @@
+{
+ "stage": "SD-II-U-II",
+ "report": "docs/sd-ii-u2.md",
+ "status": "pending_review",
+ "units": [
+  {
+   "id": "PH-01",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "HCCv1.ph01"
+   ]
+  },
+  {
+   "id": "PH-05",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist2.body_next"
+   ]
+  },
+  {
+   "id": "PH-08",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist3.starts_inside",
+    "UHist1F.starts_inside_x"
+   ]
+  },
+  {
+   "id": "PH-10",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist2.field_split"
+   ]
+  },
+  {
+   "id": "PH-19",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist2.early_cut"
+   ]
+  },
+  {
+   "id": "PH-20",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "UHist1.early_end"
+   ]
+  },
+  {
+   "id": "PH-23",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "HCCv1.ph23"
+   ]
+  },
+  {
+   "id": "PH-24",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist1.ph24"
+   ]
+  },
+  {
+   "id": "PH-33",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "UHist1F.starts_inside_x"
+   ]
+  },
+  {
+   "id": "PH-39",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist3.ph39_next"
+   ]
+  },
+  {
+   "id": "PH-40",
+   "class": "strict",
+   "facts": [],
+   "names": [
+    "SHist3.cross_record"
+   ]
+  },
+  {
+   "id": "PH-06",
+   "class": "facts_suffice",
+   "facts": [
+    "F-095"
+   ],
+   "names": [
+    "UHist1F.crosses_x"
+   ],
+   "kettle_own": true
+  },
+  {
+   "id": "PH-32",
+   "class": "facts_suffice",
+   "facts": [
+    "F-065",
+    "F-066",
+    "F-070"
+   ],
+   "names": [
+    "UHist1.early_end"
+   ],
+   "kettle_own": true
+  },
+  {
+   "id": "PH-03",
+   "class": "facts_suffice",
+   "facts": [
+    "F-001",
+    "F-145",
+    "F-146",
+    "F-147"
+   ],
+   "names": [
+    "UHist1.other_end"
+   ],
+   "kettle_own": false
+  },
+  {
+   "id": "PH-02",
+   "class": "facts_suffice",
+   "facts": [
+    "F-005",
+    "F-008",
+    "F-009",
+    "F-156"
+   ],
+   "names": [
+    "UHist1.early_end"
+   ],
+   "kettle_own": false
+  },
+  {
+   "id": "PH-29",
+   "class": "evidence_short",
+   "facts": [
+    "F-043"
+   ],
+   "names": [
+    "UHist1.w29_safe"
+   ]
+  },
+  {
+   "id": "PH-30",
+   "class": "evidence_short",
+   "facts": [
+    "F-045"
+   ],
+   "names": [
+    "UHist1.w30_safe"
+   ]
+  },
+  {
+   "id": "PH-11",
+   "class": "not_desync",
+   "facts": [
+    "F-048",
+    "F-049"
+   ],
+   "names": [
+    "UHist2.w_first"
+   ]
+  },
+  {
+   "id": "PH-12",
+   "class": "not_desync",
+   "facts": [
+    "F-050",
+    "F-051"
+   ],
+   "names": [
+    "UHist2.w_first"
+   ]
+  },
+  {
+   "id": "PH-26",
+   "class": "not_desync",
+   "facts": [
+    "F-038"
+   ],
+   "names": [
+    "XOneH2.h2_inorder"
+   ]
+  },
+  {
+   "id": "PH-27",
+   "class": "definition",
+   "facts": [
+    "F-039",
+    "F-040"
+   ],
+   "names": []
+  },
+  {
+   "id": "PH-21",
+   "class": "open",
+   "facts": [
+    "F-062",
+    "F-063"
+   ],
+   "names": []
+  },
+  {
+   "id": "PH-25",
+   "class": "open",
+   "facts": [
+    "F-037"
+   ],
+   "names": []
+  },
+  {
+   "id": "PH-28",
+   "class": "open",
+   "facts": [
+    "F-041",
+    "F-042"
+   ],
+   "names": [
+    "XTwo.ConvQ"
+   ]
+  }
+ ],
+ "new": [
+  "UHist2.FirstReq",
+  "UHist2.w_first"
+ ],
+ "limits": [
+  "U-II-1",
+  "U-II-2",
+  "U-II-3",
+  "U-II-4"
+ ]
+}
