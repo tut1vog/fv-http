@@ -253,7 +253,7 @@ Theorem run_seen : exists a b c d e f g,
   (h_c unit g = hd2 /\ h_r unit g = th /\ x_f (h_n unit g) = [FShut] /\ j_over (nj unit g) = true /\ VIEWS g (vws 0) /\ HGap (Ex true true g (vws 0))).
 Proof.
   destruct run_all as (a & b & c & d & e & l1 & o & cc & (Ra & G1 & G2 & G3 & G4 & (Ha1 & Ha2 & _ & Ha4 & Ha5 & _ & Ha7) & (Hb1 & _ & _ & Hb4 & Hb5 & Hb6 & _ & _ & Hb9) & (Hc1 & _ & Hc3 & Hc4) & (Hd1 & _ & _ & Hd4 & Hd5 & _ & Hd7 & Hd8 & _) & (He1 & He2 & _ & Tw)) &
-    (Pa & Pb & Pc & Pd & Pe) & Ia & Id & At1 & _ & Gb & (ob1 & Cb & Lb) & (Va & Vb & Vc) & (oa1 & Ca & La & Ma) & Md & Vd & (f & l2 & o2 & G5 & Hf1 & _ & Pf & Hf4 & Vf & Hf5 & Hf6 & Cf & Lf & Gf & At2 & _) & (g & o3 & G6 & Hg1 & Hg2 & Pg & Hg4 & Hg5 & Vg & Hg6 & Cg & Lg & Mg & Ig)).
+    (Pa & Pb & Pc & Pd & Pe) & Ia & Id & At1 & _ & Gb & (ob1 & Cb & Lb) & (Va & Vb & Vc) & (oa1 & Ca & La & Ma) & Md & Vd & (f & l2 & o2 & G5 & Hf1 & _ & Pf & Hf4 & Vf & Hf5 & Hf6 & Cf & Lf & Gf & At2 & _) & (g & o3 & G6 & Hg1 & Hg2 & Pg & Hg4 & Hg5 & Vg & Hg6 & Cg & Lg & Mg & Ig & _)).
   assert (Rb : Erun2 b) by exact (go_run _ _ Ra G1). assert (Rf : Erun2 f) by exact (go_run _ _ (go_run _ _ (go_run _ _ (go_run _ _ Rb G2) G3) G4) G5).
   assert (H1 : NgxJoint.Held (l_end l1) q_msg).
   { refine (held_at b [t_exp] 0 l1 Rb Hb4 ltac:(repeat constructor) ltac:(cbn; lia) _ _ ltac:(cbn; lia)); [unfold nj; rewrite Gb; cbn [concat]; rewrite app_nil_r; reflexivity|unfold nj; rewrite Hb6; reflexivity]. }

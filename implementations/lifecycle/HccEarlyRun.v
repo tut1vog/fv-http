@@ -74,6 +74,11 @@ Lemma u6_W : l_W (snd U6) = W5. Proof. vm_compute. reflexivity. Qed.
 Lemma u4_W : l_W (snd U4) = W5. Proof. vm_compute. reflexivity. Qed.
 Lemma u4_log : map (whole_text bd) (b_log (p_back (q_p (fst U4)))) = [t_exp; t_exp]. Proof. vm_compute. reflexivity. Qed.
 Lemma u6_log : map HC.text (b_log (p_back (q_p (fst U6)))) = [t_exp; t_exp]. Proof. vm_compute. reflexivity. Qed.
+Local Transparent Y1 Y2 Y3 V2 V3 V4.
+Lemma whole_logs : map (whole_text bd) (b_log (p_back (q_p (fst V2)))) = [t_exp] /\ map (whole_text bd) (b_log (p_back (q_p (fst V4)))) = [t_exp] /\
+  map (whole_text bd) (b_log (p_back (q_p (fst V5)))) = [t_exp] /\ map (whole_text bd) (b_log (p_back (q_p (fst U6)))) = [t_exp; t_exp].
+Proof. repeat match goal with |- _ /\ _ => split end; vm_compute; reflexivity. Qed.
+Local Opaque Y1 Y2 Y3 V2 V3 V4.
 Lemma eq_u : U1 = hread V5 3 h_part /\ U5 = hmore U4 h_exp bd. Proof. split; reflexivity. Qed.
 Global Opaque V5 U1 U2 U3 U4 U5 U6.
 Lemma puts_w : Forall Out_ok (qputs Y2 cD). Proof. exact (proj1 (proj2 puts_1)). Qed.
@@ -208,6 +213,24 @@ Proof.
   exact (XKeep _ _ _ _ _ _ _ _ _ _ _ true _ _ _ _ kB f _ X0 eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl).
 Qed.
 Local Abbreviation SCENE := (Scene unit 1024 hd2 [q_exp; q_exp] []).
+(** The premises of the results on whose a response is, in a state of these
+    runs. *)
+Lemma scene_at Hs f xq l r nx os : starts Hs all_c -> (f_kept unit f = [] \/ exists it, f_kept unit f = [it] /\ FlagsOf q_exp (d_flags unit (i_end it))) -> FlagsOf q_exp (d_flags unit (cur unit f)) ->
+  d_stat unit (cur unit f) = DGo \/ d_stat unit (cur unit f) = DBlk -> d_st unit (cur unit f) = MDone \/ d_st unit (cur unit f) = MData /\ so_far unit (cur unit f) = Some h_part /\ d_curr unit (cur unit f) = 5%N ->
+  map (whole_text bd) (b_log (p_back (q_p xq))) = os -> NgxHF.Short (concat os) -> NgxPartial.Going (x_j nx) -> SCENE (gof unit (Est Hs (Sst f xq) l r nx)).
+Proof.
+  intros St Kf Fc Lv Hd Lg Sh Go. assert (Nr : nreq unit f < 2) by (unfold nreq; destruct Kf as [->|(it & -> & _)]; cbn; lia). split.
+  - exact plain_qs. - apply Nat.leb_le. vm_compute. reflexivity. - apply writes_qs. exact St. - exact Nr.
+  - unfold FlagsSeen. change (s_f unit (g_s unit (gof unit (Est Hs (Sst f xq) l r nx)))) with f. intros n w0 q Q1 Q2 _. assert (q = q_exp) as -> by (destruct n as [|[|[|n]]]; cbn in Q2; congruence).
+    destruct Kf as [Kf|(it & Kf & Fi)]; rewrite Kf in Q1; destruct n as [|[|n]]; cbn in Q1; try (destruct n; discriminate Q1); try discriminate Q1; injection Q1 as <-; assumption.
+  - exact Lv.
+  - right. destruct Hd as [Hd|(H1 & H2 & H3)]; [left; exact Hd|right]. change (s_f unit (g_s unit (gof unit (Est Hs (Sst f xq) l r nx)))) with f. rewrite H1, H2, H3. repeat split; discriminate.
+  - unfold msgs. change (p_of unit (g_s unit (gof unit (Est Hs (Sst f xq) l r nx)))) with (q_p xq). replace (body_now unit [q_exp; q_exp] (g_s unit (gof unit (Est Hs (Sst f xq) l r nx)))) with bd; [rewrite Lg; exact Sh|].
+    unfold body_now. change (s_f unit (g_s unit (gof unit (Est Hs (Sst f xq) l r nx)))) with f. destruct (nreq unit f) as [|[|n]]; [reflexivity|reflexivity|lia].
+  - exact Go.
+Qed.
+Lemma short1 : NgxHF.Short (concat [t_exp]). Proof. unfold NgxHF.Short. vm_compute. discriminate. Qed.
+Lemma short2 : NgxHF.Short (concat [t_exp; t_exp]). Proof. unfold NgxHF.Short. vm_compute. discriminate. Qed.
 Lemma len_all : length t_exp = length th + 5. Proof. vm_compute. reflexivity. Qed.
 (** What nginx has taken of a request whose body it has not. *)
 Lemma ip_nA K nx g wj w ls E F m0 s0 : (exists c, c_ph s0 = IVNgxCaller.PLen c) -> stands s0 = Z.of_nat (length K + length th) -> got (c_ph s0) = K ++ enc th ->
@@ -245,18 +268,18 @@ Theorem run_all : exists a b c d e l1 o cc, (Erun2 a /\ go a b /\ go b c /\ go c
     l_W (h_l unit d) = W5 /\ SCENE (gof unit d)) /\
   (h_c unit e = all_c /\ h_n unit e = h_n unit d /\ h_r unit e = h_r unit d /\ Two (gof unit e) l1 o cc)) /\
   (Hap_at a V2 /\ Hap_at b V4 /\ Hap_at c V5 /\ Hap_at d U4 /\ Hap_at e U6) /\
-  NgxPartial.ngx_ip (x_j (h_n unit a)) = Some (0, length th) /\ NgxPartial.ngx_ip (x_j (h_n unit d)) = Some (length t_exp, length t_exp + length th) /\ life_at [] l1 = (0, length t_exp) /\ accepted (l_end l1) /\ j_got (x_j (h_n unit b)) = enc t_exp /\
+  NgxPartial.ngx_ip (x_j (h_n unit a)) = Some (0, length th) /\ NgxPartial.ngx_ip (x_j (h_n unit d)) = Some (length t_exp, length t_exp + length th) /\ life_at [] l1 = (0, length t_exp) /\ (accepted (l_end l1) /\ SCENE (gof unit a) /\ SCENE (gof unit b) /\ SCENE (gof unit c) /\ SCENE (gof unit e)) /\ j_got (x_j (h_n unit b)) = enc t_exp /\
   (exists o1, j_cur (x_j (h_n unit b)) = Some o1 /\ o_left o1 = false) /\ (j_over (x_j (h_n unit a)) = false /\ j_over (x_j (h_n unit b)) = false /\ j_over (x_j (h_n unit c)) = false) /\ (exists o1, j_cur (x_j (h_n unit a)) = Some o1 /\ o_left o1 = true /\ Meth (o_req o1) m_post) /\ Meth (o_req o) m_post /\ j_over (x_j (h_n unit d)) = false /\
   (exists f l2 o2, go e f /\ h_c unit f = all_c /\ h_r unit f = t_exp ++ t_exp /\ Hap_at f U6 /\ early (x_j (h_n unit f)) = false /\ j_over (x_j (h_n unit f)) = false /\ x_e (h_n unit f) = E5 /\ j_lives (x_j (h_n unit f)) = [l1; l2] /\
-    j_cur (x_j (h_n unit f)) = Some o2 /\ o_left o2 = false /\ j_got (x_j (h_n unit f)) = enc (t_exp ++ t_exp) /\ life_at [] l2 = (length t_exp, length t_exp + length t_exp) /\ accepted (l_end l2)) /\
-  (exists g o3, go a g /\ h_c unit g = hd2 /\ h_r unit g = th /\ Hap_at g V2 /\ x_e (h_n unit g) = EA /\ x_f (h_n unit g) = [FShut] /\ j_over (x_j (h_n unit g)) = true /\ j_lives (x_j (h_n unit g)) = [] /\ j_cur (x_j (h_n unit g)) = Some o3 /\ o_left o3 = true /\ Meth (o_req o3) m_post /\ NgxPartial.ngx_ip (x_j (h_n unit g)) = Some (0, length th)).
+    j_cur (x_j (h_n unit f)) = Some o2 /\ o_left o2 = false /\ j_got (x_j (h_n unit f)) = enc (t_exp ++ t_exp) /\ life_at [] l2 = (length t_exp, length t_exp + length t_exp) /\ accepted (l_end l2) /\ SCENE (gof unit f)) /\
+  (exists g o3, go a g /\ h_c unit g = hd2 /\ h_r unit g = th /\ Hap_at g V2 /\ x_e (h_n unit g) = EA /\ x_f (h_n unit g) = [FShut] /\ j_over (x_j (h_n unit g)) = true /\ j_lives (x_j (h_n unit g)) = [] /\ j_cur (x_j (h_n unit g)) = Some o3 /\ o_left o3 = true /\ Meth (o_req o3) m_post /\ NgxPartial.ngx_ip (x_j (h_n unit g)) = Some (0, length th) /\ SCENE (gof unit g)).
 Proof.
   destruct run_v as (R0 & R1 & R2 & R3). destruct puts_v as (P1 & P2 & P3). destruct ends_v as ((I2 & W2 & T2) & I3 & (I4 & W4 & T4) & (I5 & W5' & T5)). destruct at_v as (D0 & DB & D1). destruct head_v as (H1 & H2 & H3 & (_ & _ & H4)).
   destruct run_u as (S1 & S2 & S3 & S4). destruct puts_u as (O1 & O2 & O3 & O4). destruct ends_u as ((_ & _ & J2) & (J4i & J4o & _) & J5 & (J6i & J6o & J6s)). destruct eq_u as (Q1' & Q5').
   set (b0 := begin unit Q1 false hd2) in *.
   assert (H0 : forall q, had (Sst (front0 unit b0) q) = hd2) by (intros q; vm_compute; reflexivity).
   destruct (round1 [] hd2 (front0 unit b0) (q0, l0) [] None false [] [] [] [] [] Y1 Y2 Y3 V2 V3 V4 life_a (BFirst IRw [] SI.new_request fresh0 [] eq_refl ltac:(repeat split)) eq_refl eq_refl H0 D0 ltac:(exists []; reflexivity) H1 eq_v H2 R0 R1 R2 H3 puts_w P1 P2 H4 T4 I2 I3 DB ltac:(exists (hd2 ++ bd); unfold all_c; rewrite <- !app_assoc; reflexivity) eq_refl)
-    as (m0 & s0 & s1 & f & f3 & f7 & wC & G1 & G2 & G3 & (Bw & Xt & Sm & Gm & (c1 & Pc1 & _) & (_ & Sa & Ga & Ma) & _ & Gs & ou & Es1) & _ & F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8).
+    as (m0 & s0 & s1 & f & f3 & f7 & wC & G1 & G2 & G3 & (Bw & Xt & Sm & Gm & (c1 & Pc1 & _) & (Ct1 & Sa & Ga & Ma) & Sc1 & Gs & ou & Es1) & (Ka & Da & Ca & Ha & La & Fa0) & F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8).
   match type of G1 with go _ ?g => set (a := g) in * end. match type of G3 with go _ ?g => set (b := g) in * end.
   pose proof (goes_on m0 s1 f (Xt eq_refl) Gm Gs) as S9. set (l1 := life1 [] [] m0 s1) in *. set (nb := nB [] None (enc []) [] [] [] [] ([] ++ f) m0 s1) in *. match type of S9 with Xs _ _ ?n => set (nc := n) in * end.
   assert (Gz : exists z, enc (([] ++ th) ++ bd) = j_got (x_j nc) ++ z) by (exists []; symmetry; apply app_nil_r).
@@ -314,15 +337,26 @@ Proof.
     + split; [apply HapPartial.AhNone; left; reflexivity| |exact (ConnSafe.sers_texts [] ltac:(constructor))|intros z Q; discriminate Q|].
       * destruct (writes_qs _ (starts_refl _)) as (z & Q). exists z. rewrite Ar. exact Q.
       * intros o Eo _. injection Eo as <-. exact (conj Sc Ct). }
+  destruct whole_logs as (Lg2 & Lg4 & Lg5 & Lg6). pose proof F6 as (_ & _ & Dn & Bk & _ & _ & _). pose proof E6 as (_ & _ & Dn2 & Bk2 & _ & _ & _).
+  assert (Sa1 : forall nx, NgxPartial.Going (x_j nx) -> SCENE (gof unit (Est hd2 (h_s unit a) (h_l unit a) (h_r unit a) nx))).
+  { intros nx Go. refine (scene_at hd2 _ _ _ _ nx [t_exp] _ (or_introl Ka) Fa0 (or_introl La) (or_intror (conj Da (conj Ha Ca))) Lg2 short1 Go). exists (bd ++ hd2 ++ bd). reflexivity. }
+  assert (Ga1 : NgxPartial.Going (x_j (h_n unit a))) by (intros o1 Eo _; injection Eo as <-; exact (conj Sc1 Ct1)).
+  assert (S1c : starts (hd2 ++ bd) all_c) by (exists (hd2 ++ bd); unfold all_c; rewrite <- !app_assoc; reflexivity).
+  assert (Sb1 : SCENE (gof unit b)) by (refine (scene_at (hd2 ++ bd) (Fr unit b0 [] b0 ftr (LOut, wC)) (fst V4) _ _ _ [t_exp] S1c (or_introl eq_refl) F8 (or_intror Bk) (or_introl Dn) Lg4 short1 _); intros o1 Eo Lo; injection Eo as <-; discriminate Lo).
+  assert (Sc2 : SCENE (gof unit c)) by (refine (scene_at (hd2 ++ bd) (Fr unit b0 [] b0 ftr (LOut, wC)) (fst V5) _ _ _ [t_exp] S1c (or_introl eq_refl) F8 (or_intror Bk) (or_introl Dn) Lg5 short1 _); intros o1 Eo; discriminate Eo).
+  assert (Cw : cur unit k7 = wD) by (unfold cur; rewrite E4; reflexivity).
+  assert (Se1 : forall nx r, NgxPartial.Going (x_j nx) -> SCENE (gof unit (Est all_c (Sst k7 (fst U6)) (snd U6) r nx))).
+  { intros nx r Go. refine (scene_at all_c k7 _ _ _ nx [t_exp; t_exp] (starts_refl _) (or_intror (ex_intro _ it (conj E2 F8))) _ _ _ Lg6 short2 Go); rewrite Cw; [exact E8|right; exact Bk2|left; exact Dn2]. }
+  assert (Ge1 : NgxPartial.Going (x_j (h_n unit e))) by (intros o1 Eo _; injection Eo as <-; exact (conj Sc Ct)).
   assert (Le1 : stands (l_end l1) = Z.of_nat (length t_exp)) by (unfold l1, life1; cbn [l_end]; unfold stands; rewrite Es1; reflexivity).
   split; [repeat split|]. split; [exact (ip_nA [] None [] [] [] [] [] [] m0 s0 (ex_intro _ _ Pc1) (eq_trans Sa Sm) Ga)|].
   split; [exact (ip_nA memT (Some keptT) (enc (([] ++ th) ++ bd)) fin1 i2 [l1] EA (f ++ [FKept 0]) n0 t0 (ex_intro _ _ Pc) (eq_trans Sd Sn) Gd)|].
-  split; [unfold life_at; rewrite Le1; vm_compute; reflexivity|]. split; [do 3 eexists; exact Es1|]. split; [vm_compute; reflexivity|]. split; [eexists; split; reflexivity|]. split; [repeat split|]. split; [eexists; split; [reflexivity|split; [reflexivity|exact Ma]]|]. split; [exact Md|]. split; [reflexivity|]. split.
+  split; [unfold life_at; rewrite Le1; vm_compute; reflexivity|]. split; [split; [do 3 eexists; exact Es1|split; [exact (Sa1 _ Ga1)|split; [exact Sb1|split; [exact Sc2|exact (Se1 _ _ Ge1)]]]]|]. split; [vm_compute; reflexivity|]. split; [eexists; split; reflexivity|]. split; [repeat split|]. split; [eexists; split; [reflexivity|split; [reflexivity|exact Ma]]|]. split; [exact Md|]. split; [reflexivity|]. split.
   - match type of K3 with go _ ?g => exists g end. do 2 eexists. split; [exact K3|]. split; [reflexivity|]. split; [vm_compute; reflexivity|]. split; [split; reflexivity|]. do 7 (split; [reflexivity|]).
-    split; [|do 3 eexists; exact Es2]. unfold life_at. assert (Le2 : stands t1 = Z.of_nat (length memT + length t_exp)) by (unfold stands; rewrite Es2; reflexivity). unfold life1. cbn [l_end l_beg l_tb]. rewrite Le2. vm_compute. reflexivity.
+    split; [|split; [do 3 eexists; exact Es2|apply Se1; intros o1 Eo Lo; injection Eo as <-; discriminate Lo]]. unfold life_at. assert (Le2 : stands t1 = Z.of_nat (length memT + length t_exp)) by (unfold stands; rewrite Es2; reflexivity). unfold life1. cbn [l_end l_beg l_tb]. rewrite Le2. vm_compute. reflexivity.
   - exists (Est (h_c unit a) (h_s unit a) (h_l unit a) (h_r unit a) (nC m0 s0)). eexists. split.
     { apply go_ngx; [exact (fails m0 s0)|exists []; symmetry; apply app_nil_r|apply reads_all; [exists []; symmetry; apply app_nil_r|reflexivity]]. }
-    do 2 (split; [reflexivity|]). split; [split; reflexivity|]. do 6 (split; [reflexivity|]). split; [exact Ma|]. exact (ip_nA [] None [] [] [] [] [] [] m0 s0 (ex_intro _ _ Pc1) (eq_trans Sa Sm) Ga).
+    do 2 (split; [reflexivity|]). split; [split; reflexivity|]. do 6 (split; [reflexivity|]). split; [exact Ma|]. split; [exact (ip_nA [] None [] [] [] [] [] [] m0 s0 (ex_intro _ _ Pc1) (eq_trans Sa Sm) Ga)|]. apply Sa1. intros o1 Eo _. injection Eo as <-. exact (conj Sc1 Ct1).
 Qed.
 Theorem run_twice : exists a b c d e l1 o cc,
   Erun2 a /\ go a b /\ go b c /\ go c d /\ go d e /\
