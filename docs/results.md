@@ -606,6 +606,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS641（续）：把 HF-X 的执行投影进安全观察
 
 见 [`hs-vi-b-h2proj-v1.md`](hs-vi-b-h2proj-v1.md)。`theories/HSH2Proj.v`（新建，12 条）接上了 HS641 登记的那处接缝：`HSH2Proj.obs_of` 把一条 `HFXH2Wire.WRun` 投影成一串 `HFH2AuditSession` 的审计观察（客户端说出的单元成为 `Local` 帧，客户端留下的成为 `Remote` 帧），`HSH2Proj.srv_of` 则把服务器记录全部取自执行里服务器自己的一侧——读取取自 `kept_units Server`、封出取自 `said_units Server`、生命周期取自它自己的 END_STREAM 与 RST_STREAM（`HSH2Proj.own_rst`）、完整性标志取自它自己经手的流（`HSH2Proj.scovers`），所以 `XOneH2` 列的 E5 由构造给出。`HSH2Proj.one_audit` 说明 HS641 那条执行的投影是一条真正的审计运行，`HSH2Proj.one_reads` 是 E1、`HSH2Proj.one_writes` 是 E2、`HSH2Proj.one_life` 是这条执行上的 E4，于是 `HSH2Proj.one_record` 说由服务器一侧造出的记录与 `XOneH2` 从客户端审计算出的相等——这在这里是关于执行的定理，不是 `ideal` 的完成假设。结论 `HSH2Proj.one_safehf` 与 `HSH2Proj.two_safehf`（HS642 的两条并发流）是**两端都来自 HF 的安全判定**，正是 `XOneH2.ideal_not_safehf` 对 `Ideal` 记录排除掉的那一档；本项目此前在 HTTP/2 上的安全结论都建立在完成假设上。按评审的三项整改：F286 由 `HSH2One.one_normal`、`HSH2Two.two_normal` 把两条见证经 `HFXH2Into.from_wire` 送回冻结域；F287 更正了「投影对这两条执行是按时间的」这一说法——`HSH2Proj.obs_of` 其实是**按流整理的观察**，`HSH2Proj.obs_chrono` 才保留客户端事件的实际顺序（`HSH2Proj.two_chrono_order` 证明两者在 HS642 的逆序答复上确实不同），`HSH2Proj.two_audit` 说保序观察是真正的审计运行，`HSH2Proj.two_safehf_chrono` 直接对它给出 `SafeHF`，`HSH2Proj.h2obs_same` 则一般地说明 `XOneH2.h2obs` 只通过逐流投影、逐流重置与覆盖检查读取观察，所以这三项相同时整理不改判定；F288 用 `HSH2Proj.cstreams`／`HSH2Proj.ccovers` 从执行本身枚举客户端的流（含服务器尚未读到的），`HSH2Proj.covers_not_circular` 给出 `XOneH2.covers` 的循环取证风险的具体见证。剩下的主要缺口是审计忠实性：HF 没有定义从 `WRun` 到 `observation` 的映射，所以没有 HF 一侧的定理说“HF 的客户端审计给出的就是 `obs_of t`”。接缝归属是协调者的选择，待用户评审。
+### 第二组补充：合法帧交错下的请求实例一致性
+
+见 [`hs-vi-b-h2weave-v1.md`](hs-vi-b-h2weave-v1.md)。`theories/HSH2Weave.v`（新建，7 条）说交错碰不到消息。这一轮在评审调整编号之前完成，与调整后的 HS643（F286–F288）相互独立：那三项关心投影有没有保留执行的顺序与覆盖范围，这一轮关心交错本身改不改变每条流的消息。一般结论不依赖具体执行：`HSH2Weave.Weave` 是保序交错关系，`HSH2Weave.weave_stream` 说只要插进来的单元都不在流 `i` 上，`stream_units i` 的结果就是这条流单独时的那些，`HSH2Weave.weave_events` 给出事件列相同。具体执行 `HSH2Weave.woven` 在 `HFXH2Ex.crossing` 上加了两端答复：流 1 的头部段分两帧、正文再分两帧，流 3 的帧插在中间，服务器先答流 3 后答流 1；`HSH2Weave.woven_exchange` 由 `HSH2Pair.wire_exchange` 给出两条流各自的一对实例，`HSH2Weave.woven_asks` 算出服务器读到的两条请求正是客户端分别想发的那两条（跨越交错拼起来，内容不同），`HSH2Weave.woven_alone` 则把流 3 的帧全部拿掉后算出流 1 上读到的请求消息完全相同。HTTP/1.1 的连接上两条请求的字节只能首尾相接，「谁的字节到哪里为止」要靠长度或分块编码说清楚；HTTP/2 的帧自带流号与长度，所以交错不产生新的歧义。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1348,6 +1351,9 @@ RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1
 `XOneH2` 的服务器记录是外部输入，它自己列了 E1 到 E5 五项证据义务，并用 `XOneH2.ideal_not_safehf` 说明在完成假设下造出的 `ideal` 记录永远拿不到 `SafeHF`。`HSH2Proj.srv_of` 改从 HF-X 执行里服务器自己的一侧造记录，`HSH2Proj.one_reads`（E1）与 `HSH2Proj.one_writes`（E2）证明它与客户端审计算出的记录相符，`HSH2Proj.one_life` 给出 E4，E5 由构造给出；于是 `HSH2Proj.one_safehf` 与 `HSH2Proj.two_safehf` 是 HTTP/2 上第一组不依赖完成假设的安全判定。未证的是审计忠实性（HF 一侧没有 `WRun` 到 `observation` 的映射定理）、E1／E2 的一般版本（只在这两条执行上由计算给出）、以及 E3 的来源论证。
 
 - HS-O51 的审查：超限的外部契约与协议对象的必要条件；方法已确定时的定界；按日志序号的拒绝来源；条件集合中限制拒绝的定界与 HEAD 无正文；实际触发 414 的运行；请求级 408 关闭的可选策略；HS291 配置的回归。全部不含公理。
+### 交错与消息无关：`HSH2Weave.weave_stream`
+
+把别的流的单元以任意位置保序地插进一条流的单元之间（`HSH2Weave.Weave`），只要插进来的都不在这条流上，`stream_units` 取出的就还是这条流单独时的那些单元，事件列也一样（`HSH2Weave.weave_events`）。这条结论与具体执行无关，补上了此前只有逐执行计算的那一面；`HSH2Weave.woven_alone` 在一条真实的交错执行上把它算了出来——流 3 的帧在与不在，服务器在流 1 上读到的请求消息相同。还差的一步是从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」，因为 `kept_units` 还带着保留标志。
 
 - HF-III-H2 第 0 部分：代理转发长度条件回到 RFC 9110 §8.6；Connection 点名 Host 时的四段陈述与四种目标形式的区分；端角色、代理或网关、消息方向的区分与义务分派；Via 的两种强度。全部不含公理。
 - HF-III-H2 第 1 部分：双连接运行的两侧投影、跨请求序号的来源追溯和正文前转发 Expect 请求头的见证。

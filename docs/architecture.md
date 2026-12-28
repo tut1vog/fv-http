@@ -573,6 +573,7 @@ flowchart TD
 | HCC-X v0.2 的观察 → 派生的三类冲突（SD-TR） | 已证：按原 `Sync`，失步一类恰好是 Desync（`TRKinds.desync_exact`、`TRKinds.first_exact`）；自产表示域上对 `Sync2` 也成立；完整性一类蕴含内容错误（`TRKinds.integrity_sound`）；Viol 与 Gap 至少属于一类，Safe 不属于任何一类（`TRKinds.classes_there`） | `theories/TRKinds.v` | 两个两跳域，观察完整；首轮域上对 `Sync2` 尚未证明；v0.2 的定义不变 |
 | 两端各自合规的 HTTP/3 执行 → QPACK 解释一致 | 已证：联合不变式推出 `CountWindow`；SETTINGS 推出同一方向的容量一致；两个方向都解释一致；执行层不依赖安全定义与 REF | `theories/HFXH3Joint.v`、`theories/HFXH3Cap.v`、`theories/HFXH3JointEx.v` | 读方 `Final`；容量由 `Announces`、`Adopts` 绑定；0-RTT 依赖服务器义务 |
 | HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
+`theories/HSH2Weave.v`（第二组补充）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
 | HTTP 标准语义加上差异 → 具体实现语义 | 概念 | `docs/semantic-delta.md` | $H\oplus\Delta_I$ 没有 Rocq 定义。逐项对应的已证部分见 IV 与 REF 各行；完整两跳与响应方向到 HF 执行的对应待证 |
 <!-- END entry architecture-relations -->
 

@@ -566,6 +566,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`、`HSH2One.smallb_sized`、`HSH2One.one_small`、`HSH2One.one_normal`（F286：经 `HFXH2Into.from_wire` 落回冻结域），以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
 - HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`、`HSH2Two.two_small`、`HSH2Two.two_normal`（F286）；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
 - HS641 的补充（HS-VI-B 第二组，不占用 HS643）：`HSH2Proj.obs_of`、`HSH2Proj.srv_of`、`HSH2Proj.one_audit`、`HSH2Proj.one_reads`、`HSH2Proj.one_writes`、`HSH2Proj.one_record`、`HSH2Proj.one_life`、`HSH2Proj.one_x1safe`、`HSH2Proj.one_safehf`、`HSH2Proj.two_reads_writes`、`HSH2Proj.two_safehf`，以及按评审整改的 `HSH2Proj.obs_chrono`、`HSH2Proj.two_chrono_order`、`HSH2Proj.two_audit`、`HSH2Proj.two_safehf_chrono`、`HSH2Proj.two_same_streams`、`HSH2Proj.h2obs_same`（F287）与 `HSH2Proj.ccovers`、`HSH2Proj.one_covered`、`HSH2Proj.two_covered`、`HSH2Proj.covers_not_circular`（F288）。
+- HS-VI-B 第二组的补充（在评审调整编号之前完成，调整后的 HS643 指 F286–F288，见 #910、#911、#912）：`HSH2Weave.Weave`、`HSH2Weave.weave_stream`、`HSH2Weave.weave_events`、`HSH2Weave.woven_goes`、`HSH2Weave.woven_exchange`、`HSH2Weave.woven_asks`、`HSH2Weave.alone_goes`、`HSH2Weave.woven_alone`。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

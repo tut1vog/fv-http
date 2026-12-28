@@ -759,6 +759,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看纯 HTTP/2 上的一条具体执行：读 `theories/HSH2One.v` 的 `one` 与 `one_exchange`；想知道它为什么还没有接进安全观察：读 [`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节，以及 `theories/XOneH2.v` 开头列出的 E1 到 E5。
 - 想看 HTTP/2 的流号替代顺序的那一步在具体执行上是什么样：读 `theories/HSH2Two.v` 的 `two_exchange` 与 `two_asks`——答复顺序是反的，归属没有动。
 - 想看一条 HTTP/2 执行怎样接进 HCC-X1 的安全判定，而且不走完成假设：读 `theories/HSH2Proj.v` 的 `obs_chrono`（保序观察）、`srv_of`、`two_safehf_chrono`，再读该文件开头列出的、仍未证的几项；`covers_not_circular` 说明为什么客户端的流要从执行本身枚举。
+- 想知道帧交错会不会制造新的歧义：读 `theories/HSH2Weave.v` 的 `weave_stream`（已解释单元这一层的一般结论）、`woven_alone`（两条具体执行上读到同一条请求），再读 `shared_state_matters`（原始帧这一层为什么不能推广）。
 <!-- END entry guide-paths -->
 
 

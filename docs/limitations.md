@@ -501,6 +501,7 @@
 - **审计忠实性缺口（HS641 的补充）**：`HSH2Proj.obs_chrono`／`HSH2Proj.obs_of` 是 HS 自己定义的、从 HF-X 执行到 `HFH2AuditSession` 观察的投影（前者保序，后者按流整理）。`HSH2Proj.one_audit` 说明它的像是一条合法的审计运行，E1、E2 说明逐流事件列与服务器自己一侧相符，但没有 HF 一侧的定理说“HF 的客户端审计对这条执行给出的就是 `obs_of t`”。E1、E2 也只在 HS641、HS642 的两条执行上由计算给出，不是对一切 `HFXH2Wire.WRun` 的一般定理；E3 只到“由服务器自己经手的流算出”这一档，其来源（例如由连接关闭保证）未证；还没有带 `RST_STREAM` 或 `GOAWAY` 的执行。
 
 - **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求每一步服务器选定的响应组数不超过客户端登记的请求数（空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，单独计数，见 HS-O44 的定义修改），并且拒绝时按客户端请求的方法分帧（HF-Q62）；逐组消费区间在客户端仍在读取时取得，之后由 `interval_kept` 保持；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+- **交错结论的三层边界（第二组补充，F291–F293）**：`HSH2Weave.weave_stream` 讲的是**已解释**单元列，从 `HFXH2Wire.WRun` 得到「这条流的单元是交错的一支」还差一步（`kept_units` 带着保留标志）；「任意合法原始帧交错都保持目标流的消息解释」没有证，也不能无条件推广，因为 HPACK 的表属于整条连接（`HSH2Weave.shared_state_matters`）。跨执行比较只用消息语义，不要求 `uinst` 坐标相等（F292）。`HSH2Proj.obs_chrono` 目前过滤掉控制事件，`RST_STREAM`、`GOAWAY` 的保留方式要在 HS646 之前定清楚（F293）。交错执行也还没有接进安全观察：审计运行的证明目前只覆盖单帧头部段。
 
 - **HTTP 协议形式化（HF-III-E）**：定时执行描述连接上的一次交换；服务器读内容这一步的 Expect 义务已由 HF-III-H1 嵌入连接运行（`HFExpectConn.EPath`、`HFExpectConn.EJPath`，HF-R4），客户端的等待义务仍只在单次交换上；服务器的响应都自定界；没有时间量，进展义务（不无限等待、100 之后的最终响应、读取错误响应、关闭）是完成契约 `HFExpect.Settled`，不是每次运行的定理；应用的决定关系 `x_by` 不受约束；代理的 Expect 处理与 1xx 转发归 HF-III-F；HF-R3 已在 HF-III-H1 完成。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
 
