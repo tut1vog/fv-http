@@ -42,7 +42,7 @@ From IVLife Require Import HapOrigin HapFwdRec HapFwdObs HapFwdKeeps HapRelay Ha
 From IVLife Require Import RespText NgxRespGen NgxRespText HapRespOut CloseRules NgxClose HapClose NgxJoint HapPtr.
 From IVLife Require NgxPartial.
 From IVLife Require Import RespCut RespEvents HccExpand HapInterim NgxInterim HccInterim HapFeed HapFeedOut HapFeedSrc HccFeed NgxLate NgxLateRun NgxLateNext.
-From IVLife Require Import NgxEarly NgxFate NgxEarlyNext HccEarly HapNums NgxPlace HapWire HccWhose HccEarlyRun HccXSeen HccXLook HapSpans NgxSpans.
+From IVLife Require Import NgxEarly NgxFate NgxEarlyNext HccEarly HapNums NgxPlace HapWire HccWhose HccEarlyRun HccXSeen NgxOctets HccOctets HccXLook HapSpans NgxSpans.
 From FvHttp Require Import XOne XOneDec XOneH1B XOneH1Ex.
 From FvHttp Require XOneH1Hist XOneView.
 Import ListNotations.
@@ -330,8 +330,12 @@ Proof.
     + rewrite put_len in L. destruct (nth_some _ m L) as (te & Em). exact (ans_views m te Em).
     + destruct (nth_some R m L) as (r & Er). destruct (got_views m r Er) as (_ & F1 & F2 & _). auto.
 Qed.
+Theorem state_only : HSafe (seen K K0 true true e v) -> Settled e.
+Proof.
+  intros S. destruct (safe_only log sent R (map (life_at K0) lives) (NgxPartial.ngx_ip j) (j_over j) E true v ltac:(rewrite length_map; exact lives_in) S) as (_ & Ln & An). rewrite length_map in Ln.
+  split; [exact Ln|]. intros k L. apply fin_is. exact (An k L).
+Qed.
 End VIEWS.
-
 (** *** The views exist (IV870, IV880) *)
 Theorem state_views : exists v, Views K cx K0 e v.
 Proof.
@@ -350,6 +354,18 @@ Proof.
     - eexists. exists x. split; [exact Ek|]. eexists. split; [rewrite A; exact (reads_s100 [])|reflexivity]. }
   exists (Vs f1 f2 f3 f4). split; assumption.
 Qed.
+(** *** What a settled state is like *)
+Theorem state_settled : Settled e -> NgxPartial.ngx_ip j = None /\ R = E /\ (forall k x, nth_error log k = Some x -> hx_eom (snd x) = true /\ snd (place ts k) <= length (j_got j)) /\ sent = length (concat ts).
+Proof.
+  intros (Ln & An). destruct state_views as (v & Vw). pose proof (fits v Vw) as F. assert (Ln' : length (map (life_at K0) lives) = N) by (rewrite length_map; exact Ln). assert (An' : forall k, k < N -> fin_of k R = true) by (intros k L; apply fin_is; exact (An k L)).
+  assert (W : forall k x, nth_error log k = Some x -> hx_eom (snd x) = true /\ snd (place ts k) <= length (j_got j)).
+  { intros k x Ek. pose proof (nth_lt _ _ _ Ek) as L. rewrite <- Ln in L. destruct (nth_some lives k L) as (l & El). destruct (life_read k l El) as (x1 & Ek1 & Em & _ & Le). split; [congruence|exact Le]. }
+  split; [exact (no_part _ _ _ _ _ _ _ F Ln')|]. split; [rewrite (proj1 matches), (all_read _ _ _ _ _ _ _ F Ln' An'); apply List.firstn_all|]. split; [exact W|].
+  destruct (pa_bound _ _ Pa) as (B1 & B2). apply Nat.le_antisymm; [exact B2|]. destruct (Nat.eq_dec N 0) as [Z|Z].
+  - destruct log; [cbn; lia|discriminate Z].
+  - destruct (nth_some log (N - 1) ltac:(lia)) as (x & Ek). pose proof (proj2 (W _ _ Ek)) as Le. unfold place in Le. cbn [snd] in Le. rewrite xlen_all in Le by (rewrite length_map; lia). lia.
+Qed.
+
 End STATE.
 
 (** ** The theorems *)
@@ -360,6 +376,47 @@ Proof. intros Rn En Vw (_ & Q & _). destruct (parts e Rn En) as (aa & n & Pa). e
 (** IV879 *)
 Theorem settled_safe e v : Run e -> Env e -> Views K cx K0 e v -> Settled e -> HSafe (seen K K0 true true e v).
 Proof. intros Rn En Vw St. destruct (parts e Rn En) as (aa & n & Pa). exact (state_safe e Rn En aa n Pa v Vw St). Qed.
+(** Not only enough: a state that is not settled is not safe.  With the views
+    that the state has, the verdict is that of the counts. *)
+Theorem safe_iff e v : Run e -> Env e -> Views K cx K0 e v -> (HSafe (seen K K0 true true e v) <-> Settled e).
+Proof. intros Rn En Vw. destruct (parts e Rn En) as (aa & n & Pa). split; [exact (state_only e Rn En aa n Pa v)|exact (state_safe e Rn En aa n Pa v Vw)]. Qed.
+(** So in the domain an observation is safe, or it is a gap. *)
+Corollary two_verdicts e v : Run e -> Env e -> Views K cx K0 e v -> (Settled e /\ HSafe (seen K K0 true true e v)) \/ (~ Settled e /\ HGap (seen K K0 true true e v)).
+Proof.
+  intros Rn En Vw. pose proof (safe_iff e v Rn En Vw) as I. destruct (parts e Rn En) as (aa & n & Pa). destruct (state_quiet e Rn En aa n Pa v Vw true) as (Wf & Q).
+  assert (D : {Settled e} + {~ Settled e}).
+  { unfold Settled. destruct (Nat.eq_dec (length (j_lives (nj K e))) (length (hlog K e))) as [Ln|Ln]; [|right; intros (X & _); exact (Ln X)].
+    destruct (forallb (fun k => fin_of k (l_R (h_l K e))) (seq 0 (length (hlog K e)))) eqn:F.
+    - left. split; [exact Ln|]. intros k L. rewrite forallb_forall in F. apply fin_is. apply F. apply in_seq. lia.
+    - right. intros (_ & X). apply not_true_iff_false in F. apply F. apply forallb_forall. intros k Ik. apply in_seq in Ik. apply fin_is. apply X. lia. }
+  assert (Nc : ~ HConflict (seen K K0 true true e v)) by (intros (X & _); exact (Q X)). destruct D as [St|Ns]; [left; tauto|right]. split; [exact Ns|]. split; [exact Wf|]. split; [exact Nc|]. intros Cm. apply Ns, I. split; [exact Wf|]. split; assumption.
+Qed.
+(** Nothing is half read, half sent or half answered in a settled state, and
+    each body was taken to its end, by a handler or by the reader that
+    discards. *)
+Theorem settled_means e : Run e -> Env e -> Settled e ->
+  (* no request is being read: what nginx has of the next one is no octet *)
+  NgxPartial.ngx_ip (nj K e) = None /\
+  (* every response of nginx was read by HAProxy *)
+  l_R (h_l K e) = put 0 (x_e (h_n K e)) /\
+  (* every message is whole, and nginx has all of it *)
+  (forall k x, nth_error (hlog K e) k = Some x -> hx_eom (snd x) = true /\ snd (place (map HC.text (hlog K e)) k) <= length (j_got (nj K e))) /\
+  length (sent_of K (h_s K e)) = length (concat (map HC.text (hlog K e))) /\
+  (* every octet of a body was taken for its request, in one way *)
+  (forall n l, nth_error (j_lives (nj K e)) n = Some l -> exists h, forall q, (stands (l_at l) <= q < body_end (l_at l))%Z -> Took K0 (h_n K e) h n (base K0 (l_tb l) (l_beg l) + q)%Z).
+Proof.
+  intros Rn En St. destruct (parts e Rn En) as (aa & n & Pa). destruct (state_settled e Rn En aa n Pa St) as (A1 & A2 & A3 & A4). do 4 (split; [assumption|]).
+  destruct (taken_was K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf e Rn) as (T & _). intros m l El. destruct (T m l El) as (h & H). exists h. intros q Q. exact (proj1 (H q Q)).
+Qed.
+(** IV876: and each response that HAProxy wrote to the client is for the
+    request that its message was made from, and that nginx answered. *)
+Theorem settled_whose e v : Run e -> Env e -> Views K cx K0 e v -> Settled e -> HSafe (seen K K0 true true e v) /\
+  exists n, nlog K (HapDemuxSem.quiet_stages K Kq C) kf cap (HapMany.begin K (HapDemuxSem.quiet_stages K Kq C) false B) (h_s K e) (h_l K e) n /\
+  forall p x m, nth_error (l_W (h_l K e)) p = Some (x, Some m) -> exists k, Forwarded K qs (gof K e) n (ev_no x) k /\ GeneratedFor K K0 qs (gof K e) m k /\ DeliveredFor K (gof K e) x m (ev_no x).
+Proof.
+  intros Rn En Vw St. split; [exact (settled_safe e v Rn En Vw St)|]. destruct (parts e Rn En) as (aa & n & Pa). exists n. split; [exact (pa_log _ _ _ Pa)|]. intros p x m Ep.
+  exact (whose K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR on V Call Disp PCall KR Expects B K0 IRm BRm BRi CRm Xf CS qs us (gof K e) n p x m (proj1 (early_order _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rn)) (pa_log _ _ _ Pa) (en_scene _ En) Ep).
+Qed.
 (** IV870, IV880 *)
 Theorem views_there e : Run e -> Env e -> exists v, Views K cx K0 e v.
 Proof. intros Rn En. destruct (parts e Rn En) as (aa & n & Pa). exact (state_views e Rn En aa n Pa). Qed.

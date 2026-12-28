@@ -344,3 +344,15 @@ Proof.
     + reflexivity.
 Qed.
 End FITS.
+
+(** ** The converse: safe only when all was read and answered *)
+Theorem safe_only log sent R ls ip over E wc v : length ls <= length log -> HSafe (look log sent R ls ip over E true wc v) -> ip = None /\ length ls = length log /\ forall k, k < length log -> fin_of k R = true.
+Proof.
+  intros Le (_ & _ & _ & _ & (_ & Cr & Rd & _ & _ & _ & P & _)). assert (Np : ip = None) by (unfold look, look_q in P; cbn [hq bp] in P; destruct ip; [discriminate P|reflexivity]).
+  assert (Ks : wkeys (rqs (xone (look log sent R ls ip over E true wc v))) = seq 0 (length log)) by apply keys_qw. rewrite Ks in Cr, Rd. split; [exact Np|]. split.
+  - destruct (Nat.eq_dec (length ls) (length log)) as [Q|Q]; [exact Q|]. exfalso. destruct (Rd (length ls) ltac:(apply in_seq; lia)) as [(I & _)|(N & [A|Z])].
+    + rewrite keys_qr, Np in I. unfold reqs in I. rewrite app_nil_r, in_seq in I. lia.
+    + unfold xone, look in A. cbn [cq hcq] in A. apply lookup_is in A as (_ & A). destruct (sent_whole _ _ _); discriminate A.
+    + destruct Z as (pre & z & prew & y & _ & _ & _ & Bw & Ky & _). assert (I : In y (bw (hr (look log sent R ls ip over E true wc v)))) by (rewrite Bw; apply in_or_app; right; left; reflexivity). unfold look, look_r in I. cbn [hr bw] in I. apply in_map_iff in I as (z0 & <- & _). discriminate Ky.
+  - intros k L. destruct (Cr k ltac:(apply in_seq; lia)) as (s & Q & Cs). unfold xone, look in Q. cbn [cr hcr] in Q. apply lookup_is in Q as (_ & ->). destruct (fin_of k R); [reflexivity|discriminate Cs].
+Qed.
