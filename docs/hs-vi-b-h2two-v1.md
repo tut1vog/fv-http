@@ -12,6 +12,10 @@ HS641 给出了一条执行。本轮（`theories/HSH2Two.v`，新建）给出两
 - `HSH2Two.two_exchange`：它是一条 `HFXH2Wire.WRun`；两条请求在服务器一端都完整，两条响应在客户端一端都完整；于是由 HS640 的 `HSH2Pair.wire_exchange`，**每条流各有自己的一对实例**。
 - `HSH2Two.two_asks`：服务器在流 1 读出的是权威为 `a` 的那个字段段，在流 3 读出的是权威为 `b` 的那个——两条流没有混。
 
+### F286：这条执行也落在冻结的目标域里
+
+按评审的 F286，`HSH2Two.two_small` 验完 `HFXH2Into.from_wire` 要的 `sized` 条件，`HSH2Two.two_normal` 由此给出一条 `HSH2Origin.H2Normal` 的执行。所以两条并发流的见证同样是**域内**的执行，不只是 `WRun` 一侧的对应执行。
+
 ## 二、这一轮真正说明的事
 
 HTTP/1.1 里，响应与请求的对应**靠顺序**：第一组的 `HSXConv.normal_match` 要从归档顺序与字节区间把它重建出来，而且一旦顺序乱了，对应就无从谈起。本轮的执行里答复顺序是反的（先流 3，后流 1），而归属一点没有动——流号自己带着它。
@@ -43,11 +47,12 @@ HS641 登记的那处定义缺口——HF-X 的 `wev` 执行与 HCC-X1 的 HTTP/
 
 | 命题 | 判定 | 依据 |
 |---|---|---|
+| 域非空 `∃e∈D` | **YES** | `HSH2One.one_normal`、`HSH2Two.two_normal`（经 `HFXH2Into.from_wire`，F286） |
 | `∀e∈D, Safe(π(e))` | **OPEN** | 还没有 π：投影是下一轮的任务（第三节） |
 | `∀e∈D, ¬Viol(π(e))` | **OPEN** | 同上 |
 | `∃e∈D, Gap(π(e))` | **OPEN** | 同上 |
 
-域的非空见证现在有两条：`HSH2One.one` 与 `HSH2Two.two`。
+域的非空见证现在有两条，而且都是正式的域内执行：`HSH2One.one_normal` 与 `HSH2Two.two_normal`（F286）。
 
 ### HCC-X v0.1 单跳 H1
 
@@ -62,6 +67,8 @@ H1 一侧本轮不动（第一组已冻结）。`HSFinal.DomRange`（HCC v1）�
 
 ## 本轮的定理
 
-`theories/HSH2Two.v`（新建）：`two_goes`、`two_exchange`、`two_asks`。
+`theories/HSH2Two.v`（新建）：`two_goes`、`two_exchange`、`two_asks`、`two_small`、`two_normal`。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2414 -->
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2One HSH2Origin HSH2Pair HSH2Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2419 -->
