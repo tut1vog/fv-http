@@ -349,12 +349,12 @@
 <!-- entry results-main 1440 -->
 ### HS637（第一部分）：响应语义一致的执行依据，HS-F272 闭合
 
-见 [`hs-vi-b-sem-v1.md`](hs-vi-b-sem-v1.md)。`theories/HSXSem.v`（新建，9 条）不去加强 `HFDuplex.SentAs`，而是绕开它：读在某一组文本开头的那一步，读到的是这一组的第一条响应，差别只到空格游程（`HSPipe.group_first`，底下是 `HFCut.classify_read`），而 `Response.rsp_sim` 要求正文相等、尾部字段相似。`HSXSem.step_group_first` 把它接到一次客户端归档步上（依据 `SORead.kstep_got`：归档步必然带着 `ClientSays … (c_in k) (CRead r' x' ck)`），`HSXSem.step_body_pinned` 给出语义读法。`HSXSem.group_front` 用 `SORead.owner_start` 与 `SORead.begins_unique_gtexts` 把这一步接到运行上，`HSXSem.begins_le`（同一输出的两个前缀按长度互为前缀）把交付条件化成一个字节计数，`HSXSem.delivered_front` 与 `HSXSem.delivered_step_pinned` 合起来就是 HS-F272 要的结论：**客户端收到的字节数一旦够到这一组的末尾，它归档的那条响应与服务器写出的那一条在正文和尾部字段上一致**，而这是从完整字节交付推出的，不是从 `SentAs` 推出的。`Begins (c_all k) (s_out s)` 来自 `HFConn.conn_ends`，不是新假设。
+见 [`hs-vi-b-sem-v1.md`](hs-vi-b-sem-v1.md)。`theories/HSXSem.v`（新建，9 条）不去加强 `HFDuplex.SentAs`，而是绕开它：读在某一组文本开头的那一步，读到的是这一组的第一条响应，差别只到空格游程（`HSPipe.group_first`，底下是 `HFCut.classify_read`），而 `Response.rsp_sim` 要求正文相等、尾部字段相似。`HSXSem.step_group_first` 把它接到一次客户端归档步上（依据 `SORead.kstep_got`：归档步必然带着 `ClientSays … (c_in k) (CRead r' x' ck)`），`HSXSem.step_body_pinned` 给出语义读法。`HSXSem.group_front` 用 `SORead.owner_start` 与 `SORead.begins_unique_gtexts` 把这一步接到运行上，`HSXSem.begins_le`（同一输出的两个前缀按长度互为前缀）把交付条件化成一个字节计数，`HSXSem.delivered_front` 与 `HSXSem.delivered_step_pinned` 合起来给出：**客户端收到的字节数一旦够到这一组的末尾，它归档的那条响应与服务器写出的那一条在正文和尾部字段上一致**，而这是从完整字节交付推出的，不是从 `SentAs` 推出的。HS-F272 **没有**因此闭合：本轮只覆盖一组的第一条响应，尾部字段只到 `fs_sim` 而非相等，`rsp_sim` 到 HCC-X 视图一致性这一层没有做，字节计数本身也还是前提。下一轮改走 `HSRead.span_read_back`（它一次给出整组的 `Forall2 rsp_sim`，代价是要把运行的若干连续归档步提取成 `Answers` 证据，并处理流水线中后续等待的请求）。`Begins (c_all k) (s_out s)` 来自 `HFConn.conn_ends`，不是新假设。
 
 <!-- entry results-main 1428 -->
 ### HS636：两套区间的逐项对应，以及响应语义还差什么
 
-见 [`hs-vi-b-pin-v1.md`](hs-vi-b-pin-v1.md)。`theories/HSXPin.v`（新建，13 条）按用户评审的五步接上 HS635 留下的缺口。**文本对应（HS-F273）**：`HSXPin.gtexts_texts` 说一条 `HFMulti.GTexts` 链就是每组一段文本的拼接，而且每个前缀仍是对应组前缀的链，并给出逐项来源（第 i 段是为第 i 条请求、第 i 组响应写出的）；`HSXPin.gtexts_pin` 用 `SORead.begins_unique_gtexts` 把同一输出上覆盖前 i 组的任何一条链钉成这些文本的前 i 段，`HSXPin.run_gspans` 把两条落到一次运行上。**区间相等（HS-F271）**：`HSXPin.recs_match` 把客户端自己的铺砌（HS634）、服务器的布局（HS635）与 `SORead.RecOK` 的包含关系交给 `HSXJoin.tilings_agree`，得到逐条区间相等与同序号归属；它的十项前提每一项都只说一端的事，没有「两端记录相等」。**语义（HS-F272）**：`HFDuplex.SentAs` 的正文条件只要求客户端正文是服务器正文的开头，字段也只到 `fs_sim`，所以本轮不用它宣布语义一致；`HSXPin.exchange_fields` 写明它给的是版本、状态码、原因与字段相似，`HSXPin.sentas_body_full` 把正文相等归约为一个长度事实，剩余义务是从完整交付推出客户端正文不短于服务器正文。**见证**：`HSXPin.two_match` 把全部十项前提落到 HS632 的流水线运行上。
+见 [`hs-vi-b-pin-v1.md`](hs-vi-b-pin-v1.md)。`theories/HSXPin.v`（新建，13 条）按用户评审的五步接上 HS635 留下的缺口。**文本对应（HS-F273）**：`HSXPin.gtexts_texts` 说一条 `HFMulti.GTexts` 链就是每组一段文本的拼接，而且每个前缀仍是对应组前缀的链，并给出逐项来源（第 i 段是为第 i 条请求、第 i 组响应写出的）；`HSXPin.gtexts_pin` 用 `SORead.begins_unique_gtexts` 把同一输出上覆盖前 i 组的任何一条链钉成这些文本的前 i 段，`HSXPin.run_gspans` 把两条落到一次运行上。**区间相等（HS-F271）**：`HSXPin.recs_match` 把客户端自己的铺砌（HS634）、服务器的布局（HS635）与 `SORead.RecOK` 的包含关系交给 `HSXJoin.tilings_agree`，得到逐条区间相等与同序号归属；它的十项前提里没有「两端记录相等」，但要分清强度：`RecIndexed`（第 j 条记录的组序号是 j）已经预设了客户端按序归档，所以结论应读作「在客户端按序归档等条件下」（HS-F275）；`HFMulti.Framings` 同时检查 `s_log` 与 `c_sent`，是跨端条件（HS-F276）。另外 `HSXPin.recs_match` 的结论是关于 `c_all k` 的，没有直接给出 `s_out s = concat us`，也没有给出 `us` 与 `HSXJoin.srv_texts_tile` 的服务器文本列表逐项相等。**语义（HS-F272）**：`HFDuplex.SentAs` 的正文条件只要求客户端正文是服务器正文的开头，字段也只到 `fs_sim`，所以本轮不用它宣布语义一致；`HSXPin.exchange_fields` 写明它给的是版本、状态码、原因与字段相似，`HSXPin.sentas_body_full` 把正文相等归约为一个长度事实，剩余义务是从完整交付推出客户端正文不短于服务器正文。**见证**：`HSXPin.two_match` 把全部十项前提落到 HS632 的流水线运行上。
 
 <!-- entry results-main 1416 -->
 ### HS635：服务器一侧的响应文本铺满它的输出
@@ -1188,7 +1188,7 @@
 <!-- entry results-proved 1578 -->
 ### 客户端归档的区间等于服务器写出那一组的区间：`HSXPin.recs_match`
 
-在每一项都只说一端的十项前提下（客户端：记录只属于已完成拥有的组、第 j 条记录的组序号是 j、归档区间长度之和等于已消费字节数、记录条数等于完成拥有的组数、消费掉的加上未解析完的等于收到的；服务器：每个已答复组至少有一条响应；外加 `SORead.STRun`、`HFMulti.Framings`、`HFClientConn.reads`），客户端为第 i 组归档的字节区间**恰好等于**服务器为第 i 条请求写出的那一段的区间，而不只是落在它里面。关键两步是 `HSXPin.gtexts_pin`（把区间起点钉到唯一的文本前缀上）与 `HSXJoin.tilings_agree`（同起点、同终点、同段数、逐段包含 ⇒ 逐段相等）。`HSXPin.two_match` 检验了这十项前提在 HS632 的真实运行上都成立。
+在十项前提下（其中 `HFMulti.Framings` 是跨端条件，`RecIndexed` 预设了客户端按序归档；客户端：记录只属于已完成拥有的组、第 j 条记录的组序号是 j、归档区间长度之和等于已消费字节数、记录条数等于完成拥有的组数、消费掉的加上未解析完的等于收到的；服务器：每个已答复组至少有一条响应；外加 `SORead.STRun`、`HFMulti.Framings`、`HFClientConn.reads`），客户端为第 i 组归档的字节区间**恰好等于**服务器为第 i 条请求写出的那一段的区间，而不只是落在它里面。关键两步是 `HSXPin.gtexts_pin`（把区间起点钉到唯一的文本前缀上）与 `HSXJoin.tilings_agree`（同起点、同终点、同段数、逐段包含 ⇒ 逐段相等）。`HSXPin.two_match` 检验了这十项前提在 HS632 的真实运行上都成立。
 
 <!-- entry results-proved 1566 -->
 ### 服务器自己的响应文本铺满它的输出：`HSXJoin.srv_texts_tile`
@@ -1681,7 +1681,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2240 -->
-- HS637 第一部分（HS-VI-B）：`HSXSem.sim_body`、`HSXSem.sim_trailers`、`HSXSem.step_group_first`、`HSXSem.step_body_pinned`、`HSXSem.group_front`、`HSXSem.run_step_pinned`、`HSXSem.begins_le`、`HSXSem.delivered_front`、`HSXSem.delivered_step_pinned`；HS-F272 在单终局响应组、完整交付的域上闭合。
+- HS637 第一部分（HS-VI-B）：`HSXSem.sim_body`、`HSXSem.sim_trailers`、`HSXSem.step_group_first`、`HSXSem.step_body_pinned`、`HSXSem.group_front`、`HSXSem.run_step_pinned`、`HSXSem.begins_le`、`HSXSem.delivered_front`、`HSXSem.delivered_step_pinned`；HS-F272 在单终局响应组、完整交付的域上推进了一步（正文相等、尾部字段相似、状态码相同），但未闭合：整组覆盖、尾部字段等号、`rsp_sim` 到 HCC-X 视图一致性、字节计数的来源四项仍在。
 
 <!-- entry roadmap-done 2228 -->
 - HS636（HS-VI-B）：`HSXPin.gtexts_texts`、`HSXPin.gtexts_pin`、`HSXPin.run_gspans`、`HSXPin.recs_match`、`HSXPin.exchange_fields`、`HSXPin.sentas_body_full`、`HSXPin.forall2_nth`、`HSXPin.two_match`；处理 HS-F271（区间相等）、HS-F273（文本对应）、HS-F274（措辞），HS-F272 的剩余义务写成一句可检验的长度事实。
@@ -2088,7 +2088,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3630 -->
-- **语义一致目前只覆盖一组的第一条响应**：`HSXSem.delivered_step_pinned` 走的是 `HSPipe.group_first`，它说的是读在组文本开头的那一步读到这一组的第一条响应。单终局响应组里这就是全部，带中间响应（1xx）的组还要逐条推进。另外它的交付条件 `length v1 + length u <= length (c_all k)` 是前提，没有从 HS636 的区间相等反推；两者是同一件事的两面，HS638 收敛时一并交代。
+- **语义一致目前只覆盖一组的第一条响应**：`HSXSem.delivered_step_pinned` 走的是 `HSPipe.group_first`，它说的是读在组文本开头的那一步读到这一组的第一条响应。单终局响应组里这就是全部，带中间响应（1xx）的组还要逐条推进。另外它的交付条件 `length v1 + length u <= length (c_all k)` 是前提，没有从 HS636 的区间相等反推。尾部字段只到 `fs_sim` 而不是相等，`rsp_sim` 与 HCC-X 视图一致性的关系也还没有建立，所以 HS-F272 仍然开着（HS638 收敛时交代）。
 
 <!-- entry limitations-scope 3618 -->
 - **响应语义一致尚未证明**：`HFDuplex.SentAs` 的正文条件是 `exists b, rsp_body r = rsp_body r' ++ b`，允许客户端正文只是服务器正文的开头，字段也只到 `fs_sim`，尾部字段不在其中。所以 HS 目前不声称「客户端归档的响应与服务器写出的响应语义一致」，也不由此声称 HCC-X 视图一致（HS-F272）。缺的是一步：从完整交付推出客户端正文不短于服务器正文；`HSXPin.sentas_body_full` 已把正文相等归约到这一点，可走 `HFExpect.received_decided` 的 `rsp_sim` 路线，或从区间相等加一条取值层的往返引理（`HFMulti.rsp_text_unique` 只给文本边界唯一，不给取值唯一）。
