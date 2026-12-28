@@ -62,3 +62,16 @@ Theorem two_asks :
   events_of (kept_units Server 3 (told two)) =
     [HFH2Frames.Head true [(B ":method", B "GET"); (B ":path", B "/"); (B ":scheme", B "http"); (B ":authority", B "b")]].
 Proof. split; vm_compute; reflexivity. Qed.
+
+(** ** F286: this execution too is in the frozen domain *)
+
+Lemma two_small : forallb smallb (told two) = true.
+Proof. vm_compute. reflexivity. Qed.
+
+Theorem two_normal : exists s,
+  H2Normal (fun _ => lim) (fun _ => top) (map shape (told two)) s (loc_of (ends_in two)).
+Proof.
+  destruct (from_wire lim top (told two) (ends_in two) (told_runs two two_goes)
+    (smallb_sized _ two_small)) as (s & I & _ & B).
+  exists s. split; [exact I|exact B].
+Qed.

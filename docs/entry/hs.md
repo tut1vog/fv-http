@@ -349,7 +349,7 @@
 <!-- entry results-main 1512 -->
 ### HS642：两条内容不同的并发流，答复顺序相反
 
-见 [`hs-vi-b-h2two-v1.md`](hs-vi-b-h2two-v1.md)。`theories/HSH2Two.v`（新建，3 条）给出两条并发的流：客户端在流 1 与流 3 上各发一条权威不同的 GET，服务器**先答流 3、后答流 1**。`HSH2Two.two_goes` 由计算确认驱动接受它，`HSH2Two.two_exchange` 说它是一条 `HFXH2Wire.WRun`、两条请求在服务器一端都完整、两条响应在客户端一端都完整，于是由 `HSH2Pair.wire_exchange` 每条流各有自己的一对实例；`HSH2Two.two_asks` 算出服务器在两条流上读到的是两个不同的字段段（权威分别是 `a` 与 `b`），两条流没有混。这正是 HTTP/2 相对 HTTP/1.1 省下来的那一步：HTTP/1.1 里对应靠顺序（第一组的 `HSXConv.normal_match` 要从归档顺序与字节区间重建），这里答复顺序反过来也不影响归属，流号自己带着它。接缝的归属（HF-X 执行到 HCC-X1 的 HTTP/2 审计观察）由协调者先定为 HS 做投影定理，报告第三节注明待用户评审。
+见 [`hs-vi-b-h2two-v1.md`](hs-vi-b-h2two-v1.md)。`theories/HSH2Two.v`（新建，3 条）给出两条并发的流：客户端在流 1 与流 3 上各发一条权威不同的 GET，服务器**先答流 3、后答流 1**。`HSH2Two.two_goes` 由计算确认驱动接受它，`HSH2Two.two_exchange` 说它是一条 `HFXH2Wire.WRun`、两条请求在服务器一端都完整、两条响应在客户端一端都完整，于是由 `HSH2Pair.wire_exchange` 每条流各有自己的一对实例；`HSH2Two.two_asks` 算出服务器在两条流上读到的是两个不同的字段段（权威分别是 `a` 与 `b`），两条流没有混。这正是 HTTP/2 相对 HTTP/1.1 省下来的那一步：HTTP/1.1 里对应靠顺序（第一组的 `HSXConv.normal_match` 要从归档顺序与字节区间重建），这里答复顺序反过来也不影响归属，流号自己带着它。按评审的 F286，`HSH2Two.two_small` 与 `HSH2Two.two_normal` 把这条执行经 `HFXH2Into.from_wire` 落回冻结的 `HSH2Origin.H2Normal` 域。接缝的归属（HF-X 执行到 HCC-X1 的 HTTP/2 审计观察）由协调者先定为 HS 做投影定理，报告第三节注明待用户评审。
 
 <!-- entry results-main 1500 -->
 ### HS641：一条真实的 HTTP/2 执行，以及接入安全观察还差什么
@@ -1753,7 +1753,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2312 -->
-- HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
+- HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`、`HSH2Two.two_small`、`HSH2Two.two_normal`（F286）；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
 
 <!-- entry roadmap-done 2300 -->
 - HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`、`HSH2One.smallb_sized`、`HSH2One.one_small`、`HSH2One.one_normal`（F286：经 `HFXH2Into.from_wire` 落回冻结域），以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
@@ -4132,7 +4132,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4022 -->
 ### `theories/HSH2Two.v`
 
-`two_goes`、`two_exchange`、`two_asks`。
+`two_goes`、`two_exchange`、`two_asks`、`two_small`、`two_normal`。
 
 <!-- entry theorems-lines 4010 -->
 ### `theories/HSH2One.v`
