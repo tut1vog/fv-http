@@ -295,3 +295,25 @@ Proof.
     - destruct permitted_http; [|discriminate]. exact (IH _ _ C S). }
   destruct (consume _ _ _) as [s|] eqn:C; [|discriminate]. exact (proj2 (W _ _ _ C S)).
 Qed.
+
+(** ** CONNECT
+    What RFC 9114 §4.4 calls a CONNECT request: a method and an authority,
+    no scheme and no path, and no name that was not agreed on. A request
+    with that method and any other head is malformed. *)
+Definition tunnel_ok fs := layout_ok RequestHead fs &&
+  match field_values method_name fs, field_values scheme_name fs, field_values path_name fs, field_values authority_name fs with
+  | [m],[],[],[a] => bytes_eqb m s_CONNECT && matchb connect_authority a && port_ok a && match host_of a with [] => false | _ => true end
+  | _,_,_,_ => false end.
+Theorem tunnel_right fs : tunnel_ok fs = true -> initial_request unextended nohop noweb s_CONNECT fs.
+Proof.
+  unfold tunnel_ok. rewrite andb_true_iff. intros [L T]. split; [now apply layout_right|].
+  destruct (field_values method_name fs) as [|m [|]] eqn:M; try discriminate. destruct (field_values scheme_name fs) eqn:S; try discriminate.
+  destruct (field_values path_name fs) eqn:P; try discriminate. destruct (field_values authority_name fs) as [|a [|]] eqn:A; try discriminate.
+  rewrite !andb_true_iff in T. destruct T as [[[T1 T2] T3] T4]. apply bytes_eqb_eq in T1. subst m. split; [exact M|]. left. repeat (split; [first [reflexivity|assumption]|]).
+  exists a. split; [exact A|]. split; [now apply matchb_spec|]. split; [exact T3|]. intros E. now rewrite E in T4.
+Qed.
+Theorem tunnel_full other fs : initial_request unextended nohop other s_CONNECT fs -> tunnel_ok fs = true.
+Proof.
+  intros [L [M [(_ & S & P & a & A & E1 & E2 & E3)|(s & p & a & h & _ & _ & _ & _ & N & _)]]]; [|now destruct N].
+  unfold tunnel_ok. rewrite (layout_full _ _ L), M, S, P, A, (proj2 (bytes_eqb_eq _ _) eq_refl), (proj2 (matchb_spec _ _) E1), E2. destruct (host_of a); [now destruct E3|reflexivity].
+Qed.

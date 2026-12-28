@@ -167,7 +167,7 @@ HF 的 `begin_connection` 是一个例子，其中客户端的 SETTINGS 为空�
 | `HFH3SessionEarly.early`、`HFH3SessionEarly.permitted`、`HFH3SessionEarly.restart` | 不适用 | 没有早期数据 |
 | `HFMultiplexPolicy.client_advice`、`HFMultiplexPolicy.server_advice` | 已证 | HTTP/2 见 `RefH2Conform.persistence`，HTTP/3 见 `RefH3Conform.sound_facts` 的 `f3_persistence`。客户端只在没有请求等待时结束连接，服务端从不主动结束正常的连接。只用于没有失败的连接 |
 
-对端的单向流按首部的类型识别，与流号无关。未知和保留类型读出后丢弃，不引起错误（`RefH3Door.unknown_tolerated`）。流复位、停止发送和连接终止是三种不同的事件。关键流结束时错误码为 `H3_CLOSED_CRITICAL_STREAM`，每种错误与依据的对应见 `RefH3Fault.ground`。程序不提供推送和 CONNECT 隧道，合法的 CONNECT 在该流上得到 4xx，然后停止读取，其他流不受影响。
+对端的单向流按首部的类型识别，与流号无关。未知和保留类型读出后丢弃，不引起错误（`RefH3Door.unknown_tolerated`）。流复位、停止发送和连接终止是三种不同的事件。关键流结束时错误码为 `H3_CLOSED_CRITICAL_STREAM`，每种错误与依据的对应见 `RefH3Fault.ground`。程序不提供推送和 CONNECT 隧道，合法的 CONNECT 在该流上得到 4xx，然后停止读取，其他流不受影响。格式错误的 CONNECT 收完后以 H3_MESSAGE_ERROR 复位该流（`RefH3Acts.connects_lawful`、`RefH3Ex.connects_apart`）。
 
 ### 1.4 缓存
 

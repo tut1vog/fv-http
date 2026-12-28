@@ -158,7 +158,9 @@ Definition method3 (fs : list field) := RefH2App.the (HFUri.B ":method") fs.
 Definition head_of l := match l_phase l with Content _ h _ | Ended _ h _ _ => Some h | Await _ => None end.
 Definition content_of l := match l_phase l with Content _ _ bs | Ended _ _ bs _ => concat bs | Await _ => [] end.
 (** What a request stream calls for. A CONNECT is refused on its head, for
-    this server opens no tunnel, and what follows is not read. *)
+    this server opens no tunnel, and what follows is not read. One that
+    HTTP/3 calls malformed ([RefH3Message.tunnel_ok]) gets no answer: it
+    is refused like every other malformed request. *)
 Inductive move3 := Nothing | GoAhead (m : bytes) | Answer (h : list field) (b : bytes) (stop : option nat) | Refuse (code : nat).
 Definition well_begun h := layout_ok HFH3Fields.RequestHead h && asks (method3 h) h && willing h.
 Definition due c l : move3 :=
@@ -166,10 +168,10 @@ Definition due c l : move3 :=
   match head_of l with
   | None => if whole l then Refuse incomplete_code else Nothing
   | Some h =>
-      if RefH2App.is_connect h then Answer h [] (if whole l then None else Some finished_code)
+      if RefH2App.is_connect h && tunnel_ok h then Answer h [] (if whole l then None else Some finished_code)
       else if whole l then
         if request_ok (method3 h) (l_events l) && willing h then Answer h (content_of l) None
-        else Refuse (if request_ok (method3 h) (l_events l) || strange h then rejected_code else malformed_code)
+        else Refuse (if request_ok (method3 h) (l_events l) || (strange h && negb (RefH2App.is_connect h)) then rejected_code else malformed_code)
       else if well_begun h && Server.expects_continue (as3 [] h []) && negb (noted3 c (l_id l)) then GoAhead (method3 h) else Nothing end.
 (** No more is read of a stream. *)
 Definition leave c id code : result3 := Goes (with_in c (cease (c_in c) id)) [H3Quit id code].

@@ -102,6 +102,15 @@ Proof.
   - intros E. rewrite (connect_is _ M), E in C. discriminate.
   - intros h1 bs1 Y. assert (h1 = h) as ->; [|auto]. rewrite S in Y. unfold head_of in H. destruct (l_phase l); destruct Y as [Y|(t & Y)]; cbn [RefH3Message.settled] in Y; try discriminate; congruence.
 Qed.
+Lemma malformed_tunnel l h : l_dir l = Request -> scan (l_dir l) (l_events l) = Some (l_phase l) -> head_of l = Some h -> RefH2App.is_connect h = true -> tunnel_ok h = false ->
+  forall other, ~ accepted unextended nohop other Request (l_events l).
+Proof.
+  intros D S H C T other (i & h0 & bs & X). rewrite D in S.
+  assert (E : h0 = h /\ exists tr, HFH3Frames.whole unextended nohop other Request i h0 bs tr) by (unfold head_of in H; destruct X as [[X W]|(t & X & W)]; rewrite X in S; injection S as S; rewrite <- S in H; injection H as ->; eauto).
+  destruct E as (-> & tr & _ & m & [L [Mt R]] & _). assert (Q : m = s_CONNECT).
+  { unfold RefH2App.is_connect, RefH2App.the in C. change (HFUri.B ":method") with method_name in C. rewrite Mt in C. now apply bytes_eqb_eq in C. }
+  subst m. rewrite (tunnel_full other h) in T; [discriminate|]. split; [exact L|split; [exact Mt|exact R]].
+Qed.
 Lemma strange_not_ours h : strange h = true -> secure h = false.
 Proof.
   unfold strange, secure, RefH2App.the. change (HFUri.B ":scheme") with scheme_name. destruct (field_values scheme_name h) as [|s [|]]; try discriminate. intros X. apply negb_true_iff, orb_false_iff in X as [_ X]. exact X.
@@ -118,9 +127,9 @@ Proof.
     destruct (say_ext _ _ _ _ _ _ _ E (Rp O)) as (X & -> & _). split; [exact X|]. repeat constructor.
   - destruct (due_answer _ _ _ _ _ Dl Sc Du) as (Q & O & H & M & Cs). rewrite Il in O. specialize (Rp O).
     destruct (say c id _ _ true) as [c1 a1|w] eqn:Y; [|discriminate]. cbn [and_then] in *. destruct stop as [code|]; cbn [leave] in *; injection E as <- <-.
-    + assert (W : frozen l = false) by (unfold frozen; rewrite Q; destruct Cs as [(_ & _ & C)|(_ & _ & _ & _ & _ & C)]; [now destruct (whole l)|discriminate]).
+    + assert (W : frozen l = false) by (unfold frozen; rewrite Q; destruct Cs as [(_ & _ & _ & C)|(_ & _ & _ & _ & _ & C)]; [now destruct (whole l)|discriminate]).
       assert (Co : code = finished_code /\ RefH2App.is_connect h = true).
-      { destruct Cs as [(C1 & _ & C)|(_ & _ & _ & _ & _ & C)]; [|discriminate]. split; [|exact C1]. destruct (whole l); [discriminate|now injection C]. }
+      { destruct Cs as [(C1 & _ & _ & C)|(_ & _ & _ & _ & _ & C)]; [|discriminate]. split; [|exact C1]. destruct (whole l); [discriminate|now injection C]. }
       destruct (say_ext _ _ _ _ _ _ _ Y) as (X & -> & Ic); [intros j R; exact (Rp j R)|]. assert (L1 : lane_of (m_lanes (c_in c1)) id = Some l) by now rewrite Ic.
       pose proof (cease_ext c1 id l L1 W) as X2. split; [now apply ext_trans with c1|]. constructor; [repeat split|]. constructor; [|constructor]. split; [exact I|]. cbn [act_ok]. rewrite (x_server _ _ X2), (x_server _ _ X), Sv. left. split; [apply Co|].
       split.
@@ -134,14 +143,15 @@ Proof.
     + destruct (say_ext _ _ _ _ _ _ _ Y Rp) as (X & -> & _). split; [exact X|]. repeat constructor.
   - injection E as <- <-. split; [constructor; auto using incl_refl; [intros x I; now right| |intros j x Z F; eauto]|].
     { intros j [<-|I]; [right|now left]. exists l. split; [exact L|]. unfold due in Du. destruct (_ || _) in Du; [discriminate|]. unfold unfit. destruct (head_of l) as [h|].
-      - destruct (RefH2App.is_connect h); [discriminate|]. destruct (whole l); [|destruct (_ && _); discriminate]. split; [reflexivity|]. destruct (_ && willing h); [discriminate|reflexivity].
+      - destruct (RefH2App.is_connect h && _); [discriminate|]. destruct (whole l); [|destruct (well_begun h && _ && _); discriminate]. split; [reflexivity|]. destruct (_ && willing h); [discriminate|reflexivity].
       - destruct (whole l); [auto|discriminate]. }
     constructor; [|constructor]. split; [exact I|]. cbn [act_ok]. split; [exact Sv|]. split; [now left|].
     exists l. split; [exact L|]. unfold due in Du. destruct (_ || _) in Du; [discriminate|]. destruct (head_of l) as [h|] eqn:H.
-    + destruct (RefH2App.is_connect h) eqn:Co; [discriminate|]. destruct (whole l) eqn:W; [|destruct (_ && _); discriminate]. split; [unfold frozen; rewrite W; apply orb_true_r|].
+    + destruct (RefH2App.is_connect h && tunnel_ok h) eqn:Co; [discriminate|]. destruct (whole l) eqn:W; [|destruct (well_begun h && _ && _); discriminate]. split; [unfold frozen; rewrite W; apply orb_true_r|].
       destruct (request_ok (method3 h) (l_events l)) eqn:Q.
-      * destruct (willing h) eqn:Wi; [discriminate|]. cbn [andb orb] in Du. injection Du as <-. apply RF_foreign with h; auto. unfold willing in Wi. rewrite Co in Wi. exact Wi.
-      * cbn [andb orb] in Du. injection Du as <-. destruct (strange h) eqn:Sg; [apply RF_foreign with h; auto; now apply strange_not_ours|]. apply RF_malformed; [exact W|]. now apply malformed_shape with h.
+      * destruct (willing h) eqn:Wi; [discriminate|]. cbn [andb orb] in Du. injection Du as <-. apply RF_foreign with h; auto. unfold willing in Wi. rewrite (asked_plain _ _ _ Q (request_head _ _ _ Dl Sc H Q)) in Wi. exact Wi.
+      * cbn [andb orb] in Du. injection Du as <-. destruct (RefH2App.is_connect h) eqn:Cn; [rewrite andb_false_r; apply RF_malformed; [exact W|]; now apply malformed_tunnel with h|]. rewrite andb_true_r.
+        destruct (strange h) eqn:Sg; [apply RF_foreign with h; auto; now apply strange_not_ours|]. apply RF_malformed; [exact W|]. now apply malformed_shape with h.
     + destruct (whole l) eqn:W; [|discriminate]. injection Du as <-. split; [unfold frozen; rewrite W; apply orb_true_r|]. apply RF_short; [exact W|]. now apply short_shape.
 Qed.
 
@@ -495,4 +505,19 @@ Proof.
     pose proof (sound_facts _ _ _ K1 J) as F. split; [exact F|]. intros id E. destruct (ended_right _ _ _ _ _ (so_core _ _ _ K1) eq_refl J E) as [Nu _ (l & o & L & O & W & Wo & _)].
     split; [destruct (proj1 K2 _ _ L (proj2 (proj2 (proj2 (whole_flat _ W))))) as (es1 & d & es2 & -> & Q1 & Q2 & _); exists d; split; [apply in_or_app; right; now left|auto]|]. rewrite (co_shut _ _ _ (proj1 (so_core _ _ _ K1))). apply over_in. right. unfold replied. rewrite O. exact (proj2 (proj2 (proj2 (whole_flat _ Wo)))).
   - intros t1 e a t2 E. destruct (runs_split _ _ _ R _ _ _ _ E) as (c1 & R1 & ->). exists c1,(fst (conn3_did c1 e)). split; [exact R1|]. split; [now destruct (conn3_did c1 e)|]. exact (proj2 (h3_run _ _ _ Op R1) e).
+Qed.
+
+(** ** CONNECT *)
+(** The only CONNECT requests that get an answer are those that RFC 9114
+    §4.4 allows: with an authority, without a scheme or a path, and
+    without a name that was not agreed on. Any other is malformed, and
+    [RF_malformed] is then the ground of the reset. *)
+Theorem connects_lawful c0 t c id : opened3 c0 -> runs3 c0 t c -> c_server c = true -> replied c id = true -> RefH2App.is_connect (head_at c id) = true ->
+  initial_request unextended nohop noweb s_CONNECT (head_at c id).
+Proof.
+  intros Op R Sv Re Co. destruct (proj1 (h3_run _ _ _ Op R)) as [N|(es & acts & c1 & K)].
+  - exfalso. rewrite (proj1 N) in Sv, Re. destruct Op as [(name & ->)|(name & jobs & O)]; [discriminate Re|]. change (c_server c0 = true) in Sv. exfalso. revert O. unfold conn3_client. destruct (_ && _); [|discriminate]. intros [= <-]. discriminate Sv.
+  - destruct K as [K1 _ _ E _ _]. rewrite E in Sv, Re, Co |- *. pose proof (so_core _ _ _ K1) as [B S]. change (c_server c1 = true) in Sv. change (replied c1 id = true) in Re. change (RefH2App.is_connect (head_at c1 id) = true) in Co.
+    change (initial_request unextended nohop noweb s_CONNECT (head_at c1 id)). unfold side in S. rewrite Sv in S. unfold replied in Re. destruct (lane_of (m_lanes (c_out c1)) id) as [o|] eqn:O; [|discriminate].
+    destruct (se_said _ S _ _ O) as (l & h & L & H & A). destruct (answered_said _ _ _ _ A Re) as (i & b & _ & _ & _ & X). unfold head_at in *. rewrite L, H in *. destruct X as [(_ & T & _)|(N & _)]; [now apply tunnel_right|congruence].
 Qed.

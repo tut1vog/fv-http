@@ -320,3 +320,7 @@ Print Assumptions RefFinal.assembly_conforms.
 Print Assumptions RefFinal.tables_assembled.
 Print Assumptions RefFinal.flows_kept.
 Print Assumptions RefFinal.tables_meet.
+Print Assumptions RefH3Message.tunnel_right.
+Print Assumptions RefH3Message.tunnel_full.
+Print Assumptions RefH3Acts.connects_lawful.
+Print Assumptions RefH3Ex.connects_apart.
