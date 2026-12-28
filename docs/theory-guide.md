@@ -694,6 +694,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「哪些执行类别还没被覆盖、附加条件各属哪一类」：读 [`hs-v-c-converge-v1.md`](hs-v-c-converge-v1.md) 第二、四、五节——第二节按协议规范义务／执行范围限制／附加安全策略／当前证明方法依赖四类划分，第四节是六个执行类别，形状条件来自协议与 101 条件的关闭见 `theories/HSConverge.v`。
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
 - 想分清代理中「为谁生成、代理选了哪条、交给了谁」：读 [`hf-x-ii-v1.md`](hf-x-ii-v1.md)（HF-X-II）。先读第三节的三个关系与 `theories/HFXPairEx.v` 的 `paired`、`crossed`、`wire_blind`，再读 `theories/HFXProxy.v` 的 `pev` 与 `PStep`；字节来源从 `theories/HFXOctets.v` 读起。
+- 想知道连接关闭或流重置之后还可能发生什么：读 [`hf-x-iii-v1.md`](hf-x-iii-v1.md)（HF-X-III）。先读第二节与第七节的两张表，再读 `theories/HFXEnds.v` 的 `Over`、`Never`、`Unread` 与 `theories/HFXEndsEx.v` 的具体执行；RT 的对应从 `theories/HXRtAbort.v` 的 `cut_history` 读起。
 
 ### 可执行参考实现
 
