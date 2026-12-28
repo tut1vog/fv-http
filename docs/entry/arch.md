@@ -16,4 +16,4 @@
 3. [`research-goals.md`](research-goals.md)：三个命题的陈述与优先级；后半部分是候选抽象理论的四项目标。
 
 <!-- entry roadmap-coverage 2600 -->
-| 语义差分架构 | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，只允许已写明的差异；列为差分试点 IV-XI，有条件重启，当前暂停。不建立一般的差分代数 | [`iv-xi.md`](iv-xi.md) |
+| 语义差分架构 | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，只允许已写明的差异；差分试点 IV-XI 进行中。不建立一般的差分代数 | [`iv-xi.md`](iv-xi.md) |

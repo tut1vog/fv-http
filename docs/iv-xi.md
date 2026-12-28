@@ -1,6 +1,6 @@
 # IV-XI：语义差分试点（Semantic Delta Pilot）
 
-> **状态：有条件重启，当前暂停，不启动 IV931。** 由用户于 2026-12-28 裁决。本文只登记任务、目标与验收标准，没有新增定理。架构背景见[语义差分](semantic-delta.md)。
+> **状态：进行中（用户于 2026-12-28 批准启动，暂停解除）。** 两个启动条件都已满足。本阶段只做一个语义差分实例，到 IV940 停下等待裁决；其余 IV 方向继续冻结。架构背景见[语义差分](semantic-delta.md)。
 
 **要回答的问题。** 能否以形式化的 HTTP 标准语义为基础，仅通过显式描述实现差异，就得到一个忠实保留安全相关行为、并能复用既有协议证明的实现模型？
 
@@ -10,14 +10,83 @@
 
 ## 启动条件
 
-状态按 2026-12-28 记录。
+状态按 2026-12-28 记录，对应提交 `1769363`。
 
 | 条件 | 状态 |
 | --- | --- |
-| HCC-X v0.2 正式冻结 | 未满足；[#888](https://github.com/tut1vog/fv-http/pull/888) 推进中 |
-| HS 当前阶段（一般投影与协议安全性）完成 | 未满足；[#886](https://github.com/tut1vog/fv-http/pull/886) 完成到 HS634 |
-| HF-X 接口冻结 | 用户已有条件批准，完成 HFX-F04 至 F06 整改后冻结；[#891](https://github.com/tut1vog/fv-http/pull/891) |
-| 架构评审整改 ARCH-F01 至 F03 | 随 [#890](https://github.com/tut1vog/fv-http/pull/890) 落实 |
+| HCC-X v0.2 正式冻结 | 已满足：[#897](https://github.com/tut1vog/fv-http/pull/897)，限定域冻结声明见 [`sd-ii-vi.md`](sd-ii-vi.md) 第四十八节 |
+| HS 当前阶段完成 | 已满足：[#905](https://github.com/tut1vog/fv-http/pull/905)，条件性的 `HSXConv.normal_match`（HS638）。HS-F280 仍开放，用户裁决不作为启动条件 |
+| HF-X 接口冻结 | 已满足，见 [`hf-x-viii-v1.md`](hf-x-viii-v1.md) 第十节 |
+| 架构评审整改 ARCH-F01 至 F03 | 已满足 |
+
+<a id="iv931"></a>
+## IV931：冻结的五项内容
+
+本节在写任何证明之前提交。之后的改动只能以“修订”列在本节末尾，写明原因。
+
+### 一、IV-X 的实现执行与可信前提
+
+- 执行：`HccTwoSeen.trun`，从 `HccTwoSeen.two0` 起的任意有限执行；状态是 `HccTwoSeen.two_st`。
+- 观察：`HccTwoSeen.seen_two`；内容由 `HccTwoSeen.Views1`、`HccXSeen.Views` 限定。
+- 可信前提：[IV922](iv-x-final.md#iv922) 与 [IV923](iv-x-final.md#iv923) 原样沿用，不增加，也不省略。尤其是 IV-O414、IV-O418、IV-O419、IV-O420b。
+- 对照定理 `HccTwoFinal.two_hop_final` 只在验收时用来比较。执行对应与观察对应的证明**不得**引用它，也不得引用任何以 `TSafe`、`TViol`、`TConflict`、`HSafe`、`HConflict` 为结论的 IV-X 定理。这一条用依赖检查验证。
+
+### 二、目标执行语义
+
+- `HFXFate.LRun`，代理的下游取 `HFXProxy.h1_front`，其下是 `HFXProxy.PRun` 与 `HFXRun.XStep`，使用 HF-X 冻结版本。
+- 投影 `UHfx2.hx2`（每一跳为 `UHfx.hx`），不修改。
+
+### 三、安全观察与判定的版本
+
+HCC-X v0.2 的最终接口 `UFinalI.obsF` 与两跳判定器 `UConvR5.J21r` 的前一跳是 HTTP/2。**冻结清单里没有 HTTP/1.1 到 HTTP/1.1 的 v0.2 判定器。** IV-X 的两跳都是 HTTP/1.1，所以不能把“HCC-X v0.2”直接套在它的观察上。处理办法：
+
+| 名称 | 定义 | 用途 |
+| --- | --- | --- |
+| v0.1 判定 | `XTwoEx.J11`，与 `HccTwoSeen.J` 是同一个定义 | 与 IV-X 对照 |
+| v0.2 判定 | `UConvR5.jdq3` 取两跳都为 `UV02U.h1qu`，再用 `UCand2.TWFV`、`UCand2.TConflictV`、`UCand.TCompleteR` | 本试点的主判定 |
+
+第二行只是把冻结的参数化定义取在 HTTP/1.1 上，没有新的规则。它**不包括** `obsF` 另外携带的三项：长度记录、读方的迟到标志、独立的封口证据；IV-X 的状态没有这些记录。所以引用时写“HCC-X v0.2 的两跳条款在 HTTP/1.1 上的实例”，不写“HCC-X v0.2 的最终判定”。
+
+`Viol` 的限制照抄冻结声明：只依赖 `Assoc` 或 V-C13 下 `ConvR` 的 `Viol`，不说明发生了独立定义的通信错误。
+
+### 四、试点执行域
+
+$D_{IV}$ 是 IV-X 的域：`trun` 可达，并且满足 `HccTwoFirst.Env2`。试点域 $D_P$ 另加两条限制：
+
+| 限制 | 内容 | 排除了什么 | 原因 |
+| --- | --- | --- | --- |
+| P1 | `HccTwoSafe.Settled2`：每个已开始的请求都已读完、转发并得到最终响应 | 全部未完成的状态：请求或响应还在途中；nginx 提前响应后关闭而正文未读完。IV-X 把它们判为 `Gap` | `UHfx.hx` 不记录读到一半的请求，并把只写出一部分的请求按完整区间列出。IV938 要用定理说明这个障碍，不能只作说明 |
+| P2 | 解释目标的环境参数 `cx` 取 `XOneH13.cx1` | 其他环境参数下的陈述 | `UHfx.reqv_at` 固定使用它 |
+
+P1 是实质性的缩小。**在 P1 之下，IV-X 的结论全部是 `Safe`，没有 `Gap`，所以在试点域上得到的安全结论弱于 IV-X 的原定理。** 提前响应之后正文到齐、再复用连接的执行仍在域内。
+
+### 五、R、D、E 与证明义务
+
+| 编号 | 类 | 行为 | 替换或限制的 HF、HF-X 条款 | 证明义务 |
+| --- | --- | --- | --- | --- |
+| R1 | R | 删除 `Upgrade`、名字含下划线的字段，`TE` 只留 `trailers`；可加 `Connection: close` | 无，HF 允许（下划线一项取 `HFProxy.px_blocks`） | 说明它是 HF 条款允许的选择 |
+| R2 | R | 响应读完整之后才转发 | `HFXProxy.rview` 只取 `Read` | 从执行推出 |
+| R3 | R | 只用一条上游连接，不重试，不自己发起请求 | `HFXProxy.g_ask` 取空；只有一次 `POpen` | 从执行推出 |
+| D1 | D | 请求和响应都不加 `Via` | `HFProxy.fq_via`、`HFProxy.fr_via` | 列出被替换的条款，并有定理说明原条款不成立 |
+| D2 | D | 不更新 `Max-Forwards` | `HFProxy.fq_max` | 同上 |
+| D3 | D | 请求和响应都保留 `Connection` 点名的字段 | `HFProxy.fq_hop`、`HFProxy.fq_proxy_auth`、`HFProxy.fr_hop` | 同上 |
+| D4 | D | 保留被 `Connection` 点名的 `Host` | `HFProxy.fq_host_gone` | 同上；只在输入已违规时出现 |
+| D5 | D | 先写 `close` 后写 `keep-alive` 时，nginx 继续读下一个请求 | `HFServerConn.Ends` | 判断在域内是否可达 |
+| E1 | E | 每条后端消息由哪个客户端请求生成 | `HFXProxy.MadeOf` 中开放的选择 | 从执行推出，不能只写进定义 |
+| E2 | E | 每个写给客户端的响应由哪个上游响应转来，且属于同一请求 | `HFXProxy.GivenOf` 中开放的选择 | 同上 |
+| E3 | E | 一个上游响应不转发两次 | 同上 | 同上 |
+
+差分只能替换上表点名的条款；连接上的全部事件规则（`HFXRun.XStep`）原样复用。
+
+### 登记的开放问题：`fs_sim` 与 `fsame`
+
+HF 只保证读方得到的字段与写方的字段满足 `SpRun.fs_sim`（连续空白压缩后相等），HCC-X 比较的是 `RField5.fsame`。HS638 证明前者推不出后者（`HSXConv.fs_sim_not_fkeep_list`），并给出一个充分条件：两端的字段值都已压缩（`HSXConv.fs_sim_fsame_norm`）。它是不是真实语义允许的差异，仍为 **OPEN**（HS-F280、HS-F283）。
+
+本试点登记为 **IV-O421**：
+
+- 不默认两侧字段相等；凡是用到相等的地方，必须指出它来自实现执行的哪条定理。
+- 如果实现一侧能给出更强的事实，只能说明这个实例不受影响，不能说 HF-X 层的问题已解决。
+- 由 $H\oplus\Delta$ 的一般执行推出安全时，如果需要这条相等，就作为显式前提写出，并计入证明复用的缺口。
 
 ## 使用的模块
 
