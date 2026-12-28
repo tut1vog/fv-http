@@ -183,29 +183,53 @@ Proof.
   intros (D & H). destruct hops_do_not_tell as (t & y & t' & y' & X & X' & S & V & E). pose proof (proj1 (H _ _ X) S) as A. pose proof (proj2 (H _ _ X') V) as B0. cbv zeta in A, B0. rewrite E in A. congruence.
 Qed.
 
-(** ** In the middle of a request
-    The client has sent its whole request, the gateway has read the head
-    and not yet the content.  [right_consistent] covers this moment as any
-    other.  An observation that takes a message for read at its head would
-    call it a violation: the request read is not the one written. *)
-Fixpoint some_steps (n d : nat) (t : list event) (y : core) : option (list event * core) :=
-  match n with 0 => Some (t, y) | S n => match first_step (flows d y) y with Some (y', es) => some_steps n d (t ++ es) y' | None => Some (t, y) end end.
-Lemma some_steps_exec jobs d : forall n t y t' y', Exec jobs t y -> some_steps n d t y = Some (t', y') -> Exec jobs t' y'.
+(** ** In the middle of a message
+    [walk]: [n] steps, transport first and the next decision when nothing
+    moves. *)
+Fixpoint walk (n d : nat) (ds : list move) (t : list event) (y : core) : option (list event * core) :=
+  match n with 0 => Some (t, y) | S n =>
+    match first_step (flows d y) y with
+    | Some (y', es) => walk n d ds (t ++ es) y'
+    | None => match ds with [] => Some (t, y) | m :: ds => match step m y with Some (y', es) => walk n d ds (t ++ es) y' | None => None end end end end.
+Lemma walk_exec jobs d : forall n ds t y t' y', Exec jobs t y -> walk n d ds t y = Some (t', y') -> Exec jobs t' y'.
 Proof.
-  induction n as [|n IH]; intros t y t' y' X H; cbn [some_steps] in H; [injection H as <- <-; exact X|].
-  destruct (first_step _ _) as [[z es]|] eqn:F; [|injection H as <- <-; exact X]. apply first_step_ok in F as [m F]. exact (IH _ _ _ _ (X_step _ _ _ _ _ _ X F) H).
+  induction n as [|n IH]; intros ds t y t' y' X H; cbn [walk] in H; [injection H as <- <-; exact X|].
+  destruct (first_step _ _) as [[z es]|] eqn:F; [apply first_step_ok in F as [m F]; exact (IH _ _ _ _ _ (X_step _ _ _ _ _ _ X F) H)|].
+  destruct ds as [|m ds]; [injection H as <- <-; exact X|]. destruct (step m y) as [[z es]|] eqn:S; [|discriminate H]. exact (IH _ _ _ _ _ (X_step _ _ _ _ _ _ X S) H).
 Qed.
+Definition walk_on (jobs : list job) n d ds := match start jobs with Some y => walk n d ds [] y | None => None end.
+Lemma walk_on_exec jobs n d ds t y : walk_on jobs n d ds = Some (t, y) -> Exec jobs t y.
+Proof. unfold walk_on. destruct (start jobs) as [z|] eqn:S; [|discriminate]. exact (walk_exec _ _ _ _ _ _ _ _ (X_start _ _ S)). Qed.
+Definition begun_only (l : list observation) (d : HFH2State.direction) : bool := existsb (fun x => negb (done_on l d (fst x))) (half d l).
+Lemma begun_only_ok l d : begun_only l d = true -> in_progress l d.
+Proof. intros H. apply existsb_exists in H as ([i e] & I & H). exists i, e. split; [exact I|]. now apply negb_true_iff in H. Qed.
+(** The four flags of hop A: the requests as the client wrote and the
+    gateway read them, the responses as the gateway wrote and the client
+    read them. *)
+Definition flags (y : core) := (wc (rqs (hopA y)), rc (rqs (hopA y)), wc (rsp (hopA y)), rc (rsp (hopA y))).
 Definition post := [(B "POST", B "a", B "/", B "hello")].
-Definition half_sent := match start post with Some y => some_steps 50 7 [] y | None => None end.
-Definition mid_request (t : list event) (y : core) : bool :=
-  correct t y && done_on (cl_seen y) HFH2State.Local 1 && negb (none_left (asked (y_g y) 1)) && negb (done_on (gw_seen y) HFH2State.Local 1).
-Theorem half_way : exists t y, half_sent = Some (t, y) /\ Exec post t y /\
-  done_on (cl_seen y) HFH2State.Local 1 = true /\ asked (y_g y) 1 <> [] /\ done_on (gw_seen y) HFH2State.Local 1 = false /\
-  TWF J21 (observed_as t y) /\ ~ TConflict J21 (observed_as t y).
+(** The client has sent its whole request; the gateway has read the head
+    and not yet all of the content.  An observation that takes a message
+    for read at its head would call this a violation: the request read is
+    not the one written. *)
+Definition half_sent := walk_on post 50 7 [].
+Theorem half_way : outcome post half_sent (fun t y =>
+  done_on (cl_seen y) HFH2State.Local 1 = true /\ in_progress (gw_seen y) HFH2State.Local /\ flags y = (true, false, false, true) /\ TGap J21 (observed_as t y)).
 Proof.
-  assert (H : match half_sent with Some (t, y) => mid_request t y | None => false end = true) by (vm_compute; reflexivity).
-  assert (X : forall t y, half_sent = Some (t, y) -> Exec post t y).
-  { unfold half_sent. intros t y. destruct (start post) as [z|] eqn:S; [|discriminate]. exact (some_steps_exec _ _ _ _ _ _ _ (X_start _ _ S)). }
-  destruct half_sent as [[t y]|]; [|discriminate H]. specialize (X _ _ eq_refl). unfold mid_request in H. rewrite !andb_true_iff, !negb_true_iff in H. destruct H as [[[H1 H2] H3] H4].
-  exists t, y. split; [reflexivity|]. split; [exact X|]. split; [exact H2|]. split; [intros Z; rewrite Z in H3; discriminate H3|]. split; [exact H4|]. exact (right_consistent _ _ _ X (correct_ok _ _ H1)).
+  assert (H : match half_sent with Some (t, y) => correct t y && done_on (cl_seen y) HFH2State.Local 1 && begun_only (gw_seen y) HFH2State.Local | None => false end = true) by (vm_compute; reflexivity).
+  assert (Fl : match half_sent with Some (_, y) => flags y = (true, false, false, true) | None => True end) by (vm_compute; reflexivity).
+  assert (X : forall t y, half_sent = Some (t, y) -> Exec post t y) by exact (walk_on_exec post 50 7 []). destruct half_sent as [[t y]|]; [|discriminate H]. specialize (X _ _ eq_refl). rewrite !andb_true_iff in H. destruct H as [[H1 H2] H3]. apply begun_only_ok in H3.
+  exists t, y. split; [reflexivity|]. split; [exact X|]. split; [exact H2|]. split; [exact H3|]. split; [exact Fl|]. exact (partial_gap _ _ _ _ X (correct_ok _ _ H1) (or_intror H3)).
+Qed.
+(** The other direction: the gateway has written its whole response, the
+    client has read a part of it.  The request is over at both ends, and
+    of the four flags only the client's reading is open. *)
+Definition half_answered := walk_on post 104 7 [GFwd 1; GRelay 1 0].
+Theorem half_way_back : outcome post half_answered (fun t y =>
+  done_on (gw_seen y) HFH2State.Remote 1 = true /\ in_progress (cl_seen y) HFH2State.Remote /\ flags y = (true, true, true, false) /\ TGap J21 (observed_as t y)).
+Proof.
+  assert (H : match half_answered with Some (t, y) => correct t y && done_on (gw_seen y) HFH2State.Remote 1 && begun_only (cl_seen y) HFH2State.Remote | None => false end = true) by (vm_compute; reflexivity).
+  assert (Fl : match half_answered with Some (_, y) => flags y = (true, true, true, false) | None => True end) by (vm_compute; reflexivity).
+  assert (X : forall t y, half_answered = Some (t, y) -> Exec post t y) by exact (walk_on_exec post 104 7 [GFwd 1; GRelay 1 0]). destruct half_answered as [[t y]|]; [|discriminate H]. specialize (X _ _ eq_refl). rewrite !andb_true_iff in H. destruct H as [[H1 H2] H3]. apply begun_only_ok in H3.
+  exists t, y. split; [reflexivity|]. split; [exact X|]. split; [exact H2|]. split; [exact H3|]. split; [exact Fl|]. exact (partial_gap _ _ _ _ X (correct_ok _ _ H1) (or_introl H3)).
 Qed.

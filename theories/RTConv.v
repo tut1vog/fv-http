@@ -18,7 +18,7 @@
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HFUri RSer RCore5 SFinal XOneView XOneH1Ex XTwo H2Resp RTSys.
-From FvHttp Require RHop4 RField5 SNField SNTarget HFProxy H1Ser H2Msg H2Enc XRun XOneH13 RefBridge HFTargetUri HFResource HFOrigin RefH2Run RefH2App RefH2Watch RefServer HFMethod HFH2Fields RefH2Message RefH2Wire Conditional.
+From FvHttp Require HFSyntax HFAuth RHop4 RField5 SNField SNTarget HFProxy H1Ser H2Msg H2Enc XRun XOneH13 RefBridge HFTargetUri HFResource HFOrigin RefH2Run RefH2App RefH2Watch RefServer HFMethod HFH2Fields RefH2Message RefH2Wire Conditional.
 Import ListNotations String.StringSyntax.
 Local Abbreviation U := HFUri.B.
 
@@ -229,12 +229,25 @@ Proof.
   intros x y [= <-] [= <-]. cbn [vf req_fields RefBridge.pack1 RefBridge.headers RefBridge.authority RefBridge.content]. apply (kept_more _ _ _ [(s_host, a); (s_content_length, H1Ser.dec (length b))]); [repeat constructor|]. now apply regular_kept, split_known.
 Qed.
 
-(** ** The loss that [fwd1] does not allow *)
-Definition asks_login := mkResponse (1, 1) 200 [] [(U "Proxy-Authentication-Info", U "x"); (U "Content-Length", U "0")] [] [].
-Theorem auth_info_dropped : exists fs b, down_of Conditional.s_GET asks_login = Some (fs, b) /\ ~ fwd1 (h1rsp asks_login) (fnview fs b []) /\
+(** ** The loss that [fwd1] does not allow
+    A definition against a definition: REF's conversion and HCC-X's
+    condition on one response with a well-formed field.  It is no
+    execution of [RTSys], whose origin never sends this field: the field
+    belongs to a next hop that is a proxy and has authenticated this
+    gateway (RFC 9110 §11.7.3), and the system has neither. *)
+Definition auth_value := U "qop=auth".
+Lemma auth_value_formed : HFAuth.AuthInfo true [(U "qop", U "auth")] auth_value.
+Proof.
+  assert (O : HFAuth.param_ok (U "qop", U "auth")).
+  { split; [apply matchb_spec; vm_compute; reflexivity|]. apply Forall_forall. intros b I. apply matchb_spec. revert b I. apply forallb_forall. vm_compute. reflexivity. }
+  pose proof (HFAuth.param_written _ O) as A. exists [auth_value]. split; [constructor; [exact A|constructor]|].
+  assert (E : HFAuth.Element auth_value) by (right; right; left; exists (U "qop"), (U "auth"); exact (proj1 A)). exact (HFSyntax.S_some _ _ _ [] [] E (HFSyntax.M_nil _ _)).
+Qed.
+Definition tells_login := mkResponse (1, 1) 200 [] [(U "Proxy-Authentication-Info", auth_value); (U "Content-Length", U "0")] [] [].
+Theorem auth_info_dropped : field_values (U "proxy-authentication-info") (rsp_fields tells_login) = [auth_value] /\ exists fs b, down_of Conditional.s_GET tells_login = Some (fs, b) /\ ~ fwd1 (h1rsp tells_login) (fnview fs b []) /\
   In (U "proxy-authentication-info") HFProxy.remade_resp /\ ~ In (U "proxy-authentication-info") HFProxy.remade_req.
 Proof.
-  eexists; eexists. split; [vm_compute; reflexivity|]. split.
+  split; [vm_compute; reflexivity|]. eexists; eexists. split; [vm_compute; reflexivity|]. split.
   - intros (_ & _ & _ & F & _). specialize (F _ _ eq_refl eq_refl (U "proxy-authentication-info") ltac:(vm_compute; reflexivity)). vm_compute in F. destruct F as [F _]. discriminate F.
   - split; [vm_compute; tauto|]. intros I. apply SNField.memb_in in I. vm_compute in I. discriminate I.
 Qed.

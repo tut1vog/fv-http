@@ -669,7 +669,7 @@
 | `theories/RTProxy.v` | RT-II：正确代理与执行结束的定义，由执行的事件与状态给出 |
 | `theories/RTWay.v` | RT-II：正确代理的 HTTP/2 连接，两端的帧、窗口和回答在任意执行中相符 |
 | `theories/RTHops.v` | RT-II：两跳各自良构、无冲突，HTTP/1.1 一跳的完整性 |
-| `theories/RTRight.v` | RT-II：主定理，正确代理的执行任意时刻无冲突，结束后判 Safe |
+| `theories/RTRight.v` | RT-II：主定理，正确代理的执行任意时刻无冲突，目标有身份时结束后判 Safe |
 | `theories/RTRightEx.v` | RT-II：四个实例，不满足前提的反例，逐跳观测不能判定 |
 | `docs/rt-i.md`、`docs/rt-ii.md`、`docs/entry/rt.md` | RT-I、RT-II 报告；往返执行 RT 的入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |

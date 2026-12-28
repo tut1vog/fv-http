@@ -13,8 +13,11 @@
 
     One premise more is about the client's jobs ([known_targets]): no
     OPTIONS for a path that starts with two slashes.  HCC-X v0.1 reads
-    such a target as one of no known identity, so no observation of it is
-    complete ([two_slashes]). *)
+    such a target as one of no known identity; [RTRightEx.two_slashes_gap]
+    is a finished execution of a right gateway that is a gap for that
+    reason alone.  The premise is a limit of what HCC-X v0.1 can express,
+    not a rule for gateways, and it is sufficient: that every execution
+    without it is a gap is not claimed. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri HFClientConn HFServerConn HFConn RefClient RefServer HFH2AuditSession XOne XOneView XOneH1B XOneH2 XTwo XTwoEx HFH2AuditSession RefH2Watch RefH2Run RTSys RTObs RTGen RTConv RTProxy RTWay RTHops.
@@ -182,13 +185,18 @@ Proof.
   { apply (k_covers jobs _ _ (kept_c _ _ _ _ H)). intros i e d I. exact (proj1 (all_job i (client_frame i e d I))). }
   assert (Cg : covers lg (ones (wholes lg)) = true).
   { apply (k_covers jobs _ _ (kept_g _ _ _ _ H)). intros i e d I. apply (all_job i). unfold gw_seen in I. destruct d; [rewrite mirror_half in I|rewrite turned_half in I]; exact (gate_frame _ _ _ I). }
+  assert (Nc : forall d, told lc d = true).
+  { intros d. unfold told. rewrite Cc. apply forallb_forall. intros [i e] I. cbn [fst]. destruct (all_job i (client_frame i e d I)) as (D1 & D2 & _). destruct d; assumption. }
+  assert (Ng : forall d, told lg d = true).
+  { intros d. unfold told. rewrite Cg. apply forallb_forall. intros [i e] I. cbn [fst]. assert (J : exists j, In (i, j) (asks jobs)) by (unfold gw_seen in I; destruct d; [rewrite mirror_half in I|rewrite turned_half in I]; exact (gate_frame _ _ _ I)).
+    destruct (all_job i J) as (_ & _ & D1 & D2). destruct d; assumption. }
   assert (Fq : forall i j, In (i, j) (asks jobs) -> vfull1 (qv j)).
   { intros i j I. destruct (asked_job _ _ _ _ _ _ _ _ T I) as (J & _). destruct j as [[[m a] p] b]. refine (job_full jobs _ _ _ _ K _ J). destruct (RefH2Safe.numbered_in _ _ _ _ I) as (Ij & _). exact Ij. }
   assert (Fr : forall i fs b, settled (y_g y) i = Some (fs, b) -> done_on lg HFH2State.Local i = true -> vfull1 (fnview fs b [])).
   { intros i fs b Si D. destruct (gw_asks _ _ _ _ H _ D) as (_ & j & Ij & _). destruct (asked_job _ _ _ _ _ _ _ _ T Ij) as (J & _). destruct (RefH2Duo.job_facts _ J) as (m & M & _).
     destruct (tr_fit _ _ _ _ _ _ T _ _ _ _ _ Si Ij M) as (r & -> & _). unfold vfull1, fnview. cbn [vm vrole vt vf vc vtr]. repeat split; discriminate. }
   split.
-  - split; [split; discriminate|]. split; [split; [exact Cc|exact Cg]|]. split; [split; [exact Cg|exact Cc]|].
+  - split; [split; discriminate|]. split; [split; [exact (Nc _)|exact (Ng _)]|]. split; [split; [exact (Ng _)|exact (Nc _)]|].
     split; [intros v I; apply (a_rq _ _ _ _ H) in I as (? & ? & ? & _ & _ & ->); discriminate|]. split; [intros v I; apply (a_rr _ _ _ _ H) in I as (? & ? & ? & ? & _ & _ & ->); discriminate|].
     split; [|split; [|split; split]].
     + intros v b I. apply (a_rq _ _ _ _ H) in I as (n & i & j & Ij & D & ->). intros [= <-]. apply in_map_iff. exists (Wr (i, 0) (Some i) (qv j)). split; [reflexivity|]. apply (a_wq _ _ _ _ H). exists i, j. split; [exact Ij|]. split; [apply (all_job i); eauto|reflexivity].
@@ -302,4 +310,31 @@ Proof.
   assert (N : forall (l : bytes), length l = 0 -> l = []) by (intros [|? ?]; [reflexivity|discriminate]).
   pose proof (f_equal (@length _) Pa) as La. pose proof (f_equal (@length _) Pb) as Lb. rewrite length_app in La, Lb.
   split; [exact Eq|]. split; [exact Er|]. split; [apply N; lia|]. split; [rewrite Bu, (N u) by lia; now rewrite app_nil_r|]. split; [apply N; lia|]. split; [apply N; lia|]. split; [rewrite Bv, (N v) by lia; now rewrite app_nil_r|]. apply N; lia.
+Qed.
+
+(** ** A message in progress is not in the record, and the record says so
+    [wholes] leaves out the messages that have not come to their end.
+    While there is one, at either end of the HTTP/2 connection and in
+    either direction, the record of that end and direction is marked
+    incomplete, so the verdict is a gap: never safe, and by
+    [right_consistent] no violation. *)
+Lemma told_whole l d i e : told l d = true -> In (i, e) (half d l) -> done_on l d i = true.
+Proof. unfold told, none_partial. rewrite andb_true_iff, forallb_forall. intros [_ H] I. exact (H _ I). Qed.
+Definition in_progress (l : list observation) (d : HFH2State.direction) := exists i e, In (i, e) (half d l) /\ done_on l d i = false.
+Lemma progress_told l d : in_progress l d -> told l d = false.
+Proof. intros (i & e & I & D). destruct (told l d) eqn:T; [|reflexivity]. rewrite (told_whole _ _ _ _ T I) in D. discriminate D. Qed.
+Theorem partial_incomplete t y d : in_progress (cl_seen y) d \/ in_progress (gw_seen y) d -> ~ TComplete J21 (observed_as t y).
+Proof.
+  intros P [[Ev _] _]. destruct Ev as (_ & [Q1 Q2] & [R1 R2] & _).
+  change (told (cl_seen y) HFH2State.Local = true) in Q1. change (told (gw_seen y) HFH2State.Local = true) in Q2. change (told (gw_seen y) HFH2State.Remote = true) in R1. change (told (cl_seen y) HFH2State.Remote = true) in R2.
+  destruct P as [P|P]; apply progress_told in P; destruct d; congruence.
+Qed.
+Theorem partial_gap jobs t y d : Exec jobs t y -> CorrectProxy t y -> in_progress (cl_seen y) d \/ in_progress (gw_seen y) d -> TGap J21 (observed_as t y).
+Proof. intros X C P. destruct (right_consistent _ _ _ X C) as [W N]. split; [exact W|]. split; [exact N|]. exact (partial_incomplete _ _ _ P). Qed.
+(** The gateway acts on whole messages only: what [wholes] leaves out has
+    had no effect.  A gateway that streams would break this, and [wholes]
+    would hide what it did. *)
+Theorem acts_on_whole jobs t y i j a b : Exec jobs t y -> In (EFwd i j a b) t -> done_on (gw_seen y) HFH2State.Local i = true.
+Proof.
+  intros X I. apply (fa_true _ _ (proj1 (exec_facts _ _ _ X))) in I. destruct I as (_ & fs & bd & q & W & _). unfold done_on, gw_seen. rewrite mirror_half. unfold whole, asked in W. change (RefH2Duo.ended (request_of Server i (w_seen (watch_of (y_g y)))) = true). now destruct (RefH2Duo.ended _).
 Qed.

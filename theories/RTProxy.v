@@ -4,7 +4,9 @@
     events and the state of an execution alone, when its choices are right
     ([CorrectProxy]) and when nothing is left to be done
     ([CompleteExec]).  Neither names HCC-X, an observation of it or one of
-    its conditions.
+    its conditions.  [CorrectProxy] is sufficient in this system.  It is no
+    definition of a compliant proxy: one that repeats a request where RFC
+    9110 allows it, or answers from a cache, is not covered.
 
     [Paired], the premise of [RTGen.paired_no_assoc], is less than
     [CorrectProxy]: it speaks of relayed responses only.  It does not say

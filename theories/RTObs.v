@@ -59,12 +59,18 @@ Qed.
 Definition cl_seen (y : core) := w_seen (k_watch (m_link (y_c y))).
 Definition gw_seen (y : core) := mirror (w_seen (watch_of (y_g y))).
 Definition ones (os : list observation) := nodup Nat.eq_dec (astreams os).
+(** No message of one direction is in progress: each stream with a unit in
+    that direction has its message to the end. *)
+Definition none_partial (os : list observation) (d : direction) : bool := forallb (fun x => done_on os d (fst x)) (half d os).
+(** The record of one direction is complete only if it covers every stream
+    and leaves out no message in progress. *)
+Definition told (os : list observation) (d : direction) : bool := covers os (ones (wholes os)) && none_partial os d.
 Definition gw_srv (y : core) : srv :=
   let all := gw_seen y in let os := wholes all in let ks := ones os in
-  Srv (delivered (creq os ks)) (rw os ks) (ccq os ks) (ccr os ks) (covers all ks) (covers all ks) FromHF.
+  Srv (delivered (creq os ks)) (rw os ks) (ccq os ks) (ccr os ks) (told all HFH2State.Remote) (told all HFH2State.Local) FromHF.
 Definition hopA (y : core) : @obs view1 :=
   let all := cl_seen y in let os := wholes all in let ks := ones os in let o := h2obs aid os ks (gw_srv y) in
-  Obs (Dir (w (rqs o)) (r (rqs o)) (covers all ks) (rc (rqs o))) (Dir (w (rsp o)) (r (rsp o)) (wc (rsp o)) (covers all ks)) (cq o) (cr o) (sq o) (sr o) (pc o) (ps o).
+  Obs (Dir (w (rqs o)) (r (rqs o)) (told all HFH2State.Local) (rc (rqs o))) (Dir (w (rsp o)) (r (rsp o)) (wc (rsp o)) (told all HFH2State.Remote)) (cq o) (cr o) (sq o) (sr o) (pc o) (ps o).
 
 (** ** Hop B *)
 Definition row (s : span) (k : nat) (v : hv) := (s, Some k, v).
