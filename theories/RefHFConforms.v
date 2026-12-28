@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3Run RefH3App RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Verdict RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H2Enc.
-From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through RefH3Dynamic RefH3Twin RefH3Finish RefH3Lone RefH3Writes RefH3Tried RefH3Any.
+From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through RefH3Dynamic RefH3Twin RefH3Finish RefH3Lone RefH3Writes RefH3Tried RefH3Any RefH3Fair.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
@@ -572,8 +572,8 @@ Qed.
     nothing left to bring is through, however the insertions and the
     sections have overtaken each other; and there is such an end to every
     run. A request that nobody has given up has its right answer in it.
-    That a fair run ends well while the user and the operator go on acting,
-    as [http3_wide] says, is not shown here. *)
+    That a fair run ends well while the user and the operator go on acting
+    is [http3_dynamic_fair]. *)
 Theorem http3_dynamic here there jobs c0 room wait : let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 -> (forall w, room w < RefH3Wire.vlimit /\ wait w < RefH3Wire.vlimit) ->
   let cd := RefH3Dynamic.dyn3_open c0 (room false) (wait false) in let sd := RefH3Dynamic.dyn3_open s0 (room true) (wait true) in
   (forall cuts z c s, RefH3Twin.deep3 cuts cd sd z c s ->
@@ -591,6 +591,23 @@ Proof.
   - intros z c s. exact (RefH3Finish.deep3_through here there jobs c0 room wait Oc Sm z c s).
   - intros z c s. exact (RefH3Finish.deep3_completes here there jobs c0 room wait Oc Sm z c s).
   - intros z c s k j. exact (RefH3Finish.deep3_served here there jobs c0 room wait Oc Sm z c s k j).
+Qed.
+
+(** The same two programs in a schedule without end, in which the user and
+    the operator act as often as they like ([RefH3Fair.deep_schedule]). All
+    that is asked is that the transport is not held up for ever while it
+    has something to bring; which stream it serves, in what pieces, and how
+    insertions, sections and acknowledgments overtake each other is open.
+    At some point both sides are through, every request has an outcome that
+    says what became of it, and one that nobody has given up has its right
+    answer. *)
+Theorem http3_dynamic_fair here there jobs c0 room wait f : RefH3Run.conn3_client there jobs = Some c0 -> (forall w, room w < RefH3Wire.vlimit /\ wait w < RefH3Wire.vlimit) ->
+  RefH3Fair.deep_schedule here c0 room wait f -> exists n, let '(z,c,s) := f n in
+    RefH3Twin.deep3 false (RefH3Dynamic.dyn3_open c0 (room false) (wait false)) (RefH3Dynamic.dyn3_open (RefH3Run.conn3_server here) (room true) (wait true)) z c s /\ RefH3Finish.deep_well here there jobs c0 room wait z c s /\
+    forall k j, nth_error jobs k = Some j -> ~ RefH3Finish.given_up z s (RefH3Safe.stream_of k) -> nth_error (RefH3Run.outcomes (RefH3Dynamic.y_base c)) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j).
+Proof.
+  intros Oc Sm F. destruct (RefH3Fair.deep3_finishes here there jobs c0 room wait Oc Sm f F) as (n & H). exists n. destruct (f n) as [[z c] s]. destruct H as [D W]. split; [exact D|]. split; [exact W|].
+  intros k j. exact (RefH3Finish.deep3_served here there jobs c0 room wait Oc Sm z c s k j D (proj1 W)).
 Qed.
 
 (** An HTTP/3 program with the dynamic table, as a client or a server and
