@@ -85,6 +85,8 @@
 | `HFXFate.up_never`、`HFXFate.down_never` | 一条连接上不可能的事，在整个代理的任意继续中仍不可能 | 无 |
 | `HFXFate.kept_leave`、`HFXFate.kept_drop` | 放弃的消息只在放弃之前被用过 | `Kept` |
 | `HFXEndsEx.sent_after_all` | 客户端关闭之后，代理仍可转发它的请求 | 实例 |
+| `HFXStatus.unconsumed_stays`、`HFXStatus.given_up_stays` | 「从未消费」与「读过请求头后放弃正文并已回答」在执行继续时不变 | 读取已终止 |
+| `HFXStatus.disposed_stays`、`HFXStatus.left_unsent` | 代理对请求的取用、转发、回答、放弃四项记录保持不变；放弃过的请求不会再被转发 | 后者需要 `Kept` |
 | `HXRtAbort.cut_history` | `RTAbort.Run` 的每条执行都有历史，事件与通知逐项同序相等 | 无 |
 | `HXRtAbort.cut_relay`、`HXRtAbort.cut_fwd`、`HXRtAbort.cut_fail`、`HXRtAbort.cut_generated` | 中止之后，回答、转发与上游生成的来源仍与记录一致 | 无 |
 | `HXRtAbort.not_kept`、`HXRtAbortEx.used_after_drop` | `RTAbort` 允许使用已丢弃的响应，这样的执行有不满足 `Kept` 的历史 | 后者为实例 |
@@ -100,7 +102,7 @@
 
 <!-- entry limitations-scope 3794 -->
 
-- **中止与未完成通信（HF-X-III）**：终止事实只针对 HTTP/1.1 连接，HTTP/2 的流重置只作为下游接口的一步。`HFXEnds.Over` 是动作终止的充分条件，没有证明必要。`HFXEnds.Open` 只说明存在一种合法的继续，没有活性、公平性或超时。放弃转发（`LLeave`）目前没有已接入的执行来源。与 IV-X 关闭案例的对照只比较形状，不是精化。是否安全不在本线判定。
+- **中止与未完成通信（HF-X-III）**：终止事实只针对 HTTP/1.1 连接，HTTP/2 的流重置只作为下游接口的一步。`HFXEnds.Over` 是动作终止的充分条件，没有证明必要。`HFXEnds.Open` 只说明存在一种合法的继续，没有活性、公平性或超时。放弃转发（`LLeave`）目前没有已接入的执行来源。服务器一次取走整个正文，部分读取只能精确到请求头。与 IV-X 关闭案例的对照只比较形状，不是精化。是否安全不在本线判定。
 
 <!-- entry roadmap-done 2292 -->
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
@@ -118,7 +120,7 @@
 | HF-X 执行历史 → 代理联合历史 → `HFInterleave`、REF、RT | 已证：每条连接上的部分是 `HFXRun.XRun`；`HFInterleave.run`、`RefRelayJoint.Joint`、`RTSys.Exec` 的每条执行都有历史；执行层不依赖安全定义 | `theories/HFXProxy.v`、`theories/HFXHops.v`、`theories/HFXLink.v`、`theories/HFXOctets.v`、`theories/HXRef.v`、`theories/HXRt.v`、`theories/HXPair.v` | 响应归属正确不在定义中，是历史上的性质 |
 
 <!-- entry architecture-relations 7354 -->
-| 代理联合历史 → 终止事实 → RT 含中止的执行 | 已证：连接上不可能的事在代理的任意继续中仍不可能；`RTAbort.Run` 的每条执行都有历史；执行层不依赖安全定义 | `theories/HFXEnds.v`、`theories/HFXFate.v`、`theories/HXRtAbort.v`、`theories/HXRtAbortEx.v` | 放弃是记录，是否遵守是另外的性质 |
+| 代理联合历史 → 终止事实 → RT 含中止的执行 | 已证：连接上不可能的事在代理的任意继续中仍不可能；`RTAbort.Run` 的每条执行都有历史；执行层不依赖安全定义 | `theories/HFXEnds.v`、`theories/HFXFate.v`、`theories/HFXStatus.v`、`theories/HXRtAbort.v`、`theories/HXRtAbortEx.v` | 放弃是记录，是否遵守是另外的性质 |
 
 <!-- entry guide-paths 8612 -->
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
