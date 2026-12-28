@@ -1,4 +1,4 @@
-(** * HF-X-VIII, HFX74 (file HFXH3Static): the static table alone
+(** * HF-X-VIII, HFX73 to HFX75 (file HFXH3Static): the static table alone
     Before a writer may use the dynamic table, its largest capacity is 0
     (RFC 9204 §3.2.3: until the peer's SETTINGS arrive in 1-RTT, or when a
     client remembers 0 in 0-RTT).  A writer playing [Out] with capacity 0
@@ -11,7 +11,16 @@
     - [static_fields], [static_consistent]: [Consistent3] for a writer of
       capacity 0 and any conforming reader, with any capacity of its own,
       with no count window, no capacity agreement, no [Final], and no
-      condition on the other direction. *)
+      condition on the other direction;
+    - [before_instructions] (HFX73): a writer of any capacity that has said
+      no encoder instruction yet also plays [Out] with capacity 0, so the
+      duty to wait for the peer's SETTINGS before using the dynamic table
+      (§3.2.3) is about instructions, and nothing before them needs it;
+    - [static_phase] (HFX75): the execution up to the writer's first
+      instruction is consistent with no condition beyond the two parts;
+    - [static_lifts] (HFX75): a writer of capacity 0 also plays [Out] with
+      any capacity, so a writer that switches from the static table to the
+      capacity announced in SETTINGS is one writer of that capacity. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport
   HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFXH3Free HFXH3Units HFXH3Table HFXH3Plays HFXH3Life.
@@ -47,6 +56,56 @@ Proof.
   destruct (section_base c _ _) as [b'|] eqn:SB; [|discriminate]. destruct (read_lines _ _ rest) as [ls|]; [|discriminate].
   intros H. injection H as <-. cbn [ric] in Z. subst c. rewrite (reconstruct_zero _ _ _ R1). cbn [reconstruct]. rewrite SB.
   intros H. injection H as <-. reflexivity.
+Qed.
+
+(** ** Before the first instruction (HFX73)
+    A writer that has said no encoder instruction yet has not used its
+    capacity: on the same events it also plays [Out] with capacity 0.  So
+    whatever capacity it will adopt, the part of the execution before its
+    first instruction is in the static phase. *)
+Definition with_enc (o : outst) (e : encoder) : outst := Outst e (o_own o) (o_elane o) (o_peer o) (o_dlane o).
+
+Lemma expand_start m m' b ls : expand (start m) b ls = expand (start m') b ls.
+Proof.
+  induction ls as [|l ls IH]; [reflexivity|]. cbn [expand]. rewrite IH.
+  destruct l as [r|nv r v|nv f]; [destruct r|destruct r|]; reflexivity.
+Qed.
+
+Lemma parse_zero_any p t u id x s : parse_section p t id x = Some s -> ric s = 0 -> parse_section p u id x = Some s.
+Proof.
+  unfold parse_section. destruct (number p 8 x) as [[e [|b tail]]|]; try discriminate.
+  destruct (reconstruct (maximum t) (inserted t) e) as [c|] eqn:R1; [|discriminate].
+  destruct (number p 7 (b :: tail)) as [[d rest]|]; [|discriminate].
+  destruct (section_base c _ _) as [b'|] eqn:SB; [|discriminate]. destruct (read_lines _ _ rest) as [ls|] eqn:RL; [|discriminate].
+  intros H Z. injection H as <-. cbn [ric] in Z. subst c. rewrite (reconstruct_zero _ _ _ R1). cbn [reconstruct]. rewrite SB. reflexivity.
+Qed.
+
+Theorem before_instructions p q m b w t o : Out p q m b w t o -> said_ins w t = [] ->
+  o_enc o = fresh m b /\ Out p q 0 b w t (with_enc o (fresh 0 b)).
+Proof.
+  induction 1 as [|t o sid txt ty H IH R E|t o sid txt c e' H IH L R U|t o sid txt blk s fs e' H IH K R P Em|t o sid txt f H IH N R|t o sid txt f H IH R
+    |t o sid txt ty H IH R E|t o sid txt f e' H IH L R Rs|t o sid txt u H IH N1 N2|t o op j H IH|t o e H IH Q]; intros S;
+    try (rewrite said_ins_app, said_ins_one in S; cbn [same_side] in S); try (apply app_eq_nil in S as [S S']);
+    try (destruct (IH S) as [Eo Oz]).
+  - split; [reflexivity|exact (Ou_here _ _ _ _ _)].
+  - split; [exact Eo|]. exact (Ou_type p q 0 b w t _ sid txt ty Oz R E).
+  - rewrite same_side_refl in S'. discriminate S'.
+  - assert (Z : ric s = 0).
+    { pose proof (emit_available _ _ _ _ Em) as Av. rewrite Eo in Av. cbn in Av. lia. }
+    destruct Em as (Rn & Ex & Wl & ->). rewrite Eo in *. cbn [dynamic known outstanding budget fresh] in *.
+    unfold remember. rewrite Z. cbn. split; [reflexivity|].
+    refine (Ou_head _ _ _ _ _ _ _ _ _ _ s fs (fresh 0 b) Oz K R (parse_zero_any _ _ _ _ _ _ P Z) _).
+    split; [exact Rn|]. split; [rewrite (expand_start 0 m); exact Ex|]. split; [|unfold remember; rewrite Z; reflexivity].
+    unfold remember in Wl |- *. rewrite Z in Wl |- *. exact Wl.
+  - split; [exact Eo|]. exact (Ou_frame p q 0 b w t _ sid txt f Oz N R).
+  - split; [exact Eo|]. exact (Ou_feed p q 0 b w t _ sid txt f Oz R).
+  - split; [exact Eo|]. exact (Ou_rtype p q 0 b w t _ sid txt ty Oz R E).
+  - rewrite Eo in Rs. destruct f as [id|id|n]; cbn in Rs; [discriminate| |].
+    + injection Rs as <-. split; [reflexivity|]. exact (Ou_rfeed p q 0 b w t _ sid txt (Cancel id) (fresh 0 b) Oz L R eq_refl).
+    + destruct n as [|n]; cbn in Rs; discriminate.
+  - split; [exact Eo|]. exact (Ou_rother p q 0 b w t _ sid txt u Oz N1 N2).
+  - split; [exact Eo|]. exact (Ou_dec p q 0 b w t _ op j Oz).
+  - split; [exact Eo|]. exact (Ou_else p q 0 b w t _ e Oz Q).
 Qed.
 
 Theorem static_fields t st w p1 q1 b1 o p2 q2 m2 b2 i : XRun t st -> Out p1 q1 0 b1 w t o -> In_ p2 q2 m2 b2 (opposite w) t i ->
@@ -98,4 +157,52 @@ Proof.
   intros R O I. split.
   - exact (units_agree t st w _ _ _ _ o _ _ _ _ i R O I).
   - exact (static_fields t st w _ _ _ o _ _ _ _ i R O I).
+Qed.
+
+(** ** The switch from the static table to the dynamic one (HFX75)
+    A writer of capacity 0 also plays [Out] with any capacity [m] on the
+    same events: it has said no instruction, so its encoder is the fresh
+    one of capacity [m].  A writer that writes with the static table until
+    it reads the peer's SETTINGS (1-RTT, or 0-RTT with a remembered 0) and
+    then uses the announced capacity [m] is therefore one writer playing
+    [Out] with [m] throughout, and [HFXH3Cap.consistent_settled] covers it
+    across the switch. *)
+Theorem static_lifts p q b w t o m : Out p q 0 b w t o -> o_enc o = fresh 0 b /\ Out p q m b w t (with_enc o (fresh m b)).
+Proof.
+  intros H. pose proof (static_quiet _ _ _ _ _ _ H) as Sq. revert Sq.
+  induction H as [|t o sid txt ty H IH R E|t o sid txt c e' H IH L R U|t o sid txt blk s fs e' H IH K R P Em|t o sid txt f H IH N R|t o sid txt f H IH R
+    |t o sid txt ty H IH R E|t o sid txt f e' H IH L R Rs|t o sid txt u H IH N1 N2|t o op j H IH|t o e H IH Q]; intros S;
+    try (rewrite said_ins_app, said_ins_one in S; cbn [same_side] in S); try (apply app_eq_nil in S as [S S']);
+    try (destruct (IH S) as [Eo Oz]).
+  - split; [reflexivity|exact (Ou_here _ _ _ _ _)].
+  - split; [exact Eo|]. exact (Ou_type p q m b w t _ sid txt ty Oz R E).
+  - rewrite same_side_refl in S'. discriminate S'.
+  - assert (Z : ric s = 0).
+    { pose proof (emit_available _ _ _ _ Em) as Av. rewrite Eo in Av. cbn in Av. lia. }
+    destruct Em as (Rn & Ex & Wl & ->). rewrite Eo in *. cbn [dynamic known outstanding budget fresh] in *.
+    unfold remember. rewrite Z. cbn. split; [reflexivity|].
+    refine (Ou_head _ _ _ _ _ _ _ _ _ _ s fs (fresh m b) Oz K R (parse_zero_any _ _ _ _ _ _ P Z) _).
+    split; [exact Rn|]. split; [rewrite (expand_start m 0); exact Ex|]. split; [|unfold remember; rewrite Z; reflexivity].
+    unfold remember in Wl |- *. rewrite Z in Wl |- *. exact Wl.
+  - split; [exact Eo|]. exact (Ou_frame p q m b w t _ sid txt f Oz N R).
+  - split; [exact Eo|]. exact (Ou_feed p q m b w t _ sid txt f Oz R).
+  - split; [exact Eo|]. exact (Ou_rtype p q m b w t _ sid txt ty Oz R E).
+  - rewrite Eo in Rs. destruct f as [id|id|n]; cbn in Rs; [discriminate| |].
+    + injection Rs as <-. split; [reflexivity|]. exact (Ou_rfeed p q m b w t _ sid txt (Cancel id) (fresh m b) Oz L R eq_refl).
+    + destruct n as [|n]; cbn in Rs; discriminate.
+  - split; [exact Eo|]. exact (Ou_rother p q m b w t _ sid txt u Oz N1 N2).
+  - split; [exact Eo|]. exact (Ou_dec p q m b w t _ op j Oz).
+  - split; [exact Eo|]. exact (Ou_else p q m b w t _ e Oz Q).
+Qed.
+
+(** Before the writer's first instruction, the execution is in the static
+    phase: whatever capacity the writer will adopt and the reader has, and
+    whatever the reader does with abandoned streams, the reader decodes
+    what the writer meant. *)
+Theorem static_phase t st w p1 q1 m1 b1 o p2 q2 m2 b2 i t1 t2 : XRun t st ->
+  Out p1 q1 m1 b1 w t o -> In_ p2 q2 m2 b2 (opposite w) t i -> t = t1 ++ t2 -> said_ins w t1 = [] -> Consistent3 w t1.
+Proof.
+  intros R O I -> S. destruct (xrun_prefix _ _ _ R) as [st1 R1]. destruct (out_prefix _ _ _ _ _ _ _ _ O) as [o1 O1].
+  destruct (in_prefix _ _ _ _ _ _ _ _ I) as [i1 I1]. destruct (before_instructions _ _ _ _ _ _ _ O1 S) as [_ Oz].
+  exact (static_consistent _ _ _ _ _ _ _ _ _ _ _ _ R1 Oz I1).
 Qed.
