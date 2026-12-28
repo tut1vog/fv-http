@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1452 -->
+### HS637（第二部分）：归档顺序是定理，整组语义对应已接上
+
+见 [`hs-vi-b-idx-v1.md`](hs-vi-b-idx-v1.md)。`theories/HSXIdx.v`（新建，12 条）处理 #898 评审的三处收紧，并按 #900 的评审改走已有路线接上整组响应的语义对应。**HS-F275**：`HSXPin.RecIndexed`（第 j 条归档记录的归属键是 j）不再是前提——在 `HSXIdx.FilesInOrder` 这类运行上（归档的都是终局响应、没有组被跳过，两项都写在一个配置的运行上，不比较两端记录）它是定理：`HSXIdx.jstep_got` 给出一次 `HFConn.JStep` 对 `c_got` 的二分，`HSXIdx.recs_keys` 证明运行的标签正好带着 `c_got` 的键（依据 `SORead.jlab` 的定义与 `HSXTile.jlab_none_eq`），`HSXIdx.got_keys_seq` 证明这些键就是 `seq 0 (c_owner k)`——归档必定前进用的是 HF 自己的不变量字段 `ki_final`，前进必定归档用的是「没有组被跳过」，`HSXIdx.recs_indexed` 收尾。**HS-F276**：`HSXIdx.match_bytes` 在完整交付（`c_in k = []` 且客户端收全输出）下给出 `s_out s = concat us`，于是那些区间是服务器自己输出上的区间。**HS-F277**：`HSXIdx.first_match`、`HSXIdx.mix_match` 把 `HSXPin.recs_match` 的十项前提落到 HS630 与 HS633 的既有运行上（分帧前提来自 `HSAnswer.framings_no_refusal`），不新造运行。 **HS-F272**：`HSXIdx.recs_full` 把 `HSXPin.recs_match` 的区间结论与 `HSGot.steady_said_sim` 的语义结论合到同一条归档记录上（`Steady` 由 `SORead.strun_steady` 从 `STRun ∧ Framings ∧ reads` 得到），于是每条归档记录既有服务器输出上的字节区间，又有与服务器那一组响应逐条 `Response.rsp_sim`；同时 `HSXIdx.fs_sim_not_fsame` 指出 `SpRun.fs_sim` 不蕴含 HCC-X 的 `RField5.fsame`，差在空白压缩，所以 HS-F272 仍然开着。
+
 <!-- entry results-main 1440 -->
 ### HS637（第一部分）：响应语义一致的执行依据，HS-F272 闭合
 
@@ -1180,6 +1185,19 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1602 -->
+### 客户端按序归档可以从执行规则推出：`HSXIdx.recs_indexed`
+
+在「归档的都是终局响应」与「没有组被跳过」这两项条件下（`HSXIdx.FilesInOrder`，写在一个配置的所有 `SORead.STRun` 上），客户端第 j 条归档记录的归属键就是 j。证明分三步：一次 `HFConn.JStep` 要么不动 `c_got`，要么追加 `(c_owner k, r)` 且 `c_owner` 至多进一格（`HSXIdx.jstep_got`）；运行的标签带着 `c_got` 的键（`HSXIdx.recs_keys`，依据 `SORead.jlab` 查 `nth_error (c_got k') (length (c_got k))`）；这些键是 `seq 0 (c_owner k)`（`HSXIdx.got_keys_seq`，归档必定前进由不变量字段 `ki_final` 给出，前进必定归档由「没有组被跳过」给出）。于是 HS636 的区间对应定理在这类运行上不再需要「客户端按序归档」这项假设。
+
+### 归档记录同时带着区间与语义：`HSXIdx.recs_full`
+
+`SORead.strun_steady` 把 `SORead.STRun ∧ HFMulti.Framings ∧ reads` 变成 `HFMulti.Steady`，于是 `HSGot.steady_said_sim` 可以直接实例化。`HSXIdx.recs_full` 把它与 `HSXPin.recs_match` 合成：对客户端的每条归档记录 `(i, a, e)`，给出一段文本 `u`、一条请求 `q`、一组响应 `ws`，使得 `a = length (concat (firstn i us))`、`e = a + length u`，`u` 是服务器为 `q` 写出的那段字节（`HFDuplex.Wrote`，关闭定界标志为 `false`），并且 `ws` 与客户端这一组归档 `got_of i (c_got k)` 逐条 `Response.rsp_sim`。`Response.rsp_sim` 本身已经要求版本、状态码、原因短语相等，正文严格相等，普通字段与尾部字段 `SpRun.fs_sim`。注意 `HSGot.steady_said_sim` 说的是 `vgroups s` 的第 `i` 组，不是服务器已完成的 `s_said`；要把结论陈述在 `s_said` 上还需序号界的转换。
+
+### `SpRun.fs_sim` 不蕴含 `RField5.fsame`：`HSXIdx.fs_sim_not_fsame`
+
+`SpRun.fsim` 要求字段名相等、值在 `SpRun.sq`（压缩连续空白）之后相等；`SNField.FKeep` 对不在 `HFField.std_lists` 里的名字要求 `Spec.field_values` 的结果相等，而后者不做归一化。差就是空白压缩，`HSXIdx.fs_sim_not_fsame` 用 `HSXIdx.fx1`、`HSXIdx.fx2` 在模型里给出见证。所以从 `Response.rsp_sim` 走到 HCC-X 的视图一致，对这些字段名还需要额外前提（按列表读取，或值已归一化），不能靠收紧协议执行域补上。
+
 <!-- entry results-proved 1590 -->
 ### 完整交付下客户端归档的响应与服务器写出的一致：`HSXSem.delivered_step_pinned`
 
@@ -1680,6 +1698,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2252 -->
+- HS637 第二部分（HS-VI-B）：`HSXIdx.jstep_got`、`HSXIdx.recs_keys`、`HSXIdx.got_keys_seq`、`HSXIdx.recs_indexed`（HS-F275 关闭）、`HSXIdx.match_bytes`（HS-F276）、`HSXIdx.first_match`／`mix_match`（HS-F277 关闭）、`HSXIdx.recs_full`（整组响应语义对应与区间对应合成）、`HSXIdx.fs_sim_not_fsame`（HS-F272 缺口定位到字段视图）。
+
 <!-- entry roadmap-done 2240 -->
 - HS637 第一部分（HS-VI-B）：`HSXSem.sim_body`、`HSXSem.sim_trailers`、`HSXSem.step_group_first`、`HSXSem.step_body_pinned`、`HSXSem.group_front`、`HSXSem.run_step_pinned`、`HSXSem.begins_le`、`HSXSem.delivered_front`、`HSXSem.delivered_step_pinned`；HS-F272 在单终局响应组、完整交付的域上推进了一步（正文相等、尾部字段相似、状态码相同），但未闭合：整组覆盖、尾部字段等号、`rsp_sim` 到 HCC-X 视图一致性、字节计数的来源四项仍在。
 
@@ -2086,6 +2107,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3642 -->
+- **`HSXIdx.match_bytes` 没有把两套文本列表对齐**：它给出 `s_out s = concat us`，但没有断言 `us` 与 `HSXJoin.srv_texts_tile` 构造的服务器文本列表逐项相等；那一条要用 `HFMulti.wrote_unique`，而它要求其中一个 `Wrote` 的关闭定界标志为 `false`，覆盖范围另算。另外 `HSXIdx.FilesInOrder` 是写在一个配置的所有运行上的条件，不是从客户端步骤规则本身推出的；它排除的正是归档中间响应与跳过响应组这两类执行。
+
+- **`HSXIdx.recs_full` 的语义对应停在 `Response.rsp_sim`**：它给出的字段与尾部字段关系是 `SpRun.fs_sim`，而 HCC-X 的响应视图用 `RField5.fsame`，两者差一个空白压缩（`HSXIdx.fs_sim_not_fsame`），所以还推不出视图一致；而且它说的是 `vgroups s` 的第 `i` 组，不是服务器已完成的 `s_said`，两者之间还缺序号界的转换。
 
 <!-- entry limitations-scope 3630 -->
 - **语义一致目前只覆盖一组的第一条响应**：`HSXSem.delivered_step_pinned` 走的是 `HSPipe.group_first`，它说的是读在组文本开头的那一步读到这一组的第一条响应。单终局响应组里这就是全部，带中间响应（1xx）的组还要逐条推进。另外它的交付条件 `length v1 + length u <= length (c_all k)` 是前提，没有从 HS636 的区间相等反推。尾部字段只到 `fs_sim` 而不是相等，`rsp_sim` 与 HCC-X 视图一致性的关系也还没有建立，所以 HS-F272 仍然开着（HS638 收敛时交代）。
@@ -2644,6 +2670,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7282 -->
+`theories/HSXIdx.v`（HS637 第二部分）只用 `theories/HFConn.v` 的 `JStep`／`conn_ends`、`theories/HFClientConn.v` 的 `kstep_got`／`krun_inv` 与不变量字段 `ki_final`、`theories/SORead.v` 的 `jlab`／`recs`，以及 `theories/HSXTile.v`、`theories/HSXPin.v` 的既有结论；回归一侧引用 `theories/HSXFirst.v`、`theories/HSXMixed.v` 与 `theories/HSAnswer.v` 的 `framings_no_refusal`；语义一侧只用 `theories/HSGot.v` 的 `steady_said_sim` 与 `theories/SORead.v` 的 `strun_steady`，字段一侧只读 `theories/SpRun.v`、`theories/RField5.v`、`theories/SNField.v` 的定义。不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7270 -->
 `theories/HSXSem.v`（HS637 第一部分）只用 `theories/SORead.v` 的 `kstep_got`、`owner_start`、`begins_unique_gtexts`，`theories/HSPipe.v` 的 `group_first`（底下是 `theories/HFCut.v` 的 `classify_read`），以及 `theories/HFConn.v` 的 `conn_ends`。它不经过 `HFDuplex.SentAs`，也不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -2924,6 +2953,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8697 -->
+- 想知道「客户端按序归档是假设还是定理」：读 `theories/HSXIdx.v` 的 `recs_indexed` 与它的域 `FilesInOrder`；想知道「那些区间是不是服务器输出上的区间」：读同一个文件的 `match_bytes`；想看一般定理在三条已有运行上的回归：`HSXPin.two_match` 与 `HSXIdx.first_match`、`HSXIdx.mix_match`。想知道「客户端归档的整组响应和服务器写出的那一组是不是同一组」：读同一个文件的 `recs_full`；想知道离 HCC-X 的视图一致还差什么：读同一个文件的 `fs_sim_not_fsame`。
 
 <!-- entry guide-paths 8685 -->
 - 想知道「客户端归档的响应和服务器写出的那条到底是不是同一条」：读 `theories/HSXSem.v` 的 `delivered_step_pinned`——正文相等、尾部字段相似、状态码相同，条件是服务器写到了这一组且客户端收到了这么多字节；想知道为什么不用 `HFDuplex.SentAs`：读同一个文件的开头与 `HSFull.sentas_not_bodies`。
@@ -3978,6 +4010,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3962 -->
+### `theories/HSXIdx.v`
+
+`jstep_got`、`jlab_rec`、`recs_keys`、`nth_error_seq_start`、`got_keys_seq`、`recs_indexed`、`match_bytes`、`first_match`、`mix_match`、`recs_full`、`fs_sim_not_fsame`。
 
 <!-- entry theorems-lines 3950 -->
 ### `theories/HSXSem.v`
