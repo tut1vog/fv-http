@@ -3,28 +3,25 @@
 
     A stream is known by the type its first octets give, not by its
     number.  Its control stream is read frame by frame by HF's
-    [transition].  The two QPACK streams are read as what they are here:
-    this side announces no dynamic table and refers to none, so the peer
-    has no encoder instruction to send, and of the decoder instructions
-    only Stream Cancellation makes sense.  A stream of a type that is not
-    known, the reserved ones among them, is read and discarded, and is
-    never an error.
+    [transition].  The two QPACK streams are only told apart here; what
+    comes on them after the type is their [payload], which [RefH3Run]
+    reads.  A stream of a type that is not known, the reserved ones among
+    them, is read and discarded, and is never an error.
 
     [faulted] says for each reason to end the connection what the peer did
     to cause it. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3ControlSettings HFH3Control HFH3Fields HFH3Transport HFH3SessionPolicy.
-From FvHttp Require HFInterimSeries HFQpackBridge HFQpackTable.
+From FvHttp Require HFInterimSeries.
 Import ListNotations.
 
 (** What the peer broke, and with it the error code. *)
-Inductive breach := Broke (r : failure) | EncoderBad | DecoderBad.
+Inductive breach := Broke (r : failure).
 Definition breach_code b :=
-  match b with Broke r => wire_code (control_reason r) | EncoderBad => HFQpackBridge.error_code HFQpackTable.EncoderStreamError
-  | DecoderBad => HFQpackBridge.error_code HFQpackTable.DecoderStreamError end.
-(** The registered values (RFC 9114 §8.1, RFC 9204 §6). *)
-Example breach_codes : map breach_code [Broke StreamCreation; Broke ClosedCritical; Broke Unexpected; Broke BadFrame; Broke BadID; Broke BadSettings; Broke MissingSettings; EncoderBad; DecoderBad]
-  = [259; 260; 261; 262; 264; 265; 266; 513; 514].
+  match b with Broke r => wire_code (control_reason r) end.
+(** The registered values (RFC 9114 §8.1). *)
+Example breach_codes : map breach_code [Broke StreamCreation; Broke ClosedCritical; Broke Unexpected; Broke BadFrame; Broke BadID; Broke BadSettings; Broke MissingSettings]
+  = [259; 260; 261; 262; 264; 265; 266].
 Proof. reflexivity. Qed.
 
 (** ** The control stream *)
@@ -116,8 +113,8 @@ Proof.
 Qed.
 
 (** ** The streams *)
-Record door := Door { d_kinds : registry; d_part : list (nat * bytes); d_st : control_state; d_rest : bytes; d_mid : bool }.
-Definition shut_door := Door [] [] NeedSettings [] false.
+Record door := Door { d_kinds : registry; d_part : list (nat * bytes); d_st : control_state; d_rest : bytes }.
+Definition shut_door := Door [] [] NeedSettings [].
 Definition kind_of (l : registry) id := match find (fun p => fst p =? id) l with Some p => Some (snd p) | None => None end.
 Definition part_of (l : list (nat * bytes)) id := match find (fun p => fst p =? id) l with Some p => snd p | None => [] end.
 Definition admits who k (seen : registry) :=
@@ -133,23 +130,13 @@ Proof.
     apply (proj2 (not_true_iff_false _) E); apply existsb_exists; eexists; (split; [exact I|reflexivity]).
 Qed.
 
-(** Stream Cancellation is 01 and a stream number with a six-bit prefix
-    (RFC 9204 §4.4.2).  The state: inside such a number, or not. *)
-Definition cancels1 (mid : bool) (b : byte) : option bool :=
-  let n := bnat b in
-  if mid then Some (128 <=? n) else if (64 <=? n) && (n <? 128) then Some (n =? 127) else None.
-Fixpoint cancels mid (x : bytes) : option bool :=
-  match x with [] => Some mid | b :: y => match cancels1 mid b with Some m => cancels m y | None => None end end.
-
 (** [data] is the next part of a stream of kind [k]. *)
 Definition kind_step who dr k (data : bytes) : door + breach :=
   match k with
   | Control => let x := d_rest dr ++ data in
       match drink (S (length x)) who (d_st dr) x with
-      | inl (st,y) => inl (Door (d_kinds dr) (d_part dr) st y (d_mid dr))
+      | inl (st,y) => inl (Door (d_kinds dr) (d_part dr) st y)
       | inr r => inr (Broke r) end
-  | Encoder => match data with [] => inl dr | _ => inr EncoderBad end
-  | Decoder => match cancels (d_mid dr) data with Some m => inl (Door (d_kinds dr) (d_part dr) (d_st dr) (d_rest dr) m) | None => inr DecoderBad end
   | Pushed => inr (Broke BadID)        (* no push ID is allowed *)
   | _ => inl dr end.
 Definition ends_kind k (r : door + breach) : door + breach :=
@@ -163,9 +150,9 @@ Definition uni_step who dr id (data : bytes) (fin : bool) : door + breach :=
       match read_type (fun _ => false) Open x with
       | Typed k rest =>
           if admits who k (d_kinds dr)
-          then last k (kind_step who (Door ((id,k) :: d_kinds dr) (d_part dr) (d_st dr) (d_rest dr) (d_mid dr)) k rest)
+          then last k (kind_step who (Door ((id,k) :: d_kinds dr) (d_part dr) (d_st dr) (d_rest dr)) k rest)
           else inr (Broke StreamCreation)
-      | _ => inl (Door (d_kinds dr) ((id,x) :: d_part dr) (d_st dr) (d_rest dr) (d_mid dr)) end
+      | _ => inl (Door (d_kinds dr) ((id,x) :: d_part dr) (d_st dr) (d_rest dr)) end
   end.
 (** A reset is an end without the rest of the octets; before the type is
     known, and on a stream that is not critical, it is of no account. *)
@@ -179,12 +166,10 @@ Record doored who (arr : nat -> bytes) dr : Prop := {
   dr_typed : forall id k, In (id,k) (d_kinds dr) -> exists rest, typed (arr id) k rest /\
     match k with
     | Control => drunk who NeedSettings rest (d_st dr) (d_rest dr)
-    | Encoder => rest = []
-    | Decoder => cancels false rest = Some (d_mid dr)
     | Pushed => False
     | _ => True end;
-  (** Until these streams are there, nothing has been read of them. *)
-  dr_calm : (~ occupied Control (d_kinds dr) -> d_st dr = NeedSettings /\ d_rest dr = []) /\ (~ occupied Decoder (d_kinds dr) -> d_mid dr = false) }.
+  (** Until the control stream is there, nothing has been read of it. *)
+  dr_calm : ~ occupied Control (d_kinds dr) -> d_st dr = NeedSettings /\ d_rest dr = [] }.
 
 (** The reasons, on the octets [x] that have come on stream [id]. *)
 Definition faulted who (seen : registry) id x (over : Prop) b : Prop :=
@@ -193,15 +178,12 @@ Definition faulted who (seen : registry) id x (over : Prop) b : Prop :=
   | Broke StreamCreation => exists k rest, typed x k rest /\ ~ In id (map fst seen) /\ register who seen id k (Refused StreamCreation)
   | Broke BadID => (exists rest, typed x Pushed rest) \/ exists rest st y, typed x Control rest /\ drunk who NeedSettings rest st y /\ refused_frame who st y BadID
   | Broke r => exists rest st y, typed x Control rest /\ drunk who NeedSettings rest st y /\ refused_frame who st y r
-  | EncoderBad => exists o rest, typed x Encoder (o :: rest)
-  | DecoderBad => exists rest, typed x Decoder rest /\ cancels false rest = None end.
+  end.
 
 Lemma typed_more x k r w : typed x k r -> typed (x ++ w) k (r ++ w).
 Proof.
   unfold typed, read_type. destruct (take_integer x) as [[n y]|] eqn:E; [|discriminate]. rewrite (HFInterimSeries.integer_suffix _ _ _ w E). now intros [= -> ->].
 Qed.
-Lemma cancels_app x y : forall m, cancels m (x ++ y) = match cancels m x with Some n => cancels n y | None => None end.
-Proof. induction x as [|b x IH]; intros m; [reflexivity|]. cbn [app cancels]. destruct (cancels1 m b); [apply IH|reflexivity]. Qed.
 Lemma kind_in l id k : kind_of l id = Some k -> In (id,k) l.
 Proof. unfold kind_of. destruct (find _ l) as [[i j]|] eqn:E; [|discriminate]. apply find_some in E as [I E]. apply Nat.eqb_eq in E. cbn in E. subst i. now intros [= <-]. Qed.
 Lemma kind_none l id : kind_of l id = None -> ~ In id (map fst l).
@@ -229,33 +211,27 @@ Proof.
   assert (K0 : d_kinds dr' = d_kinds dr /\ d_part dr' = d_part dr).
   { destruct k; cbn [kind_step] in E; try (injection E as <-; auto; fail); try discriminate.
     - cbv zeta in E. destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. now injection E as <-.
-    - destruct data; [|discriminate]. now injection E as <-.
-    - destruct (cancels _ _); [|discriminate]. now injection E as <-. }
+    }
   destruct K0 as [K1 K2].
   assert (T' : forall j q, In (j,q) (d_kinds dr) -> exists r, typed (arr j ++ (if id =? j then data else [])) q r /\
-    match q with Control => drunk who NeedSettings r (d_st dr') (d_rest dr') | Encoder => r = [] | Decoder => cancels false r = Some (d_mid dr') | Pushed => False | _ => True end).
+    match q with Control => drunk who NeedSettings r (d_st dr') (d_rest dr') | Pushed => False | _ => True end).
   { intros j q J. destruct (T _ _ J) as (r & Tr & X). destruct (Nat.eqb_spec id j) as [<-|D].
     - assert (q = k) as -> by exact (kind_unique _ _ _ _ _ S J I). destruct (typed_same _ _ _ _ _ Tr Ty) as [_ ->].
       exists (rest ++ data). split; [now apply typed_more|]. destruct k; cbn [kind_step] in E; try contradiction; try exact Logic.I.
       + cbv zeta in E. pose proof (drink_right (Datatypes.S (length (d_rest dr ++ data))) who (d_st dr) (d_rest dr ++ data)) as R.
         destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. injection E as <-. cbn [d_st d_rest].
         exact (drunk_trans _ _ _ _ _ _ _ (drunk_more _ _ _ _ _ data X) R).
-      + destruct data; [|discriminate]. now rewrite X.
-      + rewrite cancels_app, X. destruct (cancels _ _); [|discriminate]. now injection E as <-.
     - exists r. rewrite app_nil_r. split; [exact Tr|].
       assert (Nk : critical q = true -> q <> k).
       { intros Q ->. apply D. exact (unique_critical _ _ _ _ _ S Q I J). }
       destruct k; cbn [kind_step] in E; try discriminate; try (injection E as <-; exact X).
       + cbv zeta in E. destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. injection E as <-. destruct q; try exact X. now destruct (Nk eq_refl).
-      + destruct data; [|discriminate]. now injection E as <-.
-      + destruct (cancels _ _); [|discriminate]. injection E as <-. destruct q; try exact X. now destruct (Nk eq_refl). }
+    }
   constructor; rewrite ?K1, ?K2; auto.
   - intros j K J. pose proof (Pt _ K) as Z0. destruct (id =? j); rewrite ?Z0, app_nil_r; exact (P _ K J).
-  - destruct C as [C1 C2]. assert (O : occupied k (d_kinds dr)) by exact (in_map snd _ _ I).
-    destruct k; cbn [kind_step] in E; try discriminate; try (injection E as <-; split; assumption).
-    + cbv zeta in E. destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. injection E as <-. split; [contradiction|exact C2].
-    + destruct data; [|discriminate]. injection E as <-. split; assumption.
-    + destruct (cancels _ _); [|discriminate]. injection E as <-. split; [exact C1|contradiction].
+  - assert (O : occupied k (d_kinds dr)) by exact (in_map snd _ _ I).
+    destruct k; cbn [kind_step] in E; try discriminate; try (injection E as <-; assumption).
+    + cbv zeta in E. destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. injection E as <-. contradiction.
 Qed.
 Lemma kind_wrong who arr dr id k rest data b seen over : doored who arr dr -> In (id,k) (d_kinds dr) -> typed (arr id) k rest ->
   kind_step who dr k data = inr b -> faulted who seen id (arr id ++ data) over b.
@@ -271,8 +247,6 @@ Proof.
       unfold transition in B; destruct st; [destruct f; try discriminate; destruct B as [(p & _ & B)|[_ B]]; discriminate| |destruct f; try discriminate; destruct B as [(p & _ & B)|[_ B]]; discriminate|];
       destruct (placement _ _ _); try discriminate; destruct f; try discriminate; try (destruct B as [[_ B]|[_ B]]; discriminate);
       try (unfold goaway_update in B; destruct (HFGoaway.receive _ _ _ _); discriminate); unfold increase in B; destruct (max_update _ _); discriminate.
-  - subst rest. destruct data as [|o data]; [discriminate|]. injection E as <-. exists o, data. exact Ty'.
-  - destruct (cancels _ data) eqn:Q; [discriminate|]. injection E as <-. exists (rest ++ data). split; [exact Ty'|]. now rewrite cancels_app, X, Q.
 Qed.
 
 Lemma integer_head x n y : take_integer x = Some (n,y) -> exists h, x = h ++ y /\ take_integer h = Some (n,[]).
@@ -292,8 +266,7 @@ Proof.
   assert (Kk : forall dr0 k d dr', kind_step who dr0 k d = inl dr' -> d_kinds dr' = d_kinds dr0).
   { intros dr0 k d dr' E. destruct k; cbn [kind_step] in E; try discriminate; try (now injection E as <-).
     - cbv zeta in E. destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. now injection E as <-.
-    - destruct d; [|discriminate]. now injection E as <-.
-    - destruct (cancels _ _); [|discriminate]. now injection E as <-. }
+    }
   destruct (kind_of _ id) as [k|] eqn:K.
   - apply kind_in in K. destruct (T _ _ K) as (rest & Ty & _).
     destruct (kind_step who dr k data) as [dr'|b] eqn:E.
@@ -303,7 +276,7 @@ Proof.
         split; [eapply kind_right; eauto|]. exists []. exact (Kk _ _ _ _ E).
     + assert (X : (if fin then ends_kind k (inr b) else inr b) = inr b) by now destruct fin. rewrite X. eapply kind_wrong; eauto.
   - destruct (P _ K Nu) as [A Un]. cbv zeta. destruct (read_type _ Open _) as [p| |k rest] eqn:R.
-    + split; [|exists []; reflexivity]. constructor; cbn [d_kinds d_part d_st d_rest d_mid]; auto.
+    + split; [|exists []; reflexivity]. constructor; cbn [d_kinds d_part d_st d_rest]; auto.
       * intros j Kj J. destruct (Nat.eqb_spec id j) as [<-|D].
         -- unfold part_of. cbn [find fst]. rewrite Nat.eqb_refl. cbn [snd]. rewrite A. split; [reflexivity|].
            intros k r Q. unfold typed in Q. congruence.
@@ -313,23 +286,21 @@ Proof.
     + unfold read_type in R. destruct (take_integer _) as [[? ?]|]; discriminate.
     + rewrite <- A in R. pose proof (admits_right who k (d_kinds dr)) as Ad. destruct (admits who k _).
       2: { exists k, rest. split; [exact R|]. split; [now apply kind_none|now constructor]. }
-      set (d0 := Door ((id,k) :: d_kinds dr) (d_part dr) (d_st dr) (d_rest dr) (d_mid dr)).
+      set (d0 := Door ((id,k) :: d_kinds dr) (d_part dr) (d_st dr) (d_rest dr)).
       assert (F0 : ~ In id (map fst (d_kinds dr))) by now apply kind_none.
       assert (Hd : exists hd, arr id ++ data = hd ++ rest /\ typed hd k []).
       { unfold read_type in R. destruct (take_integer _) as [[n y]|] eqn:Q; [|discriminate]. injection R as Rk ->.
         destruct (integer_head _ _ _ Q) as (h & E1 & E2). exists h. split; [exact E1|]. unfold typed, read_type. now rewrite E2, Rk. }
       destruct Hd as (hd & H1 & H2).
       assert (G0 : k <> Pushed -> doored who (fun j => if id =? j then hd else arr j) d0).
-      { intros Np. constructor; cbn [d0 d_kinds d_part d_st d_rest d_mid].
+      { intros Np. constructor; cbn [d0 d_kinds d_part d_st d_rest].
         - constructor; [exact S|exact F0|now constructor].
         - intros j q [J|J]; [injection J as <- <-; exact Nu|eauto].
         - intros j Kj J. unfold kind_of in Kj. cbn [find fst] in Kj. destruct (id =? j); [discriminate|]. exact (P _ Kj J).
         - intros j q [J|J].
-          + injection J as <- <-. rewrite Nat.eqb_refl. exists []. split; [exact H2|]. destruct C as [C1 C2]. destruct k; auto.
-            * destruct C1 as [-> ->]; [exact (Ad eq_refl)|constructor].
-            * now rewrite C2 by exact (Ad eq_refl).
+          + injection J as <- <-. rewrite Nat.eqb_refl. exists []. split; [exact H2|]. destruct k; auto. destruct C as [-> ->]; [exact (Ad eq_refl)|constructor].
           + destruct (Nat.eqb_spec id j) as [<-|D]; [destruct F0; exact (in_map fst _ _ J)|exact (T _ _ J)].
-        - destruct C as [C1 C2]. unfold occupied in *. cbn [map snd In]. split; intros Q; [apply C1|apply C2]; tauto. }
+        - unfold occupied in *. cbn [map snd In]. intros Q. apply C. tauto. }
       assert (Bd : forall b, kind_step who d0 k rest = inr b -> faulted who (d_kinds dr) id (arr id ++ data) (fin = true) b).
       { intros b E. destruct k; try (cbn [kind_step] in E; injection E as <-; left; exists rest; exact R); 
           pose proof (kind_wrong _ _ _ id _ [] rest b (d_kinds dr) (fin = true) (G0 ltac:(discriminate)) (or_introl eq_refl)) as X;
@@ -353,7 +324,7 @@ Proof. decide equality; apply Nat.eq_dec. Defined.
 Theorem settled who arr dr p g m : doored who arr dr -> d_st dr = Active p g m ->
   exists id rest, In (id,Control) (d_kinds dr) /\ typed (arr id) Control rest /\ drunk who NeedSettings rest (Active p g m) (d_rest dr).
 Proof.
-  intros [_ _ _ T [C _]] E. destruct (in_dec incoming_dec Control (map snd (d_kinds dr))) as [I|I].
+  intros [_ _ _ T C] E. destruct (in_dec incoming_dec Control (map snd (d_kinds dr))) as [I|I].
   - apply in_map_iff in I as ((id & k) & K & I). cbn in K. subst k. destruct (T _ _ I) as (rest & A & B). exists id, rest. rewrite <- E. auto.
   - destruct (C I) as [X _]. congruence.
 Qed.
