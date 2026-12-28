@@ -84,7 +84,7 @@ HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游
 | RS-P1 | 完整写出、源站永远未读 | V-C7 | `UHfx.unconsumed_proj`（由 HF-X 的 `HFXStatus.Unconsumed` 推出） |
 | RS-P2 | 仅凭请求头提前答复后的了结 | V-C1 | `UHfx.given_up_parts`，部分读取区间随 HF-X-V 接上 |
 | RS-P3 | 上游响应处置须有记录 | 投影忠实性要求 | `UHfx2.hx2` 的处置表：被替换记 Replaced，被放弃记 Abandoned；来源只取中间方实际读作该响应的上游实例 |
-| RS-P4 | 残缺消息 | V-14、O-RT-3 | 第三步统一处理（`RSRelay.cut_head_apart` 为永久回归） |
+| RS-P4 | 残缺消息 | V-14、O-RT-3 | 第三步统一处理（`RSEx.cut_head_apart` 为永久回归） |
 
 **v0.2 回归：`RSStatusEx.lost_unread` 与 `RSStatusEx.lost_answered`。** 两次执行在用户与代理一侧的观察相同，源站事实不同：前者源站没有读到请求，后者源站读完并生成了 200，但响应没有回到代理。v0.1 在 RS 构造的对应历史上分别判 Gap、Safe（`RSStatusEx.unread_gap`、`RSStatusEx.answered_safe`）。回归要求：
 
