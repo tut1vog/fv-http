@@ -102,8 +102,9 @@ Definition flawed_at (es : list event3) who (part : nat -> bytes -> bool -> HFH3
   allowance d = blocked_room /\ (exists xs seen a b, held who seen (m_dec fresh_in) d xs (a ++ l :: b) /\ forall x, In x (a ++ l :: b) -> exists z, heard es (l_id x) = l_seen x ++ z) /\ flaw_ground who d l f.
 Lemma flawed_over es who (o o' : nat -> bytes -> bool -> HFH3Frames.direction -> Prop) id f : (forall x fin dir, o id x fin dir -> o' id x fin dir) -> flawed_at es who o id f -> flawed_at es who o' id f.
 Proof. intros H (l & d & A & B & C & D & E). exists l,d. do 3 (split; [assumption|]). split; [auto|exact E]. Qed.
-(** The peer's part of a stream: ended or not, a request or a response. *)
-Definition part_in c id x fin dir := exists l, lane_of (m_lanes (c_in c)) id = Some l /\ l_seen l = x /\ l_fin l = fin /\ l_dir l = dir.
+(** The peer's part of a stream that is read: ended or not, a request or a
+    response. *)
+Definition part_in c id x fin dir := exists l, lane_of (m_lanes (c_in c)) id = Some l /\ l_seen l = x /\ l_fin l = fin /\ l_dir l = dir /\ l_quit l = false.
 (** The same with one event more. *)
 Definition part_then es c e id x fin dir := (fin = true -> part_in c id x true dir \/ (heard es id = x /\ exists d, e = H3Came d /\ r3_sid d = id /\ r3_fin d = true)) /\
   ((exists x' fin', part_in c id x' fin' dir) \/ (c_server c = true /\ dir = Request)).
@@ -141,14 +142,14 @@ Definition outside c e :=
   | _ => match e with H3Begin _ => True | H3Came d => foreign c (r3_sid d) | H3Reset id _ => foreign c id | _ => False end end.
 (** ** The grounds of all reasons *)
 (** What the peer's encoder stream says, up to the instruction at fault. *)
-Definition instruction_at es seen u y := exists id rest, In (id,HFH3Control.Encoder) seen /\ RefH3Door.typed (heard es id) HFH3Control.Encoder rest /\ drained (resident_table (m_dec fresh_in)) rest u y.
+Definition instruction_at who es seen u y := exists id rest, identifiers (opposite who) Uni id /\ In (id,HFH3Control.Encoder) seen /\ RefH3Door.typed (heard es id) HFH3Control.Encoder rest /\ drained (resident_table (m_dec fresh_in)) rest u y.
 Definition ground es c e w :=
   match w with
   | Breach id b => identifiers (opposite (me c)) Uni id /\ faulted (me c) (d_kinds (c_door c)) id (heard es id) ((exists d, e = H3Came d /\ r3_sid d = id /\ r3_fin d = true) \/ exists code, e = H3Reset id code) b
-  | BadInstruction => exists seen u y, instruction_at es seen u y /\
+  | BadInstruction => exists seen u y, instruction_at (me c) es seen u y /\
       (HFQpackInput.inspect (read_instruction HFHpackWire.unlimited) y HFQpackInput.Invalid \/ exists cmd z, read_instruction lim y = Some (cmd,z) /\ apply_instruction u cmd = None)
-  | LongInstruction => exists seen u y, instruction_at es seen u y /\ read_instruction lim y = None /\ exists cz, read_instruction HFHpackWire.unlimited y = Some cz
-  | BadFeedback => exists id rest y f z, RefH3Door.typed (heard es id) HFH3Control.Decoder rest /\ heeded rest y /\ read_feedback HFHpackWire.unlimited y = Some (f,z) /\
+  | LongInstruction => exists seen u y, instruction_at (me c) es seen u y /\ read_instruction lim y = None /\ exists cz, read_instruction HFHpackWire.unlimited y = Some cz
+  | BadFeedback => exists id rest y f z, identifiers (opposite (me c)) Uni id /\ RefH3Door.typed (heard es id) HFH3Control.Decoder rest /\ heeded rest y /\ read_feedback HFHpackWire.unlimited y = Some (f,z) /\
       forall cap bound, feedback_error (fresh cap bound) f = Some DecoderStreamError
   | Flawed id f => flawed_at es (me c) (part_then es c e) id f
   | Choked id => (id = my_control (c_server c) \/ id = my_decoder (c_server c)) /\ exists code, e = H3Stopped id code
@@ -178,12 +179,12 @@ Proof.
     + destruct I as (I1 & I2 & _). apply St; [|exact R|reflexivity|exact I2]. destruct K1 as [K1 S1]. split.
       * destruct K1 as [X1 X2 X3 X4 X5 X6 X7 X8 X9 X10]. constructor; auto; change (c_in (with_ins (with_in c1 m) z)) with m; rewrite I2; auto.
       * apply side_onward with c1; [exact S1|repeat split| |now apply cut_same]. intros j. change (c_in (with_ins (with_in c1 m) z)) with m. rewrite I2. change (c_in c1) with (c_in c). destruct (lane_of _ j) as [x|]; [|reflexivity]. exists x. split; [reflexivity|]. split; [apply evolves_refl|reflexivity].
-    + intros [= <-]. destruct I as (u & v & I1 & I2). assert (At : instruction_at (es ++ [H3Came d]) (d_kinds dr') u v).
-      { exists (r3_sid d),rest. split; [exact (proj2 Ty)|]. split; [exact Tr|]. eapply drained_trans; [exact Dr|exact I1]. }
+    + intros [= <-]. destruct I as (u & v & I1 & I2). assert (At : instruction_at (me c) (es ++ [H3Came d]) (d_kinds dr') u v).
+      { exists (r3_sid d),rest. split; [exact Nu|]. split; [exact (proj2 Ty)|]. split; [exact Tr|]. eapply drained_trans; [exact Dr|exact I1]. }
       destruct I2 as [(-> & I2)|[(-> & I2 & I3)|(-> & I2 & I3)]]; cbn [ground]; exists (d_kinds dr'),u,v; (split; [exact At|]); [now right|left; now apply hopeless|auto].
   - destruct (decoder_reads _ _ _ _ _ _ K D Nu U Kd) as (rest & Tr & Dr). change (c_ack c1) with (c_ack c). set (y := c_ack c ++ payload (c_door c) (r3_sid d) (r3_data d)) in *.
     pose proof (attend_right (S (length y)) y) as I. destruct (attend _ _) as [z|]; [discriminate|]. intros [= <-]. destruct I as (v & f & z & I1 & I2 & I3).
-    cbn [ground]. exists (r3_sid d),rest,v,f,z. split; [exact Tr|]. split; [eapply heeded_trans; [exact Dr|exact I1]|]. split; [exact I2|now apply fresh_feedback].
+    cbn [ground]. exists (r3_sid d),rest,v,f,z. split; [exact Nu|]. split; [exact Tr|]. split; [eapply heeded_trans; [exact Dr|exact I1]|]. split; [exact I2|now apply fresh_feedback].
 Qed.
 
 Theorem stops_grounded c0 t c e w : opened3 c0 -> alive c0 t c -> stopped c e w -> ground (events3 t ++ [e]) c e w.
@@ -219,7 +220,7 @@ Proof.
            destruct (settle_grounded _ _ _ _ _ K1 R X) as (id & f & -> & G). eapply flawed_over; [|exact G]. intros x fin dir (y & Y & Sn & Fi & Di).
            change (m_lanes (c_in (with_in c (pour (enroll (c_in c) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c) ++ [new_lane (r3_sid d) Request]) (r3_sid d) (poured (r3_data d) (r3_fin d))) in Y.
            rewrite change_lookup, lane_app in Y by (intros q; unfold poured; now destruct (_ || _)). destruct (Nat.eqb_spec id (r3_sid d)) as [->|Nq].
-           ++ rewrite L in Y. unfold lane_of in Y. cbn [find new_lane l_id] in Y. rewrite Nat.eqb_refl in Y. cbn [option_map] in Y. injection Y as <-. cbn in Sn, Fi, Di. split; [intros ->; right; split; [|exists d; auto]|right; auto]. now rewrite heard_snoc, heard1_here, (co_new _ _ _ K _ Nu L).
+           ++ rewrite L in Y. unfold lane_of in Y. cbn [find new_lane l_id] in Y. rewrite Nat.eqb_refl in Y. cbn [option_map] in Y. injection Y as <-. cbn in Sn, Fi, Di. destruct Di as [Di _]. split; [intros ->; right; split; [|exists d; auto]|right; auto]. now rewrite heard_snoc, heard1_here, (co_new _ _ _ K _ Nu L).
            ++ apply part_same. exists y. split; [|auto]. destruct (lane_of (m_lanes (c_in c)) id); [exact Y|]. unfold lane_of in Y. cbn [find new_lane l_id] in Y. rewrite (proj2 (Nat.eqb_neq _ _)) in Y by congruence. discriminate.
         -- injection X as <-. cbn [ground]. unfold outside. rewrite R. apply Out; [exact U|right; auto|]. destruct (_ && _) eqn:Z; [|reflexivity]. apply andb_true_iff in Z as [_ Z]. apply Nat.eqb_eq in Z. destruct Nu as [_ Nu]. rewrite Nu in Z. discriminate.
     + destruct (negb _ && _) eqn:Z; injection X as <-.

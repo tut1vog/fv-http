@@ -80,7 +80,7 @@ QUIC 协议栈没有形式化，也没有重新实现。控制器与它之间的
 - 连接不中断，只在一方关闭之后结束。
 - 还有事件可以发生时，传输不永远停住（`RefH3Closed.fair_schedule`）。这包含了丢包终会重传成功，流量控制额度和流数上限终会放开。
 
-`RefHFConforms.http3_wide` 和 `RefHFConforms.http3_dynamic` 改用 `RefH3Wide.carries`，它在 `brings` 之外允许 QUIC 应 STOP_SENDING 自行复位。用户和操作员的要求可以在任何时刻提出，不受传输限制。动态表系统的完成以传输推动执行直到停下为条件（`RefH3Finish.deep3_through`）。
+`RefHFConforms.http3_wide` 和 `RefHFConforms.http3_dynamic` 改用 `RefH3Wide.carries`，它在 `brings` 之外允许 QUIC 应 STOP_SENDING 自行复位。用户和操作员的要求可以在任何时刻提出，不受传输限制。动态表系统的完成有两种条件：传输推动执行直到停下（`RefH3Finish.deep3_through`），或者用户和操作员同时不断提出要求，而传输在还有内容可送时不永远停住（`RefHFConforms.http3_dynamic_fair` 的 `RefH3Fair.deep_schedule`）。
 
 适配层的 15 秒总等待时间和空闲超时按中断处理，那时只有安全性。
 
