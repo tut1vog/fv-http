@@ -1,7 +1,7 @@
 {
  "stage": "SD-II-U-I",
  "report": "docs/sd-ii-u1.md",
- "status": "pending_review",
+ "status": "review_corrections",
  "object": {
   "candidate": "HCC-X v0.1",
   "register": "evidence/sd-ii-t/hccx-v01.json",
@@ -17,7 +17,9 @@
   "UHist1.unmatched_viol",
   "UHist1.same_start_viol",
   "UHist1.starts_inside_viol",
-  "UHist1.more_reads_viol"
+  "UHist1.more_reads_viol",
+  "UHist1F.crosses_x",
+  "UHist1F.starts_inside_x"
  ],
  "defects": [
   {
@@ -25,8 +27,11 @@
    "theorems": [
     "UHist1.early_gap",
     "UHist1.early_end",
-    "UHist1.early_end_unsafe"
-   ]
+    "UHist1.early_end_unsafe",
+    "UHist1F.early_ext",
+    "UHist1F.early_ext_all"
+   ],
+   "status": "confirmed"
   }
  ],
  "hs042": [
@@ -35,37 +40,29 @@
  "units": [
   {
    "id": "PH-20",
-   "class": "facts_entail_viol",
+   "class": "strict_registered",
    "facts": [
-    "F-022"
+    "F-022",
+    "F-023"
    ],
+   "reading_fact": "F-023",
    "predicate": "UHist1.EarlyEnd",
    "derivation": "UHist1.early_end",
    "scope": "降级后的 HTTP/1.1 一跳",
-   "status": "pending_review"
+   "status": "approved"
   },
   {
-   "id": "PH-21",
-   "class": "facts_entail_viol",
+   "id": "PH-33",
+   "class": "strict_registered",
    "facts": [
-    "F-062"
+    "F-073"
    ],
-   "predicate": "UHist1.EarlyEnd",
-   "derivation": "UHist1.early_end",
-   "scope": "amazon 实例的降级一跳",
-   "status": "pending_review"
-  },
-  {
-   "id": "PH-32",
-   "class": "facts_entail_viol",
-   "facts": [
-    "F-066",
-    "F-070"
-   ],
-   "predicate": "UHist1.EarlyEnd",
-   "derivation": "UHist1.early_end",
-   "scope": "浏览器到前端的一跳",
-   "status": "pending_review"
+   "reading_fact": "F-073",
+   "predicate": "UHist1F.StartsInsideX",
+   "derivation": "UHist1F.starts_inside_x",
+   "scope": "Varnish 服务器侧超时机制，允许未完成读取",
+   "overlap": "PH-08",
+   "status": "approved"
   },
   {
    "id": "PH-06",
@@ -73,9 +70,9 @@
    "facts": [
     "F-095"
    ],
-   "predicate": "UHist1.LateEnd",
-   "derivation": "UHist1.late_end",
-   "scope": "后端一跳",
+   "predicate": "UHist1F.CrossesX",
+   "derivation": "UHist1F.crosses_x",
+   "scope": "后端一跳，允许未完成读取",
    "status": "pending_review"
   },
   {
@@ -83,77 +80,62 @@
    "class": "facts_entail_viol",
    "facts": [
     "F-000",
-    "F-001",
-    "F-002"
+    "F-145",
+    "F-146",
+    "F-147"
    ],
    "predicate": "UHist1.OtherEnd",
    "derivation": "UHist1.other_end",
-   "scope": "F-001、F-002 的转发实例",
+   "scope": "Watchfire 实际观察的缓存与 Web 服务器组合；不计入 Kettle 自身事实支持的严格数",
    "status": "pending_review"
   },
   {
-   "id": "PH-33",
-   "class": "facts_entail_viol",
+   "id": "PH-21",
+   "class": "conditional",
    "facts": [
-    "F-073"
+    "F-062",
+    "F-063"
    ],
-   "predicate": "UHist1.RestAsNew",
-   "derivation": "UHist1.rest_as_new",
-   "scope": "Varnish 实例",
-   "status": "pending_review"
+   "reason": "F-062 只确认忽略 Content-Length，不足以单独推出完整读取提前结束"
+  },
+  {
+   "id": "PH-32",
+   "class": "conditional",
+   "facts": [
+    "F-065",
+    "F-066",
+    "F-070"
+   ],
+   "reason": "需区分已提交较短完整消息与合法提前响应；补证论证见报告，待验收"
   },
   {
    "id": "PH-29",
-   "class": "safe_history",
+   "class": "safe_history_observation",
    "facts": [
     "F-043"
    ],
    "predicate": "UHist1.Facts29",
-   "witness": "UHist1.w29_safe",
-   "status": "pending_review"
+   "witness": "UHist1.w29_safe"
   },
   {
    "id": "PH-30",
-   "class": "safe_history",
+   "class": "safe_history_observation",
    "facts": [
     "F-045"
    ],
    "predicate": "UHist1.Facts30",
-   "witness": "UHist1.w30_safe",
-   "status": "pending_review"
+   "witness": "UHist1.w30_safe"
   },
   {
    "id": "PH-04",
    "class": "safe_history",
    "facts": [
+    "F-198",
     "F-242"
    ],
-   "predicate": "UHist1.Facts04",
-   "witness": "UHist1.w04_safe",
-   "status": "pending_review"
-  },
-  {
-   "id": "PH-15",
-   "class": "safe_history",
-   "facts": [
-    "F-205",
-    "F-206"
-   ],
-   "predicate": "UHist1.SameTarget",
-   "witness": "UHist1.w_same_target",
-   "status": "pending_review"
-  },
-  {
-   "id": "PH-53",
-   "class": "safe_history",
-   "facts": [
-    "F-220",
-    "F-221",
-    "F-222"
-   ],
-   "predicate": "UHist1.SameTarget",
-   "witness": "UHist1.w_same_target",
-   "status": "pending_review"
+   "predicate": "UHist1F.Facts04F",
+   "witness": "UHist1F.w04",
+   "converse": "UHist1F.f04_forwarder"
   },
   {
    "id": "PH-54",
@@ -162,9 +144,31 @@
     "F-224",
     "F-225"
    ],
-   "predicate": "UHist1.SameTarget",
-   "witness": "UHist1.w_same_target",
-   "status": "pending_review"
+   "predicate": "UHist1F.Facts54",
+   "witness": "UHist1F.w54"
+  },
+  {
+   "id": "PH-15",
+   "class": "expressive_gap",
+   "facts": [
+    "F-205",
+    "F-206"
+   ],
+   "predicate": "UHist1F.Facts15",
+   "witness": "UHist1F.w15",
+   "gap": "路由差异不在 HCC-X 观察中"
+  },
+  {
+   "id": "PH-53",
+   "class": "expressive_gap",
+   "facts": [
+    "F-220",
+    "F-221",
+    "F-222"
+   ],
+   "predicate": "UHist1F.Facts53",
+   "witness": "UHist1F.w53",
+   "gap": "路由差异不在 HCC-X 观察中"
   },
   {
    "id": "PH-07",
@@ -210,16 +214,31 @@
   "kettle_strict": 9,
   "kettle_conditional": 8
  },
- "if_accepted": {
-  "strict": 20,
-  "conditional": 10,
-  "kettle_strict": 15,
-  "kettle_conditional": 2
- },
  "limits": [
   "U-I-1",
   "U-I-2",
   "U-I-3",
-  "U-I-4"
+  "U-I-4",
+  "U-I-5"
+ ],
+ "registered": {
+  "strict": 16,
+  "conditional": 14,
+  "kettle_strict": 11,
+  "kettle_conditional": 6
+ },
+ "interface": [
+  "IV-O415a",
+  "IV829-1",
+  "IV829-2",
+  "IV829-3"
+ ],
+ "corrections": [
+  "F238",
+  "F239",
+  "F240",
+  "F241",
+  "F242",
+  "F243"
  ]
 }
