@@ -22,7 +22,7 @@ ANSWER = ROOT / "ref/CONFORMANCE.md"
 CITING = (ANSWER, ROOT / "ref/TRUST.md")
 VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
-STATEMENT = """From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex.
+STATEMENT = """From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Pair RefH3Closed.
 Check (@RefHFConforms.ref_conforms :
   forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
@@ -55,6 +55,20 @@ Check (@RefHFConforms.http3_conforms :
     RefHFConforms.RefExec e -> RefHFConforms.EnvOK W ch o h2c e ->
     RefHFConforms.ProvedConformance W ch o h2c e /\\
     (RefHFConforms.Aborted e -> RefHFConforms.PermittedAbort e)).
+Check (@RefHFConforms.http3_closed :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c here there jobs c0,
+    let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 ->
+    (forall cuts z c s, RefH3Pair.closed3 cuts c0 s0 z c s ->
+      let mine := RefHFConforms.Quic3 c0 (RefH3Pair.of3 false z) c in
+      let theirs := RefHFConforms.Quic3 s0 (RefH3Pair.of3 true z) s in
+      (RefHFConforms.EnvOK W ch o h2c mine -> RefHFConforms.ProvedConformance W ch o h2c mine) /\\
+      (RefHFConforms.EnvOK W ch o h2c theirs -> RefHFConforms.ProvedConformance W ch o h2c theirs) /\\
+      ~ RefHFConforms.Aborted mine /\\ ~ RefHFConforms.Aborted theirs /\\
+      RefH3Closed.Closed3 here there jobs c0 s0 z c s /\\ Acc (fun y x => RefH3Closed.onward3 cuts x y) (z,c,s)) /\\
+    (forall z c s, RefH3Pair.closed3 false c0 s0 z c s ->
+      (exists y, RefH3Closed.onward3 false (z,c,s) y) \\/ RefH3Closed.finished3 here there jobs z c s) /\\
+    forall f, RefH3Closed.fair_schedule here c0 f -> exists n, let '(z,c,s) := f n in
+      RefH3Pair.closed3 false c0 s0 z c s /\\ RefH3Closed.finished3 here there jobs z c s).
 Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
   RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 
@@ -138,7 +152,7 @@ def main():
     for n in names:
         module, name = n.split(".")
         source = ROOT / f"theories/{module}.v"
-        if not source.is_file() or not re.search(rf"\b(Theorem|Lemma|Corollary|Definition) {re.escape(name)}(?![\w'])", source.read_text(encoding="utf-8")):
+        if not source.is_file() or not re.search(rf"\b(Theorem|Lemma|Corollary|Definition|Inductive) {re.escape(name)}(?![\w'])", source.read_text(encoding="utf-8")):
             found.append(f"no declaration {n}")
     for line in found:
         print(f"error: ref/CONFORMANCE.md: {line}", file=sys.stderr)

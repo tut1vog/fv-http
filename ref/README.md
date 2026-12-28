@@ -88,6 +88,18 @@ REF-M1 与 REF-VI 的定理分别说明执行的某一方面。REF-X 对每个�
 
 HTTP/2 双端的每次执行合在 `RefHFConforms.http2_conforms` 中，适用的 HF 入口全部已证，程序没有内部失败。客户端与源站直接相连的封闭系统合在 `RefHFConforms.http2_closed` 中：任意切分、交错和中断下，每个响应都有按流号和序号确定的来源；连接不中断时，执行一定结束，每条请求都得到正确的响应。各文件的分工见 [REF-VII](MULTIPROTOCOL.md#ref-vii--http2)，结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#10-http2-阶段的结论)。
 
+## REF-X：HTTP/3 的完整执行
+
+HTTP/3 双端的每次执行合在 `RefHFConforms.http3_conforms` 中，对端和传输事件任意。同一条 QUIC 连接两端的封闭系统合在 `RefHFConforms.http3_closed` 中，由三个文件给出。
+
+| 文件 | 可核验的结论 |
+| --- | --- |
+| [RefH3Speak](../theories/RefH3Speak.v) | 两个程序各自会在每条流上写出什么。这份清单在执行之前就能写出，只要对方按它说话，自己也按它说话（`server_party`、`client_party`）。 |
+| [RefH3Pair](../theories/RefH3Pair.v) | 封闭系统 `closed3` 和传输能够报告的事件 `brings`。双方始终满足对方的输入条件（`closed3_joined`）。 |
+| [RefH3Closed](../theories/RefH3Closed.v) | 来源、实例对应和不放弃连接（`closed3_holds`），执行必然结束（`closed3_ends`），不中断时以全部请求得到回答而结束（`closed3_done`、`fair_finishes`）。 |
+
+结论与剩余义务见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
+
 ## 与 HF 最终入口的对应
 
 REF 不再保留自己的接收侧加严定义，`HFEndpointRead` 已删除。对应 HF [角色入口清单](../docs/hf-role-entry.md)如下。

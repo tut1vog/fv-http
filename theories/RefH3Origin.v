@@ -16,8 +16,8 @@
     read is the one written with that stream, ordinal and range.
 
     This is what a closed system of the two programs over HTTP/3 has to
-    start from.  It is not that system: how the two sides take turns, and
-    that everything arrives, is not treated here. *)
+    start from.  The system itself, how the two sides take turns, and that
+    everything arrives are in [RefH3Pair] and [RefH3Closed]. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri HFH3ControlWire HFH3Control HFH3Message HFH3Frames
   HFH3Transport HFH3Audit RefH3 RefH3Message RefH3Door

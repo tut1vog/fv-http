@@ -5,7 +5,7 @@
     would evaluate the constant 256^7 of [RefH3Wire.top] first. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From Stdlib Require String.
-From FvHttp Require Import Bytes HFUri HFH3Session HFH3SessionPolicy RefH3 RefH3App RefH3Run RefH3Safe RefH3Fault RefH3Origin.
+From FvHttp Require Import Bytes HFUri HFH3Session HFH3SessionPolicy RefH3 RefH3App RefH3Run RefH3Safe RefH3Fault RefH3Origin RefH3Pair RefH3Closed.
 From FvHttp Require RefH2Fault.
 Import ListNotations String.StringSyntax.
 
@@ -42,6 +42,15 @@ Qed.
     instances are apart all the same, by their streams. *)
 Theorem equal_answers : let x id := sent (acts3 (fst served)) id in x 0 = x 4 /\ x 0 <> [] /\ map named (instances 0 (x 0)) = [(0,0)] /\ map named (instances 4 (x 4)) = [(4,0)].
 Proof. cbv zeta. split; [lazy; reflexivity|]. split; [lazy; discriminate|]. split; lazy; reflexivity. Qed.
+
+(** In the closed system the same jobs end with the same report, whatever
+    overtakes what; and there is such a run. *)
+Theorem closed_served c0 : conn3_client name jobs = Some c0 -> (exists t c s, closed3 false c0 (conn3_server name) t c s /\ finished3 name name jobs t c s) /\
+  forall t c s, closed3 false c0 (conn3_server name) t c s -> c_life c = Finished3 -> In (H3Give [(0,Answered3 200 (B "REF"));(4,Answered3 200 (B "REF"));(8,Answered3 200 (B "hello"))]) (acts3 (of3 false t)).
+Proof.
+  intros O. split; [exact (closed3_completes name _ _ _ O _ _ _ (K_open false c0 _))|]. intros t c s C F. destruct (client3_through _ _ _ _ O _ _ _ C F) as (_ & I & _).
+  assert (E : all_right name name jobs = [(0,Answered3 200 (B "REF"));(4,Answered3 200 (B "REF"));(8,Answered3 200 (B "hello"))]) by (lazy; reflexivity). rewrite <- E. exact I.
+Qed.
 
 (** ** The peer's dynamic table *)
 (** The request on stream 0 refers to an entry that has not come: it

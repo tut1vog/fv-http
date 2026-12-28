@@ -666,6 +666,77 @@ def h3_client():
         assert client(came(4, ok), bad) == [[], [(0, "lost", b""), (4, "status=200", b""), ("close", code)]], (bad, code, client(came(4, ok), bad))
 
 
+def h3_between(jobs, seed, cut=None):
+    """The two extracted programs, with a transport that delivers in order on
+    each stream, cut anywhere, streams in any order; stopped after [cut]."""
+    from random import Random
+    rnd = Random(seed)
+    modes = [["client", A3, str(len(jobs))], ["server", A3]]
+    ps = [subprocess.Popen([EXE, "quic-worker", *m], stdin=subprocess.PIPE, stdout=subprocess.PIPE) for m in modes]
+    ways = [{}, {}]  # what is on its way to each side: stream -> [octets, ended]
+    given, over = [], False
+
+    def event(who, line, data=b""):
+        nonlocal over
+        p = ps[who]
+        p.stdin.write(line + data)
+        p.stdin.flush()
+        while (action := p.stdout.readline()) != b"end\n":
+            match action.split():
+                case [b"send", i, fin, n]:
+                    way = ways[1-who].setdefault(int(i), [b"", False])
+                    assert not way[1], action
+                    way[0] += p.stdout.read(int(n))
+                    way[1] = fin == b"1"
+                case [b"give", i, what, n]:
+                    given.append((int(i), what.decode(), p.stdout.read(int(n))))
+                case [b"given"]:
+                    pass
+                case [b"close", b"256"] if who == 0:
+                    over = True
+                case _:
+                    raise AssertionError((who, action))
+
+    try:
+        ps[0].stdin.write(b"".join(b"job %s %s %d\n" % (m, p, len(b)) + b for m, p, b in jobs))
+        for who in rnd.sample((0, 1), 2):
+            event(who, BEGIN3)
+        steps = 0
+        while not over and steps != cut:
+            ready = [(who, i) for who in (0, 1) for i, w in ways[who].items() if w[0] or w[1]]
+            assert ready, "nothing to deliver, and not done"
+            who, i = rnd.choice(ready)
+            way = ways[who][i]
+            n = rnd.choice((1, 2, 7, len(way[0]))) if way[0] else 0
+            data, way[0] = way[0][:n], way[0][n:]
+            fin = way[1] and not way[0] and rnd.random() < .7
+            if fin:
+                del ways[who][i]
+            if data or fin:
+                event(who, came(i, data, fin))
+                steps += 1
+        for who in rnd.sample((0, 1), 2):
+            event(who, b"ends\n")
+        return given, steps
+    finally:
+        for p in ps:
+            p.stdin.close()
+            p.stdout.close()
+            p.wait()
+
+
+def h3_pair():
+    jobs = [(b"GET", b"/", b""), (b"GET", b"/", b""), (b"POST", b"/", b"a\0b"*9), (b"HEAD", b"/", b""), (b"PUT", b"/", b"hi")]
+    whole, _ = h3_between(jobs, 0)
+    assert [g[:2] for g in whole] == [(4*i, "status=%d" % s) for i, s in enumerate((200, 200, 200, 200, 405))], whole
+    assert whole[0][2] == whole[1][2] == b"REF" and whole[2][2] == b"a\0b"*9
+    for seed in range(1, 20):
+        got, steps = h3_between(jobs, seed)
+        assert got == whole, seed
+        cut, _ = h3_between(jobs, seed, steps*seed//20)
+        assert len(cut) == len(whole) and all(c in (w, (w[0], "lost", b"")) for c, w in zip(cut, whole)), (seed, cut)
+
+
 def certificate(where):
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -690,6 +761,7 @@ def h3():
     import quic
     h3_server()
     h3_client()
+    h3_pair()
     with tempfile.TemporaryDirectory() as tmp:
         key, cert = certificate(Path(tmp))
         with running(sys.executable, HERE/"quic.py", "server", "0", cert, key) as p:
@@ -698,7 +770,7 @@ def h3():
             assert [g[1:] for g in got] == [("status=200", b) for b in (b"REF", DATA, b"z"*40000, b"")], got
             asyncio.run(independent_client(p, cert))
         asyncio.run(independent_server(cert, key))
-    print("PASS HTTP/3 over QUIC, authenticated loopback, concurrent streams, both ways with an independent HTTP/3", flush=True)
+    print("PASS HTTP/3 over QUIC, authenticated loopback, concurrent streams, both ends under random schedules, both ways with an independent HTTP/3", flush=True)
 
 
 if __name__ == "__main__":

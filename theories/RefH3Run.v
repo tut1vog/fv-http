@@ -28,7 +28,7 @@ Inductive outcome3 :=
 | WasReset3 (code : nat)         (* the server gave up its response *)
 | Unprocessed3                   (* a GOAWAY says that it was not looked at *)
 | Malformed3                     (* a response that HTTP/3 calls malformed *)
-| Lost3.                         (* the connection ended before the response *)
+| Lost3.                         (* no response: as yet, or, in a report, before the connection ended *)
 (** [H3Drop]: this side ends its part of a stream without the rest
     (RESET_STREAM). [H3Quit]: it reads no more of the peer's part
     (STOP_SENDING). [H3Give]: the outcome of every request of the user. *)

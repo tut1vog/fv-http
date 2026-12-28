@@ -59,6 +59,8 @@ printf hello | _build/ref-quic/bin/python ref/quic.py client 127.0.0.1 8443 ca.p
 
 **互操作实验。** `test_mux.py` 让提取程序的服务端和客户端分别与 aioquic 自带的 HTTP/3 层通信，后者使用 ls-qpack 编解码，两个方向都包含并发请求和分段正文。另有逐事件的测试，直接向控制器给出手写的字节。双方共用同一个 QUIC 传输库，所以这只是一次独立 HTTP/3 层的实验，不能说明与一般 HTTP/3 实现互通。
 
+**封闭系统。** 本仓库的客户端与源站直接相连时，[RefH3Closed](../theories/RefH3Closed.v) 证明任意切分、交错和中断下的安全性，以及不中断时的完成。`test_mux.py` 用提取的两个程序按同样的传输规则作随机调度，核对报告。见 [CONFORMANCE.md](CONFORMANCE.md#http3-封闭系统)。
+
 [RefH3](../theories/RefH3.v) 的 `ref3_decode_ok` 将字节解析接到 InstQpack 和 Qpack 的解码关系。`ref3_progress` 和 [RefMuxPolicy](../theories/RefMuxPolicy.v) 的 `scoped_write`、`scoped_progress` 针对最初的单消息读取函数，证明匹配的 GET、POST 请求在任意合法流号、分段和交错下可得到相应答复。现在的程序不再调用那个读取函数，这些定理作为消息构造的独立结果保留。
 
 ## REF-IX · 跨版本消息转换
