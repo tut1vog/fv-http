@@ -666,13 +666,16 @@ def h3_client():
         assert client(came(4, ok), bad) == [[], [(0, "lost", b""), (4, "status=200", b""), ("close", code)]], (bad, code, client(came(4, ok), bad))
 
 
-def h3_between(jobs, seed, cut=None, wishes=None):
+def h3_between(jobs, seed, cut=None, wishes=None, rooms=((), ()), written=None):
     """The two extracted programs, with a transport that delivers in order on
     each stream, cut anywhere, streams in any order; stopped after [cut].
-    [wishes] are what the user (0) or the operator (1) wants, at any time."""
+    [wishes] are what the user (0) or the operator (1) wants, at any time.
+    With [rooms] the programs use the dynamic table: its size, and how many
+    streams may wait, as each side announces them. [written] collects the
+    octets of each stream."""
     from random import Random
     rnd = Random(seed)
-    modes = [["client", A3, str(len(jobs))], ["server", A3]]
+    modes = [["client", A3, str(len(jobs)), *map(str, rooms[0])], ["server", A3, *map(str, rooms[1])]]
     ps = [subprocess.Popen([EXE, "quic-worker", *m], stdin=subprocess.PIPE, stdout=subprocess.PIPE) for m in modes]
     ways = [{}, {}]  # what is on its way to each side: stream -> [octets, ended]
     notices, done = [[], []], [set(), set()]  # resets and refusals on their way; streams that have ended there
@@ -689,8 +692,11 @@ def h3_between(jobs, seed, cut=None, wishes=None):
                 case [b"send", i, fin, n]:
                     way = ways[1-who].setdefault(int(i), [b"", False])
                     assert not way[1], action
-                    way[0] += p.stdout.read(int(n))
+                    octets = p.stdout.read(int(n))
+                    way[0] += octets
                     way[1] = fin == b"1"
+                    if written is not None:
+                        written[who, int(i)] = written.get((who, int(i)), b"") + octets
                     sent.add((who, int(i)))
                 case [b"drop", i, b"267"] if who == 1 and wishes is not None:
                     assert (1, int(i)) not in sent, action      # nothing was written for it

@@ -167,7 +167,7 @@ let h2_client host port m path count =
 (* One QUIC connection. Events come on standard input and the controller's
    actions go to standard output, as length-delimited octets on local
    pipes. The other end of the pipes, quic.py, carries the actions out. *)
-let h3_worker conn =
+let h3_worker did life conn =
   let blob n = octets (really_input_string Stdlib.stdin (int_of_string n)) in
   let put tag b = let s = string b in Printf.printf "%s %d\n%s" tag (String.length s) s in
   let show = function
@@ -203,14 +203,18 @@ let h3_worker conn =
     | OfThisSide -> "this program failed" in
   let rec loop c = match input_line Stdlib.stdin with
     | line ->
-        let next,actions = conn3_did c (event line) in
-        (match next.c_life, c.c_life with
+        let next,actions = did c (event line) in
+        (match life next, life c with
          | Failed3 _, Failed3 _ -> ()
          | Failed3 w, _ -> prerr_endline (explain (blame3 w))
          | _ -> ());
         List.iter show actions; Printf.printf "end\n%!"; loop next
     | exception End_of_file -> ()
   in loop conn
+let h3_static = h3_worker conn3_did (fun c -> c.c_life)
+(* With the dynamic table: its size and how many streams may wait, as this
+   side announces them. *)
+let h3_dynamic = h3_worker dyn3_did (fun y -> y.y_base.c_life)
 let h3_jobs n =
   let rec job n = if n = 0 then [] else
     match String.split_on_char ' ' (input_line Stdlib.stdin) with
@@ -237,8 +241,11 @@ let () =
       listen_local (proxy (int_of_string up)) (int_of_string p)
   | [_;"h2-server";p] -> listen_local h2_server (int_of_string p)
   | [_;"h2-client";host;p;m;path;n] -> h2_client host (int_of_string p) m path (int_of_string n)
-  | [_;"quic-worker";"server";authority] -> h3_worker (conn3_server (octets authority))
-  | [_;"quic-worker";"client";authority;n] -> h3_worker (unwrap (conn3_client (octets authority) (h3_jobs (int_of_string n))))
+  | [_;"quic-worker";"server";authority] -> h3_static (conn3_server (octets authority))
+  | [_;"quic-worker";"client";authority;n] -> h3_static (unwrap (conn3_client (octets authority) (h3_jobs (int_of_string n))))
+  | [_;"quic-worker";"server";authority;room;wait] -> h3_dynamic (dyn3_server (octets authority) (Big.of_string room) (Big.of_string wait))
+  | [_;"quic-worker";"client";authority;n;room;wait] ->
+      h3_dynamic (unwrap (dyn3_client (octets authority) (h3_jobs (int_of_string n)) (Big.of_string room) (Big.of_string wait)))
   | _::"client"::host::p::m::t::flags ->
       let has s = List.mem s flags in
       let count = List.fold_left (fun n f ->
