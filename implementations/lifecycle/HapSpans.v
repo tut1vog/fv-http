@@ -12,6 +12,9 @@
       whole, or is the last one and its whole text ([whole_text]) goes on
       after what is there.
 
+    - [made_whole]: the text of a whole message is that of a request in
+      [FwdMore] with the client's.
+
     That nothing was put that is not in the texts so far is proved with two
     ways for the body to go on, that differ at the next octet.  None of them
     is said to happen.  No axiom. *)
@@ -21,7 +24,8 @@ From HapFV Require Import HapOct HapChunk HapState HapObs HapInc HapIncObs HapDe
 From FvHapBridge Require Import HeadSpec HapNext HapHtx HapEmit HapBack.
 From IVHF Require Import HapHF HapCap.
 From IVLife Require Import ConnSafe HapLife HapReuse LifeHS HapMany HapForward HapSafe HapOrigin HapBackConn HapOutput HapClose HapPtr RespEvents HapInterim HapPartial HapFeed HapFeedOut HapFeedSrc HapNums HapWire.
-From IVLife Require HapRelay.
+From IVLife Require HapRelay HapOptions.
+From IVLife Require Import HapFwdKeeps.
 From FvHttp Require HapReq.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -153,5 +157,22 @@ Proof.
       rewrite nth_error_app2, Nat.sub_diag in E by lia. injection E as <-. right. split; [rewrite length_app; cbn; lia|]. exists (c1 :: rest). split; [exact Nr|]. rewrite <- T2.
       destruct (so_some K w h Eh) as (lin' & El' & [(_ & Sh & _)|(X & _)]); [|congruence]. rewrite El in El'. injection El' as <-.
       unfold whole_text. cbn [fst snd]. rewrite Sh at 1. cbn [shape hx_eom]. rewrite Sh, (front_shape _ _ _ (proj1 (front_headed _))). unfold body_now. rewrite Eq, Er. reflexivity.
+Qed.
+(** ** The request of a whole message (IV869)
+
+    It is the request that is read from the text, and it is in [FwdMore]
+    with the client's: more than [FwdCorr], from the record of HAProxy. *)
+Theorem made_whole n k g : nlog K Q kf cap (begin K Q false B) s l n -> nth_error log k = Some g -> hx_eom (snd g) = true ->
+  exists i q a c, nth_error (n_att n) k = Some i /\ nth_error qs i = Some q /\ ser_ok q = true /\ ReqOctets strict (text g) a c /\ ser_ok a = true /\ FwdMore q a /\ HapRelay.meth_of (snd g) = req_method a.
+Proof.
+  intros Nl E Em. destruct (forwarded _ _ _ _ _ _ _ _ Nl) as (_ & _ & Fw). destruct (Fw k g E) as (i & Ei & _ & w0 & Ew & So). destruct (so_some K w0 _ So) as (lin & El & Cs). destruct g as [p h]. cbn [snd] in *.
+  destruct Cs as [(_ & Hh & _)|(Sd & Dh)]; [rewrite Hh in Em; discriminate Em|].
+  destruct (seen_held K Kok Kq C kf OK QOK IO HR cap Hcap qs B s l z v Pq LB R Wr Lq Fl Live i w0 Ew Sd) as (q & lin0 & Eq & H & Dt & Fq). rewrite (he_line _ _ _ _ H) in El. injection El as <-. unfold rec_now in Dh.
+  pose proof Pq as Pq1. rewrite Forall_forall in Pq1. destruct (Pq1 q (nth_error_In _ _ Eq)) as (Ok & Nc & NT). set (c := HRec lin0 (d_hdrs K w0) (d_flags K w0) (d_body K w0) (d_data K w0)) in *.
+  destruct (held_good _ _ _ _ Ok H Fq (d_data K w0)) as (G & Sn & Kp). fold c in G, Sn. destruct (w_request p _ _ G Sn Dh) as (Oa & o & HW & _ & Rd). destruct (d_message _ _ Dh) as (Dom & _).
+  assert (S : HapOptions.Sent p c q (fwd_request p c)).
+  { split; [exact Ok|exact (he_hdrs _ _ _ _ H)|exact Fq|exact Dom|exact (he_u _ _ _ _ H)|exact G|reflexivity|exact (corr_rec p q c Ok (he_m _ _ _ _ H) (he_u _ _ _ _ H) Dt Kp)|exact Oa]. }
+  exists i, q, (fwd_request p c). eexists. split; [exact Ei|]. split; [exact Eq|]. split; [exact Ok|]. split; [unfold text; cbn [fst snd]; rewrite HW; exact (octets_all _ _ _ Rd)|]. split; [exact Oa|]. split; [exact (sent_more _ _ _ _ S)|].
+  rewrite (d_shape _ _ Dh). reflexivity.
 Qed.
 End SRC.

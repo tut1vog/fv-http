@@ -14,6 +14,9 @@
     - [answered]: every response of nginx has the number of a finished
       request, or that of a request of which nginx has taken octets.
 
+    - [number_method]: the object with the number of a response shows a
+      method, and it is that of the message.
+
     The places are computed from the state of nginx alone ([life_at],
     [NgxPartial.ngx_ip]).  That they are the places of the messages is
     proved, not asked.  [HccEarlyRun] and [NgxPartial.ngx_ip_in] have this
@@ -154,6 +157,28 @@ Proof.
   unfold ngx_ip. rewrite Eo, Lo, Tk. destruct (Nat.eqb_spec (Z.to_nat a) 0); [lia|discriminate].
 Qed.
 
+(** ** The method of the request at hand
+
+    It is there as soon as a handler has the request. *)
+Lemma method_there i E z o : Klog i E -> enc (concat os) = j_got (i_j i) ++ z -> Going (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true -> o_hand o = true -> length (j_lives (i_j i)) < length os -> exists m, Meth (o_req o) m.
+Proof.
+  intros R Ew Go Eo Lo Ho Ln. set (n := length (j_lives (i_j i))) in *. destruct (nth_some os n Ln) as (u & Eu). destruct (os_at os qs Os n u Eu) as (a & c & _ & U). pose proof (short_from os Sh n) as Su. rewrite (from_cons os n u Eu) in Su.
+  destruct (at_hand i E z o R Ew Eo Lo Go) as (K & R0 & q & d & t & a0 & Eb & Fq & G & Er & _). fold n in Er. rewrite (from_cons os n u Eu) in Er. destruct (Go o Eo Lo) as (Sn & Ct).
+  destruct (run_beside V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (j & Rj & Sm). pose proof (inv _ _ _ _ _ _ _ _ _ _ Rj) as (_ & Iv). rewrite (sm_cur _ _ Sm), Eo in Iv. pose proof (ob_run _ _ _ _ _ _ _ _ _ _ _ _ Iv) as St. rewrite Eb in St.
+  assert (Et : K ++ enc (u ++ concat (skipn (S n) os)) = got (c_ph (o_req o)) ++ z) by (rewrite Er, G, <- !app_assoc; reflexivity).
+  pose proof (reader_in V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf i E o (late_runs _ _ _ _ _ _ _ _ _ _ _ _ _ R) Eo Lo) as Li.
+  destruct (ob_hand _ _ _ _ _ _ _ _ _ _ _ _ Iv Ho) as (_ & _ & _ & _ & _ & (_ & Ib) & _). unfold Counted, scan in Ct, Sn. destruct (o_req o) as [ph rq lh tr]. cbn [c_ph] in *. destruct ph as [| | | | |c0| |e]; try contradiction.
+  - destruct Li as (Li & R1). cbn [got] in Et. set (m := Z.to_nat (BSC.l_d c0 + BSC.l_p c0 + BSC.l_rest c0 - PL.blen (BSC.l_w c0 ++ z))).
+    assert (Lz : (PL.blen (BSC.l_w c0 ++ z) = PL.blen K + Z.of_nat (length (u ++ concat (skipn (S n) os))))%Z) by (rewrite <- Et, blen_app; unfold PL.blen at 2, ReqLineStep.zs; rewrite length_map; reflexivity).
+    destruct (body_out V Call Disp PCall KR c0 rq lh tr (z ++ enc (repeat x00 m)) Li R1) as (o1 & Sx).
+    { rewrite app_assoc, blen_app. unfold PL.blen at 2. unfold ReqLineStep.zs. rewrite length_map, repeat_length. lia. }
+    destruct (accepted_request on V Call Disp PCall KR CS K R0 q _ u a c (concat (skipn (S n) os) ++ repeat x00 m) [] U ltac:(
+      pose proof (blen_pos K); unfold NgxHF.Short in *; rewrite app_assoc, length_app, repeat_length; subst m; set (T := (SpecChunked.MAXOFF - 9)%Z) in *; clearbody T; lia) Fq (cstar_trans _ _ _ _ _ _ _ _ _ St Sx) ltac:(do 3 eexists; reflexivity)) as (d1 & H & _).
+    + cbn [c_ph got]. rewrite app_nil_r, (app_assoc _ z), <- Et. unfold ReqLineStep.zs. rewrite !map_app, <- !app_assoc. reflexivity.
+    + exists (req_method d1). refine (meth_same _ _ _ _ (held_meth _ _ H)). reflexivity.
+  - destruct e as [| | | | | | |W pos out|]; try congruence. destruct (accepted_request on V Call Disp PCall KR CS K R0 q _ u a c _ z U Su Fq St ltac:(do 3 eexists; reflexivity) Et) as (d1 & H & _). exists (req_method d1). exact (held_meth _ _ H).
+Qed.
+
 (** ** The same, with responses ahead of a body *)
 Lemma ip_same j j' : j_got j' = j_got j -> match j_cur j with None => j_cur j' = None | Some o => exists o', j_cur j' = Some o' /\ o_req o' = o_req o /\ o_left o' = o_left o /\ o_hand o' = o_hand o /\ o_beg o' = o_beg o /\ o_tb o' = o_tb o /\ o_at o' = o_at o end ->
   ngx_ip j' = ngx_ip j /\ (Going j -> Going j').
@@ -182,5 +207,20 @@ Qed.
 (** Request number [n] as nginx holds it is the one of message [n]. *)
 Theorem life_holds n l a : nth_error (j_lives (i_j i)) n = Some l -> nth_error qs n = Some a -> exists d, Held (l_end l) d /\ NgxHF.Corresponds a d.
 Proof. destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (i' & E' & L & Ls & Gt & _). rewrite <- Gt in Ew. rewrite <- Ls. exact (life_request on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i' E' z n l a L Ew). Qed.
+(** The method of the object that an event is numbered with: it is there,
+    and it is the one of the message. *)
+Theorem number_method k a : Taken (i_j i) k -> nth_error qs k = Some a ->
+  (exists m, (exists l, nth_error (j_lives (i_j i)) k = Some l /\ Meth (l_end l) m) \/ k = length (j_lives (i_j i)) /\ exists o, j_cur (i_j i) = Some o /\ o_left o = true /\ Meth (o_req o) m) /\
+  forall m, (exists l, nth_error (j_lives (i_j i)) k = Some l /\ Meth (l_end l) m) \/ (k = length (j_lives (i_j i)) /\ exists o, j_cur (i_j i) = Some o /\ o_left o = true /\ Meth (o_req o) m) -> m = req_method a.
+Proof.
+  intros T Ea. pose proof (nth_lt _ _ _ Ea) as La. rewrite <- (Forall2_length Os) in La.
+  destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (i' & E' & L & Ls & Gt & Cu). destruct (ip_same _ _ Gt Cu) as (_ & Gi). pose proof Ew as Ew'. rewrite <- Gt in Ew'.
+  destruct (method_is on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i' E' z L Ew') as (M1 & M2). rewrite Ls in M1, M2. split.
+  - destruct T as [Lk|(-> & o & Eo & Lo & Ho)].
+    + destruct (nth_some _ _ Lk) as (l & El). destruct (life_holds k l a El Ea) as (d & H & _). exists (req_method d). left. exists l. split; [exact El|exact (held_meth _ _ H)].
+    + rewrite Eo in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & _). destruct (method_there i' E' z o' L Ew' (Gi Go) Eo' ltac:(congruence) ltac:(congruence) ltac:(rewrite Ls; exact La)) as (m & M). exists m. right. split; [reflexivity|]. exists o. rewrite <- A1. auto.
+  - intros m [(l & El & M)|(-> & o & Eo & Lo & M)]; [exact (M1 _ _ _ _ El Ea M)|]. destruct T as [Lk|(_ & o1 & Eo1 & _ & Ho)]; [lia|]. rewrite Eo in Eo1. injection Eo1 as <-. rewrite Eo in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & _). destruct (Go o Eo Lo) as (Sn & Ct).
+    apply (M2 o' m a Eo'); rewrite ?A1; congruence || assumption.
+Qed.
 End EARLY.
 End OF.
