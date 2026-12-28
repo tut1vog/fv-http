@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1464 -->
+### HS638：条件性的正常 HTTP/1.1 响应对应
+
+见 [`hs-vi-b-conv-v1.md`](hs-vi-b-conv-v1.md)。`theories/HSXConv.v`（新建，17 条）收敛 HS-VI-B 第一组。**HS-F281**：归档条件不再写在一个配置的所有运行上——`HSXConv.FiledAt` 是一个客户端状态上的谓词，`HSXConv.FiledRun` 与 `SORead.STRun` 同构，只在每个经过的状态上要求它，说的正是当前运行及其前缀；`HSXConv.filed_of_order` 说明旧条件是特例，`HSXConv.got_keys_filed`、`HSXConv.recs_indexed_filed` 在新条件下重得归档顺序，`HSXConv.first_filed` 证明 HS630 的运行确实满足它（非空性检验）。**HS-F282**：`HSXConv.said_index` 从 `HFMulti.received_written` 取得 `i < s_done s`（服务器一端的条件 `pre_final (s_pre s) = false` 下 `HFServerConn.vdone` 就是 `s_done`），`HSXConv.said_group` 据此把 `HFServerConn.vgroups` 的第 `i` 组换成服务器自己已完成的 `s_said` 的第 `i` 项。**总定理**：`HSXConv.normal_match` 在 `FiledRun`、分帧、客户端仍在读、`pre_final (s_pre s) = false`、`rlen (recs l) = cpos k` 下，给出每条归档记录的字节区间、所属请求、服务器已完成的那一组、文本来源与整组 `Response.rsp_sim`，陈述里不含任何 HCC-X 概念；`HSXConv.first_normal` 是它在 HS630 运行上的回归。**HS-F279**：`HSXConv.fs_sim_not_fkeep_list` 证明「按列表读取」不是充分条件（`Spec.list_elems` 只清理元素首尾空白），`HSXConv.fs_sim_elems` 给出 `fs_sim` 真正保证的东西。**HS-F280**：`HSXConv.fs_sim_norm`、`HSXConv.rsp_sim_fsame` 给出归一化这一侧的桥接，`RSer.rser_roundtrip` 与 `Response.resp_unique` 的对照定位了信息丢失点。
+
 <!-- entry results-main 1452 -->
 ### HS637（第二部分）：归档顺序是定理，整组语义对应已接上
 
@@ -1185,6 +1190,15 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1614 -->
+### 正常 HTTP/1.1 流水线上的响应对应：`HSXConv.normal_match`
+
+在 `HSXConv.FiledRun`（归档条件沿当前运行及其前缀成立）、`HFMulti.Framings`、`reads`、`pre_final (s_pre s) = false` 与 `rlen (recs l) = cpos k` 之下，客户端的每条归档记录 `(i, a, e)` 同时带着：它消费的字节区间（`a = length (concat (firstn i us))`、`e = a + length u`，且 `c_all k = concat us ++ c_in k`）、它所属的请求（`nth_error (c_sent k) i`）、服务器自己已完成的那一组响应（`nth_error (s_said s) i`，经 `HSXConv.said_group`）、这一组的文本来源（`HFDuplex.Wrote`，关闭定界标志为 `false`）以及整组 `Response.rsp_sim`。HS636、HS637 还要手工给的四项前提（归档键在界内、`HSXPin.RecIndexed`、记录条数等于 `c_owner k`、响应组非空）在这里都被消掉，字节等式由 `HFMulti.steady_minv` 给出，`c_owner k <= length (c_sent k)` 按 `HFClientConn.c_owner` 的定义恒真。剩下的两项前提各只说一端：客户端消费的字节全被记录覆盖，服务器没有写完但未记入 `s_said` 的终局响应。
+
+### 字段相似性与 HCC-X 字段视图的确切差距：`HSXConv.fs_sim_norm`
+
+`SpRun.fs_sim` 比较的是 `SpRun.sq` 之后的字段值，`SNField.FKeep` 对普通名字要的是 `Spec.field_values` 的原值相等。`HSXConv.fs_sim_not_fkeep_list` 说明对 `HFField.std_lists` 里的名字也一样不够（`Spec.list_elems` 只清理元素首尾空白），`HSXConv.fs_sim_elems` 说明 `fs_sim` 保证的恰好是「压缩之后相等」。因此唯一成立的充分条件是归一化：`HSXConv.fs_sim_norm` 证明两端字段值都已被 `sq` 归一化时 `fs_sim` 直接给出字段列表相等，`HSXConv.rsp_sim_fsame` 据此从 `Response.rsp_sim` 得到 HCC-X 要的 `RField5.fsame`（普通字段与尾部字段各一项）。归一化条件在每一端各自可查，不比较两端的记录。
+
 <!-- entry results-proved 1602 -->
 ### 客户端按序归档可以从执行规则推出：`HSXIdx.recs_indexed`
 
@@ -1698,6 +1712,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2264 -->
+- HS638（HS-VI-B 第一组收敛）：`HSXConv.FiledRun` 与 `HSXConv.filed_of_order`、`HSXConv.got_keys_filed`、`HSXConv.recs_indexed_filed`、`HSXConv.first_filed`（HS-F281 关闭）、`HSXConv.said_index`／`said_group`（HS-F282 关闭）、`HSXConv.normal_match`／`first_normal`（不含 HCC-X 概念的条件性响应对应总定理）、`HSXConv.fs_sim_not_fkeep_list`／`fs_sim_elems`（HS-F279 判定为不充分）、`HSXConv.fs_sim_norm`／`rsp_sim_fsame`（HS-F280 的归一化侧桥接）。
+
 <!-- entry roadmap-done 2252 -->
 - HS637 第二部分（HS-VI-B）：`HSXIdx.jstep_got`、`HSXIdx.recs_keys`、`HSXIdx.got_keys_seq`、`HSXIdx.recs_indexed`（HS-F275 关闭）、`HSXIdx.match_bytes`（HS-F276）、`HSXIdx.first_match`／`mix_match`（HS-F277 关闭）、`HSXIdx.recs_full`（整组响应语义对应与区间对应合成）、`HSXIdx.fs_sim_not_fsame`（HS-F272 缺口定位到字段视图）。
 
@@ -2107,6 +2124,13 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3654 -->
+- **`HSXConv.normal_match` 仍带两项前提，且不触及 HCC-X**：`rlen (recs l) = cpos k`（客户端消费的字节全被归档记录覆盖）与 `pre_final (s_pre s) = false`（服务器没有写完但未记入 `s_said` 的终局响应）都没有从执行规则推出，只是各自落在一端；它的结论止于 `Response.rsp_sim`，HCC-X 的一般 Safe 定理不因此成立。
+
+- **字段视图的缺口只定位了一半**：`HSXConv.fs_sim_norm` 要的归一化条件在正常 HF 执行里是否恒成立，本轮没有证；`RSer.rser_roundtrip` 给出的是精确结果，而 HS 这一侧的 `Response.rsp_sim` 来自 `Response.resp_unique`／`Response.spec_resp_complete`，后者的结论本身只到相似，要补上就需要解析层关于规范序列化字节上解析确定性的定理，属于 `Response`／`RSer` 这一层。目前没有合规执行的反例。
+
+- **非空性检验只覆盖 HS630 的运行**：`HSXConv.first_filed` 只对 HS630 的那条运行给出 `FiledRun`，HS633 的混合运行没有做；`HSXIdx.mix_match` 仍按 HS637 的路线直接计算 `HSXPin.RecIndexed`。
 
 <!-- entry limitations-scope 3642 -->
 - **`HSXIdx.match_bytes` 没有把两套文本列表对齐**：它给出 `s_out s = concat us`，但没有断言 `us` 与 `HSXJoin.srv_texts_tile` 构造的服务器文本列表逐项相等；那一条要用 `HFMulti.wrote_unique`，而它要求其中一个 `Wrote` 的关闭定界标志为 `false`，覆盖范围另算。另外 `HSXIdx.FilesInOrder` 是写在一个配置的所有运行上的条件，不是从客户端步骤规则本身推出的；它排除的正是归档中间响应与跳过响应组这两类执行。
@@ -2670,6 +2694,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7294 -->
+`theories/HSXConv.v`（HS638）只用 `theories/SORead.v` 的 `STRun`／`strun_steady`、`theories/HFConn.v` 的 `conn_ends`、`theories/HFClientConn.v` 的 `krun_inv`／`cfresh_inv` 与不变量字段 `ki_final`、`theories/HFMulti.v` 的 `received_written`／`vgroups_below`／`said_done`／`steady_minv`／`vdone_open`、`theories/HSGot.v` 的 `steady_said_sim`，以及 `theories/HSXIdx.v`、`theories/HSXPin.v` 的既有结论；非空性一侧引用 `theories/HSXFirst.v` 与 `theories/HSAfter.v` 的状态，字段一侧只读 `theories/SpRun.v`、`theories/Spec.v`、`theories/RField5.v`、`theories/SNField.v`、`theories/HFField.v` 的定义。不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7282 -->
 `theories/HSXIdx.v`（HS637 第二部分）只用 `theories/HFConn.v` 的 `JStep`／`conn_ends`、`theories/HFClientConn.v` 的 `kstep_got`／`krun_inv` 与不变量字段 `ki_final`、`theories/SORead.v` 的 `jlab`／`recs`，以及 `theories/HSXTile.v`、`theories/HSXPin.v` 的既有结论；回归一侧引用 `theories/HSXFirst.v`、`theories/HSXMixed.v` 与 `theories/HSAnswer.v` 的 `framings_no_refusal`；语义一侧只用 `theories/HSGot.v` 的 `steady_said_sim` 与 `theories/SORead.v` 的 `strun_steady`，字段一侧只读 `theories/SpRun.v`、`theories/RField5.v`、`theories/SNField.v` 的定义。不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -2953,6 +2980,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8709 -->
+- 想看 HS-VI-B 第一组最后得到的是什么：读 `theories/HSXConv.v` 的 `normal_match`，以及它在 HS630 运行上的回归 `first_normal`；想知道「归档条件到底写在谁身上」：读同一个文件的 `FiledRun` 与 `first_filed`；想知道离 HCC-X 的字段视图还差什么：读同一个文件的 `fs_sim_not_fkeep_list` 与 `fs_sim_norm`。
 
 <!-- entry guide-paths 8697 -->
 - 想知道「客户端按序归档是假设还是定理」：读 `theories/HSXIdx.v` 的 `recs_indexed` 与它的域 `FilesInOrder`；想知道「那些区间是不是服务器输出上的区间」：读同一个文件的 `match_bytes`；想看一般定理在三条已有运行上的回归：`HSXPin.two_match` 与 `HSXIdx.first_match`、`HSXIdx.mix_match`。想知道「客户端归档的整组响应和服务器写出的那一组是不是同一组」：读同一个文件的 `recs_full`；想知道离 HCC-X 的视图一致还差什么：读同一个文件的 `fs_sim_not_fsame`。
@@ -4010,6 +4040,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3974 -->
+### `theories/HSXConv.v`
+
+`filed_strun`、`filed_of_order`、`got_keys_filed`、`recs_indexed_filed`、`said_index`、`said_group`、`fs_sim_not_fkeep_list`、`fsim_values`、`fs_sim_elems`、`filed_at_last`、`normal_match`、`first_filed`、`first_normal`、`fs_sim_norm`、`fsame_same`、`fs_sim_fsame_norm`、`rsp_sim_fsame`。
 
 <!-- entry theorems-lines 3962 -->
 ### `theories/HSXIdx.v`
