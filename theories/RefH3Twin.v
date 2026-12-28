@@ -54,6 +54,36 @@ Proof.
   - left. auto.
 Qed.
 
+(** The layer passes on what the user and the operator do, and makes up
+    nothing of the kind. *)
+Lemma news_came m m' u : idle3 u -> ~ In u (news m m').
+Proof. intros U I. unfold news in I. apply in_flat_map in I as (l0 & _ & I). unfold news1 in I. cbv zeta in I. assert (N : forall d, u <> H3Came d) by (intros d ->; destruct U as [X|(j & X)]; discriminate). destruct (flat_map _ _); [destruct (_ && _); [|destruct I]|]; destruct I as [I|[]]; exact (N _ (eq_sym I)). Qed.
+Lemma inlet_user y e y1 pre es : inlet y e = Brings y1 pre es -> forall u, idle3 u -> In u es <-> u = e.
+Proof.
+  intros H u U. assert (Nu : forall d, u <> H3Came d) by (intros d ->; destruct U as [X|(j & X)]; discriminate).
+  assert (Same : es = [e] -> In u es <-> u = e) by (intros ->; split; [intros [->|[]]; reflexivity|intros ->; now left]).
+  destruct e as [p|d|id code|id code| | |id]; cbn [inlet] in H; try (injection H as _ _ <-; now apply Same).
+  - enough (N : ~ In u es) by (split; [contradiction|intros X; destruct (Nu _ X)]).
+    assert (One : forall x, es = [H3Came x] -> ~ In u es) by (intros x -> [X|[]]; exact (Nu _ (eq_sym X))).
+    assert (Rf : forall y0 m, refresh y0 m = Brings y1 pre es -> ~ In u es) by (intros y0 m; unfold refresh; destruct (swept _ _) as [m1|[i f]]; [|discriminate]; intros [= _ _ <-]; now apply news_came).
+    assert (Gr : forall i b f, greeting_came y i b f = Brings y1 pre es -> ~ In u es).
+    { intros i b f. unfold greeting_came, straight. destruct (read_one Open b) as [| | | |g rest]; try (destruct f; intros [= _ _ <-]; [now eapply One|now intros []]); try (intros [= _ _ <-]; now eapply One).
+      destruct g; try (intros [= _ _ <-]; now eapply One). destruct (enter _ _ _); [|intros [= _ _ <-]; now eapply One]. destruct (adopt _ _). intros [= _ _ <-]. now eapply One. }
+    assert (Ty : forall i w f, came_typed y i w f = Brings y1 pre es -> ~ In u es).
+    { intros i w f. unfold came_typed. destruct w; try (intros [= _ _ <-]; intros []); [apply Gr| |]; destruct f; try discriminate.
+      - unfold instructions_came. destruct (instruct _ _ _ _) as [[m r]|]; [apply Rf|discriminate].
+      - unfold feedback_came. destruct (hear _ _ _ _) as [[[a b0] c]|]; [|discriminate]. intros [= _ _ <-]. intros []. }
+    destruct (peer_uni _ _).
+    + unfold came_uni, straight in H. cbv zeta in H. destruct (way_of _ _); try (now apply Ty in H); [|injection H as _ _ <-; now eapply One].
+      destruct (read_type _ _ _) as [| |k rest]; try (destruct (r3_fin d); injection H as _ _ <-; [now eapply One|now intros []]).
+      destruct k; try (injection H as _ _ <-; now eapply One); destruct (existsb _ _); try discriminate; try (now apply Ty in H); injection H as _ _ <-; now eapply One.
+    + destruct (request_id _); [|injection H as _ _ <-; now eapply One]. unfold came_request in H. cbv zeta in H. destruct (lane_of _ _) as [l0|].
+      * destruct (l_quit l0); [injection H as _ _ <-; intros []|now apply Rf in H].
+      * destruct (c_server _); [now apply Rf in H|injection H as _ _ <-; now eapply One].
+  - destruct (way_of _ _); try discriminate; injection H as _ _ <-; now apply Same.
+  - destruct (_ =? _); [discriminate|]. injection H as _ _ <-. now apply Same.
+Qed.
+
 Section Twin.
 Variables (here there : bytes) (jobs : list job3) (c0 : conn3) (cuts : bool) (room wait : bool -> nat).
 Hypothesis Oc : conn3_client there jobs = Some c0.
@@ -128,10 +158,10 @@ Lemma closes_up e y1 pre es y2 out m (c' := fst (feed (y_base y) es)) (acts := s
   y_base y2 = c' -> y_in y2 = m -> y_ways y2 = y_ways y1 -> (y_enc y1 = None -> y_enc y2 = None) -> y_room y2 = y_room y1 -> y_wait y2 = y_wait y1 ->
   writing r (room r) (wait r) (room (negb r)) (wait (negb r)) (parts_ (negb r)) yp (events3 (l (negb r))) (events3 p) (heard (events3 (l r) ++ [e]) (my_decoder (negb r))) y2 (acts3 (l r) ++ out) (acts3 q ++ acts) ->
   (forall tr, events3 tr = es -> acts3 tr = acts -> resting r y2 (acts3 (l r) ++ out) (q ++ tr) \/ speaking r y2 (acts3 (l r) ++ out) (q ++ tr)) ->
-  exists t', twin (set_at Y r y2) t' (set_at l r (l r ++ [(e,out)])).
+  exists tr, events3 tr = es /\ twin (set_at Y r y2) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,out)])).
 Proof.
   intros [B1 B2 B3 B4 (ys & B5) B6 B7 B8] Em Eb Ei Ew Ee Er1 Er2 [Wo So] Ph. destruct (wide3_fed cuts c0 s0 r es t stb step_wide B2) as (tr & T1 & T2 & T3). cbv beta in T2, T3. fold c' in T3. fold acts in T2.
-  exists (t ++ map (fun a => (r,a)) tr).
+  exists tr. split; [exact T1|].
   assert (La : forall l0, In l0 (m_lanes (c_in c')) -> req (l_id l0) /\ lane_of (m_lanes (c_in c')) (l_id l0) = Some l0 /\ forall ps, script (parts_ r) (l_id l0) = Some ps -> exists s, scan (l_dir l0) (meant ps) = Some s).
   { intros l0. pose proof (lanes_right here there jobs c0 cuts Oc _ _ T3 r l0) as X. rewrite set_here in X. exact X. }
   destruct (follow_right r (room r) (wait r) (room (negb r)) (wait (negb r)) (parts_ r) yp _ _ _ _ _ (m_lanes (c_in c')) y1 (conj B3 B6)) as ((R1 & R2) & (zs & R3) & R4 & R5 & R6 & R7); [intros l0 I; destruct (La _ I) as (X1 & _ & X2); auto|].
@@ -170,7 +200,7 @@ Proof. intros [[B1 B2 B3 B4 B5] So] E1 E2 E3. split; [constructor; rewrite ?E1, 
 Theorem speaks e y1 pre es pre0 hd rest : brings_ e y1 pre es -> snd (feed (y_base y) es) = hd ++ rest -> (forall y0, c_server (y_base y0) = r -> writes y0 (hd ++ rest) = writes y0 rest) ->
   writing_ (heard (events3 (l r) ++ [e]) (my_decoder (negb r))) y1 (acts3 (l r) ++ pre0) (acts3 q ++ hd) ->
   sent (acts3 (l r) ++ pre0) (my_encoder r) <> [] -> sent (acts3 (l r) ++ pre0) (my_control r) <> [] -> sent (acts3 (l r) ++ pre0) (my_decoder r) = vint 3 ++ flat_map write_feedback (reports (m_log (y_in y))) ->
-  Forall (shaped r) rest -> begun (events3 q ++ es) -> exists t', twin (set_at Y r (fst (carry_on y y1 pre0 es))) t' (set_at l r (l r ++ [(e,snd (carry_on y y1 pre0 es))])).
+  Forall (shaped r) rest -> begun (events3 q ++ es) -> exists tr, events3 tr = es /\ twin (set_at Y r (fst (carry_on y y1 pre0 es))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (carry_on y y1 pre0 es))])).
 Proof.
   intros Br Ac Wr Wo Oe Oc' Od Sh Bg. pose proof Br as [B1 B2 B3 B4 (ys & B5) B6 B7 B8].
   destruct (wide3_fed cuts c0 s0 r es t stb step_wide B2) as (tr & T1 & T2 & T3). cbv beta in T2, T3.
@@ -188,7 +218,7 @@ Proof.
   1,2: now apply sent_grows.
   { intros id x f I Nu. exact (spoken_whole _ _ _ _ _ _ Sp I Nu). }
   rewrite Wr by exact Sv'. rewrite Ew. cbn [fst snd].
-  apply closes_up with y1 pre es m; auto; fold y0 in Eo; rewrite ?Fe; try (rewrite Eo; reflexivity); try reflexivity.
+  apply (closes_up e y1 pre es _ _ m); auto; fold y0 in Eo; rewrite ?Fe; try (rewrite Eo; reflexivity); try reflexivity.
   - cbn [snd]. rewrite <- !app_assoc in W2. exact W2.
   - intros tr' E1 E2. right. split; [rewrite events3_app, E1; exact Bg|]. rewrite !app_assoc. split; [|split; now do 2 apply sent_grows].
     rewrite sent_app, Dn, app_nil_r, sent_app, Od, Sr, Eo. cbn [set_enc y0 set_in y_in]. rewrite R3, B5. unfold reports. now rewrite !flat_map_app, <- !app_assoc.
@@ -204,9 +234,12 @@ Proof.
   - destruct X as [X|[X|X]]; [now left|right; left; exact (closes_same _ _ _ (be_out _ _ _ _ Bp) X)|right; right; exact (closes_same _ _ _ (be_out _ _ _ _ Be) X)].
 Qed.
 Lemma feed_one c e : feed c [e] = conn3_did c e. Proof. cbn [feed]. destruct (conn3_did c e). now rewrite app_nil_r. Qed.
+(** What the user or the operator does is passed on, and nothing is made up. *)
+Lemma alone tr e : events3 tr = [e] -> forall u, idle3 u -> In u (events3 tr) <-> u = e.
+Proof. intros -> u _. split; [intros [->|[]]; reflexivity|intros ->; now left]. Qed.
 (** Before it begins. *)
 Lemma waits_right e : c_life (y_base y) = Waiting3 -> idle3 e \/ carries cuts (l (negb r)) (l r) e ->
-  exists t', twin (set_at Y r (fst (dyn3_did y e))) t' (set_at l r (l r ++ [(e,snd (dyn3_did y e))])).
+  exists tr, (forall u, idle3 u -> In u (events3 tr) <-> u = e) /\ twin (set_at Y r (fst (dyn3_did y e))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (dyn3_did y e))])).
 Proof.
   intros L B. destruct (side_waits here there jobs c0 cuts Oc _ _ step_wide r L) as (Eb & Ln & Ea & Id). pose proof (tw_beside _ _ _ Tw r) as [Bi Bo Bh Bb Bp].
   destruct Bp as [(Nb & Ey & Ns)|(Bg & _)]; [|destruct (idle_begun _ Id Bg)].
@@ -223,7 +256,8 @@ Proof.
     destruct X as [Ln' Sl]. assert (D : dyn3_did y e = (set_in (set_base y (fst (conn3_did (y_base y) e))) (y_in y),snd (conn3_did (y_base y) e))).
     { assert (D : dyn3_did y e = carry_on y y [] [e]) by (unfold dyn3_did; rewrite L; destruct Ke as [[->|(j & ->)]| ->]; reflexivity). rewrite D. unfold carry_on. rewrite feed_one. destruct (conn3_did (y_base y) e) as [c' a]. cbn [fst snd] in *. rewrite Ln'. cbn [follow fold_left].
       unfold report_out. rewrite skipn_all. cbn [reports flat_map app]. now rewrite writes_sendless. }
-    rewrite D. cbn [fst snd]. apply closes_up with y [] [e] (y_in y); try reflexivity; auto.
+    rewrite D. cbn [fst snd]. enough (X : exists tr, events3 tr = [e] /\ twin (set_at Y r (set_in (set_base y (fst (conn3_did (y_base y) e))) (y_in y))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (conn3_did (y_base y) e))]))) by (destruct X as (tr & E1 & X); exists tr; split; [now apply alone|exact X]).
+    apply (closes_up e y [] [e] _ _ (y_in y)); try reflexivity; auto.
     + rewrite feed_one, Ln'. reflexivity.
     + rewrite feed_one. reflexivity.
     + rewrite feed_one. apply writing_quiet; [exact Sl|]. eapply writing_same; [exact W0|..]; reflexivity.
@@ -239,7 +273,8 @@ Proof.
     assert (S2 : sent (openings y) (my_decoder r) = vint 3) by (rewrite Oa; unfold sent; cbn [flat_map sent1]; rewrite Nat.eqb_refl, !(proj2 (Nat.eqb_neq _ _)) by congruence; reflexivity).
     assert (S3 : sent (openings y) (my_encoder r) = vint 2) by (rewrite Oa; unfold sent; cbn [flat_map sent1]; rewrite Nat.eqb_refl, !(proj2 (Nat.eqb_neq _ _)) by congruence; reflexivity).
     assert (S4 : forall id, id <> my_control r -> id <> my_decoder r -> id <> my_encoder r -> sent (openings y) id = []) by (intros id N1 N2 N3; rewrite Oa; unfold sent; cbn [flat_map sent1]; now rewrite !(proj2 (Nat.eqb_neq _ _)) by congruence).
-    apply speaks with [] [H3Send (my_control r) my_hello false] rest; auto; rewrite ?Op, ?S1, ?S2, ?S3.
+    enough (X : exists tr, events3 tr = [H3Begin alpn_h3] /\ twin (set_at Y r (fst (carry_on y y (openings y) [H3Begin alpn_h3]))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(H3Begin alpn_h3,snd (carry_on y y (openings y) [H3Begin alpn_h3]))]))) by (destruct X as (tr & E1 & X); exists tr; split; [now apply alone|exact X]).
+    apply (speaks (H3Begin alpn_h3) y [] [H3Begin alpn_h3] (openings y) [H3Send (my_control r) my_hello false] rest); auto; rewrite ?Op, ?S1, ?S2, ?S3.
     + rewrite feed_one. exact Er.
     + intros y0 Sv. cbn [app writes write1]. rewrite Sv, (proj2 (Nat.eqb_neq _ _) U1), Nat.eqb_refl, (proj2 (bytes_eqb_eq _ _) eq_refl). now destruct (writes y0 rest).
     + rewrite Ea. cbn [app]. rewrite Ea in W0. destruct W0 as [[B1 B2 B3 B4 B5] [C1 C2 C3 C4]]. split; constructor; auto.
@@ -261,7 +296,7 @@ Lemma peer_names w id : script (parts_ w) id <> None -> req id.
 Proof. intros N. destruct (script (parts_ w) id) as [ps|] eqn:P; [exact (proj1 (script_request _ _ _ P))|now destruct N]. Qed.
 (** Under way. *)
 Lemma runs_right e : c_life (y_base y) = Running3 -> idle3 e \/ carries cuts (l (negb r)) (l r) e ->
-  exists t', twin (set_at Y r (fst (dyn3_did y e))) t' (set_at l r (l r ++ [(e,snd (dyn3_did y e))])).
+  exists tr, (forall u, idle3 u -> In u (events3 tr) <-> u = e) /\ twin (set_at Y r (fst (dyn3_did y e))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (dyn3_did y e))])).
 Proof.
   intros L B. pose proof (tw_beside _ _ _ Tw r) as Be. pose proof (tw_beside _ _ _ Tw (negb r)) as Bp. destruct (side_open here there jobs c0 cuts Oc _ _ step_wide r L) as [Bg Ne].
   destruct (be_phase _ _ _ _ Be) as [(Nb & _)|(_ & Sd & Se & Sc)]; [destruct (Nb Bg)|].
@@ -270,10 +305,11 @@ Proof.
   { intros es Ba. destruct (wide3_fed cuts c0 s0 r es t stb step_wide Ba) as (tr & T1 & T2 & T3). cbv beta in T2, T3. pose proof (side_spoken here there jobs c0 cuts _ _ Oc step_wide r) as S1. pose proof (side_spoken here there jobs c0 cuts _ _ Oc T3 r) as S2.
     rewrite of3_add, of3_same, events3_app, acts3_app, T2 in S2. destruct S1 as [[N _]|[_ (r1 & E1 & _)]]; [destruct (N Bg)|]. destruct S2 as [[N _]|[_ (r2 & E2 & F2)]]; [destruct N; apply in_or_app; now left|].
     rewrite E1 in E2. injection E2 as E2. rewrite <- E2 in F2. now apply Forall_app in F2 as [_ F2]. }
-  assert (Go : forall y1 pre es, brings_ e y1 pre es -> dyn3_did y e = carry_on y y1 pre es -> exists t', twin (set_at Y r (fst (dyn3_did y e))) t' (set_at l r (l r ++ [(e,snd (dyn3_did y e))]))).
-  { intros y1 pre es Br D. rewrite D. pose proof Br as [B1 B2 B3 B4 B5 B6 B7 B8]. pose proof (uni_apart r) as (U1 & U2 & U3).
+  assert (Go : forall y1 pre es, brings_ e y1 pre es -> dyn3_did y e = carry_on y y1 pre es -> (forall u, idle3 u -> In u es <-> u = e) -> exists tr, (forall u, idle3 u -> In u (events3 tr) <-> u = e) /\ twin (set_at Y r (fst (dyn3_did y e))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (dyn3_did y e))]))).
+  { intros y1 pre es Br D Us. enough (X : exists tr, events3 tr = es /\ twin (set_at Y r (fst (dyn3_did y e))) (t ++ map (fun a => (r,a)) tr) (set_at l r (l r ++ [(e,snd (dyn3_did y e))]))) by (destruct X as (tr & E1 & X); exists tr; split; [now rewrite E1|exact X]).
+    rewrite D. pose proof Br as [B1 B2 B3 B4 B5 B6 B7 B8]. pose proof (uni_apart r) as (U1 & U2 & U3).
     assert (Sp : forall id, id <> my_encoder r -> sent pre id = []) by (intros id N; destruct B8 as [->|(x & ->)]; [reflexivity|]; unfold sent; cbn [flat_map sent1]; now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence).
-    apply speaks with pre [] (snd (feed (y_base y) es)); auto.
+    apply (speaks e y1 pre es pre [] (snd (feed (y_base y) es))); auto.
     - rewrite app_nil_r. split; [exact B7|]. destruct (be_out _ _ _ _ Be) as [C1 C2 C3 C4]. constructor; auto.
       + intros a Sa. rewrite in_app_iff, <- C1 by exact Sa. split; [intros [X|X]; [exact X|]|auto]. destruct B8 as [->|(x & ->)]; [destruct X|]. destruct X as [<-|[]]. destruct Sa.
       + intros id. rewrite <- C2. split; intros (b & I); [|exists b; apply in_or_app; now left]. apply in_app_or in I as [I|I]; [now exists b|]. destruct B8 as [->|(x & ->)]; [destruct I|]. destruct I as [I|[]]. discriminate.
@@ -283,7 +319,7 @@ Proof.
     - rewrite sent_app, Sp, app_nil_r by exact U3. exact Sd.
     - apply in_or_app. now left. }
   assert (Ee : e = H3Ends \/ e <> H3Ends) by (destruct e; auto; right; discriminate). destruct Ee as [->|Nf].
-  - apply Go with y [] [H3Ends]; [|unfold dyn3_did; now rewrite L]. apply pass; [discriminate| |reflexivity]. right. apply inner_ends. destruct B as [[X|(j & X)]|B]; [discriminate..|exact B].
+  - apply Go with y [] [H3Ends]; [|unfold dyn3_did; now rewrite L|intros u _; split; [intros [->|[]]; reflexivity|intros ->; now left]]. apply pass; [discriminate| |reflexivity]. right. apply inner_ends. destruct B as [[X|(j & X)]|B]; [discriminate..|exact B].
   - pose proof (side_utters here there jobs c0 cuts Oc _ _ step_wide) as Ut. pose proof (side_runs_on here there jobs c0 cuts Oc _ _ step_wide r L) as V.
     assert (In0 : exists y1 pre es, inlet y e = Brings y1 pre es /\ brings_ e y1 pre es).
     { apply inlet_right; try assumption.
@@ -314,7 +350,7 @@ Proof.
         destruct (client_opened here there jobs c0 cuts Oc _ _ step_wide id ps L P) as (lb & Lb). pose proof (lane_in _ _ _ Lb) as [I Eid]. destruct (be_half _ _ _ _ Be _ I) as [H1 _]. rewrite Eid in H1. exact H1.
       - intros Er id ps P. subst r. cbn [parts] in P. apply script_map in P as (k & j & _ & _ & N & ->). assert (Jo : job3_ok there j = true) by (pose proof (jobs_good _ _ _ Oc) as J; rewrite forallb_forall in J; exact (J _ (nth_error_In _ _ N))). eexists. exact (sk_scan _ _ (asked_so _ _ Jo)).
       - destruct (be_phase _ _ _ _ Bp) as [(_ & _ & X)|(_ & X & _)]; [left; now apply sendless_sent|right; exact X]. }
-    destruct In0 as (y1 & pre & es & I & Br). apply Go with y1 pre es; [exact Br|]. unfold dyn3_did. rewrite L. destruct e; try (now rewrite I).
+    destruct In0 as (y1 & pre & es & I & Br). apply Go with y1 pre es; [exact Br| |exact (inlet_user _ _ _ _ _ I)]. unfold dyn3_did. rewrite L. destruct e; try (now rewrite I).
 Qed.
 End Step.
 
