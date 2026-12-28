@@ -4,8 +4,13 @@
     about the candidate, nineteen premises: the domain, a labelled run and
     its extension, an earlier state with what holds there, the last
     record, a layout with a row for the 408 and the correspondence of its
-    rows with the records.  Here all but the domain come from one
-    execution [t] of [HFXRun], under the five conditions of [TailRun]:
+    rows with the records.  Its conclusion is had again here on an
+    execution [t] of [HFXRun] that ends with the client's reading of that
+    response and meets the five conditions of [TailRun].  It is not the
+    same theorem on every execution.  Of the eighteen premises besides
+    the domain fourteen follow from [t], two hold by definition, and two
+    ([HSLayout.ServerLayout], texts that are not empty) are not derived:
+    the proof is arranged so that it has no use for them.
 
     - [tail_facts]: the execution whose last event is the client's
       reading of the connection's own 408, under request [i].  Its
@@ -14,15 +19,16 @@
     - [tail_run_noviol]: [HCCv1.Viol] is ruled out, with the status table
       [stab t] of the responses the execution generated;
     - [tail_run_noviol_dom]: the same with [HSFinal.DomRange] for the
-      statuses.  The path the domain speaks of may be the server's own
-      along [t] ([HXRead.spath]); nothing asks it to be;
+      statuses, whatever path the domain speaks of.
+      [tail_run_noviol_own]: that path is the server's own along [t]
+      ([HXRead.spath]), and [own_dom_range] is how [t] gives the domain;
     - [HXEx.after_run_noviol]: HS516's execution has every premise.
 
     What is left, and why each is needed, is in docs/hf-x-i-v1.md.  This
     is an adapter: nothing of the execution layer depends on it. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Response RRole H1Ser RSer Server HFTargetUri HFContext HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Response RRole H1Ser RSer Server HFTargetUri HFContext HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFLimits HFServerConn HFClientConn HFConn HFMulti
   HFDuplexEx HFMultiEx RCore5 RField5 RResolve RHcc RHop5 RResp5 HCCv1 HSQview HSRview HSHcc1 HSOne HSRok HSRefuse HSAnswer HSIdle HSClose HSProjReq HSProjRead
   SORead SOResp HSDomRun HSBoth HSAfter HSPrefix HSResolve HSStatus HSFinal HSLayout HSSeam HSPre HSNoViol HSConverge HFXRun HFXInst HXRead.
 From FvHttp Require RHccI.
@@ -67,7 +73,7 @@ Lemma read_step c d k0 s i r a e fin m b : XStep c d (k0, s) (XcRead i r a e fin
     ClientSays (c_role c) (c_end k0) (req_method q) (c_in k0) (CRead r x' ck) /\ c_in k0 = firstn (e - a) (c_in k0) ++ x' /\ length (c_in k0) = (e - a) + length x' /\
     c_got k = c_got k0 ++ [(i, r)] /\ c_sent k = c_sent k0 /\ c_all k = c_all k0.
 Proof.
-  intros (H & -> & (Ei & Ea & Le & _)). unfold xapply in *. cbn [fst snd] in *.
+  intros (H & -> & (Ei & Ea & Le & _))%xstep_parts. unfold xapply in *. cbn [fst snd] in *.
   assert (Go : forall k, c_got k <> c_got k ++ [(i, r)]) by (intros k E; apply (f_equal (@length _)) in E; rewrite length_app in E; cbn in E; lia).
   assert (Go' : forall (l : list (nat * response)) x y, l ++ [x] = l ++ [y] -> x = y) by (intros l x y E; apply app_inj_tail in E; exact (proj2 E)).
   inversion H as [k1 k2 s1 S1 B1 F1 E1 E2|k1 s1 s2 S1 B1 F1 E1 E2]; subst; [|destruct (Go k0 (f_equal c_got E2))].
@@ -138,7 +144,7 @@ Proof.
     - destruct (Tk j _ L Nj) as (q' & X). discriminate X.
     - assert (j < length (s_log s)) by (apply nth_error_Some; congruence). lia. }
   pose proof (steadyt_prefix _ _ Sy) as Sy0. pose proof (xrun_strun _ _ _ _ R Sy) as T. pose proof (xrun_strun _ _ _ _ R0 Sy0) as T0.
-  pose proof (framings_back _ _ _ _ (proj1 S1) F) as F0. cbn [fst snd] in F0.
+  pose proof (framings_back _ _ _ _ (xstep_jstep _ _ _ _ _ S1) F) as F0. cbn [fst snd] in F0.
   assert (Got : got_of i (c_got k) = got_of i (c_got k0) ++ [r]) by (rewrite Eg, got_of_snoc, Nat.eqb_refl; reflexivity).
   (* the group *)
   destruct (steady_minv _ _ _ (strun_steady _ _ _ _ T) F) as (GI0 & _). unfold GotInv, GI in GI0. cbn [fst snd] in GI0.
@@ -247,3 +253,26 @@ Proof.
   intros t R Tr D. apply (tail_run_noviol cx g _ _ _ _ _ _ _ _ _ _ _ _ _ R Tr). intros x Ix _.
   destruct (proj1 (gens_place _ _ _ _ _ R) _ Ix) as (ws & Nw & Nr). exact (dom_range_status _ _ _ _ _ _ _ _ D Nw Nr).
 Qed.
+
+(** [DomRange] speaks of a list of server states that it does not tie to
+    the execution.  The execution has its own, [HXRead.spath]; it is in
+    the domain whenever the limits, the refusals, the grades and the
+    statuses are, so the list is no further choice. *)
+Theorem own_dom_range c d t b : XRun c d t b -> LimitsOk (k_lim d) -> RefusalsT t -> obeys (c_lv c) Should -> obeys (k_lv d) Should ->
+  (forall x, In x (gens t) -> 100 <= rsp_status (ri_rsp x) <= 599) -> DomRange c d b (spath t).
+Proof.
+  destruct b as [k s]. intros R L F Oc Os H. split; [split; [split; [exact L|exact (xrun_refusal_path _ _ _ _ R F)]|split; [exact Oc|exact Os]]|].
+  intros j ws r n Nw Nr. destruct (proj2 (gens_place _ _ _ _ _ R) _ _ _ _ Nw Nr) as (x & _ & Ix & _ & _ & <-). exact (H _ Ix).
+Qed.
+Corollary tail_run_noviol_own (cx : HFTargetUri.inbound) (g : request -> nat) c d t0 i r a e fin m k s (wv rv : list ((nat * nat) * rview)) :
+  let t := t0 ++ [XcRead i r a e fin m] in
+  XRun c d t (k, s) -> TailRun t k s i -> DomRange c d (k, s) (spath t) ->
+  exists gtab, forall o : @RHccI.iobs qview,
+    RHccI.iw o = Some (map (vrow (qvf cx g)) (iw_of k)) ->
+    RHccI.ir o = map (vrow (qvf cx g)) (ir_of k s) ->
+    RHccI.ip o = None ->
+    RHccI.ic o = ic_ev (jls t) ->
+    RHccI.ig o = gtab ++ [((a, e), None)] ->
+    RHccI.HCCI qok (strip o (ic_ev (jls t0))) -> Agree rokc (wv, rv) ->
+    ~ HCCv1.Viol (one o [] true (stab t) wv rv).
+Proof. intros t R Tr D. exact (tail_run_noviol_dom cx g _ _ _ _ _ _ _ _ _ _ _ _ wv rv R Tr D). Qed.

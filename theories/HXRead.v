@@ -9,8 +9,9 @@
       not one to be in the execution.  [steady_begun] says what it comes
       to: each response of the connection's own 408 was generated after
       the client had begun the request of that number;
-    - [path_xrun]: the paths of [HSClose.JPathG] are the server's states
-      along an execution;
+    - [path_xrun], [xrun_path]: the paths of [HSClose.JPathG] are the
+      server's states along an execution ([spath]), and the states along
+      any execution are such a path;
     - [read_gen]: what the client read under request [i] as the [n]-th
       response is, octet for octet, the [n]-th response the server
       generated in group [i].  Under [Framings] and [SteadyT]; without
@@ -20,7 +21,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Response RRole H1Ser RSer Server HFContext HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti
-  SORead SOResp SONs SOFour HSRefuse HSIdle HSClose HSEvent HFXRun HFXInst.
+  SORead SOResp SONs SOFour HFLimits HSRefuse HSIdle HSClose HSEvent HFXRun HFXInst.
 Import ListNotations.
 
 Set Default Goal Selector "!".
@@ -31,7 +32,7 @@ Definition jls (t : list xev) : list jev := map jl t.
 
 Lemma jl_step c d t b e b' : XRun c d t b -> XStep c d b e b' -> jlab b b' = jl e.
 Proof.
-  intros R (_ & -> & Fa). destruct b as [k s]. destruct (conn_ends _ _ _ _ (xrun_jrun _ _ _ _ R)) as (Rk & _). pose proof (krun_inv _ _ _ (cfresh_inv c) Rk) as KI.
+  intros R (_ & -> & Fa)%xstep_parts. destruct b as [k s]. destruct (conn_ends _ _ _ _ (xrun_jrun _ _ _ _ R)) as (Rk & _). pose proof (krun_inv _ _ _ (cfresh_inv c) Rk) as KI.
   destruct (ki_suffix _ _ KI) as (v & E). unfold xapply. cbn [fst snd] in *.
   destruct e as [| | | |i r a e fin m| | | | | | | | | | | | | | | |]; try (apply jlab_same; reflexivity).
   destruct Fa as (-> & -> & Le & _). cbn [fst snd] in *. unfold jlab. cbn [fst kapply c_got jl]. rewrite nth_error_app2, Nat.sub_diag by lia. cbn [nth_error].
@@ -40,7 +41,7 @@ Qed.
 Theorem xrun_jtr c d t b : XRun c d t b -> JTr c d (jls t) (steps t) b.
 Proof.
   induction 1 as [|t b e b' R IH S1]; [constructor|]. unfold jls. rewrite map_app, steps_snoc, <- (xrun_state _ _ _ _ R). cbn [map].
-  rewrite <- (jl_step _ _ _ _ _ _ R S1). destruct S1 as (H & -> & _). exact (JT_step _ _ _ _ _ _ IH H).
+  rewrite <- (jl_step _ _ _ _ _ _ R S1). apply xstep_parts in S1 as (H & -> & _). exact (JT_step _ _ _ _ _ _ IH H).
 Qed.
 Theorem jtr_xrun c d l u b : JTr c d l u b -> exists t, XRun c d t b /\ jls t = l /\ steps t = u.
 Proof.
@@ -66,7 +67,7 @@ Proof. intros H H1 t1 t2 E. apply snoc_split in E as [(_ & ->)|(t2' & _ & E)]; [
 Theorem xrun_strun c d t b : XRun c d t b -> SteadyT t -> STRun c d (jls t) b.
 Proof.
   induction 1 as [|t b e b' R IH S1]; intros Sy; [constructor|]. unfold jls. rewrite map_app. cbn [map]. rewrite <- (jl_step _ _ _ _ _ _ R S1).
-  apply (ST_step _ _ _ _ _ (IH (steadyt_prefix _ _ Sy)) (proj1 S1)). pose proof (Sy (t ++ [e]) [] ltac:(rewrite app_nil_r; reflexivity)) as X.
+  apply (ST_step _ _ _ _ _ (IH (steadyt_prefix _ _ Sy)) (xstep_jstep _ _ _ _ _ S1)). pose proof (Sy (t ++ [e]) [] ltac:(rewrite app_nil_r; reflexivity)) as X.
   rewrite <- (xrun_state _ _ _ _ (XR_step _ _ _ _ _ _ R S1)) in X. exact X.
 Qed.
 Theorem strun_xrun c d l b : STRun c d l b -> exists t, XRun c d t b /\ jls t = l /\ SteadyT t.
@@ -108,7 +109,7 @@ Theorem steady_begun c d t b : XRun c d t b -> (forall i m, nth_error (s_log (sn
 Proof.
   induction 1 as [|t [k s] e b' R IH S1]; intros H.
   - intros t1 t2 E. symmetry in E. apply app_eq_nil in E as [-> _]. cbn. lia.
-  - destruct (jstep_kept _ _ _ _ (proj1 S1)) as (Gl & _ & Gs & _). cbn [fst snd] in *.
+  - destruct (jstep_kept _ _ _ _ (xstep_jstep _ _ _ _ _ S1)) as (Gl & _ & Gs & _). cbn [fst snd] in *.
     assert (IH' : SteadyT t) by (apply IH; intros i m N; exact (genafter_prefix _ _ _ (H i m (grows_nth _ _ _ _ Gl N)))).
     pose proof (XR_step _ _ _ _ _ _ R S1) as R'. apply (steadyt_snoc _ _ IH'). rewrite <- (xrun_state _ _ _ _ R').
     pose proof (IH' t [] ltac:(rewrite app_nil_r; reflexivity)) as D0. rewrite <- (xrun_state _ _ _ _ R) in D0. cbn [fst snd] in D0.
@@ -155,11 +156,43 @@ Proof. rewrite replay_snoc, <- spath_state. unfold spath, spath_from. rewrite fo
 Theorem path_xrun P Q c d b ss : JPathG P Q c d b ss -> exists t, XRun c d t b /\ spath t = ss.
 Proof.
   induction 1 as [|k k' s ss _ (t & R & <-) H B F _|k s s' ss _ (t & R & <-) H B F _]; [exists []; split; [constructor|reflexivity]|..].
-  - destruct (conn_ends _ _ _ _ (xrun_jrun _ _ _ _ R)) as (Rk & _). destruct (kstep_event _ _ _ s (krun_inv _ _ _ (cfresh_inv c) Rk) H) as (e & Sd & E1 & E2 & Fa).
-    exists (t ++ [e]). split; [|rewrite spath_snoc, Sd; reflexivity]. apply (XR_step _ _ _ _ _ _ R). split; [exact (J_client _ _ _ _ _ H B F)|]. split; [|exact Fa]. unfold xapply. cbn [fst snd]. congruence.
-  - destruct (sstep_event _ _ _ _ _ (xrun_jrun _ _ _ _ R) H) as (e & Sd & E1 & E2 & Fa).
-    assert (X : XStep c d (k, s) e (k, s')) by (split; [exact (J_server _ _ _ _ _ H B F)|]; split; [unfold xapply; cbn [fst snd]; congruence|exact Fa]).
-    pose proof (XR_step _ _ _ _ _ _ R X) as R'. exists (t ++ [e]). split; [exact R'|]. rewrite spath_snoc, Sd, <- (xrun_state _ _ _ _ R'). reflexivity.
+  - destruct (xstep_client _ _ _ _ _ (xrun_jrun _ _ _ _ R) H B F) as (e & Sd & X). exists (t ++ [e]). split; [exact (XR_step _ _ _ _ _ _ R X)|]. rewrite spath_snoc, Sd. reflexivity.
+  - destruct (xstep_server _ _ _ _ _ (xrun_jrun _ _ _ _ R) H B F) as (e & Sd & X). pose proof (XR_step _ _ _ _ _ _ R X) as R'.
+    exists (t ++ [e]). split; [exact R'|]. rewrite spath_snoc, Sd, <- (xrun_state _ _ _ _ R'). reflexivity.
+Qed.
+
+(** The other way round: the server's states along any execution are a
+    path, when each step meets what the path asks of it. *)
+Theorem xrun_path P Q c d t b : XRun c d t b ->
+  (forall t1 e t2, t = t1 ++ e :: t2 -> let b0 := replay t1 in let b1 := replay (t1 ++ [e]) in
+    if server_ev e then Q d (snd b0) (snd b1) else P c (fst b0) (fst b1)) -> JPathG P Q c d b (spath t).
+Proof.
+  induction 1 as [|t b e b' R IH S1]; intros H; [apply JG_here|]. pose proof (xrun_state _ _ _ _ R) as E0. pose proof (xrun_state _ _ _ _ (XR_step _ _ _ _ _ _ R S1)) as E1.
+  specialize (H t e [] eq_refl) as He. cbn in He. rewrite <- E0, <- E1 in He.
+  assert (J : JPathG P Q c d b (spath t)) by (apply IH; intros t1 e1 t2 ->; exact (H t1 e1 (t2 ++ [e]) ltac:(rewrite <- app_assoc; reflexivity))).
+  rewrite spath_snoc, <- E1. pose proof (xstep_acts _ _ _ _ _ S1) as A. destruct b as [k s], b' as [k' s']. cbn [fst snd] in *.
+  destruct (server_ev e); destruct A as (-> & S2 & B & F); [exact (JG_server _ _ _ _ _ _ _ _ J S2 B F He)|exact (JG_client _ _ _ _ _ _ _ _ J S2 B F He)].
+Qed.
+(** What [HFLimits.RefusalStep] asks, at the events that take a refusal. *)
+Definition RefusalsT (t : list xev) : Prop :=
+  forall t1 i st f a e m due t2, t = t1 ++ XsTake i (Refused st f) a e m due :: t2 -> RefusalEntry (s_in (snd (replay t1))) (Refused st f).
+Lemma refusal_event d e b : (forall i st f a z m due, e = XsTake i (Refused st f) a z m due -> RefusalEntry (s_in (snd b)) (Refused st f)) ->
+  RefusalStep d (snd b) (snd (xapply e b)).
+Proof.
+  intros H x E. unfold xapply in E. cbn [fst snd] in E.
+  destruct e; cbn [sapply s_log] in E; try (exfalso; apply (f_equal (@length _)) in E; rewrite length_app in E; cbn [length] in E; lia).
+  apply app_inv_head in E. injection E as <-. destruct en; try exact I. exact (H _ _ _ _ _ _ _ eq_refl).
+Qed.
+Corollary xrun_refusal_path c d t b : XRun c d t b -> RefusalsT t -> JPathG AnyStep RefusalStep c d b (spath t).
+Proof.
+  intros R H. apply (xrun_path _ _ _ _ _ _ R). intros t1 e t2 -> b0 b1. subst b0 b1. destruct (server_ev e); [|exact I]. rewrite replay_snoc. apply refusal_event.
+  intros i st f a z m due ->. exact (H _ _ _ _ _ _ _ _ _ eq_refl).
+Qed.
+
+Lemma refusals_none c d t b : XRun c d t b -> (forall st f, ~ In (Refused st f) (s_log (snd b))) -> RefusalsT t.
+Proof.
+  destruct b as [k s]. intros R H t1 i st f a e m due t2 ->. exfalso. apply (H st f). cbn [snd]. rewrite <- (proj1 (takes_log _ _ _ _ _ R)).
+  apply in_map_iff. exists (mkTaking i (Refused st f) a e). split; [reflexivity|]. unfold takes. rewrite prefix_events. apply in_app_iff. right. left. reflexivity.
 Qed.
 
 (** ** What was read is what was generated *)

@@ -234,9 +234,10 @@
 | `theories/HFPipe.v` | HF125–HF128：并行处理 `MayProcess`，流水线节奏 `Pace`、`PStep`，重试 `RetryPlan` |
 | `theories/HFMultiEx.v` | HF121–HF128：具体字节上的回归用例与见证 `blind_head` |
 | `theories/HFXRun.v` | HFX02、HFX07：HTTP/1.1 双端执行的事件 `xev` 与带事件的执行 `XRun`，擦除、提升、前缀（[`hf-x-i-v1.md`](hf-x-i-v1.md)） |
+| `theories/HFXEvents.v` | HFX02：执行中每个事件都确实发生 `xrun_authentic`，旧定义允许的三类错误标签及其排除 |
 | `theories/HFXInst.v` | HFX03–HFX06：请求与响应的实例记录、提前响应的身份、连接级事件 |
 | `theories/HXRead.v` | HFX08：HF-X 执行与 `JTr`、`STRun`、`JPathG`、响应区间的关系，反例执行 `cross_apart` |
-| `theories/HXTail.v` | HFX09：HS610 的运行前提由一条执行推出 `tail_facts`、`tail_run_noviol_dom` |
+| `theories/HXTail.v` | HFX09：在满足 `TailRun` 的执行上重新建立 HS610 的条件性结论 `tail_facts`、`tail_run_noviol_own` |
 | `theories/HXEx.v` | HFX09：HS516 的执行与一条提前响应的执行 |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |

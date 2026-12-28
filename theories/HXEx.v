@@ -2,7 +2,8 @@
 
     - [after_run]: HS516's execution (a 200, then the connection's own
       408 under the second request) as an execution of [HFXRun]; it has
-      every premise of [HXTail.tail_run_noviol_dom], and its status
+      every premise of [HXTail.tail_run_noviol_own], the domain with the
+      server's states of this very execution, and its status
       table, computed from the responses it generated, is the one HS516
       wrote by hand ([HSAfter.sts_after]).  [after_run_noviol] is the
       theorem on it;
@@ -12,7 +13,7 @@
       group, and the answer generated the 200 only. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Response RRole H1Ser RSer Server HFTargetUri HFContext HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Response RRole H1Ser RSer Server HFTargetUri HFContext HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFLimits HFServerConn HFClientConn HFConn HFMulti
   HFExpect HFExpectEx HFDuplexEx HFMultiEx HFExpectConn HFExpectConnEx RCore5 RField5 RResolve RHcc RHop5 RResp5 HCCv1 HSQview HSRview HSHcc1 HSOne HSRok HSIdle HSProjReq HSProjRead
   SORead HSDomRun HSAfter HSPrefix HSFinal HSLayout HSPre HSNoViol HSConverge HFXRun HFXInst HXRead HXTail.
 From FvHttp Require RHccI.
@@ -21,7 +22,8 @@ Import ListNotations.
 Set Default Goal Selector "!".
 
 Theorem after_run : exists t0 r fin m, let t := t0 ++ [XcRead 1 r (fst sp408) (snd sp408) fin m] in
-  XRun cl2 origin_idle t (ak8, as7 []) /\ TailRun t ak8 (as7 []) 1 /\ jls t0 = l_pre /\ stab t = sts_after.
+  XRun cl2 origin_idle t (ak8, as7 []) /\ TailRun t ak8 (as7 []) 1 /\ jls t0 = l_pre /\ stab t = sts_after /\
+  DomRange cl2 origin_idle (ak8, as7 []) (spath t).
 Proof.
   destruct (strun_xrun _ _ _ _ (proj2 after_pre_run)) as (t & R & El & Sy).
   destruct t as [|x t0 _] using rev_ind; [discriminate El|]. rewrite l_after_pre in El. unfold jls in El. rewrite map_app in El. cbn [map] in El. apply app_inj_tail in El as [El Ex].
@@ -35,6 +37,8 @@ Proof.
     - exact (begun_steady _ _ _ _ R Sy 1).
     - reflexivity. }
   exists t0, r, fin, m. split; [exact R|]. split; [exact Tr|]. split; [exact El|].
+  split; [|apply (own_dom_range _ _ _ _ R no_limits_ok); [apply (refusals_none _ _ _ _ R); intros st f [E|[E|[]]]; discriminate E|exact I|exact I|];
+    intros x Ix; destruct (proj1 (gens_place _ _ _ _ _ R) _ Ix) as (ws & Nw & Nr); exact (proj2 after_dom_range_nil _ _ _ _ Nw Nr)].
   destruct (tail_facts _ _ _ _ _ _ _ _ _ _ _ R Tr) as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & g & Ig & Gg & _ & Sg & _).
   destruct (gens_laid _ _ _ _ _ R) as (La & En & _ & _). change (concat (vgroups (as7 []))) with [ok3_r; HFMultiEx.r408] in En.
   destruct (proj1 (gens_place _ _ _ _ _ R) _ Ig) as (ws & Nw & Nr). rewrite Gg in Nw. change (vgroups (as7 [])) with [[ok3_r]; [HFMultiEx.r408]] in Nw. injection Nw as <-.
@@ -55,8 +59,8 @@ Theorem after_run_noviol (cx : HFTargetUri.inbound) (g : request -> nat) :
     RHccI.HCCI qok (strip o [(0, sp200)]) -> Agree rokc (wv_after, rv_after) ->
     ~ HCCv1.Viol (one o [] true sts_after wv_after rv_after).
 Proof.
-  destruct after_run as (t0 & r & fin & m & R & Tr & El & Es).
-  destruct (tail_run_noviol_dom cx g _ _ _ _ _ _ _ _ _ _ _ _ wv_after rv_after R Tr after_dom_range_nil) as (gtab & H).
+  destruct after_run as (t0 & r & fin & m & R & Tr & El & Es & D).
+  destruct (tail_run_noviol_own cx g _ _ _ _ _ _ _ _ _ _ _ wv_after rv_after R Tr D) as (gtab & H).
   rewrite Es in H. exists gtab. intros o Ew Er Ip Eic Eig Hc Ag. apply H; auto.
   - rewrite Eic. unfold jls. rewrite map_app. fold (jls t0). rewrite El. reflexivity.
   - rewrite El. exact Hc.
@@ -71,8 +75,11 @@ Proof.
   set (g := mkRinst 0 0 r100 t100 0).
   assert (B : forall s, firstn (length (s_all s)) (c_out ke2) = s_all s -> Begins (s_all s) (c_out ke2)) by (intros s; apply begins_firstn).
   assert (S1 : XStep cl2 oe (ke2, e2) (XsEarly g false) (ke2, c3)).
-  { split; [exact (J_server cl2 oe ke2 e2 c3 (early_c3 oe) (B c3 ltac:(vm_compute; reflexivity)) (fin_same _ _ _ _))|]. split; [reflexivity|].
-    cbn. repeat (split; [reflexivity|]). exists q_e. split; [reflexivity|]. exact (Cut_cons _ _ _ _ _ _ u100 (Cut_nil _)). }
+  { split; [|split; [reflexivity|]].
+    - split; [|split; [exact (B c3 ltac:(vm_compute; reflexivity))|exact (fin_same _ _ _ _)]].
+      do 4 (split; [reflexivity|]). exists q_e, CKeep. split; [reflexivity|]. split; [exact u100|]. split; [discriminate|]. split; [intros _; split; [cbn; lia|split; reflexivity]|].
+      split; intros E; discriminate E.
+    - cbn. repeat (split; [reflexivity|]). exists q_e. split; [reflexivity|]. exact (Cut_cons _ _ _ _ _ _ u100 (Cut_nil _)). }
   assert (H4 : SStep oe c3 c4) by exact (W_write oe c3 t100 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)).
   assert (H5 : SStep oe c4 c5) by exact (W_arrive oe c4 bd eq_refl ltac:(discriminate)).
   assert (H6 : SStep oe c5 c6) by exact (rest_e oe c5 eq_refl eq_refl eq_refl eq_refl).
