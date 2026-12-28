@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1428 -->
+### HS636：两套区间的逐项对应，以及响应语义还差什么
+
+见 [`hs-vi-b-pin-v1.md`](hs-vi-b-pin-v1.md)。`theories/HSXPin.v`（新建，13 条）按用户评审的五步接上 HS635 留下的缺口。**文本对应（HS-F273）**：`HSXPin.gtexts_texts` 说一条 `HFMulti.GTexts` 链就是每组一段文本的拼接，而且每个前缀仍是对应组前缀的链，并给出逐项来源（第 i 段是为第 i 条请求、第 i 组响应写出的）；`HSXPin.gtexts_pin` 用 `SORead.begins_unique_gtexts` 把同一输出上覆盖前 i 组的任何一条链钉成这些文本的前 i 段，`HSXPin.run_gspans` 把两条落到一次运行上。**区间相等（HS-F271）**：`HSXPin.recs_match` 把客户端自己的铺砌（HS634）、服务器的布局（HS635）与 `SORead.RecOK` 的包含关系交给 `HSXJoin.tilings_agree`，得到逐条区间相等与同序号归属；它的十项前提每一项都只说一端的事，没有「两端记录相等」。**语义（HS-F272）**：`HFDuplex.SentAs` 的正文条件只要求客户端正文是服务器正文的开头，字段也只到 `fs_sim`，所以本轮不用它宣布语义一致；`HSXPin.exchange_fields` 写明它给的是版本、状态码、原因与字段相似，`HSXPin.sentas_body_full` 把正文相等归约为一个长度事实，剩余义务是从完整交付推出客户端正文不短于服务器正文。**见证**：`HSXPin.two_match` 把全部十项前提落到 HS632 的流水线运行上。
+
 <!-- entry results-main 1416 -->
 ### HS635：服务器一侧的响应文本铺满它的输出
 
@@ -1170,6 +1175,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1578 -->
+### 客户端归档的区间等于服务器写出那一组的区间：`HSXPin.recs_match`
+
+在每一项都只说一端的十项前提下（客户端：记录只属于已完成拥有的组、第 j 条记录的组序号是 j、归档区间长度之和等于已消费字节数、记录条数等于完成拥有的组数、消费掉的加上未解析完的等于收到的；服务器：每个已答复组至少有一条响应；外加 `SORead.STRun`、`HFMulti.Framings`、`HFClientConn.reads`），客户端为第 i 组归档的字节区间**恰好等于**服务器为第 i 条请求写出的那一段的区间，而不只是落在它里面。关键两步是 `HSXPin.gtexts_pin`（把区间起点钉到唯一的文本前缀上）与 `HSXJoin.tilings_agree`（同起点、同终点、同段数、逐段包含 ⇒ 逐段相等）。`HSXPin.two_match` 检验了这十项前提在 HS632 的真实运行上都成立。
+
 <!-- entry results-proved 1566 -->
 ### 服务器自己的响应文本铺满它的输出：`HSXJoin.srv_texts_tile`
 
@@ -1660,6 +1670,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2228 -->
+- HS636（HS-VI-B）：`HSXPin.gtexts_texts`、`HSXPin.gtexts_pin`、`HSXPin.run_gspans`、`HSXPin.recs_match`、`HSXPin.exchange_fields`、`HSXPin.sentas_body_full`、`HSXPin.forall2_nth`、`HSXPin.two_match`；处理 HS-F271（区间相等）、HS-F273（文本对应）、HS-F274（措辞），HS-F272 的剩余义务写成一句可检验的长度事实。
+
 <!-- entry roadmap-done 2216 -->
 - HS635（HS-VI-B）：`HSXJoin.recs_stiles`、`HSXJoin.spans_from_stiles`、`HSXJoin.tilings_agree`、`HSXJoin.replies_texts`、`HSXJoin.replied_nonempty`、`HSXJoin.srv_texts_tile`、`HSXJoin.settled_of_done`、`HSXJoin.settled_attrib`、`HSXJoin.first_settled`／`HSXJoin.two_settled`；并整改 HS-F268、HS-F269 的报告措辞与 HS-F270 的前提交代。
 
@@ -2061,8 +2074,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3618 -->
+- **响应语义一致尚未证明**：`HFDuplex.SentAs` 的正文条件是 `exists b, rsp_body r = rsp_body r' ++ b`，允许客户端正文只是服务器正文的开头，字段也只到 `fs_sim`，尾部字段不在其中。所以 HS 目前不声称「客户端归档的响应与服务器写出的响应语义一致」，也不由此声称 HCC-X 视图一致（HS-F272）。缺的是一步：从完整交付推出客户端正文不短于服务器正文；`HSXPin.sentas_body_full` 已把正文相等归约到这一点，可走 `HFExpect.received_decided` 的 `rsp_sim` 路线，或从区间相等加一条取值层的往返引理（`HFMulti.rsp_text_unique` 只给文本边界唯一，不给取值唯一）。
+
 <!-- entry limitations-scope 3606 -->
-- **区间相等还不等于实例相等**：`HSXJoin.tilings_agree` 只给区间。要把它用到真实运行上，还缺把 `SORead.inst_attrib` 的起点 `v0`（该组之前那些组的文本拼起来）钉到 `concat (firstn i ts)` 上这一步，可用的工具是 `SORead.begins_unique_gtexts`。此外 `HSXJoin.settled_of_done` 的 `c_owner k <= s_done s` 是假设：连接在最后一条响应写完之前关闭、或某一组还在写时它不成立，这类记录只能走 `SORead.inst_attrib_v` 的提前组那一支。区间相等之后，响应语义一致仍需单独交代（HS-F271，归 HS636）。
+- **区间相等还不等于实例相等**：`HSXJoin.tilings_agree` 只给区间。要把它用到真实运行上，还缺把 `SORead.inst_attrib` 的起点 `v0`（该组之前那些组的文本拼起来）钉到 `concat (firstn i ts)` 上这一步，可用的工具是 `SORead.begins_unique_gtexts`。此外 `HSXJoin.settled_of_done` 的 `c_owner k <= s_done s` 是充分条件里的一项假设：连接在最后一条响应写完之前关闭、或某一组还在写时它**可能**不成立（尚未证明必然失效，服务器在写而客户端也未归档时数量界仍可能成立），这类记录只能走 `SORead.inst_attrib_v` 的提前组那一支。区间相等之后，响应语义一致仍需单独交代（HS-F271，归 HS636）。
 
 <!-- entry limitations-scope 3594 -->
 - **HS634 只是一般对应定理的一半**：`HSXTile.recs_chain` 与 `recs_tiles` 只讲客户端一端。拼成「客户端归档的每条完整响应都唯一对应一条服务器写出实例，且区间、交换归属与响应语义一致」，还需要服务器各组按序铺满它的输出（`HSProjResp.resp_instance_spans` 配 `HSAnswer.RespSpan`）与记录条数等于写出条数；HS635、HS636 做这一步。HS633 的异质见证仍是单条执行，响应组里只有一条最终响应，带中间响应（1xx）的组没有见证。
@@ -2612,6 +2628,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7258 -->
+`theories/HSXPin.v`（HS636）建在 `theories/HSXJoin.v` 的区间算术之上：它只用 `theories/HFMulti.v` 的 `GTexts`、`conn_exchange`，`theories/SORead.v` 的 `RecOK`、`owner_start`、`begins_unique_gtexts`，以及 `theories/HSXTile.v` 的客户端铺砌，自己不新增任何关于两端记录相等的假设。见证一侧引用 `theories/HFMultiEx.v` 与 `theories/HSProjEx.v` 的既有事实。不修改 HF、HCC-X 或其他研究线的任何文件。
+
 <!-- entry architecture-relations 7246 -->
 `theories/HSXJoin.v`（HS635）分三层，彼此不交叉：区间算术层只谈自然数（`HSXJoin.STiles`、`HSXJoin.tilings_agree`），不提任何一端；服务器层只用 `theories/HFServerConn.v` 的 `server_replies_nopre` 与 `theories/HSProjResp.v` 的 `wrote_chunks`，不提客户端；前提交代层（`HSXJoin.Settled`）只谈序号，不比较任何字节。它不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -2886,6 +2905,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8673 -->
+- 想知道「客户端读到的那一段是不是正好是服务器为这条请求写出的那一段」：读 `theories/HSXPin.v` 的 `recs_match`，它的前提表逐项标了说的是哪一端；想知道「为什么两套区间的起点能对上」：读同一个文件的 `gtexts_pin`。想知道「两端的响应取值到底一致到什么程度」：读同一个文件的 `exchange_fields`——版本、状态码、原因与字段相似是有的，正文只到前缀，正文相等还差一个长度事实。
 
 <!-- entry guide-paths 8661 -->
 - 想知道「服务器写出的那些响应有没有缝隙或重叠」：读 `theories/HSXJoin.v` 的 `HSXJoin.srv_texts_tile`；想知道「两个铺砌要满足什么才能逐段相等」：读同一个文件的 `HSXJoin.tilings_agree`，它的四项前提（同起点、同终点、同段数、逐段包含）里没有一项是「两端记录相等」。想知道 `SORead.inst_attrib` 的那两项索引前提从哪里来、什么时候不成立：读同一个文件的 `HSXJoin.Settled` 与 `HSXJoin.settled_of_done`。
@@ -3934,6 +3956,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 3938 -->
+### `theories/HSXPin.v`
+
+`gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
 
 <!-- entry theorems-lines 3926 -->
 ### `theories/HSXJoin.v`
