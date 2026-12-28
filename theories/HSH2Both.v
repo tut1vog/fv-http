@@ -19,17 +19,29 @@
     executions in HS641's addendum:
 
     - [both_front]: in every wire run, on every stream, what one end
-      read whole is, event for event, the beginning of what the other
-      end said there; nothing is asked of the tables, and nothing is
+      *kept* is, event for event, the beginning of what the other end
+      said there; nothing is asked of the tables, and nothing is
       assumed about the other streams;
     - [chrono_sreq], [chrono_srsp]: the order-keeping projection of a
       run gives, per stream, exactly the client's own said and kept
       events;
     - [e1_general], [e2_general]: so for every run the requests the
-      observation shows on a stream are what the server read there plus
-      an unread tail, and the responses the server framed there are what
-      the client read plus an unread tail.  With the tail empty these
-      are E1 and E2.
+      observation shows on a stream are what the server kept there plus
+      a tail, and the responses the server framed there are what the
+      client kept plus a tail.  With the tail empty these are E1 and E2;
+    - [normal_front]: the same two conclusions straight from
+      [HSH2Origin.H2Normal], where each end has its own policy and
+      limit, on the wire witness that domain gives.
+
+    What the tail is (F297).  It is *not* only what has not been read
+    yet.  [kept_units] counts what the reading end kept, so the tail
+    holds both the events still to come and the events that end read
+    and did not keep - a stream it had reset, for instance:
+    [HFXH2Ex.other_goes_on] is such a run, where the client resets
+    stream 1 and then goes on reading what the server says there
+    without keeping it.  So a non-empty tail is not by itself a loss of
+    communication, and the premise of [e1_read_all] and [e2_read_all]
+    is only that the two projected event lists are of equal length.
 
     F292 is respected throughout: executions are compared through
     [events_of], never through [uinst], whose [u_from] and [u_to] are
@@ -37,7 +49,7 @@
 
     No axiom; no file of HF, of HCC-X or of another line is changed. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
-From FvHttp Require Import Bytes Spec HFUri HFH2Push HFH2Control HFH2State HFH2EnvelopeSignals HFH2AuditSession HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Same HFXH2Ex XOne XOneH2 HSH2Origin HSH2Pair HSH2One HSH2Two HSH2Proj.
+From FvHttp Require Import Bytes Spec HFUri HFH2Push HFH2Control HFH2State HFH2EnvelopeSignals HFH2AuditSession HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Same HFXH2Free HFXH2Accept HFXH2Into HFXH2Ex XOne XOneH2 HSH2Origin HSH2Pair HSH2One HSH2Two HSH2Proj.
 From FvHttp Require HFH2Frames XH2.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
@@ -154,7 +166,9 @@ Proof.
   exists rest. rewrite (chrono_srsp _ _ _ _ _ R). unfold srsp_evs. exact E.
 Qed.
 
-(** With nothing unread, these are E1 and E2 themselves. *)
+(** With the two projections of equal length, the tail is empty and
+    these are E1 and E2 themselves.  The premise is a count of message
+    events on that stream, not a claim that everything was read. *)
 Corollary e1_read_all pol limit t s i :
   WRun pol limit t s -> length (XH2.sreq (obs_chrono t) i) = length (sreq_evs t i) ->
   XH2.sreq (obs_chrono t) i = sreq_evs t i.
@@ -199,6 +213,26 @@ Proof.
   split; apply (e2_read_all lim top (told two) (ends_in two)); solve [exact R|vm_compute; reflexivity].
 Qed.
 
+(** ** F298: straight from the domain where each end chooses its own
+
+    [HSH2Origin.H2Normal] is the domain in which each end has its own
+    policy and limit; its conversion ([HSH2Origin.h2_stream_front],
+    through [HFXH2Msg.kept_said] and the wire invariants behind it)
+    hands back a wire run of the same events.  On that same witness
+    both prefix conclusions hold, and the correspondence with the
+    original execution is kept ([map shape h = filter no_refusal t]). *)
+
+Theorem normal_front pol limit big (wide : forall e, (limit e <= big)%Z) t s L :
+  H2Normal pol limit t s L ->
+  exists h w, WRun HFHpack.arbitrary big h w /\ map shape h = filter no_refusal t /\
+    forall i, (exists rest, XH2.sreq (obs_chrono h) i = sreq_evs h i ++ rest) /\
+              (exists rest, srsp_evs h i = XH2.srsp (obs_chrono h) i ++ rest).
+Proof.
+  intros N. destruct (h2_stream_front pol limit big wide t s L N) as (h & w & Rw & Es & _).
+  exists h, w. split; [exact Rw|]. split; [exact Es|].
+  intros i. split; [exact (e1_general _ _ _ _ i Rw)|exact (e2_general _ _ _ _ i Rw)].
+Qed.
+
 (** ** What is still not proved
 
     - the agreement here is about what crossed the wire: [HFXH2Wire]
@@ -206,9 +240,11 @@ Qed.
       where HF-X put the two ends' table discipline ([HFXH2Same]).  An
       execution in which an end breaks that discipline is outside this
       statement, not shown safe by it;
-    - [e1_general] and [e2_general] leave an unread tail; the
-      corollaries close it by a length check on the run, not by a
-      protocol argument;
+    - [e1_general] and [e2_general] leave a tail, which may be events
+      not read yet or events read and not kept (F297); the corollaries
+      close it by a length check on the run, not by a protocol
+      argument, and which terminations make it empty is HS646's
+      question;
     - nothing here is said about proposition A - whether another
       interleaving of other streams would give the same messages - and
       [HSH2Weave.shared_state_matters] says it is not free;
