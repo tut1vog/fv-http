@@ -366,3 +366,11 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 结果：`cverdicts`（互斥）；`csafe_dsafe`（`CSafe` 推出 `UObsD.DSafe`，不放松任何冲突）；`dviol_cviol`（`UObsD` 的违反仍是违反）；`unknown_gap`（只有 Unknown 时判 Gap，不判违反）；`cl_conflict_viol`；`kept_ok`（值不变时判 OK）。
 
 尚未处理：日志的来源（代理确实计算了这个长度）是观察的前提，模型里没有代理的表示生成；`fwd1r` 对 Host、Max-Forwards、Proxy-Authorization 的处理（SD-TR 的 `Plain_names`）未改，留在 F299 的后续中决定。
+
+## 二十五、RS-V 验收的两条方法结论并入 v0.2（`theories/UDomain.v`）
+
+按用户 RS-V 总验收第二节与第七节，v0.2 直接采纳：
+
+1. **安全裁决必须显式包含相容执行域。** `UDomain` 对执行集 `D`、观察映射 `obs` 与性质 `OK` 定义 `SafeIn D o`（`D` 中观察为 `o` 的执行都 OK，且至少一条）、`ViolIn`、`GapIn`（两种都有）、`IllIn`（一条都没有）。结果：`in_verdicts`（至多一种成立）；`narrow_safe`（缩小执行域后，只要仍有该观察的执行，Safe 与 Viol 保持不变）；`gap_undecidable`（域内有 Gap 观察时，观察上的任何谓词，可计算与否，都不能在该域上等价于 OK，即 RS 的 `blind_pair` 的抽象形式）；`decidable_no_gap`（反过来，若某个观察谓词在域上等价于 OK，则没有 Gap 观察）。全部不依赖公理。
+   v0.2 的裁决（`UObsD.DSafe`、`UObsC.CSafe` 等）是对截面的判断，其执行域随之写明：截面等于给定截面、并由所述网关模型抽取出来的执行。以后每条 Safe、Viol、Gap 的结论都要注明执行域；同一观察在较窄的域上可能从 Gap 变为 Safe（RS 的 Patient 域），这不是放松冲突判定，而是换了陈述的域，必须单独登记。
+2. **遇到 Gap 时双向审查。** 一个 Gap 可能是观察遗漏了有独立安全意义的事实，也可能是候选定义要求了目标安全性质并不需要的事实（RS-V 首次给出了后一种的完整见证）。以后登记 Gap 时同时写明两项：所缺事实是什么；该事实是否为目标性质所必需。后者若不必需，作为候选修订登记，不直接改冻结的定义。例：本文件 `UObsC.CLUnk` 的 Gap 所缺的是代理计算长度的证据，对“响应内容长度与转发内容一致”这一性质是必需的，因此保留为 Gap。
