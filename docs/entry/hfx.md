@@ -12,6 +12,10 @@
 
 - **中止、重置与未完成通信 HF-X-III（HFX21–HFX30），评审有条件通过，整改已完成。** 在合法执行上区分两两互斥的三种事实：已完成、永远不会发生（`HFXEnds.Never`）、仍可能发生（`HFXEnds.Open`）。请求已写出而对端没有读取就关闭（`HFXEnds.Unread`）、读取之后没有回答就关闭（`HFXEnds.Answerless`）、写出终止时只写了一部分（`HFXEnds.never_written`）都成为历史事实，执行怎样继续都不改变；前两种情形客户端一侧的状态可以完全相同（`HFXEndsEx.same_client`）。仅凭连接事实和一般的代理规则推不出代理已经放弃一条消息，因此放弃单独记录（`HFXFate.LRun`、`HFXFate.Kept`）；放弃时请求是否已经完整接收（`HFXWhole.Forsaken`）、放弃响应时声明的请求是否正确（`HFXWhole.Faithful`）各是单独的性质。RT 含流重置与源站关闭的每条执行都有这样的历史，事件次序与响应来源保持（`HXRtAbort.cut_history`、`HXRtAbort.cut_generated`）。安全判定不在其中。
 
+<!-- entry results-main 1495 -->
+
+- **HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），待评审。** 一条 HTTP/2 连接的执行历史，精确到帧与字节：生成、写出、到达、读取四个事件，连接、流、消息、帧各有身份（`HFXH2Wire.WRun`）。消息的正文是连接上若干个互不相邻的区间，字段由头块按此前所有流留下的压缩表解码得到（`HFXH2Msg.body_source`、`HFXH2Msg.block_source`）；完整读到的消息就是对端在同一条流上生成的同编号消息（`HFXH2Msg.delivered_said`）。END_STREAM、RST_STREAM、GOAWAY 与连接结束各自终止不同的动作，「永远不会」与「仍可能」推广到单条流（`HFXH2Ends.over_step`、`HFXH2Ends.never_got`）。REF 的 HTTP/2 双端封闭系统、RT 的中止与放弃都已接入（`HXRefH2.closed_wire`、`HXRtUnits.cut_units`、`HXRtSettled.desk_history`）。HTTP/2 下游、HTTP/1.1 上游的代理使用与 HF-X-II 相同的联合历史；流标识保证响应交给哪条流，不保证它原本为谁生成（`HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_wrong`）。见 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)。
+
 <!-- entry results-proved 1692 -->
 
 - HF-X-I：带事件的 HTTP/1.1 双端执行，其擦除、提升与前缀性质；执行中每个事件的动作条件都在当时成立，反过来由这样的事件组成的序列就是执行（`HFXEvents.xrun_iff`）；消息实例记录与状态一致；在 `SteadyT`、`Framings` 与 `reads` 之下，客户端读到的每条响应的区间就是服务器生成的同组同次序实例的区间（`HXRead.read_gen`），去掉条件有反例执行（`HXRead.cross_apart`）；在以读取连接自己的 408 结束、满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论（`HXTail.tail_facts`、`HXTail.tail_run_noviol_own`）。全部不含公理。
@@ -23,6 +27,10 @@
 <!-- entry results-proved 1694 -->
 
 - HF-X-III：一条 HTTP/1.1 连接上八类动作的终止条件，终止之后不再出现（`HFXEnds.over_run`）；一条连接上不可能的事，在整个代理的任意继续中仍不可能（`HFXFate.up_never`）；`RTAbort.Run` 的每条执行都有历史（`HXRtAbort.cut_history`），丢弃之后又使用的执行不满足 `HFXFate.Kept`（`HXRtAbortEx.used_after_drop`）；RT 十二条中止执行结束时上游连接的状态（`HXRtAbortEx.twelve_histories`）；满足 `CorrectAbort` 的执行，丢弃记录的请求归属正确（`HXRtFaithful.correct_faithful`）；对一切命题的三分穷尽等价于排中律，因此没有采用（`HFXWhole.cover_classical`）。全部不含公理。
+
+<!-- entry results-proved 1695 -->
+
+- HF-X-IV：带帧与字节的 HTTP/2 双端执行，去掉帧得到流级执行（`HFXH2Wire.wire_units`）；读到的帧就是对端所说的前若干帧（`HFXH2Wire.records`）；读方在一条流上保留的内容是对端所说内容的开头（`HFXH2Msg.kept_said`）；一条流的重置不改变其他已打开的流（`HFXH2Ends.streams_apart`）；`RefH2Pair.closed` 的每条运行、`RTAbort.Run` 的 HTTP/2 一侧、`RTSettled` 的每条执行都有这样的历史，后者还遵守放弃并且归属忠实（`HXRtSettled.desk_history`）。
 
 <!-- entry theorems-lines 3892 -->
 
@@ -97,17 +105,48 @@
 | `HXRtAbort.not_kept`、`HXRtAbortEx.used_after_drop` | `RTAbort` 允许使用已丢弃的响应，这样的执行有不满足 `Kept` 的历史 | 后者为实例 |
 | `HXRtAbortEx.twelve_histories`、`HXRtAbortEx.untaken_unread`、`HXRtAbortEx.half_cut`、`HXRtAbortEx.early_cut` | RT 十二条中止执行结束时上游连接的状态与终止事实 | 实例 |
 
+<!-- entry theorems-lines 3895 -->
+
+## HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40）
+
+见 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXH2Wire.records`、`HFXH2Wire.read_cause`、`HFXH2Wire.read_extracts` | 读到的帧依次就是对端所说的帧，此前已生成、写出并到达；HF 的解析器在到达的字节上切出同一帧 | 无 |
+| `HFXH2Wire.wire_units` | 帧级执行去掉帧与字节是流级执行 | 无 |
+| `HFXH2Wire.frame_there`、`HFXH2Wire.frames_apart` | 帧在连接上的字节区间；一个字节至多属于一个帧 | 无 |
+| `HFXH2Wire.cut_unread` | 发现连接结束时没有到齐的帧，此后不会在那里被读到 | 无 |
+| `HFXH2Unit.opened_once` | 一条流至多打开一次 | 无 |
+| `HFXH2Msg.block_source`、`HFXH2Msg.body_source` | 字段来自哪些帧的头块、按哪张压缩表解码；正文来自哪些字节区间 | 无 |
+| `HFXH2Msg.kept_said`、`HFXH2Msg.delivered_said` | 保留的内容是对端所说的开头；完整读到的消息就是对端生成的同一条 | 无；执行要求读方与说方对同一帧理解相同 |
+| `HFXH2Ends.over_step`、`HFXH2Ends.over_never` | 已终止的动作保持终止，并且不再出现 | 无 |
+| `HFXH2Ends.fin_over`、`HFXH2Ends.reset_over`、`HFXH2Ends.bye_over`、`HFXH2Ends.stop_over` | END_STREAM、RST_STREAM、GOAWAY、停止写出各自终止哪些动作 | 无 |
+| `HFXH2Ends.streams_apart`、`HFXH2Ends.goes_on` | 一条流的事不改变其他已打开的流；GOAWAY 不改变已打开的流 | 前者需要该流已打开 |
+| `HFXH2Ends.never_got`、`HFXH2Ends.reset_never_got` | 没有读完就关闭或重置的流，这一端永远读不完它的消息 | 无 |
+| `HFXH2Ex.interleaved`、`HFXH2Ex.table_shared` | 两条请求的帧交错；字节相同的帧含义不同 | 实例 |
+| `HFXH2Ex.answered_early`、`HFXH2Ex.last_words`、`HFXH2Ex.cut_short` | 请求结束前的完整响应；GOAWAY 之后仍读完在途请求；帧中途断开 | 实例 |
+| `HFXH2Front.h2_origin`、`HFXH2Front.right_delivered` | HTTP/2 客户端读到的响应能追到代理的决定与来源；代理选择正确时，它是上游为同一条流的请求读到的 | 后者需要 `Right2` |
+| `HFXH2PairEx.either_run`、`HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_wrong` | 有一条错配的执行，与正确配对的执行在所有连接上完全相同 | 实例 |
+| `HXRefH2.closed_wire`、`HXRefH2.closed_execution` | REF 双端封闭系统的每条运行都有帧级历史，内容与两端程序的记录一致 | REF 的两个程序 |
+| `HXRtUnits.cut_units`、`HXRtUnits.cut_never` | `RTAbort` 的 HTTP/2 一侧是流级执行；已关闭而没有读完的流永远读不完 | 无 |
+| `HXRtSettled.desk_history`、`HXRtSettled.desk_unsent` | `RTSettled` 的每条执行都有遵守放弃、归属忠实的历史；放弃的请求不会转发 | 后者的继续需要 `Kept` |
+
 <!-- entry limitations-scope 3792 -->
 
 - **HTTP 执行语义（HF-X-I）**：只覆盖一条 HTTP/1.1 连接的两端，协议切换之后的字节、代理、HTTP/2 与 HTTP/3 不在内。HS610 的条件性结论只在以指定读取事件结束、且满足五个条件（`HXTail.TailRun`）的执行上重新建立，不等于在任意执行上与原定理等价；其中「408 在同编号请求开始之后生成」在 `DomRange` 内是否必需尚未判定；`HCCI(strip)` 与 `Agree` 未处理。请求的消费与提交在 HF 里是同一步，这里没有拆开。
 
 <!-- entry limitations-scope 3793 -->
 
-- **代理双连接执行历史（HF-X-II）**：历史本身允许任何选择，不保证响应归属正确。消息的文本在生成时一次确定，不支持流式生成。三个关系只对两侧都是 HTTP/1.1 的执行定义，RT 的 HTTP/2 下游没有按字节给出客户端读取。边收边发的单条响应（`HFRelayFlow`）、协议切换之后的字节没有接入；RT 的中止与重置由 HF-X-III 接入。`HXPair.chain` 要求两条连接各自满足 `InOrder`，它在 `DomRange` 内是否成立尚未判定。
+- **代理双连接执行历史（HF-X-II）**：历史本身允许任何选择，不保证响应归属正确。消息的文本在生成时一次确定，不支持流式生成。三个关系只对两侧都是 HTTP/1.1 的执行定义，HTTP/2 下游由 HF-X-IV 另外定义，RT 的 HTTP/2 下游没有字节。边收边发的单条响应（`HFRelayFlow`）、协议切换之后的字节没有接入；RT 的中止与重置由 HF-X-III 接入。`HXPair.chain` 要求两条连接各自满足 `InOrder`，它在 `DomRange` 内是否成立尚未判定。
 
 <!-- entry limitations-scope 3794 -->
 
-- **中止与未完成通信（HF-X-III）**：终止事实只针对 HTTP/1.1 连接，HTTP/2 的流重置只作为下游接口的一步。`HFXEnds.Over` 是动作终止的充分条件，没有证明必要。`HFXEnds.Open` 只说明存在一种合法的继续，没有活性、公平性或超时。放弃转发（`LLeave`）目前没有已接入的执行来源；放弃响应时声明的请求在一般执行里可以是错的，只对 `RTAbort` 给出了正确的条件。服务器一次取走整个正文，部分读取只能精确到请求头。与 IV-X 关闭案例的对照只比较形状，不是精化。是否安全不在本线判定。
+- **中止与未完成通信（HF-X-III）**：这一轮的终止事实只针对 HTTP/1.1 连接，HTTP/2 见 HF-X-IV。`HFXEnds.Over` 是动作终止的充分条件，没有证明必要。`HFXEnds.Open` 只说明存在一种合法的继续，没有活性、公平性或超时。放弃转发（`LLeave`）的执行来源是 `RTSettled`（HF-X-IV 接入）；放弃响应时声明的请求在一般执行里可以是错的，只对 `RTAbort` 给出了正确的条件。服务器一次取走整个正文，部分读取只能精确到请求头。与 IV-X 关闭案例的对照只比较形状，不是精化。是否安全不在本线判定。
+
+<!-- entry limitations-scope 3795 -->
+
+- **HTTP/2 通信执行（HF-X-IV）**：执行要求读方与说方对同一帧理解相同，两端压缩表不同步而解出不同字段的情形不在其中。流量控制、SETTINGS 的内容、优先级、并发流数与服务器推送没有写入执行；「永远不会」的结论对遵守它们的执行仍成立，「仍可能」的结论没有检查它们。GOAWAY 只是声明，执行不强制。RT 的 HTTP/2 一侧没有字节，只接到流级。响应内容在代理作出决定时一次确定，不支持流式生成。只有 HTTP/2 下游、HTTP/1.1 上游；HTTP/2 上游与 HTTP/3 不在内。是否安全不在本线判定。
 
 <!-- entry roadmap-done 2292 -->
 | HTTP 执行语义 HF-X-I（HFX01–HFX10），已通过评审 | HTTP/1.1 双端执行的事件、消息实例、提前响应、连接级事件，与 `STRun` 和响应区间的关系，应用于 HS610。后续：HTTP/2、HTTP/3、代理与统一接口 | [`hf-x-i-v1.md`](hf-x-i-v1.md) |
@@ -116,7 +155,10 @@
 | 代理双连接执行历史 HF-X-II（HFX11–HFX20），评审有条件通过，整改已完成 | 代理与各条连接的联合历史，生成、取用、送达三个独立关系，字节来源，接入 `HFInterleave`、REF 与 RT。后续：HTTP/2、HTTP/3 与统一接口 | [`hf-x-ii-v1.md`](hf-x-ii-v1.md) |
 
 <!-- entry roadmap-done 2294 -->
-| 中止、重置与未完成通信 HF-X-III（HFX21–HFX30），评审有条件通过，整改已完成 | 已完成、永远不会、仍可能三种执行事实；放弃的记录；接入 RT 含中止的执行；对照 RT 十二条执行与 IV-X 的关闭案例。后续：HTTP/2 下游按字节读取（HF-X-IV） | [`hf-x-iii-v1.md`](hf-x-iii-v1.md) |
+| 中止、重置与未完成通信 HF-X-III（HFX21–HFX30），评审有条件通过，整改已完成 | 已完成、永远不会、仍可能三种执行事实；放弃的记录；接入 RT 含中止的执行；对照 RT 十二条执行与 IV-X 的关闭案例。HTTP/2 下游按字节读取由 HF-X-IV 完成 | [`hf-x-iii-v1.md`](hf-x-iii-v1.md) |
+
+<!-- entry roadmap-done 2295 -->
+| HTTP/2 通信执行与流生命周期 HF-X-IV（HFX31–HFX40），待评审 | 帧与字节级的 HTTP/2 双端执行；消息的多区间来源与压缩表依赖；流级的终止事实；接入 REF 双端封闭系统、`RTAbort` 与 `RTSettled`；H2→H1 统一接口与错配执行。后续：流式生成与 HTTP/3 | [`hf-x-iv-v1.md`](hf-x-iv-v1.md) |
 
 <!-- entry architecture-relations 7352 -->
 | HF 连接 → HF-X 执行历史 → HS 运行级条件定理 | 已证：`HFXRun.XRun` 每步是事件所指的那条 `HFConn.JStep` 规则，`SORead.STRun` 是满足 `HXRead.SteadyT` 的执行，在满足 `HXTail.TailRun` 的执行上重新建立 HS610 的条件性结论；执行层不依赖安全定义 | `theories/HFXRun.v`、`theories/HFXEvents.v`、`theories/HFXInst.v`、`theories/HXRead.v`、`theories/HXTail.v`、`theories/HXEx.v` | 归属定理需要 `SteadyT` 与 `Framings` |
@@ -127,6 +169,9 @@
 <!-- entry architecture-relations 7354 -->
 | 代理联合历史 → 终止事实 → RT 含中止的执行 | 已证：连接上不可能的事在代理的任意继续中仍不可能；`RTAbort.Run` 的每条执行都有历史；执行层不依赖安全定义 | `theories/HFXEnds.v`、`theories/HFXFate.v`、`theories/HFXStatus.v`、`theories/HFXWhole.v`、`theories/HXRtAbort.v`、`theories/HXRtFaithful.v`、`theories/HXRtAbortEx.v` | 放弃是记录，是否遵守是另外的性质 |
 
+<!-- entry architecture-relations 7355 -->
+| HF 的 HTTP/2 帧、压缩与流状态 → HTTP/2 执行历史 → 代理联合历史、REF、RT | 已证：帧级执行去掉帧是流级执行；`HFXH2Front.h2_front` 是代理下游接口的实例；`RefH2Pair.closed`、`RTAbort.Run`、`RTSettled` 的执行都有历史；执行层不依赖安全定义 | `theories/HFXH2Unit.v`、`theories/HFXH2Ends.v`、`theories/HFXH2Wire.v`、`theories/HFXH2Msg.v`、`theories/HFXH2Front.v`、`theories/HXRefH2.v`、`theories/HXRtUnits.v`、`theories/HXRtSettled.v` | 读方与说方对同一帧理解相同；流标识不保证响应的来源正确 |
+
 <!-- entry guide-paths 8612 -->
 - 想从一条执行得到请求、响应与归属的事实：读 [`hf-x-i-v1.md`](hf-x-i-v1.md)（HF-X-I）。先读第五节看应用于 HS610 时各项前提的去向；定义从 `theories/HFXRun.v` 的 `xev`、`Occurs` 与 `XRun` 读起，再读 `theories/HFXInst.v` 的四张记录表，最后读 `theories/HXTail.v` 的 `TailRun` 与 `tail_facts`。
 
@@ -135,3 +180,6 @@
 
 <!-- entry guide-paths 8614 -->
 - 想知道连接关闭或流重置之后还可能发生什么：读 [`hf-x-iii-v1.md`](hf-x-iii-v1.md)（HF-X-III）。先读第二节与第七节的两张表，再读 `theories/HFXEnds.v` 的 `Over`、`Never`、`Unread` 与 `theories/HFXEndsEx.v` 的具体执行；RT 的对应从 `theories/HXRtAbort.v` 的 `cut_history` 读起。
+
+<!-- entry guide-paths 8615 -->
+- 想知道 HTTP/2 上一条消息由哪些帧、哪些字节组成，流怎样结束：读 [`hf-x-iv-v1.md`](hf-x-iv-v1.md)（HF-X-IV）。先读第二节与第五节的表，再读 `theories/HFXH2Ex.v` 的具体执行；定义从 `theories/HFXH2Unit.v` 的 `UStep`、`theories/HFXH2Wire.v` 的 `WStep` 读起，H2→H1 从 `theories/HFXH2Front.v` 的 `HStep` 读起。

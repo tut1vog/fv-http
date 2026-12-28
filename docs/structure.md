@@ -258,6 +258,16 @@
 | `theories/HXRtAbort.v` | HFX23、HFX24：`RTAbort.Run` 的联合历史 `cut_history` 与来源对应 |
 | `theories/HXRtAbortEx.v` | HFX29：RT 十二条中止执行的历史与上游连接的状态 |
 | `theories/HXRtFaithful.v` | HFX-F08：`RTAbort` 丢弃记录的请求归属何时正确，归属错误的执行 `wrong_label` |
+| `theories/HFXH2Unit.v` | HFX32、HFX36、HFX37：HTTP/2 流级执行 `URun`，两端各自的流状态，读到的就是说过的（[`hf-x-iv-v1.md`](hf-x-iv-v1.md)） |
+| `theories/HFXH2Ends.v` | HFX36、HFX37：流级动作的终止 `OverU`，END_STREAM、RST_STREAM、GOAWAY 与连接结束的区别，`NeverU`、`OpenU` |
+| `theories/HFXH2Wire.v` | HFX32、HFX33：HTTP/2 帧与字节级执行 `WRun`，帧的生成、写出、到达、读取 |
+| `theories/HFXH2Msg.v` | HFX34、HFX35：消息的帧与字节来源，`Generated`、`Delivered`、`delivered_said` |
+| `theories/HFXH2Front.v` | HFX40：HTTP/2 下游接口 `h2_front`，`DeliveredAs2`、`h2_origin` |
+| `theories/HFXH2Ex.v` | HFX33–HFX37：帧交错、共享压缩表、单流重置、提前响应、GOAWAY、帧中途断开的执行 |
+| `theories/HFXH2PairEx.v` | HFX40：H2→H1 的正确配对与错配，所有连接相同 |
+| `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
+| `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
+| `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
 | `scripts/hf-bundle.py`、`experiments/hf-viii/` | [HF-VIII 规约包、独立实现预实验及复验](../experiments/hf-viii/README.md) |
 | `scripts/hf-trace.py`、`evidence/hf/`、`docs/hf-trace.md` | [HF 来源清单、勘误与声明映射](hf-trace.md) |
 | `theories/HFCacheStorage.v` | 缓存 no-store 的介质和清理义务及 must-understand 的例外 |
