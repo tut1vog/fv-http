@@ -312,6 +312,9 @@ Proof. intros C L. apply lane_in in L as [I <-]. pose proof (he_lanes _ _ _ _ _ 
 Lemma over_in c id : over3 c id = true <-> In id (c_gone c) \/ replied c id = true.
 Proof. unfold over3. rewrite orb_true_iff, mem_nat. reflexivity. Qed.
 
+Lemma over3_split c id : over3 c id = false -> ~ In id (c_gone c) /\ replied c id = false.
+Proof. unfold over3. rewrite orb_false_iff. intros [A B]. split; [|exact B]. rewrite <- mem_nat. congruence. Qed.
+
 (** ** Parts of a step *)
 Record kin c c' : Prop := {
   ki_same : c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c /\ c_door c' = c_door c /\ c_ins c' = c_ins c /\ c_ack c' = c_ack c /\ c_cut c' = c_cut c;
@@ -814,4 +817,489 @@ Proof.
     assert (Q2 : c_server c2 = false) by (rewrite <- Sv; apply A3).
     rewrite app_assoc. split; [exact B2|]. split; [eapply kin_trans; [exact Ki|eapply kin_trans; eauto]|]. split; [exact B4|].
     change (c_server c1) with (c_server c) in A5. rewrite Sv in A5. rewrite Q2 in B5. split; [unfold quiet in *; now rewrite sent_app, A5, B5|]. auto.
+Qed.
+
+(** ** The QPACK streams *)
+(** [x] is read instruction by instruction, from table [t] to [u]; what is
+    left, [y], is no whole instruction. *)
+Inductive drained t x : table -> bytes -> Prop :=
+| DN_here : drained t x t x
+| DN_next u y v z : drained t x u y -> HFQpackWire.encoder_input lim u y = Some (v,z) -> drained t x v z.
+Lemma drained_more t x u y w : drained t x u y -> drained t (x ++ w) u (y ++ w).
+Proof. induction 1 as [|u y v z _ IH E]; [constructor|]. eapply DN_next; [exact IH|]. exact (HFQpackInput.encoder_input_stable _ _ _ _ _ E w). Qed.
+Lemma drained_trans t x u y v z : drained t x u y -> drained u y v z -> drained t x v z.
+Proof. intros H. induction 1; [exact H|]. eapply DN_next; eauto. Qed.
+(** Decoder instructions; only cancellations are ever accepted. *)
+Inductive heeded x : bytes -> Prop :=
+| HD_here : heeded x x
+| HD_next y id z : heeded x y -> read_feedback HFHpackWire.unlimited y = Some (Cancel id,z) -> heeded x z.
+Lemma heeded_more x y w : heeded x y -> heeded (x ++ w) (y ++ w).
+Proof. induction 1 as [|y id z _ IH E]; [constructor|]. eapply HD_next; [exact IH|]. exact (HFQpackInput.feedback_stable _ _ _ _ E w). Qed.
+Lemma heeded_trans x y z : heeded x y -> heeded y z -> heeded x z.
+Proof. intros H. induction 1; [exact H|]. eapply HD_next; eauto. Qed.
+
+Lemma instruction_shorter p x cmd y : read_instruction p x = Some (cmd,y) -> length y < length x.
+Proof.
+  destruct x as [|b x]; [discriminate|]. unfold read_instruction. destruct (HFHpackWire.flag b 7).
+  - destruct (HFQpackWire.number p 6 (b :: x)) as [[i r]|] eqn:E; [|discriminate]. apply HFQpackWire.number_shorter in E. destruct (HFHpackWire.literal p 7 r) as [[v z]|] eqn:V; [|discriminate]. apply HFHpackWire.literal_shorter in V. intros [= _ <-]. lia.
+  - destruct (HFHpackWire.flag b 6).
+    + destruct (HFHpackWire.literal p 5 (b :: x)) as [[n r]|] eqn:E; [|discriminate]. apply HFHpackWire.literal_shorter in E. destruct (HFHpackWire.literal p 7 r) as [[v z]|] eqn:V; [|discriminate]. apply HFHpackWire.literal_shorter in V. intros [= _ <-]. lia.
+    + destruct (HFQpackWire.number p 5 (b :: x)) as [[n r]|] eqn:E; [|discriminate]. apply HFQpackWire.number_shorter in E. cbn [option_map]. intros H. injection H as _ <-. exact E.
+Qed.
+Theorem instruct_right who seen d0 sid : HFH3Audit.typed who seen sid HFH3Control.Encoder -> forall fuel m x, minded who seen d0 m ->
+  match instruct fuel m sid x with
+  | inl (m',y) => minded who seen d0 m' /\ m_lanes m' = m_lanes m /\ (exists ys, m_log m' = m_log m ++ ys /\ reports ys = []) /\ drained (resident_table (m_dec m)) x (resident_table (m_dec m')) y /\
+      (length x < fuel -> read_instruction lim y = None /\ short y = true)
+  | inr w => exists u y, drained (resident_table (m_dec m)) x u y /\
+      ((w = BadInstruction /\ exists cmd z, read_instruction lim y = Some (cmd,z) /\ apply_instruction u cmd = None) \/
+       (w = BadInstruction /\ read_instruction HFHpackWire.unlimited y = None /\ short y = false) \/
+       (w = LongInstruction /\ read_instruction lim y = None /\ exists cz, read_instruction HFHpackWire.unlimited y = Some cz)) end.
+Proof.
+  intros Ty. induction fuel as [|n IH]; intros m x H; cbn [instruct].
+  - split; [exact H|]. split; [reflexivity|]. split; [exists []; now rewrite app_nil_r|]. split; [constructor|lia].
+  - destruct (read_instruction lim x) as [[cmd rest]|] eqn:R.
+    + destruct (apply_instruction _ _) as [t|] eqn:Ap; [|exists (resident_table (m_dec m)),x; split; [constructor|left; eauto]].
+      pose proof (instructed_held _ _ _ _ _ _ _ _ _ H Ty R Ap) as H1. specialize (IH _ rest H1).
+      assert (D : drained (resident_table (m_dec m)) x t rest) by (eapply DN_next; [constructor|]; unfold HFQpackWire.encoder_input; now rewrite R, Ap).
+      assert (Sh : length rest < length x).
+      { exact (instruction_shorter _ _ _ _ R). }
+      destruct (instruct n _ _ _) as [[m' y]|w].
+      * destruct IH as (A & B & (ys & C & C') & D' & E). split; [exact A|]. split; [exact B|]. split; [eexists; split; [rewrite C; cbn [instructed m_log]; now rewrite <- app_assoc|cbn; exact C']|]. split; [eapply drained_trans; [exact D|exact D']|]. intros L. apply E. lia.
+      * destruct IH as (u & y & A & B). exists u,y. split; [eapply drained_trans; [exact D|exact A]|exact B].
+    + destruct (short x) eqn:Sh.
+      * split; [exact H|]. split; [reflexivity|]. split; [exists []; now rewrite app_nil_r|]. split; [constructor|auto].
+      * exists (resident_table (m_dec m)),x. split; [constructor|]. destruct (read_instruction HFHpackWire.unlimited x) as [cz|] eqn:U; [right; right|right; left]; eauto.
+Qed.
+Theorem attend_right : forall fuel x, match attend fuel x with
+  | Some y => heeded x y
+  | None => exists y f z, heeded x y /\ read_feedback HFHpackWire.unlimited y = Some (f,z) /\ forall id, f <> Cancel id end.
+Proof.
+  induction fuel as [|n IH]; intros x; cbn [attend]; [constructor|]. destruct (read_feedback _ x) as [[[id|id|k] z]|] eqn:R; [| | |constructor].
+  - exists x,(Ack id),z. split; [constructor|]. split; [exact R|discriminate].
+  - assert (D : heeded x z) by (eapply HD_next; [constructor|exact R]). specialize (IH z). destruct (attend n z) as [y|]; [eapply heeded_trans; eauto|].
+    destruct IH as (y & f & w & A & B). exists y,f,w. split; [eapply heeded_trans; eauto|exact B].
+  - exists x,(Increment k),z. split; [constructor|]. split; [exact R|discriminate].
+Qed.
+(** What the state holds of the two QPACK streams of the peer. *)
+Record channels es c : Prop := {
+  ch_ins : forall id, In (id,HFH3Control.Encoder) (d_kinds (c_door c)) -> exists rest, RefH3Door.typed (heard es id) HFH3Control.Encoder rest /\
+    drained (resident_table (m_dec fresh_in)) rest (resident_table (m_dec (c_in c))) (c_ins c);
+  ch_none : ~ occupied HFH3Control.Encoder (d_kinds (c_door c)) -> resident_table (m_dec (c_in c)) = resident_table (m_dec fresh_in) /\ c_ins c = [];
+  ch_ack : forall id, In (id,HFH3Control.Decoder) (d_kinds (c_door c)) -> exists rest, RefH3Door.typed (heard es id) HFH3Control.Decoder rest /\ heeded rest (c_ack c);
+  ch_quiet : ~ occupied HFH3Control.Decoder (d_kinds (c_door c)) -> c_ack c = [] }.
+Lemma channels_same es es' c c' : (forall id k, In (id,k) (d_kinds (c_door c)) -> heard es' id = heard es id) -> c_door c' = c_door c -> c_ins c' = c_ins c -> c_ack c' = c_ack c -> resident_table (m_dec (c_in c')) = resident_table (m_dec (c_in c)) ->
+  channels es c -> channels es' c'.
+Proof.
+  intros H E1 E2 E3 E4 [A B C D]. constructor; rewrite ?E1, ?E2, ?E3, ?E4; auto.
+  - intros id I. rewrite (H _ _ I). auto.
+  - intros id I. rewrite (H _ _ I). auto.
+Qed.
+
+(** ** The peer's unidirectional streams *)
+Definition cut_of st := match st with Active _ (Some n) _ => Some n | _ => None end.
+Lemma kind_step_facts who dr k data dr' : kind_step who dr k data = inl dr' -> d_kinds dr' = d_kinds dr /\ (k <> Control -> d_st dr' = d_st dr) /\ forall n, cut_of (d_st dr) = Some n -> exists n', cut_of (d_st dr') = Some n' /\ n' <= n.
+Proof.
+  destruct k; cbn [kind_step]; try discriminate; try (intros [= <-]; split; [reflexivity|]; split; [reflexivity|eauto]).
+  cbv zeta. pose proof (drink_right (S (length (d_rest dr ++ data))) who (d_st dr) (d_rest dr ++ data)) as R. destruct (drink _ _ _ _) as [[st y]|]; [|discriminate]. intros [= <-]. cbn [d_kinds d_st].
+  split; [reflexivity|]. split; [congruence|]. induction R as [|st1 y f z st2 _ IH _ T]; [eauto|]. intros n E. destruct (IH _ E) as (n1 & E1 & L1). destruct st1 as [|p [g|] m]; [discriminate| |discriminate]. injection E1 as ->.
+  unfold transition in T. destruct (placement _ _ _); [|discriminate]. destruct f; try discriminate; try (injection T as ->; exists n1; auto; fail).
+  - destruct T as [[_ T]|[_ T]]; [|discriminate]. injection T as ->. exists n1. auto.
+  - unfold goaway_update, HFGoaway.receive in T. destruct (_ && _) eqn:D; [|discriminate]. injection T as ->. apply andb_true_iff in D as [_ D]. cbn in D. apply Nat.leb_le in D. exists id. split; [reflexivity|lia].
+  - unfold increase in T. destruct (max_update _ _); [|discriminate]. injection T as ->. exists n1. auto.
+Qed.
+Lemma kind_here l id k : kind_of ((id,k) :: l) id = Some k. Proof. unfold kind_of. cbn. now rewrite Nat.eqb_refl. Qed.
+Theorem uni_facts who arr dr id data fin dr' : doored who arr dr -> identifiers (opposite who) Uni id -> uni_step who dr id data fin = inl dr' ->
+  (forall n, cut_of (d_st dr) = Some n -> exists n', cut_of (d_st dr') = Some n' /\ n' <= n) /\
+  match kind_of (d_kinds dr') id with
+  | Some k => (k <> Control -> d_st dr' = d_st dr) /\ ((kind_of (d_kinds dr) id = Some k /\ payload dr id data = data /\ d_kinds dr' = d_kinds dr) \/
+      (kind_of (d_kinds dr) id = None /\ RefH3Door.typed (arr id ++ data) k (payload dr id data) /\ d_kinds dr' = (id,k) :: d_kinds dr))
+  | None => d_kinds dr' = d_kinds dr end.
+Proof.
+  intros G Nu. unfold uni_step, payload. destruct (kind_of (d_kinds dr) id) as [k|] eqn:K.
+  - intros H. assert (E : kind_step who dr k data = inl dr') by (destruct fin; [destruct (kind_step _ _ _ _); [cbn [ends_kind] in H; destruct (critical k); [discriminate|exact H]|discriminate]|exact H]).
+    destruct (kind_step_facts _ _ _ _ _ E) as (A & B & C). split; [exact C|]. rewrite A, K. split; [exact B|left; auto].
+  - cbv zeta. pose proof (proj1 (dr_part _ _ _ G _ K Nu)) as P. rewrite <- P. destruct (read_type _ Open _) as [p| |k rest] eqn:R.
+    + intros [= <-]. cbn [d_st d_kinds]. rewrite K. split; [eauto|reflexivity].
+    + intros [= <-]. cbn [d_st d_kinds]. rewrite K. split; [eauto|reflexivity].
+    + destruct (admits _ _ _); [|discriminate]. intros H. set (d0 := Door _ _ _ _) in H.
+      assert (E : kind_step who d0 k rest = inl dr') by (destruct fin; [destruct (kind_step _ _ _ _); [cbn [ends_kind] in H; destruct (critical k); [discriminate|exact H]|discriminate]|exact H]).
+      destruct (kind_step_facts _ _ _ _ _ E) as (A & B & C). split; [exact C|]. rewrite A. unfold d0 at 1. cbn [d_kinds]. rewrite kind_here. split; [exact B|right]. split; [reflexivity|]. split; [exact R|reflexivity].
+Qed.
+Lemma typed_grows es d k rest : RefH3Door.typed (heard es (r3_sid d)) k rest -> RefH3Door.typed (heard (es ++ [H3Came d]) (r3_sid d)) k (rest ++ r3_data d).
+Proof. intros T. rewrite heard_snoc, heard1_here. now apply typed_more. Qed.
+Section Uni.
+  Variables (es : list event3) (acts : list action3) (n : nat) (c : conn3) (d : ref3_delivery) (dr' : door).
+  Hypothesis C : core es acts n c.
+  Hypothesis Ch : channels es c.
+  Hypothesis Nu : identifiers (opposite (me c)) Uni (r3_sid d).
+  Hypothesis U : uni_step (me c) (c_door c) (r3_sid d) (r3_data d) (r3_fin d) = inl dr'.
+  Local Abbreviation id := (r3_sid d).
+  Local Abbreviation es' := (es ++ [H3Came d]).
+  Lemma uni_door : doored (me c) (heard es') dr' /\ exists more, d_kinds dr' = more ++ d_kinds (c_door c).
+  Proof.
+    pose proof (uni_right _ _ _ _ (r3_data d) (r3_fin d) (co_door _ _ _ (proj1 C)) Nu) as X. rewrite U in X. destruct X as [X Y]. split; [|exact Y].
+    eapply doored_ext; [|exact X]. intros j _. rewrite heard_snoc. reflexivity.
+  Qed.
+  Lemma uni_core : core es' acts n (with_door c dr').
+  Proof.
+    destruct uni_door as [D (more & M)]. destruct C as [K S]. split.
+    - assert (Rq : forall j, identifiers AtClient Bidi j -> heard es' j = heard es j) by (intros j J; rewrite heard_snoc, heard1_else, app_nil_r; [reflexivity|]; intros <-; exact (uni_request _ _ Nu J)).
+      constructor; try exact D; try apply K.
+      + change (minded (me c) (d_kinds dr') (m_dec fresh_in) (c_in c)). rewrite M. apply held_more. exact (co_in _ _ _ K).
+      + intros j l L. rewrite (Rq _ (proj1 (in_lane _ _ _ _ _ K L))). exact (co_heard _ _ _ K _ _ L).
+      + intros j J L. rewrite (Rq _ J). exact (co_new _ _ _ K _ J L).
+    - apply side_more. apply side_onward with c; [exact S|repeat split| |].
+      + intros j. change (c_in (with_door c dr')) with (c_in c). destruct (lane_of _ j); [|reflexivity]. eexists. split; [reflexivity|]. split; [apply evolves_refl|reflexivity].
+      + exact (proj1 (uni_facts _ _ _ _ _ _ _ (co_door _ _ _ K) Nu U)).
+  Qed.
+  Lemma other_stream j k : In (j,k) (d_kinds dr') -> j <> id -> In (j,k) (d_kinds (c_door c)) /\ heard es' j = heard es j.
+  Proof.
+    intros I N. split; [|rewrite heard_snoc, heard1_else, app_nil_r; congruence]. pose proof (proj2 (uni_facts _ _ _ _ _ _ _ (co_door _ _ _ (proj1 C)) Nu U)) as F.
+    destruct (kind_of (d_kinds dr') id) as [q|]; [|now rewrite F in I]. destruct F as [_ [(_ & _ & F)|(_ & _ & F)]]; rewrite F in I; [exact I|]. destruct I as [I|I]; [congruence|exact I].
+  Qed.
+  Lemma this_kind k q : In (id,k) (d_kinds dr') -> kind_of (d_kinds dr') id = q -> q = Some k.
+  Proof.
+    intros I <-. destruct (kind_of (d_kinds dr') id) as [j|] eqn:K; [|destruct (kind_none _ _ K); exact (in_map fst _ _ I)]. f_equal.
+    exact (kind_unique _ _ _ _ _ (dr_streams _ _ _ (proj1 uni_door)) (kind_in _ _ _ K) I).
+  Qed.
+  Lemma still_none k : ~ occupied k (d_kinds dr') -> ~ occupied k (d_kinds (c_door c)).
+  Proof. destruct uni_door as [_ (more & ->)]. unfold occupied. rewrite map_app. intros N I. apply N, in_or_app. now right. Qed.
+  Lemma channels_other : kind_of (d_kinds dr') id <> Some HFH3Control.Encoder -> kind_of (d_kinds dr') id <> Some HFH3Control.Decoder -> channels es' (with_door c dr').
+  Proof.
+    intros N1 N2. destruct Ch as [A B E F]. constructor; [intros j H|intros H|intros j H|intros H].
+    - assert (N : j <> id) by (intros ->; exact (N1 (this_kind _ _ H eq_refl))). destruct (other_stream _ _ H N) as [I ->]. exact (A _ I).
+    - apply B. now apply still_none.
+    - assert (N : j <> id) by (intros ->; exact (N2 (this_kind _ _ H eq_refl))). destruct (other_stream _ _ H N) as [I ->]. exact (E _ I).
+    - apply F. now apply still_none.
+  Qed.
+  Lemma encoder_reads : kind_of (d_kinds dr') id = Some HFH3Control.Encoder ->
+    exists rest, RefH3Door.typed (heard es' id) HFH3Control.Encoder rest /\ drained (resident_table (m_dec fresh_in)) rest (resident_table (m_dec (c_in c))) (c_ins c ++ payload (c_door c) id (r3_data d)).
+  Proof.
+    intros K. pose proof (proj2 (uni_facts _ _ _ _ _ _ _ (co_door _ _ _ (proj1 C)) Nu U)) as F. rewrite K in F. destruct F as [_ [(F1 & F2 & F3)|(F1 & F2 & F3)]].
+    - rewrite F2. destruct (ch_ins _ _ Ch _ (kind_in _ _ _ F1)) as (rest & T & D). exists (rest ++ r3_data d). split; [now apply typed_grows|now apply drained_more].
+    - assert (N : ~ occupied HFH3Control.Encoder (d_kinds (c_door c))).
+      { pose proof (dr_streams _ _ _ (proj1 uni_door)) as S. intros O. apply in_map_iff in O as ((j & q) & E & O). cbn in E. subst q.
+        assert (j = id) as ->; [|destruct (kind_none _ _ F1); exact (in_map fst _ _ O)]. apply (unique_critical _ _ HFH3Control.Encoder _ _ S); [reflexivity| |rewrite F3; now left]. rewrite F3. now right. }
+      destruct (ch_none _ _ Ch N) as [-> ->]. eexists. split; [rewrite heard_snoc, heard1_here; exact F2|constructor].
+  Qed.
+  Lemma decoder_reads : kind_of (d_kinds dr') id = Some HFH3Control.Decoder ->
+    exists rest, RefH3Door.typed (heard es' id) HFH3Control.Decoder rest /\ heeded rest (c_ack c ++ payload (c_door c) id (r3_data d)).
+  Proof.
+    intros K. pose proof (proj2 (uni_facts _ _ _ _ _ _ _ (co_door _ _ _ (proj1 C)) Nu U)) as F. rewrite K in F. destruct F as [_ [(F1 & F2 & F3)|(F1 & F2 & F3)]].
+    - rewrite F2. destruct (ch_ack _ _ Ch _ (kind_in _ _ _ F1)) as (rest & T & D). exists (rest ++ r3_data d). split; [now apply typed_grows|now apply heeded_more].
+    - assert (N : ~ occupied HFH3Control.Decoder (d_kinds (c_door c))).
+      { pose proof (dr_streams _ _ _ (proj1 uni_door)) as S. intros O. apply in_map_iff in O as ((j & q) & E & O). cbn in E. subst q.
+        assert (j = id) as ->; [|destruct (kind_none _ _ F1); exact (in_map fst _ _ O)]. apply (unique_critical _ _ HFH3Control.Decoder _ _ S); [reflexivity| |rewrite F3; now left]. rewrite F3. now right. }
+      rewrite (ch_quiet _ _ Ch N). eexists. split; [rewrite heard_snoc, heard1_here; exact F2|constructor].
+  Qed.
+End Uni.
+
+(** ** One event *)
+Definition lifeful c := c_life c = if c_server c then Running3 else if all_got c then Finished3 else Running3.
+Definition forth c c' := c_server c' = c_server c /\ c_name c' = c_name c /\ c_jobs c' = c_jobs c /\ exists ys, m_log (c_in c') = m_log (c_in c) ++ ys.
+Definition count c := length (c_jobs c).
+(** A step whose reports have not been written yet. *)
+Record middle es acts c a c' : Prop := {
+  mi_core : core es (acts ++ a) (count c') c';
+  mi_forth : forth c c';
+  mi_still : stillness c';
+  mi_content : forall id, content1 c' id;
+  mi_quiet : quiet (c_server c) a;
+  mi_channels : channels es c';
+  mi_life : lifeful c' }.
+Definition fair es acts c r := match r with Stops w => w <> Stuck | Goes c' a => middle es acts c a c' end.
+Record sound es acts c : Prop := {
+  so_core : core es acts (count c) c;
+  so_still : stillness c;
+  so_content : forall id, content1 c id;
+  so_channels : channels es c;
+  so_life : lifeful c;
+  (** The decoder stream says what the reading of the sections has to tell. *)
+  so_told : sent acts (my_decoder (c_server c)) = vint 3 ++ flat_map write_feedback (reports (m_log (c_in c))) }.
+Lemma forth_refl c : forth c c. Proof. repeat split. exists []. now rewrite app_nil_r. Qed.
+Lemma forth_trans a b c : forth a b -> forth b c -> forth a c.
+Proof. intros (A1 & A2 & A3 & x & X) (B1 & B2 & B3 & y & Y). repeat split; try congruence. exists (x ++ y). now rewrite Y, X, app_assoc. Qed.
+Lemma kin_forth c c' : kin c c' -> forth c c'.
+Proof. intros [(A&B&C&_) L _]. repeat split; auto. Qed.
+Lemma settle_fair es acts c c1 : core es acts (count c1) c1 -> c_life c1 = Running3 -> forth c c1 -> channels es c1 -> fair es acts c (settle c1).
+Proof.
+  intros K R F Ch. pose proof (settle_right _ _ _ _ K R) as S. destruct (settle c1) as [c' a|w]; cbn [fair]; [|destruct S as (id & f & -> & _); discriminate].
+  destruct S as (S1 & S2 & S3 & S4 & S5 & S6). pose proof S2 as [(E1 & E2 & E3 & E4 & E5 & E6 & E7) _ T]. assert (Sv : c_server c = c_server c1) by (symmetry; apply F). constructor; auto.
+  - unfold count. rewrite E3. exact S1.
+  - eapply forth_trans; [exact F|now apply kin_forth].
+  - now rewrite Sv.
+  - eapply channels_same; [|exact E4|exact E5|exact E6|exact T|exact Ch]. auto.
+  - unfold lifeful. rewrite E1. destruct (c_server c1); exact S6.
+Qed.
+Lemma no_goaway_content c c' : c_server c' = c_server c -> c_in c' = c_in c -> c_out c' = c_out c -> c_gone c' = c_gone c -> c_got c' = c_got c -> peer_cut c' = peer_cut c -> forall id, content1 c id -> content1 c' id.
+Proof.
+  intros E1 E2 E3 E4 E5 E6 id X. apply content_aside with (c := c) (id := S id); auto. intros j _. unfold got. now rewrite E2, E3, E4, E5.
+Qed.
+Lemma sound_middle es acts c e : sound es acts c -> (forall id, heard1 id e = []) -> middle (es ++ [e]) acts c [] c.
+Proof.
+  intros [A B C D E F] H. constructor; auto.
+  - rewrite app_nil_r. now apply core_silent.
+  - apply forth_refl.
+  - reflexivity.
+  - eapply channels_same; [| | | | |exact D]; auto. intros id k _. now rewrite heard_snoc, H, app_nil_r.
+Qed.
+Lemma request_quiet es c d : identifiers AtClient Bidi (r3_sid d) -> doored (me c) (heard es) (c_door c) -> channels es c -> channels (es ++ [H3Came d]) c.
+Proof.
+  intros N G Ch. eapply channels_same; [| | | | |exact Ch]; auto. intros id k I. rewrite heard_snoc, heard1_else, app_nil_r; [reflexivity|]. intros <-. exact (uni_request _ _ (dr_numbers _ _ _ G _ _ I) N).
+Qed.
+Lemma over_request es acts n c id : core es acts n c -> over3 c id = true -> identifiers AtClient Bidi id.
+Proof.
+  intros [K S] O. apply over_in in O as [O|O].
+  - unfold side in S. destruct (c_server c).
+    + destruct (se_gone _ S _ O) as (_ & l & L & _). exact (proj1 (in_lane _ _ _ _ _ K L)).
+    + destruct (as_plain _ _ _ S) as [E _]. rewrite E in O. destruct O.
+  - unfold replied in O. destruct (lane_of (m_lanes (c_out c)) id) as [o|] eqn:L; [|discriminate]. exact (proj1 (out_lane _ _ _ _ _ K L)).
+Qed.
+(** A request that the server refuses, or that the client has taken back. *)
+Lemma refuse3_right es acts n c id stop : core es acts n c -> c_server c = true -> stillness c -> identifiers AtClient Bidi id -> over3 c id = false ->
+  exists c' a, refuse3 c id stop = Goes c' a /\ core es (acts ++ a) n c' /\ forth c c' /\ stillness c' /\ quiet (c_server c) a /\ c_door c' = c_door c /\ c_ins c' = c_ins c /\ c_ack c' = c_ack c /\
+    resident_table (m_dec (c_in c')) = resident_table (m_dec (c_in c)) /\ c_life c' = c_life c /\ ((forall j, content1 c j) -> forall j, content1 c' j) /\
+    exists l, lane_of (m_lanes (c_in c')) id = Some l /\ l_quit l = true.
+Proof.
+  intros [K Se] Sv St Nu O. unfold side in Se. rewrite Sv in Se. unfold refuse3.
+  set (l := match lane_of (m_lanes (c_in c)) id with Some l => l | None => new_lane id Request end).
+  set (c0 := match lane_of (m_lanes (c_in c)) id with Some _ => c | None => with_in c (enroll (c_in c) id Request) end).
+  assert (X : base es acts c0 /\ lane_of (m_lanes (c_in c0)) id = Some l /\ l_quit l = false /\ l_dir l = Request /\ (forall j, j <> id -> lane_of (m_lanes (c_in c0)) j = lane_of (m_lanes (c_in c)) j) /\ stillness c0 /\ (c0 = c \/ c0 = with_in c (enroll (c_in c) id Request))).
+  { unfold c0, l. destruct (lane_of (m_lanes (c_in c)) id) as [x|] eqn:L.
+    - destruct (se_lanes _ Se _ _ L) as [D Q]. split; [exact K|]. split; [exact L|]. split; [destruct (l_quit x); [rewrite Q in O by reflexivity; discriminate|reflexivity]|]. auto.
+    - split; [now apply base_enroll|]. change (c_in (with_in c (enroll (c_in c) id Request))) with (enroll (c_in c) id Request). cbn [enroll m_lanes]. split; [rewrite lane_app, L; unfold lane_of; cbn; now rewrite Nat.eqb_refl|].
+      split; [reflexivity|]. split; [reflexivity|]. split; [|split; [|now right]].
+      + intros j N. rewrite lane_app. destruct (lane_of _ j); [reflexivity|]. unfold lane_of. cbn. now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence.
+      + unfold stillness. change (c_in (with_in c (enroll (c_in c) id Request))) with (enroll (c_in c) id Request). cbn [enroll m_lanes m_dec]. apply Forall_app. split; [exact St|]. constructor; [reflexivity|constructor]. }
+  destruct X as (X1 & X2 & X3 & X4 & X5 & X6 & X7).
+  set (c1 := with_gone (with_in c0 (cease (c_in c0) id)) id).
+  assert (F : c_server c0 = c_server c /\ c_name c0 = c_name c /\ c_jobs c0 = c_jobs c /\ c_out c0 = c_out c /\ c_gone c0 = c_gone c /\ c_got c0 = c_got c /\ c_cut c0 = c_cut c /\ c_door c0 = c_door c /\ c_ins c0 = c_ins c /\ c_ack c0 = c_ack c /\ m_log (c_in c0) = m_log (c_in c) /\ m_dec (c_in c0) = m_dec (c_in c) /\ c_life c0 = c_life c) by (destruct X7 as [-> | ->]; repeat split).
+  destruct F as (F1 & F2 & F3 & F4 & F5 & F6 & F7 & F8 & F9 & F10 & F11 & F12 & F13).
+  assert (Li : forall j, lane_of (m_lanes (c_in c1)) j = if j =? id then Some (RefH3Mind.left l) else lane_of (m_lanes (c_in c)) j).
+  { intros j. change (m_lanes (c_in c1)) with (change (m_lanes (c_in c0)) id RefH3Mind.left). rewrite change_lookup by reflexivity. destruct (Nat.eqb_spec j id) as [->|N]; [now rewrite X2|auto]. }
+  assert (B1 : base es (acts ++ [H3Drop id rejected_code]) c1) by (apply base_drop; [now apply base_cease with l|unfold over3, replied in *; change (c_gone (with_in c0 (cease (c_in c0) id))) with (c_gone c0); change (c_out (with_in c0 (cease (c_in c0) id))) with (c_out c0); now rewrite F4, F5]).
+  eexists _,_. split; [reflexivity|]. fold c1. split; [split|].
+  - destruct stop; [|exact B1]. change (acts ++ [H3Drop id rejected_code; H3Quit id rejected_code]) with (acts ++ [H3Drop id rejected_code] ++ [H3Quit id rejected_code]). rewrite app_assoc. now apply base_quit.
+  - unfold side. change (c_server c1) with (c_server c0). rewrite F1, Sv. apply serving_moves with (c := c) (id := id) (l' := RefH3Mind.left l); auto.
+    + intros j N. change (lane_of (m_lanes (c_out c0)) j = lane_of (m_lanes (c_out c)) j). now rewrite F4.
+    + intros j N. change (c_gone c1) with (id :: c_gone c0). rewrite F5. cbn [In]. split; [intros [E|E]; [congruence|exact E]|now right].
+    + intros _. apply over_in. left. now left.
+    + intros o Lo. change (lane_of (m_lanes (c_out c0)) id = Some o) in Lo. rewrite F4 in Lo. destruct (se_said _ Se _ _ Lo) as (l0 & h & Y1 & Y2 & [(i & I & A)]).
+      assert (Fi : l_fin o = false) by (apply over3_split in O as [_ O]; unfold replied in O; now rewrite Lo in O). rewrite Fi in A.
+      exists h. assert (El : l = l0) by (unfold l; now rewrite Y1). split; [rewrite El; exact Y2|]. constructor. exists i. rewrite Fi. auto.
+    + intros _. split; [|reflexivity]. change (replied c0 id = false). unfold replied. rewrite F4. apply over3_split in O as [_ O]. exact O.
+    + intros _ _ _. split; [now left|reflexivity].
+  - split; [repeat split; auto; exists [(Local,Abandon id (Some (Cancel id)))]; change (m_log (c_in c1)) with (m_log (c_in c0) ++ [(Local,Abandon id (Some (Cancel id)))]); now rewrite F11|].
+    split; [exact (still_ceased c0 id _ eq_refl X6)|]. split; [destruct stop; reflexivity|]. repeat (split; [first [exact F8|exact F9|exact F10|exact F13|change (resident_table (m_dec (c_in c0)) = resident_table (m_dec (c_in c))); now rewrite F12]|]).
+    split; [|exists (RefH3Mind.left l); rewrite Li, Nat.eqb_refl; auto].
+    intros Co j. destruct (Nat.eq_dec j id) as [->|N].
+    + intros y Ly. rewrite Li, Nat.eqb_refl in Ly. injection Ly as <-. change (c_server c1) with (c_server c0). rewrite F1, Sv. reflexivity.
+    + apply content_aside with (c := c) (id := id); auto; [|unfold peer_cut; now change (c_door c1) with (c_door c0); rewrite F8].
+      intros i Ni. rewrite Li, (proj2 (Nat.eqb_neq _ _) Ni). split; [reflexivity|]. split; [change (c_out c1) with (c_out c0); now rewrite F4|]. split; [change (c_gone c1) with (id :: c_gone c0); cbn [existsb]; now rewrite (proj2 (Nat.eqb_neq _ _) Ni), F5|].
+      unfold got. change (c_got c1) with (c_got c0). now rewrite F6.
+Qed.
+Lemma refused_middle es acts c e id stop : sound es acts c -> c_server c = true -> identifiers AtClient Bidi id -> over3 c id = false ->
+  (forall j, heard1 j e = [] \/ exists d, e = H3Came d /\ r3_sid d = id) -> fair (es ++ [e]) acts c (refuse3 c id stop).
+Proof.
+  intros [A B C D E F] Sv Nu O H. destruct (refuse3_right _ _ _ _ _ stop A Sv B Nu O) as (c' & a & R0 & R1 & R2 & R3 & R4 & R5 & R6 & R7 & R8 & R9 & R10 & l & R11 & R12). rewrite R0.
+  assert (Sv' : c_server c' = c_server c) by apply R2. assert (Jb : count c' = count c) by (unfold count; f_equal; apply R2). constructor; auto.
+  - rewrite Jb. destruct (H 0) as [_|(d & -> & Ed)].
+    + destruct R1 as [K S]. split; [|now apply side_more]. destruct e; try (apply base_silent; [reflexivity|exact K]). destruct (Nat.eq_dec (r3_sid d) id) as [Ed|N].
+      * subst id. now apply base_deaf with l.
+      * destruct (H (r3_sid d)) as [X|(d' & X & X')]; [|injection X as <-; contradiction]. apply base_silent; [|exact K]. intros j. destruct (Nat.eq_dec (r3_sid d) j) as [<-|Nj]; [exact X|now apply heard1_else].
+    + destruct R1 as [K S]. split; [|now apply side_more]. subst id. now apply base_deaf with l.
+  - apply channels_same with (es := es) (c := c); auto. intros j k I. rewrite heard_snoc. destruct (H j) as [->|(d & -> & Ed)]; [apply app_nil_r|]. rewrite heard1_else, app_nil_r; [reflexivity|].
+    intros X. rewrite <- X, Ed in I. exact (uni_request _ _ (dr_numbers _ _ _ (co_door _ _ _ (proj1 A)) _ _ I) Nu).
+  - unfold lifeful in *. now rewrite R9, Sv', E, Sv.
+Qed.
+Lemma number_top n : (Z.of_nat n <? 2 ^ 62)%Z = true -> in_range n.
+Proof. intros H. now apply Z.ltb_lt. Qed.
+Lemma last_above c id l : lane_of (m_lanes (c_in c)) id = Some l -> id < last_id c.
+Proof.
+  intros L. apply lane_in in L as [I <-]. unfold last_id, lane_ids. induction (m_lanes (c_in c)) as [|x ls IH]; [destruct I|]. cbn [map fold_right]. destruct I as [->|I]; [lia|specialize (IH I); lia].
+Qed.
+Lemma last_round es acts c : base es acts c -> last_id c mod 4 = 0.
+Proof.
+  intros K. pose proof (he_lanes _ _ _ _ _ _ (co_in _ _ _ K)) as F. unfold last_id, lane_ids. induction (m_lanes (c_in c)) as [|x ls IH]; [reflexivity|]. inversion F as [|? ? [[_ M] _ _ _ _ _ _ _] F']; subst. cbn [map fold_right].
+  destruct (Nat.max_spec (l_id x + 4) (fold_right Nat.max 0 (map (fun id => id + 4) (map l_id ls)))) as [[_ ->]|[_ ->]]; [auto|]. rewrite Nat.Div0.add_mod, M. reflexivity.
+Qed.
+Lemma late_cut c id : late c id = false -> forall k, c_cut c = Some k -> id < k.
+Proof. unfold late. intros L k E. rewrite E in L. now apply Nat.leb_gt in L. Qed.
+Theorem request_fair es acts c d : sound es acts c -> c_life c = Running3 -> identifiers AtClient Bidi (r3_sid d) -> fair (es ++ [H3Came d]) acts c (request_step c d).
+Proof.
+  intros So R Nu. pose proof So as [[K S] B C D E F]. unfold request_step. cbv zeta. unfold known. destruct (lane_of (m_lanes (c_in c)) (r3_sid d)) as [l|] eqn:L.
+  - apply settle_fair; [split|exact R| |].
+    + now apply base_pour with l.
+    + apply side_more. apply side_onward with c; [exact S|repeat split| |now apply cut_same]. intros j.
+      change (m_lanes (c_in (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c)) (r3_sid d) (poured (r3_data d) (r3_fin d))).
+      rewrite change_lookup by (intros x; unfold poured; now destruct (_ || _)). destruct (lane_of (m_lanes (c_in c)) j) as [x|] eqn:X; [|now destruct (j =? _)].
+      pose proof (pour_later (c_in c) (r3_sid d) (r3_data d) (r3_fin d) _ _ X) as (y & Y1 & Y2). cbn [pour m_lanes] in Y1. rewrite change_lookup in Y1 by (intros z; unfold poured; now destruct (_ || _)). rewrite X in Y1.
+      exists y. split; [exact Y1|]. split; [exact Y2|]. destruct (j =? _); cbn in Y1; injection Y1 as <-; [unfold poured; now destruct (_ || _)|reflexivity].
+    + repeat split. exists []. now rewrite app_nil_r.
+    + change (channels (es ++ [H3Came d]) (with_in c (pour (c_in c) (r3_sid d) (r3_data d) (r3_fin d)))). eapply channels_same; [reflexivity| | | | |exact (request_quiet _ _ _ Nu (co_door _ _ _ K) D)]; reflexivity.
+  - destruct (c_server c) eqn:Sv; [|discriminate]. cbn [negb]. unfold side in S. rewrite Sv in S.
+    assert (O : over3 c (r3_sid d) = false).
+    { destruct (over3 c (r3_sid d)) eqn:O; [|reflexivity]. exfalso. apply over_in in O as [O|O]; [destruct (se_gone _ S _ O) as (_ & l & X & _); congruence|].
+      unfold replied in O. destruct (lane_of (m_lanes (c_out c)) _) as [o|] eqn:X; [|discriminate]. destruct (se_said _ S _ _ X) as (l & h & Y & _). congruence. }
+    destruct (late c (r3_sid d)) eqn:La.
+    { apply refused_middle; auto. intros j. right. eauto. }
+    set (c0 := with_in c (enroll (c_in c) (r3_sid d) Request)).
+    assert (K0 : base es acts c0) by now apply base_enroll.
+    assert (Li : forall j, lane_of (m_lanes (c_in c0)) j = if j =? r3_sid d then Some (new_lane (r3_sid d) Request) else lane_of (m_lanes (c_in c)) j).
+    { intros j. change (m_lanes (c_in c0)) with (m_lanes (c_in c) ++ [new_lane (r3_sid d) Request]). rewrite lane_app. destruct (Nat.eqb_spec j (r3_sid d)) as [->|N]; [rewrite L; unfold lane_of; cbn; now rewrite Nat.eqb_refl|].
+      destruct (lane_of _ j); [reflexivity|]. unfold lane_of. cbn. now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence. }
+    assert (S0 : serving c0).
+    { apply over3_split in O as [O1 O2]. apply serving_moves with (c := c) (id := r3_sid d) (l' := new_lane (r3_sid d) Request); auto; try reflexivity.
+      - discriminate.
+      - intros o X. change (lane_of (m_lanes (c_out c)) (r3_sid d) = Some o) in X. destruct (se_said _ S _ _ X) as (l & h & Y & _). congruence.
+      - intros k X Y. pose proof (late_cut _ _ La _ X). lia. }
+    assert (L0 : lane_of (m_lanes (c_in c0)) (r3_sid d) = Some (new_lane (r3_sid d) Request)) by (now rewrite Li, Nat.eqb_refl).
+    change (pour (enroll (c_in c) (r3_sid d) Request) (r3_sid d) (r3_data d) (r3_fin d)) with (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d)).
+    change (with_in c (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d))) with (with_in c0 (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d))).
+    apply settle_fair; [split|exact R| |].
+    + now apply base_pour with (new_lane (r3_sid d) Request).
+    + apply side_more. apply side_onward with c0; [unfold side; change (c_server c0) with (c_server c); now rewrite Sv|repeat split| |now apply cut_same]. intros j.
+      change (m_lanes (c_in (with_in c0 (pour (c_in c0) (r3_sid d) (r3_data d) (r3_fin d))))) with (change (m_lanes (c_in c0)) (r3_sid d) (poured (r3_data d) (r3_fin d))).
+      rewrite change_lookup by (intros x; unfold poured; now destruct (_ || _)). destruct (lane_of (m_lanes (c_in c0)) j) as [x|] eqn:X; [|now destruct (j =? _)].
+      pose proof (pour_later (c_in c0) (r3_sid d) (r3_data d) (r3_fin d) _ _ X) as (y & Y1 & Y2). cbn [pour m_lanes] in Y1. rewrite change_lookup in Y1 by (intros z; unfold poured; now destruct (_ || _)). rewrite X in Y1.
+      exists y. split; [exact Y1|]. split; [exact Y2|]. destruct (j =? _); cbn in Y1; injection Y1 as <-; [unfold poured; now destruct (_ || _)|reflexivity].
+    + repeat split. exists []. now rewrite app_nil_r.
+    + eapply channels_same; [reflexivity| | | | |exact (request_quiet _ _ _ Nu (co_door _ _ _ K) D)]; reflexivity.
+Qed.
+Theorem uni_fair es acts c d : sound es acts c -> c_life c = Running3 -> identifiers (opposite (me c)) Uni (r3_sid d) -> fair (es ++ [H3Came d]) acts c (uni_came c d).
+Proof.
+  intros So R Nu. pose proof So as [K B C D E F]. unfold uni_came. cbv zeta. destruct (uni_step _ _ _ _ _) as [dr'|b] eqn:U; [|discriminate].
+  pose proof (uni_core _ _ _ _ _ _ K Nu U) as K1. set (c1 := with_door c dr') in *. destruct (kind_of (d_kinds dr') (r3_sid d)) as [k|] eqn:Kd.
+  2: { apply settle_fair; [exact K1|exact R|repeat split; exists []; now rewrite app_nil_r|]. eapply channels_other; eauto; congruence. }
+  assert (Oth : k <> HFH3Control.Encoder -> k <> HFH3Control.Decoder -> fair (es ++ [H3Came d]) acts c (settle c1)).
+  { intros N1 N2. apply settle_fair; [exact K1|exact R|repeat split; exists []; now rewrite app_nil_r|]. eapply channels_other; eauto; congruence. }
+  assert (Ty : HFH3Audit.typed (me c) (d_kinds dr') (r3_sid d) k) by (split; [exact Nu|now apply kind_in]).
+  destruct k; try (apply Oth; discriminate).
+  - destruct (encoder_reads _ _ _ _ _ _ K D Nu U Kd) as (rest & Tr & Dr). set (y := c_ins c ++ payload (c_door c) (r3_sid d) (r3_data d)) in *.
+    change (c_ins c1) with (c_ins c). fold y. change (c_in c1) with (c_in c).
+    pose proof (instruct_right (me c) (d_kinds dr') (m_dec fresh_in) (r3_sid d) Ty (S (length y)) (c_in c) y (co_in _ _ _ (proj1 K1))) as I.
+    destruct (instruct _ _ _ _) as [[m z]|w].
+    + destruct I as (I1 & I2 & (ys & I3 & _) & I4 & _). set (c2 := with_ins (with_in c1 m) z). apply settle_fair; [|exact R|repeat split; exists ys; exact I3|].
+      * destruct K1 as [K1 S1]. split.
+        -- destruct K1 as [X1 X2 X3 X4 X5 X6 X7 X8 X9 X10]. constructor; auto; change (c_in c2) with m; rewrite I2; auto.
+        -- apply side_onward with c1; [exact S1|repeat split| |now apply cut_same]. intros j. change (c_in c2) with m. rewrite I2. change (c_in c1) with (c_in c). destruct (lane_of _ j) as [x|]; [|reflexivity]. exists x. split; [reflexivity|]. split; [apply evolves_refl|reflexivity].
+      * destruct (uni_door _ _ _ _ _ _ K Nu U) as [Do _]. pose proof (dr_streams _ _ _ Do) as Ss. constructor.
+        -- intros j J. change (d_kinds (c_door c2)) with (d_kinds dr') in J. assert (j = r3_sid d) as -> by exact (unique_critical _ _ HFH3Control.Encoder _ _ Ss eq_refl J (proj2 Ty)).
+           exists rest. split; [exact Tr|]. eapply drained_trans; [exact Dr|exact I4].
+        -- intros N. destruct N. exact (in_map snd _ _ (proj2 Ty)).
+        -- intros j J. change (d_kinds (c_door c2)) with (d_kinds dr') in J. assert (N : j <> r3_sid d) by (intros ->; pose proof (this_kind _ _ _ _ _ _ K Nu U _ _ J Kd); discriminate).
+           destruct (other_stream _ _ _ _ _ _ K Nu U _ _ J N) as [J1 ->]. exact (ch_ack _ _ D _ J1).
+        -- intros N. apply (ch_quiet _ _ D). exact (still_none _ _ _ _ _ _ K Nu U _ N).
+    + destruct I as (u & v & _ & [(-> & _)|[(-> & _)|(-> & _)]]); discriminate.
+  - destruct (decoder_reads _ _ _ _ _ _ K D Nu U Kd) as (rest & Tr & Dr). set (y := c_ack c ++ payload (c_door c) (r3_sid d) (r3_data d)) in *.
+    change (c_ack c1) with (c_ack c). fold y. pose proof (attend_right (S (length y)) y) as I. destruct (attend _ _) as [z|]; [|discriminate].
+    destruct (uni_door _ _ _ _ _ _ K Nu U) as [Do _]. pose proof (dr_streams _ _ _ Do) as Ss. cbn [fair]. set (c2 := with_ack c1 z). constructor.
+    + rewrite app_nil_r. destruct K1 as [[X1 X2 X3 X4 X5 X6 X7 X8 X9 X10] S1]. split; [constructor; auto|]. unfold side in *. change (c_server c2) with (c_server c1). destruct (c_server c1); destruct S1; constructor; auto.
+    + repeat split. exists []. now rewrite app_nil_r.
+    + exact B.
+    + intros j. apply (no_goaway_content c c2); auto. unfold peer_cut. change (c_door c2) with dr'.
+      pose proof (proj2 (uni_facts _ _ _ _ _ _ _ (co_door _ _ _ (proj1 K)) Nu U)) as X. rewrite Kd in X. destruct X as [X _]. now rewrite X by discriminate.
+    + reflexivity.
+    + constructor.
+      * intros j J. change (d_kinds (c_door c2)) with (d_kinds dr') in J. assert (N : j <> r3_sid d) by (intros ->; pose proof (this_kind _ _ _ _ _ _ K Nu U _ _ J Kd); discriminate).
+        destruct (other_stream _ _ _ _ _ _ K Nu U _ _ J N) as [J1 ->]. exact (ch_ins _ _ D _ J1).
+      * intros N. apply (ch_none _ _ D). exact (still_none _ _ _ _ _ _ K Nu U _ N).
+      * intros j J. change (d_kinds (c_door c2)) with (d_kinds dr') in J. assert (j = r3_sid d) as -> by exact (unique_critical _ _ HFH3Control.Decoder _ _ Ss eq_refl J (proj2 Ty)).
+        exists rest. split; [exact Tr|]. eapply heeded_trans; [exact Dr|exact I].
+      * intros N. destruct N. exact (in_map snd _ _ (proj2 Ty)).
+    + exact E.
+Qed.
+Lemma leave_fair es acts c : sound es acts c -> c_life c = Running3 -> fair (es ++ [H3Leave]) acts c (leave3 c).
+Proof.
+  intros So R. pose proof (sound_middle _ _ _ H3Leave So (fun _ => eq_refl)) as Idle. unfold leave3. destruct (c_server c) eqn:Sv; [|exact Idle]. destruct (c_cut c) as [k|] eqn:Ct; [exact Idle|].
+  destruct (_ <? _)%Z eqn:Rg; [|exact Idle]. apply number_top in Rg. clear Idle. destruct So as [[K S] B C D E F]. set (n := last_id c) in *. cbn [fair].
+  assert (Nr : over3 c (my_control true) = false).
+  { destruct (over3 c (my_control true)) eqn:O; [|reflexivity]. pose proof (over_request _ _ _ _ _ (conj K S) O) as [_ M]. vm_compute in M. discriminate. }
+  constructor.
+  - split.
+    + apply base_silent; [reflexivity|]. destruct K as [X1 X2 X3 X4 X5 X6 X7 X8 X9 X10]. rewrite Ct, Sv, app_nil_r in X7. constructor; auto.
+      * change (c_server (with_cut c n)) with (c_server c). change (c_cut (with_cut c n)) with (Some n). rewrite Sv. rewrite sent_app, X7. unfold sent. cbn [flat_map sent1]. now rewrite Nat.eqb_refl, app_nil_r.
+      * intros id Nc Nd. change (c_server (with_cut c n)) with (c_server c) in Nc. rewrite Sv in Nc. rewrite sent_else by congruence. apply X8; [now rewrite Sv|exact Nd].
+      * intros id. rewrite shut_app, X9. cbn [shut existsb shut1]. now rewrite !orb_false_r.
+      * apply orderly_snoc; [exact X10|]. intros id U. cbn [uses] in U. apply Nat.eqb_eq in U. subst id. now rewrite X9.
+    + unfold side in *. change (c_server (with_cut c n)) with (c_server c). rewrite Sv in *. destruct S as [S1 S2 S3 S4 S5]. constructor; auto.
+      intros m [= <-]. split; [exact (last_round _ _ _ K)|]. split; [exact Rg|]. intros id l Le L. pose proof (last_above c _ _ L). unfold n in Le. lia.
+  - repeat split. exists []. now rewrite app_nil_r.
+  - exact B.
+  - intros j. now apply (no_goaway_content c (with_cut c n)).
+  - rewrite Sv. now apply quiet_send.
+  - eapply channels_same; [| | | | |exact D]; auto. intros id k _. rewrite heard_snoc. apply app_nil_r.
+  - exact E.
+Qed.
+Lemma code_not_stuck es acts c w : w <> Stuck -> fair es acts c (Stops w). Proof. auto. Qed.
+Theorem running_fair es acts c e : sound es acts c -> c_life c = Running3 -> fair (es ++ [e]) acts c (running_step c e).
+Proof.
+  intros So R. pose proof So as [[K S] B C D E F]. destruct e as [p|d|id code|id code| |]; cbn [running_step]; try discriminate.
+  - cbv zeta. destruct (peer_uni _ _) eqn:U; [apply uni_fair; auto; now apply peer_uni_right|]. destruct (request_id _) eqn:Q; [apply request_fair; auto; now apply request_right|]. destruct (_ && _); discriminate.
+  - destruct (peer_uni _ _) eqn:U; [destruct (uni_reset _ _); [discriminate|]; apply sound_middle; auto|]. destruct (request_id _) eqn:Q; [|destruct (_ && _); discriminate]. apply request_right in Q.
+    destruct (c_server c) eqn:Sv.
+    + destruct (over3 c id) eqn:O; [apply sound_middle; auto|]. apply refused_middle; auto.
+    + unfold known. destruct (lane_of (m_lanes (c_in c)) id) as [l|] eqn:L; [|discriminate]. destruct (got c id) eqn:G; [apply sound_middle; auto|].
+      set (c0 := with_in c (cease (c_in c) id)). set (c1 := with_got c0 (id,WasReset3 code)).
+      unfold side in S. rewrite Sv in S. assert (Q' : l_quit l = false) by (destruct (l_quit l) eqn:X; [rewrite (as_quit _ _ _ S _ _ L X) in G; discriminate|reflexivity]). destruct (in_lane _ _ _ _ _ K L) as (_ & Il & _).
+      assert (Li : forall j, lane_of (m_lanes (c_in c1)) j = if j =? id then Some (RefH3Mind.left l) else lane_of (m_lanes (c_in c)) j).
+      { intros j. change (m_lanes (c_in c1)) with (change (m_lanes (c_in c)) id RefH3Mind.left). rewrite change_lookup by reflexivity. destruct (Nat.eqb_spec j id) as [->|]; [now rewrite L|reflexivity]. }
+      assert (K1 : core (es ++ [H3Reset id code]) acts (count c1) c1).
+      { split; [apply base_got; apply base_silent; [reflexivity|now apply base_cease with l]|]. unfold side. change (c_server c1) with (c_server c). rewrite Sv.
+        eapply asking_got with (c := c) (id := id) (l := l) (l' := RefH3Mind.left l) (x := WasReset3 code); eauto; try reflexivity; [now apply asking_more|].
+        split; [reflexivity|]. change (l_id (RefH3Mind.left l)) with (l_id l). rewrite Il. apply in_or_app. right. now left. }
+      assert (St : stillness c1) by exact (still_ceased c id _ eq_refl B).
+      assert (Co : forall j, content1 c1 j).
+      { intros j. destruct (Nat.eq_dec j id) as [->|N].
+        - intros x _. change (c_server c1) with (c_server c). rewrite Sv. left. unfold c1. rewrite got_more. cbn [fst]. rewrite Nat.eqb_refl. apply orb_true_r.
+        - apply content_aside with (c := c) (id := id); auto. intros i Ni. rewrite Li, (proj2 (Nat.eqb_neq _ _) Ni). split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+          unfold c1. rewrite got_more. cbn [fst]. rewrite (proj2 (Nat.eqb_neq id i)) by congruence. apply orb_false_r. }
+      destruct (finish_right _ _ _ _ K1 R St Co) as (c' & a & -> & A1 & A2 & A3 & A4 & A5 & A6). pose proof A2 as [(E1 & E2 & E3 & E4 & E5 & E6 & E7) _ T]. cbn [fair]. constructor; auto.
+      * replace (count c') with (count c1) by (unfold count; now rewrite E3). exact A1.
+      * eapply forth_trans; [|exact (kin_forth _ _ A2)]. repeat split. exists [(Local,Abandon id (Some (Cancel id)))]. reflexivity.
+      * eapply channels_same; [|exact E4|exact E5|exact E6|exact T|]; [reflexivity|]. eapply channels_same; [| | | | |exact D]; auto. intros j k _. rewrite heard_snoc. apply app_nil_r.
+      * unfold lifeful. change (c_server c1) with (c_server c) in E1. now rewrite E1, Sv.
+  - destruct (my_critical c id); [discriminate|]. destruct (_ && _) eqn:Q; [|apply sound_middle; auto]. rewrite !andb_true_iff, negb_true_iff in Q. destruct Q as [[Q1 Q2] Q3].
+    apply refused_middle; auto. now apply request_right.
+  - now apply leave_fair.
+Qed.
+
+(** ** With what the reading tells the peer *)
+Lemma orderly_insert a b s : orderly (a ++ b) -> (forall id, shut1 id s = false) -> (forall id, uses id s = true -> shut (a ++ b) id = false) -> orderly (a ++ s :: b).
+Proof.
+  intros O N U x q y id E V. assert (Sh : forall p j, shut (p ++ [s]) j = shut p j) by (intros p j; rewrite shut_app; cbn; now rewrite N, !orb_false_r).
+  revert x E. enough (G : forall x, a ++ s :: b = x ++ q :: y -> (exists z, a = x ++ q :: z) \/ (x = a /\ q = s) \/ exists z, x = a ++ s :: z /\ b = z ++ q :: y).
+  { intros x E. destruct (G _ E) as [(z & ->)|[[-> ->]|(z & -> & ->)]].
+    - eapply O; [rewrite <- app_assoc; reflexivity|exact V].
+    - specialize (U _ V). rewrite shut_app in U. now apply orb_false_iff in U.
+    - change (a ++ s :: z) with (a ++ [s] ++ z). rewrite app_assoc, shut_app, Sh, <- shut_app. eapply O; [rewrite <- app_assoc; reflexivity|exact V]. }
+  clear. induction a as [|p a IH]; intros [|w x] E; cbn [app] in E.
+  - injection E as -> _. right. left. auto.
+  - injection E as -> ->. right. right. exists x. auto.
+  - injection E as -> _. left. exists a. reflexivity.
+  - injection E as -> E. destruct (IH _ E) as [(z & ->)|[[-> ->]|(z & -> & ->)]]; [left; exists z|right; left|right; right; exists z]; auto.
+Qed.
+Lemma base_insert es acts a c x : base es (acts ++ a) c -> over3 c (my_decoder (c_server c)) = false -> base es (acts ++ H3Send (my_decoder (c_server c)) x false :: a) c.
+Proof.
+  intros [A B C D E F G H I J] O. pose proof (tells_apart (c_server c)) as Ap.
+  assert (S : forall id, id <> my_decoder (c_server c) -> sent (acts ++ H3Send (my_decoder (c_server c)) x false :: a) id = sent (acts ++ a) id).
+  { intros id N. rewrite !sent_app. f_equal. unfold sent. cbn [flat_map sent1]. now rewrite (proj2 (Nat.eqb_neq _ _)) by congruence. }
+  constructor; auto.
+  - now rewrite S.
+  - intros id Nc Nd. rewrite S by exact Nd. auto.
+  - intros id. rewrite <- I, !shut_app. reflexivity.
+  - apply orderly_insert; [exact J|reflexivity|]. intros id U. cbn [uses] in U. apply Nat.eqb_eq in U. subst id. now rewrite I.
+Qed.
+Theorem live_right es acts c e : sound es acts c -> c_life c = Running3 ->
+  match live_step c e with Stops w => w <> Stuck | Goes c' a => sound (es ++ [e]) (acts ++ a) c' /\ forth c c' end.
+Proof.
+  intros So R. pose proof (running_fair _ _ _ e So R) as M. unfold live_step. destruct (running_step c e) as [c' a|w]; [|exact M]. cbn [fair] in M. destruct M as [M1 M2 M3 M4 M5 M6 M7].
+  split; [|exact M2]. destruct M2 as (Sv & _ & _ & ys & L). pose proof (so_told _ _ _ So) as T. unfold quiet in M5.
+  assert (Ov : over3 c' (my_decoder (c_server c')) = false).
+  { destruct (over3 c' (my_decoder (c_server c'))) eqn:O; [|reflexivity]. pose proof (over_request _ _ _ _ _ M1 O) as [_ X]. destruct (c_server c'); vm_compute in X; discriminate. }
+  assert (Tb : tell_back c c' = match flat_map write_feedback (reports ys) with [] => [] | x => [H3Send (my_decoder (c_server c)) x false] end) by (unfold tell_back; now rewrite L, skipn_app, skipn_all, Nat.sub_diag).
+  constructor; auto.
+  - split; [|exact (proj2 M1)]. rewrite Tb. destruct (flat_map write_feedback (reports ys)) as [|x xs]; [exact (proj1 M1)|]. rewrite <- Sv. apply base_insert; [exact (proj1 M1)|exact Ov].
+  - rewrite Sv, sent_app, T. unfold sent. rewrite flat_map_app. fold (sent a (my_decoder (c_server c))). rewrite M5, app_nil_r, L. unfold reports. rewrite !flat_map_app, <- app_assoc. f_equal. f_equal.
+    rewrite Tb. unfold reports. destruct (flat_map write_feedback (flat_map report1 ys)); [reflexivity|]. cbn [flat_map sent1]. now rewrite Nat.eqb_refl, app_nil_r.
 Qed.
