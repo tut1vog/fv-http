@@ -326,7 +326,7 @@ RS-IV 的 `hcc_exactly`：HCCSafe 当且仅当 Done、AllRead 与 OriginsRead �
 
 1. **F288 的检查能力。** `scripts/check-baseline21.py` 用正则表达式检查定理名字存在、数量为 21、不重复、证明文件中没有 Admitted 或公理、报告提及定理。它不能保证“改坏任何一条都会失败”：定理保留原名而结论被削弱（例如改为 `True`），名字检查仍会通过；数量为 21 也不保证单元集合没有被替换。语义保护要靠冻结的 Rocq 回归模块，逐项写出预期的定理类型，并固定 21 项的编号集合与证据等级（F300）。
 2. **`fwd1rc` 尚未接入。** 两跳判定器 `UV02T.J21q` 的响应转换仍是 `UConvR.fwd1r`：响应专用字段表已接入，Date、Content-Length 与认证字段的重建约束在 `UConvR2.fwd1rc` 中独立建模，但最终两跳判定尚未使用它们（F299）。
-3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。
+3. **V-C7 的空声明。** `UV02T.h1q` 的完整性是 `UV02.QComplete []`：第二跳使用空的未消费声明列表，V-C7 的完整能力还没有通过这个接口传进两跳判定器（F301）。（已由第二十六节 `UV02U` 处理。）
 
 V-C8 已由用户正式批准纳入 v0.2（`UHead.head_f260`、`UHead.after_f260`），保留两项限制：观察仍由 HS 手工装配；尚无一般的自动忠实投影定理。
 
@@ -374,3 +374,14 @@ SD-TR 的 `TRBegun`（TR13 至 TR16，证明由 SD-TR 写，引用上面的定�
 1. **安全裁决必须显式包含相容执行域。** `UDomain` 对执行集 `D`、观察映射 `obs` 与性质 `OK` 定义 `SafeIn D o`（`D` 中观察为 `o` 的执行都 OK，且至少一条）、`ViolIn`、`GapIn`（两种都有）、`IllIn`（一条都没有）。结果：`in_verdicts`（至多一种成立）；`narrow_safe`（缩小执行域后，只要仍有该观察的执行，Safe 与 Viol 保持不变）；`gap_undecidable`（域内有 Gap 观察时，观察上的任何谓词，可计算与否，都不能在该域上等价于 OK，即 RS 的 `blind_pair` 的抽象形式）；`decidable_no_gap`（反过来，若某个观察谓词在域上等价于 OK，则没有 Gap 观察）。全部不依赖公理。
    v0.2 的裁决（`UObsD.DSafe`、`UObsC.CSafe` 等）是对截面的判断，其执行域随之写明：截面等于给定截面、并由所述网关模型抽取出来的执行。以后每条 Safe、Viol、Gap 的结论都要注明执行域；同一观察在较窄的域上可能从 Gap 变为 Safe（RS 的 Patient 域），这不是放松冲突判定，而是换了陈述的域，必须单独登记。
 2. **遇到 Gap 时双向审查。** 一个 Gap 可能是观察遗漏了有独立安全意义的事实，也可能是候选定义要求了目标安全性质并不需要的事实（RS-V 首次给出了后一种的完整见证）。以后登记 Gap 时同时写明两项：所缺事实是什么；该事实是否为目标性质所必需。后者若不必需，作为候选修订登记，不直接改冻结的定义。例：本文件 `UObsC.CLUnk` 的 Gap 所缺的是代理计算长度的证据，对“响应内容长度与转发内容一致”这一性质是必需的，因此保留为 Gap。
+
+## 二十六、F301：V-C7 的未消费请求从观察导出（`theories/UV02U.v`）
+
+`UV02T.h1q` 的第二跳完整性是 `UV02.QComplete []`，V-C7 的能力没有进入两跳判定（第二十节限制 3）。未消费列表其实不必声明：`UClose.Unconsumed o u` 本身是观察中的事实（读方关闭了连接、没有读到请求 `k`），`uncons o` 是它在已写请求中允许的最大列表。
+
+- `uncons_ok`：`Unconsumed o (uncons o)`；`uncons_max`：任何满足事实的已写请求都在 `uncons o` 中。
+- `qcomp_mono`：完整性对列表单调。
+- `complete_nil_u`、`tcomplete_u`：空列表下完整的，用 `uncons` 也完整；`J21u` 只改第二跳的完整性，有效性与冲突与 `J21q` 定义上相同（`twfv_u`、`tconf_u`）。因此 `tsafe_u`：Safe 保持 Safe；`tviol_u`：违反集合不变；`tgap_u_of`：新的 Gap 原来也是 Gap。冲突判定没有任何放松，变化只在完整性层。
+- `r_unread_u`：V-C7 的回归 `UV02.r_unread_safe` 不再需要声明，`UClose.sent_unread` 在 `h1qu` 下安全；`r_unread_q`：在 `h1q` 下不安全。
+
+按第二十五节的双向审查：此前的 Gap 所缺的不是观察事实（事实已在观察中），而是接口把列表固定为空，属于候选定义多要求了一项声明。`UObsD`、`UObsC` 仍以 `J21q` 为基础，改用 `J21u` 留在下一步。
