@@ -366,7 +366,7 @@ Proof.
   - destruct G as (Sc & M & G). destruct Le as [[_ ->]|(_ & d & -> & Ar)]; [destruct G as [(d & X & _)|(code & X)]; discriminate|]. destruct G as [(d' & X & E)|(code & X)]; [injection X as <-|discriminate].
     destruct Ar as [(ps & P & _)|(y & Gr & _)]; [pose proof (proj2 (proj1 (script_request _ _ _ P))) as N|pose proof (proj2 (greeting_uni _ _ _ Gr)) as N]; rewrite E, M in N; [discriminate|destruct (c_server c0); discriminate].
   - unfold outside in G. destruct A as [[W ->]|(So & Rn & _)].
-    + rewrite (proj1 (opened_fresh _ Op)) in G. destruct Le as [[_ ->]|(N & d & -> & _)]; [now apply G|]. destruct W as [_ W]. destruct (events3 t) as [|x es]; [now apply N|]. inversion W; subst. destruct (supplied_events _ _ _ S0 _ (or_introl eq_refl)) as [X|(q & X)]; discriminate.
+    + rewrite (proj1 (opened_fresh _ Op)) in G. destruct Le as [[_ ->]|(N & d & -> & _)]; [now apply G|]. destruct W as [_ W]. destruct (events3 t) as [|x es]; [now apply N|]. inversion W as [|? ? [I|(j & I)] _]; subst; destruct (supplied_events _ _ _ S0 _ (or_introl eq_refl)) as [X|(q & X)]; discriminate.
     + rewrite Rn in G. destruct Le as [[E ->]|(_ & d & -> & Ar)].
       * assert (t = []) as -> by (destruct t; [reflexivity|discriminate]). pose proof (proj1 (opened_fresh _ Op)) as W0. inversion R as [|t' c' e' R' E1 E2]; [congruence|destruct t'; discriminate].
       * destruct G as (G1 & G2 & _). rewrite Mo in G1. destruct Ar as [(ps & P & _)|(y & Gr & _)]; [|exact (G1 (greeting_uni _ _ _ Gr))]. destruct (script_request _ _ _ P) as (Nu & Nt & Ej). destruct G2 as [G2|[Sc G2]]; [exact (G2 Nu)|].
@@ -447,7 +447,7 @@ Theorem step_closing es c e c' a : running_step c e = Goes c' a -> closing es c 
 Proof.
   intros H C.
   assert (Dull : keeps c c' -> (forall d, e = H3Came d -> ~ identifiers AtClient Bidi (r3_sid d)) -> closing (es ++ [e]) c') by (intros K D; apply closing_snoc; [now apply closing_keeps with c|intros d E _ Nu; destruct (D _ E Nu)]).
-  destruct e as [p|d|id code|id code| |]; cbn [running_step] in H; try discriminate.
+  destruct e as [p|d|id code|id code| | |id]; cbn [running_step] in H; try discriminate.
   - cbv zeta in H. destruct (peer_uni _ _) eqn:U.
     + apply peer_uni_right in U. apply Dull; [|intros d' [= <-] Nu; exact (uni_request _ _ U Nu)]. unfold uni_came in H. cbv zeta in H. destruct (uni_step _ _ _ _ _) as [dr|]; [|discriminate].
       assert (K0 : forall c1, m_lanes (c_in c1) = m_lanes (c_in c) -> c_cut c1 = c_cut c -> settle c1 = Goes c' a -> keeps c c') by (intros c1 E1 E2 E3; eapply keeps_trans; [now apply keeps_same with (c' := c1)|now apply settle_keeps with a]).
@@ -474,15 +474,19 @@ Proof.
   - apply Dull; [|discriminate]. destruct (my_critical c id); [discriminate|]. destruct (_ && _); [exact (proj1 (refuse3_keeps _ _ _ _ _ H))|injection H as <- _; now apply keeps_same].
   - destruct C as [C1 C2]. split; [|intros N; destruct N; apply in_or_app; right; now left]. intros d I. apply in_app_or in I as [I|[I|[]]]; [|discriminate].
     unfold leave3 in H. destruct (c_server c), (c_cut c); try (injection H as <- _; now apply C1). destruct (_ <? _)%Z; injection H as <- _; now apply C1.
+  - apply Dull; [|discriminate]. unfold cancel3 in H. destruct (negb _); [injection H as <- _; now apply keeps_same|]. destruct (c_server c).
+    + destruct (over3 c id); [injection H as <- _; now apply keeps_same|exact (proj1 (refuse3_keeps _ _ _ _ _ H))].
+    + destruct (got c id); [injection H as <- _; now apply keeps_same|]. cbn [leave and_then] in H. destruct (finish _) as [c2 a2|] eqn:F; [|discriminate]. injection H as <- _.
+      eapply keeps_trans; [|exact (finish_keeps _ _ _ F)]. now apply keeps_cease with id.
 Qed.
 Theorem run_closing c0 t c : opened3 c0 -> runs3 c0 t c -> c_life c = Running3 -> closing (events3 t) c.
 Proof.
   intros Op R. induction R as [|t c e R IH]; [intros X; rewrite (proj1 (opened_fresh _ Op)) in X; discriminate|]. rewrite events3_snoc. unfold conn3_did. destruct (c_life c) as [| | |w] eqn:Li.
   - assert (W : waiting t /\ c = c0).
     { pose proof (coursed _ _ _ Op R) as Co. inversion Co as [t1 c1 [A|(_ & X & _)] E1 E2|t1 c1 _ X _ E1 E2|t1 c1 A E1 E2|t1 c1 e1 w A B D E1 E2|t1 c1 e1 A [B|(w & B)] E1 E2]; subst; try congruence; discriminate. }
-    destruct W as [[_ W] ->]. destruct e as [p|d|id code|id code| |]; cbn [fst]; try discriminate; [|congruence].
+    destruct W as [[_ W] ->]. destruct e as [p|d|id code|id code| | |id]; cbn [fst]; try discriminate; [|congruence|congruence].
     destruct (bytes_eqb p alpn_h3); [|discriminate]. destruct (begin3 c0) as [c' a|w] eqn:B; [|discriminate]. cbn [fst]. intros _. split.
-    + intros d I. exfalso. apply in_app_or in I as [I|[I|[]]]; [|discriminate]. rewrite Forall_forall in W. specialize (W _ I). discriminate.
+    + intros d I. exfalso. apply in_app_or in I as [I|[I|[]]]; [|discriminate]. rewrite Forall_forall in W. destruct (W _ I) as [X|(q & X)]; discriminate.
     + intros _. assert (C0 : c_cut c0 = None).
       { destruct Op as [(name & ->)|(name & jobs & E)]; [reflexivity|]. unfold conn3_client in E. destruct (_ && _); [now injection E as <-|discriminate]. }
       unfold begin3 in B. eapply then_keeps with (c := c0) in B; [rewrite (proj1 B); exact C0|intros c1 b [= <- _]; now apply keeps_same|]. intros c1 c2 b. cbv beta. destruct (c_server c1); [intros [= <- _]; now apply keeps_same|].
@@ -505,8 +509,8 @@ Proof.
   assert (Al : alive c0 t c -> let c' := fst (conn3_did c e) in let t' := t ++ [(e,snd (conn3_did c e))] in sound (events3 t') (acts3 t') c' /\ (c_life c' = Running3 \/ c_server c0 = false /\ c_life c' = Finished3)).
   { intros A. cbv zeta. pose proof (supplied_lives _ _ _ _ _ Misused Op Ok R A S) as _. assert (Nf : forall w, ~ stopped c e w) by (intros w; exact (supplied_lives _ _ _ _ _ w Op Ok R A S)).
     pose proof A as A0. destruct A as [[Wt ->]|(So & Rn & Fo)]; rewrite events3_snoc, acts3_snoc; unfold conn3_did.
-    - pose proof (proj1 (opened_fresh _ Op)) as W0. rewrite W0. destruct e as [p|d|id code|id code| |]; try (destruct (Nf Misused); unfold stopped; rewrite W0; repeat split; try discriminate; now intros ? [= <-]); try contradiction.
-      2: { destruct (supplied_events _ _ _ S _ (in_or_app _ _ _ (or_intror (in_eq _ _)))) as [X|(d & X)]; discriminate. }
+    - pose proof (proj1 (opened_fresh _ Op)) as W0. rewrite W0. destruct e as [p|d|id code|id code| | |id]; try (destruct (Nf Misused); unfold stopped; rewrite W0; repeat split; try discriminate; solve [now intros ? [= <-]|now intros [|(? & ?)]]); try contradiction.
+      2,3: solve [ destruct (supplied_events _ _ _ S _ (in_or_app _ _ _ (or_intror (in_eq _ _)))) as [X|(? & X)]; discriminate].
       destruct (supplied_events _ _ _ S _ (in_or_app _ _ _ (or_intror (in_eq _ _)))) as [X|(d & X)]; [injection X as ->|discriminate]. rewrite (proj2 (bytes_eqb_eq _ _) eq_refl).
       destruct (begin_right (events3 t) c0 alpn_h3 Op (fun id => waiting_quiet t id Wt)) as (c' & a & -> & So & Fo). cbn [fst snd]. rewrite (proj1 Wt). split; [exact So|].
       pose proof (so_life _ _ _ So) as L. unfold lifeful in L. rewrite (proj1 Fo) in L. destruct (c_server c0); [now left|]. destruct (all_got c'); auto.
@@ -612,7 +616,8 @@ Proof.
   assert (Ov : replied c (stream_of k) = true \/ In (stream_of k) (c_gone c)).
   { destruct W as [Q|(W & _)]; [apply (proj2 (se_lanes _ Sd _ _ L)) in Q; apply over_in in Q; tauto|]. specialize (Up _ _ L). rewrite Sc in Up. auto. }
   assert (Rp : replied c (stream_of k) = true).
-  { destruct Ov as [X|G]; [exact X|exfalso]. destruct (alive_tidy _ _ _ Op R) as [_ T]. destruct (T _ G) as [(code & [X|X])|[(m & X & _)|(l' & L' & Wl & U)]].
+  { destruct Ov as [X|G]; [exact X|exfalso]. destruct (alive_tidy _ _ _ Op R) as [_ T]. destruct (T _ G) as [(code & [X|[X|X]])|[(m & X & _)|(l' & L' & Wl & U)]].
+    - destruct (supplied_events _ _ _ S _ X) as [Y|(q & Y)]; discriminate.
     - destruct (supplied_events _ _ _ S _ X) as [Y|(q & Y)]; discriminate.
     - destruct (supplied_events _ _ _ S _ X) as [Y|(q & Y)]; discriminate.
     - rewrite (proj2 (run_closing _ _ _ Op R Rn)) in X; [discriminate|]. intros Y. destruct (supplied_events _ _ _ S _ Y) as [Z|(q & Z)]; discriminate.
@@ -683,12 +688,13 @@ Proof.
       destruct (supplied_ends _ _ _ S d1 (in_or_app _ _ _ (or_intror (in_eq _ _))) F1) as (ps' & P' & E'); [rewrite E1; exact (proj1 (in_lane _ _ _ _ _ (proj1 K) L))|]. rewrite E1 in *. destruct (script_request _ _ _ P') as (_ & Nt & _). rewrite stream_div in Nt. assert (ps' = ps) as -> by congruence.
       rewrite E' in Hd. rewrite <- D in Sa. destruct (read_whole _ _ _ _ _ _ _ _ K (so_still _ _ _ So) L Fl Qu (eq_sym Hd) O Sa) as (_ & Ev' & Ph). rewrite D in Sa. rewrite <- Ph in Sa. unfold outcome_of. rewrite Ev', Q.
       rewrite <- Ev' in Sa, T. destruct (settled_head _ _ _ _ _ _ Sa T) as [H1 H2]. rewrite H1, Rs, H2. reflexivity. }
-    destruct x as [st' b'|code| | |]; cbn [outcome_right] in Ri.
+    destruct x as [st' b'|code| | | |]; cbn [outcome_right] in Ri.
     - destruct Ri as (W & m & Dm & ->). rewrite D in Dm. injection Dm as <-. exact (Wh W).
     - destruct Ri as [_ Ri]. destruct (supplied_events _ _ _ S1 _ Ri) as [Y|(q & Y)]; discriminate.
     - destruct Ri as (_ & n & P & _). rewrite (supplied_uncut _ _ _ _ _ (proj1 K) S1) in P. discriminate.
     - destruct Ri as (W & m & Dm & ->). rewrite D in Dm. injection Dm as <-. exact (Wh W).
-    - destruct Ri. }
+    - destruct Ri.
+    - destruct Ri as [_ Ri]. destruct (supplied_events _ _ _ S1 _ Ri) as [Y|(q & Y)]; discriminate. }
   assert (G : got c (stream_of k) = true).
   { pose proof (so_life _ _ _ So) as Lf. unfold lifeful in Lf. rewrite Sc, Fi in Lf. destruct (all_got c) eqn:G; [|discriminate]. unfold all_got in G. rewrite forallb_forall in G. apply G. unfold lane_ids. destruct (lane_in _ _ _ L) as [I <-]. now apply in_map. }
   unfold outcomes. apply in_map_iff. exists (stream_of k). split.

@@ -243,7 +243,8 @@ Definition told3 (es : list event3) acts c k (j : job3) x :=
       ~ accepted unextended nohop noweb (Reply (job_method j)) (l_events l)
   | WasReset3 code => In (H3Reset id code) es
   | Unprocessed3 => exists n, peer_cut c = Some n /\ status_of (Some n) id = NotProcessed
-  | Lost3 => got c id = false end.
+  | Lost3 => got c id = false
+  | Cancelled3 => In (H3Cancel id) es end.
 Lemma reply_status m es i h bs tr : RefH3Message.settled (scan (Reply m) es) = Some (i,h,bs,tr) -> reply_ok m es = true -> exists st, replies h = Some st.
 Proof. unfold reply_ok. intros ->. destruct (replies h); [eauto|]. now rewrite andb_false_r. Qed.
 Lemma whole_phase es acts c id l : base es acts c -> lane_of (m_lanes (c_in c)) id = Some l -> whole l = true -> framed (l_seen l) (l_frames l) [] /\ scan (l_dir l) (l_events l) = Some (l_phase l).
@@ -256,7 +257,7 @@ Proof.
   assert (Kj : k < count c) by (unfold count; apply nth_error_Some; congruence). destruct (as_jobs _ _ _ S _ _ Kj Nj) as (l' & o & L' & Dl & O & C). assert (l' = l) as -> by congruence.
   assert (Jo : job3_ok (c_name c) j = true) by (unfold honest in J; rewrite Forall_forall in J; apply J; exact (nth_error_In _ _ Nj)).
   assert (NC : job_method j <> s_CONNECT) by exact (proj1 (request_finished _ _ (proj1 (proj2 (job_sent _ _ Jo))))).
-  destruct x as [st b|code| | |]; cbn [outcome_right told3] in *.
+  destruct x as [st b|code| | | |]; cbn [outcome_right told3] in *.
   - assert (E3 : ended3 c (stream_of k)) by (unfold ended3; rewrite Sv; eauto). destruct X as (W & m & Dm & E). rewrite Dl in Dm. injection Dm as <-.
     split; [exact E3|]. split; [exact (ended_right _ _ _ _ _ K0 eq_refl J E3)|]. split; [unfold method_at, responses; now rewrite Sv, L, Dl|].
     destruct (whole_phase _ _ _ _ _ K L W) as [_ Sc]. rewrite Dl in Sc. unfold outcome_of in E. destruct (reply_ok _ _) eqn:Q; [|discriminate].
@@ -270,6 +271,7 @@ Proof.
     destruct T as (i & h & bs & tr & T). pose proof (reply_full _ _ _ _ _ _ _ A NC T) as Q. destruct (reply_status _ _ _ _ _ _ T Q) as [st P]. destruct (settled_head _ _ _ _ _ _ Sc T) as [H1 _].
     unfold outcome_of in E. rewrite Q, H1, P in E. discriminate.
   - destruct X.
+  - rewrite Il in X. apply X.
 Qed.
 Lemma nth_combine {A} (l : list A) : forall n k p, nth_error (combine (seq n (length l)) l) k = Some p -> fst p = n + k /\ nth_error l k = Some (snd p).
 Proof.

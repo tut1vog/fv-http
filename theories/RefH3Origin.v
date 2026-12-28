@@ -174,7 +174,7 @@ Theorem octet_brought id : forall es n, n < length (heard es id) -> exists es1 d
 Proof.
   induction es as [|e es IH] using rev_ind; intros n L; [cbn in L; lia|]. destruct (Nat.lt_ge_cases n (length (heard es id))) as [A|A].
   - destruct (IH _ A) as (es1 & d & es2 & -> & B). exists es1,d,(es2 ++ [e]). split; [now rewrite <- app_assoc|exact B].
-  - pose proof L as L'. rewrite heard_snoc, length_app in L'. destruct e as [p|d|? ?|? ?| |]; cbn [heard1 length] in L'; try lia. destruct (Nat.eqb_spec (r3_sid d) id) as [E|E]; [|cbn in L'; lia]. exists es,d,[]. auto.
+  - pose proof L as L'. rewrite heard_snoc, length_app in L'. destruct e as [p|d|? ?|? ?| | |?]; cbn [heard1 length] in L'; try lia. destruct (Nat.eqb_spec (r3_sid d) id) as [E|E]; [|cbn in L'; lia]. exists es,d,[]. auto.
 Qed.
 Theorem octet_written id : forall acts n, n < length (sent acts id) -> exists a1 x fin a2, acts = a1 ++ H3Send id x fin :: a2 /\ length (sent a1 id) <= n < length (sent (a1 ++ [H3Send id x fin]) id).
 Proof.
