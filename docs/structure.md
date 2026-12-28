@@ -856,7 +856,7 @@
 | `theories/TRMakeEx.v` | SD-TR-V：可达见证：沿用旧长度、观察不可区分、合法重新编码被拒；会编辑字段的代理与其正确策略 |
 | `theories/TRMakeRev.v` | SD-TR-V：两项修订候选（尚未采用）：表示须由所选响应生成；编码与长度一起登记 |
 | `theories/TRMakeDark.v` | SD-TR-V：上游响应未知时 v0.2 误报 Viol；把两种原因分开的候选，Safe 不变 |
-| `theories/TRSync.v` | SD-TR-V：Desync 核心候选 `Sync` 与独立的内容完整性 `Integrity`；原转换义务的分类；内容替换不变性 |
+| `theories/TRSync.v` | SD-TR-V：Desync 核心定义 `Sync` 与独立的内容完整性 `Integrity`；原转换义务的分类；内容替换不变性 |
 | `theories/TRSyncMake.v` | SD-TR-V：含自产表示的域上核心恰好是什么；v0.2 不漏 Desync；最终观察足以裁决核心 |
 | `theories/TRSyncRun.v` | SD-TR-V：首轮两跳域上核心、原参考规约与 v0.2 的冲突一致 |
 | `theories/TRSyncEx.v` | SD-TR-V：见证：字节相同而归属不同；状态、方法、长度的两种作用；V-C 见证的重新归类 |
