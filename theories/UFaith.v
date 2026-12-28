@@ -12,13 +12,30 @@
     Here hop B is recorded faithfully: the proxy's write record holds the
     one message it generated, over all of its octets, with the view of the
     request it meant to forward ([UMech.req30], [req29]); the origin's read
-    record holds its own take over the same octets (its stream took one
-    request and waits for more: it consumed them all, [x30_all],
-    [x29_all]).  Supplied premises, stated: the proxy's generated instance
-    has the view of the request it meant (the stream's fields and target as
-    the HTTP/2 request gave them); for PH-29 the octets the origin's
-    junk-tolerant reader takes are those the proxy wrote, the junk dropped
-    by its own reading ([UMech.b_junk]).
+    record holds its own take over the same octets.
+
+    The read interval is shown by the parser's remainder, not by the
+    stream's [SWait]: [SWait] also comes when the bytes left are too few for
+    the next message ([swait_partial]: one request read, one octet left,
+    still [SWait]).  F269:
+    - PH-30 ([x30_exact]): the first parse of the proxy's 75 octets accepts
+      and leaves nothing, so the origin consumed exactly [0, 75).
+    - PH-29 ([x29_exact]): the origin's reader ([UMech.b_junk]) cuts the
+      request line [l] (36 octets, up to CRLF) from the rest [t] (32
+      octets), with [x29 = l ++ t]; keeps the first three tokens of [l]
+      (19 octets); and parses that line followed by the same [t].  The
+      parse of the rewritten input (51 octets) accepts and leaves nothing,
+      so all of [t] is consumed, and the rewritten line is all of it.  That
+      the 36 octets of [l] count as read is the reader's line cut itself:
+      [cut_line] runs over [l] to the CRLF.  This, and the interval
+      [0, 68) it gives, rests on the reader model [UMech.b_junk], which
+      UMech supplies; it is stated as supplied here too.
+
+    Supplied premises, stated: the proxy's generated instance has the view
+    of the request it meant (the stream's fields and target as the HTTP/2
+    request gave them); for PH-29 the octets the origin's junk-tolerant
+    reader takes are those the proxy wrote, and its reading is the line cut
+    and token keep of [UMech.junk_tolerant].
 
     - [f30], [f29]: the hop is well formed, faithful ([UErr.Faithful]),
       a v0.1 violation by Changed alone, and an independent error: the
@@ -29,7 +46,7 @@
       record checks. *)
 From Stdlib Require Import List Arith Bool Lia.
 From FvHttp Require HFUri.
-From FvHttp Require Import Bytes Spec Stream Downgrade H2Msg H2Trans XOneView XOneH1B XOneH1Ex XOne XOneDec XTwo XTwoHF UErr UMech.
+From FvHttp Require Import Bytes Spec Exec Stream Downgrade H2Msg H2Trans XOneView XOneH1B XOneH1Ex XOne XOneDec XTwo XTwoHF UErr UMech.
 From Stdlib Require String.
 Import String.StringSyntax.
 Import ListNotations.
@@ -38,10 +55,22 @@ Local Notation s2b := HFUri.B.
 Definition x30 : bytes := Eval vm_compute in serialize t_base (mk (s2b "GET") (s2b "/") fs30).
 Definition x29 : bytes := Eval vm_compute in serialize t_base (mk m29 (s2b "/public") []).
 
-Lemma x30_all : stream b_fold x30 = ([nth 0 rd30 dreq], SWait) /\ length x30 = 75.
+(** PH-30: the first parse accepts and leaves no octet. *)
+Lemma x30_exact : spec b_fold x30 = OAccept (nth 0 rd30 dreq) [] false /\ length x30 = 75.
 Proof. split; vm_compute; reflexivity. Qed.
-Lemma x29_all : length rd29 = 1 /\ snd (stream strict (junk_tolerant x29)) = SWait /\ length x29 = 68.
-Proof. split; [|split]; vm_compute; reflexivity. Qed.
+
+(** PH-29: the line cut, the rewritten input, and its parse leaving no octet. *)
+Lemma x29_exact : let '(l, t) := cut_line x29 in
+  x29 = l ++ t /\ junk_tolerant x29 = join_sp (firstn 3 (split_on SP l)) ++ t /\
+  spec strict (junk_tolerant x29) = OAccept (nth 0 rd29 dreq) [] false /\
+  length l = 36 /\ length t = 32 /\ length (junk_tolerant x29) = 51 /\ length x29 = 68.
+Proof. vm_compute. repeat split; reflexivity. Qed.
+
+(** [SWait] alone says nothing about consumption: one request read, one
+    octet left, still [SWait]. *)
+Lemma swait_partial : stream b_fold (x30 ++ firstn 1 x30) = ([nth 0 rd30 dreq], SWait) /\
+  spec b_fold (x30 ++ firstn 1 x30) = OAccept (nth 0 rd30 dreq) (firstn 1 x30) false.
+Proof. split; vm_compute; reflexivity. Qed.
 
 (** The request the proxy meant (PH-29): the stream's method and target. *)
 Definition req29 : request :=

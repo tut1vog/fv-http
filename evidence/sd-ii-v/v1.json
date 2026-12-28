@@ -374,7 +374,8 @@
   "F261",
   "F262",
   "F263",
-  "F264"
+  "F264",
+  "F269"
  ],
  "faithful_recheck": {
   "id": "F264",
@@ -384,8 +385,13 @@
    "UFaith.f30_two",
    "UFaith.f29_two",
    "UFaith.fhop_faithful",
-   "UFaith.x30_all",
-   "UFaith.x29_all"
+   "UFaith.x30_exact",
+   "UFaith.x29_exact",
+   "UFaith.swait_partial"
+  ],
+  "supplied": [
+   "generated instance view = intended request",
+   "PH-29: reader model UMech.b_junk (line cut) maps raw interval [0,68) to the rewritten input"
   ]
  }
 }
