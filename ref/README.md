@@ -1,6 +1,6 @@
 # REF · 可执行 HTTP 参考实现
 
-首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。总定理 `RefHFConforms.ref_conforms` 给出 HF 适用义务中已证的部分。入口清单中适用于三种协议的入口都已证，其中一个带有条件，逐条判定与各阶段的剩余义务见 [CONFORMANCE.md](CONFORMANCE.md)。可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
+首个版本在分支 `ref/http11` 上完成，基线为 fv-http `d8b56b34`。REF-F01 把它并入已最终验收的 HF（main `4eb841b8`），改用 HF 的最终角色入口，对应关系见[下文](#与-hf-最终入口的对应)。本目录提供 HTTP/1.1 双端与代理、明文 HTTP/2 多路复用、QUIC 上的 HTTP/3 和单消息跨版本转换。后四阶段的入口、证明与限制见 [REF-VI 至 IX](MULTIPROTOCOL.md)。总定理 `RefHFConforms.ref_conforms` 给出 HF 适用义务中已证的部分。入口清单中适用于三种协议的入口都已证，其中一个带有条件，逐条判定与各阶段的剩余义务见 [CONFORMANCE.md](CONFORMANCE.md)，总验收、未覆盖的内容和供其他研究线使用的接口见 [ACCEPTANCE.md](ACCEPTANCE.md)。可信边界见 [TRUST.md](TRUST.md)。REF-M1 的验收范围和独立复核结果见 [REVIEW.md](REVIEW.md)。
 
 ## 完整复验
 

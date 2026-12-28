@@ -276,3 +276,17 @@ HF 的定义和程序行为都没有为这四项改动。
 | REF-F28 | `ProvedConformance` 作用于内部控制器的执行，表格写成了外部执行 | CONFORMANCE 第 11 节改为：外部执行满足 `Dynamic3`，并对应一条满足 `ProvedConformance` 的内部执行。入口文档同样改写 |
 | REF-F29 | 字段段的正确读回依赖对端的表状态，没有与一般的解释一致性分开 | CONFORMANCE 第 11 节逐条列出 `sections_read` 的条件及其来源，写明不能替代 HFX-O1、HFX-O2 |
 | REF-F30 | 互操作观察、RFC 义务和对第三方实现的原因判断混在一起 | CONFORMANCE 的互操作一节分三层陈述，原因判断标为推断，不作为结论 |
+
+## REF-X86 至 X90 的阶段记录
+
+2026-12-28，参考实现的阶段总验收，待用户评审。控制器、提取的程序和此前的定理陈述没有改动。
+
+| 项 | 证据 |
+| --- | --- |
+| X86 汇总现有定理 | `RefFinal.reference_conforms` 用一条陈述覆盖三种协议、全部角色和四种组合，一览见 [ACCEPTANCE.md](ACCEPTANCE.md#2-现有定理一览) |
+| X87 未覆盖的可选功能与环境条件 | [ACCEPTANCE.md](ACCEPTANCE.md#3-没有覆盖的内容) |
+| X88 证明没有发现、由测试发现的缺陷 | 登记为 REF-T1、REF-T2，见 [ACCEPTANCE.md](ACCEPTANCE.md#4-证明没有发现由测试发现的缺陷) |
+| X89 动态表外层与内部控制器 | [ACCEPTANCE.md](ACCEPTANCE.md#5-动态表外层与内部控制器) |
+| X90 供 HF-X 与 RS 使用的接口 | [ACCEPTANCE.md](ACCEPTANCE.md#6-供其他研究线使用的接口)，新增 `RefFinal.flows_kept` 和 `RefFinal.tables_meet` |
+
+需要评审留意的两点。第一，总定理只说安全性质，不含进展和跨协议转换。第二，`RefFinal.tables_meet` 把 QPACK 的联合状态提升到完整的双端执行，但只对两个 REF 程序相连成立，也没有投影到 HF-X 的 `XRun`，不解决 HFX-O2。
