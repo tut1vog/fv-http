@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3Run RefH3App RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Verdict RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H2Enc.
-From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through RefH3Dynamic RefH3Twin RefH3Finish.
+From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through RefH3Dynamic RefH3Twin RefH3Finish RefH3Lone RefH3Writes RefH3Tried RefH3Any.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
@@ -591,6 +591,37 @@ Proof.
   - intros z c s. exact (RefH3Finish.deep3_through here there jobs c0 room wait Oc Sm z c s).
   - intros z c s. exact (RefH3Finish.deep3_completes here there jobs c0 room wait Oc Sm z c s).
   - intros z c s k j. exact (RefH3Finish.deep3_served here there jobs c0 room wait Oc Sm z c s k j).
+Qed.
+
+(** An HTTP/3 program with the dynamic table, as a client or a server and
+    by itself, against any peer and any transport: in every execution [T]
+    and at each of its moments. There is a run [t] of the controller
+    inside, of which all of [http3_conforms] holds under the same
+    condition; and [RefH3Any.Dynamic3] puts the layer around it: what the
+    controller has been told is what HF reads out of the peer's octets,
+    with the table that the peer's instructions make, and what is written
+    are the controller's messages, of which only the field sections may be
+    written with the table ([RefH3Any.sections_read] says what a peer reads
+    in them). Every request of a client is for [o].
+
+    When the connection has been given up, that was at one event, for a
+    reason on the octets of the peer, and never for a failure of this
+    program; nothing is done afterwards. Two things are set apart here:
+    octets after the end of a stream, which QUIC excludes; and [modest]
+    leaves out field sections, field lines and contents of 2^62 octets and
+    more, which no frame of the controller could carry. *)
+Theorem http3_dynamic_conforms {Addr Cert : Type} (W : world Addr Cert) ch o h2c c0 room wait T y : RefH3Run.opened3 c0 -> RefH3Lone.lone (RefH3Dynamic.dyn3_open c0 room wait) T y ->
+  exists t c, let e := Quic3 c0 t c in
+    RefH3Any.Dynamic3 c0 room wait T y t c /\ RefExec e /\ (EnvOK W ch o h2c e -> ProvedConformance W ch o h2c e) /\ (Aborted e -> PermittedAbort e) /\
+    (EnvOK W ch o h2c e -> RefH3Run.c_server c0 = false -> forall id, HFH3Transport.identifiers HFH3Control.AtClient HFH3Transport.Bidi id -> RefH3Safe.sent (RefH3Safe.acts3 T) id <> [] ->
+      exists k j cap l, id = RefH3Safe.stream_of k /\ nth_error (RefH3Run.c_jobs c0) k = Some j /\ RefH3Conform.asked3 (RefH3Safe.acts3 t) (RefH3Run.c_name c0) k j /\
+        RefAim.request_origin (RefH3App.ask3 (RefH3Run.c_name c0) j) = Some o /\ RefH3Writes.restates cap l id (RefH3Safe.sent (RefH3Safe.acts3 t) id) (RefH3Safe.sent (RefH3Safe.acts3 T) id)) /\
+    forall w, RefH3Run.c_life (RefH3Dynamic.y_base y) = RefH3Run.Failed3 w -> RefH3Fault.blame3 w <> RefH3Fault.OfThisSide /\ (RefH3Tried.modest (RefH3Dynamic.y_in y) -> RefH3Any.Given_up c0 room wait T y w).
+Proof.
+  intros Op Lo. destruct (RefH3Any.dynamic3_holds _ _ _ _ _ Op Lo) as (t & c & N & D). exists t,c. cbv zeta. assert (X : RefExec (Quic3 c0 t c)) by exact (conj Op (proj1 (RefH3Any.dy_inner _ _ _ _ _ _ _ D))).
+  split; [exact D|]. split; [exact X|]. split; [intros E; now apply http3_conforms|]. split; [exact (ref_aborts _ X)|]. split.
+  - intros (_ & _ & St & _) Sv. exact (RefH3Any.dynamic3_asks _ _ _ _ _ _ _ _ Op D Sv St).
+  - intros w F. split; [exact (RefH3Any.dynamic3_sound _ _ _ _ _ _ Op Lo F)|]. intros Mo. exact (RefH3Any.dynamic3_given_up _ _ _ _ _ _ Op Lo Mo F).
 Qed.
 
 (** The three programs among themselves ([RefClosed]). What each of them has

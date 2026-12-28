@@ -106,10 +106,42 @@ Theorem dynamic3_given_up c0 room wait T y w : opened3 c0 -> lone (dyn3_open c0 
 Proof.
   intros Op Lo Mo F. destruct (lone_nested _ _ _ Lo) as (t & N). destruct (nested_grounds _ _ _ Op _ _ _ _ N Mo F) as (T1 & y' & t1 & e & T2 & A & B & C). exists T1,y',e,T2. split; [exact A|]. split; [exact (nested_lone _ _ _ _ B)|exact C].
 Qed.
-(** The ground lies with the peer, with a bound of this side, or with an
-    event that QUIC excludes; it is never this program that is stuck. *)
-Theorem told_off_blames room wait es A c e w : told_off room wait es A c e w -> blame3 w <> OfThisSide.
-Proof. destruct w as [| | | |? []| | | |]; try discriminate. intros []. Qed.
+(** Whatever comes, and however long it is: the fault lies with the peer,
+    with a bound of this side or with the transport, never with this
+    program. *)
+Lemma instruct_reason : forall n b m sid w, instruct n m sid b = inr w -> w <> Stuck.
+Proof.
+  induction n as [|n IH]; intros b m sid w; cbn [instruct]; [discriminate|]. destruct (read_instruction _ _) as [[cmd r]|].
+  - destruct (apply_instruction _ _); [apply IH|now intros [= <-]].
+  - destruct (short b); [discriminate|]. intros [= <-]. destruct (read_instruction _ _); discriminate.
+Qed.
+Lemma refresh_reason y m w : refresh y m = Halts w -> w <> Stuck.
+Proof. unfold refresh. destruct (swept _ _) as [m1|[i f]]; [discriminate|now intros [= <-]]. Qed.
+Lemma inlet_reason y e w : inlet y e = Halts w -> w <> Stuck.
+Proof.
+  destruct e as [p|d|id code|id code| | |id]; cbn [inlet]; try discriminate.
+  - destruct (peer_uni _ _).
+    + assert (T : forall v, came_typed y (r3_sid d) v (r3_fin d) = Halts w -> w <> Stuck).
+      { intros v. destruct v as [b|b| |b|b]; cbn [came_typed]; try discriminate.
+        - unfold greeting_came. destruct (read_one Open b) as [| | | |g z]; try discriminate; try (destruct (r3_fin d); discriminate). destruct g; try discriminate. destruct (enter _ _ _); [|discriminate]. destruct (adopt _ _); discriminate.
+        - destruct (r3_fin d); [now intros [= <-]|]. unfold instructions_came. destruct (instruct _ _ _ _) as [[m z]|] eqn:I; [apply refresh_reason|]. intros [= <-]. exact (instruct_reason _ _ _ _ _ I).
+        - destruct (r3_fin d); [now intros [= <-]|]. unfold feedback_came. destruct (hear _ _ _ _) as [[[e df] z]|]; [discriminate|now intros [= <-]]. }
+      unfold came_uni. cbv zeta. destruct (way_of _ _) as [b|b| |b|b]; try (apply T); [|discriminate].
+      destruct (read_type _ _ _) as [| |k z]; try (destruct (r3_fin d); discriminate). destruct k; try discriminate; (destruct (existsb _ _); [now intros [= <-]|apply T]).
+    + destruct (request_id _); [|discriminate]. unfold came_request. cbv zeta. destruct (lane_of _ _) as [l|]; [destruct (l_quit l); [discriminate|apply refresh_reason]|destruct (c_server _); [apply refresh_reason|discriminate]].
+  - destruct (way_of _ _); try discriminate; now intros [= <-].
+  - destruct (_ =? _); [now intros [= <-]|discriminate].
+Qed.
+Theorem dynamic3_sound c0 room wait T y w : opened3 c0 -> lone (dyn3_open c0 room wait) T y -> c_life (y_base y) = Failed3 w -> blame3 w <> OfThisSide.
+Proof.
+  intros Op Lo F. enough (N : w <> Stuck) by (destruct w; try discriminate; [now destruct f|now destruct N]). destruct (lone_nested _ _ _ Lo) as (t & Ne). clear Lo. revert w F.
+  induction Ne as [|T y t e N IH]; intros w; [cbn [dyn3_open y_base]; rewrite (proj1 (opened_waits _ Op)); discriminate|].
+  destruct (c_life (y_base y)) as [| | |v] eqn:Li.
+  3,4: unfold dyn3_did; rewrite Li; cbn [fst]; rewrite Li; first [discriminate|intros [= <-]; exact (IH _ eq_refl)].
+  all: assert (L : live (y_base y)) by (unfold live; rewrite Li; auto); pose proof (nested_live _ _ _ _ _ _ N L) as R; destruct (did_base y e) as [D|(_ & _ & u & X & D)]; rewrite D.
+  1,3: intros F ->; destruct (fed_right _ (given y e) _ _ R) as [R' _]; destruct (RefH3Verdict.given_up _ _ _ _ Op R' F) as (? & ? & ? & ? & Ua); exact (proj1 (RefH3Verdict.ua_cause _ _ _ _ _ _ _ _ Ua) eq_refl).
+  all: cbn; intros [= <-]; exact (inlet_reason _ _ _ X).
+Qed.
 (** So every request that a client has put on the wire is one of its jobs,
     for the origin of the connection; only its field sections may be
     written otherwise. *)
