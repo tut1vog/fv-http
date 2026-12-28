@@ -12,7 +12,9 @@
     - conflict ([FConf]): [UObsC.CConf] (two-hop conflicts, [DMis], a
       length conflict) or hop B's consumption not intact;
     - completeness ([FDone]): [DDone]; every hop-A view [vfull2] (target
-      identity as V-C10 makes it, the other parts as v0.1); every relayed
+      identity as V-C10 makes it, the other parts as v0.1: [Full], not
+      one-hop [Complete], whose record and finish clauses [DDone]
+      replaces for exchanges the client abandoned; F316); every relayed
       response's length checked in context and known; no rest without
       the seal on hop B.
 
@@ -53,7 +55,7 @@ Definition FConfB f := ~ UBoundOK.HBoundOK (hopB f).
 Definition FConf f := FConfR f \/ FConfB f.
 Record FDone (f : obsF) : Prop := {
   fd_settled : UObsD.DDone (UObsC.oc_obs (of_c f));
-  fd_targets : Complete UTargetRT.vfull2 final1 (ta (cut f));
+  fd_targets : Full UTargetRT.vfull2 (rqs (ta (cut f))) /\ Full UTargetRT.vfull2 (rsp (ta (cut f)));
   fd_lengths : ~ UObsC.CLUnk (of_c f) /\ UObsC.CLCover (of_c f);
   fd_rest : ~ UConsume.HRestGap (sealedB f) }.
 

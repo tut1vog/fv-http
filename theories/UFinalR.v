@@ -64,13 +64,13 @@ Proof.
 Qed.
 
 Theorem dsafe_fsafe c s : UObsD.DSafe (UObsC.oc_obs c) -> UObsC.EvBound c -> ~ UObsC.CLConf c -> ~ UObsC.CLUnk c -> UObsC.CLCover c ->
-  XOne.Complete UTargetRT.vfull2 XOneView.final1 (XTwo.ta (UObsD.od_cut (UObsC.oc_obs c))) ->
+  XOne.Full UTargetRT.vfull2 (XOne.rqs (XTwo.ta (UObsD.od_cut (UObsC.oc_obs c)))) -> XOne.Full UTargetRT.vfull2 (XOne.rsp (XTwo.ta (UObsD.od_cut (UObsC.oc_obs c)))) ->
   UBoundOK.HBoundOK (XTwo.tb (UObsD.od_cut (UObsC.oc_obs c))) -> ~ UConsume.HRestGap (UConsume.Sealed (XTwo.tb (UObsD.od_cut (UObsC.oc_obs c))) s) ->
   UFinalI.FSafe (UFinalI.ObsF c s).
 Proof.
-  intros (V & N & D) E Nc Nu Cv T B R. split; [split; [exact V|exact E]|split].
+  intros (V & N & D) E Nc Nu Cv Tq Tr B R. split; [split; [exact V|exact E]|split].
   - intros [[C|C]|C]; [exact (N C)|exact (Nc C)|exact (C B)].
-  - constructor; [exact D|exact T|split; [exact Nu|exact Cv]|exact R].
+  - constructor; [exact D|exact (conj Tq Tr)|split; [exact Nu|exact Cv]|exact R].
 Qed.
 
 (** ** One-hop units

@@ -830,6 +830,9 @@
 | `theories/UObsCE.v` | SD-II-VI：F309，长度证据取自代理自己生成的表示，判定接受的改写长度即该表示的长度 |
 | `theories/UBoundOK.v` | SD-II-VI：SD-TR-IV 的 `BoundaryOK` 在 HTTP/1.1 观察上的对应条件（候选） |
 | `theories/UFinalR.v` | SD-II-VI：F312，最终接口上的回归（两跳历史单元、SD-TR 的 Viol 对照） |
+| `theories/TRBoundHcc.v` | SD-TR 与 SD-II：`BoundaryOK` 与 HCC-X 观察上的 `HBoundOK` 的对应 |
+| `theories/UFinalB.v` | SD-II-VI：F312，错误宣告结束、起点错误与误读在最终接口上判违反 |
+| `theories/UFinalS.v` | SD-II-VI：F316，SD-TR 的 Safe 对照在最终接口上为 Safe |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |

@@ -557,3 +557,18 @@ SD-TR-IV（#896，尚未评审）：`TRBound.BoundaryOK = Starts ∧ Within ∧ 
 - `dviol_fviol`：`UObsD` 的违反（`DMis` 或两跳冲突）在没有长度日志时是最终违反，SD-TR 的 Viol 对照（`half_wrong`、`begun_wrong`，经 `TRVerdict.final_runs`）因此保持 Viol。
 - `hop_b_final`：一跳的 v0.2 违反（`UV02.QViol` 的冲突部分）在任何以它为第二跳的有效两跳记录中都是最终违反（经 `HopConf`）。冻结 21 项中以一跳陈述的单元由此在代理之后出现时保持违反；这里没有为每项构造两跳记录。
 - `dsafe_fsafe`：`UObsD` 的 Safe 加上其余义务（长度检查、目标身份、边界、没有未封闭的剩余）即最终 Safe。SD-TR 的 Safe 对照、一跳单元、HS、RT、RS 执行在最终接口上的回归是 F312 的后续部分。
+
+## 四十一、F312：完整 BoundaryOK 接入（`theories/UFinalB.v`，`theories/TRBoundHcc.v`）
+
+用户 12:01 验收：`BoundaryOK` 是 SD-TR 的正式请求边界参考规约。最终判定的边界冲突 `FConfB f := ¬HBoundOK (hopB f)`，`HBoundOK = HStarts ∧ HWithin ∧ HEndOK`（三项全部覆盖）。
+
+- 与 SD-TR 规约的对应（SD-TR 证明，`TRBoundHcc`）：`ends_seen`（`EndCorrect` ↔ 各连接 `HEndOK`，无附加条件）；`bound_seen`（在 `Tidy` 下 `BoundaryOK` ↔ 各连接 `HBoundOK`）；`rt_bound`（RT 任意可达执行满足 `HBoundOK`）；`two_seen`（没有 `Tidy` 时，宣告结束后的多读在观察上看不到）。
+- 错误宣告结束直接判违反：`UFinalB.wrong_end_viol`：源站在 `x` 宣告一个请求结束，而它起点所在的写出请求在 `b ≠ x` 结束，则该连接上任何有效的最终观察都是违反，不是 Gap，也不是 Safe；证明不查看任何完整性条件。`unstarted_viol`：从不是写出请求起点的位置开始计入的请求同样判违反。
+- `misread_conf`、`misread_not_all`：在 `Tidy` 下，被误读的执行（`TRBound.Misread`）至少有一个连接有边界冲突；它各连接的有效最终观察不可能全都不是违反。
+
+## 四十二、F316（第一部分）：SD-TR 的 Safe 对照接到最终接口（`theories/UFinalS.v`）
+
+- `final_of s`：RT 记录的最终观察：`obsD_of s`、空长度日志、终止标志取源站是否已关闭（`x_shut`，即 `TRConsumeHcc.rt_sealed`）。
+- `restb`、`restb_safe`：长度检查（`clokb`：每个转发的响应原样保留或删除 Content-Length，且有方法与状态上下文）、hop A 的目标身份（`fullsb`）、边界（`hboundb`）、剩余（`norestb` 或终止标志）在有限观察上判定；`DSafe` 加上它们即最终 Safe。
+- `safe_runs`：`TRVerdict.final_runs` 中全部 13 个 Safe 执行在最终接口上是 Safe。`sealed_rest`：其中 `closed_untaken`、`closed_half` 两个在 hop B 留有未取走的请求，靠源站关闭这一终止证据。
+- 修正（`UFinalI.FDone.fd_targets`）：原来写成 hop A 的一跳 `Complete vfull2 final1`，比说明（"每个 hop A 视图 `vfull2`"）强：`Complete` 还要求 hop A 记录完整、交换结束，而客户端放弃的交换由 `DDone` 处置。`abandoned_incomplete`：客户端在任何响应写出前重置流的 `half_right`，SD-TR 判 Safe、`DDone` 成立，旧条件却判 Gap。现改为 hop A 请求和响应两个方向的 `Full vfull2`。这只削弱完成性条件中多出的部分，不改变任何冲突判定。
