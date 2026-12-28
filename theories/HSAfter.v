@@ -62,9 +62,22 @@ Definition l_after : list jev :=
 
 (** ** The run *)
 
-Theorem after_run : exists m, STRun cl2 origin_idle l_after (ak8, as7 m).
+(** With nothing received, the marker the idle clause carries can be
+    taken to be the empty method ([HFDuplex.AnswersFor] of no bytes),
+    so the run is a concrete one rather than an existential over the
+    marker (HS-F260). *)
+Lemma answers_nil : AnswersFor [] [].
 Proof.
-  destruct (answers_for ([] : bytes)) as (m & Am). exists m.
+  split.
+  - intros m' t' v' x1 R.
+    destruct (head_pre_complete _ _ _ _ R (S (length ([] : bytes))) ltac:(cbn; lia)) as (f & E & _).
+    vm_compute in E. discriminate E.
+  - intros _. left. split; discriminate.
+Qed.
+
+Theorem after_run : STRun cl2 origin_idle l_after (ak8, as7 []).
+Proof.
+  pose proof answers_nil as Am. pose ([] : bytes) as m.
   assert (V : ReqOctets strict gu gq false)
     by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
   assert (Rq : forall z, Req lenient_req (gu ++ z) gq z false)
@@ -507,7 +520,7 @@ Theorem after_hcc1_safe g : exists m,
   Resolves0 (oafter (qvf cxh g gq)) true [(0, sp200)] 1 sp408 /\
   HCCv1.Safe (one (oafter (qvf cxh g gq)) [] true sts_after wv_after rv_after).
 Proof.
-  destruct after_run as (m & T). exists m.
+  pose proof after_run as T. pose ([] : bytes) as m. exists m.
   split; [exact T|].
   split; [exact (steady_run _ _ _ (strun_steady _ _ _ _ T))|].
   split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
