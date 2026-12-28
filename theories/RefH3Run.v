@@ -252,7 +252,9 @@ Definition begin3 c : result3 :=
 Definition last_id c := fold_right Nat.max 0 (map (fun id => id + 4) (lane_ids (c_in c))).
 Definition leave3 c : result3 :=
   match c_server c, c_cut c with
-  | true, None => let n := last_id c in Goes (with_cut c n) [H3Send (my_control true) (put_frame 7 (vint62 n)) false]
+  | true,None => let n := last_id c in
+      if (Z.of_nat n <? 2 ^ 62)%Z then Goes (with_cut c n) [H3Send (my_control true) (put_frame 7 (vint62 n)) false]
+      else Goes c []      (* every stream that a client can open has been opened *)
   | _,_ => Goes c [] end.
 Definition my_critical c id := (id =? my_control (c_server c)) || (id =? my_decoder (c_server c)).
 Definition running_step c e : result3 :=
