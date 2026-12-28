@@ -5529,6 +5529,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXPin.v`
 
 `gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
+### `theories/HSXSem.v`
+
+`sim_body`、`sim_trailers`、`step_group_first`、`step_body_pinned`、`group_front`、`run_step_pinned`、`begins_le`、`delivered_front`、`delivered_step_pinned`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
