@@ -21,7 +21,7 @@ Import ListNotations.
 Inductive deed := Told (c : instruction) | Said (s : section) (fs : list field) | Heard_ (f : feedback).
 Definition orders (l : list deed) := flat_map (fun o => match o with Told c => [c] | _ => [] end) l.
 Definition put_orders l := flat_map put_instruction (orders l).
-Definition legible c := match c with SetCapacity n => small (N.of_nat n) | Insert (n,v) => small (N.of_nat (length n)) /\ small (N.of_nat (length v)) | _ => False end.
+Definition legible c := read_instruction lim (put_instruction c) = Some (c,[]).
 Inductive coded cap bound : encoder -> list deed -> Prop :=
 | CO_start : coded cap bound (fresh cap bound) []
 | CO_told e l c e' : coded cap bound e l -> update e c e' -> legible c -> coded cap bound e' (l ++ [Told c])
@@ -48,7 +48,7 @@ Proof.
   - pose proof (encoder_invariant _ _ _ (coded_history _ _ _ _ H)) as (_ & _ & Pi & _). destruct IH as (A & B & C & D & E). pose proof U as (_ & t & Ap & Ev & ->). cbn [dynamic budget known outstanding] in *. destruct (apply_dropped _ _ _ Ap) as (D1 & M1 & Lk).
     split; [congruence|]. split; [exact B|]. split; [|split].
     + destruct (Nat.le_gt_cases (dropped t) (dropped (dynamic e))) as [X|X]; [lia|]. destruct (Ev (dropped t - 1) ltac:(lia) ltac:(lia)) as [Y _]. lia.
-    + rewrite put_orders_app. eapply extend; [exact D|]. unfold put_orders, encoder_input. change (flat_map put_instruction (orders [Told c])) with (put_instruction c ++ []). rewrite instruction_back by exact T. now rewrite Ap.
+    + rewrite put_orders_app. eapply extend; [exact D|]. unfold put_orders, encoder_input. change (flat_map put_instruction (orders [Told c])) with (put_instruction c ++ []). rewrite app_nil_r, T. now rewrite Ap.
     + intros s I. destruct (E _ I) as (P & fs & Sa & X & W). split; [exact P|]. exists fs. split; [apply in_or_app; now left|]. split; [|exact W]. rewrite (expand_agree (dynamic e)); [exact X|]. intros i Ri. apply Lk. destruct (Pi _ I) as [_ Pi']. destruct (Pi' i Ri) as [L1 L2].
       split; [|exact L2]. exact (referenced_stays _ _ _ _ _ U L1 I Ri).
   - destruct IH as (A & B & C & D & E). pose proof Em as (_ & X & _ & ->). cbn [dynamic budget known outstanding]. do 3 (split; [assumption|]). split; [rewrite put_orders_app; unfold put_orders at 2; cbn [orders flat_map]; now rewrite app_nil_r|].
@@ -58,6 +58,12 @@ Proof.
   - destruct IH as (A & B & C & D & E). destruct (feedback_progress _ _ _ R) as (K & I & Dy & Bu). rewrite Dy, Bu. do 2 (split; [assumption|]). split; [lia|]. split; [rewrite put_orders_app; unfold put_orders at 2; cbn [orders flat_map]; now rewrite app_nil_r|].
     intros s J. destruct (E _ (I _ J)) as (P & fs & Sa & X). split; [exact P|]. exists fs. split; [apply in_or_app; now left|exact X].
 Qed.
+
+Lemma updates_coded cap bound e l cmds e' : coded cap bound e l -> updates e cmds e' -> Forall legible cmds -> coded cap bound e' (l ++ map Told cmds).
+Proof.
+  intros H U. revert l H. induction U as [e|e c e1 cs e2 U _ IH]; intros l H F; cbn [map]; [now rewrite app_nil_r|]. inversion F as [|? ? F1 F2]; subst. change (Told c :: map Told cs) with ([Told c] ++ map Told cs). rewrite app_assoc. apply IH; [|exact F2]. now apply CO_told with e.
+Qed.
+Lemma orders_told cmds : orders (map Told cmds) = cmds. Proof. induction cmds as [|c cs IH]; [reflexivity|]. unfold orders in *. cbn [map flat_map app]. now rewrite IH. Qed.
 
 (** ** The peer *)
 (** What a section says is settled when it is written, for it cannot be

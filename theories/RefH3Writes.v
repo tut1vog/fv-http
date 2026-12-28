@@ -1,0 +1,286 @@
+(** What the layer with the dynamic table writes, before any peer, set
+    against what the controller inside has written.
+
+    On the request streams the frames are the controller's, only that a
+    field section may be written with references to the dynamic table;
+    [RefH3Encodes] says how a peer reads it. The encoder stream has the
+    instructions of an HF history of the encoder, whatever the peer has
+    acknowledged; the decoder stream has all that this side's reading has
+    to report, and nothing else; and the control stream has the SETTINGS
+    of the layer in place of the controller's. *)
+From Stdlib Require Import List Bool Arith NArith ZArith Lia.
+From FvHttp Require Import Bytes HFUri HFH3ControlWire HFH3ControlSettings HFH3Control HFH3Message HFH3Frames HFH3Transport HFH3Audit HFH3Session RefH3 RefH3Message RefH3Door
+  HFQpackCompletion HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackAudit HFQpackBridge HFQpackDecode RefH3Wire RefH3Mind RefH3App RefH3Say RefH3Run RefH3Safe RefH3Support RefH3Pair RefH3Whole RefH3Press RefH3Joint RefH3Dynamic
+  RefH3Follow RefH3Link RefH3Inlet RefH3Heeds RefH3Lone RefH3Relay RefH3Sends RefH3Encodes.
+Import ListNotations.
+Local Abbreviation req := (identifiers AtClient Bidi).
+Local Abbreviation uni_ := (fun y id => identifiers (opposite (me (y_base y))) Uni id).
+
+Section Side.
+Variables (r : bool) (room wait : nat).
+(** The peer's limits, from its SETTINGS. *)
+Definition announced (es : list event3) cap bound := exists id ps b rest st, identifiers (opposite (side3 r)) Uni id /\ RefH3Door.typed (heard es id) Control b /\ read_one Open b = Next (FSettings ps) rest /\
+  enter (side3 r) NeedSettings (FSettings ps) = Live st /\ cap = setting_in ps 1 /\ bound = setting_in ps 7.
+Definition ledger es (enc : option encoder) l cap := match enc with None => l = [] | Some e => exists bound, announced es cap bound /\ coded cap bound e l end.
+(** A field section, as the controller wrote it or anew. *)
+Definition head_as cap l id fs z := z = block_of fs \/ exists s, said_in l s fs /\ written_section cap id s /\ z = block_in cap s.
+Inductive restates cap l id : bytes -> bytes -> Prop :=
+| RS_none : restates cap l id [] []
+| RS_more x y fs t z : restates cap l id x y -> fits fs = true -> head_as cap l id fs z -> restates cap l id (x ++ put_message fs t) (y ++ put_frame 1 z ++ put_content t).
+Definition nosend a := match a with H3Send _ _ _ => false | _ => true end.
+Record wrote es enc (xs : log) (A A' : list action3) l : Prop := {
+  wr_requests : exists cap, ledger es enc l cap /\ forall id, req id -> restates cap l id (sent A' id) (sent A id);
+  wr_encoder : sent A (my_encoder r) = vint 2 ++ put_orders l;
+  wr_decoder : sent A (my_decoder r) = vint 3 ++ flat_map write_feedback (reports xs);
+  wr_control : exists g, sent A' (my_control r) = my_hello ++ g /\ sent A (my_control r) = vint 0 ++ settings_of room wait ++ g;
+  wr_others : filter nosend A = filter nosend A';
+  wr_shut : forall id, shut A id = shut A' id;
+  wr_critical : forall id b, In (H3Send id b true) A -> req id;
+  wr_order : orderly A' -> forall x a y id, req id -> A = x ++ a :: y -> uses id a = true -> shut x id = false }.
+
+(** ** Small facts *)
+Lemma sent_one i b f j : sent [H3Send i b f] j = if i =? j then b else [].
+Proof. unfold sent. cbn [flat_map sent1]. destruct (_ =? _); [apply app_nil_r|reflexivity]. Qed.
+Lemma announced_more es es' cap bound : announced es cap bound -> announced (es ++ es') cap bound.
+Proof.
+  intros (id & ps & b & rest & st & A & B & C & D & E). exists id,ps,(b ++ heard es' id),(rest ++ heard es' id),st. split; [exact A|]. split; [rewrite heard_app; now apply typed_more|]. split; [now apply read_more|auto].
+Qed.
+Lemma ledger_more es es' enc l cap : ledger es enc l cap -> ledger (es ++ es') enc l cap.
+Proof. destruct enc as [e|]; [|auto]. intros (b & A & C). exists b. split; [now apply announced_more|exact C]. Qed.
+Lemma head_more cap l l' id fs z : head_as cap l id fs z -> head_as cap (l ++ l') id fs z.
+Proof. intros [->|(s & S & W)]; [now left|right]. exists s. split; [apply in_or_app; now left|exact W]. Qed.
+Lemma restates_more cap l l' id x y : restates cap l id x y -> restates cap (l ++ l') id x y.
+Proof. induction 1 as [|x y fs t z _ IH F H]; [constructor|]. constructor; auto. now apply head_more. Qed.
+Lemma restates_plain cap cap' id x y : restates cap [] id x y -> restates cap' [] id x y.
+Proof. induction 1 as [|x y fs t z _ IH F H]; [constructor|]. constructor; auto. destruct H as [->|(s & [] & _)]. now left. Qed.
+Lemma restates_send cap l id x y fs t z : restates cap l id x y -> fits fs = true -> head_as cap l id fs z -> forall b, b = put_frame 1 z ++ put_content t -> restates cap l id (x ++ put_message fs t) (y ++ b).
+Proof. intros R F H b ->. now constructor. Qed.
+
+(** One write more that does not touch what the controller has written:
+    of this layer, on a stream of its own. *)
+Lemma order_snoc (A : list action3) b : (forall x a y id, req id -> A = x ++ a :: y -> uses id a = true -> shut x id = false) -> (forall id, req id -> uses id b = true -> shut A id = false) ->
+  forall x a y id, req id -> A ++ [b] = x ++ a :: y -> uses id a = true -> shut x id = false.
+Proof.
+  intros O N x a y id R E U. destruct y as [|z y _] using rev_ind; [apply app_inj_tail in E as [<- <-]; auto|]. rewrite app_comm_cons, app_assoc in E. apply app_inj_tail in E as [E _]. eauto.
+Qed.
+Lemma wrote_own es enc enc' xs xs' A A' l l' u b : wrote es enc xs A A' l -> u = my_encoder r \/ u = my_decoder r -> (forall cap, ledger es enc l cap -> exists cap', ledger es enc' (l ++ l') cap' /\ (cap' = cap \/ l = [])) ->
+  put_orders l' = (if u =? my_encoder r then b else []) -> flat_map write_feedback (reports xs') = flat_map write_feedback (reports xs) ++ (if u =? my_decoder r then b else []) ->
+  wrote es enc' xs' (A ++ [H3Send u b false]) A' (l ++ l').
+Proof.
+  intros [A1 A2 A3 A4 A5 A6 A7 A8] U L P Q. destruct (uni_apart r) as (U1 & U2 & U3).
+  assert (Nr : ~ req u) by (intros R; destruct (apart r _ R) as (_ & N1 & N2), U; congruence). assert (Nc : u <> my_control r) by (destruct U; congruence).
+  constructor.
+  - destruct A1 as (cap & Le & Re). destruct (L _ Le) as (cap' & Le' & E). exists cap'. split; [exact Le'|]. intros id R. rewrite sent_app, sent_one, (proj2 (Nat.eqb_neq _ _)), app_nil_r by (intros ->; contradiction).
+    apply restates_more. destruct E as [->| ->]; [auto|]. apply restates_plain with cap. auto.
+  - rewrite sent_app, sent_one, A2, put_orders_app, P. now rewrite <- !app_assoc.
+  - rewrite sent_app, sent_one, A3, Q. now rewrite <- !app_assoc.
+  - destruct A4 as (g & G1 & G2). exists g. split; [exact G1|]. now rewrite sent_app, sent_one, (proj2 (Nat.eqb_neq _ _) Nc), app_nil_r.
+  - rewrite filter_app. cbn [filter nosend]. now rewrite app_nil_r.
+  - intros id. rewrite shut_app, A6. unfold shut at 2. cbn. now rewrite orb_false_r.
+  - intros id c I. apply in_app_or in I as [I|[I|[]]]; [eauto|discriminate].
+  - intros O. apply order_snoc; [now apply A8|]. intros id R E. cbn in E. apply Nat.eqb_eq in E. subst. contradiction.
+Qed.
+Lemma wrote_skip es enc xs A A' l b fin : wrote es enc xs A A' l -> fin = false -> wrote es enc xs A (A' ++ [H3Send (my_decoder r) b fin]) l.
+Proof.
+  intros [A1 A2 A3 A4 A5 A6 A7 A8] ->. destruct (uni_apart r) as (U1 & U2 & U3). constructor; auto.
+  - destruct A1 as (cap & Le & Re). exists cap. split; [exact Le|]. intros id R. destruct (apart r _ R) as (_ & N & _). rewrite sent_app, sent_one, (proj2 (Nat.eqb_neq _ _)), app_nil_r by congruence. auto.
+  - destruct A4 as (g & G1 & G2). exists g. split; [|exact G2]. now rewrite sent_app, sent_one, (proj2 (Nat.eqb_neq _ _)), app_nil_r by congruence.
+  - rewrite filter_app. cbn [filter nosend]. now rewrite app_nil_r.
+  - intros id. rewrite shut_app, A6. unfold shut at 3. cbn. now rewrite orb_false_r.
+  - intros O. apply A8. intros x a y id E. apply (O x a (y ++ [H3Send (my_decoder r) b false])). rewrite E, <- app_assoc. reflexivity.
+Qed.
+Lemma orderly_first A a : orderly (A ++ [a]) -> orderly A /\ forall id, uses id a = true -> shut A id = false.
+Proof. intros O. split; [intros x c y id E; apply (O x c (y ++ [a])); rewrite E, <- app_assoc; reflexivity|]. intros id U. now apply (O A a [] id). Qed.
+Lemma wrote_same es enc xs A A' l a : wrote es enc xs A A' l -> match a with H3Send id b fin => id = my_control r /\ fin = false | _ => True end -> wrote es enc xs (A ++ [a]) (A' ++ [a]) l.
+Proof.
+  intros [A1 A2 A3 A4 A5 A6 A7 A8] N. destruct (uni_apart r) as (U1 & U2 & U3).
+  assert (Sn : forall X id, id <> my_control r -> sent (X ++ [a]) id = sent X id).
+  { intros X id K. rewrite sent_app. destruct a; try apply app_nil_r. destruct N as [-> _]. now rewrite sent_one, (proj2 (Nat.eqb_neq _ _)), app_nil_r by congruence. }
+  constructor; rewrite ?Sn by congruence; auto.
+  - destruct A1 as (cap & Le & Re). exists cap. split; [exact Le|]. intros id R. destruct (apart r _ R) as (K & _). rewrite !Sn by exact K. auto.
+  - destruct A4 as (g & G1 & G2). exists (g ++ sent [a] (my_control r)). rewrite !sent_app, G1, G2, <- !app_assoc. auto.
+  - now rewrite !filter_app, A5.
+  - intros id. now rewrite !shut_app, A6.
+  - intros id b I. apply in_app_or in I as [I|[->|[]]]; [eauto|]. destruct N; discriminate.
+  - intros O. apply orderly_first in O as [O1 O2]. apply order_snoc; [now apply A8|]. intros id _ U. rewrite A6. auto.
+Qed.
+
+(** ** One write of the controller *)
+Lemma press_out_right y e id fs t fin : encoder_ok e -> fits fs = true -> let '(e',cmds,s) := press e id fs in
+  press_out y e id (put_message fs t) fin = (set_enc y (Some e'),match cmds with [] => [] | _ => [H3Send (my_encoder (c_server (y_base y))) (flat_map put_instruction cmds) false] end ++ [H3Send id (put_frame 1 (block_in (maximum (dynamic e)) s) ++ put_content t) fin]).
+Proof.
+  intros O F. pose proof F as F'. unfold fits in F'. apply andb_true_iff in F' as [_ Ln]. apply Nat.ltb_lt in Ln. unfold press_out, put_message. change (put_section 0 0 (map plain_line fs)) with (block_of fs) in *. rewrite (headers_back Open _ _ Ln).
+  unfold decompress. rewrite (plain_back (HFQpackTable.start 0) id _ (RefH3Conform.fits_tame _ F) : parse_section lim (HFQpackTable.start 0) id (block_of fs) = _). change (SectionData id 0 0 (map plain_line fs)) with (plain_section id fs). rewrite plain_decoded, F. now destruct (press e id fs) as [[e' cmds] s].
+Qed.
+Lemma fits_legible fs c : fits fs = true -> (exists f, c = Insert f /\ In f fs) -> legible c.
+Proof. intros F (f & -> & I). unfold fits in F. apply andb_true_iff in F as [F _]. rewrite forallb_forall in F. exact (sized_small _ (F _ I)). Qed.
+Theorem write1_wrote es y xs A A' l a y' out : c_server (y_base y) = r -> wrote es (y_enc y) xs A A' l -> neat r a -> write1 y a = (y',out) -> exists l', wrote es (y_enc y') xs (A ++ out) (A' ++ [a]) (l ++ l').
+Proof.
+  intros Sv W N. destruct (uni_apart r) as (U1 & U2 & U3). assert (Same : match a with H3Send id b fin => id = my_control r /\ fin = false | _ => True end -> (y,[a]) = (y',out) -> exists l', wrote es (y_enc y') xs (A ++ out) (A' ++ [a]) (l ++ l')).
+  { intros M [= <- <-]. exists []. rewrite app_nil_r. now apply wrote_same. }
+  destruct a as [id b fin|id code|id code|rs|code]; try (now apply Same). unfold write1. rewrite Sv. destruct N as [(-> & -> & n & ->)|[(-> & ->)|(R & fs & t & F & ->)]].
+  - rewrite (proj2 (Nat.eqb_neq _ _) U1), Nat.eqb_refl, frame_not_hello. now apply Same.
+  - rewrite Nat.eqb_refl. intros [= <- <-]. exists []. rewrite !app_nil_r. now apply wrote_skip.
+  - destruct (apart r _ R) as (N1 & N2 & N3). rewrite (proj2 (Nat.eqb_neq _ _) N2), (proj2 (Nat.eqb_neq _ _) N1). pose proof W as [(cap & Le & Re) A2 A3 A4 A5 A6 A7 A8].
+    (* the message itself, after [B] *)
+    assert (Last : forall B enc l1 z cap1, wrote es enc xs B A' l1 -> ledger es enc l1 cap1 -> (forall id, req id -> restates cap1 l1 id (sent A' id) (sent B id)) -> head_as cap1 l1 id fs z -> wrote es enc xs (B ++ [H3Send id (put_frame 1 z ++ put_content t) fin]) (A' ++ [H3Send id (put_message fs t) fin]) l1).
+    { intros B enc l1 z cap1 [_ B2 B3 B4 B5 B6 B7 B8] Lb Rb H. constructor.
+      - exists cap1. split; [exact Lb|]. intros j Rj. rewrite !sent_app, !sent_one. destruct (Nat.eqb_spec id j) as [<-|_]; [|rewrite !app_nil_r; auto]. apply RS_more; auto.
+      - now rewrite sent_app, sent_one, (proj2 (Nat.eqb_neq _ _) N3), app_nil_r.
+      - now rewrite sent_app, sent_one, (proj2 (Nat.eqb_neq _ _) N2), app_nil_r.
+      - destruct B4 as (g & G1 & G2). exists g. now rewrite !sent_app, !sent_one, (proj2 (Nat.eqb_neq _ _) N1), !app_nil_r.
+      - rewrite !filter_app, B5. reflexivity.
+      - intros j. rewrite !shut_app, B6. reflexivity.
+      - intros j c I. apply in_app_or in I as [I|[I|[]]]; [eauto|]. injection I as <- _ _. exact R.
+      - intros O. apply orderly_first in O as [O1 O2]. apply order_snoc; [now apply B8|]. intros j _ U. rewrite B6. apply O2. exact U. }
+    assert (Plain : (y,[H3Send id (put_message fs t) fin]) = (y',out) -> exists l', wrote es (y_enc y') xs (A ++ out) (A' ++ [H3Send id (put_message fs t) fin]) (l ++ l')).
+    { intros [= <- <-]. exists []. rewrite app_nil_r. exact (Last A (y_enc y) l (block_of fs) cap W Le Re (or_introl eq_refl)). }
+    destruct (y_enc y) as [e|] eqn:Ey; [|now apply Plain]. destruct (existsb _ _); [now apply Plain|]. clear Plain. destruct Le as (bound & An & Co). destruct (coded_right _ _ _ _ Co) as (O & M & _).
+    pose proof (press_out_right y e id fs t fin O F) as P. destruct (press e id fs) as [[e' cmds] s] eqn:Pr. rewrite P, Sv, M. clear P. set (body := put_frame 1 (block_in cap s) ++ put_content t). intros [= <- <-]. cbn [set_enc y_enc].
+    destruct (press_right _ _ _ _ _ _ O F Pr) as (e1 & Up & Em & Ws & Ins). rewrite M in Ws. pose proof (ws_stream _ _ _ Ws) as Si.
+    assert (C1 : coded cap bound e1 (l ++ map Told cmds)) by (apply updates_coded with e; [exact Co|exact Up|]; eapply Forall_impl; [|exact Ins]; intros c X; exact (fits_legible _ _ F X)).
+    assert (C2 : coded cap bound e' ((l ++ map Told cmds) ++ [Said s fs])) by (apply CO_said with e1; [exact C1|exact Em|now rewrite Si]).
+    set (l1 := (l ++ map Told cmds) ++ [Said s fs]) in *. exists (map Told cmds ++ [Said s fs]). rewrite (app_assoc l). fold l1. assert (Lb : ledger es (Some e') l1 cap) by (exists bound; auto).
+    assert (H : head_as cap l1 id fs (block_in cap s)) by (right; exists s; split; [apply in_or_app; right; now left|auto]).
+    assert (E2 : put_orders (map Told cmds ++ [Said s fs]) = flat_map put_instruction cmds) by (rewrite put_orders_app; unfold put_orders; rewrite orders_told; apply app_nil_r).
+    assert (Mid : forall B, B = A ++ match cmds with [] => [] | _ => [H3Send (my_encoder r) (flat_map put_instruction cmds) false] end -> wrote es (Some e') xs B A' l1).
+    { intros B ->. unfold l1. rewrite <- (app_assoc l). destruct cmds as [|c cs].
+      - rewrite app_nil_r. constructor; auto; [|now rewrite put_orders_app, E2, app_nil_r]. exists cap. split; [unfold l1 in Lb; now rewrite <- app_assoc in Lb|]. intros j Rj. apply restates_more. auto.
+      - apply wrote_own with (enc := Some e) (xs := xs); auto.
+        + intros cap0 L0. exists cap. split; [unfold l1 in Lb; now rewrite <- app_assoc in Lb|]. destruct L0 as (b0 & _ & C0). left. destruct (coded_right _ _ _ _ C0) as (_ & M0 & _). congruence.
+        + now rewrite Nat.eqb_refl.
+        + rewrite (proj2 (Nat.eqb_neq _ _)) by congruence. now rewrite app_nil_r. }
+    specialize (Mid _ eq_refl). rewrite app_assoc. apply (Last _ (Some e') l1 (block_in cap s) cap); auto. intros j Rj. pose proof (wr_requests _ _ _ _ _ _ Mid) as (cap0 & (b0 & _ & C0) & R0). destruct (coded_right _ _ _ _ C0) as (_ & M0 & _), (coded_right _ _ _ _ C2) as (_ & M2 & _). replace cap with cap0 by congruence. auto.
+Qed.
+Theorem writes_wrote es xs : forall acts y A A' l y' out, c_server (y_base y) = r -> wrote es (y_enc y) xs A A' l -> Forall (neat r) acts -> writes y acts = (y',out) -> exists l', wrote es (y_enc y') xs (A ++ out) (A' ++ acts) (l ++ l').
+Proof.
+  induction acts as [|a acts IH]; intros y A A' l y' out Sv W N; cbn [writes]; [intros [= <- <-]; exists []; now rewrite !app_nil_r|]. inversion N as [|? ? N1 N2]; subst. destruct (write1 y a) as [y1 b] eqn:E. destruct (writes y1 acts) as [y2 d] eqn:G. intros [= <- <-].
+  destruct (write1_wrote _ _ _ _ _ _ _ _ _ Sv W N1 E) as (l1 & W1). assert (S1 : c_server (y_base y1) = c_server (y_base y)).
+  { pose proof (writes_same [a] y y1 (b ++ [])) as X. cbn [writes] in X. rewrite E in X. rewrite (X eq_refl). reflexivity. }
+  destruct (IH _ _ _ _ _ _ (eq_trans S1 Sv) W1 N2 G) as (l2 & W2). exists (l1 ++ l2). now rewrite <- !app_assoc in *.
+Qed.
+
+(** ** What an event brings *)
+Lemma wrote_more es es' enc xs A A' l : wrote es enc xs A A' l -> wrote (es ++ es') enc xs A A' l.
+Proof. intros [(cap & Le & Re) A2 A3 A4 A5 A6 A7 A8]. constructor; auto. exists cap. split; [now apply ledger_more|exact Re]. Qed.
+(** The encoder goes on without a word. *)
+Lemma wrote_quiet es enc enc' xs A A' l l' : wrote es enc xs A A' l -> (forall cap, ledger es enc l cap -> exists cap', ledger es enc' (l ++ l') cap' /\ (cap' = cap \/ l = [])) -> put_orders l' = [] -> wrote es enc' xs A A' (l ++ l').
+Proof.
+  intros [(cap & Le & Re) A2 A3 A4 A5 A6 A7 A8] L P. constructor; auto; [|now rewrite put_orders_app, P, app_nil_r]. destruct (L _ Le) as (cap' & Le' & E). exists cap'. split; [exact Le'|]. intros id R. apply restates_more. destruct E as [->| ->]; [auto|]. apply restates_plain with cap. auto.
+Qed.
+Lemma hear_coded cap bound : forall fuel e deaf x e' deaf' rest l, coded cap bound e l -> hear fuel e deaf x = Some (e',deaf',rest) -> exists fs, coded cap bound e' (l ++ map Heard_ fs).
+Proof.
+  induction fuel as [|n IH]; intros e deaf x e' deaf' rest l C; cbn [hear]; [intros [= <- _ _]; exists []; now rewrite app_nil_r|]. destruct (read_feedback _ _) as [[f z]|]; [|intros [= <- _ _]; exists []; now rewrite app_nil_r].
+  destruct (respond e f) as [e1|] eqn:R; [|discriminate]. intros H. destruct (IH _ _ _ _ _ _ _ (CO_heard _ _ _ _ _ _ C R) H) as (fs & X). exists (f :: fs). cbn [map]. now rewrite <- app_assoc in X.
+Qed.
+Lemma orders_heard fs : put_orders (map Heard_ fs) = []. Proof. unfold put_orders. replace (orders (map Heard_ fs)) with (@nil instruction); [reflexivity|]. induction fs as [|f fs IH]; [reflexivity|exact IH]. Qed.
+(** There is an encoder only when the first frame of the one control stream
+    has been read. *)
+Record keyed (y : dyn3) : Prop := {
+  ky_settled : y_enc y <> None -> exists id b, In (id,Greeting b) (y_ways y) /\ way_of (y_ways y) id = Straight;
+  ky_one : forall i j b c, In (i,Greeting b) (y_ways y) -> In (j,Greeting c) (y_ways y) -> i = j }.
+Definition grew (m m' : mind) := exists ys, m_log m' = m_log m ++ ys.
+Lemma grew_refl m m' : m_log m' = m_log m -> grew m m'. Proof. intros E. exists []. now rewrite app_nil_r. Qed.
+Lemma grew_trans a b c : grew a b -> grew b c -> grew a c. Proof. intros (x & X) (y & Y). exists (x ++ y). now rewrite Y, X, app_assoc. Qed.
+Lemma chew_log who : forall fuel d xs l d' xs' l', chew fuel who d xs l = inl (d',xs',l') -> exists ys, xs' = xs ++ ys.
+Proof.
+  induction fuel as [|n IH]; intros d xs l d' xs' l'; cbn [chew]; [intros [= _ <- _]; exists []; now rewrite app_nil_r|]. destruct (chew1 _ _ _) as [|f|d1 ys l1]; [intros [= _ <- _]; exists []; now rewrite app_nil_r|discriminate|]. intros E. destruct (IH _ _ _ _ _ _ E) as (zs & ->). exists (ys ++ zs). now rewrite app_assoc.
+Qed.
+Lemma sweep_log who : forall todo d xs past d' xs' ls, sweep who d xs past todo = inl (d',xs',ls) -> exists ys, xs' = xs ++ ys.
+Proof.
+  induction todo as [|l todo IH]; intros d xs past d' xs' ls; cbn [sweep]; [intros [= _ <- _]; exists []; now rewrite app_nil_r|]. destruct (chew _ _ _ _ _) as [[[d2 xs2] l2]|f] eqn:C; [|discriminate]. intros E.
+  destruct (chew_log _ _ _ _ _ _ _ _ C) as (ys & ->), (IH _ _ _ _ _ _ E) as (zs & ->). exists (ys ++ zs). now rewrite app_assoc.
+Qed.
+Lemma refresh_log y0 m y1 pre inn : refresh y0 m = Brings y1 pre inn -> grew m (y_in y1) /\ pre = [] /\ y_enc y1 = y_enc y0 /\ y_ways y1 = y_ways y0.
+Proof.
+  unfold refresh, swept. destruct (sweep _ _ _ _ _) as [[[d xs] ls]|[i f]] eqn:S; [|discriminate]. intros [= <- <- _]. cbn [set_in y_in y_enc y_ways]. split; [|auto]. destruct (sweep_log _ _ _ _ _ _ _ _ S) as (ys & ->). unfold grew, counted. destruct (owes_count _); cbn [m_log]; eexists; [rewrite <- app_assoc|]; reflexivity.
+Qed.
+Lemma instruct_log : forall fuel m sid x m' rest, instruct fuel m sid x = inl (m',rest) -> grew m m'.
+Proof.
+  induction fuel as [|n IH]; intros m sid x m' rest; cbn [instruct]; [intros [= <- _]; now apply grew_refl|]. destruct (read_instruction _ _) as [[cmd z]|]; [|destruct (short x); [intros [= <- _]; now apply grew_refl|discriminate]].
+  destruct (apply_instruction _ _); [|discriminate]. intros E. apply IH in E. eapply grew_trans; [|exact E]. eexists. reflexivity.
+Qed.
+Lemma follow_log ls : forall m, grew m (follow m ls).
+Proof.
+  induction ls as [|l ls IH]; intros m; [now apply grew_refl|]. eapply grew_trans; [|exact (IH _)]. unfold follow1. set (m0 := match lane_of (m_lanes m) (l_id l) with Some _ => m | None => _ end). assert (E : m_log m0 = m_log m) by (unfold m0; now destruct (lane_of _ _)).
+  destruct (lane_of (m_lanes m0) _) as [l'|]; [|now apply grew_refl]. destruct (_ && _); [|now apply grew_refl]. eexists. cbn [cease m_log]. now rewrite E.
+Qed.
+
+Section Inlet.
+Variables (es : list event3) (y : dyn3) (xs : log) (A A' : list action3) (l : list deed).
+Hypothesis Sv : c_server (y_base y) = r.
+Hypothesis H : heeds es y.
+Hypothesis K : keyed y.
+Hypothesis W : wrote es (y_enc y) xs A A' l.
+Definition came_well es' y1 (pre : list action3) := exists l', wrote es' (y_enc y1) xs (A ++ pre) A' (l ++ l') /\ keyed y1 /\ grew (y_in y) (y_in y1).
+Lemma same_well e y1 added : y_enc y1 = y_enc y -> y_in y1 = y_in y -> y_ways y1 = added ++ y_ways y -> Forall (fun p => is_control p = false) added -> (forall id b, In (id,Greeting b) (y_ways y) -> way_of (y_ways y) id = Straight -> way_of (y_ways y1) id = Straight) -> came_well (es ++ [e]) y1 [].
+Proof.
+  intros E1 E2 E3 F S. exists []. rewrite !app_nil_r, E1. split; [now apply wrote_more|]. split; [|apply grew_refl; now rewrite E2]. destruct K as [K1 K2].
+  assert (Old : forall i b, In (i,Greeting b) (y_ways y1) -> In (i,Greeting b) (y_ways y)) by (intros i b I; rewrite E3 in I; apply in_app_or in I as [I|I]; [rewrite Forall_forall in F; specialize (F _ I); discriminate|exact I]).
+  constructor; [|eauto]. rewrite E1. intros N. destruct (K1 N) as (id & b & I & Wy). exists id,b. split; [rewrite E3; apply in_or_app; now right|eauto].
+Qed.
+Lemma uni_well d y1 pre inn : uni_ y (r3_sid d) -> came_uni y d = Brings y1 pre inn -> came_well (es ++ [H3Came d]) y1 pre.
+Proof.
+  pose proof same_well as Sw. intros U. set (id := r3_sid d) in *. set (es' := es ++ [H3Came d]). pose proof (hd_wire _ _ H id U) as Wi. pose proof K as [K1 K2].
+  assert (Eq : forall w, way_of (y_ways y) id = w -> (match w with Straight => False | _ => True end) -> forall w' j b, In (j,Greeting b) (y_ways y) -> way_of (y_ways y) j = Straight -> way_of ((id,w') :: y_ways y) j = Straight).
+  { intros w E N w' j b _ J. rewrite way_new. destruct (Nat.eqb_spec id j) as [->|_]; [|exact J]. rewrite E in J. rewrite J in N. destruct N. }
+  assert (St : (match way_of (y_ways y) id with Straight => False | _ => True end) -> forall b fin, straight y id b fin = Brings y1 pre inn -> came_well es' y1 pre).
+  { intros N b fin. unfold straight. intros [= <- <- _]. apply Sw with (added := [(id,Straight)]); auto. cbn [set_ways y_ways]. intros j c I J. rewrite way_new. destruct (_ =? _); auto. }
+  assert (Gr : forall b fin, RefH3Door.typed (heard es' id) Control b -> y_enc y = None -> (forall j c, In (j,Greeting c) (y_ways y) -> j = id) -> (match way_of (y_ways y) id with Straight => False | _ => True end) -> greeting_came y id b fin = Brings y1 pre inn -> came_well es' y1 pre).
+  { intros b fin Ty En On Ns. specialize (St Ns). unfold greeting_came.
+    assert (Kd : forall w e0, (e0 = None \/ w = [(id,Straight);(id,Greeting [])]) -> (w = [(id,Greeting b)] \/ w = [(id,Straight);(id,Greeting [])]) -> keyed (set_enc (set_ways y (w ++ y_ways y)) e0)).
+    { intros w e0 E0 Ew. constructor; cbn [set_enc set_ways y_enc y_ways].
+      - intros N. destruct E0 as [->| ->]; [congruence|]. exists id,[]. split; [right; now left|]. cbn [app]. now rewrite way_new, Nat.eqb_refl.
+      - assert (All : forall j c, In (j,Greeting c) (w ++ y_ways y) -> j = id) by (intros j c I; apply in_app_or in I as [I|I]; [destruct Ew as [->| ->]; cbn in I; intuition congruence|eauto]). intros i j c1 c2 I J. rewrite (All _ _ I), (All _ _ J). reflexivity. }
+    assert (Wt : (if fin then straight y id (vint 0 ++ b) fin else Brings (set_ways y ((id,Greeting b) :: y_ways y)) [] []) = Brings y1 pre inn -> came_well es' y1 pre).
+    { destruct fin; [apply St|]. intros [= <- <- _]. exists []. rewrite !app_nil_r. cbn [set_ways y_enc y_in]. split; [now apply wrote_more|]. split; [|now apply grew_refl]. pose proof (Kd [(id,Greeting b)] None (or_introl eq_refl) (or_introl eq_refl)) as X. destruct X as [X1 X2]. constructor; [cbn [set_ways y_enc]; congruence|exact X2]. }
+    destruct (read_one Open b) as [| | | |f z] eqn:R; try (now apply Wt); [now apply St|]. destruct f; try (now apply St). destruct (enter _ _ _) as [st|] eqn:Ent; [|now apply St]. destruct (adopt _ _) as [e x] eqn:Ad. set (hz := my_hello ++ z). intros [= <- <- _].
+    destruct (adopt_steps _ _ _ _ Ad) as (cmds & Up & Ex & Fc). exists (map Told cmds). cbn [set_enc set_ways y_enc y_in]. split; [|split; [exact (Kd _ (Some e) (or_intror eq_refl) (or_intror eq_refl))|now apply grew_refl]].
+    apply (wrote_more _ [H3Came d]) in W. fold es' in W. rewrite En in W. assert (Lg : forall cap, ledger es' None l cap -> exists cap', ledger es' (Some e) (l ++ map Told cmds) cap' /\ (cap' = cap \/ l = [])).
+    { intros cap0 L0. cbn in L0. rewrite L0. exists (setting_in pairs 1). split; [|now right]. exists (setting_in pairs 7). split.
+      - exists id,pairs,b,z,st. unfold me in Ent, U. rewrite Sv in Ent, U. auto 7.
+      - apply updates_coded with (fresh (setting_in pairs 1) (setting_in pairs 7)); [constructor|exact Up|exact Fc]. }
+    assert (Po : put_orders (map Told cmds) = x) by (unfold put_orders; now rewrite orders_told, Ex). rewrite Sv.
+    destruct x as [|x0 x]; [rewrite app_nil_r; now apply wrote_quiet with None|]. apply wrote_own with (enc := None) (xs := xs); auto; [now rewrite Nat.eqb_refl|]. destruct (uni_apart r) as (_ & _ & U3). rewrite (proj2 (Nat.eqb_neq _ _)) by congruence. now rewrite app_nil_r. }
+  assert (Fb : forall b, (match way_of (y_ways y) id with Straight => False | _ => True end) -> feedback_came y id b = Brings y1 pre inn -> came_well es' y1 pre).
+  { intros b Ns. unfold feedback_came. destruct (hear _ _ _ _) as [[[e df] z]|] eqn:He; [|discriminate]. intros [= <- <- _]. destruct (y_enc y) as [e0|] eqn:En.
+    2: { apply Sw with (added := [(id,Feedback z)]); auto. cbn [set_ways set_deaf set_enc y_ways]. exact (Eq _ eq_refl Ns _). }
+    pose proof W as W0. destruct (wr_requests _ _ _ _ _ _ W) as (cap & (bound & An & Co) & _). destruct (hear_coded _ _ _ _ _ _ _ _ _ _ Co He) as (fs & Co'). exists (map Heard_ fs). rewrite app_nil_r. cbn [set_ways set_deaf set_enc y_enc y_in y_ways]. split; [|split; [|now apply grew_refl]].
+    - apply wrote_quiet with (Some e0); [now apply wrote_more| |apply orders_heard]. intros cap0 (b0 & _ & C0). exists cap. split; [exists bound; split; [now apply announced_more|exact Co']|]. left. destruct (coded_right _ _ _ _ C0) as (_ & M0 & _), (coded_right _ _ _ _ Co) as (_ & M1 & _). congruence.
+    - constructor; cbn [set_ways set_deaf set_enc y_enc y_ways].
+      + intros _. destruct (K1 ltac:(congruence)) as (j & c & I & J). exists j,c. split; [now right|]. exact (Eq _ eq_refl Ns _ _ _ I J).
+      + intros i j c1 c2 [I|I] [J|J]; try discriminate; eauto. }
+  assert (Ins : forall b, (match way_of (y_ways y) id with Straight => False | _ => True end) -> instructions_came y id b = Brings y1 pre inn -> came_well es' y1 pre).
+  { intros b Ns. unfold instructions_came. destruct (instruct _ _ _ _) as [[m z]|] eqn:I; [|discriminate]. intros R. destruct (refresh_log _ _ _ _ _ R) as (G & -> & E1 & E2). cbn [set_ways y_enc y_ways] in *. exists []. rewrite !app_nil_r, E1. split; [now apply wrote_more|]. split; [|exact (grew_trans _ _ _ (instruct_log _ _ _ _ _ _ I) G)].
+    constructor; rewrite ?E1, E2.
+    - intros N. destruct (K1 N) as (j & c & J1 & J2). exists j,c. split; [now right|]. exact (Eq _ eq_refl Ns _ _ _ J1 J2).
+    - intros i j c1 c2 [J1|J1] [J2|J2]; try discriminate; eauto. }
+  unfold came_uni. cbv zeta. fold id. destruct (way_of (y_ways y) id) as [b|b| |b|b] eqn:Wy.
+  - destruct Wi as (W1 & _ & W3). assert (He : heard es' id = b ++ r3_data d) by (unfold es', id in *; rewrite heard_here, W1; reflexivity).
+    assert (Un : Brings (set_ways y ((id,Untyped (b ++ r3_data d)) :: y_ways y)) [] [] = Brings y1 pre inn -> came_well es' y1 pre) by (intros [= <- <- _]; apply Sw with (added := [(id,Untyped (b ++ r3_data d))]); auto; cbn [set_ways y_ways]; exact (Eq _ eq_refl I _)).
+    destruct (read_type _ _ _) as [q| |k z] eqn:R; [destruct (r3_fin d); [now apply St|exact Un]|destruct (r3_fin d); [now apply St|exact Un]|]. assert (Ty : RefH3Door.typed (heard es' id) k z) by (rewrite He; exact R).
+    destruct k; try (now apply St); destruct (existsb _ _) eqn:Ex; try discriminate; cbn [came_typed].
+    + assert (No : forall j c, ~ In (j,Greeting c) (y_ways y)) by (intros j c J; assert (X : existsb is_control (y_ways y) = true) by (apply existsb_exists; eexists; split; [exact J|reflexivity]); congruence).
+      apply Gr; auto; [destruct (y_enc y) eqn:En; [|reflexivity]; destruct (K1 ltac:(congruence)) as (j & c & J & _); destruct (No _ _ J)|intros j c J; destruct (No _ _ J)].
+    + destruct (r3_fin d); [discriminate|]. now apply Ins.
+    + destruct (r3_fin d); [discriminate|]. now apply Fb.
+  - destruct Wi as (W1 & _). assert (I : In (id,Greeting b) (y_ways y)). { unfold way_of in Wy. destruct (find _ _) as [[i v]|] eqn:Fd; [|discriminate]. apply find_some in Fd as [Fd Fe]. apply Nat.eqb_eq in Fe. cbn in Fe, Wy. subst. exact Fd. }
+    cbn [came_typed]. apply Gr; auto; [unfold es', id in *; rewrite heard_here; now apply typed_more| |intros j c J; exact (K2 _ _ _ _ J I)].
+    destruct (y_enc y) eqn:En; [|reflexivity]. destruct (K1 ltac:(congruence)) as (j & c & J & J'). rewrite (K2 _ _ _ _ J I), Wy in J'. discriminate.
+  - intros [= <- <- _]. apply Sw with (added := []); auto.
+  - cbn [came_typed]. destruct (r3_fin d); [discriminate|]. now apply Ins.
+  - cbn [came_typed]. destruct (r3_fin d); [discriminate|]. now apply Fb.
+Qed.
+Theorem inlet_well e y1 pre inn : inlet y e = Brings y1 pre inn -> came_well (es ++ [e]) y1 pre.
+Proof.
+  assert (Quiet : forall z, Brings y [] [z] = Brings y1 pre inn -> came_well (es ++ [e]) y1 pre) by (intros z [= <- <- _]; apply same_well with (added := []); auto).
+  destruct e as [p|d|id code|id code| | |id]; cbn [inlet]; try (now apply Quiet).
+  - destruct (peer_uni _ _) eqn:U; [apply peer_uni_right in U; now apply uni_well|]. destruct (request_id _); [|now apply Quiet]. unfold came_request. cbv zeta.
+    assert (Rf : forall m, m_log m = m_log (y_in y) -> refresh y m = Brings y1 pre inn -> came_well (es ++ [H3Came d]) y1 pre).
+    { intros m Em R. destruct (refresh_log _ _ _ _ _ R) as (G & -> & E1 & E2). exists []. rewrite !app_nil_r, E1. split; [now apply wrote_more|]. split; [destruct K as [K1 K2]; constructor; rewrite ?E1, E2; assumption|]. destruct G as (ys & G). exists ys. now rewrite G, Em. }
+    destruct (lane_of _ _) as [q|]; [destruct (l_quit q); [intros [= <- <- _]; apply same_well with (added := []); auto|now apply Rf]|]. destruct (c_server _); [now apply Rf|now apply Quiet].
+  - destruct (way_of _ _); try discriminate; now apply Quiet.
+  - destruct (_ =? _); [discriminate|now apply Quiet].
+Qed.
+End Inlet.
+End Side.
