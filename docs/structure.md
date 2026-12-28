@@ -722,6 +722,7 @@
 | `theories/UFaith3.v` | SD-II-V-6：L1、L2 十四项的忠实性复核，在写方记录恰为实际生成划分的前提下推出 EFrame、EPartFrame 或视图错误 |
 | `theories/UV02.v` | SD-II-VI：HCC-X v0.2 整合候选，一跳（V-C8、V-C2、V-C1、V-C7）与两跳（V-C9、V-C6），保守性与回归 |
 | `theories/UHfx.v` | SD-II-VI-2：HF-X 运行到 HCC-X 一跳观察的投影；V-C7 由 `HFXStatus.Unconsumed` 推出，V-C1 除部分读取外由 `HFXStatus.GivenUp` 推出 |
+| `theories/UHfx2.v` | SD-II-VI-2：HF-X 中间方执行到 HCC-X 两跳观察的投影；V-C6 由 `HFXWhole.Forsaken` 推出 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

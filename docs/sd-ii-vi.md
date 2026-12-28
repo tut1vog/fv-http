@@ -61,4 +61,16 @@
 | `UHfx.given_up_parts` | HF-X 的 `HFXStatus.GivenUp`，加上响应为最终响应（状态码不低于 200）且客户端读到，推出 `UClose.Abandoned` 除部分读取以外的各项：服务器没有读取记录、服务器阶段为 Aborted、双方各有该请求的最终响应 |
 | `UHfx.read_then_left_proj` | HF-X 的 `read_then_left` 运行在投影上服务器阶段为 Aborted，但请求没有任何读取：缺的正是请求头那一次部分读取 |
 
-**缺口（已向 HF-X 提需求）：** 服务器读了请求头又放弃的请求（`XsHead` 后 `XsDrop`），请求头在服务器输入中的区间不是 HF-X 事件里的事实：`XsHead` 不消耗八位组，也不带位置。投影不编造这段区间，`bp` 暂为空，因此 V-C1 还不能完整由执行推出。此外 `UClose.Abandoned` 要求该请求是客户端写出的最后一个请求、响应状态码不低于 200（`GivenUp` 的 `gu_said` 只要求非 1xx 临时响应，101 不算最终响应），这两条在 `given_up_parts` 中作为前提写明。V-C6（两跳 `HFXWhole.Forsaken`）尚未开始。
+**缺口（已向 HF-X 提需求）：** 服务器读了请求头又放弃的请求（`XsHead` 后 `XsDrop`），请求头在服务器输入中的区间不是 HF-X 事件里的事实：`XsHead` 不消耗八位组，也不带位置。投影不编造这段区间，`bp` 暂为空，因此 V-C1 还不能完整由执行推出。此外 `UClose.Abandoned` 要求该请求是客户端写出的最后一个请求、响应状态码不低于 200（`GivenUp` 的 `gu_said` 只要求非 1xx 临时响应，101 不算最终响应），这两条在 `given_up_parts` 中作为前提写明。
+**V-C1 补全（待 HF-X-V 合入后提交）：** HF-X 已证明放弃请求的请求头区间（`HFXHeadAt.given_up_span`，原始通信字节，八位组即请求头本身，客户端在同一段写出的也是它）。据此 `UHfxHead.given_up_abandoned` 证明：`GivenUp`、该请求是客户端开始的最后一个请求、服务器写出且客户端读到其最终响应，则投影（部分读取取 HF-X 给出的区间）上成立 V-C1 的合法放弃。该文件依赖 HF-X-V 的 `HFXHeadAt.v`，随其合入后提交。
+
+### 两跳：V-C6（`theories/UHfx2.v`）
+
+HF-X 中间方的执行（`HFXFate.LRun`，`HFXProxy.h1_front`：下游与上游都是 HTTP/1.1）投影为两跳观察 `UHfx2.hx2`（由 `XTwoEx.J11` 判定）：A 跳是下游连接，B 跳是第一条上游连接，各按 `UHfx.hx` 投影；中间方放弃的请求（`HFXFate.leaves`）在 A 跳上的中间方阶段记为 Aborted；转发对来自用手中请求做成的上游请求（`sd_src`），只有全部上游请求都在 0 号连接上时才声明完整；下游响应的来源是中间方自身（Own、InPlace）或中间方读作该响应的上游实例（完整读到的 OfHand）；仍在到达中就转出的响应不列出，来源列表随之声明不完整；被替换、被放弃（`HFXFate.drops`）的上游响应分别记为 Replaced、Abandoned。
+
+| 定理 | 结论 |
+| --- | --- |
+| `UHfx2.forsaken_abandoned` | 上游请求都在 0 号连接上时，HF-X 的 `HFXWhole.Forsaken`（完整收下、放弃、既未转发也未答复）推出投影上 V-C6 的 `UCand.AbandonedReq` |
+| `UHfx2.whole_forsaken_proj` | 在 HF-X 自己的运行 `HFXWholeEx.whole_forsaken` 上成立 |
+
+按 HF-X 的 F07，`Idle` 加 `Left` 不足以说明请求已完整收到（`HFXWholeEx.idle_left_early`），所以这里用的是 `Forsaken`（其中含 `LeftWhole`），没有用 `Idle`。
