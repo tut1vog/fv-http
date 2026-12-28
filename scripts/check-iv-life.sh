@@ -89,7 +89,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
                 and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v", "NgxReads.v", "HapReads.v", "HapReqC.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))
                 and (base, w) != ("HapStops.v", "PCHapStage")]      # the reference header stages CF, of which HapStops.v speaks
     loaded = {(lib, w) for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split()}
-    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v", "RespText.v", "HapRespOut.v", "HapClose.v", "HapPtr.v", "HapStops.v", "RespCut.v", "HapInterim.v", "HapFeed.v", "HapFeedOut.v", "HapFeedSrc.v", "HapNums.v", "HapWire.v"):      # made from HAProxy's own execution
+    if base in ("HapFwdRec.v", "HapFwdObs.v", "HapReads.v", "HapRelay.v", "HapRespSrc.v", "RespText.v", "HapRespOut.v", "HapClose.v", "HapPtr.v", "HapStops.v", "RespCut.v", "HapInterim.v", "HapFeed.v", "HapFeedOut.v", "HapFeedSrc.v", "HapNums.v", "HapWire.v", "HapSpans.v"):      # made from HAProxy's own execution
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if re.match(r"(RH|Ngx|IVNgx|HapToNgx|HapNgx)", w) or lib in ("NginxFV", "FvNgxBridge")]
     if base in ("NgxRespGen.v", "NgxClose.v"):      # nginx's responses: nothing of HAProxy, of a client, of a reader or of a definition of security
         bad += [f"{f}: loads {lib} {w}" for lib, w in sorted(loaded) if (lib, w) not in (("Stdlib", "List"), ("Stdlib", "Bool"), ("Stdlib", "Arith"), ("Stdlib", "Lia"), ("FvHttp", "Bytes"))
@@ -108,8 +108,8 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     if hcc != ({"HCCv1"} if base in ("HccLife.v", "HccLifeWit.v", "HccClose.v", "HccCloseWit.v", "HccJoint.v", "HccJointWit.v", "HccPartial.v", "HccPartialWit.v", "HccExpand.v", "HccMerge.v", "HccInterim.v", "HccInterimWit.v", "HccFeed.v", "HccFeedWit.v", "HccLate.v", "HccLateWit.v", "HccLess.v", "HccEarly.v", "HccEarlyWit.v", "HccEarlyTwo.v", "HccEarlyRun.v", "HccXRun.v") else set()):
         bad.append(f"{f}: loads {sorted(hcc)}, expected HCCv1 in HccLife.v, HccClose.v, HccJoint.v, HccPartial.v, HccExpand.v, HccMerge.v, HccInterim.v, HccFeed.v, HccLate.v, HccLess.v, HccEarly.v and their witnesses only")
     xone = {w for _, w in loaded if re.match(r"XO|XT", w)}     # HCC-X v0.1, frozen: only where a state is extracted for it and judged
-    if xone != {"HccXLess.v": {"XOne", "XOneDec", "XOneH1B"}, "HccXRun.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}}.get(base, set()):
-        bad.append(f"{f}: loads {sorted(xone)} of HCC-X, expected it in HccXLess.v and HccXRun.v only")
+    if xone != {"HccXLess.v": {"XOne", "XOneDec", "XOneH1B"}, "HccXSeen.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXLook.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXRun.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXSafe.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}, "HccXSafeWit.v": {"XOne", "XOneDec", "XOneH1B", "XOneH1Ex", "XOneH1Hist", "XOneView"}}.get(base, set()):
+        bad.append(f"{f}: loads {sorted(xone)} of HCC-X, expected it in the files HccX*.v only")
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -133,7 +133,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 2380 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 2555 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
@@ -145,10 +145,10 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife)
 uses() {  # uses NAME FORBIDDEN CONSTANT...
   local name=$1 no=$2 c; shift 2
-  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife NgxClose HapClose HccClose NgxJoint HapPtr HccJoint HapPartial NgxPartial HccPartial HapInterim NgxInterim HccInterim HapFeed HapFeedOut HapFeedSrc HccFeed NgxLate NgxLateRun NgxLateNext HccLate NgxEarly NgxFate NgxEarlyNext HccLess HccEarly HapNums HapWire NgxPlace NgxOctets."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
+  { echo "From IVLife Require HapFwdC HapReads NgxReads HapReqC HapRespSrc HapRespOut NgxServed NgxToClient HccLife NgxClose HapClose HccClose NgxJoint HapPtr HccJoint HapPartial NgxPartial HccPartial HapInterim NgxInterim HccInterim HapFeed HapFeedOut HapFeedSrc HccFeed NgxLate NgxLateRun NgxLateNext HccLate NgxEarly NgxFate NgxEarlyNext HccLess HccEarly HapNums HapWire NgxPlace NgxOctets NgxSpans HapSpans HccXSeen HccXSafe."; for c in "$@"; do echo "Print All Dependencies IVLife.$c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
   # an empty list or another format must not pass
-  grep -qE "^(HapOrigin\.x_who|HapSafe\.x_kept|HccConn\.resp_view|NgxRespGen\.n_obj|NgxJoint\.j_cur) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
+  grep -qE "^(HapOrigin\.x_who|HapSafe\.x_kept|HccConn\.resp_view|NgxRespGen\.n_obj|NgxJoint\.j_(cur|lives)) :" "$tmp/$name.out" || { echo "error: no dependencies read for $name" >&2; exit 1; }
   if grep -E "^($no)\.[A-Za-z_0-9'.]+ :" "$tmp/$name.out"; then
     echo "error: $name uses these" >&2; exit 1
   fi
@@ -200,6 +200,12 @@ uses NginxBodyFate "$hap|$views|$sd2|Client" NgxFate.xstep NgxFate.fev NgxFate.f
 # IV831 to IV850: the numbers on HAProxy's side without nginx, the places on nginx's side without HAProxy
 uses HaproxyNumbers "$ngx|$obs|$sd2" HapNums.nlog HapNums.nlog_any HapNums.forwarded HapNums.relayed_unfinished HapWire.wire_texts
 uses NginxPlaces "$hap|$views|$sd2|Client" NgxPlace.begins_at NgxPlace.method_is NgxPlace.answers_message NgxOctets.lost_tiles NgxOctets.took_once NgxOctets.apart NgxOctets.handed_rest
+# IV861 to IV880: what HAProxy's messages hold without nginx, and what nginx has of each without the states of HAProxy (the lists of places are common to both)
+uses HaproxyMessages "$ngx|$obs|$sd2" HapSpans.texts_now HapSpans.made_whole HapSpans.text_now
+uses NginxSpans "HapFwdRec|HapReads|HapRelay|HapRespSrc|HapPtr|HapInterim|HapFeed|HapFeedOut|HapFeedSrc|HapNums|HapWire|HapSpans|$sd2|Client" NgxSpans.life_place NgxSpans.life_got NgxSpans.ip_place NgxSpans.number_method NgxSpans.answered
+# the condition and the domain of the general theorem say nothing of an observation, of a verdict or of how lists agree
+uses SettledStates "XOne|XOneDec|XOneH1B|XOneH1Ex|XOneH1Hist|XOneView|HCCv1|HccLess|HccConn|HccXLess|HccXLook|$sd2" HccXSafe.Settled
+uses SettledDomain "XOne|XOneDec|XOneH1B|XOneH1Ex|XOneH1Hist|XOneView|HCCv1|HccLess|HccConn|HccXLess|HccXLook" HccXSafe.Env
 # the steps on the pointers use none of the numbered states HapRelay.yst, HapOrigin.xst and HapClose.hrun, nor a field of the first two; the last line shows that one would be seen.
 # This says nothing of what they do use: Taken_in looks up the client's request by p_got, and HapBack.bst has b_log and b_sent.
 { echo "From IVLife Require HapPtr HapClose."; echo "Print All Dependencies IVLife.HapPtr.pstep."; } > "$tmp/Pointers.v"

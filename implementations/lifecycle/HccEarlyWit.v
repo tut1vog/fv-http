@@ -119,9 +119,9 @@ Qed.
 Definition By_way (h : how) (f : list fev) : Prop := Forall (fun e => match e with FTook _ h' _ _ => h' = h | FCame _ _ => True | _ => False end) f.
 Lemma by_way h n a b p q : By_way h (came a b ++ took n h p q).
 Proof. unfold By_way, came, took. destruct (_ <? _)%Z, (_ <? _)%Z; repeat constructor. Qed.
-(** The body, for a request whose response is out. *)
-Lemma xbody d nx bg at0 tb wj t w ls E k s s1 : at_work k -> Star s s1 -> accepted s1 -> (exists c, c_ph s = IVNgxCaller.PLen c) -> forall g f, exists e f', got (c_ph s1) = got (c_ph s) ++ e /\ By_way (kind k) f' /\
-  xgoes d (X (at_n nx (ob s true true true true bg at0 tb) g wj t w ls) E k f) (X (at_n nx (ob s1 true true true true bg at0 tb) (g ++ e) wj t w ls) E k (f ++ f')).
+(** The body, for a request whose response is out ([sn]), or not yet. *)
+Lemma xbody d sn nx bg at0 tb wj t w ls E k s s1 : at_work k -> Star s s1 -> accepted s1 -> (exists c, c_ph s = IVNgxCaller.PLen c) -> forall g f, exists e f', got (c_ph s1) = got (c_ph s) ++ e /\ By_way (kind k) f' /\
+  xgoes d (X (at_n nx (ob s true true sn true bg at0 tb) g wj t w ls) E k f) (X (at_n nx (ob s1 true true sn true bg at0 tb) (g ++ e) wj t w ls) E k (f ++ f')).
 Proof.
   intros Wk R (W & pos & ou & Ac). induction R as [s|s s' s1 St R IH]; intros (c & Pc) g f; [congruence|].
   assert (Nx : (exists c', c_ph s' = IVNgxCaller.PLen c') \/ s' = s1 /\ by_length s').
@@ -129,7 +129,7 @@ Proof.
       (inversion R as [|? ? ? X]; subst; [|destruct (end_stuck _ _ _ _ _ _ _ _ _ _ _ X)]); [split; [reflexivity|exact Logic.I]|discriminate Ac]. }
   assert (N : forall h0 k0, c_ph s <> IVNgxCaller.PClose h0 k0) by (intros; congruence). destruct (step_reads _ _ _ _ _ _ _ _ St) as (e0 & Ed & _).
   assert (By : by_length s /\ by_length s') by (split; [unfold by_length; rewrite Pc; exact Logic.I|destruct Nx as [(c' & Q)|(_ & Q)]; [unfold by_length; rewrite Q; exact Logic.I|exact Q]]).
-  pose proof (XBody Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 d _ _ _ _ k f s s' (one_quiet _ _ t w E (JReq _ _ _ _ _ _ _ _ _ (ob s true true true true bg at0 tb) nx [] g wj ls s' e0 St N Ed) eq_refl eq_refl) ltac:(do 2 eexists; repeat split) (proj1 By) (proj2 By) Wk) as S1.
+  pose proof (XBody Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep IRw none1 calls1 [] Asks100 d _ _ _ _ k f s s' (one_quiet _ _ t w E (JReq _ _ _ _ _ _ _ _ _ (ob s true true sn true bg at0 tb) nx [] g wj ls s' e0 St N Ed) eq_refl ltac:(destruct sn; reflexivity)) ltac:(do 2 eexists; repeat split) (proj1 By) (proj2 By) Wk) as S1.
   destruct Nx as [Nx|(-> & _)].
   - match type of S1 with Xs _ _ (X _ _ _ (f ++ ?y)) => destruct (IH Ac Nx (g ++ e0) (f ++ y)) as (e & f' & Ee & Bw & Go); exists (e0 ++ e), (y ++ f') end. split; [rewrite Ee, Ed, app_assoc; reflexivity|]. split; [apply Forall_app; split; [apply by_way|exact Bw]|]. rewrite !app_assoc in *. exact (xgoes_app _ _ _ _ (XgS _ _ _ _ (Xg0 _ _) S1) Go).
   - exists e0. eexists. split; [exact Ed|]. split; [|exact (XgS _ _ _ _ (Xg0 _ _) S1)]. apply by_way.
@@ -213,7 +213,7 @@ Proof.
   pose proof (to_answer Discarded nx bg m0 g s0 (g ++ enc th) wj w ls E F c Pc Rc An Mt) as S3.
   assert (S6 : Xs true (X (at_n nx (ob s0 true true true true bg (Some m0) g) (g ++ enc th) (wj ++ fin1) true ((w ++ s100) ++ fin1) ls) ((E ++ [Tev (length ls) false s100]) ++ [Tev (length ls) true fin1]) (k_wait Discarded) F) (nA K nx g wj w ls E F m0 s0)).
   { eapply (XFinResp _ _ _ _ _ _ _ _ _ _ _ true (at_n nx (ob s0 true true true true bg (Some m0) g) (g ++ enc th) (wj ++ fin1) true ((w ++ s100) ++ fin1) ls) _ (k_wait Discarded) F); try reflexivity; discriminate. }
-  destruct (xbody true nx bg (Some m0) g (wj ++ fin1) true ((w ++ s100) ++ fin1) ls ((E ++ [Tev (length ls) false s100]) ++ [Tev (length ls) true fin1]) kA s0 s1 ltac:(split; [split; reflexivity|right; left; reflexivity]) M2 Ac ltac:(eauto) (g ++ enc th) F) as (e & f' & Ge & Bw & G2).
+  destruct (xbody true true nx bg (Some m0) g (wj ++ fin1) true ((w ++ s100) ++ fin1) ls ((E ++ [Tev (length ls) false s100]) ++ [Tev (length ls) true fin1]) kA s0 s1 ltac:(split; [split; reflexivity|right; left; reflexivity]) M2 Ac ltac:(eauto) (g ++ enc th) F) as (e & f' & Ge & Bw & G2).
   rewrite Gs, Gn in Ge. apply app_inv_head in Ge. subst e.
   pose proof (XEnd _ _ _ _ _ _ _ _ _ _ _ true _ _ _ _ kA (F ++ f') _ _ (one_quiet _ _ true ((w ++ s100) ++ fin1) ((E ++ [Tev (length ls) false s100]) ++ [Tev (length ls) true fin1]) (JBody _ _ _ _ _ _ _ _ _ 7 s1 true [] true bg m0 g nx [] ((g ++ enc th) ++ enc bd) (wj ++ fin1) ls Ac) eq_refl eq_refl) eq_refl eq_refl eq_refl eq_refl ltac:(split; [split; reflexivity|right; left; reflexivity])) as S7.
   match type of S7 with Xs _ _ (X ?i0 ?ev _ _) => assert (S8 : Xs true (X i0 ev (ended kA) (F ++ f')) (X i0 ev kB (F ++ f'))) by exact (XFinDrop _ _ _ _ _ _ _ _ _ _ _ _ i0 ev (ended kA) (F ++ f') eq_refl eq_refl eq_refl) end.
