@@ -313,6 +313,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-D3-B2-B（IV831–IV860） | 完成，结果 C，其中归属证明与两类具体观察达到 A：未完成请求的端到端归属（IV-O415b），正文字节的生命周期，完整的联合执行，以及它在 HCC-X v0.1 中的判定。提前响应之后关闭连接的执行不能判为 `Safe`，这属于定义的完成性要求，交给 SD-II（IV-O415a） | [`iv-x-d3b2b.md`](iv-x-d3b2b.md) |
 | 具体实现验证 IV-X-D3-B2-C（IV861–IV890） | 完成，结果 A：HAProxy 到 nginx 一跳上，任意执行都不是 HCC-X v0.1 的 `Viol`，已完成的状态都是 `Safe`，请求个数不限。完整两跳由 IV-X-E1 处理 | [`iv-x-d3b2c.md`](iv-x-d3b2c.md) |
 | 具体实现验证 IV-X-E1（IV891–IV920） | 完成，结果 A：完整两跳的转发一致性，任意执行都不是 HCC-X v0.1 的 `TViol`，已完成的状态都是 `TSafe`，请求个数不限。客户端的独立接收与解析（IV-O417a）关闭，IV-O417b、IV-O417c 仍开放。没有处理活性、分块正文与 HAProxy 自己生成的响应 | [`iv-x-e1.md`](iv-x-e1.md) |
+| 具体实现验证 IV-X-FINAL（IV921–IV930） | 完成，已总验收：IV-X 闭合，最终定理冻结，IV 全线暂停主动扩展。总报告汇总主定理、可信前提、C 合同与源码阅读的界线、见证、开放义务与重启条件 | [`iv-x-final.md`](iv-x-final.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
 | HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步） | `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered`、`HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back`、`HSFree.jrun_steady_idle_unanswered`、`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`、`HSFree.idle_unanswered_weaker`。后续：把两个条件在**可达运行**上分开，以及 HS274 本身的判定 | `theories/HSFree.v`（17 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
