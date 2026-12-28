@@ -268,3 +268,11 @@ REF-T3：此前的证明同时满足“被复位的请求有合法依据”与�
 - `UBegun.src_relay`、`UBegun.src_local`：来源与 RT-III 的 `source_cut` 一致。
 
 7 条定理闭合。按 desk 实例化时，`ids` 固定为全部已开始的流（SD-TR 的 `TRRun.said_streams`，`TRRun.said_in` 证明不漏），观察函数以 desk 为参数，外包现有的 `(t, u, x)` 函数。尚未做：首次不可撤销交付事件与归属检查（`half_right`、`half_wrong`、`begun_wrong` 的回归需要 SD-TR 的 #879）。SD-TR 已证明（`TRV02.short_of_evidence`，尚未开 PR）只加这张表不够：`cancel_half` 与放弃后的 `cancel_unsent` 各有一条未了结的执行与它观察完全相同。新观察还须由执行给出：客户端开始的每条流是否已到达代理并在代理侧结束（V-17）；代理放弃的请求列表（desk 的 `k_left`，不在 `(t, u, x)` 中，所以观察函数要多一个参数或直接以 desk 为参数）。在此之前这两项不放宽为 Safe。
+
+## 十六、F290：V-C10 接受的身份是正确的身份（`theories/UTargetId.v`）
+
+- `UTargetId.origin_ident`：任何 origin-form 目标的身份，都是 Host 给出的 authority 加上目标自己的路径和查询，不经过通用 URI 引用的解读；
+- `UTargetId.slashes_ident`：RT 的 `OPTIONS //x`（`Host: a`）的身份是 http、主机 `a`、端口 80，路径 `//x`，无查询；`UTargetId.slashes_class`：分类由 `TUnsupported` 变为 `TIdent`，就是这个身份；
+- `UTargetId.slashes_apart`：它与 `/x`、`/`、按网络路径解读得到的 `http://x/`、整服务器的 `OPTIONS *` 的身份都不同，`//x` 与 `//y` 也不同，没有把不同资源合并。
+
+4 条定理闭合。F291（接入 RT 的 `two_slashes_gap`）的情况：RT 的第一跳观察用 `XOneView.vfull1`，它要求 `RCore5.tview_of` 给出的分类为 `TIdent`，这个分类由 `SNTarget.tclass_of` 算出，属于冻结的 v0.1。V-C10 接入 RT 需要一个候选第一跳协议，用 `UTarget.tclass2` 重算请求视图的分类，再在 `RTRight.right_safe` 的证明中替换 `known_targets` 前提（它只在 `RTRight.job_full` 中用到）。下一步做这个候选协议与 `two_slashes` 的 Safe 证明。

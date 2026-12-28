@@ -770,6 +770,7 @@
 | `theories/UHead.v` | SD-II F260：HS 的 HEAD 真实执行上 v0.1 判 Viol、V-C8 与 v0.2 候选判 Safe |
 | `theories/UHfxHead.v` | SD-II-VI-2：V-C1 的部分读取与合法放弃，由 HF-X 的 `GivenUp` 与 `HFXHeadAt.given_up_span` 推出 |
 | `theories/UBegun.v` | SD-II-VI：V-16 第一步，RT-III 执行上已开始交付的响应及其来源表 |
+| `theories/UTargetId.v` | SD-II-VI：F290，V-C10 接受的目标身份的 authority、path 与区分性 |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
