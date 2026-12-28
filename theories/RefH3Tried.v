@@ -180,3 +180,35 @@ Lemma way_same c c' id dir : c_server c' = c_server c -> c_jobs c' = c_jobs c ->
 Proof. unfold way_in. now intros -> ->. Qed.
 Lemma way_once c id a b : way_in c id a -> way_in c id b -> a = b.
 Proof. unfold way_in. destruct (c_server c); [congruence|]. intros (j & J & ->) (i & I & ->). congruence. Qed.
+
+(** ** Where the controller stops *)
+Lemma stops_here c0 t c e w : opened3 c0 -> runs3 c0 t c -> live c -> c_life (fst (conn3_did c e)) = Failed3 w -> alive c0 t c /\ stopped c e w /\ conn3_did c e = ends3 c w.
+Proof.
+  intros Op R L F. pose proof (live_alive _ _ _ Op R L) as Al. split; [exact Al|]. destruct (opened_fresh _ Op) as (Wt & _). destruct L as [L|L].
+  - assert (C : c = c0) by (destruct Al as [[_ E]|(_ & X & _)]; [exact E|congruence]). unfold conn3_did, stopped in *. rewrite L in *. destruct e as [p| | | | | |i]; cbn [ends3 fst with_life c_life] in F; try discriminate; try congruence.
+    + destruct (bytes_eqb p alpn_h3) eqn:P.
+      * exfalso. rewrite C in F. destruct (begin_right (events3 []) c0 p Op (fun _ => eq_refl)) as (c2 & a2 & B2 & S & _). rewrite B2 in F. cbn [fst] in F. pose proof (so_life _ _ _ S) as Lf. unfold lifeful in Lf. destruct (c_server c2); [|destruct (all_got c2)]; congruence.
+      * injection F as <-. split; [|reflexivity]. split; [reflexivity|]. split; [intros q [= <-]; exact P|]. split; [now intros [|(? & ?)]|discriminate].
+    + injection F as <-. split; [|reflexivity]. split; [reflexivity|]. split; [discriminate|]. split; [now intros [|(? & ?)]|discriminate].
+    + injection F as <-. split; [|reflexivity]. split; [reflexivity|]. split; [discriminate|]. split; [now intros [|(? & ?)]|discriminate].
+    + injection F as <-. split; [|reflexivity]. split; [reflexivity|]. split; [discriminate|]. split; [now intros [|(? & ?)]|discriminate].
+  - assert (So : sound (events3 t) (acts3 t) c) by (destruct Al as [[_ ->]|(A & _)]; [congruence|exact A]). assert (Ne : e <> H3Ends) by (intros ->; unfold conn3_did in F; rewrite L in F; discriminate).
+    pose proof (live_right _ _ _ e So L) as Lr. assert (D : conn3_did c e = match live_step c e with Goes c' a => (c',a) | Stops w => ends3 c w end) by (unfold conn3_did; rewrite L; destruct e; try reflexivity; contradiction).
+    rewrite D in *. unfold stopped. rewrite L. destruct (live_step c e) as [c' a|w1].
+    + exfalso. destruct Lr as [S _]. pose proof (so_life _ _ _ S) as Lf. unfold lifeful in Lf. cbn [fst] in F. destruct (c_server c'); [|destruct (all_got c')]; congruence.
+    + cbn [ends3 fst with_life c_life] in F. injection F as <-. auto.
+Qed.
+Lemma feed_over c : ~ live c -> forall es, feed c es = (c,[]).
+Proof. intros N. induction es as [|e es IH]; [reflexivity|]. cbn [feed]. rewrite (over_stays _ e N), IH. reflexivity. Qed.
+Lemma feed_stops c0 : opened3 c0 -> forall inn t c w, runs3 c0 t c -> live c -> c_life (fst (feed c inn)) = Failed3 w ->
+  exists a e' b, inn = a ++ e' :: b /\ runs3 c0 (t ++ fed c a) (fst (feed c a)) /\ live (fst (feed c a)) /\ stopped (fst (feed c a)) e' w /\ alive c0 (t ++ fed c a) (fst (feed c a)) /\ fst (feed c inn) = with_life (fst (feed c a)) (Failed3 w).
+Proof.
+  intros Op. induction inn as [|e inn IH]; intros t c w R L F; cbn [feed] in *; [destruct L; cbn in F; congruence|].
+  pose proof (R3_step _ _ _ e R) as R1. destruct (conn3_did c e) as [c1 a1] eqn:D. destruct (feed c1 inn) as [c2 a2] eqn:Fe. cbn [fst snd] in *.
+  destruct (c_life c1) as [| | |w1] eqn:L1.
+  1,2: destruct (IH _ _ w R1 ltac:(first [now left|now right])) as (a & e' & b & -> & A1 & A2 & A3 & A4 & A5); [now rewrite Fe|]; exists (e :: a),e',b; (split; [reflexivity|]); cbn [feed fed]; rewrite D; cbn [fst snd]; destruct (feed c1 a) as [c3 a3]; cbn [fst] in *;
+    rewrite <- app_assoc in A1, A4; cbn [app] in A1, A4; rewrite Fe in A5; auto.
+  - exfalso. rewrite (feed_over c1) in Fe by (intros [X|X]; congruence). injection Fe as <- _. congruence.
+  - rewrite (feed_over c1) in Fe by (intros [X|X]; congruence). injection Fe as <- _. rewrite L1 in F. injection F as ->. destruct (stops_here _ _ _ e w Op R L) as (Al & S & E); [now rewrite D|]. exists [],e,inn. cbn [feed fed fst app]. rewrite app_nil_r.
+    split; [reflexivity|]. split; [exact R|]. split; [exact L|]. split; [exact S|]. split; [exact Al|]. rewrite D in E. unfold ends3 in E. now injection E as -> _.
+Qed.
