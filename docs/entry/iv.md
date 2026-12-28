@@ -327,7 +327,7 @@
 | 具体实现验证 IV-X-E1（IV891–IV920） | 完成，结果 A：完整两跳的转发一致性，任意执行都不是 HCC-X v0.1 的 `TViol`，已完成的状态都是 `TSafe`，请求个数不限。客户端的独立接收与解析（IV-O417a）关闭，IV-O417b、IV-O417c 仍开放。没有处理活性、分块正文与 HAProxy 自己生成的响应 | [`iv-x-e1.md`](iv-x-e1.md) |
 
 <!-- entry roadmap-done 2070 -->
-| 具体实现验证 IV-X-FINAL（IV921–IV930） | 总报告完成，待用户总验收。汇总主定理、可信前提、C 合同与源码阅读的界线、见证与开放义务；不扩大执行域。验收后 IV-X 冻结并暂停，重启条件见报告 | [`iv-x-final.md`](iv-x-final.md) |
+| 具体实现验证 IV-X-FINAL（IV921–IV930） | 完成，已总验收：IV-X 闭合，最终定理冻结，IV 全线暂停主动扩展。总报告汇总主定理、可信前提、C 合同与源码阅读的界线、见证、开放义务与重启条件 | [`iv-x-final.md`](iv-x-final.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -1800,7 +1800,7 @@
 
 ## 具体实现验证 IV-X-FINAL：总报告（IV921–IV930）
 
-见 [`iv-x-final.md`](iv-x-final.md)。这是引用 IV-X 的统一入口。待用户总验收。
+见 [`iv-x-final.md`](iv-x-final.md)。这是引用 IV-X 的统一入口，所列定理已冻结。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
