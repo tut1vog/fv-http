@@ -6,7 +6,7 @@
 - **对应历史与裁决稳定性 RS-III（RS21–RS30）。** 对 HTTP/1.1 封闭系统的同一次执行，只要求八位组一致、行为被 HF 允许的历史可以得到不同裁决（`RSTwoWays.two_ways`）。历史再与程序自己读完的请求一致，就称为忠实；忠实历史总存在，同一次执行的忠实历史裁决相同，且由一个只看执行、可判定的条件决定（`RSFaithful.faithful_exists`、`RSFaithful.verdict_stable`、`RSFaithful.faithful_exact`）。见 [`rs-iii-v1.md`](rs-iii-v1.md)。
 - **对 SD-TR 的独立验证 RS-IV（RS31–RS40）。** 把 HTTP/1.1 封闭系统的执行翻译成 SD-TR-I（`e468f383`）的提交序列。事务机能走完，当且仅当每个给出答复的源站都已读完请求（`RSCommit.follows_iff`）。在源站不提前答复的限定域内，用户与代理的记录足以判定事务是否了结；这没有证明记录本身能识别源站是否提前答复。域内 HCC-X 判 Safe 的执行 SD-TR 也判 Safe（`RSApart.patient_verdict`、`RSApart.hcc_safe_sound`）。源站提前答复的两条可达执行为 `¬OK`，但响应没有错配（`RSApart.hasty_reached`）：候选在首轮的域外过严，SD-TR 线将提出扩展方案（RS-T1）。见 [`rs-iv-v1.md`](rs-iv-v1.md)。
 - **近端记录能否判定事务性质 RS-V（RS41–RS50）。** 源站可能提前答复时，用户与代理的记录不足以判定 SD-TR-I 的 `OK`：两条可达执行记录相同，一条满足，另一条不满足（`RSBlind.blind_pair`）。不足只出现在代理没有读到答复的连接上，每条补一位源站事实就够（`RSBlind.bits_enough`）。改用 SD-TR 的提前答复候选后，每条可达执行都被接受，同样的记录就足够（`RSEarly.early_follows`、`RSEarly.early_enough`）。见 [`rs-v.md`](rs-v.md)。
-- **独立归属事实与候选回归 RS-VI（RS51–RS60）。** 判定首轮的 `OK`，在用户与代理的记录之外只需补全局一位，且不能更少（`RSBit.one_bit_enough`、`RSBit.one_bit_least`）。REF 用户收到的每条最终响应都属于它的请求，这一事实的定义不使用任何候选（`RSRight.rightful_all`）。REF 的执行整理成回归接口，候选须接受全部正确历史并拒绝错配（`RSRegress.regression`、`RSRegress.early_passes`）；恒答“是”的判定只能通过前一项。见 [`rs-vi.md`](rs-vi.md)。
+- **独立归属事实与候选回归 RS-VI（RS51–RS60）。** 判定首轮的 `OK`，在用户与代理的记录之外只需补全局一位，且不能更少（`RSBit.one_bit_enough`、`RSBit.one_bit_least`）。REF 用户收到的每条最终响应都属于它的请求，这一事实的定义不使用任何候选（`RSRight.rightful_all`）。REF 的执行整理成回归接口，候选须接受全部正确历史并拒绝错配（`RSRegress.regression`、`RSRegress.early_passes`）；恒答“是”的判定只能通过前一项，通过两项也不等于候选充分。见 [`rs-vi.md`](rs-vi.md)。
 
 <!-- entry theorems-lines 3896 -->
 
@@ -59,10 +59,10 @@
 | `RSBit.one_unheard` | 代理没有读到响应的上游连接至多一条 | 代理历史满足 `Kept` |
 | `RSBit.yes_as_good` | 任何在域内恒真的判定，裁决都与提前答复候选相同 | 域内执行全部正确 |
 | `RSRight.rightful_all` | 用户收到的每条最终响应，要么由同一请求的上游响应转发而来，要么是代理自己的答复 | 无；定义不使用候选 |
-| `RSRight.source_seen`、`RSRight.made_fixed` | 转发与自产可从最终响应核实；代理自己的答复是固定的 11 条 | 无 |
-| `RSRight.answered_within` | 源站作答时读到的八位组不超出该连接上的请求 | 每条连接一个请求 |
-| `RSRight.placed_unsent` | 可达执行中，答复已登记为交付，代理却没有写出任何八位组 | 无 |
-| `RSRegress.regression`、`RSRegress.early_passes` | 沿规定的步骤保持成立的裁决接受 REF 的全部历史；提前答复候选通过接受与拒绝两项检验 | 拒绝一项只覆盖错配到其他交换 |
+| `RSRight.source_seen`、`RSRight.made_fixed` | 最终响应能区分转发与代理自己的答复，不区分自产与替换；代理自己的答复是固定的 11 条 | 无 |
+| `RSRight.answered_within` | 源站作答前任意时刻读到的八位组，都是该连接上那个请求的前缀 | 每条连接一个请求 |
+| `RSRight.placed_unsent` | 可达执行中 `Place` 已登记，代理却没有写出任何八位组：它是提前登记 | 无 |
+| `RSRegress.regression`、`RSRegress.early_passes` | 沿规定的步骤保持成立的裁决接受 REF 的全部历史；提前答复候选通过接受与拒绝两项检验 | 每条连接一个请求；拒绝一项只覆盖一种错配，通过两项不等于候选充分 |
 
 <!-- entry limitations-scope 3796 -->
 
@@ -74,7 +74,7 @@
 | 对应历史与裁决稳定性 RS-III（RS21–RS30） | 忠实历史的定义与存在，裁决唯一，只看执行的可判定判据，以及不忠实时裁决不唯一的见证。后续：SD-II 决定抽取规则怎样登记读取时机与没有送出的请求（RS-P5、RS-P6） | [`rs-iii-v1.md`](rs-iii-v1.md) |
 | 对 SD-TR 的独立验证 RS-IV（RS31–RS40） | REF 执行对接 SD-TR 事务机，能走完的充分必要条件，417、502、400、413 见证，两个候选的裁决比较。后续：SD-TR 线扩展到提前答复与多条上游连接，确认 HTTP/1.1 的了结条件（RS-T1 到 RS-T3） | [`rs-iv-v1.md`](rs-iv-v1.md) |
 | 近端记录能否判定事务性质 RS-V（RS41–RS50） | 记录不足的见证与裁决，补哪些源站事实就足够，用提前答复候选重新检验全部可达执行。后续：候选冻结后确认结论（RS-L20） | [`rs-v.md`](rs-v.md) |
-| 独立归属事实与候选回归 RS-VI（RS51–RS60） | 补充信息的上下界，不依赖候选的归属事实，登记与实际动作的核对，候选回归接口。后续：SD-TR 线给出候选充分性结果后重跑回归 | [`rs-vi.md`](rs-vi.md) |
+| 独立归属事实与候选回归 RS-VI（RS51–RS60） | 补充信息的上下界，不依赖候选的归属事实，登记与实际动作的核对，候选回归接口。观察信息、独立执行事实与回归接口三组成果已冻结，RS 暂停主动扩展。后续：满足重启条件时继续，例如 SD-TR 的新候选、HCC-X v0.2 或 REF 的连接复用 | [`rs-vi.md`](rs-vi.md) |
 
 <!-- entry architecture-relations 7356 -->
 | REF 封闭系统 → HCC-X v0.1 | 已证：三个协议的任意可达执行无冲突，满足充分条件的执行为 Safe。投影不以裁决为前提；REF、HF-X 与 HCC-X 都不依赖它 | `theories/RSLedger.v`、`theories/RSTwo.v`、`theories/RSVerdict.v`、`theories/RSH2.v`、`theories/RSH3.v`、`theories/RSEx.v`、`theories/RSWhole.v`、`theories/RSStatus.v`、`theories/RSFaithful.v` | 被拒绝消息按 SD-II 线的裁定登记 |

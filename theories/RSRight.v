@@ -138,10 +138,11 @@ Proof.
   intros [(m & st0 & I & ->)|(st0 & I & ->)]; unfold all_made; apply in_or_app; [left|right; now apply in_map]. apply in_flat_map. exists st0. split; [exact I|].
   unfold reject_response. destruct (bytes_eqb m s_HEAD); [left|right; left]; reflexivity.
 Qed.
-(** The three facts can be told from the final answer itself: a response
-    that is passed on has a Via of the proxy's, and an answer of the proxy's
-    own has none.  So that an answer is the proxy's own is not only what
-    the proxy says of it. *)
+(** The final answer itself tells [Use] from the other two: a response that
+    is passed on has a Via of the proxy's, and an answer of the proxy's own
+    has none.  It is not said that it tells [Own] from [Swap]: for that one
+    has to know whether the proxy read a response on the connection
+    ([swap_done], [own_done]). *)
 Definition via r := field_values s_via_n (rsp_fields r).
 Theorem source_seen i h r x : final_answer w i h r -> fact_ x -> settling i x -> (match x with Use _ _ _ => True | _ => False end <-> via r <> []).
 Proof.
@@ -185,7 +186,12 @@ Proof.
 Qed.
 
 (** *** Place (RS58) *)
-(** What the user has, was placed; *)
+(** [told] has [Place i] as soon as the proxy has settled on the answer: it
+    is early.  [got_placed] goes from what was received to the fact, and
+    [placed_unsent] says that there is no way back, not even to one octet
+    written.  A candidate that needs to know what was sent or received has
+    to have facts for that; there is none here.
+    What the user has, was placed; *)
 Theorem got_placed i r : In (i, r) (c_got (side y)) -> interim (rsp_status r) = false -> fact_ (Place i) /\ exists h, final_answer w i h r.
 Proof.
   intros I F. destruct (got_said_at _ _ _ _ _ St I) as (h & H). destruct (final_first _ _ _ _ H F) as (h1 & r1 & Fa).
