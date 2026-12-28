@@ -19,7 +19,7 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Sound HFSwitch HFIngress HFIngressDecision HFIngressLines HFH1Receive HFClientStream HFResource HFOrigin HFTargetUri HFH3Session HFUri HFH2Control HFH2State RefH2
   RefH2Run RefH2Conform RefH2Abort RefH3Run RefH3App RefH3Safe RefH3Fault RefH3Conform RefH3Acts RefH3Support RefH3Verdict RefH2Watch HFTranslateTarget RefAim RefH2Message HFH2AuditSession H2Enc.
-From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed.
+From FvHttp Require HFH2StartCompletion RefH2Pair RefH2Origin RefH2Closed RefH2Support RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through.
 From FvHttp Require RefServer RefCore RefLife RefTimed RefTrace RefConform RefOutcome RefSwitch RefIngress RefVerdict RefDesk RefOriginConform.
 From FvHttp Require RefOutbound RefSend RefUser RefUserLife RefUserText RefUserWait RefUserSend RefEndpoint RefTransport RefClient.
 From FvHttp Require RefRelay RefProxy RefRelayJoint RefRelayConform HFInterleave HFExpectConn.
@@ -525,6 +525,38 @@ Proof.
     split; [intros [w F]; exact (proj1 (RefH3Closed.c3_never _ _ _ _ _ _ _ _ H w) F)|]. split; [intros [w F]; exact (proj2 (RefH3Closed.c3_never _ _ _ _ _ _ _ _ H w) F)|]. split; [exact H|]. exact (RefH3Closed.closed3_ends _ _ _ _ Oc _ _ _ _ C).
   - intros z c s C. exact (RefH3Closed.closed3_done _ _ _ _ Oc _ _ _ C).
   - intros f F. exact (RefH3Closed.fair_finishes _ _ _ _ Oc f F).
+Qed.
+
+(** The same two programs when the user of the client takes requests back
+    and the operator of the server declines them or has it send a GOAWAY,
+    each whenever they like ([RefH3Wide]); so streams are reset and no
+    longer read. All that is said above of the one and of the other alone
+    holds, and still neither gives up the connection. [RefH3Life.Wide3]
+    says what becomes of each request: its whole right answer, or an
+    outcome that says that it has none, which goes back to an act of the
+    user or the operator; and for a request that was refused, or that lies
+    past the GOAWAY, the server has written nothing. The transport has only
+    so many events to bring; and where the connection does not break, a run
+    in which none is left has an outcome for every job, and the right
+    answer to each that nobody has given up. The runs of [http3_closed] are
+    among these ([RefH3Wide.closed3_wide]). *)
+Theorem http3_wide {Addr Cert : Type} (W : world Addr Cert) ch o h2c here there jobs c0 : let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 ->
+  (forall cuts z c s, RefH3Wide.wide3 cuts c0 s0 z c s -> let mine := Quic3 c0 (RefH3Pair.of3 false z) c in let theirs := Quic3 s0 (RefH3Pair.of3 true z) s in
+    (EnvOK W ch o h2c mine -> ProvedConformance W ch o h2c mine) /\ (EnvOK W ch o h2c theirs -> ProvedConformance W ch o h2c theirs) /\ ~ Aborted mine /\ ~ Aborted theirs /\
+    RefH3Life.Wide3 here there jobs c0 s0 z c s /\ RefH3Through.all_moves z <= RefH3Through.wide_limit here there jobs) /\
+  (forall z c s, RefH3Wide.wide3 false c0 s0 z c s -> (exists y, RefH3Through.moved3 false (z,c,s) y) \/ RefH3Through.finished_well here there jobs z c s) /\
+  (forall f, RefH3Through.wide_schedule here c0 f -> exists n, let '(z,c,s) := f n in RefH3Wide.wide3 false c0 s0 z c s /\ RefH3Through.finished_well here there jobs z c s) /\
+  forall z c s k j, RefH3Wide.wide3 false c0 s0 z c s -> RefH3Run.c_life c = RefH3Run.Finished3 -> nth_error jobs k = Some j -> ~ RefH3Wide.cause z s (RefH3Safe.stream_of k) ->
+    nth_error (RefH3Run.outcomes c) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j).
+Proof.
+  intros s0 Oc. split; [|split; [|split]].
+  - intros cuts z c s C mine theirs. destruct (RefH3Wide.wide3_runs _ _ _ _ _ _ C) as [Rc Rs]. pose proof (RefH3Life.wide3_holds _ _ _ _ Oc _ _ _ _ C) as H.
+    assert (Xc : RefExec mine) by (split; [right; eauto|exact Rc]). assert (Xs : RefExec theirs) by (split; [left; eexists; reflexivity|exact Rs]).
+    split; [intros E; exact (proj1 (http3_conforms W ch o h2c c0 _ c Xc E))|]. split; [intros E; exact (proj1 (http3_conforms W ch o h2c s0 _ s Xs E))|].
+    split; [intros [w F]; exact (proj1 (RefH3Life.w3_never _ _ _ _ _ _ _ _ H w) F)|]. split; [intros [w F]; exact (proj2 (RefH3Life.w3_never _ _ _ _ _ _ _ _ H w) F)|]. split; [exact H|]. exact (RefH3Through.wide3_bounded _ _ _ _ Oc _ _ _ _ C).
+  - intros z c s C. exact (RefH3Through.wide3_done _ _ _ _ Oc _ _ _ C).
+  - intros f F. exact (RefH3Through.wide_finishes _ _ _ _ Oc f F).
+  - intros z c s k j C. exact (RefH3Through.wide3_served _ _ _ _ Oc _ _ _ _ _ C).
 Qed.
 
 (** The three programs among themselves ([RefClosed]). What each of them has

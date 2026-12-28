@@ -22,7 +22,7 @@ ANSWER = ROOT / "ref/CONFORMANCE.md"
 CITING = (ANSWER, ROOT / "ref/TRUST.md")
 VERDICTS = ("已证", "条件", "部分", "未证", "不适用", "环境")
 OPEN = ("部分", "未证")
-STATEMENT = """From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Pair RefH3Closed.
+STATEMENT = """From FvHttp Require RefHFConforms RefH2Pair RefH2Closed RefH2Support RefH2Ex RefH3Run RefH3Safe RefH3Speak RefH3Pair RefH3Closed RefH3Wide RefH3Life RefH3Through.
 Check (@RefHFConforms.ref_conforms :
   forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c e,
     RefHFConforms.RefExec e -> ~ RefHFConforms.Aborted e ->
@@ -69,6 +69,23 @@ Check (@RefHFConforms.http3_closed :
       (exists y, RefH3Closed.onward3 false (z,c,s) y) \\/ RefH3Closed.finished3 here there jobs z c s) /\\
     forall f, RefH3Closed.fair_schedule here c0 f -> exists n, let '(z,c,s) := f n in
       RefH3Pair.closed3 false c0 s0 z c s /\\ RefH3Closed.finished3 here there jobs z c s).
+Check (@RefHFConforms.http3_wide :
+  forall Addr Cert (W : HFAuthority.world Addr Cert) ch o h2c here there jobs c0,
+    let s0 := RefH3Run.conn3_server here in RefH3Run.conn3_client there jobs = Some c0 ->
+    (forall cuts z c s, RefH3Wide.wide3 cuts c0 s0 z c s ->
+      let mine := RefHFConforms.Quic3 c0 (RefH3Pair.of3 false z) c in
+      let theirs := RefHFConforms.Quic3 s0 (RefH3Pair.of3 true z) s in
+      (RefHFConforms.EnvOK W ch o h2c mine -> RefHFConforms.ProvedConformance W ch o h2c mine) /\\
+      (RefHFConforms.EnvOK W ch o h2c theirs -> RefHFConforms.ProvedConformance W ch o h2c theirs) /\\
+      ~ RefHFConforms.Aborted mine /\\ ~ RefHFConforms.Aborted theirs /\\
+      RefH3Life.Wide3 here there jobs c0 s0 z c s /\\ RefH3Through.all_moves z <= RefH3Through.wide_limit here there jobs) /\\
+    (forall z c s, RefH3Wide.wide3 false c0 s0 z c s ->
+      (exists y, RefH3Through.moved3 false (z,c,s) y) \\/ RefH3Through.finished_well here there jobs z c s) /\\
+    (forall f, RefH3Through.wide_schedule here c0 f -> exists n, let '(z,c,s) := f n in
+      RefH3Wide.wide3 false c0 s0 z c s /\\ RefH3Through.finished_well here there jobs z c s) /\\
+    forall z c s k j, RefH3Wide.wide3 false c0 s0 z c s -> RefH3Run.c_life c = RefH3Run.Finished3 ->
+      nth_error jobs k = Some j -> ~ RefH3Wide.cause z s (RefH3Safe.stream_of k) ->
+      nth_error (RefH3Run.outcomes c) k = Some (RefH3Safe.stream_of k,RefH3Speak.right3 here there j)).
 Check (RefHFConforms.ref_lives : forall e, RefHFConforms.RefExec e ->
   RefHFConforms.SupportedInput e -> ~ RefHFConforms.Aborted e)."""
 

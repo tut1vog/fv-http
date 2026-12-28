@@ -181,7 +181,8 @@ let h3_worker conn =
         | WasReset3 code -> line ("reset=" ^ Big.to_string code) []
         | Unprocessed3 -> line "unprocessed" []
         | Malformed3 -> line "malformed" []
-        | Lost3 -> line "lost" []) rs;
+        | Lost3 -> line "lost" []
+        | Cancelled3 -> line "cancelled" []) rs;
         Printf.printf "given\n"
     | H3Close code -> Printf.printf "close %s\n" (Big.to_string code) in
   let event line = match String.split_on_char ' ' line with
@@ -190,6 +191,7 @@ let h3_worker conn =
     | ["reset";id;code] -> H3Reset (Big.of_string id, Big.of_string code)
     | ["stopped";id;code] -> H3Stopped (Big.of_string id, Big.of_string code)
     | ["leave"] -> H3Leave
+    | ["cancel";id] -> H3Cancel (Big.of_string id)
     | ["ends"] -> H3Ends
     | _ -> failwith "bad event" in
   (* Why the connection is given up goes to the user alone. *)
