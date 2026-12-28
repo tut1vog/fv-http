@@ -1,6 +1,8 @@
 # SD-TR-IV：请求边界的充分性，与候选在具体执行上的成立
 
-本轮不扩大研究范围，只做四件事：独立定义请求结尾的正确性（TR31），检验统一候选 `BoundaryOK` 是否充分（TR32），在具体的 HTTP 执行上证明候选及登记的真实性（TR33），用 `Judge` 重跑回归执行（TR34）。
+**状态：已验收，SD-TR-IV 闭合。** `TRBound.BoundaryOK` 是 SD-TR 的正式请求边界参考规约；`TRGround.Judge` 维持以写出为准。
+
+本轮不扩大研究范围，只做四件事：独立定义请求结尾的正确性（TR31），检验 `BoundaryOK` 是否充分（TR32），在具体的 HTTP 执行上证明候选及登记的真实性（TR33），用 `Judge` 重跑回归执行（TR34）。
 
 **结论：**
 
@@ -76,7 +78,7 @@
 - 写出蕴含选定，收到蕴含写出（`TRPlace.emitted_selected`、`TRPlace.received_emitted`），反向都不成立（`TRPlace.chosen_unsent`、`TRPlace.sent_unread`）。
 - **对 `Judge` 的影响：** REF 在选定时就登记 `Place`。`TRPlace.JudgeChoice` 是把 `Place` 移到选定时刻的判定。它蕴含 `Judge`（`TRPlace.choice_sound`），所以按提前登记通过的执行，按写出时登记也通过，已有结论不需要重做，`Judge` 不需要修改。
 - 反向不成立（`TRPlace.choice_strict`）：选错了响应但什么都没有写出时，提前登记的判定会拒绝，而这不是错误。因此提前登记只能用来证明正确，不能单独用来证明错误。
-- 收到的内容可能处处正确，已写出的内容却是错的（`TRPlace.unread_wrong`）。写出正确，当且仅当任何可能收到的前缀都正确（`TRPlace.right_got`）。判定应停在写出这一时刻。
+- 收到的内容可能处处正确，已写出的内容却是错的（`TRPlace.unread_wrong`）。写出正确，当且仅当任何可能收到的前缀都正确（`TRPlace.right_got`）。判定以写出为准；选定不能表述为用户收到。
 
 ## 四、接入 `RTSys`
 
@@ -130,7 +132,7 @@
 - `BoundaryOK` 的等价在 `TRGround` 中证明。那里一个请求一次写完，边界由写出者给定；它不判断写出者自己的报文是否合规。
 - 仅从观察判断 `EndCorrect` 需要源站的宣告，近端不一定能看到。
 - 边读边转发、上游多条连接和多源站不在 `RTSys` 的域内。
-- `BoundaryOK` 仍是候选，没有冻结。
+- `BoundaryOK` 的充要性在 `TRGround` 中证明。`RTSys` 上的结论只说明它不误拒正确行为。
 
 ## 七、验证
 
