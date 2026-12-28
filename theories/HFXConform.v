@@ -22,7 +22,8 @@
     nothing of the kind. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH2Control HFH3ControlWire HFH3Control HFH3ControlSettings HFH3Transport
-  HFQpackTable HFQpackSection HFQpackState HFQpackDecode HFXH3Free HFXH3Units HFXH3Plays HFXH3Life HFXH3Joint HFXH3Cap.
+  HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackDecode HFXH3Free HFXH3Units HFXH3Plays HFXH3Life HFXH3Joint HFXH3Cap.
+From FvHttp Require HFXH3Ex.
 From FvHttp Require HFXH2Free.
 Import ListNotations.
 Set Default Goal Selector "!".
@@ -105,4 +106,29 @@ Proof.
     (ex_intro _ p2 (ex_intro _ q2 (ex_intro _ d1 (ex_intro _ b2 (ex_intro _ iu' Iu'))))) Fu) as [_ D].
   destruct (D t1 [] s fs f j eq_refl) as (txt & blk & N). exists txt, blk.
   unfold u in N. rewrite sayings_app in N. cbn in N. rewrite app_nil_r in N. exact N.
+Qed.
+
+(** ** Agreement is not delivery (HFX77)
+    [Consistent3] says that what is read and decoded is what was meant.  It
+    says nothing of what has yet to be read: an execution in which the
+    client has written a request and the server has read nothing is
+    consistent, and nothing is delivered.  Complete delivery is a property
+    of the rest of the execution (the transport delivering, the reader
+    reading), not of interpretation. *)
+Theorem agree_without_delivery : exists t st o i,
+  XRun t st /\ Out unlimited unlimited 64 1 AtClient t o /\ In_ unlimited unlimited 64 1 AtServer t i /\
+  Consistent3 AtClient t /\ In HFXH3Ex.t_head t /\
+  forall t1 t2 s fs f j, t <> t1 ++ XDec AtServer (Deliver s fs f) j :: t2.
+Proof.
+  set (t := firstn 5 HFXH3Ex.ex_t). assert (E : HFXH3Ex.ex_t = t ++ skipn 5 HFXH3Ex.ex_t) by (symmetry; apply firstn_skipn).
+  destruct HFXH3Ex.example_run as [st R]. destruct HFXH3Ex.client_writes as [o O]. destruct HFXH3Ex.server_reads as [i I].
+  rewrite E in R, O, I. destruct (xrun_prefix _ _ _ R) as [st' R']. destruct (out_prefix _ _ _ _ _ _ _ _ O) as [o' O'].
+  destruct (in_prefix _ _ _ _ _ _ _ _ I) as [i' I'].
+  assert (N : forall t1 t2 s fs f j, t <> t1 ++ XDec AtServer (Deliver s fs f) j :: t2).
+  { intros t1 t2 s fs f j Et. assert (Y : In (XDec AtServer (Deliver s fs f) j) t) by (rewrite Et; apply in_or_app; right; left; reflexivity).
+    vm_compute in Y. repeat destruct Y as [Y|Y]; try discriminate Y; exact Y. }
+  exists t, st', o', i'. split; [exact R'|]. split; [exact O'|]. split; [exact I'|]. split; [|split; [vm_compute; tauto|exact N]].
+  split.
+  - intros sid. reflexivity.
+  - intros t1 t2 s fs f j Et. exfalso. exact (N _ _ _ _ _ _ Et).
 Qed.
