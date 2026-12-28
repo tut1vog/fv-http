@@ -12,8 +12,14 @@
       [yes_does_not_pass].
     - [early_passes]: [TREarly.EOK] passes both, from the interface alone.
 
-    What this does not test: an origin server that reads past the end of a
-    request.  None does in REF ([RSRight.answered_within]). *)
+    What this does not test.  [Passes V] is no proof that [V] is enough
+    for safety: [Shape] has one request on a connection and the number 0 for
+    each response, and [Refuses] is about one kind of mistake within that.
+    An origin server that reads past the end of a request is not tried;
+    none does in REF ([RSRight.answered_within]).  And the interface is for
+    the facts as they are now: if a candidate gives [Answered] one more
+    argument, say how much had been read, then [told], [Shape] and [Ready]
+    have to be extended before anything here speaks of it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import HFClientConn HFServerConn RefClosed RefRelay.
 From FvHttp Require RefUser RTSys.
