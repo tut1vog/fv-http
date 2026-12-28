@@ -5100,6 +5100,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSConverge.v`
 
 `said_close_last`、`said_close_last_run`、`tail_shape_from_close`、`converge_witness`、`after_tail_shape`、`no101_earlier`、`no101_of_close`、`dom_range_noviol_closed`、`after_noviol_closed`、`strun_ext`、`dom_range_noviol_step`、`after_ext`、`after_noviol_step`（另有两状态之间的运行关系 `HSConverge.STExt`）。
+### `theories/HSXObs.v`
+
+`x1_verdicts`、`x1_safe_parts`、`x1_gap_parts`、`x1_partial_not_safe`、`qrows_length`、`qrows_nth`、`qrows_in`、`qrows_keys`、`qrows_keyed`、`states_keys`、`states_nodup`、`grouped_in`、`srv_read_rows_length`、`srv_reads_of_run`、`in_combine_seq`、`in_indexed`、`src_of_in`、`src_of_none`、`src_of_written`、`map_fst_combine_seq`、`map_snd_combine_seq`、`indexed_fst`、`indexed_snd`、`somes_map_some`、`nodup_pair0`、`wk_xdir`、`wi_xdir`、`rp_xdir`、`rk_xdir`、`keys_of_map`、`xwkeys_of`、`xrkeys_of`、`hobs_of_hq`、`hobs_of_hr`、`hobs_of_keys`、`hobs_of_wf`、`cl_writes_faithful`、`nth_error_pair`、`cl_takes_faithful`、`srv_writes_faithful`、`srv_writes_conn_key`、`srv_view_meth`。
+### `theories/HSXViews.v`
+
+`hr_not_full`、`hr_unknown`、`v1_views_not_safe`、`rsp_hv_known_full`、`rsp_hv_conn_full`、`rsp_hv_known_meth`、`rsp_hv_known_final`、`rsp_hv_conn_final`、`rsp_hv_known_ok`、`rsp_hv_conn_known_ok`、`cl_takes_as_takes_of`、`srv_writes_as_writes_of`、`takes_of_shape`、`writes_of_shape`、`xobs_wf_crit`、`qrows_spans`、`after_sent`、`after_sread`、`after_xf_wf`、`after_x1_wf`、`after_x1_not_safe`、`after_xf_br`、`after_xf_bw`、`after_cmeth`、`after_xf_res408`、`after_xf_misattr`、`bnd_srv`、`hq_full`、`after_xf_hq_bw`、`after_xf_hq_br`、`after_xf_states`、`strip_after_rsp`、`strip_after_rsp_w`、`after_xf_rqs_r`、`after_xf_rqs_w`、`lookup_all_ended`、`strip_after_br`、`after_xf_noconflict`、`after_xf_consistent`、`after_xf_rsp_r`、`after_xf_rsp_w`、`after_xf_rqs`、`after_xf_rsp`、`after_xf_keys`、`after_xf_complete`、`after_xf_safe`、`after_xf_not_viol`、`after_xf_not_gap`。
+### `theories/HSXHead.v`
+
+`head_run`、`head_cl_bnd`、`head_srv_bnd`、`head_sent`、`head_hq_bw`、`head_hq_br`、`head_br`、`head_bw`、`head_cmeth`、`head_states`、`head_xf_wf`、`head_agree_but_bnd`、`head_not_hok`、`tail_of_two`、`head_no_res408`、`head_misattr`、`head_conflict`、`head_viol`、`head_not_safe`。
+### `theories/HSXLife.v`
+
+`part_q_not_complete`、`part_r_not_complete`、`part_q_gap`、`part_r_gap`、`unread_q_not_complete`、`unread_r_not_complete`、`going_not_complete`、`switch_no_bnd`、`switch_not_full`、`switch_take_not_complete`、`switch_101_no_bnd`、`cl_takes_meth_cons`、`head_meth_cons`。
+### `theories/HSXNormal.v`
+
+`src_of_nodup`、`normal_dir_rows`、`normal_dir_writes`、`normal_dir_noconflict`、`normal_dir_no_boundary`、`normal_dir_no_overlap`、`normal_dir_taken`、`normal_dir_take_of`、`normal_dir_keys`、`normal_dir_sourced`、`normal_dir_traced`、`normal_dir_full`、`all_ended_closed`、`all_ended_no_endconflict`、`normal_no_conflict`、`normal_complete`、`normal_safe`、`normal_not_viol`、`normal_not_gap`、`one_dirq_normal`、`one_dirr_normal`、`one_obs_wf`、`one_obs_keys`、`one_obs_normal`、`one_obs_safe`。
+### `theories/HSXBegun.v`
+
+`answers_nil`、`u408`、`begun_run`、`begun_refusals`、`begun_status`、`begun_dom`、`not_genafter`、`dom_run_not_genafter`。
 
 ## HTTP 协议形式化 HS-O51 的审查
 
@@ -5137,6 +5155,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFH2DebtHistory.complying_data`、`HFH2DebtHistory.negative_silent` | 判为合规的连接日志中，每个 DATA 帧都在没有负债且额度足够时发出 | 起始标记与窗口一致，日志完整 |
 | `HFReviewCompose.hit_verdict`、`HFReviewCompose.raised_midway` | 缓存命中的条件结果与通用裁决一致；推送额度中途增大时可分段接续 | 条件适用；两段之间解码器与承诺历史不变 |
 | `HFTunnelLink.start_bridge`、`HFTunnelLink.through` | 从匹配的切换位置接入隧道，两个方向分别给出来源 | 已建立的匹配握手、协议契约与逐跳切换条件 |
+### `theories/HSXFirst.v`
+
+`first_run`、`first_out`、`first_said`、`first_cmeth`、`first_dirq_same`、`first_dirr_same`、`first_hq_bw`、`first_hr_bw`、`first_tabs`、`first_keys`、`first_keys_r`、`first_dirq_normal`、`first_dirr_normal`、`first_xf_wf`、`first_xf_normal`、`first_xf_safe`、`first_xf_not_viol`、`first_xf_not_gap`。
 
 ## HTTP 执行语义 HF-X-I（HFX01–HFX10）
 
