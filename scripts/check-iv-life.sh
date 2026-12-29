@@ -62,6 +62,7 @@ bad = []
 # [estep], [elog]: [kstep] and [klog] with a response ahead of the body (IV-O402); [how], [called], [fev]: names of a call and records of the octets of a body; [i1]: one step of [elog]; [xstep], [xrun]: these with the fields of nginx that decide on the connection, the premises IV-O419 and IV-O420; [egstep], [egrun]: [kgstep] and [kgrun] with [xstep]; [Hchain], [xgoes], [egoes]: any number of steps
 # [nlog]: [slog] with the numbers of the requests that the messages were made from (nlog_any); [later_on], [go]: any number of [egstep]
 # [creads]: the client reads a response, by RFC 9112 (the part of IV-O417 that is needed); [tstep], [trun]: [egstep] and [egrun] with the client and the numbers of [nlog] beside them (run_beside, beside)
+# [frame]: what delimits the content of a response; [pstep], [plrun]: [tstep] and [trun] with six fields for how far the readers and writers are, which can be left out (path_down) and always added (path_up); [quiet]: the new steps alone; [path], [plpath]: these runs with the states that they go through
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
 inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"], "HapOrigin.v": ["xstep", "xrun"],
              "HapFwdObs.v": ["phase"], "HapFwdRules.v": ["lstep", "lrun"],
@@ -74,7 +75,8 @@ inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn"
              "HapFeed.v": ["sstep", "slog", "Cfg"], "HccFeed.v": ["gstep", "grun"], "HccFeedWit.v": ["goes"],
              "NgxLate.v": ["rstep", "rrun"], "NgxLateRun.v": ["kstep", "klog"], "HccLate.v": ["kgstep", "kgrun"], "HccLateWit.v": ["goes", "Hchain"],
              "NgxEarly.v": ["estep", "elog"], "NgxFate.v": ["how", "called", "fev", "i1", "xstep", "xrun"], "HccEarly.v": ["egstep", "egrun"], "HccEarlyWit.v": ["xgoes", "egoes"],
-             "HapNums.v": ["nlog"], "HccOctets.v": ["later_on"], "HccEarlyRun.v": ["go"], "HccClient.v": ["creads"], "HccTwoSeen.v": ["tstep", "trun"]}
+             "HapNums.v": ["nlog"], "HccOctets.v": ["later_on"], "HccEarlyRun.v": ["go"], "HccClient.v": ["creads"], "HccTwoSeen.v": ["tstep", "trun"],
+             "RplyLook.v": ["frame"], "RplyPlus.v": ["pstep", "plrun", "quiet", "path", "plpath"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
@@ -135,7 +137,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 2758 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 2800 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \

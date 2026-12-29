@@ -4040,6 +4040,40 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaWit.crossed_run` | 线上相同的两条执行，一条 `TSafe`，一条把响应对调而是 `TViol` | 具体执行 |
 | `DeltaChain.chain_covered` | IV-X 的一次运行被覆盖，对调它的转发记录之后没有差分执行与之相同 | 具体执行 |
 
+## 差分执行语义 IV-XII-A（IV941–IV950）
+
+见 [`iv-xii-a.md`](iv-xii-a.md)。结果 B。证明不依赖任何安全定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaDuo.lead` | 一条连接的 HF-X 执行可以从原处延伸到任何以后的计数，两个方向都在内 | `DeltaDuo.Fits`、`DeltaDuo.Before`；与实现无关 |
+| `DeltaUp.up_on`、`DeltaUp.up_shows` | HAProxy 到 nginx：执行随程序延伸，字节、请求、响应与读取等于程序的记录 | `HccTwoFirst.Env2`、`DeltaUp.Stays`、`DeltaUp.Followable` |
+| `DeltaDown.down_on`、`DeltaDown.down_shows` | 客户端到 HAProxy：同上 | `HccTwoFirst.Env2`、`DeltaDown.DFollowable`；客户端只写所给的请求 |
+| `DeltaBoth.two_on`、`DeltaBoth.two_fork` | 同一次运行中两条执行一起延伸，跨跳关联不变；不同的未来共用同一对前缀 | 以上两行的条件 |
+| `DeltaBoth.linked` | 每个写给客户端的响应，在两条执行中的实例、它们的请求与消息，由实现的记录关联 | `HccTwoFirst.Env2` |
+| `DeltaBoth.declared_actual`、`DeltaWhose.origin_only` | 最终响应的声明来源有实际来源的见证：从可达状态出发、恰好写出它的一步，内容由所标的事件读入该流对象；在给定状态与对象上来源唯一。没有说这一步属于给定的历史 | 可达；不含 1xx |
+| `DeltaEnds.ends_order`、`DeltaEnds.declared_generated`、`DeltaEnds.committed_kept` | 生成、写出、承诺、读到、确认五类终点的次序，与随延伸的保持 | HF-X 执行；与实现无关 |
+| `DeltaMute.shut_silent`、`DeltaMute.closed_silent`、`DeltaMute.late_interim` | HF-X 不能跟随的三种延伸 | 无 |
+| `DeltaForkEx.four_futures` | 一个前缀，四种未来：正常完成、丢弃正文、连接复用、连接关闭 | HF-X 层的具体执行，文本取自实现模型 |
+| `DeltaBothWit.both_early`、`DeltaBothWit.both_twins` | 实现的运行上，非静止状态有这样一对执行并能延伸；内容相同的两个响应保持分开 | 具体执行；移动的只是客户端 |
+
+## 响应执行语义 IV-XII-B（IV951–IV960）
+
+见 [`iv-xii-b.md`](iv-xii-b.md)。结果 B。证明不依赖任何安全定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RplyPlus.path_down`、`RplyPlus.path_up` | 加上六个字段的运行，去掉字段后恰好是 IV-X 的运行；反过来每条 IV-X 的运行都由它得到 | 无另外条件 |
+| `RplyLook.done_first`、`RplyPlus.looked_first` | 检查到终点之前没有终点；响应只在终点被检查到之后取走 | 可达 |
+| `NgxShut.closed_quiet`、`RplyPlus.eof_closed`、`RplyPlus.ceof_closed` | 关闭之后不再写出；观察到关闭推出写方已关闭且字节全部到达 | 可达 |
+| `DeltaPast.final_past`、`DeltaPast.interim_past` | 给定历史中，最终响应与 1xx 各由一步放进 HAProxy 的输出，由更早的一步读入同一个流对象，编号与记录相同；不含实际发送 | 任意给定历史；最终响应须标有来源 |
+| `DeltaPast.read_once`、`DeltaPast.wrote_once` | 这样的读入与输出生成各只有一步 | 同上 |
+| `DeltaReply.up_places`、`DeltaReply.up_looks` | HAProxy 读响应的位置与确认的终点，在 HF-X 执行中的位置 | `HccTwoFirst.Env2`，与该状态对应的执行 |
+| `DeltaReply.down_places`、`DeltaReply.down_looks`、`DeltaReply.out_between` | 客户端同上；HAProxy 实际写出的位置在到达与生成之间 | 同上 |
+| `DeltaReply.up_shut`、`DeltaReply.down_shut` | 写方关闭与观察到关闭可以接在执行末尾 | 同上；没有说之后还能延伸 |
+| `DeltaReplyWit.both_move` | nginx 与 HAProxy 各自移动的五个非静止状态，同一对执行依次延伸 | 具体执行 |
+| `DeltaReplyWit.places_apart`、`DeltaReplyWit.moments_apart` | 一个状态上写出 144、到达 25、检查 10、消费 0；nginx 已关闭而 HAProxy 尚未观察到，且从未声明关闭 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -5630,7 +5664,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRVia2Ex.turned_right`、`TRVia2Ex.turned_wrong`、`TRVia2Ex.frames_blind` | 帧完全相同，归属一对一错；只看连接时不能判定 | 具体可达执行 |
 | `TRVia2Many.many_right`、`TRVia2Many.many_wrong`、`TRVia2Ex.early_through` | 两条流交错作答的正反执行；提前作答后重置流仍一致 | 具体可达执行 |
 | `TRVia2Many.unseen`、`TRVia2Ex.cut_bare_out` | 只按流登记的事实漏掉读错流；空内容响应的提前结束也能识别 | 具体事件序列，不是 HF-X 的执行 |
-| `TRBind.more_run`、`TRBind.done_run` | 未写完的自定界响应必有后续，只由已写出的内容与所答方法推出；写完的响应除一种情形外终点都有依据 | HF-X 标准 HTTP/1.1 执行 |
+| `TRBind.more_run`、`TRBind.whole_when` | 未写完的自定界响应必有后续；服务端何时受终点约束的充要条件 | HTTP/1.1，任意请求读取规则 |
+| `TRBind.no_end_yet`、`TRBind.not_all`、`TRBind.settled_one` | 以关闭定界的响应在关闭前没有终点，自定界响应写完前没有终点；作答的方法唯一，只取自服务端此前的事件 | 同上 |
+| `TRConn3.conn3_core`、`TRConn3.read3_said`、`TRVia3.sound_plays` | 两端读法一致时，HTTP/3 连接的事实满足核心，读方的消息是写方消息的开头；该前提由 HF-X 的两端规则推出 | 单条 HTTP/3 连接，含任意交错与重置；首项另要求得知结束后才宣告完整；末项要求动态表容量相同与计数窗口 |
+| `TRConn3.cut3_out`、`TRConn3.short3_out`、`TRConn3.kind3_out` | 帧切分不同、提前认定结束、临时与最终响应混淆，都使核心不成立 | 任意事件序列 |
+| `TRConn3.early3_out`、`TRVia3Ex.hurry3_out` | 得知结束之前就宣告完整，发送方结束或重置后必不满足核心 | HF-X 的任意 HTTP/3 连接执行，两端读法一致 |
+| `HFXH3End.crun_x`、`HFXH3End.xrun_c`、`HFXH3End.end_anywhere`、`HFXH3End.done_anywhere` | 加入两个读方动作不改变 HF-X 的执行；HF-X 的每个执行都可扩展 | 任意 HTTP/3 连接执行 |
+| `TRVia3.front3_ok`、`TRVia3.via3_is`、`TRVia3.via3_exact`、`TRVia3.via3_sound` | HTTP/3 满足归属定理的六条性质；安全条件与核心单独成立的充要条件 | 完整代理执行；后三项要求上行没有丢弃内容，末项另要求两端读法一致 |
+| `TRVia3.via3_right`、`TRVia3.via3_wrong`、`TRVia3.via3_cause`、`TRVia3.via3_unknown`、`TRVia3.via3_twice` | 端到端归属；错误归属必为失步；核心成立时能查到的来源必正确；来源未知时不满足 `InStep3`；一条上行响应给两条流必不满足核心 | 首项要求 `InStep3` 与两端读法一致；其余要求上行没有丢弃内容 |
+| `TRVia3Ex.both3_right`、`TRVia3Ex.both3_wrong`、`TRVia3Ex.blind3`、`TRVia3Idle.idle3_unknown` | 两条流交错作答的正反执行，连接上的事件相同；只看连接不能判定；来源未知而没有矛盾 | 具体可达执行 |
+| `TRVia3Ex.short3_in_step`、`TRVia3Ex.length_cut`、`TRVia3Ex.reset3_fine`、`TRVia3Ex.late_reset3`、`TRVia3Ex.waits3` | 提前结束流时归属仍一致而内容被截断；声明的长度不符时不合规，核心仍成立；重置只影响一个方向；结束后重置仍完整；未解码时没有消息声明 | 首项为完整代理执行，其余为单条连接 |
+| `TRJust.core3_is`、`TRJust.just_core`、`TRJust.ended_same` | 核心成立当且仅当每项过早的宣告之后没有更多内容、结束或重置；有依据则核心成立；对端结束或重置后，核心成立推出宣告时已得知结束 | HTTP/3 任意连接执行，两端读法一致 |
+| `TRJust.supports_end`、`TRJust.evidence_supports`、`TRJust.evidence_own`、`TRJust.late_same` | 得知结束等于所有相容历史都支持；依据推出最终消息确实在那里；依据只取自己的视图；有依据时，后来的解码不改变解释 | HTTP/3 任意连接执行；第二、四项要求两端读法一致 |
+| `TRJust.lucky_two`、`TRJust.open_two` | 事实相同而一次有依据、一次没有；写方未结束时核心接受读方的完整声明 | 抽象的两方执行，与版本无关 |
+| `TRJustVia.secure3_is`、`TRJustVia.secure3_excludes`、`TRJustVia.secure1_is`、`TRJustVia.secure1_filed` | 加强的候选的充要条件；它排除错误归属与过早宣告 | 完整代理执行，上行没有丢弃内容；前两项要求 HTTP/3 两端读法一致，末项要求每条连接都没有丢弃内容 |
+| `TRJustOne.just1_run`、`TRJustOne.just1_ended`、`TRJustTwo.ended2` | 标准执行总有依据；认定完整时对端确已写完或关闭 | HTTP/1.1 与 HTTP/2 单条连接；第二项要求双方按相同方法分帧且没有丢弃内容 |
+| `TRJustEx.apart3`、`TRJustEx.never_told`、`TRJustEx.four_ways`、`TRJustEx.two_futures`、`TRJustEx.kept_late`、`TRJustOneEx.blind_grounds`、`TRJustOneEx.regress1` | 一致而没有依据；永远不被核心发现；四种组合；后来的解码改变恢复出的解释而不改变依据；双方有依据而失步；历史回归 | 首、三、末项为完整代理执行，其余为单条连接 |
 | `TRWrong.wrong_out` | HTTP/1.1 上，错误归属必为事实失步，不再要求 `Placed` | 每条连接都没有丢弃内容 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
@@ -5699,6 +5748,32 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXConform.h2_both` | HTTP/2 两个方向都解释一致 | 两端 `H2Conforms` |
 | `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms` |
 | `HFXConform.agree_without_delivery` | 解释一致而尚未交付任何字段的执行前缀 | 实例；不涉及最终交付 |
+
+## 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92）
+
+见 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXBack.down_part`、`HFXBack.up_part`、`HFXBack.erase_b`、`HFXBack.lift_b` | 每条连接上的部分是该连接的执行；去掉代理动作得到连接的交错执行，反过来都能补上历史 | 无 |
+| `HFXBack.sends_asked`、`HFXBack.gives_put` | 来源记录与上游开始的请求、下游生成的响应逐项同序相同 | 无 |
+| `HFXBack.send_once`、`HFXBack.one_source`、`HFXBack.made_of_one` | 上游一个位置只有一条记录、一个来源 | `Once`；三个实例由 `HFXBackH1.h1_once`、`HFXBackH2.h2_once`、`HFXBackH3.h3_once` 给出 |
+| `HFXBack.hold_before`、`HFXBack.pick_before`、`HFXBack.send_before`、`HFXBack.give_before`、`HFXBack.records_stay` | 记录所指的事情在它之前发生；执行继续时记录只增加 | 无 |
+| `HFXBack.down_alone`、`HFXBack.up_alone`、`HFXBack.up_goes` | 任一侧可以单独继续，另一侧不变 | 无 |
+| `HFXBackH1.into_b`、`HFXBackH1.out_of_b`、`HFXBackH1.there_and_back`、`HFXBackH1.back_and_there` | HTTP/1.1 上游的合并执行与 `HFXProxy.PRun` 一一对应 | 无 |
+| `HFXBackH2.shown2_said`、`HFXBackH2.shown2_asked` | 看到的响应是对端在同一条流上所说消息的开头，标为完整时就是整条；那条流上开始过请求 | 无；`WRun` 要求读方与说方对同一帧理解相同 |
+| `HFXBackH3.shown3_said` | 看到的响应从对端所写响应的同一位置开始，内容是它的开头 | 响应方向 `Consistent3`，对端写出的单元非空 |
+| `HFXBackEx.h2_whole`、`HFXBackEx.h3_whole`、`HFXBackEx.h3_wrong`、`HFXBackEx.any_wires` | 正确与错配的执行在两侧连接上的事件相同 | 实例 |
+| `HFXBackEx.h2_reset`、`HFXBackEx.reset_never`、`HFXBackEx.client_gone` | 上游或下游的流单独被重置，另一侧照常继续 | 实例 |
+| `HFXH3End.crun_x`、`HFXH3End.xrun_c`、`HFXH3End.end_anywhere`、`HFXH3End.done_anywhere` | 加入得知结束与宣告完整两个事件，对 `XRun` 双向保守；条件成立时可在任何时刻插入 | 无 |
+| `HFXH3End.end_grounds` | 得知结束之后，对端已结束且全部字节已读完，一直成立 | 无 |
+| `HFXBackH3Done.whole_declared`、`HFXBackH3Done.prompted_shown` | 完整的最终响应都经代理宣告；先得知结束再宣告时，看到的响应与按传输事实判断的一致 | 后者需要 `Prompted` |
+| `HFXBackH3Done.too_soon`、`HFXBackH3Done.cut_short` | 服务器尚未结束流，代理就把响应当作完整的取用；之后服务器可以再写出正文 | 实例，代理不满足 `Prompted` |
+| `HFXBackH3Done.all_shown`、`HFXBackH3Done.all_most`、`HFXBackH3Done.some_left` | 看到的内容覆盖全部已解码位置是更强的性质；只采用一部分时，看到的是覆盖全部时的开头；两者有区别 | `all_most` 需要同一字段段没有两种解码结果；`some_left` 为实例 |
+| `HFXBackH3Done.all_faithful` | 采用的值有依据、位置全部覆盖时，每个实际解码结果都被如实反映 | 同一位置没有互相矛盾的解码结果 |
+| `HXBackSpan.shown_span`、`HXBackSpan.shown_claim`、`HXBackSpan.declared_claim` | 代理取用的 HTTP/3 响应对应 SD-TR 中起点相同的响应区间与声明，宣告完整的对应完整声明 | 无 |
+| `HXBackSpan.span_shown`、`HXBackSpan.content_first` | 反过来，SD-TR 的区间要么是一条响应，要么由正文帧开始；后一种情形可以发生 | 后者为实例 |
+| `HFXBackEx.unasked`、`HFXBackEx.misplaced` | HTTP/3 服务器可以在没有请求的流上写响应；读方切帧错误时响应的位置可以不对 | 实例，说明上面两条的条件 |
 ### `theories/HSXPipe.v`
 
 `two_run`、`two_out`、`two_said`、`two_cmeth`、`two_dirq_same`、`two_dirr_same`、`two_hq_bw`、`two_hr_bw`、`two_tabs`、`two_keys`、`two_keys_r`、`two_dirq_normal`、`two_dirr_normal`、`two_sp_q`、`two_sp_qr`、`two_sp_r`、`two_sp_rr`、`two_xf_wf`、`two_xf_normal`、`two_xf_safe`、`two_xf_not_viol`、`two_xf_not_gap`、`two_jrun`、`two_srv_reads`、`two_read_spans`、`two_buffers`。
@@ -5782,6 +5857,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3One.v`
 
 `one_is_a_run`、`one_units`、`request_from_the_clients_record`、`response_from_the_servers_record`、`nothing_left_unread`、`one_request_events`、`one_response_events`、`one_exchange`、`blocks_do_not_parse`、`no_acknowledgement_owed`、`one_both_ended`、`one_exchange_on_the_records`、`one_request_carried_whole`。
+### `theories/HSH3Two.v`
+
+`q2_valid`、`exch2`、`two_is_a_run`、`two_units`、`blocks_parse`、`no_blocking_and_no_acknowledgement`、`requests_differ`、`responses_differ`、`request_fields_differ`、`answered_in_reverse`、`read_per_stream`、`two_request_events`、`two_response_events`、`two_exchanges`、`two_requests_reverse_order`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

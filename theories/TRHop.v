@@ -5,9 +5,11 @@
 
     - [Wire]: what the two ends have claimed, as facts of [TRCommon];
     - [Commits]: how far a server has bound itself for a response, by what
-      it has written and not by what it means to write.  What delimits
-      itself goes on until all of it is written; what ends with the
-      connection ends where the server closed (SD2-F25);
+      it has written and not by what it means to write (SD2-F25).  What
+      delimits itself goes on until all of it is written, and is whole
+      then if it does so for the method the server answers; what ends with
+      the connection for that method is whole only once the server has
+      closed, and where it did (SD2-F29);
     - [Ends_]: where they speak of the same response, they agree where it
       begins and whether it is the final one, and the client ends it where
       that is so;
@@ -15,7 +17,7 @@
       response's request, [Ends_], and agreement on leaving HTTP;
     - [hop_stays]: what is wrong stays wrong. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Spec Response RRole HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets TREnd TRLevel TRSync QARead QAKeep QABound TREnds TRBook TRSafe TRCommon.
+From FvHttp Require Import Bytes Spec Response RRole HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets TREnd TRLevel TRSync QARead QAKeep QABound TREnds TRBook TRSafe TRCommon TRSettled.
 Import ListNotations.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
@@ -35,11 +37,13 @@ Definition stop (g : HFXRun.rinst) : nat := ri_at g + len (ri_text g).
 (** The text says itself where it ends, for some method of a request. *)
 Definition Framed (g : HFXRun.rinst) : Prop := exists m k, RspOctets rstrict m (ri_text g) (ri_rsp g) k.
 Definition wrote_ (t : list xev) : nat := len (outs ToClient t).
+(** As much of it as is written. *)
+Definition put_of (t : list xev) (g : HFXRun.rinst) : bytes := firstn (wrote_ t - ri_at g) (ri_text g).
 Inductive Commits (t : list xev) (g : HFXRun.rinst) : nat -> ext -> Prop :=
 | C_sent : ri_at g < wrote_ t -> Commits t g (Nat.min (stop g) (wrote_ t)) Part          (* this much is of it *)
 | C_more : Framed g -> ri_at g < wrote_ t < stop g -> Commits t g (S (wrote_ t)) Part    (* and more is *)
-| C_done : Framed g -> stop g <= wrote_ t -> Commits t g (stop g) Whole
-| C_shut : ~ Framed g -> ri_at g < wrote_ t -> In XsShut t -> Commits t g (Nat.min (stop g) (wrote_ t)) Whole.
+| C_done m k : Settled t g m -> RspOctets rstrict m (ri_text g) (ri_rsp g) k -> stop g <= wrote_ t -> Commits t g (stop g) Whole
+| C_shut m r : Settled t g m -> ByClose rstrict m (put_of t g) r -> ri_at g < wrote_ t -> In XsShut t -> Commits t g (Nat.min (stop g) (wrote_ t)) Whole.
 Definition over_ (x : nat) : nat := Nat.max 1 x.
 Inductive Wire (t : list xev) : @fact nat bool -> Prop :=
 | W_req i y : nth_error (begun t) i = Some y -> Wire t (Says (Claim_ (Some i) true (qi_at y) (qi_at y + len (qi_text y)) Whole true))
@@ -201,8 +205,9 @@ Qed.
 (** What has been said of one response, at two times. *)
 Lemma commits_agree t b t1 t2 u1 u2 g z e z' e' : Run t b -> In g (gens t) -> t = t1 ++ t2 -> t = u1 ++ u2 -> Commits t1 g z e -> Commits u1 g z' e' -> e = Whole -> z' <= z /\ e' <> Broken.
 Proof.
-  intros R Ig E1 E2 C D ->. pose proof (gen_some _ _ _ R Ig) as L. destruct (commit_low _ _ _ _ L D) as [Lz Ne]. split; [|exact Ne]. pose proof (wrote_more u1 u2) as Mo. rewrite <- E2 in Mo. inversion C as [|? ? |Fr Le|Nf Lt Sh]; subst z; try discriminate; [lia|].
-  assert (W : wrote_ t = wrote_ t1) by (rewrite E1 in R |- *; exact (shut_still _ _ _ R Sh)). destruct D; try contradiction; lia.
+  intros R Ig E1 E2 C D ->. pose proof (gen_some _ _ _ R Ig) as L. destruct (commit_low _ _ _ _ L D) as [Lz Ne]. split; [|exact Ne]. pose proof (wrote_more u1 u2) as Mo. rewrite <- E2 in Mo. inversion C as [|? ? |m k M F Le|m r0 M By Lt Sh]; subst z; try discriminate; [lia|].
+  assert (W : wrote_ t = wrote_ t1) by (rewrite E1 in R |- *; exact (shut_still _ _ _ R Sh)). destruct D as [?|(m' & k' & Fr) Lw|? ? _ _ ?|? ? _ _ ? _]; try lia.
+  destruct (Nat.le_gt_cases (S (wrote_ u1)) (Nat.min (stop g) (wrote_ t1))) as [Q|Q]; [exact Q|exfalso]. rewrite <- (firstn_skipn (wrote_ t1 - ri_at g) (ri_text g)) in Fr. destruct (close_whole _ _ _ _ _ _ _ By Fr) as [_ Z]. apply (f_equal (@List.length _)) in Z. rewrite length_skipn in Z. unfold stop in *. cbn in Z. lia.
 Qed.
 (** Nor does it end one beyond what the server meant it to have. *)
 Lemma end_in t b g l s i a z f s' : Run t b -> Ends_ t -> In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Nat.max (ri_at g) a < Nat.min (stop g) z -> z <= stop g.
@@ -215,7 +220,7 @@ Qed.
 Lemma ends_commit t b g l s i a z f s' : Run t b -> Ends_ t -> In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> forall t1 t2 z0 e, t = t1 ++ t2 -> Commits t1 g z0 e -> Nat.max (ri_at g) a < Nat.min z0 z -> ri_at g = a /\ l = f /\ z0 <= z /\ (e = Whole -> z <= z0).
 Proof.
   intros R En I J t1 t2 z0 e E C M. pose proof (gen_some _ _ _ R (gives_in _ _ _ _ I)) as L. destruct (commit_low _ _ _ _ L C) as [Lz _]. destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (Ea & El & Fr & Lo). pose proof (wrote_more t1 t2) as Mo. rewrite <- E in Mo. split; [exact Ea|]. split; [exact El|].
-  destruct C as [Lt|F Lt|F Le|Nf Lt Sh]; [split; [lia|discriminate]|specialize (Fr F); split; [lia|discriminate]|specialize (Fr F); split; lia|].
+  destruct C as [Lt|F Lt|m k Mt F Le|m r0 Mt By Lt Sh]; [split; [lia|discriminate]|specialize (Fr F); split; [lia|discriminate]|specialize (Fr (ex_intro _ m (ex_intro _ k F))); split; lia|].
   assert (W : wrote_ t = wrote_ t1) by (rewrite E in R |- *; exact (shut_still _ _ _ R Sh)). split; [lia|intros _]. pose proof (file_out _ _ _ _ _ _ _ R J) as Lw. pose proof (end_in _ _ _ _ _ _ _ _ _ _ R En I J ltac:(lia)). lia.
 Qed.
 
@@ -286,7 +291,9 @@ Proof.
   { intros g l s i a z f s' I J M. pose proof (file_out _ _ _ _ _ _ _ R J) as Lw. assert (Gi : forall z0 e, Commits t g z0 e -> Nat.max (ri_at g) a < Nat.min z0 z -> Agree (Claim_ None false (ri_at g) z0 e l) (Claim_ (Some i) false a z Whole f)).
     { intros z0 e Cm Mt. apply (k_line _ C _ _ (W_give _ _ _ _ _ _ _ _ (eq_sym (app_nil_r t)) I Cm) (W_file _ _ _ _ _ _ J)). split; [reflexivity|exact Mt]. }
     destruct (Gi _ _ (C_sent t g ltac:(lia)) ltac:(lia)) as (_ & Fr & La & _ & W2). cbn in *. destruct (W2 eq_refl) as [W3 _]. cbn in W3. split; [exact Fr|]. split; [exact La|]. split; [|exact W3]. intros F. destruct (Nat.le_gt_cases (stop g) (wrote_ t)) as [Q|Q].
-    - destruct (Gi _ _ (C_done t g F Q) ltac:(lia)) as (_ & _ & _ & W4 & W5). destruct (W4 eq_refl), (W5 eq_refl). cbn in *. lia.
+    - destruct (Nat.le_gt_cases z (stop g)) as [Z|Z]; [lia|exfalso]. pose proof (proj2 (reach_far _ _ _ (so_head _ So) _ _ R) _ _ _ (file_took _ _ _ _ _ _ J)) as Zz. destruct (gen_at _ _ (stop g) R ltac:(lia)) as (g' & l' & s0 & I' & Lg).
+      destruct (k_line _ C _ _ (W_give _ _ _ _ _ _ _ _ (eq_sym (app_nil_r t)) I' (C_sent t g' ltac:(lia))) (W_file _ _ _ _ _ _ J)) as (_ & Fr' & _); [split; [reflexivity|cbn; lia]|]. cbn in Fr'.
+      assert (X : (g', l', s0) = (g, l, s)) by (apply (give_same _ _ _ _ R I' I); cbn; congruence). injection X as -> _ _. lia.
     - destruct (Gi _ _ (C_more t g F ltac:(lia)) ltac:(lia)) as (_ & _ & _ & _ & W5). destruct (W5 eq_refl). cbn in *. lia. }
   assert (Fi : forall i a z f s p, In (i, a, z, f, s) (files_ t) -> a <= p < z -> exists g l s', In (g, l, s') (gives_ t) /\ ri_at g <= p < stop g /\ ri_at g = a /\ l = f).
   { intros i a z f s p I L. pose proof (proj2 (reach_far _ _ _ (so_head _ So) _ _ R) _ _ _ (file_took _ _ _ _ _ _ I)) as Z. destruct (gen_at _ _ p R ltac:(lia)) as (g & l & s' & J & Lp). exists g, l, s'. split; [exact J|]. split; [exact Lp|].

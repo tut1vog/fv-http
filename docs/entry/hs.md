@@ -163,11 +163,6 @@
 
 - **HTTP 标准安全性 HS-IV-O：HS311–HS325——关闭语义封上了 408 那条路线，但它是策略不是标准义务。** 本轮把条件变成路径关系的参数：`HSClose.JPathG`（客户端条件 `P`、服务器条件 `Q` 各作一个参数），`HSClose.jpathg_jpathd`、`jpathg_jpath` 证明 HS309–HS310 的两条关系都是它的**双向**实例，`jpathg_weaken`、`jpathg_both_left/right`、`jpathg_close_refusal`、`jpathg_both_jpath/jpathd` 给出条件的弱化与拆分，于是判定从不离开它所针对的那条运行（HS311–HS313）。关闭条件的效果机证成链：`HFLimits.CloseOn408` 在做出 408 那一步把读取停下；`HSClose.halted_step`、`halted_run` 证明**读取停下之后日志永不再增长**（`HFSeq.Reads1` 里产生记录的构造子都从 `Reading` 或 `Bodying` 出发，从 `Halted` 只有 `R1_halt` 且它不产生记录），所以那条 408 永远是最后一条（HS320）；于是答复它时 `W_answer` 必然走到「这一组结束连接」那一支（`HSClose.answer_due_closes`、`refusal_answer_closes`、`close408_group_closes`，HS314），`Should` 级服务器还必须在该组最后一条响应里声明 close（`HFDuplex.Told`，HS315）；拒绝不可能用隧道组答复，`W_switch` 不是出口（`HFSwitch.refused_not_tunnel`、`HFServerConn.idled_no_tunnel`）。客户端一侧**不需要任何附加条件**：`HSClose.close_stops_client`、`stopped_files_nothing`、`close_stops_filing` 证明它一旦归档了声明 close 的响应，自己的不变量（`ki_told`）就把它放进 `MClosed`／`MSwitched`，此后任何一步都不再归档任何响应（HS316）。连接自身的记录更强：`HSClose.idle_answer_closes` 说它**不需要 `CloseOn408` 这条额外策略**就会结束连接，因为它总是 due 且总是最后一条（`HSIdle.jrun_idle_due`、`jrun_idle_last`）——服务器 `Should` 等级仍是它的前提（HS-F147）。另一面是 `HSClose.idle_head_breaks`：`Idled` 记录是在空白输入上做出的（`HFServerConn.log_idled`）因而不按 HEAD 分帧（`idle_framed`），只要有 HEAD 落在它的序号上，`HeadKnown`、`Framings`、`BodyAgrees` 必然同时失败，而且不需要客户端一侧的任何条件（HS317、HS318）。由此**关闭 HS-F145 的 OPEN，答案是「必要」**：`HSClose.idle_head_path`、`idle_head_witness`、`idle_premise_needed` 给出一条**无漂移**见证（两端 `Should`，服务器每一步同时满足 `RefusalStep` 与 `CloseOn408`，日志里没有任何 `Refused`），`HSLimit.path_strict_limits` 第二项前提去掉就不成立；注意失败的是**条件**而非归属，该运行上客户端尚未归档任何响应，`StrictAttrib` 成立（HS319）。**第一个问题按客户端一侧的条件拆成三档（HS-F146）**：对客户端不作任何要求的那一档判定为 **NO**——`HSClose.jpathg_add_close` 把只约束「追加 `Refused` 408 那一步」的策略加到任何日志里没有这种记录的运行上，于是上一轮 `HSLimit.head_known_rfc` 的见证直接给出反例（`HSClose.close_policy_free_client`、`close_policy_not_strict`）；加上「客户端不漂移」的两档（服务器等级任意／`Should`）仍为 **OPEN**，因为那条见证的客户端恰好漂移（`HSLimit.idle_cross_drifts`）。408 那条路线上要分开说四件事（HS-F147）：HS310a 的**具体见证**已被排除；服务器侧与客户端侧的关闭性质各自成立；**跨端的关闭声明保持尚未证明**——服务器声明 close 的那条响应与客户端在同序号上归档的那条之间，close 字段是否保持，本轮只把它命名为 `HSClose.CloseKept` 并证明 `close_kept_stops`（它正好是 HS315 到 HS316 之间缺的那一步），不能从以 `Framings` 为前提的归属定理借，否则循环；同类运行的普遍排除仍为 OPEN。**第二个问题**按规范原文／HF 的形式化解释／HS 的充分条件三层回答（HS-F149）：`LimitsOk` 与 `RefusalStep` 是有规范依据的 HF 形式化限制，`Told` 是 SHOULD 的形式化表达，`Keeps`／`NoDrift` 是已证可由当前 HF `Should` 客户端推出的**局部充分条件**而非规范原文（RFC 9112 §9.2 的条文与状态转换式的 `Keeps` 之间仍有解释距离），`CloseOn408` 是**额外安全策略而非现行标准的 SHOULD**（HS-F143），`BodyAgrees` 是当前模型无法普遍推出的跨端语义条件——凡用到 `CloseOn408` 的结论都只是关于「遵守该策略的服务器」的结论，不是关于 HTTP/1.1 的结论。HS323 本身是两个问题（HS-F150）：**当前 `HFServerRead.Refusal` 允不允许**非限额非 408 的拒绝在方法未定时做出，是 HS 自己的证明工作，本轮已排除其中两支（`HSClose.prefix_not_hopeless`、`prefix_not_bad_line`、`prefix_refusal_cases`：完整严格请求的前缀上，「再来什么也成不了请求」的两支都不可用），并证明 501 与 417 自己就把方法定下（`unimplemented_fixed`、`expect_other_fixed`、`refusal_open_cases`），只剩 411 与空 Host 的 400 还开着；**规范应不应该允许**才是交 HF 的那一半。HS324 把同一条运行上的两个方向交付 SD-II（`HSClose.sd_two_directions`：请求方向 `~ ChainSmuggling` 与响应方向 `~ StrictAttrib ∧ ~ BodyAgrees` 同时成立），说明已有的请求边界安全结论覆盖不了响应语义失步。见 [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md)。
 
-
-
-
-
-
 <!-- entry results-main 1283 -->
 
 - **HTTP 标准安全性 HS-IV-P：HS326–HS345——严格响应归属的前提，从「限额状态」放宽到「不是 408」。** 本轮冻结三个执行域（`HSFixed.DomFree`／`DomKeep`／`DomShould`：都带 #709 修正域与 `HFLimits.CloseOn408`，差别只在对客户端的要求与服务器等级），给出包含关系、非空性与「服务器路径就是这条运行自己的」（`HSFixed.dom_should_keep`、`dom_keep_free`、`dom_free_run`、`dom_should_nonvacuous`，HS326–HS328）。**主结果**是拒绝条件的分类（HS329–HS332）：`HFServerRead.ServerSays` 有两支会拒绝，一支经 `Spec.Allowed`，另一支是 §8 对「连接收尾时回应不完整请求」的许可（`HSFixed.refusal_or_closing`）；对前一支，服务器在联合运行里读到的是客户端完整严格请求的前缀或包含它（`HSFixed.text_req`），于是「再来什么也成不了请求」的两支当场出局（`text_not_hopeless`、`text_not_bad_line`），余下的 411、空 Host 的 400、501、417 都是读到完整请求行之后才做出的（`length_required_line`、`empty_host_line`、`unimplemented_line`、`expect_other_line`；411 的头部按 `Spec.lenient` 读，它与 `Spec.lenient_req` 只差字段冒号前空白这一个标志，而该标志在起始行位置不被查询（`Spec.ws_colon_at`），故 `HSFixed.reqline_req`、`reqstart_req` 把行搬了过去），而输入里一旦有完整请求行，`HFDuplex.AnswersFor` 直接把分帧钉死（`HSFixed.mayrefuse_line_method`、`refusal_line`、`open_refusal_method`）。把这件事搬到运行上需要两个守卫——`HSFixed.SeenRefusalStep`：既非限额也非 408 的拒绝是在读侧仍开、且确实收到字节时做出的（状态是限额时 `HFLimits.basis_fixed` 本来就给出这两件事）——于是 `HSFixed.path_refusal_method`、`path_head_known_seen`、`path_strict_seen` 把 HS310c 的前提从「每条拒绝都是限额状态」放宽成「没有 408 拒绝」。**跨端关闭保持在最宽那一档上是 NO**（HS333–HS336）：`HSFixed.close_not_kept` 在 `DomFree` 的那条运行上给出反例（服务器第 0 组是带 close 的 408，客户端在序号 0 上归档 200），`Should` 级服务器上同样成立；但那条见证的客户端是漂移的，所以 `DomKeep`／`DomShould` 上该性质仍是 **OPEN**（HS-F152）。精确归属反过来蕴涵它（`HSFixed.GotDecided`、`got_decided_close_kept`），所以拿它证归属是循环的；非循环的路线是响应层的头部一致引理，而这是 **HS 自己的证明工作、不必等 HF**（HS-F154）：`Response.RHead` 的定义不提请求方法，`Response.RHead_mono` ＋ `Response.rhead_exec_complete`（同一输入上的执行结果唯一）＋ `SpRun.field_values_sim` 已经构成现成套路，`Response.resp_unique` 只对同一方法成立是因为它管整条响应含正文，而这里只需要头部（HS346–HS349）。`HSClose.CloseKept` 现在的写法也强于链条所需（它把一组最后一条响应的声明要求传到该序号下的每一条记录，含中间响应），应改成只针对最终响应（HS350–HS352）。**豁免一个序号确实放宽了条件，但现有归纳套不上**（HS337–HS340）：`HSFixed.HeadKnownBut` 与 `head_known_but_head`／`head_known_but_none`／`head_known_but_equiv` 说明只有当豁免处压着 HEAD 时才真放宽，而 `but_not_enough` 正说明这条放宽有实质内容；本轮**没有证伪**「豁免一个序号 ＋ 别的终止条件 ⟹ 严格归属」，只确定现有定理以整体 `Framings` 为前提因而套不上，需要调整归纳不变量（HS356–HS358，HS-F156）。`DomKeep` 与 `DomShould` 仍为 **OPEN**：`HSFixed.DomKeepSeen`、`dom_keep_seen_strict` 说的是**加了两个守卫之后**只剩两类记录（408 拒绝、HEAD 序号上的连接自身记录），而 `DomKeep` 本身还有第三类——不满足 `SeenRefusalStep` 的拒绝，守卫能否由它推出未判定（HS-F151，HS359–HS360）；条件链本身完整，唯一未证前提是关闭保持（`close408_stops_filing`，HS341–HS342）。服务器等级**弥补不了漂移的客户端**（`HSFixed.dom_free_should_not_strict`，HS343），但它在客户端不漂移时是否起作用仍是 OPEN（HS-F153）。SD-II 的响应侧实例败在同一个见证上（`HSFixed.sd_rv_same_hole`，HS344）——失败的是客户端的读法，不是服务器的记录；两条线的适用域并不相同（`SOResp.inst_attrib_rv` 还要求带标签运行与 `reads`），「HS 建立不起 `Framings` 时 `InstAttribRV` 必然失败」与「HS 放宽后 SD-II 可原样复用」都列为待验证（HS-F155）。见 [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md)。
@@ -350,6 +345,12 @@
 ### HS-VI-C 交叉验证：盲拒执行与 HS 的分帧条件
 
 见 [`hs-vi-c-blind-v1.md`](hs-vi-c-blind-v1.md)。`theories/HSBlind.v`（新建，15 条）回答用户在 PR 941 评审第三节的要求：`TRBlindEx.blind_ends` 与 HS291、`HSRefuse.HeadKnown`、`HSIdle.BodyAgrees` 是什么关系。两个方向都机证了。**HS → SD-2.0**：`HSBlind.head_known_ends` 说 `HeadKnown` 加上客户端没有丢弃内容（`TRNumber.Straight_`）就给出 SD-2.0 的 `TRHop.Ends_`（走 `TRStandard.ends_standard`），`HSBlind.body_agrees_ends` 是用 `HSIdle.BodyAgrees` 写的同一条，`HSBlind.head_known_core` 再加上 SD-2.0 自己的三项事实（`TRBook.BoundaryB`、`TRBook.HopB`、`TREnds.Level`）由 `TRNumber.hop_safe` 给出整个统一核心 `TRCommon.Core`；这几条都不要求任何合规等级。**SD-2.0 → HS**：`HSBlind.blind_without_head_known` 只用 `blind_ends` 就在那条执行上推出 `~ HFMulti.Framings`、`~ BodyAgrees`、`~ HeadKnown`；`HSBlind.blind_at_hs291` 证明 `HFXRun.replay TRBlindEx.blind = (HSIdle.dk5, HSIdle.ds4)`，即它到达的正是 HS291 那条执行第九步的状态，`HSBlind.hs291_conditions` 与 `HSBlind.hs291_from_blind` 说明 HS291 在 `HSIdle.dk6` 上报告的三条与这里否定的三条是同一批命题——同一条见证，不是第二条。**合起来**：`HSBlind.four_facts_not_enough`、`HSBlind.core_not_from_four`、`HSBlind.head_known_is_enough` 说 SD-2.0 的三项事实加 `Straight_` 不足以给出 `Ends_` 或核心，而 `HeadKnown` 加 `Straight_` 足以。按 F322，`HeadKnown` 的定性是**已证明有效的充分条件之一**：本轮没有证 `Ends_ ∧ Straight_ ⇒ HeadKnown`，也没有证 `HeadKnown` 与 `BodyAgrees` 等价（`HSIdle.framings_body_rule` 证的是 `Framings` 与 `BodyAgrees` 的等价）。非空性按 F318 跟随加强后的域：`HSBlind.short_ends` 用 `HFXOctetsEx.short` 那条普通交换给出 `HeadKnown` 与 `Ends_` 同时成立的执行。
+
+<!-- entry results-main 1692 -->
+### HS658：两条并发请求，响应反序完成
+
+见 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md)。一条请求分不出正确归属与碰巧对上的归属，所以本轮按评审要求给出**异质请求、异质响应、反序完成**的见证 `theories/HSH3Two.v`：流 0 问 HF 的示例请求，流 4 问另一条（`HSH3Two.q2`，另一个 authority 与 path，合法性由 `HSH3Two.q2_valid` 证），两条请求都结束之后服务器**先**把流 4 的响应整条写完、客户端整条读完，**之后**才在流 0 上写第一个字节（`HSH3Two.answered_in_reverse`：此时 `said_frames AtServer 0 two_pre = []`）。三项异质性各有定理（`HSH3Two.request_fields_differ`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`），所以没有结论能靠内容相等或顺序巧合满足。`HSH3Two.read_per_stream` 给出四条等式：每条流上一端读到的正是对端在该条流上的记录，两条流同时开着且反序完成也不串；`HSH3Two.two_units` 证明八条记录都是请求流的单元记录，**两端在两条流上都合规**。按复审意见，字段块这次是**能解析**的：四个块都是 RIC 0、Delta Base 0 加静态表索引行（`HSH3Two.blocks_parse`），`XDec` 交付的正是各自块解析出的字段段，且都不欠确认（`HSH3Two.no_blocking_and_no_acknowledgement`）——但字段行**解码出来的字段**与写方认定的字段还没对上，那是 HS660 的。消息层：`HSH3Two.two_exchanges` 给出每条流上的一次交换（流 0 取自 `XH3.stream0`，流 4 由 `HSH3Two.exch2`）。**归属仍未建立**：服务器为什么把某条响应写进某条流不在 `XRun` 里（F311、F312）。
+
 <!-- entry results-main 1680 -->
 ### HS657：单请求的完整执行及非空见证
 
@@ -1288,6 +1289,12 @@
 ### 分帧条件补齐 SD-2.0 的响应结束：`HSBlind.head_known_ends`、`HSBlind.head_known_core`
 
 在标准执行上，HS 的局部分帧条件 `HSRefuse.HeadKnown` 加上「客户端没有丢弃内容」足以给出 SD-2.0 候选的响应结束分量 `TRHop.Ends_`；再加上 SD-2.0 自己的三项事实就给出整个统一核心 `TRCommon.Core`。逆否方向在那条盲拒执行上由 `HSBlind.blind_without_head_known` 读出 HS291 的三条否定。逆命题没有证，`HeadKnown` 是否最弱仍是 OPEN（HS292）。
+
+<!-- entry results-proved 1842 -->
+### 异质、反序、不串：`HSH3Two.two_requests_reverse_order`
+
+两条内容不同的并发请求，两条内容不同的响应，按与请求相反的顺序完成（流 4 的响应整条写完并被读完时，服务器在流 0 上一个字节都还没写），而每条流上读到的仍正是对端在该条流上的记录，两端在两条流上都在单元层合规，两条流各自构成 HF 的一次交换，四个字段块都能过 `HFQpackWire.parse_section`。这条见证挡住了「内容相等」或「恰好按序交付」对归属证明的遮掩，但它本身**不**证明归属。
+
 <!-- entry results-proved 1830 -->
 ### 一条完整的单请求执行：`HSH3One.one_request_carried_whole`
 
@@ -1780,11 +1787,6 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 | HTTP 标准安全性 HS-IV-O（HS311–HS325） | 条件作参数的统一路径关系 `JPathG` 与双向实例；`CloseOn408` 的完整效果链（日志冻结 ⟹ 408 必为最后一条 ⟹ 答复组必须结束连接 ⟹ `Should` 级声明 close ⟹ 客户端不再归档）；`idle_answer_closes` 不需要额外策略即结束连接；`idle_head_breaks` 与 `idle_premise_needed`（**HS-F145 的 OPEN 关闭，答案「必要」，范围限 `HeadKnown`／`Framings`／`BodyAgrees`**）；第一个问题按客户端条件分三档（无客户端条件那一档 **NO**，另两档 OPEN）；跨端关闭保持命名为 `CloseKept` 未证；HS323 模型内部那一半排除两支拒绝；前提性质按规范原文／形式化解释／充分条件三层清点（`CloseOn408` 是策略不是标准义务）；HS324 向 SD-II 交付同一运行上的两个方向；`scripts/check-hs.sh` | [`hs-iv-o-close-v1.md`](hs-iv-o-close-v1.md) |
 
-
-
-
-
-
 <!-- entry roadmap-done 2083 -->
 
 | HTTP 标准安全性 HS-IV-P（HS326–HS345） | 三个执行域的冻结、包含关系与非空性；拒绝条件分类（两支拒绝路线、`Allowed` 那支必定已读出请求行）与 **HS310c 前提放宽为「没有 408 拒绝」**；跨端关闭保持在宽域上的反例与它对精确归属的依赖（不漂移两档 OPEN）；「只豁免末尾记录」的放宽等价性（方向未证伪）；服务器等级弥补不了漂移的客户端；与 SD-II `InstAttribRV` 共享见证（适用域不同）；`DomKeepSeen` ＋ 两条记录条件为 YES，`DomKeep`／`DomShould` 仍 OPEN；`scripts/check-hs.sh` | [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md) |
@@ -1902,6 +1904,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry roadmap-done 2504 -->
 - HS-VI-C 交叉验证（`TRBlindEx.blind_ends` 与 HS291 的关系）：`HSBlind.xrun_jrun`、`HSBlind.head_known_framings`、`HSBlind.head_known_ends`、`HSBlind.body_agrees_ends`、`HSBlind.head_known_core`、`HSBlind.blind_without_head_known`、`HSBlind.blind_at_hs291`、`HSBlind.blind_fails_hs291`、`HSBlind.hs291_conditions`、`HSBlind.hs291_from_blind`、`HSBlind.four_facts_not_enough`、`HSBlind.core_not_from_four`、`HSBlind.head_known_is_enough`、`HSBlind.short_head_known`、`HSBlind.short_ends`。
+
+<!-- entry roadmap-done 2492 -->
+- HS658（并发与反序见证）：`HSH3Two.q2_valid`、`HSH3Two.exch2`、`HSH3Two.two_is_a_run`、`HSH3Two.UnitsOK`、`HSH3Two.two_units`、`HSH3Two.blocks_parse`、`HSH3Two.blocks_decode_not_declared`、`HSH3Two.no_blocking_and_no_acknowledgement`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`、`HSH3Two.request_fields_differ`、`HSH3Two.answered_in_reverse`、`HSH3Two.read_per_stream`、`HSH3Two.two_request_events`、`HSH3Two.two_response_events`、`HSH3Two.two_exchanges`、`HSH3Two.two_requests_reverse_order`。
+
 <!-- entry roadmap-done 2480 -->
 - HS657（单请求完整执行及非空见证）：`HSH3One.one_is_a_run`、`HSH3One.one_units`、`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record`、`HSH3One.nothing_left_unread`、`HSH3One.one_request_events`、`HSH3One.one_response_events`、`HSH3One.one_exchange`、`HSH3One.one_both_ended`、`HSH3One.one_exchange_on_the_records`、`HSH3One.one_request_carried_whole`；F316、F317 的整改：`HSH3One.blocks_do_not_parse`、`HSH3One.no_acknowledgement_owed`。
 
@@ -2371,6 +2377,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry limitations-scope 3894 -->
 - **这一轮交叉验证的范围（HS-VI-C）**：`TRHop.Ends_` 只是统一核心的一个分量，`HSBlind.head_known_core` 仍把另外三项事实当前提，所以 `HSRefuse.HeadKnown` 补的是这一个分量，不是整个核心。`HSBlind.head_known_ends` 的**逆命题没有证**：就本轮而言，一条执行可以不满足 `HeadKnown` 而仍然满足 `Ends_`，`HSBlind.blind_without_head_known` 是在那条具体执行上得到的。`HeadKnown` 只能定性为**已证明有效的充分条件之一**（F322）：没有证 `Ends_ ∧ Straight_ ⇒ HeadKnown`，也没有证它与 `HSIdle.BodyAgrees` 等价（等价的是 `HFMulti.Framings` 与 `BodyAgrees`）。是否最弱仍是 OPEN（HS292 已把它削到单步的 `HFMulti.FramedAt`，本轮没有接），按裁决暂不研究。只覆盖 HTTP/1.1 单连接的标准执行加 `TRNumber.Straight_`：HTTP/2 一侧只有 SD 自己的 `TRVia2Ex.frames_blind`，HTTP/3 一侧还没有对应结论，SD2-F31 要的来源对应不在本轮范围内。本域上 `Safe`、`¬Viol`、`Gap` 三项都是 OPEN：本轮没有把 HS 的安全判据接到这个域上，`Ends_` 与 `Core` 是 SD-2.0 的候选判据；`TRBlindEx.blind` 证明的是「四项事实加上无丢弃仍定不出响应的结束」这一充分性事实。那条执行的服务器用 414 拒绝，方法未定时如何分帧的规范依据在 HF-O51d 仍未定，本轮没有触碰。
+
+<!-- entry limitations-scope 3882 -->
+- **并发见证没有建立归属（HS658）**：`theories/HSH3Two.v` 说明记录不串、异质的反序交换可能，但「每条响应是为该流上的那条请求生成的」不在 `XRun` 里。字段块这次能过 `HFQpackWire.parse_section`（RIC 0、Delta Base 0、静态表索引行），可是**块能解析不等于它解码出来就是写方认定的那些字段**：四个块的字段行条数是 1、2、1、2，而声明的字段数是 4、4、2、2，`HSH3Two.blocks_decode_not_declared` 机证了至少前三个块解码出的字段与声明的不同（F319）。所以这条执行是帧层与解析层的见证，不是解码层的，真正能解码出目标字段的编码留给 HS660（F318 的双向合规执行同样在 HS660）。另外每个 `XDec` 的最后一个参数是该字段段在本流已读单元中的位置（`HFXH3Plays.In_` 的 `In_rhead` 分支），流 4 的两处原先写成 `4`，已改为 `0`（F320）。并发只到两条流、每条一次交换，没有中间响应、没有重置、没有推送。域上 Safe、Viol、Gap 三项仍全是 OPEN。
+
 <!-- entry limitations-scope 3870 -->
 - **单请求见证到此为止（HS657）**：`theories/HSH3One.v` 的两个 `XDec` 交付的正是写方认定的字段，而 `XRun` 里没有任何东西强制这一点——传输不承载意义，这里成立只因为构造如此（强制要靠 `HFXH3Plays.fields_agree`、`HFXH3Joint.count_window`，HS659、HS660）。**它不是 QPACK 合规见证，而且这一点是机证的**（F316）：两个字段块各一字节，`HFQpackWire.parse_section` 还需要 Delta Base 的字节，所以 `HSH3One.blocks_do_not_parse` 给出两个块都解析不出字段段；`HSH3One.one_units` 讲的是帧，不是 QPACK。按 F318，满足双向 QPACK 合规的单请求执行最迟在 HS660 另外建立（从 `HFXH3Ex.client_writes`、`HFXH3Ex.server_reads`、`HFXH3Ex.example_agrees` 接入），**不能用本轮这条见证排除那条命题的空真风险**。域上 Safe、Viol、Gap 三项仍全是 OPEN，本轮加的是非空性。执行只有一条流，并发见证在 HS658。
 
@@ -2774,12 +2784,6 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 | 关闭策略 ⇄ 响应归属（HS311–HS325） | 已证：条件作参数的统一路径关系（`HSClose.JPathG` 与 `jpathg_jpathd`／`jpathg_jpath` 双向实例）；`HFLimits.CloseOn408` 的效果链——读取停下后日志冻结（`halted_step`、`halted_run`）⟹ 408 永为最后一条 ⟹ 答复组必须结束连接（`answer_due_closes`、`close408_group_closes`）⟹ `Should` 级服务器声明 close（`HFDuplex.Told`）⟹ 客户端不再归档任何响应（`close_stops_filing`）；连接自身记录不需额外策略即结束连接（`idle_answer_closes`，服务器 `Should` 仍是前提），但落在 HEAD 序号上必然破坏跨端分帧条件（`idle_head_breaks`、`idle_premise_needed`）；对客户端无要求的那一档判定为 NO（`jpathg_add_close`、`close_policy_free_client`、`close_policy_not_strict`）；拒绝的分类已排除两支并定出两支待办（`prefix_not_hopeless`、`prefix_not_bad_line`、`prefix_refusal_cases`、`refusal_open_cases`） | `theories/HSClose.v` | 加「客户端不漂移」的两档是否足够（OPEN）；跨端关闭声明保持（`CloseKept`，未证）；411 与空 Host 400 两支拒绝的分类；规范应否允许该情形（HS323 交 HF）；不带 `Framings` 前提的归属归纳 |
 
-
-
-
-
-
-
 <!-- entry architecture-graph 2500 -->
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
@@ -2884,7 +2888,6 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7119 -->
 
 | 拒绝状态 ⇄ 分帧钉死（HS326–HS345） | 已证：两支拒绝路线的区分（`HSFixed.refusal_or_closing`）；`Spec.Allowed` 那一支在联合运行里必定已读出请求行（`text_req`、`text_not_hopeless`、`text_not_bad_line`、`refusal_line`，含 `lenient`→`lenient_req` 的起始行搬运 `reqline_req`、`reqstart_req`），`HFDuplex.AnswersFor` 随即钉死分帧（`mayrefuse_line_method`）；运行层面带两个守卫的放宽（`SeenRefusalStep`、`path_refusal_method`、`path_head_known_seen`、`path_strict_seen`）；三个执行域与其包含关系（`DomFree`、`DomKeep`、`DomShould`、`DomKeepSeen`）；跨端关闭保持在 `DomFree`（含 `Should` 级服务器）上为假（`close_not_kept`、`dom_free_should_not_strict`）且由精确归属反推（`got_decided_close_kept`）；豁免一个序号的等价性（`head_known_but_equiv`、`but_not_enough`）；与 SD-II 共享见证（`sd_rv_same_hole`） | `theories/HSFixed.v` | `DomKeep`／`DomShould` 的判定（OPEN）与 `DomKeep` 多出的第三类未覆盖拒绝；不漂移两档上的关闭保持（OPEN）；响应层的跨方法头部一致引理（HS346–HS349，HS 自己做）；§8 那一支的规范解释（HS323 交 HF）；`HSIdle.MInvC` 的不变量调整；服务器等级在不漂移时的作用（OPEN） |
-
 
 <!-- entry architecture-relations 7120 -->
 
@@ -2996,6 +2999,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry architecture-relations 7534 -->
 `theories/HSBlind.v`（HS-VI-C 交叉验证）是本线第一个同时引用 HS 与 SD-2.0 候选的文件：HS 一侧取 `theories/HSRefuse.v` 的 `HeadKnown`、`conn_framings` 与 `theories/HSIdle.v` 的 `BodyAgrees`、`framings_body_rule` 及 HS291 的状态，SD-2.0 一侧取 `theories/TRStandard.v` 的 `ends_standard`、`theories/TRNumber.v` 的 `hop_safe` 与 `theories/TRBlindEx.v` 的 `blind_ends`，桥是 `theories/QARead.v` 的 `run_embeds`、`run_hf`。它不碰 HTTP/2、HTTP/3 的任何模块，也不改动 SD 的任何定义。
+
+<!-- entry architecture-relations 7522 -->
+`theories/HSH3Two.v`（HS658）与 `theories/HSH3One.v` 并列，接在 `theories/HSH3Dom.v`、`theories/HSH3Inst.v` 之上，并复用 `HSH3One.said_events` 把 lane 记录读成消息事件；字段块的解析走 `theories/HFQpackWire.v` 的 `parse_section`，流 4 的请求合法性自己证（HF 示例的同样路径），响应那一半与流 0 的交换都取自 `theories/XH3.v`。
+
 <!-- entry architecture-relations 7510 -->
 `theories/HSH3One.v`（HS657）把三层接在一条执行上：传输与域取自 `theories/HFXH3Free.v` 与 `theories/HSH3Dom.v`，单元层的合规取自 `theories/HFXH3Units.v` 的 `Units`、`kind0`，消息层取自 `theories/HFH3Examples.v` 与 `theories/XH3.v` 的 `stream0`（`HFH3Lifecycle.exchange`）。QPACK 一侧只出现 `XDec` 事件本身，不引用 `theories/HFXH3Plays.v`。
 
@@ -3225,7 +3232,6 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 44. [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md)：HS326–HS345 的报告。第 1 节是三个执行域与最宽那一档的判定，**第 2 节是本轮主结果——拒绝条件的分类与 HS310c 前提的放宽**，第 3 节是跨端关闭保持在宽域上的 NO、不漂移两档的 OPEN，以及那条响应层引理的非循环路线，第 4 节是「只豁免末尾记录」放宽到什么程度、为什么现有归纳套不上，第 5 节把 `DomKeep` 与 `DomKeepSeen` 的剩余义务分开记，第 6 节是服务器等级弥补不了漂移的客户端（不漂移时的作用仍 OPEN），第 7 节是与 SD-II `InstAttribRV` 的共享见证与适用域差别，**第 8 节是三个问题的回答与判定表**，第 9 节是边界。
 
-
 <!-- entry guide-paths 8534 -->
 
 45. [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md)：HS346–HS355 的报告，HS-IV-Q 的第一批。**第 1 节是头部这一层为什么能绕开分帧**（`Response.RHead` 不含方法参数，四步机证路线），第 2 节是跨端关闭保持的非循环证明，第 3 节是 `CloseKept` 只保留最终响应那部分，**第 4 节是服务器一侧对齐义务的消解与剩下的 `GotAtGroup`**，第 5 节是判定表的变化，**第 6 节写清楚说了什么、没说什么**（正文不在内、客户端读取位置未证、与 `HSFixed.close_not_kept` 的反例不矛盾），第 7 节是检查。
@@ -3339,6 +3345,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8949 -->
 - 想知道 HS 的分帧条件与 SD-2.0 统一核心是什么关系：读 `theories/HSBlind.v` 的 `head_known_ends`（HS 的条件足以给出 SD 的响应结束）、`head_known_core`（再加三项事实给出整个核心）与 `blind_without_head_known`（反过来由 SD 的见证读出 HS291 的三条否定），再看 [`hs-vi-c-blind-v1.md`](hs-vi-c-blind-v1.md) 第四节的合论与第七节的局限。
+
+<!-- entry guide-paths 8937 -->
+- 想确认见证没有被内容相等或顺序巧合掩盖：读 `theories/HSH3Two.v` 的 `two_requests_reverse_order` 与 `answered_in_reverse`，字段块的可解析性读 `blocks_parse`，再看 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md) 第七节——归属为什么仍然没有建立。
+
 <!-- entry guide-paths 8925 -->
 - 想看一条真正载有请求与响应的 HTTP/3 执行：读 `theories/HSH3One.v` 的 `one_request_carried_whole`（一条语句收齐），再按 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md) 第四节看它停在哪里——字段一致是构造如此，不是被执行强制。
 
@@ -3937,7 +3947,6 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSSpan.jrun_steady_reading` | 同样范围内服务端都还在读取时 `Steady` 成立 | 上一条 ＋ `HSRefuse.conn_done_reading` |
 | `HSSpan.hs_conn_span` | 一条运行上四件事并排：请求方向无走私、记录级归属、第 `i` 组的字节级一致、区间在后续步骤中不动 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSRefuse.resp_attrib_head` |
 
-
 <!-- entry theorems-lines 3680 -->
 
 ## HTTP 标准安全性 HS-IV-J（HS209–HS216）
@@ -4457,6 +4466,12 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSBlind.v`
 
 `xrun_jrun`、`head_known_framings`、`head_known_ends`、`body_agrees_ends`、`head_known_core`、`blind_without_head_known`、`blind_at_hs291`、`blind_fails_hs291`、`hs291_conditions`、`hs291_from_blind`、`four_facts_not_enough`、`core_not_from_four`、`head_known_is_enough`、`short_head_known`、`short_ends`。
+
+<!-- entry theorems-lines 4202 -->
+### `theories/HSH3Two.v`
+
+`q2_valid`、`exch2`、`two_is_a_run`、`two_units`、`blocks_parse`、`no_blocking_and_no_acknowledgement`、`requests_differ`、`responses_differ`、`request_fields_differ`、`answered_in_reverse`、`read_per_stream`、`two_request_events`、`two_response_events`、`two_exchanges`、`two_requests_reverse_order`。
+
 <!-- entry theorems-lines 4190 -->
 ### `theories/HSH3One.v`
 
