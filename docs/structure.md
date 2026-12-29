@@ -318,6 +318,11 @@
 | `theories/HFXH3Cap.v` | HFX62、HFX69：由 SETTINGS 推出同一方向的容量一致；单向与双向的一致性定理；0-RTT 的服务器义务 |
 | `theories/HFXH3Static.v` | HFX73–HFX75：静态表阶段的解释一致；第一条指令之前等同容量 0；容量 0 可提升为任意容量 |
 | `theories/HFXConform.v` | HFX72、HFX76、HFX77：HTTP/2 与 HTTP/3 统一的独立端点合规谓词与双向一致；HTTP/3 消息来源；解释一致不等于交付 |
+| `theories/HFXBack.v` | HFX81–HFX83：代理的上游接口 `back` 与任意上下游的合并执行 `BRun`；投影、来源记录、两侧独立 |
+| `theories/HFXBackH1.v` | HFX84：HTTP/1.1 上游，与 `HFXProxy.PRun` 的双向对应 |
+| `theories/HFXBackH2.v` | HFX85：HTTP/2 上游；看到的响应是对端所说消息的开头 |
+| `theories/HFXBackH3.v` | HFX86：HTTP/3 上游，字段须已解码；在解释一致时看到的响应是对端所写响应的开头 |
+| `theories/HFXBackEx.v` | HFX87–HFX89：HTTP/2、HTTP/3 上游的正确与错配执行，流重置，HTTP/3 实例边界的见证 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
