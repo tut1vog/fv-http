@@ -467,6 +467,31 @@
 <!-- entry guide-paths 8621 -->
 - 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
 
+<!-- entry results-main 1506 -->
+- **HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），待评审。** 请求方向上，服务器正在读正文时，`HXPledge.Reader_pledge` 与 SD-TR 的 `TRPledge.Pledged` 等价（`HXPledgeTR.pledge_iff`）；写出方的承诺与 SD-TR 登记的边界只差“至少写出一个八位组”，而读取方已形成承诺时这一点必然成立（`HXPledgeTR.sender_iff`、`HXPledgeTR.reader_sent`）。回答次序可替换的执行另有自己的承诺，与放宽规则下的承诺都成立时结束位置相同（`HXOrderPledge.order_agrees`），标准次序下等价（`HXOrderPledge.order_pledge_std`）。见 [`hf-x-f336.md`](hf-x-f336.md)。
+
+<!-- entry theorems-lines 3906 -->
+
+## HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131）
+
+见 [`hf-x-f336.md`](hf-x-f336.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXPledgeTR.pledge_tr`、`HXPledgeTR.pledged_tr` | HF 的读取方承诺推出 SD-TR 的承诺 | 请求方向；其余四条规则取标准值；服务器规则满足 `QABound.Solid` |
+| `HXPledgeTR.tr_pledge`、`HXPledgeTR.pledge_iff`、`HXPledgeTR.pledge_hf` | 反方向与等价 | 同上，且服务器正在读请求正文 |
+| `HXPledgeTR.sender_iff`、`HXPledgeTR.reader_sent` | 写出方的承诺等于 SD-TR 登记的边界加上已写出至少一个八位组；读取方已形成承诺时后者成立 | 请求方向；其余四条规则取标准值；第二条还要求 `QABound.Solid` |
+| `HXOrderPledge.opledged_kept`、`HXOrderPledge.opledged_one` | 次序可替换的执行中，承诺保留且唯一 | 无 |
+| `HXOrderPledge.order_agrees`、`HXOrderPledge.order_from_plain` | 与放宽规则下的承诺结束位置相同；后者在消息仍能取走时推出前者 | 无 |
+| `HXOrderPledge.order_pledge_std` | 与相同规则下的 `HXPledge.Reader_pledge` 等价 | 标准次序 |
+
+<!-- entry limitations-scope 3794 -->
+
+- **读取方承诺的对应（HF-F336、HF-F340）**：与 SD-TR 的等价只在请求方向、服务器正在读正文、其余四条规则取标准值时证明。没有证明次序可替换的执行中的承诺必定是放宽规则下的承诺。
+
+<!-- entry roadmap-done 2306 -->
+| HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），待评审 | 与 SD-TR 的承诺在请求方向等价；写出方的差别；次序可替换的执行中的承诺 | [`hf-x-f336.md`](hf-x-f336.md) |
+
 <!-- entry results-main 1504 -->
 - **HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），待评审。** 属于差分执行语义，标准语义与先进先出定理没有改动。服务器生成响应与写出响应成为两个事件，回答次序是可替换的规则（`HXOrder.ORun`），取标准次序时与原来的执行双向相同（`HXOrder.order_std`、`HXOrder.std_order`）。来源（`HXOrder.Made`）、写出位置与客户端的归属（`HXOrder.Credited`）互不推导。读写与分帧都合规、只有次序不同时，有执行把一个请求的响应归给另一个请求；两条响应内容相同时，连接上的事件与正确配对的执行逐项相同（`HXOrderEx.no_look`）。见 [`hf-x-g4.md`](hf-x-g4.md)。
 
