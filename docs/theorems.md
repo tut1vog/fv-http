@@ -5614,6 +5614,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRActualEx.borrowed_secure`、`TRActualEx.borrowed_wrong`、`TRActualEx.borrowed_actual` | `own` 与客户端编号相同时，错误归属的执行得到 `Secure` | 构造的执行，`own = 0` |
 | `TRStreams.streams_core`、`TRStreams.early_fine`、`TRStreams.dropped_answer` | HTTP/2 执行满足统一核心，含完整响应后的重置；客户端丢弃该响应则不满足 | 单条 HTTP/2 连接；检验，不是实例 |
 | `TREndsEx.three_hold`、`TREndsEx.ends_differ`、`TREndsEx.core_sees` | 请求边界、归属、协议状态都成立，而响应边界不一致 | 构造的执行，请求读取规则被替换 |
+| `TRPublic.public_is`、`TRPublic.public_core` | `InStep` 等价于统一核心加来历已知；推出没有事实失步 | 完整 HTTP/1.1 代理执行；前者要求上行没有丢弃内容；读取条件见 `sd2-vi-2.md` 第五节 |
+| `TRPublic.public_right`、`TRPublic.public_wrong` | 端到端归属与来源；错误归属必不满足 `InStep` | 前者要求下行没有丢弃内容，后者要求每条连接都没有；代理的来源声明属实 |
+| `TRPublic.public_old` | 旧接口的 `Secure` 何时推出 `InStep` | 须同时满足 `TRAcross.Agreed`、`TRAcross.Fresh` |
+| `TRStandard.ends_standard`、`TRBlindEx.blind_ends` | 标准执行满足响应边界一致的充分条件；去掉 `Framings` 后的可达反例 | HF-X 单条连接；客户端没有丢弃内容 |
+| `TRCommitEx.cut_fine`、`TRCommitEx.short_claimed`、`TRCommitEx.short_left` | 截断响应按实际承诺判定：关闭定界不误报；长度未满时宣告完整被识别，放弃则不误报 | 构造的执行与事件序列 |
+| `TROnePlace.held_one`、`TRLinked.linked_or_stray`、`TRLinkedEx.idle_passed` | 代理持有的请求位置唯一；事实提取的完整性；核心成立而来历缺失的可达执行 | 见 `sd2-vi-2.md` 第四节 |
+| `TRTrust.source_one`、`TRTrust.source_all`、`TRTrust.unlabel_step` | 五种来源至多一种成立、并非都不成立；虚假的自产声明不能由执行发现 | 后者的程序允许任意自产 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
