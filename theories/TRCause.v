@@ -49,7 +49,7 @@ Theorem instep_right t s : PairR t s -> InStep cd sd t -> Straight_ (down_ev (F 
     nth_error (begun (down_ev (F := F) t)) i = Some y /\ qi_at y = b /\ Stand (down_ev (F := F) t) (p_dn s) i b /\
     (hand_of cd sd t src = None \/ exists h, hand_of cd sd t src = Some h /\ Caused cd sd t h (ClientRequest i)).
 Proof.
-  intros R (Fh & Bt & _) St i a z I L. pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. destruct (Fh None) as (Bo & Ho & En & _). cbn [TRAcross.hop_ev] in Bo, Ho, En.
+  intros R (Fh & Bt) St i a z I L. pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. destruct (Fh None) as (Bo & Ho & En & _). cbn [TRAcross.hop_ev] in Bo, Ho, En.
   destruct (Ho _ _ _ a I ltac:(lia)) as (b & nb & Lb & Al). destruct (gen_at _ _ _ Sd _ _ a Rd ltac:(apply nth_error_Some; congruence)) as (x & l & w & Mx & Lx). destruct (took_file _ _ _ _ I) as (f & s' & J). destruct (En _ _ _ _ _ _ _ _ Mx J ltac:(lia)) as (Ea & -> & Fr & Lo). pose proof (end_in _ _ _ Sd _ _ _ _ _ _ _ _ _ _ Rd En Mx J ltac:(lia)) as Hi. pose proof (took_wrote _ _ _ _ _ R I) as Lw0. change (wrote_ (down_ev (F := F) t)) with (wrote cd sd t) in Lo.
   pose proof (gives_in _ _ _ _ Mx) as Ig. assert (Gx : exists src, In (x, src) (gives (F := F) t)).
   { assert (Ig' : In x (flat_map (f_puts F) (down_ev (F := F) t))) by exact Ig. rewrite <- (given_recorded _ _ _ _ _ _ _ _ _ R) in Ig'. apply in_map_iff in Ig' as ([x' src] & <- & K). exists src. exact K. }
@@ -67,7 +67,7 @@ Proof.
   intros R Fr St (i & a & z & p & x & src & h & o & I & Lp & (Gx & Lx) & H & C & N). destruct (instep_right _ _ R Fr St _ _ _ I ltac:(lia)) as (x1 & src1 & b & y & G1 & E1 & E2 & Eg & _). pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd.
   assert (Ix : forall x src, In (x, src) (gives (F := F) t) -> In x (gens (down_ev (F := F) t))) by (intros x0 s0 K; exact (give_gen _ _ _ _ R K)).
   assert (x1 = x) as -> by (apply (gen_same _ _ _ Sd _ _ _ _ p Rd (Ix _ _ G1) (Ix _ _ Gx)); [|exact Lx]; destruct E2 as [E2 _]; unfold ends in E2; unfold stop; lia).
-  destruct Fr as (Fh & Bt & _). apply N. rewrite <- Eg. apply (caused_one rd ru cd sd cu su G _ _ _ _ _ R C). destruct (Fh None) as (_ & Ho & _). destruct (Ho _ _ _ a I ltac:(lia)) as (b1 & nb & Lb & _). apply (Bt x src h); [|exact H|exists b1, nb; rewrite E1; exact Lb]. pose proof (took_wrote _ _ _ _ _ R I). apply (reached_began rd ru cd sd cu su G _ _ _ _ R Gx); lia.
+  destruct Fr as (Fh & Bt). apply N. rewrite <- Eg. apply (caused_one rd ru cd sd cu su G _ _ _ _ _ R C). destruct (Fh None) as (_ & Ho & _). destruct (Ho _ _ _ a I ltac:(lia)) as (b1 & nb & Lb & _). apply (Bt x src h); [|exact H|exists b1, nb; rewrite E1; exact Lb]. pose proof (took_wrote _ _ _ _ _ R I). apply (reached_began rd ru cd sd cu su G _ _ _ _ R Gx); lia.
 Qed.
 Theorem fair_right t s : PairR t s -> Fair cd sd t -> Straight_ (down_ev (F := F) t) -> forall i a z, In (i, a, z) (took_in (down_ev (F := F) t)) -> a < z ->
   exists x src b y, In (x, src) (gives (F := F) t) /\ ri_at x = a /\ (z = Nat.min (ends x) (wrote cd sd t) /\ (Framed x -> z = ends x)) /\ ri_group x = i /\
