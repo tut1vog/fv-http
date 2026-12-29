@@ -112,7 +112,7 @@ Core 不成立一经出现，执行继续也不会消失（`TRCommon.conflict_st
 **`Secure_b` 的状态（SD2-F55）。** `TRSecure.Secure_b` 是基于较早事实提取建立的研究性质，尚未完成与 SD 2.0 最终事实提取的对应，**不属于本次冻结的安全保证**。名称与已有证明保留。
 
 - 它的事实提取不含 HTTP/1.1 的边界承诺，HTTP/2 一侧让读者采用写者对帧的认定，也不含无来源消费；它与 `TRFreePair.nine_facts` 之间没有定理。
-- **迁移完成之前，任何研究线都不能单独引用 `Secure_b` 作为不存在 SD 2.0 失步的依据。** 要得到这个结论，须直接证明最终事实提取上的 Core，再用 `TRFreePair.nine_units_core`。IV 的接入以此为证明目标。
+- **迁移完成之前，任何研究线都不能单独引用 `Secure_b` 作为不存在 SD 2.0 失步的依据。** 要得到这个结论，须直接证明最终事实提取上的 Core，再用 `TRFreePair.nine_units_core`；或证明实现事实上的 Core 与 `TRTwice.Backed`，再用 `TRHistMade.five_enough_u`。IV 的接入以 Core 为证明目标。
 - 冻结之后可以在统一的事实提取上建立下面的条件。它目前只是计划，没有对应的 Rocq 定义：
 
 ```text
