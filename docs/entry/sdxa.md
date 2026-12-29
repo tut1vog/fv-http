@@ -58,7 +58,7 @@
 | `TRHistSame.same_length`、`TRHistSame.same_pieces`、`TRHistSame.same_trailer`、`TRHistSame.same_head` | 与失步执行相同的客户端与八位组，由读法一致的服务端读取：可达，核心成立，没有失步 | 具体执行，到服务端取走请求为止 |
 | `TRHistSame.settled_fine` | 服务端取走的都是请求的开头、当作整条的正是整个请求，则核心成立且没有失步 | 只写出并取走过请求的事件序列 |
 | `TRHistCover.meant_split`、`TRHistCover.meant_short`、`TRHistCover.meant_pieces`、`TRHistCover.meant_long`、`TRHistCover.late_answer` | 其余六个触发报文不合规的单元的对照：可达，核心成立，没有失步，加上边界承诺后也如此 | 具体执行；前四个的服务端按写出方的方式确定结束位置，只是逻辑上的对照 |
-| `TRHistCover.cover_core`、`TRHistCover.cover_calm` | 请求换成同长度、同位置、同方法的另一个，核心与失步的判断不变 | 任意事件序列，HTTP/1.1 单条连接 |
+| `TRHistCover.cover_core`、`TRHistCover.cover_calm` | 在 `Like` 规定的事件结构、分段长度及服务端请求边界不变时，替换请求内容不改变 `Core (Wire t)` 与 `Desync (deeds1 t)` 的判定 | HTTP/1.1 单条连接，满足 `Like` 的两个事件序列；不包括带边界承诺的 `deeds_` |
 | `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
 | `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
