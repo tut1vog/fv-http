@@ -4131,6 +4131,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaFlowJoint.exec_kept` | 延长时读取规则、配置与已有事件不变 | 指执行的规则；HAProxy 自己的规则在历史中 |
 | `DeltaFlowWit.joint_two_ways` | 转发到一半的同一个联合执行，延长到完成与提前关闭两种后续 | 具体执行 |
 
+## SD 2.0 事实提取 IV-XII-F（IV991–IV1000）
+
+见 [`iv-xii-f.md`](iv-xii-f.md)。只有 `DeltaFactTR` 与它的见证引用 SD 2.0。条件“域内”指 `DeltaFlowJoint.SDom`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaFact.up_view_is`、`DeltaFact.down_view_is`、`DeltaFact.going_view_is` | 从联合执行读出的事实，等于由实现状态直接算出的值 | 域内 |
+| `DeltaFact.facts_free`、`DeltaFactTR.facts_iv_free` | 同一历史的任意两个联合执行给出相同的事实 | 域内 |
+| `DeltaFact.start_choice` | 已开始但没有发出字节的请求依赖选择 | 域内；没有响应正在生成，连接未关闭，前面的请求已全部发出，还有下一个请求 |
+| `DeltaFact.facts_kept`、`DeltaFactTR.facts_iv_kept`、`DeltaFact.done_stays` | 历史延长时原有事实保留；已完成的事实以后仍成立 | 域内；两条历史前缀相同 |
+| `DeltaFact.facts_linked`、`DeltaFact.gave_asked`、`DeltaFact.going_asked` | 每个响应的上游来源、转发关联与所答复请求的位置 | 域内 |
+| `DeltaFact.going_source` | 正在转发的正文就是来自上游、已经到达的字节 | 域内 |
+| `DeltaFact.took_put`、`DeltaFact.read_gave` | 完整读取的消息已从同一位置发送到同一终点，且已到达 | 域内；请求不为空 |
+| `DeltaFact.going_last`、`DeltaFact.going_stopped`、`DeltaFact.stop_stays` | 正在转发、已生成完、已放弃互不代替 | 域内 |
+| `DeltaFact.stays_http`、`DeltaFactTR.over_there` | 两条连接始终留在 HTTP；每个最终响应的交换在 HTTP 内结束 | 域内 |
+| `DeltaFirm.framed_when` | 定界决定在来源所记录的时刻作出，此后不变 | 域内 |
+| `DeltaFirm.same_decision`、`DeltaFirm.firm_response` | 方法与头部相同则决定相同；域内任意历史中，完整读完的定长响应在决定所给的位置结束 | 域内；定长响应 |
+| `DeltaFirm.close_no_end`、`DeltaFirm.chunks_not_firm` | 以关闭结束的响应、分块响应在读完头部时没有强承诺 | 后者是一个具体头部 |
+| `DeltaFactWit.facts_two_ways`、`DeltaFactTRWit.said_two_ways` | 转发到一半、正常完成、上游提前关闭三种情形的事实 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
