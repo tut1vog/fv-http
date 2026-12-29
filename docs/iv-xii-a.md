@@ -19,7 +19,7 @@
 | nginx 分段读取 HAProxy 转发的请求，读到请求行、头部或正文的一半；正文交给处理程序、逐段读取或丢弃 | `DeltaNgx.reach_on`、`DeltaNgx.hand_head`、`DeltaUp.fits_t` |
 | nginx 在正文到齐之前生成响应（提前响应），之后读完或丢弃正文 | `DeltaUp.goes_on`；具体状态见 `DeltaBothWit.both_early` |
 | nginx 的响应只写出一部分；HAProxy 只收到其中一部分 | `DeltaNgx.texts_out`、`DeltaUp.up_shows` |
-| HAProxy 在请求没有转发完时转发 `100 Continue` 与最终响应 | `DeltaDown.led_t`、`DeltaDown.down_shows` |
+| HAProxy 在请求没有读完时转发 `100 Continue` 与最终响应 | `DeltaDown.led_t`、`DeltaDown.down_shows` |
 | 客户端收到响应的一部分，读取其中若干个 | `DeltaDown.reads_t`、`DeltaBoth.read_pairs` |
 | 连接复用；最后一个响应带 `Connection: close` | `DeltaDown.says_d`、`DeltaNgx.closing_last` |
 | HAProxy 的一个最终响应取自哪个流对象、该对象中的内容由哪一步读入 | `DeltaWhose.origin_right` |
