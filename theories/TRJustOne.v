@@ -1,7 +1,7 @@
-(** * SD-2.0: grounds for what is held to be whole, HTTP/1.1 and HTTP/2
+(** * SD-2.0: grounds for what is held to be whole, HTTP/1.1
       (SD2-F36)
 
-    In these versions no act declares a message to be all there.  An end
+    Here no act declares a message to be all there.  An end
     does so by taking it: what it takes is the declaration, and its grounds
     are what it had taken in by then.
 
@@ -15,7 +15,7 @@
       list of events, of its state before each ([replay]).
     - [just1_run]: it is so in every execution of HF's.  An execution is one
       in which each end keeps to its own rule, so this is no more than that
-      the rules ask for grounds; [TRJustEx] has a list where they are not
+      the rules ask for grounds; [TRJustOneEx] has a list where they are not
       kept.
     - [just1_prefix]: what lacks its grounds lacks them whatever follows.
     - [client_own], [server_own]: the grounds of an end are its own.
@@ -26,11 +26,7 @@
       its octets are written, or the server has closed its half and the
       client has all that it wrote.
 
-    HTTP/2.
-    - [flagged]: a message that an end has whole is one of which it has read
-      the frame that carries the end; there is no other way to have it so.
-    - [ended2]: in every execution its sender had by then written the same
-      message whole. *)
+    HTTP/2 is in [TRJustTwo]. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Grammar Facts Spec SpRun Response RRole RSer HFOctets HFReceive HFServerRead HFClientRead HFAssoc HFDuplex HFGiven HFSeq HFServerConn HFClientConn HFConn HFMulti HFXRun HFXInst HFXOctets HXRead Server QARead QAKeep QABound TREnds TRBook TRSafe TRCommon TRSettled TRHop TRStandard TRNumber TRBind.
 Import ListNotations.
