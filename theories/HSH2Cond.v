@@ -1,4 +1,5 @@
-(** * HS647: a conditional safety theorem, and what each condition is
+(** * HS647: conditional record correspondence and the attribution
+      constraint (F302: that is what this file proves, not safety)
 
     HS641-HS646 proved the protocol-level facts one by one.  This file
     puts them together in the only form the evidence allows: a
@@ -21,9 +22,11 @@
       ([obs_is_ideal]), which is what [XOneH2.ideal_not_safehf] says the
       ideal record itself can never give;
     - [attribution_forced]: the general form of HS644's [aid_unique].
-      On any run, any attribution that moves a key that occurs away from
-      itself is judged a violation.  No example, no fixed pair of
-      streams - this is P3b at last stated for every execution;
+      On any run, with the observation well formed ([wfb]), any
+      attribution that moves a key that occurs away from itself is
+      judged a violation.  No example, no fixed pair of streams - this
+      is P3b for every execution, and what it says is that the
+      criterion constrains the keys, not that the exchange is safe;
     - [faithful_counts]: the two record conditions are not assumptions
       about the observation.  They follow from HS645's general prefix
       theorems as soon as the stream's two projections have the same
@@ -40,12 +43,16 @@
       gap of the single-connection execution semantics - a response
       carries its stream, not the transaction it was computed for.
 
-    What is still not a theorem is the unconditional [Safe]: [XOne]'s
-    [Evidence] and [Finished] ask for record completeness and for every
-    written instance to have been taken or aborted, which on an
-    arbitrary run are facts of that run, not consequences of the
-    protocol.  This file does not hide that behind a hypothesis called
-    safety; it states the conditions and proves what follows.
+    What is still not a theorem (F302).  Neither [Faithful -> SafeHF]
+    nor even [Faithful -> ~ Viol] is proved here, and nothing in this
+    file should be read as either: [XOne]'s [Evidence] and [Finished]
+    ask for record completeness and for every written instance to have
+    been taken or aborted, which on an arbitrary run are facts of that
+    run, not consequences of the protocol.  [one_faithful] and
+    [two_faithful] rule out the conditions being vacuous; they are not
+    an acceptance of a general safety theorem.  This file names the
+    conditions and proves the record correspondence and the attribution
+    constraint that follow.
 
     No axiom; no file of HF, of HCC-X or of another line is changed. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
@@ -71,8 +78,12 @@ Record Faithful (t : list wev) (ks : list nat) : Prop := MkFaithful {
   (** E1 and E2 with nothing left over, stream by stream. *)
   f_req : forall s, In s ks -> sreq_evs t s = XH2.sreq (obs_wire t) s;
   f_rsp : forall s, In s ks -> srsp_evs t s = XH2.srsp (obs_wire t) s;
-  (** The two ends agree on whether the stream was reset. *)
-  f_rst : forall s, In s ks -> own_rst Server t s = XOneH2.reset (obs_wire t) s }.
+  (** Both ends sent a reset on the stream, or neither did.  This is
+      *not* the weaker "both ends agree the stream is over" (F301):
+      [own_rst Server] is a reset the server itself sent, and
+      [XOneH2.reset] is one the client itself sent, so a legal one-sided
+      reset does not satisfy it ([HSH2Bound.gives_up_not_faithful]). *)
+  f_both_reset : forall s, In s ks -> own_rst Server t s = XOneH2.reset (obs_wire t) s }.
 
 (** ** The server's record is the ideal one *)
 
@@ -96,8 +107,8 @@ Proof.
   { unfold sreqs, creq. apply flat_map_in. intros s S. rewrite (f_req _ _ F s S). reflexivity. }
   cbn [srv_of ideal swrites sreads ssq ssr swc src].
   split; [exact Er|]. split; [rewrite Eq; reflexivity|].
-  split; [apply map_in; intros s S; rewrite (f_req _ _ F s S), (f_rst _ _ F s S); reflexivity|].
-  split; [apply map_in; intros s S; rewrite (f_rsp _ _ F s S), (f_rst _ _ F s S); reflexivity|].
+  split; [apply map_in; intros s S; rewrite (f_req _ _ F s S), (f_both_reset _ _ F s S); reflexivity|].
+  split; [apply map_in; intros s S; rewrite (f_rsp _ _ F s S), (f_both_reset _ _ F s S); reflexivity|].
   split; exact (f_scov _ _ F).
 Qed.
 

@@ -565,6 +565,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 核心语义充分性验证 SD-2.0-I | 已验收：`Sync2` 的七个分量各自必要；请求边界、响应结束在允许出错的小系统上与独立事实等价；协议切换不误判 HF 有序执行；派生判定器与 `Sync2` 对应。`Core` 已批准为主候选；收窄重复交付、以事务生命周期取代逐条种类相等、执行对历史的决定性留给 SD-2.0-II；SD 2.0 不冻结 | `theories/TRSeven.v`、`theories/TRCore.v`、`theories/TRCut.v`、`theories/TRCutEnd.v`、`theories/TRLevel.v`、`theories/TROnce.v`、`theories/TRAgree.v`、[`sd2-i.md`](sd2-i.md) |
 | 响应实例与事务生命周期 SD-2.0-II | 已验收，`Core2` 已采用为主候选：下游提交与生命周期、候选核心 `Core2` 及其八个分量的必要性、执行对核心的决定性、与 HTTP/2 响应实例的对接。归属来源（P3c）与含 HTTP/2 一跳的联合历史仍开放；SD 2.0 不冻结 | `theories/TRDown.v`、`theories/TRDownEx.v`、`theories/TRDecide.v`、`theories/TRDownH2.v`、[`sd2-ii.md`](sd2-ii.md) |
 | 独立执行语义验证 SD-2.0-III | 已验收：对应关系的审计、记录下游提交与客户端归档的执行语义、核心在其上的充要条件、三类反例。与 QA-II 只对照了信息保留，模型尚未连接；SD 2.0 不冻结 | `theories/TRFree.v`、`theories/TRServe.v`、`theories/TRServeStay.v`、`theories/TRReader.v`、`theories/TRServeEx.v`、`theories/TRAudit.v`、[`sd2-iii.md`](sd2-iii.md) |
+| 下游通信语义闭环 SD-2.0-IV | 已完成，待裁决：扩展历史、前缀安全的 `DownConsistent`、`Serial` 的性质、任意读取规则的单连接历史、上下游组合。代理组合执行的接入等待 QA-II-B；SD 2.0 不冻结 | `theories/TRStory.v`、`theories/TRStoryEx.v`、`theories/TRLine.v`、`theories/TRBoth.v`、[`sd2-iv.md`](sd2-iv.md) |
 | HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 | 语义适用性审查 QA-I | 评审通过，阶段闭合：QA01–QA10、QA-F01–F08；不重构 HF 与 HF-X | `theories/QAFrame.v`、`theories/QAFinal.v`、`theories/QAStage.v`、`theories/QACross.v`、`theories/QABlind.v`、`theories/QASound.v`、`theories/QASync.v`、[`qa-i.md`](qa-i.md) |
 | 语义适用性审查 QA-II-A | 完成，待用户裁决：QA11–QA20，建议限定 A；QA-II-B 未启动 | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v`、[`qa-ii-a.md`](qa-ii-a.md) |
@@ -577,6 +578,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS646（HS-VI-B 第二组，F293、F297）：`HSH2Stop.heard_units`、`HSH2Stop.kept_heard`、`HSH2Stop.heard_said`、`HSH2Stop.residue_cases`、`HSH2Stop.obs_all`、`HSH2Stop.obs_wire`、`HSH2Stop.half_all`、`HSH2Stop.wire_sreq`、`HSH2Stop.wire_srsp`、`HSH2Stop.wire_e1`、`HSH2Stop.wire_e2`、`HSH2Stop.reset_said`、`HSH2Stop.drain_said`、`HSH2Stop.gives_up_residue`、`HSH2Stop.drop_needs_reset`、`HSH2Stop.rst_said`、`HSH2Stop.dropped_was_reset`、`HSH2Stop.abort_is_recorded`。
 - HS647（HS-VI-B 第二组，条件性一般安全定理）：`HSH2Cond.Faithful`、`HSH2Cond.map_in`、`HSH2Cond.srv_is_ideal`、`HSH2Cond.obs_is_ideal`、`HSH2Cond.attribution_forced`、`HSH2Cond.aid_keeps`、`HSH2Cond.faithful_counts`、`HSH2Cond.one_faithful`、`HSH2Cond.two_faithful`、`HSH2Cond.two_forced`。
 - HS648（HS-VI-B 第二组，阶段验收）：`HSH2Line.obs_from_events`、`HSH2Line.verdict_from_events`、`HSH2Line.what_the_protocol_gives`、`HSH2Line.frames_do_not_fix_origin`。
+- HS649、HS650（HS-VI-C，F299–F302）：`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`、`HSH2Bound.origin_not_from_conns`、`HSH2Bound.origin_hidden_from_a_served_client`、`HSH2Bound.chrono_no_reset`、`HSH2Bound.gives_up_states`、`HSH2Bound.gives_up_obs_differ`、`HSH2Bound.gives_up_open`、`HSH2Bound.no_reset_same_obs`、`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard`、`HSH2Bound.gives_up_not_faithful`。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

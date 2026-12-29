@@ -5462,7 +5462,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md)、[`sd2-i.md`](sd2-i.md)、[`sd2-ii.md`](sd2-ii.md) 与 [`sd2-iii.md`](sd2-iii.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md)、[`sd2-i.md`](sd2-i.md)、[`sd2-ii.md`](sd2-ii.md)、[`sd2-iii.md`](sd2-iii.md) 与 [`sd2-iv.md`](sd2-iv.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5588,6 +5588,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRServeEx.each_fine`、`TRServeEx.kind_unseen` | 100 与 200 各有来源地转发被接受；不写明来源时，中间响应当作最终响应只能由客户端看出 | 同上 |
 | `TRAudit.first_presumes`、`TRAudit.first_unkept`、`TRAudit.made_presumes` | 首轮域的对应关系与自产表示域的步骤规则各自预设了生命周期 | 第二项要求归属正确 |
 | `TRAudit.cut_serve` | 请求边界、归属、来源、生命周期都可能出错的系统上，核心成立当且仅当都没有出错 | 接在 `TRCut` 上，源站的响应完整且为最终响应 |
+| `TRStory.down_stays`、`TRStory.down_can`、`TRStory.down_settled` | `DownConsistent` 不可修复；`Down` 不成立当且仅当没有后续能使两端一致；没有打开的消息时等价于 `Agree` | 首项任意扩展历史；后两项要求逐条写出的执行 |
+| `TRStory.first_wrong`、`TRStory.second_final_at` | 指出第一条归错的响应与错在哪里；此前都正确时，第二条最终响应被归到更后面的请求 | 逐条写出的执行 |
+| `TRBoth.both_right`、`TRBoth.both_core`、`TRBoth.both_stays`、`TRBoth.up_silent` | `CoreD` 排除客户端的错误归属；它的六项充要条件；不可修复；上行步骤不影响 `DownConsistent` | 一条下游连接；`both_stays` 要求写明来源的消息在那条响应读入之后开始 |
+| `TRLine.line_run`、`TRLine.line_happened`、`TRLine.line_boundary` | 任意读取规则的连接执行都有联合历史；边界正确的事件条件 | 规则满足 `TRLine.Orderly`；执行不含 `XcSkip`、`XcExtra` |
+| `TRStoryEx.overlap_fine`、`TRStoryEx.mixed_caught`、`TRStoryEx.two_wrongs`、`TRBoth.four_ways` | 不逐条写出时可对可错，归错仍被识别；两个错误可以抵消而判定仍不成立；上下游各自对错的四种情形 | 构造的执行 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
@@ -5694,6 +5699,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Line.v`
 
 `obs_from_events`、`verdict_from_events`、`what_the_protocol_gives`、`frames_do_not_fix_origin`。
+### `theories/HSH2Bound.v`
+
+`ProxyRun`、`story_runs`、`origin_not_from_conns`、`origin_hidden_from_a_served_client`、`chrono_no_reset`、`gives_up_states`、`gives_up_obs_differ`、`gives_up_open`、`no_reset_same_obs`、`sent_rst`、`heard_rst`、`reset_is_client_sent`、`sent_vs_heard`、`gives_up_not_faithful`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
