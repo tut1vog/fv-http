@@ -13,7 +13,7 @@
       each with the pledges: the receiver's message is the one from [a] to
       [a + n].  No new condition of the core, and no new kind of desync.
     - [pledged_core]: with these too the core holds exactly where there is
-      no desync, in every execution and under any rule.
+      no desync, in every execution and under any [Solid] rule.
     - [pledge_wrong]: a pledge to another end than the message's is a
       desync there and then; and in every execution that goes on from there
       and in which the server takes the message for whole, the core is

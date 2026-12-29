@@ -30,7 +30,7 @@
     there is nothing of the kind it is [Desync] ([lent_none]).
 
     [deeds1] reads the deeds of an HTTP/1.1 connection off its events.
-    [no_desync_core], [desync_out]: in every execution, under any rule for
+    [no_desync_core], [desync_out]: in every execution, under any [Solid] rule for
     reading requests, the facts of the connection satisfy the core exactly
     where there is no desync ([core_is_no_desync]); so the core is never
     broken there for another reason ([violation_real]). *)
