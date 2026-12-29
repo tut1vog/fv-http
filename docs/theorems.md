@@ -4192,6 +4192,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxProxyFacts.px_wire`、`NgxProxyFacts.px_request` | nginx 代理每条上游连接上是依次相接的完整请求，每个由一个读完整的客户端请求生成 | 可达状态 |
 | `NgxNormal.origin_normal`、`HapNormal.hap_normal`、`NgxProxyNormal.proxy_normal`、`RoleRun.normal_run` | 三个角色与 HAProxy 接 nginx 的正常通信 | 具体执行 |
 
+## 实现差分语义库 DELTA-II-A（DELTA11–DELTA20）
+
+见 [`delta-ii-a.md`](delta-ii-a.md)。证明不使用 SD 2.0 的定义；一致性不在前提里。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ReqAgree.request_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同 | 两侧的函数合同；`ReqAgree.Reach` |
+| `ReqAgree.request_facts` | 同一结论的通信事实写法 | 同上 |
+| `RespAgree.response_agree` | 代理读到的响应与源站给出的同序号响应，边界相同，都是同一个请求的最终响应 | 同上；`RespAgree.Expecting`；数的上限 |
+| `RespAgree.response_head` | 代理读到的头部就是源站给出的头部 | 同上 |
+| `RespAgree.response_facts` | 边界与归属的通信事实写法 | 同上 |
+| `ReqMade.made_whole` | 代理生成的上游请求是严格文法下的一条完整消息 | `ReqMade.InDomain`；数的上限 |
+| `NgxReadsAs.origin_place`、`NgxReadsAs.origin_holds` | 源站对任意一串合法请求读出的边界与内容 | 源站的函数合同；数的上限 |
+| `RespHead.head_read`、`RespHead.frame_len` | nginx 源站的任意响应，由代理读出的头部与正文长度 | 源站的响应域 |
+| `PairRun.exchange`、`PairRun.exchange_fits` | 一次完整通信，途中三个非静止时刻，都满足上面各定理的条件 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。

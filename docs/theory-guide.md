@@ -143,6 +143,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 异构理论族（LR） | `LRHet.OS`、`LRHet.pres`、`LRHet.ask`、`LRHet.CoveredAnswer`、`LRHet.EncodesPattern`、`LRHet.Keeps`、`LRHet.Rect`、`LRHet.Realizable` | 带标签的不交并；对象在各适用理论中的表示；依次询问；某个适用的理论给出回答；适用标签的集合决定答案；公共表示保留一个答案；两侧出现过的值总会同时出现；接口值相同的描述来自同一个对象 |
 | 语义差分 | [`semantic-delta.md`](semantic-delta.md) | 把具体实现写成与标准语义的差异，分选择 R、偏离 D、扩展 E 三类；是建模思路，不是定义。偏离标准不等于不安全 |
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
+| 消息对应 | [`delta-ii-a.md`](delta-ii-a.md) | 写方与读方各由自己的执行说出消息在哪里开始、在哪里结束、属于谁；两者相同是定理的结论，不是组合的条件 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -495,6 +496,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-i.md`](delta-i.md)：独立的实现差分语义库。先读第一节的范围与第三节的差分清单，再读第六节与 IV 的对应。代码先读 `implementations/models/common/Compose.v` 的端口与 `jo_step`，再读 `implementations/models/nginx/NgxOrigin.v`、`implementations/models/haproxy/HapProxy.v` 开头的说明与步骤，最后读 `implementations/models/joint/JointCorr.v`。
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
+- [`delta-ii-a.md`](delta-ii-a.md)：nginx 接 nginx 的消息对应。先读第一节的执行域与前提、结论的划分，再读第四、五节。代码先读 `implementations/models/joint/ReqAgree.v` 与 `RespAgree.v` 开头的说明和主定理，再读 `PairRun.v` 的四个时刻。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
 
