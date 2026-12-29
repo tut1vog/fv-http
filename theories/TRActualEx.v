@@ -38,7 +38,7 @@ Proof.
   { apply J_relays. refine (A_rsp cl2 px early y0 (OfHand 0) hd_b _ eq_refl). exists (firstn 20 early), hello, (skipn 21 early). split; [reflexivity|]. split; [vm_compute; now left|vm_compute; lia]. }
   assert (D : Actual cl2 px early (Relays (up_at 1 true 0) (down_at true (len ga)))).
   { apply J_relays, A_made. refine (M_req cl2 px early (mkSending 1 (mkQinst 0 qb gb 0) (Some 1)) 1 1 (HFXProxy.Whole qb) (firstn 8 early) (skipn 9 early) (len ga) _ eq_refl eq_refl eq_refl _); [vm_compute; now left|]. left. exists 1, (len gb), true. split; vm_compute; reflexivity. }
-  destruct (k_cross _ C _ _ _ _ A B A') as [_ Ro]. pose proof (Ro _ D) as X. vm_compute in X. discriminate X.
+  destruct (core_cross _ C _ _ _ _ A B A') as [_ Ro]. pose proof (Ro _ D) as X. vm_compute in X. discriminate X.
 Qed.
 
 (** The same, for the request it was asked for. *)
@@ -133,7 +133,7 @@ Proof.
   { apply J_relays. refine (A_rsp cl2 px t HFXPairEx.x0 (OfHand 1) HFXPairEx.hb _ eq_refl). exists (HFXPairEx.before ++ [@PGive F (XsAnswer 0 [HFXPairEx.x0] false) [OfHand 1]]), ok3, [@PDown F (XcArrive ok3); @PDown F (XcRead 0 ok3_r 0 (len ok3) true MSend)]. split; [reflexivity|]. split; [vm_compute; now left|vm_compute; lia]. }
   assert (D : Actual cl2 px t (Relays (up_at 1 true 0) (down_at true (len ga)))).
   { apply J_relays, A_made. refine (M_req cl2 px t (mkSending 1 (mkQinst 0 qb gb 0) (Some 1)) 1 1 (HFXProxy.Whole qb) (firstn 8 t) (skipn 9 t) (len ga) _ eq_refl eq_refl eq_refl _); [vm_compute; now (right; left)|]. left. exists 1, (len gb), true. split; vm_compute; reflexivity. }
-  destruct (k_cross _ C _ _ _ _ A B A') as [_ Ro]. pose proof (Ro _ D) as X. vm_compute in X. discriminate X.
+  destruct (core_cross _ C _ _ _ _ A B A') as [_ Ro]. pose proof (Ro _ D) as X. vm_compute in X. discriminate X.
 Qed.
 Theorem wire_unsettled : TRObserve.Unsettled Reach_ (fun t o => conns t = o) (ActualDesync cl2 px) (conns (HFXPairEx.tale 0)).
 Proof.

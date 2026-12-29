@@ -8,11 +8,11 @@
     between them.  There is no number for the intermediary's own requests:
     who asked is an [Origin], [ProxyOwn] or [ClientRequest i].
 
-    - [InStep] is the condition: each connection in step, what is given for
-      a request made of the answer to one sent for it, a final response of
-      a final one.
-    - [public_is]: that is the common core together with [TRCommon.Known]:
-      nothing is at odds, and no origin is missing.
+    - [InStep] is the condition: each connection in step, and what is given
+      for a request made of the answer to one sent for it.
+    - [public_exact]: that is the common core; [public_is]: with it
+      [TRCommon.Known] holds too: nothing is at odds, and no origin is
+      missing.
     - [public_right]: what it gives of every response the client reads.
     - [public_wrong]: a response filed under a request that it does not
       answer is a breach of it.
@@ -42,9 +42,10 @@ Local Abbreviation hop t h := (TRAcross.hop_ev cd sd t h).
 (** ** The condition *)
 Theorem public_step t : InStep_ t <->
   (forall h, BoundaryB (hop t h) /\ HopB (hop t h) /\ Ends_ (hop t h) /\ Out_ (hop t h)) /\
-  (forall x src h, Began cd sd t x src -> hand_of cd sd t src = Some h -> Asked_ (down_ev (F := F) t) (ri_at x) -> Caused cd sd t h (ClientRequest (ri_group x))) /\
-  FinalTo cd sd t.
+  (forall x src h, Began cd sd t x src -> hand_of cd sd t src = Some h -> Asked_ (down_ev (F := F) t) (ri_at x) -> Caused cd sd t h (ClientRequest (ri_group x))).
 Proof. reflexivity. Qed.
+Theorem public_exact t s : run_ t s -> (forall c, Straight_ (up_ev (F := F) c t)) -> (InStep_ t <-> Core (Actual_ t)).
+Proof. exact (instep_exact _ _ _ _ _ _ _ Sd Su Pd Mv t s). Qed.
 Theorem public_is t s : run_ t s -> (forall c, Straight_ (up_ev (F := F) c t)) -> (InStep_ t <-> Core (Actual_ t) /\ Known (Actual_ t)).
 Proof. exact (instep_is _ _ _ _ _ _ _ Sd Su Pd Mv t s). Qed.
 Theorem public_core t s : run_ t s -> InStep_ t -> ~ ActualDesync cd sd t.
@@ -88,7 +89,7 @@ Proof. apply conflict_stays. intros f. apply actual_more. Qed.
 Theorem public_old own ref t s : run_ t s -> Secure cd sd own ref t -> Agreed cd sd t -> Fresh cd sd own t -> InStep_ t /\ ~ ActualDesync cd sd t.
 Proof.
   intros R Se Ag Fr. assert (N : ~ ActualDesync cd sd t) by exact (secure_actual _ _ _ _ _ _ _ Sd Su Pd _ _ _ _ R Se Ag Fr). split; [|exact N].
-  destruct Se as [H En]. apply fair_instep. destruct (proj1 (whole_safe _ _ _ _ _ _ _ own ref _ _ R) (proj1 H)) as (A & B & C & _). apply (read_fair _ _ _ _ _ _ _ Sd Su _ _ own R (proj2 H) A B C Ag Fr). exact (proj1 (proj1 (enough_is _ _ _ _ _ _ _ own ref _ _ R H) En)).
+  destruct Se as [H En]. apply fair_instep. destruct (proj1 (whole_safe _ _ _ _ _ _ _ own ref _ _ R) (proj1 H)) as (A & B & C & _). apply (fun X => proj1 (read_fair _ _ _ _ _ _ _ Sd Su _ _ own R (proj2 H) A B C Ag Fr X)). exact (proj1 (proj1 (enough_is _ _ _ _ _ _ _ own ref _ _ R H) En)).
 Qed.
 End Public.
 

@@ -62,22 +62,20 @@ Proof.
 Qed.
 
 (** The last step of the origin's own message is a request's answer. *)
-Theorem idle_passed : exists m s, Pair stdd stdu cl2 px cx origin_idle eager (idler m) s /\ Core (Actual cl2 px (idler m)) /\ ~ Known (Actual cl2 px (idler m)) /\ ~ InStep cl2 px (idler m) /\
+Theorem idle_passed : exists m s, Pair stdd stdu cl2 px cx origin_idle eager (idler m) s /\ Fair_hops cl2 px (idler m) /\ ~ Core (Actual cl2 px (idler m)) /\ ~ Known (Actual cl2 px (idler m)) /\ ~ InStep cl2 px (idler m) /\
   Actual cl2 px (idler m) (Answers (down_at false 0) (down_at true 0)) /\ Actual cl2 px (idler m) (Relays (down_at false 0) (up_at 1 false 0)) /\ Actual cl2 px (idler m) (Stray (up_at 1 false 0)).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am). exists m. destruct (idler_run m Am) as (s & R). apply qa_pair_std in R. exists s. split; [exact R|].
   assert (Pg : Framed late_g) by (exists (B "GET"), CClose; exact late_text). 
   assert (Fh : Fair_hops cl2 px (idler m)).
   { intros h. destruct h as [[|[|c]]|]; (split; [apply boundaryb_iff; vm_compute; reflexivity|]); (split; [apply hopb_right; vm_compute; reflexivity|]); (apply endsb_right; [vm_compute; reflexivity|intros g I_; vm_compute in I_; first [contradiction|destruct I_ as [<-|[]]; apply Nat.ltb_lt; vm_compute; reflexivity]]). }
-  assert (Fl : FinalTo cl2 px (idler m)).
-  { intros x src h w g l s0 Be H _ Ig _. pose proof (proj2 (began_put _ _ _ _ _ Be)) as I_. vm_compute in I_. destruct I_ as [I_|[]]. injection I_ as <- <-. vm_compute in H. injection H as <-. vm_compute in Ig. destruct Ig as [Ig|[]]. now injection Ig. }
-  assert (C : Core (Actual cl2 px (idler m))).
-  { apply (core_unrooted _ _ _ _ _ _ _ (solid_std _) (solid_std _) _ _ R Fh Fl). intros x src h Be H (a & n & L). pose proof (proj2 (began_put _ _ _ _ _ Be)) as I_. vm_compute in I_. destruct I_ as [I_|[]]. injection I_ as <- <-. vm_compute in H. injection H as <-. vm_compute in L. discriminate L. }
   assert (A : Actual cl2 px (idler m) (Answers (down_at false 0) (down_at true 0))) by (refine (J_answers _ _ None (false, 0) (true, 0) (W_for _ pass_g true false 0 (len ga) _ _)); [vm_compute; now left|vm_compute; reflexivity]).
   assert (B : Actual cl2 px (idler m) (Relays (down_at false 0) (up_at 1 false 0))).
   { apply J_relays. refine (A_rsp cl2 px (idler m) pass_g (OfHand 0) hd_i _ eq_refl). exists (firstn 15 (idler m)), pass_t, (skipn 16 (idler m)). split; [reflexivity|]. split; [vm_compute; now left|vm_compute; lia]. }
   assert (S : Actual cl2 px (idler m) (Stray (up_at 1 false 0))) by (refine (J_stray _ _ (Some 1) (false, 0) (W_none _ late_g true false _ _)); [vm_compute; now left|vm_compute; reflexivity]).
   assert (St : forall c, Straight_ (up_ev (F := F) c (idler m))) by (intros [|[|c]]; vm_compute; reflexivity).
-  assert (N : ~ Known (Actual cl2 px (idler m))) by (intros K; exact (proj1 (rooted_known _ _ _ _ _ _ _ (solid_std _) (solid_std _) _ _ R St C) K _ _ _ A B S)).
-  split; [exact C|]. split; [exact N|]. split; [|auto]. intros I. exact (N (instep_known _ _ _ _ _ _ _ (solid_std _) (solid_std _) (stops_std _) _ _ R St I)).
+  assert (Nc : ~ Core (Actual cl2 px (idler m))) by (intros C; exact (core_rooted _ C _ _ _ A B S)).
+  assert (N : ~ Known (Actual cl2 px (idler m))).
+  { intros K. destruct (K _ _ B (ex_intro (fun q => Actual cl2 px (idler m) (Answers (down_at false 0) q)) _ A)) as (q' & A' & _). apply join_answers in A' as (h & m0 & q0 & A' & E & _). destruct m0 as [l0 p0]. unfold up_at, spot_on in E. cbn [fst snd] in E. injection E as <- <- <-. apply wire_answers in A' as (g & l & w & a & n & _ & L & E & _). injection E as E. rewrite <- E in L. vm_compute in L. discriminate L. }
+  split; [exact Fh|]. split; [exact Nc|]. split; [exact N|]. split; [|auto]. intros I. exact (Nc (instep_core _ _ _ _ _ _ _ (solid_std _) (solid_std _) (stops_std _) _ _ R I)).
 Qed.

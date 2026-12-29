@@ -14,9 +14,8 @@ Set Default Goal Selector "!".
 Lemma step_ext {E Ld Lu Rq : Type} (Dn Dn' : @fact E Ld -> Prop) (Up Up' : nat -> @fact E Lu -> Prop) (Se Se' : nat -> @spot Lu -> Origin Rq -> Prop) (Gi Gi' : @spot Ld -> Rq -> option (nat * @spot Lu) -> Prop) :
   Dn = Dn' -> (forall c, Up c = Up' c) -> (forall c q o, Se c q o <-> Se' c q o) -> (forall m i c p, Gi m i (Some (c, p)) <-> Gi' m i (Some (c, p))) -> In_step Dn Up Se Gi -> In_step Dn' Up' Se' Gi'.
 Proof.
-  intros <- EU ES EG (A & B & D & Fi). split; [exact A|]. split; [intros c; rewrite <- EU; exact (B c)|]. split.
-  - intros m i c p q G An. apply EG in G. destruct (D _ _ _ _ _ G An) as (q' & Au & S). exists q'. rewrite <- EU. split; [exact Au|now apply ES].
-  - intros m i c p x y G X Y. apply EG in G. rewrite <- EU in Y. exact (Fi _ _ _ _ _ _ G X Y).
+  intros <- EU ES EG (A & B & D). split; [exact A|]. split; [intros c; rewrite <- EU; exact (B c)|].
+  intros m i c p q G An. apply EG in G. destruct (D _ _ _ _ _ G An) as (q' & Au & S). exists q'. rewrite <- EU. split; [exact Au|now apply ES].
 Qed.
 Section Eleven_.
 Variables (cd : ccfg) (sd : scfg) (cu : ccfg) (su : scfg).

@@ -39,7 +39,7 @@ Proof.
   assert (j' = j) as -> by (symmetry; exact (of_req_one _ _ _ _ _ _ _ _ Ru Ny _ (Al b ltac:(lia)) ltac:(lia))).
   assert (y' = sd_inst y) as -> by (unfold on_conn in Nz; rewrite <- (begun_recorded _ _ _ _ _ _ _ _ _ (h_conn h) R), nth_error_map, Nz in Ny; cbn in Ny; congruence).
   pose proof (nth_error_In _ _ Nz) as Iz. apply filter_In in Iz as [Iz Ez]. apply Nat.eqb_eq in Ez.
-  destruct (k_cross _ C _ _ _ _ (J_answers _ _ None _ _ (W_for _ _ _ _ _ _ Mx La)) (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) ltac:(unfold up_at; rewrite <- Egu; refine (J_answers _ _ (Some (h_conn h)) (false, ri_at g) (true, b) (W_for _ _ _ _ _ _ Iu _)); rewrite Egu; exact Lb)) as [No Ro].
+  destruct (core_cross _ C _ _ _ _ (J_answers _ _ None _ _ (W_for _ _ _ _ _ _ Mx La)) (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) ltac:(unfold up_at; rewrite <- Egu; refine (J_answers _ _ (Some (h_conn h)) (false, ri_at g) (true, b) (W_for _ _ _ _ _ _ Iu _)); rewrite Egu; exact Lb)) as [No Ro].
   assert (Pz : up_at (sd_conn y) true (qi_at (sd_inst y)) = spot_on (Some (h_conn h)) (true, b)) by (unfold up_at, spot_on; cbn; now rewrite Ez, Fy).
   destruct (sd_src y) as [k|] eqn:Sz; [|destruct No; rewrite <- Pz; apply J_own, A_made; now constructor].
   cbn [origin_of] in Oz. destruct (nth_error (holds (F := F) t) k) as [[i' v]|] eqn:Nh; [|discriminate Oz]. injection Oz as <-. apply N. rewrite <- Eg. f_equal.

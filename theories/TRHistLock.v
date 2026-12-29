@@ -14,7 +14,7 @@
     The file is frozen: its hash is in the register, and
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp RSer.
 From FvHttp Require HFXProxy.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
@@ -26,12 +26,11 @@ Example d_core {E L : Type} (P : @fact E L -> Prop) : Core P <->
   (forall c d, P (Says c) -> P (Says d) -> c_line c = c_line d /\ Nat.max (c_from c) (c_from d) < Nat.min (c_to c) (c_to d) ->
      (forall x y, c_who c = Some x -> c_who d = Some y -> x = y) /\ c_from c = c_from d /\ c_last c = c_last d /\ (c_ext c = Whole -> c_to d <= c_to c /\ c_ext d <> Broken) /\ (c_ext d = Whole -> c_to c <= c_to d /\ c_ext c <> Broken)) /\
   (forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = q -> c_from c < c_to c -> c_from d < c_to d -> c_who c = Some x -> c_who d = Some y -> x = y) /\
-  (forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
+  (forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
   (forall m c, P (Stray m) -> P (Says c) -> (c_line c, c_from c) = m -> c_from c < c_to c -> c_who c = None) /\
-  (forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = r -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_last d = true) /\
   (forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_from d <= c_from c) /\
   (forall m b b', P (Exits m b) -> P (Exits m b') -> b = b').
-Proof. split; [intros [A B C D F G H]; exact (conj A (conj B (conj C (conj D (conj F (conj G H))))))|intros (A & B & C & D & F & G & H); constructor; assumption]. Qed.
+Proof. split; [intros [A B C D F G]; exact (conj A (conj B (conj C (conj D (conj F G)))))|intros (A & B & C & D & F & G); constructor; assumption]. Qed.
 Example d_taken t y z : Taken_to t y z = (In y (begun t) /\ exists i q m due, In (XsTake i (Took q) (qi_at y) z m due) t). Proof. reflexivity. Qed.
 Example d_past y : past y = qi_at y + len (qi_text y). Proof. reflexivity. Qed.
 Example d_next t z : Next_at t z = (exists i en z' m due, In (XsTake i en z z' m due) t /\ z < z'). Proof. reflexivity. Qed.
@@ -55,15 +54,51 @@ Example d_view t0 t : M_view t0 t = (exists f, (forall i q, req_method (f i q) =
 
 Example d_others {E L : Type} (P : @fact E L -> Prop) : Others P = (
   (forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = q -> c_from c < c_to c -> c_from d < c_to d -> c_who c = Some x -> c_who d = Some y -> x = y) /\
-  (forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
+  (forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
   (forall m c, P (Stray m) -> P (Says c) -> (c_line c, c_from c) = m -> c_from c < c_to c -> c_who c = None) /\
-  (forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = r -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_last d = true) /\
   (forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_from d <= c_from c) /\
   (forall m b b', P (Exits m b) -> P (Exits m b') -> b = b')). Proof. reflexivity. Qed.
 Example d_five {E L : Type} (P : @fact E L -> Prop) : Others P <-> P_answer P /\ Five P. Proof. reflexivity. Qed.
+Example d_only_answer t : Only_answer t <-> ~ P_answer (Sourced t) /\ P_line (Sourced t) /\ P_cross (Sourced t) /\ P_stray (Sourced t) /\ P_life (Sourced t) /\ P_out (Sourced t). Proof. reflexivity. Qed.
+Example d_sourced t f : Sourced t f <-> (of_source f = false /\ Wire (wire t) f) \/ (exists g j k, Made t g (Some j) /\ nth_error (takes (wire t)) j = Some k /\ f = Answers (false, ri_at g) (true, tk_from k)) \/ (exists g, Made t g None /\ f = Stray (false, ri_at g)) \/
+  (exists g cl f0 t1 t2, t = t1 ++ OEv (HEarly g cl f0) :: t2 /\ nth_error (takes (wire t)) (ri_group g) = None /\ f = Answers (false, ri_at g) (true, bk_pos (book_of (wire t1)))).
+Proof. split; [intros [f0 A B|g j k A B|g A|g cl f0 t1 t2 A B]; eauto 12|intros [[A B]|[(g & j & k & A & B & ->)|[(g & A & ->)|(g & cl & f0 & t1 & t2 & A & B & ->)]]]; [exact (S_wire _ _ A B)|exact (S_for _ _ _ _ A B)|exact (S_none _ _ A)|exact (S_early _ _ _ _ _ _ A B)]]. Qed.
 Example d_only_line t : Only_line t = (~ P_line (Wire t) /\ Others (Wire t)). Proof. reflexivity. Qed.
 
+(** The ways to read, and the mechanisms whose messages break the rules. *)
+Example d_by_length x r : By_length x r = (exists p rl fs v b, Head p x rl fs (b ++ r) /\ In v (field_values s_content_length fs) /\ len b = decimal_value v). Proof. reflexivity. Qed.
+Example d_by_pieces ln tr x r : By_pieces ln tr x r = (exists p rl fs y, Head p x rl fs y /\ field_values s_transfer_encoding fs <> [] /\ Pieces ln tr y r). Proof. reflexivity. Qed.
+Example d_pieces (ln : bytes -> nat -> bytes -> Prop) (tr : bytes -> bytes -> Prop) x r : Pieces ln tr x r <-> (exists y, ln x 0 y /\ tr y r) \/ exists n d y, ln x n (d ++ [CR; LF] ++ y) /\ 0 < n /\ len d = n /\ Pieces ln tr y r.
+Proof. split; [intros [? ? ? A B|? ? ? ? ? A B C D]; [left|right]; eauto 8|intros [(y & A & B)|(n & d & y & A & B & C & D)]; [exact (Pc_last _ _ _ _ _ A B)|exact (Pc_more _ _ _ _ _ _ _ A B C D)]]. Qed.
+Example d_by_head x r : By_head x r = (exists p rl fs, Head p x rl fs r). Proof. reflexivity. Qed.
+Example d_as_sent x r : As_sent x r = (r = []). Proof. reflexivity. Qed.
+Example d_two_ends t y (A B : bytes -> bytes -> Prop) : Two_ends t y A B = (A (qi_text y) [] /\ exists z r, Taken_to t y z /\ B (firstn (z - qi_at y) (skipn (qi_at y) (outs ToServer t)) ++ r) r /\ qi_text y <> [] /\ qi_at y < z /\ z <> past y). Proof. reflexivity. Qed.
+Example d_cl_te t : M_cl_te t = (exists y ln tr, field_values s_content_length (req_fields (qi_req y)) <> [] /\ field_values s_transfer_encoding (req_fields (qi_req y)) <> [] /\ Two_ends t y By_length (By_pieces ln tr)). Proof. reflexivity. Qed.
+Example d_te_cl t : M_te_cl t = (exists y ln tr B, field_values s_transfer_encoding (req_fields (qi_req y)) <> [] /\ (B = By_length \/ B = By_head) /\ Two_ends t y (By_pieces ln tr) B). Proof. reflexivity. Qed.
+Example d_te_te t : M_te_te t = (exists y ln tr ln' tr', field_values s_transfer_encoding (req_fields (qi_req y)) <> [] /\ Two_ends t y (By_pieces ln tr) (By_pieces ln' tr')). Proof. reflexivity. Qed.
+Example d_header t : M_header t = (exists y, Two_ends t y (fun x r => blank x = Some r) By_head). Proof. reflexivity. Qed.
+Example d_length_short t : M_length_short t = (exists y, field_values s_content_length (req_fields (qi_req y)) <> [] /\ Two_ends t y As_sent By_length /\ exists z, Taken_to t y z /\ z < past y). Proof. reflexivity. Qed.
+Example d_pieces_unmeant t : M_pieces_unmeant t = (exists y ln tr, field_values s_transfer_encoding (req_fields (qi_req y)) <> [] /\ Two_ends t y As_sent (By_pieces ln tr)). Proof. reflexivity. Qed.
+Example d_length_long t : M_length_long t = (exists y y' z, field_values s_content_length (req_fields (qi_req y)) <> [] /\ Two_ends t y As_sent By_length /\ Taken_to t y z /\ In y' (begun t) /\ qi_at y' = past y /\ past y < z). Proof. reflexivity. Qed.
+Example d_early t : M_early t = (exists y y' z t1 t2 g cl, req_body (qi_req y) = [] /\ field_values s_content_length (req_fields (qi_req y)) <> [] /\ Two_ends t y As_sent By_length /\ Taken_to t y z /\
+  t = t1 ++ t2 /\ In y (begun t1) /\ In (XsEarly g cl) t1 /\ In y' (begun t2) /\ qi_at y' = past y /\ past y < z). Proof. reflexivity. Qed.
+Example d_two_in_one t : M_two_in_one t = (exists y u1 u2 q1 q2 i j m m' due due' c1 c2, In y (begun t) /\ qi_text y = u1 ++ u2 /\ ReqOctets strict u1 q1 c1 /\ ReqOctets strict u2 q2 c2 /\
+  In (XsTake i (Took q1) (qi_at y) (qi_at y + len u1) m due) t /\ In (XsTake j (Took q2) (qi_at y + len u1) (past y) m' due') t). Proof. reflexivity. Qed.
+
 (** ** In every execution *)
+Example l_two_ends w h r c d t b y A B : WRun w h r c d t b -> Two_ends t y A B -> ~ Core (Wire t). Proof. exact (TRHistAny.two_ends w h r c d t b y A B). Qed.
+Example l_cl_te w h r c d t b : WRun w h r c d t b -> M_cl_te t -> ~ Core (Wire t). Proof. exact (TRHistAny.cl_te w h r c d t b). Qed.
+Example l_te_cl w h r c d t b : WRun w h r c d t b -> M_te_cl t -> ~ Core (Wire t). Proof. exact (TRHistAny.te_cl w h r c d t b). Qed.
+Example l_te_te w h r c d t b : WRun w h r c d t b -> M_te_te t -> ~ Core (Wire t). Proof. exact (TRHistAny.te_te w h r c d t b). Qed.
+Example l_header w h r c d t b : WRun w h r c d t b -> M_header t -> ~ Core (Wire t). Proof. exact (TRHistAny.header w h r c d t b). Qed.
+Example l_length_short w h r c d t b : WRun w h r c d t b -> M_length_short t -> ~ Core (Wire t). Proof. exact (TRHistAny.length_short w h r c d t b). Qed.
+Example l_pieces_unmeant w h r c d t b : WRun w h r c d t b -> M_pieces_unmeant t -> ~ Core (Wire t). Proof. exact (TRHistAny.pieces_unmeant w h r c d t b). Qed.
+Example l_length_long w h r c d t b : WRun w h r c d t b -> M_length_long t -> ~ Core (Wire t). Proof. exact (TRHistAny.length_long w h r c d t b). Qed.
+Example l_early w h r c d t b : WRun w h r c d t b -> M_early t -> ~ Core (Wire t). Proof. exact (TRHistAny.early w h r c d t b). Qed.
+Example l_two_in_one w h r c d t b : WRun w h r c d t b -> M_two_in_one t -> ~ Core (Wire t). Proof. exact (TRHistAny.two_in_one w h r c d t b). Qed.
+Example l_credited t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (wire t)) j = Some k -> nth_error (begun (wire t)) j = Some y -> qi_text y <> [] -> qi_at y = tk_from k -> ~ Core (Sourced t). Proof. exact (TRHistOrder.credited t g j i k y). Qed.
+Example l_credited_d t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (wire t)) j = Some k -> nth_error (begun (wire t)) j = Some y -> qi_at y = tk_from k -> D_attribution (deeds_s t). Proof. exact (TRHistOrder.credited_d t g j i k y). Qed.
+Example l_unframed t : M_unframed t -> ~ Core (Wire t). Proof. exact (TRHistRsp.unframed t). Qed.
 Example l_core_parts {E L : Type} (P : @fact E L -> Prop) : Core P <-> P_line P /\ Others P. Proof. exact (TRHistPart.core_parts P). Qed.
 Example l_links_all h r c d t b : RRun h r c d t b -> Links t b. Proof. exact (rrun_links h r c d t b). Qed.
 Example l_inside t b : Links t b -> M_inside t -> ~ Core (Wire t). Proof. exact (TRHistMech.inside t b). Qed.
@@ -78,6 +113,34 @@ Example l_second_inside t : M_second_inside t -> ~ Core (Wire t). Proof. exact (
 Example l_h2_zero_always (F : HFXProxy.front) dn h r cu su G d0 t s c : Joint (F := F) dn (RStep h r cu su) G cu su d0 t s -> M_length_unread (HFXProxy.up_ev c t) -> ~ Core (Wire (HFXProxy.up_ev c t)).
 Proof. exact (TRHistH2.h2_zero_always F dn h r cu su G d0 t s c). Qed.
 Example l_view_sound t0 t : M_view t0 t -> (Core (Wire t) <-> Core (Wire t0)). Proof. exact (TRHistView.view_sound t0 t). Qed.
+
+(** The same mechanisms, and the definition of a desync, which does not
+    know the core. *)
+Example l_two_ends_d w h r c d t b y A B : WRun w h r c d t b -> Two_ends t y A B -> Desync (deeds1 t). Proof. exact (TRHistDesync.two_ends_d w h r c d t b y A B). Qed.
+Example l_cl_te_d w h r c d t b : WRun w h r c d t b -> M_cl_te t -> Desync (deeds1 t). Proof. exact (TRHistDesync.cl_te_d w h r c d t b). Qed.
+Example l_te_cl_d w h r c d t b : WRun w h r c d t b -> M_te_cl t -> Desync (deeds1 t). Proof. exact (TRHistDesync.te_cl_d w h r c d t b). Qed.
+Example l_te_te_d w h r c d t b : WRun w h r c d t b -> M_te_te t -> Desync (deeds1 t). Proof. exact (TRHistDesync.te_te_d w h r c d t b). Qed.
+Example l_header_d w h r c d t b : WRun w h r c d t b -> M_header t -> Desync (deeds1 t). Proof. exact (TRHistDesync.header_d w h r c d t b). Qed.
+Example l_length_short_d w h r c d t b : WRun w h r c d t b -> M_length_short t -> Desync (deeds1 t). Proof. exact (TRHistDesync.length_short_d w h r c d t b). Qed.
+Example l_pieces_unmeant_d w h r c d t b : WRun w h r c d t b -> M_pieces_unmeant t -> Desync (deeds1 t). Proof. exact (TRHistDesync.pieces_unmeant_d w h r c d t b). Qed.
+Example l_length_long_d w h r c d t b : WRun w h r c d t b -> M_length_long t -> Desync (deeds1 t). Proof. exact (TRHistDesync.length_long_d w h r c d t b). Qed.
+Example l_early_d w h r c d t b : WRun w h r c d t b -> M_early t -> Desync (deeds1 t). Proof. exact (TRHistDesync.early_d w h r c d t b). Qed.
+Example l_two_in_one_d w h r c d t b : WRun w h r c d t b -> M_two_in_one t -> Desync (deeds1 t). Proof. exact (TRHistDesync.two_in_one_d w h r c d t b). Qed.
+Example l_inside_d t b : Links t b -> M_inside t -> Desync (deeds1 t). Proof. exact (TRHistDesync.inside_d t b). Qed.
+Example l_beyond_d t b : Links t b -> M_beyond t -> Desync (deeds1 t). Proof. exact (TRHistDesync.beyond_d t b). Qed.
+Example l_length_unread_d t b : Links t b -> M_length_unread t -> Desync (deeds1 t). Proof. exact (TRHistDesync.length_unread_d t b). Qed.
+Example l_pause_d t b : Links t b -> M_pause t -> Desync (deeds1 t). Proof. exact (TRHistDesync.pause_d t b). Qed.
+Example l_radix_d t b : Links t b -> M_radix t -> Desync (deeds1 t). Proof. exact (TRHistDesync.radix_d t b). Qed.
+Example l_head_length_d t : M_head_length t -> Desync (deeds1 t). Proof. exact (TRHistDesync.head_length_d t). Qed.
+Example l_interim_open_d t : M_interim_open t -> Desync (deeds1 t). Proof. exact (TRHistDesync.interim_open_d t). Qed.
+Example l_read_past_d t : M_over_read t -> Desync (deeds1 t). Proof. exact (TRHistDesync.read_past_d t). Qed.
+Example l_second_inside_d t : M_second_inside t -> Desync (deeds1 t). Proof. exact (TRHistDesync.second_inside_d t). Qed.
+Example l_unframed_d t : M_unframed t -> Desync (deeds1 t). Proof. exact (TRHistRsp.unframed_d t). Qed.
+Example l_h2_zero_always_d (F : HFXProxy.front) dn h r cu su G d0 t s c : Joint (F := F) dn (RStep h r cu su) G cu su d0 t s -> M_length_unread (HFXProxy.up_ev c t) -> Desync (deeds1 (HFXProxy.up_ev c t)).
+Proof. intros R M. destruct (TRHistH2.joint_links F dn h r cu su G d0 t s c R) as (b & L). exact (TRHistDesync.length_unread_d _ _ L M). Qed.
+Example l_view_sound_d t0 t : M_view t0 t -> (Desync (deeds1 t) <-> Desync (deeds1 t0)). Proof. exact (TRHistDesync.view_d t0 t). Qed.
+Example l_view_run_d q : ~ Desync (deeds1 (view_ q)). Proof. exact (TRHistDesync.view_fine q). Qed.
+Example l_waits_d : ~ Desync (deeds1 waits_). Proof. exact TRHistDesync.waits_fine. Qed.
 
 (** ** Reached *)
 Example l_unread : (exists b, RRun as_get no_content cl2 px unread b) /\ M_length_unread unread /\ M_inside unread. Proof. exact (conj TRHistEx.unread_run (conj TRHistEx.unread_is TRHistEx.unread_inside)). Qed.
@@ -94,3 +157,33 @@ Example l_view_run q : req_method q = B "GET" -> (exists b, RRun (kstd cl2) (rea
 Example l_waits : (exists b, RRun (kstd cl2) sees_length cl2 px waits_ b /\ M_waits waits_ b) /\ Core (Wire waits_). Proof. exact (conj TRHistEx.waits_run TRHistEx.waits_core). Qed.
 Example l_h2_zero : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Joint (F := (h2_front lim top)) (HFXProxy.f_step (h2_front lim top)) (RStep as_get no_content cx px) length_told cx px hst0 t s /\ HFXProxy.up_ev 0 t = unread /\ M_length_unread (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
 Proof. destruct TRHistH2.h2_zero as (t & s & A & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
+(** Reached with any rule for writing. *)
+Example l_only_line_any : Only_line cl_te_ /\ Only_line te_cl_ /\ Only_line te_te_ /\ Only_line header_ /\ Only_line two_one /\ Only_line short_ /\ Only_line unmeant_ /\ Only_line long_ /\ Only_line early_. Proof. exact TRHistAnyH2.only_line_any. Qed.
+Example l_cl_te_run : (exists b, WRun as_is (kstd cl2) chunk_first cl2 px cl_te_ b) /\ M_cl_te cl_te_. Proof. exact (conj TRHistAnyEx.cl_te_run TRHistAnyEx.cl_te_is). Qed.
+Example l_te_cl_run : (exists b, WRun in_pieces (kstd cl2) length_first cl2 px te_cl_ b) /\ M_te_cl te_cl_. Proof. exact (conj TRHistAnyEx.te_cl_run TRHistAnyEx.te_cl_is). Qed.
+Example l_te_te_run : (exists b, WRun strictly (kstd cl2) trailer_drop cl2 px te_te_ b) /\ M_te_te te_te_. Proof. exact (conj TRHistAnyEx.te_te_run TRHistAnyEx.te_te_is). Qed.
+Example l_header_run : (exists b, WRun as_is (kstd cl2) lf_ends cl2 px header_ b) /\ M_header header_. Proof. exact (conj TRHistAnyEx.header_run TRHistAnyEx.header_is). Qed.
+Example l_early_run : (exists b, WRun as_is (kstd cl2) length_later cl2 px early_ b) /\ M_early early_. Proof. exact (conj TRHistAnyEx.early_run TRHistAnyEx.early_is). Qed.
+Example l_two_run : (exists b, WRun as_is (kstd cl2) (std px) cl2 px two_one b) /\ M_two_in_one two_one. Proof. exact (conj TRHistAnyEx.two_run TRHistAnyEx.two_is). Qed.
+Example l_h2_length : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Written (h2_front lim top) (HFXProxy.f_step (h2_front lim top)) as_is (kstd cx) length_first cx px hst0 copies t s /\ HFXProxy.up_ev 0 t = short_ /\ M_length_short (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
+Proof. destruct TRHistAnyH2.wrong_length as (t & s & A & _ & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
+Example l_h2_coding : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Written (h2_front lim top) (HFXProxy.f_step (h2_front lim top)) as_is (kstd cx) chunk_first cx px hst0 copies t s /\ HFXProxy.up_ev 0 t = unmeant_ /\ M_pieces_unmeant (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
+Proof. destruct TRHistAnyH2.wrong_coding as (t & s & A & _ & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
+Example l_h2_long : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Written (h2_front lim top) (HFXProxy.f_step (h2_front lim top)) as_is (kstd cx) length_first cx px hst0 copies t s /\ HFXProxy.up_ev 0 t = long_ /\ M_length_long (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
+Proof. destruct TRHistAnyH2.too_long as (t & s & A & _ & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
+Example l_h2_split : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Written (h2_front lim top) (HFXProxy.f_step (h2_front lim top)) as_is (kstd cx) (std px) cx px hst0 copies t s /\ HFXProxy.up_ev 0 t = two_one /\ M_two_in_one (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
+Proof. destruct TRHistAnyH2.line_in_path as (t & s & A & _ & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
+Example l_order_run : (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 crossed_half x) /\ (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 crossed x) /\ (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 alike_half x) /\ (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 alike x).
+Proof. exact (conj HXOrderEx.crossed_half_run (conj HXOrderEx.crossed_run (conj HXOrderEx.alike_half_run HXOrderEx.alike_run))). Qed.
+Example l_only_answer : Only_answer crossed_half /\ Only_answer crossed /\ Only_answer alike_half /\ Only_answer alike. Proof. exact TRHistOrder.answer_alone. Qed.
+Example l_order_d : Desync (deeds_s crossed_half) /\ Desync (deeds_s crossed) /\ Desync (deeds_s alike_half) /\ Desync (deeds_s alike).
+Proof. destruct TRHistOrder.order_desync as ((_ & A & _) & (_ & B & _) & (_ & C & _) & (_ & D & _)). exact (conj A (conj B (conj C D))). Qed.
+Example l_turn : Core (Sourced straight) /\ Core (Sourced ahead) /\ ~ Desync (deeds_s straight) /\ ~ Desync (deeds_s ahead).
+Proof. exact (conj (proj1 TRHistOrder.turn_core) (conj (proj1 (proj2 TRHistOrder.turn_core)) (conj (proj1 TRHistOrder.order_fine) (proj1 (proj2 TRHistOrder.order_fine))))). Qed.
+Example l_place_blind : Core (Wire (wire crossed_half)) /\ Core (Wire (wire crossed)) /\ Core (Wire (wire alike_half)) /\ Core (Wire (wire alike)). Proof. exact TRHistOrder.place_blind. Qed.
+Example l_source_kept hd g o c d t x r j : ORun hd g o c d t x -> Made t r (Some j) -> exists q, Sourced t (Answers (false, ri_at r) q). Proof. exact (TRHistOrder.source_kept hd g o c d t x r (Some j)). Qed.
+Example l_no_judge (J : list hev -> cconn * sconn -> Prop) : ~ forall o t x, ORun hstd (ghf cl2 origin2) o cl2 origin2 t x -> (J (HXOrder.plain t) (o_two x) <-> Desync (deeds_s t)). Proof. exact (TRHistOrder.no_judge J). Qed.
+Example l_unframed_run : ((exists b, GRun (gw (kstd cl2)) cl2 origin2 zero_ b) /\ M_unframed zero_) /\ ((exists b, GRun (gw stays) cl2 origin2 coded_ b) /\ M_unframed coded_ /\ field_values s_content_length (rsp_fields f1) <> [] /\ field_values s_transfer_encoding (rsp_fields f1) <> []).
+Proof. exact (conj (conj TRHistRsp.zero_run TRHistRsp.zero_is) (conj TRHistRsp.coded_run TRHistRsp.coded_is)). Qed.
+Example l_only_line_rsp : Only_line zero_ /\ Only_line coded_. Proof. exact TRHistRsp.only_line_rsp. Qed.
+Example l_next_d : D_consumption (deeds1 zero_) /\ D_consumption (deeds1 coded_). Proof. exact TRHistRsp.taken_for_next. Qed.

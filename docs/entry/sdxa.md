@@ -1,14 +1,14 @@
 <!-- 历史失步重新验证 SD-2.0-X-A：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1497 -->
-- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，21 个的机制使核心不成立（10 个有实际报文的执行，11 个只有抽象机制），1 个写不出；没有确立误判或漏判。这 21 个归为 12 种机制，现有证明只用到核心的 `k_line`，所以不能当作召回率。逐项检查代表性执行：八个执行只违反 `k_line`，所以它不可删除（`TRHistPart.only_line`）；另一个执行发展到响应错位，`k_answer` 也能独立识别（`TRHistPart.queue_answer`），但它不可删除尚未证明。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。HF-X 的写出方只能写出合规的报文，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
+- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，22 个的机制都使核心不成立，且都有实际报文的可达执行；没有确立误判或漏判。它们归为 13 种机制，12 种由核心的 `k_line` 识别，一种由 `k_answer` 识别，其余四项没有历史证据，所以不能当作召回率。各机制也都推出独立的失步定义，证明不引用核心（`TRHistDesync.length_unread_d`、`TRHistDesync.two_ends_d`、`TRHistDesync.head_length_d`）。两项都有不可删除的证据：有的执行只违反 `k_line`（`TRHistPart.only_line`）；PH-42 的执行只违反 `k_answer`，且独立定义判为归属失步（`TRHistOrder.order_desync`），这一结果采用按生成事件取来源的事实提取（`TRHistOrder.Sourced`）。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。请求可以按任何规则写出之后，触发报文不合规的机制也有了可达执行，其中四个从 HTTP/2 帧开始（`TRHistAny.two_ends`、`TRHistAnyH2.wrong_length`）。写出方只写合规报文时，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
 
 <!-- entry roadmap-done 2298 -->
-| 历史失步重新验证 SD-2.0-X-A | 评估方法已通过验收：四维登记、按定稿的失步定义核验 47 项、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistPart.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
+| 历史失步重新验证 SD-2.0-X-A | 评估方法已通过验收：四维登记、按定稿的失步定义核验 47 项、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistPart.v`、`theories/TRHistAny.v`、`theories/TRHistAnyEx.v`、`theories/TRHistAnyH2.v`、`theories/TRHistOrder.v`、`theories/TRHistDesync.v`、`theories/TRHistRsp.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
 
 <!-- entry limitations-scope 3797 -->
 
-- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。HF-X 写不出不合规的触发报文，11 个单元因此只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。历史单元的现有证明只用到核心的 `k_line`，逐项检查只针对代表性执行：`k_line` 有必要性的证据，`k_answer` 只有识别能力的证据，其余五项没有历史证据。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
+- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。PH-43 中两种分帧字段并存的执行要求客户端读完后保留连接，标准读取方会关闭连接；只带长度字段的执行不需要这一点。没有单元写到其他用户受到的影响。单个服务端打乱响应次序只在放宽次序的执行中写得出，而且要按生成事件取响应来源（`TRHistOrder.Sourced`）；由写出次序推出来源时，核心看不出这种失步（`TRHistOrder.place_blind`）。逐项检查只针对代表性执行：`k_line` 与 `k_answer` 有必要性的证据，其余四项没有历史证据。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
 
 <!-- entry theorems-lines 3897 -->
 
@@ -25,8 +25,25 @@
 | `TRHistOut.one_framing`、`TRHistOut.one_length` | 写出的请求不同时带编码与长度，也不带两个长度 | 同上 |
 | `TRHistOut.given_whole`、`TRHistOut.answers_in_turn` | 响应同样如此；服务端按次序作答 | 同上 |
 | `TRHistMech.inside`、`TRHistMech.beyond` | 服务端在报文中间结束并从那里开始读下一个请求，或越过报文的结束：核心不成立 | 任意读取规则的执行 |
-| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余六项都成立 | 具体执行 |
-| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余五项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
+| `TRHistAny.two_ends`、`TRHistAny.two_in_one` | 写出方与服务端按各自的读法得到不同的结束位置，或一个请求被读作两个：核心不成立 | 任意写出规则与读取规则的执行 |
+| `TRHistAnyH2.wrong_length`、`TRHistAnyH2.wrong_coding`、`TRHistAnyH2.too_long`、`TRHistAnyH2.line_in_path` | 从 HTTP/2 帧开始，前端照抄错误的长度、编码或路径：可达，且上游连接的核心不成立 | 具体执行 |
+| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余五项都成立 | 具体执行 |
+| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余四项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
+| `TRHistOrder.credited`、`TRHistOrder.credited_d` | 为一个请求生成的响应归给另一个请求：核心不成立，且按独立定义是归属失步 | 任意执行；响应来源取自生成事件，两端对该请求的起点一致 |
+| `TRHistOrder.order_desync` | 打乱响应次序的四个执行可达，是失步，且只违反 `k_answer` | 具体执行，服务端可按任意次序作答 |
+| `TRHistOrder.turn_core`、`TRHistOrder.order_fine` | 按次序交付时，无论先处理哪个请求，核心都成立，也没有失步 | 具体执行 |
+| `TRHistDesync.two_ends_d`、`TRHistDesync.two_in_one_d`、`TRHistDesync.length_unread_d`、`TRHistDesync.pause_d`、`TRHistDesync.radix_d` | 历史机制使请求的边界不一致：按独立定义是失步 | 任意规则的执行 |
+| `TRHistDesync.head_length_d`、`TRHistDesync.interim_open_d`、`TRHistDesync.read_past_d`、`TRHistDesync.second_inside_d` | 历史机制使响应的边界不一致：同上 | 任意事件序列 |
+| `TRHistDesync.waits_fine`、`TRHistDesync.view_fine` | 单纯等待、把同样的八位组读成另一个请求：不是失步 | 具体执行 |
+| `TRHistDesync.view_d` | 把服务端读到的请求换成方法相同的任何请求，是否失步不变 | 任意事件序列 |
+| `TRHistRsp.unframed`、`TRHistRsp.unframed_d` | 网关原样写出的响应被客户端按其字段提前结束，余下的当作下一个响应：核心不成立，且是失步 | 任意事件序列 |
+| `TRHistRsp.zero_run`、`TRHistRsp.taken_for_next` | 长度为 0 而内容是另一个响应：标准读取规则下可达，内容被算作第二个请求的响应 | 具体执行，网关不检查分帧字段 |
+| `TRNeed.stray_run`、`TRNeed.stray_only`、`TRNeed.stray_desync` | 服务端主动给出的 408 被客户端当作在途请求的响应：标准规则下可达，是归属失步，且只违反 `k_stray` | 具体执行 |
+| `TRNeed.out_run`、`TRNeed.out_only`、`TRNeed.out_desync` | 对 CONNECT 的 200 之后只有客户端离开 HTTP：可达，是状态失步，且只违反 `k_out` | 具体执行，服务端可把任何最终响应当作普通响应写出 |
+| `TRNeed.life_always` | 单条 HTTP/1.1 连接上 `k_life` 总成立 | 任意规则的执行 |
+| `TRNeed.unread_fine`、`TRNeed.open_fine` | 408 到达而尚未被当作响应、两端都离开 HTTP：核心成立，不是失步 | 具体执行 |
+| `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
+| `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
 | `TRHistEx.view_core` | 服务端把同样的八位组读成另一个 GET 请求并作答，核心成立 | 具体执行，任意的另一个请求 |
 | `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立；单纯等待不算失步 | 具体执行 |

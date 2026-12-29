@@ -24,6 +24,8 @@
 # - IV-XII-C (docs/iv-xii-c.md): the same for the joint execution (DeltaJoint) and
 #   the steps that it is made of (DeltaSent); the protocol part (DeltaShut,
 #   DeltaSide) uses no implementation;
+# - IV-XII-D (docs/iv-xii-d.md): the same for a response that is passed on while
+#   it comes (IVLife's RplyStream) and for what HF-X can carry of it (DeltaStream);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -63,7 +65,7 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
         bad += [f"{f}: loads {w}" for mods in re.findall(r"\bFrom\s+IVDelta\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split() if w not in protocol]
     if re.search(r"^\s*Require\b", s, flags=re.M):
         bad.append(f"{f}: a Require without its library")
-    if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
+    if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):
@@ -86,12 +88,12 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   done
 } > "$tmp/CheckIVDelta.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVDelta.v")
-[ "$n" -ge 890 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 940 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint. From IVLife Require HccTwoFinal RplyPlus."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
 deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run IVDelta.DeltaLead.lead IVDelta.DeltaLead.own_down IVDelta.DeltaBack.straight_back \
@@ -106,6 +108,8 @@ deps Joint IVDelta.DeltaSent.d_step IVDelta.DeltaSent.u_step IVDelta.DeltaJoint.
   IVDelta.DeltaJoint.plain IVDelta.DeltaJoint.prec_order IVDelta.DeltaJoint.same_step_open IVDelta.DeltaJoint.kept_events IVDelta.DeltaJoint.kept_order IVDelta.DeltaJoint.causes_same \
   IVDelta.DeltaJoint.source_first IVDelta.DeltaJoint.sent_later IVDelta.DeltaJoint.client_ends IVDelta.DeltaJoint.proxy_ends IVDelta.DeltaJoint.calm_on \
   IVDelta.DeltaJoint.caused_past IVDelta.DeltaJoint.joint_past_origins IVDelta.DeltaJoint.caused_from IVDelta.DeltaJoint.source_first_start
+deps Stream IVLife.RplyStream.made_at IVLife.RplyStream.delivered_stays IVLife.RplyStream.whose_stays IVLife.RplyStream.told_late IVLife.RplyStream.completes IVLife.RplyStream.until_reads IVLife.RplyStream.missing_told \
+  IVLife.RplyStream.cut_told IVLife.RplyStream.waits_too IVLife.RplyStream.steps_down IVLife.RplyStream.not_yet IVLife.RplyStream.old_waits IVDelta.DeltaStream.no_follower IVDelta.DeltaStream.front_run IVDelta.DeltaStreamJoint.stream_joint
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'
@@ -126,24 +130,24 @@ def read(name):
             out[cur] += " " + line.strip()
     return out
 bad = []
-d = {n: read(n) for n in ("Protocol", "Cover", "Grow", "Reply", "Joint", "Safe", "Compared")}
+d = {n: read(n) for n in ("Protocol", "Cover", "Grow", "Reply", "Joint", "Stream", "Safe", "Compared")}
 def of(n, ms): return sorted(k for k in d[n] if k[0] in ms)
 def judged(n): return [k for k in of(n, ivx) if verdict.search(d[n][k]) or k[1] in ("J", "Judged")]
 bad += [f"a protocol theorem uses {'.'.join(k)}" for k in of("Protocol", impl)]
-for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
+for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Stream", "RplyStream"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
     if not any(k[0] == need for k in d[n]):
         bad.append(f"no dependencies read for {n}")
-for n in ("Cover", "Grow", "Reply", "Joint", "Safe"):
+for n in ("Cover", "Grow", "Reply", "Joint", "Stream", "Safe"):
     bad += [f"{n} uses {'.'.join(k)}, a result about a verdict" for k in judged(n) if k != ("HccTwoSeen", "J") or n != "Safe"]
 # IV-XII-A: the growing correspondence does not depend on a definition of desync.
 # The files TR* are SD-2.0's; the others define SD-II's judgements
 sd = {m for m in mods("theories") if m.startswith("TR") or m in ("XOne", "XTwo", "HCCv1", "RHccI", "RHop2", "RHop4")}
-bad += [f"{n} uses {'.'.join(k)}, of a security definition" for n in ("Grow", "Reply", "Joint") for k in of(n, sd) if (k[0].startswith("TR") or verdict.search(k[1]))]
+bad += [f"{n} uses {'.'.join(k)}, of a security definition" for n in ("Grow", "Reply", "Joint", "Stream") for k in of(n, sd) if (k[0].startswith("TR") or verdict.search(k[1]))]
 if len(judged("Compared")) < 5:
     bad.append("the results about verdicts are not recognised in two_hop_final")
 if bad:
     sys.exit("error:\n" + "\n".join(bad))
-print(f"ok: the protocol theorems use no implementation; state_cover uses {len(of('Cover', ivx))} constants of IV-X and state_safe {len(of('Safe', ivx))}, none about a verdict; two_on and its companions use {len(of('Grow', ivx))}, none about a verdict and nothing of SD-2.0, the results of IV-XII-B {len(of('Reply', ivx))} and of IV-XII-C {len(of('Joint', ivx))}, the same; two_hop_final uses {len(judged('Compared'))} such")
+print(f"ok: the protocol theorems use no implementation; state_cover uses {len(of('Cover', ivx))} constants of IV-X and state_safe {len(of('Safe', ivx))}, none about a verdict; two_on and its companions use {len(of('Grow', ivx))}, none about a verdict and nothing of SD-2.0, the results of IV-XII-B {len(of('Reply', ivx))}, of IV-XII-C {len(of('Joint', ivx))} and of IV-XII-D {len(of('Stream', ivx))}, the same; two_hop_final uses {len(judged('Compared'))} such")
 PY
 
 finish_checks
