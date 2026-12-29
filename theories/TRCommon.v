@@ -19,21 +19,34 @@
       + [k_answer]: the response to a request is for its exchange;
       + [k_stray]: one given to no request is not taken for an answer;
       + [k_cross]: what is made of a response goes to the request that the
-        one behind that response was made of;
-      + [k_kind], [k_life]: a final message is made of a final one, and
-        an exchange has one, its last, on any one line;
+        one behind that response was made of; and if that response is known
+        to have been made for none, it is not used as an answer;
+      + [k_life]: an exchange has one final message, its last, on any one
+        line;
       + [k_out]: the ends agree on which final messages lead out of HTTP.
     - [conflict_stays]: a contradiction is there for good, since all of
       this speaks of what has been claimed and not of what is missing.
     - [core_common]: the claims on the lines do not contradict each other
       exactly if there is one account of the messages of which all of them
-      are true.  That is [k_line] alone, and not the seven together.
+      are true.  That is [k_line] alone, and not the six together.
     - [core_through]: over any number of intermediaries, whatever is
       spoken on either side of each, a response comes from an answer to a
       request that was made of the one it is given to.
 
     That something is not contradicted does not say that enough is known;
-    what must be known for [core_through] is in its premises. *)
+    what must be known for [core_through] is in its premises.  So a response
+    of which nothing says whom it was made for ([Unknown_]) breaks nothing,
+    while one known to be made for none ([Stray]) may break [k_cross]:
+    [unknown_free].
+
+    Two things are kept apart from the core.
+    - [Kinds]: a final message is made of a final one.  That an interim
+      response was made into a final one is no matter of which message is
+      whose; where the ends come to differ over it, the core says so by its
+      other conditions ([TRKindEx.turned_kind]).
+    - [Core_], the core where some responses may by right answer requests
+      that they were not made for, as a cache's do ([May]).  No execution
+      here has such; with none, it is the core ([owed_none]). *)
 From Stdlib Require Import List Bool Arith Lia.
 Import ListNotations.
 Set Default Goal Selector "!".
@@ -60,15 +73,43 @@ Definition Agree (c d : claim) : Prop := (forall x y, c_who c = Some x -> c_who 
 Record Core (P : fact -> Prop) : Prop := {
   k_line : forall c d, P (Says c) -> P (Says d) -> Meet c d -> Agree c d;
   k_answer : forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> c_at c = m -> c_at d = q -> Some_unit c -> Some_unit d -> c_who c = Some x -> c_who d = Some y -> x = y;
-  k_cross : forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q;
+  k_cross : forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q;
   k_stray : forall m c, P (Stray m) -> P (Says c) -> c_at c = m -> Some_unit c -> c_who c = None;
-  k_kind : forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> c_at c = m -> c_at d = r -> Some_unit c -> Some_unit d -> c_last c = true -> c_last d = true;
   k_life : forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> Some_unit c -> Some_unit d -> c_last c = true -> c_from d <= c_from c;
   k_out : forall m b b', P (Exits m b) -> P (Exits m b') -> b = b' }.
 Theorem core_less P P' : (forall f, P f -> P' f) -> Core P' -> Core P.
-Proof. intros H [A B C Z D F G]. constructor; eauto. intros m q r q' H1 H2 H3. destruct (C m q r q' (H _ H1) (H _ H2) (H _ H3)) as [N K]. split; eauto. Qed.
+Proof.
+  intros H [A B C Z F G]. constructor; eauto. intros m q r H1 H2. destruct (C m q r (H _ H1) (H _ H2)) as [N K]. split; [eauto|]. intros q' H3. destruct (K q' (H _ H3)) as [O R]. split; eauto.
+Qed.
 Corollary conflict_stays P P' : (forall f, P f -> P' f) -> ~ Core P -> ~ Core P'.
 Proof. intros H N C. exact (N (core_less _ _ H C)). Qed.
+
+(** The two halves of [k_cross]. *)
+Definition Crossed (P : fact -> Prop) : Prop := forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q.
+Definition Rooted (P : fact -> Prop) : Prop := forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r).
+Definition Same_ask (P : fact -> Prop) : Prop := forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q.
+Lemma crossed_of P : Rooted P -> Same_ask P -> Crossed P.
+Proof. intros R S m q r A B. split; [exact (R _ _ _ A B)|]. intros q' D. exact (S _ _ _ _ A B D). Qed.
+Lemma core_rooted P : Core P -> Rooted P.
+Proof. intros C m q r A B. exact (proj1 (k_cross _ C _ _ _ A B)). Qed.
+Lemma core_cross P : Core P -> Same_ask P.
+Proof. intros C m q r q' A B D. exact (proj2 (k_cross _ C _ _ _ A B) _ D). Qed.
+(** Not of the core: a message handed on as final was final. *)
+Definition Kinds (P : fact -> Prop) : Prop := forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> c_at c = m -> c_at d = r -> Some_unit c -> Some_unit d -> c_last c = true -> c_last d = true.
+(** Nothing says whom it was made for, nor that it was for none. *)
+Definition Unknown_ (P : fact -> Prop) (r : spot) : Prop := ~ P (Stray r) /\ forall q, ~ P (Answers r q).
+Theorem unknown_free P : (forall m q r, P (Answers m q) -> P (Relays m r) -> Unknown_ P r) -> Crossed P.
+Proof. intros U m q r A B. destruct (U _ _ _ A B) as [N K]. split; [exact N|]. intros q' D. destruct (K _ D). Qed.
+(** Where a response may by right answer a request, that it was made of
+    another's is no fault: it is left out of what is asked.  [May r q] has
+    to come from the rules that give such a right, and not from what an
+    intermediary has on its books. *)
+Definition Owed (May : spot -> spot -> Prop) (P : fact -> Prop) (f : fact) : Prop := P f /\ match f with Relays m r => ~ exists q, P (Answers m q) /\ May r q | _ => True end.
+Definition Core_ (May : spot -> spot -> Prop) (P : fact -> Prop) : Prop := Core (Owed May P).
+Theorem owed_none P : Core_ (fun _ _ => False) P <-> Core P.
+Proof. split; apply core_less; [|now intros f [H _]]. intros f H. split; [exact H|]. destruct f; try exact I. intros (? & _ & []). Qed.
+Theorem owed_less (M M' : spot -> spot -> Prop) P : (forall r q, M r q -> M' r q) -> Core_ M P -> Core_ M' P.
+Proof. intros H. apply core_less. intros f [F G]. split; [exact F|]. destruct f; auto. intros (q & A & B). apply G. eauto. Qed.
 
 (** ** One account of all *)
 (** A message as it is: how far it goes, or how far at least. *)
@@ -145,7 +186,7 @@ Inductive Up_from (P : fact -> Prop) : spot -> spot -> Prop :=
 Definition Known (P : fact -> Prop) : Prop := forall m r, P (Relays m r) -> (exists q, P (Answers m q)) -> exists q', P (Answers r q') /\ (P (Own q') \/ exists q0, P (Relays q' q0)).
 Theorem core_through P : Core P -> Known P -> forall m r, Down_from P m r -> forall q, P (Answers m q) -> exists q', P (Answers r q') /\ Up_from P q q'.
 Proof.
-  intros C K m r D. induction D as [m|m r r' Re D IH]; intros q A; [exists q; split; [exact A|constructor]|]. destruct (K _ _ Re (ex_intro _ q A)) as (q1 & A1 & S). destruct (k_cross _ C _ _ _ _ A Re A1) as [No Ro].
+  intros C K m r D. induction D as [m|m r r' Re D IH]; intros q A; [exists q; split; [exact A|constructor]|]. destruct (K _ _ Re (ex_intro _ q A)) as (q1 & A1 & S). destruct (core_cross _ C _ _ _ _ A Re A1) as [No Ro].
   destruct S as [S|(q0 & S)]; [now destruct No|]. rewrite (Ro _ S) in S. destruct (IH _ A1) as (q' & A' & U). exists q'. split; [exact A'|]. exact (U_on P q q1 q' S U).
 Qed.
 End Common.
@@ -191,30 +232,25 @@ Proof.
 Qed.
 Lemma who_on h c x : c_who (on_hop h c) = Some x -> exists y, x = (h, y) /\ c_who c = Some y.
 Proof. destruct c as [[w|] l a z e b]; cbn; [intros [= <-]; eauto|discriminate]. Qed.
-(** The two conditions that speak of more than one connection. *)
-Definition Crossed (Q : @fact (H * E) (H * L) -> Prop) : Prop := forall m q r q', Q (Answers m q) -> Q (Relays m r) -> Q (Answers r q') -> ~ Q (Own q') /\ forall q0, Q (Relays q' q0) -> q0 = q.
-Definition Kinds (Q : @fact (H * E) (H * L) -> Prop) : Prop := forall m r c d, Q (Relays m r) -> Q (Says c) -> Q (Says d) -> c_at c = m -> c_at d = r -> Some_unit c -> Some_unit d -> c_last c = true -> c_last d = true.
-Theorem hops_core : (forall h, Core (P h)) -> Crossed Joined -> Kinds Joined -> Core Joined.
+Theorem hops_core : (forall h, Core (P h)) -> Crossed Joined -> Core Joined.
 Proof.
-  intros C X K. constructor.
+  intros C X. constructor.
   - intros c d Jc Jd M. apply join_says in Jc as (h & c0 & Pc & ->). apply join_says in Jd as (h' & d0 & Pd & ->). destruct M as [M1 M2]. cbn in M1. injection M1 as <- M1. apply agree_on. apply (k_line _ (C h) _ _ Pc Pd). split; [exact M1|exact M2].
   - intros m q c d x y Ja Jc Jd Ec Ed Sc Sd Wc Wd. apply join_answers in Ja as (h & m0 & q0 & Pa & -> & ->). apply join_says in Jc as (h1 & c0 & Pc & ->). apply join_says in Jd as (h2 & d0 & Pd & ->). rewrite at_on in Ec, Ed. apply spot_same in Ec as [-> Ec]. apply spot_same in Ed as [-> Ed].
     apply who_on in Wc as (x0 & -> & Wc). apply who_on in Wd as (y0 & -> & Wd). f_equal. exact (k_answer _ (C h) _ _ _ _ _ _ Pa Pc Pd Ec Ed Sc Sd Wc Wd).
   - exact X.
   - intros m c Ja Jc Ec Sc. apply join_stray in Ja as (h & m0 & Pa & ->). apply join_says in Jc as (h1 & c0 & Pc & ->). rewrite at_on in Ec. apply spot_same in Ec as [-> Ec]. cbn. now rewrite (k_stray _ (C h) _ _ Pa Pc Ec Sc).
-  - exact K.
   - intros c d x Jc Jd Wc Wd El Sc Sd La. apply join_says in Jc as (h & c0 & Pc & ->). apply join_says in Jd as (h' & d0 & Pd & ->). cbn in El. injection El as <- El. apply who_on in Wc as (x0 & -> & Wc). apply who_on in Wd as (y0 & [= <-] & Wd). exact (k_life _ (C h) _ _ _ Pc Pd Wc Wd El Sc Sd La).
   - intros m b b' J1 J2. apply join_exits in J1 as (h & m0 & P1 & ->). apply join_exits in J2 as (h' & m1 & P2 & E'). apply spot_same in E' as [<- <-]. exact (k_out _ (C h) _ _ _ P1 P2).
 Qed.
 (** And no less is asked: on each connection the same core. *)
-Theorem core_hops : (forall h m r, ~ P h (Relays m r)) -> Core Joined -> (forall h, Core (P h)) /\ Crossed Joined /\ Kinds Joined.
+Theorem core_hops : (forall h m r, ~ P h (Relays m r)) -> Core Joined -> (forall h, Core (P h)) /\ Crossed Joined.
 Proof.
-  intros NR C. split; [|split; [exact (k_cross _ C)|exact (k_kind _ C)]]. intros h. constructor.
+  intros NR C. split; [|exact (k_cross _ C)]. intros h. constructor.
   - intros c d Pc Pd [M1 M2]. apply (agree_on h). apply (k_line _ C _ _ (J_says _ _ Pc) (J_says _ _ Pd)). split; [cbn; now rewrite M1|exact M2].
   - intros m q c d x y Pa Pc Pd Ec Ed Sc Sd Wc Wd. assert (Z : (h, x) = (h, y)); [|now injection Z]. apply (k_answer _ C _ _ _ _ _ _ (J_answers _ _ _ Pa) (J_says _ _ Pc) (J_says _ _ Pd)); rewrite ?at_on; try congruence; try assumption; cbn; [now rewrite Wc|now rewrite Wd].
-  - intros m q r q' _ Pr. destruct (NR _ _ _ Pr).
+  - intros m q r _ Pr. destruct (NR _ _ _ Pr).
   - intros m c Pa Pc Ec Sc. pose proof (k_stray _ C _ _ (J_stray _ _ Pa) (J_says _ _ Pc) (f_equal (spot_on h) Ec) Sc) as Z. cbn in Z. destruct (c_who c); [discriminate Z|reflexivity].
-  - intros m r c d Pr. destruct (NR _ _ _ Pr).
   - intros c d x Pc Pd Wc Wd El Sc Sd La. apply (k_life _ C _ _ (h, x) (J_says _ _ Pc) (J_says _ _ Pd)); try assumption; cbn; [now rewrite Wc|now rewrite Wd|now rewrite El].
   - intros m b b' P1 P2. exact (k_out _ C _ _ _ (J_exits _ _ _ P1) (J_exits _ _ _ P2)).
 Qed.

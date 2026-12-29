@@ -4,10 +4,10 @@
     hold.  Here they are looked at one by one, in the executions of
     [TRHistEx].
 
-    - [core_parts]: the core is its seven clauses;
-    - [others_right]: a test for the six besides [k_line], on the facts of
-      one connection.  Two of them, [k_cross] and [k_kind], are of what an
-      intermediary relays, and hold of one connection always;
+    - [core_parts]: the core is its six clauses;
+    - [others_right]: a test for the five besides [k_line], on the facts of
+      one connection.  One of them, [k_cross], is of what an intermediary
+      relays, and holds of one connection always;
     - [only_line]: eight executions, where the request or the response is
       cut elsewhere, break [k_line] and nothing else, so without it the
       core would hold of them.  This is said of the executions as they
@@ -16,7 +16,8 @@
       client goes on, and is given for its third request the answer to its
       second.  That breaks [k_answer] too, whatever [k_line] says.
 
-      The other five hold ([queue_five]).
+      The other four hold ([queue_five], named when the core had seven
+      clauses).
 
     So [k_line] cannot be left out.  [k_answer] sees the last execution by
     itself, but so does [k_line]: that [k_answer] is needed too is not
@@ -35,14 +36,13 @@ Context {E L : Type}.
 Variable P : @fact E L -> Prop.
 Definition P_line : Prop := forall c d, P (Says c) -> P (Says d) -> Meet c d -> Agree c d.
 Definition P_answer : Prop := forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> c_at c = m -> c_at d = q -> Some_unit c -> Some_unit d -> c_who c = Some x -> c_who d = Some y -> x = y.
-Definition P_cross : Prop := forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q.
+Definition P_cross : Prop := forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q.
 Definition P_stray : Prop := forall m c, P (Stray m) -> P (Says c) -> c_at c = m -> Some_unit c -> c_who c = None.
-Definition P_kind : Prop := forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> c_at c = m -> c_at d = r -> Some_unit c -> Some_unit d -> c_last c = true -> c_last d = true.
 Definition P_life : Prop := forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> Some_unit c -> Some_unit d -> c_last c = true -> c_from d <= c_from c.
 Definition P_out : Prop := forall m b b', P (Exits m b) -> P (Exits m b') -> b = b'.
-Definition Others : Prop := P_answer /\ P_cross /\ P_stray /\ P_kind /\ P_life /\ P_out.
+Definition Others : Prop := P_answer /\ P_cross /\ P_stray /\ P_life /\ P_out.
 Theorem core_parts : Core P <-> P_line /\ Others.
-Proof. split; [intros [A B C D F G H]; exact (conj A (conj B (conj C (conj D (conj F (conj G H))))))|intros (A & B & C & D & F & G & H); constructor; assumption]. Qed.
+Proof. split; [intros [A B C D F G]; exact (conj A (conj B (conj C (conj D (conj F G)))))|intros (A & B & C & D & F & G); constructor; assumption]. Qed.
 Corollary line_alone : ~ Core P -> Others -> ~ P_line.
 Proof. intros N O A. apply N, core_parts. auto. Qed.
 End Parts.
@@ -73,16 +73,15 @@ Proof.
   subst b. rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc) in A. cbn [andb negb orb] in A. rewrite forallb_forall in A. specialize (A y ltac:(apply in_seq; split; [lia|apply nth_error_Some; congruence])). rewrite Y in A.
   assert (K1 : qi_at y0 = a) by congruence. assert (K2 : 0 < len (qi_text y0)) by lia. rewrite (proj2 (Nat.eqb_eq _ _) K1), (proj2 (Nat.ltb_lt _ _) K2) in A. cbn in A. now apply Nat.eqb_eq.
 Qed.
-(** The five besides [k_line] and [k_answer]. *)
-Definition Five {E L : Type} (P : @fact E L -> Prop) : Prop := P_cross P /\ P_stray P /\ P_kind P /\ P_life P /\ P_out P.
+(** The four besides [k_line] and [k_answer]; the name is from when the
+    core had seven clauses. *)
+Definition Five {E L : Type} (P : @fact E L -> Prop) : Prop := P_cross P /\ P_stray P /\ P_life P /\ P_out P.
 Theorem five_right t : strayb t && lifeb t && outb t = true -> Five (Wire t).
 Proof.
-  rewrite !andb_true_iff. intros ((A & F) & O). unfold strayb in A. rewrite forallb_forall in A. repeat split.
-  - intros X. inversion H0.
-  - intros q0 X. inversion H0.
+  rewrite !andb_true_iff. intros ((A & F) & O). unfold strayb in A. rewrite forallb_forall in A. split; [|split; [|split]].
+  - intros m q r _ X. inversion X.
   - intros m c Ws Wc Ec Sc. unfold Some_unit, c_at in *. revert Ec. inversion Ws as [| | | | |g l s I N| |]. subst m. intros Ec. injection Ec as Lc Fc. destruct (c_who c) as [x|] eqn:X; [exfalso|reflexivity]. destruct (who_files _ _ _ Wc X Lc) as (b & z & f & s' & J & ->). cbn in Fc, Sc.
     specialize (A _ I). cbn beta iota in A. rewrite N, forallb_forall in A. specialize (A _ J). cbn beta iota in A. subst b. rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc) in A. discriminate A.
-  - intros m r c d X. inversion X.
   - intros c d x Wc Wd Xc Xd El Sc Sd La. unfold Some_unit in *. destruct (c_line c) eqn:Lc.
     + destruct (who_begun _ _ _ Wc Xc Lc) as (y & Y & -> & _). destruct (who_begun _ _ _ Wd Xd (eq_sym El)) as (y' & Y' & -> & _). replace y' with y by congruence. lia.
     + destruct (who_files _ _ _ Wc Xc Lc) as (a & z & f & s & J & ->). destruct (who_files _ _ _ Wd Xd (eq_sym El)) as (a' & z' & f' & s' & J' & ->). cbn in *. subst f. unfold lifeb in F. rewrite forallb_forall in F. specialize (F _ J). cbn beta iota in F. rewrite forallb_forall in F. specialize (F _ J'). cbn beta iota in F.

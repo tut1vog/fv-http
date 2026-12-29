@@ -31,8 +31,8 @@
       is an execution, and once the server sends more of the response or
       resets the stream the facts are at odds.  If the server ends it there,
       the client was right by luck, and they agree ([TRJustEx.then_right]).
-    - [glued3_out]: a client that cuts the frames otherwise.  This is not
-      an execution of HF-X, and the facts are at odds. *)
+    - [glued3_cuts]: a client that cuts the frames otherwise.  That is
+      on record ([TRConn3.Cuts3]); of the messages it says nothing. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx
   HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH3ControlWire HFH3Control HFH3Transport HFH3Message HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFHpackWire QARead QAPair TRSafe TRBook TRSurplusEx TRCommon TRHop TRNumber TROrigin TRActualEx TRCheck TRObserve TRGate HFXH3Free HFXH3Units HFXH3Life TRConn3 TRVia3.
@@ -222,9 +222,8 @@ Qed.
 (** Whatever is said on the client's connection, with each its own. *)
 Theorem own_in_step l : ran3 turner3 (both3 0 l) -> InStep3 (both3 0 l).
 Proof.
-  intros R. destruct (both3_up 0 l) as (_ & _ & _ & Pk & Gv). split; [exact (both3_ups _ _ R)|]. split.
-  - intros i k a src h v _ I H _. rewrite Gv in I. destruct I as [I|[I|[]]]; injection I as <- <- <- <-; cbn [in_hand] in H; rewrite Pk in H; injection H as <-; [exact (both3_caused 0 l 1 Nat.lt_1_2)|exact (both3_caused 0 l 0 Nat.lt_0_2)].
-  - intros x src h m c g l0 s I _ H _ _ _ _ Ig _. rewrite Gv in I. destruct I as [I|[I|[]]]; injection I as <- <-; cbn [in_hand] in H; rewrite Pk in H; injection H as <-; rewrite (proj1 (both3_up 0 l)) in Ig; vm_compute in Ig; (destruct Ig as [Ig|[]]; now injection Ig).
+  intros R. destruct (both3_up 0 l) as (_ & _ & _ & Pk & Gv). split; [exact (both3_ups _ _ R)|].
+  intros i k a src h v _ I H _. rewrite Gv in I. destruct I as [I|[I|[]]]; injection I as <- <- <- <-; cbn [in_hand] in H; rewrite Pk in H; injection H as <-; [exact (both3_caused 0 l 1 Nat.lt_1_2)|exact (both3_caused 0 l 0 Nat.lt_0_2)].
 Qed.
 Ltac sound3 := match goal with |- Sound3 ?w _ => apply (sound3_right w _ [0; 4]);
   [intros [|[|[|[|[|i]]]]] N; try (exfalso; apply N; cbn; tauto); split; vm_compute; reflexivity
@@ -234,12 +233,12 @@ Theorem both3_sound w : Sound3 w (xs (asks3 ++ replies3)).
 Proof. destruct w; sound3. Qed.
 Theorem both3_right : ran3 turner3 (both3 0 replies3) /\ InStep3 (both3 0 replies3) /\ Core (All3 (both3 0 replies3)).
 Proof.
-  pose proof (both3_run 0 Nat.lt_0_2) as R. pose proof (own_in_step _ R) as I. split; [exact R|]. split; [exact I|]. destruct R as (s & R). refine (via3_core _ _ _ _ _ R _ I). unfold Dn3. pose proof (via3_wire _ _ _ _ _ R) as W. refine (conn3_core _ _ W _ _); rewrite both3_conn; [exact both3_sound|apply promptb_right; vm_compute; reflexivity].
+  pose proof (both3_run 0 Nat.lt_0_2) as R. pose proof (own_in_step _ R) as I. split; [exact R|]. split; [exact I|]. destruct R as (s & R). refine (via3_core _ _ _ _ _ R _ I). unfold Dn3. pose proof (via3_wire _ _ _ _ _ R) as W. refine (conn3_core _ _ W _ _ _); rewrite both3_conn; [exact both3_sound|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity].
 Qed.
 Theorem both3_wrong : ran3 turner3 (both3 1 replies3) /\ ~ Core (All3 (both3 1 replies3)).
 Proof.
   destruct (both3_run 1 Nat.lt_1_2) as (s & R). split; [exists s; exact R|]. destruct (both3_up 1 replies3) as (_ & _ & _ & Pk & Gv).
-  refine (via3_wrong _ _ _ (both3 1 replies3) s 0 0 ans (OfHand 1) hb (ClientRequest 4) (0, 10, true, false) R (both3_straight 1 _) eq_refl _ _ _ (both3_caused 1 _ 1 Nat.lt_1_2) _); [rewrite Gv; right; now left|cbn [in_hand]; rewrite Pk; reflexivity|unfold put3; rewrite both3_conn; vm_compute; reflexivity|discriminate].
+  refine (via3_wrong _ _ _ (both3 1 replies3) s 0 0 ans (OfHand 1) hb (ClientRequest 4) (0, 10, true, false) R (both3_straight 1 _) eq_refl _ _ _ (both3_caused 1 _ 1 Nat.lt_1_2) _); [rewrite Gv; right; now left|cbn [in_hand]; rewrite Pk; reflexivity|split; [unfold put3; rewrite both3_conn; vm_compute; reflexivity|rewrite both3_conn; apply in_turn_at; [vm_compute; reflexivity|reflexivity]]|discriminate].
 Qed.
 (** What there is of the connections, on either side. *)
 Definition conns3 (t : list (pev F)) : list cev * (nat -> list HFXRun.xev) := (conn_ t, fun c => up_ev c t).
@@ -263,10 +262,10 @@ Lemma cut_sound w : Sound3 w (xs (asks3 ++ cut_replies)).
 Proof. destruct w; sound3. Qed.
 Theorem short3_in_step : InStep3 (both3 0 cut_replies) /\ Core (All3 (both3 0 cut_replies)) /\
   In (((0, 0), ans), OfHand 0) (gives (both3 0 cut_replies)) /\ out3 0 (conn_ (both3 0 cut_replies)) = [PHead (Some (fst (fst ans)))] /\ ~ Renders3 ans [PHead (Some (fst (fst ans)))] /\
-  Conn3 (conn_ (both3 0 cut_replies)) (Says (claim3 0 false (0, 5, true, true))).
+  Conn3 (conn_ (both3 0 cut_replies)) (Says (claim3 true 0 false (0, 5, true, true))).
 Proof.
   pose proof (own_in_step _ short3_run) as I. split; [exact I|]. split.
-  { destruct short3_run as (s & R). refine (via3_core _ _ _ _ _ R _ I). unfold Dn3. refine (conn3_core _ _ (via3_wire _ _ _ _ _ R) _ _); rewrite both3_conn; [exact cut_sound|apply promptb_right; vm_compute; reflexivity]. }
+  { destruct short3_run as (s & R). refine (via3_core _ _ _ _ _ R _ I). unfold Dn3. refine (conn3_core _ _ (via3_wire _ _ _ _ _ R) _ _ _); rewrite both3_conn; [exact cut_sound|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]. }
   split; [rewrite (proj2 (proj2 (proj2 (proj2 (both3_up 0 cut_replies))))); right; now left|]. rewrite both3_conn. split; [vm_compute; reflexivity|]. split.
   - unfold Renders3. change ans with ([(B ":status", B "200")], B "abc", @nil field). cbn [fst]. replace (HFXH2Front.interim_fields [(B ":status", B "200")]) with false by (vm_compute; reflexivity). intros (ds & rest & E & Ed & _). injection E as E. symmetry in E. apply app_eq_nil in E as [E _]. destruct ds; [discriminate Ed|discriminate E].
   - refine (N_done _ false 0 (asks3 ++ removelast cut_replies) [] (written AtServer 0 (xs (asks3 ++ cut_replies))) _ eq_refl _ _ _); [vm_compute; reflexivity| |vm_compute; now left].
@@ -283,10 +282,10 @@ Definition len_t : bytes := [x01; x06] ++ blk_len.
 Definition len_cut : list cev := asks3 ++ [CX (XSay AtServer 0 len_t (UFrame (FHeaders blk_len)) (Some with_len)); fin_ 0; come 0 8; CX (XRead AtClient 0 len_t (UFrame (FHeaders blk_len))); CX (XDec AtClient (Deliver (sec_ 0 blk_len) with_len None) 0); CEnd AtClient 0; CDone AtClient 0].
 Theorem no_length : HFH3Message.length_ok (fst (fst ans)) [].
 Proof. left. vm_compute. reflexivity. Qed.
-Theorem length_cut : decode_section (start 0) false (sec_ 0 blk_len) = Decoded with_len /\ CRun len_cut (state_ len_cut) /\ Core (Conn3 len_cut) /\ Conn3 len_cut (Says (claim3 0 false (0, 8, true, true))) /\
+Theorem length_cut : decode_section (start 0) false (sec_ 0 blk_len) = Decoded with_len /\ CRun len_cut (state_ len_cut) /\ Core (Conn3 len_cut) /\ Conn3 len_cut (Says (claim3 false 0 false (0, 8, true, true))) /\
   out3 0 len_cut = [PHead (Some with_len)] /\ ~ HFH3Message.length_ok with_len [].
 Proof.
-  split; [vm_compute; reflexivity|]. assert (R : CRun len_cut (state_ len_cut)) by (apply goes_; vm_compute; reflexivity). split; [exact R|]. split; [refine (conn3_core _ _ R _ _); [intros []; sound3|apply promptb_right; vm_compute; reflexivity]|]. split.
+  split; [vm_compute; reflexivity|]. assert (R : CRun len_cut (state_ len_cut)) by (apply goes_; vm_compute; reflexivity). split; [exact R|]. split; [refine (conn3_core _ _ R _ _ _); [intros []; sound3|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]|]. split.
   - refine (N_fin _ false 0 (firstn 15 len_cut) (skipn 16 len_cut) _ eq_refl _ _); [reflexivity|vm_compute; now left].
   - split; [vm_compute; reflexivity|]. intros [E|D]; [vm_compute in E; discriminate E|]. destruct D as [_ D]. replace (cl_elems (field_values s_content_length with_len)) with [B "3"] in D by (vm_compute; reflexivity). inversion D as [|v l [_ E] _]; subst. vm_compute in E. discriminate E.
 Qed.
@@ -297,23 +296,23 @@ Theorem waits3 : spans3 false 0 (place 0 0 (fun _ => None) (heard AtClient 0 (xs
 Proof.
   split; [reflexivity|]. split; [reflexivity|]. intros d D j. destruct (d j) as [fs|] eqn:E; [|reflexivity]. destruct (D _ _ E) as (s & f & I & _). exfalso. vm_compute in I. repeat (destruct I as [I|I]; [discriminate I|]). destruct I.
 Qed.
-Theorem reset3_one_way t c : Conn3 t (Says c) -> c_ext c = Broken -> exists up i, c_line c = inl (i, up) /\ In (XReset (wr up) i) (xs t).
+Theorem reset3_one_way t c : Conn3 t (Says c) -> c_ext c = Broken -> exists up i, c_line c = (i, up) /\ In (XReset (wr up) i) (xs t).
 Proof.
-  intros H B. inversion H as [up j t1 t2 m Rq E I|up j t1 t2 m Rq E I|up j t1 t2 f z Rq E No I|up j t1 t2 d m Rq E D I|up j t1 t2 d m Rq E D I| |up j m I|up j m I]; subst c; try discriminate B; try (destruct m as [[[f z] l] h]; destruct h; discriminate B).
+  intros H B. inversion H as [up j t1 t2 m Rq E I|up j t1 t2 m Rq E I|up j t1 t2 f z Rq E No I|up j t1 t2 d m Rq E D I|up j t1 t2 d m Rq E D I| |]; subst c; try discriminate B; try (destruct m as [[[f z] l] h]; destruct h; discriminate B).
   exists up, j. split; [reflexivity|]. rewrite E, xs_app. apply in_or_app. right. now left.
 Qed.
 Definition given_up : list cev := asks3 ++ [say_h 0; say_h 4; come 0 5; get_h 0; dec_h 0; CX (XReset AtServer 0); say_d 4; fin_ 4; come 4 10; get_h 4; get_d 4; dec_h 4; CEnd AtClient 4; CDone AtClient 4].
-Theorem reset3_fine : Core (Conn3 given_up) /\ Conn3 given_up (Says (Claim (Some 0) (inl (0, false)) 0 5 Broken true)) /\ Conn3 given_up (Says (claim3 0 true (0, 13, true, true))) /\ Conn3 given_up (Says (claim3 4 false (0, 10, true, true))).
+Theorem reset3_fine : Core (Conn3 given_up) /\ Conn3 given_up (Says (Claim None (0, false) 0 5 Broken true)) /\ Conn3 given_up (Says (claim3 false 0 true (0, 13, true, true))) /\ Conn3 given_up (Says (claim3 false 4 false (0, 10, true, true))).
 Proof.
-  split; [refine (conn3_core _ _ (goes_ given_up _) _ _); [vm_compute; reflexivity|intros []; sound3|apply promptb_right; vm_compute; reflexivity]|]. split; [|split].
+  split; [refine (conn3_core _ _ (goes_ given_up _) _ _ _); [vm_compute; reflexivity|intros []; sound3|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]|]. split; [|split].
   - refine (N_reset _ false 0 (asks3 ++ [say_h 0; say_h 4; come 0 5; get_h 0; dec_h 0]) [say_d 4; fin_ 4; come 4 10; get_h 4; get_d 4; dec_h 4; CEnd AtClient 4; CDone AtClient 4] 0 5 eq_refl _ _ _); [reflexivity| |vm_compute; now left]. intros I. vm_compute in I. repeat (destruct I as [I|I]; [discriminate I|]). destruct I.
   - refine (N_fin _ true 0 (firstn 1 asks3) (skipn 2 given_up) _ eq_refl _ _); [reflexivity|vm_compute; now left].
   - refine (N_fin _ false 4 (asks3 ++ [say_h 0; say_h 4; come 0 5; get_h 0; dec_h 0; CX (XReset AtServer 0); say_d 4]) [come 4 10; get_h 4; get_d 4; dec_h 4; CEnd AtClient 4; CDone AtClient 4] _ eq_refl _ _); [reflexivity|vm_compute; now left].
 Qed.
 Definition ended_reset : list cev := asks3 ++ [say_h 0; say_d 0; fin_ 0; CX (XReset AtServer 0)].
-Theorem late_reset3 : Core (Conn3 ended_reset) /\ Conn3 ended_reset (Says (claim3 0 false (0, 10, true, true))).
+Theorem late_reset3 : Core (Conn3 ended_reset) /\ Conn3 ended_reset (Says (claim3 false 0 false (0, 10, true, true))).
 Proof.
-  split; [refine (conn3_core _ _ (goes_ ended_reset _) _ _); [vm_compute; reflexivity|intros []; sound3|apply promptb_right; vm_compute; reflexivity]|].
+  split; [refine (conn3_core _ _ (goes_ ended_reset _) _ _ _); [vm_compute; reflexivity|intros []; sound3|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]|].
   refine (N_fin _ false 0 (asks3 ++ [say_h 0; say_d 0]) [CX (XReset AtServer 0)] _ eq_refl _ _); [reflexivity|vm_compute; now left].
 Qed.
 
@@ -334,5 +333,5 @@ Proof.
   - refine (early3_out _ _ R S false 0 _ _ _ 0 5 eq_refl E D I _ _ _); [lia|vm_compute; repeat (try (left; reflexivity); right)|intros N; vm_compute in N; repeat (destruct N as [N|N]; [discriminate N|]); destruct N].
 Qed.
 Definition glued : list cev := asks3 ++ [say_h 0; say_d 0; fin_ 0; come 0 10; CX (XRead AtClient 0 (head_t ++ data_t) (UFrame (FHeaders (blk_ok ++ data_t))))].
-Theorem glued3_out : ~ Core (Conn3 glued).
-Proof. refine (cut3_out glued false 0 0 5 0 10 _ _ _ _); [vm_compute; now left|vm_compute; now left|cbn; lia|discriminate]. Qed.
+Theorem glued3_cuts : ~ Core (Cuts3 glued).
+Proof. refine (cuts_out glued false 0 0 5 0 10 _ _ _ _); [vm_compute; now left|vm_compute; now left|cbn; lia|discriminate]. Qed.

@@ -104,7 +104,7 @@ Theorem unlabel_step t : Fair_hops cd sd t -> InStep cd sd (un t).
 Proof.
   intros Fh. destruct (unlabel_same t) as (Ed & Eu & _). assert (N : forall x src h, Began cd sd (un t) x src -> hand_of cd sd (un t) src = Some h -> False).
   { intros x src h B H. rewrite (unlabel_own _ _ _ (proj2 (began_put _ _ _ _ _ B))) in H. discriminate H. }
-  split; [|split; [intros x src h B H; destruct (N _ _ _ B H)|intros x src h w g l s B H; destruct (N _ _ _ B H)]].
+  split; [|intros x src h B H; destruct (N _ _ _ B H)].
   intros h. specialize (Fh h). destruct h as [c|]; cbn [TRAcross.hop_ev] in *; [rewrite Eu|rewrite Ed]; exact Fh.
 Qed.
 End Trust.
