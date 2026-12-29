@@ -113,16 +113,16 @@ Theorem just_o_due t s : Run t s -> True_to t -> Justified_o t -> Due_ (Dn (down
 Proof.
   intros R Tr J m i c p q (x & src & I & _ & -> & E) _. destruct (hand_b F B t src) as [h|] eqn:H; [|discriminate E]. injection E as -> ->. pose proof (just_o_lasts _ _ _ _ _ R J I H) as W. destruct src as [|k|k]; try discriminate H. exact (Tr k _ _ H W).
 Qed.
-Theorem just_o_step t s : Run t s -> True_to t -> Justified_o t -> Core (Dn (downs_b t)) -> (forall c, Core (Up (ups_b c t))) -> Finals (Dn (downs_b t)) (UpB t) (GivenB F B Stood atp t) ->
+Theorem just_o_step t s : Run t s -> True_to t -> Justified_o t -> Core (Dn (downs_b t)) -> (forall c, Core (Up (ups_b c t))) ->
   InStepB F B Dn Stood Up atq atp t /\ Core (AllB F B Dn Stood Asked Up atq atp t) /\ Known (AllB F B Dn Stood Asked Up atq atp t).
 Proof.
-  intros R Tr J Cd Cu Fi. assert (St : InStepB F B Dn Stood Up atq atp t) by (split; [exact Cd|]; split; [exact Cu|]; split; [exact (just_o_due _ _ R Tr J)|exact Fi]).
+  intros R Tr J Cd Cu. assert (St : InStepB F B Dn Stood Up atq atp t) by (split; [exact Cd|]; split; [exact Cu|]; exact (just_o_due _ _ R Tr J)).
   split; [exact St|]. exact (proj1 (run_is _ _ G d0 _ _ _ _ _ _ _ _ Dk Uk _ _ R) St).
 Qed.
 Theorem step_just_o t s t1 e srcs t2 x src m q : Asked_first -> Run t s -> Told_by t -> InStepB F B Dn Stood Up atq atp t -> t = t1 ++ BGive e srcs :: t2 -> In (x, src) (combine (f_puts F e) srcs) ->
   Stood (downs_b t) x m -> Dn (downs_b t) (Answers m q) -> Grounds_o t1 x src.
 Proof.
-  intros A R Tr (_ & _ & D & _) E I S An h H. assert (R1 : exists s1, Run t1 s1) by (rewrite E in R; exact (brun_prefix _ _ _ _ _ _ _ R)). destruct R1 as (s1 & R1). destruct (asked_first _ _ _ _ A R1 H) as (o & W).
+  intros A R Tr (_ & _ & D) E I S An h H. assert (R1 : exists s1, Run t1 s1) by (rewrite E in R; exact (brun_prefix _ _ _ _ _ _ _ R)). destruct R1 as (s1 & R1). destruct (asked_first _ _ _ _ A R1 H) as (o & W).
   assert (H' : hand_b F B t src = Some h) by (rewrite E; exact (hand_more _ _ _ _ H)). assert (Ig : In (x, src) (gives_b t)). { rewrite E. destruct (records_stay F B t1 (BGive e srcs :: t2)) as (_ & _ & _ & -> & _). apply in_or_app. right. unfold gives_b. cbn [flat_map]. apply in_or_app. now left. }
   assert (W' : Whose t h (ClientRequest (fst (f_at F x)))).
   { destruct src as [|k|k]; try discriminate H'. apply (Tr k _ _ H'). refine (D m _ _ _ q _ An). exists x, (OfHand k). rewrite H'. auto. }

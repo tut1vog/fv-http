@@ -55,9 +55,8 @@ Proof.
 Qed.
 Theorem turned_right : ran2 turner (story 0) /\ InStep_ (story 0).
 Proof.
-  pose proof (either_run 0 Nat.lt_0_2) as R. split; [exact R|]. split; [apply (story_ups 2 _ _ R (story_more 0)); vm_compute; reflexivity|]. split.
-  - intros i k a src h v I H _. rewrite story_gives in I. destruct I as [I|[]]. injection I as <- <- <- <-. vm_compute in H. injection H as <-. exact (story_caused 0 0 Nat.lt_0_2 ha eq_refl).
-  - intros x src h m c g l s I _ H _ _ _ _ Ig _. rewrite story_gives in I. destruct I as [I|[]]. injection I as <- <-. vm_compute in H. injection H as <-. vm_compute in Ig. destruct Ig as [Ig|[]]. now injection Ig.
+  pose proof (either_run 0 Nat.lt_0_2) as R. split; [exact R|]. split; [apply (story_ups 2 _ _ R (story_more 0)); vm_compute; reflexivity|].
+  intros i k a src h v I H _. rewrite story_gives in I. destruct I as [I|[]]. injection I as <- <- <- <-. vm_compute in H. injection H as <-. exact (story_caused 0 0 Nat.lt_0_2 ha eq_refl).
 Qed.
 Theorem turned_wrong : ran2 turner (story 1) /\ ~ Core (All_ (story 1)) /\ ~ InStep_ (story 1) /\ conns (story 1) = conns (story 0).
 Proof.
@@ -116,9 +115,8 @@ Proof.
     - exists [], [[HFH2Frames.Head false [(B ":status", B "200")]; HFH2Frames.Chunk true (B "no")]]. split; [vm_compute; reflexivity|]. constructor; [exact no_renders|constructor].
     - exists [], []. split; [vm_compute; reflexivity|constructor]. }
   assert (I : InStep_ soon).
-  { split; [intros c; apply (story_ups 0 _ _ R); [|reflexivity]; intros c0 _; unfold soon, up_ev; rewrite !flat_map_app; vm_compute; reflexivity|]. split.
-    - intros i k a src h v J H _. vm_compute in J. destruct J as [J|[]]. injection J as <- <- <- <-. discriminate H.
-    - intros x src h m c g l s J _ H. vm_compute in J. destruct J as [J|[]]. injection J as <- <-. discriminate H. }
+  { split; [intros c; apply (story_ups 0 _ _ R); [|reflexivity]; intros c0 _; unfold soon, up_ev; rewrite !flat_map_app; vm_compute; reflexivity|].
+    intros i k a src h v J H _. vm_compute in J. destruct J as [J|[]]. injection J as <- <- <- <-. discriminate H. }
   split; [exact R|]. split; [exact I|]. split; [destruct R as (s & R); exact (via_core _ _ _ _ _ _ _ R I)|]. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. split.
   - exists (kept_units Client 1 (told early)). split; [exact (proj1 (proj2 answered_early))|]. replace (events_of _) with [HFH2Frames.Head false [(B ":status", B "200")]; HFH2Frames.Chunk true (B "no")] by (vm_compute; reflexivity). exact no_renders.
   - intros m [N (m0 & u & -> & Fu)]. destruct (parts (kept_units Server 1 (told early))) as [|p ps] eqn:E; [discriminate N|]. injection N as N. vm_compute in E. injection E as E _. rewrite N in E. destruct m0 as [|a m0]; [|injection E as _ E; destruct (app_cons_not_nil _ _ _ E)].

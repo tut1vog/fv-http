@@ -70,22 +70,26 @@ Definition Fair_hops (t : list (pev F)) : Prop := forall h, BoundaryB (hop_ev t 
 (** What is given for a request is made of the answer to one sent for it,
     whether or not that has been read to its end. *)
 Definition BackTo (t : list (pev F)) : Prop := forall x src h, Began t x src -> hand_of t src = Some h -> Caused t h (ClientRequest (ri_group x)).
-(** A final one is made of a final one. *)
+(** A final one is made of a final one.  This is asked apart: it is not of
+    being out of step (SD-2.0-X). *)
 Definition FinalTo (t : list (pev F)) : Prop := forall x src h w g l s, Began t x src -> hand_of t src = Some h -> In (x, true, w) (gives_ (down_ev (F := F) t)) -> In (g, l, s) (gives_ (up_ev (h_conn h) t)) -> ri_at g = h_at h -> l = true.
-Definition Fair (t : list (pev F)) : Prop := Fair_hops t /\ BackTo t /\ FinalTo t.
+Definition Fair (t : list (pev F)) : Prop := Fair_hops t /\ BackTo t.
 (** The same, asked only of what is given to a request that has been come
     upon.  What stands at [p] was given to a request that had been come upon. *)
 Definition Asked_ (t : list xev) (p : nat) : Prop := exists a n, nth_error (bk_back (book_of t)) p = Some (Some (a, n)).
 Definition Due (t : list (pev F)) : Prop := forall x src h, Began t x src -> hand_of t src = Some h -> Asked_ (down_ev (F := F) t) (ri_at x) -> Caused t h (ClientRequest (ri_group x)).
-Definition InStep (t : list (pev F)) : Prop := Fair_hops t /\ Due t /\ FinalTo t.
+Definition InStep (t : list (pev F)) : Prop := Fair_hops t /\ Due t.
 Theorem fair_instep t : Fair t -> InStep t.
-Proof. intros (A & B & C). split; [exact A|]. split; [intros x src h Be H _; exact (B _ _ _ Be H)|exact C]. Qed.
+Proof. intros (A & B). split; [exact A|]. intros x src h Be H _. exact (B _ _ _ Be H). Qed.
 Theorem fair_core t s : PairR t s -> Fair t -> Core (Actual t).
 Proof.
-  intros R (Fh & Fd & Fl). assert (Hp : forall h, Core (Wire (hop_ev t h))).
+  intros R (Fh & Fd). assert (Hp : forall h, Core (Wire (hop_ev t h))).
   { intros h. destruct (hop_run _ _ _ _ _ _ _ Sd Su _ _ h R) as (r & c & d & b & So & Rh). exact (proj2 (hop_is _ _ _ So _ _ Rh) (Fh h)). }
   pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd.
-  apply hops_core; [exact Hp| |].
+  apply hops_core; [exact Hp|]. apply crossed_of.
+  - intros m q r A Re O. apply join_answers in A as (h0 & m0 & q0 & A & -> & ->). apply join_stray in O as (h1 & m1 & O & ->). apply join_relays in Re. apply wire_answers in A as (g0 & l0 & w0 & a0 & n0 & _ & L0 & -> & _).
+    destruct (really_relays _ _ _ _ R Re) as [(x & src & h & B & E & Em & Er)|(y & k & i & v & t1 & t2 & a & _ & _ & _ & _ & _ & Em & _)]; [|discriminate Em].
+    apply wire_stray in O as (g & l & w & _ & Lg & ->). unfold down_at, up_at, spot_on in Em, Er. cbn [fst snd] in Em, Er. injection Er as -> Er. injection Em as -> Em. cbn [TRAcross.hop_ev] in *. destruct (Fd _ _ _ B E) as (j0 & z & (a1 & n1 & L1 & _) & _). congruence.
   - intros m q r q' A Re A'. apply join_answers in A as (h0 & m0 & q0 & A & -> & ->). apply join_answers in A' as (h1 & m1 & q1 & A' & -> & ->). apply join_relays in Re. destruct (really_relays _ _ _ _ R Re) as [(x & src & h & B & E & Em & Er)|(y & k & i & v & t1 & t2 & a & I & S & Et & K & At & Em & Er)].
     2:{ exfalso. apply wire_answers in A as (? & ? & ? & ? & ? & _ & _ & -> & _). discriminate Em. }
     apply wire_answers in A as (x' & l & w & a & na & Ix & Lx & -> & ->). apply wire_answers in A' as (g & l' & w' & b & nb & Ig & Lg & -> & ->). unfold down_at, up_at, spot_on in *. cbn [fst snd] in *. injection Em as -> Em. injection Er as -> Er. symmetry in Em, Er. cbn [TRAcross.hop_ev] in *.
@@ -104,17 +108,10 @@ Proof.
       pose proof (stand_label rd cd sd Sd Pd _ _ _ _ _ Rd (gives_in _ _ _ _ Ix) Lx) as Q. rewrite Et in R. destruct (joint_at _ _ _ _ _ _ _ _ _ _ _ R) as (s1 & s2 & R1 & Hs). assert (Sh : shown (p_dn s1) (ri_group x) v) by (inversion Hs as [| | | |? ? ? _ Hp']; subst; inversion Hp'; subst; assumption).
       pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R1) as Rd1. pose proof (proj2 (shown_stand rd cd sd Sd _ _ _ _ Rd1 Sh) _ At) as Q1. assert (Ed : down_ev (F := F) t = down_ev (F := F) t1 ++ down_ev (F := F) (PHold (F := F) (ri_group x) v :: t2)) by (rewrite Et; apply flat_map_app).
       rewrite Ed in Rd, Q. pose proof (stand_stays rd cd sd Sd Pd _ _ _ _ _ _ Rd1 Rd Q1 (fun b1 Rb => run_det rd cd sd _ _ _ Rb Rd1)) as Q2. exact (stand_one _ _ _ _ _ Q2 Q).
-  - intros m r c d Re Jc Jd Ec Ed Sc Sdd La. apply join_relays in Re. apply join_says in Jc as (h0 & c0 & Pc & ->). apply join_says in Jd as (h1 & d0 & Pd0 & ->). rewrite at_on in Ec, Ed. cbn [on_hop c_last] in *.
-    destruct (really_relays _ _ _ _ R Re) as [(x & src & h & B & E & -> & ->)|(y & k & i & v & t1 & t2 & a & _ & _ & _ & _ & _ & -> & ->)].
-    + unfold down_at, up_at, spot_on in *. unfold c_at in Ec, Ed. cbn [fst snd] in Ec, Ed. injection Ec as -> Ec1 Ec2. injection Ed as -> Ed1 Ed2. destruct (began_put _ _ _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ _ _ _ _ _ _ _ R Gx) as (l & w & Mx).
-      assert (l = true) as ->.
-      { rewrite <- (claim_last _ _ _ Sd _ _ _ _ _ _ Rd (Hp None) Mx Pc Ec1 Ec2 Sc). exact La. }
-      destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). cbn [TRAcross.hop_ev] in Pd0. destruct (claim_give _ _ _ Su _ _ _ Ru (Hp (Some (h_conn h))) Pd0 Ed1 Sdd) as (g & sg & Ig & Eg). rewrite Ed2 in Eg. exact (Fl _ _ _ _ _ _ _ B E Mx Ig Eg).
-    + unfold down_at, spot_on, c_at in Ed. cbn [fst snd] in Ed. injection Ed as -> Ed1 Ed2. inversion Pd0; subst; cbn in *; try discriminate; reflexivity.
 Qed.
 
 (** What [SafeW] asks is that, for what was read to its end. *)
-Theorem read_fair t s own : PairR t s -> DownE cd sd t -> (forall c, BoundaryB (up_ev c t) /\ HopB (up_ev c t) /\ Level (up_ev c t)) -> GivenBack cd sd own t -> FinalToo cd sd t -> Agreed cd sd t -> Fresh cd sd own t -> Read_whole cd sd t -> Fair t.
+Theorem read_fair t s own : PairR t s -> DownE cd sd t -> (forall c, BoundaryB (up_ev c t) /\ HopB (up_ev c t) /\ Level (up_ev c t)) -> GivenBack cd sd own t -> FinalToo cd sd t -> Agreed cd sd t -> Fresh cd sd own t -> Read_whole cd sd t -> Fair t /\ FinalTo t.
 Proof.
   intros R Dn Up Gb Ft Ag Fr W.
   assert (Fh : Fair_hops t).
@@ -124,7 +121,7 @@ Proof.
     { unfold Read_whole, read_wholeb in W. rewrite forallb_forall in W. specialize (W _ Gx). cbn [snd] in W. destruct src as [|k|k]; try discriminate H. cbn [whole_src TROrigin.hand_of TRPairs.read_of] in *. rewrite H in *. unfold whole_view in W. destruct (h_view h) as [n r|]; [eauto|discriminate W]. }
     destruct E as (n & r & E). destruct (read_hand _ _ _ _ _ _ R E) as (_ & e & fin & N). destruct (read_file _ _ (nth_error_In _ _ N)) as (w & J). cbn [rd_owner rd_from rd_to rd_final] in J.
     destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). destruct (Ag (Some (h_conn h))) as [_ St]. cbn [TRAcross.hop_ev] in St. exists n, r, e, fin, w. split; [exact E|]. split; [exact N|]. split; [exact J|]. exact (file_some _ _ _ _ _ _ _ _ _ _ Ru St J). }
-  split; [exact Fh|]. split.
+  split; [split; [exact Fh|]|].
   - intros x src h B H. destruct (Rd_ _ _ _ B H) as (n & r & e & fin & w & E & _ & J & Lt). destruct (began_put _ _ _ _ _ B) as [Po Gx]. destruct (numbers_old _ _ _ _ _ _ (proj1 (Fr _ _ Gx)) (Gb _ _ _ _ _ Po E)) as (z & Nz & Oz). exists (h_for h), z. split; [|split; [exact Nz|exact Oz]].
     apply (proj1 (proj2 (Up (h_conn h))) _ _ _ _ (file_took _ _ _ _ _ _ J)). lia.
   - intros x src h w0 g l s0 B H Mx Ig Eg. destruct (Rd_ _ _ _ B H) as (n & r & e & fin & w & E & N & J & Lt). destruct (began_put _ _ _ _ _ B) as [_ Gx]. pose proof (last_final _ _ _ _ _ _ _ (qa_pair_down _ _ _ _ _ _ _ _ _ R) Mx) as Fi.
@@ -137,6 +134,6 @@ Qed.
     if its number [own] is no exchange's ([Fresh]). *)
 Theorem secure_actual ref own t s : PairR t s -> Secure cd sd own ref t -> Agreed cd sd t -> Fresh cd sd own t -> ~ ActualDesync t.
 Proof.
-  intros R ((H & Dn) & W & _) Ag Fr N. apply N. destruct (proj1 (whole_safe _ _ _ _ _ _ _ own ref _ _ R) H) as (Up & Gb & Ft & _). exact (fair_core _ _ R (read_fair _ _ _ R Dn Up Gb Ft Ag Fr W)).
+  intros R ((H & Dn) & W & _) Ag Fr N. apply N. destruct (proj1 (whole_safe _ _ _ _ _ _ _ own ref _ _ R) H) as (Up & Gb & Ft & _). exact (fair_core _ _ R (proj1 (read_fair _ _ _ R Dn Up Gb Ft Ag Fr W))).
 Qed.
 End Actual.

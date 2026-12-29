@@ -201,7 +201,7 @@ Qed.
 (** It goes by its own numbers, and the server had answered nothing. *)
 Theorem idle1_grounded : exists m, let as_i := map (ev1 cx HFMultiEx.origin_idle F1) (TRLinkedEx.idler m) in (exists (G : plan F1 (h1_back cx HFMultiEx.origin_idle)) s, BRun G (jfresh : f_st F1) as_i s) /\ Justified_o F1 (h1_back cx HFMultiEx.origin_idle) Takes1 as_i /\ ~ TRActual.InStep cl2 px (TRLinkedEx.idler m).
 Proof.
-  destruct idle_stays as (m & (s & R) & _ & N). exists m. apply QAPair.qa_pair_std in R. pose proof (into_b _ _ _ _ _ _ _ R) as Rb. split; [exists (plan1 cx HFMultiEx.origin_idle F1 eager), (st1 cx HFMultiEx.origin_idle F1 s); exact Rb|]. split; [|exact N].
+  destruct idle_stays as (m & (s & R) & _ & N). exists m. apply QAPair.qa_pair_std in R. pose proof (into_b _ _ _ _ _ _ _ R) as Rb. split; [exists (plan1 cx HFMultiEx.origin_idle F1 eager), (st1 cx HFMultiEx.origin_idle F1 s); exact Rb|]. split; [|exact (proj1 N)].
   apply (check1_right _ _ _ _ _ _ _ Rb). vm_compute. reflexivity.
 Qed.
 End Earlier.

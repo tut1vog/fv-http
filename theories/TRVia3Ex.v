@@ -222,9 +222,8 @@ Qed.
 (** Whatever is said on the client's connection, with each its own. *)
 Theorem own_in_step l : ran3 turner3 (both3 0 l) -> InStep3 (both3 0 l).
 Proof.
-  intros R. destruct (both3_up 0 l) as (_ & _ & _ & Pk & Gv). split; [exact (both3_ups _ _ R)|]. split.
-  - intros i k a src h v _ I H _. rewrite Gv in I. destruct I as [I|[I|[]]]; injection I as <- <- <- <-; cbn [in_hand] in H; rewrite Pk in H; injection H as <-; [exact (both3_caused 0 l 1 Nat.lt_1_2)|exact (both3_caused 0 l 0 Nat.lt_0_2)].
-  - intros x src h m c g l0 s I _ H _ _ _ _ Ig _. rewrite Gv in I. destruct I as [I|[I|[]]]; injection I as <- <-; cbn [in_hand] in H; rewrite Pk in H; injection H as <-; rewrite (proj1 (both3_up 0 l)) in Ig; vm_compute in Ig; (destruct Ig as [Ig|[]]; now injection Ig).
+  intros R. destruct (both3_up 0 l) as (_ & _ & _ & Pk & Gv). split; [exact (both3_ups _ _ R)|].
+  intros i k a src h v _ I H _. rewrite Gv in I. destruct I as [I|[I|[]]]; injection I as <- <- <- <-; cbn [in_hand] in H; rewrite Pk in H; injection H as <-; [exact (both3_caused 0 l 1 Nat.lt_1_2)|exact (both3_caused 0 l 0 Nat.lt_0_2)].
 Qed.
 Ltac sound3 := match goal with |- Sound3 ?w _ => apply (sound3_right w _ [0; 4]);
   [intros [|[|[|[|[|i]]]]] N; try (exfalso; apply N; cbn; tauto); split; vm_compute; reflexivity

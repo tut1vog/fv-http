@@ -148,9 +148,8 @@ Proof.
   - intros m q c d x y A Hc Hd Ec Ed _ _ Wc Wd. apply conn3_answers in A as (i & f & z & l & h & _ & _ & -> & ->). assert (Q : forall c0 j up n x0, Conn3 t (Says c0) -> c_at c0 = (inl (j, up), n) -> c_who c0 = Some x0 -> x0 = j).
     { intros c0 j up n x0 H E W. apply claims3 in H as [(up' & i' & _ & W' & L' & _)|(up' & i' & m' & -> & _)]; [|discriminate E]. unfold c_at in E. rewrite L' in E. congruence. }
     rewrite (Q _ _ _ _ _ Hc Ec Wc), (Q _ _ _ _ _ Hd Ed Wd). reflexivity.
-  - intros m q r q' _ H. destruct (conn3_plain _ _ _ H).
+  - intros m q r _ H. destruct (conn3_plain _ _ _ H).
   - intros m c H. inversion H.
-  - intros m r c d H. destruct (conn3_plain _ _ _ H).
   - intros c d x Hc Hd Wc Wd El Uc Ud La. unfold Some_unit in *. destruct (claims3 _ Hc) as [(up & i & Rq & _ & Lc & Kc)|(up & i & m & -> & _)]; [|discriminate La]. destruct (claims3 _ Hd) as [(up' & i' & _ & _ & Ld & Kd)|(up' & i' & m' & -> & _)]; [|rewrite Lc in El; discriminate El].
     rewrite Lc, Ld in El. injection El as <- <-. destruct (about3 _ _ _ (c_from c) Rq Kc ltac:(lia)) as (k & z & h & N & _). destruct (about3 _ _ _ (c_from d) Rq Kd ltac:(lia)) as (k' & z' & h' & N' & _). exact (proj2 (One _ _ _ _ _ _ _ _ _ _ _ _ N N') La).
   - intros m b b' H. inversion H.

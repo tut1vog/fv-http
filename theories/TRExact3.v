@@ -162,10 +162,9 @@ Proof.
   - intros m q c d x y A Hc Hd Ec Ed _ _ Wc Wd. apply answers3 in A as (i & f & -> & ->). assert (Q : forall c0 j up n x0, Wire3 t (Says c0) -> c_at c0 = ((j, up), n) -> c_who c0 = Some x0 -> x0 = j).
     { intros c0 j up n x0 Hq E W. destruct (says3 _ Hq) as (up' & i' & _ & L' & K). unfold c_at in E. rewrite L' in E. injection E as -> -> _. destruct K as [[K _]|[K _]]; rewrite K in W; unfold who3 in W; destruct (Bool.eqb up _); congruence. }
     rewrite (Q _ _ _ _ _ Hc Ec Wc), (Q _ _ _ _ _ Hd Ed Wd). reflexivity.
-  - intros m q r q' _ H. inversion H.
+  - intros m q r _ H. inversion H.
   - intros m c A Hc Ec Uc. destruct (c_who c) as [x|] eqn:Wc; [exfalso|reflexivity]. apply stray3 in A as (i & f & z & l & h & Rq & I & U & ->). destruct (says3 _ Hc) as (up & j & _ & L & K). unfold c_at in Ec. rewrite L in Ec. injection Ec as -> -> Ef. destruct K as [[K _]|[_ (_ & _ & G)]]; [rewrite K in Wc; discriminate Wc|].
     pose proof (put_some _ _ _ _ _ _ I) as Lz. apply No. right. right. left. pose proof (used_ _ _ Hc L ltac:(congruence) Uc) as Us. refine (DA_none _ _ _ _ _ f _ (T_put _ _ _ _ _ _ _ Rq I) _ (T_unasked _ _ _ _ _ _ Rq I U) (Us f _)); unfold Some_unit in Uc; lia.
-  - intros m r c d H. inversion H.
   - intros c d x Hc Hd Wc Wd El Uc Ud La. destruct (says3 _ Hc) as (up & i & Rq & Lc & Kc). destruct (says3 _ Hd) as (up' & i' & Rq' & Ld & Kd). rewrite Lc, Ld in El. injection El as <- <-. unfold who3 in *. destruct Kc as [[Kw Kc]|[Kw Kc]]; rewrite Kw in Wc; destruct Kd as [[Kw' Kd]|[Kw' Kd]]; rewrite Kw' in Wd; destruct up; try discriminate.
     + destruct Kc as (k & z & h & N & _), Kd as (k' & z' & h' & N' & _). exact (proj2 (msgs_one _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).
     + destruct Kc as (_ & (k & z & h & N & _) & _), Kd as (_ & (k' & z' & h' & N' & _) & _). exact (proj2 (msgs_one _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).

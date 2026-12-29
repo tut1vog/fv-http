@@ -93,9 +93,8 @@ Proof.
   assert (Se : forall c q o, SentB F B atq late_ c q o -> SentB F B atq (played F d0 Dn Stood B Up atq atp D U own_) c q o) by (intros c q o (x & I & C & Q & O); exists x; rewrite E5 in I; rewrite Eo in O; auto).
   assert (Se' : forall c q o, SentB F B atq (played F d0 Dn Stood B Up atq atp D U own_) c q o -> SentB F B atq late_ c q o) by (intros c q o (x & I & C & Q & O); exists x; rewrite E5, Eo; auto).
   assert (Gi : forall m i s, GivenB F B Stood atp late_ m i s -> GivenB F B Stood atp (played F d0 Dn Stood B Up atq atp D U own_) m i s) by (intros m i s (x & s0 & I & S & Ei & Es); exists x, s0; rewrite E6 in I; rewrite E1 in S; rewrite Eh in Es; auto).
-  destruct H as (H1 & H2 & H3 & H4). split; [rewrite E1; exact H1|]. split; [intros c; rewrite E2; exact (H2 c)|]. split.
-  - intros m i c p q Gv An. rewrite E1 in An. destruct (H3 _ _ _ _ _ (Gi _ _ _ Gv) An) as (q' & A & S). exists q'. rewrite E2. auto.
-  - intros m i c p x y Gv Hx Hy. rewrite E1 in Hx. rewrite E2 in Hy. exact (H4 _ _ _ _ _ _ (Gi _ _ _ Gv) Hx Hy).
+  destruct H as (H1 & H2 & H3). split; [rewrite E1; exact H1|]. split; [intros c; rewrite E2; exact (H2 c)|].
+  intros m i c p q Gv An. rewrite E1 in An. destruct (H3 _ _ _ _ _ (Gi _ _ _ Gv) An) as (q' & A & S). exists q'. rewrite E2. auto.
 Qed.
 Theorem late_groundless Takes l : ~ Justified_o F B Takes (late_ ++ l).
 Proof.

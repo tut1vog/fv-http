@@ -5,10 +5,10 @@
     on stream 1.
 
     - [idle2_run]: this is an execution;
-    - [idle2_unknown]: nothing in it contradicts itself, so it is not out
-      of step; and whose response that was is not known, so it is not in
-      step either.  [TRVia2Ex.turned_wrong] is the other case: there the
-      cause is known, and it is another request. *)
+    - [idle2_stray]: on each connection nothing contradicts itself; but
+      that response was made for no request, and is given for one, so it is
+      out of step.  [TRVia2Ex.turned_wrong] is the other case: there it was
+      made for another request. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFFlowEx HFExpectConnEx HFInterleave HFInterleaveEx
   HFXRun HFXInst HFXProxy HFXHops HFXLink HFXWhole HFXPairEx HFXOctets HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXH2Ex HFXH2PairEx QARead QAPair TRWholeEx TRSafe TRBook TRSurplusEx TRCommon TRHop TRNumber TROrigin TRActualEx TRCheck TRObserve TRStreams HSH2Proj TRLinkedEx TRGate TRVia2 TRVia2Ex.
@@ -90,16 +90,12 @@ Lemma idle2_gives m : gives (idle2 m) = [(((1, 0), ans4), OfHand 0)].
 Proof. vm_compute. reflexivity. Qed.
 Lemma idle2_uncaused m o : ~ CausedBy F (idle2 m) hand_i o.
 Proof. intros (j & z & (a & n & L & _) & _). vm_compute in L. discriminate L. Qed.
-Theorem idle2_unknown : exists m s, PRun (F := F) passer cx origin_idle hst0 (idle2 m) s /\ Core (All_ (idle2 m)) /\ ~ Known (All_ (idle2 m)) /\ ~ InStep_ (idle2 m) /\ DeliveredAs2 lim top (idle2 m) 1 0 ans4.
+Theorem idle2_stray : exists m s, PRun (F := F) passer cx origin_idle hst0 (idle2 m) s /\ (forall c, Up_ok (up_ev c (idle2 m))) /\ ~ Core (All_ (idle2 m)) /\ ~ InStep_ (idle2 m) /\ DeliveredAs2 lim top (idle2 m) 1 0 ans4.
 Proof.
-  destruct (answers_for ([] : bytes)) as (m & Am). exists m. destruct (idle2_run m Am) as (s & R). exists s. split; [exact R|].
-  assert (C : Core (All_ (idle2 m))).
-  { apply (via_exact _ _ _ _ _ _ _ R (idle2_straight m)). split; [exact (idle2_ups m)|]. split.
-    - intros i k a src h o v I H _ Ca. rewrite idle2_gives in I. destruct I as [I|[]]. injection I as <- <- <- <-. vm_compute in H. injection H as <-. destruct (idle2_uncaused _ _ Ca).
-    - intros x src h w c g l s0 I _ H _ _ _ _ Ig _. rewrite idle2_gives in I. destruct I as [I|[]]. injection I as <- <-. vm_compute in H. injection H as <-. vm_compute in Ig. destruct Ig as [Ig|[]]. now injection Ig. }
-  assert (U : ~ InStep_ (idle2 m) /\ (Core (All_ (idle2 m)) -> ~ Known (All_ (idle2 m)))).
-  { refine (via_unknown lim top _ _ _ _ _ 1 0 ans4 (OfHand 0) hand_i (0, 2, true, true) R (idle2_straight m) _ _ _ (idle2_uncaused m)); [rewrite idle2_gives; now left|vm_compute; reflexivity|vm_compute; reflexivity]. }
-  destruct U as [N K]. split; [exact C|]. split; [exact (K C)|]. split; [exact N|].
+  destruct (answers_for ([] : bytes)) as (m & Am). exists m. destruct (idle2_run m Am) as (s & R). exists s. split; [exact R|]. split; [exact (idle2_ups m)|].
+  assert (N : ~ Core (All_ (idle2 m))).
+  { intros C. apply (via_exact _ _ _ _ _ _ _ R (idle2_straight m)) in C as (_ & _ & Na). refine (Na 1 0 ans4 (OfHand 0) hand_i (0, 2, true, true) _ _ _ _); [rewrite idle2_gives; now left|vm_compute; reflexivity|vm_compute; reflexivity|]. refine (W_none _ late_g true false _ _); [vm_compute; now left|vm_compute; reflexivity]. }
+  split; [exact N|]. split; [intros I; exact (N (via_core _ _ _ _ _ _ _ R I))|].
   exists (kept_units Client 1 (told (two_asks ++ one_408))). assert (E : down_conn lim top (idle2 m) = told (two_asks ++ one_408)) by (vm_compute; reflexivity). rewrite E.
   split; [split; [vm_compute; reflexivity|apply whole_last; vm_compute; reflexivity]|]. replace (events_of _) with [HFH2Frames.Head false [(B ":status", B "408")]; HFH2Frames.Chunk true (B "hello")] by (vm_compute; reflexivity). exact ans4_renders.
 Qed.

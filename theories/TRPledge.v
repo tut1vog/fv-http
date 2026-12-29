@@ -65,9 +65,8 @@ Proof.
     + assert (L' : c_line d = true) by (destruct M; congruence). apply (begun_agree _ _ _ _ _ _ _ R); [| |exact M]; [destruct Pc as [Pc|(a & n & B & [= ->])]|destruct Pd as [Pd|(a & n & B & [= ->])]]; first [exact (Pl _ _ B)|now apply (up_claims _ _ _ So _ _ _ R Bd)].
     + destruct Pc as [Pc|(a & n & B & [= ->])]; [|discriminate L]. destruct Pd as [Pd|(a & n & B & [= ->])]; [|destruct M as [M _]; cbn in M; congruence]. exact (k_line _ C _ _ Pc Pd M).
   - intros m q c d x y [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Ec Ed Sc Sd Wc Wd; try discriminate. exact (k_answer _ C _ _ _ _ _ _ Pa Pc Pd Ec Ed Sc Sd Wc Wd).
-  - intros m q r0 q' [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)] _; try discriminate. inversion Pb.
+  - intros m q r0 [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. inversion Pb.
   - intros m c [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] Ec Sc; try discriminate; [exact (k_stray _ C _ _ Pa Pc Ec Sc)|reflexivity].
-  - intros m r0 c d [Pa|(? & ? & _ & Pa)]; [inversion Pa|discriminate].
   - intros c d x [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Wc Wd El Sc Sd La; try discriminate. exact (k_life _ C _ _ _ Pc Pd Wc Wd El Sc Sd La).
   - intros m x y [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. exact (k_out _ C _ _ _ Pa Pb).
 Qed.

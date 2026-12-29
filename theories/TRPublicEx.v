@@ -10,7 +10,8 @@
     - [borrowed_stays]: nor is the answer to a request of the
       intermediary's own; the older one calls that [Secure] when the
       number for such requests is a client's.
-    - [idle_stays]: nor is a response that answers nothing.
+    - [idle_stays]: nor is a response that answers nothing; and that is out
+      of step in fact, though each connection by itself is in order.
     - [ends_stay]: the ends of responses, by what was written
       ([TRCommitEx], [TRBlindEx]).
     - [boast_stays]: the wrong response declared the intermediary's own is
@@ -38,8 +39,8 @@ Theorem crossed_stays : ran copier (HFXPairEx.tale 1) /\ ActualDesync cl2 px (HF
 Proof. destruct (HFXPairEx.tale_run 1 Nat.lt_1_2) as (s & R). apply qa_pair_std in R. split; [eauto|]. split; [exact crossed_actual|exact (not_in_step _ _ _ R crossed_actual)]. Qed.
 Theorem borrowed_stays : ran asker borrowed /\ ActualDesync cl2 px borrowed /\ ~ InStep cl2 px borrowed /\ Secure cl2 px 0 by_ok3 borrowed /\ Agreed cl2 px borrowed.
 Proof. destruct borrowed_secure as (s & R & Se & Ag & _). split; [eauto|]. split; [exact borrowed_actual|]. split; [exact (not_in_step _ _ _ R borrowed_actual)|split; assumption]. Qed.
-Theorem idle_stays : exists m, (exists s, Pair stdd (std origin_idle) cl2 px cx origin_idle eager (idler m) s) /\ ~ ActualDesync cl2 px (idler m) /\ ~ InStep cl2 px (idler m).
-Proof. destruct idle_passed as (m & s & R & C & _ & N & _). exists m. split; [eauto|]. split; [intros D; exact (D C)|exact N]. Qed.
+Theorem idle_stays : exists m, (exists s, Pair stdd (std origin_idle) cl2 px cx origin_idle eager (idler m) s) /\ ActualDesync cl2 px (idler m) /\ ~ InStep cl2 px (idler m) /\ TRActual.Fair_hops cl2 px (idler m).
+Proof. destruct idle_passed as (m & s & R & Fh & C & _ & N & _). exists m. split; [eauto|]. split; [exact C|]. split; [exact N|exact Fh]. Qed.
 Theorem ends_stay : Core (Wire short) /\ Core (Wire left5) /\ ~ Core (Wire head_get) /\ ~ Core (Wire TRBlindEx.blind) /\ forall t r z m, 0 < z <= List.length some_t -> ~ Core (Wire (given5 ++ XcRead 0 r 0 z true m :: t)).
 Proof.
   destruct cut_fine as (_ & _ & _ & _ & _ & _ & A). destruct short_left as (_ & _ & _ & _ & B). destruct blind_ends as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & D).
