@@ -897,6 +897,17 @@
 | `theories/TRStoryEx.v` | SD-2.0-IV：见证：反例与对照、先读后登记、不逐条写出、两个错误互相抵消 |
 | `theories/TRLine.v` | SD-2.0-IV：从任意读取规则的连接执行构造联合历史；请求边界的事件条件 |
 | `theories/TRBoth.v` | SD-2.0-IV：`Core2` 与 `DownConsistent` 合用；上下游同时出错的组合性质 |
+| `theories/TRMend.v` | SD-2.0-V：完整写出后放弃按关闭理解；修订后的核心 `CoreN` |
+| `theories/TREach.v` | SD-2.0-V：不逐条写出时，按请求给出的证据条件 `Covered` 与 `Each` |
+| `theories/TREnds.v` | SD-2.0-V：任意请求读取规则下，响应结束总有依据；协议切换的事件条件 |
+| `theories/TRBook.v` | SD-2.0-V：只由连接事件得到的账目：跳过、多余内容与零字节拒绝；边界与归属的事件条件 |
+| `theories/TRSafe.v` | SD-2.0-V：事件形式的核心 `SafeE`：充分性与不可撤销 |
+| `theories/TRSame.v` | SD-2.0-V：单条连接上 `SafeE` 与 `CoreN` 等价 |
+| `theories/TRPairs.v` | SD-2.0-V：任意代理组合执行的叙述，`SafeE` 在其上的充要条件与端到端结论 |
+| `theories/TRForward.v` | SD-2.0-V：实际转发上行八位组时，上下游错误的组合 |
+| `theories/TRMendEx.v` | SD-2.0-V：见证：放弃的六种情形、消息交错、零字节拒绝 |
+| `theories/TRSurplusEx.v` | SD-2.0-V：见证：含多余响应内容的执行 |
+| `theories/TRPairsEx.v` | SD-2.0-V：见证：完整代理还对与还错响应 |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
