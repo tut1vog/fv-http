@@ -1004,6 +1004,22 @@
 | `theories/TRDesyncThree.v` | SD-2.0-X：HTTP/3 连接上的行为与失步；帧切分不同、响应先于请求两条执行 |
 | `theories/TRExact3.v` | SD-2.0-X：HTTP/3 连接上核心成立当且仅当没有失步 |
 | `theories/TRDesyncPair.v` | SD-2.0-X：两侧各为 HTTP/1.1 或 HTTP/3 的代理，核心与失步等价 |
+| `theories/TRShape.v` | SD-2.0-X：响应来源作为参数时，HTTP/1.1 连接的核心与失步等价，含边界承诺 |
+| `theories/TRMade.v` | SD-2.0-X：来源取自生成事件；任意次序作答时核心与失步等价，按次序时新旧提取相同，来源随执行延长不变 |
+| `theories/TRMadeVia.v` | SD-2.0-X：代理后面任意次序作答的服务端；PH-42 出现在代理后面 |
+| `theories/TRBreach.v` | SD2-F52：核心的具体违反；HTTP/1.1 单条连接上与具体失步互相构造 |
+| `theories/TRBreach3.v` | SD2-F52：HTTP/3 单条连接上具体违反与具体失步互相构造 |
+| `theories/TRBreachVia.v` | SD2-F52：经过代理时具体违反与具体失步互相构造 |
+| `theories/TRBreachPair.v` | SD2-F52：两侧各为 HTTP/1.1 或 HTTP/3 的代理执行 |
+| `theories/TRWay3.v` | SD2-F53：HTTP/3 三项前提逐项移除的反例与更基础的推导；核心与失步都不反映的执行 |
+| `theories/TRFreeTwo.v` | SD2-F46：HTTP/2 连接上两端各自认定帧与归流时，核心与失步等价 |
+| `theories/TRFreeRun.v` | SD2-F46：HF-X 的 HTTP/2 单条连接执行；归流错误、部分内容归错、帧切分不同的见证 |
+| `theories/TRUnits.v` | SD2-F54：无来源消费作为报文实例失步；由 `k_stray` 识别，不增加核心条件 |
+| `theories/TRUnits1.v` | SD2-F54：HTTP/1.1 连接上客户端读到的内容都有来源 |
+| `theories/TRUnits2.v` | SD2-F54：HTTP/2 上的无来源消费；不可修复；归流错误不属于这一类 |
+| `theories/TRUnits3.v` | SD2-F54：HTTP/3 上的无来源消费；不可修复；内容读错而单位相同时判定不变 |
+| `theories/TRAhead3.v` | SD2-F53：响应先于请求时，仅生成或到达不算失步，首次使用时核心与 D 同时识别 |
+| `theories/TRCrossOnly.v` | SD-2.0-X：只违反 `k_cross` 的可达代理执行，以及连接事件相同的正确对照 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
