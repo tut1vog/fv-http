@@ -16,7 +16,8 @@
       server took one from the same place, by [B], and stopped elsewhere;
     - [M_cl_te] (PH-01), [M_te_cl] (PH-02), [M_te_te] (PH-04), [M_header]
       (PH-07), [M_two_in_one] (PH-09, PH-23), [M_length_short] (PH-19),
-      [M_pieces_unmeant] (PH-20), [M_length_long] (PH-22).
+      [M_pieces_unmeant] (PH-20), [M_length_long] (PH-22),
+      [M_early] (PH-06).
     None of these names [TRCommon.Core].
 
     - [two_ends], [two_in_one]: in every execution, with any rules on both
@@ -56,6 +57,11 @@ Definition M_length_short (t : list xev) : Prop := exists y, lengths (qi_req y) 
 Definition M_pieces_unmeant (t : list xev) : Prop := exists y ln tr, coded (qi_req y) <> [] /\ Two_ends t y As_sent (By_pieces ln tr).
 (** The server goes on into the request behind it. *)
 Definition M_length_long (t : list xev) : Prop := exists y y' z, lengths (qi_req y) <> [] /\ Two_ends t y As_sent By_length /\ Taken_to t y z /\ In y' (begun t) /\ qi_at y' = past y /\ past y < z.
+(** PH-06: the client has a request without content, which says a length;
+    the server answers before the content, and only then the next request
+    is begun, which it takes for that content. *)
+Definition M_early (t : list xev) : Prop := exists y y' z t1 t2 g cl, req_body (qi_req y) = [] /\ lengths (qi_req y) <> [] /\ Two_ends t y As_sent By_length /\ Taken_to t y z /\
+  t = t1 ++ t2 /\ In y (begun t1) /\ In (XsEarly g cl) t1 /\ In y' (begun t2) /\ qi_at y' = past y /\ past y < z.
 (** One request to the client is two whole ones to the server. *)
 Definition M_two_in_one (t : list xev) : Prop := exists y u1 u2 q1 q2 i j m m' due due' c1 c2, In y (begun t) /\ qi_text y = u1 ++ u2 /\ ReqOctets strict u1 q1 c1 /\ ReqOctets strict u2 q2 c2 /\
   In (XsTake i (Took q1) (qi_at y) (qi_at y + len u1) m due) t /\ In (XsTake j (Took q2) (qi_at y + len u1) (past y) m' due') t.
@@ -80,6 +86,8 @@ Theorem pieces_unmeant t b : run t b -> M_pieces_unmeant t -> ~ Core (Wire t).
 Proof. intros R (y & ln & tr & _ & H). exact (two_ends _ _ _ _ _ R H). Qed.
 Theorem length_long t b : run t b -> M_length_long t -> ~ Core (Wire t).
 Proof. intros R (y & y' & z & _ & H & _). exact (two_ends _ _ _ _ _ R H). Qed.
+Theorem early t b : run t b -> M_early t -> ~ Core (Wire t).
+Proof. intros R (y & y' & z & t1 & t2 & g & cl & _ & _ & H & _). exact (two_ends _ _ _ _ _ R H). Qed.
 Lemma octets_some p u q cl : ReqOctets p u q cl -> 0 < len u.
 Proof. intros (N & _). destruct u; [now destruct N|cbn; lia]. Qed.
 Theorem two_in_one t b : run t b -> M_two_in_one t -> ~ Core (Wire t).

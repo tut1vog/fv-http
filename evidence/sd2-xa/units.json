@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "4922a055612798dce1dbf1086b99629c6cdf41108067f114f9fd56e2c73de480"
+  "sha256": "5b81aff15a481355b80e9305859581bf708b9d5d0adb4102c26c4b7f4b2e53ce"
  },
  "families": {
   "length-unread": {
@@ -280,6 +280,16 @@
   },
   {
    "execution": "TRHistAnyEx.long_",
+   "families": [
+    "beyond-end"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.early_",
    "families": [
     "beyond-end"
    ],
@@ -660,9 +670,9 @@
     "why": "来源给出两方的读取与跨界消费的结果；F-102 给出实际站点，F-103 给出后果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "声明的长度大于写出方实际发送的内容；服务端把下一个请求算进来。",
-    "lost": "使后端提前响应的条件（F-094）；对前端隐藏长度字段的写法。所用见证的内容非空，来源中前端认为没有内容。",
+    "level": "E2",
+    "kept": "没有内容却声明长度的请求；服务端读完头部就作出最终响应；写出方收到后才开始下一个请求，服务端把它当作前一个请求的内容。",
+    "lost": "长度字段怎样对前端隐藏（F-091 的原因）；其他用户收到的响应（F-103）。",
     "gaps": [
      "G5"
     ]
@@ -670,10 +680,10 @@
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_length_long"
+     "l_early"
     ],
     "reach": [
-     "l_h2_long"
+     "l_early_run"
     ]
    },
    "stages": [
@@ -716,15 +726,15 @@
       "F-095"
      ],
      "D": "D+",
-     "E": "E1",
+     "E": "E2",
      "V": "V+",
      "theorems": [
-      "l_length_long"
+      "l_early"
      ],
      "reach": [
-      "l_h2_long"
+      "l_early_run"
      ],
-     "note": "补 G1 后已不缺 G1、G2；提前响应与跨界消费还没有写在同一个执行里，所以仍是 E1。"
+     "note": "提前响应与跨界消费在同一个执行里。不缺 G1、G2。"
     }
    ],
    "note": "主记录是阶段 C，与 PH-22 一致：来源确立失步的是跨界消费。原来以阶段 B 为主记录。这一改动没有解决阶段 B 的边界承诺缺口，它仍待验证；原来的“已确认漏判”已撤销。"

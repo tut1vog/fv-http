@@ -10,7 +10,7 @@
     way to read says.
 
     - [cl_te_run], [te_cl_run], [te_te_run], [header_run], [two_run],
-      [short_run], [unmeant_run], [long_run], each with its [*_is].  In
+      [short_run], [unmeant_run], [long_run], [early_run] (PH-06), each with its [*_is].  In
       [te_te_run] the message keeps the rules (F-242), so that execution
       was there before; the server of [two_run] is HF's own.
 
@@ -36,6 +36,8 @@ Definition no_framing : way := fun x r => exists p rl fs, Head p x rl fs r /\ fi
 Definition or_ (A B : way) : way := fun x r => A x r \/ B x r.
 Definition chunk_first : rule := by_ (or_ (By_pieces plain_line no_trailer) no_framing).
 Definition length_first : rule := by_ (or_ By_length no_framing).
+(** The same, after it has read the header section by itself. *)
+Definition length_later : rule := mkRule (r_take length_first) (fun v q => v_in v <> [] /\ exists x, Head lenient_req (v_in v) (req_method q, req_target q, req_version q) (req_fields q) x) (fun _ _ _ => False).
 Definition trailer_drop : rule := by_ (By_pieces plain_line drops_one).
 Definition lf_ends : rule := by_ By_head.
 Lemma head_any p u rl fs z : head_loop p 400 u = Ok (rl, fs) z -> Head p u rl fs z.
@@ -67,6 +69,8 @@ Definition u7 := ser q7.
 Definition u9 := ser q9.
 Definition u19 := ser q19. Definition u20 := ser q20. Definition u22 := ser q22.
 Definition q7' := mkRequest (B "GET") (B "/a") (1, 1) [host; (B "X", B "1")] [] [].
+Definition q6 := mkRequest (B "GET") (B "/a") (1, 1) [host; cl_ (B "27")] [] [].
+Definition u6 := ser q6.
 (** What stands behind the message, to the server. *)
 Definition y2 := crlf_ ++ ended.
 Definition y4 := B "Y:2" ++ crlf_ ++ crlf_.
@@ -96,6 +100,7 @@ Lemma s7 : By_head u7 gb. Proof. eexists lenient_req, _, _. apply head_any. vm. 
 Lemma s19 : By_length u19 gb. Proof. len_ (B "0") (@nil byte). Qed.
 Lemma s20 : By_pieces plain_line no_trailer u20 gb. Proof. pieces_. apply pieces_none. vm. Qed.
 Lemma s22 : By_length (u22 ++ gb) []. Proof. len_ (B "30") (B "abc" ++ gb). Qed.
+Lemma s6 : By_length (u6 ++ gb) []. Proof. len_ (B "27") gb. Qed.
 Lemma whole_get : By_head gb []. Proof. eexists lenient_req, _, _. apply head_any. vm. Qed.
 Lemma next_end : no_framing gb [].
 Proof. eexists lenient_req, _, _. split; [apply head_any; vm|split; vm]. Qed.
@@ -173,6 +178,20 @@ Proof.
   unfold long_. wbegin as_is (kstd cx) length_first cx px. wgo (XcStart 0 q22 u22 0); [reflexivity|]. wgo (XcWrite u22). wgo (XcStart 1 qb gb (len u22)); [reflexivity|]. wgo (XcWrite gb). wgo (XsArrive (u22 ++ gb)).
   wgo (XsTake 0 (Took (bare q22)) 0 (len u22 + len gb) Reading false); [stops q22 (or_introl s22 : or_ By_length no_framing (u22 ++ gb) [])|]. wdone.
 Qed.
+Definition early_ := [XcStart 0 q6 u6 0; XcWrite u6; XsArrive u6; XsHead 0 q6; XsEarly o1 false; XsWrite ok3; XcArrive ok3; XcRead 0 ok3_r 0 (len ok3) true MSend; XcStart 1 qb gb (len u6); XcWrite gb; XsArrive gb; XsTake 0 (Took (bare q6)) 0 (len u6 + len gb) Reading false].
+Theorem early_run : exists b, WRun as_is (kstd cl2) length_later cl2 px early_ b.
+Proof.
+  pose proof ok3_text as Ok. unfold early_. wbegin as_is (kstd cl2) length_later cl2 px. wgo (XcStart 0 q6 u6 0); [reflexivity|]. wgo (XcWrite u6). wgo (XsArrive u6).
+  wgo (XsHead 0 q6); [match goal with |- RStep ?h ?r ?c ?d (?k, ?s) _ _ => refine (h_head h r c d k s q6 _ _ _ _); [reflexivity|reflexivity|split; [discriminate|eexists; apply head_any; vm]|apply begins_firstn'; vm] end|].
+  wgo (XsEarly o1 false).
+  { apply plain; [reflexivity|reflexivity|]. split; [split; [|split; [apply begins_firstn'; vm|exact (fin_same _ _ _ _)]]|split; [reflexivity|]].
+    - do 4 (split; [reflexivity|]). exists q6, CKeep. split; [reflexivity|]. split; [exact ok3_text|]. split; [discriminate|]. split; [intros E; discriminate E|]. split; [intros E; discriminate E|intros E; discriminate E].
+    - do 5 (split; [reflexivity|]). exists q6. split; [reflexivity|]. exact (Cut_cons _ _ _ _ _ _ ok3_text (Cut_nil _)). }
+  wgo (XsWrite ok3); [apply plain; [reflexivity|reflexivity|match goal with |- XStep ?c ?d (?k, ?s) _ _ => refine (x_swrite c d k s ok3 _ _ _ _); yes3 end]|].
+  wgo (XcArrive ok3); [apply plain; [reflexivity|reflexivity|match goal with |- XStep ?c ?d (?k, ?s) _ _ => refine (x_arrive c d k s ok3 _ _ _); yes3 end]|].
+  wgo (XcRead 0 ok3_r 0 (len ok3) true MSend); [hears q6 CKeep (@nil byte) ltac:(cbn [kr_read kstd c_end c_in]; exact (ok3_reads _ []))|].
+  wgo (XcStart 1 qb gb (len u6)); [reflexivity|]. wgo (XcWrite gb). wgo (XsArrive gb). wgo (XsTake 0 (Took (bare q6)) 0 (len u6 + len gb) Reading false); [stops q6 (or_introl s6 : or_ By_length no_framing (u6 ++ gb) [])|]. wdone.
+Qed.
 
 (** ** Each is its mechanism *)
 Ltac ltv := apply Nat.ltb_lt; vm.
@@ -197,6 +216,11 @@ Theorem long_is : M_length_long long_.
 Proof.
   exists (mkQinst 0 q22 u22 0), (mkQinst 1 qb gb (len u22)), (len u22 + len gb). split; [discriminate|]. split; [split; [reflexivity|]; ends_ (len u22 + len gb) (@nil byte) s22 ltac:(do 5 right; now left)|].
   split; [split; [now left|]; eexists 0, _, _, _; do 5 right; now left|]. split; [right; now left|]. split; [reflexivity|ltv].
+Qed.
+Theorem early_is : M_early early_.
+Proof.
+  exists (mkQinst 0 q6 u6 0), (mkQinst 1 qb gb (len u6)), (len u6 + len gb), (firstn 8 early_), (skipn 8 early_), o1, false. split; [reflexivity|]. split; [discriminate|]. split; [split; [reflexivity|]; ends_ (len u6 + len gb) (@nil byte) s6 ltac:(do 11 right; now left)|].
+  split; [split; [now left|]; eexists 0, _, _, _; do 11 right; now left|]. split; [reflexivity|]. split; [now left|]. split; [do 4 right; now left|]. split; [now left|]. split; [reflexivity|ltv].
 Qed.
 Theorem two_is : M_two_in_one two_one.
 Proof.

@@ -144,9 +144,9 @@ Proof.
 Qed.
 
 (** ** Of the nine, too: [k_line] alone *)
-Theorem only_line_any : Only_line cl_te_ /\ Only_line te_cl_ /\ Only_line te_te_ /\ Only_line header_ /\ Only_line two_one /\ Only_line short_ /\ Only_line unmeant_ /\ Only_line long_.
+Theorem only_line_any : Only_line cl_te_ /\ Only_line te_cl_ /\ Only_line te_te_ /\ Only_line header_ /\ Only_line two_one /\ Only_line short_ /\ Only_line unmeant_ /\ Only_line long_ /\ Only_line early_.
 Proof.
-  refine (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (only_ _ _ _)))))))); try (vm_compute; reflexivity).
+  refine (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (only_ _ _ _))))))))); try (vm_compute; reflexivity).
   - destruct cl_te_run as (b & R). exact (cl_te _ _ _ _ _ _ _ R cl_te_is).
   - destruct te_cl_run as (b & R). exact (te_cl _ _ _ _ _ _ _ R te_cl_is).
   - destruct te_te_run as (b & R). exact (te_te _ _ _ _ _ _ _ R te_te_is).
@@ -155,4 +155,5 @@ Proof.
   - destruct short_run as (b & R). exact (length_short _ _ _ _ _ _ _ R short_is).
   - destruct unmeant_run as (b & R). exact (pieces_unmeant _ _ _ _ _ _ _ R unmeant_is).
   - destruct long_run as (b & R). exact (length_long _ _ _ _ _ _ _ R long_is).
+  - destruct early_run as (b & R). exact (early _ _ _ _ _ _ _ R early_is).
 Qed.
