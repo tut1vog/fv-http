@@ -24,6 +24,8 @@
 
 上面 22 个单元的机制只用报文的起止、读取位置与响应的来源陈述，不引用核心。它们归为 13 种独立机制：12 种由 `k_line` 识别，一种由 `k_answer` 识别。逐项检查代表性执行后，两项都有不可删除的证据：删去 `k_line`，15 个执行不再被识别；删去 `k_answer`，PH-42 的四个执行不再被识别，而独立定义判它们为归属失步（`DA_other`）。其余四项没有历史证据。
 
+13 种机制推出独立失步定义 D(e) 的证明现在都由机器检验（`theories/TRHistDesync.v`、`TRHistOrder.credited_d`），不经过核心。所以“核心不成立”与“确为失步”是两组各自成立的定理。5 个负面对照也有对应的证明：只改变读到的请求内容，是否失步不变。
+
 **3. 新发现了哪些误判、漏判或执行语义缺口？**
 
 - 新发现一处事实提取的缺口：`TRHop.Wire` 由写出次序推出响应来源。用它看 PH-42 的四个执行，核心全部成立（`TRHistOrder.place_blind`），会漏判。来源改为取自生成事件后，核心能识别。标准执行只能按次序作答，所以此前的定理不受影响。
@@ -450,15 +452,16 @@ G1 原状有一个一般结论（`TRHistOut.no_reader_differs`）：对执行中
 | 它们的可达执行 | `TRHistAnyEx`、`TRHistAnyH2`（后者从 HTTP/2 帧开始） |
 | 响应为别的请求生成，任意次序规则与分帧规则 | `TRHistOrder.credited`、`credited_d` |
 | 仅违反 `k_answer` 的执行，与按次序交付的对照 | `TRHistOrder.order_desync`、`turn_core`、`order_fine` |
+| 各历史机制推出 D(e)，不引用核心 | `TRHistDesync`：`length_unread_d`、`pause_d`、`radix_d`、`head_length_d`、`interim_open_d`、`read_past_d`、`second_inside_d`、`two_ends_d`、`two_in_one_d` 等 |
+| 单纯等待、只改变读到的请求内容，都不是失步 | `TRHistDesync.waits_fine`、`view_fine`、`view_d` |
 | 每个响应的来源都有事实；只看两端事件与终态的判定不可能都对 | `TRHistOrder.source_kept`、`no_judge` |
 | HTTP/2 前端与忽略长度的后端 | `TRHistH2.h2_zero`、`h2_zero_always` |
 | 只改变读到的请求内容，核心不变 | `TRHistView.view_sound` |
 
-登记里的每个 V+、V- 与可达执行都指向 `theories/TRHistLock.v` 中的一条 `l_*`，那里写出完整的定理类型；机制的定义与核心的六项条件也逐字写出（`d_*`）。定理或定义被削弱时编译失败。文件的哈希在登记里，由脚本核对。没有展开的是 `TRHop.Wire` 与 HF-X 的事件定义。
+登记里的每个 V+、V- 与可达执行都指向 `theories/TRHistLock.v` 中的一条 `l_*`，那里写出完整的定理类型；机制的定义与核心的六项条件也逐字写出（`d_*`）。定理或定义被削弱时编译失败。登记引用的每条 `l_x` 还须有一条 `l_x_d`，说明同一机制在独立定义下是不是失步；缺少时脚本报错。文件的哈希在登记里，由脚本核对。没有展开的是 `TRHop.Wire` 与 HF-X 的事件定义。
 
 ## 十一、没有做的事
 
-- 除 PH-42 的机制外，各历史机制推出 D(e) 的形式证明另行提交（XA-F14）。
 - 响应来源的提取目前写在 `TRHistOrder.Sourced`。SD-TR 线修订 `TRHop` 的提取后，须证明两者一致或改用它的定义。
 - 缓存复用的执行语义与授权关系。
 - 候选修订后重算全部 V，并重新锁定 `TRHistLock.v` 中的核心。

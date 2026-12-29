@@ -14,7 +14,7 @@
     The file is frozen: its hash is in the register, and
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync.
 From FvHttp Require HFXProxy.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
@@ -112,6 +112,33 @@ Example l_second_inside t : M_second_inside t -> ~ Core (Wire t). Proof. exact (
 Example l_h2_zero_always (F : HFXProxy.front) dn h r cu su G d0 t s c : Joint (F := F) dn (RStep h r cu su) G cu su d0 t s -> M_length_unread (HFXProxy.up_ev c t) -> ~ Core (Wire (HFXProxy.up_ev c t)).
 Proof. exact (TRHistH2.h2_zero_always F dn h r cu su G d0 t s c). Qed.
 Example l_view_sound t0 t : M_view t0 t -> (Core (Wire t) <-> Core (Wire t0)). Proof. exact (TRHistView.view_sound t0 t). Qed.
+
+(** The same mechanisms, and the definition of a desync, which does not
+    know the core. *)
+Example l_two_ends_d w h r c d t b y A B : WRun w h r c d t b -> Two_ends t y A B -> Desync (deeds1 t). Proof. exact (TRHistDesync.two_ends_d w h r c d t b y A B). Qed.
+Example l_cl_te_d w h r c d t b : WRun w h r c d t b -> M_cl_te t -> Desync (deeds1 t). Proof. exact (TRHistDesync.cl_te_d w h r c d t b). Qed.
+Example l_te_cl_d w h r c d t b : WRun w h r c d t b -> M_te_cl t -> Desync (deeds1 t). Proof. exact (TRHistDesync.te_cl_d w h r c d t b). Qed.
+Example l_te_te_d w h r c d t b : WRun w h r c d t b -> M_te_te t -> Desync (deeds1 t). Proof. exact (TRHistDesync.te_te_d w h r c d t b). Qed.
+Example l_header_d w h r c d t b : WRun w h r c d t b -> M_header t -> Desync (deeds1 t). Proof. exact (TRHistDesync.header_d w h r c d t b). Qed.
+Example l_length_short_d w h r c d t b : WRun w h r c d t b -> M_length_short t -> Desync (deeds1 t). Proof. exact (TRHistDesync.length_short_d w h r c d t b). Qed.
+Example l_pieces_unmeant_d w h r c d t b : WRun w h r c d t b -> M_pieces_unmeant t -> Desync (deeds1 t). Proof. exact (TRHistDesync.pieces_unmeant_d w h r c d t b). Qed.
+Example l_length_long_d w h r c d t b : WRun w h r c d t b -> M_length_long t -> Desync (deeds1 t). Proof. exact (TRHistDesync.length_long_d w h r c d t b). Qed.
+Example l_early_d w h r c d t b : WRun w h r c d t b -> M_early t -> Desync (deeds1 t). Proof. exact (TRHistDesync.early_d w h r c d t b). Qed.
+Example l_two_in_one_d w h r c d t b : WRun w h r c d t b -> M_two_in_one t -> Desync (deeds1 t). Proof. exact (TRHistDesync.two_in_one_d w h r c d t b). Qed.
+Example l_inside_d t b : Links t b -> M_inside t -> Desync (deeds1 t). Proof. exact (TRHistDesync.inside_d t b). Qed.
+Example l_beyond_d t b : Links t b -> M_beyond t -> Desync (deeds1 t). Proof. exact (TRHistDesync.beyond_d t b). Qed.
+Example l_length_unread_d t b : Links t b -> M_length_unread t -> Desync (deeds1 t). Proof. exact (TRHistDesync.length_unread_d t b). Qed.
+Example l_pause_d t b : Links t b -> M_pause t -> Desync (deeds1 t). Proof. exact (TRHistDesync.pause_d t b). Qed.
+Example l_radix_d t b : Links t b -> M_radix t -> Desync (deeds1 t). Proof. exact (TRHistDesync.radix_d t b). Qed.
+Example l_head_length_d t : M_head_length t -> Desync (deeds1 t). Proof. exact (TRHistDesync.head_length_d t). Qed.
+Example l_interim_open_d t : M_interim_open t -> Desync (deeds1 t). Proof. exact (TRHistDesync.interim_open_d t). Qed.
+Example l_read_past_d t : M_over_read t -> Desync (deeds1 t). Proof. exact (TRHistDesync.read_past_d t). Qed.
+Example l_second_inside_d t : M_second_inside t -> Desync (deeds1 t). Proof. exact (TRHistDesync.second_inside_d t). Qed.
+Example l_h2_zero_always_d (F : HFXProxy.front) dn h r cu su G d0 t s c : Joint (F := F) dn (RStep h r cu su) G cu su d0 t s -> M_length_unread (HFXProxy.up_ev c t) -> Desync (deeds1 (HFXProxy.up_ev c t)).
+Proof. intros R M. destruct (TRHistH2.joint_links F dn h r cu su G d0 t s c R) as (b & L). exact (TRHistDesync.length_unread_d _ _ L M). Qed.
+Example l_view_sound_d t0 t : M_view t0 t -> (Desync (deeds1 t) <-> Desync (deeds1 t0)). Proof. exact (TRHistDesync.view_d t0 t). Qed.
+Example l_view_run_d q : ~ Desync (deeds1 (view_ q)). Proof. exact (TRHistDesync.view_fine q). Qed.
+Example l_waits_d : ~ Desync (deeds1 waits_). Proof. exact TRHistDesync.waits_fine. Qed.
 
 (** ** Reached *)
 Example l_unread : (exists b, RRun as_get no_content cl2 px unread b) /\ M_length_unread unread /\ M_inside unread. Proof. exact (conj TRHistEx.unread_run (conj TRHistEx.unread_is TRHistEx.unread_inside)). Qed.
