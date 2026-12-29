@@ -49,7 +49,7 @@
 | `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提 |
 | `TRFiveVia.six_whole`、`TRFiveVia.six_nine`、`TRFiveVia.six_made` | 代理组合上，五项核心与加上 `Life` 的六项等价 | 每条连接上 `k_line` 推出 `Life`；九种版本组合（HTTP/3 一侧要求读到的帧不为空）与按任意次序作答的上游 |
 | `TRFiveDomain.told_exact`、`TRFiveDomain.each_needed` | 五项核心成立当且仅当没有失步；对每一项都有一个执行，独立定义判为失步，且仅违反这一项 | 同一个执行域：HTTP/1.1 代理，上游的规则、配置与次序固定，代理怎样转交不作限制；来源取自生成事件，计入边界承诺 |
-| `TRFiveDomain.proxy_in` | HF 自己的每个 HTTP/1.1 代理执行都在上述执行域中 | 八位组与各报文的来源相同 |
+| `TRFiveDomain.proxy_in` | 对指定的客户端与服务端配置，HF 标准的 HTTP/1.1 代理执行都可嵌入上述执行域，八位组与各报文的来源不变 | 下游 `cl2`、`px`，上游 `cx`、`origin2`；没有覆盖任意配置 |
 | `TRHistMade.made_alone`、`TRHistMade.made_fine` | PH-42 的四个执行在正式的来源提取上是失步，仅违反 `k_answer`；三个对照没有失步 | 具体执行 |
 | `TRHistMade.all_sourced`、`TRHistMade.order_u_same` | HTTP/1.1 连接上没有无来源的单位，所以 D(e) 的修订不改变那里的判定 | 读取规则满足 `Solid`，写出的报文不为空 |
 | `TRTwice.twice_calm` | 一个请求有两个最终响应、两端完全一致：`k_life` 不成立，其余五项成立，没有失步 | 一组具体的事实与行为，不来自现有的执行 |

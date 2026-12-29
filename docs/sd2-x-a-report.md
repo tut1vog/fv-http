@@ -1,6 +1,16 @@
 # SD-2.0-X-A：五项核心的最终历史评价
 
-**状态：按五项核心写定，待用户评审。** 对象是 SD 2.0 的五项核心 `k_line`、`k_answer`、`k_cross`、`k_stray`、`k_out`。用户 2026-12-29 批准把 `k_life` 移出核心，它作为独立性质 `TRCommon.Life` 保留。验收基准是独立的失步定义 D(e)（`docs/sd2-desync.md`），包括无来源的消费。逐项登记、来源与定理见 [`sd2-x-a.md`](sd2-x-a.md)。
+**状态：核心研究结论已通过用户评审（2026-12-29），XA-F21、F22、F23 三处整改已写入。** 对象是 SD 2.0 的五项核心 `k_line`、`k_answer`、`k_cross`、`k_stray`、`k_out`。用户 2026-12-29 批准把 `k_life` 移出核心，它作为独立性质 `TRCommon.Life` 保留。验收基准是独立的失步定义 D(e)（`docs/sd2-desync.md`），包括无来源的消费。逐项登记、来源与定理见 [`sd2-x-a.md`](sd2-x-a.md)。
+
+三种结论的证明范围不同，不能合并理解：
+
+| 主张 | 实际证明范围 |
+| --- | --- |
+| 历史失步机制识别 | 22 个确认失步单元，13 种机制 |
+| 五项核心与独立失步等价 | 九种协议组合，各有声明的执行条件（`TRFreePair.nine_units_core`） |
+| 五项核心逐项不可约 | 同一个扩展的 HTTP/1.1 代理执行域（`TRFiveDomain.each_needed`） |
+
+不可约没有在九种组合上分别证明。它说的是现有五项中任何一项都不能直接删去，不表示这是最小的可能定义，也不排除其他等价的表达。
 
 证据分三类，分开陈述，不合并统计：
 
@@ -59,6 +69,24 @@
 - **没有完整复原。** 执行写到出现失步为止，没有写到其他用户受到的影响。
 - **忠实性靠人工核对。** 来源描述的行为确实具有机制陈述里的事实，这一步不在 Rocq 中。
 
+### 最终指标
+
+| 指标 | 结果 |
+| --- | ---: |
+| 历史单元 | 47 |
+| 独立确认为失步 | 22 |
+| 其中核心识别出的 | 22/22 |
+| 独立机制识别 | 13/13 |
+| Kettle 中确认失步的识别 | 14/14 |
+| 有效历史负例 | 5 |
+| 历史证据不足 | 16 |
+| 域外单元 | 4 |
+| 有实际报文的模型可达执行 | 22/22 |
+| 完整历史因果过程形式化 | 0/22 |
+| 同一执行域内各分量的必要性 | 5/5 |
+
+最后一行来自构造的执行，不是历史证据。
+
 ## 三、构造见证
 
 | 用途 | 内容 | 定理 | 与历史的关系 |
@@ -78,7 +106,7 @@
 
 - **执行**：一个代理，下游一条 HTTP/1.1 连接，按 HF 的标准规则；上游任意多条 HTTP/1.1 连接，服务端配置（`origin_idle`）、规则（`gone`）与次序（每个请求至多答一次，先后不限）全部固定。代理怎样转交不作限制。上游规则与 HF 的标准规则只差一处：服务端可以把任何一个最终响应当作普通响应写出。
 - **事实与行为**：响应的来源取自生成事件，服务端已作出的边界承诺计算在内。
-- **不是空的**：HF 自己的每个 HTTP/1.1 代理执行都在这个域里，八位组与各报文的来源都相同（`TRFiveDomain.proxy_in`）。
+- **与 HF 标准执行的关系**：对这里指定的客户端与服务端配置（下游 `cl2`、`px`，上游 `cx`、`origin2`），HF 标准的 HTTP/1.1 代理执行都可嵌入这个域，八位组与各报文的来源不变（`TRFiveDomain.proxy_in`）。没有覆盖任意的 HF 配置。
 
 **结论一：等价。** 域内每个执行，五项全部成立当且仅当没有失步（`TRFiveDomain.told_exact`）。
 
@@ -103,17 +131,24 @@
 | 五项与加上 `Life` 的六项等价 | `TRLife.less_order`、`TRLife.less2`、`TRLife.less3`，代理组合见 `TRFiveVia.six_nine` | 分别为单条 HTTP/1.1、HTTP/2、HTTP/3 连接；HTTP/3 要求读到的帧不为空 |
 | 五项成立，就没有失步 | `TRTwice.five_enough`、`TRHistMade.five_enough_u` | 每个已发生的行为都有相应的声明；不提协议，不限制一个请求有几个最终响应 |
 | 五项成立当且仅当没有失步 | `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；前提见 `sd2-x-a.md` 第四节 |
-| 同上，代理组合 | `TRFreePair.nine_core`、`TRMadeVia.made_exact` | 九种版本组合，以及按任意次序作答的上游；前提见下 |
+| 同上，九种代理组合，包括无来源的消费 | `TRFreePair.nine_units`、`TRFreePair.nine_units_core` | HTTP/1.1 要求相应的读取规则条件，HTTP/3 要求 `Good3`；没有覆盖同一代理混用不同版本的上游 |
+| 同上，上游按任意次序作答 | `TRPrefix.made_told` | 上游为 HTTP/1.1，下游可以是任一版本 |
 | HTTP/1.1 连接上没有无来源的消费 | `TRHistMade.all_sourced` | 读取规则满足 `Solid`，写出的报文不为空 |
 
 五项核心与失步的等价由 SD-TR 与 X-B 线证明，范围以它们的陈述为准。
 
 ### `Given_labelled` 用在哪里
 
-它说的是：代理交给下游的响应都确为某个请求产生。是否需要它，取决于代理的转交行为怎样登记，两类登记要分开说：
+它说的是：代理交给下游的响应都确为某个请求产生。最终结论用 `TRFreePair.nine_units` 与 `TRFreePair.nine_units_core`，两者都不需要它，并且都包括无来源的消费。较早的定理要逐个区分：
 
-- **按 `told_all` 登记**（没有请求的响应不登记为转交给某个请求，已按裁决采用）：具体违反与失步的对应不需要它（`TRFreePair.nine_breach`），核心与失步的等价也不需要（`TRFreePair.nine_core`）。
-- **按较早的 `deeds_all` 登记**（一律登记）：核心与失步的等价在 HTTP/3 下游仍需要它（`TRUnitsPair.four_units_core`），具体违反与失步的对应不需要（`TRUnitsPair.four_units`）。
+| 定理 | 转交行为的登记 | 是否需要 `Given_labelled` |
+| --- | --- | --- |
+| `TRFreePair.nine_units`、`TRFreePair.nine_units_core` | `told_all` | 不需要 |
+| `TRUnitsPair.four_units`（具体违反与失步的对应） | `told_all` | 不需要 |
+| `TRUnitsPair.four_units_core`（核心与失步的等价） | `told_all` | HTTP/3 下游仍需要：它的证明经过较早的等价 `TRDesyncPair.sides_exact` |
+| `TRDesyncPair.sides_exact` | `deeds_all` | 需要 |
+
+`told_all` 不把没有请求的响应登记为转交给某个请求，`deeds_all` 一律登记。`four_units_core` 保留这个前提是因为证明路径，不是因为登记方式；`nine_units_core` 换了路径，已去掉它。
 
 第四节的执行域下游是 HTTP/1.1，两种登记给出同样的行为（`TRFiveDomain.told_same`），都不需要这个前提。
 
@@ -129,6 +164,7 @@
 
 ## 七、没有说明的
 
+- 具体违反与失步互相构造；但从“核心不成立”的否定陈述构造出具体违反，需要可判定性，只部分完成（SD2-F52）。
 - 不可约的结论在一个 HTTP/1.1 代理的执行域上证明，不说明每一项在 HTTP/2、HTTP/3 上各自必要。
 - `k_cross`、`k_stray`、`k_out` 没有历史单元，它们的必要性只来自构造见证。
 - 事实提取的审计由 SD-TR 线完成（`docs/sd2-x.md` 第十三节）：执行继续时已有的事实不变。HTTP/1.1 的写出声明表示承诺，会早于实际发送，不能据此推出发送事实。

@@ -15,7 +15,8 @@
       those of [told_all] ([told_same]): the source by the making, and the
       ends that the servers are bound to;
     - [proxy_in]: every execution of HF's of an intermediary between such
-      two is in the domain, with the same octets, the same source of each
+      two, with the configurations here ([cl2], [px]; [cx], [origin2]) and
+      no others, is in the domain, with the same octets, the same source of each
       message and the same events on the client's connection;
     - [one_in], [ordered_in]: an execution of one connection is in it too,
       behind an intermediary that asks for itself, if it is by rules that
