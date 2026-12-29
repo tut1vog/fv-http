@@ -12,7 +12,8 @@ D- with V+ is an FP and is counted, not refused.
 
 Checked: the 47 units and Kettle's 24 are those of the frozen benchmark; each
 fact exists and belongs to its unit; the basis of a D names facts of the unit
-and nothing of the candidate; a V+ or V- names theorems, an E1 or E2 an
+and nothing of the candidate; a D+ says which clause of the definition it meets,
+and by which facts, so that no unknown origin passes for a wrong one; a V+ or V- names theorems, an E1 or E2 an
 execution, each with its type fixed in theories/TRHistLock.v, whose hash is in
 the register (the build checks the types); an E1 says what it lost; the
 tables of the report are those computed."""
@@ -27,6 +28,11 @@ CONTROLS = {"PH-49", "PH-50", "PH-51", "PH-52"}
 KEYS = {"id", "title", "kettle", "family", "history", "D", "H", "E", "V", "stages", "note"}
 DS, HS, ES, VS = ("D+", "D-", "D?", "OUT"), ("H3", "H2", "H1", "H0"), ("E3", "E2", "E1", "E0", "E?", "N/A"), ("V+", "V-", "V?", "N/A")
 RESULTS = ("TP", "FN", "FP", "TN", "OPEN", "N/A")
+# The clauses of the definition of a desync (docs/sd2-desync.md) and the class each belongs to.
+CLAUSES = {**dict.fromkeys(("DM_inside", "DM_across", "DM_short", "DM_long", "DM_cut"), "D_message"), "D_consumption": "D_consumption",
+           **dict.fromkeys(("DA_other", "DA_none", "DA_passed", "DA_own", "DA_passed_none"), "D_attribution"), "D_state": "D_state"}
+SAYS = {"DM_inside": "从报文中间开始另一条", "DM_across": "把下一条连进来", "DM_short": "提前当作结束", "DM_long": "越过结束", "DM_cut": "把放弃的当作完整",
+        "D_consumption": "一个请求的响应的内容归入另一个", "DA_other": "为别的请求产生的响应用作答复"}
 CANDIDATE = re.compile(r"\bCore\b|核心|候选|TR[A-Z]\w+|\bSD\b|\bV[+-]")
 
 
@@ -75,6 +81,8 @@ def tables(reg):
         t["families"].append(f"| {x['what']} | {joint(u['id'] for u in l)} | {joint(f'{r} {c}' for r, c in Counter(of(u) for u in l).items())} | {max(u['E']['level'] for u in l if u['E']['level'] != 'N/A')} | {joint(f'`{a}`' for a in th) or '无'} | {'`' + x['clause'] + '`' if x['clause'] else '全部（核心成立）'} |")
     t["units"] = ["| 单元 | Kettle | 名称 | D | H | E | V | 结果 | D 的依据 |", "| --- | :-: | --- | :-: | :-: | :-: | :-: | :-: | --- |"] + [
         f"| {u['id']} | {'K' if u['kettle'] else ''} | {u['title']} | {u['D']['verdict']} | {u['H']['level']} | {u['E']['level']} | {u['V']['verdict']} | {of(u)} | {u['D']['basis']} |" for u in us]
+    t["clauses"] = ["| 单元 | 满足定义的哪一条 | 写出方的报文或响应的来源 | 读取方怎样处理 |", "| --- | --- | --- | --- |"] + [
+        f"| {u['id']} | {SAYS.get(c['clause'], '')}（`{c['clause']}`） | {joint(c['writer'])} | {joint(c['reader'])} |" for u in us for c in u["D"]["clauses"]]
     t["negatives"] = ["| 单元 | 名称 | D | 结果 | 依据 |", "| --- | --- | :-: | :-: | --- |"] + [
         f"| {u['id']} | {u['title']} | {u['D']['verdict']} | {of(u)} | {u['D']['basis']} |" for d in ("D-", "D?", "OUT") for u in us if u["D"]["verdict"] == d and u["family"] in ("view", "out", "unknown") and u["H"]["level"] != "H0"]
     t["stages"] = ["| 单元 | 阶段或变体 | 事实 | D | E | V | 结果 | 说明 |", "| --- | --- | --- | :-: | :-: | :-: | :-: | --- |"] + [
@@ -82,6 +90,7 @@ def tables(reg):
     t["lost"] = ["| 单元 | 保留的事实 | 丢失的事实 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if of(u) == "TP" and u["E"]["level"] == "E1"]
     t["reached"] = ["| 单元 | 执行里有的 | 还没有的 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if u["E"]["level"] == "E2"]
     t["gaps"] = ["| 编号 | 现状 | 影响 | 依据 |", "| --- | --- | --- | --- |"] + [f"| {g} | {x['what']} | {x['blocks']} | {joint(f'`{a}`' for a in x['theorems']) or '按定义核对'} |" for g, x in reg["gaps"].items()]
+    t["recheck"] = ["| 待定事项 | 受影响的单元与阶段 | 内容 |", "| --- | --- | --- |"] + [f"| {x['finding']} | {joint(x['stages']) or '无'} | {x['what']} |" for x in reg["recheck"]]
     return {a: "\n".join(b) for a, b in t.items()}
 
 
@@ -146,6 +155,12 @@ def check(reg, bench, evid, hist, doc, has, lock):
         named = set(re.findall(r"F-\d{3}", u["D"]["basis"]))
         if not named & set(u["history"]["facts"]) or not named <= slot.get(i, set()) | {"F-000"}:
             say(f"{i}: the basis of D names no fact of the unit, or a foreign one")
+        if bool(u["D"]["clauses"]) != (d == "D+") or {CLAUSES.get(c["clause"]) for c in u["D"]["clauses"]} != set(u["D"]["classes"]):
+            say(f"{i}: a D+ meets clauses of the definition, of the classes it records, and nothing else does")
+        for c in u["D"]["clauses"]:
+            for side in ("writer", "reader"):
+                if not c[side] or not set(c[side]) <= slot.get(i, set()):
+                    say(f"{i}: {c['clause']} has a premise ({side}) without a fact of the unit")
         if CANDIDATE.search(u["D"]["basis"]):
             say(f"{i}: the basis of D speaks of the candidate")
         if (u["H"]["level"] == "H0") and d != "D?":
@@ -167,6 +182,10 @@ def check(reg, bench, evid, hist, doc, has, lock):
         for t in x["theorems"]:
             if not has(t):
                 say(f"{g}: no theorem {t}")
+    known = {f"{u['id']} {s['name'].split()[0]}" for u in reg["units"] for s in u["stages"]} | set(ids) | {"全部 V+ 与 V-"}
+    for x in reg["recheck"]:
+        if not set(x["stages"]) <= known:
+            say(f"{x['finding']}: no such stage")
     want = tables(reg)
     got = {m[2]: m[3] for m in BLOCK.finditer(doc)}
     for k, t in want.items():
