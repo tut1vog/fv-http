@@ -27,8 +27,8 @@
       deliveries is the only one at its place. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport
-  HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode
-  HFXH3Free HFXH3Units HFXH3Table HFXH3Plays HFXH3Life HSH3Dom HSH3Inst HSH3Fit.
+  HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFH3Examples
+  HFXH3Free HFXH3Units HFXH3Table HFXH3Plays HFXH3Life HFXH3Joint HSH3Dom HSH3Inst HSH3Fit.
 Import ListNotations.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -187,7 +187,7 @@ Proof.
       - injection I as <- <-. rewrite Es, Eh. lia. }
     split; [exact Bnew|].
     split.
-    { cbn. rewrite map_app. apply nodup_snoc; [exact K|].
+    { unfold Keyed. cbn [i_src]. rewrite map_app. apply nodup_snoc; [exact K|].
       intros M. apply in_map_iff in M as ((sc & k) & Ek & I).
       unfold key in Ek. cbn in Ek. injection Ek as Ea Eb. subst k.
       pose proof (B sc _ I) as Lt. rewrite Ea, Es in Lt. lia. }
@@ -195,9 +195,10 @@ Proof.
     intros t1 t2 sc fs f k sc' k' E I Esc.
     destruct (split_snoc t _ t1 _ t2 E) as [(u & Eu)|(Ex & _)]; [|discriminate Ex].
     apply in_app_or in I as [I|[I|[]]]; [exact (F t1 u sc fs f k sc' k' Eu I Esc)|].
-    injection I as <- <-. intros Ek. subst k.
-    pose proof (Bl t1 u sc fs f _ Eu) as Lt. rewrite <- Esc, Es in Lt.
-    pose proof (heard_len_mono sid t1 u) as Mo. rewrite <- Eu in Mo. lia.
+    injection I as <- <-. intros Ek.
+    pose proof (Bl t1 u sc fs f k Eu) as Lt. rewrite <- Esc, Es in Lt.
+    pose proof (heard_len_mono sid t1 (XDec w (Deliver sc fs f) k :: u)) as Mo.
+    rewrite <- Eu in Mo. lia.
   (* In_rframe *)
   - destruct IH as (B & K & Bl & F). split; [apply (bound_step t _ i); [exact B|keepsrc]|].
     split; [exact K|]. split; [apply below_step; [exact Bl|nodeliver]|].
@@ -216,8 +217,8 @@ Proof.
     { apply B. rewrite El. apply in_or_app. right. left. reflexivity. }
     split; [apply (bound_step t _ i); [exact B|exact Sub]|].
     split.
-    { cbn. rewrite Er. rewrite El in K. rewrite map_app in K. cbn in K.
-      rewrite map_app. exact (NoDup_remove_1 _ _ _ K). }
+    { unfold Keyed. cbn [i_src]. rewrite Er. unfold Keyed in K. rewrite El in K.
+      rewrite map_app in K. cbn in K. rewrite map_app. exact (NoDup_remove_1 _ _ _ K). }
     split.
     { intros t1 t2 sc fs' f' k E.
       destruct (split_snoc t _ t1 _ t2 E) as [(u & Eu)|(Ex & Et)].
@@ -227,7 +228,7 @@ Proof.
     destruct (split_snoc t _ t1 _ t2 E) as [(u & Eu)|(Ex & Et)].
     + exact (F t1 u sc fs' f' k sc' k' Eu (Sub _ I) Esc).
     + injection Ex as <- <- <- <-. intros Ek. subst k'.
-      rewrite El in K. rewrite map_app in K. cbn in K.
+      unfold Keyed in K. rewrite El in K. rewrite map_app in K. cbn in K.
       pose proof (NoDup_remove_2 _ _ _ K) as Nin. apply Nin.
       rewrite <- map_app. apply in_map_iff. exists (sc', k).
       split; [unfold key; cbn; rewrite Esc; reflexivity|].
@@ -235,9 +236,9 @@ Proof.
   (* In_abandon *)
   - destruct IH as (B & K & Bl & F).
     assert (Sub : forall x, In x (filter (fun x => negb (stream (fst x) =? id)) (i_src i)) -> In x (i_src i)).
-    { intros x I. exact (proj1 (filter_In _ x (i_src i)) I). }
+    { intros x I. exact (proj1 (proj1 (filter_In _ x (i_src i)) I)). }
     split; [apply (bound_step t _ i); [exact B|exact Sub]|].
-    split; [cbn; exact (nodup_map_filter key _ _ K)|].
+    split; [unfold Keyed; cbn [i_src]; exact (nodup_map_filter key _ _ K)|].
     split; [apply below_step; [exact Bl|nodeliver]|].
     apply (fresh_step t _ i); [exact F|nodeliver|exact Sub].
   (* In_notify *)
