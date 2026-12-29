@@ -94,13 +94,14 @@ From IVDelta Require Import DeltaJoint DeltaFlowWit DeltaFact DeltaFactWit Delta
 From FvHttp Require TRCommon TRDesync.
 Local Abbreviation FA := (FactAt unit QS).
 Local Abbreviation rf := ((Front, HFXOctets.ToClient) : line).
-From IVDelta Require Import DeltaLaid DeltaSeen DeltaCore DeltaNoDesync.
+From IVDelta Require Import DeltaLaid DeltaSeen DeltaCore DeltaHalf DeltaNoDesync.
+From IVDelta Require DeltaPartial.
 From IVDelta Require DeltaFinal.
 From FvHttp Require TRUnits.
 Local Abbreviation SEEN := (Seen unit hd2 QS).
-Local Abbreviation DEEDS := (IV_deeds unit hd2 QS).
-Local Abbreviation TOOK := (IV_took unit hd2 QS).
-Local Abbreviation UNSENT := (IV_unsent unit hd2 QS).
+Local Abbreviation DEEDS := (IV_deeds unit hd2 QS rstrict).
+Local Abbreviation TOOK := (IV_took unit hd2 QS rstrict).
+Local Abbreviation UNSENT := (IV_unsent unit hd2 QS rstrict).
 Local Abbreviation fq := ((Front, HFXOctets.ToServer) : line).
 Local Abbreviation br := ((Back, HFXOctets.ToClient) : line).
 Local Abbreviation bq := ((Back, HFXOctets.ToServer) : line).
@@ -132,14 +133,14 @@ Proof.
   { apply stays_msg. intros o0 I. rewrite (otexts_bd t _ Sf Pf) in I. exact (texts_u6 o0 I). }
   exists t'. rewrite Te. do 3 (split; [assumption|]). split; [rewrite Lg, Lf; reflexivity|]. split; [exact Pf|]. split; [exact Hf5|]. split; [rewrite Jl; reflexivity|exact Hc].
 Qed.
-Theorem early_there : exists t, TRUN t /\ ENV2 t /\ DeltaUp.Stays unit QS t /\ c_evs (t_k unit t) = evs HccTwoWit.W1 /\ Hap_at (t_e unit t) V2 /\ x_e (h_n unit (t_e unit t)) = EA /\ length (j_lives (x_j (h_n unit (t_e unit t)))) = 0 /\ h_c unit (t_e unit t) = hd2.
+Theorem early_there : exists t, TRUN t /\ ENV2 t /\ DeltaUp.Stays unit QS t /\ c_evs (t_k unit t) = evs HccTwoWit.W1 /\ Hap_at (t_e unit t) V2 /\ x_e (h_n unit (t_e unit t)) = EA /\ length (j_lives (x_j (h_n unit (t_e unit t)))) = 0 /\ h_c unit (t_e unit t) = hd2 /\ NgxPartial.ngx_ip (x_j (h_n unit (t_e unit t))) = Some (0, 81).
 Proof.
-  destruct run_all as (a & b & c & d & e & l1 & o & cc & (Ra & _ & _ & _ & _ & (Ha1 & _ & _ & Ha4 & Ha5 & _ & Ha7) & _) & (Pa & _) & _ & _ & _ & (_ & Sa & _) & _).
+  destruct run_all as (a & b & c & d & e & l1 & o & cc & (Ra & _ & _ & _ & _ & (Ha1 & _ & _ & Ha4 & Ha5 & _ & Ha7) & _) & (Pa & _) & Ia & _ & _ & (_ & Sa & _) & _).
   assert (La : l_W (h_l unit a) = HccTwoWit.W1) by (rewrite (proj2 Pa); vm_compute; reflexivity). assert (Na : forall x, ~ In (x, None) (l_W (h_l unit a))) by (rewrite La; apply none_of; reflexivity).
   destruct (unread a Ra ltac:(split; [exact Sa|exact exp_dom]) Na) as (t & <- & Rt & Et & K0).
   destruct (all_read t Rt Et) as (t' & Te & R' & E' & S' & Lg); [|exact K0|].
   { apply stays_msg. intros o0 I. rewrite (otexts_bd t _ Sa Pa) in I. exact (texts_v2 o0 I). }
-  exists t'. rewrite Te. do 3 (split; [assumption|]). split; [rewrite Lg, La; reflexivity|]. split; [exact Pa|]. split; [exact Ha5|]. split; [rewrite Ha7; reflexivity|exact Ha1].
+  exists t'. rewrite Te. do 3 (split; [assumption|]). split; [rewrite Lg, La; reflexivity|]. split; [exact Pa|]. split; [exact Ha5|]. split; [rewrite Ha7; reflexivity|]. split; [exact Ha1|]. rewrite Ia. vm_compute. reflexivity.
 Qed.
 
 (** ** What the views of such a state have *)
@@ -247,13 +248,13 @@ Proof.
   assert (Pu : SEEN h 0 0 (FPut Back 1 86 86)) by (eapply still_put_up; [exact Hx|]; rewrite Ot, O3; right; left; reflexivity).
   assert (Mn : forall a b, a <= b -> (Nat.min a b = a /\ done_of a b false = TRDesync.Over)) by (intros a b L; split; [apply Nat.min_l; exact L|unfold done_of; rewrite (proj2 (Nat.leb_le _ _) L); reflexivity]).
   assert (Put_ : forall q i a y fin, SEEN h 0 0 (FGave Front q i a y fin) -> length y > 0 -> a + length y <= 240 -> DEEDS h 0 (TRDesync.Put rf a (a + length y) TRDesync.Over)).
-  { intros q i a y fin X Ly La. pose proof (D_gave _ _ _ _ _ _ _ _ _ (U _ X) (U _ Zs) ltac:(rewrite Lz; lia)) as Y. rewrite Lz in Y. destruct (Mn _ _ La) as (M1 & M2). rewrite M1, M2 in Y. exact Y. }
+  { intros q i a y fin X Ly La. pose proof (D_gave _ _ _ _ _ _ _ _ _ (U _ X) (U _ Zs) ltac:(rewrite Lz; lia)) as Y. rewrite Lz in Y. destruct (Mn _ _ La) as (M1 & M2). rewrite M1, M2 in Y. exact (DH_did _ _ _ Y). }
   exists h. split; [exact D|]. split; [eapply haproxy_nginx_sd2_no_desync; [..|exact D]; facts|].
-  split; [pose proof (Put_ _ _ _ _ _ G0) as X; rewrite L25 in X; exact (X ltac:(lia) ltac:(lia))|]. split; [eapply D_read; apply U; exact R0|]. split; [eapply D_read_on; apply U; exact R0|].
-  split; [eapply D_read_over; apply U; [exact R1|apply http_seen]|]. split; [exists tx; auto|].
-  split; [split; [pose proof (Put_ _ _ _ _ _ G1) as X; rewrite L95 in X; exact (X ltac:(lia) ltac:(lia))|]; split; [eapply D_read; apply U; exact R1|]; split; [eapply D_made; [apply U; exact G1|exact S1]|eapply D_passed; [apply U; exact F1|apply U; exact G1|apply U; exact V1|exact S1]]|].
-  split; [split; [pose proof (Put_ _ _ _ _ _ G3) as X; rewrite L95 in X; exact (X ltac:(lia) ltac:(lia))|]; split; [eapply D_read; apply U; exact R3|]; split; [eapply D_made; [apply U; exact G3|exact S3]|eapply D_passed; [apply U; exact F3|apply U; exact G3|apply U; exact V3|exact S3]]|].
-  split; [eapply D_took; apply U; exact T0|]. split; [intros o Lo; eapply T_took; [apply U; exact T0|lia]|]. split; [eapply D_asked; apply U; exact Pu|]. split; [eapply D_took; apply U; exact T1'|]. split; [intros o Lo; eapply T_took; [apply U; exact T1'|exact Lo]|].
+  split; [pose proof (Put_ _ _ _ _ _ G0) as X; rewrite L25 in X; exact (X ltac:(lia) ltac:(lia))|]. split; [eapply DH_did, D_read; apply U; exact R0|]. split; [eapply DH_did, D_read_on; apply U; exact R0|].
+  split; [eapply DH_did, D_read_over; apply U; [exact R1|apply http_seen]|]. split; [exists tx; auto|].
+  split; [split; [pose proof (Put_ _ _ _ _ _ G1) as X; rewrite L95 in X; exact (X ltac:(lia) ltac:(lia))|]; split; [eapply DH_did, D_read; apply U; exact R1|]; split; [eapply DH_did, D_made; [apply U; exact G1|exact S1]|eapply DH_did, D_passed; [apply U; exact F1|apply U; exact G1|apply U; exact V1|exact S1]]|].
+  split; [split; [pose proof (Put_ _ _ _ _ _ G3) as X; rewrite L95 in X; exact (X ltac:(lia) ltac:(lia))|]; split; [eapply DH_did, D_read; apply U; exact R3|]; split; [eapply DH_did, D_made; [apply U; exact G3|exact S3]|eapply DH_did, D_passed; [apply U; exact F3|apply U; exact G3|apply U; exact V3|exact S3]]|].
+  split; [eapply DH_did, D_took; apply U; exact T0|]. split; [intros o Lo; eapply TH_took, T_took; [apply U; exact T0|lia]|]. split; [eapply DH_did, D_asked; apply U; exact Pu|]. split; [eapply DH_did, D_took; apply U; exact T1'|]. split; [intros o Lo; eapply TH_took, T_took; [apply U; exact T1'|exact Lo]|].
   assert (X : exists i, SEEN h 0 0 (FFwd i 1) /\ forall q, Stands (Seen_to unit hd2 QS h 0) Front i q -> DEEDS h 0 (TRDesync.Behalf (bq, 86) (fq, q))) by (eapply deeds_behalf with (n := 86); [..|exact D|apply le_n|exact Pu]; facts). destruct X as (i & Fw & X).
   assert (Li : i < 2) by (inversion Fw as [c1 f1 Vf|g0 G'|p0 c0 Dc Lc|i0 j0 Q|c0 Ec|w0 Ew]; subst; [inversion Vf|]; destruct Q as (_ & q & g & a' & Eq & _); exact (nth_lt _ _ _ Eq)). destruct i as [|[|i]]; [exists 0; apply X; left; split; reflexivity|exists 83; apply X; exact S3|lia].
 Qed.
@@ -271,10 +272,11 @@ Lemma v2_log : map (whole_text bd) (HB.b_log (p_back (q_p (fst V2)))) = [t_exp].
 Local Opaque V2 W1 EA down_of up_of at_us t_exp.
 Theorem early_deeds : exists h, SDOM h 0 /\ ~ TRUnits.Desync_u (DEEDS h 0) (TOOK h 0) (UNSENT h 0) /\
   (DEEDS h 0 (TRDesync.Put rf 25 120 TRDesync.Over) /\ DEEDS h 0 (TRDesync.Got rf 25 120 true) /\ DEEDS h 0 (TRDesync.Made_at (rf, 25) (fq, 0)) /\ DEEDS h 0 (TRDesync.Passed (rf, 25) (br, 25) (fq, 0))) /\
-  (* of the request nginx has at most the header section, and has read none whole *)
-  DEEDS h 0 (TRDesync.Put bq 0 81 TRDesync.Open_) /\ (forall a z, ~ DEEDS h 0 (TRDesync.Got bq a z true)) /\ forall o n, ~ TOOK h 0 bq o n.
+  (* nginx has read the header section of the request, and takes it for the
+     first part of a message; it has read no request whole *)
+  DEEDS h 0 (TRDesync.Put bq 0 81 TRDesync.Open_) /\ DEEDS h 0 (TRDesync.Got bq 0 81 false) /\ (forall o, o < 81 -> TOOK h 0 bq o (who Back 0)) /\ (forall a z, ~ DEEDS h 0 (TRDesync.Got bq a z true)) /\ UNSENT h 0 bq 81.
 Proof.
-  destruct early_there as (t & R & E & S & Lg & Hx & Eu & Jl & Hc). destruct (still_dom t R E S) as (p & Pt & Rp & D). subst t.
+  destruct early_there as (t & R & E & S & Lg & Hx & Eu & Jl & Hc & Ip). destruct (still_dom t R E S) as (p & Pt & Rp & D). subst t.
   destruct v2_items as (y0 & y1 & It & Ly). destruct v2_at as (A1 & A2 & L120 & Lw & Wx & Ws). destruct ea_at as (B1 & y & By). destruct e_at as (O3 & O4). destruct q_at as (C0 & _).
   assert (Ot : DeltaTexts.otexts unit QS (pl_t unit p) = [t_exp]) by (rewrite (otexts_bd _ _ (en_scene _ _ _ _ _ _ _ (e2_env _ _ _ _ _ _ _ E)) Hx); exact v2_log).
   assert (Ls : at_us (txs (down_of V2 HccTwoWit.W1)) (length HccTwoWit.W1) = length (p_out (at_ V2))) by (rewrite L120, Lw; exact A2).
@@ -290,11 +292,13 @@ Proof.
   assert (Nt : forall k i a e, ~ Seen_to unit hd2 QS h 0 k (FTook Back i a e)).
   { intros k i a e (_ & T). inversion T as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | |i0 a1 e0 I| | | | |]; subst. cbn [up_state v_took] in I. apply (took_from 1024) in I as (I & _). assert (I' : i < length (j_lives (x_j (h_n unit (t_e unit (pl_t unit p)))))) by exact I. rewrite Jl in I'. inversion I'. }
   exists h. split; [exact D|]. split; [eapply haproxy_nginx_sd2_no_desync; [..|exact D]; facts|].
-  split; [split; [|split; [eapply D_read; apply U; exact R1|split; [eapply D_made; [apply U; exact G1|exact S1]|eapply D_passed; [apply U; exact F1|apply U; exact G1|apply U; exact V1|exact S1]]]]|].
-  { pose proof (D_gave _ _ _ _ _ _ _ _ _ (U _ G1) (U _ Zs) ltac:(rewrite Lz; lia)) as Y. rewrite Lz, Ly in Y. exact Y. }
-  split; [pose proof (D_put _ _ _ _ _ _ _ (U _ Pu) (U _ Zb)) as Y; rewrite O4 in Y; exact Y|]. split.
-  - intros a e Y. inversion Y; subst; match goal with T : Seen_to _ _ _ _ _ _ (FTook Back _ _ _) |- _ => exact (Nt _ _ _ _ T) end.
-  - intros o n Y. inversion Y; subst; match goal with T : Seen_to _ _ _ _ _ _ (FTook Back _ _ _) |- _ => exact (Nt _ _ _ _ T) end.
+  split; [split; [|split; [eapply DH_did, D_read; apply U; exact R1|split; [eapply DH_did, D_made; [apply U; exact G1|exact S1]|eapply DH_did, D_passed; [apply U; exact F1|apply U; exact G1|apply U; exact V1|exact S1]]]]|].
+  { pose proof (D_gave _ _ _ _ _ _ _ _ _ (U _ G1) (U _ Zs) ltac:(rewrite Lz; lia)) as Y. rewrite Lz, Ly in Y. exact (DH_did _ _ _ Y). }
+  split; [pose proof (D_put _ _ _ _ _ _ _ (U _ Pu) (U _ Zb)) as Y; rewrite O4 in Y; exact (DH_did _ _ _ Y)|].
+  assert (H : DeltaPartial.Halfway unit QS rstrict (h 0) Back HFXOctets.ToServer 0 0 81) by (pose proof (DeltaPartial.HW_ngx_ask unit QS rstrict (h 0) _ Ip) as X; cbn [fst snd] in X; change (x_j (h_n unit (t_e unit (at_t (h 0))))) with (x_j (h_n unit (t_e unit (pl_t unit p)))) in X; rewrite Jl in X; exact X).
+  destruct (deeds_halfway unit hd2 QS rstrict h 0 0 _ _ _ _ _ (le_n _) H) as (H1 & H2 & _). split; [exact H1|]. split; [intros o Lo; apply H2; lia|]. split.
+  - intros a e Y. inversion Y as [d0 Y'| |]; subst. inversion Y'; subst; match goal with T : Seen_to _ _ _ _ _ _ (FTook Back _ _ _) |- _ => exact (Nt _ _ _ _ T) end.
+  - eapply unsent_is; [..|exact D|]; [facts..|]. change (length (sent_of unit (h_s unit (t_e unit (pl_t unit p)))) <= 81). unfold sent_of. rewrite (proj1 Hx). change (length (sent V2) <= 81). rewrite O4. apply le_n.
 Qed.
 
 (** ** A response that is being passed on, and nginx closing before its end
@@ -324,15 +328,15 @@ Proof.
   { intros h M Q. assert (X : exists J, 4 <= M /\ (h = hw /\ J = Jw \/ h = hc /\ J = Jc) /\ (forall k f, k <= M -> FA h J k f -> Seen_to unit hd2 QS h M k f) /\ Laid (Seen_to unit hd2 QS h M) M).
     { destruct Q as [(-> & ->)|(-> & ->)]; [exists Jw|exists Jc]; (split; [lia|]); (split; [auto|]); split; assumption. }
     destruct X as (J & L4 & Q' & U & La). destruct (Hf h J Q') as (F1 & F2 & (rd & md & _ & F3) & _). apply (U _ _ L4) in F1, F2, F3. destruct (ld_framed _ _ La _ _ _ _ _ _ _ F2) as (_ & t & Gb & _).
-    split; [exact (D_reads _ _ _ _ _ _ _ _ F2)|]. split; [intros o Lo; split; [exact (D_uses _ _ _ _ _ _ _ _ _ F2 Lo)|exact (T_pass _ _ _ _ _ _ _ _ _ F2 Lo)]|]. split; [eapply (D_made_on _ _ _ _ F1); left; split; reflexivity|].
-    eapply (D_passed_on _ _ _ _ _ _ _ _ _ _ _ _ _ F3 F1 Gb). left. split; reflexivity. }
+    split; [exact (DH_did _ _ _ (D_reads _ _ _ _ _ _ _ _ F2))|]. split; [intros o Lo; split; [exact (DH_did _ _ _ (D_uses _ _ _ _ _ _ _ _ _ F2 Lo))|exact (TH_took _ _ _ _ _ (T_pass _ _ _ _ _ _ _ _ _ F2 Lo))]|]. split; [apply DH_did; eapply (D_made_on _ _ _ _ F1); left; split; reflexivity|].
+    apply DH_did; eapply (D_passed_on _ _ _ _ _ _ _ _ _ _ _ _ _ F3 F1 Gb). left. split; reflexivity. }
   assert (N1' : FA hw Jw 10 (FGave Front 1 0 25 tw true)) by (eapply (done_stays unit 1024) with (k := 9); [lia|exact Logic.I|exact N1]).
   split; [split|].
-  - pose proof (D_gave _ _ _ _ _ _ _ _ _ (Uw 9 _ ltac:(lia) N1) (Uw 9 _ ltac:(lia) N2) ltac:(lia)) as X. rewrite Lt, L2 in X. exact X.
-  - pose proof (D_gave _ _ _ _ _ _ _ _ _ (Uw 10 _ (le_n _) N1') (Uw 10 _ (le_n _) N3) ltac:(lia)) as X. rewrite Lt, L3 in X. exact X.
-  - split; [pose proof (D_going _ _ _ _ (Uc 9 _ (le_n _) E1) (Uc 9 _ (le_n _) E2) ltac:(cbn [go_at]; lia)) as X; cbn [go_no go_at go_text go_up go_fin] in X; rewrite L94, Ly in X; exact X|].
+  - pose proof (D_gave _ _ _ _ _ _ _ _ _ (Uw 9 _ ltac:(lia) N1) (Uw 9 _ ltac:(lia) N2) ltac:(lia)) as X. rewrite Lt, L2 in X. exact (DH_did _ _ _ X).
+  - pose proof (D_gave _ _ _ _ _ _ _ _ _ (Uw 10 _ (le_n _) N1') (Uw 10 _ (le_n _) N3) ltac:(lia)) as X. rewrite Lt, L3 in X. exact (DH_did _ _ _ X).
+  - split; [pose proof (D_going _ _ _ _ (Uc 9 _ (le_n _) E1) (Uc 9 _ (le_n _) E2) ltac:(cbn [go_at]; lia)) as X; cbn [go_no go_at go_text go_up go_fin] in X; rewrite L94, Ly in X; exact (DH_did _ _ _ X)|].
     intros e X. assert (Y : exists k p i t fin, Seen_to unit hd2 QS hc 9 k (FGave Front p i 25 t fin)).
-    { inversion X; subst. match goal with T : Seen_to _ _ _ _ _ ?k (FRead _ ?p ?i _ _ ?fin) |- _ => destruct (ld_read _ _ Lc _ _ _ _ _ _ _ T) as (t & Y & _); exists k, p, i, t, fin; exact Y end. }
+    { inversion X as [d0 X'| |]; subst. inversion X'; subst. match goal with T : Seen_to _ _ _ _ _ ?k (FRead _ ?p ?i _ _ ?fin) |- _ => destruct (ld_read _ _ Lc _ _ _ _ _ _ _ T) as (t & Y & _); exists k, p, i, t, fin; exact Y end. }
     destruct Y as (k & p & i & t & fin & (Lk & Y)). apply (Sc k _ Lk) in Y. pose proof (conj Lk Y) as Y'.
     destruct (ld_way _ _ Lc _ _ _ _ _ _ _ _ (Uc 9 _ (le_n _) E1) (Uc k _ Lk Y)) as (_ & Z). cbn [go_nth go_no go_at go_fin go_text go_up] in Z. destruct Z as [(_ & _ & _ & _ & _ & Z)|Z]; [discriminate Z|]. unfold Order in Z. rewrite L94 in Z.
     destruct (ld_rsp _ _ Lc _ _ _ _ _ _ _ _ _ _ _ _ _ (Uc k _ Lk Y) (Uc k _ Lk Y)) as (Pt & _). lia.

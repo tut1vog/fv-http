@@ -33,8 +33,10 @@
 #   and for what HAProxy decided (DeltaFirm); TRCommon and TRDesync are named in
 #   DeltaFactTR and its witness only, and no other file loads these two;
 # - IV-XIII-A (docs/iv-xiii-a.md): the same for the facts that are read from the
-#   programs (DeltaSeen, DeltaOwn) and for how they lie (DeltaLaid).  SD 2.0 is
-#   named in DeltaCore, DeltaNoDesync and its witness besides the two above.  The
+#   programs (DeltaSeen, DeltaOwn), for how they lie (DeltaLaid), for a message of
+#   which its reader has a part (DeltaPartial) and for the places of the messages
+#   by their numbers (DeltaPlaces).  SD 2.0 is named in DeltaCore, DeltaHalf,
+#   DeltaNoDesync and its witness besides the two above.  The
 #   final theorem DeltaNoDesync.haproxy_nginx_sd2_no_desync uses no verdict of
 #   IV-X, not TRSecure.Secure_b, and nothing of the other route (nine_facts);
 # - every result is closed under the global context (no Admitted, no axioms).
@@ -66,7 +68,7 @@ inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFol
              # what a history shows, and the same in the words of SD 2.0
              "DeltaFact": ["conn", "stop", "ifact", "ViewFact", "FactAt"], "DeltaFactTR": ["Said", "Did"],
              # the same, read from the programs; what is claimed or taken where
-             "DeltaSeen": ["Seen"], "DeltaCore": ["About", "Reply", "Took_"]}
+             "DeltaSeen": ["Seen"], "DeltaCore": ["About", "Reply", "Took_"], "DeltaPartial": ["Halfway"], "DeltaHalf": ["Said_h", "Did_h", "Took_h"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
@@ -83,7 +85,7 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
         bad.append(f"{f}: a Require without its library")
     if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit", "DeltaNoDesyncWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
-    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaNoDesync", "DeltaNoDesyncWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaNoDesync)\b", s):
+    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaNoDesync", "DeltaNoDesyncWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
         bad.append(f"{f}: names the core or the desync of SD 2.0")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):
@@ -106,12 +108,12 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   done
 } > "$tmp/CheckIVDelta.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVDelta.v")
-[ "$n" -ge 1395 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1440 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaNoDesync. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaPartial DeltaPlaces DeltaNoDesync. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
 deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run IVDelta.DeltaLead.lead IVDelta.DeltaLead.own_down IVDelta.DeltaBack.straight_back \
@@ -137,6 +139,7 @@ deps Facts IVDelta.DeltaFact.up_view_is IVDelta.DeltaFact.down_view_is IVDelta.D
   IVDelta.DeltaFact.open_fwd IVDelta.DeltaFact.start_choice IVDelta.DeltaFact.gave_asked IVDelta.DeltaFact.going_asked IVDelta.DeltaFact.going_source IVDelta.DeltaFact.took_put IVDelta.DeltaFact.read_gave \
   IVDelta.DeltaFact.going_last IVDelta.DeltaFact.going_stopped IVDelta.DeltaFact.stop_stays IVDelta.DeltaFact.done_stays IVDelta.DeltaFact.stays_http IVDelta.DeltaFirm.framed_when IVDelta.DeltaFirm.same_decision IVDelta.DeltaFirm.firm_response \
   IVDelta.DeltaLaid.laid IVDelta.DeltaSeen.seen_is IVDelta.DeltaSeen.seen_laid IVDelta.DeltaSeen.octet_seen IVDelta.DeltaSeen.fwd_seen IVDelta.DeltaSeen.wrote_seen IVDelta.DeltaSeen.way_seen IVDelta.DeltaSeen.asked_seen \
+  IVDelta.DeltaPartial.halfway_put IVDelta.DeltaPartial.halfway_gave IVDelta.DeltaPlaces.read_all IVDelta.DeltaPlaces.passed_from IVDelta.DeltaPlaces.passing_from IVDelta.DeltaPlaces.fwd_asked IVDelta.DeltaPlaces.rsp_own IVDelta.DeltaPlaces.rsp_back IVDelta.DeltaPlaces.begun_at \
   IVDelta.DeltaOwn.own_read IVDelta.DeltaOwn.own_took
 deps Desync IVDelta.DeltaNoDesync.haproxy_nginx_sd2_no_desync
 deps Safe IVDelta.DeltaFinal.state_safe
