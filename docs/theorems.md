@@ -4133,7 +4133,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## SD 2.0 事实提取 IV-XII-F（IV991–IV1000）
 
-见 [`iv-xii-f.md`](iv-xii-f.md)。只有 `DeltaFactTR` 与它的见证引用 SD 2.0。条件“域内”指 `DeltaFlowJoint.SDom`。
+见 [`iv-xii-f.md`](iv-xii-f.md)。这里只有 `DeltaFactTR` 与它的见证引用 SD 2.0。条件“域内”指 `DeltaFlowJoint.SDom`。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -4150,6 +4150,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaFirm.same_decision`、`DeltaFirm.firm_response` | 方法与头部相同则决定相同；域内任意历史中，完整读完的定长响应在决定所给的位置结束 | 域内；定长响应 |
 | `DeltaFirm.close_no_end`、`DeltaFirm.chunks_not_firm` | 以关闭结束的响应、分块响应在读完头部时没有强承诺 | 后者是一个具体头部 |
 | `DeltaFactWit.facts_two_ways`、`DeltaFactTRWit.said_two_ways` | 转发到一半、正常完成、上游提前关闭三种情形的事实 | 具体执行 |
+
+## 具体实现没有 SD 2.0 失步 IV-XIII（IV1001–IV1015）
+
+见 [`iv-xiii-a.md`](iv-xiii-a.md)。条件“域内”指 `DeltaFlowJoint.SDom`；都在函数模型上，带 IV-X 的可信前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaNoDesync.haproxy_nginx_sd2_no_desync` | 实现历史的行为不构成 `TRUnits.Desync_u` | 域内 |
+| `DeltaNoDesync.iv_core`、`DeltaNoDesync.iv_core_units` | 实现事实满足 SD 2.0 的五项核心，加上单位之后也满足 | 域内；`k_stray`、`k_out` 部分是空真 |
+| `DeltaNoDesync.iv_backed` | 每个行为都有对应的声明（`TRTwice.Backed` 的十一项） | 域内 |
+| `DeltaNoDesync.iv_sourced`、`DeltaCore.come_sourced` | 被消费的字节都由写方发出；已到达的字节都属于写方的某条消息 | 域内 |
+| `DeltaSeen.seen_is`、`DeltaSeen.seen_laid` | 从实现状态直接读出的事实，等于任意联合执行上的事实，且在线上有次序 | 域内 |
+| `DeltaOwn.own_read`、`DeltaOwn.own_took` | 读取的事实等于读方自己的记录 | 域内 |
+| `DeltaNoDesync.deeds_octet` | 写上线的每个字节都属于一条登记的消息；请求有编号，响应有所答复的请求 | 域内 |
+| `DeltaNoDesync.deeds_took`、`DeltaNoDesync.deeds_read`、`DeltaNoDesync.deeds_passing` | 读完的消息与正在转发的响应都登记为行为，逐字节登记消费 | `deeds_read` 要求域内 |
+| `DeltaNoDesync.deeds_behalf` | 转发的每个请求都登记了它所代表的客户端请求 | 域内 |
+| `DeltaNoDesync.deeds_passed`、`DeltaNoDesync.deeds_passed_on` | HAProxy 的第 `p` 个响应由 nginx 的第 `m` 个响应生成，回答记录中的那个客户端请求；正在转发的响应开始发送后也是如此 | 域内 |
+| `DeltaNoDesync.passed_only`、`DeltaNoDesync.passed_apart` | 对同一个下游响应没有登记别的来源或请求；两个响应即使内容相同，位置与来源也各不相同 | 域内 |
+| `DeltaNoDesync.way_decided`、`DeltaNoDesync.way_waiting`、`DeltaNoDesync.passed_begun` | 已决定转发、仍在缓冲、已经开始三种情形中登记了什么 | 域内 |
+| `DeltaNoDesync.deeds_halfway`、`DeltaNoDesync.halfway_agrees` | 读到一半的消息登记为开头部分，逐字节登记消费；写方在同一位置为同一交换写了消息 | `halfway_agrees` 要求域内 |
+| `DeltaNoDesync.deeds_all_read`、`DeltaPlaces.read_all` | 读方自己的读取位置之前，每个字节都已登记 | 域内 |
+| `DeltaNoDesync.took_request`、`DeltaNoDesync.took_response`、`DeltaNoDesync.unsent_is` | 消费由读方自己的记录决定；没有来源等价于超出写方已写出的长度 | 域内 |
+| `DeltaNoDesyncWit.reused_deeds`、`DeltaNoDesyncWit.early_deeds`、`DeltaNoDesyncWit.stream_deeds` | 双请求与连接复用、提前最终响应、流式转发与上游提前关闭中登记的行为 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
