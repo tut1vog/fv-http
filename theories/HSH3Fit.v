@@ -201,3 +201,179 @@ Proof. eexists. cbv beta iota fix delta [fit_t snocs fit_events]. fow. Qed.
 
 Theorem fit_reads_client : exists i, In_ unlimited unlimited 128 1 AtClient fit_t i.
 Proof. eexists. cbv beta iota fix delta [fit_t snocs fit_events]. fir. Qed.
+
+(** ** The duties that are not about one lane *)
+
+Lemma in_range_small n : n < 16 -> in_range n.
+Proof. intros H. unfold in_range. change (2 ^ 62)%Z with 4611686018427387904%Z. lia. Qed.
+
+Lemma fit_ids : forall i, In i (sids fit_t) -> in_range i.
+Proof. intros i I. vm_compute in I. repeat (destruct I as [<-|I]; [apply in_range_small; lia|]). destruct I. Qed.
+
+(** No stream is given up here, so the duty of [HFXH3Joint.Final] - once a
+    reader has abandoned a stream it reads no field section on it - is kept
+    by both ends for want of an occasion. *)
+Definition is_abandon (e : xev) : bool := match e with XDec _ (Abandon _ _) _ => true | _ => false end.
+
+Lemma fit_no_abandon : existsb is_abandon fit_t = false.
+Proof. vm_compute. reflexivity. Qed.
+
+Theorem fit_final r : Final r fit_t.
+Proof.
+  intros t1 t2 id f j txt blk E. exfalso.
+  assert (I : In (XDec r (Abandon id f) j) fit_t) by (rewrite E; apply in_elt).
+  pose proof fit_no_abandon as N.
+  rewrite (proj2 (existsb_exists is_abandon fit_t)
+    (ex_intro _ (XDec r (Abandon id f) j) (conj I eq_refl))) in N.
+  discriminate N.
+Qed.
+
+(** Each end writes its SETTINGS on one control stream: the client on 10,
+    the server on 11, and on no other. *)
+Theorem fit_one_control_client : OneControl AtClient fit_t.
+Proof.
+  assert (K : forall s x rest, said AtClient s fit_t = (x, UType 0) :: rest -> s = 10).
+  { intros s x rest E. do 12 (destruct s as [|s]; [vm_compute in E; first [discriminate E|reflexivity]|]).
+    vm_compute in E. discriminate E. }
+  intros s1 s2 (x1 & r1 & E1) (x2 & r2 & E2). rewrite (K _ _ _ E1), (K _ _ _ E2). reflexivity.
+Qed.
+
+Theorem fit_one_control_server : OneControl AtServer fit_t.
+Proof.
+  assert (K : forall s x rest, said AtServer s fit_t = (x, UType 0) :: rest -> s = 11).
+  { intros s x rest E. do 13 (destruct s as [|s]; [vm_compute in E; first [discriminate E|reflexivity]|]).
+    vm_compute in E. discriminate E. }
+  intros s1 s2 (x1 & r1 & E1) (x2 & r2 & E2). rewrite (K _ _ _ E1), (K _ _ _ E2). reflexivity.
+Qed.
+
+(** ** The capacity is the one the peer announced *)
+
+Definition fit_view : parameters := fun i => if i =? 1 then Some 128 else default_value i.
+
+Lemma fit_settings_sent : send_settings s_pairs True.
+Proof.
+  split; [repeat constructor; intros []|].
+  split; [intros i x [E|[]]; injection E as <- <-; intros [H|[H|[H|[H|[]]]]]; discriminate H|right; exact I].
+Qed.
+
+Lemma fit_settings_applied : process_settings (fun _ => False) default_value s_pairs (Applied fit_view).
+Proof.
+  apply install.
+  - intros i x [E|[]]; injection E as <- <-; intros [H|[H|[H|[H|[]]]]]; discriminate H.
+  - intros i. unfold fit_view, values. cbn. destruct (Nat.eqb_spec 1 i) as [<-|N]; cbn.
+    + split; [intros _; left; reflexivity|intros M; exfalso; apply M; left; left; reflexivity].
+    + replace (match i with 1 => true | _ => false end) with false by (destruct i as [|[|]]; congruence).
+      rewrite (proj2 (Nat.eqb_neq i 1)) by congruence. split; intros; reflexivity.
+Qed.
+
+Theorem fit_announces_client : Announces AtClient 10 fit_t 128.
+Proof.
+  exists s_pairs, True. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
+  split; [exact fit_settings_sent|left; reflexivity].
+Qed.
+
+Theorem fit_announces_server : Announces AtServer 11 fit_t 128.
+Proof.
+  exists s_pairs, True. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
+  split; [exact fit_settings_sent|left; reflexivity].
+Qed.
+
+Theorem fit_adopts_client : Adopts AtClient 11 fit_t 128.
+Proof.
+  exists s_pairs, (fun _ => False), fit_view. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
+  split; [exact fit_settings_applied|reflexivity].
+Qed.
+
+Theorem fit_adopts_server : Adopts AtServer 10 fit_t 128.
+Proof.
+  exists s_pairs, (fun _ => False), fit_view. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
+  split; [exact fit_settings_applied|reflexivity].
+Qed.
+
+(** ** Each end conforms on its own *)
+
+Theorem fit_client_conforms : H3Conforms AtClient fit_t 128 128.
+Proof.
+  split; [destruct fit_writes_client as (o & O); exists unlimited, unlimited, 1, o; exact O|].
+  split; [destruct fit_reads_client as (i & I); exists unlimited, unlimited, 1, i; exact I|].
+  split; [exact (fit_final AtClient)|].
+  split; [exact fit_one_control_client|].
+  split; [exists 10; exact fit_announces_client|exists 11; exact fit_adopts_client].
+Qed.
+
+Theorem fit_server_conforms : H3Conforms AtServer fit_t 128 128.
+Proof.
+  split; [destruct fit_writes_server as (o & O); exists unlimited, unlimited, 1, o; exact O|].
+  split; [destruct fit_reads_server as (i & I); exists unlimited, unlimited, 1, i; exact I|].
+  split; [exact (fit_final AtServer)|].
+  split; [exact fit_one_control_server|].
+  split; [exists 11; exact fit_announces_server|exists 10; exact fit_adopts_server].
+Qed.
+
+(** ** The domain, with no count window assumed (HS-F327)
+
+    HS659's [HSH3Same.H3Both] took [HFXH3Plays.CountWindow] as a premise:
+    the reader's count of insertions had to be in the window of the count
+    the frame was written with.  That premise is not a duty anyone can
+    read off the protocol, and the review asked for it to go.  It does go,
+    because HF-X-VII derives it: [HFXH3Joint.count_window] gets it from
+    the two parts of *both* directions together with [Final], and
+    [HFXConform.h3_both] packs that into one statement per end.  So the
+    domain below asks only that each end play its own two parts, keep
+    abandoned streams abandoned, have one control stream, and announce and
+    adopt the capacities - all duties of RFC 9114 and RFC 9204 - and the
+    two directions' capacities meet as the protocol has them meet: what
+    one end announces is what the other uses. *)
+
+Record H3Fit (t : list xev) (s : ist) (c d : nat) : Prop := MkFit {
+  ft_dom : H3Dom t s;
+  ft_client : H3Conforms AtClient t c d;
+  ft_server : H3Conforms AtServer t d c }.
+
+Theorem fit_pair_run t s c d : H3Fit t s c d -> XRun t s.
+Proof. intros H. exact (d_run _ _ (ft_dom _ _ _ _ H)). Qed.
+
+(** Both directions are interpreted consistently, with no window premise. *)
+Theorem fit_consistent_both t s c d : H3Fit t s c d ->
+  Consistent3 AtClient t /\ Consistent3 AtServer t.
+Proof.
+  intros H. exact (h3_both t s AtClient c d d c (fit_pair_run _ _ _ _ H)
+    (ft_client _ _ _ _ H) (ft_server _ _ _ _ H)).
+Qed.
+
+(** And the window itself follows, for both directions. *)
+Theorem fit_window t s c d : H3Fit t s c d -> CountWindow c AtClient t /\ CountWindow d AtServer t.
+Proof.
+  intros H. pose proof (fit_pair_run _ _ _ _ H) as R.
+  destruct (ft_client _ _ _ _ H) as ((p1 & q1 & b1 & o1 & O1) & (p2 & q2 & b2 & i2 & I2) & F1 & _).
+  destruct (ft_server _ _ _ _ H) as ((p3 & q3 & b3 & o3 & O3) & (p4 & q4 & b4 & i4 & I4) & F2 & _).
+  split.
+  - exact (count_window _ _ _ _ AtClient _ _ _ _ _ _ _ R O1 I4
+      (back_of _ _ _ _ AtClient _ _ _ _ _ _ _ _ R O3 I2) F2).
+  - exact (count_window _ _ _ _ AtServer _ _ _ _ _ _ _ R O3 I2
+      (back_of _ _ _ _ AtServer _ _ _ _ _ _ _ _ R O1 I4) F1).
+Qed.
+
+(** ** Where a delivered field section comes from (HS-F329)
+
+    [HSH3Same.fields_as_declared] put the writer's HEADERS frame somewhere
+    in the whole execution.  Here it is in the execution *before* the
+    delivery: at the moment the reader interpreted the section, the writer
+    had already written that frame with those fields.  This is what
+    SD-2.0 asks of a commitment made at a moment. *)
+
+Theorem fit_origin_server t s c d t1 t2 sc fs f j : H3Fit t s c d ->
+  t = t1 ++ XDec AtServer (Deliver sc fs f) j :: t2 ->
+  exists txt blk, nth_error (sayings AtClient (stream sc) t1) j = Some (txt, UFrame (FHeaders blk), Some fs).
+Proof.
+  intros H E. exact (h3_origin t s AtClient c d d c t1 t2 sc fs f j
+    (fit_pair_run _ _ _ _ H) (ft_client _ _ _ _ H) (ft_server _ _ _ _ H) E).
+Qed.
+
+Theorem fit_origin_client t s c d t1 t2 sc fs f j : H3Fit t s c d ->
+  t = t1 ++ XDec AtClient (Deliver sc fs f) j :: t2 ->
+  exists txt blk, nth_error (sayings AtServer (stream sc) t1) j = Some (txt, UFrame (FHeaders blk), Some fs).
+Proof.
+  intros H E. exact (h3_origin t s AtServer d c c d t1 t2 sc fs f j
+    (fit_pair_run _ _ _ _ H) (ft_server _ _ _ _ H) (ft_client _ _ _ _ H) E).
+Qed.
