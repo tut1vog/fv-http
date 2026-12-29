@@ -4040,6 +4040,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaWit.crossed_run` | 线上相同的两条执行，一条 `TSafe`，一条把响应对调而是 `TViol` | 具体执行 |
 | `DeltaChain.chain_covered` | IV-X 的一次运行被覆盖，对调它的转发记录之后没有差分执行与之相同 | 具体执行 |
 
+## 差分执行语义 IV-XII-A（IV941–IV950）
+
+见 [`iv-xii-a.md`](iv-xii-a.md)。结果 B。证明不依赖任何安全定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaDuo.lead` | 一条连接的 HF-X 执行可以从原处延伸到任何以后的计数，两个方向都在内 | `DeltaDuo.Fits`、`DeltaDuo.Before`；与实现无关 |
+| `DeltaUp.up_on`、`DeltaUp.up_shows` | HAProxy 到 nginx：执行随程序延伸，字节、请求、响应与读取等于程序的记录 | `HccTwoFirst.Env2`、`DeltaUp.Stays`、`DeltaUp.Followable` |
+| `DeltaDown.down_on`、`DeltaDown.down_shows` | 客户端到 HAProxy：同上 | `HccTwoFirst.Env2`、`DeltaDown.DFollowable`；客户端只写所给的请求 |
+| `DeltaBoth.two_on`、`DeltaBoth.two_fork` | 同一次运行中两条执行一起延伸，跨跳关联不变；不同的未来共用同一对前缀 | 以上两行的条件 |
+| `DeltaBoth.linked` | 每个写给客户端的响应，在两条执行中的实例、它们的请求与消息，由实现的记录关联 | `HccTwoFirst.Env2` |
+| `DeltaBoth.declared_actual`、`DeltaWhose.origin_only` | 最终响应的声明来源有实际来源的见证：从可达状态出发、恰好写出它的一步，内容由所标的事件读入该流对象；在给定状态与对象上来源唯一。没有说这一步属于给定的历史 | 可达；不含 1xx |
+| `DeltaEnds.ends_order`、`DeltaEnds.declared_generated`、`DeltaEnds.committed_kept` | 生成、写出、承诺、读到、确认五类终点的次序，与随延伸的保持 | HF-X 执行；与实现无关 |
+| `DeltaMute.shut_silent`、`DeltaMute.closed_silent`、`DeltaMute.late_interim` | HF-X 不能跟随的三种延伸 | 无 |
+| `DeltaForkEx.four_futures` | 一个前缀，四种未来：正常完成、丢弃正文、连接复用、连接关闭 | HF-X 层的具体执行，文本取自实现模型 |
+| `DeltaBothWit.both_early`、`DeltaBothWit.both_twins` | 实现的运行上，非静止状态有这样一对执行并能延伸；内容相同的两个响应保持分开 | 具体执行；移动的只是客户端 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
