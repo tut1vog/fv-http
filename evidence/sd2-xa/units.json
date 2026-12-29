@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "2969aa59fbaf706edf3f1de4a7e684d646a3e02c850ee04b8e52eace0be52b7e"
+  "sha256": "fa41935f615e998c9e71b3b42528461a25afc5a132ab663bc1da2b2017c76c63"
  },
  "families": {
   "length-unread": {
@@ -135,6 +135,100 @@
    "theorems": []
   }
  },
+ "parts": [
+  {
+   "execution": "TRHistEx.unread",
+   "families": [
+    "length-unread"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.pause_",
+   "families": [
+    "paused"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.radix_",
+   "families": [
+    "length-value"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.beyond_",
+   "families": [
+    "beyond-end"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.head_",
+   "families": [
+    "response-length"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.interim_",
+   "families": [
+    "interim"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.over_",
+   "families": [
+    "response-past"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.split_",
+   "families": [
+    "nested-response"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistPart.queue_",
+   "families": [
+    "length-unread",
+    "split"
+   ],
+   "broken": [
+    "k_line",
+    "k_answer"
+   ],
+   "theorem": "l_queue"
+  }
+ ],
  "recheck": [
   {
    "finding": "SD2-F48",
