@@ -394,4 +394,72 @@ Proof.
   { split; intros [c g Vf|i a t b G|p c Ec Lc|i j F|c Ec]; try (econstructor; eassumption); try (rewrite Ek in *; econstructor; eassumption); try (rewrite <- Ek in *; econstructor; eassumption). }
   rewrite G. split; apply fact_same; auto; intros p c Lc; apply (Cs p c Lc).
 Qed.
+Local Abbreviation E t := (x_e (nx t)).
+(** Whose response is under way: its request was forwarded as the message
+    that it answers. *)
+Theorem open_fwd t a m h : TRun t -> Env2 t -> Ready K t a m -> opens m (waits (hp t)) = Some h -> exists te, nth_error (x_e (nx t)) (nR t) = Some te /\ t_fin te = true /\
+  HccWhose.Forwarded K qs (gof K (t_e K t)) (t_n K t) (length (finals (wrote t))) (t_no te).
+Proof.
+  intros Rn En [U1 (st & U2 & U2') U3 (U4 & U5 & U6) (rq & U7) U8] Oh.
+  assert (Rr : egrun K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 (t_e K t)) by (eapply t_run; exact Rn).
+  pose proof (e2_env _ _ _ _ _ _ _ En) as Ev.
+  assert (Pt : exists aa n, Parts K Kq C kf cap B qs (t_e K t) aa n) by (eapply parts; eassumption). destruct Pt as (aa & n1 & Pa). pose proof (t_nlog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs rp _ Rn) as Nl.
+  assert (Mt : l_R (h_l K (t_e K t)) = firstn (length (l_R (h_l K (t_e K t)))) (NgxInterim.put 0 (E t)) /\ forall m0 r, nth_error (l_R (h_l K (t_e K t))) m0 = Some r -> exists te, nth_error (E t) m0 = Some te /\ ev_no r = t_no te /\ ev_fin r = t_fin te /\ at_place (p_in (hp t)) (ev_at r) = t_txt te) by (eapply matches; eassumption).
+  destruct Mt as (Mt & _). destruct (read_places _ _ _ _ _ _ _ _ Nl) as (Rp & Lp & CoR & CoW & _). destruct (owned _ _ _ _ _ _ _ _ Nl) as (Pp & _). fold (hp t) in Rp, Lp, Pp.
+  assert (El : elog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects (x_i (h_n K (t_e K t))) (E t)) by (exact (eo_ngx _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (proj1 (early_order _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rr)))).
+  destruct (early_octets _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf _ _ El) as (z3 & W3).
+  destruct (eo_wire _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (proj1 (early_order _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rr))) as (zw & W6). cbn [gof g_s g_n] in W6. fold (hp t) in W6.
+  set (k := nR t) in *.
+  assert (Ps : p_pos (hp t) = length (NgxInterim.texts (firstn k (E t)))) by (rewrite NgxInterim.put_firstn in Mt; rewrite Mt in Rp; exact (put_end _ _ Rp)).
+  assert (Wt : waits (hp t) ++ zw ++ z3 = NgxInterim.texts (skipn k (E t))).
+  { assert (X : skipn (p_pos (hp t)) (NgxInterim.texts (E t)) = waits (hp t) ++ zw ++ z3) by (rewrite W3, W6, <- app_assoc; unfold waits; apply skipn_less; exact Lp). rewrite <- X, Ps. rewrite <- (firstn_skipn k (E t)) at 2. rewrite NgxInterim.texts_app, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+  destruct (opens_more _ _ _ (zw ++ z3) Oh) as (Oh0 & Lh & Ct). assert (Oh' : opens m (NgxInterim.texts (skipn k (E t))) = Some h) by (rewrite <- Wt; exact Oh0). clear Oh0.
+  destruct (nth_error (E t) k) as [te|] eqn:Ek.
+  2:{ exfalso. rewrite (skipn_all2 (E t)) in Oh' by (apply nth_error_None; exact Ek). destruct (opens_more _ _ _ [] Oh') as (_ & X & _). cbn in X. lia. }
+  set (rest := NgxInterim.texts (skipn (S k) (E t))). assert (Tw : NgxInterim.texts (skipn k (E t)) = t_txt te ++ rest) by (rewrite (skipn_at _ _ _ Ek); reflexivity). rewrite Tw in Oh', Wt.
+  destruct (t_fin te) eqn:Ft.
+  2:{ exfalso. rewrite (hundreds V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ k te El Ek Ft), no_early in Oh'. discriminate Oh'. }
+  (* the message *)
+  unfold reading in U1. rewrite U2, U3 in U1. destruct (p_res (hp t)) eqn:Rs; [discriminate U1|]. injection U1 as Um.
+  destruct (pt_back _ _ _ _ _ _ Pp a U3) as (_ & Ab & Nr). rewrite Rs in Nr. pose proof (pt_st _ _ _ _ _ _ Pp st U2) as Es. destruct (pt_front _ _ _ _ _ _ Pp a U4) as (_ & _ & _ & Nw). rewrite U5 in Nw.
+  assert (Tn : t_no te = now_up (hp t)).
+  { rewrite (early_counted _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf _ _ El k te Ek), <- Nr. unfold finals. rewrite Mt, NgxInterim.put_firstn. generalize (firstn k (E t)) 0. induction l as [|x l IH]; intros b; [reflexivity|]. unfold NgxInterim.tfin in *. cbn [NgxInterim.put filter ev_fin]. destruct (t_fin x); cbn [length]; rewrite <- (IH (b + length (t_txt x))); reflexivity. }
+  assert (Tx : exists r, nresp_ok r /\ t_txt te = ngx_text (meth_of (HapBack.s_h st)) r /\ bytes_eqb (meth_of (HapBack.s_h st)) s_CONNECT = false).
+  { assert (A : if t_fin te then exists r, nresp_ok r /\ t_txt te = ngx_text (meth_of (snd (HapBack.s_p st, HapBack.s_h st))) r /\ bytes_eqb (meth_of (snd (HapBack.s_p st, HapBack.s_h st))) s_CONNECT = false else t_txt te = s100) by (eapply ans_text; try eassumption; rewrite Tn; exact Es). rewrite Ft in A. exact A. }
+  rewrite Um in Tx. destruct Tx as (r & Ok & Et & Nc). rewrite Et in Oh', Wt.
+  (* the client's request *)
+  pose proof (pt_msgs _ _ _ _ _ _ Pp _ _ Es) as (i & Ei & (w0 & Ew & So)). pose proof Ei as Ei0. rewrite Ab in Ei. injection Ei as Ei. cbn [snd] in So. destruct (so_some K w0 _ So) as (lin & Hl & Cs).
+  destruct (en_scene _ _ _ _ _ _ _ Ev) as [S1 S2 S3 S4 S5 S6 S7 S8 S9].
+  assert (Wr : exists z, had K B (h_s K (t_e K t)) ++ z = xs (map ser qs) ++ xs []) by (eapply t_wr; eassumption). destruct Wr as (z & Wr).
+  assert (Sl : slog K (HapDemuxSem.quiet_stages K Kq C) kf cap (HapMany.begin K (HapDemuxSem.quiet_stages K Kq C) false B) (h_s K (t_e K t)) (h_l K (t_e K t))) by (eapply t_slog; eassumption).
+  destruct (wire_texts K Kok Kq C kf OK QOK IO HR cap Hcap qs B _ _ z _ S1 S2 Sl Wr S4 S5 S6 _ Nl S7) as (aa' & _ & _ & Each).
+  destruct (Each _ _ Es) as (i' & q & o & a' & Ei' & Eq & Eo & _ & [Co (c0 & Ro) Me0 _]). pose proof Me0 as Me. rewrite Ab in Ei'. injection Ei' as Ei'. rewrite (HapForward.fc_method _ _ Co) in Me. cbn [snd] in Me. rewrite Um in Me.
+  assert (Ni : i = length (finals (wrote t))) by congruence. assert (Ni' : i' = i) by congruence. rewrite Ni' in Eq, Ei'.
+  exists te. split; [reflexivity|]. split; [exact Ft|]. rewrite Tn, <- Ni. split; [exact Ei0|]. exists q, (HapBack.s_p st, HapBack.s_h st), a'. split; [exact Eq|]. split; [exact Es|]. split; [exists w0; auto|]. split; [exact Co|]. split; [exact Me0|]. exists o, c0. split; [exact Eo|exact Ro].
+Qed.
+
+(** *** Whose response it is, at both places (IV994)
+
+    For each response of HAProxy with a cause, whole or under way: the
+    message of nginx that it is made from, the number [j] of the request that
+    nginx made it for, and the number [i] of the client's request that was
+    forwarded as [j]. *)
+Theorem from_linked h M J k p c : SDom h M -> SJRel h M J -> k <= M -> nth_error (sj_causes J) p = Some c -> ca_made c <= k -> exists te i,
+  nth_error (x_e (nx (at_t (h k)))) (ca_src c) = Some te /\ fwd (h k) i (t_no te) /\
+  ((exists x, nth_error (lw (at_t (h k))) p = Some (x, Some (ca_src c)) /\ ev_no x = i /\ ev_fin x = t_fin te) \/
+   (exists cu, st_c K (h k) = Some cu /\ p = length (lw (at_t (h k))) /\ ca_src c = nR (at_t (h k)) /\ i = no_of K (h k) /\ t_fin te = true)).
+Proof.
+  intros D A L Ec Lc. assert (Dl : FRun (h k) /\ Env2 (at_t (h k))) by (split; [eapply sdom_run|eapply sdom_env]; eassumption). destruct Dl as (R & E0).
+  assert (Rt : TRun (at_t (h k))) by (eapply forgets_run; eapply RplyStream.under; exact R).
+  destruct (sr_cause _ _ _ _ _ _ _ _ _ _ _ A p c Ec) as (B1 & _). assert (So : (exists y, sources (h k) = sources (h (ca_made c)) ++ y) /\ taken (h (ca_made c)) <= taken (h k)) by (eapply src_on; [exact D|lia]). destruct So as ((y & Ey) & _).
+  assert (Es : nth_error (sources (h k)) p = Some (Some (ca_src c))) by (rewrite Ey, nth_error_app1 by exact (nth_lt _ _ _ B1); exact B1). unfold DeltaFlowJoint.sources in Es.
+  destruct (Nat.lt_ge_cases p (length (lw (at_t (h k))))) as [Lp|Lp].
+  - rewrite nth_error_app1 in Es by (rewrite length_map; exact Lp). destruct (nth_some _ _ Lp) as ((x, o) & Ex). rewrite (map_nth_error _ _ _ Ex) in Es. cbn [snd] in Es. injection Es as ->.
+    destruct (early_order _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (DeltaTexts.t_run K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs rp _ Rt)) as (Od & _). pose proof (t_nlog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs rp _ Rt) as Nl.
+    destruct (HccWhose.whose K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR on V Call Disp PCall KR Expects B K0 IRm BRm BRi CRm Xf CS qs [] (gof K (t_e K (at_t (h k)))) (t_n K (at_t (h k))) p x (ca_src c) Od Nl (en_scene _ _ _ _ _ _ _ (e2_env _ _ _ _ _ _ _ E0)) Ex) as (n & Fw & (te & Em & Nk & _) & (_ & te' & r & Em' & _ & Fi & _)).
+    rewrite Em in Em'. injection Em' as <-. exists te, (ev_no x). split; [exact Em|]. split; [rewrite Nk; exact Fw|]. left. exists x. auto.
+  - rewrite nth_error_app2, length_map in Es by (rewrite length_map; exact Lp). destruct (st_c K (h k)) as [cu|] eqn:Ecu; [|apply nth_lt in Es; cbn in Es; lia]. match type of Es with nth_error _ ?q = _ => destruct q as [|z] eqn:Ez end; [|apply nth_lt in Es; cbn in Es; lia]. cbn in Es. injection Es as Es.
+    assert (I : SInv K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp qs (h k)) by (eapply sinv; exact R). destruct I as [_ _ Icu _ _ _ _ _ _]. destruct (Icu _ Ecu) as ([Rd Op _ _ _ _] & _). destruct (open_fwd _ _ _ _ Rt E0 Rd Op) as (te & Em & Ft & Fw).
+    exists te, (no_of K (h k)). rewrite <- Es. split; [exact Em|]. split; [exact Fw|]. right. exists cu. split; [reflexivity|]. split; [apply Nat.le_antisymm; [apply Nat.sub_0_le; exact Ez|exact Lp]|]. auto.
+Qed.
 End GEN.
