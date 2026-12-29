@@ -77,11 +77,9 @@ Qed.
 Theorem routes : (In_step Kd Ku sent_ given_ <-> forall b, of_ (fst (from_ b)) (snd (from_ b)) = ClientRequest b) /\ (Core all_ <-> forall b, of_ (fst (from_ b)) (snd (from_ b)) = ClientRequest b).
 Proof.
   pose proof (down_side _ _ _ _ _ Td log_down) as Ds. pose proof (up_side _ _ _ Tu log_up) as Us.
-  assert (Fi : Finals Kd Ku given_).
-  { intros m b c p x y (-> & E) _ Y _ Ay _ Uy _. injection E as -> ->. exact (sample_final _ _ _ _ _ (Su _ (There b)) Y Ay Uy). }
   assert (Cu : forall c, Core (Ku c)) by (intros c; destruct (Nat.lt_ge_cases c n) as [L|L]; [exact (sa_core _ _ _ (Su c L))|exact (Si c L)]).
   assert (A : (forall b, of_ (fst (from_ b)) (snd (from_ b)) = ClientRequest b) -> In_step Kd Ku sent_ given_).
-  { intros H. split; [exact (sa_core _ _ _ Sd)|]. split; [exact Cu|]. split; [|exact Fi]. intros m b c p q (_ & E) _. injection E as -> ->. apply for_is. now symmetry. }
+  { intros H. split; [exact (sa_core _ _ _ Sd)|]. split; [exact Cu|]. intros m b c p q (_ & E) _. injection E as -> ->. apply for_is. now symmetry. }
   assert (B : Core all_ -> forall b, of_ (fst (from_ b)) (snd (from_ b)) = ClientRequest b).
   { intros C b. exact (core_due _ _ _ _ _ Ds Us held_ C (md b) b _ _ (qd b) _ (conj eq_refl eq_refl) (sa_for _ _ _ Sd b) (proj2 (for_is b _) eq_refl)). }
   split; (split; [|auto]).
@@ -89,6 +87,10 @@ Proof.
   - exact B.
   - intros H. exact (step_core _ _ _ _ _ Ds Us (A H)).
 Qed.
+(** Whichever way they go, final ones are made of final ones: that says
+    nothing of whether they are in step. *)
+Theorem routes_final : Finals Kd Ku given_.
+Proof. intros m b c p x y (-> & E) _ Y _ Ay _ Uy _. injection E as -> ->. exact (sample_final _ _ _ _ _ (Su _ (There b)) Y Ay Uy). Qed.
 Theorem routes_wrong b : of_ (fst (from_ b)) (snd (from_ b)) <> ClientRequest b -> ~ Core all_ /\ Core Kd /\ forall c, Core (Ku c).
 Proof. intros N. split; [intros C; exact (N (proj1 (proj2 routes) C b))|]. split; [exact (sa_core _ _ _ Sd)|]. intros c. destruct (Nat.lt_ge_cases c n) as [L|L]; [exact (sa_core _ _ _ (Su c L))|exact (Si c L)]. Qed.
 End Two.

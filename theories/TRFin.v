@@ -20,7 +20,7 @@
       the sender was done and all was read, noticed or not, the facts agree.
 
     What is still told apart: more of the message, and a reset
-    ([TRJustEx.then_ended]); frames cut otherwise ([TRVia3Ex.glued3_out]). *)
+    ([TRJustEx.then_ended]); frames cut otherwise ([TRVia3Ex.glued3_cuts]). *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx
   HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH3ControlWire HFH3Control HFH3Transport HFH3Message HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFHpackWire QARead QAPair TRSafe TRBook TRSurplusEx TRCommon TRHop TRNumber TROrigin TRActualEx TRCheck TRObserve TRGate HFXH3Free HFXH3Units HFXH3Life TRConn3 TRVia3 TRVia3Ex TRJust TRJustOne TRJustVia TRJustEx.
@@ -62,16 +62,16 @@ Lemma late3_sound w : Sound3 w (xs (asks3 ++ late3)).
 Proof. rewrite (proj1 late3_same). apply both3_sound. Qed.
 (** ** The facts as they were *)
 Definition Told (who : side) (i : nat) (t : list cev) (x : nat) : Prop := x = 1 /\ In (CEnd who i) t \/ x = 0 /\ ~ In (CEnd who i) t.
-Inductive Placed (t : list cev) : @fact nat line3 -> Prop :=
-| P_fin up i t1 t2 m : is_req i -> t = t1 ++ CX (XFin (wr up) i) :: t2 -> In m (msgs up true 1 (wrote3 up i t t1)) -> Placed t (Says (claim3 i up m))
-| P_done up i t1 t2 d x m : is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> Decodes (rd up) i (xs t) d -> Told (rd up) i t1 x -> In m (msgs up true x (place 0 0 d (heard (rd up) i (xs t1)))) -> Placed t (Says (claim3 i up m)).
+Inductive Placed (t : list cev) : @fact nat (nat * bool) -> Prop :=
+| P_fin up i t1 t2 m : is_req i -> t = t1 ++ CX (XFin (wr up) i) :: t2 -> In m (msgs up true 1 (wrote3 up i t t1)) -> Placed t (Says (claim3 false i up m))
+| P_done up i t1 t2 d x m : is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> Decodes (rd up) i (xs t) d -> Told (rd up) i t1 x -> In m (msgs up true x (place 0 0 d (heard (rd up) i (xs t1)))) -> Placed t (Says (claim3 true i up m)).
 Lemma late3_eq : asks3 ++ late3 = (asks3 ++ late0) ++ CDone AtClient 0 :: [CEnd AtClient 0; say_d 4; fin_ 4; come 4 5; get_d 4; dec_h 4; CEnd AtClient 4; CDone AtClient 4].
 Proof. unfold late3. rewrite app_assoc. reflexivity. Qed.
-Theorem placed_out : Placed (asks3 ++ late3) (Says (claim3 0 false (0, 11, true, true))) /\ Placed (asks3 ++ late3) (Says (claim3 0 false (0, 10, true, true))) /\ ~ Core (Placed (asks3 ++ late3)).
+Theorem placed_out : Placed (asks3 ++ late3) (Says (claim3 false 0 false (0, 11, true, true))) /\ Placed (asks3 ++ late3) (Says (claim3 true 0 false (0, 10, true, true))) /\ ~ Core (Placed (asks3 ++ late3)).
 Proof.
-  assert (A : Placed (asks3 ++ late3) (Says (claim3 0 false (0, 11, true, true)))).
+  assert (A : Placed (asks3 ++ late3) (Says (claim3 false 0 false (0, 11, true, true)))).
   { refine (P_fin _ false 0 (asks3 ++ [say_h 4; say_h 0; come 4 5; get_h 4; say_d 0]) (skipn 6 late3) _ eq_refl _ _); [reflexivity|vm_compute; now left]. }
-  assert (B : Placed (asks3 ++ late3) (Says (claim3 0 false (0, 10, true, true)))).
+  assert (B : Placed (asks3 ++ late3) (Says (claim3 true 0 false (0, 10, true, true)))).
   { refine (P_done _ false 0 _ _ (written AtServer 0 (xs (asks3 ++ late3))) 0 _ eq_refl late3_eq _ (or_intror (conj eq_refl _)) _); [|no_in|vm_compute; now left].
     intros [|[|j]] fs E; vm_compute in E; try discriminate E; try (destruct j; discriminate E). injection E as <-. eexists _, _. split; [is_in|vm_compute; reflexivity]. }
   split; [exact A|]. split; [exact B|]. intros C. destruct (k_line _ C _ _ B A) as (_ & _ & _ & W & _); [split; [reflexivity|cbn; lia]|]. destruct (W eq_refl) as [Q _]. cbn in Q. lia.
@@ -84,9 +84,9 @@ Qed.
 (** ** The facts as they are *)
 (** At each declaration the sender was done, and all that it wrote was read. *)
 Definition Over_ (t : list cev) : Prop := forall up i t1 t2, is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> In (XFin (wr up) i) (xs t1) /\ len (octets (said (wr up) i (xs t))) = len (octets (heard (rd up) i (xs t1))).
-Theorem over_core t s : CRun t s -> Alike t -> Over_ t -> Core (Conn3 t).
+Theorem over_core t s : CRun t s -> Alike t -> In_turn t -> Over_ t -> Core (Conn3 t).
 Proof.
-  intros R Sd O. apply (core3_is _ _ R Sd). intros up i t1 t2 d f z Rq E _ D I. destruct (O _ _ _ _ Rq E) as [Fi Eo]. split; [|intros [N _]; apply N; rewrite E, xs_app; apply in_or_app; now left].
+  intros R Sd Tu O. apply (core3_is _ _ R Sd Tu). intros up i t1 t2 d f z Rq E _ D I. destruct (O _ _ _ _ Rq E) as [Fi Eo]. split; [|intros [N _]; apply N; rewrite E, xs_app; apply in_or_app; now left].
   destruct (read_part _ Sd up i _ _ E) as (r & Er). assert (r = []) as ->.
   { destruct r as [|x r]; [reflexivity|]. exfalso. pose proof (proj2 (Sd (wr up)) i x) as Ne. rewrite Er in Ne. specialize (Ne ltac:(apply in_or_app; right; now left)). rewrite Er, octets_app, length_app in Eo. destruct x as [txt u]. cbn in Ne, Eo. destruct txt; [now apply Ne|cbn in Eo; lia]. }
   rewrite app_nil_r in Er. assert (El : len (place 0 0 d (heard (rd up) i (xs t1))) = len (wrote3 up i t t)) by (unfold wrote3; rewrite Er; apply place_length). apply In_nth_error in I as (k & N). destruct (msgs_up up true false 0 0 _ _ 0 _ _ _ _ _ (le_n 0) (read_below _ Sd up i _ _ _ E D) (place_sorted _ _ _ _) (fun _ => conj eq_refl El) N) as (z' & h' & N' & _ & Ez & _).
@@ -105,5 +105,5 @@ Qed.
 Theorem late3_right : Over_ (asks3 ++ late3) /\ Core (All3 (both3 0 late3)) /\ Known (All3 (both3 0 late3)).
 Proof.
   assert (O : Over_ (asks3 ++ late3)) by (apply overb_right; vm_compute; reflexivity). split; [exact O|]. destruct late3_run as (s & R). apply (via3_is _ _ _ _ _ R (both3_straight 0 _)). split; [|exact (proj1 late3_not)]. unfold Dn3. rewrite both3_conn.
-  exact (over_core _ _ (goes_ (asks3 ++ late3) ltac:(vm_compute; reflexivity)) late3_sound O).
+  exact (over_core _ _ (goes_ (asks3 ++ late3) ltac:(vm_compute; reflexivity)) late3_sound ltac:(apply in_turn; vm_compute; reflexivity) O).
 Qed.
