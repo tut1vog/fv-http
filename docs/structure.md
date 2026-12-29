@@ -940,6 +940,10 @@
 | `theories/TRVia2Ex.v` | SD-2.0-VII：帧相同而归属不同的执行、提前响应、读错流与提前结束 |
 | `theories/TRVia2Many.v` | SD-2.0-VII：两条流交错作答的正反执行 |
 | `theories/TRVia2Idle.v` | SD-2.0-VII：来源未知而没有矛盾的可达执行 |
+| `theories/TRConn3.v` | SD-2.0-VIII：一条 HTTP/3 连接的事实映射、消息切分与核心 |
+| `theories/TRVia3.v` | SD-2.0-VIII：HTTP/3 下游的六条性质、充要条件与端到端归属 |
+| `theories/TRVia3Ex.v` | SD-2.0-VIII：正反执行、提前结束、重置与独立错误 |
+| `theories/TRVia3Idle.v` | SD-2.0-VIII：来源未知而没有矛盾的可达执行 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
