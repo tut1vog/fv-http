@@ -8,10 +8,12 @@
 
 **（1）没有东西被漏掉。** `HFXH2Msg.parts_all` 已经给出：一条流的那些消息拼回去就是这条流，所以一端在那里说过的每个单元都落在**恰好一条**消息里。
 
-**（2）两条独立的最终响应不会被并成一条。** 分两步：
+**（2）两条独立的最终响应不会被并成一条——在一个确切的意义上，也只在那个意义上。** 分两步：
 
 - `HSH2Cut.one_final_part`：切分交回的消息里，**种类为最终的至多一条，而且是最后一条**（对任意单元列表都成立）；`HSH2Cut.at_most_one_final` 由此得出两条最终消息必是同一条。
-- `HSH2Cut.nothing_after_whole`：在执行上，**结束该流的那个单元之后，这条流上不再说任何东西**（把 HF-X 的 `HFXH2Msg.after_fin` 从「项」抬到「实例」）。所以根本不存在「两条最终响应」可供合并——真要出现那种情形，先被违反的是协议本身。
+- `HSH2Cut.nothing_after_whole`：在执行上，**结束该流的那个单元之后，这条流上不再说任何东西**（把 HF-X 的 `HFXH2Msg.after_fin` 从「项」抬到「实例」）。所以第二条响应不可能跟在一条**已经结束流**的响应后面。
+
+**限定（必须写明）**：这**没有**排除另一种情形——第一条最终响应**还没有结束流**时，同一条流上又出现一个字段段。`HSH2Cut.nothing_follows_an_end` 是它的锐形式：在那条流上**有后继的单元必定没带 END_STREAM**，所以被并成一条的那种配对只可能出现在「尚未结束」之前。排除它靠的是**消息语法**（一条响应是一个字段段、其正文，之后至多一个尾部字段段），而 `HFXH2Unit` 按设计把消息语法略去了（见该文件头注释），所以这不是本层的事实。HF 自己有语法（`HFH2Message.response`、`HFH2Message.informational`），把它接到切分上是下一轮的工作；在那之前，**合并只在 END_STREAM 之后被排除，之前没有**。
 
 **（3）消息结束之后的事件不会被隐藏。** 同一条定理：那之后没有东西可隐藏。
 
@@ -48,7 +50,8 @@ $$\text{WRun}(t \mathbin{+\!\!+} t') \Longrightarrow \exists r,\ \mathrm{Subs}(t
 | 命题 | 判定 | 依据 |
 |---|---|---|
 | 域非空 `∃e∈D` | **YES** | `HSH2One.one_normal`、`HSH2Two.two_normal` |
-| 切分不漏、最终响应不合并、结束后不隐藏 | **YES（执行上）** | `HSH2Cut.cut_on_a_run` |
+| 切分不漏、结束后不隐藏 | **YES（执行上）** | `HSH2Cut.cut_on_a_run` |
+| 两条最终响应不被并成一条 | **部分**：END_STREAM 之后已排除；之前未排除 | `HSH2Cut.nothing_after_whole`、`HSH2Cut.nothing_follows_an_end`，需消息语法 |
 | 提取保持执行前缀 | **YES（无旁条件）** | `HSH2Cut.subs_front_run` |
 | 读到而不保留必有本端重置 | **YES（一般）** | `HSH2Layer.no_silent_drop` |
 | 端点内部的响应实例即此切分 | **OPEN** | 本轮未证，见第四节 |
@@ -70,8 +73,9 @@ H1 一侧不动，第一组已冻结。
 
 ## 本轮的定理
 
-`theories/HSH2Cut.v`（新建）：`one_final_part`、`at_most_one_final`、`said_items`、`nothing_after_whole`、`ends_split`、`said_units_more`、`subs_front_run`、`cut_on_a_run`。
+`theories/HSH2Cut.v`（新建）：`one_final_part`、`at_most_one_final`、`said_items`、`nothing_after_whole`、`nothing_follows_an_end`、`ends_split`、`said_units_more`、`subs_front_run`、`cut_on_a_run`。
 
 `theories/HSH2Layer.v`（原 HS652 草稿，本轮归入）：`pairs_of`、`in_combine_map`、`hears_event`、`kept_when_none`、`read_pairs`、`no_silent_drop`、`layers_and_their_gaps`、`gives_up_drop_forces_reset`、`lost_has_unread`、`gaps_are_different`。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2572 -->
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2573 -->

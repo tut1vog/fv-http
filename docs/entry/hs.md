@@ -349,7 +349,7 @@
 <!-- entry results-main 1632 -->
 ### HS653：切分与执行的对应（F307）
 
-见 [`hs-vi-c-h2cut-v1.md`](hs-vi-c-h2cut-v1.md)。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要执行；F307 要的是另一半——切分交回的消息确实是执行里实际的响应实例。**说的一侧**（`theories/HSH2Cut.v`，新建）：没有东西被漏掉（`HFXH2Msg.parts_all`，每个说过的单元落在恰好一条消息里）；`HSH2Cut.one_final_part` 说切分交回的消息里种类为最终的至多一条而且是最后一条，`HSH2Cut.at_most_one_final` 由此得出两条最终消息必是同一条；`HSH2Cut.nothing_after_whole` 把 HF-X 的 `HFXH2Msg.after_fin` 从项抬到实例，说执行上结束该流的单元之后这条流不再说任何东西——所以根本不存在两条最终响应可供合并，真出现那种情形先被违反的是协议；消息结束之后也没有东西可隐藏。`HSH2Cut.cut_on_a_run` 把这四件事写成一个语句。**F306 等的那一步**：`HSH2Cut.subs_front_run` 用执行本身消掉 `HSH2Core.subs_front` 的前提，于是提取保持执行前缀**不再留旁条件**。**读的一侧**（`theories/HSH2Layer.v`，原 HS652 草稿本轮归入）：`HSH2Layer.no_silent_drop` 说任一执行任一条流上，要么这一端把读到的全部保留，要么它自己发过 RST_STREAM——没有静默丢弃；`HSH2Layer.layers_and_their_gaps` 把三层与两个缺口写成一个语句并给第一个缺口加上重置义务，`HSH2Layer.gives_up_drop_forces_reset` 用一般定理取回 HS646 的已知事实，`HSH2Layer.gaps_are_different` 用 `gives_up` 与 `lost` 把两个缺口分开。仍未证的是**端点自己心目中的响应实例是否就是这个切分**。
+见 [`hs-vi-c-h2cut-v1.md`](hs-vi-c-h2cut-v1.md)。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要执行；F307 要的是另一半——切分交回的消息确实是执行里实际的响应实例。**说的一侧**（`theories/HSH2Cut.v`，新建）：没有东西被漏掉（`HFXH2Msg.parts_all`，每个说过的单元落在恰好一条消息里）；`HSH2Cut.one_final_part` 说切分交回的消息里种类为最终的至多一条而且是最后一条，`HSH2Cut.at_most_one_final` 由此得出两条最终消息必是同一条；`HSH2Cut.nothing_after_whole` 把 HF-X 的 `HFXH2Msg.after_fin` 从项抬到实例，说执行上结束该流的单元之后这条流不再说任何东西，所以第二条响应不可能跟在一条已经结束流的响应后面，消息结束之后也没有东西可隐藏。**限定**：第一条最终响应尚未结束流时，同一条流上又出现一个字段段，这一层**没有**排除——`HSH2Cut.nothing_follows_an_end` 是锐形式（有后继的单元必定没带 END_STREAM），排除它要靠消息语法，而 `HFXH2Unit` 按设计略去了消息语法（HF 自己有 `HFH2Message.response`）。`HSH2Cut.cut_on_a_run` 把这四件事写成一个语句。**F306 等的那一步**：`HSH2Cut.subs_front_run` 用执行本身消掉 `HSH2Core.subs_front` 的前提，于是提取保持执行前缀**不再留旁条件**。**读的一侧**（`theories/HSH2Layer.v`，原 HS652 草稿本轮归入）：`HSH2Layer.no_silent_drop` 说任一执行任一条流上，要么这一端把读到的全部保留，要么它自己发过 RST_STREAM——没有静默丢弃；`HSH2Layer.layers_and_their_gaps` 把三层与两个缺口写成一个语句并给第一个缺口加上重置义务，`HSH2Layer.gives_up_drop_forces_reset` 用一般定理取回 HS646 的已知事实，`HSH2Layer.gaps_are_different` 用 `gives_up` 与 `lost` 把两个缺口分开。仍未证的是**端点自己心目中的响应实例是否就是这个切分**。
 
 <!-- entry results-main 1620 -->
 ### HS651：消息生命周期与合法中止，F303–F306
@@ -1853,7 +1853,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2432 -->
-- HS653（F307）：`HSH2Cut.one_final_part`、`HSH2Cut.at_most_one_final`、`HSH2Cut.nothing_after_whole`、`HSH2Cut.subs_front_run`、`HSH2Cut.cut_on_a_run`；`HSH2Layer.no_silent_drop`、`HSH2Layer.layers_and_their_gaps`、`HSH2Layer.gives_up_drop_forces_reset`、`HSH2Layer.gaps_are_different`。
+- HS653（F307）：`HSH2Cut.one_final_part`、`HSH2Cut.at_most_one_final`、`HSH2Cut.nothing_after_whole`、`HSH2Cut.nothing_follows_an_end`、`HSH2Cut.subs_front_run`、`HSH2Cut.cut_on_a_run`；`HSH2Layer.no_silent_drop`、`HSH2Layer.layers_and_their_gaps`、`HSH2Layer.gives_up_drop_forces_reset`、`HSH2Layer.gaps_are_different`。
 
 <!-- entry roadmap-done 2420 -->
 - HS651（HS-VI-C，协议事实优先）：`HSH2Core.sub_phase_tale`、`HSH2Core.said_living`、`HSH2Core.phase_ends`、`HSH2Core.subs_front`、`HSH2Core.final_before_end_subs`、`HSH2Core.subs_shape`、`HSH2Core.no_tunnel`、`HSH2Core.nothing_after_final`、`HSH2Core.reset_after_done_allowed`、`HSH2Core.early_is_a_run`、`HSH2Core.early_final_then_reset`；F303、F304：`HSH2Bound.not_finished_going`、`HSH2Bound.gives_up_not_complete`。
@@ -2308,7 +2308,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3822 -->
-- **切分的范围（HS653）**：`theories/HSH2Cut.v` 证的是「这条流上说过什么」的切分与执行对应——不漏、最终响应至多一条且不可能有两条可合并、结束之后无可隐藏。**端点自己心目中的响应实例是否就是这个切分**仍未证；一端若在一条流上写出两条最终响应，先违反的是协议（`HSH2Cut.nothing_after_whole`），这不是关于端点内部的事实。读的一侧 `HSH2Layer.no_silent_drop` 给出的是「丢弃必有本端重置」，它不说明判据能从消息层看见丢弃——看见它要读控制事件。
+- **切分的范围（HS653）**：`theories/HSH2Cut.v` 证的是「这条流上说过什么」的切分与执行对应——不漏、最终响应至多一条、结束之后无可隐藏。「两条最终响应不被并成一条」只在 END_STREAM **之后**成立：第一条尚未结束流时又来一个字段段，本层规则没有排除（`HSH2Cut.nothing_follows_an_end` 给出锐形式），排除它要靠 `HFXH2Unit` 按设计略去的消息语法。**端点自己心目中的响应实例是否就是这个切分**仍未证；一端若在一条流上写出两条最终响应，先违反的是协议（`HSH2Cut.nothing_after_whole`），这不是关于端点内部的事实。读的一侧 `HSH2Layer.no_silent_drop` 给出的是「丢弃必有本端重置」，它不说明判据能从消息层看见丢弃——看见它要读控制事件。
 
 <!-- entry limitations-scope 3810 -->
 - **消息切分之外的事（HS651）**：`HSH2Core` 的承诺序列只从 `HFXH2Msg.parts` 读，所以里面只有开始与结束（`HSH2Core.subs_shape`；重置要从 `HSH2Proj.own_rst` 取）也没有隧道（`HSH2Core.no_tunnel`，CONNECT 这一层没有建模）。`HSH2Core.early_final_then_reset` 与 `HSH2Core.nothing_after_final` 只给出条件结论：*如果*把「答完再重置」的那个重置记成该事务的放弃，承诺序列就没有相位；那个映射本轮不裁定（优先读法是请求传输中止、响应事务完成），所以**「`Living` 误拒合法执行」尚未成立**。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要 `WRun`；它与合法执行中实际响应实例的对应**尚未证明**（F307）。`HSH2Core.subs_front` 的前缀保持带执行前提。另外 `HSH2Bound.no_reset_same_obs` 只是充分条件，反方向没有证，也还没有证出两种投影最终安全判定不同的执行；`origin_not_from_conns` 与 `TRDown.Made` 的对应关系 OPEN（F308）。
@@ -4352,7 +4352,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4142 -->
 ### `theories/HSH2Cut.v`
 
-`one_final_part`、`at_most_one_final`、`said_items`、`nothing_after_whole`、`ends_split`、`said_units_more`、`subs_front_run`、`cut_on_a_run`。
+`one_final_part`、`at_most_one_final`、`said_items`、`nothing_after_whole`、`nothing_follows_an_end`、`ends_split`、`said_units_more`、`subs_front_run`、`cut_on_a_run`。
 
 ### `theories/HSH2Layer.v`
 

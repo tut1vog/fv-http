@@ -9,14 +9,26 @@
     - Nothing is left out.  [HFXH2Msg.parts_all] already says the
       messages of a stream, put back together, are that stream; so every
       unit an end said there is in exactly one message.
-    - Two final responses are not merged into one.  [at_most_one_final]:
-      the cutting hands back at most one message that is final in kind,
-      whatever the list; and on a run there cannot be two of them to
-      merge in the first place, because [nothing_after_whole] says
-      nothing is said on a stream after the unit that ends it (HF-X's
-      [HFXH2Msg.after_fin], lifted here from items to instances).
-    - Nothing after a message's end is hidden.  Same theorem: there is
-      nothing there to hide.
+    - Two final responses are not merged into one - in a precise sense,
+      and only in that sense.  [at_most_one_final]: the cutting hands
+      back at most one message that is final in kind, whatever the list.
+      [nothing_after_whole]: on a run nothing is said on a stream after
+      the unit that ends it (HF-X's [HFXH2Msg.after_fin], lifted here
+      from items to instances), so a second response cannot follow a
+      response that ended the stream, and there is nothing after a
+      message's end to hide either.
+      What this does *not* exclude, and the scope has to say so: a
+      second field section while the first response has *not* ended the
+      stream.  [nothing_follows_an_end] is the sharp form - a unit that
+      has a successor on that stream did not carry END_STREAM - so a
+      merged pair could only arise there.  What rules that out is the
+      grammar of a message (a response is one field section, then its
+      body, then at most a trailer section), and [HFXH2Unit] leaves the
+      grammar of messages out by design, so it is not a fact of this
+      layer.  HF has the grammar itself ([HFH2Message.response],
+      [HFH2Message.informational]); tying it to the cutting is work for
+      another round, and until then the merge is excluded after
+      END_STREAM and not before it.
 
     And the use F306 was waiting for: [subs_front_run] discharges
     [HSH2Core.subs_front]'s hypothesis from the execution itself, so on
@@ -83,6 +95,18 @@ Proof.
   { rewrite (said_items _ _ _ _ who i R), E, map_app. reflexivity. }
   destruct (after_fin _ _ _ _ (wire_units _ _ _ _ R) _ _ _ Es F) as [M _].
   destruct r; [reflexivity|discriminate M].
+Qed.
+
+(** A unit that has a successor on its stream did not end the stream.
+    So the only place two final field sections could be cut into one
+    message is before the first response has ended - which this layer's
+    rules do not exclude, because the grammar of a message is left out of
+    [HFXH2Unit]. *)
+Corollary nothing_follows_an_end pol limit t s who i m0 u r :
+  WRun pol limit t s -> said_units who i t = m0 ++ u :: r -> r <> [] -> fin_of (u_item u) = false.
+Proof.
+  intros R E N. destruct (fin_of (u_item u)) eqn:F; [|reflexivity].
+  exfalso. exact (N (nothing_after_whole _ _ _ _ _ _ _ _ _ R E F)).
 Qed.
 
 (** ** The projection keeps the prefix order, with nothing left to assume *)
