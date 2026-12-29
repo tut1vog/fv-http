@@ -32,6 +32,11 @@
 # - IV-XII-F (docs/iv-xii-f.md): the same for the facts of a history (DeltaFact)
 #   and for what HAProxy decided (DeltaFirm); TRCommon and TRDesync are named in
 #   DeltaFactTR and its witness only, and no other file loads these two;
+# - IV-XIII-A (docs/iv-xiii-a.md): the same for the facts that are read from the
+#   programs (DeltaSeen, DeltaOwn) and for how they lie (DeltaLaid).  SD 2.0 is
+#   named in DeltaCore, DeltaNoDesync and its witness besides the two above.  The
+#   final theorem DeltaNoDesync.haproxy_nginx_sd2_no_desync uses no verdict of
+#   IV-X, not TRSecure.Secure_b, and nothing of the other route (nine_facts);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -59,7 +64,9 @@ protocol = {"DeltaExact", "DeltaHop", "DeltaHopSafe", "DeltaTwo", "DeltaPath", "
 # own steps, and DeltaFlowOn.mark names the kinds of events that generate
 inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFollow": ["later"], "DeltaEnds": ["Committed"], "DeltaTexts": ["wait_on"], "DeltaWhose": ["Carried"], "DeltaJoint": ["side"], "DeltaGrow": ["HPath"], "DeltaFlowOn": ["mark"],
              # what a history shows, and the same in the words of SD 2.0
-             "DeltaFact": ["conn", "stop", "ifact", "ViewFact", "FactAt"], "DeltaFactTR": ["Said", "Did"]}
+             "DeltaFact": ["conn", "stop", "ifact", "ViewFact", "FactAt"], "DeltaFactTR": ["Said", "Did"],
+             # the same, read from the programs; what is claimed or taken where
+             "DeltaSeen": ["Seen"], "DeltaCore": ["About", "Reply", "Took_"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
@@ -74,9 +81,9 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
         bad += [f"{f}: loads {w}" for mods in re.findall(r"\bFrom\s+IVDelta\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split() if w not in protocol]
     if re.search(r"^\s*Require\b", s, flags=re.M):
         bad.append(f"{f}: a Require without its library")
-    if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
+    if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit", "DeltaNoDesyncWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
-    if base not in ("DeltaFactTR", "DeltaFactTRWit") and re.search(r"\b(TRCommon|TRDesync|DeltaFactTR)\b", s):
+    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaNoDesync", "DeltaNoDesyncWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaNoDesync)\b", s):
         bad.append(f"{f}: names the core or the desync of SD 2.0")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):
@@ -99,12 +106,12 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   done
 } > "$tmp/CheckIVDelta.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVDelta.v")
-[ "$n" -ge 1235 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1395 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaNoDesync. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
 deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run IVDelta.DeltaLead.lead IVDelta.DeltaLead.own_down IVDelta.DeltaBack.straight_back \
@@ -128,7 +135,10 @@ deps Flow IVDelta.DeltaFlowOn.flow_on IVDelta.DeltaFlowOn.flow_shows IVDelta.Del
   IVDelta.DeltaFlowJoint.unseen_step IVDelta.DeltaFlowJoint.done_unseen IVDelta.DeltaFlowJoint.lost_unseen IVDelta.DeltaFlowJoint.flow_count IVDelta.DeltaFlowJoint.way_lost
 deps Facts IVDelta.DeltaFact.up_view_is IVDelta.DeltaFact.down_view_is IVDelta.DeltaFact.going_view_is IVDelta.DeltaFact.facts_free IVDelta.DeltaFact.facts_kept IVDelta.DeltaFact.facts_linked \
   IVDelta.DeltaFact.open_fwd IVDelta.DeltaFact.start_choice IVDelta.DeltaFact.gave_asked IVDelta.DeltaFact.going_asked IVDelta.DeltaFact.going_source IVDelta.DeltaFact.took_put IVDelta.DeltaFact.read_gave \
-  IVDelta.DeltaFact.going_last IVDelta.DeltaFact.going_stopped IVDelta.DeltaFact.stop_stays IVDelta.DeltaFact.done_stays IVDelta.DeltaFact.stays_http IVDelta.DeltaFirm.framed_when IVDelta.DeltaFirm.same_decision IVDelta.DeltaFirm.firm_response
+  IVDelta.DeltaFact.going_last IVDelta.DeltaFact.going_stopped IVDelta.DeltaFact.stop_stays IVDelta.DeltaFact.done_stays IVDelta.DeltaFact.stays_http IVDelta.DeltaFirm.framed_when IVDelta.DeltaFirm.same_decision IVDelta.DeltaFirm.firm_response \
+  IVDelta.DeltaLaid.laid IVDelta.DeltaSeen.seen_is IVDelta.DeltaSeen.seen_laid IVDelta.DeltaSeen.octet_seen IVDelta.DeltaSeen.fwd_seen IVDelta.DeltaSeen.wrote_seen IVDelta.DeltaSeen.way_seen IVDelta.DeltaSeen.asked_seen \
+  IVDelta.DeltaOwn.own_read IVDelta.DeltaOwn.own_took
+deps Desync IVDelta.DeltaNoDesync.haproxy_nginx_sd2_no_desync
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'
@@ -149,24 +159,26 @@ def read(name):
             out[cur] += " " + line.strip()
     return out
 bad = []
-d = {n: read(n) for n in ("Protocol", "Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Safe", "Compared")}
+d = {n: read(n) for n in ("Protocol", "Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Safe", "Compared")}
 def of(n, ms): return sorted(k for k in d[n] if k[0] in ms)
 def judged(n): return [k for k in of(n, ivx) if verdict.search(d[n][k]) or k[1] in ("J", "Judged")]
 bad += [f"a protocol theorem uses {'.'.join(k)}" for k in of("Protocol", impl)]
-for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Stream", "RplyStream"), ("Flow", "RplyStream"), ("Facts", "RplyStream"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
+for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Stream", "RplyStream"), ("Flow", "RplyStream"), ("Facts", "RplyStream"), ("Desync", "TRHistMade"), ("Desync", "DeltaSeen"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
     if not any(k[0] == need for k in d[n]):
         bad.append(f"no dependencies read for {n}")
-for n in ("Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Safe"):
+for n in ("Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Safe"):
     bad += [f"{n} uses {'.'.join(k)}, a result about a verdict" for k in judged(n) if k != ("HccTwoSeen", "J") or n != "Safe"]
 # IV-XII-A: the growing correspondence does not depend on a definition of desync.
 # The files TR* are SD-2.0's; the others define SD-II's judgements
 sd = {m for m in mods("theories") if m.startswith("TR") or m in ("XOne", "XTwo", "HCCv1", "RHccI", "RHop2", "RHop4")}
 bad += [f"{n} uses {'.'.join(k)}, of a security definition" for n in ("Grow", "Reply", "Joint", "Stream", "Flow", "Facts") for k in of(n, sd) if (k[0].startswith("TR") or verdict.search(k[1]))]
+# IV-XIII-A: the final theorem goes by the backing of the deeds (TRTwice, TRHistMade)
+bad += [f"Desync uses {'.'.join(k)}, which is not of its route" for k in d["Desync"] if k[0] in ("TRSecure", "TRFreePair", "TRBackPair") or re.search(r"\b(Secure_b|nine_facts)\b", k[1] + " " + d["Desync"][k])]
 if len(judged("Compared")) < 5:
     bad.append("the results about verdicts are not recognised in two_hop_final")
 if bad:
     sys.exit("error:\n" + "\n".join(bad))
-print(f"ok: the protocol theorems use no implementation; state_cover uses {len(of('Cover', ivx))} constants of IV-X and state_safe {len(of('Safe', ivx))}, none about a verdict; two_on and its companions use {len(of('Grow', ivx))}, none about a verdict and nothing of SD-2.0, the results of IV-XII-B {len(of('Reply', ivx))}, of IV-XII-C {len(of('Joint', ivx))}, of IV-XII-D {len(of('Stream', ivx))} and of IV-XII-E {len(of('Flow', ivx))}, the same; two_hop_final uses {len(judged('Compared'))} such")
+print(f"ok: the protocol theorems use no implementation; state_cover uses {len(of('Cover', ivx))} constants of IV-X and state_safe {len(of('Safe', ivx))}, none about a verdict; two_on and its companions use {len(of('Grow', ivx))}, none about a verdict and nothing of SD-2.0, the results of IV-XII-B {len(of('Reply', ivx))}, of IV-XII-C {len(of('Joint', ivx))}, of IV-XII-D {len(of('Stream', ivx))} and of IV-XII-E {len(of('Flow', ivx))}, the same; the theorem of IV-XIII-A uses {len(of('Desync', ivx))}, none about a verdict; two_hop_final uses {len(judged('Compared'))} such")
 PY
 
 finish_checks

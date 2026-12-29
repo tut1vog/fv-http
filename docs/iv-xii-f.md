@@ -1,6 +1,6 @@
 # IV-XII-F：为 SD 2.0 提取实现事实（IV991–IV1000）
 
-> **状态：用户于 2026-12-29 暂定结果 A，限定当前执行域；代码与完整 CI 待正式验收**（见 [IV1000](#iv1000)）。上一阶段是 [IV-XII-E](iv-xii-e.md)，下一阶段是 IV-XII-G（具体实现的 SD 2.0 安全证明）。
+> **状态：用户于 2026-12-29 暂定结果 A，限定当前执行域；代码与完整 CI 待正式验收**（见 [IV1000](#iv1000)）。上一阶段是 [IV-XII-E](iv-xii-e.md)，下一阶段是 [IV-XIII-A](iv-xiii-a.md)（具体实现的 SD 2.0 安全证明）。
 >
 > **目标。** 从同一条实现历史与它的联合执行 `(h, J)` 独立提取 SD 2.0 所需的事实，并说明这些事实不依赖为 `h` 选了哪个 `J`，历史延长时也不改变。
 >
@@ -18,7 +18,7 @@
 | `DeltaFactWit.v` | 三种情形的回归，用实现事实陈述 | 否 |
 | `DeltaFactTRWit.v` | 同样三种情形，用 SD 2.0 的事实陈述 | 是 |
 
-检查脚本 `scripts/check-iv-xi.sh` 保证：其他文件不提 `TRCommon`、`TRDesync`；`DeltaFact` 与 `DeltaFirm` 的主要定理所依赖的常量中没有 SD 的定义，也没有 IV-X 的安全判定。结论都在函数模型上，没有向真实程序发送过任何字节。
+检查脚本 `scripts/check-iv-xi.sh` 保证：本阶段的其他文件不提 `TRCommon`、`TRDesync`；`DeltaFact` 与 `DeltaFirm` 的主要定理所依赖的常量中没有 SD 的定义，也没有 IV-X 的安全判定。结论都在函数模型上，没有向真实程序发送过任何字节。
 
 <a id="iv991"></a>
 ## IV991：所用的 SD 2.0 接口
@@ -158,12 +158,12 @@
 | 编号 | 状态 |
 | --- | --- |
 | IV-O439 | **已解决**，限定于当前域内的定长响应。不需要修改 HF |
-| IV-O440（新增） | SD 2.0 的等价定理 `TRFreePair.nine_units_core` 说的是代理执行 `HFXBack.BRun` 上的事实 `nine_facts`。`Facts_IV` 直接取自实现，**没有证明**两者对应，因此不能引用该定理从 `Core (Facts_IV …)` 得到没有失步。另一条路不经过代理执行：`TRTwice.five_enough` 对任意事实与行为成立，但要求每个行为都有对应的声明（`TRTwice.Backed`），对 `Facts_IV` 与 `Deeds_IV` **还没有证明** |
+| IV-O440（新增） | SD 2.0 的等价定理 `TRFreePair.nine_units_core` 说的是代理执行 `HFXBack.BRun` 上的事实 `nine_facts`。`Facts_IV` 直接取自实现，**没有证明**两者对应，因此不能引用该定理从 `Core (Facts_IV …)` 得到没有失步。另一条路不经过代理执行：`TRTwice.five_enough` 对任意事实与行为成立，但要求每个行为都有对应的声明（`TRTwice.Backed`），本阶段**没有证明**。后一条路由 [IV-XIII-A](iv-xiii-a.md) 完成 |
 | IV-O426、IV-O429、IV-O435、IV-O436、IV-O438 | 不变，仍是域的条件或限制 |
 
 ### 是否开始安全证明
 
-**已批准启动 IV-XII-G**（IV1001–IV1030）。IV-O440 与核心的证明同步推进，最终目标是冻结实现域内没有失步。本阶段的建议如下：
+**已批准启动**，见 [IV-XIII-A](iv-xiii-a.md)。本阶段当时的建议如下：
 
 1. 在 `SDom` 内证明 `TRCommon.Core (Facts_IV h M J)`。五项都可以用本阶段的事实陈述，不需要新的提取。
 2. 解决 IV-O440：对 `Facts_IV` 与 `Deeds_IV` 证明 `TRTwice.Backed`，再用 `TRTwice.five_enough` 得到没有失步。它只有“核心成立则没有失步”这个方向，结论也只涉及 `Deeds_IV` 提取到的行为。在此之前，第 1 项只能写作“核心条件成立”，不能写作“没有失步”。
