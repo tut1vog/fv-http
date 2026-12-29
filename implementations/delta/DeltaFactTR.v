@@ -94,6 +94,8 @@ Inductive Said : tfact -> Prop :=
 | S_reads k m j a l b n : F k (FFramed m j a l b n) -> Said (TRCommon.Says (TRCommon.Claim (Some (Back, j)) (rsp Back) a (a + l + n) TRCommon.Part true))
 | S_answer k c p i a t fin q : F k (FGave c p i a t fin) -> Stands c i q -> Said (TRCommon.Answers (rsp c, a) (req c, q))
 | S_answer_on k g q : F k (FGoing g) -> Stands Front (go_no g) q -> Said (TRCommon.Answers (rsp Front, go_at g) (req Front, q))
+| S_over k c p i a t : F k (FGave c p i a t true) -> F k (FHttp c) -> Said (TRCommon.Exits (rsp c, a) false)
+| S_over_read k c p i a e : F k (FRead c p i a e true) -> F k (FHttp c) -> Said (TRCommon.Exits (rsp c, a) false)
 | S_relay k k' k'' p m rd md i a t fin j a' t' fin' : F k (FFrom p m rd md) -> F k' (FGave Front p i a t fin) -> F k'' (FGave Back m j a' t' fin') -> Said (TRCommon.Relays (rsp Front, a) (rsp Back, a'))
 | S_relay_on k k' k'' g m rd md j a' t' fin' : F k (FFrom (go_nth g) m rd md) -> F k' (FGoing g) -> F k'' (FGave Back m j a' t' fin') -> Said (TRCommon.Relays (rsp Front, go_at g) (rsp Back, a'))
 | S_fwd k k' i j a n q : F k (FFwd i j) -> F k' (FPut Back j a n) -> Stands Front i q -> Said (TRCommon.Relays (req Back, a) (req Front, q)).
@@ -108,9 +110,11 @@ Inductive Did : tdeed -> Prop :=
 | D_took k c i a e : F k (FTook c i a e) -> Did (TRDesync.Got (req c) a e true)
 | D_gave k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> a < length z -> Did (TRDesync.Put (rsp c) a (Nat.min (a + length t) (length z)) (done_of (a + length t) (length z) false))
 | D_going k g z : F k (FGoing g) -> F k (FSent Front ToClient z) -> go_at g < length z -> Did (TRDesync.Put (rsp Front) (go_at g) (Nat.min (go_at g + length (go_text g)) (length z)) (if go_up g then TRDesync.Cut else TRDesync.Open_))
-| D_gave_on k c p i a t fin : F k (FGave c p i a t fin) -> Did (TRDesync.Then_ false (rsp c, a) (if fin then TRDesync.Ends_ else TRDesync.Goes_on))
+| D_gave_on k c p i a t : F k (FGave c p i a t false) -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Goes_on)
+| D_gave_over k c p i a t : F k (FGave c p i a t true) -> F k (FHttp c) -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Ends_)
 | D_read k c p i a e fin : F k (FRead c p i a e fin) -> Did (TRDesync.Got (rsp c) a e true)
-| D_read_on k c p i a e fin : F k (FRead c p i a e fin) -> Did (TRDesync.Then_ true (rsp c, a) (if fin then TRDesync.Ends_ else TRDesync.Goes_on))
+| D_read_on k c p i a e : F k (FRead c p i a e false) -> Did (TRDesync.Then_ true (rsp c, a) TRDesync.Goes_on)
+| D_read_over k c p i a e : F k (FRead c p i a e true) -> F k (FHttp c) -> Did (TRDesync.Then_ true (rsp c, a) TRDesync.Ends_)
 | D_used k c p i a e fin x : F k (FRead c p i a e fin) -> a <= x < e -> Did (TRDesync.Used (rsp c, x) i)
 | D_reads k m j a l b n : F k (FFramed m j a l b n) -> Did (TRDesync.Got (rsp Back) a (a + l + n) false)
 | D_uses k m j a l b n x : F k (FFramed m j a l b n) -> a <= x < a + l + n -> Did (TRDesync.Used (rsp Back, x) j)
@@ -135,9 +139,9 @@ End OF.
 Lemma stands_more (F F' : nat -> ifact -> Prop) c i a : (forall k f, F k f -> F' k f) -> Stands F c i a -> Stands F' c i a.
 Proof. intros H [X|(k & j & a0 & E & X)]; [left; exact X|right; exists k, j, a0; auto]. Qed.
 Theorem said_more (F F' : nat -> ifact -> Prop) x : (forall k f, F k f -> F' k f) -> Said F x -> Said F' x.
-Proof. intros H S. destruct S; [eapply S_put|eapply S_took|eapply S_gave|eapply S_going|eapply S_read|eapply S_reads|eapply S_answer|eapply S_answer_on|eapply S_relay|eapply S_relay_on|eapply S_fwd]; eauto using stands_more. Qed.
+Proof. intros H S. destruct S; [eapply S_put|eapply S_took|eapply S_gave|eapply S_going|eapply S_read|eapply S_reads|eapply S_answer|eapply S_answer_on|eapply S_over|eapply S_over_read|eapply S_relay|eapply S_relay_on|eapply S_fwd]; eauto using stands_more. Qed.
 Theorem did_more (F F' : nat -> ifact -> Prop) x : (forall k f, F k f -> F' k f) -> Did F x -> Did F' x.
-Proof. intros H S. destruct S; [eapply D_put|eapply D_asked|eapply D_took|eapply D_gave|eapply D_going|eapply D_gave_on|eapply D_read|eapply D_read_on|eapply D_used|eapply D_reads|eapply D_uses|eapply D_made|eapply D_made_on|eapply D_passed|eapply D_passed_on|eapply D_behalf]; eauto using stands_more. Qed.
+Proof. intros H S. destruct S; [eapply D_put|eapply D_asked|eapply D_took|eapply D_gave|eapply D_going|eapply D_gave_on|eapply D_gave_over|eapply D_read|eapply D_read_on|eapply D_read_over|eapply D_used|eapply D_reads|eapply D_uses|eapply D_made|eapply D_made_on|eapply D_passed|eapply D_passed_on|eapply D_behalf]; eauto using stands_more. Qed.
 Section GEN.
 Variables (K : Type) (Kok Kq : K -> Prop) (C : HapInc.istages K) (kf : K -> N) (cap : nat).
 Hypotheses (OK : HapInc.IncOk K Kok C) (QOK : HapInc.QuietOk K Kok C Kq) (IO : HapNext.InitOk K C kf) (HR : HeadSpec.HeadReads (HapInc.whole0 K C)).
@@ -215,6 +219,11 @@ Proof.
   assert (H : forall k f, Upto h J M k f -> Upto h' J' M' k f).
   { intros k f (Lk & X). apply (upto_free h' M' J1 J'); auto. split; [lia|]. assert (Q : FactAt K qs h' J1 k f <-> FactAt K qs h J k f) by (eapply facts_kept; eassumption). apply Q. exact X. }
   split; intros x; [apply said_more|apply did_more]; exact H.
+Qed.
+(** The exchange of each final response is over within HTTP. *)
+Theorem over_there h M J k c p i a t : SDom h M -> SJRel h M J -> Upto h J M k (FGave c p i a t true) -> Facts_IV h M J (TRCommon.Exits (rsp c, a) false) /\ Deeds_IV h M J (TRDesync.Then_ false (rsp c, a) TRDesync.Ends_).
+Proof.
+  intros D A (L & F). assert (X : FactAt K qs h J k (FHttp c)) by (eapply stays_http; eassumption). split; [eapply S_over|eapply D_gave_over]; (split; [exact L|]); try exact X; exact F.
 Qed.
 (** *** Every response has its request, and what is not there
 

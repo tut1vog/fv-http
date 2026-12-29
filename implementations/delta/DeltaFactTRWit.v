@@ -114,7 +114,7 @@ Proof.
   - intros c Sd El Ef Ew.
     assert (G0 : forall k p i a t fin, k <= 9 -> FA hc Jc k (FGave Front p i a t fin) -> a = 0).
     { intros k p i a t fin Lk X. destruct p as [|p]; [|destruct E3; exists k, (S p), i, a, t, fin; split; [lia|auto]].
-      assert (Dv : down_view Jc k = down_state unit hd2 QS (hc k)) by (eapply down_view_is; [..|exact Dc|exact Ac|exact Lk]; facts). inversion X as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | | |p0 i0 a0 t0 f0 N| | |]; subst. rewrite Dv in N. unfold down_state in N. cbn [v_gave] in N. apply gave_from in N as (_ & x & _ & Q). injection Q as _ -> _ _. reflexivity. }
+      assert (Dv : down_view Jc k = down_state unit hd2 QS (hc k)) by (eapply down_view_is; [..|exact Dc|exact Ac|exact Lk]; facts). inversion X as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | | |p0 i0 a0 t0 f0 N| | | |]; subst. rewrite Dv in N. unfold down_state in N. cbn [v_gave] in N. apply gave_from in N as (_ & x & _ & Q). injection Q as _ -> _ _. reflexivity. }
     destruct (whole_from _ _ Front Sd c eq_refl El Ew) as [(k & p & i & t & fin & Lk & X)|(k & p & i & e & fin & Lk & X)]; rewrite Ef in X.
     + discriminate (G0 _ _ _ _ _ _ Lk X).
     + assert (Y : exists t z, FA hc Jc k (FGave Front p i 25 t fin) /\ e = 25 + length t /\ FA hc Jc k (FCame Front HFXOctets.ToClient z) /\ e <= length z) by (eapply read_gave; [..|exact Dc|exact Ac|exact Lk|exact X]; facts). destruct Y as (t & _ & Y & _). discriminate (G0 _ _ _ _ _ _ Lk Y).

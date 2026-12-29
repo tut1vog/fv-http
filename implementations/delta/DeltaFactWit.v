@@ -158,7 +158,7 @@ Proof.
       assert (R10 : FRUN (hw 10)) by (eapply sdom_run; [exact Dw|lia]). assert (Z : length (cgot (at_t (hw 10))) <= st_got unit (hw 10) <= st_out unit (hw 10) /\ st_out unit (hw 10) <= length (the (hw 10)) /\ (st_shut unit (hw 10) = true -> st_c unit (hw 10) <> None -> st_fate unit (hw 10) <> RplyStream.Runs) /\ (st_ceof unit (hw 10) = true -> st_shut unit (hw 10) = true /\ st_got unit (hw 10) = st_out unit (hw 10))) by (eapply outs_s; [..|exact R10]; facts).
       rewrite length_firstn, O10 in *. lia.
     - intros (g & Q). inversion Q as [c0 g0 Vf|g0 G| | | |]; subst; [inversion Vf|]. rewrite (Gv 9) in G by lia. unfold going_state in G. rewrite N9 in G. discriminate G.
-    - intros (q & i & a & e & fin & Q). inversion Q as [c0 g0 Vf| | | | |]; subst. inversion Vf as [| | | | | | |p0 i0 a0 e0 f0 Nn| |]; subst. rewrite (Dv 9) in Nn by lia. unfold down_state in Nn. cbn [v_read] in Nn. rewrite Ew in Nn. cbn [Whole st_p] in Nn. rewrite Kw in Nn. cbn in Nn. destruct q; discriminate Nn.
+    - intros (q & i & a & e & fin & Q). inversion Q as [c0 g0 Vf| | | | |]; subst. inversion Vf as [| | | | | | |p0 i0 a0 e0 f0 Nn| | |]; subst. rewrite (Dv 9) in Nn by lia. unfold down_state in Nn. cbn [v_read] in Nn. rewrite Ew in Nn. cbn [Whole st_p] in Nn. rewrite Kw in Nn. cbn in Nn. destruct q; discriminate Nn.
     - intros (w & Q). inversion Q as [c0 g Vf| | | | |w0 E]; subst; [inversion Vf|]. rewrite Ew in E. discriminate E. }
   assert (Gu : FA hc Jc 9 (FGoing (Going_ 1 0 25 (firstn 94 tw) true true))) by (apply FA_going; rewrite (Gvc 9) by lia; exact (way1 _ _ _ _ _ _ _ Ec Tc ltac:(discriminate))).
   split; [exact Gu|]. split; [apply FA_stop; rewrite F9; reflexivity|].

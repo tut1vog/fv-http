@@ -128,7 +128,7 @@ deps Flow IVDelta.DeltaFlowOn.flow_on IVDelta.DeltaFlowOn.flow_shows IVDelta.Del
   IVDelta.DeltaFlowJoint.unseen_step IVDelta.DeltaFlowJoint.done_unseen IVDelta.DeltaFlowJoint.lost_unseen IVDelta.DeltaFlowJoint.flow_count IVDelta.DeltaFlowJoint.way_lost
 deps Facts IVDelta.DeltaFact.up_view_is IVDelta.DeltaFact.down_view_is IVDelta.DeltaFact.going_view_is IVDelta.DeltaFact.facts_free IVDelta.DeltaFact.facts_kept IVDelta.DeltaFact.facts_linked \
   IVDelta.DeltaFact.open_fwd IVDelta.DeltaFact.start_choice IVDelta.DeltaFact.gave_asked IVDelta.DeltaFact.going_asked IVDelta.DeltaFact.going_source IVDelta.DeltaFact.took_put IVDelta.DeltaFact.read_gave \
-  IVDelta.DeltaFact.going_last IVDelta.DeltaFact.going_stopped IVDelta.DeltaFact.stop_stays IVDelta.DeltaFact.done_stays IVDelta.DeltaFirm.framed_when IVDelta.DeltaFirm.same_decision IVDelta.DeltaFirm.firm_response
+  IVDelta.DeltaFact.going_last IVDelta.DeltaFact.going_stopped IVDelta.DeltaFact.stop_stays IVDelta.DeltaFact.done_stays IVDelta.DeltaFact.stays_http IVDelta.DeltaFirm.framed_when IVDelta.DeltaFirm.same_decision IVDelta.DeltaFirm.firm_response
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'
