@@ -829,8 +829,9 @@
 | `docs/sd2-ii.md` | SD-2.0-II 报告：下游提交、事务生命周期、候选核心 `Core2`、执行对核心的决定性与裁决 |
 | `docs/sd2-iii.md` | SD-2.0-III 报告：两个对应关系的审计、记录下游提交的执行语义、客户端归档、`Core2` 的三类反例与冻结条件 |
 | `docs/sd2-iv.md` | SD-2.0-IV 报告：扩展历史、前缀安全的 `DownConsistent`、`Serial` 的性质、任意读取规则的历史、上下游组合与冻结条件 |
-| `docs/sd2-definition.md` | SD 2.0 的定义：Desync、Core、Known、Justified、Integrity、Conform 的边界与相互关系；主候选，未冻结 |
+| `docs/sd2-definition.md` | SD 2.0 的定义：Desync、Core、Known、Justified、Integrity、Conform 的边界与相互关系 |
 | `docs/sd2-scope.md` | SD 2.0 的适用范围、可信前提、事实提取的忠实性与证明强度 |
+| `docs/sd2-freeze.md` | SD 2.0 冻结报告：冻结的内容、提交、定理入口、执行域、验收结果与已知限制 |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
 | `docs/qa-ii-b.md` | QA-II-B 报告：组合执行与边界事实传递，QA21–QA30，保守性、投影、边界观察、与 `Boundary` 的对应与裁决建议 |
