@@ -326,11 +326,19 @@
 | `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
 | `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
+| `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |
+| `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
+| `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
+| `theories/HXGrowEx.v` | HFX128（G9）：标准规则下写到一半的响应，可以接任何余下正文或中止 |
+| `theories/HXGrowFrame.v` | HFX132–HFX133（G9，HF-F341、HF-F343）：定界标签与方法、状态码、响应字段一致；标签正确的执行 `SRun`；已生成、已写出、对端已看到结束 |
+| `theories/HXGrowFrameEx.v` | HFX134（G9）：定长响应发送后关闭连接，标签仍是定长；误标为以关闭结束的执行 |
 | `theories/HXReply.v` | HFX99–HFX103（G3、G6）：响应写出规则与最终性规则可替换；取标准值时与 `HXWrite.WRun`、`XRun` 双向相同；`Client_final`，以及表示结算的 `Server_done` |
 | `theories/HXOrder.v` | HFX113–HFX116（G4）：响应的生成与写出分开；回答次序可替换，取标准值时与 `HXReply.GRun` 双向相同；来源、写出位置、客户端归属三个独立事实 |
 | `theories/HXOrderEx.v` | HFX117（G4）：顺序、并发而顺序交付、错序、内容相同而错序的执行；连接上的事件不能确定来源 |
 | `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead`；`exec` 把规则、配置与事件一起保存 |
 | `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同 |
+| `theories/HXPledgeTR.v` | HFX131（HF-F336）：请求方向的读取方承诺与 SD-TR 的 `TRPledge.Held_here` 等价，对一切客户端成立的加强版与 `TRPledge.Pledged` 等价；写出方承诺与 SD-TR 登记的边界的差别 |
+| `theories/HXOrderPledge.v` | HFX130（HF-F340）：回答次序可替换的执行中的读取方承诺，与放宽规则、标准次序下的承诺的关系 |
 | `theories/HXFinal.v` | HFX118（G6）：服务器给出最终响应的事实 `Server_final`，与结算分开；标准规则下与 `pre_final`、`vdone` 一致 |
 | `theories/HXFinalEx.v` | HFX119：提前给出最终响应而双方一致的执行；双方对同一响应的最终性认定不同的执行 |
 | `theories/HXWrite.v` | HFX93–HFX97（G1）：可替换的请求写出规则；取合规规则时与 `QARecv.RRun`、`XRun` 双向相同；任意规则下的一般性质；代理的联合执行 |
@@ -988,6 +996,9 @@
 | `theories/TRHistAny.v` | SD-2.0-X-A：触发报文不合规的历史机制；任意写出规则下核心不成立 |
 | `theories/TRHistAnyEx.v` | SD-2.0-X-A：这些机制的可达执行 |
 | `theories/TRHistAnyH2.v` | SD-2.0-X-A：其中从 HTTP/2 帧开始的四个 |
+| `theories/TRHistDesync.v` | SD-2.0-X-A：各历史机制在独立的失步定义下是不是失步，不引用核心 |
+| `theories/TRHistRsp.v` | SD-2.0-X-A：网关不按响应自己的分帧字段转发（PH-43）的机制与可达执行 |
+| `theories/TRNeed.v` | SD-2.0-X-A：没有历史见证的分量在单条连接上的独立必要性：`k_stray`、`k_out` 必要，`k_life` 总成立；相应的正常执行 |
 | `theories/TRHistOrder.v` | SD-2.0-X-A：响应为别的请求生成；仅违反 `k_answer` 的失步执行与对照 |
 | `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |

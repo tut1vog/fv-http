@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "note": "冻结的历史证据之外补录的事实（XA-F11）。只记机制与出处。引文与原文逐字比对；S42-5 的陈述是对图的转述，引文是图的副标题。",
+ "note": "冻结的历史证据之外补录的事实（S42 为 XA-F11，S43 为 XA-F15）。只记机制与出处。引文与原文逐字比对；S42-5 的陈述是对图的转述，引文是图的副标题。",
  "sources": [
   {
    "id": "SRC-HDHUNTER",
@@ -54,6 +54,24 @@
    "kind": "figure",
    "quote": "Inconsistent order of responses",
    "statement": "图中受害者的请求交给一个后端，那个后端产生的响应经服务器与代理交给了另一个客户端。"
+  },
+  {
+   "id": "S43-1",
+   "unit": "PH-43",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.4",
+   "kind": "text",
+   "quote": "contains a misleading CL header whose value is 0 as the header and a deceptive response as the message body",
+   "statement": "应用给出的响应声明长度为 0，内容却是另一个响应。"
+  },
+  {
+   "id": "S43-2",
+   "unit": "PH-43",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.4",
+   "kind": "text",
+   "quote": "does not refer to the CL, accepts the whole message body",
+   "statement": "网关不参照长度字段，把全部内容当作一个响应接收，再转发给下游。"
   }
  ]
 }
