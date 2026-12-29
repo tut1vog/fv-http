@@ -21,13 +21,13 @@
       + [k_cross]: what is made of a response goes to the request that the
         one behind that response was made of;
       + [k_kind], [k_life]: a final message is made of a final one, and
-        an exchange has one, its last;
+        an exchange has one, its last, on any one line;
       + [k_out]: the ends agree on which final messages lead out of HTTP.
     - [conflict_stays]: a contradiction is there for good, since all of
       this speaks of what has been claimed and not of what is missing.
     - [core_common]: the claims on the lines do not contradict each other
       exactly if there is one account of the messages of which all of them
-      are true.
+      are true.  That is [k_line] alone, and not the seven together.
     - [core_through]: over any number of intermediaries, whatever is
       spoken on either side of each, a response comes from an answer to a
       request that was made of the one it is given to.

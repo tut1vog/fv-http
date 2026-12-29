@@ -14,7 +14,7 @@
 | `Desync` | 至少一项条件不成立 | `TRWhole.Desync` |
 | `Unsettled` | 没有发现失步，但证据不足 | `TRWhole.Unsettled` |
 
-三者两两互斥，并且覆盖所有执行（`TRFace.face_three`；“覆盖”以双重否定陈述，因为 `SafeW` 一般不可判定）。**安全结论只能引用 `Secure`，并且必须同时说明 `own` 与客户端编号隔离（`TRAcross.Fresh`）。** `own` 是表示代理自己请求的编号，接口没有限制它的取值；它等于某个客户端编号时，错误归属的执行也会得到 `Secure`（`TRActualEx.borrowed_secure`）。`SafeW` 只说没有失步，不说证据足够。
+三者两两互斥，并且覆盖所有执行（`TRFace.face_three`；“覆盖”以双重否定陈述，因为 `SafeW` 一般不可判定）。**安全结论只能引用 `Secure`，并且必须同时满足 `TRAcross.Agreed` 与 `TRAcross.Fresh`（`TRActual.secure_actual`）。** 前者要求每条连接响应边界一致且没有丢弃内容；后者要求 `own` 与客户端编号隔离，且状态码不小于 100。 `own` 是表示代理自己请求的编号，接口没有限制它的取值；它等于某个客户端编号时，错误归属的执行也会得到 `Secure`（`TRActualEx.borrowed_secure`）。`SafeW` 只说没有失步，不说证据足够。
 
 - `face_three` 不是判定算法：它没有给出对任意执行都能计算出三种结论之一的方法。
 - `Secure` 只说当前的执行前缀没有失步且证据充分。它不保证各个事务已经正常完成，也不保证以后的扩展仍然安全。

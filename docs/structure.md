@@ -912,7 +912,7 @@
 | `theories/TRWhole.v` | SD 2.0 的 HTTP/1.1 实例：三种结论 `Secure`、`Desync`、`Unsettled`；证据条件；逐个八位组的端到端归属 |
 | `theories/TRWholeEx.v` | SD 2.0 的 HTTP/1.1 实例：见证：过早转发、下行读取偏差 |
 | `theories/TRFace.v` | SD 2.0 的 HTTP/1.1 实例：公开接口，主要定理的完整陈述与固定的正反执行 |
-| `theories/TRCommon.v` | SD-2.0-VI：不含任何 HTTP 版本概念的统一核心；与共同历史的等价；端到端归属；逐条连接的组合 |
+| `theories/TRCommon.v` | SD-2.0-VI：不含任何 HTTP 版本概念的统一核心；线上声明与同一套消息的等价；端到端归属；逐条连接的组合 |
 | `theories/TRHop.v` | SD-2.0-VI：一条 HTTP/1.1 连接上统一核心的充要条件 |
 | `theories/TRNumber.v` | SD-2.0-VI：HTTP/1.1 的编号只是得到归属的方法；与 `SafeE` 的连接条件对照 |
 | `theories/TRStand.v` | SD-2.0-VI：代理的请求编号与请求所在位置的对应 |
