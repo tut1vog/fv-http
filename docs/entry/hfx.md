@@ -412,7 +412,7 @@
 
 <!-- entry limitations-scope 3799 -->
 
-- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出、服务器按次序回答、写到一半放弃等仍按 HF-X（缺口 G2 至 G7，评估见 [`hf-x-g1.md`](hf-x-g1.md)）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
+- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出见 [`hf-x-g356.md`](hf-x-g356.md)；服务器按次序回答、写到一半放弃、代理不知道的多余请求仍按 HF-X（缺口 G4、G2、G7，没有做）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
 
 <!-- entry roadmap-done 2301 -->
 | HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审 | 写出方可写任意八位组；合规执行作为特例双向对应；任意规则下的一般性质；代理联合执行；最小见证；G2 至 G7 的评估 | [`hf-x-g1.md`](hf-x-g1.md) |
@@ -422,3 +422,42 @@
 
 <!-- entry guide-paths 8621 -->
 - 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
+
+<!-- entry results-main 1502 -->
+- **HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108），待评审。** 属于差分执行语义，标准语义没有改动。服务器怎样写响应、客户端把哪个响应当作最终响应，都成为可替换的规则（`HXReply.GRun`），取标准值时与原来的执行双向相同（`HXReply.reply_std`、`HXReply.reply_hf`）。发送方与读取方的边界承诺分别是执行中的事实（`HXPledge.Sender_pledge`、`HXPledge.Reader_pledge`），互不比较；读取方的承诺要求已读到头部、此后只能在一处结束、并且确能到达，单纯等待不算。有执行说明两方的承诺可以不同，而此时还没有取走任何消息（`HXPledgeEx.two_pledges`、`HXPledgeEx.two_pledges_back`）。见 [`hf-x-g356.md`](hf-x-g356.md)。
+
+<!-- entry results-proved 1702 -->
+- HF-X 补充 G3、G5、G6：响应写出规则与最终性规则可替换的执行，取标准值时与 `HXWrite.WRun`、`HFXRun.XRun` 双向相同；规则允许的响应都可以给出，并可只写出任意前缀（`HXReply.reply_any`）；任意规则下每个请求在每一方至多结束一次，并按次序（`HXReply.finals_in_turn`、`HXReply.dones_in_turn`）；一条消息的边界承诺唯一，形成后保留（`HXPledge.pledged_one`、`HXPledge.pledged_kept`）。全部不含公理。
+
+<!-- entry theorems-lines 3902 -->
+
+## HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108）
+
+见 [`hf-x-g356.md`](hf-x-g356.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXReply.gstep_std`、`HXReply.reply_std`、`HXReply.reply_hf` | 响应写出与最终性规则取标准值时与 `HXWrite.WRun` 相同；五条规则都取标准值时与 `HFXRun.XRun` 相同 | 无 |
+| `HXReply.reply_more`、`HXReply.reply_gany` | 规则放宽，执行只增不减 | 无 |
+| `HXReply.reply_any` | 规则允许的任何响应都可以给出，并可只写出任意前缀 | 轮到服务器回答，且没有未写完的内容 |
+| `HXReply.reply_octets`、`HXReply.reply_lies`、`HXReply.reply_one`、`HXReply.reply_before`、`HXReply.reply_overs`、`HXReply.reply_nums`、`HXReply.reply_keys` | 任意规则下仍成立的八位组、消息布局、处理次序与编号 | 无 |
+| `HXReply.finals_in_turn`、`HXReply.dones_in_turn` | 每个请求在客户端、在服务器各至多结束一次，并按请求次序 | 无 |
+| `HXReply.final_by_status` | 标准规则下，客户端的判断由状态码与升级请求决定 | 最终性规则取标准值 |
+| `HXPledge.hrun_strip`、`HXPledge.strip_lift`、`HXPledge.head_any`、`HXPledge.hrun_hf`、`HXPledge.hf_hrun` | 加入“客户端读到响应头部”的事件，对原执行双向保守 | 无 |
+| `HXPledge.sender_kept`、`HXPledge.sender_one`、`HXPledge.sender_alone` | 发送方的承诺保留、唯一，其他消息不占用这段位置 | 无 |
+| `HXPledge.pledged_kept`、`HXPledge.pledged_one`、`HXPledge.pledged_binds` | 读取方的承诺形成后保留、唯一，并约束以后的取走 | 无 |
+| `HXPledge.server_settled`、`HXPledge.client_settled` | 读取规则已确定长度时，以后只能在该处结束 | 规则在当前状态确定长度 |
+| `HXPledgeEx.two_pledges`、`HXPledgeEx.two_pledges_back`、`HXPledgeEx.final_early` | 两方承诺的边界可以不同；客户端可以先于服务器认定最终响应 | 实例，请求不声明关闭并满足持久连接的要求 |
+
+<!-- entry limitations-scope 3799 -->
+
+- **响应写出、边界承诺与最终性（HF-X 补充 G3、G5、G6）**：只涉及一条 HTTP/1.1 连接，没有写出代理的联合执行。服务器仍按请求次序回答。`HXPledge.Reader_pledge` 依赖读取规则和模型允许的后续行为，只看事件列表得不到；它不判断是否失步。`XRun` 上的已有定理不自动适用于 `HXReply.GRun`。
+
+<!-- entry roadmap-done 2302 -->
+| HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108），待评审 | 响应写出与最终性规则可替换，标准值双向退回；发送方与读取方的边界承诺；客户端读到响应头部的事件；最小见证 | [`hf-x-g356.md`](hf-x-g356.md) |
+
+<!-- entry architecture-relations 7362 -->
+| 请求写出规则可替换的执行 → 五条规则可替换的执行 → 边界承诺与最终性 | 已证：标准值双向退回 `HXWrite.WRun` 与 `HFXRun.XRun`；承诺唯一并保留 | `theories/HXReply.v`、`theories/HXPledge.v`、`theories/HXPledgeEx.v` | 与 SD 边界条件的连接由 SD-TR 承担 |
+
+<!-- entry guide-paths 8622 -->
+- 想说明一方已确定消息在哪里结束，或描述写出不合规响应的服务器：读 [`hf-x-g356.md`](hf-x-g356.md)。先读第一节的规则表与第四节的两种承诺，再读 `theories/HXPledge.v` 的 `Reader_pledge` 与 `server_settled`；最小见证从 `theories/HXPledgeEx.v` 的 `two_pledges` 读起。
