@@ -28,7 +28,8 @@
       the request's content is in;
     - [same_seen], [no_judge]: of two executions with the same events on
       both ends one is a desync and the other is not, so no judge that
-      sees only these is right of all;
+      sees only these is right of all; [same_seen_once], [no_judge_once]:
+      also if both are under the one rule that allows any order;
     - [place_blind]: read by the place alone, the four have nothing wrong;
       it is the source that tells.
 
@@ -235,4 +236,17 @@ Qed.
 Corollary no_judge (J : list hev -> cconn * sconn -> Prop) : ~ forall o t x, ORun hstd g0 o cl2 origin2 t x -> (J (plain t) (o_two x) <-> Desync (deeds_s t)).
 Proof.
   intros H. destruct same_seen as (x & x' & R & R' & P & S & D & N). apply N, (H _ _ _ R'). rewrite <- P, <- S. apply (H _ _ _ R), D.
+Qed.
+(** The same with one rule for the order in both: any order. *)
+Theorem own_any : exists x, ORun hstd g0 each_once cl2 origin2 alike_own x.
+Proof. unfold alike_own. obefore each_once. om 0 (ent 0) [pa]. ot 0 0 qa pa 0. om 1 (ent 1) [pa]. ot 1 1 qb pa (len ok3). done. Qed.
+Theorem same_seen_once : exists x x', ORun hstd g0 each_once cl2 origin2 alike x /\ ORun hstd g0 each_once cl2 origin2 alike_own x' /\ plain alike = plain alike_own /\ o_two x = o_two x' /\
+  Desync (deeds_s alike) /\ ~ Desync (deeds_s alike_own).
+Proof.
+  destruct same_seen as (x & _ & R & _ & P & _ & D & N), own_any as (x' & R'). exists x, x'. split; [exact R|]. split; [exact R'|]. split; [exact P|]. split; [|exact (conj D N)].
+  rewrite (reply_state _ _ _ _ _ (hrun_strip _ _ _ _ _ _ (proj1 (plain_run _ _ _ _ _ _ _ R)))), (reply_state _ _ _ _ _ (hrun_strip _ _ _ _ _ _ (proj1 (plain_run _ _ _ _ _ _ _ R')))), P. reflexivity.
+Qed.
+Corollary no_judge_once (J : list hev -> cconn * sconn -> Prop) : ~ forall t x, ORun hstd g0 each_once cl2 origin2 t x -> (J (plain t) (o_two x) <-> Desync (deeds_s t)).
+Proof.
+  intros H. destruct same_seen_once as (x & x' & R & R' & P & S & D & N). apply N, (H _ _ R'). rewrite <- P, <- S. apply (H _ _ R), D.
 Qed.
