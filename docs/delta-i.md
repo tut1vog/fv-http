@@ -286,7 +286,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11） |
 | DELTA-O8 | nginx 代理写给客户端的字段集合与次序留作开放（`NgxProxy.relayed`），只固定了定界字段与 `Connection` |
 | DELTA-O9 | 端口只有一条上游连接：`NgxProxy.up_covers` 规定其余连接上没有字节到达。这是组合的条件 |
-| DELTA-O10 | `RoleRun.nginx_nginx` 是一般定理，nginx 接 nginx 还没有完整的通信见证 |
+| DELTA-O10 | 已由 [`delta-ii-a.md`](delta-ii-a.md) 关闭：本阶段只有一般定理 `RoleRun.nginx_nginx`，完整的通信见证是后来的 `PairRun.exchange` |
 | DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出 |
 | DELTA-O12 | 与 IV 的对应只到可达状态；保留事件、先后次序与历史前缀的轨迹对应没有写成定理 |
 
@@ -328,5 +328,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 4. nginx 源站写出的响应被 nginx 代理的 `NgxProxy.read_head` 读成同一个响应。
 5. 取用缓存连接时，前一个响应已经读完、其后没有多余字节。源站模型支持这一点，但要在组合里证明，并处理 NP11。
 6. 源站的响应域要排除或处理 NP6、NP7 涉及的状态码。
+
+第 1、3、4 项后来在 [`delta-ii-a.md`](delta-ii-a.md) 中给出，限于那里写明的执行域。
 
 **建议的下一阶段是 DELTA-II，即补全 nginx 代理**，先做 DELTA-O10 与第 3、4 项。它们既是完整性的缺口，也是 SD 证明的前提。是否启动由用户决定。
