@@ -1,0 +1,4 @@
+; nginx 1.31.10 as a reverse proxy, over DMNginx.  Nothing here is about the upstream's software.
+(rocq.theory
+ (name DMNgxProxy)
+ (theories Stdlib FvHttp NginxFV FvNgxBridge DMCommon DMNginx))

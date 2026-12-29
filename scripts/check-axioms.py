@@ -41,7 +41,8 @@ a 16 GB runner has.  A module whose own closure is larger is a batch alone.
   --list            print the constants and the batches
 
 Needs `dune build theories implementations/nginx/bridge implementations/haproxy/bridge
-implementations/conformance implementations/lifecycle implementations/delta`;
+implementations/conformance implementations/lifecycle implementations/delta
+implementations/models`;
 run inside `nix develop`.
 """
 import argparse, concurrent.futures, os, re, resource, subprocess, sys, tempfile, threading, time
@@ -51,10 +52,14 @@ LIBS = [("theories", "FvHttp"), ("implementations/nginx/model", "NginxFV"),
         ("common/compcert", "compcert.lib"), ("implementations/nginx/bridge", "FvNgxBridge"),
         ("implementations/haproxy/model", "HapFV"), ("implementations/haproxy/bridge", "FvHapBridge"),
         ("implementations/conformance", "IVHF"), ("implementations/lifecycle", "IVLife"),
-        ("implementations/delta", "IVDelta")]
+        ("implementations/delta", "IVDelta"),
+        ("implementations/models/common", "DMCommon"), ("implementations/models/nginx", "DMNginx"),
+        ("implementations/models/nginx-proxy", "DMNgxProxy"), ("implementations/models/haproxy", "DMHaproxy"),
+        ("implementations/models/joint", "DMJoint")]
 ROOTS = ("theories", "implementations/nginx/model", "implementations/nginx/bridge",
          "implementations/haproxy/model", "implementations/haproxy/bridge", "implementations/conformance",
-         "implementations/lifecycle", "implementations/delta")
+         "implementations/lifecycle", "implementations/delta", "implementations/models/common", "implementations/models/nginx",
+         "implementations/models/nginx-proxy", "implementations/models/haproxy", "implementations/models/joint")
 BATCH_MB = 580
 CHUNK = 200                     # constants per intermediate definition
 TERMS = {"prf", "def", "inst", "ind", "rec"}
