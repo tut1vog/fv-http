@@ -620,6 +620,7 @@ flowchart TD
 `theories/HSH3Same.v`（HS659）接在 `theories/HSH3Dom.v`、`theories/HSH3Inst.v` 之上，是本线第一个把 HF-X 的 QPACK 两端规则（`theories/HFXH3Plays.v` 的 `Out`、`In_`、`units_agree`、`fields_agree`、`CountWindow`）接进 HS 执行域的文件；非空见证取自 `theories/HFXH3Ex.v`。它不碰 HTTP/1.1、HTTP/2 一侧的模块，也不引用 SD 的任何候选定义。
 `theories/HSH3Fit.v`（HS660）接在 `theories/HSH3Same.v` 之上，并第一次把 HS 线接到 HF-X-VIII 的 `theories/HFXConform.v` 与 `theories/HFXBudget.v`：执行域 `H3Fit` 用后者的 `H3Budgeted`（容量与阻塞额度都绑到 SETTINGS），解释一致性经 `budgeted_conforms` 回到 `H3Conforms`，解释一致性用它的 `h3_both`，交付来源用它的 `h3_origin`，窗口用 HF-X-VII 的 `theories/HFXH3Joint.v`（`count_window`、`back_of`）。SETTINGS 一侧走 `theories/HFH3ControlSettings.v` 与 `theories/HFXH3Cap.v`，逐步派生 `Out`／`In_` 的策略取自 `theories/HFXH3JointEx.v`（本文件另加一条 `side`，用来处理前提为假的那些副条件），消息层与交换仍取自 `theories/HSH3One.v` 的 `said_events` 与 `theories/XH3.v` 的 `stream0`。
 `theories/HSH3Once.v`（HS661）接在 `theories/HSH3Fit.v` 之上，但主体只依赖 `theories/HFXH3Plays.v` 的读取规则 `In_` 与 `take_src`：四项不变式都是对那组规则的归纳，不碰 `theories/HFXConform.v` 的合规条件，也不需要另一端的 `Out`。放弃流那一条取 `theories/HFXH3Life.v` 的 `abandon_forgets` 作对照，前提取 `theories/HFXH3Joint.v` 的 `Final`；最后一条定理把结论落在 `theories/HSH3Fit.v` 的 `fit_t` 上。
+`theories/HSH3Byte.v`（HS662）第一次把 HS 线接到传输层：主体是 `theories/HFXH3Free.v` 的 `carried`（`ca_took`、`ca_read`）与 `octets`，非空性来自 `theories/HFXH3Plays.v` 的读取规则加 `theories/HFXH3Units.v` 的 `unit_nonempty`，安静事件那一步复用 `theories/HSH3Once.v` 的 `heard_quiet`，具体区间落在 `theories/HSH3Fit.v` 的 `fit_t` 上。
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
