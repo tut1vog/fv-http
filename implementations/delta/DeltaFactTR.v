@@ -63,9 +63,12 @@ From FvHttp Require TRCommon TRDesync.
 
     A line is one way of one connection, a unit is an octet, and a message
     is where its first octet lies.  An exchange is a connection and the
-    number of the request on it. *)
+    number of the request on it, as one number. *)
 Definition line : Type := conn * dir.
-Definition xid : Type := conn * nat.
+Definition xid : Type := nat.
+Definition who (c : conn) (i : nat) : xid := match c with Front => 2 * i | Back => 2 * i + 1 end.
+Lemma who_one c i c' i' : who c i = who c' i' -> c = c' /\ i = i'.
+Proof. destruct c, c'; cbn; intros E; (split; [first [reflexivity|exfalso; lia]|lia]). Qed.
 Local Abbreviation tfact := (@TRCommon.fact xid line).
 Local Abbreviation tdeed := (TRDesync.deed line).
 Local Abbreviation req c := ((c, ToServer) : line).
@@ -84,14 +87,14 @@ Definition Stands (c : conn) (i a : nat) : Prop := i = 0 /\ a = 0 \/ exists k j 
     ([Nat.min]), and it is the whole only when all of it was. *)
 Definition said_ext (z s : nat) (up : bool) : TRCommon.ext := if z <=? s then TRCommon.Whole else if up then TRCommon.Broken else TRCommon.Part.
 Inductive Said : tfact -> Prop :=
-| S_put k c i a n z : F k (FPut c i a n) -> F k (FSent c ToServer z) -> Said (TRCommon.Says (TRCommon.Claim (Some (c, i)) (req c) a (Nat.min (a + n) (length z)) (said_ext (a + n) (length z) false) true))
+| S_put k c i a n z : F k (FPut c i a n) -> F k (FSent c ToServer z) -> Said (TRCommon.Says (TRCommon.Claim (Some (who c i)) (req c) a (Nat.min (a + n) (length z)) (said_ext (a + n) (length z) false) true))
 | S_took k c i a e : F k (FTook c i a e) -> Said (TRCommon.Says (TRCommon.Claim None (req c) a e TRCommon.Whole true))
 | S_gave k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> a < length z ->
-    Said (TRCommon.Says (TRCommon.Claim (Some (c, i)) (rsp c) a (Nat.min (a + length t) (length z)) (said_ext (a + length t) (length z) false) fin))
+    Said (TRCommon.Says (TRCommon.Claim (Some (who c i)) (rsp c) a (Nat.min (a + length t) (length z)) (said_ext (a + length t) (length z) false) fin))
 | S_going k g z : F k (FGoing g) -> F k (FSent Front ToClient z) -> go_at g < length z ->
-    Said (TRCommon.Says (TRCommon.Claim (Some (Front, go_no g)) (rsp Front) (go_at g) (Nat.min (go_at g + length (go_text g)) (length z)) (if go_up g then TRCommon.Broken else TRCommon.Part) (go_fin g)))
-| S_read k c p i a e fin : F k (FRead c p i a e fin) -> Said (TRCommon.Says (TRCommon.Claim (Some (c, i)) (rsp c) a e TRCommon.Whole fin))
-| S_reads k m j a l b n : F k (FFramed m j a l b n) -> Said (TRCommon.Says (TRCommon.Claim (Some (Back, j)) (rsp Back) a (a + l + n) TRCommon.Part true))
+    Said (TRCommon.Says (TRCommon.Claim (Some (who Front (go_no g))) (rsp Front) (go_at g) (Nat.min (go_at g + length (go_text g)) (length z)) (if go_up g then TRCommon.Broken else TRCommon.Part) (go_fin g)))
+| S_read k c p i a e fin : F k (FRead c p i a e fin) -> Said (TRCommon.Says (TRCommon.Claim (Some (who c i)) (rsp c) a e TRCommon.Whole fin))
+| S_reads k m j a l b n : F k (FFramed m j a l b n) -> Said (TRCommon.Says (TRCommon.Claim (Some (who Back j)) (rsp Back) a (a + l + n) TRCommon.Part true))
 | S_answer k c p i a t fin q : F k (FGave c p i a t fin) -> Stands c i q -> Said (TRCommon.Answers (rsp c, a) (req c, q))
 | S_answer_on k g q : F k (FGoing g) -> Stands Front (go_no g) q -> Said (TRCommon.Answers (rsp Front, go_at g) (req Front, q))
 | S_over k c p i a t : F k (FGave c p i a t true) -> F k (FHttp c) -> Said (TRCommon.Exits (rsp c, a) false)
@@ -106,18 +109,18 @@ Inductive Said : tfact -> Prop :=
 Definition done_of (z s : nat) (up : bool) : TRDesync.extent := if z <=? s then TRDesync.Over else if up then TRDesync.Cut else TRDesync.Open_.
 Inductive Did : tdeed -> Prop :=
 | D_put k c i a n z : F k (FPut c i a n) -> F k (FSent c ToServer z) -> Did (TRDesync.Put (req c) a (Nat.min (a + n) (length z)) (done_of (a + n) (length z) false))
-| D_asked k c i a n : F k (FPut c i a n) -> Did (TRDesync.Asked (req c, a) i)
+| D_asked k c i a n : F k (FPut c i a n) -> Did (TRDesync.Asked (req c, a) (who c i))
 | D_took k c i a e : F k (FTook c i a e) -> Did (TRDesync.Got (req c) a e true)
 | D_gave k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> a < length z -> Did (TRDesync.Put (rsp c) a (Nat.min (a + length t) (length z)) (done_of (a + length t) (length z) false))
 | D_going k g z : F k (FGoing g) -> F k (FSent Front ToClient z) -> go_at g < length z -> Did (TRDesync.Put (rsp Front) (go_at g) (Nat.min (go_at g + length (go_text g)) (length z)) (if go_up g then TRDesync.Cut else TRDesync.Open_))
-| D_gave_on k c p i a t : F k (FGave c p i a t false) -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Goes_on)
-| D_gave_over k c p i a t : F k (FGave c p i a t true) -> F k (FHttp c) -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Ends_)
+| D_gave_on k c p i a t z : F k (FGave c p i a t false) -> F k (FSent c ToClient z) -> a < length z -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Goes_on)
+| D_gave_over k c p i a t z : F k (FGave c p i a t true) -> F k (FSent c ToClient z) -> a < length z -> F k (FHttp c) -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Ends_)
 | D_read k c p i a e fin : F k (FRead c p i a e fin) -> Did (TRDesync.Got (rsp c) a e true)
 | D_read_on k c p i a e : F k (FRead c p i a e false) -> Did (TRDesync.Then_ true (rsp c, a) TRDesync.Goes_on)
 | D_read_over k c p i a e : F k (FRead c p i a e true) -> F k (FHttp c) -> Did (TRDesync.Then_ true (rsp c, a) TRDesync.Ends_)
-| D_used k c p i a e fin x : F k (FRead c p i a e fin) -> a <= x < e -> Did (TRDesync.Used (rsp c, x) i)
+| D_used k c p i a e fin x : F k (FRead c p i a e fin) -> a <= x < e -> Did (TRDesync.Used (rsp c, x) (who c i))
 | D_reads k m j a l b n : F k (FFramed m j a l b n) -> Did (TRDesync.Got (rsp Back) a (a + l + n) false)
-| D_uses k m j a l b n x : F k (FFramed m j a l b n) -> a <= x < a + l + n -> Did (TRDesync.Used (rsp Back, x) j)
+| D_uses k m j a l b n x : F k (FFramed m j a l b n) -> a <= x < a + l + n -> Did (TRDesync.Used (rsp Back, x) (who Back j))
 | D_made k c p i a t fin q : F k (FGave c p i a t fin) -> Stands c i q -> Did (TRDesync.Made_at (rsp c, a) (req c, q))
 | D_made_on k g q : F k (FGoing g) -> Stands Front (go_no g) q -> Did (TRDesync.Made_at (rsp Front, go_at g) (req Front, q))
 | D_passed k k' k'' p m rd md i a t fin j a' t' fin' q : F k (FFrom p m rd md) -> F k' (FGave Front p i a t fin) -> F k'' (FGave Back m j a' t' fin') -> Stands Front i q -> Did (TRDesync.Passed (rsp Front, a) (rsp Back, a') (req Front, q))
@@ -221,9 +224,9 @@ Proof.
   split; intros x; [apply said_more|apply did_more]; exact H.
 Qed.
 (** The exchange of each final response is over within HTTP. *)
-Theorem over_there h M J k c p i a t : SDom h M -> SJRel h M J -> Upto h J M k (FGave c p i a t true) -> Facts_IV h M J (TRCommon.Exits (rsp c, a) false) /\ Deeds_IV h M J (TRDesync.Then_ false (rsp c, a) TRDesync.Ends_).
+Theorem over_there h M J k c p i a t : SDom h M -> SJRel h M J -> Upto h J M k (FGave c p i a t true) -> Facts_IV h M J (TRCommon.Exits (rsp c, a) false).
 Proof.
-  intros D A (L & F). assert (X : FactAt K qs h J k (FHttp c)) by (eapply stays_http; eassumption). split; [eapply S_over|eapply D_gave_over]; (split; [exact L|]); try exact X; exact F.
+  intros D A (L & F). assert (X : FactAt K qs h J k (FHttp c)) by (eapply stays_http; eassumption). eapply S_over; (split; [exact L|]); [exact F|exact X].
 Qed.
 (** *** Every response has its request, and what is not there
 

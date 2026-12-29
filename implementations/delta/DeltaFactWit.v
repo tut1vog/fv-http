@@ -172,3 +172,16 @@ Proof.
   assert (Lt : r < go_nth (Going_ 1 0 25 (firstn 94 tw) true true)) by (eapply going_last; [..|exact Dc|exact Ac|apply le_n|exact Gu|exact V]; facts). cbn in Lt. lia.
 Qed.
 End Facts.
+(** [DeltaFirm.firm_response] is not about nothing: in the history that goes
+    on, the response of which HAProxy decided the end at the moment 1 is read
+    whole by the moment 9, and it ends where the decision says. *)
+Theorem firm_reached : exists h c e, SDOM h 10 /\ st_c unit (h 1) = Some c /\ oh_bound (cu_h c) = BLen 2 /\ nth_error (l_R (h_l unit (t_e unit (at_t (h 9))))) 1 = Some e /\ ev_fin e = true /\ ev_at e = (25, 25 + (117 + 2)).
+Proof.
+  destruct two_histories as (hw & hc & Dw & _ & _ & (p & f & m0 & s0 & _ & _ & W1' & Tp) & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & (pw & fw & nw & Ew & Tw & _) & _).
+  destruct hh_at as (_ & _ & O3 & O4 & _). destruct r_read as ((e & Re & _) & _). pose proof (n_at NF (or_intror eq_refl)) as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & Ln).
+  assert (C1 : st_c unit (hw 1) = Some (cp 0)) by (rewrite W1'; reflexivity). assert (N1 : nth_error (l_R (h_l unit (t_e unit (at_t (hw 9))))) 1 = Some e) by (rewrite Ew; cbn [Whole st_p]; rewrite Tw; cbn [h_l]; rewrite Re, nth_error_app2 by (rewrite Ln; lia); rewrite Ln; reflexivity).
+  assert (Nr : length (l_R (h_l unit (t_e unit (at_t (hw 1))))) = 1) by (rewrite W1'; cbn [st_p]; rewrite Tp; exact (proj2 n_logs)). assert (Ps : p_pos (p_of unit (h_s unit (t_e unit (at_t (hw 1))))) = 25) by (rewrite W1'; cbn [st_p]; rewrite (prog_at _ _ _ _ Tp); vm_compute; reflexivity).
+  assert (F : ev_fin e = true /\ ev_at e = (p_pos (p_of unit (h_s unit (t_e unit (at_t (hw 1))))), p_pos (p_of unit (h_s unit (t_e unit (at_t (hw 1))))) + (oh_len (cu_h (cp 0)) + 2))).
+  { eapply DeltaFirm.firm_response with (h1 := hw) (h2 := hw) (k1 := 1) (k2 := 1) (j := 9) (M1 := 10) (M2 := 10) (c := cp 0) (c2 := cp 0); try exact Dw; try exact C1; try lia; try exact O4; try (rewrite Nr; exact N1); try (split; [reflexivity|split; reflexivity]); facts. }
+  rewrite Ps in F. cbn [cu_h] in F. rewrite O3 in F. destruct F as (F1 & F2). exists hw, (cp 0), e. auto 10.
+Qed.

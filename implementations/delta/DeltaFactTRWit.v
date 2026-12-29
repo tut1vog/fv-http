@@ -97,9 +97,9 @@ Variables (ck cd : ccfg) (sd su : scfg) (hr : hrule).
 Hypotheses (P1 : c_persist cd = true) (P2 : k_persist su = true) (Lv : k_lv su = Must) (Q1c : c_persist ck = true) (Q2 : k_persist sd = true) (Lw : k_lv sd = Must).
 Local Abbreviation SJREL := (SJRel unit hd2 QS ck cd sd su hr).
 Theorem said_two_ways : exists hw hc Jw Jc, SDOM hw 10 /\ SDOM hc 9 /\ SJREL hw 10 Jw /\ SJREL hc 9 Jc /\
-  (FIV hw 10 Jw (TRCommon.Says (TRCommon.Claim (Some (Front, 0)) rf 25 120 TRCommon.Whole true)) /\ DIV hw 10 Jw (TRDesync.Put rf 25 120 TRDesync.Over)) /\
-  (FIV hw 10 Jw (TRCommon.Says (TRCommon.Claim (Some (Front, 0)) rf 25 119 TRCommon.Part true)) /\ DIV hw 10 Jw (TRDesync.Put rf 25 119 TRDesync.Open_)) /\
-  (FIV hc 9 Jc (TRCommon.Says (TRCommon.Claim (Some (Front, 0)) rf 25 119 TRCommon.Broken true)) /\ DIV hc 9 Jc (TRDesync.Put rf 25 119 TRDesync.Cut)) /\
+  (FIV hw 10 Jw (TRCommon.Says (TRCommon.Claim (Some (who Front 0)) rf 25 120 TRCommon.Whole true)) /\ DIV hw 10 Jw (TRDesync.Put rf 25 120 TRDesync.Over)) /\
+  (FIV hw 10 Jw (TRCommon.Says (TRCommon.Claim (Some (who Front 0)) rf 25 119 TRCommon.Part true)) /\ DIV hw 10 Jw (TRDesync.Put rf 25 119 TRDesync.Open_)) /\
+  (FIV hc 9 Jc (TRCommon.Says (TRCommon.Claim (Some (who Front 0)) rf 25 119 TRCommon.Broken true)) /\ DIV hc 9 Jc (TRDesync.Put rf 25 119 TRDesync.Cut)) /\
   (forall c, FIV hc 9 Jc (TRCommon.Says c) -> TRCommon.c_line c = rf -> TRCommon.c_from c = 25 -> TRCommon.c_ext c <> TRCommon.Whole) /\
   (FIV hw 10 Jw (TRCommon.Answers (rf, 25) ((Front, HFXOctets.ToServer), 0)) /\ FIV hc 9 Jc (TRCommon.Answers (rf, 25) ((Front, HFXOctets.ToServer), 0))).
 Proof.
