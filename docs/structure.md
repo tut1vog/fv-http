@@ -799,8 +799,10 @@
 | `docs/sd-tr-v.md` | SD-TR-V-A 报告：事务级联合精化，哪些联合约束必要、冗余或缺证据 |
 | `docs/sd-tr-v-e.md` | SD-TR-V-E 报告：Desync 核心的必要性、充分性与生效时刻，候选 `Sync2`，v0.2 的派生冲突分类 |
 | `docs/sd2-i.md` | SD-2.0-I 报告：`Sync2` 的独立充分性、必要性、适用域与剩余缺口 |
-| `docs/sd2-ii.md` | SD-2.0-II 报告：下游提交、事务生命周期、候选核心 `Core2`、执行对核心的决定性与待裁决事项 |
-| `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F03，Q1–Q6 的裁决建议与剩余义务 |
+| `docs/sd2-ii.md` | SD-2.0-II 报告：下游提交、事务生命周期、候选核心 `Core2`、执行对核心的决定性与裁决 |
+| `docs/sd2-iii.md` | SD-2.0-III 报告：两个对应关系的审计、记录下游提交的执行语义、客户端归档、`Core2` 的三类反例与冻结条件 |
+| `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
+| `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决建议 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -883,13 +885,22 @@
 | `theories/TRDownEx.v` | SD-2.0-II：`Core2` 各分量的独立见证；内容重复与重复响应、中间响应的各种情形 |
 | `theories/TRDecide.v` | SD-2.0-II：执行能否决定核心；`Core2` 在两个执行域与小系统上的结论 |
 | `theories/TRDownH2.v` | SD-2.0-II：HTTP/2 一个流的响应实例与下游提交的对接 |
+| `theories/TRFree.v` | SD-2.0-III：不受登记限制的历史，中间与最终响应可以各有来源 |
+| `theories/TRServe.v` | SD-2.0-III：记录下游提交、写出与客户端归档的执行语义，核心在其上的充要条件 |
+| `theories/TRServeStay.v` | SD-2.0-III：新执行语义上，核心的违反不可修复 |
+| `theories/TRReader.v` | SD-2.0-III：客户端按八位组归档，与写方提交一致的充要条件 |
+| `theories/TRServeEx.v` | SD-2.0-III：见证：重复提交、多出的内容、放弃后继续、次序颠倒、中间响应当作最终响应 |
+| `theories/TRAudit.v` | SD-2.0-III：两个对应关系预设的安全前提；接在 `TRCut` 上的联合系统 |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
 | `theories/QACross.v` | QA-I：代理取错响应的几次执行，写出零个、一个或全部八位组 |
 | `theories/QABlind.v` | QA-I：两跳观察不区分写出了多少；没有判定能等价于错误交付；`Viol` 过早且可撤销 |
-| `theories/QASound.v` | QA-I：独立陈述的错误交付 `Misdelivered`；观察判为 Safe 时任意执行、任意前缀都没有错误交付 |
+| `theories/QASound.v` | QA-I：独立陈述的错误交付 `Misdelivered`；观察判为 Safe 时，任意执行此刻与此前都没有错误交付 |
 | `theories/QASync.v` | QA-I：首轮两跳域上 `Sync2` 的六项由执行决定，其中五项恒成立 |
+| `theories/QARead.v` | QA-II-A：以请求读取规则为参数的连接执行；取 HF 的规则时与 HF-X 的执行双向相同 |
+| `theories/QAKeep.v` | QA-II-A：对任意读取规则成立的性质：八位组来源、因果次序、消息身份、至多一条最终响应 |
+| `theories/QADiffer.v` | QA-II-A：长度取错的抽象规则，出现 HF-X 没有的边界偏差；与 `TRCut` 对照 |
 | `theories/TRKinds.v` | SD-TR-V：由 HCC-X v0.2 派生的三类冲突（失步、完整性、证据不足）及其可靠性 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |

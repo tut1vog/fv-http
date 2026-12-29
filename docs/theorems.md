@@ -5462,7 +5462,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 事务精化候选 SD-TR
 
-见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md)、[`sd2-i.md`](sd2-i.md) 与 [`sd2-ii.md`](sd2-ii.md)。
+见 [`sd-tr-i.md`](sd-tr-i.md)、[`sd-tr-ii.md`](sd-tr-ii.md)、[`sd-tr-iii.md`](sd-tr-iii.md)、[`sd-tr-iv.md`](sd-tr-iv.md)、[`sd-tr-v.md`](sd-tr-v.md)、[`sd-tr-v-b.md`](sd-tr-v-b.md)、[`sd-tr-v-c.md`](sd-tr-v-c.md)、[`sd-tr-v-d.md`](sd-tr-v-d.md)、[`sd-tr-v-e.md`](sd-tr-v-e.md)、[`sd2-i.md`](sd2-i.md)、[`sd2-ii.md`](sd2-ii.md) 与 [`sd2-iii.md`](sd2-iii.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -5580,6 +5580,14 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRDecide.first_open`、`TRDecide.first_determined`、`TRDecide.made_determined` | 首轮域不能决定 `Sync2` 与 `Core`，两个域都能决定 `Core2` | 首项要求归属正确且写出过上游八位组；后两项要求下游提交按执行状态登记 |
 | `TRDecide.first_desync2`、`TRDecide.made_old`、`TRDecide.silent_core2` | v0.2 的冲突恰好是没有满足 `Core2` 的历史；自产表示域上与 `Core` 只差响应种类；没有下游交付时两者相同 | 依次为首轮域、自产表示域、任意无下游交付的历史 |
 | `TRDownH2.answers_open`、`TRDownH2.one_final_inst`、`TRDownH2.src_free` | HTTP/2 流上第 `j` 个响应实例是第 `j` 次提交；至多一个最终实例；生命周期不依赖登记的来源 | HTTP/2 的任意记录；不涉及归属来源 |
+| `TRFree.core2_free`、`TRFree.one_response`、`TRFree.mute_core` | 去掉登记限制后，原有历史上的核心不变；原有历史对每个请求只用一条响应；不写明来源时核心是其余七项 | 依次为：代理登记自洽的历史；同前；任意历史 |
+| `TRServe.serve_core`、`TRServe.commits_kept`、`TRServeStay.serve_stays` | 核心在执行上的充要条件；历史保留全部提交；违反不可修复 | 上行历史都是实际历史且不含下游写出；末项要求写明来源的消息在那条响应读入之后开始 |
+| `TRReader.agree_iff`、`TRReader.second_final`、`TRReader.agree_lives` | 客户端归档与写方一致的充要条件；读到第二条最终响应时归档一致性必然不成立；全部读完且一致时每个事务按生命周期前进 | 一条连接，逐条写出；末项要求没有放弃或离开 HTTP |
+| `TRReader.client_right`、`TRReader.foreign_exact` | 核心加上归档一致，客户端不会归入别的请求生成的内容；只有核心时，唯一可能的错误是写给一个请求而归到另一个 | 前者同上；后者只要求核心成立 |
+| `TRServeEx.surplus_unseen`、`TRServeEx.gave_up_unseen`、`TRServeEx.order_unseen`、`TRServeEx.tale_blind` | 满足 `Core2` 而客户端归错请求的三类执行；第一类与正常执行的历史相同 | 构造的执行，上行历史是给定的 |
+| `TRServeEx.each_fine`、`TRServeEx.kind_unseen` | 100 与 200 各有来源地转发被接受；不写明来源时，中间响应当作最终响应只能由客户端看出 | 同上 |
+| `TRAudit.first_presumes`、`TRAudit.first_unkept`、`TRAudit.made_presumes` | 首轮域的对应关系与自产表示域的步骤规则各自预设了生命周期 | 第二项要求归属正确 |
+| `TRAudit.cut_serve` | 请求边界、归属、来源、生命周期都可能出错的系统上，核心成立当且仅当都没有出错 | 接在 `TRCut` 上，源站的响应完整且为最终响应 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
@@ -5610,6 +5618,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `QABlind.no_judge` | 没有关于两跳观察的判定等价于错误交付 | 具体执行 |
 | `QABlind.viol_early`、`QABlind.viol_undone` | `Viol` 可以早于任何写出，也可以在后续执行中不再成立 | 具体执行，HCC-X v0.1 |
 | `QASync.six_settled` | `Sync2` 的六项由执行决定，其中五项恒成立（`QASync.five_free`） | SD-TR 首轮两跳域 |
+| `QARead.run_std` | 读取规则取标准值时，参数化执行与 HF-X 的执行相同，不多也不少 | HTTP/1.1 单条连接，任意配置 |
+| `QARead.every_rule` | 对最宽的规则成立，等价于对每个规则成立 | 同上 |
+| `QAKeep.octet_origin`、`QAKeep.span_once`、`QAKeep.gens_key`、`QAKeep.one_final` | 八位组来源唯一且先写后到，不被读两次；响应实例唯一；每个条目至多一条最终响应 | 任意读取规则 |
+| `QADiffer.off_shown`、`QADiffer.cut_shown` | 长度取错时有边界读错的执行，HF-X 没有这条执行 | 抽象规则 |
+| `QADiffer.framed_core` | 边界没有读错，当且仅当 SD-TR 的 `Core` 成立 | `TRCut` 的系统 |
 
 ## HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80）
 
@@ -5681,6 +5694,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Line.v`
 
 `obs_from_events`、`verdict_from_events`、`what_the_protocol_gives`、`frames_do_not_fix_origin`。
+### `theories/HSH2Bound.v`
+
+`ProxyRun`、`story_runs`、`origin_not_from_conns`、`origin_hidden_from_a_served_client`、`chrono_no_reset`、`gives_up_states`、`gives_up_obs_differ`、`gives_up_open`、`no_reset_same_obs`、`sent_rst`、`heard_rst`、`reset_is_client_sent`、`sent_vs_heard`、`gives_up_not_faithful`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
