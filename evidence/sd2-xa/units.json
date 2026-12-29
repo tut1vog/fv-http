@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "ae4bbb1939cae07290f876a7d183821e98086869f63aeca842a6208ebff69716"
+  "sha256": "de936ba3a91672103187e5ec84f6c09e951ddbb7141929bbdfe8d07ed3416b28"
  },
  "families": {
   "length-unread": {
@@ -380,6 +380,18 @@
     "全部 V+ 与 V-"
    ],
    "what": "核心已修订为六项：删去 k_kind，加强 k_cross。锁定的定理对新核心重新编译，全部通过，登记的 V 不变；用到的 k_line 没有改动。X-A 已在六项核心上重新检查全部登记、固定类型与逐项消融：V、机制定理与独立必要性的结论都不变，任一登记的执行都没有用到 k_kind 或加强后的 k_cross。"
+  },
+  {
+   "finding": "SD2-F51",
+   "stages": [
+    "PH-42"
+   ],
+   "what": "响应来源的正式提取取自生成事件，并带边界承诺（TRMade.Sourced_、deeds_o）。PH-42 的四个执行与三个对照已在它上面重新锁定（l_made、l_made_fine），结论不变。"
+  },
+  {
+   "finding": "SD2-F54",
+   "stages": [],
+   "what": "D(e) 增加无来源消费（TRUnits.Desync_u）。D+ 只会增多，22 项不变。HTTP/1.1 连接上没有无来源的单位（l_units），所以 5 个 D- 与全部构造对照不变。16 个 D? 缺的是历史事实，来源也没有说到无来源消费，仍为 D?。"
   }
  ],
  "units": [

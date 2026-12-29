@@ -15,7 +15,7 @@
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp TRNeed RSer.
-From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover TRTwice.
+From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover TRTwice TRMade TRUnits TRUnits2 TRUnits3 TRFreeTwo TRConn3 TRExact3 TRHistMade TRFive HFXH3End.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -222,3 +222,12 @@ Example l_cover_client : let sent := TRHistCover.clients in let whole := TRHistS
 Proof. exact TRHistCover.same_side. Qed.
 Example l_five {L : Type} (P : @fact nat L -> Prop) (D : deed L -> Prop) : TRTwice.Backed P D -> TRLife.Core_less P -> ~ Desync D. Proof. exact (TRTwice.five_enough P D). Qed.
 Example l_twice : TRTwice.Backed TRLife.twice TRTwice.twice_deeds /\ TRLife.Core_less TRLife.twice /\ ~ P_life TRLife.twice /\ ~ Desync TRTwice.twice_deeds. Proof. exact (conj TRTwice.twice_backed TRTwice.twice_calm). Qed.
+(** ** On the settled source, the pledges, and the units that were in no message *)
+Example l_made g c d : let bad t := (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 t x) /\ Desync (TRMade.deeds_o g c d t) /\ ~ P_answer (TRMade.Sourced_ g c d t) /\ P_line (TRMade.Sourced_ g c d t) /\
+  P_cross (TRMade.Sourced_ g c d t) /\ P_stray (TRMade.Sourced_ g c d t) /\ P_life (TRMade.Sourced_ g c d t) /\ P_out (TRMade.Sourced_ g c d t) in bad crossed_half /\ bad crossed /\ bad alike_half /\ bad alike.
+Proof. exact (TRHistMade.made_alone g c d). Qed.
+Example l_made_fine g c d : let good t := Core (TRMade.Sourced_ g c d t) /\ ~ Desync (TRMade.deeds_o g c d t) in good straight /\ good ahead /\ good alike_own. Proof. exact (TRHistMade.made_fine g c d). Qed.
+Example l_units hd g o c d t x : TRMade.Plain_ g -> ORun hd g o c d t x -> (TRUnits.Desync_u (TRMade.deeds_o g c d t) (fun l p _ => TRHistMade.Taken (deeds_s t) l p) (TRHistMade.Nowhere (deeds_s t)) <-> Desync (TRMade.deeds_o g c d t)). Proof. exact (TRHistMade.order_u_same hd g o c d t x). Qed.
+Example l_five1 hd g o c d t x : TRMade.Plain_ g -> ORun hd g o c d t x -> (TRLife.Core_less (TRMade.Sourced_ g c d t) <-> ~ TRUnits.Desync_u (TRMade.deeds_o g c d t) (fun l p _ => TRHistMade.Taken (deeds_s t) l p) (TRHistMade.Nowhere (deeds_s t))). Proof. exact (TRFive.five1 hd g o c d t x). Qed.
+Example l_five2 t : TRLife.Core_less (TRUnits2.Src2 t) <-> ~ TRUnits2.Desync2 t. Proof. exact (TRFive.five2 t). Qed.
+Example l_five3 t s : HFXH3End.CRun t s -> TRExact3.Full_frames t -> TRExact3.One_way t -> TRExact3.Done_then t -> TRLife.Read_some t -> (TRLife.Core_less (TRUnits3.Src3 t) <-> ~ TRUnits3.Desync3 t). Proof. exact (TRFive.five3 t s). Qed.
