@@ -47,21 +47,34 @@ Gone id t i := 对 t 的每种分解 t = t1 ++ XDec w (Abandon id f) j :: t2，
 
 ## 六、本域的三项固定报告
 
-本轮说话的对象是「一端的读取执行」D = `{t | ∃i, In_ p q m b w t i}`：
+本轮说话的对象是「一端的读取执行」D = `{t | ∃i, In_ p q m b w t i}`。按 F315、F336 的裁决，局部性质与整体 SD 判定要分开写，不能把前者登记成后者：
 
-- `∀e∈D, Safe`：同一流同一位置至多交付一次（`HSH3Once.delivered_once`）；加上 `Final` 时，放弃过的流此后不再交付（`HSH3Once.abandoned_not_delivered`）。
-- `∀e∈D, ¬Viol`：D 里没有「同一（流，位置）被交付两次」的执行，这是上一条的反面形式；也没有「已交付位置回到队列」的执行（`HSH3Once.delivered_not_requeued`）。
-- `∃e∈D, Gap`：缺口仍在。D 只管一端的读取，不管两端是否对同一位置有同样的理解——那是 HS659 的 `HSH3Same.delivery_unique` 管的；而「同一条字节序列被当成两个不同位置的段重读」在 D 里是允许的，模型里没有任何东西禁止它，这正是重复消息可以藏身的地方。
+**可以登记的局部性质**：
+
+- `∀e∈D, NoDuplicateDelivery(e)`：同一流同一位置至多交付一次（`HSH3Once.delivered_once`）；在满足 `HFXH3Joint.Final` 的执行上另有「放弃过的流此后不再交付」（`HSH3Once.abandoned_not_delivered`）。
+
+**三项固定判定**：
+
+- `∀e∈D, Safe`：**OPEN**。本轮只排除了一种重复，而安全性要走到消息实例与 SD-2.0 的判定，不能由这一条局部性质代替。
+- `∀e∈D, ¬Viol`：**OPEN**。排除「同一位置交付两次」不等于 D 里没有任何违规。
+- `∃e∈D, Gap`：**OPEN**。D 只管一端的读取，看不到另一端的记录——两端是否对同一位置有同样的理解是 HS659 的 `HSH3Same.delivery_unique` 管的；而「缺少另一端的记录」本身不构成 Gap 的证明。
 
 ## 七、本轮**没有**建立什么
 
-- 没有说「同一流不同位置的两个段」是重复：它们本来就是两条消息。
+- 没有说「同一流不同位置的两个段」是重复：它们本来就是两条消息。相同字段内容出现在不同位置也不构成重复消息——两个合法的中间响应可以携带完全相同的字段。
+- **没有判定「同一条物理字节区间能否被读两次并登记成两个位置」（F335）。** 本轮的 D 只有 `In_`，不含传输层约束，所以在这里看不到答案；但也不能据此说完整的 HTTP/3 执行模型允许它。`XS_read` 从当前的 `x_took` 偏移开始读、并把它前推实际读到的字节数，`HFXH3Units.unit_nonempty` 又排除了合法单元使用空字节串，所以在 `HFXH3Free.XRun` 与 `In_` 之下，同一接收端同一流的位置很可能已经覆盖**互不重叠且非空**的字节区间（`j₁ < j₂ ⇒ end(j₁) ≤ start(j₂)`，以及 `start(j) < end(j)`）。把这一条证出来，就把「单元位置唯一」加强成「字节区间不重叠」，是 HS662 的第一项。
 - 没有说交付一定发生：`In_` 允许读方把段留在队列里不交付，这是 HS657 的驻留问题，不在本轮。
 - 没有跨连接、跨中间件的唯一性：只在一端的一条执行内部。
 - 没有把第四点用在带放弃的具体执行上（HS660 的交换不放弃流），所以它目前是一条定理，还没有配套见证。
 
 ## 八、下一轮
 
-HS662：带放弃与取消的执行见证，让第四点落在具体执行上；并把异质并发、反序完成的交换升级到双向 QPACK 合规（须满足 HS660 的 SETTINGS 约束，含 `SETTINGS_QPACK_BLOCKED_STREAMS`）。
+HS662，按评审定下的优先级：
+
+- P0 字节区间与单元位置的对应（F335，见第七节）。
+- P0 异质并发、反序完成的双向 `HFXBudget.H3Budgeted` 合规执行（须满足 HS660 的 SETTINGS 约束，含 `SETTINGS_QPACK_BLOCKED_STREAMS`）。
+- P1 带放弃与取消的非空见证，让第四点落在具体执行上。见证里最好有两条流：一条在字段段等待期间被放弃，另一条正常完成，这样取消义务、禁止重复交付与其他流继续通信能一起检验。
+- P1 实际解码器状态与阻塞解除的对应（F334）。
+- P1 消息实例的切分及其生命周期。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Dom HSH3Fit HSH3Inst HSH3Once HSH3One HSH3Same HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2741 -->

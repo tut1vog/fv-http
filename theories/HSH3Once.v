@@ -40,9 +40,19 @@
       an abandoned stream is delivered after the abandon).
 
     What this does not say.  [delivered_once] is about one place of one
-    stream in one reading run.  Two sections of the *same* stream at
-    *different* places are two messages, as they should be, and nothing
-    here says a reader cannot re-read the same bytes as a new section. *)
+    stream in one reading run.  Two sections at two *different* places of
+    a stream are two messages, as they should be, even when they carry
+    the same fields: two legitimate interim responses may carry exactly
+    the same ones.  Whether one and the same *byte interval* can be read
+    twice and registered as two places is a different question, and this
+    file settles it neither way: the domain here is [In_] alone, with no
+    transport.  [XS_read] reads from the current [x_took] and
+    advances it by what was read, and [HFXH3Units.unit_nonempty] rules
+    out an empty unit, so under [HFXH3Free.XRun] the places of one
+    receiving end on one stream look to cover disjoint, non-empty byte
+    intervals; proving that is HS662's first job.  Nor does this file
+    settle Safe, Viol or Gap on its domain: no duplicate delivery is one
+    local property, not the whole judgement. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport
   HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFH3Examples
