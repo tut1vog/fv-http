@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DELTA-I (docs/delta-i.md): the independent role models in
+# DELTA-I (docs/delta-i.md) and DELTA-II-A (docs/delta-ii-a.md): the independent role models in
 # implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint:
 # - nothing outside the directory loads them, and only joint/ names IV's or
@@ -13,6 +13,8 @@
 #   implementation ([Print All Dependencies]), whatever is loaded;
 # - joint/ is asked the same and must be found to use both, so that the check is
 #   not empty;
+# - the two agreement theorems between nginx and nginx (DELTA-II-A) use no
+#   constant of a file with a security definition;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -59,7 +61,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 160 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 330 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
@@ -73,6 +75,7 @@ ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFac
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
+ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits
 python3 - "$tmp" <<'PY'
 import glob, os, re, sys
 tmp = sys.argv[1]
@@ -109,6 +112,9 @@ for n, other, words in (("Origin", {"HapFV", "FvHapBridge", "DMHaproxy", "DMNgxP
 _, used = read("Joint")
 if not ({m for m, _ in used} & (ngx_mods - both)) or not ({m for m, _ in used} & (hap_mods - both)):
     bad.append("joint/ is not seen to use both implementations: the check is empty")
+_, used = read("Pair")
+if not {"NgxProxy", "NgxOrigin"} <= {m for m, _ in used}: bad.append("the agreement theorems are not seen to use both roles: the check is empty")
+bad += [f"Pair uses {m}.{c}, of a file with a security definition" for m, c in sorted(used) if m in SEC]
 if bad: sys.exit("error:\n" + "\n".join(bad[:40]))
 print("ok: " + "; ".join(said) + "; none of the other implementation, of IV or about security")
 PY

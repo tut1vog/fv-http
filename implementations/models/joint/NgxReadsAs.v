@@ -1,0 +1,205 @@
+(** * DELTA15: what the nginx origin reads does not depend on its responses
+
+    IV's results on where the requests of nginx lie on a connection
+    ([NgxSpans], [NgxPlace]) are about IV's nginx, whose responses are those
+    that HAProxy passes.  The origin of [NgxOrigin] has more.  Here each run
+    of the origin is set beside a run that gives a short fixed response
+    wherever the origin gives one, and sends it at once.  Both read the same
+    octets and hold the same requests ([Alike]), so the results on reading
+    hold for the origin with any response.
+
+    - [reads_as]: such a run exists, and it is a run of IV's nginx;
+    - [origin_place]: the finished request number [n] lies where message [n]
+      of a stream of whole messages lies;
+    - [origin_holds]: and its fields are those of that message;
+    - [origin_hand]: the request that a handler has is the one of its message,
+      also when the body has not come yet.
+    The stream is any one of whole texts of the strict grammar.  Who wrote
+    it is not said, and nothing here is about a proxy.  No axiom. *)
+From Stdlib Require Import ZArith List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser HFOctets.
+From NginxFV Require SpecBodyEnd SpecJoin SpecRequestInit SpecChunked SpecTarget.
+From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
+From IVHF Require NgxHF.
+From DMCommon Require Import MsgText Facts Compose.
+From DMNginx Require NgxSide NgxFacts NgxOrigin.
+From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
+From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans.
+From DMJoint Require Import NgxCorr.
+Import ListNotations.
+Local Open Scope list_scope.
+Local Open Scope nat_scope.
+
+(** ** The same reading *)
+Definition strip (o : D.obj) : D.obj := D.Obj (D.o_c o) (D.o_hand o) (D.o_left o) (D.o_sent o) [] false (D.o_keep o) (D.o_beg o) (D.o_at o) (D.o_tb o).
+Definition num (e : D.out_ev) : nat * bool := (D.e_no e, D.e_final e).
+Record Alike (s t : D.st) : Prop := mkAlike {
+  al_cur : D.s_cur t = option_map strip (D.s_cur s); al_next : D.s_next t = D.s_next s; al_out : D.s_out t = []; al_shut : D.s_shut t = D.s_shut s;
+  al_got : D.s_got t = D.s_got s; al_test : D.s_test t = D.s_test s; al_ctl : D.s_ctl t = D.s_ctl s; al_lives : D.s_lives t = D.s_lives s;
+  al_resp : map num (D.s_resp t) = map num (D.s_resp s); al_octs : D.s_octs t = D.s_octs s }.
+Definition short (k : bool) : nresp := NResp 200 [x4f; x4b] [] [] k [] [].
+Lemma short_ok k : nresp_ok (short k). Proof. split; try reflexivity; [cbn; lia|split; discriminate|vm_compute; discriminate]. Qed.
+
+Section CORR.
+Variables (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).
+Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> Prop) (K0 : list Z) (Expects : cst -> Prop).
+Definition ocd : D.code := cd Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects.
+Local Abbreviation Ivs := (iv_step Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects).
+Inductive ivs : D.st -> D.st -> Prop := Iv0 t : ivs t t | IvS t t1 t2 : Ivs t t1 -> ivs t1 t2 -> ivs t t2.
+Lemma iv_one t t' : D.side ocd t t' -> ivs t t'. Proof. intros S. eapply IvS; [apply IvSide; exact S|apply Iv0]. Qed.
+Lemma alike_side s s' t : D.side ocd s s' -> Alike s t -> exists t', ivs t t' /\ Alike s' t'.
+Proof.
+  intros S A. destruct t as [cur nx' out' sh' g' w' t0 k' ls' E' F'].
+  destruct S; destruct A as [A1 A2 A3 A4 A5 A6 A7 A8 A9 A10]; cbn in A1, A2, A3, A4, A5, A6, A7, A8, A9, A10; subst; unfold strip; cbn.
+  all: try (eexists; split; [apply Iv0|split; cbn; reflexivity || assumption]).
+  - eexists. split; [apply iv_one; apply (D.NNew ocd); [exact H|reflexivity]|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NRead ocd); eassumption || reflexivity|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; eapply (D.NHandler ocd); eassumption || reflexivity|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; eapply (D.NCall ocd) with (h := h); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NHundred ocd); eassumption|]. split; try reflexivity. cbn. rewrite !map_app, A9. reflexivity.
+  - eexists. split; [apply iv_one; apply (D.NNoKeep ocd)|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NBody ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NBodyEnd ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; eapply (D.NAgain ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NGone ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NFinResp ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NFinDrop ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; eapply (D.NKeep ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; eapply (D.NKeepLate ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NLinger ocd); eassumption|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NLost ocd); eassumption || reflexivity|]. split; try reflexivity; assumption.
+  - eexists. split; [apply iv_one; apply (D.NShut ocd)|]. split; try reflexivity; assumption.
+Qed.
+Lemma alike_answer h b u s s' t m : D.answer h b u s s' -> O.holds s (fun o => D.Meth (D.o_c o) m /\ (D.o_left o = false -> D.whole (D.o_c o))) -> Alike s t -> exists t', ivs t t' /\ Alike s' t'.
+Proof.
+  intros S (o & Eo & Me & Wh) A. destruct t as [cur nx' out' sh' g' w' t0 k' ls' E' F'].
+  destruct S as [sc lf kp bg at0 tb nx out g w t k ls E F Hh a]. subst a. cbn in Eo. injection Eo as <-. destruct A as [A1 A2 A3 A4 A5 A6 A7 A8 A9 A10]; cbn [D.s_cur D.s_next D.s_out D.s_shut D.s_got D.s_test D.s_ctl D.s_lives D.s_resp D.s_octs option_map D.o_c D.o_keep D.o_left] in *. clear Hh. subst.
+  assert (exists x, x = ngx_text m (short kp) /\ x <> []) as (x & Ex & Nx) by (eexists; split; [reflexivity|discriminate]).
+  eexists. split.
+  - eapply IvS; [eapply (IvAnswer _ _ _ _ _ _ _ _ _ _ _ _ _ x [] m (short kp)); [apply D.NAnswer; exact Nx|apply short_ok|rewrite app_nil_r; exact Ex|eexists; split; [reflexivity|auto]]|].
+    apply iv_one. pose proof (D.NSend ocd) as X. change ([] ++ x) with x. rewrite <- (app_nil_r x) at 1. apply X. exact Nx.
+  - split; try reflexivity. cbn. rewrite !map_app, A9. reflexivity.
+Qed.
+Lemma alike_step s s' t : O.origin_step ocd s s' -> Alike s t -> exists t', ivs t t' /\ Alike s' t'.
+Proof.
+  intros [S|h b m r S Ok Tx (o & Eo & Me & Ke & Wh)] A; [exact (alike_side _ _ _ S A)|]. exact (alike_answer _ _ _ _ _ _ m S (ex_intro _ o (conj Eo (conj Me Wh))) A).
+Qed.
+
+Variable on : S.guard -> bool.
+Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
+Local Abbreviation Xrun := (xrun Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects true).
+Lemma iv_runs t t' x : ivs t t' -> Xrun x -> NR x t -> exists x', Xrun x' /\ NR x' t'.
+Proof.
+  intros S. revert x. induction S as [t|t t1 t2 S _ IH]; intros x R N; [eauto|]. destruct (ngx_back _ _ _ _ _ _ _ _ _ _ _ _ _ _ (proj2 (fields _ _ _ _ _ _ _ _ _ _ _ _ R)) S N) as (x1 & X1 & N1).
+  exact (IH x1 (XRS _ _ _ _ _ _ _ _ _ _ _ _ _ _ R X1) N1).
+Qed.
+Theorem reads_as s : O.origin_run ocd s -> exists x t, Xrun x /\ NR x t /\ Alike s t.
+Proof.
+  induction 1 as [|s s' R (x & t & X & N & A) S]; [exists x0, D.s0; split; [constructor|]; split; [apply nr0|split; reflexivity]|].
+  destruct (alike_step _ _ _ S A) as (t' & T & A'). destruct (iv_runs _ _ _ T X N) as (x' & X' & N'). exists x', t'. auto.
+Qed.
+
+Lemma begins_so s : O.origin_run ocd s -> (forall n l, nth_error (D.s_lives s) n = Some l -> exists K r q, D.l_beg l = D.start_in K r q) /\ forall o, D.s_cur s = Some o -> exists K r q, D.o_beg o = D.start_in K r q.
+Proof.
+  induction 1 as [|s1 s2 R1 (I1 & I2) S]; [split; [intros [|n] l X; discriminate X|discriminate]|]. destruct S as [S|h b m r S _ _ _]; destruct S; try (subst a); cbn [D.s_lives D.s_cur] in *;
+    (split; [try exact I1|try exact I2; try discriminate; intros o1 X; injection X as <-; try exact (I2 _ eq_refl)]).
+  - inversion H; subst; do 3 eexists; reflexivity.
+  - intros n l X. destruct (Nat.lt_ge_cases n (length ls)) as [L|L]; [rewrite nth_error_app1 in X by exact L; exact (I1 _ _ X)|]. rewrite nth_error_app2 in X by exact L. destruct (n - length ls) as [|k0]; [|destruct k0; discriminate X]. injection X as <-. exact (I2 _ eq_refl).
+Qed.
+(** ** Where the requests lie, and what they are *)
+Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
+Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
+Variables (os : list bytes) (qs : list request).
+Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (Sh : NgxHF.Short (concat os)).
+Variables (s : D.st) (z : list Z).
+Hypotheses (R : O.origin_run ocd s) (Ew : enc (concat os) = D.s_got s ++ z).
+Lemma live_of x t n l : NR x t -> Alike s t -> nth_error (D.s_lives s) n = Some l -> exists l0, nth_error (j_lives (x_j x)) n = Some l0 /\ l = ml l0.
+Proof. intros N A El. rewrite <- (al_lives _ _ A), (nr_lives _ _ N), nth_error_map in El. destruct (nth_error (j_lives (x_j x)) n) as [l0|]; [|discriminate El]. injection El as <-. eauto. Qed.
+Lemma got_of x t : NR x t -> Alike s t -> enc (concat os) = j_got (i_j (x_i x)) ++ z.
+Proof. intros N A. rewrite Ew, <- (al_got _ _ A), (nr_got _ _ N). reflexivity. Qed.
+Theorem origin_few : length (D.s_lives s) <= length os.
+Proof.
+  destruct (reads_as s R) as (x & t & X & N & A). pose proof (lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A)) as L.
+  rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map. exact L.
+Qed.
+Theorem origin_place n l : nth_error (D.s_lives s) n = Some l ->
+  (Z.to_nat (NgxFacts.shift K0 (D.l_beg l) (D.l_tb l) + NgxFacts.starts_at (D.l_beg l)), Z.to_nat (NgxFacts.shift K0 (D.l_beg l) (D.l_tb l) + D.stands (D.l_end l))) = place os n.
+Proof.
+  intros El. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
+  rewrite <- (life_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 El0).
+  destruct (proj1 (begins_so s R) _ _ El) as (K & r & q & Eb). unfold HccEarlyRun.life_at, NgxFacts.shift, NgxOctets.base. cbn [ml D.l_beg D.l_tb D.l_end] in *. rewrite Eb. cbn [D.start_in c_ph got CL.c_w scan NgxFacts.starts_at CL.c_d CL.c_pos].
+  f_equal; f_equal; [lia|]. unfold D.stands, stands. destruct (c_ph (l_end l0)) as [| | | | | | |[]]; lia.
+Qed.
+Theorem origin_got n l : nth_error (D.s_lives s) n = Some l -> snd (place os n) <= length (D.s_got s).
+Proof.
+  intros El. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
+  rewrite <- (al_got _ _ A), (nr_got _ _ N). exact (life_got on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 El0).
+Qed.
+Theorem origin_holds n l a : nth_error (D.s_lives s) n = Some l -> nth_error qs n = Some a -> exists d, Held (D.l_end l) d /\ NgxHF.Corresponds a d.
+Proof.
+  intros El Ea. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
+  exact (life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 a El0 Ea).
+Qed.
+
+(** *** The request that a handler has
+
+    Its header section was read whole; the body may still be arriving.
+    [Small]: the end of the body, by the length that nginx holds, is within
+    the largest number of an [off_t], less nine.  This is a bound on a number
+    and says nothing of the message. *)
+Lemma hand_klog i E z0 o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z0 -> NgxPartial.Going (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true -> o_hand o = true ->
+  exists a s2 d, nth_error qs (length (j_lives (i_j i))) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (o_req o) /\ c_ls s2 = c_ls (o_req o).
+Proof.
+  clear R Ew. intros R Ew Go Eo Lo Ho. set (n := length (j_lives (i_j i))) in *.
+  assert (Ln : n < length os).
+  { destruct (ngx_ip (i_j i)) as [sp|] eqn:Ip; [|destruct (begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z0 o R Ew Go Eo Lo Ho Ip)].
+    exact (proj1 (reading_in on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z0 sp R Ew Go Ip)). }
+  destruct (nth_some os n Ln) as (u & Eu). destruct (os_at os qs Os n u Eu) as (a & c & Ea & U). pose proof (short_from os Sh n) as Su. rewrite (from_cons os n u Eu) in Su.
+  destruct (at_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z0 o R Ew Eo Lo Go) as (K & R0 & q & d & t & a0 & Eb & Fq & G & Er & _). fold n in Er. rewrite (from_cons os n u Eu) in Er. destruct (Go o Eo Lo) as (Sn & Ct).
+  destruct (run_beside V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (j & Rj & Sm). pose proof (inv _ _ _ _ _ _ _ _ _ _ Rj) as (_ & Iv). rewrite (sm_cur _ _ Sm), Eo in Iv. pose proof (ob_run _ _ _ _ _ _ _ _ _ _ _ _ Iv) as St. rewrite Eb in St.
+  assert (Et : K ++ enc (u ++ concat (skipn (S n) os)) = got (c_ph (o_req o)) ++ z0) by (rewrite Er, G, <- !app_assoc; reflexivity).
+  pose proof (reader_in V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf i E o (late_runs _ _ _ _ _ _ _ _ _ _ _ _ _ R) Eo Lo) as Li.
+  destruct (ob_hand _ _ _ _ _ _ _ _ _ _ _ _ Iv Ho) as (_ & _ & _ & _ & _ & (_ & Ib) & _). unfold NgxPartial.Counted, scan in Ct, Sn. exists a. destruct (o_req o) as [ph rq lh tr]. cbn [c_ph c_rq c_ls] in *. destruct ph as [| | | | |c0| |e]; try contradiction.
+  - destruct Li as (Li & R1). cbn [got] in Et. set (m := Z.to_nat (BSC.l_d c0 + BSC.l_p c0 + BSC.l_rest c0 - PL.blen (BSC.l_w c0 ++ z0))).
+    assert (Lz : (PL.blen (BSC.l_w c0 ++ z0) = PL.blen K + Z.of_nat (length (u ++ concat (skipn (S n) os))))%Z) by (rewrite <- Et, blen_app; unfold PL.blen at 2, ReqLineStep.zs; rewrite length_map; reflexivity).
+    destruct (body_out V Call Disp PCall KR c0 rq lh tr (z0 ++ enc (repeat x00 m)) Li R1) as (o1 & Sx).
+    { rewrite app_assoc, blen_app. unfold PL.blen at 2. unfold ReqLineStep.zs. rewrite length_map, repeat_length. lia. }
+    destruct (accepted_request on V Call Disp PCall KR CS K R0 q _ u a c (concat (skipn (S n) os) ++ repeat x00 m) [] U ltac:(
+      pose proof (blen_pos K); unfold NgxHF.Short in *; rewrite app_assoc, length_app, repeat_length; subst m; set (T := (SpecChunked.MAXOFF - 9)%Z) in *; clearbody T; lia) Fq (cstar_trans _ _ _ _ _ _ _ _ _ St Sx) ltac:(do 3 eexists; reflexivity)) as (d1 & H & Co).
+    + cbn [c_ph got]. rewrite app_nil_r, (app_assoc _ z0), <- Et. unfold ReqLineStep.zs. rewrite !map_app, <- !app_assoc. reflexivity.
+    + do 2 eexists. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. split; reflexivity.
+  - destruct e as [| | | | | | |W pos out|]; try congruence. destruct (accepted_request on V Call Disp PCall KR CS K R0 q _ u a c _ z0 U Su Fq St ltac:(do 3 eexists; reflexivity) Et) as (d1 & H & Co).
+    do 2 eexists. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. split; reflexivity.
+Qed.
+End CORR.
+Definition Small (s : D.st) : Prop := forall o c, D.s_cur s = Some o -> D.o_left o = true -> c_ph (D.o_c o) = PLen c -> (BSC.l_d c + BSC.l_p c + BSC.l_rest c <= SpecChunked.MAXOFF - 9)%Z.
+Lemma handed_length cd s : O.origin_run cd s -> forall o, D.s_cur s = Some o -> D.o_hand o = true -> D.by_length (D.o_c o).
+Proof.
+  induction 1 as [|s1 s2 R1 I S]; [discriminate|]. destruct S as [S|h b m r S _ _ _]; destruct S; try (subst a); cbn [D.s_cur] in *; intros o1 X Y; try discriminate X; try exact (I _ X Y); injection X as <-; cbn [D.o_hand D.o_c] in *; try discriminate Y; try exact (I _ eq_refl Y); try assumption.
+Qed.
+Section HAND.
+Variables (on : S.guard -> bool) (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).
+Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
+Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> Prop) (K0 : list Z) (Expects : cst -> Prop).
+Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
+Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
+Variables (os : list bytes) (qs : list request).
+Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (Sh : NgxHF.Short (concat os)).
+Theorem origin_hand s z o : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> Small s -> D.s_cur s = Some o -> D.o_hand o = true ->
+  exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o).
+Proof.
+  intros R Ew Sm Eo Ho. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N), Eo in C1. unfold x_j in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 _ _ _.
+  assert (Ll : length (D.s_lives s) = length (j_lives (i_j (x_i x)))) by (rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity).
+  unfold D.now. rewrite Eo. destruct (D.o_left o) eqn:Lo.
+  - destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). rewrite E0 in Cu. destruct Cu as (o' & Eo' & B1 & B2 & B3 & _).
+    rewrite <- Gt in Gx. destruct (hand_klog V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf os qs Os Sh i' E' z o' L Gx) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
+    + intros o1 X1 _. rewrite Eo' in X1. injection X1 as <-. rewrite B1, Q1. pose proof (handed_length _ _ R o Eo Ho) as By. specialize (Sm o). unfold D.by_length in By. unfold scan, NgxPartial.Counted.
+      destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact (Sm c0 Eo Lo eq_refl)]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
+    + exists a, s2, d. rewrite Ll, <- Ls. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. rewrite G1, G2, B1, Q1. auto.
+  - destruct (elog_done Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ _ El E0 ltac:(congruence)) as (_ & ls & l & E1 & E2). rewrite Ll, E1, length_app, Nat.add_comm. cbn [length Nat.add pred].
+    pose proof (origin_few V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf os qs Os Sh s z R Ew) as Fw. rewrite Ll, E1, length_app in Fw. cbn [length] in Fw. rewrite (Forall2_length Os) in Fw.
+    destruct (nth_some qs (length ls) ltac:(lia)) as (a & Ea). destruct (life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z El Gx (length ls) l a) as (d & H & Co); [rewrite E1, nth_error_app2, Nat.sub_diag by lia; reflexivity|exact Ea|].
+    exists a, (D.o_c o), d. rewrite E2, Q1 in H. auto.
+Qed.
+End HAND.
