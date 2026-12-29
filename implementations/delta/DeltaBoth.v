@@ -15,7 +15,9 @@
       ([DeltaWhose.origin_right]);
     - [two_on]: when the programs run on, both executions go on, each from
       what it was, and every association stays;
-    - [two_fork]: so do different futures of one state.
+    - [two_fork]: so do different futures of one state;
+    - [read_pairs]: for each number of responses that the client reads from
+      here on there is such a future, all from one pair.
 
     The two executions are two: HF-X has no event that lies on both
     connections, and nothing is said of the order between events of the one
@@ -146,5 +148,45 @@ Theorem two_apart t gd gu p p' x x' m m' : TRun t -> Env2 t -> Pair t gd gu -> n
   m < m' /\ Link t gd gu p m (ev_fin x) /\ Link t gd gu p' m' (ev_fin x').
 Proof.
   intros R E P Ep Ep' L. split; [|split; eapply linked; eassumption]. exact (HapNums.apart _ _ _ _ _ _ _ _ _ _ _ _ _ _ (t_nlog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs rp t R) Ep Ep' L).
+Qed.
+
+(** ** A client that reads
+    From a state where the client has read nothing it can go on to have read
+    any number of the responses.  No program moves meanwhile. *)
+Lemma skip_place (o : bytes) (s : nat * nat) : fst s <= snd s -> skipn (fst s) o = at_place o s ++ skipn (snd s) o.
+Proof. intros L. unfold at_place. rewrite <- (firstn_skipn (snd s - fst s) (skipn (fst s) o)) at 1. rewrite List.skipn_skipn. do 2 f_equal. lia. Qed.
+Theorem read_on t : TRun t -> Env2 t -> t_k K t = cli0 -> forall j, j <= length (l_W (h_l K (t_e K t))) -> exists k, wait_on t (T2 K (t_e K t) (t_n K t) k) /\ c_evs k = firstn j (evs (l_W (h_l K (t_e K t)))).
+Proof.
+  intros R E K0'. set (o := p_out (hp t)).
+  assert (W0 : wait_on t (T2 K (t_e K t) (t_n K t) (Cli o []))).
+  { eapply W_step; [apply W_here| |destruct E; split; assumption]. pose proof (TRecv K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp qs (t_e K t) (t_n K t) cli0 o (ex_intro _ [] (eq_sym (app_nil_r _)))) as X.
+    replace (TStep t) with (TStep (T2 K (t_e K t) (t_n K t) cli0)) by (rewrite <- K0'; destruct t; reflexivity). exact X. }
+  assert (G : forall j, j <= length (evs (l_W (h_l K (t_e K t)))) -> exists log0, wait_on t (T2 K (t_e K t) (t_n K t) (Cli o log0)) /\ c_evs (Cli o log0) = firstn j (evs (l_W (h_l K (t_e K t))))).
+  { induction j as [|j IH]; intros L; [exists []; split; [exact W0|reflexivity]|]. destruct (IH ltac:(lia)) as (log0 & R1 & E1). destruct (nth_some _ j L) as (x & Ex). destruct (ev_from K cap B qs [] cx t E j x Ex) as (m & Ep).
+    assert (S0 : exists q r, nth_error qs (ev_no x) = Some q /\ HccClient.Says o x q r /\ ev_fin x = (200 <=? rsp_status r) /\ rsp_trailers r = [] /\ forall v, Views1 K cx qs [] t v -> v_ans v j = client_view (req_method q) (ev_fin x) r) by (eapply HccTwoFirst.said; eassumption).
+    destruct S0 as (q & r & Eq & (c0 & Sa) & Fi & _). assert (Pl : HapRelay.Run 0 (map ev_at (evs (l_W (h_l K (t_e K t))))) (length o) /\ RespEvents.Counted (evs (l_W (h_l K (t_e K t))))) by (eapply w_places; eassumption).
+    destruct Pl as (Wr & Co). pose proof (run_start _ _ _ _ _ Wr Ex) as Fs. pose proof (run_le _ _ _ Wr (ev_at x) (in_map ev_at _ _ (nth_error_In _ _ Ex))) as Le. pose proof (Co _ _ Ex) as Nx.
+    assert (Ak : xlen (ev_no x) (map ser qs) < length (h_c K (t_e K t))) by (eapply HccTwoFirst.asked; eassumption).
+    exists (log0 ++ [Cr x r]). split; [|unfold c_evs in *; cbn [c_log] in *; rewrite map_app, E1; cbn [map cr_ev]; symmetry; exact (firstn_at _ _ _ Ex)].
+    eapply W_step; [exact R1| |destruct E; split; assumption]. apply TTake.
+    assert (Hh : c_here (Cli o log0) = ev_no x) by (unfold c_here; rewrite E1; symmetry; exact Nx). assert (Hp : c_pos (Cli o log0) = fst (ev_at x)) by (unfold c_pos; rewrite E1; symmetry; exact Fs).
+    replace (Cr x r) with (Cr (Ev (c_here (Cli o log0)) (200 <=? rsp_status r) (c_pos (Cli o log0), length o - length (skipn (snd (ev_at x)) o))) r).
+    - eapply CTake; cbv zeta; [rewrite Hh; exact Eq|rewrite Hh; exact Ak|]. rewrite Hp, (skip_place o (ev_at x)) by lia. eapply (Response.Resp_mono rstrict rp (rprofile_le_strict rp)). apply Sa.
+    - rewrite Hh, Hp, <- Fi, length_skipn. replace (length o - (length o - snd (ev_at x))) with (snd (ev_at x)) by lia. destruct x as [a b0 (s1 & s2)]. reflexivity. }
+  intros j L. destruct (G j ltac:(unfold evs; rewrite length_map; exact L)) as (log0 & A). exists (Cli o log0). exact A.
+Qed.
+Lemma still_follow t k : Stays K qs t -> Both_follow t (T2 K (t_e K t) (t_n K t) k).
+Proof. intros St. split; [exact St|split; cbn; auto; intros; lia|split; cbn; auto; intros; lia]. Qed.
+(** All of it at one state. *)
+Theorem read_pairs t : TRun t -> Env2 t -> Stays K qs t -> t_k K t = cli0 -> exists gd gu, Pair t gd gu /\ forall j, j <= length (l_W (h_l K (t_e K t))) ->
+  exists k dd du, let t' := T2 K (t_e K t) (t_n K t) k in wait_on t t' /\ c_evs k = firstn j (evs (l_W (h_l K (t_e K t)))) /\ Pair t' (gd ++ dd) (gu ++ du) /\ length (reads_in (erase (gd ++ dd))) = j.
+Proof.
+  intros R E St K0'. assert (P : exists gd gu, Pair t gd gu) by (eapply two_start; eassumption). destruct P as (gd & gu & P). exists gd, gu. split; [exact P|]. intros j L. destruct (read_on t R E K0' j L) as (k & W & Ek).
+  pose proof (still_follow t k St) as Bf. assert (X : exists dd du, Pair (T2 K (t_e K t) (t_n K t) k) (gd ++ dd) (gu ++ du) /\ True).
+  { edestruct two_on as (dd & du & A & _); [..|exists dd, du; split; [exact A|exact Logic.I]]; eassumption. }
+  destruct X as (dd & du & P' & _). exists k, dd, du. cbv zeta. do 3 (split; [assumption|]). destruct (wait_run K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs [] cx rp _ _ R E W) as (R' & E').
+  assert (Sd : map (fun r => (rd_owner r, rd_final r, (rd_from r, rd_to r))) (reads_in (erase (gd ++ dd))) = map (fun e => (ev_no e, ev_fin e, ev_at e)) (c_evs (t_k K (T2 K (t_e K t) (t_n K t) k)))).
+  { destruct P' as [Pd _]. edestruct down_shows as (b & y & z & _ & _ & _ & _ & _ & _ & _ & G); [..|exact G]; eassumption. }
+  cbn [t_k] in Sd. apply (f_equal (@length _)) in Sd. rewrite !length_map, Ek, length_firstn in Sd. rewrite Sd. unfold evs. rewrite length_map. apply Nat.min_l. exact L.
 Qed.
 End GEN.

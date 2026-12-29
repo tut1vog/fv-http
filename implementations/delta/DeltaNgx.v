@@ -6,7 +6,7 @@
 
     - [hand_head] (IV945): when a handler has the request that is still
       read, the header section of its message was taken;
-    - [step_grows], [reach_on] (IV945): a step appends to what nginx has
+    - [one_grows], [step_one], [reach_on] (IV945): a step appends to what nginx has
       read, finished, answered and written; and in one and the same request
       it goes forward, and a handler that has it keeps it;
     - [texts_out] (IV946): of the responses of nginx, all but the last are

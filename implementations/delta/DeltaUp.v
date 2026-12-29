@@ -11,6 +11,7 @@
     - [up_start]: each state in the domain has one, at rest or not;
     - [up_on]: and it goes on ([g ++ d]) to one of any later state, if the
       run is [Followable];
+    - [up_still]: steps that change no count need no event;
     - [up_fork]: two different futures of one state go on from the same
       execution;
     - [up_shows]: the octets of both directions, the requests taken, the
@@ -380,6 +381,12 @@ Proof.
     + intros H. pose proof (proj2 (ft_rd _ _ _ _ F)) as Lr. cbn [up_count u_rd u_gen] in Lr. rewrite shut_app in H by lia. exact (F2 (shut_ended t ps es _ Ls Lr H)).
     + intros it L Ek Fi Ln. destruct (item_last t' _ _ it Ls' Ek) as (te & Em & N & Ft). rewrite N in *. apply (F3 te L Em); congruence || lia.
   - exists d, (ps ++ p2), (es ++ e2), b', x', y'. split; [exact Ls'|exact A2].
+Qed.
+(** Steps that change no count are no event: the same execution is one of
+    the later state too. *)
+Theorem up_still t t' g : TRun t -> Env2 t -> Rel t g -> wait_on t t' -> Stays t' -> up_count t' = up_count t -> Rel t' g.
+Proof.
+  intros R E (ps & es & b & x & y & Ls & A) W St Eq. destruct (lists_on t t' ps es R E W St Ls) as (p2 & e2 & Ls'). exists (ps ++ p2), (es ++ e2), b, x, y. split; [exact Ls'|]. rewrite Eq. exact (at_more cd sd head_size ps p2 es e2 g b x y _ A).
 Qed.
 (** Two futures of one state share the execution of their past. *)
 Corollary up_fork t t1 t2 g : TRun t -> Env2 t -> Rel t g -> wait_on t t1 -> Stays t1 -> Followable t t1 -> wait_on t t2 -> Stays t2 -> Followable t t2 -> exists d1 d2, Rel t1 (g ++ d1) /\ Rel t2 (g ++ d2).

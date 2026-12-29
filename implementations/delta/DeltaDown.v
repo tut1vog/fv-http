@@ -8,7 +8,8 @@
 
     - [down_count]: the counts of a state; [DItem]: an event of HAProxy's
       record of what it wrote, as a response of HF-X;
-    - [down_start, down_on, down_fork]: as [DeltaUp.up_start, up_on, up_fork];
+    - [down_start, down_on, down_still, down_fork]: as [DeltaUp.up_start,
+      up_on, up_still, up_fork];
     - [down_shows]: the octets of both directions, the requests taken, the
       responses written and those the client has read are the programs';
     - [two_on]: for one run, the execution of each connection goes on, both
@@ -277,6 +278,10 @@ Proof.
     + intros H. pose proof (proj2 (ft_rd _ _ _ _ F)) as Lr. cbn [down_count u_rd u_gen] in Lr. rewrite shut_app in H by lia. exact (F2 (shut_dended t es _ Wa H)).
     + intros it L Ek Fi Ln. destruct (forall2_at _ _ _ Wa' _ _ Ek) as (x0 & Ex & (N & Ft & _)). rewrite N in *. apply (F3 x0 L Ex); congruence || lia.
   - exists d, (es ++ e2), b', x', y'. split; [exact Wa'|exact A2].
+Qed.
+Theorem down_still t t' g : TRun t -> Env2 t -> DRel t g -> wait_on t t' -> down_count t' = down_count t -> DRel t' g.
+Proof.
+  intros R E (es & b & x & y & Wa & A) W Eq. destruct (wrote_on t t' es R E W Wa) as (e2 & Wa'). exists (es ++ e2), b, x, y. split; [exact Wa'|]. rewrite Eq. pose proof (at_more cd sd head_size ps [] es e2 g b x y _ A) as A'. rewrite app_nil_r in A'. exact A'.
 Qed.
 Corollary down_fork t t1 t2 g : TRun t -> Env2 t -> DRel t g -> wait_on t t1 -> DFollowable t t1 -> wait_on t t2 -> DFollowable t t2 -> exists d1 d2, DRel t1 (g ++ d1) /\ DRel t2 (g ++ d2).
 Proof. intros R E Re W1 F1 W2 F2. destruct (down_on _ _ _ R E Re W1 F1) as (d1 & A1). destruct (down_on _ _ _ R E Re W2 F2) as (d2 & A2). eauto. Qed.
