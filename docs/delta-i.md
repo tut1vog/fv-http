@@ -8,7 +8,7 @@ $H_{I,v,r,c}=\mathrm{Refine}(H,R_I)\oplus D_I\oplus E_I$ 在本阶段只是建�
 
 代码在 `implementations/models/`，检查脚本是 `scripts/check-delta-i.sh`。IV 正在使用的模块一个都没有移动、删除或修改。结论都在函数模型上，不是关于 C 程序的结论；没有运行过任何真实软件，也没有向真实程序发送过数据。
 
-**裁决：B。** HAProxy 代理与 nginx 源站独立成立，并且与 IV 的组合在两个方向上都对应起来；nginx 代理是一个能独立运行的部分模型，余下的部分在[第七节](#delta-open)逐条列出。
+**裁决：B。** HAProxy 代理与 nginx 源站独立成立，并且与 IV 的组合建立了可达状态的双向受限对应，主要通信观察一致；nginx 代理是一个能独立运行的部分模型，余下的部分在[第七节](#delta-open)逐条列出。
 
 <a id="delta01"></a>
 ## 一、范围（DELTA01）
@@ -140,7 +140,7 @@ $e\notin\mathrm{Exec}(HF)$ 推不出 $e\notin\mathrm{Allowed}(RFC)$，所以 G �
 | HP3 | D | `Max-Forwards` 原样转发（原 D2） | RFC 9110 §7.6.2，只对 `TRACE`、`OPTIONS` | `HapEmit` |
 | HP4 | D | 保留被 `Connection` 点名的字段（原 D3） | RFC 9110 §7.6.1 | 域内可达：`HapProxy.head_dom` 没有排除 `Connection`，IV-X 的 `HccView.Dom` 排除了它 |
 | HP5 | D | 保留被点名的 `Host`（原 D4） | 同上；输入本身已违规 | 同上 |
-| HP6 | R 与 D 都不能定，G | 对方声明关闭之后继续写请求（原 D7） | RFC 9112 §9.6 要求停止发送*请求*，正在写的那一个不清楚；§9.5 对正文是 SHOULD 停止。HAProxy 还没读到声明时没有任何条款适用 | `HapProxy.HBack` 的写与读互不约束 |
+| HP6 | R 与 D 都不能定，G | 对方声明关闭之后继续写请求（原 D7） | 两条要求分开适用：RFC 9112 §9.6 规定收到 `close` 的客户端 MUST 停止发送请求；§9.5 规定正在发送正文的客户端看到表明不愿接收正文并要关闭的响应时 SHOULD 立即停止。见下面的重审 | `HapProxy.HBack` 的写与读互不约束 |
 | HP7 | R，G | 读到 100 就转发，不等最终响应（原 D8 的 HAProxy 一半） | RFC 9110 §15.2 | `HapProxy.HRelay` |
 | HP8 | R | 删去 `Upgrade` 与名字含下划线的字段，`TE` 只留 `trailers` | RFC 9110 §7.8、§5.1 | `HapHtx.D` |
 | HP9 | E | 流对象、两条连接指向流的指针、模式位；每个响应取自第几次读入 | 源码 `mux_h1.c`、`stream.c`、`backend.c` | `HapProxy.prog`、`HapProxy.log` |
@@ -151,7 +151,14 @@ $e\notin\mathrm{Exec}(HF)$ 推不出 $e\notin\mathrm{Allowed}(RFC)$，所以 G �
 IV-XII-A 把三条记为 D，理由是 HF-X 的执行里没有对应事件，并注明这不等于违反标准。逐条核对规范之后：
 
 - **D6 改为 R 加 G。** RFC 9112 §9.6 自己描述了声明关闭之后继续读取的做法。HF-X 没有这个事件，缺口在 HF-X。
-- **D7 不能归为 D。** 有约束力的条款只有一条 SHOULD，而且以客户端已经看到声明为前提，模型又不区分“看到之前”与“看到之后”。它登记为 G，规范上的归类仍然开放（DELTA-O3）。
+- **D7 登记为 G，规范上的归类开放（DELTA-O3）。** 现有证据不足以统一判为 R 或 D。有两条要求，须分别处理：RFC 9112 §9.6 规定，收到 `close` 的客户端 MUST 停止在这条连接上发送请求，并在读完那个响应后关闭；§9.5 规定，正在发送正文的客户端 SHOULD 监视连接，看到表明服务器不愿接收正文并且正在关闭的响应时，SHOULD 立即停止发送正文并关闭自己一侧。归类取决于四件事：
+
+  | 要区分的 | 为什么影响归类 | 模型中 |
+  | --- | --- | --- |
+  | 是否已经观察到关闭声明 | 两条要求都以客户端收到或看到响应为前提；没有观察到之前，这两条都不适用 | 没有记录 HAProxy 何时读到声明 |
+  | 是否正在发送已有的请求 | §9.6 的“停止发送请求”是否包括已经开始的这一个，原文没有明说；§9.5 说的是正在发送正文的情形 | 有：写的是已开始的那一个请求的余下部分 |
+  | 是否开始发送新的请求 | 观察到声明之后再开始新请求，违反 §9.6 的 MUST | 本条不涉及；HAProxy 在声明之后是否会开始新请求，本阶段没有给出定理 |
+  | 是否满足 §9.5 的条件 | 响应须表明不愿接收正文，并且正在关闭；只有 `close` 不一定满足 | 没有区分 |
 - **D8 改为 R 加 G。** 标准允许在最终响应之前发出 1xx；HF-X 只能把它与最终响应一起生成。
 
 三条都指向 HF-X 的同一处限制（IV-O426），没有一条单独证明了实现偏离标准。
@@ -227,14 +234,18 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 
 | 方向 | 定理 | 结论 |
 | --- | --- | --- |
-| IV 到独立模型 | `JointCorr.iv_there` | IV 的每个执行都是 $M_{HAProxy}\parallel M_{nginx}$ 的执行，没有另外的条件 |
-| 独立模型到 IV | `JointCorr.iv_back` | 限于 IV 的响应域（`JointCorr.iv_origin`）和 IV 的初态（`JointCorr.iv_hap`）时，组合的每个执行都是 IV 的执行 |
+| IV 到独立模型 | `JointCorr.iv_there` | IV 的组合的每个可达状态，在 $M_{HAProxy}\parallel M_{nginx}$ 中都有对应的可达状态，没有另外的条件 |
+| 独立模型到 IV | `JointCorr.iv_back` | 限于 IV 的响应域（`JointCorr.iv_origin`）和 IV 的初态（`JointCorr.iv_hap`）时，组合的每个可达状态在 IV 中都有对应的可达状态 |
 | 观察 | `JointCorr.same_view` | 对应的状态在四个方向上字节相同，读写事件、响应、请求与正文的记录也相同 |
+
+已经建立的是**可达状态的双向受限对应，以及主要通信观察的一致**。`iv_there` 与 `iv_back` 的陈述量化的是满足 `egrun`、`jo_run` 的状态，不是执行轨迹：它们没有说两边的执行经过同样的事件、次序相同，也没有说每个历史前缀都对应。证明是对执行归纳、逐步构造的（HAProxy 用 `HapCorr.hap_there` 与 `HapCorr.hap_back`，nginx 用 `NgxCorr.ngx_there` 与 `NgxCorr.ngx_back`，其中 IV 的一步可以对应零步），但由此得到的历史对应没有写成定理，本报告不宣称它。状态里记下的读写事件与消息次序相同，这由 `same_view` 给出；不同方向的事件之间的先后不在其中。SD 2.0 要用到事件时刻，所以需要另外的历史定理（DELTA-O12）。
+
+还要注意，在状态对应下，IV 的可达状态只是独立组合的可达状态的一部分。关于 IV 组合的安全定理因此**不能**直接推广到整个独立组合，只能用在 `iv_back` 的条件之内。
 
 三个问题的回答：
 
-1. **抽取有没有丢掉原来允许的执行？** 没有。`iv_there` 不带条件，见证 `HccEarlyWit.early_runs` 由它转移过来就是 `RoleRun.normal_run`。
-2. **重新组合多出了什么？** 恰好两处。一是源站可以给出 IV 的 nginx 不会给出的响应，例如字段名含下划线或带 `Upgrade` 的（`JointCorr.more_responses`），以及长度超过 HAProxy 64 位上限的；二是 HAProxy 的第一次读取可以只拿到客户端已发送内容的一部分。去掉这两处，`iv_back` 成立，所以没有第三处。HAProxy 一侧的步骤在两个方向上完全相同（`HapCorr.hap_there`、`HapCorr.hap_back`）。
+1. **抽取有没有丢掉原来允许的行为？** 在可达状态对应的意义下没有。`iv_there` 不带条件，见证 `HccEarlyWit.early_runs` 由它转移过来就是 `RoleRun.normal_run`。
+2. **重新组合多出了什么？** 恰好两处。一是源站可以给出 IV 的 nginx 不会给出的响应，例如字段名含下划线或带 `Upgrade` 的（`JointCorr.more_responses`），以及长度超过 HAProxy 64 位上限的；二是 HAProxy 的第一次读取可以只拿到客户端已发送内容的一部分。去掉这两处，`iv_back` 成立，所以就可达状态而言没有第三处。HAProxy 一侧的步骤在两个方向上逐步对应（`HapCorr.hap_there`、`HapCorr.hap_back`）。
 3. **原来的哪些条件其实是环境假设？**
 
 | IV 中的条件 | 现在的位置 |
@@ -268,7 +279,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | --- | --- |
 | DELTA-O1 | HAProxy 的桥接文件加载五个关于 nginx 解析器的理论文件。要去掉，须把几条引理移到中立的文件，会动到 IV 正在使用的模块 |
 | DELTA-O2 | `HapProxy.so_far` 为空时不区分“不在域内”与“被 HAProxy 拒绝” |
-| DELTA-O3 | HP6（原 D7）在规范上的归类：需要模型记录 HAProxy 何时读到关闭声明 |
+| DELTA-O3 | HP6（原 D7）在规范上的归类：需要模型记录 HAProxy 何时读到关闭声明、那个响应是否表明不愿接收正文，以及之后写的是旧请求的余下部分还是新请求 |
 | DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试 |
 | DELTA-O5 | nginx 源站的 204、304、分块与以关闭定界的响应；分块的请求正文；`Content-Length` 的 `off_t` 上限没有写进模型 |
 | DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、分块的请求正文、缓存与子请求 |
@@ -277,15 +288,29 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O9 | 端口只有一条上游连接：`NgxProxy.up_covers` 规定其余连接上没有字节到达。这是组合的条件 |
 | DELTA-O10 | `RoleRun.nginx_nginx` 是一般定理，nginx 接 nginx 还没有完整的通信见证 |
 | DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出 |
+| DELTA-O12 | 与 IV 的对应只到可达状态；保留事件、先后次序与历史前缀的轨迹对应没有写成定理 |
 
 <a id="delta10"></a>
 ## 八、验收（DELTA10）
 
 | 标准 | 结论 |
 | --- | --- |
-| 独立性 | 三个角色都通过加载与使用两层检查；HAProxy 的例外已登记 |
-| 忠实性的依据 | 每条规则都标明是证明、合同还是人工审查；与 IV 的模型双向对应。模型到 C 的对应没有证明 |
-| 可组合性 | 两个代理都能接同一个源站，角色不需要修改；组合的条件只涉及字节的次序 |
+| 独立性 | nginx 的两个角色通过加载与使用两层检查。HAProxy 见下表，加载一层还没有完全做到（DELTA-O1） |
+| 忠实性的依据 | 每条规则都标明是证明、合同还是人工审查；与 IV 的模型有可达状态的双向受限对应。模型到 C 的对应没有证明 |
+| 可组合性 | 两个代理都能接同一个源站，角色不需要修改；组合的条件见下面第二张表，不涉及消息的内容、边界或双方的理解 |
+
+| HAProxy 的独立性 | 结论 |
+| --- | --- |
+| 不依赖 nginx 的角色模型 | 成立 |
+| 不使用检查所识别的 nginx 专属常量 | 成立 |
+| 不加载任何与 nginx 有关的理论文件 | **尚未成立**：模型加载五个，见证加载十四个 |
+
+| 组合的条件 | 位置 |
+| --- | --- |
+| 字节的前缀与传输次序：一方读到的是另一方所写的前面一部分 | `Compose.JoProxy`、`Compose.JoNet`、`Compose.JoOrigin` |
+| 客户端按给定的策略发送 | `Compose.JoClient` |
+| 上游连接的数量与可观察范围：端口只看一条上游连接，nginx 代理的其余上游连接上没有字节到达 | `NgxProxy.up_covers`（DELTA-O9） |
+| 各角色从自己的初态开始，代理的第一次读取不超过客户端已发送的内容 | `Compose.JoInit` |
 
 按任务书的分级是 **B**：nginx 代理有真实的步骤与见证，但第七节的 O6–O8、O10 还开放，不能当作完整模型。
 
