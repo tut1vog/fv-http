@@ -9,14 +9,18 @@
       one connection.  Two of them, [k_cross] and [k_kind], are of what an
       intermediary relays, and hold of one connection always;
     - [only_line]: eight executions, where the request or the response is
-      cut elsewhere, break [k_line] and nothing else: without it the core
-      would hold of them ([without_line]);
+      cut elsewhere, break [k_line] and nothing else, so without it the
+      core would hold of them.  This is said of the executions as they
+      stand, not that they end where the core first fails;
     - [queue_run], [queue_answer]: the server has two requests in one, the
       client goes on, and is given for its third request the answer to its
       second.  That breaks [k_answer] too, whatever [k_line] says.
 
-    So [k_line] is needed for the mechanism where it sets in; where it has
-    gone on to the answers, [k_answer] sees it by itself. *)
+      The other five hold ([queue_five]).
+
+    So [k_line] cannot be left out.  [k_answer] sees the last execution by
+    itself, but so does [k_line]: that [k_answer] is needed too is not
+    shown here. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Exec Sound Response RRole H1Ser RSer HFUri HFOctets HFServerRead HFClientRead HFDuplexEx HFSeq HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx QARead QARecv QAKeep QABound TREnds TRBook TRSurplusEx TRCommon TRHop TRHistMech TRHistEx.
 From Stdlib Require String.
@@ -46,8 +50,10 @@ End Parts.
 (** ** The test *)
 Definition answerb (t : list xev) : bool := forallb (fun x : HFXRun.rinst * bool * bool => let '(g, _, _) := x in match nth_error (bk_back (book_of t)) (ri_at g) with
   | Some (Some (a, _)) => forallb (fun f : nat * nat * nat * bool * bool => let '(i, b, z, _, _) := f in negb ((b =? ri_at g) && (b <? z)) || forallb (fun j => match nth_error (begun t) j with Some y => negb ((qi_at y =? a) && (0 <? len (qi_text y))) || (i =? j) | None => true end) (seq 0 (len (begun t)))) (files_ t)
+  | _ => true end) (gives_ t).
+Definition strayb (t : list xev) : bool := forallb (fun x : HFXRun.rinst * bool * bool => let '(g, _, _) := x in match nth_error (bk_back (book_of t)) (ri_at g) with
   | Some None => forallb (fun f : nat * nat * nat * bool * bool => let '(_, b, z, _, _) := f in negb ((b =? ri_at g) && (b <? z))) (files_ t)
-  | None => true end) (gives_ t).
+  | _ => true end) (gives_ t).
 Definition lifeb (t : list xev) : bool := forallb (fun f : nat * nat * nat * bool * bool => let '(i, a, z, l, _) := f in forallb (fun f' : nat * nat * nat * bool * bool => let '(i', a', z', _, _) := f' in negb ((i =? i') && l && (a <? z) && (a' <? z')) || (a' <=? a)) (files_ t)) (files_ t).
 Definition exits_ (t : list xev) : list (nat * bool) := flat_map (fun x : HFXRun.rinst * bool * bool => let '(g, l, s) := x in if l then [(ri_at g, s)] else []) (gives_ t) ++ flat_map (fun f : nat * nat * nat * bool * bool => let '(_, a, z, l, s) := f in if l && (a <? z) then [(a, s)] else []) (files_ t).
 Definition outb (t : list xev) : bool := forallb (fun x => forallb (fun y => negb (fst x =? fst y) || Bool.eqb (snd x) (snd y)) (exits_ t)) (exits_ t).
@@ -60,12 +66,18 @@ Lemma who_files t c x : Wire t (Says c) -> c_who c = Some x -> c_line c = false 
 Proof. intros W H L. inversion W; subst c; cbn in *; try discriminate. injection H as ->. eauto 6. Qed.
 Lemma who_begun t c x : Wire t (Says c) -> c_who c = Some x -> c_line c = true -> exists y, nth_error (begun t) x = Some y /\ c_from c = qi_at y /\ c_to c = qi_at y + len (qi_text y).
 Proof. intros W H L. inversion W; subst c; cbn in *; try discriminate. injection H as ->. eauto. Qed.
-Theorem others_right t : answerb t && lifeb t && outb t = true -> Others (Wire t).
+Theorem answer_right t : answerb t = true -> P_answer (Wire t).
 Proof.
-  rewrite !andb_true_iff. intros ((A & F) & O). unfold answerb in A. rewrite forallb_forall in A. repeat split.
-  - intros m q c d x y Wa Wc Wd Ec Ed Sc Sd Xc Xd. unfold Some_unit, c_at in *. revert Ec Ed. inversion Wa as [| | | |g l s a n I N| | |]. subst m q. intros Ec Ed. injection Ec as Lc Fc. injection Ed as Ld Fd. destruct (who_files _ _ _ Wc Xc Lc) as (b & z & f & s' & J & ->). destruct (who_begun _ _ _ Wd Xd Ld) as (y0 & Y & Y1 & Y2). cbn in Fc, Sc. specialize (A _ I). cbn beta iota in A. rewrite N in A. rewrite forallb_forall in A. specialize (A _ J). cbn beta iota in A.
-    subst b. rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc) in A. cbn [andb negb orb] in A. rewrite forallb_forall in A. specialize (A y ltac:(apply in_seq; split; [lia|apply nth_error_Some; congruence])). rewrite Y in A.
-    assert (K1 : qi_at y0 = a) by congruence. assert (K2 : 0 < len (qi_text y0)) by lia. rewrite (proj2 (Nat.eqb_eq _ _) K1), (proj2 (Nat.ltb_lt _ _) K2) in A. cbn in A. now apply Nat.eqb_eq.
+  intros A. unfold answerb in A. rewrite forallb_forall in A.
+  intros m q c d x y Wa Wc Wd Ec Ed Sc Sd Xc Xd. unfold Some_unit, c_at in *. revert Ec Ed. inversion Wa as [| | | |g l s a n I N| | |]. subst m q. intros Ec Ed. injection Ec as Lc Fc. injection Ed as Ld Fd. destruct (who_files _ _ _ Wc Xc Lc) as (b & z & f & s' & J & ->). destruct (who_begun _ _ _ Wd Xd Ld) as (y0 & Y & Y1 & Y2). cbn in Fc, Sc. specialize (A _ I). cbn beta iota in A. rewrite N in A. rewrite forallb_forall in A. specialize (A _ J). cbn beta iota in A.
+  subst b. rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc) in A. cbn [andb negb orb] in A. rewrite forallb_forall in A. specialize (A y ltac:(apply in_seq; split; [lia|apply nth_error_Some; congruence])). rewrite Y in A.
+  assert (K1 : qi_at y0 = a) by congruence. assert (K2 : 0 < len (qi_text y0)) by lia. rewrite (proj2 (Nat.eqb_eq _ _) K1), (proj2 (Nat.ltb_lt _ _) K2) in A. cbn in A. now apply Nat.eqb_eq.
+Qed.
+(** The five besides [k_line] and [k_answer]. *)
+Definition Five {E L : Type} (P : @fact E L -> Prop) : Prop := P_cross P /\ P_stray P /\ P_kind P /\ P_life P /\ P_out P.
+Theorem five_right t : strayb t && lifeb t && outb t = true -> Five (Wire t).
+Proof.
+  rewrite !andb_true_iff. intros ((A & F) & O). unfold strayb in A. rewrite forallb_forall in A. repeat split.
   - intros X. inversion H0.
   - intros q0 X. inversion H0.
   - intros m c Ws Wc Ec Sc. unfold Some_unit, c_at in *. revert Ec. inversion Ws as [| | | | |g l s I N| |]. subst m. intros Ec. injection Ec as Lc Fc. destruct (c_who c) as [x|] eqn:X; [exfalso|reflexivity]. destruct (who_files _ _ _ Wc X Lc) as (b & z & f & s' & J & ->). cbn in Fc, Sc.
@@ -77,10 +89,12 @@ Proof.
       rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc), (proj2 (Nat.ltb_lt _ _) Sd) in F. cbn in F. now apply Nat.leb_le.
   - intros m b b' W W'. destruct (exits_there _ _ _ W) as (a & -> & I). destruct (exits_there _ _ _ W') as (a' & [= <-] & I'). unfold outb in O. rewrite forallb_forall in O. specialize (O _ I). cbn beta in O. rewrite forallb_forall in O. specialize (O _ I'). cbn [fst snd] in O. rewrite Nat.eqb_refl in O. now apply Bool.eqb_true_iff.
 Qed.
+Theorem others_right t : answerb t && (strayb t && lifeb t && outb t) = true -> Others (Wire t).
+Proof. intros H. apply andb_true_iff in H as [A B]. exact (conj (answer_right _ A) (five_right _ B)). Qed.
 
-(** ** Where the mechanism sets in: [k_line], and nothing else *)
+(** ** Eight executions: [k_line], and nothing else *)
 Definition Only_line (t : list xev) : Prop := ~ P_line (Wire t) /\ Others (Wire t).
-Lemma only_ t : ~ Core (Wire t) -> answerb t && lifeb t && outb t = true -> Only_line t.
+Lemma only_ t : ~ Core (Wire t) -> answerb t && (strayb t && lifeb t && outb t) = true -> Only_line t.
 Proof. intros N H. pose proof (others_right _ H) as O. split; [exact (line_alone _ N O)|exact O]. Qed.
 Theorem only_line : Only_line unread /\ Only_line pause_ /\ Only_line radix_ /\ Only_line beyond_ /\ Only_line head_ /\ Only_line interim_ /\ Only_line over_ /\ Only_line split_.
 Proof.
@@ -129,3 +143,5 @@ Proof.
   destruct (A _ _ (W_got queue_ queue_ [] 0 n5 true (eq_sym (app_nil_r _)) T) (W_req queue_ 0 (mkQinst 0 p5 t5 0) eq_refl)) as (_ & _ & _ & H & _); [split; [reflexivity|]; apply Nat.ltb_lt; vm_compute; reflexivity|].
   destruct (H eq_refl) as [K _]. apply Nat.leb_le in K. vm_compute in K. discriminate K.
 Qed.
+Theorem queue_five : Five (Wire queue_).
+Proof. apply five_right. vm_compute. reflexivity. Qed.
