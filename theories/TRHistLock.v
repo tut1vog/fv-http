@@ -14,7 +14,7 @@
     The file is frozen: its hash is in the register, and
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXOrder HXOrderEx TRHistOrder TRHistDesync.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp RSer.
 From FvHttp Require HFXProxy.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
@@ -64,6 +64,8 @@ Example d_five {E L : Type} (P : @fact E L -> Prop) : Others P <-> P_answer P /\
 Example d_only_answer t : Only_answer t <-> ~ P_answer (Sourced t) /\ P_line (Sourced t) /\ P_cross (Sourced t) /\ P_stray (Sourced t) /\ P_kind (Sourced t) /\ P_life (Sourced t) /\ P_out (Sourced t). Proof. reflexivity. Qed.
 Example d_sourced t f : Sourced t f <-> (of_source f = false /\ Wire (plain t) f) \/ (exists g j k, Made t g (Some j) /\ nth_error (takes (plain t)) j = Some k /\ f = Answers (false, ri_at g) (true, tk_from k)) \/ (exists g, Made t g None /\ f = Stray (false, ri_at g)).
 Proof. split; [intros [f0 A B|g j k A B|g A]; eauto 8|intros [[A B]|[(g & j & k & A & B & ->)|(g & A & ->)]]; [exact (S_wire _ _ A B)|exact (S_for _ _ _ _ A B)|exact (S_none _ _ A)]]. Qed.
+Example d_unframed t : M_unframed t = (exists g z i r z' fin fin' m m' r1, In g (gens t) /\ ri_text g = rser (ri_rsp g) /\ (field_values s_content_length (rsp_fields (ri_rsp g)) <> [] \/ field_values s_transfer_encoding (rsp_fields (ri_rsp g)) <> []) /\
+  In (XcRead i r1 (ri_at g) z fin m) t /\ rsp_fields r1 = rsp_fields (ri_rsp g) /\ ri_at g < z /\ In (XcRead (S i) r z z' fin' m') t /\ z < z' <= stop g /\ z < wrote_ t). Proof. reflexivity. Qed.
 Example d_only_line t : Only_line t = (~ P_line (Wire t) /\ Others (Wire t)). Proof. reflexivity. Qed.
 
 (** The ways to read, and the mechanisms whose messages break the rules. *)
@@ -99,6 +101,7 @@ Example l_early w h r c d t b : WRun w h r c d t b -> M_early t -> ~ Core (Wire 
 Example l_two_in_one w h r c d t b : WRun w h r c d t b -> M_two_in_one t -> ~ Core (Wire t). Proof. exact (TRHistAny.two_in_one w h r c d t b). Qed.
 Example l_credited t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (plain t)) j = Some k -> nth_error (begun (plain t)) j = Some y -> qi_text y <> [] -> qi_at y = tk_from k -> ~ Core (Sourced t). Proof. exact (TRHistOrder.credited t g j i k y). Qed.
 Example l_credited_d t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (plain t)) j = Some k -> nth_error (begun (plain t)) j = Some y -> qi_at y = tk_from k -> D_attribution (deeds_s t). Proof. exact (TRHistOrder.credited_d t g j i k y). Qed.
+Example l_unframed t : M_unframed t -> ~ Core (Wire t). Proof. exact (TRHistRsp.unframed t). Qed.
 Example l_core_parts {E L : Type} (P : @fact E L -> Prop) : Core P <-> P_line P /\ Others P. Proof. exact (TRHistPart.core_parts P). Qed.
 Example l_links_all h r c d t b : RRun h r c d t b -> Links t b. Proof. exact (rrun_links h r c d t b). Qed.
 Example l_inside t b : Links t b -> M_inside t -> ~ Core (Wire t). Proof. exact (TRHistMech.inside t b). Qed.
@@ -135,6 +138,7 @@ Example l_head_length_d t : M_head_length t -> Desync (deeds1 t). Proof. exact (
 Example l_interim_open_d t : M_interim_open t -> Desync (deeds1 t). Proof. exact (TRHistDesync.interim_open_d t). Qed.
 Example l_read_past_d t : M_over_read t -> Desync (deeds1 t). Proof. exact (TRHistDesync.read_past_d t). Qed.
 Example l_second_inside_d t : M_second_inside t -> Desync (deeds1 t). Proof. exact (TRHistDesync.second_inside_d t). Qed.
+Example l_unframed_d t : M_unframed t -> Desync (deeds1 t). Proof. exact (TRHistRsp.unframed_d t). Qed.
 Example l_h2_zero_always_d (F : HFXProxy.front) dn h r cu su G d0 t s c : Joint (F := F) dn (RStep h r cu su) G cu su d0 t s -> M_length_unread (HFXProxy.up_ev c t) -> Desync (deeds1 (HFXProxy.up_ev c t)).
 Proof. intros R M. destruct (TRHistH2.joint_links F dn h r cu su G d0 t s c R) as (b & L). exact (TRHistDesync.length_unread_d _ _ L M). Qed.
 Example l_view_sound_d t0 t : M_view t0 t -> (Desync (deeds1 t) <-> Desync (deeds1 t0)). Proof. exact (TRHistDesync.view_d t0 t). Qed.
@@ -180,3 +184,7 @@ Proof. destruct TRHistOrder.order_desync as ((_ & A & _) & (_ & B & _) & (_ & C 
 Example l_turn : Core (Sourced straight) /\ Core (Sourced ahead) /\ ~ Desync (deeds_s straight) /\ ~ Desync (deeds_s ahead).
 Proof. exact (conj (proj1 TRHistOrder.turn_core) (conj (proj1 (proj2 TRHistOrder.turn_core)) (conj (proj1 TRHistOrder.order_fine) (proj1 (proj2 TRHistOrder.order_fine))))). Qed.
 Example l_place_blind : Core (Wire (plain crossed_half)) /\ Core (Wire (plain crossed)) /\ Core (Wire (plain alike_half)) /\ Core (Wire (plain alike)). Proof. exact TRHistOrder.place_blind. Qed.
+Example l_unframed_run : ((exists b, GRun (gw (kstd cl2)) cl2 origin2 zero_ b) /\ M_unframed zero_) /\ ((exists b, GRun (gw stays) cl2 origin2 coded_ b) /\ M_unframed coded_ /\ field_values s_content_length (rsp_fields f1) <> [] /\ field_values s_transfer_encoding (rsp_fields f1) <> []).
+Proof. exact (conj (conj TRHistRsp.zero_run TRHistRsp.zero_is) (conj TRHistRsp.coded_run TRHistRsp.coded_is)). Qed.
+Example l_only_line_rsp : Only_line zero_ /\ Only_line coded_. Proof. exact TRHistRsp.only_line_rsp. Qed.
+Example l_next_d : D_consumption (deeds1 zero_) /\ D_consumption (deeds1 coded_). Proof. exact TRHistRsp.taken_for_next. Qed.
