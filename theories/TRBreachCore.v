@@ -53,7 +53,6 @@ Proof.
     destruct (run_answers _ _ _ _ _ _ _ A') as [(m1 & q1 & _ & Em & _)|(c' & p0 & q1 & _ & _ & ->)]; [discriminate Em|].
     destruct (run_relays _ _ _ _ _ _ _ R') as [(? & ? & ? & ? & _ & Em & _)|(c1 & q2 & i & a & S & As & -> & ->)]; [discriminate Em|]. exact (J_relays _ _ _ _ (M_req _ _ _ _ _ _ _ S As)).
   - intros m c A B. exact (k_stray _ C _ _ (all_but _ A) (all_but _ B)).
-  - intros c d x A B. exact (k_life _ C _ _ _ (all_but _ A) (all_but _ B)).
   - intros m b b' A B. exact (k_out _ C _ _ _ (all_but _ A) (all_but _ B)).
 Qed.
 Variable Ed : deed Ld -> Prop.

@@ -104,8 +104,6 @@ Proof.
     assert (X : exists j, fst (fst m) = j /\ fst (fst q) = j) by (inversion A; subst; cbn; eauto). destruct X as (j & X1 & X2). rewrite <- Ec in X1. rewrite <- Ed in X2. unfold c_at in *. cbn [fst] in *. rewrite L in X1. rewrite L' in X2. cbn in *. congruence.
   - intros m q r _ Re. inversion Re.
   - intros m c St. inversion St.
-  - intros c d x Sc Sd Wc Wd ML _ _ Lc. destruct (of_said _ _ _ R Sc) as (up & i & v & w & f & z & l & h & E & I & W & L & F & Z & La & _). destruct (of_said _ _ _ R Sd) as (up' & i' & v' & w' & f' & z' & l' & h' & E' & I' & W' & L' & F' & Z' & La' & _).
-    rewrite L, L' in ML. injection ML as <- <-. rewrite F, F'. rewrite Lc in La. subst l. rewrite E in E'. destruct (prefix_either _ _ _ _ E') as [(x0 & ->)|(x0 & ->)]; eapply (spans_last (negb up)); [left|right]; split; eassumption.
   - intros m b b' O. inversion O.
 Qed.
 End Run.

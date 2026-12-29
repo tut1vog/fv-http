@@ -116,13 +116,12 @@ Proof.
     - split; [reflexivity|]. rewrite (Al true eq_refl) in I. exact (F_read (fun _ => wrote2 ghost2 true) (fun _ => wrote2 ghost2 true) _ _ true j i n m m' I J T).
     - rewrite S0 in J. destruct J. }
   assert (C0 : Core (Free2 (fun _ => wrote2 ghost2 true) (fun _ => wrote2 ghost2 true) (fun _ _ => False) (fun _ => False))).
-  { apply two_same; [intros _; apply frames_rows; lia|intros _; apply frames_rows; lia|intros _; exists (len (wrote2 ghost2 true)); now rewrite firstn_all|tauto|tauto]. }
+  { apply two_same; [intros _; apply frames_rows; lia|intros _; exists (len (wrote2 ghost2 true)); now rewrite firstn_all|tauto|tauto]. }
   constructor.
   - intros c d A B. exact (k_line _ C0 _ _ (proj2 (Sy _ A)) (proj2 (Sy _ B))).
   - intros m q c d x y A. apply answers2 in A as (i & x0 & _ & _ & I & _). rewrite S0 in I. destruct I.
   - intros m q r A. apply answers2 in A as (i & x0 & _ & _ & I & _). rewrite S0 in I. destruct I.
   - intros m c A. apply stray2 in A as (i & x0 & I & _). rewrite S0 in I. destruct I.
-  - intros c d x A B. exact (k_life _ C0 _ _ _ (proj2 (Sy _ A)) (proj2 (Sy _ B))).
   - intros m b b' A. inversion A.
 Qed.
 Theorem refiled_sourced : ~ D_unsourced (Took2 refiled) (Unsent2 refiled) /\ D_attribution (free_deeds refiled).

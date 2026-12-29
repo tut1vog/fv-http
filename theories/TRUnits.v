@@ -50,7 +50,7 @@ Proof. intros H. inversion H; subst; eauto. Qed.
 Theorem units_breach : Breach With_units <-> Breach P \/ D_unsourced.
 Proof.
   assert (Up : Breach (Re inl P) -> Breach P) by apply (breach_re inl left_inj). split.
-  - intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N].
+  - intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|m b b' A B N].
     + destruct (wu_says _ A) as [(c0 & -> & A0)|(l & p & n & -> & T)], (wu_says _ B) as [(d0 & -> & B0)|(l' & p' & n' & -> & T')]; destruct M as [Li M]; try discriminate Li.
       * left. apply Up. exact (Br_line _ _ _ (R_says inl _ _ A0) (R_says inl _ _ B0) (conj Li M) D).
       * exfalso. cbn in Li, M. injection Li as <-. assert (p' = p) as -> by lia. pose proof (One _ _ _ _ T T') as <-. apply (differ_not _ _ D). repeat split; auto; cbn; discriminate || congruence.
@@ -64,8 +64,6 @@ Proof.
       * apply re_stray_ in S' as (? & Q & _). discriminate Q.
       * discriminate Em.
       * right. injection Em as -> ->. exists l, p, n. auto.
-    + destruct (wu_says _ A) as [(c0 & -> & A0)|(l & p & n & -> & T)]; [|discriminate La]. destruct (wu_says _ B) as [(d0 & -> & B0)|(l & p & n & -> & T)]; [|discriminate Li].
-      left. apply Up. exact (Br_life _ _ _ _ (R_says inl _ _ A0) (R_says inl _ _ B0) X Y Li Sc Sd La F).
     + left. apply Up. exact (Br_out _ _ _ _ (wu_exits _ _ A) (wu_exits _ _ B) N).
   - intros [B|(l & p & n & T & U)].
     + apply (breach_re inl left_inj) in B. exact (breach_more _ _ U_old B).
@@ -91,8 +89,6 @@ Proof.
       * apply re_stray_ in S' as (? & Q & _). rewrite Q in Em. discriminate Em.
       * discriminate Em.
       * exfalso. apply N. right. injection Em as -> ->. exists l, p, n. auto.
-    + intros c d x A B X Y Li Sc Sd La. destruct (wu_says _ A) as [(c0 & -> & A0)|(l & p & n & -> & T)]; [|discriminate La]. destruct (wu_says _ B) as [(d0 & -> & B0)|(l & p & n & -> & T)]; [|discriminate Li].
-      exact (k_life _ (proj2 (re_core inl left_inj P) C) _ _ _ (R_says inl _ _ A0) (R_says inl _ _ B0) X Y Li Sc Sd La).
     + intros m b b' A B. exact (k_out _ (proj2 (re_core inl left_inj P) C) _ _ _ (wu_exits _ _ A) (wu_exits _ _ B)).
 Qed.
 End Units.

@@ -145,7 +145,7 @@ Lemma dec_is t fs s : In (XDec AtClient (Deliver s fs None) 0) (xs t) -> stream 
 Proof. intros I S [|j] fs' E; [injection E as <-|discriminate E]. eauto. Qed.
 Theorem after_out : CRun after_ (state_ after_) /\ One_way after_ /\ Full_frames after_ /\ ~ Core (Conn3 after_) /\ ~ Desync (deeds3 after_).
 Proof.
-  split; [exact after_run|]. split; [one_way|]. split; [full_|]. split; [|exact after_fine]. intros [L _ _ _ _ _].
+  split; [exact after_run|]. split; [one_way|]. split; [full_|]. split; [|exact after_fine]. intros [L _ _ _ _].
   assert (D : Decodes AtClient 0 (xs after_) (d_as ok_fs)) by (apply (dec_is _ _ (sec_ 0 blk_ok)); [vm_compute; tauto|reflexivity]).
   assert (A : Conn3 after_ (Says (claim3 true 0 false (0, 5, true, true)))). { refine (N_done after_ false 0 (firstn 8 after_) (skipn 9 after_) (d_as ok_fs) _ _ _ D _); [reflexivity|reflexivity|vm_compute; now left]. }
   assert (B : Conn3 after_ (Says (claim3 true 0 false (0, 10, true, false)))). { refine (N_read after_ false 0 after_ [] (d_as ok_fs) _ _ _ D _); [reflexivity|symmetry; apply app_nil_r|vm_compute; now left]. }
@@ -153,7 +153,7 @@ Proof.
 Qed.
 Theorem twice_out : CRun twice_ (state_ twice_) /\ Done_then twice_ /\ Full_frames twice_ /\ ~ Core (Conn3 twice_) /\ ~ Desync (deeds3 twice_).
 Proof.
-  split; [exact twice_run|]. split; [done_all|]. split; [full_|]. split; [|exact twice_fine]. intros [L _ _ _ _ _].
+  split; [exact twice_run|]. split; [done_all|]. split; [full_|]. split; [|exact twice_fine]. intros [L _ _ _ _].
   assert (D : Decodes AtClient 0 (xs twice_) (d_as ok_fs)) by (apply (dec_is _ _ (sec_ 0 blk_ok)); [vm_compute; tauto|reflexivity]).
   assert (D' : Decodes AtClient 0 (xs twice_) (d_as hint_fs)) by (apply (dec_is _ _ (sec_ 0 blk_ok)); [vm_compute; tauto|reflexivity]).
   assert (A : Conn3 twice_ (Says (claim3 true 0 false (0, 5, true, false)))). { refine (N_read twice_ false 0 twice_ [] (d_as ok_fs) _ _ _ D _); [reflexivity|symmetry; apply app_nil_r|vm_compute; now left]. }
@@ -218,7 +218,6 @@ Proof.
     + intros m q c d x y An A B Ec Ed _ _ X Y. apply conn3_answers in An as (i & f & z & l & h & _ & _ & -> & -> & _). rewrite (conn3_spot _ _ _ _ _ A Ec _ X), (conn3_spot _ _ _ _ _ B Ed _ Y). reflexivity.
     + intros m q r _ Re. destruct (conn3_plain _ _ _ Re).
     + intros m c St A Ec Sc. apply conn3_stray in St as (i & f & z & l & h & _ & I & -> & U). exfalso. destruct (empty_says _ A Sc) as (_ & _ & _ & [(K & _)|(K & _)]); unfold c_at in Ec; rewrite K in Ec; injection Ec; intros; subst; try discriminate. exact (empty_asked _ U).
-    + intros c d x A B _ _ _ Sc Sd _. pose proof (empty_says _ A Sc) as (Fa & _). pose proof (empty_says _ B Sd) as (Fb & _). lia.
     + intros m b b' A _. inversion A.
   - exists ((0, false), 0), Goes_on, Ends_. split; [refine (T_then_w empty_ false 0 0 0 false true _ _); [reflexivity|vm_compute; now left]|]. split; [|discriminate].
     refine (T_then_r empty_ false 0 empty_ [] (d_as ok_fs) 0 5 true false _ _ _ _ _); [reflexivity|symmetry; apply app_nil_r|apply (dec_is _ _ (sec_ 0 blk_ok)); [vm_compute; tauto|reflexivity]|vm_compute; now left|lia].

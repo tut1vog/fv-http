@@ -18,7 +18,7 @@
       no such unit, on either line, with any reading that is [Solid].  So
       the new part of the definition changes no verdict there;
       [order_u_same]: also where the responses come in any order;
-    - [five_enough_u]: the five clauses without [k_life] also leave no
+    - [five_enough_u]: the five clauses also leave no
       desync by the wider definition. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFOctets HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets HFXPairEx HFMultiEx QARead QAKeep QARecv QABound TREnds TRLine TRBook TRSafe TRCommon TRHop TRDesync TRPledge TRShape TRGate TRBreachVia TRUnits TRUnits1 HXWrite HXReply HXPledge HXOrder HXOrderEx TRHistPart TRHistOrder TRMade TRLife TRRelock TRTwice.
@@ -28,15 +28,14 @@ Local Open Scope nat_scope.
 Local Abbreviation len := List.length.
 
 (** ** Clause by clause *)
-Definition Only_answer_of {E L : Type} (P : @fact E L -> Prop) : Prop := ~ P_answer P /\ P_line P /\ P_cross P /\ P_stray P /\ P_life P /\ P_out P.
+Definition Only_answer_of {E L : Type} (P : @fact E L -> Prop) : Prop := ~ P_answer P /\ P_line P /\ P_cross P /\ P_stray P /\ P_out P.
 Lemma only_same {E L : Type} (P Q : @fact E L -> Prop) : (forall f, P f <-> Q f) -> Only_answer_of P -> Only_answer_of Q.
 Proof.
-  intros H (N & A & B & C & D & F). split; [|split; [|split; [|split; [|split]]]].
+  intros H (N & A & B & C & F). split; [|split; [|split; [|split]]].
   - intros K. apply N. intros m q c d x y U V W. apply (K m q c d x y); now apply H.
   - intros c d U V. apply A; now apply H.
   - intros m q r U V. destruct (B m q r) as [B1 B2]; [now apply H|now apply H|]. split; [now rewrite <- H|]. intros q' W. destruct (B2 q') as [B3 B4]; [now apply H|]. split; [now rewrite <- H|]. intros q0 X. apply B4. now apply H.
   - intros m c U V. apply C; now apply H.
-  - intros c d x U V. apply D; now apply H.
   - intros m b b' U V. apply (F m); now apply H.
 Qed.
 
@@ -61,7 +60,7 @@ Definition Alone_ (g : rules) (c : ccfg) (d : scfg) (t : list oev) : Prop := (ex
 Lemma alone_formal g c d t : never_in (wire t) = true -> Alone t -> Alone_ g c d t.
 Proof.
   intros N (R & D & O). split; [exact R|]. split; [exact (proj1 (desync_same _ _ (formal_deeds g c d t N)) D)|]. apply (only_same _ _ (formal_facts g c d t N)).
-  destruct O as (A & L & F1 & F2 & F3 & F4). exact (conj A (conj L (conj F1 (conj F2 (conj F3 F4))))).
+  destruct O as (A & L & F). exact (conj A (conj L F)).
 Qed.
 (** Whatever rules the pledges are taken with. *)
 Theorem made_alone g c d : Alone_ g c d crossed_half /\ Alone_ g c d crossed /\ Alone_ g c d alike_half /\ Alone_ g c d alike.
@@ -129,13 +128,13 @@ Qed.
 Section Wider.
 Context {L : Type}.
 Variables (P : @fact nat L -> Prop) (D : deed L -> Prop) (Took : L -> nat -> nat -> Prop) (Unsent : L -> nat -> Prop).
-Lemma five_down : Core_less (With_units P Took Unsent) -> Core_less P.
+Lemma five_down : Core (With_units P Took Unsent) -> Core P.
 Proof.
-  intros (A & B & C & S & O).
+  intros [A B C S O].
   assert (Sa : forall c, P (Says c) -> With_units P Took Unsent (Says (re_claim inl c))) by (intros c H; apply U_old; now apply R_says).
   assert (An : forall m q, P (Answers m q) -> With_units P Took Unsent (Answers (re_at inl m) (re_at inl q))) by (intros m q H; apply U_old; now apply R_answers).
   assert (Rl : forall m q, P (Relays m q) -> With_units P Took Unsent (Relays (re_at inl m) (re_at inl q))) by (intros m q H; apply U_old; now apply R_relays).
-  split; [|split; [|split; [|split]]].
+  constructor.
   - intros c d U V [Li M]. destruct (A _ _ (Sa _ U) (Sa _ V)) as (X1 & X2 & X3 & X4 & X5); [split; [cbn; now rewrite Li|exact M]|]. repeat split; assumption || (now apply X4) || (now apply X5).
   - intros m q c d x y U V W Ec Ed Sc Sd X Y. refine (B _ _ _ _ x y (An _ _ U) (Sa _ V) (Sa _ W) _ _ Sc Sd X Y); [rewrite <- Ec|rewrite <- Ed]; reflexivity.
   - intros m q r U V. destruct (C _ _ _ (An _ _ U) (Rl _ _ V)) as [C1 C2]. split; [intros X; apply C1; apply U_old; now apply R_stray|]. intros q' W. destruct (C2 _ (An _ _ W)) as [C3 C4]. split; [intros X; apply C3; apply U_old; now apply R_own|].
@@ -143,10 +142,10 @@ Proof.
   - intros m c U V Ec Sc. refine (S (re_at inl m) _ _ (Sa _ V) _ Sc); [apply U_old; now apply R_stray|rewrite <- Ec; reflexivity].
   - intros m b b' U V. apply (O (re_at inl m)); apply U_old; now apply R_exits.
 Qed.
-Theorem five_enough_u : Backed P D -> Core_less (With_units P Took Unsent) -> ~ Desync_u D Took Unsent.
+Theorem five_enough_u : Backed P D -> Core (With_units P Took Unsent) -> ~ Desync_u D Took Unsent.
 Proof.
   intros B F. rewrite desync_u_is. intros [X|(l & p & n & T & U)]; [exact (five_enough P D B (five_down F) X)|].
-  destruct F as (_ & _ & _ & S & _). assert (E : c_who (unit_claim l p n) = None); [|discriminate E].
+  destruct F as [_ _ _ S _]. assert (E : c_who (unit_claim l p n) = None); [|discriminate E].
   refine (S _ _ (U_none _ _ _ _ _ U) (U_took _ _ _ _ _ _ T) eq_refl _). unfold Some_unit. cbn. lia.
 Qed.
 End Wider.

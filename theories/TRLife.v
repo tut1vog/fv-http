@@ -1,10 +1,11 @@
-(** * SD-2.0-X-A: does the core need [k_life]?
+(** * SD-2.0-X-A: [Life], and why it is not of the core
 
-    [k_life] says that after the last response to a request, by one party
+    [Life] says that after the last response to a request, by one party
     on one line, nothing more is taken for a response to it.
 
-    - [less_core]: where it follows from [k_line] the core is its five
-      others ([less_order], [less2], [less3]);
+    It was a clause of the core.  By the ruling on #982 it is so no more.
+    - [less_core]: where it follows from [k_line], the core with it says
+      the same as the core ([less_order], [less2], [less3]);
     - on a connection of HTTP/1.1 it holds under all rules
       ([TRNeed.life_always]), in whichever order the server answers
       ([life_order]): the client is done with a request once;
@@ -19,8 +20,7 @@
       follow: two last responses to one request, both sides agreeing on
       everything else.
 
-    So in all these executions it can be left out and nothing is lost, and
-    there is none that needs it.  [life3] asks that no frame the
+    So in all these executions nothing is lost without it.  [life3] asks that no frame the
     client has read is empty ([Read_some]), which holds where both ends
     read what was written ([life3_sound]). *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -30,16 +30,15 @@ Set Default Goal Selector "!".
 Local Open Scope nat_scope.
 Local Abbreviation len := List.length.
 
-(** ** The other five *)
+(** ** With it and without *)
 Section Less.
 Context {E L : Type}.
 Variable P : @fact E L -> Prop.
 Definition Core_less : Prop := P_line P /\ P_answer P /\ P_cross P /\ P_stray P /\ P_out P.
-Theorem less_core : (P_line P -> P_life P) -> (Core P <-> Core_less).
-Proof.
-  intros F. rewrite core_parts. split; [intros (A & B & C & D & _ & G); exact (conj A (conj B (conj C (conj D G))))|].
-  intros (A & B & C & D & G). exact (conj A (conj B (conj C (conj D (conj (F A) G))))).
-Qed.
+Theorem less_is : Core P <-> Core_less.
+Proof. rewrite core_parts. unfold Core_less, Others. reflexivity. Qed.
+Theorem less_core : (P_line P -> P_life P) -> (Core_six P <-> Core P).
+Proof. intros F. apply six_five. intros C. exact (F (k_line _ C)). Qed.
 End Less.
 
 (** ** HTTP/1.1, in any order of answers *)
@@ -49,7 +48,7 @@ Proof.
   intros c0 d0 y. rewrite !sourced_says. apply F.
 Qed.
 
-Corollary less_order hd g o c d t x : ORun hd g o c d t x -> (Core (Wire (wire t)) <-> Core_less (Wire (wire t))) /\ (Core (Sourced t) <-> Core_less (Sourced t)).
+Corollary less_order hd g o c d t x : ORun hd g o c d t x -> (Core_six (Wire (wire t)) <-> Core (Wire (wire t))) /\ (Core_six (Sourced t) <-> Core (Sourced t)).
 Proof. intros R. destruct (life_order _ _ _ _ _ _ _ R) as [A B]. split; apply less_core; auto. Qed.
 
 (** ** HTTP/2 *)
@@ -87,7 +86,7 @@ Proof.
   apply (L c d x); auto; apply Sp; auto; [eauto|]. rewrite <- El. eauto.
 Qed.
 
-Corollary less2 t : Core (Conn2 t) <-> Core_less (Conn2 t).
+Corollary less2 t : Core_six (Conn2 t) <-> Core (Conn2 t).
 Proof. apply less_core, life2. Qed.
 
 (** ** HTTP/3 *)
@@ -152,7 +151,7 @@ Qed.
 Corollary life3_sound t : (forall w, Sound3 w (xs t)) -> P_line (Conn3 t) -> P_life (Conn3 t).
 Proof. intros Sd. exact (life3 t (sound_read t Sd)). Qed.
 
-Corollary less3 t : Read_some t -> (Core (Conn3 t) <-> Core_less (Conn3 t)).
+Corollary less3 t : Read_some t -> (Core_six (Conn3 t) <-> Core (Conn3 t)).
 Proof. intros Ne. apply less_core. exact (life3 t Ne). Qed.
 
 (** ** Several connections *)
@@ -179,10 +178,10 @@ Inductive twice : @fact nat bool -> Prop :=
 | T_ask who : who = None \/ who = Some 0 -> twice (Says (Claim who true 0 1 Whole true))
 | T_ans n : n < 2 -> twice (Answers (false, n) (true, 0))
 | T_end n : n < 2 -> twice (Exits (false, n) false).
-Theorem twice_life : Core_less twice /\ ~ P_life twice.
+Theorem twice_life : Core twice /\ ~ P_life twice.
 Proof.
   split.
-  - split; [|split; [|split; [|split]]].
+  - apply less_is. split; [|split; [|split; [|split]]].
     + intros c d Pc Pd [M1 M2]. inversion Pc as [n w L W|w W| |]; inversion Pd as [n' w' L' W'|w' W'| |]; subst; cbn in M1, M2; try discriminate M1.
       * assert (n = n') as <- by lia. unfold Agree, Within. cbn. split; [intros x y; destruct W, W'; subst; congruence|]. repeat split; auto; discriminate.
       * unfold Agree, Within. cbn. split; [intros x y; destruct W, W'; subst; congruence|]. repeat split; auto; discriminate.

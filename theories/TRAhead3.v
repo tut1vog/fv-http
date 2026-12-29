@@ -49,8 +49,6 @@ Proof.
   - intros m c H Hc Em Sc. apply conn3_stray in H as (i & f & z & l & h & Rq & I & -> & U). destruct (c_who c) as [x|] eqn:W; [exfalso|reflexivity]. unfold c_at in Em. injection Em as El Ef.
     assert (Ff : Full_frames t) by (intros w j y Iy; exact (proj2 (Sd w) j y Iy)).
     pose proof (put_some _ Ff false i _ _ _ _ I) as Fz. unfold Some_unit in Sc. apply No. exists i, f, z, l, h, f. split; [exact Rq|]. split; [exact I|]. split; [exact U|]. split; [lia|]. apply (used_ _ c i Hc El); [congruence|exact Sc|lia].
-  - intros c d x Hc Hd Wc Wd El _ _ La. apply (conn3_there _ _ R Sd Un) in Hc as (up & i & k & z & h & N & W & L & _). apply (conn3_there _ _ R Sd Un) in Hd as (up' & i' & k' & z' & h' & N' & W' & L' & _).
-    rewrite L, L' in El. injection El as <- <-. exact (proj2 (msgs_one _ _ _ _ 0 _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).
   - intros m b b' H. inversion H.
 Qed.
 Theorem unused_fine t s : CRun t s -> (forall w, Sound3 w (xs t)) -> Unmet t -> (~ Desync (deeds3 t) <-> ~ Astray3 t) /\ (Core (Conn3 t) <-> ~ Astray3 t).

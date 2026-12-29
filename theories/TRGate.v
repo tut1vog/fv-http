@@ -59,7 +59,6 @@ Proof.
   - apply crossed_of; [intros m q r A B O; exact (core_rooted _ C _ _ _ (R_answers _ _ _ A) (R_relays _ _ _ B) (R_stray _ _ O))|].
     intros m q r q' A B D. destruct (core_cross _ C _ _ _ _ (R_answers _ _ _ A) (R_relays _ _ _ B) (R_answers _ _ _ D)) as [X Y]. split; [intros O; exact (X (R_own _ _ O))|]. intros q0 O. exact (re_same _ _ (Y _ (R_relays _ _ _ O))).
   - intros m c A B Ec Sc. exact (k_stray _ C _ _ (R_stray _ _ A) (R_says _ _ B) ltac:(rewrite re_spot; congruence) Sc).
-  - intros c d x A B Wc Wd El Sc Sd La. exact (k_life _ C _ _ x (R_says _ _ A) (R_says _ _ B) Wc Wd ltac:(cbn; congruence) Sc Sd La).
   - intros m b b' A B. exact (k_out _ C _ _ _ (R_exits _ _ _ A) (R_exits _ _ _ B)).
   - intros c d A B [M1 M2]. apply re_says_ in A as (c0 & -> & A). apply re_says_ in B as (d0 & -> & B). destruct (k_line _ C _ _ A B) as (X & Y); [split; [exact (Inj _ _ M1)|exact M2]|]. exact (conj X Y).
   - intros m q c d x y A B D Ec Ed Sc Sd Wc Wd. apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_says_ in B as (c0 & -> & B). apply re_says_ in D as (d0' & -> & D). rewrite re_spot in *. apply re_same in Ec, Ed. exact (k_answer _ C _ _ _ _ _ _ A B D Ec Ed Sc Sd Wc Wd).
@@ -69,7 +68,6 @@ Proof.
     + intros O. apply re_own_ in O as (m2 & Eo & O). apply re_same in Eo. subst. exact (X O).
     + intros q3 O. apply re_relays_ in O as (m2 & r3 & Eo & -> & O). apply re_same in Eo. subst. now rewrite (Y _ O).
   - intros m c A B Ec Sc. apply re_stray_ in A as (m0 & -> & A). apply re_says_ in B as (c0 & -> & B). rewrite re_spot in Ec. apply re_same in Ec. exact (k_stray _ C _ _ A B Ec Sc).
-  - intros c d x A B Wc Wd El Sc Sd La. apply re_says_ in A as (c0 & -> & A). apply re_says_ in B as (d0' & -> & B). cbn in El. apply Inj in El. exact (k_life _ C _ _ _ A B Wc Wd El Sc Sd La).
   - intros m b b' A B. apply re_exits_ in A as (m0 & -> & A). apply re_exits_ in B as (m1 & Em & B). apply re_same in Em. subst. exact (k_out _ C _ _ _ A B).
 Qed.
 End Rename.

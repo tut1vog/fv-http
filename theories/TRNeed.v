@@ -1,8 +1,8 @@
 (** * SD-2.0-X-A: which clauses are needed, where no past case says so
 
-    Of the six clauses of the core two are needed by past desyncs:
+    Of the five clauses of the core two are needed by past desyncs:
     [k_line] ([TRHistPart]) and [k_answer] ([TRHistOrder]).  Of the others
-    a past case says nothing.  Here three of them are looked at on one
+    a past case says nothing.  Here two of them, and [Life], are looked at on one
     connection of HTTP/1.1.  A clause is needed if there is an execution
     that is a desync by [TRDesync], which does not know the core, and of
     which every other clause holds.
@@ -15,7 +15,7 @@
     - [k_out], by [out_]: a server gives a 200 to CONNECT as it would to
       any request and goes on with HTTP, and the client has left HTTP.
       The server's rule is not HF's ([TRHistRsp.passes]);
-    - [k_life] is never broken on one connection of HTTP/1.1, whatever the
+    - [Life] is never broken on one connection of HTTP/1.1, whatever the
       rules ([life_always]): the client counts what it reads, and is done
       with a request once.  So nothing here can show that it is needed.
 
@@ -81,7 +81,7 @@ Proof.
 Qed.
 
 (** ** A response to no request *)
-Definition Only_stray (t : list xev) : Prop := ~ P_stray (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_life (Wire t) /\ P_out (Wire t).
+Definition Only_stray (t : list xev) : Prop := ~ P_stray (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_out (Wire t).
 Definition late_t : bytes := lines [B "HTTP/1.1 408 Request Timeout"; B "Connection: close"; B "Content-Length: 5"; []] ++ B "hello".
 Definition late_r : response := mkResponse (1, 1) 408 (B "Request Timeout") [(B "Connection", B "close"); (B "Content-Length", B "5")] (B "hello") [].
 Lemma late_text : RspOctets rstrict (B "GET") late_t late_r CClose.
@@ -128,9 +128,8 @@ Proof.
   split; [|split; [exact stray_line|split; [apply answer_right; vm_compute; reflexivity|]]].
   - intros S. specialize (S (false, 0) (Claim_ (Some 0) false 0 (len late_t) Whole true)). cbn [c_who] in S. discriminate S; [|apply (W_file stray_ 0 0 (len late_t) true false); vm_compute; tauto|reflexivity|apply Nat.ltb_lt; vm_compute; reflexivity].
     apply (W_none stray_ late_g true false); vm_compute; tauto.
-  - split; [intros m q r _ X; inversion X|]. split.
-    + destruct stray_run as (b & R). apply reply_hf in R. exact (life_always _ _ _ _ _ R).
-    + intros m b b' W W'. destruct (exits_there _ _ _ W) as (a & -> & I). destruct (exits_there _ _ _ W') as (a' & [= <-] & I'). vm_compute in I, I'. intuition congruence.
+  - split; [intros m q r _ X; inversion X|].
+    intros m b b' W W'. destruct (exits_there _ _ _ W) as (a & -> & I). destruct (exits_there _ _ _ W') as (a' & [= <-] & I'). vm_compute in I, I'. intuition congruence.
 Qed.
 Theorem stray_desync : Desync (deeds1 stray_).
 Proof.
@@ -157,7 +156,7 @@ Proof.
 Qed.
 
 (** ** Only one end leaves HTTP *)
-Definition Only_out (t : list xev) : Prop := ~ P_out (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_stray (Wire t) /\ P_life (Wire t).
+Definition Only_out (t : list xev) : Prop := ~ P_out (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_stray (Wire t).
 (** The same execution, but that no response of the server's is the switch:
     what is said of where things begin and end is the same. *)
 Definition stay (e : xev) : xev := match e with XsSwitch i gs => XsAnswer i gs false | _ => e end.
@@ -262,9 +261,8 @@ Proof.
     apply (endsb_right open_); [vm_compute; reflexivity|]. intros g I. vm_compute in I. destruct I as [<-|[]]. apply Nat.ltb_lt. vm_compute. reflexivity. }
   split; [|split; [exact L|split; [apply answer_right; vm_compute; reflexivity|]]].
   - intros O. specialize (O (false, 0) false true). discriminate O; [apply (W_out_s out_ up_g false); vm_compute; tauto|apply (W_out_c out_ 0 0 (len t200) true); [vm_compute; tauto|apply Nat.ltb_lt; vm_compute; reflexivity]].
-  - split; [intros m q r _ X; inversion X|]. split.
-    + intros m c X. exfalso. inversion X as [| | | | |g l s I N| |]. subst. vm_compute in I. destruct I as [[= <- <- <-]|[]]. vm_compute in N. discriminate N.
-    + destruct out_run as (b & R). exact (life_always _ _ _ _ _ R).
+  - split; [intros m q r _ X; inversion X|].
+    intros m c X. exfalso. inversion X as [| | | | |g l s I N| |]. subst. vm_compute in I. destruct I as [[= <- <- <-]|[]]. vm_compute in N. discriminate N.
 Qed.
 Theorem out_desync : Desync (deeds1 out_).
 Proof.

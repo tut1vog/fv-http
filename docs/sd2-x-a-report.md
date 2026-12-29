@@ -81,7 +81,7 @@
 | `k_life` 由其余五项推出 | `TRLife.less_order`、`TRLife.less2`、`TRLife.less3` | 分别为单条 HTTP/1.1、HTTP/2、HTTP/3 连接；HTTP/3 要求读到的帧不为空 |
 | 去掉 `k_life` 的五项成立，就没有失步 | `TRTwice.five_enough`、`TRHistMade.five_enough_u` | 每个已发生的行为都有相应的声明；不提协议，不限制一个请求有几个最终响应 |
 | 五项成立当且仅当没有失步 | `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；前提见 `sd2-x-a.md` 第四节 |
-| 同上，代理组合 | `TRFiveVia.five_sides`、`TRFiveVia.five_four`、`TRFiveVia.five_made` | HTTP/1.1 与 HTTP/3 的四种组合，以及按任意次序作答的上游；HTTP/2 一侧还没有接上 |
+| 同上，代理组合 | `TRFreePair.nine_core`、`TRMadeVia.made_exact` | 九种版本组合，以及按任意次序作答的上游；五项与六项的等价见 `TRFiveVia.six_nine` |
 | HTTP/1.1 连接上没有无来源的消费 | `TRHistMade.all_sourced` | 读取规则满足 `Solid`，写出的报文不为空 |
 
 六项核心与失步的等价由 SD-TR 与 X-B 线证明，范围以它们的陈述为准；代理组合也在那里。

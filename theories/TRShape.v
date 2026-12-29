@@ -160,9 +160,6 @@ Proof.
   - intros m c St Pc%from_says Ec Sc. inversion St as [f B _ E| |g Ig Fg Em]; [subst f; discriminate B|]. rewrite <- Em in Ec. inversion Pc as [| |? ? g' l' s' ? ? ? I' ?|i a' z f s I'| | | |]; subst c; unfold c_at, Some_unit in *; cbn [c_line c_from c_to c_who] in *; try discriminate Ec; [reflexivity|]. injection Ec as ->. exfalso.
     destruct (h_file _ S _ _ _ _ _ I') as [_ Lw]. rewrite <- gives_gens in Ig. apply in_map_iff in Ig as ([[g0 l0] s0] & Eg & I). cbn in Eg. subst g0. pose proof (sh_some _ (gives_in _ _ _ _ I)) as Lg.
     apply No. right. right. left. refine (DA_none _ _ _ _ _ (ri_at g) _ (put_out _ _ _ I) _ (Q_none _ (gives_in _ _ _ _ I) Fg) _); [lia|]. apply dused. exact (H_used t _ _ _ _ _ (ri_at g) I' ltac:(lia)).
-  - intros c d x Pc%from_says Pd%from_says Wc Wd L Sc Sd La. unfold Some_unit in *. inversion Pc as [i y Y| | |i a z f s I| | | |]; subst c; try discriminate Wc; inversion Pd as [i' y' Y'| | |i' a' z' f' s' I'| | | |]; subst d; try discriminate Wd; try discriminate L; cbn in *; injection Wc as ->; injection Wd as ->.
-    + rewrite Y in Y'. injection Y' as <-. lia.
-    + subst f. destruct (h_turn _ S _ _ I I') as [E|[(E1 & E2 & E3)|(E1 & E2 & E3)]]; [injection E as <- <- <- <-; lia|specialize (E3 eq_refl); lia|]. destruct (h_file _ S _ _ _ _ _ I'). lia.
   - assert (Ou : forall g s i z s', In (g, true, s) (gives_ t) -> In (i, ri_at g, z, true, s') (files_ t) -> ri_at g < z -> s = s').
     { intros g s i z s' I J Lz. destruct (Bool.bool_dec s s') as [X|X]; [exact X|exfalso]. apply No. right. right. right. exists (false, ri_at g), (fate_of true s), (fate_of true s'). split; [apply dthen; exact (H_then_s t _ _ _ I)|]. split; [apply dthen; exact (H_then_c t _ _ _ _ _ J Lz)|]. destruct s, s'; try discriminate; now destruct X. }
     intros m s s' P1%from_exits P2%from_exits. destruct (wire_exits _ _ _ P1) as [(g & I & ->)|(i & a & z & I & L & ->)]; destruct (wire_exits _ _ _ P2) as [(g' & I' & E')|(i' & a' & z' & I' & L' & E')]; injection E' as E'.
@@ -268,7 +265,6 @@ Proof.
   - intros m q c d x y [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Ec Ed Sc Sd Wc Wd; try discriminate. exact (k_answer _ C _ _ _ _ _ _ Pa Pc Pd Ec Ed Sc Sd Wc Wd).
   - intros m q r0 [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. destruct (from_relays _ _ _ _ _ Pb).
   - intros m c [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] Ec Sc; try discriminate; [exact (k_stray _ C _ _ Pa Pc Ec Sc)|reflexivity].
-  - intros c d x [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Wc Wd El Sc Sd La; try discriminate. exact (k_life _ C _ _ _ Pc Pd Wc Wd El Sc Sd La).
   - intros m x y [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. exact (k_out _ C _ _ _ Pa Pb).
 Qed.
 Lemma deeds_only d : deeds_bound d -> (forall a z, d <> Got true a z true) -> D0 d.

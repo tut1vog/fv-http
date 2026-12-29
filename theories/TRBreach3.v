@@ -77,7 +77,7 @@ Lemma who_line c x : Facts (Says c) -> c_who c = Some x -> x = fst (c_line c).
 Proof. intros H W. destruct (says_by _ H) as (up & i & [(_ & L & K & _)|(_ & L & K & _)]); rewrite L; rewrite K in W; unfold who3 in W; destruct (Bool.eqb up _); cbn; congruence. Qed.
 Theorem breach3_by : Self_ -> (forall i f c, is_req i -> Unasked_at t i f -> (exists z l h, In (f, z, l, h) (put_ false i)) -> Facts (Says c) -> Reads_ false i c -> c_who c <> None -> c_from c = f -> Some_unit c -> Desync Deeds) -> Breach Facts -> Desync Deeds.
 Proof.
-  intros Se Sy [c d A B M D|c d x y A Pc Pd Sc Sd X Y N|m q r A Re _|m q r q' A Re _ _|m q r q' q0 A Re _ _ _|c x St Pc Sc X|c d x Pc Pd X Y Li Sc Sd La Fr|m b b' A B N]; try (destruct (conn3_plain _ _ _ Re)); try (inversion A; fail).
+  intros Se Sy [c d A B M D|c d x y A Pc Pd Sc Sd X Y N|m q r A Re _|m q r q' A Re _ _|m q r q' q0 A Re _ _ _|c x St Pc Sc X|m b b' A B N]; try (destruct (conn3_plain _ _ _ Re)); try (inversion A; fail).
   - destruct (says_by _ A) as (up & i & Kc), (says_by _ B) as (up' & i' & Kd). assert (E : up' = up /\ i' = i). { destruct M as [El _]. destruct Kc as [(_ & Lc & _)|(_ & Lc & _)], Kd as [(_ & Ld & _)|(_ & Ld & _)]; rewrite Lc, Ld in El; now injection El as -> ->. } destruct E as [-> ->].
     destruct Kc as [Kc|Kc], Kd as [Kd|Kd].
     + exfalso. apply (differ_not _ _ D). split; [intros x y X Y; rewrite (who_line _ _ A X), (who_line _ _ B Y); now rewrite (proj1 M)|]. destruct M as [_ M]. destruct Kc as (_ & _ & _ & k & z & h & N & Le & Wh & Br), Kd as (_ & _ & _ & k' & z' & h' & N' & Le' & Wh' & Br'). destruct (one_msg _ _ _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N' ltac:(lia)) as (E1 & <- & E3).
@@ -89,12 +89,6 @@ Proof.
   - apply conn3_stray in St as (i & f & z & l & h & Rq & I & Ec & U). unfold c_at in Ec. injection Ec as Ec Ef. destruct (says_by _ Pc) as (up & j & [(_ & L & K & _)|K]).
     + rewrite L in Ec. injection Ec as -> ->. rewrite K in X. discriminate X.
     + pose proof K as (_ & L & _). rewrite L in Ec. injection Ec as -> ->. exact (Sy _ _ _ Rq U ltac:(eauto) Pc K ltac:(congruence) Ef Sc).
-  - destruct (says_by _ Pc) as (up & i & Kc), (says_by _ Pd) as (up' & i' & Kd). assert (E : up' = up /\ i' = i). { destruct Kc as [(_ & Lc & _)|(_ & Lc & _)], Kd as [(_ & Ld & _)|(_ & Ld & _)]; rewrite Lc, Ld in Li; now injection Li as -> ->. } destruct E as [-> ->].
-    destruct Kc as [Kc|Kc], Kd as [Kd|Kd].
-    + exfalso. destruct Kc as (_ & _ & _ & k & z & h & N & _), Kd as (_ & _ & _ & k' & z' & h' & N' & _). rewrite La in N. pose proof (proj2 (msgs_one _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') eq_refl). lia.
-    + exfalso. destruct Kc as (_ & _ & K & _), Kd as (_ & _ & K' & _). rewrite K in X. rewrite K' in Y. unfold who3 in *. destruct up; discriminate.
-    + exfalso. destruct Kc as (_ & _ & K & _), Kd as (_ & _ & K' & _). rewrite K in X. rewrite K' in Y. unfold who3 in *. destruct up; discriminate.
-    + assert (up = false) as -> by (destruct Kc as (_ & _ & K & _); rewrite K in X; unfold who3 in X; destruct up; [discriminate X|reflexivity]). exact (Se _ _ _ _ Pc Pd Kc Kd (or_intror (conj eq_refl (conj La (conj Sc (conj Sd Fr)))))).
 Qed.
 
 (** ** What a reader takes begins in what was put *)

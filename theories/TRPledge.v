@@ -79,7 +79,6 @@ Proof.
   - intros m q c d x y [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Ec Ed Sc Sd Wc Wd; try discriminate. exact (k_answer _ C _ _ _ _ _ _ Pa Pc Pd Ec Ed Sc Sd Wc Wd).
   - intros m q r0 [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. inversion Pb.
   - intros m c [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] Ec Sc; try discriminate; [exact (k_stray _ C _ _ Pa Pc Ec Sc)|reflexivity].
-  - intros c d x [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Wc Wd El Sc Sd La; try discriminate. exact (k_life _ C _ _ _ Pc Pd Wc Wd El Sc Sd La).
   - intros m x y [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. exact (k_out _ C _ _ _ Pa Pb).
 Qed.
 Theorem pledged_core t b : Run t b -> (Core (Wire_ t) <-> ~ Desync (deeds_ t)).

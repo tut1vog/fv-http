@@ -71,7 +71,7 @@ Theorem free_same t : (forall who, Consistent who t) -> In_turn2 t -> Core (Free
 Proof.
   intros C T. assert (Al : forall up, exists k, took2 t up = firstn k (wrote2 t up)).
   { intros up. unfold took2, wrote2. pose proof (C (other (from_ up))) as E. unfold Consistent in E. replace (other (other (from_ up))) with (from_ up) in E by (now destruct up). rewrite E. apply firstn_frames. }
-  apply two_same; [intros up; apply frames_rows; lia|intros up; apply frames_rows; lia|exact Al| |intros i a; apply T].
+  apply two_same; [intros up; apply frames_rows; lia|exact Al| |intros i a; apply T].
   intros i a j b (t1 & r & z & k & (txt & x & k0 & t2 & E & _) & I & Ea & J). cbn [fst snd] in *. pose proof (by_fits (took2 t1 true) 0 (frames_rows _ _ _ (le_n 0)) true (len (took2 t1 true)) i r) as F. unfold by_ in F. rewrite firstn_all in F. specialize (F I).
   destruct (fits_start _ F) as (b0 & Fr & _). destruct (mess_frames _ _ _ I _ _ Fr) as (k1 & K). apply own_in in K. rewrite Ea in K.
   assert (K' : In (b, b0, i, k1) (wrote2 t true)).

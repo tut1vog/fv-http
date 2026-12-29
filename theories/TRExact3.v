@@ -141,9 +141,6 @@ Proof.
   - intros m q r _ H. inversion H.
   - intros m c A Hc Ec Uc. destruct (c_who c) as [x|] eqn:Wc; [exfalso|reflexivity]. apply conn3_stray in A as (i & f & z & l & h & Rq & I & -> & U). destruct (says3 _ Hc) as (up & j & _ & L & K). unfold c_at in Ec. rewrite L in Ec. injection Ec as -> -> Ef. destruct K as [[K _]|[_ (_ & _ & G)]]; [rewrite K in Wc; discriminate Wc|].
     change (In (f, z, l, h) (msgs false false 0 (full3 t false i))) in I. pose proof (put_some _ _ _ _ _ _ I) as Lz. apply No. right. right. left. pose proof (used_ _ _ Hc L ltac:(congruence) Uc) as Us. refine (DA_none _ _ _ _ _ f _ (T_put _ _ _ _ _ _ _ Rq I) _ (T_unasked _ _ _ _ _ _ Rq I U) (Us f _)); unfold Some_unit in Uc; lia.
-  - intros c d x Hc Hd Wc Wd El Uc Ud La. destruct (says3 _ Hc) as (up & i & Rq & Lc & Kc). destruct (says3 _ Hd) as (up' & i' & Rq' & Ld & Kd). rewrite Lc, Ld in El. injection El as <- <-. unfold who3 in *. destruct Kc as [[Kw Kc]|[Kw Kc]]; rewrite Kw in Wc; destruct Kd as [[Kw' Kd]|[Kw' Kd]]; rewrite Kw' in Wd; destruct up; try discriminate.
-    + destruct Kc as (k & z & h & N & _), Kd as (k' & z' & h' & N' & _). exact (proj2 (msgs_one _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).
-    + destruct Kc as (_ & (k & z & h & N & _) & _), Kd as (_ & (k' & z' & h' & N' & _) & _). exact (proj2 (msgs_one _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).
   - intros m b b' H. inversion H.
 Qed.
 
