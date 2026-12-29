@@ -958,6 +958,16 @@
 | `theories/TRJustVia.v` | SD2-F37：加强的正向安全候选 `Secure3` 与 `Secure1` |
 | `theories/TRJustEx.v` | SD2-F34、F35：一致但没有依据的可达执行，后来的解码，四种组合 |
 | `theories/TRJustOneEx.v` | SD2-F37：HTTP/1.1 历史回归与双方有依据的失步 |
+| `theories/TRCross.v` | SD-2.0-IX：与两侧版本无关的代理归属定理；对连接与代理记录的要求 |
+| `theories/TRTalk.v` | SD-2.0-IX：三个 HTTP 版本的连接各自满足要求；九种组合的一般定理 |
+| `theories/TRCrossH1.v` | SD-2.0-IX：现有 HTTP/1.1 上游执行是一个特例，原结论等价 |
+| `theories/TRNine.v` | SD-2.0-IX：两次交换的任意两条连接，按记录判定 |
+| `theories/TRNineEx.v` | SD-2.0-IX：三个版本的可达连接执行与九种组合的正反对照 |
+| `theories/TRBack.v` | SD-2.0-IX：两侧都经接口的代理执行给出组合定理所需的记录 |
+| `theories/TRBackKinds.v` | SD-2.0-IX：三个版本在下游与上游各自满足要求；手中响应答复哪个请求 |
+| `theories/TRBackPlay.v` | SD-2.0-IX：由任意两条连接构造代理执行 |
+| `theories/TRBackEx.v` | SD-2.0-IX：九种组合在 HF-X 中的正反执行 |
+| `theories/TRBackH1.v` | SD-2.0-IX：两侧都是 HTTP/1.1 时与原公开接口等价 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
