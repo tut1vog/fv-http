@@ -38,6 +38,8 @@
 | `TRHistDesync.view_d` | 把服务端读到的请求换成方法相同的任何请求，是否失步不变 | 任意事件序列 |
 | `TRHistRsp.unframed`、`TRHistRsp.unframed_d` | 网关原样写出的响应被客户端按其字段提前结束，余下的当作下一个响应：核心不成立，且是失步 | 任意事件序列 |
 | `TRHistRsp.zero_run`、`TRHistRsp.taken_for_next` | 长度为 0 而内容是另一个响应：标准读取规则下可达，内容被算作第二个请求的响应 | 具体执行，网关不检查分帧字段 |
+| `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
+| `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
 | `TRHistEx.view_core` | 服务端把同样的八位组读成另一个 GET 请求并作答，核心成立 | 具体执行，任意的另一个请求 |
 | `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立；单纯等待不算失步 | 具体执行 |

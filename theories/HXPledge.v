@@ -11,8 +11,13 @@
     - [HRun]: one more event, [HHead]: a client has read the header
       section of the response it waits for, and nothing is consumed by
       that.  The server's [XsHead] has had no counterpart.  It changes no
-      state, and without it the executions are those of [HXReply.GRun],
-      both ways ([hrun_strip], [strip_lift], [head_any]);
+      state.  And a response given before the content comes with what the
+      server holds of it, that it is the last one or not ([HEarly], for
+      [XsEarly]).  Without the two the executions are those of
+      [HXReply.GRun], both ways ([hrun_strip], [strip_lift], [head_any]);
+    - [exec]: an execution with all that it depends on: the five rules,
+      the one for [HHead], both configurations, and the events.  [exec_hf],
+      [head_matters];
     - [Reader_pledge]: an end has read the header section of a message and
       is still in it; whatever comes, if it takes the message, it takes it
       to stop at [z]; and it can come to that.  To wait is not enough for
@@ -30,15 +35,17 @@ Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 
 (** ** The client has read a header section *)
-Inductive hev := HX (e : xev) | HHead (i : nat) (h : shead) (a : nat).
+Inductive hev := HX (e : xev) | HEarly (x : rinst) (cl f : bool) | HHead (i : nat) (h : shead) (a : nat).
+Definition is_early (e : xev) : bool := match e with XsEarly _ _ => true | _ => false end.
 Definition hrule := request -> bytes -> shead -> Prop.
 Definition hstd : hrule := fun q x h => RspPart (req_method q) x h [].
-Definition strip : list hev -> list xev := flat_map (fun e => match e with HX e => [e] | HHead _ _ _ => [] end).
+Definition strip : list hev -> list xev := flat_map (fun e => match e with HX e => [e] | HEarly x cl _ => [XsEarly x cl] | HHead _ _ _ => [] end).
 Section Run.
 Variables (hd : hrule) (g : rules) (c : ccfg) (d : scfg).
 Definition HStep (b : cconn * sconn) (e : hev) (b' : cconn * sconn) : Prop :=
   match e with
-  | HX e => GStep g c d b e b'
+  | HX e => is_early e = false /\ GStep g c d b e b'
+  | HEarly x cl f => GStep g c d b (XsEarly x cl) b' /\ exists q, s_mode (snd b) = Bodying q /\ lr_early (R_last g) q (ri_rsp x) f
   | HHead i h a => let k := fst b in b' = b /\ reads k /\ i = c_owner k /\ a = kpos k /\ exists q os, c_wait k = q :: os /\ hd q (c_in k) h end.
 Inductive HRun : list hev -> cconn * sconn -> Prop :=
 | HR_here : HRun [] jfresh
@@ -48,12 +55,17 @@ Proof. apply flat_map_app. Qed.
 Theorem hrun_strip t b : HRun t b -> GRun g c d (strip t) b.
 Proof.
   induction 1 as [|t b e b' _ IH S]; [constructor|]. rewrite strip_app. destruct e; cbn [strip flat_map app HStep] in *.
-  - econstructor; eassumption.
+  - econstructor; [exact IH|apply S].
+  - econstructor; [exact IH|apply S].
   - destruct S as (-> & _). rewrite app_nil_r. exact IH.
 Qed.
-Theorem strip_lift t b : GRun g c d t b -> HRun (map HX t) b /\ strip (map HX t) = t.
+(** The server holds something of every response it gives. *)
+Definition Decides : Prop := forall q r, exists f, lr_early (R_last g) q r f.
+Theorem strip_lift t b : Decides -> GRun g c d t b -> exists t', HRun t' b /\ strip t' = t.
 Proof.
-  intros R. split; [|clear; induction t; cbn; congruence]. induction R as [|t b e b' _ IH S]; [constructor|]. rewrite map_app. econstructor; [exact IH|exact S].
+  intros D. induction 1 as [|t b e b' _ (t' & R & <-) S]; [exists []; split; [constructor|reflexivity]|]. destruct (is_early e) eqn:E.
+  - destruct e; try discriminate E. pose proof S as ((_ & _ & q & M & _) & _). destruct (D q (ri_rsp g0)) as (f & F). exists (t' ++ [HEarly g0 cl f]). rewrite strip_app. split; [|reflexivity]. econstructor; [exact R|]. split; [exact S|eauto].
+  - exists (t' ++ [HX e]). rewrite strip_app. split; [|reflexivity]. econstructor; [exact R|]. split; assumption.
 Qed.
 (** It may be added wherever it is so, and all goes on as before. *)
 Theorem head_any t b h q os : HRun t b -> reads (fst b) -> c_wait (fst b) = q :: os -> hd q (c_in (fst b)) h -> HRun (t ++ [HHead (c_owner (fst b)) h (kpos (fst b))]) b.
@@ -114,7 +126,7 @@ Lemma skip_more (x y : bytes) n : n <= len x -> Begins x y -> Begins (skipn n x)
 Proof. intros L (z & ->). exists z. now rewrite skip_front. Qed.
 Lemma msg_at v t e a z : In (a, z) (ev_msgs v e) -> HRun (t ++ [e]) (replay (strip (t ++ [e]))) -> exists x b0, e = HX x /\ HRun t b0 /\ GStep g c d b0 x (replay (strip (t ++ [e]))).
 Proof.
-  intros I R. inversion R as [E|t0 b0 e0 b1 R0 S E]; [destruct t; discriminate E|]. apply app_inj_tail in E as [-> ->]. destruct e as [x|]; [eauto|destruct v; destruct I].
+  intros I R. inversion R as [E|t0 b0 e0 b1 R0 S E]; [destruct t; discriminate E|]. apply app_inj_tail in E as [-> ->]. destruct e as [x| |]; [exists x, b0; split; [reflexivity|]; split; [exact R0|apply S]|destruct v; destruct I|destruct v; destruct I].
 Qed.
 Lemma msg_split v t t' b a z : HRun (t ++ t') b -> In (a, z) (msgs v t') -> exists t1 x b0 b1, HRun (t ++ t1) b0 /\ GStep g c d b0 x b1 /\ In (a, z) (ev_msgs v (HX x)).
 Proof.
@@ -148,5 +160,23 @@ Qed.
 End Run.
 Theorem hrun_hf hd c d t b : HRun hd (ghf c d) c d t b -> XRun c d (strip t) b.
 Proof. intros R. apply reply_hf. exact (hrun_strip _ _ _ _ _ _ R). Qed.
-Theorem hf_hrun hd c d t b : XRun c d t b -> HRun hd (ghf c d) c d (map HX t) b.
-Proof. intros R. apply reply_hf in R. exact (proj1 (strip_lift hd _ _ _ _ _ R)). Qed.
+Theorem hf_hrun hd c d t b : XRun c d t b -> exists t', HRun hd (ghf c d) c d t' b /\ strip t' = t.
+Proof. intros R. apply reply_hf in R. apply strip_lift; [|exact R]. intros q r. eexists. reflexivity. Qed.
+
+(** ** An execution with all it depends on
+    The same events may be another thing under other rules: where a reader
+    has committed itself depends on what may still come.  So a judgement
+    on an execution is one on [exec], not on [x_events] alone.
+    [head_matters]: that goes for the rule of [HHead] as for the others. *)
+Record exec := mkExec { x_rules : rules; x_head : hrule; x_client : ccfg; x_server : scfg; x_events : list hev }.
+Definition Runs (E : exec) (b : cconn * sconn) : Prop := HRun (x_head E) (x_rules E) (x_client E) (x_server E) (x_events E) b.
+Definition Reads_to (E : exec) (v : dir) (a z : nat) : Prop := Pledged (x_head E) (x_rules E) (x_client E) (x_server E) v (x_events E) a z.
+Definition Writes_to (E : exec) (v : dir) (a z : nat) : Prop := Sender_pledge v (x_events E) a z.
+Definition hf_exec (c : ccfg) (d : scfg) (t : list hev) : exec := mkExec (ghf c d) hstd c d t.
+Theorem exec_hf c d t b : Runs (hf_exec c d t) b -> XRun c d (strip t) b.
+Proof. apply hrun_hf. Qed.
+Theorem head_matters g c d t a z : ~ Pledged (fun _ _ _ => False) g c d ToClient t a z.
+Proof.
+  intros (t1 & t2 & _ & (b & R & _ & t3 & i & h & t4 & -> & _) & _). change (HHead i h a :: t4) with ([HHead i h a] ++ t4) in R. rewrite app_assoc in R. destruct (hrun_split _ _ _ _ _ _ _ R) as (b1 & R1).
+  inversion R1 as [E|t0 b0 e0 b2 R0 S E]; [destruct t3; discriminate E|]. apply app_inj_tail in E as [-> ->]. cbn in S. destruct S as (_ & _ & _ & _ & q & os & _ & F). exact F.
+Qed.
