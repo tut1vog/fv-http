@@ -83,7 +83,7 @@ Definition one_t : list xev :=
   ; XRead AtClient 0 ahead (UFrame (FHeaders ablk))
   ; XRead AtClient 0 da (UFrame (FData (B "a")))
   ; XRead AtClient 0 db (UFrame (FData (B "b")))
-  ; XDec AtClient (Deliver asec answer (Some (Ack 0))) 0 ].
+  ; XDec AtClient (Deliver asec answer None) 0 ].
 
 Theorem one_is_a_run : exists s, H3Dom one_t s.
 Proof.
@@ -152,6 +152,29 @@ Theorem one_exchange :
   exchange unextended no_hop no_extra 0 0 qstream XH3.rs0 get.
 Proof. exact XH3.stream0. Qed.
 
+(** ** The blocks do not parse as field sections (F316) *)
+
+(** This execution is a witness at the transport and frame layers, and
+    deliberately not at QPACK's.  Its blocks are one octet each, and
+    [HFQpackWire.parse_section] needs the Required Insert Count *and*
+    further octets for the Delta Base, so neither block parses.  The
+    registration is machine-checked, as a regression that keeps the
+    difference between this domain and a QPACK-conforming one visible: a
+    witness of the conforming kind is HS660's, and [HFXH3Ex] has the
+    pieces for it ([HFXH3Ex.client_writes], [HFXH3Ex.server_reads],
+    [HFXH3Ex.example_agrees]). *)
+Theorem blocks_do_not_parse (t : table) (id : nat) :
+  HFQpackWire.parse_section unlimited t id qblk = None
+  /\ HFQpackWire.parse_section unlimited t id ablk = None.
+Proof. split; vm_compute; reflexivity. Qed.
+
+(** Both sections here have a Required Insert Count of zero, so
+    [HFQpackDecode.acknowledge] asks for no acknowledgement on them, and
+    the two [XDec] events carry none. *)
+Theorem no_acknowledgement_owed :
+  HFQpackDecode.acknowledge qsec = None /\ HFQpackDecode.acknowledge asec = None.
+Proof. split; reflexivity. Qed.
+
 (** ** Both lanes are ended *)
 
 Theorem one_both_ended :
@@ -160,21 +183,35 @@ Proof. split; vm_compute; tauto. Qed.
 
 (** ** The witness, in one statement *)
 
+(** The exchange, stated on the execution's own records rather than on
+    HF's example lists (F317). *)
+Theorem one_exchange_on_the_records :
+  exchange unextended no_hop no_extra 0 0
+    (said_events AtClient 0 one_t) (said_events AtServer 0 one_t) get.
+Proof. rewrite one_request_events, one_response_events. exact one_exchange. Qed.
+
 Theorem one_request_carried_whole :
   (exists s, H3Dom one_t s)
   /\ Units unlimited (kind0 0) (said AtClient 0 one_t)
   /\ Units unlimited (kind0 0) (heard AtServer 0 one_t)
+  /\ Units unlimited (kind0 0) (said AtServer 0 one_t)
+  /\ Units unlimited (kind0 0) (heard AtClient 0 one_t)
   /\ heard_frames AtServer 0 one_t = said_frames AtClient 0 one_t
   /\ heard_frames AtClient 0 one_t = said_frames AtServer 0 one_t
-  /\ said_events AtClient 0 one_t = qstream
-  /\ said_events AtServer 0 one_t = XH3.rs0
-  /\ exchange unextended no_hop no_extra 0 0 qstream XH3.rs0 get.
+  /\ octets (heard AtServer 0 one_t) = octets (said AtClient 0 one_t)
+  /\ octets (heard AtClient 0 one_t) = octets (said AtServer 0 one_t)
+  /\ In (XFin AtClient 0) one_t
+  /\ In (XFin AtServer 0) one_t
+  /\ exchange unextended no_hop no_extra 0 0
+        (said_events AtClient 0 one_t) (said_events AtServer 0 one_t) get.
 Proof.
   split; [exact one_is_a_run|].
-  destruct one_units as (U1 & U2 & _ & _).
-  split; [exact U1|]. split; [exact U2|].
+  destruct one_units as (U1 & U2 & U3 & U4).
+  split; [exact U1|]. split; [exact U2|]. split; [exact U3|]. split; [exact U4|].
   split; [exact request_from_the_clients_record|].
   split; [exact response_from_the_servers_record|].
-  split; [exact one_request_events|].
-  split; [exact one_response_events|exact one_exchange].
+  destruct nothing_left_unread as (O1 & O2).
+  split; [exact O1|]. split; [exact O2|].
+  destruct one_both_ended as (F1 & F2).
+  split; [exact F1|]. split; [exact F2|exact one_exchange_on_the_records].
 Qed.
