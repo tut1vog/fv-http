@@ -14,16 +14,20 @@
       from.  Said without the record: it was read from the connection to
       nginx by a step that put it into this stream object, as the [m]-th
       event, and the object has had it since;
-    - [origin_right]: the record of a final response is right.  The step that
-      wrote it took it out of the channel of the stream object at hand, and
-      the response in there is carried from the event that the record names;
-    - [origin_only]: and from no other event;
+    - [origin_right]: the record of a final response has a witness.  There is
+      a step from a reachable state that appends just this event to what is
+      written; it takes the response out of the channel of the stream object
+      at hand, and what is in there is carried from the event that the record
+      names.  The events up to there are the beginning of the record at hand;
+      that the step is one of a given run is not stated (IV-O430);
+    - [origin_only]: in one state, what is in an object is carried from no
+      other event;
     - [apart_stay]: two responses are told apart by their places, whatever
       they contain.
 
     So for the final responses that HAProxy hands on, the origin that is
-    declared is the actual one, by the steps of the program and the objects
-    it goes through.  Two of the same content are not mixed up.  For a 1xx
+    declared is an actual one, by steps of the program and the objects it goes
+    through, at reachable states.  Two of the same content are not mixed up.  For a 1xx
     [HccWhose.whose] gives the source by its order in the stream's queue.
     Nothing here is about HF-X.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
@@ -117,12 +121,16 @@ Qed.
 Theorem origin_only a m m' c c' s l : Carried a m c s l -> Carried a m' c' s l -> m = m' /\ c = c'.
 Proof. intros A B. pose proof (carried_record _ _ _ _ _ A). pose proof (carried_record _ _ _ _ _ B). destruct (carried_chan _ _ _ _ _ A), (carried_chan _ _ _ _ _ B). split; congruence. Qed.
 
-(** What a write of a final response is. *)
-Definition Written (n : nat) (y : ev) (o : option nat) (s : sst K) (l : lst) : Prop := exists s0 l0 a, Slog s0 l0 /\ n = length (l_W l0) /\ p_fcur (p_of K s0) = Some a /\
+(** What a write of a final response is: a step from a reachable state that
+    appends this event, and nothing else, to the events that are written. *)
+Definition Written (n : nat) (y : ev) (o : option nat) (s : sst K) (l : lst) : Prop := exists s0 l0 a, Slog s0 l0 /\ n = length (l_W l0) /\ l_W l = l_W l0 ++ [(y, o)] /\ p_fcur (p_of K s0) = Some a /\
   Sstep s0 l0 s l /\ p_out (p_of K s) = p_out (p_of K s0) ++ at_place (p_out (p_of K s)) (ev_at y) /\
   match o with
   | Some m => exists r why, Carried a m (r, why) s0 l0 /\ at_place (p_out (p_of K s)) (ev_at y) = hap_text (p_keep (p_of K s0)) why r
   | None => chan s0 a = None end.
+(** For each final response in the record there is such a write, and what
+    it wrote is the beginning of the record.  That the write is one of the
+    steps of a given run to [s] is not said: [Slog] keeps no steps. *)
 Theorem origin_right s l : Slog s l -> forall n y o, nth_error (l_W l) n = Some (y, o) -> ev_fin y = true -> exists s1 l1, Written n y o s1 l1 /\ exists t, l_W l = l_W l1 ++ t.
 Proof.
   induction 1 as [|s l s' l' R IH S]; intros n y o N F; [destruct n; discriminate N|].
@@ -134,7 +142,7 @@ Proof.
     exists (Sst K f (HapInterim.Q p' (live p' ic))), (base_l p p' l). split; [|apply prefix_refl].
     assert (X : exists a o t, p_fcur p = Some a /\ p_heap p a = Some o /\ p_out p' = p_out p ++ t /\ (so_ch o = None \/ exists r why, so_ch o = Some (r, why) /\ t = hap_text (p_keep p) why r)).
     { destruct S; flat; try (destruct (Q eq_refl)); [exists a, (Strm_obj rq (Some (r, why))), (hap_text kp why r)|exists a, (Strm_obj rq None), t]; flat; (split; [reflexivity|]); (split; [assumption|]); (split; [reflexivity|]); [right; eauto|left; reflexivity]. }
-    destruct X as (a & ob & t & Fa & Ho & Eo & Cc). exists (Sst K f (HapInterim.Q p ic)), l, a. split; [exact R|]. split; [reflexivity|]. split; [exact Fa|]. split; [exact S0|]. unfold p_of. cbn [s_q q_p ev_at]. rewrite Eo.
+    destruct X as (a & ob & t & Fa & Ho & Eo & Cc). exists (Sst K f (HapInterim.Q p ic)), l, a. split; [exact R|]. split; [reflexivity|]. split; [unfold base_l; cbn [l_W]; rewrite (proj2 (Nat.eqb_neq _ _) Q); reflexivity|]. split; [exact Fa|]. split; [exact S0|]. unfold p_of. cbn [s_q q_p ev_at]. rewrite Eo.
     assert (At : at_place (p_out p ++ t) (length (p_out p), length (p_out p ++ t)) = t) by (rewrite length_app; apply at_new). rewrite At. split; [reflexivity|]. rewrite Fa.
     destruct Cc as [Cc|(r & why & Cc & ->)].
     + assert (Z : l_fin l a = None); [|rewrite Z, Ho; exact Cc].

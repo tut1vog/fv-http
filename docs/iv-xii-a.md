@@ -1,6 +1,6 @@
 # IV-XII-A：独立于安全定义的实现执行语义（IV941–IV950）
 
-> **状态：完成，待用户裁决。自评结果 B。** 用户于 2026-12-29 批准启动。研究线 IV 在冻结后重新开始，本阶段不自动追加下一阶段。
+> **状态：完成，结果 B。** 用户于 2026-12-29 批准启动，同日裁决取 B，并要求四项整改（IV-XII-F01 至 F04），见[第一次评审与整改](#review)。下一阶段是 IV-XII-B（响应执行语义，IV951–IV960）。
 >
 > **目标。** 为 HAProxy 与 nginx 建立以 HF-X 为基础的差分执行模型，忠实给出执行事实。去同步（SD）的判定只使用这些事实，不参与它们的证明。
 >
@@ -22,7 +22,7 @@
 | HAProxy 在请求没有读完时转发 `100 Continue` 与最终响应 | `DeltaDown.led_t`、`DeltaDown.down_shows` |
 | 客户端收到响应的一部分，读取其中若干个 | `DeltaDown.reads_t`、`DeltaBoth.read_pairs` |
 | 连接复用；最后一个响应带 `Connection: close` | `DeltaDown.says_d`、`DeltaNgx.closing_last` |
-| HAProxy 的一个最终响应取自哪个流对象、该对象中的内容由哪一步读入 | `DeltaWhose.origin_right` |
+| HAProxy 的一个最终响应取自哪个流对象、该对象中的内容由哪一步读入（可达状态上的见证） | `DeltaWhose.origin_right` |
 
 ### 2. 实际复用了哪些标准语义规则或定理
 
@@ -69,7 +69,7 @@
 | `DeltaUp.Followable`、`DeltaDown.DFollowable` | 运行没有走到 HF-X 没有事件的三种延伸，见 [IV949](#iv949) | 延伸定理；单个状态的存在性（`up_start`、`down_start`）不需要 |
 | `DeltaTexts.wait_on` | `Env2` 在途中每个状态都成立 | 延伸定理 |
 
-**没有缩小来换取结论的地方。** `Followable` 排除的运行仍在 $D_{XII}$ 之内，它们登记为缺口，不算作已覆盖。
+**研究对象没有缩小，主定理的适用范围比它小。** 延伸定理只对满足上表全部条件的运行成立，其中 `Stays` 与“途中每个状态都满足 `Env2`”是实质限制。被排除的运行仍在 $D_{XII}$ 之内，它们登记为缺口（IV-O426、IV-O429），不算作已覆盖。
 
 <a id="iv943"></a>
 ## IV943：差分清单
@@ -86,7 +86,7 @@ R 是标准允许的选择，D 是与标准条款不同的行为，E 是标准�
 | D6 | nginx | 声明关闭之后仍读完正文 | HF-X 没有事件（`DeltaMute.shut_silent`）；登记为 IV-O426 |
 | D7 | HAProxy | 对方声明关闭之后，仍可能继续写请求 | HF-X 没有事件（`DeltaMute.closed_silent`）；登记为 IV-O426 |
 | D8 | nginx、HAProxy | 请求已经读完，此时单独发出 1xx，最终响应还没有 | HF-X 只允许 1xx 与最终响应一起生成（`DeltaMute.late_interim`）；登记为 IV-O426 |
-| E4 | HAProxy | 每个写出的响应取自第几个读入的响应 | 从执行推出：`DeltaWhose.origin_right` |
+| E4 | HAProxy | 每个写出的响应取自第几个读入的响应 | 有可达状态上的来源见证：`DeltaWhose.origin_right` |
 | E5 | HAProxy | 每条上游消息由第几个客户端请求生成 | 从执行推出：`HccWhose.Forwarded`、`DeltaWhose.whose_stays` |
 | E6 | nginx、HAProxy | 正在读的消息读到哪里 | `DeltaNgx.reached`、`HapTaken`；放进 `QAPace` 的进度，不改 HF-X |
 
@@ -133,6 +133,21 @@ D6–D8 称为“不同”，只是说 HF-X 的执行中没有对应事件。它
 | `ReadThrough` | `read_through`：对方读到哪里 | 否 |
 | `ConfirmedEnd` | `Confirmed`：对方按协议认定的终点 | 是 |
 
+**证据等级。** 三个层次要分开：
+
+| 层次 | 当前证据 |
+| --- | --- |
+| HF-X 上五类终点的定义与性质 | 已建立（`DeltaEnds`，与实现无关） |
+| IV-X 的实现记录能给出的终点事实 | 部分建立，见下表 |
+| 与 SD 最新的 `TRHop.Commits` 的形式化等价 | 尚未证明，下面只有人工核对 |
+
+| 名称 | 在 IV-X 的运行上由什么给出 |
+| --- | --- |
+| `GeneratedEnd`、`WrittenThrough` | 两条连接都有：等于实现的记录（`up_shows`、`down_shows`） |
+| `CommittedEnd` | 只有 HF-X 上的定义；没有单独的实现定理。域内的响应都有长度或没有正文 |
+| `ReadThrough` | **HF-X 重放状态中的读取位置。** 实现记录只给出整个响应读完时的位置；它不代表 HAProxy 或客户端解析响应时的任意中间位置（IV-O427） |
+| `ConfirmedEnd` | 只对已经读完的响应有实现依据，同上 |
+
 - 次序：读到 ≤ 写到 ≤ 生成（`ends_order`）；`Committed` 与 `Confirmed` 至多一个值（`committed_one`、`confirmed_one`）。
 - 有长度或按状态没有正文时，头部写完就有 `CommittedEnd`，此后不变，并等于生成的终点（`declared_head`、`declared_generated`、`declared_kept`）。
 - 以关闭定界时，关闭之前没有 `CommittedEnd`；关闭之后是写停的位置，可以小于生成的终点（`DeltaEndsEx.none_declared`、`five_ends`）。`five_ends` 就是 SD2-F25 的例子 `HFXOctetsEx.cut_short`：五类终点在同一条执行上分开。它只作为接口的回归，IV-X 的域没有为它扩大。
@@ -154,12 +169,16 @@ D6–D8 称为“不同”，只是说 HF-X 的执行中没有对应事件。它
 
 - 声明的来源：HAProxy 的事件记录 `l_W` 中，每个写出的响应标出的读入事件编号。
 - 实际的来源：`DeltaWhose.Carried a m c`，即内容 `c` 是由某一步从上游连接读入、放进流对象 `a` 的第 `m` 个事件，此后一直在该对象中。**定义没有提到记录 `l_W`。**
-- 定理 `origin_right`：对每个最终响应，写出它的那一步从当前流对象中取出内容，而该内容正是由记录所标的事件读入的。`origin_only`：来源只有这一个。`DeltaBoth.declared_actual` 把它放在组合运行上。
+- 定理 `origin_right`：对每个最终响应，存在从可达状态出发的一步（`Written`）。这一步在写出记录上恰好追加该事件，从当前流对象中取出内容，而该内容正是由记录所标的事件读入的；到这一步为止的写出记录是最终记录的前缀。`DeltaBoth.declared_actual` 把它放在组合运行上。
+- `origin_only`：在给定的状态与流对象上，来源只有一个。
 
-这一部分**已对最终响应成立**。没有做到的：
+**这是可达状态上的来源见证，不是给定执行历史上的因果溯源。** 可达性 `slog` 是命题，不保留经过的步骤，所以陈述中没有说见证的那一步就是某次给定运行中的一步，也没有说读入的那一步在同一段历史中。证明沿归纳找到的正是这样的步骤，但陈述没有保留。这一条登记为 IV-O430，由 IV957 承接。
+
+在这个意义上，等式**对最终响应成立**。没有做到的：
 
 | 缺口 | 内容 |
 | --- | --- |
+| 给定历史 | 见证的步骤属于所给运行的同一条转换历史（IV-O430） |
 | 1xx | 来源由流对象中等待队列的次序给出（`HccWhose.whose`），还没有写成与 `Carried` 同样的数据依赖（IV-O428） |
 | HAProxy 自己的响应 | 域 `Env2` 排除了它（`e2_src`）；`Written` 的定义已包含“没有来源”一种，但没有可达的例子 |
 | 请求方向 | 有编号对应与内容对应（`HccWhose.Forwarded`），来自附着步骤；没有另写数据依赖形式 |
@@ -169,11 +188,20 @@ D6–D8 称为“不同”，只是说 HF-X 的执行中没有对应事件。它
 <a id="iv949"></a>
 ## IV949：非静止的双向延伸
 
-设 `Rel e d` 为：`d` 是 HF-X 执行，计数与消息等于实现状态 `e` 的。证明的是
+`Pair t d u`：`d` 与 `u` 分别是客户端连接与上游连接的 HF-X 执行，计数与消息等于实现状态 `t` 的。证明的是（`DeltaBoth.two_on`，客户端只写所给的请求，即 `us = []`）：
 
-$$\mathsf{Rel}(e,d)\ \land\ e\to^* f\ \Longrightarrow\ \exists d',\ \mathsf{Rel}(f,\ d\mathbin{+\!\!+}d')$$
+$$
+\begin{aligned}
+&\mathsf{TRun}(t)\land \mathsf{Env2}(t)\land \mathsf{Pair}(t,d,u)\\
+&\land\ \mathsf{wait\_on}(t,t')\land \mathsf{Both\_follow}(t,t')\\
+&\Longrightarrow\ \exists d',u',\ \mathsf{Pair}(t',\ d\mathbin{+\!\!+}d',\ u\mathbin{+\!\!+}u')
+\end{aligned}
+$$
 
-`d` 在前提中给定，结论中的执行以 `d` 开头，所以不能在知道结果之后另选一条执行。对任何 `d` 都成立，因此同一个 `d` 可以延伸到不同的未来（`up_fork`、`down_fork`、`DeltaBoth.two_fork`）。
+- `wait_on t t'`：从 `t` 走到 `t'`，途中每个状态都满足 `Env2`。
+- `Both_follow t t'`：`Stays t'`、`Followable t t'` 与 `DFollowable t t'`。它们是对给定起点与终点的条件。跨越若干中间状态的延伸成立，不表示每个中间状态都有对应的执行。要得到逐步的对应，须对每一步分别验证这些条件。
+
+`d` 与 `u` 在前提中给定，结论中的执行以它们开头，所以不能在知道结果之后另选执行。对任何这样的一对都成立，因此同一对可以延伸到不同的未来（`up_fork`、`down_fork`、`DeltaBoth.two_fork`）。
 
 **四种合法的未来**（`DeltaForkEx.four_futures`）。前缀固定：客户端写出头部与五个正文字节中的两个，服务端读到这里并返回 100，客户端已读到 100。从同一条执行出发：
 
@@ -184,7 +212,7 @@ $$\mathsf{Rel}(e,d)\ \land\ e\to^* f\ \Longrightarrow\ \exists d',\ \mathsf{Rel}
 | 连接复用 | 在上一种之后，同样的请求再来一次，得到自己的响应 |
 | 连接关闭 | 提前响应并声明关闭；此后任何延伸都没有新的请求与响应 |
 
-这个例子在 HF-X 层，文本取自实现模型。
+**这个例子在 HF-X 层**，只有消息文本取自实现模型；它不是实现运行上的四种未来。
 
 **实现运行上的例子**（`DeltaBothWit`）。`both_early` 是非静止的状态：nginx 已经响应，HAProxy 已经转发，正文还在客户端。它有一对执行，并从这一对出发延伸到客户端读 0、1、2 个响应的三种状态。`both_reused` 有五种延伸。**这些例子中移动的只是客户端**，没有给出 HAProxy 或 nginx 移动一步的具体例子，见 IV-O429。
 
@@ -226,6 +254,7 @@ $$\mathsf{Rel}(e,d)\ \land\ e\to^* f\ \Longrightarrow\ \exists d',\ \mathsf{Rel}
 | IV-O427 | IV-X 没有记录：HAProxy 与客户端读响应读到一半的位置（IV-O417b）；HAProxy 何时观察到 nginx 关闭；HAProxy 生成与写出响应是同一步。没有用观察层补填 | 实现模型 | IV，响应方向建模 |
 | IV-O428 | 1xx 的来源只由队列次序给出 | 实现模型 | IV |
 | IV-O429 | 延伸定理要求途中每个状态都在域内；`Stays` 排除了 HAProxy 在最后一个请求上加 `Connection: close`。没有程序移动一步的具体例子 | 证明 | IV |
+| IV-O430 | 最终响应的来源见证没有联系到给定的执行历史 | 证明 | IV957 |
 
 已有编号的变化：IV-O422 与 IV-O423 中“响应方向、上行连接”两部分解决，条件见上；“两跳联合的先后”改由 IV-O425 登记。
 
@@ -235,6 +264,20 @@ $$\mathsf{Rel}(e,d)\ \land\ e\to^* f\ \Longrightarrow\ \exists d',\ \mathsf{Rel}
 
 - `¬InStep` 不能推出已经发生去同步。来源未知与事实上的错误归属是两回事。
 - `InStep` 需要的响应读取事实中，客户端一侧读完的响应已由 `down_shows` 给出，读到一半的没有（IV-O427）。
+
+用户的处理决定：IV-O422、IV-O423 部分解决；IV-O425 暂缓，IV-XII-B 之后优先评估；IV-O426 保留开放，暂不重启 QA，三种行为也不直接认定为标准偏离；IV-O427、IV-O428 是 IV-XII-B 的主任务；IV-O429 优先补实现步骤的见证，其他条件继续开放。
+
+<a id="review"></a>
+### 第一次评审与整改
+
+用户在 2026-12-29 审阅提交 `f19ced74` 后取 B，并要求合入前处理四项：
+
+| 编号 | 要求 | 处理 |
+| --- | --- | --- |
+| IV-XII-F01 | 收紧来源等式的表述 | `Written` 增加“写出记录恰好追加这一个事件”；[IV948](#iv948) 改为可达状态上的见证；历史上的对应登记为 IV-O430，交给 IV957 |
+| IV-XII-F02 | 补全延伸定理的条件 | [IV949](#iv949) 的公式与 `two_on` 一致；[IV942](#iv942) 写明适用范围小于研究对象 |
+| IV-XII-F03 | 标明五类终点的证据等级 | [IV947](#iv947) 的两张表 |
+| IV-XII-F04 | 保留四种未来的证据边界 | 本文、入口文档与 PR 摘要都写明；IV-O429 保留 |
 
 ### 下一阶段的建议
 

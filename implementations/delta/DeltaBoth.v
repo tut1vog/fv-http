@@ -11,8 +11,8 @@
       from the run ([l_W], [n_att]), not from a comparison of the two
       executions;
     - [declared_actual]: for a final response the origin so declared is the
-      one that the steps of HAProxy and the stream object make it have
-      ([DeltaWhose.origin_right]);
+      one that steps of HAProxy and the stream object make it have, at
+      reachable states ([DeltaWhose.origin_right]);
     - [two_on]: when the programs run on, both executions go on, each from
       what it was, and every association stays;
     - [two_fork]: so do different futures of one state;
@@ -111,9 +111,11 @@ Proof.
   pose proof (map_nth_error (fun te => (t_no te, t_txt te)) _ _ Em) as Eu. change (g_e K (gof K (t_e K t))) with (x_e (h_n K (t_e K t))) in Eu. rewrite <- Su, nth_error_map in Eu. destruct (nth_error (gens (erase gu)) m) as [ru|] eqn:Eq; [|discriminate Eu]. injection Eu as U1 U2.
   exists rd, ru, x, te. do 4 (split; [assumption|]). split; [reflexivity|]. split; [symmetry; exact Fi|]. do 4 (split; [assumption|]). rewrite D1, U1, Nk. exact Fw.
 Qed.
-(** The origin of it is the actual one: HAProxy's step that wrote it took it
-    out of the stream object at hand, and what was in there had been read
-    into that object as event [m]. *)
+(** The origin of it is an actual one: there is a step of HAProxy, from a
+    reachable state, that appends just this event and takes it out of the
+    stream object at hand, and what was in there had been read into that
+    object as event [m].  That this step is one of the run that led to [t]
+    is not stated (IV-O430). *)
 Theorem declared_actual t p x m : TRun t -> nth_error (l_W (h_l K (t_e K t))) p = Some (x, Some m) -> ev_fin x = true ->
   exists s1 l1, Written K (HapDemuxSem.quiet_stages K Kq C) kf cap (HapMany.begin K (HapDemuxSem.quiet_stages K Kq C) false B) p x (Some m) s1 l1 /\ exists a, l_W (h_l K (t_e K t)) = l_W l1 ++ a.
 Proof.
