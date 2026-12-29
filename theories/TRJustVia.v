@@ -36,16 +36,16 @@ Variables (G : program h3_front) (cu : ccfg) (su : scfg).
 Local Abbreviation Run := (PRun (F := h3_front) G cu su hst30).
 Definition Grounded3 (t : list (pev h3_front)) : Prop := Justified3 (conn_ t) /\ forall c, Justified1 su (up_ev c t).
 Definition Secure3 (t : list (pev h3_front)) : Prop := Core (All3 t) /\ Known (All3 t) /\ Grounded3 t.
-Definition Misfiled3 (t : list (pev h3_front)) : Prop := exists i k a src h o v, is_req i /\ In (((i, k), a), src) (gives t) /\ in_hand h3_front t src = Some h /\ put3 t i k = Some v /\ CausedBy h3_front t h o /\ o <> ClientRequest i.
+Definition Misfiled3 (t : list (pev h3_front)) : Prop := exists i k a src h o v, is_req i /\ In (((i, k), a), src) (gives t) /\ in_hand h3_front t src = Some h /\ owed3 t i k v /\ CausedBy h3_front t h o /\ o <> ClientRequest i.
 Lemma up_grounds t s : Run t s -> forall c, Justified1 su (up_ev c t).
 Proof. intros R c. destruct (TRGate.up_run _ _ _ _ _ _ _ c R) as (b & Rb). apply run_std in Rb. exact (just1_run _ _ _ _ Rb). Qed.
 Theorem secure3_core t : Secure3 t -> Core (All3 t).
 Proof. now intros [C _]. Qed.
-Theorem secure3_is t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> Alike (conn_ t) -> (Secure3 t <-> InStep3 t /\ Justified3 (conn_ t)).
+Theorem secure3_is t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> Alike (conn_ t) -> In_turn (conn_ t) -> (Secure3 t <-> InStep3 t /\ Justified3 (conn_ t)).
 Proof.
-  intros R St Sd. pose proof (via3_is _ _ _ _ _ R St) as V. pose proof (via3_wire _ _ _ _ _ R) as W. pose proof (up_grounds _ _ R) as U. split.
+  intros R St Sd Tu. pose proof (via3_is _ _ _ _ _ R St) as V. pose proof (via3_wire _ _ _ _ _ R) as W. pose proof (up_grounds _ _ R) as U. split.
   - intros (C & K & J & _). split; [exact (proj2 (proj2 V (conj C K)))|exact J].
-  - intros [I J]. destruct (proj1 V (conj (just_core _ _ W Sd J) I)) as [C K]. exact (conj C (conj K (conj J U))).
+  - intros [I J]. destruct (proj1 V (conj (just_core _ _ W Sd Tu J) I)) as [C K]. exact (conj C (conj K (conj J U))).
 Qed.
 Theorem secure3_filed t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> Secure3 t -> ~ Misfiled3 t.
 Proof. intros R St (C & _) (i & k & a & src & h & o & v & Rq & I & H & N & Ca & Ne). exact (via3_wrong _ _ _ _ _ _ _ _ _ _ _ _ R St Rq I H N Ca Ne C). Qed.

@@ -26,12 +26,11 @@ Example d_core {E L : Type} (P : @fact E L -> Prop) : Core P <->
   (forall c d, P (Says c) -> P (Says d) -> c_line c = c_line d /\ Nat.max (c_from c) (c_from d) < Nat.min (c_to c) (c_to d) ->
      (forall x y, c_who c = Some x -> c_who d = Some y -> x = y) /\ c_from c = c_from d /\ c_last c = c_last d /\ (c_ext c = Whole -> c_to d <= c_to c /\ c_ext d <> Broken) /\ (c_ext d = Whole -> c_to c <= c_to d /\ c_ext c <> Broken)) /\
   (forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = q -> c_from c < c_to c -> c_from d < c_to d -> c_who c = Some x -> c_who d = Some y -> x = y) /\
-  (forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
+  (forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
   (forall m c, P (Stray m) -> P (Says c) -> (c_line c, c_from c) = m -> c_from c < c_to c -> c_who c = None) /\
-  (forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = r -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_last d = true) /\
   (forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_from d <= c_from c) /\
   (forall m b b', P (Exits m b) -> P (Exits m b') -> b = b').
-Proof. split; [intros [A B C D F G H]; exact (conj A (conj B (conj C (conj D (conj F (conj G H))))))|intros (A & B & C & D & F & G & H); constructor; assumption]. Qed.
+Proof. split; [intros [A B C D F G]; exact (conj A (conj B (conj C (conj D (conj F G)))))|intros (A & B & C & D & F & G); constructor; assumption]. Qed.
 Example d_taken t y z : Taken_to t y z = (In y (begun t) /\ exists i q m due, In (XsTake i (Took q) (qi_at y) z m due) t). Proof. reflexivity. Qed.
 Example d_past y : past y = qi_at y + len (qi_text y). Proof. reflexivity. Qed.
 Example d_next t z : Next_at t z = (exists i en z' m due, In (XsTake i en z z' m due) t /\ z < z'). Proof. reflexivity. Qed.
@@ -55,9 +54,8 @@ Example d_view t0 t : M_view t0 t = (exists f, (forall i q, req_method (f i q) =
 
 Example d_others {E L : Type} (P : @fact E L -> Prop) : Others P = (
   (forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = q -> c_from c < c_to c -> c_from d < c_to d -> c_who c = Some x -> c_who d = Some y -> x = y) /\
-  (forall m q r q', P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
+  (forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
   (forall m c, P (Stray m) -> P (Says c) -> (c_line c, c_from c) = m -> c_from c < c_to c -> c_who c = None) /\
-  (forall m r c d, P (Relays m r) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = r -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_last d = true) /\
   (forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_from d <= c_from c) /\
   (forall m b b', P (Exits m b) -> P (Exits m b') -> b = b')). Proof. reflexivity. Qed.
 Example d_five {E L : Type} (P : @fact E L -> Prop) : Others P <-> P_answer P /\ Five P. Proof. reflexivity. Qed.

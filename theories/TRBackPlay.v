@@ -181,9 +181,13 @@ Proof.
 Qed.
 Theorem played_right : (forall b, pick b = b) -> In_step Dw Uw Se Gi.
 Proof.
-  intros Pk. destruct played_records as (W & U0 & Un & _). split; [exact (proj1 each_core)|]. split; [exact (proj2 each_core)|]. split.
-  - intros m i c p q G _. apply given_is in G as (b & _ & -> & E). injection E as -> ->. exists (tu_q U b). rewrite Pk, U0. split; [exact (sa_for _ _ _ (tu_sample U) b)|]. apply sent_is. eauto.
-  - intros m i c p x y G _ Y _ Ey _ Uy _. apply given_is in G as (b & _ & _ & E). injection E as -> ->. rewrite U0 in Y. exact (sample_final _ _ _ _ _ (tu_sample U) Y Ey Uy).
+  intros Pk. destruct played_records as (W & U0 & Un & _). split; [exact (proj1 each_core)|]. split; [exact (proj2 each_core)|].
+  intros m i c p q G _. apply given_is in G as (b & _ & -> & E). injection E as -> ->. exists (tu_q U b). rewrite Pk, U0. split; [exact (sa_for _ _ _ (tu_sample U) b)|]. apply sent_is. eauto.
+Qed.
+(** Final ones are made of final ones, whichever is picked. *)
+Theorem played_final : Finals Dw Uw Gi.
+Proof.
+  intros m i c p x y G _ Y _ Ey _ Uy _. apply given_is in G as (b & _ & _ & E). injection E as -> ->. destruct played_records as (_ & U0 & _). rewrite U0 in Y. exact (sample_final _ _ _ _ _ (tu_sample U) Y Ey Uy).
 Qed.
 Variables (Asked : list (f_ev F) -> nat -> @spot Ld -> Prop) (Qd : @spot Ld -> Prop) (Qu : @spot Lu -> Prop).
 Hypothesis Dk : Down_ok F d0 Dn Stood Asked Qd.

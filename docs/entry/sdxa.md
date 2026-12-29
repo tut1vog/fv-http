@@ -8,7 +8,7 @@
 
 <!-- entry limitations-scope 3797 -->
 
-- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。PH-43 中两种分帧字段并存的响应还没有写出，它只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。历史单元的现有证明只用到核心的 `k_line`，逐项检查只针对代表性执行：`k_line` 有必要性的证据，`k_answer` 只有识别能力的证据，其余五项没有历史证据。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
+- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。PH-43 中两种分帧字段并存的响应还没有写出，它只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。历史单元的现有证明只用到核心的 `k_line`，逐项检查只针对代表性执行：`k_line` 有必要性的证据，`k_answer` 只有识别能力的证据，其余四项没有历史证据。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
 
 <!-- entry theorems-lines 3897 -->
 
@@ -27,8 +27,8 @@
 | `TRHistMech.inside`、`TRHistMech.beyond` | 服务端在报文中间结束并从那里开始读下一个请求，或越过报文的结束：核心不成立 | 任意读取规则的执行 |
 | `TRHistAny.two_ends`、`TRHistAny.two_in_one` | 写出方与服务端按各自的读法得到不同的结束位置，或一个请求被读作两个：核心不成立 | 任意写出规则与读取规则的执行 |
 | `TRHistAnyH2.wrong_length`、`TRHistAnyH2.wrong_coding`、`TRHistAnyH2.too_long`、`TRHistAnyH2.line_in_path` | 从 HTTP/2 帧开始，前端照抄错误的长度、编码或路径：可达，且上游连接的核心不成立 | 具体执行 |
-| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余六项都成立 | 具体执行 |
-| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余五项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
+| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余五项都成立 | 具体执行 |
+| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余四项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
 | `TRHistEx.view_core` | 服务端把同样的八位组读成另一个 GET 请求并作答，核心成立 | 具体执行，任意的另一个请求 |
 | `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立；单纯等待不算失步 | 具体执行 |

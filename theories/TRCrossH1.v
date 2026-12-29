@@ -27,9 +27,9 @@ Proof.
   intros H C. constructor.
   - intros c d A B. apply H in A, B. exact (k_line _ C _ _ A B).
   - intros m q c d x y A B D. apply H in A, B, D. exact (k_answer _ C _ _ _ _ _ _ A B D).
-  - intros m q r q' A B D. apply H in A, B, D. destruct (k_cross _ C _ _ _ _ A B D) as [X Y]. split; [intros O; apply H in O; exact (X O)|]. intros q0 O. apply H in O. exact (Y _ O).
+  - apply crossed_of; [intros m q r A B D; apply H in A, B, D; exact (core_rooted _ C _ _ _ A B D)|].
+    intros m q r q' A B D. apply H in A, B, D. destruct (core_cross _ C _ _ _ _ A B D) as [X Y]. split; [intros O; apply H in O; exact (X O)|]. intros q0 O. apply H in O. exact (Y _ O).
   - intros m c A B. apply H in A, B. exact (k_stray _ C _ _ A B).
-  - intros m r c d A B D. apply H in A, B, D. exact (k_kind _ C _ _ _ _ A B D).
   - intros c d x A B. apply H in A, B. exact (k_life _ C _ _ _ A B).
   - intros m b b' A B. apply H in A, B. exact (k_out _ C _ _ _ A B).
 Qed.
@@ -172,15 +172,9 @@ Proof.
     - intros [A B] [c|]; [exact (proj1 (up_core F G cu su jfresh _ _ c R0) (B c))|exact (proj1 (hop_is _ _ _ Sod _ _ Rd) A)]. }
   assert (Mark : forall x s0, Began cd sd t x s0 -> exists l w, In (x, l, w) (gives_ (down_ev (F := F) t))) by (intros x s0 B; exact (given_mark _ _ _ _ _ _ _ _ _ _ _ R (proj2 (began_put _ _ _ _ _ B)))).
   split.
-  - intros (H & D & Fi). apply Hops in H as [A B]. split; [exact A|]. split; [exact B|]. split.
-    + intros m i c p q (x & s0 & h & Be & Ha & -> & -> & E) An. injection E as -> ->. apply (caused_for F G cu su jfresh _ _ _ _ _ R0 St B Ha). apply (D _ _ _ Be Ha). apply wire_answers in An as (g & l & w & a & n & I & L & E & _). injection E as ->. exists a, n. exact L.
-    + intros m i c p x0 y (x & s0 & h & Be & Ha & -> & -> & E) Hx Hy Ex Ey Sx Sy La. injection E as -> ->. unfold c_at in Ex, Ey. injection Ex as Ex1 Ex2. injection Ey as Ey1 Ey2. destruct (Mark _ _ Be) as (l & w & Mx). pose proof (claim_last _ _ _ Sod _ _ _ _ _ _ Rd A Mx Hx Ex1 Ex2 Sx) as El. rewrite La in El. subst l.
-      destruct (up_run F G cu su jfresh _ _ (h_conn h) R0) as (bu & Ru). destruct (claim_give _ _ _ (solid_std su) _ _ _ Ru (B (h_conn h)) Hy Ey1 Sy) as (g & sg & Ig & Eg). rewrite Ey2 in Eg. exact (Fi _ _ _ _ _ _ _ Be Ha Mx Ig Eg).
-  - intros (A & B & D & Fi). split; [apply Hops; auto|]. split.
-    + intros x s0 h Be Ha (a & n & L). destruct (Mark _ _ Be) as (l & w & Mx). apply (caused_for F G cu su jfresh _ _ _ _ _ R0 St B Ha). refine (D (false, ri_at x) (ri_group x) _ _ (true, a) _ (W_for _ _ _ _ _ _ Mx L)). exists x, s0, h. auto.
-    + intros x s0 h w g l s1 Be Ha Mx Ig Eg. destruct (up_run F G cu su jfresh _ _ (h_conn h) R0) as (bu & Ru). pose proof (gen_some _ _ _ _ _ _ Rd (gives_in _ _ _ _ Mx)) as Lx. pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)) as Lg.
-      destruct (proj1 (up_core F G cu su jfresh _ _ (h_conn h) R0) (B _)) as (_ & _ & En & _). destruct (in_hand_start F G cu su jfresh _ _ _ _ R0 (St _) En Ha) as (_ & _ & _ & _ & _ & Wg).
-      pose proof (began_wrote _ _ _ _ _ Be) as Wx.
-      refine (Fi (false, ri_at x) (ri_group x) (h_conn h) (false, h_at h) _ _ _ (sent_claim _ _ _ _ Mx (began_wrote _ _ _ _ _ Be)) (sent_claim _ _ _ _ Ig ltac:(congruence)) eq_refl _ _ _ eq_refl); [exists x, s0, h; auto|unfold c_at; cbn; now rewrite Eg|unfold Some_unit; cbn; lia|unfold Some_unit; cbn; lia].
+  - intros (H & D). apply Hops in H as [A B]. split; [exact A|]. split; [exact B|].
+    intros m i c p q (x & s0 & h & Be & Ha & -> & -> & E) An. injection E as -> ->. apply (caused_for F G cu su jfresh _ _ _ _ _ R0 St B Ha). apply (D _ _ _ Be Ha). apply wire_answers in An as (g & l & w & a & n & I & L & E & _). injection E as ->. exists a, n. exact L.
+  - intros (A & B & D). split; [apply Hops; auto|].
+    intros x s0 h Be Ha (a & n & L). destruct (Mark _ _ Be) as (l & w & Mx). apply (caused_for F G cu su jfresh _ _ _ _ _ R0 St B Ha). refine (D (false, ri_at x) (ri_group x) _ _ (true, a) _ (W_for _ _ _ _ _ _ Mx L)). exists x, s0, h. auto.
 Qed.
 End Eleven.

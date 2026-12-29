@@ -101,8 +101,11 @@ Proof.
 Qed.
 Definition Dn3 (t : list (pev F)) : @fact nat line3 -> Prop := Conn3 (conn_ t).
 Definition put3 (t : list (pev F)) (i k : nat) : option (nat * nat * bool * bool) := nth_error (spans3 false 0 (wrote3 false i (conn_ t) (conn_ t))) k.
-Definition Stood3 (t : list (pev F)) (x : nat * nat * answer2) (m : @spot line3) : Prop := is_req (fst (fst x)) /\ exists f z l h, put3 t (fst (fst x)) (snd (fst x)) = Some (f, z, l, h) /\ m = (inl (fst (fst x), false), f).
-Definition Asked3 (t : list (pev F)) (i : nat) (a : @spot line3) : Prop := a = (inl (i, true), 0).
+(** It was given for the request on its stream, and not begun before any of
+    that request had been read. *)
+Definition owed3 (t : list (pev F)) (i k : nat) (v : nat * nat * bool * bool) : Prop := put3 t i k = Some v /\ ~ Unasked_at (conn_ t) i (fst (fst (fst v))).
+Definition Stood3 (t : list (pev F)) (x : nat * nat * answer2) (m : @spot line3) : Prop := is_req (fst (fst x)) /\ exists f z l h, put3 t (fst (fst x)) (snd (fst x)) = Some (f, z, l, h) /\ m = ((fst (fst x), false), f).
+Definition Asked3 (t : list (pev F)) (i : nat) (a : @spot line3) : Prop := a = ((i, true), 0).
 (** What was begun on a stream was given for it. *)
 Theorem stood3_given t s i k v : Run t s -> is_req i -> put3 t i k = Some v -> exists a src, In (((i, k), a), src) (gives t).
 Proof.
@@ -114,7 +117,7 @@ Theorem front3_ok : Front_ok F G cu su hst30 Dn3 Stood3 Asked3.
 Proof.
   constructor.
   - intros t m r. apply conn3_plain.
-  - intros t s x src m q _ _ (_ & f & z & l & h & _ & ->) A. apply conn3_answers in A as (i & f' & z' & l' & h' & _ & _ & E & ->). injection E as <- _. reflexivity.
+  - intros t s x src m q _ _ (_ & f & z & l & h & _ & ->) A. apply conn3_answers in A as (i & f' & z' & l' & h' & _ & _ & E & -> & _). injection E as <- _. reflexivity.
   - intros t s i a a' _ -> ->. reflexivity.
   - intros t s i j a _ -> E. now injection E.
   - intros t s i v _ _. eexists. reflexivity.
@@ -124,41 +127,45 @@ Qed.
 (** ** In step *)
 Definition All3 (t : list (pev F)) := All F Dn3 Stood3 Asked3 t.
 Definition InStep3 (t : list (pev F)) : Prop := (forall c, Up_ok (up_ev c t)) /\
-  (forall i k a src h v, is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> put3 t i k = Some v -> CausedBy F t h (ClientRequest i)) /\ Final_of F Dn3 Stood3 t.
+  (forall i k a src h v, is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v -> CausedBy F t h (ClientRequest i)).
 Definition Undisputed3 (t : list (pev F)) : Prop := (forall c, Up_ok (up_ev c t)) /\
-  (forall i k a src h o v, is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> put3 t i k = Some v -> CausedBy F t h o -> o = ClientRequest i) /\ Final_of F Dn3 Stood3 t.
-Lemma put3_out t i k v a : is_req i -> put3 t i k = Some v -> exists m, Stood3 t ((i, k), a) m /\ Dn3 t (Answers m (inl (i, true), 0)).
-Proof. intros Rq N. destruct v as [[[f z] l] w]. exists (inl (i, false), f). split; [split; [exact Rq|exists f, z, l, w; auto]|]. exact (N_for _ _ _ _ _ _ Rq (nth_error_In _ _ N)). Qed.
+  (forall i k a src h o v, is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v -> CausedBy F t h o -> o = ClientRequest i) /\ (forall i k a src h v, is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v -> ~ Wire (up_ev (h_conn h) t) (Stray (false, h_at h))).
+Lemma put3_out t i k v a : is_req i -> owed3 t i k v -> exists m, Stood3 t ((i, k), a) m /\ Dn3 t (Answers m ((i, true), 0)).
+Proof. intros Rq [N U]. destruct v as [[[f z] l] w]. exists ((i, false), f). split; [split; [exact Rq|exists f, z, l, w; auto]|]. exact (N_for _ _ _ _ _ _ Rq (nth_error_In _ _ N) U). Qed.
+Lemma owed3_in t i k a m q : Stood3 t ((i, k), a) m -> Dn3 t (Answers m q) -> is_req i /\ exists v, owed3 t i k v.
+Proof.
+  intros (Rq & f & z & l & w & N & ->) A. split; [exact Rq|]. exists (f, z, l, w). split; [exact N|]. apply conn3_answers in A as (i' & f' & ? & ? & ? & _ & _ & E & _ & U). injection E as <- <-. exact U.
+Qed.
 Theorem instep3_step t : (Core (Dn3 t) /\ InStep3 t) <-> Step_ok F Dn3 Stood3 t.
 Proof.
   split.
-  - intros (C & U & D & Fi). split; [exact C|]. split; [exact U|]. split; [|exact Fi]. intros [[i k] a] src h m q I (Rq & f & z & l & w & N & _) H _. exact (D _ _ _ _ _ _ Rq I H N).
-  - intros (C & U & D & Fi). split; [exact C|]. split; [exact U|]. split; [|exact Fi]. intros i k a src h v Rq I H N. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (D _ _ _ _ _ I S1 H A).
+  - intros (C & U & D). split; [exact C|]. split; [exact U|]. intros [[i k] a] src h m q I S H A. destruct (owed3_in _ _ _ _ _ _ S A) as (Rq & v & N). exact (D _ _ _ _ _ _ Rq I H N).
+  - intros (C & U & D). split; [exact C|]. split; [exact U|]. intros i k a src h v Rq I H N. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (D _ _ _ _ _ I S1 H A).
 Qed.
 Theorem via3_is t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> ((Core (Dn3 t) /\ InStep3 t) <-> Core (All3 t) /\ Known (All3 t)).
 Proof. intros R St. rewrite instep3_step. exact (gate_is _ _ _ _ _ _ _ _ front3_ok _ _ R St). Qed.
 Theorem via3_exact t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> (Core (All3 t) <-> Core (Dn3 t) /\ Undisputed3 t).
 Proof.
   intros R St. unfold All3. rewrite (gate_exact _ _ _ _ _ _ _ _ front3_ok _ _ R St). split.
-  - intros (C & U & D & Fi). split; [exact C|]. split; [exact U|]. split; [|exact Fi]. intros i k a src h o v Rq I H N Ca. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (D _ _ _ _ _ _ I S1 H A Ca).
-  - intros (C & U & D & Fi). split; [exact C|]. split; [exact U|]. split; [|exact Fi]. intros [[i k] a] src h m q o I (Rq & f & z & l & w & N & _) H _ Ca. exact (D _ _ _ _ _ _ _ Rq I H N Ca).
+  - intros (C & U & D & Na). split; [exact C|]. split; [exact U|]. split; [intros i k a src h o v Rq I H N Ca|intros i k a src h v Rq I H N]; destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A); [exact (D _ _ _ _ _ _ I S1 H A Ca)|exact (Na _ _ _ _ _ I S1 H A)].
+  - intros (C & U & D & Na). split; [exact C|]. split; [exact U|]. split; [intros [[i k] a] src h m q o I S H A Ca; destruct (owed3_in _ _ _ _ _ _ S A) as (Rq & v & N); exact (D _ _ _ _ _ _ _ Rq I H N Ca)|intros [[i k] a] src h m q I S H A; destruct (owed3_in _ _ _ _ _ _ S A) as (Rq & v & N); exact (Na _ _ _ _ _ _ Rq I H N)].
 Qed.
 Theorem via3_core t s : Run t s -> Core (Dn3 t) -> InStep3 t -> Core (All3 t).
 Proof. intros R C I. exact (gate_core _ _ _ _ _ _ _ _ front3_ok _ _ R (proj1 (instep3_step _) (conj C I))). Qed.
-Theorem via3_wrong t s i k a src h o v : Run t s -> (forall c, Straight_ (up_ev c t)) -> is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> put3 t i k = Some v ->
+Theorem via3_wrong t s i k a src h o v : Run t s -> (forall c, Straight_ (up_ev c t)) -> is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v ->
   CausedBy F t h o -> o <> ClientRequest i -> ~ Core (All3 t).
 Proof. intros R St Rq I H N Ca No. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (gate_wrong _ _ _ _ _ _ _ _ front3_ok _ _ (i, k, a) src h _ _ o R St I S1 H A Ca No). Qed.
-Theorem via3_cause t s i k a src h o v : Run t s -> (forall c, Straight_ (up_ev c t)) -> is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> put3 t i k = Some v ->
+Theorem via3_cause t s i k a src h o v : Run t s -> (forall c, Straight_ (up_ev c t)) -> is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v ->
   Core (All3 t) -> CausedBy F t h o -> o = ClientRequest i.
 Proof. intros R St Rq I H N C Ca. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (gate_cause _ _ _ _ _ _ _ _ front3_ok _ _ (i, k, a) src h _ _ _ R St I S1 H A C Ca). Qed.
-Theorem via3_unknown t s i k a src h v : Run t s -> (forall c, Straight_ (up_ev c t)) -> is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> put3 t i k = Some v ->
+Theorem via3_unknown t s i k a src h v : Run t s -> (forall c, Straight_ (up_ev c t)) -> is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v ->
   (forall o, ~ CausedBy F t h o) -> ~ InStep3 t /\ (Core (All3 t) -> ~ Known (All3 t)).
 Proof.
-  intros R St Rq I H N Ca. split; [intros (_ & D & _); exact (Ca _ (D _ _ _ _ _ _ Rq I H N))|]. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (proj2 (gate_unknown _ _ _ _ _ _ _ _ front3_ok _ _ (i, k, a) src h _ _ R St I S1 H A Ca)).
+  intros R St Rq I H N Ca. split; [intros (_ & D); exact (Ca _ (D _ _ _ _ _ _ Rq I H N))|]. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). exact (proj2 (gate_unknown _ _ _ _ _ _ _ _ front3_ok _ _ (i, k, a) src h _ _ R St I S1 H A Ca)).
 Qed.
 Theorem via3_twice t s i k a src h v i' k' a' src' h' v' o : Run t s -> (forall c, Straight_ (up_ev c t)) ->
-  is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> put3 t i k = Some v ->
-  is_req i' -> In (((i', k'), a'), src') (gives t) -> in_hand F t src' = Some h' -> put3 t i' k' = Some v' ->
+  is_req i -> In (((i, k), a), src) (gives t) -> in_hand F t src = Some h -> owed3 t i k v ->
+  is_req i' -> In (((i', k'), a'), src') (gives t) -> in_hand F t src' = Some h' -> owed3 t i' k' v' ->
   h_conn h = h_conn h' -> h_at h = h_at h' -> i <> i' -> CausedBy F t h o -> ~ Core (All3 t).
 Proof.
   intros R St Rq I H N Rq' I' H' N' Ec Ea Ni Ca. destruct (put3_out _ _ _ _ a Rq N) as (m & S1 & A). destruct (put3_out _ _ _ _ a' Rq' N') as (m' & S1' & A').
@@ -166,17 +173,22 @@ Proof.
 Qed.
 
 (** ** What the client reads *)
-(** [e]: it has learnt that the server's half is over. *)
-Theorem via3_right t s i e t1 t2 d k f z l h : Run t s -> (forall w, Sound3 w (xs (conn_ t))) -> InStep3 t -> is_req i ->
+(** [e]: it has learnt that the server's half is over.  It has read an octet
+    of the message at least; what it reads had been asked for, or its
+    connection is out of step. *)
+Theorem via3_right t s i e t1 t2 d k f z l h : Run t s -> (forall w, Sound3 w (xs (conn_ t))) -> Core (Dn3 t) -> InStep3 t -> is_req i ->
   conn_ t = t1 ++ t2 -> (e = true -> In (CEnd AtClient i) t1) -> Decodes AtClient i (xs (conn_ t)) d ->
-  nth_error (spans3 e 0 (place 0 0 d (heard AtClient i (xs t1)))) k = Some (f, z, l, h) ->
+  nth_error (spans3 e 0 (place 0 0 d (heard AtClient i (xs t1)))) k = Some (f, z, l, h) -> f < z ->
   exists a src z' h', In (((i, k), a), src) (gives t) /\ put3 t i k = Some (f, z', l, h') /\ z <= z' /\ (h = true -> z = z') /\ forall hd, in_hand F t src = Some hd -> CausedBy F t hd (ClientRequest i).
 Proof.
-  intros R Sd (_ & D & _) Rq E He De N. destruct (read3_said _ _ (via3_wire _ _ R) Sd false i e t1 t2 d k f z l h E He De N) as (z' & h' & N' & Le & Wh). change (put3 t i k = Some (f, z', l, h')) in N'. destruct (stood3_given _ _ _ _ _ R Rq N') as (a & src & I).
-  exists a, src, z', h'. repeat split; auto. intros hd H. exact (D _ _ _ _ _ _ Rq I H N').
+  intros R Sd C (_ & D) Rq E He De N Fz. destruct (read3_said _ _ (via3_wire _ _ R) Sd false i e t1 t2 d k f z l h E He De N) as (z' & h' & N' & Le & Wh). change (put3 t i k = Some (f, z', l, h')) in N'. destruct (stood3_given _ _ _ _ _ R Rq N') as (a & src & I).
+  assert (U : ~ Unasked_at (conn_ t) i f).
+  { intros U. assert (N0 : exists h0, In (f, z, l, h0) (msgs false false 0 (place 0 0 d (heard AtClient i (xs t1))))) by (destruct e; [destruct (ended3 false _ _ _ _ _ _ N) as [_ N0]|pose proof N as N0]; eexists; exact (nth_error_In _ _ N0)). destruct N0 as (h0 & N0).
+    pose proof (k_stray _ C _ _ (N_none (conn_ t) i f _ _ _ Rq (nth_error_In _ _ N') U) (N_read (conn_ t) false i t1 t2 d _ Rq E De N0) eq_refl Fz) as W. discriminate W. }
+  exists a, src, z', h'. repeat split; auto. intros hd H. exact (D i k a src hd (f, z', l, h') Rq I H (conj N' U)).
 Qed.
-Theorem via3_sound t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> (forall w, Sound3 w (xs (conn_ t))) -> Prompted (conn_ t) -> (InStep3 t <-> Core (All3 t) /\ Known (All3 t)).
-Proof. intros R St Sd Pr. rewrite <- (via3_is _ _ R St). pose proof (conn3_core _ _ (via3_wire _ _ R) Sd Pr) as C. unfold Dn3. tauto. Qed.
+Theorem via3_sound t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> (forall w, Sound3 w (xs (conn_ t))) -> Prompted (conn_ t) -> In_turn (conn_ t) -> (InStep3 t <-> Core (All3 t) /\ Known (All3 t)).
+Proof. intros R St Sd Pr Tu. rewrite <- (via3_is _ _ R St). pose proof (conn3_core _ _ (via3_wire _ _ R) Sd Pr Tu) as C. unfold Dn3. tauto. Qed.
 End Whole.
 
 (** ** From the two ends' own parts *)
