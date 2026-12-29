@@ -341,6 +341,13 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1788 -->
+### 字段交付的唯一字节来源：`HSH3Src.delivery_source`
+
+HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit.H3Fit` 里，只要某处交付了一个字段段，就存在一个文本与一个字段块，使得：读方在那条通道的那个位置上读到的正是它们；写方在**同一序号**上写出了同样的字节，并且声明的就是被交付的那组字段；这些字节是该通道字节序列上一段**确定且非空**的区间；该端在这条流上的任何别的位置都不覆盖这段里的任何一个字节；其后不再有同一流同一位置的第二次交付。
+
+一句话：**每次字段段交付均对应唯一的 HEADERS 帧读取位置，该位置具有确定且非空的对端写出字节区间，同一位置不会重复交付。**两点限定：内容相同的字段段仍然可以出现在不同位置（区间不同只说明是不同的读取单元实例）；QPACK 动态表所提供的信息依赖**不**包含在这段 HEADERS 帧区间内。SD 线可以直接引用这一条，不必再走 `HSH3Once.delivered_once`、`HSH3Byte.place_bytes`、`HSH3Byte.place_once`、`HSH3Fit.fit_origin_client` 这几步。具体数字见 `HSH3Src.fit_request_source`（8 字节）与 `HSH3Src.mix_second_source`（13 字节）。归属与消息实例仍在模型之外（F311、F312、F337），域上的三项判定仍是 OPEN（F315、F336）。
+
 <!-- entry results-main 1776 -->
 ### 登记：空闲 408 被用作请求答复时的归属失步与来源缺失
 
@@ -1325,6 +1332,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1926 -->
+### 组合接口：`HSH3Src.delivery_source`、`HSH3Src.fit_request_source`、`HSH3Src.mix_second_source`
+
+把「读方位置 → 写方同一位置的声明 → 非空且不与别处共享的字节区间 → 不会再交付第二次」合成一条可引用的结论，并在两条见证上给出具体字节区间（流 0 的 0–8、流 4 的 0–13）。没有新增假设，也没有新建理论。
+
 <!-- entry results-proved 1914 -->
 ### 阻塞的流不挡别的流：`HSH3Mix.mix_blocked_does_not_block`、`HSH3Mix.mix_answers_in_reverse`
 
@@ -1967,6 +1979,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2576 -->
+- HS664（字段交付的唯一字节来源，组合接口）：`HSH3Src.queued_frame`、`HSH3Src.delivered_frame`、`HSH3Src.heard_is_said`、`HSH3Src.delivery_source`、`HSH3Src.fit_before_request`、`HSH3Src.mix_before_second`、`HSH3Src.fit_request_source`、`HSH3Src.mix_second_source`。
+
 <!-- entry roadmap-done 2564 -->
 - HS663（异质并发、反序完成的合规执行）：`HSH3Mix.second_request_decodes`、`HSH3Mix.second_response_decodes`、`HSH3Mix.mix_is_a_run`、`HSH3Mix.mix_writes_client`、`HSH3Mix.mix_reads_server`、`HSH3Mix.mix_writes_server`、`HSH3Mix.mix_reads_client`、`HSH3Mix.mix_ids`、`HSH3Mix.mix_no_abandon`、`HSH3Mix.mix_final`、`HSH3Mix.mix_one_control_client`、`HSH3Mix.mix_one_control_server`、`HSH3Mix.mix_says_both_client`、`HSH3Mix.mix_says_both_server`、`HSH3Mix.mix_takes_both_client`、`HSH3Mix.mix_takes_both_server`、`HSH3Mix.mix_early_writes_server`、`HSH3Mix.mix_early_writes_client`、`HSH3Mix.mix_early_server`、`HSH3Mix.mix_early_client`、`HSH3Mix.mix_client_conforms`、`HSH3Mix.mix_server_conforms`、`HSH3Mix.mix_is_a_pair`、`HSH3Mix.mix_upto4_prefix`、`HSH3Mix.mix_blocked_vs_static`、`HSH3Mix.mix_requests_differ`、`HSH3Mix.mix_responses_differ`、`HSH3Mix.mix_delivery_order`、`HSH3Mix.mix_answers_in_reverse`、`HSH3Mix.mix_blocked_does_not_block`、`HSH3Mix.mix_consistent`、`HSH3Mix.mix_second_request_origin`、`HSH3Mix.mix_first_request_origin`。
 
@@ -2454,6 +2469,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3966 -->
+- **HS664 之后仍缺的几项**：**动态表依赖仍需单独表达**——这一条追溯的是字节，那段字节解码成哪些字段还要看读方当时的驻留表（同一个块在不同的表下可以给 `Wait`，见 `HSH3Mix.mix_blocked_vs_static`），驻留表与阻塞解除的对应仍是 F334。这一条只说「被交付的字段段来自哪一段字节」，不说「这条响应是为哪条请求生成的」——归属仍在模型之外（F311、F312），HS 登记的空闲 408 发现正说明它必须单列。两个位置是两个读取单元实例，合成一条 HTTP 消息要由消息语法与实例切分决定（F337），消息实例层仍未定义。结论只在一端、一条连接、一条执行内部，不跨连接也不跨中间件。本轮没有新理论，只有接口组装。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 3954 -->
 - **HS663 之后仍缺的几项**：「反序完成」只在帧层与字段交付层成立——`HSH3Mix.mix_answers_in_reverse` 没有把 FIN 写进陈述，流 0 在第一段结束时也还没有服务器的 FIN，两条流各自是否构成 `HFH3Lifecycle.exchange` 的完整交换本轮未证（F338，下一轮补）。本轮仍是字段段与交付事件，没有消息实例层面的结论——不同区间对应不同的读取单元实例，它们是否属于同一条 HTTP 消息由消息语法与实例切分决定（F337）。这条执行不放弃任何流，所以 HS661 的「放弃后不再交付」在它上面仍是空真的；阻塞状态与读方驻留表的对应仍未派生（F334）。并发只到两条流、一种交错形状。本轮说的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规，0-RTT 不在范围内。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
@@ -3092,6 +3110,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7606 -->
+`theories/HSH3Src.v`（HS664）不引入新理论，只做组装：待决项与那次 HEADERS 读取的对应来自 `theories/HFXH3Plays.v` 的 `in_inv`（`ii_src`）与 `in_last_deliver`、`take_src_incl`，读方所持单元等于写方同序号所写来自同文件的 `units_agree`、`nth_firstn`，写方的字段声明经 `theories/HSH3Fit.v` 的 `fit_origin_client`／`fit_origin_server` 回到 `theories/HFXConform.v`，字节区间与不共享来自 `theories/HSH3Byte.v` 的 `place_bytes`、`span_nonempty`、`place_once`，不重复交付来自 `theories/HSH3Once.v` 的 `delivered_once`，两条具体见证分别落在 `theories/HSH3Fit.v` 的 `fit_t` 与 `theories/HSH3Mix.v` 的 `mix_t` 上。
+
 <!-- entry architecture-relations 7594 -->
 `theories/HSH3Mix.v`（HS663）把 HS 线的两条支路接在一起：执行域、SETTINGS 的引理与逐步派生的策略取自 `theories/HSH3Fit.v`（`H3Fit`、`fit_settings_sent`、`fit_settings_applied`、`fow`／`fir`），第二条请求的内容取自 `theories/HSH3Two.v` 的 `q2`，合规条件是 `theories/HFXBudget.v` 的 `H3Budgeted`（含 `early_until`），解释一致性与交付来源经 `theories/HSH3Fit.v` 的 `fit_consistent_both`、`fit_origin_server` 回到 `theories/HFXConform.v`。
 
@@ -3452,6 +3473,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 9021 -->
+- 想一步拿到「这个字段段是从哪段字节来的、会不会被第二次交付」：读 `theories/HSH3Src.v` 的 `delivery_source`（六项结论写在一条里），具体数字看 `fit_request_source` 与 `mix_second_source`，再看 [`hs-vi-c-h3src-v1.md`](hs-vi-c-h3src-v1.md) 第一节与第二节。
 
 <!-- entry guide-paths 9009 -->
 - 想看「一条流被阻塞时另一条流照常走完」：读 `theories/HSH3Mix.v` 的 `mix_t` 与 `mix_answers_in_reverse`、`mix_blocked_does_not_block`，两条流为什么是异质的看 `mix_blocked_vs_static`，再看 [`hs-vi-c-h3mix-v1.md`](hs-vi-c-h3mix-v1.md) 第二节与第三节。
@@ -4586,6 +4610,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4286 -->
+### `theories/HSH3Src.v`
+
+`queued_frame`、`delivered_frame`、`heard_is_said`、`delivery_source`、`fit_request_source`、`mix_second_source`。
 
 <!-- entry theorems-lines 4274 -->
 ### `theories/HSH3Mix.v`
