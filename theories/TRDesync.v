@@ -26,9 +26,10 @@
     changed a message on the way; to have broken a rule of the protocol.
 
     [deeds1] reads the deeds of an HTTP/1.1 connection off its events.
-    [no_desync_core]: in every execution without a desync the facts of the
-    connection satisfy the core; so the core is never broken there for
-    another reason ([violation_real]). *)
+    [no_desync_core], [desync_out]: in every execution, under any rule for
+    reading requests, the facts of the connection satisfy the core exactly
+    where there is no desync ([core_is_no_desync]); so the core is never
+    broken there for another reason ([violation_real]). *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response RRole HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets TREnd TRLevel TRSync QARead QAKeep QABound TREnds TRBook TRSafe TRCommon TRSettled TRHop.
 Import ListNotations.
@@ -50,7 +51,7 @@ Inductive deed :=
 | Made_at (m q : at_)                        (* the response there was made when its maker was at the request there *)
 | Made_unasked (m : at_)                     (* and this one when it had come upon none *)
 | Used (p : at_) (n : nat)                   (* the requester took that unit for part of the answer to its [n]-th *)
-| Passed (m r : at_)                         (* an intermediary gave the message there, made of the response there *)
+| Passed (m r q : at_)                       (* an intermediary gave the message at [m], made of the response at [r], for the request at [q] *)
 | Behalf (q' q : at_)                        (* it sent the request there for the one there *)
 | Own_ask (q' : at_).                        (* it sent that one for itself *)
 Variable E : deed -> Prop.
@@ -65,9 +66,9 @@ Definition D_consumption : Prop := exists l a z e p q n n', E (Put l a z e) /\ a
 Inductive D_attribution : Prop :=
 | DA_other m q n n' : E (Made_at m q) -> E (Asked q n) -> E (Used m n') -> n <> n' -> D_attribution
 | DA_none l a z e p n : E (Put l a z e) -> a <= p < z -> E (Made_unasked (l, a)) -> E (Used (l, p) n) -> D_attribution
-| DA_passed m r q q' q0 : E (Passed m r) -> E (Made_at m q) -> E (Made_at r q') -> E (Behalf q' q0) -> q0 <> q -> D_attribution   (* the answer to what was sent for another *)
-| DA_own m r q q' : E (Passed m r) -> E (Made_at m q) -> E (Made_at r q') -> E (Own_ask q') -> D_attribution
-| DA_passed_none m r q : E (Passed m r) -> E (Made_at m q) -> E (Made_unasked r) -> D_attribution.                          (* an answer made of what answers nothing *)
+| DA_passed m r q q' q0 : E (Passed m r q) -> E (Made_at r q') -> E (Behalf q' q0) -> q0 <> q -> D_attribution   (* the answer to what was sent for another *)
+| DA_own m r q q' : E (Passed m r q) -> E (Made_at r q') -> E (Own_ask q') -> D_attribution
+| DA_passed_none m r q : E (Passed m r q) -> E (Made_unasked r) -> D_attribution.                          (* an answer made of what answers nothing *)
 Definition D_state : Prop := exists m x y, E (Then_ false m x) /\ E (Then_ true m y) /\ x <> y.
 Definition Desync : Prop := D_message \/ D_consumption \/ D_attribution \/ D_state.
 End Deeds.
@@ -94,7 +95,7 @@ Inductive deeds1 (t : list xev) : deed bool -> Prop :=
 | H_then_s g l s : In (g, l, s) (gives_ t) -> deeds1 t (Then_ false (false, ri_at g) (fate_of l s))
 | H_made g l s a n : In (g, l, s) (gives_ t) -> nth_error (bk_back (book_of t)) (ri_at g) = Some (Some (a, n)) -> deeds1 t (Made_at (false, ri_at g) (true, a))
 | H_unasked g l s : In (g, l, s) (gives_ t) -> nth_error (bk_back (book_of t)) (ri_at g) = Some None -> deeds1 t (Made_unasked (false, ri_at g))
-| H_read i a z f s : In (i, a, z, f, s) (files_ t) -> deeds1 t (Got false a z true)
+| H_read i a z f s : In (i, a, z, f, s) (files_ t) -> a < z -> deeds1 t (Got false a z true)
 | H_used i a z f s p : In (i, a, z, f, s) (files_ t) -> a <= p < z -> deeds1 t (Used (false, p) i)
 | H_then_c i a z f s : In (i, a, z, f, s) (files_ t) -> a < z -> deeds1 t (Then_ true (false, a) (fate_of f s)).
 
@@ -118,7 +119,7 @@ Proof.
 Qed.
 Lemma read_right g l s i a z f s' : In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Nat.max (ri_at g) a < Nat.min (stop g) z -> ri_at g = a /\ l = f /\ (Framed g -> stop g = z) /\ Nat.min (stop g) (wrote_ t) <= z.
 Proof.
-  intros I J M. pose proof (file_out _ _ _ _ _ _ _ _ _ _ R J) as Lw. pose proof (H_reply_out t _ _ _ I) as P. pose proof (H_read t _ _ _ _ _ J) as G.
+  intros I J M. pose proof (file_out _ _ _ _ _ _ _ _ _ _ R J) as Lw. pose proof (H_reply_out t _ _ _ I) as P. pose proof (H_read t _ _ _ _ _ J ltac:(lia)) as G.
   assert (Ea : ri_at g = a). { destruct (Nat.lt_trichotomy (ri_at g) a) as [X|[X|X]]; [exfalso; apply no_msg; refine (DM_inside _ _ _ _ _ _ _ _ P G _); lia|exact X|exfalso; apply no_msg; refine (DM_across _ _ _ _ _ _ _ _ P G _ _); lia]. }
   subst a. split; [reflexivity|]. split; [|split].
   - destruct (Bool.bool_dec l f) as [X|X]; [exact X|exfalso]. apply No. right. right. right. exists (false, ri_at g), (fate_of l s), (fate_of f s'). split; [exact (H_then_s t _ _ _ I)|]. split; [exact (H_then_c t _ _ _ _ _ J ltac:(lia))|]. destruct l, f, s, s'; try discriminate; now destruct X.
@@ -143,4 +144,53 @@ End Run_.
 (** The core is broken only where there is a desync. *)
 Theorem violation_real t b : Run t b -> ~ Core (Wire t) -> ~ ~ Desync (deeds1 t).
 Proof. intros R N D. exact (N (no_desync_core _ _ R D)). Qed.
+(** And wherever there is one. *)
+Section Back.
+Variables (t : list xev) (b : cconn * sconn).
+Hypothesis R : Run t b.
+Hypothesis C : Core (Wire t).
+Lemma put_reply a z e : deeds1 t (Put false a z e) -> exists g l s, In (g, l, s) (gives_ t) /\ ri_at g = a /\ z <= stop g /\ e <> Cut /\ (z = Nat.min (stop g) (wrote_ t) \/ Framed g /\ z = stop g /\ e = Over) /\ (e = Over -> z = stop g \/ z = wrote_ t).
+Proof. intros H. inversion H as [| | |g l s I F|g l s I|g l s I F Sh| | | | | |]; subst; exists g, l, s; (split; [exact I|]); (split; [reflexivity|]); (split; [lia|]); (split; [discriminate|]); (split; [auto|]); try discriminate; intros _; lia. Qed.
+Theorem desync_out : ~ Desync (deeds1 t).
+Proof.
+  destruct (core_hop _ _ _ So _ _ R C) as (B & H & En & Ou). destruct (filed _ _ _ _ _ R) as (_ & Fk & _).
+  assert (Rq : forall a z e a' z' v, deeds1 t (Put true a z e) -> deeds1 t (Got true a' z' v) -> Nat.max a a' < Nat.min z z' \/ a <= a' < z -> a = a' /\ z' <= z /\ (v = true -> z' = z) /\ e = Over).
+  { intros a z e a' z' v P G M. inversion P as [i y N| | | | | | | | | | |]; subst. inversion G as [| |t1 t2 a0 n f E I| | | | | | | | |]; subst a' z' v. pose proof R as R0. pose proof B as B0. rewrite E in R0, B0. pose proof (boundary_back _ _ _ (so_head _ So) t1 t2 b R0 B0) as B1.
+    destruct (B1 _ _ _ I) as (y' & Y' & At & Le & Al). apply In_nth_error in Y' as (j & Y'). assert (N' : nth_error (begun t) j = Some y') by (rewrite E, begun_app, nth_error_app1 by (apply nth_error_Some; congruence); exact Y').
+    destruct (whole_front _ _ _ _ _ _ R0) as (b1 & R1). destruct (proj2 (begun_place _ _ _ _ _ R1) _ _ Y') as (_ & _ & Ps).
+    assert (i = j) as <-. { apply (of_one _ _ _ _ _ (Nat.max (qi_at y) a0) _ _ R); [exists y|exists y']; (split; [assumption|lia]). }
+    rewrite N in N'. injection N' as <-. split; [exact At|]. split; [lia|]. split; [|reflexivity]. intros ->. specialize (Al eq_refl). lia. }
+  assert (Rs : forall a z e a' z' v, deeds1 t (Put false a z e) -> deeds1 t (Got false a' z' v) -> Nat.max a a' < Nat.min z z' -> a = a' /\ z <= z' /\ (e = Over -> z' <= z) /\ e <> Cut).
+  { intros a z e a' z' v P G M. destruct (put_reply _ _ _ P) as (g & l & s & I & <- & Le & Ne & Z & Ov). inversion G as [| | | | | | | | |i a0 z0 f s' J Lz| |]; subst a' z' v. destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (A1 & _ & A3 & A4). split; [exact A1|].
+    split; [destruct Z as [->|(F & -> & _)]; [exact A4|specialize (A3 F); lia]|]. split; [|exact Ne]. intros Eo. destruct (Ov Eo) as [->| ->]; [exact (end_in _ _ _ So _ _ _ _ _ _ _ _ _ _ R En I J ltac:(lia))|exact (file_out _ _ _ _ _ _ _ _ _ _ R J)]. }
+  assert (Us : forall g l s p i, In (g, l, s) (gives_ t) -> ri_at g <= p < stop g -> deeds1 t (Used (false, p) i) -> exists a n y, nth_error (bk_back (book_of t)) (ri_at g) = Some (Some (a, n)) /\ nth_error (begun t) i = Some y /\ qi_at y <= a < qi_at y + len (qi_text y)).
+  { intros g l s p i I Lp U. inversion U as [| | | | | | | | | |i0 a z f s' p0 J Lz|]; subst. destruct (H i a z p (file_took _ _ _ _ _ _ J) Lz) as (a0 & n & N & Al). rewrite (one_label _ _ _ So _ _ _ _ R (gives_in _ _ _ _ I) Lp) in N. destruct (Al a0 ltac:(lia)) as (y & Y & Ly). exists a0, n, y. auto. }
+  intros [D|[D|[D|D]]].
+  - assert (Gz : forall a z v, deeds1 t (Got false a z v) -> a < z) by (intros a z v G; inversion G; subst; assumption).
+    assert (Gy : forall a z v, deeds1 t (Got true a z v) -> a <= z) by (intros a z v G; inversion G; subst; lia).
+    destruct D as [l a z e a' z' v P G M|l a z e a' z' v P G M1 M2|l a z e z' P G M|l a z z' v P G M|l a z z' P G M]; destruct l.
+    + destruct (Rq _ _ _ _ _ _ P G ltac:(lia)). lia.
+    + pose proof (Gz _ _ _ G). destruct (Rs _ _ _ _ _ _ P G ltac:(lia)). lia.
+    + destruct (Rq _ _ _ _ _ _ P G ltac:(lia)). lia.
+    + destruct (Rs _ _ _ _ _ _ P G ltac:(lia)). lia.
+    + pose proof (Gy _ _ _ G). destruct (Rq _ _ _ _ _ _ P G ltac:(lia)) as (_ & _ & Q & _). specialize (Q eq_refl). lia.
+    + pose proof (Gz _ _ _ G). destruct (Rs _ _ _ _ _ _ P G ltac:(lia)). lia.
+    + destruct (Rq _ _ _ _ _ _ P G ltac:(lia)). lia.
+    + destruct (Rs _ _ _ _ _ _ P G ltac:(lia)) as (_ & _ & Q & _). specialize (Q eq_refl). lia.
+    + destruct (Rq _ _ _ _ _ _ P G ltac:(lia)) as (_ & _ & _ & Q). discriminate Q.
+    + destruct (put_reply _ _ _ P) as (_ & _ & _ & _ & _ & _ & Q & _). now apply Q.
+  - destruct D as (l & a & z & e & p & q & n & n' & P & Lp & Md & Ak & U & Ne). inversion Md as [| | | | | | |g l0 s a0 n0 I N| | | |]; subst. destruct (put_reply _ _ _ P) as (g' & l' & s' & I' & Ea & Le & _). assert (Eg : (g', l', s') = (g, l0, s)) by (exact (give_same _ _ _ So _ _ _ _ R I' I Ea)). injection Eg as -> -> ->.
+    destruct (Us _ _ _ p _ I ltac:(lia) U) as (a1 & n1 & y & N1 & Y & Ly). rewrite N in N1. injection N1 as -> ->. inversion Ak as [|i y' Y'| | | | | | | | | |]; subst. pose proof (proj2 (begun_place _ _ _ _ _ R) _ _ Y') as (_ & _ & Ps). apply Ne. apply (of_one _ _ _ _ _ (qi_at y') _ _ R); [exists y'|exists y]; (split; [assumption|lia]).
+  - destruct D as [m q n n' Md Ak U Ne|l a z e p n P Lp Mu U|m r0 q q' q0 P|m r0 q q' P|m r0 q P]; try (inversion P; fail).
+    + inversion Md as [| | | | | | |g l0 s a0 n0 I N| | | |]; subst. pose proof (gen_some _ _ _ _ _ _ R (gives_in _ _ _ _ I)) as Lg.
+      destruct (Us _ _ _ (ri_at g) _ I ltac:(lia) U) as (a1 & n1 & y & N1 & Y & Ly). rewrite N in N1. injection N1 as -> ->. inversion Ak as [|i y' Y'| | | | | | | | | |]; subst. pose proof (proj2 (begun_place _ _ _ _ _ R) _ _ Y') as (_ & _ & Ps). apply Ne. apply (of_one _ _ _ _ _ (qi_at y') _ _ R); [exists y'|exists y]; (split; [assumption|lia]).
+    + inversion Mu as [| | | | | | | |g l0 s I N| | |]; subst. destruct (put_reply _ _ _ P) as (g' & l' & s' & I' & Ea & Le & _). assert (Eg : (g', l', s') = (g, l0, s)) by (exact (give_same _ _ _ So _ _ _ _ R I' I Ea)). injection Eg as -> -> ->.
+      destruct (Us _ _ _ p _ I ltac:(lia) U) as (a1 & n1 & y & N1 & _). rewrite N in N1. discriminate N1.
+  - destruct D as (m & x & y & A & A' & Ne). inversion A as [| | | | | |g l s I| | | | |]; subst. inversion A' as [| | | | | | | | | | |i a z f s' J Lz]; subst. pose proof (gen_some _ _ _ _ _ _ R (gives_in _ _ _ _ I)) as Lg.
+    destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (_ & -> & _). destruct f; [|now apply Ne]. apply Ne. rewrite (Ou _ _ _ _ _ I J Lz). reflexivity.
+Qed.
+End Back.
+(** The two are the same in every execution. *)
+Theorem core_is_no_desync t b : Run t b -> (Core (Wire t) <-> ~ Desync (deeds1 t)).
+Proof. intros R. split; [exact (desync_out _ _ R)|exact (no_desync_core _ _ R)]. Qed.
 End Sound.
