@@ -15,7 +15,7 @@
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp TRNeed RSer.
-From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover.
+From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover TRTwice.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -220,3 +220,5 @@ Proof. exact (conj TRHistCover.meant_split (conj TRHistCover.meant_short (conj T
 Example l_cover_client : let sent := TRHistCover.clients in let whole := TRHistSame.whole_ in
   sent (whole q9 q9 u9) = sent two_one /\ sent (whole q19 q19 u19) = sent short_ /\ sent (whole q20 q20 u20) = sent unmeant_ /\ sent TRHistCover.two_meant = sent long_ /\ sent TRHistCover.late_ = sent early_.
 Proof. exact TRHistCover.same_side. Qed.
+Example l_five {L : Type} (P : @fact nat L -> Prop) (D : deed L -> Prop) : TRTwice.Backed P D -> TRLife.Core_less P -> ~ Desync D. Proof. exact (TRTwice.five_enough P D). Qed.
+Example l_twice : TRTwice.Backed TRLife.twice TRTwice.twice_deeds /\ TRLife.Core_less TRLife.twice /\ ~ P_life TRLife.twice /\ ~ Desync TRTwice.twice_deeds. Proof. exact (conj TRTwice.twice_backed TRTwice.twice_calm). Qed.
