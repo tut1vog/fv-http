@@ -10,7 +10,9 @@
     - [facts_iv_free]: they are the same for every joint execution of the
       history.  [facts_iv_kept]: a longer history keeps them.
     - [answers_there], [answers_going]: each response has the request that it
-      answers among them.
+      answers among them.  [over_there]: a final one ends its exchange within
+      HTTP.
+    - [empty_core]: who claims a message without an octet changes no clause.
 
     No claim is made that they satisfy the core, or that a history is safe.
     What is missing is in docs/iv-xii-f.md.  No axiom. *)
@@ -137,6 +139,26 @@ Proof.
   - injection El as ->. right. eauto 8.
 Qed.
 End OF.
+
+(** *** A message without an octet changes no clause of the core
+
+    So nothing is lost by leaving out the requests that an execution has
+    begun and of which no octet was sent ([DeltaFact.start_choice]): whoever
+    claims such a message, the core holds or fails as before. *)
+Definition With_empty (P : tfact -> Prop) (f : tfact) : Prop := P f \/ exists c, f = TRCommon.Says c /\ TRCommon.c_to c <= TRCommon.c_from c.
+Theorem empty_core P : TRCommon.Core (With_empty P) <-> TRCommon.Core P.
+Proof.
+  assert (S0 : forall c, With_empty P (TRCommon.Says c) -> TRCommon.c_from c < TRCommon.c_to c -> P (TRCommon.Says c)) by (intros c [H|(d & Q & L)] Lc; [exact H|injection Q as <-; lia]).
+  assert (N : forall f, (forall c, f <> TRCommon.Says c) -> With_empty P f -> P f) by (intros f Nf [H|(d & Q & _)]; [exact H|destruct (Nf _ Q)]).
+  split; [intros H; eapply TRCommon.core_less; [|exact H]; intros f X; left; exact X|]. intros H. destruct H as [H1 H2 H3 H4 H5]. constructor.
+  - intros c d A B (Li & M). apply H1; [apply S0; [exact A|lia]|apply S0; [exact B|lia]|split; assumption].
+  - intros m q c d x y A B D Ec Ed Sc Sd. apply (H2 m q c d x y); auto. apply N; [discriminate|exact A].
+  - intros m q r A R. destruct (H3 m q r) as (K1 & K2); [apply N; [discriminate|exact A]|apply N; [discriminate|exact R]|]. split; [intros X; apply K1; apply N; [discriminate|exact X]|].
+    intros q' A'. destruct (K2 q') as (K3 & K4); [apply N; [discriminate|exact A']|]. split; [intros X; apply K3; apply N; [discriminate|exact X]|]. intros q0 X. apply K4. apply N; [discriminate|exact X].
+  - intros m c X A Em Sc. apply (H4 m c); auto. apply N; [discriminate|exact X].
+  - intros m b b' A B. apply (H5 m); apply N; try discriminate; assumption.
+Qed.
+
 
 (** More facts, more of these. *)
 Lemma stands_more (F F' : nat -> ifact -> Prop) c i a : (forall k f, F k f -> F' k f) -> Stands F c i a -> Stands F' c i a.

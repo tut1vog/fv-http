@@ -20,7 +20,8 @@
       from nginx behind the head.
     - [took_put], [read_gave]: what was read whole was sent, and had come.
       [going_last], [going_stopped], [stop_stays]: under way, generated to
-      the end and given up are kept apart.
+      the end and given up are kept apart.  [stays_http]: no end leaves
+      HTTP.
 
     On the function models only.  Nothing is said about whether a history is
     safe.  No axiom. *)
