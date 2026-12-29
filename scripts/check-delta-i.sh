@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# DELTA-I (docs/delta-i.md): the independent role models in
+# implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
+# and DMJoint:
+# - nothing outside the directory loads them, and only joint/ names IV's or
+#   more than one implementation's libraries;
+# - what Rocq loads for a role ([Print Libraries], so through every file) has no
+#   library of the other implementation, none of IV and no file of theories/
+#   that is about the other one or defines a security judgement.  One exception,
+#   counted here: HAProxy's bridge uses lemmas of the files in HAP_LOADS, and
+#   the stage of the witness HapNormal was proved beside those in HAP_RUN_LOADS;
+# - no definition or theorem of a role uses a constant of the other
+#   implementation ([Print All Dependencies]), whatever is loaded;
+# - joint/ is asked the same and must be found to use both, so that the check is
+#   not empty;
+# - every result is closed under the global context (no Admitted, no axioms).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+dir=implementations/models
+subs=(common nginx nginx-proxy haproxy joint)
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' $dir/*/*.v; then
+  echo "error: unfinished proof or axiom in $dir" >&2
+  exit 1
+fi
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+  echo "error: a file outside $dir loads a role model" >&2
+  exit 1
+fi
+python3 - <<'PY'
+import glob, re, sys
+base = {"Stdlib", "FvHttp"}
+ngx = base | {"compcert", "NginxFV", "FvNgxBridge", "DMCommon", "DMNginx"}
+may = {"common": base | {"DMCommon"}, "nginx": ngx, "nginx-proxy": ngx | {"DMNgxProxy"}, "haproxy": base | {"HapFV", "FvHapBridge", "DMCommon", "DMHaproxy"}}
+bad = []
+for d, ok in may.items():
+    for f in sorted(glob.glob(f"implementations/models/{d}/*.v")):
+        s = open(f, encoding="utf-8").read()
+        while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
+        bad += [f"{f}: loads {x}" for x in sorted(set(re.findall(r"\bFrom\s+(\w+)\s+Require\b", s)) - ok)]
+        if re.search(r"^\s*Require\b", s, flags=re.M): bad.append(f"{f}: a Require without its library")
+if bad: sys.exit("error:\n" + "\n".join(bad))
+PY
+
+dune build $(for f in $dir/*/*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+b=_build/default
+args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
+  -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
+  -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife
+  -R $b/$dir/common DMCommon -R $b/$dir/nginx DMNginx -R $b/$dir/nginx-proxy DMNgxProxy -R $b/$dir/haproxy DMHaproxy -R $b/$dir/joint DMJoint)
+lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
+{
+  for s in "${subs[@]}"; do echo "From $(lib_of "$s") Require $(for f in $dir/$s/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."; done
+  for f in $dir/*/*.v; do
+    m=$(lib_of "$(basename "$(dirname "$f")")").$(basename "${f%.v}")
+    { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+} > "$tmp/CheckDeltaI.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
+[ "$n" -ge 160 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
+
+ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
+  local name=$1 s=$2 c; shift 2
+  { echo "From $(lib_of "$s") Require $(printf '%s\n' "${@%%.*}" | sort -u | tr '\n' ' ')."; echo "Print Libraries."; } > "$tmp/$name.v"
+  for c in "$@"; do echo "Print All Dependencies $(lib_of "$s").$c."; done >> "$tmp/$name.v"
+  rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out" 2> "$tmp/$name.err" || { cat "$tmp/$name.err" >&2; exit 1; }
+}
+ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxNormal.origin_normal
+ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyNormal.proxy_normal
+ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
+ask HaproxyRun haproxy HapNormal.hap_normal
+ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
+python3 - "$tmp" <<'PY'
+import glob, os, re, sys
+tmp = sys.argv[1]
+def mods(d): return {os.path.basename(f)[:-2] for f in glob.glob(d + "/**/*.v", recursive=True)}
+theories = mods("theories")
+# files of theories/ by name: about nginx, about HAProxy, and with a definition of
+# desync, HTTP Safety or HCC (docs/iv-xi.md uses the same names)
+NGX = {m for m in theories if m.startswith("Ngx")}
+HAP = {m for m in theories if m.startswith("Hap")}
+SEC = {m for m in theories if re.match(r"TR[A-Z]|SD|SNTarget|HCC|XOne|XTwo|RHcc|RHop|JD|TD|LR", m)}
+HAP_LOADS = {"NgxChunked", "NgxHeaders", "NgxReq", "NgxReqLine", "NgxResp"}
+HAP_RUN_LOADS = HAP_LOADS | {"NgxE2E", "NgxFull", "NgxFwd", "NgxNgx", "NgxNode", "NgxPolicy", "NgxRespAgree", "NgxTomcat", "NgxUri"}
+ngx_mods = (NGX | mods("implementations/nginx/bridge") | mods("implementations/nginx/model") | mods("implementations/models/nginx") | mods("implementations/models/nginx-proxy")) - (theories - NGX)
+hap_mods = (HAP | mods("implementations/haproxy/bridge") | mods("implementations/haproxy/model") | mods("implementations/models/haproxy")) - (theories - HAP)
+both = ngx_mods & hap_mods
+IV = {"IVHF", "IVLife", "IVDelta"}
+def read(n):
+    s = open(f"{tmp}/{n}.out", encoding="utf-8").read()
+    libs = {(m[1], m[2]) for m in re.finditer(r"\b(FvHttp|NginxFV|FvNgxBridge|HapFV|FvHapBridge|IVHF|IVLife|IVDelta|DM[A-Z]\w*)\.(\w+)(?![\w.'])", s)}
+    used = {(m[1], m[2]) for m in re.finditer(r"^([A-Z]\w*)\.([\w'.]+) :", s, flags=re.M)}
+    if len(libs) < 10 or len(used) < 50: sys.exit(f"error: nothing read for {n}: {len(libs)} libraries, {len(used)} constants")
+    return libs, used
+bad, said = [], []
+for n, other, words in (("Origin", {"HapFV", "FvHapBridge", "DMHaproxy", "DMNgxProxy", "DMJoint"}, HAP), ("NgxProxy", {"HapFV", "FvHapBridge", "DMHaproxy", "DMJoint"}, HAP),
+                        *((x, {"NginxFV", "FvNgxBridge", "DMNginx", "DMNgxProxy", "DMJoint"}, NGX) for x in ("Haproxy", "HaproxyRun"))):
+    libs, used = read(n)
+    bad += [f"{n} loads {l}.{m}" for l, m in sorted(libs) if l in other | IV]
+    seen = {m for l, m in libs if l == "FvHttp"}
+    bad += [f"{n} loads FvHttp.{m}, a security definition" for m in sorted(seen & SEC)]
+    bad += [f"{n} loads FvHttp.{m}" for m in sorted((seen & words) - {"Haproxy": HAP_LOADS, "HaproxyRun": HAP_RUN_LOADS}.get(n, set()))]
+    theirs = (ngx_mods if n.startswith("Haproxy") else hap_mods) - both
+    bad += [f"{n} uses {m}.{c}" for m, c in sorted(used) if m in theirs]
+    said.append(f"{n} loads {len(libs)} files and uses {len(used)} constants" + (f" ({len(seen & NGX)} files about nginx loaded, none used)" if n.startswith("Haproxy") else ""))
+_, used = read("Joint")
+if not ({m for m, _ in used} & (ngx_mods - both)) or not ({m for m, _ in used} & (hap_mods - both)):
+    bad.append("joint/ is not seen to use both implementations: the check is empty")
+if bad: sys.exit("error:\n" + "\n".join(bad[:40]))
+print("ok: " + "; ".join(said) + "; none of the other implementation, of IV or about security")
+PY
+
+finish_checks

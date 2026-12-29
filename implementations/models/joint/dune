@@ -1,0 +1,4 @@
+; The roles put together, and the correspondence with the composition of IV.
+(rocq.theory
+ (name DMJoint)
+ (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife DMCommon DMNginx DMHaproxy DMNgxProxy))

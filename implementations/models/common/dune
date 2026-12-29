@@ -1,0 +1,5 @@
+; What the independent role models share: message text, communication facts, composition.
+; No implementation is loaded here.
+(rocq.theory
+ (name DMCommon)
+ (theories Stdlib FvHttp))

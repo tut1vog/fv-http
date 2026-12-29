@@ -1,0 +1,4 @@
+; HAProxy 3.5.0 as an HTTP/1.1 reverse proxy.  No nginx library is in this list, and no file of IV.
+(rocq.theory
+ (name DMHaproxy)
+ (theories Stdlib FvHttp HapFV FvHapBridge DMCommon))
