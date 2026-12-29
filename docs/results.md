@@ -740,6 +740,13 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 见 [`hs-vi-c-h3msg-v1.md`](hs-vi-c-h3msg-v1.md)。F337 留下的问题是：两段不同的字节是两个读取单元实例，它们是不是同一条 HTTP 消息要由消息语法与实例切分决定，而实例切分此前在 HS 线里没有定义。`theories/HSH3Msg.v`（新建，11 条）把 `HFH3Frames.step` 已经规定的形状证出来：`HSH3Msg.content_pieces` 说一旦这个方向开始带消息，**其后读到的 DATA 载荷恰好就是这条消息的主体片段、按原顺序、中间不夹任何字段段**（拦住第二个字段段的是 `HSH3Msg.ended_stays`）；`HSH3Msg.await_content` 与 `HSH3Msg.one_instance_per_direction` 给出切分本身——只要 `HFH3Frames.scan` 装配出一条消息（即不带 trailer 的 `Content` 终态），事件就**存在**「若干中间响应段 → 一个首个字段段 → 其后的 DATA」这样的切分，于是**「哪些读取构成这条消息」在模型里有了答案**。
 
 **读方的实例**：`HSH3Msg.delivered_heads` 是读方在这条流上交付出来的字段列表，`HSH3Msg.heard_data` 是它读到的 DATA 载荷，`HSH3Msg.reader_instance` 合成一对。`HSH3Msg.fit_instances`、`HSH3Msg.mix_instances`、`HSH3Msg.mix_instances_are_the_writers`、`HSH3Msg.reader_instances` 在 HS660 与 HS663 的四条消息上验算了**读方实例就是写方装出的实例**；而 `HSH3Msg.cut_zero_no_instance` 给出两层分得最清楚的一处——HS666 取消执行里客户端在流 0 上写出的事件照样装配成完整请求，服务端在那条流上却一个字段段都没有交付。由此登记为 SD 2.0 事实提取的约束：**写方装出完整消息不蕴涵读方已经交付**，发送、读取、解码交付、消息接受与事务处理必须分别建模；取消本身是不是失步仍要按 SD 2.0 独立判断。F337 只算部分解决，四项待办是 F347（按读取位置恢复消息结构）、F348（切分唯一性）、F349（带 trailer 的终态与中间响应的实例身份）、F350（实例存在条件）。归属仍不在 `HFXH3Free.XRun` 里（F311、F312）。
+### HS669-A＋B：按读取位置重建读方实例，以及「有没有实例」（F347–F350）
+
+见 [`hs-vi-c-h3read-v1.md`](hs-vi-c-h3read-v1.md)。HS668 的读方实例是「交付的字段列表 ＋ 读到的 DATA 列表」一对，丢掉了两类事件的相对位置。本轮把实例建在读取位置上：`theories/HSH3Read.v`（新建，15 条）用 HS664 的那个下标定义 `HSH3Read.Delivered`（读方为这条流上第 `j` 个读取单元交付了哪些字段）与找出它的函数 `HSH3Read.dlv_of`，再用 `HSH3Read.reads_as` 把这条通道读到的单元**按读取顺序**变成帧事件表——HEADERS 单元填入为那个位置交付的字段，DATA 单元给出载荷，`HSH3Read.reads_as_sound` 保证每一项都落在它自己的位置上。于是 `HSH3Read.fit_reader_streams` 与 `HSH3Read.mix_reader_streams`：**读方按读取顺序重建出来的事件表，就是写方那一侧的事件表**（`HFH3Examples.qstream`、`XH3.rs0`、`[Headers q2]`、`[Headers a4]`）。`HSH3Read.fit_delivery_after_data` 把交付时间单独记下来——HS660 执行里第 42 个事件读 HEADERS、43 与 44 读两个 DATA、45 才交付字段，所以按交付时间重排消息是错的。
+
+**三态与唯一性**：`HSH3Read.ReaderNone`、`HSH3Read.ReaderPart`、`HSH3Read.ReaderWhole` 互斥（三条 `reader_*_not_*`），完整的见证是 `HSH3Read.fit_reader_whole`，未交付的是 `HSH3Read.cut_reader_zero_none`（HS666 取消的流 0 连事件表都没有）；部分消息在本域没有见证，如实登记。`HSH3Read.split_cases`、`HSH3Read.split_unique`、`HSH3Read.one_instance_unique` 补上 F348：满足 HS668 条件的切分唯一。
+
+**终态与存在性**：`theories/HSH3Hold.v`（新建，10 条）补 `HFH3Frames.accepted` 允许的另一种终态——`HSH3Hold.ended_pieces` 说 trailer 之后既无字段段也无 DATA，`HSH3Hold.content_to_ended` 与 `HSH3Hold.await_ended` 给出以 trailer 结束的方向怎么切（F349）。`HSH3Hold.read_heads`／`HSH3Hold.heads_read` 让每个交付的字段段带上它被读到的位置，`HSH3Hold.head_positions_rise` 说这些位置两两不同，所以**字段内容相同的两个段仍是两个实例**，中间响应有了自己的身份。`HSH3Hold.ReaderMessageExists` 把「有没有实例」写成谓词（F350），`HSH3Hold.cut_zero_writer_whole_reader_none` 则把 SD 2.0 事实提取的约束写成定理：写方装出完整请求并发了 FIN、读方读到了那个 HEADERS 帧，而读方一个字段段都没有交付、没有消息实例——`WriterComplete(i) ⇒ ReaderMessageExists(i)` 这条无条件蕴涵不成立。取消本身是不是失步，仍要按 SD 2.0 独立判断。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1588,6 +1595,9 @@ HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从
 ### 消息实例切分：`HSH3Msg.one_instance_per_direction`、`HSH3Msg.content_pieces`
 
 一个方向的事件只要装配成一条消息（不带 trailer 的 `Content` 终态），就存在这样的切分：若干中间响应段、一个首个字段段、其后的 DATA，中间不夹字段段（唯一性尚未给出定理）。配套的 `HSH3Msg.reader_instances` 在域里三条执行的四条消息上验算了读方交付出的实例等于写方装出的实例，`HSH3Msg.cut_zero_no_instance` 则给出写方实例完整而读方没有实例的那一种执行。
+### 读方实例按读取位置：`HSH3Read.reads_as_sound`、`HSH3Read.one_instance_unique`、`HSH3Hold.ReaderMessageExists`
+
+读方这条通道的读取，按读取顺序装配成帧事件表，每个字段段都是为它所在的读取位置交付的；满足条件的切分唯一；一个方向以 trailer 结束时的切分也有了（`HSH3Hold.await_ended`）。「读方有没有这条消息」是谓词 `HSH3Hold.ReaderMessageExists`，而 `HSH3Hold.cut_zero_writer_whole_reader_none` 给出写方完整、读方无实例的执行。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
