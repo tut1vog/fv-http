@@ -1,7 +1,8 @@
 (** * SD-2.0-VI: [Fair], computed
 
     A sufficient test for [TRActual.Fair], for executions given as lists:
-    [fairb_right].  It looks at every response generated, also at one of
+    [fairb_right].  It takes no response that was cut short, although one that
+    ends with the connection may be.  It looks at every response generated, also at one of
     which nothing has been written yet. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response RRole HFServerRead HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets HFXProxy QARead QAKeep QAPair TRBook TRPairs TRSurplusEx TRCommon TRHop TRAcross TROrigin TRActual.
@@ -22,7 +23,7 @@ Proof.
   { unfold endsb in H. rewrite forallb_forall in H. intros g l s i a z f s' I J L. specialize (H _ I). cbn beta iota in H. rewrite forallb_forall in H. specialize (H _ J). cbn beta iota in H. rewrite (proj2 (Nat.ltb_lt _ _) L) in H. cbn [negb orb] in H.
     rewrite !andb_true_iff, !Nat.eqb_eq, Bool.eqb_true_iff in H. destruct H as (((A & B) & C) & D). repeat split; auto. intros ->. cbn in D. now apply Bool.eqb_true_iff. }
   split.
-  - intros g l s i a z f s' I J L. destruct (K _ _ _ _ _ _ _ _ I J L) as (A & B & C & _). auto.
+  - intros g l s i a z f s' I J L. destruct (K _ _ _ _ _ _ _ _ I J L) as (A & B & C & _). repeat split; auto. lia.
   - intros g s i z s' I J L. pose proof (Ne _ (gives_in _ _ _ _ I)). exact (proj2 (proj2 (proj2 (K _ _ _ _ _ _ _ _ I J ltac:(lia)))) eq_refl).
 Qed.
 Definition hop_fairb (t : list xev) : bool := boundaryb t && hopb t && endsb t.

@@ -70,6 +70,8 @@ Qed.
 Theorem three_hold : BoundaryB head_get /\ HopB head_get /\ Level head_get /\ Straight_ head_get.
 Proof. split; [apply boundaryb_iff; vm_compute; reflexivity|]. split; [apply hopb_right; vm_compute; reflexivity|]. split; [exact head_level|reflexivity]. Qed.
 Theorem ends_differ : ~ Ends_ head_get.
-Proof. intros H. destruct (H give_h true false 0 0 (len front_h) true false) as (_ & E & _); [now left|now left|vm_compute; lia|]. vm_compute in E. discriminate E. Qed.
+Proof.
+  intros H. destruct (H give_h true false 0 0 (len front_h) true false) as (_ & _ & E & _); [now left|now left|vm_compute; lia|]. specialize (E ltac:(exists (B "GET"), CKeep; exact ok3_text)). vm_compute in E. discriminate E.
+Qed.
 Theorem core_sees : ~ Core (Wire head_get).
 Proof. destruct head_run as (b & R). intros C. exact (ends_differ (proj1 (proj2 (proj2 (core_hop _ _ _ hears_solid _ _ R C))))). Qed.

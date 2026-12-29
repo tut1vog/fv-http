@@ -6,7 +6,9 @@
     interface is written:
 
     - [Certified]: no execution that matches is bad; [Detected]: every one
-      is; [Unsettled]: neither.
+      is; [Unsettled]: neither.  Each of them asks that one matches; where
+      none does the observation is [Invalid], and that is a fourth answer
+      ([invalid_apart]).
     - [answers_apart], [certified_sound], [detected_sound].
     - [blind_unsettled], [blind_judge]: two executions that look the same
       and differ in this leave it unsettled, for every judge.
@@ -24,6 +26,9 @@ Definition Gamma (o : O) (e : E) : Prop := Reach e /\ Matches e o.
 Definition Certified (o : O) : Prop := (exists e, Gamma o e) /\ forall e, Gamma o e -> ~ Bad e.
 Definition Detected (o : O) : Prop := (exists e, Gamma o e) /\ forall e, Gamma o e -> Bad e.
 Definition Unsettled (o : O) : Prop := (exists e, Gamma o e) /\ ~ Certified o /\ ~ Detected o.
+Definition Invalid (o : O) : Prop := ~ exists e, Gamma o e.
+Theorem invalid_apart o : Invalid o -> ~ Certified o /\ ~ Detected o /\ ~ Unsettled o.
+Proof. intros N. repeat split; intros (Ex & _); exact (N Ex). Qed.
 Theorem answers_apart o : ~ (Certified o /\ Detected o) /\ ~ (Certified o /\ Unsettled o) /\ ~ (Detected o /\ Unsettled o).
 Proof. split; [intros (((e & G) & A) & (_ & B)); exact (A e G (B e G))|]. unfold Unsettled. tauto. Qed.
 Theorem certified_sound o e : Gamma o e -> Certified o -> ~ Bad e.

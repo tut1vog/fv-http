@@ -93,12 +93,12 @@ Qed.
 
 (** ** The two counts *)
 Lemma both_count F : forall G p n m m' z, Row p F z -> Tiles p (map IRsp (map (fun x => fst (fst x)) G)) -> (forall x, In x G -> ri_text (fst (fst x)) <> []) -> Counts n (map fnum F) m -> Counts n (map gnum G) m' ->
-  (forall g l s i a z f s', In (g, l, s) G -> In (i, a, z, f, s') F -> Nat.max (ri_at g) a < Nat.min (stop g) z -> ri_at g = a /\ stop g = z /\ l = f) ->
+  (forall g l s i a z f s', In (g, l, s) G -> In (i, a, z, f, s') F -> Nat.max (ri_at g) a < Nat.min (stop g) z -> ri_at g = a /\ l = f) ->
   forall g l s i z f s', In (g, l, s) G -> In (i, ri_at g, z, f, s') F -> ri_group g = i.
 Proof.
   induction F as [|[[[[i0 a0] z0] f0] s0] F IH]; intros G p n m m' z R T Ne Cf Cg Al g l s i z1 f s' Ig If; [destruct If|]. destruct G as [|[[g0 l0] s1] G]; [destruct Ig|].
   destruct R as (-> & L0 & R). destruct T as [T1 T2]. cbn [mi_at fst] in T1. change (mi_end (IRsp (fst (fst (g0, l0, s1))))) with (stop g0) in T2. pose proof (Ne _ (or_introl eq_refl)) as N0. cbn [fst] in N0. assert (Lg : ri_at g0 < stop g0) by (unfold stop; destruct (ri_text g0); [now destruct N0|cbn; lia]).
-  destruct (Al g0 l0 s1 i0 p z0 f0 s0 (or_introl eq_refl) (or_introl eq_refl) ltac:(lia)) as (_ & E1 & ->). destruct Cf as [-> Cf], Cg as [Eg Cg]. cbn [fst] in Eg.
+  destruct (Al g0 l0 s1 i0 p z0 f0 s0 (or_introl eq_refl) (or_introl eq_refl) ltac:(lia)) as (_ & ->). destruct Cf as [-> Cf], Cg as [Eg Cg]. cbn [fst] in Eg.
   assert (Lf : forall x, In x F -> z0 <= snd (fst (fst (fst x)))).
   { clear -R. revert z0 R. induction F as [|[[[[i a] z1] f] s] F IH]; intros z0 R x; [intros []|]. destruct R as (-> & L & R). intros [<-|I]; [cbn; lia|]. specialize (IH _ R _ I). lia. }
   assert (Lh : forall x, In x G -> stop g0 <= ri_at (fst (fst x))) by (intros x I; exact (proj1 (tiles_low _ _ _ T2 (in_map IRsp _ _ (in_map (fun x => fst (fst x)) _ _ I))))).
@@ -106,11 +106,17 @@ Proof.
   - exact Eg.
   - specialize (Lf _ If). cbn in Lf. lia.
   - specialize (Lh _ Ig). cbn in Lh. lia.
-  - rewrite E1 in T2. exact (IH G z0 _ _ _ _ R T2 (fun x I => Ne x (or_intror I)) Cf Cg (fun g l s i a z f s' I J => Al g l s i a z f s' (or_intror I) (or_intror J)) g l s i z1 f s' Ig If).
+  - assert (E1 : stop g0 = z0).
+    { destruct (Nat.lt_trichotomy (stop g0) z0) as [Q|[Q|Q]]; [|exact Q|].
+      - exfalso. destruct G as [|[[g1 l1] s2] G]; [destruct Ig|]. destruct T2 as [T2 _]. cbn [mi_at map fst] in T2. pose proof (Ne _ (or_intror (or_introl eq_refl))) as N1. cbn [fst] in N1. assert (L1 : ri_at g1 < stop g1) by (unfold stop; destruct (ri_text g1); [now destruct N1|cbn; lia]).
+        destruct (Al g1 l1 s2 _ p z0 _ _ (or_intror (or_introl eq_refl)) (or_introl eq_refl) ltac:(lia)) as (E & _). lia.
+      - exfalso. destruct F as [|[[[[i1 a1] z2] f1] s2] F]; [destruct If|]. destruct R as (-> & L1 & _).
+        destruct (Al g0 _ s1 i1 z0 z2 f1 s2 (or_introl eq_refl) (or_intror (or_introl eq_refl)) ltac:(lia)) as (E & _). lia. }
+    rewrite E1 in T2. exact (IH G z0 _ _ _ _ R T2 (fun x I => Ne x (or_intror I)) Cf Cg (fun g l s i a z f s' I J => Al g l s i a z f s' (or_intror I) (or_intror J)) g l s i z1 f s' Ig If).
 Qed.
 Theorem same_number t b : Run t b -> Straight_ t -> Ends_ t -> forall g l s i z f s', In (g, l, s) (gives_ t) -> In (i, ri_at g, z, f, s') (files_ t) -> ri_group g = i.
 Proof.
-  intros R St En. destruct (client_counts _ _ R) as [Cf Rw]. destruct (gens_lie _ _ _ So _ _ R) as [T _]. rewrite <- gives_gens in T. assert (Ne : forall x, In x (gives_ t) -> ri_text (fst (fst x)) <> []) by (intros [[g l] s] I; exact (gens_text _ _ _ _ _ _ R (gives_in _ _ _ _ I))). apply (both_count _ _ _ _ _ _ _ (Rw St) T Ne Cf (server_counts _ _ R) En).
+  intros R St En. destruct (client_counts _ _ R) as [Cf Rw]. destruct (gens_lie _ _ _ So _ _ R) as [T _]. rewrite <- gives_gens in T. assert (Ne : forall x, In x (gives_ t) -> ri_text (fst (fst x)) <> []) by (intros [[g l] s] I; exact (gens_text _ _ _ _ _ _ R (gives_in _ _ _ _ I))). apply (both_count _ _ _ _ _ _ _ (Rw St) T Ne Cf (server_counts _ _ R)). intros g l s i a z f s' I J M. destruct (En _ _ _ _ _ _ _ _ I J M) as (E1 & E2 & _). auto.
 Qed.
 
 (** ** The connection that has left HTTP *)
@@ -161,7 +167,7 @@ Proof.
   assert (Fr : forall t1 e t2, t = t1 ++ e :: t2 -> exists b1, Run t1 b1) by (intros t1 e t2 E; rewrite E in R; exact (whole_front _ _ _ _ _ _ R)).
   assert (Q : forall t1 e t2 i a z s', t = t1 ++ e :: t2 -> In (i, a, z, true, s') (ev_files e) -> a < z -> In (i, a, z, true, s') (files_ t) -> exists g s, In (g, true, s) (gives_ t1) /\ In (g, true, s) (gives_ t) /\ ri_at g = a /\ ri_group g = i /\ (s = true <-> TRSync.Left t1 i)).
   { intros t1 e t2 i a z s' E I L J. pose proof R as R'. rewrite E in R'. destruct (given_first _ _ _ _ _ _ _ _ _ R' I L) as (g & l & s & G & Lg). assert (G' : In (g, l, s) (gives_ t)) by (rewrite E; now apply gives_split).
-    destruct (En _ _ _ _ _ _ _ _ G' J ltac:(lia)) as (E1 & _ & ->). assert (E2 : ri_group g = i) by (rewrite <- E1 in J; exact (Nu _ _ _ _ _ _ _ G' J)). exists g, s. repeat split; auto; destruct (Fr _ _ _ E) as (b1 & R1).
+    destruct (En _ _ _ _ _ _ _ _ G' J ltac:(lia)) as (E1 & -> & _). assert (E2 : ri_group g = i) by (rewrite <- E1 in J; exact (Nu _ _ _ _ _ _ _ G' J)). exists g, s. repeat split; auto; destruct (Fr _ _ _ E) as (b1 & R1).
     - intros ->. apply (left_give _ _ i R1). eauto.
     - intros Lf. apply (left_give _ _ i R1) in Lf as (g' & G1 & E3). assert (X : (g, s) = (g', true)) by (apply (one_last _ _ _ _ _ _ R1 G G1); congruence). now injection X. }
   split.

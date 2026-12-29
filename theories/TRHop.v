@@ -4,8 +4,13 @@
     counting, the server names none.
 
     - [Wire]: what the two ends have claimed, as facts of [TRCommon];
+    - [Commits]: how far a server has bound itself for a response, by what
+      it has written and not by what it means to write.  What delimits
+      itself goes on until all of it is written; what ends with the
+      connection ends where the server closed (SD2-F25);
     - [Ends_]: where they speak of the same response, they agree where it
-      begins and ends and whether it is the final one;
+      begins and whether it is the final one, and the client ends it where
+      that is so;
     - [hop_is]: the core of these facts is the request boundary, the
       response's request, [Ends_], and agreement on leaving HTTP;
     - [hop_stays]: what is wrong stays wrong. *)
@@ -27,19 +32,29 @@ Definition switched (m : cmode) : bool := match m with MSwitched => true | _ => 
 Definition ev_files (e : xev) : list (nat * nat * nat * bool * bool) := match e with XcRead i _ a z f m | XcSkip i _ a z f m => [(i, a, z, f, switched m)] | _ => [] end.
 Definition files_ (t : list xev) := flat_map ev_files t.
 Definition stop (g : HFXRun.rinst) : nat := ri_at g + len (ri_text g).
+(** The text says itself where it ends, for some method of a request. *)
+Definition Framed (g : HFXRun.rinst) : Prop := exists m k, RspOctets rstrict m (ri_text g) (ri_rsp g) k.
+Definition wrote_ (t : list xev) : nat := len (outs ToClient t).
+Inductive Commits (t : list xev) (g : HFXRun.rinst) : nat -> ext -> Prop :=
+| C_sent : ri_at g < wrote_ t -> Commits t g (Nat.min (stop g) (wrote_ t)) Part          (* this much is of it *)
+| C_more : Framed g -> ri_at g < wrote_ t < stop g -> Commits t g (S (wrote_ t)) Part    (* and more is *)
+| C_done : Framed g -> stop g <= wrote_ t -> Commits t g (stop g) Whole
+| C_shut : ~ Framed g -> ri_at g < wrote_ t -> In XsShut t -> Commits t g (Nat.min (stop g) (wrote_ t)) Whole.
 Definition over_ (x : nat) : nat := Nat.max 1 x.
 Inductive Wire (t : list xev) : @fact nat bool -> Prop :=
 | W_req i y : nth_error (begun t) i = Some y -> Wire t (Says (Claim_ (Some i) true (qi_at y) (qi_at y + len (qi_text y)) Whole true))
 | W_got t1 t2 a n f : t = t1 ++ t2 -> In (a, n, f) (bk_got (book_of t1)) -> Wire t (Says (Claim_ None true a (a + over_ n) (if f then Whole else Part) true))
-| W_give g l s : In (g, l, s) (gives_ t) -> Wire t (Says (Claim_ None false (ri_at g) (stop g) Whole l))
+| W_give t1 t2 g l s z e : t = t1 ++ t2 -> In (g, l, s) (gives_ t1) -> Commits t1 g z e -> Wire t (Says (Claim_ None false (ri_at g) z e l))
 | W_file i a z f s : In (i, a, z, f, s) (files_ t) -> Wire t (Says (Claim_ (Some i) false a z Whole f))
 | W_for g l s a n : In (g, l, s) (gives_ t) -> nth_error (bk_back (book_of t)) (ri_at g) = Some (Some (a, n)) -> Wire t (Answers (false, ri_at g) (true, a))
 | W_none g l s : In (g, l, s) (gives_ t) -> nth_error (bk_back (book_of t)) (ri_at g) = Some None -> Wire t (Stray (false, ri_at g))
 | W_out_s g s : In (g, true, s) (gives_ t) -> Wire t (Exits (false, ri_at g) s)
 | W_out_c i a z s : In (i, a, z, true, s) (files_ t) -> a < z -> Wire t (Exits (false, a) s).
-(** The two ends of a response are where the server put them, and so is
-    which one is the last. *)
-Definition Ends_ (t : list xev) : Prop := forall g l s i a z f s', In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Nat.max (ri_at g) a < Nat.min (stop g) z -> ri_at g = a /\ stop g = z /\ l = f.
+(** The client begins a response where the server put it, and has it for a
+    final one if it is; it ends it at its own end, or, where that is the end
+    of the connection, not before all that was written. *)
+Definition Ends_ (t : list xev) : Prop := forall g l s i a z f s', In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Nat.max (ri_at g) a < Nat.min (stop g) z ->
+  ri_at g = a /\ l = f /\ (Framed g -> stop g = z) /\ Nat.min (stop g) (wrote_ t) <= z.
 Definition Out_ (t : list xev) : Prop := forall g s i z s', In (g, true, s) (gives_ t) -> In (i, ri_at g, z, true, s') (files_ t) -> ri_at g < z -> s = s'.
 
 Lemma marks_in sw gs : map (fun x => fst (fst x)) (marks sw gs) = gs.
@@ -66,7 +81,7 @@ Proof.
   assert (H : forall x, In x (files_ t) -> In x (files_ (t ++ t'))) by (intros x I; unfold files_; rewrite flat_map_app; apply in_or_app; now left).
   assert (K : forall p o, nth_error (bk_back (book_of t)) p = Some o -> nth_error (bk_back (book_of (t ++ t'))) p = Some o).
   { intros p o N. destruct (back_more t t') as (z & ->). rewrite nth_error_app1; [exact N|]. apply nth_error_Some. congruence. }
-  destruct 1 as [i y N|t1 t2 a n f -> I|g l s I|i a z f s I|g l s a n I N|g l s I N|g s I|i a z s I L]; [|eapply W_got; [symmetry; apply app_assoc|exact I]|..]; try (econstructor; eauto; fail).
+  destruct 1 as [i y N|t1 t2 a n f -> I|t1 t2 g l s z e -> I C|i a z f s I|g l s a n I N|g l s I N|g s I|i a z s I L]; [|eapply W_got; [symmetry; apply app_assoc|exact I]|eapply W_give; [symmetry; apply app_assoc|exact I|exact C]|..]; try (econstructor; eauto; fail).
   constructor. rewrite begun_app. rewrite nth_error_app1; [exact N|]. apply nth_error_Some. congruence.
 Qed.
 
@@ -166,6 +181,44 @@ Proof.
   - exists (len l), y. assert (N : nth_error (l ++ [y]) (len l) = Some y) by (rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity). split; [exact N|]. destruct (Pl _ _ N) as (_ & A & _). rewrite firstn_app, Nat.sub_diag, firstn_all, app_nil_r in A. lia.
 Qed.
 
+(** ** What a server is bound to *)
+Lemma wrote_more t t' : wrote_ t <= wrote_ (t ++ t').
+Proof. unfold wrote_, outs. rewrite flat_map_app, length_app. lia. Qed.
+Lemma shut_still t t' b : Run (t ++ t') b -> In XsShut t -> wrote_ (t ++ t') = wrote_ t.
+Proof.
+  intros R I. assert (Sh : forall t b, Run t b -> In XsShut t -> s_write (snd b) = WShut \/ s_write (snd b) = WGone).
+  { clear. induction 1 as [|t [k s] e b' R IH S]; [intros []|]. intros I. apply in_app_or in I as [I|[->|[]]]; [|destruct S as (_ & -> & _); now left]. specialize (IH I). destruct S as (O & -> & _). unfold Asks, SAsks in O. cbn [fst snd] in *. change (snd (xapply e (k, s))) with (sapply e s).
+    destruct e; cbn [server_ev asks SOccurs sapply s_write] in *; auto; destruct O as (O & _); try (destruct O as (O & _); destruct IH; congruence); destruct O as (_ & [O|[O|O]]); destruct IH; congruence. }
+  revert b R. induction t' as [|e t' IH] using rev_ind; intros b R; [now rewrite app_nil_r|]. rewrite app_assoc in *. destruct (run_last _ _ _ _ _ _ R) as ([k s] & R0 & S). rewrite <- (IH _ R0). specialize (Sh _ _ R0 (in_or_app _ _ _ (or_introl I))). cbn [snd] in Sh.
+  unfold wrote_, outs. rewrite flat_map_app, length_app. cbn [flat_map]. rewrite app_nil_r. destruct e; cbn [put List.length]; try lia. exfalso. destruct S as (O & _). unfold Asks, SAsks in O. cbn [fst snd server_ev asks SOccurs] in O. destruct O as ((_ & [O|[O|O]]) & _); destruct Sh; congruence.
+Qed.
+Lemma commit_low t g z e : ri_at g < stop g -> Commits t g z e -> ri_at g < z <= stop g /\ e <> Broken.
+Proof. intros L C. destruct C; (split; [lia|discriminate]). Qed.
+Lemma file_out t b i a z f s : Run t b -> In (i, a, z, f, s) (files_ t) -> z <= wrote_ t.
+Proof.
+  intros R I. destruct (filed _ _ R) as (_ & Fk & _). destruct (Fk _ _ _ _ _ I) as (L & _). destruct (both_begin _ _ _ _ _ R) as (_ & (x & E)). unfold wrote_. rewrite <- (state_outs _ _ _ ToClient _ _ R). cbn [s_side]. apply (f_equal (@List.length _)) in E. rewrite length_app in E. unfold kpos in L. lia.
+Qed.
+(** What has been said of one response, at two times. *)
+Lemma commits_agree t b t1 t2 u1 u2 g z e z' e' : Run t b -> In g (gens t) -> t = t1 ++ t2 -> t = u1 ++ u2 -> Commits t1 g z e -> Commits u1 g z' e' -> e = Whole -> z' <= z /\ e' <> Broken.
+Proof.
+  intros R Ig E1 E2 C D ->. pose proof (gen_some _ _ _ R Ig) as L. destruct (commit_low _ _ _ _ L D) as [Lz Ne]. split; [|exact Ne]. pose proof (wrote_more u1 u2) as Mo. rewrite <- E2 in Mo. inversion C as [|? ? |Fr Le|Nf Lt Sh]; subst z; try discriminate; [lia|].
+  assert (W : wrote_ t = wrote_ t1) by (rewrite E1 in R |- *; exact (shut_still _ _ _ R Sh)). destruct D; try contradiction; lia.
+Qed.
+(** Nor does it end one beyond what the server meant it to have. *)
+Lemma end_in t b g l s i a z f s' : Run t b -> Ends_ t -> In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Nat.max (ri_at g) a < Nat.min (stop g) z -> z <= stop g.
+Proof.
+  intros R En I J M. destruct (En _ _ _ _ _ _ _ _ I J M) as (Ea & _). destruct (Nat.le_gt_cases z (stop g)) as [Q|Q]; [exact Q|exfalso].
+  pose proof (proj2 (reach_far _ _ _ (so_head _ So) _ _ R) _ _ _ (file_took _ _ _ _ _ _ J)) as Z. destruct (gen_at _ _ (stop g) R ltac:(lia)) as (g' & l' & s0 & I' & Lg). destruct (En _ _ _ _ _ _ _ _ I' J ltac:(lia)) as (Ea' & _).
+  assert (X : (g', l', s0) = (g, l, s)) by (apply (give_same _ _ _ _ R I' I); cbn; congruence). injection X as -> _ _. lia.
+Qed.
+(** At the end of the execution, all this comes to two things. *)
+Lemma ends_commit t b g l s i a z f s' : Run t b -> Ends_ t -> In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> forall t1 t2 z0 e, t = t1 ++ t2 -> Commits t1 g z0 e -> Nat.max (ri_at g) a < Nat.min z0 z -> ri_at g = a /\ l = f /\ z0 <= z /\ (e = Whole -> z <= z0).
+Proof.
+  intros R En I J t1 t2 z0 e E C M. pose proof (gen_some _ _ _ R (gives_in _ _ _ _ I)) as L. destruct (commit_low _ _ _ _ L C) as [Lz _]. destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (Ea & El & Fr & Lo). pose proof (wrote_more t1 t2) as Mo. rewrite <- E in Mo. split; [exact Ea|]. split; [exact El|].
+  destruct C as [Lt|F Lt|F Le|Nf Lt Sh]; [split; [lia|discriminate]|specialize (Fr F); split; [lia|discriminate]|specialize (Fr F); split; lia|].
+  assert (W : wrote_ t = wrote_ t1) by (rewrite E in R |- *; exact (shut_still _ _ _ R Sh)). split; [lia|intros _]. pose proof (file_out _ _ _ _ _ _ _ R J) as Lw. pose proof (end_in _ _ _ _ _ _ _ _ _ _ R En I J ltac:(lia)). lia.
+Qed.
+
 (** ** The core on one connection *)
 Local Ltac both := split; [intros ? ? [= <-] [= <-]; auto|].
 Lemma agree_sym (c d : @claim nat bool) : Agree c d -> Agree d c.
@@ -177,7 +230,7 @@ Proof. intros (A & B). split; [auto|lia]. Qed.
 Definition Of_begun (t : list xev) (c : @claim nat bool) : Prop := exists i y, nth_error (begun t) i = Some y /\ c_from c = qi_at y /\ c_to c <= qi_at y + len (qi_text y) /\ c_last c = true /\ (forall x, c_who c = Some x -> x = i) /\ (c_ext c = Whole -> c_to c = qi_at y + len (qi_text y)) /\ c_ext c <> Broken.
 Lemma up_claims t b c : Run t b -> BoundaryB t -> Wire t (Says c) -> c_line c = true -> Of_begun t c.
 Proof.
-  intros R B W L. inversion W as [i y N|t1 t2 a n f E I|g l s I|i a z f s I| | | |]; subst c; try discriminate L.
+  intros R B W L. inversion W as [i y N|t1 t2 a n f E I|? ? g l s ? ? ? I ?|i a z f s I| | | |]; subst c; try discriminate L.
   - exists i, y. cbn. repeat split; auto; [intros x [= <-]; reflexivity|discriminate].
   - rewrite E in R. destruct (whole_front _ _ _ _ _ _ R) as (b1 & R1). pose proof (boundary_back _ _ _ (so_head _ So) _ _ _ R ltac:(now rewrite <- E)) as B1. destruct (B1 _ _ _ I) as (y & Y & At & Le & Al). apply In_nth_error in Y as (i & Y). destruct (proj2 (begun_place _ _ _ _ _ R1) _ _ Y) as (_ & _ & Ps).
     exists i, y. split; [rewrite E, begun_app, nth_error_app1 by (apply nth_error_Some; congruence); exact Y|]. cbn [c_from c_to c_last c_who c_ext]. unfold over_. subst a. split; [reflexivity|]. split; [lia|]. split; [reflexivity|]. split; [discriminate|]. split; [|destruct f; discriminate]. destruct f; [|discriminate]. intros _. rewrite (Al eq_refl). lia.
@@ -193,20 +246,24 @@ Proof. intros R Y j O L. apply (of_one _ _ _ _ _ q _ _ R O). exists y. auto. Qed
 Theorem hop_core t b : Run t b -> BoundaryB t -> HopB t -> Ends_ t -> Out_ t -> Core (Wire t).
 Proof.
   intros R B H En Ou. destruct (filed _ _ R) as (_ & Fk & Fo). constructor.
-  - assert (GF : forall g l s i a z f s', In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Meet (Claim_ None false (ri_at g) (stop g) Whole l) (Claim_ (Some i) false a z Whole f) -> Agree (Claim_ None false (ri_at g) (stop g) Whole l) (Claim_ (Some i) false a z Whole f)).
-    { intros g l s i a z f s' I J (_ & M). cbn in M. destruct (En _ _ _ _ _ _ _ _ I J M) as (E1 & E2 & E3). split; [discriminate|]. split; [exact E1|]. split; [exact E3|]. split; intros _; cbn; (split; [lia|discriminate]). }
+  - assert (GF : forall t1 t2 g l s z0 e i a z f s', t = t1 ++ t2 -> In (g, l, s) (gives_ t1) -> Commits t1 g z0 e -> In (i, a, z, f, s') (files_ t) -> Meet (Claim_ None false (ri_at g) z0 e l) (Claim_ (Some i) false a z Whole f) -> Agree (Claim_ None false (ri_at g) z0 e l) (Claim_ (Some i) false a z Whole f)).
+    { intros t1 t2 g l s z0 e i a z f s' E I C J (_ & M). cbn in M. assert (I0 : In (g, l, s) (gives_ t)) by (rewrite E; unfold gives_; rewrite flat_map_app; apply in_or_app; now left). destruct (ends_commit _ _ _ _ _ _ _ _ _ _ R En I0 J _ _ _ _ E C M) as (E1 & E2 & E3 & E4). pose proof (proj2 (commit_low _ _ _ _ (gen_some _ _ _ R (gives_in _ _ _ _ I0)) C)) as Ne.
+      split; [discriminate|]. split; [exact E1|]. split; [exact E2|]. split; intros W; cbn in *; (split; [auto|auto; discriminate]). }
     intros c d Pc Pd M. destruct (c_line c) eqn:L.
     + apply (begun_agree _ _ _ _ R); [exact (up_claims _ _ _ R B Pc L)| |exact M]. apply (up_claims _ _ _ R B Pd). destruct M as [E _]. congruence.
-    + inversion Pc as [| |g l s I|i a z f s I| | | |]; subst c; try discriminate L; inversion Pd as [| |g' l' s' I'|i' a' z' f' s' I'| | | |]; subst d; try (destruct M as [E _]; discriminate E).
-      * destruct M as [_ M]. cbn in M. assert (g = g') as <- by (apply (gen_same _ _ _ _ (Nat.max (ri_at g) (ri_at g')) R (gives_in _ _ _ _ I) (gives_in _ _ _ _ I')); lia). assert (E : (g, l, s) = (g, l', s')) by (exact (give_same _ _ _ _ R I I' eq_refl)). injection E as <- <-. split; [discriminate|]. repeat split; cbn; auto; discriminate.
-      * exact (GF _ _ _ _ _ _ _ _ I I' M).
-      * apply agree_sym. exact (GF _ _ _ _ _ _ _ _ I' I (meet_sym _ _ M)).
+    + inversion Pc as [| |t1 t2 g l s z0 e Et I Cm|i a z f s I| | | |]; subst c; try discriminate L; inversion Pd as [| |u1 u2 g' l' s' z1 e' Eu I' Cm'|i' a' z' f' s' I'| | | |]; subst d; try (destruct M as [E _]; discriminate E).
+      * assert (J : In (g, l, s) (gives_ t)) by (rewrite Et; unfold gives_; rewrite flat_map_app; apply in_or_app; now left). assert (J' : In (g', l', s') (gives_ t)) by (rewrite Eu; unfold gives_; rewrite flat_map_app; apply in_or_app; now left).
+        destruct M as [_ M]. cbn in M. pose proof (commit_low _ _ _ _ (gen_some _ _ _ R (gives_in _ _ _ _ J)) Cm) as [Lc _]. pose proof (commit_low _ _ _ _ (gen_some _ _ _ R (gives_in _ _ _ _ J')) Cm') as [Lc' _].
+        assert (g = g') as <- by (apply (gen_same _ _ _ _ (Nat.max (ri_at g) (ri_at g')) R (gives_in _ _ _ _ J) (gives_in _ _ _ _ J')); lia). assert (E : (g, l, s) = (g, l', s')) by (exact (give_same _ _ _ _ R J J' eq_refl)). injection E as <- <-. split; [discriminate|]. split; [reflexivity|]. split; [reflexivity|].
+        split; intros W; cbn in *; [exact (commits_agree _ _ _ _ _ _ _ _ _ _ _ R (gives_in _ _ _ _ J) Et Eu Cm Cm' W)|exact (commits_agree _ _ _ _ _ _ _ _ _ _ _ R (gives_in _ _ _ _ J) Eu Et Cm' Cm W)].
+      * exact (GF _ _ _ _ _ _ _ _ _ _ _ _ Et I Cm I' M).
+      * apply agree_sym. exact (GF _ _ _ _ _ _ _ _ _ _ _ _ Eu I' Cm' I (meet_sym _ _ M)).
       * destruct M as [_ M]. cbn in M. destruct (Fo _ _ I I') as [E|E]; [injection E as <- <- <- <- <-|destruct (Fk _ _ _ _ _ I), (Fk _ _ _ _ _ I'); lia]. split; [cbn; congruence|]. repeat split; cbn; auto; discriminate.
-  - intros m q c d x y A Pc Pd Ec Ed Sc Sd Wc Wd. destruct (wire_answers _ _ _ A) as (g & l & s & a & n & I & N & Em & Eq). rewrite Em in Ec. rewrite Eq in Ed. clear Em Eq A. inversion Pc as [| |g' l' s' I'|i a' z f s' I'| | | |]; subst c; unfold c_at in *; cbn [c_line c_from c_who] in *; try discriminate Ec; try discriminate Wc. cbn in *. injection Ec as ->. injection Wc as ->.
+  - intros m q c d x y A Pc Pd Ec Ed Sc Sd Wc Wd. destruct (wire_answers _ _ _ A) as (g & l & s & a & n & I & N & Em & Eq). rewrite Em in Ec. rewrite Eq in Ed. clear Em Eq A. inversion Pc as [| |? ? g' l' s' ? ? ? I' ?|i a' z f s' I'| | | |]; subst c; unfold c_at in *; cbn [c_line c_from c_who] in *; try discriminate Ec; try discriminate Wc. cbn in *. injection Ec as ->. injection Wc as ->.
     destruct (H _ _ _ (ri_at g) (file_took _ _ _ _ _ _ I')) as (a0 & n0 & N0 & Al); [unfold Some_unit in Sc; cbn in Sc; lia|]. rewrite N in N0. injection N0 as <- <-. specialize (Al a ltac:(lia)).
     inversion Pd as [i y' Y| | | | | | |]; subst d; unfold c_at in *; cbn [c_line c_from c_who] in *; try discriminate Ed; try discriminate Wd. cbn in *. injection Ed as <-. injection Wd as ->. apply (of_req_one _ _ _ _ _ R Y _ Al). unfold Some_unit in Sd. cbn in Sd. lia.
   - intros m q r0 q' _ Re. inversion Re.
-  - intros m c St Pc Ec Sc. destruct (wire_stray _ _ St) as (g & l & s & I & N & Em). rewrite Em in Ec. clear Em St. inversion Pc as [| |g' l' s' I'|i a' z f s' I'| | | |]; subst c; unfold c_at in *; cbn [c_line c_from c_who] in *; try discriminate Ec; [reflexivity|]. cbn in *. injection Ec as ->.
+  - intros m c St Pc Ec Sc. destruct (wire_stray _ _ St) as (g & l & s & I & N & Em). rewrite Em in Ec. clear Em St. inversion Pc as [| |? ? g' l' s' ? ? ? I' ?|i a' z f s' I'| | | |]; subst c; unfold c_at in *; cbn [c_line c_from c_who] in *; try discriminate Ec; [reflexivity|]. cbn in *. injection Ec as ->.
     destruct (H _ _ _ (ri_at g) (file_took _ _ _ _ _ _ I')) as (a0 & n0 & N0 & _); [unfold Some_unit in Sc; cbn in Sc; lia|]. rewrite N in N0. discriminate N0.
   - intros m r0 c d Re. inversion Re.
   - intros c d x Pc Pd Wc Wd L Sc Sd La. inversion Pc as [i y Y| | |i a z f s I| | | |]; subst c; try discriminate Wc; inversion Pd as [i' y' Y'| | |i' a' z' f' s' I'| | | |]; subst d; try discriminate Wd; try discriminate L; cbn in *; injection Wc as ->; injection Wd as ->.
@@ -225,22 +282,44 @@ Proof.
   { intros t1 t2 a n f E I. pose proof R as R0. rewrite E in R0. destruct (whole_front _ _ _ _ _ _ R0) as (b1 & R1). pose proof (sd_got _ _ (sound _ _ _ (so_head _ So) _ _ R1) _ _ _ I) as Q. unfold in_reach in Q. cbn [fst snd] in Q.
     destruct (req_over _ _ a R1 ltac:(lia)) as (i & y & Y & L). assert (Y' : nth_error (begun t) i = Some y) by (rewrite E, begun_app, nth_error_app1 by (apply nth_error_Some; congruence); exact Y). exists i, y. split; [exact Y'|].
     destruct (k_line _ C _ _ (W_got _ _ _ _ _ _ E I) (W_req _ _ _ Y')) as (_ & Fr & _ & W1 & W2); [split; [reflexivity|cbn [c_from c_to]; unfold over_; lia]|]. cbn [c_from c_to c_ext] in *. split; [congruence|]. destruct (W2 eq_refl) as [W3 _]. cbn [c_from c_to c_ext] in W3. unfold over_ in *. split; [lia|]. intros ->. destruct (W1 eq_refl) as [W4 _]. cbn [c_from c_to c_ext] in W4. pose proof (got_some _ _ _ _ R1 I). lia. }
-  assert (Fi : forall i a z f s p, In (i, a, z, f, s) (files_ t) -> a <= p < z -> exists g l s', In (g, l, s') (gives_ t) /\ ri_at g <= p < stop g /\ ri_at g = a /\ stop g = z /\ l = f).
+  assert (Gv : forall g l s i a z f s', In (g, l, s) (gives_ t) -> In (i, a, z, f, s') (files_ t) -> Nat.max (ri_at g) a < Nat.min (stop g) z -> ri_at g = a /\ l = f /\ (Framed g -> stop g = z) /\ Nat.min (stop g) (wrote_ t) <= z).
+  { intros g l s i a z f s' I J M. pose proof (file_out _ _ _ _ _ _ _ R J) as Lw. assert (Gi : forall z0 e, Commits t g z0 e -> Nat.max (ri_at g) a < Nat.min z0 z -> Agree (Claim_ None false (ri_at g) z0 e l) (Claim_ (Some i) false a z Whole f)).
+    { intros z0 e Cm Mt. apply (k_line _ C _ _ (W_give _ _ _ _ _ _ _ _ (eq_sym (app_nil_r t)) I Cm) (W_file _ _ _ _ _ _ J)). split; [reflexivity|exact Mt]. }
+    destruct (Gi _ _ (C_sent t g ltac:(lia)) ltac:(lia)) as (_ & Fr & La & _ & W2). cbn in *. destruct (W2 eq_refl) as [W3 _]. cbn in W3. split; [exact Fr|]. split; [exact La|]. split; [|exact W3]. intros F. destruct (Nat.le_gt_cases (stop g) (wrote_ t)) as [Q|Q].
+    - destruct (Gi _ _ (C_done t g F Q) ltac:(lia)) as (_ & _ & _ & W4 & W5). destruct (W4 eq_refl), (W5 eq_refl). cbn in *. lia.
+    - destruct (Gi _ _ (C_more t g F ltac:(lia)) ltac:(lia)) as (_ & _ & _ & _ & W5). destruct (W5 eq_refl). cbn in *. lia. }
+  assert (Fi : forall i a z f s p, In (i, a, z, f, s) (files_ t) -> a <= p < z -> exists g l s', In (g, l, s') (gives_ t) /\ ri_at g <= p < stop g /\ ri_at g = a /\ l = f).
   { intros i a z f s p I L. pose proof (proj2 (reach_far _ _ _ (so_head _ So) _ _ R) _ _ _ (file_took _ _ _ _ _ _ I)) as Z. destruct (gen_at _ _ p R ltac:(lia)) as (g & l & s' & J & Lp). exists g, l, s'. split; [exact J|]. split; [exact Lp|].
-    destruct (k_line _ C _ _ (W_give _ _ _ _ J) (W_file _ _ _ _ _ _ I)) as (_ & Fr & La & W1 & W2); [split; [reflexivity|cbn; lia]|]. cbn in *. destruct (W1 eq_refl), (W2 eq_refl). cbn in *. repeat split; auto; lia. }
+    destruct (Gv _ _ _ _ _ _ _ _ J I ltac:(lia)) as (Ea & El & _). auto. }
   split; [|split; [|split]].
   - intros a n f I. destruct (Gt t [] a n f (eq_sym (app_nil_r t)) I) as (i & y & Y & G). exists y. split; [exact (nth_error_In _ _ Y)|exact G].
-  - intros i a z p I L. destruct (took_file _ _ _ _ I) as (f & s & J). destruct (Fi _ _ _ _ _ _ J L) as (g & l & s' & G & Lp & <- & <- & ->). unfold Rests. rewrite (one_label _ _ _ _ R (gives_in _ _ _ _ G) Lp).
+  - intros i a z p I L. destruct (took_file _ _ _ _ I) as (f & s & J). destruct (Fi _ _ _ _ _ _ J L) as (g & l & s' & G & Lp & <- & ->). unfold Rests. rewrite (one_label _ _ _ _ R (gives_in _ _ _ _ G) Lp).
     pose proof (gen_low _ _ _ R (gives_in _ _ _ _ G)) as Lo. destruct (nth_error (bk_back (book_of t)) (ri_at g)) as [[[a n]|]|] eqn:N; [| |apply nth_error_None in N; lia].
     + exists a, n. split; [reflexivity|]. destruct (back_from _ _ _ _ N) as (t1 & t2 & f1 & E & K). destruct (Gt _ _ _ _ _ E K) as (j & y & Y & At & Le & _). pose proof (proj2 (proj2 (proj2 (begun_place _ _ _ _ _ R) _ _ Y))) as Ps.
       assert (i = j) as ->. { apply (k_answer _ C _ _ _ _ _ _ (W_for _ _ _ _ _ _ G N) (W_file _ _ _ _ _ _ J) (W_req _ _ _ Y)); try reflexivity; unfold c_at, Some_unit; cbn; try lia. now rewrite At. }
       intros q Lq. exists y. split; [exact Y|]. lia.
     + exfalso. pose proof (k_stray _ C _ _ (W_none _ _ _ _ G N) (W_file _ _ _ _ _ _ J) eq_refl) as X. cbn in X. discriminate X. unfold Some_unit. cbn. lia.
-  - intros g l s i a z f s' I J M. destruct (k_line _ C _ _ (W_give _ _ _ _ I) (W_file _ _ _ _ _ _ J)) as (_ & Fr & La & W1 & W2); [split; [reflexivity|exact M]|]. cbn in *. destruct (W1 eq_refl), (W2 eq_refl). cbn in *. repeat split; auto; lia.
+  - exact Gv.
   - intros g s i z s' I J L. exact (k_out _ C _ _ _ (W_out_s _ _ _ I) (W_out_c _ _ _ _ _ J L)).
 Qed.
 Theorem hop_is t b : Run t b -> (Core (Wire t) <-> BoundaryB t /\ HopB t /\ Ends_ t /\ Out_ t).
 Proof. intros R. split; [exact (core_hop _ _ R)|]. intros (B & H & E & O). exact (hop_core _ _ R B H E O). Qed.
+(** Whatever is said of a response where it begins, it says rightly
+    whether that is the final one. *)
+Lemma claim_last t b g l s c : Run t b -> Core (Wire t) -> In (g, l, s) (gives_ t) -> Wire t (Says c) -> c_line c = false -> c_from c = ri_at g -> Some_unit c -> c_last c = l.
+Proof.
+  intros R C I W L F U. unfold Some_unit in U. inversion W as [| |t1 t2 g' l' s' z e E I' Cm|i a z f s' J| | | |]; subst c; cbn in L, F, U |- *; try discriminate L.
+  - assert (X : (g', l', s') = (g, l, s)) by (apply (give_same _ _ _ _ R); [rewrite E; unfold gives_; rewrite flat_map_app; apply in_or_app; now left|exact I|exact F]). congruence.
+  - pose proof (gen_some _ _ _ R (gives_in _ _ _ _ I)). destruct (core_hop _ _ R C) as (_ & _ & En & _). destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (_ & El & _). now symmetry.
+Qed.
+Lemma claim_give t b c : Run t b -> Core (Wire t) -> Wire t (Says c) -> c_line c = false -> Some_unit c -> exists g s, In (g, c_last c, s) (gives_ t) /\ ri_at g = c_from c.
+Proof.
+  intros R C W L U. unfold Some_unit in U. inversion W as [| |t1 t2 g' l' s' z e E I' Cm|i a z f s' J| | | |]; subst c; cbn in L, U |- *; try discriminate L.
+  - exists g', s'. split; [rewrite E; unfold gives_; rewrite flat_map_app; apply in_or_app; now left|reflexivity].
+  - pose proof (proj2 (reach_far _ _ _ (so_head _ So) _ _ R) _ _ _ (file_took _ _ _ _ _ _ J)) as Z. destruct (gen_at _ _ a R ltac:(lia)) as (g & l & s & I & Lp). destruct (core_hop _ _ R C) as (_ & _ & En & _). destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (Ea & <- & _). exists g, s. auto.
+Qed.
+Lemma sent_claim t g l s : In (g, l, s) (gives_ t) -> ri_at g < wrote_ t -> Wire t (Says (Claim_ None false (ri_at g) (Nat.min (stop g) (wrote_ t)) Part l)).
+Proof. intros I L. exact (W_give _ _ _ _ _ _ _ _ (eq_sym (app_nil_r t)) I (C_sent _ _ L)). Qed.
 Corollary hop_stays t t' : ~ Core (Wire t) -> ~ Core (Wire (t ++ t')).
 Proof. apply conflict_stays. intros f. apply wire_more. Qed.
 End Wire.

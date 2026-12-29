@@ -30,9 +30,9 @@ Proof.
   - destruct (exists_last (l := k :: gs) ltac:(discriminate)) as (l & x & E). exists (h :: l), x. rewrite E. split; [reflexivity|now left].
   - destruct (IH I) as (l & x & E & J). exists (h :: l), x. rewrite E. split; [reflexivity|now right].
 Qed.
-Lemma front_interim r cc sc t b g s : QARead.Run r cc sc t b -> In (g, false, s) (gives_ t) -> last_ (ri_rsp g) = false.
+Lemma front_true r cc sc t b g s : QARead.Run r cc sc t b -> In (g, false, s) (gives_ t) -> interim (rsp_status (ri_rsp g)) = true.
 Proof.
-  intros R I. apply interim_last. unfold gives_ in I. apply in_flat_map in I as (e & I & J). apply in_split in I as (t1 & t2 & ->). destruct (run_at _ _ _ _ _ _ _ R) as ([k v] & b1 & R0 & (O & _)). unfold Asks, SAsks in O.
+  intros R I. unfold gives_ in I. apply in_flat_map in I as (e & I & J). apply in_split in I as (t1 & t2 & ->). destruct (run_at _ _ _ _ _ _ _ R) as ([k v] & b1 & R0 & (O & _)). unfold Asks, SAsks in O.
   assert (An : forall gs sw a w c, In (g, false, s) (marks sw gs) -> HFServerConn.Replied a (map fst (s_pre v) ++ news gs) w c -> interim (rsp_status (ri_rsp g)) = true).
   { intros gs sw a w c M Rp. apply marks_front in M as (l & h & -> & Il). apply replied_last in Rp as (l' & r0 & E & _ & Fo). unfold news in E. rewrite map_app, app_assoc in E. apply app_inj_tail in E as [E _]. rewrite <- E in Fo. apply Forall_app in Fo as [_ Fo]. rewrite Forall_forall in Fo. apply Fo. exact (in_map ri_rsp _ _ Il). }
   destruct e; try contradiction J; cbn [server_ev asks SOccurs fst snd] in O.
@@ -40,6 +40,8 @@ Proof.
   - destruct O as ((_ & _ & a & _ & _ & Rp & _) & _). exact (An _ _ _ _ _ J Rp).
   - destruct J as [[= -> E _]|[]]. now apply negb_false_iff.
 Qed.
+Lemma front_interim r cc sc t b g s : QARead.Run r cc sc t b -> In (g, false, s) (gives_ t) -> last_ (ri_rsp g) = false.
+Proof. intros R I. exact (interim_last _ (front_true _ _ _ _ _ _ _ R I)). Qed.
 
 Section Found.
 Variables (rd ru : rule) (cd : ccfg) (sd : scfg) (cu : ccfg) (su : scfg).
@@ -75,33 +77,43 @@ Proof.
   apply (reached_began _ _ _ _ R); [rewrite E; unfold gives; rewrite flat_map_app; apply in_or_app; now left|lia|lia].
 Qed.
 (** Where the next response begins that an end has not read. *)
+Lemma began_wrote t x src : Began t x src -> ri_at x < wrote_ (down_ev (F := F) t).
+Proof.
+  intros (t1 & y & t2 & -> & _ & _ & L). assert (E : exists n, wrote_ (down_ev (F := F) (t1 ++ PDown (F := F) (XsWrite y) :: t2)) = wrote t1 + (len y + n)).
+  { exists (len (outs ToClient (down_ev (F := F) t2))). unfold wrote_, TRPairs.wrote, down_ev. rewrite flat_map_app. unfold outs. rewrite flat_map_app, length_app. f_equal. change (len (y ++ flat_map (put ToClient) (flat_map (ev_down F) t2)) = len y + len (flat_map (put ToClient) (flat_map (ev_down F) t2))). apply length_app. }
+  destruct E as (n & ->). lia.
+Qed.
 Lemma row_end l : forall a z, Row a l z -> a = z \/ exists i a' f s, In (i, a', z, f, s) l /\ a' < z.
 Proof.
   induction l as [|[[[[i a'] z'] f] s] l IH]; intros a z H; [now left|]. destruct H as (-> & L & H). right. destruct (IH _ _ H) as [<-|(i1 & a1 & f1 & s1 & I & L1)]; [exists i, a, f, s; split; [now left|exact L]|exists i1, a1, f1, s1; split; [now right|exact L1]].
 Qed.
-Lemma next_start r cc sc t b : Solid r -> QARead.Run r cc sc t b -> Straight_ t -> Ends_ t -> kpos (fst b) < len (bk_back (book_of t)) -> exists g l s, In (g, l, s) (gives_ t) /\ ri_at g = kpos (fst b).
+Lemma next_start r cc sc t b : Solid r -> QARead.Run r cc sc t b -> Straight_ t -> Ends_ t -> kpos (fst b) < wrote_ t -> exists g l s, In (g, l, s) (gives_ t) /\ ri_at g = kpos (fst b).
 Proof.
-  intros So R St En L. destruct (gen_at _ _ _ So _ _ _ R L) as (g & l & s & I & Lg). exists g, l, s. split; [exact I|]. destruct (row_end _ _ _ (proj2 (client_counts _ _ _ _ _ R) St)) as [E|(i & a & f & s' & J & La)]; [lia|].
-  destruct (Nat.eq_dec (ri_at g) (kpos (fst b))) as [E|N]; [exact E|]. destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (_ & E & _). lia.
+  intros So R St En L0. assert (L : kpos (fst b) < len (bk_back (book_of t))) by (pose proof (sd_len _ _ (sound _ _ _ (so_head _ So) _ _ R)) as Ls; pose proof (state_outs _ _ _ ToClient _ _ R) as Eo; cbn [s_side] in Eo; unfold wrote_ in L0; rewrite <- Eo in L0; lia).
+  destruct (gen_at _ _ _ So _ _ _ R L) as (g & l & s & I & Lg). exists g, l, s. split; [exact I|]. destruct (row_end _ _ _ (proj2 (client_counts _ _ _ _ _ R) St)) as [E|(i & a & f & s' & J & La)]; [lia|].
+  destruct (Nat.eq_dec (ri_at g) (kpos (fst b))) as [E|N]; [exact E|]. destruct (En _ _ _ _ _ _ _ _ I J ltac:(lia)) as (_ & _ & _ & E). lia.
 Qed.
 Lemma part_some m x h d : RspPart m x h d -> x <> [].
 Proof. destruct h as [[[mi st] rs] fs]. intros (x1 & H & _). apply rhead_cut in H as (u & -> & N & _). destruct u; [now destruct N|discriminate]. Qed.
 (** A response taken in hand stands where the server put one. *)
-Lemma hand_start t s src h : PairR t s -> Straight_ (up_ev (h_conn h) t) -> Ends_ (up_ev (h_conn h) t) -> hand_of cd sd t src = Some h -> exists g l w, In (g, l, w) (gives_ (up_ev (h_conn h) t)) /\ ri_at g = h_at h.
+Lemma hand_start t s src h : PairR t s -> Straight_ (up_ev (h_conn h) t) -> Ends_ (up_ev (h_conn h) t) -> hand_of cd sd t src = Some h -> exists g l w, In (g, l, w) (gives_ (up_ev (h_conn h) t)) /\ ri_at g = h_at h /\ h_at h < wrote_ (up_ev (h_conn h) t).
 Proof.
   intros R St En H. destruct src as [|k|k]; try discriminate H. cbn in H. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). destruct (h_view h) as [n r|hd] eqn:V.
   - destruct (read_stays _ _ _ _ _ _ _ _ _ _ _ _ _ R H V) as (e & fin & N). destruct (read_file _ _ (nth_error_In _ _ N)) as (w & J). cbn in J. pose proof (file_some _ _ _ _ _ _ _ _ _ _ Ru St J) as Lt. pose proof (proj2 (reach_far _ _ _ (so_head _ Su) _ _ Ru) _ _ _ (file_took _ _ _ _ _ _ J)) as Le.
-    destruct (gen_at _ _ _ Su _ _ (h_at h) Ru ltac:(lia)) as (g & l & w' & I & L). exists g, l, w'. split; [exact I|]. exact (proj1 (En _ _ _ _ _ _ _ _ I J ltac:(lia))).
+    destruct (gen_at _ _ _ Su _ _ (h_at h) Ru ltac:(lia)) as (g & l & w' & I & L). exists g, l, w'. split; [exact I|]. split; [exact (proj1 (En _ _ _ _ _ _ _ _ I J ltac:(lia)))|]. pose proof (file_out _ _ _ _ _ _ _ _ _ _ Ru J). lia.
   - destruct (picked_before _ _ _ _ _ _ _ _ _ _ _ R H) as (t1 & t2 & s1 & Et & _ & R1 & (k0 & s0 & Nc & _ & Ok)). rewrite V in Ok. destruct Ok as (_ & _ & _ & Ea & Pa). pose proof (proj1 (qa_pair_up _ _ _ _ _ _ _ _ _ R1) _ _ Nc) as R0.
     assert (Eu : up_ev (h_conn h) t = up_ev (h_conn h) t1 ++ up_ev (h_conn h) (PPick (F := F) h :: t2)) by (rewrite Et; apply flat_map_app). rewrite Eu in *.
     assert (Gi : forall x, In x (gives_ (up_ev (h_conn h) t1)) -> In x (gives_ (up_ev (h_conn h) t1 ++ up_ev (h_conn h) (PPick (F := F) h :: t2)))) by (intros x I; now apply gives_split).
     assert (Fi : forall x, In x (files_ (up_ev (h_conn h) t1)) -> In x (files_ (up_ev (h_conn h) t1 ++ up_ev (h_conn h) (PPick (F := F) h :: t2)))) by (intros x I; unfold files_; rewrite flat_map_app; apply in_or_app; now left).
+    assert (Lw : h_at h < wrote_ (up_ev (h_conn h) t1)).
+    { pose proof (part_some _ _ _ _ Pa) as Ne. pose proof (proj2 (in_kept _ _ _ _ _ R0)) as Lk. pose proof (proj2 (both_begin _ _ _ _ _ R0)) as (x & Be). pose proof (state_outs _ _ _ ToClient _ _ R0) as Eo. cbn [fst snd s_side] in *.
+      apply (f_equal (@List.length _)) in Be. rewrite length_app in Be. unfold wrote_. rewrite <- Eo, Ea. unfold kpos. destruct (c_in k0); [now destruct Ne|cbn [List.length] in *; lia]. }
+    assert (Ek : h_at h = kpos (fst (k0, s0))) by exact Ea.
     destruct (next_start _ _ _ _ _ Su R0) as (g & l & w & I & E).
     + unfold Straight_ in *. rewrite forallb_app in St. now apply andb_true_iff in St.
-    + intros g l w i a z f w' I J L. exact (En _ _ _ _ _ _ _ _ (Gi _ I) (Fi _ J) L).
-    + cbn [fst]. pose proof (part_some _ _ _ _ Pa) as Ne. pose proof (proj2 (in_kept _ _ _ _ _ R0)) as Lk. pose proof (proj2 (both_begin _ _ _ _ _ R0)) as (x & Be). pose proof (sd_len _ _ (sound _ _ _ (so_head _ Su) _ _ R0)) as Ls. cbn [fst snd] in *.
-      apply (f_equal (@List.length _)) in Be. rewrite length_app in Be. rewrite Ls. unfold kpos. destruct (c_in k0); [now destruct Ne|cbn [List.length] in *; lia].
-    + exists g, l, w. split; [exact (Gi _ I)|]. cbn [fst] in E. congruence.
+    + intros g l w i a z f w' I J L. destruct (En _ _ _ _ _ _ _ _ (Gi _ I) (Fi _ J) L) as (A & B & C & D). repeat split; auto. pose proof (wrote_more (up_ev (h_conn h) t1) (up_ev (h_conn h) (PPick (F := F) h :: t2))). lia.
+    + rewrite Ek in Lw. exact Lw.
+    + exists g, l, w. split; [exact (Gi _ I)|]. rewrite Ek in *. split; [exact E|]. pose proof (wrote_more (up_ev (h_conn h) t1) (up_ev (h_conn h) (PPick (F := F) h :: t2))). lia.
 Qed.
 
 Lemma actual_hop t s h : PairR t s -> Core (Actual t) -> Core (Wire (hop_ev t h)).
@@ -116,7 +128,7 @@ Proof.
   intros R St Pl C. assert (Fh : Fair_hops cd sd t) by (intros h; destruct (hop_run _ _ _ _ _ _ _ Sd Su _ _ h R) as (r & c & d & b & So & Rh); exact (core_hop _ _ _ So _ _ Rh (actual_hop _ _ h R C))).
   pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. split; [exact Fh|]. split.
   - intros x src h B H. destruct (Pl _ _ _ B H) as ((a & na & La & One) & b & nb & Lb). destruct (began_put _ _ _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ _ _ _ _ _ _ _ R Gx) as (l & w & Mx).
-    destruct (Fh (Some (h_conn h))) as (Bo & _ & En & _). cbn [TRAcross.hop_ev] in Bo, En. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). destruct (hand_start _ _ _ _ R (St _) En H) as (g & lg & sg & Ig & Eg).
+    destruct (Fh (Some (h_conn h))) as (Bo & _ & En & _). cbn [TRAcross.hop_ev] in Bo, En. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). destruct (hand_start _ _ _ _ R (St _) En H) as (g & lg & sg & Ig & Eg & Wg).
     destruct (back_from _ _ _ _ Lb) as (u1 & u2 & f & Eu & Iu). destruct (up_claims _ _ _ Su _ _ _ Ru Bo (W_got _ _ _ _ _ _ Eu Iu) eq_refl) as (j & y & Ny & Fy & Ly & _). cbn [c_from c_to] in Fy, Ly. unfold over_ in Ly.
     destruct (nth_error (on_conn cd sd t (h_conn h)) j) as [z|] eqn:Nz. 2:{ pose proof (begun_recorded _ _ _ _ _ _ _ _ _ (h_conn h) R) as Br. unfold on_conn in Nz. rewrite <- Br, nth_error_map, Nz in Ny. discriminate Ny. }
     assert (y = sd_inst z) as -> by (unfold on_conn in Nz; rewrite <- (begun_recorded _ _ _ _ _ _ _ _ _ (h_conn h) R), nth_error_map, Nz in Ny; cbn in Ny; congruence).
@@ -132,7 +144,8 @@ Proof.
     assert (Ed : down_ev (F := F) t = down_ev (F := F) t1 ++ down_ev (F := F) (PHold (F := F) i v :: t2)) by (rewrite Et; apply flat_map_app). rewrite Ed in Rd |- *.
     exact (stand_stays rd cd sd Sd Pd _ _ _ _ _ _ Rd1 Rd Q1 (fun b1 Rb => run_det rd cd sd _ _ _ Rb Rd1)).
   - intros x src h w g l s0 B H Mx Ig Eg. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). pose proof (gen_some _ _ _ _ _ _ Rd (gives_in _ _ _ _ Mx)) as Lx. pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)) as Lg.
-    refine (k_kind _ C _ _ _ _ (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) (J_says _ _ None _ (W_give _ _ _ _ Mx)) (J_says _ _ (Some (h_conn h)) _ (W_give _ _ _ _ Ig)) eq_refl _ Lx Lg eq_refl). unfold c_at, up_at. cbn. now rewrite Eg.
+    destruct (Fh (Some (h_conn h))) as (_ & _ & En & _). cbn [TRAcross.hop_ev] in En. destruct (hand_start _ _ _ _ R (St _) En H) as (_ & _ & _ & _ & _ & Wg). assert (Wx : ri_at x < wrote_ (down_ev (F := F) t)) by exact (began_wrote _ _ _ B).
+    refine (k_kind _ C _ _ _ _ (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) (J_says _ _ None _ (sent_claim _ _ _ _ Mx Wx)) (J_says _ _ (Some (h_conn h)) _ (sent_claim _ _ _ _ Ig ltac:(cbn [TRAcross.hop_ev]; congruence))) eq_refl _ _ _ eq_refl); [unfold c_at, up_at; cbn; now rewrite Eg|unfold Some_unit; cbn; lia|unfold Some_unit; cbn; lia].
 Qed.
 (** So on these executions [Fair] is just that nothing is out of step. *)
 Theorem fair_is t s : PairR t s -> (forall c, Straight_ (up_ev c t)) -> Placed t s -> (Fair cd sd t <-> Core (Actual t)).
@@ -150,6 +163,6 @@ Proof.
     assert (j = h_for h) as -> by (apply (of_one _ _ _ _ _ a _ _ Ru); [apply Al|apply Al']; lia). apply old_numbers. exists z. auto.
   - intros x src h n r B E Ls. destruct (read_hand _ _ _ _ _ _ _ _ _ _ _ _ _ R E) as (H & e & fin & N). eexists. split; [exact N|]. cbn. destruct (began_put _ _ _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ _ _ _ _ _ _ _ R Gx) as (l & w & Mx).
     destruct l; [|rewrite (front_interim _ _ _ _ _ _ _ Rd Mx) in Ls; discriminate Ls]. destruct (read_file _ _ (nth_error_In _ _ N)) as (w' & J). cbn in J. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). pose proof (file_some _ _ _ _ _ _ _ _ _ _ Ru (St (Some (h_conn h))) J) as Lt.
-    destruct (Fh (Some (h_conn h))) as (_ & _ & En & _). cbn [TRAcross.hop_ev] in En. destruct (hand_start _ _ _ _ R (St (Some (h_conn h))) En H) as (g & lg & sg & Ig & Eg). pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)). destruct (En _ _ _ _ _ _ _ _ Ig J ltac:(lia)) as (_ & _ & <-). exact (Fl _ _ _ _ _ _ _ B H Mx Ig Eg).
+    destruct (Fh (Some (h_conn h))) as (_ & _ & En & _). cbn [TRAcross.hop_ev] in En. destruct (hand_start _ _ _ _ R (St (Some (h_conn h))) En H) as (g & lg & sg & Ig & Eg & Wg). pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)). destruct (En _ _ _ _ _ _ _ _ Ig J ltac:(lia)) as (_ & <- & _). exact (Fl _ _ _ _ _ _ _ B H Mx Ig Eg).
 Qed.
 End Found.

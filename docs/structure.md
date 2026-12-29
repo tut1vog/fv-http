@@ -911,7 +911,7 @@
 | `theories/TRPairsEx.v` | SD-2.0-V：见证：完整代理还对与还错响应 |
 | `theories/TRWhole.v` | SD 2.0 的 HTTP/1.1 实例：三种结论 `Secure`、`Desync`、`Unsettled`；证据条件；逐个八位组的端到端归属 |
 | `theories/TRWholeEx.v` | SD 2.0 的 HTTP/1.1 实例：见证：过早转发、下行读取偏差 |
-| `theories/TRFace.v` | SD 2.0 的 HTTP/1.1 实例：公开接口，主要定理的完整陈述与固定的正反执行 |
+| `theories/TRFace.v` | SD 2.0 的 HTTP/1.1 实例：旧公开接口，主要定理的完整陈述与固定的正反执行 |
 | `theories/TRCommon.v` | SD-2.0-VI：不含任何 HTTP 版本概念的统一核心；线上声明与同一套消息的等价；端到端归属；逐条连接的组合 |
 | `theories/TRHop.v` | SD-2.0-VI：一条 HTTP/1.1 连接上统一核心的充要条件 |
 | `theories/TRNumber.v` | SD-2.0-VI：HTTP/1.1 的编号只是得到归属的方法；与 `SafeE` 的连接条件对照 |
@@ -926,6 +926,15 @@
 | `theories/TRCheck.v` | SD-2.0-VI：`Fair` 的可计算充分检查 |
 | `theories/TRObserve.v` | SD-2.0-VI：实际失步、可检测失步与证据不足的关系 |
 | `theories/TRActualEx.v` | SD-2.0-VI：见证：未读完即转发的转错与转对，`own` 未隔离时的错误 `Secure`，只看连接时不可区分 |
+| `theories/TROnePlace.v` | SD-2.0-VI 整改：代理持有的请求位置唯一 |
+| `theories/TRLinked.v` | SD-2.0-VI 整改：`InStep` 与“核心成立且来历已知”等价；转交的响应或有请求或登记为没有请求 |
+| `theories/TRLinkedEx.v` | SD-2.0-VI 整改：见证：源站自行发出的响应被转交，没有矛盾但来历缺失 |
+| `theories/TRStandard.v` | SD-2.0-VI 整改：标准执行满足响应边界一致的充分条件 |
+| `theories/TRCommitEx.v` | SD-2.0-VI 整改：回归：截断、长度未满与 HEAD 的响应终点，按实际承诺判定 |
+| `theories/TRBlindEx.v` | SD-2.0-VI 整改：见证：标准执行中响应边界不一致 |
+| `theories/TRTrust.v` | SD-2.0-VI 整改：响应的五种来源；代理来源声明的可信边界 |
+| `theories/TRPublic.v` | SD-2.0-VI 整改：HTTP/1.1 实例以来源身份陈述的公开接口 |
+| `theories/TRPublicEx.v` | SD-2.0-VI 整改：公开接口固定的正反执行 |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
