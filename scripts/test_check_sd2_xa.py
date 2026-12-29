@@ -23,6 +23,7 @@ class T(unittest.TestCase):
     def test_fact(self): self.bad("no fact F-999", lambda x, u: u["PH-05"]["history"]["facts"].append("F-999"))
     def test_foreign_fact(self): self.bad("not recorded for this unit", lambda x, u: u["PH-05"]["history"]["facts"].append("F-124"))
     def test_theorem(self): self.bad("l_nope has no fixed type", lambda x, u: u["PH-05"]["V"]["theorems"].append("l_nope"))
+    def test_counterpart(self): self.bad("l_pause has no counterpart", lambda x, u: None, lock=IN[6].replace("Example l_pause_d ", "Example l_paused_d ", 1))
     def test_unlocked(self): self.bad("not the frozen one", lambda x, u: None, lock=IN[6].replace("~ Core", "Core", 1))
     def test_bare_verdict(self): self.bad("V+ without a theorem", lambda x, u: u["PH-05"]["V"].update(theorems=[]))
     def test_unreached(self): self.bad("E2 without an execution", lambda x, u: u["PH-05"]["V"].update(reach=[]))
