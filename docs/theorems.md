@@ -5729,6 +5729,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRDesync.core_is_no_desync` | 核心成立当且仅当没有按行为定义的失步 | HTTP/1.1 任意连接执行，任意满足 `Solid` 的读取规则 |
 | `TRKindEx.joint_exact`、`TRKindEx.revised_exact` | 两侧 HTTP/1.1 的代理上，含请求方向承诺的核心成立当且仅当没有失步 | 任意代理程序；首项对可替换的读取规则，下游满足 `Solid`、`Moves`、`Stops`，上游满足 `Solid`；末项为 HF-X 的标准规则 |
 | `TRDesyncPair.sides_exact`、`TRDesyncPair.four_exact` | 两侧连接各自等价，则整个代理执行等价；HTTP/1.1 与 HTTP/3 的四种组合 | HTTP/3 一侧同 `TRExact3.exact3`；下游为 HTTP/3 时，给出的响应都有对应请求；不含 HTTP/2 |
+| `TRBreachCore.sides_told_core`、`TRFreePair.nine_core`、`TRFreePair.nine_units_core` | 任意两侧的整个代理执行，核心成立当且仅当没有失步；三个版本的九种组合，含无来源消费 | HTTP/3 一侧同 `TRExact3.exact3`；HTTP/2 一侧为 `HFXH2Free` 的任意执行，无前提；不再要求响应都有对应请求 |
 | `TRKindEx.labelled_all`、`TRDesyncPair.one_labelled` | 下游为 HTTP/1.1 时，给出的响应都有对应请求 | 任意完整代理执行 |
 | `TRPledge.pledged_core`、`TRPledge.pledge_wrong`、`TRPledge.pledge_right`、`TRPledge.same_events` | 加上边界承诺后核心与失步仍等价；承诺与消息不符即失步；遵守核心的规则不受影响；只看事件不能判断承诺 | HTTP/1.1 单条连接的请求方向，任意满足 `Solid` 的读取规则；末项为三种具体规则 |
 | `TRMade.formal_exact`、`TRMade.sourced_exact`、`TRMadeVia.made_exact` | 来源取自生成事件时，核心成立当且仅当没有失步 | HTTP/1.1 单条连接，任意次序作答，规则满足 `TRMade.Plain_`；末项为代理的上游一侧，另需 `TRMade.Telling` |
@@ -5778,10 +5779,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRLife.less_order`、`TRLife.less2`、`TRLife.less3` | 六项核心与去掉 `k_life` 的五项等价 | 分别为 HTTP/1.1 的执行（任意规则与次序）、HTTP/2 的任意事件序列、HTTP/3 且客户端读到的帧不为空 |
 | `TRLife.life_joined`、`TRLife.life_whole` | 各跳的 `k_life` 成立，则代理组合的整体成立 | 任意两种版本的组合 |
 | `TRLife.twice_life` | 脱离执行时，其余五项推不出 `k_life` | 一组抽象事实，不来自任何执行 |
+| `TRTwice.five_enough`、`TRHistMade.five_enough_u` | 去掉 `k_life` 的五项成立，就没有失步；不限制一个请求有几个最终响应 | 每个已发生的行为都有相应的声明（`TRTwice.Backed`）；没有逐个证明各协议的提取满足它 |
+| `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提与读到的帧不为空 |
+| `TRFiveVia.five_sides`、`TRFiveVia.five_four`、`TRFiveVia.five_made` | 代理组合上，去掉 `k_life` 的五项成立当且仅当没有失步 | 六项等价原有的前提，并且每条连接上 `k_line` 推出 `k_life`；已接上 HTTP/1.1 与 HTTP/3 的四种组合和按任意次序作答的上游 |
+| `TRHistMade.made_alone`、`TRHistMade.made_fine` | PH-42 的四个执行在正式的来源提取上是失步，仅违反 `k_answer`；三个对照没有失步 | 具体执行 |
+| `TRHistMade.all_sourced`、`TRHistMade.order_u_same` | HTTP/1.1 连接上没有无来源的单位，所以 D(e) 的修订不改变那里的判定 | 读取规则满足 `Solid`，写出的报文不为空 |
+| `TRTwice.twice_calm` | 一个请求有两个最终响应、两端完全一致：`k_life` 不成立，其余五项成立，没有失步 | 一组具体的事实与行为，不来自现有的执行 |
 | `TRRelock.relock_line`、`TRRelock.relock_answer`、`TRRelock.relock_stray`、`TRRelock.relock_out` | 加上服务端的边界承诺之后，四个见证仍各自仅违反一项 | 任意读取规则；后三个的执行里没有承诺 |
 | `TRHistOrder.no_judge_once` | 两个执行使用同一条次序规则，事件与终态也相同，仍然一个是失步、另一个不是 | 规则为每个请求至多回答一次；判定可以是任意命题 |
 | `TRHistSame.same_length`、`TRHistSame.same_pieces`、`TRHistSame.same_trailer`、`TRHistSame.same_head` | 与失步执行相同的客户端与八位组，由读法一致的服务端读取：可达，核心成立，没有失步 | 具体执行，到服务端取走请求为止 |
 | `TRHistSame.settled_fine` | 服务端取走的都是请求的开头、当作整条的正是整个请求，则核心成立且没有失步 | 只写出并取走过请求的事件序列 |
+| `TRHistCover.meant_split`、`TRHistCover.meant_short`、`TRHistCover.meant_pieces`、`TRHistCover.meant_long`、`TRHistCover.late_answer` | 其余六个触发报文不合规的单元的对照：可达，核心成立，没有失步，加上边界承诺后也如此 | 具体执行；前四个的服务端按写出方的方式确定结束位置，只是逻辑上的对照 |
+| `TRHistCover.cover_core`、`TRHistCover.cover_calm` | 请求换成同长度、同位置、同方法的另一个，核心与失步的判断不变 | 任意事件序列，HTTP/1.1 单条连接 |
 | `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
 | `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
@@ -6096,6 +6105,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Byte.v`
 
 `octets_nil`、`octets_cons`、`octets_firstn_mono`、`slice_middle`、`octets_snoc_one`、`octets_mid`、`firstn_at`、`octets_split`、`nth_slice`、`slice_prefix`、`place_bytes`、`place_bytes_state`、`heard_read_in`、`heard_say_in`、`heard_dec_in`、`heard_nonempty`、`span_nonempty`、`spans_disjoint`、`places_apart`、`place_once`、`fit_client_spans`、`fit_server_span`、`fit_request_bytes`、`fit_response_bytes`、`fit_places_apart`。
+### `theories/HSH3Mix.v`
+
+`second_request_decodes`、`second_response_decodes`、`mix_is_a_run`、`mix_writes_client`、`mix_reads_server`、`mix_writes_server`、`mix_reads_client`、`mix_ids`、`mix_no_abandon`、`mix_final`、`mix_one_control_client`、`mix_one_control_server`、`mix_says_both_client`、`mix_says_both_server`、`mix_takes_both_client`、`mix_takes_both_server`、`mix_early_writes_server`、`mix_early_writes_client`、`mix_early_server`、`mix_early_client`、`mix_client_conforms`、`mix_server_conforms`、`mix_is_a_pair`、`mix_upto4_prefix`、`mix_blocked_vs_static`、`mix_requests_differ`、`mix_responses_differ`、`mix_delivery_order`、`mix_answers_in_reverse`、`mix_blocked_does_not_block`、`mix_consistent`、`mix_second_request_origin`、`mix_first_request_origin`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
