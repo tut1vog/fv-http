@@ -93,6 +93,9 @@ Inductive Said : tfact -> Prop :=
 | S_took k c i a e : F k (FTook c i a e) -> Said (TRCommon.Says (TRCommon.Claim None (req c) a e TRCommon.Whole true))
 | S_gave k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> a < length z ->
     Said (TRCommon.Says (TRCommon.Claim (Some (who c i)) (rsp c) a (Nat.min (a + length t) (length z)) (said_ext (a + length t) (length z) false) fin))
+(** Closed before all of it was sent: it is broken, and that is for good. *)
+| S_cut k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> F k (FShut c) -> a < length z -> length z < a + length t ->
+    Said (TRCommon.Says (TRCommon.Claim (Some (who c i)) (rsp c) a (length z) TRCommon.Broken fin))
 | S_going k g z : F k (FGoing g) -> F k (FSent Front ToClient z) -> go_at g < length z ->
     Said (TRCommon.Says (TRCommon.Claim (Some (who Front (go_no g))) (rsp Front) (go_at g) (Nat.min (go_at g + length (go_text g)) (length z)) (if go_up g then TRCommon.Broken else TRCommon.Part) (go_fin g)))
 | S_read k c p i a e fin : F k (FRead c p i a e fin) -> Said (TRCommon.Says (TRCommon.Claim (Some (who c i)) (rsp c) a e TRCommon.Whole fin))
@@ -114,6 +117,7 @@ Inductive Did : tdeed -> Prop :=
 | D_asked k c i a n : F k (FPut c i a n) -> Did (TRDesync.Asked (req c, a) (who c i))
 | D_took k c i a e : F k (FTook c i a e) -> Did (TRDesync.Got (req c) a e true)
 | D_gave k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> a < length z -> Did (TRDesync.Put (rsp c) a (Nat.min (a + length t) (length z)) (done_of (a + length t) (length z) false))
+| D_cut k c p i a t fin z : F k (FGave c p i a t fin) -> F k (FSent c ToClient z) -> F k (FShut c) -> a < length z -> length z < a + length t -> Did (TRDesync.Put (rsp c) a (length z) TRDesync.Cut)
 | D_going k g z : F k (FGoing g) -> F k (FSent Front ToClient z) -> go_at g < length z -> Did (TRDesync.Put (rsp Front) (go_at g) (Nat.min (go_at g + length (go_text g)) (length z)) (if go_up g then TRDesync.Cut else TRDesync.Open_))
 | D_gave_on k c p i a t z : F k (FGave c p i a t false) -> F k (FSent c ToClient z) -> a < length z -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Goes_on)
 | D_gave_over k c p i a t z : F k (FGave c p i a t true) -> F k (FSent c ToClient z) -> a < length z -> F k (FHttp c) -> Did (TRDesync.Then_ false (rsp c, a) TRDesync.Ends_)
@@ -164,9 +168,9 @@ Qed.
 Lemma stands_more (F F' : nat -> ifact -> Prop) c i a : (forall k f, F k f -> F' k f) -> Stands F c i a -> Stands F' c i a.
 Proof. intros H [X|(k & j & a0 & E & X)]; [left; exact X|right; exists k, j, a0; auto]. Qed.
 Theorem said_more (F F' : nat -> ifact -> Prop) x : (forall k f, F k f -> F' k f) -> Said F x -> Said F' x.
-Proof. intros H S. destruct S; [eapply S_put|eapply S_took|eapply S_gave|eapply S_going|eapply S_read|eapply S_reads|eapply S_answer|eapply S_answer_on|eapply S_over|eapply S_over_read|eapply S_relay|eapply S_relay_on|eapply S_fwd]; eauto using stands_more. Qed.
+Proof. intros H S. destruct S; [eapply S_put|eapply S_took|eapply S_gave|eapply S_cut|eapply S_going|eapply S_read|eapply S_reads|eapply S_answer|eapply S_answer_on|eapply S_over|eapply S_over_read|eapply S_relay|eapply S_relay_on|eapply S_fwd]; eauto using stands_more. Qed.
 Theorem did_more (F F' : nat -> ifact -> Prop) x : (forall k f, F k f -> F' k f) -> Did F x -> Did F' x.
-Proof. intros H S. destruct S; [eapply D_put|eapply D_asked|eapply D_took|eapply D_gave|eapply D_going|eapply D_gave_on|eapply D_gave_over|eapply D_read|eapply D_read_on|eapply D_read_over|eapply D_used|eapply D_reads|eapply D_uses|eapply D_made|eapply D_made_on|eapply D_passed|eapply D_passed_on|eapply D_behalf]; eauto using stands_more. Qed.
+Proof. intros H S. destruct S; [eapply D_put|eapply D_asked|eapply D_took|eapply D_gave|eapply D_cut|eapply D_going|eapply D_gave_on|eapply D_gave_over|eapply D_read|eapply D_read_on|eapply D_read_over|eapply D_used|eapply D_reads|eapply D_uses|eapply D_made|eapply D_made_on|eapply D_passed|eapply D_passed_on|eapply D_behalf]; eauto using stands_more. Qed.
 Section GEN.
 Variables (K : Type) (Kok Kq : K -> Prop) (C : HapInc.istages K) (kf : K -> N) (cap : nat).
 Hypotheses (OK : HapInc.IncOk K Kok C) (QOK : HapInc.QuietOk K Kok C Kq) (IO : HapNext.InitOk K C kf) (HR : HeadSpec.HeadReads (HapInc.whole0 K C)).
