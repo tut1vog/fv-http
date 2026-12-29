@@ -14,6 +14,8 @@
     - [OGive j a i gs cl]: in the [i]-th turn it writes what was made for
       [j].  Which [j] may come next is a rule ([orule]): [in_order] is
       HF's, [each_once] any order without repetition;
+    - [OSwitch a i gs]: it leaves HTTP with the answer to the [i]-th entry
+      [a];
     - [OEv e]: any other event, as in [HXPledge.HRun]: with the client's
       reading of a header section, and with what the server holds of a
       response before the content.
@@ -61,15 +63,15 @@ Definition in_order : orule := fun given j => j = len given.
 Definition each_once : orule := fun given j => ~ In j given.
 Definition OWithin (o o' : orule) : Prop := forall given j, o given j -> o' given j.
 
-Inductive oev := OEv (e : hev) | OMake (j : nat) (a : entry) (ps : pieces) | OGive (j : nat) (a : entry) (i : nat) (gs : list rinst) (cl : bool).
+Inductive oev := OEv (e : hev) | OMake (j : nat) (a : entry) (ps : pieces) | OGive (j : nat) (a : entry) (i : nat) (gs : list rinst) (cl : bool) | OSwitch (a : entry) (i : nat) (gs : list rinst).
 Record ost := mkOst { o_two : cconn * sconn; o_made : list (nat * entry * pieces); o_given : list nat }.
 Definition ofresh : ost := mkOst jfresh [] [].
-Definition is_answer (e : hev) : bool := match e with HX (XsAnswer _ _ _) => true | _ => false end.
-Definition turns (e : hev) : list nat := match e with HX (XsSwitch i _) => [i] | _ => [] end.
+Definition is_answer (e : hev) : bool := match e with HX (XsAnswer _ _ _) | HX (XsSwitch _ _) => true | _ => false end.
 
 Inductive OStep (hd : hrule) (g : rules) (o : orule) (c : ccfg) (d : scfg) (x : ost) : oev -> ost -> Prop :=
-| OS_ev e b' : is_answer e = false -> (forall i, In i (turns e) -> o (o_given x) i) -> HStep hd g c d (o_two x) e b' ->
-    OStep hd g o c d x (OEv e) (mkOst b' (o_made x) (o_given x ++ turns e))
+| OS_ev e b' : is_answer e = false -> HStep hd g c d (o_two x) e b' -> OStep hd g o c d x (OEv e) (mkOst b' (o_made x) (o_given x))
+| OS_switch a i gs b' : o (o_given x) i -> nth_error (s_log (snd (o_two x))) i = Some a -> HStep hd g c d (o_two x) (HX (XsSwitch i gs)) b' ->
+    OStep hd g o c d x (OSwitch a i gs) (mkOst b' (o_made x) (o_given x ++ [i]))
 | OS_make j a ps : nth_error (s_log (snd (o_two x))) j = Some a -> OStep hd g o c d x (OMake j a ps) (mkOst (o_two x) (o_made x ++ [(j, a, ps)]) (o_given x))
 | OS_give j a i gs cl : let s := snd (o_two x) in
     In (j, a, pairs gs) (o_made x) -> o (o_given x) j -> (j = i \/ s_pre s = []) ->
@@ -83,18 +85,18 @@ Inductive ORun (hd : hrule) (g : rules) (o : orule) (c : ccfg) (d : scfg) : list
 Theorem order_more hd g o o' c d t x : OWithin o o' -> ORun hd g o c d t x -> ORun hd g o' c d t x.
 Proof.
   intros W. induction 1 as [|t x e x' _ IH S]; [constructor|]. econstructor; [exact IH|].
-  destruct S; [apply OS_ev|apply OS_make|eapply OS_give]; eauto.
+  destruct S; [apply OS_ev|apply OS_switch|apply OS_make|eapply OS_give]; eauto.
 Qed.
 Lemma order_within : forall hd g c d t x, ORun hd g in_order c d t x -> ORun hd g in_order c d t x /\ o_given x = seq 0 (len (o_given x)).
 Proof.
   intros hd g c d t x R. split; [exact R|]. induction R as [|t x e x' _ IH S]; [reflexivity|].
-  destruct S as [e b' _ T _|j a ps _|j a i gs cl s _ T _ _ _ _ _ _ _]; cbn [o_given]; try exact IH.
-  - destruct e as [e| |]; [destruct e|..]; cbn [turns] in *; rewrite ?app_nil_r; try exact IH. rewrite length_app, seq_app, <- IH. cbn. f_equal. f_equal. exact (T _ (or_introl eq_refl)).
+  destruct S as [e b' _ _|a i gs b' T _ _|j a ps _|j a i gs cl s _ T _ _ _ _ _ _ _]; cbn [o_given]; try exact IH.
+  - rewrite length_app, seq_app, <- IH. cbn. f_equal. f_equal. exact T.
   - rewrite length_app, seq_app, <- IH. cbn. f_equal. f_equal. exact T.
 Qed.
 
 (** ** Without the sources (HFX114) *)
-Definition ev_plain (e : oev) : list hev := match e with OEv e => [e] | OMake _ _ _ => [] | OGive _ _ i gs cl => [HX (XsAnswer i gs cl)] end.
+Definition ev_plain (e : oev) : list hev := match e with OEv e => [e] | OMake _ _ _ => [] | OGive _ _ i gs cl => [HX (XsAnswer i gs cl)] | OSwitch _ i gs => [HX (XsSwitch i gs)] end.
 Definition plain (t : list oev) : list hev := flat_map ev_plain t.
 Definition loosen (g : rules) : rules := mkRules (R_write g) (R_read g) (R_recv g) (mkSrule (fun _ _ _ _ => True) (sr_switch (R_reply g)) (sr_early (R_reply g))) (R_last g).
 (** The same without the entries of [HXPledge], which only record. *)
@@ -110,9 +112,10 @@ Proof. unfold GWithin, WWithin, Within, KWithin, SWithin, LWithin, loosen. cbn. 
 Theorem plain_run hd g o c d t x : ORun hd g o c d t x -> HRun hd (loosen g) c d (plain t) (o_two x) /\ len (o_given x) = s_done (snd (o_two x)).
 Proof.
   induction 1 as [|t x e x' _ (IH & L) S]; [split; [constructor|reflexivity]|]. unfold plain in *. rewrite flat_map_app. cbn [flat_map]. rewrite app_nil_r.
-  destruct S as [e b' A T S|j a ps J|j a i gs cl s M T P Pl W Lt N C B]; cbn [ev_plain o_two o_given].
+  destruct S as [e b' A S|a i gs b' T N S|j a ps J|j a i gs cl s M T P Pl W Lt N C B]; cbn [ev_plain o_two o_given].
   - split; [econstructor; [exact IH|exact (hstep_more _ _ _ _ _ _ _ _ (loose_within g) S)]|]. pose proof (step_state _ _ _ _ _ _ _ S) as St.
-    destruct e as [e| |]; [destruct e|..]; try discriminate A; cbn [turns]; destruct St as (-> & _); rewrite ?app_nil_r; try exact L. rewrite length_app, L. cbn. lia.
+    destruct e as [e| |]; [destruct e|..]; try discriminate A; destruct St as (-> & _); exact L.
+  - split; [econstructor; [exact IH|exact (hstep_more _ _ _ _ _ _ _ _ (loose_within g) S)]|]. destruct (step_state _ _ _ _ _ _ _ S) as (-> & _). rewrite length_app, L. cbn. lia.
   - rewrite app_nil_r. auto.
   - split; [|rewrite length_app, L; cbn; lia]. econstructor; [exact IH|]. split; [reflexivity|]. split; [|split; [exact B|reflexivity]]. cbn [Gives]. split; [exact Pl|]. split; [exact W|].
     destruct Pl as (_ & -> & _). apply nth_error_Some in Lt. fold s. destruct (nth_error (s_log s) (s_done s)) as [a0|]; [|now destruct Lt]. exists a0. split; [reflexivity|exact I].
@@ -122,13 +125,15 @@ Qed.
 Theorem order_std hd g c d t x : ORun hd g in_order c d t x -> HRun hd g c d (plain t) (o_two x).
 Proof.
   induction 1 as [|t x e x' R IH S]; [constructor|]. pose proof (proj2 (plain_run _ _ _ _ _ _ _ R)) as L. unfold plain in *. rewrite flat_map_app. cbn [flat_map]. rewrite app_nil_r.
-  destruct S as [e b' A T S|j a ps J|j a i gs cl s M T P Pl W Lt N C B]; cbn [ev_plain o_two].
+  destruct S as [e b' A S|a i gs b' T N S|j a ps J|j a i gs cl s M T P Pl W Lt N C B]; cbn [ev_plain o_two].
+  - econstructor; [exact IH|exact S].
   - econstructor; [exact IH|exact S].
   - rewrite app_nil_r. exact IH.
   - econstructor; [exact IH|]. split; [reflexivity|]. split; [|split; [exact B|reflexivity]]. cbn [Gives]. split; [exact Pl|]. split; [exact W|]. unfold in_order in T. fold s in L. rewrite L in T. subst j. exists a. auto.
 Qed.
 (** Each answer is made just before it is written. *)
-Definition ev_sourced (l : list entry) (e : hev) : list oev := match e with HX (XsAnswer i gs cl) => let a := nth i l (Idled []) in [OMake i a (pairs gs); OGive i a i gs cl] | e => [OEv e] end.
+Definition ev_sourced (l : list entry) (e : hev) : list oev := match e with HX (XsAnswer i gs cl) => let a := nth i l (Idled []) in [OMake i a (pairs gs); OGive i a i gs cl]
+  | HX (XsSwitch i gs) => [OSwitch (nth i l (Idled [])) i gs] | e => [OEv e] end.
 Definition ev_entry (e : hev) : list entry := match e with HX (XsTake _ a _ _ _ _) => [a] | _ => [] end.
 Fixpoint sourced_from (l : list entry) (t : list hev) : list oev := match t with [] => [] | e :: t => ev_sourced l e ++ sourced_from (l ++ ev_entry e) t end.
 Definition sourced : list hev -> list oev := sourced_from [].
@@ -144,7 +149,10 @@ Theorem std_order hd g c d t b : HRun hd g c d t b -> exists x, ORun hd g in_ord
 Proof.
   induction 1 as [|t b e b' G0 (x & R & <-) S]; [exists ofresh; split; [constructor|reflexivity]|]. unfold sourced. rewrite sourced_app. cbn [sourced_from app]. rewrite app_nil_r, (entries_log _ _ _ _ _ _ G0). fold (sourced t).
   pose proof (proj2 (plain_run _ _ _ _ _ _ _ R)) as L. destruct (is_answer e) eqn:A.
-  - destruct e as [e| |]; try discriminate A. destruct e; try discriminate A. destruct S as (_ & (Pl & W & a & N & C) & B & ->). cbn [server_ev] in B. pose proof (proj1 (proj2 Pl)) as Ei. subst i. set (s := snd (o_two x)) in *.
+  - destruct e as [e| |]; try discriminate A. destruct e; try discriminate A.
+    2: { pose proof S as (_ & ((_ & E1 & _) & _ & a & N & _) & _). subst i. eexists. cbn [ev_sourced]. rewrite (nth_error_nth _ _ (Idled []) N).
+      split; [econstructor; [exact R|apply (OS_switch hd g in_order c d x a _ gs b'); [unfold in_order; symmetry; exact L|exact N|exact S]]|reflexivity]. }
+    destruct S as (_ & (Pl & W & a & N & C) & B & ->). cbn [server_ev] in B. pose proof (proj1 (proj2 Pl)) as Ei. subst i. set (s := snd (o_two x)) in *.
     assert (Lt : s_done s < len (s_log s)) by (apply nth_error_Some; congruence).
     set (x1 := mkOst (o_two x) (o_made x ++ [(s_done s, a, pairs gs)]) (o_given x)).
     assert (R1 : ORun hd g in_order c d (sourced t ++ [OMake (s_done s) a (pairs gs)]) x1) by (econstructor; [exact R|now apply OS_make]).
@@ -153,14 +161,13 @@ Proof.
     + apply in_or_app. right. now left.
     + unfold in_order. symmetry. exact L.
     + now left.
-  - assert (E : ev_sourced (s_log (snd (o_two x))) e = [OEv e]) by (destruct e as [e| |]; [destruct e|..]; try discriminate A; reflexivity). rewrite E. eexists. split; [econstructor; [exact R|apply (OS_ev hd g in_order c d x e b' A); [|exact S]]|reflexivity].
-    intros i I. destruct e as [e| |]; [destruct e|..]; cbn [turns] in I; try destruct I as [<-|[]]; try contradiction. destruct S as (_ & ((_ & E1 & _) & _) & _). unfold in_order. congruence.
+  - assert (E : ev_sourced (s_log (snd (o_two x))) e = [OEv e]) by (destruct e as [e| |]; [destruct e|..]; try discriminate A; reflexivity). rewrite E. eexists. split; [econstructor; [exact R|apply (OS_ev hd g in_order c d x e b' A); exact S]|reflexivity].
 Qed.
 
 (** ** Three facts (HFX115) *)
 Definition ev_made (e : oev) : list (rinst * (nat * bool)) := match e with
   | OGive j a _ gs _ => map (fun x => (x, (j, asked a))) gs
-  | OEv (HX (XsSwitch i gs)) => map (fun x => (x, (i, true))) gs
+  | OSwitch a i gs => map (fun x => (x, (i, asked a))) gs
   | OEv (HEarly x _ _) => [(x, (ri_group x, true))]
   | _ => [] end.
 Definition Made_for (t : list oev) (x : rinst) (j : nat) : Prop := exists b, In (x, (j, b)) (flat_map ev_made t).
@@ -169,13 +176,14 @@ Definition Credited (t : list oev) (x : rinst) (i : nat) : Prop := exists r f m,
 
 Lemma is_answer_gens e : (exists hd g c d b b', HStep hd g c d b e b') -> is_answer e = false -> map fst (ev_made (OEv e)) = gens (strip [e]).
 Proof.
-  intros (hd & g & c & d & b & b' & S) A. destruct e as [e| |]; [destruct e|..]; try discriminate A; try reflexivity; [|destruct S as (E & _); discriminate E]. cbn. rewrite map_map, app_nil_r. apply map_id.
+  intros (hd & g & c & d & b & b' & S) A. destruct e as [e| |]; [destruct e|..]; try discriminate A; try reflexivity. destruct S as (E & _). discriminate E.
 Qed.
 Lemma made_gens hd g o c d t x : ORun hd g o c d t x -> map fst (flat_map ev_made t) = gens (wire t).
 Proof.
   induction 1 as [|t x e x' _ IH S]; [reflexivity|]. unfold wire, gens, plain in *. rewrite !flat_map_app, strip_app, flat_map_app, map_app, IH. f_equal. cbn [flat_map]. rewrite !app_nil_r.
-  destruct S as [e b' A _ S|j a ps _|j a i gs cl]; cbn [ev_plain].
+  destruct S as [e b' A S|a i gs b' _ _ _|j a ps _|j a i gs cl]; cbn [ev_plain].
   - apply is_answer_gens; [eauto 8|exact A].
+  - cbn. rewrite map_map, app_nil_r. apply map_id.
   - reflexivity.
   - cbn. rewrite map_map, app_nil_r. apply map_id.
 Qed.
@@ -193,6 +201,38 @@ Theorem made_once hd g o c d t y x j j' : ORun hd g o c d t y -> Made_for t x j 
 Proof. intros R (b & I) (b' & I'). pose proof (source_one _ _ _ _ _ _ _ _ _ _ R I I'). congruence. Qed.
 Theorem source_once hd g o c d t y x v v' : ORun hd g o c d t y -> Made t x v -> Made t x v' -> v = v'.
 Proof. intros R (j & b & I & ->) (j' & b' & I' & ->). pose proof (source_one _ _ _ _ _ _ _ _ _ _ R I I') as E. injection E as -> ->. reflexivity. Qed.
+(** The mark is that of the entry of the log ([HFSeq.asked]), whichever
+    way the response was given.  Only one given before the content has no
+    entry yet; there the server is in a request, whose header section it
+    has read. *)
+Lemma log_nth hd g c d t t' b b' j a : HRun hd g c d t b -> HRun hd g c d (t ++ t') b' -> nth_error (s_log (snd b)) j = Some a -> nth_error (s_log (snd b')) j = Some a.
+Proof.
+  intros R R' N. rewrite <- (entries_log _ _ _ _ _ _ R) in N. rewrite <- (entries_log _ _ _ _ _ _ R'), flat_map_app, nth_error_app1; [exact N|]. apply nth_error_Some. congruence.
+Qed.
+Theorem source_asked hd g o c d t y x j b : ORun hd g o c d t y -> In (x, (j, b)) (flat_map ev_made t) ->
+  (exists a, nth_error (s_log (snd (o_two y))) j = Some a /\ b = asked a) \/
+  (b = true /\ j = ri_group x /\ exists t1 cl f t2 y1 q, t = t1 ++ OEv (HEarly x cl f) :: t2 /\ ORun hd g o c d t1 y1 /\ s_mode (snd (o_two y1)) = Bodying q /\ j = len (s_log (snd (o_two y1)))).
+Proof.
+  intros R. induction R as [|t y e y' R IH S]; [intros []|]. rewrite flat_map_app. cbn [flat_map]. rewrite app_nil_r. intros [I|I]%in_app_or.
+  - destruct (IH I) as [(a & N & E)|(E & J & t1 & cl & f & t2 & y1 & q & -> & X)]; [left|right].
+    + exists a. split; [|exact E]. pose proof (proj1 (plain_run _ _ _ _ _ _ _ R)) as P. pose proof (proj1 (plain_run _ _ _ _ _ _ _ (OR_step _ _ _ _ _ _ _ _ _ R S))) as P'. unfold plain in P'. rewrite flat_map_app in P'. exact (log_nth _ _ _ _ _ _ _ _ _ _ P P' N).
+    + split; [exact E|]. split; [exact J|]. exists t1, cl, f, (t2 ++ [e]), y1, q. split; [now rewrite <- app_assoc|exact X].
+  - assert (K : forall a, nth_error (s_log (snd (o_two y))) j = Some a -> nth_error (s_log (snd (o_two y'))) j = Some a).
+    { intros a N. pose proof (proj1 (plain_run _ _ _ _ _ _ _ R)) as P. pose proof (proj1 (plain_run _ _ _ _ _ _ _ (OR_step _ _ _ _ _ _ _ _ _ R S))) as P'. unfold plain in P'. rewrite flat_map_app in P'. exact (log_nth _ _ _ _ _ _ _ _ _ _ P P' N). }
+    destruct S as [e b' A S|a i gs b' T N S|j0 a ps J|j0 a i gs cl s M T P Pl W Lt N C B]; cbn [ev_made] in I.
+    + destruct e as [e|x0 cl f|]; [destruct e; destruct I| |destruct I]. destruct I as [I|[]]. injection I as -> <- <-. right. destruct S as (S & q & M & _). destruct S as ((Pl & _) & _). destruct Pl as (_ & G1 & G2 & _).
+      split; [reflexivity|]. split; [reflexivity|]. exists t, cl, f, [], y, q. split; [reflexivity|]. split; [exact R|]. split; [exact M|congruence].
+    + apply in_map_iff in I as (x' & Ex & _). injection Ex as _ <- <-. left. exists a. split; [exact (K _ N)|reflexivity].
+    + destruct I.
+    + apply in_map_iff in I as (x' & Ex & _). injection Ex as _ <- <-. left. exists a. split; [exact (K _ N)|reflexivity].
+Qed.
+(** An entry about no request is the source of no response. *)
+Corollary idle_no_source hd g o c d t y x j m : ORun hd g o c d t y -> nth_error (s_log (snd (o_two y))) j = Some (Idled m) -> Made_for t x j ->
+  (forall cl f, ~ In (OEv (HEarly x cl f)) t) -> Made t x None /\ ~ Made t x (Some j).
+Proof.
+  intros R N (b & I) E. destruct (source_asked _ _ _ _ _ _ _ _ _ _ R I) as [(a & N' & ->)|(_ & _ & t1 & cl & f & t2 & y1 & q & -> & _)]; [|exfalso; apply (E cl f), in_or_app; right; now left].
+  assert (a = Idled m) by congruence. subst a. assert (M : Made t x None) by (exists j, false; auto). split; [exact M|]. intros M'. discriminate (source_once _ _ _ _ _ _ _ _ _ _ R M M').
+Qed.
 (** It is known if there is a response, and stays as it was. *)
 Theorem source_some hd g o c d t y x : ORun hd g o c d t y -> (In x (gens (wire t)) <-> exists v, Made t x v).
 Proof.
@@ -217,11 +257,9 @@ Proof.
   pose proof (proj2 (plain_run _ _ _ _ _ _ _ R)) as L.
   assert (G : forall s i gs, Placed s i gs -> In x gs -> ri_group x = i).
   { intros s i gs (_ & _ & E) J. apply (in_map key) in J. rewrite E, insts_keys in J by (unfold news; now rewrite !length_map). apply in_map_iff in J as (n & J & _). unfold key in J. congruence. }
-  destruct S as [e b' A T S|j0 a ps J|j0 a i gs cl s M T P Pl W Lt N C B]; cbn [ev_made] in I.
-  - destruct e as [e| |]; [destruct e|..]; try destruct I.
-    + apply in_map_iff in I as (x' & Ex & I); injection Ex as -> -> _. destruct S as (_ & (Pl & _) & _). symmetry. exact (G _ _ _ Pl I).
-    + congruence.
-    + contradiction.
+  destruct S as [e b' A S|a i gs b' T N S|j0 a ps J|j0 a i gs cl s M T P Pl W Lt N C B]; cbn [ev_made] in I.
+  - destruct e as [e| |]; [destruct e|..]; try destruct I; [congruence|contradiction].
+  - apply in_map_iff in I as (x' & Ex & I); injection Ex as -> -> _. destruct S as (_ & (Pl & _) & _). symmetry. exact (G _ _ _ Pl I).
   - destruct I.
   - apply in_map_iff in I as (x' & Ex & I); injection Ex as -> -> _. rewrite (G _ _ _ Pl I). unfold in_order in T. fold s in L. rewrite T, L. symmetry. exact (proj1 (proj2 Pl)).
 Qed.
@@ -253,7 +291,7 @@ Qed.
 Theorem made_before hd g o c d t1 j a i gs cl t2 y : ORun hd g o c d (t1 ++ OGive j a i gs cl :: t2) y -> In (OMake j a (pairs gs)) t1 /\ exists tk, In tk (takes (wire t1)) /\ tk_num tk = j /\ tk_entry tk = a.
 Proof.
   intros R. change (OGive j a i gs cl :: t2) with ([OGive j a i gs cl] ++ t2) in R. rewrite app_assoc in R. destruct (order_split _ _ _ _ _ _ _ _ R) as (y1 & R1). clear R.
-  inversion R1 as [E|t0 y0 e0 y2 R0 S E]; [destruct t1; discriminate E|]. apply app_inj_tail in E as [-> ->]. inversion S as [| |? ? ? ? ? s M T P Pl W Lt N C B]; subst. assert (N' : nth_error (s_log (snd (o_two y0))) j = Some a) by exact N.
+  inversion R1 as [E|t0 y0 e0 y2 R0 S E]; [destruct t1; discriminate E|]. apply app_inj_tail in E as [-> ->]. inversion S as [| | |? ? ? ? ? s M T P Pl W Lt N C B]; subst. assert (N' : nth_error (s_log (snd (o_two y0))) j = Some a) by exact N.
   split; [exact (made_list _ _ _ _ _ _ _ R0 _ _ _ M)|]. destruct (reply_nums _ _ _ _ _ (hrun_strip _ _ _ _ _ _ (proj1 (plain_run _ _ _ _ _ _ _ R0)))) as (_ & _ & Lg & Nm). fold (wire t1) in Lg, Nm.
   assert (Lj : j < len (takes (wire t1))) by (rewrite <- (length_map tk_entry), Lg; apply nth_error_Some; congruence).
   destruct (nth_error (takes (wire t1)) j) as [tk|] eqn:Nt; [|apply nth_error_None in Nt; lia]. exists tk. split; [exact (nth_error_In _ _ Nt)|]. pose proof (map_nth_error tk_entry _ _ Nt) as Ne. rewrite Lg in Ne.
@@ -262,8 +300,8 @@ Qed.
 (** The turns, each with its request. *)
 Theorem once_each hd g c d t y : ORun hd g each_once c d t y -> NoDup (o_given y).
 Proof.
-  induction 1 as [|t y e y' _ IH S]; [constructor|]. destruct S as [e b' _ T _|j a ps _|j a i gs cl s _ T]; cbn [o_given]; [|exact IH|].
-  - destruct e as [e| |]; [destruct e|..]; cbn [turns] in *; rewrite ?app_nil_r; try exact IH. apply NoDup_app; [exact IH|constructor; [intros []|constructor]|]. intros k K [<-|[]]. exact (T _ (or_introl eq_refl) K).
+  induction 1 as [|t y e y' _ IH S]; [constructor|]. destruct S as [e b' _ _|a i gs b' T _ _|j a ps _|j a i gs cl s _ T]; cbn [o_given]; [exact IH| |exact IH|].
+  - apply NoDup_app; [exact IH|constructor; [intros []|constructor]|]. intros k K [<-|[]]. exact (T K).
   - apply NoDup_app; [exact IH|constructor; [intros []|constructor]|]. intros k K [<-|[]]. exact (T K).
 Qed.
 

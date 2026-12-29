@@ -22,6 +22,9 @@
     [crossed_final]: for which request the server gave its last response,
     and with which one the client is done.
 
+    [idle_switch]: an answer to no request that switches; its source is
+    none ([HXOrder.source_asked]).
+
     Whether an execution is safe is not said here. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response RRole H1Ser HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFXRun HFXInst HFXOctets HFXPairEx QARead QAKeep QARecv HXWrite HXReply HXPledge HXFinal HXOrder.
@@ -34,9 +37,9 @@ Section Steps.
 Variables (o : orule) (c : ccfg) (d : scfg).
 Lemma ghf_step b e b' : XStep c d b e b' -> len (s_in (snd b)) <= len (s_all (snd b)) -> GStep (ghf c d) c d b e b'.
 Proof. intros X K. apply gstep_std, rstep_write, rstep_std. exact (proj2 (step_std _ _ _ _ _ K) X). Qed.
-Lemma o_ev t b m v e b' : ORun hstd (ghf c d) o c d t (mkOst b m v) -> XStep c d b e b' -> is_early e = false -> is_answer (HX e) = false -> turns (HX e) = [] -> ORun hstd (ghf c d) o c d (t ++ [OEv (HX e)]) (mkOst b' m v).
+Lemma o_ev t b m v e b' : ORun hstd (ghf c d) o c d t (mkOst b m v) -> XStep c d b e b' -> is_early e = false -> is_answer (HX e) = false -> ORun hstd (ghf c d) o c d (t ++ [OEv (HX e)]) (mkOst b' m v).
 Proof.
-  intros R X Ne A T. rewrite <- (app_nil_r v), <- T. econstructor; [exact R|]. apply (OS_ev _ _ _ _ _ (mkOst b m v) (HX e) b' A); [rewrite T; intros i []|].
+  intros R X Ne A. econstructor; [exact R|]. apply (OS_ev _ _ _ _ _ (mkOst b m v) (HX e) b' A).
   split; [exact Ne|]. apply ghf_step; [exact X|]. destruct (reply_before _ _ _ _ _ (hrun_strip _ _ _ _ _ _ (proj1 (plain_run _ _ _ _ _ _ _ R)))) as (_ & E & _). apply (f_equal (@List.length _)) in E. rewrite length_skipn in E. cbn [o_two] in *. lia.
 Qed.
 Lemma o_make t b m v j a ps : ORun hstd (ghf c d) o c d t (mkOst b m v) -> nth_error (s_log (snd b)) j = Some a -> ORun hstd (ghf c d) o c d (t ++ [OMake j a ps]) (mkOst b (m ++ [(j, a, ps)]) v).
@@ -80,7 +83,7 @@ Definition alike : list oev := alike_half ++ OMake 0 (ent 0) [pa] :: turn 0 1 pa
 Definition alike_own : list oev := before2 ++ OMake 0 (ent 0) [pa] :: turn 0 0 pa 0 ++ OMake 1 (ent 1) [pa] :: turn 1 1 pa (len ok3).
 
 Ltac oe e := match goal with R : ORun _ _ ?o _ _ ?t (mkOst ?b ?m ?v) |- _ => let X := fresh "X" in ev X cl2 origin2 b e; match type of X with XStep _ _ _ _ ?b' =>
-  let R' := fresh "R" in pose proof (o_ev o cl2 origin2 t b m v e b' R X eq_refl eq_refl eq_refl) as R'; clear R X end end.
+  let R' := fresh "R" in pose proof (o_ev o cl2 origin2 t b m v e b' R X eq_refl eq_refl) as R'; clear R X end end.
 Ltac om j a ps := match goal with R : ORun _ _ ?o _ _ ?t (mkOst ?b ?m ?v) |- _ => let R' := fresh "R" in pose proof (o_make o cl2 origin2 t b m v j a ps R ltac:(vm_compute; reflexivity)) as R'; clear R; cbn [app] in R' end.
 Ltac member := cbn; repeat first [left; reflexivity | right].
 Ltac og j q p := match goal with R : ORun _ _ ?o _ _ ?t (mkOst (?k, ?s) ?m ?v) |- _ => let R' := fresh "R" in
@@ -132,6 +135,26 @@ Proof.
   split; [vm_compute; tauto|]. split.
   - exists (resp 0 pb 0). split; [vm_compute; tauto|]. exists true. vm_compute. tauto.
   - intros (x & _ & (b & I)). vm_compute in I. destruct I as [I|[]]. discriminate I.
+Qed.
+
+(** An entry that is about no request, here because the server waited too
+    long, is answered with a switch.  No rule for the text forbids it.  The
+    response is written, and it was made for no request. *)
+Definition loose : rules := mkRules freely any kany sany lany.
+Definition idle_x : rinst := mkRinst 0 0 r502 t502 0.
+Definition idle_switch : list oev := [OEv (HX (XsTake 0 (Idled []) 0 0 Reading false)); OSwitch (Idled []) 0 [idle_x]].
+Theorem idle_switch_run c d : exists x, ORun hstd loose in_order c d idle_switch x /\ nth_error (s_log (snd (o_two x))) 0 = Some (Idled []).
+Proof.
+  eexists. split.
+  1: eapply (OR_step _ _ _ _ _ [_]).
+  - eapply (OR_step _ _ _ _ _ []); [constructor|]. apply OS_ev; [reflexivity|]. split; [reflexivity|]. split; [|split; [reflexivity|cbn; auto]].
+    split; [split; [reflexivity|split; [intros q Q; discriminate Q|exact I]]|]. split; [exists []; reflexivity|apply fin_same].
+  - apply OS_switch; [reflexivity|reflexivity|]. split; [reflexivity|]. split; [|split; [exists []; reflexivity|reflexivity]]. split; [repeat split|]. split; [reflexivity|]. exists (Idled []). split; [reflexivity|exact I].
+  - reflexivity.
+Qed.
+Theorem idle_switch_source : gens (wire idle_switch) = [idle_x] /\ Made idle_switch idle_x None /\ forall j, ~ Made idle_switch idle_x (Some j).
+Proof.
+  split; [reflexivity|]. split; [exists 0, false; split; [now left|reflexivity]|]. intros j (k & b & [E|[]] & F). injection E as <- <-. discriminate F.
 Qed.
 
 (** In all of them both ends agree on where each request ends: the server

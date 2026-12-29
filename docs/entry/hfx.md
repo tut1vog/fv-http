@@ -519,17 +519,19 @@
 | `HXOrder.order_std`、`HXOrder.std_order` | 取标准次序时与 `HXPledge.HRun` 双向相同 | 次序规则取 `in_order` |
 | `HXOrder.plain_run`、`HXOrder.order_more` | 去掉来源后是放宽响应内容条件的 `HRun` 执行；规则放宽，执行只增不减 | 无 |
 | `HXOrder.made_once`、`HXOrder.source_once`、`HXOrder.source_some`、`HXOrder.source_stays` | 写出的每个响应恰有一个来源，执行延长时不变 | 无 |
+| `HXOrder.source_asked`、`HXOrder.idle_no_source` | 来源标记与日志项一致，包括协议切换；不涉及请求的日志项不作为来源 | 后一条排除提前响应 |
 | `HXOrder.made_before`、`HXOrder.one_place` | 写出之前已为已取走的请求生成；一个八位组只属于一个响应 | 无 |
 | `HXOrder.in_order_turn`、`HXOrder.once_each` | 标准次序下来源就是写出的次序；`each_once` 下每个请求至多回答一次 | 相应的次序规则 |
 | `HXOrderEx.straight_story`、`HXOrderEx.ahead_story`、`HXOrderEx.crossed_story`、`HXOrderEx.crossed_half_story`、`HXOrderEx.alike_story`、`HXOrderEx.cuts_agree` | 对照执行中每条响应的来源与归属；两端的请求边界一致 | 实例 |
 | `HXOrder.final_for_some`、`HXOrder.in_order_final` | 服务器给出的最终响应是为哪个请求；标准次序下与 `HXFinal.Server_final` 相同 | 后一条要求次序规则取 `in_order` |
 | `HXOrder.as_exec_runs` | 完整保存的执行 `HXOrder.oexec` 去掉来源后是 `HXPledge.exec` 的执行 | 无 |
+| `HXOrderEx.idle_switch_run`、`HXOrderEx.idle_switch_source` | 用协议切换回答空闲超时的执行，其响应没有请求来源 | 放宽的规则 |
 | `HXOrderEx.crossed_final` | 客户端已结束第一个请求，而服务器只为第二个请求给出过最终响应 | 实例 |
 | `HXOrderEx.no_look`、`HXOrderEx.only_free` | 连接上的事件不能确定来源；错序执行在标准次序下不可达 | 实例 |
 
 <!-- entry limitations-scope 3794 -->
 
-- **响应来源与回答次序（HF-X 补充 G4）**：只涉及一条 HTTP/1.1 连接，没有代理一侧；没有多余的响应。引用或导出时须给出完整的 `HXOrder.oexec`（五条规则、头部规则、次序规则、双方配置与事件）。`HXOrder` 只给出执行事实，不判断是否失步；“错序执行只违反 SD 核心的 `k_answer`”还没有证明，由 SD-TR 与 X-A 承担。
+- **响应来源与回答次序（HF-X 补充 G4）**：只涉及一条 HTTP/1.1 连接，没有代理一侧；没有多余的响应。引用或导出时须给出完整的 `HXOrder.oexec`（五条规则、头部规则、次序规则、双方配置与事件）。`HXOrder.plain_run` 投影到放宽的规则，读取方的承诺不能由此直接搬用。`HXOrder` 只给出执行事实，不判断是否失步；“错序执行只违反 SD 核心的 `k_answer`”还没有证明，由 SD-TR 与 X-A 承担。
 
 <!-- entry roadmap-done 2304 -->
 | HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），待评审 | 生成与写出分开；回答次序可替换，标准值双向退回；三个独立事实；四种对照执行。后续：SD-TR 改用来源事实，X-A 完成 PH-42 见证 | [`hf-x-g4.md`](hf-x-g4.md) |
