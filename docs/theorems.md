@@ -5627,7 +5627,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `QARead.every_rule` | 对最宽的规则成立，等价于对每个规则成立 | 同上 |
 | `QAKeep.octet_origin`、`QAKeep.span_once`、`QAKeep.gens_key`、`QAKeep.one_final` | 八位组来源唯一且先写后到，不被读两次；响应实例唯一；每个条目至多一条最终响应 | 任意读取规则 |
 | `QADiffer.off_shown`、`QADiffer.cut_shown` | 长度取错时有边界读错的执行，HF-X 没有这条执行 | 抽象规则 |
-| `QADiffer.framed_core` | 边界没有读错，当且仅当 SD-TR 的 `Core` 成立 | `TRCut` 的系统 |
+| `QADiffer.framed_core`、`QADiffer.framed_core2` | 边界没有读错，当且仅当 SD-TR 的 `Core`（或不含代理提交的 `Core2`）成立 | `TRCut` 的系统，执行与历史走到同一处 |
+| `QAPair.qa_pair_std` | 两侧取标准规则时，代理的参数化执行与 `HFXProxy.PRun` 相同 | 两跳 HTTP/1.1，任意代理程序、任意交错 |
+| `QAPair.qa_pair_down`、`QAPair.qa_pair_up` | 每条连接的投影是它自己规则下的合法执行 | 任意两个请求读取规则 |
+| `QAPair.traced` | 给出的响应可以追溯到上游的请求与它的来源登记 | 同上 |
+| `QABound.look_enough` | 观察相同，则边界事实的成立与否相同，前缀也包括在内 | 同上 |
+| `QABound.cuts_std` | HF-X 的代理执行中，每条连接的请求边界都正确 | 两跳 HTTP/1.1 |
+| `QATold.boundary_events`、`QATold.boundary_all` | 对应的历史满足 `Boundary`，当且仅当每条连接的请求边界都正确 | 规则取走非空内容（`QABound.Solid`） |
+| `QAPairEx.both_sides` | 下游、上游、双方的长度偏差都有组合执行，各自只影响所在的连接 | 抽象规则，具体代理程序 |
+| `QAPairEx.read_otherwise` | 边界与八位组来源都正确，读到的请求仍可以不同 | 具体执行，抽象规则 |
 
 ## HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80）
 

@@ -550,7 +550,8 @@
 - **两种投影与两种重置（HS649）**：消息半边相同**不**蕴含判定相同（F300 已撤回原说法），`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`；安全证明正式用 `HSH2Stop.obs_wire`，`HSH2Proj.obs_chrono` 只作消息接口。`HSH2Cond` 的 `f_both_reset` 要求两端都发过重置，比「两端一致认为流已终止」强，`HSH2Bound.gives_up_not_faithful` 说明它排除了合法的单边重置执行。`HSH2Stop.abort_is_recorded` 只是状态记录正确：`HSH2Bound.gives_up_open` 说那条执行上两种观察都不完整。F299 的否定结论只针对代理选的上游来源，纯源站内部的生成来源仍是语义缺口。
 
 - **语义适用性审查 QA-I**：`QASound.safe_sound` 只涉及响应内容的错误交付，不涉及请求边界、响应结束与内容改写；两跳都是 HTTP/1.1，用 HCC-X v0.1 的两跳判定，每次只取 0 号上游连接。审计查明的缺口：HF-X 的读取规则没有参数，读错请求边界的实现无法表达（单条连接上已由 QA-II-A 追加参数化的执行）；HF-X 没有正文内的读取位置；观察不记录写出量与到达量。见 [`qa-i.md`](qa-i.md#remaining)。
-- **语义适用性审查 QA-II-A**：只有 HTTP/1.1 的单条连接，只替换请求的读取；`HFXProxy.PRun` 的上游连接仍是标准连接，正文内的读取位置没有解决；非标准规则是抽象的，没有证明某个实现的读取可以写成这样的规则。见 [`qa-ii-a.md`](qa-ii-a.md#limits)。
+- **语义适用性审查 QA-II-A**：只有 HTTP/1.1 的单条连接，只替换请求的读取，结构性质也只对这一类规则成立；正文内的读取位置没有解决；非标准规则是抽象的，没有证明某个实现的读取可以写成这样的规则。见 [`qa-ii-a.md`](qa-ii-a.md#limits)。
+- **语义适用性审查 QA-II-B**：两跳都是 HTTP/1.1，响应的读取仍是标准规则；与 SD-2.0 的对应只涉及 `Boundary`，要求规则取走非空内容，被拒绝与被跳过的内容不计入；没有证明任意执行有忠实的 `Core2` 历史，也没有把边界错误与错误交付联系起来。见 [`qa-ii-b.md`](qa-ii-b.md#limits)。
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
