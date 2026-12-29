@@ -5,20 +5,34 @@ G5 与 SD-TR 分别定义了“服务器已确定请求在哪里结束”；G4 �
 | 文件 | 编号 | 内容 |
 | --- | --- | --- |
 | `theories/HXOrderPledge.v` | HFX130 | 回答次序可替换的执行（G4）中的读取方承诺 |
-| `theories/HXPledgeTR.v` | HFX131 | 请求方向上与 SD-TR 的 `TRPledge.Pledged` 的对应；写出方声明的差别 |
+| `theories/HXPledgeTR.v` | HFX131 | 请求方向上与 SD-TR 的 `TRPledge.Held_here`、`TRPledge.Pledged` 的对应；写出方声明的差别 |
 
 ## 一、与 SD-TR 的承诺（HF-F336）
 
-`HXPledge.Reader_pledge` 定义在五条规则都可替换的执行上，`TRPledge.Pledged` 定义在只有服务器读取规则可替换的 `QARead.Run` 上。其余四条规则取标准值时（`HXPledgeTR.only`），两者讲的是相同的执行。以下都是请求方向，并要求服务器的规则满足 `QABound.Solid`（取走一个请求时至少取走一个八位组），与 SD-TR 的定理相同；HF 的规则满足它。
+`HXPledge.Reader_pledge` 定义在五条规则都可替换的执行上，SD-TR 的承诺定义在只有服务器读取规则可替换的 `QARead.Run` 上。其余四条规则取标准值时（`HXPledgeTR.only`），两者讲的是相同的执行。SD-TR 有两种承诺：
+
+| SD-TR 的定义 | 考虑哪些后续 | 用途 |
+| --- | --- | --- |
+| `TRPledge.Held_here` | 这一条执行的后续，客户端固定 | 说明与 `Pledged` 的差别 |
+| `TRPledge.Pledged` | 对任何客户端、任何在服务器看来相同的历史，其后续都算 | 核心条件使用的承诺 |
+
+`HXPledge.Reader_pledge` 对应前者。`HXPledgeTR.Firm_pledge` 在它之上加上与 `Pledged` 相同的量化，对应后者。
 
 | 定理 | 结论 |
 | --- | --- |
-| `HXPledgeTR.pledge_tr` | HF 的承诺 `a` 到 `z` 推出 SD-TR 的承诺，长度为 `z - a` |
-| `HXPledgeTR.tr_pledge` | 服务器正在读请求正文时，SD-TR 的承诺推出 HF 的承诺 |
+| `HXPledgeTR.pledge_tr` | `Reader_pledge` 从 `a` 到 `z`，推出长度为 `z - a` 的 `Held_here` |
+| `HXPledgeTR.tr_pledge` | 服务器正在读请求正文时，反方向成立 |
 | `HXPledgeTR.pledge_iff`、`pledge_hf` | 服务器正在读请求正文时，两者等价；后者是 HF 规则的情形 |
-| `HXPledgeTR.pledged_tr` | 曾经成立的承诺推出 SD-TR 的 `Bound_in`，因此可以用于 SD-TR 的 `pledge_wrong` 等定理 |
+| `HXPledgeTR.firm_iff` | 服务器正在读请求正文时，`Firm_pledge` 与 `Pledged` 等价 |
+| `HXPledgeTR.firm_tr` | 曾经成立的 `Firm_pledge` 推出 SD-TR 的 `Bound_in`，因此可以用于 `pledge_wrong` 等定理 |
+| `HXPledgeTR.not_firm` | 有执行满足 `Reader_pledge`，但 `Firm_pledge` 与 `Pledged` 都不成立：服务器可以取任意长度，只是这个客户端不再发送，才只剩一个结束位置 |
 
-**“正在读请求正文”这一条件不能省去的原因。** SD-TR 用账本判断服务器停在某个请求上。请求被拒绝或放弃、而没有取走任何八位组时，账本仍这样记，此时服务器已不在读正文。没有证明这些情形下 SD-TR 的承诺能否成立。
+所以把 HF 的承诺交给 SD 的核心条件时，应当使用 `Firm_pledge`，不能只证明 `Reader_pledge`。
+
+**前提。** 以下都是请求方向，与 SD-TR 的定理相同。
+
+- 服务器的规则满足 `QABound.Solid`。它有两部分：取走一个请求时至少取走一个八位组（`so_take`）；识别请求头部时，尚未取走的输入不为空（`so_head`）。HF 的规则满足它。
+- 从 SD-TR 推回 HF 的方向，还要求服务器正在读请求正文（状态是 `Bodying`）。这是目前证明使用的前提，**它是否必要没有证明**。它的来由是：请求被拒绝或放弃、而没有取走任何八位组时，SD-TR 的账本仍记服务器停在该请求上，此时服务器已不在读正文；这些情形下 SD-TR 的承诺能否成立，没有结论。
 
 **写出方。** SD-TR 在请求开始时就登记写出方的边界，`HXPledge.Sender_pledge` 要求至少写出一个八位组。
 

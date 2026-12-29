@@ -1,23 +1,33 @@
 (** * HFX131 (file HXPledgeTR): the pledge of a server, here and in SD-TR
 
-    [HXPledge.Reader_pledge] and [TRPledge.Pledged] were written apart, the
+    [HXPledge.Reader_pledge] and those of [TRPledge] were written apart, the
     one over executions with five rules, the other over [QARead.Run], in
     which only the server's reading is free (HF-F336).  With the other four
     rules those of HF they are about the same executions.
 
-    - [pledge_tr]: a server's pledge to stop at [a + n] is SD-TR's for [n]
-      octets;
+    SD-TR has two.  [TRPledge.Held_here] looks at how this execution goes
+    on; [TRPledge.Pledged], which the core uses, also at every other client
+    and all that it may have done that the server did not see.
+
+    - [pledge_tr]: a server's pledge to stop at [a + n] is [Held_here] for
+      [n] octets;
     - [tr_pledge]: and back, if the server is in the content of the request.
       SD-TR's asks that it stands at a request, which its book says also
       when the request was refused, or given up, and nothing of it taken;
-    - [pledge_iff], [pledged_tr];
+    - [pledge_iff];
+    - [Firm_pledge]: ours, asked for all clients in the same way;
+      [firm_iff]: that is [TRPledge.Pledged].  [firm_tr]: once made, it is
+      what SD-TR puts in the book;
+    - [not_firm]: ours alone is less: where this client is done, its end
+      can be settled by what the client has sent, and the server is bound
+      to nothing;
     - [sender_iff]: the sender's pledge is the claim that SD-TR writes down
       for a request, once an octet of it is written.  SD-TR has it from the
       start of the request;
     - [reader_sent]: that makes no difference where a server has read a
       header section: then an octet at that place is written. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Spec Response HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets QARead QAKeep QABound QARecv TRLine TRBook TRSafe TRCommon TRHop TRPledge HXWrite HXReply HXPledge.
+From FvHttp Require Import Bytes Spec Response HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx QARead QAKeep QABound QARecv TRLine TRBook TRSafe TRCommon TRHop TRPledge HXWrite HXReply HXPledge.
 Import ListNotations.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
@@ -99,29 +109,25 @@ Proof.
 Qed.
 
 (** ** The same pledge *)
-Theorem pledge_tr t a z : Reader_pledge hd g c d ToServer t a z -> a < z /\ TRPledge.Pledged r c d (strip t) a (z - a).
+Theorem pledge_tr t a z : Reader_pledge hd g c d ToServer t a z -> a < z /\ Held_here r c d (strip t) a (z - a).
 Proof.
   intros ((b & R & <- & q & M) & P & t' & b' & R' & I). cbn [stands] in *. pose proof (run_strip _ _ R) as Q. pose proof (run_strip _ _ R') as Q'. rewrite strip_app in Q'.
-  apply msgs_take in I as (i & q' & m & due & I). destruct (take_whole _ _ _ _ _ _ _ _ Q' (in_or_app _ _ _ (or_intror I))) as (L & J). split; [exact L|]. split.
+  apply msgs_take in I as (i & q' & m & due & I). destruct (take_whole _ _ _ _ _ _ _ _ Q' (in_or_app _ _ _ (or_intror I))) as (L & J). split; [exact L|]. split; [|split].
   - split; [exact (at_body _ _ _ Q M)|exact (sd_pos _ _ (sound _ _ _ (so_head _ So) _ _ Q))].
   - exists (strip t'), b'. split; [exact Q'|exact J].
   - intros u bu n Ru Iu. destruct (whole_since _ _ _ _ _ _ Q Ru Iu (le_n _)) as (i1 & q1 & m1 & due1 & I1). destruct (run_lift _ _ _ _ R Ru) as (tu & Rt & <-). rewrite <- (P tu bu (spos (snd b) + n) Rt); [lia|]. apply msgs_take. eauto 6.
 Qed.
-Theorem tr_pledge t b q a n : run t b -> s_mode (snd b) = Bodying q -> TRPledge.Pledged r c d (strip t) a n -> Reader_pledge hd g c d ToServer t a (a + n).
+Theorem tr_pledge t b q a n : run t b -> s_mode (snd b) = Bodying q -> Held_here r c d (strip t) a n -> Reader_pledge hd g c d ToServer t a (a + n).
 Proof.
-  intros R M [(_ & A) (u & bu & Ru & Iu) P]. pose proof (run_strip _ _ R) as Q. rewrite (sd_pos _ _ (sound _ _ _ (so_head _ So) _ _ Q)) in A. subst a. split; [|split].
+  intros R M ((_ & A) & (u & bu & Ru & Iu) & P). pose proof (run_strip _ _ R) as Q. rewrite (sd_pos _ _ (sound _ _ _ (so_head _ So) _ _ Q)) in A. subst a. split; [|split].
   - exists b. split; [exact R|]. split; [reflexivity|eauto].
   - intros t' b' z' R' I. apply msgs_take in I as (i & q' & m & due & I). apply run_strip in R'. rewrite strip_app in R'. destruct (take_whole _ _ _ _ _ _ _ _ R' (in_or_app _ _ _ (or_intror I))) as (L & J). rewrite <- (P _ _ _ R' J). lia.
   - destruct (whole_since _ _ _ _ _ _ Q Ru Iu (le_n _)) as (i & q1 & m & due & I). destruct (run_lift _ _ _ _ R Ru) as (t' & R' & <-). exists t', bu. split; [exact R'|]. apply msgs_take. eauto 6.
 Qed.
-Corollary pledge_iff t b q a n : run t b -> s_mode (snd b) = Bodying q -> (Reader_pledge hd g c d ToServer t a (a + n) <-> TRPledge.Pledged r c d (strip t) a n).
+Corollary pledge_iff t b q a n : run t b -> s_mode (snd b) = Bodying q -> (Reader_pledge hd g c d ToServer t a (a + n) <-> Held_here r c d (strip t) a n).
 Proof.
   intros R M. split; [|exact (tr_pledge _ _ _ _ _ R M)]. intros P. apply pledge_tr in P as (_ & P). now replace (a + n - a) with n in P by lia.
 Qed.
-(** Made at some time. *)
-Corollary pledged_tr t a z : Pledged hd g c d ToServer t a z -> a < z /\ Bound_in r c d (strip t) a (z - a).
-Proof. intros (t1 & t2 & -> & P). apply pledge_tr in P as (L & P). split; [exact L|]. exists (strip t1), (strip t2). split; [apply strip_app|exact P]. Qed.
-
 (** ** The end that writes *)
 Theorem sender_iff t b a z : run t b -> (Sender_pledge ToServer t a z <-> (exists i, Wire (strip t) (Says (@Claim nat bool (Some i) true a z Whole true))) /\ a < len (outs ToServer (strip t))).
 Proof.
@@ -140,5 +146,44 @@ Proof.
 Qed.
 End Same.
 (** With HF's rule for the server these are the executions of HF. *)
-Corollary pledge_hf hd c d t b q a n : HRun hd (ghf c d) c d t b -> s_mode (snd b) = Bodying q -> (Reader_pledge hd (ghf c d) c d ToServer t a (a + n) <-> TRPledge.Pledged (std d) c d (strip t) a n).
+Corollary pledge_hf hd c d t b q a n : HRun hd (ghf c d) c d t b -> s_mode (snd b) = Bodying q -> (Reader_pledge hd (ghf c d) c d ToServer t a (a + n) <-> Held_here (std d) c d (strip t) a n).
 Proof. apply (pledge_iff hd (std d) c d (solid_std d)). Qed.
+
+(** ** Whoever the client is *)
+Section Firm.
+Variables (hd : hrule) (r : rule) (d : scfg).
+Hypothesis So : Solid r.
+Definition Firm_pledge (c : ccfg) (t : list hev) (a z : nat) : Prop := Reader_pledge hd (only r c d) c d ToServer t a z /\
+  forall c0 t0 t' b' z', Same_server (strip t) (strip t0) -> HRun hd (only r c0 d) c0 d (t0 ++ t') b' -> In (a, z') (msgs ToServer t') -> z' = z.
+(** The server's state is what its own events made of it. *)
+Lemma server_state c t b : QARead.Run r c d t b -> snd b = fold_left (fun s e => sapply e s) (filter server_ev t) sfresh.
+Proof.
+  induction 1 as [|t [k s] e b' _ IH (_ & -> & _)]; [reflexivity|]. rewrite filter_app, fold_left_app, <- IH. cbn [snd xapply filter]. destruct (server_ev e) eqn:E; [reflexivity|]. exact (sapply_client _ _ E).
+Qed.
+Lemma same_state c c0 t t0 b b0 : QARead.Run r c d t b -> QARead.Run r c0 d t0 b0 -> Same_server t t0 -> snd b0 = snd b.
+Proof. intros R R0 S. rewrite (server_state _ _ _ R), (server_state _ _ _ R0), S. reflexivity. Qed.
+Theorem firm_iff c t b q a n : HRun hd (only r c d) c d t b -> s_mode (snd b) = Bodying q -> (Firm_pledge c t a (a + n) <-> TRPledge.Pledged r c d (strip t) a n).
+Proof.
+  intros R M. pose proof (run_strip _ _ _ _ _ _ R) as Q. split.
+  - intros (P & F). apply (pledge_iff hd r c d So _ _ _ _ _ R M) in P as (A & C & _). split; [exact A|exact C|]. intros c0 t0 u bu n' Sm Ru I.
+    destruct (whole_front _ _ _ _ _ _ Ru) as (b0 & R0). destruct (run_lift hd r c0 d [] jfresh t0 b0 (HR_here _ _ _ _) R0) as (T0 & H0 & E0). cbn [app] in H0. rewrite <- E0 in *.
+    destruct A as (_ & A). rewrite (sd_pos _ _ (sound _ _ _ (so_head _ So) _ _ Q)) in A. pose proof (same_state _ _ _ _ _ _ Q R0 Sm) as Es.
+    destruct (whole_since r c0 d So _ _ _ _ _ _ R0 Ru I ltac:(rewrite Es, A; apply le_n)) as (i & q1 & m & due & J). destruct (run_lift hd r c0 d _ _ _ _ H0 Ru) as (tu & Ht & <-).
+    pose proof (F c0 T0 tu bu (a + n') Sm Ht ltac:(apply msgs_take; eauto 6)). lia.
+  - intros P. split; [apply (tr_pledge hd r c d So _ _ _ _ _ R M), pledged_here; exact P|]. intros c0 t0 t' b' z' Sm R' I. apply msgs_take in I as (i & q' & m & due & I). apply run_strip in R'. rewrite strip_app in R'.
+    destruct (take_whole r c0 d So _ _ _ _ _ _ _ _ R' (in_or_app _ _ _ (or_intror I))) as (L & J). rewrite <- (pl_only _ _ _ _ _ _ P _ _ _ _ _ Sm R' J). lia.
+Qed.
+(** Made at some time. *)
+Corollary firm_tr c t t' a z : Firm_pledge c t a z -> a < z /\ Bound_in r c d (strip (t ++ t')) a (z - a).
+Proof.
+  intros P. destruct P as (P0 & F). pose proof (pledge_tr _ _ _ _ So _ _ _ P0) as (L & _). split; [exact L|]. exists (strip t), (strip t'). split; [apply strip_app|]. destruct P0 as ((b & R & A & q & M) & P1). apply (firm_iff c t b q a (z - a) R M).
+  replace (a + (z - a)) with z by lia. split; [split; [exists b; split; [exact R|split; [exact A|eauto]]|exact P1]|exact F].
+Qed.
+End Firm.
+(** This execution alone may leave one end, and the server is not bound. *)
+Theorem not_firm hd : exists t a z, Reader_pledge hd (only free_ cl2 px) cl2 px ToServer t a z /\ ~ Firm_pledge hd free_ px cl2 t a z /\ forall a n, ~ TRPledge.Pledged free_ cl2 px (strip t) a n.
+Proof.
+  assert (So : Solid free_) by apply sees_solid_. destruct fenced_free as ((b & R) & H & N). destruct (run_lift hd free_ cl2 px [] jfresh fenced b (HR_here _ _ _ _) R) as (t & Rt & E). cbn [app] in Rt.
+  assert (M : s_mode (snd b) = Bodying with_length) by (rewrite (run_is _ _ _ _ _ R); vm_compute; reflexivity). exists t, 0, (0 + len ga). split; [apply (tr_pledge hd free_ cl2 px So _ _ _ _ _ Rt M); rewrite E; exact H|]. rewrite E. split; [|exact N].
+  intros F. apply (firm_iff hd free_ px So _ _ _ _ _ _ Rt M) in F. rewrite E in F. exact (N _ _ F).
+Qed.

@@ -331,7 +331,7 @@
 | `theories/HXOrderEx.v` | HFX117（G4）：顺序、并发而顺序交付、错序、内容相同而错序的执行；连接上的事件不能确定来源 |
 | `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead`；`exec` 把规则、配置与事件一起保存 |
 | `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同 |
-| `theories/HXPledgeTR.v` | HFX131（HF-F336）：请求方向的读取方承诺与 SD-TR 的 `TRPledge.Pledged` 等价；写出方承诺与 SD-TR 登记的边界的差别 |
+| `theories/HXPledgeTR.v` | HFX131（HF-F336）：请求方向的读取方承诺与 SD-TR 的 `TRPledge.Held_here` 等价，对一切客户端成立的加强版与 `TRPledge.Pledged` 等价；写出方承诺与 SD-TR 登记的边界的差别 |
 | `theories/HXOrderPledge.v` | HFX130（HF-F340）：回答次序可替换的执行中的读取方承诺，与放宽规则、标准次序下的承诺的关系 |
 | `theories/HXFinal.v` | HFX118（G6）：服务器给出最终响应的事实 `Server_final`，与结算分开；标准规则下与 `pre_final`、`vdone` 一致 |
 | `theories/HXFinalEx.v` | HFX119：提前给出最终响应而双方一致的执行；双方对同一响应的最终性认定不同的执行 |
