@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "fa41935f615e998c9e71b3b42528461a25afc5a132ab663bc1da2b2017c76c63"
+  "sha256": "46b95bd933870bc984b552ebf01f3c6aa54c4fa0d7b7c3e8d82bea5da9ab06f0"
  },
  "families": {
   "length-unread": {
@@ -76,8 +76,8 @@
  },
  "gaps": {
   "G1": {
-   "what": "请求的写出方只能写出符合 RFC 9112 的单个请求；读取规则可以替换，写出规则不能。",
-   "blocks": "触发报文本身不合规的全部请求方向机制，含 HTTP/2 前端降级后写出的报文",
+   "what": "已由 HF 线补上（`HXWrite`）：请求可以按任何写出规则写。原状是只能写出符合 RFC 9112 的单个请求。",
+   "blocks": "不再阻碍任何单元",
    "theorems": [
     "TRHistOut.begun_strict",
     "TRHistOut.one_framing",
@@ -89,7 +89,7 @@
   },
   "G2": {
    "what": "写出方开始一个请求后，在写完之前不能在同一连接上开始下一个。",
-   "blocks": "内容没有发完就继续使用连接",
+   "blocks": "没有单元再依赖它：PH-06、22 的写出方认为自己的报文已经结束",
    "theorems": [
     "TRHistOut.none_abandoned"
    ]
@@ -126,7 +126,7 @@
   },
   "G7": {
    "what": "客户端开始的每个请求都会计入它等待响应的请求。",
-   "blocks": "代理发出多余请求而自己不知道（F-182 至 F-185）",
+   "blocks": "PH-23 中多余请求单独发出的变体",
    "theorems": []
   },
   "G8": {
@@ -227,6 +227,76 @@
     "k_answer"
    ],
    "theorem": "l_queue"
+  },
+  {
+   "execution": "TRHistAnyEx.cl_te_",
+   "families": [
+    "length-coding"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.te_te_",
+   "families": [
+    "chunk-reading"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.header_",
+   "families": [
+    "header-end"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.two_one",
+   "families": [
+    "split"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.short_",
+   "families": [
+    "length-value"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.long_",
+   "families": [
+    "beyond-end"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "TRHistAnyEx.early_",
+   "families": [
+    "beyond-end"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_any"
   }
  ],
  "recheck": [
@@ -294,20 +364,18 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "报文同时带长度与编码，以及两方各按哪一个读取。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "同时带长度与编码的报文；写出方按长度结束，服务端按编码在中间结束，并把余下的当作下一个请求。",
+    "lost": "其他用户的请求与响应。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_cl_te"
     ],
     "reach": [
-     "l_unread"
+     "l_cl_te_run"
     ]
    },
    "stages": [],
@@ -353,20 +421,18 @@
     "why": "F-005、F-008 没有逐字给出后端结束的位置；两方的不同读取由 F-162、F-163、F-202、F-203（非 Kettle）补充。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "报文按 chunked 写出而后端不认识它；后端按长度读还是当作没有内容。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "按 chunked 写出、同时带长度的报文；服务端按长度提前结束，并在余下的内容里读出另一个请求。",
+    "lost": "其他用户的请求与响应。所用变体是 F-008 的两种字段并存；只有编码字段的变体（F-202、F-203）没有单独构造。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_te_cl"
     ],
     "reach": [
-     "l_unread"
+     "l_te_cl_run"
     ]
    },
    "stages": [],
@@ -492,24 +558,22 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "chunked 内容、块行或末块的写法，以及两方对它的不同解释。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "带两行尾部字段的 chunked 报文；服务端丢掉第一行后就结束，把余下的当作新的请求（F-242）。",
+    "lost": "裸 CR 行尾与块长度解析的变体（F-197 至 F-199、F-241）；代理一侧；余下内容在这个执行里被拒绝。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_te_te"
     ],
     "reach": [
-     "l_unread"
+     "l_te_te_run"
     ]
    },
    "stages": [],
-   "note": ""
+   "note": "这个执行的报文合规，补 G1 之前就可以写出；原来没有构造。"
   },
   {
    "id": "PH-05",
@@ -606,22 +670,20 @@
     "why": "来源给出两方的读取与跨界消费的结果；F-102 给出实际站点，F-103 给出后果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个已经结束的请求；服务端越过结束，把下一个请求的内容算进来。",
-    "lost": "对前端隐藏的长度字段；使后端提前响应的条件。",
+    "level": "E2",
+    "kept": "没有内容却声明长度的请求；服务端读完头部就作出最终响应；写出方收到后才开始下一个请求，服务端把它当作前一个请求的内容。",
+    "lost": "长度字段怎样对前端隐藏（F-091 的原因）；其他用户收到的响应（F-103）。",
     "gaps": [
-     "G1",
-     "G2",
      "G5"
     ]
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_beyond"
+     "l_early"
     ],
     "reach": [
-     "l_beyond_run"
+     "l_early_run"
     ]
    },
    "stages": [
@@ -664,15 +726,15 @@
       "F-095"
      ],
      "D": "D+",
-     "E": "E1",
+     "E": "E2",
      "V": "V+",
      "theorems": [
-      "l_beyond"
+      "l_early"
      ],
      "reach": [
-      "l_beyond_run"
+      "l_early_run"
      ],
-     "note": "提前响应的触发与隐藏的长度字段写不出，只有骨架。"
+     "note": "提前响应与跨界消费在同一个执行里。不缺 G1、G2。"
     }
    ],
    "note": "主记录是阶段 C，与 PH-22 一致：来源确立失步的是跨界消费。原来以阶段 B 为主记录。这一改动没有解决阶段 B 的边界承诺缺口，它仍待验证；原来的“已确认漏判”已撤销。"
@@ -716,20 +778,18 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "头部里不合规的行结束或续行，以及两方对头部结束位置的不同判断。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "字段里有裸换行的报文；写出方读到空行为止，服务端在裸换行处结束头部，并读出另一个请求。",
+    "lost": "续行的变体（F-150、F-151）；其他用户的请求与响应。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_header"
     ],
     "reach": [
-     "l_unread"
+     "l_header_run"
     ]
    },
    "stages": [],
@@ -840,20 +900,18 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "请求目标里注入的行结束；后端读到的两个都是完整请求；响应队列因此错位。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "请求目标里含有行结束的一个请求；服务端读出两个完整请求。",
+    "lost": "代理对目标解码的一步（F-108）；响应错位见 `TRHistPart.queue_`，触发报文不同。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_two_in_one"
     ],
     "reach": [
-     "l_unread"
+     "l_two_run"
     ]
    },
    "stages": [],
@@ -1315,20 +1373,18 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "HTTP/2 前端照抄的错误长度，以及后端按它读取。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "从客户端的 HTTP/2 帧开始；前端照抄过小的长度；后端按它提前结束，并把余下的当作另一个请求。",
+    "lost": "其他用户的请求与响应。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_length_short"
     ],
     "reach": [
-     "l_unread"
+     "l_h2_length"
     ]
    },
    "stages": [],
@@ -1374,20 +1430,18 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "HTTP/2 前端写出的编码字段与没有按它写的内容，以及后端按 chunked 读取。",
-    "gaps": [
-     "G1"
-    ]
+    "level": "E2",
+    "kept": "从客户端的 HTTP/2 帧开始；前端照抄编码字段；后端按 chunked 提前结束，并把余下的当作另一个请求。",
+    "lost": "其他用户的请求与响应。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_pieces_unmeant"
     ],
     "reach": [
-     "l_unread"
+     "l_h2_coding"
     ]
    },
    "stages": [],
@@ -1488,22 +1542,20 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个已经结束的请求；服务端越过结束，把下一个请求的内容算进来。",
-    "lost": "报文声明的长度大于实际内容；HTTP/2 前端怎样写出它。",
+    "level": "E2",
+    "kept": "从客户端的 HTTP/2 帧开始；前端照抄过大的长度；后端把下一个请求算进内容。",
+    "lost": "超时与等待（F-175）；分块内容不完整的变体（F-172 至 F-174）。",
     "gaps": [
-     "G1",
-     "G2",
      "G5"
     ]
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_beyond"
+     "l_length_long"
     ],
     "reach": [
-     "l_beyond_run"
+     "l_h2_long"
     ]
    },
    "stages": [
@@ -1545,13 +1597,13 @@
       "F-176"
      ],
      "D": "D+",
-     "E": "E1",
+     "E": "E2",
      "V": "V+",
      "theorems": [
-      "l_beyond"
+      "l_length_long"
      ],
      "reach": [
-      "l_beyond_run"
+      "l_h2_long"
      ],
      "note": ""
     }
@@ -1608,25 +1660,24 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
-    "lost": "HTTP/2 字段里注入的行结束；后端读到的两个都是完整请求；响应队列因此错位（F-026）。",
+    "level": "E2",
+    "kept": "从客户端的 HTTP/2 帧开始；路径里含有行结束；后端读出两个完整请求。",
+    "lost": "响应错位（F-026）在 `TRHistPart.queue_` 里有，触发报文不同；代理多发请求的变体（F-182 至 F-185）。",
     "gaps": [
-     "G1",
      "G7"
     ]
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_inside"
+     "l_two_in_one"
     ],
     "reach": [
-     "l_unread"
+     "l_h2_split"
     ]
    },
    "stages": [],
-   "note": "F-182 至 F-185 的变体是代理自己多发请求，缺 G7。"
+   "note": "G7 的变体分两种：多余的请求紧跟在代理已知的请求之后时，写成一条报文，就是这里的执行；单独发出时仍缺 G7。"
   },
   {
    "id": "PH-24",
