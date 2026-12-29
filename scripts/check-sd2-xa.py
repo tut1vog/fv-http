@@ -2,7 +2,7 @@
 """SD-2.0-X-A: the register of past mechanisms (evidence/sd2-xa/units.json).
 
   python3 scripts/check-sd2-xa.py            check
-  python3 scripts/check-sd2-xa.py --write    write the tables of docs/sd2-x-a.md anew
+  python3 scripts/check-sd2-xa.py --write    write the tables of docs/sd2-x-a.md and docs/sd2-x-a-report.md anew
 
 Four things are recorded of a unit, none by another: D, whether it is a desync
 by its sources; H, how well they bear it; E, how much of it an execution of
@@ -25,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = "docs/sd2-x-a.md"
+FINAL = "docs/sd2-x-a-report.md"   # repeats some of the tables
 OUT = {"PH-45", "PH-47", "PH-48"}          # not of the 47: other subjects
 CONTROLS = {"PH-49", "PH-50", "PH-51", "PH-52"}
 KEYS = {"id", "title", "kettle", "family", "history", "D", "H", "E", "V", "stages", "note"}
@@ -210,9 +211,11 @@ def check(reg, bench, evid, hist, doc, has, lock, more):
         if not set(x["stages"]) <= known:
             say(f"{x['finding']}: no such stage")
     want = tables(reg)
-    got = {m[2]: m[3] for m in BLOCK.finditer(doc)}
+    got = {}
+    for m in BLOCK.finditer(doc):
+        got.setdefault(m[2], set()).add(m[3])
     for k, t in want.items():
-        if got.get(k) != t:
+        if got.get(k) != {t}:
             say(f"the report has not the table {k} (--write)")
     return bad
 
@@ -232,14 +235,15 @@ def theorems():
 def inputs():
     reg = load("evidence/sd2-xa/units.json")
     return [reg, load("evidence/eval/benchmark.json"), load("evidence/eval/evidence.json"), load("evidence/sd-ii-k/history.json"),
-            (ROOT / DOC).read_text(encoding="utf-8"), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8"), load("evidence/sd2-xa/supplement.json")]
+            "\n".join((ROOT / d).read_text(encoding="utf-8") for d in (DOC, FINAL)), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8"), load("evidence/sd2-xa/supplement.json")]
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--write"]:
         t = tables(load("evidence/sd2-xa/units.json"))
-        s = (ROOT / DOC).read_text(encoding="utf-8")
-        (ROOT / DOC).write_text(BLOCK.sub(lambda m: m[1] + t[m[2]] + m[4], s), encoding="utf-8")
+        for d in (DOC, FINAL):
+            s = (ROOT / d).read_text(encoding="utf-8")
+            (ROOT / d).write_text(BLOCK.sub(lambda m: m[1] + t[m[2]] + m[4], s), encoding="utf-8")
     bad = check(*inputs())
     for b in bad:
         print("check-sd2-xa:", b, file=sys.stderr)

@@ -1,14 +1,14 @@
 <!-- 历史失步重新验证 SD-2.0-X-A：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1497 -->
-- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，22 个的机制都使核心不成立，且都有实际报文的可达执行；没有确立误判或漏判。它们归为 13 种机制，12 种由核心的 `k_line` 识别，一种由 `k_answer` 识别，其余四项没有历史证据，所以不能当作召回率。各机制也都推出独立的失步定义，证明不引用核心（`TRHistDesync.length_unread_d`、`TRHistDesync.two_ends_d`、`TRHistDesync.head_length_d`）。两项都有不可删除的证据：有的执行只违反 `k_line`（`TRHistPart.only_line`）；PH-42 的执行只违反 `k_answer`，且独立定义判为归属失步（`TRHistOrder.order_desync`），这一结果采用按生成事件取来源的事实提取（`TRHistOrder.Sourced`）。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。请求可以按任何规则写出之后，触发报文不合规的机制也有了可达执行，其中四个从 HTTP/2 帧开始（`TRHistAny.two_ends`、`TRHistAnyH2.wrong_length`）。写出方只写合规报文时，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
+- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，22 个的机制都使核心不成立，且都有实际报文的可达执行；没有确立误判或漏判。它们归为 13 种机制，12 种由核心的 `k_line` 识别，一种由 `k_answer` 识别，其余四项没有历史证据，所以不能当作召回率。各机制也都推出独立的失步定义，证明不引用核心（`TRHistDesync.length_unread_d`、`TRHistDesync.two_ends_d`、`TRHistDesync.head_length_d`）。两项都有不可删除的证据：有的执行只违反 `k_line`（`TRHistPart.only_line`）；PH-42 的执行只违反 `k_answer`，且独立定义判为归属失步（`TRHistOrder.order_desync`），这一结果已在正式的来源提取上重新锁定（`TRHistMade.made_alone`）。另有两项由现实的通信错误说明必要：`k_stray`（`TRNeed.stray_only`）与 `k_out`（`TRNeed.out_only`，服务端的作答规则须放宽）。`k_life` 在已声明的执行域内由其余五项推出（`TRLife.less_order`、`TRLife.less2`、`TRLife.less3`），去掉它的五项在三种协议的连接上仍与没有失步等价（`TRFive.five1`、`TRFive.five2`、`TRFive.five3`），所以不能称六项核心不可约；是否删除待用户裁决。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。请求可以按任何规则写出之后，触发报文不合规的机制也有了可达执行，其中四个从 HTTP/2 帧开始（`TRHistAny.two_ends`、`TRHistAnyH2.wrong_length`）。写出方只写合规报文时，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md) 与总评价 [`sd2-x-a-report.md`](sd2-x-a-report.md)。
 
 <!-- entry roadmap-done 2298 -->
-| 历史失步重新验证 SD-2.0-X-A | 评估方法已通过验收：四维登记、按定稿的失步定义核验 47 项、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistPart.v`、`theories/TRHistAny.v`、`theories/TRHistAnyEx.v`、`theories/TRHistAnyH2.v`、`theories/TRHistOrder.v`、`theories/TRHistDesync.v`、`theories/TRHistRsp.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
+| 历史失步重新验证 SD-2.0-X-A | 评估方法已通过验收：四维登记、按定稿的失步定义核验 47 项、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistPart.v`、`theories/TRHistAny.v`、`theories/TRHistAnyEx.v`、`theories/TRHistAnyH2.v`、`theories/TRHistOrder.v`、`theories/TRHistDesync.v`、`theories/TRHistRsp.v`、`theories/TRNeed.v`、`theories/TRLife.v`、`theories/TRTwice.v`、`theories/TRHistMade.v`、`theories/TRFive.v`、`theories/TRFiveVia.v`、`theories/TRRelock.v`、`theories/TRHistSame.v`、`theories/TRHistCover.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
 
 <!-- entry limitations-scope 3797 -->
 
-- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。PH-43 中两种分帧字段并存的执行要求客户端读完后保留连接，标准读取方会关闭连接；只带长度字段的执行不需要这一点。没有单元写到其他用户受到的影响。单个服务端打乱响应次序只在放宽次序的执行中写得出，而且要按生成事件取响应来源（`TRHistOrder.Sourced`）；由写出次序推出来源时，核心看不出这种失步（`TRHistOrder.place_blind`）。逐项检查只针对代表性执行：`k_line` 与 `k_answer` 有必要性的证据，其余四项没有历史证据。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
+- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。PH-43 中两种分帧字段并存的执行要求客户端读完后保留连接，标准读取方会关闭连接；只带长度字段的执行不需要这一点。没有单元写到其他用户受到的影响。单个服务端打乱响应次序只在放宽次序的执行中写得出，而且要按生成事件取响应来源（`TRMade.Sourced_`）；由写出次序推出来源时，核心看不出这种失步（`TRHistOrder.place_blind`）。逐项检查只针对代表性执行：`k_line` 与 `k_answer` 有必要性的证据，其余四项没有历史证据。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。`k_life` 的冗余在 HTTP/3 上要求 `TRFive.five3` 的前提；HTTP/2 与 HTTP/3 的事实提取把最终头部之后的内容都算作同一条响应，所以看不到一个流上有两个最终响应。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
 
 <!-- entry theorems-lines 3897 -->
 
@@ -42,6 +42,21 @@
 | `TRNeed.out_run`、`TRNeed.out_only`、`TRNeed.out_desync` | 对 CONNECT 的 200 之后只有客户端离开 HTTP：可达，是状态失步，且只违反 `k_out` | 具体执行，服务端可把任何最终响应当作普通响应写出 |
 | `TRNeed.life_always` | 单条 HTTP/1.1 连接上 `k_life` 总成立 | 任意规则的执行 |
 | `TRNeed.unread_fine`、`TRNeed.open_fine` | 408 到达而尚未被当作响应、两端都离开 HTTP：核心成立，不是失步 | 具体执行 |
+| `TRLife.less_order`、`TRLife.less2`、`TRLife.less3` | 六项核心与去掉 `k_life` 的五项等价 | 分别为 HTTP/1.1 的执行（任意规则与次序）、HTTP/2 的任意事件序列、HTTP/3 且客户端读到的帧不为空 |
+| `TRLife.life_joined`、`TRLife.life_whole` | 各跳的 `k_life` 成立，则代理组合的整体成立 | 任意两种版本的组合 |
+| `TRLife.twice_life` | 脱离执行时，其余五项推不出 `k_life` | 一组抽象事实，不来自任何执行 |
+| `TRTwice.five_enough`、`TRHistMade.five_enough_u` | 去掉 `k_life` 的五项成立，就没有失步；不限制一个请求有几个最终响应 | 每个已发生的行为都有相应的声明（`TRTwice.Backed`）；没有逐个证明各协议的提取满足它 |
+| `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提与读到的帧不为空 |
+| `TRFiveVia.five_sides`、`TRFiveVia.five_four`、`TRFiveVia.five_made` | 代理组合上，去掉 `k_life` 的五项成立当且仅当没有失步 | 六项等价原有的前提，并且每条连接上 `k_line` 推出 `k_life`；已接上 HTTP/1.1 与 HTTP/3 的四种组合和按任意次序作答的上游 |
+| `TRHistMade.made_alone`、`TRHistMade.made_fine` | PH-42 的四个执行在正式的来源提取上是失步，仅违反 `k_answer`；三个对照没有失步 | 具体执行 |
+| `TRHistMade.all_sourced`、`TRHistMade.order_u_same` | HTTP/1.1 连接上没有无来源的单位，所以 D(e) 的修订不改变那里的判定 | 读取规则满足 `Solid`，写出的报文不为空 |
+| `TRTwice.twice_calm` | 一个请求有两个最终响应、两端完全一致：`k_life` 不成立，其余五项成立，没有失步 | 一组具体的事实与行为，不来自现有的执行 |
+| `TRRelock.relock_line`、`TRRelock.relock_answer`、`TRRelock.relock_stray`、`TRRelock.relock_out` | 加上服务端的边界承诺之后，四个见证仍各自仅违反一项 | 任意读取规则；后三个的执行里没有承诺 |
+| `TRHistOrder.no_judge_once` | 两个执行使用同一条次序规则，事件与终态也相同，仍然一个是失步、另一个不是 | 规则为每个请求至多回答一次；判定可以是任意命题 |
+| `TRHistSame.same_length`、`TRHistSame.same_pieces`、`TRHistSame.same_trailer`、`TRHistSame.same_head` | 与失步执行相同的客户端与八位组，由读法一致的服务端读取：可达，核心成立，没有失步 | 具体执行，到服务端取走请求为止 |
+| `TRHistSame.settled_fine` | 服务端取走的都是请求的开头、当作整条的正是整个请求，则核心成立且没有失步 | 只写出并取走过请求的事件序列 |
+| `TRHistCover.meant_split`、`TRHistCover.meant_short`、`TRHistCover.meant_pieces`、`TRHistCover.meant_long`、`TRHistCover.late_answer` | 其余六个触发报文不合规的单元的对照：可达，核心成立，没有失步，加上边界承诺后也如此 | 具体执行；前四个的服务端按写出方的方式确定结束位置，只是逻辑上的对照 |
+| `TRHistCover.cover_core`、`TRHistCover.cover_calm` | 请求换成同长度、同位置、同方法的另一个，核心与失步的判断不变 | 任意事件序列，HTTP/1.1 单条连接 |
 | `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
 | `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
