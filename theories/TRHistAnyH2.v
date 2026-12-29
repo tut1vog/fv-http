@@ -16,9 +16,11 @@
       the end of a request, and the origin has two whole ones;
     - [any_front]: in every execution of an intermediary, whatever its
       front and the rules, an upstream connection with one of these
-      breaks the core. *)
+      breaks the core;
+    - [only_line_any]: in the executions of the nine, [k_line] and no other
+      clause ([TRHistPart]). *)
 From Stdlib Require Import List Bool Arith NArith Lia.
-From FvHttp Require Import Bytes Spec Response RRole H1Ser HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpectConnEx HFDuplexEx HFXRun HFXInst HFXOctets HFXProxy HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRCommon TRHop HXWrite HXWriteEx TRHistMech TRHistEx TRHistAny TRHistAnyEx.
+From FvHttp Require Import Bytes Spec Response RRole H1Ser HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpectConnEx HFDuplexEx HFXRun HFXInst HFXOctets HFXProxy HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRCommon TRHop HXWrite HXWriteEx TRHistMech TRHistEx TRHistPart TRHistAny TRHistAnyEx.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -139,4 +141,18 @@ Theorem line_in_path : exists t s, Written F2 (f_step F2) as_is (kstd cx) (std p
 Proof.
   destruct two_up as (b & U). destruct (from_frames (std px) f23 [(1, v23)] one_ two_one b) as (t & s & R & D & H & E); [vm_compute; reflexivity|silent|constructor; [shown|constructor]|exact U|intros x [<-|[]]; exists 0, 1, v23; split; [reflexivity|]; split; [reflexivity|]; made (B "GET") (req_target q9) (@nil field) (@nil byte)|].
   exists t, s. rewrite E. exact (conj R (conj D (conj H (conj eq_refl (conj two_is (two_in_one _ _ _ _ _ _ _ U two_is)))))).
+Qed.
+
+(** ** Of the nine, too: [k_line] alone *)
+Theorem only_line_any : Only_line cl_te_ /\ Only_line te_cl_ /\ Only_line te_te_ /\ Only_line header_ /\ Only_line two_one /\ Only_line short_ /\ Only_line unmeant_ /\ Only_line long_.
+Proof.
+  refine (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (conj (only_ _ _ _) (only_ _ _ _)))))))); try (vm_compute; reflexivity).
+  - destruct cl_te_run as (b & R). exact (cl_te _ _ _ _ _ _ _ R cl_te_is).
+  - destruct te_cl_run as (b & R). exact (te_cl _ _ _ _ _ _ _ R te_cl_is).
+  - destruct te_te_run as (b & R). exact (te_te _ _ _ _ _ _ _ R te_te_is).
+  - destruct header_run as (b & R). exact (header _ _ _ _ _ _ _ R header_is).
+  - destruct two_run as (b & R). exact (two_in_one _ _ _ _ _ _ _ R two_is).
+  - destruct short_run as (b & R). exact (length_short _ _ _ _ _ _ _ R short_is).
+  - destruct unmeant_run as (b & R). exact (pieces_unmeant _ _ _ _ _ _ _ R unmeant_is).
+  - destruct long_run as (b & R). exact (length_long _ _ _ _ _ _ _ R long_is).
 Qed.

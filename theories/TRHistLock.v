@@ -121,6 +121,7 @@ Example l_waits : (exists b, RRun (kstd cl2) sees_length cl2 px waits_ b /\ M_wa
 Example l_h2_zero : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Joint (F := (h2_front lim top)) (HFXProxy.f_step (h2_front lim top)) (RStep as_get no_content cx px) length_told cx px hst0 t s /\ HFXProxy.up_ev 0 t = unread /\ M_length_unread (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
 Proof. destruct TRHistH2.h2_zero as (t & s & A & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
 (** Reached with any rule for writing. *)
+Example l_only_line_any : Only_line cl_te_ /\ Only_line te_cl_ /\ Only_line te_te_ /\ Only_line header_ /\ Only_line two_one /\ Only_line short_ /\ Only_line unmeant_ /\ Only_line long_. Proof. exact TRHistAnyH2.only_line_any. Qed.
 Example l_cl_te_run : (exists b, WRun as_is (kstd cl2) chunk_first cl2 px cl_te_ b) /\ M_cl_te cl_te_. Proof. exact (conj TRHistAnyEx.cl_te_run TRHistAnyEx.cl_te_is). Qed.
 Example l_te_cl_run : (exists b, WRun in_pieces (kstd cl2) length_first cl2 px te_cl_ b) /\ M_te_cl te_cl_. Proof. exact (conj TRHistAnyEx.te_cl_run TRHistAnyEx.te_cl_is). Qed.
 Example l_te_te_run : (exists b, WRun strictly (kstd cl2) trailer_drop cl2 px te_te_ b) /\ M_te_te te_te_. Proof. exact (conj TRHistAnyEx.te_te_run TRHistAnyEx.te_te_is). Qed.
