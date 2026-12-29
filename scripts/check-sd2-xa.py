@@ -91,8 +91,14 @@ def tables(reg):
     t["lost"] = ["| 单元 | 保留的事实 | 丢失的事实 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if of(u) == "TP" and u["E"]["level"] == "E1"]
     t["reached"] = ["| 单元 | 执行里有的 | 还没有的 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if u["E"]["level"] == "E2"]
     t["gaps"] = ["| 编号 | 现状 | 影响 | 依据 |", "| --- | --- | --- | --- |"] + [f"| {g} | {x['what']} | {x['blocks']} | {joint(f'`{a}`' for a in x['theorems']) or '按定义核对'} |" for g, x in reg["gaps"].items()]
-    t["parts"] = ["| 执行 | 对应的机制 | 违反的分量 | 删去 `k_line` 后 | 定理 |", "| --- | --- | --- | --- | --- |"] + [
-        f"| `{x['execution']}` | {joint(fams[f]['what'] for f in x['families'])} | {joint(f'`{c}`' for c in x['broken'])} | {'仍不成立' if x['broken'] != ['k_line'] else '其余六项都成立'} | `{x['theorem']}` |" for x in reg["parts"]]
+    t["parts"] = ["| 执行 | 对应的机制 | 违反的分量，其余都已证明成立 | 说明哪一项不可删除 | 定理 |", "| --- | --- | --- | --- | --- |"] + [
+        f"| `{x['execution']}` | {joint(fams[f]['what'] for f in x['families'])} | {joint(f'`{c}`' for c in x['broken'])} | {f"`{x['broken'][0]}`" if len(x['broken']) == 1 else '没有：删去任一项，另一项仍不成立'} | `{x['theorem']}` |" for x in reg["parts"]]
+    hit = [u for u in us if of(u) == "TP"]
+    yes = [u for u in us if u["D"]["verdict"] == "D+"]
+    kinds = lambda l: len({u["family"] for u in l})
+    alone = sorted({x["broken"][0] for x in reg["parts"] if len(x["broken"]) == 1})
+    t["main"] = ["| 维度 | 结果 |", "| --- | --- |", f"| 历史单元 | 独立确认为失步的 {len(yes)} 个中识别 {len(hit)} 个 |", f"| 去重后的失步机制 | {kinds(yes)} 种中识别 {kinds(hit)} 种 |",
+                 f"| 有独立历史必要性证据的核心分量 | {len(alone)} 项：{joint(f'`{c}`' for c in alone)} |"]
     t["recheck"] = ["| 待定事项 | 受影响的单元与阶段 | 内容 |", "| --- | --- | --- |"] + [f"| {x['finding']} | {joint(x['stages']) or '无'} | {x['what']} |" for x in reg["recheck"]]
     return {a: "\n".join(b) for a, b in t.items()}
 
