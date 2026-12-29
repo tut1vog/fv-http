@@ -326,6 +326,12 @@
 | `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
 | `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
+| `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |
+| `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
+| `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
+| `theories/HXGrowEx.v` | HFX128（G9）：标准规则下写到一半的响应，可以接任何余下正文或中止 |
+| `theories/HXGrowFrame.v` | HFX132–HFX133（G9，HF-F341、HF-F343）：定界标签与方法、状态码、响应字段一致；标签正确的执行 `SRun`；已生成、已写出、对端已看到结束 |
+| `theories/HXGrowFrameEx.v` | HFX134（G9）：定长响应发送后关闭连接，标签仍是定长；误标为以关闭结束的执行 |
 | `theories/HXReply.v` | HFX99–HFX103（G3、G6）：响应写出规则与最终性规则可替换；取标准值时与 `HXWrite.WRun`、`XRun` 双向相同；`Client_final`，以及表示结算的 `Server_done` |
 | `theories/HXOrder.v` | HFX113–HFX116（G4）：响应的生成与写出分开；回答次序可替换，取标准值时与 `HXReply.GRun` 双向相同；来源、写出位置、客户端归属三个独立事实 |
 | `theories/HXOrderEx.v` | HFX117（G4）：顺序、并发而顺序交付、错序、内容相同而错序的执行；连接上的事件不能确定来源 |
