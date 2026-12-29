@@ -62,6 +62,8 @@ Proof.
   unfold stop. induction l as [|x l IH]; intros a z us R F g; inversion F as [|x0 u l0 us0 E F']; subst; [destruct g; cbn; lia|]. cbn [map HapRelay.Run] in R. destruct (ev_at x) as [a1 b1] eqn:Ea. destruct R as (E1 & E2 & R).
   destruct g as [|g]; [cbn; lia|]. cbn [firstn fold_left concat]. rewrite Ea. cbn [fst snd] in *. rewrite (IH _ _ _ R F' g), length_app. lia.
 Qed.
+Lemma run_order_ l : forall a z, HapRelay.Run a (map ev_at l) z -> a <= z.
+Proof. induction l as [|x l IH]; intros a z R; cbn [map HapRelay.Run] in R; [lia|]. destruct (ev_at x) as [a1 b1]. destruct R as (E1 & E2 & R). apply IH in R. lia. Qed.
 (** An event of HAProxy, for the requests [qs] and the octets [out]. *)
 Definition DItem (qs : list request) (out : bytes) (x : RespEvents.ev) (it : itm) : Prop := i_no it = ev_no x /\ i_fin it = ev_fin x /\ i_txt it = at_place out (ev_at x) /\
   exists q, nth_error qs (ev_no x) = Some q /\ bytes_eqb (req_method q) s_CONNECT = false /\
@@ -70,6 +72,16 @@ Definition DItem (qs : list request) (out : bytes) (x : RespEvents.ev) (it : itm
 Lemma ditems_fins qs out E es g : Forall2 (DItem qs out) E es -> fins es g = length (finals (firstn g E)).
 Proof.
   intros F. revert g. induction F as [|x it E es (_ & Fi & _) _ IH]; intros [|g]; try reflexivity. unfold fins, finals in *. cbn [firstn filter]. rewrite Fi. destruct (ev_fin x); cbn [length]; rewrite IH; reflexivity.
+Qed.
+Lemma list_eq_ {A : Type} (l1 l2 : list A) : length l1 = length l2 -> (forall k x, nth_error l1 k = Some x -> nth_error l2 k = Some x) -> l1 = l2.
+Proof. intros L H. destruct (nth_prefix l1 l2 H) as (t & ->). rewrite length_app in L. destruct t; [symmetry; apply app_nil_r|cbn in L; lia]. Qed.
+Lemma front_is_ {A : Type} (l t u : list A) : u = l ++ t -> firstn (length l) u = l.
+Proof. intros ->. rewrite firstn_app, firstn_all, Nat.sub_diag, firstn_O. apply app_nil_r. Qed.
+Lemma nums_map {A X Y : Type} (l : list A) (l' : list X) (h : nat * A -> Y) (h' : X -> Y) : length l = length l' -> (forall k a x, nth_error l k = Some a -> nth_error l' k = Some x -> h (k, a) = h' x) -> map h (num l) = map h' l'.
+Proof.
+  intros L H. apply list_eq_; [rewrite !length_map; unfold num; rewrite length_combine, length_seq, Nat.min_id; exact L|]. intros k v Ek. rewrite nth_error_map in Ek. destruct (nth_error (num l) k) as [(k', a)|] eqn:Ei; [|discriminate Ek]. injection Ek as <-.
+  assert (Lk : k < length l) by (pose proof (nth_lt _ _ _ Ei) as Q; unfold num in Q; rewrite length_combine, length_seq, Nat.min_id in Q; exact Q). destruct (nth_some l k Lk) as (a1 & Ea). rewrite (num_nth _ _ _ Ea) in Ei. injection Ei as <- <-.
+  destruct (nth_some l' k ltac:(lia)) as (x & Ex). rewrite (map_nth_error _ _ _ Ex). f_equal. symmetry. exact (H k a1 x Ea Ex).
 Qed.
 Definition asks_of (qs : list request) : list (request * bytes) := map (fun q => (q, ser q)) qs.
 Lemma u_asks qs k : U (asks_of qs) k = DeltaLead.upto_ qs ser k.
@@ -268,4 +280,32 @@ Proof.
 Qed.
 Corollary down_fork t t1 t2 g : TRun t -> Env2 t -> DRel t g -> wait_on t t1 -> DFollowable t t1 -> wait_on t t2 -> DFollowable t t2 -> exists d1 d2, DRel t1 (g ++ d1) /\ DRel t2 (g ++ d2).
 Proof. intros R E Re W1 F1 W2 F2. destruct (down_on _ _ _ R E Re W1 F1) as (d1 & A1). destruct (down_on _ _ _ R E Re W2 F2) as (d2 & A2). eauto. Qed.
+
+(** ** What it shows is what the programs did *)
+Theorem down_shows t g : TRun t -> Env2 t -> DRel t g -> exists b x y, Paced (QARead.std sd) by_text cd sd g b x y /\
+  c_out (fst b) = h_c K (t_e K t) /\ s_all (snd b) = had K B (h_s K (t_e K t)) /\ s_out (snd b) = p_out (hp t) /\ c_all (fst b) = c_got (t_k K t) /\
+  length (takes (erase g)) = done_count K (fr t) /\
+  map (fun r => (ri_group r, ri_text r)) (gens (erase g)) = map (fun x => (ev_no x, at_place (p_out (hp t)) (ev_at x))) (wrote t) /\
+  map (fun r => (rd_owner r, rd_final r, (rd_from r, rd_to r))) (reads_in (erase g)) = map (fun e => (ev_no e, ev_fin e, ev_at e)) (c_evs (t_k K t)).
+Proof.
+  intros R E (es & b & x & y & Wa & A). destruct A as (m & d & Eb & Iv & (P & [T1 T2 T3 T4 _]) & _). pose proof (fits_d t R E es Wa) as F. pose proof (des_len t es Wa) as Le.
+  assert (Wr : exists z, had K B (h_s K (t_e K t)) ++ z = xs (map ser qs) ++ xs []) by (eapply t_wr; eassumption). destruct Wr as (z & Wr). rewrite app_nil_r, xs_concat in Wr.
+  destruct (sc_writes _ _ _ _ _ _ (en_scene _ _ _ _ _ _ _ (e2_env _ _ _ _ _ _ _ E))) as (z' & Wr'). rewrite app_nil_r, xs_concat in Wr'. cbn [gof g_c] in Wr'.
+  assert (Gt : starts (c_got (t_k K t)) (p_out (hp t))) by (eapply t_got; eassumption). destruct Gt as (zg & Gt).
+  assert (Rt : RR es = p_out (hp t)).
+  { pose proof (dw_all t R es Wa) as Wl. unfold RR. pose proof (proj1 (places_t t R)) as Rw. revert Wl. unfold W, at_. rewrite <- (length_map i_txt es), firstn_all. intros Wl.
+    assert (X : forall l us a z0, HapRelay.Run a (map ev_at l) z0 -> z0 <= length (p_out (hp t)) -> Forall2 (fun x u => u = at_place (p_out (hp t)) (ev_at x)) l us -> concat us = skipn a (firstn z0 (p_out (hp t)))).
+    { induction l as [|x0 l IH]; intros us a z0 R0 L0 Fq; inversion Fq as [|x1 u l0 us0 Eu F']; subst; [cbn in R0; subst z0; symmetry; apply cut_none|]. cbn [map HapRelay.Run] in R0. destruct (ev_at x0) as [a1 b1] eqn:Ea. destruct R0 as (E1 & E2 & R0). cbn [concat]. rewrite (IH _ _ _ R0 L0 F').
+      pose proof (run_order_ _ _ _ R0) as Lz. rewrite (cut_at (p_out (hp t)) a b1 z0) by lia. f_equal. unfold at_place. cbn [fst snd]. rewrite skipn_firstn_comm. subst a1. reflexivity. }
+    rewrite (X (wrote t) (map i_txt es) 0 _ Rw (le_n _)); [cbn [skipn]; apply firstn_all|]. apply forall2_nth; [rewrite length_map; symmetry; exact (Forall2_length Wa)|]. intros k x0 Ex. destruct (forall2_fwd _ _ _ Wa k x0 Ex) as (it & Ek & (_ & _ & T & _)). exists (i_txt it). split; [exact (map_nth_error i_txt _ _ Ek)|exact T]. }
+  exists b, x, y. split; [exact P|]. subst b. cbn [fst snd DeltaDuo.kst DeltaDuo.sst c_out s_all s_out c_all down_count u_sent u_in u_wr u_ar] in *. rewrite Rt, tt_asks.
+  split; [exact (front_is_ _ _ _ Wr')|]. split; [exact (front_is_ _ _ _ (eq_sym Wr))|]. split; [apply firstn_all|]. split; [exact (front_is_ _ _ _ Gt)|].
+  cbn [down_count u_done u_gen u_rd] in T2, T3, T4. split; [|split].
+  - rewrite T2, length_map. unfold num. rewrite length_combine, length_seq, Nat.min_id, length_firstn. pose proof (proj1 (ft_done _ _ _ _ F)) as Ld. cbn [down_count u_done] in Ld. lia.
+  - rewrite T3, <- Le, firstn_all, map_map. apply nums_map; [exact Le|]. intros k it x0 Ei Ex. destruct (forall2_at _ _ _ Wa k it Ei) as (x1 & Ex1 & (N & _ & Tx & _)). rewrite Ex in Ex1. injection Ex1 as <-. cbn [ri_ ri_group ri_text snd fst]. rewrite N, Tx. reflexivity.
+  - destruct (reads_t t R E) as (Rd & _). set (n := length (c_log (t_k K t))) in *. assert (Ln : length (c_evs (t_k K t)) = n) by apply length_map. assert (Lw : n <= length (wrote t)) by (rewrite Rd, length_firstn in Ln; lia).
+    rewrite T4, map_map. apply nums_map; [rewrite length_firstn, Ln; lia|]. intros k it x0 Ei Ex. assert (Lk : k < n) by (rewrite <- Ln; exact (nth_lt _ _ _ Ex)). rewrite nth_error_firstn, (proj2 (Nat.ltb_lt _ _) Lk) in Ei. rewrite Rd, nth_error_firstn, (proj2 (Nat.ltb_lt _ _) Lk) in Ex.
+    destruct (forall2_at _ _ _ Wa k it Ei) as (x1 & Ex1 & (N & Fi & _)). rewrite Ex in Ex1. injection Ex1 as <-. cbn [rd_ rd_owner rd_final rd_from rd_to snd fst]. rewrite N, Fi, !(dw_is t R es Wa). f_equal. rewrite <- (run_start _ _ _ _ _ (proj1 (places_t t R)) Ex).
+    rewrite (next_firstn _ _ _ Ex). unfold stop. rewrite fold_left_app. cbn [fold_left]. destruct (ev_at x0); reflexivity.
+Qed.
 End GEN.
