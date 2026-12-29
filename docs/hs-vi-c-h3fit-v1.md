@@ -1,6 +1,6 @@
 # HS-VI-C／HS660：第一条双向 QPACK 合规的完整 HTTP/3 交换
 
-本轮的文件是 `theories/HSH3Fit.v`（39 条）。上一轮评审把「同时满足完整 HTTP 交换和双向 QPACK 合规的非空执行域」定为本轮最重要的里程碑，本文件给出这条执行，并把执行域里的 `CountWindow` 前提去掉。结论只针对形式化协议模型。
+本轮的文件是 `theories/HSH3Fit.v`（44 条）。上一轮评审把「同时满足完整 HTTP 交换和双向 QPACK 合规的非空执行域」定为本轮最重要的里程碑，本文件给出这条执行，并把执行域里的 `CountWindow` 前提去掉。结论只针对形式化协议模型。
 
 ## 一、执行 `HSH3Fit.fit_t`（50 个事件）
 
@@ -8,7 +8,7 @@
 
 | 流 | 谁开 | 类型 | 内容 |
 |---|---|---|---|
-| 10 | 客户端 | 控制（0） | SETTINGS：`QPACK_MAX_TABLE_CAPACITY = 128` |
+| 10 | 客户端 | 控制（0） | SETTINGS：`QPACK_MAX_TABLE_CAPACITY = 128`、`QPACK_BLOCKED_STREAMS = 1` |
 | 11 | 服务器 | 控制（0） | 同上 |
 | 2 | 客户端 | 编码器（2） | Set Capacity 128，插入 `:authority: a`、`:path: //`（都带静态表名引用） |
 | 6 | 客户端 | 解码器（3） | Section Acknowledgement 0 |
@@ -29,18 +29,44 @@
 - `fit_announces_client`／`fit_announces_server`：各自在自己的控制流上宣告解码容量 128（`HFXH3Cap.Announces`，经 `HFH3ControlSettings.send_settings`）。
 - `fit_adopts_server`／`fit_adopts_client`：各自把对端宣告的 128 装进自己的编码器（`HFXH3Cap.Adopts`，经 `HFH3ControlSettings.process_settings`）。所以「两端最大容量相同」这件事在这条执行里是**从 SETTINGS 推出来的**，不是陈述里对齐的参数。
 - `fit_one_control_client`／`fit_one_control_server`：各自只有一条控制流（`HFXConform.OneControl`，对任意流号都成立，不是只核对了用到的那几条）。
+- `fit_announces_blocked_client`／`fit_announces_blocked_server`／`fit_adopts_blocked_client`／`fit_adopts_blocked_server`：阻塞预算也接上了 SETTINGS，见下一节。
 - `fit_final`：两端都不在放弃过的流上读字段段（`HFXH3Joint.Final`）。这条执行没有取消，所以这项义务是空着成立的；它为什么必须在域里，见 `HFXH3JointEx.jx_diverge` 的反例。
+
+## 二甲、阻塞预算（F332、F333）
+
+这一项是评审查出来的，不是本轮原本想到的。`SETTINGS_QPACK_BLOCKED_STREAMS`（标识 7）的默认值是**零**（RFC 9204 第 5 节），编码器必须始终遵守这个上限（第 2.1.2 节）。本轮的见证**刻意**制造了一条被阻塞的流，而四条 `Out`／`In_` 派生用的阻塞额度是 1，所以这条执行必须宣告它，否则它恰恰不合规。
+
+更要紧的是，`HFXConform.H3Conforms` 把容量绑到了 SETTINGS，却把阻塞额度留成**存在量词**：
+
+```
+H3Conforms w t c d := (∃ p q b o, Out p q c b w t o) ∧ (∃ p q b i, In_ p q d b w t i) ∧ …
+```
+
+于是「两端都满足 `H3Conforms`」并不排除一端阻塞了对端从未允许的流。这个缺口在合规条件的**组装层**，不在 `default_value`（HF 对参数 7 的默认值写的是零，是对的）。按裁决，这一项登记给 HF（F333），在 HF 修好之前 HS 在自己的域里补：
+
+```
+Fits w t c d nc nd :=
+  (∃ p q o, Out p q c nd w t o)      (* 编码器：容量与额度都取自对端宣告 *)
+  ∧ (∃ p q i, In_ p q d nc w t i)    (* 解码器：容量与额度都是自己宣告的 *)
+  ∧ Final w t ∧ OneControl w t
+  ∧ (∃ sid, Announces w sid t d ∧ AnnouncesBlocked w sid t nc)
+  ∧ (∃ sid, Adopts w sid t c ∧ AdoptsBlocked w sid t nd)
+```
+
+`HSH3Fit.fits_conforms` 证明 `Fits` 蕴含 `H3Conforms`，所以 HF-X 的全部结论照旧可用。`AnnouncesBlocked`、`AdoptsBlocked` 与 `HFXH3Cap` 对容量用的是同一种形状（控制流上的 SETTINGS 帧、`send_settings`、`process_settings`）。
+
+**措辞上的界限**：本文件说的「合规」始终是形式化模型里那几项义务（读、写、放弃后的读取义务、单一控制流、容量与阻塞额度的宣告与采纳）。两份 RFC 要求的比 `Fits` 多，所以这条执行不等于在每一方面都符合 RFC。
 
 ## 三、执行域 `HSH3Fit.H3Fit`：`CountWindow` 前提消失（F327）
 
 ```
-H3Fit t s c d :=
-  H3Dom t s                      (* HS655 的纯 HTTP/3 执行域 *)
-  ∧ H3Conforms AtClient t c d    (* 客户端：编码器容量 c，解码器容量 d *)
-  ∧ H3Conforms AtServer t d c    (* 服务器：编码器容量 d，解码器容量 c *)
+H3Fit t s c d nc nd :=
+  H3Dom t s                          (* HS655 的纯 HTTP/3 执行域 *)
+  ∧ Fits AtClient t c d nc nd        (* 客户端：编码器 (c, nd)，解码器 (d, nc) *)
+  ∧ Fits AtServer t d c nd nc        (* 服务器：编码器 (d, nc)，解码器 (c, nd) *)
 ```
 
-与 HS659 的 `HSH3Same.H3Both` 相比，`HFXH3Plays.CountWindow` 不再是前提。两个方向的容量按协议的样子交叉出现：一端当编码器用的容量，正是另一端当解码器宣告的容量。
+与 HS659 的 `HSH3Same.H3Both` 相比，`HFXH3Plays.CountWindow` 不再是前提。容量与阻塞额度都按协议的样子交叉出现：一端当编码器用的，正是另一端当解码器宣告的。
 
 - `HSH3Fit.fit_consistent_both`：域内两个方向都满足 `HFXH3Life.Consistent3`——每条 lane 上读到的单元是写出单元的开头，而且读方交付的每个字段段的字段，正是写方认定该帧携带的字段。走的是 HF-X-VIII 的 `HFXConform.h3_both`。
 - `HSH3Fit.fit_window`：窗口本身成了**结论**。两个方向各自的 `CountWindow` 由 `HFXH3Joint.count_window` 加 `HFXH3Joint.back_of` 推出，用的只是两端的读写合规与 `Final`。
@@ -69,9 +95,9 @@ t = t₁ ++ XDec r (Deliver sec fs f) j :: t₂
 
 ## 六、非空性：一条完整交换（F328）
 
-`HSH3Fit.fit_is_a_pair`：`fit_t` 落在本轮的域 `H3Fit fit_t s 128 128` 里。`HSH3Fit.fit_compliant_exchange` 把本轮的全部验收项合成一条（18 个合取）：
+`HSH3Fit.fit_is_a_pair`：`fit_t` 落在本轮的域 `H3Fit fit_t s 128 128 1 1` 里。`HSH3Fit.fit_compliant_exchange` 把本轮的全部验收项合成一条（22 个合取）：
 
-- 域内（`H3Fit`）、两端各自合规（两条 `H3Conforms`）、两个方向解释一致（两条 `Consistent3`）；
+- 域内（`H3Fit`）、两端各自合规（两条 `Fits`）、阻塞额度两向的宣告与采纳（四条）、两个方向解释一致（两条 `Consistent3`）；
 - 请求块解析、阻塞、解码为 `query`，响应块解码为 `answer`；
 - 四条记录都是请求流的单元记录（`HFXH3Units.Units`，流 0 的两端四条）；
 - 两端的帧记录相等（`HSH3Inst.heard_frames` = `said_frames`，两向）；
@@ -94,10 +120,12 @@ t = t₁ ++ XDec r (Deliver sec fs f) j :: t₂
 - **异质并发见证还不是 QPACK 合规的。** HS658 的 `theories/HSH3Two.v` 是帧层与解析层的（F319），给那条反序执行配上合规的编解码是下一步。
 - **归属仍未建立。** 服务器为什么把这条响应写进这条流，不在 `XRun` 里（F311、F312）。本轮证的是「交付的字段就是写方认定的字段」，不是「这条响应是为那条请求生成的」。
 - **读方何时认定消息完整仍没建模。** FIN 只进写方状态；公共结束事件按 SD-2.0 的 F32 由 HF 线补齐（`RecvFin` 与 `DeclareEnd` 分开），HS 的消息切分（F309）等它落地。
-- **容量只验了一组数。** 执行里四个容量都是 128；`H3Fit` 的陈述允许两个方向不同（`c`、`d`），但非空见证只给了相等的一组。
+- **容量与额度只验了一组数。** 执行里四个容量都是 128、四个阻塞额度都是 1；`H3Fit` 的陈述允许两个方向不同（`c`、`d`、`nc`、`nd`），但非空见证只给了相等的一组。
+- **阻塞状态与执行的对应还差一层（F334）。** `fit_blocks_then_delivers` 把事件次序和两个表状态并列陈述，没有从读方的 `In_` 前缀派生出「读 HEADERS 时驻留表就是初始表」「读完两条插入后驻留表就是 `tAP`」。这一项放在后续 PR。
+- **不是完整的 RFC 合规声明。** 见第二甲节末尾。
 
 ## 九、下一轮
 
-HS661：把 F331 做成定理（`i_src` 的队列不变式），并给异质并发、反序完成的执行配上双向 QPACK 合规。
+HS661：把 F331 做成定理（`i_src` 的队列不变式：同流位置严格递增、交付即出队、已交付位置不回队、放弃后不再交付），并给异质并发、反序完成的执行配上双向 QPACK 合规（新的见证同样要宣告阻塞额度）。F334 与 HF 的 F333 各自登记。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Dom HSH3Fit HSH3Inst HSH3One HSH3Same HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2711 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Dom HSH3Fit HSH3Inst HSH3One HSH3Same HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2716 -->
