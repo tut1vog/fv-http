@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "ecea4d1b19384a8ed28652eb68c9905e6de94454005e6823b355ea0adf79e82d"
+  "sha256": "32d9b30ac2c5925bbab412fd89ab11c29ec5e60912dfa494a5e45c23d6131c17"
  },
  "families": {
   "length-unread": {
@@ -2614,7 +2614,7 @@
     ]
    },
    "stages": [],
-   "note": "来源确立的是机制，没有逐项记录某一次实际执行；受害者是否也收到别人的响应没有说，所以 crossed_half 只写到第一条响应。响应为哪个请求生成取自生成事件，不由写出次序推出。"
+   "note": "来源确立的是机制，没有逐项记录某一次实际执行；受害者是否也收到别人的响应没有说，所以 crossed_half 只写到第一条响应。V 采用 TRHistOrder.Sourced 的事实提取：响应为哪个请求生成取自生成事件，不由写出次序推出。SD-TR 正式接入之前须保留这条注明。"
   },
   {
    "id": "PH-43",
