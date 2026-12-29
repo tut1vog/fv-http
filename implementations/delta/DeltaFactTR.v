@@ -190,4 +190,20 @@ Proof.
   { intros k f (Lk & X). apply (upto_free h' M' J1 J'); auto. split; [lia|]. assert (Q : FactAt K qs h' J1 k f <-> FactAt K qs h J k f) by (eapply facts_kept; eassumption). apply Q. exact X. }
   split; intros x; [apply said_more|apply did_more]; exact H.
 Qed.
+(** *** Every response has its request, and what is not there
+
+    Each response that is generated or under way, on both connections, is an
+    answer to a request that begins at a place the facts give. *)
+Theorem answers_there h M J k c p i a t fin : SDom h M -> SJRel h M J -> Upto h J M k (FGave c p i a t fin) -> exists q, Facts_IV h M J (TRCommon.Answers (rsp c, a) (req c, q)).
+Proof.
+  intros D A (L & F). assert (X : Asked_by K qs h J k c i) by (eapply gave_asked; eassumption). destruct X as [->|(j & a0 & e & -> & X)].
+  - exists 0. eapply S_answer; [split; [exact L|exact F]|left; auto].
+  - exists e. eapply S_answer; [split; [exact L|exact F]|right; exists k, j, a0; split; [reflexivity|split; [exact L|exact X]]].
+Qed.
+Theorem answers_going h M J k g : SDom h M -> SJRel h M J -> Upto h J M k (FGoing g) -> exists q, Facts_IV h M J (TRCommon.Answers (rsp Front, go_at g) (req Front, q)).
+Proof.
+  intros D A (L & F). assert (X : Asked_by K qs h J k Front (go_no g)) by (eapply going_asked; eassumption). destruct X as [E|(j & a0 & e & E & X)].
+  - exists 0. eapply S_answer_on; [split; [exact L|exact F]|left; auto].
+  - exists e. eapply S_answer_on; [split; [exact L|exact F]|right; exists k, j, a0; split; [exact E|split; [exact L|exact X]]].
+Qed.
 End GEN.

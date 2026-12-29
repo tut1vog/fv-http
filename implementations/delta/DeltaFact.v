@@ -129,6 +129,12 @@ Lemma num_low {A : Type} (l : list A) p : In p (num l) -> fst p < length l.
 Proof. destruct p as (k & a). intros I. apply num_in in I. exact (nth_lt _ _ _ I). Qed.
 Lemma gave_nth l n p x : p < n -> nth_error l p = Some x -> nth_error (gave_ l n) p = Some (fst (fst x), at_us (txs l) p, snd x, snd (fst x)).
 Proof. intros L E. unfold gave_. rewrite nth_error_map, (num_nth (firstn n l) p x); [reflexivity|]. rewrite nth_error_firstn, (proj2 (Nat.ltb_lt _ _) L). exact E. Qed.
+Lemma gave_from l n p y : nth_error (gave_ l n) p = Some y -> p < n /\ exists x, nth_error l p = Some x /\ y = (fst (fst x), at_us (txs l) p, snd x, snd (fst x)).
+Proof.
+  intros E. assert (Lp : p < n /\ p < length l) by (apply nth_lt in E; unfold gave_ in E; rewrite length_map, num_len, length_firstn in E; lia). destruct Lp as (Lp & Ll). split; [exact Lp|]. destruct (nth_some l p Ll) as (x & Ex). exists x. split; [exact Ex|]. rewrite (gave_nth l n p x Lp Ex) in E. congruence.
+Qed.
+Lemma took_in us n j : j < n -> In (j, (at_us us j, at_us us (S j))) (took_ us n).
+Proof. intros L. unfold took_. apply in_map_iff. exists j. split; [reflexivity|]. apply in_seq. lia. Qed.
 Lemma gave_old l l2 n : n <= length l -> gave_ (l ++ l2) n = gave_ l n.
 Proof.
   intros L. unfold gave_, txs. rewrite firstn_app. replace (n - length l) with 0 by lia. rewrite firstn_O, app_nil_r, map_app. apply map_ext_in. intros p I. apply num_low in I. rewrite length_firstn in I. rewrite at_us_old by (rewrite length_map; lia). reflexivity.
@@ -183,6 +189,10 @@ Definition going_view (J : sjoint) (k : nat) : option going := let t := part_to 
 (** ** The facts *)
 (** Which connection: of the client with HAProxy, or of HAProxy with nginx. *)
 Inductive conn := Front | Back.
+(** Why HAProxy stopped: the connection of nginx ended before the end of the
+    response; it ended, and that is where the response ends; or that of the
+    client was lost. *)
+Inductive stop := By_server | At_close | By_client.
 Inductive ifact :=
 | FSent (c : conn) (w : dir) (z : bytes)          (* these octets were taken by the kernel so far *)
 | FCame (c : conn) (w : dir) (z : bytes)          (* these octets were received so far *)
@@ -194,7 +204,8 @@ Inductive ifact :=
 | FGoing (g : going)                              (* a response of HAProxy is not generated to its end *)
 | FFrom (p m rd md : nat)                         (* the [p]-th response of HAProxy is made from the [m]-th of nginx, taken up at [rd], decided on at [md] *)
 | FFwd (i j : nat)                                (* request [i] of the client was forwarded as request [j] *)
-| FFramed (m j a l : nat) (b : bound) (n : nat).  (* HAProxy has decided: response [m] of nginx is to request [j], it begins at [a], its head has [l] octets, and it ends so; [n] octets of its content were passed on *)
+| FFramed (m j a l : nat) (b : bound) (n : nat)   (* HAProxy has decided: response [m] of nginx is to request [j], it begins at [a], its head has [l] octets, and it ends so; [n] octets of its content were passed on *)
+| FStop (w : stop).                               (* HAProxy no longer waits for the rest of the response at hand, or for the client *)
 Inductive ViewFact (c : conn) (v : hview) : ifact -> Prop :=
 | VF_ask : ViewFact c v (FSent c ToServer (v_ask v))
 | VF_asked : ViewFact c v (FCame c ToServer (v_asked v))
@@ -402,12 +413,14 @@ Qed.
     request was forwarded as which message, and what HAProxy has decided
     about a response, are in no execution and are taken from the history. *)
 Local Abbreviation fwd s i j := (HccWhose.Forwarded K qs (gof K (t_e K (at_t s))) (t_n K (at_t s)) i j).
+Definition stop_of (f : RplyStream.fate) : option stop := match f with RplyStream.Runs => None | RplyStream.Cut => Some By_server | RplyStream.Ended => Some At_close | RplyStream.Lost => Some By_client end.
 Inductive FactAt (h : nat -> str) (J : sjoint) (k : nat) : ifact -> Prop :=
 | FA_view c f : ViewFact c (match c with Front => down_view J k | Back => up_view J k end) f -> FactAt h J k f
 | FA_going g : going_view J k = Some g -> FactAt h J k (FGoing g)
 | FA_from p c : nth_error (sj_causes J) p = Some c -> ca_made c <= k -> FactAt h J k (FFrom p (ca_src c) (ca_read c) (ca_made c))
 | FA_fwd i j : fwd (h k) i j -> FactAt h J k (FFwd i j)
-| FA_framed c : st_c K (h k) = Some c -> FactAt h J k (FFramed (nR (at_t (h k))) (now_up (hp (at_t (h k)))) (p_pos (hp (at_t (h k)))) (oh_len (cu_h c)) (oh_bound (cu_h c)) (cu_k c)).
+| FA_framed c : st_c K (h k) = Some c -> FactAt h J k (FFramed (nR (at_t (h k))) (now_up (hp (at_t (h k)))) (p_pos (hp (at_t (h k)))) (oh_len (cu_h c)) (oh_bound (cu_h c)) (cu_k c))
+| FA_stop w : stop_of (st_fate K (h k)) = Some w -> FactAt h J k (FStop w).
 
 (** *** They do not depend on the execution that was chosen (IV998) *)
 Theorem views_free h M J1 J2 k : SDom h M -> SJRel h M J1 -> SJRel h M J2 -> k <= M ->
@@ -422,12 +435,13 @@ Qed.
 Lemma fact_same h J1 J2 k f : down_view J1 k = down_view J2 k -> up_view J1 k = up_view J2 k -> going_view J1 k = going_view J2 k ->
   (forall p c, ca_made c <= k -> nth_error (sj_causes J1) p = Some c -> nth_error (sj_causes J2) p = Some c) -> FactAt h J1 k f -> FactAt h J2 k f.
 Proof.
-  intros E1 E2 E3 E4 [c g Vf|g G|p c Ec Lc|i j F|c Ec].
+  intros E1 E2 E3 E4 [c g Vf|g G|p c Ec Lc|i j F|c Ec|w Ew].
   - apply (FA_view _ _ _ c). destruct c; [rewrite <- E1|rewrite <- E2]; exact Vf.
   - apply FA_going. rewrite <- E3. exact G.
   - apply FA_from; auto.
   - apply FA_fwd. exact F.
   - apply FA_framed. exact Ec.
+  - apply FA_stop. exact Ew.
 Qed.
 Theorem facts_free h M J1 J2 k f : SDom h M -> SJRel h M J1 -> SJRel h M J2 -> k <= M -> FactAt h J1 k f <-> FactAt h J2 k f.
 Proof.
@@ -445,7 +459,7 @@ Proof.
     destruct (Nat.lt_ge_cases p (length (sj_causes J))) as [Lp|Lp]; [rewrite nth_error_app1 in Ec by exact Lp; exact Ec|exfalso]. rewrite <- E4 in Ec. destruct (sr_cause _ _ _ _ _ _ _ _ _ _ _ A' p c Ec) as (B1 & _). rewrite Sp in B1 by lia. pose proof (nth_lt _ _ _ B1) as Lq.
     rewrite (sr_all _ _ _ _ _ _ _ _ _ _ _ A) in Lp. assert (Ll : length (sources (h (ca_made c))) <= length (sources (h M))) by (eapply src_len; [exact D|lia]). lia. }
   assert (G : FactAt h' J' k f <-> FactAt h J' k f).
-  { split; intros [c g Vf|g G|p c Ec Lc|i j F|c Ec]; try (econstructor; eassumption); try (rewrite Ek in *; econstructor; eassumption); try (rewrite <- Ek in *; econstructor; eassumption). }
+  { split; intros [c g Vf|g G|p c Ec Lc|i j F|c Ec|w Ew]; try (econstructor; eassumption); try (rewrite Ek in *; econstructor; eassumption); try (rewrite <- Ek in *; econstructor; eassumption). }
   rewrite G. split; apply fact_same; auto; intros p c Lc; apply (Cs p c Lc).
 Qed.
 Local Abbreviation E t := (x_e (nx t)).
@@ -524,7 +538,7 @@ Theorem facts_linked h M J k p m rd md : SDom h M -> SJRel h M J -> k <= M -> Fa
   ((exists a t, FactAt h J k (FGave Front p i a t fin)) \/ (exists g, FactAt h J k (FGoing g) /\ go_nth g = p /\ go_no g = i /\ go_fin g = fin) \/
    made (h k) + (if begun (h k) then 1 else 0) <= p).
 Proof.
-  intros D A L F. inversion F as [c0 f V0| |p0 c Ec Lc E1| |]; subst; [inversion V0|]. destruct (from_linked h M J k p c D A L Ec Lc) as (te & i & Em & Fw & Cs).
+  intros D A L F. inversion F as [c0 f V0| |p0 c Ec Lc E1| | |]; subst; [inversion V0|]. destruct (from_linked h M J k p c D A L Ec Lc) as (te & i & Em & Fw & Cs).
   assert (Dl : FRun (h k) /\ Env2 (at_t (h k))) by (split; [eapply sdom_run|eapply sdom_env]; eassumption). destruct Dl as (R & E0).
   assert (Up : exists a', FactAt h J k (FGave Back (ca_src c) (t_no te) a' (t_txt te) (t_fin te))).
   { eexists. apply (FA_view _ _ _ Back). rewrite (up_view_is h M J k D A L). apply VF_gave. cbn [up_state v_gave]. unfold up_state. cbn [v_gave]. rewrite (gave_nth (up_items (at_t (h k))) _ (ca_src c) (t_no te, t_fin te, t_txt te)).
@@ -593,5 +607,118 @@ Proof.
   - intros i Li. destruct (Nat.eq_dec i M) as [->|Ne]; [|rewrite Pl by lia; apply A2; exact Li]. rewrite Pm. exists Idle, es. split; [exact W|]. rewrite Bg, Sh. split; [reflexivity|]. exists (S k), d. exact G'.
   - destruct (Nt _ _ A4) as (y & Y1 & Y2). exists y. split; [exact Y1|]. rewrite Y2. exact A4'.
   - intros i Li. destruct (A5 i Li) as (y & Ey & My). destruct (Nt _ _ Ey) as (y' & Y1 & Y2). exists y'. split; [exact Y1|]. rewrite Y2. exact My.
+Qed.
+
+(** *** Each response has the request that it was generated for, as its
+        server read it (IV994)
+
+    The server read the request before it whole, so where this one begins is
+    in the facts too.  Nothing is taken from the places of the responses. *)
+Definition Asked_by (h : nat -> str) (J : sjoint) (k : nat) (c : conn) (i : nat) : Prop := i = 0 \/ exists j a e, i = S j /\ FactAt h J k (FTook c j a e).
+Lemma asked_low h M J k c i : SDom h M -> SJRel h M J -> k <= M -> i <= (match c with Front => u_done (down_count K B (at_t (h k))) | Back => u_done (up_count K qs (at_t (h k))) end) -> Asked_by h J k c i.
+Proof.
+  intros D A L Li. destruct i as [|j]; [left; reflexivity|right]. destruct c; exists j; eexists _, _; (split; [reflexivity|]); eapply FA_view; cbn iota; [rewrite (down_view_is h M J k D A L)|rewrite (up_view_is h M J k D A L)]; apply VF_took; unfold down_state, up_state; cbn [v_took]; apply took_in; lia.
+Qed.
+Theorem gave_asked h M J k c p i a t fin : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FGave c p i a t fin) -> Asked_by h J k c i.
+Proof.
+  intros D A L F. destruct (dom_parts_ h M k D L) as (R & E0 & Rt). apply (asked_low h M J k c i D A L). inversion F as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | | |p0 i0 a0 t0 f0 N| | |]; subst. destruct c.
+  - rewrite (down_view_is h M J k D A L) in N. unfold down_state in N. cbn [v_gave] in N. apply gave_from in N as (_ & (x & Ex & Q)). injection Q as -> _ _ _.
+    assert (W : exists es, Wa (at_t (h k)) es) by (eapply wrote_there; eassumption). destruct W as (es & W). assert (Fd : DeltaDuo.Fits rqs head_size es (down_count K B (at_t (h k)))) by (eapply fits_d; eassumption). destruct Fd as [_ _ _ _ (F5 & F5') _ _].
+    destruct (Nat.lt_ge_cases p (length (out_items (h k)))) as [Lp|Lp].
+    + rewrite nth_error_app1 in Ex by exact Lp. rewrite <- (out_is (h k) es R E0 W), nth_error_map in Ex. destruct (nth_error es p) as [it|] eqn:Ei; [|discriminate Ex]. injection Ex as <-. unfold itx. cbn [fst snd].
+      assert (Lu : p < u_gen (down_count K B (at_t (h k)))) by (cbn [down_count u_gen]; pose proof (nth_lt _ _ _ Ei) as Q; assert (Le : length es = length (wrote' (at_t (h k)))) by (eapply len_s; eassumption); lia). destruct (F5' p it Lu Ei); lia.
+    + rewrite nth_error_app2 in Ex by exact Lp. unfold last_item in Ex. destruct (st_c K (h k)) as [cu|] eqn:Ecu; [|destruct (p - _); discriminate Ex]. destruct (p - _) as [|z]; [|destruct z; discriminate Ex]. injection Ex as <-. cbn [fst].
+      destruct (under_way_ _ _ R Ecu) as [Rd Op _ _ _ _]. assert (O : exists q r te, Opened K B qs (at_t (h k)) (cu_m cu) (cu_h cu) q r te) by (eapply opened; eassumption). destruct O as (q & r & te & [_ _ _ _ _ _ Ld]). unfold no_of. lia.
+  - rewrite (up_view_is h M J k D A L) in N. unfold up_state in N. cbn [v_gave] in N. apply gave_from in N as (_ & (x & Ex & Q)). injection Q as -> _ _ _.
+    destruct (sr_up _ _ _ _ _ _ _ _ _ _ _ A k L) as (ps & es & Ls & _). assert (Fu : DeltaDuo.Fits ps head_size es (up_count K qs (at_t (h k)))) by (eapply fits_t; [..|exact Rt|exact E0|exact Ls]; eassumption). destruct Fu as [_ _ _ _ (F5 & F5') _ _].
+    unfold up_items in Ex. rewrite nth_error_map in Ex. destruct (nth_error (x_e (nx (at_t (h k)))) p) as [te|] eqn:Et; [|discriminate Ex]. injection Ex as <-. cbn [fst snd].
+    destruct (forall2_fwd _ _ _ (ls_item _ _ _ _ _ Ls) p te Et) as (it & Ei & (Nn & _)). assert (Lu : p < u_gen (up_count K qs (at_t (h k)))) by (cbn [up_count u_gen]; exact (nth_lt _ _ _ Et)). destruct (F5' p it Lu Ei); lia.
+Qed.
+Theorem going_asked h M J k g : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FGoing g) -> Asked_by h J k Front (go_no g).
+Proof.
+  intros D A L F. destruct (dom_parts_ h M k D L) as (R & E0 & Rt). apply (asked_low h M J k Front _ D A L). inversion F as [c0 f Vf|g0 G| | | |]; subst; [inversion Vf|]. rewrite (going_view_is h M J k D A L) in G. unfold going_state in G. destruct (st_c K (h k)) as [cu|] eqn:Ecu; [|discriminate G]. destruct (_ && _); [|discriminate G]. injection G as <-. cbn [go_no].
+  destruct (under_way_ _ _ R Ecu) as [Rd Op _ _ _ _]. assert (O : exists q r te, Opened K B qs (at_t (h k)) (cu_m cu) (cu_h cu) q r te) by (eapply opened; eassumption). destruct O as (q & r & te & [_ _ _ _ _ _ Ld]). unfold no_of. lia.
+Qed.
+
+(** *** Generated, sent, come, read whole, given up (IV997)
+
+    Five facts, and none of them is taken from another.  What is read whole
+    was generated to its end, and all its octets had come; a response that is
+    under way is not among those; it is given up exactly when HAProxy
+    stopped, and that is for good. *)
+Lemma at_us_S us p x : nth_error us p = Some x -> at_us us (S p) = at_us us p + length x.
+Proof. intros E. unfold at_us. rewrite (next_firstn _ _ _ E), concat_app, length_app. cbn. rewrite app_nil_r. reflexivity. Qed.
+Lemma read_from l n p y : nth_error (read_ l n) p = Some y -> p < n /\ exists x, nth_error l p = Some x /\ y = (fst (fst x), (at_us (txs l) p, at_us (txs l) p + length (snd x)), snd (fst x)).
+Proof.
+  intros E. assert (Lp : p < n /\ p < length l) by (apply nth_lt in E; unfold read_ in E; rewrite length_map, num_len, length_firstn in E; lia). destruct Lp as (Lp & Ll). split; [exact Lp|]. destruct (nth_some l p Ll) as (x & Ex). exists x. split; [exact Ex|].
+  unfold read_ in E. rewrite nth_error_map, (num_nth (firstn n l) p x) in E by (rewrite nth_error_firstn, (proj2 (Nat.ltb_lt _ _) Lp); exact Ex). cbn [option_map fst snd] in E. rewrite (at_us_S _ p (snd x)) in E by (exact (map_nth_error snd _ _ Ex)). congruence.
+Qed.
+Lemma down_got h M J k : SDom h M -> SJRel h M J -> k <= M -> length (c_log (t_k K (at_t (h k)))) <= made (h k) /\ at_us (txs (out_items (h k))) (length (c_log (t_k K (at_t (h k))))) <= st_got K (h k).
+Proof.
+  intros D A L. destruct (dom_parts_ h M k D L) as (R & E & Rt). pose proof (sr_down _ _ _ _ _ _ _ _ _ _ _ A k L) as Fw. destruct Fw as (x & es & W & Fl). set (s := h k) in *. clearbody s.
+  pose proof (out_is s es R E W) as Oi. assert (Le : length es = length (wrote (at_t s))) by (eapply len_s; eassumption). assert (Lr : length (c_log (t_k K (at_t s))) <= length es) by (eapply reads_low; eassumption).
+  assert (G : exists es' m d u tr, GrowAt hr ck sd rqs head_size es' x u tr (st_shut K s) (st_ceof K s) (fcount s) m d /\ (es' = es \/ exists it, es' = es ++ [it]) /\ (begun s = true -> made s = length es)).
+  { destruct (begun s) eqn:Bg.
+    - assert (Lw0 : wr0 (at_t s) <= st_out K s) by (eapply is_begun; exact Bg). assert (Md : made s = length es) by (rewrite Le; eapply started_all; [..|exact Rt|exact E|exact Lw0]; eassumption).
+      destruct Fl as (c & q & r & te & Ec & Op & [(op & U & _)|(_ & _ & -> & (m & d & G))]).
+      + destruct U as (_ & _ & _ & _ & _ & _ & _ & u & m & d & G). eexists _, _, _, _, _. split; [exact G|]. split; [right; eauto|auto].
+      + eexists _, _, _, _, _. split; [exact G|]. split; [right; eauto|auto].
+    - destruct Fl as (-> & (m & d & G)). eexists _, _, _, _, _. split; [exact G|]. split; [left; reflexivity|discriminate]. }
+  destruct G as (es' & m & d & u & tr & G & Es & Md). pose proof (ga_inv _ _ _ _ _ _ _ _ _ _ _ _ _ _ G) as Iv. pose proof (v_ar _ _ _ _ _ _ _ _ _ _ _ _ _ Iv) as (V1 & _). pose proof (v_r _ _ _ _ _ _ _ _ _ _ _ _ _ Iv) as V2. unfold DeltaFlow.fcount in V1, V2. cbn [cnt down_count u_rd u_ar u_gen] in V1, V2. split.
+  - destruct (begun s) eqn:Bg; [rewrite (Md eq_refl); exact Lr|]. rewrite Nat.add_0_r in V2. exact V2.
+  - rewrite <- Oi, txs_itx. assert (Q : at_us (map i_txt es') (length (c_log (t_k K (at_t s)))) = at_us (map i_txt es) (length (c_log (t_k K (at_t s))))) by (destruct Es as [->|(it & ->)]; [reflexivity|]; rewrite map_app; apply at_us_old; rewrite length_map; exact Lr). rewrite <- Q. exact V1.
+Qed.
+Lemma at_us_mono us i j : i <= j -> at_us us i <= at_us us j.
+Proof. intros L. exact (at_mono us i j L). Qed.
+Lemma got_len s : FRun s -> length (firstn (st_got K s) (text s)) = st_got K s.
+Proof. intros R. assert (I : SInv K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp qs s) by (eapply sinv; exact R). destruct I as [_ (_ & (_ & I1) & I2) _ _ _ _ _ _ _]. rewrite length_firstn. apply Nat.min_l. exact (Nat.le_trans _ _ _ I1 I2). Qed.
+Theorem read_gave h M J k c p i a e fin : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FRead c p i a e fin) ->
+  exists t z, FactAt h J k (FGave c p i a t fin) /\ e = a + length t /\ FactAt h J k (FCame c ToClient z) /\ e <= length z.
+Proof.
+  intros D A L F. destruct (dom_parts_ h M k D L) as (R & E0 & Rt). inversion F as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | | | |p0 i0 a0 e0 f0 N| |]; subst. destruct c.
+  - rewrite (down_view_is h M J k D A L) in N. unfold down_state in N. cbn [v_read] in N. apply read_from in N as (Lp & x & Ex & Q). injection Q as -> -> -> ->. destruct (down_got h M J k D A L) as (G1 & G2). exists (snd x), (firstn (st_got K (h k)) (text (h k))).
+    assert (Ll : p < length (out_items (h k))) by exact (nth_lt _ _ _ Ex). split; [|split; [reflexivity|split]].
+    + apply (FA_view _ _ _ Front). cbn iota. rewrite (down_view_is h M J k D A L). apply VF_gave. unfold down_state. cbn [v_gave].
+      rewrite (gave_nth _ _ p x) by (try lia; rewrite nth_error_app1 by exact Ll; exact Ex). unfold txs. rewrite map_app, at_us_old by (rewrite length_map; lia). reflexivity.
+    + apply (FA_view _ _ _ Front). cbn iota. rewrite (down_view_is h M J k D A L). apply VF_got.
+    + rewrite got_len by exact R. rewrite <- (at_us_S _ p (snd x)) by exact (map_nth_error snd _ _ Ex). exact (Nat.le_trans _ _ _ (at_us_mono _ _ _ Lp) G2).
+  - rewrite (up_view_is h M J k D A L) in N. unfold up_state in N. cbn [v_read] in N. apply read_from in N as (Lp & x & Ex & Q). injection Q as -> -> -> ->. exists (snd x), (p_in (hp (at_t (h k)))).
+    split; [|split; [reflexivity|split]].
+    + apply (FA_view _ _ _ Back). cbn iota. rewrite (up_view_is h M J k D A L). apply VF_gave. unfold up_state. cbn [v_gave]. apply gave_nth; [exact (nth_lt _ _ _ Ex)|exact Ex].
+    + apply (FA_view _ _ _ Back). cbn iota. rewrite (up_view_is h M J k D A L). apply VF_got.
+    + destruct (sr_up _ _ _ _ _ _ _ _ _ _ _ A k L) as (ps & es & Ls & _). assert (Fu : DeltaDuo.Fits ps head_size es (up_count K qs (at_t (h k)))) by (eapply fits_t; [..|exact Rt|exact E0|exact Ls]; eassumption). destruct Fu as [_ _ _ _ _ _ ((F1 & _) & _)]. cbn [up_count u_rd u_ar] in F1.
+      rewrite <- (at_us_S _ p (snd x)) by exact (map_nth_error snd _ _ Ex). refine (Nat.le_trans _ _ _ (at_us_mono _ _ _ Lp) _).
+      assert (Et : map i_txt es = txs (up_items (at_t (h k)))) by (unfold txs, up_items; rewrite map_map; symmetry; apply nums_same; [exact (Forall2_length (ls_item _ _ _ _ _ Ls))|]; intros j x0 y Ex0 Ey; destruct (forall2_at _ _ _ (ls_item _ _ _ _ _ Ls) j y Ey) as (te & Em & (_ & _ & T & _)); rewrite Ex0 in Em; injection Em as <-; symmetry; exact T).
+      rewrite <- Et. exact F1.
+Qed.
+Theorem going_last h M J k g p i a t fin : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FGoing g) -> FactAt h J k (FGave Front p i a t fin) -> p < go_nth g.
+Proof.
+  intros D A L F F2. inversion F as [c0 f Vf|g0 G| | | |]; subst; [inversion Vf|]. rewrite (going_view_is h M J k D A L) in G. unfold going_state in G. destruct (st_c K (h k)) as [cu|] eqn:Ecu; [|discriminate G]. destruct (begun (h k)); [|discriminate G]. destruct (dropped (h k)) eqn:Dr; [discriminate G|]. injection G as <-. cbn [go_nth].
+  inversion F2 as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | | |p0 i0 a0 t0 f0 N| | |]; subst. rewrite (down_view_is h M J k D A L) in N. unfold down_state in N. cbn [v_gave] in N. rewrite Dr in N. apply gave_from in N as (Q & _). lia.
+Qed.
+Theorem going_stopped h M J k g : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FGoing g) -> go_up g = true <-> exists w, FactAt h J k (FStop w).
+Proof.
+  intros D A L F. inversion F as [c0 f Vf|g0 G| | | |]; subst; [inversion Vf|]. rewrite (going_view_is h M J k D A L) in G. unfold going_state in G. destruct (st_c K (h k)) as [cu|] eqn:Ecu; [|discriminate G]. destruct (_ && _); [|discriminate G]. injection G as <-. cbn [go_up]. split.
+  - intros Q. destruct (st_fate K (h k)) eqn:Ef; [discriminate Q|exists At_close|exists By_server|exists By_client]; apply FA_stop; rewrite Ef; reflexivity.
+  - intros (w & Fw). inversion Fw as [c0 f Vf| | | | |w0 Ew]; subst; [inversion Vf|]. destruct (st_fate K (h k)); [discriminate Ew|reflexivity..].
+Qed.
+Lemma fate_step s s' : FStep s s' -> st_fate K s <> RplyStream.Runs -> st_fate K s' <> RplyStream.Runs.
+Proof. intros S. destruct S; cbn [st_fate Whole]; intros Q; try congruence; try discriminate. Qed.
+Theorem stop_stays h M J k k' w : SDom h M -> k <= k' <= M -> FactAt h J k (FStop w) -> exists w', FactAt h J k' (FStop w').
+Proof.
+  intros D (L & L') F. inversion F as [c0 f Vf| | | | |w0 Ew]; subst; [inversion Vf|]. assert (Q : st_fate K (h k') <> RplyStream.Runs).
+  { clear F. induction L as [|j L IH]; [intros Q; rewrite Q in Ew; discriminate Ew|]. assert (S0 : FStep (h j) (h (S j))) by (eapply sd_steps; [exact D|lia]). exact (fate_step _ _ S0 (IH ltac:(lia))). }
+  destruct (st_fate K (h k')) eqn:Ef; [congruence|exists At_close|exists By_server|exists By_client]; apply FA_stop; rewrite Ef; reflexivity.
+Qed.
+(** *** Where the content comes from while it is passed on (IV994)
+
+    The content of the response under way is what came from nginx behind the
+    head that HAProxy read, as far as [n] octets; they had come by then. *)
+Theorem going_source h M J k g m j a l b n z : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FGoing g) -> FactAt h J k (FFramed m j a l b n) -> FactAt h J k (FCame Back ToClient z) ->
+  exists hd, go_text g = hd ++ firstn n (skipn (a + l) z) /\ length (firstn n (skipn (a + l) z)) = n.
+Proof.
+  intros D A L F F2 F3. destruct (dom_parts_ h M k D L) as (R & _). inversion F2 as [c0 f Vf| | | |c Ec|]; subst; [inversion Vf|]. inversion F3 as [c0 f Vf| | | | |]; subst. inversion Vf; subst. rewrite (up_view_is h M J k D A L). unfold up_state. cbn [v_got].
+  inversion F as [c0 f Vf'|g0 G| | | |]; subst; [inversion Vf'|]. rewrite (going_view_is h M J k D A L) in G. unfold going_state in G. rewrite Ec in G. destruct (_ && _); [|discriminate G]. injection G as <-. cbn [go_text].
+  destruct (under_way_ _ _ R Ec) as [_ _ (Fi & _) _ _ _]. unfold content in Fi. eexists. split; [unfold the_part, part, content, waits; rewrite skipn_skipn; f_equal; f_equal; f_equal; apply Nat.add_comm|]. unfold waits in Fi. rewrite skipn_skipn in Fi. rewrite length_firstn. apply Nat.min_l. rewrite Nat.add_comm. exact Fi.
 Qed.
 End GEN.
