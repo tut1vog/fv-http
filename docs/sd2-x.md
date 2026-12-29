@@ -290,7 +290,7 @@ HF-X 的 `HFXH2Free.IRun` 允许两端各自认定每个帧是什么、属于哪
 | HTTP/2 | 无；代理给出的响应与写出的帧之间的关系 `Fit` 任意 | 无 |
 | HTTP/3 | `Good3` | 每条上游连接 `Good3` |
 
-`Good3` 是三项：`One_way`，同一个头部段没有两种解读；`Done_then`，读到结束之后不再有内容；`Full_frames`，写出的帧不为空。三项逐一移除，等价都不成立（第六节），其中 `Done_then` 与 `Full_frames` 可由更基础的规则推出，`One_way` 可换成 `TRWay3.All_put`。
+`Good3` 是三项：`One_way`，同一个头部段没有两种解读；`Done_then`，接收方宣告消息完整之后，不再从该流的相应方向读取新的帧；`Full_frames`，写出的帧不为空。三项逐一移除，等价都不成立（第六节），其中 `Done_then` 与 `Full_frames` 可由更基础的规则推出，`One_way` 可换成 `TRWay3.All_put`。
 
 **结论不包括的。**
 
