@@ -6086,15 +6086,6 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Byte.v`
 
 `octets_nil`、`octets_cons`、`octets_firstn_mono`、`slice_middle`、`octets_snoc_one`、`octets_mid`、`firstn_at`、`octets_split`、`nth_slice`、`slice_prefix`、`place_bytes`、`place_bytes_state`、`heard_read_in`、`heard_say_in`、`heard_dec_in`、`heard_nonempty`、`span_nonempty`、`spans_disjoint`、`places_apart`、`place_once`、`fit_client_spans`、`fit_server_span`、`fit_request_bytes`、`fit_response_bytes`、`fit_places_apart`。
-### `theories/HSH3Mix.v`
-
-`second_request_decodes`、`second_response_decodes`、`mix_is_a_run`、`mix_writes_client`、`mix_reads_server`、`mix_writes_server`、`mix_reads_client`、`mix_ids`、`mix_no_abandon`、`mix_final`、`mix_one_control_client`、`mix_one_control_server`、`mix_says_both_client`、`mix_says_both_server`、`mix_takes_both_client`、`mix_takes_both_server`、`mix_early_writes_server`、`mix_early_writes_client`、`mix_early_server`、`mix_early_client`、`mix_client_conforms`、`mix_server_conforms`、`mix_is_a_pair`、`mix_upto4_prefix`、`mix_blocked_vs_static`、`mix_requests_differ`、`mix_responses_differ`、`mix_delivery_order`、`mix_answers_in_reverse`、`mix_blocked_does_not_block`、`mix_consistent`、`mix_second_request_origin`、`mix_first_request_origin`。
-### `theories/HSH3Src.v`
-
-`queued_frame`、`delivered_frame`、`heard_is_said`、`delivery_source`、`fit_request_source`、`mix_second_source`。
-### `theories/HSH3Cut.v`
-
-`check_cons`、`check_app`、`final_from_check`、`cut_is_a_run`、`cut_writes_client`、`cut_reads_server`、`cut_writes_server`、`cut_reads_client`、`cut_ids`、`cut_final`、`cut_one_control_client`、`cut_one_control_server`、`cut_says_both_client`、`cut_says_both_server`、`cut_takes_both_client`、`cut_takes_both_server`、`cut_early_writes_server`、`cut_early_writes_client`、`cut_early_server`、`cut_early_client`、`cut_client_conforms`、`cut_server_conforms`、`cut_is_a_pair`、`cut_no_instruction_read`、`cut_waiting_when_abandoned`、`cut_at`、`cut_abandon_at`、`cut_after_abandon`、`cut_zero_never_delivered`、`cut_cancel_sent`、`cut_stops_stream0`、`cut_no_more_reads`、`cut_stream4_whole`、`cut_zero_unanswered`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
