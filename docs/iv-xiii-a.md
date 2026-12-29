@@ -1,6 +1,6 @@
 # IV-XIII-A：HAProxy 与 nginx 在限定执行域内没有 SD 2.0 失步（IV1001–IV1010）
 
-> **状态：总定理通过；用户于 2026-12-29 裁决阶段暂取 B，要求两项覆盖性整改（IV-F24、IV-F25）。** 整改已在 [IV-XIII-FINAL](iv-xiii-final.md)（IV1011–IV1015）完成，待最终裁决。上一阶段是 [IV-XII-F](iv-xii-f.md)。
+> **状态：总定理通过；用户于 2026-12-29 裁决阶段暂取 B，要求两项覆盖性整改（IV-F24、IV-F25）。** 整改已在 [IV-XIII-FINAL](iv-xiii-final.md)（IV1011–IV1015）完成；等级仍为暂取 B，A 级待用户验收。上一阶段是 [IV-XII-F](iv-xii-f.md)。
 >
 > **目标。** 用户于 2026-12-29 确立为 fv-http 当前的最高优先级：在冻结的函数模型执行域内，证明 HAProxy + nginx 不存在 SD 2.0 失步。采用路线二，即 `TRHistMade.five_enough_u`。
 >

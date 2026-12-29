@@ -347,7 +347,7 @@
 | 具体实现验证 IV-XII-D（IV971–IV980） | 完成，结果 C：流式转发的模型、可达状态上的字节来源、末尾与中止（IV-O433 在函数模型上解决）；正在转发的响应不能进入现有 HF-X 执行，响应增量生成语义（IV-O437）由 HF 承接，对应证明由 IV-XII-E 承接。关闭定界响应没有组合见证（IV-O438，暂缓） | [`iv-xii-d.md`](iv-xii-d.md) |
 | 具体实现验证 IV-XII-E（IV981–IV990） | 完成，结果 B：流式执行历史的联合执行，含未完成的响应，随历史延长；给定历史上的唯一生成步骤与决定时刻（IV-O437 在当前执行域内关闭）。HAProxy 转发时的定界决定只在历史中（IV-O439，由 IV-XII-F 解决） | [`iv-xii-e.md`](iv-xii-e.md) |
 | 具体实现验证 IV-XII-F（IV991–IV1000） | 完成，结果 A，IV-XII 整体闭合：SD 2.0 所需事实的独立提取、选择独立性与时间保持；定长响应的强承诺由实现历史推出（IV-O439 在当前域内解决）。具体实现没有失步（`TRUnits.Desync_u`）尚未证明（IV-O440），由 IV-XIII-A 按 `TRHistMade.five_enough_u` 承接 | [`iv-xii-f.md`](iv-xii-f.md) |
-| 具体实现验证 IV-XIII（IV1001–IV1015） | 完成，建议结果 A，待最终裁决：限定执行域内 HAProxy + nginx 的函数模型没有 SD 2.0 失步（M1）。总定理已通过评审；两项覆盖性整改（响应转发的实例绑定、部分读取）由 IV-XIII-FINAL 完成。IV-O440：安全方向已解决，行为提取完整性待最终验收。模型与源码的对应（M2）和部署结论（M3）没有完成 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
+| 具体实现验证 IV-XIII（IV1001–IV1015） | 证明完成，暂取 B，A 级待用户验收：限定执行域内 HAProxy + nginx 的函数模型没有 SD 2.0 失步（M1）。总定理已通过评审；两项覆盖性整改（响应转发的实例绑定、部分读取）由 IV-XIII-FINAL 完成。IV-O440：安全方向已解决，行为提取完整性待最终验收。模型与源码的对应（M2）和部署结论（M3）没有完成 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
