@@ -73,6 +73,13 @@ Definition BackTo (t : list (pev F)) : Prop := forall x src h, Began t x src -> 
 (** A final one is made of a final one. *)
 Definition FinalTo (t : list (pev F)) : Prop := forall x src h w g l s, Began t x src -> hand_of t src = Some h -> In (x, true, w) (gives_ (down_ev (F := F) t)) -> In (g, l, s) (gives_ (up_ev (h_conn h) t)) -> ri_at g = h_at h -> l = true.
 Definition Fair (t : list (pev F)) : Prop := Fair_hops t /\ BackTo t /\ FinalTo t.
+(** The same, asked only of what is given to a request that has been come
+    upon.  What stands at [p] was given to a request that had been come upon. *)
+Definition Asked_ (t : list xev) (p : nat) : Prop := exists a n, nth_error (bk_back (book_of t)) p = Some (Some (a, n)).
+Definition Due (t : list (pev F)) : Prop := forall x src h, Began t x src -> hand_of t src = Some h -> Asked_ (down_ev (F := F) t) (ri_at x) -> Caused t h (ClientRequest (ri_group x)).
+Definition InStep (t : list (pev F)) : Prop := Fair_hops t /\ Due t /\ FinalTo t.
+Theorem fair_instep t : Fair t -> InStep t.
+Proof. intros (A & B & C). split; [exact A|]. split; [intros x src h Be H _; exact (B _ _ _ Be H)|exact C]. Qed.
 Theorem fair_core t s : PairR t s -> Fair t -> Core (Actual t).
 Proof.
   intros R (Fh & Fd & Fl). assert (Hp : forall h, Core (Wire (hop_ev t h))).
@@ -101,11 +108,8 @@ Proof.
     destruct (really_relays _ _ _ _ R Re) as [(x & src & h & B & E & -> & ->)|(y & k & i & v & t1 & t2 & a & _ & _ & _ & _ & _ & -> & ->)].
     + unfold down_at, up_at, spot_on in *. unfold c_at in Ec, Ed. cbn [fst snd] in Ec, Ed. injection Ec as -> Ec1 Ec2. injection Ed as -> Ed1 Ed2. destruct (began_put _ _ _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ _ _ _ _ _ _ _ R Gx) as (l & w & Mx).
       assert (l = true) as ->.
-      { destruct (k_line _ (Hp None) _ _ Pc (W_give _ _ _ _ Mx)) as (_ & _ & L & _); [|cbn in L; congruence]. split; [exact Ec1|]. pose proof (gen_some _ _ _ _ _ _ Rd (gives_in _ _ _ _ Mx)). unfold Some_unit in Sc. cbn [on_hop c_from c_to] in *. lia. }
-      destruct (Fd _ _ _ B E) as (_ & _ & (a1 & n1 & L1 & _) & _). destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). cbn [TRAcross.hop_ev] in Pd0.
-      assert (Lt : h_at h < len (bk_back (book_of (up_ev (h_conn h) t)))) by (apply nth_error_Some; congruence). destruct (gen_at _ _ _ Su _ _ _ Ru Lt) as (g & lg & sg & Ig & Lg).
-      destruct (k_line _ (Hp (Some (h_conn h))) _ _ Pd0 (W_give _ _ _ _ Ig)) as (_ & Eq & L & _). { split; [exact Ed1|]. unfold Some_unit in Sdd. unfold stop in *. cbn [on_hop c_from c_to] in *. lia. }
-      cbn [c_from c_last] in Eq, L. rewrite L. apply (Fl _ _ _ _ _ _ _ B E Mx Ig). congruence.
+      { rewrite <- (claim_last _ _ _ Sd _ _ _ _ _ _ Rd (Hp None) Mx Pc Ec1 Ec2 Sc). exact La. }
+      destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). cbn [TRAcross.hop_ev] in Pd0. destruct (claim_give _ _ _ Su _ _ _ Ru (Hp (Some (h_conn h))) Pd0 Ed1 Sdd) as (g & sg & Ig & Eg). rewrite Ed2 in Eg. exact (Fl _ _ _ _ _ _ _ B E Mx Ig Eg).
     + unfold down_at, spot_on, c_at in Ed. cbn [fst snd] in Ed. injection Ed as -> Ed1 Ed2. inversion Pd0; subst; cbn in *; try discriminate; reflexivity.
 Qed.
 
@@ -127,7 +131,7 @@ Proof.
     assert (Ls : last_ (ri_rsp x) = true).
     { pose proof (proj2 (Fr _ _ Gx)) as P. unfold interim in Fi. unfold last_. destruct (Nat.leb_spec 200 (rsp_status (ri_rsp x))) as [Q|Q]; [reflexivity|]. rewrite (proj2 (Nat.leb_le _ _) P), (proj2 (Nat.ltb_lt _ _) Q) in Fi. cbn in *. now apply negb_false_iff. }
     destruct (Ft _ _ _ _ _ B E Ls) as (y & N' & Fy). rewrite N in N'. injection N' as <-. cbn in Fy. subst fin. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru).
-    pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)). exact (proj2 (proj2 (proj1 (Ag (Some (h_conn h))) _ _ _ _ _ _ _ _ Ig J ltac:(lia)))).
+    pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)). exact (proj1 (proj2 (proj1 (Ag (Some (h_conn h))) _ _ _ _ _ _ _ _ Ig J ltac:(lia)))).
 Qed.
 (** The interface of the HTTP/1.1 instance: nothing out of step in fact,
     if its number [own] is no exchange's ([Fresh]). *)

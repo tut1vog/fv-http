@@ -133,7 +133,7 @@ Proof.
     destruct (made_relays _ _ _ Re) as [(x & src & h & n & r0 & y & B & E & N & -> & ->)|(y & k & i & v & t1 & t2 & a & _ & _ & _ & _ & _ & -> & ->)].
     + unfold down_at, up_at, spot_on in *. unfold c_at in Ec, Ed. cbn [fst snd] in Ec, Ed. injection Ec as -> Ec1 Ec2. injection Ed as -> Ed1 Ed2. destruct (began_put _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ R Gx) as (l & w & Mx).
       assert (l = true) as ->.
-      { destruct (k_line _ (Hp None) _ _ Pc (W_give _ _ _ _ Mx)) as (_ & _ & L & _); [|cbn in L; congruence]. split; [exact Ec1|]. pose proof (gen_some _ _ _ _ _ _ Rd (gives_in _ _ _ _ Mx)). unfold Some_unit in Sc. cbn [on_hop c_from c_to] in *. lia. }
+      { rewrite <- (claim_last _ _ _ Sd _ _ _ _ _ _ Rd (Hp None) Mx Pc Ec1 Ec2 Sc). exact La. }
       pose proof (last_final _ _ _ _ _ _ _ Rd Mx) as Fi. assert (Ls : last_ (ri_rsp x) = true).
       { pose proof (proj2 (Fr _ _ Gx)) as P. unfold interim in Fi. unfold last_. destruct (Nat.leb_spec 200 (rsp_status (ri_rsp x))) as [Q|Q]; [reflexivity|]. rewrite (proj2 (Nat.leb_le _ _) P), (proj2 (Nat.ltb_lt _ _) Q) in Fi. cbn in *. now apply negb_false_iff. }
       destruct (Ft _ _ _ _ _ B E Ls) as (y' & N' & Fy). rewrite N in N'. injection N' as <-. destruct (Sp _ _ _ _ _ _ B E N) as (_ & _ & Lt & _). destruct (read_file _ _ (nth_error_In _ _ N)) as (w' & Iw).

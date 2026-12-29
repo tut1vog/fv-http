@@ -10,15 +10,24 @@
     [Secure] is the one to conclude safety from.  [SafeW] alone says that
     nothing is out of step, and not that enough is known.
 
+    This is the older interface.  It is kept, with the results that rest
+    on it; [TRPublic] is the one by cause, and has no [own].
+
     [own] is the number by which the intermediary's own requests are told
     from the client's, and nothing here keeps it from being one of the
-    client's: see [TRActualEx.borrowed_secure].  [Secure] says that nothing
-    is out of step in fact only together with [TRAcross.Agreed] (on every
-    connection the ends of responses agree, and nothing was thrown away)
-    and [TRAcross.Fresh] ([own] is no exchange's number, and status codes
-    are at least 100): [TRActual.secure_actual].  What is said here
-    of whose request a response answers is said by number;
-    [TRCause.fair_right] says it by cause. *)
+    client's: see [TRActualEx.borrowed_secure].  That nothing is out of
+    step in fact follows from [Secure] only together with both of these,
+    on an execution whose requests are read by [Solid] rules, and by one
+    that [TRStand.Stops] on the client's side
+    ([TRActual.secure_actual], [TRPublic.public_old]):
+
+    - [TRAcross.Agreed]: on every connection the ends of the responses
+      agree ([TRHop.Ends_]) and the client threw nothing away;
+    - [TRAcross.Fresh]: no exchange answered has the number [own], and
+      every status given is at least 100.
+
+    What [face_right] says of whose request a response answers is said by
+    number, and is no statement of cause; [TRPublic.public_right] is. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response RRole HFOctets HFServerConn HFClientConn HFXRun HFXInst HFXOctets HFXProxy TREnd TRRep TRConv TRMach TREarly TRGround TRJoint TRSync TRServe TRReader TRStory TRMend TREach QARead QAPair QABound TRLine TREnds TRBook TRSafe TRSame TRPairs TRWhole.
 From FvHttp Require HFExpectConnEx HFMultiEx HFXPairEx QACross QADiffer QATold TRPairsEx TRWholeEx.
