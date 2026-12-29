@@ -341,6 +341,13 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1812 -->
+### HS665：两条流各自是一次完整交换（F338）
+
+见 [`hs-vi-c-h3fin-v1.md`](hs-vi-c-h3fin-v1.md)。HS663 的「反序完成」只到帧层与字段交付层——`HSH3Mix.mix_answers_in_reverse` 的陈述里没有 FIN。本轮在 HS663 自己的见证上补齐 F338：`HSH3Fin.fin_upto4` 说第一段结束时流 4 已被两端结束、流 0 的服务器 FIN 还没有（服务器在那条流上一个帧都没写）；`HSH3Fin.fin_zero_ends`、`HSH3Fin.fin_order` 说流 0 之后正常结束，服务器的两个 FIN 正是反序的（第 28 个与第 44 个事件）；`HSH3Fin.fin_records` 给出四条记录等式，两条流同时开着也不串。
+
+**两条完整交换**：`HSH3Fin.fin_exchange_zero` 把流 0 的那一对接到 HF 的示例交换 `XH3.stream0`；`HSH3Fin.fin_exchange_four` 给出流 4 的那一对——请求是 `HSH3Two.q2`，响应是 `HSH3Mix.a4`，一个不带主体也不带 content-length 的纯 200，`HSH3Fin.a4_layout`、`HSH3Fin.a4_valid` 证明它是合法的最终消息（HTTP/3 用流的结束给主体定界）。`HSH3Fin.fin_four_complete_early` 说流 4 的这次完整交换在第一段里就已经成立，`HSH3Fin.mix_completes_in_reverse` 把以上收成一条。于是**反序完成现在也是消息层的结论**。归属仍不在 `HFXH3Free.XRun` 里（F311、F312），消息实例切分仍未做（F337）。
+
 <!-- entry results-main 1800 -->
 ### HS666：一条流在等待中被取消，另一条正常走完
 
@@ -1341,6 +1348,11 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1950 -->
+### 消息层的反序完成：`HSH3Fin.mix_completes_in_reverse`
+
+一条流的完整交换可以在另一条流还没有被写过一个字节的时候就全部结束，两条流各自满足 `HFH3Lifecycle.exchange`，记录不串，服务器的两个 FIN 与请求顺序相反。配套的 `HSH3Fin.a4_valid` 说明不带 content-length 的纯 200 在 HTTP/3 里是合法的最终消息。
+
 <!-- entry results-proved 1938 -->
 ### 取消之后：`HSH3Cut.cut_after_abandon`、`HSH3Cut.cut_no_more_reads`
 
@@ -1993,6 +2005,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2600 -->
+- HS665（两条流各自是一次完整交换，F338）：`HSH3Fin.fin_upto4`、`HSH3Fin.fin_zero_ends`、`HSH3Fin.fin_order`、`HSH3Fin.fin_records`、`HSH3Fin.a4_layout`、`HSH3Fin.a4_valid`、`HSH3Fin.fin_events`、`HSH3Fin.fin_exchange_zero`、`HSH3Fin.fin_exchange_four`、`HSH3Fin.fin_four_complete_early`、`HSH3Fin.mix_completes_in_reverse`。
+
 <!-- entry roadmap-done 2588 -->
 - HS666（带真实取消行为的非空见证）：`HSH3Cut.head_read`、`HSH3Cut.finalb`、`HSH3Cut.check_cons`、`HSH3Cut.check_app`、`HSH3Cut.final_from_check`、`HSH3Cut.cut_is_a_run`、`HSH3Cut.cut_writes_client`、`HSH3Cut.cut_reads_server`、`HSH3Cut.cut_writes_server`、`HSH3Cut.cut_reads_client`、`HSH3Cut.cut_ids`、`HSH3Cut.cut_final`、`HSH3Cut.cut_one_control_client`、`HSH3Cut.cut_one_control_server`、`HSH3Cut.cut_says_both_client`、`HSH3Cut.cut_says_both_server`、`HSH3Cut.cut_takes_both_client`、`HSH3Cut.cut_takes_both_server`、`HSH3Cut.cut_early_writes_server`、`HSH3Cut.cut_early_writes_client`、`HSH3Cut.cut_early_server`、`HSH3Cut.cut_early_client`、`HSH3Cut.cut_client_conforms`、`HSH3Cut.cut_server_conforms`、`HSH3Cut.cut_is_a_pair`、`HSH3Cut.cut_no_instruction_read`、`HSH3Cut.cut_waiting_when_abandoned`、`HSH3Cut.cut_at`、`HSH3Cut.cut_abandon_at`、`HSH3Cut.cut_after_abandon`、`HSH3Cut.cut_zero_never_delivered`、`HSH3Cut.cut_cancel_sent`、`HSH3Cut.cut_stops_stream0`、`HSH3Cut.cut_no_more_reads`、`HSH3Cut.cut_stream4_whole`、`HSH3Cut.cut_zero_unanswered`。
 
@@ -2486,6 +2501,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3990 -->
+- **HS665 之后仍缺的几项**：完整交换说的是两条消息各自合法、在同一条流上，**不是**说它们之间有因果关系——归属仍不在 `HFXH3Free.XRun` 里（F311、F312）。消息实例切分仍未做（F337）：本轮用的是 `HSH3One.said_events` 与 `HSH3Inst.heard_frames` 这一层的记录等式，没有定义实例。只有两条流、一种交错形状；`HSH3Fin.a4_valid` 只针对那一个纯 200 响应，不是对「无 content-length 响应」的一般结论。本轮说的「完整交换」是 `HFH3Lifecycle.exchange` 的那几项条件，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 3978 -->
 - **HS666 之后仍缺的几项**：**取消的理由不在模型里**——服务器为什么放弃一条流（超时、策略、资源）不是 `HFXH3Free.XRun` 的一部分，本轮只说放弃之后会怎样；也**不是「取消就安全」**，证的是这条执行里被取消的流没有被交付，不是任何取消都不会造成归属问题。没有写方一侧的取消（RESET_STREAM），也没有「取消后又被对端当作完整消息」的反例。消息实例切分与完整交换仍未做（F337、F338），驻留表与阻塞解除的对应仍是 F334，归属仍在模型之外（F311、F312）。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
@@ -3130,6 +3148,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7630 -->
+`theories/HSH3Fin.v`（HS665）把 HS663 的见证接到消息层：执行与第一段前缀取自 `theories/HSH3Mix.v`（`mix_t`、`mix_upto4`、`a4`），记录层的等式用 `theories/HSH3Inst.v` 的 `heard_frames`／`said_frames` 与 `theories/HSH3One.v` 的 `said_events`，完整交换的条件来自 `theories/HFH3Lifecycle.v` 的 `exchange`，流 0 的那一对直接引用 `theories/XH3.v` 的 `stream0`，流 4 的请求用 `theories/HSH3Two.v` 的 `q2_valid`，响应的合法性按 `theories/HFH3Examples.v` 的 `answer_layout`／`answer_valid` 的样子对 `theories/HFH3Message.v` 的 `final_message` 重做一遍（这次走 `length_ok` 的左支，因为那条响应不带 content-length）。
+
 <!-- entry architecture-relations 7618 -->
 `theories/HSH3Cut.v`（HS666）复用的是前几轮的全部脚手架：事件表的前 31 个来自 `theories/HSH3Mix.v`（`HSH3Mix.blk4`、`HSH3Mix.sec4`、`HSH3Mix.rsec4`、`HSH3Mix.a4`），域与策略来自 `theories/HSH3Fit.v`（`H3Fit`、`fit_settings_sent`、`fit_settings_applied`、`fow`／`fir`），合规条件是 `theories/HFXBudget.v` 的 `H3Budgeted`，放弃一步由 `theories/HFQpackDecode.v` 的 `emit_cancel` 约束、由 `theories/HFXH3Plays.v` 的 `In_abandon` 接进读方状态，停止读取与「之后不能再读」来自 `theories/HFXH3Free.v` 的 `XS_stop` 与 `xrun_det`，而「放弃之后不再交付」直接引用 `theories/HSH3Once.v` 的 `abandoned_not_delivered`。新加的只有 `HFXH3Joint.Final` 的判定 `HSH3Cut.finalb`。
 
@@ -3496,6 +3517,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 9045 -->
+- 想确认「反序完成」是不是消息层的结论：读 `theories/HSH3Fin.v` 的 `fin_upto4`、`fin_order` 与 `fin_four_complete_early`，两条完整交换看 `fin_exchange_zero`、`fin_exchange_four`，不带 content-length 的 200 为什么合法看 `a4_valid`，再看 [`hs-vi-c-h3fin-v1.md`](hs-vi-c-h3fin-v1.md) 第一节到第三节。
 
 <!-- entry guide-paths 9033 -->
 - 想看「一条流被取消之后会怎样」：读 `theories/HSH3Cut.v` 的 `cut_events` 末尾四个事件与 `cut_after_abandon`、`cut_no_more_reads`，取消是否仍然合规看 `cut_is_a_pair`，另一条流看 `cut_stream4_whole`，再看 [`hs-vi-c-h3cut-v1.md`](hs-vi-c-h3cut-v1.md) 第一节到第四节。
@@ -4636,6 +4660,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4310 -->
+### `theories/HSH3Fin.v`
+
+`fin_upto4`、`fin_zero_ends`、`fin_order`、`fin_records`、`a4_layout`、`a4_valid`、`fin_events`、`fin_exchange_zero`、`fin_exchange_four`、`fin_four_complete_early`、`mix_completes_in_reverse`。
 
 <!-- entry theorems-lines 4298 -->
 ### `theories/HSH3Cut.v`
