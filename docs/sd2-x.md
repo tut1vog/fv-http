@@ -183,6 +183,8 @@ HTTP/2 只有单条连接在 B、C 的结论之内（第九节），代理两侧
 
 **核心能否表达。** `k_line` 不能：它比较两个声明怎样划分报文，而“这里没有报文”不是一种划分。`k_stray` 能：对端没有放进报文的单位登记为 `Stray`，读方把它归入某个事务就是违反。所以核心仍为六项，只增加事实（`TRUnits.With_units`）。加入之后，违反与失步互相构造，核心成立当且仅当没有失步（`TRUnits.units_exact`、`TRUnits.units_core`；HTTP/3 为 `TRUnits3.src3_exact`，前提同第六节；HTTP/2 为 `TRUnits2.src2_exact`，没有前提）。
 
+**经过代理。** 每条连接上，读者取用的单位只与同一条连接上对端写出的单位比较，代理按自己的写法转交已收到的报文不受影响。整个执行有无来源消费，当且仅当某条连接上有（`TRUnitsPair.unsourced_split`）。HTTP/1.1 与 HTTP/3 的四种组合上，加入这类事实后，违反与失步仍互相构造，核心成立当且仅当没有失步（`TRUnitsPair.four_units`、`TRUnitsPair.four_units_core`；前提与 `TRBreachPair.four_breach`、`TRDesyncPair.four_exact` 相同）。HTTP/1.1 一侧不登记这类单位，因为那里取用的内容都有来源。可达的见证：代理用 HTTP/3 发出一个自己的请求，把服务端没有写在任何报文里的八位组当作响应；各连接上原有的失步定义都不报，新的定义报失步，核心不成立（`TRUnitsPair.behind_out`）。这个见证没有把该响应转交给客户端。
+
 **不可修复。** 消费的当时，单位是否有来源就已确定，后来写出的内容不改变它（`TRUnits3.unsourced_then`、`TRUnits2.unsourced2_then`）；执行延长后失步仍在，核心仍不成立（`TRUnits3.unsourced_stays`、`TRUnits2.unsourced2_stays`）。在 HTTP/3 上，没有无来源消费，当且仅当每个被取用的单位在取用时已由对端写在报文里（`TRUnits3.all_sourced`），与裁决给出的条件一致。两端对帧的认定一致时没有无来源消费（`TRUnits3.sound_sourced`、`TRUnits2.same_sourced`）。
 
 ## 八、响应先于请求（SD2-F53）
@@ -222,7 +224,6 @@ HF-X 的 `HFXH2Free.IRun` 允许两端各自认定每个帧是什么、属于哪
 ## 十一、尚未完成
 
 - **代理两侧的 HTTP/2。** 单条连接已完成；能表达违反的执行还没有接到代理的下游与上游（SD2-F46）。
-- **无来源消费的代理形式。** 第七节的定理按单条连接陈述；通用部分适用于任何一组事实，尚未写出四种代理组合的实例。
 - 代理下游一侧为乱序作答的 HTTP/1.1。
 - 响应方向与 HTTP/3 的承诺。
 - HTTP/3 与代理上从“核心不成立”直接判定出具体违反的条件；HTTP/2 的对应结论。
