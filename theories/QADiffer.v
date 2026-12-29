@@ -8,9 +8,12 @@
 
     - [off d f]: HF's own reading, but that where a request of [n] octets
       was read the server goes on [f n] octets further.  With [f n = n]
-      it is HF's rule, and the executions are those of HF-X ([off_std]);
-      whenever [f n <> n] for the length of a request that is sent, there
-      is an execution with [QAFrame.Misframed] ([off_shown]).
+      it is HF's rule, and the executions are those of HF-X ([off_std]).
+      Let [n] be the length of a request that is sent, which is [HFXPairEx.Fine]
+      and after which the server may read on ([ReqPersists]).  If
+      [f n <> n], and the client sends requests enough that there are
+      [f n] octets to take, there is an execution with
+      [QAFrame.Misframed] ([off_shown]; [off_took] for any [f]).
     - [cuts]: the origin of [TRCut], which takes [cut j] octets for its
       [j]-th request whatever they are.  [TRCut] was written for SD-TR
       before this and has its own executions and histories, so it checks
@@ -20,7 +23,9 @@
       ([cuts_run]; the generation of a response, which [TRCut] has no
       event for, is added).  In these [Misframed] holds exactly when a
       length is wrong ([framed_cut]) and exactly when the core of SD-TR
-      fails ([framed_core]); every wrong length is met ([cut_shown]).
+      fails ([framed_core]), or the main candidate of SD-2.0, of the
+      history with no word of the gateway's own ([framed_core2]); every
+      wrong length is met ([cut_shown]).
 
     What was a theorem of HF-X and fails: [takes_whole] ([cut_shown]);
     that the server has no more entries than there are requests
@@ -28,7 +33,7 @@
     ([not_std]). *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFOctets Server HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXProxy HFXPairEx
-  TRJoint TRSync TRCore TRCut QAFrame QARead.
+  TRJoint TRSync TRCore TRDown TRDecide TRCut QAFrame QARead.
 Import ListNotations.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
@@ -238,6 +243,14 @@ Theorem framed_core e h t k s : Realizes e h -> Here e t k s -> (Core h <-> ~ Mi
 Proof.
   intros R H. rewrite (framed_cut _ _ _ _ H). exact (core_cut job txt cut rsp rtx txt_some Cut rlen_some lenient_rsp rsp_final Open_ e h R).
 Qed.
+(** The same of SD-2.0's main candidate.  Three things are needed: [h] is
+    a history of the system at [e] ([Realizes]); [t], [k], [s] are the
+    execution at the same point ([Here]); and [Core2], which is said of a
+    tale, is said of [h] with no word of the gateway's own ([told]). *)
+Corollary framed_core2 e h t k s : Realizes e h -> Here e t k s -> (Core2 (told h) <-> ~ Misframed t).
+Proof.
+  intros R H. rewrite (framed_cut _ _ _ _ H). exact (cut_core2 job txt cut rsp rtx txt_some Cut rlen_some lenient_rsp rsp_final Open_ e h R).
+Qed.
 (** Every wrong length is met, and no execution of HF-X is that one. *)
 Lemma asked_take a b : upto cut b <= upto size a -> exists h, Asked (Ex a b 0 0) h.
 Proof.
@@ -274,13 +287,16 @@ Proof.
 Qed.
 
 (** *** HF's reading with another length *)
-Theorem off_shown f a : 0 < a -> ReqPersists (k_proxy d) (job 0) -> f (size 0) <> size 0 -> f (size 0) <= upto size a -> exists t b, Run (off d f) c d t b /\ Misframed t /\ len (begun t) = a /\ len (takes t) = 1.
+(** One request taken, of whatever length [f] says; nothing else. *)
+Theorem off_took f a : 0 < a -> ReqPersists (k_proxy d) (job 0) -> f (size 0) <= upto size a -> exists t b, Run (off d f) c d t b /\
+  begun t = map ask (seq 0 a) /\ takes t = [mkTaking 0 (Took (job 0)) 0 (f (size 0))] /\ gens t = [] /\ forall i q, ~ In (XsHead i q) t.
 Proof.
-  intros Pa P N L.
-  assert (Fl : exists t k s, Run (off d f) c d t (k, s) /\ Here (Ex a 0 0 0) t k s).
-  { clear L Pa. induction a as [|n (t & k & s & R & H)]; [exists [], cfresh, sfresh; split; [apply Run_here|constructor; try reflexivity; cbn; lia]|].
-    destruct (here_write _ _ _ _ _ _ _ _ R H (fun _ => eq_refl)) as (k' & s' & R' & H'). eauto. }
-  destruct Fl as (t & k & s & R & H). pose proof (g_in _ _ _ _ H) as Gi. pose proof (g_all _ _ _ _ H) as Ga. pose proof (h_out _ _ _ _ H) as Ho. pose proof (g_log _ _ _ _ H) as Gl. pose proof (g_mode _ _ _ _ H) as Gm. pose proof (g_write _ _ _ _ H) as Gw.
+  intros Pa P L.
+  assert (Fl : exists t k s, Run (off d f) c d t (k, s) /\ Here (Ex a 0 0 0) t k s /\ gens t = [] /\ forall i q, ~ In (XsHead i q) t).
+  { clear L Pa. induction a as [|n (t & k & s & R & H & Ge & Nh)]; [exists [], cfresh, sfresh; split; [apply Run_here|]; split; [constructor; try reflexivity; cbn; lia|split; [reflexivity|intros i q []]]|].
+    destruct (here_write _ _ _ _ _ _ _ _ R H (fun _ => eq_refl)) as (k' & s' & R' & H'). eexists _, k', s'. split; [exact R'|]. split; [exact H'|]. unfold gens in *. rewrite flat_map_app, Ge. split; [reflexivity|].
+    intros i q I. apply in_app_or in I as [I|I]; [exact (Nh _ _ I)|]. destruct I as [I|[I|[I|[]]]]; discriminate I. }
+  destruct Fl as (t & k & s & R & H & Ge & Nh). pose proof (g_in _ _ _ _ H) as Gi. pose proof (g_all _ _ _ _ H) as Ga. pose proof (h_out _ _ _ _ H) as Ho. pose proof (g_log _ _ _ _ H) as Gl. pose proof (g_mode _ _ _ _ H) as Gm. pose proof (g_write _ _ _ _ H) as Gw.
   cbn [x_sent x_took upto skipn seq map] in *. rewrite <- Ga in Gi.
   assert (Ex : exists z, X a = txt 0 ++ z) by (destruct a as [|n]; [lia|]; unfold X; cbn; eauto). destruct Ex as (z & Ex).
   set (n := f (size 0)) in *. set (e := XsTake 0 (Took (job 0)) 0 n Reading false).
@@ -293,9 +309,13 @@ Proof.
         * apply E_took; [intros Z; destruct (Z P)|discriminate].
       + rewrite firstn_length_le by (rewrite Gi, Ga, X_len; exact L). rewrite Gi, Ga, Ex, length_app. unfold n. f_equal. unfold size, TRCut.size. lia.
     - cbn [xfacts fst snd e]. rewrite Gl. split; [reflexivity|]. unfold spos. rewrite Gi, Ga, X_len. lia. }
-  exists (t ++ [e]), (xapply e (k, s)). split; [exact (Run_step _ _ _ _ _ _ _ R S1)|]. unfold takes, begun. rewrite !flat_map_app. fold begun takes. fold (begun t) (takes t). rewrite (t_begun _ _ _ _ H), (t_takes _ _ _ _ H). cbn [x_sent x_took e ev_begun ev_takes flat_map app map seq].
-  split; [|rewrite app_nil_r, length_map, length_seq; auto]. exists (mkTaking 0 (Took (job 0)) 0 n), (job 0). split; [unfold takes in *; rewrite flat_map_app; apply in_or_app; right; left; reflexivity|]. split; [reflexivity|].
-  intros y I (A1 & A2). unfold begun in I. rewrite flat_map_app in I. apply in_app_or in I as [I|[]]. fold (begun t) in I. rewrite (t_begun _ _ _ _ H) in I. apply in_map_iff in I as (i & <- & _). cbn in A1, A2.
+  exists (t ++ [e]), (xapply e (k, s)). split; [exact (Run_step _ _ _ _ _ _ _ R S1)|]. unfold gens, takes, begun in *. rewrite !flat_map_app, Ge. pose proof (t_begun _ _ _ _ H) as Tb. pose proof (t_takes _ _ _ _ H) as Tt. unfold takes, begun in Tb, Tt. rewrite Tb, Tt. cbn [x_sent x_took e ev_begun ev_takes ev_gens flat_map app map seq].
+  rewrite app_nil_r. do 3 (split; [reflexivity|]). intros i q I. apply in_app_or in I as [I|[I|[]]]; [exact (Nh _ _ I)|discriminate I].
+Qed.
+Theorem off_shown f a : 0 < a -> ReqPersists (k_proxy d) (job 0) -> f (size 0) <> size 0 -> f (size 0) <= upto size a -> exists t b, Run (off d f) c d t b /\ Misframed t /\ len (begun t) = a /\ len (takes t) = 1.
+Proof.
+  intros Pa P N L. destruct (off_took f a Pa P L) as (t & b & R & Tb & Tt & _). exists t, b. split; [exact R|]. rewrite Tt, Tb, length_map, length_seq. split; [|auto]. exists (mkTaking 0 (Took (job 0)) 0 (f (size 0))), (job 0).
+  rewrite Tt. split; [now left|]. split; [reflexivity|]. intros y I (A1 & A2). rewrite Tb in I. apply in_map_iff in I as (i & <- & _). cbn in A1, A2.
   destruct i as [|i]; [unfold size, TRCut.size in *; cbn in A2; lia|]. pose proof (upto_more 0 (S i) ltac:(lia)) as U. change (upto size 0) with 0 in U. change (0 = upto size (S i)) in A1. lia.
 Qed.
 End System.

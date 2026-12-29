@@ -318,6 +318,14 @@
 | `theories/HFXH3Cap.v` | HFX62、HFX69：由 SETTINGS 推出同一方向的容量一致；单向与双向的一致性定理；0-RTT 的服务器义务 |
 | `theories/HFXH3Static.v` | HFX73–HFX75：静态表阶段的解释一致；第一条指令之前等同容量 0；容量 0 可提升为任意容量 |
 | `theories/HFXConform.v` | HFX72、HFX76、HFX77：HTTP/2 与 HTTP/3 统一的独立端点合规谓词与双向一致；HTTP/3 消息来源；解释一致不等于交付 |
+| `theories/HFXBack.v` | HFX81–HFX83：代理的上游接口 `back` 与任意上下游的合并执行 `BRun`；投影、来源记录、两侧独立 |
+| `theories/HFXBackH1.v` | HFX84：HTTP/1.1 上游，与 `HFXProxy.PRun` 的双向对应 |
+| `theories/HFXBackH2.v` | HFX85：HTTP/2 上游；看到的响应是对端所说消息的开头 |
+| `theories/HFXBackH3.v` | HFX86：HTTP/3 上游，字段须已解码；在解释一致时看到的响应是对端所写响应的开头 |
+| `theories/HFXBackEx.v` | HFX87–HFX89：HTTP/2、HTTP/3 上游的正确与错配执行，流重置，HTTP/3 实例边界的见证 |
+| `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
+| `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
+| `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -801,8 +809,11 @@
 | `docs/sd2-i.md` | SD-2.0-I 报告：`Sync2` 的独立充分性、必要性、适用域与剩余缺口 |
 | `docs/sd2-ii.md` | SD-2.0-II 报告：下游提交、事务生命周期、候选核心 `Core2`、执行对核心的决定性与裁决 |
 | `docs/sd2-iii.md` | SD-2.0-III 报告：两个对应关系的审计、记录下游提交的执行语义、客户端归档、`Core2` 的三类反例与冻结条件 |
+| `docs/sd2-iv.md` | SD-2.0-IV 报告：扩展历史、前缀安全的 `DownConsistent`、`Serial` 的性质、任意读取规则的历史、上下游组合与冻结条件 |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
-| `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决建议 |
+| `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
+| `docs/qa-ii-b.md` | QA-II-B 报告：组合执行与边界事实传递，QA21–QA30，保守性、投影、边界观察、与 `Boundary` 的对应与裁决建议 |
+| `docs/qa-iii.md` | QA-III 报告：SD 所需的语义接口，QA31–QA40；拒绝请求、响应读取规则、读取进度、SD 的引用、遗留缺口 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -891,6 +902,66 @@
 | `theories/TRReader.v` | SD-2.0-III：客户端按八位组归档，与写方提交一致的充要条件 |
 | `theories/TRServeEx.v` | SD-2.0-III：见证：重复提交、多出的内容、放弃后继续、次序颠倒、中间响应当作最终响应 |
 | `theories/TRAudit.v` | SD-2.0-III：两个对应关系预设的安全前提；接在 `TRCut` 上的联合系统 |
+| `theories/TRStory.v` | SD-2.0-IV：扩展历史；`DownConsistent`，不可修复，与 `Agree` 的对应，加强后的充分性 |
+| `theories/TRStoryEx.v` | SD-2.0-IV：见证：反例与对照、先读后登记、不逐条写出、两个错误互相抵消 |
+| `theories/TRLine.v` | SD-2.0-IV：从任意读取规则的连接执行构造联合历史；请求边界的事件条件 |
+| `theories/TRBoth.v` | SD-2.0-IV：`Core2` 与 `DownConsistent` 合用；上下游同时出错的组合性质 |
+| `theories/TRMend.v` | SD-2.0-V：完整写出后放弃按关闭理解；修订后的核心 `CoreN` |
+| `theories/TREach.v` | SD-2.0-V：不逐条写出时，按请求给出的证据条件 `Covered` 与 `Each` |
+| `theories/TREnds.v` | SD-2.0-V：任意请求读取规则下，响应结束总有依据；协议切换的事件条件 |
+| `theories/TRBook.v` | SD-2.0-V：只由连接事件得到的账目：跳过、多余内容与零字节拒绝；边界与归属的事件条件 |
+| `theories/TRSafe.v` | SD-2.0-V：事件形式的核心 `SafeE`：充分性与不可撤销 |
+| `theories/TRSame.v` | SD-2.0-V：单条连接上 `SafeE` 与 `CoreN` 等价 |
+| `theories/TRPairs.v` | SD-2.0-V：任意代理组合执行的叙述，`SafeE` 在其上的充要条件与端到端结论 |
+| `theories/TRForward.v` | SD-2.0-V：实际转发上行八位组时，上下游错误的组合 |
+| `theories/TRMendEx.v` | SD-2.0-V：见证：放弃的六种情形、消息交错、零字节拒绝 |
+| `theories/TRSurplusEx.v` | SD-2.0-V：见证：含多余响应内容的执行 |
+| `theories/TRPairsEx.v` | SD-2.0-V：见证：完整代理还对与还错响应 |
+| `theories/TRWhole.v` | SD 2.0 的 HTTP/1.1 实例：三种结论 `Secure`、`Desync`、`Unsettled`；证据条件；逐个八位组的端到端归属 |
+| `theories/TRWholeEx.v` | SD 2.0 的 HTTP/1.1 实例：见证：过早转发、下行读取偏差 |
+| `theories/TRFace.v` | SD 2.0 的 HTTP/1.1 实例：旧公开接口，主要定理的完整陈述与固定的正反执行 |
+| `theories/TRCommon.v` | SD-2.0-VI：不含任何 HTTP 版本概念的统一核心；线上声明与同一套消息的等价；端到端归属；逐条连接的组合 |
+| `theories/TRHop.v` | SD-2.0-VI：一条 HTTP/1.1 连接上统一核心的充要条件 |
+| `theories/TRNumber.v` | SD-2.0-VI：HTTP/1.1 的编号只是得到归属的方法；与 `SafeE` 的连接条件对照 |
+| `theories/TRStand.v` | SD-2.0-VI：代理的请求编号与请求所在位置的对应 |
+| `theories/TRAcross.v` | SD-2.0-VI：完整 HTTP/1.1 代理执行与统一核心的对接 |
+| `theories/TRStreams.v` | SD-2.0-VI：以 HTTP/2 执行检验统一核心，含提前响应后的重置 |
+| `theories/TREndsEx.v` | SD-2.0-VI：见证：请求边界正确而两端的响应边界不一致 |
+| `theories/TROrigin.v` | SD-2.0-VI：来源身份 `Origin`，响应的归属、实例与读取完成性分开，旧编号接口的适用条件 |
+| `theories/TRActual.v` | SD-2.0-VI：事实失步 `ActualDesync`；不要求读完的安全条件 `Fair` |
+| `theories/TRFound.v` | SD-2.0-VI：`Fair` 与没有事实失步等价的条件 |
+| `theories/TRCause.v` | SD-2.0-VI：错误归属的独立定义；端到端归属的因果形式 |
+| `theories/TRCheck.v` | SD-2.0-VI：`Fair` 的可计算充分检查 |
+| `theories/TRObserve.v` | SD-2.0-VI：实际失步、可检测失步与证据不足的关系 |
+| `theories/TRActualEx.v` | SD-2.0-VI：见证：未读完即转发的转错与转对，`own` 未隔离时的错误 `Secure`，只看连接时不可区分 |
+| `theories/TROnePlace.v` | SD-2.0-VI 整改：代理持有的请求位置唯一 |
+| `theories/TRLinked.v` | SD-2.0-VI 整改：`InStep` 与“核心成立且来历已知”等价；转交的响应或有请求或登记为没有请求 |
+| `theories/TRLinkedEx.v` | SD-2.0-VI 整改：见证：源站自行发出的响应被转交，没有矛盾但来历缺失 |
+| `theories/TRStandard.v` | SD-2.0-VI 整改：标准执行满足响应边界一致的充分条件 |
+| `theories/TRCommitEx.v` | SD-2.0-VI 整改：回归：截断、长度未满与 HEAD 的响应终点，按实际承诺判定 |
+| `theories/TRBlindEx.v` | SD-2.0-VI 整改：见证：标准执行中响应边界不一致 |
+| `theories/TRTrust.v` | SD-2.0-VI 整改：响应的五种来源；代理来源声明的可信边界 |
+| `theories/TRPublic.v` | SD-2.0-VI 整改：HTTP/1.1 实例以来源身份陈述的公开接口 |
+| `theories/TRPublicEx.v` | SD-2.0-VI 整改：公开接口固定的正反执行 |
+| `theories/TRGate.v` | SD-2.0-VII：与客户端 HTTP 版本无关的代理归属定理 |
+| `theories/TRVia2.v` | SD-2.0-VII：HTTP/2 下游的事实映射、充要条件与端到端归属 |
+| `theories/TRVia2Ex.v` | SD-2.0-VII：帧相同而归属不同的执行、提前响应、读错流与提前结束 |
+| `theories/TRVia2Many.v` | SD-2.0-VII：两条流交错作答的正反执行 |
+| `theories/TRVia2Idle.v` | SD-2.0-VII：来源未知而没有矛盾的可达执行 |
+| `theories/TRConn3.v` | SD-2.0-VIII：一条 HTTP/3 连接的事实映射、消息切分与核心 |
+| `theories/TRVia3.v` | SD-2.0-VIII：HTTP/3 下游的六条性质、充要条件与端到端归属 |
+| `theories/TRVia3Ex.v` | SD-2.0-VIII：正反执行、提前结束、重置与独立错误 |
+| `theories/TRVia3Idle.v` | SD-2.0-VIII：来源未知而没有矛盾的可达执行 |
+| `theories/TRJust.v` | SD2-F34 至 F37：作出完整性承诺时的依据，HTTP/3 与版本无关部分 |
+| `theories/TRJustOne.v` | SD2-F36：HTTP/1.1 完整性判断的依据 |
+| `theories/TRJustTwo.v` | SD2-F36：HTTP/2 完整性判断的依据 |
+| `theories/TRJustVia.v` | SD2-F37：加强的正向安全候选 `Secure3` 与 `Secure1` |
+| `theories/TRJustEx.v` | SD2-F34、F35：一致但没有依据的可达执行，后来的解码，四种组合 |
+| `theories/TRJustOneEx.v` | SD2-F37：HTTP/1.1 历史回归与双方有依据的失步 |
+| `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
+| `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
+| `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
+| `theories/TRWrong.v` | SD-2.0-VII：HTTP/1.1 上错误归属必为事实失步，不要求 `Placed` |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
@@ -901,6 +972,13 @@
 | `theories/QARead.v` | QA-II-A：以请求读取规则为参数的连接执行；取 HF 的规则时与 HF-X 的执行双向相同 |
 | `theories/QAKeep.v` | QA-II-A：对任意读取规则成立的性质：八位组来源、因果次序、消息身份、至多一条最终响应 |
 | `theories/QADiffer.v` | QA-II-A：长度取错的抽象规则，出现 HF-X 没有的边界偏差；与 `TRCut` 对照 |
+| `theories/QAPair.v` | QA-II-B：上下游各以一个读取规则为参数的代理执行；取标准规则时与 `HFXProxy.PRun` 相同；局部投影与来源登记 |
+| `theories/QABound.v` | QA-II-B：只用事件与区间陈述的请求边界事实；观察的充分性；错误不会消失 |
+| `theories/QATold.v` | QA-II-B：边界事实与 SD-2.0 的 `Boundary` 等价，任意多条连接，不经过 `TRCut` |
+| `theories/QAPairEx.v` | QA-II-B：下游、上游与双方偏差的组合执行；观察不包含什么 |
+| `theories/QARefuse.v` | QA-III：拒绝请求的两种记法何时结论相同；标准规则下总是相同，放宽规则后的反例 |
+| `theories/QARecv.v` | QA-III：响应的读取规则作为参数；标准时与原执行相同，读错响应结束时 `TREnd.BadEnd` 成立 |
+| `theories/QAPace.v` | QA-III：服务端在一个请求中间检查与消费到哪里；擦去后就是原执行 |
 | `theories/TRKinds.v` | SD-TR-V：由 HCC-X v0.2 派生的三类冲突（失步、完整性、证据不足）及其可靠性 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
@@ -1161,8 +1239,8 @@
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV930：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`HapMany` 是 HAProxy 一条连接上的任意多个请求，`HapServer` 把它对应到 HF 的服务器运行，`ConnSafe` 是与实现无关的客户端与联合运行接口，`HapSafe` 把 HS 的安全性质转移到它，`HapOutput` 证明 HAProxy 写给服务器的字节是哪一个请求，`HapForward` 把它与客户端请求对应，`HapNgx` 把这些字节原样作为 nginx 的输入，`HapBackConn` 证明多个请求在一条后端连接上的排列，`HapOrigin` 把后端消息绑定到客户端请求的序号，`HapToNgx` 证明两个请求从客户端到 nginx 的端到端对应，`HapKeep` 证明被复用的后端连接上前面的请求都持久，`NgxTextHF` 把 nginx 到 HF 的对应推广到任意合法文本，`HapToNgxHF` 给出第二跳的 HF 连接运行，`HapOptions` 给出输出的连接选项，`HapLength` 证明长度字段的文本，`HapRules` 逐项核对 HF 的代理转发义务，`HapToNgxRules` 把它接到两跳的运行，`HapToNgxFinal` 把请求方向的结论合成一条陈述，`HapFwdRec` 从附着步骤提取转发记录，`HapFwdObs` 给出两份写方记录，`HapFwdC` 把它们对应到 SD-II 的 `FwdC`，`HapFwdRules` 划分调度规则的责任，`ReqProj` 是 SD-II 判断的请求投影，`HapReads`、`NgxReads` 给出两个读方的读取记录，`HapReqC` 证明两跳的请求一致性，`HapReqHop3` 适配 SD-II-R-III，`HapFwdKeeps` 审查转发对应关系保留的信息，`HapRelay` 从流的状态推出响应的归属与回传，`HapRespSrc` 对接服务器生成的响应，`HapRelayRules` 是相同内容响应的见证与各条规则的反例，`HapRespObs` 给出 SD-II 的响应观察并合成 `HCC2`，`HapRespHop4` 适配 SD-II-R-IV，`NgxRespGen` 是 nginx 响应生成的控制模型，`RespText`、`NgxRespText` 给出响应文本与它的读法，`NgxServed` 由它们推出服务器接口，`HapRespOut` 是 HAProxy 的响应输出，`NgxToClient` 把 nginx 的响应接到客户端的读取，`HccMap`、`HccView`、`HccConn` 给出 HCC v1 的观察映射、请求视图与连接上的响应视图，`HccLife` 用它们判定双向执行，`CloseRules`、`NgxClose`、`HapClose` 是两个程序决定连接关闭的控制状态，`HccClose` 由它们推出关闭的次序并给出判定，`NgxJoint` 是 nginx 一次执行中的请求与响应，`HapPtr` 是 HAProxy 的流对象与指针，`HccJoint` 由它们得到不含编号对应的判定，`HeadEnd` 找到头部区的末尾，`HapPartial`、`NgxPartial` 给出两个程序读到请求的哪里，`HapStops` 证明参考头部阶段满足所需的前提，`HccPartial` 由它们得到不需要选择未完成读取的判定，`RespEvents`、`RespCut` 是响应事件的清单与文本切分，`NgxInterim`、`HapInterim` 是含 `100 Continue` 的两个程序模型，`HccExpand`、`HccMerge` 给出多事件的 HCC v1 观察，`HccInterim` 由它们判定含信息性响应的执行，`HapFeed` 是请求尚未到齐就开始转发的 HAProxy 模型，`HapFeedOut`、`HapFeedSrc` 给出写出的内容与来源，`HccFeed` 是客户端、HAProxy 与 nginx 的时序并接到判定，`NgxLate` 是 nginx 在头部之后读取正文的步骤，`NgxLateRun` 是正文晚到之后的连接复用并对应到先前的执行，`NgxLateNext` 证明请求边界与剩余字节的交接，`HccLate` 把它们接到三方时序与判定，`NgxEarly` 加入早于正文的最终响应，`NgxFate` 加入决定连接去向的字段与正文字节的记录，`NgxEarlyNext` 给出其后的请求边界，`HccLess` 是关于较少信息的 HCC v1 记录的事实，`HccEarly` 接到三方时序与判定，`HapNums`、`NgxPlace`、`HapWire` 给出未完成请求的编号、位置与连接文本，`HccWhose` 由它们得到端到端归属，`NgxOctets`、`HccOctets` 给出正文字节在连接上的位置与状态，`HccXLess` 是关于 HCC-X v0.1 的事实，`HccXSeen` 从执行提取 HCC-X v0.1 的观察，`HccXRun` 在一次执行上判定它，`NgxSpans`、`HapSpans` 给出两个程序中每个请求与每条消息占据的区间，`HccXLook` 只从列表推出判定，`HccXSafe` 由它们得到任意执行的判定，`HapTaken` 给出 HAProxy 读取客户端请求的位置，`HapReason` 给出回传响应的原因短语的来源，`HccClient` 是客户端的接收与解析，`HccTwoLook` 只从列表推出第一跳的判定，`HccTwoSeen` 从执行提取两跳观察与转发记录，`HccTwoFirst` 是第一跳的定理，`HccTwoSafe` 得到整链的判定，`HccTwoFinal` 是 IV-X 的统一引用入口，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit`、`HapServerWit`、`HapSafeWit`、`HapForwardWit`、`HapNgxWit`、`HapBackWit`、`HapToNgxWit`、`HapToNgxHFWit`、`HapRulesWit`、`HapReqWit`、`HapRespWit`、`NgxRespGenWit`、`NgxToClientWit`、`HccLifeWit`、`HccCloseWit`、`HccJointWit`、`HapPartialWit`、`NgxPartialWit`、`HccPartialWit`、`HccInterimWit`、`HccFeedWit`、`HccLateWit`、`HccEarlyWit`、`HccEarlyTwo`、`HccEarlyRun`、`HccPlainRun`、`HccXSafeWit`、`HccTwoWit` 是见证，`HapFwdHops` 含与 nginx 同一次执行的对接和见证；脚本检查公理、加载关系与没有另立步骤关系 |
-| `implementations/delta/`、`scripts/check-iv-xi.sh` | IV931–IV940：语义差分试点。`DeltaExact`、`DeltaHop`、`DeltaHopSafe`、`DeltaTwo`、`DeltaPath`、`DeltaSerial`、`DeltaObs`、`DeltaPict`、`DeltaRows` 是协议层，不加载任何实现：前四个给出单跳与两跳的安全定理，后五个把一串往返构造成 HF-X 执行并算出它的观察；`DeltaSem` 是差分的规则与执行；`DeltaText`、`DeltaEvs`、`DeltaLife`、`DeltaCover` 把 IV-X 的静止状态整理成往返；`DeltaFinal` 是主定理；`DeltaClauses` 是被替换的条款与覆盖的界线；`DeltaWit`、`DeltaChain` 是负向对照。脚本检查公理、加载关系，以及对应证明没有用到 IV-X 的安全结论 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV930：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`HapMany` 是 HAProxy 一条连接上的任意多个请求，`HapServer` 把它对应到 HF 的服务器运行，`ConnSafe` 是与实现无关的客户端与联合运行接口，`HapSafe` 把 HS 的安全性质转移到它，`HapOutput` 证明 HAProxy 写给服务器的字节是哪一个请求，`HapForward` 把它与客户端请求对应，`HapNgx` 把这些字节原样作为 nginx 的输入，`HapBackConn` 证明多个请求在一条后端连接上的排列，`HapOrigin` 把后端消息绑定到客户端请求的序号，`HapToNgx` 证明两个请求从客户端到 nginx 的端到端对应，`HapKeep` 证明被复用的后端连接上前面的请求都持久，`NgxTextHF` 把 nginx 到 HF 的对应推广到任意合法文本，`HapToNgxHF` 给出第二跳的 HF 连接运行，`HapOptions` 给出输出的连接选项，`HapLength` 证明长度字段的文本，`HapRules` 逐项核对 HF 的代理转发义务，`HapToNgxRules` 把它接到两跳的运行，`HapToNgxFinal` 把请求方向的结论合成一条陈述，`HapFwdRec` 从附着步骤提取转发记录，`HapFwdObs` 给出两份写方记录，`HapFwdC` 把它们对应到 SD-II 的 `FwdC`，`HapFwdRules` 划分调度规则的责任，`ReqProj` 是 SD-II 判断的请求投影，`HapReads`、`NgxReads` 给出两个读方的读取记录，`HapReqC` 证明两跳的请求一致性，`HapReqHop3` 适配 SD-II-R-III，`HapFwdKeeps` 审查转发对应关系保留的信息，`HapRelay` 从流的状态推出响应的归属与回传，`HapRespSrc` 对接服务器生成的响应，`HapRelayRules` 是相同内容响应的见证与各条规则的反例，`HapRespObs` 给出 SD-II 的响应观察并合成 `HCC2`，`HapRespHop4` 适配 SD-II-R-IV，`NgxRespGen` 是 nginx 响应生成的控制模型，`RespText`、`NgxRespText` 给出响应文本与它的读法，`NgxServed` 由它们推出服务器接口，`HapRespOut` 是 HAProxy 的响应输出，`NgxToClient` 把 nginx 的响应接到客户端的读取，`HccMap`、`HccView`、`HccConn` 给出 HCC v1 的观察映射、请求视图与连接上的响应视图，`HccLife` 用它们判定双向执行，`CloseRules`、`NgxClose`、`HapClose` 是两个程序决定连接关闭的控制状态，`HccClose` 由它们推出关闭的次序并给出判定，`NgxJoint` 是 nginx 一次执行中的请求与响应，`HapPtr` 是 HAProxy 的流对象与指针，`HccJoint` 由它们得到不含编号对应的判定，`HeadEnd` 找到头部区的末尾，`HapPartial`、`NgxPartial` 给出两个程序读到请求的哪里，`HapStops` 证明参考头部阶段满足所需的前提，`HccPartial` 由它们得到不需要选择未完成读取的判定，`RespEvents`、`RespCut` 是响应事件的清单与文本切分，`NgxInterim`、`HapInterim` 是含 `100 Continue` 的两个程序模型，`HccExpand`、`HccMerge` 给出多事件的 HCC v1 观察，`HccInterim` 由它们判定含信息性响应的执行，`HapFeed` 是请求尚未到齐就开始转发的 HAProxy 模型，`HapFeedOut`、`HapFeedSrc` 给出写出的内容与来源，`HccFeed` 是客户端、HAProxy 与 nginx 的时序并接到判定，`NgxLate` 是 nginx 在头部之后读取正文的步骤，`NgxLateRun` 是正文晚到之后的连接复用并对应到先前的执行，`NgxLateNext` 证明请求边界与剩余字节的交接，`HccLate` 把它们接到三方时序与判定，`NgxEarly` 加入早于正文的最终响应，`NgxFate` 加入决定连接去向的字段与正文字节的记录，`NgxEarlyNext` 给出其后的请求边界，`HccLess` 是关于较少信息的 HCC v1 记录的事实，`HccEarly` 接到三方时序与判定，`HapNums`、`NgxPlace`、`HapWire` 给出未完成请求的编号、位置与连接文本，`HccWhose` 由它们得到端到端归属，`NgxOctets`、`HccOctets` 给出正文字节在连接上的位置与状态，`HccXLess` 是关于 HCC-X v0.1 的事实，`HccXSeen` 从执行提取 HCC-X v0.1 的观察，`HccXRun` 在一次执行上判定它，`NgxSpans`、`HapSpans` 给出两个程序中每个请求与每条消息占据的区间，`HccXLook` 只从列表推出判定，`HccXSafe` 由它们得到任意执行的判定，`HapTaken` 给出 HAProxy 读取客户端请求的位置，`HapReason` 给出回传响应的原因短语的来源，`HccClient` 是客户端的接收与解析，`HccTwoLook` 只从列表推出第一跳的判定，`HccTwoSeen` 从执行提取两跳观察与转发记录，`HccTwoFirst` 是第一跳的定理，`HccTwoSafe` 得到整链的判定，`HccTwoFinal` 是 IV-X 的统一引用入口，`RplyLook`、`NgxShut`、`RplyPlus`（IV-XII-B）给出响应读到哪里、nginx 何时停止写出，以及加上读取进度与关闭时刻的运行，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit`、`HapServerWit`、`HapSafeWit`、`HapForwardWit`、`HapNgxWit`、`HapBackWit`、`HapToNgxWit`、`HapToNgxHFWit`、`HapRulesWit`、`HapReqWit`、`HapRespWit`、`NgxRespGenWit`、`NgxToClientWit`、`HccLifeWit`、`HccCloseWit`、`HccJointWit`、`HapPartialWit`、`NgxPartialWit`、`HccPartialWit`、`HccInterimWit`、`HccFeedWit`、`HccLateWit`、`HccEarlyWit`、`HccEarlyTwo`、`HccEarlyRun`、`HccPlainRun`、`HccXSafeWit`、`HccTwoWit` 是见证，`HapFwdHops` 含与 nginx 同一次执行的对接和见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `implementations/delta/`、`scripts/check-iv-xi.sh` | IV931–IV940：语义差分试点。`DeltaExact`、`DeltaHop`、`DeltaHopSafe`、`DeltaTwo`、`DeltaPath`、`DeltaSerial`、`DeltaObs`、`DeltaPict`、`DeltaRows`、`DeltaPart`、`DeltaLead`、`DeltaBack` 是协议层，不加载任何实现：前四个给出单跳与两跳的安全定理，中间五个把一串往返构造成 HF-X 执行并算出它的观察，`DeltaPart`（QA-IV）在后面接上下一个请求的一部分，`DeltaLead`（QA-IV）让一条带进度的执行随递增的计数延伸，`DeltaBack`（QA-IV）给出 SD-2.0 的归还条件；`DeltaSem` 是差分的规则与执行；`DeltaText`、`DeltaEvs`、`DeltaLife`、`DeltaCover` 把 IV-X 的静止状态整理成往返；`DeltaFinal` 是主定理；`DeltaAwait`（QA-IV）是下一个请求只到了一部分时的对应；`DeltaOnward`、`DeltaFollow`（QA-IV）是客户端到 HAProxy 的请求方向：任意可达状态的对应，沿实现的执行延伸；`DeltaClauses` 是被替换的条款与覆盖的界线；`DeltaWit`、`DeltaChain` 是负向对照。IV941–IV950（IV-XII-A）：`DeltaDuo`、`DeltaEnds`、`DeltaEndsEx`、`DeltaMute` 是协议层，依次为含响应的可延伸执行、五类消息终点及其例子、HF-X 不能跟随的延伸；`DeltaNgx`、`DeltaTexts`、`DeltaWhose` 是实现一侧的事实（nginx 的读写进度、消息列表只增不改、响应的来源）；`DeltaUp`、`DeltaDown` 是两条连接各自的对应，`DeltaBoth` 把两者合在一次运行上；`DeltaForkEx`、`DeltaBothWit` 是具体例子。IV951–IV960（IV-XII-B）：`DeltaPast` 是给定历史中响应的来源，`DeltaReply` 把 `RplyPlus` 的读取位置与关闭对应到 HF-X，`DeltaReplyWit` 是两个程序实际移动的见证。脚本检查公理、加载关系，对应证明没有用到 IV-X 的安全结论，IV-XII-A 的主定理没有用到 SD-2.0 的任何常量 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
@@ -1290,6 +1368,7 @@
 | `docs/research-goals.md` | 研究目标：三个核心命题与优先级；候选抽象理论的四项目标、联合命题与各研究线的任务（README 只保留摘要） |
 | `docs/semantic-delta.md` | 语义差分：以标准语义为基准的架构、各研究线对 Profile 的依赖核对、HAProxy 与 nginx 的实例、三个命题的现状 |
 | `docs/iv-xi.md` | 差分试点 IV-XI：启动条件、任务 IV931–IV940、IV931 的冻结内容与修订、对应表、差分规则、主定理、负向对照、证明收益与裁决 |
+| `docs/iv-xii-a.md` | 独立于安全定义的执行语义 IV-XII-A：四个问题的回答、审计、执行域、差分清单、复用的规则、五类终点、实例来源、延伸定理、缺口与下一阶段建议 |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |
