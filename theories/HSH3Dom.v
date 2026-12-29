@@ -12,7 +12,12 @@
     end.  The domain [H3Dom] adds only that every stream the execution
     touches has a legal identifier ([HFH3Transport.in_range]); it does not
     ask that an end be conforming, that a stream carry a message, or that
-    the two ends agree on anything.
+    the two ends agree on anything.  [sid_of] reads the identifier off a
+    transport event and gives [None] for [XDec]: a QPACK operation can
+    name a stream of its own (an abandoned stream, say), so [d_ids]
+    reaches only the identifiers written on the transport events
+    themselves.  Tying a QPACK operation's stream to the execution's
+    streams is an obligation of HS660, not a fact of this domain.
 
     - [ident_self], [ident_forced], [index_forced]: a stream identifier
       settles, by itself, who may open the stream and in which direction,
@@ -21,8 +26,12 @@
       i] and that kind is [HFH3Transport.direction_of i] (RFC 9000 §2.1);
     - [request_client_bidi], [request_numbered], [request_index_inj],
       [number_is_request]: the request streams of HTTP/3 are exactly the
-      client-initiated bidirectional ones, and [i |-> i / 4] is a
-      bijection between them and their order of opening;
+      client-initiated bidirectional ones, and [i |-> i / 4] is injective
+      on them, with [HFH3Transport.number AtClient Bidi] as its inverse.
+      That is the arithmetic of the identifier and nothing more: [H3Dom]
+      carries no ordering of events, so **it is not proved here that the
+      index agrees with the order in which the execution opened the
+      streams**;
     - [read_is_prefix], [request_directions]: on an execution, what an end
       has read on a stream is the start of what the *other* end has
       written on *that* stream.  Nothing written on another stream, and
@@ -43,11 +52,20 @@
     why every later result of this line will carry each end's conformance
     as a premise, and not read it into the domain.
 
-    The domain's three fixed items are therefore: carried without a
+    The domain's three fixed items are all **OPEN** here, and
+    deliberately so: no safety verdict is defined on [XRun] yet, so
+    neither Safe nor Viol nor Gap can be decided.  What the two executions
+    above do establish is weaker and of another kind: the transport
+    *permits* one byte sequence to be read two ways, and a legal
+    identifier *may* carry no whole message.  Those are facts about what
+    the domain can express and about conformance, not a gap in a safety
+    judgement; which of Gap, Viol or unsettled they turn into depends on
+    the safety definition and the projection that HS656 onwards builds.
+
+    What is settled is the division of labour: carried without any
     premise, the stream identity ([read_is_prefix]); carried under the two
-    ends' own conformance, the units ([units_carried]); open, every
-    question about what the units *mean*, which is the gap this file
-    exhibits and HS656 onwards must close stream by stream. *)
+    ends' own conformance, the units ([units_carried]); carried by
+    neither, the reading itself. *)
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport
   HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode
@@ -140,16 +158,21 @@ Qed.
 
 (** ** The three groups of stream identifiers *)
 
-(** The control stream and the two QPACK streams of each end are
-    unidirectional streams of that end (RFC 9114 §6.2, RFC 9204 §4.2):
-    they are the identifiers with residue 2 and 3.  They are never request
-    streams, so nothing read on them is read on a request stream. *)
-Definition Control (i : nat) : Prop := in_range i /\ (i mod 4 = 2 \/ i mod 4 = 3).
+(** The identifiers with residue 2 and 3 are the unidirectional streams
+    of the two ends.  Each end's control stream and its two QPACK streams
+    are among them (RFC 9114 §6.2, RFC 9204 §4.2), and so is any push
+    stream (RFC 9114 §4.6): *which* of these a lane is follows from the
+    stream type, the first integer on the lane
+    ([HFH3Transport.first_uni]), and not from the identifier, so this
+    predicate says only that the stream is unidirectional.  No
+    unidirectional stream is a request stream, so nothing read on one is
+    read on a request stream. *)
+Definition UniStream (i : nat) : Prop := in_range i /\ (i mod 4 = 2 \/ i mod 4 = 3).
 
-Theorem request_not_control i : Request i -> ~ Control i.
+Theorem request_not_uni i : Request i -> ~ UniStream i.
 Proof. intros [_ M] [_ [E|E]]; rewrite M in E; discriminate E. Qed.
 
-Theorem control_uni i : Control i -> direction_of i = Uni.
+Theorem uni_direction i : UniStream i -> direction_of i = Uni.
 Proof. intros [_ [E|E]]; unfold direction_of; rewrite E; reflexivity. Qed.
 
 (** And there is a third group: the server-initiated bidirectional
@@ -157,7 +180,7 @@ Proof. intros [_ [E|E]]; unfold direction_of; rewrite E; reflexivity. Qed.
     not forbid them; it only says they are neither of the other two. *)
 Theorem stream_kinds i :
   in_range i ->
-  Request i \/ Control i \/ (initiator i = AtServer /\ direction_of i = Bidi).
+  Request i \/ UniStream i \/ (initiator i = AtServer /\ direction_of i = Bidi).
 Proof.
   intros H. destruct (mod4 i) as [E|[E|[E|E]]].
   - left. split; assumption.

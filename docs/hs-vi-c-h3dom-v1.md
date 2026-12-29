@@ -32,8 +32,8 @@ Record HSH3Dom.H3Dom (t : list xev) (s : ist) : Prop := {
 | `HSH3Dom.ident_forced` | 若有任何一端以某方向有权使用 `i`，那一端与那个方向只能是上面这两个 |
 | `HSH3Dom.index_forced` | 标识符就是「种类 + 序号」：`number (initiator i) (direction_of i) (i / 4) = i` |
 | `HSH3Dom.request_client_bidi` | 请求流正是客户端发起的双向流 |
-| `HSH3Dom.request_numbered`、`HSH3Dom.request_index_inj`、`HSH3Dom.number_is_request` | `i ↦ i / 4` 是请求流与开启次序之间的双射 |
-| `HSH3Dom.request_not_control`、`HSH3Dom.control_uni` | 控制流与两条 QPACK 流是单向流（残数 2、3），永远不是请求流 |
+| `HSH3Dom.request_numbered`、`HSH3Dom.request_index_inj`、`HSH3Dom.number_is_request` | `i ↦ i / 4` 在请求流上单射，逆映射是 `HFH3Transport.number AtClient Bidi`（F314：这只是标识符的算术，**没有**证明它与执行中实际开启次序一致） |
+| `HSH3Dom.request_not_uni`、`HSH3Dom.uni_direction` | 残数 2、3 的是**单向流**（`HSH3Dom.UniStream`）：控制流、两条 QPACK 流、推送流都在其中，具体是哪一种由流类型识别而不是由标识符识别；单向流永远不是请求流 |
 | `HSH3Dom.stream_kinds` | 合法标识符只有三组：请求流、单向流、服务器发起的双向流 |
 
 第三组是 RFC 9114 §6.1 说 HTTP/3 不使用的那一组。域不禁止它出现，只说清它既不是请求流也不是控制流；HTTP/3 要求把它当作错误，这一条本轮没有建模，登记为局限。
@@ -56,11 +56,13 @@ Record HSH3Dom.H3Dom (t : list xev) (s : ist) : Prop := {
 |---|---|
 | `∀e∈D, Safe` | **OPEN**。本轮没有在这个域上定义任何安全判据。HTTP/3 的观察投影是 HS656 之后的事；`XH3`、`XStream` 上现有的 H3 结论建在手写的 `xobs` 上，不是建在 `XRun` 上。 |
 | `∀e∈D, ¬Viol` | **OPEN**，同上。域里已有不合规的执行（第五节的两条），所以这一项将来只能以两端合规为前提。 |
-| `∃e∈D, Gap` | **已证**。`HSH3Dom.reading_not_carried`、`HSH3Dom.writer_and_reader_differ`：同样的字节，不同的读法，传输不排除。缺口在「单元是什么意思」，不在「字节去了哪条流」。 |
+| `∃e∈D, Gap` | **OPEN**（F315 整改，原登记为「已证」，撤回）。`HSH3Dom.reading_not_carried`、`HSH3Dom.writer_and_reader_differ` 证明的是：**传输允许**同一段字节有两种端点解释。这是执行域表达能力与合规性的事实，不是安全判定上的缺口；它到底算 `Gap`、`Viol` 还是未决，取决于还没定义的安全定义与投影。 |
 
 ## 七、局限
 
-- 域只管标识符合法，不管流的类型是否与它的用途相符；控制流的类型来自流上的第一个整数，本轮没有把「某条 lane 确实是编码器流」接到标识符上。
+- 域只管标识符合法，不管流的类型是否与它的用途相符；单向流的类型来自流上的第一个整数（`HFH3Transport.first_uni`），本轮没有把「某条 lane 确实是编码器流」或「是推送流」接到标识符上，所以 `HSH3Dom.UniStream` 只说「这是单向流」。
+- 编号只到算术（F314）：`i / 4` 的单射与编号恢复已证，但 `HSH3Dom.H3Dom` 里没有事件次序，**没有**定理把这个序号与执行中实际开启流的次序对应起来。
+- `HSH3Dom.sid_of` 对 `XDec` 返回 `None`（F314）：QPACK 的操作可以自带流标识符（例如放弃某条流），所以 `d_ids` 只覆盖直接写在传输事件上的流号；把 QPACK 操作内部引用的流接到执行的流上是 HS660 的义务。
 - 服务器发起的双向流没有按 RFC 9114 §6.1 当作错误处理。
 - QPACK 的等待、解除阻塞与取消义务只登记在域内，本轮没有定理。
 - 不能把 HTTP/2 的任何证明前提搬过来：HTTP/2 那一侧的单元流是一条连接上的帧序列，这里是多条 lane，且字段的解释依赖另一条 lane 的状态。
