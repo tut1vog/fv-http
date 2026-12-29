@@ -12,6 +12,9 @@
       reads ([HFXH3Cap], RFC 9204 §3.2.3); it has one control stream
       (RFC 9114 §6.2.1); and it does not read a stream it has abandoned
       ([HFXH3Joint.Final], RFC 9204 §2.2.2.2);
+      It leaves the bound on blocked streams free (HS-F333): RFC 9204
+      §2.1.2 binds it to the peer's SETTINGS, and [HFXBudget.H3Budgeted]
+      is the condition that says so;
     - [h2_both], [h3_both]: two conforming ends understand each other in
       both directions.
     The HTTP/3 shape asks for a little more than the HTTP/2 one; the

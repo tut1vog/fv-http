@@ -5733,6 +5733,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRHistOut.one_framing`、`TRHistOut.one_length` | 写出的请求不同时带编码与长度，也不带两个长度 | 同上 |
 | `TRHistOut.given_whole`、`TRHistOut.answers_in_turn` | 响应同样如此；服务端按次序作答 | 同上 |
 | `TRHistMech.inside`、`TRHistMech.beyond` | 服务端在报文中间结束并从那里开始读下一个请求，或越过报文的结束：核心不成立 | 任意读取规则的执行 |
+| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余六项都成立 | 具体执行 |
+| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余五项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
 | `TRHistEx.view_core` | 服务端把同样的八位组读成另一个 GET 请求并作答，核心成立 | 具体执行，任意的另一个请求 |
 | `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立；单纯等待不算失步 | 具体执行 |
@@ -5802,7 +5804,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXH3Static.before_instructions`、`HFXH3Static.static_phase` | 写方第一条指令之前等同容量 0，这段执行解释一致 | 两端各自合规 |
 | `HFXH3Static.static_lifts` | 容量为 0 的写方也扮演任意容量的 `Out` | 无 |
 | `HFXConform.h2_both` | HTTP/2 两个方向都解释一致 | 两端 `H2Conforms` |
-| `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms` |
+| `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms`（弱于 RFC 对阻塞流的要求，合规请用 `HFXBudget.H3Budgeted`） |
 | `HFXConform.agree_without_delivery` | 解释一致而尚未交付任何字段的执行前缀 | 实例；不涉及最终交付 |
 
 ## 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92）
@@ -5848,6 +5850,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXPipe.v`
 
 `two_run`、`two_out`、`two_said`、`two_cmeth`、`two_dirq_same`、`two_dirr_same`、`two_hq_bw`、`two_hr_bw`、`two_tabs`、`two_keys`、`two_keys_r`、`two_dirq_normal`、`two_dirr_normal`、`two_sp_q`、`two_sp_qr`、`two_sp_r`、`two_sp_rr`、`two_xf_wf`、`two_xf_normal`、`two_xf_safe`、`two_xf_not_viol`、`two_xf_not_gap`、`two_jrun`、`two_srv_reads`、`two_read_spans`、`two_buffers`。
+
+## HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112）
+
+见 [`hf-x-f333.md`](hf-x-f333.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXBudget.budgeted_conforms` | 加强条件推出 `HFXConform.H3Conforms` | 无 |
+| `HFXBudget.budgeted_both`、`HFXBudget.limits_agree` | 两个方向都解释一致；两端所用的容量与阻塞流上限相同 | 两端 `H3Budgeted` 与 `XRun` |
+| `HFXBudget.omitted_is_zero` | SETTINGS 没有写标识 7 时，宣告的上限是 0 | 无 |
+| `HFXBudget.writer_bounded`、`HFXBudget.reader_bounded` | 可能阻塞与实际阻塞的流数始终不超过上限 | 一端按规则编码或解码 |
+| `HFXBudget.no_budget_no_block`、`HFXBudget.no_allowance_no_wait` | 上限为 0 时，字段段不引用动态表条目 | 还没有读到反馈，或还没有读到编码器指令 |
+| `HFXBudgetEx.good_client_budgeted`、`HFXBudgetEx.good_server_budgeted` | 有使用动态表的执行满足加强条件 | 实例 |
+| `HFXBudgetEx.old_condition_is_weaker` | 有执行满足 `H3Conforms`，而取任何数都不满足加强条件 | 实例 |
 ### `theories/HSXTile.v`
 
 `rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。

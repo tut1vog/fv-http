@@ -14,7 +14,7 @@
     The file is frozen: its hash is in the register, and
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart.
 From FvHttp Require HFXProxy.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
@@ -52,7 +52,17 @@ Example d_waits t b : M_waits t b = (exists y i q, In y (begun t) /\ field_value
 Example d_view t0 t : M_view t0 t = (exists f, (forall i q, req_method (f i q) = req_method q) /\
   t = map (fun e => match e with XsTake i (Took q) a z m due => XsTake i (Took (f i q)) a z m due | XsHead i q => XsHead i (f i q) | XsDrop i q => XsDrop i (f i q) | _ => e end) t0). Proof. reflexivity. Qed.
 
+Example d_others {E L : Type} (P : @fact E L -> Prop) : Others P = (
+  (forall m q c d x y, P (Answers m q) -> P (Says c) -> P (Says d) -> (c_line c, c_from c) = m -> (c_line d, c_from d) = q -> c_from c < c_to c -> c_from d < c_to d -> c_who c = Some x -> c_who d = Some y -> x = y) /\
+  (forall m q r, P (Answers m q) -> P (Relays m r) -> ~ P (Stray r) /\ forall q', P (Answers r q') -> ~ P (Own q') /\ forall q0, P (Relays q' q0) -> q0 = q) /\
+  (forall m c, P (Stray m) -> P (Says c) -> (c_line c, c_from c) = m -> c_from c < c_to c -> c_who c = None) /\
+  (forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> c_from c < c_to c -> c_from d < c_to d -> c_last c = true -> c_from d <= c_from c) /\
+  (forall m b b', P (Exits m b) -> P (Exits m b') -> b = b')). Proof. reflexivity. Qed.
+Example d_five {E L : Type} (P : @fact E L -> Prop) : Others P <-> P_answer P /\ Five P. Proof. reflexivity. Qed.
+Example d_only_line t : Only_line t = (~ P_line (Wire t) /\ Others (Wire t)). Proof. reflexivity. Qed.
+
 (** ** In every execution *)
+Example l_core_parts {E L : Type} (P : @fact E L -> Prop) : Core P <-> P_line P /\ Others P. Proof. exact (TRHistPart.core_parts P). Qed.
 Example l_links_all h r c d t b : RRun h r c d t b -> Links t b. Proof. exact (rrun_links h r c d t b). Qed.
 Example l_inside t b : Links t b -> M_inside t -> ~ Core (Wire t). Proof. exact (TRHistMech.inside t b). Qed.
 Example l_beyond t b : Links t b -> M_beyond t -> ~ Core (Wire t). Proof. exact (TRHistMech.beyond t b). Qed.
@@ -76,6 +86,8 @@ Example l_head_run : (exists b, RRun as_get (std px) cl2 px head_ b) /\ M_head_l
 Example l_interim_run : (exists b, RRun to_the_end (std px) cl2 px interim_ b) /\ M_interim_open interim_. Proof. exact (conj TRHistEx.interim_run TRHistEx.interim_is). Qed.
 Example l_over_run : (exists b, RRun three_more (std px) cl2 px over_ b) /\ M_over_read over_. Proof. exact (conj TRHistEx.over_run TRHistEx.over_is). Qed.
 Example l_split_run : (exists b, RRun no_rsp_content (std px) cl2 px split_ b) /\ M_second_inside split_. Proof. exact (conj TRHistEx.split_run TRHistEx.split_is). Qed.
+Example l_only_line : Only_line unread /\ Only_line pause_ /\ Only_line radix_ /\ Only_line beyond_ /\ Only_line head_ /\ Only_line interim_ /\ Only_line over_ /\ Only_line split_. Proof. exact TRHistPart.only_line. Qed.
+Example l_queue : (exists b, RRun (kstd cl2) no_content cl2 px queue_ b) /\ ~ P_line (Wire queue_) /\ ~ P_answer (Wire queue_) /\ Five (Wire queue_). Proof. exact (conj TRHistPart.queue_run (conj TRHistPart.queue_line (conj TRHistPart.queue_answer TRHistPart.queue_five))). Qed.
 Example l_view_run q : req_method q = B "GET" -> (exists b, RRun (kstd cl2) (reads_as q) cl2 px (view_ q) b) /\ Core (Wire (view_ q)). Proof. intros G. exact (conj (TRHistEx.view_run q G) (TRHistEx.view_core q G)). Qed.
 Example l_waits : (exists b, RRun (kstd cl2) sees_length cl2 px waits_ b /\ M_waits waits_ b) /\ Core (Wire waits_). Proof. exact (conj TRHistEx.waits_run TRHistEx.waits_core). Qed.
 Example l_h2_zero : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Joint (F := (h2_front lim top)) (HFXProxy.f_step (h2_front lim top)) (RStep as_get no_content cx px) length_told cx px hst0 t s /\ HFXProxy.up_ev 0 t = unread /\ M_length_unread (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
