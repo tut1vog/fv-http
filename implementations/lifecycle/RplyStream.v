@@ -415,8 +415,10 @@ Proof.
   - exfalso. destruct (si_cur _ I c eq_refl) as (Oc & _). cbn [st_p] in Oc. destruct (cur_under p p' c Ru H0 H1 Oc) as (_ & Ep). rewrite text_with, Ep, (ud_out _ _ _ H1) in H. rewrite text_with in L. assert (Q : z < length (p_out (prog (pl_t K p)) ++ the_part p c)) by (apply nth_error_Some; congruence). lia.
   - exfalso. destruct H2 as [_ X _ _ _ _ _ _]. unfold text, Whole in H. cbn [st_p st_c] in H. rewrite app_nil_r, X in H. rewrite text_with in L. assert (Q : z < length (p_out (prog (pl_t K p)) ++ the_part p c)) by (apply nth_error_Some; congruence). lia.
 Qed.
-(** Each octet that HAProxy has made was made by one step of the run, and
-    what it is made of was there before that step. *)
+(** For each octet of the output of a reachable state there is a run to that
+    state with a step that made it, and what it is made of was there before
+    that step.  Not shown: that each given run to the state has one such
+    step only.  [MWhole] says only which step of the smaller run it was. *)
 Theorem made_at s z o : frun s -> nth_error (text s) z = Some o -> exists s0 s1, frun s0 /\ fstep s0 s1 /\ fsteps s1 s /\ length (text s0) <= z /\ nth_error (text s1) z = Some o /\ Made s0 s1 z o.
 Proof.
   intros R. induction R as [|s s' R IH S]; intros H; [destruct z; discriminate H|].
@@ -503,7 +505,9 @@ Proof.
   - exact (H5 _ _ Lb).
   - rewrite <- part_text, length_app, Lb. exact Ld.
 Qed.
-(** So after an abort by the server ([Cut]) the client can tell. *)
+(** So after an abort by the server ([Cut]) what the client has never reads
+    as a response, before or after the close.  Not shown: that the client
+    sees the close ([st_ceof]); until then it can only wait. *)
 Theorem cut_told s c : frun s -> st_fate s = Cut -> st_c s = Some c -> Head_ok (cu_m c) (cu_h c) -> forall rp0 eof v rest k, ~ Response.Resp rp0 eof (cu_m c) (from_start s) v rest k.
 Proof.
   intros R F E Ho. pose proof (inv s R) as I. destruct (si_cut _ I F) as (c' & n & Ec & Eb & Lk & _). rewrite E in Ec. injection Ec as <-. apply (missing_told s c n R E Eb Ho).

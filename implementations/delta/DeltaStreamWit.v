@@ -17,8 +17,10 @@
       had before it still has, and no reader of the grammar finds a response
       in it;
     - [two_ways]: both, from one state;
-    - [followed_not]: at this input no execution of HF-X can follow HAProxy
-      for each next octet ([DeltaStream.no_follower]).
+    - [followed_not]: at this input no execution of HF-X with something
+      generated and not written goes on to both of two next octets
+      ([DeltaStream.no_follower]).  The two octets are inputs of the
+      functions; they are not two futures of the state in [two_ways].
 
     Runs of function models: no octet was sent to a real program.  No
     axiom. *)
@@ -318,9 +320,7 @@ Proof.
   cbn [Whole st_p]. split; [exact Rpw|]. split; [reflexivity|]. split; [exact Tw|]. split; [exact Gw|]. split; [exact Lw|exists y; exact Ey].
 Qed.
 
-(** ** No execution of HF-X follows HAProxy alone here
-
-    At this input the next octet may be any. *)
+(** ** Two contents that one execution of HF-X does not go on to *)
 Theorem followed_not (c : ccfg) (d : scfg) (E : bytes -> list xev) :
   (forall y, y = [] \/ y = [x69] \/ y = [x6f] -> (exists s, XRun c d (E y) s) /\ (exists u, E y = E [] ++ u) /\
     HFXOctets.outs HFXOctets.ToClient (E y) = part true hh (f1 ++ y) (length (content hh (f1 ++ y)))) -> ~ DeltaStream.Unwritten (E []).

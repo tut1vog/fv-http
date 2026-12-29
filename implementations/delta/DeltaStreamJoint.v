@@ -3,9 +3,10 @@
 
     Each step of the run that passes a response on while it comes is some
     steps of the smaller run ([RplyStream.steps_down]).  So a history of the
-    smaller run goes on under each streaming run ([history_on]), and where it
-    stays in the domain of [DeltaJoint], a joint execution that was chosen
-    before goes on too ([stream_joint]).
+    smaller run goes on under each streaming run ([history_on]).  If the
+    history made there is in the domain of [DeltaJoint], a joint execution
+    that was chosen before goes on too ([stream_joint]).  Not shown: that it
+    always is.
 
     That execution has the responses that were passed on whole.  A response
     under way is in none of its records before it is complete, although the

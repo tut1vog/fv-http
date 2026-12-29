@@ -15,10 +15,11 @@
     What it cannot:
     - [next_fixed]: when a part of a text is written and a part is not, the
       next octet is the same in all executions that go on from there;
-    - [no_follower]: so there is no way to give each state of the streaming
-      program an execution such that a step of the program only adds events:
-      at the head [h] with some content the next octet may be [a] or [b],
-      and one execution cannot go on to both.
+    - [no_follower]: so one execution with the octets written so far, and
+      with something generated that is not written ([Unwritten]), cannot go
+      on to both of two contents [a] and [b] that the functions of the
+      streaming program ([opens], [part]) allow.  Not shown: that both come
+      after one reachable state of the two programs together.
 
     What is missing is one event of the server that starts a response (head
     and delimiter) and one that adds content to it, with the text of the
@@ -69,7 +70,7 @@ Proof.
   - unfold outs. rewrite snoc_flat. apply app_nil_r.
 Qed.
 
-(** ** No execution follows the streaming program step by step *)
+(** ** No execution with something unwritten goes on to two contents *)
 Theorem no_follower m x h ka a b (E : bytes -> list xev) : opens m x = Some h -> a <> b ->
   (forall y, y = [] \/ y = [a] \/ y = [b] -> (exists s, Run (E y) s) /\ (exists u, E y = E [] ++ u) /\
     outs ToClient (E y) = part ka h (x ++ y) (length (content h (x ++ y)))) ->
