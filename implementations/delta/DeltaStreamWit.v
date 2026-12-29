@@ -169,10 +169,12 @@ Qed.
 Lemma prog_at t f x n : t_e unit t = St2 f x n -> p_of unit (h_s unit (t_e unit t)) = at_ x. Proof. intros ->. reflexivity. Qed.
 Lemma waits_at t f x n : t_e unit t = St2 f x n -> x = N 4 \/ x = NF -> waits (p_of unit (h_s unit (t_e unit t))) = skipn 25 (p_in (at_ x)).
 Proof. intros Te X. rewrite (prog_at _ _ _ _ Te). unfold waits. destruct (n_at x X) as (_ & _ & _ & _ & _ & _ & -> & _). reflexivity. Qed.
-Theorem half_run : exists f m0 s0 p t2 t3 tc,
+(** The states are in the domain of IV-X too. *)
+Theorem half_env : exists f m0 s0 p t2 t3 tc,
   PLRUN p /\ t_e unit (pl_t unit p) = St2 f (N 4) (head_n s0 m0 true true f2 f1 w1 EA k2) /\ t_k unit (pl_t unit p) = cli0 /\ pl_up unit p = 118 /\ pl_eof unit p = false /\ pl_shut unit p = false /\ pl_ceof unit p = false /\ pl_out unit p <= 25 /\
   (Tm (pl_t unit p) t2 /\ t_e unit t2 = St2 f (N 4) (head_n s0 m0 true true [] HccFeedWit.fin1 i2 EA k2) /\ t_k unit t2 = cli0) /\ (Tm t2 t3 /\ t_e unit t3 = St2 f NF (head_n s0 m0 true true [] HccFeedWit.fin1 i2 EA k2) /\ t_k unit t3 = cli0) /\
-  (Tm (pl_t unit p) tc /\ t_e unit tc = St2 f (N 4) (nCut m0 s0) /\ t_k unit tc = cli0).
+  (Tm (pl_t unit p) tc /\ t_e unit tc = St2 f (N 4) (nCut m0 s0) /\ t_k unit tc = cli0) /\
+  (ENV2 (pl_t unit p) /\ ENV2 t2 /\ ENV2 t3 /\ ENV2 tc) /\ starts (had (Sst f q0)) hd2.
 Proof.
   destruct begin_at as (f & m0 & s0 & Rn & Sc & Hf & Pc & An & Mt & Ct & Sn).
   assert (Gs : forall sn t out wj w E k, NgxPartial.Going (x_j (head_n s0 m0 sn t out wj w E k))) by (intros sn t out wj w E k o Eo _; injection Eo as <-; exact (conj Sn Ct)).
@@ -206,7 +208,14 @@ Proof.
   pose proof (ah_up _ _ _ _ A) as Au. pose proof (ah_out _ _ _ _ A) as Ao. cbn [pl_t pl_up pl_out] in Au, Ao. rewrite Ew, I5 in Au. rewrite (prog_at _ _ _ _ V4'), Q4 in Ao.
   assert (Rq : PLRUN (Pl unit v4 118 false out false cl false)).
   { destruct (Nat.eq_dec up 118) as [Eu|Ne]; [rewrite Eu in Rp; exact Rp|]. eapply PLS; [exact Rp|]. apply PLook with (m := m_post); [rewrite (prog_at _ _ _ _ V4'); exact Q1|rewrite Ew, I5; lia|]. rewrite Ew. exact (proj1 f_open). }
-  exists f, m0, s0, (Pl unit v4 118 false out false cl false), t2, t3, tc. cbn [pl_t pl_up pl_eof pl_shut pl_ceof pl_out]. repeat (split; [solve [assumption|reflexivity|congruence|lia]|]). split; [auto|]. split; [split; [exact B2|split; [exact J2|congruence]]|split; [exact B3|split; [exact J3|congruence]]].
+  exists f, m0, s0, (Pl unit v4 118 false out false cl false), t2, t3, tc. cbn [pl_t pl_up pl_eof pl_shut pl_ceof pl_out]. repeat (split; [solve [assumption|reflexivity|congruence|lia]|]). split; [auto|]. split; [split; [exact B2|split; [exact J2|congruence]]|split; [split; [exact B3|split; [exact J3|congruence]]|auto]].
+Qed.
+Theorem half_run : exists f m0 s0 p t2 t3 tc,
+  PLRUN p /\ t_e unit (pl_t unit p) = St2 f (N 4) (head_n s0 m0 true true f2 f1 w1 EA k2) /\ t_k unit (pl_t unit p) = cli0 /\ pl_up unit p = 118 /\ pl_eof unit p = false /\ pl_shut unit p = false /\ pl_ceof unit p = false /\ pl_out unit p <= 25 /\
+  (Tm (pl_t unit p) t2 /\ t_e unit t2 = St2 f (N 4) (head_n s0 m0 true true [] HccFeedWit.fin1 i2 EA k2) /\ t_k unit t2 = cli0) /\ (Tm t2 t3 /\ t_e unit t3 = St2 f NF (head_n s0 m0 true true [] HccFeedWit.fin1 i2 EA k2) /\ t_k unit t3 = cli0) /\
+  (Tm (pl_t unit p) tc /\ t_e unit tc = St2 f (N 4) (nCut m0 s0) /\ t_k unit tc = cli0).
+Proof.
+  destruct half_env as (f & m0 & s0 & p & t2 & t3 & tc & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & A10 & A11 & _). exists f, m0, s0, p, t2, t3, tc. auto 12.
 Qed.
 Local Abbreviation Str := (Str unit).
 Local Abbreviation the := (text unit).

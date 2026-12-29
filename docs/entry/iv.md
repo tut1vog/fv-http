@@ -166,6 +166,7 @@
 - IV951–IV960（IV-XII-B，响应执行语义）：IV-X 的模型加上响应方向的六个字段：HAProxy 与客户端检查到哪里，HAProxy 的输出写出多少，两条连接何时关闭、何时被观察到。去掉它们就是原来的运行，原来的每条运行也都能加上它们（`RplyPlus.path_down`、`RplyPlus.path_up`）。观察到关闭推出写方已经关闭且字节全部到达（`RplyPlus.eof_closed`）。在任意给定的执行历史中，每个标有来源的最终响应和每个 1xx，都由其中一步放进 HAProxy 的输出缓冲区，内容由同一历史中更早的一步读入同一个流对象（`DeltaPast.final_past`、`DeltaPast.interim_past`）；实际发送哪些字节没有说。两个读方的位置落在 HF-X 执行的确定区间内，解析器确认的终点就是生成的终点（`DeltaReply.up_looks`、`DeltaReply.down_looks`）。nginx 与 HAProxy 各自实际移动的非静止运行上，同一对执行依次延伸（`DeltaReplyWit.both_move`）。模型不含 HAProxy 在响应到齐之前就开始转发
 - IV961–IV970（IV-XII-C，跨两条连接的联合执行）：对给定的实现历史，客户端到 HAProxy、HAProxy 到 nginx 两条 HF-X 执行有一个共同的先后次序，由历史的步骤给出，同一步内两条连接上的事件不排先后（`DeltaJoint.joint_there`）。历史延长时，已有的每个联合执行都能接着延长，原有的事件、先后与来源不变（`DeltaJoint.joint_on`）。从初始状态开始的历史中，响应的生成严格晚于读到它的来源（`DeltaJoint.source_first_start`），来源就是 IV-XII-B 在同一历史中找到的读入步骤（`DeltaJoint.joint_past_origins`）；每个字节的发送晚于它所属响应的生成，归属唯一（`DeltaJoint.sent_later`）；关闭与观察到末尾之后仍能延伸（`DeltaSent.d_step`、`DeltaSent.u_step`）。每一步须满足 `DeltaSent.DFol` 与 `DeltaSent.UFol`，它们排除 HF-X 没有事件的行为。已有联合执行证明覆盖先完成上游响应读取、再生成下游响应的执行域。它对响应流式转发尚无结论
 - IV971–IV980（IV-XII-D，响应流式转发）：HAProxy 不等响应到齐就开始转发的实现模型。对每个可达状态，输出中的每个字节都有一次执行作来源见证，其中生成它的那一步之前，依据已经到达并被检查过（`RplyStream.made_at`）；归属在转发头部时决定，之后不变（`RplyStream.whose_stays`）；已生成、已发送、已收到的字节不因以后的关闭而改变（`RplyStream.delivered_stays`）。上游提前关闭有长度的响应时，客户端收到的部分不读成响应（`RplyStream.cut_told`）；由连接关闭定界的响应不论缺多少都读作完整（`RplyStream.until_reads`），后者没有两个程序合在一起的见证。原模型的执行都保留（`RplyStream.waits_too`）。HF-X 在生成响应时固定全部文本；保持已输出字节、共同执行前缀以及 `Unwritten` 时，它无法同时承接两个不同的正文延伸（`DeltaStream.no_follower`），所以联合执行只覆盖已完整转发的响应。分块正文不在范围内
+- IV981–IV990（IV-XII-E，流式联合执行对应）：对任意给定的域内流式执行历史，都有对应的联合执行，其中正在转发的响应以“已开始、正文还在增加”的形式出现（`DeltaFlowJoint.sjoint_there`、`DeltaFlowJoint.way_open`）；历史延长时，已有的每个联合执行随之延长，原有的生成、来源、归属与决定的时刻不变，两种后续共用同一前缀（`DeltaFlowJoint.sjoint_on`、`DeltaFlowJoint.sjoint_fork`、`DeltaFlowJoint.exec_kept`）。流式执行的每一步对应哪些生成事件由两个状态决定（`DeltaFlowOn.flow_on`），正文到达之后才进入执行。给定历史上每个输出字节恰有一个生成步骤（`DeltaFlowJoint.octet_step`），每个响应的来源与决定时刻唯一（`DeltaFlowJoint.decided_one`、`DeltaFlowJoint.decision_moment`）。域 `DeltaFlowJoint.SDom` 是逐步的条件，没有证明每次执行都满足；使用 HF-X-G9 的接口（IV-O437），不含安全结论
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -341,7 +342,8 @@
 | 具体实现验证 IV-XII-A（IV941–IV950） | 完成，结果 B：两条连接双向、非静止的执行对应沿运行有条件地延伸，身份保持，最终响应的来源有见证；联合的先后与三种 HF-X 没有事件的延伸仍是缺口 | [`iv-xii-a.md`](iv-xii-a.md) |
 | 具体实现验证 IV-XII-B（IV951–IV960） | 完成，结果 B：响应读取进度与关闭的三个时刻，与原模型的投影两个方向都成立；1xx 与最终响应在给定历史中的来源（IV-O428、IV-O430 解决）；两个程序实际移动的见证。发送与关闭的延伸由 IV-XII-C 承接 | [`iv-xii-b.md`](iv-xii-b.md) |
 | 具体实现验证 IV-XII-C（IV961–IV970） | 完成，结果 B：给定历史的联合执行，覆盖、持续延伸、跨跳先后与实际发送（IV-O425、IV-O431 在域内解决）；新步骤已在目标版本源码上人工核实。响应流式转发由 IV-XII-D 承接 | [`iv-xii-c.md`](iv-xii-c.md) |
-| 具体实现验证 IV-XII-D（IV971–IV980） | 完成，结果 C：流式转发的模型、可达状态上的字节来源、末尾与中止（IV-O433 在函数模型上解决）；正在转发的响应不能进入现有 HF-X 执行，响应增量生成语义（IV-O437）已批准由 HF 承接，接口可用后启动 IV-XII-E。关闭定界响应没有组合见证（IV-O438，暂缓） | [`iv-xii-d.md`](iv-xii-d.md) |
+| 具体实现验证 IV-XII-D（IV971–IV980） | 完成，结果 C：流式转发的模型、可达状态上的字节来源、末尾与中止（IV-O433 在函数模型上解决）；正在转发的响应不能进入现有 HF-X 执行，响应增量生成语义（IV-O437）由 HF 承接，对应证明由 IV-XII-E 承接。关闭定界响应没有组合见证（IV-O438，暂缓） | [`iv-xii-d.md`](iv-xii-d.md) |
+| 具体实现验证 IV-XII-E（IV981–IV990） | 证明完成，建议结果 B，等待用户验收：流式执行历史的联合执行，含未完成的响应，随历史延长；给定历史上的唯一生成步骤与决定时刻（IV-O437 的对应证明完成，建议关闭）。HAProxy 转发时的终点承诺只在历史中（IV-O439） | [`iv-xii-e.md`](iv-xii-e.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -520,7 +522,8 @@
 | 差分执行语义 IV-XII-A | 前提与执行域同 IV-X，都是函数模型。延伸定理另要求：HAProxy 转发的请求不带 `Connection: close`；运行没有走到 HF-X 没有事件的三种延伸（声明关闭后读完请求、读到关闭声明后仍写出、请求读完后单独生成 1xx，IV-O426）；途中每个状态都在域内（IV-O429）。两条连接的执行是并列的，没有共同的先后，由 IV-XII-C 补上。响应读取进度与来源见下一行 | [`iv-xii-a.md`](iv-xii-a.md) |
 | 响应执行语义 IV-XII-B | 执行域与前提同 IV-X，都是函数模型。新字段与新步骤对应真实程序，是新增的可信判断，已在目标版本的源码上人工核实，没有证明（IV-O432）。模型不含 HAProxy 在响应到齐之前就开始转发，也不含带着未写出的输出放弃连接（IV-O433），所以不能回答上游中途关闭时客户端已收到什么。分块正文没有到齐时消费到哪里未知（IV-O427）。从观察到末尾到确认关闭定界响应的终点没有接通（IV-O434）。这里的来源只到输出缓冲区，实际发送见下一行。来源定理不含 HAProxy 自己生成的响应 | [`iv-xii-b.md`](iv-xii-b.md) |
 | 联合执行 IV-XII-C | 执行域与前提同上两行，另对每一步要求 `DeltaSent.DFol` 与 `DeltaSent.UFol`：排除 IV-O426 的三种行为，以及关闭写方向后仍取请求、观察到末尾后开始新的请求（IV-O435）。已有联合执行证明覆盖先完成上游响应读取、再生成下游响应的执行域。它对响应流式转发尚无结论，流式转发见下一行；不得将这一先后关系提升为所有 HAProxy 执行的固有性质。HF-X 的生成事件可能晚于程序的生成（IV-O436）。历史从中间状态开始时，此前的先后没有陈述。没有证明联合执行是 `HFXProxy.PRun`，也没有判断这些事实对安全性是否充分 | [`iv-xii-c.md`](iv-xii-c.md) |
-| 响应流式转发 IV-XII-D | 执行域与前提同 IV-X，都是函数模型；新步骤已在 HAProxy 3.5.0 源码上人工核对，没有证明。不含分块正文。是否保持客户端连接在写出头部时决定。正在转发的响应不在任何 HF-X 执行中（IV-O437），联合执行只延伸到投影后的历史仍在 IV-XII-C 域内的情形。nginx 模型总是写出 `Content-Length`，关闭定界响应的结论没有组合见证（IV-O438）。字节来源是可达状态的存在性见证，没有证明给定历史上生成步骤唯一。没有证明客户端必然观察到末尾，也没有证明流式执行的投影总在 `DeltaJoint.Dom` 内。日志登记的时刻晚于决定归属的时刻，涉及决策依据时须用后者。HF-X 的事件列表不记录实现的读取规则，单独使用它不足以判断边界承诺 | [`iv-xii-d.md`](iv-xii-d.md) |
+| 响应流式转发 IV-XII-D | 执行域与前提同 IV-X，都是函数模型；新步骤已在 HAProxy 3.5.0 源码上人工核对，没有证明。不含分块正文。是否保持客户端连接在写出头部时决定。正在转发的响应不在一次给出全文的 HF-X 执行中；用 HF-X-G9 的执行时见下一行。`DeltaStreamJoint.stream_joint` 只延伸到投影后的历史仍在 IV-XII-C 域内的情形。nginx 模型总是写出 `Content-Length`，关闭定界响应的结论没有组合见证（IV-O438）。`RplyStream.made_at` 的字节来源是可达状态的存在性见证，给定历史上的唯一生成步骤见下一行。没有证明客户端必然观察到末尾，也没有证明流式执行的投影总在 `DeltaJoint.Dom` 内。日志登记的时刻晚于决定归属的时刻，涉及决策依据时须用后者。HF-X 的事件列表不记录实现的读取规则，单独使用它不足以判断边界承诺 | [`iv-xii-d.md`](iv-xii-d.md) |
+| 流式联合执行 IV-XII-E | 域 `DeltaFlowJoint.SDom` 逐步给出：历史从没有响应正在转发的状态开始，途中不离开 IV-X 的域，排除 IV-O426 与 IV-O435 的行为；没有证明每次流式执行都在域内。前面的输出没有写完时，执行中的开始事件晚于 HAProxy 的决定（IV-O436），决定的时刻须取 `DeltaFlowJoint.Decided`。HAProxy 在转发头部时对终点的承诺，在 nginx 一侧的执行中没有事件，只能从历史读出（IV-O439）。响应已生成、已全部写出、对端已收到足以确定结束的内容是三个独立事实，都不表示客户端已解析并归属响应。不含分块正文与关闭定界响应的组合见证（IV-O438）。没有证明联合执行是 `HFXProxy.PRun`，也没有判断决策是否安全 | [`iv-xii-e.md`](iv-xii-e.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -670,6 +673,7 @@
 | IV-X 的运行 ↔ 加上响应读取进度与关闭时刻的运行（IV-XII-B） | 一般定理，两个方向，逐步 | `RplyPlus.path_down`、`RplyPlus.path_up`；到 HF-X 的位置 `DeltaReply.up_places`、`DeltaReply.up_looks`、`DeltaReply.down_places`、`DeltaReply.down_looks` | 投影同 IV-X；到 HF-X 的位置要求 `HccTwoFirst.Env2`，见 [`iv-xii-b.md`](iv-xii-b.md) |
 | 给定历史 → 两条连接的联合执行，带共同先后与来源（IV-XII-C） | 一般定理，域内任意历史，随历史延伸 | `DeltaJoint.joint_there`、`DeltaJoint.joint_on`、`DeltaJoint.joint_shows`、`DeltaJoint.joint_linked` | `DeltaJoint.Dom`：`HccTwoFirst.Env2`、`DeltaUp.Stays`、`DeltaSent.DFol`、`DeltaSent.UFol`，见 [`iv-xii-c.md`](iv-xii-c.md) |
 | 加上读取进度的运行 ⪯ 响应流式转发的运行（IV-XII-D） | 一般定理。原运行都是流式运行；流式运行的每一步是原运行的若干步；没有响应在转发时两者相同 | `RplyStream.waits_too`、`RplyStream.steps_down`、`RplyStream.between`；到联合执行 `DeltaStreamJoint.stream_joint` | 到联合执行另要求 `DeltaJoint.Dom`；正在转发的响应不在内，见 [`iv-xii-d.md`](iv-xii-d.md) |
+| 给定流式历史 → 联合执行，客户端一侧逐次生成响应（IV-XII-E） | 一般定理，域内任意历史，随历史延伸，含未完成的响应 | `DeltaFlowOn.flow_on`、`DeltaFlowJoint.sjoint_there`、`DeltaFlowJoint.sjoint_on`、`DeltaFlowJoint.sjoint_shows`、`DeltaFlowJoint.exec_runs` | `DeltaFlowJoint.SDom`；客户端一侧用 `HXGrowFrame.SRun`，见 [`iv-xii-e.md`](iv-xii-e.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -1920,7 +1924,7 @@
 | --- | --- | --- |
 | `RplyPart.opens_more`、`RplyPart.part_at` | 后来的字节不改变头部与已转发的部分；每个字节属于头部文本，或等于正文对应位置的字节 | 分块除外 |
 | `RplyPart.opens_whole` | 有长度的响应到齐时，等待与不等待写出相同的字节 | 同上 |
-| `RplyStream.made_at`、`RplyStream.got_from` | 每个字节都存在一次到达该状态的执行，其中有一步生成它，依据在那一步之前已到达并检查过 | 任意可达状态；没有证明给定历史上唯一；完整响应的来源另引 IV-XII-B/C |
+| `RplyStream.made_at`、`RplyStream.got_from` | 每个字节都存在一次到达该状态的执行，其中有一步生成它，依据在那一步之前已到达并检查过 | 任意可达状态；给定历史上的唯一性见 `DeltaFlowJoint.octet_step`；完整响应的来源另引 IV-XII-B/C |
 | `RplyStream.delivered_stays` | 已生成、已发送、已收到的都保持 | 同上 |
 | `RplyStream.whose_stays`、`RplyStream.told_late` | 归属在转发头部时决定，转发途中不变，完成时日志照此登记 | 同上 |
 | `RplyStream.completes` | 全部转发之后，原模型一次读写到达相同的位置 | 有长度的响应，两侧未关闭 |
@@ -1931,3 +1935,19 @@
 | `DeltaStream.next_fixed`、`DeltaStream.no_follower` | HF-X 写到一半时下一个字节已固定，无法同时承接两个不同的正文延伸 | 保持已输出字节、共同执行前缀与 `Unwritten` |
 | `DeltaStreamJoint.stream_joint` | 流式执行继续时，存在原模型历史的延伸；它在域内时，已有的联合执行随之延伸 | 后半句以所构造的历史满足 `DeltaJoint.Dom` 为前提 |
 | `DeltaStreamWit.two_ways` | 同一个转发到一半的状态，一条走到完成，一条走到上游提前关闭 | 具体执行 |
+
+## 流式联合执行 IV-XII-E（IV981–IV990）
+
+见 [`iv-xii-e.md`](iv-xii-e.md)。证明不依赖任何安全定义。条件“域内”指 `DeltaFlowJoint.SDom`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaGrow.grow_open`、`DeltaGrow.grow_append`、`DeltaGrow.grow_finish`、`DeltaGrow.grow_abort` | 一条连接的执行开始、增加、结束、放弃一个响应，并保持计数 | 协议层，不涉及实现 |
+| `DeltaFlowOn.flow_on` | 流式执行的每一步，都由执行末尾接上的事件对应；其中的生成事件恰为 `marks_of` | 前后状态在 IV-X 的域内，且满足 `SFol` |
+| `DeltaFlowJoint.sjoint_there`、`DeltaFlowJoint.sjoint_on`、`DeltaFlowJoint.sjoint_fork` | 给定历史有联合执行；随历史延长，原有部分不变；两种后续共用前缀 | 域内 |
+| `DeltaFlowJoint.sjoint_shows`、`DeltaFlowJoint.exec_runs` | 执行中写出、到达、生成的内容等于实现状态中的；执行在 `SRun` 内 | 域内；生成的部分要求响应已进入执行 |
+| `DeltaFlowJoint.way_open` | 正在转发的响应处于已开始，被放弃的处于已中止 | 域内；响应已进入执行 |
+| `DeltaFlowJoint.octet_step`、`DeltaFlowJoint.sent_after` | 给定历史中每个输出字节恰有一个生成步骤，且早于发送它的步骤 | 域内；历史开始之后产生的字节 |
+| `DeltaFlowJoint.decided_one`、`DeltaFlowJoint.decision_moment`、`DeltaFlowJoint.way_fixed` | 响应的来源与决定时刻唯一；决定时头部或整条消息已经到达并检查过；转发途中不变 | 域内 |
+| `DeltaFlowJoint.exec_kept` | 延长时读取规则、配置与已有事件不变 | 指执行的规则；HAProxy 自己的规则在历史中 |
+| `DeltaFlowWit.joint_two_ways` | 转发到一半的同一个联合执行，延长到完成与提前关闭两种后续 | 具体执行 |
