@@ -114,10 +114,10 @@ Proof.
   - destruct (taken_req _ _ _ _ _ _ R (ex_intro _ _ (ex_intro _ _ (conj eq_refl I))) Lp) as (y & Iy & Ly). apply In_nth_error in Iy as (i & Y). exact (N _ _ _ (H_ask _ _ _ Y) Ly).
   - exact (Us _ (H_used _ _ _ _ _ _ _ J Lp)).
 Qed.
-Corollary desync_u_same t b : GRun g c d t b -> (forall x, In x (gens t) -> ri_text x <> []) -> (Desync_u (deeds1 t) (fun l p _ => Taken (deeds1 t) l p) (Nowhere (deeds1 t)) <-> Desync (deeds1 t)).
+Corollary desync_u_same t b : GRun g c d t b -> (forall x, In x (gens t) -> ri_text x <> []) -> (Desync_u (deeds1 t) (fun l p (_ : nat) => Taken (deeds1 t) l p) (Nowhere (deeds1 t)) <-> Desync (deeds1 t)).
 Proof. intros R Nt. rewrite desync_u_is, <- taken_none_is. pose proof (all_sourced _ _ R Nt). tauto. Qed.
 End H1.
-Corollary order_u_same hd g o c d t x : Plain_ g -> ORun hd g o c d t x -> (Desync_u (deeds_o g c d t) (fun l p _ => Taken (deeds_s t) l p) (Nowhere (deeds_s t)) <-> Desync (deeds_o g c d t)).
+Corollary order_u_same hd g o c d t x : Plain_ g -> ORun hd g o c d t x -> (Desync_u (deeds_o g c d t) (fun l p (_ : nat) => Taken (deeds_s t) l p) (Nowhere (deeds_s t)) <-> Desync (deeds_o g c d t)).
 Proof.
   intros Pl R. rewrite desync_u_is, <- taken_none_is. enough (N : ~ Taken_none (deeds_s t)) by tauto. intros (l & p & T & N).
   apply (all_sourced (loosen g) c d (pn_read _ Pl) (pn_write _ Pl) _ _ (order_wire _ _ _ _ _ _ _ R) (order_text _ _ _ _ _ Pl _ _ R)). exists l, p. split.

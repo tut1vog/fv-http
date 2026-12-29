@@ -20,8 +20,8 @@ Set Default Goal Selector "!".
 Local Open Scope nat_scope.
 
 Section Units.
-Context {L : Type}.
-Variables (P : @fact nat L -> Prop) (E : deed L -> Prop) (Took : L -> nat -> nat -> Prop) (Unsent : L -> nat -> Prop).
+Context {W L : Type}.
+Variables (P : @fact W L -> Prop) (E : deed L -> Prop) (Took : L -> nat -> W -> Prop) (Unsent : L -> nat -> Prop).
 Hypothesis One : forall l p n n', Took l p n -> Took l p n' -> n = n'.
 Lemma units_life : P_life P -> P_life (With_units P Took Unsent).
 Proof.
@@ -38,7 +38,7 @@ End Units.
 (** ** HTTP/1.1 *)
 Lemma bound_life Pr t : P_life (Sourced t) -> P_life (with_bound Pr t).
 Proof. intros H c d x [A|(? & ? & _ & [= ->])] [B|(? & ? & _ & [= ->])] X Y; try discriminate X; try discriminate Y. exact (H _ _ _ A B X Y). Qed.
-Theorem five1 hd g o c d t x : Plain_ g -> ORun hd g o c d t x -> (Core_less (Sourced_ g c d t) <-> ~ Desync_u (deeds_o g c d t) (fun l p _ => Taken (deeds_s t) l p) (Nowhere (deeds_s t))).
+Theorem five1 hd g o c d t x : Plain_ g -> ORun hd g o c d t x -> (Core_less (Sourced_ g c d t) <-> ~ Desync_u (deeds_o g c d t) (fun l p (_ : nat) => Taken (deeds_s t) l p) (Nowhere (deeds_s t))).
 Proof.
   intros Pl R. rewrite (order_u_same _ _ _ _ _ _ _ Pl R), <- (formal_exact _ _ _ _ _ Pl _ _ R). symmetry. apply less_core. intros _. apply bound_life. exact (proj2 (life_order _ _ _ _ _ _ _ R)).
 Qed.
