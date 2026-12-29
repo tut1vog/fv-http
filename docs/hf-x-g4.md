@@ -12,7 +12,7 @@
 | --- | --- |
 | `OMake j a ps` | 服务器为日志中的第 `j` 条 `a` 生成了响应 `ps`。可以按任何次序发生，不写出任何内容 |
 | `OGive j a i gs cl` | 在第 `i` 个位置写出为第 `j` 条生成的响应 |
-| `OEv e` | 其余事件，与 `HXReply.GRun` 相同 |
+| `OEv e` | 其余事件，与 `HXPledge.HRun` 相同，包括客户端读到响应头部，以及服务器对提前响应是否最终的认定 |
 
 下一个可以回答谁，是可替换的规则：`in_order` 是标准次序，`each_once` 是任意次序但不重复。
 
@@ -30,13 +30,14 @@
 
 | 定理 | 结论 |
 | --- | --- |
-| `HXOrder.order_std`、`std_order` | 取标准次序时，与 `HXReply.GRun` 双向相同；再加 `HXReply.reply_hf`，就是 HF 的执行 |
-| `HXOrder.plain_run` | 任意次序规则下，去掉来源仍是 `GRun` 的执行（响应内容的条件放宽），所以位置、边界、编号、最终性的一般定理都能用 |
+| `HXOrder.order_std`、`std_order` | 取标准次序时，与 `HXPledge.HRun` 双向相同；五条规则再取标准值（`HXPledge.hrun_hf`），就是 HF 的执行 |
+| `HXOrder.plain_run` | 任意次序规则下，去掉来源仍是 `HRun` 的执行（响应内容的条件放宽），所以位置、边界、编号、承诺、最终性的一般定理都能用 |
 | `HXOrder.order_more` | 规则放宽，执行只增不减 |
 | `HXOrder.made_once`、`source_once`、`source_some`、`source_stays` | 写出的每个响应恰有一个来源，执行延长时不变 |
 | `HXOrder.made_before` | 写出的响应此前已为一个已取走的请求生成 |
 | `HXOrder.one_place` | 一个八位组只属于一个响应 |
 | `HXOrder.in_order_turn` | 标准次序下，来源就是写出的次序 |
+| `HXOrder.final_for_some`、`in_order_final` | `HXFinal.Server_final` 与 `HXReply.Server_done` 说的是第几个位置；`Final_for t j` 说的是为哪个请求给出了最终响应。标准次序下两者相同 |
 | `HXOrder.once_each` | `each_once` 下，每个请求至多回答一次 |
 
 ## 四、验收对照的执行
@@ -53,19 +54,19 @@
 
 各执行可达（`straight_run` 等），其中的来源与归属见 `straight_story` 等。`straight` 与 `ahead` 去掉来源后就是 HF 的执行（`in_turn`）。
 
-`HXOrderEx.no_look`：`alike` 与每条响应都归对的执行，在两端的事件逐项相同。所以只看连接上的事件，无法知道响应为谁生成，来源必须单独记录。`only_free`：错序执行在标准次序下不可达。
+`HXOrderEx.no_look`：`alike` 与每条响应都归对的执行，在两端的事件逐项相同。所以只看连接上的事件，无法知道响应为谁生成，来源必须单独记录。`only_free`：错序执行在标准次序下不可达。`crossed_final`：在 `crossed_half` 中，客户端已结束第一个请求，而服务器只为第二个请求给出过最终响应。
 
 ## 五、边界
 
 - 本文不引用 `TRCommon.Core`，不判断执行是否失步。验收表中“Core 成立或不成立”两列由 SD-TR 与 X-A 证明：SD-TR 让 `Answers` 取自 `Made`，不再由写出次序推出；X-A 证明 `crossed_half` 只违反 `k_answer`，并完成 PH-42 的历史见证。在此之前，“只违反 `k_answer`”还没有得到证明。
 - 只涉及一条 HTTP/1.1 连接，没有代理一侧，也没有说明两个请求来自不同的用户。
 - 仍然固定：只有已取走的请求才有回答的位置，所以没有多余的响应（G7 没有做）；上一条写完才开始下一条；提前给出一部分的响应由同一请求的响应完成；协议切换只针对当前位置的请求。
-- 引用或导出执行时要保留 `OMake`、`OGive` 与所用规则；只给出两端事件会丢失来源。
+- **差分执行须完整保存**（评审 HF-F335）。这里的执行是 `HXOrder.oexec`：五条基础规则、头部规则、次序规则、双方配置与事件，即 `(g, hd, o, c, d, t)`。事件中要保留 `OMake` 与 `OGive`。`as_exec` 去掉来源得到 `HXPledge.exec`，两端的事件不变，但来源随之丢失（`no_look`），响应规则也已放宽。
 - 模型中有执行，不说明任何真实软件会这样做。
 
-## 六、逐步写出的响应（G9，来自 IV-O437，只评估）
+## 六、逐步写出的响应（G9，来自 IV-O437，本文只评估）
 
-IV-XII-D（PR 966）指出，HF-X 的服务器一次给出响应全文，写到一半时下一个八位组已经固定，不能承载正在转发的响应。IV 需要：先给出头部与定界方式并确定回答哪个请求，再逐次增加当时才确定的正文，最后结束或中途停止；现有的 `XsAnswer` 等于这几步合在一起。本文登记为 G9，**没有实现，是否实施由用户决定**。
+IV-XII-D（PR 966）指出，HF-X 的服务器一次给出响应全文，写到一半时下一个八位组已经固定，不能承载正在转发的响应。IV 需要：先给出头部与定界方式并确定回答哪个请求，再逐次增加当时才确定的正文，最后结束或中途停止；现有的 `XsAnswer` 等于这几步合在一起。本文登记为 G9。用户已批准实施（编号 HF-X-G9，即其评审中的 HF-X-G7），由后续 PR 承担，本 PR 没有实现。
 
 | 问题 | 评估（来自核对定义，没有证明） |
 | --- | --- |
