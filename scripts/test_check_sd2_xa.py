@@ -19,6 +19,9 @@ class T(unittest.TestCase):
         self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
 
     def test_pass(self): self.assertEqual(C.check(*IN), [])
+    def test_final(self):   # a stale table in the final report alone
+        a, b = IN[4].rsplit("<!-- table matrix -->", 1)
+        self.bad("not the table matrix", lambda x, u: None, doc=a + "<!-- table matrix -->" + b.replace("| TP | ", "| TP | 1", 1))
     def test_unit(self): self.bad("units differ", lambda x, u: x["units"].pop())
     def test_fact(self): self.bad("no fact F-999", lambda x, u: u["PH-05"]["history"]["facts"].append("F-999"))
     def test_foreign_fact(self): self.bad("not recorded for this unit", lambda x, u: u["PH-05"]["history"]["facts"].append("F-124"))
