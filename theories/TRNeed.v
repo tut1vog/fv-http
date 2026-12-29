@@ -19,6 +19,10 @@
       rules ([life_always]): the client counts what it reads, and is done
       with a request once.  So nothing here can show that it is needed.
 
+    Beside each there is an execution that is none, by HF's own rules:
+    [unread_fine]: the 408 is written and has come in, but the client has
+    not read it for an answer; [open_fine]: both ends leave HTTP.
+
     [line_right], [line_as]: how [k_line] is seen to hold where the core
     does not. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -136,6 +140,22 @@ Proof.
   - apply (H_used stray_ 0 0 (len late_t) true false 0); [vm_compute; now left|split; [lia|apply Nat.ltb_lt; vm_compute; reflexivity]].
 Qed.
 
+(** Of an execution of HF: no desync, if both ends agree. *)
+Definition fine_ (t : list xev) : bool := boundaryb t && hopb t && endsb t && forallb (fun g => ri_at g <? stop g) (gens t).
+Lemma fine_none_ c d t b : XRun c d t b -> fine_ t = true -> Core (Wire t) /\ ~ Desync (deeds1 t).
+Proof.
+  intros R. unfold fine_. rewrite !andb_true_iff, forallb_forall. intros (((B & H) & E) & G). apply run_std in R. assert (C : Core (Wire t)); [|split; [exact C|exact (proj1 (core_is_no_desync _ _ _ (solid_std _) _ _ R) C)]].
+  apply (hop_is _ _ _ (solid_std _) _ _ R). split; [now apply boundaryb_iff|]. split; [now apply hopb_right|]. apply endsb_right; [exact E|]. intros g I. apply Nat.ltb_lt. exact (G _ I).
+Qed.
+Theorem unread_fine : (exists b, XRun cl2 origin_idle (firstn 6 stray_) b) /\ Core (Wire (firstn 6 stray_)) /\ ~ Desync (deeds1 (firstn 6 stray_)).
+Proof.
+  assert (R : exists b, XRun cl2 origin_idle (firstn 6 stray_) b).
+  { destruct stray_run as (b & R). assert (L : forall t c1 d1 e b1, XRun c1 d1 (t ++ [e]) b1 -> exists b0, XRun c1 d1 t b0).
+    { clear. intros t c1 d1 e b1 R. remember (t ++ [e]) as u eqn:Eu. destruct R as [|t0 b0 e0 b' R0 S]; [destruct t; discriminate Eu|]. apply app_inj_tail in Eu as [-> _]. now exists b0. }
+    exact (L (firstn 6 stray_) _ _ (last stray_ XcQuiet) _ R). }
+  split; [exact R|]. destruct R as (b & R). apply (fine_none_ _ _ _ _ R). vm_compute. reflexivity.
+Qed.
+
 (** ** Only one end leaves HTTP *)
 Definition Only_out (t : list xev) : Prop := ~ P_out (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_stray (Wire t) /\ P_kind (Wire t) /\ P_life (Wire t).
 (** The same execution, but that no response of the server's is the switch:
@@ -251,9 +271,6 @@ Proof.
   right. right. right. exists (false, 0), Ends_, Leaves. split; [apply (H_then_s out_ up_g true false); vm_compute; tauto|]. split; [|discriminate].
   apply (H_then_c out_ 0 0 (len t200) true true); [vm_compute; tauto|apply Nat.ltb_lt; vm_compute; reflexivity].
 Qed.
-(** With the switch it is HF's own execution, and the core holds. *)
-Theorem open_core : Core (Wire open_).
-Proof.
-  destruct open_run as (b & R). apply run_std in R. apply (hop_is _ _ _ (solid_std _) _ _ R). split; [apply boundaryb_iff; vm_compute; reflexivity|]. split; [apply hopb_right; vm_compute; reflexivity|].
-  apply (endsb_right open_); [vm_compute; reflexivity|]. intros g I. vm_compute in I. destruct I as [<-|[]]. apply Nat.ltb_lt. vm_compute. reflexivity.
-Qed.
+(** With the switch it is HF's own execution, and there is no desync. *)
+Theorem open_fine : (exists b, XRun cl2 origin_up open_ b) /\ Core (Wire open_) /\ ~ Desync (deeds1 open_).
+Proof. split; [exact open_run|]. destruct open_run as (b & R). apply (fine_none_ _ _ _ _ R). vm_compute. reflexivity. Qed.
