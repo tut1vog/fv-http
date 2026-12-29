@@ -1,26 +1,94 @@
 #!/usr/bin/env python3
 """SD-2.0-X-A: the register of past mechanisms (evidence/sd2-xa/units.json).
 
-Checks that the 47 units and the 24 of Kettle's are the ones of the frozen
-benchmark, that every fact exists there and belongs to its unit, that each
-category agrees with what is recorded of the unit, that every theorem named
-is in theories/, and that docs/sd2-x-a.md has the counts and a row for each
-unit.  Without arguments it checks; nothing is written."""
-import json, re, sys
+  python3 scripts/check-sd2-xa.py            check
+  python3 scripts/check-sd2-xa.py --write    write the tables of docs/sd2-x-a.md anew
+
+Four things are recorded of a unit, none by another: D, whether it is a desync
+by its sources; H, how well they bear it; E, how much of it an execution of
+HF-X has; V, what the core says.  What they come to (TP, FP, TN, FN, OPEN,
+N/A) is computed here and is not in the register.  Any D goes with any V: a
+D- with V+ is an FP and is counted, not refused.
+
+Checked: the 47 units and Kettle's 24 are those of the frozen benchmark; each
+fact exists and belongs to its unit; the basis of a D names facts of the unit
+and nothing of the candidate; a V+ or V- names theorems, an E1 or E2 an
+execution, each with its type fixed in theories/TRHistLock.v, whose hash is in
+the register (the build checks the types); an E1 says what it lost; the
+tables of the report are those computed."""
+import hashlib, json, re, sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = {"PH-45", "PH-47", "PH-48"}          # out of scope
+DOC = "docs/sd2-x-a.md"
+OUT = {"PH-45", "PH-47", "PH-48"}          # not of the 47: other subjects
 CONTROLS = {"PH-49", "PH-50", "PH-51", "PH-52"}
-KEYS = {"id", "title", "kettle", "category", "also", "history", "desync", "expressibility", "core", "note"}
+KEYS = {"id", "title", "kettle", "family", "history", "D", "H", "E", "V", "stages", "note"}
+DS, HS, ES, VS = ("D+", "D-", "D?", "OUT"), ("H3", "H2", "H1", "H0"), ("E3", "E2", "E1", "E0", "E?", "N/A"), ("V+", "V-", "V?", "N/A")
+RESULTS = ("TP", "FN", "FP", "TN", "OPEN", "N/A")
+CANDIDATE = re.compile(r"\bCore\b|核心|候选|TR[A-Z]\w+|\bSD\b|\bV[+-]")
 
 
 def load(p):
     return json.loads((ROOT / p).read_text(encoding="utf-8"))
 
 
-def check(reg, bench, evid, hist, doc, has):
+def result(d, e, v):
+    """What a judgement of the sources and one of the core come to."""
+    if d == "OUT" or e in ("E0", "N/A") or v == "N/A":
+        return "N/A"
+    if d == "D?" or v == "V?" or e == "E?":
+        return "OPEN"
+    return {("D+", "V+"): "TP", ("D+", "V-"): "FN", ("D-", "V+"): "FP", ("D-", "V-"): "TN"}[d, v]
+
+
+def of(u):
+    return result(u["D"]["verdict"], u["E"]["level"], u["V"]["verdict"])
+
+
+def joint(xs):
+    return "、".join(xs)
+
+
+def tables(reg):
+    """Every table of the report that is counted."""
+    us = reg["units"]
+    fams = reg["families"]
+    k = [u for u in us if u["kettle"]]
+    n = lambda l, f: sum(1 for u in l if f(u))
+    t = {}
+    t["matrix"] = ["| 结果 | 全部 47 | Kettle 24 | 独立机制 |", "| --- | ---: | ---: | ---: |"] + [
+        f"| {r} | {n(us, lambda u: of(u) == r)} | {n(k, lambda u: of(u) == r)} | {len({u['family'] for u in us if of(u) == r} - {'unknown', 'out'})} |" for r in RESULTS]
+    t["strata"] = ["| 结果 | " + " | ".join(ES) + " | " + " | ".join(HS) + " |", "| --- |" + " ---: |" * (len(ES) + len(HS))] + [
+        f"| {r} | " + " | ".join(str(n(us, lambda u: of(u) == r and u["E"]["level"] == e)) for e in ES) + " | " +
+        " | ".join(str(n(us, lambda u: of(u) == r and u["H"]["level"] == h)) for h in HS) + " |" for r in RESULTS]
+    t["judged"] = ["| 独立判断 | 全部 47 | Kettle 24 |", "| --- | ---: | ---: |"] + [f"| {d} | {n(us, lambda u: u['D']['verdict'] == d)} | {n(k, lambda u: u['D']['verdict'] == d)} |" for d in DS]
+    row = lambda name, f: f"| {name} | " + " | ".join(f"{n(l, lambda u: u['D']['verdict'] == 'D+' and f(u))}/{n(l, lambda u: u['D']['verdict'] == 'D+')}" for l in (us, k)) + " |"
+    t["cover"] = ["| 指标 | 全部 | Kettle |", "| --- | ---: | ---: |", row("执行语义覆盖（D+ 中达到 E2）", lambda u: u["E"]["level"] in ("E2", "E3")), row("历史因果过程形式化（D+ 中达到 E3）", lambda u: u["E"]["level"] == "E3")]
+    t["families"] = ["| 独立机制 | 历史单元 | 结果 | 最高表达等级 | 定理 | 检验的核心条件 |", "| --- | --- | --- | --- | --- | --- |"]
+    for f, x in fams.items():
+        l = [u for u in us if u["family"] == f and u["D"]["verdict"] in ("D+", "D-")]
+        if f in ("unknown", "out") or not l:
+            continue
+        th = sorted({a for u in l for a in u["V"]["theorems"]})
+        t["families"].append(f"| {x['what']} | {joint(u['id'] for u in l)} | {joint(f'{r} {c}' for r, c in Counter(of(u) for u in l).items())} | {max(u['E']['level'] for u in l if u['E']['level'] != 'N/A')} | {joint(f'`{a}`' for a in th) or '无'} | {'`' + x['clause'] + '`' if x['clause'] else '全部（核心成立）'} |")
+    t["units"] = ["| 单元 | Kettle | 名称 | D | H | E | V | 结果 | D 的依据 |", "| --- | :-: | --- | :-: | :-: | :-: | :-: | :-: | --- |"] + [
+        f"| {u['id']} | {'K' if u['kettle'] else ''} | {u['title']} | {u['D']['verdict']} | {u['H']['level']} | {u['E']['level']} | {u['V']['verdict']} | {of(u)} | {u['D']['basis']} |" for u in us]
+    t["negatives"] = ["| 单元 | 名称 | D | 结果 | 依据 |", "| --- | --- | :-: | :-: | --- |"] + [
+        f"| {u['id']} | {u['title']} | {u['D']['verdict']} | {of(u)} | {u['D']['basis']} |" for d in ("D-", "D?", "OUT") for u in us if u["D"]["verdict"] == d and u["family"] in ("view", "out", "unknown") and u["H"]["level"] != "H0"]
+    t["stages"] = ["| 单元 | 阶段或变体 | 事实 | D | E | V | 结果 | 说明 |", "| --- | --- | --- | :-: | :-: | :-: | :-: | --- |"] + [
+        f"| {u['id']} | {s['name']} | {joint(s['facts'])} | {s['D']} | {s['E']} | {s['V']} | {result(s['D'], s['E'], s['V'])} | {s['note']} |" for u in us for s in u["stages"]]
+    t["lost"] = ["| 单元 | 保留的事实 | 丢失的事实 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if of(u) == "TP" and u["E"]["level"] == "E1"]
+    t["reached"] = ["| 单元 | 执行里有的 | 还没有的 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if u["E"]["level"] == "E2"]
+    t["gaps"] = ["| 编号 | 现状 | 影响 | 依据 |", "| --- | --- | --- | --- |"] + [f"| {g} | {x['what']} | {x['blocks']} | {joint(f'`{a}`' for a in x['theorems']) or '按定义核对'} |" for g, x in reg["gaps"].items()]
+    return {a: "\n".join(b) for a, b in t.items()}
+
+
+BLOCK = re.compile(r"(<!-- table (\w+) -->\n)(.*?)(\n<!-- end -->)", re.S)
+
+
+def check(reg, bench, evid, hist, doc, has, lock):
     bad = []
     say = bad.append
     main = [p["id"] for p in bench["phenomena"] if p["id"] not in OUT | CONTROLS]
@@ -32,62 +100,78 @@ def check(reg, bench, evid, hist, doc, has):
         slot[s["phenomenon"]] = {f for v in s.values() if isinstance(v, dict) for f in v.get("facts", [])}
     for p in bench["phenomena"]:
         slot.setdefault(p["id"], set()).update(f for v in p["external"].values() for f in v["facts"])
+    if hashlib.sha256(lock.encode()).hexdigest() != reg["lock"]["sha256"]:
+        say(f"{reg['lock']['path']} is not the frozen one")
+    fixed = set(re.findall(r"^Example (l_\w+)", lock, re.M))
     ids = [u["id"] for u in reg["units"]]
     if ids != main:
         say(f"units differ from the benchmark: {sorted(set(ids) ^ set(main))}")
-    cats, gaps = reg["categories"], reg["gaps"]
+
+    def judged(i, u, d, e, v, th, reach, fs):
+        if d not in DS or e not in ES or v not in VS:
+            return say(f"{i}: level")
+        for f in fs:
+            if f not in facts:
+                say(f"{i}: no fact {f}")
+            elif f not in slot.get(u["id"], set()):
+                say(f"{i}: fact {f} is not recorded for this unit")
+        for t in th + reach:
+            if t not in fixed:
+                say(f"{i}: {t} has no fixed type")
+        if v in ("V+", "V-") and not th:
+            say(f"{i}: {v} without a theorem")
+        if v in ("V?", "N/A") and th:
+            say(f"{i}: a theorem, and {v}")
+        if e in ("E1", "E2", "E3") and not reach:
+            say(f"{i}: {e} without an execution")
+        if (v == "N/A") != (e in ("E0", "N/A")):
+            say(f"{i}: V is N/A just where nothing can be judged")
+        if e == "E?" and v != "V?":
+            say(f"{i}: a verdict on what is not known")
     for u in reg["units"]:
-        i, c = u["id"], u["category"]
+        i = u["id"]
         if set(u) != KEYS:
             say(f"{i}: keys {sorted(set(u) ^ KEYS)}")
             continue
+        d, e, v = u["D"]["verdict"], u["E"]["level"], u["V"]["verdict"]
         if u["title"] != title.get(i):
             say(f"{i}: title differs from the benchmark")
         if u["kettle"] != (i in kettle):
             say(f"{i}: kettle flag")
-        if c not in cats or any(x not in cats or x == c for x in u["also"]):
-            say(f"{i}: category")
-            continue
-        for f in u["history"]["facts"]:
-            if f not in facts:
-                say(f"{i}: no fact {f}")
-            elif f not in slot.get(i, set()):
-                say(f"{i}: fact {f} is not recorded for this unit")
-        d, x, v = u["desync"]["verdict"], u["expressibility"], u["core"]
-        for g in x["gaps"]:
-            if g not in gaps:
+        if u["family"] not in reg["families"]:
+            say(f"{i}: family")
+        if u["H"]["level"] not in HS or not u["H"]["why"]:
+            say(f"{i}: H")
+        judged(i, u, d, e, v, u["V"]["theorems"], u["V"]["reach"], u["history"]["facts"])
+        named = set(re.findall(r"F-\d{3}", u["D"]["basis"]))
+        if not named & set(u["history"]["facts"]) or not named <= slot.get(i, set()) | {"F-000"}:
+            say(f"{i}: the basis of D names no fact of the unit, or a foreign one")
+        if CANDIDATE.search(u["D"]["basis"]):
+            say(f"{i}: the basis of D speaks of the candidate")
+        if (u["H"]["level"] == "H0") and d != "D?":
+            say(f"{i}: {d} on no evidence")
+        if d in ("D+", "D-") and u["H"]["level"] == "H1" and not u["D"]["condition"]:
+            say(f"{i}: a premise of ours, and no condition")
+        if (d == "OUT") != (u["family"] == "out") or (d == "OUT") != (e == "N/A"):
+            say(f"{i}: out of scope or not")
+        if e in ("E1", "E2") and not (u["E"]["kept"] and u["E"]["lost"]):
+            say(f"{i}: {e} does not say what it kept and lost")
+        for g in u["E"]["gaps"]:
+            if g not in reg["gaps"]:
                 say(f"{i}: no gap {g}")
-        for t in v["theorems"]:
-            if not has(t):
-                say(f"{i}: no theorem {t}")
-        want = {
-            "strict": d == "yes" and x["trigger"] == "yes" and v["verdict"] == "violated" and v["theorems"],
-            "supplement": d == "yes" and x["trigger"] in ("yes", "partial") and v["verdict"] == "violated" and v["theorems"] and u["note"],
-            "abstract": d == "yes" and x["trigger"] == "no" and x["skeleton"] == "yes" and v["verdict"] == "violated" and v["theorems"] and x["gaps"],
-            "missed": d == "yes" and v["verdict"] == "holds" and v["theorems"],
-            "evidence": d == "undetermined",
-            "inexpressible": d == "yes" and x["skeleton"] == "no" and x["gaps"],
-            "not_desync": d == "no" and v["verdict"] == "holds",
-        }[c]
-        if not want:
-            say(f"{i}: the record does not support {c}")
-        if x["trigger"] == "no" and not x["gaps"]:
-            say(f"{i}: a trigger that can not be written, and no gap")
-        if not re.search(rf"^\| {i} \|.*\| {re.escape(cats[c])}", doc, re.M):
-            say(f"{i}: no row in the report with its category")
-    for g, x in gaps.items():
+        if d == "D+" and e in ("E0", "E1") and not u["E"]["gaps"]:
+            say(f"{i}: {e}, and no gap")
+        for s in u["stages"]:
+            judged(f"{i} ({s['name']})", u, s["D"], s["E"], s["V"], s["theorems"], s["reach"], s["facts"])
+    for g, x in reg["gaps"].items():
         for t in x["theorems"]:
             if not has(t):
                 say(f"{g}: no theorem {t}")
-        if f"| {g} |" not in doc:
-            say(f"{g}: not in the report")
-    for name, l in (("main", reg["units"]), ("kettle", [u for u in reg["units"] if u["kettle"]])):
-        n = Counter(u["category"] for u in l)
-        if reg["summary"][name] != {k: n[k] for k in cats}:
-            say(f"summary of {name}")
-    for k, t in cats.items():
-        if not re.search(rf"^\| {re.escape(t)} \| {reg['summary']['main'][k]} \| {reg['summary']['kettle'][k]} \|", doc, re.M):
-            say(f"the report has another count for {t}")
+    want = tables(reg)
+    got = {m[2]: m[3] for m in BLOCK.finditer(doc)}
+    for k, t in want.items():
+        if got.get(k) != t:
+            say(f"the report has not the table {k} (--write)")
     return bad
 
 
@@ -104,14 +188,19 @@ def theorems():
 
 
 def inputs():
-    return [load("evidence/sd2-xa/units.json"), load("evidence/eval/benchmark.json"), load("evidence/eval/evidence.json"),
-            load("evidence/sd-ii-k/history.json"), (ROOT / "docs/sd2-x-a.md").read_text(encoding="utf-8"), theorems()]
+    reg = load("evidence/sd2-xa/units.json")
+    return [reg, load("evidence/eval/benchmark.json"), load("evidence/eval/evidence.json"), load("evidence/sd-ii-k/history.json"),
+            (ROOT / DOC).read_text(encoding="utf-8"), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8")]
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--write"]:
+        t = tables(load("evidence/sd2-xa/units.json"))
+        s = (ROOT / DOC).read_text(encoding="utf-8")
+        (ROOT / DOC).write_text(BLOCK.sub(lambda m: m[1] + t[m[2]] + m[4], s), encoding="utf-8")
     bad = check(*inputs())
     for b in bad:
         print("check-sd2-xa:", b, file=sys.stderr)
     if bad:
         sys.exit(1)
-    print("check-sd2-xa: 47 units, 24 of Kettle's, records and counts agree")
+    print("check-sd2-xa: 47 units, 24 of Kettle's; four dimensions, fixed types and tables agree")

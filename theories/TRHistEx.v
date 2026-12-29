@@ -187,6 +187,23 @@ Proof.
   exists (mkQinst 0 p5 t5 0), n5, (firstn 3 pause_), (skipn 4 pause_), 0, (bare p5), Reading, false. split; [vm_compute; discriminate|]. split; [|split; [reflexivity|split; [vm_compute; reflexivity|apply Nat.leb_le; vm_compute; reflexivity]]]. just_ 0 gb.
   exists 1, (Took qb), (len t5), Reading, false. split; [do 6 right; now left|apply Nat.ltb_lt; vm_compute; reflexivity].
 Qed.
+Theorem unread_inside : M_inside unread.
+Proof.
+  exists (mkQinst 0 p5 t5 0), n5. split; [split; [now left|]; eexists 0, _, _, _; do 3 right; now left|]. split; [split; apply Nat.ltb_lt; vm_compute; reflexivity|].
+  exists 1, (Took qb), (len t5), Reading, false. split; [do 4 right; now left|apply Nat.ltb_lt; vm_compute; reflexivity].
+Qed.
+(** A server that takes all it has for the one request. *)
+Definition all_in : rule := mkRule (fun v a m due z => a = Took qa /\ z = [] /\ m = Reading /\ due = false /\ v_in v <> []) (fun _ _ => False) (fun _ _ _ => False).
+Definition beyond_ : list xev := [XcStart 0 qa ga 0; XcWrite ga; XcStart 1 qb gb (len ga); XcWrite gb; XsArrive (ga ++ gb); XsTake 0 (Took qa) 0 (len ga + len gb) Reading false].
+Theorem beyond_run : exists b, RRun (kstd cl2) all_in cl2 px beyond_ b.
+Proof.
+  unfold beyond_. begin_ (kstd cl2) all_in cl2 px. go (XcStart 0 qa ga 0). go (XcWrite ga). go (XcStart 1 qb gb (len ga)). go (XcWrite gb). go (XsArrive (ga ++ gb)).
+  go (XsTake 0 (Took qa) 0 (len ga + len gb) Reading false); [take_ ltac:(repeat (split; [reflexivity|]); discriminate)|]. done_.
+Qed.
+Theorem beyond_is : M_beyond beyond_.
+Proof.
+  exists (mkQinst 0 qa ga 0), (mkQinst 1 qb gb (len ga)), (len ga + len gb). split; [split; [now left|]; eexists 0, _, _, _; do 5 right; now left|]. split; [discriminate|]. split; [right; now left|]. split; [reflexivity|apply Nat.ltb_lt; vm_compute; reflexivity].
+Qed.
 Theorem coding_is : M_coding_unknown coding.
 Proof.
   exists (mkQinst 0 p2 t2 0), n2. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. just_ 0 c2.

@@ -13,6 +13,8 @@
       of it, and what is behind it for the next request.  [M_length_unread]
       (CL.0 and its kin), [M_pause], [M_coding_unknown] (a list of codings
       with an empty element);
+    - [M_inside], [M_beyond]: the server stops inside a message, or goes on
+      into the next, for whatever reason;
     - [M_radix]: a length written with a leading zero, read in base 8;
     - [Over_read]: the client takes a response to go on past the beginning
       of the next.  [M_head_length], [M_interim_open], [M_over_read];
@@ -95,6 +97,16 @@ Proof.
   intros R [T (rest & H & N & E) _]. destruct (headed_cut _ _ H) as (h & Et & Nh). assert (0 < len h) by (destruct h; [now destruct Nh|cbn; lia]). assert (0 < len rest) by (destruct rest; [now destruct N|cbn; lia]).
   unfold past in E. rewrite Et, length_app in E. refine (other_end _ _ _ _ R T _ _ _); [lia|rewrite Et; destruct h; [now destruct Nh|discriminate]|unfold past; rewrite Et, length_app; lia].
 Qed.
+(** What is left of the mechanisms whose messages can not be written here
+    (PH-01, 02, 04, 07, 09, 19, 20, 23; and PH-06, 22): the message was
+    one, the server stopped inside it, and began the next there; or it
+    went on into the next.  Why it did is not said. *)
+Definition M_inside (t : list xev) : Prop := exists y z, Taken_to t y z /\ qi_at y < z < past y /\ Next_at t z.
+Definition M_beyond (t : list xev) : Prop := exists y y' z, Taken_to t y z /\ qi_text y <> [] /\ In y' (begun t) /\ qi_at y' = past y /\ past y < z.
+Theorem inside t b : Links t b -> M_inside t -> ~ Core (Wire t).
+Proof. intros R (y & z & T & L & _). refine (other_end _ _ _ _ R T _ _ _); [lia| |lia]. intros E. unfold past in L. rewrite E in L. cbn in L. lia. Qed.
+Theorem beyond t b : Links t b -> M_beyond t -> ~ Core (Wire t).
+Proof. intros R (y & y' & z & T & N & _ & _ & L). refine (other_end _ _ _ _ R T _ N _); [unfold past in L; lia|lia]. Qed.
 Definition coded (q : request) : list bytes := field_values s_transfer_encoding (req_fields q).
 Definition lengths (q : request) : list bytes := field_values s_content_length (req_fields q).
 (** PH-05, 18, 21, 32: the client sends a message that says its length;
