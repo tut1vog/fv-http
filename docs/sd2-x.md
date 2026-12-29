@@ -10,7 +10,7 @@
 | B 违反可靠性 | `V(e)` 推出 `D(e)` | 已知误判都已修订；对第三节列出的执行域，核心的每一种具体违反都直接构造出具体的失步（SD2-F52，见第五节） |
 | C 安全充分性 | `D(e)` 推出 `V(e)` | 已知两处漏判都已修订；对同样的执行域已证明 |
 
-HTTP/2 只有单条连接在 B、C 的结论之内（第九节），代理两侧尚未接上。
+三个版本的九种代理组合都在 B、C 的结论之内（第九节、第十二节）。正式定义见 [`sd2-definition.md`](sd2-definition.md)，适用范围与证明强度见 [`sd2-scope.md`](sd2-scope.md)。
 
 `Core` 是描述性的失步定义。`Core ∧ Known ∧ Justified` 是预防性条件：违反它可能只是来源不完整或依据不足，不能据此说发生了失步。
 
@@ -234,7 +234,10 @@ HF-X 的 `HFXH2Free.IRun` 允许两端各自认定每个帧是什么、属于哪
 | --- | --- | --- |
 | 具体违反 ⇔ 具体失步（`TRBreachPair.four_breach`、`TRFreePair.nine_breach`） | `told_all`：没有请求的响应不登记为转交给某个请求 | 不需要 |
 | 核心 ⇔ 没有失步（`TRBreachCore.sides_told_core`、`TRFreePair.nine_core`、`TRFreePair.nine_units_core`） | 同上 | 不需要 |
-| 核心 ⇔ 没有失步，较早的形式（`TRDesyncPair.sides_exact`、`TRUnitsPair.four_units_core`） | `deeds_all`：一律登记 | 下游为 HTTP/3 时需要 |
+| 核心 ⇔ 没有失步，较早的形式（`TRDesyncPair.sides_exact`、`TRDesyncPair.four_exact`） | `deeds_all`：一律登记 | 下游为 HTTP/3 时需要 |
+| 同上，加入无来源消费（`TRUnitsPair.four_units_core`） | `told_all` | 陈述中仍要求，因为证明经过 `sides_exact`，不是登记方式所致。已由 `TRFreePair.nine_units_core` 取代 |
+
+最终结论请引用 `TRFreePair.nine_units` 与 `TRFreePair.nine_units_core`。
 
 **见证（`TRFreeOver.crossed_over`）。** 代理两侧都是 HTTP/2。
 
