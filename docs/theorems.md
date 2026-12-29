@@ -5599,6 +5599,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRSafe.safe_right`、`TRSafe.safe_stays`、`TRSame.safe_core` | 事件形式的核心：充分、不可撤销，单条连接上与 `CoreN` 等价 | 等价要求执行不含跳过的响应 |
 | `TRPairs.whole_safe`、`TRPairs.whole_right`、`TRPairs.whole_boundary`、`TRPairs.wholly_stays` | 完整代理执行上的充要条件、端到端归属、与 `TRJoint.Boundary` 的联系、不可撤销 | 任意代理程序；后两条要求规则满足 `QABound.Solid` |
 | `TRForward.forwarded`、`TRForward.cut_through`、`TRPairsEx.cross_seen` | 实际转发时上下游错误的组合；每条连接都正确而代理还错响应 | 构造的抽象执行 |
+| `TRFace.face_safe`、`TRFace.face_secure`、`TRFace.face_three`、`TRFace.face_stays` | 完整代理上三种结论的充要条件、互斥与前缀性质 | 任意代理程序；读取规则满足 `QABound.Solid` |
+| `TRFace.face_right`、`TRFace.face_boundary` | `Secure` 时逐个八位组的端到端归属；与 `TRJoint.Boundary` 的联系 | 一条下游、任意多条上游 HTTP/1.1 连接；代理如实声明响应由什么制成 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
