@@ -741,6 +741,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`rt-iii-a.md`](rt-iii-a.md)：RT-III-A 报告。源码先读 `theories/RTAbort.v` 的 `acts`，再读 `theories/RTAbortObs.v` 的 `observed_cut`、`CorrectAbort` 与 `abort_consistent`，最后是 `theories/RTAbortEx.v` 开头的表。
 5. [`rt-iii-b.md`](rt-iii-b.md)：RT-III-B 报告，先读第四节与第五节。源码先读 `theories/RTStages.v` 的 `cut_exactly`，再读 `theories/RTSettled.v` 的 `minds` 与 `drop_in_time`，最后是 `theories/RTCutEx.v` 的四条归因。
 6. [`rt-iii-c.md`](rt-iii-c.md)：RT-III-C 报告，第七节列出每条主定理适用的执行域。源码先读 `theories/RTOver.v` 开头的 `Over` 与四类原因，再读 `safe_exactly`，最后是 `theories/RTOverEx.v` 开头的表与 `Keeps`。
+- 想说明一方已确定消息在哪里结束，或描述写出不合规响应的服务器：读 [`hf-x-g356.md`](hf-x-g356.md)。先读第一节的规则表与第四节的两种承诺，再读 `theories/HXPledge.v` 的 `Reader_pledge` 与 `server_settled`；最小见证从 `theories/HXPledgeEx.v` 的 `two_pledges` 读起。想比较双方对最终响应的认定：读 `theories/HXFinal.v` 的 `Server_final` 与 `theories/HXFinalEx.v`，不要用表示结算的 `Server_done`。
 
 ### 事务精化候选
 
