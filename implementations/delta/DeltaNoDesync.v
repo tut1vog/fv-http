@@ -1,3 +1,21 @@
+(** * IV1003, IV1007 (file DeltaNoDesync): HAProxy and nginx have no desync of
+      SD 2.0 in the histories of the domain
+
+    [haproxy_nginx_sd2_no_desync]: for every history of the domain [SDom],
+    at rest or not, whole or broken off, the deeds of the history are no
+    desync of [TRUnits.Desync_u].  The core, the backing, and that what is
+    taken has a sender are proved for the history, and are no premises; the
+    caller gives no joint execution.
+
+    [IV_deeds], [IV_took] and [IV_unsent] are taken from the states of the
+    programs ([DeltaSeen.Seen]) and not from the facts for the core.  That
+    they leave nothing out: [deeds_octet], [deeds_took], [deeds_read],
+    [deeds_behalf], [deeds_passed], [deeds_passing].  [took_request],
+    [took_response]: what is taken, by the reader's own record.  [unsent_is]:
+    unsent is what the sender did not write.
+
+    The programs are function models, with the premises of the sections
+    below.  This is no statement about deployed software.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.
@@ -42,7 +60,7 @@ From IVDelta Require Import DeltaOpen DeltaGrow DeltaFlow DeltaFlowOn.
 From IVDelta Require Import DeltaJoint DeltaFlowJoint.
 From IVDelta Require Import DeltaFact.
 From FvHttp Require HFExpect.
-From IVDelta Require Import DeltaLaid DeltaSeen DeltaFactTR DeltaCore.
+From IVDelta Require Import DeltaLaid DeltaSeen DeltaOwn DeltaFactTR DeltaCore.
 From IVDelta Require DeltaFinal.
 From FvHttp Require TRCommon TRDesync TRUnits TRTwice TRHistMade.
 Section GEN.
@@ -101,6 +119,10 @@ Local Lemma fwd_seen_ : forall h M k j o, SDom h M -> k <= M -> nth_error (otext
 Proof. intros; eapply fwd_seen; try choose_roles. all: choose_roles. Unshelve. all: exact hstd. Qed.
 Local Lemma wrote_seen_ : forall h M k p x o, SDom h M -> k <= M -> nth_error (l_W (h_l K (t_e K (pl_t K (st_p K (h k)))))) p = Some (x, o) -> p < made K (h k) -> (exists a t, Seen K B qs h M k (FGave Front p (ev_no x) a t (ev_fin x))) /\ forall m, o = Some m -> exists rd md, Seen K B qs h M k (FFrom p m rd md).
 Proof. intros; eapply wrote_seen; try choose_roles. all: choose_roles. Unshelve. all: exact hstd. Qed.
+Local Lemma own_read_ : forall h M k c p i a e fin, SDom h M -> k <= M -> Seen K B qs h M k (FRead c p i a e fin) <-> nth_error (own_log K c (h k)) p = Some (RespEvents.Ev i fin (a, e)).
+Proof. intros; eapply own_read; try choose_roles. all: choose_roles. Unshelve. all: exact hstd. Qed.
+Local Lemma own_took_ : forall h M k c i a e, SDom h M -> k <= M -> Seen K B qs h M k (FTook c i a e) <-> nth_error (own_spans K K0 c (h k)) i = Some (a, e).
+Proof. intros; eapply own_took; try choose_roles. all: choose_roles. Unshelve. all: exact hstd. Qed.
 Local Lemma sent_grows_ : forall h M k c w z, SDom h M -> k <= M -> Seen K B qs h M k (FSent c w z) -> length z <= length (line_out K c w (h M)).
 Proof. intros; eapply sent_grows; try choose_roles. all: choose_roles. Unshelve. all: exact hstd. Qed.
 (** ** The deeds are all there (IV1007)
@@ -174,5 +196,29 @@ Proof.
   - intros Lx a z e P R. assert (X : exists k s, k <= M /\ Seen K B qs h M k (FSent c w s) /\ z <= length s).
     { inversion P; subst; match goal with H : Seen_to _ _ _ _ _ ?k0 (FSent _ _ ?s0) |- _ => exists k0, s0; split; [exact (proj1 H)|split; [exact (proj2 H)|lia]] end. }
     destruct X as (k & s & L & Z & Lz). pose proof (sent_grows_ h M k c w s D L Z). lia.
+Qed.
+(** *** Taken: by the reader's own account
+
+    An octet of a request is taken when it lies in a request that the reader
+    itself counts as read whole; an octet of a response, when it lies in a
+    response in the reader's own log, or in what HAProxy has consumed of the
+    response that it is passing on.  Nothing of the sender is in it. *)
+Theorem took_request h M c x n : SDom h M -> IV_took h M (c, ToServer) x n <-> exists k i a e, k <= M /\ nth_error (own_spans K K0 c (h k)) i = Some (a, e) /\ a <= x < e /\ n = who c i.
+Proof.
+  intros D. split.
+  - intros T. inversion T as [| |k c0 i a e x0 F R]; subst. destruct F as (L & F). exists k, i, a, e. split; [exact L|]. split; [|auto]. apply (own_took_ h M k c i a e D L). exact F.
+  - intros (k & i & a & e & L & E & R & ->). apply (own_took_ h M k c i a e D L) in E. eapply T_took; [split; [exact L|exact E]|exact R].
+Qed.
+Theorem took_response h M c x n : SDom h M -> IV_took h M (c, ToClient) x n <->
+  (exists k p i a e fin, k <= M /\ nth_error (own_log K c (h k)) p = Some (RespEvents.Ev i fin (a, e)) /\ a <= x < e /\ n = who c i) \/
+  (c = Back /\ exists k u, k <= M /\ st_c K (h k) = Some u /\ (let q := p_of K (h_s K (t_e K (at_t (h k)))) in p_pos q <= x < p_pos q + oh_len (cu_h u) + cu_k u /\ n = who Back (now_up q))).
+Proof.
+  intros D. split.
+  - intros T. inversion T as [k c0 p i a e fin x0 F R|k m j a l b n0 x0 F R|]; subst; destruct F as (L & F).
+    + left. exists k, p, i, a, e, fin. split; [exact L|]. split; [|auto]. apply (own_read_ h M k c p i a e fin D L). exact F.
+    + right. split; [reflexivity|]. inversion F as [c0 f Vf| | | |u Eu|]; subst; [inversion Vf|]. exists k, u. split; [exact L|]. split; [exact Eu|]. cbn zeta. split; [exact R|reflexivity].
+  - intros [(k & p & i & a & e & fin & L & E & R & ->)|(-> & k & u & L & Eu & R & ->)].
+    + apply (own_read_ h M k c p i a e fin D L) in E. eapply T_read; [split; [exact L|exact E]|exact R].
+    + eapply T_pass; [split; [exact L|exact (SE_framed K B qs h M k u Eu)]|exact R].
 Qed.
 End GEN.

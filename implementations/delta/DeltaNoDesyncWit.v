@@ -1,3 +1,19 @@
+(** * IV1009 (file DeltaNoDesyncWit): the deeds of seven kinds of execution
+
+    - [reused_deeds]: two requests on one connection; 100 (Continue) before
+      each final response; two final responses with the same octets, each for
+      its own request; the rest of a request that nginx answered early is
+      read and dropped, and the connection is used again;
+    - [early_deeds]: a final response that the client has read while nginx
+      has not read its request whole;
+    - [stream_deeds]: a response that HAProxy is passing on, and from there
+      the two ways: nginx sends the rest, or closes before the end.
+
+    Each names the deeds, so that the extraction is seen to keep them, and
+    each history is one of [haproxy_nginx_sd2_no_desync].
+
+    Runs of function models: no octet was sent to a real program.  No
+    axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RResp5 RField5.
 From FvHttp Require SNTarget.

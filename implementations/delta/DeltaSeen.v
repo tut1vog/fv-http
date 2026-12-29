@@ -1,3 +1,20 @@
+(** * IV1004, IV1007 (file DeltaSeen): the facts are read from the programs,
+      and nothing that the programs did is left out
+
+    [Seen h M k f]: the fact [f] read from the state of HAProxy, nginx and
+    the client at the moment [k], and from the history where HAProxy decided.
+    - [seen_is]: it is [DeltaFact.FactAt] of every joint execution of the
+      history, so the meaning of the facts is that of the events of HF-X;
+    - [seen_laid]: they lie in the order of [DeltaLaid.Laid].  The joint
+      execution is found, the caller does not give one.
+
+    Completeness (IV1007), each from a state of a program:
+    [octet_seen] an octet on a line; [took_seen], [read_seen] a message that
+    was read; [gave_seen], [wrote_seen] one that was written, and what it was
+    made from; [fwd_seen] one that was forwarded; [way_seen] a response that
+    is being passed on; [asked_seen] the request of a response.
+
+    Nothing of a security definition is named here.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.

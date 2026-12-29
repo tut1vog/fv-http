@@ -1,3 +1,18 @@
+(** * IV1003, IV1005, IV1006, IV1008 (file DeltaCore): facts that lie in order
+      satisfy the core of SD 2.0
+
+    For any facts with [DeltaLaid.Laid]:
+    - [core_of]: the five clauses of [TRCommon.Core].  Two of them are not
+      earned here: [k_stray] holds because no response without a request is
+      ever registered (each has one, [DeltaNoDesync.deeds_octet]), and
+      [k_out] because no message of the domain leaves HTTP;
+    - [backed_of]: [TRTwice.Backed], the eleven duties of the deeds;
+    - [Took_], [Unsent_]: which octets a reader took and for which exchange;
+      which octets no message of the sender has.  [sourced_iv]: no octet is
+      both; [come_sourced]: nor is any octet that came, taken or not;
+    - [core_units]: the core with these two added.
+
+    No clause is a premise.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.

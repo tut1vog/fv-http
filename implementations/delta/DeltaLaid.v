@@ -1,3 +1,15 @@
+(** * IV1005 to IV1008 (file DeltaLaid): how the facts of a history lie
+
+    [Laid F M] says of facts [DeltaFact.ifact] at the moments up to [M]:
+    messages with different numbers do not share an octet, a message that is
+    read is one that was generated, from the first octet to the last, what
+    HAProxy passes on is a part of a response of nginx, a forwarded request
+    has one origin, and every octet that was sent or has come is in a message
+    ([ld_all]).
+
+    [laid]: the facts of every history of the domain, with any joint
+    execution of it, lie so.  No fact is taken away for that, and nothing of
+    a security definition is named here.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.
