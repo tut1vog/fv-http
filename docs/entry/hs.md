@@ -341,10 +341,17 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1836 -->
+### HS668：消息实例切分（F337，部分解决）
+
+见 [`hs-vi-c-h3msg-v1.md`](hs-vi-c-h3msg-v1.md)。F337 留下的问题是：两段不同的字节是两个读取单元实例，它们是不是同一条 HTTP 消息要由消息语法与实例切分决定，而实例切分此前在 HS 线里没有定义。`theories/HSH3Msg.v`（新建，11 条）把 `HFH3Frames.step` 已经规定的形状证出来：`HSH3Msg.content_pieces` 说一旦这个方向开始带消息，**其后读到的 DATA 载荷恰好就是这条消息的主体片段、按原顺序、中间不夹任何字段段**（拦住第二个字段段的是 `HSH3Msg.ended_stays`）；`HSH3Msg.await_content` 与 `HSH3Msg.one_instance_per_direction` 给出切分本身——只要 `HFH3Frames.scan` 装配出一条消息（即不带 trailer 的 `Content` 终态），事件就**存在**「若干中间响应段 → 一个首个字段段 → 其后的 DATA」这样的切分，于是**「哪些读取构成这条消息」在模型里有了答案**。
+
+**读方的实例**：`HSH3Msg.delivered_heads` 是读方在这条流上交付出来的字段列表，`HSH3Msg.heard_data` 是它读到的 DATA 载荷，`HSH3Msg.reader_instance` 合成一对。`HSH3Msg.fit_instances`、`HSH3Msg.mix_instances`、`HSH3Msg.mix_instances_are_the_writers`、`HSH3Msg.reader_instances` 在 HS660 与 HS663 的四条消息上验算了**读方实例就是写方装出的实例**；而 `HSH3Msg.cut_zero_no_instance` 给出两层分得最清楚的一处——HS666 取消执行里客户端在流 0 上写出的事件照样装配成完整请求，服务端在那条流上却一个字段段都没有交付。由此登记为 SD 2.0 事实提取的约束：**写方装出完整消息不蕴涵读方已经交付**，发送、读取、解码交付、消息接受与事务处理必须分别建模；取消本身是不是失步仍要按 SD 2.0 独立判断。F337 只算部分解决，四项待办是 F347（按读取位置恢复消息结构）、F348（切分唯一性）、F349（带 trailer 的终态与中间响应的实例身份）、F350（实例存在条件）。归属仍不在 `HFXH3Free.XRun` 里（F311、F312）。
+
 <!-- entry results-main 1824 -->
 ### HS667：驻留表、待决字段段与解码结果的对应（F334）
 
-见 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md)。此前每条见证都是「把一个段对着一张表算一次」，F334 要的是对应本身。`theories/HSH3Blk.v`（新建，18 条）给出四条一般结论：`HSH3Blk.wait_iff` 说**等待就是表落后**（`Wait` 当且仅当 `inserted tb < ric s`）；`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget` 说沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，其 `allowance` 就是建它时的阻塞流预算，于是**等待中的流数始终不超过读方宣告的预算**；`HSH3Blk.step_table`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction` 说**驻留表只因读到编码器指令而变**，所以一个等待中的段会一直等到读方读到指令为止；`HSH3Blk.delivery_needs_table` 说一次交付发生前那一刻，段在队列里、要求的插入计数已被达到、并且在当时的表下解码出被交付的那些字段——这正补上了 HS664 登记的「动态表依赖要单独表达」。
+见 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md)。此前每条见证都是「把一个段对着一张表算一次」，F334 要的是对应本身。`theories/HSH3Blk.v`（新建，18 条）给出四条一般结论：`HSH3Blk.wait_iff` 说**等待就是表落后**（`Wait` 当且仅当 `inserted tb < ric s`；插入计数达到之后结果不再是 `Wait`，但仍可能是 `Failed`，成功交付另需解码成功与队列顺序，F345）；`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget` 说沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，其 `allowance` 就是建它时的阻塞流预算，于是**等待中的流数始终不超过读方宣告的预算**；`HSH3Blk.step_table`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction` 说**驻留表只因读到编码器指令而变**，所以只要那个段仍在队列里、且没有读到编码器指令，它的等待判定就保持不变（不是说它一定会等到指令——它也可以被放弃，F346）；`HSH3Blk.delivery_needs_table` 说一次交付发生前那一刻，段在队列里、要求的插入计数已被达到、并且在当时的表下解码出被交付的那些字段——这正补上了 HS664 登记的「动态表依赖要单独表达」。
 
 **三条执行，在关键的那一刻**：`HSH3Blk.fit_blocked_state` 与 `HSH3Blk.fit_unblocked_state`（HS660，阻塞后解除）、`HSH3Blk.mix_blocked_state`（HS663，阻塞期间另一条流完成）、`HSH3Blk.cut_blocked_state` 与 `HSH3Blk.cut_abandon_clears`（HS666，阻塞期间被放弃，放弃后队列清空并欠下取消）——一个等待中的段的三种去向都有了实例。另外 `HSH3Blk.xstop_mono`、`HSH3Blk.cut_no_read_ever` 把 HS666 的「紧接着不能读」加强成「隔多少事件都不能读」（F342），`HSH3Blk.mix_three_orders` 把发送顺序、交付顺序与响应 FIN 顺序分开摆明：反的是响应完成相对请求发送，而它与服务器能交付的顺序一致（F344）。
 
@@ -1355,10 +1362,15 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1974 -->
+### 消息实例切分：`HSH3Msg.one_instance_per_direction`、`HSH3Msg.content_pieces`
+
+一个方向的事件只要装配成一条消息（不带 trailer 的 `Content` 终态），就存在这样的切分：若干中间响应段、一个首个字段段、其后的 DATA，中间不夹字段段（唯一性尚未给出定理）。配套的 `HSH3Msg.reader_instances` 在域里三条执行的四条消息上验算了读方交付出的实例等于写方装出的实例，`HSH3Msg.cut_zero_no_instance` 则给出写方实例完整而读方没有实例的那一种执行。
+
 <!-- entry results-proved 1962 -->
 ### 阻塞的对应：`HSH3Blk.wait_iff`、`HSH3Blk.table_needs_instruction`、`HSH3Blk.delivery_needs_table`
 
-等待与「表落后」互为充要；驻留表只因读到编码器指令而变，所以解除阻塞是信息问题而不是时间问题；而一次字段段交付要求段仍在队列里、插入计数已被达到、并在当时的表下解码出被交付的字段。配套的 `HSH3Blk.blocked_within_budget` 说等待中的流数始终不超过读方宣告的阻塞预算。
+等待与「表落后」互为充要（插入计数达到后不再 `Wait`，但仍可能 `Failed`，成功交付另需解码成功与队列顺序，F345）；驻留表只因读到编码器指令而变，所以只要段仍在队列里、没有读到指令，它的等待判定就保持不变（它也可以被放弃，F346），解除阻塞是信息问题而不是时间问题；而一次字段段交付要求段仍在队列里、插入计数已被达到、并在当时的表下解码出被交付的字段。配套的 `HSH3Blk.blocked_within_budget` 说等待中的流数始终不超过读方宣告的阻塞预算。
 
 <!-- entry results-proved 1950 -->
 ### 消息层的反序完成：`HSH3Fin.mix_completes_in_reverse`
@@ -2017,6 +2029,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2624 -->
+- HS668（消息实例切分，F337 部分解决）：`HSH3Msg.heads_app`、`HSH3Msg.datas_app`、`HSH3Msg.ended_stays`、`HSH3Msg.content_pieces`、`HSH3Msg.await_content`、`HSH3Msg.one_instance_per_direction`、`HSH3Msg.fit_instances`、`HSH3Msg.mix_instances`、`HSH3Msg.mix_instances_are_the_writers`、`HSH3Msg.cut_zero_no_instance`、`HSH3Msg.reader_instances`。
+
 <!-- entry roadmap-done 2612 -->
 - HS667（驻留表与阻塞状态的对应，F334）：`HSH3Blk.wait_iff`、`HSH3Blk.step_allowance`、`HSH3Blk.step_table`、`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction`、`HSH3Blk.delivery_needs_table`、`HSH3Blk.queued_waits`、`HSH3Blk.xstep_stop`、`HSH3Blk.xstop_mono`、`HSH3Blk.cut_no_read_ever`、`HSH3Blk.fit_blocked_state`、`HSH3Blk.fit_unblocked_state`、`HSH3Blk.mix_blocked_state`、`HSH3Blk.cut_blocked_state`、`HSH3Blk.cut_abandon_clears`、`HSH3Blk.mix_three_orders`。
 
@@ -2516,6 +2531,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 4014 -->
+- **HS668 之后仍缺的几项**：**切分不等于归属**——本轮说的是哪些读取属于同一条消息，不是这条响应为哪条请求生成，归属仍在模型之外（F311、F312）。读方实例等于写方实例只在三条执行上验算，**不是一般定理**；一般地说，两侧之间只有 HS664 的字节来源与 HS667 的表对应这两条桥。**一般的读方实例切分还没有建立**，四项待办：F347（`HSH3Msg.reader_instance` 把字段列表与 DATA 列表并排放着，丢掉了两类事件的相对位置——HS660 自己就是先读 HEADERS、再读两个 DATA、最后才交付字段，所以要用 HS664 的读取位置把字段段放回原位，并把交付时间单独记）、F348（切分唯一性）、F349（主要定理的前提是不带 trailer 的 `Content` 终态，`HFH3Frames.accepted` 还允许带 trailer 的 `Ended`；中间响应也没有各自的实例身份）、F350（「读方没有实例」目前只证到 `HSH3Msg.delivered_heads` 为空，还没有实例存在与否的谓词）。没有跨流或跨连接的实例合并，也没有中间件转发时的实例重切。**字段来源（HS664）、消息实例（本轮）与事务来源是三件事**，前两件全部证明也不自动给出第三件。本轮的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 4002 -->
 - **HS667 之后仍缺的几项**：本轮说的是读方状态的对应，**没有说明表为什么会落后**——写方插入了什么、什么时候让读方看到，是写方的行为。没有「取消之后另一条流继续交付」的见证（F341，按裁决暂不增加并发排列见证）。归属仍在模型之外（F311、F312），消息实例切分仍未做（F337）。`HSH3Blk.delivery_needs_table` 给的是「存在一个策略使之解码出那些字段」，不区分 `reject_high` 两种策略下的差别。本轮的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
@@ -3166,6 +3184,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7654 -->
+`theories/HSH3Msg.v`（HS668）把帧层的切分规则接到 HS 线的见证上：切分本身是 `theories/HFH3Frames.v` 的 `step`、`consume`、`scan` 与 `next_is_interim` 的推论，写方一侧的事件序列取自 `theories/HSH3One.v` 的 `said_events`，读方一侧的 DATA 取自 `theories/HSH3Inst.v` 的 `heard`，交付出的字段直接读 `theories/HFXH3Free.v` 的 `XDec` 事件，三条执行分别落在 `theories/HSH3Fit.v` 的 `fit_t`、`theories/HSH3Mix.v` 的 `mix_t` 与 `theories/HSH3Cut.v` 的 `cut_t` 上，具体消息引用 `theories/HFH3Examples.v` 的 `query`／`answer`、`theories/HSH3Two.v` 的 `q2` 与 `theories/HSH3Mix.v` 的 `a4`。
+
 <!-- entry architecture-relations 7642 -->
 `theories/HSH3Blk.v`（HS667）把 QPACK 解码器的状态机接到 HS 线的执行上：等待的判据直接来自 `theories/HFQpackSection.v` 的 `decode_section`，预算的守恒用 `theories/HFQpackDecode.v` 的 `decoder_bound`、`decoder_step_bound` 与 `enqueue`，交付那一步的前提用同文件的 `not_early` 与 `in_stream_order`，读方状态的每一步用 `theories/HFXH3Joint.v` 的 `in_snoc` 与 `IStep`，停止读取的保持性用 `theories/HFXH3Free.v` 的 `XS_stop`、`xrun_det` 与 `at_lane`，三条实例分别落在 `theories/HSH3Fit.v` 的 `fit_t`、`theories/HSH3Mix.v` 的 `mix_upto4` 与 `theories/HSH3Cut.v` 的 `cut_t` 上。
 
@@ -3538,6 +3559,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 9069 -->
+- 想知道「哪些读取构成同一条 HTTP 消息」：读 `theories/HSH3Msg.v` 的 `one_instance_per_direction` 与 `content_pieces`，读方那一侧看 `reader_instance` 与 `reader_instances`，写方装得出而读方没有实例的那种执行看 `cut_zero_no_instance`，再看 [`hs-vi-c-h3msg-v1.md`](hs-vi-c-h3msg-v1.md) 第一节到第五节。
 
 <!-- entry guide-paths 9057 -->
 - 想知道「一个字段段什么时候算被阻塞、什么时候才能交付」：读 `theories/HSH3Blk.v` 的 `wait_iff`、`table_needs_instruction` 与 `delivery_needs_table`，预算看 `blocked_within_budget`，三条执行的实例看 `fit_blocked_state`、`mix_blocked_state`、`cut_blocked_state`，再看 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md) 第一节到第五节。
@@ -4684,6 +4708,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4334 -->
+### `theories/HSH3Msg.v`
+
+`heads_app`、`datas_app`、`ended_stays`、`content_pieces`、`await_content`、`one_instance_per_direction`、`fit_instances`、`mix_instances`、`mix_instances_are_the_writers`、`cut_zero_no_instance`、`reader_instances`。
 
 <!-- entry theorems-lines 4322 -->
 ### `theories/HSH3Blk.v`
