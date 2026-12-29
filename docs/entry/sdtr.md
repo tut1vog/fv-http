@@ -21,6 +21,7 @@
 - **跨版本组合 SD-2.0-IX。** 代理的安全条件与两侧的 HTTP 版本都无关：每个版本的连接只需一次证明满足五条性质（`TRTalk.talk1`、`TRTalk.talk2`、`TRTalk.talk3`），放在下游或上游都可以，同一代理的上游也可以混用版本（`TRTalk.mixed_step`）；给定代理的三种记录，核心成立且来历已知，当且仅当两侧连接各自一致，且每条响应取自答复了为同一请求而发的请求的那条响应（`TRCross.cross_is`、`TRTalk.nine_step`）。九种组合都有正反对照：互换、跨连接取用、重复提交与误用代理自己的请求都不满足核心，与任何一侧是否中断无关（`TRNineEx.nine_fine`、`TRNineEx.nine_bad`）。现有的 HTTP/1.1 上游执行是一个特例，原条件与一般条件等价（`TRCrossH1.step_same`、`TRCrossH1.step11`），充要条件不再要求上游没有丢弃内容（`TRCrossH1.pr_is`）。HF-X 补齐 HTTP/2、HTTP/3 上游的执行语义后，九种组合都在完整代理执行上得到同一组结论（`TRBackKinds.pairs_is`、`TRBackKinds.pairs_right`），并各有连接事件完全相同的正反可达执行（`TRBackEx.nine_played`、`TRBackEx.nine_blind`）。HTTP/2 上游的响应来源总是已知（`TRBackKinds.two_known`）；HTTP/3 服务端在没有请求的流上作答时来源未知（`TRBackKinds.three_unasked`）。统一核心没有修改，SD 2.0 仍为候选。见 [`sd2-ix.md`](sd2-ix.md)。
 - **归属的依据与统一的安全条件 SD2-F38 至 F41。** 事后能恢复响应的来源，不等于代理给出它时已有依据：上游是 HTTP/3 时，无论客户端用哪个版本，都有可达执行使核心成立且来历已知，而给出响应时没有归属的依据，此后也补不上（`TRWhoseEx.known_not_grounded`）。上游是 HTTP/1.1 或 HTTP/2 时，代理在给出响应之前，按自己的归属规则总有一条请求记录可用（`TRWhoseKinds.first1`、`TRWhoseKinds.first2`），只需检查是否给对。这项依据不要求读完响应，流式转发仍然允许（`TRWhoseStream.stream_right`、`TRWhoseStream.stream1`）。`TRSecure.Secure_b` 把核心、来历已知、消息完成与归属的依据合为九种版本组合共用的一个条件（`TRSecure.secure_is`），每种组合都有连接事件完全相同的正反可达执行（`TRSecure.nine_secure`）。IV 的实现尚未接入；SD 2.0 仍为候选。见 [`sd2-origin.md`](sd2-origin.md)。
 - **核心误判一例已修订 SD2-F45。** 客户端读完全部响应、服务端也已结束，只是客户端先宣告完整、后得知结束：消息边界、归属与协议状态都一致，而 HTTP/3 原来的事实提取使核心不成立（`TRFin.placed_out`）。修订后核心成立，没有依据仍由 `Justified3` 识别（`TRFin.late3_right`、`TRFin.late3_not`）；七项条件没有修改。见 [`sd2-x.md`](sd2-x.md)。
+- **违反可靠性的独立验证 SD-2.0-X-B，进行中。** 失步 `D(e)` 已定稿，按已生效的行为另行定义，不引用核心（`TRDesync.Desync`；有合法复用时为 `TRDesync.Desync_`）。单纯等待与提前宣告但边界恰好一致都不算；已形成的不相容边界承诺算，它由读取规则导出（`TRPledge.Pledged`）。HTTP/1.1 单条连接上，读取规则满足 `Solid` 时，核心成立当且仅当没有失步（`TRDesync.core_is_no_desync`）。经过代理时，没有失步则除 `k_kind` 外都成立（`TRDesyncVia.whole_real`）。两处新的误判有可达反例：由临时响应制成的最终响应（`TRKindEx.turned_kind`）、HTTP/3 上帧切分不同而消息一致（`TRDesyncThree.cuts_needed`）。两处已确认的漏判：没有为任何请求产生的响应被用作答复（`TRKindEx.idle_astray`、`TRDesyncThree.ahead1_missed`）。修订方案在两侧都是 HTTP/1.1 的代理上与没有失步等价（`TRKindEx.revised_exact`），待评审。核心尚未因此修改，SD 2.0 仍为候选。见 [`sd2-x.md`](sd2-x.md)、[`sd2-desync.md`](sd2-desync.md)。
 
 <!-- entry roadmap-done 2298 -->
 | 事务精化候选 SD-TR-I | 已验收：抽象事务机、双向定理、四种观察裁决、来源记录的推导、与 HCC-X v0.1 和 v0.2 的对照；建议作为 HCC-X 的参考安全规约 | `theories/TRMach.v`、`theories/TRRun.v`、`theories/TRSettle.v`、`theories/TRSource.v`、`theories/TRHcc.v`、[`sd-tr-i.md`](sd-tr-i.md) |
@@ -42,7 +43,7 @@
 | 承诺的依据（SD2-F34 至 F37） | 评审通过，采用为正向安全主候选：一致但没有依据的可达执行、解码证据的时间局部性、三个版本的消息完成条件、加强的正向候选 `Secure3` 与 `Secure1`、历史回归。统一核心未改；归属、转发、复用等承诺的依据未做 | `theories/TRJust.v`、`theories/TRJustOne.v`、`theories/TRJustTwo.v`、`theories/TRJustVia.v`、`theories/TRJustEx.v`、`theories/TRJustOneEx.v`、[`sd2-justified.md`](sd2-justified.md) |
 | 跨版本组合 SD-2.0-IX（SD2-81 至 90） | 代码待验收：HTTP/1.1 上游假设的审计、与两侧版本无关的归属定理、三个版本的连接、HTTP/1.1 上游的等价、九种组合在完整代理执行上的归属定理与正反可达执行。下一步是历史回归、独立充分性与冻结验收（SD-2.0-X） | `theories/TRCross.v`、`theories/TRTalk.v`、`theories/TRCrossH1.v`、`theories/TRNine.v`、`theories/TRNineEx.v`、`theories/TRBack.v`、`theories/TRBackKinds.v`、`theories/TRBackPlay.v`、`theories/TRBackEx.v`、`theories/TRBackH1.v`、[`sd2-ix.md`](sd2-ix.md) |
 | 归属的依据与统一条件（SD2-F38 至 F41） | 代码待验收：归属的依据及其与来历已知的关系、流式转发回归、HTTP/2 下游的 `Secure2`、九种组合的 `Secure_b`。IV 实例、连接复用与协议切换的依据未做 | `theories/TRWhose.v`、`theories/TRWhoseKinds.v`、`theories/TRWhoseEx.v`、`theories/TRWhoseStream.v`、`theories/TRJustVia2.v`、`theories/TRSecure.v`、[`sd2-origin.md`](sd2-origin.md) |
-| 独立验证（SD-2.0-X） | F45 已完成，待验收；违反可靠性进行中 | `theories/TRFin.v`、[`sd2-x.md`](sd2-x.md) |
+| 独立验证（SD-2.0-X） | F45 已完成，待验收；违反可靠性进行中：HTTP/1.1 已完成，HTTP/3 条件成立，`k_kind` 不成立；充分性只有 HTTP/1.1 单条连接，以及两侧 HTTP/1.1 的代理（按修订方案）；`D(e)` 已定稿 | `theories/TRFin.v`、`theories/TRDesync.v`、`theories/TRPledge.v`、`theories/TRDesyncVia.v`、`theories/TRKindEx.v`、`theories/TRDesyncThree.v`、[`sd2-x.md`](sd2-x.md)、[`sd2-desync.md`](sd2-desync.md) |
 
 <!-- entry limitations-scope 3797 -->
 
@@ -269,6 +270,13 @@
 | `TRJustVia2.secure2_is`、`TRJustVia2.just2_all`、`TRJustVia2.secure2_filed` | `Secure2` 等于 `InStep2`；帧规则已保证消息完成的依据；排除错误归属 | HTTP/2 下游、HTTP/1.1 上游，上行没有丢弃内容；第二项对任意事件序列 |
 | `TRSecure.secure_is`、`TRSecure.unjust_stays_b`、`TRSecure.secure_filed`、`TRSecure.ends_ruled`、`TRSecure.origins_ruled`、`TRSecure.nine_secure` | 九种组合的统一条件、不可修复、排除错误归属、哪些依据由执行规则保证、各有正反可达执行 | HF-X 的完整代理执行；各条上游使用同一版本 |
 | `TRFin.over_core`、`TRFin.noticed_late` | 宣告时对端已结束且全部读完，则核心成立，无论是否已得知结束；先宣告或先得知，传输事件完全相同 | HTTP/3 任意连接执行；前者要求两端读法一致 |
+| `TRDesync.core_is_no_desync` | 核心成立当且仅当没有按行为定义的失步 | HTTP/1.1 任意连接执行，任意满足 `Solid` 的读取规则 |
+| `TRDesyncVia.whole_real`、`TRKindEx.one_real`、`TRKindEx.one_back` | 没有失步则除 `k_kind` 外都成立；反过来只缺一类失步 | 首项不限版本，以两侧连接的结论为前提；后两项为两侧 HTTP/1.1 的任意代理执行，末项另要求给出的响应都有对应请求 |
+| `TRKindEx.revised_exact` | 删去 `k_kind`、补上“答复不由没有请求的响应制成”后，条件成立当且仅当没有失步 | 两侧 HTTP/1.1 的任意代理执行，给出的响应都有对应请求；修订待评审 |
+| `TRPledge.pledged_core`、`TRPledge.pledge_wrong`、`TRPledge.pledge_right`、`TRPledge.same_events` | 加上边界承诺后核心与失步仍等价；承诺与消息不符即失步；遵守核心的规则不受影响；只看事件不能判断承诺 | HTTP/1.1 单条连接的请求方向，任意满足 `Solid` 的读取规则；与上一行没有联合结论（SD2-F49）；末项为三种具体规则 |
+| `TRDesyncThree.no_desync_core3` | 没有失步则核心成立 | HTTP/3 任意连接执行，两端帧切分相同，读方的消息都在写方的消息之内 |
+| `TRKindEx.turned_kind`、`TRDesyncThree.cuts_needed` | 核心不成立而没有失步 | 具体可达执行 |
+| `TRKindEx.idle_astray`、`TRDesyncThree.ahead1_missed` | 核心成立而有失步 | 具体可达执行 |
 | `TRJust.core3_is`、`TRJust.just_core`、`TRJust.given_same` | 核心成立当且仅当每项过早的宣告之后没有更多内容，也没有以重置放弃；有依据则核心成立；对端以重置放弃后，核心成立推出宣告时已得知结束 | HTTP/3 任意连接执行，两端读法一致 |
 | `TRJust.supports_end`、`TRJust.evidence_supports`、`TRJust.evidence_own`、`TRJust.late_same` | 得知结束等于所有相容历史都支持；依据推出最终消息确实在那里；依据只取自己的视图；有依据时，后来的解码不改变解释 | HTTP/3 任意连接执行；第二、四项要求两端读法一致 |
 | `TRJust.lucky_two`、`TRJust.open_two` | 事实相同而一次有依据、一次没有；写方未结束时核心接受读方的完整声明 | 抽象的两方执行，与版本无关 |

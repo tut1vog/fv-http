@@ -1,0 +1,59 @@
+{
+ "schema": 1,
+ "note": "冻结的历史证据之外补录的事实（XA-F11）。只记机制与出处。引文与原文逐字比对；S42-5 的陈述是对图的转述，引文是图的副标题。",
+ "sources": [
+  {
+   "id": "SRC-HDHUNTER",
+   "url": "https://www.usenix.org/system/files/usenixsecurity25-mu.pdf",
+   "retrieved": "2026-12-29",
+   "sha256": "f05d0469ec8498c86d3f916cfcd61eca82fc46bf4958813e975751b723be254b"
+  }
+ ],
+ "facts": [
+  {
+   "id": "S42-1",
+   "unit": "PH-42",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.6",
+   "kind": "text",
+   "quote": "If the first request takes longer to process than the second request, the responses are disordered",
+   "statement": "前一个请求处理得更久时，响应的次序与请求的次序不同。"
+  },
+  {
+   "id": "S42-2",
+   "unit": "PH-42",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.6",
+   "kind": "text",
+   "quote": "resulting in inconsistent order of messages",
+   "statement": "结果是两方对报文次序的理解不一致。"
+  },
+  {
+   "id": "S42-3",
+   "unit": "PH-42",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.3",
+   "kind": "text",
+   "quote": "The disordered responses issue found in Twisted can be leveraged to perform Response Stealing.",
+   "statement": "作者把取得他人响应的结果归因于 5.2.6 的响应乱序，即 F-248 与 F-249 说的是同一机制。"
+  },
+  {
+   "id": "S42-4",
+   "unit": "PH-42",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.3",
+   "kind": "text",
+   "quote": "forwards them in pipelined form to a Twisted server through a persistent connection",
+   "statement": "一个代理把不同客户端的请求放在同一条连接上，按流水线交给该服务器。"
+  },
+  {
+   "id": "S42-5",
+   "unit": "PH-42",
+   "source": "SRC-HDHUNTER",
+   "locator": "Figure 7(c)",
+   "kind": "figure",
+   "quote": "Inconsistent order of responses",
+   "statement": "图中受害者的请求交给一个后端，那个后端产生的响应经服务器与代理交给了另一个客户端。"
+  }
+ ]
+}
