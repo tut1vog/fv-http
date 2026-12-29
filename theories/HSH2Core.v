@@ -1,57 +1,67 @@
-(** * HS651, HS652: SD-2.0's core on HTTP/2 executions - what the
-      execution semantics keeps, and where it does not fit
+(** * HS651: the message life cycle HTTP/2 supplies, and a legal reset
+      beside it
 
-    SD-2.0-II settled on [TRDown.Core2] as the core of the judgement.
-    The question of this file is the one the review put first: does the
-    HTTP/2 execution semantics keep the facts that definition needs?
-
-    The part that can be checked here is [TRDown.Living], the life of an
-    exchange: any number of interim messages, at most one final one, and
-    nothing after it is over.  HTTP/2's own stream state machine does not
-    carry that - a stream stays [Open] while several field sections go
-    out - so the commitments have to be read off the *messages*, which
-    HTTP/2 cuts by the status class ([HFXH2Msg.parts], [HFXH2Msg.interim_unit]).
+    Protocol facts first, as the review asked: these do not depend on a
+    candidate core.  What is checked here is the life of an exchange on
+    one stream - any number of interim messages, at most one final one -
+    against SD-2.0's own phase machine ([TRDown.phase], [TRDown.moves]),
+    which is used unchanged.  HTTP/2's own stream state machine does not
+    carry that life: a stream stays [Open] while several field sections
+    go out.  So the commitments have to be read off the *messages*, which
+    HTTP/2 cuts by the status class ([HFXH2Msg.parts],
+    [HFXH2Msg.interim_unit]).
 
     - [said_subs]: the commitments of one end on one stream, read off its
-      own message cutting: an [Open] for each message, with its final
-      flag, and a [Close] where the message is whole.
+      own message cutting: an [Open] for each message, carrying the
+      *kind* of that message - final or interim, which is the status
+      class (F306) - and a [Close] where the message is whole.  Ending
+      the stream is a different fact, and it is what [Close] says; HS644
+      proved the two come apart on a message that is not whole
+      ([HSH2Src.final_before_end], and [final_before_end_subs] here is
+      the regression for it).
+    - [subs_front] (F306): reading more of a stream only adds
+      commitments - what was read off before is still a beginning of
+      what is read off now.  Its hypothesis is what an execution gives:
+      nothing is said on a stream after the unit that ends it.  With the
+      flag taken from END_STREAM instead of the kind this would fail:
+      an [Open false] already read off would have to become [Open true].
     - [said_living]: that sequence is living in SD-2.0's own sense
-      ([TRDown.Living] of the tale that holds just those commitments).
-      So the fact SD-2.0 needs is in the HTTP/2 execution - but it comes
-      from the status class, not from the framing.
+      ([TRDown.Living] of the tale that holds just those commitments);
+      [sub_phase_tale] says the phase computed here is [TRDown.phase_of]
+      itself.  What this says is about the shape the cutting produces;
+      that the cutting matches the response instances of an actual
+      execution is a separate obligation, not proved here (F307).
     - [phase_ends]: when the last message of the stream carries
-      END_STREAM, the phase SD-2.0 computes is [Finished].
-
-    And three places where it does not fit, each with its witness:
-
-    - [subs_shape], [no_tunnel]: the message cutting yields openings and
+      END_STREAM, the phase is [Finished].
+    - [subs_shape], [no_tunnel]: the cutting yields openings and
       closings and nothing else - no giving up, no [Tunnel].  A reset is
       in the execution, but beside the messages ([HSH2Proj.own_rst]); a
       tunnel (CONNECT) is not in this layer of the model at all.
-    - [early_breaks_living] (the one that matters): HF-X's [early] is a
-      legal HTTP/2 execution in which the server sends a whole final
-      response and *then* RST_STREAM with NO_ERROR on the same stream -
-      RFC 9113 Section 8.1's own case, where the server asks the client
-      to stop sending a request body it does not need.  There is no
-      commitment at all that the reset could be recorded as:
-      [nothing_after_final] says [TRDown.moves] has no move out of
-      [Finished], whichever commitment comes next.  So [Living], as it
-      stands, excludes an execution the protocol allows.
-      [reset_after_done_allowed] shows the protocol's own state machine
-      permits exactly that step.
 
-    This is a finding for SD-2.0, not a repair: nothing of [TRDown] is
-    changed here, and no file of another line is touched.  What it says
-    is that [Living]'s [Stopped] has to be reachable from [Finished] (or
-    the reset has to be some other commitment) if the core is to hold of
-    HTTP/2 executions.
+    And the case that has to be read carefully (F305).  HF-X's [early] is
+    a legal HTTP/2 execution in which the server sends a whole final
+    response and *then* RST_STREAM with NO_ERROR on the same stream - RFC
+    9113 Section 8.1's own case, where the server asks the client to stop
+    sending a request body it does not need, and the client must keep the
+    response it already has.  [early_final_then_reset] states what is
+    proved: the answer has ended, the reset was sent, and the
+    commitments stand at [Finished].  [nothing_after_final] adds that
+    out of [Finished] there is no move at all - so *if* that reset were
+    recorded as the exchange giving up, the sequence would have no
+    phase.  That "if" is not settled here: the server answered in full,
+    what it asks to stop is the request direction, and the reading to
+    try first is an abort of the request's transmission with the
+    response exchange's completion kept.  So nothing in this file says
+    that [TRDown.Living] rejects a legal HTTP/2 execution.
+    [reset_after_done_allowed] shows the protocol's own state machine
+    permits the step.
 
-    [c2_sourced] is the other half of the answer, and HS649 settled it:
-    [TRDown.Made] asks which read of which upstream connection a message
-    was made of, and [HSH2Bound.origin_not_from_conns] says no predicate
-    of the connection events decides that.  It is a fact of the
-    endpoint's own record, which is where HF-X keeps it
-    ([HFXH2Front.h2_origin]).
+    Where a response was made is not in the connection events at all:
+    [HSH2Bound.origin_not_from_conns] says no predicate of them decides
+    HF-X's [Right2].  How that stands to [TRDown.Made], which asks for an
+    upstream connection, a read, an exchange and a finality, is not
+    proved either way - evidence of unrecoverability, with the
+    correspondence itself open (F308).
 
     No axiom; no file of HF, HF-X, HCC-X, SD-2.0 or another line is
     changed. *)
@@ -108,9 +118,15 @@ Proof. unfold sub_phase_at. cbn [fold_left]. rewrite step_open. reflexivity. Qed
     on its own - which is all an interim response is. *)
 Definition closed_b (m : list uinst) : bool := EndsStream m || InterimResp m.
 Definition subs_of (i : nat) (ms : list (list uinst)) : list TRDown.sub :=
-  flat_map (fun m => TRDown.Open i (EndsStream m) None :: (if closed_b m then [TRDown.Close i] else [])) ms.
+  flat_map (fun m => TRDown.Open i (FinalResp m) None :: (if closed_b m then [TRDown.Close i] else [])) ms.
 Definition said_subs (who : endpoint) (i : nat) (t : list wev) : list TRDown.sub :=
   subs_of i (parts (said_units who i t)).
+Lemma subs_nil i : subs_of i [] = [].
+Proof. reflexivity. Qed.
+Lemma subs_cons i m ms :
+  subs_of i (m :: ms) = (TRDown.Open i (FinalResp m) None :: (if closed_b m then [TRDown.Close i] else [])) ++ subs_of i ms.
+Proof. reflexivity. Qed.
+
 Lemma subs_to i ms s : In s (subs_of i ms) -> TRDown.sub_to s = i.
 Proof.
   induction ms as [|m ms IH]; [intros []|]. cbn [subs_of flat_map]. rewrite in_app_iff.
@@ -118,18 +134,56 @@ Proof.
   destruct (closed_b m); [destruct I as [<-|[]]; reflexivity|destruct I].
 Qed.
 
+(** The last unit of a stream is the last unit of its last message. *)
+Lemma ends_cons u us : us <> [] -> EndsStream (u :: us) = EndsStream us.
+Proof.
+  destruct us as [|x us]; [intros N; exfalso; exact (N eq_refl)|intros _].
+  unfold EndsStream. cbn [rev]. destruct (rev us ++ [x]) as [|a l] eqn:E.
+  - exfalso. destruct (rev us); cbn in E; discriminate E.
+  - reflexivity.
+Qed.
+
+(** ** F306: the projection keeps the prefix order *)
+(** More of a stream only adds commitments; what was read off before is
+    still a beginning of what is read off now.  The hypothesis is what an
+    execution gives: nothing is said on a stream after the unit that ends
+    it ([HFXH2Msg.after_fin]).  Without it the last message could gain a
+    unit after its END_STREAM, and its [Close] would have to be taken
+    back. *)
+Theorem subs_front i us vs :
+  (EndsStream us = true -> vs = []) ->
+  exists r, subs_of i (parts (us ++ vs)) = subs_of i (parts us) ++ r.
+Proof.
+  revert vs. induction us as [|u us IH]; intros vs H.
+  - exists (subs_of i (parts vs)). reflexivity.
+  - cbn [app parts]. destruct (interim_unit u) eqn:J.
+    + assert (Hi : EndsStream us = true -> vs = []).
+      { intros K. destruct us as [|y us']; [discriminate K|].
+        apply H. rewrite (ends_cons u (y :: us') ltac:(discriminate)). exact K. }
+      destruct (IH vs Hi) as (r & E). exists r.
+      rewrite !subs_cons, E, app_assoc. reflexivity.
+    + assert (K : FinalResp (u :: (us ++ vs)) = FinalResp (u :: us))
+        by (unfold FinalResp, InterimResp; cbn [hd]; reflexivity).
+      destruct (EndsStream (u :: us)) eqn:Eu.
+      * rewrite (H eq_refl), app_nil_r. exists []. rewrite app_nil_r. reflexivity.
+      * exists (if closed_b (u :: (us ++ vs)) then [TRDown.Close i] else []).
+        assert (C : closed_b (u :: us) = false)
+          by (unfold closed_b, InterimResp; cbn [hd]; rewrite Eu, J; reflexivity).
+        rewrite !subs_cons, subs_nil, K, C, !app_nil_r. reflexivity.
+Qed.
+
 (** ** The life of a stream is in the execution *)
 Lemma living_parts i us : sub_phase i (subs_of i (parts us)) <> None.
 Proof.
   induction us as [|u us IH]; [cbn; discriminate|].
   cbn [parts]. destruct (interim_unit u) eqn:J.
-  - assert (E : EndsStream [u] = false) by (unfold EndsStream; cbn [rev app]; exact (interim_not_fin _ J)).
+  - assert (E : FinalResp [u] = false) by (unfold FinalResp, InterimResp; cbn [hd]; rewrite J; reflexivity).
     assert (C : closed_b [u] = true) by (unfold closed_b, InterimResp; cbn [hd]; rewrite J; apply orb_true_r).
-    change (subs_of i ([u] :: parts us)) with ((TRDown.Open i (EndsStream [u]) None :: (if closed_b [u] then [TRDown.Close i] else [])) ++ subs_of i (parts us)).
+    change (subs_of i ([u] :: parts us)) with ((TRDown.Open i (FinalResp [u]) None :: (if closed_b [u] then [TRDown.Close i] else [])) ++ subs_of i (parts us)).
     rewrite E, C. unfold sub_phase. rewrite sub_phase_app.
     cbn [app]. rewrite ready_msg. exact IH.
   - cbn [subs_of flat_map app]. unfold sub_phase. destruct (closed_b (u :: us)).
-    + rewrite ready_msg. destruct (EndsStream (u :: us)); discriminate.
+    + rewrite ready_msg. destruct (FinalResp (u :: us)); discriminate.
     + rewrite ready_open. discriminate.
 Qed.
 
@@ -162,15 +216,16 @@ Proof.
   - cbn [parts] in E |- *. destruct (interim_unit u) eqn:J.
     + destruct ms as [|m0 ms]; cbn [app] in E; injection E as E1 E2.
       * subst m. unfold EndsStream in F. cbn [rev app] in F. rewrite (interim_not_fin _ J) in F. discriminate F.
-      * assert (Ef : EndsStream [u] = false) by (unfold EndsStream; cbn [rev app]; exact (interim_not_fin _ J)).
+      * assert (Ef : FinalResp [u] = false) by (unfold FinalResp, InterimResp; cbn [hd]; rewrite J; reflexivity).
         assert (C : closed_b [u] = true) by (unfold closed_b, InterimResp; cbn [hd]; rewrite J; apply orb_true_r).
-        change (subs_of i ([u] :: parts us)) with ((TRDown.Open i (EndsStream [u]) None :: (if closed_b [u] then [TRDown.Close i] else [])) ++ subs_of i (parts us)).
+        change (subs_of i ([u] :: parts us)) with ((TRDown.Open i (FinalResp [u]) None :: (if closed_b [u] then [TRDown.Close i] else [])) ++ subs_of i (parts us)).
         rewrite Ef, C. unfold sub_phase. rewrite sub_phase_app.
         cbn [app]. rewrite ready_msg. exact (IH _ _ E2 F).
     + destruct ms as [|m0 ms]; cbn [app] in E; [injection E as E1|injection E as E1 E2; destruct ms; discriminate E2].
       subst m. cbn [subs_of flat_map app].
       assert (C : closed_b (u :: us) = true) by (unfold closed_b; rewrite F; reflexivity).
-      rewrite C. unfold sub_phase. rewrite ready_msg, F. reflexivity.
+      assert (Fk : FinalResp (u :: us) = true) by (unfold FinalResp, InterimResp; cbn [hd]; rewrite J; reflexivity).
+      rewrite C. unfold sub_phase. rewrite ready_msg, Fk. reflexivity.
 Qed.
 
 (** ** What the cutting does not hold *)
@@ -178,7 +233,7 @@ Qed.
 Theorem subs_shape i ms s : In s (subs_of i ms) -> (exists l, s = TRDown.Open i l None) \/ s = TRDown.Close i.
 Proof.
   induction ms as [|m ms IH]; [intros []|]. cbn [subs_of flat_map]. rewrite in_app_iff.
-  intros [I|I]; [|exact (IH I)]. destruct I as [<-|I]; [left; exists (EndsStream m); reflexivity|].
+  intros [I|I]; [|exact (IH I)]. destruct I as [<-|I]; [left; exists (FinalResp m); reflexivity|].
   destruct (closed_b m); [destruct I as [<-|[]]; right; reflexivity|destruct I].
 Qed.
 Theorem no_tunnel i ms j : ~ In (TRDown.Tunnel j) (subs_of i ms).
@@ -188,12 +243,30 @@ Proof.
   destruct (closed_b m); [destruct I as [E|[]]; discriminate E|destruct I].
 Qed.
 
-(** ** A legal execution that [Living] excludes *)
+(** ** F306 regression: final in kind, and not ended *)
+(** HF-X's [gives_up]: the server's answer on stream 1 is a 200 whose
+    body is still going, so it is final in kind and has not ended the
+    stream ([HSH2Src.final_before_end]).  The projection now records
+    that: one opening, marked final, with no closing yet - where the
+    flag read off END_STREAM would have marked it as not final and then
+    had to change its mind. *)
+Theorem final_before_end_subs :
+  said_subs Server 1 (told gives_up) = [TRDown.Open 1 true None] /\
+  sub_phase 1 (said_subs Server 1 (told gives_up)) = Some (TRDown.Sending true).
+Proof.
+  assert (E : said_subs Server 1 (told gives_up) = [TRDown.Open 1 true None]) by (vm_compute; reflexivity).
+  split; [exact E|]. rewrite E. unfold sub_phase. apply ready_open.
+Qed.
+
+(** ** A legal reset after a complete response (F305) *)
 (** RFC 9113 Section 8.1: a server may answer in full before the request
     has ended, and then ask the client to stop sending with RST_STREAM
-    (NO_ERROR).  HF-X's [early] is such an execution. *)
+    (NO_ERROR); the client must not discard the response it already has.
+    HF-X's [early] is such an execution, and the protocol's own state
+    machine permits that step. *)
 Theorem reset_after_done_allowed :
-  advance Server HalfLocal Local Reset = Some HFH2Push.Closed /\ advance Server HFH2Push.Closed Local Reset = None.
+  advance Server HalfLocal Local Reset = Some HFH2Push.Closed /\
+  advance Server HFH2Push.Closed Local Reset = None.
 Proof. split; reflexivity. Qed.
 
 Theorem early_is_a_run : WRun lim top (told early) (ends_in early).
@@ -209,7 +282,21 @@ Proof.
   apply nothing_after_final.
 Qed.
 
-Theorem early_breaks_living :
+(** What is proved about that execution, and no more (F305): the answer
+    on that stream has ended, the server did send a reset there, and the
+    commitments read off its messages stand at [Finished].  With
+    [nothing_after_final], it follows that *if* that reset were recorded
+    as the exchange giving up, the sequence would have no phase.
+
+    That "if" is the whole question, and this file does not settle it.
+    The server answered in full; what it asks to stop is the request
+    direction, and the response exchange is complete.  So the reading to
+    try first is an abort of the request's transmission with the
+    response exchange's completion kept - not the exchange giving up.
+    Until that mapping is settled, nothing here says that [TRDown.Living]
+    rejects a legal HTTP/2 execution; what is registered is the three
+    facts below and the conditional step. *)
+Theorem early_final_then_reset :
   EndsStream (said_units Server 1 (told early)) = true /\
   own_rst Server (told early) 1 = true /\
   sub_phase 1 (said_subs Server 1 (told early)) = Some TRDown.Finished.
