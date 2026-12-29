@@ -43,7 +43,7 @@
 | --- | --- |
 | HTTP/1.1 | 由八位组序号得出，与 `TRGate.CausedBy` 一致（`TRCrossH1.caused_for`） |
 | HTTP/2 | 答复它所在流的请求（`TRBackKinds.for_two`），而且来源总是已知（`TRBackKinds.two_known`） |
-| HTTP/3 | 两端读法一致时，答复它所在流的请求（`TRBackKinds.for_three`）。服务端可以在没有请求的流上作答，此时来源未知，不算错误（`TRBackKinds.three_unasked`）；HF 给出了这样的连接执行（`HFXBackEx.unasked`） |
+| HTTP/3 | 两端读法一致时，答复它所在流的请求（`TRBackKinds.for_three`）。服务端可以在没有请求的流上作答；按 SD-2.0-X-B2 修订后的提取，这条响应登记为没有请求，被用作答复即为失步（`TRBackKinds.three_unasked`、`TRBackKinds.pairs_astray`）；HF 给出了这样的连接执行（`HFXBackEx.unasked`） |
 
 ## 四、版本无关的接口（SD2-82）
 

@@ -938,7 +938,7 @@
 | `theories/TRActualEx.v` | SD-2.0-VI：见证：未读完即转发的转错与转对，`own` 未隔离时的错误 `Secure`，只看连接时不可区分 |
 | `theories/TROnePlace.v` | SD-2.0-VI 整改：代理持有的请求位置唯一 |
 | `theories/TRLinked.v` | SD-2.0-VI 整改：`InStep` 与“核心成立且来历已知”等价；转交的响应或有请求或登记为没有请求 |
-| `theories/TRLinkedEx.v` | SD-2.0-VI 整改：见证：源站自行发出的响应被转交，没有矛盾但来历缺失 |
+| `theories/TRLinkedEx.v` | SD-2.0-VI 整改：见证：源站自行发出的响应被转交，修订后的核心不成立 |
 | `theories/TRStandard.v` | SD-2.0-VI 整改：标准执行满足响应边界一致的充分条件 |
 | `theories/TRCommitEx.v` | SD-2.0-VI 整改：回归：截断、长度未满与 HEAD 的响应终点，按实际承诺判定 |
 | `theories/TRBlindEx.v` | SD-2.0-VI 整改：见证：标准执行中响应边界不一致 |
@@ -949,11 +949,11 @@
 | `theories/TRVia2.v` | SD-2.0-VII：HTTP/2 下游的事实映射、充要条件与端到端归属 |
 | `theories/TRVia2Ex.v` | SD-2.0-VII：帧相同而归属不同的执行、提前响应、读错流与提前结束 |
 | `theories/TRVia2Many.v` | SD-2.0-VII：两条流交错作答的正反执行 |
-| `theories/TRVia2Idle.v` | SD-2.0-VII：来源未知而没有矛盾的可达执行 |
+| `theories/TRVia2Idle.v` | SD-2.0-VII：没有请求的响应被用作答复的可达执行 |
 | `theories/TRConn3.v` | SD-2.0-VIII：一条 HTTP/3 连接的事实映射、消息切分与核心 |
 | `theories/TRVia3.v` | SD-2.0-VIII：HTTP/3 下游的六条性质、充要条件与端到端归属 |
 | `theories/TRVia3Ex.v` | SD-2.0-VIII：正反执行、提前结束、重置与独立错误 |
-| `theories/TRVia3Idle.v` | SD-2.0-VIII：来源未知而没有矛盾的可达执行 |
+| `theories/TRVia3Idle.v` | SD-2.0-VIII：没有请求的响应被用作答复的可达执行 |
 | `theories/TRJust.v` | SD2-F34 至 F37：作出完整性承诺时的依据，HTTP/3 与版本无关部分 |
 | `theories/TRJustOne.v` | SD2-F36：HTTP/1.1 完整性判断的依据 |
 | `theories/TRJustTwo.v` | SD2-F36：HTTP/2 完整性判断的依据 |
@@ -978,7 +978,7 @@
 | `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
 | `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
-| `theories/TRWhoseEx.v` | SD2-F38：来历已知而给出时没有依据的可达执行 |
+| `theories/TRWhoseEx.v` | SD2-F38：响应先于请求被给出的可达执行；一致时给出响应已有依据 |
 | `theories/TRWhoseStream.v` | SD2-F39：未读完就转发的归属依据；跨流与 HTTP/1.1 历史回归 |
 | `theories/TRJustVia2.v` | SD2-F40：HTTP/2 下游的 `Secure2` |
 | `theories/TRSecure.v` | SD2-F41：九种组合的统一安全条件与正反可达执行 |
@@ -986,9 +986,10 @@
 | `theories/TRDesync.v` | SD-2.0-X：按行为定义的独立失步 `D(e)`；HTTP/1.1 连接上与核心等价 |
 | `theories/TRPledge.v` | SD-2.0-X：读取方已形成的边界承诺；加上它后核心与失步仍等价，只看事件不能判断 |
 | `theories/TRDesyncVia.v` | SD-2.0-X：经过代理的失步与核心，不限定版本 |
-| `theories/TRKindEx.v` | SD-2.0-X：两侧都是 HTTP/1.1 的代理；`k_kind` 的反例，空闲 408 的漏判 |
-| `theories/TRDesyncThree.v` | SD-2.0-X：HTTP/3 连接上的失步与核心；帧切分的反例，响应先于请求的漏判 |
-| `theories/TRExact3.v` | SD-2.0-X：HTTP/3 的修订事实提取；核心对它成立当且仅当没有失步 |
+| `theories/TRKindEx.v` | SD-2.0-X：两侧都是 HTTP/1.1 的代理，修订核心与承诺同时采用时与失步等价；由临时响应制成最终响应、空闲 408 两条执行 |
+| `theories/TRDesyncThree.v` | SD-2.0-X：HTTP/3 连接上的行为与失步；帧切分不同、响应先于请求两条执行 |
+| `theories/TRExact3.v` | SD-2.0-X：HTTP/3 连接上核心成立当且仅当没有失步 |
+| `theories/TRDesyncPair.v` | SD-2.0-X：两侧各为 HTTP/1.1 或 HTTP/3 的代理，核心与失步等价 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
