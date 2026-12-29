@@ -552,4 +552,46 @@ Proof.
       * right. left. eexists. split; [apply FA_going; rewrite (going_view_is h M J k D A L); unfold going_state; rewrite Ecu, Bg, Dr; reflexivity|]. cbn [go_nth go_no go_fin]. auto.
     + right. right. rewrite Ep, Nat.add_0_r. assert (Lw1 : length (wrote' (at_t (h k))) = length (lw (at_t (h k)))) by (unfold evs; apply length_map). refine (Nat.le_trans _ _ _ (started_le (wrote' (at_t (h k))) (st_out K (h k))) _). exact (Nat.eq_le_incl _ _ Lw1).
 Qed.
+
+(** *** What does depend on the execution that was chosen
+
+    A request may be begun, as an event of the client, before any octet of
+    it is sent.  The history does not say whether it is: for the first
+    moment there is an execution without it and one with it.  So the facts
+    have a request only from its first octet on ([v_put]). *)
+Lemma dom_parts_ h M k : SDom h M -> k <= M -> FRun (h k) /\ Env2 (at_t (h k)) /\ TRun (at_t (h k)).
+Proof. intros D L. assert (R : FRun (h k)) by (eapply sdom_run; eassumption). split; [exact R|]. split; [eapply sdom_env; eassumption|]. eapply forgets_run. eapply RplyStream.under. exact R. Qed.
+Lemma start_more es t ce n m d q : DeltaDuo.Says rqs es -> GrowAt hr ck sd rqs head_size es Idle [] t false ce n m d -> DeltaDuo.Asks sd rqs head_size -> u_sent n = DeltaDuo.U rqs m -> nth_error rqs m = Some q -> DeltaDuo.shut es (u_rd n) = false ->
+  exists l, GrowAt hr ck sd rqs head_size es Idle [] (t ++ map IEv l) false ce n (S m) d.
+Proof.
+  intros He A Hq Es Eq Sh. destruct (grown_run _ _ _ _ _ _ _ _ _ _ _ _ _ A) as (g & l & R & Kl & Eg & G). pose proof (ga_inv _ _ _ _ _ _ _ _ _ _ _ _ _ _ A) as Iv. rewrite Es in Iv. unfold Stt in *. rewrite Es in G.
+  destruct (mv_start ck sd rqs head_size es Q1 Hq He _ _ _ _ _ _ _ _ _ _ _ _ _ G Iv Eq Sh) as (g1 & G1 & I1). rewrite <- Es in G1, I1.
+  eapply (grow_by hr ck sd rqs head_size es Idle [] t ce n m d g l g1 _ (S m) d n); [exact A|exact R|exact Kl|exact Eg|reflexivity|exact G1|exact I1|left; reflexivity].
+Qed.
+Theorem start_choice h M J k q : SDom h M -> SJRel h M J -> begun (h M) = false -> st_shut K (h M) = false -> (forall es, Wa (at_t (h M)) es -> DeltaDuo.shut es (length (c_log (t_k K (at_t (h M))))) = false) ->
+  length (HFXInst.begun (wire (part_to (sj_client J) M))) = k -> nth_error qs k = Some q -> length (h_c K (t_e K (at_t (h M)))) = at_us (map ser qs) k ->
+  exists J', SJRel h M J' /\ sj_origin J' = sj_origin J /\ sj_causes J' = sj_causes J /\ length (HFXInst.begun (wire (part_to (sj_client J') M))) = S k.
+Proof.
+  intros D A Bg Sh Ns Lk Eq Es. destruct (dom_parts_ h M M D (le_n _)) as (R & E & Rt). destruct A as [(A1 & A1') A2 A3 (d0 & A4 & A4') A5 A6 A7]. destruct (A2 M (le_n _)) as (x & es & W & Fl). rewrite Bg in Fl. destruct Fl as (-> & (m & d & G)). rewrite Sh in G.
+  assert (Hq : DeltaDuo.Asks sd rqs head_size) by (eapply asks_d; exact E). assert (He : DeltaDuo.Says rqs es) by (eapply says_d; [..|exact W]; eassumption).
+  assert (Cm : forall t n m d ce, GrowAt hr ck sd rqs head_size es Idle [] t false ce n m d -> length (HFXInst.begun (wire t)) = m).
+  { intros t n m' d' ce G0. destruct (tr_run _ _ _ _ _ _ _ (ga_state _ _ _ _ _ _ _ _ _ _ _ _ _ _ G0)) as (l0 & _ & Kl). pose proof (tells_from _ _ _ _ _ _ _ _ _ _ Kl (ga_notes _ _ _ _ _ _ _ _ _ _ _ _ _ _ G0)) as (T1 & _).
+    assert (Gb : HFXInst.begun (wire t) = map (qi_ rqs) (num (firstn m' rqs))) by (rewrite <- T1; apply (like_wire ev_begun t _ [] l0 Kl); intros e Q; destruct e; try discriminate Q; reflexivity).
+    rewrite Gb, length_map, num_len, length_firstn, Nat.min_l; [reflexivity|exact (v_m _ _ _ _ _ _ _ _ _ _ _ _ _ (ga_inv _ _ _ _ _ _ _ _ _ _ _ _ _ _ G0))]. }
+  rewrite (Cm _ _ _ _ _ G) in Lk. subst m. assert (Er : map ser qs = map snd rqs) by (unfold asks_of; rewrite map_map; reflexivity).
+  destruct (start_more es _ _ _ k d (q, ser q) He G Hq) as (l & G').
+  { cbn [fcount cnt down_count u_sent]. unfold DeltaFlow.fcount. cbn [cnt down_count u_sent]. rewrite Es, Er. reflexivity. }
+  { unfold asks_of. exact (map_nth_error (fun q => (q, ser q)) _ _ Eq). }
+  { exact (Ns es W). }
+  destruct (@exists_last _ (sj_client J)) as (cl & e & Ec); [intros Q; rewrite Q in A1; discriminate A1|]. assert (Lc : length cl = M) by (rewrite Ec, length_app in A1; cbn in A1; lia).
+  assert (Pm : part_to (cl ++ [e ++ map IEv l]) M = part_to (sj_client J) M ++ map IEv l) by (rewrite Ec; unfold part_to; rewrite !firstn_all2 by (rewrite length_app; cbn; lia); rewrite !concat_app; cbn; rewrite !app_nil_r, app_assoc; reflexivity).
+  assert (Pl : forall i, i < M -> part_to (cl ++ [e ++ map IEv l]) i = part_to (sj_client J) i) by (intros i Li; rewrite Ec, (part_old cap cl [e] i), (part_old cap cl [e ++ map IEv l] i) by (rewrite Lc; exact Li); reflexivity).
+  exists (SJoint (cl ++ [e ++ map IEv l]) (sj_origin J) (sj_causes J)). split; [|split; [reflexivity|split; [reflexivity|cbn [sj_client]; rewrite Pm; exact (Cm _ _ _ _ _ G')]]].
+  assert (Nt : forall i y, nth_error (sj_client J) i = Some y -> exists y', nth_error (cl ++ [e ++ map IEv l]) i = Some y' /\ marks y' = marks y).
+  { intros i y Ey. rewrite Ec in Ey. destruct (nth_snoc _ _ _ _ Ey) as [X|(-> & ->)]; [exists y; split; [apply nth_old; exact X|reflexivity]|]. exists (e ++ map IEv l). split; [rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity|]. rewrite marks_app, marks_evs, app_nil_r. reflexivity. }
+  split; cbn [sj_client sj_origin sj_causes]; [split; [rewrite length_app; cbn; lia|exact A1']| |exact A3| | |exact A6|exact A7].
+  - intros i Li. destruct (Nat.eq_dec i M) as [->|Ne]; [|rewrite Pl by lia; apply A2; exact Li]. rewrite Pm. exists Idle, es. split; [exact W|]. rewrite Bg, Sh. split; [reflexivity|]. exists (S k), d. exact G'.
+  - destruct (Nt _ _ A4) as (y & Y1 & Y2). exists y. split; [exact Y1|]. rewrite Y2. exact A4'.
+  - intros i Li. destruct (A5 i Li) as (y & Ey & My). destruct (Nt _ _ Ey) as (y' & Y1 & Y2). exists y'. split; [exact Y1|]. rewrite Y2. exact My.
+Qed.
 End GEN.
