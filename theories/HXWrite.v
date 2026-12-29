@@ -8,6 +8,11 @@
     parameters: [QARead.rule] (how a server reads requests) and
     [QARecv.krule] (how a client reads responses).
 
+    This is a semantics of differences, and no part of the standard one:
+    in HF and HF-X a client still writes what the RFC allows and nothing
+    else, no file of HF knows of this one, and an execution here does not
+    say that the RFC allows it.  [write_back] is the line between the two.
+
     What a rule is ([wrule]).  [w q u]: a client of this kind sends the
     octets [u] when it means the request [q].  [q] is what the client
     takes itself to have asked; the responses it awaits are read by it.
