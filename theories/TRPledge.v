@@ -96,6 +96,20 @@ Proof.
       exists i, y. subst n. cbn. repeat split; auto; discriminate. }
     exact (core_with _ _ R C Pl).
 Qed.
+(** Where the server has in the end taken every request that it stood in, the
+    pledges say nothing more. *)
+Definition settledb (t : list xev) : bool :=
+  forallb (fun k => let b := book_of (firstn k t) in negb (bk_at b) || existsb (fun g => (fst (fst g) =? bk_pos b) && snd g) (bk_got (book_of t))) (seq 0 (S (len t))).
+Theorem settled_core t b : Run t b -> settledb t = true -> Core (Wire t) -> Core (Wire_ t).
+Proof.
+  intros R S C. apply (core_with _ _ R C). intros a n (t1 & t2 & E & P). unfold settledb in S. rewrite forallb_forall in S. specialize (S (len t1)). cbv zeta in S. rewrite E, firstn_app, Nat.sub_diag, firstn_all, app_nil_r, <- E in S.
+  assert (L : In (len t1) (seq 0 (Datatypes.S (len t)))) by (apply in_seq; rewrite E, length_app; lia). specialize (S L). destruct (pl_in _ _ _ P) as [At Ps]. rewrite At, Ps in S. cbn [negb orb] in S. apply existsb_exists in S as ([[a' n'] f] & I & Q). cbn in Q. apply andb_true_iff in Q as [Q ->]. apply Nat.eqb_eq in Q as ->.
+  destruct (core_hop _ _ _ So _ _ R C) as (Bd & _). destruct (Bd _ _ _ I) as (y & Y & A & _ & Al). specialize (Al eq_refl). apply In_nth_error in Y as (i & Y). rewrite E in R, I. pose proof (pl_only _ _ _ P _ _ _ R I) as En.
+  exists i, y. split; [exact Y|]. subst a n' n. cbn. repeat split; auto; try discriminate; lia.
+Qed.
+Lemma wire_less t f : Wire t f -> Wire_ t f. Proof. now left. Qed.
+Lemma answers_same t p q : Wire_ t (Answers p q) <-> Wire t (Answers p q). Proof. split; [intros [H|(? & ? & _ & H)]; [exact H|discriminate H]|apply wire_less]. Qed.
+Lemma stray_same t p : Wire_ t (Stray p) <-> Wire t (Stray p). Proof. split; [intros [H|(? & ? & _ & H)]; [exact H|discriminate H]|apply wire_less]. Qed.
 (** Bound to another end than the message's. *)
 Theorem pledge_wrong t a n i y : Bound_in t a n -> nth_error (begun t) i = Some y -> qi_at y = a -> 0 < len (qi_text y) -> n <> len (qi_text y) -> Desync (deeds_ t).
 Proof.

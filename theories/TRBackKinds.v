@@ -12,7 +12,7 @@
     HTTP/3 server may have answered on a stream on which nothing was
     asked; whose that response is, is then not known. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
-From FvHttp Require Import HFH2Push HFH2Control HFH2State HFServerConn HFClientConn HFConn HFXRun HFXInst HFXProxy HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXBack HFXBackH1 HFXBackH2 HFXBackH3 QARead QAPair QABound TRBook TRCommon TRHop TRStreams TRStand TROnePlace TROrigin TRGate TRVia2 TRConn3 TRVia3 TRCross TRTalk TRBack.
+From FvHttp Require Import HFH2Push HFH2Control HFH2State HFServerConn HFClientConn HFConn HFXRun HFXInst HFXProxy HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXBack HFXBackH1 HFXBackH2 HFXBackH3 QARead QAPair QABound TRBook TRCommon TRHop TRStreams TRPledge TRStand TROnePlace TROrigin TRGate TRVia2 TRConn3 TRVia3 TRCross TRTalk TRBack.
 From FvHttp Require HFHpack HFXH3Free HFXH3Life HFH3Control.
 Import ListNotations.
 Set Default Goal Selector "!".
@@ -20,25 +20,54 @@ Local Abbreviation len := List.length.
 
 (** ** Before the intermediary *)
 (** HTTP/1.1: a request stands at an octet; a response begins at one. *)
-Section Down1.
-Variables (cd : ccfg) (sd : scfg).
-Local Abbreviation F := (h1_front cd sd).
-Definition Asked1_ (l : list xev) (i : nat) (a : @spot bool) : Prop := exists b p, QARead.Run (std sd) cd sd l b /\ Stand l b i p /\ a = (true, p).
-Definition Stood1_ (l : list xev) (x : rinst) (m : @spot bool) : Prop := m = (false, ri_at x) /\ ri_at x < wrote_ l.
-Lemma frun_h1 l d : FRun F jfresh l d -> QARead.Run (std sd) cd sd l d.
-Proof. intros R. apply run_std. induction R as [|l d e d' _ IH S]; [constructor|exact (XR_step _ _ _ _ _ _ IH S)]. Qed.
-Theorem down1_ok : Down_ok F jfresh Wire Stood1_ Asked1_ req1.
+Theorem talk1_ r cc sc t : Talk (Wire_ r cc sc t) req1.
 Proof.
-  pose proof (solid_std sd) as So. pose proof (stops_std sd) as St. constructor.
-  - intros l d _. exact (talk1 l).
+  destruct (talk1 t) as [A B C D E G]. constructor.
+  - intros m r0 [H|(? & ? & _ & H)]; [exact (A _ _ H)|discriminate H].
+  - intros p q H. apply answers_same in H. eauto.
+  - intros p q Q H. apply answers_same in H. exact (C _ _ Q H).
+  - intros p q q' H H'. apply answers_same in H, H'. eauto.
+  - intros p q S H. apply stray_same in S. apply answers_same in H. exact (E _ _ S H).
+  - intros a c Q [S|(? & ? & _ & [= ->])] Ec U; [exact (G _ _ Q S Ec U)|reflexivity].
+Qed.
+(** The facts are those of [TRPledge]: what the server is bound to take for
+    whole is among them, and so they are facts of the events under a rule.
+    The rule that the server reads by is any that is [Solid], [Moves] and
+    [Stops]; [h1_front] and [h1_back] are the cases of HF's rule. *)
+Section Down1.
+Variables (r : rule) (cd : ccfg) (sd : scfg).
+Hypothesis So : Solid r.
+Hypothesis Mo : Moves r.
+Hypothesis St : Stops r.
+Definition Asked_in (l : list xev) (i : nat) (a : @spot bool) : Prop := exists b p, QARead.Run r cd sd l b /\ Stand l b i p /\ a = (true, p).
+Definition Stood1_ (l : list xev) (x : rinst) (m : @spot bool) : Prop := m = (false, ri_at x) /\ ri_at x < wrote_ l.
+Variable step : cconn * sconn -> xev -> cconn * sconn -> Prop.
+Definition front1 : front := mkFront (cconn * sconn) xev qview rinst step shown ev_gens (fun g => (ri_group g, ri_ord g)).
+Hypothesis Go : forall l d, FRun front1 jfresh l d -> QARead.Run r cd sd l d.
+Theorem down1_by : Down_ok front1 jfresh (Wire_ r cd sd) Stood1_ Asked_in req1.
+Proof.
+  constructor.
+  - intros l d _. exact (talk1_ r cd sd l).
   - intros l d i a _ (b & p & _ & _ & ->). reflexivity.
-  - intros l d i a a' _ (b & p & R & S & ->) (b' & p' & R' & S' & ->). rewrite (run_det (std sd) cd sd _ _ _ R' R) in S'. now rewrite (stand_one _ _ _ _ _ S S').
-  - intros l1 l2 d1 d i v R1 Sh R. apply frun_h1 in R1, R. destruct (shown_stand (std sd) cd sd So _ _ _ _ R1 Sh) as [(a & At) Q]. specialize (Q _ At).
-    pose proof (stand_stays (std sd) cd sd So St _ _ _ _ _ _ R1 R Q (fun b1 Rb => run_det (std sd) cd sd _ _ _ Rb R1)) as Qi. exists (true, a). split; [exists d, a; auto|].
-    intros j (b & p & Rb & Qj & E). injection E as <-. rewrite (run_det (std sd) cd sd _ _ _ Rb R) in Qj. exact (held_one (std sd) cd sd So (moves_std sd) St _ _ _ _ _ _ _ _ R1 Sh R Qi Qj).
-  - intros l d x m q R _ I (-> & _) A. apply frun_h1 in R. apply wire_answers in A as (g & l0 & w & a & n & _ & L & E & ->). injection E as E. rewrite <- E in L. exists d, a. split; [exact R|]. split; [|reflexivity]. exact (stand_label (std sd) cd sd So St _ _ _ _ _ R I L).
+  - intros l d i a a' _ (b & p & R & S & ->) (b' & p' & R' & S' & ->). rewrite (run_det r cd sd _ _ _ R' R) in S'. now rewrite (stand_one _ _ _ _ _ S S').
+  - intros l1 l2 d1 d i v R1 Sh R. apply Go in R1, R. destruct (shown_stand r cd sd So _ _ _ _ R1 Sh) as [(a & At) Q]. specialize (Q _ At).
+    pose proof (stand_stays r cd sd So St _ _ _ _ _ _ R1 R Q (fun b1 Rb => run_det r cd sd _ _ _ Rb R1)) as Qi. exists (true, a). split; [exists d, a; auto|].
+    intros j (b & p & Rb & Qj & E). injection E as <-. rewrite (run_det r cd sd _ _ _ Rb R) in Qj. exact (held_one r cd sd So Mo St _ _ _ _ _ _ _ _ R1 Sh R Qi Qj).
+  - intros l d x m q R _ I (-> & _) A. apply Go in R. apply answers_same, wire_answers in A as (g & l0 & w & a & n & _ & L & E & ->). injection E as E. rewrite <- E in L. exists d, a. split; [exact R|]. split; [|reflexivity]. exact (stand_label r cd sd So St _ _ _ _ _ R I L).
 Qed.
 End Down1.
+Definition Asked1_ (cd : ccfg) (sd : scfg) : list xev -> nat -> @spot bool -> Prop := Asked_in (std sd) cd sd.
+Definition Facts1 (cd : ccfg) (sd : scfg) : list xev -> @fact nat bool -> Prop := Wire_ (std sd) cd sd.
+Lemma frun_h1 cd sd l d : FRun (h1_front cd sd) jfresh l d -> QARead.Run (std sd) cd sd l d.
+Proof. intros R. apply run_std. induction R as [|l d e d' _ IH S]; [constructor|exact (XR_step _ _ _ _ _ _ IH S)]. Qed.
+Theorem down1_ok cd sd : Down_ok (h1_front cd sd) jfresh (Facts1 cd sd) Stood1_ (Asked1_ cd sd) req1.
+Proof. exact (down1_by (std sd) cd sd (solid_std sd) (moves_std sd) (stops_std sd) (XStep cd sd) (frun_h1 cd sd)). Qed.
+(** The server before which it stands goes by any such rule. *)
+Definition h1_front_ (r : rule) (cd : ccfg) (sd : scfg) : front := front1 (QARead.Step r cd sd).
+Lemma frun_rule r cd sd l d : FRun (h1_front_ r cd sd) jfresh l d -> QARead.Run r cd sd l d.
+Proof. induction 1 as [|l d e d' _ IH S]; [constructor|exact (Run_step _ _ _ _ _ _ _ IH S)]. Qed.
+Theorem down1_rule r cd sd : Solid r -> Moves r -> Stops r -> Down_ok (h1_front_ r cd sd) jfresh (Wire_ r cd sd) Stood1_ (Asked_in r cd sd) req1.
+Proof. intros So Mo St. exact (down1_by r cd sd So Mo St _ (frun_rule r cd sd)). Qed.
 (** HTTP/2 and HTTP/3: it is the stream. *)
 Section Down2.
 Variables (pol : HFHpack.policy) (limit : Z).
@@ -88,14 +117,31 @@ Definition req_at3 (x : nat * nat) : @spot line3 := ((fst x, true), snd x).
 Definition rsp_at3 (x : nat * nat) : @spot line3 := ((fst x, false), snd x).
 Lemma req_apart3 x y : req_at3 x = req_at3 y -> x = y.
 Proof. destruct x, y. unfold req_at3. cbn. congruence. Qed.
-Theorem up1_ok cu su : Up_ok_ (h1_back cu su) Wire req_at1 req1.
+(** Behind it HTTP/1.1: the server there goes by any [Solid] rule. *)
+Definition back1 (step : cconn * sconn -> xev -> cconn * sconn -> Prop) : back := mkBack (cconn * sconn) xev qinst rsp1 nat jfresh step (fun _ e => hd_error (ev_begun e)) qi_at shows1 r1_at.
+Lemma asks_back1 step l : asks_of (back1 step) l = begun l.
 Proof.
-  constructor.
-  - intros l b _. exact (talk1 l).
+  induction l as [|e l IH] using rev_ind; [reflexivity|]. rewrite asks_snoc, IH. unfold begun. rewrite flat_map_app. f_equal. cbn [flat_map]. rewrite app_nil_r. destruct e; reflexivity.
+Qed.
+Theorem up1_by r cu su step : (forall l b, BConn (back1 step) l b -> QARead.Run r cu su l b) -> Up_ok_ (back1 step) (Wire_ r cu su) req_at1 req1.
+Proof.
+  intros Go. constructor.
+  - intros l b _. exact (talk1_ _ _ _ l).
   - reflexivity.
   - intros x y E. now injection E.
-  - exact (h1_once cu su).
+  - intros l b C. apply Go in C. rewrite asks_back1. change (NoDup (map qi_at (begun l))). destruct (begun_place _ _ _ _ _ C) as (_ & Pl). apply NoDup_nth_error. intros i j Li E.
+    destruct (nth_error (map qi_at (begun l)) i) as [a|] eqn:Ni; [|apply nth_error_None in Ni; lia]. symmetry in E. rewrite nth_error_map in Ni, E. destruct (nth_error (begun l) i) as [x|] eqn:Xi; [|discriminate Ni]. destruct (nth_error (begun l) j) as [y|] eqn:Yj; [|discriminate E]. cbn in Ni, E. injection Ni as Ni. injection E as E.
+    destruct (Pl _ _ Xi) as (_ & _ & P1). destruct (Pl _ _ Yj) as (_ & _ & P2). apply (of_one _ _ _ _ _ a _ _ C); [exists x|exists y]; (split; [assumption|lia]).
 Qed.
+Lemma conn_std cu su l b : BConn (h1_back cu su) l b -> QARead.Run (std su) cu su l b.
+Proof. intros C. apply run_std. exact (conn_h1 _ _ _ _ C). Qed.
+Theorem up1_ok cu su : Up_ok_ (h1_back cu su) (Facts1 cu su) req_at1 req1.
+Proof. exact (up1_by _ _ _ _ (conn_std cu su)). Qed.
+Definition h1_back_ (r : rule) (cu : ccfg) (su : scfg) : back := back1 (QARead.Step r cu su).
+Lemma conn_rule r cu su l b : BConn (h1_back_ r cu su) l b -> QARead.Run r cu su l b.
+Proof. induction 1 as [|l s e s' _ IH S]; [constructor|exact (Run_step _ _ _ _ _ _ _ IH S)]. Qed.
+Theorem up1_rule r cu su : Up_ok_ (h1_back_ r cu su) (Wire_ r cu su) req_at1 req1.
+Proof. exact (up1_by _ _ _ _ (conn_rule r cu su)). Qed.
 Theorem up2_ok pol limit : Up_ok_ (h2_back pol limit) Conn2 req_at req2.
 Proof.
   constructor.
@@ -228,7 +274,7 @@ Definition before_of (k : config) (v : version) : before := match v with
   | Http2 => Before (h2_front (cf_policy k) (cf_limit k)) hst0 _ _ _ _ _ (down2_ok (cf_policy k) (cf_limit k))
   | Http3 => Before h3_front hst30 _ _ _ _ _ down3_ok end.
 Definition behind_of (k : config) (v : version) : behind := match v with
-  | Http1 => Behind (h1_back (cf_client k) (cf_server k)) _ Wire req_at1 rsp_at1 _ (up1_ok (cf_client k) (cf_server k))
+  | Http1 => Behind (h1_back (cf_client k) (cf_server k)) _ (Facts1 (cf_client k) (cf_server k)) req_at1 rsp_at1 _ (up1_ok (cf_client k) (cf_server k))
   | Http2 => Behind (h2_back (cf_policy k) (cf_limit k)) _ Conn2 req_at rsp_at _ (up2_ok (cf_policy k) (cf_limit k))
   | Http3 => Behind h3_back _ Up3_ req_at3 rsp_at3 _ up3_ok end.
 Section Pairs.

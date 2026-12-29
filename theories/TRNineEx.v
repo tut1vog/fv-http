@@ -16,7 +16,7 @@
       right and wrong with the same connections. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpect HFExpectConn HFExpectConnEx
-  HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Ex HFXH2PairEx QARead QAKeep QAPair QABound TREnds TRSafe TRBook TRCommon TRHop TRSurplusEx TRNumber TRStand TRAcross TROrigin TRCheck TRStreams HSH2Proj TRGate TRVia2 TRVia2Ex TRConn3 TRVia3Ex TRCross TRTalk TRNine.
+  HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Ex HFXH2PairEx QARead QAKeep QAPair QABound TREnds TRSafe TRPledge TRBook TRCommon TRHop TRSurplusEx TRNumber TRStand TRAcross TROrigin TRCheck TRStreams HSH2Proj TRGate TRVia2 TRVia2Ex TRConn3 TRVia3Ex TRCross TRTalk TRNine.
 From FvHttp Require HFXH3Free.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope nat_scope.
@@ -71,6 +71,16 @@ Proof.
   apply (sample1_of _ cut1_run); try (vm_compute; reflexivity). intros []; eexists.
   - split; [refine (W_file _ 0 0 (len ok3) true false _); vm_compute; auto|]. vm_compute. repeat split; lia.
   - split; [refine (W_give _ cut1 [] x1 true false _ _ _ _ (C_sent _ _ _)); [symmetry; apply app_nil_r|vm_compute; auto|vm_compute; lia]|]. vm_compute. repeat split; lia.
+Qed.
+(** With what the server is bound to take for whole ([TRPledge.Wire_]) it is
+    the same: it takes each request that it stands in. *)
+Theorem sample1_bound r cc sc t q m : Solid r -> (exists b, QARead.Run r cc sc t b) -> settledb t = true -> Sample (Wire t) q m -> Sample (Wire_ r cc sc t) q m.
+Proof.
+  intros So (b & R) S [A B C D E G]. constructor; auto.
+  - exact (settled_core r cc sc So _ _ R S A).
+  - intros b0. left. apply B.
+  - intros m' q' H. apply answers_same in H. exact (C _ _ H).
+  - intros b0. destruct (G b0) as (d & H & Q). exists d. split; [left; exact H|exact Q].
 Qed.
 Lemma idle1 : Core (Wire []).
 Proof. apply (hop_is _ _ _ (solid_std px) _ _ (proj2 (run_std _ _ _ _) (XR_here cl2 px))). assert (H : hop_fairb [] = true) by (vm_compute; reflexivity). unfold hop_fairb in H. rewrite !andb_true_iff in H. destruct H as [[A B] C]. split; [now apply boundaryb_iff|]. split; [now apply hopb_right|]. apply (endsb_right _ C). intros g []. Qed.

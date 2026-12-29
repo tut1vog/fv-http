@@ -11,7 +11,7 @@
       connections. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpect HFExpectConn HFExpectConnEx
-  HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXH2Ex HFXH2PairEx QARead QAKeep QAPair QABound TRBook TRCommon TRHop TRStand TROrigin TRObserve TRStreams TRGate TRVia2 TRVia2Ex TRConn3 TRVia3 TRVia3Ex TRCross TRTalk TRNine TRNineEx HFXBack HFXBackH1 HFXBackH2 HFXBackH3 TRBack TRBackKinds TRBackPlay.
+  HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front HFXH2Ex HFXH2PairEx QARead QAKeep QAPair QABound TRPledge TRBook TRCommon TRHop TRStand TROrigin TRObserve TRStreams TRGate TRVia2 TRVia2Ex TRConn3 TRVia3 TRVia3Ex TRCross TRTalk TRNine TRNineEx HFXBack HFXBackH1 HFXBackH2 HFXBackH3 TRBack TRBackKinds TRBackPlay.
 From FvHttp Require HFXH3Free HFH3Control HFH2Message HFH2Frames.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope nat_scope.
@@ -43,6 +43,12 @@ Lemma frun_of l b : XRun cl2 px l b -> FRun (h1_front cl2 px) jfresh l b.
 Proof. induction 1 as [|l b e b' _ IH S]; [constructor|exact (FR_step _ _ _ _ _ _ IH S)]. Qed.
 Lemma bconn_of l b : XRun cl2 px l b -> BConn (h1_back cl2 px) l b.
 Proof. induction 1 as [|l b e b' _ IH S]; [constructor|exact (BC_step (h1_back cl2 px) _ _ _ _ IH S)]. Qed.
+Lemma line1_bound : Sample (Facts1 cl2 px line1) q1 m1.
+Proof.
+  apply (sample1_bound _ _ _ _ _ _ (solid_std px)); [|vm_compute; reflexivity|exact sample1]. destruct line1_run as (b & R). exists b. apply run_std. exact R.
+Qed.
+Lemma idle1_bound : Core (Facts1 cl2 px []).
+Proof. refine (settled_core _ _ _ (solid_std px) _ _ (QARead.Run_here _ _ _) _ idle1). vm_compute. reflexivity. Qed.
 Definition down1 : down_ Http1.
 Proof.
   refine (Build_Two_down (h1_front cl2 px) _ _ _ (firstn 7 line1) (skipn 7 line1) (fun b => if b then 0 else 1) (fun b => HFXProxy.Whole (req_ b)) (fun b => if b then x0 else x1) q1 m1 _ _ _ _ _ _ _ _).
@@ -53,7 +59,7 @@ Proof.
   - intros []; reflexivity.
   - discriminate.
   - intros b m. rewrite firstn_skipn. split; [intros (-> & _); now destruct b|]. intros ->. split; [now destruct b|]. destruct b; vm_compute; lia.
-  - rewrite firstn_skipn. exact sample1.
+  - rewrite firstn_skipn. exact line1_bound.
 Defined.
 Definition up1 : up_ Http1.
 Proof.
@@ -63,8 +69,8 @@ Proof.
   - intros []; vm_compute; reflexivity.
   - intros []; reflexivity.
   - intros []; reflexivity.
-  - exact sample1.
-  - exact idle1.
+  - exact line1_bound.
+  - exact idle1_bound.
 Defined.
 
 (** ** HTTP/2 *)
