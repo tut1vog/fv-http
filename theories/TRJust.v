@@ -29,11 +29,12 @@
       wrong, and in an execution read alike every one is backed.
     - [just_core]: the facts of the connection then satisfy the core.
     - [core3_is]: when the core is satisfied in an execution read alike,
-      exactly: each declaration made too soon has met with nothing further,
-      no more of the message, no end and no reset ([Unmet]).
-    - [ended_same]: where the sender of a half comes to end or reset it, the
-      core alone finds the declarations there that were made too soon.  It
-      does so then, and not when they are made.
+      exactly: each declaration made too soon is of all that there ever
+      was of the message, and its sender did not give it up ([Unmet]).
+      One that turns out right is no contradiction, so the core does not
+      ask for grounds.
+    - [given_same]: where the sender of a half gives it up by a reset, the
+      core alone finds the declarations there that were made too soon.
     - [just_prefix], [unjust_stays]: what lacks its grounds lacks them
       whatever comes after.
     - [quiet_after]: once a sender has left the connection, nothing comes
@@ -120,22 +121,22 @@ End Two.
 
 (** ** HTTP/3: what is claimed, at its time *)
 Definition Reads_says (up : bool) (i : nat) (t1 : list cev) m : Prop := exists d, Decodes (rd up) i (xs t1) d /\ In m (msgs up false 0 (place 0 0 d (heard (rd up) i (xs t1)))).
-Definition Done_says (up : bool) (i : nat) (t1 : list cev) m : Prop := exists d x, Decodes (rd up) i (xs t1) d /\ Told (rd up) i t1 x /\ In m (msgs up true x (place 0 0 d (heard (rd up) i (xs t1)))).
+Definition Done_says (up : bool) (i : nat) (t1 : list cev) m : Prop := exists d, Decodes (rd up) i (xs t1) d /\ In m (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))).
 Lemma decodes_then who i (t t1 t2 : list cev) d : t = t1 ++ t2 -> Decodes who i (xs t1) d -> Decodes who i (xs t) d.
 Proof. intros ->. rewrite xs_app. intros D j fs E. destruct (D j fs E) as (s & f & I & S). exists s, f. split; [apply in_or_app; now left|exact S]. Qed.
 Theorem read_then up i t1 t2 m : is_req i -> Reads_says up i t1 m -> Conn3 (t1 ++ t2) (Says (claim3 i up m)).
 Proof. intros Rq (d & D & I). exact (N_read _ _ _ t1 t2 d _ Rq eq_refl (decodes_then _ _ _ _ _ _ eq_refl D) I). Qed.
 Theorem done_then up i t1 t2 m : is_req i -> Done_says up i t1 m -> Conn3 (t1 ++ CDone (rd up) i :: t2) (Says (claim3 i up m)).
-Proof. intros Rq (d & x & D & X & I). exact (N_done _ _ _ t1 t2 d x _ Rq eq_refl (decodes_then _ _ _ _ _ _ eq_refl D) X I). Qed.
+Proof. intros Rq (d & D & I). exact (N_done _ _ _ t1 t2 d _ Rq eq_refl (decodes_then _ _ _ _ _ _ eq_refl D) I). Qed.
 (** With what is decoded at any time in [t]. *)
-Definition Late_says (up : bool) (i : nat) (t1 t : list cev) m : Prop := exists d x, Decodes (rd up) i (xs t) d /\ Told (rd up) i t1 x /\ In m (msgs up true x (place 0 0 d (heard (rd up) i (xs t1)))).
+Definition Late_says (up : bool) (i : nat) (t1 t : list cev) m : Prop := exists d, Decodes (rd up) i (xs t) d /\ In m (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))).
 Theorem late_more up i t1 t2 m : Done_says up i t1 m -> Late_says up i t1 (t1 ++ t2) m.
-Proof. intros (d & x & D & X & I). exists d, x. split; [exact (decodes_then _ _ _ _ _ _ eq_refl D)|auto]. Qed.
+Proof. intros (d & D & I). exists d. split; [exact (decodes_then _ _ _ _ _ _ eq_refl D)|exact I]. Qed.
 
 (** ** Grounds *)
 (** All sections decoded, and a final message there, whole. *)
 Definition Justified3 (t : list cev) : Prop := forall up i t1 t2, is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> In (CEnd (rd up) i) t1 /\
-  exists d, Decodes (rd up) i (xs t1) d /\ (forall a z, ~ In (a, z, PHead None) (place 0 0 d (heard (rd up) i (xs t1)))) /\ exists f z, In (f, z, true, true) (msgs up true 1 (place 0 0 d (heard (rd up) i (xs t1)))).
+  exists d, Decodes (rd up) i (xs t1) d /\ (forall a z, ~ In (a, z, PHead None) (place 0 0 d (heard (rd up) i (xs t1)))) /\ exists f z, In (f, z, true, true) (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))).
 Definition Wrong_done (up : bool) (i : nat) (t1 : list cev) : Prop := ~ In (XFin (wr up) i) (xs t1).
 Theorem just_prefix t t' : Justified3 (t ++ t') -> Justified3 t.
 Proof. intros B up i t1 t2 Rq ->. apply (B up i t1 (t2 ++ t') Rq). now rewrite <- app_assoc. Qed.
@@ -186,9 +187,17 @@ Proof.
 Qed.
 
 (** ** Read alike *)
+Lemma noticed_dec who i (t : list cev) : {In (CEnd who i) t} + {~ In (CEnd who i) t}.
+Proof.
+  destruct (existsb (fun e => match e with CEnd w j => same_side w who && (j =? i) | _ => false end) t) eqn:Q; [left|right].
+  - apply existsb_exists in Q as ([x|w j|w j] & I & Q); try discriminate Q. apply andb_true_iff in Q as [Q1 Q2]. apply same_side_iff in Q1 as ->. apply Nat.eqb_eq in Q2 as ->. exact I.
+  - intros I. rewrite <- not_true_iff_false in Q. apply Q. apply existsb_exists. exists (CEnd who i). split; [exact I|]. rewrite Nat.eqb_refl. destruct who; reflexivity.
+Qed.
+(** The half was given up by its sender, not ended. *)
+Definition Gone (up : bool) (i : nat) (t : list cev) : Prop := ~ In (XFin (wr up) i) (xs t) /\ In (XReset (wr up) i) (xs t).
 (** What has not met with anything further. *)
 Definition Unmet (t : list cev) : Prop := forall up i t1 t2 d f z, is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> ~ In (CEnd (rd up) i) t1 -> Decodes (rd up) i (xs t) d ->
-  In (f, z, true, true) (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))) -> In (f, z, true, false) (msgs up false 0 (wrote3 up i t t)) /\ ~ In (XFin (wr up) i) (xs t) /\ ~ In (XReset (wr up) i) (xs t).
+  In (f, z, true, true) (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))) -> In (f, z, true, false) (msgs up false 0 (wrote3 up i t t)) /\ ~ Gone up i t.
 Lemma just_unmet t : Justified3 t -> Unmet t.
 Proof. intros B up i t1 t2 d f z Rq E N. destruct (N (proj1 (B _ _ _ _ Rq E))). Qed.
 Lemma prompted_unmet t : Prompted t -> Unmet t.
@@ -200,38 +209,31 @@ Hypothesis Sd : forall w, Sound3 w (xs t).
 Local Abbreviation full up i := (wrote3 up i t t).
 Lemma in_xs (e : xev) l : In e (xs l) <-> In (CX e) l.
 Proof. unfold xs. rewrite in_flat_map. split; [intros ([y| |] & Q1 & Q2); [destruct Q2 as [->|[]]; exact Q1|destruct Q2|destruct Q2]|]. intros I. exists (CX e). split; [exact I|now left]. Qed.
-Lemma fin_is w i : x_fin s w i = true <-> In (XFin w i) (xs t).
-Proof. pose proof (crun_x _ _ R) as X. split; [exact (fin_flag _ _ _ _ X)|exact (proj1 (flags_run _ _ X w i))]. Qed.
-Definition ends_ (up : bool) (i : nat) : nat := if x_fin s (wr up) i then 1 else 0.
-Definition Off (up : bool) (i : nat) : Prop := ~ In (XFin (wr up) i) (xs t) /\ In (XReset (wr up) i) (xs t).
-Lemma ends_one up i : In (XFin (wr up) i) (xs t) -> ends_ up i = 1.
-Proof. intros I. unfold ends_. now rewrite (proj2 (fin_is _ _) I). Qed.
-Lemma ends_none up i : ~ In (XFin (wr up) i) (xs t) -> ends_ up i = 0.
-Proof. intros I. unfold ends_. destruct (x_fin s (wr up) i) eqn:Q; [|reflexivity]. now destruct (I (proj1 (fin_is _ _) Q)). Qed.
+Definition Off (up : bool) (i : nat) : Prop := Gone up i t.
 Lemma heard_some up i t1 t2 : t = t1 ++ t2 -> forall x, In x (heard (rd up) i (xs t1)) -> fst x <> [].
 Proof. intros E x I. destruct (read_part t Sd up i _ _ E) as (r & Er). apply (proj2 (Sd (wr up)) i). rewrite Er. apply in_or_app. now left. Qed.
-Theorem done_some up i t1 t2 d x f z l h : t = t1 ++ t2 -> In (f, z, l, h) (msgs up true x (place 0 0 d (heard (rd up) i (xs t1)))) -> f < z.
+Theorem done_some up i t1 t2 d f z l h : t = t1 ++ t2 -> In (f, z, l, h) (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))) -> f < z.
 Proof. intros E. refine (msgs_some _ _ _ _ (fun a b p I => proj2 (place_some d _ (heard_some up i _ _ E) 0 0 a b p I)) 0 _ _ _ _ (place_sorted _ _ _ _)). Qed.
-Definition Of_ (c : @claim nat line3) : Prop := (exists up i k z' h', nth_error (msgs up false (ends_ up i) (full up i)) k = Some (c_from c, z', c_last c, h') /\ c_who c = Some i /\ c_line c = inl (i, up) /\ c_to c <= z' /\
+Definition Of_ (c : @claim nat line3) : Prop := (exists up i k z' h', nth_error (msgs up false 0 (full up i)) k = Some (c_from c, z', c_last c, h') /\ c_who c = Some i /\ c_line c = inl (i, up) /\ c_to c <= z' /\
     (c_ext c = Whole -> c_to c = z' /\ (c_last c = true -> ~ Off up i)) /\ (c_ext c = Broken -> c_last c = true /\ Off up i)) \/
   exists up i m, In m (cuts 0 (said (wr up) i (xs t))) /\ c = cut3 i up m.
 (** Part of what was written, or an interim response. *)
 Lemma of_open up i v k f z l h : Below v (full up i) -> nth_error (msgs up false 0 v) k = Some (f, z, l, h) -> Of_ (claim3 i up (f, z, l, h)).
 Proof.
-  intros B N. destruct (msgs_up up false false 0 (ends_ up i) _ _ 0 _ _ _ _ _ (Nat.le_0_l _) B (place_sorted _ _ _ _) (fun Q : false = true => False_ind _ (Bool.diff_false_true Q)) N) as (z' & h' & N' & Le & Wh & Lt & Lf). left. exists up, i, k, z', h'. cbn.
+  intros B N. destruct (msgs_up up false false 0 0 _ _ 0 _ _ _ _ _ (le_n 0) B (place_sorted _ _ _ _) (fun Q : false = true => False_ind _ (Bool.diff_false_true Q)) N) as (z' & h' & N' & Le & Wh & Lt & Lf). left. exists up, i, k, z', h'. cbn.
   split; [exact N'|]. repeat split; auto; destruct h; try discriminate; auto. intros ->. now specialize (Lt eq_refl).
 Qed.
-Lemma of_there up i k f z h0 e x : nth_error (msgs up e 0 (full up i)) k = Some (f, z, true, h0) -> x = ends_ up i -> ~ Off up i -> Of_ (claim3 i up (f, z + x, true, true)).
+Lemma of_there up i k f z h0 e : nth_error (msgs up e 0 (full up i)) k = Some (f, z, true, h0) -> ~ Off up i -> Of_ (claim3 i up (f, z, true, true)).
 Proof.
-  intros N -> No. pose proof (msgs_back _ _ _ _ _ _ _ _ N) as (_ & z0 & E & A). rewrite Nat.add_0_r in E. subst z0. left. exists up, i, k, (z + ends_ up i), false. cbn. split; [apply A|]. repeat split; auto; discriminate.
+  intros N No. pose proof (msgs_back _ _ _ _ _ _ _ _ N) as (_ & z0 & E & A). rewrite Nat.add_0_r in E. subst z0. specialize (A false 0). rewrite Nat.add_0_r in A. left. exists up, i, k, z, false. cbn. split; [exact A|]. repeat split; auto; discriminate.
 Qed.
 Hypothesis Un : Unmet t.
 Lemma conn3_there c : Conn3 t (Says c) -> Of_ c.
 Proof.
-  intros H. pose proof (crun_x _ _ R) as X. inversion H as [up i t1 t2 m Rq E I|up i t1 t2 m Rq E I|up i t1 t2 f z Rq E No I|up i t1 t2 d m Rq E D I|up i t1 t2 d x m Rq E D Xt I| |up i m I|up i m I]; subst c; try destruct m as [[[f z] l] h].
+  intros H. pose proof (crun_x _ _ R) as X. inversion H as [up i t1 t2 m Rq E I|up i t1 t2 m Rq E I|up i t1 t2 f z Rq E No I|up i t1 t2 d m Rq E D I|up i t1 t2 d m Rq E D I| |up i m I|up i m I]; subst c; try destruct m as [[[f z] l] h].
   - apply In_nth_error in I as (k & N). exact (of_open _ _ _ _ _ _ _ _ (said_part _ _ _ _ _ E) N).
   - assert (If : In (XFin (wr up) i) (xs t)) by (rewrite E, xs_app; apply in_or_app; right; now left). apply In_nth_error in I as (k & N). unfold wrote3 in N. rewrite <- (fin_all _ _ R Sd _ _ _ _ E) in N. fold (full up i) in N. destruct l.
-    + destruct (msgs_back _ _ _ _ _ _ _ _ N) as (-> & z0 & -> & A). refine (of_there up i k f z0 true true 1 _ (eq_sym (ends_one _ _ If)) (fun O => proj1 O If)). specialize (A true 0). now rewrite Nat.add_0_r in A.
+    + destruct (msgs_back _ _ _ _ _ _ _ _ N) as (-> & _). exact (of_there up i k f z true true N (fun O => proj1 O If)).
     + destruct (msgs_front _ _ _ _ _ _ _ _ N) as (-> & A). exact (of_open _ _ _ _ _ _ _ _ (said_part _ up i t [] (eq_sym (app_nil_r _))) (A false 0)).
   - assert (Nf : ~ In (XFin (wr up) i) (xs t)).
     { intros J. rewrite E, xs_app in J. apply in_app_or in J as [J|J]; [exact (No J)|]. change (In (XFin (wr up) i) (XReset (wr up) i :: xs t2)) in J. destruct J as [J|J]; [discriminate J|]. apply in_split in J as (a & b & J). rewrite E, xs_app in X. cbn [xs flat_map app] in X. fold (xs t2) in X. rewrite J in X.
@@ -241,10 +243,10 @@ Proof.
     assert (O : Off up' i') by (split; [exact Nf|rewrite E, xs_app; apply in_or_app; right; now left]). repeat split; auto; try discriminate; apply O.
   - apply In_nth_error in I as (k & N). exact (of_open _ _ _ _ _ _ _ _ (read_below _ Sd _ _ _ _ _ E D) N).
   - pose proof (read_below _ Sd up i _ _ _ E D) as B. pose proof I as I0. apply In_nth_error in I as (k & N). destruct l; [|destruct (msgs_front _ _ _ _ _ _ _ _ N) as (-> & A); exact (of_open _ _ _ _ _ _ _ _ B (A false 0))].
-    destruct (msgs_back _ _ _ _ _ _ _ _ N) as (-> & z0 & -> & A). destruct Xt as [[-> Ic]|[-> Nc]].
-    + pose proof (told_fin _ _ _ _ _ _ R E Ic) as If. assert (If' : In (XFin (wr up) i) (xs t)) by (rewrite E, xs_app; apply in_or_app; now left). specialize (A true 0). rewrite Nat.add_0_r in A.
-      destruct (read3_said _ _ R Sd up i true _ _ _ _ _ _ _ _ E (fun _ => Ic) D A) as (z' & h' & N' & _ & Ez). rewrite (Ez eq_refl). exact (of_there up i k f z' h' false 1 N' (eq_sym (ends_one _ _ If')) (fun O => proj1 O If')).
-    + rewrite Nat.add_0_r in *. destruct (Un _ _ _ _ _ _ _ Rq E Nc D I0) as (J & Nf & Nr). apply In_nth_error in J as (k' & N'). replace z0 with (z0 + 0) by apply Nat.add_0_r. exact (of_there up i k' f z0 false false 0 N' (eq_sym (ends_none _ _ Nf)) (fun O => Nr (proj2 O))).
+    destruct (msgs_back _ _ _ _ _ _ _ _ N) as (-> & _). destruct (noticed_dec (rd up) i t1) as [Ic|Nc].
+    + pose proof (told_fin _ _ _ _ _ _ R E Ic) as If. assert (If' : In (XFin (wr up) i) (xs t)) by (rewrite E, xs_app; apply in_or_app; now left).
+      destruct (read3_said _ _ R Sd up i true _ _ _ _ _ _ _ _ E (fun _ => Ic) D N) as (z' & h' & N' & _ & Ez). rewrite (Ez eq_refl). exact (of_there up i k f z' h' false N' (fun O => proj1 O If')).
+    + destruct (Un _ _ _ _ _ _ _ Rq E Nc D I0) as (J & Ng). apply In_nth_error in J as (k' & N'). exact (of_there up i k' f z false false N' Ng).
   - right. eauto.
   - right. exists up, i, m. split; [|reflexivity]. destruct (read_part t Sd up i t [] ltac:(now rewrite app_nil_r)) as (r & Er). rewrite Er, cuts_app. apply in_or_app. now left.
 Qed.
@@ -269,20 +271,18 @@ Qed.
 End Alike.
 Theorem core3_is t s : CRun t s -> (forall w, Sound3 w (xs t)) -> (Core (Conn3 t) <-> Unmet t).
 Proof.
-  intros R Sd. split; [|exact (unmet_core _ _ R Sd)]. intros C up i t1 t2 d f z Rq E N D I. pose proof (done_some _ Sd _ _ _ _ _ _ _ _ _ _ E I) as Fz.
-  assert (No : ~ (In (CX (XFin (wr up) i)) t \/ In (CX (XReset (wr up) i)) t)) by (intros A; exact (early3_out _ _ R Sd _ _ _ _ _ _ _ Rq E N D I Fz A C)).
-  split; [|split; intros J; apply in_xs in J; tauto]. pose proof I as I0. apply In_nth_error in I as (k & Nk). destruct (msgs_back _ _ _ _ _ _ _ _ Nk) as (_ & z0 & Ez & A). rewrite Nat.add_0_r in Ez. subst z0. specialize (A false 0). rewrite Nat.add_0_r in A.
+  intros R Sd. split; [|exact (unmet_core _ _ R Sd)]. intros C up i t1 t2 d f z Rq E N D I. pose proof (done_some _ Sd _ _ _ _ _ _ _ _ _ E I) as Fz.
+  split; [|intros [Nf J]; exact (early3_out _ _ R Sd _ _ _ _ _ _ _ Rq E D I Fz J Nf C)]. pose proof I as I0. apply In_nth_error in I as (k & Nk). destruct (msgs_back _ _ _ _ _ _ _ _ Nk) as (_ & z0 & Ez & A). rewrite Nat.add_0_r in Ez. subst z0. specialize (A false 0). rewrite Nat.add_0_r in A.
   destruct (read3_said _ _ R Sd up i false _ _ _ _ _ _ _ _ E ltac:(discriminate) D A) as (z' & h' & N' & Le & _). apply nth_error_In in N'. destruct (msgs_in _ _ _ _ _ _ _ _ N') as [[_ ->]|[Q _]]; [|discriminate Q].
-  destruct (Nat.eq_dec z z') as [->|Ne]; [exact N'|]. exfalso. refine (short3_out _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rq E D (or_intror (conj eq_refl N)) I0 N' _ _ C); lia.
+  destruct (Nat.eq_dec z z') as [->|Ne]; [exact N'|]. exfalso. refine (short3_out _ _ _ _ _ _ _ _ _ _ _ _ _ Rq E D I0 N' _ _ C); lia.
 Qed.
 Theorem just_core t s : CRun t s -> (forall w, Sound3 w (xs t)) -> Justified3 t -> Core (Conn3 t).
 Proof. intros R Sd B. exact (proj2 (core3_is _ _ R Sd) (just_unmet _ B)). Qed.
-(** Where the sender comes to an end, the core finds what was too soon. *)
-Theorem ended_same t s up i t1 t2 m : CRun t s -> (forall w, Sound3 w (xs t)) -> Core (Conn3 t) -> is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> Late_says up i t1 t m -> snd (fst m) = true ->
-  In (XFin (wr up) i) (xs t) \/ In (XReset (wr up) i) (xs t) -> In (CEnd (rd up) i) t1.
+(** Where the sender gives up, the core finds what was too soon. *)
+Theorem given_same t s up i t1 t2 m : CRun t s -> (forall w, Sound3 w (xs t)) -> Core (Conn3 t) -> is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> Late_says up i t1 t m -> snd (fst m) = true -> Gone up i t -> In (CEnd (rd up) i) t1.
 Proof.
-  intros R Sd C Rq E (d & x & D & Xt & I) L A. destruct Xt as [[_ J]|[-> N]]; [exact J|]. exfalso. destruct m as [[[f z] l] h]. cbn in L. subst l. destruct (msgs_in _ _ _ _ _ _ _ _ I) as [[_ ->]|[Q _]]; [|discriminate Q].
-  destruct (proj1 (core3_is _ _ R Sd) C _ _ _ _ _ _ _ Rq E N D I) as (_ & Nf & Nr). tauto.
+  intros R Sd C Rq E (d & D & I) L G. destruct (noticed_dec (rd up) i t1) as [J|N]; [exact J|]. exfalso. destruct m as [[[f z] l] h]. cbn in L. subst l. destruct (msgs_in _ _ _ _ _ _ _ _ I) as [[_ ->]|[Q _]]; [|discriminate Q].
+  exact (proj2 (proj1 (core3_is _ _ R Sd) C _ _ _ _ _ _ _ Rq E N D I) G).
 Qed.
 
 (** ** What was decoded afterwards *)
@@ -294,13 +294,13 @@ Proof.
 Qed.
 Theorem late_same t s up i t1 t2 m : CRun t s -> (forall w, Sound3 w (xs t)) -> Justified3 t -> is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> (Late_says up i t1 t m <-> Done_says up i t1 m).
 Proof.
-  intros R Sd J Rq E. split; [|rewrite E; apply late_more]. intros (d & x & D & Xt & I). destruct (J _ _ _ _ Rq E) as (_ & d1 & D1 & Kn & _). exists d1, x. split; [exact D1|]. split; [exact Xt|]. destruct m as [[[f z] l] h].
+  intros R Sd J Rq E. split; [|rewrite E; apply late_more]. intros (d & D & I). destruct (J _ _ _ _ Rq E) as (_ & d1 & D1 & Kn & _). exists d1. split; [exact D1|]. destruct m as [[[f z] l] h].
   assert (B : Below (place 0 0 d (heard (rd up) i (xs t1))) (place 0 0 d1 (heard (rd up) i (xs t1)))).
   { rewrite <- (app_nil_r (heard (rd up) i (xs t1))) at 2. apply place_below. intros j fs [_ Lj] Q. pose proof (decode_right _ Sd up i _ _ _ D Q) as W. unfold written in W. destruct (nth_error (sayings (wr up) i (xs t)) j) as [[[txt u] o]|] eqn:N; [|discriminate W]. subst o.
     destruct (D _ _ Q) as (sc & fb & Id & Es). apply in_split in Id as (a & b & Id). destruct (Sd (wr up)) as [[_ C] _]. destruct (C _ _ _ _ _ _ Id) as (txt' & blk & N'). rewrite Es, N in N'. injection N' as -> ->.
     destruct (read_part _ Sd up i _ _ E) as (r & Er). assert (Nh : nth_error (heard (rd up) i (xs t1)) j = Some (txt', UFrame (FHeaders blk))) by (rewrite <- (nth_error_app1 _ r Lj), <- Er, said_sayings, nth_error_map, N; reflexivity).
     pose proof (place_known _ _ _ _ Kn _ _ _ Nh) as Q1. cbn in Q1. destruct (d1 j) as [fs1|] eqn:Q2; [|now destruct Q1]. pose proof (decode_right _ Sd up i _ _ _ (decodes_then _ _ _ _ _ _ E D1) Q2) as W1. unfold written in W1. rewrite N in W1. congruence. }
-  pose proof (msgs_in _ _ _ _ _ _ _ _ I) as Hh. apply In_nth_error in I as (k & N). destruct (msgs_up up true true x x _ _ 0 _ _ _ _ _ (le_n x) B (place_sorted _ _ _ _) (fun _ => conj eq_refl (place_length _ _ _ _ _)) N) as (z' & h' & N' & _ & Wh & _). apply nth_error_In in N'. pose proof (msgs_in _ _ _ _ _ _ _ _ N') as Hh'.
+  pose proof (msgs_in _ _ _ _ _ _ _ _ I) as Hh. apply In_nth_error in I as (k & N). destruct (msgs_up up true true 0 0 _ _ 0 _ _ _ _ _ (le_n 0) B (place_sorted _ _ _ _) (fun _ => conj eq_refl (place_length _ _ _ _ _)) N) as (z' & h' & N' & _ & Wh & _). apply nth_error_In in N'. pose proof (msgs_in _ _ _ _ _ _ _ _ N') as Hh'.
   assert (h = true /\ h' = true) as [-> ->] by (split; [destruct Hh as [[_ ->]|[_ ->]]|destruct Hh' as [[_ ->]|[_ ->]]]; reflexivity). rewrite (Wh eq_refl). exact N'.
 Qed.
 
@@ -368,19 +368,16 @@ Qed.
 Theorem supports_end t s who i : CRun t s -> (Supports (fun _ => True) who (View who t) (All_read who i) <-> In (CEnd who i) t).
 Proof.
   intros R. assert (O : own who (CEnd who i) = true) by (destruct who; reflexivity). split.
-  - intros [_ H]. assert (Dc : {In (CEnd who i) t} + {~ In (CEnd who i) t}).
-    { destruct (existsb (fun e => match e with CEnd w j => same_side w who && (j =? i) | _ => false end) t) eqn:Q; [left|right].
-      - apply existsb_exists in Q as ([x|w j|w j] & I & Q); try discriminate Q. apply andb_true_iff in Q as [Q1 Q2]. apply same_side_iff in Q1 as ->. apply Nat.eqb_eq in Q2 as ->. exact I.
-      - intros I. rewrite <- not_true_iff_false in Q. apply Q. apply existsb_exists. exists (CEnd who i). split; [exact I|]. rewrite Nat.eqb_refl. destruct who; reflexivity. }
-    destruct Dc as [I|N]; [exact I|exfalso]. rewrite <- (opposite_twice who) in N. destruct (unended_run (opposite who) i _ _ R N) as (s' & R' & _). destruct (H (unended (opposite who) i t)) as [If _]; [|exact I|].
+  - intros [_ H].
+    destruct (noticed_dec who i t) as [I|N]; [exact I|exfalso]. rewrite <- (opposite_twice who) in N. destruct (unended_run (opposite who) i _ _ R N) as (s' & R' & _). destruct (H (unended (opposite who) i t)) as [If _]; [|exact I|].
     + split; [eauto|]. rewrite <- (opposite_twice who) at 1 3. apply unended_view.
     + apply in_xs in If. unfold unended in If. apply filter_In in If as [_ If]. cbn in If. rewrite Nat.eqb_refl in If. destruct who; discriminate If.
   - intros I. split; [exists t; repeat split; eauto|]. intros h [(sh & Rh) Vh] _. refine (end_all _ _ _ _ Rh _). apply (view_in who h _ O). rewrite Vh. now apply view_in.
 Qed.
 (** The final message on that half, as its sender wrote it, whole. *)
-Definition There (up : bool) (i f z : nat) (h : list cev) : Prop := All_read (rd up) i h /\ In (f, z, true, true) (msgs up true 1 (wrote3 up i h h)).
+Definition There (up : bool) (i f z : nat) (h : list cev) : Prop := All_read (rd up) i h /\ In (f, z, true, true) (msgs up true 0 (wrote3 up i h h)).
 Definition Evidence3 (up : bool) (i : nat) (t1 : list cev) (d : nat -> option (list field)) (f z : nat) : Prop := In (CEnd (rd up) i) t1 /\ Decodes (rd up) i (xs t1) d /\ (forall a z, ~ In (a, z, PHead None) (place 0 0 d (heard (rd up) i (xs t1)))) /\
-  In (f, z, true, true) (msgs up true 1 (place 0 0 d (heard (rd up) i (xs t1)))).
+  In (f, z, true, true) (msgs up true 0 (place 0 0 d (heard (rd up) i (xs t1)))).
 Theorem just_is t : Justified3 t <-> forall up i t1 t2, is_req i -> t = t1 ++ CDone (rd up) i :: t2 -> exists d f z, Evidence3 up i t1 d f z.
 Proof. split; intros H up i t1 t2 Rq E; [destruct (H _ _ _ _ Rq E) as (I & d & D & K & f & z & J); exists d, f, z; repeat split; auto|destruct (H _ _ _ _ Rq E) as (d & f & z & I & D & K & J); split; [exact I|]; exists d; eauto]. Qed.
 (** With a contract that both ends cut and decode alike, the evidence
@@ -390,8 +387,8 @@ Proof.
   intros R Sd (I & D & _ & J). split; [exists t; split; [split; [eauto|reflexivity]|exact Sd]|]. intros h [(sh & Rh) Vh] Sh. assert (O : own (rd up) (CEnd (rd up) i) = true) by (destruct up; reflexivity).
   assert (Ih : In (CEnd (rd up) i) h) by (apply (view_in (rd up) h _ O); rewrite Vh; now apply view_in). split; [exact (end_all _ _ _ _ Rh Ih)|].
   assert (Dh : Decodes (rd up) i (xs h) d) by (apply (proj2 (view_decodes _ _ _ _)); rewrite Vh; exact (proj1 (view_decodes _ _ _ _) D)). assert (Hh : heard (rd up) i (xs h) = heard (rd up) i (xs t)) by (rewrite view_heard, Vh; symmetry; apply view_heard).
-  apply In_nth_error in J as (k & N). destruct (msgs_back _ _ _ _ _ _ _ _ N) as (_ & z0 & -> & A). specialize (A true 0). rewrite Nat.add_0_r, <- Hh in A.
-  destruct (read3_said _ _ Rh Sh up i true h [] d _ _ _ _ _ (eq_sym (app_nil_r h)) (fun _ => Ih) Dh A) as (z' & h' & N' & _ & Ez). rewrite (Ez eq_refl). destruct (msgs_back _ _ _ _ _ _ _ _ N') as (_ & z1 & Q & A'). rewrite Nat.add_0_r in Q. subst z1. exact (nth_error_In _ _ (A' true 1)).
+  apply In_nth_error in J as (k & N). destruct (msgs_back _ _ _ _ _ _ _ _ N) as (_ & z0 & -> & A). specialize (A true 0). rewrite <- Hh in A. rewrite !Nat.add_0_r in *.
+  destruct (read3_said _ _ Rh Sh up i true h [] d _ _ _ _ _ (eq_sym (app_nil_r h)) (fun _ => Ih) Dh A) as (z' & h' & N' & _ & Ez). rewrite (Ez eq_refl). destruct (msgs_back _ _ _ _ _ _ _ _ N') as (_ & z1 & Q & A'). rewrite Nat.add_0_r in Q. subst z1. specialize (A' true 0). rewrite Nat.add_0_r in A'. exact (nth_error_In _ _ A').
 Qed.
 (** Grounds are an end's own: they are the same wherever its view is. *)
 Theorem evidence_own up i t t' d f z : View (rd up) t = View (rd up) t' -> Evidence3 up i t d f z -> Evidence3 up i t' d f z.
@@ -418,12 +415,12 @@ Qed.
 (** ** Backed *)
 (** What a sender has committed itself to in its messages by the end of a
     trace, and what its last event declares. *)
-Definition held3 (t1 : list cev) (c : @claim nat line3) : Prop := exists up i m, is_req i /\ c = claim3 i up m /\ (In m (msgs up false 0 (wrote3 up i t1 t1)) \/ In (XFin (wr up) i) (xs t1) /\ In m (msgs up true 1 (wrote3 up i t1 t1))).
+Definition held3 (t1 : list cev) (c : @claim nat line3) : Prop := exists up i m, is_req i /\ c = claim3 i up m /\ (In m (msgs up false 0 (wrote3 up i t1 t1)) \/ In (XFin (wr up) i) (xs t1) /\ In m (msgs up true 0 (wrote3 up i t1 t1))).
 Definition declared3 (t1 : list cev) (c : @claim nat line3) : Prop := exists up i f z t0, is_req i /\ t1 = t0 ++ [CDone (rd up) i] /\ c = claim3 i up (f, z, true, true) /\ Done_says up i t0 (f, z, true, true).
 Theorem just_backed t s : CRun t s -> (forall t1 t2, t = t1 ++ t2 -> Alike t1) -> Justified3 t -> Backed held3 declared3 t.
 Proof.
-  intros R Sd J t1 t2 c E (up & i & f & z & t0 & Rq & -> & -> & d & x & D & Xt & I) _. exists (claim3 i up (f, z, true, true)). split; [|repeat split; reflexivity]. rewrite <- app_assoc in E. destruct (J _ _ _ _ Rq E) as (Ic & _). destruct Xt as [[-> _]|[_ N]]; [|destruct (N Ic)].
-  pose proof R as R0. rewrite E in R0. destruct (crun_split _ _ _ R0) as (s0 & R1). apply In_nth_error in I as (k & N). destruct (msgs_back _ _ _ _ _ _ _ _ N) as (_ & z0 & -> & A). specialize (A true 0). rewrite Nat.add_0_r in A.
-  destruct (read3_said _ _ R1 (Sd _ _ E) up i true t0 [] d _ _ _ _ _ (eq_sym (app_nil_r t0)) (fun _ => Ic) D A) as (z' & h' & N' & _ & Ez). rewrite (Ez eq_refl). destruct (msgs_back _ _ _ _ _ _ _ _ N') as (_ & z1 & Q & A'). rewrite Nat.add_0_r in Q. subst z1. exists up, i, (f, z' + 1, true, true). split; [exact Rq|]. split; [reflexivity|]. right.
-  assert (Ex : xs (t0 ++ [CDone (rd up) i]) = xs t0) by (rewrite xs_app; apply app_nil_r). split; [rewrite Ex; exact (told_fin _ _ _ _ t0 [] R1 (eq_sym (app_nil_r t0)) Ic)|]. unfold wrote3 in *. rewrite Ex. exact (nth_error_In _ _ (A' true 1)).
+  intros R Sd J t1 t2 c E (up & i & f & z & t0 & Rq & -> & -> & d & D & I) _. exists (claim3 i up (f, z, true, true)). split; [|repeat split; reflexivity]. rewrite <- app_assoc in E. destruct (J _ _ _ _ Rq E) as (Ic & _).
+  pose proof R as R0. rewrite E in R0. destruct (crun_split _ _ _ R0) as (s0 & R1). apply In_nth_error in I as (k & N). destruct (msgs_back _ _ _ _ _ _ _ _ N) as (_ & z0 & -> & A). specialize (A true 0). rewrite !Nat.add_0_r in *.
+  destruct (read3_said _ _ R1 (Sd _ _ E) up i true t0 [] d _ _ _ _ _ (eq_sym (app_nil_r t0)) (fun _ => Ic) D A) as (z' & h' & N' & _ & Ez). rewrite (Ez eq_refl). destruct (msgs_back _ _ _ _ _ _ _ _ N') as (_ & z1 & Q & A'). rewrite Nat.add_0_r in Q. subst z1. exists up, i, (f, z', true, true). split; [exact Rq|]. split; [reflexivity|]. right.
+  assert (Ex : xs (t0 ++ [CDone (rd up) i]) = xs t0) by (rewrite xs_app; apply app_nil_r). split; [rewrite Ex; exact (told_fin _ _ _ _ t0 [] R1 (eq_sym (app_nil_r t0)) Ic)|]. unfold wrote3 in *. rewrite Ex. specialize (A' true 0). rewrite Nat.add_0_r in A'. exact (nth_error_In _ _ A').
 Qed.
