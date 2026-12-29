@@ -6130,6 +6130,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Src.v`
 
 `queued_frame`、`delivered_frame`、`heard_is_said`、`delivery_source`、`fit_request_source`、`mix_second_source`。
+### `theories/HSH3Cut.v`
+
+`check_cons`、`check_app`、`final_from_check`、`cut_is_a_run`、`cut_writes_client`、`cut_reads_server`、`cut_writes_server`、`cut_reads_client`、`cut_ids`、`cut_final`、`cut_one_control_client`、`cut_one_control_server`、`cut_says_both_client`、`cut_says_both_server`、`cut_takes_both_client`、`cut_takes_both_server`、`cut_early_writes_server`、`cut_early_writes_client`、`cut_early_server`、`cut_early_client`、`cut_client_conforms`、`cut_server_conforms`、`cut_is_a_pair`、`cut_no_instruction_read`、`cut_waiting_when_abandoned`、`cut_at`、`cut_abandon_at`、`cut_after_abandon`、`cut_zero_never_delivered`、`cut_cancel_sent`、`cut_stops_stream0`、`cut_no_more_reads`、`cut_stream4_whole`、`cut_zero_unanswered`。
+### `theories/HSH3Fin.v`
+
+`fin_upto4`、`fin_zero_ends`、`fin_order`、`fin_records`、`a4_layout`、`a4_valid`、`fin_events`、`fin_exchange_zero`、`fin_exchange_four`、`fin_four_complete_early`、`mix_completes_in_reverse`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
