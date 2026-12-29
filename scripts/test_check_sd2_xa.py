@@ -39,6 +39,7 @@ class T(unittest.TestCase):
     def test_class(self): self.bad("meets clauses of the definition", lambda x, u: u["PH-41"]["D"]["classes"].append("D_attribution"))
     def test_origin(self): self.bad("DA_other has a premise (writer) without", lambda x, u: u["PH-42"]["D"]["clauses"][0].update(writer=[]))
     def test_foreign_premise(self): self.bad("DM_inside has a premise (reader) without", lambda x, u: u["PH-05"]["D"]["clauses"][0].update(reader=["F-007"]))
+    def test_recheck(self): self.bad("SD2-F48: no such stage", lambda x, u: x["recheck"][0]["stages"].append("PH-06 Z"))
     def test_table(self): self.bad("has not the table units", lambda x, u: None, doc=IN[4].replace("| PH-05 |", "| PH-5 |"))
 
     def test_results(self):

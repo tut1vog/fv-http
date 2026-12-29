@@ -90,6 +90,7 @@ def tables(reg):
     t["lost"] = ["| 单元 | 保留的事实 | 丢失的事实 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if of(u) == "TP" and u["E"]["level"] == "E1"]
     t["reached"] = ["| 单元 | 执行里有的 | 还没有的 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if u["E"]["level"] == "E2"]
     t["gaps"] = ["| 编号 | 现状 | 影响 | 依据 |", "| --- | --- | --- | --- |"] + [f"| {g} | {x['what']} | {x['blocks']} | {joint(f'`{a}`' for a in x['theorems']) or '按定义核对'} |" for g, x in reg["gaps"].items()]
+    t["recheck"] = ["| 待定事项 | 受影响的单元与阶段 | 内容 |", "| --- | --- | --- |"] + [f"| {x['finding']} | {joint(x['stages']) or '无'} | {x['what']} |" for x in reg["recheck"]]
     return {a: "\n".join(b) for a, b in t.items()}
 
 
@@ -181,6 +182,10 @@ def check(reg, bench, evid, hist, doc, has, lock):
         for t in x["theorems"]:
             if not has(t):
                 say(f"{g}: no theorem {t}")
+    known = {f"{u['id']} {s['name'].split()[0]}" for u in reg["units"] for s in u["stages"]} | set(ids) | {"全部 V+ 与 V-"}
+    for x in reg["recheck"]:
+        if not set(x["stages"]) <= known:
+            say(f"{x['finding']}: no such stage")
     want = tables(reg)
     got = {m[2]: m[3] for m in BLOCK.finditer(doc)}
     for k, t in want.items():
