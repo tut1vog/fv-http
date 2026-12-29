@@ -330,6 +330,8 @@
 | `theories/HXWriteEx.v` | HFX98（G1）：两端结束位置不同则 SD 核心条件不成立；不合规写法可达；一个请求被读成两个 |
 | `theories/HXReply.v` | HFX99–HFX103（G3、G6）：响应写出规则与最终性规则可替换；取标准值时与 `HXWrite.WRun`、`XRun` 双向相同；`Client_final`、`Server_done` |
 | `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead` |
+| `theories/HFXBudget.v` | HFX109–HFX111：HTTP/3 合规的加强条件 `H3Budgeted`，阻塞流上限取自 SETTINGS；推出 `H3Conforms`；两端上限相同 |
+| `theories/HFXBudgetEx.v` | HFX112：满足加强条件的执行；满足 `H3Conforms` 而不满足加强条件的执行 |
 | `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同；客户端先于服务器认定最终响应 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
