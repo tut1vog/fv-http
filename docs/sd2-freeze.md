@@ -1,6 +1,6 @@
 # SD 2.0 冻结报告
 
-**状态：草稿。** 用户 2026-12-29 批准进入正式冻结流程。冻结提交在 PR 989 合入后填写，此前不生效。
+**状态：已冻结，自本报告合入 main 起生效。** 用户 2026-12-29 批准进入正式冻结流程。
 
 ## 一、定位
 
@@ -25,13 +25,30 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 冻结提交 | 待 PR 989 合入后填写 |
+| 冻结提交 | `4f51503e525283cc3dfd6dd337d8fc85eee083ea`（main，第一个同时包含下面两个 PR 的提交） |
 | 核心迁移 | PR 990 |
 | 历史评价与不可约性 | PR 989 |
 
 定义所在文件在冻结提交上的内容标识（`git rev-parse <提交>:<文件>`）：
 
-（待填）
+| 文件 | 内容 | 标识 |
+| --- | --- | --- |
+| `theories/TRCommon.v` | 事实、`Core`、`Known`、`Life` | `970f37387117d04afbc74db0dd98c9f1a0066673` |
+| `theories/TRDesync.v` | 行为与 `Desync` | `0e6a70da6dfdf0f1120dd3fa689c632cecd1e2c0` |
+| `theories/TRUnits.v` | `Desync_u`、无来源消费 | `dcbba2d68d2416812c8b3cf844c7d0d8184a0a95` |
+| `theories/TRBreach.v` | `Breach` | `898cd55f23a67d2a62ec74ab865033f8ceee8a58` |
+| `theories/TRPledge.v` | HTTP/1.1 请求方向的边界承诺 | `7a7d9b7accd4a0239793bd41965d47b888768a7b` |
+| `theories/TRBreachVia.v` | 代理转交的登记 `Told` | `62527d399fef3577aef40f3da1c8e9867dfcb6fd` |
+| `theories/TRDesyncVia.v` | 代理的行为 `Deeds` | `2df1b791c538ed36f6af8bf5cc9a1e504b3bb1a0` |
+| `theories/TRCross.v` | 代理的事实 `Whole_run` | `7ffd9e0cb54ecb2cce52a0f320834a606325cf0e` |
+| `theories/TRDesyncPair.v` | 两侧的提取 `facts_all` | `ab124758c602469dcec617368a85208c31a9846e` |
+| `theories/TRUnitsPair.v` | 加入无来源消费的提取 | `48a75554106c5c3c8c56094dbc83c66d6b961df4` |
+| `theories/TRFreeSide.v` | HTTP/2 两侧 | `98bbe3ceaf9e839e94046ae6cf031e9cc4676352` |
+| `theories/TRFreePair.v` | `nine_facts`、`nine_desync` 与最终定理 | `3e2a5c9f0c2fefd16121f42e93df875314dc1e22` |
+| `theories/TRPrefix.v` | 不可修复 | `f5bf4b68391a6df5a6030457d9843024b081b511` |
+| `theories/TRFiveDomain.v` | 不可约性 | `21e16475b2528dacbd4a73018e47d77698a086f3` |
+
+SD2-F55、F56、F57 是冻结提交之后的文档修订，随本报告合入；它们只改说明，没有改动任何理论文件。以本报告合入时的文档为准。
 
 冻结的是第二节标为“是”的定义，以及第四节定理的陈述；证明可以改进。改动冻结的定义须发布新版本并重新评审。
 
@@ -46,7 +63,7 @@
 | Core 与 Known 成立时，沿登记的关系归属逐跳一致 | `TRCommon.core_through` | 任意事实集合 |
 | 五项成立，且每个行为都有相应的声明 ⇒ 没有失步 | `TRHistMade.five_enough_u`；不含无来源消费为 `TRTwice.five_enough` | 任意事实集合与行为集合，不依赖 `BRun`；前提是 `TRTwice.Backed` |
 | 五项与原来的六项等价 | `TRFiveVia.six_nine` | 九种组合；HTTP/3 一侧读到的帧不为空 |
-| 五项各有一个只违反它、且确为失步的执行 | X-A，PR 989 | 一个扩展的 HTTP/1.1 代理执行域 |
+| 五项各有一个只违反它、且确为失步的执行 | `TRFiveDomain.each_needed` | 一个扩展的 HTTP/1.1 代理执行域 |
 
 正式引用用 `nine_units` 与 `nine_units_core`，它们包含无来源消费；`nine_breach` 与 `nine_core` 不包含。
 
@@ -75,7 +92,7 @@
 | `Secure_b` 迁移到最终事实提取 | 未完成，不阻碍冻结 |
 | 真实软件的安全性证明 | 由 IV 后续负责 |
 
-历史数据见 [`sd2-x-a.md`](sd2-x-a.md)。三类结论的强度不同：历史识别针对机制，等价针对九种组合，不可约只针对一个执行域。**不可约不等于最小可能的定义。**
+历史数据见 [`sd2-x-a-report.md`](sd2-x-a-report.md)。三类结论的强度不同：历史识别针对机制，等价针对九种组合，不可约只针对一个执行域。**不可约不等于最小可能的定义。**
 
 ## 七、已知限制
 

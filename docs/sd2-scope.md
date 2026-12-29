@@ -1,6 +1,6 @@
 # SD 2.0 的适用范围、可信前提与证明强度
 
-**状态：冻结验收材料。** 定义见 [`sd2-definition.md`](sd2-definition.md)，推导与见证见 [`sd2-x.md`](sd2-x.md)。
+**状态：随 SD 2.0 冻结，冻结记录见 [`sd2-freeze.md`](sd2-freeze.md)。** 定义见 [`sd2-definition.md`](sd2-definition.md)，推导与见证见 [`sd2-x.md`](sd2-x.md)。
 
 ## 一、最终结论
 
