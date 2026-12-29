@@ -346,7 +346,7 @@
 
 HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit.H3Fit` 里，只要某处交付了一个字段段，就存在一个文本与一个字段块，使得：读方在那条通道的那个位置上读到的正是它们；写方在**同一序号**上写出了同样的字节，并且声明的就是被交付的那组字段；这些字节是该通道字节序列上一段**确定且非空**的区间；该端在这条流上的任何别的位置都不覆盖这段里的任何一个字节；其后不再有同一流同一位置的第二次交付。
 
-一句话：一个被交付的字段段只有一个来源，而且要再读到它就必须连别的字节一起读。SD 线可以直接引用这一条，不必再走 `HSH3Once.delivered_once`、`HSH3Byte.place_bytes`、`HSH3Byte.place_once`、`HSH3Fit.fit_origin_client` 这几步。具体数字见 `HSH3Src.fit_request_source`（8 字节）与 `HSH3Src.mix_second_source`（13 字节）。归属与消息实例仍在模型之外（F311、F312、F337），域上的三项判定仍是 OPEN（F315、F336）。
+一句话：**每次字段段交付均对应唯一的 HEADERS 帧读取位置，该位置具有确定且非空的对端写出字节区间，同一位置不会重复交付。**两点限定：内容相同的字段段仍然可以出现在不同位置（区间不同只说明是不同的读取单元实例）；QPACK 动态表所提供的信息依赖**不**包含在这段 HEADERS 帧区间内。SD 线可以直接引用这一条，不必再走 `HSH3Once.delivered_once`、`HSH3Byte.place_bytes`、`HSH3Byte.place_once`、`HSH3Fit.fit_origin_client` 这几步。具体数字见 `HSH3Src.fit_request_source`（8 字节）与 `HSH3Src.mix_second_source`（13 字节）。归属与消息实例仍在模型之外（F311、F312、F337），域上的三项判定仍是 OPEN（F315、F336）。
 
 <!-- entry results-main 1776 -->
 ### 登记：空闲 408 被用作请求答复时的归属失步与来源缺失
