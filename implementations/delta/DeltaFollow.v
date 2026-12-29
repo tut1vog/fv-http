@@ -217,8 +217,10 @@ Proof.
   destruct (place_now t R E) as (_ & _ & H1 & _). rewrite done_phase, Q, Nat.add_0_r, H1. reflexivity.
 Qed.
 (** Said of the program alone.  At every moment, at rest or not, each
-    request that HAProxy has read is one that the client wrote, octet for
-    octet; and what it has gone over since is a front part of one. *)
+    span that HAProxy has read holds, octet for octet, the text of a request
+    of the client's; and what it has gone over since is a front part of the
+    text of one.  The first half is about contents: which request it is, by
+    number, is not said here but by [HapTaken.taken_at]. *)
 Definition Cut_right (t : two_st K) : Prop :=
   (forall a z, In (a, z) (HapTaken.taken K (fr t)) -> exists q, In q qs /\ at_place (had K B (h_s K (t_e K t))) (a, z) = ser q) /\
   (forall a z, HapTaken.taking K (fr t) = Some (a, z) -> exists i q, nth_error qs i = Some q /\ a = U i /\ at_place (had K B (h_s K (t_e K t))) (a, z) = firstn (z - a) (ser q) /\ z - a <= length (ser q)).
