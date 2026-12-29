@@ -10,11 +10,13 @@
       ([gap_client_conforms], [gap_server_conforms]), and neither satisfies
       [H3Budgeted] for any numbers ([gap_client_not_budgeted],
       [gap_server_not_budgeted]).
+    [late_t] (HFX129) is [good_t] with the client's reading of the server's
+    control stream moved behind its use of the dynamic table.
     So the new condition can be met by an execution that uses the dynamic
     table, and it is strictly stronger than the old one.  The client
     announces nothing, which exercises both defaults in the other
     direction. *)
-From Stdlib Require Import List Bool Arith NArith Lia.
+From Stdlib Require Import List Bool Arith NArith Permutation Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport
   HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFXH3Free HFXH3Units HFXH3Table HFXH3Plays HFXH3Life HFXH3Joint
   HFH3ControlSettings HFXH3Cap HFXH3Static HFXConform HFXBudget.
@@ -262,4 +264,60 @@ Theorem old_condition_is_weaker : exists t st, XRun t st /\ H3Conforms AtClient 
 Proof.
   destruct gap_run as [st R]. exists gap_t, st. split; [exact R|]. split; [exact gap_client_conforms|]. split; [exact gap_server_conforms|].
   split; [exact gap_client_not_budgeted|exact gap_server_not_budgeted].
+Qed.
+
+(** ** Only the order (HFX129)
+    [late_t] has the events of [good_t], with the same SETTINGS, the same
+    octets and the same limits.  The client uses the table before it reads
+    the SETTINGS that allow it, and reads them after.  Every duty of
+    [H3Budgeted] holds with the same numbers but [EarlyStatic]; so that one
+    does not follow from the rest. *)
+Definition late_t : list xev := firstn 7 good_t ++ firstn 4 (skipn 10 good_t) ++ firstn 3 (skipn 7 good_t) ++ skipn 14 good_t.
+Theorem late_run : exists s, XRun late_t s.
+Proof. eexists. apply xgo_ok. vm_compute. reflexivity. Qed.
+Theorem late_same : Permutation good_t late_t.
+Proof.
+  assert (E : good_t = firstn 7 good_t ++ firstn 3 (skipn 7 good_t) ++ firstn 4 (skipn 10 good_t) ++ skipn 14 good_t) by (vm_compute; reflexivity).
+  rewrite E at 1. unfold late_t. apply Permutation_app_head. rewrite !app_assoc. apply Permutation_app_tail, Permutation_app_comm.
+Qed.
+Definition all_but_early (w : side) (t : list xev) (c b d e : nat) : Prop :=
+  (exists p q o, Out p q c b w t o) /\ (exists p q i, In_ p q d e w t i) /\ Final w t /\ OneControl w t /\
+  (exists sid, AnnouncesBoth w sid t d e) /\ (exists sid, AdoptsBoth w sid t c b).
+Theorem budgeted_split w t c b d e : H3Budgeted w t c b d e <-> all_but_early w t c b d e /\ EarlyStatic w t.
+Proof. unfold H3Budgeted, all_but_early. tauto. Qed.
+Lemma late_plays : (exists o, Out unlimited unlimited 64 1 AtClient late_t o) /\ (exists i, In_ unlimited unlimited 0 0 AtClient late_t i) /\
+  (exists o, Out unlimited unlimited 0 0 AtServer late_t o) /\ (exists i, In_ unlimited unlimited 64 1 AtServer late_t i).
+Proof. let l := eval vm_compute in late_t in change late_t with (snocs [] l). cbv beta iota zeta delta [snocs]. repeat split; eexists; first [fow|fir]. Qed.
+Lemma late_one w : OneControl w late_t.
+Proof. destruct w; [apply (one_lane _ _ 10 12)|apply (one_lane _ _ 11 12)]; first [far|vm_compute; reflexivity]. Qed.
+Lemma late_client_announces : AnnouncesBoth AtClient 10 late_t 0 0. Proof. ann (@nil (nat * nat)). Qed.
+Lemma late_server_announces : AnnouncesBoth AtServer 11 late_t 64 1. Proof. ann good_pairs. Qed.
+Lemma late_client_adopts : AdoptsBoth AtClient 11 late_t 64 1. Proof. ado good_pairs. Qed.
+Lemma late_server_adopts : AdoptsBoth AtServer 10 late_t 0 0. Proof. ado (@nil (nat * nat)). Qed.
+Theorem late_client_rest : all_but_early AtClient late_t 64 1 0 0.
+Proof.
+  destruct late_plays as ([o O] & [i I] & _). split; [eauto|]. split; [eauto|]. split; [apply none_given_up; vm_compute; reflexivity|]. split; [apply late_one|].
+  split; [exists 10; exact late_client_announces|exists 11; exact late_client_adopts].
+Qed.
+Theorem late_server_budgeted : H3Budgeted AtServer late_t 0 0 64 1.
+Proof.
+  destruct late_plays as (_ & _ & [o O] & [i I]). apply budgeted_split. split.
+  - split; [eauto|]. split; [eauto|]. split; [apply none_given_up; vm_compute; reflexivity|]. split; [apply late_one|]. split; [exists 11; exact late_server_announces|exists 10; exact late_server_adopts].
+  - intros t1 t2 E _. rewrite E in O. destruct (out_prefix _ _ _ _ _ _ _ _ O) as [o' O']. eauto.
+Qed.
+Theorem late_client_not_early : ~ EarlyStatic AtClient late_t.
+Proof.
+  intros S. destruct (S (firstn 10 late_t ++ [XSay AtClient 0 head (UFrame (FHeaders blk)) (Some [v x31])]) (skipn 11 late_t)) as (p & q & o & O).
+  - vm_compute. reflexivity.
+  - intros sid pairs (x0 & x1 & A & B). do 12 (destruct sid as [|sid]; [vm_compute in A, B; discriminate A || discriminate B|]). vm_compute in A. discriminate A.
+  - destruct (no_budget_no_block _ _ _ _ _ _ _ _ _ _ O) as (u & s & Ps & Z).
+    + intros i x f Y. vm_compute in Y. repeat (destruct Y as [Y|Y]; [discriminate Y|]). exact Y.
+    + exact (nothing_zero _ _ _ Ps Z).
+Qed.
+Theorem early_static_needed : exists t t' st st', XRun t st /\ XRun t' st' /\ Permutation t t' /\
+  H3Budgeted AtServer t 0 0 64 1 /\ H3Budgeted AtServer t' 0 0 64 1 /\
+  all_but_early AtClient t 64 1 0 0 /\ all_but_early AtClient t' 64 1 0 0 /\ EarlyStatic AtClient t /\ ~ EarlyStatic AtClient t'.
+Proof.
+  destruct good_run as [st R]. destruct late_run as [st' R']. exists good_t, late_t, st, st'. split; [exact R|]. split; [exact R'|]. split; [exact late_same|]. split; [exact good_server_budgeted|]. split; [exact late_server_budgeted|].
+  split; [exact (proj1 (proj1 (budgeted_split _ _ _ _ _ _) good_client_budgeted))|]. split; [exact late_client_rest|]. split; [exact good_client_early|exact late_client_not_early].
 Qed.
