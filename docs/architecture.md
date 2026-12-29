@@ -580,6 +580,8 @@ flowchart TD
 | HF-X 的代理执行 → HCC-X v0.1 的两跳观察 → 错误交付（QA） | 已证单向：判为 Safe 时任意时刻都没有错误交付（`QASound.safe_sound`、`QASound.safe_prefixes`）；双向已否定（`QABlind.no_judge`） | `theories/QASound.v`、`theories/QACross.v`、`theories/QABlind.v` | 两跳都是 HTTP/1.1；任意代理程序与交错 |
 | 读错请求边界的执行 → HF-X（QA） | 已否定：保留这一事实的对应不存在（`QAFrame.no_cover`、`QAFrame.no_program`） | `theories/QAFrame.v` | HTTP/1.1；不改连接规则时 |
 | 以读取规则为参数的连接执行 ↔ HF-X（QA） | 已证双向相等，规则取标准值时（`QARead.run_std`）；任意规则下另有结构性质 | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v` | HTTP/1.1 单条连接 |
+| 两侧以读取规则为参数的代理执行 ↔ HF-X 的代理执行（QA） | 已证双向相等，两侧取标准规则时（`QAPair.qa_pair_std`） | `theories/QAPair.v` | 两跳 HTTP/1.1；任意代理程序与交错 |
+| 以读取规则为参数的代理执行 → SD-2.0 的历史（QA） | 边界分量已证等价（`QATold.boundary_all`、`QATold.boundary_up`）；其余分量没有对应 | `theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v` | 同上；规则取走非空内容 |
 | HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
 `theories/HSH2Weave.v`（第二组补充）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
 `theories/HSH2Src.v`（HS644）用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`、`theories/HFXH2Ex.v` 的 `lost` 与 `early` 两条执行，以及（为 F290）`theories/XOneH2.v` 的 `rw_id`、`viol_of` 与本组的 `theories/HSH2Proj.v`。它不修改 HF、HCC-X 或其他研究线的任何文件。
