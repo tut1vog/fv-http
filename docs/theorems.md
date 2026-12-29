@@ -5755,6 +5755,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Face.v`
 
 `h2_protocol_facts`、`h2_observation_facts`。
+### `theories/HSH3Dom.v`
+
+`ident_self`、`ident_forced`、`index_forced`、`request_client_bidi`、`request_numbered`、`request_index_inj`、`number_is_request`、`request_not_uni`、`uni_direction`、`stream_kinds`、`read_is_prefix`、`request_directions`、`units_carried`、`both_are_runs`、`reading_not_carried`、`writer_and_reader_differ`、`right_is_read`、`wrong_not_read`。
+### `theories/HSH3Inst.v`
+
+`frames_carried`、`dir_named_by_stream`、`request_and_response_differ`、`exchange_on_one_stream`、`exchange_is_on_a_request_stream`、`closed_after_fin`、`closed_after_reset`、`frames_closed_after_fin`、`frames_closed_after_reset`、`bare_is_a_run`、`bare_has_no_instance`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

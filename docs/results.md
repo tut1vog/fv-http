@@ -648,6 +648,12 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS654：HTTP/2 协议事实的接口（F308）
 
 见 [`hs-vi-c-h2face-v1.md`](hs-vi-c-h2face-v1.md)。SD 2.0 继续保持候选状态、第二层会有 SD-H1／SD-H2／SD-H3 三个协议实例，所以本轮把这条线能提供的 HTTP/2 事实整理成**与候选版本无关**的一个接口 `theories/HSH2Face.v`：语句里不提核心候选、相位机或 SD 的任何定义，只用流、单元、消息、实例、重置说话。`HSH2Face.h2_protocol_facts` 一次给出四组——交付（`HFXH2Msg.delivered_said`）、三层与残留的重置义务（`HSH2Layer.layers_and_their_gaps`）、切分与执行的对应（`HSH2Cut.cut_on_a_run`）、增长只追加（`HSH2Cut.said_units_more`）；`HSH2Face.h2_observation_facts` 给出观察这一侧：请求半边是客户端成帧的事件、响应半边是客户端保留下来的，与服务器两侧之间是前缀关系，所以要双端一致性不必回到帧层。**接口不提供的**也一并登记（F308）：响应来源不可由连接观察恢复，而它与任一候选的来源概念之间**还没有对应定理**；端点心目中的响应实例；两条最终响应不被并成一条只在 END_STREAM 之后；归属只在审计忠实性与 `wfb` 之下；以及 F305 那条「答完再重置」的映射待定。
+### HS655：纯 HTTP/3 执行域的冻结
+
+见 [`hs-vi-c-h3dom-v1.md`](hs-vi-c-h3dom-v1.md)。HTTP/3 这一段从冻结执行域开始：执行就是 `HFXH3Free.XRun`（一条连接、两端、落在各条 QUIC 流的字节上，每端自己说它写下或读到的字节是什么意思），域 `HSH3Dom.H3Dom` 只加一条——触及的每个流都有合法标识符（`HFH3Transport.in_range`）。不要求任何一端合规，不要求某条流上载有消息，不要求两端意见一致；各端的合规性一律作为定理前提出现。流标识符决定什么，本轮一次证清：`HSH3Dom.ident_forced`（有权使用 `i` 的只能是 `initiator i` 与 `direction_of i`）、`HSH3Dom.index_forced`（标识符就是种类加序号）、`HSH3Dom.request_client_bidi` 与 `HSH3Dom.request_index_inj`（请求流正是客户端发起的双向流，`i ↦ i / 4` 在其上单射——这只是标识符的算术，没有证明它与执行中实际开启次序一致，F314）、`HSH3Dom.stream_kinds`（合法标识符只有请求流、单向流 `HSH3Dom.UniStream`、服务器发起的双向流三组；控制流、QPACK 流、推送流都落在单向流里，具体哪一种由流类型识别）。传输**无条件**承载的是流身份（`HSH3Dom.read_is_prefix`：一端在某条流上读到的正是对端在该条流上写下的开头，别的 lane 进不来），**有前提**才承载单元切分（`HSH3Dom.units_carried`，两端都按 `HFXH3Units.Units` 读），**不**承载读法本身（`HSH3Dom.reading_not_carried` 证明的是「传输允许同一段字节有两种解释」这一表达能力事实；本域上 Safe、¬Viol、Gap 三项都是 **OPEN**，因为还没有定义任何安全判据与投影，F315）。
+### HS656：请求流两个方向的身份
+
+见 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md)。一条请求流是两条 lane：客户端在流 `i` 上说的是请求方向，服务器在同一条 `i` 上说的是响应方向（RFC 9114 §4.1）。`HSH3Inst.DirId`、`HSH3Inst.request_dir`、`HSH3Inst.response_dir` 只命名**方向**，`HSH3Inst.dir_named_by_stream` 给出单射；HTTP/3 允许一条请求流上有多个中间响应与一条最终响应，所以它**不是**消息实例身份（没有序号），切分留给 HS661（F313）。`HSH3Inst.exchange_on_one_stream` 与 `HSH3Inst.exchange_is_on_a_request_stream` 是 `HFH3Lifecycle.exchange` 这个**定义的结构性质**（定义里本就含 `rid = qid`），它的 `q`、`r` 与执行的实际消息之间没有建立联系，所以「任意合规执行中实际收到的响应都属于该流上的请求」仍是 **OPEN**（F311）；原先「HTTP/3 不需要归属函数、与 HTTP/2 存在本质分水岭」的判断已**撤回**（F312：两者都规定响应走请求所在的流，HTTP/3 的优势是传输层自带逐流交付、减少了一部分证明义务，但 QUIC 不知道服务器为什么把某条响应写进某条流）。帧这一层的承载是 `HSH3Inst.frames_carried`；`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset` 及其帧版本只说明**写入序列**封闭，不说明消息完整，也不说明对端解码完成。`HSH3Inst.said_frames` 读的是字段**块**，`exchange` 的两侧是带**字段**的事件，桥是 QPACK，走另一条 lane，留给 HS660。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1439,6 +1445,12 @@ HS644 只在 HS642 那条执行上证过「把响应的键移离它那条流就�
 ### 与候选版本无关的接口：`HSH2Face.h2_protocol_facts`
 
 把这条线能给 SD 的 HTTP/2 事实收在一处，用 HTTP/2 自己的话说：一端整条取到的消息正是对端在该流该序号上生成的那条；保留 ⊑ 读到 ⊑ 对端说过，而读到未保留的残留非空就意味着本端自己重置过该流；一条流的消息拼回去就是这条流，种类为最终的至多一条，结束该流之后不再说话；更长的执行只会追加单元。语句里不出现任何核心候选的概念，所以核心改版后可以直接对着它重新实例化。
+### 传输不会把流身份弄串：`HSH3Dom.read_is_prefix`
+
+在任何 HTTP/3 执行上，一端在某条流上读到的字节正是**对端**在**该条流**上写下的字节的开头。别的流上写的东西进不来，本端自己在该流上写的东西也进不来——请求流的两个方向是两条 lane，各走各的（`HSH3Dom.request_directions`）。这一条不带任何合规前提，是 HTTP/3 这一段后面所有结论的地基。单元切分要再加前提才成立（`HSH3Dom.units_carried`），读法则根本不被承载（`HSH3Dom.reading_not_carried`）。
+### 方向身份与写入序列的封闭：`HSH3Inst.dir_named_by_stream`、`HSH3Inst.closed_after_fin`
+
+一条请求流的两个方向由「流 + 方向」命名，两端同时命名（`HSH3Inst.DirId`）；一端结束或放弃自己的 lane 之后，该 lane 上再不会添上一帧（`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`）。两条都不涉及归属：`HSH3Inst.exchange_is_on_a_request_stream` 只是 `HFH3Lifecycle.exchange` 定义的结构性质，实际响应的归属、消息的完整性与对端的解码完成都仍是 OPEN。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

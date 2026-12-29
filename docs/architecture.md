@@ -599,6 +599,8 @@ flowchart TD
 `theories/HSH2Core.v`（HS651）把 SD-2.0 的 `theories/TRDown.v` 只读地接进来：相位机（`TRDown.phase`、`TRDown.moves`、`TRDown.phase_of`、`TRDown.Living`）用的是 SD-2.0 自己的定义，承诺序列从 `theories/HFXH2Msg.v` 的消息切分读出，中止从 `theories/HSH2Proj.v` 的 `own_rst` 取，见证来自 `theories/HFXH2Ex.v` 的 `early`。HS 不改 `TRDown` 的任何东西。
 `theories/HSH2Cut.v`（HS653）接在 `theories/HSH2Core.v` 上：它用 `theories/HFXH2Msg.v` 的 `parts_all`、`after_fin`、`uscan_more` 与 `theories/HFXH2Wire.v` 的 `said_app`，把切分与执行对上，并消掉 `HSH2Core.subs_front` 的前提。`theories/HSH2Layer.v` 走读的一侧，建在 `theories/HSH2Stop.v` 的 `kept_heard`、`heard_said`、`residue_cases`、`drop_needs_reset` 之上。
 `theories/HSH2Face.v`（HS654）是本线对外的接口层：它只汇总 `theories/HFXH2Msg.v`、`theories/HSH2Layer.v`、`theories/HSH2Cut.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 已证的事实，语句里不出现 `theories/TRDown.v` 或任何核心候选的概念，供 SD 的协议实例直接引用。
+`theories/HSH3Dom.v`（HS655）是本线 HTTP/3 部分的底座：执行取自 `theories/HFXH3Free.v` 的 `XRun`，流标识符的算术取自 `theories/HFH3Transport.v`，单元切分的承载取自 `theories/HFXH3Units.v` 的 `same_units` 与 `free_unit`。它不碰 HTTP/2 一侧的任何模块，也不引用 SD 的任何候选定义。
+`theories/HSH3Inst.v`（HS656）建在 `theories/HSH3Dom.v` 上：帧的承载顺着 `HSH3Dom.units_carried` 下来，实例的封闭用 `theories/HFXH3Free.v` 的 `no_more_after_fin`、`no_more_after_reset`，与 HF 消息层的接口只到 `theories/HFH3Lifecycle.v` 的 `exchange`。它不引用 HTTP/2 一侧的任何模块。
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

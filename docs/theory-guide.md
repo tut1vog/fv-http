@@ -769,6 +769,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/2 的消息生命周期能给到哪一步：读 `theories/HSH2Core.v` 的 `said_living`（承诺序列是活的）、`phase_ends`（END_STREAM 即终局），再读 `subs_front`（提取保持执行前缀，终局性必须取自消息种类）与 `early_final_then_reset`、`nothing_after_final`（合法的「答完再重置」只给出条件结论，映射未定）。
 - 想知道观察提取能不能信：读 `theories/HSH2Cut.v` 的 `cut_on_a_run`（切分与执行对应的四件事）与 `subs_front_run`（提取保持执行前缀，无旁条件），再读 `theories/HSH2Layer.v` 的 `no_silent_drop`（丢弃必有本端重置，所以信息在控制事件里）。
 - 要把 HTTP/2 的事实接到别处（SD 的协议实例、QA、实现差分）：从 `theories/HSH2Face.v` 的 `h2_protocol_facts` 与 `h2_observation_facts` 读起，它们与核心候选无关；接口**不**提供的那几项列在 [`hs-vi-c-h2face-v1.md`](hs-vi-c-h2face-v1.md) 第二节。
+- 想知道 HTTP/3 这一段在说哪些执行：先读 `theories/HSH3Dom.v` 的 `H3Dom`（域本身）与 `stream_kinds`（标识符的三组），再读 `read_is_prefix`（传输无条件承载流身份）、`units_carried`（单元切分要两端合规）与 `reading_not_carried`（读法不被承载），最后看 [`hs-vi-c-h3dom-v1.md`](hs-vi-c-h3dom-v1.md) 第二节的语义范围与第七节的局限。
+- 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
 <!-- END entry guide-paths -->
 
 
