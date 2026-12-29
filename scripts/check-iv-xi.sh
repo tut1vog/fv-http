@@ -99,7 +99,7 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   done
 } > "$tmp/CheckIVDelta.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVDelta.v")
-[ "$n" -ge 1145 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1235 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
