@@ -354,7 +354,7 @@
 <!-- entry results-main 1656 -->
 ### HS655：纯 HTTP/3 执行域的冻结
 
-见 [`hs-vi-c-h3dom-v1.md`](hs-vi-c-h3dom-v1.md)。HTTP/3 这一段从冻结执行域开始：执行就是 `HFXH3Free.XRun`（一条连接、两端、落在各条 QUIC 流的字节上，每端自己说它写下或读到的字节是什么意思），域 `HSH3Dom.H3Dom` 只加一条——触及的每个流都有合法标识符（`HFH3Transport.in_range`）。不要求任何一端合规，不要求某条流上载有消息，不要求两端意见一致；各端的合规性一律作为定理前提出现。流标识符决定什么，本轮一次证清：`HSH3Dom.ident_forced`（有权使用 `i` 的只能是 `initiator i` 与 `direction_of i`）、`HSH3Dom.index_forced`（标识符就是种类加序号）、`HSH3Dom.request_client_bidi` 与 `HSH3Dom.request_index_inj`（请求流正是客户端发起的双向流，`i ↦ i / 4` 是它与开启次序之间的双射）、`HSH3Dom.stream_kinds`（合法标识符只有请求流、单向流、服务器发起的双向流三组）。传输**无条件**承载的是流身份（`HSH3Dom.read_is_prefix`：一端在某条流上读到的正是对端在该条流上写下的开头，别的 lane 进不来），**有前提**才承载单元切分（`HSH3Dom.units_carried`，两端都按 `HFXH3Units.Units` 读），**不**承载读法本身（第五节的缺口见证）。
+见 [`hs-vi-c-h3dom-v1.md`](hs-vi-c-h3dom-v1.md)。HTTP/3 这一段从冻结执行域开始：执行就是 `HFXH3Free.XRun`（一条连接、两端、落在各条 QUIC 流的字节上，每端自己说它写下或读到的字节是什么意思），域 `HSH3Dom.H3Dom` 只加一条——触及的每个流都有合法标识符（`HFH3Transport.in_range`）。不要求任何一端合规，不要求某条流上载有消息，不要求两端意见一致；各端的合规性一律作为定理前提出现。流标识符决定什么，本轮一次证清：`HSH3Dom.ident_forced`（有权使用 `i` 的只能是 `initiator i` 与 `direction_of i`）、`HSH3Dom.index_forced`（标识符就是种类加序号）、`HSH3Dom.request_client_bidi` 与 `HSH3Dom.request_index_inj`（请求流正是客户端发起的双向流，`i ↦ i / 4` 在其上单射——这只是标识符的算术，没有证明它与执行中实际开启次序一致，F314）、`HSH3Dom.stream_kinds`（合法标识符只有请求流、单向流 `HSH3Dom.UniStream`、服务器发起的双向流三组；控制流、QPACK 流、推送流都落在单向流里，具体哪一种由流类型识别）。传输**无条件**承载的是流身份（`HSH3Dom.read_is_prefix`：一端在某条流上读到的正是对端在该条流上写下的开头，别的 lane 进不来），**有前提**才承载单元切分（`HSH3Dom.units_carried`，两端都按 `HFXH3Units.Units` 读），**不**承载读法本身（`HSH3Dom.reading_not_carried` 证明的是「传输允许同一段字节有两种解释」这一表达能力事实；本域上 Safe、¬Viol、Gap 三项都是 **OPEN**，因为还没有定义任何安全判据与投影，F315）。
 
 <!-- entry results-main 1644 -->
 ### HS654：HTTP/2 协议事实的接口（F308）
@@ -1886,7 +1886,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS656（请求流身份与消息实例）：`HSH3Inst.frames_carried`、`HSH3Inst.instance_named_by_stream`、`HSH3Inst.request_and_response_differ`、`HSH3Inst.exchange_on_one_stream`、`HSH3Inst.instance_pairing`、`HSH3Inst.said_nil`、`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`、`HSH3Inst.frames_closed_after_fin`、`HSH3Inst.frames_closed_after_reset`、`HSH3Inst.bare_is_a_run`、`HSH3Inst.bare_has_no_instance`。
 
 <!-- entry roadmap-done 2456 -->
-- HS655（纯 HTTP/3 执行域）：`HSH3Dom.H3Dom`、`HSH3Dom.ident_self`、`HSH3Dom.ident_forced`、`HSH3Dom.index_forced`、`HSH3Dom.request_client_bidi`、`HSH3Dom.request_numbered`、`HSH3Dom.request_index_inj`、`HSH3Dom.number_is_request`、`HSH3Dom.request_not_control`、`HSH3Dom.control_uni`、`HSH3Dom.stream_kinds`、`HSH3Dom.read_is_prefix`、`HSH3Dom.request_directions`、`HSH3Dom.units_carried`、`HSH3Dom.both_are_runs`、`HSH3Dom.reading_not_carried`、`HSH3Dom.writer_and_reader_differ`、`HSH3Dom.right_is_read`、`HSH3Dom.wrong_not_read`。
+- HS655（纯 HTTP/3 执行域）：`HSH3Dom.H3Dom`、`HSH3Dom.ident_self`、`HSH3Dom.ident_forced`、`HSH3Dom.index_forced`、`HSH3Dom.request_client_bidi`、`HSH3Dom.request_numbered`、`HSH3Dom.request_index_inj`、`HSH3Dom.number_is_request`、`HSH3Dom.request_not_uni`、`HSH3Dom.uni_direction`、`HSH3Dom.stream_kinds`、`HSH3Dom.read_is_prefix`、`HSH3Dom.request_directions`、`HSH3Dom.units_carried`、`HSH3Dom.both_are_runs`、`HSH3Dom.reading_not_carried`、`HSH3Dom.writer_and_reader_differ`、`HSH3Dom.right_is_read`、`HSH3Dom.wrong_not_read`。
 
 <!-- entry roadmap-done 2444 -->
 - HS654（F308）：`HSH2Face.h2_protocol_facts`、`HSH2Face.h2_observation_facts`，以及 HTTP/2 阶段结论更新到 F303–F308。
@@ -2350,7 +2350,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - **实例这一层能给到哪（HS656）**：实例的名字只到「流 + 方向」；一条请求流上若出现中间响应，本轮没有把它与最终响应分成两个实例（HTTP/2 那边是 `aid` 与 `HSH2Src.InterimResp` 在做，HTTP/3 版本留给 HS661）。`HSH3Inst.instance_pairing` 拿 `HFH3Lifecycle.exchange` 的两侧作前提，**不**说那两侧就是该 lane 上的东西：lane 上的帧带的是字段块，exchange 的事件带的是字段，桥是 QPACK 且走另一条 lane（HS660）。「lane 上的帧构成一条消息」不是域的性质——`HSH3Inst.bare_is_a_run` 给出一条执行，流 0 是合法请求流却一帧未载。跨连接的来源问题与 HTTP/2 完全一样，本轮没有改进；推送流（`HFH3Lifecycle.pushed`）未进入实例定义。
 
 <!-- entry limitations-scope 3846 -->
-- **纯 HTTP/3 执行域的范围（HS655）**：`HSH3Dom.H3Dom` 上的 QUIC 只是一份契约——原样按序到达、可任意切开、流间先后随意、可结束（`XFin`）可放弃（`XReset`）可停读（`XStop`）；包、丢包重传、拥塞与流量控制数值、0-RTT、连接迁移、加密都没有建模。域只管标识符合法，不管某条 lane 的类型是否与它的用途相符（类型在流上第一个整数里，见 `HFH3Transport.first_uni`，本轮没有把它接到标识符上）；服务器发起的双向流没有按 RFC 9114 §6.1 当作错误处理（`HSH3Dom.stream_kinds` 只把它单列为第三组）。QPACK 的等待、解除阻塞与取消义务（`HFXH3Life.wait_iff`、`HFXH3Life.cancel_owed`）只登记为域内语义，本轮没有定理，HS660 必须把编码器流与请求流的依赖当作解释一致性的前提处理，**不能照搬 HTTP/2 的证明前提**。本域上 `Safe` 与 `¬Viol` 两项都是 OPEN：本轮没有在 `XRun` 上定义任何安全判据，`XH3`、`XStream` 现有的 H3 结论建在手写的 `xobs` 上。
+- **纯 HTTP/3 执行域的范围（HS655）**：`HSH3Dom.H3Dom` 上的 QUIC 只是一份契约——原样按序到达、可任意切开、流间先后随意、可结束（`XFin`）可放弃（`XReset`）可停读（`XStop`）；包、丢包重传、拥塞与流量控制数值、0-RTT、连接迁移、加密都没有建模。域只管标识符合法，不管某条 lane 的类型是否与它的用途相符（类型在流上第一个整数里，见 `HFH3Transport.first_uni`，本轮没有把它接到标识符上）；服务器发起的双向流没有按 RFC 9114 §6.1 当作错误处理（`HSH3Dom.stream_kinds` 只把它单列为第三组）。QPACK 的等待、解除阻塞与取消义务（`HFXH3Life.wait_iff`、`HFXH3Life.cancel_owed`）只登记为域内语义，本轮没有定理，HS660 必须把编码器流与请求流的依赖当作解释一致性的前提处理，**不能照搬 HTTP/2 的证明前提**。本域上 `Safe`、`¬Viol`、`Gap` 三项都是 OPEN（F315）：本轮没有在 `XRun` 上定义任何安全判据，`XH3`、`XStream` 现有的 H3 结论建在手写的 `xobs` 上；`reading_not_carried` 证明的是「传输允许同一段字节有两种端点解释」这一表达能力事实，算不算缺口要等安全定义与投影。另外 `sid_of` 对 `XDec` 返回 `None`，`d_ids` 只覆盖写在传输事件上的流号，QPACK 操作内部引用的流留给 HS660；`i / 4` 的单射不等于与实际开启次序的对应（F314）。
 
 <!-- entry limitations-scope 3834 -->
 - **接口不提供的（HS654）**：`theories/HSH2Face.v` 收的是本线已证的 HTTP/2 事实；它**不**提供响应的来源（`HSH2Bound.origin_not_from_conns` 否定了连接观察这条路，而它与任一候选的来源概念之间还没有对应定理，F308）、端点心目中的响应实例、END_STREAM 之前的「不合并」、以及无条件的归属（只在审计忠实性与 `wfb` 之下）。F305 那条「答完再重置」的映射也仍待定。
@@ -4423,7 +4423,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4166 -->
 ### `theories/HSH3Dom.v`
 
-`ident_self`、`ident_forced`、`index_forced`、`request_client_bidi`、`request_numbered`、`request_index_inj`、`number_is_request`、`request_not_control`、`control_uni`、`stream_kinds`、`read_is_prefix`、`request_directions`、`units_carried`、`both_are_runs`、`reading_not_carried`、`writer_and_reader_differ`、`right_is_read`、`wrong_not_read`。
+`ident_self`、`ident_forced`、`index_forced`、`request_client_bidi`、`request_numbered`、`request_index_inj`、`number_is_request`、`request_not_uni`、`uni_direction`、`stream_kinds`、`read_is_prefix`、`request_directions`、`units_carried`、`both_are_runs`、`reading_not_carried`、`writer_and_reader_differ`、`right_is_read`、`wrong_not_read`。
 
 <!-- entry theorems-lines 4154 -->
 ### `theories/HSH2Face.v`
