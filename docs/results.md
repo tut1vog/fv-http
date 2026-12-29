@@ -606,6 +606,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **语义适用性审查 QA-II-A：请求读取规则可以局部替换。** `QARead.Run` 以读取规则为参数，状态、事件与其余规则沿用 HF-X。规则取标准值时，执行与 HF-X 完全相同（`QARead.run_std`）；规则取错请求长度时，出现 HF-X 没有的边界读错的执行（`QADiffer.off_shown`、`QADiffer.cut_shown`），并与 SD-TR 的独立系统 `TRCut` 一致（`QADiffer.framed_core`）。八位组来源、通信因果与消息身份对任意规则成立（`QAKeep`）。范围是单条 HTTP/1.1 连接。见 [`qa-ii-a.md`](qa-ii-a.md)。
 - **语义适用性审查 QA-II-B：读取规则的偏差进入代理的组合执行，边界事实传到 SD-2.0。** `QAPair.Pair` 让下游与上游各用一个请求读取规则；两侧取标准规则时与 `HFXProxy.PRun` 完全相同（`QAPair.qa_pair_std`），每条连接的投影是它自己规则下的合法执行（`QAPair.qa_pair_down`、`QAPair.qa_pair_up`）。“各连接的请求边界都正确”只用事件与区间陈述，它等价于对应历史的 `TRJoint.Boundary`，不经过 `TRCut`（`QATold.boundary_all`）。边界正确不表示读到的请求内容正确（`QAPairEx.read_otherwise`）。见 [`qa-ii-b.md`](qa-ii-b.md)。
 - **语义适用性审查 QA-III：SD 所需的语义接口。** 拒绝请求的两种记法在标准规则下结论相同，在偏差规则下可以不同（`QARefuse.both_std`、`QARefuse.refused_twice`）。响应的读取规则也可以替换：规则取标准值时执行与 HF-X 相同，换一个规则可以读错响应的结束（`QARecv.recv_hf`、`QARecv.any_end`）。服务端停在请求中间时，检查与消费的位置有了对应，擦去后仍是原执行（`QAPace.any_hand`、`QAPace.pace_erase`）。见 [`qa-iii.md`](qa-iii.md)。
+- **语义适用性审查 QA-IV：非静止的实现状态有了对应，并随实现的执行延伸。** IV-X 的 HAProxy 与 nginx 组合模型中，客户端到 HAProxy 的请求方向，任意可达状态都有一条带读取进度的 HF-X 执行，进度等于 HAProxy 自己的计数，实现继续运行时同一条执行随之延伸（`DeltaFollow.follow_start`、`DeltaFollow.follow_on`、`DeltaFollow.follow_shows`）。SD-2.0 的单连接事实因此成立，并能传回函数模型：HAProxy 读走的每一段，内容等于客户端某个请求的内容，正在读的一段是某个请求的开头（`DeltaFollow.hap_cuts`）。整个两跳观察只在前面的往返都已完成时对应（`DeltaAwait.await_cover`）。见 [`qa-iv.md`](qa-iv.md)。
 - **HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结。** 静态表阶段不需要任何附加条件：容量为 0 的写方与任意容量的合规读方解释一致（`HFXH3Static.static_consistent`），写方第一条指令之前的执行都是这样（`static_phase`），静态执行可以提升为宣告容量下的写方（`static_lifts`），整条执行满足宣告容量下的 `Out` 时由 HF-X-VII 的定理覆盖；处理 SETTINGS 之前不发指令（HFX-O3b）与具体实现的容量切换留给实现符合性验证。HTTP/2 与 HTTP/3 的独立端点合规谓词有了同一形式（`HFXConform.h2_both`、`h3_both`）。解释一致不推出此刻已交付（有限前缀见证 `HFXConform.agree_without_delivery`），也不推出代理链上的响应归属。给 HS、SD-II、SD-TR 的稳定接口与开放命题见 [`hf-x-viii-v1.md`](hf-x-viii-v1.md)。
 ### HS641：一条真实的 HTTP/2 执行，以及接入安全观察还差什么
 
@@ -640,6 +641,12 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS651：消息生命周期与合法中止，F303–F306
 
 见 [`hs-vi-c-h2core-v1.md`](hs-vi-c-h2core-v1.md)。按复审裁决，HS651–HS654 先交付**独立于候选版本**的协议事实，暂缓证明 HTTP/2 满足完整的 Core2；相位机用的是 `TRDown` 自己的定义，本轮没有改 SD-2.0 的任何文件。**流的生命周期**：HTTP/2 自己的状态机不区分一条消息（流停在 `Open` 上可以连发几个字段段），所以生命周期要从消息上读，而 HTTP/2 切消息靠状态码类别（`HFXH2Msg.parts`、`HFXH2Msg.interim_unit`）。`HSH2Core.said_subs` 把一端在一条流上的承诺读出来，`HSH2Core.said_living` 证明这个序列按 SD-2.0 自己的定义是活的（`TRDown.Living`），`HSH2Core.sub_phase_tale` 说这里算的相位就是 `TRDown.phase_of`，`HSH2Core.phase_ends` 说最后一条消息带 END_STREAM 时相位正是 `Finished`。**F306：终局性用种类，不用 END_STREAM**。`Open` 的布尔参数指的是「这是不是最终响应」，而 HS644 已证它与 END_STREAM 在未完成的消息上不同（`HSH2Src.final_before_end`），所以现在取自 `HSH2Src.FinalResp`，消息是否完成由 `Close` 单独表达；回归见证 `HSH2Core.final_before_end_subs`（`gives_up` 上正在发送的 200 记成 `[Open 1 true None]`，相位 `Sending true`）。`HSH2Core.subs_front` 进一步证明**提取保持执行前缀**——读到更多只会追加承诺——前提正是执行会给的事实（结束该流的单元之后这条流不再说话）；若终局性仍取自 END_STREAM，已读出的 `Open false` 会在最后一段正文到达后变成 `Open true`，等于回头改写已发生的历史。**切分只给开始与结束**：`HSH2Core.subs_shape`、`HSH2Core.no_tunnel`（重置在执行里但在消息之外，隧道这一层没有建模）。**F305：合法重置怎么读**。HF-X 的 `HFXH2Ex.early` 是合法执行——答完整条最终响应后在同一条流上发 RST_STREAM(NO_ERROR)，正是 RFC 9113 §8.1 自己写的情形，`HSH2Core.reset_after_done_allowed` 说明协议状态机允许那一步，`HSH2Core.early_is_a_run` 给出可达性。`HSH2Core.early_final_then_reset` 证的是三件事：响应已结束、重置确实发了、承诺序列停在 `Finished`；`HSH2Core.nothing_after_final` 说从 `Finished` 出发对任何承诺都没有下一步，所以只能得到条件结论——*如果*把这个重置记成该事务的放弃，序列就没有相位。那个「如果」本轮不裁定：服务器已经答完，它要停的是请求方向，优先要试的读法是请求传输中止而响应事务完成。所以**「`Living` 误拒合法 HTTP/2 执行」尚未成立**，本轮不改 `TRDown`，也不建议加 `Finished → Stopped`。另外 `said_living` 讲的是切分算法产生的序列的形状，它与实际响应实例的对应**尚未证明**（F307，HS653）。**F303**：`XOneDec.completeb_ok` 只给「布尔为真 ⇒ `Complete`」，所以本轮补上命题本身——`HSH2Bound.not_finished_going` 与 `HSH2Bound.gives_up_not_complete`，`gives_up` 上两种观察都 `¬Complete`，不依赖布尔判据。**F304**：`HSH2Cond` 的 `f_both_reset` 准确说法是**双方发送重置的事实一致**（两端都没发也算一致）。**F308**：`HSH2Bound.origin_not_from_conns` 决定不了的是 HF-X 的 `Right2`，它与 `TRDown.Made`（上游连接、读取实例、所属事务、终局性）之间还没有正式对应定理，只能登记为「已有不可恢复性证据，对应关系 OPEN」。
+### HS653：切分与执行的对应（F307）
+
+见 [`hs-vi-c-h2cut-v1.md`](hs-vi-c-h2cut-v1.md)。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要执行；F307 要的是另一半——切分交回的消息确实是执行里实际的响应实例。**说的一侧**（`theories/HSH2Cut.v`，新建）：没有东西被漏掉（`HFXH2Msg.parts_all`，每个说过的单元落在恰好一条消息里）；`HSH2Cut.one_final_part` 说切分交回的消息里种类为最终的至多一条而且是最后一条，`HSH2Cut.at_most_one_final` 由此得出两条最终消息必是同一条；`HSH2Cut.nothing_after_whole` 把 HF-X 的 `HFXH2Msg.after_fin` 从项抬到实例，说执行上结束该流的单元之后这条流不再说任何东西，所以第二条响应不可能跟在一条已经结束流的响应后面，消息结束之后也没有东西可隐藏。**限定**：第一条最终响应尚未结束流时，同一条流上又出现一个字段段，这一层**没有**排除——`HSH2Cut.nothing_follows_an_end` 是锐形式（有后继的单元必定没带 END_STREAM），排除它要靠消息语法，而 `HFXH2Unit` 按设计略去了消息语法（HF 自己有 `HFH2Message.response`）。`HSH2Cut.cut_on_a_run` 把这四件事写成一个语句。**F306 等的那一步**：`HSH2Cut.subs_front_run` 用执行本身消掉 `HSH2Core.subs_front` 的前提，于是提取保持执行前缀**不再留旁条件**。**读的一侧**（`theories/HSH2Layer.v`，原 HS652 草稿本轮归入）：`HSH2Layer.no_silent_drop` 说任一执行任一条流上，要么这一端把读到的全部保留，要么它自己发过 RST_STREAM——没有静默丢弃；`HSH2Layer.layers_and_their_gaps` 把三层与两个缺口写成一个语句并给第一个缺口加上重置义务，`HSH2Layer.gives_up_drop_forces_reset` 用一般定理取回 HS646 的已知事实，`HSH2Layer.gaps_are_different` 用 `gives_up` 与 `lost` 把两个缺口分开。仍未证的是**端点自己心目中的响应实例是否就是这个切分**。
+### HS654：HTTP/2 协议事实的接口（F308）
+
+见 [`hs-vi-c-h2face-v1.md`](hs-vi-c-h2face-v1.md)。SD 2.0 继续保持候选状态、第二层会有 SD-H1／SD-H2／SD-H3 三个协议实例，所以本轮把这条线能提供的 HTTP/2 事实整理成**与候选版本无关**的一个接口 `theories/HSH2Face.v`：语句里不提核心候选、相位机或 SD 的任何定义，只用流、单元、消息、实例、重置说话。`HSH2Face.h2_protocol_facts` 一次给出四组——交付（`HFXH2Msg.delivered_said`）、三层与残留的重置义务（`HSH2Layer.layers_and_their_gaps`）、切分与执行的对应（`HSH2Cut.cut_on_a_run`）、增长只追加（`HSH2Cut.said_units_more`）；`HSH2Face.h2_observation_facts` 给出观察这一侧：请求半边是客户端成帧的事件、响应半边是客户端保留下来的，与服务器两侧之间是前缀关系，所以要双端一致性不必回到帧层。**接口不提供的**也一并登记（F308）：响应来源不可由连接观察恢复，而它与任一候选的来源概念之间**还没有对应定理**；端点心目中的响应实例；两条最终响应不被并成一条只在 END_STREAM 之后；归属只在审计忠实性与 `wfb` 之下；以及 F305 那条「答完再重置」的映射待定。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1425,6 +1432,12 @@ HS644 只在 HS642 那条执行上证过「把响应的键移离它那条流就�
 ### 提取保持执行前缀：`HSH2Core.subs_front`
 
 从消息切分读出的承诺序列，随执行增长只会**追加**：先前读出的序列仍是现在读出序列的开头。前提是执行会给的事实——结束该流的那个单元之后，这条流上不再说任何东西。这条性质成立的关键是 F306 的整改：`Open` 的终局性取自消息的**种类**（状态码类别）而不是 END_STREAM。若取自 END_STREAM，一条已经开始、正文未完的最终响应会先被记成 `Open false`，等最后一段正文到达再变成 `Open true`——提取就回头改写了已经发生的历史。对正在研究前缀安全性的 SD-2.0，这一条尤其要紧。
+### 没有静默丢弃：`HSH2Layer.no_silent_drop`
+
+任一执行、任一条流上，要么这一端把读到的全部保留了，要么它自己在这条流上发过 RST_STREAM。读的一端不会悄悄丢掉一条它没有重置过的流上的消息。对判据的意义是：被丢弃的消息在「已交付」记录里看不见，只读保留层的判据看不到它；但那一端自己的重置就在连接上，正是 `XOneH2.reset` 读的东西。**信息是在的，只不过在控制事件里，不在消息里。**
+### 与候选版本无关的接口：`HSH2Face.h2_protocol_facts`
+
+把这条线能给 SD 的 HTTP/2 事实收在一处，用 HTTP/2 自己的话说：一端整条取到的消息正是对端在该流该序号上生成的那条；保留 ⊑ 读到 ⊑ 对端说过，而读到未保留的残留非空就意味着本端自己重置过该流；一条流的消息拼回去就是这条流，种类为最终的至多一条，结束该流之后不再说话；更长的执行只会追加单元。语句里不出现任何核心候选的概念，所以核心改版后可以直接对着它重新实例化。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

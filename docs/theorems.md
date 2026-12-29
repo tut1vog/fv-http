@@ -5648,6 +5648,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `QARefuse.turned_std`、`QARefuse.refused_twice` | 标准规则下拒绝总是放对；放宽规则后两种记法的结论可以不同 | HF-X 任意执行；具体执行，抽象规则 |
 | `QARecv.recv_hf`、`QARecv.any_end` | 响应读取规则取标准值时与 HF-X 相同；HF 能读出响应的地方，换一个规则可以在已到达内容的任何别处结束，`TREnd.BadEnd` 成立 | HTTP/1.1 单条连接；抽象规则 |
 | `QAPace.pace_octets`、`QAPace.any_hand` | 服务端停在请求中间时，越过的内容是客户端写出的那个请求的开头；其中任何已到达的位置都可达 | HF-X 任意执行加进度步骤 |
+| `DeltaPart.part_run` | 一串已完成且保持连接的往返，加上下一个请求的任意开头，有 HF-X 代理执行与读取进度，观察恰好如此 | 不涉及实现；两侧角色愿意保持连接 |
+| `DeltaAwait.await_cover` | IV-X 的这类状态有一条 HF-X 加差分的执行，两跳观察与它的完全相等 | `HccTwoFirst.Env2`；前面的往返都已完成（`DeltaCover.Rested`），连接仍打开（`DeltaAwait.Open`），客户端恰好多开始一个请求 |
+| `DeltaLead.lead` | 写出、到达、取走、是否过了头部、位置这五个计数只要不倒退，一条带进度的执行就能延伸到后一组计数 | 不涉及实现；请求都能保持连接 |
+| `DeltaLead.own_down` | 只含请求方向事件的 HF-X 执行满足 SD-2.0 的三个单连接条件 | 同上 |
+| `DeltaBack.straight_back` | 满足差分条款 `Straight` 的代理执行满足 SD-2.0 的归还条件 `TRPairs.GivenBack` | HF-X 代理执行，任意代理程序 |
+| `DeltaFollow.follow_on`、`DeltaFollow.follow_shows` | 实现继续运行时，同一条执行延伸到后一状态；写出、到达、已读请求与正在读的位置都等于 HAProxy 自己的计数 | `HccTwoFirst.Env2`，客户端只写所给的请求；不要求静止 |
+| `DeltaFollow.hap_cuts`、`DeltaFollow.hap_keeps` | HAProxy 读走的每一段，内容等于客户端某个请求的内容（不说序号相同），正在读的一段是某个请求的开头；已读的分界以后不变 | 同上 |
 
 ## HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80）
 
@@ -5725,6 +5732,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Core.v`
 
 `sub_next`、`sub_phase_at`、`sub_phase`、`sub_phase_app`、`sub_phase_tale`、`step_open`、`step_close`、`ready_msg`、`ready_open`、`closed_b`、`subs_of`、`said_subs`、`subs_nil`、`subs_cons`、`subs_to`、`ends_cons`、`subs_front`、`living_parts`、`other_stream`、`said_living`、`phase_ends`、`subs_shape`、`no_tunnel`、`final_before_end_subs`、`reset_after_done_allowed`、`early_is_a_run`、`nothing_after_final`、`nothing_after_final_here`、`early_final_then_reset`。
+### `theories/HSH2Cut.v`
+
+`one_final_part`、`at_most_one_final`、`said_items`、`nothing_after_whole`、`nothing_follows_an_end`、`ends_split`、`said_units_more`、`subs_front_run`、`cut_on_a_run`。
+
+### `theories/HSH2Layer.v`
+
+`pairs_of`、`in_combine_map`、`hears_event`、`kept_when_none`、`read_pairs`、`no_silent_drop`、`layers_and_their_gaps`、`gives_up_drop_forces_reset`、`lost_has_unread`、`gaps_are_different`。
+### `theories/HSH2Face.v`
+
+`h2_protocol_facts`、`h2_observation_facts`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

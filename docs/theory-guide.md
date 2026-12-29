@@ -767,6 +767,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想一眼看到 HTTP/2 这一组的分界线：读 `theories/HSH2Line.v`（四条）与 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md) 的第一节表格——哪一层由连接事件决定、哪一层要忠实性条件、哪一层必须换到记录了来源的代理层。
 - 想知道审计观察看不到什么：读 `theories/HSH2Bound.v` 的 `origin_not_from_conns`（代理来源不可由连接观察确定）、`no_reset_same_obs` 与 `gives_up_states`（两种投影何时等价、何时不等价），以及 `gives_up_open`（合法中止被记下来了，但判定并未因此完整）。
 - 想知道 HTTP/2 的消息生命周期能给到哪一步：读 `theories/HSH2Core.v` 的 `said_living`（承诺序列是活的）、`phase_ends`（END_STREAM 即终局），再读 `subs_front`（提取保持执行前缀，终局性必须取自消息种类）与 `early_final_then_reset`、`nothing_after_final`（合法的「答完再重置」只给出条件结论，映射未定）。
+- 想知道观察提取能不能信：读 `theories/HSH2Cut.v` 的 `cut_on_a_run`（切分与执行对应的四件事）与 `subs_front_run`（提取保持执行前缀，无旁条件），再读 `theories/HSH2Layer.v` 的 `no_silent_drop`（丢弃必有本端重置，所以信息在控制事件里）。
+- 要把 HTTP/2 的事实接到别处（SD 的协议实例、QA、实现差分）：从 `theories/HSH2Face.v` 的 `h2_protocol_facts` 与 `h2_observation_facts` 读起，它们与核心候选无关；接口**不**提供的那几项列在 [`hs-vi-c-h2face-v1.md`](hs-vi-c-h2face-v1.md) 第二节。
 <!-- END entry guide-paths -->
 
 

@@ -570,7 +570,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | SD 2.0 的 HTTP/1.1 实例（SD2-F06 至 F10） | 已完成，待评审：三种结论的正式接口、来源缺口的隔离、端到端归属定理、适用域与公开接口。SD 2.0 不冻结，下一步审计 HTTP/1.1 特有的假设 | `theories/TRWhole.v`、`theories/TRWholeEx.v`、`theories/TRFace.v`、[`sd2-h1.md`](sd2-h1.md) |
 | HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80），总验收通过，HF-X 全线冻结 | 静态表阶段与切换边界；统一的独立端点合规谓词；消息来源；解释一致、完整交付与响应归属的关系；稳定引用接口；开放命题与可信边界；HF-X 总验收。冻结后只做维护 | [`hf-x-viii-v1.md`](hf-x-viii-v1.md) |
 | 语义适用性审查 QA-I | 评审通过，阶段闭合：QA01–QA10、QA-F01–F08；不重构 HF 与 HF-X | `theories/QAFrame.v`、`theories/QAFinal.v`、`theories/QAStage.v`、`theories/QACross.v`、`theories/QABlind.v`、`theories/QASound.v`、`theories/QASync.v`、[`qa-i.md`](qa-i.md) |
-| 语义适用性审查 QA-III | QA31–QA39 完成，待用户评审 | `theories/QARefuse.v`、`theories/QARecv.v`、`theories/QAPace.v`、[`qa-iii.md`](qa-iii.md) |
+| 语义适用性审查 QA-IV | 评审通过，QA 正式闭合并冻结：QA41–QA50、QA-F17–F20，QA-FINAL 裁决为结果 B；转入按需维护 | `implementations/delta/DeltaPart.v`、`implementations/delta/DeltaAwait.v`、`implementations/delta/DeltaLead.v`、`implementations/delta/DeltaBack.v`、`implementations/delta/DeltaOnward.v`、`implementations/delta/DeltaFollow.v`、[`qa-iv.md`](qa-iv.md) |
+| 语义适用性审查 QA-III | 评审通过：QA31–QA39 接受，QA40 限定通过 | `theories/QARefuse.v`、`theories/QARecv.v`、`theories/QAPace.v`、[`qa-iii.md`](qa-iii.md) |
 | 语义适用性审查 QA-II-B | 评审通过：QA21–QA30、QA-F09–F12，裁决为限定 A | `theories/QAPair.v`、`theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v`、[`qa-ii-b.md`](qa-ii-b.md) |
 | 语义适用性审查 QA-II-A | 评审通过：QA11–QA20，裁决为限定 A | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v`、[`qa-ii-a.md`](qa-ii-a.md) |
 - HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`、`HSH2One.smallb_sized`、`HSH2One.one_small`、`HSH2One.one_normal`（F286：经 `HFXH2Into.from_wire` 落回冻结域），以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
@@ -584,6 +585,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS648（HS-VI-B 第二组，阶段验收）：`HSH2Line.obs_from_events`、`HSH2Line.verdict_from_events`、`HSH2Line.what_the_protocol_gives`、`HSH2Line.frames_do_not_fix_origin`。
 - HS649、HS650（HS-VI-C，F299–F302）：`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`、`HSH2Bound.origin_not_from_conns`、`HSH2Bound.origin_hidden_from_a_served_client`、`HSH2Bound.chrono_no_reset`、`HSH2Bound.gives_up_states`、`HSH2Bound.gives_up_obs_differ`、`HSH2Bound.gives_up_open`、`HSH2Bound.no_reset_same_obs`、`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard`、`HSH2Bound.gives_up_not_faithful`。
 - HS651（HS-VI-C，协议事实优先）：`HSH2Core.sub_phase_tale`、`HSH2Core.said_living`、`HSH2Core.phase_ends`、`HSH2Core.subs_front`、`HSH2Core.final_before_end_subs`、`HSH2Core.subs_shape`、`HSH2Core.no_tunnel`、`HSH2Core.nothing_after_final`、`HSH2Core.reset_after_done_allowed`、`HSH2Core.early_is_a_run`、`HSH2Core.early_final_then_reset`；F303、F304：`HSH2Bound.not_finished_going`、`HSH2Bound.gives_up_not_complete`。
+- HS653（F307）：`HSH2Cut.one_final_part`、`HSH2Cut.at_most_one_final`、`HSH2Cut.nothing_after_whole`、`HSH2Cut.nothing_follows_an_end`、`HSH2Cut.subs_front_run`、`HSH2Cut.cut_on_a_run`；`HSH2Layer.no_silent_drop`、`HSH2Layer.layers_and_their_gaps`、`HSH2Layer.gives_up_drop_forces_reset`、`HSH2Layer.gaps_are_different`。
+- HS654（F308）：`HSH2Face.h2_protocol_facts`、`HSH2Face.h2_observation_facts`，以及 HTTP/2 阶段结论更新到 F303–F308。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

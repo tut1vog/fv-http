@@ -584,6 +584,8 @@ flowchart TD
 | 两侧以读取规则为参数的代理执行 ↔ HF-X 的代理执行（QA） | 已证双向相等，两侧取标准规则时（`QAPair.qa_pair_std`） | `theories/QAPair.v` | 两跳 HTTP/1.1；任意代理程序与交错 |
 | 以读取规则为参数的代理执行 → SD-2.0 的历史（QA） | 边界分量已证等价（`QATold.boundary_all`、`QATold.boundary_up`）；其余分量没有对应 | `theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v` | 同上；规则取走非空内容 |
 | 带读取进度的连接执行 → 以读取规则为参数的执行（QA） | 已证：擦去进度就是原执行，原执行都可提升（`QAPace.pace_erase`、`QAPace.pace_lift`）；标准规则下不妨碍任何事件（`QAPace.pace_std`） | `theories/QAPace.v` | HTTP/1.1 单条连接，服务端读请求 |
+| IV-X 的执行 → HF-X 单连接执行加读取进度，沿执行延伸（QA-IV） | 一般定理，客户端到 HAProxy 的请求方向，任意可达状态（`DeltaFollow.follow_on`、`DeltaFollow.follow_shows`） | `implementations/delta/DeltaLead.v`、`implementations/delta/DeltaOnward.v`、`implementations/delta/DeltaFollow.v` | 同 IV-X-E1，客户端只写所给的请求；不含响应 |
+| IV-X 的两跳执行 → HF-X 代理执行加显式差分与读取进度（QA-IV） | 一般定理，限于前面的往返都已完成、下一个请求只到了一部分的状态 | `implementations/delta/DeltaPart.v`、`implementations/delta/DeltaAwait.v`（`DeltaAwait.await_cover`） | 同 IV-X-E1，另加前面的交换都不要求关闭连接 |
 | HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
 `theories/HSH2Weave.v`（第二组补充）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
 `theories/HSH2Src.v`（HS644）用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`、`theories/HFXH2Ex.v` 的 `lost` 与 `early` 两条执行，以及（为 F290）`theories/XOneH2.v` 的 `rw_id`、`viol_of` 与本组的 `theories/HSH2Proj.v`。它不修改 HF、HCC-X 或其他研究线的任何文件。
@@ -594,6 +596,8 @@ flowchart TD
 `theories/HSH2Line.v`（HS648）是第二组的收口：它把 `theories/HFXH2Msg.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 的三条一般结论合成一条「协议自己给的」定理，并把 `theories/HFXH2PairEx.v` 的两条代理故事引进来，作为「连接事件决定不了响应来源」的反面证据。
 `theories/HSH2Bound.v`（HS649）把 `theories/HFXProxy.v` 与 `theories/HFXH2Front.v` 的代理执行接进来（`PRun`、`conns`、`Right2`、`DeliveredAs2`），用 `theories/HFXH2PairEx.v` 的两条故事给出否定结论，并对 `theories/HSH2Stop.v` 的 `obs_wire` 与 `theories/HSH2Proj.v` 的 `obs_chrono` 做判定比较，结论回写到 `theories/HSH2Cond.v` 的条件命名上。
 `theories/HSH2Core.v`（HS651）把 SD-2.0 的 `theories/TRDown.v` 只读地接进来：相位机（`TRDown.phase`、`TRDown.moves`、`TRDown.phase_of`、`TRDown.Living`）用的是 SD-2.0 自己的定义，承诺序列从 `theories/HFXH2Msg.v` 的消息切分读出，中止从 `theories/HSH2Proj.v` 的 `own_rst` 取，见证来自 `theories/HFXH2Ex.v` 的 `early`。HS 不改 `TRDown` 的任何东西。
+`theories/HSH2Cut.v`（HS653）接在 `theories/HSH2Core.v` 上：它用 `theories/HFXH2Msg.v` 的 `parts_all`、`after_fin`、`uscan_more` 与 `theories/HFXH2Wire.v` 的 `said_app`，把切分与执行对上，并消掉 `HSH2Core.subs_front` 的前提。`theories/HSH2Layer.v` 走读的一侧，建在 `theories/HSH2Stop.v` 的 `kept_heard`、`heard_said`、`residue_cases`、`drop_needs_reset` 之上。
+`theories/HSH2Face.v`（HS654）是本线对外的接口层：它只汇总 `theories/HFXH2Msg.v`、`theories/HSH2Layer.v`、`theories/HSH2Cut.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 已证的事实，语句里不出现 `theories/TRDown.v` 或任何核心候选的概念，供 SD 的协议实例直接引用。
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
