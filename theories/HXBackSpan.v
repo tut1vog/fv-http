@@ -7,6 +7,8 @@
     is found in the second.  This file is a layer between the two, and
     neither rests on it.
 
+    - [same_begin]: with the same sections decoded, a response begins where a
+      message of [spans3] does;
     - [shown_span]: a response shown begins where a message of [spans3]
       does, the final one if it is final;
     - [shown_claim]: and the connection's facts have the intermediary's
@@ -38,6 +40,9 @@ Proof.
   - destruct I as [I|I]; [injection I as <- <-; exists z0, true; cbn [se_fields]; rewrite E; split; [left; reflexivity|discriminate]|]. destruct (IH _ _ I) as (z & h & J & H). exists z, h. split; [right; exact J|exact H].
   - destruct I as [I|[]]. injection I as <- <-. cbn [se_fields]. rewrite E. eexists. exists e'. split; [left; reflexivity|auto].
 Qed.
+Theorem same_begin e e' x a n d l f w : In (f, w) (responses3 e (frames3 a n d l)) ->
+  exists z h, In (f, z, negb (interim_fields (se_fields w)), h) (spans3 e' x (place a n d l)) /\ (interim_fields (se_fields w) = false -> h = e').
+Proof. intros I. rewrite same_place. exact (span_of e e' x _ _ _ I). Qed.
 Theorem shown_span Over t r e x : Shown3 Over t r -> exists d z h, Decoded_on AtClient (p2_stream r) t d /\
   In (p2_start r, z, negb (interim_fields (se_fields (p2_seen r))), h) (spans3 e x (place 0 0 d (heard AtClient (p2_stream r) t))) /\ (interim_fields (se_fields (p2_seen r)) = false -> h = e).
 Proof.
