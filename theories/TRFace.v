@@ -8,7 +8,14 @@
     executions that must stay on their side.
 
     [Secure] is the one to conclude safety from.  [SafeW] alone says that
-    nothing is out of step, and not that enough is known. *)
+    nothing is out of step, and not that enough is known.
+
+    [own] is the number by which the intermediary's own requests are told
+    from the client's, and nothing here keeps it from being one of the
+    client's.  [Secure] is to be relied on only together with
+    [TRAcross.Fresh]: see [TRActualEx.borrowed_secure].  What is said here
+    of whose request a response answers is said by number;
+    [TRCause.fair_right] says it by cause. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response RRole HFOctets HFServerConn HFClientConn HFXRun HFXInst HFXOctets HFXProxy TREnd TRRep TRConv TRMach TREarly TRGround TRJoint TRSync TRServe TRReader TRStory TRMend TREach QARead QAPair QABound TRLine TREnds TRBook TRSafe TRSame TRPairs TRWhole.
 From FvHttp Require HFExpectConnEx HFMultiEx HFXPairEx QACross QADiffer QATold TRPairsEx TRWholeEx.

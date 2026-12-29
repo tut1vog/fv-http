@@ -919,9 +919,13 @@
 | `theories/TRAcross.v` | SD-2.0-VI：完整 HTTP/1.1 代理执行与统一核心的对接 |
 | `theories/TRStreams.v` | SD-2.0-VI：以 HTTP/2 执行检验统一核心，含提前响应后的重置 |
 | `theories/TREndsEx.v` | SD-2.0-VI：见证：请求边界正确而两端的响应边界不一致 |
-| `theories/TRActual.v` | SD-2.0-VI：执行事实上的失步 `ActualDesync`；不要求读完的来源证据；`Secure` 推出没有事实失步 |
-| `theories/TRFound.v` | SD-2.0-VI：HTTP/1.1 实例检出的失步都是事实失步 |
-| `theories/TRActualEx.v` | SD-2.0-VI：见证：未读完即转发，转错与转对 |
+| `theories/TROrigin.v` | SD-2.0-VI：来源身份 `Origin`，响应的归属、实例与读取完成性分开，旧编号接口的适用条件 |
+| `theories/TRActual.v` | SD-2.0-VI：事实失步 `ActualDesync`；不要求读完的安全条件 `Fair` |
+| `theories/TRFound.v` | SD-2.0-VI：`Fair` 与没有事实失步等价的条件 |
+| `theories/TRCause.v` | SD-2.0-VI：错误归属的独立定义；端到端归属的因果形式 |
+| `theories/TRCheck.v` | SD-2.0-VI：`Fair` 的可计算充分检查 |
+| `theories/TRObserve.v` | SD-2.0-VI：实际失步、可检测失步与证据不足的关系 |
+| `theories/TRActualEx.v` | SD-2.0-VI：见证：未读完即转发的转错与转对，`own` 未隔离时的错误 `Secure`，只看连接时不可区分 |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
