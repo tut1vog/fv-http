@@ -341,6 +341,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1728 -->
+### HS660：第一条双向 QPACK 合规的完整 HTTP/3 交换
+
+见 [`hs-vi-c-h3fit-v1.md`](hs-vi-c-h3fit-v1.md)。`theories/HSH3Fit.v`（新建，39 条）给出上一轮评审定下的里程碑：一条**同时**满足完整 HTTP 交换与双向 QPACK 合规的执行 `HSH3Fit.fit_t`（50 个事件，两端各一条控制流、编码器流、解码器流，加请求流 0）。容量是算出来的——QPACK 条目大小为「名字＋值＋32」，`:authority: a` 占 43、`:path: //` 占 39，容量 64 装不下两条，故两端宣告 128。请求块 `03 00 d1 d7 81 80` 过 `HFQpackWire.parse_section`，对空表解码给 `Wait`，读完两条插入后解码出**恰好** `HFH3Examples.query`（`HSH3Fit.request_block_decodes`），响应块同样给出 `HFH3Examples.answer`。**两端都把两个角色演全**：`HSH3Fit.fit_writes_client`、`fit_reads_server`、`fit_writes_server`、`fit_reads_client` 四条 `HFXH3Plays.Out`／`In_` 派生，加上宣告与采纳容量（`fit_announces_client`、`fit_adopts_server`、`fit_announces_server`、`fit_adopts_client`，经 SETTINGS）、单一控制流（`fit_one_control_client`、`fit_one_control_server`，对任意流号成立）与放弃后的读取义务（`fit_final`），合成两端各自的 `HFXConform.H3Conforms`。**执行域去掉了 `CountWindow` 前提（F327）**：`HSH3Fit.H3Fit` 只要求 `HSH3Dom.H3Dom` 加两端各自合规，两个方向的容量按协议交叉（一端当编码器用的正是另一端宣告的），`HSH3Fit.fit_consistent_both` 由 `HFXConform.h3_both` 给出两个方向的 `HFXH3Life.Consistent3`，而 `HSH3Fit.fit_window` 把窗口本身变成**结论**（走 `HFXH3Joint.count_window` 与 `back_of`）。**交付的来源落在交付之前（F329）**：`HSH3Fit.fit_origin_server`、`fit_origin_client` 说交付发生时，写方已在执行前缀里写出了那个字段段并认定了那些字段，`fit_request_origin`、`fit_response_origin` 在这条执行的两次交付上验到。**阻塞是走出来的（F330）**：`HSH3Fit.fit_blocks_then_delivers` 钉住事件次序（第 18 个读帧、第 22–23 个读插入、第 24 个交付），`fit_acknowledges` 给出两端写出的 Section Acknowledgement。汇总定理 `HSH3Fit.fit_compliant_exchange` 把 18 个合取合成一条。
+
 <!-- entry results-main 1716 -->
 ### HS659：同一条执行里两端对消息的解释一致
 
@@ -1290,6 +1295,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1878 -->
+### 两端合规即可，不必假设计数窗口：`HSH3Fit.H3Fit`、`HSH3Fit.fit_consistent_both`、`HSH3Fit.fit_window`
+
+HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从协议读出的义务。本轮把它换成两端各自的合规（读、写、放弃后的读取义务、单一控制流、宣告与采纳容量），窗口由 `HFXH3Joint.count_window` 推出，解释一致性由 `HFXConform.h3_both` 给出。所以 HTTP/3 字段解释一致这件事，现在只依赖 RFC 9114 与 RFC 9204 写明的义务。
+
 <!-- entry results-proved 1866 -->
 ### 字段段只有一种读法：`HSH3Same.fields_as_declared`、`HSH3Same.delivery_unique`
 
@@ -1912,6 +1922,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2528 -->
+- HS660（双向合规的完整交换）：`HSH3Fit.fit_is_a_run`、`HSH3Fit.request_block_decodes`、`HSH3Fit.response_block_decodes`、`HSH3Fit.fit_writes_client`、`HSH3Fit.fit_reads_server`、`HSH3Fit.fit_writes_server`、`HSH3Fit.fit_reads_client`、`HSH3Fit.fit_ids`、`HSH3Fit.fit_final`、`HSH3Fit.fit_one_control_client`、`HSH3Fit.fit_one_control_server`、`HSH3Fit.fit_announces_client`、`HSH3Fit.fit_announces_server`、`HSH3Fit.fit_adopts_client`、`HSH3Fit.fit_adopts_server`、`HSH3Fit.fit_client_conforms`、`HSH3Fit.fit_server_conforms`、`HSH3Fit.H3Fit`、`HSH3Fit.fit_pair_run`、`HSH3Fit.fit_consistent_both`、`HSH3Fit.fit_window`、`HSH3Fit.fit_origin_server`、`HSH3Fit.fit_origin_client`、`HSH3Fit.fit_is_a_pair`、`HSH3Fit.fit_consistent`、`HSH3Fit.fit_request_origin`、`HSH3Fit.fit_response_origin`、`HSH3Fit.fit_units`、`HSH3Fit.fit_records`、`HSH3Fit.fit_both_ended`、`HSH3Fit.fit_request_events`、`HSH3Fit.fit_response_events`、`HSH3Fit.fit_exchange`、`HSH3Fit.fit_blocks_then_delivers`、`HSH3Fit.fit_acknowledges`、`HSH3Fit.fit_compliant_exchange`。
+
 <!-- entry roadmap-done 2516 -->
 - HS659（同一执行内两端解释一致）：`HSH3Same.H3Both`、`HSH3Same.both_is_a_run`、`HSH3Same.units_prefix`、`HSH3Same.fields_as_declared`、`HSH3Same.said_at`、`HSH3Same.delivered_frame_was_said`、`HSH3Same.delivered_frame_in_record`、`HSH3Same.delivery_unique`、`HSH3Same.both_directions`、`HSH3Same.ex_ids`、`HSH3Same.ex_is_both`、`HSH3Same.ex_fields_agree`。
 
@@ -2387,6 +2400,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3918 -->
+- **HS660 之后仍缺的几项**：同一字段段至多交付一次仍是 **OPEN**（F331）——`HSH3Same.delivery_unique` 只说同一位置的两次交付携带相同字段，要排除「交付两次」需要对 `HFXH3Plays.In_` 的待决队列 `i_src` 立不变式（每条流上位置严格递增、`take_src` 取最早的一个），本轮没有做这条归纳。HS658 的异质并发、反序执行仍只到帧层与解析层（F319），给它配上合规的编解码是下一步。归属（这条响应是为那条请求生成的）仍不在 `XRun` 里（F311、F312）。读方何时认定消息完整仍未建模，等 HF 线的公共结束事件（SD-2.0 的 F32）。`HSH3Fit.H3Fit` 允许两个方向容量不同（`c`、`d`），但非空见证只给了都是 128 的一组。域上 Safe、Viol、Gap 三项仍全是 OPEN。
 
 <!-- entry limitations-scope 3906 -->
 - **解释一致到哪一层（HS659）**：`HSH3Same.H3Both` 里的 `HFXH3Plays.CountWindow` 是**前提**，在执行上逐条核对，本轮没有推出它（一般的充分条件在 `HFXH3Joint.count_window`，其中要求读方不再读自己已放弃的流，否则有反例 `HFXH3JointEx.jx_diverge`）。字段解释一致**不是归属**：响应为哪条请求而生成仍是 OPEN（F311）。HS657、HS658 的两条执行**不在**本域内——它们按帧层构造（F316、F319），配上合规的 `Out`、`In_` 是 HS660 的任务，本轮没有为了纳入它们而放宽域。非空见证 `HFXH3Ex.ex_t` 上只有一条请求方向的字段段，**没有完整的 HTTP 交换**，所以 `H3Dom ∧ UnitsOK ∧ QpackOK ∧ ExchangeOK` 这条更强的非空性仍未建立（F318，留给 HS660）。读方何时认定消息完整没有建模：`XRun` 里 FIN 只进写方状态，读方没有「得知流已结束」的事件，这一项已按 SD-2.0 的 F32 交由 HF 线补齐（`RecvFin` 与 `DeclareEnd` 分开表达），HS661 的切分等它落地。动态表只到窗口这一层，阻塞、解除阻塞与取消义务本轮没有定理。本域上 Safe、¬Viol、Gap 三项仍全是 OPEN。
@@ -3013,6 +3029,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7558 -->
+`theories/HSH3Fit.v`（HS660）接在 `theories/HSH3Same.v` 之上，并第一次把 HS 线接到 HF-X-VIII 的 `theories/HFXConform.v`：执行域 `H3Fit` 用它的 `H3Conforms`，解释一致性用它的 `h3_both`，交付来源用它的 `h3_origin`，窗口用 HF-X-VII 的 `theories/HFXH3Joint.v`（`count_window`、`back_of`）。SETTINGS 一侧走 `theories/HFH3ControlSettings.v` 与 `theories/HFXH3Cap.v`，逐步派生 `Out`／`In_` 的策略取自 `theories/HFXH3JointEx.v`（本文件另加一条 `side`，用来处理前提为假的那些副条件），消息层与交换仍取自 `theories/HSH3One.v` 的 `said_events` 与 `theories/XH3.v` 的 `stream0`。
+
 <!-- entry architecture-relations 7546 -->
 `theories/HSH3Same.v`（HS659）接在 `theories/HSH3Dom.v`、`theories/HSH3Inst.v` 之上，是本线第一个把 HF-X 的 QPACK 两端规则（`theories/HFXH3Plays.v` 的 `Out`、`In_`、`units_agree`、`fields_agree`、`CountWindow`）接进 HS 执行域的文件；非空见证取自 `theories/HFXH3Ex.v`。它不碰 HTTP/1.1、HTTP/2 一侧的模块，也不引用 SD 的任何候选定义。
 
@@ -3361,6 +3380,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8973 -->
+- 想看一条**真的在编码和解码**的 HTTP/3 交换：读 `theories/HSH3Fit.v` 的 `fit_t`（50 个事件）与 `fit_compliant_exchange`（本轮验收合成的一条），阻塞看 `fit_blocks_then_delivers`，执行域为什么不再需要 `CountWindow` 看 `H3Fit` 与 `fit_window`，再看 [`hs-vi-c-h3fit-v1.md`](hs-vi-c-h3fit-v1.md) 第三节与第八节。
 
 <!-- entry guide-paths 8961 -->
 - 想知道 HTTP/3 两端对字段的解释在什么条件下一致：读 `theories/HSH3Same.v` 的 `H3Both`（加强后的域：两端按规则出入、同一最大容量、计数在窗口内）与 `fields_as_declared`（交付的字段就是写方声明的字段），再看 [`hs-vi-c-h3same-v1.md`](hs-vi-c-h3same-v1.md) 第一节的前提与第五节「本轮没有建立什么」。
@@ -4483,6 +4505,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4238 -->
+### `theories/HSH3Fit.v`
+
+`fit_is_a_run`、`request_block_decodes`、`response_block_decodes`、`fit_writes_client`、`fit_reads_server`、`fit_writes_server`、`fit_reads_client`、`in_range_small`、`fit_ids`、`fit_no_abandon`、`fit_final`、`fit_one_control_client`、`fit_one_control_server`、`fit_settings_sent`、`fit_settings_applied`、`fit_announces_client`、`fit_announces_server`、`fit_adopts_client`、`fit_adopts_server`、`fit_client_conforms`、`fit_server_conforms`、`fit_pair_run`、`fit_consistent_both`、`fit_window`、`fit_origin_server`、`fit_origin_client`、`fit_is_a_pair`、`fit_consistent`、`fit_request_origin`、`fit_response_origin`、`fit_units`、`fit_records`、`fit_both_ended`、`fit_request_events`、`fit_response_events`、`fit_exchange`、`fit_blocks_then_delivers`、`fit_acknowledges`、`fit_compliant_exchange`。
 
 <!-- entry theorems-lines 4226 -->
 ### `theories/HSH3Same.v`

@@ -16,7 +16,46 @@
     then owes a Section Acknowledgement and writes it on its own decoder
     stream.  The response goes the same way with one insertion
     ([content-length: 2]) and the static entry for [:status: 200], so it
-    decodes to [HFH3Examples.answer]. *)
+    decodes to [HFH3Examples.answer].
+
+    Both ends also write their SETTINGS on a control stream of their own
+    and read the peer's, so the capacity each uses as an encoder is the
+    one the other announced as a decoder (RFC 9204 section 3.2.3), and
+    neither has a second control stream (RFC 9114 section 6.2.1).
+    - [fit_is_a_run]: this is a run of the transport;
+    - [fit_writes_client], [fit_reads_server], [fit_writes_server],
+      [fit_reads_client]: each end plays both of its parts
+      ([HFXH3Plays.Out], [HFXH3Plays.In_]) with capacity [128];
+    - [request_block_decodes], [response_block_decodes],
+      [fit_blocks_then_delivers], [fit_acknowledges]: the blocks parse,
+      the request's section waits and is then decoded to the declared
+      fields, and each delivery's acknowledgement is written;
+    - [fit_announces_client], [fit_adopts_server], [fit_announces_server],
+      [fit_adopts_client], [fit_one_control_client],
+      [fit_one_control_server], [fit_final]: the other duties of
+      [HFXConform.H3Conforms], so [fit_client_conforms] and
+      [fit_server_conforms];
+    - [H3Fit]: the execution domain of this round.  It is HS659's
+      [HSH3Same.H3Both] with [HFXH3Plays.CountWindow] *removed* and the
+      two ends' conformance put in its place (HS-F327);
+    - [fit_consistent_both]: on it, both directions read every field
+      section as its writer meant it, and [fit_window] shows the count
+      window follows rather than being assumed;
+    - [fit_origin_server], [fit_origin_client]: a delivered section was
+      written, with those fields, in the execution *before* the delivery
+      (HS-F329);
+    - [fit_is_a_pair], [fit_compliant_exchange]: the domain is not empty,
+      and the execution in it is a whole HTTP exchange - one request, one
+      response, both carried whole, both ends conforming at the unit,
+      frame, QPACK and message layers (HS-F328).
+
+    What this does not say.  One request on one stream: the concurrent,
+    reverse-order witness of HS658 is not yet QPACK-conforming, and
+    nothing here says a field section is delivered at most once on a
+    stream position (HS-F331), which needs the queue of
+    [HFXH3Plays.In_]'s [i_src] to be kept in order.  Why the server wrote
+    this response for this request is still outside [XRun] (F311, F312),
+    so Safe, Viol and Gap stay OPEN on the domain. *)
 
 From Stdlib Require Import List Bool Arith NArith Lia.
 From Stdlib Require String.
