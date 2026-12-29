@@ -2,8 +2,11 @@
 
     [deeds3] reads the deeds of [TRDesync] off the events of a connection
     ([HFXH3End.CRun]).  A line is one half of a stream; its units are
-    octets.  A response is made at the request on its stream if its server
-    had come upon one there, and is made for none otherwise.
+    octets.  Each response is asked for by itself: it is made at the
+    request on its stream if its server had read something of that when it
+    began this response, and for none otherwise ([Unasked_at]).  What it
+    read later does not change that ([unasked_stays]), and an answer begun
+    before the request was there whole is an answer ([early_asked]).
 
     - [no_desync_core3]: without a desync the facts satisfy the core, if
       the two ends cut the stream into the same frames ([Cuts_alike]) and
@@ -24,8 +27,14 @@ Definition half : Type := (nat * bool)%type.
 Definition rdr (up : bool) : side := opposite (wr up).
 Definition of_message (u : unit3) : bool := match u with UFrame (FHeaders _) | UFrame (FData _) => true | _ => false end.
 Definition full3 (t : list cev) (up : bool) (i : nat) := wrote3 up i t t.
-(** The server began to write a response there and had read nothing of a request. *)
-Definition Unasked_on (t : list cev) (i : nat) : Prop := exists t1 txt u fs t2, t = t1 ++ CX (XSay AtServer i txt u fs) :: t2 /\ of_message u = true /\ forall x, In x (heard AtServer i (xs t1)) -> of_message (snd x) = false.
+(** The server began the response at octet [f] when [t1] had happened. *)
+Definition Starts_at (t : list cev) (i f : nat) (t1 : list cev) : Prop := exists txt u fs t2, t = t1 ++ CX (XSay AtServer i txt u fs) :: t2 /\ of_message u = true /\ len (octets (said AtServer i (xs t1))) = f.
+(** What it had of the request by then: nothing, a part, or all. *)
+Definition Asked_by (i : nat) (t1 : list cev) : Prop := exists x, In x (heard AtServer i (xs t1)) /\ of_message (snd x) = true.
+Definition Asked_whole (i : nat) (t1 : list cev) : Prop := Asked_by i t1 /\ In (CDone AtServer i) t1.
+(** It had nothing when it began this one.  Of the other responses on the
+    stream that says nothing. *)
+Definition Unasked_at (t : list cev) (i f : nat) : Prop := exists t1, Starts_at t i f t1 /\ ~ Asked_by i t1.
 Definition fate3 (last : bool) : fate := if last then Ends_ else Goes_on.
 Inductive deeds3 (t : list cev) : deed half -> Prop :=
 | T_put up i f z l h : is_req i -> In (f, z, l, h) (msgs up false 0 (full3 t up i)) -> deeds3 t (Put (i, up) f z (if h then Over else Open_))
@@ -33,8 +42,8 @@ Inductive deeds3 (t : list cev) : deed half -> Prop :=
 | T_cut up i f z : is_req i -> In (XReset (wr up) i) (xs t) -> ~ In (XFin (wr up) i) (xs t) -> In (f, z, true, false) (msgs up false 0 (full3 t up i)) -> deeds3 t (Put (i, up) f z Cut)
 | T_then_w up i f z l h : is_req i -> In (f, z, l, h) (msgs up false 0 (full3 t up i)) -> deeds3 t (Then_ false ((i, up), f) (fate3 l))
 | T_asked i f z l h : is_req i -> In (f, z, l, h) (msgs true false 0 (full3 t true i)) -> deeds3 t (Asked ((i, true), f) i)
-| T_made i f z l h : is_req i -> In (f, z, l, h) (msgs false false 0 (full3 t false i)) -> ~ Unasked_on t i -> deeds3 t (Made_at ((i, false), f) ((i, true), 0))
-| T_unasked i f z l h : is_req i -> In (f, z, l, h) (msgs false false 0 (full3 t false i)) -> Unasked_on t i -> deeds3 t (Made_unasked ((i, false), f))
+| T_made i f z l h : is_req i -> In (f, z, l, h) (msgs false false 0 (full3 t false i)) -> ~ Unasked_at t i f -> deeds3 t (Made_at ((i, false), f) ((i, true), 0))
+| T_unasked i f z l h : is_req i -> In (f, z, l, h) (msgs false false 0 (full3 t false i)) -> Unasked_at t i f -> deeds3 t (Made_unasked ((i, false), f))
 | T_got up i t1 t2 d f z l h : is_req i -> t = t1 ++ t2 -> Decodes (rdr up) i (xs t) d -> In (f, z, l, h) (msgs up false 0 (place 0 0 d (heard (rdr up) i (xs t1)))) -> f < z -> deeds3 t (Got (i, up) f z h)
 | T_done up i t1 t2 d f z l h : is_req i -> t = t1 ++ CDone (rdr up) i :: t2 -> Decodes (rdr up) i (xs t) d -> In (f, z, l, h) (msgs up true 0 (place 0 0 d (heard (rdr up) i (xs t1)))) -> f < z -> deeds3 t (Got (i, up) f z h)
 | T_then_r up i t1 t2 d f z l h : is_req i -> t = t1 ++ t2 -> Decodes (rdr up) i (xs t) d -> In (f, z, l, h) (msgs up false 0 (place 0 0 d (heard (rdr up) i (xs t1)))) -> f < z -> deeds3 t (Then_ true ((i, up), f) (fate3 l))
@@ -169,14 +178,14 @@ Proof.
   destruct (heard (rdr up) 0 (xs t1)) as [|y l]; [destruct up; destruct I|]. injection H as <- H. symmetry in H. apply app_eq_nil in H as [-> _]. cbn [place] in I. rewrite Lx in I. destruct up; cbn [msgs spans3 stop far_ Nat.add] in I; [destruct I as [<-|[]]; reflexivity|].
   destruct (d 0) as [fs|] eqn:Df; [|destruct I]. rewrite (recut_dec _ _ _ _ D Df eq_refl eq_refl) in I. vm_compute in I. destruct I as [<-|[]]; reflexivity.
 Qed.
-Lemma recut_asked i : ~ Unasked_on recut i.
+Lemma recut_asked i f : ~ Unasked_at recut i f.
 Proof.
-  intros (t1 & txt & u & fs & t2 & E & _ & H). assert (Q : i = 0 -> False).
-  { intros ->. unfold recut, say_q, get_q, say_h, say_d, fin_, come, dec_h in E. cbn [app] in E. do 7 (destruct t1 as [|? t1]; [discriminate E|injection E as <- E]). specialize (H _ (or_introl eq_refl)). discriminate H. }
+  intros (t1 & (txt & u & fs & t2 & E & _ & _) & H). assert (Q : i = 0 -> False).
+  { intros ->. unfold recut, say_q, get_q, say_h, say_d, fin_, come, dec_h in E. cbn [app] in E. do 7 (destruct t1 as [|? t1]; [discriminate E|injection E as <- E]). apply H. eexists. split; [now left|reflexivity]. }
   apply Q. assert (I : In (txt, u) (said AtServer i (xs recut))) by (rewrite E, xs_app; unfold said; rewrite flat_map_app; apply in_or_app; right; cbn; rewrite Nat.eqb_refl; now left). destruct (Nat.eq_dec i 0) as [Z|Z]; [exact Z|]. rewrite (proj1 (recut_else _ _ Z)) in I. destruct I.
 Qed.
 (** Whose a response is, is settled by its stream. *)
-Lemma by_stream t : ~ D_consumption (deeds3 t) /\ (D_attribution (deeds3 t) -> exists i, Unasked_on t i).
+Lemma by_stream t : ~ D_consumption (deeds3 t) /\ (D_attribution (deeds3 t) -> exists i f, Unasked_at t i f).
 Proof.
   split.
   - intros (l & a & z & e & p & q & n & n' & _ & _ & M & A & U & N). inversion M; subst. inversion A; subst. inversion U; subst. now apply N.
@@ -194,7 +203,7 @@ Proof.
   intros [D|[D|[D|D]]].
   - destruct D as [l a z e a' z' v H H'|l a z e a' z' v H H' ? ?|l a z e z' H H' ?|l a z z' v H H' ?|l a z z' H H' ?]; apply P in H as (? & ? & Nc); apply G in H' as (? & ?); subst; try lia. now apply Nc.
   - exact (proj1 (by_stream recut) D).
-  - destruct (proj2 (by_stream recut) D) as (i & U). exact (recut_asked i U).
+  - destruct (proj2 (by_stream recut) D) as (i & f & U). exact (recut_asked i f U).
   - destruct D as (m & x & y & A & B & N). inversion A as [| | |up i f z la h _ I| | | | | | |]; subst. inversion B as [| | | | | | | | |up' i' t1 t2 d f' z' la' h' _ E D I' _|]; subst. apply recut_put in I as (_ & I). apply (recut_got _ _ _ _ _ _ _ E D) in I' as (_ & I'). injection I as _ _ -> _. injection I' as _ _ -> _. now apply N.
 Qed.
 Theorem cuts_needed : CRun recut (state_ recut) /\ ~ Core (Conn3 recut) /\ ~ Desync (deeds3 recut) /\ ~ Cuts_alike recut /\ deeds3 recut (Put (0, false) 0 10 Over) /\ deeds3 recut (Got (0, false) 0 10 true).
@@ -211,14 +220,109 @@ Qed.
     writes the request there, and reads that response as its answer.  Both
     ends read what was sent, and nothing is claimed too soon. *)
 Definition ahead1 : list cev := [say_h 0; say_d 0; fin_ 0] ++ say_q 0 x61 qa ++ get_q 0 x61 qa ++ [come 0 10; get_h 0; dec_h 0; get_d 0; CEnd AtClient 0; CDone AtClient 0].
-Theorem ahead1_missed : CRun ahead1 (state_ ahead1) /\ (forall w, Sound3 w (xs ahead1)) /\ Prompted ahead1 /\ Core (Conn3 ahead1) /\ Unasked_on ahead1 0 /\ D_attribution (deeds3 ahead1).
+Theorem ahead1_missed : CRun ahead1 (state_ ahead1) /\ (forall w, Sound3 w (xs ahead1)) /\ Prompted ahead1 /\ Core (Conn3 ahead1) /\ Unasked_at ahead1 0 0 /\ D_attribution (deeds3 ahead1).
 Proof.
   assert (R : CRun ahead1 (state_ ahead1)) by (apply goes_; vm_compute; reflexivity). assert (S : forall w, Sound3 w (xs ahead1)) by (intros []; sound3). assert (P : Prompted ahead1) by (apply promptb_right; vm_compute; reflexivity).
-  assert (U : Unasked_on ahead1 0) by (exists [], head_t, (UFrame (FHeaders blk_ok)), (Some (fst (fst ans))), (tl ahead1); split; [reflexivity|]; split; [reflexivity|intros x []]).
+  assert (U : Unasked_at ahead1 0 0) by (exists []; split; [exists head_t, (UFrame (FHeaders blk_ok)), (Some (fst (fst ans))), (tl ahead1); repeat split|intros (x & [] & _)]).
   split; [exact R|]. split; [exact S|]. split; [exact P|]. split; [exact (conn3_core _ _ R S P)|]. split; [exact U|].
   apply (DA_none _ (0, false) 0 10 Open_ 0 0); [|lia| |].
   - refine (T_put ahead1 false 0 0 10 true false _ _); [reflexivity|vm_compute; now left].
   - refine (T_unasked ahead1 0 0 10 true false _ _ U); [reflexivity|vm_compute; now left].
   - refine (T_used ahead1 0 ahead1 [] (fun j => match j with 0 => Some (fst (fst ans)) | _ => None end) 0 10 true false 0 _ _ _ _ _); [reflexivity|symmetry; apply app_nil_r| |vm_compute; now left|lia].
     intros [|j] fs E; [injection E as <-|discriminate E]. exists (sec_ 0 blk_ok), None. split; [vm_compute; tauto|reflexivity].
+Qed.
+
+(** ** Each response by itself *)
+Theorem unasked_stays t t' i f : Unasked_at t i f -> Unasked_at (t ++ t') i f.
+Proof. intros (t1 & (txt & u & fs & t2 & -> & M & L) & N). exists t1. split; [|exact N]. exists txt, u, fs, (t2 ++ t'). split; [now rewrite <- app_assoc|auto]. Qed.
+Lemma place_at d l : forall a n f z p, In (f, z, p) (place a n d l) -> exists l1 txt u l2, l = l1 ++ (txt, u) :: l2 /\ of_message u = true /\ f = a + len (octets l1).
+Proof.
+  induction l as [|[txt u] l IH]; intros a n f z p; [intros []|]. cbn [place]. assert (K : In (f, z, p) (place (a + len txt) (S n) d l) -> exists l1 txt0 u0 l2, (txt, u) :: l = l1 ++ (txt0, u0) :: l2 /\ of_message u0 = true /\ f = a + len (octets l1)).
+  { intros I. destruct (IH _ _ _ _ _ I) as (l1 & x & v & l2 & -> & M & ->). exists ((txt, u) :: l1), x, v, l2. split; [reflexivity|]. split; [exact M|]. change (octets ((txt, u) :: l1)) with (txt ++ octets l1). rewrite length_app. lia. }
+  destruct u as [ty|[]|c|g]; try exact K; (intros [E|I]; [injection E as <- _ _; exists [], txt; eexists _, l; split; [reflexivity|]; split; [reflexivity|cbn; lia]|exact (K I)]).
+Qed.
+Lemma spans_at e x l f z la h : In (f, z, la, h) (spans3 e x l) -> exists z' p, In (f, z', p) l.
+Proof.
+  induction l as [|[[a z0] p] l IH]; [intros []|]. destruct p as [[fs|]|b]; cbn [spans3]; [destruct (HFXH2Front.interim_fields fs)| |]; try (now intros []).
+  - intros [E|I]; [injection E as <- _ _ _; eexists _, _; now left|]. destruct (IH I) as (z' & p & J). exists z', p. now right.
+  - intros [E|[]]. injection E as <- _ _ _. eexists _, _. now left.
+  - intros [E|[]]. injection E as <- _ _ _. eexists _, _. now left.
+Qed.
+Lemma said_at who i : forall l l1 txt u l2, said who i l = l1 ++ (txt, u) :: l2 -> exists a fs b, l = a ++ XSay who i txt u fs :: b /\ said who i a = l1.
+Proof.
+  induction l as [|e l IH]; intros l1 txt u l2 E; [destruct l1; discriminate E|]. rewrite (said_app who i [e] l : said who i (e :: l) = _) in E.
+  assert (K : forall k, said who i [e] = k -> forall l1', l1 = k ++ l1' -> said who i l = l1' ++ (txt, u) :: l2 -> exists a fs b, e :: l = a ++ XSay who i txt u fs :: b /\ said who i a = l1).
+  { intros k Ek l1' -> E'. destruct (IH _ _ _ _ E') as (a & fs & b & -> & Ea). exists (e :: a), fs, b. split; [reflexivity|]. rewrite (said_app who i [e] a : said who i (e :: a) = _). now rewrite Ek, Ea. }
+  destruct e as [w j x v fs| | | | | | | |]; try (exact (K [] eq_refl l1 eq_refl E)). destruct (same_side w who && (j =? i)) eqn:Q.
+  - assert (S1 : said who i [XSay w j x v fs] = [(x, v)]) by (cbn; now rewrite Q). rewrite S1 in E. destruct l1 as [|y l1].
+    + injection E as -> -> _. apply andb_true_iff in Q as [Q1 Q2]. apply same_side_iff in Q1 as ->. apply Nat.eqb_eq in Q2 as ->. exists [], fs, l. auto.
+    + injection E as <- E. exact (K _ S1 l1 eq_refl E).
+  - assert (S0 : said who i [XSay w j x v fs] = []) by (cbn; now rewrite Q). rewrite S0 in E. exact (K _ S0 l1 eq_refl E).
+Qed.
+Lemma xs_at t0 : forall a x b, xs t0 = a ++ x :: b -> exists t1 t2, t0 = t1 ++ CX x :: t2 /\ xs t1 = a.
+Proof.
+  induction t0 as [|e t0 IH]; intros a x b E; [destruct a; discriminate E|]. destruct e as [y|w i|w i].
+  - change (xs (CX y :: t0)) with (y :: xs t0) in E. destruct a as [|y' a]; injection E as -> E; [exists [], t0; auto|]. destruct (IH _ _ _ E) as (t1 & t2 & -> & <-). exists (CX y' :: t1), t2. auto.
+  - destruct (IH _ _ _ E) as (t1 & t2 & -> & <-). exists (CEnd w i :: t1), t2. auto.
+  - destruct (IH _ _ _ E) as (t1 & t2 & -> & <-). exists (CDone w i :: t1), t2. auto.
+Qed.
+(** Every response has a moment at which it was begun, *)
+Theorem response_starts t i f z l h : In (f, z, l, h) (msgs false false 0 (full3 t false i)) -> exists t1, Starts_at t i f t1.
+Proof.
+  intros I. apply spans_at in I as (z' & p & I). apply place_at in I as (l1 & txt & u & l2 & E & M & ->). apply said_at in E as (a & fs & b & E & <-). apply xs_at in E as (t1 & t2 & -> & <-). exists t1, txt, u, fs, t2. auto.
+Qed.
+Lemma asked_dec i t1 : Asked_by i t1 \/ ~ Asked_by i t1.
+Proof.
+  destruct (existsb (fun x => of_message (snd x)) (heard AtServer i (xs t1))) eqn:Q; [left; apply existsb_exists in Q as (x & I & M); exists x; auto|right]. intros (x & I & M). apply (Bool.diff_true_false). rewrite <- Q. symmetry. apply existsb_exists. eauto.
+Qed.
+(** and where it was made for the request something of that had been read. *)
+Theorem made_asked t i f z l h : In (f, z, l, h) (msgs false false 0 (full3 t false i)) -> ~ Unasked_at t i f -> exists t1, Starts_at t i f t1 /\ Asked_by i t1.
+Proof. intros I N. destruct (response_starts _ _ _ _ _ _ I) as (t1 & S). destruct (asked_dec i t1) as [A|A]; [eauto|]. destruct N. exists t1. auto. Qed.
+(** One moment only, if no frame is empty.  So an answer that was begun when
+    a part of the request had been read is made for it. *)
+Theorem one_start t i f t1 t2 : (forall x, In x (said AtServer i (xs t)) -> fst x <> []) -> Starts_at t i f t1 -> Starts_at t i f t2 -> t1 = t2.
+Proof.
+  intros Ne (x & u & fs & r & E & _ & L) (x' & u' & fs' & r' & E' & _ & L').
+  assert (W : forall t1 t2 x u fs r y, t = t1 ++ CX (XSay AtServer i x u fs) :: r -> t2 = t1 ++ CX (XSay AtServer i x u fs) :: y -> len (octets (said AtServer i (xs t1))) < len (octets (said AtServer i (xs t2)))).
+  { clear - Ne. intros t1 t2 x u fs r y E ->. assert (Nx : x <> []) by (apply (Ne (x, u)); rewrite E, xs_app, said_app; apply in_or_app; right; cbn; rewrite Nat.eqb_refl; now left).
+    rewrite xs_app, said_app, octets_app, length_app. cbn. rewrite Nat.eqb_refl. cbn. rewrite length_app. destruct x; [now destruct Nx|cbn; lia]. }
+  destruct (Nat.lt_trichotomy (len t1) (len t2)) as [Q|[Q|Q]].
+  - exfalso. assert (X : exists y, t2 = t1 ++ CX (XSay AtServer i x u fs) :: y). { pose proof (f_equal (firstn (len t2)) (eq_trans (eq_sym E') E)) as F. rewrite firstn_app, Nat.sub_diag, firstn_all, app_nil_r, firstn_app, (firstn_all2 t1) in F by lia. destruct (len t2 - len t1) as [|m] eqn:D; [lia|]. cbn [firstn] in F. eauto. }
+    destruct X as (y & X). pose proof (W _ _ _ _ _ _ _ E X). lia.
+  - pose proof (f_equal (firstn (len t1)) (eq_trans (eq_sym E) E')) as F. rewrite firstn_app, Nat.sub_diag, firstn_all, app_nil_r, Q, firstn_app, Nat.sub_diag, firstn_all, app_nil_r in F. exact F.
+  - exfalso. assert (X : exists y, t1 = t2 ++ CX (XSay AtServer i x' u' fs') :: y). { pose proof (f_equal (firstn (len t1)) (eq_trans (eq_sym E) E')) as F. rewrite firstn_app, Nat.sub_diag, firstn_all, app_nil_r, firstn_app, (firstn_all2 t2) in F by lia. destruct (len t1 - len t2) as [|m] eqn:D; [lia|]. cbn [firstn] in F. eauto. }
+    destruct X as (y & X). pose proof (W _ _ _ _ _ _ _ E' X). lia.
+Qed.
+Theorem early_asked t i f t1 : (forall x, In x (said AtServer i (xs t)) -> fst x <> []) -> Starts_at t i f t1 -> Asked_by i t1 -> ~ Unasked_at t i f.
+Proof. intros Ne S A (t2 & S' & N). now rewrite (one_start _ _ _ _ _ Ne S S') in A. Qed.
+
+(** *** A response made for none, and the answer after it *)
+(** The server writes a 103 before it has read anything, then reads the
+    request and answers it.  The client passes over the first frame, whose
+    type it takes for an unknown one, and reads the answer.  The first
+    response is made for none and is not used; the second is made for the
+    request.  To ask of the stream as a whole whether there was a response
+    before the request would have the answer made for none too. *)
+From Stdlib Require String. Import String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
+Definition blk_h : bytes := [x00; x00; xd8].
+Definition hint_t : bytes := [x01; x03] ++ blk_h.
+Definition say_hint : cev := CX (XSay AtServer 0 hint_t (UFrame (FHeaders blk_h)) (Some [(HFUri.B ":status", HFUri.B "103")])).
+Definition hinted : list cev := [say_hint] ++ say_q 0 x61 qa ++ get_q 0 x61 qa ++ [say_h 0; say_d 0; fin_ 0; come 0 15; CX (XRead AtClient 0 hint_t (UFrame (FUnknown 1 blk_h))); get_h 0;
+  CX (XDec AtClient (Deliver (sec_ 0 blk_ok) (fst (fst ans)) None) 1); get_d 0; CEnd AtClient 0; CDone AtClient 0].
+(** What was asked of the whole stream before. *)
+Definition Unasked_on (t : list cev) (i : nat) : Prop := exists f, Unasked_at t i f.
+Theorem hinted_run : CRun hinted (state_ hinted). Proof. apply goes_. vm_compute. reflexivity. Qed.
+Theorem hinted_own : Unasked_at hinted 0 0 /\ ~ Unasked_at hinted 0 5 /\ deeds3 hinted (Made_unasked ((0, false), 0)) /\ deeds3 hinted (Made_at ((0, false), 5) ((0, true), 0)) /\ deeds3 hinted (Used ((0, false), 5) 0).
+Proof.
+  assert (U : Unasked_at hinted 0 0) by (exists []; split; [eexists _, _, _, _; repeat split|intros (x & [] & _)]).
+  assert (N : ~ Unasked_at hinted 0 5).
+  { refine (early_asked _ _ _ ([say_hint] ++ say_q 0 x61 qa ++ get_q 0 x61 qa) _ _ _).
+    - intros x I. vm_compute in I. repeat (destruct I as [<-|I]; [discriminate|]). destruct I.
+    - eexists _, _, _, _. split; [reflexivity|]. split; reflexivity.
+    - eexists. split; [vm_compute; now left|reflexivity]. }
+  split; [exact U|]. split; [exact N|]. split; [|split].
+  - refine (T_unasked hinted 0 0 5 false true _ _ U); [reflexivity|vm_compute; now left].
+  - refine (T_made hinted 0 5 15 true false _ _ N); [reflexivity|vm_compute; right; now left].
+  - refine (T_used hinted 0 hinted [] (fun j => match j with 1 => Some (fst (fst ans)) | _ => None end) 5 15 true false 5 _ _ _ _ _); [reflexivity|symmetry; apply app_nil_r| |vm_compute; now left|lia].
+    intros [|[|j]] fs E; try discriminate E. injection E as <-. exists (sec_ 0 blk_ok), None. split; [vm_compute; tauto|reflexivity].
 Qed.
