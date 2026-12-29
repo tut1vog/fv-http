@@ -14,8 +14,8 @@
     The file is frozen: its hash is in the register, and
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp RSer.
-From FvHttp Require HFXProxy.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp TRNeed RSer.
+From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -187,3 +187,20 @@ Example l_unframed_run : ((exists b, GRun (gw (kstd cl2)) cl2 origin2 zero_ b) /
 Proof. exact (conj (conj TRHistRsp.zero_run TRHistRsp.zero_is) (conj TRHistRsp.coded_run TRHistRsp.coded_is)). Qed.
 Example l_only_line_rsp : Only_line zero_ /\ Only_line coded_. Proof. exact TRHistRsp.only_line_rsp. Qed.
 Example l_next_d : D_consumption (deeds1 zero_) /\ D_consumption (deeds1 coded_). Proof. exact TRHistRsp.taken_for_next. Qed.
+Example l_no_judge_once (J : list hev -> cconn * sconn -> Prop) : ~ forall t x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 t x -> (J (HXOrder.plain t) (o_two x) <-> Desync (deeds_s t)). Proof. exact (TRHistOrder.no_judge_once J). Qed.
+(** What no past desync needs, and [k_life]. *)
+Example d_only_stray t : Only_stray t <-> ~ P_stray (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_life (Wire t) /\ P_out (Wire t). Proof. reflexivity. Qed.
+Example d_only_out t : Only_out t <-> ~ P_out (Wire t) /\ P_line (Wire t) /\ P_answer (Wire t) /\ P_cross (Wire t) /\ P_stray (Wire t) /\ P_life (Wire t). Proof. reflexivity. Qed.
+Example l_stray : (exists b, XRun cl2 origin_idle stray_ b) /\ Only_stray stray_ /\ Desync (deeds1 stray_). Proof. exact (conj stray_run (conj stray_only stray_desync)). Qed.
+Example l_out : (exists b, GRun loose cl2 HFSwitchEx.origin_up out_ b) /\ Only_out out_ /\ Desync (deeds1 out_). Proof. exact (conj out_run (conj out_only out_desync)). Qed.
+Example d_core_less {E L : Type} (P : @fact E L -> Prop) : TRLife.Core_less P <-> P_line P /\ P_answer P /\ P_cross P /\ P_stray P /\ P_out P. Proof. reflexivity. Qed.
+Example l_life_1 hd g o c d t x : ORun hd g o c d t x -> (Core (Wire (wire t)) <-> TRLife.Core_less (Wire (wire t))) /\ (Core (Sourced t) <-> TRLife.Core_less (Sourced t)). Proof. exact (TRLife.less_order hd g o c d t x). Qed.
+Example l_life_2 t : Core (TRVia2.Conn2 t) <-> TRLife.Core_less (TRVia2.Conn2 t). Proof. exact (TRLife.less2 t). Qed.
+Example l_life_3 t : TRLife.Read_some t -> (Core (TRConn3.Conn3 t) <-> TRLife.Core_less (TRConn3.Conn3 t)). Proof. exact (TRLife.less3 t). Qed.
+Example l_life_twice : TRLife.Core_less TRLife.twice /\ ~ P_life TRLife.twice. Proof. exact TRLife.twice_life. Qed.
+(** The witnesses with what the server is bound to, under any rule. *)
+Example l_relock r cc sc : (forall t, Only_line t -> ~ P_line (TRPledge.Wire_ r cc sc t) /\ Others (TRPledge.Wire_ r cc sc t)) /\
+  (TRRelock.Only_answer_ r cc sc crossed_half /\ TRRelock.Only_answer_ r cc sc crossed /\ TRRelock.Only_answer_ r cc sc alike_half /\ TRRelock.Only_answer_ r cc sc alike) /\
+  (~ P_stray (TRPledge.Wire_ r cc sc stray_) /\ P_line (TRPledge.Wire_ r cc sc stray_) /\ P_answer (TRPledge.Wire_ r cc sc stray_) /\ P_cross (TRPledge.Wire_ r cc sc stray_) /\ P_life (TRPledge.Wire_ r cc sc stray_) /\ P_out (TRPledge.Wire_ r cc sc stray_)) /\
+  (~ P_out (TRPledge.Wire_ r cc sc out_) /\ P_line (TRPledge.Wire_ r cc sc out_) /\ P_answer (TRPledge.Wire_ r cc sc out_) /\ P_cross (TRPledge.Wire_ r cc sc out_) /\ P_stray (TRPledge.Wire_ r cc sc out_) /\ P_life (TRPledge.Wire_ r cc sc out_)).
+Proof. exact (conj (TRRelock.relock_line r cc sc) (conj (TRRelock.relock_answer r cc sc) (conj (TRRelock.relock_stray r cc sc) (TRRelock.relock_out r cc sc)))). Qed.
