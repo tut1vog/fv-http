@@ -339,6 +339,8 @@
 | `theories/HXFinalEx.v` | HFX119：提前给出最终响应而双方一致的执行；双方对同一响应的最终性认定不同的执行 |
 | `theories/HXWrite.v` | HFX93–HFX97（G1）：可替换的请求写出规则；取合规规则时与 `QARecv.RRun`、`XRun` 双向相同；任意规则下的一般性质；代理的联合执行 |
 | `theories/HXWriteEx.v` | HFX98（G1）：两端结束位置不同则 SD 核心条件不成立；不合规写法可达；一个请求被读成两个 |
+| `theories/HFXBudget.v` | HFX109–HFX111：HTTP/3 合规的加强条件 `H3Budgeted`，阻塞流上限取自 SETTINGS；推出 `H3Conforms`；两端上限相同 |
+| `theories/HFXBudgetEx.v` | HFX112：满足加强条件的执行；满足 `H3Conforms` 而不满足加强条件的执行 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -986,6 +988,7 @@
 | `theories/TRHistEx.v` | SD-2.0-X-A：历史机制的可达执行；视图差异与等待时核心成立 |
 | `theories/TRHistH2.v` | SD-2.0-X-A：HTTP/2 前端与忽略长度的后端 |
 | `theories/TRHistView.v` | SD-2.0-X-A：只改变服务端读到的请求内容，两端的声明与核心都不变 |
+| `theories/TRHistPart.v` | SD-2.0-X-A：代表性历史执行各违反核心的哪几项 |
 | `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
 | `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
