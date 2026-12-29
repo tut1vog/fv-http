@@ -1681,10 +1681,11 @@ Definition ds2 : sconn := mkSconn pre2 pre2 EOpen [Refused 414 as_get] Passing f
 Definition ds3 : sconn := mkSconn pre2 pre2 EOpen [Refused 414 as_get] Passing false 1 [[r414body]] [] t414body WOpen [].
 Definition ds4 : sconn := mkSconn pre2 pre2 EOpen [Refused 414 as_get] Passing false 1 [[r414body]] t414body [] WOpen [].
 
-(** Eleven steps, each a [HFConn.JStep]: the client's three (register the
+(** Ten steps, each a [HFConn.JStep]: the client's three (register the
     HEAD, write it, pipeline the GET), the server's four (two octets in,
-    the refusal, the group, the write), the client's four (the octets in,
-    the 414 read as the HEAD's answer, and its content read as the GET's). *)
+    the refusal, the group, the write), the client's three (the octets in,
+    the 414 read as the HEAD's answer, and its content read as the GET's).
+    The state after the ninth is [(dk5, ds4)] (HS-F323). *)
 Lemma head_desync_run : JRun cl_should srv_lim jfresh (dk6, ds4).
 Proof.
   assert (V : ReqOctets strict gu gq false) by

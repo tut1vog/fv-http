@@ -21,13 +21,15 @@
     - [blind_without_head_known]: the other direction on that one run -
       from [TRBlindEx.blind_ends] alone, the three negative facts of HS291
       follow at its state.  [blind_at_hs291]: that state is the state of
-      HS291's own run after nine of its eleven steps
+      HS291's own run after nine of its ten steps
       ([HSIdle.dk5], [HSIdle.ds4]), and [hs291_conditions] reaches the
       state HS291 reports on, so this is the same witness and not a second
       one.
-    - [four_facts_not_enough], [head_known_missing]: SD-2.0's facts with
-      [TRNumber.Straight_] do not give [Ends_], and what they lack is a
-      condition HS had already isolated.
+    - [four_facts_not_enough], [head_known_is_enough]: SD-2.0's facts with
+      [TRNumber.Straight_] do not give [Ends_], while [HeadKnown] with
+      [Straight_] does.  So [HeadKnown] is a sufficient condition that
+      works, not the one thing those facts lack: nothing here says that
+      [Ends_] needs it (HS-F322).
     - [short_ends]: the sufficient condition is not idle.  A plain
       exchange ([HFXOctetsEx.short]) keeps it and has [Ends_], so
       [head_known_ends] is not vacuously true (HS-F318).
@@ -36,9 +38,14 @@
     [head_known_core] still takes the other three facts as hypotheses, so
     [HeadKnown] restores that component and not the core by itself.  The
     converse of [head_known_ends] is not proved - a run can fail
-    [HeadKnown] and still have [Ends_], for all that is shown here - and
-    whether [HeadKnown] is the weakest sufficient condition is open
-    (HS292).  Nothing here is a statement about any software. *)
+    [HeadKnown] and still have [Ends_], for all that is shown here - so
+    [HeadKnown] is one sufficient condition that works, and whether a
+    weakest one exists stays open (HS292, parked by the review).
+    [HSIdle.framings_body_rule] is an equivalence between
+    [HFMulti.Framings] and [HSIdle.BodyAgrees] alone; [HSRefuse.conn_framings]
+    gives [HeadKnown -> Framings] in one direction only, so [HeadKnown] and
+    [BodyAgrees] are not shown equivalent.  Nothing here is a statement
+    about any software. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFXRun HFXOctetsEx HSRefuse HSIdle QARead QABound TREnds TRBook TRSafe TRCommon TRHop TRNumber TRStandard TRBlindEx.
@@ -105,7 +112,9 @@ Proof.
   split; [intros X; exact (NF (proj2 H2 X))|]. split; [intros X; exact (NA (proj2 H3 X))|intros X; exact (NH (proj2 H1 X))].
 Qed.
 
-(** ** The two sides in one statement *)
+(** ** The two sides in one statement
+
+    One sufficient condition that works, and four facts that do not. *)
 
 Theorem four_facts_not_enough :
   ~ (forall c d t b, XRun c d t b -> BoundaryB t -> HopB t -> Out_ t -> Straight_ t -> Ends_ t).
@@ -121,7 +130,7 @@ Proof.
   exact (NC (H _ _ _ _ R B Hp Ou St)).
 Qed.
 
-Theorem head_known_missing :
+Theorem head_known_is_enough :
   (forall c d t b, XRun c d t b -> HeadKnown (fst b) (snd b) -> Straight_ t -> Ends_ t) /\
   (exists c d t b, XRun c d t b /\ BoundaryB t /\ HopB t /\ Out_ t /\ Straight_ t /\
      ~ HeadKnown (fst b) (snd b) /\ ~ Ends_ t /\ ~ Core (Wire t)).

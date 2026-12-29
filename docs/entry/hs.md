@@ -349,7 +349,11 @@
 <!-- entry results-main 1704 -->
 ### HS-VI-C 交叉验证：盲拒执行与 HS 的分帧条件
 
-见 [`hs-vi-c-blind-v1.md`](hs-vi-c-blind-v1.md)。`theories/HSBlind.v`（新建，15 条）回答用户在 PR 941 评审第三节的要求：`TRBlindEx.blind_ends` 与 HS291、`HSRefuse.HeadKnown`、`HSIdle.BodyAgrees` 是什么关系。两个方向都机证了。**HS → SD-2.0**：`HSBlind.head_known_ends` 说 `HeadKnown` 加上客户端没有丢弃内容（`TRNumber.Straight_`）就给出 SD-2.0 的 `TRHop.Ends_`（走 `TRStandard.ends_standard`），`HSBlind.body_agrees_ends` 是用 `HSIdle.BodyAgrees` 写的同一条，`HSBlind.head_known_core` 再加上 SD-2.0 自己的三项事实（`TRBook.BoundaryB`、`TRBook.HopB`、`TREnds.Level`）由 `TRNumber.hop_safe` 给出整个统一核心 `TRCommon.Core`；这几条都不要求任何合规等级。**SD-2.0 → HS**：`HSBlind.blind_without_head_known` 只用 `blind_ends` 就在那条执行上推出 `~ HFMulti.Framings`、`~ BodyAgrees`、`~ HeadKnown`；`HSBlind.blind_at_hs291` 证明 `HFXRun.replay TRBlindEx.blind = (HSIdle.dk5, HSIdle.ds4)`，即它到达的正是 HS291 那条执行第九步的状态，`HSBlind.hs291_conditions` 与 `HSBlind.hs291_from_blind` 说明 HS291 在 `HSIdle.dk6` 上报告的三条与这里否定的三条是同一批命题——同一条见证，不是第二条。**合起来**：`HSBlind.four_facts_not_enough`、`HSBlind.core_not_from_four`、`HSBlind.head_known_missing` 说 SD-2.0 的三项事实加 `Straight_` 不足以给出 `Ends_` 或核心，所缺的正是 HS 早已单独研究的局部分帧条件。非空性按 F318 跟随加强后的域：`HSBlind.short_ends` 用 `HFXOctetsEx.short` 那条普通交换给出 `HeadKnown` 与 `Ends_` 同时成立的执行。
+见 [`hs-vi-c-blind-v1.md`](hs-vi-c-blind-v1.md)。`theories/HSBlind.v`（新建，15 条）回答用户在 PR 941 评审第三节的要求：`TRBlindEx.blind_ends` 与 HS291、`HSRefuse.HeadKnown`、`HSIdle.BodyAgrees` 是什么关系。两个方向都机证了。**HS → SD-2.0**：`HSBlind.head_known_ends` 说 `HeadKnown` 加上客户端没有丢弃内容（`TRNumber.Straight_`）就给出 SD-2.0 的 `TRHop.Ends_`（走 `TRStandard.ends_standard`），`HSBlind.body_agrees_ends` 是用 `HSIdle.BodyAgrees` 写的同一条，`HSBlind.head_known_core` 再加上 SD-2.0 自己的三项事实（`TRBook.BoundaryB`、`TRBook.HopB`、`TREnds.Level`）由 `TRNumber.hop_safe` 给出整个统一核心 `TRCommon.Core`；这几条都不要求任何合规等级。**SD-2.0 → HS**：`HSBlind.blind_without_head_known` 只用 `blind_ends` 就在那条执行上推出 `~ HFMulti.Framings`、`~ BodyAgrees`、`~ HeadKnown`；`HSBlind.blind_at_hs291` 证明 `HFXRun.replay TRBlindEx.blind = (HSIdle.dk5, HSIdle.ds4)`，即它到达的正是 HS291 那条执行第九步的状态，`HSBlind.hs291_conditions` 与 `HSBlind.hs291_from_blind` 说明 HS291 在 `HSIdle.dk6` 上报告的三条与这里否定的三条是同一批命题——同一条见证，不是第二条。**合起来**：`HSBlind.four_facts_not_enough`、`HSBlind.core_not_from_four`、`HSBlind.head_known_is_enough` 说 SD-2.0 的三项事实加 `Straight_` 不足以给出 `Ends_` 或核心，而 `HeadKnown` 加 `Straight_` 足以。按 F322，`HeadKnown` 的定性是**已证明有效的充分条件之一**：本轮没有证 `Ends_ ∧ Straight_ ⇒ HeadKnown`，也没有证 `HeadKnown` 与 `BodyAgrees` 等价（`HSIdle.framings_body_rule` 证的是 `Framings` 与 `BodyAgrees` 的等价）。非空性按 F318 跟随加强后的域：`HSBlind.short_ends` 用 `HFXOctetsEx.short` 那条普通交换给出 `HeadKnown` 与 `Ends_` 同时成立的执行。
+<!-- entry results-main 1680 -->
+### HS657：单请求的完整执行及非空见证
+
+见 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md)。前两轮冻结了域、命名了方向，都没有给出一条真正载有请求与响应的执行；`theories/HSH3One.v` 的 `one_t` 给出了：请求流 0 上，客户端写一个 HEADERS 帧并结束 lane，服务器读到后写 HEADERS 与两个 DATA 帧并结束自己的 lane，客户端全部读走。按评审的验收要求，**请求与响应确实来自对应方向的记录**：`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record` 给出读到的帧正是对端 lane 上的记录，`HSH3One.nothing_left_unread` 说明两个方向都没有未读尾巴。帧字节是真的帧字节：`HSH3One.one_units` 证明四条记录都是请求流的单元记录（`HFXH3Units.Units` 在 `HFXH3Units.kind0 0` 上），**两端在单元层都合规**。见证还接到 HF 的消息层：`HSH3One.one_request_events`、`HSH3One.one_response_events` 把两条 lane 读成 `HFH3Examples.qstream` 与 `XH3.rs0`，`HSH3One.one_exchange` 说这两条消息是流 0 上的一次交换（取自 `XH3.stream0`），`HSH3One.one_request_carried_whole` 收成一条。两个 `XDec` 交付的字段与写方认定的一致是**构造如此**，`XRun` 不强制它——强制要靠两端的 QPACK 合规，留给 HS659、HS660。按 F316 还机证登记了这条执行**不是** QPACK 合规见证：两个字段块各一字节，`HFQpackWire.parse_section` 读完 Required Insert Count 后还要 Delta Base 的字节，所以都解析不出字段段（`HSH3One.blocks_do_not_parse`），两个字段段的 RIC 为 0 因而不欠确认（`HSH3One.no_acknowledgement_owed`）。汇总定理按 F317 补齐四项 `Units`、无未读尾巴、两端 FIN，以及以执行自己的记录为参数的交换（`HSH3One.one_exchange_on_the_records`）。
 
 <!-- entry results-main 1668 -->
 ### HS656：请求流两个方向的身份
@@ -1284,6 +1288,10 @@
 ### 分帧条件补齐 SD-2.0 的响应结束：`HSBlind.head_known_ends`、`HSBlind.head_known_core`
 
 在标准执行上，HS 的局部分帧条件 `HSRefuse.HeadKnown` 加上「客户端没有丢弃内容」足以给出 SD-2.0 候选的响应结束分量 `TRHop.Ends_`；再加上 SD-2.0 自己的三项事实就给出整个统一核心 `TRCommon.Core`。逆否方向在那条盲拒执行上由 `HSBlind.blind_without_head_known` 读出 HS291 的三条否定。逆命题没有证，`HeadKnown` 是否最弱仍是 OPEN（HS292）。
+<!-- entry results-proved 1830 -->
+### 一条完整的单请求执行：`HSH3One.one_request_carried_whole`
+
+纯 HTTP/3 执行域不是空的：请求流 0 上有一条执行，两端在单元层都合规（`HFXH3Units.Units`），服务器读到的请求帧正是客户端 lane 上的记录、客户端读到的响应帧正是服务器 lane 上的记录、两个方向都无未读尾巴，两条 lane 都已结束，而且这两条记录读成的消息恰是 HF 自己的示例请求与响应，构成 `HFH3Lifecycle.exchange`。字段一致在这条执行里是构造如此，不是被 `XRun` 强制。
 
 <!-- entry results-proved 1818 -->
 ### 方向身份与写入序列的封闭：`HSH3Inst.dir_named_by_stream`、`HSH3Inst.closed_after_fin`
@@ -1893,7 +1901,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2504 -->
-- HS-VI-C 交叉验证（`TRBlindEx.blind_ends` 与 HS291 的关系）：`HSBlind.xrun_jrun`、`HSBlind.head_known_framings`、`HSBlind.head_known_ends`、`HSBlind.body_agrees_ends`、`HSBlind.head_known_core`、`HSBlind.blind_without_head_known`、`HSBlind.blind_at_hs291`、`HSBlind.blind_fails_hs291`、`HSBlind.hs291_conditions`、`HSBlind.hs291_from_blind`、`HSBlind.four_facts_not_enough`、`HSBlind.core_not_from_four`、`HSBlind.head_known_missing`、`HSBlind.short_head_known`、`HSBlind.short_ends`。
+- HS-VI-C 交叉验证（`TRBlindEx.blind_ends` 与 HS291 的关系）：`HSBlind.xrun_jrun`、`HSBlind.head_known_framings`、`HSBlind.head_known_ends`、`HSBlind.body_agrees_ends`、`HSBlind.head_known_core`、`HSBlind.blind_without_head_known`、`HSBlind.blind_at_hs291`、`HSBlind.blind_fails_hs291`、`HSBlind.hs291_conditions`、`HSBlind.hs291_from_blind`、`HSBlind.four_facts_not_enough`、`HSBlind.core_not_from_four`、`HSBlind.head_known_is_enough`、`HSBlind.short_head_known`、`HSBlind.short_ends`。
+<!-- entry roadmap-done 2480 -->
+- HS657（单请求完整执行及非空见证）：`HSH3One.one_is_a_run`、`HSH3One.one_units`、`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record`、`HSH3One.nothing_left_unread`、`HSH3One.one_request_events`、`HSH3One.one_response_events`、`HSH3One.one_exchange`、`HSH3One.one_both_ended`、`HSH3One.one_exchange_on_the_records`、`HSH3One.one_request_carried_whole`；F316、F317 的整改：`HSH3One.blocks_do_not_parse`、`HSH3One.no_acknowledgement_owed`。
 
 <!-- entry roadmap-done 2468 -->
 - HS656（请求流两个方向的身份）：`HSH3Inst.frames_carried`、`HSH3Inst.dir_named_by_stream`、`HSH3Inst.request_and_response_differ`、`HSH3Inst.exchange_on_one_stream`、`HSH3Inst.exchange_is_on_a_request_stream`、`HSH3Inst.said_nil`、`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`、`HSH3Inst.frames_closed_after_fin`、`HSH3Inst.frames_closed_after_reset`、`HSH3Inst.bare_is_a_run`、`HSH3Inst.bare_has_no_instance`；F311、F312、F313、F315 的整改。
@@ -2360,7 +2370,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3894 -->
-- **这一轮交叉验证的范围（HS-VI-C）**：`TRHop.Ends_` 只是统一核心的一个分量，`HSBlind.head_known_core` 仍把另外三项事实当前提，所以 `HSRefuse.HeadKnown` 补的是这一个分量，不是整个核心。`HSBlind.head_known_ends` 的**逆命题没有证**：就本轮而言，一条执行可以不满足 `HeadKnown` 而仍然满足 `Ends_`，`HSBlind.blind_without_head_known` 是在那条具体执行上得到的。`HeadKnown` 是否最弱仍是 OPEN（HS292 已把它削到单步的 `HFMulti.FramedAt`，本轮没有接）。只覆盖 HTTP/1.1 单连接的标准执行加 `TRNumber.Straight_`：HTTP/2 一侧只有 SD 自己的 `TRVia2Ex.frames_blind`，HTTP/3 一侧还没有对应结论，SD2-F31 要的来源对应不在本轮范围内。本域上 `Safe`、`¬Viol`、`Gap` 三项都是 OPEN：本轮没有把 HS 的安全判据接到这个域上，`Ends_` 与 `Core` 是 SD-2.0 的候选判据；`TRBlindEx.blind` 证明的是「四项事实加上无丢弃仍定不出响应的结束」这一充分性事实。那条执行的服务器用 414 拒绝，方法未定时如何分帧的规范依据在 HF-O51d 仍未定，本轮没有触碰。
+- **这一轮交叉验证的范围（HS-VI-C）**：`TRHop.Ends_` 只是统一核心的一个分量，`HSBlind.head_known_core` 仍把另外三项事实当前提，所以 `HSRefuse.HeadKnown` 补的是这一个分量，不是整个核心。`HSBlind.head_known_ends` 的**逆命题没有证**：就本轮而言，一条执行可以不满足 `HeadKnown` 而仍然满足 `Ends_`，`HSBlind.blind_without_head_known` 是在那条具体执行上得到的。`HeadKnown` 只能定性为**已证明有效的充分条件之一**（F322）：没有证 `Ends_ ∧ Straight_ ⇒ HeadKnown`，也没有证它与 `HSIdle.BodyAgrees` 等价（等价的是 `HFMulti.Framings` 与 `BodyAgrees`）。是否最弱仍是 OPEN（HS292 已把它削到单步的 `HFMulti.FramedAt`，本轮没有接），按裁决暂不研究。只覆盖 HTTP/1.1 单连接的标准执行加 `TRNumber.Straight_`：HTTP/2 一侧只有 SD 自己的 `TRVia2Ex.frames_blind`，HTTP/3 一侧还没有对应结论，SD2-F31 要的来源对应不在本轮范围内。本域上 `Safe`、`¬Viol`、`Gap` 三项都是 OPEN：本轮没有把 HS 的安全判据接到这个域上，`Ends_` 与 `Core` 是 SD-2.0 的候选判据；`TRBlindEx.blind` 证明的是「四项事实加上无丢弃仍定不出响应的结束」这一充分性事实。那条执行的服务器用 414 拒绝，方法未定时如何分帧的规范依据在 HF-O51d 仍未定，本轮没有触碰。
+<!-- entry limitations-scope 3870 -->
+- **单请求见证到此为止（HS657）**：`theories/HSH3One.v` 的两个 `XDec` 交付的正是写方认定的字段，而 `XRun` 里没有任何东西强制这一点——传输不承载意义，这里成立只因为构造如此（强制要靠 `HFXH3Plays.fields_agree`、`HFXH3Joint.count_window`，HS659、HS660）。**它不是 QPACK 合规见证，而且这一点是机证的**（F316）：两个字段块各一字节，`HFQpackWire.parse_section` 还需要 Delta Base 的字节，所以 `HSH3One.blocks_do_not_parse` 给出两个块都解析不出字段段；`HSH3One.one_units` 讲的是帧，不是 QPACK。按 F318，满足双向 QPACK 合规的单请求执行最迟在 HS660 另外建立（从 `HFXH3Ex.client_writes`、`HFXH3Ex.server_reads`、`HFXH3Ex.example_agrees` 接入），**不能用本轮这条见证排除那条命题的空真风险**。域上 Safe、Viol、Gap 三项仍全是 OPEN，本轮加的是非空性。执行只有一条流，并发见证在 HS658。
 
 <!-- entry limitations-scope 3858 -->
 - **方向身份这一层能给到哪（HS656）**：`HSH3Inst.DirId` 只到「流 + 方向」，里面没有序号，所以它是方向级身份而**不是**消息实例身份；中间响应与最终响应的切分留给 HS661（F313）。`HSH3Inst.exchange_is_on_a_request_stream` 是 `HFH3Lifecycle.exchange` 定义的结构性质，它的 `q`、`r` 与执行的实际消息没有联系，「任意合规执行中实际收到的响应都属于该流上的请求」是 **OPEN**（F311）；「HTTP/3 与 HTTP/2 在归属上存在本质分水岭」的判断已撤回（F312）。`closed_after_fin`、`closed_after_reset` 只证写入序列封闭，不证消息完整、也不证对端已完成 QPACK 解码。lane 上的帧带字段块、exchange 的事件带字段，桥是 QPACK 且走另一条 lane（HS660）。本域上 Safe、¬Viol、Gap 三项都是 OPEN（F315）：`bare_is_a_run` 证明的是「合法标识符可以不承载任何完整消息」这一表达能力事实。跨连接的来源问题与 HTTP/2 完全一样；推送流（`HFH3Lifecycle.pushed`）未进入身份定义。
@@ -2984,6 +2996,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry architecture-relations 7534 -->
 `theories/HSBlind.v`（HS-VI-C 交叉验证）是本线第一个同时引用 HS 与 SD-2.0 候选的文件：HS 一侧取 `theories/HSRefuse.v` 的 `HeadKnown`、`conn_framings` 与 `theories/HSIdle.v` 的 `BodyAgrees`、`framings_body_rule` 及 HS291 的状态，SD-2.0 一侧取 `theories/TRStandard.v` 的 `ends_standard`、`theories/TRNumber.v` 的 `hop_safe` 与 `theories/TRBlindEx.v` 的 `blind_ends`，桥是 `theories/QARead.v` 的 `run_embeds`、`run_hf`。它不碰 HTTP/2、HTTP/3 的任何模块，也不改动 SD 的任何定义。
+<!-- entry architecture-relations 7510 -->
+`theories/HSH3One.v`（HS657）把三层接在一条执行上：传输与域取自 `theories/HFXH3Free.v` 与 `theories/HSH3Dom.v`，单元层的合规取自 `theories/HFXH3Units.v` 的 `Units`、`kind0`，消息层取自 `theories/HFH3Examples.v` 与 `theories/XH3.v` 的 `stream0`（`HFH3Lifecycle.exchange`）。QPACK 一侧只出现 `XDec` 事件本身，不引用 `theories/HFXH3Plays.v`。
 
 <!-- entry architecture-relations 7498 -->
 `theories/HSH3Inst.v`（HS656）建在 `theories/HSH3Dom.v` 上：帧的承载顺着 `HSH3Dom.units_carried` 下来，实例的封闭用 `theories/HFXH3Free.v` 的 `no_more_after_fin`、`no_more_after_reset`，与 HF 消息层的接口只到 `theories/HFH3Lifecycle.v` 的 `exchange`。它不引用 HTTP/2 一侧的任何模块。
@@ -3325,6 +3339,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8949 -->
 - 想知道 HS 的分帧条件与 SD-2.0 统一核心是什么关系：读 `theories/HSBlind.v` 的 `head_known_ends`（HS 的条件足以给出 SD 的响应结束）、`head_known_core`（再加三项事实给出整个核心）与 `blind_without_head_known`（反过来由 SD 的见证读出 HS291 的三条否定），再看 [`hs-vi-c-blind-v1.md`](hs-vi-c-blind-v1.md) 第四节的合论与第七节的局限。
+<!-- entry guide-paths 8925 -->
+- 想看一条真正载有请求与响应的 HTTP/3 执行：读 `theories/HSH3One.v` 的 `one_request_carried_whole`（一条语句收齐），再按 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md) 第四节看它停在哪里——字段一致是构造如此，不是被执行强制。
 
 <!-- entry guide-paths 8913 -->
 - 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
@@ -4440,7 +4456,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4214 -->
 ### `theories/HSBlind.v`
 
-`xrun_jrun`、`head_known_framings`、`head_known_ends`、`body_agrees_ends`、`head_known_core`、`blind_without_head_known`、`blind_at_hs291`、`blind_fails_hs291`、`hs291_conditions`、`hs291_from_blind`、`four_facts_not_enough`、`core_not_from_four`、`head_known_missing`、`short_head_known`、`short_ends`。
+`xrun_jrun`、`head_known_framings`、`head_known_ends`、`body_agrees_ends`、`head_known_core`、`blind_without_head_known`、`blind_at_hs291`、`blind_fails_hs291`、`hs291_conditions`、`hs291_from_blind`、`four_facts_not_enough`、`core_not_from_four`、`head_known_is_enough`、`short_head_known`、`short_ends`。
+<!-- entry theorems-lines 4190 -->
+### `theories/HSH3One.v`
+
+`one_is_a_run`、`one_units`、`request_from_the_clients_record`、`response_from_the_servers_record`、`nothing_left_unread`、`one_request_events`、`one_response_events`、`one_exchange`、`blocks_do_not_parse`、`no_acknowledgement_owed`、`one_both_ended`、`one_exchange_on_the_records`、`one_request_carried_whole`。
 
 <!-- entry theorems-lines 4178 -->
 ### `theories/HSH3Inst.v`

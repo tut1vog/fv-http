@@ -935,6 +935,13 @@
 | `theories/TRTrust.v` | SD-2.0-VI 整改：响应的五种来源；代理来源声明的可信边界 |
 | `theories/TRPublic.v` | SD-2.0-VI 整改：HTTP/1.1 实例以来源身份陈述的公开接口 |
 | `theories/TRPublicEx.v` | SD-2.0-VI 整改：公开接口固定的正反执行 |
+| `theories/TRGate.v` | SD-2.0-VII：与客户端 HTTP 版本无关的代理归属定理 |
+| `theories/TRVia2.v` | SD-2.0-VII：HTTP/2 下游的事实映射、充要条件与端到端归属 |
+| `theories/TRVia2Ex.v` | SD-2.0-VII：帧相同而归属不同的执行、提前响应、读错流与提前结束 |
+| `theories/TRVia2Many.v` | SD-2.0-VII：两条流交错作答的正反执行 |
+| `theories/TRVia2Idle.v` | SD-2.0-VII：来源未知而没有矛盾的可达执行 |
+| `theories/TRBind.v` | SD2-F28：未写完的响应对服务端的约束只由已写出的内容与所答的方法推出 |
+| `theories/TRWrong.v` | SD-2.0-VII：HTTP/1.1 上错误归属必为事实失步，不要求 `Placed` |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
