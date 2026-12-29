@@ -20,6 +20,10 @@
       reading that were there stay.
     - [exec_runs], [sjoint_shows], [marks_upto], [way_open]: what it is, what
       was sent, seen and generated, and that a response on its way is open.
+    - [unseen_step], [done_unseen], [lost_unseen], [flow_count]: what the
+      execution has while the response on its way is not begun there; it may
+      be done, or lost, before it is.  [way_lost]: a client that is lost is
+      not a response cut short.
     - [octet_step]: in the given history exactly one step made each octet of
       the output.  [sent_after]: it is before the step that sent it.
     - [decision_moment]: at the moment of the decision the message was read,
@@ -461,5 +465,83 @@ Proof.
   - split; [exact Bg|]. split; [exact Nf|]. apply still_marks; auto.
   - split; [exact Bg|]. split; [exact Nf|]. apply still_marks; auto.
   - split; [exact Bg|]. split; [exact Nf|]. apply still_marks; auto.
+Qed.
+
+(** ** When the response is not in the execution yet (IV983, IV-O436)
+
+    HF-X.G's server begins a response when all before it is written.  Until
+    then [begun] is false, and the steps of the program generate nothing in
+    the execution. *)
+Theorem unseen_step s s' c : FStep s s' -> st_c K s = Some c -> begun s = false ->
+  (st_c K s' = None /\ marks_of s s' = []) \/
+  exists c', st_c K s' = Some c' /\ (begun s' = false /\ marks_of s s' = [] \/
+    begun s' = true /\ marks_of s s' = KStart (no_of K s') :: more_of K (at_t s') c' 0 (cu_k c') ++ closing (no_of K s') c' (st_fate K s')).
+Proof.
+  intros _ _ Bg. unfold DeltaFlowOn.marks_of. rewrite (shown_a K s Bg). unfold shown. destruct (st_c K s') as [c'|] eqn:Ec'.
+  - right. exists c'. split; [reflexivity|]. destruct (begun s') eqn:Bg'; [right|left]; auto.
+  - left. split; [reflexivity|]. destruct (begun s'); reflexivity.
+Qed.
+(** It was passed on whole and taken from the reader before that: it is then
+    a response of the list whose first octet is not sent, and this step
+    generates none in the execution.  By [flow_count] the execution has it
+    when its first octet is sent, and then at once: no event of [marks_of]
+    is for it. *)
+Theorem done_unseen s s' c : FRun s -> FStep s s' -> Env2 (at_t s) -> Env2 (at_t s') -> st_c K s = Some c -> st_c K s' = None -> begun s = false ->
+  st_out K s' = st_out K s /\ marks_of s s' = [] /\ made K s' = made K s /\ exists e, wrote (at_t s') = wrote (at_t s) ++ [e] /\ ev_fin e = true /\ st_out K s' < fst (ev_at e).
+Proof.
+  intros R S E E' Ec Ec' Bg. assert (R' : FRun s') by (eapply SRS; eassumption).
+  destruct S as [q q' S|q a m0 h0 Rd Oh Lh Wh Sh Ch|q c0 out gt k0 Lk Fk Lu|q q' c0 out gt f sh ce S U0 Lo Lg Sh|q c0 out gt n q' Bd Ck Cp Sh Ch|q c0 out gt n Bd Lk Ef Ll|q c0 out gt Bd Ef Ll|q c0 out gt f Nf'|q Sh|q c0 out gt f z Lz Nf'|q o out gt f sh z Hf Lz|q c0 out gt f Hf Lz|q o out f Nf'];
+    try discriminate Ec; try discriminate Ec'; try (cbn in Ec, Ec'; congruence).
+  injection Ec as ->. pose proof (cp_out _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Cp) as Co. destruct (cp_wrote _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Cp) as (e & Ew & Fe).
+  assert (Ew' : wrote (pl_t K q') = wrote (pl_t K q) ++ [e]) by (rewrite Ew; unfold evs; rewrite map_app; reflexivity).
+  assert (Ln : out < wr0 (pl_t K q)) by (unfold DeltaFlow.begun in Bg; cbn [st_c st_out st_p] in Bg; apply Nat.leb_gt in Bg; exact Bg).
+  assert (Un : forall s0, FRun s0 -> PRun (st_p K s0)) by (intros s0 R0; eapply RplyStream.under; exact R0). assert (Rq : PRun q) by exact (Un _ R). assert (Rq' : PRun q') by exact (Un _ R').
+  cbn [Whole st_p] in E, E'.
+  assert (Pl : HapRelay.Run 0 (map ev_at (wrote (pl_t K q))) (wr0 (pl_t K q))) by (eapply places_of; [..|eapply forgets_run; exact Rq|exact E]; eassumption).
+  assert (Pl' : HapRelay.Run 0 (map ev_at (wrote (pl_t K q'))) (wr0 (pl_t K q'))) by (eapply places_of; [..|eapply forgets_run; exact Rq'|exact E']; eassumption).
+  assert (Ne : nth_error (wrote (pl_t K q')) (length (wrote (pl_t K q))) = Some e) by (rewrite Ew', nth_error_app2, Nat.sub_diag by lia; reflexivity).
+  assert (Fr : fst (ev_at e) = wr0 (pl_t K q)) by (rewrite (run_start _ _ _ _ _ Pl' Ne), Ew', firstn_app, firstn_all, Nat.sub_diag, firstn_O, app_nil_r; exact (run_stop _ _ _ Pl)).
+  cbn [Whole st_out st_p]. split; [exact Co|]. split; [unfold DeltaFlowOn.marks_of; rewrite (shown_a K _ Bg), (shown_a K (Whole K q') eq_refl); reflexivity|]. split; [|exists e; split; [exact Ew'|split; [exact Fe|lia]]].
+  unfold made. cbn [Whole st_out st_p]. rewrite Co. unfold started. rewrite Ew', filter_app. cbn [filter]. rewrite Fr, (proj2 (Nat.leb_gt _ _) Ln), app_nil_r. reflexivity.
+Qed.
+(** The connection to the client failed before that: it never is in the
+    execution. *)
+Theorem lost_unseen s s' : FStep s s' -> st_fate K s = RplyStream.Lost -> begun s = false -> st_fate K s' = RplyStream.Lost /\ begun s' = false /\ marks_of s s' = [] /\ st_out K s' = st_out K s.
+Proof.
+  intros S Ef Bg. assert (X : st_fate K s' = RplyStream.Lost /\ begun s' = false /\ st_out K s' = st_out K s).
+  { destruct S as [q q' S|q a m0 h0 Rd Oh Lh Wh Sh Ch|q c0 out gt k0 Lk Fk Lu|q q' c0 out gt f sh ce S U0 Lo Lg Sh|q c0 out gt n q' Bd Ck Cp Sh Ch|q c0 out gt n Bd Lk Ef' Ll|q c0 out gt Bd Ef' Ll|q c0 out gt f Nf'|q Sh|q c0 out gt f z Lz Nf'|q o out gt f sh z Hf Lz|q c0 out gt f Hf Lz|q o out f Nf'];
+      cbn [Whole st_fate] in *; try discriminate Ef; try congruence; try (destruct Hf; congruence); auto.
+    split; [exact Ef|]. split; [|reflexivity]. unfold DeltaFlow.begun in *. cbn [st_c st_out st_p] in *. rewrite (ud_out _ _ _ _ U0). exact Bg. }
+  destruct X as (X1 & X2 & X3). split; [exact X1|]. split; [exact X2|]. split; [|exact X3]. unfold DeltaFlowOn.marks_of. rewrite (shown_a K _ Bg), (shown_a K _ X2). reflexivity.
+Qed.
+(** How many responses the execution has, given at once or step by step:
+    those of the list whose place was reached by what was sent, and the one
+    on its way if it was begun. *)
+Theorem flow_count h M J k : SDom h M -> SJRel h M J -> k <= M -> exists x, GRuns (client_exec J k) x /\
+  length (igens (part_to (sj_client J) k)) + length (under (i_gen x)) = made K (h k) + if begun (h k) then 1 else 0.
+Proof.
+  intros D A L. pose proof (sdom_run _ _ D k L) as R. pose proof (sdom_env _ _ D k L) as E. destruct (sr_down _ _ _ A k L) as (x & es & W & Fl).
+  assert (G : forall es' u m d, GrowAt hr ck sd rqs (head_size) es' x u (part_to (sj_client J) k) (st_shut K (h k)) (st_ceof K (h k)) (fcount K B (h k)) m d -> exists x, GRuns (client_exec J k) x /\
+    length (igens (part_to (sj_client J) k)) + length (under (i_gen x)) = made K (h k) + if begun (h k) then 1 else 0).
+  { intros es' u m d G. pose proof (v_g _ _ _ _ _ _ _ _ _ _ _ _ _ (ga_inv _ _ _ _ _ _ _ _ _ _ _ _ _ _ G)) as Lg. destruct (grow_shows _ _ _ _ _ _ _ _ _ _ _ _ _ _ G) as [(b & (Rn & _) & _) _ _ _ Q _].
+    exists (mkIst b x). split; [exact Rn|]. apply (f_equal (@length _)) in Q. rewrite length_app, !length_map in Q. cbn [i_gen]. rewrite Q. unfold num. rewrite length_combine, length_seq, Nat.min_id, length_firstn. cbn [fcount cnt u_gen] in *. lia. }
+  destruct (begun (h k)) eqn:Bg.
+  - destruct Fl as (c & q & r & te & Ec & Op & [(op & U & _)|(_ & _ & -> & (m & d & Gr))]); [|exact (G _ _ _ _ Gr)].
+    destruct U as (_ & _ & _ & _ & _ & _ & _ & u & m & _ & Gr). exact (G _ _ _ _ Gr).
+  - destruct Fl as (-> & (m & d & Gr)). exact (G _ _ _ _ Gr).
+Qed.
+
+(** ** Lost is not the same as cut (IV986)
+
+    The connection to the client failed: a response whose content was all
+    passed on is finished in the execution, though what was not sent is
+    dropped; any other one is given up. *)
+Theorem way_lost h M J k c : SDom h M -> SJRel h M J -> k <= M -> st_c K (h k) = Some c -> begun (h k) = true -> st_fate K (h k) = RplyStream.Lost ->
+  if whole_now c then exists b, GRuns (client_exec J k) (mkIst b Idle) else exists b op, GRuns (client_exec J k) (mkIst b (Stopped op)) /\ length (op_body op) = cu_k c.
+Proof.
+  intros D A L Ec Bg Fe. pose proof (sdom_run _ _ D k L) as R. pose proof (sdom_env _ _ D k L) as E. destruct (sr_down _ _ _ A k L) as (x & es & W & Fl). rewrite Bg in Fl. destruct Fl as (c0 & q & r & te & Ec0 & Op & Fl). rewrite Ec in Ec0. injection Ec0 as <-.
+  rewrite (whole_is _ _ _ c _ q r te Op). destruct Fl as [(op & U & Ob & [(F1 & _)|(_ & -> & Lk)])|(_ & Ek & -> & (m & d & [T _ _ _ _]))]; [congruence| |].
+  - rewrite (proj2 (Nat.leb_gt _ _) Lk). destruct U as (_ & _ & _ & _ & _ & _ & _ & u & m & _ & [T _ _ _ _]). destruct T as (b & Rn & _). exists b, op. split; [exact Rn|]. rewrite Ob, length_firstn. lia.
+  - rewrite Ek, Nat.leb_refl. destruct T as (b & Rn & _). exists b. exact Rn.
 Qed.
 End GEN.

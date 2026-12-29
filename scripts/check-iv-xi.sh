@@ -92,7 +92,7 @@ args=(-R _build/default/theories FvHttp -R _build/default/implementations/nginx/
   done
 } > "$tmp/CheckIVDelta.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVDelta.v")
-[ "$n" -ge 1140 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1145 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
@@ -117,7 +117,8 @@ deps Stream IVLife.RplyStream.made_at IVLife.RplyStream.delivered_stays IVLife.R
   IVLife.RplyStream.cut_told IVLife.RplyStream.waits_too IVLife.RplyStream.steps_down IVLife.RplyStream.not_yet IVLife.RplyStream.old_waits IVDelta.DeltaStream.no_follower IVDelta.DeltaStream.front_run IVDelta.DeltaStreamJoint.stream_joint
 deps Flow IVDelta.DeltaFlowOn.flow_on IVDelta.DeltaFlowOn.flow_shows IVDelta.DeltaFlowJoint.sjoint_there IVDelta.DeltaFlowJoint.sjoint_on IVDelta.DeltaFlowJoint.sjoint_fork IVDelta.DeltaFlowJoint.sjoint_front IVDelta.DeltaFlowJoint.sjoint_shows \
   IVDelta.DeltaFlowJoint.exec_runs IVDelta.DeltaFlowJoint.exec_kept IVDelta.DeltaFlowJoint.marks_upto IVDelta.DeltaFlowJoint.way_open IVDelta.DeltaFlowJoint.octet_step IVDelta.DeltaFlowJoint.sent_after \
-  IVDelta.DeltaFlowJoint.decided_one IVDelta.DeltaFlowJoint.decision_moment IVDelta.DeltaFlowJoint.way_cause IVDelta.DeltaFlowJoint.way_fixed IVDelta.DeltaFlowJoint.given_up
+  IVDelta.DeltaFlowJoint.decided_one IVDelta.DeltaFlowJoint.decision_moment IVDelta.DeltaFlowJoint.way_cause IVDelta.DeltaFlowJoint.way_fixed IVDelta.DeltaFlowJoint.given_up \
+  IVDelta.DeltaFlowJoint.unseen_step IVDelta.DeltaFlowJoint.done_unseen IVDelta.DeltaFlowJoint.lost_unseen IVDelta.DeltaFlowJoint.flow_count IVDelta.DeltaFlowJoint.way_lost
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'
