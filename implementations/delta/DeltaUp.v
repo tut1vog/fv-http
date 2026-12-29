@@ -146,11 +146,11 @@ Proof.
   assert (Wr : exists z, had K B (h_s K e) ++ z = xs (map ser qs) ++ xs us) by (destruct (starts_trans _ _ _ H3 S3) as (z & X); exists z; rewrite xs_app in X; symmetry; exact X). destruct Wr as (z & Wr).
   pose proof (t_nlog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs rp t Rn) as Nl.
   destruct (wire_texts K Kok Kq C kf OK QOK IO HR cap Hcap qs B _ _ z _ S1 S2 H1 Wr S4 S5 S6 _ Nl S7) as (aa & Oa & _ & Each). exists aa.
-  apply forall2_nth; [symmetry; exact (Forall2_length Oa)|]. intros k o Eo. change os with (map (whole_text (body_now K qs (h_s K e))) (HB.b_log (p_back (hp t)))) in Eo. pose proof Eo as Eo0. rewrite nth_error_map in Eo. destruct (nth_error (HB.b_log (p_back (hp t))) k) as [g|] eqn:Eg; [|discriminate Eo].
-  destruct (Each k g Eg) as (i & q & o' & a & _ & Eq & Eo' & Ea & [Co (c & U) _ _]). rewrite Eo0 in Eo'. injection Eo' as <-. exists a. split; [exact Ea|].
-  assert (Ve : snd (req_version a) = 1) by (rewrite (fc_version _ _ Co); apply ser_minor; rewrite Forall_forall in S1; exact (proj1 (S1 q (nth_error_In _ _ Eq)))).
-  pose proof (St o a c (nth_error_In _ _ Eo0) U) as Sc. split; [|split; [exact Sc|split; [exact Ve|split; [exact (fc_te _ _ Co)|exact (fc_trailers _ _ Co)]]]].
-  destruct U as (Nu & U). split; [exact Nu|]. intros y. apply (open_req _ _ _ _ (U y)); [exact (fc_te _ _ Co)|]. unfold persistent. fold (says_close (req_fields a)). rewrite Sc, Ve. reflexivity.
+  apply forall2_nth; [symmetry; exact (Forall2_length Oa)|]. intros k o Eo0. pose proof Eo0 as Eo. change os with (map (whole_text (body_now K qs (h_s K e))) (HB.b_log (p_back (hp t)))) in Eo. rewrite nth_error_map in Eo. destruct (nth_error (HB.b_log (p_back (hp t))) k) as [g|] eqn:Eg; [|discriminate Eo].
+  destruct (Each k g Eg) as (i & q & o' & a & _ & Eq & Eo' & Ea & [Co (c & U) _ _]). assert (o' = o) as -> by (change (nth_error os k = Some o') in Eo'; congruence). exists a. split; [exact Ea|].
+  assert (Ve : snd (req_version a) = 1) by (rewrite (HapForward.fc_version _ _ Co); apply ser_minor; rewrite Forall_forall in S1; exact (proj1 (S1 q (nth_error_In _ _ Eq)))).
+  pose proof (St o a c (nth_error_In _ _ Eo0) U) as Sc. split; [|split; [exact Sc|split; [exact Ve|split; [exact (HapForward.fc_te _ _ Co)|exact (HapForward.fc_trailers _ _ Co)]]]].
+  destruct U as (Nu & U). split; [exact Nu|]. intros y. apply (open_req _ _ _ _ (U y)); [exact (HapForward.fc_te _ _ Co)|]. unfold persistent. fold (says_close (req_fields a)). rewrite Sc, Ve. reflexivity.
 Qed.
 Variables (ps : list (request * bytes)) (es : list itm).
 Hypothesis Ls : Lists t ps es.
@@ -196,14 +196,14 @@ Proof.
   { change os with (msgs K qs (gof K e)). unfold msgs. change (HB.b_log (p_back (p_of K (g_s K (gof K e))))) with (hlog K e). clear - Pa. pose proof (pa_last _ _ _ _ _ _ _ _ _ _ Pa) as La.
     set (b := body_now K qs (h_s K e)) in *. cbn [gof g_s]. fold b. assert (Q : forall g, In g (hlog K e) -> length (HC.text g) <= length (whole_text b g)).
     { intros g I. apply In_nth_error in I as (k & Ek). destruct (La k g Ek) as [Em|(_ & rest & _ & ->)]; [unfold whole_text; rewrite Em; apply le_n|rewrite length_app; lia]. }
-    induction (hlog K e) as [|g l IH]; [apply le_n|]. cbn [map concat]. rewrite !length_app. pose proof (Q g (or_introl eq_refl)). specialize (IH (fun g0 I => Q g0 (or_intror I))). lia. }
+    clear La. induction (hlog K e) as [|g l IH]; [apply le_n|]. cbn [map concat]. rewrite !length_app. pose proof (Q g (or_introl eq_refl)). specialize (IH (fun g0 I => Q g0 (or_intror I))). lia. }
   pose proof (lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z elog_t Ew) as Lf.
   assert (Lg : forall k, k <= length lives -> xlen k os <= length (j_got j)).
   { intros [|k] L; [unfold xlen; cbn; lia|]. destruct (nth_some lives k L) as (l & El). exact (life_got on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z elog_t Ew k l El). }
   assert (Re : xlen (length lives) os <= reached os j <= length (j_got j) /\ reached os j <= xlen (S (length lives)) os).
   { unfold reached. destruct (NgxPartial.ngx_ip j) as [sp|] eqn:Ip; [|split; [split; [apply le_n|exact (Lg _ (le_n _))]|apply xlen_mono; lia]].
-    destruct (ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z elog_t Ew Go sp Ip) as (_ & P1 & P2 & P3 & P4). unfold place in *. cbn [fst snd] in *. split; [split; [rewrite <- P1; lia|exact P4]|exact P3]. }
-  destruct (matches K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx e run_e env_e a0 n Pa) as (Mt & _).
+    destruct (ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z elog_t Ew Go sp Ip) as (_ & P1 & P2 & P3 & P4). unfold place in *. cbn [fst snd] in *. assert (P0 : fst sp = xlen (length lives) os) by exact P1. split; [split; [rewrite <- P0; lia|exact P4]|exact P3]. }
+  destruct (matches K Kq C kf cap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx e run_e env_e a0 n Pa) as (Mt & _).
   destruct (read_places _ _ _ _ _ _ _ _ (pa_log _ _ _ _ _ _ _ _ _ _ Pa)) as (Rr & Lp & _).
   destruct (texts_out V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ elog_t) as (p & Tx & Pp).
   assert (Rl : length (l_R (h_l K e)) <= length E) by (rewrite Mt, length_firstn, put_len; lia).
@@ -219,14 +219,14 @@ Proof.
   - intros Wk. unfold working in Wk. destruct (j_cur j) as [o|] eqn:Eo; [|discriminate Wk]. apply andb_true_iff in Wk as (Ho & Lo).
     destruct (NgxPartial.ngx_ip j) as [sp|] eqn:Ip.
     2:{ exfalso. unfold NgxPartial.ngx_ip in Ip. rewrite Eo, Lo in Ip. destruct (Nat.eqb_spec (NgxPartial.taken o) 0) as [T0|]; [|discriminate Ip].
-        destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ elog_t) as (i' & E' & L & Ls' & Gt & Cu). destruct (ip_same _ _ Gt Cu) as (Ip' & Gi). rewrite Eo in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & A4 & _).
+        destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ elog_t) as (i' & E' & L & Ls' & Gt & Cu). destruct (ip_same _ _ Gt Cu) as (Ip' & Gi). assert (Eo1 : j_cur (i_j (x_i (xn t))) = Some o) by exact Eo. rewrite Eo1 in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & A4 & _).
         apply (begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh i' E' z o' L ltac:(rewrite Gt; exact Ew) (Gi Go) Eo' ltac:(congruence) ltac:(congruence)).
         unfold NgxPartial.ngx_ip. rewrite Eo', A2, Lo. replace (NgxPartial.taken o') with (NgxPartial.taken o) by (unfold NgxPartial.taken; rewrite A1, A4; reflexivity). rewrite T0. reflexivity. }
     destruct (ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z elog_t Ew Go sp Ip) as (Ll & P1 & _ & _ & P4).
-    destruct (nth_some os _ Ll) as (u & Eu). destruct (nth_some ps (length lives) ltac:(rewrite ps_len; exact Ll)) as (q & Eq). exists q. split; [exact Eq|].
+    change (length lives < length os) in Ll. change (fst sp = fst (HapFwdObs.place os (length lives))) in P1. destruct (nth_some os _ Ll) as (u & Eu). destruct (nth_some ps (length lives) ltac:(rewrite ps_len; exact Ll)) as (q & Eq). exists q. split; [exact Eq|].
     assert (Eu' : snd q = u) by (pose proof (map_nth_error snd _ _ Eq) as X; rewrite (ls_text _ _ _ Ls), Eu in X; congruence).
     pose proof (hand_head on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z o u (fst q) elog_t Ew Go Eo Lo Ho Eu (map_nth_error fst _ _ Eq)) as H.
-    unfold NgxPartial.ngx_ip in Ip. rewrite Eo, Lo in Ip. destruct (NgxPartial.taken o =? 0); [discriminate Ip|]. injection Ip as <-. unfold place in P1. cbn [fst snd] in *. rewrite u_is, <- P1. unfold head_size. rewrite Eu'. lia.
+    unfold NgxPartial.ngx_ip in Ip. rewrite Eo, Lo in Ip. destruct (NgxPartial.taken o =? 0); [discriminate Ip|]. injection Ip as <-. unfold place in P1. cbn [fst snd] in *. rewrite u_is, <- P1. unfold head_size. rewrite Eu'. change (length (j_got (i_j (x_i (xn t))))) with (length (j_got j)) in P4. lia.
   - rewrite es_len. split; [apply le_n|]. intros k it _ Ek. destruct (forall2_at _ _ _ (ls_item _ _ _ Ls) k it Ek) as (te & Em & (N & _)). rewrite N.
     destruct (taken_number _ _ _ _ _ _ _ _ _ _ _ _ te elog_t (nth_error_In _ _ Em)) as [L|(L & o & Eo & Lo & Ho)]; [left; exact L|right; split; [exact L|]]. unfold working. change (i_j (x_i (xn t))) with j in Eo. rewrite Eo, Ho, Lo. reflexivity.
   - rewrite w_is, firstn_all. split; [lia|]. intros k Lk. rewrite w_is. destruct Pp as [->|(E0 & x & Ex & Lx)].
@@ -247,11 +247,9 @@ Proof.
   { intros p I. apply In_nth_error in I as (k & Ek). destruct (forall2_fwd _ _ _ Ab k (snd p)) as (a & Ea & A); [rewrite <- F2; exact (map_nth_error snd _ _ Ek)|]. rewrite <- F1, (map_nth_error fst _ _ Ek) in Ea. injection Ea as <-. exact A. }
   destruct (forall2_make (fun _ te it => Item bb te it) (x_e (xn t)) 0) as (es & Le & He).
   - intros m te Em. destruct (parts_t t Rn En) as (a0 & n & Pa).
-    destruct (ev_message K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx _ (run_e t Rn) (env_e t En) a0 n Pa m te Em) as (x & a & Ex & Ea & Me & Nc & _).
-    destruct (forall2_fwd _ _ _ (pa_os _ _ _ _ _ _ _ _ _ _ Pa) (t_no te)) as (o & Eo & _); [|].
-    1: exact (pa_whole _ _ _ _ _ _ _ _ _ _ Pa _ _ Ex).
+    destruct (ev_message K Kq C kf cap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx _ (run_e t Rn) (env_e t En) a0 n Pa m te Em) as (x & a & Ex & Ea & Me & Nc & _).
     destruct (forall2_fwd _ _ _ Ab (t_no te) _ (pa_whole _ _ _ _ _ _ _ _ _ _ Pa _ _ Ex)) as (b & Eb & Ab1).
-    pose proof (ans_text K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx _ (run_e t Rn) (env_e t En) a0 n Pa m te x Em Ex) as Tx.
+    pose proof (ans_text K Kq C kf cap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx _ (run_e t Rn) (env_e t En) a0 n Pa m te x Em Ex) as Tx.
     assert (Mb : req_method b = meth_of (snd x)).
     { destruct (forall2_fwd _ _ _ (pa_os _ _ _ _ _ _ _ _ _ _ Pa) (t_no te) _ (pa_whole _ _ _ _ _ _ _ _ _ _ Pa _ _ Ex)) as (a1 & Ea1 & c & U). rewrite Ea in Ea1. injection Ea1 as <-. destruct Ab1 as (O & _ & _ & _ & Tr). rewrite (octets_same _ _ _ _ _ O U Tr) in Me. symmetry. exact Me. }
     destruct (t_fin te) eqn:Fe.
@@ -261,7 +259,7 @@ Proof.
 Qed.
 Lemma asked_front ps ps' : (forall p, In p ps -> Asked (snd p) (fst p)) -> (forall p, In p ps' -> Asked (snd p) (fst p)) -> (exists o, map snd ps' = map snd ps ++ o) -> exists p2, ps' = ps ++ p2.
 Proof.
-  intros A A' (o & Eo). apply nth_prefix. intros k p Ek. pose proof (map_nth_error snd _ _ Ek) as X. pose proof (nth_old _ _ _ o X) as Y. rewrite <- Eo, nth_error_map in Y. destruct (nth_error ps' k) as [p'|] eqn:Ek'; [|discriminate Y]. injection Y as Y.
+  intros A A' (o & Eo). apply nth_prefix. intros k p Ek. pose proof (map_nth_error snd _ _ Ek) as X. assert (Y : nth_error (map snd ps ++ o) k = Some (snd p)) by (apply nth_old; exact X). rewrite <- Eo, nth_error_map in Y. destruct (nth_error ps' k) as [p'|] eqn:Ek'; [|discriminate Y]. injection Y as Y.
   pose proof (A p (nth_error_In _ _ Ek)) as Q. pose proof (A' p' (nth_error_In _ _ Ek')) as Q'. rewrite Y in Q'. pose proof (asked_one _ _ _ Q Q') as Z. destruct p, p'. cbn in *. congruence.
 Qed.
 
@@ -280,21 +278,21 @@ Proof.
   destruct S as [e e' n k S|e n k x S|e n k k' S]; cbn [t_e t_n] in *; [|do 3 (split; [apply le_n|]); left; auto..].
   destruct S as [c s l r n0 x S|c s l r n0 s' l' S S1 S2|c s l r n0 x S|c s l r n0 n1 S S1 S2]; cbn [h_s h_l h_n h_c h_r] in *; try (do 3 (split; [apply le_n|]); left; auto; fail).
   - destruct (sent_grows _ _ _ _ _ Nl S) as ((o & E1) & (z & E2) & (rx & E3)). rewrite E1, E2, E3, !length_app. do 3 (split; [lia|]). left. auto.
-  - do 3 (split; [apply le_n|]). exact (step_one V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ Xr S).
+  - do 3 (split; [apply le_n|]). eapply step_one; eassumption.
 Qed.
 Lemma onward_trans k bd a k1 bd1 a1 k2 bd2 a2 : Onward k bd a k1 bd1 a1 -> Onward k1 bd1 a1 k2 bd2 a2 -> Onward k bd a k2 bd2 a2.
 Proof.
-  unfold Onward. intros [L|(-> & A)] [L'|(E' & A')]; try (left; lia). right. split; [exact E'|]. destruct A as [(-> & A)|(-> & ->)], A' as [(<- & A')|(X & ->)]; auto; [left; split; [reflexivity|lia]|discriminate X].
+  unfold Onward. destruct bd, bd1, bd2; intuition (try discriminate; lia).
 Qed.
 (** [os]: the messages at the end of the run. *)
 Lemma one_onward os aa i E z i' E' z' : Forall2 (fun o a => exists c, ReqOctets strict o a c) os aa -> NgxHF.Short (concat os) -> Elog i E -> Elog i' E' -> One i E i' E' ->
   enc (concat os) = j_got (i_j i) ++ z -> enc (concat os) = j_got (i_j i') ++ z' -> NgxPartial.Going (i_j i) -> NgxPartial.Going (i_j i') ->
   Onward (length (j_lives (i_j i))) (working (i_j i)) (reached os (i_j i)) (length (j_lives (i_j i'))) (working (i_j i')) (reached os (i_j i')).
 Proof.
-  intros Or Sh R R' S W W' G G'. destruct (one_grows _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ S) as ((L & Le) & _). destruct (Nat.eq_dec (length (j_lives (i_j i'))) (length (j_lives (i_j i)))) as [Eq|Ne]; [|left; rewrite Le, length_app in *; lia].
+  intros Or Sh R R' S W W' G G'. destruct (one_grows _ _ _ _ _ _ _ _ _ _ _ _ _ _ S) as ((L & Le) & _). destruct (Nat.eq_dec (length (j_lives (i_j i'))) (length (j_lives (i_j i)))) as [Eq|Ne]; [|left; rewrite Le, length_app in *; lia].
   destruct (reach_on on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os aa Or Sh _ _ z _ _ z' R R' S W W' G G' Eq) as (A & A'). right. split; [symmetry; exact Eq|]. destruct (working (i_j i)); [rewrite (A eq_refl); auto|]. destruct (working (i_j i')); auto.
 Qed.
-Lemma xlen_app k (us vs : list bytes) : k <= length us -> xlen k (us ++ vs) = xlen k us.
+Lemma xlen_app k (u1 u2 : list bytes) : k <= length u1 -> xlen k (u1 ++ u2) = xlen k u1.
 Proof. intros L. unfold xlen. rewrite firstn_app, (proj2 (Nat.sub_0_le _ _) L), firstn_O, app_nil_r. reflexivity. Qed.
 Lemma reached_more os o j : length (j_lives j) <= length os -> reached (os ++ o) j = reached os j.
 Proof. intros L. unfold reached. rewrite xlen_app by exact L. reflexivity. Qed.
@@ -315,7 +313,7 @@ Proof.
       { intros t0 R0 E0 W0. destruct (got_t t0 R0 E0) as (z & Ez). destruct (texts_on K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs us cx rp t0 t' R0 E0 W0) as (_ & (o & Eo)). unfold os. rewrite Eo, concat_app. unfold ReqLineStep.zs in *. rewrite map_app, Ez, <- app_assoc. eexists. reflexivity. }
       split; [lia|]. destruct S4 as [(Q1 & Q2)|S4].
       + unfold nj, x_j in *. rewrite Q1, Q2. do 5 (split; [assumption || lia|]). split; [exact I7|eauto].
-      + destruct (one_grows _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ S4) as (_ & (d & Dg) & (w & Dw) & (X2 & De) & _). destruct (Pf t1 R1 E1 W12) as (z1 & Z1). destruct (Pf t2 R2 E2 W2) as (z2 & Z2).
+      + destruct (one_grows _ _ _ _ _ _ _ _ _ _ _ _ _ _ S4) as (_ & (d & Dg) & (w & Dw) & (X2 & De) & _). destruct (Pf t1 R1 E1 W12) as (z1 & Z1). destruct (Pf t2 R2 E2 W2) as (z2 & Z2).
         pose proof (one_onward os _ _ _ z1 _ _ z2 Or Sh (elog_t t1 R1) (elog_t t2 R2) S4 Z1 Z2 (going_t t1 E1) (going_t t2 E2)) as On.
         unfold nj, x_j in *. rewrite Dg, Dw, De, I8, !length_app. rewrite I8, length_app in I3. do 5 (split; [lia|]). split; [exact (onward_trans _ _ _ _ _ _ _ _ _ I7 On)|]. exists (X ++ X2). symmetry. apply app_assoc. }
   cbv zeta. destruct (Q t' W (W_here _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _)) as (I1 & I2 & I3 & I4 & I5 & I6 & I7 & I8). do 6 (split; [assumption|]). split; [|exact I8].
@@ -397,7 +395,7 @@ Proof.
   intros Rn En. destruct (env_e t En) as [[S1 S2 S3 S4 S5 S6 S7 S8 S9] _]. destruct (early_order _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (run_e t Rn)) as ([H1 H2 H3 H4 H5 _] & _).
   assert (Wr : exists z, had K B (h_s K (t_e K t)) ++ z = xs (map ser qs) ++ xs us) by (destruct (starts_trans _ _ _ H3 S3) as (z & X); exists z; rewrite xs_app in X; symmetry; exact X). destruct Wr as (z & Wr).
   destruct (wire_texts K Kok Kq C kf OK QOK IO HR cap Hcap qs B _ _ z _ S1 S2 H1 Wr S4 S5 S6 _ (t_nlog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 qs rp t Rn) S7) as (aa & _ & (y & Ey) & _).
-  destruct (sent_order _ _ _ _ _ _ _ H1) as (Ord & _). eexists. change (concat (otexts t)) with (concat (map (whole_text (body_now K qs (h_s K (t_e K t)))) (HB.b_log (p_back (hp t))))). rewrite Ey, Ord. unfold sent_of. rewrite <- !app_assoc. reflexivity.
+  destruct (sent_order _ _ _ _ _ _ _ H1) as (Ord & _). eexists. assert (Q : concat (otexts t) = HB.b_put (p_back (hp t)) ++ y) by exact Ey. cbn [gof g_s] in Ord. rewrite Q, Ord. unfold sent_of. rewrite <- !app_assoc. reflexivity.
 Qed.
 Theorem up_shows t g : TRun t -> Env2 t -> Rel t g -> exists b x y, Paced (QARead.std sd) by_text cd sd g b x y /\
   c_out (fst b) = sent_of K (h_s K (t_e K t)) /\ s_all (snd b) = firstn (length (j_got (ngx t))) (concat (otexts t)) /\ s_out (snd b) = i_wire (x_i (xn t)) /\ c_all (fst b) = p_in (hp t) /\
@@ -416,7 +414,7 @@ Proof.
   - rewrite T3, <- Le, firstn_all, map_map. apply list_same; [rewrite !length_map; unfold num; rewrite length_combine, length_seq, Nat.min_id; exact Le|]. intros k v Ek. rewrite nth_error_map in Ek. destruct (nth_error (num es) k) as [(k', it)|] eqn:Ei; [|discriminate Ek]. injection Ek as <-.
     assert (Lk : k < length es) by (pose proof (nth_lt _ _ _ Ei) as Q; unfold num in Q; rewrite length_combine, length_seq, Nat.min_id in Q; exact Q). destruct (nth_some es k Lk) as (it' & Eit). rewrite (num_nth _ _ _ Eit) in Ei. injection Ei as <- <-.
     destruct (forall2_at _ _ _ (ls_item _ _ _ Ls) k it' Eit) as (te & Em & (N & _ & Txt & _)). rewrite (map_nth_error _ _ _ Em). cbn [ri_ ri_group ri_text snd]. rewrite N, Txt. reflexivity.
-  - destruct (parts_t t R E) as (a0 & n & Pa). destruct (matches K Kok Kq C kf cap OK QOK IO HR Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx _ (run_e t R) (env_e t E) a0 n Pa) as (Mt & _).
+  - destruct (parts_t t R E) as (a0 & n & Pa). destruct (matches K Kq C kf cap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS qs us cx _ (run_e t R) (env_e t E) a0 n Pa) as (Mt & _).
     set (rr := l_R (h_l K (t_e K t))) in *. assert (Lr : length rr <= length es) by (rewrite Mt, length_firstn, put_len, Le; lia). rewrite T4, map_map.
     assert (Ln : length (num (firstn (length rr) es)) = length rr) by (unfold num; rewrite length_combine, length_seq, Nat.min_id, length_firstn; lia).
     apply list_same; [rewrite !length_map; exact Ln|]. intros k v Ek. rewrite nth_error_map in Ek. destruct (nth_error (num (firstn (length rr) es)) k) as [(k', it)|] eqn:Ei; [|discriminate Ek]. injection Ek as <-.
