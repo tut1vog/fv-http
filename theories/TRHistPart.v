@@ -96,30 +96,30 @@ Proof.
 Qed.
 
 (** ** Where it has gone on to the answers *)
-Definition lt := len t5. Definition lb := len gb. Definition l3 := len ok3.
-Definition a0 := mkRinst 0 0 ok3_r ok3 0. Definition a1 := mkRinst 1 0 ok3_r ok3 l3. Definition a2 := mkRinst 2 0 ok3_r ok3 (l3 + l3).
-Definition queue_ : list xev := [XcStart 0 p5 t5 0; XcWrite t5; XcStart 1 qb gb lt; XcWrite gb; XcStart 2 qb gb (lt + lb); XcWrite gb; XsArrive (t5 ++ gb ++ gb);
-  XsTake 0 (Took (bare p5)) 0 n5 Reading false; XsTake 1 (Took qb) n5 lt Reading false; XsTake 2 (Took qb) lt (lt + lb) Reading false; XsTake 3 (Took qb) (lt + lb) (lt + lb + lb) Reading false;
+Definition n_a := len t5. Definition n_b := len gb. Definition n_r := len ok3.
+Definition a0 := mkRinst 0 0 ok3_r ok3 0. Definition a1 := mkRinst 1 0 ok3_r ok3 n_r. Definition a2 := mkRinst 2 0 ok3_r ok3 (n_r + n_r).
+Definition queue_ : list xev := [XcStart 0 p5 t5 0; XcWrite t5; XcStart 1 qb gb n_a; XcWrite gb; XcStart 2 qb gb (n_a + n_b); XcWrite gb; XsArrive (t5 ++ gb ++ gb);
+  XsTake 0 (Took (bare p5)) 0 n5 Reading false; XsTake 1 (Took qb) n5 n_a Reading false; XsTake 2 (Took qb) n_a (n_a + n_b) Reading false; XsTake 3 (Took qb) (n_a + n_b) (n_a + n_b + n_b) Reading false;
   XsAnswer 0 [a0] false; XsWrite ok3; XsAnswer 1 [a1] false; XsWrite ok3; XsAnswer 2 [a2] false; XsWrite ok3; XcArrive (ok3 ++ ok3 ++ ok3);
-  XcRead 0 ok3_r 0 l3 true MSend; XcRead 1 ok3_r l3 (l3 + l3) true MSend; XcRead 2 ok3_r (l3 + l3) (l3 + l3 + l3) true MSend].
+  XcRead 0 ok3_r 0 n_r true MSend; XcRead 1 ok3_r n_r (n_r + n_r) true MSend; XcRead 2 ok3_r (n_r + n_r) (n_r + n_r + n_r) true MSend].
 Lemma ok3_post : RspOctets rstrict (B "POST") ok3 ok3_r CKeep. Proof. apply rsp_text. vm_compute. reflexivity. Qed.
 Theorem queue_run : exists b, RRun (kstd cl2) no_content cl2 px queue_ b.
 Proof.
-  pose proof ok3_post as Okp. pose proof ok3_text as Okg. unfold queue_. begin_ (kstd cl2) no_content cl2 px. go (XcStart 0 p5 t5 0). go (XcWrite t5). go (XcStart 1 qb gb lt). go (XcWrite gb). go (XcStart 2 qb gb (lt + lb)). go (XcWrite gb). go (XsArrive (t5 ++ gb ++ gb)).
-  go (XsTake 0 (Took (bare p5)) 0 n5 Reading false); [take_ ltac:(heads p5)|]. go (XsTake 1 (Took qb) n5 lt Reading false); [take_ ltac:(heads qb)|].
-  go (XsTake 2 (Took qb) lt (lt + lb) Reading false); [take_ ltac:(heads qb)|]. go (XsTake 3 (Took qb) (lt + lb) (lt + lb + lb) Reading false); [take_ ltac:(heads qb)|].
+  pose proof ok3_post as Okp. pose proof ok3_text as Okg. unfold queue_. begin_ (kstd cl2) no_content cl2 px. go (XcStart 0 p5 t5 0). go (XcWrite t5). go (XcStart 1 qb gb n_a). go (XcWrite gb). go (XcStart 2 qb gb (n_a + n_b)). go (XcWrite gb). go (XsArrive (t5 ++ gb ++ gb)).
+  go (XsTake 0 (Took (bare p5)) 0 n5 Reading false); [take_ ltac:(heads p5)|]. go (XsTake 1 (Took qb) n5 n_a Reading false); [take_ ltac:(heads qb)|].
+  go (XsTake 2 (Took qb) n_a (n_a + n_b) Reading false); [take_ ltac:(heads qb)|]. go (XsTake 3 (Took qb) (n_a + n_b) (n_a + n_b + n_b) Reading false); [take_ ltac:(heads qb)|].
   go (XsAnswer 0 [a0] false). go (XsWrite ok3). go (XsAnswer 1 [a1] false). go (XsWrite ok3). go (XsAnswer 2 [a2] false). go (XsWrite ok3). go (XcArrive (ok3 ++ ok3 ++ ok3)).
-  go (XcRead 0 ok3_r 0 l3 true MSend); [hears p5 CKeep (ok3 ++ ok3) ltac:(cbn [kr_read kstd c_end c_in]; apply (says_text _ _ ok3); [vm_compute; reflexivity|exact ok3_post])|].
-  go (XcRead 1 ok3_r l3 (l3 + l3) true MSend); [hears qb CKeep ok3 ltac:(cbn [kr_read kstd c_end c_in]; apply (says_text _ _ ok3); [vm_compute; reflexivity|exact ok3_text])|].
-  go (XcRead 2 ok3_r (l3 + l3) (l3 + l3 + l3) true MSend); [hears qb CKeep (@nil byte) ltac:(cbn [kr_read kstd c_end c_in]; apply (says_text _ _ ok3); [vm_compute; reflexivity|exact ok3_text])|]. done_.
+  go (XcRead 0 ok3_r 0 n_r true MSend); [hears p5 CKeep (ok3 ++ ok3) ltac:(cbn [kr_read kstd c_end c_in]; apply (says_text _ _ ok3); [vm_compute; reflexivity|exact ok3_post])|].
+  go (XcRead 1 ok3_r n_r (n_r + n_r) true MSend); [hears qb CKeep ok3 ltac:(cbn [kr_read kstd c_end c_in]; apply (says_text _ _ ok3); [vm_compute; reflexivity|exact ok3_text])|].
+  go (XcRead 2 ok3_r (n_r + n_r) (n_r + n_r + n_r) true MSend); [hears qb CKeep (@nil byte) ltac:(cbn [kr_read kstd c_end c_in]; apply (says_text _ _ ok3); [vm_compute; reflexivity|exact ok3_text])|]. done_.
 Qed.
 Theorem queue_answer : ~ P_answer (Wire queue_).
 Proof.
   intros A. assert (Q : 2 = 1); [|discriminate Q].
-  refine (A (false, l3 + l3) (true, lt) (Claim_ (Some 2) false (l3 + l3) (l3 + l3 + l3) Whole true) (Claim_ (Some 1) true lt (lt + lb) Whole true) 2 1 _ _ _ eq_refl eq_refl _ _ eq_refl eq_refl).
-  - apply (W_for queue_ a2 true false lt lb); vm_compute; tauto.
-  - apply (W_file queue_ 2 (l3 + l3) (l3 + l3 + l3) true false). vm_compute. tauto.
-  - exact (W_req queue_ 1 (mkQinst 1 qb gb lt) eq_refl).
+  refine (A (false, n_r + n_r) (true, n_a) (Claim_ (Some 2) false (n_r + n_r) (n_r + n_r + n_r) Whole true) (Claim_ (Some 1) true n_a (n_a + n_b) Whole true) 2 1 _ _ _ eq_refl eq_refl _ _ eq_refl eq_refl).
+  - apply (W_for queue_ a2 true false n_a n_b); vm_compute; tauto.
+  - apply (W_file queue_ 2 (n_r + n_r) (n_r + n_r + n_r) true false). vm_compute. tauto.
+  - exact (W_req queue_ 1 (mkQinst 1 qb gb n_a) eq_refl).
   - apply Nat.ltb_lt. vm_compute. reflexivity.
   - apply Nat.ltb_lt. vm_compute. reflexivity.
 Qed.
