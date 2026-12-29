@@ -801,6 +801,7 @@
 | `docs/sd2-i.md` | SD-2.0-I 报告：`Sync2` 的独立充分性、必要性、适用域与剩余缺口 |
 | `docs/sd2-ii.md` | SD-2.0-II 报告：下游提交、事务生命周期、候选核心 `Core2`、执行对核心的决定性与裁决 |
 | `docs/sd2-iii.md` | SD-2.0-III 报告：两个对应关系的审计、记录下游提交的执行语义、客户端归档、`Core2` 的三类反例与冻结条件 |
+| `docs/sd2-iv.md` | SD-2.0-IV 报告：扩展历史、前缀安全的 `DownConsistent`、`Serial` 的性质、任意读取规则的历史、上下游组合与冻结条件 |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决建议 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
@@ -891,6 +892,10 @@
 | `theories/TRReader.v` | SD-2.0-III：客户端按八位组归档，与写方提交一致的充要条件 |
 | `theories/TRServeEx.v` | SD-2.0-III：见证：重复提交、多出的内容、放弃后继续、次序颠倒、中间响应当作最终响应 |
 | `theories/TRAudit.v` | SD-2.0-III：两个对应关系预设的安全前提；接在 `TRCut` 上的联合系统 |
+| `theories/TRStory.v` | SD-2.0-IV：扩展历史；`DownConsistent`，不可修复，与 `Agree` 的对应，加强后的充分性 |
+| `theories/TRStoryEx.v` | SD-2.0-IV：见证：反例与对照、先读后登记、不逐条写出、两个错误互相抵消 |
+| `theories/TRLine.v` | SD-2.0-IV：从任意读取规则的连接执行构造联合历史；请求边界的事件条件 |
+| `theories/TRBoth.v` | SD-2.0-IV：`Core2` 与 `DownConsistent` 合用；上下游同时出错的组合性质 |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
