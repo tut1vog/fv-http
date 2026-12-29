@@ -5621,6 +5621,17 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRCommitEx.cut_fine`、`TRCommitEx.short_claimed`、`TRCommitEx.short_left` | 截断响应按实际承诺判定：关闭定界不误报；长度未满时宣告完整被识别，放弃则不误报 | 构造的执行与事件序列 |
 | `TROnePlace.held_one`、`TRLinked.linked_or_stray`、`TRLinkedEx.idle_passed` | 代理持有的请求位置唯一；事实提取的完整性；核心成立而来历缺失的可达执行 | 见 `sd2-vi-2.md` 第四节 |
 | `TRTrust.source_one`、`TRTrust.source_all`、`TRTrust.unlabel_step` | 五种来源至多一种成立、并非都不成立；虚假的自产声明不能由执行发现 | 后者的程序允许任意自产 |
+| `TRGate.gate_is`、`TRGate.gate_wrong` | 客户端一侧满足 `TRGate.Front_ok` 时，安全条件等价于核心加来历已知；用别的请求的响应作答必不满足核心 | 上游为 HTTP/1.1 且没有丢弃内容 |
+| `TRVia2.via_is`、`TRVia2.via_core`、`TRVia2.via_wrong` | HTTP/2 下游的同样结论；第二项不要求上行没有丢弃内容 | 完整代理执行，任意流交错；条件见 `sd2-vii.md` 第三节 |
+| `TRVia2.via_exact`、`TRVia2.via_unknown`、`TRVia2.via_twice` | 核心单独成立的充要条件；来源未知时不满足 `InStep2`；同一条上行响应给了两条流必不满足核心 | 上行没有丢弃内容；末项要求该响应答复某个请求 |
+| `TRVia2Idle.idle2_unknown` | 核心成立而来历缺失的可达 HTTP/2 执行 | 具体可达执行 |
+| `TRVia2.via_right`、`TRVia2.via_right2` | 每条流上读到的响应的端到端归属；对读完的上行响应同时得到 HF-X 的归属条件 | 满足 `InStep2`；后者另要求上行没有丢弃内容；代理的来源声明属实 |
+| `TRVia2.conn2_core`、`TRVia2.misfiled_out`、`TRVia2.ended_out` | HF-X 的 HTTP/2 连接执行都满足核心；读错流、提前结束都使核心不成立 | 后两项对任意事件序列 |
+| `TRVia2Ex.turned_right`、`TRVia2Ex.turned_wrong`、`TRVia2Ex.frames_blind` | 帧完全相同，归属一对一错；只看连接时不能判定 | 具体可达执行 |
+| `TRVia2Many.many_right`、`TRVia2Many.many_wrong`、`TRVia2Ex.early_through` | 两条流交错作答的正反执行；提前作答后重置流仍一致 | 具体可达执行 |
+| `TRVia2Many.unseen`、`TRVia2Ex.cut_bare_out` | 只按流登记的事实漏掉读错流；空内容响应的提前结束也能识别 | 具体事件序列，不是 HF-X 的执行 |
+| `TRBind.more_run`、`TRBind.done_run` | 未写完的自定界响应必有后续，只由已写出的内容与所答方法推出；写完的响应除一种情形外终点都有依据 | HF-X 标准 HTTP/1.1 执行 |
+| `TRWrong.wrong_out` | HTTP/1.1 上，错误归属必为事实失步，不再要求 `Placed` | 每条连接都没有丢弃内容 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
@@ -5768,6 +5779,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Inst.v`
 
 `frames_carried`、`dir_named_by_stream`、`request_and_response_differ`、`exchange_on_one_stream`、`exchange_is_on_a_request_stream`、`closed_after_fin`、`closed_after_reset`、`frames_closed_after_fin`、`frames_closed_after_reset`、`bare_is_a_run`、`bare_has_no_instance`。
+### `theories/HSH3One.v`
+
+`one_is_a_run`、`one_units`、`request_from_the_clients_record`、`response_from_the_servers_record`、`nothing_left_unread`、`one_request_events`、`one_response_events`、`one_exchange`、`blocks_do_not_parse`、`no_acknowledgement_owed`、`one_both_ended`、`one_exchange_on_the_records`、`one_request_carried_whole`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
