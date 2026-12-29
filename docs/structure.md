@@ -326,6 +326,10 @@
 | `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
 | `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
+| `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |
+| `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
+| `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
+| `theories/HXGrowEx.v` | HFX128（G9）：标准规则下写到一半的响应，可以接任何余下正文或中止 |
 | `theories/HXReply.v` | HFX99–HFX103（G3、G6）：响应写出规则与最终性规则可替换；取标准值时与 `HXWrite.WRun`、`XRun` 双向相同；`Client_final`，以及表示结算的 `Server_done` |
 | `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead`；`exec` 把规则、配置与事件一起保存 |
 | `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同 |
