@@ -1903,7 +1903,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2492 -->
-- HS658（并发与反序见证）：`HSH3Two.q2_valid`、`HSH3Two.exch2`、`HSH3Two.two_is_a_run`、`HSH3Two.two_units`、`HSH3Two.blocks_parse`、`HSH3Two.no_blocking_and_no_acknowledgement`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`、`HSH3Two.request_fields_differ`、`HSH3Two.answered_in_reverse`、`HSH3Two.read_per_stream`、`HSH3Two.two_request_events`、`HSH3Two.two_response_events`、`HSH3Two.two_exchanges`、`HSH3Two.two_requests_reverse_order`。
+- HS658（并发与反序见证）：`HSH3Two.q2_valid`、`HSH3Two.exch2`、`HSH3Two.two_is_a_run`、`HSH3Two.UnitsOK`、`HSH3Two.two_units`、`HSH3Two.blocks_parse`、`HSH3Two.blocks_decode_not_declared`、`HSH3Two.no_blocking_and_no_acknowledgement`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`、`HSH3Two.request_fields_differ`、`HSH3Two.answered_in_reverse`、`HSH3Two.read_per_stream`、`HSH3Two.two_request_events`、`HSH3Two.two_response_events`、`HSH3Two.two_exchanges`、`HSH3Two.two_requests_reverse_order`。
 
 <!-- entry roadmap-done 2480 -->
 - HS657（单请求完整执行及非空见证）：`HSH3One.one_is_a_run`、`HSH3One.one_units`、`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record`、`HSH3One.nothing_left_unread`、`HSH3One.one_request_events`、`HSH3One.one_response_events`、`HSH3One.one_exchange`、`HSH3One.one_both_ended`、`HSH3One.one_exchange_on_the_records`、`HSH3One.one_request_carried_whole`；F316、F317 的整改：`HSH3One.blocks_do_not_parse`、`HSH3One.no_acknowledgement_owed`。
@@ -2373,7 +2373,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3882 -->
-- **并发见证没有建立归属（HS658）**：`theories/HSH3Two.v` 说明记录不串、异质的反序交换可能，但「每条响应是为该流上的那条请求生成的」不在 `XRun` 里。字段块这次能过 `HFQpackWire.parse_section`（RIC 0、Delta Base 0、静态表索引行），可是**块能解析不等于它解码出来就是写方认定的那些字段**，这一步留给 HS660（F318 的双向合规执行同样在 HS660）。并发只到两条流、每条一次交换，没有中间响应、没有重置、没有推送。域上 Safe、Viol、Gap 三项仍全是 OPEN。
+- **并发见证没有建立归属（HS658）**：`theories/HSH3Two.v` 说明记录不串、异质的反序交换可能，但「每条响应是为该流上的那条请求生成的」不在 `XRun` 里。字段块这次能过 `HFQpackWire.parse_section`（RIC 0、Delta Base 0、静态表索引行），可是**块能解析不等于它解码出来就是写方认定的那些字段**：四个块的字段行条数是 1、2、1、2，而声明的字段数是 4、4、2、2，`HSH3Two.blocks_decode_not_declared` 机证了至少前三个块解码出的字段与声明的不同（F319）。所以这条执行是帧层与解析层的见证，不是解码层的，真正能解码出目标字段的编码留给 HS660（F318 的双向合规执行同样在 HS660）。另外每个 `XDec` 的最后一个参数是该字段段在本流已读单元中的位置（`HFXH3Plays.In_` 的 `In_rhead` 分支），流 4 的两处原先写成 `4`，已改为 `0`（F320）。并发只到两条流、每条一次交换，没有中间响应、没有重置、没有推送。域上 Safe、Viol、Gap 三项仍全是 OPEN。
 
 <!-- entry limitations-scope 3870 -->
 - **单请求见证到此为止（HS657）**：`theories/HSH3One.v` 的两个 `XDec` 交付的正是写方认定的字段，而 `XRun` 里没有任何东西强制这一点——传输不承载意义，这里成立只因为构造如此（强制要靠 `HFXH3Plays.fields_agree`、`HFXH3Joint.count_window`，HS659、HS660）。**它不是 QPACK 合规见证，而且这一点是机证的**（F316）：两个字段块各一字节，`HFQpackWire.parse_section` 还需要 Delta Base 的字节，所以 `HSH3One.blocks_do_not_parse` 给出两个块都解析不出字段段；`HSH3One.one_units` 讲的是帧，不是 QPACK。按 F318，满足双向 QPACK 合规的单请求执行最迟在 HS660 另外建立（从 `HFXH3Ex.client_writes`、`HFXH3Ex.server_reads`、`HFXH3Ex.example_agrees` 接入），**不能用本轮这条见证排除那条命题的空真风险**。域上 Safe、Viol、Gap 三项仍全是 OPEN，本轮加的是非空性。执行只有一条流，并发见证在 HS658。

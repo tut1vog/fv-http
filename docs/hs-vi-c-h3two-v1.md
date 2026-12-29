@@ -40,7 +40,16 @@ HSH3Two.blocks_parse : parse_section unlimited t 0 blk0 = Some sec0 /\ ... （�
 
 每个 `XDec` 交付的正是它那个块解析出来的字段段；四个字段段的 RIC 都是 0，所以 `HFQpackDecode.acknowledge` 对它们都不要求确认，事件也都不带确认（`HSH3Two.no_blocking_and_no_acknowledgement`）。
 
-这比 HS657 的一字节块前进了一步，但**还不是 QPACK 合规见证**：那些字段行**解码出来的字段**与写方认定该帧携带的字段之间，本轮没有对上——那是 HS660 的任务（F318 要求的那条双向合规执行也在 HS660）。
+每个 `XDec` 的最后一个参数是该字段段在本流**已读单元中的位置**（`HFXH3Plays.In_` 的 `In_rhead` 分支记的是 `length (heard w sid t)`）。流 4 的请求 HEADERS 与响应 HEADERS 各自都是本方向上读到的第一个单元，所以这两处都应当是 `0`，复审指出的写成 `4` 已经改正（**F320**）。
+
+这比 HS657 的一字节块前进了一步，但**还不是 QPACK 合规见证**，而且差在哪已经可以明说（**F319**）。四个块里的字段行条数是 1、2、1、2，而写方声明的字段数是 4、4、2、2，所以至少前三个块解码出来的字段与声明的字段**不同**。本轮把这件事也机证了：
+
+```
+HSH3Two.blocks_decode_not_declared :
+  (exists fs, decode_section (start 0) false sec0 = Decoded fs /\ fs <> query) /\ ...（三条）
+```
+
+也就是说，这条执行是**帧层与解析层**的见证，不是解码层的。真正能解码出目标字段的编码，以及 F318 要求的那条双向 QPACK 合规执行，都是 HS660 的任务。
 
 ## 五、两条流互不串
 
@@ -67,4 +76,5 @@ HSH3Two.blocks_parse : parse_section unlimited t 0 blk0 = Some sec0 /\ ... （�
 
 HS659：同一执行内双方消息解释一致——这正是本轮与 HS657 都只能「构造如此」的那一条，要靠两端各自的 QPACK 合规来强制。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Dom HSH3Inst HSH3One HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2645 -->
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Dom HSH3Inst HSH3One HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 2646 -->

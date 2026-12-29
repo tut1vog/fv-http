@@ -125,7 +125,7 @@ Definition two_pre : list xev :=
   ; XRead AtServer 0 qh0 (UFrame (FHeaders blk0))
   ; XRead AtServer 4 qh4 (UFrame (FHeaders blk4))
   ; XDec AtServer (Deliver sec0 query None) 0
-  ; XDec AtServer (Deliver sec4 q2 None) 4
+  ; XDec AtServer (Deliver sec4 q2 None) 0
   ; XSay AtServer 4 rh4 (UFrame (FHeaders rblk4)) (Some answer)
   ; XSay AtServer 4 dc (UFrame (FData (B "c"))) None
   ; XSay AtServer 4 dd (UFrame (FData (B "d"))) None
@@ -134,7 +134,7 @@ Definition two_pre : list xev :=
   ; XRead AtClient 4 rh4 (UFrame (FHeaders rblk4))
   ; XRead AtClient 4 dc (UFrame (FData (B "c")))
   ; XRead AtClient 4 dd (UFrame (FData (B "d")))
-  ; XDec AtClient (Deliver rsec4 answer None) 4 ].
+  ; XDec AtClient (Deliver rsec4 answer None) 0 ].
 
 Definition two_post : list xev :=
   [ XSay AtServer 0 rh0 (UFrame (FHeaders rblk0)) (Some answer)
@@ -165,7 +165,7 @@ Qed.
 (** ** Both ends read units of a request stream, on both streams *)
 
 
-Theorem two_units :
+Definition UnitsOK : Prop :=
   Units unlimited (kind0 0) (said AtClient 0 two_t)
   /\ Units unlimited (kind0 0) (heard AtServer 0 two_t)
   /\ Units unlimited (kind0 0) (said AtServer 0 two_t)
@@ -174,6 +174,8 @@ Theorem two_units :
   /\ Units unlimited (kind0 4) (heard AtServer 4 two_t)
   /\ Units unlimited (kind0 4) (said AtServer 4 two_t)
   /\ Units unlimited (kind0 4) (heard AtClient 4 two_t).
+
+Theorem two_units : UnitsOK.
 Proof.
   assert (Q0 : Units unlimited (kind0 0) [(qh0, UFrame (FHeaders blk0))]).
   { apply Un_one with (k := kind0 0); [vm_compute; reflexivity|].
@@ -206,9 +208,18 @@ Qed.
 (** Unlike HS657's one-octet blocks, these parse: the Required Insert
     Count is 0 and the Delta Base is 0, so a reader needs no dynamic entry
     and is never blocked, and the field lines are static-table references
-    (F316).  Each [XDec] here delivers exactly the section its block
-    parses to.  What those lines *decode to* is still not matched against
-    the fields the writer holds the frame to carry: that is HS660's. *)
+    (F316).  Each [XDec] here delivers the section its block parses to,
+    and its last argument is the place of that section among the units
+    read on its lane, which for each of these frames is the first, [0]
+    (HS-F320).
+
+    What the lines *decode to* is another matter, and [blocks_decode_not_declared]
+    settles it in the open (HS-F319): the request blocks carry one and two
+    static references where the declared requests have four fields, and the
+    first response block carries one where the declared response has two,
+    so what a reader decodes here is *not* what the writer holds the frame
+    to carry.  This execution is a witness at the frame layer, and of
+    parsing; an encoding that decodes to the declared fields is HS660's. *)
 Theorem blocks_parse (t : table) :
   HFQpackWire.parse_section unlimited t 0 blk0 = Some sec0
   /\ HFQpackWire.parse_section unlimited t 4 blk4 = Some sec4
@@ -217,6 +228,15 @@ Theorem blocks_parse (t : table) :
 Proof.
   split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|].
   split; vm_compute; reflexivity.
+Qed.
+
+Theorem blocks_decode_not_declared :
+  (exists fs, HFQpackSection.decode_section (start 0) false sec0 = Decoded fs /\ fs <> query)
+  /\ (exists fs, HFQpackSection.decode_section (start 0) false sec4 = Decoded fs /\ fs <> q2)
+  /\ (exists fs, HFQpackSection.decode_section (start 0) false rsec0 = Decoded fs /\ fs <> answer).
+Proof.
+  split; [eexists; split; [vm_compute; reflexivity|vm_compute; intros E; discriminate E]|].
+  split; eexists; split; [vm_compute; reflexivity|vm_compute; intros E; discriminate E|vm_compute; reflexivity|vm_compute; intros E; discriminate E].
 Qed.
 
 Theorem no_blocking_and_no_acknowledgement :
@@ -280,20 +300,27 @@ Proof. split; [exact XH3.stream0|exact exch2]. Qed.
 
 Theorem two_requests_reverse_order :
   (exists s, H3Dom two_t s)
+  /\ UnitsOK
   /\ said_frames AtClient 0 two_t <> said_frames AtClient 4 two_t
   /\ said_frames AtServer 0 two_t <> said_frames AtServer 4 two_t
+  /\ query <> q2
   /\ said_frames AtServer 0 two_pre = []
   /\ In (XFin AtServer 4) two_pre
+  /\ In (XFin AtServer 0) two_t
   /\ heard_frames AtServer 0 two_t = said_frames AtClient 0 two_t
+  /\ heard_frames AtServer 4 two_t = said_frames AtClient 4 two_t
+  /\ heard_frames AtClient 0 two_t = said_frames AtServer 0 two_t
   /\ heard_frames AtClient 4 two_t = said_frames AtServer 4 two_t
   /\ exchange unextended no_hop no_extra 0 0 qstream XH3.rs0 get
   /\ exchange unextended no_hop no_extra 4 4 [Headers q2] XH3.rs4 get.
 Proof.
-  split; [exact two_is_a_run|].
+  split; [exact two_is_a_run|]. split; [exact two_units|].
   split; [exact requests_differ|]. split; [exact responses_differ|].
+  split; [exact request_fields_differ|].
   destruct answered_in_reverse as (_ & _ & F & Z & _ & _).
   split; [exact Z|]. split; [exact F|].
-  destruct read_per_stream as (P0 & _ & _ & P4).
-  split; [exact P0|]. split; [exact P4|].
+  split; [vm_compute; tauto|].
+  destruct read_per_stream as (P0 & P4 & P0' & P4').
+  split; [exact P0|]. split; [exact P4|]. split; [exact P0'|]. split; [exact P4'|].
   split; [exact XH3.stream0|exact exch2].
 Qed.
