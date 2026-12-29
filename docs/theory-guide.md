@@ -490,6 +490,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 58. [`iv-xi.md`](iv-xi.md)：语义差分试点。先读 IV934 的关联问题与 IV935 的主定理，再读 IV940 的收益表。代码先读 `implementations/delta/DeltaSem.v` 的 `Pair` 与 `implementations/delta/DeltaTwo.v` 的 `Straight`，再读 `implementations/delta/DeltaFinal.v`。前置阅读是 [`iv-x-final.md`](iv-x-final.md) 与 [`semantic-delta.md`](semantic-delta.md)。
 59. [`iv-xii-a.md`](iv-xii-a.md)：独立于安全定义的执行语义。先读四个问题与 IV949，再读 IV950 的缺口表。代码先读 `implementations/delta/DeltaDuo.v` 开头的说明与 `lead`，再读 `implementations/delta/DeltaUp.v` 的 `up_on`、`implementations/delta/DeltaBoth.v` 的 `two_on` 与 `implementations/delta/DeltaWhose.v` 的 `Carried`
 60. [`iv-xii-b.md`](iv-xii-b.md)：响应执行语义。先读 IV951 的字段表与两个方向，再读 IV952 的六个位置和 IV960 的缺口。代码先读 `implementations/lifecycle/RplyPlus.v` 的 `pstep` 与 `path_up`，再读 `implementations/delta/DeltaPast.v` 的 `final_past` 与 `implementations/delta/DeltaReply.v` 的 `up_looks`
+61. [`iv-xii-c.md`](iv-xii-c.md)：跨两条连接的联合执行。先读 IV961 的执行域与源码核对，再读 IV964 的三类时间事实和 IV970 的评估。代码先读 `implementations/delta/DeltaJoint.v` 的 `Prec`、`JointRel` 与 `joint_on`，再读 `implementations/delta/DeltaSent.v` 的 `DFol`、`UFol`
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
 
@@ -776,6 +777,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
 - 想看一条真正载有请求与响应的 HTTP/3 执行：读 `theories/HSH3One.v` 的 `one_request_carried_whole`（一条语句收齐），再按 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md) 第四节看它停在哪里——字段一致是构造如此，不是被执行强制。
 - 想确认见证没有被内容相等或顺序巧合掩盖：读 `theories/HSH3Two.v` 的 `two_requests_reverse_order` 与 `answered_in_reverse`，字段块的可解析性读 `blocks_parse`，再看 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md) 第七节——归属为什么仍然没有建立。
+- 想知道 HTTP/3 两端对字段的解释在什么条件下一致：读 `theories/HSH3Same.v` 的 `H3Both`（加强后的域：两端按规则出入、同一最大容量、计数在窗口内）与 `fields_as_declared`（交付的字段就是写方声明的字段），再看 [`hs-vi-c-h3same-v1.md`](hs-vi-c-h3same-v1.md) 第一节的前提与第五节「本轮没有建立什么」。
 <!-- END entry guide-paths -->
 
 
