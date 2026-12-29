@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Regression tests of scripts/check-sd2-xa.py: the register passes, each seeded defect is reported."""
+"""Regression tests of scripts/check-sd2-xa.py: the register passes, each seeded defect is reported,
+and a unit where the core refuses what is no desync can be recorded and is counted as an FP."""
 import copy, importlib.util, os, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -9,24 +10,43 @@ IN = C.inputs()
 
 
 class T(unittest.TestCase):
-    def bad(self, needle, fn, doc=None):
+    def run_(self, fn, doc=None, lock=None):
         x = copy.deepcopy(IN[0]); fn(x, {u["id"]: u for u in x["units"]})
-        e = C.check(x, *IN[1:4], doc or IN[4], IN[5])
+        return x, C.check(x, *IN[1:4], doc or IN[4], IN[5], lock or IN[6])
+
+    def bad(self, needle, fn, **k):
+        e = self.run_(fn, **k)[1]
         self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
 
     def test_pass(self): self.assertEqual(C.check(*IN), [])
     def test_unit(self): self.bad("units differ", lambda x, u: x["units"].pop())
     def test_fact(self): self.bad("no fact F-999", lambda x, u: u["PH-05"]["history"]["facts"].append("F-999"))
     def test_foreign_fact(self): self.bad("not recorded for this unit", lambda x, u: u["PH-05"]["history"]["facts"].append("F-124"))
-    def test_theorem(self): self.bad("no theorem TRHistEx.nope", lambda x, u: u["PH-05"]["core"]["theorems"].append("TRHistEx.nope"))
-    def test_strict(self): self.bad("does not support strict", lambda x, u: u["PH-01"].update(category="strict"))
-    def test_abstract(self): self.bad("does not support abstract", lambda x, u: u["PH-01"]["expressibility"].update(skeleton="no"))
-    def test_missed(self): self.bad("does not support missed", lambda x, u: u["PH-06"]["core"].update(verdict="violated"))
-    def test_not_desync(self): self.bad("does not support not_desync", lambda x, u: u["PH-10"]["desync"].update(verdict="yes"))
-    def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-10"]["expressibility"].update(gaps=[]))
+    def test_theorem(self): self.bad("l_nope has no fixed type", lambda x, u: u["PH-05"]["V"]["theorems"].append("l_nope"))
+    def test_unlocked(self): self.bad("not the frozen one", lambda x, u: None, lock=IN[6].replace("~ Core", "Core", 1))
+    def test_bare_verdict(self): self.bad("V+ without a theorem", lambda x, u: u["PH-05"]["V"].update(theorems=[]))
+    def test_unreached(self): self.bad("E2 without an execution", lambda x, u: u["PH-05"]["V"].update(reach=[]))
+    def test_not_apart(self): self.bad("speaks of the candidate", lambda x, u: u["PH-13"]["D"].update(basis="F-215：核心成立"))
+    def test_no_basis(self): self.bad("names no fact", lambda x, u: u["PH-13"]["D"].update(basis="没有失步"))
+    def test_no_evidence(self): self.bad("on no evidence", lambda x, u: u["PH-28"]["D"].update(verdict="D-"))
+    def test_condition(self): self.bad("no condition", lambda x, u: u["PH-42"]["D"].update(condition=""))
+    def test_lost(self): self.bad("what it kept and lost", lambda x, u: u["PH-01"]["E"].update(lost=""))
+    def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-01"]["E"].update(gaps=[]))
+    def test_inexpressible(self): self.bad("nothing can be judged", lambda x, u: u["PH-42"]["V"].update(verdict="V+", theorems=["l_inside"]))
     def test_kettle(self): self.bad("kettle flag", lambda x, u: u["PH-41"].update(kettle=True))
-    def test_summary(self): self.bad("summary of main", lambda x, u: x["summary"]["main"].update(strict=9))
-    def test_doc(self): self.bad("no row in the report", lambda x, u: None, IN[4].replace("| PH-05 |", "| PH-5 |"))
+    def test_stage(self): self.bad("PH-06 (A 单纯等待): l_nope", lambda x, u: u["PH-06"]["stages"][0].update(theorems=["l_nope"]))
+    def test_table(self): self.bad("has not the table units", lambda x, u: None, doc=IN[4].replace("| PH-05 |", "| PH-5 |"))
+
+    def test_results(self):
+        for d, v, r in (("D+", "V+", "TP"), ("D+", "V-", "FN"), ("D-", "V+", "FP"), ("D-", "V-", "TN"), ("D?", "V+", "OPEN"), ("D+", "V?", "OPEN")):
+            self.assertEqual(C.result(d, "E1", v), r)
+        self.assertEqual(C.result("D+", "E0", "N/A"), "N/A")
+
+    def test_false_positive(self):
+        """Nothing refuses it but the tables, which have to be written anew."""
+        x, e = self.run_(lambda x, u: u["PH-13"]["V"].update(verdict="V+", theorems=["l_inside"], reach=["l_unread"]))
+        self.assertTrue(e and all("has not the table" in m for m in e), e)
+        self.assertIn("| FP | 1 | 0 | 1 |", C.tables(x)["matrix"])
 
 
 if __name__ == "__main__":

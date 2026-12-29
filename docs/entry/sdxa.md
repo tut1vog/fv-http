@@ -1,14 +1,14 @@
 <!-- 历史失步重新验证 SD-2.0-X-A：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1497 -->
-- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元逐一重新核对来源事实、独立失步、可表达性与核心的结果，旧数字不继承。历史机制只用报文的起止与读取位置陈述，不引用核心。8 个单元（Kettle 6 个）的触发报文、读取方式与结果都能在 HF-X 中写出，而且机制成立的每个执行都违反核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`）；HTTP/2 前端与忽略长度的后端也有完整的可达执行（`TRHistH2.h2_zero`）。另有 2 个只及于补充证据的变体，10 个只有抽象机制。两类限制：HF-X 中请求与响应的写出方只能写出合规的报文，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）；服务端等待不会到来的内容时核心成立（`TRHistEx.waits_core`），是待裁定的漏判候选。把同样的八位组读成另一个请求，本身不违反核心（`TRHistEx.view_core`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
+- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。独立确认为失步的 22 个单元中，20 个的机制使核心不成立（10 个有实际报文的执行，10 个只有抽象机制），1 个未决，1 个写不出；没有确立误判或漏判。这 20 个归为 12 种机制，全部只检验核心的 `k_line`，所以不能当作召回率。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。HF-X 的写出方只能写出合规的报文，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
 
 <!-- entry roadmap-done 2298 -->
-| 历史失步重新验证 SD-2.0-X-A | 初稿待评审：47 个单元的四项记录与七类计数、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、执行语义缺口。独立失步的判断按 D(e) 初稿，定稿后复核 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、[`sd2-x-a.md`](sd2-x-a.md) |
+| 历史失步重新验证 SD-2.0-X-A | 整改稿待重新验收：四维登记、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型。D(e) 定稿后重新核验 47 项尚未做 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
 
 <!-- entry limitations-scope 3797 -->
 
-- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。HF-X 写不出不合规的触发报文，10 个单元因此只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。
+- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。HF-X 写不出不合规的触发报文，10 个单元因此只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。已判定的历史单元只检验核心的 `k_line`，其余六项没有历史检验。服务端读到长度并等待时是否已经形成边界承诺，尚未证明。
 
 <!-- entry theorems-lines 3897 -->
 
@@ -24,6 +24,8 @@
 | `TRHistOut.no_reader_differs`、`TRHistOut.no_reader_waits` | 按 `Spec` 的任何宽松程度读出一个请求，得到的都是写出的那个的结束位置 | 任意读取规则的执行 |
 | `TRHistOut.one_framing`、`TRHistOut.one_length` | 写出的请求不同时带编码与长度，也不带两个长度 | 同上 |
 | `TRHistOut.given_whole`、`TRHistOut.answers_in_turn` | 响应同样如此；服务端按次序作答 | 同上 |
+| `TRHistMech.inside`、`TRHistMech.beyond` | 服务端在报文中间结束并从那里开始读下一个请求，或越过报文的结束：核心不成立 | 任意读取规则的执行 |
+| `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
 | `TRHistEx.view_core` | 服务端把同样的八位组读成另一个 GET 请求并作答，核心成立 | 具体执行，任意的另一个请求 |
-| `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立 | 具体执行 |
+| `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立；单纯等待不算失步 | 具体执行 |
 | `TRHistH2.h2_zero` | HTTP/2 客户端、合规降级、忽略长度的后端：可达，且上游连接的核心不成立 | 具体执行 |
