@@ -347,6 +347,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-XII-F（IV991–IV1000） | 完成，结果 A，IV-XII 整体闭合：SD 2.0 所需事实的独立提取、选择独立性与时间保持；定长响应的强承诺由实现历史推出（IV-O439 在当前域内解决）。具体实现没有失步（`TRUnits.Desync_u`）尚未证明（IV-O440），由 IV-XIII-A 按 `TRHistMade.five_enough_u` 承接 | [`iv-xii-f.md`](iv-xii-f.md) |
 | 具体实现验证 IV-XIII（IV1001–IV1015） | 证明完成，暂取 B，A 级待用户验收：限定执行域内 HAProxy + nginx 的函数模型没有 SD 2.0 失步（M1）。总定理已通过评审；两项覆盖性整改（响应转发的实例绑定、部分读取）由 IV-XIII-FINAL 完成。IV-O440：安全方向已解决，行为提取完整性待最终验收。模型与源码的对应（M2）和部署结论（M3）没有完成 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
+| 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O10 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
 
 | HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步） | `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered`、`HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back`、`HSFree.jrun_steady_idle_unanswered`、`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`、`HSFree.idle_unanswered_weaker`。后续：把两个条件在**可达运行**上分开，以及 HS274 本身的判定 | `theories/HSFree.v`（17 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
 
