@@ -43,12 +43,16 @@ Definition backb (t : list (pev F)) : bool := forallb (fun x : HFXRun.rinst * HF
   | Some h => causedb t h (ri_group (fst x)) && forallb (fun y => let '(g, l, _) := y in negb (ri_at g =? h_at h) || l) (gives_ (up_ev (h_conn h) t)) | None => true end) (gives (F := F) t).
 Theorem fairb_right n t s : PairR t s -> (forall c, n <= c -> up_ev (F := F) c t = []) -> hop_fairb (down_ev (F := F) t) && forallb (fun c => hop_fairb (up_ev (F := F) c t)) (seq 0 n) && backb t = true -> Fair cd sd t.
 Proof.
-  intros R Z H. rewrite !andb_true_iff in H. destruct H as ((D & U) & B). rewrite forallb_forall in U. split; [|split].
+  intros R Z H. rewrite !andb_true_iff in H. destruct H as ((D & U) & B). rewrite forallb_forall in U. split.
   - assert (K : forall r c d b (u : list xev), QARead.Run r c d u b -> hop_fairb u = true -> BoundaryB u /\ HopB u /\ Ends_ u /\ Out_ u).
     { intros r c d b u Ru X. unfold hop_fairb in X. rewrite !andb_true_iff in X. destruct X as ((X1 & X2) & X3). split; [now apply boundaryb_iff|]. split; [now apply hopb_right|]. apply (endsb_right _ X3). intros g I. exact (gen_some _ _ _ _ _ _ Ru I). }
     intros [c|]; cbn [hop_ev]; [|exact (K _ _ _ _ _ (qa_pair_down _ _ _ _ _ _ _ _ _ R) D)]. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c R) as (b & Rb). apply (K _ _ _ _ _ Rb).
     destruct (Nat.lt_ge_cases c n) as [L|L]; [apply U, in_seq; lia|rewrite (Z _ L); reflexivity].
   - intros x src h Be H. destruct (began_put _ _ _ _ _ Be) as [_ Gx]. unfold backb in B. rewrite forallb_forall in B. specialize (B _ Gx). cbn [fst snd] in B. rewrite H in B. apply andb_true_iff in B as [B _]. now apply causedb_right.
-  - intros x src h w g l s0 Be H _ Ig Eg. destruct (began_put _ _ _ _ _ Be) as [_ Gx]. unfold backb in B. rewrite forallb_forall in B. specialize (B _ Gx). cbn [fst snd] in B. rewrite H in B. apply andb_true_iff in B as [_ B]. rewrite forallb_forall in B. specialize (B _ Ig). cbn beta iota in B. rewrite Eg, Nat.eqb_refl in B. exact B.
+Qed.
+(** What it finds besides: final ones are made of final ones. *)
+Theorem fairb_final t : backb t = true -> FinalTo cd sd t.
+Proof.
+  intros B x src h w g l s0 Be H _ Ig Eg. destruct (began_put _ _ _ _ _ Be) as [_ Gx]. unfold backb in B. rewrite forallb_forall in B. specialize (B _ Gx). cbn [fst snd] in B. rewrite H in B. apply andb_true_iff in B as [_ B]. rewrite forallb_forall in B. specialize (B _ Ig). cbn beta iota in B. rewrite Eg, Nat.eqb_refl in B. exact B.
 Qed.
 End Check.

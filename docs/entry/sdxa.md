@@ -27,8 +27,8 @@
 | `TRHistMech.inside`、`TRHistMech.beyond` | 服务端在报文中间结束并从那里开始读下一个请求，或越过报文的结束：核心不成立 | 任意读取规则的执行 |
 | `TRHistAny.two_ends`、`TRHistAny.two_in_one` | 写出方与服务端按各自的读法得到不同的结束位置，或一个请求被读作两个：核心不成立 | 任意写出规则与读取规则的执行 |
 | `TRHistAnyH2.wrong_length`、`TRHistAnyH2.wrong_coding`、`TRHistAnyH2.too_long`、`TRHistAnyH2.line_in_path` | 从 HTTP/2 帧开始，前端照抄错误的长度、编码或路径：可达，且上游连接的核心不成立 | 具体执行 |
-| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余六项都成立 | 具体执行 |
-| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余五项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
+| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余五项都成立 | 具体执行 |
+| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余四项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
 | `TRHistOrder.credited`、`TRHistOrder.credited_d` | 为一个请求生成的响应归给另一个请求：核心不成立，且按独立定义是归属失步 | 任意执行；响应来源取自生成事件，两端对该请求的起点一致 |
 | `TRHistOrder.order_desync` | 打乱响应次序的四个执行可达，是失步，且只违反 `k_answer` | 具体执行，服务端可按任意次序作答 |
 | `TRHistOrder.turn_core`、`TRHistOrder.order_fine` | 按次序交付时，无论先处理哪个请求，核心都成立，也没有失步 | 具体执行 |
