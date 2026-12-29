@@ -341,6 +341,7 @@ flowchart TD
 | 两跳各自的判定 ↔ 整链判定（IV-X-FINAL） | 执行域内等价，已证；一般观察中不成立，已有反例 | `HccTwoFinal.two_hop_final`、`HccTwoFinal.chain_of_hops`、`HccTwoFinal.hops_not_chain` | 同 IV-X-E1，见 [`iv-x-final.md`](iv-x-final.md) |
 | IV-X 的两跳执行 → HF-X 代理执行加显式差分 → 协议安全定理（IV-XI） | 一般定理，限于静止状态 | `DeltaFinal.state_cover`、`DeltaTwo.two_safe`、`DeltaFinal.state_safe`、`DeltaClauses.covered_iff`、`DeltaWit.crossed_run` | 同 IV-X-E1，另加静止，见 [`iv-xi.md`](iv-xi.md) |
 | IV-X 的运行 → 两条连接的 HF-X 执行加读取进度，双向，沿运行延伸（IV-XII-A） | 一般定理，任意可达状态，不要求静止 | `DeltaBoth.two_on`、`DeltaUp.up_shows`、`DeltaDown.down_shows`、`DeltaBoth.linked`、`DeltaBoth.declared_actual` | 同 IV-X-E1；延伸另加 `DeltaBoth.Both_follow`，见 [`iv-xii-a.md`](iv-xii-a.md) |
+| IV-X 的运行 ↔ 加上响应读取进度与关闭时刻的运行（IV-XII-B） | 一般定理，两个方向，逐步 | `RplyPlus.path_down`、`RplyPlus.path_up`；到 HF-X 的位置 `DeltaReply.up_places`、`DeltaReply.up_looks`、`DeltaReply.down_places`、`DeltaReply.down_looks` | 投影同 IV-X；到 HF-X 的位置要求 `HccTwoFirst.Env2`，见 [`iv-xii-b.md`](iv-xii-b.md) |
 
 | HF 的 Expect 列表读法 ⇄ HS 的整值读法（HS-IV-C3-C） | 已证：整值蕴涵列表（`HSBridge.expects_continue_list`）、反向不成立（`HSBridge.expects_continue_list_strict`）、按列表读法的发送方义务严格更强（`HSBridge.expect_send_ok_l_stronger`）、两条见证分类不变（`HSBridge.msg_exp_breaks_expect_obligation_l`、`HSBridge.msg_exp_c_meets_expect_obligation_l`）、强化域上 NO 的继承（`HSBridge.hs_norm_expect_l_no`） | `theories/HSBridge.v` | §10.1.1 的发送时序义务与内容存在性对应（HS-D2、HS-O19） |
 | HS 的观察 ⇄ SD-II 的联合安全性质（HS-IV-C3-C） | 已证：规范域的观察对响应方向完全盲（`HSBridge.npi_response_blind`） | `theories/HSBridge.v` | 带响应字节的执行语义（HS-D5）、写方类的对应（HS-D6），与 SD-II-D 的 U8 同一件事 |

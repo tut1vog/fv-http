@@ -4057,6 +4057,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaForkEx.four_futures` | 一个前缀，四种未来：正常完成、丢弃正文、连接复用、连接关闭 | HF-X 层的具体执行，文本取自实现模型 |
 | `DeltaBothWit.both_early`、`DeltaBothWit.both_twins` | 实现的运行上，非静止状态有这样一对执行并能延伸；内容相同的两个响应保持分开 | 具体执行；移动的只是客户端 |
 
+## 响应执行语义 IV-XII-B（IV951–IV960）
+
+见 [`iv-xii-b.md`](iv-xii-b.md)。结果 B。证明不依赖任何安全定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RplyPlus.path_down`、`RplyPlus.path_up` | 加上六个字段的运行，去掉字段后恰好是 IV-X 的运行；反过来每条 IV-X 的运行都由它得到 | 无另外条件 |
+| `RplyLook.done_first`、`RplyPlus.looked_first` | 检查到终点之前没有终点；响应只在终点被检查到之后取走 | 可达 |
+| `NgxShut.closed_quiet`、`RplyPlus.eof_closed`、`RplyPlus.ceof_closed` | 关闭之后不再写出；观察到关闭推出写方已关闭且字节全部到达 | 可达 |
+| `DeltaPast.final_past`、`DeltaPast.interim_past` | 给定历史中，最终响应与 1xx 各由一步放进 HAProxy 的输出，由更早的一步读入同一个流对象，编号与记录相同；不含实际发送 | 任意给定历史；最终响应须标有来源 |
+| `DeltaPast.read_once`、`DeltaPast.wrote_once` | 这样的读入与输出生成各只有一步 | 同上 |
+| `DeltaReply.up_places`、`DeltaReply.up_looks` | HAProxy 读响应的位置与确认的终点，在 HF-X 执行中的位置 | `HccTwoFirst.Env2`，与该状态对应的执行 |
+| `DeltaReply.down_places`、`DeltaReply.down_looks`、`DeltaReply.out_between` | 客户端同上；HAProxy 实际写出的位置在到达与生成之间 | 同上 |
+| `DeltaReply.up_shut`、`DeltaReply.down_shut` | 写方关闭与观察到关闭可以接在执行末尾 | 同上；没有说之后还能延伸 |
+| `DeltaReplyWit.both_move` | nginx 与 HAProxy 各自移动的五个非静止状态，同一对执行依次延伸 | 具体执行 |
+| `DeltaReplyWit.places_apart`、`DeltaReplyWit.moments_apart` | 一个状态上写出 144、到达 25、检查 10、消费 0；nginx 已关闭而 HAProxy 尚未观察到，且从未声明关闭 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
