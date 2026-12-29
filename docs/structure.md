@@ -983,6 +983,9 @@
 | `theories/TRHistH2.v` | SD-2.0-X-A：HTTP/2 前端与忽略长度的后端 |
 | `theories/TRHistView.v` | SD-2.0-X-A：只改变服务端读到的请求内容，两端的声明与核心都不变 |
 | `theories/TRHistPart.v` | SD-2.0-X-A：代表性历史执行各违反核心的哪几项 |
+| `theories/TRHistAny.v` | SD-2.0-X-A：触发报文不合规的历史机制；任意写出规则下核心不成立 |
+| `theories/TRHistAnyEx.v` | SD-2.0-X-A：这些机制的可达执行 |
+| `theories/TRHistAnyH2.v` | SD-2.0-X-A：其中从 HTTP/2 帧开始的四个 |
 | `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
 | `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
