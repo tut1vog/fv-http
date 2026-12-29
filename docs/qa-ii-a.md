@@ -133,7 +133,7 @@ $$H[\rho_{std}]\vdash(t,b)\iff\mathrm{XRun}\vdash(t,b)$$
 | 一个八位组至多属于一个条目 | 结构 | `QAKeep.span_once` |
 | 每个条目至多一条最终响应 | 结构（对读取规则而言） | `QAKeep.one_final`；它依赖未修改的作答规则 |
 | 两端对请求边界一致 | **协议** | 标准：`QAFrame.takes_whole`；反例：`QADiffer.cut_shown` |
-| 条目数不超过发出的请求数 | **协议** | 标准：`HFMulti.conn_asked`（请求与超时 408 之外的条目）；反例：`QADiffer.more_taken` |
+| 条目数不超过发出的请求数 | **协议** | 标准：`HFMulti.conn_asked`（连接自身的超时 408 除外）；反例：`QADiffer.more_taken` |
 | 服务端按标准规则读取 | **协议** | 标准：`HFServerConn.server_log`；反例：`QADiffer.cut_shown`，否则与 `QARead.stricter` 矛盾 |
 | 停止读取后不再登记条目 | 依赖规则，未给出反例 | 标准：`HFServerConn.server_shut`；规则可以在停止模式下继续读取 |
 | 事务安全 | 需要证明的结论 | 不列入不变量；`QADiffer.framed_core` 只在 `TRCut` 的系统里给出等价条件 |
