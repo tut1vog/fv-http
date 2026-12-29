@@ -15,7 +15,7 @@
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp TRNeed RSer.
-From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame.
+From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -212,3 +212,11 @@ Example l_same : let t1 := TRHistSame.whole_ q1 (bare q1) u1 in let t2 := TRHist
 Proof. exact (conj TRHistSame.same_length (conj TRHistSame.same_pieces (conj TRHistSame.same_trailer TRHistSame.same_head))). Qed.
 Example l_same_client : let sent := filter TRHistSame.by_client in sent (TRHistSame.whole_ q1 (bare q1) u1) = sent cl_te_ /\ sent (TRHistSame.whole_ q2 (bare q2) u2) = sent te_cl_ /\ sent (TRHistSame.whole_ q4 (bare q4) u4) = sent te_te_ /\ sent (TRHistSame.whole_ q7 q7' u7) = sent header_.
 Proof. exact TRHistSame.same_client. Qed.
+Example d_good w c r t : TRHistCover.Good w c r t <-> (exists b, WRun w (kstd c) r c px t b) /\ TRHistSame.Fine t /\ forall r' cc sc, ~ Desync (TRPledge.deeds_ r' cc sc t). Proof. reflexivity. Qed.
+Example l_cover : let whole := TRHistSame.whole_ in let ser := TRHistCover.by_ser in
+  (TRHistCover.Good as_is cl2 ser (whole q9 q9 u9) /\ TRHistCover.Good as_is cx ser (whole q9 q9 u9)) /\ TRHistCover.Good as_is cx ser (whole q19 q19 u19) /\ TRHistCover.Good as_is cx ser (whole q20 q20 u20) /\
+  TRHistCover.Good as_is cx ser TRHistCover.two_meant /\ TRHistCover.Good as_is cl2 lf_ends TRHistCover.late_.
+Proof. exact (conj TRHistCover.meant_split (conj TRHistCover.meant_short (conj TRHistCover.meant_pieces (conj TRHistCover.meant_long TRHistCover.late_answer)))). Qed.
+Example l_cover_client : let sent := TRHistCover.clients in let whole := TRHistSame.whole_ in
+  sent (whole q9 q9 u9) = sent two_one /\ sent (whole q19 q19 u19) = sent short_ /\ sent (whole q20 q20 u20) = sent unmeant_ /\ sent TRHistCover.two_meant = sent long_ /\ sent TRHistCover.late_ = sent early_.
+Proof. exact TRHistCover.same_side. Qed.
