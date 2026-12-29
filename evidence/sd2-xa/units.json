@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "3474e3890f9c6fd9dcf173a96331a7c4c9d6b3f431c94c34a766055cc4c8bbb4"
+  "sha256": "28c409497414075f0425e3581d991d9e2b4e40c6c38b19356fbe45dfadf5f454"
  },
  "families": {
   "length-unread": {
@@ -95,8 +95,8 @@
    ]
   },
   "G3": {
-   "what": "响应的写出方只能写出符合 RFC 9112 的单个响应。",
-   "blocks": "响应同时带两种分帧字段、注入较短的长度、一次写出两个响应",
+   "what": "已由 HF 线补上（`HXReply`）：响应可以按任何写出规则写。原状是只能写出符合 RFC 9112 的单个响应。",
+   "blocks": "不再阻碍任何单元",
    "theorems": [
     "TRHistOut.given_strict",
     "TRHistOut.given_one_framing",
@@ -337,6 +337,26 @@
     "k_answer"
    ],
    "theorem": "l_only_answer"
+  },
+  {
+   "execution": "TRHistRsp.zero_",
+   "families": [
+    "nested-response"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_rsp"
+  },
+  {
+   "execution": "TRHistRsp.coded_",
+   "families": [
+    "nested-response"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line_rsp"
   }
  ],
  "recheck": [
@@ -2625,7 +2645,9 @@
     "mechanism": "网关把同时带两种分帧字段的响应原样转发，内容里的响应被当作第二个响应。",
     "facts": [
      "F-246",
-     "F-247"
+     "F-247",
+     "S43-1",
+     "S43-2"
     ]
    },
    "D": {
@@ -2662,24 +2684,22 @@
     "why": "来源给出两方的读取与结果。"
    },
    "E": {
-    "level": "E1",
-    "kept": "一个响应的内容里装着另一个；读取方在中间结束，并把里面的当作第二个响应。",
-    "lost": "同时带两种分帧字段的响应；网关与应用各自的读取。",
-    "gaps": [
-     "G3"
-    ]
+    "level": "E2",
+    "kept": "网关把应用给出的字段与全部内容当作一个响应写出；客户端按长度 0（S43-1）或按 chunked 提前结束，把余下的当作第二个请求的响应（F-247）。",
+    "lost": "应用与网关之间的接口（CGI）；其他用户收到这个响应。按 chunked 的那个执行要求客户端读完后保留连接。",
+    "gaps": []
    },
    "V": {
     "verdict": "V+",
     "theorems": [
-     "l_second_inside"
+     "l_unframed"
     ],
     "reach": [
-     "l_split_run"
+     "l_unframed_run"
     ]
    },
    "stages": [],
-   "note": "被当作第二个响应的内容属于为第一个请求产生的响应，按定稿的定义是事务消费失步，不是归属失步。"
+   "note": "被当作第二个响应的内容属于为第一个请求产生的响应，按定稿的定义是报文边界失步与事务消费失步，不是归属失步。主要见证是 zero_；coded_ 是条件性变体，要求客户端读完后保留连接，这个条件不来自论文。"
   },
   {
    "id": "PH-44",
