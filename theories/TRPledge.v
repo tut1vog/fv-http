@@ -6,9 +6,13 @@
     the server stands within a request, and which fields it saw.
 
     - [Pledged]: the server stands within the message at [a]; it can still
-      take it, [n] octets of it, for whole; and in no way in which the
-      execution can go on does it take another number for whole.  It may
-      give the message up: a pledge is broken by nothing but another end.
+      take it, [n] octets of it, for whole; and whoever the client is, and
+      whatever it has done that the server did not see, in no way in which
+      things can go on does the server take another number for whole.  So
+      that only one end is left is a matter of the server and its rule,
+      and not of what this client happens still to have ([fenced_free]).
+      It may give the message up: a pledge is broken by nothing but
+      another end.
     - [Wire_], [deeds_]: the facts and the deeds of an HTTP/1.1 connection,
       each with the pledges: the receiver's message is the one from [a] to
       [a + n].  No new condition of the core, and no new kind of desync.
@@ -37,16 +41,24 @@ Section Pledge.
 Variables (r : rule) (cc : ccfg) (sc : scfg).
 Local Abbreviation Run := (QARead.Run r cc sc).
 Definition Took_whole (t : list xev) (a n : nat) : Prop := In (a, n, true) (bk_got (book_of t)).
+(** To the server these two are the same: it did, and had come in, the same. *)
+Definition Same_server (t t0 : list xev) : Prop := filter server_ev t0 = filter server_ev t.
 Record Pledged (t : list xev) (a n : nat) : Prop := {
   pl_in : bk_at (book_of t) = true /\ bk_pos (book_of t) = a;
   pl_can : exists t' b', Run (t ++ t') b' /\ Took_whole (t ++ t') a n;
-  pl_only : forall t' b' n', Run (t ++ t') b' -> Took_whole (t ++ t') a n' -> n' = n }.
+  pl_only : forall cc0 t0 t' b' n', Same_server t t0 -> QARead.Run r cc0 sc (t0 ++ t') b' -> Took_whole (t0 ++ t') a n' -> n' = n }.
+(** Of this client alone, with all that it has done, also what the server has
+    not seen. *)
+Definition Held_here (t : list xev) (a n : nat) : Prop :=
+  (bk_at (book_of t) = true /\ bk_pos (book_of t) = a) /\ (exists t' b', Run (t ++ t') b' /\ Took_whole (t ++ t') a n) /\ forall t' b' n', Run (t ++ t') b' -> Took_whole (t ++ t') a n' -> n' = n.
+Lemma pledged_here t a n : Pledged t a n -> Held_here t a n.
+Proof. intros [A B O]. split; [exact A|]. split; [exact B|]. intros t' b' n' R I. exact (O _ t _ _ _ eq_refl R I). Qed.
 Definition Bound_in (t : list xev) (a n : nat) : Prop := exists t1 t2, t = t1 ++ t2 /\ Pledged t1 a n.
 Definition pledge_ (a n : nat) : @claim nat bool := Claim None true a (a + n) Whole true.
 Definition Wire_ (t : list xev) (f : fact) : Prop := Wire t f \/ exists a n, Bound_in t a n /\ f = Says (pledge_ a n).
 Definition deeds_ (t : list xev) (d : deed bool) : Prop := deeds1 t d \/ exists a n, Bound_in t a n /\ d = Got true a (a + n) true.
 Lemma pledge_one t a n n' : Pledged t a n -> Pledged t a n' -> n = n'.
-Proof. intros [_ (t' & b' & R & I) _] [_ _ O]. exact (O _ _ _ R I). Qed.
+Proof. intros [_ (t' & b' & R & I) _] [_ _ O]. exact (O _ t _ _ _ eq_refl R I). Qed.
 Lemma bound_more t t' a n : Bound_in t a n -> Bound_in (t ++ t') a n.
 Proof. intros (t1 & t2 & -> & P). exists t1, (t2 ++ t'). split; [now rewrite app_assoc|exact P]. Qed.
 
@@ -65,9 +77,8 @@ Proof.
     + assert (L' : c_line d = true) by (destruct M; congruence). apply (begun_agree _ _ _ _ _ _ _ R); [| |exact M]; [destruct Pc as [Pc|(a & n & B & [= ->])]|destruct Pd as [Pd|(a & n & B & [= ->])]]; first [exact (Pl _ _ B)|now apply (up_claims _ _ _ So _ _ _ R Bd)].
     + destruct Pc as [Pc|(a & n & B & [= ->])]; [|discriminate L]. destruct Pd as [Pd|(a & n & B & [= ->])]; [|destruct M as [M _]; cbn in M; congruence]. exact (k_line _ C _ _ Pc Pd M).
   - intros m q c d x y [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Ec Ed Sc Sd Wc Wd; try discriminate. exact (k_answer _ C _ _ _ _ _ _ Pa Pc Pd Ec Ed Sc Sd Wc Wd).
-  - intros m q r0 q' [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)] _; try discriminate. inversion Pb.
+  - intros m q r0 [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. inversion Pb.
   - intros m c [Pa|(? & ? & _ & Pa)] [Pc|(? & ? & _ & [= ->])] Ec Sc; try discriminate; [exact (k_stray _ C _ _ Pa Pc Ec Sc)|reflexivity].
-  - intros m r0 c d [Pa|(? & ? & _ & Pa)]; [inversion Pa|discriminate].
   - intros c d x [Pc|(? & ? & _ & [= ->])] [Pd|(? & ? & _ & [= ->])] Wc Wd El Sc Sd La; try discriminate. exact (k_life _ C _ _ _ Pc Pd Wc Wd El Sc Sd La).
   - intros m x y [Pa|(? & ? & _ & Pa)] [Pb|(? & ? & _ & Pb)]; try discriminate. exact (k_out _ C _ _ _ Pa Pb).
 Qed.
@@ -97,6 +108,20 @@ Proof.
       exists i, y. subst n. cbn. repeat split; auto; discriminate. }
     exact (core_with _ _ R C Pl).
 Qed.
+(** Where the server has in the end taken every request that it stood in, the
+    pledges say nothing more. *)
+Definition settledb (t : list xev) : bool :=
+  forallb (fun k => let b := book_of (firstn k t) in negb (bk_at b) || existsb (fun g => (fst (fst g) =? bk_pos b) && snd g) (bk_got (book_of t))) (seq 0 (S (len t))).
+Theorem settled_core t b : Run t b -> settledb t = true -> Core (Wire t) -> Core (Wire_ t).
+Proof.
+  intros R S C. apply (core_with _ _ R C). intros a n (t1 & t2 & E & P). unfold settledb in S. rewrite forallb_forall in S. specialize (S (len t1)). cbv zeta in S. rewrite E, firstn_app, Nat.sub_diag, firstn_all, app_nil_r, <- E in S.
+  assert (L : In (len t1) (seq 0 (Datatypes.S (len t)))) by (apply in_seq; rewrite E, length_app; lia). specialize (S L). destruct (pl_in _ _ _ P) as [At Ps]. rewrite At, Ps in S. cbn [negb orb] in S. apply existsb_exists in S as ([[a' n'] f] & I & Q). cbn in Q. apply andb_true_iff in Q as [Q ->]. apply Nat.eqb_eq in Q as ->.
+  destruct (core_hop _ _ _ So _ _ R C) as (Bd & _). destruct (Bd _ _ _ I) as (y & Y & A & _ & Al). specialize (Al eq_refl). apply In_nth_error in Y as (i & Y). rewrite E in R, I. pose proof (pl_only _ _ _ P _ _ _ _ _ eq_refl R I) as En.
+  exists i, y. split; [exact Y|]. subst a n' n. cbn. repeat split; auto; try discriminate; lia.
+Qed.
+Lemma wire_less t f : Wire t f -> Wire_ t f. Proof. now left. Qed.
+Lemma answers_same t p q : Wire_ t (Answers p q) <-> Wire t (Answers p q). Proof. split; [intros [H|(? & ? & _ & H)]; [exact H|discriminate H]|apply wire_less]. Qed.
+Lemma stray_same t p : Wire_ t (Stray p) <-> Wire t (Stray p). Proof. split; [intros [H|(? & ? & _ & H)]; [exact H|discriminate H]|apply wire_less]. Qed.
 (** Bound to another end than the message's. *)
 Theorem pledge_wrong t a n i y : Bound_in t a n -> nth_error (begun t) i = Some y -> qi_at y = a -> 0 < len (qi_text y) -> n <> len (qi_text y) -> Desync (deeds_ t).
 Proof.
@@ -107,7 +132,7 @@ Qed.
     what is taken breaks the core as it is now. *)
 Theorem pledge_kept t a n i y t' b' n' : Pledged t a n -> nth_error (begun t) i = Some y -> qi_at y = a -> n <> len (qi_text y) -> Run (t ++ t') b' -> Took_whole (t ++ t') a n' -> ~ Core (Wire (t ++ t')).
 Proof.
-  intros P Y A Ne R I C. rewrite (pl_only _ _ _ P _ _ _ R I) in I. destruct (core_hop _ _ _ So _ _ R C) as (Bd & _). destruct (Bd _ _ _ I) as (y' & Y' & A' & _ & E). specialize (E eq_refl). apply In_nth_error in Y' as (j & Y').
+  intros P Y A Ne R I C. rewrite (pl_only _ _ _ P _ _ _ _ _ eq_refl R I) in I. destruct (core_hop _ _ _ So _ _ R C) as (Bd & _). destruct (Bd _ _ _ I) as (y' & Y' & A' & _ & E). specialize (E eq_refl). apply In_nth_error in Y' as (j & Y').
   assert (Y1 : nth_error (begun (t ++ t')) i = Some y) by (rewrite begun_app, nth_error_app1 by (apply nth_error_Some; congruence); exact Y). pose proof (got_some _ _ _ So _ _ _ _ R I) as Pn.
   destruct (proj2 (begun_place _ _ _ _ _ R) _ _ Y1) as (_ & _ & Ps). assert (i = j) as <- by (apply (of_one _ _ _ _ _ a _ _ R); [exists y|exists y']; (split; [assumption|lia])). congruence.
 Qed.
@@ -128,29 +153,33 @@ Proof. intros R X A. exact (Run_step _ _ _ _ _ _ _ R (proj2 (other_same r c d b 
 Definition with_length : request := mkRequest (B "GET") (B "/a") (1, 1) [(B "Host", B "a"); (B "Content-Length", B "7")] [] [].
 (** It sees a length, and takes for whole what the header section and [n]
     more octets are; or none. *)
-Definition sees (n : option nat) : rule := mkRule
-  (fun v a m due z => a = Took with_length /\ m = Reading /\ due = false /\ v_mode v = Bodying with_length /\ exists k u, n = Some k /\ v_in v = u ++ z /\ len u = len ga + k)
+Definition sees_ (P : nat -> Prop) : rule := mkRule
+  (fun v a m due z => a = Took with_length /\ m = Reading /\ due = false /\ v_mode v = Bodying with_length /\ exists k u, P k /\ v_in v = u ++ z /\ len u = len ga + k)
   (fun v q => q = with_length /\ v_in v <> [] /\ v_mode v = Reading)
   (fun _ _ _ => False).
-Lemma sees_solid n : Solid (sees n).
+Definition sees (n : option nat) : rule := sees_ (fun k => n = Some k).
+Lemma sees_solid_ P : Solid (sees_ P).
 Proof. constructor; [|intros v q (_ & N & _); exact N]. intros v q m due z (_ & _ & _ & _ & k & u & _ & -> & L). assert (0 < len ga) by (apply Nat.ltb_lt; vm_compute; reflexivity). rewrite length_app. lia. Qed.
+Lemma sees_solid n : Solid (sees n). Proof. apply sees_solid_. Qed.
 Definition waits : list xev := [XcStart 0 qa ga 0; XcWrite ga; XsArrive ga; XsHead 0 with_length].
 Definition more_ : list xev := [XcStart 1 qb gb (len ga); XcWrite gb; XsArrive gb].
 Local Abbreviation Run_ n := (QARead.Run (sees n) cl2 px).
 (** Whatever is taken for whole is as long as that. *)
-Theorem size_kept n t b : Run_ n t b -> forall a m, Took_whole t a m -> exists k, n = Some k /\ m = len ga + k.
+Theorem size_kept_ P c t b : QARead.Run (sees_ P) c px t b -> forall a m, Took_whole t a m -> exists k, P k /\ m = len ga + k.
 Proof.
-  intros R. induction R as [|t b e b' R IH St]; [intros a m []|]. intros a m. pose proof (sound _ _ _ (so_head _ (sees_solid n)) _ _ R) as S. pose proof (sd_pos _ _ S) as Ps. pose proof (sd_le _ _ S) as Le. pose proof (sd_at _ _ S) as At.
+  intros R. induction R as [|t b e b' R IH St]; [intros a m []|]. intros a m. pose proof (sound _ _ _ (so_head _ (sees_solid_ P)) _ _ R) as S. pose proof (sd_pos _ _ S) as Ps. pose proof (sd_le _ _ S) as Le. pose proof (sd_at _ _ S) as At.
   destruct St as (A & _ & Fa). destruct b as [k v]. cbn [fst snd] in *. unfold Took_whole in *. rewrite book_snoc. destruct (book_of t) as [i p g en w bk]. cbn [bk_got bk_pos bk_at] in *.
   destruct (match e with XsTake _ _ _ _ _ _ => true | _ => false end) eqn:Tk; [destruct e as [ | | | | | | | | | | |j x a0 z m0 due| | | | | | | | | ]; try discriminate Tk; cbn [enter]|].
   2: { destruct e; try discriminate Tk; cbn [enter bk_got]; try exact (IH a m). intros I. apply in_app_or in I as [I|[[=]|[]]]. exact (IH _ _ I). }
-  cbn [xfacts fst snd] in Fa. destruct Fa as (_ & -> & Lz). unfold Asks in A. cbn [server_ev] in A. destruct A as (A & _). unfold SAsks in A. cbn [QARead.asks] in A. destruct A as (_ & _ & T). cbn [sees r_take view v_mode v_in fst snd] in T. destruct T as (-> & _ & _ & _ & k0 & u & -> & Eu & Lu).
+  cbn [xfacts fst snd] in Fa. destruct Fa as (_ & -> & Lz). unfold Asks in A. cbn [server_ev] in A. destruct A as (A & _). unfold SAsks in A. cbn [QARead.asks] in A. destruct A as (_ & _ & T). cbn [sees_ r_take view v_mode v_in fst snd] in T. destruct T as (-> & _ & _ & _ & k0 & u & Pk & Eu & Lu).
   assert (Q : z - spos v = len ga + k0). { apply (f_equal (@List.length _)) in Eu. rewrite length_app, length_skipn in Eu. unfold spos in *. lia. }
   assert (New : forall l, In (a, m, true) (l ++ [(p, z - p, true)]) -> In (a, m, true) l \/ m = len ga + k0) by (intros l I; apply in_app_or in I as [I|[[= _ <-]|[]]]; [now left|right; congruence]).
   destruct w.
   - destruct (At eq_refl) as (l & ->). rewrite removelast_last. cbn [bk_got took]. intros I. apply New in I as [I| ->]; [|eauto]. apply (IH a m). apply in_or_app. now left.
   - destruct (p <? z); [|destruct (_ && _)]; cbn [bk_got took]; intros I; [apply New in I as [I| ->]; [exact (IH _ _ I)|eauto]| |exact (IH _ _ I)]. apply in_app_or in I as [I|[[=]|[]]]. exact (IH _ _ I).
 Qed.
+Theorem size_kept n c t b : QARead.Run (sees n) c px t b -> forall a m, Took_whole t a m -> exists k, n = Some k /\ m = len ga + k.
+Proof. exact (size_kept_ _ c t b). Qed.
 
 Lemma go_head r c d t k s q : QARead.Run r c d t (k, s) -> s_write s = WOpen -> s_mode s = Reading -> r_head r (view s) q -> Begins (s_all s) (c_out k) ->
   QARead.Run r c d (t ++ [XsHead (len (s_log s)) q]) (xapply (XsHead (len (s_log s)) q) (k, s)).
@@ -180,10 +209,10 @@ Proof.
   intros L. destruct (waits_run (Some k)) as (_ & _ & _ & _ & H). destruct (H _ eq_refl L) as (b2 & R2). constructor.
   - split; reflexivity.
   - exists (more_ ++ [XsTake 0 (Took with_length) 0 (len ga + k) Reading false]), b2. split; [exact R2|]. unfold Took_whole. rewrite app_assoc, book_snoc. change (book_of (waits ++ more_)) with (Bk (len (ga ++ gb)) 0 [(0, 0, false)] [] true []). cbn [enter bk_got removelast app took]. rewrite Nat.sub_0_r. now left.
-  - intros t' b' n' R I. destruct (size_kept _ _ _ R _ _ I) as (k' & [= <-] & ->). reflexivity.
+  - intros c0 t0 t' b' n' _ R I. destruct (size_kept _ _ _ _ R _ _ I) as (k' & [= <-] & ->). reflexivity.
 Qed.
 Lemma waits_only n a m : Bound_in (sees n) cl2 px waits a m -> a = 0 /\ exists k, n = Some k /\ m = len ga + k.
-Proof. intros (t1 & t2 & E & [[At Ps] (t' & b' & R & I) _]). destruct (waits_in _ _ E At) as [_ P0]. split; [congruence|exact (size_kept _ _ _ R _ _ I)]. Qed.
+Proof. intros (t1 & t2 & E & [[At Ps] (t' & b' & R & I) _]). destruct (waits_in _ _ E At) as [_ P0]. split; [congruence|exact (size_kept _ _ _ _ R _ _ I)]. Qed.
 Theorem waits_core : Core (Wire waits).
 Proof.
   destruct (waits_run None) as (b & R & _). apply (hop_is _ _ _ (sees_solid None) _ _ R). split; [apply boundaryb_iff; vm_compute; reflexivity|]. split; [apply hopb_right; vm_compute; reflexivity|].
@@ -205,6 +234,55 @@ Proof.
 Qed.
 Theorem waits_free a m : ~ Pledged (sees None) cl2 px waits a m.
 Proof. intros P. destruct (waits_only None a m ltac:(exists waits, []; auto)) as (_ & k & E & _). discriminate E. Qed.
+(** *** One end left by the client alone
+    The server may take any number of octets after the header section.  The
+    client is done and will send no more, which the server has not seen: so
+    this execution can go on to one end only.  That binds the server to
+    nothing: with a client that is not done all is the same to it, and it
+    can take one octet more. *)
+Definition free_ : rule := sees_ (fun _ => True).
+Definition fenced : list xev := waits ++ [XcClose].
+Lemma free_more n t b : Run_ n t b -> QARead.Run free_ cl2 px t b.
+Proof. apply run_more. split; [|split; auto]. intros v a m due z (E & M & D & Mo & k & u & _ & I & L). do 4 (split; [assumption|]). exists k, u. auto. Qed.
+Definition Done_with (w : bytes) (b : cconn * sconn) : Prop := c_mode (fst b) = MClosed /\ c_out (fst b) = w /\ Begins (s_all (snd b)) w.
+Lemma done_step r c d w b e b' : Done_with w b -> QARead.Step r c d b e b' -> Done_with w b'.
+Proof.
+  intros (M & O & Bg) (A & -> & _). destruct b as [k s]. cbn [fst snd] in *. unfold Asks in A. unfold Done_with, xapply. cbn [fst snd] in *. destruct (server_ev e) eqn:S.
+  - destruct A as (_ & A & _). assert (K : kapply e k = k) by (destruct e; try discriminate S; reflexivity). rewrite K. rewrite O in A. auto.
+  - destruct A as (A & _). rewrite (sapply_client _ _ S). assert (N : ~ reads k) by (intros [X|X]; congruence).
+    destruct e; try discriminate S; cbn [KOccurs kapply c_mode c_out with_mode] in *; try (destruct (N (proj1 A))); auto; first [congruence|destruct A; congruence].
+Qed.
+Lemma run_is r c d t b : QARead.Run r c d t b -> b = replay t.
+Proof. induction 1 as [|t b e b' _ IH (_ & -> & _)]; [reflexivity|]. rewrite replay_snoc, <- IH. reflexivity. Qed.
+Lemma done_on r c d w t b : QARead.Run r c d t b -> Done_with w b -> forall t' b', QARead.Run r c d (t ++ t') b' -> Done_with w b'.
+Proof.
+  intros R D t'. induction t' as [|e t' IH] using rev_ind; intros b' R'; [rewrite app_nil_r in R'; now rewrite (run_is _ _ _ _ _ R'), <- (run_is _ _ _ _ _ R)|].
+  rewrite app_assoc in R'. destruct (QAKeep.run_last _ _ _ _ _ _ R') as (b0 & R0 & S). exact (done_step _ _ _ _ _ _ _ (IH _ R0) S).
+Qed.
+Theorem fenced_free : (exists b, QARead.Run free_ cl2 px fenced b) /\ Held_here free_ cl2 px fenced 0 (len ga) /\ forall a n, ~ Pledged free_ cl2 px fenced a n.
+Proof.
+  destruct (waits_run (Some 0)) as (b0 & R0 & _). apply free_more in R0.
+  assert (E : exists k s, b0 = (k, s) /\ Begins (c_all k) (s_out s) /\ s_all s = ga /\ s_in s = ga /\ c_out k = ga /\ s_log s = [] /\ s_write s = WOpen /\ s_mode s = Bodying with_length).
+  { rewrite (run_is _ _ _ _ _ R0). eexists _, _. split; [reflexivity|]. vm_compute. split; [exists []; reflexivity|]. repeat split. }
+  destruct E as (k & s & -> & Bk & Al & In_ & Ou & Lo & Wr & Mo).
+  pose proof (go_on _ _ _ _ _ _ _ R0 (x_close cl2 px k s Bk) eq_refl) as R1. fold fenced in R1.
+  assert (D : Done_with ga (xapply XcClose (k, s))) by (split; [reflexivity|split; [exact Ou|cbn; rewrite Al; exists []; now rewrite app_nil_r]]).
+  assert (T : QARead.Run free_ cl2 px (fenced ++ [XsTake 0 (Took with_length) 0 (len ga) Reading false]) (xapply (XsTake 0 (Took with_length) 0 (len ga) Reading false) (xapply XcClose (k, s)))).
+  { cbn [xapply kapply sapply fst snd] in R1 |- *. pose proof (go_take _ _ _ _ _ s (Took with_length) 0 (len ga) Reading false R1 Wr ltac:(discriminate)) as X. rewrite Lo in X. apply X; clear X.
+    - do 3 (split; [reflexivity|]). split; [exact Mo|]. exists 0, ga. split; [exact I|]. cbn [view v_in]. rewrite Nat.sub_0_r, In_, skipn_all, app_nil_r. split; [reflexivity|lia].
+    - unfold spos. rewrite Al, In_. lia.
+    - rewrite Al. lia.
+    - rewrite Al. change (Begins ga (c_out k)). rewrite Ou. exists []. now rewrite app_nil_r. }
+  assert (Tk : Took_whole (fenced ++ [XsTake 0 (Took with_length) 0 (len ga) Reading false]) 0 (len ga)) by (vm_compute; now left).
+  split; [eauto|]. split.
+  - split; [split; reflexivity|]. split; [eauto|]. intros t' b' n' R' I. destruct (size_kept_ _ _ _ _ R' _ _ I) as (j & _ & ->).
+    pose proof (sound _ _ _ (so_head _ (sees_solid_ _)) _ _ R') as S. pose proof (sd_got _ _ S _ _ _ I) as Q. unfold in_reach in Q. cbn [fst snd] in Q. rewrite (sd_in _ _ S) in Q.
+    destruct (done_on _ _ _ _ _ _ R1 D _ _ R') as (_ & _ & (z & Ez)). apply (f_equal (@List.length _)) in Ez. rewrite length_app in Ez. lia.
+  - intros a n P. destruct (waits_run (Some 1)) as (_ & _ & _ & _ & H). destruct (H 1 eq_refl ltac:(apply Nat.leb_le; vm_compute; reflexivity)) as (b2 & R2). apply free_more in R2.
+    assert (P0 : a = 0) by (rewrite <- (proj2 (pl_in _ _ _ _ _ _ P)); reflexivity). subst a.
+    pose proof (pl_only _ _ _ _ _ _ P cl2 fenced _ _ _ eq_refl T Tk) as E1.
+    pose proof (pl_only _ _ _ _ _ _ P cl2 waits _ _ (len ga + 1) eq_refl R2 ltac:(vm_compute; now left)) as E2. lia.
+Qed.
 (** So no reading of the events alone finds what is a desync here. *)
 Theorem same_events : ~ exists X : list xev -> Prop, forall n b, Run_ n waits b -> (X waits <-> Desync (deeds_ (sees n) cl2 px waits)).
 Proof.

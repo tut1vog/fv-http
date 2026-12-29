@@ -126,15 +126,15 @@ Definition Placed (t : list (pev F)) (s : pst F) : Prop := forall x src h, Began
 Theorem core_fair t s : PairR t s -> (forall c, Straight_ (up_ev c t)) -> Placed t s -> Core (Actual t) -> Fair cd sd t.
 Proof.
   intros R St Pl C. assert (Fh : Fair_hops cd sd t) by (intros h; destruct (hop_run _ _ _ _ _ _ _ Sd Su _ _ h R) as (r & c & d & b & So & Rh); exact (core_hop _ _ _ So _ _ Rh (actual_hop _ _ h R C))).
-  pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. split; [exact Fh|]. split.
-  - intros x src h B H. destruct (Pl _ _ _ B H) as ((a & na & La & One) & b & nb & Lb). destruct (began_put _ _ _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ _ _ _ _ _ _ _ R Gx) as (l & w & Mx).
+  pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. split; [exact Fh|].
+  intros x src h B H. destruct (Pl _ _ _ B H) as ((a & na & La & One) & b & nb & Lb). destruct (began_put _ _ _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ _ _ _ _ _ _ _ R Gx) as (l & w & Mx).
     destruct (Fh (Some (h_conn h))) as (Bo & _ & En & _). cbn [TRAcross.hop_ev] in Bo, En. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). destruct (hand_start _ _ _ _ R (St _) En H) as (g & lg & sg & Ig & Eg & Wg).
     destruct (back_from _ _ _ _ Lb) as (u1 & u2 & f & Eu & Iu). destruct (up_claims _ _ _ Su _ _ _ Ru Bo (W_got _ _ _ _ _ _ Eu Iu) eq_refl) as (j & y & Ny & Fy & Ly & _). cbn [c_from c_to] in Fy, Ly. unfold over_ in Ly.
     destruct (nth_error (on_conn cd sd t (h_conn h)) j) as [z|] eqn:Nz. 2:{ pose proof (begun_recorded _ _ _ _ _ _ _ _ _ (h_conn h) R) as Br. unfold on_conn in Nz. rewrite <- Br, nth_error_map, Nz in Ny. discriminate Ny. }
     assert (y = sd_inst z) as -> by (unfold on_conn in Nz; rewrite <- (begun_recorded _ _ _ _ _ _ _ _ _ (h_conn h) R), nth_error_map, Nz in Ny; cbn in Ny; congruence).
     exists j, z. split; [exists b, nb; split; [exact Lb|]; intros q Lq; exists (sd_inst z); split; [exact Ny|lia]|]. split; [exact Nz|].
     pose proof (nth_error_In _ _ Nz) as Iz. apply filter_In in Iz as [Iz Ez]. apply Nat.eqb_eq in Ez.
-    destruct (k_cross _ C _ _ _ _ (J_answers _ _ None _ _ (W_for _ _ _ _ _ _ Mx La)) (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) ltac:(unfold up_at; rewrite <- Eg; refine (J_answers _ _ (Some (h_conn h)) (false, ri_at g) (true, b) (W_for _ _ _ _ _ _ Ig _)); rewrite Eg; exact Lb)) as [No Ro].
+    destruct (core_cross _ C _ _ _ _ (J_answers _ _ None _ _ (W_for _ _ _ _ _ _ Mx La)) (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) ltac:(unfold up_at; rewrite <- Eg; refine (J_answers _ _ (Some (h_conn h)) (false, ri_at g) (true, b) (W_for _ _ _ _ _ _ Ig _)); rewrite Eg; exact Lb)) as [No Ro].
     assert (Pz : up_at (sd_conn z) true (qi_at (sd_inst z)) = spot_on (Some (h_conn h)) (true, b)) by (unfold up_at, spot_on; cbn; now rewrite Ez, Fy).
     destruct (origin_known _ _ _ _ _ _ _ _ _ _ R Iz) as (o & Oz). destruct (sd_src z) as [k|] eqn:Sz; [|destruct No; rewrite <- Pz; apply J_own, A_made; now constructor].
     cbn [origin_of] in *. destruct (nth_error (holds (F := F) t) k) as [[i v]|] eqn:Nh; [|discriminate Oz]. cbn [option_map fst]. do 2 f_equal. apply (One i v (nth_error_In _ _ Nh)).
@@ -143,9 +143,6 @@ Proof.
     unfold down_at, spot_on in Ea. cbn in Ea. injection Ea as <-.
     assert (Ed : down_ev (F := F) t = down_ev (F := F) t1 ++ down_ev (F := F) (PHold (F := F) i v :: t2)) by (rewrite Et; apply flat_map_app). rewrite Ed in Rd |- *.
     exact (stand_stays rd cd sd Sd Pd _ _ _ _ _ _ Rd1 Rd Q1 (fun b1 Rb => run_det rd cd sd _ _ _ Rb Rd1)).
-  - intros x src h w g l s0 B H Mx Ig Eg. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru). pose proof (gen_some _ _ _ _ _ _ Rd (gives_in _ _ _ _ Mx)) as Lx. pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)) as Lg.
-    destruct (Fh (Some (h_conn h))) as (_ & _ & En & _). cbn [TRAcross.hop_ev] in En. destruct (hand_start _ _ _ _ R (St _) En H) as (_ & _ & _ & _ & _ & Wg). assert (Wx : ri_at x < wrote_ (down_ev (F := F) t)) by exact (began_wrote _ _ _ B).
-    refine (k_kind _ C _ _ _ _ (J_relays _ _ _ _ (A_rsp cd sd t x src h B H)) (J_says _ _ None _ (sent_claim _ _ _ _ Mx Wx)) (J_says _ _ (Some (h_conn h)) _ (sent_claim _ _ _ _ Ig ltac:(cbn [TRAcross.hop_ev]; congruence))) eq_refl _ _ _ eq_refl); [unfold c_at, up_at; cbn; now rewrite Eg|unfold Some_unit; cbn; lia|unfold Some_unit; cbn; lia].
 Qed.
 (** So on these executions [Fair] is just that nothing is out of step. *)
 Theorem fair_is t s : PairR t s -> (forall c, Straight_ (up_ev c t)) -> Placed t s -> (Fair cd sd t <-> Core (Actual t)).
@@ -153,9 +150,9 @@ Proof. intros R St Pl. split; [exact (fair_core _ _ _ _ _ _ _ Sd Su Pd _ _ R)|ex
 
 (** What the old interface asks of attribution follows, for any number
     [own]: whatever it finds wrong of that is wrong. *)
-Theorem fair_old t s own : PairR t s -> (forall h, Straight_ (hop_ev t h)) -> Fair cd sd t -> DownE cd sd t /\ (forall c, BoundaryB (up_ev c t) /\ HopB (up_ev c t) /\ Level (up_ev c t)) /\ GivenBack cd sd own t /\ FinalToo cd sd t.
+Theorem fair_old t s own : PairR t s -> (forall h, Straight_ (hop_ev t h)) -> Fair cd sd t -> FinalTo cd sd t -> DownE cd sd t /\ (forall c, BoundaryB (up_ev c t) /\ HopB (up_ev c t) /\ Level (up_ev c t)) /\ GivenBack cd sd own t /\ FinalToo cd sd t.
 Proof.
-  intros R St (Fh & Bt & Fl). assert (Lv : forall h, BoundaryB (hop_ev t h) /\ HopB (hop_ev t h) /\ Level (hop_ev t h)).
+  intros R St (Fh & Bt) Fl. assert (Lv : forall h, BoundaryB (hop_ev t h) /\ HopB (hop_ev t h) /\ Level (hop_ev t h)).
   { intros h. destruct (Fh h) as (A & B & E & O). destruct (hop_run _ _ _ _ _ _ _ Sd Su _ _ h R) as (r & c & d & b & So & Rh). split; [exact A|]. split; [exact B|]. now apply (level_out _ _ _ So _ _ Rh (St h) E). }
   split; [exact (Lv None)|]. split; [intros c; exact (Lv (Some c))|]. pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. split.
   - intros x src h n r Po E. pose proof (put_began _ _ _ _ R Po) as B. destruct (read_hand _ _ _ _ _ _ _ _ _ _ _ _ _ R E) as (H & e & fin & N). destruct (read_file _ _ (nth_error_In _ _ N)) as (w & J). cbn in J. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (bu & Ru).
