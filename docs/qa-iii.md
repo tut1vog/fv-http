@@ -1,6 +1,6 @@
 # QA-III：SD 所需的语义接口
 
-**状态：QA31–QA39 完成，待用户评审。QA39 的引用在 SD 线的 SD2-48 中（[PR 931](https://github.com/tut1vog/fv-http/pull/931)），以它合入为准。** 用户在 QA-II-B 之后调整了 QA 的方向：只维护两个接口，即支持局部差分的通信执行，以及从执行到 SD 历史的对应。原计划的 QA-II-C 至 QA-II-E 和一般组合性研究已撤销，QA31–QA40 改用本文的编号。
+**状态：QA31–QA40 完成，待用户评审。QA39 的引用在 SD 线的 SD2-48 中，已合入。** 用户在 QA-II-B 之后调整了 QA 的方向：只维护两个接口，即支持局部差分的通信执行，以及从执行到 SD 历史的对应。原计划的 QA-II-C 至 QA-II-E 和一般组合性研究已撤销，QA31–QA40 改用本文的编号。
 
 证明在 `theories/QARefuse.v`、`theories/QARecv.v` 与 `theories/QAPace.v`，不含公理和未完成的证明。没有修改 HF、HF-X、IV、SD 的任何定义，没有另造 SD 判定器。
 
@@ -59,7 +59,7 @@ QA 这边原来写了一份只含上行连接的投影，范围更小，SD 没�
 
 | 文件 | 被引用的 QA 定义与定理 |
 | --- | --- |
-| `QAPair` | `QAPair.Pair`、`QAPair.Joint`、`QAPair.qa_pair_up`、`QAPair.qa_pair_down`、`QAPair.qa_pair_each`，以及记录与前缀的引理 |
+| `QAPair` | `QAPair.Pair`、`QAPair.qa_pair_up`、`QAPair.qa_pair_down`、`QAPair.qa_pair_each`，以及记录与前缀的引理 |
 | `QABound` | `QABound.Solid`、`QABound.Cutting`、`QABound.reached_run` |
 | `QATold` | `QATold.Told_as`、`QATold.boundary_up` |
 | `QAKeep` | `QAKeep.begun_num`、`QAKeep.mades_lie` |
@@ -70,7 +70,7 @@ QA 这边原来写了一份只含上行连接的投影，范围更小，SD 没�
 - `TRPairs.whole_boundary`：安全蕴含 SD 的 `Boundary`。
 - 见证用到 `QAPair.qa_pair_std` 与 `QADiffer` 的偏差规则。
 
-本节的 `TRPairs` 定理在 [PR 931](https://github.com/tut1vog/fv-http/pull/931)，不在本 PR 里。
+SD 线接下来的 SD2-F06 至 F08 会改动 `SafeE`、`SafeW` 与 `TRPairs` 的陈述（见 [`sd2-v.md`](sd2-v.md)）。它们建立在上表的 QA 定理之上，表中的陈述不改。
 
 ## 五、响应的读取规则与实际边界（QA34、QA35）
 
@@ -121,12 +121,25 @@ QA 这边原来写了一份只含上行连接的投影，范围更小，SD 没�
 
 这些定理的上行侧读取规则是标准的。上行改用 `QARecv` 的规则时，`QAPair.traced` 没有重新证明；有需求方时再做。
 
+## 八、接口验收（QA40）
+
+QA 对外维护两个接口。范围都是 HTTP/1.1 实例，单代理，一条下行连接，任意条上行连接。
+
+| 接口 | 入口 | 标准情形的保证 | 使用方 |
+| --- | --- | --- | --- |
+| 支持局部差分的通信执行 | `QAPair.Pair`（请求读取）、`QARecv.PairR`（响应读取）、`QAPace.Paced`（读取进度） | `QAPair.qa_pair_std`、`QARecv.qa_pair_recv_std`、`QAPace.pace_erase` | `QAPair` 由 SD2-48 使用；`QAPace` 由 [QA-IV](qa-iv.md) 使用；`QARecv` 还没有使用方 |
+| 从执行到事务历史 | `QATold.Told_as`、`QATold.boundary_up` | 边界分量等价，规则须取走非空内容（`QABound.Solid`） | SD2-48；完整历史由 SD 线的 `TRPairs.tell` 给出 |
+
+**验收结论：** 请求读取与历史这两部分已由 SD 实际使用，通过。`QAPace` 由 QA-IV 使用，通过。`QARecv` 的定理成立，但没有下游证明用过它，只登记为可用。
+
+协议版本：SD 2.0 仍是候选，上面的 SD 结论是它的 HTTP/1.1 实例。HTTP/2 与 HTTP/3 的实例化由 SD 与 HS 承接，QA 不做。
+
 <a id="gaps"></a>
-## 八、遗留缺口
+## 九、遗留缺口
 
 | 缺口 | 需求方 | 处理 |
 | --- | --- | --- |
 | SD2-48 的代理执行仍用标准的响应读取规则，还没有接上 `QARecv` | SD 响应解释 | SD 需要时把上行关系换成 `QARecv.PairR` |
-| 读取进度只覆盖服务端读请求，不覆盖网关读响应 | IV-O422 | QA-IV 需要时再加 |
-| 进度步骤加在单条连接上，没有写进代理的联合执行 | IV-O423 | QA-IV |
-| 没有证明任何真实实现的读取可以写成这里的规则 | IV | QA-IV |
+| 读取进度只覆盖服务端读请求，不覆盖网关读响应 | 暂无 | QA-IV 查明 IV-X 的观察不记录响应读到哪里，不需要它。有需求方时再做 |
+| 进度步骤加在单条连接上，没有写进代理的联合执行 | IV-O423 | QA-IV 把它加在代理执行的下行投影上，够用。事件先后仍开放 |
+| 没有证明任何真实实现的偏差读取可以写成这里的规则 | IV | QA-IV 检验的是标准读取规则加进度，没有检验偏差规则 |

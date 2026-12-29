@@ -10,7 +10,7 @@
 <!-- entry roadmap-done 2299 -->
 | 语义适用性审查 QA-I | 评审通过，阶段闭合：QA01–QA10、QA-F01–F08；不重构 HF 与 HF-X | `theories/QAFrame.v`、`theories/QAFinal.v`、`theories/QAStage.v`、`theories/QACross.v`、`theories/QABlind.v`、`theories/QASound.v`、`theories/QASync.v`、[`qa-i.md`](qa-i.md) |
 | 语义适用性审查 QA-IV | 完成，待用户评审：部分正面，其余缺口已定位 | `implementations/delta/DeltaPart.v`、`implementations/delta/DeltaAwait.v`、[`qa-iv.md`](qa-iv.md) |
-| 语义适用性审查 QA-III | QA31–QA39 完成，待用户评审 | `theories/QARefuse.v`、`theories/QARecv.v`、`theories/QAPace.v`、[`qa-iii.md`](qa-iii.md) |
+| 语义适用性审查 QA-III | QA31–QA40 完成，待用户评审 | `theories/QARefuse.v`、`theories/QARecv.v`、`theories/QAPace.v`、[`qa-iii.md`](qa-iii.md) |
 | 语义适用性审查 QA-II-B | 评审通过：QA21–QA30、QA-F09–F12，裁决为限定 A | `theories/QAPair.v`、`theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v`、[`qa-ii-b.md`](qa-ii-b.md) |
 | 语义适用性审查 QA-II-A | 评审通过：QA11–QA20，裁决为限定 A | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v`、[`qa-ii-a.md`](qa-ii-a.md) |
 
@@ -19,7 +19,7 @@
 - **语义适用性审查 QA-I**：`QASound.safe_sound` 只涉及响应内容的错误交付，不涉及请求边界、响应结束与内容改写；两跳都是 HTTP/1.1，用 HCC-X v0.1 的两跳判定，每次只取 0 号上游连接。审计查明的缺口：HF-X 的读取规则没有参数，读错请求边界的实现无法表达（单条连接上已由 QA-II-A 追加参数化的执行）；HF-X 没有正文内的读取位置；观察不记录写出量与到达量。见 [`qa-i.md`](qa-i.md#remaining)。
 - **语义适用性审查 QA-II-A**：只有 HTTP/1.1 的单条连接，只替换请求的读取，结构性质也只对这一类规则成立；正文内的读取位置没有解决；非标准规则是抽象的，没有证明某个实现的读取可以写成这样的规则。见 [`qa-ii-a.md`](qa-ii-a.md#limits)。
 - **语义适用性审查 QA-II-B**：两跳都是 HTTP/1.1，响应的读取仍是标准规则；与 SD-2.0 的对应只涉及 `Boundary`，要求规则取走非空内容，被拒绝与被跳过的内容不计入；没有证明任意执行有忠实的 `Core2` 历史，也没有把边界错误与错误交付联系起来。见 [`qa-ii-b.md`](qa-ii-b.md#limits)。
-- **语义适用性审查 QA-III**：响应读取规则与读取进度都是抽象的，没有实现对应；进度只有单条连接上服务端读请求的一侧。见 [`qa-iii.md`](qa-iii.md#gaps)。
+- **语义适用性审查 QA-III**：响应读取规则是抽象的，没有实现对应，也没有下游证明用过；读取进度只有单条连接上服务端读请求的一侧，在一个实现模型上检验过（QA-IV）。见 [`qa-iii.md`](qa-iii.md#gaps)。
 - **语义适用性审查 QA-IV**：只有 IV-XI 的一个实例；要求前面的往返都已完成、连接仍打开，而且只多出一个请求；执行是构造出来的，不是逐步模拟。未读完即转发、上游只收到一部分、往返中途与流水线都没有对应。见 [`qa-iv.md`](qa-iv.md#gaps)。
 
 <!-- entry architecture-relations 7358 -->

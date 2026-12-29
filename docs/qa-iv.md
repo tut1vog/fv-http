@@ -71,11 +71,11 @@ IV-XI 的 `DeltaClauses.covered_iff` 仍然成立：它说的是 `twoV` 与静�
 | --- | --- |
 | 1. HF-X 支持当前需要的局部差分 | 满足：请求读取（QA-II）、响应读取（`QARecv`）、读取进度（`QAPace`） |
 | 2. 规则取标准值时对应仍成立 | 满足：`QARead.run_std`、`QAPair.qa_pair_std`、`QARecv.recv_hf`、`QAPace.pace_erase` |
-| 3. SD 实际使用 QA 的接口 | SD2-48 引用 `QAPair`、`QABound`、`QATold`、`QAKeep`，在 [PR 931](https://github.com/tut1vog/fv-http/pull/931)，以它合入为准 |
+| 3. SD 实际使用 QA 的接口 | 满足：SD2-48 的 `TRPairs` 引用 `QAPair`、`QABound`、`QATold`、`QAKeep`，见 [`qa-iii.md`](qa-iii.md#qa39) |
 | 4. 至少一个实现模型检验过差分接口，或已定位缺口 | 两者都有：第一节与第三节 |
 | 5. 剩余限制登记了承接方 | 第三节与 [`qa-iii.md`](qa-iii.md#gaps) |
 
-条件 3 满足后，QA 可以冻结，转入按需维护。是否冻结由用户裁决。
+五条都已满足，建议冻结 QA，转入按需维护。是否冻结由用户裁决。
 
 ## 五、限制
 
