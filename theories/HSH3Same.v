@@ -28,7 +28,9 @@
     - [delivery_unique]: two deliveries at one place of one lane carry the
       same fields.
     - [both_directions]: a request direction and a response direction in
-      one execution, each with its own tables, agree at once.
+      one execution, each with its own tables and its own largest
+      capacity, agree at once (HS-F326: the two directions negotiate
+      their capacities apart, so the statement takes one for each).
     - [ex_is_both], [ex_fields_agree]: the domain is not empty, and on
       that execution the conclusion is the one HF-X reached by hand
       ([HFXH3Ex.example_agrees]).  Per HS-F318 the witness follows this
@@ -120,7 +122,7 @@ Qed.
 
 (** ** Both directions of one execution *)
 
-Theorem both_directions t s m : H3Both t s AtClient m -> H3Both t s AtServer m ->
+Theorem both_directions t s m_req m_rsp : H3Both t s AtClient m_req -> H3Both t s AtServer m_rsp ->
   (forall sid, heard AtServer sid t = firstn (length (heard AtServer sid t)) (said AtClient sid t)) /\
   (forall sid, heard AtClient sid t = firstn (length (heard AtClient sid t)) (said AtServer sid t)) /\
   (forall t1 t2 sec fs f j, t = t1 ++ XDec AtServer (Deliver sec fs f) j :: t2 ->

@@ -24,7 +24,7 @@ H3Both t s w m :=
 - `HSH3Same.fields_as_declared`：读方交付的每一个字段段，都是写方在该段所指的那条流上、在交付所指的那个位置上，作为 HEADERS 帧写出的，而且写方认定它携带的字段**恰好**就是交付的那些字段。所以同一条执行里，一个字段段只有一种读法。
 - `HSH3Same.delivered_frame_was_said`、`HSH3Same.delivered_frame_in_record`：那个块在写方自己的记录里，而且在 HS656 意义下的帧里（`HSH3Inst.said_frames`）。这把 QPACK 一层的结论接回了 HS657、HS658 用的帧记录。
 - `HSH3Same.delivery_unique`：同一条流的同一个位置上的两次交付，携带的字段相同。
-- `HSH3Same.both_directions`：一条执行里请求方向与响应方向各带自己的表，两边同时成立。
+- `HSH3Same.both_directions`：一条执行里请求方向与响应方向各带自己的表、各带自己的最大容量（`m_req`、`m_rsp`），两边同时成立。两个方向的容量是分别协商的，所以陈述里不共用一个参数（F326）。
 
 ## 三、非空性（F318）
 
