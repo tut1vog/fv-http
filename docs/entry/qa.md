@@ -2,17 +2,21 @@
 
 <!-- entry results-main 1498 -->
 - **语义适用性审查 QA-I：现有执行语义保留了什么、丢了什么。** 对任意代理程序、任意交错与任意前缀，两跳 HTTP/1.1 的观察判为 Safe 时，没有八位组被交付给错误的请求；这一性质只用执行陈述，不引用判定器（`QASound.safe_sound`、`QASound.safe_prefixes`）。反方向不成立：观察不记录写出了多少，所以没有任何判定能等价于错误交付（`QABlind.no_judge`），`Viol` 也可能早于任何写出（`QABlind.viol_early`）。HF-X 的连接规则使两端对请求边界的看法必然相同（`QAFrame.takes_whole`），因此读错边界的实现没有对应的执行（`QAFrame.no_cover`），差分必须换掉连接规则。见 [`qa-i.md`](qa-i.md)。
+- **语义适用性审查 QA-II-A：请求读取规则可以局部替换。** `QARead.Run` 以读取规则为参数，状态、事件与其余规则沿用 HF-X。规则取标准值时，执行与 HF-X 完全相同（`QARead.run_std`）；规则取错请求长度时，出现 HF-X 没有的边界读错的执行（`QADiffer.off_shown`、`QADiffer.cut_shown`），并与 SD-TR 的独立系统 `TRCut` 一致（`QADiffer.framed_core`）。八位组来源、通信因果与消息身份对任意规则成立（`QAKeep`）。范围是单条 HTTP/1.1 连接，上游连接尚未接入代理执行。见 [`qa-ii-a.md`](qa-ii-a.md)。
 
 <!-- entry roadmap-done 2299 -->
-| 语义适用性审查 QA-I | 审计完成，待用户裁决：QA01–QA10、QA-F01–F03；不建议重构 HF 与 HF-X；QA-II 及以后未启动 | `theories/QAFrame.v`、`theories/QAFinal.v`、`theories/QAStage.v`、`theories/QACross.v`、`theories/QABlind.v`、`theories/QASound.v`、`theories/QASync.v`、[`qa-i.md`](qa-i.md) |
+| 语义适用性审查 QA-I | 评审通过，阶段闭合：QA01–QA10、QA-F01–F08；不重构 HF 与 HF-X | `theories/QAFrame.v`、`theories/QAFinal.v`、`theories/QAStage.v`、`theories/QACross.v`、`theories/QABlind.v`、`theories/QASound.v`、`theories/QASync.v`、[`qa-i.md`](qa-i.md) |
+| 语义适用性审查 QA-II-A | 完成，待用户裁决：QA11–QA20，建议限定 A；QA-II-B 未启动 | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v`、[`qa-ii-a.md`](qa-ii-a.md) |
 
 <!-- entry limitations-scope 3798 -->
 
-- **语义适用性审查 QA-I**：`QASound.safe_sound` 只涉及响应内容的错误交付，不涉及请求边界、响应结束与内容改写；两跳都是 HTTP/1.1，用 HCC-X v0.1 的两跳判定，每次只取 0 号上游连接。审计查明的缺口：连接的读取规则没有参数，读错请求边界的实现无法表达；HF-X 没有正文内的读取位置；观察不记录写出量与到达量。见 [`qa-i.md`](qa-i.md#remaining)。
+- **语义适用性审查 QA-I**：`QASound.safe_sound` 只涉及响应内容的错误交付，不涉及请求边界、响应结束与内容改写；两跳都是 HTTP/1.1，用 HCC-X v0.1 的两跳判定，每次只取 0 号上游连接。审计查明的缺口：HF-X 的读取规则没有参数，读错请求边界的实现无法表达（单条连接上已由 QA-II-A 追加参数化的执行）；HF-X 没有正文内的读取位置；观察不记录写出量与到达量。见 [`qa-i.md`](qa-i.md#remaining)。
+- **语义适用性审查 QA-II-A**：只有 HTTP/1.1 的单条连接，只替换请求的读取；`HFXProxy.PRun` 的上游连接仍是标准连接，正文内的读取位置没有解决；非标准规则是抽象的，没有证明某个实现的读取可以写成这样的规则。见 [`qa-ii-a.md`](qa-ii-a.md#limits)。
 
 <!-- entry architecture-relations 7358 -->
 | HF-X 的代理执行 → HCC-X v0.1 的两跳观察 → 错误交付（QA） | 已证单向：判为 Safe 时任意时刻都没有错误交付（`QASound.safe_sound`、`QASound.safe_prefixes`）；双向已否定（`QABlind.no_judge`） | `theories/QASound.v`、`theories/QACross.v`、`theories/QABlind.v` | 两跳都是 HTTP/1.1；任意代理程序与交错 |
 | 读错请求边界的执行 → HF-X（QA） | 已否定：保留这一事实的对应不存在（`QAFrame.no_cover`、`QAFrame.no_program`） | `theories/QAFrame.v` | HTTP/1.1；不改连接规则时 |
+| 以读取规则为参数的连接执行 ↔ HF-X（QA） | 已证双向相等，规则取标准值时（`QARead.run_std`）；任意规则下另有结构性质 | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v` | HTTP/1.1 单条连接 |
 
 <!-- entry theorems-lines 3898 -->
 
@@ -31,3 +35,8 @@
 | `QABlind.no_judge` | 没有关于两跳观察的判定等价于错误交付 | 具体执行 |
 | `QABlind.viol_early`、`QABlind.viol_undone` | `Viol` 可以早于任何写出，也可以在后续执行中不再成立 | 具体执行，HCC-X v0.1 |
 | `QASync.six_settled` | `Sync2` 的六项由执行决定，其中五项恒成立（`QASync.five_free`） | SD-TR 首轮两跳域 |
+| `QARead.run_std` | 读取规则取标准值时，参数化执行与 HF-X 的执行相同，不多也不少 | HTTP/1.1 单条连接，任意配置 |
+| `QARead.every_rule` | 对最宽的规则成立，等价于对每个规则成立 | 同上 |
+| `QAKeep.octet_origin`、`QAKeep.span_once`、`QAKeep.gens_key`、`QAKeep.one_final` | 八位组来源唯一且先写后到，不被读两次；响应实例唯一；每个条目至多一条最终响应 | 任意读取规则 |
+| `QADiffer.off_shown`、`QADiffer.cut_shown` | 长度取错时有边界读错的执行，HF-X 没有这条执行 | 抽象规则 |
+| `QADiffer.framed_core` | 边界没有读错，当且仅当 SD-TR 的 `Core` 成立 | `TRCut` 的系统 |
