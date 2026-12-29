@@ -1,6 +1,8 @@
-# HS-VI-B 第二组 HS647：条件性一般安全定理，以及每个条件各是什么
+# HS-VI-B 第二组 HS647：条件记录对应与归属约束定理（原题「条件性一般安全定理」，按 F302 改定性）
 
-HS641–HS646 把协议层的事实一条条证了出来。本轮（`theories/HSH2Cond.v`，新建）把它们合起来，形式只能是**条件性**的：条件逐条命名，每一条要么是已经证过的协议事实，要么是 HF 不负责的审计忠实性义务。按协调者转达的意见，一般定理统一用带控制事件的 `HSH2Stop.obs_wire`（`HSH2Proj.obs_chrono` 保留不删，**待用户裁决**是否降为它的消息部分；两者在两个半边上相同，所以判定一致）。
+> **F302 整改说明**：本轮证的是**条件下的记录对应**与**判据对归属键的约束**，不是安全性。`Faithful ⇒ SafeHF` 与 `Faithful ⇒ ¬Viol` 都**未证**，下文任何地方都不应读成这两条。`HSH2Cond.one_faithful`、`HSH2Cond.two_faithful` 只排除条件空真的风险，不构成一般安全定理的验收。P₃b 的陈述保留 `wfb` 前提。
+
+HS641–HS646 把协议层的事实一条条证了出来。本轮（`theories/HSH2Cond.v`，新建）把它们合起来，形式只能是**条件性**的：条件逐条命名，每一条要么是已经证过的协议事实，要么是 HF 不负责的审计忠实性义务。按协调者转达的意见，一般定理统一用带控制事件的 `HSH2Stop.obs_wire`（按用户裁决，`HSH2Proj.obs_chrono` 保留为消息投影与既有证明的辅助接口；**注意** F300：两者的消息半边相同**不**蕴含判定相同，差别见 HS649）。
 
 不新增公理，不修改 HF、HCC-X 或其他研究线的任何文件。
 
@@ -20,7 +22,7 @@ HS641–HS646 把协议层的事实一条条证了出来。本轮（`theories/HS
 
 - `HSH2Cond.srv_is_ideal`：服务器自己的记录**逐分量等于** HCC-X 为那个观察构造的理想记录。
 - `HSH2Cond.obs_is_ideal`：于是真实执行的观察就是它自己的理想观察，只是两边都标成 `FromHF`——而 `XOneH2.ideal_not_safehf` 说理想记录本身永远给不出 `SafeHF`。这正是「理想记录是一种假设，真实执行的记录是证据」这句话的形式版本。
-- `HSH2Cond.attribution_forced`：**P₃b 的一般形式**。在任何执行上，任何把实际出现的键移离自己的归属函数都被判为违反。没有例子，没有固定的流号对——HS644 的 `aid_unique` 现在是它在 HS642 那条执行上的特例（`HSH2Cond.two_forced`）。`HSH2Cond.aid_keeps` 说恒等归属不在其中。
+- `HSH2Cond.attribution_forced`：**P₃b 的一般形式，保留 `wfb` 前提**。在任何执行上、观察良构时，任何把实际出现的键移离自己的归属函数都被判为违反；它说明的是**判据对归属键有识别能力**，不是「这条交换安全」。没有例子，没有固定的流号对——HS644 的 `aid_unique` 现在是它在 HS642 那条执行上的特例（`HSH2Cond.two_forced`）。`HSH2Cond.aid_keeps` 说恒等归属不在其中。
 - `HSH2Cond.faithful_counts`：`f_req`、`f_rsp` **不是**对观察的假设。由 HS645 的一般前缀定理，只要某条流两边投影的消息事件条数相等，它们就成立，而条数是执行上的事实。
 - `HSH2Cond.one_faithful`、`HSH2Cond.two_faithful`：条件不是空的，HS641、HS642 的执行都满足。
 
@@ -31,7 +33,7 @@ HS641–HS646 把协议层的事实一条条证了出来。本轮（`theories/HS
 | P₁ 消息交付到所属流 | `HSH2Origin.h2_stream_origin` | **YES（一般）** |
 | P₂ 两端解释一致 | `HSH2Both.both_front`、`HSH2Both.normal_front` | **YES（一般，含两端独立配置）** |
 | P₃a 响应由对端在对应流上生成 | `HSH2Src.resp_origin` | **YES（一般）** |
-| P₃b 响应归属到相应请求实例 | `HSH2Cond.attribution_forced` | **YES（一般，但只到键这一级）** |
+| P₃b 响应归属到相应请求实例 | `HSH2Cond.attribution_forced`（`Faithful ∧ wfb`） | **条件 YES，只到键这一级** |
 | P₃c 生成来源确实是该事务 | — | **OPEN**，单条连接的执行语义里不可表述 |
 | P₄ 局部对应组成一致的事务历史 | — | 未证，也不预先假定由 P₁∧P₂∧P₃ 推出 |
 
@@ -51,7 +53,7 @@ HS641–HS646 把协议层的事实一条条证了出来。本轮（`theories/HS
 |---|---|---|
 | 域非空 `∃e∈D` | **YES** | `HSH2One.one_normal`、`HSH2Two.two_normal` |
 | P₂ 逐流事件前缀一致 | **YES（一般）** | `HSH2Both.both_front`、`HSH2Both.normal_front` |
-| P₃b 归属唯一（键一级） | **YES（一般，`Faithful` 之下）** | `HSH2Cond.attribution_forced` |
+| P₃b 归属唯一（键一级） | **条件 YES（`Faithful ∧ wfb`）** | `HSH2Cond.attribution_forced` |
 | `∀e∈D, Safe(π(e))` | **OPEN** | `Evidence`、`Finished` 的其余分量 |
 | `∀e∈D, ¬Viol(π(e))` | **OPEN** | 同上，归属方向已闭合 |
 | `∃e∈D, Safe(π(e))` | **YES** | `HSH2Proj.one_safehf`、`HSH2Proj.two_safehf` |

@@ -46,7 +46,9 @@ HS645 留下两件事：它的投影只保留消息帧，`RST_STREAM` 与 `GOAWA
 
 `HSH2Stop.abort_is_recorded`：在 `gives_up` 上，客户端的记录把流 1 报成 `Aborted`（而不是「响应没到」），把流 3 报成 `Ended`，请求两条都是 `Ended`。所以 HCC-X 的判据本来就给合法中止留了位置，残留不会被当成缺失的响应。
 
-**待裁决**：`HSH2Proj.obs_chrono` 与 `HSH2Stop.obs_wire` 现在并存。安全判据只看两个半边，所以两者判定相同（`HSH2Stop.wire_sreq`、`HSH2Stop.wire_srsp`）；但 `XOneH2.reset` 只有在带控制事件的投影上才非空。建议后续一般定理（HS647）统一用 `obs_wire`，请用户裁决是否把 `obs_chrono` 降为它的消息部分。
+> **F300 整改说明（原结论撤回）**：本节原写「安全判据只看两个半边，所以两者判定相同」，这个推理**不成立**，已撤回。`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`，而 `reset` 只有带控制事件的投影看得见，两者直接进入 `h2obs`，所以消息半边相等并不蕴含判定相同。HS649 把差别算了出来：`HSH2Bound.gives_up_states`（被重置的那条流上，`obs_wire` 记 `Aborted`、`obs_chrono` 记 `Going`）、`HSH2Bound.gives_up_obs_differ`（两个观察本身不相等），以及确实成立的那一条 `HSH2Bound.no_reset_same_obs`（没有记录到相关重置时两者相等，判定一致）。按用户裁决，后续安全证明正式采用 `obs_wire`，`obs_chrono` 保留为消息投影与既有证明的辅助接口。
+
+另外，`HSH2Stop.abort_is_recorded` 只说明**状态记录正确**，不能据此宣称合法残留通过了完整安全判据：`HSH2Bound.gives_up_open` 算出在那条执行上两种观察都不完整（服务器自己的记录里那条流仍在进行）。
 
 ## 执行域的三项固定报告
 
