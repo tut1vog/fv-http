@@ -1,8 +1,8 @@
 # HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6）
 
-用户批准了 [`hf-x-g1.md`](hf-x-g1.md) 第八节评估的三项。证明在 `theories/HXReply.v`（HFX99–HFX103）、`theories/HXPledge.v`（HFX104–HFX107）与 `theories/HXPledgeEx.v`（HFX108），没有未完成的证明，不依赖公理。
+用户批准了 [`hf-x-g1.md`](hf-x-g1.md) 第八节评估的三项。证明在 `theories/HXReply.v`（HFX99–HFX103）、`theories/HXPledge.v`（HFX104–HFX107）、`theories/HXPledgeEx.v`（HFX108）、`theories/HXFinal.v`（HFX118）与 `theories/HXFinalEx.v`（HFX119），没有未完成的证明，不依赖公理。
 
-全部属于差分执行语义：HF、HF-X、QA、IV、SD 的定义与定理都没有改动，这里的执行不表示 RFC 允许。规则与事实都只描述执行，没有写入 SD 的安全要求，三个文件也不引用 SD 的核心条件。
+全部属于差分执行语义：HF、HF-X、QA、IV、SD 的定义与定理都没有改动，这里的执行不表示 RFC 允许。规则与事实都只描述执行，没有写入 SD 的安全要求，各文件也不引用 SD 的核心条件。
 
 ## 一、五条可替换的规则
 
@@ -12,7 +12,9 @@
 | `QARead.rule` | 服务器怎样读请求 | `std d` | QA |
 | `QARecv.krule` | 客户端怎样读响应 | `kstd c` | QA |
 | `HXReply.srule` | 服务器给出哪些响应、写成哪些八位组、是否随后结束连接 | `sstd d` | G3 |
-| `HXReply.lrule` | 客户端把读到的响应是否当作最终响应 | `lstd` | G6 |
+| `HXReply.lrule` | 客户端把读到的响应是否当作最终响应；服务器把正文读完之前给出的响应是否当作最终响应 | `lstd` | G6 |
+
+带头部事件的执行 `HXPledge.HRun` 另有第六条规则 `hrule`，决定客户端何时算读到一个响应头部，标准值是 `hstd`。
 
 执行是 `HXReply.GRun`。五个响应相关的事件由新规则决定，其余事件直接就是 `HXWrite.WStep`。
 
@@ -31,13 +33,36 @@
 
 ## 三、G6：最终性是执行中的事实
 
-`HXReply.Client_final t i` 表示客户端已把某个响应当作请求 `i` 的最终响应；`HXReply.Server_done t i` 表示服务器已对请求 `i` 给出最终答复。两者各自从本方的事件读出，不看状态码，也不看对方怎样认为。
+三个事实分开定义，都从本方的事件读出，不看对方怎样认为：
 
-| 定理 | 结论 |
+| 事实 | 含义 |
 | --- | --- |
-| `HXReply.finals_in_turn`、`dones_in_turn` | 任意规则下，每个请求在每一方至多结束一次，并按请求次序 |
-| `HXReply.final_by_status` | 用标准规则时，客户端的判断恰好由状态码与升级请求决定 |
-| `HXPledgeEx.final_early` | 有执行：客户端已把一个响应当作最终响应，而服务器还没有给出最终答复 |
+| `HXReply.Client_final t i` | 客户端已把某个响应当作请求 `i` 的最终响应 |
+| `HXFinal.Server_final t i` | 服务器已给出它认定为最终的响应，包括在读完正文之前就给出的 |
+| `HXReply.Server_done t i` | 服务器已**结算**第 `i` 条：不再为它给出任何内容，转到下一条 |
+
+`Server_done` 不是最终性。服务器可以提前给出最终响应，等正文结束后才结算，两者之间 `Server_final` 成立而 `Server_done` 不成立（评审 HF-F334）。判断双方对最终性是否有分歧，要比较 `Client_final` 与 `Server_final`，不能用 `Server_done`。
+
+**服务器自己的认定。** 提前给出的响应由事件 `HXPledge.HEarly x cl f` 给出，`f` 是服务器是否把它当作最终响应。允许哪些 `f` 由 `lrule` 的 `lr_early` 决定：标准值由状态码决定，放宽后服务器可以任意认定。`Server_last t i o` 进一步指出是哪一个响应。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXReply.finals_in_turn`、`dones_in_turn` | 每个请求在客户端至多结束一次，在服务器至多结算一次，并按请求次序 | 任意规则 |
+| `HXFinal.final_given`、`final_kept`、`final_or_done` | 认定为最终的响应确已给出；认定保留；它属于已结算的请求，或当前正在回答的请求 | 任意规则 |
+| `HXFinal.final_pre` | 对当前请求，`Server_final` 恰好是原有的 `HFServerConn.pre_final` | `lr_early` 取标准值 |
+| `HXFinal.final_vdone`、`settled_final` | `Server_final t i` 当且仅当 `i < HFServerConn.vdone`；已结算的必有最终响应 | 服务器的响应规则与 `lr_early` 取标准值 |
+| `HXReply.final_by_status` | 客户端的判断恰好由状态码与升级请求决定 | 客户端的规则取标准值 |
+
+**对照见证**（`HXFinalEx`）：
+
+| 定理 | 内容 |
+| --- | --- |
+| `early_agreed` | 负例，全部规则取标准值：服务器在读完正文之前给出最终响应，客户端把它当作最终响应。`Client_final` 与 `Server_final` 都成立，没有分歧；`Server_done` 尚不成立 |
+| `client_alone` | 正例：同一个响应，客户端当作最终响应，服务器认为最终响应还没有给出 |
+| `server_alone` | 正例：服务器当作最终响应，客户端已完整读过它，仍等待下一个 |
+| `each_says` | 两方的认定可以是四种组合中的任意一种；八位组与消息边界在两端始终相同，所以差别只在最终性 |
+
+没有证明的：所有规则都取标准值时，两端对最终性的认定对每一条执行都相容。
 
 ## 四、G5：两种边界承诺
 
@@ -57,7 +82,7 @@ SD 的登记（`TRHop.Wire`）在 `XcStart` 时就记下写出方的边界，不
 
 **充分条件。** `server_settled`、`client_settled`：读取规则在当前状态已确定消息长度时，第 2 点成立。用具体规则验证承诺时不必逐个检查后续执行。
 
-**新事件。** 客户端原来没有“已读到响应头部”的事件，`HXPledge.HRun` 增加了 `HHead`。它不改变状态，可以在条件成立的任何时刻加入（`head_any`）；去掉它就是 `GRun` 的执行，反过来 `GRun` 的执行都在 `HRun` 中（`hrun_strip`、`strip_lift`）。规则都取标准值时，得到的正是 `XRun`（`hrun_hf`、`hf_hrun`）。
+**新事件。** 客户端原来没有“已读到响应头部”的事件，`HXPledge.HRun` 增加了 `HHead`，是否允许由 `hrule` 决定。它不改变状态，可以在条件成立的任何时刻加入（`head_any`）。提前给出的响应改用 `HEarly`，多记一项服务器的认定（第三节）。去掉这两项记录就是 `GRun` 的执行；反过来，只要 `lr_early` 对每个响应至少允许一种认定，`GRun` 的执行都来自某个 `HRun` 的执行（`hrun_strip`、`strip_lift`）。五条规则都取标准值时，对应的正是 `XRun`（`hrun_hf`、`hf_hrun`）。
 
 ## 五、最小见证
 
@@ -73,8 +98,8 @@ SD 的登记（`TRHop.Wire`）在 `XcStart` 时就记下写出方的边界，不
 ## 六、边界
 
 - 只涉及 HTTP/1.1 的一条连接。代理的联合执行可以用 `QAPair.Joint` 组成，本文没有写出。
-- **执行须与所用规则一起保存。** 同一串事件在不同的读取规则下，读取方的承诺可以不同，由此得到的失步判断也可以不同。引用或导出一条差分执行时，要同时给出五条规则，至少给出 `QARead.rule` 与 `QARecv.krule`；只给事件列表，读取方的承诺无法确定。SD 的判断对象相应地是“规则与执行”这一对（见 PR 960 的评审）。
+- **差分执行须完整保存。** 执行是 `HXPledge.exec`，包括五条基础规则、头部规则、双方配置与事件历史，即 `E = (g, hd, c, d, t)`；`Runs E b` 表示它可达。引用、导出或判断一条差分执行时，五条规则、头部规则、双方配置与事件都要给出，不能只给其中几条（评审 HF-F335）。同一串事件在不同规则下，读取方的承诺可以不同，因为承诺取决于以后还能发生什么；头部规则同样有影响：不允许任何头部事件时，响应方向不存在承诺（`head_matters`），而 `two_pledges_back` 中存在。没有证明哪一项可以省略。SD 的判断对象相应地是 `E`，不是事件列表。
 - 读取方承诺以“后续所有可能的执行”定义，依赖模型允许哪些后续行为；第 2 点对放宽的规则更难成立。
-- 请求方向与 SD-TR 的 `TRPledge.Pledged` 口径相同，一致性证明等双方合入后再做。
+- 请求方向与 SD-TR 的 `TRPledge.Pledged` 口径相同，对应关系的证明等双方合入后再做（评审 HF-F336）。
 - 历史机制用哪条规则描述，由 X-A 与 SD-TR 选择。
 - 模型中有执行，不说明任何真实软件会这样做。
