@@ -730,6 +730,11 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 见 [`hs-vi-c-h3fin-v1.md`](hs-vi-c-h3fin-v1.md)。HS663 的「反序完成」只到帧层与字段交付层——`HSH3Mix.mix_answers_in_reverse` 的陈述里没有 FIN。本轮在 HS663 自己的见证上补齐 F338：`HSH3Fin.fin_upto4` 说第一段结束时流 4 已被两端结束、流 0 的服务器 FIN 还没有（服务器在那条流上一个帧都没写）；`HSH3Fin.fin_zero_ends`、`HSH3Fin.fin_order` 说流 0 之后正常结束，服务器的两个 FIN 正是反序的（第 28 个与第 44 个事件）；`HSH3Fin.fin_records` 给出四条记录等式，两条流同时开着也不串。
 
 **两条完整交换**：`HSH3Fin.fin_exchange_zero` 把流 0 的那一对接到 HF 的示例交换 `XH3.stream0`；`HSH3Fin.fin_exchange_four` 给出流 4 的那一对——请求是 `HSH3Two.q2`，响应是 `HSH3Mix.a4`，一个不带主体也不带 content-length 的纯 200，`HSH3Fin.a4_layout`、`HSH3Fin.a4_valid` 证明它是合法的最终消息（HTTP/3 用流的结束给主体定界）。`HSH3Fin.fin_four_complete_early` 说流 4 的这次完整交换在第一段里就已经成立，`HSH3Fin.mix_completes_in_reverse` 把以上收成一条。于是**反序完成现在也是消息层的结论**。归属仍不在 `HFXH3Free.XRun` 里（F311、F312），消息实例切分仍未做（F337）。
+### HS667：驻留表、待决字段段与解码结果的对应（F334）
+
+见 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md)。此前每条见证都是「把一个段对着一张表算一次」，F334 要的是对应本身。`theories/HSH3Blk.v`（新建，18 条）给出四条一般结论：`HSH3Blk.wait_iff` 说**等待就是表落后**（`Wait` 当且仅当 `inserted tb < ric s`）；`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget` 说沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，其 `allowance` 就是建它时的阻塞流预算，于是**等待中的流数始终不超过读方宣告的预算**；`HSH3Blk.step_table`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction` 说**驻留表只因读到编码器指令而变**，所以一个等待中的段会一直等到读方读到指令为止；`HSH3Blk.delivery_needs_table` 说一次交付发生前那一刻，段在队列里、要求的插入计数已被达到、并且在当时的表下解码出被交付的那些字段——这正补上了 HS664 登记的「动态表依赖要单独表达」。
+
+**三条执行，在关键的那一刻**：`HSH3Blk.fit_blocked_state` 与 `HSH3Blk.fit_unblocked_state`（HS660，阻塞后解除）、`HSH3Blk.mix_blocked_state`（HS663，阻塞期间另一条流完成）、`HSH3Blk.cut_blocked_state` 与 `HSH3Blk.cut_abandon_clears`（HS666，阻塞期间被放弃，放弃后队列清空并欠下取消）——一个等待中的段的三种去向都有了实例。另外 `HSH3Blk.xstop_mono`、`HSH3Blk.cut_no_read_ever` 把 HS666 的「紧接着不能读」加强成「隔多少事件都不能读」（F342），`HSH3Blk.mix_three_orders` 把发送顺序、交付顺序与响应 FIN 顺序分开摆明：反的是响应完成相对请求发送，而它与服务器能交付的顺序一致（F344）。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1571,6 +1576,9 @@ HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从
 ### 消息层的反序完成：`HSH3Fin.mix_completes_in_reverse`
 
 一条流的完整交换可以在另一条流还没有被写过一个字节的时候就全部结束，两条流各自满足 `HFH3Lifecycle.exchange`，记录不串，服务器的两个 FIN 与请求顺序相反。配套的 `HSH3Fin.a4_valid` 说明不带 content-length 的纯 200 在 HTTP/3 里是合法的最终消息。
+### 阻塞的对应：`HSH3Blk.wait_iff`、`HSH3Blk.table_needs_instruction`、`HSH3Blk.delivery_needs_table`
+
+等待与「表落后」互为充要；驻留表只因读到编码器指令而变，所以解除阻塞是信息问题而不是时间问题；而一次字段段交付要求段仍在队列里、插入计数已被达到、并在当时的表下解码出被交付的字段。配套的 `HSH3Blk.blocked_within_budget` 说等待中的流数始终不超过读方宣告的阻塞预算。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
