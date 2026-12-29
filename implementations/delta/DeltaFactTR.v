@@ -1,3 +1,19 @@
+(** * IV992 to IV998 (file DeltaFactTR): the facts of an implementation
+      history in the words of SD 2.0
+
+    The only file here, with its witness, that names SD 2.0
+    ([TRCommon.fact], [TRDesync.deed]); no other file depends on it.
+
+    - [Facts_IV h M J]: the facts for the core.  [Deeds_IV h M J]: the deeds
+      for the desync that is defined by itself.  Both are taken from
+      [DeltaFact.FactAt], each on its own.
+    - [facts_iv_free]: they are the same for every joint execution of the
+      history.  [facts_iv_kept]: a longer history keeps them.
+    - [answers_there], [answers_going]: each response has the request that it
+      answers among them.
+
+    No claim is made that they satisfy the core, or that a history is safe.
+    What is missing is in docs/iv-xii-f.md.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.
@@ -103,6 +119,16 @@ Inductive Did : tdeed -> Prop :=
 | D_passed k k' k'' p m rd md i a t fin j a' t' fin' q : F k (FFrom p m rd md) -> F k' (FGave Front p i a t fin) -> F k'' (FGave Back m j a' t' fin') -> Stands Front i q -> Did (TRDesync.Passed (rsp Front, a) (rsp Back, a') (req Front, q))
 | D_passed_on k k' k'' g m rd md j a' t' fin' q : F k (FFrom (go_nth g) m rd md) -> F k' (FGoing g) -> F k'' (FGave Back m j a' t' fin') -> Stands Front (go_no g) q -> Did (TRDesync.Passed (rsp Front, go_at g) (rsp Back, a') (req Front, q))
 | D_behalf k k' i j a n q : F k (FFwd i j) -> F k' (FPut Back j a n) -> Stands Front i q -> Did (TRDesync.Behalf (req Back, a) (req Front, q)).
+(** Who claims a whole response: its sender, when it was generated to its
+    end, or its receiver, when it read it whole. *)
+Lemma whole_from x c0 : Said x -> forall c, x = TRCommon.Says c -> TRCommon.c_line c = (c0, ToClient) -> TRCommon.c_ext c = TRCommon.Whole ->
+  (exists k p i t fin, F k (FGave c0 p i (TRCommon.c_from c) t fin)) \/ exists k p i e fin, F k (FRead c0 p i (TRCommon.c_from c) e fin).
+Proof.
+  intros S c Ec El Ew. destruct S; try discriminate Ec; injection Ec as <-; cbn in El, Ew |- *; try discriminate El; try discriminate Ew.
+  - injection El as ->. left. eauto 8.
+  - destruct (go_up g); discriminate Ew.
+  - injection El as ->. right. eauto 8.
+Qed.
 End OF.
 
 (** More facts, more of these. *)

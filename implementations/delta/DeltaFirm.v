@@ -1,3 +1,22 @@
+(** * IV995, IV996 (file DeltaFirm): what HAProxy decided about the end of a
+      response, when, and whether that is firm
+
+    - [framed_when]: the decision that is in force was made at the moment
+      that the cause of the response names, from the octets that HAProxy had
+      read by then.
+    - [head_alone], [same_decision]: it follows from the method and the head
+      alone; no octet behind the head has a part in it.
+    - [firm_length], [firm_from_head]: with a known length the end is fixed
+      from then on, whatever comes.  [close_no_end]: with an end by closing it
+      is not; [chunks_not_firm]: nor with chunks, which only the parser reads
+      here.
+    - [firm_response] (IV-O439): two histories of the domain in which
+      HAProxy has read the same head for the same method at the same place
+      end that response at the same octet, if they read it whole.
+
+    A decision is not registered as more than that for SD 2.0: this is a
+    result about the decision, not another fact.  Function models only.  No
+    axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.

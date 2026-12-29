@@ -1,3 +1,29 @@
+(** * IV992 to IV994, IV997, IV998 (file DeltaFact): the facts of an
+      implementation history
+
+    [FactAt h J k f]: at the moment [k] of the history [h], with the joint
+    execution [J], [f] holds.  A fact names a message by its connection, its
+    number and its place on the wire; no value of HF-X is in it, and nothing
+    of SD 2.0 is named here ([DeltaFactTR] does that).
+
+    - [up_view_is], [down_view_is], [going_view_is]: what [J] shows is what
+      the state of the programs at [k] says.
+    - [facts_free]: so it is the same for every [J] that belongs to [h].
+      [start_choice]: that a request was begun of which no octet was sent
+      does depend on [J]; it is no fact here.
+    - [facts_kept]: a longer history does not change them.  [done_stays]:
+      what was done at [k] is done later too.
+    - [facts_linked], [open_fwd]: each response that HAProxy generates is
+      made of one of nginx, given to the request that was forwarded for the
+      one it answers.  [gave_asked], [going_asked]: where that request
+      begins.  [going_source]: the content that is passed on is what came
+      from nginx behind the head.
+    - [took_put], [read_gave]: what was read whole was sent, and had come.
+      [going_last], [going_stopped], [stop_stays]: under way, generated to
+      the end and given up are kept apart.
+
+    On the function models only.  Nothing is said about whether a history is
+    safe.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.
@@ -720,5 +746,61 @@ Proof.
   intros D A L F F2 F3. destruct (dom_parts_ h M k D L) as (R & _). inversion F2 as [c0 f Vf| | | |c Ec|]; subst; [inversion Vf|]. inversion F3 as [c0 f Vf| | | | |]; subst. inversion Vf; subst. rewrite (up_view_is h M J k D A L). unfold up_state. cbn [v_got].
   inversion F as [c0 f Vf'|g0 G| | | |]; subst; [inversion Vf'|]. rewrite (going_view_is h M J k D A L) in G. unfold going_state in G. rewrite Ec in G. destruct (_ && _); [|discriminate G]. injection G as <-. cbn [go_text].
   destruct (under_way_ _ _ R Ec) as [_ _ (Fi & _) _ _ _]. unfold content in Fi. eexists. split; [unfold the_part, part, content, waits; rewrite skipn_skipn; f_equal; f_equal; f_equal; apply Nat.add_comm|]. unfold waits in Fi. rewrite skipn_skipn in Fi. rewrite length_firstn. apply Nat.min_l. rewrite Nat.add_comm. exact Fi.
+Qed.
+
+(** *** What was done stays done
+
+    A request that was sent, one that was read, a response that was
+    generated to its end or read whole, and what a response was made of. *)
+Definition Lasting (f : ifact) : Prop := match f with FPut _ _ _ _ | FTook _ _ _ _ | FGave _ _ _ _ _ _ | FRead _ _ _ _ _ _ | FFrom _ _ _ _ => True | _ => False end.
+Lemma nth_more {A : Type} (l y : list A) k x : nth_error l k = Some x -> nth_error (l ++ y) k = Some x.
+Proof. intros E. rewrite nth_error_app1 by exact (nth_lt _ _ _ E). exact E. Qed.
+Lemma lasting_view c g g' l l' f : Lasting f -> ViewFact c (view_x g l) f -> ViewFact c (view_x (g ++ g') (l ++ l')) f.
+Proof.
+  intros La F. inversion F as [| | | |i a n I|i a e I|p i a t fin N|p i a e fin N| |]; subst; try destruct La; unfold view_x in *; cbn [v_put v_took v_gave v_read] in *.
+  - apply VF_put. cbn [v_put]. apply filter_In in I as (I & Lo). apply filter_In. split.
+    + unfold HFXInst.begun. rewrite flat_map_app, map_app. apply in_or_app. left. exact I.
+    + apply Nat.ltb_lt. apply Nat.ltb_lt in Lo. unfold HFXOctets.outs in *. rewrite flat_map_app, length_app. lia.
+  - apply VF_took. cbn [v_took]. unfold takes. rewrite flat_map_app, map_app. apply in_or_app. left. exact I.
+  - apply VF_gave. cbn [v_gave]. rewrite map_app. apply nth_more. exact N.
+  - apply VF_read. cbn [v_read]. unfold reads_in. rewrite flat_map_app, map_app. apply nth_more. exact N.
+Qed.
+Theorem done_stays h J k k' f : k <= k' -> Lasting f -> FactAt h J k f -> FactAt h J k' f.
+Proof.
+  intros L La F. inversion F as [c g Vf| |p c Ec Lc| | |]; subst; try destruct La.
+  - apply (FA_view _ _ _ c). destruct c; cbn iota in *.
+    + unfold down_view in *. cbv zeta in *. destruct (part_more cap (sj_client J) k k' L) as (y & ->). unfold igens in *. rewrite flat_map_app, wire_app. apply lasting_view; assumption.
+    + unfold up_view in *. cbv zeta in *. destruct (part_more cap (sj_origin J) k k' L) as (y & ->). unfold gens in *. rewrite flat_map_app. apply lasting_view; assumption.
+  - apply FA_from; [exact Ec|lia].
+Qed.
+
+(** *** A request that was read whole was sent, from the same place to the
+        same end, and had come (IV993)
+
+    With [read_gave]: on both connections each message that was read whole
+    is one that was sent.  No octet is read that has no sender. *)
+Lemma took_from us n i a e : In (i, (a, e)) (took_ us n) -> i < n /\ a = at_us us i /\ e = at_us us (S i).
+Proof. unfold took_. intros I. apply in_map_iff in I as (j & Q & I). injection Q as -> <- <-. apply in_seq in I. split; [lia|auto]. Qed.
+Lemma put_in us s i : at_us us i < at_us us (S i) <= s -> In (i, at_us us i, at_us us (S i) - at_us us i) (put_ us s).
+Proof.
+  intros (L & Ls). destruct (nth_error us i) as [x|] eqn:Ex.
+  - rewrite (at_us_S _ _ _ Ex) in *. unfold put_. apply filter_In. split; [|cbn [fst snd]; apply Nat.ltb_lt; lia]. apply in_map_iff. exists (i, x). cbn [fst snd]. split; [f_equal; lia|]. exact (nth_error_In _ _ (num_nth _ _ _ Ex)).
+  - apply nth_error_None in Ex. unfold at_us in L. rewrite !firstn_all2 in L by lia. lia.
+Qed.
+Theorem took_put h M J k c i a e : SDom h M -> SJRel h M J -> k <= M -> FactAt h J k (FTook c i a e) -> a < e ->
+  FactAt h J k (FPut c i a (e - a)) /\ exists z, FactAt h J k (FCame c ToServer z) /\ e <= length z.
+Proof.
+  intros D A L F La. destruct (dom_parts_ h M k D L) as (R & E0 & Rt). inversion F as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | |i0 a0 e0 I| | | |]; subst. destruct c.
+  - rewrite (down_view_is h M J k D A L) in I. unfold down_state in I. cbn [v_took] in I. apply took_from in I as (Li & -> & ->).
+    assert (W : exists es, Wa (at_t (h k)) es) by (eapply wrote_there; eassumption). destruct W as (es & W). assert (Fd : DeltaDuo.Fits rqs head_size es (down_count K B (at_t (h k)))) by (eapply fits_d; eassumption). destruct Fd as [(F1 & _) (_ & F2 & F3) _ _ _ _ _].
+    assert (Er : map ser qs = map snd rqs) by (unfold asks_of; rewrite map_map; reflexivity).
+    assert (Lu : at_us (map ser qs) (S i) <= u_in (down_count K B (at_t (h k)))) by (refine (Nat.le_trans _ _ _ (at_us_mono _ _ _ Li) (Nat.le_trans _ _ _ _ F3)); rewrite Er; exact F2). split.
+    + apply (FA_view _ _ _ Front). cbn iota. rewrite (down_view_is h M J k D A L). apply VF_put. unfold down_state. cbn [v_put]. apply put_in. split; [exact La|]. exact (Nat.le_trans _ _ _ Lu F1).
+    + eexists. split; [apply (FA_view _ _ _ Front); cbn iota; rewrite (down_view_is h M J k D A L); apply VF_asked|]. exact Lu.
+  - rewrite (up_view_is h M J k D A L) in I. unfold up_state in I. cbn [v_took] in I. apply took_from in I as (Li & -> & ->).
+    destruct (sr_up _ _ _ _ _ _ _ _ _ _ _ A k L) as (ps & es & Ls & _). assert (Fu : DeltaDuo.Fits ps head_size es (up_count K qs (at_t (h k)))) by (eapply fits_t; [..|exact Rt|exact E0|exact Ls]; eassumption). destruct Fu as [(F1 & F1') (_ & F2 & F3) _ _ _ _ _].
+    pose proof (ls_text _ _ _ _ _ Ls) as Er. assert (Lu : at_us (otexts K qs (at_t (h k))) (S i) <= u_in (up_count K qs (at_t (h k)))) by (refine (Nat.le_trans _ _ _ (at_us_mono _ _ _ Li) (Nat.le_trans _ _ _ _ F3)); rewrite <- Er; exact F2). split.
+    + apply (FA_view _ _ _ Back). cbn iota. rewrite (up_view_is h M J k D A L). apply VF_put. unfold up_state. cbn [v_put]. apply put_in. split; [exact La|]. exact (Nat.le_trans _ _ _ Lu F1).
+    + eexists. split; [apply (FA_view _ _ _ Back); cbn iota; rewrite (up_view_is h M J k D A L); apply VF_asked|]. unfold up_state. cbn [v_asked]. rewrite length_firstn. apply Nat.min_glb; [exact Lu|]. rewrite <- Er in Lu |- *. exact (Nat.le_trans _ _ _ Lu (Nat.le_trans _ _ _ F1 F1')).
 Qed.
 End GEN.
