@@ -27,9 +27,15 @@
     registered as two places" does not happen: reading advances [x_took]
     by what it read, and what it read is never empty.  HS661's
     [HSH3Once.delivered_once] rules out the same place twice; this file
-    rules out two places over the same octets.  Two places with *equal
-    bytes* at *different* intervals remain two messages, as they should
-    be: two interim responses may carry the same fields.
+    rules out two places over the same octets.
+
+    Two intervals are two *unit instances* read, no more: whether they
+    belong to one HTTP message is for the message syntax and the cutting
+    into instances to say, not for this file.  [fit_client_spans] shows
+    why the care is needed - its three intervals 0-6, 6-9, 9-12 are three
+    unit instances (a HEADERS frame and two DATA frames) of one HTTP
+    response.  Nor are two places with equal bytes one message: two
+    interim responses may carry the same fields.
 
     What this does not say.  Nothing here is about the fields a place
     carries, nor about what a message is: that is the next step towards
