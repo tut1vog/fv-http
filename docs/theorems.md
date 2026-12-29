@@ -4131,6 +4131,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaFlowJoint.exec_kept` | 延长时读取规则、配置与已有事件不变 | 指执行的规则；HAProxy 自己的规则在历史中 |
 | `DeltaFlowWit.joint_two_ways` | 转发到一半的同一个联合执行，延长到完成与提前关闭两种后续 | 具体执行 |
 
+## SD 2.0 事实提取 IV-XII-F（IV991–IV1000）
+
+见 [`iv-xii-f.md`](iv-xii-f.md)。只有 `DeltaFactTR` 与它的见证引用 SD 2.0。条件“域内”指 `DeltaFlowJoint.SDom`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaFact.up_view_is`、`DeltaFact.down_view_is`、`DeltaFact.going_view_is` | 从联合执行读出的事实，等于由实现状态直接算出的值 | 域内 |
+| `DeltaFact.facts_free`、`DeltaFactTR.facts_iv_free` | 同一历史的任意两个联合执行给出相同的事实 | 域内 |
+| `DeltaFact.start_choice` | 已开始但没有发出字节的请求依赖选择 | 域内；没有响应正在生成，连接未关闭，前面的请求已全部发出，还有下一个请求 |
+| `DeltaFact.facts_kept`、`DeltaFactTR.facts_iv_kept`、`DeltaFact.done_stays` | 历史延长时原有事实保留；已完成的事实以后仍成立 | 域内；两条历史前缀相同 |
+| `DeltaFact.facts_linked`、`DeltaFact.gave_asked`、`DeltaFact.going_asked` | 每个响应的上游来源、转发关联与所答复请求的位置 | 域内 |
+| `DeltaFact.going_source` | 正在转发的正文就是来自上游、已经到达的字节 | 域内 |
+| `DeltaFact.took_put`、`DeltaFact.read_gave` | 完整读取的消息已从同一位置发送到同一终点，且已到达 | 域内；请求不为空 |
+| `DeltaFact.going_last`、`DeltaFact.going_stopped`、`DeltaFact.stop_stays` | 正在转发、已生成完、已放弃互不代替 | 域内 |
+| `DeltaFact.stays_http`、`DeltaFactTR.over_there` | 两条连接始终留在 HTTP；每个最终响应的交换在 HTTP 内结束 | 域内 |
+| `DeltaFirm.framed_when` | 定界决定在来源所记录的时刻作出，此后不变 | 域内 |
+| `DeltaFirm.same_decision`、`DeltaFirm.firm_response` | 方法与头部相同则决定相同；域内任意历史中，完整读完的定长响应在决定所给的位置结束 | 域内；定长响应 |
+| `DeltaFirm.close_no_end`、`DeltaFirm.chunks_not_firm` | 以关闭结束的响应、分块响应在读完头部时没有强承诺 | 后者是一个具体头部 |
+| `DeltaFactWit.facts_two_ways`、`DeltaFactTRWit.said_two_ways` | 转发到一半、正常完成、上游提前关闭三种情形的事实 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -6130,6 +6150,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Src.v`
 
 `queued_frame`、`delivered_frame`、`heard_is_said`、`delivery_source`、`fit_request_source`、`mix_second_source`。
+### `theories/HSH3Cut.v`
+
+`check_cons`、`check_app`、`final_from_check`、`cut_is_a_run`、`cut_writes_client`、`cut_reads_server`、`cut_writes_server`、`cut_reads_client`、`cut_ids`、`cut_final`、`cut_one_control_client`、`cut_one_control_server`、`cut_says_both_client`、`cut_says_both_server`、`cut_takes_both_client`、`cut_takes_both_server`、`cut_early_writes_server`、`cut_early_writes_client`、`cut_early_server`、`cut_early_client`、`cut_client_conforms`、`cut_server_conforms`、`cut_is_a_pair`、`cut_no_instruction_read`、`cut_waiting_when_abandoned`、`cut_at`、`cut_abandon_at`、`cut_after_abandon`、`cut_zero_never_delivered`、`cut_cancel_sent`、`cut_stops_stream0`、`cut_no_more_reads`、`cut_stream4_whole`、`cut_zero_unanswered`。
+### `theories/HSH3Fin.v`
+
+`fin_upto4`、`fin_zero_ends`、`fin_order`、`fin_records`、`a4_layout`、`a4_valid`、`fin_events`、`fin_exchange_zero`、`fin_exchange_four`、`fin_four_complete_early`、`mix_completes_in_reverse`。
+### `theories/HSH3Blk.v`
+
+`wait_iff`、`step_allowance`、`step_table`、`in_bound`、`blocked_within_budget`、`table_steady`、`table_needs_instruction`、`delivery_needs_table`、`queued_waits`、`xstep_stop`、`xstop_mono`、`cut_no_read_ever`、`fit_blocked_state`、`fit_unblocked_state`、`mix_blocked_state`、`cut_blocked_state`、`cut_abandon_clears`、`mix_three_orders`。
+### `theories/HSH3Msg.v`
+
+`heads_app`、`datas_app`、`ended_stays`、`content_pieces`、`await_content`、`one_instance_per_direction`、`fit_instances`、`mix_instances`、`mix_instances_are_the_writers`、`cut_zero_no_instance`、`reader_instances`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

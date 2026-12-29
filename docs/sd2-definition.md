@@ -1,8 +1,8 @@
 # SD 2.0 的定义
 
-**状态：主候选，用于冻结验收，尚未冻结。** 本文只汇总定义与各概念的边界，不增加条件。适用范围、可信前提与证明强度见 [`sd2-scope.md`](sd2-scope.md)。
+**状态：SD 2.0 的正式定义，冻结记录见 [`sd2-freeze.md`](sd2-freeze.md)。** 本文只汇总定义与各概念的边界，不增加条件。适用范围、可信前提与证明强度见 [`sd2-scope.md`](sd2-scope.md)。
 
-## 一、五个概念
+## 一、六个概念
 
 | 概念 | 回答的问题 | 对象 | 定义 |
 | --- | --- | --- | --- |
@@ -51,7 +51,8 @@ Core 不成立一经出现，执行继续也不会消失（`TRCommon.conflict_st
 `Known` 说：代理转交的每条响应，都已知它答复哪个上游请求，并已知那个请求为谁发出，或是代理自己发出。
 
 - Core 不成立是“已有矛盾”，`Known` 不成立是“所知不足”。来源未知不等于失步。
-- 两者都成立时，经过任意多个代理，每条响应都来自对相应请求的答复（`TRCommon.core_through`）。只有 Core 时得不到这个结论。
+- 两者都成立时，沿**已登记的**制作关系可以逐跳追溯归属（`TRCommon.core_through`）：设 `m` 登记为答复请求 `q`（`Answers m q`），并经由登记的 `Relays` 逐跳由 `r` 制成（`Down_from m r`），则存在请求 `q'`，`r` 登记为答复 `q'`，而 `q'` 沿登记的转发关系来自 `q`（`Up_from q q'`）。只有 Core 时得不到这个结论。
+- 这个定理只谈登记的关系，不证明登记属实。程序声明的来源是否就是它实际取用的来源，由 IV 对具体实现证明。
 - 区分“已知没有请求”与“不知道有没有请求”：前者用作答复是失步，后者只是 `Known` 不成立。
 
 ## 五、Justified
@@ -91,7 +92,7 @@ Core 不成立一经出现，执行继续也不会消失（`TRCommon.conflict_st
 | --- | --- | --- |
 | Core ⇔ 没有 Desync | 在已列明的执行域内已证 | `TRFreePair.nine_units_core` |
 | Core 的具体违反 ⇔ 具体 Desync | 同上 | `TRFreePair.nine_units` |
-| Core 与 Known ⇒ 端到端归属正确 | 对任意事实集合已证 | `TRCommon.core_through` |
+| Core 与 Known ⇒ 沿登记的制作与答复关系，归属逐跳一致 | 对任意事实集合已证；不含登记的真实性 | `TRCommon.core_through` |
 | Core 与 Known ⇏ Justified | 有可达见证 | `TRJustEx.hush_in_step`、`TRJustEx.hush_groundless` |
 | 归属的依据 ⇏ Core | 有可达见证 | `TRWhoseStream.idle1_grounded`、`TRLinkedEx.idle_passed` |
 | 两类依据同时成立 ⇏ Core | 未决，没有见证，也没有排除 | [`sd2-origin.md`](sd2-origin.md) |
@@ -104,8 +105,16 @@ Core 不成立一经出现，执行继续也不会消失（`TRCommon.conflict_st
 | 用途 | 条件 | 不成立时能说什么 |
 | --- | --- | --- |
 | 描述：是否已经失步 | Core | 已失步（证明强度见 [`sd2-scope.md`](sd2-scope.md)） |
-| 预防：是否应当避免 | Core、Known 与 Justified 三者合取，代理上为 `TRSecure.Secure_b` | 可能只是来源不明或依据不足，**不能**说已失步 |
+| 预防：是否应当避免 | Core、Known 与 Justified 三者合取；`TRSecure.Secure_b` 是它在较早事实提取上的形式，状态见下 | 可能只是来源不明或依据不足，**不能**说已失步 |
 
 `InStep`、`Known` 或 `Justified` 不成立时，都不能直接写作“失步”。
 
-**目前的缺口。** `TRSecure.Secure_b` 中的 Core 用较早的事实提取：不含 HTTP/1.1 的边界承诺，HTTP/2 一侧让读者采用写者对帧的认定，也不含无来源消费。它与第八节前两行所用的 `TRFreePair.nine_facts` 不是同一个提取，两者之间没有定理。因此不能由 `Secure_b` 直接推出 `Desync_u` 意义下没有失步；要得到这个结论，须另行证明 `nine_facts` 上的 Core。这不影响 Desync 与 Core 的定义，也不影响它们的等价。
+**`Secure_b` 的状态（SD2-F55）。** `TRSecure.Secure_b` 是基于较早事实提取建立的研究性质，尚未完成与 SD 2.0 最终事实提取的对应，**不属于本次冻结的安全保证**。名称与已有证明保留。
+
+- 它的事实提取不含 HTTP/1.1 的边界承诺，HTTP/2 一侧让读者采用写者对帧的认定，也不含无来源消费；它与 `TRFreePair.nine_facts` 之间没有定理。
+- **迁移完成之前，任何研究线都不能单独引用 `Secure_b` 作为不存在 SD 2.0 失步的依据。** 要得到这个结论，须直接证明最终事实提取上的 Core，再用 `TRFreePair.nine_units_core`；或对实现事实证明 `TRTwice.Backed` 与加入无来源消费后的 `Core (With_units P Took Unsent)`，再用 `TRHistMade.five_enough_u`。IV 的接入以 Core 为证明目标。
+- 冻结之后可以在统一的事实提取上建立下面的条件。它目前只是计划，没有对应的 Rocq 定义：
+
+```text
+Secure_2.0(e) := Core(FinalFacts(e)) ∧ Known(FinalFacts(e)) ∧ Justified(e)
+```

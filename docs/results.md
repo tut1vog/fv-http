@@ -614,7 +614,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **无来源消费与先于请求的响应（SD2-F54、F53 裁决）。** 参与方把对端没有放进任何报文的单位当作报文的一部分，归入报文实例失步（`TRUnits.Desync_u`）；它由 `k_stray` 识别，核心条件不变，加入后核心成立当且仅当没有失步（HTTP/3 `TRUnits3.src3_core`，HTTP/2 `TRUnits2.src2_core`，HTTP/1.1 与 HTTP/3 的四种代理组合 `TRUnitsPair.four_units_core`）。消费之后再写出的内容不能修复它（`TRUnits3.unsourced_stays`）；内容值读错而单位相同，判定不变（`TRUnits3.misread_same`）。响应先于请求时，仅生成或到达不算失步，首次用作答复时核心与失步定义同时识别（`TRAhead3.first_use`），合法的提前响应不受影响（`TRAhead3.early_fine`）。`k_cross` 有独立必要性：可达的代理执行只违反它，而独立定义判为归属失步（`TRCrossOnly.crossed_only`）。这些结论按单条连接陈述，HTTP/2 与无来源消费在代理上的形式尚未完成。见 [`sd2-x.md`](sd2-x.md)。
 - **五项核心（用户 2026-12-29 裁决）。** `k_life` 移出核心，`TRCommon.Core` 为 `k_line`、`k_answer`、`k_cross`、`k_stray`、`k_out` 五项。在正式来源提取、边界承诺、无来源消费、HTTP/2 自由执行与九种代理组合上，五项与原来的六项等价（`TRFive.six1`、`TRFive.six2`、`TRFive.six3`、`TRFiveVia.six_nine`；HTTP/3 要求读到的帧不为空）。脱离执行时不等价（`TRLife.twice_life`），但那组事实不是失步。现有提取不能表达 HTTP/2、HTTP/3 同一条流上的多个最终响应。
 - **事实提取的审计。** 九种组合上，执行继续时事实只增不减，具体违反与核心不成立一经出现就保持（`TRPrefix.nine_more`、`TRPrefix.nine_stays`）；按独立定义的失步同样保持，HTTP/3 一侧要求三项前提（`TRPrefix.desync_stays`）。HTTP/2 与 HTTP/3 的消息声明不超出已写出或已读入的部分（`TRMoved.free_real`、`TRMoved.conn3_real`）；HTTP/1.1 写出方的声明是承诺，可以早于实际发送。
-- **定义与适用范围已汇总。** [`docs/sd2-definition.md`](sd2-definition.md) 说明 Desync、Core、Known、Justified、Integrity、Conform 各回答什么、互不推出的见证；[`docs/sd2-scope.md`](sd2-scope.md) 列出执行条件、可信前提、提取的忠实性与证明强度。加强条件 `TRSecure.Secure_b` 用较早的事实提取，与九种组合的最终等价之间没有定理。主候选，尚未冻结。
+- **定义与适用范围已汇总。** [`docs/sd2-definition.md`](sd2-definition.md) 说明 Desync、Core、Known、Justified、Integrity、Conform 各回答什么、互不推出的见证；[`docs/sd2-scope.md`](sd2-scope.md) 列出执行条件、可信前提、提取的忠实性与证明强度。加强条件 `TRSecure.Secure_b` 用较早的事实提取，与九种组合的最终等价之间没有定理。
+- **SD 2.0 冻结。** 冻结 `TRUnits.Desync_u`、五项核心 `TRCommon.Core` 与 `TRBreach.Breach`；冻结提交、定理入口、执行域与已知限制见 [`docs/sd2-freeze.md`](sd2-freeze.md)。`Known`、`Justified` 保留，`Secure_b` 不在其中。
 - **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，22 个的机制都使核心不成立，且都有实际报文的可达执行；没有确立误判或漏判。它们归为 13 种机制，12 种由核心的 `k_line` 识别，一种由 `k_answer` 识别，其余四项没有历史证据，所以不能当作召回率。各机制也都推出独立的失步定义，证明不引用核心（`TRHistDesync.length_unread_d`、`TRHistDesync.two_ends_d`、`TRHistDesync.head_length_d`）。两项都有不可删除的证据：有的执行只违反 `k_line`（`TRHistPart.only_line`）；PH-42 的执行只违反 `k_answer`，且独立定义判为归属失步（`TRHistOrder.order_desync`），这一结果已在正式的来源提取上重新锁定（`TRHistMade.made_alone`）。另有两项由现实的通信错误说明必要：`k_stray`（`TRNeed.stray_only`）与 `k_out`（`TRNeed.out_only`，服务端的作答规则须放宽）。`k_life` 在已声明的执行域内由其余五项推出（`TRLife.less_order`、`TRLife.less2`、`TRLife.less3`），去掉它的五项在三种协议的连接上仍与没有失步等价（`TRFive.five1`、`TRFive.five2`、`TRFive.five3`），所以不能称六项核心不可约；是否删除待用户裁决。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。请求可以按任何规则写出之后，触发报文不合规的机制也有了可达执行，其中四个从 HTTP/2 帧开始（`TRHistAny.two_ends`、`TRHistAnyH2.wrong_length`）。写出方只写合规报文时，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md) 与总评价 [`sd2-x-a-report.md`](sd2-x-a-report.md)。
 - **HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70），评审接受 B 类结论，整改已完成。** HF-X-VI 的两个附加条件都已消去。`CountWindow` 由一个 QPACK 方向的联合不变式推出（`HFXH3Joint.count_window`），另需读方的一条义务 `Final`：放弃一条流之后不再读它（RFC 9204 §2.2.2.2）。没有这一条，存在满足其余全部前提（含 SETTINGS 对容量的绑定）、却交付另一个字段的完整执行（`HFXH3JointEx.final_needed`），所以这是 `In_` 的形式化遗漏（B 类）。同一方向的最大容量由 SETTINGS 推出相等（`HFXH3Cap.capacity_agrees`），双向一致是 `HFXH3Cap.consistent_both`。解释一致依赖 Increment 不高估已处理的插入数，不依赖反馈及时或充分。0-RTT 中记住的容量非零时，容量一致依赖服务器的 §3.2.3 义务。没有找到协议层面的证伪。见 [`hf-x-vii-v1.md`](hf-x-vii-v1.md)。
 - **语义适用性审查 QA-I：现有执行语义保留了什么、丢了什么。** 对任意代理程序、任意交错与任意前缀，两跳 HTTP/1.1 的观察判为 Safe 时，没有八位组被交付给错误的请求；这一性质只用执行陈述，不引用判定器（`QASound.safe_sound`、`QASound.safe_prefixes`）。反方向不成立：观察不记录写出了多少，所以没有任何判定能等价于错误交付（`QABlind.no_judge`），`Viol` 也可能早于任何写出（`QABlind.viol_early`）。HF-X 的连接规则使两端对请求边界的看法必然相同（`QAFrame.takes_whole`），因此读错边界的实现没有对应的执行（`QAFrame.no_cover`），差分必须换掉连接规则。见 [`qa-i.md`](qa-i.md)。
@@ -717,6 +718,28 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit.H3Fit` 里，只要某处交付了一个字段段，就存在一个文本与一个字段块，使得：读方在那条通道的那个位置上读到的正是它们；写方在**同一序号**上写出了同样的字节，并且声明的就是被交付的那组字段；这些字节是该通道字节序列上一段**确定且非空**的区间；该端在这条流上的任何别的位置都不覆盖这段里的任何一个字节；其后不再有同一流同一位置的第二次交付。
 
 一句话：**每次字段段交付均对应唯一的 HEADERS 帧读取位置，该位置具有确定且非空的对端写出字节区间，同一位置不会重复交付。**两点限定：内容相同的字段段仍然可以出现在不同位置（区间不同只说明是不同的读取单元实例）；QPACK 动态表所提供的信息依赖**不**包含在这段 HEADERS 帧区间内。SD 线可以直接引用这一条，不必再走 `HSH3Once.delivered_once`、`HSH3Byte.place_bytes`、`HSH3Byte.place_once`、`HSH3Fit.fit_origin_client` 这几步。具体数字见 `HSH3Src.fit_request_source`（8 字节）与 `HSH3Src.mix_second_source`（13 字节）。归属与消息实例仍在模型之外（F311、F312、F337），域上的三项判定仍是 OPEN（F315、F336）。
+### HS666：一条流在等待中被取消，另一条正常走完
+
+见 [`hs-vi-c-h3cut-v1.md`](hs-vi-c-h3cut-v1.md)。HS661 证了「放弃之后不再交付」，可域里每条见证都不放弃任何流，那条定理一直是空真的。本轮给出带**真实取消行为**的见证 `theories/HSH3Cut.v`：执行 `HSH3Cut.cut_t` 的前 31 个事件就是 HS663 的第一段（流 0 等动态表、流 4 走完），之后服务器不去解除流 0 的阻塞，而是放弃它——`Abandon` 并按 QPACK 的规则欠下一条 Stream Cancellation，`XStop` 停止读取客户端的流 0，再在自己的解码器流上写出 `Cancel 0`，客户端读到（`HSH3Cut.cut_cancel_sent`）。
+
+**取消是合规行为**：`HSH3Cut.cut_client_conforms`、`HSH3Cut.cut_server_conforms` 给出两端的 `HFXBudget.H3Budgeted`，`HSH3Cut.cut_is_a_pair` 把这条执行放进 HS660 的域 `HSH3Fit.H3Fit`。这里 `HFXH3Joint.Final` 第一次需要真证明（此前靠「没有放弃事件」交差），本轮给了可复用的判定 `HSH3Cut.finalb` 与 `HSH3Cut.final_from_check`。
+
+**被取消的那条流**：`HSH3Cut.cut_waiting_when_abandoned` 说放弃时段仍在等（ric 2，而服务器一条编码器指令都没读过）；`HSH3Cut.cut_after_abandon` 让 HS661 的 `HSH3Once.abandoned_not_delivered` 在这条执行上不再空真；`HSH3Cut.cut_zero_never_delivered` 说整条执行里没有一个被交付的段属于流 0；`HSH3Cut.cut_stops_stream0` 与 `HSH3Cut.cut_no_more_reads` 说取消之后再读那条通道根本不构成一条执行；`HSH3Cut.cut_zero_unanswered` 说服务器读到过那条请求的 HEADERS 帧、客户端也 FIN 了它，而服务器在那条流上一个帧都没写。**取消与另一条流的正常完成可以共存**：`HSH3Cut.cut_stream4_whole`——但流 4 是在取消**之前**完成的（事件 27 是它的 FIN，31 才是放弃），所以这不是「取消之后其他流仍能继续推进」，后者要等另一条见证（F341）。取消的**理由**不在模型里，归属仍在模型之外（F311、F312）。
+### HS665：两条流各自是一次完整交换（F338）
+
+见 [`hs-vi-c-h3fin-v1.md`](hs-vi-c-h3fin-v1.md)。HS663 的「反序完成」只到帧层与字段交付层——`HSH3Mix.mix_answers_in_reverse` 的陈述里没有 FIN。本轮在 HS663 自己的见证上补齐 F338：`HSH3Fin.fin_upto4` 说第一段结束时流 4 已被两端结束、流 0 的服务器 FIN 还没有（服务器在那条流上一个帧都没写）；`HSH3Fin.fin_zero_ends`、`HSH3Fin.fin_order` 说流 0 之后正常结束，服务器的两个 FIN 正是反序的（第 28 个与第 44 个事件）；`HSH3Fin.fin_records` 给出四条记录等式，两条流同时开着也不串。
+
+**两条完整交换**：`HSH3Fin.fin_exchange_zero` 把流 0 的那一对接到 HF 的示例交换 `XH3.stream0`；`HSH3Fin.fin_exchange_four` 给出流 4 的那一对——请求是 `HSH3Two.q2`，响应是 `HSH3Mix.a4`，一个不带主体也不带 content-length 的纯 200，`HSH3Fin.a4_layout`、`HSH3Fin.a4_valid` 证明它是合法的最终消息（HTTP/3 用流的结束给主体定界）。`HSH3Fin.fin_four_complete_early` 说流 4 的这次完整交换在第一段里就已经成立，`HSH3Fin.mix_completes_in_reverse` 把以上收成一条。于是**反序完成现在也是消息层的结论**。归属仍不在 `HFXH3Free.XRun` 里（F311、F312），消息实例切分仍未做（F337）。
+### HS667：驻留表、待决字段段与解码结果的对应（F334）
+
+见 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md)。此前每条见证都是「把一个段对着一张表算一次」，F334 要的是对应本身。`theories/HSH3Blk.v`（新建，18 条）给出四条一般结论：`HSH3Blk.wait_iff` 说**等待就是表落后**（`Wait` 当且仅当 `inserted tb < ric s`；插入计数达到之后结果不再是 `Wait`，但仍可能是 `Failed`，成功交付另需解码成功与队列顺序，F345）；`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget` 说沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，其 `allowance` 就是建它时的阻塞流预算，于是**等待中的流数始终不超过读方宣告的预算**；`HSH3Blk.step_table`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction` 说**驻留表只因读到编码器指令而变**，所以只要那个段仍在队列里、且没有读到编码器指令，它的等待判定就保持不变（不是说它一定会等到指令——它也可以被放弃，F346）；`HSH3Blk.delivery_needs_table` 说一次交付发生前那一刻，段在队列里、要求的插入计数已被达到、并且在当时的表下解码出被交付的那些字段——这正补上了 HS664 登记的「动态表依赖要单独表达」。
+
+**三条执行，在关键的那一刻**：`HSH3Blk.fit_blocked_state` 与 `HSH3Blk.fit_unblocked_state`（HS660，阻塞后解除）、`HSH3Blk.mix_blocked_state`（HS663，阻塞期间另一条流完成）、`HSH3Blk.cut_blocked_state` 与 `HSH3Blk.cut_abandon_clears`（HS666，阻塞期间被放弃，放弃后队列清空并欠下取消）——一个等待中的段的三种去向都有了实例。另外 `HSH3Blk.xstop_mono`、`HSH3Blk.cut_no_read_ever` 把 HS666 的「紧接着不能读」加强成「隔多少事件都不能读」（F342），`HSH3Blk.mix_three_orders` 把发送顺序、交付顺序与响应 FIN 顺序分开摆明：反的是响应完成相对请求发送，而它与服务器能交付的顺序一致（F344）。
+### HS668：消息实例切分（F337，部分解决）
+
+见 [`hs-vi-c-h3msg-v1.md`](hs-vi-c-h3msg-v1.md)。F337 留下的问题是：两段不同的字节是两个读取单元实例，它们是不是同一条 HTTP 消息要由消息语法与实例切分决定，而实例切分此前在 HS 线里没有定义。`theories/HSH3Msg.v`（新建，11 条）把 `HFH3Frames.step` 已经规定的形状证出来：`HSH3Msg.content_pieces` 说一旦这个方向开始带消息，**其后读到的 DATA 载荷恰好就是这条消息的主体片段、按原顺序、中间不夹任何字段段**（拦住第二个字段段的是 `HSH3Msg.ended_stays`）；`HSH3Msg.await_content` 与 `HSH3Msg.one_instance_per_direction` 给出切分本身——只要 `HFH3Frames.scan` 装配出一条消息（即不带 trailer 的 `Content` 终态），事件就**存在**「若干中间响应段 → 一个首个字段段 → 其后的 DATA」这样的切分，于是**「哪些读取构成这条消息」在模型里有了答案**。
+
+**读方的实例**：`HSH3Msg.delivered_heads` 是读方在这条流上交付出来的字段列表，`HSH3Msg.heard_data` 是它读到的 DATA 载荷，`HSH3Msg.reader_instance` 合成一对。`HSH3Msg.fit_instances`、`HSH3Msg.mix_instances`、`HSH3Msg.mix_instances_are_the_writers`、`HSH3Msg.reader_instances` 在 HS660 与 HS663 的四条消息上验算了**读方实例就是写方装出的实例**；而 `HSH3Msg.cut_zero_no_instance` 给出两层分得最清楚的一处——HS666 取消执行里客户端在流 0 上写出的事件照样装配成完整请求，服务端在那条流上却一个字段段都没有交付。由此登记为 SD 2.0 事实提取的约束：**写方装出完整消息不蕴涵读方已经交付**，发送、读取、解码交付、消息接受与事务处理必须分别建模；取消本身是不是失步仍要按 SD 2.0 独立判断。F337 只算部分解决，四项待办是 F347（按读取位置恢复消息结构）、F348（切分唯一性）、F349（带 trailer 的终态与中间响应的实例身份）、F350（实例存在条件）。归属仍不在 `HFXH3Free.XRun` 里（F311、F312）。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1297,6 +1320,7 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 - IV961–IV970（IV-XII-C，跨两条连接的联合执行）：对给定的实现历史，客户端到 HAProxy、HAProxy 到 nginx 两条 HF-X 执行有一个共同的先后次序，由历史的步骤给出，同一步内两条连接上的事件不排先后（`DeltaJoint.joint_there`）。历史延长时，已有的每个联合执行都能接着延长，原有的事件、先后与来源不变（`DeltaJoint.joint_on`）。从初始状态开始的历史中，响应的生成严格晚于读到它的来源（`DeltaJoint.source_first_start`），来源就是 IV-XII-B 在同一历史中找到的读入步骤（`DeltaJoint.joint_past_origins`）；每个字节的发送晚于它所属响应的生成，归属唯一（`DeltaJoint.sent_later`）；关闭与观察到末尾之后仍能延伸（`DeltaSent.d_step`、`DeltaSent.u_step`）。每一步须满足 `DeltaSent.DFol` 与 `DeltaSent.UFol`，它们排除 HF-X 没有事件的行为。已有联合执行证明覆盖先完成上游响应读取、再生成下游响应的执行域。它对响应流式转发尚无结论
 - IV971–IV980（IV-XII-D，响应流式转发）：HAProxy 不等响应到齐就开始转发的实现模型。对每个可达状态，输出中的每个字节都有一次执行作来源见证，其中生成它的那一步之前，依据已经到达并被检查过（`RplyStream.made_at`）；归属在转发头部时决定，之后不变（`RplyStream.whose_stays`）；已生成、已发送、已收到的字节不因以后的关闭而改变（`RplyStream.delivered_stays`）。上游提前关闭有长度的响应时，客户端收到的部分不读成响应（`RplyStream.cut_told`）；由连接关闭定界的响应不论缺多少都读作完整（`RplyStream.until_reads`），后者没有两个程序合在一起的见证。原模型的执行都保留（`RplyStream.waits_too`）。HF-X 在生成响应时固定全部文本；保持已输出字节、共同执行前缀以及 `Unwritten` 时，它无法同时承接两个不同的正文延伸（`DeltaStream.no_follower`），所以联合执行只覆盖已完整转发的响应。分块正文不在范围内
 - IV981–IV990（IV-XII-E，流式联合执行对应）：对任意给定的域内流式执行历史，都有对应的联合执行，其中正在转发的响应以“已开始、正文还在增加”的形式出现（`DeltaFlowJoint.sjoint_there`、`DeltaFlowJoint.way_open`）；历史延长时，已有的每个联合执行随之延长，原有的生成、来源、归属与决定的时刻不变，两种后续共用同一前缀（`DeltaFlowJoint.sjoint_on`、`DeltaFlowJoint.sjoint_fork`、`DeltaFlowJoint.exec_kept`）。流式执行的每一步对应哪些生成事件由两个状态决定（`DeltaFlowOn.flow_on`），正文到达之后才进入执行。给定历史上每个输出字节恰有一个生成步骤（`DeltaFlowJoint.octet_step`），每个响应的来源与决定时刻唯一（`DeltaFlowJoint.decided_one`、`DeltaFlowJoint.decision_moment`）。域 `DeltaFlowJoint.SDom` 是逐步的条件，没有证明每次执行都满足；使用 HF-X-G9 的接口（IV-O437），不含安全结论
+- IV991–IV1000（IV-XII-F，为 SD 2.0 提取事实）：从实现历史与它的联合执行独立提取请求与响应的边界、归属、转发关联、来源、定界决定、发送、到达、读取、完成与中止（`DeltaFact.FactAt`），并映射到 SD 2.0 的事实（`DeltaFactTR.Facts_IV`、`DeltaFactTR.Deeds_IV`）。提取结果不依赖为历史选了哪个联合执行（`DeltaFactTR.facts_iv_free`），历史延长时原有事实保留（`DeltaFactTR.facts_iv_kept`）。HAProxy 对定长响应的定界决定只取决于请求方法与头部，域内任意两条历史读到同一头部时终点相同（`DeltaFirm.firm_response`，IV-O439 在当前域内解决）。没有证明这些事实满足 SD 2.0 的核心，不含安全结论
 - HS468–HS470（HS-V-B，F208）：客户端的记录表与区间只从它自己的读取事件产生（`ic_ev`、`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`），并在此基础上证明条数、非空、顺序与落在已收字节之内（`ic_ev_spec`）；在完成的组上这些区间就是该组文本按响应切开的区间（`ic_meets_group`、`piece_chunks`、`byclose_not_interim`）。
 - HS471–HS472（HS-V-B，F208）：一组响应的文本只有一种按响应的切分（`chunks_unique`、`chunks_one`、`group_spans_unique`）；写出这一侧的实例表由组数据构造（`ig_of`、`inst_at_ig_of`、`inst_at_ig_of_lt`、`inst_at_ig_of_ge`、`groups_data`）；在受限域上每个已完成的组里两侧的区间表相等（`ev_meets_ig`）。
 - HS473（HS-V-B）：单连接装配 `one` 下 HCC v1 的三项条件与四个判定的等价归约（`one_wf`、`one_complete`、`one_cons`、`one_safe`、`one_viol`、`one_gap`、`one_ill`），代理相关义务由构造消除（`one_hx`、`one_crs`、`one_cvw`）。
@@ -1552,6 +1576,18 @@ HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从
 ### 组合接口：`HSH3Src.delivery_source`、`HSH3Src.fit_request_source`、`HSH3Src.mix_second_source`
 
 把「读方位置 → 写方同一位置的声明 → 非空且不与别处共享的字节区间 → 不会再交付第二次」合成一条可引用的结论，并在两条见证上给出具体字节区间（流 0 的 0–8、流 4 的 0–13）。没有新增假设，也没有新建理论。
+### 取消之后：`HSH3Cut.cut_after_abandon`、`HSH3Cut.cut_no_more_reads`
+
+放弃一条流之后，这一端不再交付它的任何字段段（HS661 的一般定理在这条执行上不再空真），而且传输层本身排除了对那条通道的任何后续读取——不是合规义务禁止，是 `HFXH3Free.XRun` 的规则不允许。判定 `HFXH3Joint.Final` 的可复用工具是 `HSH3Cut.final_from_check`。
+### 消息层的反序完成：`HSH3Fin.mix_completes_in_reverse`
+
+一条流的完整交换可以在另一条流还没有被写过一个字节的时候就全部结束，两条流各自满足 `HFH3Lifecycle.exchange`，记录不串，服务器的两个 FIN 与请求顺序相反。配套的 `HSH3Fin.a4_valid` 说明不带 content-length 的纯 200 在 HTTP/3 里是合法的最终消息。
+### 阻塞的对应：`HSH3Blk.wait_iff`、`HSH3Blk.table_needs_instruction`、`HSH3Blk.delivery_needs_table`
+
+等待与「表落后」互为充要（插入计数达到后不再 `Wait`，但仍可能 `Failed`，成功交付另需解码成功与队列顺序，F345）；驻留表只因读到编码器指令而变，所以只要段仍在队列里、没有读到指令，它的等待判定就保持不变（它也可以被放弃，F346），解除阻塞是信息问题而不是时间问题；而一次字段段交付要求段仍在队列里、插入计数已被达到、并在当时的表下解码出被交付的字段。配套的 `HSH3Blk.blocked_within_budget` 说等待中的流数始终不超过读方宣告的阻塞预算。
+### 消息实例切分：`HSH3Msg.one_instance_per_direction`、`HSH3Msg.content_pieces`
+
+一个方向的事件只要装配成一条消息（不带 trailer 的 `Content` 终态），就存在这样的切分：若干中间响应段、一个首个字段段、其后的 DATA，中间不夹字段段（唯一性尚未给出定理）。配套的 `HSH3Msg.reader_instances` 在域里三条执行的四条消息上验算了读方交付出的实例等于写方装出的实例，`HSH3Msg.cut_zero_no_instance` 则给出写方实例完整而读方没有实例的那一种执行。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
