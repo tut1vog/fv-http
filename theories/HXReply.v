@@ -9,7 +9,10 @@
       octets, for the entry of its log whose turn it is, and whether the
       connection ends with them.  HF's conditions on this are [sstd];
     - [lrule], when a client has a response for the last one of its
-      request.  HF decides this by the status ([lstd]).
+      request, and when a server has one it gives before the content for
+      the last one.  HF decides both by the status ([lstd]).  What the
+      server decides is no part of the events here; [HXPledge.HEarly]
+      records it, and [HXFinal.Server_final] speaks of it.
 
     What stays: a server answers the entries one after another; it begins
     when nothing is left to write; the responses have their numbers and
@@ -25,9 +28,12 @@
       octets written, from every state in which it is a server's turn;
     - [reply_octets], [reply_lies], [reply_overs], [reply_nums],
       [reply_keys]: what holds under all rules;
-    - [Client_final], [Server_done]: that the client is done with a
-      request, and that the server is, as facts of the execution.  Neither
-      looks at a status or at the other end.  [finals_in_turn],
+    - [Client_final]: that the client is done with a request;
+      [Server_done]: that the server has settled an entry, so that nothing
+      more is given for it.  Both are facts of the execution, and neither
+      looks at a status or at the other end.  [Server_done] is not that
+      the last response was given: that may be so before, with a response
+      ahead of the content ([HXFinal.Server_final]).  [finals_in_turn],
       [dones_in_turn]: each once, in the order of the requests.
 
     No rule and no condition here speaks of safety. *)
@@ -60,14 +66,16 @@ Definition sstd (d : scfg) : srule := mkSrule
     (interim (rsp_status (fst p)) = true -> 1 <= snd (req_version q) /\ says_close (rsp_fields (fst p)) = false /\ cl = false) /\ (k = CClose -> cl = true) /\
     (cl = true -> Told (k_lv d) (map fst (g_pre v) ++ [fst p]) Stop /\ SaysAlways (k_persist d) (rsp_fields (fst p)))).
 Definition sany : srule := mkSrule (fun _ _ _ _ => True) (fun _ _ _ => True) (fun _ _ _ _ => True).
-(** Of a response read, and of one passed over. *)
-Record lrule := mkLrule { lr_read : request -> response -> bool -> Prop; lr_skip : request -> nat -> bool -> Prop }.
-Definition lstd : lrule := mkLrule (fun q r f => f = is_final q r) (fun q st f => f = negb (interim_up (offers_upgrade q) st)).
-Definition lany : lrule := mkLrule (fun _ _ _ => True) (fun _ _ _ => True).
+(** Of a response read, and of one passed over, by the client; and of one
+    the server gives before the content. *)
+Record lrule := mkLrule { lr_read : request -> response -> bool -> Prop; lr_skip : request -> nat -> bool -> Prop; lr_early : request -> response -> bool -> Prop }.
+Definition lstd : lrule := mkLrule (fun q r f => f = is_final q r) (fun q st f => f = negb (interim_up (offers_upgrade q) st)) (fun _ r f => f = negb (interim (rsp_status r))).
+Definition lany : lrule := mkLrule (fun _ _ _ => True) (fun _ _ _ => True) (fun _ _ _ => True).
 Record rules := mkRules { R_write : wrule; R_read : rule; R_recv : krule; R_reply : srule; R_last : lrule }.
 Definition SWithin (a a' : srule) : Prop := (forall v en ps cl, sr_answer a v en ps cl -> sr_answer a' v en ps cl) /\ (forall v en ps, sr_switch a v en ps -> sr_switch a' v en ps) /\
   (forall v q p cl, sr_early a v q p cl -> sr_early a' v q p cl).
-Definition LWithin (l l' : lrule) : Prop := (forall q r f, lr_read l q r f -> lr_read l' q r f) /\ (forall q st f, lr_skip l q st f -> lr_skip l' q st f).
+Definition LWithin (l l' : lrule) : Prop := (forall q r f, lr_read l q r f -> lr_read l' q r f) /\ (forall q st f, lr_skip l q st f -> lr_skip l' q st f) /\
+  (forall q r f, lr_early l q r f -> lr_early l' q r f).
 Definition GWithin (g g' : rules) : Prop := WWithin (R_write g) (R_write g') /\ Within (R_read g) (R_read g') /\ KWithin (R_recv g) (R_recv g') /\ SWithin (R_reply g) (R_reply g') /\ LWithin (R_last g) (R_last g').
 Definition gany : rules := mkRules freely any kany sany lany.
 Definition ghf (c : ccfg) (d : scfg) : rules := mkRules strictly (std d) (kstd c) (sstd d) lstd.
@@ -135,7 +143,7 @@ Proof. intros E. unfold GStep. rewrite E. reflexivity. Qed.
 (** ** More allowed, more executions *)
 Lemma gstep_more g g' c d b e b' : GWithin g g' -> GStep g c d b e b' -> GStep g' c d b e b'.
 Proof.
-  intros (W & R & K & (S1 & S2 & S3) & (L1 & L2)). unfold GStep. destruct (ruled e) eqn:Ru; [|apply wstep_more; assumption]. intros (G & X). split; [|exact X].
+  intros (W & R & K & (S1 & S2 & S3) & (L1 & L2 & _)). unfold GStep. destruct (ruled e) eqn:Ru; [|apply wstep_more; assumption]. intros (G & X). split; [|exact X].
   destruct K as (K1 & K2). destruct e; try discriminate Ru; cbn [Gives] in *.
   - destruct G as (A & B & C & q & os & ck & D & E & F & M). split; [exact A|]. split; [exact B|]. split; [exact C|]. exists q, os, ck. auto.
   - destruct G as (A & B & C & q & os & D & E & F & M). split; [exact A|]. split; [exact B|]. split; [exact C|]. exists q, os. auto.
@@ -276,9 +284,10 @@ End Any.
 
 (** ** The last response, as a fact
     Of a request the client is done with it when it has read, or passed
-    over, what it has for the last response; the server is when it has
-    given its answer.  Read off the events: no status, no octets, and not
-    what the other end thinks. *)
+    over, what it has for the last response.  The server has settled an
+    entry when it has given its answer: it goes on to the next one.  (Its
+    last response may have been given before: [HXFinal].)  Read off the
+    events: no status, no octets, and not what the other end thinks. *)
 Definition ev_final (e : xev) : list nat := match e with XcRead i _ _ _ true _ | XcSkip i _ _ _ true _ => [i] | _ => [] end.
 Definition ev_done (e : xev) : list nat := match e with XsAnswer i _ _ | XsSwitch i _ => [i] | _ => [] end.
 Definition Client_final (t : list xev) (i : nat) : Prop := In i (flat_map ev_final t).
