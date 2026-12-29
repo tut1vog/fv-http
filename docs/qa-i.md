@@ -350,6 +350,8 @@ C4 是关键：**单组件的正确性不蕴含组合的正确性，这有反例
 
 QA-II-B 之后：Q2、Q3 扩展到两跳请求读取，为限定 A；Q4 的请求边界一项为限定 A；Q1、Q5、Q6 不变。Q5、Q6 允许长期未决，见 [`qa-iii.md`](qa-iii.md)。
 
+QA-FINAL 之后以 [`qa-iv.md`](qa-iv.md#final) 的最终裁决为准。
+
 **QA-F05：Q1 的 A 说明什么。** `QAFrame.takes_whole`、`QAFrame.never_misframed` 等定理证明的是**模型内部的不变量**：HF-X 的每条执行都有这些性质。它们没有证明：
 
 - RFC 允许的每条执行在 HF-X 中都有对应，即 $Exec(RFC)\subseteq Exec(HF)$；

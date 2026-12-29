@@ -12,7 +12,8 @@
 #   from HF-X's side.  HccTwoFinal.two_hop_final is asked too and must be found
 #   to use some, so that the check is not empty;
 # - the protocol theorems DeltaTwo.two_safe and DeltaPict.rounds_run use no
-#   constant of an implementation at all;
+#   constant of an implementation at all, nor do DeltaPart.part_run, DeltaLead and
+#   DeltaBack;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,9 +31,10 @@ fi
 python3 - <<'PY'
 import glob, re, sys
 bad = []
-protocol = {"DeltaExact", "DeltaHop", "DeltaHopSafe", "DeltaTwo", "DeltaPath", "DeltaSerial", "DeltaObs", "DeltaPict", "DeltaRows"}
-# lists of rounds, and how a connection goes through one; not steps of a program
-inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"]}
+protocol = {"DeltaExact", "DeltaHop", "DeltaHopSafe", "DeltaTwo", "DeltaPath", "DeltaSerial", "DeltaObs", "DeltaPict", "DeltaRows", "DeltaPart", "DeltaLead", "DeltaBack"}
+# lists of rounds, and how a connection goes through one; not steps of a program.
+# DeltaFollow.later is the closure of IV-X's own steps (HccTwoSeen.tstep)
+inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFollow": ["later"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
@@ -75,11 +77,11 @@ check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaCover DeltaFinal. From IVLife Require HccTwoFinal."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow. From IVLife Require HccTwoFinal."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
-deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover
-deps Cover IVDelta.DeltaFinal.state_cover
+deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run IVDelta.DeltaLead.lead IVDelta.DeltaLead.own_down IVDelta.DeltaBack.straight_back
+deps Cover IVDelta.DeltaFinal.state_cover IVDelta.DeltaAwait.await_cover IVDelta.DeltaFollow.follow_on IVDelta.DeltaFollow.hap_cuts IVDelta.DeltaFollow.hap_keeps
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'

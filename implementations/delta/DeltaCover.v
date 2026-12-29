@@ -89,7 +89,14 @@ Variable rp : RProfile.
 Local Abbreviation TRun := (trun K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp qs).
 
 Local Abbreviation Env2 := (Env2 K cap B qs us cx).
-Local Abbreviation Settled := (Settled K).
+Local Abbreviation Settled := (HccXSafe.Settled K).
+
+(** What is asked of a state: all that HAProxy forwarded is over, on both
+    connections, and it has read no other request to its end.  The client
+    may have begun another; when it has not, this is [Settled2]. *)
+Definition Rested (t : two_st K) : Prop :=
+  Settled (t_e K t) /\ done_count K (s_f K (h_s K (t_e K t))) = length (hlog K (t_e K t)) /\
+  forall k, k < length (hlog K (t_e K t)) -> exists x, In x (c_evs (t_k K t)) /\ ev_fin x = true /\ ev_no x = k.
 
 Section STATE.
 Variable t : two_st K.
@@ -110,7 +117,7 @@ Local Abbreviation RE := (c_evs (t_k K t)).
 Local Abbreviation qts := (map ser qs).
 Local Abbreviation ats := (map HC.text log).
 Variables v1 v2 : views.
-Hypotheses (Vw1 : Views1 K cx qs us t v1) (Vw2 : HccXSeen.Views K cx K0 e v2) (St : Settled2 K qs us t).
+Hypotheses (Vw1 : Views1 K cx qs us t v1) (Vw2 : HccXSeen.Views K cx K0 e v2) (St : Rested t).
 
 (** ** At rest *)
 Lemma c_parts : exists aa, Parts K Kq C kf cap B qs e aa n. Proof. eapply t_parts; eassumption. Qed.
@@ -118,10 +125,7 @@ Lemma c_run : Run e. Proof. eapply t_run; eassumption. Qed.
 Lemma c_env : Env K cap B qs us cx e. Proof. exact (e2_env _ _ _ _ _ _ _ En). Qed.
 Lemma c_num : nlog K (HapDemuxSem.quiet_stages K Kq C) kf cap (HapMany.begin K (HapDemuxSem.quiet_stages K Kq C) false B) (h_s K e) (h_l K e) n. Proof. eapply t_num; eassumption. Qed.
 Lemma c_front : Front (c_places K qs us t) (fun k => snd (place (qts ++ us) k) <=? length (h_c K e)) (HapTaken.taken K f) (HapTaken.taking K f) (evs lw) RE v1. Proof. eapply state_front; eassumption. Qed.
-Lemma c_done : Dn = N. Proof. eapply rest_done; eassumption. Qed.
-Lemma c_begins : c_begun K qs us t = N. Proof. exact (proj1 (proj2 St)). Qed.
-Lemma c_att k : k < N -> nth_error (n_att n) k = Some k. Proof. eapply att_self; eassumption. Qed.
-Lemma c_taking : HapTaken.taking K f = None. Proof. eapply no_taking; eassumption. Qed.
+Lemma c_done : Dn = N. Proof. exact (proj1 (proj2 St)). Qed.
 Lemma c_lives : length lives = N. Proof. exact (proj1 (proj1 St)). Qed.
 Lemma c_rest : NgxPartial.ngx_ip (nj K e) = None /\ R2 = E /\ (forall k x, nth_error log k = Some x -> hx_eom (snd x) = true /\ snd (place ats k) <= length (j_got (nj K e))) /\ length (sent_of K (h_s K e)) = length (concat ats).
 Proof. destruct c_parts as (aa & Pa). eapply state_settled; try eassumption; [exact c_run|exact c_env|exact (proj1 St)]. Qed.
@@ -130,13 +134,28 @@ Proof.
   intros L. assert (Ln : length (HapTaken.taken K f) = Dn) by (eapply taken_len; eassumption). rewrite c_done in Ln. destruct (nth_some (HapTaken.taken K f) k ltac:(lia)) as (s & Q). assert (P : k < Dn /\ s = place qts k) by (eapply taken_nth; eassumption). destruct P as (Lk & ->). split; [exact Q|].
   assert (A : HapTaken.taken K f = map (place qts) (seq 0 Dn) /\ forall k, k < Dn -> snd (place qts k) <= length (h_c K e)) by (eapply taken_is; eassumption). exact (proj2 A k Lk).
 Qed.
+Lemma c_att k : k < N -> nth_error (n_att n) k = Some k.
+Proof.
+  intros L. destruct (forwarded _ _ _ _ _ _ _ _ c_num) as (La & So & _). destruct c_rest as (_ & _ & Wh & _).
+  assert (Al : n_att n = seq 0 N).
+  { change (length (n_att n) = N) in La. rewrite <- La. apply sorted_all; [exact So|]. apply Forall_forall. intros i I. rewrite La, <- c_done. apply In_nth_error in I as (j & Ej).
+    assert (Sf : Sent_for K qs t j i) by (eapply HccTwoSafe.sent_for; eassumption). destruct Sf as [_ (x & _ & Ex & _) W _]. pose proof (W x Ex (proj1 (Wh j x Ex))); lia. }
+  rewrite Al, (nth_error_nth' (seq 0 N) 0) by (rewrite length_seq; exact L). rewrite List.seq_nth by exact L. reflexivity.
+Qed.
+Lemma c_nos x : In x (evs lw) -> ev_no x < N.
+Proof.
+  intros I. apply In_nth_error in I as (k & Ex). apply evs_nth in Ex as ([m|] & Ey); [|destruct (e2_src _ _ _ _ _ _ _ En x (nth_error_In _ _ Ey))].
+  assert (Dl : Delivered K qs t x m) by (eapply delivered; eassumption). destruct Dl as [(r & g & q & w0 & lin & Er & _ & At & _) _]. destruct c_parts as (aa & Pa).
+  assert (L : ev_no r < N) by (eapply low_read; [exact Pa|exact (nth_error_In _ _ Er)]). rewrite (c_att _ L) in At. injection At as <-. exact L.
+Qed.
 Lemma c_reads : RE = evs lw.
 Proof.
-  assert (A : length RE = length (evs lw)).
-  { apply (HccTwoLook.all_read _ _ _ _ _ _ _ c_front).
-    - assert (length (HapTaken.taken K f) = Dn) as -> by (eapply taken_len; eassumption). assert (length (c_places K qs us t) = c_begun K qs us t) as -> by (eapply ws_len; eassumption). rewrite c_done, c_begins. reflexivity.
-    - assert (length (c_places K qs us t) = c_begun K qs us t) as -> by (eapply ws_len; eassumption). rewrite c_begins. intros k L. apply fin_is. exact (proj2 (proj2 St) k L). }
-  rewrite (ft_rd _ _ _ _ _ _ _ c_front), A. apply firstn_all.
+  pose proof c_front as Fr. pose proof (ft_rd _ _ _ _ _ _ _ Fr) as Rd. assert (Le : length RE <= length (evs lw)) by (rewrite Rd, length_firstn; lia).
+  assert (A : length RE = length (evs lw)); [|rewrite Rd, A; apply firstn_all].
+  destruct (Nat.eq_dec (length RE) (length (evs lw))) as [Q|Q]; [exact Q|]. exfalso. destruct (nth_some (evs lw) (length RE) ltac:(lia)) as (x & X). pose proof (ft_cnt _ _ _ _ _ _ _ Fr _ _ X) as Cx. rewrite <- Rd in Cx.
+  destruct (proj2 (proj2 St) _ (c_nos x (nth_error_In _ _ X))) as (y & Y & Fy & Ky). apply In_nth_error in Y as (m & Y). pose proof (ft_cnt _ _ _ _ _ _ _ Fr _ _ (HccTwoLook.read_at _ _ _ _ _ _ _ Fr _ _ Y)) as Cy. pose proof (nth_lt _ _ _ Y) as Ny.
+  pose proof (firstn_skipn (S m) RE) as Sp. apply (f_equal (fun l => length (finals l))) in Sp. rewrite finals_app, length_app, (firstn_at _ _ _ Y), finals_app, length_app in Sp. unfold finals at 2 in Sp. cbn [filter] in Sp. rewrite Fy in Sp. cbn [length] in Sp.
+  replace (firstn m (evs lw)) with (firstn m RE) in Cy by (rewrite Rd at 1; rewrite firstn_firstn; f_equal; lia). lia.
 Qed.
 
 (** ** The requests *)
@@ -234,7 +253,8 @@ Record Down (k : nat) (y : wev) (z : item * bool) : Prop := mkDown {
   dn_seen : seen_as (ev_fin (fst y)) (snd z) (me (ev_no (fst y))) (fst z);
   dn_last : snd z = false -> S k = length lw;
   dn_len : length (snd (fst z)) = snd (ev_at (fst y)) - fst (ev_at (fst y));
-  dn_ans : v_ans v1 k = vrD (Some (me (ev_no (fst y)))) (fst (fst z)); dn_got : v_got v1 k = vrD (Some (me (ev_no (fst y)))) (fst (fst z)) }.
+  dn_ans : v_ans v1 k = vrD (Some (me (ev_no (fst y)))) (fst (fst z)); dn_got : v_got v1 k = vrD (Some (me (ev_no (fst y)))) (fst (fst z));
+  dn_at : at_place (p_out p) (ev_at (fst y)) = snd (fst z) }.
 Lemma down_event k y : nth_error lw k = Some y -> exists z, Down k y z.
 Proof.
   intros Ey. destruct y as [x [m|]]; [|destruct (e2_src _ _ _ _ _ _ _ En x (nth_error_In _ _ Ey))].
@@ -304,23 +324,23 @@ Proof.
   assert (Up' : evs_ok N (length E) (e_no E) (e_fin E) (fun m => snd (iu m)) (e_at E) (fun m => fst (iu m)) (fun k => me k)).
   { refine (evs_table E N z _ _ (fun k => me k) Re Ce c_low in_fin _). intros m y Ey. destruct (HU m y Ey) as [A1 A2 A3 _ _ _ _]. auto. }
   assert (Low : forall x, In x LW -> ev_no x < N).
-  { intros x I. apply In_nth_error in I as (k & Ex). destruct (from_at k x Ex) as (y & _ & <- & [(m & _ & _ & w & q & Ew & <- & _) _ _ _ _ _]). exact (c_low w (nth_error_In _ _ Ew)). }
+  { intros x I. apply In_nth_error in I as (k & Ex). destruct (from_at k x Ex) as (y & _ & <- & [(m & _ & _ & w & q & Ew & <- & _) _ _ _ _ _ _]). exact (c_low w (nth_error_In _ _ Ew)). }
   split.
   - split. intros k L. destruct (q_at k L) as (_ & (D & Ok & _) & _). split; [exact (ser_trailers _ Ok)|]. exists false. destruct (dom_reads cx _ D Ok) as (U & Ps). split; [exact U|]. intros _. split; [reflexivity|exact (persists_any px _ Ok Ps)].
   - split. intros k L. destruct (q_at k L) as (_ & (_ & _ & Oa & _) & _). split; [exact (ser_trailers _ Oa)|]. destruct (ask_at k L) as (x & Ex & A). rewrite (v_at k x Ex). destruct (as_text _ _ _ A) as (cl & U & Ps). exists cl. split; [exact U|]. intros La. destruct (Ps La) as (-> & Pa'). split; [reflexivity|exact (persists_any pu _ Oa Pa')].
   - intros k L. exact (proj1 (proj2 (q_at k L))).
   - exact Up'.
-  - refine (evs_table LW N _ _ _ (fun k => req_method (qF k)) Rw Cw Low out_fin _). intros k x Ex. pose proof (Low x (nth_error_In _ _ Ex)) as Lx. destruct (from_at k x Ex) as (y & Ey & <- & [_ A2 A3 A4 _ _]). rewrite <- (proj1 (proj2 (proj2 (q_at _ Lx)))). unfold evs. rewrite length_map. auto.
-  - intros k L. destruct (nth_some LW k L) as (x & Ex). destruct (from_at k x Ex) as (y & Ey & Ux & [(m & Es & Lm & w & q & Ew & En' & Fw & _ & Mq & Te) _ _ _ _ _]). rewrite Ux in *. rewrite (from_is k y m Ey Es). split; [exact Lm|].
+  - refine (evs_table LW N _ _ _ (fun k => req_method (qF k)) Rw Cw Low out_fin _). intros k x Ex. pose proof (Low x (nth_error_In _ _ Ex)) as Lx. destruct (from_at k x Ex) as (y & Ey & <- & [_ A2 A3 A4 _ _ _]). rewrite <- (proj1 (proj2 (proj2 (q_at _ Lx)))). unfold evs. rewrite length_map. auto.
+  - intros k L. destruct (nth_some LW k L) as (x & Ex). destruct (from_at k x Ex) as (y & Ey & Ux & [(m & Es & Lm & w & q & Ew & En' & Fw & _ & Mq & Te) _ _ _ _ _ _]). rewrite Ux in *. rewrite (from_is k y m Ey Es). split; [exact Lm|].
     destruct (e_is _ _ _ Ew) as (-> & _). destruct (e_is _ _ _ Ex) as (-> & _). split; [exact En'|]. destruct (HU m w Ew) as [_ _ _ At Fi _ _]. rewrite Fw in Fi. rewrite En' in Fi. destruct (ev_fin x).
     + destruct Fi as (r1 & Ok1 & T1 & ->), Te as (r & ka & why & Ok & T & ->). rewrite At, T1, Mq in T. rewrite Mq.
       assert (Nc : bytes_eqb (me (ev_no x)) s_CONNECT = false) by (destruct (ask_at _ (Low x (nth_error_In _ _ Ex))) as (x0 & _ & A); exact (proj2 (as_meth _ _ _ A))).
       pose proof (ngx_item _ _ Ok1 Nc) as I1. pose proof (ngx_item _ _ Ok Nc) as I2. rewrite <- T in I2. destruct (rsp_same _ _ _ _ _ _ I1 I2 eq_refl) as (_ & S1 & F1 & B1 & _). destruct (gives_same (aF (ev_no x)) (me (ev_no x)) ka why r Ok) as [G1 G2 G3 G4].
       split; [congruence|congruence|exact G3|]. intros n0 Nn. rewrite (G4 n0 Nn), F1. reflexivity.
     + destruct Fi as (_ & ->). rewrite Te. apply gives_100.
-  - intros j k (L1 & L2). destruct (nth_some LW j ltac:(lia)) as (x & Ex), (nth_some LW k L2) as (x' & Ex'). destruct (from_at j x Ex) as ([y s] & Ey & _ & [(m & Es & _) _ _ _ _ _]). destruct (from_at k x' Ex') as ([y' s'] & Ey' & _ & [(m' & Es' & _) _ _ _ _ _]).
+  - intros j k (L1 & L2). destruct (nth_some LW j ltac:(lia)) as (x & Ex), (nth_some LW k L2) as (x' & Ex'). destruct (from_at j x Ex) as ([y s] & Ey & _ & [(m & Es & _) _ _ _ _ _ _]). destruct (from_at k x' Ex') as ([y' s'] & Ey' & _ & [(m' & Es' & _) _ _ _ _ _ _]).
     rewrite (from_is j _ m Ey Es), (from_is k _ m' Ey' Es'). cbn in Es, Es'. subst s s'. exact (HapNums.apart _ _ _ _ _ _ _ _ _ _ _ _ _ _ c_num Ey Ey' L1).
-  - intros m Lm Fm. destruct (nth_some E m Lm) as (w & Ew). destruct (e_is _ _ _ Ew) as (_ & Q & _). rewrite Q in Fm. pose proof (c_low w (nth_error_In _ _ Ew)) as Lk. destruct (out_fin _ Lk) as (x & I & Fx & Kx). apply In_nth_error in I as (k & Ex). destruct (from_at k x Ex) as (y & Ey & Ux & [(m' & Es & Lm' & w' & q & Ew' & En' & Fw & _) _ _ _ _ _]). rewrite Ux in *.
+  - intros m Lm Fm. destruct (nth_some E m Lm) as (w & Ew). destruct (e_is _ _ _ Ew) as (_ & Q & _). rewrite Q in Fm. pose proof (c_low w (nth_error_In _ _ Ew)) as Lk. destruct (out_fin _ Lk) as (x & I & Fx & Kx). apply In_nth_error in I as (k & Ex). destruct (from_at k x Ex) as (y & Ey & Ux & [(m' & Es & Lm' & w' & q & Ew' & En' & Fw & _) _ _ _ _ _ _]). rewrite Ux in *.
     exists k. split; [exact (nth_lt _ _ _ Ex)|]. rewrite (from_is k y m' Ey Es).
     (* one final response for each number *)
     apply (counted_once E m' m w' w Ce Ew' Ew); congruence.
@@ -331,26 +351,6 @@ Definition state_two : two hobs hobs :=
     (map (fun i => (i, i)) (seq 0 N)) true [] (map (fun p => ((0, p), Relayed (0, from_ p))) (seq 0 (length LW))) true [] [].
 Lemma qts_at k : k < N -> nth_error qts k = Some (uF k).
 Proof. intros L. destruct (q_at k L) as (Eq & _). exact (map_nth_error ser _ _ Eq). Qed.
-Lemma front_seen : seen_front K qs us t v1 = tobs N External (tq N (vqD cx) qF uF) (tr vrD (length LW) (e_no LW) (e_at LW) (fun k => fst (id k)) (fun k => req_method (qF k))).
-Proof.
-  assert (Lt : length (HapTaken.taken K f) = N) by (rewrite <- c_done; eapply taken_len; eassumption). assert (Lw : length (c_places K qs us t) = N) by (rewrite <- c_begins; eapply ws_len; eassumption).
-  assert (Pf : forall k, k < N -> place (qts ++ us) k = place qts k) by (intros k L; apply HapReads.place_front; exact (nth_lt _ _ _ (qts_at k L))).
-  assert (Et : HapTaken.taken K f = map (place qts) (seq 0 N)) by (apply list_is; [exact Lt|]; intros k L; exact (proj1 (c_taken k L))).
-  assert (Ew : c_places K qs us t = map (place qts) (seq 0 N)).
-  { apply list_is; [exact Lw|]. intros k L. assert (A : nth_error (c_places K qs us t) k = Some (fst (place (qts ++ us) k), Nat.min (snd (place (qts ++ us) k)) (length (h_c K e)))) by (eapply ws_at; try eassumption; rewrite c_begins; exact L).
-    rewrite A, (Pf k L), Nat.min_l by exact (proj2 (c_taken k L)). destruct (place qts k); reflexivity. }
-  unfold seen_front, front_look, tobs. rewrite c_taking, c_reads, Lt, Lw. unfold reqs. rewrite Lt, app_nil_r. unfold front_q, look_r. cbn [option_map]. rewrite Ew, Et, indexed_map, indexed_seq, !map_map. cbn [fst snd].
-  assert (Fa : forall k, k < N -> fin_of k LW = true) by (intros k L; apply fin_is; exact (out_fin k L)).
-  assert (Low : forall k x, nth_error LW k = Some x -> v_ans v1 k = vrD (Some (req_method (qF (ev_no x)))) (fst (fst (id k))) /\ v_got v1 k = vrD (Some (req_method (qF (ev_no x)))) (fst (fst (id k)))).
-  { intros k x Ex. destruct (from_at k x Ex) as (y & _ & <- & [(m & _ & _ & w & q & Ew' & En' & _ & Eq & Mq & _) _ _ _ A5 A6]). rewrite (nth_error_nth _ _ rq0 Eq), Mq. auto. }
-  f_equal.
-  - f_equal; apply q_rows; intros k L; destruct (q_at k L) as (_ & _ & _ & Q1 & Q2); (split; [exact (qts_at k L)|assumption]).
-  - f_equal; apply r_rows; intros k x Ex; apply (Low k x Ex).
-  - apply ended_all. intros k L. unfold HccTwoSeen.c_sent. rewrite (Pf k L), (proj2 (Nat.leb_le _ _) (proj2 (c_taken k L))). reflexivity.
-  - apply ended_all. intros k L. rewrite (Fa k L). reflexivity.
-  - apply ended_all. intros k L. rewrite (proj2 (Nat.ltb_lt _ _) L). reflexivity.
-  - apply ended_all. intros k L. rewrite (Fa k L). reflexivity.
-Qed.
 Lemma back_seen : HccXSeen.seen K K0 true true e v2 = tobs N External (tq N (vqD cx) aF vF) (tr vrD (length E) (e_no E) (e_at E) (fun m => fst (iu m)) (fun k => me k)).
 Proof.
   destruct c_rest as (Ip & Er & Wh & Sn). destruct c_parts as (aa & Pa).
@@ -370,23 +370,58 @@ Proof.
   - apply ended_all. intros k L. rewrite (proj2 (Nat.ltb_lt _ _) L). reflexivity.
   - apply ended_all. intros k L. rewrite (Fa k L). reflexivity.
 Qed.
-Theorem state_seen : seen_two K K0 qs us t v1 v2 = state_two.
+(** All but the front hop's own observation; nothing is asked of what the
+    client has begun. *)
+Theorem state_rest : seen_two K K0 qs us t v1 v2 = Two (seen_front K qs us t v1) (tb state_two) (fq state_two) true [] (fr state_two) true [] [].
 Proof.
-  unfold seen_two, state_two. rewrite front_seen, back_seen. f_equal.
+  unfold seen_two, state_two. cbn [tb fq fr]. rewrite back_seen. f_equal.
   - unfold forwards. assert (Ea : n_att n = map (fun k => k) (seq 0 N)).
     { apply list_is; [eapply att_len; eassumption|exact c_att]. }
     rewrite Ea, map_id, length_seq. generalize (seq 0 N). intros l. induction l as [|x l IH]; [reflexivity|]. cbn. f_equal. exact IH.
   - unfold relays. rewrite (indexed_nths (T:=wev) (ev0, None) lw), map_map. unfold evs. rewrite length_map. apply map_ext_in. intros k I. apply in_seq in I. cbn [fst snd]. destruct (nth_some lw k (proj2 I)) as (y & Ey). rewrite (nth_error_nth _ _ _ Ey).
-    destruct (HD k y Ey) as [(m & Es & _) _ _ _ _ _]. rewrite Es, (from_is k y m Ey Es). reflexivity.
+    destruct (HD k y Ey) as [(m & Es & _) _ _ _ _ _ _]. rewrite Es, (from_is k y m Ey Es). reflexivity.
 Qed.
+Hypothesis Bg : c_begun K qs us t = N.
+Lemma c_begins : c_begun K qs us t = N. Proof. exact Bg. Qed.
+Lemma c_taking : HapTaken.taking K f = None.
+Proof.
+  apply (HccTwoLook.no_part _ _ _ _ _ _ _ c_front). assert (length (HapTaken.taken K f) = Dn) as -> by (eapply taken_len; eassumption). assert (length (c_places K qs us t) = c_begun K qs us t) as -> by (eapply ws_len; eassumption). rewrite c_done, c_begins. reflexivity.
+Qed.
+Lemma front_seen : seen_front K qs us t v1 = tobs N External (tq N (vqD cx) qF uF) (tr vrD (length LW) (e_no LW) (e_at LW) (fun k => fst (id k)) (fun k => req_method (qF k))).
+Proof.
+  assert (Lt : length (HapTaken.taken K f) = N) by (rewrite <- c_done; eapply taken_len; eassumption). assert (Lw : length (c_places K qs us t) = N) by (rewrite <- c_begins; eapply ws_len; eassumption).
+  assert (Pf : forall k, k < N -> place (qts ++ us) k = place qts k) by (intros k L; apply HapReads.place_front; exact (nth_lt _ _ _ (qts_at k L))).
+  assert (Et : HapTaken.taken K f = map (place qts) (seq 0 N)) by (apply list_is; [exact Lt|]; intros k L; exact (proj1 (c_taken k L))).
+  assert (Ew : c_places K qs us t = map (place qts) (seq 0 N)).
+  { apply list_is; [exact Lw|]. intros k L. assert (A : nth_error (c_places K qs us t) k = Some (fst (place (qts ++ us) k), Nat.min (snd (place (qts ++ us) k)) (length (h_c K e)))) by (eapply ws_at; try eassumption; rewrite c_begins; exact L).
+    rewrite A, (Pf k L), Nat.min_l by exact (proj2 (c_taken k L)). destruct (place qts k); reflexivity. }
+  unfold seen_front, front_look, tobs. rewrite c_taking, c_reads, Lt, Lw. unfold reqs. rewrite Lt, app_nil_r. unfold front_q, look_r. cbn [option_map]. rewrite Ew, Et, indexed_map, indexed_seq, !map_map. cbn [fst snd].
+  assert (Fa : forall k, k < N -> fin_of k LW = true) by (intros k L; apply fin_is; exact (out_fin k L)).
+  assert (Low : forall k x, nth_error LW k = Some x -> v_ans v1 k = vrD (Some (req_method (qF (ev_no x)))) (fst (fst (id k))) /\ v_got v1 k = vrD (Some (req_method (qF (ev_no x)))) (fst (fst (id k)))).
+  { intros k x Ex. destruct (from_at k x Ex) as (y & _ & <- & [(m & _ & _ & w & q & Ew' & En' & _ & Eq & Mq & _) _ _ _ A5 A6 _]). rewrite (nth_error_nth _ _ rq0 Eq), Mq. auto. }
+  f_equal.
+  - f_equal; apply q_rows; intros k L; destruct (q_at k L) as (_ & _ & _ & Q1 & Q2); (split; [exact (qts_at k L)|assumption]).
+  - f_equal; apply r_rows; intros k x Ex; apply (Low k x Ex).
+  - apply ended_all. intros k L. unfold HccTwoSeen.c_sent. rewrite (Pf k L), (proj2 (Nat.leb_le _ _) (proj2 (c_taken k L))). reflexivity.
+  - apply ended_all. intros k L. rewrite (Fa k L). reflexivity.
+  - apply ended_all. intros k L. rewrite (proj2 (Nat.ltb_lt _ _) L). reflexivity.
+  - apply ended_all. intros k L. rewrite (Fa k L). reflexivity.
+Qed.
+Theorem state_seen : seen_two K K0 qs us t v1 v2 = state_two.
+Proof. rewrite state_rest, front_seen. reflexivity. Qed.
 End Choice.
 
 (** IV935 to IV938: a state at rest is a list of rounds of the delta, and
     what IV-X shows of the state is what the rounds show. *)
-Theorem state_rounds px pu : exists l, Valid px pu (Sends cx) Gives l /\ Clean l /\ seen_two K K0 qs us t v1 v2 = pict (vqD cx) vrD External l.
+Theorem rested_rounds px pu : c_begun K qs us t = N -> exists l, Valid px pu (Sends cx) Gives l /\ Clean l /\ seen_two K K0 qs us t v1 v2 = pict (vqD cx) vrD External l.
 Proof.
-  destruct (choose rq0 Asked log asked) as (aF & HA). destruct (choose ((go_rsp, []), true) (Up aF) E (up_event aF HA)) as (iu & HU). destruct (choose ((go_rsp, []), true) (Down aF) lw (down_event aF HA)) as (id & HD).
-  destruct (table_cover _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (state_table aF HA iu id HU HD px pu)) as (l & Va & Cn & _ & P). exists l. split; [exact Va|]. split; [exact Cn|]. rewrite P. exact (state_seen aF HA iu id HU HD).
+  intros Bg. destruct (choose rq0 Asked log asked) as (aF & HA). destruct (choose ((go_rsp, []), true) (Up aF) E (up_event aF HA)) as (iu & HU). destruct (choose ((go_rsp, []), true) (Down aF) lw (down_event aF HA)) as (id & HD).
+  destruct (table_cover _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (state_table aF HA iu id HU HD px pu)) as (l & Va & Cn & _ & P). exists l. split; [exact Va|]. split; [exact Cn|]. rewrite P. exact (state_seen aF HA iu id HU HD Bg).
 Qed.
 End STATE.
+Lemma settled_rested t v1 : TRun t -> Env2 t -> Views1 K cx qs us t v1 -> Settled2 K qs us t -> Rested t.
+Proof. intros Rn En V1 St. split; [exact (proj1 St)|]. split; [eapply rest_done; eassumption|exact (proj2 (proj2 St))]. Qed.
+Theorem state_rounds t v1 v2 px pu : TRun t -> Env2 t -> Views1 K cx qs us t v1 -> HccXSeen.Views K cx K0 (t_e K t) v2 -> Settled2 K qs us t ->
+  exists l, Valid px pu (Sends cx) Gives l /\ Clean l /\ seen_two K K0 qs us t v1 v2 = pict (vqD cx) vrD External l.
+Proof. intros Rn En V1 V2 St. pose proof (settled_rested _ _ Rn En V1 St). eapply rested_rounds; try eassumption. exact (proj1 (proj2 St)). Qed.
 End GEN.
