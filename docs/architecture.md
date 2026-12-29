@@ -575,6 +575,7 @@ flowchart TD
 | `Core`（按八位组）⇄ `Core2`（按响应实例与生命周期）（SD-2.0-II） | 已证：`Core` 加上生命周期与来源条件蕴含 `Core2`（`TRDown.core_core2`），`Core2` 加上不重复交付与种类相同蕴含 `Core`（`TRDown.core2_core`）；两个执行域都能决定 `Core2`（`TRDecide.first_determined`、`TRDecide.made_determined`） | `theories/TRDown.v`、`theories/TRDecide.v` | 单代理，HTTP/1.1；历史须登记下游提交；两个域都预先排除了重复提交（`TRAudit.first_presumes`、`TRAudit.made_presumes`） |
 | 记录下游提交的执行 → 历史 → `Core2` 与客户端归档（SD-2.0-III） | 已证：历史由步骤读出且总是存在（`TRServe.exec_happened`）；核心成立当且仅当上行正确且下行四项成立（`TRServe.serve_core`）；再加上归档一致，客户端归档的内容都由自己的请求生成（`TRReader.client_right`） | `theories/TRServe.v`、`theories/TRReader.v`、`theories/TRAudit.v` | 单代理，一条下游 HTTP/1.1 连接；上行系统与客户端读法是参数 |
 | 任意读取规则的连接执行 `QARead.Run` → 联合历史（SD-2.0-IV） | 已证：不含跳过响应的执行与新系统的执行一一对应，事件相同（`TRLine.line_run`）；历史总是存在（`TRLine.line_happened`）；边界正确等价于源站读取的每一段都落在请求边界上（`TRLine.line_boundary`） | `theories/TRLine.v`、`theories/TRBoth.v` | 单条 HTTP/1.1 连接；规则须有进展（`TRLine.Orderly`）；历史没有跳过响应的动作 |
+| 完整代理的组合执行 `QAPair.Pair` → 核心的事件形式 `SafeE`（SD-2.0-V） | 已证：每个执行都有逐事件的叙述，上行事件与下行八位组不变（`TRPairs.tells`、`TRPairs.tell_wire`、`TRPairs.tell_octets`）；`SafeE` 的充要条件（`TRPairs.whole_safe`）；违反不可撤销（`TRPairs.whole_stays`）；单条连接上 `SafeE` 与 `CoreN` 等价（`TRSame.safe_core`） | `theories/TRSafe.v`、`theories/TRSame.v`、`theories/TRPairs.v` | 一条下游、任意多条上游 HTTP/1.1 连接；不可撤销要求上行读取规则满足 `QABound.Solid`；仍在到达的响应没有来源 |
 | HTTP/2 一个流的响应实例 → 下游提交（SD-2.0-II） | 已证：第 `j` 个实例是第 `j` 次提交，种类一致，生命周期总成立（`TRDownH2.answers_open`、`TRDownH2.stream_lives`） | `theories/TRDownH2.v` | 只对接实例身份；归属来源不由此得出 |
 | 两端各自合规的 HTTP/3 执行 → QPACK 解释一致 | 已证：联合不变式推出 `CountWindow`；SETTINGS 推出同一方向的容量一致；两个方向都解释一致；执行层不依赖安全定义与 REF | `theories/HFXH3Joint.v`、`theories/HFXH3Cap.v`、`theories/HFXH3JointEx.v` | 读方 `Final`；容量由 `Announces`、`Adopts` 绑定；0-RTT 依赖服务器义务 |
 | HF-X 的代理执行 → HCC-X v0.1 的两跳观察 → 错误交付（QA） | 已证单向：判为 Safe 时任意时刻都没有错误交付（`QASound.safe_sound`、`QASound.safe_prefixes`）；双向已否定（`QABlind.no_judge`） | `theories/QASound.v`、`theories/QACross.v`、`theories/QABlind.v` | 两跳都是 HTTP/1.1；任意代理程序与交错 |
@@ -582,6 +583,7 @@ flowchart TD
 | 以读取规则为参数的连接执行 ↔ HF-X（QA） | 已证双向相等，规则取标准值时（`QARead.run_std`）；任意规则下另有结构性质 | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v` | HTTP/1.1 单条连接 |
 | 两侧以读取规则为参数的代理执行 ↔ HF-X 的代理执行（QA） | 已证双向相等，两侧取标准规则时（`QAPair.qa_pair_std`） | `theories/QAPair.v` | 两跳 HTTP/1.1；任意代理程序与交错 |
 | 以读取规则为参数的代理执行 → SD-2.0 的历史（QA） | 边界分量已证等价（`QATold.boundary_all`、`QATold.boundary_up`）；其余分量没有对应 | `theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v` | 同上；规则取走非空内容 |
+| 带读取进度的连接执行 → 以读取规则为参数的执行（QA） | 已证：擦去进度就是原执行，原执行都可提升（`QAPace.pace_erase`、`QAPace.pace_lift`）；标准规则下不妨碍任何事件（`QAPace.pace_std`） | `theories/QAPace.v` | HTTP/1.1 单条连接，服务端读请求 |
 | HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
 `theories/HSH2Weave.v`（第二组补充）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
 `theories/HSH2Src.v`（HS644）用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`、`theories/HFXH2Ex.v` 的 `lost` 与 `early` 两条执行，以及（为 F290）`theories/XOneH2.v` 的 `rw_id`、`viol_of` 与本组的 `theories/HSH2Proj.v`。它不修改 HF、HCC-X 或其他研究线的任何文件。
@@ -591,6 +593,7 @@ flowchart TD
 `theories/HSH2Cond.v`（HS647）是本组的汇合点：它以 `theories/HSH2Stop.v` 的 `obs_wire` 为观察，用 `theories/HSH2Both.v` 的 `e1_read_all`、`e2_read_all` 把记录条件化归为执行上的条数事实，用 `theories/HSH2Proj.v` 的 `srv_of`、`ccovers` 作为服务器一侧的证据，再接 `theories/XOneH2.v` 的 `ideal`、`relabel`、`viol_of` 得到条件性的判定结论。
 `theories/HSH2Line.v`（HS648）是第二组的收口：它把 `theories/HFXH2Msg.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 的三条一般结论合成一条「协议自己给的」定理，并把 `theories/HFXH2PairEx.v` 的两条代理故事引进来，作为「连接事件决定不了响应来源」的反面证据。
 `theories/HSH2Bound.v`（HS649）把 `theories/HFXProxy.v` 与 `theories/HFXH2Front.v` 的代理执行接进来（`PRun`、`conns`、`Right2`、`DeliveredAs2`），用 `theories/HFXH2PairEx.v` 的两条故事给出否定结论，并对 `theories/HSH2Stop.v` 的 `obs_wire` 与 `theories/HSH2Proj.v` 的 `obs_chrono` 做判定比较，结论回写到 `theories/HSH2Cond.v` 的条件命名上。
+`theories/HSH2Core.v`（HS651）把 SD-2.0 的 `theories/TRDown.v` 只读地接进来：相位机（`TRDown.phase`、`TRDown.moves`、`TRDown.phase_of`、`TRDown.Living`）用的是 SD-2.0 自己的定义，承诺序列从 `theories/HFXH2Msg.v` 的消息切分读出，中止从 `theories/HSH2Proj.v` 的 `own_rst` 取，见证来自 `theories/HFXH2Ex.v` 的 `early`。HS 不改 `TRDown` 的任何东西。
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

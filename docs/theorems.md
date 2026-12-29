@@ -5593,6 +5593,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRBoth.both_right`、`TRBoth.both_core`、`TRBoth.both_stays`、`TRBoth.up_silent` | `CoreD` 排除客户端的错误归属；它的六项充要条件；不可修复；上行步骤不影响 `DownConsistent` | 一条下游连接；`both_stays` 要求写明来源的消息在那条响应读入之后开始 |
 | `TRLine.line_run`、`TRLine.line_happened`、`TRLine.line_boundary` | 任意读取规则的连接执行都有联合历史；边界正确的事件条件 | 规则满足 `TRLine.Orderly`；执行不含 `XcSkip`、`XcExtra` |
 | `TRStoryEx.overlap_fine`、`TRStoryEx.mixed_caught`、`TRStoryEx.two_wrongs`、`TRBoth.four_ways` | 不逐条写出时可对可错，归错仍被识别；两个错误可以抵消而判定仍不成立；上下游各自对错的四种情形 | 构造的执行 |
+| `TRMend.drop_verdict`、`TRMend.drop_core`、`TRMend.mend_stays`、`TRMend.new_right` | 完整写出后，放弃与关闭的判定相同；修订后的核心不可撤销，排除错误归属 | `drop_core` 要求打开的是最终响应 |
+| `TREach.covered_told`、`TREach.each_stays`、`TREach.serial_each` | 每个请求的消息逐条写出时，归档的每条响应都有定论；不可撤销；整条连接逐条写出时不增加要求 | 不满足 `Covered` 时为证据不足 |
+| `TRBook.book_boundary`、`TRBook.book_hop`、`TREnds.level_exact`、`TREnds.run_grounded` | 上行四项的事件条件，其中响应结束恒成立 | 前两项在 `TRLine` 有历史的执行上 |
+| `TRSafe.safe_right`、`TRSafe.safe_stays`、`TRSame.safe_core` | 事件形式的核心：充分、不可撤销，单条连接上与 `CoreN` 等价 | 等价要求执行不含跳过的响应 |
+| `TRPairs.whole_safe`、`TRPairs.whole_right`、`TRPairs.whole_boundary`、`TRPairs.wholly_stays` | 完整代理执行上的充要条件、端到端归属、与 `TRJoint.Boundary` 的联系、不可撤销 | 任意代理程序；后两条要求规则满足 `QABound.Solid` |
+| `TRForward.forwarded`、`TRForward.cut_through`、`TRPairsEx.cross_seen` | 实际转发时上下游错误的组合；每条连接都正确而代理还错响应 | 构造的抽象执行 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
@@ -5636,6 +5642,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `QATold.boundary_events`、`QATold.boundary_all` | 对应的历史满足 `Boundary`，当且仅当每条连接的请求边界都正确 | 规则取走非空内容（`QABound.Solid`） |
 | `QAPairEx.both_sides` | 下游、上游、双方的长度偏差都有组合执行，各自只影响所在的连接 | 抽象规则，具体代理程序 |
 | `QAPairEx.read_otherwise` | 边界与八位组来源都正确，读到的请求仍可以不同 | 具体执行，抽象规则 |
+| `QARefuse.framed_cutting` | SD 的边界条件等价于 QA 的边界条件加上“拒绝都放在请求起点且不越界” | `Solid` 且 `TRLine.Orderly` 的规则 |
+| `QARefuse.turned_std`、`QARefuse.refused_twice` | 标准规则下拒绝总是放对；放宽规则后两种记法的结论可以不同 | HF-X 任意执行；具体执行，抽象规则 |
+| `QARecv.recv_hf`、`QARecv.any_end` | 响应读取规则取标准值时与 HF-X 相同；HF 能读出响应的地方，换一个规则可以在已到达内容的任何别处结束，`TREnd.BadEnd` 成立 | HTTP/1.1 单条连接；抽象规则 |
+| `QAPace.pace_octets`、`QAPace.any_hand` | 服务端停在请求中间时，越过的内容是客户端写出的那个请求的开头；其中任何已到达的位置都可达 | HF-X 任意执行加进度步骤 |
 
 ## HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80）
 
@@ -5710,6 +5720,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH2Bound.v`
 
 `ProxyRun`、`story_runs`、`origin_not_from_conns`、`origin_hidden_from_a_served_client`、`chrono_no_reset`、`gives_up_states`、`gives_up_obs_differ`、`gives_up_open`、`no_reset_same_obs`、`sent_rst`、`heard_rst`、`reset_is_client_sent`、`sent_vs_heard`、`gives_up_not_faithful`。
+### `theories/HSH2Core.v`
+
+`sub_next`、`sub_phase_at`、`sub_phase`、`sub_phase_app`、`sub_phase_tale`、`step_open`、`step_close`、`ready_msg`、`ready_open`、`closed_b`、`subs_of`、`said_subs`、`subs_nil`、`subs_cons`、`subs_to`、`ends_cons`、`subs_front`、`living_parts`、`other_stream`、`said_living`、`phase_ends`、`subs_shape`、`no_tunnel`、`final_before_end_subs`、`reset_after_done_allowed`、`early_is_a_run`、`nothing_after_final`、`nothing_after_final_here`、`early_final_then_reset`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
