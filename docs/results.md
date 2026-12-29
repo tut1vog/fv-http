@@ -666,6 +666,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS658：两条并发请求，响应反序完成
 
 见 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md)。一条请求分不出正确归属与碰巧对上的归属，所以本轮按评审要求给出**异质请求、异质响应、反序完成**的见证 `theories/HSH3Two.v`：流 0 问 HF 的示例请求，流 4 问另一条（`HSH3Two.q2`，另一个 authority 与 path，合法性由 `HSH3Two.q2_valid` 证），两条请求都结束之后服务器**先**把流 4 的响应整条写完、客户端整条读完，**之后**才在流 0 上写第一个字节（`HSH3Two.answered_in_reverse`：此时 `said_frames AtServer 0 two_pre = []`）。三项异质性各有定理（`HSH3Two.request_fields_differ`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`），所以没有结论能靠内容相等或顺序巧合满足。`HSH3Two.read_per_stream` 给出四条等式：每条流上一端读到的正是对端在该条流上的记录，两条流同时开着且反序完成也不串；`HSH3Two.two_units` 证明八条记录都是请求流的单元记录，**两端在两条流上都合规**。按复审意见，字段块这次是**能解析**的：四个块都是 RIC 0、Delta Base 0 加静态表索引行（`HSH3Two.blocks_parse`），`XDec` 交付的正是各自块解析出的字段段，且都不欠确认（`HSH3Two.no_blocking_and_no_acknowledgement`）——但字段行**解码出来的字段**与写方认定的字段还没对上，那是 HS660 的。消息层：`HSH3Two.two_exchanges` 给出每条流上的一次交换（流 0 取自 `XH3.stream0`，流 4 由 `HSH3Two.exch2`）。**归属仍未建立**：服务器为什么把某条响应写进某条流不在 `XRun` 里（F311、F312）。
+### HS659：同一条执行里两端对消息的解释一致
+
+见 [`hs-vi-c-h3same-v1.md`](hs-vi-c-h3same-v1.md)。前四轮都停在字段以下，一个 HEADERS 帧**是什么意思**没有碰，因为那由 QPACK 决定、而 QPACK 走自己的 lane。`theories/HSH3Same.v`（新建，11 条）把这一步接上，前提摆在明处：执行域 `HSH3Same.H3Both` 是 `HSH3Dom.H3Dom` 再加三项——写方按 `HFXH3Plays.Out` 出、读方按 `HFXH3Plays.In_` 入、两端同一个最大表容量，以及 `HFXH3Plays.CountWindow`。域是**按方向**给的（两个方向各有自己的表），`HSH3Same.both_directions` 才把请求方向与响应方向合起来，而且两个方向各带自己的最大容量（F326：容量是分别协商的，不共用一个参数）。结论：`HSH3Same.units_prefix` 把 HS655 的八位组前缀提升到**单元序列**一层；`HSH3Same.fields_as_declared` 说读方交付的每个字段段都是写方在该段所指的流上、在交付所指的位置上作为 HEADERS 帧写出的，写方认定它携带的字段恰好就是交付的那些，所以同一条执行里一个字段段只有一种读法；`HSH3Same.delivered_frame_was_said`、`HSH3Same.delivered_frame_in_record` 把它接回 HS656 的帧记录（`HSH3Inst.said_frames`）；`HSH3Same.delivery_unique` 说同流同位置的两次交付字段相同。非空性按 F318 跟随本轮的域：`HSH3Same.ex_is_both` 证 `HFXH3Ex.ex_t` 落在域内（`HFXH3Ex.example_run`、`HFXH3Ex.client_writes`、`HFXH3Ex.server_reads`、`HFXH3Ex.ex_window`），`HSH3Same.ex_fields_agree` 在它上面得到 `HFXH3Ex.example_agrees` 那条结论。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1243,6 +1246,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - IV931–IV940（IV-XI，语义差分试点）：IV-X 的每个静止状态，都能由 HF-X 代理执行加两条转换规则与一个关联条款得到，两跳观察完全相等（`DeltaFinal.state_cover`）。由与实现无关的协议定理 `DeltaTwo.two_safe` 得出这些状态安全，不用 IV-X 的安全定理，v0.1 与 v0.2 判定都成立（`DeltaFinal.state_safe`）。标准的通信语义本身不约束代理把响应还给谁：线上相同的两条执行，一条安全，一条违反（`DeltaWit.crossed_run`）。只覆盖静止状态，边界是精确的（`DeltaClauses.covered_iff`）；这一个实例没有显示证明上的净节省
 - IV941–IV950（IV-XII-A，独立于安全定义的执行语义）：IV-X 的一次运行中，客户端到 HAProxy、HAProxy 到 nginx 两条连接各有一条带读取进度的 HF-X 执行，请求与响应两个方向都在内，不要求静止；程序继续运行时，两条执行从原处一起延伸，跨跳关联不变（`DeltaBoth.two_on`），不同的未来共用同一前缀（`DeltaBoth.two_fork`）。延伸要求途中每个状态都在域内，HAProxy 转发的请求不带 `Connection: close`。四种未来的例子 `DeltaForkEx.four_futures` 在 HF-X 层；实现运行上的例子中移动的只是客户端。HAProxy 记录的每个最终响应的来源，在可达状态上有状态转换与流对象给出的见证（`DeltaBoth.declared_actual`），还没有联系到给定的执行历史。证明不依赖任何 SD 定义，由脚本检查。三种延伸在 HF-X 中没有事件（`DeltaMute`），须排除；两条连接上事件的先后没有陈述
 - IV951–IV960（IV-XII-B，响应执行语义）：IV-X 的模型加上响应方向的六个字段：HAProxy 与客户端检查到哪里，HAProxy 的输出写出多少，两条连接何时关闭、何时被观察到。去掉它们就是原来的运行，原来的每条运行也都能加上它们（`RplyPlus.path_down`、`RplyPlus.path_up`）。观察到关闭推出写方已经关闭且字节全部到达（`RplyPlus.eof_closed`）。在任意给定的执行历史中，每个标有来源的最终响应和每个 1xx，都由其中一步放进 HAProxy 的输出缓冲区，内容由同一历史中更早的一步读入同一个流对象（`DeltaPast.final_past`、`DeltaPast.interim_past`）；实际发送哪些字节没有说。两个读方的位置落在 HF-X 执行的确定区间内，解析器确认的终点就是生成的终点（`DeltaReply.up_looks`、`DeltaReply.down_looks`）。nginx 与 HAProxy 各自实际移动的非静止运行上，同一对执行依次延伸（`DeltaReplyWit.both_move`）。模型不含 HAProxy 在响应到齐之前就开始转发
+- IV961–IV970（IV-XII-C，跨两条连接的联合执行）：对给定的实现历史，客户端到 HAProxy、HAProxy 到 nginx 两条 HF-X 执行有一个共同的先后次序，由历史的步骤给出，同一步内两条连接上的事件不排先后（`DeltaJoint.joint_there`）。历史延长时，已有的每个联合执行都能接着延长，原有的事件、先后与来源不变（`DeltaJoint.joint_on`）。从初始状态开始的历史中，响应的生成严格晚于读到它的来源（`DeltaJoint.source_first_start`），来源就是 IV-XII-B 在同一历史中找到的读入步骤（`DeltaJoint.joint_past_origins`）；每个字节的发送晚于它所属响应的生成，归属唯一（`DeltaJoint.sent_later`）；关闭与观察到末尾之后仍能延伸（`DeltaSent.d_step`、`DeltaSent.u_step`）。每一步须满足 `DeltaSent.DFol` 与 `DeltaSent.UFol`，它们排除 HF-X 没有事件的行为。已有联合执行证明覆盖先完成上游响应读取、再生成下游响应的执行域。它对响应流式转发尚无结论
 - HS468–HS470（HS-V-B，F208）：客户端的记录表与区间只从它自己的读取事件产生（`ic_ev`、`ic_ev_recs`、`ic_ev_labels`、`ic_ev_count`），并在此基础上证明条数、非空、顺序与落在已收字节之内（`ic_ev_spec`）；在完成的组上这些区间就是该组文本按响应切开的区间（`ic_meets_group`、`piece_chunks`、`byclose_not_interim`）。
 - HS471–HS472（HS-V-B，F208）：一组响应的文本只有一种按响应的切分（`chunks_unique`、`chunks_one`、`group_spans_unique`）；写出这一侧的实例表由组数据构造（`ig_of`、`inst_at_ig_of`、`inst_at_ig_of_lt`、`inst_at_ig_of_ge`、`groups_data`）；在受限域上每个已完成的组里两侧的区间表相等（`ev_meets_ig`）。
 - HS473（HS-V-B）：单连接装配 `one` 下 HCC v1 的三项条件与四个判定的等价归约（`one_wf`、`one_complete`、`one_cons`、`one_safe`、`one_viol`、`one_gap`、`one_ill`），代理相关义务由构造消除（`one_hx`、`one_crs`、`one_cvw`）。
@@ -1472,6 +1476,9 @@ HS644 只在 HS642 那条执行上证过「把响应的键移离它那条流就�
 ### 异质、反序、不串：`HSH3Two.two_requests_reverse_order`
 
 两条内容不同的并发请求，两条内容不同的响应，按与请求相反的顺序完成（流 4 的响应整条写完并被读完时，服务器在流 0 上一个字节都还没写），而每条流上读到的仍正是对端在该条流上的记录，两端在两条流上都在单元层合规，两条流各自构成 HF 的一次交换，四个字段块都能过 `HFQpackWire.parse_section`。这条见证挡住了「内容相等」或「恰好按序交付」对归属证明的遮掩，但它本身**不**证明归属。
+### 字段段只有一种读法：`HSH3Same.fields_as_declared`、`HSH3Same.delivery_unique`
+
+在两端都按 HF 的 QPACK 规则出入、共用最大表容量且插入计数在窗口内的 HTTP/3 执行里，读方交付的每个字段段都来自写方在那条流、那个位置上写出的 HEADERS 帧，携带的字段就是写方认定的字段；同流同位置的两次交付字段相同。`HSH3Same.units_prefix` 把承载从八位组提升到单元序列。`HSH3Same.ex_is_both` 给出域内的可达执行。这些都不是归属：响应为哪条请求而生成仍是 OPEN。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

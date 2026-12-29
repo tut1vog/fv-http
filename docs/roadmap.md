@@ -340,7 +340,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-X-FINAL（IV921–IV930） | 完成，已总验收：IV-X 闭合，最终定理冻结，IV 全线暂停主动扩展。总报告汇总主定理、可信前提、C 合同与源码阅读的界线、见证、开放义务与重启条件 | [`iv-x-final.md`](iv-x-final.md) |
 | 具体实现验证 IV-XI（IV931–IV940） | 完成。用户裁决：技术上记为 A（限静止状态），处置按 B：在静止状态上，执行覆盖、观察相等与协议安全定理的复用都已证明；单个实例没有净节省。不自动追加阶段 | [`iv-xi.md`](iv-xi.md) |
 | 具体实现验证 IV-XII-A（IV941–IV950） | 完成，结果 B：两条连接双向、非静止的执行对应沿运行有条件地延伸，身份保持，最终响应的来源有见证；联合的先后与三种 HF-X 没有事件的延伸仍是缺口 | [`iv-xii-a.md`](iv-xii-a.md) |
-| 具体实现验证 IV-XII-B（IV951–IV960） | 完成，结果 B：响应读取进度与关闭的三个时刻，与原模型的投影两个方向都成立；1xx 与最终响应在给定历史中的来源（IV-O428、IV-O430 解决）；两个程序实际移动的见证。下一阶段 IV-XII-C（IV961–IV970，联合执行对应，承接 IV-O425）已批准 | [`iv-xii-b.md`](iv-xii-b.md) |
+| 具体实现验证 IV-XII-B（IV951–IV960） | 完成，结果 B：响应读取进度与关闭的三个时刻，与原模型的投影两个方向都成立；1xx 与最终响应在给定历史中的来源（IV-O428、IV-O430 解决）；两个程序实际移动的见证。发送与关闭的延伸由 IV-XII-C 承接 | [`iv-xii-b.md`](iv-xii-b.md) |
+| 具体实现验证 IV-XII-C（IV961–IV970） | 完成，结果 B：给定历史的联合执行，覆盖、持续延伸、跨跳先后与实际发送（IV-O425、IV-O431 在域内解决）；新步骤已在目标版本源码上人工核实。下一阶段 IV-XII-D（IV971–IV980，响应流式转发，承接 IV-O433 与 IV-O434）已批准 | [`iv-xii-c.md`](iv-xii-c.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
 | HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步） | `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered`、`HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back`、`HSFree.jrun_steady_idle_unanswered`、`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`、`HSFree.idle_unanswered_weaker`。后续：把两个条件在**可达运行**上分开，以及 HS274 本身的判定 | `theories/HSFree.v`（17 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
@@ -600,6 +601,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS656（请求流两个方向的身份）：`HSH3Inst.frames_carried`、`HSH3Inst.dir_named_by_stream`、`HSH3Inst.request_and_response_differ`、`HSH3Inst.exchange_on_one_stream`、`HSH3Inst.exchange_is_on_a_request_stream`、`HSH3Inst.said_nil`、`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`、`HSH3Inst.frames_closed_after_fin`、`HSH3Inst.frames_closed_after_reset`、`HSH3Inst.bare_is_a_run`、`HSH3Inst.bare_has_no_instance`；F311、F312、F313、F315 的整改。
 - HS657（单请求完整执行及非空见证）：`HSH3One.one_is_a_run`、`HSH3One.one_units`、`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record`、`HSH3One.nothing_left_unread`、`HSH3One.one_request_events`、`HSH3One.one_response_events`、`HSH3One.one_exchange`、`HSH3One.one_both_ended`、`HSH3One.one_exchange_on_the_records`、`HSH3One.one_request_carried_whole`；F316、F317 的整改：`HSH3One.blocks_do_not_parse`、`HSH3One.no_acknowledgement_owed`。
 - HS658（并发与反序见证）：`HSH3Two.q2_valid`、`HSH3Two.exch2`、`HSH3Two.two_is_a_run`、`HSH3Two.UnitsOK`、`HSH3Two.two_units`、`HSH3Two.blocks_parse`、`HSH3Two.blocks_decode_not_declared`、`HSH3Two.no_blocking_and_no_acknowledgement`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`、`HSH3Two.request_fields_differ`、`HSH3Two.answered_in_reverse`、`HSH3Two.read_per_stream`、`HSH3Two.two_request_events`、`HSH3Two.two_response_events`、`HSH3Two.two_exchanges`、`HSH3Two.two_requests_reverse_order`。
+- HS659（同一执行内两端解释一致）：`HSH3Same.H3Both`、`HSH3Same.both_is_a_run`、`HSH3Same.units_prefix`、`HSH3Same.fields_as_declared`、`HSH3Same.said_at`、`HSH3Same.delivered_frame_was_said`、`HSH3Same.delivered_frame_in_record`、`HSH3Same.delivery_unique`、`HSH3Same.both_directions`、`HSH3Same.ex_ids`、`HSH3Same.ex_is_both`、`HSH3Same.ex_fields_agree`。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
