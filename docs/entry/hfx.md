@@ -387,6 +387,54 @@
 <!-- entry guide-paths 8620 -->
 - 想描述上游是 HTTP/2 或 HTTP/3 的代理：读 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)（HF-X-IX）。先读第一节的接口表与第八节的边界，再读 `theories/HFXBack.v` 的 `back`、`BStep` 与 `one_source`；具体执行从 `theories/HFXBackEx.v` 的 `story2` 与 `h2_whole` 读起。
 
+<!-- entry results-main 1505 -->
+- **HF-X 补充：响应增量生成语义（G9，HFX120–HFX128、HFX132–HFX134），待复审。** 应 IV-O437 的要求，服务器可以先确定响应的头部与定界方式，再逐次增加当时才确定的正文，最后结束或中止（`HXGrow.IRun`）。属于差分执行语义，标准语义没有改动。原有执行都可嵌入（`HXGrow.grow_embed`）；没有未完成的响应时，对应到规则与终态都相同的原执行（`HXGrow.grow_whole`）。同一条写到一半的执行可以继续到任何能完成它的正文（`HXGrowFact.two_futures`），标准规则下包括任何等长的正文（`HXGrowStd.any_length`）；一次给出全文的执行做不到（`HXGrowFact.whole_fixed`）。完整结束、中止与连接提前关闭是三个不同的事实。标准执行域 `HXGrowFrame.SRun` 要求定界标签与方法、状态码和响应字段一致，标签因此就是八位组实际结束的方式（`HXGrowFrame.finish_octets`）。见 [`hf-x-g9.md`](hf-x-g9.md)。
+
+<!-- entry results-proved 1705 -->
+- HF-X 补充 G9：响应逐步生成的执行，原有执行可嵌入；写出的内容总是已生成内容的前缀（`HXGrow.written_generated`）；每个响应编号唯一，至多结束一次（`HXGrowFact.start_once`、`HXGrowFact.end_once`）；有确定长度的响应开始写出后，结束位置已确定（`HXGrowFact.frame_finish`）；没有未完成的响应时，标准规则下最终性与 `vdone` 一致（`HXGrowFact.grown_vdone`）；标准响应规则下，每个非分块响应都有唯一一致的定界标签（`HXGrowFrame.right_label`、`HXGrowFrame.agree_one`）。全部不含公理。
+
+<!-- entry theorems-lines 3905 -->
+
+## HF-X 补充：响应增量生成语义（G9，HFX120–HFX128、HFX132–HFX134）
+
+见 [`hf-x-g9.md`](hf-x-g9.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXGrow.grow_embed`、`HXGrow.grow_hf`、`HXGrow.answer_in_steps` | 原有执行可嵌入；一次给出的响应等于开始、任意切分地增加、结束 | 最后一条要求响应文本是头部加正文 |
+| `HXGrow.grow_whole`、`HXGrow.grow_hf_back` | 对应到规则与终态相同的原执行，标准规则下是 `HFXRun.XRun` | 没有未完成或已中止的响应 |
+| `HXGrow.grow_back` | 对每一个能完成它的正文，都有一条对应的原执行 | 无 |
+| `HXGrow.grow_written`、`HXGrow.written_generated` | 写出的内容是已生成内容的前缀 | 无 |
+| `HXGrowStd.any_length`、`HXGrowStd.any_close` | 一种正文能完成响应，则任何等长的正文（以关闭结束时任何正文）也能 | 响应写出规则取标准值，没有 `Transfer-Encoding`；后者还要求没有 `Content-Length` |
+| `HXGrowFact.open_from`、`HXGrowFact.finish_from`、`HXGrowFact.goes_on` | 只追加，已生成的部分不变 | 无 |
+| `HXGrowFact.start_once`、`HXGrowFact.end_once`、`HXGrowFact.not_both`、`HXGrowFact.fate` | 响应编号唯一；仍在生成、已中止、已结束三者之一 | 无 |
+| `HXGrowFact.all_futures`、`HXGrowFact.two_futures` | 同一条执行可以继续到每一种能完成响应的正文，并全部写出 | 响应仍在生成 |
+| `HXGrowFact.whole_fixed` | 一次给出全文的执行中，下一个八位组在一切后续中相同 | 有内容待写 |
+| `HXGrowFact.stopped_stays`、`HXGrowFact.never_whole`、`HXGrowFact.cut_stays` | 中止后不再生成；定长响应中止后永远写不满；提前关闭后不再生成也不再写出 | 无 |
+| `HXGrowFact.frame_kept`、`HXGrowFact.frame_finish`、`HXGrowFact.frame_sender` | 发送方在正文生成之前就确定结束位置，与 `HXPledge.Sender_pledge` 对应 | 无正文或定长，已写出至少一个八位组 |
+| `HXGrowFact.ipledged_kept`、`HXGrowFact.ipledged_one`、`HXGrowFact.iserver_settled`、`HXGrowFact.iclient_settled` | 读取方的承诺保留、唯一；读取规则已确定长度时只能在该处结束 | 后两条要求规则在当前状态确定长度 |
+| `HXGrowFact.open_not_final`、`HXGrowFact.final_whole`、`HXGrowFact.grown_vdone` | 未完成的响应没有给出最终响应；其余情形与 `HXFinal.Server_final`、`vdone` 一致 | 后两条要求没有未完成或已中止的响应；最后一条要求标准规则 |
+| `HXGrowEx.open_to_all`、`HXGrowEx.or_given_up`、`HXGrowEx.not_at_once` | 同一条写到一半的执行，可以以任何两个字节结束，也可以中止；一次给出全文的执行不能 | 全部标准规则的实例 |
+| `HXGrowEx.close_alike` | 以关闭结束的响应，结束与中止在连接上相同 | 任意规则 |
+| `HXGrowFrame.agree_one`、`HXGrowFrame.length_not_close`、`HXGrowFrame.length_agrees` | 与响应字段一致的定界标签至多一个；有 `Content-Length` 时不是以关闭结束 | 后两条要求没有 `Transfer-Encoding`；最后一条还要求该方法与状态码下有正文 |
+| `HXGrowFrame.right_label`、`HXGrowFrame.right_steps` | 标准规则允许的响应都有一致的标签；一次给出的响应可以用它逐步生成 | 响应规则取标准值；响应不是分块编码 |
+| `HXGrowFrame.right_octets`、`HXGrowFrame.finish_octets`、`HXGrowFrame.no_false_close` | 标签一致时，它就是八位组实际结束的方式 | 前两条要求响应规则取标准值；后两条要求执行属于 `SRun` |
+| `HXGrowFrame.seen_length`、`HXGrowFrame.seen_close`、`HXGrowFrame.finish_unseen` | 已生成、已写出、对端已看到结束三者的关系 | 无 |
+| `HXGrowFrameEx.closing_run`、`HXGrowFrameEx.closing_only`、`HXGrowFrameEx.mislabelled` | 定长响应发送后关闭，标签仍是定长；误标的执行不属于 `SRun` | 全部标准规则的实例 |
+
+<!-- entry limitations-scope 3799 -->
+
+- **响应增量生成语义（HF-X 补充 G9）**：只涉及 HTTP/1.1 一条连接的响应方向，一次生成一个响应，不含 chunked、HTTP/2、HTTP/3 与代理的联合执行。中止后不能在同一连接上开始下一个响应（G2 的这一部分没有做），也没有与错序写出（G4）合并。读取方的承诺 `HXGrowFact.IReader_pledge` 以增量执行的后续定义，没有证明它与 `HXPledge.Reader_pledge` 相同。`HXGrow.grow_back` 选出的原执行只用于证明，不表示服务器事先知道全文。`HXGrow.IRun` 不检查定界标签是否正确，讨论标准行为要用 `HXGrowFrame.SRun`；分块编码的响应没有一致的标签。
+
+<!-- entry roadmap-done 2305 -->
+| HF-X 补充：响应增量生成语义（G9，IV-O437，HFX120–HFX128、HFX132–HFX134），待复审 | 先定头部与定界，再逐次增加正文；原执行可嵌入；同一前缀承接不同正文；结束、中止、提前关闭分开；边界承诺与最终性 | [`hf-x-g9.md`](hf-x-g9.md) |
+
+<!-- entry architecture-relations 7365 -->
+| 一次给出全文的执行 → 响应增量生成的执行 → IV-XII | 已证：原执行可嵌入；没有未完成的响应时对应到规则与终态相同的原执行；其他情形对每一种完成方式各有一条 | `theories/HXGrow.v`、`theories/HXGrowStd.v`、`theories/HXGrowFact.v`、`theories/HXGrowEx.v`、`theories/HXGrowFrame.v`、`theories/HXGrowFrameEx.v` | 正文与上游到达内容的关系由 IV-XII-E 建立 |
+
+<!-- entry guide-paths 8625 -->
+- 想描述头部已写出、正文还在到达的响应：读 [`hf-x-g9.md`](hf-x-g9.md)。先读第二节的四个事件，再读 `theories/HXGrow.v` 的 `IStep`、`grow_back` 与 `grow_on`；实例从 `theories/HXGrowEx.v` 的 `open_to_all` 读起。
+
 <!-- entry results-main 1502 -->
 - **HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108、HFX118–HFX119），待评审。** 属于差分执行语义，标准语义没有改动。服务器怎样写响应、客户端把哪个响应当作最终响应，都成为可替换的规则（`HXReply.GRun`），取标准值时与原来的执行双向相同（`HXReply.reply_std`、`HXReply.reply_hf`）。发送方与读取方的边界承诺分别是执行中的事实（`HXPledge.Sender_pledge`、`HXPledge.Reader_pledge`），互不比较；读取方的承诺要求已读到头部、此后只能在一处结束、并且确能到达，单纯等待不算。有执行说明两方的承诺可以不同，而此时还没有取走任何消息（`HXPledgeEx.two_pledges`、`HXPledgeEx.two_pledges_back`）。服务器给出最终响应（`HXFinal.Server_final`，包括在读完正文之前）与结算请求（`HXReply.Server_done`）是两个事实；标准规则下前者与原有的 `vdone` 一致（`HXFinal.final_vdone`）。见 [`hf-x-g356.md`](hf-x-g356.md)。
 
@@ -466,6 +514,33 @@
 
 <!-- entry guide-paths 8621 -->
 - 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
+
+<!-- entry results-main 1506 -->
+- **HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），待评审。** 请求方向上，服务器正在读正文时，`HXPledge.Reader_pledge` 与 SD-TR 的 `TRPledge.Held_here` 等价（`HXPledgeTR.pledge_iff`），对一切客户端成立的 `HXPledgeTR.Firm_pledge` 与核心条件使用的 `TRPledge.Pledged` 等价（`HXPledgeTR.firm_iff`），前者不足以推出后者（`HXPledgeTR.not_firm`）；写出方的承诺与 SD-TR 登记的边界只差“至少写出一个八位组”，而读取方已形成承诺时这一点必然成立（`HXPledgeTR.sender_iff`、`HXPledgeTR.reader_sent`）。回答次序可替换的执行另有自己的承诺，与放宽规则下的承诺都成立时结束位置相同（`HXOrderPledge.order_agrees`），标准次序下等价（`HXOrderPledge.order_pledge_std`）。见 [`hf-x-f336.md`](hf-x-f336.md)。
+
+<!-- entry theorems-lines 3906 -->
+
+## HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131）
+
+见 [`hf-x-f336.md`](hf-x-f336.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXPledgeTR.pledge_tr` | HF 的读取方承诺推出 SD-TR 的 `Held_here` | 请求方向；其余四条规则取标准值；服务器规则满足 `QABound.Solid` |
+| `HXPledgeTR.tr_pledge`、`HXPledgeTR.pledge_iff`、`HXPledgeTR.pledge_hf` | 反方向与等价 | 同上，且服务器正在读请求正文 |
+| `HXPledgeTR.firm_iff`、`HXPledgeTR.firm_tr` | 对一切客户端成立的承诺与 SD-TR 核心条件使用的 `TRPledge.Pledged` 等价；一旦形成，就进入 SD-TR 的登记 | 第一条同上；第二条不要求正在读正文 |
+| `HXPledgeTR.not_firm` | 只对这一个客户端成立的承诺，不足以推出 `TRPledge.Pledged` | 任意头部规则下的一条具体执行 |
+| `HXPledgeTR.sender_iff`、`HXPledgeTR.reader_sent` | 写出方的承诺等于 SD-TR 登记的边界加上已写出至少一个八位组；读取方已形成承诺时后者成立 | 请求方向；其余四条规则取标准值；第二条还要求 `QABound.Solid` |
+| `HXOrderPledge.opledged_kept`、`HXOrderPledge.opledged_one` | 次序可替换的执行中，承诺保留且唯一 | 无 |
+| `HXOrderPledge.order_agrees`、`HXOrderPledge.order_from_plain` | 与放宽规则下的承诺结束位置相同；后者在消息仍能取走时推出前者 | 无 |
+| `HXOrderPledge.order_pledge_std` | 与相同规则下的 `HXPledge.Reader_pledge` 等价 | 标准次序 |
+
+<!-- entry limitations-scope 3794 -->
+
+- **读取方承诺的对应（HF-F336、HF-F340）**：与 SD-TR 的等价只在请求方向、服务器正在读正文、其余四条规则取标准值时证明；“正在读正文”是否必要没有证明。没有证明次序可替换的执行中的承诺必定是放宽规则下的承诺。
+
+<!-- entry roadmap-done 2306 -->
+| HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），待评审 | 与 SD-TR 的两种承诺在请求方向分别等价；写出方的差别；次序可替换的执行中的承诺 | [`hf-x-f336.md`](hf-x-f336.md) |
 
 <!-- entry results-main 1504 -->
 - **HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），待评审。** 属于差分执行语义，标准语义与先进先出定理没有改动。服务器生成响应与写出响应成为两个事件，回答次序是可替换的规则（`HXOrder.ORun`），取标准次序时与原来的执行双向相同（`HXOrder.order_std`、`HXOrder.std_order`）。来源（`HXOrder.Made`）、写出位置与客户端的归属（`HXOrder.Credited`）互不推导。读写与分帧都合规、只有次序不同时，有执行把一个请求的响应归给另一个请求；两条响应内容相同时，连接上的事件与正确配对的执行逐项相同（`HXOrderEx.no_look`）。见 [`hf-x-g4.md`](hf-x-g4.md)。
