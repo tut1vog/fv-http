@@ -15,7 +15,9 @@
       The first response comes from the first message of nginx, the second from
       the second, each read before.  With the two origins exchanged, with or
       without the moments they were read at, it is no joint execution of this
-      run, whatever its events are;
+      run, whatever its events are.  This checks that a joint execution
+      cannot change the origins that the given history has.  It does not say
+      that SD finds a wrong origin, nor that a run of the programs has one;
     - [moving]: the history alone.
 
     Runs of function models: no octet was sent to a real program.  No
@@ -213,10 +215,10 @@ Theorem joint_moves : exists g n k J, DOM g (S n) /\ k + 3 <= n /\ JREL g (S n) 
   (* the client never sent the end of its request *)
   (forall i, i <= S n -> outs ToServer (dn J i) = hd2) /\
   (* where the two come from *)
-  exists r0 m0 r1 m1, j_causes J = [Cause 0 r0 m0; Cause 1 r1 m1] /\ r0 < m0 <= k /\ r1 < m1 <= k /\ m0 < m1 /\
+  exists r0 m0 r1 m1, j_causes J = [Cause 0 r0 m0; Cause 1 r1 m1] /\ 0 < r0 < m0 /\ m0 <= k /\ 0 < r1 < m1 /\ m1 <= k /\ m0 < m1 /\
     (forall J', JREL g (S n) J' -> j_causes J' = j_causes J) /\ (forall J', j_causes J' = [Cause 1 r0 m0; Cause 0 r1 m1] -> ~ JREL g (S n) J') /\ (forall J', j_causes J' = [Cause 1 r1 m0; Cause 0 r0 m1] -> ~ JREL g (S n) J').
 Proof.
-  destruct moving as (g & n & k & D & Ln & (_ & Z2) & (A1 & A2) & (B1 & B2) & (C1 & C2) & (E1 & E2) & F1 & F2 & F3 & F4 & F5 & F6 & F7).
+  destruct moving as (g & n & k & D & Ln & (Zr & Z2) & (A1 & A2) & (B1 & B2) & (C1 & C2) & (E1 & E2) & F1 & F2 & F3 & F4 & F5 & F6 & F7).
   assert (X : exists J, JREL g (S n) J) by (eapply joint_there; [..|exact D]; facts). destruct X as (J & A). exists g, n, k, J.
   assert (Sh : forall i, i <= S n -> DShown unit ck sd (g i) (dn J i) /\ UShown unit cd su (g i) (up J i)) by (intros i Li; eapply joint_shows; [..|exact D|exact A|exact Li]; facts).
   assert (Ot : forall i, i <= S n -> length (outs ToClient (dn J i)) = pl_out unit (g i)).
@@ -233,13 +235,13 @@ Proof.
   assert (Sr : forall p c, Caused unit g (S n) p c -> ca_made c <= k -> exists x, nth_error W1 p = Some (x, Some (ca_src c))).
   { intros p c ((x & Ex) & _) Lc. exists x. rewrite <- A1. assert (Y : exists y, lw (pl_t unit (g k)) = lw (pl_t unit (g (ca_made c))) ++ y) by (assert (Z : (exists y, lw (pl_t unit (g k)) = lw (pl_t unit (g (ca_made c))) ++ y) /\ exists y, lr (pl_t unit (g k)) = lr (pl_t unit (g (ca_made c))) ++ y) by (eapply logs_mono; [exact H|lia]); exact (proj1 Z)). destruct Y as (y & ->). apply nth_old. exact Ex. }
   destruct (Sr 0 _ C0' Lm0) as (x0 & X0). destruct (Sr 1 _ C1' Lm1) as (x1 & X1). cbn [ca_src] in X0, X1. injection X0 as _ <-. injection X1 as _ <-.
-  destruct C0' as (_ & _ & (M0 & _) & _ & N0), C1' as (_ & _ & (M1 & M2) & _ & N1). cbn [ca_made ca_read] in *.
+  destruct C0' as (_ & _ & (M0 & _) & (V0 & _) & N0), C1' as (_ & _ & (M1 & M2) & (V1 & _) & N1). cbn [ca_made ca_read] in *.
   assert (Z0 : m0 <> 0) by (intros ->; lia). assert (Z1 : m1 <> 0) by (intros ->; lia).
   assert (Lt : m0 < m1).
   { destruct m1 as [|i]; [congruence|]. pose proof (step_logs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (proj2 H i ltac:(lia))) as St.
     assert (Li : 1 <= length (lw (pl_t unit (g i)))) by (destruct St as [(Q & _)|((_ & (y & Q)) & _)]; rewrite Q in M1; [lia|rewrite length_app in M1; cbn in M1; lia]).
     destruct (jr_cause _ _ _ _ _ _ _ _ _ _ A 0 (Cause 0 r0 m0) ltac:(rewrite Ej; reflexivity)) as (_ & _ & (_ & V) & _). cbn [ca_made] in V. destruct (Nat.le_gt_cases m0 i) as [|Q]; [lia|]. specialize (V i Q). lia. }
   assert (Cs : forall J', JREL g (S n) J' -> j_causes J' = [Cause 0 r0 m0; Cause 1 r1 m1]) by (intros J' A'; rewrite <- Ej; symmetry; eapply causes_same; [exact H|exact A|exact A']).
-  exists r0, m0, r1, m1. split; [reflexivity|]. split; [lia|]. split; [lia|]. split; [exact Lt|]. split; [exact Cs|]. split; intros J' E' A'; rewrite (Cs J' A') in E'; discriminate E'.
+  exists r0, m0, r1, m1. assert (Y0 : r0 <> 0) by (intros ->; lia). assert (Y1 : r1 <> 0) by (intros ->; lia). split; [reflexivity|]. do 4 (split; [lia|]). split; [exact Lt|]. split; [exact Cs|]. split; intros J' E' A'; rewrite (Cs J' A') in E'; discriminate E'.
 Qed.
 End Joint.

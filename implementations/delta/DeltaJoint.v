@@ -23,6 +23,12 @@
     - [joint_on]: from every joint execution of a history, each longer
       history is reached by more parts and more causes.  Nothing that was
       there changes ([Extends], [kept_events], [kept_order]);
+    - [caused_past], [joint_past_origins]: in a history from the start the
+      cause is what [DeltaPast] finds: the step that read the message into a
+      stream object, the step that took it out of the same object, and
+      between them [Kept] or [Queued], which do not mention the record of
+      what was generated.  [caused_from]: so also for a
+      later beginning, if the message is read after it;
     - [Prec]: the order of the events, across the connections too: by the
       step, and within one step only along one connection.  Two events of
       one step on different connections are not ordered ([same_step_open]);
@@ -200,7 +206,11 @@ Definition Goes (g : nat -> plus) (M : nat) : Prop := PRun (g 0) /\ forall k, k 
 Lemma phist_goes g M : PHist g M -> Goes g M. Proof. intros (G0 & S0). split; [rewrite G0; constructor|exact S0]. Qed.
 Lemma goes_run g M : Goes g M -> forall k, k <= M -> PRun (g k).
 Proof. intros (G0 & S0). induction k as [|k IH]; intros L; [exact G0|]. eapply PLS; [apply IH; lia|apply S0; lia]. Qed.
-Theorem plain g M : PHist g M -> exists h N phi, Hist h N /\ phi 0 = 0 /\ phi M = N /\ (forall k, k <= M -> phi k <= N /\ h (phi k) = pl_t K (g k)) /\ forall k, k < M -> phi (S k) = phi k \/ phi (S k) = S (phi k).
+(** [h] is that history without the new fields; its state [phi k] is the one
+    of [g k]. *)
+Definition Shadow (g : nat -> plus) (M : nat) (h : nat -> two_st K) (N : nat) (phi : nat -> nat) : Prop :=
+  Hist h N /\ phi 0 = 0 /\ phi M = N /\ (forall k, k <= M -> phi k <= N /\ h (phi k) = pl_t K (g k)) /\ forall k, k < M -> phi (S k) = phi k \/ phi (S k) = S (phi k).
+Theorem plain g M : PHist g M -> exists h N phi, Shadow g M h N phi.
 Proof.
   induction M as [|M IH]; intros (G0 & S0).
   - exists (fun _ => two0 K Kq C B), 0, (fun _ => 0). split; [split; [reflexivity|intros; lia]|]. do 2 (split; [reflexivity|]). split; [intros k L; assert (k = 0) as -> by lia; rewrite G0; auto|intros; lia].
@@ -260,6 +270,54 @@ Record Dom (g : nat -> plus) (M : nat) : Prop := mkDom {
 Definition Caused (g : nat -> plus) (M p : nat) (c : cause) : Prop := (exists x, nth_error (lw (pl_t K (g (ca_made c)))) p = Some (x, Some (ca_src c))) /\ ca_made c <= M /\
   First (fun k => length (lw (pl_t K (g k)))) p (ca_made c) /\ First (fun k => length (lr (pl_t K (g k)))) (ca_src c) (ca_read c) /\ (ca_read c < ca_made c \/ ca_made c = 0 /\ ca_read c = 0).
 Lemma read_made g M p c : Caused g M p c -> ca_read c <= ca_made c /\ ca_read c <= M. Proof. intros (_ & A & _ & _ & B0). lia. Qed.
+
+(** ** The causes are the steps that [DeltaPast] finds (IV956, IV957) *)
+Lemma shadow_up g M h N phi : Shadow g M h N phi -> forall i j, i <= j <= M -> phi i <= phi j.
+Proof. intros (_ & _ & _ & _ & Pn) i j (L & Lj). induction L as [|j L IH]; [apply le_n|]. specialize (IH ltac:(lia)). destruct (Pn j Lj); lia. Qed.
+(** The step of [h] at which a count passes [m] is the one of [g] at which
+    it is first above [m]. *)
+Lemma step_found g M h N phi (f : two_st K -> nat) m i k : Shadow g M h N phi -> (forall a b, a <= b <= N -> f (h a) <= f (h b)) -> f (h 0) <= m -> i < N -> f (h i) = m -> f (h (S i)) = S m ->
+  k <= M -> First (fun k => f (pl_t K (g k))) m k -> exists k', k = S k' /\ phi k' = i /\ phi k = S i.
+Proof.
+  intros Sh Mo F0 Li Fi Fs Lk (A & A'). pose proof Sh as (_ & P0 & _ & Pk & Pn). destruct k as [|k]; [exfalso; destruct (Pk 0 Lk) as (_ & E); rewrite P0 in E; rewrite <- E in A; lia|].
+  exists k. split; [reflexivity|]. destruct (Pk k ltac:(lia)) as (L1 & E1), (Pk (S k) Lk) as (L2 & E2). specialize (A' k (Nat.lt_succ_diag_r k)). cbv beta in *. rewrite <- E1 in A'. rewrite <- E2 in A.
+  assert (Q1' : phi k <= i) by (destruct (Nat.le_gt_cases (phi k) i) as [|Q]; [assumption|]; pose proof (Mo (S i) (phi k) ltac:(lia)); lia).
+  assert (Q2' : i < phi (S k)) by (destruct (Nat.le_gt_cases (phi (S k)) i) as [Q|]; [|assumption]; pose proof (Mo (phi (S k)) i ltac:(lia)); lia).
+  destruct (Pn k Lk); lia.
+Qed.
+Local Abbreviation Read_at := (Read_at K).
+Local Abbreviation Read1_at := (Read1_at K).
+Local Abbreviation Wrote_at := (Wrote_at K).
+Local Abbreviation Kept := (Kept K).
+Local Abbreviation Queued := (Queued K).
+(** In a history from the start: the [p]-th response of HAProxy, with the
+    cause [c], was put into its output by step [i] of [h], which is the step
+    of [g] to moment [ca_made c]; its content was read into the same stream
+    object by step [j], which is the step to moment [ca_read c], as message
+    [ca_src c]; and between them the object had it. *)
+Theorem caused_past g M h N phi p c : PHist g M -> Shadow g M h N phi -> Caused g M p c -> exists x i j a,
+  nth_error (lw (pl_t K (g M))) p = Some (x, Some (ca_src c)) /\ j < i < N /\
+  (exists k, ca_made c = S k /\ phi k = i /\ phi (S k) = S i) /\ (exists k, ca_read c = S k /\ phi k = j /\ phi (S k) = S j) /\ ca_read c < ca_made c /\
+  if ev_fin x then exists r why, Read_at h j a (ca_src c) (r, why) /\ Kept h j i a (r, why) /\ Wrote_at h i p a x (Some (ca_src c)) (hap_text (p_keep (hp (h i))) why r)
+  else exists why d, Read1_at h j a (ca_src c) why /\ Queued h j i a why d /\ d i = 0 /\ Wrote_at h i p a x (Some (ca_src c)) (text100 why).
+Proof.
+  intros G Sh Ca. pose proof (phist_goes g M G) as Go. pose proof Sh as (H & P0 & PM & Pk & _). pose proof (read_made _ _ _ _ Ca) as (_ & LrM). destruct Ca as ((x & Ex) & Lm & Fm & Fr & _).
+  assert (Em : nth_error (lw (pl_t K (g M))) p = Some (x, Some (ca_src c))) by (destruct (logs_mono g M (ca_made c) M Go ltac:(lia)) as ((y & ->) & _); apply nth_old; exact Ex).
+  assert (EN : h N = pl_t K (g M)) by (rewrite <- PM; apply Pk; lia).
+  assert (Mo : forall a b, a <= b <= N -> length (lw (h a)) <= length (lw (h b)) /\ length (lr (h a)) <= length (lr (h b))) by (intros a b L; assert (X : (exists y, lr (h b) = lr (h a) ++ y) /\ exists y, lw (h b) = lw (h a) ++ y) by (eapply logs_on; [exact H|exact L]); destruct X as ((y & ->) & (z & ->)); rewrite !length_app; lia).
+  assert (Z : lw (h 0) = [] /\ lr (h 0) = []) by (destruct H as (-> & _); split; reflexivity). destruct Z as (Zw & Zr).
+  assert (Fin : forall i j a t, j < i < N -> length (lr (h j)) = ca_src c -> length (lr (h (S j))) = S (ca_src c) -> Wrote_at h i p a x (Some (ca_src c)) t ->
+    (exists k, ca_made c = S k /\ phi k = i /\ phi (S k) = S i) /\ (exists k, ca_read c = S k /\ phi k = j /\ phi (S k) = S j) /\ ca_read c < ca_made c).
+  { intros i j a t L Rj Rs (_ & Wp & Ws & _).
+    destruct (step_found g M h N phi (fun t => length (lw t)) p i (ca_made c) Sh (fun a b L => proj1 (Mo a b L)) ltac:(cbv beta; rewrite Zw; cbn; lia) ltac:(lia) (eq_sym Wp) ltac:(cbv beta; rewrite Ws, length_app; cbn; lia) Lm Fm) as (k1 & K1 & K2 & K3).
+    destruct (step_found g M h N phi (fun t => length (lr t)) (ca_src c) j (ca_read c) Sh (fun a b L => proj2 (Mo a b L)) ltac:(cbv beta; rewrite Zr; cbn; lia) ltac:(lia) Rj Rs LrM Fr) as (k2 & J1 & J2 & J3).
+    split; [exists k1; rewrite <- K1; auto|]. split; [exists k2; rewrite <- J1; auto|]. destruct (Nat.lt_ge_cases (ca_read c) (ca_made c)) as [|Q]; [assumption|exfalso]. pose proof (shadow_up _ _ _ _ _ Sh (ca_made c) (ca_read c) ltac:(lia)). lia. }
+  assert (E0 : nth_error (lw (h N)) p = Some (x, Some (ca_src c))) by (rewrite EN; exact Em). destruct (ev_fin x) eqn:Fx.
+  - assert (X : exists i j a r why, j < i < N /\ Read_at h j a (ca_src c) (r, why) /\ Kept h j i a (r, why) /\ Wrote_at h i p a x (Some (ca_src c)) (hap_text (p_keep (hp (h i))) why r)) by (eapply final_past; eassumption).
+    destruct X as (i & j & a & r & why & L & Rd & Kp & W). pose proof Rd as (z & _ & R1 & R2 & _). destruct (Fin i j a _ L (eq_sym R1) ltac:(rewrite R2, length_app; cbn; lia) W) as (F1 & F2 & F3). exists x, i, j, a. rewrite Fx. eauto 12.
+  - assert (X : exists m i j a why d, Some (ca_src c) = Some m /\ j < i < N /\ Read1_at h j a m why /\ Queued h j i a why d /\ d i = 0 /\ Wrote_at h i p a x (Some m) (text100 why)) by (eapply interim_past; eassumption).
+    destruct X as (m & i & j & a & why & d & [= <-] & L & Rd & Qd & D0 & W). pose proof Rd as (z & _ & R1 & R2 & _). destruct (Fin i j a _ L (eq_sym R1) ltac:(rewrite R2, length_app; cbn; lia) W) as (F1 & F2 & F3). exists x, i, j, a. rewrite Fx. eauto 14.
+Qed.
 Record JointRel (g : nat -> plus) (M : nat) (J : joint) : Prop := mkJointRel {
   jr_parts : length (j_parts J) = S M;
   jr_down : forall k, k <= M -> DSide (g k) (upto_k Client J k);
@@ -359,6 +417,43 @@ Proof.
   - apply nth_error_None in E. pose proof (nth_lt _ _ _ E'). lia.
 Qed.
 
+(** The same for a joint execution of a history from the start: each response
+    has a cause, and that is the origin of [DeltaPast]. *)
+Theorem joint_past_origins g M J h N phi p c : PHist g M -> Shadow g M h N phi -> JointRel g M J -> nth_error (j_causes J) p = Some c -> 0 < ca_read c < ca_made c /\ ca_made c <= M /\ exists x i j a,
+  nth_error (lw (pl_t K (g M))) p = Some (x, Some (ca_src c)) /\ j < i < N /\ phi (ca_made c) = S i /\ phi (ca_read c) = S j /\ Wrote_at h i p a x (Some (ca_src c)) (at_place (p_out (hp (h (S i)))) (ev_at x)) /\
+  if ev_fin x then exists r why, Read_at h j a (ca_src c) (r, why) /\ Kept h j i a (r, why) else exists why d, Read1_at h j a (ca_src c) why /\ Queued h j i a why d /\ d i = 0.
+Proof.
+  intros G Sh [_ _ _ _ A] Ec. pose proof (A p c Ec) as Ca. destruct (caused_past g M h N phi p c G Sh Ca) as (x & i & j & a & E & L & (k & K1 & K2 & K3) & (k' & J1 & J2 & J3) & Lt & X). destruct Ca as (_ & Lm & _).
+  split; [lia|]. split; [exact Lm|]. exists x, i, j, a. split; [exact E|]. split; [exact L|]. split; [rewrite K1; exact K3|]. split; [rewrite J1; exact J3|].
+  assert (T : forall t, Wrote_at h i p a x (Some (ca_src c)) t -> Wrote_at h i p a x (Some (ca_src c)) (at_place (p_out (hp (h (S i)))) (ev_at x))).
+  { intros t W. pose proof W as (_ & _ & _ & W1 & W2). replace (at_place (p_out (hp (h (S i)))) (ev_at x)) with t; [exact W|]. rewrite W1, W2. unfold at_place. cbn [fst snd]. rewrite skipn_app, skipn_all, Nat.sub_diag, length_app. cbn [app skipn]. symmetry. apply firstn_all2. lia. }
+  destruct (ev_fin x).
+  - destruct X as (r & why & Rd & Kp & W). split; [exact (T _ W)|]. eauto.
+  - destruct X as (why & d & Rd & Qd & D0 & W). split; [exact (T _ W)|]. eauto.
+Qed.
+
+(** A history that begins later is the end of one from the start; and a
+    response that is read in it has the same cause there, [n] steps on.  So
+    [caused_past] is about it too. *)
+Lemma goes_from g M : Goes g M -> exists G n, PHist G (n + M) /\ forall k, k <= M -> G (n + k) = g k.
+Proof.
+  intros (R & St). assert (X : exists G n, PHist G n /\ G n = g 0).
+  { clear St M. induction R as [|p p' _ (G & n & (G0 & Gs) & En) Sp]; [exists (fun _ => plus0 K Kq C B), 0; split; [split; [reflexivity|intros; lia]|reflexivity]|].
+    exists (upto G n p'), (S n). split; [split; [rewrite upto_in by lia; exact G0|]|apply upto_out]. intros k L. destruct (Nat.eq_dec k n) as [->|Ne]; [rewrite upto_out, upto_in, En by lia; exact Sp|rewrite !upto_in by lia; apply Gs; lia]. }
+  destruct X as (G & n & (G0 & Gs) & En). exists (fun i => if i <=? n then G i else g (i - n)), n. split; [split; [exact G0|]|].
+  - intros k L. destruct (Nat.leb_spec k n) as [Q|Q], (Nat.leb_spec (S k) n) as [Q'|Q']; try lia; [apply Gs; lia| |].
+    + assert (k = n) as -> by lia. rewrite En. replace (S n - n) with 1 by lia. apply St. lia.
+    + replace (S k - n) with (S (k - n)) by lia. apply St. lia.
+  - intros k L. destruct (Nat.leb_spec (n + k) n) as [Q|Q]; [assert (k = 0) as -> by lia; rewrite Nat.add_0_r; exact En|f_equal; lia].
+Qed.
+Theorem caused_from g M p c : Goes g M -> Caused g M p c -> 0 < ca_read c -> exists G n, PHist G (n + M) /\ (forall k, k <= M -> G (n + k) = g k) /\ Caused G (n + M) p (Cause (ca_src c) (n + ca_read c) (n + ca_made c)).
+Proof.
+  intros H (E & Lm & (A & A') & (D & D') & O) Z. destruct (goes_from g M H) as (G & n & PH & Eq). exists G, n. split; [exact PH|]. split; [exact Eq|]. pose proof (phist_goes _ _ PH) as Go.
+  assert (Lt : ca_read c < ca_made c) by lia. unfold Caused, First. cbn [ca_src ca_read ca_made]. rewrite (Eq (ca_made c)), (Eq (ca_read c)) by lia. split; [exact E|]. split; [lia|]. split; [split; [exact A|]|split; [split; [exact D|]|lia]]; intros i Li.
+  - destruct (Nat.le_gt_cases n i) as [Q|Q]; [replace i with (n + (i - n)) by lia; rewrite Eq by lia; apply A'; lia|]. pose proof (proj1 (lens_mono G (n + M) i (n + 0) Go ltac:(lia))) as Y. rewrite Eq in Y by lia. specialize (A' 0 ltac:(lia)). cbv beta in A'. lia.
+  - destruct (Nat.le_gt_cases n i) as [Q|Q]; [replace i with (n + (i - n)) by lia; rewrite Eq by lia; apply D'; lia|]. pose proof (proj2 (lens_mono G (n + M) i (n + 0) Go ltac:(lia))) as Y. rewrite Eq in Y by lia. specialize (D' 0 ltac:(lia)). cbv beta in D'. lia.
+Qed.
+
 (** ** What was there at which moment (IV963, IV964, IV965)
     [DShown p l]: what the execution [l] of the connection to the client says
     is what the state [p] has; [UShown]: the same for nginx. *)
@@ -437,6 +532,17 @@ Proof.
   destruct (nth_some (reads_in (upto_k Origin J (ca_read c))) (ca_src c) ltac:(rewrite Rs by lia; exact A4)) as (r & Er).
   destruct (in_part ev_reads Origin J (ca_read c) (ca_src c) r Er) as (n & e' & Oc & Ir); [intros i0 Li0; change (length (reads_in (upto_k Origin J i0)) <= ca_src c); rewrite Rs by lia; exact (A5 i0 Li0)|lia|].
   exists p, c, (Place Origin (ca_read c) n), e', r. split; [exact Ep|]. split; [exact Ec|]. split; [exact Li|]. split; [lia|]. split; [exact Oc|]. do 4 (split; [assumption || reflexivity|]). left. cbn. lia.
+Qed.
+(** From the start there is no response before the first step, and each one
+    is read before it is generated, by the program too. *)
+Corollary source_first_start g M J a e rd : PHist g M -> Dom g M -> JointRel g M J -> Occurs_at J a e -> pc_side a = Client -> In rd (ev_gens e) -> exists p c b e' r,
+  nth_error (gens (upto_k Client J (pc_part a))) p = Some rd /\ nth_error (j_causes J) p = Some c /\ 0 < ca_read c < ca_made c /\ ca_made c <= pc_part a /\
+  Occurs_at J b e' /\ pc_side b = Origin /\ pc_part b = ca_read c /\ In r (ev_reads e') /\ nth_error (reads_in (upto_k Origin J (ca_read c))) (ca_src c) = Some r /\ Prec b a.
+Proof.
+  intros G D A O Sa I. assert (Lp : 0 < pc_part a).
+  { destruct (pc_part a) as [|k] eqn:Ep; [exfalso|lia]. destruct (joint_shows g M J 0 D A ltac:(lia)) as ([_ _ _ _ X _ _ _ _] & _). assert (Y : gen_out (g 0) = 0) by (rewrite (proj1 G); reflexivity). rewrite Y in X. destruct O as (z & Ez & Ee). rewrite Ep in Ez. rewrite Sa in Ee. unfold upto_k in X. destruct (j_parts J) as [|z0 zs]; [discriminate Ez|]. injection Ez as ->. cbn [firstn map concat] in X. rewrite app_nil_r in X.
+    apply nth_error_In in Ee. assert (Q : In rd (gens (of_side Client z))) by (apply in_flat_map; eauto). change (fst z) with (of_side Client z) in X. destruct (gens (of_side Client z)); [destruct Q|discriminate X]. }
+  destruct (source_first g M J a e rd D A O Sa Lp I) as (p & c & b & e' & r & X1 & X2 & X3 & _ & X). destruct (plain g M G) as (h & N & phi & Sh). destruct (joint_past_origins g M J h N phi p c G Sh A X2) as (Y & _). exists p, c, b, e', r. auto.
 Qed.
 (** *** Sent after it was generated (IV964, IV965)
     Each octet that a step sends belongs to one response; an earlier step

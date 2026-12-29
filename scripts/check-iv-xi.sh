@@ -104,7 +104,8 @@ deps Reply IVDelta.DeltaPast.final_past IVDelta.DeltaPast.interim_past IVDelta.D
   IVLife.RplyPlus.path_down IVLife.RplyPlus.path_up IVLife.RplyPlus.looked_first IVLife.RplyPlus.eof_closed IVLife.RplyPlus.ceof_closed
 deps Joint IVDelta.DeltaSent.d_step IVDelta.DeltaSent.u_step IVDelta.DeltaJoint.joint_there IVDelta.DeltaJoint.joint_on IVDelta.DeltaJoint.joint_fork IVDelta.DeltaJoint.joint_shows IVDelta.DeltaJoint.joint_linked \
   IVDelta.DeltaJoint.plain IVDelta.DeltaJoint.prec_order IVDelta.DeltaJoint.same_step_open IVDelta.DeltaJoint.kept_events IVDelta.DeltaJoint.kept_order IVDelta.DeltaJoint.causes_same \
-  IVDelta.DeltaJoint.source_first IVDelta.DeltaJoint.sent_later IVDelta.DeltaJoint.client_ends IVDelta.DeltaJoint.proxy_ends IVDelta.DeltaJoint.calm_on
+  IVDelta.DeltaJoint.source_first IVDelta.DeltaJoint.sent_later IVDelta.DeltaJoint.client_ends IVDelta.DeltaJoint.proxy_ends IVDelta.DeltaJoint.calm_on \
+  IVDelta.DeltaJoint.caused_past IVDelta.DeltaJoint.joint_past_origins IVDelta.DeltaJoint.caused_from IVDelta.DeltaJoint.source_first_start
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'

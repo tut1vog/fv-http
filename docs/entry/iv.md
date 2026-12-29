@@ -164,7 +164,7 @@
 - IV931–IV940（IV-XI，语义差分试点）：IV-X 的每个静止状态，都能由 HF-X 代理执行加两条转换规则与一个关联条款得到，两跳观察完全相等（`DeltaFinal.state_cover`）。由与实现无关的协议定理 `DeltaTwo.two_safe` 得出这些状态安全，不用 IV-X 的安全定理，v0.1 与 v0.2 判定都成立（`DeltaFinal.state_safe`）。标准的通信语义本身不约束代理把响应还给谁：线上相同的两条执行，一条安全，一条违反（`DeltaWit.crossed_run`）。只覆盖静止状态，边界是精确的（`DeltaClauses.covered_iff`）；这一个实例没有显示证明上的净节省
 - IV941–IV950（IV-XII-A，独立于安全定义的执行语义）：IV-X 的一次运行中，客户端到 HAProxy、HAProxy 到 nginx 两条连接各有一条带读取进度的 HF-X 执行，请求与响应两个方向都在内，不要求静止；程序继续运行时，两条执行从原处一起延伸，跨跳关联不变（`DeltaBoth.two_on`），不同的未来共用同一前缀（`DeltaBoth.two_fork`）。延伸要求途中每个状态都在域内，HAProxy 转发的请求不带 `Connection: close`。四种未来的例子 `DeltaForkEx.four_futures` 在 HF-X 层；实现运行上的例子中移动的只是客户端。HAProxy 记录的每个最终响应的来源，在可达状态上有状态转换与流对象给出的见证（`DeltaBoth.declared_actual`），还没有联系到给定的执行历史。证明不依赖任何 SD 定义，由脚本检查。三种延伸在 HF-X 中没有事件（`DeltaMute`），须排除；两条连接上事件的先后没有陈述
 - IV951–IV960（IV-XII-B，响应执行语义）：IV-X 的模型加上响应方向的六个字段：HAProxy 与客户端检查到哪里，HAProxy 的输出写出多少，两条连接何时关闭、何时被观察到。去掉它们就是原来的运行，原来的每条运行也都能加上它们（`RplyPlus.path_down`、`RplyPlus.path_up`）。观察到关闭推出写方已经关闭且字节全部到达（`RplyPlus.eof_closed`）。在任意给定的执行历史中，每个标有来源的最终响应和每个 1xx，都由其中一步放进 HAProxy 的输出缓冲区，内容由同一历史中更早的一步读入同一个流对象（`DeltaPast.final_past`、`DeltaPast.interim_past`）；实际发送哪些字节没有说。两个读方的位置落在 HF-X 执行的确定区间内，解析器确认的终点就是生成的终点（`DeltaReply.up_looks`、`DeltaReply.down_looks`）。nginx 与 HAProxy 各自实际移动的非静止运行上，同一对执行依次延伸（`DeltaReplyWit.both_move`）。模型不含 HAProxy 在响应到齐之前就开始转发
-- IV961–IV970（IV-XII-C，跨两条连接的联合执行）：对给定的实现历史，客户端到 HAProxy、HAProxy 到 nginx 两条 HF-X 执行有一个共同的先后次序，由历史的步骤给出，同一步内两条连接上的事件不排先后（`DeltaJoint.joint_there`）。历史延长时，已有的每个联合执行都能接着延长，原有的事件、先后与来源不变（`DeltaJoint.joint_on`）。响应的生成晚于读到它的来源（`DeltaJoint.source_first`），每个字节的发送晚于它所属响应的生成，归属唯一（`DeltaJoint.sent_later`）；关闭与观察到末尾之后仍能延伸（`DeltaSent.d_step`、`DeltaSent.u_step`）。每一步须满足 `DeltaSent.DFol` 与 `DeltaSent.UFol`，它们排除 HF-X 没有事件的行为。已有联合执行证明覆盖先完成上游响应读取、再生成下游响应的执行域。它对响应流式转发尚无结论
+- IV961–IV970（IV-XII-C，跨两条连接的联合执行）：对给定的实现历史，客户端到 HAProxy、HAProxy 到 nginx 两条 HF-X 执行有一个共同的先后次序，由历史的步骤给出，同一步内两条连接上的事件不排先后（`DeltaJoint.joint_there`）。历史延长时，已有的每个联合执行都能接着延长，原有的事件、先后与来源不变（`DeltaJoint.joint_on`）。从初始状态开始的历史中，响应的生成严格晚于读到它的来源（`DeltaJoint.source_first_start`），来源就是 IV-XII-B 在同一历史中找到的读入步骤（`DeltaJoint.joint_past_origins`）；每个字节的发送晚于它所属响应的生成，归属唯一（`DeltaJoint.sent_later`）；关闭与观察到末尾之后仍能延伸（`DeltaSent.d_step`、`DeltaSent.u_step`）。每一步须满足 `DeltaSent.DFol` 与 `DeltaSent.UFol`，它们排除 HF-X 没有事件的行为。已有联合执行证明覆盖先完成上游响应读取、再生成下游响应的执行域。它对响应流式转发尚无结论
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -339,7 +339,7 @@
 | 具体实现验证 IV-XI（IV931–IV940） | 完成。用户裁决：技术上记为 A（限静止状态），处置按 B：在静止状态上，执行覆盖、观察相等与协议安全定理的复用都已证明；单个实例没有净节省。不自动追加阶段 | [`iv-xi.md`](iv-xi.md) |
 | 具体实现验证 IV-XII-A（IV941–IV950） | 完成，结果 B：两条连接双向、非静止的执行对应沿运行有条件地延伸，身份保持，最终响应的来源有见证；联合的先后与三种 HF-X 没有事件的延伸仍是缺口 | [`iv-xii-a.md`](iv-xii-a.md) |
 | 具体实现验证 IV-XII-B（IV951–IV960） | 完成，结果 B：响应读取进度与关闭的三个时刻，与原模型的投影两个方向都成立；1xx 与最终响应在给定历史中的来源（IV-O428、IV-O430 解决）；两个程序实际移动的见证。发送与关闭的延伸由 IV-XII-C 承接 | [`iv-xii-b.md`](iv-xii-b.md) |
-| 具体实现验证 IV-XII-C（IV961–IV970） | 完成，自评 B，等待评审：给定历史的联合执行，覆盖、持续延伸、跨跳先后与实际发送（IV-O425、IV-O431 在域内解决）；新步骤已在目标版本源码上人工核实。建议下一步处理响应流式转发（IV-O433） | [`iv-xii-c.md`](iv-xii-c.md) |
+| 具体实现验证 IV-XII-C（IV961–IV970） | 完成，结果 B：给定历史的联合执行，覆盖、持续延伸、跨跳先后与实际发送（IV-O425、IV-O431 在域内解决）；新步骤已在目标版本源码上人工核实。下一阶段 IV-XII-D（IV971–IV980，响应流式转发，承接 IV-O433 与 IV-O434）已批准 | [`iv-xii-c.md`](iv-xii-c.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -1890,7 +1890,7 @@
 
 ## 联合执行 IV-XII-C（IV961–IV970）
 
-见 [`iv-xii-c.md`](iv-xii-c.md)。自评 B。证明不依赖任何安全定义。
+见 [`iv-xii-c.md`](iv-xii-c.md)。结果 B。证明不依赖任何安全定义。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -1901,6 +1901,8 @@
 | `DeltaJoint.joint_on`、`DeltaJoint.joint_fork` | 任意联合执行随历史延长，原有的事件、先后与来源不变；两个未来共用同一前缀 | 更长的历史在域内 |
 | `DeltaJoint.prec_order`、`DeltaJoint.same_step_open` | 先后是严格偏序；同一步内两条连接上的事件没有先后 | 无 |
 | `DeltaJoint.source_first` | 响应的生成事件严格晚于读到其来源的事件 | 同 `joint_there`；第 0 段以后 |
+| `DeltaJoint.caused_past`、`DeltaJoint.joint_past_origins` | 联合执行的来源就是 `DeltaPast` 在同一历史中找到的读入与输出步骤，其间满足 `Kept` 或 `Queued`；读入严格早于生成 | 从初始状态开始的历史 |
+| `DeltaJoint.source_first_start` | 同 `source_first`，对所有生成事件成立 | 从初始状态开始的历史，在域内 |
 | `DeltaJoint.sent_later` | 每个发出的字节属于唯一一个已生成的响应，内容与位置相同 | 同 `joint_there` |
 | `DeltaJoint.client_ends`、`DeltaJoint.proxy_ends` | 读方观察到末尾时，写方已关闭，写出的字节全部到达，此后不再增加 | 同 `joint_there` |
 | `DeltaJoint.causes_same` | 一段历史的所有联合执行有相同的来源 | 给定历史 |
