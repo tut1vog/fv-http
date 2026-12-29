@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "98b1763a6008974a61176392a535d6c496396b44ec86e736fef455e08f126b94"
+  "sha256": "a2eb683f75dd63aa9075d6c2d4c611e2a87ad2467d828fabdc195d51e3a53fcb"
  },
  "families": {
   "length-unread": {
@@ -104,8 +104,8 @@
    ]
   },
   "G4": {
-   "what": "服务端按收到请求的次序逐个作答，响应为哪个请求产生由次序决定。",
-   "blocks": "单个服务端打乱流水线响应的次序",
+   "what": "已由 HF 线补上（`HXOrder`）：生成响应与写出响应是两个事件，次序是可替换的规则。原状是由写出次序决定响应为哪个请求产生。",
+   "blocks": "不再阻碍任何单元",
    "theorems": [
     "TRHistOut.answers_in_turn"
    ]
@@ -297,6 +297,46 @@
     "k_line"
    ],
    "theorem": "l_only_line_any"
+  },
+  {
+   "execution": "HXOrderEx.crossed_half",
+   "families": [
+    "response-order"
+   ],
+   "broken": [
+    "k_answer"
+   ],
+   "theorem": "l_only_answer"
+  },
+  {
+   "execution": "HXOrderEx.crossed",
+   "families": [
+    "response-order"
+   ],
+   "broken": [
+    "k_answer"
+   ],
+   "theorem": "l_only_answer"
+  },
+  {
+   "execution": "HXOrderEx.alike_half",
+   "families": [
+    "response-order"
+   ],
+   "broken": [
+    "k_answer"
+   ],
+   "theorem": "l_only_answer"
+  },
+  {
+   "execution": "HXOrderEx.alike",
+   "families": [
+    "response-order"
+   ],
+   "broken": [
+    "k_answer"
+   ],
+   "theorem": "l_only_answer"
   }
  ],
  "recheck": [
@@ -319,7 +359,7 @@
    "stages": [
     "全部 V+ 与 V-"
    ],
-   "what": "核心已修订为六项：删去 k_kind，加强 k_cross。锁定的定理对新核心重新编译，全部通过，登记的 V 不变；用到的 k_line 没有改动。登记、独立必要性与后续单元的重算由 X-A 复核。"
+   "what": "核心已修订为六项：删去 k_kind，加强 k_cross。锁定的定理对新核心重新编译，全部通过，登记的 V 不变；用到的 k_line 没有改动。X-A 已在六项核心上重新检查全部登记、固定类型与逐项消融：V、机制定理与独立必要性的结论都不变，任一登记的执行都没有用到 k_kind 或加强后的 k_cross。"
   }
  ],
  "units": [
@@ -2559,20 +2599,22 @@
     "why": "补录原始论文后，被取走的那条响应为谁产生、交给了谁，都由来源给出，不需要研究者补充前提。"
    },
    "E": {
-    "level": "E0",
-    "kept": "",
-    "lost": "单个服务端打乱响应次序写不出（G4）。",
-    "gaps": [
-     "G4"
-    ]
+    "level": "E2",
+    "kept": "同一条连接上的两个请求；服务端先为第二个请求生成并写出响应，客户端把它当作第一个请求的响应（S42-1、S42-5）。",
+    "lost": "两个请求来自不同客户端（S42-4）、中间的代理；论文没有逐项记录某一次实际执行。",
+    "gaps": []
    },
    "V": {
-    "verdict": "N/A",
-    "theorems": [],
-    "reach": []
+    "verdict": "V+",
+    "theorems": [
+     "l_credited"
+    ],
+    "reach": [
+     "l_order_run"
+    ]
    },
    "stages": [],
-   "note": "来源确立的是机制，没有逐项记录某一次实际执行；受害者是否也收到别人的响应没有说，也不需要。作为代理之后的两条上游连接时可以写出（HFXPairEx.crossed），但来源说的是一个服务器。"
+   "note": "来源确立的是机制，没有逐项记录某一次实际执行；受害者是否也收到别人的响应没有说，所以 crossed_half 只写到第一条响应。V 采用 TRHistOrder.Sourced 的事实提取：响应为哪个请求生成取自生成事件，不由写出次序推出。SD-TR 正式接入之前须保留这条注明。"
   },
   {
    "id": "PH-43",
