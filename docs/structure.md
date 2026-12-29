@@ -323,6 +323,9 @@
 | `theories/HFXBackH2.v` | HFX85：HTTP/2 上游；看到的响应是对端所说消息的开头 |
 | `theories/HFXBackH3.v` | HFX86：HTTP/3 上游，字段须已解码；在解释一致时看到的响应是对端所写响应的开头 |
 | `theories/HFXBackEx.v` | HFX87–HFX89：HTTP/2、HTTP/3 上游的正确与错配执行，流重置，HTTP/3 实例边界的见证 |
+| `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
+| `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
+| `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |

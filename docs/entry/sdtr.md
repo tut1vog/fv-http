@@ -241,7 +241,7 @@
 | `TRConn3.conn3_core`、`TRConn3.read3_said`、`TRVia3.sound_plays` | 两端读法一致时，HTTP/3 连接的事实满足核心，读方的消息是写方消息的开头；该前提由 HF-X 的两端规则推出 | 单条 HTTP/3 连接，含任意交错与重置；首项另要求得知结束后才宣告完整；末项要求动态表容量相同与计数窗口 |
 | `TRConn3.cut3_out`、`TRConn3.short3_out`、`TRConn3.kind3_out` | 帧切分不同、提前认定结束、临时与最终响应混淆，都使核心不成立 | 任意事件序列 |
 | `TRConn3.early3_out`、`TRVia3Ex.hurry3_out` | 得知结束之前就宣告完整，发送方结束或重置后必不满足核心 | HF-X 的任意 HTTP/3 连接执行，两端读法一致 |
-| `TRConn3.crun_x`、`TRConn3.xrun_c`、`TRConn3.end_anywhere`、`TRConn3.done_anywhere` | 加入两个读方动作不改变 HF-X 的执行；HF-X 的每个执行都可扩展 | 任意 HTTP/3 连接执行 |
+| `HFXH3End.crun_x`、`HFXH3End.xrun_c`、`HFXH3End.end_anywhere`、`HFXH3End.done_anywhere` | 加入两个读方动作不改变 HF-X 的执行；HF-X 的每个执行都可扩展 | 任意 HTTP/3 连接执行 |
 | `TRVia3.front3_ok`、`TRVia3.via3_is`、`TRVia3.via3_exact`、`TRVia3.via3_sound` | HTTP/3 满足归属定理的六条性质；安全条件与核心单独成立的充要条件 | 完整代理执行；后三项要求上行没有丢弃内容，末项另要求两端读法一致 |
 | `TRVia3.via3_right`、`TRVia3.via3_wrong`、`TRVia3.via3_cause`、`TRVia3.via3_unknown`、`TRVia3.via3_twice` | 端到端归属；错误归属必为失步；核心成立时能查到的来源必正确；来源未知时不满足 `InStep3`；一条上行响应给两条流必不满足核心 | 首项要求 `InStep3` 与两端读法一致；其余要求上行没有丢弃内容 |
 | `TRVia3Ex.both3_right`、`TRVia3Ex.both3_wrong`、`TRVia3Ex.blind3`、`TRVia3Idle.idle3_unknown` | 两条流交错作答的正反执行，连接上的事件相同；只看连接不能判定；来源未知而没有矛盾 | 具体可达执行 |

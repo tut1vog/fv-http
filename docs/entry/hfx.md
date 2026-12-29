@@ -341,14 +341,14 @@
 - 想在下游证明中引用 HF-X：读 [`hf-x-viii-v1.md`](hf-x-viii-v1.md)（HF-X-VIII）。先读第六节的稳定接口表与第五节三种性质的关系，再读 `theories/HFXConform.v` 的 `H2Conforms`、`H3Conforms`、`h2_both` 与 `h3_both`；静态表阶段从 `theories/HFXH3Static.v` 的 `static_phase` 读起。
 
 <!-- entry results-main 1500 -->
-- **对称的上游执行语义 HF-X-IX（HFX81–HFX89），待评审。** 应 SD-2.0-IX 的需求恢复扩展，全部新增，已冻结的定义与定理不变。代理的上游一侧经接口 `HFXBack.back` 接入，与下游的 `front` 对称；合并执行 `HFXBack.BRun` 适用于任意的下游与上游，HTTP/1.1、HTTP/2、HTTP/3 各有实例，其中 HTTP/1.1 的实例就是 `HFXProxy.PRun`（`HFXBackH1.into_b`、`out_of_b`）。执行不预设响应选得对，也不预设两侧耦合：任一侧的流重置、GOAWAY 或断开都不要求另一侧变化（`HFXBack.down_alone`、`up_goes`）。每条上游请求恰有一条来源记录（`HFXBack.sends_asked`、`one_source`）。上游换成 HTTP/2 或 HTTP/3 后，正确与错配的两条执行在两侧连接上仍可完全相同（`HFXBackEx.h2_whole`、`h3_whole`、`h3_wrong`）。见 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)。
+- **对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92），HFX81–HFX89 评审通过，整改待评审。** 应 SD-2.0-IX 的需求恢复扩展，全部新增，已冻结的定义与定理不变。代理的上游一侧经接口 `HFXBack.back` 接入，与下游的 `front` 对称；合并执行 `HFXBack.BRun` 适用于任意的下游与上游，HTTP/1.1、HTTP/2、HTTP/3 各有实例，其中 HTTP/1.1 的实例就是 `HFXProxy.PRun`（`HFXBackH1.into_b`、`out_of_b`）。执行不预设响应选得对，也不预设两侧耦合：任一侧的流重置、GOAWAY 或断开都不要求另一侧变化（`HFXBack.down_alone`、`up_goes`）。每条上游请求恰有一条来源记录（`HFXBack.sends_asked`、`one_source`）。上游换成 HTTP/2 或 HTTP/3 后，正确与错配的两条执行在两侧连接上仍可完全相同（`HFXBackEx.h2_whole`、`h3_whole`、`h3_wrong`）。HF-X 与 SD 共用的接收方事件 `CEnd`（得知流结束）与 `CDone`（宣告消息完整）对 `XRun` 双向保守（`HFXH3End.crun_x`、`xrun_c`），提前宣告的执行没有被排除（`HFXBackH3Done.too_soon`）。代理取用的每条 HTTP/3 响应都对应 SD-TR 的一个响应区间，起点相同（`HXBackSpan.shown_span`、`shown_claim`）。见 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)。
 
 <!-- entry results-proved 1700 -->
-- HF-X-IX：任意下游与上游的合并执行，其两侧投影、擦除与提升；来源记录与上游请求逐项同序、一个位置一个来源、所指的事情在它之前发生、执行继续时只增加；HTTP/1.1 上游与 `HFXProxy.PRun` 双向对应（`HFXBackH1.into_b`、`out_of_b`）；代理在 HTTP/2 上看到的响应是对端同一条流、同一序号的消息的开头（`HFXBackH2.shown2_said`），HTTP/3 上在 `Consistent3` 之下同样成立（`HFXBackH3.shown3_said`）。全部不含公理。
+- HF-X-IX：任意下游与上游的合并执行，其两侧投影、擦除与提升；来源记录与上游请求逐项同序、一个位置一个来源、所指的事情在它之前发生、执行继续时只增加；HTTP/1.1 上游与 `HFXProxy.PRun` 双向对应（`HFXBackH1.into_b`、`out_of_b`）；代理在 HTTP/2 上看到的响应是对端同一条流、同一序号的消息的开头（`HFXBackH2.shown2_said`），HTTP/3 上在 `Consistent3` 之下同样成立（`HFXBackH3.shown3_said`）。接收方结束事件对 `XRun` 双向保守（`HFXH3End.crun_x`、`xrun_c`）。全部不含公理。
 
 <!-- entry theorems-lines 3900 -->
 
-## 对称的上游执行语义 HF-X-IX（HFX81–HFX89）
+## 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92）
 
 见 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)。
 
@@ -364,17 +364,24 @@
 | `HFXBackH3.shown3_said` | 看到的响应从对端所写响应的同一位置开始，内容是它的开头 | 响应方向 `Consistent3`，对端写出的单元非空 |
 | `HFXBackEx.h2_whole`、`HFXBackEx.h3_whole`、`HFXBackEx.h3_wrong`、`HFXBackEx.any_wires` | 正确与错配的执行在两侧连接上的事件相同 | 实例 |
 | `HFXBackEx.h2_reset`、`HFXBackEx.reset_never`、`HFXBackEx.client_gone` | 上游或下游的流单独被重置，另一侧照常继续 | 实例 |
+| `HFXH3End.crun_x`、`HFXH3End.xrun_c`、`HFXH3End.end_anywhere`、`HFXH3End.done_anywhere` | 加入得知结束与宣告完整两个事件，对 `XRun` 双向保守；条件成立时可在任何时刻插入 | 无 |
+| `HFXH3End.end_grounds` | 得知结束之后，对端已结束且全部字节已读完，一直成立 | 无 |
+| `HFXBackH3Done.whole_declared`、`HFXBackH3Done.prompted_shown` | 完整的最终响应都经代理宣告；先得知结束再宣告时，看到的响应与按传输事实判断的一致 | 后者需要 `Prompted` |
+| `HFXBackH3Done.too_soon`、`HFXBackH3Done.cut_short` | 服务器尚未结束流，代理就把响应当作完整的取用；之后服务器可以再写出正文 | 实例，代理不满足 `Prompted` |
+| `HFXBackH3Done.all_shown`、`HFXBackH3Done.all_most`、`HFXBackH3Done.some_left` | 看到的内容反映全部已解码字段是更强的性质；只采用一部分时，看到的是反映全部时的开头；两者有区别 | `all_most` 需要同一字段段没有两种解码结果；`some_left` 为实例 |
+| `HXBackSpan.shown_span`、`HXBackSpan.shown_claim`、`HXBackSpan.declared_claim` | 代理取用的 HTTP/3 响应对应 SD-TR 中起点相同的响应区间与声明，宣告完整的对应完整声明 | 无 |
+| `HXBackSpan.span_shown`、`HXBackSpan.content_first` | 反过来，SD-TR 的区间要么是一条响应，要么由正文帧开始；后一种情形可以发生 | 后者为实例 |
 | `HFXBackEx.unasked`、`HFXBackEx.misplaced` | HTTP/3 服务器可以在没有请求的流上写响应；读方切帧错误时响应的位置可以不对 | 实例，说明上面两条的条件 |
 
 <!-- entry limitations-scope 3798 -->
 
-- **对称的上游执行（HF-X-IX）**：`HFXBack.BRun` 只记录来源，不保证响应归属正确，也不规定两侧怎样联动。一条执行里的上游都是同一种协议；服务器推送、协议切换之后的字节、边收边发的单条响应不在内。HTTP/3 的响应是否完整目前按传输事实判断（对端已写出 FIN 且字节都已读到），接收方得知流结束与宣告消息完整的共用事件尚未加入。`HFXH3Free.XRun` 允许服务器在没有请求的流上写响应（`HFXBackEx.unasked`），需要排除时应作为服务器的义务另加。
+- **对称的上游执行（HF-X-IX）**：`HFXBack.BRun` 只记录来源，不保证响应归属正确，也不规定两侧怎样联动。一条执行里的上游都是同一种协议；服务器推送、协议切换之后的字节、边收边发的单条响应不在内。`HFXBackH3.h3_back` 按传输事实判断 HTTP/3 响应是否完整，不表示代理已得知；`HFXBackH3Done.h3_done_back` 以代理自己的宣告为准，宣告是否有充分依据不由执行层判定。结束事件只加在 HTTP/3 上。`HFXH3Free.XRun` 允许服务器在没有请求的流上写响应（`HFXBackEx.unasked`），需要排除时应作为服务器的义务另加。
 
 <!-- entry roadmap-done 2300 -->
-| 对称的上游执行语义 HF-X-IX（HFX81–HFX89），待评审 | 上游接口与合并执行；HTTP/1.1、HTTP/2、HTTP/3 三种上游；来源记录的唯一性与两侧独立；错配与流重置见证。后续：HF-X 与 SD 共用的接收方结束事件（F32） | [`hf-x-ix-v1.md`](hf-x-ix-v1.md) |
+| 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92），HFX81–HFX89 评审通过，整改待评审 | 上游接口与合并执行；HTTP/1.1、HTTP/2、HTTP/3 三种上游；来源记录的唯一性与两侧独立；错配与流重置见证；HF-X 与 SD 共用的接收方结束事件（SD2-F32）；与 SD-TR 响应区间的对应 | [`hf-x-ix-v1.md`](hf-x-ix-v1.md) |
 
 <!-- entry architecture-relations 7360 -->
-| HF-X 各协议的执行 → 任意上游的代理联合历史 → SD-TR | 已证：上游接口 `HFXBack.back` 的三个实例；HTTP/1.1 上游与 `HFXProxy.PRun` 双向对应；每条上游请求恰有一条来源记录；执行层不依赖安全定义与 REF | `theories/HFXBack.v`、`theories/HFXBackH1.v`、`theories/HFXBackH2.v`、`theories/HFXBackH3.v`、`theories/HFXBackEx.v` | 响应归属正确与两侧联动不在定义中；HTTP/3 看到的内容忠实需要 `Consistent3` |
+| HF-X 各协议的执行 → 任意上游的代理联合历史 → SD-TR | 已证：上游接口 `HFXBack.back` 的三个实例；HTTP/1.1 上游与 `HFXProxy.PRun` 双向对应；每条上游请求恰有一条来源记录；执行层不依赖安全定义与 REF | `theories/HFXBack.v`、`theories/HFXBackH1.v`、`theories/HFXBackH2.v`、`theories/HFXBackH3.v`、`theories/HFXBackEx.v`、`theories/HFXH3End.v`、`theories/HFXBackH3Done.v`、`theories/HXBackSpan.v` | 响应归属正确与两侧联动不在定义中；HTTP/3 看到的内容忠实需要 `Consistent3` |
 
 <!-- entry guide-paths 8620 -->
 - 想描述上游是 HTTP/2 或 HTTP/3 的代理：读 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)（HF-X-IX）。先读第一节的接口表与第八节的边界，再读 `theories/HFXBack.v` 的 `back`、`BStep` 与 `one_source`；具体执行从 `theories/HFXBackEx.v` 的 `story2` 与 `h2_whole` 读起。
