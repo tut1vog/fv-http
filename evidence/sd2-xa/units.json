@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "f98f48769edd1a031a349c9ff638aefaf1a3fbc57a33c941edcad0cc59c7b023"
+  "sha256": "44bc9360cb3246b5c5449220466511eee9894714783f5fc3f12d7749d245be74"
  },
  "families": {
   "length-unread": {
