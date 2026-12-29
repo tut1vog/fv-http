@@ -1,0 +1,1734 @@
+{
+ "schema": 1,
+ "round": "SD-2.0-X-A",
+ "date": "2026-12-29",
+ "note": "历史机制按来源记录，不参照候选定义；独立失步按 SD-TR 线的 D(e) 初稿与用户裁决的文字判断，待 D(e) 评审后复核。每个单元一个主类，also 记变体所属的类。",
+ "categories": {
+  "strict": "严格历史覆盖",
+  "supplement": "独立补证覆盖",
+  "abstract": "抽象机制覆盖",
+  "missed": "已确认失步但候选漏判",
+  "evidence": "证据不足",
+  "inexpressible": "执行语义无法表达",
+  "not_desync": "已确认不属于 Desync"
+ },
+ "gaps": {
+  "G1": {
+   "what": "请求的写出方只能写出符合 RFC 9112 的单个请求；读取规则可以替换，写出规则不能。",
+   "blocks": "触发报文本身不合规的全部请求方向机制，含 HTTP/2 前端降级后写出的报文",
+   "theorems": [
+    "TRHistOut.begun_strict",
+    "TRHistOut.one_framing",
+    "TRHistOut.one_length",
+    "TRHistOut.no_coding_10",
+    "TRHistOut.no_reader_differs",
+    "TRHistOut.no_reader_waits"
+   ]
+  },
+  "G2": {
+   "what": "写出方开始一个请求后，在写完之前不能在同一连接上开始下一个。",
+   "blocks": "内容没有发完就继续使用连接",
+   "theorems": [
+    "TRHistOut.none_abandoned"
+   ]
+  },
+  "G3": {
+   "what": "响应的写出方只能写出符合 RFC 9112 的单个响应。",
+   "blocks": "响应同时带两种分帧字段、注入较短的长度、一次写出两个响应",
+   "theorems": [
+    "TRHistOut.given_strict",
+    "TRHistOut.given_one_framing",
+    "TRHistOut.given_whole"
+   ]
+  },
+  "G4": {
+   "what": "服务端按收到请求的次序逐个作答，响应为哪个请求产生由次序决定。",
+   "blocks": "单个服务端打乱流水线响应的次序",
+   "theorems": [
+    "TRHistOut.answers_in_turn"
+   ]
+  },
+  "G5": {
+   "what": "读取方已经读到的长度承诺不是事实：服务端读完头部后等待内容只留下“看到了开头”，客户端等待更多响应内容则没有任何事件。",
+   "blocks": "表现为双方互相等待的失步",
+   "theorems": [
+    "TRHistEx.waits_core"
+   ]
+  },
+  "G6": {
+   "what": "一个响应是否为最终响应由状态码决定，不由读取规则决定。",
+   "blocks": "读到状态码 100 而仍把它当作最终响应",
+   "theorems": [
+    "TRHistOut.interim_goes_on"
+   ]
+  },
+  "G7": {
+   "what": "客户端开始的每个请求都会计入它等待响应的请求。",
+   "blocks": "代理发出多余请求而自己不知道（F-182 至 F-185）",
+   "theorems": []
+  }
+ },
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "kettle": true,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "请求同时带 Content-Length 与 Transfer-Encoding，前端按前者、后端按后者确定内容的结束。",
+    "facts": [
+     "F-004",
+     "F-005",
+     "F-006",
+     "F-007",
+     "F-217",
+     "F-218",
+     "F-219"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-007：攻击者的内容成为下一个请求的开头；F-219：隐藏的请求通过代理。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "kettle": true,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "前端按 chunked 转发，后端不按 chunked 而提前结束该请求。",
+    "facts": [
+     "F-005",
+     "F-008",
+     "F-161",
+     "F-162",
+     "F-202",
+     "F-203"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-005 称两方失步，F-000 把失步定义为两方对报文在哪里结束不一致。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end",
+     "TRHistMech.coding_unknown",
+     "TRHistEx.coding_run",
+     "TRHistEx.coding_is"
+    ]
+   },
+   "note": "同时带长度的变体与 HTTP/1.0 变体写不出触发报文。F-202、F-203 的「,chunked」变体触发报文合规，实际八位组可达；但来源只说源站把它当作不同的编码，没有说它随后按无内容处理，这一步是推断，所以不计入严格覆盖。"
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "kettle": true,
+   "category": "supplement",
+   "also": [],
+   "history": {
+    "mechanism": "两方从 Content-Length 得出不同长度。",
+    "facts": [
+     "F-001",
+     "F-002",
+     "F-145",
+     "F-146",
+     "F-148",
+     "F-149",
+     "F-194",
+     "F-195",
+     "F-196"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-002：后续请求接在残留内容之后；F-196：可以向源站走私请求。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "partial",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end",
+     "TRHistMech.radix",
+     "TRHistEx.radix_run",
+     "TRHistEx.radix_is"
+    ]
+   },
+   "note": "Kettle 与 Watchfire 的两个 Content-Length 字段写不出（TRHistOut.one_length），只有抽象覆盖。严格覆盖只及于 F-194 至 F-196 的变体：一个带前导零的长度，前端按十进制、源站按八进制，触发报文合规。"
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "kettle": false,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "两方都按 chunked，对块行或末块的解释不同。",
+    "facts": [
+     "F-197",
+     "F-198",
+     "F-199",
+     "F-241",
+     "F-242"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-242：其余内容被当作新请求；F-199：可以走私。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "kettle": true,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "前端按 Content-Length 转发内容，后端忽略长度，把内容当作下一个请求的开头。",
+    "facts": [
+     "F-058",
+     "F-059",
+     "F-060"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-058：内容被当作第二个请求的开头；F-060：触发报文完全合规。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.length_unread",
+     "TRHistEx.unread_run",
+     "TRHistEx.unread_is"
+    ]
+   },
+   "note": "范围是 F-060 的合规触发。隐藏长度字段的变体（F-086、F-209、F-105）属于 G1。"
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "kettle": true,
+   "category": "missed",
+   "also": [],
+   "history": {
+    "mechanism": "前端认为没有内容并等待响应，后端读到 Content-Length 并等待内容。",
+    "facts": [
+     "F-091",
+     "F-092",
+     "F-093",
+     "F-094",
+     "F-095",
+     "F-101",
+     "F-102"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "来源把双方互相等待称为 0.CL desync 的通常结果（F-092、F-093）；提前响应后第二个请求的开头被当作第一个请求的内容（F-095）。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1",
+     "G2",
+     "G5"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.waits_run",
+     "TRHistEx.waits_core",
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": "等待阶段核心成立。提前响应之后的阶段（F-095）读取范围越过报文的结束，核心不成立（other_end）。D(e) 初稿也没有收录等待阶段，两方需一起裁定。"
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "kettle": false,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "两方对头部块在哪里结束的判断不同。",
+    "facts": [
+     "F-150",
+     "F-151",
+     "F-152",
+     "F-153",
+     "F-243"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-151、F-153：后端读出两个请求。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "kettle": true,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "前端先转发头部，后端超时后自行作答并保持连接，把随后到达的内容当作新请求。",
+    "facts": [
+     "F-073",
+     "F-074",
+     "F-075",
+     "F-231"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-073：后半部分被当作新的请求。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.pause",
+     "TRHistEx.pause_run",
+     "TRHistEx.pause_is"
+    ]
+   },
+   "note": "F-232（后端读入后丢弃）不属于本机制。"
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "kettle": false,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "前端转发的一个请求里含有注入的行结束，后端读出两个完整请求。",
+    "facts": [
+     "F-108",
+     "F-109",
+     "F-110",
+     "F-111",
+     "F-112"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-112：两个完整请求使服务端对不上响应与请求。",
+    "classes": [
+     "D_message",
+     "D_attribution"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "一个字段对一方可见、对另一方不可见。",
+    "facts": [
+     "F-088",
+     "F-090",
+     "F-200",
+     "F-201"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "F-090、F-201 的结果是字段进入后端对同一请求的理解，没有边界、归属或状态的事实。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_run",
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": "被隐藏的是分帧字段时属于 PH-01、PH-05，已在那里计。"
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "代理只对连接上的第一个请求检查 Host。",
+    "facts": [
+     "F-048",
+     "F-049"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "各请求的边界、归属都一致，缺的是检查。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": []
+   },
+   "note": "连接上下文的安全问题。"
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "按第一个请求的 Host 选择后端，后续请求沿用。",
+    "facts": [
+     "F-050",
+     "F-051"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "F-051 明说这本身不是漏洞；没有边界或归属的分歧。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-13",
+   "title": "重复 Host 字段取首个或末个",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "重复的 Host 字段一方取首个、另一方取末个。",
+    "facts": [
+     "F-214",
+     "F-215",
+     "F-216"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "结果是缓存了错误的资源，同一请求与响应。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-14",
+   "title": "路径分隔符的识别不同（编码的问号）",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "对编码的问号是否为分隔符的识别不同。",
+    "facts": [
+     "F-211",
+     "F-212",
+     "F-213"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "结果是响应被存入公共缓存，同一请求与响应。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-15",
+   "title": "路径规范化不同导致访问控制绕过",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "路径规范化不同，访问控制被绕过。",
+    "facts": [
+     "F-205",
+     "F-206"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "同一请求的目标理解不同。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-16",
+   "title": "缓存键与后端路径不同导致错误响应被缓存",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "缓存键与后端看到的路径不同。",
+    "facts": [
+     "F-192",
+     "F-193",
+     "F-207",
+     "F-208"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "结果是缓存内容错误，同一请求与响应。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "partial",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-17",
+   "title": "防火墙与应用对请求内容格式的解析不同",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "防火墙与应用对内容格式的解析不同。",
+    "facts": [
+     "F-250",
+     "F-251",
+     "F-252"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "分歧在内容内部。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "kettle": false,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "缓存命中时代理不读完请求内容，留在连接上的内容被当作下一个请求的开头。",
+    "facts": [
+     "F-139",
+     "F-140",
+     "F-141",
+     "F-142",
+     "F-143",
+     "F-144"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-143：走私的请求被当作下一个请求的开头。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.length_unread",
+     "TRHistEx.unread_run",
+     "TRHistEx.unread_is"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "kettle": true,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "前端按 HTTP/2 帧长度，降级时照抄错误的 Content-Length，后端提前结束。",
+    "facts": [
+     "F-015",
+     "F-017",
+     "F-018",
+     "F-019"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-018：其余数据被当作另一个请求的开头。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "kettle": true,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "降级后的报文带有 Transfer-Encoding，后端按 chunked 提前结束。",
+    "facts": [
+     "F-021",
+     "F-022",
+     "F-023",
+     "F-024",
+     "F-052"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-023：后端提前停止读取内容。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "kettle": true,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "前端接收 HTTP/2 请求，降级时写出正确的 Content-Length，后端忽略长度。",
+    "facts": [
+     "F-062",
+     "F-063",
+     "F-082"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-062 归为 CL.0/H2.0 desync；F-063：收到其他用户的完整请求。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistH2.h2_zero",
+     "TRHistH2.h2_zero_always"
+    ]
+   },
+   "note": "不只是抽象机制：HTTP/2 前端、合规的降级报文与忽略长度的后端在同一个执行里可达。"
+  },
+  {
+   "id": "PH-22",
+   "title": "降级生成的请求声明的长度大于实际内容",
+   "kettle": false,
+   "category": "abstract",
+   "also": [
+    "missed"
+   ],
+   "history": {
+    "mechanism": "降级生成的请求声明的长度大于实际内容，后续转发的请求被当作它的内容。",
+    "facts": [
+     "F-170",
+     "F-171",
+     "F-175",
+     "F-176",
+     "F-177"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-176：后续请求被当作内容。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1",
+     "G2",
+     "G5"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": "F-175 的等待阶段与 PH-06 相同，核心成立。"
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "kettle": true,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "降级时注入的行结束使一个请求在后端成为两个。",
+    "facts": [
+     "F-025",
+     "F-026",
+     "F-027",
+     "F-182",
+     "F-184",
+     "F-185"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-025：后端看到两个请求；F-026：每个用户得到前一个用户的响应。",
+    "classes": [
+     "D_message",
+     "D_attribution"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1",
+     "G7"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.other_end"
+    ]
+   },
+   "note": "F-182 至 F-185 的变体是代理自己多发请求，缺 G7。"
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "降级后头部提前结束，内部字段落入内容。",
+    "facts": [
+     "F-034",
+     "F-035",
+     "F-036"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "F-035 明说两方都认为只有一个请求，分歧在内容从哪里开始。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_run",
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": "来源没有说后端读取的结束位置，因此没有独立的事务失步。"
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "重复的 :path，各实现取不同的一个。",
+    "facts": [
+     "F-037"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "同一请求的目标理解不同。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": ":authority 与 host 同时出现。",
+    "facts": [
+     "F-038"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "同一请求的目标理解不同。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": ":scheme 被用于拼接 URL。",
+    "facts": [
+     "F-039",
+     "F-040"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "同一请求的目标理解不同，F-040 说明不需要降级。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "kettle": true,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "降级时含冒号的字段名被拆开。",
+    "facts": [
+     "F-041",
+     "F-042"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "F-042 说只在少数情况下造成完全的失步，没有给出那时的读取与结果；F-041 的主要用途是 Host 攻击，不是失步。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "undetermined",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": ":method 中的空格注入请求行。",
+    "facts": [
+     "F-043"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "F-043 的结果是绕过拦截规则，同一请求。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_run",
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "kettle": true,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "以空格开头的字段名在降级后成为续行。",
+    "facts": [
+     "F-045"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "F-045 的结果是改动其他字段，同一请求。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_run",
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": "被改动的是分帧字段时会失步，来源没有报告。"
+  },
+  {
+   "id": "PH-31",
+   "title": "降级后的请求在源站出错，错误响应被缓存",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "降级后的请求在源站出错，错误响应被缓存。",
+    "facts": [
+     "F-188"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "响应属于该请求，问题在缓存。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "undetermined",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "kettle": true,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "服务器忽略浏览器请求的 Content-Length，内容留在连接上。",
+    "facts": [
+     "F-064",
+     "F-065",
+     "F-066",
+     "F-070"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-065：第一个请求使浏览器的连接失步；F-070：内容留在套接字上。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.length_unread",
+     "TRHistEx.unread_run",
+     "TRHistEx.unread_is"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "kettle": true,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "客户端发出头部后暂停，服务器作答并保持连接，把后半部分当作新请求。",
+    "facts": [
+     "F-073",
+     "F-074",
+     "F-076",
+     "F-077"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-073：后半部分被当作新的请求。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.pause",
+     "TRHistEx.pause_run",
+     "TRHistEx.pause_is"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-34",
+   "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验缺陷",
+   "kettle": false,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "解析库对 Transfer-Encoding 的解析与校验缺陷。",
+    "facts": [
+     "F-128",
+     "F-135"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "undetermined",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-35",
+   "title": "Node.js llhttp 的多行 Transfer-Encoding 处理缺陷",
+   "kettle": false,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "解析库对多行 Transfer-Encoding 的处理缺陷。",
+    "facts": [
+     "F-130",
+     "F-131",
+     "F-137"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "undetermined",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-36",
+   "title": "Node.js llhttp 接受不以 CRLF 结束的行",
+   "kettle": false,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "解析库接受不以 CRLF 结束的行。",
+    "facts": [
+     "F-129",
+     "F-134",
+     "F-136",
+     "F-138"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "undetermined",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-37",
+   "title": "Node.js 作为代理时续行使 Transfer-Encoding 被当作 chunked 并转发非法值",
+   "kettle": false,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "作为代理时把非法的 Transfer-Encoding 当作 chunked 并转发。",
+    "facts": [
+     "F-132",
+     "F-133"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "undetermined",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-38",
+   "title": "服务器的 Content-Length 与应用实际读取的内容不一致",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "应用读取的内容与服务器的 Content-Length 不一致。",
+    "facts": [
+     "F-244",
+     "F-245"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "分歧在服务器与它自己的应用之间，不涉及连接上的消息。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "undetermined",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "kettle": true,
+   "category": "strict",
+   "also": [
+    "missed"
+   ],
+   "history": {
+    "mechanism": "后端对 HEAD 只返回头部，前端按其中的 Content-Length 继续读取，读入下一个响应。",
+    "facts": [
+     "F-032",
+     "F-033"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-033：前端超读，把第二个请求的响应的一部分交给客户端。",
+    "classes": [
+     "D_message",
+     "D_consumption"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.head_length",
+     "TRHistEx.head_run",
+     "TRHistEx.head_is"
+    ]
+   },
+   "note": "F-098 的变体（没有下一个响应时一直等待）写不出，见 G5。"
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "kettle": true,
+   "category": "supplement",
+   "also": [],
+   "history": {
+    "mechanism": "前端没有预料到 100 Continue，把它当作没有长度的响应一直读下去。",
+    "facts": [
+     "F-100",
+     "F-119",
+     "F-120",
+     "F-123"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-119、F-120：一直读到没有数据，返回走私的响应。",
+    "classes": [
+     "D_message"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": [
+     "G6"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.interim_open",
+     "TRHistEx.interim_run",
+     "TRHistEx.interim_is"
+    ]
+   },
+   "note": "Kettle 的 F-100 只说第二个头部块使前端没有删除敏感字段，不足以确认失步；失步的依据全部来自 CRLF2026（非 Kettle 来源）。“当作最终响应”这一步写不出（G6），覆盖只用到读取范围。"
+  },
+  {
+   "id": "PH-41",
+   "title": "前端读取越过响应结尾并转发多余字节",
+   "kettle": false,
+   "category": "strict",
+   "also": [],
+   "history": {
+    "mechanism": "前端读取响应时越过它的结束，把多出的数据转发出去。",
+    "facts": [
+     "F-115",
+     "F-116"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-116：一整个额外的响应接在其他用户的响应之后。",
+    "classes": [
+     "D_message",
+     "D_consumption"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.read_past",
+     "TRHistEx.over_run",
+     "TRHistEx.over_is"
+    ]
+   },
+   "note": "超读的内部原因（F-114）是作者的推测，这里不使用；只用到 F-115 与 F-116。"
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "kettle": false,
+   "category": "inexpressible",
+   "also": [],
+   "history": {
+    "mechanism": "服务器同时处理流水线上的请求，响应的次序与请求的次序不同。",
+    "facts": [
+     "F-248",
+     "F-249"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-249：攻击者取得本应发给受害者的响应。",
+    "classes": [
+     "D_attribution"
+    ]
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "no",
+    "gaps": [
+     "G4"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": "F-248 与 F-249 来自不同章节，是否同一执行没有确认（docs/sd-ii-l-v1.md）。作为代理之后的两条上游连接时可以写出（HFXPairEx.crossed），但来源说的是一个服务器。"
+  },
+  {
+   "id": "PH-43",
+   "title": "网关转发应用响应时不按其分帧",
+   "kettle": false,
+   "category": "abstract",
+   "also": [],
+   "history": {
+    "mechanism": "网关把同时带两种分帧字段的响应原样转发，内容里的响应被当作第二个响应。",
+    "facts": [
+     "F-246",
+     "F-247"
+    ]
+   },
+   "desync": {
+    "verdict": "yes",
+    "basis": "F-247：被包住的响应被当作第二个响应。",
+    "classes": [
+     "D_message",
+     "D_attribution"
+    ]
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G3"
+    ]
+   },
+   "core": {
+    "verdict": "violated",
+    "theorems": [
+     "TRHistMech.second_inside",
+     "TRHistEx.split_run",
+     "TRHistEx.split_is"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-44",
+   "title": "反向 desync：注入的 Content-Length 使一个响应被读作两个",
+   "kettle": false,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "注入较短的 Content-Length，使一个响应被读作两个。",
+    "facts": [
+     "F-125",
+     "F-126"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "F-125 是理论上的说法，F-126 说现在通常被拦下，没有结果的事实。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G3"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": [
+     "TRHistMech.read_short"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-46",
+   "title": "响应头注入",
+   "kettle": false,
+   "category": "evidence",
+   "also": [],
+   "history": {
+    "mechanism": "响应头注入。",
+    "facts": [
+     "F-124"
+    ]
+   },
+   "desync": {
+    "verdict": "undetermined",
+    "basis": "只有机制的存在，没有读取与结果。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "undetermined",
+    "gaps": [
+     "G3"
+    ]
+   },
+   "core": {
+    "verdict": "undetermined",
+    "theorems": []
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-53",
+   "title": "路径参数的识别不同（缓存欺骗）",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "路径参数的识别不同（缓存欺骗）。",
+    "facts": [
+     "F-220",
+     "F-221",
+     "F-222",
+     "F-223"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "结果是缓存了私人内容，同一请求与响应。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "yes",
+    "skeleton": "yes",
+    "gaps": []
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "PH-54",
+   "title": "绝对形式请求目标与 Host 字段的取舍不同",
+   "kettle": false,
+   "category": "not_desync",
+   "also": [],
+   "history": {
+    "mechanism": "绝对形式的请求目标与 Host 字段的取舍不同。",
+    "facts": [
+     "F-224",
+     "F-225"
+    ]
+   },
+   "desync": {
+    "verdict": "no",
+    "basis": "同一请求的目标理解不同。",
+    "classes": []
+   },
+   "expressibility": {
+    "trigger": "no",
+    "skeleton": "yes",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "core": {
+    "verdict": "holds",
+    "theorems": [
+     "TRHistEx.view_core"
+    ]
+   },
+   "note": ""
+  }
+ ],
+ "summary": {
+  "main": {
+   "strict": 8,
+   "supplement": 2,
+   "abstract": 10,
+   "missed": 1,
+   "evidence": 7,
+   "inexpressible": 1,
+   "not_desync": 18
+  },
+  "kettle": {
+   "strict": 6,
+   "supplement": 2,
+   "abstract": 5,
+   "missed": 1,
+   "evidence": 1,
+   "inexpressible": 0,
+   "not_desync": 9
+  }
+ }
+}

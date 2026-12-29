@@ -968,6 +968,10 @@
 | `theories/TRBackPlay.v` | SD-2.0-IX：由任意两条连接构造代理执行 |
 | `theories/TRBackEx.v` | SD-2.0-IX：九种组合在 HF-X 中的正反执行 |
 | `theories/TRBackH1.v` | SD-2.0-IX：两侧都是 HTTP/1.1 时与原公开接口等价 |
+| `theories/TRHistMech.v` | SD-2.0-X-A：历史机制的谓词，不引用核心；机制成立则核心不成立 |
+| `theories/TRHistOut.v` | SD-2.0-X-A：任何读取规则下都写不出的历史机制 |
+| `theories/TRHistEx.v` | SD-2.0-X-A：历史机制的可达执行；视图差异与等待时核心成立 |
+| `theories/TRHistH2.v` | SD-2.0-X-A：HTTP/2 前端与忽略长度的后端 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
