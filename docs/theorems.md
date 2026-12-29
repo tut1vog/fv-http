@@ -5600,7 +5600,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRPairs.whole_safe`、`TRPairs.whole_right`、`TRPairs.whole_boundary`、`TRPairs.wholly_stays` | 完整代理执行上的充要条件、端到端归属、与 `TRJoint.Boundary` 的联系、不可撤销 | 任意代理程序；后两条要求规则满足 `QABound.Solid` |
 | `TRForward.forwarded`、`TRForward.cut_through`、`TRPairsEx.cross_seen` | 实际转发时上下游错误的组合；每条连接都正确而代理还错响应 | 构造的抽象执行 |
 | `TRFace.face_safe`、`TRFace.face_secure`、`TRFace.face_three`、`TRFace.face_stays` | 完整代理上三种结论的充要条件、互斥与前缀性质 | 任意代理程序；读取规则满足 `QABound.Solid` |
-| `TRFace.face_right`、`TRFace.face_boundary` | `Secure` 时逐个八位组的端到端归属；与 `TRJoint.Boundary` 的联系 | 一条下游、任意多条上游 HTTP/1.1 连接；代理如实声明响应由什么制成 |
+| `TRFace.face_right`、`TRFace.face_boundary` | `Secure` 时逐个八位组的端到端归属，按编号对应；与 `TRJoint.Boundary` 的联系 | 一条下游、任意多条上游 HTTP/1.1 连接；代理如实声明响应由什么制成 |
+| `TRCommon.core_common`、`TRCommon.conflict_stays`、`TRCommon.core_through` | 线上的声明互不矛盾等价于有同一套消息（只对应边界一项）；矛盾不可修复；任意多个代理上的端到端归属 | 与版本无关；末项要求来历已知 |
+| `TRCommon.hops_core`、`TRCommon.core_hops` | 逐条连接的核心加两项跨连接条件，与整体核心互推 | 各条连接可以是不同版本；后者要求单条连接的事实不含制作关系 |
+| `TRHop.hop_is`、`TRNumber.hop_safe`、`TRNumber.same_number` | HTTP/1.1 单条连接上统一核心的充要条件；两端计数何时相同 | 规则满足 `QABound.Solid`；后两项要求没有丢弃内容，末项另要求响应边界一致 |
+| `TRStand.stand_one`、`TRAcross.safe_core`、`TRAcross.core_wires` | 代理的每个编号只对应一个位置；完整代理执行与统一核心的对接 | 见 `sd2-vi.md` 第七节 |
+| `TROrigin.Origin`、`TROrigin.caused_one`、`TROrigin.old_back` | 代理自己与客户端请求是不同的来源；一条响应至多一个来源；旧编号接口的适用条件 | `old_back` 要求响应都已读完，且 `own` 不等于任何所用编号 |
+| `TRActual.fair_core`、`TRFound.fair_is` | 归属正确推出没有事实失步，不要求读完；在明确的条件下两者等价 | 等价另要求上行没有丢弃内容，且满足 `TRFound.Placed` |
+| `TRActual.seen_actual`、`TRActual.secure_actual` | 观察到的失步属实；`Secure` 推出没有事实失步 | 后者要求响应边界一致、没有丢弃内容，且满足 `TRAcross.Fresh` |
+| `TRCause.fair_right`、`TRCause.fair_not_wrong`、`TRCause.wrong_actual` | 端到端归属的因果形式；独立定义的错误归属不出现在 `Fair` 的执行中，并且必为事实失步 | 没有丢弃内容；`wrong_actual` 另要求 `TRFound.Placed` |
+| `TRObserve.blind_unsettled`、`TRObserve.blind_judge`、`TRObserve.whole_settled` | 观察相同而结论不同时必为证据不足，任何判定器都无法改变；完整执行可见时没有证据不足 | 任意执行集合与观察方式 |
+| `TRActualEx.early_wrong`、`TRActualEx.early_actual`、`TRActualEx.prompt_fair` | 未读完即转发：转错是错误归属且失步，转对则安全 | 构造的执行 |
+| `TRActualEx.borrowed_secure`、`TRActualEx.borrowed_wrong`、`TRActualEx.borrowed_actual` | `own` 与客户端编号相同时，错误归属的执行得到 `Secure` | 构造的执行，`own = 0` |
+| `TRStreams.streams_core`、`TRStreams.early_fine`、`TRStreams.dropped_answer` | HTTP/2 执行满足统一核心，含完整响应后的重置；客户端丢弃该响应则不满足 | 单条 HTTP/2 连接；检验，不是实例 |
+| `TREndsEx.three_hold`、`TREndsEx.ends_differ`、`TREndsEx.core_sees` | 请求边界、归属、协议状态都成立，而响应边界不一致 | 构造的执行，请求读取规则被替换 |
 
 ## HTTP/3 两端合规推出 QPACK 解释一致 HF-X-VII（HFX61–HFX70）
 
