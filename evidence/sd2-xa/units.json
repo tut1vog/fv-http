@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "2969aa59fbaf706edf3f1de4a7e684d646a3e02c850ee04b8e52eace0be52b7e"
+  "sha256": "5eede1df18f1d1104defb20086d635fb60e37820238466908a1fcc60fb69255f"
  },
  "families": {
   "length-unread": {
@@ -135,6 +135,100 @@
    "theorems": []
   }
  },
+ "parts": [
+  {
+   "execution": "TRHistEx.unread",
+   "families": [
+    "length-unread"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.pause_",
+   "families": [
+    "paused"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.radix_",
+   "families": [
+    "length-value"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.beyond_",
+   "families": [
+    "beyond-end"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.head_",
+   "families": [
+    "response-length"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.interim_",
+   "families": [
+    "interim"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.over_",
+   "families": [
+    "response-past"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistEx.split_",
+   "families": [
+    "nested-response"
+   ],
+   "broken": [
+    "k_line"
+   ],
+   "theorem": "l_only_line"
+  },
+  {
+   "execution": "TRHistPart.queue_",
+   "families": [
+    "length-unread",
+    "split"
+   ],
+   "broken": [
+    "k_line",
+    "k_answer"
+   ],
+   "theorem": "l_queue"
+  }
+ ],
  "recheck": [
   {
    "finding": "SD2-F48",
@@ -2380,31 +2474,38 @@
     "mechanism": "服务器同时处理流水线上的请求，响应的次序与请求的次序不同。",
     "facts": [
      "F-248",
-     "F-249"
+     "F-249",
+     "S42-1",
+     "S42-2",
+     "S42-3",
+     "S42-4",
+     "S42-5"
     ]
    },
    "D": {
     "verdict": "D+",
-    "basis": "F-249：攻击者取得的响应本应发给受害者，即它是为另一个请求产生的。",
+    "basis": "S42-5：受害者的请求得到的响应被交给另一个客户端；F-249 也说它本应发给受害者；S42-3 把这一结果归因于 F-248 与 S42-1 的响应乱序。",
     "classes": [
      "D_attribution"
     ],
-    "condition": "归属失步只需要被取走的那条响应的来源，F-249 说它本应发给受害者；机制 F-248 与它的对应是补充前提。这与执行语义写不出是两件事。",
+    "condition": "",
     "clauses": [
      {
       "clause": "DA_other",
       "writer": [
+       "S42-5",
        "F-249"
       ],
       "reader": [
+       "S42-5",
        "F-249"
       ]
      }
     ]
    },
    "H": {
-    "level": "H1",
-    "why": "F-248 与 F-249 来自不同章节，是否同一执行、两个响应是否真的逆序，来源没有确认（docs/sd-ii-l-v1.md，SDII-F72）。"
+    "level": "H3",
+    "why": "补录原始论文后，被取走的那条响应为谁产生、交给了谁，都由来源给出，不需要研究者补充前提。"
    },
    "E": {
     "level": "E0",
@@ -2420,7 +2521,7 @@
     "reach": []
    },
    "stages": [],
-   "note": "作为代理之后的两条上游连接时可以写出（HFXPairEx.crossed），但来源说的是一个服务器。"
+   "note": "来源确立的是机制，没有逐项记录某一次实际执行；受害者是否也收到别人的响应没有说，也不需要。作为代理之后的两条上游连接时可以写出（HFXPairEx.crossed），但来源说的是一个服务器。"
   },
   {
    "id": "PH-43",
