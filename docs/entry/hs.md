@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1716 -->
+### HS659：同一条执行里两端对消息的解释一致
+
+见 [`hs-vi-c-h3same-v1.md`](hs-vi-c-h3same-v1.md)。前四轮都停在字段以下，一个 HEADERS 帧**是什么意思**没有碰，因为那由 QPACK 决定、而 QPACK 走自己的 lane。`theories/HSH3Same.v`（新建，11 条）把这一步接上，前提摆在明处：执行域 `HSH3Same.H3Both` 是 `HSH3Dom.H3Dom` 再加三项——写方按 `HFXH3Plays.Out` 出、读方按 `HFXH3Plays.In_` 入、两端同一个最大表容量，以及 `HFXH3Plays.CountWindow`。域是**按方向**给的（两个方向各有自己的表），`HSH3Same.both_directions` 才把请求方向与响应方向合起来。结论：`HSH3Same.units_prefix` 把 HS655 的八位组前缀提升到**单元序列**一层；`HSH3Same.fields_as_declared` 说读方交付的每个字段段都是写方在该段所指的流上、在交付所指的位置上作为 HEADERS 帧写出的，写方认定它携带的字段恰好就是交付的那些，所以同一条执行里一个字段段只有一种读法；`HSH3Same.delivered_frame_was_said`、`HSH3Same.delivered_frame_in_record` 把它接回 HS656 的帧记录（`HSH3Inst.said_frames`）；`HSH3Same.delivery_unique` 说同流同位置的两次交付字段相同。非空性按 F318 跟随本轮的域：`HSH3Same.ex_is_both` 证 `HFXH3Ex.ex_t` 落在域内（`HFXH3Ex.example_run`、`HFXH3Ex.client_writes`、`HFXH3Ex.server_reads`、`HFXH3Ex.ex_window`），`HSH3Same.ex_fields_agree` 在它上面得到 `HFXH3Ex.example_agrees` 那条结论。
+
 <!-- entry results-main 1692 -->
 ### HS658：两条并发请求，响应反序完成
 
@@ -1285,6 +1290,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1866 -->
+### 字段段只有一种读法：`HSH3Same.fields_as_declared`、`HSH3Same.delivery_unique`
+
+在两端都按 HF 的 QPACK 规则出入、共用最大表容量且插入计数在窗口内的 HTTP/3 执行里，读方交付的每个字段段都来自写方在那条流、那个位置上写出的 HEADERS 帧，携带的字段就是写方认定的字段；同流同位置的两次交付字段相同。`HSH3Same.units_prefix` 把承载从八位组提升到单元序列。`HSH3Same.ex_is_both` 给出域内的可达执行。这些都不是归属：响应为哪条请求而生成仍是 OPEN。
+
 <!-- entry results-proved 1842 -->
 ### 异质、反序、不串：`HSH3Two.two_requests_reverse_order`
 
@@ -1902,6 +1912,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2516 -->
+- HS659（同一执行内两端解释一致）：`HSH3Same.H3Both`、`HSH3Same.both_is_a_run`、`HSH3Same.units_prefix`、`HSH3Same.fields_as_declared`、`HSH3Same.said_at`、`HSH3Same.delivered_frame_was_said`、`HSH3Same.delivered_frame_in_record`、`HSH3Same.delivery_unique`、`HSH3Same.both_directions`、`HSH3Same.ex_ids`、`HSH3Same.ex_is_both`、`HSH3Same.ex_fields_agree`。
+
 <!-- entry roadmap-done 2492 -->
 - HS658（并发与反序见证）：`HSH3Two.q2_valid`、`HSH3Two.exch2`、`HSH3Two.two_is_a_run`、`HSH3Two.UnitsOK`、`HSH3Two.two_units`、`HSH3Two.blocks_parse`、`HSH3Two.blocks_decode_not_declared`、`HSH3Two.no_blocking_and_no_acknowledgement`、`HSH3Two.requests_differ`、`HSH3Two.responses_differ`、`HSH3Two.request_fields_differ`、`HSH3Two.answered_in_reverse`、`HSH3Two.read_per_stream`、`HSH3Two.two_request_events`、`HSH3Two.two_response_events`、`HSH3Two.two_exchanges`、`HSH3Two.two_requests_reverse_order`。
 
@@ -2371,6 +2384,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3906 -->
+- **解释一致到哪一层（HS659）**：`HSH3Same.H3Both` 里的 `HFXH3Plays.CountWindow` 是**前提**，在执行上逐条核对，本轮没有推出它（一般的充分条件在 `HFXH3Joint.count_window`，其中要求读方不再读自己已放弃的流，否则有反例 `HFXH3JointEx.jx_diverge`）。字段解释一致**不是归属**：响应为哪条请求而生成仍是 OPEN（F311）。HS657、HS658 的两条执行**不在**本域内——它们按帧层构造（F316、F319），配上合规的 `Out`、`In_` 是 HS660 的任务，本轮没有为了纳入它们而放宽域。非空见证 `HFXH3Ex.ex_t` 上只有一条请求方向的字段段，**没有完整的 HTTP 交换**，所以 `H3Dom ∧ UnitsOK ∧ QpackOK ∧ ExchangeOK` 这条更强的非空性仍未建立（F318，留给 HS660）。读方何时认定消息完整没有建模：`XRun` 里 FIN 只进写方状态，读方没有「得知流已结束」的事件，这一项已按 SD-2.0 的 F32 交由 HF 线补齐（`RecvFin` 与 `DeclareEnd` 分开表达），HS661 的切分等它落地。动态表只到窗口这一层，阻塞、解除阻塞与取消义务本轮没有定理。本域上 Safe、¬Viol、Gap 三项仍全是 OPEN。
 
 <!-- entry limitations-scope 3882 -->
 - **并发见证没有建立归属（HS658）**：`theories/HSH3Two.v` 说明记录不串、异质的反序交换可能，但「每条响应是为该流上的那条请求生成的」不在 `XRun` 里。字段块这次能过 `HFQpackWire.parse_section`（RIC 0、Delta Base 0、静态表索引行），可是**块能解析不等于它解码出来就是写方认定的那些字段**：四个块的字段行条数是 1、2、1、2，而声明的字段数是 4、4、2、2，`HSH3Two.blocks_decode_not_declared` 机证了至少前三个块解码出的字段与声明的不同（F319）。所以这条执行是帧层与解析层的见证，不是解码层的，真正能解码出目标字段的编码留给 HS660（F318 的双向合规执行同样在 HS660）。另外每个 `XDec` 的最后一个参数是该字段段在本流已读单元中的位置（`HFXH3Plays.In_` 的 `In_rhead` 分支），流 4 的两处原先写成 `4`，已改为 `0`（F320）。并发只到两条流、每条一次交换，没有中间响应、没有重置、没有推送。域上 Safe、Viol、Gap 三项仍全是 OPEN。
@@ -2998,6 +3014,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7546 -->
+`theories/HSH3Same.v`（HS659）接在 `theories/HSH3Dom.v`、`theories/HSH3Inst.v` 之上，是本线第一个把 HF-X 的 QPACK 两端规则（`theories/HFXH3Plays.v` 的 `Out`、`In_`、`units_agree`、`fields_agree`、`CountWindow`）接进 HS 执行域的文件；非空见证取自 `theories/HFXH3Ex.v`。它不碰 HTTP/1.1、HTTP/2 一侧的模块，也不引用 SD 的任何候选定义。
+
 <!-- entry architecture-relations 7522 -->
 `theories/HSH3Two.v`（HS658）与 `theories/HSH3One.v` 并列，接在 `theories/HSH3Dom.v`、`theories/HSH3Inst.v` 之上，并复用 `HSH3One.said_events` 把 lane 记录读成消息事件；字段块的解析走 `theories/HFQpackWire.v` 的 `parse_section`，流 4 的请求合法性自己证（HF 示例的同样路径），响应那一半与流 0 的交换都取自 `theories/XH3.v`。
 
@@ -3341,6 +3360,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8961 -->
+- 想知道 HTTP/3 两端对字段的解释在什么条件下一致：读 `theories/HSH3Same.v` 的 `H3Both`（加强后的域：两端按规则出入、同一最大容量、计数在窗口内）与 `fields_as_declared`（交付的字段就是写方声明的字段），再看 [`hs-vi-c-h3same-v1.md`](hs-vi-c-h3same-v1.md) 第一节的前提与第五节「本轮没有建立什么」。
 
 <!-- entry guide-paths 8937 -->
 - 想确认见证没有被内容相等或顺序巧合掩盖：读 `theories/HSH3Two.v` 的 `two_requests_reverse_order` 与 `answered_in_reverse`，字段块的可解析性读 `blocks_parse`，再看 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md) 第七节——归属为什么仍然没有建立。
@@ -4458,6 +4480,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4226 -->
+### `theories/HSH3Same.v`
+
+`both_is_a_run`、`units_prefix`、`fields_as_declared`、`said_at`、`delivered_frame_was_said`、`delivered_frame_in_record`、`delivery_unique`、`both_directions`、`ex_ids`、`ex_is_both`、`ex_fields_agree`。
 
 <!-- entry theorems-lines 4202 -->
 ### `theories/HSH3Two.v`
