@@ -35,7 +35,7 @@ $$\neg\exists D,\ \forall e\in E_{\mathrm{proxy}},\ D(\mathrm{conns}(e))\iff \ma
 - `HSH2Bound.chrono_no_reset`：消息投影**从不**报告重置。
 - `HSH2Bound.gives_up_states`：在 `HFXH2Ex.gives_up` 上，被重置的那条流 `obs_wire` 记 `Aborted`、`obs_chrono` 记 `Going`，而服务器自己的记录是 `Going`。
 - `HSH2Bound.gives_up_obs_differ`：两个观察本身不相等。
-- `HSH2Bound.no_reset_same_obs`：确实成立的那一条——没有记录到相关重置时，两个观察**相等**，于是任何判定都一致。
+- `HSH2Bound.no_reset_same_obs`：确实成立的那一条，是**充分条件**——没有记录到相关重置时，两个观察**相等**，于是任何判定都一致。反方向（只有没有重置时才相等）没有证，本轮也没有证出「两种投影给出不同的最终安全判定」的执行：已经证明的是观察状态有差异（`gives_up_states`、`gives_up_obs_differ`），以及两者在那条执行上都不完整（`gives_up_open`、F303 的 `gives_up_not_complete`）。
 
 按裁决，后续安全证明正式采用 `HSH2Stop.obs_wire`，`HSH2Proj.obs_chrono` 保留为消息投影与既有证明的辅助接口。
 
@@ -43,9 +43,9 @@ $$\neg\exists D,\ \forall e\in E_{\mathrm{proxy}},\ D(\mathrm{conns}(e))\iff \ma
 
 ## 三、F301：重置一致性到底在要求什么
 
-`HSH2Cond.Faithful` 的那一条比较的是服务器**自己发**的重置与客户端**自己发**的重置，所以它要求的是「两端都发过重置」，比「两端都认为流已终止」强。本轮：
+`HSH2Cond.Faithful` 的那一条比较的是服务器**自己发**的重置与客户端**自己发**的重置，要求的是**双方发送重置的事实一致**（F304 的准确措辞）：两端都发过算一致，两端都没发也算一致，只有一端发了另一端没发才不满足。它和「两端如何认定流已终止」的关系，本轮不宣称一般性的严格蕴含。本轮：
 
-- 字段改名为 `HSH2Cond` 的 `f_both_reset`，注释写明它不是「双方一致认为流已终止」。
+- 字段改名为 `HSH2Cond` 的 `f_both_reset`，注释写明它比较的是两端发送重置的事实，不是「双方一致认为流已终止」。
 - `HSH2Bound.sent_rst`、`HSH2Bound.heard_rst` 把「本端发送」与「本端收到」分开；「本端确认流已终止」在单元层是接收端账本上的状态（`HFXH2Unit.sv ... = Closed`，见 `HSH2Stop.drop_needs_reset`），「实例因重置而中止」是 `XOneView` 的 `Aborted` 状态（见上面的 `gives_up_states`）——四者互不相同。
 - `HSH2Bound.reset_is_client_sent`：审计那个标志读的就是「客户端自己发过重置」。
 - `HSH2Bound.sent_vs_heard`：在 `gives_up` 上客户端发了、服务器只是收到。

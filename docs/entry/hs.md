@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1620 -->
+### HS651：消息生命周期与合法中止，F303–F306
+
+见 [`hs-vi-c-h2core-v1.md`](hs-vi-c-h2core-v1.md)。按复审裁决，HS651–HS654 先交付**独立于候选版本**的协议事实，暂缓证明 HTTP/2 满足完整的 Core2；相位机用的是 `TRDown` 自己的定义，本轮没有改 SD-2.0 的任何文件。**流的生命周期**：HTTP/2 自己的状态机不区分一条消息（流停在 `Open` 上可以连发几个字段段），所以生命周期要从消息上读，而 HTTP/2 切消息靠状态码类别（`HFXH2Msg.parts`、`HFXH2Msg.interim_unit`）。`HSH2Core.said_subs` 把一端在一条流上的承诺读出来，`HSH2Core.said_living` 证明这个序列按 SD-2.0 自己的定义是活的（`TRDown.Living`），`HSH2Core.sub_phase_tale` 说这里算的相位就是 `TRDown.phase_of`，`HSH2Core.phase_ends` 说最后一条消息带 END_STREAM 时相位正是 `Finished`。**F306：终局性用种类，不用 END_STREAM**。`Open` 的布尔参数指的是「这是不是最终响应」，而 HS644 已证它与 END_STREAM 在未完成的消息上不同（`HSH2Src.final_before_end`），所以现在取自 `HSH2Src.FinalResp`，消息是否完成由 `Close` 单独表达；回归见证 `HSH2Core.final_before_end_subs`（`gives_up` 上正在发送的 200 记成 `[Open 1 true None]`，相位 `Sending true`）。`HSH2Core.subs_front` 进一步证明**提取保持执行前缀**——读到更多只会追加承诺——前提正是执行会给的事实（结束该流的单元之后这条流不再说话）；若终局性仍取自 END_STREAM，已读出的 `Open false` 会在最后一段正文到达后变成 `Open true`，等于回头改写已发生的历史。**切分只给开始与结束**：`HSH2Core.subs_shape`、`HSH2Core.no_tunnel`（重置在执行里但在消息之外，隧道这一层没有建模）。**F305：合法重置怎么读**。HF-X 的 `HFXH2Ex.early` 是合法执行——答完整条最终响应后在同一条流上发 RST_STREAM(NO_ERROR)，正是 RFC 9113 §8.1 自己写的情形，`HSH2Core.reset_after_done_allowed` 说明协议状态机允许那一步，`HSH2Core.early_is_a_run` 给出可达性。`HSH2Core.early_final_then_reset` 证的是三件事：响应已结束、重置确实发了、承诺序列停在 `Finished`；`HSH2Core.nothing_after_final` 说从 `Finished` 出发对任何承诺都没有下一步，所以只能得到条件结论——*如果*把这个重置记成该事务的放弃，序列就没有相位。那个「如果」本轮不裁定：服务器已经答完，它要停的是请求方向，优先要试的读法是请求传输中止而响应事务完成。所以**「`Living` 误拒合法 HTTP/2 执行」尚未成立**，本轮不改 `TRDown`，也不建议加 `Finished → Stopped`。另外 `said_living` 讲的是切分算法产生的序列的形状，它与实际响应实例的对应**尚未证明**（F307，HS653）。**F303**：`XOneDec.completeb_ok` 只给「布尔为真 ⇒ `Complete`」，所以本轮补上命题本身——`HSH2Bound.not_finished_going` 与 `HSH2Bound.gives_up_not_complete`，`gives_up` 上两种观察都 `¬Complete`，不依赖布尔判据。**F304**：`HSH2Cond` 的 `f_both_reset` 准确说法是**双方发送重置的事实一致**（两端都没发也算一致）。**F308**：`HSH2Bound.origin_not_from_conns` 决定不了的是 HF-X 的 `Right2`，它与 `TRDown.Made`（上游连接、读取实例、所属事务、终局性）之间还没有正式对应定理，只能登记为「已有不可恢复性证据，对应关系 OPEN」。
+
 <!-- entry results-main 1608 -->
 ### HS649、HS650：观察的上限写成定理，阶段结论冻结
 
@@ -1250,6 +1255,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1770 -->
+### 提取保持执行前缀：`HSH2Core.subs_front`
+
+从消息切分读出的承诺序列，随执行增长只会**追加**：先前读出的序列仍是现在读出序列的开头。前提是执行会给的事实——结束该流的那个单元之后，这条流上不再说任何东西。这条性质成立的关键是 F306 的整改：`Open` 的终局性取自消息的**种类**（状态码类别）而不是 END_STREAM。若取自 END_STREAM，一条已经开始、正文未完的最终响应会先被记成 `Open false`，等最后一段正文到达再变成 `Open true`——提取就回头改写了已经发生的历史。对正在研究前缀安全性的 SD-2.0，这一条尤其要紧。
+
 <!-- entry results-proved 1758 -->
 ### 不可由连接观察确定：`HSH2Bound.origin_not_from_conns`
 
@@ -1832,6 +1842,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2420 -->
+- HS651（HS-VI-C，协议事实优先）：`HSH2Core.sub_phase_tale`、`HSH2Core.said_living`、`HSH2Core.phase_ends`、`HSH2Core.subs_front`、`HSH2Core.final_before_end_subs`、`HSH2Core.subs_shape`、`HSH2Core.no_tunnel`、`HSH2Core.nothing_after_final`、`HSH2Core.reset_after_done_allowed`、`HSH2Core.early_is_a_run`、`HSH2Core.early_final_then_reset`；F303、F304：`HSH2Bound.not_finished_going`、`HSH2Bound.gives_up_not_complete`。
+
 <!-- entry roadmap-done 2408 -->
 - HS649、HS650（HS-VI-C，F299–F302）：`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`、`HSH2Bound.origin_not_from_conns`、`HSH2Bound.origin_hidden_from_a_served_client`、`HSH2Bound.chrono_no_reset`、`HSH2Bound.gives_up_states`、`HSH2Bound.gives_up_obs_differ`、`HSH2Bound.gives_up_open`、`HSH2Bound.no_reset_same_obs`、`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard`、`HSH2Bound.gives_up_not_faithful`。
 
@@ -2281,8 +2294,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
+<!-- entry limitations-scope 3810 -->
+- **消息切分之外的事（HS651）**：`HSH2Core` 的承诺序列只从 `HFXH2Msg.parts` 读，所以里面只有开始与结束（`HSH2Core.subs_shape`；重置要从 `HSH2Proj.own_rst` 取）也没有隧道（`HSH2Core.no_tunnel`，CONNECT 这一层没有建模）。`HSH2Core.early_final_then_reset` 与 `HSH2Core.nothing_after_final` 只给出条件结论：*如果*把「答完再重置」的那个重置记成该事务的放弃，承诺序列就没有相位；那个映射本轮不裁定（优先读法是请求传输中止、响应事务完成），所以**「`Living` 误拒合法执行」尚未成立**。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要 `WRun`；它与合法执行中实际响应实例的对应**尚未证明**（F307）。`HSH2Core.subs_front` 的前缀保持带执行前提。另外 `HSH2Bound.no_reset_same_obs` 只是充分条件，反方向没有证，也还没有证出两种投影最终安全判定不同的执行；`origin_not_from_conns` 与 `TRDown.Made` 的对应关系 OPEN（F308）。
+
 <!-- entry limitations-scope 3798 -->
-- **两种投影与两种重置（HS649）**：消息半边相同**不**蕴含判定相同（F300 已撤回原说法），`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`；安全证明正式用 `HSH2Stop.obs_wire`，`HSH2Proj.obs_chrono` 只作消息接口。`HSH2Cond` 的 `f_both_reset` 要求两端都发过重置，比「两端一致认为流已终止」强，`HSH2Bound.gives_up_not_faithful` 说明它排除了合法的单边重置执行。`HSH2Stop.abort_is_recorded` 只是状态记录正确：`HSH2Bound.gives_up_open` 说那条执行上两种观察都不完整。F299 的否定结论只针对代理选的上游来源，纯源站内部的生成来源仍是语义缺口。
+- **两种投影与两种重置（HS649）**：消息半边相同**不**蕴含判定相同（F300 已撤回原说法），`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`；安全证明正式用 `HSH2Stop.obs_wire`，`HSH2Proj.obs_chrono` 只作消息接口。`HSH2Cond` 的 `f_both_reset` 要求的是**双方发送重置的事实一致**（两端都发过、或两端都没发，都算一致；只有单边发了才不满足），和「两端如何认定流已终止」之间不宣称一般性的蕴含；`HSH2Bound.gives_up_not_faithful` 说明它排除了合法的单边重置执行。`HSH2Bound.no_reset_same_obs` 是**充分条件**，反方向没有证，也还没有证出两种投影最终安全判定不同的执行。`HSH2Stop.abort_is_recorded` 只是状态记录正确：`HSH2Bound.gives_up_open` 说那条执行上两种观察都不完整。F299 的否定结论只针对代理选的上游来源，纯源站内部的生成来源仍是语义缺口。
 
 <!-- entry limitations-scope 3786 -->
 - **第二组收口时仍开着的（HS648）**：`∀e∈D, Safe(π(e))` 与 `∀e∈D, ¬Viol(π(e))`（归属方向已闭合，其余分量要的是执行事实）、审计忠实性（HF 没有从执行到观察的映射，`HSH2Stop.obs_wire` 仍是 HS 自己的投影）、命题 A（跨执行的交错不变性）、HTTP/2 的 101 与隧道切换、以及「每个事务至多一个最终响应实例」。`HSH2Proj.obs_chrono` 与 `HSH2Stop.obs_wire` 并存，判定相同但 `XOneH2.reset` 只在后者上非空，统一用哪个待用户裁决。
@@ -2886,6 +2902,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7450 -->
+`theories/HSH2Core.v`（HS651）把 SD-2.0 的 `theories/TRDown.v` 只读地接进来：相位机（`TRDown.phase`、`TRDown.moves`、`TRDown.phase_of`、`TRDown.Living`）用的是 SD-2.0 自己的定义，承诺序列从 `theories/HFXH2Msg.v` 的消息切分读出，中止从 `theories/HSH2Proj.v` 的 `own_rst` 取，见证来自 `theories/HFXH2Ex.v` 的 `early`。HS 不改 `TRDown` 的任何东西。
+
 <!-- entry architecture-relations 7438 -->
 `theories/HSH2Bound.v`（HS649）把 `theories/HFXProxy.v` 与 `theories/HFXH2Front.v` 的代理执行接进来（`PRun`、`conns`、`Right2`、`DeliveredAs2`），用 `theories/HFXH2PairEx.v` 的两条故事给出否定结论，并对 `theories/HSH2Stop.v` 的 `obs_wire` 与 `theories/HSH2Proj.v` 的 `obs_chrono` 做判定比较，结论回写到 `theories/HSH2Cond.v` 的条件命名上。
 
@@ -3208,6 +3227,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8865 -->
+- 想知道 HTTP/2 的消息生命周期能给到哪一步：读 `theories/HSH2Core.v` 的 `said_living`（承诺序列是活的）、`phase_ends`（END_STREAM 即终局），再读 `subs_front`（提取保持执行前缀，终局性必须取自消息种类）与 `early_final_then_reset`、`nothing_after_final`（合法的「答完再重置」只给出条件结论，映射未定）。
 
 <!-- entry guide-paths 8853 -->
 - 想知道审计观察看不到什么：读 `theories/HSH2Bound.v` 的 `origin_not_from_conns`（代理来源不可由连接观察确定）、`no_reset_same_obs` 与 `gives_up_states`（两种投影何时等价、何时不等价），以及 `gives_up_open`（合法中止被记下来了，但判定并未因此完整）。
@@ -4304,6 +4326,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4130 -->
+### `theories/HSH2Core.v`
+
+`sub_next`、`sub_phase_at`、`sub_phase`、`sub_phase_app`、`sub_phase_tale`、`step_open`、`step_close`、`ready_msg`、`ready_open`、`closed_b`、`subs_of`、`said_subs`、`subs_nil`、`subs_cons`、`subs_to`、`ends_cons`、`subs_front`、`living_parts`、`other_stream`、`said_living`、`phase_ends`、`subs_shape`、`no_tunnel`、`final_before_end_subs`、`reset_after_done_allowed`、`early_is_a_run`、`nothing_after_final`、`nothing_after_final_here`、`early_final_then_reset`。
 
 <!-- entry theorems-lines 4118 -->
 ### `theories/HSH2Bound.v`
