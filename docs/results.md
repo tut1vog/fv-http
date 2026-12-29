@@ -693,6 +693,22 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS662：一个位置就是流上的一段字节区间
 
 见 [`hs-vi-c-h3byte-v1.md`](hs-vi-c-h3byte-v1.md)。`theories/HSH3Byte.v`（新建，25 条）接着 HS661 把 F335 做完。一端在某条流上的「位置」就是 `HFXH3Free.heard` 的第几项；本轮给每个位置配一段字节区间 `HSH3Byte.span_start`、`HSH3Byte.span_stop`，并证明三件事。**区间里的字节就是那一项的字节**（`HSH3Byte.place_bytes`，在写方自己的 `HFXH3Free.said` 记录里；`HSH3Byte.place_bytes_state` 落在连接状态的 `x_txt` 上）——证明短是因为 `HFXH3Free.carried` 已经说完传输层：读方偏移恰等于它读到的字节总长，而读到的字节是写方写出字节的前缀，一字不差。**区间非空**（`HSH3Byte.heard_nonempty`、`HSH3Byte.span_nonempty`）：传输规则本身允许读零字节，非空来自读方的合规——`HFXH3Plays.In_` 的每条读取规则都要求 `HFQpackWire.read_unit … txt = Some (u, [])`，而 `HFXH3Units.unit_nonempty` 说空字节串解析不出单元。**两个位置不共享任何字节**（`HSH3Byte.spans_disjoint`、`HSH3Byte.places_apart`、`HSH3Byte.place_once`：流上的一个字节至多属于一个位置）。所以「同一条物理字节区间被读两次并登记成两个位置」在连接的一条执行里不会发生，HS661 报告里留的那个问号到此有了答案。在 HS660 的交换上：客户端在请求流的三个位置是 0–6、6–9、9–12，服务器的唯一位置是 0–8（`HSH3Byte.fit_client_spans`、`HSH3Byte.fit_server_span`），区间里的字节就是对端写出的 `HSH3Fit.qhead`、`HSH3Fit.rhead`（`HSH3Byte.fit_request_bytes`、`HSH3Byte.fit_response_bytes`）。
+### HS663：两条异质并发请求，反序完成，两端都合规
+
+见 [`hs-vi-c-h3mix-v1.md`](hs-vi-c-h3mix-v1.md)。`theories/HSH3Mix.v`（新建，33 条）把 HS658 的异质并发、反序完成见证与 HS660 的双向 QPACK 合规合在一起：执行 `HSH3Mix.mix_t`（60 个事件）有两条请求流，流 0 是 HS660 的**被阻塞**请求（字段段引用两条尚未读到的动态条目，响应带两个 DATA），流 4 的请求**不含任何动态引用**（静态索引加带静态名字的字面量，块 `HSH3Mix.blk4` 解析出 `HSH3Mix.sec4` 并解码出 HS658 的 `HSH3Two.q2`，响应不带主体）。**异质**：`HSH3Mix.mix_blocked_vs_static` 说流 0 的段在只有静态表时给 `Wait`（ric 2）、流 4 的直接 `Decoded`（ric 0）；内容也不同（`HSH3Mix.mix_requests_differ`、`HSH3Mix.mix_responses_differ`）。**反序完成，且阻塞流不挡别的流**：在第一段结束时（`HSH3Mix.mix_upto4`，`HSH3Mix.mix_upto4_prefix` 说它是前缀），服务器在流 4 上写完整条响应、客户端读完并交付了字段段，而服务器在流 0 上一个字节都还没写（`HSH3Mix.mix_answers_in_reverse`），且谁都还没交付流 0 的字段段（`HSH3Mix.mix_blocked_does_not_block`）；`HSH3Mix.mix_delivery_order` 给出顺序：流 0 的请求先被读到、流 4 的字段段先被交付、流 0 的最后交付。**两端都合规**：`HSH3Mix.mix_client_conforms`、`HSH3Mix.mix_server_conforms` 给出两端的 `HFXBudget.H3Budgeted`，于是 `HSH3Mix.mix_is_a_pair` 把这条执行放进 HS660 的域 `HSH3Fit.H3Fit`——域现在有了第二个成员，而且是异质并发的那一种，域的结论随之适用（`HSH3Mix.mix_consistent`、`HSH3Mix.mix_second_request_origin`、`HSH3Mix.mix_first_request_origin`）。**本轮的「反序完成」只到帧层与字段交付层**：`HSH3Mix.mix_answers_in_reverse` 的陈述里不含 FIN，流的完整生命周期与两条流各自的完整交换留到下一轮（F338）。
+### 登记：空闲 408 被用作请求答复时的归属失步与来源缺失
+
+这一条不是 HS 自己的定理，是 SD-TR 线查出来、由 HS 登记的发现（用户裁决）。服务端在**空闲**连接上写出一个 408，当时没有任何请求；客户端或中间件随后把它当作**后发请求**的响应。下面逐条按 main 上的定理原文登记——973 之后同名定理的陈述有变化，引用一律以 main 的源码为准。
+
+- `TRKindEx.idle_astray`：下游与上游**都是 HTTP/1.1** 的完整代理执行。该执行同时满足 `TRKindEx.core1_` 不成立、`Desync (TRKindEx.deeds1_ …)` 成立、`TRKindEx.astray1_` 成立——也就是说，新版核心判定识别出了这条执行，独立定义的失步判定也判它失步。973 之前同名定理陈述的是旧核心**成立**，两者不可混用。
+- `TRVia2Idle.idle2_stray`：下游 HTTP/2、**上游 HTTP/1.1** 的代理执行。它陈述的是：每条上游连接 `Up_ok`，整体 `Core (All_ …)` 不成立，`InStep_ …` 不成立，而那个 408 被交付给客户端。它**没有**陈述 `Desync`。来源缺失另见 `TRVia2Idle.idle2_uncaused`。
+- `TRVia3Idle.idle3_stray`：下游 HTTP/3、**上游 HTTP/1.1**。它陈述的是：下游单独看核心成立（`Core (Dn3 …)`），上游 `Up_ok`，整体 `Core (All3 …)` 不成立、`InStep3 …` 不成立。同样**没有**陈述 `Desync`。来源缺失另见 `TRVia3Idle.idle3_uncaused`。
+
+因此要分清三类判定：**旧核心判定**（973 之前的陈述）、**独立的失步判定**（`Desync`，目前只有上面第一条明确给出）、**新版核心判定**（main 上的 `TRKindEx.core1_`）。后两条见证的上游都是 HTTP/1.1，所以它们**不是**纯 HTTP/2、纯 HTTP/3 的空闲响应见证，也不能被引用为「已证失步」。SD-TR 另有一条纯 HTTP/3 单连接的归属见证尚未合入 main，其中的响应也不是 408，等合入后再在这里登记。
+
+登记还要说清三件事。**只生成或到达不算失步**：408 自己写出来、送到对端，都还不是失步；**被用作答复**时才算。**双方各自是否合规，以各自的规范依据为准**：上面这些定理都不证明完整的 RFC 符合性，所以这里不作「谁违规」的结论。**这是模型中的失步**，不是真实软件里的漏洞结论，也不是 PoC。
+
+对 HS 的意义：一条执行可以在模型里逐项满足我们已经形式化的那些义务，仍然出现归属失步——所以 HS 的最终命题必须把「归属」作为独立的一项，而不是从字段解释一致推出来。这也正是 HS-F311、F312 登记的缺口：归属还不在 `HFXH3Free.XRun` 里。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1521,6 +1537,9 @@ HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从
 ### 位置之间不共享字节：`HSH3Byte.place_bytes`、`HSH3Byte.place_once`
 
 单元位置的唯一性因此加强成字节区间的不重叠性：位置不只是队列里的序号，它对应流上一段确定的、非空的字节。合规读取给出非空，传输契约给出对应与前缀关系，单调性给出不重叠。
+### 阻塞的流不挡别的流：`HSH3Mix.mix_blocked_does_not_block`、`HSH3Mix.mix_answers_in_reverse`
+
+同一条连接上，一条流的字段段在等动态表的时候，另一条流可以从请求一路走到响应被交付。这件事以前只在帧层有见证（HS658），现在在双向 QPACK 合规的执行里也有了，完成顺序与请求顺序相反。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
