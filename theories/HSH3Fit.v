@@ -377,3 +377,161 @@ Proof.
   intros H E. exact (h3_origin t s AtServer d c c d t1 t2 sc fs f j
     (fit_pair_run _ _ _ _ H) (ft_server _ _ _ _ H) (ft_client _ _ _ _ H) E).
 Qed.
+
+(** ** The execution is in that domain (HS-F328) *)
+
+Theorem fit_is_a_pair : exists s, H3Fit fit_t s 128 128.
+Proof.
+  destruct fit_is_a_run as (s & R). exists s. constructor.
+  - constructor; [exact R|exact fit_ids].
+  - exact fit_client_conforms.
+  - exact fit_server_conforms.
+Qed.
+
+Theorem fit_consistent : Consistent3 AtClient fit_t /\ Consistent3 AtServer fit_t.
+Proof. destruct fit_is_a_pair as (s & H). exact (fit_consistent_both _ _ _ _ H). Qed.
+
+(** The two deliveries of the execution, each with its source in the
+    execution that went before it (HS-F329 on this witness). *)
+Theorem fit_request_origin : exists t1 t2 txt blk,
+  fit_t = t1 ++ XDec AtServer (Deliver qsec query (Some (Ack 0))) 0 :: t2
+  /\ nth_error (sayings AtClient 0 t1) 0 = Some (txt, UFrame (FHeaders blk), Some query).
+Proof.
+  destruct fit_is_a_pair as (s & H).
+  destruct (nth_error_split fit_t 24 ltac:(vm_compute; reflexivity)) as (t1 & t2 & E & _).
+  destruct (fit_origin_server _ _ _ _ t1 t2 qsec query (Some (Ack 0)) 0 H E) as (txt & blk & N).
+  exists t1, t2, txt, blk. split; [exact E|exact N].
+Qed.
+
+Theorem fit_response_origin : exists t1 t2 txt blk,
+  fit_t = t1 ++ XDec AtClient (Deliver rsec answer (Some (Ack 0))) 0 :: t2
+  /\ nth_error (sayings AtServer 0 t1) 0 = Some (txt, UFrame (FHeaders blk), Some answer).
+Proof.
+  destruct fit_is_a_pair as (s & H).
+  destruct (nth_error_split fit_t 45 ltac:(vm_compute; reflexivity)) as (t1 & t2 & E & _).
+  destruct (fit_origin_client _ _ _ _ t1 t2 rsec answer (Some (Ack 0)) 0 H E) as (txt & blk & N).
+  exists t1, t2, txt, blk. split; [exact E|exact N].
+Qed.
+
+(** ** A whole HTTP exchange, at the unit, frame and message layers *)
+
+Theorem fit_units :
+  Units unlimited (kind0 0) (said AtClient 0 fit_t)
+  /\ Units unlimited (kind0 0) (heard AtServer 0 fit_t)
+  /\ Units unlimited (kind0 0) (said AtServer 0 fit_t)
+  /\ Units unlimited (kind0 0) (heard AtClient 0 fit_t).
+Proof.
+  assert (Q : Units unlimited (kind0 0) [(qhead, UFrame (FHeaders qblk))]).
+  { apply Un_one with (k := kind0 0); [vm_compute; reflexivity|].
+    vm_compute (next_kind (kind0 0) (UFrame (FHeaders qblk))). apply Un_none. }
+  assert (R : Units unlimited (kind0 0)
+            [(rhead, UFrame (FHeaders rblk)); (da, UFrame (FData (B "a"))); (db, UFrame (FData (B "b")))]).
+  { apply Un_one with (k := kind0 0); [vm_compute; reflexivity|].
+    vm_compute (next_kind (kind0 0) (UFrame (FHeaders rblk))).
+    apply Un_one with (k := kind0 0); [vm_compute; reflexivity|].
+    vm_compute (next_kind (kind0 0) (UFrame (FData (B "a")))).
+    apply Un_one with (k := kind0 0); [vm_compute; reflexivity|].
+    vm_compute (next_kind (kind0 0) (UFrame (FData (B "b")))). apply Un_none. }
+  split; [exact Q|]. split; [exact Q|]. split; exact R.
+Qed.
+
+Theorem fit_records :
+  heard_frames AtServer 0 fit_t = said_frames AtClient 0 fit_t
+  /\ heard_frames AtClient 0 fit_t = said_frames AtServer 0 fit_t
+  /\ octets (heard AtServer 0 fit_t) = octets (said AtClient 0 fit_t)
+  /\ octets (heard AtClient 0 fit_t) = octets (said AtServer 0 fit_t).
+Proof. split; [reflexivity|]. split; [reflexivity|]. split; reflexivity. Qed.
+
+Theorem fit_both_ended : In (XFin AtClient 0) fit_t /\ In (XFin AtServer 0) fit_t.
+Proof. split; vm_compute; tauto. Qed.
+
+Theorem fit_request_events : said_events AtClient 0 fit_t = qstream.
+Proof. reflexivity. Qed.
+
+Theorem fit_response_events : said_events AtServer 0 fit_t = XH3.rs0.
+Proof. reflexivity. Qed.
+
+Theorem fit_exchange :
+  exchange unextended no_hop no_extra 0 0
+    (said_events AtClient 0 fit_t) (said_events AtServer 0 fit_t) get.
+Proof. rewrite fit_request_events, fit_response_events. exact XH3.stream0. Qed.
+
+(** ** Blocking, and what the reader owes (HS-F330)
+
+    The server reads the HEADERS frame of stream 0 before it has read the
+    insertions the block refers to, so at that moment its table cannot
+    give the section its fields: [HFQpackSection.decode_section] gives
+    [Wait], which is RFC 9204's blocked stream.  It reads the encoder
+    stream next, and the same section then decodes to the fields the
+    client declared.  Blocking is therefore not an assertion of this file
+    but a step of the execution: the field section's position in the
+    reader's queue is kept from the frame to the delivery, and the
+    delivery owes a Section Acknowledgement, which the server writes on
+    its own decoder stream.  No stream is cancelled here; the duty that
+    goes with a cancellation - no field section is read on a stream once
+    it has been abandoned - is [fit_final], kept by both ends. *)
+
+Theorem fit_blocks_then_delivers :
+  nth_error fit_t 18 = Some (XRead AtServer 0 qhead (UFrame (FHeaders qblk)))
+  /\ nth_error fit_t 22 = Some (XRead AtServer 2 b_auth (UIns i_auth))
+  /\ nth_error fit_t 23 = Some (XRead AtServer 2 b_path (UIns i_path))
+  /\ nth_error fit_t 24 = Some (XDec AtServer (Deliver qsec query (Some (Ack 0))) 0)
+  /\ decode_section (start 128) false qsec = Wait
+  /\ decode_section tAP false qsec = Decoded query.
+Proof.
+  split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|].
+  split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|].
+  split; vm_compute; reflexivity.
+Qed.
+
+Theorem fit_acknowledges :
+  acknowledge qsec = Some (Ack 0)
+  /\ acknowledge rsec = Some (Ack 0)
+  /\ In (XSay AtServer 7 [x80] (UFeed (Ack 0)) None) fit_t
+  /\ In (XSay AtClient 6 [x80] (UFeed (Ack 0)) None) fit_t.
+Proof.
+  split; [reflexivity|]. split; [reflexivity|].
+  split; vm_compute; tauto.
+Qed.
+
+(** ** The witness, in one statement (HS-F328) *)
+
+(** One request and its response, carried whole over the transport, with
+    both ends conforming as QPACK encoder and decoder at the capacity each
+    announced, both field sections decoded to the fields their writer
+    declared, each delivery with its source in the execution before it,
+    and the two streams' records making an HTTP exchange. *)
+Theorem fit_compliant_exchange :
+  (exists s, H3Fit fit_t s 128 128)
+  /\ H3Conforms AtClient fit_t 128 128
+  /\ H3Conforms AtServer fit_t 128 128
+  /\ Consistent3 AtClient fit_t
+  /\ Consistent3 AtServer fit_t
+  /\ HFQpackWire.parse_section unlimited (start 128) 0 qblk = Some qsec
+  /\ decode_section (start 128) false qsec = Wait
+  /\ decode_section tAP false qsec = Decoded query
+  /\ decode_section tL false rsec = Decoded answer
+  /\ Units unlimited (kind0 0) (said AtClient 0 fit_t)
+  /\ Units unlimited (kind0 0) (heard AtServer 0 fit_t)
+  /\ Units unlimited (kind0 0) (said AtServer 0 fit_t)
+  /\ Units unlimited (kind0 0) (heard AtClient 0 fit_t)
+  /\ heard_frames AtServer 0 fit_t = said_frames AtClient 0 fit_t
+  /\ heard_frames AtClient 0 fit_t = said_frames AtServer 0 fit_t
+  /\ In (XFin AtClient 0) fit_t
+  /\ In (XFin AtServer 0) fit_t
+  /\ exchange unextended no_hop no_extra 0 0
+       (said_events AtClient 0 fit_t) (said_events AtServer 0 fit_t) get.
+Proof.
+  destruct fit_units as (U1 & U2 & U3 & U4).
+  destruct fit_records as (R1 & R2 & _).
+  destruct fit_both_ended as (E1 & E2).
+  destruct fit_consistent as (C1 & C2).
+  destruct request_block_decodes as (P1 & P2 & P3).
+  split; [exact fit_is_a_pair|]. split; [exact fit_client_conforms|].
+  split; [exact fit_server_conforms|]. split; [exact C1|]. split; [exact C2|].
+  split; [exact P1|]. split; [exact P2|]. split; [exact P3|].
+  split; [exact (proj2 response_block_decodes)|].
+  split; [exact U1|]. split; [exact U2|]. split; [exact U3|]. split; [exact U4|].
+  split; [exact R1|]. split; [exact R2|]. split; [exact E1|]. split; [exact E2|].
+  exact fit_exchange.
+Qed.
