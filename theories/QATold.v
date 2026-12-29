@@ -302,10 +302,10 @@ Proof.
   unfold tag_all, up_ev, down_ev. induction t as [|e t IH]; [now destruct c|]. cbn [flat_map]. rewrite on_wire_app, IH. destruct c as [|c]; (f_equal; destruct e; try reflexivity; cbn [ev_up on_wire flat_map fst snd Nat.eqb]; destruct (_ =? c); reflexivity).
 Qed.
 Lemma each_up t s : Pair rd ru cd sd cu su G t s -> Each (tag_up t).
-Proof. intros R k. rewrite wire_up. destruct (pair_each _ _ _ _ _ _ _ _ _ k R) as (b & Rb). exists ru, cu, su, b. auto. Qed.
+Proof. intros R k. rewrite wire_up. destruct (hops_each _ _ _ _ _ _ _ _ _ k R) as (b & Rb). exists ru, cu, su, b. auto. Qed.
 Lemma each_all t s : Pair rd ru cd sd cu su G t s -> Each (tag_all t).
 Proof.
-  intros R k. rewrite wire_all. destruct k as [|k]; [exists rd, cd, sd, (p_dn s); split; [exact Sd|exact (pair_down _ _ _ _ _ _ _ _ _ R)]|]. destruct (pair_each _ _ _ _ _ _ _ _ _ k R) as (b & Rb). exists ru, cu, su, b. auto.
+  intros R k. rewrite wire_all. destruct k as [|k]; [exists rd, cd, sd, (p_dn s); split; [exact Sd|exact (hops_down _ _ _ _ _ _ _ _ _ R)]|]. destruct (hops_each _ _ _ _ _ _ _ _ _ k R) as (b & Rb). exists ru, cu, su, b. auto.
 Qed.
 Theorem boundary_up t s h : Pair rd ru cd sd cu su G t s -> Told_as (tag_up t) h -> (Boundary h <-> forall c, Cutting (up_ev c t)).
 Proof. intros R T. rewrite (boundary_events _ _ (each_up _ _ R) T). split; intros H c; specialize (H c); rewrite wire_up in *; exact H. Qed.
@@ -320,7 +320,7 @@ Proof. intros R. destruct (told_some _ (each_all _ _ R)) as (h & T & W). exists 
 End Between.
 (** With HF's rule on both sides no history of an execution fails here. *)
 Corollary boundary_std cd sd cu su G t s h : PRun (F := h1_front cd sd) G cu su jfresh t s -> Told_as (tag_all cd sd t) h -> Boundary h.
-Proof. intros R T. apply (boundary_all _ _ _ _ _ _ _ (solid_std _) (solid_std _) _ _ _ (proj2 (pair_std _ _ _ _ _ _ _) R) T). exact (cuts_std _ _ _ _ _ _ _ R). Qed.
+Proof. intros R T. apply (boundary_all _ _ _ _ _ _ _ (solid_std _) (solid_std _) _ _ _ (proj2 (hops_std _ _ _ _ _ _ _) R) T). exact (cuts_std _ _ _ _ _ _ _ R). Qed.
 
 (** ** The system of [TRCut] says of its own wire what is asked here *)
 Section Cut.

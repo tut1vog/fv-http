@@ -10,8 +10,8 @@
 
 | 命题 | 结论 | 定理 | 等级 |
 | --- | --- | --- | --- |
-| B1 组合保守性 | **成立，双向**，同样的事件与状态类型 | `QAPair.pair_std`；任意下游用 `QAPair.joint_std` | E4 |
-| B2 局部投影 | **成立**，下游与每条上游 | `QAPair.pair_down`、`QAPair.pair_up` | E4 |
+| B1 组合保守性 | **成立，双向**，同样的事件与状态类型 | `QAPair.hops_std`；任意下游用 `QAPair.joint_std` | E4 |
+| B2 局部投影 | **成立**，下游与每条上游 | `QAPair.hops_down`、`QAPair.hops_up` | E4 |
 | B3 边界观察充分性 | **成立**，完整执行与任意可达前缀 | `QABound.look_enough` | E4 |
 | B4 与 `Boundary` 对应 | **成立**，只对 `Boundary` 这一分量，规则须取走非空内容 | `QATold.boundary_all`、`QATold.boundary_up` | E4 |
 
@@ -48,15 +48,15 @@ E4 的范围都是 HTTP/1.1、一条下游连接、任意多条上游连接、�
 
 $$P[\rho_{std},\rho_{std},G]\vdash(e,s)\iff\mathrm{PRun}(G)\vdash(e,s)$$
 
-`QAPair.pair_std` 是双向相等，不需要对应关系。`QAPair.joint_std` 更一般：下游可以是任意 `HFXProxy.front`，包括 HTTP/2 前端，只要上游取 `XStep`。
+`QAPair.hops_std` 是双向相等，不需要对应关系。`QAPair.joint_std` 更一般：下游可以是任意 `HFXProxy.front`，包括 HTTP/2 前端，只要上游取 `XStep`。
 
-规则允许得多，执行就多（`QAPair.pair_more`）；对两侧都取 $\top$ 成立的性质，对任意两个规则成立（`QAPair.pair_any`）。
+规则允许得多，执行就多（`QAPair.hops_more`）；对两侧都取 $\top$ 成立的性质，对任意两个规则成立（`QAPair.hops_any`）。
 
 ## 四、局部投影（QA24，B2）
 
 $$P[\rho_d,\rho_u,G](e)\Rightarrow\mathrm{Run}(\rho_d,\pi_d(e)),\qquad P[\rho_d,\rho_u,G](e)\Rightarrow\mathrm{Run}(\rho_u,\pi_{u,c}(e))$$
 
-投影是原有的 `down_ev` 与 `up_ev c`。没有打开过的连接投影为空执行（`QAPair.pair_each`）。所以 QA18 的定理对每条连接直接可用。
+投影是原有的 `down_ev` 与 `up_ev c`。没有打开过的连接投影为空执行（`QAPair.hops_each`）。所以 QA18 的定理对每条连接直接可用。
 
 反方向有一个构造：任意一条下游执行与任意一条上游执行，只要上游发出的每个请求都是代理由手中的请求做出的，就能合成一条组合执行（`QAPairEx.two_sides`，E4，一条上游连接）。它说明代理层没有对连接的偏差另加限制。它不是一般提升定理。
 
@@ -64,8 +64,8 @@ $$P[\rho_d,\rho_u,G](e)\Rightarrow\mathrm{Run}(\rho_d,\pi_d(e)),\qquad P[\rho_d,
 
 | 不变量 | 定理 |
 | --- | --- |
-| 每条连接上，到达的每个八位组属于唯一一条此前生成的消息，内容相同 | `QAPair.pair_octets` |
-| 请求按（连接，序号）唯一，响应按（连接，条目，组内次序）唯一 | `QAPair.pair_ids`、`QAPair.pair_answers` |
+| 每条连接上，到达的每个八位组属于唯一一条此前生成的消息，内容相同 | `QAPair.hops_octets` |
+| 请求按（连接，序号）唯一，响应按（连接，条目，组内次序）唯一 | `QAPair.hops_ids`、`QAPair.hops_answers` |
 | 上游每个请求恰有一条来源登记，次序相同 | `QAPair.begun_recorded` |
 | 下游每条响应恰有一条来源登记，次序相同 | `QAPair.given_recorded` |
 | 登记所指的请求或响应此前已经在手 | `QAPair.held_before`、`QAPair.picked_before`、`QAPair.sent_before`、`QAPair.given_before` |

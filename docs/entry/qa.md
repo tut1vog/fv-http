@@ -3,7 +3,7 @@
 <!-- entry results-main 1498 -->
 - **语义适用性审查 QA-I：现有执行语义保留了什么、丢了什么。** 对任意代理程序、任意交错与任意前缀，两跳 HTTP/1.1 的观察判为 Safe 时，没有八位组被交付给错误的请求；这一性质只用执行陈述，不引用判定器（`QASound.safe_sound`、`QASound.safe_prefixes`）。反方向不成立：观察不记录写出了多少，所以没有任何判定能等价于错误交付（`QABlind.no_judge`），`Viol` 也可能早于任何写出（`QABlind.viol_early`）。HF-X 的连接规则使两端对请求边界的看法必然相同（`QAFrame.takes_whole`），因此读错边界的实现没有对应的执行（`QAFrame.no_cover`），差分必须换掉连接规则。见 [`qa-i.md`](qa-i.md)。
 - **语义适用性审查 QA-II-A：请求读取规则可以局部替换。** `QARead.Run` 以读取规则为参数，状态、事件与其余规则沿用 HF-X。规则取标准值时，执行与 HF-X 完全相同（`QARead.run_std`）；规则取错请求长度时，出现 HF-X 没有的边界读错的执行（`QADiffer.off_shown`、`QADiffer.cut_shown`），并与 SD-TR 的独立系统 `TRCut` 一致（`QADiffer.framed_core`）。八位组来源、通信因果与消息身份对任意规则成立（`QAKeep`）。范围是单条 HTTP/1.1 连接。见 [`qa-ii-a.md`](qa-ii-a.md)。
-- **语义适用性审查 QA-II-B：读取规则的偏差进入代理的组合执行，边界事实传到 SD-2.0。** `QAPair.Pair` 让下游与上游各用一个请求读取规则；两侧取标准规则时与 `HFXProxy.PRun` 完全相同（`QAPair.pair_std`），每条连接的投影是它自己规则下的合法执行（`QAPair.pair_down`、`QAPair.pair_up`）。“各连接的请求边界都正确”只用事件与区间陈述，它等价于对应历史的 `TRJoint.Boundary`，不经过 `TRCut`（`QATold.boundary_all`）。边界正确不表示读到的请求内容正确（`QAPairEx.read_otherwise`）。见 [`qa-ii-b.md`](qa-ii-b.md)。
+- **语义适用性审查 QA-II-B：读取规则的偏差进入代理的组合执行，边界事实传到 SD-2.0。** `QAPair.Pair` 让下游与上游各用一个请求读取规则；两侧取标准规则时与 `HFXProxy.PRun` 完全相同（`QAPair.hops_std`），每条连接的投影是它自己规则下的合法执行（`QAPair.hops_down`、`QAPair.hops_up`）。“各连接的请求边界都正确”只用事件与区间陈述，它等价于对应历史的 `TRJoint.Boundary`，不经过 `TRCut`（`QATold.boundary_all`）。边界正确不表示读到的请求内容正确（`QAPairEx.read_otherwise`）。见 [`qa-ii-b.md`](qa-ii-b.md)。
 
 <!-- entry roadmap-done 2299 -->
 | 语义适用性审查 QA-I | 评审通过，阶段闭合：QA01–QA10、QA-F01–F08；不重构 HF 与 HF-X | `theories/QAFrame.v`、`theories/QAFinal.v`、`theories/QAStage.v`、`theories/QACross.v`、`theories/QABlind.v`、`theories/QASound.v`、`theories/QASync.v`、[`qa-i.md`](qa-i.md) |
@@ -20,7 +20,7 @@
 | HF-X 的代理执行 → HCC-X v0.1 的两跳观察 → 错误交付（QA） | 已证单向：判为 Safe 时任意时刻都没有错误交付（`QASound.safe_sound`、`QASound.safe_prefixes`）；双向已否定（`QABlind.no_judge`） | `theories/QASound.v`、`theories/QACross.v`、`theories/QABlind.v` | 两跳都是 HTTP/1.1；任意代理程序与交错 |
 | 读错请求边界的执行 → HF-X（QA） | 已否定：保留这一事实的对应不存在（`QAFrame.no_cover`、`QAFrame.no_program`） | `theories/QAFrame.v` | HTTP/1.1；不改连接规则时 |
 | 以读取规则为参数的连接执行 ↔ HF-X（QA） | 已证双向相等，规则取标准值时（`QARead.run_std`）；任意规则下另有结构性质 | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v` | HTTP/1.1 单条连接 |
-| 两侧以读取规则为参数的代理执行 ↔ HF-X 的代理执行（QA） | 已证双向相等，两侧取标准规则时（`QAPair.pair_std`） | `theories/QAPair.v` | 两跳 HTTP/1.1；任意代理程序与交错 |
+| 两侧以读取规则为参数的代理执行 ↔ HF-X 的代理执行（QA） | 已证双向相等，两侧取标准规则时（`QAPair.hops_std`） | `theories/QAPair.v` | 两跳 HTTP/1.1；任意代理程序与交错 |
 | 以读取规则为参数的代理执行 → SD-2.0 的历史（QA） | 边界分量已证等价（`QATold.boundary_all`、`QATold.boundary_up`）；其余分量没有对应 | `theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v` | 同上；规则取走非空内容 |
 
 <!-- entry theorems-lines 3898 -->
@@ -45,8 +45,8 @@
 | `QAKeep.octet_origin`、`QAKeep.span_once`、`QAKeep.gens_key`、`QAKeep.one_final` | 八位组来源唯一且先写后到，不被读两次；响应实例唯一；每个条目至多一条最终响应 | 任意读取规则 |
 | `QADiffer.off_shown`、`QADiffer.cut_shown` | 长度取错时有边界读错的执行，HF-X 没有这条执行 | 抽象规则 |
 | `QADiffer.framed_core`、`QADiffer.framed_core2` | 边界没有读错，当且仅当 SD-TR 的 `Core`（或不含代理提交的 `Core2`）成立 | `TRCut` 的系统，执行与历史走到同一处 |
-| `QAPair.pair_std` | 两侧取标准规则时，代理的参数化执行与 `HFXProxy.PRun` 相同 | 两跳 HTTP/1.1，任意代理程序、任意交错 |
-| `QAPair.pair_down`、`QAPair.pair_up` | 每条连接的投影是它自己规则下的合法执行 | 任意两个请求读取规则 |
+| `QAPair.hops_std` | 两侧取标准规则时，代理的参数化执行与 `HFXProxy.PRun` 相同 | 两跳 HTTP/1.1，任意代理程序、任意交错 |
+| `QAPair.hops_down`、`QAPair.hops_up` | 每条连接的投影是它自己规则下的合法执行 | 任意两个请求读取规则 |
 | `QAPair.traced` | 给出的响应可以追溯到上游的请求与它的来源登记 | 同上 |
 | `QABound.look_enough` | 观察相同，则边界事实的成立与否相同，前缀也包括在内 | 同上 |
 | `QABound.cuts_std` | HF-X 的代理执行中，每条连接的请求边界都正确 | 两跳 HTTP/1.1 |
