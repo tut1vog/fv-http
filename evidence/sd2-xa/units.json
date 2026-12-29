@@ -2,8 +2,8 @@
  "schema": 2,
  "round": "SD-2.0-X-A",
  "date": "2026-12-29",
- "note": "四维独立登记。D 只按来源与用户裁决判断，不参照候选的结果；结果类别由脚本从 D、E、V 推出，不登记。D 按 D(e) 初稿，定稿后重新核验（XA-F10）。",
- "desync_definition": "draft",
+ "note": "四维独立登记。D 只按来源与用户裁决判断，不参照候选的结果；结果类别由脚本从 D、E、V 推出，不登记。D 已按定稿的 D(e) 逐项核验（XA-F10）。每个 D+ 的 clauses 写出它满足定义的哪一条，以及各前提由哪些事实给出。",
+ "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
   "sha256": "2969aa59fbaf706edf3f1de4a7e684d646a3e02c850ee04b8e52eace0be52b7e"
@@ -128,6 +128,11 @@
    "what": "客户端开始的每个请求都会计入它等待响应的请求。",
    "blocks": "代理发出多余请求而自己不知道（F-182 至 F-185）",
    "theorems": []
+  },
+  "G8": {
+   "what": "没有缓存：代理不能保存一个响应并用它答复后来的请求，也没有相应的授权关系。",
+   "blocks": "PH-16 的复用；PH-13、14、27、31、53 的缓存后果",
+   "theorems": []
   }
  },
  "units": [
@@ -154,7 +159,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-006"
+      ],
+      "reader": [
+       "F-007"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -202,11 +218,22 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-008"
+      ],
+      "reader": [
+       "F-005"
+      ]
+     }
+    ]
    },
    "H": {
-    "level": "H3",
-    "why": "来源给出两方的读取与结果。"
+    "level": "H2",
+    "why": "F-005、F-008 没有逐字给出后端结束的位置；两方的不同读取由 F-162、F-163、F-202、F-203（非 Kettle）补充。"
    },
    "E": {
     "level": "E1",
@@ -226,7 +253,7 @@
     ]
    },
    "stages": [],
-   "note": "Kettle 的 F-005、F-008 没有逐字给出后端结束的位置。F-202、F-203 的「,chunked」变体触发报文合规，实际八位组可达（`TRHistEx.coding_run`）；但来源没有说源站随后按无内容处理，这一步是推断，不用它提高等级。"
+   "note": "F-202、F-203 的「,chunked」变体触发报文合规，实际八位组可达（`TRHistEx.coding_run`）；但来源没有说源站随后按无内容处理，这一步是推断，不用它提高等级。"
   },
   {
    "id": "PH-03",
@@ -253,7 +280,19 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-195"
+      ],
+      "reader": [
+       "F-194",
+       "F-196"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H2",
@@ -318,7 +357,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-241"
+      ],
+      "reader": [
+       "F-241"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -363,7 +413,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-058"
+      ],
+      "reader": [
+       "F-058"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -406,20 +467,31 @@
    },
    "D": {
     "verdict": "D+",
-    "basis": "F-093 称之为 0.CL 失步；F-095：提前响应后，第二个请求的开头被当作第一个请求的内容。",
+    "basis": "F-091：前端把后面的内容当作第二个请求；F-095：后端把第二个请求的开头当作第一个请求的内容。",
     "classes": [
      "D_message"
     ],
-    "condition": "单位的主记录是阶段 B。边界承诺缺口待验证。"
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-091"
+      ],
+      "reader": [
+       "F-095"
+      ]
+     }
+    ]
    },
    "H": {
-    "level": "H1",
-    "why": "来源没有说服务端读到长度时边界承诺已经不可撤销，这一步是研究者补充的前提。"
+    "level": "H3",
+    "why": "来源给出两方的读取与跨界消费的结果；F-102 给出实际站点，F-103 给出后果。"
    },
    "E": {
     "level": "E1",
-    "kept": "服务端读到非零长度并停在等待内容的状态，而写出方的报文已经结束。",
-    "lost": "读到长度之后是否已经不可撤销地确定后续内容的归属，现有执行没有给出事实。",
+    "kept": "写出方把它当作一个已经结束的请求；服务端越过结束，把下一个请求的内容算进来。",
+    "lost": "对前端隐藏的长度字段；使后端提前响应的条件。",
     "gaps": [
      "G1",
      "G2",
@@ -427,10 +499,12 @@
     ]
    },
    "V": {
-    "verdict": "V?",
-    "theorems": [],
+    "verdict": "V+",
+    "theorems": [
+     "l_beyond"
+    ],
     "reach": [
-     "l_waits"
+     "l_beyond_run"
     ]
    },
    "stages": [
@@ -449,7 +523,7 @@
      "reach": [
       "l_waits"
      ],
-     "note": "D 依用户裁决。核心成立，与裁决一致。"
+     "note": "单纯等待不构成失步。核心成立，与此一致。"
     },
     {
      "name": "B 承诺冲突",
@@ -457,14 +531,14 @@
       "F-091",
       "F-092"
      ],
-     "D": "D+",
+     "D": "D?",
      "E": "E1",
      "V": "V?",
      "theorems": [],
      "reach": [
       "l_waits"
      ],
-     "note": "进入等待内容的状态不等于已经作出不可撤销的承诺，由 SD-TR 线审计。"
+     "note": "来源只说后端等待，没有说它按什么规则取走请求。等待相同的事件在不同读取规则下可以是失步、一致或单纯等待，所以不能判断。"
     },
     {
      "name": "C 跨界消费",
@@ -484,7 +558,7 @@
      "note": "提前响应的触发与隐藏的长度字段写不出，只有骨架。"
     }
    ],
-   "note": "用户裁决（2026-12-29）：单纯等待不构成失步；互不相容的边界承诺构成；跨界消费构成。原来的“已确认漏判”已撤销。"
+   "note": "主记录是阶段 C，与 PH-22 一致：来源确立失步的是跨界消费。原来以阶段 B 为主记录。这一改动没有解决阶段 B 的边界承诺缺口，它仍待验证；原来的“已确认漏判”已撤销。"
   },
   {
    "id": "PH-07",
@@ -507,7 +581,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-152"
+      ],
+      "reader": [
+       "F-153"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -553,7 +638,19 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-073",
+       "F-075"
+      ],
+      "reader": [
+       "F-073"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -599,7 +696,27 @@
      "D_message",
      "D_attribution"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-108"
+      ],
+      "reader": [
+       "F-110"
+      ]
+     },
+     {
+      "clause": "DA_other",
+      "writer": [
+       "F-112"
+      ],
+      "reader": [
+       "F-112"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -643,7 +760,8 @@
     "verdict": "D?",
     "basis": "F-090、F-201 只说字段进入后端的理解。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -685,7 +803,8 @@
     "verdict": "OUT",
     "basis": "F-048、F-049 是单方对后续请求少做一次检查，不是通信双方对事务的理解。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -721,7 +840,8 @@
     "verdict": "OUT",
     "basis": "F-050、F-051 是单方的路由策略；F-051 说它本身不是漏洞。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -758,7 +878,8 @@
     "verdict": "D-",
     "basis": "F-215、F-216：源站就这个请求作答，代理把该响应存为这个请求的结果；错的是取哪个主机。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -782,7 +903,7 @@
     ]
    },
    "stages": [],
-   "note": ""
+   "note": "来源只说存入，没有说用它答复后来的请求；若有，按缓存授权另行判断。"
   },
   {
    "id": "PH-14",
@@ -801,7 +922,8 @@
     "verdict": "D-",
     "basis": "F-212、F-213：源站就这个请求作答，代理存入该响应；分歧只在目标的分隔符。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -841,7 +963,8 @@
     "verdict": "D-",
     "basis": "F-205、F-206：代理原样转发，后端就这个请求提供内容；分歧只在路径。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -880,10 +1003,11 @@
     ]
    },
    "D": {
-    "verdict": "D-",
-    "basis": "F-193、F-208：缓存把服务器对这个请求的响应存在它自己的键下；分歧只在路径。",
+    "verdict": "D?",
+    "basis": "F-208：存入的错误响应随后用于答复对 /foo/bar 的请求。按 F-207，那是缓存自己对目标的解释；来源没有说原来请求的目标与它是否等同，所以不知道这次复用有没有授权。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -894,7 +1018,8 @@
     "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
     "lost": "含空白的目标写不出；缓存。",
     "gaps": [
-     "G1"
+     "G1",
+     "G8"
     ]
    },
    "V": {
@@ -906,8 +1031,39 @@
      "l_view_run"
     ]
    },
-   "stages": [],
-   "note": ""
+   "stages": [
+    {
+     "name": "作答并存入",
+     "facts": [
+      "F-192",
+      "F-193"
+     ],
+     "D": "D-",
+     "E": "E1",
+     "V": "V-",
+     "theorems": [
+      "l_view_sound"
+     ],
+     "reach": [
+      "l_view_run"
+     ],
+     "note": "缓存得到的是服务器对这个请求的响应；分歧只在路径。"
+    },
+    {
+     "name": "用它答复后来的请求",
+     "facts": [
+      "F-207",
+      "F-208"
+     ],
+     "D": "D?",
+     "E": "E0",
+     "V": "N/A",
+     "theorems": [],
+     "reach": [],
+     "note": "合法复用按授权判断，不能取自缓存自己的键。执行语义没有缓存（G8）。"
+    }
+   ],
+   "note": "D(e) 定稿后由 D- 改为 D?。作答与存入仍没有失步，未定的是复用。V- 只涉及作答，不涉及复用。"
   },
   {
    "id": "PH-17",
@@ -926,7 +1082,8 @@
     "verdict": "OUT",
     "basis": "F-250 至 F-252 是两个组件对内容内部格式的解析，不涉及报文与事务。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -968,7 +1125,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-141"
+      ],
+      "reader": [
+       "F-143"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1012,7 +1180,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-015"
+      ],
+      "reader": [
+       "F-018"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1059,7 +1238,19 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-015"
+      ],
+      "reader": [
+       "F-022",
+       "F-023"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1104,7 +1295,19 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-062"
+      ],
+      "reader": [
+       "F-062",
+       "F-063"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1150,7 +1353,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-176"
+      ],
+      "reader": [
+       "F-176"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1190,7 +1404,7 @@
      "reach": [
       "l_waits"
      ],
-     "note": "D 依用户裁决。"
+     "note": "单纯等待不构成失步。"
     },
     {
      "name": "B 承诺冲突",
@@ -1199,14 +1413,14 @@
       "F-171",
       "F-175"
      ],
-     "D": "D+",
+     "D": "D?",
      "E": "E1",
      "V": "V?",
      "theorems": [],
      "reach": [
       "l_waits"
      ],
-     "note": "与 PH-06 的阶段 B 相同，待验证。"
+     "note": "与 PH-06 的阶段 B 相同。"
     },
     {
      "name": "C 跨界消费",
@@ -1250,7 +1464,27 @@
      "D_message",
      "D_attribution"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-027"
+      ],
+      "reader": [
+       "F-025"
+      ]
+     },
+     {
+      "clause": "DA_other",
+      "writer": [
+       "F-026"
+      ],
+      "reader": [
+       "F-026"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1294,7 +1528,8 @@
     "verdict": "D-",
     "basis": "F-035：前端与后端都认为只发了一个请求，分歧在内容从哪里开始。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1335,7 +1570,8 @@
     "verdict": "D?",
     "basis": "F-037 只说各实现取不同的 :path。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1376,7 +1612,8 @@
     "verdict": "D?",
     "basis": "F-038 只说协议允许两个字段并存。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1416,7 +1653,8 @@
     "verdict": "D?",
     "basis": "F-039 只说目标被改写，有时缓存被污染。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1456,7 +1694,8 @@
     "verdict": "D?",
     "basis": "F-042 说只在少数情况下造成完全的失步，没有给出那时的读取与结果。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H0",
@@ -1491,7 +1730,8 @@
     "verdict": "D?",
     "basis": "F-043 的结果是绕过拦截规则。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1530,7 +1770,8 @@
     "verdict": "D?",
     "basis": "F-045 的结果是改动其他字段。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1571,7 +1812,8 @@
     "verdict": "D?",
     "basis": "F-188 只说错误响应被存入缓存，没有说降级后的报文怎样被读取。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H1",
@@ -1611,7 +1853,19 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-070"
+      ],
+      "reader": [
+       "F-065",
+       "F-066"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1655,7 +1909,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-073"
+      ],
+      "reader": [
+       "F-073"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1695,7 +1960,8 @@
     "verdict": "D?",
     "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-128）",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H0",
@@ -1732,7 +1998,8 @@
     "verdict": "D?",
     "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-130）",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H0",
@@ -1770,7 +2037,8 @@
     "verdict": "D?",
     "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-129）",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H0",
@@ -1806,7 +2074,8 @@
     "verdict": "D?",
     "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-132）",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H0",
@@ -1842,7 +2111,8 @@
     "verdict": "OUT",
     "basis": "F-244、F-245 是服务器与它自己的应用之间的分歧，不是通信双方之间的。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -1881,7 +2151,27 @@
      "D_message",
      "D_consumption"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-033"
+      ],
+      "reader": [
+       "F-033"
+      ]
+     },
+     {
+      "clause": "D_consumption",
+      "writer": [
+       "F-033"
+      ],
+      "reader": [
+       "F-033"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -1913,19 +2203,19 @@
      "V": "N/A",
      "theorems": [],
      "reach": [],
-     "note": "D 依用户裁决。客户端等待更多内容没有事件（G5）。"
+     "note": "单纯等待不构成失步。客户端等待更多内容没有事件（G5）。"
     },
     {
      "name": "B 承诺冲突",
      "facts": [
       "F-098"
      ],
-     "D": "D+",
+     "D": "D?",
      "E": "E0",
      "V": "N/A",
      "theorems": [],
      "reach": [],
-     "note": "同上，写不出。"
+     "note": "来源只说一直读而造成死锁；响应方向的承诺尚无定义，等 G5。"
     },
     {
      "name": "C 跨界消费",
@@ -1967,7 +2257,18 @@
     "classes": [
      "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_long",
+      "writer": [
+       "F-119"
+      ],
+      "reader": [
+       "F-119"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H2",
@@ -2009,10 +2310,21 @@
     "verdict": "D+",
     "basis": "F-116：一整个额外的响应接在其他用户的响应之后。",
     "classes": [
-     "D_message",
-     "D_consumption"
+     "D_message"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-116"
+      ],
+      "reader": [
+       "F-114",
+       "F-115"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -2034,7 +2346,7 @@
     ]
    },
    "stages": [],
-   "note": "超读的内部原因（F-114）是作者的推测，这里不使用；只用到 F-115 与 F-116。"
+   "note": "来源没有说额外的响应为哪个请求产生，所以不再登记事务消费失步。"
   },
   {
    "id": "PH-42",
@@ -2054,7 +2366,18 @@
     "classes": [
      "D_attribution"
     ],
-    "condition": "历史依据是有条件的：结果由 F-249 给出，机制 F-248 与它的对应是补充前提。这与执行语义写不出是两件事。"
+    "condition": "归属失步只需要被取走的那条响应的来源，F-249 说它本应发给受害者；机制 F-248 与它的对应是补充前提。这与执行语义写不出是两件事。",
+    "clauses": [
+     {
+      "clause": "DA_other",
+      "writer": [
+       "F-249"
+      ],
+      "reader": [
+       "F-249"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H1",
@@ -2093,9 +2416,29 @@
     "basis": "F-247：被包住的响应被当作第二个响应。",
     "classes": [
      "D_message",
-     "D_attribution"
+     "D_consumption"
     ],
-    "condition": ""
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-246"
+      ],
+      "reader": [
+       "F-247"
+      ]
+     },
+     {
+      "clause": "D_consumption",
+      "writer": [
+       "F-246"
+      ],
+      "reader": [
+       "F-247"
+      ]
+     }
+    ]
    },
    "H": {
     "level": "H3",
@@ -2119,7 +2462,7 @@
     ]
    },
    "stages": [],
-   "note": ""
+   "note": "被当作第二个响应的内容属于为第一个请求产生的响应，按定稿的定义是事务消费失步，不是归属失步。"
   },
   {
    "id": "PH-44",
@@ -2137,7 +2480,8 @@
     "verdict": "D?",
     "basis": "F-125 是理论上的说法，F-126 说现在通常被拦下，没有结果的事实。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H1",
@@ -2178,7 +2522,8 @@
     "verdict": "D?",
     "basis": "F-124 只说明机制存在，没有读取与结果。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H0",
@@ -2216,7 +2561,8 @@
     "verdict": "D-",
     "basis": "F-222、F-223：源站就这个请求作答，代理把该响应存为它的结果；分歧只在路径。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
@@ -2256,7 +2602,8 @@
     "verdict": "D?",
     "basis": "F-224、F-225 只说两方取不同的主机。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
     "classes": [],
-    "condition": ""
+    "condition": "",
+    "clauses": []
    },
    "H": {
     "level": "H3",
