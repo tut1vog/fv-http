@@ -193,7 +193,7 @@ IV-F216 的结论是“公共观察投影缺一项”。追溯之后需要细化
 | 自产表示域能否决定 | 能（`TRWhenMake.make_once`） | E3 |
 | 原因 | 见 QA-F06，不能由 P4 失败直接得出 | — |
 | 两条历史是否都忠实 | 都满足现有的对应关系，但不可能都是实际发生的 | E2 |
-| 适用性是否解决 | **没有全面关闭。** `Core2` 在两个域上由执行决定（`TRDecide.first_determined`、`TRDecide.made_determined`），但首轮域的对应关系预先限定了提交结构 | E3，未决 |
+| 当前状态（用户裁决，2026-12-29） | **问题已定位，原接口不足已证明，替代接口部分验证；没有完全修复。** 依据见本节的各域评价 | E3 |
 
 **QA-F06：P4 失败的归因。** P4 失败只证明：现有的执行与历史的对应不能唯一决定判定。它本身不说明问题在哪一层。原因有三类，须分别举证：
 
@@ -213,7 +213,18 @@ IV-F216 的结论是“公共观察投影缺一项”。追溯之后需要细化
 
 三类都有证据，但各自占多少没有证明。`Core2` 同时更换了判定和历史的对应，所以它在首轮域由执行决定，不能说明是哪一项更换起了作用。
 
-**决定性不等于语义适用。** `TRDecide.first_determined` 的对应关系 `TRDecide.RealizesD` 为每个已开始的回答补入恰好一条最终响应。对应关系若预先排除了错误历史，决定性就不能说明执行足以排除错误。用户在 SD-2.0-II 的评审中要求对应关系另外满足五项：执行能产生对应历史；历史保留实际发生的提交；不凭空补造或删除提交；不以预设的安全条件排除真实错误；在此之上执行决定判定。首轮域缺第二至第四项的独立保证，由 SD-2.0-III 处理。
+**决定性不等于语义适用。** `TRDecide.first_determined` 的对应关系 `TRDecide.RealizesD` 为每个已开始的回答补入恰好一条最终响应。对应关系若预先排除了错误历史，决定性就不能说明执行足以排除错误。用户在 SD-2.0-II 的评审中要求对应关系另外满足五项：执行能产生对应历史；历史保留实际发生的提交；不凭空补造或删除提交；不以预设的安全条件排除真实错误；在此之上执行决定判定。首轮域缺第二至第四项的独立保证。
+
+**各执行域的评价（用户对 SD-2.0-III 的裁决 SD2-R05）。** 依据在 [#926](https://github.com/tut1vog/fv-http/pull/926)，该 PR 合入前以它的分支为准；本线没有重复证明。
+
+| 执行域 | 评价 | 依据 |
+| --- | --- | --- |
+| 首轮两跳域 | 执行语义不足，对应关系预设了生命周期 | #926 的 `first_presumes`；去掉附加的提交约束后，归属正确的执行仍有判定相反的历史（`first_unkept`） |
+| 自产表示域 | 执行决定性成立，但步骤规则排除了重复作答 | `TRDecide.made_determined` |
+| #926 的新执行域 `TRServe` | 允许任意提交，提交事实可由执行恢复 | #926 |
+| `TRServe` 的旧联合历史投影 | 下游分界与客户端归档的信息不足 | #926 的 `tale_blind`：两次执行历史相同，客户端的归档一对一错 |
+
+最后一行是 P2 失败，与首轮域的 P4 失败不同：历史丢失了区别，所以在这一历史上追加任何条件都无法区分两次执行，须先扩展历史。HF-X 的连接事件有相应的事实（写出的八位组与 `XcRead`），所以缺口在联合历史，不要求重构 HF-X。
 
 **QA-F08：证据按定义分开登记。** 等价只能转移它所陈述的命题。
 
@@ -221,7 +232,7 @@ IV-F216 的结论是“公共观察投影缺一项”。追溯之后需要细化
 | --- | --- | --- |
 | `Sync2` | `QASync.six_settled`、`QASync.settled_sync2`、`TRAgree.run_step2` | 七项中六项由执行决定；不重复交付不决定 |
 | `Core` | `TRDecide.first_open`、`TRAgree.run_step_core`；允许出错的系统：`TRCut.core_cut` | 整体不由执行决定（归属正确、且上游已有内容写出时） |
-| `Core2` | `TRDecide.first_core2`、`TRDecide.first_determined`、`TRDecide.made_determined`；允许出错的系统：`TRDecide.cut_core2` | 由执行决定，以 `TRDecide.RealizesD` 为对应关系 |
+| `Core2` | `TRDecide.first_core2`、`TRDecide.first_determined`、`TRDecide.made_determined`；允许出错的系统：`TRDecide.cut_core2` | 由执行决定，但以 `TRDecide.RealizesD` 为前提，它预设了生命周期；不能算作适用性的证据 |
 
 `TRAgree.run_core` 的前提是：执行满足 `Walk`，并且历史 $h$ 是这次执行在 `TRJointHcc.Realizes` 下的历史。结论是对**这个** $h$ 有 $\mathrm{Core}(h)\leftrightarrow\mathrm{Sync2}(h)$。
 
@@ -340,7 +351,7 @@ C4 是关键：**单组件的正确性不蕴含组合的正确性，这有反例
 | 错误交付的单向安全证明 | 限定 A | `QASound.safe_sound` |
 | 写出量、到达量等在投影中丢失 | B：扩展投影 | `QABlind.no_judge`、`QAStage.arrival_lost` |
 | 正文内部的读取进度 | C：扩展执行 | `QAStage.body_atomic` |
-| 新核心的完整观察充分性 | 未决 | 第六节 |
+| 新核心的完整观察充分性 | 现有联合历史对下游归档不充分；扩展后的历史未决 | 第六节 |
 
 对每一个安全观察，今后分别回答三个问题：能否证明安全，能否确认错误已经发生，能否精确区分两者。HCC-X v0.1 的两跳观察对错误交付的回答是：能；不能（`QABlind.viol_early`）；不能（`QABlind.no_judge`）。
 
@@ -364,7 +375,7 @@ C4 是关键：**单组件的正确性不蕴含组合的正确性，这有反例
 | R2 | 给观察补上写出量，使“错误交付”满足 P2；检查现有判定是否不变 | Q4 | QA-II |
 | R3 | 正文内的读取位置：在 HF-X 之外追加带位置的执行，擦去位置后等于原执行 | Q4，IV-O422 | QA-II |
 | R4 | 实现执行与构造出的 HF-X 执行，在错误交付上等价 | Q4，IV-O423 | QA-II |
-| R5 | 修订后的核心满足 P4 | Q4 | 已证（`TRDecide.first_determined`、`TRDecide.made_determined`）；首轮域对应关系的独立保证由 SD-2.0-III 处理 |
+| R5 | 修订后的核心满足 P4 | Q4 | P4 在两个域上已证（`TRDecide.first_determined`、`TRDecide.made_determined`），首轮域的结论依赖预设；扩展历史由 SD-2.0-IV 处理 |
 | R6 | 首轮域的历史从 HF-X 的写出事实取值 | Q4 | SD-TR |
 | R7 | 一般提升定理：C1–C5 蕴含整链安全，不要求静止，允许多条上游连接 | Q5 | QA-III |
 | R8 | `QASound.safe_sound` 对 HTTP/2 前一跳、v0.2 判定成立 | Q4、Q5 | QA-III |
