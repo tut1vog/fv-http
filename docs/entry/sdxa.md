@@ -38,6 +38,10 @@
 | `TRHistDesync.view_d` | 把服务端读到的请求换成方法相同的任何请求，是否失步不变 | 任意事件序列 |
 | `TRHistRsp.unframed`、`TRHistRsp.unframed_d` | 网关原样写出的响应被客户端按其字段提前结束，余下的当作下一个响应：核心不成立，且是失步 | 任意事件序列 |
 | `TRHistRsp.zero_run`、`TRHistRsp.taken_for_next` | 长度为 0 而内容是另一个响应：标准读取规则下可达，内容被算作第二个请求的响应 | 具体执行，网关不检查分帧字段 |
+| `TRNeed.stray_run`、`TRNeed.stray_only`、`TRNeed.stray_desync` | 服务端主动给出的 408 被客户端当作在途请求的响应：标准规则下可达，是归属失步，且只违反 `k_stray` | 具体执行 |
+| `TRNeed.out_run`、`TRNeed.out_only`、`TRNeed.out_desync` | 对 CONNECT 的 200 之后只有客户端离开 HTTP：可达，是状态失步，且只违反 `k_out` | 具体执行，服务端可把任何最终响应当作普通响应写出 |
+| `TRNeed.life_always` | 单条 HTTP/1.1 连接上 `k_life` 总成立 | 任意规则的执行 |
+| `TRNeed.unread_fine`、`TRNeed.open_fine` | 408 到达而尚未被当作响应、两端都离开 HTTP：核心成立，不是失步 | 具体执行 |
 | `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
 | `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
