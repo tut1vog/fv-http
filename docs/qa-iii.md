@@ -1,6 +1,6 @@
 # QA-III：SD 所需的语义接口
 
-**状态：QA31–QA40 完成，待用户评审。QA39 的引用在 SD 线的 SD2-48 中，已合入。** 用户在 QA-II-B 之后调整了 QA 的方向：只维护两个接口，即支持局部差分的通信执行，以及从执行到 SD 历史的对应。原计划的 QA-II-C 至 QA-II-E 和一般组合性研究已撤销，QA31–QA40 改用本文的编号。
+**状态：评审通过，阶段闭合。QA31–QA39 接受，QA40 限定通过。QA39 的引用在 SD 线的 SD2-48 中，已合入（PR 931，提交 `31e47aae`）。** QA-F17–F20 的修订已写入本文。 用户在 QA-II-B 之后调整了 QA 的方向：只维护两个接口，即支持局部差分的通信执行，以及从执行到 SD 历史的对应。原计划的 QA-II-C 至 QA-II-E 和一般组合性研究已撤销，QA31–QA40 改用本文的编号。
 
 证明在 `theories/QARefuse.v`、`theories/QARecv.v` 与 `theories/QAPace.v`，不含公理和未完成的证明。没有修改 HF、HF-X、IV、SD 的任何定义，没有另造 SD 判定器。
 
@@ -26,6 +26,15 @@
 所以在标准语义上，选哪种记法不影响结论。在偏差规则上，SD 的记法看到得更多，今后以它为准。`QATold` 的边界定理保留，但只在没有拒绝或拒绝都放对的执行上代表 SD 的 `Boundary`。
 
 **零字节拒绝**：执行事件记录的消费量一直是 0（`XsTake` 的起止相同），借用一个八位组的是 `TRLine` 的历史编码。如实记账由 SD 线在 SD2-45 完成，QA 不重复。QA 这边的事实是：`Marked` 只把这个位置当作拒绝所针对的地方，不主张那里有内容被消费。
+
+**位置标记不是消费量（QA-F18）。** 同一个零字节拒绝，两处记下的长度不同：
+
+| 记录 | 起点 | 长度 | 含义 |
+| --- | --- | --- | --- |
+| `QARefuse.marks1` | 拒绝所针对的位置 | 1 | 位置标记：说明拒绝针对的是从这里开始的内容。它不是消费量，不能当作消费量引用 |
+| `TRBook.enter`（`bk_got`） | 同上 | 0 | 实际消费量 |
+
+读完头部、还没有取走的请求也是这样：`marks1` 记 1，`TRBook` 记 0。拒绝越过了内容时，两处的长度相同，都是实际越过的量。需要消费量时只引用 `TRBook`。
 
 ## 二、跳过、拒绝、放弃与未完成（QA33）
 
@@ -57,12 +66,21 @@ QA 这边原来写了一份只含上行连接的投影，范围更小，SD 没�
 
 以下由 SD 线在自己的证明里引用，不是 QA 的例子。
 
+版本固定在 PR 931 的合入提交 `31e47aae`（QA-F17）。引用处是 `theories/TRPairs.v`。
+
 | 文件 | 被引用的 QA 定义与定理 |
 | --- | --- |
-| `QAPair` | `QAPair.Pair`、`QAPair.qa_pair_up`、`QAPair.qa_pair_down`、`QAPair.qa_pair_each`，以及记录与前缀的引理 |
+| `QAPair` | `QAPair.Pair`、`QAPair.qa_pair_up`、`QAPair.qa_pair_down`、`QAPair.qa_pair_each`、`QAPair.begun_recorded`，以及记录与前缀的引理 |
 | `QABound` | `QABound.Solid`、`QABound.Cutting`、`QABound.reached_run` |
 | `QATold` | `QATold.Told_as`、`QATold.boundary_up` |
 | `QAKeep` | `QAKeep.begun_num`、`QAKeep.mades_lie` |
+
+**没有被 SD2-48 使用的接口（QA-F20）：**
+
+| 接口 | 目前的使用方 | 登记的需求方 |
+| --- | --- | --- |
+| `QARecv` | 没有 | SD 的响应结束条件 `TREnd.EndGrounded`。SD 明确需要时再接上，在此之前不扩展 |
+| `QAPace` | QA-IV：`DeltaPart.part_run`、`DeltaAwait.await_cover`、`DeltaFollow.follow_on`（IV-O422、IV-O423） | SD 没有需求 |
 
 由此完成的 SD 结论：
 
@@ -104,7 +122,7 @@ SD 线接下来的 SD2-F06 至 F08 会改动 `SafeE`、`SafeW` 与 `TRPairs` 的
 - **位置不能任意填写**：越过起点的部分必定落在客户端写出的下一个请求之内，内容就是那个请求的开头（`QAPace.pace_place`、`QAPace.pace_octets`）。
 - **该有的位置都有**：这个请求内、已到达内容内的任何位置都能达到（`QAPace.any_hand`），反过来，得到的位置都满足这两条（`QAPace.hand_place`）。
 
-所以缺少进度这一项障碍已经消除。这还不等于 IV-XI 的非静止状态已经对应：请求没有转发完、响应没有写完时，其余各项观察是否也能相等，由 QA-IV 检验。
+所以进度的表达能力障碍已经消除。这还不等于 IV-XI 的非静止状态已经对应：请求没有转发完、响应没有写完时，其余各项观察是否也能相等，由 QA-IV 检验。
 
 原执行里没有的行为，这个扩展也不会带来：HF-X 不允许读完头部后再登记一次拒绝，加入进度后仍不允许。
 
@@ -130,7 +148,7 @@ QA 对外维护两个接口。范围都是 HTTP/1.1 实例，单代理，一条�
 | 支持局部差分的通信执行 | `QAPair.Pair`（请求读取）、`QARecv.PairR`（响应读取）、`QAPace.Paced`（读取进度） | `QAPair.qa_pair_std`、`QARecv.qa_pair_recv_std`、`QAPace.pace_erase` | `QAPair` 由 SD2-48 使用；`QAPace` 由 [QA-IV](qa-iv.md) 使用；`QARecv` 还没有使用方 |
 | 从执行到事务历史 | `QATold.Told_as`、`QATold.boundary_up` | 边界分量等价，规则须取走非空内容（`QABound.Solid`） | SD2-48；完整历史由 SD 线的 `TRPairs.tell` 给出 |
 
-**验收结论：** 请求读取与历史这两部分已由 SD 实际使用，通过。`QAPace` 由 QA-IV 使用，通过。`QARecv` 的定理成立，但没有下游证明用过它，只登记为可用。
+**验收结论：限定通过（用户裁决）。** 请求读取与历史这两部分已由 SD 实际使用，通过。`QAPace` 由 QA-IV 使用，通过。`QARecv` 的定理成立，但没有下游证明用过它，只登记为可用。
 
 协议版本：SD 2.0 仍是候选，上面的 SD 结论是它的 HTTP/1.1 实例。HTTP/2 与 HTTP/3 的实例化由 SD 与 HS 承接，QA 不做。
 
@@ -141,5 +159,5 @@ QA 对外维护两个接口。范围都是 HTTP/1.1 实例，单代理，一条�
 | --- | --- | --- |
 | SD2-48 的代理执行仍用标准的响应读取规则，还没有接上 `QARecv` | SD 响应解释 | SD 需要时把上行关系换成 `QARecv.PairR` |
 | 读取进度只覆盖服务端读请求，不覆盖网关读响应 | 暂无 | QA-IV 查明 IV-X 的观察不记录响应读到哪里，不需要它。有需求方时再做 |
-| 进度步骤加在单条连接上，没有写进代理的联合执行 | IV-O423 | QA-IV 把它加在代理执行的下行投影上，够用。事件先后仍开放 |
+| 进度步骤加在单条连接上，没有写进代理的联合执行 | IV-O423 | QA-IV 把它用在客户端到 HAProxy 的连接上，沿实现的执行延伸。两跳联合的事件先后仍开放 |
 | 没有证明任何真实实现的偏差读取可以写成这里的规则 | IV | QA-IV 检验的是标准读取规则加进度，没有检验偏差规则 |
