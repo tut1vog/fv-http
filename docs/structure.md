@@ -975,6 +975,12 @@
 | `theories/TRBackPlay.v` | SD-2.0-IX：由任意两条连接构造代理执行 |
 | `theories/TRBackEx.v` | SD-2.0-IX：九种组合在 HF-X 中的正反执行 |
 | `theories/TRBackH1.v` | SD-2.0-IX：两侧都是 HTTP/1.1 时与原公开接口等价 |
+| `theories/TRHistMech.v` | SD-2.0-X-A：历史机制的谓词，不引用核心；机制成立则核心不成立 |
+| `theories/TRHistOut.v` | SD-2.0-X-A：任何读取规则下都写不出的历史机制 |
+| `theories/TRHistEx.v` | SD-2.0-X-A：历史机制的可达执行；视图差异与等待时核心成立 |
+| `theories/TRHistH2.v` | SD-2.0-X-A：HTTP/2 前端与忽略长度的后端 |
+| `theories/TRHistView.v` | SD-2.0-X-A：只改变服务端读到的请求内容，两端的声明与核心都不变 |
+| `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
 | `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
 | `theories/TRWhoseEx.v` | SD2-F38：来历已知而给出时没有依据的可达执行 |
@@ -982,6 +988,11 @@
 | `theories/TRJustVia2.v` | SD2-F40：HTTP/2 下游的 `Secure2` |
 | `theories/TRSecure.v` | SD2-F41：九种组合的统一安全条件与正反可达执行 |
 | `theories/TRFin.v` | SD2-F45：先宣告完整、后得知结束的 HTTP/3 执行；旧的事实提取为何误判 |
+| `theories/TRDesync.v` | SD-2.0-X：按行为定义的独立失步 `D(e)`；HTTP/1.1 连接上与核心等价 |
+| `theories/TRPledge.v` | SD-2.0-X：读取方已形成的边界承诺；加上它后核心与失步仍等价，只看事件不能判断 |
+| `theories/TRDesyncVia.v` | SD-2.0-X：经过代理的失步与核心，不限定版本 |
+| `theories/TRKindEx.v` | SD-2.0-X：两侧都是 HTTP/1.1 的代理；`k_kind` 的反例，空闲 408 的漏判 |
+| `theories/TRDesyncThree.v` | SD-2.0-X：HTTP/3 连接上的失步与核心；帧切分的反例，响应先于请求的漏判 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
