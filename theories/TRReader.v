@@ -8,8 +8,9 @@
       message.  [agree_iff]: exactly if each message read is whole, is
       for the exchange whose turn it is, and says its own kind and
       length.
-    - [second_final]: a second final response to an exchange, once read,
-      is filed wrongly.  [agree_lives]: if everything was read and
+    - [second_final]: once a second final response to an exchange is
+      read, [Agree] fails.  Which filing went wrong is not said: it may
+      be an earlier one.  [agree_lives]: if everything was read and
       agrees, and nothing was given up, every exchange lived its life.
     - [client_right]: with the core and [Agree], the client files no
       octet that an origin made of another request.  [foreign_exact]:
@@ -147,7 +148,8 @@ Theorem final_once t u k k' m m' : Exec t u -> Serial t -> Agree t -> k < k' < l
 Proof.
   intros X S A L N N' F. pose proof (proj1 (agree_iff _ _ X S) A) as H. destruct (H k ltac:(lia)) as (m1 & E1 & _ & T1 & _). destruct (H k' ltac:(lia)) as (m2 & E2 & _ & T2 & _). rewrite N in E1. rewrite N' in E2. injection E1 as <-. injection E2 as <-. rewrite T1, T2. apply (finals_grow _ _ _ m); try assumption; try lia. enough (k' < len (w_done (written t))) by lia. apply nth_error_Some. congruence.
 Qed.
-(** A second final response to an exchange, once read, is filed wrongly. *)
+(** Once a second final response to an exchange is read, the client's
+    filing as a whole no longer agrees; an earlier one may be at fault. *)
 Corollary second_final t u k k' m m' : Exec t u -> Serial t -> k < k' < len (files t) -> nth_error (w_done (written t)) k = Some m -> nth_error (w_done (written t)) k' = Some m' -> m_last m = true -> m_to m = m_to m' -> ~ Agree t.
 Proof. intros X S L N N' F E A. pose proof (final_once _ _ _ _ _ _ X S A L N N' F). lia. Qed.
 
