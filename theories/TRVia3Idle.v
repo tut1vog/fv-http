@@ -91,7 +91,7 @@ Lemma idle3_conn m : conn_ (idle3 m) = asks3 ++ replies4.
 Proof. vm_compute. reflexivity. Qed.
 Lemma idle3_sound w : Sound3 w (xs (asks3 ++ replies4)).
 Proof. destruct w; sound3. Qed.
-Theorem idle3_unknown : exists m s, PRun (F := F) passer3 cx origin_idle hst30 (idle3 m) s /\ Core (All3 (idle3 m)) /\ ~ Known (All3 (idle3 m)) /\ ~ InStep3 (idle3 m) /\ Conn3 (conn_ (idle3 m)) (Says (claim3 0 false (0, 18, true, true))).
+Theorem idle3_unknown : exists m s, PRun (F := F) passer3 cx origin_idle hst30 (idle3 m) s /\ Core (All3 (idle3 m)) /\ ~ Known (All3 (idle3 m)) /\ ~ InStep3 (idle3 m) /\ Conn3 (conn_ (idle3 m)) (Says (claim3 0 false (0, 17, true, true))).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am). exists m. destruct (idle3_run m Am) as (s & R). exists s. split; [exact R|].
   assert (C : Core (All3 (idle3 m))).
