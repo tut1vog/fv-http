@@ -1,6 +1,6 @@
 # IV-XII-A：独立于安全定义的实现执行语义（IV941–IV950）
 
-> **状态：完成，结果 B。** 用户于 2026-12-29 批准启动，同日裁决取 B，并要求四项整改（IV-XII-F01 至 F04），见[第一次评审与整改](#review)。下一阶段是 IV-XII-B（响应执行语义，IV951–IV960）。
+> **状态：完成，结果 B。** 用户于 2026-12-29 批准启动，同日裁决取 B，并要求四项整改（IV-XII-F01 至 F04），见[第一次评审与整改](#review)。下一阶段是 [IV-XII-B](iv-xii-b.md)（响应执行语义，IV951–IV960）；本文登记的 IV-O428、IV-O430 已在其中解决，IV-O427、IV-O429 部分解决。
 >
 > **目标。** 为 HAProxy 与 nginx 建立以 HF-X 为基础的差分执行模型，忠实给出执行事实。去同步（SD）的判定只使用这些事实，不参与它们的证明。
 >
@@ -152,7 +152,7 @@ D6–D8 称为“不同”，只是说 HF-X 的执行中没有对应事件。它
 - 有长度或按状态没有正文时，头部写完就有 `CommittedEnd`，此后不变，并等于生成的终点（`declared_head`、`declared_generated`、`declared_kept`）。
 - 以关闭定界时，关闭之前没有 `CommittedEnd`；关闭之后是写停的位置，可以小于生成的终点（`DeltaEndsEx.none_declared`、`five_ends`）。`five_ends` 就是 SD2-F25 的例子 `HFXOctetsEx.cut_short`：五类终点在同一条执行上分开。它只作为接口的回归，IV-X 的域没有为它扩大。
 
-**与 SD-TR 的对齐。** SD-TR 在 PR 941 中的定义是 `TRHop.Commits`。用户在 PR 943 的评审中要求收窄其中的 `C_done`（SD2-F29）：以关闭定界的响应，在观察到关闭时才登记完整终点；不能借用另一个方法的定界规则。PR 946 已按此改写 `Commits`（评审中，尚未合入）：`C_done` 与 `C_shut` 都要求 `TRSettled.Settled t g m`，即 `m` 是服务端作答时所依据的方法；`C_shut` 只看已写出的部分。本阶段的证明没有引用 `TRHop`、`TRSettled` 或 `TRBind`，不受这次改写影响。核对结果：
+**与 SD-TR 的对齐。** SD-TR 在 PR 941 中的定义是 `TRHop.Commits`。用户在 PR 943 的评审中要求收窄其中的 `C_done`（SD2-F29）：以关闭定界的响应，在观察到关闭时才登记完整终点；不能借用另一个方法的定界规则。PR 946 已按此改写 `Commits` 并合入：`C_done` 与 `C_shut` 都要求 `TRSettled.Settled t g m`，即 `m` 是服务端作答时所依据的方法；`C_shut` 只看已写出的部分。本阶段的证明没有引用 `TRHop`、`TRSettled` 或 `TRBind`，不受这次改写影响。核对结果：
 
 - `Committed` 已经符合这两点。它没有“存在某个方法”的量词，方法是显式参数；以关闭定界、正文为空时，也要等到关闭。
 - 方法的来源：上游连接的 `says_t` 与客户端连接的 `says_d` 用的都是服务端作答的那个请求的方法。提前响应时，头部已经读完（`XsHead`），所以服务端知道方法。IV-X 的域里没有无法识别方法的拒绝响应。
