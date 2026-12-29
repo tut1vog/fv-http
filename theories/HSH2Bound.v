@@ -47,6 +47,11 @@
     legal one-sided reset.  The field is renamed accordingly in
     [HSH2Cond].
 
+    F303 (added after the review).  [gives_up_open] computes the
+    booleans; [gives_up_not_complete] proves the proposition
+    [~ Complete] for both observations, which the decision lemmas do not
+    give, since [XOneDec.completeb_ok] only reads a computed [true].
+
     No axiom; no file of HF, of HCC-X or of another line is changed. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Spec HFUri HFH2Push HFH2Control HFH2State HFH2EnvelopeSignals HFH2AuditSession HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Same HFXH2Free HFXH2Accept HFXH2Into HFXH2Ends HFXH2Ex XOne XOneView XOneDec XOneH2 HSH2Origin HSH2Pair HSH2One HSH2Two HSH2Proj HSH2Both HSH2Stop HSH2Cond.
@@ -182,4 +187,34 @@ Theorem gives_up_not_faithful : ~ Faithful (told gives_up) [1; 3].
 Proof.
   intros F. pose proof (f_both_reset _ _ F 1 (or_introl eq_refl)) as E.
   vm_compute in E. discriminate E.
+Qed.
+
+(** ** F303: not complete, as a proposition *)
+
+(** [XOneDec.completeb_ok] only says that a computed [true] gives
+    [Complete], so [gives_up_open]'s [completeb1 = false] is not yet
+    [~ Complete].  Here is the proposition itself.  The reason is in
+    [XOne.Finished]: an exchange the server has read must be over on
+    both of the server's own records, and on that run the server's
+    response record still says [Going]. *)
+Lemma not_finished_going (o : @obs view1) :
+  In 1 (wkeys (rqs o)) -> In 1 (rkeys (rqs o)) -> lookup (sr o) 1 = Some Going -> ~ Finished final1 o.
+Proof.
+  intros K R L (_ & _ & C3 & _).
+  destruct (C3 1 K) as [(_ & _ & Cl)|(N & _)]; [|exact (N R)].
+  destruct (Cl 1 (or_introl eq_refl)) as (s & L' & Cs).
+  rewrite L in L'. injection L' as <-. discriminate Cs.
+Qed.
+
+Theorem gives_up_not_complete :
+  ~ Complete vfull1 final1 (h2obs aid (obs_wire (told gives_up)) [1; 3] (srv_of (told gives_up) [1; 3])) /\
+  ~ Complete vfull1 final1 (h2obs aid (obs_chrono (told gives_up)) [1; 3] (srv_of (told gives_up) [1; 3])).
+Proof.
+  split; intros (_ & F); revert F; apply not_finished_going.
+  - vm_compute; tauto.
+  - vm_compute; tauto.
+  - vm_compute; reflexivity.
+  - vm_compute; tauto.
+  - vm_compute; tauto.
+  - vm_compute; reflexivity.
 Qed.
