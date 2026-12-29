@@ -237,7 +237,7 @@
 | `HFXH3Static.before_instructions`、`HFXH3Static.static_phase` | 写方第一条指令之前等同容量 0，这段执行解释一致 | 两端各自合规 |
 | `HFXH3Static.static_lifts` | 容量为 0 的写方也扮演任意容量的 `Out` | 无 |
 | `HFXConform.h2_both` | HTTP/2 两个方向都解释一致 | 两端 `H2Conforms` |
-| `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms` |
+| `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms`（弱于 RFC 对阻塞流的要求，合规请用 `HFXBudget.H3Budgeted`） |
 | `HFXConform.agree_without_delivery` | 解释一致而尚未交付任何字段的执行前缀 | 实例；不涉及最终交付 |
 
 <!-- entry limitations-scope 3792 -->
@@ -422,3 +422,38 @@
 
 <!-- entry guide-paths 8621 -->
 - 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
+
+<!-- entry results-main 1503 -->
+- **HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），待评审。** 原来的 `HFXConform.H3Conforms` 只绑定了表容量，阻塞流上限可以任取，因此弱于 RFC 9204 §2.1.2。新增的 `HFXBudget.H3Budgeted` 要求编码所用的上限取自对端的 SETTINGS（没有写出则为 0），并要求读到对端 SETTINGS 之前只用静态表和字面量。它推出原条件，所以原有结论照样可用（`HFXBudget.budgeted_conforms`、`HFXBudget.budgeted_both`）；有执行满足原条件而不满足新条件（`HFXBudgetEx.old_condition_is_weaker`）。见 [`hf-x-f333.md`](hf-x-f333.md)。
+
+<!-- entry results-proved 1703 -->
+- HF-X 补充 HS-F333：两端满足 `HFXBudget.H3Budgeted` 时，每一端编码所用的容量与阻塞流上限正是对端宣告的数（`HFXBudget.limits_agree`），并且执行的每一时刻都不超过上限（`HFXBudget.writer_bounded`、`HFXBudget.reader_bounded`）。全部不含公理。
+
+<!-- entry theorems-lines 3903 -->
+
+## HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112）
+
+见 [`hf-x-f333.md`](hf-x-f333.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXBudget.budgeted_conforms` | 加强条件推出 `HFXConform.H3Conforms` | 无 |
+| `HFXBudget.budgeted_both`、`HFXBudget.limits_agree` | 两个方向都解释一致；两端所用的容量与阻塞流上限相同 | 两端 `H3Budgeted` 与 `XRun` |
+| `HFXBudget.omitted_is_zero` | SETTINGS 没有写标识 7 时，宣告的上限是 0 | 无 |
+| `HFXBudget.writer_bounded`、`HFXBudget.reader_bounded` | 可能阻塞与实际阻塞的流数始终不超过上限 | 一端按规则编码或解码 |
+| `HFXBudget.no_budget_no_block`、`HFXBudget.no_allowance_no_wait` | 上限为 0 时，字段段不引用动态表条目 | 还没有读到反馈，或还没有读到编码器指令 |
+| `HFXBudgetEx.good_client_budgeted`、`HFXBudgetEx.good_server_budgeted` | 有使用动态表的执行满足加强条件 | 实例 |
+| `HFXBudgetEx.old_condition_is_weaker` | 有执行满足 `H3Conforms`，而取任何数都不满足加强条件 | 实例 |
+
+<!-- entry limitations-scope 3798 -->
+
+- **HTTP/3 端点合规条件（HS-F333）**：`HFXConform.H3Conforms` 没有绑定 QPACK 阻塞流上限，以它为前提的结论仍成立，但“两端 `H3Conforms`”不等于完整的 RFC 合规。`HFXBudget.H3Budgeted` 补上了这一项和读到 SETTINGS 之前的限制；它只覆盖 QPACK 的两项 SETTINGS，不覆盖 0-RTT。
+
+<!-- entry roadmap-done 2303 -->
+| HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），待评审 | 加强的 HTTP/3 合规条件；推出原条件；两端上限相同；区分两者的执行 | [`hf-x-f333.md`](hf-x-f333.md) |
+
+<!-- entry architecture-relations 7363 -->
+| `HFXBudget.H3Budgeted` → `HFXConform.H3Conforms` → 双向解释一致 | 已证；反方向不成立，有执行为证 | `theories/HFXBudget.v`、`theories/HFXBudgetEx.v` | HS 改用加强条件由 HS 承担；不覆盖 0-RTT |
+
+<!-- entry guide-paths 8623 -->
+- 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。

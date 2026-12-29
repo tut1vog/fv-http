@@ -37,16 +37,24 @@
       [fit_adopts_client], [fit_one_control_client],
       [fit_one_control_server], [fit_final]: the other duties of
       [HFXConform.H3Conforms];
-    - [AnnouncesBlocked], [AdoptsBlocked], [Fits]: [H3Conforms] leaves the
-      blocked-stream budget existential, which lets an execution block a
-      stream the peer never allowed (HS-F332, and HS-F333 for the gap in
-      HF's own interface).  [Fits] ties it down, in HS's domain and
-      without touching HF; [fits_conforms] projects back.
-      [fit_announces_blocked_client] and the three like it, so
-      [fit_client_conforms] and [fit_server_conforms];
+    - [fit_says_both_client], [fit_takes_both_server] and the two like
+      them: both ends announce and adopt the capacity *and* the budget
+      ([HFXBudget.AnnouncesBoth], [HFXBudget.AdoptsBoth]).
+      [HFXConform.H3Conforms] leaves the budget existential, which lets an
+      execution block a stream the peer never allowed (HS-F332; HF closed
+      that gap as [HFXBudget.H3Budgeted], HS-F333);
+    - [fit_early_writes_server], [fit_early_writes_client],
+      [fit_early_server], [fit_early_client]: until an end has read the
+      peer's SETTINGS it writes as an encoder under both defaults
+      ([HFXBudget.EarlyStatic]), which holds here because each end has
+      written nothing but its own control stream by then.  With those,
+      [fit_client_conforms] and [fit_server_conforms] give
+      [HFXBudget.H3Budgeted] for the two ends;
     - [H3Fit]: the execution domain of this round.  It is HS659's
       [HSH3Same.H3Both] with [HFXH3Plays.CountWindow] *removed* and the
-      two ends' conformance, budget included, put in its place (HS-F327);
+      two ends' [H3Budgeted] put in its place (HS-F327), so the capacities
+      and the budgets of the two directions meet as the SETTINGS have them
+      meet;
     - [fit_consistent_both]: on it, both directions read every field
       section as its writer meant it, and [fit_window] shows the count
       window follows rather than being assumed;
@@ -59,8 +67,9 @@
       frame, QPACK and message layers (HS-F328).
 
     What this does not say.  Conformance here is conformance to the
-    formal model's duties: the two RFCs say more than [Fits] does, so this
-    is not a claim that the execution is RFC-compliant in every respect.
+    formal model's duties: the two RFCs say more than [H3Budgeted] does,
+    so this is not a claim that the execution is RFC-compliant in every
+    respect.  0-RTT is not covered, there as here.
     One request on one stream: the concurrent, reverse-order witness of
     HS658 is not yet QPACK-conforming, and nothing here says a field
     section is delivered at most once on a stream position (HS-F331),
@@ -77,7 +86,7 @@ From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport 
   QpackStatic HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode
   HFUri HFH3Fields HFH3Message HFH3Frames HFH3Lifecycle HFH3Examples
   HFH3ControlSettings HFXH3Free HFXH3Units HFXH3Table HFXH3Plays HFXH3Life HFXH3Joint HFXH3Cap
-  HFXConform HFXH3JointEx HSH3Dom HSH3Inst HSH3One HSH3Same.
+  HFXConform HFXBudget HFXH3JointEx HSH3Dom HSH3Inst HSH3One HSH3Same.
 From FvHttp Require XH3.
 Import ListNotations String.StringSyntax.
 Local Open Scope nat_scope.
@@ -122,6 +131,64 @@ Definition tAP := step_table tA i_path.
 Definition tL := step_table cap128 i_len.
 
 (** ** The execution *)
+
+(** The execution is cut at the two moments an end finishes reading the
+    peer's SETTINGS, because that is where [HFXBudget.EarlyStatic] is
+    settled: before it, an end writes as an encoder under both defaults. *)
+Definition fit_hello : list xev :=
+  [ XSay AtClient 10 [x00] (UType 0) None
+  ; XSay AtClient 10 s_frame (UFrame (FSettings s_pairs)) None
+  ; XSay AtServer 11 [x00] (UType 0) None
+  ; XSay AtServer 11 s_frame (UFrame (FSettings s_pairs)) None
+  ; XArrive AtClient 10 8
+  ; XRead AtServer 10 [x00] (UType 0) ].
+Definition hear_q : xev := XRead AtServer 10 s_frame (UFrame (FSettings s_pairs)).
+Definition fit_mid : list xev :=
+  [ XArrive AtServer 11 8
+  ; XRead AtClient 11 [x00] (UType 0) ].
+Definition hear_a : xev := XRead AtClient 11 s_frame (UFrame (FSettings s_pairs)).
+
+Definition fit_body : list xev :=
+  [ XSay AtClient 2 [x02] (UType 2) None
+  ; XSay AtClient 2 b_cap (UIns (SetCapacity 128)) None
+  ; XSay AtClient 2 b_auth (UIns i_auth) None
+  ; XSay AtClient 2 b_path (UIns i_path) None
+  ; XSay AtClient 0 qhead (UFrame (FHeaders qblk)) (Some query)
+  ; XFin AtClient 0
+  ; XSay AtClient 6 [x03] (UType 3) None
+  ; XArrive AtClient 0 8
+  ; XRead AtServer 0 qhead (UFrame (FHeaders qblk))
+  ; XArrive AtClient 2 10
+  ; XRead AtServer 2 [x02] (UType 2)
+  ; XRead AtServer 2 b_cap (UIns (SetCapacity 128))
+  ; XRead AtServer 2 b_auth (UIns i_auth)
+  ; XRead AtServer 2 b_path (UIns i_path)
+  ; XDec AtServer (Deliver qsec query (Some (Ack 0))) 0
+  ; XSay AtServer 7 [x03] (UType 3) None
+  ; XSay AtServer 7 [x80] (UFeed (Ack 0)) None
+  ; XSay AtServer 3 [x02] (UType 2) None
+  ; XSay AtServer 3 b_cap (UIns (SetCapacity 128)) None
+  ; XSay AtServer 3 b_len (UIns i_len) None
+  ; XSay AtServer 0 rhead (UFrame (FHeaders rblk)) (Some answer)
+  ; XSay AtServer 0 da (UFrame (FData (B "a"))) None
+  ; XSay AtServer 0 db (UFrame (FData (B "b"))) None
+  ; XFin AtServer 0
+  ; XArrive AtServer 7 2
+  ; XRead AtClient 7 [x03] (UType 3)
+  ; XRead AtClient 7 [x80] (UFeed (Ack 0))
+  ; XArrive AtServer 3 6
+  ; XRead AtClient 3 [x02] (UType 2)
+  ; XRead AtClient 3 b_cap (UIns (SetCapacity 128))
+  ; XRead AtClient 3 b_len (UIns i_len)
+  ; XArrive AtServer 0 12
+  ; XRead AtClient 0 rhead (UFrame (FHeaders rblk))
+  ; XRead AtClient 0 da (UFrame (FData (B "a")))
+  ; XRead AtClient 0 db (UFrame (FData (B "b")))
+  ; XDec AtClient (Deliver rsec answer (Some (Ack 0))) 0
+  ; XSay AtClient 6 [x80] (UFeed (Ack 0)) None
+  ; XArrive AtClient 6 2
+  ; XRead AtServer 6 [x03] (UType 3)
+  ; XRead AtServer 6 [x80] (UFeed (Ack 0)) ].
 
 Definition fit_events : list xev :=
   [ XSay AtClient 10 [x00] (UType 0) None
@@ -174,8 +241,22 @@ Definition fit_events : list xev :=
   ; XArrive AtClient 6 2
   ; XRead AtServer 6 [x03] (UType 3)
   ; XRead AtServer 6 [x80] (UFeed (Ack 0)) ].
-
 Definition fit_t : list xev := snocs [] fit_events.
+
+(** The two prefixes: what each end has written by the time it has read
+    the peer's SETTINGS. *)
+Definition early_s_t : list xev := snocs [] fit_hello.
+Definition early_c_events : list xev :=
+  [ XSay AtClient 10 [x00] (UType 0) None
+  ; XSay AtClient 10 s_frame (UFrame (FSettings s_pairs)) None
+  ; XSay AtServer 11 [x00] (UType 0) None
+  ; XSay AtServer 11 s_frame (UFrame (FSettings s_pairs)) None
+  ; XArrive AtClient 10 8
+  ; XRead AtServer 10 [x00] (UType 0)
+  ; XRead AtServer 10 s_frame (UFrame (FSettings s_pairs))
+  ; XArrive AtServer 11 8
+  ; XRead AtClient 11 [x00] (UType 0) ].
+Definition early_c_t : list xev := snocs [] early_c_events.
 
 Theorem fit_is_a_run : exists s, XRun fit_t s.
 Proof. eexists. apply xgo_ok. vm_compute. reflexivity. Qed.
@@ -369,89 +450,79 @@ Qed.
     the budget is tied down here, in HS's own domain, with the same shape
     [HFXH3Cap] uses for the capacity. *)
 
-Definition announced_blocked (pairs : settings_list) (n : nat) : Prop :=
-  values pairs 7 = [n] \/ (values pairs 7 = [] /\ n = 0).
-Definition AnnouncesBlocked (r : side) (sid : nat) (t : list xev) (n : nat) : Prop :=
-  exists pairs why, on_control (said r sid t) pairs /\ send_settings pairs why /\ announced_blocked pairs n.
-Definition AdoptsBlocked (w : side) (sid : nat) (t : list xev) (n : nat) : Prop :=
-  exists pairs ext view, on_control (heard w sid t) pairs
-    /\ process_settings ext default_value pairs (Applied view) /\ view 7 = Some n.
-
-Theorem fit_announces_blocked_client : AnnouncesBlocked AtClient 10 fit_t 1.
+Theorem fit_says_both_client : AnnouncesBoth AtClient 10 fit_t 128 1.
 Proof.
   exists s_pairs, True. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
-  split; [exact fit_settings_sent|left; reflexivity].
+  split; [exact fit_settings_sent|]. split; left; reflexivity.
 Qed.
 
-Theorem fit_announces_blocked_server : AnnouncesBlocked AtServer 11 fit_t 1.
+Theorem fit_says_both_server : AnnouncesBoth AtServer 11 fit_t 128 1.
 Proof.
   exists s_pairs, True. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
-  split; [exact fit_settings_sent|left; reflexivity].
+  split; [exact fit_settings_sent|]. split; left; reflexivity.
 Qed.
 
-Theorem fit_adopts_blocked_client : AdoptsBlocked AtClient 11 fit_t 1.
+Theorem fit_takes_both_client : AdoptsBoth AtClient 11 fit_t 128 1.
 Proof.
   exists s_pairs, (fun _ => False), fit_view. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
-  split; [exact fit_settings_applied|reflexivity].
+  split; [exact fit_settings_applied|]. split; reflexivity.
 Qed.
 
-Theorem fit_adopts_blocked_server : AdoptsBlocked AtServer 10 fit_t 1.
+Theorem fit_takes_both_server : AdoptsBoth AtServer 10 fit_t 128 1.
 Proof.
   exists s_pairs, (fun _ => False), fit_view. split; [exists [x00], s_frame; split; vm_compute; reflexivity|].
-  split; [exact fit_settings_applied|reflexivity].
+  split; [exact fit_settings_applied|]. split; reflexivity.
+Qed.
+
+(** ** Nothing dynamic before the peer's SETTINGS (HFXBudget.EarlyStatic)
+
+    An end that has not read the peer's SETTINGS must write as an encoder
+    under both defaults - capacity zero and no blocked stream - so that it
+    cannot risk a budget it was never granted.  Here each end has written
+    nothing but its own control stream by then, so the prefix is a run of
+    the writing part with both limits zero, and [HFXBudget.early_until]
+    carries that to every earlier prefix. *)
+
+Theorem fit_early_writes_server : exists o, Out unlimited unlimited 0 0 AtServer early_s_t o.
+Proof. eexists. cbv beta iota fix delta [early_s_t snocs fit_hello]. fow. Qed.
+
+Theorem fit_early_writes_client : exists o, Out unlimited unlimited 0 0 AtClient early_c_t o.
+Proof. eexists. cbv beta iota fix delta [early_c_t snocs early_c_events]. fow. Qed.
+
+Theorem fit_early_server : EarlyStatic AtServer fit_t.
+Proof.
+  destruct fit_early_writes_server as (o & O).
+  assert (E : fit_t = early_s_t ++ hear_q :: (fit_mid ++ hear_a :: fit_body)) by reflexivity.
+  rewrite E. refine (early_until AtServer early_s_t hear_q _ unlimited unlimited o 10 s_pairs O _).
+  exists [x00], s_frame. split; vm_compute; reflexivity.
+Qed.
+
+Theorem fit_early_client : EarlyStatic AtClient fit_t.
+Proof.
+  destruct fit_early_writes_client as (o & O).
+  assert (E : fit_t = early_c_t ++ hear_a :: fit_body) by reflexivity.
+  rewrite E. refine (early_until AtClient early_c_t hear_a _ unlimited unlimited o 11 s_pairs O _).
+  exists [x00], s_frame. split; vm_compute; reflexivity.
 Qed.
 
 (** ** Each end conforms on its own *)
 
-(** [Fits w t c d nc nd]: [w] writes as an encoder with the capacity [c]
-    and the budget [nd] it adopted from the peer's SETTINGS, reads as a
-    decoder with the capacity [d] and the budget [nc] it announced in its
-    own, keeps abandoned streams abandoned, has one control stream, and
-    announces and adopts those four numbers.  It is [HFXConform.H3Conforms]
-    with the budget tied down. *)
-Record Fits (w : side) (t : list xev) (c d nc nd : nat) : Prop := MkFits {
-  fits_out : exists p q o, Out p q c nd w t o;
-  fits_in : exists p q i, In_ p q d nc w t i;
-  fits_final : Final w t;
-  fits_one : OneControl w t;
-  fits_says : exists sid, Announces w sid t d /\ AnnouncesBlocked w sid t nc;
-  fits_takes : exists sid, Adopts w sid t c /\ AdoptsBlocked w sid t nd }.
-
-Lemma fits_conforms w t c d nc nd : Fits w t c d nc nd -> H3Conforms w t c d.
+Theorem fit_client_conforms : H3Budgeted AtClient fit_t 128 1 128 1.
 Proof.
-  intros H.
-  destruct (fits_out _ _ _ _ _ _ H) as (p1 & q1 & o & O).
-  destruct (fits_in _ _ _ _ _ _ H) as (p2 & q2 & i & I).
-  destruct (fits_says _ _ _ _ _ _ H) as (sid1 & A & _).
-  destruct (fits_takes _ _ _ _ _ _ H) as (sid2 & D & _).
-  split; [exists p1, q1, nd, o; exact O|].
-  split; [exists p2, q2, nc, i; exact I|].
-  split; [exact (fits_final _ _ _ _ _ _ H)|].
-  split; [exact (fits_one _ _ _ _ _ _ H)|].
-  split; [exists sid1; exact A|exists sid2; exact D].
+  split; [destruct fit_writes_client as (o & O); exists unlimited, unlimited, o; exact O|].
+  split; [destruct fit_reads_client as (i & I); exists unlimited, unlimited, i; exact I|].
+  split; [exact (fit_final AtClient)|]. split; [exact fit_one_control_client|].
+  split; [exists 10; exact fit_says_both_client|].
+  split; [exists 11; exact fit_takes_both_client|exact fit_early_client].
 Qed.
 
-
-Theorem fit_client_conforms : Fits AtClient fit_t 128 128 1 1.
+Theorem fit_server_conforms : H3Budgeted AtServer fit_t 128 1 128 1.
 Proof.
-  constructor.
-  - destruct fit_writes_client as (o & O). exists unlimited, unlimited, o. exact O.
-  - destruct fit_reads_client as (i & I). exists unlimited, unlimited, i. exact I.
-  - exact (fit_final AtClient).
-  - exact fit_one_control_client.
-  - exists 10. split; [exact fit_announces_client|exact fit_announces_blocked_client].
-  - exists 11. split; [exact fit_adopts_client|exact fit_adopts_blocked_client].
-Qed.
-
-Theorem fit_server_conforms : Fits AtServer fit_t 128 128 1 1.
-Proof.
-  constructor.
-  - destruct fit_writes_server as (o & O). exists unlimited, unlimited, o. exact O.
-  - destruct fit_reads_server as (i & I). exists unlimited, unlimited, i. exact I.
-  - exact (fit_final AtServer).
-  - exact fit_one_control_server.
-  - exists 11. split; [exact fit_announces_server|exact fit_announces_blocked_server].
-  - exists 10. split; [exact fit_adopts_server|exact fit_adopts_blocked_server].
+  split; [destruct fit_writes_server as (o & O); exists unlimited, unlimited, o; exact O|].
+  split; [destruct fit_reads_server as (i & I); exists unlimited, unlimited, i; exact I|].
+  split; [exact (fit_final AtServer)|]. split; [exact fit_one_control_server|].
+  split; [exists 11; exact fit_says_both_server|].
+  split; [exists 10; exact fit_takes_both_server|exact fit_early_server].
 Qed.
 
 (** ** The domain, with no count window assumed (HS-F327)
@@ -469,31 +540,31 @@ Qed.
     two directions' capacities meet as the protocol has them meet: what
     one end announces is what the other uses. *)
 
-Record H3Fit (t : list xev) (s : ist) (c d nc nd : nat) : Prop := MkFit {
+Record H3Fit (t : list xev) (s : ist) (c b d e : nat) : Prop := MkFit {
   ft_dom : H3Dom t s;
-  ft_client : Fits AtClient t c d nc nd;
-  ft_server : Fits AtServer t d c nd nc }.
+  ft_client : H3Budgeted AtClient t c b d e;
+  ft_server : H3Budgeted AtServer t d e c b }.
 
-Theorem fit_pair_run t s c d nc nd : H3Fit t s c d nc nd -> XRun t s.
+Theorem fit_pair_run t s c b d e : H3Fit t s c b d e -> XRun t s.
 Proof. intros H. exact (d_run _ _ (ft_dom _ _ _ _ _ _ H)). Qed.
 
 (** Both directions are interpreted consistently, with no window premise. *)
-Theorem fit_consistent_both t s c d nc nd : H3Fit t s c d nc nd ->
+Theorem fit_consistent_both t s c b d e : H3Fit t s c b d e ->
   Consistent3 AtClient t /\ Consistent3 AtServer t.
 Proof.
   intros H. exact (h3_both t s AtClient c d d c (fit_pair_run _ _ _ _ _ _ H)
-    (fits_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H))
-    (fits_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H))).
+    (budgeted_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H))
+    (budgeted_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H))).
 Qed.
 
 (** And the window itself follows, for both directions. *)
-Theorem fit_window t s c d nc nd : H3Fit t s c d nc nd ->
+Theorem fit_window t s c b d e : H3Fit t s c b d e ->
   CountWindow c AtClient t /\ CountWindow d AtServer t.
 Proof.
   intros H. pose proof (fit_pair_run _ _ _ _ _ _ H) as R.
-  destruct (fits_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H))
+  destruct (budgeted_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H))
     as ((p1 & q1 & b1 & o1 & O1) & (p2 & q2 & b2 & i2 & I2) & F1 & _).
-  destruct (fits_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H))
+  destruct (budgeted_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H))
     as ((p3 & q3 & b3 & o3 & O3) & (p4 & q4 & b4 & i4 & I4) & F2 & _).
   split.
   - exact (count_window _ _ _ _ AtClient _ _ _ _ _ _ _ R O1 I4
@@ -510,27 +581,27 @@ Qed.
     had already written that frame with those fields.  This is what
     SD-2.0 asks of a commitment made at a moment. *)
 
-Theorem fit_origin_server t s c d nc nd t1 t2 sc fs f j : H3Fit t s c d nc nd ->
+Theorem fit_origin_server t s c b d e t1 t2 sc fs f j : H3Fit t s c b d e ->
   t = t1 ++ XDec AtServer (Deliver sc fs f) j :: t2 ->
   exists txt blk, nth_error (sayings AtClient (stream sc) t1) j = Some (txt, UFrame (FHeaders blk), Some fs).
 Proof.
   intros H E. exact (h3_origin t s AtClient c d d c t1 t2 sc fs f j
-    (fit_pair_run _ _ _ _ _ _ H) (fits_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H))
-    (fits_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H)) E).
+    (fit_pair_run _ _ _ _ _ _ H) (budgeted_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H))
+    (budgeted_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H)) E).
 Qed.
 
-Theorem fit_origin_client t s c d nc nd t1 t2 sc fs f j : H3Fit t s c d nc nd ->
+Theorem fit_origin_client t s c b d e t1 t2 sc fs f j : H3Fit t s c b d e ->
   t = t1 ++ XDec AtClient (Deliver sc fs f) j :: t2 ->
   exists txt blk, nth_error (sayings AtServer (stream sc) t1) j = Some (txt, UFrame (FHeaders blk), Some fs).
 Proof.
   intros H E. exact (h3_origin t s AtServer d c c d t1 t2 sc fs f j
-    (fit_pair_run _ _ _ _ _ _ H) (fits_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H))
-    (fits_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H)) E).
+    (fit_pair_run _ _ _ _ _ _ H) (budgeted_conforms _ _ _ _ _ _ (ft_server _ _ _ _ _ _ H))
+    (budgeted_conforms _ _ _ _ _ _ (ft_client _ _ _ _ _ _ H)) E).
 Qed.
 
 (** ** The execution is in that domain (HS-F328) *)
 
-Theorem fit_is_a_pair : exists s, H3Fit fit_t s 128 128 1 1.
+Theorem fit_is_a_pair : exists s, H3Fit fit_t s 128 1 128 1.
 Proof.
   destruct fit_is_a_run as (s & R). exists s. constructor.
   - constructor; [exact R|exact fit_ids].
@@ -652,13 +723,13 @@ Qed.
     declared, each delivery with its source in the execution before it,
     and the two streams' records making an HTTP exchange. *)
 Theorem fit_compliant_exchange :
-  (exists s, H3Fit fit_t s 128 128 1 1)
-  /\ Fits AtClient fit_t 128 128 1 1
-  /\ Fits AtServer fit_t 128 128 1 1
-  /\ AnnouncesBlocked AtClient 10 fit_t 1
-  /\ AdoptsBlocked AtServer 10 fit_t 1
-  /\ AnnouncesBlocked AtServer 11 fit_t 1
-  /\ AdoptsBlocked AtClient 11 fit_t 1
+  (exists s, H3Fit fit_t s 128 1 128 1)
+  /\ H3Budgeted AtClient fit_t 128 1 128 1
+  /\ H3Budgeted AtServer fit_t 128 1 128 1
+  /\ AnnouncesBoth AtClient 10 fit_t 128 1
+  /\ AdoptsBoth AtServer 10 fit_t 128 1
+  /\ AnnouncesBoth AtServer 11 fit_t 128 1
+  /\ AdoptsBoth AtClient 11 fit_t 128 1
   /\ Consistent3 AtClient fit_t
   /\ Consistent3 AtServer fit_t
   /\ HFQpackWire.parse_section unlimited (start 128) 0 qblk = Some qsec
@@ -683,8 +754,8 @@ Proof.
   destruct request_block_decodes as (P1 & P2 & P3).
   split; [exact fit_is_a_pair|]. split; [exact fit_client_conforms|].
   split; [exact fit_server_conforms|].
-  split; [exact fit_announces_blocked_client|]. split; [exact fit_adopts_blocked_server|].
-  split; [exact fit_announces_blocked_server|]. split; [exact fit_adopts_blocked_client|].
+  split; [exact fit_says_both_client|]. split; [exact fit_takes_both_server|].
+  split; [exact fit_says_both_server|]. split; [exact fit_takes_both_client|].
   split; [exact C1|]. split; [exact C2|].
   split; [exact P1|]. split; [exact P2|]. split; [exact P3|].
   split; [exact (proj2 response_block_decodes)|].
