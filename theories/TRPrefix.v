@@ -17,7 +17,7 @@
       stays one, whatever comes after.  No later event mends any. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import HXReply HXOrder TRHistOrder TRMade TRMadeVia.
-From FvHttp Require Import HFH2Control HFServerConn HFClientConn HFConn HFXRun HFXInst HFXProxy HFXH2Unit HFXH2Wire HFXH2Front HFXBack HFXBackH1 HFXBackH3 HFXBackH3Done HFXH3Free HFXH3Units HFXH3Life HFXH2Free QARead QABound TRBook TRCommon TRHop TRPledge TRStand TROnePlace TROrigin TRGate TRConn3 TRVia3 TRCross TRTalk TRBack TRBackKinds TRDesync TRDesyncThree TRExact3 TRDesyncPair TRBreach TRBreachVia TRBreachPair TRFreeTwo TRFreeRun TRFreeSide TRUnits TRUnits2 TRUnits3 TRUnitsPair TRFreePair.
+From FvHttp Require Import HFH2Control HFServerConn HFClientConn HFConn HFXRun HFXInst HFXProxy HFXH2Unit HFXH2Wire HFXH2Front HFXBack HFXBackH1 HFXBackH3 HFXBackH3Done HFXH3Free HFXH3Units HFXH3Life HFXH2Free QARead QABound TRBook TRCommon TRHop TRPledge TRStand TROnePlace TROrigin TRGate TRConn3 TRVia3 TRCross TRTalk TRBack TRBackKinds TRDesync TRDesyncThree TRExact3 TRDesyncPair TRBreach TRBreachVia TRBreachPair TRBreachCore TRFreeTwo TRFreeRun TRFreeSide TRUnits TRUnits2 TRUnits3 TRUnitsPair TRFreePair.
 Import ListNotations.
 Set Default Goal Selector "!".
 Local Open Scope nat_scope.
@@ -216,6 +216,12 @@ Proof.
     + refine (source_kept_on hd g o c d Te Pl _ _ _ _ _ R _). exact (S_early _ _ _ _ _ _ eq_refl N).
   - right. exists a, n. split; [|reflexivity]. exists t1, (t2 ++ wire l'). split; [|exact P]. rewrite wire_app, E. symmetry. apply app_assoc.
 Qed.
+
+(** Behind any side: the core, and no desync.  [TRMadeVia.made_exact] asked
+    for [Given_labelled]. *)
+Theorem made_told hd g o c d Te Pl (a : side_down) (G : plan (dw_F a) (uw_B (up_made hd g o c d Te Pl))) t s : BRun G (dw_0 a) t s -> dw_Good a (downs_b t) ->
+  (Core (facts_all a (up_made hd g o c d Te Pl) t) <-> ~ Desync (told_all a (up_made hd g o c d Te Pl) t)).
+Proof. intros R Gd. exact (sides_told_core a (up_made hd g o c d Te Pl) G t s R Gd (fun _ => I)). Qed.
 
 (** ** The nine pairs *)
 Section Nine.

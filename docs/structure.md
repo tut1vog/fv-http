@@ -1042,6 +1042,8 @@
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
 | `theories/TRFreePair.v` | SD2-F46：HTTP/1.1、HTTP/2、HTTP/3 的九种组合，含无来源消费 |
 | `theories/TRFreeOver.v` | SD2-F46：代理把上游响应读在另一条流上并交给客户端的完整执行 |
+| `theories/TRPrefix.v` | SD-2.0-X：执行继续时事实原样保留，违反与失步一经出现就保持，九种组合 |
+| `theories/TRMoved.v` | SD-2.0-X：消息声明不超出已写出或已读入的八位组，响应来源对应当时读到的内容 |
 | `theories/TRAhead3.v` | SD2-F53：响应先于请求时，仅生成或到达不算失步，首次使用时核心与 D 同时识别 |
 | `theories/TRCrossOnly.v` | SD-2.0-X：只违反 `k_cross` 的可达代理执行，以及连接事件相同的正确对照 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
