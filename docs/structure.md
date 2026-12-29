@@ -986,6 +986,7 @@
 | `theories/TRHistAny.v` | SD-2.0-X-A：触发报文不合规的历史机制；任意写出规则下核心不成立 |
 | `theories/TRHistAnyEx.v` | SD-2.0-X-A：这些机制的可达执行 |
 | `theories/TRHistAnyH2.v` | SD-2.0-X-A：其中从 HTTP/2 帧开始的四个 |
+| `theories/TRHistOrder.v` | SD-2.0-X-A：响应为别的请求生成；仅违反 `k_answer` 的失步执行与对照 |
 | `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
 | `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
