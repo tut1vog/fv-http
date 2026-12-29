@@ -405,8 +405,6 @@ Proof.
   - intros m q c d x y A Hc Hd Ec Ed _ _ Wc Wd. apply conn3_answers in A as (i & f & z & l & h & _ & _ & -> & -> & _). rewrite (conn3_spot _ _ _ _ _ Hc Ec _ Wc), (conn3_spot _ _ _ _ _ Hd Ed _ Wd). reflexivity.
   - intros m q r _ H. destruct (conn3_plain _ _ _ H).
   - intros m c H. apply conn3_stray in H as (i & f & z & l & h & Rq & _ & _ & U). destruct (Tu _ _ Rq U).
-  - intros c d x Hc Hd Wc Wd El _ _ La. apply conn3_of in Hc as (up & i & k & z & h & _ & N & W & L & _). apply conn3_of in Hd as (up' & i' & k' & z' & h' & _ & N' & W' & L' & _).
-    rewrite L, L' in El. injection El as <- <-. exact (proj2 (msgs_one _ _ _ _ 0 _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).
   - intros m b b' H. inversion H.
 Qed.
 End Heard.

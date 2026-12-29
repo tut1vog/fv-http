@@ -32,23 +32,21 @@ Proof. split; intros [x y X Y N|N|N|W T|W B|W T|W B]; cbn in *; [eapply Df_who|a
 Theorem breach_re (P : @fact E L -> Prop) : Breach (Re f P) <-> Breach P.
 Proof.
   split.
-  - intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N].
+  - intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|m b b' A B N].
     + apply re_says_ in A as (c0 & -> & A). apply re_says_ in B as (d0 & -> & B). destruct M as [M1 M2]. apply (Br_line _ _ _ A B); [split; [exact (Inj _ _ M1)|exact M2]|now apply differ_re].
     + apply re_says_ in B as (c0 & -> & B). apply re_says_ in D as (d0 & -> & D). apply re_answers_ in A as (m0 & q0 & Em & Eq & A). apply (same_at_ (c_at c0)) in Em. apply (same_at_ (c_at d0)) in Eq. subst. exact (Br_answer _ c0 d0 _ _ A B D Sc Sd X Y N).
     + apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_relays_ in R as (m1 & r1 & Em & -> & R). apply re_stray_ in S as (r2 & Er & S). apply same_at_ in Em, Er. subst. exact (Br_rooted _ _ _ _ A R S).
     + apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_relays_ in R as (m1 & r1 & Em & -> & R). apply re_answers_ in A' as (r2 & q2 & Er & -> & A'). apply re_own_ in O as (q3 & Eq & O). apply same_at_ in Em, Er, Eq. subst. exact (Br_own _ _ _ _ _ A R A' O).
     + apply re_answers_ in A as (m0 & q1 & -> & -> & A). apply re_relays_ in R as (m1 & r1 & Em & -> & R). apply re_answers_ in A' as (r2 & q2 & Er & -> & A'). apply re_relays_ in R' as (q3 & q4 & Eq & -> & R'). apply same_at_ in Em, Er, Eq. subst. refine (Br_cross _ _ _ _ _ _ A R A' R' _). intros ->. now apply N.
     + apply re_says_ in A as (c0 & -> & A). apply re_stray_ in S as (m0 & Em & S). apply (same_at_ (c_at c0)) in Em. subst. exact (Br_stray _ c0 _ S A Sc X).
-    + apply re_says_ in A as (c0 & -> & A). apply re_says_ in B as (d0 & -> & B). exact (Br_life _ c0 d0 _ A B X Y (Inj _ _ Li) Sc Sd La F).
     + apply re_exits_ in A as (m0 & -> & A). apply re_exits_ in B as (m1 & Em & B). apply same_at_ in Em. subst. exact (Br_out _ _ _ _ A B N).
-  - intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N].
+  - intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|m b b' A B N].
     + apply (Br_line _ _ _ (R_says f _ _ A) (R_says f _ _ B)); [destruct M as [M1 M2]; split; [cbn; now rewrite M1|exact M2]|now apply differ_re].
     + exact (Br_answer _ (re_claim f c) (re_claim f d) _ _ (R_answers f _ _ _ A) (R_says f _ _ B) (R_says f _ _ D) Sc Sd X Y N).
     + exact (Br_rooted _ _ _ _ (R_answers f _ _ _ A) (R_relays f _ _ _ R) (R_stray f _ _ S)).
     + exact (Br_own _ _ _ _ _ (R_answers f _ _ _ A) (R_relays f _ _ _ R) (R_answers f _ _ _ A') (R_own f _ _ O)).
     + refine (Br_cross _ _ _ _ _ _ (R_answers f _ _ _ A) (R_relays f _ _ _ R) (R_answers f _ _ _ A') (R_relays f _ _ _ R') _). intros Q. apply N. exact (same_at_ _ _ Q).
     + exact (Br_stray _ (re_claim f c) _ (R_stray f _ _ S) (R_says f _ _ A) Sc X).
-    + exact (Br_life _ (re_claim f c) (re_claim f d) x (R_says f _ _ A) (R_says f _ _ B) X Y ltac:(cbn; congruence) Sc Sd La F).
     + exact (Br_out _ _ _ _ (R_exits f _ _ _ A) (R_exits f _ _ _ B) N).
 Qed.
 End Re.
@@ -72,7 +70,7 @@ Qed.
 Theorem breach_join : Breach J -> (exists h, Breach (P h)) \/
   exists m q r, J (Answers m q) /\ J (Relays m r) /\ (J (Stray r) \/ exists q', J (Answers r q') /\ (J (Own q') \/ exists q0, J (Relays q' q0) /\ q0 <> q)).
 Proof.
-  intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A Re S|m q r q' A Re A' O|m q r q' q0 A Re A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N].
+  intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A Re S|m q r q' A Re A' O|m q r q' q0 A Re A' R' N|c x S A Sc X|m b b' A B N].
   - left. apply join_says in A as (h & c0 & A & ->). apply join_says in B as (h' & d0 & B & ->). destruct M as [M1 M2]. cbn in M1. injection M1 as <- M1. exists h. apply (Br_line _ _ _ A B); [split; [exact M1|exact M2]|now apply differ_on in D].
   - left. apply join_says in B as (h & c0 & B & ->). apply join_says in D as (h' & d0 & D & ->). apply join_answers in A as (h2 & m0 & q0 & A & Em & Eq). apply (spot_same h _ (c_at c0)) in Em as [<- <-]. apply (spot_same h' _ (c_at d0)) in Eq as [<- <-].
     apply who_on in X as (x' & X & ->). apply who_on in Y as (y' & Y & ->). exists h'. refine (Br_answer _ c0 d0 _ _ A B D Sc Sd X Y _). congruence.
@@ -80,16 +78,14 @@ Proof.
   - right. exists m, q, r. split; [exact A|]. split; [exact Re|]. right. exists q'. auto.
   - right. exists m, q, r. split; [exact A|]. split; [exact Re|]. right. exists q'. split; [exact A'|]. right. eauto.
   - left. apply join_says in A as (h & c0 & A & ->). apply join_stray in S as (h' & m0 & S & Em). apply (spot_same h _ (c_at c0)) in Em as [<- <-]. apply who_on in X as (x' & X & ->). exists h. exact (Br_stray _ c0 _ S A Sc X).
-  - left. apply join_says in A as (h & c0 & A & ->). apply join_says in B as (h' & d0 & B & ->). cbn in Li. injection Li as <- Li. apply who_on in X as (x' & X & ->). apply who_on in Y as (y' & Y & [= <-]). exists h. exact (Br_life _ c0 d0 _ A B X Y Li Sc Sd La F).
   - left. apply join_exits in A as (h & m0 & A & ->). apply join_exits in B as (h' & m1 & B & Em). apply spot_same in Em as [<- <-]. exists h. exact (Br_out _ _ _ _ A B N).
 Qed.
 Theorem breach_one h : Breach (P h) -> Breach J.
 Proof.
-  intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A Re S|m q r q' A Re A' O|m q r q' q0 A Re A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N]; try (destruct (Pl _ _ _ Re)).
+  intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A Re S|m q r q' A Re A' O|m q r q' q0 A Re A' R' N|c x S A Sc X|m b b' A B N]; try (destruct (Pl _ _ _ Re)).
   - apply (Br_line _ _ _ (J_says _ _ h _ A) (J_says _ _ h _ B)); [destruct M as [M1 M2]; split; [cbn; now rewrite M1|exact M2]|now apply differ_on].
   - refine (Br_answer _ (on_hop h c) (on_hop h d) _ _ (J_answers _ _ h _ _ A) (J_says _ _ h _ B) (J_says _ _ h _ D) Sc Sd (on_who h _ _ X) (on_who h _ _ Y) _). congruence.
   - exact (Br_stray _ (on_hop h c) _ (J_stray _ _ h _ S) (J_says _ _ h _ A) Sc (on_who h _ _ X)).
-  - exact (Br_life _ (on_hop h c) (on_hop h d) _ (J_says _ _ h _ A) (J_says _ _ h _ B) (on_who h _ _ X) (on_who h _ _ Y) ltac:(cbn; congruence) Sc Sd La F).
   - exact (Br_out _ _ _ _ (J_exits _ _ h _ _ A) (J_exits _ _ h _ _ B) N).
 Qed.
 End Join.

@@ -1,6 +1,6 @@
 (** * SD-2.0-X-A: what if one request had two last responses?
 
-    [TRLife] says that [k_life] follows from the other clauses on the
+    [TRLife] says that [Life] follows from the other clauses on the
     connections that there are facts of.  There a stream cannot be seen to
     have two last responses.  Suppose executions in which it can, and both
     ends hold them for two.  Is there one that the five other clauses let
@@ -15,8 +15,8 @@
       is no such execution, whatever the executions are;
     - [twice_deeds], [twice_backed], [twice_calm]: one request, two last
       responses made for it, used for it, with both ends agreeing on where
-      each ends and how it goes on after it.  The five hold, [k_life] does
-      not ([TRLife.twice_life]), and it is no desync: what [k_life] would
+      each ends and how it goes on after it.  The five hold, [Life] does
+      not ([TRLife.twice_life]), and it is no desync: what [Life] would
       report there the definition does not count. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import TRCommon TRDesync TRHistPart TRLife.
@@ -43,21 +43,21 @@ Record Backed : Prop := {
   (** Where a response was made and a unit was used, it had been put. *)
   b_there : forall l a q n, D (Made_at (l, a) q) -> D (Used (l, a) n) -> exists z e, D (Put l a z e) /\ a < z }.
 Hypothesis B : Backed.
-Hypothesis F : Core_less P.
+Hypothesis F : Core P.
 (** What is used of a message is claimed from its beginning. *)
 Lemma used_there l a z e p n : D (Put l a z e) -> a <= p < z -> D (Used (l, p) n) -> exists c, P (Says c) /\ c_at c = (l, a) /\ Some_unit c /\ c_who c = Some n.
 Proof.
   intros Pu R U. destruct (b_put B _ _ _ _ Pu) as (c & C & Lc & Fc & Tc & _). destruct (b_used B _ _ _ U) as (d & Dd & Ld & Rd & W).
-  destruct (proj1 F c d C Dd) as (_ & E & _); [split; [congruence|lia]|]. exists d. split; [exact Dd|]. unfold c_at, Some_unit. split; [congruence|]. split; [lia|exact W].
+  destruct (k_line _ F c d C Dd) as (_ & E & _); [split; [congruence|lia]|]. exists d. split; [exact Dd|]. unfold c_at, Some_unit. split; [congruence|]. split; [lia|exact W].
 Qed.
 Lemma answer_used l a z e p q n n' : D (Put l a z e) -> a <= p < z -> D (Made_at (l, a) q) -> D (Asked q n) -> D (Used (l, p) n') -> n = n'.
 Proof.
   intros Pu R M A U. destruct (used_there _ _ _ _ _ _ Pu R U) as (c & C & Ac & Sc & Wc). destruct (b_asked B _ _ A) as (d & Dd & Ad & Sd & Wd).
-  symmetry. exact (proj1 (proj2 F) _ _ _ _ _ _ (b_made B _ _ M) C Dd Ac Ad Sc Sd Wc Wd).
+  symmetry. exact (k_answer _ F _ _ _ _ _ _ (b_made B _ _ M) C Dd Ac Ad Sc Sd Wc Wd).
 Qed.
 Theorem five_enough : ~ Desync D.
 Proof.
-  destruct F as (K & _ & X & S & O). intros [H|[H|[H|H]]].
+  destruct F as [K _ X S O]. intros [H|[H|[H|H]]].
   - destruct H as [l a z e a' z' v Pu Go M|l a z e a' z' v Pu Go M1 M2|l a z e z' Pu Go M|l a z z' v Pu Go M|l a z z' Pu Go M];
       destruct (b_put B _ _ _ _ Pu) as (c & C & Lc & Fc & Tc & Oc & Cc); destruct (b_got B _ _ _ _ Go) as (d & Dd & Ld & Fd & Sd & Td & Wd);
       try (destruct (Wd eq_refl) as [Zd Ed]); destruct (K c d C Dd) as (_ & E & _ & W1 & W2); try (split; [congruence|lia]); try lia.
@@ -105,5 +105,5 @@ Proof.
   - intros q H. inversion H.
   - intros l a q n H _. inversion H as [| | | | |k Hk| |]; subst. exists (S a), Over. split; [exact (D_put a Hk)|lia].
 Qed.
-Theorem twice_calm : Core_less twice /\ ~ P_life twice /\ ~ Desync twice_deeds.
+Theorem twice_calm : Core twice /\ ~ P_life twice /\ ~ Desync twice_deeds.
 Proof. destruct twice_life as [A B]. split; [exact A|]. split; [exact B|]. exact (five_enough _ _ twice_backed A). Qed.

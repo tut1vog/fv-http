@@ -45,7 +45,6 @@ Inductive Breach : Prop :=
 | Br_own m q r q' : P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> P (Own q') -> Breach
 | Br_cross m q r q' q0 : P (Answers m q) -> P (Relays m r) -> P (Answers r q') -> P (Relays q' q0) -> q0 <> q -> Breach
 | Br_stray c x : P (Stray (c_at c)) -> P (Says c) -> Some_unit c -> c_who c = Some x -> Breach
-| Br_life c d x : P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> Some_unit c -> Some_unit d -> c_last c = true -> c_from c < c_from d -> Breach
 | Br_out m b b' : P (Exits m b) -> P (Exits m b') -> b <> b' -> Breach.
 Lemma differ_not c d : Differ c d -> ~ Agree c d.
 Proof.
@@ -60,14 +59,13 @@ Proof.
 Qed.
 Theorem breach_out : Breach -> ~ Core P.
 Proof.
-  intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N] C.
+  intros [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|m b b' A B N] C.
   - exact (differ_not _ _ D (k_line _ C _ _ A B M)).
   - exact (N (k_answer _ C _ _ _ _ _ _ A B D eq_refl eq_refl Sc Sd X Y)).
   - exact (proj1 (k_cross _ C _ _ _ A R) S).
   - exact (proj1 (proj2 (k_cross _ C _ _ _ A R) _ A') O).
   - exact (N (proj2 (proj2 (k_cross _ C _ _ _ A R) _ A') _ R')).
   - pose proof (k_stray _ C _ _ S A eq_refl Sc). congruence.
-  - pose proof (k_life _ C _ _ _ A B X Y Li Sc Sd La). lia.
   - exact (N (k_out _ C _ _ _ A B)).
 Qed.
 Hypothesis De : forall x y : E, {x = y} + {x <> y}.
@@ -93,7 +91,6 @@ Proof.
   - intros m q r A R. split; [intros S; exact (N (Br_rooted _ _ _ A R S))|]. intros q' A'. split; [intros O; exact (N (Br_own _ _ _ _ A R A' O))|].
     intros q0 R'. destruct (spot_dec q0 q) as [Q|Q]; [exact Q|destruct (N (Br_cross _ _ _ _ _ A R A' R' Q))].
   - intros m c S A <- Sc. destruct (c_who c) as [x|] eqn:X; [destruct (N (Br_stray _ _ S A Sc X))|reflexivity].
-  - intros c d x A B X Y Li Sc Sd La. destruct (Nat.le_gt_cases (c_from d) (c_from c)) as [Q|Q]; [exact Q|destruct (N (Br_life _ _ _ A B X Y Li Sc Sd La Q))].
   - intros m b b' A B. destruct (Bool.bool_dec b b') as [Q|Q]; [exact Q|destruct (N (Br_out _ _ _ A B Q))].
 Qed.
 Corollary not_not : ~ Core P -> ~ ~ Breach.
@@ -127,10 +124,6 @@ Proof.
   destruct (all_or l (fun f => forall g, In g l -> match f, g with Stray m, Says c => c_at c = m -> Some_unit c -> c_who c = None | _, _ => True end) Breach) as [K5|B]; [| |now right].
   { intros f F. apply all_or. intros g G. destruct f as [| | | |m|]; try (left; exact I). destruct g as [c| | | | |]; try (left; exact I). destruct (spot_dec (c_at c) m) as [<-|N]; [|left; intros X; now destruct N]. destruct (lt_or (c_from c) (c_to c)) as [Sc|N]; [|left; intros _ X; now destruct N].
     destruct (c_who c) as [x|] eqn:X; [right; exact (Br_stray _ _ (In_ _ F) (In_ _ G) Sc X)|now left]. }
-  destruct (all_or l (fun f => forall g, In g l -> match f, g with Says c, Says d => forall x, c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> Some_unit c -> Some_unit d -> c_last c = true -> c_from d <= c_from c | _, _ => True end) Breach) as [K6|B]; [| |now right].
-  { intros f F. apply all_or. intros g G. destruct f as [c| | | | |]; try (left; exact I). destruct g as [d| | | | |]; try (left; exact I). destruct (c_who c) as [x|] eqn:X; [|left; discriminate]. destruct (c_who d) as [y|] eqn:Y; [|left; discriminate]. destruct (De x y) as [<-|N]; [|left; intros; congruence].
-    destruct (Dl (c_line c) (c_line d)) as [El|N]; [|left; intros ? _ _ Q; now destruct N]. destruct (lt_or (c_from c) (c_to c)) as [Sc|N]; [|left; intros ? _ _ _ Q; now destruct N]. destruct (lt_or (c_from d) (c_to d)) as [Sd|N]; [|left; intros ? _ _ _ _ Q; now destruct N].
-    destruct (c_last c) eqn:La; [|left; discriminate]. destruct (lt_or (c_from c) (c_from d)) as [Q|Q]; [right; exact (Br_life _ _ _ (In_ _ F) (In_ _ G) X Y El Sc Sd La Q)|left; intros; lia]. }
   destruct (all_or l (fun f => forall g, In g l -> match f, g with Exits m b, Exits m' b' => m' = m -> b = b' | _, _ => True end) Breach) as [K7|B]; [| |now right].
   { intros f F. apply all_or. intros g G. destruct f as [| | | | |m b]; try (left; exact I). destruct g as [| | | | |m' b']; try (left; exact I). destruct (spot_dec m' m) as [->|N]; [|now left]. destruct (Bool.bool_dec b b') as [->|N]; [now left|right; exact (Br_out _ _ _ (In_ _ F) (In_ _ G) N)]. }
   left. constructor.
@@ -138,7 +131,6 @@ Proof.
   - intros m q c d x y A B D Ec Ed Sc Sd. exact (K2 _ (Of_ _ A) _ (Of_ _ B) _ (Of_ _ D) Ec Ed Sc Sd x y).
   - intros m q r A R. split; [intros X; exact (K3 _ (Of_ _ A) _ (Of_ _ R) _ (Of_ _ X) eq_refl eq_refl)|]. intros q' A'. split; [intros O; exact (K4 _ (Of_ _ A) _ (Of_ _ R) _ (Of_ _ A') _ (Of_ _ O) eq_refl eq_refl eq_refl)|intros q0 R'; exact (K4 _ (Of_ _ A) _ (Of_ _ R) _ (Of_ _ A') _ (Of_ _ R') eq_refl eq_refl eq_refl)].
   - intros m c A B. exact (K5 _ (Of_ _ A) _ (Of_ _ B)).
-  - intros c d x A B X. exact (K6 _ (Of_ _ A) _ (Of_ _ B) x X).
   - intros m b b' A B. exact (K7 _ (Of_ _ A) _ (Of_ _ B) eq_refl).
 Qed.
 End Facts.
@@ -221,7 +213,7 @@ Proof.
   { intros t1 t2 g l s z0 e i a z f s' E I C J (_ & M) D. cbn in M. destruct (file_or _ _ _ _ _ _ _ _ _ _ _ _ (Give _ _ _ _ _ E I) J E C M) as [(E1 & E2 & E3 & E4 & E5)|X]; [exfalso|exact X].
     apply (differ_not _ _ D). split; [discriminate|]. split; [exact E1|]. split; [exact E2|]. split; intros W; cbn in *; (split; [auto|auto; discriminate]). }
   assert (NoRe : forall m r, ~ Facts (Relays m r)) by (intros m r [H|(? & ? & _ & H)]; [exact (from_relays _ _ _ _ _ H)|discriminate H]).
-  intros [c d A B M D|c d x y A Pc Pd Sc Sd X Y N|m q r A R _|m q r q' A R _ _|m q r q' q0 A R _ _ _|c x St Pc Sc X|c d x Pc Pd X Y Li Sc Sd La Fr|m b b' A B N]; try (destruct (NoRe _ _ R)).
+  intros [c d A B M D|c d x y A Pc Pd Sc Sd X Y N|m q r A R _|m q r q' A R _ _|m q r q' q0 A R _ _ _|c x St Pc Sc X|m b b' A B N]; try (destruct (NoRe _ _ R)).
   - destruct (c_line c) eqn:Li.
     + assert (Li' : c_line d = true) by (destruct M; congruence). destruct (up_or _ A Li) as [Oc|Q]; [|exact Q]. destruct (up_or _ B Li') as [Od|Q]; [|exact Q]. destruct (differ_not _ _ D (up_agree _ S _ _ Oc Od M)).
     + assert (Li' : c_line d = false) by (destruct M; congruence). apply facts_say in A as [A|(a & n & _ & ->)]; [|discriminate Li]. apply facts_say in B as [B|(a & n & _ & ->)]; [|discriminate Li'].
@@ -240,9 +232,6 @@ Proof.
     inversion Pc as [| |? ? g' l' s' ? ? ? I' ?|i a' z f s I'| | | |]; subst c; unfold Some_unit in *; cbn [c_line c_from c_to c_who] in *; try discriminate Em1; try discriminate X. subst a'.
     destruct (h_file _ S _ _ _ _ _ I') as [_ Lw]. pose proof Ig as Ig'. rewrite <- gives_gens in Ig'. apply in_map_iff in Ig' as ([[g0 l0] s0] & Eg & I). cbn in Eg. subst g0. pose proof (some_ _ Ig) as Lg.
     right. right. left. refine (DA_none _ _ _ _ _ (ri_at g) i (wire_in _ (H_reply_out t _ _ _ I) eq_refl) _ (or_introl (Q_none _ _ _ _ Ig Fg)) (wire_in _ (H_used t _ _ _ _ _ (ri_at g) I' ltac:(lia)) eq_refl)). lia.
-  - exfalso. apply facts_say in Pc as [Pc|(? & ? & _ & ->)]; [|discriminate X]. apply facts_say in Pd as [Pd|(? & ? & _ & ->)]; [|discriminate Y]. unfold Some_unit in *. inversion Pc as [i y0 Y0| | |i a z f s I| | | |]; subst c; try discriminate X; inversion Pd as [i' y' Y'| | |i' a' z' f' s' I'| | | |]; subst d; try discriminate Y; try discriminate Li; cbn in *; injection X as ->; injection Y as ->.
-    + rewrite Y0 in Y'. injection Y' as <-. lia.
-    + subst f. destruct (h_turn _ S _ _ I I') as [E|[(E1 & E2 & E3)|(E1 & E2 & E3)]]; [injection E as <- <- <- <-; lia|specialize (E3 eq_refl); lia|]. destruct (h_file _ S _ _ _ _ _ I'). lia.
   - assert (Ou : forall g s i z s', In (g, true, s) (gives_ t) -> In (i, ri_at g, z, true, s') (files_ t) -> ri_at g < z -> s <> s' -> Desync Deeds).
     { intros g s i z s' I J Lz X. right. right. right. exists (false, ri_at g), (fate_of true s), (fate_of true s'). split; [exact (wire_in _ (H_then_s t _ _ _ I) eq_refl)|]. split; [exact (wire_in _ (H_then_c t _ _ _ _ _ J Lz) eq_refl)|]. destruct s, s'; try discriminate; now destruct X. }
     destruct A as [A%from_exits|(? & ? & _ & A)]; [|discriminate A]. destruct B as [B%from_exits|(? & ? & _ & B)]; [|discriminate B].
@@ -344,14 +333,13 @@ End Conn.
 (** ** In the executions *)
 Lemma breach_more {E L} (P P' : @fact E L -> Prop) : (forall f, P f -> P' f) -> Breach P -> Breach P'.
 Proof.
-  intros H [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|c d x A B X Y Li Sc Sd La F|m b b' A B N].
+  intros H [c d A B M D|c d x y A B D Sc Sd X Y N|m q r A R S|m q r q' A R A' O|m q r q' q0 A R A' R' N|c x S A Sc X|m b b' A B N].
   - exact (Br_line _ _ _ (H _ A) (H _ B) M D).
   - exact (Br_answer _ _ _ _ _ (H _ A) (H _ B) (H _ D) Sc Sd X Y N).
   - exact (Br_rooted _ _ _ _ (H _ A) (H _ R) (H _ S)).
   - exact (Br_own _ _ _ _ _ (H _ A) (H _ R) (H _ A') (H _ O)).
   - exact (Br_cross _ _ _ _ _ _ (H _ A) (H _ R) (H _ A') (H _ R') N).
   - exact (Br_stray _ _ _ (H _ S) (H _ A) Sc X).
-  - exact (Br_life _ _ _ _ (H _ A) (H _ B) X Y Li Sc Sd La F).
   - exact (Br_out _ _ _ _ (H _ A) (H _ B) N).
 Qed.
 (** The rule for reading may be any; the responses are in the usual order. *)

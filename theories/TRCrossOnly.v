@@ -7,7 +7,7 @@
       connection then of the whole every other clause holds.  So where it
       fails there it is [k_cross] that fails;
     - [crossed_only]: an execution, HTTP/1.1 on both sides ([HFXPairEx.tale]
-      1).  The other five clauses hold, [k_cross] does not, and by the
+      1).  The other four clauses hold, [k_cross] does not, and by the
       deeds alone it is a desync of attribution;
     - [crossed_else]: with the same events on all connections, and the
       response made for that request handed on, the core holds.  So no
@@ -19,16 +19,15 @@ Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 
 (** All but one of the clauses. *)
-Definition But_cross {E L} (P : @fact E L -> Prop) : Prop := P_line P /\ P_answer P /\ P_stray P /\ P_life P /\ P_out P.
+Definition But_cross {E L} (P : @fact E L -> Prop) : Prop := P_line P /\ P_answer P /\ P_stray P /\ P_out P.
 Lemma but_cross {E L} (P : @fact E L -> Prop) : Core P <-> But_cross P /\ P_cross P.
 Proof. rewrite core_parts. unfold But_cross, Others. tauto. Qed.
 Lemma less_but {E L} (P Q : @fact E L -> Prop) : (forall f, match f with Relays _ _ | Own _ => True | _ => P f -> Q f end) -> Core Q -> But_cross P.
 Proof.
-  intros H C. split; [|split; [|split; [|split]]].
+  intros H C. split; [|split; [|split]].
   - intros c d A B. exact (k_line _ C _ _ (H (Says c) A) (H (Says d) B)).
   - intros m q c d x y A B D. exact (k_answer _ C _ _ _ _ _ _ (H (Answers m q) A) (H (Says c) B) (H (Says d) D)).
   - intros m c A B. exact (k_stray _ C _ _ (H (Stray m) A) (H (Says c) B)).
-  - intros c d x A B. exact (k_life _ C _ _ _ (H (Says c) A) (H (Says d) B)).
   - intros m b b' A B. exact (k_out _ C _ _ _ (H (Exits m b) A) (H (Exits m b') B)).
 Qed.
 Theorem cross_alone {H E L} (K : H -> @fact E L -> Prop) (M : @fact (H * E) (H * L) -> Prop) : (forall h, Core (K h)) -> But_cross (Joined K M).

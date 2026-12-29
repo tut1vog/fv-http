@@ -28,7 +28,7 @@
       kept apart; [via_twice]: one response given on two streams.
     - [reset_one_way]: a reset breaks off one direction only.
     - [one_line]: on such a connection an exchange has one line each way,
-      so that [TRCommon.k_life], which speaks of one line, says all there
+      so that [TRCommon.Life], which speaks of one line, says all there
       is to say on one connection (SD2-F26). *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Spec Response HFUri HFH2Push HFH2Control HFH2State HFServerConn HFClientConn HFConn HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Front QARead QAPair TRSafe TRBook TRCommon TRHop TRNumber TROrigin TRStreams TRGate.
@@ -98,7 +98,6 @@ Proof.
     + rewrite Eq in Ed. unfold c_at in Ed. injection Ed as Ed _. eauto.
   - intros m q r _ Re. destruct (conn2_plain _ _ _ Re).
   - intros m c H. exfalso. inversion H as [f Q| |]; subst. apply re_stray_ in Q as (? & _ & Q). inversion Q.
-  - intros c d x Hc Hd Wc Wd El Sc Sd La. destruct (one_line _ _ _ Hc Wc La) as (up & E). apply (k_life _ C c d x); auto; apply Sp; auto; [eauto|]. rewrite <- El. eauto.
   - intros m b b' H. exfalso. inversion H as [f Q| |]; subst. apply re_exits_ in Q as (? & _ & Q). inversion Q.
 Qed.
 

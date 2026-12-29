@@ -270,9 +270,6 @@ Proof.
   - intros m q r0 _ Re. inversion Re.
   - intros m c St Pc Ec Sc. destruct (wire_stray _ _ St) as (g & l & s & I & N & Em). rewrite Em in Ec. clear Em St. inversion Pc as [| |? ? g' l' s' ? ? ? I' ?|i a' z f s' I'| | | |]; subst c; unfold c_at in *; cbn [c_line c_from c_who] in *; try discriminate Ec; [reflexivity|]. cbn in *. injection Ec as ->.
     destruct (H _ _ _ (ri_at g) (file_took _ _ _ _ _ _ I')) as (a0 & n0 & N0 & _); [unfold Some_unit in Sc; cbn in Sc; lia|]. rewrite N in N0. discriminate N0.
-  - intros c d x Pc Pd Wc Wd L Sc Sd La. inversion Pc as [i y Y| | |i a z f s I| | | |]; subst c; try discriminate Wc; inversion Pd as [i' y' Y'| | |i' a' z' f' s' I'| | | |]; subst d; try discriminate Wd; try discriminate L; cbn in *; injection Wc as ->; injection Wd as ->.
-    + rewrite Y in Y'. injection Y' as <-. lia.
-    + subst f. destruct (Fo _ _ I I') as [E|[(E1 & E2 & E3)|(E1 & E2 & E3)]]; [injection E as <- <- <- <-; lia|specialize (E3 eq_refl); lia|]. destruct (Fk _ _ _ _ _ I'). lia.
   - intros m s s' P1 P2. destruct (wire_exits _ _ _ P1) as [(g & I & ->)|(i & a & z & I & L & ->)]; destruct (wire_exits _ _ _ P2) as [(g' & I' & E')|(i' & a' & z' & I' & L' & E')]; injection E' as E'.
     + assert (X : (g, true, s) = (g', true, s')) by (apply (give_same _ _ _ _ R I I'); exact E'). now injection X.
     + subst a'. exact (Ou _ _ _ _ _ I I' L').

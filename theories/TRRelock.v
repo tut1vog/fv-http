@@ -63,7 +63,7 @@ Proof.
   - exact (H _ _ _ (or_introl A) (or_introl B)).
 Qed.
 Theorem others_plus : Others P <-> Others Q.
-Proof. unfold Others. rewrite answer_plus, cross_plus, stray_plus, life_plus, out_plus. reflexivity. Qed.
+Proof. unfold Others. rewrite answer_plus, cross_plus, stray_plus, out_plus. reflexivity. Qed.
 (** Not at any time within a request. *)
 Definition never_in (t0 : list xev) : bool := forallb (fun k => negb (bk_at (book_of (firstn k t0)))) (seq 0 (S (len t0))).
 Theorem none_bound a n : never_in t = true -> ~ Bound_in r cc sc t a n.
@@ -85,22 +85,22 @@ Theorem relock_line t : Only_line t -> ~ P_line (W t) /\ Others (W t).
 Proof. intros [N O]. split; [exact (line_more r cc sc (Wire t) t N)|exact (proj1 (others_plus r cc sc (Wire t) t) O)]. Qed.
 (** Of what each response was made for. *)
 Local Abbreviation S_ t := (Plus r cc sc (Sourced t) (wire t)).
-Definition Only_answer_ (t : list oev) : Prop := ~ P_answer (S_ t) /\ P_line (S_ t) /\ P_cross (S_ t) /\ P_stray (S_ t) /\ P_life (S_ t) /\ P_out (S_ t).
+Definition Only_answer_ (t : list oev) : Prop := ~ P_answer (S_ t) /\ P_line (S_ t) /\ P_cross (S_ t) /\ P_stray (S_ t) /\ P_out (S_ t).
 Lemma answer_again t : never_in (wire t) = true -> Only_answer t -> Only_answer_ t.
 Proof.
-  intros N (A & L & C & D & F & G). unfold Only_answer_. rewrite <- answer_plus, <- cross_plus, <- stray_plus, <- life_plus, <- out_plus, <- line_none by exact N. auto 8.
+  intros N (A & L & C & D & G). unfold Only_answer_. rewrite <- answer_plus, <- cross_plus, <- stray_plus, <- out_plus, <- line_none by exact N. auto 8.
 Qed.
 Theorem relock_answer : Only_answer_ crossed_half /\ Only_answer_ crossed /\ Only_answer_ alike_half /\ Only_answer_ alike.
 Proof. destruct answer_alone as (A & B & C & D). assert (N : never_in (wire crossed_half) = true /\ never_in (wire crossed) = true /\ never_in (wire alike_half) = true /\ never_in (wire alike) = true) by (vm_compute; auto). destruct N as (N1 & N2 & N3 & N4). exact (conj (answer_again _ N1 A) (conj (answer_again _ N2 B) (conj (answer_again _ N3 C) (answer_again _ N4 D)))). Qed.
-Theorem relock_stray : ~ P_stray (W stray_) /\ P_line (W stray_) /\ P_answer (W stray_) /\ P_cross (W stray_) /\ P_life (W stray_) /\ P_out (W stray_).
+Theorem relock_stray : ~ P_stray (W stray_) /\ P_line (W stray_) /\ P_answer (W stray_) /\ P_cross (W stray_) /\ P_out (W stray_).
 Proof.
-  destruct stray_only as (A & L & C & D & F & G). assert (N : never_in stray_ = true) by (vm_compute; reflexivity).
-  split; [intros H; apply A; exact (proj2 (stray_plus r cc sc _ _) H)|]. split; [exact (proj1 (line_none r cc sc _ _ N) L)|]. split; [exact (proj1 (answer_plus r cc sc _ _) C)|]. split; [exact (proj1 (cross_plus r cc sc _ _) D)|]. split; [exact (proj1 (life_plus r cc sc _ _) F)|exact (proj1 (out_plus r cc sc _ _) G)].
+  destruct stray_only as (A & L & C & D & G). assert (N : never_in stray_ = true) by (vm_compute; reflexivity).
+  split; [intros H; apply A; exact (proj2 (stray_plus r cc sc _ _) H)|]. split; [exact (proj1 (line_none r cc sc _ _ N) L)|]. split; [exact (proj1 (answer_plus r cc sc _ _) C)|]. split; [exact (proj1 (cross_plus r cc sc _ _) D)|exact (proj1 (out_plus r cc sc _ _) G)].
 Qed.
-Theorem relock_out : ~ P_out (W out_) /\ P_line (W out_) /\ P_answer (W out_) /\ P_cross (W out_) /\ P_stray (W out_) /\ P_life (W out_).
+Theorem relock_out : ~ P_out (W out_) /\ P_line (W out_) /\ P_answer (W out_) /\ P_cross (W out_) /\ P_stray (W out_).
 Proof.
-  destruct out_only as (A & L & C & D & F & G). assert (N : never_in out_ = true) by (vm_compute; reflexivity).
-  split; [intros H; apply A; exact (proj2 (out_plus r cc sc _ _) H)|]. split; [exact (proj1 (line_none r cc sc _ _ N) L)|]. split; [exact (proj1 (answer_plus r cc sc _ _) C)|]. split; [exact (proj1 (cross_plus r cc sc _ _) D)|]. split; [exact (proj1 (stray_plus r cc sc _ _) F)|exact (proj1 (life_plus r cc sc _ _) G)].
+  destruct out_only as (A & L & C & D & F). assert (N : never_in out_ = true) by (vm_compute; reflexivity).
+  split; [intros H; apply A; exact (proj2 (out_plus r cc sc _ _) H)|]. split; [exact (proj1 (line_none r cc sc _ _ N) L)|]. split; [exact (proj1 (answer_plus r cc sc _ _) C)|]. split; [exact (proj1 (cross_plus r cc sc _ _) D)|exact (proj1 (stray_plus r cc sc _ _) F)].
 Qed.
 Theorem relock_desync t : Desync (deeds1 t) -> Desync (deeds_ r cc sc t).
 Proof. intros D. refine (desync_more _ _ _ D). intros d H. now left. Qed.

@@ -90,7 +90,6 @@ Lemma two_core (P : @fact E L -> Prop) : (forall f, P f -> f = Says so_far \/ f 
 Proof.
   intros H. split; [constructor|intros m r K; apply H in K as [K|K]; discriminate K]; try (intros; match goal with K : P _ |- _ => apply H in K as [K|K]; discriminate K end).
   - intros c d Hc Hd _. apply H in Hc as [[= ->]|[= ->]]; apply H in Hd as [[= ->]|[= ->]]; unfold Agree, Within; cbn; (split; [congruence|]); repeat split; intros; auto; try discriminate; lia.
-  - intros c d y Hc Hd _ _ _ _ _ _. apply H in Hc as [[= ->]|[= ->]]; apply H in Hd as [[= ->]|[= ->]]; cbn; lia.
 Qed.
 Definition held2 (t : list bool) (c : @claim E L) : Prop := In true t /\ c = so_far.                                     (* [true]: the writer writes [n] octets *)
 Definition held2' (t : list bool) (c : @claim E L) : Prop := held2 t c \/ (exists a b, t = a ++ true :: b /\ In true b) /\ c = all_of.   (* and, the second time, says that this is all *)
@@ -258,8 +257,6 @@ Proof.
   - intros m q c d x y A Hc Hd Ec Ed _ _ Wc Wd. apply conn3_answers in A as (i & f & z & l & h & _ & _ & -> & -> & _). rewrite (conn3_spot _ _ _ _ _ Hc Ec _ Wc), (conn3_spot _ _ _ _ _ Hd Ed _ Wd). reflexivity.
   - intros m q r _ H. destruct (conn3_plain _ _ _ H).
   - intros m c H. apply conn3_stray in H as (i & f & z & l & h & Rq & _ & _ & U). destruct (Tu _ _ Rq U).
-  - intros c d x Hc Hd Wc Wd El _ _ La. apply conn3_there in Hc as (up & i & k & z & h & N & W & L & _). apply conn3_there in Hd as (up' & i' & k' & z' & h' & N' & W' & L' & _).
-    rewrite L, L' in El. injection El as <- <-. exact (proj2 (msgs_one _ _ _ _ 0 _ _ _ _ _ _ _ _ _ _ (place_sorted _ _ _ _) N N') La).
   - intros m b b' H. inversion H.
 Qed.
 End Alike.

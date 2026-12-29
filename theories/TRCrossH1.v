@@ -30,7 +30,6 @@ Proof.
   - apply crossed_of; [intros m q r A B D; apply H in A, B, D; exact (core_rooted _ C _ _ _ A B D)|].
     intros m q r q' A B D. apply H in A, B, D. destruct (core_cross _ C _ _ _ _ A B D) as [X Y]. split; [intros O; apply H in O; exact (X O)|]. intros q0 O. apply H in O. exact (Y _ O).
   - intros m c A B. apply H in A, B. exact (k_stray _ C _ _ A B).
-  - intros c d x A B. apply H in A, B. exact (k_life _ C _ _ _ A B).
   - intros m b b' A B. apply H in A, B. exact (k_out _ C _ _ _ A B).
 Qed.
 Lemma known_iff {E L} (P Q : @fact E L -> Prop) : (forall f, P f <-> Q f) -> Known P -> Known Q.

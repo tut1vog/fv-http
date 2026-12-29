@@ -4,8 +4,8 @@
     hold.  Here they are looked at one by one, in the executions of
     [TRHistEx].
 
-    - [core_parts]: the core is its six clauses;
-    - [others_right]: a test for the five besides [k_line], on the facts of
+    - [core_parts]: the core is its five clauses;
+    - [others_right]: a test for the four besides [k_line], on the facts of
       one connection.  One of them, [k_cross], is of what an intermediary
       relays, and holds of one connection always;
     - [only_line]: eight executions, where the request or the response is
@@ -40,9 +40,9 @@ Definition P_cross : Prop := forall m q r, P (Answers m q) -> P (Relays m r) -> 
 Definition P_stray : Prop := forall m c, P (Stray m) -> P (Says c) -> c_at c = m -> Some_unit c -> c_who c = None.
 Definition P_life : Prop := forall c d x, P (Says c) -> P (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> Some_unit c -> Some_unit d -> c_last c = true -> c_from d <= c_from c.
 Definition P_out : Prop := forall m b b', P (Exits m b) -> P (Exits m b') -> b = b'.
-Definition Others : Prop := P_answer /\ P_cross /\ P_stray /\ P_life /\ P_out.
+Definition Others : Prop := P_answer /\ P_cross /\ P_stray /\ P_out.
 Theorem core_parts : Core P <-> P_line /\ Others.
-Proof. split; [intros [A B C D F G]; exact (conj A (conj B (conj C (conj D (conj F G)))))|intros (A & B & C & D & F & G); constructor; assumption]. Qed.
+Proof. split; [intros [A B C D G]; exact (conj A (conj B (conj C (conj D G))))|intros (A & B & C & D & G); constructor; assumption]. Qed.
 Corollary line_alone : ~ Core P -> Others -> ~ P_line.
 Proof. intros N O A. apply N, core_parts. auto. Qed.
 End Parts.
@@ -73,19 +73,15 @@ Proof.
   subst b. rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc) in A. cbn [andb negb orb] in A. rewrite forallb_forall in A. specialize (A y ltac:(apply in_seq; split; [lia|apply nth_error_Some; congruence])). rewrite Y in A.
   assert (K1 : qi_at y0 = a) by congruence. assert (K2 : 0 < len (qi_text y0)) by lia. rewrite (proj2 (Nat.eqb_eq _ _) K1), (proj2 (Nat.ltb_lt _ _) K2) in A. cbn in A. now apply Nat.eqb_eq.
 Qed.
-(** The four besides [k_line] and [k_answer]; the name is from when the
+(** The three besides [k_line] and [k_answer]; the name is from when the
     core had seven clauses. *)
-Definition Five {E L : Type} (P : @fact E L -> Prop) : Prop := P_cross P /\ P_stray P /\ P_life P /\ P_out P.
+Definition Five {E L : Type} (P : @fact E L -> Prop) : Prop := P_cross P /\ P_stray P /\ P_out P.
 Theorem five_right t : strayb t && lifeb t && outb t = true -> Five (Wire t).
 Proof.
-  rewrite !andb_true_iff. intros ((A & F) & O). unfold strayb in A. rewrite forallb_forall in A. split; [|split; [|split]].
+  rewrite !andb_true_iff. intros ((A & F) & O). unfold strayb in A. rewrite forallb_forall in A. split; [|split].
   - intros m q r _ X. inversion X.
   - intros m c Ws Wc Ec Sc. unfold Some_unit, c_at in *. revert Ec. inversion Ws as [| | | | |g l s I N| |]. subst m. intros Ec. injection Ec as Lc Fc. destruct (c_who c) as [x|] eqn:X; [exfalso|reflexivity]. destruct (who_files _ _ _ Wc X Lc) as (b & z & f & s' & J & ->). cbn in Fc, Sc.
     specialize (A _ I). cbn beta iota in A. rewrite N, forallb_forall in A. specialize (A _ J). cbn beta iota in A. subst b. rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc) in A. discriminate A.
-  - intros c d x Wc Wd Xc Xd El Sc Sd La. unfold Some_unit in *. destruct (c_line c) eqn:Lc.
-    + destruct (who_begun _ _ _ Wc Xc Lc) as (y & Y & -> & _). destruct (who_begun _ _ _ Wd Xd (eq_sym El)) as (y' & Y' & -> & _). replace y' with y by congruence. lia.
-    + destruct (who_files _ _ _ Wc Xc Lc) as (a & z & f & s & J & ->). destruct (who_files _ _ _ Wd Xd (eq_sym El)) as (a' & z' & f' & s' & J' & ->). cbn in *. subst f. unfold lifeb in F. rewrite forallb_forall in F. specialize (F _ J). cbn beta iota in F. rewrite forallb_forall in F. specialize (F _ J'). cbn beta iota in F.
-      rewrite Nat.eqb_refl, (proj2 (Nat.ltb_lt _ _) Sc), (proj2 (Nat.ltb_lt _ _) Sd) in F. cbn in F. now apply Nat.leb_le.
   - intros m b b' W W'. destruct (exits_there _ _ _ W) as (a & -> & I). destruct (exits_there _ _ _ W') as (a' & [= <-] & I'). unfold outb in O. rewrite forallb_forall in O. specialize (O _ I). cbn beta in O. rewrite forallb_forall in O. specialize (O _ I'). cbn [fst snd] in O. rewrite Nat.eqb_refl in O. now apply Bool.eqb_true_iff.
 Qed.
 Theorem others_right t : answerb t && (strayb t && lifeb t && outb t) = true -> Others (Wire t).

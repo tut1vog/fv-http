@@ -295,7 +295,7 @@ Proof.
 Qed.
 Theorem breach_two : Breach Free2 -> Desync deeds2.
 Proof.
-  intros [c d A B M D|c d x y A B C _ _ X Y N|m q r _ Re _|m q r q' _ Re _ _|m q r q' q0 _ Re _ _ _|c x S A _ X|c d x A B X Y Li _ _ La F|m b b' A _ _]; try (inversion Re; fail); try (inversion A; fail).
+  intros [c d A B M D|c d x y A B C _ _ X Y N|m q r _ Re _|m q r q' _ Re _ _|m q r q' q0 _ Re _ _ _|c x S A _ X|m b b' A _ _]; try (inversion Re; fail); try (inversion A; fail).
   - assert (Q : Agree c d \/ Agree d c \/ Desync deeds2).
     { destruct (says2 _ A) as [(up & i & n & m & -> & I)|(up & j & i & n & m & m' & -> & I & J & T)], (says2 _ B) as [(up' & i' & n' & m1 & -> & I')|(up' & j' & i' & n' & m1 & m1' & -> & I' & J' & T')]; destruct M as [Li M]; cbn in Li, M; injection Li as <- <-.
       - left. exact (wr_two _ _ _ _ _ _ _ I I' eq_refl M).
@@ -306,9 +306,6 @@ Proof.
   - apply answers2 in A as (i & x0 & j & a & I & Md & Em & Eq). right. right. left. refine (DA_other _ ((i, false), m_a x0) ((j, true), a) y x (G_made _ _ _ _ I Md) _ (user_at _ _ _ _ B X Em I) (not_eq_sym N)).
     destruct (says2 _ C) as [(up & i0 & n & m & -> & J)|(up & j0 & i0 & n & m & m' & -> & _)]; unfold c_at, Claim_w, Claim_r in *; cbn in *; injection Eq as -> -> <-; [|discriminate Y]. injection Y as ->. destruct (said_all _ _ _ _ J) as (m1 & J1 & G1 & _). rewrite <- G1. exact (G_asked _ _ J1).
   - apply stray2 in S as (i & x0 & I & U & Em). right. right. left. destruct (sent_fits _ _ _ I) as (L & _). refine (DA_none _ _ _ _ _ (m_a x0) x (G_put _ _ _ I) _ (G_unmade _ _ I U) (user_at _ _ _ _ A X Em I)). lia.
-  - exfalso. destruct (says2 _ A) as [(up & i & n & m & -> & I)|(up & j & i & n & m & m' & -> & I & J & T)], (says2 _ B) as [(up' & i' & n' & m1 & -> & I')|(up' & j' & i' & n' & m1 & m1' & -> & I' & J' & T')]; cbn in *; injection Li as <- <-; destruct up; cbn in X, Y; try discriminate.
-    + destruct (by_two _ _ (Wr true) _ _ _ _ _ _ I I') as [(E & _)|[(_ & E)|(E & _)]]; [lia|congruence|]. destruct (by_fits _ _ (Wr true) _ _ _ _ I') as [L _]. lia.
-    + injection X as ->. injection Y as ->. destruct (by_two _ _ (Rr false) _ _ _ _ _ _ I I') as [(E & _)|[(_ & E)|(E & _)]]; [lia|congruence|]. destruct (read_fits _ _ _ _ I') as [L _]. lia.
 Qed.
 (** *** And back *)
 Lemma put_is l a z e : deeds2 (Put l a z e) -> exists up i m, In m (sent up i) /\ l = (i, up) /\ a = m_a m /\ z = m_z m /\ e = m_ext m.
@@ -354,7 +351,7 @@ Theorem two_exact : Breach Free2 <-> Desync deeds2. Proof. split; [exact breach_
 Lemma line2_dec (x y : line2f) : {x = y} + {x <> y}. Proof. decide equality; [apply Bool.bool_dec|apply Nat.eq_dec]. Defined.
 Theorem two_core : Core Free2 <-> ~ Desync deeds2.
 Proof. rewrite (breach_free _ Nat.eq_dec line2_dec), two_exact. reflexivity. Qed.
-(** What [TRCommon.k_life] says holds of any of them. *)
+(** What [TRCommon.Life] says holds of any of them. *)
 Theorem two_life c d x : Free2 (Says c) -> Free2 (Says d) -> c_who c = Some x -> c_who d = Some x -> c_line c = c_line d -> c_last c = true -> c_from d <= c_from c.
 Proof.
   intros A B X Y Li La. destruct (Nat.le_gt_cases (c_from d) (c_from c)) as [Q|F]; [exact Q|exfalso].
@@ -378,7 +375,7 @@ Proof.
   { intros c A. destruct (says2 _ A) as [(up & i & n & m & -> & I)|(up & j & i & n & m & m' & -> & I & J & (p & a & b & a' & b' & F & F' & L & L'))].
     - exists up, i, n, m. repeat split; auto; cbn; [apply ext_whole|apply ext_cut].
     - destruct (read_by _ _ _ _ I) as (n' & I2). pose proof (by_stream2 _ _ (Wr up) _ _ _ _ _ _ _ _ _ _ _ _ I2 J F F' L L') as ->. exists up, i, n', m. repeat split; auto; cbn; [apply over_is|]. intros Q. destruct (got_not _ Q). }
-  intros [c d A B [Li M] D|c d x y A B C _ _ X Y N|m q r _ Re _|m q r q' _ Re _ _|m q r q' q0 _ Re _ _ _|c x S _ _ _|c d x A B X Y Li _ _ La F|m b b' A _ _]; try (inversion Re; fail); try (inversion A; fail).
+  intros [c d A B [Li M] D|c d x y A B C _ _ X Y N|m q r _ Re _|m q r q' _ Re _ _|m q r q' q0 _ Re _ _ _|c x S _ _ _|m b b' A _ _]; try (inversion Re; fail); try (inversion A; fail).
   - apply (differ_not _ _ D). split; [intros x y X Y; rewrite <- (Nm _ _ A X), <- (Nm _ _ B Y); now rewrite Li|].
     destruct (Of _ A) as (up & i & n & m & I & L1 & L2 & L3 & L4 & L5 & L6), (Of _ B) as (up' & i' & n' & m' & I' & K1 & K2 & K3 & K4 & K5 & K6). rewrite L1, K1 in Li. injection Li as <- <-. rewrite L2, L3, K2, K3 in M.
     destruct (wr_two _ _ _ _ _ _ _ I I' eq_refl M) as (_ & E1 & E2 & E3 & E4). cbn in E1, E2, E3, E4. unfold Within in *. cbn in E3, E4. rewrite L2, L3, L4, K2, K3, K4. split; [exact E1|]. split; [exact E2|]. split; intros Q.
@@ -386,6 +383,5 @@ Proof.
     + specialize (K5 Q). rewrite K5 in E4. destruct (E4 eq_refl) as [T1 T2]. split; [exact T1|]. intros Z. apply T2. now rewrite (L6 Z).
   - apply answers2 in A as (i & x0 & j & a & I & Md & Em & Eq). apply Own_ in Md as ->. apply N. rewrite <- (Nm _ _ B X), <- (Nm _ _ C Y). unfold c_at in *. injection Em as -> _. injection Eq as -> _. reflexivity.
   - apply stray2 in S as (i & x0 & _ & U & _). exact (Asks _ _ U).
-  - pose proof (two_life _ _ _ A B X Y Li La). lia.
 Qed.
 End Two.

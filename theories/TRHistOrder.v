@@ -82,10 +82,9 @@ Theorem line_kept t : P_line (Wire (wire t)) <-> P_line (Sourced t).
 Proof. unfold P_line. split; intros H c d; [rewrite !sourced_says; apply H|specialize (H c d); rewrite !sourced_says in H; exact H]. Qed.
 Theorem five_kept t : (forall g, ~ Made t g None) -> Five (Wire (wire t)) -> Five (Sourced t).
 Proof.
-  intros N (_ & _ & F & O). assert (Re : forall m r, ~ Sourced t (Relays m r)) by (intros m r H; inversion H as [f _ W| | |]; subst; inversion W). split; [|split; [|split]].
+  intros N (_ & _ & O). assert (Re : forall m r, ~ Sourced t (Relays m r)) by (intros m r H; inversion H as [f _ W| | |]; subst; inversion W). split; [|split].
   - intros m q r _ R. destruct (Re _ _ R).
   - intros m c S. inversion S as [f E W| |g M|]; subst; [discriminate E|destruct (N _ M)].
-  - intros c d x. rewrite !sourced_says. apply F.
   - intros m b b'. rewrite !sourced_exits. apply O.
 Qed.
 
