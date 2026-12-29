@@ -9,7 +9,7 @@
     The servers ([by_]) take the header section, and stop where their own
     way to read says.
 
-    - [cl_te_run], [te_cl_run], [te_te_run], [header_run], [split_ser_run],
+    - [cl_te_run], [te_cl_run], [te_te_run], [header_run], [two_run],
       [short_run], [unmeant_run], [long_run], each with its [*_is].  In
       [te_te_run] the message keeps the rules (F-242), so that execution
       was there before; the server of [two_run] is HF's own.
@@ -57,9 +57,10 @@ Definition q4 := mkRequest (B "POST") (B "/a") (1, 1) [host; te_] (B "abc") [(B 
 Definition u4 : bytes := ser (post [te_] []) ++ B "3" ++ crlf_ ++ B "abc" ++ crlf_ ++ B "0" ++ crlf_ ++ B "X:1" ++ crlf_ ++ B "Y:2" ++ crlf_ ++ crlf_.
 Definition q7 := mkRequest (B "GET") (B "/a") (1, 1) [host; (B "X", B "1" ++ [LF; LF] ++ B "GET /b HTTP/1.1"); host] [] [].
 Definition q9 := mkRequest (B "GET") (B "/a HTTP/1.1" ++ crlf_ ++ B "Host:a" ++ crlf_ ++ crlf_ ++ B "GET /b") (1, 1) [host] [] [].
-Definition q19 := post [cl_ (B "0")] gb.
-Definition q20 := post [te_] (ended ++ gb).
-Definition q22 := post [cl_ (B "30")] (B "abc").
+(** The names as HTTP/2 has them: see [TRHistAnyH2]. *)
+Definition q19 := post [(B "content-length", B "0")] gb.
+Definition q20 := post [(B "transfer-encoding", B "chunked")] (ended ++ gb).
+Definition q22 := post [(B "content-length", B "30")] (B "abc").
 Definition u1 := ser q1.
 Definition u2 := ser (bare q2) ++ piece gb.
 Definition u7 := ser q7.
@@ -96,8 +97,10 @@ Lemma s19 : By_length u19 gb. Proof. len_ (B "0") (@nil byte). Qed.
 Lemma s20 : By_pieces plain_line no_trailer u20 gb. Proof. pieces_. apply pieces_none. vm. Qed.
 Lemma s22 : By_length (u22 ++ gb) []. Proof. len_ (B "30") (B "abc" ++ gb). Qed.
 Lemma whole_get : By_head gb []. Proof. eexists lenient_req, _, _. apply head_any. vm. Qed.
-Lemma plain_get x : no_framing (gb ++ x) x.
-Proof. eexists strict, _, _. split; [apply (head_app strict gb _ _ [] x); apply head_any; vm|split; vm]. Qed.
+Lemma next_end : no_framing gb [].
+Proof. eexists lenient_req, _, _. split; [apply head_any; vm|split; vm]. Qed.
+Lemma next_y2 : no_framing (gb ++ y2) y2.
+Proof. eexists lenient_req, _, _. split; [apply head_any; vm|split; vm]. Qed.
 
 (** ** The executions *)
 Definition asked_ q u := [XcStart 0 q u 0; XcWrite u; XsArrive u].
@@ -128,11 +131,74 @@ Ltac wdone := match goal with R : WRun _ _ _ _ _ _ ?b |- _ => exists b; exact R 
 Ltac stops q H := take_ ltac:(left; eexists q, _; split; [reflexivity|]; split; [apply head_any; vm|]; split; [exact H|split; reflexivity]).
 Ltac nothing_more := take_ ltac:(right; unfold refusal; repeat (split; [reflexivity|]); discriminate).
 
-Section Runs.
-Variables (h : krule) (c : ccfg).
-End Runs.
 Theorem cl_te_run : exists b, WRun as_is (kstd cl2) chunk_first cl2 px cl_te_ b.
 Proof.
-  wbegin as_is (kstd cl2) chunk_first cl2 px. wgo (XcStart 0 q1 u1 0); [reflexivity|]. wgo (XcWrite u1). wgo (XsArrive u1). wgo (XsTake 0 (Took (bare q1)) 0 (n_ u1 gb) Reading false); [stops q1 (or_introl s1 : or_ (By_pieces plain_line no_trailer) no_framing u1 gb)|].
-  wgo (XsTake 1 (Took qb) (n_ u1 gb) (len u1) Reading false); [stops qb (or_intror (plain_get []) : or_ (By_pieces plain_line no_trailer) no_framing gb [])|]. wdone.
+  unfold cl_te_. wbegin as_is (kstd cl2) chunk_first cl2 px. wgo (XcStart 0 q1 u1 0); [reflexivity|]. wgo (XcWrite u1). wgo (XsArrive u1). wgo (XsTake 0 (Took (bare q1)) 0 (n_ u1 gb) Reading false); [stops q1 (or_introl s1 : or_ (By_pieces plain_line no_trailer) no_framing u1 gb)|].
+  wgo (XsTake 1 (Took qb) (n_ u1 gb) (len u1) Reading false); [stops qb (or_intror next_end : or_ (By_pieces plain_line no_trailer) no_framing gb [])|]. wdone.
+Qed.
+Theorem te_cl_run : exists b, WRun in_pieces (kstd cl2) length_first cl2 px te_cl_ b.
+Proof.
+  unfold te_cl_. wbegin in_pieces (kstd cl2) length_first cl2 px. wgo (XcStart 0 q2 u2 0); [reflexivity|]. wgo (XcWrite u2). wgo (XsArrive u2). wgo (XsTake 0 (Took (bare q2)) 0 (n_ u2 (gb ++ y2)) Reading false); [stops q2 (or_introl s2 : or_ By_length no_framing u2 (gb ++ y2))|].
+  wgo (XsTake 1 (Took qb) (n_ u2 (gb ++ y2)) (n_ u2 y2) Reading false); [stops qb (or_intror next_y2 : or_ By_length no_framing (gb ++ y2) y2)|]. wdone.
+Qed.
+Theorem te_te_run : exists b, WRun strictly (kstd cl2) trailer_drop cl2 px te_te_ b.
+Proof.
+  unfold te_te_. wbegin strictly (kstd cl2) trailer_drop cl2 px. wgo (XcStart 0 q4 u4 0); [exists false; apply req_text; vm|]. wgo (XcWrite u4). wgo (XsArrive u4). wgo (XsTake 0 (Took (bare q4)) 0 (n_ u4 y4) Reading false); [stops q4 s4|]. wgo (XsTake 1 (Refused 400 []) (n_ u4 y4) (len u4) Halted false); [nothing_more|]. wdone.
+Qed.
+Theorem header_run : exists b, WRun as_is (kstd cl2) lf_ends cl2 px header_ b.
+Proof.
+  unfold header_. wbegin as_is (kstd cl2) lf_ends cl2 px. wgo (XcStart 0 q7 u7 0); [reflexivity|]. wgo (XcWrite u7). wgo (XsArrive u7). wgo (XsTake 0 (Took q7') 0 (n_ u7 gb) Reading false); [stops q7' s7|]. wgo (XsTake 1 (Took qb) (n_ u7 gb) (len u7) Reading false); [stops qb whole_get|]. wdone.
+Qed.
+Theorem two_run : exists b, WRun as_is (kstd cl2) (std px) cl2 px two_one b.
+Proof.
+  unfold two_one. wbegin as_is (kstd cl2) (std px) cl2 px. wgo (XcStart 0 q9 u9 0); [reflexivity|]. wgo (XcWrite u9). wgo (XsArrive u9). wgo (XsTake 0 (Took qa) 0 (len ga) Reading false); [serves qa|]. wgo (XsTake 1 (Took qb) (len ga) (len ga + len gb) Reading false); [serves qb|]. wdone.
+Qed.
+(** The four that begin with HTTP/2 are written by an intermediary: [cx]. *)
+Theorem two_up : exists b, WRun as_is (kstd cx) (std px) cx px two_one b.
+Proof.
+  unfold two_one. wbegin as_is (kstd cx) (std px) cx px. wgo (XcStart 0 q9 u9 0); [reflexivity|]. wgo (XcWrite u9). wgo (XsArrive u9). wgo (XsTake 0 (Took qa) 0 (len ga) Reading false); [serves qa|]. wgo (XsTake 1 (Took qb) (len ga) (len ga + len gb) Reading false); [serves qb|]. wdone.
+Qed.
+Theorem short_run : exists b, WRun as_is (kstd cx) length_first cx px short_ b.
+Proof.
+  unfold short_. wbegin as_is (kstd cx) length_first cx px. wgo (XcStart 0 q19 u19 0); [reflexivity|]. wgo (XcWrite u19). wgo (XsArrive u19). wgo (XsTake 0 (Took (bare q19)) 0 (n_ u19 gb) Reading false); [stops q19 (or_introl s19 : or_ By_length no_framing u19 gb)|].
+  wgo (XsTake 1 (Took qb) (n_ u19 gb) (len u19) Reading false); [stops qb (or_intror next_end : or_ By_length no_framing gb [])|]. wdone.
+Qed.
+Theorem unmeant_run : exists b, WRun as_is (kstd cx) chunk_first cx px unmeant_ b.
+Proof.
+  unfold unmeant_. wbegin as_is (kstd cx) chunk_first cx px. wgo (XcStart 0 q20 u20 0); [reflexivity|]. wgo (XcWrite u20). wgo (XsArrive u20). wgo (XsTake 0 (Took (bare q20)) 0 (n_ u20 gb) Reading false); [stops q20 (or_introl s20 : or_ (By_pieces plain_line no_trailer) no_framing u20 gb)|].
+  wgo (XsTake 1 (Took qb) (n_ u20 gb) (len u20) Reading false); [stops qb (or_intror next_end : or_ (By_pieces plain_line no_trailer) no_framing gb [])|]. wdone.
+Qed.
+Theorem long_run : exists b, WRun as_is (kstd cx) length_first cx px long_ b.
+Proof.
+  unfold long_. wbegin as_is (kstd cx) length_first cx px. wgo (XcStart 0 q22 u22 0); [reflexivity|]. wgo (XcWrite u22). wgo (XcStart 1 qb gb (len u22)); [reflexivity|]. wgo (XcWrite gb). wgo (XsArrive (u22 ++ gb)).
+  wgo (XsTake 0 (Took (bare q22)) 0 (len u22 + len gb) Reading false); [stops q22 (or_introl s22 : or_ By_length no_framing (u22 ++ gb) [])|]. wdone.
+Qed.
+
+(** ** Each is its mechanism *)
+Ltac ltv := apply Nat.ltb_lt; vm.
+(** [r]: what is behind the message to the server, which has it by [H]. *)
+Ltac ends_ n r H tk := exists n, r; split; [split; [now left|]; eexists 0, _, _, _; tk|]; split; [exact H|]; split; [discriminate|]; split; [ltv|apply Nat.eqb_neq; vm].
+Ltac third := do 3 right; now left.
+Theorem cl_te_is : M_cl_te cl_te_.
+Proof. exists (mkQinst 0 q1 u1 0), plain_line, no_trailer. split; [discriminate|]. split; [discriminate|]. split; [exact w1|]. ends_ (n_ u1 gb) gb s1 third. Qed.
+Theorem te_cl_is : M_te_cl te_cl_.
+Proof. exists (mkQinst 0 q2 u2 0), plain_line, no_trailer, By_length. split; [discriminate|]. split; [now left|]. split; [exact w2|]. ends_ (n_ u2 (gb ++ y2)) (gb ++ y2) s2 third. Qed.
+Theorem te_te_is : M_te_te te_te_.
+Proof. exists (mkQinst 0 q4 u4 0), plain_line, two_trailers, plain_line, drops_one. split; [discriminate|]. split; [exact w4|]. ends_ (n_ u4 y4) y4 s4 third. Qed.
+Theorem header_is : M_header header_.
+Proof. exists (mkQinst 0 q7 u7 0). split; [exact w7|]. ends_ (n_ u7 gb) gb s7 third. Qed.
+Theorem short_is : M_length_short short_.
+Proof.
+  exists (mkQinst 0 q19 u19 0). split; [discriminate|]. split; [split; [reflexivity|]; ends_ (n_ u19 gb) gb s19 third|]. exists (n_ u19 gb). split; [split; [now left|]; eexists 0, _, _, _; third|ltv].
+Qed.
+Theorem unmeant_is : M_pieces_unmeant unmeant_.
+Proof. exists (mkQinst 0 q20 u20 0), plain_line, no_trailer. split; [discriminate|]. split; [reflexivity|]. ends_ (n_ u20 gb) gb s20 third. Qed.
+Theorem long_is : M_length_long long_.
+Proof.
+  exists (mkQinst 0 q22 u22 0), (mkQinst 1 qb gb (len u22)), (len u22 + len gb). split; [discriminate|]. split; [split; [reflexivity|]; ends_ (len u22 + len gb) (@nil byte) s22 ltac:(do 5 right; now left)|].
+  split; [split; [now left|]; eexists 0, _, _, _; do 5 right; now left|]. split; [right; now left|]. split; [reflexivity|ltv].
+Qed.
+Theorem two_is : M_two_in_one two_one.
+Proof.
+  exists (mkQinst 0 q9 u9 0), ga, gb, qa, qb, 0, 1, Reading, Reading, false, false, false, false. split; [now left|]. split; [vm|]. split; [exact ta_text|]. split; [exact tb_text|]. split; [do 3 right; now left|do 4 right; now left].
 Qed.
