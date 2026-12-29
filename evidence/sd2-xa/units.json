@@ -1,0 +1,2663 @@
+{
+ "schema": 2,
+ "round": "SD-2.0-X-A",
+ "date": "2026-12-29",
+ "note": "四维独立登记。D 只按来源与用户裁决判断，不参照候选的结果；结果类别由脚本从 D、E、V 推出，不登记。D 已按定稿的 D(e) 逐项核验（XA-F10）。每个 D+ 的 clauses 写出它满足定义的哪一条，以及各前提由哪些事实给出。",
+ "desync_definition": "final",
+ "lock": {
+  "path": "theories/TRHistLock.v",
+  "sha256": "2969aa59fbaf706edf3f1de4a7e684d646a3e02c850ee04b8e52eace0be52b7e"
+ },
+ "families": {
+  "length-unread": {
+   "what": "长度没有被采用，内容当作下一个请求",
+   "clause": "k_line"
+  },
+  "paused": {
+   "what": "放弃之后到达的内容当作下一个请求",
+   "clause": "k_line"
+  },
+  "length-coding": {
+   "what": "一方按长度、一方按编码",
+   "clause": "k_line"
+  },
+  "length-value": {
+   "what": "两方得出不同的长度",
+   "clause": "k_line"
+  },
+  "chunk-reading": {
+   "what": "两方对 chunked 的读法不同",
+   "clause": "k_line"
+  },
+  "header-end": {
+   "what": "两方对头部结束位置的判断不同",
+   "clause": "k_line"
+  },
+  "split": {
+   "what": "一个请求被读作两个完整请求",
+   "clause": "k_line"
+  },
+  "beyond-end": {
+   "what": "服务端越过请求的结束",
+   "clause": "k_line"
+  },
+  "response-length": {
+   "what": "按 HEAD 响应的长度读取不存在的内容",
+   "clause": "k_line"
+  },
+  "interim": {
+   "what": "中间响应被一直读下去",
+   "clause": "k_line"
+  },
+  "response-past": {
+   "what": "响应读过了结束",
+   "clause": "k_line"
+  },
+  "nested-response": {
+   "what": "内容里的响应当作第二个响应",
+   "clause": "k_line"
+  },
+  "response-order": {
+   "what": "响应次序打乱",
+   "clause": "k_answer"
+  },
+  "view": {
+   "what": "同一报文读成内容不同的请求",
+   "clause": ""
+  },
+  "unknown": {
+   "what": "来源没有给出足以归类的机制",
+   "clause": ""
+  },
+  "out": {
+   "what": "研究范围之外",
+   "clause": ""
+  }
+ },
+ "gaps": {
+  "G1": {
+   "what": "请求的写出方只能写出符合 RFC 9112 的单个请求；读取规则可以替换，写出规则不能。",
+   "blocks": "触发报文本身不合规的全部请求方向机制，含 HTTP/2 前端降级后写出的报文",
+   "theorems": [
+    "TRHistOut.begun_strict",
+    "TRHistOut.one_framing",
+    "TRHistOut.one_length",
+    "TRHistOut.no_coding_10",
+    "TRHistOut.no_reader_differs",
+    "TRHistOut.no_reader_waits"
+   ]
+  },
+  "G2": {
+   "what": "写出方开始一个请求后，在写完之前不能在同一连接上开始下一个。",
+   "blocks": "内容没有发完就继续使用连接",
+   "theorems": [
+    "TRHistOut.none_abandoned"
+   ]
+  },
+  "G3": {
+   "what": "响应的写出方只能写出符合 RFC 9112 的单个响应。",
+   "blocks": "响应同时带两种分帧字段、注入较短的长度、一次写出两个响应",
+   "theorems": [
+    "TRHistOut.given_strict",
+    "TRHistOut.given_one_framing",
+    "TRHistOut.given_whole"
+   ]
+  },
+  "G4": {
+   "what": "服务端按收到请求的次序逐个作答，响应为哪个请求产生由次序决定。",
+   "blocks": "单个服务端打乱流水线响应的次序",
+   "theorems": [
+    "TRHistOut.answers_in_turn"
+   ]
+  },
+  "G5": {
+   "what": "读取方读到的长度承诺不是事实：服务端读完头部后等待内容只留下“看到了开头”，客户端等待更多响应内容则没有任何事件。",
+   "blocks": "判断 PH-06、22、39 的边界承诺冲突（阶段 B）",
+   "theorems": [
+    "TRHistEx.waits_core"
+   ]
+  },
+  "G6": {
+   "what": "一个响应是否为最终响应由状态码决定，不由读取规则决定。",
+   "blocks": "读到状态码 100 而仍把它当作最终响应",
+   "theorems": [
+    "TRHistOut.interim_goes_on"
+   ]
+  },
+  "G7": {
+   "what": "客户端开始的每个请求都会计入它等待响应的请求。",
+   "blocks": "代理发出多余请求而自己不知道（F-182 至 F-185）",
+   "theorems": []
+  },
+  "G8": {
+   "what": "没有缓存：代理不能保存一个响应并用它答复后来的请求，也没有相应的授权关系。",
+   "blocks": "PH-16 的复用；PH-13、14、27、31、53 的缓存后果",
+   "theorems": []
+  }
+ },
+ "recheck": [
+  {
+   "finding": "SD2-F48",
+   "stages": [
+    "PH-06 B",
+    "PH-22 B",
+    "PH-39 B"
+   ],
+   "what": "边界承诺是否只由读取方自己决定。结论可能改变这些阶段的 D。"
+  },
+  {
+   "finding": "SD2-F47",
+   "stages": [],
+   "what": "HTTP/3 响应实例的归属。47 个单元都不涉及 HTTP/3，没有受影响的单元。"
+  },
+  {
+   "finding": "SD-2.0-X-B2",
+   "stages": [
+    "全部 V+ 与 V-"
+   ],
+   "what": "V 按现有的七项核心与现有的事实提取登记。用户已批准删除 k_kind、加强 k_cross、接入边界承诺，修订合入后 V 须全部重算。"
+  }
+ ],
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "kettle": true,
+   "family": "length-coding",
+   "history": {
+    "mechanism": "请求同时带 Content-Length 与 Transfer-Encoding，前端按前者、后端按后者确定内容的结束。",
+    "facts": [
+     "F-004",
+     "F-005",
+     "F-006",
+     "F-007",
+     "F-217",
+     "F-218",
+     "F-219"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-007：攻击者的内容成为下一个请求的开头；F-219：隐藏的请求通过代理。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-006"
+      ],
+      "reader": [
+       "F-007"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "报文同时带长度与编码，以及两方各按哪一个读取。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "kettle": true,
+   "family": "length-coding",
+   "history": {
+    "mechanism": "前端按 chunked 转发，后端不按 chunked 而提前结束该请求。",
+    "facts": [
+     "F-005",
+     "F-008",
+     "F-161",
+     "F-162",
+     "F-202",
+     "F-203"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-005 称两方失步，F-000 把失步定义为两方对报文在哪里结束不一致。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-008"
+      ],
+      "reader": [
+       "F-005"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H2",
+    "why": "F-005、F-008 没有逐字给出后端结束的位置；两方的不同读取由 F-162、F-163、F-202、F-203（非 Kettle）补充。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "报文按 chunked 写出而后端不认识它；后端按长度读还是当作没有内容。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": "F-202、F-203 的「,chunked」变体触发报文合规，实际八位组可达（`TRHistEx.coding_run`）；但来源没有说源站随后按无内容处理，这一步是推断，不用它提高等级。"
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "kettle": true,
+   "family": "length-value",
+   "history": {
+    "mechanism": "两方从 Content-Length 得出不同长度。",
+    "facts": [
+     "F-001",
+     "F-002",
+     "F-145",
+     "F-146",
+     "F-148",
+     "F-149",
+     "F-194",
+     "F-195",
+     "F-196"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-002：后续请求接在残留内容之后；F-196：可以向源站走私请求。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-195"
+      ],
+      "reader": [
+       "F-194",
+       "F-196"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H2",
+    "why": "Kettle 的来源只有两个长度字段的变体；所用变体由 F-194 至 F-196（非 Kettle）补充。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "同一个带前导零的长度，一方按十进制、一方按八进制；实际报文与两方的结束位置。",
+    "lost": "其他用户的请求与响应。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_radix"
+    ],
+    "reach": [
+     "l_radix_run"
+    ]
+   },
+   "stages": [
+    {
+     "name": "两个 Content-Length 字段的变体",
+     "facts": [
+      "F-001",
+      "F-002"
+     ],
+     "D": "D+",
+     "E": "E1",
+     "V": "V+",
+     "theorems": [
+      "l_inside"
+     ],
+     "reach": [
+      "l_unread"
+     ],
+     "note": "触发报文写不出，只有骨架。"
+    }
+   ],
+   "note": "Kettle 与 Watchfire 的两个 Content-Length 字段写不出（`TRHistOut.one_length`），那个变体另列。"
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "kettle": false,
+   "family": "chunk-reading",
+   "history": {
+    "mechanism": "两方都按 chunked，对块行或末块的解释不同。",
+    "facts": [
+     "F-197",
+     "F-198",
+     "F-199",
+     "F-241",
+     "F-242"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-242：其余内容被当作新请求；F-199：可以走私。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-241"
+      ],
+      "reader": [
+       "F-241"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "chunked 内容、块行或末块的写法，以及两方对它的不同解释。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "kettle": true,
+   "family": "length-unread",
+   "history": {
+    "mechanism": "前端按 Content-Length 转发内容，后端忽略长度，把内容当作下一个请求的开头。",
+    "facts": [
+     "F-058",
+     "F-059",
+     "F-060"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-058：内容被当作第二个请求的开头；F-060：触发报文完全合规。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-058"
+      ],
+      "reader": [
+       "F-058"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "实际报文；写出方按长度给出的结束位置；后端在头部之后结束，并把内容当作下一个请求读取。",
+    "lost": "下一个用户的请求如何接在后面，以及它得到的响应。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_length_unread"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": "范围是 F-060 的合规触发。隐藏长度字段的变体（F-086、F-209、F-105）属于 G1。"
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "kettle": true,
+   "family": "beyond-end",
+   "history": {
+    "mechanism": "前端认为没有内容并等待响应，后端读到 Content-Length 并等待内容。",
+    "facts": [
+     "F-091",
+     "F-092",
+     "F-093",
+     "F-094",
+     "F-095",
+     "F-101",
+     "F-102"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-091：前端把后面的内容当作第二个请求；F-095：后端把第二个请求的开头当作第一个请求的内容。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-091"
+      ],
+      "reader": [
+       "F-095"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与跨界消费的结果；F-102 给出实际站点，F-103 给出后果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个已经结束的请求；服务端越过结束，把下一个请求的内容算进来。",
+    "lost": "对前端隐藏的长度字段；使后端提前响应的条件。",
+    "gaps": [
+     "G1",
+     "G2",
+     "G5"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_beyond"
+    ],
+    "reach": [
+     "l_beyond_run"
+    ]
+   },
+   "stages": [
+    {
+     "name": "A 单纯等待",
+     "facts": [
+      "F-092",
+      "F-093"
+     ],
+     "D": "D-",
+     "E": "E1",
+     "V": "V-",
+     "theorems": [
+      "l_waits"
+     ],
+     "reach": [
+      "l_waits"
+     ],
+     "note": "单纯等待不构成失步。核心成立，与此一致。"
+    },
+    {
+     "name": "B 承诺冲突",
+     "facts": [
+      "F-091",
+      "F-092"
+     ],
+     "D": "D?",
+     "E": "E1",
+     "V": "V?",
+     "theorems": [],
+     "reach": [
+      "l_waits"
+     ],
+     "note": "来源只说后端等待，没有说它按什么规则取走请求。等待相同的事件在不同读取规则下可以是失步、一致或单纯等待，所以不能判断。"
+    },
+    {
+     "name": "C 跨界消费",
+     "facts": [
+      "F-094",
+      "F-095"
+     ],
+     "D": "D+",
+     "E": "E1",
+     "V": "V+",
+     "theorems": [
+      "l_beyond"
+     ],
+     "reach": [
+      "l_beyond_run"
+     ],
+     "note": "提前响应的触发与隐藏的长度字段写不出，只有骨架。"
+    }
+   ],
+   "note": "主记录是阶段 C，与 PH-22 一致：来源确立失步的是跨界消费。原来以阶段 B 为主记录。这一改动没有解决阶段 B 的边界承诺缺口，它仍待验证；原来的“已确认漏判”已撤销。"
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "kettle": false,
+   "family": "header-end",
+   "history": {
+    "mechanism": "两方对头部块在哪里结束的判断不同。",
+    "facts": [
+     "F-150",
+     "F-151",
+     "F-152",
+     "F-153",
+     "F-243"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-151、F-153：后端读出两个请求。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-152"
+      ],
+      "reader": [
+       "F-153"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "头部里不合规的行结束或续行，以及两方对头部结束位置的不同判断。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "kettle": true,
+   "family": "paused",
+   "history": {
+    "mechanism": "前端先转发头部，后端超时后自行作答并保持连接，把随后到达的内容当作新请求。",
+    "facts": [
+     "F-073",
+     "F-074",
+     "F-075",
+     "F-231"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-073：后半部分被当作新的请求。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-073",
+       "F-075"
+      ],
+      "reader": [
+       "F-073"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "内容在服务端放弃该请求之后才写出；服务端把它当作下一个请求。",
+    "lost": "超时本身没有时间事实；服务端超时后作出的响应不在这个执行里。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_pause"
+    ],
+    "reach": [
+     "l_pause_run"
+    ]
+   },
+   "stages": [],
+   "note": "F-232（后端读入后丢弃）不属于本机制。"
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "kettle": false,
+   "family": "split",
+   "history": {
+    "mechanism": "前端转发的一个请求里含有注入的行结束，后端读出两个完整请求。",
+    "facts": [
+     "F-108",
+     "F-109",
+     "F-110",
+     "F-111",
+     "F-112"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-112：两个完整请求使服务端对不上响应与请求。",
+    "classes": [
+     "D_message",
+     "D_attribution"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-108"
+      ],
+      "reader": [
+       "F-110"
+      ]
+     },
+     {
+      "clause": "DA_other",
+      "writer": [
+       "F-112"
+      ],
+      "reader": [
+       "F-112"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "请求目标里注入的行结束；后端读到的两个都是完整请求；响应队列因此错位。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "kettle": true,
+   "family": "view",
+   "history": {
+    "mechanism": "一个字段对一方可见、对另一方不可见。",
+    "facts": [
+     "F-088",
+     "F-090",
+     "F-200",
+     "F-201"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-090、F-201 只说字段进入后端的理解。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "触发报文本身与两方各自的解析规则。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": "被隐藏的是分帧字段时属于 PH-01、PH-05，已在那里计。"
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "kettle": true,
+   "family": "out",
+   "history": {
+    "mechanism": "代理只对连接上的第一个请求检查 Host。",
+    "facts": [
+     "F-048",
+     "F-049"
+    ]
+   },
+   "D": {
+    "verdict": "OUT",
+    "basis": "F-048、F-049 是单方对后续请求少做一次检查，不是通信双方对事务的理解。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出机制。"
+   },
+   "E": {
+    "level": "N/A",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "N/A",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": "连接上下文的安全问题。"
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "kettle": true,
+   "family": "out",
+   "history": {
+    "mechanism": "按第一个请求的 Host 选择后端，后续请求沿用。",
+    "facts": [
+     "F-050",
+     "F-051"
+    ]
+   },
+   "D": {
+    "verdict": "OUT",
+    "basis": "F-050、F-051 是单方的路由策略；F-051 说它本身不是漏洞。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出机制。"
+   },
+   "E": {
+    "level": "N/A",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "N/A",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-13",
+   "title": "重复 Host 字段取首个或末个",
+   "kettle": false,
+   "family": "view",
+   "history": {
+    "mechanism": "重复的 Host 字段一方取首个、另一方取末个。",
+    "facts": [
+     "F-214",
+     "F-215",
+     "F-216"
+    ]
+   },
+   "D": {
+    "verdict": "D-",
+    "basis": "F-215、F-216：源站就这个请求作答，代理把该响应存为这个请求的结果；错的是取哪个主机。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "两个 Host 字段的报文写不出；缓存。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": "来源只说存入，没有说用它答复后来的请求；若有，按缓存授权另行判断。"
+  },
+  {
+   "id": "PH-14",
+   "title": "路径分隔符的识别不同（编码的问号）",
+   "kettle": false,
+   "family": "view",
+   "history": {
+    "mechanism": "对编码的问号是否为分隔符的识别不同。",
+    "facts": [
+     "F-211",
+     "F-212",
+     "F-213"
+    ]
+   },
+   "D": {
+    "verdict": "D-",
+    "basis": "F-212、F-213：源站就这个请求作答，代理存入该响应；分歧只在目标的分隔符。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "编码的问号；缓存。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-15",
+   "title": "路径规范化不同导致访问控制绕过",
+   "kettle": false,
+   "family": "view",
+   "history": {
+    "mechanism": "路径规范化不同，访问控制被绕过。",
+    "facts": [
+     "F-205",
+     "F-206"
+    ]
+   },
+   "D": {
+    "verdict": "D-",
+    "basis": "F-205、F-206：代理原样转发，后端就这个请求提供内容；分歧只在路径。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "路径的写法与访问控制。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-16",
+   "title": "缓存键与后端路径不同导致错误响应被缓存",
+   "kettle": false,
+   "family": "view",
+   "history": {
+    "mechanism": "缓存键与后端看到的路径不同。",
+    "facts": [
+     "F-192",
+     "F-193",
+     "F-207",
+     "F-208"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-208：存入的错误响应随后用于答复对 /foo/bar 的请求。按 F-207，那是缓存自己对目标的解释；来源没有说原来请求的目标与它是否等同，所以不知道这次复用有没有授权。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "含空白的目标写不出；缓存。",
+    "gaps": [
+     "G1",
+     "G8"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [
+    {
+     "name": "作答并存入",
+     "facts": [
+      "F-192",
+      "F-193"
+     ],
+     "D": "D-",
+     "E": "E1",
+     "V": "V-",
+     "theorems": [
+      "l_view_sound"
+     ],
+     "reach": [
+      "l_view_run"
+     ],
+     "note": "缓存得到的是服务器对这个请求的响应；分歧只在路径。"
+    },
+    {
+     "name": "用它答复后来的请求",
+     "facts": [
+      "F-207",
+      "F-208"
+     ],
+     "D": "D?",
+     "E": "E0",
+     "V": "N/A",
+     "theorems": [],
+     "reach": [],
+     "note": "合法复用按授权判断，不能取自缓存自己的键。执行语义没有缓存（G8）。"
+    }
+   ],
+   "note": "D(e) 定稿后由 D- 改为 D?。作答与存入仍没有失步，未定的是复用。V- 只涉及作答，不涉及复用。"
+  },
+  {
+   "id": "PH-17",
+   "title": "防火墙与应用对请求内容格式的解析不同",
+   "kettle": false,
+   "family": "out",
+   "history": {
+    "mechanism": "防火墙与应用对内容格式的解析不同。",
+    "facts": [
+     "F-250",
+     "F-251",
+     "F-252"
+    ]
+   },
+   "D": {
+    "verdict": "OUT",
+    "basis": "F-250 至 F-252 是两个组件对内容内部格式的解析，不涉及报文与事务。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出机制。"
+   },
+   "E": {
+    "level": "N/A",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "N/A",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "kettle": false,
+   "family": "length-unread",
+   "history": {
+    "mechanism": "缓存命中时代理不读完请求内容，留在连接上的内容被当作下一个请求的开头。",
+    "facts": [
+     "F-139",
+     "F-140",
+     "F-141",
+     "F-142",
+     "F-143",
+     "F-144"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-143：走私的请求被当作下一个请求的开头。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-141"
+      ],
+      "reader": [
+       "F-143"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "实际报文；写出方按长度给出的结束位置；后端在头部之后结束，并把内容当作下一个请求读取。",
+    "lost": "缓存命中的判断与它给出的响应。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_length_unread"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "kettle": true,
+   "family": "length-value",
+   "history": {
+    "mechanism": "前端按 HTTP/2 帧长度，降级时照抄错误的 Content-Length，后端提前结束。",
+    "facts": [
+     "F-015",
+     "F-017",
+     "F-018",
+     "F-019"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-018：其余数据被当作另一个请求的开头。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-015"
+      ],
+      "reader": [
+       "F-018"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "HTTP/2 前端照抄的错误长度，以及后端按它读取。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "kettle": true,
+   "family": "length-coding",
+   "history": {
+    "mechanism": "降级后的报文带有 Transfer-Encoding，后端按 chunked 提前结束。",
+    "facts": [
+     "F-021",
+     "F-022",
+     "F-023",
+     "F-024",
+     "F-052"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-023：后端提前停止读取内容。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_short",
+      "writer": [
+       "F-015"
+      ],
+      "reader": [
+       "F-022",
+       "F-023"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "HTTP/2 前端写出的编码字段与没有按它写的内容，以及后端按 chunked 读取。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "kettle": true,
+   "family": "length-unread",
+   "history": {
+    "mechanism": "前端接收 HTTP/2 请求，降级时写出正确的 Content-Length，后端忽略长度。",
+    "facts": [
+     "F-062",
+     "F-063",
+     "F-082"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-062 归为 CL.0/H2.0 desync；F-063：收到其他用户的完整请求。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-062"
+      ],
+      "reader": [
+       "F-062",
+       "F-063"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "从客户端的第一个 HTTP/2 帧，到后端把内容当作新请求。",
+    "lost": "其他用户收到的响应（F-063）。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_h2_zero_always",
+     "l_length_unread"
+    ],
+    "reach": [
+     "l_h2_zero"
+    ]
+   },
+   "stages": [],
+   "note": "不只是抽象机制：HTTP/2 前端、合规的降级报文与忽略长度的后端在同一个执行里可达。"
+  },
+  {
+   "id": "PH-22",
+   "title": "降级生成的请求声明的长度大于实际内容",
+   "kettle": false,
+   "family": "beyond-end",
+   "history": {
+    "mechanism": "降级生成的请求声明的长度大于实际内容，后续转发的请求被当作它的内容。",
+    "facts": [
+     "F-170",
+     "F-171",
+     "F-175",
+     "F-176",
+     "F-177"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-176：后续请求被当作内容。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-176"
+      ],
+      "reader": [
+       "F-176"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个已经结束的请求；服务端越过结束，把下一个请求的内容算进来。",
+    "lost": "报文声明的长度大于实际内容；HTTP/2 前端怎样写出它。",
+    "gaps": [
+     "G1",
+     "G2",
+     "G5"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_beyond"
+    ],
+    "reach": [
+     "l_beyond_run"
+    ]
+   },
+   "stages": [
+    {
+     "name": "A 单纯等待",
+     "facts": [
+      "F-175"
+     ],
+     "D": "D-",
+     "E": "E1",
+     "V": "V-",
+     "theorems": [
+      "l_waits"
+     ],
+     "reach": [
+      "l_waits"
+     ],
+     "note": "单纯等待不构成失步。"
+    },
+    {
+     "name": "B 承诺冲突",
+     "facts": [
+      "F-170",
+      "F-171",
+      "F-175"
+     ],
+     "D": "D?",
+     "E": "E1",
+     "V": "V?",
+     "theorems": [],
+     "reach": [
+      "l_waits"
+     ],
+     "note": "与 PH-06 的阶段 B 相同。"
+    },
+    {
+     "name": "C 跨界消费",
+     "facts": [
+      "F-176"
+     ],
+     "D": "D+",
+     "E": "E1",
+     "V": "V+",
+     "theorems": [
+      "l_beyond"
+     ],
+     "reach": [
+      "l_beyond_run"
+     ],
+     "note": ""
+    }
+   ],
+   "note": "主记录是阶段 C。等待变体与 PH-06 同样处理。"
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "kettle": true,
+   "family": "split",
+   "history": {
+    "mechanism": "降级时注入的行结束使一个请求在后端成为两个。",
+    "facts": [
+     "F-025",
+     "F-026",
+     "F-027",
+     "F-182",
+     "F-184",
+     "F-185"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-025：后端看到两个请求；F-026：每个用户得到前一个用户的响应。",
+    "classes": [
+     "D_message",
+     "D_attribution"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-027"
+      ],
+      "reader": [
+       "F-025"
+      ]
+     },
+     {
+      "clause": "DA_other",
+      "writer": [
+       "F-026"
+      ],
+      "reader": [
+       "F-026"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "写出方把它当作一个请求；服务端从同一位置开始读，在报文中间结束，并从那里开始读下一个请求。",
+    "lost": "HTTP/2 字段里注入的行结束；后端读到的两个都是完整请求；响应队列因此错位（F-026）。",
+    "gaps": [
+     "G1",
+     "G7"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_inside"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": "F-182 至 F-185 的变体是代理自己多发请求，缺 G7。"
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "kettle": true,
+   "family": "view",
+   "history": {
+    "mechanism": "降级后头部提前结束，内部字段落入内容。",
+    "facts": [
+     "F-034",
+     "F-035",
+     "F-036"
+    ]
+   },
+   "D": {
+    "verdict": "D-",
+    "basis": "F-035：前端与后端都认为只发了一个请求，分歧在内容从哪里开始。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "注入的行结束与内部字段。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": "来源没有说后端读取的结束位置，因此没有独立的事务失步。"
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "kettle": true,
+   "family": "view",
+   "history": {
+    "mechanism": "重复的 :path，各实现取不同的一个。",
+    "facts": [
+     "F-037"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-037 只说各实现取不同的 :path。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "触发报文本身与两方各自的解析规则。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "kettle": true,
+   "family": "view",
+   "history": {
+    "mechanism": ":authority 与 host 同时出现。",
+    "facts": [
+     "F-038"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-038 只说协议允许两个字段并存。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "触发报文本身与两方各自的解析规则。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "kettle": true,
+   "family": "view",
+   "history": {
+    "mechanism": ":scheme 被用于拼接 URL。",
+    "facts": [
+     "F-039",
+     "F-040"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-039 只说目标被改写，有时缓存被污染。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "触发报文本身与两方各自的解析规则。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "kettle": true,
+   "family": "unknown",
+   "history": {
+    "mechanism": "降级时含冒号的字段名被拆开。",
+    "facts": [
+     "F-041",
+     "F-042"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-042 说只在少数情况下造成完全的失步，没有给出那时的读取与结果。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H0",
+    "why": "来源没有说另一方怎样读取，也没有给出结果。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "kettle": true,
+   "family": "unknown",
+   "history": {
+    "mechanism": ":method 中的空格注入请求行。",
+    "facts": [
+     "F-043"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-043 的结果是绕过拦截规则。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组读成另一个请求。",
+    "lost": "请求行里注入的内容；两方得到的方法不同，而 `l_view_sound` 要求方法相同，所以不适用。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "kettle": true,
+   "family": "view",
+   "history": {
+    "mechanism": "以空格开头的字段名在降级后成为续行。",
+    "facts": [
+     "F-045"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-045 的结果是改动其他字段。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "触发报文本身与两方各自的解析规则。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": "被改动的是分帧字段时会失步，来源没有报告。"
+  },
+  {
+   "id": "PH-31",
+   "title": "降级后的请求在源站出错，错误响应被缓存",
+   "kettle": false,
+   "family": "unknown",
+   "history": {
+    "mechanism": "降级后的请求在源站出错，错误响应被缓存。",
+    "facts": [
+     "F-188"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-188 只说错误响应被存入缓存，没有说降级后的报文怎样被读取。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H1",
+    "why": "报文与读取需要研究者补充。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "kettle": true,
+   "family": "length-unread",
+   "history": {
+    "mechanism": "服务器忽略浏览器请求的 Content-Length，内容留在连接上。",
+    "facts": [
+     "F-064",
+     "F-065",
+     "F-066",
+     "F-070"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-065：第一个请求使浏览器的连接失步；F-070：内容留在套接字上。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-070"
+      ],
+      "reader": [
+       "F-065",
+       "F-066"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "实际报文；写出方按长度给出的结束位置；后端在头部之后结束，并把内容当作下一个请求读取。",
+    "lost": "浏览器一侧的后续请求与它得到的响应。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_length_unread"
+    ],
+    "reach": [
+     "l_unread"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "kettle": true,
+   "family": "paused",
+   "history": {
+    "mechanism": "客户端发出头部后暂停，服务器作答并保持连接，把后半部分当作新请求。",
+    "facts": [
+     "F-073",
+     "F-074",
+     "F-076",
+     "F-077"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-073：后半部分被当作新的请求。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-073"
+      ],
+      "reader": [
+       "F-073"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "内容在服务端放弃该请求之后才写出；服务端把它当作下一个请求。",
+    "lost": "延迟数据包没有时间事实；浏览器得到的响应。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_pause"
+    ],
+    "reach": [
+     "l_pause_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-34",
+   "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验缺陷",
+   "kettle": false,
+   "family": "unknown",
+   "history": {
+    "mechanism": "解析库对 Transfer-Encoding 的解析与校验缺陷。",
+    "facts": [
+     "F-128",
+     "F-135"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-128）",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H0",
+    "why": "来源没有说另一方怎样读取，也没有给出结果。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-35",
+   "title": "Node.js llhttp 的多行 Transfer-Encoding 处理缺陷",
+   "kettle": false,
+   "family": "unknown",
+   "history": {
+    "mechanism": "解析库对多行 Transfer-Encoding 的处理缺陷。",
+    "facts": [
+     "F-130",
+     "F-131",
+     "F-137"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-130）",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H0",
+    "why": "来源没有说另一方怎样读取，也没有给出结果。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-36",
+   "title": "Node.js llhttp 接受不以 CRLF 结束的行",
+   "kettle": false,
+   "family": "unknown",
+   "history": {
+    "mechanism": "解析库接受不以 CRLF 结束的行。",
+    "facts": [
+     "F-129",
+     "F-134",
+     "F-136",
+     "F-138"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-129）",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H0",
+    "why": "来源没有说另一方怎样读取，也没有给出结果。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-37",
+   "title": "Node.js 作为代理时续行使 Transfer-Encoding 被当作 chunked 并转发非法值",
+   "kettle": false,
+   "family": "unknown",
+   "history": {
+    "mechanism": "作为代理时把非法的 Transfer-Encoding 当作 chunked 并转发。",
+    "facts": [
+     "F-132",
+     "F-133"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "来源只描述一个解析器，没有说另一方怎样读取，也没有给出结果。（F-132）",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H0",
+    "why": "来源没有说另一方怎样读取，也没有给出结果。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-38",
+   "title": "服务器的 Content-Length 与应用实际读取的内容不一致",
+   "kettle": false,
+   "family": "out",
+   "history": {
+    "mechanism": "应用读取的内容与服务器的 Content-Length 不一致。",
+    "facts": [
+     "F-244",
+     "F-245"
+    ]
+   },
+   "D": {
+    "verdict": "OUT",
+    "basis": "F-244、F-245 是服务器与它自己的应用之间的分歧，不是通信双方之间的。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出机制。"
+   },
+   "E": {
+    "level": "N/A",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "N/A",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "kettle": true,
+   "family": "response-length",
+   "history": {
+    "mechanism": "后端对 HEAD 只返回头部，前端按其中的 Content-Length 继续读取，读入下一个响应。",
+    "facts": [
+     "F-032",
+     "F-033"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-033：前端超读，把第二个请求的响应的一部分交给客户端。",
+    "classes": [
+     "D_message",
+     "D_consumption"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-033"
+      ],
+      "reader": [
+       "F-033"
+      ]
+     },
+     {
+      "clause": "D_consumption",
+      "writer": [
+       "F-033"
+      ],
+      "reader": [
+       "F-033"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "HEAD 请求、只有头部而带长度的响应；客户端读进下一个响应的开头。",
+    "lost": "前端把多读的内容交给其他用户。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_head_length"
+    ],
+    "reach": [
+     "l_head_run"
+    ]
+   },
+   "stages": [
+    {
+     "name": "A 单纯等待",
+     "facts": [
+      "F-098"
+     ],
+     "D": "D-",
+     "E": "E0",
+     "V": "N/A",
+     "theorems": [],
+     "reach": [],
+     "note": "单纯等待不构成失步。客户端等待更多内容没有事件（G5）。"
+    },
+    {
+     "name": "B 承诺冲突",
+     "facts": [
+      "F-098"
+     ],
+     "D": "D?",
+     "E": "E0",
+     "V": "N/A",
+     "theorems": [],
+     "reach": [],
+     "note": "来源只说一直读而造成死锁；响应方向的承诺尚无定义，等 G5。"
+    },
+    {
+     "name": "C 跨界消费",
+     "facts": [
+      "F-032",
+      "F-033"
+     ],
+     "D": "D+",
+     "E": "E2",
+     "V": "V+",
+     "theorems": [
+      "l_head_length"
+     ],
+     "reach": [
+      "l_head_run"
+     ],
+     "note": ""
+    }
+   ],
+   "note": "主记录是阶段 C。"
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "kettle": true,
+   "family": "interim",
+   "history": {
+    "mechanism": "前端没有预料到 100 Continue，把它当作没有长度的响应一直读下去。",
+    "facts": [
+     "F-100",
+     "F-119",
+     "F-120",
+     "F-123"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-119、F-120：一直读到没有数据，返回走私的响应。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_long",
+      "writer": [
+       "F-119"
+      ],
+      "reader": [
+       "F-119"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H2",
+    "why": "Kettle 的 F-100 不足以确认失步，依据全部来自 CRLF2026（非 Kettle）。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "中间响应与最终响应的实际八位组；客户端把中间响应读到后面的内容里。",
+    "lost": "“当作最终响应”写不出（G6）；返回给用户的走私响应。",
+    "gaps": [
+     "G6"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_interim_open"
+    ],
+    "reach": [
+     "l_interim_run"
+    ]
+   },
+   "stages": [],
+   "note": "Kettle 的 F-100 只说第二个头部块使前端没有删除敏感字段，不足以确认失步；失步的依据全部来自 CRLF2026（非 Kettle 来源）。“当作最终响应”这一步写不出（G6），覆盖只用到读取范围。"
+  },
+  {
+   "id": "PH-41",
+   "title": "前端读取越过响应结尾并转发多余字节",
+   "kettle": false,
+   "family": "response-past",
+   "history": {
+    "mechanism": "前端读取响应时越过它的结束，把多出的数据转发出去。",
+    "facts": [
+     "F-115",
+     "F-116"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-116：一整个额外的响应接在其他用户的响应之后。",
+    "classes": [
+     "D_message"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_across",
+      "writer": [
+       "F-116"
+      ],
+      "reader": [
+       "F-114",
+       "F-115"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E2",
+    "kept": "响应的实际八位组；客户端越过结束，读进下一个响应的开头。",
+    "lost": "一整个额外的响应转发给其他用户；这里只多读三个八位组。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_read_past"
+    ],
+    "reach": [
+     "l_over_run"
+    ]
+   },
+   "stages": [],
+   "note": "来源没有说额外的响应为哪个请求产生，所以不再登记事务消费失步。"
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "kettle": false,
+   "family": "response-order",
+   "history": {
+    "mechanism": "服务器同时处理流水线上的请求，响应的次序与请求的次序不同。",
+    "facts": [
+     "F-248",
+     "F-249",
+     "S42-1",
+     "S42-2",
+     "S42-3",
+     "S42-4",
+     "S42-5"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "S42-5：受害者的请求得到的响应被交给另一个客户端；F-249 也说它本应发给受害者；S42-3 把这一结果归因于 F-248 与 S42-1 的响应乱序。",
+    "classes": [
+     "D_attribution"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DA_other",
+      "writer": [
+       "S42-5",
+       "F-249"
+      ],
+      "reader": [
+       "S42-5",
+       "F-249"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "补录原始论文后，被取走的那条响应为谁产生、交给了谁，都由来源给出，不需要研究者补充前提。"
+   },
+   "E": {
+    "level": "E0",
+    "kept": "",
+    "lost": "单个服务端打乱响应次序写不出（G4）。",
+    "gaps": [
+     "G4"
+    ]
+   },
+   "V": {
+    "verdict": "N/A",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": "来源确立的是机制，没有逐项记录某一次实际执行；受害者是否也收到别人的响应没有说，也不需要。作为代理之后的两条上游连接时可以写出（HFXPairEx.crossed），但来源说的是一个服务器。"
+  },
+  {
+   "id": "PH-43",
+   "title": "网关转发应用响应时不按其分帧",
+   "kettle": false,
+   "family": "nested-response",
+   "history": {
+    "mechanism": "网关把同时带两种分帧字段的响应原样转发，内容里的响应被当作第二个响应。",
+    "facts": [
+     "F-246",
+     "F-247"
+    ]
+   },
+   "D": {
+    "verdict": "D+",
+    "basis": "F-247：被包住的响应被当作第二个响应。",
+    "classes": [
+     "D_message",
+     "D_consumption"
+    ],
+    "condition": "",
+    "clauses": [
+     {
+      "clause": "DM_inside",
+      "writer": [
+       "F-246"
+      ],
+      "reader": [
+       "F-247"
+      ]
+     },
+     {
+      "clause": "D_consumption",
+      "writer": [
+       "F-246"
+      ],
+      "reader": [
+       "F-247"
+      ]
+     }
+    ]
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源给出两方的读取与结果。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "一个响应的内容里装着另一个；读取方在中间结束，并把里面的当作第二个响应。",
+    "lost": "同时带两种分帧字段的响应；网关与应用各自的读取。",
+    "gaps": [
+     "G3"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_second_inside"
+    ],
+    "reach": [
+     "l_split_run"
+    ]
+   },
+   "stages": [],
+   "note": "被当作第二个响应的内容属于为第一个请求产生的响应，按定稿的定义是事务消费失步，不是归属失步。"
+  },
+  {
+   "id": "PH-44",
+   "title": "反向 desync：注入的 Content-Length 使一个响应被读作两个",
+   "kettle": false,
+   "family": "nested-response",
+   "history": {
+    "mechanism": "注入较短的 Content-Length，使一个响应被读作两个。",
+    "facts": [
+     "F-125",
+     "F-126"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-125 是理论上的说法，F-126 说现在通常被拦下，没有结果的事实。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H1",
+    "why": "机制是理论上的说法（F-125）。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "一个响应被读作两个。",
+    "lost": "注入的较短长度。",
+    "gaps": [
+     "G3"
+    ]
+   },
+   "V": {
+    "verdict": "V+",
+    "theorems": [
+     "l_second_inside"
+    ],
+    "reach": [
+     "l_split_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-46",
+   "title": "响应头注入",
+   "kettle": false,
+   "family": "unknown",
+   "history": {
+    "mechanism": "响应头注入。",
+    "facts": [
+     "F-124"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-124 只说明机制存在，没有读取与结果。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H0",
+    "why": "来源没有说另一方怎样读取，也没有给出结果。"
+   },
+   "E": {
+    "level": "E?",
+    "kept": "",
+    "lost": "",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V?",
+    "theorems": [],
+    "reach": []
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-53",
+   "title": "路径参数的识别不同（缓存欺骗）",
+   "kettle": false,
+   "family": "view",
+   "history": {
+    "mechanism": "路径参数的识别不同（缓存欺骗）。",
+    "facts": [
+     "F-220",
+     "F-221",
+     "F-222",
+     "F-223"
+    ]
+   },
+   "D": {
+    "verdict": "D-",
+    "basis": "F-222、F-223：源站就这个请求作答，代理把该响应存为它的结果；分歧只在路径。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "路径参数；缓存。",
+    "gaps": []
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  },
+  {
+   "id": "PH-54",
+   "title": "绝对形式请求目标与 Host 字段的取舍不同",
+   "kettle": false,
+   "family": "view",
+   "history": {
+    "mechanism": "绝对形式的请求目标与 Host 字段的取舍不同。",
+    "facts": [
+     "F-224",
+     "F-225"
+    ]
+   },
+   "D": {
+    "verdict": "D?",
+    "basis": "F-224、F-225 只说两方取不同的主机。来源只有对同一请求的不同理解，没有说两方是否同意报文的起止与响应的归属。",
+    "classes": [],
+    "condition": "",
+    "clauses": []
+   },
+   "H": {
+    "level": "H3",
+    "why": "来源直接给出两方的不同读取。"
+   },
+   "E": {
+    "level": "E1",
+    "kept": "同样的八位组、同样的起止，服务端读成方法相同的另一个请求。",
+    "lost": "触发报文本身与两方各自的解析规则。",
+    "gaps": [
+     "G1"
+    ]
+   },
+   "V": {
+    "verdict": "V-",
+    "theorems": [
+     "l_view_sound"
+    ],
+    "reach": [
+     "l_view_run"
+    ]
+   },
+   "stages": [],
+   "note": ""
+  }
+ ]
+}
