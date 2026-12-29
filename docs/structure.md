@@ -464,7 +464,7 @@
 | `theories/SDTransStrong.v` | 提交事件的唯一性与覆盖契约（`CommitCover`）、`GlobalCoherence` 不足的反例、强化定理 `chain_e2e_strong`；见 `docs/smuggling-trans-v16.md` |
 | `theories/SDTransJoint.v` | 前端、HTTP/1.1 中间节点、后端的联合执行 `KStep` 及其轨迹 `ktrace`；由执行推出 `BridgeSafe`、`MidSafe`、生命周期与 `CommitOnce`；`lift` |
 | `theories/SDTransJointH.v` | H2/H3 → H1 → H1 综合定理 `h2_joint_e2e`、`h3_joint_e2e` 及两个非空联合实例 |
-| `theories/RoleRun.v` | 两个联合实例的计算部分（第 2 跳的投递与两次读取，`vm_compute`），供 `SDTransJointH` 使用 |
+| `theories/JointRun.v` | 两个联合实例的计算部分（第 2 跳的投递与两次读取，`vm_compute`），供 `SDTransJointH` 使用 |
 | `theories/ESAsync.v` | ES02–ES04：异步 FIFO 转发的状态 `ast` 与迁移 `AStep`（前端提交、入队、出队写入、后端执行分开），队列守恒 `es_qinv`、`es_conserve_all`、`es_source_map`，可排空性 `es_drainable`；见 `docs/execution-semantics-v1.md` |
 | `theories/ESSim.v` | ES05–ES07：模拟关系 `SimR`、异步执行到同步 `KStep` 执行的前向模拟 `es_sim`、反向嵌入 `es_embed`、排空时同步可达 `es_drained` |
 | `theories/ESSeg.v`、`ESCore.v` | ES08：第 2 跳状态与事件性质的迁移、未排空时的段定理 `es_seg`；H2/H3 链在每个异步状态上的 `ChainBoundary` 与 ¬`ChainSmuggling`（`es_h2_boundary`、`es_h3_boundary`），排空时的 `ChainIntegrityFull` |
@@ -888,7 +888,7 @@
 | `theories/UFinalRS.v` | SD-II-VI：F316，REF 执行在最终判定器上没有边界冲突；其余三类缺两跳投影 |
 | `theories/TRLate.v` | SD-TR-V：TR35、TR36，联合简化与读方多读标志 `Late` |
 | `theories/TRLateHcc.v` | SD-TR-V：TR37、TR38，一位标志下 `BoundaryOK` 的观察充要条件与必要性 |
-| `theories/TRRoleRun.v` | SD-TR-V：两跳系统的每个执行都有联合历史；历史只陈述发生了什么，转换都忠实是单独的定理 |
+| `theories/TRJointRun.v` | SD-TR-V：两跳系统的每个执行都有联合历史；历史只陈述发生了什么，转换都忠实是单独的定理 |
 | `theories/TRMake.v` | SD-TR-V：含 HEAD 与代理自产表示的最小两跳执行域；`Realizes` 只记事实，正确性由归属与转换两项决定 |
 | `theories/TRMakeObs.v` | SD-TR-V：该执行域在 HCC-X v0.2 上的观察；v0.2 的冲突与 Safe 恰好是什么 |
 | `theories/TRMakeJudge.v` | SD-TR-V：v0.2 与联合参考机的对照：误拒只有重新编码，漏掉的是编码不符与旧长度 |
