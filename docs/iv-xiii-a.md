@@ -1,6 +1,6 @@
 # IV-XIII-A：HAProxy 与 nginx 在限定执行域内没有 SD 2.0 失步（IV1001–IV1010）
 
-> **状态：证明完成，建议结果 A，待用户裁决**（见 [IV1010](#iv1010)）。上一阶段是 [IV-XII-F](iv-xii-f.md)。
+> **状态：总定理通过；用户于 2026-12-29 裁决阶段暂取 B，要求两项覆盖性整改（IV-F24、IV-F25）。** 整改已在 [IV-XIII-FINAL](iv-xiii-final.md)（IV1011–IV1015）完成，待最终裁决。上一阶段是 [IV-XII-F](iv-xii-f.md)。
 >
 > **目标。** 用户于 2026-12-29 确立为 fv-http 当前的最高优先级：在冻结的函数模型执行域内，证明 HAProxy + nginx 不存在 SD 2.0 失步。采用路线二，即 `TRHistMade.five_enough_u`。
 >
@@ -17,6 +17,7 @@
 | `DeltaOwn.v` | 读取的事实等于读方自己的记录 | 否 |
 | `DeltaFactTR.v` | 到 SD 2.0 的映射（IV-XII-F，本阶段加了一种情形） | 是 |
 | `DeltaCore.v` | 五项核心、行为有依据、`Took_` 与 `Unsent_` | 是 |
+| `DeltaPartial.v`、`DeltaPlaces.v`、`DeltaHalf.v` | 部分读取与消息位置，见 [IV-XIII-FINAL](iv-xiii-final.md) | 仅 `DeltaHalf.v` |
 | `DeltaNoDesync.v` | 总定理，以及对 `IV_deeds` 的完整性 | 是 |
 | `DeltaNoDesyncWit.v` | 回归见证 | 是 |
 
@@ -125,12 +126,12 @@ SDom h M
 
 | 谓词 | 定义 | 归结到 |
 | --- | --- | --- |
-| `Took(l, p, n)` | 读方把线 `l` 的第 `p` 个字节用于第 `n` 个交换 | **读方自己的记录**：客户端与 HAProxy 的读取日志、nginx 的请求位置、HAProxy 当前转发到哪里（`took_request`、`took_response`） |
+| `Took(l, p, n)` | 读方把线 `l` 的第 `p` 个字节用于第 `n` 个交换 | **读方自己的记录**：客户端与 HAProxy 的读取日志、nginx 的请求位置、HAProxy 当前转发到哪里、手上读到一半的消息（`took_request`、`took_response`） |
 | `Unsent(l, p)` | 写方没有任何一条消息包含第 `p` 个字节 | **写方自己的输出**：等价于 `p` 不小于写方已写出的长度（`unsent_is`） |
 
 `iv_sourced`：`SDom h M` 时，`Took(l, p, n)` 推出 `¬ Unsent(l, p)`。它由“收到的是写出的前缀”与每个写出的字节都属于一条消息得到，没有假设消费都有来源。
 
-更强的 `DeltaCore.come_sourced` 说：**凡已到达的字节都有来源**，即使它属于还没有读完的消息。因此没有登记为消费的部分读取，也不会隐藏无来源的消费。
+`DeltaCore.come_sourced` 说：**凡已到达的字节都有来源**，即使它属于还没有读完的消息。这只说明字节由对端发送，不说明它归入了正确的消息，也不说明读方认定的边界正确。这两点对部分读取的证明见 [IV1012](iv-xiii-final.md#iv1012)。
 
 <a id="iv1007"></a>
 ## IV1007：没有遗漏的行为
@@ -143,18 +144,20 @@ SDom h M
 | HAProxy 或 nginx 读完一个请求 | `Got`，且每个字节都有 `Took` | `deeds_took` |
 | 客户端或 HAProxy 的读取日志中的每个响应 | `Got`、`Then_`，每个字节有 `Used` 与 `Took` | `deeds_read` |
 | HAProxy 向 nginx 发出的每个请求 | `Behalf`，指向客户端的请求 | `deeds_behalf` |
-| HAProxy 写给客户端的每个响应 | `Passed`，指向 nginx 的响应 | `deeds_passed` |
-| 正在转发的响应 | `Got`（部分），已转发的每个字节有 `Used` 与 `Took` | `deeds_passing` |
+| HAProxy 写给客户端的每个响应 | `Passed`，按编号指向 nginx 的响应与客户端的请求 | `deeds_passed`、`passed_only`，见 [IV1011](iv-xiii-final.md#iv1011) |
+| 正在转发的响应 | `Got`（部分），已转发的每个字节有 `Used` 与 `Took`；开始发送后有 `Passed` | `deeds_passing`、`deeds_passed_on` |
+| 读到一半的消息 | `Got`（部分），每个字节有 `Took`，响应另有 `Used` | `deeds_halfway`、`deeds_all_read`，见 [IV1012](iv-xiii-final.md#iv1012) |
 
-由 `deeds_octet`，每个响应都有所答复的请求，每个请求都有编号。所以 `Made_unasked` 与 `Own_ask` 没有登记，不是因为筛去了它们，而是域内没有可以登记的执行。`deeds_passed` 的条件 `p < made` 排除的只是正在转发的响应，它由 `deeds_passing` 与 `D_passed_on` 登记。
+由 `deeds_octet`，每个响应都有所答复的请求，每个请求都有编号。所以 `Made_unasked` 与 `Own_ask` 没有登记，不是因为筛去了它们，而是域内没有可以登记的执行。`deeds_passed` 的条件 `p < made` 排除的只是正在转发的响应，以及还没有轮到发送的响应，它们由 `deeds_passed_on` 与 `way_waiting` 说明。
 
 **没有作为行为登记的内容：**
 
 | 内容 | 影响 |
 | --- | --- |
-| 服务端读到一半的请求、客户端读到一半的响应 | 没有 `Got … false`。这些字节都已由 `come_sourced` 证明有来源，但“读到一半时认定的边界”没有被检验；读完时会登记 |
+| 缓冲区中读方还没有检查的字节 | 没有作出归属决定；已由 `come_sourced` 证明有来源 |
+| 请求读到一半时预定的终点 | 冻结的定义中没有这种行为；生效时检验，见 [IV1012](iv-xiii-final.md#iv1012) |
 | 已开始但没有发出字节的请求 | 见 [IV998](iv-xii-f.md#iv998) |
-| 已决定但还没有写出字节的响应 | 写出第一个字节时登记 |
+| 已决定但还没有轮到发送的响应 | 前面的输出发完时登记 `Passed`；已消费的字节在此之前就已登记 |
 
 <a id="iv1008"></a>
 ## IV1008：五项核心
@@ -188,7 +191,7 @@ SDom h M
 | 内容相同的两个响应 | 同上 | 两个最终响应逐字节相同，仍分别归于两个请求，来自 nginx 不同位置的两个响应 |
 | `100 Continue` | 同上 | 0–25 是 1xx，之后同一请求继续（`Goes_on`） |
 | 丢弃剩余正文并复用连接 | 同上 | nginx 读到第一个请求的最后一个字节（0–86），下一个请求从 86 开始 |
-| 提前最终响应 | `early_deeds` | 客户端已读完最终响应，nginx 的请求只到达 81 个字节，没有登记为读完 |
+| 提前最终响应 | `early_deeds` | 客户端已读完最终响应，nginx 的请求只到达 81 个字节，登记为读到一半（0–81），没有登记为读完 |
 | 流式响应正在转发 | `stream_deeds` | HAProxy 已读 25–143（部分），已转发的字节归于同一请求，下游写到 119 |
 | 上游提前关闭 | 同上，另一种后续 | 下游在 119 处放弃（`Cut`），客户端没有把它当作完整响应 |
 
@@ -197,17 +200,17 @@ SDom h M
 <a id="iv1010"></a>
 ## IV1010：验收
 
-**建议结果 A。** 行为有依据、行为完整、消费有来源三个接口都已建立。五项核心也在本阶段内证明，因此原定留给下一阶段的总定理已经完成。
+**用户裁决：总定理通过，阶段暂取 B。** 两项整改与最终验收见 [IV1015](iv-xiii-final.md#iv1015)。以下是整改前提交验收时的对照。行为有依据、行为完整、消费有来源三个接口都已建立。五项核心也在本阶段内证明，因此原定留给下一阶段的总定理已经完成。
 
 | 要求 | 结果 |
 | --- | --- |
 | 不额外假设核心、消息边界一致、代理关联正确或执行已完成 | 满足；前提只有 [IV1001](#iv1001) 的执行域与可信前提 |
 | 不需要调用者提供联合执行 | 满足 |
 | 执行域与可信前提没有为取得结果而改变 | 满足；`SDom` 与 IV-XII-E 相同 |
-| 行为集合独立提取且没有遗漏 | 满足，未登记的内容见 [IV1007](#iv1007) |
+| 行为集合独立提取且没有遗漏 | 当时有两处缺口（IV-F24、IV-F25），已由 [IV-XIII-FINAL](iv-xiii-final.md) 补上 |
 | 没有公理 | 满足 |
 
-**IV-O440。** 若裁决接受，标记为“**安全方向已解决**”：核心成立则没有失步，对 `IV_facts` 与 `IV_deeds` 已证明。它与代理执行上的 `nine_facts` 的双向等价（路线一）仍然开放，按裁决暂缓。
+**IV-O440：安全方向已解决，行为提取完整性待最终验收。** 它与代理执行上的 `nine_facts` 的双向等价（路线一）不是 IV-XIII 闭合的条件。
 
 ### 限制
 
