@@ -59,14 +59,14 @@ Proof.
   intros E D. replace (heard (rdr up) i (xs t)) with (heard (rdr up) i (xs t1) ++ heard (rdr up) i (xs t2)) by (rewrite <- heard_app, <- xs_app, <- E; reflexivity). apply place_below. intros j fs _. exact (all_most _ _ _ _ Ow D j fs).
 Qed.
 Lemma nofin up i t1 t2 : t = t1 ++ CX (XReset (wr up) i) :: t2 -> ~ In (XFin (wr up) i) (xs t1) -> In (XReset (wr up) i) (xs t) /\ ~ In (XFin (wr up) i) (xs t).
-Proof.
+Proof. clear Ow Dt Ff.
   intros E Nf. pose proof (crun_x _ _ R) as X. split; [rewrite E, xs_app; apply in_or_app; right; now left|].
   intros J. rewrite E, xs_app in J. apply in_app_or in J as [J|J]; [exact (Nf J)|]. change (In (XFin (wr up) i) (XReset (wr up) i :: xs t2)) in J. destruct J as [J|J]; [discriminate J|]. apply in_split in J as (a & b & J). rewrite E, xs_app in X. cbn [xs flat_map app] in X. fold (xs t2) in X. rewrite J in X.
   replace (xs t1 ++ XReset (wr up) i :: a ++ XFin (wr up) i :: b) with (((xs t1 ++ XReset (wr up) i :: a) ++ [XFin (wr up) i]) ++ b) in X by (rewrite <- !app_assoc; reflexivity). destruct (xrun_prefix _ _ _ X) as (s1 & X1). destruct (xrun_last _ _ _ X1) as (s2 & X2 & S).
   pose proof (proj2 (flags_run _ _ X2 (wr up) i) ltac:(apply in_or_app; right; now left)) as F. inversion S; subst. congruence.
 Qed.
 Lemma fin_said up i t1 t2 : t = t1 ++ CX (XFin (wr up) i) :: t2 -> wrote3 up i t t1 = full up i /\ In (XFin (wr up) i) (xs t).
-Proof.
+Proof. clear Ow Dt Ff.
   intros E. pose proof (crun_x _ _ R) as X. split.
   - unfold full3, wrote3. f_equal. rewrite E, xs_app in *. cbn [xs flat_map app] in *. symmetry. exact (closed_after_fin _ _ _ _ _ X).
   - rewrite E, xs_app. apply in_or_app. right. now left.
@@ -151,14 +151,14 @@ Qed.
 Lemma at_event x t0 : In x (xs t0) -> exists t1 t2, t0 = t1 ++ CX x :: t2.
 Proof. unfold xs. intros I. apply in_flat_map in I as (e & Ie & I). apply in_split in Ie as (t1 & t2 & ->). exists t1, t2. destruct e as [y|w i|w i]; cbn in I; [destruct I as [->|[]]; reflexivity|destruct I|destruct I]. Qed.
 Lemma reset_said up i t1 t2 : t = t1 ++ CX (XReset (wr up) i) :: t2 -> wrote3 up i t t1 = full up i.
-Proof.
+Proof. clear Ow Dt Ff.
   intros E. pose proof (crun_x _ _ R) as X. unfold full3, wrote3. f_equal. rewrite E, xs_app in *. cbn [xs flat_map app] in *. fold (xs t2) in *. symmetry. rewrite said_app. change (said (wr up) i (XReset (wr up) i :: xs t2)) with (said (wr up) i (xs t2)).
   destruct (said (wr up) i (xs t2)) as [|[txt u] l] eqn:S; [apply app_nil_r|exfalso]. assert (I : In (txt, u) (said (wr up) i (xs t2))) by (rewrite S; now left). unfold said in I. apply in_flat_map in I as (e & Ie & I). destruct e as [w j x v fs| | | | | | | |]; try destruct I. destruct (same_side w (wr up) && (j =? i)) eqn:Q; [|destruct I].
   apply andb_true_iff in Q as [Q1 Q2]. apply same_side_iff in Q1 as ->. apply Nat.eqb_eq in Q2 as ->. apply in_split in Ie as (a & b & Eb). rewrite Eb in X.
   replace (xs t1 ++ XReset (wr up) i :: a ++ XSay (wr up) i x v fs :: b) with ((xs t1 ++ XReset (wr up) i :: a ++ [XSay (wr up) i x v fs]) ++ b) in X by (rewrite <- !app_assoc; cbn; rewrite <- app_assoc; reflexivity). destruct (xrun_prefix _ _ _ X) as (s1 & X1). exact (no_more_after_reset _ _ _ _ _ _ _ _ X1).
 Qed.
 Lemma put_claim l a z e : deeds3 t (Put l a z e) -> exists w x la, Conn3 t (Says (Claim w l a z x la)) /\ (e = Over -> x = Whole) /\ (e = Cut -> x = Broken).
-Proof.
+Proof. clear Ow Dt Ff.
   intros P. inversion P as [up i f z0 la h Rq I|up i f z0 la h Rq If I|up i f z0 Rq Rs Nf I| | | | | | | |]; subst.
   - eexists _, _, la. split; [exact (N_said _ up i t [] (_, _, _, h) Rq (eq_sym (app_nil_r t)) I)|]. destruct h; split; intros Q; (reflexivity || discriminate Q).
   - destruct (at_event _ _ If) as (t1 & t2 & E). destruct (fin_said _ _ _ _ E) as [Ef _]. assert (h = true) as -> by (apply In_nth_error in I as (k & N); exact (proj1 (ended3 _ _ _ _ _ _ _ N))).
@@ -221,7 +221,7 @@ Qed.
 (** and a response made for none is, though both ends read alike. *)
 Theorem ahead1_seen : ~ Core (Conn3 ahead1) /\ forall w, Sound3 w (xs ahead1).
 Proof.
-  destruct ahead1_astray as (R & S & _ & _ & D). split; [|exact S]. intros C'. refine (exact_no_desync _ _ R _ _ _ C' _); [one_way|apply doneb_right; vm_compute; reflexivity|apply full_right; vm_compute; reflexivity|]. right. right. now left.
+  destruct ahead1_astray as (R & S & _ & _ & D). split; [|exact S]. intros C'. refine (exact_no_desync _ _ R _ C' _); [apply full_right; vm_compute; reflexivity|]. right. right. now left.
 Qed.
 
 (** ** A response made for none, and the answer after it
