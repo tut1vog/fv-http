@@ -732,9 +732,14 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 **两条完整交换**：`HSH3Fin.fin_exchange_zero` 把流 0 的那一对接到 HF 的示例交换 `XH3.stream0`；`HSH3Fin.fin_exchange_four` 给出流 4 的那一对——请求是 `HSH3Two.q2`，响应是 `HSH3Mix.a4`，一个不带主体也不带 content-length 的纯 200，`HSH3Fin.a4_layout`、`HSH3Fin.a4_valid` 证明它是合法的最终消息（HTTP/3 用流的结束给主体定界）。`HSH3Fin.fin_four_complete_early` 说流 4 的这次完整交换在第一段里就已经成立，`HSH3Fin.mix_completes_in_reverse` 把以上收成一条。于是**反序完成现在也是消息层的结论**。归属仍不在 `HFXH3Free.XRun` 里（F311、F312），消息实例切分仍未做（F337）。
 ### HS667：驻留表、待决字段段与解码结果的对应（F334）
 
-见 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md)。此前每条见证都是「把一个段对着一张表算一次」，F334 要的是对应本身。`theories/HSH3Blk.v`（新建，18 条）给出四条一般结论：`HSH3Blk.wait_iff` 说**等待就是表落后**（`Wait` 当且仅当 `inserted tb < ric s`）；`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget` 说沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，其 `allowance` 就是建它时的阻塞流预算，于是**等待中的流数始终不超过读方宣告的预算**；`HSH3Blk.step_table`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction` 说**驻留表只因读到编码器指令而变**，所以一个等待中的段会一直等到读方读到指令为止；`HSH3Blk.delivery_needs_table` 说一次交付发生前那一刻，段在队列里、要求的插入计数已被达到、并且在当时的表下解码出被交付的那些字段——这正补上了 HS664 登记的「动态表依赖要单独表达」。
+见 [`hs-vi-c-h3blk-v1.md`](hs-vi-c-h3blk-v1.md)。此前每条见证都是「把一个段对着一张表算一次」，F334 要的是对应本身。`theories/HSH3Blk.v`（新建，18 条）给出四条一般结论：`HSH3Blk.wait_iff` 说**等待就是表落后**（`Wait` 当且仅当 `inserted tb < ric s`；插入计数达到之后结果不再是 `Wait`，但仍可能是 `Failed`，成功交付另需解码成功与队列顺序，F345）；`HSH3Blk.in_bound`、`HSH3Blk.blocked_within_budget` 说沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，其 `allowance` 就是建它时的阻塞流预算，于是**等待中的流数始终不超过读方宣告的预算**；`HSH3Blk.step_table`、`HSH3Blk.table_steady`、`HSH3Blk.table_needs_instruction` 说**驻留表只因读到编码器指令而变**，所以只要那个段仍在队列里、且没有读到编码器指令，它的等待判定就保持不变（不是说它一定会等到指令——它也可以被放弃，F346）；`HSH3Blk.delivery_needs_table` 说一次交付发生前那一刻，段在队列里、要求的插入计数已被达到、并且在当时的表下解码出被交付的那些字段——这正补上了 HS664 登记的「动态表依赖要单独表达」。
 
 **三条执行，在关键的那一刻**：`HSH3Blk.fit_blocked_state` 与 `HSH3Blk.fit_unblocked_state`（HS660，阻塞后解除）、`HSH3Blk.mix_blocked_state`（HS663，阻塞期间另一条流完成）、`HSH3Blk.cut_blocked_state` 与 `HSH3Blk.cut_abandon_clears`（HS666，阻塞期间被放弃，放弃后队列清空并欠下取消）——一个等待中的段的三种去向都有了实例。另外 `HSH3Blk.xstop_mono`、`HSH3Blk.cut_no_read_ever` 把 HS666 的「紧接着不能读」加强成「隔多少事件都不能读」（F342），`HSH3Blk.mix_three_orders` 把发送顺序、交付顺序与响应 FIN 顺序分开摆明：反的是响应完成相对请求发送，而它与服务器能交付的顺序一致（F344）。
+### HS668：消息实例切分（F337，部分解决）
+
+见 [`hs-vi-c-h3msg-v1.md`](hs-vi-c-h3msg-v1.md)。F337 留下的问题是：两段不同的字节是两个读取单元实例，它们是不是同一条 HTTP 消息要由消息语法与实例切分决定，而实例切分此前在 HS 线里没有定义。`theories/HSH3Msg.v`（新建，11 条）把 `HFH3Frames.step` 已经规定的形状证出来：`HSH3Msg.content_pieces` 说一旦这个方向开始带消息，**其后读到的 DATA 载荷恰好就是这条消息的主体片段、按原顺序、中间不夹任何字段段**（拦住第二个字段段的是 `HSH3Msg.ended_stays`）；`HSH3Msg.await_content` 与 `HSH3Msg.one_instance_per_direction` 给出切分本身——只要 `HFH3Frames.scan` 装配出一条消息（即不带 trailer 的 `Content` 终态），事件就**存在**「若干中间响应段 → 一个首个字段段 → 其后的 DATA」这样的切分，于是**「哪些读取构成这条消息」在模型里有了答案**。
+
+**读方的实例**：`HSH3Msg.delivered_heads` 是读方在这条流上交付出来的字段列表，`HSH3Msg.heard_data` 是它读到的 DATA 载荷，`HSH3Msg.reader_instance` 合成一对。`HSH3Msg.fit_instances`、`HSH3Msg.mix_instances`、`HSH3Msg.mix_instances_are_the_writers`、`HSH3Msg.reader_instances` 在 HS660 与 HS663 的四条消息上验算了**读方实例就是写方装出的实例**；而 `HSH3Msg.cut_zero_no_instance` 给出两层分得最清楚的一处——HS666 取消执行里客户端在流 0 上写出的事件照样装配成完整请求，服务端在那条流上却一个字段段都没有交付。由此登记为 SD 2.0 事实提取的约束：**写方装出完整消息不蕴涵读方已经交付**，发送、读取、解码交付、消息接受与事务处理必须分别建模；取消本身是不是失步仍要按 SD 2.0 独立判断。F337 只算部分解决，四项待办是 F347（按读取位置恢复消息结构）、F348（切分唯一性）、F349（带 trailer 的终态与中间响应的实例身份）、F350（实例存在条件）。归属仍不在 `HFXH3Free.XRun` 里（F311、F312）。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1579,7 +1584,10 @@ HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从
 一条流的完整交换可以在另一条流还没有被写过一个字节的时候就全部结束，两条流各自满足 `HFH3Lifecycle.exchange`，记录不串，服务器的两个 FIN 与请求顺序相反。配套的 `HSH3Fin.a4_valid` 说明不带 content-length 的纯 200 在 HTTP/3 里是合法的最终消息。
 ### 阻塞的对应：`HSH3Blk.wait_iff`、`HSH3Blk.table_needs_instruction`、`HSH3Blk.delivery_needs_table`
 
-等待与「表落后」互为充要；驻留表只因读到编码器指令而变，所以解除阻塞是信息问题而不是时间问题；而一次字段段交付要求段仍在队列里、插入计数已被达到、并在当时的表下解码出被交付的字段。配套的 `HSH3Blk.blocked_within_budget` 说等待中的流数始终不超过读方宣告的阻塞预算。
+等待与「表落后」互为充要（插入计数达到后不再 `Wait`，但仍可能 `Failed`，成功交付另需解码成功与队列顺序，F345）；驻留表只因读到编码器指令而变，所以只要段仍在队列里、没有读到指令，它的等待判定就保持不变（它也可以被放弃，F346），解除阻塞是信息问题而不是时间问题；而一次字段段交付要求段仍在队列里、插入计数已被达到、并在当时的表下解码出被交付的字段。配套的 `HSH3Blk.blocked_within_budget` 说等待中的流数始终不超过读方宣告的阻塞预算。
+### 消息实例切分：`HSH3Msg.one_instance_per_direction`、`HSH3Msg.content_pieces`
+
+一个方向的事件只要装配成一条消息（不带 trailer 的 `Content` 终态），就存在这样的切分：若干中间响应段、一个首个字段段、其后的 DATA，中间不夹字段段（唯一性尚未给出定理）。配套的 `HSH3Msg.reader_instances` 在域里三条执行的四条消息上验算了读方交付出的实例等于写方装出的实例，`HSH3Msg.cut_zero_no_instance` 则给出写方实例完整而读方没有实例的那一种执行。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
