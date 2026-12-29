@@ -30,7 +30,7 @@ fi
 python3 - <<'PY'
 import glob, re, sys
 bad = []
-protocol = {"DeltaExact", "DeltaHop", "DeltaHopSafe", "DeltaTwo", "DeltaPath", "DeltaSerial", "DeltaObs", "DeltaPict", "DeltaRows"}
+protocol = {"DeltaExact", "DeltaHop", "DeltaHopSafe", "DeltaTwo", "DeltaPath", "DeltaSerial", "DeltaObs", "DeltaPict", "DeltaRows", "DeltaPart"}
 # lists of rounds, and how a connection goes through one; not steps of a program
 inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"]}
 seen = set()
@@ -75,11 +75,11 @@ check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaCover DeltaFinal. From IVLife Require HccTwoFinal."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait. From IVLife Require HccTwoFinal."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
-deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover
-deps Cover IVDelta.DeltaFinal.state_cover
+deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run
+deps Cover IVDelta.DeltaFinal.state_cover IVDelta.DeltaAwait.await_cover
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'
