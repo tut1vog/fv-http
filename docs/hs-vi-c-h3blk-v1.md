@@ -6,13 +6,15 @@
 
 `HSH3Blk.wait_iff`：`decode_section tb policy s = Wait` **当且仅当** `inserted tb < ric s`。等待不是别的什么状态，就是读方的表还没到这个段要求的插入计数。`HSH3Blk.queued_waits` 把它用在队列项上。
 
+**解除等待不等于解码成功（F345）**：这条只说明 `inserted tb >= ric s` 时结果**不再是** `Wait`，它仍然可以是 `Failed`。一次成功的交付另外还要解码成功、并满足队列顺序与 `HFQpackDecode.not_early` 那几项条件——见第四节。
+
 ## 二、预算守得住
 
 `HSH3Blk.in_bound`：沿着读方的任何一条 `HFXH3Plays.In_`，解码器始终满足 `HFQpackDecode.decoder_bound`，而且它的 `allowance` 就是建它时的阻塞流预算。于是 `HSH3Blk.blocked_within_budget`：**队列里等待中的流数始终不超过读方宣告的预算**。这正是 HS660 的 F332／F333 想要的那一半——宣告的预算不只是写在 SETTINGS 里，读方的状态真的被它约束。
 
 ## 三、表只因读到编码器指令而变
 
-`HSH3Blk.step_table`、`HSH3Blk.table_steady`：一步之内，驻留表要么不变，要么这一步就是读到一条编码器指令。`HSH3Blk.table_needs_instruction` 把它推到任意一段事件：**这段里一条编码器指令都没读到，表就一个字节都没动**。所以一个等待中的段会一直等下去，直到读方读到指令——解除阻塞不是时间问题，是信息问题。
+`HSH3Blk.step_table`、`HSH3Blk.table_steady`：一步之内，驻留表要么不变，要么这一步就是读到一条编码器指令。`HSH3Blk.table_needs_instruction` 把它推到任意一段事件：**这段里一条编码器指令都没读到，表就一个字节都没动**。所以**只要那个段仍在队列里、且没有读到编码器指令，它的等待判定就保持不变**——解除阻塞不是时间问题，是信息问题。注意这说的是表与判定的保持，**不是说那个段一定会等到指令**：它也可以被放弃（F346，见第五节的 HS666）。
 
 ## 四、交付要求表已经追上
 
