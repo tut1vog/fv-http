@@ -749,6 +749,18 @@ Proof.
   - intros j it Lj E. rewrite nth_error_app1 in E by lia. exact (A11 j it Lj E).
   - intros B. destruct (A12 B) as (q & Eq & L). exists q. split; [|exact L]. rewrite nth_error_app1; [exact Eq|]. apply nth_error_Some. congruence.
 Qed.
+Theorem fits_more n : Fits qs hd es n -> Fits (qs ++ q2) hd (es ++ e2) n.
+Proof.
+  intros [[A1 A2] [B1 B2] C1 D1 [E1 E2] [F1 F2] [G1 G2]]. pose proof (u_top (S (u_done n))) as Ut.
+  assert (TL : len (TT qs) <= len (TT (qs ++ q2))) by (unfold TT; rewrite map_app, concat_app, length_app; lia).
+  split; rewrite ?u_app, ?w_app, ?length_app by lia; auto; try lia.
+  - destruct (Nat.lt_ge_cases (u_done n) (len qs)) as [L|L]; [rewrite u_app by lia; exact C1|].
+    assert (Eu : U qs (S (u_done n)) = U qs (u_done n)) by (unfold U, at_; rewrite !firstn_all2 by (rewrite length_map; lia); reflexivity).
+    etransitivity; [exact C1|]. rewrite Eu, <- u_app by exact B1. unfold U. apply at_mono. lia.
+  - intros B. destruct (D1 B) as (q & Eq & L). exists q. split; [|exact L]. rewrite nth_error_app1; [exact Eq|]. apply nth_error_Some. congruence.
+  - split; [lia|]. intros j it Lj E. rewrite nth_error_app1 in E by lia. exact (E2 j it Lj E).
+  - split; [exact F1|]. intros j Lj. rewrite w_app by lia. exact (F2 j Lj).
+Qed.
 Theorem at_more g b x y n : At cd sd qs hd es g b x y n -> At cd sd (qs ++ q2) hd (es ++ e2) g b x y n.
 Proof.
   intros (m & d & E & V & (P & T) & Lk). pose proof V as [A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13]. pose proof (u_top m). pose proof (w_top (u_gen n)).
