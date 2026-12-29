@@ -34,7 +34,7 @@ class T(unittest.TestCase):
         m = copy.deepcopy(IN[7]); m["facts"][0]["locator"] = ""
         self.assertTrue(any("S42-1: a supplied fact" in e for e in C.check(*IN[:7], m)))
     def test_lost(self): self.bad("what it kept and lost", lambda x, u: u["PH-01"]["E"].update(lost=""))
-    def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-01"]["E"].update(gaps=[]))
+    def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-43"]["E"].update(gaps=[]))
     def test_inexpressible(self): self.bad("nothing can be judged", lambda x, u: u["PH-42"]["V"].update(verdict="V+", theorems=["l_inside"]))
     def test_kettle(self): self.bad("kettle flag", lambda x, u: u["PH-41"].update(kettle=True))
     def test_stage(self): self.bad("PH-06 (A 单纯等待): l_nope", lambda x, u: u["PH-06"]["stages"][0].update(theorems=["l_nope"]))
