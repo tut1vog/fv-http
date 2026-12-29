@@ -4,20 +4,11 @@
     octets on QUIC streams, and at each end what that end holds them to
     be.  Here is what such an execution gives the common core
     ([TRCommon]).  Nothing of the transport, of frames or of QPACK is
-    defined anew; two acts are added.
+    defined anew.  An end's learning that a half of a stream is over
+    ([CEnd]) and its declaring the message there to be whole ([CDone]) are
+    the acts of [HFXH3End], shared with HF-X, and so are the executions
+    with them ([CRun]) and [Prompted]: no end declares before it has learnt.
 
-    - [CEnd]: an end learns from the transport that the other's half of a
-      stream is over.  [XRun] has the act of ending ([XFin]) and none of
-      the reader's learning of it.  The transport's contract is asked of
-      it: the half was ended, and all its octets have been read.
-    - [CDone]: an end holds the message it is reading to be all there.
-      That is its own act as a party of HTTP, and nothing is asked of it,
-      so one that does so too soon has executions here too.  [Prompted]: no
-      end does so before it has learnt that the half is over.
-    - [crun_x], [xrun_c], [end_anywhere], [done_anywhere]: without the two
-      acts an execution is one of [XRun], every one of those is an
-      execution as it is, and the acts can be put wherever their conditions
-      hold, with nothing else changed.
     - [place], [msgs]: the messages on one half of a stream, where each
       begins and ends in octets of that stream.  A response is cut by what
       its field section says (interim or not), so a reader that has not
@@ -47,53 +38,13 @@
     shown to be impossible for an implementation of QUIC. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport HFQpackTable HFQpackSection HFQpackState HFQpackDecode HFXH3Free HFXH3Units HFXH3Life HSH3Dom HSH3Inst TRCommon.
+From FvHttp Require Export HFXH3End.
 From FvHttp Require HFXH2Front.
 Import ListNotations.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 Local Abbreviation interim := HFXH2Front.interim_fields.
-
-(** ** The connection *)
-Inductive cev := CX (e : xev) | CEnd (who : side) (i : nat) | CDone (who : side) (i : nat).
-Definition xs (t : list cev) : list xev := flat_map (fun e => match e with CX x => [x] | _ => [] end) t.
-Inductive CStep (s : ist) : cev -> ist -> Prop :=
-| CS_x e s' : XStep s e s' -> CStep s (CX e) s'
-| CS_end who i : x_live s who = true -> x_stop s (opposite who) i = false -> x_fin s (opposite who) i = true -> x_took s (opposite who) i = len (x_txt s (opposite who) i) -> CStep s (CEnd who i) s
-| CS_done who i : x_live s who = true -> CStep s (CDone who i) s.
-Inductive CRun : list cev -> ist -> Prop :=
-| CR_here : CRun [] ist0
-| CR_step t s e s' : CRun t s -> CStep s e s' -> CRun (t ++ [e]) s'.
-Lemma xs_app a b : xs (a ++ b) = xs a ++ xs b.
-Proof. apply flat_map_app. Qed.
-Theorem crun_x t s : CRun t s -> XRun (xs t) s.
-Proof. induction 1 as [|t s e s' R IH S]; [constructor|]. rewrite xs_app. destruct S as [e s' S| |]; cbn; [exact (XR_step _ _ _ _ IH S)|now rewrite app_nil_r|now rewrite app_nil_r]. Qed.
-Lemma crun_split t2 : forall t1 s, CRun (t1 ++ t2) s -> exists s1, CRun t1 s1.
-Proof.
-  induction t2 as [|e t2 IH] using rev_ind; intros t1 s R; [rewrite app_nil_r in R; eauto|]. rewrite app_assoc in R. inversion R as [E|t s0 e0 s' R0 S E]; [destruct (t1 ++ t2); discriminate E|]. apply app_inj_tail in E as [-> _]. eauto.
-Qed.
-Lemma crun_at t1 e t2 s : CRun (t1 ++ e :: t2) s -> exists s1 s2, CRun t1 s1 /\ CStep s1 e s2.
-Proof.
-  intros R. change (e :: t2) with ([e] ++ t2) in R. rewrite app_assoc in R. destruct (crun_split _ _ _ R) as (s2 & R2). inversion R2 as [E|t s0 e0 s' R0 S E]; [destruct t1; discriminate E|]. apply app_inj_tail in E as [-> ->]. eauto.
-Qed.
-
-Theorem xrun_c t s : XRun t s -> CRun (map CX t) s /\ xs (map CX t) = t.
-Proof.
-  induction 1 as [|t s e s' R [IH E] S]; [split; [constructor|reflexivity]|]. rewrite map_app, xs_app, E. split; [exact (CR_step _ _ _ _ IH (CS_x _ _ _ S))|reflexivity].
-Qed.
-Lemma put_in e t2 : forall t1 s1 s, CRun t1 s1 -> CStep s1 e s1 -> CRun (t1 ++ t2) s -> CRun (t1 ++ e :: t2) s.
-Proof.
-  assert (Det : forall t a b, CRun t a -> CRun t b -> a = b) by (intros t a b A B; exact (xrun_det _ _ _ (crun_x _ _ A) (crun_x _ _ B))).
-  induction t2 as [|x t2 IH] using rev_ind; intros t1 s1 s R1 S R; [rewrite app_nil_r in R; rewrite (Det _ _ _ R R1); exact (CR_step _ _ _ _ R1 S)|]. rewrite app_assoc in R. inversion R as [E|t s0 e0 s' R0 S0 E]; [destruct (t1 ++ t2); discriminate E|]. apply app_inj_tail in E as [-> ->].
-  change (t1 ++ e :: t2 ++ [x]) with (t1 ++ (e :: t2) ++ [x]). rewrite app_assoc. exact (CR_step _ _ _ _ (IH _ _ _ R1 S R0) S0).
-Qed.
-Theorem end_anywhere t1 t2 s1 s who i : CRun t1 s1 -> CRun (t1 ++ t2) s -> x_live s1 who = true -> x_stop s1 (opposite who) i = false -> x_fin s1 (opposite who) i = true -> x_took s1 (opposite who) i = len (x_txt s1 (opposite who) i) ->
-  CRun (t1 ++ CEnd who i :: t2) s /\ xs (t1 ++ CEnd who i :: t2) = xs (t1 ++ t2).
-Proof. intros R1 R L St Fi To. split; [exact (put_in _ _ _ _ _ R1 (CS_end _ _ _ L St Fi To) R)|]. rewrite !xs_app. reflexivity. Qed.
-Theorem done_anywhere t1 t2 s1 s who i : CRun t1 s1 -> CRun (t1 ++ t2) s -> x_live s1 who = true -> CRun (t1 ++ CDone who i :: t2) s /\ xs (t1 ++ CDone who i :: t2) = xs (t1 ++ t2).
-Proof. intros R1 R L. split; [exact (put_in _ _ _ _ _ R1 (CS_done _ _ _ L) R)|]. rewrite !xs_app. reflexivity. Qed.
-Lemma end_inv s who i s' : CStep s (CEnd who i) s' -> x_fin s (opposite who) i = true /\ x_took s (opposite who) i = len (x_txt s (opposite who) i).
-Proof. intros S. inversion S; subst. auto. Qed.
 
 (** ** Messages on one half of a stream *)
 Inductive part3 := PHead (o : option (list field)) | PData (b : bytes).
@@ -241,7 +192,6 @@ Proof.
   intros X. induction X as [|t1 s0 e s' X IH S]; [discriminate|]. intros F. apply in_or_app. inversion S; subst; cbn [x_fin] in F; auto. unfold at_lane in F. destruct (same_side w who && (i =? sid)) eqn:Q; [|auto]. apply andb_true_iff in Q as [Q1 Q2]. apply same_side_iff in Q1 as ->. apply Nat.eqb_eq in Q2 as ->. right. now left.
 Qed.
 Definition Sound3 (w : side) (t : list xev) : Prop := Consistent3 w t /\ forall i x, In x (said w i t) -> fst x <> [].
-Definition Prompted (t : list cev) : Prop := forall who i t1 t2, t = t1 ++ CDone who i :: t2 -> In (CEnd who i) t1.
 Section Alike.
 Variables (t : list cev) (s : ist).
 Hypothesis R : CRun t s.
