@@ -10,7 +10,7 @@
       executions of HF-X goes on over the five states named.  At the end the
       closing of nginx, and HAProxy seeing it, fit as [XsShut] and [XcEnd];
     - [places_apart]: 144 octets written, 25 arrived, 10 looked at, 0
-      consumed, no end seen;
+      consumed ([took]), no end seen;
     - [moments_apart]: nginx has closed and HAProxy does not know; then it
       does, by one step of the reader, and the client connection is not
       closed.  No response had said that the connection ends.
@@ -196,7 +196,7 @@ Lemma m_at0 : p_in (q_p (fst Y2)) = [] /\ p_pos (q_p (fst Y2)) = 0 /\ l_R (snd Y
 Lemma m_at1 : p_in (q_p (fst (M 1))) = s100 /\ p_pos (q_p (fst (M 1))) = 0 /\ l_R (snd (M 1)) = [] /\ l_W (snd (M 1)) = [] /\ sent (M 1) = th /\ reading (q_p (fst (M 1))) = Some m_post. Proof. repeat match goal with |- _ /\ _ => split end; vm_compute; reflexivity. Qed.
 Lemma m_at6 : p_in (q_p (fst (M 6))) = i2 /\ p_pos (q_p (fst (M 6))) = length i2 /\ length (l_R (snd (M 6))) = 2 /\ l_W (snd (M 6)) = W1 /\ sent (M 6) = th. Proof. repeat match goal with |- _ /\ _ => split end; vm_compute; reflexivity. Qed.
 Lemma m_open : p_fend (q_p (fst (M 6))) = false. Proof. vm_compute. reflexivity. Qed.
-Lemma ten_open : done m_post (firstn 9 s100) = None /\ done m_post (firstn 10 s100) = None /\ length s100 = 25 /\ length i2 = 144. Proof. repeat match goal with |- _ /\ _ => split end; vm_compute; reflexivity. Qed.
+Lemma ten_open : done m_post (firstn 9 s100) = None /\ (done m_post (firstn 10 s100) = None /\ took m_post (firstn 10 s100) = Some 0) /\ length s100 = 25 /\ length i2 = 144. Proof. repeat match goal with |- _ /\ _ => split end; vm_compute; reflexivity. Qed.
 Local Opaque Y2 M.
 
 Local Abbreviation St2 f x n := (Est hd2 (Sst f (fst x)) (snd x) th n).
@@ -338,7 +338,8 @@ Qed.
 (** Of the 100 (Continue), 25 octets have come and 10 were looked at; none is
     consumed and no end is seen.  144 octets are written. *)
 Theorem places_apart : exists p, PLRUN p /\ ENV2 (pl_t unit p) /\ reading (prg (pl_t unit p)) = Some m_post /\
-  p_pos (prg (pl_t unit p)) = 0 /\ pl_up unit p = 10 /\ length (p_in (prg (pl_t unit p))) = 25 /\ length (i_wire (x_i (h_n unit (t_e unit (pl_t unit p))))) = 144 /\ done m_post (firstn (pl_up unit p) (waits (prg (pl_t unit p)))) = None.
+  p_pos (prg (pl_t unit p)) = 0 /\ pl_up unit p = 10 /\ length (p_in (prg (pl_t unit p))) = 25 /\ length (i_wire (x_i (h_n unit (t_e unit (pl_t unit p))))) = 144 /\ done m_post (firstn (pl_up unit p) (waits (prg (pl_t unit p)))) = None /\
+  took m_post (firstn (pl_up unit p) (waits (prg (pl_t unit p)))) = Some 0.
 Proof.
   destruct both_run as (f & m0 & s0 & t0 & t1 & tm & t2 & t3 & a & b & R0 & E0 & _ & _ & (W1' & K1 & T1) & (S1 & Em & Km & Tm) & _). destruct (DeltaTexts.wait_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R0 E0 W1') as (R1 & _).
   edestruct refine_run as (p & Rp & Ep); [exact R1|]. subst t1.

@@ -14,7 +14,10 @@
     - [Queued]: the same for a 100, which waits in a queue: it keeps its
       place when others come behind it, and moves up by one when the first
       is written.  At each state the place holds its reason text;
-    - [Wrote_at]: step [i] appended exactly this event to what is written;
+    - [Wrote_at]: step [i] appended exactly this event to what HAProxy
+      generated for the client ([p_out]) and to the record of it.  "Written"
+      in this file is that: the response enters the output of HAProxy.  Which
+      sending ([RplyPlus.PSent]) takes which of its octets is not said here;
     - [final_past] (IV957), [interim_past] (IV956): each response that is
       recorded with a source was written by one step of this history, which
       took it from the object that the client connection pointed to, and
