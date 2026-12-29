@@ -341,6 +341,15 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1848 -->
+### HS669-A＋B：按读取位置重建读方实例，以及「有没有实例」（F347–F350）
+
+见 [`hs-vi-c-h3read-v1.md`](hs-vi-c-h3read-v1.md)。HS668 的读方实例是「交付的字段列表 ＋ 读到的 DATA 列表」一对，丢掉了两类事件的相对位置。本轮把实例建在读取位置上：`theories/HSH3Read.v`（新建，15 条）用 HS664 的那个下标定义 `HSH3Read.Delivered`（读方为这条流上第 `j` 个读取单元交付了哪些字段）与找出它的函数 `HSH3Read.dlv_of`，再用 `HSH3Read.reads_as` 把这条通道读到的单元**按读取顺序**变成帧事件表——HEADERS 单元填入为那个位置交付的字段，DATA 单元给出载荷，`HSH3Read.reads_as_sound` 保证每一项都落在它自己的位置上。于是 `HSH3Read.fit_reader_streams` 与 `HSH3Read.mix_reader_streams`：**读方按读取顺序重建出来的事件表，就是写方那一侧的事件表**（`HFH3Examples.qstream`、`XH3.rs0`、`[Headers q2]`、`[Headers a4]`）。`HSH3Read.fit_delivery_after_data` 把交付时间单独记下来——HS660 执行里第 42 个事件读 HEADERS、43 与 44 读两个 DATA、45 才交付字段，所以按交付时间重排消息是错的。
+
+**三态与唯一性**：`HSH3Read.ReaderNone`、`HSH3Read.ReaderPart`、`HSH3Read.ReaderWhole` 互斥（三条 `reader_*_not_*`），完整的见证是 `HSH3Read.fit_reader_whole`，未交付的是 `HSH3Read.cut_reader_zero_none`（HS666 取消的流 0 连事件表都没有）；部分消息在本域没有见证，如实登记。`HSH3Read.split_cases`、`HSH3Read.split_unique`、`HSH3Read.one_instance_unique` 补上 F348：满足 HS668 条件的切分唯一。
+
+**终态与存在性**：`theories/HSH3Hold.v`（新建，10 条）补 `HFH3Frames.accepted` 允许的另一种终态——`HSH3Hold.ended_pieces` 说 trailer 之后既无字段段也无 DATA，`HSH3Hold.content_to_ended` 与 `HSH3Hold.await_ended` 给出以 trailer 结束的方向怎么切（F349）。`HSH3Hold.read_heads`／`HSH3Hold.heads_read` 让每个交付的字段段带上它被读到的位置，`HSH3Hold.head_positions_rise` 说这些位置两两不同，所以**字段内容相同的两个段仍是两个实例**，中间响应有了自己的身份。`HSH3Hold.ReaderMessageExists` 把「有没有实例」写成谓词（F350），`HSH3Hold.cut_zero_writer_whole_reader_none` 则把 SD 2.0 事实提取的约束写成定理：写方装出完整请求并发了 FIN、读方读到了那个 HEADERS 帧，而读方一个字段段都没有交付、没有消息实例——`WriterComplete(i) ⇒ ReaderMessageExists(i)` 这条无条件蕴涵不成立。取消本身是不是失步，仍要按 SD 2.0 独立判断。
+
 <!-- entry results-main 1836 -->
 ### HS668：消息实例切分（F337，部分解决）
 
@@ -1362,6 +1371,11 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1986 -->
+### 读方实例按读取位置：`HSH3Read.reads_as_sound`、`HSH3Read.one_instance_unique`、`HSH3Hold.ReaderMessageExists`
+
+读方这条通道的读取，按读取顺序装配成帧事件表，每个字段段都是为它所在的读取位置交付的；满足条件的切分唯一；一个方向以 trailer 结束时的切分也有了（`HSH3Hold.await_ended`）。「读方有没有这条消息」是谓词 `HSH3Hold.ReaderMessageExists`，而 `HSH3Hold.cut_zero_writer_whole_reader_none` 给出写方完整、读方无实例的执行。
+
 <!-- entry results-proved 1974 -->
 ### 消息实例切分：`HSH3Msg.one_instance_per_direction`、`HSH3Msg.content_pieces`
 
@@ -2029,6 +2043,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2636 -->
+- HS669-A＋B（按读取位置重建读方实例与实例存在性，F347–F350）：`HSH3Read.dlv_of_sound`、`HSH3Read.read_evs_sound`、`HSH3Read.reads_as_sound`、`HSH3Read.reader_part_not_whole`、`HSH3Read.reader_none_not_part`、`HSH3Read.reader_none_not_whole`、`HSH3Read.fit_reader_streams`、`HSH3Read.fit_reader_whole`、`HSH3Read.fit_delivery_after_data`、`HSH3Read.mix_reader_streams`、`HSH3Read.cut_reader_zero_none`、`HSH3Read.cut_reader_four`、`HSH3Read.split_cases`、`HSH3Read.split_unique`、`HSH3Read.one_instance_unique`、`HSH3Hold.ended_quiet`、`HSH3Hold.ended_pieces`、`HSH3Hold.content_to_ended`、`HSH3Hold.await_ended`、`HSH3Hold.read_heads_ge`、`HSH3Hold.head_positions_rise`、`HSH3Hold.read_evs_heads`、`HSH3Hold.read_heads_are_heads`、`HSH3Hold.fit_reader_message`、`HSH3Hold.cut_zero_writer_whole_reader_none`。
+
 <!-- entry roadmap-done 2624 -->
 - HS668（消息实例切分，F337 部分解决）：`HSH3Msg.heads_app`、`HSH3Msg.datas_app`、`HSH3Msg.ended_stays`、`HSH3Msg.content_pieces`、`HSH3Msg.await_content`、`HSH3Msg.one_instance_per_direction`、`HSH3Msg.fit_instances`、`HSH3Msg.mix_instances`、`HSH3Msg.mix_instances_are_the_writers`、`HSH3Msg.cut_zero_no_instance`、`HSH3Msg.reader_instances`。
 
@@ -2531,6 +2548,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 4026 -->
+- **HS669-A＋B 之后仍缺的几项**：**部分消息没有见证**——域里三条执行的写方 FIN 都在字段交付之前写出，所以只要读方的实例存在，通道就已经结束；要造「正在收主体」的见证得新增执行，本轮按裁决没有新增，如实登记为未给出。读方实例等于写方事件表仍只在三条执行上验算，**不是一般定理**。`HSH3Hold.ReaderMessageExists` 只看这条通道的读取与交付，**不问归属**（F311、F312）。带 trailer 的终态有了切分，但域里没有带 trailer 的执行，也没有带 1xx 的执行。本轮的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**，自此作为历史登记保留（F315、F336）。
 
 <!-- entry limitations-scope 4014 -->
 - **HS668 之后仍缺的几项**：**切分不等于归属**——本轮说的是哪些读取属于同一条消息，不是这条响应为哪条请求生成，归属仍在模型之外（F311、F312）。读方实例等于写方实例只在三条执行上验算，**不是一般定理**；一般地说，两侧之间只有 HS664 的字节来源与 HS667 的表对应这两条桥。**一般的读方实例切分还没有建立**，四项待办：F347（`HSH3Msg.reader_instance` 把字段列表与 DATA 列表并排放着，丢掉了两类事件的相对位置——HS660 自己就是先读 HEADERS、再读两个 DATA、最后才交付字段，所以要用 HS664 的读取位置把字段段放回原位，并把交付时间单独记）、F348（切分唯一性）、F349（主要定理的前提是不带 trailer 的 `Content` 终态，`HFH3Frames.accepted` 还允许带 trailer 的 `Ended`；中间响应也没有各自的实例身份）、F350（「读方没有实例」目前只证到 `HSH3Msg.delivered_heads` 为空，还没有实例存在与否的谓词）。没有跨流或跨连接的实例合并，也没有中间件转发时的实例重切。**字段来源（HS664）、消息实例（本轮）与事务来源是三件事**，前两件全部证明也不自动给出第三件。本轮的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
@@ -3184,6 +3204,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7666 -->
+`theories/HSH3Read.v` 与 `theories/HSH3Hold.v`（HS669-A＋B）把读方一侧接到帧层的切分上：读取记录取自 `theories/HFXH3Free.v` 的 `heard`，交付事件直接读同文件的 `XDec`／`Deliver`，交付下标与 `theories/HFXH3Life.v` 的 `Consistent3`、`theories/HFXH3Plays.v` 的 `In_` 用的是同一个，切分规则全部来自 `theories/HFH3Frames.v` 的 `step`／`consume`／`scan`／`next_is_interim`／`accepted`，HS668 的 `theories/HSH3Msg.v` 提供 `heads`／`datas` 与 `one_instance_per_direction`，三条执行仍是 `theories/HSH3Fit.v` 的 `fit_t`、`theories/HSH3Mix.v` 的 `mix_t` 与 `theories/HSH3Cut.v` 的 `cut_t`，写方一侧的事件表引用 `theories/HSH3One.v` 的 `qstream` 与 `theories/XH3.v` 的 `rs0`，待决字段段那一条仍在 `theories/HSH3Blk.v` 的 `cut_blocked_state`。
+
 <!-- entry architecture-relations 7654 -->
 `theories/HSH3Msg.v`（HS668）把帧层的切分规则接到 HS 线的见证上：切分本身是 `theories/HFH3Frames.v` 的 `step`、`consume`、`scan` 与 `next_is_interim` 的推论，写方一侧的事件序列取自 `theories/HSH3One.v` 的 `said_events`，读方一侧的 DATA 取自 `theories/HSH3Inst.v` 的 `heard`，交付出的字段直接读 `theories/HFXH3Free.v` 的 `XDec` 事件，三条执行分别落在 `theories/HSH3Fit.v` 的 `fit_t`、`theories/HSH3Mix.v` 的 `mix_t` 与 `theories/HSH3Cut.v` 的 `cut_t` 上，具体消息引用 `theories/HFH3Examples.v` 的 `query`／`answer`、`theories/HSH3Two.v` 的 `q2` 与 `theories/HSH3Mix.v` 的 `a4`。
 
@@ -3559,6 +3582,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 9081 -->
+- 想知道「读方手里到底有没有这条消息、它由哪些读取构成」：读 `theories/HSH3Read.v` 的 `reads_as` 与 `reads_as_sound`，三态看 `ReaderNone`／`ReaderPart`／`ReaderWhole`，交付时间与结构的分离看 `fit_delivery_after_data`，存在性谓词与取消那条执行看 `theories/HSH3Hold.v` 的 `ReaderMessageExists` 与 `cut_zero_writer_whole_reader_none`，再看 [`hs-vi-c-h3read-v1.md`](hs-vi-c-h3read-v1.md) 第二节到第七节。
 
 <!-- entry guide-paths 9069 -->
 - 想知道「哪些读取构成同一条 HTTP 消息」：读 `theories/HSH3Msg.v` 的 `one_instance_per_direction` 与 `content_pieces`，读方那一侧看 `reader_instance` 与 `reader_instances`，写方装得出而读方没有实例的那种执行看 `cut_zero_no_instance`，再看 [`hs-vi-c-h3msg-v1.md`](hs-vi-c-h3msg-v1.md) 第一节到第五节。
@@ -4708,6 +4734,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4346 -->
+### `theories/HSH3Read.v`、`theories/HSH3Hold.v`
+
+`HSH3Read.dlv_of_sound`、`HSH3Read.read_evs_sound`、`HSH3Read.reads_as_sound`、`HSH3Read.reader_part_not_whole`、`HSH3Read.reader_none_not_part`、`HSH3Read.reader_none_not_whole`、`HSH3Read.fit_reader_streams`、`HSH3Read.fit_reader_whole`、`HSH3Read.fit_delivery_after_data`、`HSH3Read.mix_reader_streams`、`HSH3Read.cut_reader_zero_none`、`HSH3Read.cut_reader_four`、`HSH3Read.split_cases`、`HSH3Read.split_unique`、`HSH3Read.one_instance_unique`；`HSH3Hold.ended_quiet`、`HSH3Hold.ended_pieces`、`HSH3Hold.content_to_ended`、`HSH3Hold.await_ended`、`HSH3Hold.read_heads_ge`、`HSH3Hold.head_positions_rise`、`HSH3Hold.read_evs_heads`、`HSH3Hold.read_heads_are_heads`、`HSH3Hold.fit_reader_message`、`HSH3Hold.cut_zero_writer_whole_reader_none`。
 
 <!-- entry theorems-lines 4334 -->
 ### `theories/HSH3Msg.v`
