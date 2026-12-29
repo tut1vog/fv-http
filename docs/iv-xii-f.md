@@ -28,7 +28,7 @@
 | 核心事实 | `TRCommon.fact`：`Says`、`Answers`、`Relays`、`Own`、`Stray`、`Exits` |
 | 独立失步的行为 | `TRDesync.deed` |
 | 所依据的提交 | main `4e77dbe7`（PR 990 合入）：`TRCommon.Core` 为五项，`k_life` 已移出 |
-| 冻结提交 | SD 2.0 的正式冻结提交号由冻结报告登记；冻结的定义与本文所用的两个类型相同 |
+| 冻结提交 | `4f51503e525283cc3dfd6dd337d8fc85eee083ea`（SD-TR 给出，含 PR 989 与 990；冻结报告见 PR 993）。所用的两个类型与上面相同 |
 
 按用户 2026-12-29 的裁决：
 
