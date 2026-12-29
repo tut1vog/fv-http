@@ -38,7 +38,8 @@
 
     One connection of HTTP/1.1, one response at a time.  Content in chunks
     is not here: the text of a response is its head and then its content.
-    No condition here speaks of safety. *)
+    No condition here speaks of safety, and none asks that the frame is the
+    one that the fields say: that is [HXGrowFrame.SRun]. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec Response HFOctets HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets QARead QAKeep QARecv HXWrite HXReply HXPledge HXFinal.
 Import ListNotations.
@@ -74,6 +75,9 @@ Inductive iev := IEv (e : hev) | IStart (op : opening) | IAppend (k : nat * nat)
 Record ist := mkIst { i_two : cconn * sconn; i_gen : gen }.
 Definition ifresh : ist := mkIst jfresh Idle.
 
+(** What is begun has only the status and the fields: [op_rsp] has no
+    content and no trailers ([bg_rsp]), so the event does not tell what the
+    content is going to be. *)
 (** While it is under way the head and what was added are to be written; it
     is on record only when it is finished. *)
 Definition begin (op : opening) (s : sconn) : sconn :=
@@ -92,7 +96,8 @@ Record Begun (op : opening) (s : sconn) : Prop := mkBegun {
   bg_left : s_left s = []; bg_write : s_write s = WOpen;
   bg_num : op_num op = s_done s; bg_ord : op_ord op = len (s_pre s); bg_at : op_at op = len (s_out s);
   bg_view : op_view op = sview s; bg_body : op_body op = [];
-  bg_place : match op_place op with At a => nth_error (s_log s) (s_done s) = Some a | Before q _ => s_mode s = Bodying q /\ s_done s = len (s_log s) end }.
+  bg_place : match op_place op with At a => nth_error (s_log s) (s_done s) = Some a | Before q _ => s_mode s = Bodying q /\ s_done s = len (s_log s) end;
+  bg_rsp : op_rsp op = with_body (op_rsp op) [] }.
 
 Section Run.
 Variables (hd : hrule) (g : rules) (c : ccfg) (d : scfg).
@@ -178,7 +183,7 @@ Proof.
     + econstructor; [exact R'|]. destruct x as [|op|op]; [exact S|..]; destruct b as [k s]; [destruct G as (G & _)|]; destruct (fill_step op u _ _ _ _ G S) as (k' & s' & -> & S'); exact S'.
     + apply like_ev; [exact K|]. destruct x; [now right|left; apply G|left; exact G].
   - destruct (IH [] eq_refl) as (t' & R' & [K1 K2 K3]). cbn [map flat_map] in *. rewrite app_nil_r in K2, K3. unfold filled in R'. cbn [i_gen i_two fst snd] in *. pose proof (reply_both _ _ _ _ _ (hrun_strip _ _ _ _ _ _ R')) as (Bg & _). cbn [fst snd] in Bg.
-    unfold filled. cbn [i_gen i_two fst snd]. rewrite (fill_begin _ _ _ B). destruct L as (_ & L). cbn zeta in L. destruct B as [B1 B2 B3 B4 B5 B6 B7 B8]. unfold op_last. destruct (op_place op) as [a|q f] eqn:P.
+    unfold filled. cbn [i_gen i_two fst snd]. rewrite (fill_begin _ _ _ B). destruct L as (_ & L). cbn zeta in L. destruct B as [B1 B2 B3 B4 B5 B6 B7 B8 _]. unfold op_last. destruct (op_place op) as [a|q f] eqn:P.
     + exists (t' ++ [HX (XsAnswer (op_num op) [op_inst op u] (op_cl op))]). split.
       * econstructor; [exact R'|]. split; [reflexivity|]. split; [|split; [exact Bg|reflexivity]]. split; [|split; [exact B2|]]; [split; [exact B1|]; split; [exact B3|]; cbn; rewrite <- B4, <- B5; reflexivity|].
         exists a. split; [exact B8|]. cbn [fst snd]. rewrite <- B6. exact L.
@@ -260,7 +265,7 @@ Proof. intros R C. econstructor; [exact R|]. now constructor. Qed.
     given in steps, with any cuts, and it comes to the same state. *)
 Theorem answer_in_steps t k s i r h f vs cl b' : IRun t (mkIst (k, s) Idle) -> let x := mkRinst i (len (s_pre s)) (with_body r (concat vs)) (h ++ concat vs) (len (s_out s)) in
   HStep hd g c d (k, s) (HX (XsAnswer i [x] cl)) b' -> Fits f cl (concat vs) -> exists a, nth_error (s_log s) i = Some a /\
-  let op := mkOpening i (len (s_pre s)) (len (s_out s)) (At a) (sview s) r h f cl [] in
+  let op := mkOpening i (len (s_pre s)) (len (s_out s)) (At a) (sview s) (with_body r []) h f cl [] in
   IRun (t ++ IStart op :: map (IAppend (op_key op)) vs ++ [IFinish (grown op (concat vs))]) (mkIst b' Idle).
 Proof.
   intros R x (_ & (((L & N & _) & W & a & A & An) & _ & ->)) F. exists a. split; [cbn in N, A; rewrite N; exact A|]. intros op.

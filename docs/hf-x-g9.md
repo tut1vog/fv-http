@@ -1,6 +1,6 @@
 # HF-X 补充：响应增量生成语义（G9，来自 IV-O437）
 
-IV 线在 IV980 中指出，HF-X 的服务器一次给出响应全文：响应写到一半时，下一个八位组已经固定，不能承载正在转发、正文尚未到达的响应。用户批准由 HF 实现。证明在四个文件中，没有未完成的证明，不依赖公理：
+IV 线在 IV980 中指出，HF-X 的服务器一次给出响应全文：响应写到一半时，下一个八位组已经固定，不能承载正在转发、正文尚未到达的响应。用户批准由 HF 实现。证明在六个文件中，没有未完成的证明，不依赖公理：
 
 | 文件 | 编号 | 内容 |
 | --- | --- | --- |
@@ -8,6 +8,8 @@ IV 线在 IV980 中指出，HF-X 的服务器一次给出响应全文：响应�
 | `theories/HXGrowStd.v` | HFX123 | HF 的响应规则下，正文内容不受限制 |
 | `theories/HXGrowFact.v` | HFX124–HFX127 | 只追加；身份；三种结局；两种未来；边界承诺；最终性；截断 |
 | `theories/HXGrowEx.v` | HFX128 | 全部标准规则下的实例 |
+| `theories/HXGrowFrame.v` | HFX132–HFX133 | 定界标签与响应字段一致；标签正确的执行 `SRun`；已生成、已写出、对端已看到结束 |
+| `theories/HXGrowFrameEx.v` | HFX134 | 定长响应发送后关闭连接；错误标签的反例 |
 
 属于差分执行语义。HF、HF-X、QA、IV、SD 的定义与定理都没有改动，这里的执行不表示 RFC 允许。规则只描述执行，没有写入 SD 的安全要求。
 
@@ -41,6 +43,29 @@ IV 线在 IV980 中指出，HF-X 的服务器一次给出响应全文：响应�
 
 响应生成期间，双方的读取、到达、客户端的请求等事件照常发生；服务器不能同时给出另一个响应，也不能关闭连接，要先放弃（`HXGrowFact.shut_after`）。放弃之后不再生成任何内容（`HXGrowFact.stopped_stays`）。
 
+**开始事件不携带正文。** `op_rsp` 只有状态与字段，正文与 trailer 必须为空（`Begun` 的 `bg_rsp`），所以从 `IStart` 看不出将来的正文（HF-F342）。
+
+### 定界标签与响应字段一致（HF-F341）
+
+`Fits` 只要求正文符合所选标签，不检查标签是否正确。服务器发完响应后关闭连接（`op_cl`），不等于响应以关闭连接定界。`HXGrowFrame.FrameAgrees m r f` 按 RFC 9112 §6.3 的次序（`HFOctets.rsp_kind`），由请求方法、状态码与响应字段决定标签：
+
+| 标签 | 条件 |
+| --- | --- |
+| `FNone` | 该方法与状态码下没有正文 |
+| `FLen n` | 有正文，没有 `Transfer-Encoding`，`Content-Length` 的值是 `n` |
+| `FClose` | 有正文，只能以关闭连接结束 |
+
+| 结论 | 定理 |
+| --- | --- |
+| 一致的标签至多一个，且与正文、是否关闭连接无关 | `HXGrowFrame.agree_one`、`HXGrowFrame.length_agrees` |
+| 有 `Content-Length` 而没有 `Transfer-Encoding` 时，标签不可能是 `FClose` | `HXGrowFrame.length_not_close` |
+| HF 的响应规则允许的每个非分块响应，都有一致的标签，正文也符合它 | `HXGrowFrame.label_fits`、`HXGrowFrame.right_label` |
+| 标签一致时，它就是八位组实际结束的方式：`FClose` 对应 `ByClose`，其余自行结束 | `HXGrowFrame.right_octets`、`HXGrowFrame.finish_octets` |
+
+标准执行域是 `HXGrowFrame.SRun`：`IRun` 的执行，且每个 `IStart` 的标签都一致。生成中、已结束、已中止的响应因此都有一致的标签（`right_under`、`right_end`），带 `Content-Length` 的响应不会以 `FClose` 出现（`no_false_close`）。原有执行都在其中（`srun_embed`）；标准规则下一次给出的非分块响应，都可以用一致的标签逐步生成，到达同一状态（`right_steps`）。
+
+`IRun` 本身没有收紧，差分执行仍可以使用不一致的标签。`HXGrowFrameEx.mislabelled` 说明后果：同一个定长响应误标为 `FClose` 后，正文已经齐全仍可以中止；这条执行不在 `SRun` 中。**讨论标准行为时应当使用 `SRun`**，第四、五节关于 `FLen`、`FClose` 的结论只有在标签一致时才对应真实的分帧。
+
 ## 三、与原执行的对应
 
 用户没有要求每条增量执行都投影回 `XRun`。结论分两种情形：
@@ -68,7 +93,22 @@ IV 线在 IV980 中指出，HF-X 的服务器一次给出响应全文：响应�
 
 - **发送方。** 有确定长度的响应写出第一个八位组后，结束位置已经确定，即使正文还没有生成（`HXGrowFact.Frame_pledge`）。它保留（`frame_kept`）；若响应结束，就结束在那里（`frame_finish`）；在每一条对应的原执行中，它正是 `HXPledge.Sender_pledge`（`frame_sender`）。以关闭连接结束的响应没有这种承诺，因为位置确实尚未确定。
 - **读取方。** `HXGrowFact.IReader_pledge` 与 `HXPledge.Reader_pledge` 的三点相同，“此后”改指增量执行。形成后保留且唯一（`ipledged_kept`、`ipledged_one`），充分条件也相同（`iserver_settled`、`iclient_settled`）。没有证明它与原执行中的承诺相同，因为两者考虑的后续执行不同。
-- **最终性。** `HXGrowFact.Grown_final` 在响应**结束时**成立，未完成或已中止的响应没有给出最终响应（`open_not_final`）。没有未完成的响应时，它就是 `HXFinal.Server_final`（`final_whole`），标准规则下与 `vdone` 一致（`grown_vdone`）。客户端的 `HXReply.Client_final` 读自连接上的事件，直接适用于 `HXGrow.wire t`。
+- **最终性。** `HXGrowFact.Grown_final` 在响应**生成结束时**成立，未完成或已中止的响应没有给出最终响应（`open_not_final`）。没有未完成的响应时，它就是 `HXFinal.Server_final`（`final_whole`），标准规则下与 `vdone` 一致（`grown_vdone`）。客户端的 `HXReply.Client_final` 读自连接上的事件，直接适用于 `HXGrow.wire t`。
+
+### 三个不同的事实（HF-F343）
+
+| 事实 | 定义 | 说明 |
+| --- | --- | --- |
+| 服务器已生成完整响应 | `IFinish`、`HXGrowFact.Grown_final` | 可能还没有写出 |
+| 全部八位组已写出 | `HXGrowFrame.Written_out` | 客户端可能还没有收到 |
+| 客户端已有的内容足以确定结束位置 | `HXGrowFrame.Seen_end` | 无正文或定长：收到该长度的八位组；以关闭结束：看到连接正常关闭 |
+
+- 定长时，客户端看到结束，则全部八位组已写出，且响应没有被中止（`HXGrowFrame.seen_length`）。
+- 以关闭结束时，客户端看到结束，则服务器已停止写出，写出的内容已全部到达，响应已结束**或已中止**（`HXGrowFrame.seen_close`）；客户端不能分辨是哪一种。
+- 服务器刚结束这样一个响应时，客户端必定还没有看到结束（`HXGrowFrame.finish_unseen`）。
+- 三者都不会被撤回（`HXGrowFrame.three_kept`）；`HXGrowFrameEx.three_apart` 说明它们依次成立，前一个成立时后一个可以不成立。
+
+下游不能把 `Grown_final` 当作第三种事实。
 
 ## 六、实例
 
@@ -81,15 +121,24 @@ IV 线在 IV980 中指出，HF-X 的服务器一次给出响应全文：响应�
 | `or_given_up` | 同一条执行也可以中止并关闭；此后连接上永远没有完整的响应，也没有最终响应 |
 | `not_at_once` | 一次给出全文的执行不能同时延续到两种正文 |
 
+`HXGrowFrameEx`：响应带 `Connection: close` 与 `Content-Length: 3`，发送后关闭连接，规则仍全部取标准值。
+
+| 定理 | 内容 |
+| --- | --- |
+| `closing_right`、`closing_only` | 它的标签是 `FLen 3`，没有别的 |
+| `closing_run` | 可达且属于 `SRun`；客户端在连接关闭之前已读到完整响应，之后服务器关闭写方向，客户端看到结束 |
+| `mislabelled` | 误标为 `FClose` 时仍是 `IRun` 的执行，但不属于 `SRun` |
+
 ## 七、怎样使用
 
 - 差分执行保存为 `HXGrowFact.gexec`：五条基础规则、头部规则、双方配置与带生成步骤的事件，`GRuns E x` 表示可达。原来的 `HXPledge.exec` 由 `of_exec` 嵌入（`gexec_embed`）。
+- 描述标准行为时，用 `SRun` 并对每个 `IStart` 证明 `HXGrowFrame.Right`；实现的定界决策应当对应到 `FrameAgrees`，不能由“发送后关闭连接”推出 `FClose`。
 - 描述正在转发的响应：用 `IStart` 确定头部，每收到上游一段就 `IAppend` 一次，用 `grow_on` 一次证明多段。
 - 状态 `i_gen` 说明有没有未完成的响应；`HXGrow.generated t` 是已生成的八位组，`outs ToClient (wire t)` 是已写出的八位组。
 
 ## 八、边界
 
-- 只有 HTTP/1.1 一条连接的响应方向，一次生成一个响应。没有 chunked、HTTP/2、HTTP/3，也没有代理的联合执行；正文与上游到达内容的关系由使用者（IV-XII-E）建立。
+- 只有 HTTP/1.1 一条连接的响应方向，一次生成一个响应。没有 chunked（分块编码的响应没有一致的标签，不在 `SRun` 的非空性结论内）、HTTP/2、HTTP/3，也没有代理的联合执行；正文与上游到达内容的关系由使用者（IV-XII-E）建立。
 - 响应的八位组是头部加正文。规则取标准值时，带 `Transfer-Encoding` 的响应不在 `HXGrowStd` 的定理范围内。
 - 与 G2（写到一半放弃后，在同一连接上开始下一个）协同设计：`IAbort` 提供了“写出方知道自己没写完”这一事实。中止后仍不能开始下一个响应，G2 的这一部分没有做。
 - 与 G4（`theories/HXOrder.v`）没有合并：这里仍按次序回答。

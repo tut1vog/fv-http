@@ -330,6 +330,8 @@
 | `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
 | `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
 | `theories/HXGrowEx.v` | HFX128（G9）：标准规则下写到一半的响应，可以接任何余下正文或中止 |
+| `theories/HXGrowFrame.v` | HFX132–HFX133（G9，HF-F341、HF-F343）：定界标签与方法、状态码、响应字段一致；标签正确的执行 `SRun`；已生成、已写出、对端已看到结束 |
+| `theories/HXGrowFrameEx.v` | HFX134（G9）：定长响应发送后关闭连接，标签仍是定长；误标为以关闭结束的执行 |
 | `theories/HXReply.v` | HFX99–HFX103（G3、G6）：响应写出规则与最终性规则可替换；取标准值时与 `HXWrite.WRun`、`XRun` 双向相同；`Client_final`，以及表示结算的 `Server_done` |
 | `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead`；`exec` 把规则、配置与事件一起保存 |
 | `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同 |

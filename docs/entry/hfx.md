@@ -388,14 +388,14 @@
 - 想描述上游是 HTTP/2 或 HTTP/3 的代理：读 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)（HF-X-IX）。先读第一节的接口表与第八节的边界，再读 `theories/HFXBack.v` 的 `back`、`BStep` 与 `one_source`；具体执行从 `theories/HFXBackEx.v` 的 `story2` 与 `h2_whole` 读起。
 
 <!-- entry results-main 1505 -->
-- **HF-X 补充：响应增量生成语义（G9，HFX120–HFX128），待评审。** 应 IV-O437 的要求，服务器可以先确定响应的头部与定界方式，再逐次增加当时才确定的正文，最后结束或中止（`HXGrow.IRun`）。属于差分执行语义，标准语义没有改动。原有执行都可嵌入（`HXGrow.grow_embed`）；没有未完成的响应时，对应到规则与终态都相同的原执行（`HXGrow.grow_whole`）。同一条写到一半的执行可以继续到任何能完成它的正文（`HXGrowFact.two_futures`），标准规则下包括任何等长的正文（`HXGrowStd.any_length`）；一次给出全文的执行做不到（`HXGrowFact.whole_fixed`）。完整结束、中止与连接提前关闭是三个不同的事实。见 [`hf-x-g9.md`](hf-x-g9.md)。
+- **HF-X 补充：响应增量生成语义（G9，HFX120–HFX128、HFX132–HFX134），待复审。** 应 IV-O437 的要求，服务器可以先确定响应的头部与定界方式，再逐次增加当时才确定的正文，最后结束或中止（`HXGrow.IRun`）。属于差分执行语义，标准语义没有改动。原有执行都可嵌入（`HXGrow.grow_embed`）；没有未完成的响应时，对应到规则与终态都相同的原执行（`HXGrow.grow_whole`）。同一条写到一半的执行可以继续到任何能完成它的正文（`HXGrowFact.two_futures`），标准规则下包括任何等长的正文（`HXGrowStd.any_length`）；一次给出全文的执行做不到（`HXGrowFact.whole_fixed`）。完整结束、中止与连接提前关闭是三个不同的事实。标准执行域 `HXGrowFrame.SRun` 要求定界标签与方法、状态码和响应字段一致，标签因此就是八位组实际结束的方式（`HXGrowFrame.finish_octets`）。见 [`hf-x-g9.md`](hf-x-g9.md)。
 
 <!-- entry results-proved 1705 -->
-- HF-X 补充 G9：响应逐步生成的执行，原有执行可嵌入；写出的内容总是已生成内容的前缀（`HXGrow.written_generated`）；每个响应编号唯一，至多结束一次（`HXGrowFact.start_once`、`HXGrowFact.end_once`）；有确定长度的响应开始写出后，结束位置已确定（`HXGrowFact.frame_finish`）；没有未完成的响应时，标准规则下最终性与 `vdone` 一致（`HXGrowFact.grown_vdone`）。全部不含公理。
+- HF-X 补充 G9：响应逐步生成的执行，原有执行可嵌入；写出的内容总是已生成内容的前缀（`HXGrow.written_generated`）；每个响应编号唯一，至多结束一次（`HXGrowFact.start_once`、`HXGrowFact.end_once`）；有确定长度的响应开始写出后，结束位置已确定（`HXGrowFact.frame_finish`）；没有未完成的响应时，标准规则下最终性与 `vdone` 一致（`HXGrowFact.grown_vdone`）；标准响应规则下，每个非分块响应都有唯一一致的定界标签（`HXGrowFrame.right_label`、`HXGrowFrame.agree_one`）。全部不含公理。
 
 <!-- entry theorems-lines 3905 -->
 
-## HF-X 补充：响应增量生成语义（G9，HFX120–HFX128）
+## HF-X 补充：响应增量生成语义（G9，HFX120–HFX128、HFX132–HFX134）
 
 见 [`hf-x-g9.md`](hf-x-g9.md)。
 
@@ -416,16 +416,21 @@
 | `HXGrowFact.open_not_final`、`HXGrowFact.final_whole`、`HXGrowFact.grown_vdone` | 未完成的响应没有给出最终响应；其余情形与 `HXFinal.Server_final`、`vdone` 一致 | 后两条要求没有未完成或已中止的响应；最后一条要求标准规则 |
 | `HXGrowEx.open_to_all`、`HXGrowEx.or_given_up`、`HXGrowEx.not_at_once` | 同一条写到一半的执行，可以以任何两个字节结束，也可以中止；一次给出全文的执行不能 | 全部标准规则的实例 |
 | `HXGrowEx.close_alike` | 以关闭结束的响应，结束与中止在连接上相同 | 任意规则 |
+| `HXGrowFrame.agree_one`、`HXGrowFrame.length_not_close`、`HXGrowFrame.length_agrees` | 与响应字段一致的定界标签至多一个；有 `Content-Length` 时不是以关闭结束 | 后两条要求没有 `Transfer-Encoding`；最后一条还要求该方法与状态码下有正文 |
+| `HXGrowFrame.right_label`、`HXGrowFrame.right_steps` | 标准规则允许的响应都有一致的标签；一次给出的响应可以用它逐步生成 | 响应规则取标准值；响应不是分块编码 |
+| `HXGrowFrame.right_octets`、`HXGrowFrame.finish_octets`、`HXGrowFrame.no_false_close` | 标签一致时，它就是八位组实际结束的方式 | 前两条要求响应规则取标准值；后两条要求执行属于 `SRun` |
+| `HXGrowFrame.seen_length`、`HXGrowFrame.seen_close`、`HXGrowFrame.finish_unseen` | 已生成、已写出、对端已看到结束三者的关系 | 无 |
+| `HXGrowFrameEx.closing_run`、`HXGrowFrameEx.closing_only`、`HXGrowFrameEx.mislabelled` | 定长响应发送后关闭，标签仍是定长；误标的执行不属于 `SRun` | 全部标准规则的实例 |
 
 <!-- entry limitations-scope 3799 -->
 
-- **响应增量生成语义（HF-X 补充 G9）**：只涉及 HTTP/1.1 一条连接的响应方向，一次生成一个响应，不含 chunked、HTTP/2、HTTP/3 与代理的联合执行。中止后不能在同一连接上开始下一个响应（G2 的这一部分没有做），也没有与错序写出（G4）合并。读取方的承诺 `HXGrowFact.IReader_pledge` 以增量执行的后续定义，没有证明它与 `HXPledge.Reader_pledge` 相同。`HXGrow.grow_back` 选出的原执行只用于证明，不表示服务器事先知道全文。
+- **响应增量生成语义（HF-X 补充 G9）**：只涉及 HTTP/1.1 一条连接的响应方向，一次生成一个响应，不含 chunked、HTTP/2、HTTP/3 与代理的联合执行。中止后不能在同一连接上开始下一个响应（G2 的这一部分没有做），也没有与错序写出（G4）合并。读取方的承诺 `HXGrowFact.IReader_pledge` 以增量执行的后续定义，没有证明它与 `HXPledge.Reader_pledge` 相同。`HXGrow.grow_back` 选出的原执行只用于证明，不表示服务器事先知道全文。`HXGrow.IRun` 不检查定界标签是否正确，讨论标准行为要用 `HXGrowFrame.SRun`；分块编码的响应没有一致的标签。
 
 <!-- entry roadmap-done 2305 -->
-| HF-X 补充：响应增量生成语义（G9，IV-O437，HFX120–HFX128），待评审 | 先定头部与定界，再逐次增加正文；原执行可嵌入；同一前缀承接不同正文；结束、中止、提前关闭分开；边界承诺与最终性 | [`hf-x-g9.md`](hf-x-g9.md) |
+| HF-X 补充：响应增量生成语义（G9，IV-O437，HFX120–HFX128、HFX132–HFX134），待复审 | 先定头部与定界，再逐次增加正文；原执行可嵌入；同一前缀承接不同正文；结束、中止、提前关闭分开；边界承诺与最终性 | [`hf-x-g9.md`](hf-x-g9.md) |
 
 <!-- entry architecture-relations 7365 -->
-| 一次给出全文的执行 → 响应增量生成的执行 → IV-XII | 已证：原执行可嵌入；没有未完成的响应时对应到规则与终态相同的原执行；其他情形对每一种完成方式各有一条 | `theories/HXGrow.v`、`theories/HXGrowStd.v`、`theories/HXGrowFact.v`、`theories/HXGrowEx.v` | 正文与上游到达内容的关系由 IV-XII-E 建立 |
+| 一次给出全文的执行 → 响应增量生成的执行 → IV-XII | 已证：原执行可嵌入；没有未完成的响应时对应到规则与终态相同的原执行；其他情形对每一种完成方式各有一条 | `theories/HXGrow.v`、`theories/HXGrowStd.v`、`theories/HXGrowFact.v`、`theories/HXGrowEx.v`、`theories/HXGrowFrame.v`、`theories/HXGrowFrameEx.v` | 正文与上游到达内容的关系由 IV-XII-E 建立 |
 
 <!-- entry guide-paths 8625 -->
 - 想描述头部已写出、正文还在到达的响应：读 [`hf-x-g9.md`](hf-x-g9.md)。先读第二节的四个事件，再读 `theories/HXGrow.v` 的 `IStep`、`grow_back` 与 `grow_on`；实例从 `theories/HXGrowEx.v` 的 `open_to_all` 读起。

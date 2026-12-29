@@ -36,7 +36,7 @@ Local Abbreviation run := (IRun hstd g0 cl2 origin2).
 Definition head3 : bytes := firstn (len ok3 - 3) ok3.
 Definition first1 : bytes := firstn 1 (rsp_body ok3_r).
 Definition rest2 : bytes := skipn 1 (rsp_body ok3_r).
-Definition op3 : opening := mkOpening 0 0 0 (At (Took qa)) (mkSgiven [] false (1 = 1)) ok3_r head3 (FLen 3) false [].
+Definition op3 : opening := mkOpening 0 0 0 (At (Took qa)) (mkSgiven [] false (1 = 1)) (with_body ok3_r []) head3 (FLen 3) false [].
 Definition asks : list iev := map (fun e => IEv (HX e)) [XcStart 0 qa ga 0; XcWrite ga; XsArrive ga; XsTake 0 (Took qa) 0 (len ga) Reading false].
 Definition half (op : opening) : list iev := asks ++ [IStart op; IAppend (0, 0) first1; IEv (HX (XsWrite (head3 ++ first1))); IEv (HX (XcArrive (head3 ++ first1)))].
 
