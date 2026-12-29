@@ -326,6 +326,11 @@
 | `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
 | `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
+| `theories/HXReply.v` | HFX99–HFX103（G3、G6）：响应写出规则与最终性规则可替换；取标准值时与 `HXWrite.WRun`、`XRun` 双向相同；`Client_final`，以及表示结算的 `Server_done` |
+| `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead`；`exec` 把规则、配置与事件一起保存 |
+| `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同 |
+| `theories/HXFinal.v` | HFX118（G6）：服务器给出最终响应的事实 `Server_final`，与结算分开；标准规则下与 `pre_final`、`vdone` 一致 |
+| `theories/HXFinalEx.v` | HFX119：提前给出最终响应而双方一致的执行；双方对同一响应的最终性认定不同的执行 |
 | `theories/HXWrite.v` | HFX93–HFX97（G1）：可替换的请求写出规则；取合规规则时与 `QARecv.RRun`、`XRun` 双向相同；任意规则下的一般性质；代理的联合执行 |
 | `theories/HXWriteEx.v` | HFX98（G1）：两端结束位置不同则 SD 核心条件不成立；不合规写法可达；一个请求被读成两个 |
 | `theories/HFXBudget.v` | HFX109–HFX111：HTTP/3 合规的加强条件 `H3Budgeted`，阻塞流上限取自 SETTINGS；推出 `H3Conforms`；两端上限相同 |
