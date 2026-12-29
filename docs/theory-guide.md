@@ -787,6 +787,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想看一条**真的在编码和解码**的 HTTP/3 交换：读 `theories/HSH3Fit.v` 的 `fit_t`（50 个事件）与 `fit_compliant_exchange`（本轮验收合成的一条），阻塞看 `fit_blocks_then_delivers`，执行域为什么不再需要 `CountWindow` 看 `H3Fit` 与 `fit_window`，再看 [`hs-vi-c-h3fit-v1.md`](hs-vi-c-h3fit-v1.md) 第三节与第八节。
 - 想知道「同一个字段段会不会被交付两次」：读 `theories/HSH3Once.v` 的 `src_inv`（四项不变式）与 `delivered_once`，放弃流那一条看 `stays_gone` 与 `abandoned_not_delivered`，再看 [`hs-vi-c-h3once-v1.md`](hs-vi-c-h3once-v1.md) 第二节与第四节。
 - 想知道「位置」在流上到底对应哪一段字节：读 `theories/HSH3Byte.v` 的 `span_start`、`span_stop` 与 `place_bytes`，不重叠看 `place_once`，具体数字看 `fit_client_spans`，再看 [`hs-vi-c-h3byte-v1.md`](hs-vi-c-h3byte-v1.md) 第二节到第四节。
+- 想看「一条流被阻塞时另一条流照常走完」：读 `theories/HSH3Mix.v` 的 `mix_t` 与 `mix_answers_in_reverse`、`mix_blocked_does_not_block`，两条流为什么是异质的看 `mix_blocked_vs_static`，再看 [`hs-vi-c-h3mix-v1.md`](hs-vi-c-h3mix-v1.md) 第二节与第三节。
 <!-- END entry guide-paths -->
 
 
