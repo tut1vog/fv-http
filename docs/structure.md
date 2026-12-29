@@ -332,6 +332,8 @@
 | `theories/HXPledge.v` | HFX104–HFX107（G5）：发送方与读取方的边界承诺；客户端读到响应头部的事件 `HHead` |
 | `theories/HFXBudget.v` | HFX109–HFX111：HTTP/3 合规的加强条件 `H3Budgeted`，阻塞流上限取自 SETTINGS；推出 `H3Conforms`；两端上限相同 |
 | `theories/HFXBudgetEx.v` | HFX112：满足加强条件的执行；满足 `H3Conforms` 而不满足加强条件的执行 |
+| `theories/HXOrder.v` | HFX113–HFX116（G4）：响应的生成与写出分开；回答次序可替换，取标准值时与 `HXReply.GRun` 双向相同；来源、写出位置、客户端归属三个独立事实 |
+| `theories/HXOrderEx.v` | HFX117（G4）：顺序、并发而顺序交付、错序、内容相同而错序的执行；连接上的事件不能确定来源 |
 | `theories/HXPledgeEx.v` | HFX108：两方承诺的边界可以不同；客户端先于服务器认定最终响应 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |

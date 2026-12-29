@@ -412,7 +412,7 @@
 
 <!-- entry limitations-scope 3799 -->
 
-- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出见 [`hf-x-g356.md`](hf-x-g356.md)；服务器按次序回答、写到一半放弃、代理不知道的多余请求仍按 HF-X（缺口 G4、G2、G7，没有做）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
+- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出见 [`hf-x-g356.md`](hf-x-g356.md)；放开回答次序的执行见 [`hf-x-g4.md`](hf-x-g4.md)；写到一半放弃、代理不知道的多余请求仍按 HF-X（缺口 G2、G7，没有做）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
 
 <!-- entry roadmap-done 2301 -->
 | HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审 | 写出方可写任意八位组；合规执行作为特例双向对应；任意规则下的一般性质；代理联合执行；最小见证；G2 至 G7 的评估 | [`hf-x-g1.md`](hf-x-g1.md) |
@@ -496,3 +496,38 @@
 
 <!-- entry guide-paths 8623 -->
 - 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。
+
+<!-- entry results-main 1504 -->
+- **HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），待评审。** 属于差分执行语义，标准语义与先进先出定理没有改动。服务器生成响应与写出响应成为两个事件，回答次序是可替换的规则（`HXOrder.ORun`），取标准次序时与原来的执行双向相同（`HXOrder.order_std`、`HXOrder.std_order`）。来源（`HXOrder.Made`）、写出位置与客户端的归属（`HXOrder.Credited`）互不推导。读写与分帧都合规、只有次序不同时，有执行把一个请求的响应归给另一个请求；两条响应内容相同时，连接上的事件与正确配对的执行逐项相同（`HXOrderEx.no_look`）。见 [`hf-x-g4.md`](hf-x-g4.md)。
+
+<!-- entry results-proved 1704 -->
+- HF-X 补充 G4：回答次序可替换的执行，取标准次序时与 `HXReply.GRun` 双向相同；写出的每个响应恰有一个来源，并在写出之前已为已取走的请求生成（`HXOrder.source_some`、`HXOrder.source_once`、`HXOrder.made_before`）；验收的四种对照执行都可达（`HXOrderEx.straight_run`、`HXOrderEx.ahead_run`、`HXOrderEx.crossed_run`、`HXOrderEx.alike_run`）。全部不含公理。
+
+<!-- entry theorems-lines 3904 -->
+
+## HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117）
+
+见 [`hf-x-g4.md`](hf-x-g4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXOrder.order_std`、`HXOrder.std_order` | 取标准次序时与 `HXReply.GRun` 双向相同 | 次序规则取 `in_order` |
+| `HXOrder.plain_run`、`HXOrder.order_more` | 去掉来源后是放宽响应内容条件的 `GRun` 执行；规则放宽，执行只增不减 | 无 |
+| `HXOrder.made_once`、`HXOrder.source_once`、`HXOrder.source_some`、`HXOrder.source_stays` | 写出的每个响应恰有一个来源，执行延长时不变 | 无 |
+| `HXOrder.made_before`、`HXOrder.one_place` | 写出之前已为已取走的请求生成；一个八位组只属于一个响应 | 无 |
+| `HXOrder.in_order_turn`、`HXOrder.once_each` | 标准次序下来源就是写出的次序；`each_once` 下每个请求至多回答一次 | 相应的次序规则 |
+| `HXOrderEx.straight_story`、`HXOrderEx.ahead_story`、`HXOrderEx.crossed_story`、`HXOrderEx.crossed_half_story`、`HXOrderEx.alike_story`、`HXOrderEx.cuts_agree` | 对照执行中每条响应的来源与归属；两端的请求边界一致 | 实例 |
+| `HXOrderEx.no_look`、`HXOrderEx.only_free` | 连接上的事件不能确定来源；错序执行在标准次序下不可达 | 实例 |
+
+<!-- entry limitations-scope 3794 -->
+
+- **响应来源与回答次序（HF-X 补充 G4）**：只涉及一条 HTTP/1.1 连接，没有代理一侧；没有多余的响应。`HXOrder` 只给出执行事实，不判断是否失步；“错序执行只违反 SD 核心的 `k_answer`”还没有证明，由 SD-TR 与 X-A 承担。
+
+<!-- entry roadmap-done 2304 -->
+| HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），待评审 | 生成与写出分开；回答次序可替换，标准值双向退回；三个独立事实；四种对照执行。后续：SD-TR 改用来源事实，X-A 完成 PH-42 见证 | [`hf-x-g4.md`](hf-x-g4.md) |
+
+<!-- entry architecture-relations 7364 -->
+| 五条规则可替换的执行 → 回答次序可替换的执行 → 响应来源 | 已证：标准次序双向退回 `HXReply.GRun`；来源唯一并保留 | `theories/HXOrder.v`、`theories/HXOrderEx.v` | SD 核心的 `Answers` 改取来源事实由 SD-TR 承担 |
+
+<!-- entry guide-paths 8624 -->
+- 想描述响应错序或归属错误：读 [`hf-x-g4.md`](hf-x-g4.md)。先读第二节的三个事实，再读 `theories/HXOrder.v` 的 `OStep` 与 `Made`；对照执行从 `theories/HXOrderEx.v` 的 `crossed_half` 读起。
