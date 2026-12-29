@@ -20,7 +20,7 @@
 
 `HSH3Mix.mix_blocked_vs_static`：流 0 的字段段在只有静态表时给 `Wait`（ric 2），流 4 的直接给 `Decoded q2`（ric 0）。所以两条流不是同一种流——一条必须等动态表，一条不必等。内容也不同：`HSH3Mix.mix_requests_differ`、`HSH3Mix.mix_responses_differ`。
 
-## 三、反序完成，而且阻塞流不挡别的流
+## 三、反序完成（帧与字段交付层），而且阻塞流不挡别的流
 
 执行被切成两段，`HSH3Mix.mix_phase1` = 31。在第一段结束时（`HSH3Mix.mix_upto4`，它是 `mix_t` 的前缀，`HSH3Mix.mix_upto4_prefix`）：
 

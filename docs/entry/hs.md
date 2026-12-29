@@ -342,18 +342,24 @@
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
 <!-- entry results-main 1776 -->
-### 登记：空闲连接上的 408，标准合规仍可能归属失步
+### 登记：空闲 408 被用作请求答复时的归属失步与来源缺失
 
-这一条不是 HS 自己的定理，是 SD-TR 线查出来、由 HS 登记的发现（用户裁决）。服务端在**空闲**连接上写出一个 408，当时没有任何请求；客户端或中间件随后把它当作**后发请求**的响应。参考定理在 TR 线：`TRKindEx.idle_astray`（HTTP/1.1 上游的完整代理执行，核心不成立，且是归属失步）、`TRVia2Idle.idle2_uncaused`、`TRVia2Idle.idle2_unknown` 与 `TRVia3Idle.idle3_uncaused`、`TRVia3Idle.idle3_unknown`（HTTP/2、HTTP/3 下没有请求的 408）。
+这一条不是 HS 自己的定理，是 SD-TR 线查出来、由 HS 登记的发现（用户裁决）。服务端在**空闲**连接上写出一个 408，当时没有任何请求；客户端或中间件随后把它当作**后发请求**的响应。下面逐条按 main 上的定理原文登记——973 之后同名定理的陈述有变化，引用一律以 main 的源码为准。
 
-登记时要说清三件事。**只生成或到达不算失步**：408 自己写出来、送到对端，都还不是失步；**被用作答复**时才算。**双方各自是否合规，以各自的规范依据为准**：TR 的执行模型不能证明完整的 RFC 符合性，所以这里不作「谁违规」的结论。**这是模型中的失步**，不是真实软件里的漏洞结论，也不是 PoC。
+- `TRKindEx.idle_astray`：下游与上游**都是 HTTP/1.1** 的完整代理执行。该执行同时满足 `TRKindEx.core1_` 不成立、`Desync (TRKindEx.deeds1_ …)` 成立、`TRKindEx.astray1_` 成立——也就是说，新版核心判定识别出了这条执行，独立定义的失步判定也判它失步。973 之前同名定理陈述的是旧核心**成立**，两者不可混用。
+- `TRVia2Idle.idle2_stray`：下游 HTTP/2、**上游 HTTP/1.1** 的代理执行。它陈述的是：每条上游连接 `Up_ok`，整体 `Core (All_ …)` 不成立，`InStep_ …` 不成立，而那个 408 被交付给客户端。它**没有**陈述 `Desync`。来源缺失另见 `TRVia2Idle.idle2_uncaused`。
+- `TRVia3Idle.idle3_stray`：下游 HTTP/3、**上游 HTTP/1.1**。它陈述的是：下游单独看核心成立（`Core (Dn3 …)`），上游 `Up_ok`，整体 `Core (All3 …)` 不成立、`InStep3 …` 不成立。同样**没有**陈述 `Desync`。来源缺失另见 `TRVia3Idle.idle3_uncaused`。
+
+因此要分清三类判定：**旧核心判定**（973 之前的陈述）、**独立的失步判定**（`Desync`，目前只有上面第一条明确给出）、**新版核心判定**（main 上的 `TRKindEx.core1_`）。后两条见证的上游都是 HTTP/1.1，所以它们**不是**纯 HTTP/2、纯 HTTP/3 的空闲响应见证，也不能被引用为「已证失步」。SD-TR 另有一条纯 HTTP/3 单连接的归属见证尚未合入 main，其中的响应也不是 408，等合入后再在这里登记。
+
+登记还要说清三件事。**只生成或到达不算失步**：408 自己写出来、送到对端，都还不是失步；**被用作答复**时才算。**双方各自是否合规，以各自的规范依据为准**：上面这些定理都不证明完整的 RFC 符合性，所以这里不作「谁违规」的结论。**这是模型中的失步**，不是真实软件里的漏洞结论，也不是 PoC。
 
 对 HS 的意义：一条执行可以在模型里逐项满足我们已经形式化的那些义务，仍然出现归属失步——所以 HS 的最终命题必须把「归属」作为独立的一项，而不是从字段解释一致推出来。这也正是 HS-F311、F312 登记的缺口：归属还不在 `HFXH3Free.XRun` 里。
 
 <!-- entry results-main 1764 -->
 ### HS663：两条异质并发请求，反序完成，两端都合规
 
-见 [`hs-vi-c-h3mix-v1.md`](hs-vi-c-h3mix-v1.md)。`theories/HSH3Mix.v`（新建，33 条）把 HS658 的异质并发、反序完成见证与 HS660 的双向 QPACK 合规合在一起：执行 `HSH3Mix.mix_t`（60 个事件）有两条请求流，流 0 是 HS660 的**被阻塞**请求（字段段引用两条尚未读到的动态条目，响应带两个 DATA），流 4 的请求**不含任何动态引用**（静态索引加带静态名字的字面量，块 `HSH3Mix.blk4` 解析出 `HSH3Mix.sec4` 并解码出 HS658 的 `HSH3Two.q2`，响应不带主体）。**异质**：`HSH3Mix.mix_blocked_vs_static` 说流 0 的段在只有静态表时给 `Wait`（ric 2）、流 4 的直接 `Decoded`（ric 0）；内容也不同（`HSH3Mix.mix_requests_differ`、`HSH3Mix.mix_responses_differ`）。**反序完成，且阻塞流不挡别的流**：在第一段结束时（`HSH3Mix.mix_upto4`，`HSH3Mix.mix_upto4_prefix` 说它是前缀），服务器在流 4 上写完整条响应、客户端读完并交付了字段段，而服务器在流 0 上一个字节都还没写（`HSH3Mix.mix_answers_in_reverse`），且谁都还没交付流 0 的字段段（`HSH3Mix.mix_blocked_does_not_block`）；`HSH3Mix.mix_delivery_order` 给出顺序：流 0 的请求先被读到、流 4 的字段段先被交付、流 0 的最后交付。**两端都合规**：`HSH3Mix.mix_client_conforms`、`HSH3Mix.mix_server_conforms` 给出两端的 `HFXBudget.H3Budgeted`，于是 `HSH3Mix.mix_is_a_pair` 把这条执行放进 HS660 的域 `HSH3Fit.H3Fit`——域现在有了第二个成员，而且是异质并发的那一种，域的结论随之适用（`HSH3Mix.mix_consistent`、`HSH3Mix.mix_second_request_origin`、`HSH3Mix.mix_first_request_origin`）。
+见 [`hs-vi-c-h3mix-v1.md`](hs-vi-c-h3mix-v1.md)。`theories/HSH3Mix.v`（新建，33 条）把 HS658 的异质并发、反序完成见证与 HS660 的双向 QPACK 合规合在一起：执行 `HSH3Mix.mix_t`（60 个事件）有两条请求流，流 0 是 HS660 的**被阻塞**请求（字段段引用两条尚未读到的动态条目，响应带两个 DATA），流 4 的请求**不含任何动态引用**（静态索引加带静态名字的字面量，块 `HSH3Mix.blk4` 解析出 `HSH3Mix.sec4` 并解码出 HS658 的 `HSH3Two.q2`，响应不带主体）。**异质**：`HSH3Mix.mix_blocked_vs_static` 说流 0 的段在只有静态表时给 `Wait`（ric 2）、流 4 的直接 `Decoded`（ric 0）；内容也不同（`HSH3Mix.mix_requests_differ`、`HSH3Mix.mix_responses_differ`）。**反序完成，且阻塞流不挡别的流**：在第一段结束时（`HSH3Mix.mix_upto4`，`HSH3Mix.mix_upto4_prefix` 说它是前缀），服务器在流 4 上写完整条响应、客户端读完并交付了字段段，而服务器在流 0 上一个字节都还没写（`HSH3Mix.mix_answers_in_reverse`），且谁都还没交付流 0 的字段段（`HSH3Mix.mix_blocked_does_not_block`）；`HSH3Mix.mix_delivery_order` 给出顺序：流 0 的请求先被读到、流 4 的字段段先被交付、流 0 的最后交付。**两端都合规**：`HSH3Mix.mix_client_conforms`、`HSH3Mix.mix_server_conforms` 给出两端的 `HFXBudget.H3Budgeted`，于是 `HSH3Mix.mix_is_a_pair` 把这条执行放进 HS660 的域 `HSH3Fit.H3Fit`——域现在有了第二个成员，而且是异质并发的那一种，域的结论随之适用（`HSH3Mix.mix_consistent`、`HSH3Mix.mix_second_request_origin`、`HSH3Mix.mix_first_request_origin`）。**本轮的「反序完成」只到帧层与字段交付层**：`HSH3Mix.mix_answers_in_reverse` 的陈述里不含 FIN，流的完整生命周期与两条流各自的完整交换留到下一轮（F338）。
 
 <!-- entry results-main 1752 -->
 ### HS662：一个位置就是流上的一段字节区间
@@ -2450,7 +2456,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3954 -->
-- **HS663 之后仍缺的几项**：本轮仍是字段段与交付事件，没有消息实例层面的结论——不同区间对应不同的读取单元实例，它们是否属于同一条 HTTP 消息由消息语法与实例切分决定（F337）。这条执行不放弃任何流，所以 HS661 的「放弃后不再交付」在它上面仍是空真的；阻塞状态与读方驻留表的对应仍未派生（F334）。并发只到两条流、一种交错形状。本轮说的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规，0-RTT 不在范围内。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
+- **HS663 之后仍缺的几项**：「反序完成」只在帧层与字段交付层成立——`HSH3Mix.mix_answers_in_reverse` 没有把 FIN 写进陈述，流 0 在第一段结束时也还没有服务器的 FIN，两条流各自是否构成 `HFH3Lifecycle.exchange` 的完整交换本轮未证（F338，下一轮补）。本轮仍是字段段与交付事件，没有消息实例层面的结论——不同区间对应不同的读取单元实例，它们是否属于同一条 HTTP 消息由消息语法与实例切分决定（F337）。这条执行不放弃任何流，所以 HS661 的「放弃后不再交付」在它上面仍是空真的；阻塞状态与读方驻留表的对应仍未派生（F334）。并发只到两条流、一种交错形状。本轮说的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规，0-RTT 不在范围内。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 3942 -->
 - **HS662 之后仍缺的几项**：字节区间不重叠不等于消息不重复——消息实例还没有定义，位置携带什么字段、什么时候算一条消息仍是下一步。不同区间对应的是不同的**读取单元实例**，它们是否属于同一条 HTTP 消息由消息语法与实例切分决定（F337）——本轮在 HS660 的交换上算出的 0–6、6–9、9–12 就是三个单元实例合成一条 HTTP 响应；字节相同的两个位置同样不等于同一条消息（两个合法的中间响应可以携带完全相同的字段）。结论只在一端、一条流、一条执行内部，不跨流也不跨连接。`XRead` 记录的字节与 `HFXH3Plays.In_` 的解析是两件事，本轮用的非空性来自后者。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
