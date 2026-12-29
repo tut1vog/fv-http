@@ -61,9 +61,9 @@ Section Down3.
 Local Abbreviation F := h3_front.
 Definition Dn3_ (l : list hev3) : @fact nat line3 -> Prop := Conn3 (cevs_of l).
 (** A request is before the intermediary on a stream of the client's. *)
-Definition Asked3_ (l : list hev3) (i : nat) (a : @spot line3) : Prop := is_req i /\ a = (inl (i, true), 0).
+Definition Asked3_ (l : list hev3) (i : nat) (a : @spot line3) : Prop := is_req i /\ a = ((i, true), 0).
 Definition Stood3_ (l : list hev3) (x : nat * nat * answer2) (m : @spot line3) : Prop :=
-  is_req (fst (fst x)) /\ exists f z la h, nth_error (spans3 false 0 (wrote3 false (fst (fst x)) (cevs_of l) (cevs_of l))) (snd (fst x)) = Some (f, z, la, h) /\ m = (inl (fst (fst x), false), f).
+  is_req (fst (fst x)) /\ exists f z la h, nth_error (spans3 false 0 (wrote3 false (fst (fst x)) (cevs_of l) (cevs_of l))) (snd (fst x)) = Some (f, z, la, h) /\ m = ((fst (fst x), false), f).
 Theorem down3_ok : Down_ok F hst30 Dn3_ Stood3_ Asked3_ req3.
 Proof.
   constructor.
@@ -71,7 +71,7 @@ Proof.
   - intros l d i a _ (Rq & ->). exists i. auto.
   - intros l d i a a' _ (_ & ->) (_ & ->). reflexivity.
   - intros l1 l2 d1 d i v _ (Rq & _) _. eexists. split; [split; [exact Rq|reflexivity]|]. intros j (_ & E). now injection E.
-  - intros l d x m q _ _ _ (Rq & f & z & la & h & _ & ->) A. split; [exact Rq|]. apply conn3_answers in A as (i & f' & z' & l' & h' & _ & _ & E & ->). injection E as <- _. reflexivity.
+  - intros l d x m q _ _ _ (Rq & f & z & la & h & _ & ->) A. split; [exact Rq|]. apply conn3_answers in A as (i & f' & z' & l' & h' & _ & _ & E & -> & _). injection E as <- _. reflexivity.
 Qed.
 End Down3.
 
@@ -83,6 +83,11 @@ Definition req_at {A : Type} (x : nat * nat) : @spot ((nat * bool) + A) := (inl 
 Definition rsp_at {A : Type} (x : nat * nat) : @spot ((nat * bool) + A) := (inl (fst x, false), snd x).
 Lemma req_apart A x y : req_at (A := A) x = req_at y -> x = y.
 Proof. destruct x, y. unfold req_at. cbn. congruence. Qed.
+(** On HTTP/3 the lines are the halves of the streams alone. *)
+Definition req_at3 (x : nat * nat) : @spot line3 := ((fst x, true), snd x).
+Definition rsp_at3 (x : nat * nat) : @spot line3 := ((fst x, false), snd x).
+Lemma req_apart3 x y : req_at3 x = req_at3 y -> x = y.
+Proof. destruct x, y. unfold req_at3. cbn. congruence. Qed.
 Theorem up1_ok cu su : Up_ok_ (h1_back cu su) Wire req_at1 req1.
 Proof.
   constructor.
@@ -104,12 +109,12 @@ Lemma asks_req l a : In a (asks_of h3_back l) -> is_req (q2_stream a).
 Proof.
   induction l as [|e l IH] using rev_ind; [intros []|]. rewrite asks_snoc. intros I. apply in_app_or in I as [I|I]; [exact (IH I)|]. destruct (b_asks h3_back l e) as [a'|] eqn:E; [|destruct I]. destruct I as [->|[]]. apply asks3_some in E as (_ & _ & _ & _ & O & _). exact (proj1 (Nat.eqb_eq _ _) O).
 Qed.
-Theorem up3_ok : Up_ok_ h3_back Up3_ req_at req3.
+Theorem up3_ok : Up_ok_ h3_back Up3_ req_at3 req3.
 Proof.
   constructor.
   - intros l b _. exact (talk3 _).
   - intros l b a _ I. exists (q2_stream a). split; [exact (asks_req _ _ I)|reflexivity].
-  - apply req_apart.
+  - apply req_apart3.
   - exact h3_once.
 Qed.
 
@@ -139,14 +144,15 @@ Proof.
   - destruct I as [I|[]]. injection I as <- _. do 3 eexists. left. reflexivity.
 Qed.
 (** The intermediary is taken to read what the server wrote. *)
-Lemma shown_answers3 (l l' : list HFXH3Free.xev) b s r : BConn h3_back (l ++ l') b -> (forall w, Sound3 w (l ++ l')) -> shows3 l s r -> Up3_ (l ++ l') (Answers (rsp_at (p2_stream r, p2_start r)) (req_at (p2_stream r, 0))).
+Lemma shown_answers3 (l l' : list HFXH3Free.xev) b s r : BConn h3_back (l ++ l') b -> (forall w, Sound3 w (l ++ l')) -> shows3 l s r -> ~ Unasked_at (map CX (l ++ l')) (p2_stream r) (p2_start r) ->
+  Up3_ (l ++ l') (Answers (rsp_at3 (p2_stream r, p2_start r)) (req_at3 (p2_stream r, 0))).
 Proof.
-  intros C Sd (Rq & d & e & D & _ & I). apply conn_h3 in C. destruct (xrun_c _ _ C) as [CR X]. assert (X1 : xs (map CX l) = l) by (clear; induction l as [|x l IH]; [reflexivity|cbn; now f_equal]).
+  intros C Sd (Rq & d & e & D & _ & I) Nu. apply conn_h3 in C. destruct (xrun_c _ _ C) as [CR X]. assert (X1 : xs (map CX l) = l) by (clear; induction l as [|x l IH]; [reflexivity|cbn; now f_equal]).
   destruct (begins_place _ _ _ _ _ _ _ I) as (z & la & h & J). apply In_nth_error in J as (j & J). unfold Up3_.
   assert (Be : Below (place 0 0 d (HFXH3Free.heard HFH3Control.AtClient (p2_stream r) l)) (wrote3 false (p2_stream r) (map CX (l ++ l')) (map CX (l ++ l')))).
   { rewrite <- X1 at 1. refine (read_below _ _ false (p2_stream r) (map CX l) (map CX l') d (map_app _ _ _) _); [intros w; rewrite X; exact (Sd w)|]. intros j0 fs E. destruct (D _ _ E) as (sc & f & In0 & Es). exists sc, f. rewrite X. split; [apply in_or_app; left; exact In0|exact Es]. }
   destruct (spans3_up false false 0 0 _ _ (le_n _) Be 0 _ _ _ _ _ (place_sorted _ _ _ _) ltac:(discriminate) J) as (z' & h' & N & _).
-  exact (N_for _ (p2_stream r) _ _ _ _ (proj1 (Nat.eqb_eq _ _) Rq) (nth_error_In _ _ N)).
+  exact (N_for _ (p2_stream r) _ _ _ _ (proj1 (Nat.eqb_eq _ _) Rq) (nth_error_In _ _ N) Nu).
 Qed.
 
 Section Hands.
@@ -182,25 +188,30 @@ End Two.
 Section Three.
 Local Abbreviation B := h3_back.
 Variable G : plan F B.
-Local Abbreviation At h := (rsp_at (p2_stream (tk_rs h), p2_start (tk_rs h))).
-Local Abbreviation Its h := (req_at (p2_stream (tk_rs h), 0)).
+Local Abbreviation At h := (rsp_at3 (p2_stream (tk_rs h), p2_start (tk_rs h))).
+Local Abbreviation Its h := (req_at3 (p2_stream (tk_rs h), 0)).
 Local Abbreviation UpB t := (fun c => Up3_ (ups_b c t)).
-Local Abbreviation Rec t := (SentB F B (req_at : _ -> @spot line3) t).
-Theorem hand_three t s k h : BRun G d0 t s -> nth_error (picks_b t) k = Some h -> (forall w, Sound3 w (ups_b (tk_conn h) t)) -> UpB t (tk_conn h) (Answers (At h) (Its h)).
+(** The server had something of the request when it began this response. *)
+Local Abbreviation Asked_for t h := (~ Unasked_at (map CX (ups_b (tk_conn h) t)) (p2_stream (tk_rs h)) (p2_start (tk_rs h))).
+Local Abbreviation Rec t := (SentB F B req_at3 t).
+Theorem hand_three t s k h : BRun G d0 t s -> nth_error (picks_b t) k = Some h -> (forall w, Sound3 w (ups_b (tk_conn h) t)) -> Asked_for t h -> UpB t (tk_conn h) (Answers (At h) (Its h)).
 Proof.
-  intros R N Sd. destruct (pick_before _ _ _ _ _ _ _ _ R N) as (t1 & t2 & s1 & E & _ & R1 & b & Nb & S). assert (Eu : ups_b (tk_conn h) t = ups_b (tk_conn h) t1 ++ ups_b (tk_conn h) (BPick h :: t2)) by (rewrite E; apply flat_map_app).
-  destruct (up_part_all _ _ _ _ _ _ (tk_conn h) R) as (b' & C). rewrite Eu in *. exact (shown_answers3 _ _ _ _ _ C Sd S).
+  intros R N Sd Nu. destruct (pick_before _ _ _ _ _ _ _ _ R N) as (t1 & t2 & s1 & E & _ & R1 & b & Nb & S). assert (Eu : ups_b (tk_conn h) t = ups_b (tk_conn h) t1 ++ ups_b (tk_conn h) (BPick h :: t2)) by (rewrite E; apply flat_map_app).
+  destruct (up_part_all _ _ _ _ _ _ (tk_conn h) R) as (b' & C). rewrite Eu in *. exact (shown_answers3 _ _ _ _ _ C Sd S Nu).
 Qed.
-Theorem for_three t s k h o : BRun G d0 t s -> nth_error (picks_b t) k = Some h -> (forall w, Sound3 w (ups_b (tk_conn h) t)) ->
+(** For whom it is on record, that one asked on its stream. *)
+Theorem three_rec (t : list (bev F B)) (h : taken B) o : For_ (UpB t) (Rec t) (tk_conn h) (At h) o -> Rec t (tk_conn h) (Its h) o.
+Proof. intros (q & A & S). apply conn3_answers in A as (i & f & z & la & h' & _ & _ & E & -> & _). injection E as -> _. exact S. Qed.
+Theorem for_three t s k h o : BRun G d0 t s -> nth_error (picks_b t) k = Some h -> (forall w, Sound3 w (ups_b (tk_conn h) t)) -> Asked_for t h ->
   (For_ (UpB t) (Rec t) (tk_conn h) (At h) o <-> Rec t (tk_conn h) (Its h) o).
 Proof.
-  intros R N Sd. split; [|intros S; exact (ex_intro _ _ (conj (hand_three _ _ _ _ R N Sd) S))]. intros (q & A & S). apply conn3_answers in A as (i & f & z & la & h' & _ & _ & E & ->). injection E as -> _. exact S.
+  intros R N Sd Nu. split; [exact (three_rec t h o)|intros S; exact (ex_intro _ _ (conj (hand_three _ _ _ _ R N Sd Nu) S))].
 Qed.
 (** Nothing was asked on that stream: whose it is cannot be told. *)
 Theorem three_unasked t s k h : BRun G d0 t s -> nth_error (picks_b t) k = Some h -> (forall x, In x (sends_b t) -> sn_conn x = tk_conn h -> q2_stream (sn_ask x) <> p2_stream (tk_rs h)) ->
   forall o, ~ For_ (UpB t) (Rec t) (tk_conn h) (At h) o.
 Proof.
-  intros R N No o (q & A & (x & I & C & Eq & _)). apply conn3_answers in A as (i & f & z & la & h' & _ & _ & E & Eq'). rewrite Eq' in Eq. injection E as E _. injection Eq as Eq. apply (No _ I C). congruence.
+  intros R N No o (q & A & (x & I & C & Eq & _)). apply conn3_answers in A as (i & f & z & la & h' & _ & _ & E & Eq' & _). rewrite Eq' in Eq. injection E as E _. injection Eq as Eq. apply (No _ I C). congruence.
 Qed.
 End Three.
 End Hands.
@@ -219,7 +230,7 @@ Definition before_of (k : config) (v : version) : before := match v with
 Definition behind_of (k : config) (v : version) : behind := match v with
   | Http1 => Behind (h1_back (cf_client k) (cf_server k)) _ Wire req_at1 rsp_at1 _ (up1_ok (cf_client k) (cf_server k))
   | Http2 => Behind (h2_back (cf_policy k) (cf_limit k)) _ Conn2 req_at rsp_at _ (up2_ok (cf_policy k) (cf_limit k))
-  | Http3 => Behind h3_back _ Up3_ req_at rsp_at _ up3_ok end.
+  | Http3 => Behind h3_back _ Up3_ req_at3 rsp_at3 _ up3_ok end.
 Section Pairs.
 Variables (a : before) (b : behind) (G : plan (bf_F a) (bh_B b)).
 Local Abbreviation Run := (BRun G (bf_0 a)).
@@ -237,6 +248,8 @@ Theorem pairs_exact t s : Run t s -> (Core (whole_ t) <-> No_clash_ (down_facts 
 Proof. exact (run_exact _ _ G _ _ _ _ _ _ _ _ _ (bf_ok a) (bh_ok b) t s). Qed.
 Theorem pairs_wrong t s x src h m q o : Run t s -> In (x, src) (gives_b t) -> bf_Stood a (downs_b t) x m -> hand_b _ _ t src = Some h -> down_facts t (Answers m q) -> answers_for t h o -> o <> ClientRequest (fst (f_at (bf_F a) x)) -> ~ Core (whole_ t).
 Proof. exact (run_wrong _ _ G _ _ _ _ _ _ _ _ _ (bf_ok a) (bh_ok b) t s x src h m q o). Qed.
+Theorem pairs_astray t x src h m q : In (x, src) (gives_b t) -> bf_Stood a (downs_b t) x m -> hand_b _ _ t src = Some h -> down_facts t (Answers m q) -> up_facts t (tk_conn h) (Stray (bh_p b (b_from (bh_B b) (tk_rs h)))) -> ~ Core (whole_ t).
+Proof. exact (run_astray _ _ _ _ _ _ _ _ t x src h m q). Qed.
 Theorem pairs_unknown t s x src h m q : Run t s -> In (x, src) (gives_b t) -> bf_Stood a (downs_b t) x m -> hand_b _ _ t src = Some h -> down_facts t (Answers m q) -> (forall o, ~ answers_for t h o) -> ~ in_step_b t /\ (Core (whole_ t) -> ~ Known (whole_ t)).
 Proof. exact (run_unknown _ _ G _ _ _ _ _ _ _ _ _ (bf_ok a) (bh_ok b) t s x src h m q). Qed.
 Theorem pairs_twice t s x x' src src' h m m' q q' o : Run t s -> In (x, src) (gives_b t) -> bf_Stood a (downs_b t) x m -> hand_b _ _ t src = Some h -> down_facts t (Answers m q) ->

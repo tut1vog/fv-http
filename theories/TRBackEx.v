@@ -171,7 +171,7 @@ Proof. induction 1 as [|l s e s' _ IH S]; [constructor|exact (BC_step h3_back _ 
 (** Upstream, the end of a stream is not an event of its own. *)
 Theorem sample3_up : Sample (Up3_ (xs conn3_)) q3 m3.
 Proof.
-  unfold Up3_. destruct (xrun_c _ _ (crun_x _ _ conn3_run)) as [C X]. apply sample3_of; [refine (conn3_core _ _ C _ _); [rewrite X; exact both3_sound|]; apply promptb_right; vm_compute; reflexivity|]. two3.
+  unfold Up3_. destruct (xrun_c _ _ (crun_x _ _ conn3_run)) as [C X]. apply sample3_of; [refine (conn3_core _ _ C _ _ _); [rewrite X; exact both3_sound|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]|apply in_turn; vm_compute; reflexivity|]. two3.
 Qed.
 Definition up3 : up_ Http3.
 Proof.

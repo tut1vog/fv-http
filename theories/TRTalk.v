@@ -48,15 +48,15 @@ Proof.
 Qed.
 
 (** ** HTTP/3 *)
-Definition req3 (q : @spot line3) : Prop := exists i, is_req i /\ q = (inl (i, true), 0).
+Definition req3 (q : @spot line3) : Prop := exists i, is_req i /\ q = ((i, true), 0).
 Theorem talk3 t : Talk (Conn3 t) req3.
 Proof.
   constructor.
   - intros m r. apply conn3_plain.
-  - intros p q A. apply conn3_answers in A as (i & ? & ? & ? & ? & Rq & _ & _ & ->). exists i. auto.
+  - intros p q A. apply conn3_answers in A as (i & ? & ? & ? & ? & Rq & _ & _ & -> & _). exists i. auto.
   - intros p q (i & _ & ->) A. apply conn3_answers in A as (? & ? & ? & ? & ? & _ & _ & E & _). discriminate E.
-  - intros p q q' A A'. apply conn3_answers in A as (i & ? & ? & ? & ? & _ & _ & -> & ->). apply conn3_answers in A' as (i' & ? & ? & ? & ? & _ & _ & E & ->). now injection E as <- _.
-  - intros p q S. inversion S.
+  - intros p q q' A A'. apply conn3_answers in A as (i & ? & ? & ? & ? & _ & _ & -> & -> & _). apply conn3_answers in A' as (i' & ? & ? & ? & ? & _ & _ & E & -> & _). now injection E as <- _.
+  - intros p q S A. apply conn3_stray in S as (i & f & ? & ? & ? & _ & _ & -> & U). apply conn3_answers in A as (i' & f' & ? & ? & ? & _ & _ & E & _ & N). injection E as <- <-. exact (N U).
   - intros a c (i & _ & ->) H Ec _. unfold c_at in Ec. injection Ec as Ec _. exact (proj2 (asks_whole _ _ _ H Ec)).
 Qed.
 

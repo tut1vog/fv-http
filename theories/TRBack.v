@@ -108,6 +108,9 @@ Proof. intros R. exact (cross_exact _ _ _ _ _ (run_down _ _ R) (run_up _ _ R) (r
 Theorem run_wrong t s x src h m q o : Run t s -> In (x, src) (gives_b t) -> Stood (downs_b t) x m -> hand_b t src = Some h -> DnB t (Answers m q) ->
   For_ (UpB t) (SentB t) (tk_conn h) (atp (b_from B (tk_rs h))) o -> o <> ClientRequest (fst (f_at F x)) -> ~ Core (AllB t).
 Proof. intros R I S H A Fo N. refine (cross_wrong _ _ _ _ _ (run_down _ _ R) (run_up _ _ R) (run_held _ _ R) m _ _ _ q o _ A Fo N). exists x, src. rewrite H. auto. Qed.
+(** Made of a response that was made for no request. *)
+Theorem run_astray t x src h m q : In (x, src) (gives_b t) -> Stood (downs_b t) x m -> hand_b t src = Some h -> DnB t (Answers m q) -> UpB t (tk_conn h) (Stray (atp (b_from B (tk_rs h)))) -> ~ Core (AllB t).
+Proof. intros I S H A St. refine (cross_stray _ _ _ _ _ m _ _ _ q _ A St). exists x, src. rewrite H. auto. Qed.
 Theorem run_unknown t s x src h m q : Run t s -> In (x, src) (gives_b t) -> Stood (downs_b t) x m -> hand_b t src = Some h -> DnB t (Answers m q) ->
   (forall o, ~ For_ (UpB t) (SentB t) (tk_conn h) (atp (b_from B (tk_rs h))) o) -> ~ InStepB t /\ (Core (AllB t) -> ~ Known (AllB t)).
 Proof. intros R I S H A N. refine (cross_unknown _ _ _ _ _ (run_down _ _ R) (run_up _ _ R) (run_held _ _ R) m _ _ _ q _ A N). exists x, src. rewrite H. auto. Qed.

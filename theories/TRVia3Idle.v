@@ -91,12 +91,12 @@ Lemma idle3_conn m : conn_ (idle3 m) = asks3 ++ replies4.
 Proof. vm_compute. reflexivity. Qed.
 Lemma idle3_sound w : Sound3 w (xs (asks3 ++ replies4)).
 Proof. destruct w; sound3. Qed.
-Theorem idle3_stray : exists m s, PRun (F := F) passer3 cx origin_idle hst30 (idle3 m) s /\ Core (Dn3 (idle3 m)) /\ (forall c, Up_ok (up_ev c (idle3 m))) /\ ~ Core (All3 (idle3 m)) /\ ~ InStep3 (idle3 m) /\ Conn3 (conn_ (idle3 m)) (Says (claim3 0 false (0, 17, true, true))).
+Theorem idle3_stray : exists m s, PRun (F := F) passer3 cx origin_idle hst30 (idle3 m) s /\ Core (Dn3 (idle3 m)) /\ (forall c, Up_ok (up_ev c (idle3 m))) /\ ~ Core (All3 (idle3 m)) /\ ~ InStep3 (idle3 m) /\ Conn3 (conn_ (idle3 m)) (Says (claim3 false 0 false (0, 17, true, true))).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am). exists m. destruct (idle3_run m Am) as (s & R). exists s. split; [exact R|].
-  assert (Dc : Core (Dn3 (idle3 m))) by (unfold Dn3; refine (conn3_core _ _ (via3_wire _ _ _ _ _ R) _ _); rewrite idle3_conn; [exact idle3_sound|apply promptb_right; vm_compute; reflexivity]).
+  assert (Dc : Core (Dn3 (idle3 m))) by (unfold Dn3; refine (conn3_core _ _ (via3_wire _ _ _ _ _ R) _ _ _); rewrite idle3_conn; [exact idle3_sound|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]).
   split; [exact Dc|]. split; [exact (idle3_ups m)|]. assert (N : ~ Core (All3 (idle3 m))).
-  { intros C. apply (via3_exact _ _ _ _ _ R (idle3_straight m)) in C as (_ & _ & _ & Na). refine (Na 0 0 ans4 (OfHand 0) hand_i (0, 17, true, false) eq_refl _ _ _ _); [rewrite idle3_gives; now left|vm_compute; reflexivity|unfold put3; rewrite idle3_conn; vm_compute; reflexivity|]. refine (W_none _ late_g true false _ _); [vm_compute; now left|vm_compute; reflexivity]. }
+  { intros C. apply (via3_exact _ _ _ _ _ R (idle3_straight m)) in C as (_ & _ & _ & Na). refine (Na 0 0 ans4 (OfHand 0) hand_i (0, 17, true, false) eq_refl _ _ _ _); [rewrite idle3_gives; now left|vm_compute; reflexivity|split; [unfold put3; rewrite idle3_conn; vm_compute; reflexivity|rewrite idle3_conn; apply in_turn_at; [vm_compute; reflexivity|reflexivity]]|]. refine (W_none _ late_g true false _ _); [vm_compute; now left|vm_compute; reflexivity]. }
   split; [exact N|]. split; [intros I; exact (N (via3_core _ _ _ _ _ R Dc I))|]. rewrite idle3_conn.
   refine (N_fin _ false 0 (asks3 ++ firstn 2 replies4) (skipn 3 replies4) _ eq_refl _ _); [reflexivity|vm_compute; now left].
 Qed.

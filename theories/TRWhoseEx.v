@@ -1,19 +1,20 @@
-(** * SD-2.0: known in the end, and not at the time (SD2-F38)
+(** * SD-2.0: a response in hand before its request was asked (SD2-F38)
 
     [Early_up]: a connection to a server on which both responses are in
     sight before a request was begun, and both requests are begun later.
     - [late_run]: with any client's connection of [TRBackPlay] there is an
       execution in which the intermediary takes both responses, gives them,
       and sends the two requests after that;
-    - [late_step]: in the end each response was given for the request that
-      its request had been made of, all is in step, and what must be known
-      is known;
-    - [late_groundless]: and it had no grounds when it gave them, nor has it
-      by anything that follows.
+    - [late_groundless]: it had no grounds when it gave them, nor has it by
+      anything that follows.
     [answers_first]: HTTP/3 has such a connection.  A server may write on a
     stream that nothing has been asked on, and the client may read it.
-    - [known_not_grounded]: so, whatever the client speaks, the facts
-      satisfy the core and every origin is known, without grounds. *)
+    - [ahead_astray]: these responses were made for no request
+      ([ahead3_stray]), and are given for two.  So, whatever the client
+      speaks, the core is broken.
+    - [step_grounds]: with HTTP/2 or HTTP/3 behind the intermediary, where
+      all is in step it had grounds for whose each response is, when it
+      gave it. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Spec HFUri HFXProxy HFXPairEx HFXH2Ex HFXH2PairEx HFXBack HFXBackH2 HFXBackH3 TRCommon TROrigin TRConn3 TRVia3Ex TRJustEx TRCross TRTalk TRNine TRNineEx TRBack TRBackKinds TRBackPlay TRBackEx TRWhose TRWhoseKinds.
 From FvHttp Require HFXH3Free HFH3Control.
@@ -85,16 +86,12 @@ Proof.
   - unfold before_give, ups_b in *. rewrite !flat_map_app in *. rewrite Ue. cbn. rewrite app_nil_r. rewrite (proj1 (give_else F B whose (td_l2 _ _ _ _ D) 0)) at 1. now rewrite app_nil_r.
   - intros a. unfold before_give. rewrite <- !app_assoc. apply sentfor_more, Fo.
 Qed.
-Theorem late_step : InStepB F B Dn Stood Up atq atp late_.
+(** Each of the two responses that the client gets was made of one in hand. *)
+Theorem late_given b : exists x src h, In (x, src) (gives_b late_) /\ Stood (downs_b late_) x (td_m _ _ _ _ D b) /\ hand_b F B late_ src = Some h /\ tk_conn h = 0 /\ tk_rs h = tu_r _ _ _ _ U b /\
+  Dn (downs_b late_) (Answers (td_m _ _ _ _ D b) (td_q _ _ _ _ D b)) /\ ups_b 0 late_ = tu_l _ _ _ _ U.
 Proof.
-  pose proof (played_right F d0 Dn Stood B Up atq atp D U own_ (fun _ => eq_refl)) as H. destruct same_all as (E1 & E2 & E3 & E4 & E5 & E6).
-  assert (Eo : forall src, origin_b F B late_ src = origin_b F B (played F d0 Dn Stood B Up atq atp D U own_) src) by (intros [k|]; cbn; now rewrite ?E3).
-  assert (Eh : forall src, hand_b F B late_ src = hand_b F B (played F d0 Dn Stood B Up atq atp D U own_) src) by (intros [|k|k]; cbn; now rewrite ?E4).
-  assert (Se : forall c q o, SentB F B atq late_ c q o -> SentB F B atq (played F d0 Dn Stood B Up atq atp D U own_) c q o) by (intros c q o (x & I & C & Q & O); exists x; rewrite E5 in I; rewrite Eo in O; auto).
-  assert (Se' : forall c q o, SentB F B atq (played F d0 Dn Stood B Up atq atp D U own_) c q o -> SentB F B atq late_ c q o) by (intros c q o (x & I & C & Q & O); exists x; rewrite E5, Eo; auto).
-  assert (Gi : forall m i s, GivenB F B Stood atp late_ m i s -> GivenB F B Stood atp (played F d0 Dn Stood B Up atq atp D U own_) m i s) by (intros m i s (x & s0 & I & S & Ei & Es); exists x, s0; rewrite E6 in I; rewrite E1 in S; rewrite Eh in Es; auto).
-  destruct H as (H1 & H2 & H3). split; [rewrite E1; exact H1|]. split; [intros c; rewrite E2; exact (H2 c)|].
-  intros m i c p q Gv An. rewrite E1 in An. destruct (H3 _ _ _ _ _ (Gi _ _ _ Gv) An) as (q' & A & S). exists q'. rewrite E2. auto.
+  destruct same_all as (E1 & E2 & _ & E4 & _ & E6). destruct (played_records F d0 Dn Stood B Up atq atp D U own_) as (W & U0 & _ & _ & P & _ & Gv). exists (td_x _ _ _ _ D b), (whose (td_x _ _ _ _ D b)), (has b). rewrite E6, E1, (E2 0), W, U0, Gv. unfold hand_b.
+  split; [apply in_map_iff; exists (td_x _ _ _ _ D b); split; [reflexivity|]; apply (td_puts _ _ _ _ D); eauto|]. split; [now apply (td_stood _ _ _ _ D)|]. split; [rewrite whose_is, E4, P; now destruct b|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact (sa_for _ _ _ (td_sample _ _ _ _ D) b)|reflexivity].
 Qed.
 Theorem late_groundless Takes l : ~ Justified_o F B Takes (late_ ++ l).
 Proof.
@@ -120,9 +117,13 @@ Definition after_ : list cev := asks3 ++ [say_d 0; fin_ 0; say_d 4; fin_ 4].
 Definition ahead3 : list cev := ahead_ ++ after_.
 Lemma ahead3_run : CRun ahead3 (state_ ahead3). Proof. apply goes_. vm_compute. reflexivity. Qed.
 Lemma ahead3_alike w : Sound3 w (xs ahead3). Proof. destruct w; TRJustEx.sound3. Qed.
-Theorem sample3_ahead : Sample (Up3_ (xs ahead3)) q3 m3.
+(** Its responses are begun before anything of their requests is there: they
+    are made for none. *)
+Lemma ahead3_stray b : Up3_ (xs ahead3) (Stray (m3 b)).
 Proof.
-  unfold Up3_. destruct (xrun_c _ _ (crun_x _ _ ahead3_run)) as [C X]. apply sample3_of; [refine (conn3_core _ _ C _ _); [rewrite X; exact ahead3_alike|]; apply promptb_right; vm_compute; reflexivity|]. two3.
+  assert (St : exists t2, map CX (xs ahead3) = (if b then [say_h 4] else []) ++ say_h (str3 b) :: t2) by (destruct b; eexists; vm_compute; reflexivity). destruct St as (t2 & St).
+  assert (N : exists f z l h, f = 0 /\ In (f, z, l, h) (msgs false false 0 (full3 (map CX (xs ahead3)) false (str3 b)))) by (destruct b; do 4 eexists; (split; [|vm_compute; left; reflexivity]); reflexivity). destruct N as (f & z & l & h & -> & N).
+  refine (N_none _ (str3 b) 0 z l h (str3_req b) N _). eexists. split; [eexists _, _, _, _; split; [exact St|]; split; [reflexivity|destruct b; reflexivity]|]. intros (x & I & _). destruct b; destruct I.
 Qed.
 Definition begun_ : seen := Seen (fst (fst ans)) [] [] false.
 Lemma shown_ahead l s b : l = xs ahead_ \/ l = xs ahead3 -> b_shows h3_back l s (Response2 (str3 b) 0 begun_).
@@ -132,16 +133,19 @@ Proof.
   - destruct b; vm_compute; left; reflexivity.
   - destruct b; vm_compute; left; reflexivity.
 Qed.
-Definition up_ahead : up_ Http3.
+(** To play it in [TRBackPlay], which asks for a connection whose two
+    responses answer the two requests, it is given the facts of one. *)
+Definition as_if (l : list HFXH3Free.xev) : @fact nat line3 -> Prop := match l with [] => fun _ => False | _ => Conn3 conn3_ end.
+Definition up_ahead : Two_up h3_back as_if req_at3 rsp_at3.
 Proof.
-  refine (Build_Two_up h3_back _ _ _ (xs ahead3) (fun b => Request2 (str3 b) (Some (fields2 (req_ b)))) (fun b => Response2 (str3 b) 0 begun_) (fun a => q2_stream a =? 0) q3 m3 _ _ _ _ _ _ _).
+  refine (Build_Two_up h3_back as_if req_at3 rsp_at3 (xs ahead3) (fun b => Request2 (str3 b) (Some (fields2 (req_ b)))) (fun b => Response2 (str3 b) 0 begun_) (fun a => q2_stream a =? 0) q3 m3 _ _ _ _ _ _ _).
   - exists (state_ ahead3). split; [exact (bconn3_of _ _ (crun_x _ _ ahead3_run))|]. intros b. apply shown_ahead. auto.
   - apply two_in. left. vm_compute. reflexivity.
   - intros []; reflexivity.
   - intros []; reflexivity.
   - intros []; reflexivity.
-  - exact sample3_ahead.
-  - exact idle3.
+  - exact sample3.
+  - constructor; intros; contradiction.
 Defined.
 Lemma goes_on3 l : forall s s', cgo s l = Some s' -> Goes h3_back s (xs l) s'.
 Proof.
@@ -156,10 +160,28 @@ Proof.
   - exists (state_ ahead_), (state_ ahead3). split; [exact (bconn3_of _ _ (crun_x _ _ (goes_ ahead_ ltac:(vm_compute; reflexivity))))|]. split; [intros b; apply shown_ahead; auto|].
     apply goes_on3. vm_compute. reflexivity.
 Qed.
-Theorem known_not_grounded v : let a := before_of kf v in let b := behind_of kf Http3 in exists t s, BRun (any_plan (bf_F a) (bh_B b)) (bf_0 a) t s /\ in_step_b a b t /\ Core (whole_ a b t) /\ Known (whole_ a b t) /\
+Theorem ahead_astray v : let a := before_of kf v in let b := behind_of kf Http3 in exists t s, BRun (any_plan (bf_F a) (bh_B b)) (bf_0 a) t s /\ ~ Core (whole_ a b t) /\
   forall l, ~ Justified_o (bf_F a) (bh_B b) Takes_ (t ++ l).
 Proof.
   intros a b. pose (t := late_ _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first). destruct (late_run _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first) as (s & R).
-  assert (I : in_step_b a b t) by exact (late_step _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first). exists t, s. split; [exact R|]. split; [exact I|]. destruct (proj1 (pairs_is a b _ _ _ R) I) as [C K]. split; [exact C|]. split; [exact K|].
-  intros l. exact (late_groundless _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first Takes_ l).
+  exists t, s. split; [exact R|]. split; [|exact (late_groundless _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first Takes_)].
+  destruct (late_given _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first true) as (x & src & h & I & S & H & Ec & Er & A & Eu).
+  refine (pairs_astray a b t x src h _ _ I S H A _). change (Up3_ (ups_b (tk_conn h) t) (Stray (rsp_at3 (p2_stream (tk_rs h), p2_start (tk_rs h))))). rewrite Ec, Er. change (ups_b 0 t) with (ups_b 0 (late_ _ _ _ _ _ _ _ _ (down_two v) up_ahead answers_first)). rewrite Eu. exact (ahead3_stray true).
+Qed.
+
+(** ** In step, it had grounds *)
+(** What the intermediary goes by, for each version behind it. *)
+Definition takes_of (k : config) (v : version) : let B := bh_B (behind_of k v) in list (b_ask B) -> b_rs B -> b_ask B -> Prop := match v with Http1 => Takes1 | Http2 => Takes_ | Http3 => Takes_ end.
+Definition Alike_of (k : config) (v : version) : list (b_ev (bh_B (behind_of k v))) -> Prop := match v with Http1 | Http2 => fun _ => True | Http3 => fun l => forall w, Sound3 w l end.
+Lemma due_asked_of k v : Due_asked (bh_B (behind_of k v)) (takes_of k v) (bh_Up (behind_of k v)) (bh_p (behind_of k v)) (Alike_of k v).
+Proof. destruct v; [exact (first_due _ _ _ _ (first1 _ _))|exact (first_due _ _ _ _ (first2 _ _))|exact due_asked3]. Qed.
+(** With HTTP/2 or HTTP/3 behind it: if in the end all is in step, then when
+    it gave a response of which something was sent, its own records said for
+    whom that was. *)
+Theorem step_grounds k vd vu G t s t1 e srcs t2 x src m q : let a := before_of k vd in let b := behind_of k vu in vu <> Http1 -> BRun (F := bf_F a) (B := bh_B b) G (bf_0 a) t s -> (forall c, Alike_of k vu (ups_b c t)) -> in_step_b a b t ->
+  t = t1 ++ BGive e srcs :: t2 -> In (x, src) (combine (f_puts (bf_F a) e) srcs) -> bf_Stood a (downs_b t) x m -> down_facts a b t (Answers m q) -> Grounds_o (bf_F a) (bh_B b) (takes_of k vu) t1 x src.
+Proof.
+  intros a b N R Al St E I S A. destruct vu; [now destruct N| |].
+  - refine (step_just_o (bf_F a) (bh_B b) G (bf_0 a) (takes_of k Http2) (takes2_ok _ _) (uo_once _ _ _ _ (bh_ok b)) (bf_Dn a) (bf_Stood a) (bh_Up b) (bh_q b) (bh_p b) (Alike_of k Http2) t s t1 e srcs t2 x src m q (due_asked_of k Http2) Al R _ St E I S A). exact (told2 _ _ _ _ _ _ _ R).
+  - refine (step_just_o (bf_F a) (bh_B b) G (bf_0 a) (takes_of k Http3) takes3_ok (uo_once _ _ _ _ (bh_ok b)) (bf_Dn a) (bf_Stood a) (bh_Up b) (bh_q b) (bh_p b) (Alike_of k Http3) t s t1 e srcs t2 x src m q (due_asked_of k Http3) Al R _ St E I S A). exact (told3 _ _ _ _ _ R).
 Qed.
