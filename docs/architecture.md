@@ -587,6 +587,7 @@ flowchart TD
 `theories/HSH2Stop.v`（HS646）在 `theories/HSH2Both.v` 之上把控制事件接进观察：它用 `theories/HFXH2Msg.v` 的 `fronted_front`、`hears_fronted`、`same_seen` 排出「保留 ⊑ 读到 ⊑ 说过」的链条，用 `theories/HFXH2Unit.v` 的 `US_late` 规则与 `p_rst` 判断谁能留下未保留的残留，并把 `theories/XOneH2.v` 的 `reset`、`ccq`、`ccr` 接到这个带控制事件的投影上。
 `theories/HSH2Cond.v`（HS647）是本组的汇合点：它以 `theories/HSH2Stop.v` 的 `obs_wire` 为观察，用 `theories/HSH2Both.v` 的 `e1_read_all`、`e2_read_all` 把记录条件化归为执行上的条数事实，用 `theories/HSH2Proj.v` 的 `srv_of`、`ccovers` 作为服务器一侧的证据，再接 `theories/XOneH2.v` 的 `ideal`、`relabel`、`viol_of` 得到条件性的判定结论。
 `theories/HSH2Line.v`（HS648）是第二组的收口：它把 `theories/HFXH2Msg.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 的三条一般结论合成一条「协议自己给的」定理，并把 `theories/HFXH2PairEx.v` 的两条代理故事引进来，作为「连接事件决定不了响应来源」的反面证据。
+`theories/HSH2Bound.v`（HS649）把 `theories/HFXProxy.v` 与 `theories/HFXH2Front.v` 的代理执行接进来（`PRun`、`conns`、`Right2`、`DeliveredAs2`），用 `theories/HFXH2PairEx.v` 的两条故事给出否定结论，并对 `theories/HSH2Stop.v` 的 `obs_wire` 与 `theories/HSH2Proj.v` 的 `obs_chrono` 做判定比较，结论回写到 `theories/HSH2Cond.v` 的条件命名上。
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

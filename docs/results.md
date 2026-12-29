@@ -629,6 +629,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 ### HS648：阶段验收，协议规则的分界线
 
 见 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md)。`theories/HSH2Line.v`（新建，4 条）回答本阶段的问题——HTTP/2 的协议规则能独立保证到哪一层，从哪一层起要端点内部的来源事实——答案是三层。第一层由连接事件自己决定：`HSH2Line.what_the_protocol_gives` 把交付指认生成者（`HFXH2Msg.delivered_said`）、两端解释一致（`HSH2Both.both_front`）与残留的分类（`HSH2Stop.residue_cases`）并排，对任何线路执行、任何流成立。第二层要审计忠实性条件：`HSH2Cond.attribution_forced` 与 `HSH2Cond.srv_is_ideal` 在 `HSH2Cond.Faithful` 之下成立。第三层协议给不出，而且**可以证明**它给不出：`HSH2Line.obs_from_events` 与 `HSH2Line.verdict_from_events` 说审计观察以及它上面的任何判定都只是连接单元事件的函数，`HSH2Line.frames_do_not_fix_origin` 则取 HF-X 自己的两条代理故事——连接上的帧完全相同（`HFXH2PairEx.same_frames`），其中一条里交下去的响应却是为另一条请求做的（`HFXH2PairEx.stream_right`、`HFXH2PairEx.stream_wrong`）。两条并排就是：任何读连接事件的判定都决定不了响应的来源，所以 P₃c 不是还没证，是这一层的执行语义不记录它要讲的那件事。按 QA 线的核对，缺口的范围是单条连接的执行（`HFXH2Wire.WRun`），HF-X 的代理层已经带着这项事实，P₃c 应陈述在 `HFXProxy.PRun` 上并作为代理的义务。
+### HS649、HS650：观察的上限写成定理，阶段结论冻结
+
+见 [`hs-vi-c-h2bound-v1.md`](hs-vi-c-h2bound-v1.md)。`theories/HSH2Bound.v`（新建，14 条）做完第二组评审的四项整改。**F299**：HS648 的正反见证闭合成定理，`HSH2Bound.origin_not_from_conns` 说**没有任何**连接事件上的逻辑谓词（不限于可计算函数）恰好刻画「交下去的响应是为它所答的那条请求做的」——执行域是那个代理的可达执行（`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`，由 `HFXH2PairEx.either_run`），依据是 `HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_right`、`HFXH2PairEx.stream_wrong`；`HSH2Bound.origin_hidden_from_a_served_client` 再并上 `HFXH2PairEx.either_there`，说明两条执行里客户端都整条收到同一条响应。按裁决，这叫**不可由连接观察确定**，不是计算意义上的不可判定，而且只说代理选的上游来源，纯源站内部的生成来源仍是语义缺口。**F300**：HS646 说「两个消息半边相同所以判定相同」被撤回——`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`，只有带控制事件的投影看得见；`HSH2Bound.chrono_no_reset` 说消息投影从不报重置，`HSH2Bound.gives_up_states` 算出被重置那条流上 `Aborted` 对 `Going` 的差别，`HSH2Bound.gives_up_obs_differ` 说两个观察不相等，`HSH2Bound.no_reset_same_obs` 给出确实成立的等价（无相关重置时两者相等），`HSH2Bound.gives_up_open` 说明那条执行上两种观察都不完整，所以 `HSH2Stop.abort_is_recorded` 只是状态记录正确。**F301**：`HSH2Cond` 的重置条件改名为 `f_both_reset`，`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard` 把「本端发送」「本端收到」「流已终止」「实例因重置中止」四件事分开，`HSH2Bound.gives_up_not_faithful` 说明这条条件确实排除了 HF-X 的合法单边重置。**F302**：HS647 改称条件记录对应与归属约束定理，P₃b 保留 `wfb` 前提，`Faithful ⇒ SafeHF` 与 `Faithful ⇒ ¬Viol` 明写未证。阶段结论按用户裁决冻结在 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1408,6 +1411,9 @@ HS644 只在 HS642 那条执行上证过「把响应的键移离它那条流就�
 ### 为什么 P₃c 不是「还没证」：`HSH2Line.frames_do_not_fix_origin`
 
 一个性质要么由执行记录的事实决定，要么不被它决定。`HSH2Line.obs_from_events` 说 HTTP/2 审计观察是连接单元事件的函数，`HSH2Line.verdict_from_events` 把这件事推到判定上。HF-X 的两条代理故事则给出反面：连接上的帧完全相同，而响应是为哪条请求做的并不相同（`HFXH2PairEx.same_frames` 配 `HFXH2PairEx.stream_right`、`HFXH2PairEx.stream_wrong`）。所以在单条连接的执行语义里，响应的事务来源不可表述，补救的办法不是往执行域加假设，而是换到记录了这项事实的那一层（`HFXH2Front.h2_origin` 的代理层），并在那里把它作为代理的义务去证。
+### 不可由连接观察确定：`HSH2Bound.origin_not_from_conns`
+
+把 HS648 的两条见证闭合成一条否定性定理：量化在任意逻辑谓词上，没有一个连接事件上的谓词能在那个代理的全部可达执行上与「响应是为它所答的请求做的」等价。证明只用三件事——两条执行都可达、连接事件相同、一条满足而另一条不满足。它的范围要说准：讲的是**代理**选的上游响应实例，不是纯源站内部的生成来源（那条现有反例管不着，仍是语义缺口）；而且这是**信息不足**，不是计算理论意义上的不可判定。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

@@ -577,6 +577,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 - HS646（HS-VI-B 第二组，F293、F297）：`HSH2Stop.heard_units`、`HSH2Stop.kept_heard`、`HSH2Stop.heard_said`、`HSH2Stop.residue_cases`、`HSH2Stop.obs_all`、`HSH2Stop.obs_wire`、`HSH2Stop.half_all`、`HSH2Stop.wire_sreq`、`HSH2Stop.wire_srsp`、`HSH2Stop.wire_e1`、`HSH2Stop.wire_e2`、`HSH2Stop.reset_said`、`HSH2Stop.drain_said`、`HSH2Stop.gives_up_residue`、`HSH2Stop.drop_needs_reset`、`HSH2Stop.rst_said`、`HSH2Stop.dropped_was_reset`、`HSH2Stop.abort_is_recorded`。
 - HS647（HS-VI-B 第二组，条件性一般安全定理）：`HSH2Cond.Faithful`、`HSH2Cond.map_in`、`HSH2Cond.srv_is_ideal`、`HSH2Cond.obs_is_ideal`、`HSH2Cond.attribution_forced`、`HSH2Cond.aid_keeps`、`HSH2Cond.faithful_counts`、`HSH2Cond.one_faithful`、`HSH2Cond.two_faithful`、`HSH2Cond.two_forced`。
 - HS648（HS-VI-B 第二组，阶段验收）：`HSH2Line.obs_from_events`、`HSH2Line.verdict_from_events`、`HSH2Line.what_the_protocol_gives`、`HSH2Line.frames_do_not_fix_origin`。
+- HS649、HS650（HS-VI-C，F299–F302）：`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`、`HSH2Bound.origin_not_from_conns`、`HSH2Bound.origin_hidden_from_a_served_client`、`HSH2Bound.chrono_no_reset`、`HSH2Bound.gives_up_states`、`HSH2Bound.gives_up_obs_differ`、`HSH2Bound.gives_up_open`、`HSH2Bound.no_reset_same_obs`、`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard`、`HSH2Bound.gives_up_not_faithful`。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
