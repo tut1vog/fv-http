@@ -386,3 +386,39 @@
 
 <!-- entry guide-paths 8620 -->
 - 想描述上游是 HTTP/2 或 HTTP/3 的代理：读 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)（HF-X-IX）。先读第一节的接口表与第八节的边界，再读 `theories/HFXBack.v` 的 `back`、`BStep` 与 `one_source`；具体执行从 `theories/HFXBackEx.v` 的 `story2` 与 `h2_whole` 读起。
+
+<!-- entry results-main 1501 -->
+- **HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审。** 应历史失步机制复审登记的缺口，请求的写出方可以写任意八位组。它属于差分执行语义，标准语义仍要求请求合规，没有改动。做法是把 HF-X 对请求八位组的一条要求变成参数，与 QA 的两条读取规则并列（`HXWrite.WRun`），状态、事件与其余条件不变。取合规规则时与原来的执行双向相同（`HXWrite.write_std`、`HXWrite.write_hf`）；任意规则下的执行属于原来的执行，当且仅当其中每个请求都写得合规（`HXWrite.write_back`）。任意规则下，两端对请求的结束位置理解不同时，SD 的核心条件不成立（`HXWriteEx.take_apart`）；客户端当作一个请求写出的内容可以被标准的服务器读成两个（`HXWriteEx.one_for_two`）。见 [`hf-x-g1.md`](hf-x-g1.md)。
+
+<!-- entry results-proved 1701 -->
+- HF-X 补充 G1：请求写出规则可替换的执行，取合规规则时与 `QARecv.RRun`、`HFXRun.XRun`、`HFXProxy.PRun` 双向相同（`HXWrite.write_std`、`HXWrite.write_hf`、`HXWrite.written_hf`）；规则允许的任意多个请求都可以依次写出（`HXWrite.writes`）；任意规则下，各消息仍首尾相接，每一端仍依次处理已到达的内容（`HXWrite.write_lies`、`HXWrite.write_overs`）。全部不含公理。
+
+<!-- entry theorems-lines 3901 -->
+
+## HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98）
+
+见 [`hf-x-g1.md`](hf-x-g1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXWrite.write_std`、`HXWrite.write_hf` | 取合规规则时与 `QARecv.RRun` 相同；三条规则都取标准值时与 `HFXRun.XRun` 相同 | 无 |
+| `HXWrite.write_back`、`HXWrite.write_back_hf` | 一条执行属于原来的执行，当且仅当其中开始的每个请求都写得合规 | 无 |
+| `HXWrite.write_more`、`HXWrite.write_any` | 规则放宽，执行只增不减 | 无 |
+| `HXWrite.begun_ruled`、`HXWrite.writes`、`HXWrite.write_arrives`、`HXWrite.writes_one` | 开始的请求都满足规则；规则允许的都写得出，任意开头都可以已到达 | 后三条要求请求不声明关闭，并满足持久连接的要求 |
+| `HXWrite.write_octets`、`HXWrite.write_lies`、`HXWrite.write_one`、`HXWrite.write_overs`、`HXWrite.write_nums` | 任意规则下仍成立的八位组、消息布局、处理次序与编号 | 无 |
+| `HXWrite.written_std`、`HXWrite.written_hf`、`HXWrite.written_back`、`HXWrite.written_sent`、`HXWrite.written_send` | 任意前端的代理上，同样的对应、来源与可达性 | 无；`written_send` 要求上游连接空闲 |
+| `HXWriteEx.take_apart` | 服务器读到的结束位置与写出方不同，则 `TRCommon.Core` 不成立 | 任意三条规则 |
+| `HXWriteEx.beyond`、`HXWriteEx.any_take`、`HXWriteEx.one_for_two` | 不合规写法可达且原来写不出；两端的结束位置可以任意组合；一个请求被标准的服务器读成两个 | 请求不声明关闭，并满足持久连接的要求 |
+
+<!-- entry limitations-scope 3799 -->
+
+- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出、服务器按次序回答、写到一半放弃等仍按 HF-X（缺口 G2 至 G7，评估见 [`hf-x-g1.md`](hf-x-g1.md)）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
+
+<!-- entry roadmap-done 2301 -->
+| HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审 | 写出方可写任意八位组；合规执行作为特例双向对应；任意规则下的一般性质；代理联合执行；最小见证；G2 至 G7 的评估 | [`hf-x-g1.md`](hf-x-g1.md) |
+
+<!-- entry architecture-relations 7361 -->
+| HF-X 与 QA 的执行 → 请求写出规则可替换的执行 → SD-TR | 已证：取合规规则时与 `QARecv.RRun`、`HFXRun.XRun` 双向相同；两端结束位置不同则核心条件不成立 | `theories/HXWrite.v`、`theories/HXWriteEx.v` | 只涉及 HTTP/1.1 请求方向；已有执行上的定理不自动适用 |
+
+<!-- entry guide-paths 8621 -->
+- 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
