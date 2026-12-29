@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1608 -->
+### HS649、HS650：观察的上限写成定理，阶段结论冻结
+
+见 [`hs-vi-c-h2bound-v1.md`](hs-vi-c-h2bound-v1.md)。`theories/HSH2Bound.v`（新建，14 条）做完第二组评审的四项整改。**F299**：HS648 的正反见证闭合成定理，`HSH2Bound.origin_not_from_conns` 说**没有任何**连接事件上的逻辑谓词（不限于可计算函数）恰好刻画「交下去的响应是为它所答的那条请求做的」——执行域是那个代理的可达执行（`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`，由 `HFXH2PairEx.either_run`），依据是 `HFXH2PairEx.same_frames`、`HFXH2PairEx.stream_right`、`HFXH2PairEx.stream_wrong`；`HSH2Bound.origin_hidden_from_a_served_client` 再并上 `HFXH2PairEx.either_there`，说明两条执行里客户端都整条收到同一条响应。按裁决，这叫**不可由连接观察确定**，不是计算意义上的不可判定，而且只说代理选的上游来源，纯源站内部的生成来源仍是语义缺口。**F300**：HS646 说「两个消息半边相同所以判定相同」被撤回——`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`，只有带控制事件的投影看得见；`HSH2Bound.chrono_no_reset` 说消息投影从不报重置，`HSH2Bound.gives_up_states` 算出被重置那条流上 `Aborted` 对 `Going` 的差别，`HSH2Bound.gives_up_obs_differ` 说两个观察不相等，`HSH2Bound.no_reset_same_obs` 给出确实成立的等价（无相关重置时两者相等），`HSH2Bound.gives_up_open` 说明那条执行上两种观察都不完整，所以 `HSH2Stop.abort_is_recorded` 只是状态记录正确。**F301**：`HSH2Cond` 的重置条件改名为 `f_both_reset`，`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard` 把「本端发送」「本端收到」「流已终止」「实例因重置中止」四件事分开，`HSH2Bound.gives_up_not_faithful` 说明这条条件确实排除了 HF-X 的合法单边重置。**F302**：HS647 改称条件记录对应与归属约束定理，P₃b 保留 `wfb` 前提，`Faithful ⇒ SafeHF` 与 `Faithful ⇒ ¬Viol` 明写未证。阶段结论按用户裁决冻结在 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md)。
+
 <!-- entry results-main 1596 -->
 ### HS648：阶段验收，协议规则的分界线
 
@@ -1245,6 +1250,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1758 -->
+### 不可由连接观察确定：`HSH2Bound.origin_not_from_conns`
+
+把 HS648 的两条见证闭合成一条否定性定理：量化在任意逻辑谓词上，没有一个连接事件上的谓词能在那个代理的全部可达执行上与「响应是为它所答的请求做的」等价。证明只用三件事——两条执行都可达、连接事件相同、一条满足而另一条不满足。它的范围要说准：讲的是**代理**选的上游响应实例，不是纯源站内部的生成来源（那条现有反例管不着，仍是语义缺口）；而且这是**信息不足**，不是计算理论意义上的不可判定。
+
 <!-- entry results-proved 1746 -->
 ### 为什么 P₃c 不是「还没证」：`HSH2Line.frames_do_not_fix_origin`
 
@@ -1822,6 +1832,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2408 -->
+- HS649、HS650（HS-VI-C，F299–F302）：`HSH2Bound.ProxyRun`、`HSH2Bound.story_runs`、`HSH2Bound.origin_not_from_conns`、`HSH2Bound.origin_hidden_from_a_served_client`、`HSH2Bound.chrono_no_reset`、`HSH2Bound.gives_up_states`、`HSH2Bound.gives_up_obs_differ`、`HSH2Bound.gives_up_open`、`HSH2Bound.no_reset_same_obs`、`HSH2Bound.sent_rst`、`HSH2Bound.heard_rst`、`HSH2Bound.reset_is_client_sent`、`HSH2Bound.sent_vs_heard`、`HSH2Bound.gives_up_not_faithful`。
+
 <!-- entry roadmap-done 2396 -->
 - HS648（HS-VI-B 第二组，阶段验收）：`HSH2Line.obs_from_events`、`HSH2Line.verdict_from_events`、`HSH2Line.what_the_protocol_gives`、`HSH2Line.frames_do_not_fix_origin`。
 
@@ -2267,6 +2280,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3798 -->
+- **两种投影与两种重置（HS649）**：消息半边相同**不**蕴含判定相同（F300 已撤回原说法），`XOneH2.ccq`、`XOneH2.ccr` 读 `XOneH2.reset`；安全证明正式用 `HSH2Stop.obs_wire`，`HSH2Proj.obs_chrono` 只作消息接口。`HSH2Cond` 的 `f_both_reset` 要求两端都发过重置，比「两端一致认为流已终止」强，`HSH2Bound.gives_up_not_faithful` 说明它排除了合法的单边重置执行。`HSH2Stop.abort_is_recorded` 只是状态记录正确：`HSH2Bound.gives_up_open` 说那条执行上两种观察都不完整。F299 的否定结论只针对代理选的上游来源，纯源站内部的生成来源仍是语义缺口。
 
 <!-- entry limitations-scope 3786 -->
 - **第二组收口时仍开着的（HS648）**：`∀e∈D, Safe(π(e))` 与 `∀e∈D, ¬Viol(π(e))`（归属方向已闭合，其余分量要的是执行事实）、审计忠实性（HF 没有从执行到观察的映射，`HSH2Stop.obs_wire` 仍是 HS 自己的投影）、命题 A（跨执行的交错不变性）、HTTP/2 的 101 与隧道切换、以及「每个事务至多一个最终响应实例」。`HSH2Proj.obs_chrono` 与 `HSH2Stop.obs_wire` 并存，判定相同但 `XOneH2.reset` 只在后者上非空，统一用哪个待用户裁决。
@@ -2870,6 +2886,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7438 -->
+`theories/HSH2Bound.v`（HS649）把 `theories/HFXProxy.v` 与 `theories/HFXH2Front.v` 的代理执行接进来（`PRun`、`conns`、`Right2`、`DeliveredAs2`），用 `theories/HFXH2PairEx.v` 的两条故事给出否定结论，并对 `theories/HSH2Stop.v` 的 `obs_wire` 与 `theories/HSH2Proj.v` 的 `obs_chrono` 做判定比较，结论回写到 `theories/HSH2Cond.v` 的条件命名上。
+
 <!-- entry architecture-relations 7426 -->
 `theories/HSH2Line.v`（HS648）是第二组的收口：它把 `theories/HFXH2Msg.v`、`theories/HSH2Both.v`、`theories/HSH2Stop.v` 的三条一般结论合成一条「协议自己给的」定理，并把 `theories/HFXH2PairEx.v` 的两条代理故事引进来，作为「连接事件决定不了响应来源」的反面证据。
 
@@ -3189,6 +3208,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8853 -->
+- 想知道审计观察看不到什么：读 `theories/HSH2Bound.v` 的 `origin_not_from_conns`（代理来源不可由连接观察确定）、`no_reset_same_obs` 与 `gives_up_states`（两种投影何时等价、何时不等价），以及 `gives_up_open`（合法中止被记下来了，但判定并未因此完整）。
 
 <!-- entry guide-paths 8841 -->
 - 想一眼看到 HTTP/2 这一组的分界线：读 `theories/HSH2Line.v`（四条）与 [`hs-vi-b-h2done-v1.md`](hs-vi-b-h2done-v1.md) 的第一节表格——哪一层由连接事件决定、哪一层要忠实性条件、哪一层必须换到记录了来源的代理层。
@@ -4282,6 +4304,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4118 -->
+### `theories/HSH2Bound.v`
+
+`ProxyRun`、`story_runs`、`origin_not_from_conns`、`origin_hidden_from_a_served_client`、`chrono_no_reset`、`gives_up_states`、`gives_up_obs_differ`、`gives_up_open`、`no_reset_same_obs`、`sent_rst`、`heard_rst`、`reset_is_client_sent`、`sent_vs_heard`、`gives_up_not_faithful`。
 
 <!-- entry theorems-lines 4106 -->
 ### `theories/HSH2Line.v`
