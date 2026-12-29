@@ -341,6 +341,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1752 -->
+### HS662：一个位置就是流上的一段字节区间
+
+见 [`hs-vi-c-h3byte-v1.md`](hs-vi-c-h3byte-v1.md)。`theories/HSH3Byte.v`（新建，25 条）接着 HS661 把 F335 做完。一端在某条流上的「位置」就是 `HFXH3Free.heard` 的第几项；本轮给每个位置配一段字节区间 `HSH3Byte.span_start`、`HSH3Byte.span_stop`，并证明三件事。**区间里的字节就是那一项的字节**（`HSH3Byte.place_bytes`，在写方自己的 `HFXH3Free.said` 记录里；`HSH3Byte.place_bytes_state` 落在连接状态的 `x_txt` 上）——证明短是因为 `HFXH3Free.carried` 已经说完传输层：读方偏移恰等于它读到的字节总长，而读到的字节是写方写出字节的前缀，一字不差。**区间非空**（`HSH3Byte.heard_nonempty`、`HSH3Byte.span_nonempty`）：传输规则本身允许读零字节，非空来自读方的合规——`HFXH3Plays.In_` 的每条读取规则都要求 `HFQpackWire.read_unit … txt = Some (u, [])`，而 `HFXH3Units.unit_nonempty` 说空字节串解析不出单元。**两个位置不共享任何字节**（`HSH3Byte.spans_disjoint`、`HSH3Byte.places_apart`、`HSH3Byte.place_once`：流上的一个字节至多属于一个位置）。所以「同一条物理字节区间被读两次并登记成两个位置」在连接的一条执行里不会发生，HS661 报告里留的那个问号到此有了答案。在 HS660 的交换上：客户端在请求流的三个位置是 0–6、6–9、9–12，服务器的唯一位置是 0–8（`HSH3Byte.fit_client_spans`、`HSH3Byte.fit_server_span`），区间里的字节就是对端写出的 `HSH3Fit.qhead`、`HSH3Fit.rhead`（`HSH3Byte.fit_request_bytes`、`HSH3Byte.fit_response_bytes`）。
+
 <!-- entry results-main 1740 -->
 ### HS661：一个字段段只被交付一次
 
@@ -1300,6 +1305,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1902 -->
+### 位置之间不共享字节：`HSH3Byte.place_bytes`、`HSH3Byte.place_once`
+
+单元位置的唯一性因此加强成字节区间的不重叠性：位置不只是队列里的序号，它对应流上一段确定的、非空的字节。合规读取给出非空，传输契约给出对应与前缀关系，单调性给出不重叠。
+
 <!-- entry results-proved 1890 -->
 ### 同一位置至多交付一次：`HSH3Once.src_inv`、`HSH3Once.delivered_once`
 
@@ -1932,6 +1942,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2552 -->
+- HS662（字节区间）：`HSH3Byte.octets_nil`、`HSH3Byte.octets_cons`、`HSH3Byte.octets_firstn_mono`、`HSH3Byte.slice_middle`、`HSH3Byte.octets_snoc_one`、`HSH3Byte.octets_mid`、`HSH3Byte.firstn_at`、`HSH3Byte.octets_split`、`HSH3Byte.nth_slice`、`HSH3Byte.slice_prefix`、`HSH3Byte.span_start`、`HSH3Byte.span_stop`、`HSH3Byte.place_bytes`、`HSH3Byte.place_bytes_state`、`HSH3Byte.heard_read_in`、`HSH3Byte.heard_say_in`、`HSH3Byte.heard_dec_in`、`HSH3Byte.heard_nonempty`、`HSH3Byte.span_nonempty`、`HSH3Byte.spans_disjoint`、`HSH3Byte.places_apart`、`HSH3Byte.place_once`、`HSH3Byte.fit_client_spans`、`HSH3Byte.fit_server_span`、`HSH3Byte.fit_request_bytes`、`HSH3Byte.fit_response_bytes`、`HSH3Byte.fit_places_apart`。
+
 <!-- entry roadmap-done 2540 -->
 - HS661（交付唯一）：`HSH3Once.key`、`HSH3Once.parse_stream`、`HSH3Once.split_snoc`、`HSH3Once.take_src_split`、`HSH3Once.take_subset`、`HSH3Once.nodup_snoc`、`HSH3Once.nodup_map_filter`、`HSH3Once.Bound`、`HSH3Once.Keyed`、`HSH3Once.Below`、`HSH3Once.Fresh`、`HSH3Once.heard_len_mono`、`HSH3Once.heard_quiet`、`HSH3Once.heard_read_at`、`HSH3Once.bound_step`、`HSH3Once.below_step`、`HSH3Once.fresh_step`、`HSH3Once.src_inv`、`HSH3Once.delivered_once`、`HSH3Once.queue_below_next`、`HSH3Once.begun_above_queue`、`HSH3Once.deliver_dequeues`、`HSH3Once.delivered_not_requeued`、`HSH3Once.Gone`、`HSH3Once.gone_step`、`HSH3Once.stays_gone`、`HSH3Once.abandoned_not_delivered`、`HSH3Once.fit_delivered_once`。
 
@@ -2413,6 +2426,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3942 -->
+- **HS662 之后仍缺的几项**：字节区间不重叠不等于消息不重复——消息实例还没有定义，位置携带什么字段、什么时候算一条消息仍是下一步。字节相同的两个位置也不是同一条消息（两个合法的中间响应可以携带完全相同的字段）。结论只在一端、一条流、一条执行内部，不跨流也不跨连接。`XRead` 记录的字节与 `HFXH3Plays.In_` 的解析是两件事，本轮用的非空性来自后者。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 3930 -->
 - **HS661 之后仍缺的几项**：交付唯一只在一端的一条执行内部，不跨连接、不跨中间件；`HSH3Once.delivered_once` 说的是同一流同一位置，同一流**不同位置**的两个段本来就是两条消息，相同字段内容出现在不同位置也不构成重复消息（两个合法的中间响应可以携带完全相同的字段）。「同一条物理字节区间能否被读两次并登记成两个位置」本轮**没有判定**（F335）：这一轮的域只有 `HFXH3Plays.In_`，不含传输层约束，所以在那里看不到答案，但也不能据此说完整的 HTTP/3 执行模型允许它——`XS_read`（`HFXH3Free` 的构造子） 从当前 `x_took` 偏移开始读并把它前推，`HFXH3Units.unit_nonempty` 又排除了空单元，所以在 `HFXH3Free.XRun` 之下，同一接收端同一流的位置很可能已经覆盖互不重叠且非空的字节区间，把它证出来是 HS662 的第一项。放弃流不再交付那一条（`HSH3Once.abandoned_not_delivered`）目前只是定理，还没有配套见证——HS660 的交换不放弃任何流（`HSH3Fit.fit_no_abandon`），所以它在那条执行上是空真的。交付是否一定发生仍未建模：`HFXH3Plays.In_` 允许读方把段留在队列里不交付（HS657 的驻留问题）。本轮能登记的是局部性质「同一位置至多交付一次」，域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
@@ -3045,6 +3061,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7582 -->
+`theories/HSH3Byte.v`（HS662）第一次把 HS 线接到传输层：主体是 `theories/HFXH3Free.v` 的 `carried`（`ca_took`、`ca_read`）与 `octets`，非空性来自 `theories/HFXH3Plays.v` 的读取规则加 `theories/HFXH3Units.v` 的 `unit_nonempty`，安静事件那一步复用 `theories/HSH3Once.v` 的 `heard_quiet`，具体区间落在 `theories/HSH3Fit.v` 的 `fit_t` 上。
+
 <!-- entry architecture-relations 7570 -->
 `theories/HSH3Once.v`（HS661）接在 `theories/HSH3Fit.v` 之上，但主体只依赖 `theories/HFXH3Plays.v` 的读取规则 `In_` 与 `take_src`：四项不变式都是对那组规则的归纳，不碰 `theories/HFXConform.v` 的合规条件，也不需要另一端的 `Out`。放弃流那一条取 `theories/HFXH3Life.v` 的 `abandon_forgets` 作对照，前提取 `theories/HFXH3Joint.v` 的 `Final`；最后一条定理把结论落在 `theories/HSH3Fit.v` 的 `fit_t` 上。
 
@@ -3399,6 +3418,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8997 -->
+- 想知道「位置」在流上到底对应哪一段字节：读 `theories/HSH3Byte.v` 的 `span_start`、`span_stop` 与 `place_bytes`，不重叠看 `place_once`，具体数字看 `fit_client_spans`，再看 [`hs-vi-c-h3byte-v1.md`](hs-vi-c-h3byte-v1.md) 第二节到第四节。
 
 <!-- entry guide-paths 8985 -->
 - 想知道「同一个字段段会不会被交付两次」：读 `theories/HSH3Once.v` 的 `src_inv`（四项不变式）与 `delivered_once`，放弃流那一条看 `stays_gone` 与 `abandoned_not_delivered`，再看 [`hs-vi-c-h3once-v1.md`](hs-vi-c-h3once-v1.md) 第二节与第四节。
@@ -4527,6 +4549,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4262 -->
+### `theories/HSH3Byte.v`
+
+`octets_nil`、`octets_cons`、`octets_firstn_mono`、`slice_middle`、`octets_snoc_one`、`octets_mid`、`firstn_at`、`octets_split`、`nth_slice`、`slice_prefix`、`place_bytes`、`place_bytes_state`、`heard_read_in`、`heard_say_in`、`heard_dec_in`、`heard_nonempty`、`span_nonempty`、`spans_disjoint`、`places_apart`、`place_once`、`fit_client_spans`、`fit_server_span`、`fit_request_bytes`、`fit_response_bytes`、`fit_places_apart`。
 
 <!-- entry theorems-lines 4250 -->
 ### `theories/HSH3Once.v`
