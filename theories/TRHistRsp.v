@@ -50,7 +50,7 @@ Variable h : krule.
 Hypothesis Hh : KWithin (kstd cl2) h.
 Lemma gw_more : GWithin (ghf cl2 origin2) (gw h).
 Proof.
-  split; [exact (fun q u H => H)|]. split; [exact (conj (fun _ _ _ _ _ H => H) (conj (fun _ _ H => H) (fun _ _ _ H => H)))|]. split; [exact Hh|]. split; [|exact (conj (fun _ _ _ H => H) (fun _ _ _ H => H))].
+  split; [exact (fun q u H => H)|]. split; [exact (conj (fun _ _ _ _ _ H => H) (conj (fun _ _ H => H) (fun _ _ _ H => H)))|]. split; [exact Hh|]. split; [|exact (conj (fun _ _ _ H => H) (conj (fun _ _ _ H => H) (fun _ _ _ H => H)))].
   split; [intros v en ps cl H; now left|]. split; [intros v en ps H; exact H|intros v q p cl H; exact H].
 Qed.
 Lemma gw_step t b e b' : GRun (gw h) cl2 origin2 t b -> XStep cl2 origin2 b e b' -> GRun (gw h) cl2 origin2 (t ++ [e]) b'.
