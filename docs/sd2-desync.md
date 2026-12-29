@@ -130,10 +130,11 @@
 
 ## 八、代理的行为
 
+HTTP/2 的行为提取是 `TRFreeTwo.deeds2`，见 [`sd2-x.md`](sd2-x.md) 第九节。
+
 `TRDesyncVia.Deeds` 把各条连接的行为与代理的行为合在一起：为哪个请求发出哪个请求，为哪个请求给出由哪个响应制成的消息。它不限定版本，也不限定代理程序。HTTP/1.1 在两侧时的实例是 `TRKindEx.deeds11`，两侧各为 HTTP/1.1 或 HTTP/3 的实例在 `theories/TRDesyncPair.v`。
 
 ## 九、尚未完成
 
-- HTTP/2 的行为提取。
 - 响应方向与 HTTP/3 的边界承诺。
 - 缓存复用与请求合并的执行语义及其 `May`。
