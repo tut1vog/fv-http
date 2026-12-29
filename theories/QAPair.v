@@ -12,15 +12,15 @@
     - [joint_std] (B1, QA23): with the two relations of HF-X it is
       [HFXProxy.PRun], for every front and every program, both ways;
     - [joint_down], [joint_up] (B2, QA24): each connection's part is an
-      execution by its own relation; [hops_down], [hops_up]: by
+      execution by its own relation; [qa_pair_down], [qa_pair_up]: by
       [QARead.Run] of the rule given for that side;
-    - [hops_std]: with HF's rule on both sides, HF-X's execution;
-    - [joint_more], [hops_any]: more allowed, more executions; so what
+    - [qa_pair_std]: with HF's rule on both sides, HF-X's execution;
+    - [joint_more], [qa_pair_any]: more allowed, more executions; so what
       holds with [QARead.any] on both sides holds with every two rules;
     - [begun_recorded], [given_recorded], [held_before], [picked_before],
       [sent_before], [given_before], [read_stays] (QA25): the records of
       where a message comes from, whatever the two relations are;
-    - [hops_octets], [hops_ids], [hops_answers]: the octets, the numbers
+    - [qa_pair_octets], [qa_pair_ids], [qa_pair_answers]: the octets, the numbers
       and the responses of each connection, from [QAKeep];
     - [traced]: a response given for a response in hand goes back to the
       request that was sent for it, and to what that was made of. *)
@@ -180,33 +180,33 @@ Variable G : program F.
 Definition Pair : list (pev F) -> pst F -> Prop := Joint (F := F) (Step rd cd sd) (Step ru cu su) G cu su jfresh.
 Lemma urun_run r c d l b : URun (Step r c d) l b <-> Run r c d l b.
 Proof. split; induction 1; econstructor; eassumption. Qed.
-Theorem hops_down t s : Pair t s -> Run rd cd sd (down_ev t) (p_dn s).
+Theorem qa_pair_down t s : Pair t s -> Run rd cd sd (down_ev t) (p_dn s).
 Proof. intros R. apply joint_down in R. induction R as [|l d e d' _ IH S]; [apply Run_here|exact (Run_step _ _ _ _ _ _ _ IH S)]. Qed.
-Theorem hops_up t s : Pair t s ->
+Theorem qa_pair_up t s : Pair t s ->
   (forall c b, nth_error (p_up s) c = Some b -> Run ru cu su (up_ev c t) b) /\ (forall c, length (p_up s) <= c -> up_ev c t = []).
 Proof. intros R. destruct (joint_up _ _ _ _ _ _ _ _ _ R) as (A & B). split; [intros c b N; apply urun_run; exact (A _ _ N)|exact B]. Qed.
 (** For a connection that was never opened too: then nothing happened. *)
-Corollary hops_each t s c : Pair t s -> exists b, Run ru cu su (up_ev c t) b.
+Corollary qa_pair_each t s c : Pair t s -> exists b, Run ru cu su (up_ev c t) b.
 Proof.
-  intros R. destruct (hops_up _ _ R) as (A & B). destruct (nth_error (p_up s) c) as [b|] eqn:N; [eauto|]. apply nth_error_None in N. rewrite (B _ N). exists jfresh. apply Run_here.
+  intros R. destruct (qa_pair_up _ _ R) as (A & B). destruct (nth_error (p_up s) c) as [b|] eqn:N; [eauto|]. apply nth_error_None in N. rewrite (B _ N). exists jfresh. apply Run_here.
 Qed.
 
 (** *** What [QAKeep] says of one connection holds of each (QA25) *)
-Theorem hops_octets t s w c p v : Pair t s -> nth_error (ins w (up_ev c t)) p = Some v ->
+Theorem qa_pair_octets t s w c p v : Pair t s -> nth_error (ins w (up_ev c t)) p = Some v ->
   exists m, Generated w (up_ev c t) m /\ Of m p /\ nth_error (mi_text m) (p - mi_at m) = Some v /\ forall m', Generated w (up_ev c t) m' -> Of m' p -> m' = m.
 Proof.
-  intros R N. destruct (hops_each _ _ c R) as (b & Rb). destruct (octet_origin _ _ _ _ _ _ _ _ Rb N) as (t1 & e & t2 & ta & e' & tb & m & E & _ & E' & _ & Ge & O & V & U).
+  intros R N. destruct (qa_pair_each _ _ c R) as (b & Rb). destruct (octet_origin _ _ _ _ _ _ _ _ Rb N) as (t1 & e & t2 & ta & e' & tb & m & E & _ & E' & _ & Ge & O & V & U).
   exists m. split; [|auto]. unfold Generated, mades in *. rewrite E, E', !flat_map_app, !in_app_iff. auto.
 Qed.
-Theorem hops_ids t s c : Pair t s -> map qi_num (begun (up_ev c t)) = seq 0 (length (begun (up_ev c t))) /\
+Theorem qa_pair_ids t s c : Pair t s -> map qi_num (begun (up_ev c t)) = seq 0 (length (begun (up_ev c t))) /\
   map sd_inst (filter (fun x => sd_conn x =? c) (sends t)) = begun (up_ev c t) /\ NoDup (map key (gens (up_ev c t))).
 Proof.
-  intros R. destruct (hops_each _ _ c R) as (b & Rb). split; [exact (proj2 (begun_num _ _ _ _ _ Rb))|]. split; [exact (begun_recorded _ _ _ _ _ _ _ _ _ _ R)|exact (gens_key _ _ _ _ _ Rb)].
+  intros R. destruct (qa_pair_each _ _ c R) as (b & Rb). split; [exact (proj2 (begun_num _ _ _ _ _ Rb))|]. split; [exact (begun_recorded _ _ _ _ _ _ _ _ _ _ R)|exact (gens_key _ _ _ _ _ Rb)].
 Qed.
 (** The responses given downstream are the ones generated there, each
     once, each with its record, and each for something taken before. *)
-Theorem hops_answers t s : Pair t s -> map fst (gives t) = gens (down_ev t) /\ NoDup (map key (gens (down_ev t))).
-Proof. intros R. split; [exact (given_recorded _ _ _ _ _ _ _ _ _ R)|exact (gens_key _ _ _ _ _ (hops_down _ _ R))]. Qed.
+Theorem qa_pair_answers t s : Pair t s -> map fst (gives t) = gens (down_ev t) /\ NoDup (map key (gens (down_ev t))).
+Proof. intros R. split; [exact (given_recorded _ _ _ _ _ _ _ _ _ R)|exact (gens_key _ _ _ _ _ (qa_pair_down _ _ R))]. Qed.
 
 (** *** From a response given back to what the request was made of *)
 Theorem traced t s n x k : Pair t s -> nth_error (gives t) n = Some (x, OfHand k) ->
@@ -216,7 +216,7 @@ Theorem traced t s n x k : Pair t s -> nth_error (gives t) n = Some (x, OfHand k
 Proof.
   intros R N. destruct (given_before _ _ _ _ _ _ _ _ _ _ _ _ R N) as (ta & e & srcs & t3 & -> & _ & (h & Nh & P)).
   destruct (joint_app _ _ _ _ _ _ _ _ _ _ R) as (sa & Ra). destruct (picked_before _ _ _ _ _ _ _ _ _ _ _ Ra Nh) as (t1 & t2 & s1 & -> & _ & R1 & (k0 & s0 & Nc & Sent & _)).
-  pose proof (proj1 (hops_up _ _ R1) _ _ Nc) as Rc. destruct (begun_num _ _ _ _ _ Rc) as (B1 & B2). cbn [fst] in B1. rewrite <- B1, nth_error_map in Sent.
+  pose proof (proj1 (qa_pair_up _ _ R1) _ _ Nc) as Rc. destruct (begun_num _ _ _ _ _ Rc) as (B1 & B2). cbn [fst] in B1. rewrite <- B1, nth_error_map in Sent.
   pose proof (begun_recorded _ _ _ _ _ _ _ _ _ (h_conn h) R1) as Rec. rewrite <- Rec, nth_error_map in Sent.
   destruct (nth_error (filter _ (sends t1)) (h_for h)) as [y|] eqn:Ny; [|discriminate Sent]. injection Sent as Eq.
   pose proof (nth_error_In _ _ Ny) as Iy. apply filter_In in Iy as (Iy & Cy). apply Nat.eqb_eq in Cy.
@@ -236,7 +236,7 @@ End Pair.
 Arguments Pair : clear implicits.
 
 (** ** HF's rule on both sides: HF-X's intermediary *)
-Theorem hops_std cd sd cu su G t s : Pair (std sd) (std su) cd sd cu su G t s <-> PRun (F := h1_front cd sd) G cu su jfresh t s.
+Theorem qa_pair_std cd sd cu su G t s : Pair (std sd) (std su) cd sd cu su G t s <-> PRun (F := h1_front cd sd) G cu su jfresh t s.
 Proof.
   rewrite <- joint_std. unfold Pair. split; intros R.
   - refine (joint_same_down _ _ _ _ _ _ _ _ _ _ _ (joint_more _ _ _ _ _ _ _ _ cu su _ _ _ (fun _ _ _ H => H) _ R)).
@@ -246,7 +246,7 @@ Proof.
     + intros l d e d' Rl S. assert (Rl' : XRun cd sd l d) by (clear -Rl; induction Rl; econstructor; eassumption). exact (proj2 (step_std _ _ _ _ _ (run_kept _ _ _ _ _ (run_embeds _ _ _ _ Rl'))) S).
     + intros l b e b' Rl S. assert (Rl' : XRun cu su l b) by (clear -Rl; induction Rl; econstructor; eassumption). exact (proj2 (step_std _ _ _ _ _ (run_kept _ _ _ _ _ (run_embeds _ _ _ _ Rl'))) S).
 Qed.
-Theorem hops_more rd rd' ru ru' cd sd cu su G t s : Within rd rd' -> Within ru ru' -> Pair rd ru cd sd cu su G t s -> Pair rd' ru' cd sd cu su G t s.
+Theorem qa_pair_more rd rd' ru ru' cd sd cu su G t s : Within rd rd' -> Within ru ru' -> Pair rd ru cd sd cu su G t s -> Pair rd' ru' cd sd cu su G t s.
 Proof. intros D U. apply joint_more; [intros *; exact (step_more _ _ _ _ _ _ _ D)|intros l b e b' _; exact (step_more _ _ _ _ _ _ _ U)]. Qed.
-Corollary hops_any rd ru cd sd cu su G t s : Pair rd ru cd sd cu su G t s -> Pair any any cd sd cu su G t s.
-Proof. apply hops_more; repeat split. Qed.
+Corollary qa_pair_any rd ru cd sd cu su G t s : Pair rd ru cd sd cu su G t s -> Pair any any cd sd cu su G t s.
+Proof. apply qa_pair_more; repeat split. Qed.

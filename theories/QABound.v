@@ -249,7 +249,7 @@ Definition Alike (a b : sight * (nat -> sight)) : Prop := fst a = fst b /\ foral
 Definition Fine_ (v : sight) : Prop := Forall (Fits (fst v)) (snd v).
 Theorem cuts_look t s : Pair rd ru cd sd cu su G t s -> (Cuts t <-> Fine_ (fst (look t)) /\ forall c, Fine_ (snd (look t) c)).
 Proof.
-  intros R. unfold Cuts, Fine_, look, look1. cbn [fst snd]. rewrite (cutting_seen _ _ _ _ _ (hops_down _ _ _ _ _ _ _ _ _ R)). split; intros (A & B); (split; [exact A|]); intros c; destruct (hops_each _ _ _ _ _ _ _ _ _ c R) as (b & Rb); apply (cutting_seen _ _ _ _ _ Rb), B.
+  intros R. unfold Cuts, Fine_, look, look1. cbn [fst snd]. rewrite (cutting_seen _ _ _ _ _ (qa_pair_down _ _ _ _ _ _ _ _ _ R)). split; intros (A & B); (split; [exact A|]); intros c; destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c R) as (b & Rb); apply (cutting_seen _ _ _ _ _ Rb), B.
 Qed.
 End Cuts.
 Arguments Cuts {cd sd}. Arguments look {cd sd}.
@@ -263,11 +263,11 @@ Proof.
 Qed.
 Theorem cuts_std cd sd cu su G t s : PRun (F := h1_front cd sd) G cu su jfresh t s -> Cuts t.
 Proof.
-  intros R. split; [exact (cutting_std _ _ _ _ (h1_down _ _ _ _ _ _ _ R))|]. intros c. destruct (hops_each _ _ _ _ _ _ _ _ _ c (proj2 (hops_std _ _ _ _ _ _ _) R)) as (b & Rb). exact (cutting_std _ _ _ _ (run_returns _ _ _ _ Rb)).
+  intros R. split; [exact (cutting_std _ _ _ _ (h1_down _ _ _ _ _ _ _ R))|]. intros c. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Rb). exact (cutting_std _ _ _ _ (run_returns _ _ _ _ Rb)).
 Qed.
 Theorem cuts_kept rd ru cd sd cu su G t t' s : Solid rd -> Solid ru -> Pair rd ru cd sd cu su G (t ++ t') s -> Cuts (t ++ t') -> Cuts t.
 Proof.
   intros Sd Su R (A & B). destruct (records_kept (h1_front cd sd) t t') as (_ & _ & _ & _ & Ed & Eu). split.
-  - pose proof (hops_down _ _ _ _ _ _ _ _ _ R) as Rd. rewrite Ed in *. exact (cutting_kept _ _ _ Sd _ _ _ Rd A).
-  - intros c. destruct (hops_each _ _ _ _ _ _ _ _ _ c R) as (b & Rb). specialize (B c). rewrite Eu in *. exact (cutting_kept _ _ _ Su _ _ _ Rb B).
+  - pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R) as Rd. rewrite Ed in *. exact (cutting_kept _ _ _ Sd _ _ _ Rd A).
+  - intros c. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c R) as (b & Rb). specialize (B c). rewrite Eu in *. exact (cutting_kept _ _ _ Su _ _ _ Rb B).
 Qed.
