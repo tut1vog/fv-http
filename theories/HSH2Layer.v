@@ -1,5 +1,5 @@
-(** * HS652: what was generated, read, kept and delivered - and what
-      can sit between them
+(** * HS653: what was generated, read, kept and delivered - and what
+      can sit between them (F307, the reading side)
 
     The four layers of one stream are already in place: an end keeps a
     beginning of what it read ([HSH2Stop.kept_heard]), reads a beginning
@@ -29,6 +29,11 @@
     reset is on the connection, which is what [HSH2Stop.reset_said] and
     [XOneH2.reset] read.  The information is there; it is in the control
     events, not in the messages.
+
+    This is F307's reading side: nothing an end read on a stream it has
+    not reset is hidden from what it kept.  [HSH2Cut] has the saying
+    side - nothing said is left out of the cutting, and nothing is said
+    after a message's end.
 
     No axiom; no file of HF, HF-X, HCC-X, SD-2.0 or another line is
     changed. *)

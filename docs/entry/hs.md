@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1632 -->
+### HS653：切分与执行的对应（F307）
+
+见 [`hs-vi-c-h2cut-v1.md`](hs-vi-c-h2cut-v1.md)。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要执行；F307 要的是另一半——切分交回的消息确实是执行里实际的响应实例。**说的一侧**（`theories/HSH2Cut.v`，新建）：没有东西被漏掉（`HFXH2Msg.parts_all`，每个说过的单元落在恰好一条消息里）；`HSH2Cut.one_final_part` 说切分交回的消息里种类为最终的至多一条而且是最后一条，`HSH2Cut.at_most_one_final` 由此得出两条最终消息必是同一条；`HSH2Cut.nothing_after_whole` 把 HF-X 的 `HFXH2Msg.after_fin` 从项抬到实例，说执行上结束该流的单元之后这条流不再说任何东西——所以根本不存在两条最终响应可供合并，真出现那种情形先被违反的是协议；消息结束之后也没有东西可隐藏。`HSH2Cut.cut_on_a_run` 把这四件事写成一个语句。**F306 等的那一步**：`HSH2Cut.subs_front_run` 用执行本身消掉 `HSH2Core.subs_front` 的前提，于是提取保持执行前缀**不再留旁条件**。**读的一侧**（`theories/HSH2Layer.v`，原 HS652 草稿本轮归入）：`HSH2Layer.no_silent_drop` 说任一执行任一条流上，要么这一端把读到的全部保留，要么它自己发过 RST_STREAM——没有静默丢弃；`HSH2Layer.layers_and_their_gaps` 把三层与两个缺口写成一个语句并给第一个缺口加上重置义务，`HSH2Layer.gives_up_drop_forces_reset` 用一般定理取回 HS646 的已知事实，`HSH2Layer.gaps_are_different` 用 `gives_up` 与 `lost` 把两个缺口分开。仍未证的是**端点自己心目中的响应实例是否就是这个切分**。
+
 <!-- entry results-main 1620 -->
 ### HS651：消息生命周期与合法中止，F303–F306
 
@@ -1255,6 +1260,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1782 -->
+### 没有静默丢弃：`HSH2Layer.no_silent_drop`
+
+任一执行、任一条流上，要么这一端把读到的全部保留了，要么它自己在这条流上发过 RST_STREAM。读的一端不会悄悄丢掉一条它没有重置过的流上的消息。对判据的意义是：被丢弃的消息在「已交付」记录里看不见，只读保留层的判据看不到它；但那一端自己的重置就在连接上，正是 `XOneH2.reset` 读的东西。**信息是在的，只不过在控制事件里，不在消息里。**
+
 <!-- entry results-proved 1770 -->
 ### 提取保持执行前缀：`HSH2Core.subs_front`
 
@@ -1842,6 +1852,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2432 -->
+- HS653（F307）：`HSH2Cut.one_final_part`、`HSH2Cut.at_most_one_final`、`HSH2Cut.nothing_after_whole`、`HSH2Cut.subs_front_run`、`HSH2Cut.cut_on_a_run`；`HSH2Layer.no_silent_drop`、`HSH2Layer.layers_and_their_gaps`、`HSH2Layer.gives_up_drop_forces_reset`、`HSH2Layer.gaps_are_different`。
+
 <!-- entry roadmap-done 2420 -->
 - HS651（HS-VI-C，协议事实优先）：`HSH2Core.sub_phase_tale`、`HSH2Core.said_living`、`HSH2Core.phase_ends`、`HSH2Core.subs_front`、`HSH2Core.final_before_end_subs`、`HSH2Core.subs_shape`、`HSH2Core.no_tunnel`、`HSH2Core.nothing_after_final`、`HSH2Core.reset_after_done_allowed`、`HSH2Core.early_is_a_run`、`HSH2Core.early_final_then_reset`；F303、F304：`HSH2Bound.not_finished_going`、`HSH2Bound.gives_up_not_complete`。
 
@@ -2293,6 +2306,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3822 -->
+- **切分的范围（HS653）**：`theories/HSH2Cut.v` 证的是「这条流上说过什么」的切分与执行对应——不漏、最终响应至多一条且不可能有两条可合并、结束之后无可隐藏。**端点自己心目中的响应实例是否就是这个切分**仍未证；一端若在一条流上写出两条最终响应，先违反的是协议（`HSH2Cut.nothing_after_whole`），这不是关于端点内部的事实。读的一侧 `HSH2Layer.no_silent_drop` 给出的是「丢弃必有本端重置」，它不说明判据能从消息层看见丢弃——看见它要读控制事件。
 
 <!-- entry limitations-scope 3810 -->
 - **消息切分之外的事（HS651）**：`HSH2Core` 的承诺序列只从 `HFXH2Msg.parts` 读，所以里面只有开始与结束（`HSH2Core.subs_shape`；重置要从 `HSH2Proj.own_rst` 取）也没有隧道（`HSH2Core.no_tunnel`，CONNECT 这一层没有建模）。`HSH2Core.early_final_then_reset` 与 `HSH2Core.nothing_after_final` 只给出条件结论：*如果*把「答完再重置」的那个重置记成该事务的放弃，承诺序列就没有相位；那个映射本轮不裁定（优先读法是请求传输中止、响应事务完成），所以**「`Living` 误拒合法执行」尚未成立**。`HSH2Core.said_living` 讲的是切分算法产生的序列的形状，不需要 `WRun`；它与合法执行中实际响应实例的对应**尚未证明**（F307）。`HSH2Core.subs_front` 的前缀保持带执行前提。另外 `HSH2Bound.no_reset_same_obs` 只是充分条件，反方向没有证，也还没有证出两种投影最终安全判定不同的执行；`origin_not_from_conns` 与 `TRDown.Made` 的对应关系 OPEN（F308）。
@@ -2902,6 +2918,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7462 -->
+`theories/HSH2Cut.v`（HS653）接在 `theories/HSH2Core.v` 上：它用 `theories/HFXH2Msg.v` 的 `parts_all`、`after_fin`、`uscan_more` 与 `theories/HFXH2Wire.v` 的 `said_app`，把切分与执行对上，并消掉 `HSH2Core.subs_front` 的前提。`theories/HSH2Layer.v` 走读的一侧，建在 `theories/HSH2Stop.v` 的 `kept_heard`、`heard_said`、`residue_cases`、`drop_needs_reset` 之上。
+
 <!-- entry architecture-relations 7450 -->
 `theories/HSH2Core.v`（HS651）把 SD-2.0 的 `theories/TRDown.v` 只读地接进来：相位机（`TRDown.phase`、`TRDown.moves`、`TRDown.phase_of`、`TRDown.Living`）用的是 SD-2.0 自己的定义，承诺序列从 `theories/HFXH2Msg.v` 的消息切分读出，中止从 `theories/HSH2Proj.v` 的 `own_rst` 取，见证来自 `theories/HFXH2Ex.v` 的 `early`。HS 不改 `TRDown` 的任何东西。
 
@@ -3227,6 +3246,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8877 -->
+- 想知道观察提取能不能信：读 `theories/HSH2Cut.v` 的 `cut_on_a_run`（切分与执行对应的四件事）与 `subs_front_run`（提取保持执行前缀，无旁条件），再读 `theories/HSH2Layer.v` 的 `no_silent_drop`（丢弃必有本端重置，所以信息在控制事件里）。
 
 <!-- entry guide-paths 8865 -->
 - 想知道 HTTP/2 的消息生命周期能给到哪一步：读 `theories/HSH2Core.v` 的 `said_living`（承诺序列是活的）、`phase_ends`（END_STREAM 即终局），再读 `subs_front`（提取保持执行前缀，终局性必须取自消息种类）与 `early_final_then_reset`、`nothing_after_final`（合法的「答完再重置」只给出条件结论，映射未定）。
@@ -4326,6 +4348,15 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4142 -->
+### `theories/HSH2Cut.v`
+
+`one_final_part`、`at_most_one_final`、`said_items`、`nothing_after_whole`、`ends_split`、`said_units_more`、`subs_front_run`、`cut_on_a_run`。
+
+### `theories/HSH2Layer.v`
+
+`pairs_of`、`in_combine_map`、`hears_event`、`kept_when_none`、`read_pairs`、`no_silent_drop`、`layers_and_their_gaps`、`gives_up_drop_forces_reset`、`lost_has_unread`、`gaps_are_different`。
 
 <!-- entry theorems-lines 4130 -->
 ### `theories/HSH2Core.v`
