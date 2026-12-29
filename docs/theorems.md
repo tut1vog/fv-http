@@ -4102,7 +4102,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | --- | --- | --- |
 | `RplyPart.opens_more`、`RplyPart.part_at` | 后来的字节不改变头部与已转发的部分；每个字节属于头部文本，或等于正文对应位置的字节 | 分块除外 |
 | `RplyPart.opens_whole` | 有长度的响应到齐时，等待与不等待写出相同的字节 | 同上 |
-| `RplyStream.made_at`、`RplyStream.got_from` | 每个字节都存在一次到达该状态的执行，其中有一步生成它，依据在那一步之前已到达并检查过 | 任意可达状态；没有证明给定历史上唯一；完整响应的来源另引 IV-XII-B/C |
+| `RplyStream.made_at`、`RplyStream.got_from` | 每个字节都存在一次到达该状态的执行，其中有一步生成它，依据在那一步之前已到达并检查过 | 任意可达状态；给定历史上的唯一性见 `DeltaFlowJoint.octet_step`；完整响应的来源另引 IV-XII-B/C |
 | `RplyStream.delivered_stays` | 已生成、已发送、已收到的都保持 | 同上 |
 | `RplyStream.whose_stays`、`RplyStream.told_late` | 归属在转发头部时决定，转发途中不变，完成时日志照此登记 | 同上 |
 | `RplyStream.completes` | 全部转发之后，原模型一次读写到达相同的位置 | 有长度的响应，两侧未关闭 |
@@ -4113,6 +4113,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaStream.next_fixed`、`DeltaStream.no_follower` | HF-X 写到一半时下一个字节已固定，无法同时承接两个不同的正文延伸 | 保持已输出字节、共同执行前缀与 `Unwritten` |
 | `DeltaStreamJoint.stream_joint` | 流式执行继续时，存在原模型历史的延伸；它在域内时，已有的联合执行随之延伸 | 后半句以所构造的历史满足 `DeltaJoint.Dom` 为前提 |
 | `DeltaStreamWit.two_ways` | 同一个转发到一半的状态，一条走到完成，一条走到上游提前关闭 | 具体执行 |
+
+## 流式联合执行 IV-XII-E（IV981–IV990）
+
+见 [`iv-xii-e.md`](iv-xii-e.md)。证明不依赖任何安全定义。条件“域内”指 `DeltaFlowJoint.SDom`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaGrow.grow_open`、`DeltaGrow.grow_append`、`DeltaGrow.grow_finish`、`DeltaGrow.grow_abort` | 一条连接的执行开始、增加、结束、放弃一个响应，并保持计数 | 协议层，不涉及实现 |
+| `DeltaFlowOn.flow_on` | 流式执行的每一步，都由执行末尾接上的事件对应；其中的生成事件恰为 `marks_of` | 前后状态在 IV-X 的域内，且满足 `SFol` |
+| `DeltaFlowJoint.sjoint_there`、`DeltaFlowJoint.sjoint_on`、`DeltaFlowJoint.sjoint_fork` | 给定历史有联合执行；随历史延长，原有部分不变；两种后续共用前缀 | 域内 |
+| `DeltaFlowJoint.sjoint_shows`、`DeltaFlowJoint.exec_runs` | 执行中写出、到达、生成的内容等于实现状态中的；执行在 `SRun` 内 | 域内；生成的部分要求响应已进入执行 |
+| `DeltaFlowJoint.way_open`、`DeltaFlowJoint.way_lost` | 正在转发的响应处于已开始；上游提前关闭时处于已中止；客户端连接出错时，正文已全部转发的已生成完，否则已中止 | 域内；响应已进入执行 |
+| `DeltaFlowJoint.unseen_step`、`DeltaFlowJoint.done_unseen`、`DeltaFlowJoint.lost_unseen`、`DeltaFlowJoint.flow_count` | 响应进入执行之前没有增量生成事件；此前完成的以后一次生成，此前丢失的不再出现；执行中响应的个数 | `DeltaFlowJoint.flow_count` 要求域内 |
+| `DeltaFlowJoint.octet_step`、`DeltaFlowJoint.sent_after` | 给定历史中每个输出字节恰有一个生成步骤，且早于发送它的步骤 | 域内；历史开始之后产生的字节 |
+| `DeltaFlowJoint.decided_one`、`DeltaFlowJoint.decision_moment`、`DeltaFlowJoint.way_fixed` | 响应的来源与决定时刻唯一；决定时头部或整条消息已经到达并检查过；转发途中不变 | 域内 |
+| `DeltaFlowJoint.exec_kept` | 延长时读取规则、配置与已有事件不变 | 指执行的规则；HAProxy 自己的规则在历史中 |
+| `DeltaFlowWit.joint_two_ways` | 转发到一半的同一个联合执行，延长到完成与提前关闭两种后续 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
@@ -5780,8 +5797,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRLife.life_joined`、`TRLife.life_whole` | 各跳的 `k_life` 成立，则代理组合的整体成立 | 任意两种版本的组合 |
 | `TRLife.twice_life` | 脱离执行时，其余五项推不出 `k_life` | 一组抽象事实，不来自任何执行 |
 | `TRTwice.five_enough`、`TRHistMade.five_enough_u` | 去掉 `k_life` 的五项成立，就没有失步；不限制一个请求有几个最终响应 | 每个已发生的行为都有相应的声明（`TRTwice.Backed`）；没有逐个证明各协议的提取满足它 |
-| `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提与读到的帧不为空 |
-| `TRFiveVia.five_sides`、`TRFiveVia.five_four`、`TRFiveVia.five_made` | 代理组合上，去掉 `k_life` 的五项成立当且仅当没有失步 | 六项等价原有的前提，并且每条连接上 `k_line` 推出 `k_life`；已接上 HTTP/1.1 与 HTTP/3 的四种组合和按任意次序作答的上游 |
+| `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提 |
+| `TRFiveVia.six_whole`、`TRFiveVia.six_nine`、`TRFiveVia.six_made` | 代理组合上，五项核心与加上 `Life` 的六项等价 | 每条连接上 `k_line` 推出 `Life`；九种版本组合（HTTP/3 一侧要求读到的帧不为空）与按任意次序作答的上游 |
+| `TRFiveDomain.told_exact`、`TRFiveDomain.each_needed` | 五项核心成立当且仅当没有失步；对每一项都有一个执行，独立定义判为失步，且仅违反这一项 | 同一个执行域：HTTP/1.1 代理，上游的规则、配置与次序固定，代理怎样转交不作限制；来源取自生成事件，计入边界承诺 |
+| `TRFiveDomain.proxy_in` | 对指定的客户端与服务端配置，HF 标准的 HTTP/1.1 代理执行都可嵌入上述执行域，八位组与各报文的来源不变 | 下游 `cl2`、`px`，上游 `cx`、`origin2`；没有覆盖任意配置 |
 | `TRHistMade.made_alone`、`TRHistMade.made_fine` | PH-42 的四个执行在正式的来源提取上是失步，仅违反 `k_answer`；三个对照没有失步 | 具体执行 |
 | `TRHistMade.all_sourced`、`TRHistMade.order_u_same` | HTTP/1.1 连接上没有无来源的单位，所以 D(e) 的修订不改变那里的判定 | 读取规则满足 `Solid`，写出的报文不为空 |
 | `TRTwice.twice_calm` | 一个请求有两个最终响应、两端完全一致：`k_life` 不成立，其余五项成立，没有失步 | 一组具体的事实与行为，不来自现有的执行 |
@@ -5790,7 +5809,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRHistSame.same_length`、`TRHistSame.same_pieces`、`TRHistSame.same_trailer`、`TRHistSame.same_head` | 与失步执行相同的客户端与八位组，由读法一致的服务端读取：可达，核心成立，没有失步 | 具体执行，到服务端取走请求为止 |
 | `TRHistSame.settled_fine` | 服务端取走的都是请求的开头、当作整条的正是整个请求，则核心成立且没有失步 | 只写出并取走过请求的事件序列 |
 | `TRHistCover.meant_split`、`TRHistCover.meant_short`、`TRHistCover.meant_pieces`、`TRHistCover.meant_long`、`TRHistCover.late_answer` | 其余六个触发报文不合规的单元的对照：可达，核心成立，没有失步，加上边界承诺后也如此 | 具体执行；前四个的服务端按写出方的方式确定结束位置，只是逻辑上的对照 |
-| `TRHistCover.cover_core`、`TRHistCover.cover_calm` | 请求换成同长度、同位置、同方法的另一个，核心与失步的判断不变 | 任意事件序列，HTTP/1.1 单条连接 |
+| `TRHistCover.cover_core`、`TRHistCover.cover_calm` | 在 `Like` 规定的事件结构、分段长度及服务端请求边界不变时，替换请求内容不改变 `Core (Wire t)` 与 `Desync (deeds1 t)` 的判定 | HTTP/1.1 单条连接，满足 `Like` 的两个事件序列；不包括带边界承诺的 `deeds_` |
 | `TRHistOrder.source_kept` | 每个写出的响应都保留一条来源事实，包括请求正文读完之前给出的响应 | 任意规则与任意次序的执行 |
 | `TRHistOrder.same_seen`、`TRHistOrder.no_judge` | 两端事件与终态相同的两个执行，一个是归属失步，另一个不是；只看这些的判定不可能对全部执行正确 | 具体执行；判定可以是任意命题 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
@@ -6108,6 +6127,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Mix.v`
 
 `second_request_decodes`、`second_response_decodes`、`mix_is_a_run`、`mix_writes_client`、`mix_reads_server`、`mix_writes_server`、`mix_reads_client`、`mix_ids`、`mix_no_abandon`、`mix_final`、`mix_one_control_client`、`mix_one_control_server`、`mix_says_both_client`、`mix_says_both_server`、`mix_takes_both_client`、`mix_takes_both_server`、`mix_early_writes_server`、`mix_early_writes_client`、`mix_early_server`、`mix_early_client`、`mix_client_conforms`、`mix_server_conforms`、`mix_is_a_pair`、`mix_upto4_prefix`、`mix_blocked_vs_static`、`mix_requests_differ`、`mix_responses_differ`、`mix_delivery_order`、`mix_answers_in_reverse`、`mix_blocked_does_not_block`、`mix_consistent`、`mix_second_request_origin`、`mix_first_request_origin`。
+### `theories/HSH3Src.v`
+
+`queued_frame`、`delivered_frame`、`heard_is_said`、`delivery_source`、`fit_request_source`、`mix_second_source`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

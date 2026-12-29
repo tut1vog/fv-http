@@ -13,10 +13,13 @@
     - [late_answer] (PH-06): the client has a request without content that
       says a length.  The server ends it at its header section, answers,
       and takes the next request by itself.
-    - [cover_core], [cover_calm]: the core, and whether there is a desync,
-      depend of a request only on its method as the server has it, on its
-      length and on its place.  So an execution with a message against the
-      rules may be judged by one with another as long, which keeps them. *)
+    - [cover_core], [cover_calm]: of two executions that are event by event
+      alike ([Like]: pieces as long, written and arrived; the server takes
+      each request at the same place, with the same method, and goes on in
+      the same way; all else the same) the core of [Wire] holds of both or
+      of none, and there is a desync by [deeds1] in both or in none.  Of
+      [deeds_], with what the server is bound to, they say nothing: for
+      that see each execution. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Sound Response RRole H1Ser RSer HFUri HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx FwdSer QARead QARecv QAKeep TRCommon TRHop HXWrite HXWriteEx TRHistMech TRHistEx TRHistAny TRBook TRNumber TRDesync TRPledge TRHistPart TRHistAnyEx TRRelock TRHistSame TRSettled TRNeed.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
