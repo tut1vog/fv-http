@@ -347,9 +347,9 @@
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
 <!-- entry results-main 1668 -->
-### HS656：请求流身份与消息实例的对应
+### HS656：请求流两个方向的身份
 
-见 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md)。HTTP/3 的消息实例就是请求流的一条 lane：客户端在流 `i` 上说的是请求，服务器在同一条 `i` 上说的是响应（RFC 9114 §4.1）。`HSH3Inst.Inst`、`HSH3Inst.request_inst`、`HSH3Inst.response_inst` 把它写下来，`HSH3Inst.instance_named_by_stream` 给出单射。**与 HTTP/2 的分水岭在归属**：`HSH3Inst.exchange_on_one_stream` 与 `HSH3Inst.instance_pairing` 表明请求与响应共享流标识符是传输给的，不是端点记下来的，所以这一段不需要归属函数，而 HTTP/2 那边归属只在审计忠实性与 `wfb` 之下成立（`HSH2Cond.attribution_forced`）。注意这只在一条连接之内。帧这一层的承载是 `HSH3Inst.frames_carried`（一端读到的帧是对端在该流上写下的开头，前提仍是两端各自按 `HFXH3Units.Units` 读）；实例由 lane 的结束封闭：`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset` 及其帧版本。`HSH3Inst.said_frames` 读的是字段**块**，`HFH3Lifecycle.exchange` 的两侧是带**字段**的事件，两者之间的桥是 QPACK，走另一条 lane，留给 HS660。
+见 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md)。一条请求流是两条 lane：客户端在流 `i` 上说的是请求方向，服务器在同一条 `i` 上说的是响应方向（RFC 9114 §4.1）。`HSH3Inst.DirId`、`HSH3Inst.request_dir`、`HSH3Inst.response_dir` 只命名**方向**，`HSH3Inst.dir_named_by_stream` 给出单射；HTTP/3 允许一条请求流上有多个中间响应与一条最终响应，所以它**不是**消息实例身份（没有序号），切分留给 HS661（F313）。`HSH3Inst.exchange_on_one_stream` 与 `HSH3Inst.exchange_is_on_a_request_stream` 是 `HFH3Lifecycle.exchange` 这个**定义的结构性质**（定义里本就含 `rid = qid`），它的 `q`、`r` 与执行的实际消息之间没有建立联系，所以「任意合规执行中实际收到的响应都属于该流上的请求」仍是 **OPEN**（F311）；原先「HTTP/3 不需要归属函数、与 HTTP/2 存在本质分水岭」的判断已**撤回**（F312：两者都规定响应走请求所在的流，HTTP/3 的优势是传输层自带逐流交付、减少了一部分证明义务，但 QUIC 不知道服务器为什么把某条响应写进某条流）。帧这一层的承载是 `HSH3Inst.frames_carried`；`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset` 及其帧版本只说明**写入序列**封闭，不说明消息完整，也不说明对端解码完成。`HSH3Inst.said_frames` 读的是字段**块**，`exchange` 的两侧是带**字段**的事件，桥是 QPACK，走另一条 lane，留给 HS660。
 
 <!-- entry results-main 1656 -->
 ### HS655：纯 HTTP/3 执行域的冻结
@@ -1276,9 +1276,9 @@
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
 <!-- entry results-proved 1818 -->
-### 归属不必构造：`HSH3Inst.instance_pairing`
+### 方向身份与写入序列的封闭：`HSH3Inst.dir_named_by_stream`、`HSH3Inst.closed_after_fin`
 
-在 HTTP/3 的执行域上，一次请求与它的响应共享流标识符，这由 `HFH3Lifecycle.exchange` 的 `rid = qid` 与域的标识符合法性一起给出，不需要任何归属函数、也不需要任何一端的记录——实例的名字是「流 + 方向」，两端同时命名。实例还由 lane 的结束封闭（`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`）：一端结束或放弃自己的 lane 之后，该 lane 上再不会添上一帧。跨连接的来源问题不在此列。
+一条请求流的两个方向由「流 + 方向」命名，两端同时命名（`HSH3Inst.DirId`）；一端结束或放弃自己的 lane 之后，该 lane 上再不会添上一帧（`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`）。两条都不涉及归属：`HSH3Inst.exchange_is_on_a_request_stream` 只是 `HFH3Lifecycle.exchange` 定义的结构性质，实际响应的归属、消息的完整性与对端的解码完成都仍是 OPEN。
 
 <!-- entry results-proved 1806 -->
 ### 传输不会把流身份弄串：`HSH3Dom.read_is_prefix`
@@ -1883,7 +1883,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2468 -->
-- HS656（请求流身份与消息实例）：`HSH3Inst.frames_carried`、`HSH3Inst.instance_named_by_stream`、`HSH3Inst.request_and_response_differ`、`HSH3Inst.exchange_on_one_stream`、`HSH3Inst.instance_pairing`、`HSH3Inst.said_nil`、`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`、`HSH3Inst.frames_closed_after_fin`、`HSH3Inst.frames_closed_after_reset`、`HSH3Inst.bare_is_a_run`、`HSH3Inst.bare_has_no_instance`。
+- HS656（请求流两个方向的身份）：`HSH3Inst.frames_carried`、`HSH3Inst.dir_named_by_stream`、`HSH3Inst.request_and_response_differ`、`HSH3Inst.exchange_on_one_stream`、`HSH3Inst.exchange_is_on_a_request_stream`、`HSH3Inst.said_nil`、`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`、`HSH3Inst.frames_closed_after_fin`、`HSH3Inst.frames_closed_after_reset`、`HSH3Inst.bare_is_a_run`、`HSH3Inst.bare_has_no_instance`；F311、F312、F313、F315 的整改。
 
 <!-- entry roadmap-done 2456 -->
 - HS655（纯 HTTP/3 执行域）：`HSH3Dom.H3Dom`、`HSH3Dom.ident_self`、`HSH3Dom.ident_forced`、`HSH3Dom.index_forced`、`HSH3Dom.request_client_bidi`、`HSH3Dom.request_numbered`、`HSH3Dom.request_index_inj`、`HSH3Dom.number_is_request`、`HSH3Dom.request_not_uni`、`HSH3Dom.uni_direction`、`HSH3Dom.stream_kinds`、`HSH3Dom.read_is_prefix`、`HSH3Dom.request_directions`、`HSH3Dom.units_carried`、`HSH3Dom.both_are_runs`、`HSH3Dom.reading_not_carried`、`HSH3Dom.writer_and_reader_differ`、`HSH3Dom.right_is_read`、`HSH3Dom.wrong_not_read`。
@@ -2347,7 +2347,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 3858 -->
-- **实例这一层能给到哪（HS656）**：实例的名字只到「流 + 方向」；一条请求流上若出现中间响应，本轮没有把它与最终响应分成两个实例（HTTP/2 那边是 `aid` 与 `HSH2Src.InterimResp` 在做，HTTP/3 版本留给 HS661）。`HSH3Inst.instance_pairing` 拿 `HFH3Lifecycle.exchange` 的两侧作前提，**不**说那两侧就是该 lane 上的东西：lane 上的帧带的是字段块，exchange 的事件带的是字段，桥是 QPACK 且走另一条 lane（HS660）。「lane 上的帧构成一条消息」不是域的性质——`HSH3Inst.bare_is_a_run` 给出一条执行，流 0 是合法请求流却一帧未载。跨连接的来源问题与 HTTP/2 完全一样，本轮没有改进；推送流（`HFH3Lifecycle.pushed`）未进入实例定义。
+- **方向身份这一层能给到哪（HS656）**：`HSH3Inst.DirId` 只到「流 + 方向」，里面没有序号，所以它是方向级身份而**不是**消息实例身份；中间响应与最终响应的切分留给 HS661（F313）。`HSH3Inst.exchange_is_on_a_request_stream` 是 `HFH3Lifecycle.exchange` 定义的结构性质，它的 `q`、`r` 与执行的实际消息没有联系，「任意合规执行中实际收到的响应都属于该流上的请求」是 **OPEN**（F311）；「HTTP/3 与 HTTP/2 在归属上存在本质分水岭」的判断已撤回（F312）。`closed_after_fin`、`closed_after_reset` 只证写入序列封闭，不证消息完整、也不证对端已完成 QPACK 解码。lane 上的帧带字段块、exchange 的事件带字段，桥是 QPACK 且走另一条 lane（HS660）。本域上 Safe、¬Viol、Gap 三项都是 OPEN（F315）：`bare_is_a_run` 证明的是「合法标识符可以不承载任何完整消息」这一表达能力事实。跨连接的来源问题与 HTTP/2 完全一样；推送流（`HFH3Lifecycle.pushed`）未进入身份定义。
 
 <!-- entry limitations-scope 3846 -->
 - **纯 HTTP/3 执行域的范围（HS655）**：`HSH3Dom.H3Dom` 上的 QUIC 只是一份契约——原样按序到达、可任意切开、流间先后随意、可结束（`XFin`）可放弃（`XReset`）可停读（`XStop`）；包、丢包重传、拥塞与流量控制数值、0-RTT、连接迁移、加密都没有建模。域只管标识符合法，不管某条 lane 的类型是否与它的用途相符（类型在流上第一个整数里，见 `HFH3Transport.first_uni`，本轮没有把它接到标识符上）；服务器发起的双向流没有按 RFC 9114 §6.1 当作错误处理（`HSH3Dom.stream_kinds` 只把它单列为第三组）。QPACK 的等待、解除阻塞与取消义务（`HFXH3Life.wait_iff`、`HFXH3Life.cancel_owed`）只登记为域内语义，本轮没有定理，HS660 必须把编码器流与请求流的依赖当作解释一致性的前提处理，**不能照搬 HTTP/2 的证明前提**。本域上 `Safe`、`¬Viol`、`Gap` 三项都是 OPEN（F315）：本轮没有在 `XRun` 上定义任何安全判据，`XH3`、`XStream` 现有的 H3 结论建在手写的 `xobs` 上；`reading_not_carried` 证明的是「传输允许同一段字节有两种端点解释」这一表达能力事实，算不算缺口要等安全定义与投影。另外 `sid_of` 对 `XDec` 返回 `None`，`d_ids` 只覆盖写在传输事件上的流号，QPACK 操作内部引用的流留给 HS660；`i / 4` 的单射不等于与实际开启次序的对应（F314）。
@@ -3305,7 +3305,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
 
 <!-- entry guide-paths 8913 -->
-- 想知道 HTTP/3 的请求与响应怎么对上：读 `theories/HSH3Inst.v` 的 `instance_pairing`（归属是传输事实，不必构造）与 `closed_after_fin`（实例由 lane 的结束封闭），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第三节——帧与事件之间还隔着 QPACK。
+- 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
 
 <!-- entry guide-paths 8901 -->
 - 想知道 HTTP/3 这一段在说哪些执行：先读 `theories/HSH3Dom.v` 的 `H3Dom`（域本身）与 `stream_kinds`（标识符的三组），再读 `read_is_prefix`（传输无条件承载流身份）、`units_carried`（单元切分要两端合规）与 `reading_not_carried`（读法不被承载），最后看 [`hs-vi-c-h3dom-v1.md`](hs-vi-c-h3dom-v1.md) 第二节的语义范围与第七节的局限。
@@ -4418,7 +4418,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4178 -->
 ### `theories/HSH3Inst.v`
 
-`frames_carried`、`instance_named_by_stream`、`request_and_response_differ`、`exchange_on_one_stream`、`instance_pairing`、`closed_after_fin`、`closed_after_reset`、`frames_closed_after_fin`、`frames_closed_after_reset`、`bare_is_a_run`、`bare_has_no_instance`。
+`frames_carried`、`dir_named_by_stream`、`request_and_response_differ`、`exchange_on_one_stream`、`exchange_is_on_a_request_stream`、`closed_after_fin`、`closed_after_reset`、`frames_closed_after_fin`、`frames_closed_after_reset`、`bare_is_a_run`、`bare_has_no_instance`。
 
 <!-- entry theorems-lines 4166 -->
 ### `theories/HSH3Dom.v`

@@ -1,15 +1,27 @@
-(** * HS656 (file HSH3Inst): the request stream's identity and the
-      message instances on it
+(** * HS656 (file HSH3Inst): the identity of a request stream's two
+      directions
 
     HS655 froze the domain and showed what a stream identifier settles.
-    This file puts the message instances of HTTP/3 on it.
+    This file puts on it the identity of the two *directions* of a request
+    stream, and says plainly what that identity does not yet give.
 
-    An instance of this domain is a lane of a request stream: the request
-    is what the client says on stream [i], the response what the server
-    says on the same [i] (RFC 9114 §4.1: the response is sent on the
-    stream that carried the request).  So the instance is *named by the
-    stream*, by both ends at once, and nothing of either end's own record
-    goes into the name.
+    A request stream is two lanes.  What the client says on stream [i] is
+    the request's direction, what the server says on the same [i] is the
+    response's direction (RFC 9114 §4.1: the response is sent on the
+    stream that carried the request).  [DirId] names that, and nothing
+    more:
+
+    | object             | identity                      | where          |
+    |--------------------|-------------------------------|----------------|
+    | stream             | the identifier                | HS655          |
+    | direction          | [DirId]: identifier and side  | here           |
+    | message instance   | identifier, side and ordinal  | HS661          |
+    | a transaction's origin | a causal relation of its own | open        |
+
+    HTTP/3 allows several interim responses and one final response on one
+    request stream (RFC 9114 §4.1), so [DirId] is **not** a message
+    instance identity: it has no ordinal in it.  Cutting a direction into
+    instances is HS661's work.
 
     - [frames_of], [said_frames], [heard_frames]: the frames of a lane,
       read off the units;
@@ -17,34 +29,53 @@
       the start of what the other end has written there, once both ends
       read with HF's readers.  This is [HSH3Dom.units_carried] carried to
       the frames;
-    - [exchange_on_one_stream], [instance_pairing]: HF's exchange of a
-      request for a response ([HFH3Lifecycle.exchange]) lives on one
-      stream: the response's identifier is the request's, and that
-      identifier is a request stream of the domain.  The pairing of the
-      two instances therefore needs **no attribution function and no
-      endpoint record** - unlike HTTP/2, where the response instance had
-      to be attributed ([HSH2Cond.attribution_forced], under audit
-      faithfulness).  In HTTP/3 it is a transport fact;
+    - [dir_named_by_stream], [request_and_response_differ]: a direction is
+      named by the stream and the side, by both ends at once;
+    - [exchange_on_one_stream], [exchange_is_on_a_request_stream]: a
+      structural property of HF's exchange of a request for a response
+      ([HFH3Lifecycle.exchange]), which has [rid = qid] in its own
+      definition: anything that satisfies it has its response on the
+      request's stream, and on an execution of the domain that stream is a
+      request stream.  **This is a property of the definition, not of an
+      execution.**  Its [q] and [r] are not tied to the messages of [t]
+      here, so the claim that *the response actually received in a
+      conforming execution belongs to the request on that stream* is
+      **OPEN** (F311);
     - [closed_after_fin], [closed_after_reset], [frames_closed_after_fin],
       [frames_closed_after_reset]: once an end has ended or abandoned its
-      lane, the instance on it is closed - no frame is added to it later.
+      lane, nothing is added to what it said there.  That is closure of
+      the *written sequence* alone: it does not say the message on the
+      lane is complete, and it does not say the other end has finished
+      decoding it (F313).
 
-    The lane's frames ([said_frames]) and HF's message layer
-    ([HFH3Lifecycle.exchange], whose request and response are lists of
-    [HFH3Frames.event]) are two different things here: a frame carries a
-    field *block*, an event carries the *fields*.  The bridge between them
-    is QPACK, and it runs through another lane - which is why
-    [instance_pairing] takes the exchange's two sides as given and says
-    only what the identifier settles.  Connecting them is HS660's work,
-    and it must treat the encoder stream's state as part of the execution
-    semantics, not as a premise borrowed from HTTP/2.
+    On the comparison with HTTP/2 (F312): both versions put the response
+    on the request's stream (RFC 9113 §8.1, RFC 9114 §4.1).  The earlier
+    claim that HTTP/3 needs no attribution function while HTTP/2 does is
+    **withdrawn**: it compared two different layers of proof.  What HTTP/3
+    does give is per-stream byte delivery from the transport itself, which
+    removes some of the proof obligations HTTP/2 has to discharge.  But
+    QUIC does not know why a server wrote a given response on a given
+    stream, so an attribution map built from the identifier still has to
+    be proved to satisfy the safety property it is used for.  Whether
+    HTTP/3's stronger stream isolation yields a stronger transaction
+    guarantee is one of the questions the HTTP/3 stage must answer.
 
-    What the domain does *not* give is that an instance exists at all.
+    The lane's frames ([said_frames]) and HF's message layer (whose
+    request and response are lists of [HFH3Frames.event]) are two
+    different things here: a frame carries a field *block*, an event
+    carries the *fields*.  The bridge between them is QPACK, and it runs
+    through another lane.  Connecting them is HS660's work, and it must
+    treat the encoder stream's state as part of the execution semantics,
+    not as a premise borrowed from HTTP/2.
+
     [bare_is_a_run] is an execution of [HSH3Dom.H3Dom] in which stream 0
     is a legal request stream that carries no frame whatever, so whether
     the frames of a lane form a message ([HFH3Message.request_message],
     [HFH3Message.final_message]) is a premise of every later result and
-    not a property of the domain. *)
+    not a property of the domain.  As in HS655, that is a fact about the
+    domain's expressive power and about conformance: Safe, Viol and Gap
+    all stay **OPEN** on this domain until a safety definition and a
+    projection exist (F315). *)
 From Stdlib Require Import List Bool Arith Lia ZArith.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport
   HFHpackWire HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode
@@ -85,18 +116,18 @@ Proof.
   apply frames_prefix.
 Qed.
 
-(** ** An instance is a lane of a request stream *)
+(** ** A direction of a request stream *)
 
-Record Inst := MkInst { i_stream : nat; i_side : side }.
+Record DirId := MkDir { d_stream : nat; d_side : side }.
 
-Definition request_inst (i : nat) : Inst := MkInst i AtClient.
-Definition response_inst (i : nat) : Inst := MkInst i AtServer.
+Definition request_dir (i : nat) : DirId := MkDir i AtClient.
+Definition response_dir (i : nat) : DirId := MkDir i AtServer.
 
-Theorem instance_named_by_stream i j :
-  request_inst i = request_inst j -> i = j.
+Theorem dir_named_by_stream i j :
+  request_dir i = request_dir j -> i = j.
 Proof. intros E. injection E as E. exact E. Qed.
 
-Theorem request_and_response_differ i : request_inst i <> response_inst i.
+Theorem request_and_response_differ i : request_dir i <> response_dir i.
 Proof. intros E. injection E as E. discriminate E. Qed.
 
 (** HF's exchange lives on one stream, and that stream is a request
@@ -109,19 +140,22 @@ Proof.
   - apply E.
 Qed.
 
-(** So on an execution of the domain the two instances of one exchange
-    carry the same name, and that name is the stream identifier itself:
-    no attribution function and no record of either end enters it. *)
-Theorem instance_pairing t s i ext hop other q r m :
+(** On an execution of the domain, an exchange's identifier is a request
+    stream, and its two directions carry the same identifier.  This is
+    read off HF's definition of an exchange, whose [q] and [r] are given
+    here rather than taken from the execution: it does not say that a
+    response actually received in a conforming execution belongs to the
+    request on that stream (F311, OPEN). *)
+Theorem exchange_is_on_a_request_stream t s i ext hop other q r m :
   H3Dom t s -> In i (sids t) ->
   exchange ext hop other i i q r m ->
-  HSH3Dom.Request i /\ i_stream (request_inst i) = i_stream (response_inst i).
+  HSH3Dom.Request i /\ d_stream (request_dir i) = d_stream (response_dir i).
 Proof.
   intros D I E. destruct (exchange_on_one_stream _ _ _ _ _ _ _ _ E) as [_ M].
   split; [split; [exact (d_ids t s D i I)|exact M]|reflexivity].
 Qed.
 
-(** ** An instance is closed by the end of its lane *)
+(** ** The written sequence is closed by the end of its lane *)
 
 Lemma said_one who i e :
   (forall txt u fs, e <> XSay who i txt u fs) -> said who i [e] = [].
@@ -200,7 +234,7 @@ Corollary frames_closed_after_reset t1 t2 s who i :
   said_frames who i (t1 ++ XReset who i :: t2) = said_frames who i t1.
 Proof. intros R. unfold said_frames. rewrite (closed_after_reset t1 t2 s who i R). reflexivity. Qed.
 
-(** ** The domain does not give an instance *)
+(** ** The domain does not give a message *)
 
 Definition t_bare : list xev := [XFin AtClient 0].
 
