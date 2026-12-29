@@ -15,7 +15,7 @@
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp TRNeed RSer.
-From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover TRTwice TRMade TRUnits TRUnits2 TRUnits3 TRFreeTwo TRFreeRun TRConn3 TRExact3 TRHistMade TRFive TRFiveVia TRFreePair TRDesyncPair TRBack HFXBack HFXH3End.
+From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame TRHistCover TRTwice TRMade TRUnits TRUnits2 TRUnits3 TRFreeTwo TRFreeRun TRConn3 TRExact3 TRHistMade TRFive TRFiveVia TRFiveDomain TRBreachPair TRFreePair TRDesyncPair TRBack HFXBack HFXH3End.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -238,3 +238,10 @@ Example l_six_nine rd ru cd sd cu su Sd Md Td Su Fit vd vu (G : HFXBack.plan (TR
   let Dn := TRFreePair.down_any rd cd sd Sd Md Td Fit vd in let Up := TRFreePair.up_any ru cu su Su vu in let N := TRFreePair.nine_facts rd ru cd sd cu su Sd Md Td Su Fit vd vu t in
   HFXBack.BRun G (TRDesyncPair.dw_0 Dn) t s -> TRFiveVia.reads_down rd cd sd Sd Md Td Fit vd (HFXBack.downs_b t) -> (forall c, TRFiveVia.reads_up ru cu su Su vu (HFXBack.ups_b c t)) ->
   (Core_six (TRDesyncPair.facts_all Dn Up t) <-> Core (TRDesyncPair.facts_all Dn Up t)) /\ (Core_six N <-> Core N). Proof. exact (TRFiveVia.six_nine rd ru cd sd cu su Sd Md Td Su Fit vd vu G t s). Qed.
+(** ** The five in one domain, on the settled facts and deeds *)
+Example d_holds {E L : Type} (k : TRFiveDomain.clause) (P : @fact E L -> Prop) : TRFiveDomain.holds k P = match k with TRFiveDomain.Line => P_line P | TRFiveDomain.Answer => P_answer P | TRFiveDomain.Cross => P_cross P | TRFiveDomain.Stray_ => P_stray P | TRFiveDomain.Out_ => P_out P end. Proof. now destruct k. Qed.
+Example d_domain : TRFiveDomain.gone = mkRules strictly (std origin_idle) (kstd cx) (passes origin_idle) lstd /\ forall t, TRFiveDomain.Exec t <-> exists G s, HFXBack.BRun G (TRDesyncPair.dw_0 TRFiveDomain.front_) t s. Proof. split; reflexivity. Qed.
+Example l_domain t : TRFiveDomain.Exec t -> (Core (TRDesyncPair.facts_all TRFiveDomain.front_ TRFiveDomain.behind t) <-> ~ Desync (TRBreachPair.told_all TRFiveDomain.front_ TRFiveDomain.behind t)).
+Proof. intros X. rewrite <- TRFiveDomain.holds_all. exact (TRFiveDomain.told_exact t X). Qed.
+Example l_needed k : exists t, TRFiveDomain.Exec t /\ Desync (TRBreachPair.told_all TRFiveDomain.front_ TRFiveDomain.behind t) /\
+  ~ TRFiveDomain.holds k (TRDesyncPair.facts_all TRFiveDomain.front_ TRFiveDomain.behind t) /\ forall j, j <> k -> TRFiveDomain.holds j (TRDesyncPair.facts_all TRFiveDomain.front_ TRFiveDomain.behind t). Proof. exact (TRFiveDomain.each_needed k). Qed.

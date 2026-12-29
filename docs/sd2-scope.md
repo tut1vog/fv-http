@@ -76,7 +76,7 @@
 | 等价 | 九种组合，各有第二节的执行条件 | 核心在这些执行上既不误判也不漏判 |
 | 不可约 | 一个扩展的 HTTP/1.1 代理执行域 | 五项中任何一项都不能由其余四项代替；**不表示这是最小可能的定义**，也不直接推广到其余组合 |
 
-不可约性由 X-A 的 PR 989 证明，尚未合入。
+不可约性由 `TRFiveDomain.each_needed` 与 `TRFiveDomain.none_spared` 证明；同一执行域上的等价是 `TRFiveDomain.told_exact`。见 [`sd2-x-a-report.md`](sd2-x-a-report.md) 第四节。
 
 **等价的方向（SD2-F52，部分完成）。**
 
