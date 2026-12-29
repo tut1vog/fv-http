@@ -46,8 +46,8 @@
 | `TRLife.life_joined`、`TRLife.life_whole` | 各跳的 `k_life` 成立，则代理组合的整体成立 | 任意两种版本的组合 |
 | `TRLife.twice_life` | 脱离执行时，其余五项推不出 `k_life` | 一组抽象事实，不来自任何执行 |
 | `TRTwice.five_enough`、`TRHistMade.five_enough_u` | 去掉 `k_life` 的五项成立，就没有失步；不限制一个请求有几个最终响应 | 每个已发生的行为都有相应的声明（`TRTwice.Backed`）；没有逐个证明各协议的提取满足它 |
-| `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提与读到的帧不为空 |
-| `TRFiveVia.five_sides`、`TRFiveVia.five_four`、`TRFiveVia.five_made` | 代理组合上，去掉 `k_life` 的五项成立当且仅当没有失步 | 六项等价原有的前提，并且每条连接上 `k_line` 推出 `k_life`；已接上 HTTP/1.1 与 HTTP/3 的四种组合和按任意次序作答的上游 |
+| `TRFive.five1`、`TRFive.five2`、`TRFive.five3` | 五项成立当且仅当没有失步，失步包括无来源的消费 | 分别为 HTTP/1.1、HTTP/2、HTTP/3 的单条连接；HTTP/1.1 要求规则满足 `TRMade.Plain_`，HTTP/3 要求 `TRExact3.exact3` 的三项前提 |
+| `TRFiveVia.six_whole`、`TRFiveVia.six_nine`、`TRFiveVia.six_made` | 代理组合上，五项核心与加上 `Life` 的六项等价 | 每条连接上 `k_line` 推出 `Life`；九种版本组合（HTTP/3 一侧要求读到的帧不为空）与按任意次序作答的上游 |
 | `TRHistMade.made_alone`、`TRHistMade.made_fine` | PH-42 的四个执行在正式的来源提取上是失步，仅违反 `k_answer`；三个对照没有失步 | 具体执行 |
 | `TRHistMade.all_sourced`、`TRHistMade.order_u_same` | HTTP/1.1 连接上没有无来源的单位，所以 D(e) 的修订不改变那里的判定 | 读取规则满足 `Solid`，写出的报文不为空 |
 | `TRTwice.twice_calm` | 一个请求有两个最终响应、两端完全一致：`k_life` 不成立，其余五项成立，没有失步 | 一组具体的事实与行为，不来自现有的执行 |

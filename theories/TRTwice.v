@@ -3,7 +3,7 @@
     [TRLife] says that [Life] follows from the other clauses on the
     connections that there are facts of.  There a stream cannot be seen to
     have two last responses.  Suppose executions in which it can, and both
-    ends hold them for two.  Is there one that the five other clauses let
+    ends hold them for two.  Is there one that the five clauses let
     pass, and that is a desync?
 
     - [Backed P D]: whatever was done ([D]) is among what is claimed ([P]):

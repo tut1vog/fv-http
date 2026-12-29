@@ -9,10 +9,10 @@
     - [Sourced t]: the facts of [TRHop.Wire], but [Answers] and [Stray] are
       by [HXOrder.Made], what the server did, and not by the place of the
       response;
-    - [five_kept], [line_kept]: the five other clauses do not depend on the
+    - [five_kept], [line_kept]: the four other clauses do not depend on the
       source as long as every response was made for some request;
     - [answer_alone]: in [crossed_half], [crossed], [alike_half] and
-      [alike] [k_answer] is broken and the five others hold.  So [k_answer]
+      [alike] [k_answer] is broken and the four others hold.  So [k_answer]
       cannot be left out;
     - [turn_core]: in [straight] and [ahead], where each response goes to
       its own request, the core holds, in whichever order the responses

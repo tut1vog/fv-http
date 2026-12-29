@@ -1,8 +1,8 @@
 (** * SD-2.0-X-A: which clauses are needed, where no past case says so
 
-    Of the six clauses of the core two are needed by past desyncs:
+    Of the five clauses of the core two are needed by past desyncs:
     [k_line] ([TRHistPart]) and [k_answer] ([TRHistOrder]).  Of the others
-    a past case says nothing.  Here three of them are looked at on one
+    a past case says nothing.  Here two of them, and [Life], are looked at on one
     connection of HTTP/1.1.  A clause is needed if there is an execution
     that is a desync by [TRDesync], which does not know the core, and of
     which every other clause holds.

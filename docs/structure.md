@@ -999,11 +999,11 @@
 | `theories/TRHistDesync.v` | SD-2.0-X-A：各历史机制在独立的失步定义下是不是失步，不引用核心 |
 | `theories/TRHistRsp.v` | SD-2.0-X-A：网关不按响应自己的分帧字段转发（PH-43）的机制与可达执行 |
 | `theories/TRNeed.v` | SD-2.0-X-A：没有历史见证的分量在单条连接上的独立必要性：`k_stray`、`k_out` 必要，`k_life` 在单条 HTTP/1.1 连接上总成立；相应的正常执行 |
-| `theories/TRLife.v` | SD-2.0-X-A：`k_life` 在 HTTP/1.1、HTTP/2、HTTP/3 与代理组合上由其余五项推出；脱离执行时不能推出 |
-| `theories/TRTwice.v` | SD-2.0-X-A：同一请求有两次最终响应时，其余五项已足以排除失步，`k_life` 不对应任何失步 |
+| `theories/TRLife.v` | SD-2.0-X-A：`Life` 在 HTTP/1.1、HTTP/2、HTTP/3 与代理组合上由五项核心推出；脱离执行时不能推出 |
+| `theories/TRTwice.v` | SD-2.0-X-A：同一请求有两次最终响应时，五项核心已足以排除失步，`Life` 不对应任何失步 |
 | `theories/TRHistMade.v` | SD-2.0-X-A：PH-42 在正式的来源提取上重新锁定；HTTP/1.1 连接上没有无来源的消费 |
-| `theories/TRFive.v` | SD-2.0-X-A：去掉 `k_life` 的五项在 HTTP/1.1、HTTP/2、HTTP/3 连接上与没有失步等价 |
-| `theories/TRFiveVia.v` | SD-2.0-X-A：同一结论在代理组合上成立 |
+| `theories/TRFive.v` | SD-2.0-X-A：五项核心在 HTTP/1.1、HTTP/2、HTTP/3 连接上与没有失步等价，也与加上 `Life` 的六项等价 |
+| `theories/TRFiveVia.v` | SD-2.0-X-A：五项与六项在九种代理组合上等价 |
 | `theories/TRRelock.v` | SD-2.0-X-A：在带边界承诺的提取上，四个必要性见证仍各自仅违反一项 |
 | `theories/TRHistSame.v` | SD-2.0-X-A：同样的不合规报文由读法一致的服务端读取：核心成立，没有失步 |
 | `theories/TRHistCover.v` | SD-2.0-X-A：其余六个不合规报文单元的对照；请求换成同长度、同方法的另一个，核心与失步的判断不变 |
