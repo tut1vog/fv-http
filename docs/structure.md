@@ -328,6 +328,8 @@
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
 | `theories/HXWrite.v` | HFX93–HFX97（G1）：可替换的请求写出规则；取合规规则时与 `QARecv.RRun`、`XRun` 双向相同；任意规则下的一般性质；代理的联合执行 |
 | `theories/HXWriteEx.v` | HFX98（G1）：两端结束位置不同则 SD 核心条件不成立；不合规写法可达；一个请求被读成两个 |
+| `theories/HFXBudget.v` | HFX109–HFX111：HTTP/3 合规的加强条件 `H3Budgeted`，阻塞流上限取自 SETTINGS；推出 `H3Conforms`；两端上限相同 |
+| `theories/HFXBudgetEx.v` | HFX112：满足加强条件的执行；满足 `H3Conforms` 而不满足加强条件的执行 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -987,6 +989,11 @@
 | `theories/TRJustVia2.v` | SD2-F40：HTTP/2 下游的 `Secure2` |
 | `theories/TRSecure.v` | SD2-F41：九种组合的统一安全条件与正反可达执行 |
 | `theories/TRFin.v` | SD2-F45：先宣告完整、后得知结束的 HTTP/3 执行；旧的事实提取为何误判 |
+| `theories/TRDesync.v` | SD-2.0-X：按行为定义的独立失步 `D(e)`；HTTP/1.1 连接上与核心等价 |
+| `theories/TRPledge.v` | SD-2.0-X：读取方已形成的边界承诺；加上它后核心与失步仍等价，只看事件不能判断 |
+| `theories/TRDesyncVia.v` | SD-2.0-X：经过代理的失步与核心，不限定版本 |
+| `theories/TRKindEx.v` | SD-2.0-X：两侧都是 HTTP/1.1 的代理；`k_kind` 的反例，空闲 408 的漏判 |
+| `theories/TRDesyncThree.v` | SD-2.0-X：HTTP/3 连接上的失步与核心；帧切分的反例，响应先于请求的漏判 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
