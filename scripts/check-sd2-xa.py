@@ -11,7 +11,8 @@ N/A) is computed here and is not in the register.  Any D goes with any V: a
 D- with V+ is an FP and is counted, not refused.
 
 Checked: the 47 units and Kettle's 24 are those of the frozen benchmark; each
-fact exists and belongs to its unit; the basis of a D names facts of the unit
+fact exists and belongs to its unit (those that evidence/sd2-xa/supplement.json
+adds to the frozen ones too); the basis of a D names facts of the unit
 and nothing of the candidate; a D+ says which clause of the definition it meets,
 and by which facts, so that no unknown origin passes for a wrong one; a V+ or V- names theorems, an E1 or E2 an
 execution, each with its type fixed in theories/TRHistLock.v, whose hash is in
@@ -72,7 +73,7 @@ def tables(reg):
     t["judged"] = ["| 独立判断 | 全部 47 | Kettle 24 |", "| --- | ---: | ---: |"] + [f"| {d} | {n(us, lambda u: u['D']['verdict'] == d)} | {n(k, lambda u: u['D']['verdict'] == d)} |" for d in DS]
     row = lambda name, f: f"| {name} | " + " | ".join(f"{n(l, lambda u: u['D']['verdict'] == 'D+' and f(u))}/{n(l, lambda u: u['D']['verdict'] == 'D+')}" for l in (us, k)) + " |"
     t["cover"] = ["| 指标 | 全部 | Kettle |", "| --- | ---: | ---: |", row("执行语义覆盖（D+ 中达到 E2）", lambda u: u["E"]["level"] in ("E2", "E3")), row("历史因果过程形式化（D+ 中达到 E3）", lambda u: u["E"]["level"] == "E3")]
-    t["families"] = ["| 独立机制 | 历史单元 | 结果 | 最高表达等级 | 定理 | 检验的核心条件 |", "| --- | --- | --- | --- | --- | --- |"]
+    t["families"] = ["| 独立机制 | 历史单元 | 结果 | 最高表达等级 | 定理 | 证明使用的核心条件 |", "| --- | --- | --- | --- | --- | --- |"]
     for f, x in fams.items():
         l = [u for u in us if u["family"] == f and u["D"]["verdict"] in ("D+", "D-")]
         if f in ("unknown", "out") or not l:
@@ -97,7 +98,7 @@ def tables(reg):
 BLOCK = re.compile(r"(<!-- table (\w+) -->\n)(.*?)(\n<!-- end -->)", re.S)
 
 
-def check(reg, bench, evid, hist, doc, has, lock):
+def check(reg, bench, evid, hist, doc, has, lock, more):
     bad = []
     say = bad.append
     main = [p["id"] for p in bench["phenomena"] if p["id"] not in OUT | CONTROLS]
@@ -109,6 +110,12 @@ def check(reg, bench, evid, hist, doc, has, lock):
         slot[s["phenomenon"]] = {f for v in s.values() if isinstance(v, dict) for f in v.get("facts", [])}
     for p in bench["phenomena"]:
         slot.setdefault(p["id"], set()).update(f for v in p["external"].values() for f in v["facts"])
+    srcs = {s["id"] for s in more["sources"] if re.fullmatch(r"[0-9a-f]{64}", s["sha256"])}
+    for f in more["facts"]:
+        if f["id"] in facts or f["source"] not in srcs or not (f["locator"] and f["statement"]) or not 0 < len(f["quote"]) <= 125:
+            say(f"{f['id']}: a supplied fact without its place, or with the id of a frozen one")
+        facts.add(f["id"])
+        slot.setdefault(f["unit"], set()).add(f["id"])
     if hashlib.sha256(lock.encode()).hexdigest() != reg["lock"]["sha256"]:
         say(f"{reg['lock']['path']} is not the frozen one")
     fixed = set(re.findall(r"^Example (l_\w+)", lock, re.M))
@@ -152,7 +159,7 @@ def check(reg, bench, evid, hist, doc, has, lock):
         if u["H"]["level"] not in HS or not u["H"]["why"]:
             say(f"{i}: H")
         judged(i, u, d, e, v, u["V"]["theorems"], u["V"]["reach"], u["history"]["facts"])
-        named = set(re.findall(r"F-\d{3}", u["D"]["basis"]))
+        named = set(re.findall(r"F-\d{3}|S\d\d-\d+", u["D"]["basis"]))
         if not named & set(u["history"]["facts"]) or not named <= slot.get(i, set()) | {"F-000"}:
             say(f"{i}: the basis of D names no fact of the unit, or a foreign one")
         if bool(u["D"]["clauses"]) != (d == "D+") or {CLAUSES.get(c["clause"]) for c in u["D"]["clauses"]} != set(u["D"]["classes"]):
@@ -209,7 +216,7 @@ def theorems():
 def inputs():
     reg = load("evidence/sd2-xa/units.json")
     return [reg, load("evidence/eval/benchmark.json"), load("evidence/eval/evidence.json"), load("evidence/sd-ii-k/history.json"),
-            (ROOT / DOC).read_text(encoding="utf-8"), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8")]
+            (ROOT / DOC).read_text(encoding="utf-8"), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8"), load("evidence/sd2-xa/supplement.json")]
 
 
 if __name__ == "__main__":

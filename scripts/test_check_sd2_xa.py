@@ -12,7 +12,7 @@ IN = C.inputs()
 class T(unittest.TestCase):
     def run_(self, fn, doc=None, lock=None):
         x = copy.deepcopy(IN[0]); fn(x, {u["id"]: u for u in x["units"]})
-        return x, C.check(x, *IN[1:4], doc or IN[4], IN[5], lock or IN[6])
+        return x, C.check(x, *IN[1:4], doc or IN[4], IN[5], lock or IN[6], IN[7])
 
     def bad(self, needle, fn, **k):
         e = self.run_(fn, **k)[1]
@@ -29,7 +29,10 @@ class T(unittest.TestCase):
     def test_not_apart(self): self.bad("speaks of the candidate", lambda x, u: u["PH-13"]["D"].update(basis="F-215：核心成立"))
     def test_no_basis(self): self.bad("names no fact", lambda x, u: u["PH-13"]["D"].update(basis="没有失步"))
     def test_no_evidence(self): self.bad("on no evidence", lambda x, u: u["PH-28"]["D"].update(verdict="D-"))
-    def test_condition(self): self.bad("no condition", lambda x, u: u["PH-42"]["D"].update(condition=""))
+    def test_condition(self): self.bad("no condition", lambda x, u: u["PH-42"]["H"].update(level="H1"))
+    def test_supplied(self):
+        m = copy.deepcopy(IN[7]); m["facts"][0]["locator"] = ""
+        self.assertTrue(any("S42-1: a supplied fact" in e for e in C.check(*IN[:7], m)))
     def test_lost(self): self.bad("what it kept and lost", lambda x, u: u["PH-01"]["E"].update(lost=""))
     def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-01"]["E"].update(gaps=[]))
     def test_inexpressible(self): self.bad("nothing can be judged", lambda x, u: u["PH-42"]["V"].update(verdict="V+", theorems=["l_inside"]))

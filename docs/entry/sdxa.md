@@ -1,14 +1,14 @@
 <!-- 历史失步重新验证 SD-2.0-X-A：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1497 -->
-- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，21 个的机制使核心不成立（10 个有实际报文的执行，11 个只有抽象机制），1 个写不出；没有确立误判或漏判。这 21 个归为 12 种机制，全部只检验核心的 `k_line`，所以不能当作召回率。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。HF-X 的写出方只能写出合规的报文，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
+- **历史失步重新验证 SD-2.0-X-A。** 47 个历史单元按四个独立维度登记：来源是否确立失步、证据强度、执行语义能写出多少、核心的结果。全部按定稿的失步定义核验。独立确认为失步的 22 个单元中，21 个的机制使核心不成立（10 个有实际报文的执行，11 个只有抽象机制），1 个写不出；没有确立误判或漏判。这 21 个归为 12 种机制，现有证明只用到核心的 `k_line`，所以不能当作召回率。历史机制只用报文的起止与读取位置陈述，不引用核心（`TRHistMech.length_unread`、`TRHistMech.pause`、`TRHistMech.head_length`、`TRHistMech.read_past`、`TRHistMech.inside`）；HTTP/2 前端与忽略长度的后端也有可达执行（`TRHistH2.h2_zero`）。只改变服务端读到的请求内容而方法不变时，核心在任意事件序列上不受影响（`TRHistView.view_sound`）。HF-X 的写出方只能写出合规的报文，按任何宽松程度读取的一方都读到同一个结束位置（`TRHistOut.no_reader_differs`）。见 [`sd2-x-a.md`](sd2-x-a.md)。
 
 <!-- entry roadmap-done 2298 -->
-| 历史失步重新验证 SD-2.0-X-A | 整改完成，待重新验收：四维登记、按定稿的失步定义核验 47 项、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
+| 历史失步重新验证 SD-2.0-X-A | 评估方法已通过验收：四维登记、按定稿的失步定义核验 47 项、混淆矩阵、历史机制的谓词与违反核心的定理、可达执行、写不出的机制、关键定理的固定类型 | `theories/TRHistMech.v`、`theories/TRHistOut.v`、`theories/TRHistEx.v`、`theories/TRHistH2.v`、`theories/TRHistView.v`、`theories/TRHistLock.v`、[`sd2-x-a.md`](sd2-x-a.md) |
 
 <!-- entry limitations-scope 3797 -->
 
-- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。HF-X 写不出不合规的触发报文，11 个单元因此只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。已判定的历史单元只检验核心的 `k_line`，其余六项没有历史检验。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
+- **历史失步重新验证（SD-2.0-X-A）**：历史资料到机制陈述的忠实性靠逐条事实核对，不在 Rocq 中。HF-X 写不出不合规的触发报文，11 个单元因此只有抽象机制覆盖；单个服务端打乱响应次序也写不出（`TRHistOut.answers_in_turn`）。历史单元的现有证明只用到核心的 `k_line`，其余六项没有历史证据；执行实际违反哪些分量还没有区分。服务端读到长度并等待时是否已经形成边界承诺，历史来源没有说明。缓存用存入的响应答复后来的请求也写不出，PH-16 因此未决。
 
 <!-- entry theorems-lines 3897 -->
 
