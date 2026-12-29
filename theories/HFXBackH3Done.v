@@ -16,7 +16,7 @@
     - [prompted_shown]: if the client declares nothing before it has been
       told, what is shown is what [h3_back] shows at some moment up to then,
       so that [HFXBackH3.shown3_said] holds of it;
-    - [Shown_all], [all_shown], [all_there], [all_most]: showing a response
+    - [Shown_all], [all_shown], [all_there], [all_faithful], [all_most]: showing a response
       with every section decoded by then is a further property, which can
       always be had; what is shown with fewer is a beginning of that;
     - [some_left]: and [HFXBackH3.Shown3] does not have it;
@@ -59,9 +59,11 @@ Qed.
 
 (** ** What the fields shown rest on
     [HFXBackH3.Decoded_on] asks that fields made use of were decoded before.
-    It lets the intermediary leave some out, and so is no account of all
-    that it has decoded.  That is [All_on], and [Shown_all] a response shown
-    with it: nothing that the intermediary has decoded by then is left out. *)
+    It lets the intermediary leave some out.  [All_on] asks that none is
+    left out: each section decoded has some fields on record, whichever they
+    are.  With [Decoded_on] they are fields that it was decoded to, and with
+    [One_decoding] those of every decoding of it ([all_faithful]).
+    [Shown_all]: a response shown with the first two. *)
 Definition All_on (who : side) (i : nat) (t : list xev) (d : nat -> option (list field)) : Prop :=
   forall j s fs f, In (XDec who (Deliver s fs f) j) t -> stream s = i -> exists fs', d j = Some fs'.
 Definition Shown_all (Over : nat -> Prop) (t : list xev) (r : response2) : Prop :=
@@ -85,6 +87,9 @@ Proof.
   - exists d. split; [intros k gs E; destruct (D _ _ E) as (s & f & I & Es); exists s, f; split; [right; exact I|exact Es]|].
     intros k s gs f [->|I] Es; [destruct N; eauto 8|exact (A _ _ _ _ I Es)].
 Qed.
+Theorem all_faithful who i t d : Decoded_on who i t d -> All_on who i t d -> One_decoding who i t ->
+  forall j s fs f, In (XDec who (Deliver s fs f) j) t -> stream s = i -> d j = Some fs.
+Proof. intros D A One j s fs f I Es. destruct (A _ _ _ _ I Es) as (gs & G). destruct (D _ _ G) as (s' & f' & I' & Es'). rewrite G. f_equal. exact (One _ _ _ _ _ _ _ I' I Es' Es). Qed.
 (** What is shown with some of the fields is a beginning of what is shown
     with all of them. *)
 Theorem all_most Over t r : Shown3 Over t r -> One_decoding AtClient (p2_stream r) t ->
