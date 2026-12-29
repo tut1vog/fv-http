@@ -5847,6 +5847,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXWrite.written_std`、`HXWrite.written_hf`、`HXWrite.written_back`、`HXWrite.written_sent`、`HXWrite.written_send` | 任意前端的代理上，同样的对应、来源与可达性 | 无；`written_send` 要求上游连接空闲 |
 | `HXWriteEx.take_apart` | 服务器读到的结束位置与写出方不同，则 `TRCommon.Core` 不成立 | 任意三条规则 |
 | `HXWriteEx.beyond`、`HXWriteEx.any_take`、`HXWriteEx.one_for_two` | 不合规写法可达且原来写不出；两端的结束位置可以任意组合；一个请求被标准的服务器读成两个 | 请求不声明关闭，并满足持久连接的要求 |
+
+## HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108、HFX118–HFX119）
+
+见 [`hf-x-g356.md`](hf-x-g356.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HXReply.gstep_std`、`HXReply.reply_std`、`HXReply.reply_hf` | 响应写出与最终性规则取标准值时与 `HXWrite.WRun` 相同；五条规则都取标准值时与 `HFXRun.XRun` 相同 | 无 |
+| `HXReply.reply_more`、`HXReply.reply_gany` | 规则放宽，执行只增不减 | 无 |
+| `HXReply.reply_any` | 规则允许的任何响应都可以给出，并可只写出任意前缀 | 轮到服务器回答，且没有未写完的内容 |
+| `HXReply.reply_octets`、`HXReply.reply_lies`、`HXReply.reply_one`、`HXReply.reply_before`、`HXReply.reply_overs`、`HXReply.reply_nums`、`HXReply.reply_keys` | 任意规则下仍成立的八位组、消息布局、处理次序与编号 | 无 |
+| `HXReply.finals_in_turn`、`HXReply.dones_in_turn` | 每个请求在客户端至多结束一次，在服务器至多结算一次，并按请求次序 | 无 |
+| `HXReply.final_by_status` | 标准规则下，客户端的判断由状态码与升级请求决定 | 最终性规则取标准值 |
+| `HXPledge.hrun_strip`、`HXPledge.strip_lift`、`HXPledge.head_any`、`HXPledge.hrun_hf`、`HXPledge.hf_hrun` | 加入“客户端读到响应头部”的事件与服务器对提前响应的认定，对原执行双向保守 | 反方向要求规则对每个响应至少允许一种认定 |
+| `HXPledge.exec_hf`、`HXPledge.head_matters` | 规则、配置与事件一起保存的执行；头部规则影响读取方的承诺 | 无 |
+| `HXFinal.final_given`、`HXFinal.final_kept`、`HXFinal.final_or_done` | 服务器认定为最终的响应确已给出，认定保留 | 无 |
+| `HXFinal.final_pre`、`HXFinal.final_vdone`、`HXFinal.settled_final` | 服务器的最终响应与原有 `pre_final`、`vdone` 一致；已结算的必有最终响应 | 提前响应的认定取标准值；后两条还要求响应写出取标准值 |
+| `HXFinalEx.early_agreed` | 提前给出最终响应时，双方认定一致，而服务器尚未结算 | 全部标准规则的实例 |
+| `HXFinalEx.each_says`、`HXFinalEx.client_alone`、`HXFinalEx.server_alone` | 同一响应、相同边界，双方对最终性的认定可以不同 | 放宽的规则，响应非空 |
+| `HXPledge.sender_kept`、`HXPledge.sender_one`、`HXPledge.sender_alone` | 发送方的承诺保留、唯一，其他消息不占用这段位置 | 无 |
+| `HXPledge.pledged_kept`、`HXPledge.pledged_one`、`HXPledge.pledged_binds` | 读取方的承诺形成后保留、唯一，并约束以后的取走 | 无 |
+| `HXPledge.server_settled`、`HXPledge.client_settled` | 读取规则已确定长度时，以后只能在该处结束 | 规则在当前状态确定长度 |
+| `HXPledgeEx.two_pledges`、`HXPledgeEx.two_pledges_back` | 两方承诺的边界可以不同 | 实例，请求不声明关闭并满足持久连接的要求 |
 ### `theories/HSXPipe.v`
 
 `two_run`、`two_out`、`two_said`、`two_cmeth`、`two_dirq_same`、`two_dirr_same`、`two_hq_bw`、`two_hr_bw`、`two_tabs`、`two_keys`、`two_keys_r`、`two_dirq_normal`、`two_dirr_normal`、`two_sp_q`、`two_sp_qr`、`two_sp_r`、`two_sp_rr`、`two_xf_wf`、`two_xf_normal`、`two_xf_safe`、`two_xf_not_viol`、`two_xf_not_gap`、`two_jrun`、`two_srv_reads`、`two_read_spans`、`two_buffers`。
