@@ -29,6 +29,7 @@ Proof.
   - intros p q A. apply wire_answers in A as (? & ? & ? & ? & ? & _ & _ & _ & ->). reflexivity.
   - intros p q Q A. apply wire_answers in A as (? & ? & ? & ? & ? & _ & _ & -> & _). discriminate Q.
   - intros p q q' A A'. apply wire_answers in A as (g & ? & ? & a & n & _ & L & -> & ->). apply wire_answers in A' as (g' & ? & ? & a' & n' & _ & L' & E & ->). injection E as E. rewrite <- E, L in L'. injection L' as <- _. reflexivity.
+  - intros p q S A. apply wire_answers in A as (g & ? & ? & a & n & _ & L & -> & _). apply wire_stray in S as (g' & ? & ? & _ & L' & E). injection E as E. rewrite E, L' in L. discriminate L.
   - intros a c Q S <- _. unfold req1, c_at in Q. cbn in Q. inversion S; subst; try discriminate Q; reflexivity.
 Qed.
 
@@ -41,19 +42,21 @@ Proof.
   - intros p q A. apply conn2_answers in A as (i & ? & ? & ? & ? & _ & _ & ->). exists i. reflexivity.
   - intros p q (i & ->) A. apply conn2_answers in A as (? & ? & ? & ? & ? & _ & E & _). discriminate E.
   - intros p q q' A A'. apply conn2_answers in A as (i & ? & ? & ? & ? & _ & -> & ->). apply conn2_answers in A' as (i' & ? & ? & ? & ? & _ & E & ->). now injection E as <- _.
+  - intros p q S. inversion S as [f Q| |]; subst. apply re_stray_ in Q as (? & _ & Q). inversion Q.
   - intros a c (i & ->) H Ec _. apply conn2_says in H as [(c0 & -> & S)|(up & u & -> & _)]; [|discriminate Ec]. unfold c_at, re_claim in Ec. cbn in Ec. injection Ec as Ec _. cbn.
     destruct (of_said _ _ _ _ _ W S) as (up & j & v & r & f & z & l & h & _ & I & _ & L & _ & _ & La & _). rewrite L in Ec. injection Ec as _ ->. rewrite La. cbn [negb] in I. destruct v; [destruct I|]. destruct I as [I|[]]. now injection I.
 Qed.
 
 (** ** HTTP/3 *)
-Definition req3 (q : @spot line3) : Prop := exists i, is_req i /\ q = (inl (i, true), 0).
+Definition req3 (q : @spot line3) : Prop := exists i, is_req i /\ q = ((i, true), 0).
 Theorem talk3 t : Talk (Conn3 t) req3.
 Proof.
   constructor.
   - intros m r. apply conn3_plain.
-  - intros p q A. apply conn3_answers in A as (i & ? & ? & ? & ? & Rq & _ & _ & ->). exists i. auto.
+  - intros p q A. apply conn3_answers in A as (i & ? & ? & ? & ? & Rq & _ & _ & -> & _). exists i. auto.
   - intros p q (i & _ & ->) A. apply conn3_answers in A as (? & ? & ? & ? & ? & _ & _ & E & _). discriminate E.
-  - intros p q q' A A'. apply conn3_answers in A as (i & ? & ? & ? & ? & _ & _ & -> & ->). apply conn3_answers in A' as (i' & ? & ? & ? & ? & _ & _ & E & ->). now injection E as <- _.
+  - intros p q q' A A'. apply conn3_answers in A as (i & ? & ? & ? & ? & _ & _ & -> & -> & _). apply conn3_answers in A' as (i' & ? & ? & ? & ? & _ & _ & E & -> & _). now injection E as <- _.
+  - intros p q S A. apply conn3_stray in S as (i & f & ? & ? & ? & _ & _ & -> & U). apply conn3_answers in A as (i' & f' & ? & ? & ? & _ & _ & E & _ & N). injection E as <- <-. exact (N U).
   - intros a c (i & _ & ->) H Ec _. unfold c_at in Ec. injection Ec as Ec _. exact (proj2 (asks_whole _ _ _ H Ec)).
 Qed.
 
@@ -120,6 +123,7 @@ Proof.
   - intros p q H. apply re_answers_ in H as (p0 & q0 & -> & -> & H). exists v, q0. split; [exact (t_asks _ _ T _ _ H)|reflexivity].
   - intros p q Q H. apply re_answers_ in H as (p0 & q0 & -> & -> & H). exact (t_way _ _ T _ _ (any_req _ _ Q) H).
   - intros p q q' H H'. apply re_answers_ in H as (p0 & q0 & -> & -> & H). apply re_answers_ in H' as (p1 & q1 & E & -> & H'). apply (re_same _ (any_one v)) in E. subst p1. now rewrite (t_one _ _ T _ _ _ H H').
+  - intros p q S A. apply re_stray_ in S as (p0 & -> & S). apply re_answers_ in A as (p1 & q1 & E & _ & A). apply (re_same _ (any_one v)) in E. subst p1. exact (t_none _ _ T _ _ S A).
   - intros a c Q H E U. apply re_says_ in H as (c0 & -> & H). rewrite re_spot in E. subst a. exact (t_last _ _ T _ _ (any_req _ _ Q) H eq_refl U).
 Qed.
 Section Mixed.

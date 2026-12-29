@@ -21,7 +21,8 @@
     - [origins_ruled]: with HTTP/1.1 or HTTP/2 behind it, the intermediary
       has by its rules some origin on record for each response it gives,
       and only whether it is the right one is to be checked; with HTTP/3
-      there may be none ([TRWhoseEx.known_not_grounded]).
+      there may be none ([TRWhoseEx.ahead_astray]), and the core is broken
+      then.
     - [nine_secure]: each of the nine pairs has an execution that satisfies
       it, and one on the same connections, event for event, that does not. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
@@ -31,17 +32,17 @@ Import ListNotations.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
 
-Theorem up3d_ok : Up_ok_ h3_done_back Conn3 req_at req3.
+Theorem up3d_ok : Up_ok_ h3_done_back Conn3 req_at3 req3.
 Proof.
   constructor.
   - intros l b _. exact (talk3 _).
   - intros l b a _ I. rewrite asks_done in I. exists (q2_stream a). split; [exact (asks_req _ _ I)|reflexivity].
-  - apply req_apart.
+  - apply req_apart3.
   - exact h3_done_once.
 Qed.
 Definition behind_done (k : config) (v : version) : behind := match v with
   | Http1 => behind_of k Http1 | Http2 => behind_of k Http2
-  | Http3 => Behind h3_done_back _ Conn3 req_at rsp_at _ up3d_ok end.
+  | Http3 => Behind h3_done_back _ Conn3 req_at3 rsp_at3 _ up3d_ok end.
 Definition takes_ (k : config) (v : version) : let B := bh_B (behind_done k v) in list (b_ask B) -> b_rs B -> b_ask B -> Prop :=
   match v with Http1 => Takes1 | Http2 => Takes_ | Http3 => Takes_ end.
 Lemma takes3d_ok : Takes_ok h3_done_back Takes_.
@@ -106,7 +107,7 @@ Proof.
   - intros []; reflexivity.
   - intros []; reflexivity.
   - intros []; reflexivity.
-  - apply sample3_of; [refine (conn3_core _ _ (goes_ _ _) _ _); [vm_compute; reflexivity|intros []; TRJustEx.sound3|apply promptb_right; vm_compute; reflexivity]|]. two3.
+  - apply sample3_of; [refine (conn3_core _ _ (goes_ _ _) _ _ _); [vm_compute; reflexivity|intros []; TRJustEx.sound3|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]|apply in_turn; vm_compute; reflexivity|]. two3.
   - exact idle3.
 Defined.
 Definition upd_two (v : version) : upd_ v := match v with Http1 => up1 | Http2 => up2_h | Http3 => up3_d end.

@@ -6,7 +6,7 @@
  "desync_definition": "final",
  "lock": {
   "path": "theories/TRHistLock.v",
-  "sha256": "4873f20da53921bd71489f707f14f2a101731f3f5656ac93c5e42a5e41251c1a"
+  "sha256": "28c409497414075f0425e3581d991d9e2b4e40c6c38b19356fbe45dfadf5f454"
  },
  "families": {
   "length-unread": {
@@ -379,7 +379,7 @@
    "stages": [
     "全部 V+ 与 V-"
    ],
-   "what": "V 按现有的七项核心与现有的事实提取登记。用户已批准删除 k_kind、加强 k_cross、接入边界承诺，修订合入后 V 须全部重算。"
+   "what": "核心已修订为六项：删去 k_kind，加强 k_cross。锁定的定理对新核心重新编译，全部通过，登记的 V 不变；用到的 k_line 没有改动。X-A 已在六项核心上重新检查全部登记、固定类型与逐项消融：V、机制定理与独立必要性的结论都不变，任一登记的执行都没有用到 k_kind 或加强后的 k_cross。"
   }
  ],
  "units": [

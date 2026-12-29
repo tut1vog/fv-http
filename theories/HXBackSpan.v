@@ -53,13 +53,13 @@ Proof. apply Nat.eqb_eq. Qed.
 Lemma decodes_later who i t t' d : Decoded_on who i t d -> Decodes who i (t ++ t') d.
 Proof. intros D j fs E. destruct (D _ _ E) as (s & f & I & Es). exists s, f. split; [apply in_or_app; auto|exact Es]. Qed.
 (** [t1] is what had happened on the connection when the response was taken. *)
-Theorem shown_claim Over t1 t2 r : Shown3 Over (xs t1) r -> exists z h, Conn3 (t1 ++ t2) (Says (claim3 (p2_stream r) false (p2_start r, z, negb (interim_fields (se_fields (p2_seen r))), h))).
+Theorem shown_claim Over t1 t2 r : Shown3 Over (xs t1) r -> exists z h, Conn3 (t1 ++ t2) (Says (claim3 true (p2_stream r) false (p2_start r, z, negb (interim_fields (se_fields (p2_seen r))), h))).
 Proof.
   intros S. pose proof (proj1 S) as Rq. destruct (shown_span _ _ _ false 0 S) as (d & z & h & D & I & _). exists z, h.
   refine (N_read _ false _ t1 t2 d _ (on_request_is _ Rq) eq_refl _ I). rewrite xs_app. exact (decodes_later _ _ _ _ _ D).
 Qed.
 Theorem declared_claim l r t2 : shows_done l r -> se_whole (p2_seen r) = true -> interim_fields (se_fields (p2_seen r)) = false ->
-  exists z, Conn3 (l ++ t2) (Says (claim3 (p2_stream r) false (p2_start r, z, true, true))).
+  exists z, Conn3 (l ++ t2) (Says (claim3 true (p2_stream r) false (p2_start r, z, true, true))).
 Proof.
   intros S W N. destruct (whole_declared _ _ S W N) as (t1 & t3 & -> & S1). pose proof (proj1 S1) as Rq.
   destruct (shown_span _ _ _ true 0 S1) as (d & z & h & D & I & H). specialize (H N). subst h. rewrite N in I. exists z.
@@ -81,7 +81,7 @@ Qed.
 Import HFXBackEx.
 Local Abbreviation B := HFUri.B.
 Definition bare : list xev := content3 AtServer 0 (B "abc").
-Theorem content_first : exists s, BConn h3_back bare s /\ Conn3 (map CX bare) (Says (claim3 0 false (0, 5, true, false))) /\ forall Over r, p2_stream r = 0 -> ~ Shown3 Over bare r.
+Theorem content_first : exists s, BConn h3_back bare s /\ Conn3 (map CX bare) (Says (claim3 true 0 false (0, 5, true, false))) /\ forall Over r, p2_stream r = 0 -> ~ Shown3 Over bare r.
 Proof.
   destruct (xgo_conn bare ltac:(vm_compute; reflexivity)) as (s & C). exists s. split; [exact C|]. split.
   - refine (N_read _ false 0 (map CX bare) [] (fun _ => None) _ eq_refl _ _ _); [symmetry; apply app_nil_r|intros j fs E; discriminate E|vm_compute; left; reflexivity].

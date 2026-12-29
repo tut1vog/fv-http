@@ -7,7 +7,10 @@
     - [Moves]: a rule takes only while it reads; to read on it has to have
       passed something; and so has what completes a request whose header
       section was read.  [moves_std]: HF's does.
-    - [held_one]: then a request that was held stands where no other does. *)
+    - [held_one]: then a request that was held stands where no other does.
+    - [stand_labelled]: a response with the number of a request that stands
+      somewhere is one to a request: a server has a number for a request
+      only where it stood before one. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets HFXProxy TRLine QARead QAKeep QABound TREnds TRBook TRSafe TRCommon TRHop TRStand.
 Import ListNotations.
@@ -157,5 +160,30 @@ Qed.
 Theorem held_one t t' b b' i v i' a : Run t b -> shown b i v -> Run (t ++ t') b' -> Stand (t ++ t') b' i a -> Stand (t ++ t') b' i' a -> i' = i.
 Proof.
   intros R Sh R' Sa Sb. destruct (shown_held _ _ _ _ R Sh) as (a0 & H). pose proof (held_stays _ _ _ _ _ _ R R' H) as H'. pose proof (stand_one _ _ _ _ _ Sa (held_stand _ _ _ _ H')) as ->. exact (held_alone _ _ _ _ _ R' H' Sb).
+Qed.
+(** ** A response of a request that stands somewhere has its place on it *)
+Lemma ent_more t t' : exists z, bk_ent (book_of (t ++ t')) = bk_ent (book_of t) ++ z.
+Proof.
+  induction t' as [|e t' (z & IH)] using rev_ind; [exists []; now rewrite !app_nil_r|]. rewrite app_assoc, book_snoc. assert (X : exists y, bk_ent (enter (book_of (t ++ t')) e) = bk_ent (book_of (t ++ t')) ++ y).
+  { destruct (book_of (t ++ t')) as [i p g en w bk]. destruct e; cbn [enter bk_ent]; try (exists []; now rewrite app_nil_r). destruct w; [|destruct (_ <? _); [|destruct (_ && _)]]; cbn [bk_ent]; eauto. }
+  destruct X as (y & ->). rewrite IH, <- app_assoc. eauto.
+Qed.
+Theorem stand_labelled t b g a : Run t b -> In g (gens t) -> Stand t b (ri_group g) a -> exists a' n, nth_error (bk_back (book_of t)) (ri_at g) = Some (Some (a', n)).
+Proof.
+  intros R I Sd. unfold gens in I. apply in_flat_map in I as (e & Ie & I). apply in_split in Ie as (t1 & t2 & E). assert (E' : t = (t1 ++ [e]) ++ t2) by (rewrite <- app_assoc; exact E).
+  pose proof R as R2. rewrite E' in R2. destruct (whole_front _ _ _ _ _ _ R2) as (b2 & R'). destruct (QAKeep.run_last _ _ _ _ _ _ R') as (b1 & R1 & S). pose proof (invs _ _ R1) as Iv. destruct (numbers r cc sc So _ _ R1) as [Nl Na _]. pose proof (sd_at _ _ (sound _ _ _ (so_head _ So) _ _ R1)) as La.
+  assert (Ig : In g (gens (t1 ++ [e]))) by (unfold gens; rewrite flat_map_app; cbn [flat_map]; rewrite app_nil_r; apply in_or_app; now right).
+  pose proof (gen_some _ _ _ _ _ _ R' Ig) as Po. pose proof (gen_low _ _ _ So _ _ _ R' Ig) as Hi. destruct (gens_lie _ _ _ So _ _ R1) as [_ Le]. destruct (gens_lie _ _ _ So _ _ R') as [T' _]. unfold gens in T'. rewrite flat_map_app, map_app in T'. apply tiles_app in T' as [_ T']. cbn [flat_map] in T'. rewrite app_nil_r in T'.
+  pose proof (tiles_low _ _ _ T' (in_map IRsp _ _ I)) as [Lo _]. cbn [mi_at] in Lo. unfold gens in Le.
+  destruct (back_more (t1 ++ [e]) t2) as (z & Bz). rewrite E', Bz, nth_error_app1 by lia. clear Bz z.
+  assert (Lab : forall o, bk_back (enter (book_of t1) e) = bk_back (book_of t1) ++ told_ (book_of t1) o (ev_gens e) -> (exists j, o = Some j /\ j < len (bk_got (book_of t1))) -> exists a' n, nth_error (bk_back (book_of (t1 ++ [e]))) (ri_at g) = Some (Some (a', n))).
+  { intros o Eb (j & -> & Lj). rewrite book_snoc in *. rewrite Eb in *. rewrite nth_error_app2 by lia. destruct (nth_error (told_ _ _ _) _) as [x|] eqn:N; [|apply nth_error_None in N; rewrite length_app in Hi; lia]. apply told_at in N as ->. cbn [rest_].
+    destruct (nth_error (bk_got (book_of t1)) j) as [[[a' n] f]|] eqn:G; [|apply nth_error_None in G; lia]. cbn. eauto. }
+  assert (An : forall i gs, HFXRun.Answers (snd b1) i gs -> ev_gens e = gs -> bk_back (enter (book_of t1) e) = bk_back (book_of t1) ++ told_ (book_of t1) (nth i (bk_ent (book_of t1)) None) gs -> exists a' n, nth_error (bk_back (book_of (t1 ++ [e]))) (ri_at g) = Some (Some (a', n))).
+  { intros i gs (_ & -> & Eg & en & Lg & _) Q Eb. rewrite <- Q in Eb. refine (Lab _ Eb _). rewrite Q, Eg in I. rewrite (proj1 (insts_in _ _ _ _ _ _ I)) in Sd. assert (Li : s_done (snd b1) < len (bk_ent (book_of t1))) by (rewrite Nl; apply nth_error_Some; congruence).
+    destruct (ent_more t1 (e :: t2)) as (z & Ez). rewrite <- E in Ez. destruct Sd as [(j & n & f & N1 & N2)|(Q1 & _)]; [|exfalso; rewrite Ez, length_app in Q1; lia].
+    rewrite Ez, nth_error_app1 in N1 by exact Li. exists j. split; [exact (nth_error_nth _ _ None N1)|exact (iv_in _ _ _ Iv _ _ N1)]. }
+  destruct b1 as [k s]. destruct S as (_ & _ & Fa). cbn [snd] in *. destruct e; try contradiction I; cbn [xfacts snd] in Fa; [apply (An _ _ Fa eq_refl); now destruct (book_of t1)|apply (An _ _ Fa eq_refl); now destruct (book_of t1)|].
+  destruct Fa as (_ & _ & _ & _ & _ & q & M & _). destruct (La (Na _ M)) as (l & Lg). apply (Lab (Some (len (bk_got (book_of t1)) - 1))); [now destruct (book_of t1)|]. eexists. split; [reflexivity|]. rewrite Lg, length_app. cbn. lia.
 Qed.
 End One.

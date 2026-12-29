@@ -18,7 +18,7 @@
       record of what was picked.
     - [Step_ok], [gate_core], [gate_known], [gate_is]: each connection in
       step, each response made of an answer to a request sent for the one
-      it is given to, a final one of a final one; and that is the core
+      it is given to; and that is the core
       together with [TRCommon.Known].
     - [gate_wrong]: a response made of the answer to another's request puts
       the facts at odds. *)
@@ -56,18 +56,19 @@ Proof.
   split; intros C; constructor.
   - intros c d A B [M1 M2]. destruct (k_line _ C _ _ (R_says _ _ A) (R_says _ _ B)) as (X & Y); [split; [cbn; now rewrite M1|exact M2]|]. exact (conj X Y).
   - intros m q c d x y A B D Ec Ed Sc Sd Wc Wd. exact (k_answer _ C _ _ _ _ _ _ (R_answers _ _ _ A) (R_says _ _ B) (R_says _ _ D) ltac:(rewrite re_spot; congruence) ltac:(rewrite re_spot; congruence) Sc Sd Wc Wd).
-  - intros m q r q' A B D. destruct (k_cross _ C _ _ _ _ (R_answers _ _ _ A) (R_relays _ _ _ B) (R_answers _ _ _ D)) as [X Y]. split; [intros O; exact (X (R_own _ _ O))|]. intros q0 O. exact (re_same _ _ (Y _ (R_relays _ _ _ O))).
+  - apply crossed_of; [intros m q r A B O; exact (core_rooted _ C _ _ _ (R_answers _ _ _ A) (R_relays _ _ _ B) (R_stray _ _ O))|].
+    intros m q r q' A B D. destruct (core_cross _ C _ _ _ _ (R_answers _ _ _ A) (R_relays _ _ _ B) (R_answers _ _ _ D)) as [X Y]. split; [intros O; exact (X (R_own _ _ O))|]. intros q0 O. exact (re_same _ _ (Y _ (R_relays _ _ _ O))).
   - intros m c A B Ec Sc. exact (k_stray _ C _ _ (R_stray _ _ A) (R_says _ _ B) ltac:(rewrite re_spot; congruence) Sc).
-  - intros m r c d A B D Ec Ed Sc Sd La. exact (k_kind _ C _ _ _ _ (R_relays _ _ _ A) (R_says _ _ B) (R_says _ _ D) ltac:(rewrite re_spot; congruence) ltac:(rewrite re_spot; congruence) Sc Sd La).
   - intros c d x A B Wc Wd El Sc Sd La. exact (k_life _ C _ _ x (R_says _ _ A) (R_says _ _ B) Wc Wd ltac:(cbn; congruence) Sc Sd La).
   - intros m b b' A B. exact (k_out _ C _ _ _ (R_exits _ _ _ A) (R_exits _ _ _ B)).
   - intros c d A B [M1 M2]. apply re_says_ in A as (c0 & -> & A). apply re_says_ in B as (d0 & -> & B). destruct (k_line _ C _ _ A B) as (X & Y); [split; [exact (Inj _ _ M1)|exact M2]|]. exact (conj X Y).
   - intros m q c d x y A B D Ec Ed Sc Sd Wc Wd. apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_says_ in B as (c0 & -> & B). apply re_says_ in D as (d0' & -> & D). rewrite re_spot in *. apply re_same in Ec, Ed. exact (k_answer _ C _ _ _ _ _ _ A B D Ec Ed Sc Sd Wc Wd).
-  - intros m q r q' A B D. apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_relays_ in B as (m1 & r1 & Em & -> & B). apply re_answers_ in D as (r2 & q2 & Er & -> & D). apply re_same in Em, Er. subst. destruct (k_cross _ C _ _ _ _ A B D) as [X Y]. split.
+  - apply crossed_of.
+    { intros m q r A B D. apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_relays_ in B as (m1 & r1 & Em & -> & B). apply re_stray_ in D as (r2 & Er & D). apply re_same in Em, Er. subst. exact (core_rooted _ C _ _ _ A B D). }
+    intros m q r q' A B D. apply re_answers_ in A as (m0 & q0 & -> & -> & A). apply re_relays_ in B as (m1 & r1 & Em & -> & B). apply re_answers_ in D as (r2 & q2 & Er & -> & D). apply re_same in Em, Er. subst. destruct (core_cross _ C _ _ _ _ A B D) as [X Y]. split.
     + intros O. apply re_own_ in O as (m2 & Eo & O). apply re_same in Eo. subst. exact (X O).
     + intros q3 O. apply re_relays_ in O as (m2 & r3 & Eo & -> & O). apply re_same in Eo. subst. now rewrite (Y _ O).
   - intros m c A B Ec Sc. apply re_stray_ in A as (m0 & -> & A). apply re_says_ in B as (c0 & -> & B). rewrite re_spot in Ec. apply re_same in Ec. exact (k_stray _ C _ _ A B Ec Sc).
-  - intros m r c d A B D Ec Ed Sc Sd La. apply re_relays_ in A as (m0 & r0 & -> & -> & A). apply re_says_ in B as (c0 & -> & B). apply re_says_ in D as (d0' & -> & D). rewrite re_spot in *. apply re_same in Ec, Ed. exact (k_kind _ C _ _ _ _ A B D Ec Ed Sc Sd La).
   - intros c d x A B Wc Wd El Sc Sd La. apply re_says_ in A as (c0 & -> & A). apply re_says_ in B as (d0' & -> & B). cbn in El. apply Inj in El. exact (k_life _ C _ _ _ A B Wc Wd El Sc Sd La).
   - intros m b b' A B. apply re_exits_ in A as (m0 & -> & A). apply re_exits_ in B as (m1 & Em & B). apply re_same in Em. subst. exact (k_out _ C _ _ _ A B).
 Qed.
@@ -183,12 +184,12 @@ Proof. intros M. inversion M; subst. eauto. Qed.
 (** ** In step *)
 Definition Up_ok (u : list xev) : Prop := BoundaryB u /\ HopB u /\ Ends_ u /\ Out_ u.
 Definition Due_to (t : list (pev F)) : Prop := forall x src h m q, In (x, src) (gives t) -> Stood t x m -> in_hand t src = Some h -> Dn t (Answers m q) -> CausedBy t h (ClientRequest (fst (f_at F x))).
-Definition Final_of (t : list (pev F)) : Prop := forall x src h m c g l s, In (x, src) (gives t) -> Stood t x m -> in_hand t src = Some h -> Dn t (Says c) -> c_at c = m -> Some_unit c -> c_last c = true ->
-  In (g, l, s) (gives_ (up_ev (h_conn h) t)) -> ri_at g = h_at h -> l = true.
 (** The same, asked only of a response that answers some request. *)
 Definition Due_if (t : list (pev F)) : Prop := forall x src h m q o, In (x, src) (gives t) -> Stood t x m -> in_hand t src = Some h -> Dn t (Answers m q) -> CausedBy t h o -> o = ClientRequest (fst (f_at F x)).
-Definition No_clash (t : list (pev F)) : Prop := Core (Dn t) /\ (forall c, Up_ok (up_ev c t)) /\ Due_if t /\ Final_of t.
-Definition Step_ok (t : list (pev F)) : Prop := Core (Dn t) /\ (forall c, Up_ok (up_ev c t)) /\ Due_to t /\ Final_of t.
+(** Nor is it known to have been made for none. *)
+Definition Not_astray (t : list (pev F)) : Prop := forall x src h m q, In (x, src) (gives t) -> Stood t x m -> in_hand t src = Some h -> Dn t (Answers m q) -> ~ Wire (up_ev (h_conn h) t) (Stray (false, h_at h)).
+Definition No_clash (t : list (pev F)) : Prop := Core (Dn t) /\ (forall c, Up_ok (up_ev c t)) /\ Due_if t /\ Not_astray t.
+Definition Step_ok (t : list (pev F)) : Prop := Core (Dn t) /\ (forall c, Up_ok (up_ev c t)) /\ Due_to t.
 
 Lemma inl_one (a b : Ld) : @inl Ld bool a = inl b -> a = b. Proof. now intros [= ->]. Qed.
 Lemma inr_one (a b : bool) : @inr Ld bool a = inr b -> a = b. Proof. now intros [= ->]. Qed.
@@ -208,7 +209,10 @@ Proof.
 Qed.
 Theorem clash_core t s : Run t s -> No_clash t -> Core (All t).
 Proof.
-  intros R (Dc & Uo & Du & Fi). assert (Hp : forall h, Core (hop_ t h)) by (apply (hops_step _ _ R); auto). apply hops_core; [exact Hp| |].
+  intros R (Dc & Uo & Du & Na). assert (Hp : forall h, Core (hop_ t h)) by (apply (hops_step _ _ R); auto). apply hops_core; [exact Hp|]. apply crossed_of.
+  - intros m q r A Re O. apply join_relays in Re. apply all_answers in A as [(m0 & q0 & A & -> & ->)|(c & g & l & w & b & nb & _ & _ & -> & ->)]; [|apply made_rel in Re as [(? & ? & ? & ? & _ & _ & _ & X & _)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; discriminate X].
+    apply made_rel in Re as [(x & src & h & m1 & I & So1 & H & Em & ->)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; [|discriminate X]. destruct m0 as [l0 p0], m1 as [l1 p1]. unfold down_ in Em. cbn [fst snd] in Em. injection Em as -> ->.
+    apply join_stray in O as ([c|] & [lr pr] & O & X); [|discriminate X]. unfold up_, spot_on in X. injection X as <- X <-. cbn [hop_] in O. apply re_stray_ in O as ([lb pb] & X' & O). unfold re_at in X'. injection X' as X' Ep. rewrite X' in X. injection X as X. rewrite <- X, <- Ep in O. exact (Na _ _ _ _ _ I So1 H A O).
   - intros m q r q' A Re A'. apply join_relays in Re. apply all_answers in A as [(m0 & q0 & A & -> & ->)|(c & g & l & w & b & nb & _ & _ & -> & ->)]; [|apply made_rel in Re as [(? & ? & ? & ? & _ & _ & _ & X & _)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; discriminate X].
     apply made_rel in Re as [(x & src & h & m1 & I & So1 & H & Em & ->)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; [|discriminate X]. destruct m0 as [l0 p0], m1 as [l1 p1]. unfold down_ in Em. cbn [fst snd] in Em. injection Em as -> ->. 
     apply all_answers in A' as [(? & ? & _ & X & _)|(c & g & l & w & b & nb & _ & Lb & X & ->)]; [discriminate X|]. unfold up_ in X. injection X as <- Ep. rewrite <- Ep in Lb. clear g l w Ep.
@@ -217,23 +221,20 @@ Proof.
     + intros O. apply join_own in O. apply made_own_ in O as (y & Iy & Sy & Ey). unfold up_ in Ey. injection Ey as Ey1 Ey2. rewrite (One y Iy) in Sy by congruence. rewrite Sy in Oz. discriminate Oz.
     + intros q1 O. apply join_relays in O. apply made_rel in O as [(? & ? & ? & ? & _ & _ & _ & X & _)|(y & k & i & v & a & Iy & Sy & Nh & As & Ey & ->)]; [discriminate X|]. unfold up_ in Ey. injection Ey as Ey1 Ey2. rewrite (One y Iy) in Sy by congruence. rewrite Sy in Oz. cbn [origin_] in Oz. rewrite Nh in Oz. injection Oz as ->. f_equal.
       exact (fr_place Fr _ _ _ _ _ R As (fr_answer Fr _ _ _ _ _ _ R I So1 A)).
-  - intros m r c d Re Jc Jd Ec Ed Sc Sd La. apply join_relays in Re. apply join_says in Jc as (h0 & c0 & Pc & ->). apply join_says in Jd as (h1 & e0 & Pd & ->). rewrite at_on in Ec, Ed. cbn [on_hop c_last] in *.
-    apply made_rel in Re as [(x & src & h & m1 & I & So1 & H & -> & ->)|(y & k & i & v & a & Iy & Sy & Nh & As & -> & ->)].
-    + destruct h0 as [?|]; [discriminate Ec|]. destruct h1 as [c1|]; [|discriminate Ed]. cbn [hop_] in Pc, Pd. apply re_says_ in Pc as (c2 & -> & Pc'). apply re_says_ in Pd as (d2 & -> & Pd'). unfold down_, up_, spot_on, c_at, re_claim in *. cbn in *. injection Ec as Em1 Em2. injection Ed as -> Er1 Er2.
-      destruct (up_run _ _ (h_conn h) R) as (bu & Ru). destruct (claim_give _ _ _ So _ _ _ Ru (proj2 (up_core _ _ (h_conn h) R) (Uo (h_conn h))) Pd' ltac:(now symmetry) Sd) as (g & sg & Ig & Eg).
-      refine (Fi _ _ _ _ c2 _ _ _ I So1 H Pc' _ Sc La Ig _); [destruct m1; unfold c_at; cbn in *; congruence|congruence].
-    + destruct h1 as [?|]; [discriminate Ed|]. cbn [hop_] in Pd. apply re_says_ in Pd as (d2 & -> & Pd'). unfold down_, spot_on, c_at, re_claim in *. cbn in *. injection Ed as Er1 Er2. refine (fr_request Fr _ _ _ _ d2 R As Pd' _ Sd). destruct a; unfold c_at; cbn in *; congruence.
 Qed.
 
 Lemma step_clash t s : Run t s -> Step_ok t -> No_clash t.
-Proof. intros R (A & B & D & E). split; [exact A|]. split; [exact B|]. split; [|exact E]. intros x src h m q o I S1 H An Ca. exact (caused_by_one _ _ _ _ _ R Ca (D _ _ _ _ _ I S1 H An)). Qed.
+Proof.
+  intros R (A & B & D). split; [exact A|]. split; [exact B|]. split; [intros x src h m q o I S1 H An Ca; exact (caused_by_one _ _ _ _ _ R Ca (D _ _ _ _ _ I S1 H An))|].
+  intros x src h m q I S1 H An St. destruct (D _ _ _ _ _ I S1 H An) as (j & z & (b & nb & Lb & _) & _). apply wire_stray in St as (g & l & w & _ & L & E). injection E as E. rewrite <- E, Lb in L. discriminate L.
+Qed.
 Theorem gate_core t s : Run t s -> Step_ok t -> Core (All t).
 Proof. intros R I. exact (clash_core _ _ R (step_clash _ _ R I)). Qed.
 
 (** ** What is known *)
 Theorem gate_known t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> Step_ok t -> Known (All t).
 Proof.
-  intros R St (_ & Uo & Du & _) m r Re (q & A). apply join_relays in Re. apply all_answers in A as [(m0 & q0 & A & -> & ->)|(c & g & l & w & b & nb & _ & _ & -> & ->)]; [|apply made_rel in Re as [(? & ? & ? & ? & _ & _ & _ & X & _)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; discriminate X].
+  intros R St (_ & Uo & Du) m r Re (q & A). apply join_relays in Re. apply all_answers in A as [(m0 & q0 & A & -> & ->)|(c & g & l & w & b & nb & _ & _ & -> & ->)]; [|apply made_rel in Re as [(? & ? & ? & ? & _ & _ & _ & X & _)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; discriminate X].
   apply made_rel in Re as [(x & src & h & m1 & I & So1 & H & Em & ->)|(? & ? & ? & ? & ? & _ & _ & _ & _ & X & _)]; [|discriminate X]. destruct m0 as [l0 p0], m1 as [l1 p1]. unfold down_ in Em. cbn [fst snd] in Em. injection Em as -> ->. destruct (Du _ _ _ _ _ I So1 H A) as (j' & z' & (b & nb & Lb & _) & _).
   destruct (Uo (h_conn h)) as (Bo & _ & En & _). destruct (in_hand_start _ _ _ _ R (St _) En H) as (g & l & w & Ig & Eg & _). destruct (rests_on _ _ _ _ _ _ R Bo Lb) as (_ & z & _ & _ & Iz & Ez & Eb & _).
   exists (up_ (h_conn h) true b). split.
@@ -241,28 +242,20 @@ Proof.
   - rewrite <- Ez, <- Eb. destruct (origin_there _ _ _ R Iz) as (o & Oz). destruct (sd_src z) as [k|] eqn:Sz; [right|left; apply J_own; now constructor]. cbn [origin_] in Oz. destruct (nth_error (holds t) k) as [[i v]|] eqn:Nh; [|discriminate Oz].
     destruct (fr_held Fr _ _ _ _ R (nth_error_In _ _ Nh)) as (a & As). exists (down_ a). apply J_relays. exact (V_req _ _ _ _ _ _ Iz Sz Nh As).
 Qed.
-Lemma core_final t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> Core (All t) -> Core (Dn t) /\ (forall c, Up_ok (up_ev c t)) /\ Final_of t.
+Lemma core_steps t s : Run t s -> Core (All t) -> Core (Dn t) /\ forall c, Up_ok (up_ev c t).
 Proof.
-  intros R St C. assert (Hp : forall h, Core (hop_ t h)).
-  { intros h. refine (proj1 (core_hops _ _ _ C) h). intros [c|] m r W; cbn [hop_] in W; apply re_relays_ in W as (? & ? & _ & _ & W0); [inversion W0|exact (fr_plain Fr _ _ _ W0)]. }
-  apply (hops_step _ _ R) in Hp as [Dc Uo]. split; [exact Dc|]. split; [exact Uo|].
-  intros x src h m c g l w I So1 H Sc Ec Uc La Ig Eg. destruct (Uo (h_conn h)) as (_ & _ & En & _). destruct (in_hand_start _ _ _ _ R (St _) En H) as (_ & _ & _ & _ & _ & Wg). destruct (up_run _ _ (h_conn h) R) as (bu & Ru). pose proof (gen_some _ _ _ _ _ _ Ru (gives_in _ _ _ _ Ig)) as Lg.
-    refine (k_kind _ C _ _ _ _ (J_relays _ _ _ _ (V_rsp _ _ _ _ _ I So1 H)) (J_says _ _ None _ (R_says inl _ _ Sc)) (J_says _ _ (Some (h_conn h)) _ (R_says inr _ _ (sent_claim _ _ _ _ Ig ltac:(rewrite Eg; exact Wg)))) _ _ Uc _ La).
-    + rewrite <- Ec. reflexivity.
-    + unfold c_at, up_. cbn. now rewrite Eg.
-    + unfold Some_unit. cbn. lia.
+  intros R C. apply (hops_step _ _ R). intros h. refine (proj1 (core_hops _ _ _ C) h). intros [c|] m r W; cbn [hop_] in W; apply re_relays_ in W as (? & ? & _ & _ & W0); [inversion W0|exact (fr_plain Fr _ _ _ W0)].
 Qed.
 Theorem core_gate t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> Core (All t) -> Known (All t) -> Step_ok t.
 Proof.
   intros R St C Kn. assert (Hp : forall h, Core (hop_ t h)).
   { intros h. refine (proj1 (core_hops _ _ _ C) h). intros [c|] m r W; cbn [hop_] in W; apply re_relays_ in W as (? & ? & _ & _ & W0); [inversion W0|exact (fr_plain Fr _ _ _ W0)]. }
-  apply (hops_step _ _ R) in Hp as [Dc Uo]. split; [exact Dc|]. split; [exact Uo|]. split.
-  - intros x src h m q I So1 H A. pose proof (J_relays (hop_ t) _ _ _ (V_rsp _ _ _ _ _ I So1 H)) as Jr. pose proof (J_answers (hop_ t) (Made_of t) None _ _ (R_answers inl _ _ _ A)) as Ja. destruct (Kn _ _ Jr (ex_intro _ _ Ja)) as (q' & Aq & _).
+  apply (hops_step _ _ R) in Hp as [Dc Uo]. split; [exact Dc|]. split; [exact Uo|].
+  intros x src h m q I So1 H A. pose proof (J_relays (hop_ t) _ _ _ (V_rsp _ _ _ _ _ I So1 H)) as Jr. pose proof (J_answers (hop_ t) (Made_of t) None _ _ (R_answers inl _ _ _ A)) as Ja. destruct (Kn _ _ Jr (ex_intro _ _ Ja)) as (q' & Aq & _).
     pose proof Aq as Aq0. apply all_answers in Aq as [(? & ? & _ & X & _)|(c & g & l & w & b & nb & _ & Lb & X & ->)]; [discriminate X|]. unfold up_ in X. injection X as <- Ep. rewrite <- Ep in Lb. clear g l w Ep.
-    destruct (rests_on _ _ _ _ _ _ R (proj1 (Uo (h_conn h))) Lb) as (j & z & Rj & Nz & Iz & Ez & Eb & _). destruct (k_cross _ C _ _ _ _ Ja Jr Aq0) as [No Ro]. exists j, z. split; [exact Rj|]. split; [exact Nz|].
+    destruct (rests_on _ _ _ _ _ _ R (proj1 (Uo (h_conn h))) Lb) as (j & z & Rj & Nz & Iz & Ez & Eb & _). destruct (core_cross _ C _ _ _ _ Ja Jr Aq0) as [No Ro]. exists j, z. split; [exact Rj|]. split; [exact Nz|].
     destruct (origin_there _ _ _ R Iz) as (o & Oz). rewrite <- Ez, <- Eb in No, Ro. destruct (sd_src z) as [k|] eqn:Sz; [|destruct No; apply J_own; now constructor]. cbn [origin_] in *. destruct (nth_error (holds t) k) as [[i v]|] eqn:Nh; [|discriminate Oz]. cbn [option_map fst]. do 2 f_equal.
     destruct (fr_held Fr _ _ _ _ R (nth_error_In _ _ Nh)) as (a & As). specialize (Ro _ (J_relays _ _ _ _ (V_req _ _ _ _ _ _ Iz Sz Nh As))). destruct a as [la pa], q as [lq pq]. unfold down_, spot_on, re_at in Ro. cbn in Ro. injection Ro as -> ->. exact (fr_owner Fr _ _ _ _ _ R As (fr_answer Fr _ _ _ _ _ _ R I So1 A)).
-  - exact (proj2 (proj2 (core_final _ _ R St C))).
 Qed.
 Theorem gate_is t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> (Step_ok t <-> Core (All t) /\ Known (All t)).
 Proof. intros R St. split; [intros I; split; [exact (gate_core _ _ R I)|exact (gate_known _ _ R St I)]|intros [C K]; exact (core_gate _ _ R St C K)]. Qed.
@@ -278,7 +271,7 @@ Proof.
   destruct (up_run _ _ (h_conn h) R) as (bu & Ru). assert (j = j') as <- by (apply (of_one _ _ _ _ _ b _ _ Ru); [apply Al1|apply Al']; lia). rewrite Nz in Nz'. injection Nz' as <-.
   pose proof (J_relays (hop_ t) _ _ _ (V_rsp _ _ _ _ _ I So1 H)) as Jr. pose proof (J_answers (hop_ t) (Made_of t) None _ _ (R_answers inl _ _ _ A)) as Ja.
   assert (Ju : All t (Answers (up_ (h_conn h) false (h_at h)) (up_ (h_conn h) true b))) by (rewrite <- Eg; rewrite <- Eg in Lb; exact (J_answers _ _ (Some (h_conn h)) _ _ (R_answers inr _ _ _ (W_for _ _ _ _ _ _ Ig Lb)))).
-  destruct (k_cross _ C _ _ _ _ Ja Jr Ju) as [No Ro]. rewrite <- Ez, <- Eb in No, Ro. destruct (sd_src z) as [k|] eqn:Sz; [|destruct No; apply J_own; now constructor].
+  destruct (core_cross _ C _ _ _ _ Ja Jr Ju) as [No Ro]. rewrite <- Ez, <- Eb in No, Ro. destruct (sd_src z) as [k|] eqn:Sz; [|destruct No; apply J_own; now constructor].
   cbn [origin_] in Oz. destruct (nth_error (holds t) k) as [[i v]|] eqn:Nh; [|discriminate Oz]. injection Oz as <-. apply N. f_equal.
   destruct (fr_held Fr _ _ _ _ R (nth_error_In _ _ Nh)) as (a & As). specialize (Ro _ (J_relays _ _ _ _ (V_req _ _ _ _ _ _ Iz Sz Nh As))). destruct a as [la pa], q as [lq pq]. unfold down_, spot_on, re_at in Ro. cbn in Ro. injection Ro as -> ->. exact (fr_owner Fr _ _ _ _ _ R As (fr_answer Fr _ _ _ _ _ _ R I So1 A)).
 Qed.
@@ -295,12 +288,13 @@ Qed.
 (** The core alone, exactly. *)
 Theorem gate_exact t s : Run t s -> (forall c, Straight_ (up_ev c t)) -> (Core (All t) <-> No_clash t).
 Proof.
-  intros R St. split; [|exact (clash_core _ _ R)]. intros C. destruct (core_final _ _ R St C) as (A & B & E). split; [exact A|]. split; [exact B|]. split; [|exact E].
-  intros x src h m q o I S1 H An Ca. exact (gate_cause _ _ _ _ _ _ _ _ R St I S1 H An C Ca).
+  intros R St. split; [|exact (clash_core _ _ R)]. intros C. destruct (core_steps _ _ R C) as (A & B). split; [exact A|]. split; [exact B|]. split.
+  - intros x src h m q o I S1 H An Ca. exact (gate_cause _ _ _ _ _ _ _ _ R St I S1 H An C Ca).
+  - intros x src h m q I S1 H An O. exact (core_rooted _ C _ _ _ (J_answers (hop_ t) (Made_of t) None _ _ (R_answers inl _ _ _ An)) (J_relays _ _ _ _ (V_rsp _ _ _ _ _ I S1 H)) (J_stray _ _ (Some (h_conn h)) _ (R_stray inr _ _ O))).
 Qed.
 Theorem gate_unknown t s x src h m q : Run t s -> (forall c, Straight_ (up_ev c t)) -> In (x, src) (gives t) -> Stood t x m -> in_hand t src = Some h -> Dn t (Answers m q) ->
   (forall o, ~ CausedBy t h o) -> ~ Step_ok t /\ (Core (All t) -> ~ Known (All t)).
-Proof. intros R St I So1 H A N. split; [intros (_ & _ & D & _); exact (N _ (D _ _ _ _ _ I So1 H A))|]. intros C K. destruct (core_gate _ _ R St C K) as (_ & _ & D & _). exact (N _ (D _ _ _ _ _ I So1 H A)). Qed.
+Proof. intros R St I So1 H A N. split; [intros (_ & _ & D); exact (N _ (D _ _ _ _ _ I So1 H A))|]. intros C K. destruct (core_gate _ _ R St C K) as (_ & _ & D). exact (N _ (D _ _ _ _ _ I So1 H A)). Qed.
 (** One response of the server's, given for two requests of the client's. *)
 Theorem gate_twice t s x x' src src' h h' m m' q q' o : Run t s -> (forall c, Straight_ (up_ev c t)) -> In (x, src) (gives t) -> Stood t x m -> in_hand t src = Some h -> Dn t (Answers m q) ->
   In (x', src') (gives t) -> Stood t x' m' -> in_hand t src' = Some h' -> Dn t (Answers m' q') ->

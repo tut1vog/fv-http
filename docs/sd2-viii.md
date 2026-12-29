@@ -89,7 +89,7 @@
 
 | 情形 | 结论 |
 | --- | --- |
-| 两端切分帧不同 | 事实失步（`TRConn3.cut3_out`） |
+| 两端切分帧不同 | 帧的范围互相矛盾（`TRConn3.cuts_out`）；消息边界一致时不算失步（SD-2.0-X-B2 修订） |
 | 一端把临时响应当作最终响应，或相反 | 事实失步（`TRConn3.kind3_out`） |
 | 字段不同，但不影响消息切分 | 核心不报告；这是字段内容的差别 |
 
@@ -115,12 +115,12 @@
 | 两条流交错作答，各得其所 | 一致 | `TRVia3Ex.both3_right` |
 | 同上，两条响应互换，连接上的事件完全相同 | 失步 | `TRVia3Ex.both3_wrong` |
 | 只看连接 | 不能判定 | `TRVia3Ex.blind3` |
-| 源站没有读到请求就自行发出 408，被转交给流 0 | 没有矛盾，来源未知 | `TRVia3Idle.idle3_unknown` |
+| 源站没有读到请求就自行发出 408，被转交给流 0 | 失步（SD-2.0-X-B2 修订前为“没有矛盾，来源未知”） | `TRVia3Idle.idle3_stray` |
 | 代理提前结束流，内容被截断 | 一致；内容不完整 | `TRVia3Ex.short3_run`、`TRVia3Ex.short3_in_step` |
 | 客户端读完字段段、尚未得知流结束就宣告完整；此后服务端继续写出响应，或重置 | 失步 | `TRVia3Ex.hurry3_out` |
-| 客户端把 HEADERS 与 DATA 读成一个帧 | 失步 | `TRVia3Ex.glued3_out` |
+| 客户端把 HEADERS 与 DATA 读成一个帧 | 帧的范围矛盾；不单独算失步 | `TRVia3Ex.glued3_cuts` |
 
-倒数第二行是可达的连接执行，最后一行不是 HF-X 的执行；两者都用来检验对独立错误的识别。对任意事件序列，切分不同、提前认定结束与种类不同都能识别（`TRConn3.cut3_out`、`TRConn3.short3_out`、`TRConn3.kind3_out`）。
+倒数第二行是可达的连接执行，最后一行不是 HF-X 的执行；两者都用来检验对独立错误的识别。对任意事件序列，帧的切分不同由帧的事实识别，提前认定结束与种类不同由核心识别（依次为 `TRConn3.cuts_out`、`TRConn3.short3_out`、`TRConn3.kind3_out`）。
 
 **过早宣告完整。** 两端读法一致的执行中，一方在得知流结束之前就宣告最终消息完整，发送方此后又写出这条消息的内容（`TRConn3.short3_out`），或没有结束就重置这个方向（`TRConn3.early3_out`），核心就不成立。发送方恰好在那里结束时，宣告与事实相符，核心成立（`TRJustEx.then_right`）；发送方什么也没有再做时也成立（`TRJustEx.hush_in_step`）。后两种情形能看到的是 `Prompted` 不成立，即这项宣告没有依据。没有依据与失步是两个性质，见 [`sd2-justified.md`](sd2-justified.md)。
 
@@ -203,5 +203,5 @@
 | SD2-76 | `Sound3`、`sound_plays` |
 | SD2-77 | `via3_is`、`via3_right`、`via3_twice` |
 | SD2-78 | 第六节的对照，`early3_out`、`length_cut` |
-| SD2-79 | `via3_unknown`、`idle3_unknown`、`blind3` |
+| SD2-79 | `via3_unknown`、`idle3_stray`、`blind3` |
 | SD2-80 | 核心不需修改；登记 F32、F33 |

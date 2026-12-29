@@ -387,42 +387,6 @@
 <!-- entry guide-paths 8620 -->
 - 想描述上游是 HTTP/2 或 HTTP/3 的代理：读 [`hf-x-ix-v1.md`](hf-x-ix-v1.md)（HF-X-IX）。先读第一节的接口表与第八节的边界，再读 `theories/HFXBack.v` 的 `back`、`BStep` 与 `one_source`；具体执行从 `theories/HFXBackEx.v` 的 `story2` 与 `h2_whole` 读起。
 
-<!-- entry results-main 1501 -->
-- **HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审。** 应历史失步机制复审登记的缺口，请求的写出方可以写任意八位组。它属于差分执行语义，标准语义仍要求请求合规，没有改动。做法是把 HF-X 对请求八位组的一条要求变成参数，与 QA 的两条读取规则并列（`HXWrite.WRun`），状态、事件与其余条件不变。取合规规则时与原来的执行双向相同（`HXWrite.write_std`、`HXWrite.write_hf`）；任意规则下的执行属于原来的执行，当且仅当其中每个请求都写得合规（`HXWrite.write_back`）。任意规则下，两端对请求的结束位置理解不同时，SD 的核心条件不成立（`HXWriteEx.take_apart`）；客户端当作一个请求写出的内容可以被标准的服务器读成两个（`HXWriteEx.one_for_two`）。见 [`hf-x-g1.md`](hf-x-g1.md)。
-
-<!-- entry results-proved 1701 -->
-- HF-X 补充 G1：请求写出规则可替换的执行，取合规规则时与 `QARecv.RRun`、`HFXRun.XRun`、`HFXProxy.PRun` 双向相同（`HXWrite.write_std`、`HXWrite.write_hf`、`HXWrite.written_hf`）；规则允许的任意多个请求都可以依次写出（`HXWrite.writes`）；任意规则下，各消息仍首尾相接，每一端仍依次处理已到达的内容（`HXWrite.write_lies`、`HXWrite.write_overs`）。全部不含公理。
-
-<!-- entry theorems-lines 3901 -->
-
-## HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98）
-
-见 [`hf-x-g1.md`](hf-x-g1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `HXWrite.write_std`、`HXWrite.write_hf` | 取合规规则时与 `QARecv.RRun` 相同；三条规则都取标准值时与 `HFXRun.XRun` 相同 | 无 |
-| `HXWrite.write_back`、`HXWrite.write_back_hf` | 一条执行属于原来的执行，当且仅当其中开始的每个请求都写得合规 | 无 |
-| `HXWrite.write_more`、`HXWrite.write_any` | 规则放宽，执行只增不减 | 无 |
-| `HXWrite.begun_ruled`、`HXWrite.writes`、`HXWrite.write_arrives`、`HXWrite.writes_one` | 开始的请求都满足规则；规则允许的都写得出，任意开头都可以已到达 | 后三条要求请求不声明关闭，并满足持久连接的要求 |
-| `HXWrite.write_octets`、`HXWrite.write_lies`、`HXWrite.write_one`、`HXWrite.write_overs`、`HXWrite.write_nums` | 任意规则下仍成立的八位组、消息布局、处理次序与编号 | 无 |
-| `HXWrite.written_std`、`HXWrite.written_hf`、`HXWrite.written_back`、`HXWrite.written_sent`、`HXWrite.written_send` | 任意前端的代理上，同样的对应、来源与可达性 | 无；`written_send` 要求上游连接空闲 |
-| `HXWriteEx.take_apart` | 服务器读到的结束位置与写出方不同，则 `TRCommon.Core` 不成立 | 任意三条规则 |
-| `HXWriteEx.beyond`、`HXWriteEx.any_take`、`HXWriteEx.one_for_two` | 不合规写法可达且原来写不出；两端的结束位置可以任意组合；一个请求被标准的服务器读成两个 | 请求不声明关闭，并满足持久连接的要求 |
-
-<!-- entry limitations-scope 3799 -->
-
-- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出见 [`hf-x-g356.md`](hf-x-g356.md)；放开回答次序的执行见 [`hf-x-g4.md`](hf-x-g4.md)；写到一半放弃、代理不知道的多余请求仍按 HF-X（缺口 G2、G7，没有做）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
-
-<!-- entry roadmap-done 2301 -->
-| HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审 | 写出方可写任意八位组；合规执行作为特例双向对应；任意规则下的一般性质；代理联合执行；最小见证；G2 至 G7 的评估 | [`hf-x-g1.md`](hf-x-g1.md) |
-
-<!-- entry architecture-relations 7361 -->
-| HF-X 与 QA 的执行 → 请求写出规则可替换的执行 → SD-TR | 已证：取合规规则时与 `QARecv.RRun`、`HFXRun.XRun` 双向相同；两端结束位置不同则核心条件不成立 | `theories/HXWrite.v`、`theories/HXWriteEx.v` | 只涉及 HTTP/1.1 请求方向；已有执行上的定理不自动适用 |
-
-<!-- entry guide-paths 8621 -->
-- 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
-
 <!-- entry results-main 1502 -->
 - **HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108、HFX118–HFX119），待评审。** 属于差分执行语义，标准语义没有改动。服务器怎样写响应、客户端把哪个响应当作最终响应，都成为可替换的规则（`HXReply.GRun`），取标准值时与原来的执行双向相同（`HXReply.reply_std`、`HXReply.reply_hf`）。发送方与读取方的边界承诺分别是执行中的事实（`HXPledge.Sender_pledge`、`HXPledge.Reader_pledge`），互不比较；读取方的承诺要求已读到头部、此后只能在一处结束、并且确能到达，单纯等待不算。有执行说明两方的承诺可以不同，而此时还没有取走任何消息（`HXPledgeEx.two_pledges`、`HXPledgeEx.two_pledges_back`）。服务器给出最终响应（`HXFinal.Server_final`，包括在读完正文之前）与结算请求（`HXReply.Server_done`）是两个事实；标准规则下前者与原有的 `vdone` 一致（`HXFinal.final_vdone`）。见 [`hf-x-g356.md`](hf-x-g356.md)。
 
@@ -467,40 +431,41 @@
 <!-- entry guide-paths 8622 -->
 - 想说明一方已确定消息在哪里结束，或描述写出不合规响应的服务器：读 [`hf-x-g356.md`](hf-x-g356.md)。先读第一节的规则表与第四节的两种承诺，再读 `theories/HXPledge.v` 的 `Reader_pledge` 与 `server_settled`；最小见证从 `theories/HXPledgeEx.v` 的 `two_pledges` 读起。想比较双方对最终响应的认定：读 `theories/HXFinal.v` 的 `Server_final` 与 `theories/HXFinalEx.v`，不要用表示结算的 `Server_done`。
 
-<!-- entry results-main 1503 -->
-- **HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），待评审。** 原来的 `HFXConform.H3Conforms` 只绑定了表容量，阻塞流上限可以任取，因此弱于 RFC 9204 §2.1.2。新增的 `HFXBudget.H3Budgeted` 要求编码所用的上限取自对端的 SETTINGS（没有写出则为 0），并要求读到对端 SETTINGS 之前只用静态表和字面量。它推出原条件，所以原有结论照样可用（`HFXBudget.budgeted_conforms`、`HFXBudget.budgeted_both`）；有执行满足原条件而不满足新条件（`HFXBudgetEx.old_condition_is_weaker`）。见 [`hf-x-f333.md`](hf-x-f333.md)。
+<!-- entry results-main 1501 -->
+- **HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审。** 应历史失步机制复审登记的缺口，请求的写出方可以写任意八位组。它属于差分执行语义，标准语义仍要求请求合规，没有改动。做法是把 HF-X 对请求八位组的一条要求变成参数，与 QA 的两条读取规则并列（`HXWrite.WRun`），状态、事件与其余条件不变。取合规规则时与原来的执行双向相同（`HXWrite.write_std`、`HXWrite.write_hf`）；任意规则下的执行属于原来的执行，当且仅当其中每个请求都写得合规（`HXWrite.write_back`）。任意规则下，两端对请求的结束位置理解不同时，SD 的核心条件不成立（`HXWriteEx.take_apart`）；客户端当作一个请求写出的内容可以被标准的服务器读成两个（`HXWriteEx.one_for_two`）。见 [`hf-x-g1.md`](hf-x-g1.md)。
 
-<!-- entry results-proved 1703 -->
-- HF-X 补充 HS-F333：两端满足 `HFXBudget.H3Budgeted` 时，每一端编码所用的容量与阻塞流上限正是对端宣告的数（`HFXBudget.limits_agree`），并且执行的每一时刻都不超过上限（`HFXBudget.writer_bounded`、`HFXBudget.reader_bounded`）。全部不含公理。
+<!-- entry results-proved 1701 -->
+- HF-X 补充 G1：请求写出规则可替换的执行，取合规规则时与 `QARecv.RRun`、`HFXRun.XRun`、`HFXProxy.PRun` 双向相同（`HXWrite.write_std`、`HXWrite.write_hf`、`HXWrite.written_hf`）；规则允许的任意多个请求都可以依次写出（`HXWrite.writes`）；任意规则下，各消息仍首尾相接，每一端仍依次处理已到达的内容（`HXWrite.write_lies`、`HXWrite.write_overs`）。全部不含公理。
 
-<!-- entry theorems-lines 3903 -->
+<!-- entry theorems-lines 3901 -->
 
-## HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112）
+## HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98）
 
-见 [`hf-x-f333.md`](hf-x-f333.md)。
+见 [`hf-x-g1.md`](hf-x-g1.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HFXBudget.budgeted_conforms` | 加强条件推出 `HFXConform.H3Conforms` | 无 |
-| `HFXBudget.budgeted_both`、`HFXBudget.limits_agree` | 两个方向都解释一致；两端所用的容量与阻塞流上限相同 | 两端 `H3Budgeted` 与 `XRun` |
-| `HFXBudget.omitted_is_zero` | SETTINGS 没有写标识 7 时，宣告的上限是 0 | 无 |
-| `HFXBudget.writer_bounded`、`HFXBudget.reader_bounded` | 可能阻塞与实际阻塞的流数始终不超过上限 | 一端按规则编码或解码 |
-| `HFXBudget.no_budget_no_block`、`HFXBudget.no_allowance_no_wait` | 上限为 0 时，字段段不引用动态表条目 | 还没有读到反馈，或还没有读到编码器指令 |
-| `HFXBudgetEx.good_client_budgeted`、`HFXBudgetEx.good_server_budgeted` | 有使用动态表的执行满足加强条件 | 实例 |
-| `HFXBudgetEx.old_condition_is_weaker` | 有执行满足 `H3Conforms`，而取任何数都不满足加强条件 | 实例 |
+| `HXWrite.write_std`、`HXWrite.write_hf` | 取合规规则时与 `QARecv.RRun` 相同；三条规则都取标准值时与 `HFXRun.XRun` 相同 | 无 |
+| `HXWrite.write_back`、`HXWrite.write_back_hf` | 一条执行属于原来的执行，当且仅当其中开始的每个请求都写得合规 | 无 |
+| `HXWrite.write_more`、`HXWrite.write_any` | 规则放宽，执行只增不减 | 无 |
+| `HXWrite.begun_ruled`、`HXWrite.writes`、`HXWrite.write_arrives`、`HXWrite.writes_one` | 开始的请求都满足规则；规则允许的都写得出，任意开头都可以已到达 | 后三条要求请求不声明关闭，并满足持久连接的要求 |
+| `HXWrite.write_octets`、`HXWrite.write_lies`、`HXWrite.write_one`、`HXWrite.write_overs`、`HXWrite.write_nums` | 任意规则下仍成立的八位组、消息布局、处理次序与编号 | 无 |
+| `HXWrite.written_std`、`HXWrite.written_hf`、`HXWrite.written_back`、`HXWrite.written_sent`、`HXWrite.written_send` | 任意前端的代理上，同样的对应、来源与可达性 | 无；`written_send` 要求上游连接空闲 |
+| `HXWriteEx.take_apart` | 服务器读到的结束位置与写出方不同，则 `TRCommon.Core` 不成立 | 任意三条规则 |
+| `HXWriteEx.beyond`、`HXWriteEx.any_take`、`HXWriteEx.one_for_two` | 不合规写法可达且原来写不出；两端的结束位置可以任意组合；一个请求被标准的服务器读成两个 | 请求不声明关闭，并满足持久连接的要求 |
 
-<!-- entry limitations-scope 3798 -->
+<!-- entry limitations-scope 3799 -->
 
-- **HTTP/3 端点合规条件（HS-F333）**：`HFXConform.H3Conforms` 没有绑定 QPACK 阻塞流上限，以它为前提的结论仍成立，但“两端 `H3Conforms`”不等于完整的 RFC 合规。`HFXBudget.H3Budgeted` 补上了这一项和读到 SETTINGS 之前的限制；它只覆盖 QPACK 的两项 SETTINGS，不覆盖 0-RTT。
+- **可替换的请求写出规则（HF-X 补充 G1）**：`HXWrite.WRun` 属于差分执行语义，其中的执行不表示 RFC 允许；它只放开 HTTP/1.1 请求方向的八位组。响应的写出见 [`hf-x-g356.md`](hf-x-g356.md)；放开回答次序的执行见 [`hf-x-g4.md`](hf-x-g4.md)；写到一半放弃、代理不知道的多余请求仍按 HF-X（缺口 G2、G7，没有做）。`XRun` 与 `QARead.Run` 上的已有定理不自动适用于 `WRun`。写出规则只看代理想发的请求，看不到下游的原始请求。
 
-<!-- entry roadmap-done 2303 -->
-| HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），待评审 | 加强的 HTTP/3 合规条件；推出原条件；两端上限相同；区分两者的执行 | [`hf-x-f333.md`](hf-x-f333.md) |
+<!-- entry roadmap-done 2301 -->
+| HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），待评审 | 写出方可写任意八位组；合规执行作为特例双向对应；任意规则下的一般性质；代理联合执行；最小见证；G2 至 G7 的评估 | [`hf-x-g1.md`](hf-x-g1.md) |
 
-<!-- entry architecture-relations 7363 -->
-| `HFXBudget.H3Budgeted` → `HFXConform.H3Conforms` → 双向解释一致 | 已证；反方向不成立，有执行为证 | `theories/HFXBudget.v`、`theories/HFXBudgetEx.v` | HS 改用加强条件由 HS 承担；不覆盖 0-RTT |
+<!-- entry architecture-relations 7361 -->
+| HF-X 与 QA 的执行 → 请求写出规则可替换的执行 → SD-TR | 已证：取合规规则时与 `QARecv.RRun`、`HFXRun.XRun` 双向相同；两端结束位置不同则核心条件不成立 | `theories/HXWrite.v`、`theories/HXWriteEx.v` | 只涉及 HTTP/1.1 请求方向；已有执行上的定理不自动适用 |
 
-<!-- entry guide-paths 8623 -->
-- 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。
+<!-- entry guide-paths 8621 -->
+- 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
 
 <!-- entry results-main 1504 -->
 - **HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），待评审。** 属于差分执行语义，标准语义与先进先出定理没有改动。服务器生成响应与写出响应成为两个事件，回答次序是可替换的规则（`HXOrder.ORun`），取标准次序时与原来的执行双向相同（`HXOrder.order_std`、`HXOrder.std_order`）。来源（`HXOrder.Made`）、写出位置与客户端的归属（`HXOrder.Credited`）互不推导。读写与分帧都合规、只有次序不同时，有执行把一个请求的响应归给另一个请求；两条响应内容相同时，连接上的事件与正确配对的执行逐项相同（`HXOrderEx.no_look`）。见 [`hf-x-g4.md`](hf-x-g4.md)。
@@ -541,3 +506,38 @@
 
 <!-- entry guide-paths 8624 -->
 - 想描述响应错序或归属错误：读 [`hf-x-g4.md`](hf-x-g4.md)。先读第二节的三个事实，再读 `theories/HXOrder.v` 的 `OStep` 与 `Made`；对照执行从 `theories/HXOrderEx.v` 的 `crossed_half` 读起。
+
+<!-- entry results-main 1503 -->
+- **HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），待评审。** 原来的 `HFXConform.H3Conforms` 只绑定了表容量，阻塞流上限可以任取，因此弱于 RFC 9204 §2.1.2。新增的 `HFXBudget.H3Budgeted` 要求编码所用的上限取自对端的 SETTINGS（没有写出则为 0），并要求读到对端 SETTINGS 之前只用静态表和字面量。它推出原条件，所以原有结论照样可用（`HFXBudget.budgeted_conforms`、`HFXBudget.budgeted_both`）；有执行满足原条件而不满足新条件（`HFXBudgetEx.old_condition_is_weaker`）。见 [`hf-x-f333.md`](hf-x-f333.md)。
+
+<!-- entry results-proved 1703 -->
+- HF-X 补充 HS-F333：两端满足 `HFXBudget.H3Budgeted` 时，每一端编码所用的容量与阻塞流上限正是对端宣告的数（`HFXBudget.limits_agree`），并且执行的每一时刻都不超过上限（`HFXBudget.writer_bounded`、`HFXBudget.reader_bounded`）。全部不含公理。
+
+<!-- entry theorems-lines 3903 -->
+
+## HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112）
+
+见 [`hf-x-f333.md`](hf-x-f333.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFXBudget.budgeted_conforms` | 加强条件推出 `HFXConform.H3Conforms` | 无 |
+| `HFXBudget.budgeted_both`、`HFXBudget.limits_agree` | 两个方向都解释一致；两端所用的容量与阻塞流上限相同 | 两端 `H3Budgeted` 与 `XRun` |
+| `HFXBudget.omitted_is_zero` | SETTINGS 没有写标识 7 时，宣告的上限是 0 | 无 |
+| `HFXBudget.writer_bounded`、`HFXBudget.reader_bounded` | 可能阻塞与实际阻塞的流数始终不超过上限 | 一端按规则编码或解码 |
+| `HFXBudget.no_budget_no_block`、`HFXBudget.no_allowance_no_wait` | 上限为 0 时，字段段不引用动态表条目 | 还没有读到反馈，或还没有读到编码器指令 |
+| `HFXBudgetEx.good_client_budgeted`、`HFXBudgetEx.good_server_budgeted` | 有使用动态表的执行满足加强条件 | 实例 |
+| `HFXBudgetEx.old_condition_is_weaker` | 有执行满足 `H3Conforms`，而取任何数都不满足加强条件 | 实例 |
+
+<!-- entry limitations-scope 3798 -->
+
+- **HTTP/3 端点合规条件（HS-F333）**：`HFXConform.H3Conforms` 没有绑定 QPACK 阻塞流上限，以它为前提的结论仍成立，但“两端 `H3Conforms`”不等于完整的 RFC 合规。`HFXBudget.H3Budgeted` 补上了这一项和读到 SETTINGS 之前的限制；它只覆盖 QPACK 的两项 SETTINGS，不覆盖 0-RTT。
+
+<!-- entry roadmap-done 2303 -->
+| HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），待评审 | 加强的 HTTP/3 合规条件；推出原条件；两端上限相同；区分两者的执行 | [`hf-x-f333.md`](hf-x-f333.md) |
+
+<!-- entry architecture-relations 7363 -->
+| `HFXBudget.H3Budgeted` → `HFXConform.H3Conforms` → 双向解释一致 | 已证；反方向不成立，有执行为证 | `theories/HFXBudget.v`、`theories/HFXBudgetEx.v` | HS 改用加强条件由 HS 承担；不覆盖 0-RTT |
+
+<!-- entry guide-paths 8623 -->
+- 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。
