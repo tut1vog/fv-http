@@ -1,6 +1,6 @@
 # IV-XII-F：为 SD 2.0 提取实现事实（IV991–IV1000）
 
-> **状态：完成。用户于 2026-12-29 正式裁决结果 A，通过验收，限定当前 `SDom` 执行域；IV-XII 整体闭合**（见 [IV1000](#iv1000)）。上一阶段是 [IV-XII-E](iv-xii-e.md)，下一阶段是 IV-XIII-A（具体实现的 SD 2.0 安全证明）。
+> **状态：完成。用户于 2026-12-29 正式裁决结果 A，通过验收，限定当前 `SDom` 执行域；IV-XII 整体闭合**（见 [IV1000](#iv1000)）。上一阶段是 [IV-XII-E](iv-xii-e.md)，下一阶段是 [IV-XIII-A](iv-xiii-a.md)（具体实现的 SD 2.0 安全证明）。
 >
 > **目标。** 从同一条实现历史与它的联合执行 `(h, J)` 独立提取 SD 2.0 所需的事实，并说明这些事实不依赖为 `h` 选了哪个 `J`，历史延长时也不改变。
 >
@@ -18,7 +18,7 @@
 | `DeltaFactWit.v` | 三种情形的回归，用实现事实陈述 | 否 |
 | `DeltaFactTRWit.v` | 同样三种情形，用 SD 2.0 的事实陈述 | 是 |
 
-检查脚本 `scripts/check-iv-xi.sh` 保证：其他文件不提 `TRCommon`、`TRDesync`；`DeltaFact` 与 `DeltaFirm` 的主要定理所依赖的常量中没有 SD 的定义，也没有 IV-X 的安全判定。结论都在函数模型上，没有向真实程序发送过任何字节。
+检查脚本 `scripts/check-iv-xi.sh` 保证：本阶段的其他文件不提 `TRCommon`、`TRDesync`；`DeltaFact` 与 `DeltaFirm` 的主要定理所依赖的常量中没有 SD 的定义，也没有 IV-X 的安全判定。结论都在函数模型上，没有向真实程序发送过任何字节。
 
 <a id="iv991"></a>
 ## IV991：所用的 SD 2.0 接口
@@ -157,12 +157,12 @@
 | 编号 | 状态 |
 | --- | --- |
 | IV-O439 | **已解决**，限定于当前域内的定长响应。不需要修改 HF |
-| IV-O440（新增） | SD 2.0 的等价定理 `TRFreePair.nine_units_core` 说的是代理执行 `HFXBack.BRun` 上的事实 `nine_facts`。`Facts_IV` 直接取自实现，**没有证明**两者对应，因此不能引用该定理从 `Core (Facts_IV …)` 得到没有失步。另一条路不经过代理执行（路线二，已批准采用）：`TRHistMade.five_enough_u` 对任意事实与行为成立，但要求每个行为都有对应的声明（`TRTwice.Backed`），并且核心在加入 `Took` 与 `Unsent` 之后仍成立。对 `Facts_IV` 与 `Deeds_IV`，这两项**还没有证明** |
+| IV-O440（新增） | SD 2.0 的等价定理 `TRFreePair.nine_units_core` 说的是代理执行 `HFXBack.BRun` 上的事实 `nine_facts`。`Facts_IV` 直接取自实现，**没有证明**两者对应，因此不能引用该定理从 `Core (Facts_IV …)` 得到没有失步。另一条路不经过代理执行（路线二，已批准采用）：`TRHistMade.five_enough_u` 对任意事实与行为成立，但要求每个行为都有对应的声明（`TRTwice.Backed`），并且核心在加入 `Took` 与 `Unsent` 之后仍成立。对 `Facts_IV` 与 `Deeds_IV`，这两项**本阶段没有证明**，由 [IV-XIII-A](iv-xiii-a.md) 与 [IV-XIII-FINAL](iv-xiii-final.md) 完成 |
 | IV-O426、IV-O429、IV-O435、IV-O436、IV-O438 | 不变，仍是域的条件或限制 |
 
 ### 是否开始安全证明
 
-**已批准启动 IV-XIII-A**（IV1001–IV1010）。以 `4f51503e` 为 SD 2.0 的冻结基线，正式目标是在 `SDom` 内 `TRUnits.Desync_u` 不成立，主证明路线是 `TRHistMade.five_enough_u`：
+**已批准启动 [IV-XIII-A](iv-xiii-a.md)**（IV1001–IV1010）。以 `4f51503e` 为 SD 2.0 的冻结基线，正式目标是在 `SDom` 内 `TRUnits.Desync_u` 不成立，主证明路线是 `TRHistMade.five_enough_u`：
 
 ```coq
 Backed P D -> Core (With_units P Took Unsent) -> ~ Desync_u D Took Unsent.
