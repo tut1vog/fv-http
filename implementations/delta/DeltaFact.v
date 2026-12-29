@@ -124,6 +124,48 @@ Proof.
   - split; [exact F|]. unfold fill. destruct (op_place op); exact W.
   - split; [exact F|exact W].
 Qed.
+(** *** The response that is generated at the end of an execution *)
+Definition gen_ev (x : gen) (e : iev) : gen :=
+  match e with
+  | IStart op => Open op
+  | IAppend _ v => match x with Open op => Open (grown op v) | _ => x end
+  | IFinish _ => Idle
+  | IAbort op => Stopped op
+  | IEv _ => x end.
+Definition gen_of (t : list iev) : gen := fold_left gen_ev t Idle.
+Lemma run_gen hd g c d t x : HXGrow.IRun hd g c d t x -> gen_of t = i_gen x.
+Proof.
+  induction 1 as [|t x e x' R IH S]; [reflexivity|]. unfold gen_of in *. rewrite fold_left_app, IH. inversion S; subst; reflexivity.
+Qed.
+(** Of which request, where, its text so far; was it given up? *)
+Definition way_view (x : gen) : option (nat * nat * bytes * bool) :=
+  match x with Idle => None | Open op => Some (op_num op, op_at op, op_text op, false) | Stopped op => Some (op_num op, op_at op, op_text op, true) end.
+Definition going_view (J : sjoint) (k : nat) : option (nat * nat * bytes * bool) := way_view (gen_of (part_to (sj_client J) k)).
+
+(** ** The facts *)
+(** Which connection: of the client with HAProxy, or of HAProxy with nginx. *)
+Inductive conn := Front | Back.
+Inductive ifact :=
+| FSent (c : conn) (w : dir) (z : bytes)          (* these octets were taken by the kernel so far *)
+| FCame (c : conn) (w : dir) (z : bytes)          (* these octets were received so far *)
+| FTook (c : conn) (i a e : nat)                  (* the server read request [i] whole, from [a] to [e] *)
+| FGave (c : conn) (i a : nat) (t : bytes)        (* a response to [i] was generated to its end, for the octets from [a] on *)
+| FRead (c : conn) (i a e : nat) (fin : bool)     (* the client read a response whole, as one to its request [i] *)
+| FShut (c : conn) | FSaw (c : conn)              (* the server closed; the client saw the end *)
+| FGoing (i a : nat) (t : bytes) (up : bool)      (* a response of HAProxy to [i] is not generated to its end: so far it has [t]; was it given up? *)
+| FFrom (p m rd md : nat)                         (* the [p]-th response of HAProxy is made from the [m]-th of nginx, taken up at [rd], decided on at [md] *)
+| FFwd (i j : nat)                                (* request [i] of the client was forwarded as request [j] *)
+| FFramed (m a l : nat) (b : bound).              (* HAProxy has decided: response [m] of nginx begins at [a], its head has [l] octets, and it ends so *)
+Inductive ViewFact (c : conn) (v : hview) : ifact -> Prop :=
+| VF_ask : ViewFact c v (FSent c ToServer (v_ask v))
+| VF_asked : ViewFact c v (FCame c ToServer (v_asked v))
+| VF_rsp : ViewFact c v (FSent c ToClient (v_rsp v))
+| VF_got : ViewFact c v (FCame c ToClient (v_got v))
+| VF_took i a e : In (i, (a, e)) (v_took v) -> ViewFact c v (FTook c i a e)
+| VF_gave i a t : In (i, a, t) (v_gave v) -> ViewFact c v (FGave c i a t)
+| VF_read i a e fin : In (i, (a, e), fin) (v_read v) -> ViewFact c v (FRead c i a e fin)
+| VF_shut : v_shut v = true -> ViewFact c v (FShut c)
+| VF_saw : v_end v = true -> ViewFact c v (FSaw c).
 Section GEN.
 Variables (K : Type) (Kok Kq : K -> Prop) (C : HapInc.istages K) (kf : K -> N) (cap : nat).
 Hypotheses (OK : HapInc.IncOk K Kok C) (QOK : HapInc.QuietOk K Kok C Kq) (IO : HapNext.InitOk K C kf) (HR : HeadSpec.HeadReads (HapInc.whole0 K C)).
@@ -274,5 +316,82 @@ Proof.
   - destruct Fl as (-> & (m & d & G)). rewrite (view_grow s _ Idle [] m d tr R E Sh G). destruct (grow_shows _ _ _ _ _ _ _ _ _ _ _ _ _ _ G) as [_ _ _ _ Q _]. cbn [HXGrow.under map] in Q. rewrite app_nil_r in Q. rewrite Q, gave_view.
     assert (Dr : dropped s = false) by (unfold dropped; rewrite Bg; destruct (st_c K s); reflexivity). unfold down_state. cbv zeta. rewrite Dr, Oi. unfold DeltaFlow.fcount. rewrite Bg. cbn [cnt u_gen]. rewrite Nat.add_0_r, gave_old; [reflexivity|].
     unfold out_items. rewrite length_map. apply started_le.
+Qed.
+Lemma all_out_ s es : FRun s -> Env2 (at_t s) -> Wa (at_t s) es -> RR es = p_out (hp (at_t s)).
+Proof. intros R E W. eapply all_out; eassumption. Qed.
+Definition going_state (s : str) : option (nat * nat * bytes * bool) :=
+  match st_c K s with
+  | Some c => if begun s && negb (dropped s) then Some (no_of K s, wr0 (at_t s), the_part K (st_p K s) c, match st_fate K s with RplyStream.Runs => false | _ => true end) else None
+  | None => None end.
+Theorem going_view_is h M J k : SDom h M -> SJRel h M J -> k <= M -> going_view J k = going_state (h k).
+Proof.
+  intros D A L. assert (Dl : FRun (h k) /\ Env2 (at_t (h k))) by (split; [eapply sdom_run|eapply sdom_env]; eassumption). destruct Dl as (R & E).
+  assert (Rt : TRun (at_t (h k))) by (eapply forgets_run; eapply RplyStream.under; exact R). pose proof (sr_down _ _ _ _ _ _ _ _ _ _ _ A k L) as Fw. destruct Fw as (x & Fw).
+  destruct Fw as (es & W & Fl). unfold going_view. set (tr := part_to (sj_client J) k) in *. set (s := h k) in *. clearbody tr s.
+  assert (Gx : forall es' u m d, GrowAt hr ck sd rqs head_size es' x u tr (st_shut K s) (st_ceof K s) (fcount s) m d -> gen_of tr = x).
+  { intros es' u m d G. destruct (grow_shows _ _ _ _ _ _ _ _ _ _ _ _ _ _ G) as [(b & (Rn & _) & _) _ _ _ _ _]. exact (run_gen _ _ _ _ _ _ Rn). }
+  destruct (begun s) eqn:Bg.
+  - destruct Fl as (c & q & r & te & Ec & Op & Fl). assert (Ok : cu_k c <= length (ngx_body (cu_m c) r) /\ cu_ka c = p_keep (hp (at_t s)) /\ the_part K (st_p K s) c = head_text (cu_ka c) (cu_h c) ++ firstn (cu_k c) (ngx_body (cu_m c) r)) by (eapply opened_k; eassumption). destruct Ok as (Lk & _ & Tp).
+    pose proof (whole_is _ _ _ c _ q r te Op) as Wi. pose proof (all_out_ s es R E W) as Ao. assert (Fw0 : DeltaDuo.fins es (length es) = length (finals (wrote (at_t s)))) by (eapply fins_wrote; eassumption).
+    unfold going_state, dropped. rewrite Ec, Bg, Wi. destruct Fl as [(op & U & Ob & Ft)|(Fe & Ek & -> & (m & d & G))].
+    + destruct U as (Xo & [O1 _ O3 _ O5 _ _] & _ & _ & _ & _ & _ & u & m & _ & G). rewrite (Gx _ _ _ _ G). assert (Ve : (op_num op, op_at op, op_text op) = (no_of K s, wr0 (at_t s), the_part K (st_p K s) c)).
+      { unfold op_text, no_of. rewrite O1, O3, O5, Ob, Tp, Ao, <- Fw0. reflexivity. }
+      destruct Ft as [(-> & ->)|(Nf & -> & Lx)]; cbn [way_view]; injection Ve as -> -> ->; [rewrite andb_false_r; reflexivity|]. rewrite (proj2 (Nat.leb_gt _ _) Lx). cbn [andb negb]. destruct (st_fate K s); [congruence|reflexivity..].
+    + rewrite (Gx _ _ _ _ G), Ek, Nat.leb_refl, Fe. reflexivity.
+  - destruct Fl as (-> & (m & d & G)). rewrite (Gx _ _ _ _ G). unfold going_state. rewrite Bg. destruct (st_c K s); reflexivity.
+Qed.
+
+(** ** The facts (IV992 to IV995, IV997)
+
+    [FactAt h J k f]: at the moment [k], [f] can be seen.  What is on a
+    connection is taken from the execution [J] of that moment; which
+    request was forwarded as which message, and what HAProxy has decided
+    about a response, are in no execution and are taken from the history. *)
+Local Abbreviation fwd s i j := (HccWhose.Forwarded K qs (gof K (t_e K (at_t s))) (t_n K (at_t s)) i j).
+Inductive FactAt (h : nat -> str) (J : sjoint) (k : nat) : ifact -> Prop :=
+| FA_view c f : ViewFact c (match c with Front => down_view J k | Back => up_view J k end) f -> FactAt h J k f
+| FA_going i a t b : going_view J k = Some (i, a, t, b) -> FactAt h J k (FGoing i a t b)
+| FA_from p c : nth_error (sj_causes J) p = Some c -> ca_made c <= k -> FactAt h J k (FFrom p (ca_src c) (ca_read c) (ca_made c))
+| FA_fwd i j : fwd (h k) i j -> FactAt h J k (FFwd i j)
+| FA_framed c : st_c K (h k) = Some c -> FactAt h J k (FFramed (nR (at_t (h k))) (p_pos (hp (at_t (h k)))) (oh_len (cu_h c)) (oh_bound (cu_h c))).
+
+(** *** They do not depend on the execution that was chosen (IV998) *)
+Theorem views_free h M J1 J2 k : SDom h M -> SJRel h M J1 -> SJRel h M J2 -> k <= M ->
+  down_view J1 k = down_view J2 k /\ up_view J1 k = up_view J2 k /\ going_view J1 k = going_view J2 k /\ sj_causes J1 = sj_causes J2.
+Proof.
+  intros D A1 A2 L. repeat split.
+  - rewrite (down_view_is h M J1 k D A1 L), (down_view_is h M J2 k D A2 L). reflexivity.
+  - rewrite (up_view_is h M J1 k D A1 L), (up_view_is h M J2 k D A2 L). reflexivity.
+  - rewrite (going_view_is h M J1 k D A1 L), (going_view_is h M J2 k D A2 L). reflexivity.
+  - eapply scauses_same; eassumption.
+Qed.
+Lemma fact_same h J1 J2 k f : down_view J1 k = down_view J2 k -> up_view J1 k = up_view J2 k -> going_view J1 k = going_view J2 k ->
+  (forall p c, ca_made c <= k -> nth_error (sj_causes J1) p = Some c -> nth_error (sj_causes J2) p = Some c) -> FactAt h J1 k f -> FactAt h J2 k f.
+Proof.
+  intros E1 E2 E3 E4 [c g Vf|i a t b G|p c Ec Lc|i j F|c Ec].
+  - apply (FA_view _ _ _ c). destruct c; [rewrite <- E1|rewrite <- E2]; exact Vf.
+  - apply FA_going. rewrite <- E3. exact G.
+  - apply FA_from; auto.
+  - apply FA_fwd. exact F.
+  - apply FA_framed. exact Ec.
+Qed.
+Theorem facts_free h M J1 J2 k f : SDom h M -> SJRel h M J1 -> SJRel h M J2 -> k <= M -> FactAt h J1 k f <-> FactAt h J2 k f.
+Proof.
+  intros D A1 A2 L. destruct (views_free h M J1 J2 k D A1 A2 L) as (E1 & E2 & E3 & E4). split; apply fact_same; auto; intros p c _; rewrite E4; auto.
+Qed.
+
+(** *** They stay as the history goes on (IV998) *)
+Lemma view_kept J J' k : k < length (sj_client J) -> k < length (sj_origin J) -> SExtends J J' -> down_view J' k = down_view J k /\ up_view J' k = up_view J k /\ going_view J' k = going_view J k.
+Proof. intros L1 L2 (x & y & c & E1 & E2 & _). unfold down_view, up_view, going_view. rewrite E1, E2, !part_old by assumption. auto. Qed.
+Theorem facts_kept h M J h' M' J' k f : SDom h M -> SJRel h M J -> SDom h' M' -> SJRel h' M' J' -> Same_hist K h h' M -> M <= M' -> SExtends J J' -> k <= M -> FactAt h' J' k f <-> FactAt h J k f.
+Proof.
+  intros D A D' A' Sp Lm X L. destruct (sr_len _ _ _ _ _ _ _ _ _ _ _ A) as (L1 & L2). destruct (view_kept J J' k ltac:(lia) ltac:(lia) X) as (E1 & E2 & E3). pose proof (Sp k L) as Ek. destruct X as (x & y & z & _ & _ & E4).
+  assert (Cs : forall p c, ca_made c <= k -> nth_error (sj_causes J') p = Some c <-> nth_error (sj_causes J) p = Some c).
+  { intros p c Lc. rewrite E4. split; [|intros Ec; rewrite nth_error_app1 by exact (nth_lt _ _ _ Ec); exact Ec]. intros Ec.
+    destruct (Nat.lt_ge_cases p (length (sj_causes J))) as [Lp|Lp]; [rewrite nth_error_app1 in Ec by exact Lp; exact Ec|exfalso]. rewrite <- E4 in Ec. destruct (sr_cause _ _ _ _ _ _ _ _ _ _ _ A' p c Ec) as (B1 & _). rewrite Sp in B1 by lia. pose proof (nth_lt _ _ _ B1) as Lq.
+    rewrite (sr_all _ _ _ _ _ _ _ _ _ _ _ A) in Lp. assert (Ll : length (sources (h (ca_made c))) <= length (sources (h M))) by (eapply src_len; [exact D|lia]). lia. }
+  assert (G : FactAt h' J' k f <-> FactAt h J' k f).
+  { split; intros [c g Vf|i a t b G|p c Ec Lc|i j F|c Ec]; try (econstructor; eassumption); try (rewrite Ek in *; econstructor; eassumption); try (rewrite <- Ek in *; econstructor; eassumption). }
+  rewrite G. split; apply fact_same; auto; intros p c Lc; apply (Cs p c Lc).
 Qed.
 End GEN.
