@@ -975,6 +975,10 @@
 | `theories/TRJustVia2.v` | SD2-F40：HTTP/2 下游的 `Secure2` |
 | `theories/TRSecure.v` | SD2-F41：九种组合的统一安全条件与正反可达执行 |
 | `theories/TRFin.v` | SD2-F45：先宣告完整、后得知结束的 HTTP/3 执行；旧的事实提取为何误判 |
+| `theories/TRDesync.v` | SD-2.0-X：按行为定义的独立失步 `D(e)`；HTTP/1.1 连接上与核心等价 |
+| `theories/TRDesyncVia.v` | SD-2.0-X：经过代理的失步与核心，不限定版本 |
+| `theories/TRKindEx.v` | SD-2.0-X：两侧都是 HTTP/1.1 的代理；`k_kind` 的反例，空闲 408 的漏判 |
+| `theories/TRDesyncThree.v` | SD-2.0-X：HTTP/3 连接上的失步与核心；帧切分的反例，响应先于请求的漏判 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
