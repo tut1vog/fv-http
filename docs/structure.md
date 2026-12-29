@@ -805,6 +805,7 @@
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
 | `docs/qa-ii-b.md` | QA-II-B 报告：组合执行与边界事实传递，QA21–QA30，保守性、投影、边界观察、与 `Boundary` 的对应与裁决建议 |
+| `docs/qa-iii.md` | QA-III 报告：SD 所需的语义接口，QA31–QA40；拒绝请求、响应读取规则、读取进度、SD 的引用、遗留缺口 |
 | `docs/sd-tr-i.md`、`docs/entry/sdtr.md` | SD-TR-I 报告与入口文档片段 |
 | `theories/UHist1.v` | SD-II-U-I：从有限历史事实推出 HCC-X 违反的一般定理，16 项条件性对应的违反推论与安全历史见证，候选缺陷 U-I-D1，042 见证的角色分歧 |
 | `theories/UHist1F.v` | SD-II-U-I 评审整改（F238–F242）：允许未完成读取的越界与内部起点推导，保留原始机制事实的安全历史见证与补充记录，U-I-D1 的完整扩展见证 |
@@ -922,6 +923,9 @@
 | `theories/QABound.v` | QA-II-B：只用事件与区间陈述的请求边界事实；观察的充分性；错误不会消失 |
 | `theories/QATold.v` | QA-II-B：边界事实与 SD-2.0 的 `Boundary` 等价，任意多条连接，不经过 `TRCut` |
 | `theories/QAPairEx.v` | QA-II-B：下游、上游与双方偏差的组合执行；观察不包含什么 |
+| `theories/QARefuse.v` | QA-III：拒绝请求的两种记法何时结论相同；标准规则下总是相同，放宽规则后的反例 |
+| `theories/QARecv.v` | QA-III：响应的读取规则作为参数；标准时与原执行相同，读错响应结束时 `TREnd.BadEnd` 成立 |
+| `theories/QAPace.v` | QA-III：服务端在一个请求中间检查与消费到哪里；擦去后就是原执行 |
 | `theories/TRKinds.v` | SD-TR-V：由 HCC-X v0.2 派生的三类冲突（失步、完整性、证据不足）及其可靠性 |
 | `theories/TRJointHcc.v` | SD-TR-V：两跳域上 HCC-X v0.2 的 Safe、Viol 与联合参考机一致；`Assoc` 的独立解释 |
 | `theories/TRConsumeHcc.v` | SD-TR（收入 SD-II）：`Intact` 与 HCC-X 观察上 `HIntact` 一致，`brc` 不是封闭依据，RT 上源站关闭即封闭 |
