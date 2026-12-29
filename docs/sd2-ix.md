@@ -7,7 +7,7 @@
 1. **代理的安全条件与两侧的版本都无关。** 对连接只要求五条性质，对代理只要求三种记录。满足它们时，核心成立且来历已知，当且仅当两侧连接各自一致，并且每条响应都取自“答复了为同一请求而发的上游请求”的响应（`TRCross.cross_is`）。
 2. **每个版本只证明一次。** HTTP/1.1、HTTP/2、HTTP/3 的连接各自满足这五条性质（`TRTalk.talk1`、`TRTalk.talk2`、`TRTalk.talk3`），之后放在下游或上游都可以。九种组合共用一份定理与一份证明（`TRTalk.nine_step`、`TRTalk.nine_wrong`、`TRTalk.nine_right`）。
 3. **九种组合都有正反对照。** 三个版本各取一次可达的连接执行，任意两个相配：归属正确的记录满足核心，四种错误记录都不满足，而每条连接单独看都是一致的（`TRNineEx.nine_fine`、`TRNineEx.nine_bad`）。
-4. **原有结论不变，并且少了一个前提。** 现有的 HTTP/1.1 上游执行是一个特例（`TRCrossH1.all_whole`、`TRCrossH1.step_same`）；充要条件不再要求上游没有丢弃内容（`TRCrossH1.pr_is`、`TRCrossH1.pr_exact`）。
+4. **原有结论不变，并且少了一个前提。** 现有的 HTTP/1.1 上游执行是一个特例（`TRCrossH1.all_whole`、`TRCrossH1.step_same`）；充要条件不再要求上游没有丢弃内容（`TRCrossH1.pr_is`、`TRCrossH1.pr_exact`）。与旧接口的等价仍然需要相关条件（`TRCrossH1.step_same`、`TRCrossH1.step11`、`TRBackH1.eleven_is`），所以旧接口的适用限制没有全部消失。
 5. **九种组合都在完整代理执行上成立。** HF-X 的上游接口给出的记录满足组合定理的全部要求，不增加对代理程序的任何假设（`TRBack.run_down`、`TRBack.run_up`、`TRBack.run_held`）；九种组合因此共用同一组定理（`TRBackKinds.pairs_is` 等）。
 6. **九种组合各有正反可达执行，且从连接上分不出来。** 每条响应取自各自的请求时在步，任何一条取错时核心不成立，而所有连接上的事件逐个相同（`TRBackEx.nine_played`、`TRBackEx.nine_blind`）。因此仅凭连接上的报文不能判断归属，来源记录不可省去。
 
@@ -72,11 +72,11 @@
 | 定理 | 内容 |
 | --- | --- |
 | `TRCross.cross_is` | 充要条件：核心成立且来历已知 |
-| `TRCross.cross_exact` | 核心单独成立，恰好是没有响应被查明属于别的请求 |
+| `TRCross.cross_exact` | 核心单独成立，恰好是以下四项同时成立：下游连接各自一致，每条上游连接各自一致，没有响应被查明属于别的请求，最终响应的种类与来源一致 |
 | `TRCross.cross_wrong` | 响应所答复的上游请求是为别的请求或代理自己发出的，核心不成立 |
 | `TRCross.cross_twice` | 同一条上游响应给了两个请求，且答复对象可查，核心不成立 |
 | `TRCross.cross_unknown` | 查不到答复对象时不在步；核心若成立，来历仍未知 |
-| `TRCross.cross_right` | 端到端：给请求 `i` 的响应，取自答复了为 `i` 而发的请求的那条响应 |
+| `TRCross.cross_right` | 代理响应的跨跳因果归属：给请求 `i` 的响应，取自答复了为 `i` 而发的请求的那条响应 |
 
 `cross_right` 说的是代理给出的响应。客户端实际读到什么，由下游连接满足核心得出。
 
@@ -134,7 +134,7 @@
 | 取自别人的响应，核心不成立 | `TRBackKinds.pairs_wrong` |
 | 一条上游响应给了两个请求，核心不成立 | `TRBackKinds.pairs_twice` |
 | 来源未知时不在步；核心若成立，来历仍未知 | `TRBackKinds.pairs_unknown` |
-| 端到端归属与先后关系 | `TRBackKinds.pairs_right` |
+| 代理响应的跨跳因果归属（范围见下） | `TRBackKinds.pairs_right` |
 | 正反可达执行，连接完全相同 | `TRBackEx.nine_played`、`TRBackEx.nine_blind` |
 
 两侧都是 HTTP/1.1 时，这里的条件与公开接口 `TRActual.InStep` 等价，前提是上游没有丢弃内容（`TRBackH1.eleven_is`）。
@@ -142,6 +142,7 @@
 ## 八、剩余假设与没有证明的内容
 
 - 每条连接满足核心是条件的一部分，不是结论；各版本何时满足它，见 VI 至 VIII 的报告。HTTP/3 需要两端读法一致，它可由 HF-X 的两端规则推出，但执行本身允许不一致。
+- `pairs_right` 说的是代理已经给出的响应：它能追溯到下游请求、对应的上游请求、上游响应，以及代理持有的请求记录。它没有直接量化客户端实际读取的每个八位组，结论中也没有列出完整的事件先后。完整的客户端交付保证还要结合各版本的读取对应定理。
 - `nine_played` 的执行只有一条上游连接，两次交换都完整。跨连接取用、误用代理自己的请求、一侧中断，在九种组合上有一般定理和第六节的记录级对照，没有逐一构造代理执行。
 - 见证用的是允许任何选择的程序，说明 HF-X 的规则不排除取错；它不说明某个实现会这样做。
 - `HFXBack.BRun` 的一次执行中，各条上游连接使用同一个版本。混用版本只有以记录为前提的定理（`TRTalk.mixed_step`）。
@@ -174,7 +175,7 @@
 
 | 标准 | 答复 |
 | --- | --- |
-| 可靠性 | 条件成立时有端到端归属（`TRCross.cross_right`、`TRBackKinds.pairs_right`） |
+| 可靠性 | 条件成立时，代理给出的响应有跨跳因果归属（`TRCross.cross_right`、`TRBackKinds.pairs_right`） |
 | 识别能力 | 互换、跨连接、重复提交、误用代理自己的请求，四种错误在九种组合中都能识别 |
 | 证据效率 | 不要求读完响应，不要求任何一侧结束，不再要求上游没有丢弃内容 |
 
