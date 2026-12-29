@@ -22,17 +22,17 @@ From FvHttp Require Import TRCommon TRGate TRDesync TRBreach TRBreachVia.
 Set Default Goal Selector "!".
 
 Section Units.
-Context {L : Type}.
-Variable P : @fact nat L -> Prop.
+Context {W L : Type}.
+Variable P : @fact W L -> Prop.
 Variable E : deed L -> Prop.
-Variable Took : L -> nat -> nat -> Prop.
+Variable Took : L -> nat -> W -> Prop.
 Variable Unsent : L -> nat -> Prop.
 Definition D_unsourced : Prop := exists l p n, Took l p n /\ Unsent l p.
 Definition Desync_u : Prop := (D_message E \/ D_unsourced) \/ D_consumption E \/ D_attribution E \/ D_state E.
 Lemma desync_u_is : Desync_u <-> Desync E \/ D_unsourced.
 Proof. unfold Desync_u, Desync. tauto. Qed.
-Definition unit_claim (l : L) (p n : nat) : @claim nat (L + L) := Claim (Some n) (inr l) p (S p) Part false.
-Inductive With_units : @fact nat (L + L) -> Prop :=
+Definition unit_claim (l : L) (p : nat) (n : W) : @claim W (L + L) := Claim (Some n) (inr l) p (S p) Part false.
+Inductive With_units : @fact W (L + L) -> Prop :=
 | U_old f : Re inl P f -> With_units f
 | U_took l p n : Took l p n -> With_units (Says (unit_claim l p n))
 | U_none l p : Unsent l p -> With_units (Stray (inr l, p)).
