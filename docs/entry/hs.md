@@ -348,7 +348,7 @@
 
 **取消是合规行为**：`HSH3Cut.cut_client_conforms`、`HSH3Cut.cut_server_conforms` 给出两端的 `HFXBudget.H3Budgeted`，`HSH3Cut.cut_is_a_pair` 把这条执行放进 HS660 的域 `HSH3Fit.H3Fit`。这里 `HFXH3Joint.Final` 第一次需要真证明（此前靠「没有放弃事件」交差），本轮给了可复用的判定 `HSH3Cut.finalb` 与 `HSH3Cut.final_from_check`。
 
-**被取消的那条流**：`HSH3Cut.cut_waiting_when_abandoned` 说放弃时段仍在等（ric 2，而服务器一条编码器指令都没读过）；`HSH3Cut.cut_after_abandon` 让 HS661 的 `HSH3Once.abandoned_not_delivered` 在这条执行上不再空真；`HSH3Cut.cut_zero_never_delivered` 说整条执行里没有一个被交付的段属于流 0；`HSH3Cut.cut_stops_stream0` 与 `HSH3Cut.cut_no_more_reads` 说取消之后再读那条通道根本不构成一条执行；`HSH3Cut.cut_zero_unanswered` 说服务器读到过那条请求的 HEADERS 帧、客户端也 FIN 了它，而服务器在那条流上一个帧都没写。**另一条流照常完成**：`HSH3Cut.cut_stream4_whole`。取消的**理由**不在模型里，归属仍在模型之外（F311、F312）。
+**被取消的那条流**：`HSH3Cut.cut_waiting_when_abandoned` 说放弃时段仍在等（ric 2，而服务器一条编码器指令都没读过）；`HSH3Cut.cut_after_abandon` 让 HS661 的 `HSH3Once.abandoned_not_delivered` 在这条执行上不再空真；`HSH3Cut.cut_zero_never_delivered` 说整条执行里没有一个被交付的段属于流 0；`HSH3Cut.cut_stops_stream0` 与 `HSH3Cut.cut_no_more_reads` 说取消之后再读那条通道根本不构成一条执行；`HSH3Cut.cut_zero_unanswered` 说服务器读到过那条请求的 HEADERS 帧、客户端也 FIN 了它，而服务器在那条流上一个帧都没写。**取消与另一条流的正常完成可以共存**：`HSH3Cut.cut_stream4_whole`——但流 4 是在取消**之前**完成的（事件 27 是它的 FIN，31 才是放弃），所以这不是「取消之后其他流仍能继续推进」，后者要等另一条见证（F341）。取消的**理由**不在模型里，归属仍在模型之外（F311、F312）。
 
 <!-- entry results-main 1788 -->
 ### 字段交付的唯一字节来源：`HSH3Src.delivery_source`
@@ -2491,7 +2491,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - **HS666 之后仍缺的几项**：**取消的理由不在模型里**——服务器为什么放弃一条流（超时、策略、资源）不是 `HFXH3Free.XRun` 的一部分，本轮只说放弃之后会怎样；也**不是「取消就安全」**，证的是这条执行里被取消的流没有被交付，不是任何取消都不会造成归属问题。没有写方一侧的取消（RESET_STREAM），也没有「取消后又被对端当作完整消息」的反例。消息实例切分与完整交换仍未做（F337、F338），驻留表与阻塞解除的对应仍是 F334，归属仍在模型之外（F311、F312）。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 3966 -->
-- **HS664 之后仍缺的几项**：**动态表依赖仍需单独表达**——这一条追溯的是字节，那段字节解码成哪些字段还要看读方当时的驻留表（同一个块在不同的表下可以给 `Wait`，见 `HSH3Mix.mix_blocked_vs_static`），驻留表与阻塞解除的对应仍是 F334。这一条只说「被交付的字段段来自哪一段字节」，不说「这条响应是为哪条请求生成的」——归属仍在模型之外（F311、F312），HS 登记的空闲 408 发现正说明它必须单列。两个位置是两个读取单元实例，合成一条 HTTP 消息要由消息语法与实例切分决定（F337），消息实例层仍未定义。结论只在一端、一条连接、一条执行内部，不跨连接也不跨中间件。本轮没有新理论，只有接口组装。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
+- **HS664 之后仍缺的几项**：**动态表依赖仍需单独表达**——这一条追溯的是字节，那段字节解码成哪些字段还要看读方当时的驻留表（同一个块在不同的表下可以给 `Wait`——这一点本轮没有见证，`HSH3Mix.mix_blocked_vs_static` 比较的是同一张起始表下两个不同字段段的结果，见 F343），驻留表与阻塞解除的对应仍是 F334。这一条只说「被交付的字段段来自哪一段字节」，不说「这条响应是为哪条请求生成的」——归属仍在模型之外（F311、F312），HS 登记的空闲 408 发现正说明它必须单列。两个位置是两个读取单元实例，合成一条 HTTP 消息要由消息语法与实例切分决定（F337），消息实例层仍未定义。结论只在一端、一条连接、一条执行内部，不跨连接也不跨中间件。本轮没有新理论，只有接口组装。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 3954 -->
 - **HS663 之后仍缺的几项**：「反序完成」只在帧层与字段交付层成立——`HSH3Mix.mix_answers_in_reverse` 没有把 FIN 写进陈述，流 0 在第一段结束时也还没有服务器的 FIN，两条流各自是否构成 `HFH3Lifecycle.exchange` 的完整交换本轮未证（F338，下一轮补）。本轮仍是字段段与交付事件，没有消息实例层面的结论——不同区间对应不同的读取单元实例，它们是否属于同一条 HTTP 消息由消息语法与实例切分决定（F337）。这条执行不放弃任何流，所以 HS661 的「放弃后不再交付」在它上面仍是空真的；阻塞状态与读方驻留表的对应仍未派生（F334）。并发只到两条流、一种交错形状。本轮说的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规，0-RTT 不在范围内。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
