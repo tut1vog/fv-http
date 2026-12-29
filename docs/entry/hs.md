@@ -346,6 +346,11 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1680 -->
+### HS657：单请求的完整执行及非空见证
+
+见 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md)。前两轮冻结了域、命名了方向，都没有给出一条真正载有请求与响应的执行；`theories/HSH3One.v` 的 `one_t` 给出了：请求流 0 上，客户端写一个 HEADERS 帧并结束 lane，服务器读到后写 HEADERS 与两个 DATA 帧并结束自己的 lane，客户端全部读走。按评审的验收要求，**请求与响应确实来自对应方向的记录**：`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record` 给出读到的帧正是对端 lane 上的记录，`HSH3One.nothing_left_unread` 说明两个方向都没有未读尾巴。帧字节是真的帧字节：`HSH3One.one_units` 证明四条记录都是请求流的单元记录（`HFXH3Units.Units` 在 `HFXH3Units.kind0 0` 上），**两端在单元层都合规**。见证还接到 HF 的消息层：`HSH3One.one_request_events`、`HSH3One.one_response_events` 把两条 lane 读成 `HFH3Examples.qstream` 与 `XH3.rs0`，`HSH3One.one_exchange` 说这两条消息是流 0 上的一次交换（取自 `XH3.stream0`），`HSH3One.one_request_carried_whole` 收成一条。两个 `XDec` 交付的字段与写方认定的一致是**构造如此**，`XRun` 不强制它——强制要靠两端的 QPACK 合规，留给 HS659、HS660。
+
 <!-- entry results-main 1668 -->
 ### HS656：请求流两个方向的身份
 
@@ -1275,6 +1280,11 @@
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 1830 -->
+### 一条完整的单请求执行：`HSH3One.one_request_carried_whole`
+
+纯 HTTP/3 执行域不是空的：请求流 0 上有一条执行，两端在单元层都合规（`HFXH3Units.Units`），服务器读到的请求帧正是客户端 lane 上的记录、客户端读到的响应帧正是服务器 lane 上的记录、两个方向都无未读尾巴，两条 lane 都已结束，而且这两条记录读成的消息恰是 HF 自己的示例请求与响应，构成 `HFH3Lifecycle.exchange`。字段一致在这条执行里是构造如此，不是被 `XRun` 强制。
+
 <!-- entry results-proved 1818 -->
 ### 方向身份与写入序列的封闭：`HSH3Inst.dir_named_by_stream`、`HSH3Inst.closed_after_fin`
 
@@ -1882,6 +1892,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2480 -->
+- HS657（单请求完整执行及非空见证）：`HSH3One.one_is_a_run`、`HSH3One.one_units`、`HSH3One.request_from_the_clients_record`、`HSH3One.response_from_the_servers_record`、`HSH3One.nothing_left_unread`、`HSH3One.one_request_events`、`HSH3One.one_response_events`、`HSH3One.one_exchange`、`HSH3One.one_both_ended`、`HSH3One.one_request_carried_whole`。
+
 <!-- entry roadmap-done 2468 -->
 - HS656（请求流两个方向的身份）：`HSH3Inst.frames_carried`、`HSH3Inst.dir_named_by_stream`、`HSH3Inst.request_and_response_differ`、`HSH3Inst.exchange_on_one_stream`、`HSH3Inst.exchange_is_on_a_request_stream`、`HSH3Inst.said_nil`、`HSH3Inst.closed_after_fin`、`HSH3Inst.closed_after_reset`、`HSH3Inst.frames_closed_after_fin`、`HSH3Inst.frames_closed_after_reset`、`HSH3Inst.bare_is_a_run`、`HSH3Inst.bare_has_no_instance`；F311、F312、F313、F315 的整改。
 
@@ -2345,6 +2358,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 3870 -->
+- **单请求见证到此为止（HS657）**：`theories/HSH3One.v` 的两个 `XDec` 交付的正是写方认定的字段，而 `XRun` 里没有任何东西强制这一点——传输不承载意义，这里成立只因为构造如此，所以它见证一致**可能**而非被强制（强制要靠 `HFXH3Plays.fields_agree`、`HFXH3Joint.count_window`，HS659、HS660）。本轮也不声称字段块真的编码了那些字段：`HSH3One.one_units` 讲的是帧，不是 QPACK。域上 Safe、Viol、Gap 三项仍全是 OPEN，本轮加的是非空性。执行只有一条流，异质请求、异质响应、反序完成的并发见证在 HS658。
 
 <!-- entry limitations-scope 3858 -->
 - **方向身份这一层能给到哪（HS656）**：`HSH3Inst.DirId` 只到「流 + 方向」，里面没有序号，所以它是方向级身份而**不是**消息实例身份；中间响应与最终响应的切分留给 HS661（F313）。`HSH3Inst.exchange_is_on_a_request_stream` 是 `HFH3Lifecycle.exchange` 定义的结构性质，它的 `q`、`r` 与执行的实际消息没有联系，「任意合规执行中实际收到的响应都属于该流上的请求」是 **OPEN**（F311）；「HTTP/3 与 HTTP/2 在归属上存在本质分水岭」的判断已撤回（F312）。`closed_after_fin`、`closed_after_reset` 只证写入序列封闭，不证消息完整、也不证对端已完成 QPACK 解码。lane 上的帧带字段块、exchange 的事件带字段，桥是 QPACK 且走另一条 lane（HS660）。本域上 Safe、¬Viol、Gap 三项都是 OPEN（F315）：`bare_is_a_run` 证明的是「合法标识符可以不承载任何完整消息」这一表达能力事实。跨连接的来源问题与 HTTP/2 完全一样；推送流（`HFH3Lifecycle.pushed`）未进入身份定义。
@@ -2966,6 +2982,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7510 -->
+`theories/HSH3One.v`（HS657）把三层接在一条执行上：传输与域取自 `theories/HFXH3Free.v` 与 `theories/HSH3Dom.v`，单元层的合规取自 `theories/HFXH3Units.v` 的 `Units`、`kind0`，消息层取自 `theories/HFH3Examples.v` 与 `theories/XH3.v` 的 `stream0`（`HFH3Lifecycle.exchange`）。QPACK 一侧只出现 `XDec` 事件本身，不引用 `theories/HFXH3Plays.v`。
+
 <!-- entry architecture-relations 7498 -->
 `theories/HSH3Inst.v`（HS656）建在 `theories/HSH3Dom.v` 上：帧的承载顺着 `HSH3Dom.units_carried` 下来，实例的封闭用 `theories/HFXH3Free.v` 的 `no_more_after_fin`、`no_more_after_reset`，与 HF 消息层的接口只到 `theories/HFH3Lifecycle.v` 的 `exchange`。它不引用 HTTP/2 一侧的任何模块。
 
@@ -3303,6 +3322,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 8925 -->
+- 想看一条真正载有请求与响应的 HTTP/3 执行：读 `theories/HSH3One.v` 的 `one_request_carried_whole`（一条语句收齐），再按 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md) 第四节看它停在哪里——字段一致是构造如此，不是被执行强制。
 
 <!-- entry guide-paths 8913 -->
 - 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
@@ -4414,6 +4436,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4190 -->
+### `theories/HSH3One.v`
+
+`one_is_a_run`、`one_units`、`request_from_the_clients_record`、`response_from_the_servers_record`、`nothing_left_unread`、`one_request_events`、`one_response_events`、`one_exchange`、`one_both_ended`、`one_request_carried_whole`。
 
 <!-- entry theorems-lines 4178 -->
 ### `theories/HSH3Inst.v`
