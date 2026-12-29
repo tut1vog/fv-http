@@ -940,7 +940,9 @@
 | `theories/TRVia2Ex.v` | SD-2.0-VII：帧相同而归属不同的执行、提前响应、读错流与提前结束 |
 | `theories/TRVia2Many.v` | SD-2.0-VII：两条流交错作答的正反执行 |
 | `theories/TRVia2Idle.v` | SD-2.0-VII：来源未知而没有矛盾的可达执行 |
-| `theories/TRBind.v` | SD2-F28：未写完的响应对服务端的约束只由已写出的内容与所答的方法推出 |
+| `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
+| `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
+| `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
 | `theories/TRWrong.v` | SD-2.0-VII：HTTP/1.1 上错误归属必为事实失步，不要求 `Placed` |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
