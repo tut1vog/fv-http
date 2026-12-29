@@ -5698,7 +5698,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRGate.gate_is`、`TRGate.gate_wrong` | 客户端一侧满足 `TRGate.Front_ok` 时，安全条件等价于核心加来历已知；用别的请求的响应作答必不满足核心 | 上游为 HTTP/1.1 且没有丢弃内容 |
 | `TRVia2.via_is`、`TRVia2.via_core`、`TRVia2.via_wrong` | HTTP/2 下游的同样结论；第二项不要求上行没有丢弃内容 | 完整代理执行，任意流交错；条件见 `sd2-vii.md` 第三节 |
 | `TRVia2.via_exact`、`TRVia2.via_unknown`、`TRVia2.via_twice` | 核心单独成立的充要条件；来源未知时不满足 `InStep2`；同一条上行响应给了两条流必不满足核心 | 上行没有丢弃内容；末项要求该响应答复某个请求 |
-| `TRVia2Idle.idle2_unknown` | 核心成立而来历缺失的可达 HTTP/2 执行 | 具体可达执行 |
+| `TRVia2Idle.idle2_stray` | 没有请求的响应被用作答复，核心不成立的可达 HTTP/2 执行 | 具体可达执行 |
 | `TRVia2.via_right`、`TRVia2.via_right2` | 每条流上读到的响应的端到端归属；对读完的上行响应同时得到 HF-X 的归属条件 | 满足 `InStep2`；后者另要求上行没有丢弃内容；代理的来源声明属实 |
 | `TRVia2.conn2_core`、`TRVia2.misfiled_out`、`TRVia2.ended_out` | HF-X 的 HTTP/2 连接执行都满足核心；读错流、提前结束都使核心不成立 | 后两项对任意事件序列 |
 | `TRVia2Ex.turned_right`、`TRVia2Ex.turned_wrong`、`TRVia2Ex.frames_blind` | 帧完全相同，归属一对一错；只看连接时不能判定 | 具体可达执行 |
@@ -5707,18 +5707,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRBind.more_run`、`TRBind.whole_when` | 未写完的自定界响应必有后续；服务端何时受终点约束的充要条件 | HTTP/1.1，任意请求读取规则 |
 | `TRBind.no_end_yet`、`TRBind.not_all`、`TRBind.settled_one` | 以关闭定界的响应在关闭前没有终点，自定界响应写完前没有终点；作答的方法唯一，只取自服务端此前的事件 | 同上 |
 | `TRConn3.conn3_core`、`TRConn3.read3_said`、`TRVia3.sound_plays` | 两端读法一致时，HTTP/3 连接的事实满足核心，读方的消息是写方消息的开头；该前提由 HF-X 的两端规则推出 | 单条 HTTP/3 连接，含任意交错与重置；首项另要求得知结束后才宣告完整；末项要求动态表容量相同与计数窗口 |
-| `TRConn3.cut3_out`、`TRConn3.short3_out`、`TRConn3.kind3_out` | 帧切分不同、提前认定结束、临时与最终响应混淆，都使核心不成立 | 任意事件序列 |
+| `TRConn3.short3_out`、`TRConn3.kind3_out`、`TRConn3.cuts_out` | 提前认定结束、临时与最终响应混淆使核心不成立；帧切分不同使帧的范围互相矛盾，不单独算失步 | 任意事件序列 |
 | `TRConn3.early3_out`、`TRVia3Ex.hurry3_out` | 读方宣告完整的消息，发送方又继续写出或以重置放弃，必不满足核心 | HF-X 的任意 HTTP/3 连接执行，两端读法一致 |
 | `HFXH3End.crun_x`、`HFXH3End.xrun_c`、`HFXH3End.end_anywhere`、`HFXH3End.done_anywhere` | 加入两个读方动作不改变 HF-X 的执行；HF-X 的每个执行都可扩展 | 任意 HTTP/3 连接执行 |
 | `TRVia3.front3_ok`、`TRVia3.via3_is`、`TRVia3.via3_exact`、`TRVia3.via3_sound` | HTTP/3 满足归属定理的六条性质；安全条件与核心单独成立的充要条件 | 完整代理执行；后三项要求上行没有丢弃内容，末项另要求两端读法一致 |
 | `TRVia3.via3_right`、`TRVia3.via3_wrong`、`TRVia3.via3_cause`、`TRVia3.via3_unknown`、`TRVia3.via3_twice` | 端到端归属；错误归属必为失步；核心成立时能查到的来源必正确；来源未知时不满足 `InStep3`；一条上行响应给两条流必不满足核心 | 首项要求 `InStep3` 与两端读法一致；其余要求上行没有丢弃内容 |
-| `TRVia3Ex.both3_right`、`TRVia3Ex.both3_wrong`、`TRVia3Ex.blind3`、`TRVia3Idle.idle3_unknown` | 两条流交错作答的正反执行，连接上的事件相同；只看连接不能判定；来源未知而没有矛盾 | 具体可达执行 |
+| `TRVia3Ex.both3_right`、`TRVia3Ex.both3_wrong`、`TRVia3Ex.blind3`、`TRVia3Idle.idle3_stray` | 两条流交错作答的正反执行，连接上的事件相同；只看连接不能判定；没有请求的响应被用作答复，核心不成立 | 具体可达执行 |
 | `TRVia3Ex.short3_in_step`、`TRVia3Ex.length_cut`、`TRVia3Ex.reset3_fine`、`TRVia3Ex.late_reset3`、`TRVia3Ex.waits3` | 提前结束流时归属仍一致而内容被截断；声明的长度不符时不合规，核心仍成立；重置只影响一个方向；结束后重置仍完整；未解码时没有消息声明 | 首项为完整代理执行，其余为单条连接 |
 | `TRCross.cross_is`、`TRCross.cross_right`、`TRTalk.nine_step`、`TRTalk.mixed_step` | 核心成立且来历已知，当且仅当两侧连接一致且每条响应取自为同一请求而发的请求；代理响应的跨跳因果归属；上游可混用版本 | 三个版本的任意连接；代理的三种记录为前提 |
 | `TRBackKinds.pairs_is`、`TRBackKinds.pairs_exact`、`TRBackKinds.pairs_wrong`、`TRBackKinds.pairs_twice`、`TRBackKinds.pairs_right` | 九种版本组合共用的充要条件、错误识别与代理响应的跨跳因果归属 | HF-X 的完整代理执行 `HFXBack.BRun`；各条上游使用同一版本；不直接量化客户端读取的每个八位组 |
 | `TRBackEx.nine_played`、`TRBackEx.nine_blind` | 九种组合各有归属正确与取错的可达执行；连接上的事件可以完全相同 | 具体可达执行，一条上游连接、两次交换 |
 | `TRBackKinds.begins_place`、`TRBackKinds.shown_answers3` | 代理取用的 HTTP/3 响应，在 SD 的响应区间中有同一起点，并答复同一条流的请求 | 首项任意帧序列；末项要求两端读法一致 |
-| `TRWhoseEx.known_not_grounded` | 核心成立且来历已知，而给出响应时没有归属的依据，也不能补上 | 具体可达执行；HTTP/3 上游，客户端为任意版本 |
+| `TRWhoseEx.ahead_astray` | 响应先于请求被给出：没有归属的依据，也不能补上，核心不成立 | 具体可达执行；HTTP/3 上游，客户端为任意版本 |
+| `TRWhoseEx.step_grounds` | 一致时，代理给出响应的当时已有归属的依据 | HTTP/2 或 HTTP/3 上游的完整代理执行，响应已形成答复声明；HTTP/3 上游要求两端读法一致 |
 | `TRWhose.asked_first`、`TRWhoseKinds.first1`、`TRWhoseKinds.first2` | 给出之前，代理按自己的归属规则总有一条请求记录可用；不说明这就是实际来源 | HTTP/1.1 或 HTTP/2 上游的完整代理执行 |
 | `TRWhose.just_o_step`、`TRWhose.step_just_o` | 有归属的依据推出一致、核心与来历已知；以及反方向 | 首项要求归属规则与服务端实际答复相符、两侧连接各自一致、最终性成立；末项要求请求总在响应可见之前发出，且响应已形成答复声明 |
 | `TRWhoseStream.stream_right`、`TRWhoseStream.stream_wrong`、`TRWhoseStream.stream1` | 只读到头部就转发，给对则有依据，互换则没有；HTTP/1.1 历史回归 | 具体可达执行 |
@@ -5726,12 +5727,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRSecure.secure_is`、`TRSecure.unjust_stays_b`、`TRSecure.secure_filed`、`TRSecure.ends_ruled`、`TRSecure.origins_ruled`、`TRSecure.nine_secure` | 九种组合的统一条件、不可修复、排除错误归属、哪些依据由执行规则保证、各有正反可达执行 | HF-X 的完整代理执行；各条上游使用同一版本 |
 | `TRFin.over_core`、`TRFin.noticed_late` | 宣告时对端已结束且全部读完，则核心成立，无论是否已得知结束；先宣告或先得知，传输事件完全相同 | HTTP/3 任意连接执行；前者要求两端读法一致 |
 | `TRDesync.core_is_no_desync` | 核心成立当且仅当没有按行为定义的失步 | HTTP/1.1 任意连接执行，任意满足 `Solid` 的读取规则 |
-| `TRDesyncVia.whole_real`、`TRKindEx.one_real`、`TRKindEx.one_back` | 没有失步则除 `k_kind` 外都成立；反过来只缺一类失步 | 首项不限版本，以两侧连接的结论为前提；后两项为两侧 HTTP/1.1 的任意代理执行，末项另要求给出的响应都有对应请求 |
-| `TRKindEx.revised_exact` | 删去 `k_kind`、补上“答复不由没有请求的响应制成”后，条件成立当且仅当没有失步 | 两侧 HTTP/1.1 的任意代理执行，给出的响应都有对应请求；修订待评审 |
-| `TRPledge.pledged_core`、`TRPledge.pledge_wrong`、`TRPledge.pledge_right`、`TRPledge.same_events` | 加上边界承诺后核心与失步仍等价；承诺与消息不符即失步；遵守核心的规则不受影响；只看事件不能判断承诺 | HTTP/1.1 单条连接的请求方向，任意满足 `Solid` 的读取规则；与上一行没有联合结论（SD2-F49）；末项为三种具体规则 |
-| `TRDesyncThree.no_desync_core3` | 没有失步则核心成立 | HTTP/3 任意连接执行，两端帧切分相同，读方的消息都在写方的消息之内 |
-| `TRKindEx.turned_kind`、`TRDesyncThree.cuts_needed` | 核心不成立而没有失步 | 具体可达执行 |
-| `TRKindEx.idle_astray`、`TRDesyncThree.ahead1_missed` | 核心成立而有失步 | 具体可达执行 |
+| `TRKindEx.joint_exact`、`TRKindEx.revised_exact` | 两侧 HTTP/1.1 的代理上，含请求方向承诺的核心成立当且仅当没有失步 | 任意代理程序；首项对可替换的读取规则，下游满足 `Solid`、`Moves`、`Stops`，上游满足 `Solid`；末项为 HF-X 的标准规则 |
+| `TRDesyncPair.sides_exact`、`TRDesyncPair.four_exact` | 两侧连接各自等价，则整个代理执行等价；HTTP/1.1 与 HTTP/3 的四种组合 | HTTP/3 一侧同 `TRExact3.exact3`；下游为 HTTP/3 时，给出的响应都有对应请求；不含 HTTP/2 |
+| `TRKindEx.labelled_all`、`TRDesyncPair.one_labelled` | 下游为 HTTP/1.1 时，给出的响应都有对应请求 | 任意完整代理执行 |
+| `TRPledge.pledged_core`、`TRPledge.pledge_wrong`、`TRPledge.pledge_right`、`TRPledge.same_events` | 加上边界承诺后核心与失步仍等价；承诺与消息不符即失步；遵守核心的规则不受影响；只看事件不能判断承诺 | HTTP/1.1 单条连接的请求方向，任意满足 `Solid` 的读取规则；末项为三种具体规则 |
+| `TRExact3.exact3` | 核心成立当且仅当没有失步 | HTTP/3 任意连接执行；同一头部只解码出一种结果，宣告完整后不再读，帧不为空 |
+| `TRKindEx.turned_kind`、`TRDesyncThree.cuts_apart`、`TRExact3.recut_right` | 没有失步，核心成立；只有响应种类的检查或帧的范围出错 | 具体可达执行；修订前误判 |
+| `TRKindEx.idle_astray`、`TRDesyncThree.ahead1_astray`、`TRExact3.ahead1_seen` | 归属失步，核心不成立 | 具体可达执行；修订前漏判 |
 | `TRJust.core3_is`、`TRJust.just_core`、`TRJust.given_same` | 核心成立当且仅当每项过早的宣告之后没有更多内容，也没有以重置放弃；有依据则核心成立；对端以重置放弃后，核心成立推出宣告时已得知结束 | HTTP/3 任意连接执行，两端读法一致 |
 | `TRJust.supports_end`、`TRJust.evidence_supports`、`TRJust.evidence_own`、`TRJust.late_same` | 得知结束等于所有相容历史都支持；依据推出最终消息确实在那里；依据只取自己的视图；有依据时，后来的解码不改变解释 | HTTP/3 任意连接执行；第二、四项要求两端读法一致 |
 | `TRJust.lucky_two`、`TRJust.open_two` | 事实相同而一次有依据、一次没有；写方未结束时核心接受读方的完整声明 | 抽象的两方执行，与版本无关 |
@@ -5755,8 +5757,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TRHistMech.inside`、`TRHistMech.beyond` | 服务端在报文中间结束并从那里开始读下一个请求，或越过报文的结束：核心不成立 | 任意读取规则的执行 |
 | `TRHistAny.two_ends`、`TRHistAny.two_in_one` | 写出方与服务端按各自的读法得到不同的结束位置，或一个请求被读作两个：核心不成立 | 任意写出规则与读取规则的执行 |
 | `TRHistAnyH2.wrong_length`、`TRHistAnyH2.wrong_coding`、`TRHistAnyH2.too_long`、`TRHistAnyH2.line_in_path` | 从 HTTP/2 帧开始，前端照抄错误的长度、编码或路径：可达，且上游连接的核心不成立 | 具体执行 |
-| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余六项都成立 | 具体执行 |
-| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余五项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
+| `TRHistPart.only_line` | 八个历史机制的执行只违反 `k_line`，删去它其余五项都成立 | 具体执行 |
+| `TRHistPart.queue_answer` | 服务端把一个请求读成两个，此后客户端得到为别的请求产生的响应：`k_answer` 不成立；`k_line` 同时不成立，其余四项成立（`TRHistPart.queue_line`、`TRHistPart.queue_five`） | 具体执行 |
 | `TRHistView.view_sound` | 把服务端读到的请求换成方法相同的任何请求，核心成立与否不变 | 任意事件序列 |
 | `TRHistEx.view_core` | 服务端把同样的八位组读成另一个 GET 请求并作答，核心成立 | 具体执行，任意的另一个请求 |
 | `TRHistEx.waits_core` | 服务端读到长度并等待内容，而报文已经结束，核心成立；单纯等待不算失步 | 具体执行 |
@@ -6021,6 +6023,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Fit.v`
 
 `fit_is_a_run`、`request_block_decodes`、`response_block_decodes`、`fit_writes_client`、`fit_reads_server`、`fit_writes_server`、`fit_reads_client`、`in_range_small`、`fit_ids`、`fit_no_abandon`、`fit_final`、`fit_one_control_client`、`fit_one_control_server`、`fit_settings_sent`、`fit_settings_applied`、`fit_announces_client`、`fit_announces_server`、`fit_adopts_client`、`fit_adopts_server`、`fit_says_both_client`、`fit_says_both_server`、`fit_takes_both_client`、`fit_takes_both_server`、`fit_early_writes_server`、`fit_early_writes_client`、`fit_early_server`、`fit_early_client`、`fit_client_conforms`、`fit_server_conforms`、`fit_pair_run`、`fit_consistent_both`、`fit_window`、`fit_origin_server`、`fit_origin_client`、`fit_is_a_pair`、`fit_consistent`、`fit_request_origin`、`fit_response_origin`、`fit_units`、`fit_records`、`fit_both_ended`、`fit_request_events`、`fit_response_events`、`fit_exchange`、`fit_blocks_then_delivers`、`fit_acknowledges`、`fit_compliant_exchange`。
+### `theories/HSH3Once.v`
+
+`parse_stream`、`split_snoc`、`take_src_split`、`take_subset`、`nodup_snoc`、`nodup_map_filter`、`heard_len_mono`、`heard_quiet`、`heard_read_at`、`bound_step`、`below_step`、`fresh_step`、`src_inv`、`delivered_once`、`queue_below_next`、`begun_above_queue`、`deliver_dequeues`、`delivered_not_requeued`、`gone_step`、`stays_gone`、`abandoned_not_delivered`、`fit_delivered_once`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
