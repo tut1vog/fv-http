@@ -952,6 +952,12 @@
 | `theories/TRVia3.v` | SD-2.0-VIII：HTTP/3 下游的六条性质、充要条件与端到端归属 |
 | `theories/TRVia3Ex.v` | SD-2.0-VIII：正反执行、提前结束、重置与独立错误 |
 | `theories/TRVia3Idle.v` | SD-2.0-VIII：来源未知而没有矛盾的可达执行 |
+| `theories/TRJust.v` | SD2-F34 至 F37：作出完整性承诺时的依据，HTTP/3 与版本无关部分 |
+| `theories/TRJustOne.v` | SD2-F36：HTTP/1.1 完整性判断的依据 |
+| `theories/TRJustTwo.v` | SD2-F36：HTTP/2 完整性判断的依据 |
+| `theories/TRJustVia.v` | SD2-F37：加强的正向安全候选 `Secure3` 与 `Secure1` |
+| `theories/TRJustEx.v` | SD2-F34、F35：一致但没有依据的可达执行，后来的解码，四种组合 |
+| `theories/TRJustOneEx.v` | SD2-F37：HTTP/1.1 历史回归与双方有依据的失步 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
