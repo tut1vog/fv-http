@@ -5,6 +5,9 @@
     - [one_real], [one_back]: [TRDesyncVia] for these: whatever the
       intermediary does, without a desync all but [k_kind] holds; and where
       the core holds there is no desync but one by [Astray].
+    - [revised_exact]: with [k_kind] left out, and with the condition that
+      what is given as an answer is not made of a response to nothing,
+      what is asked holds exactly where there is no desync.
     - [turned]: the origin's interim response is taken in hand, and a final
       one is given for it.  [turned_kind]: the core is broken, by [k_kind];
       and there is no desync: each end reads what was sent, each request
@@ -57,6 +60,33 @@ Proof.
   - intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (desync_out _ _ _ (solid_std su) _ _ Ru).
   - intros c p q M. now apply answers_made.
   - exact La.
+Qed.
+(** The core without [k_kind], and with one condition more: what is given
+    as an answer is not made of a response to nothing. *)
+Definition rooted11 (t : list (bev F B)) := forall m i c p a, GivenB F B Stood1_ rsp_at1 t m i (Some (c, p)) -> Asked1_ cd sd (downs_b t) i a -> ~ Wire (ups_b c t) (Stray p).
+Definition revised11 (t : list (bev F B)) := Core (Wire (downs_b t)) /\ (forall c, Core (Wire (ups_b c t))) /\ Due_not_else (Wire (downs_b t)) (fun c => Wire (ups_b c t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t) /\ rooted11 t.
+Lemma stray_unasked t p : Wire t (Stray p) <-> deeds1 t (Made_unasked p).
+Proof.
+  split.
+  - intros A. apply wire_stray in A as (g & l & w & I & L & ->). exact (H_unasked _ g l w I L).
+  - intros M. inversion M; subst. eapply W_none; eassumption.
+Qed.
+Lemma rooted_astray t : rooted11 t <-> ~ astray11 t.
+Proof.
+  split.
+  - intros Ro (m & i & c & p & a & Gi & A & M). apply (Ro _ _ _ _ _ Gi A). now apply stray_unasked.
+  - intros N m i c p a Gi A S. apply N. exists m, i, c, p, a. split; [exact Gi|]. split; [exact A|]. now apply stray_unasked.
+Qed.
+Theorem revised_exact t s : BRun G jfresh t s -> labelled11 t -> (revised11 t <-> ~ Desync (deeds11 t)).
+Proof.
+  intros R La. split.
+  - intros (Cd & Cu & Du & Ro). exact (one_back _ _ R Cd Cu Du La (proj1 (rooted_astray t) Ro)).
+  - intros No. destruct (run_downs _ _ R) as (bd & Rd). enough (X : Core (Wire (downs_b t)) /\ (forall c, Core (Wire (ups_b c t))) /\ Due_not_else (Wire (downs_b t)) (fun c => Wire (ups_b c t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t)).
+    { destruct X as (X1 & X2 & X3). split; [exact X1|]. split; [exact X2|]. split; [exact X3|]. apply rooted_astray. intros A. exact (No (astray_real _ _ _ _ _ A)). }
+    refine (whole_real _ _ _ _ _ (run_down F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 rsp_at1 (down1_ok cd sd) _ _ R) (run_held F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 (down1_ok cd sd) _ _ R) _ _ (inner1 _) (fun c => inner1 _) _ _ _ No).
+    + exact (no_desync_core _ _ _ (solid_std sd) _ _ Rd).
+    + intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (no_desync_core _ _ _ (solid_std su) _ _ Ru).
+    + intros c p q A. left. now apply answers_made.
 Qed.
 Lemma core_kinds t : core11 t -> kinds11 t.
 Proof. exact (core_finals _ _ _ _ _). Qed.

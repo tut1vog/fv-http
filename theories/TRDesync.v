@@ -25,6 +25,10 @@
     What is no desync: to have been right without grounds ([TRFin]); to have
     changed a message on the way; to have broken a rule of the protocol.
 
+    [Desync_] is the same where a response may serve a request other than
+    its own, by reuse or because one request was sent for several; where
+    there is nothing of the kind it is [Desync] ([lent_none]).
+
     [deeds1] reads the deeds of an HTTP/1.1 connection off its events.
     [no_desync_core], [desync_out]: in every execution, under any rule for
     reading requests, the facts of the connection satisfy the core exactly
@@ -80,6 +84,38 @@ Proof.
   - right. left. destruct D as (l & a & z & e & p & q & n & n' & A & B & C & F & G & N). exists l, a, z, e, p, q, n, n'. auto 8.
   - right. right. left. destruct D; [eapply DA_other|eapply DA_none|eapply DA_passed|eapply DA_own|eapply DA_passed_none]; eauto.
   - right. right. right. destruct D as (m & x & y & A & B & N). exists m, x, y. auto.
+Qed.
+
+(** ** Where a response may serve another request *)
+(** A response belongs to the request that it was made for.  It may serve
+    another by a relation of its own: it was stored and may be reused, or
+    one request was sent for several.  [May r q] is that relation, for the
+    response at [r] and the request at [q].  It has to come from what gives
+    the right to do so, such as the rules for caches, and not from what the
+    intermediary has written down.  Whether the two contents are the same
+    does not enter, and what is not known to have been made for another
+    request, or for none, is no desync ([unknown_none]). *)
+Section Lent.
+Context {L : Type}.
+Variable May : @at_ L -> @at_ L -> Prop.
+Variable E : deed L -> Prop.
+Inductive D_attribution_ : Prop :=
+| DL_other m q n n' : E (Made_at m q) -> E (Asked q n) -> E (Used m n') -> n <> n' -> D_attribution_
+| DL_none l a z e p n : E (Put l a z e) -> a <= p < z -> E (Made_unasked (l, a)) -> E (Used (l, p) n) -> D_attribution_
+| DL_passed m r q q' q0 : E (Passed m r q) -> E (Made_at r q') -> E (Behalf q' q0) -> q0 <> q -> ~ May r q -> D_attribution_
+| DL_own m r q q' : E (Passed m r q) -> E (Made_at r q') -> E (Own_ask q') -> ~ May r q -> D_attribution_
+| DL_passed_none m r q : E (Passed m r q) -> E (Made_unasked r) -> ~ May r q -> D_attribution_.
+Definition Desync_ : Prop := D_message E \/ D_consumption E \/ D_attribution_ \/ D_state E.
+Theorem unknown_none : (forall m q, ~ E (Made_at m q)) -> (forall m, ~ E (Made_unasked m)) -> ~ D_attribution_.
+Proof. intros A B D. destruct D; first [eapply A; eassumption|eapply B; eassumption]. Qed.
+Theorem lent_less : Desync_ -> Desync E.
+Proof. intros [D|[D|[D|D]]]; [now left|right; now left| |right; right; now right]. right. right. left. destruct D; [eapply DA_other|eapply DA_none|eapply DA_passed|eapply DA_own|eapply DA_passed_none]; eauto. Qed.
+End Lent.
+(** Where nothing is reused or shared, as in every execution of these files, it is [Desync]. *)
+Theorem lent_none {L} (E : deed L -> Prop) : Desync_ (fun _ _ => False) E <-> Desync E.
+Proof.
+  split; [apply lent_less|]. intros [D|[D|[D|D]]]; [now left|right; now left| |right; right; now right]. right. right. left.
+  destruct D; [eapply DL_other|eapply DL_none|eapply DL_passed|eapply DL_own|eapply DL_passed_none]; eauto.
 Qed.
 
 (** ** An HTTP/1.1 connection *)
