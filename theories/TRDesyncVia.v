@@ -113,5 +113,77 @@ Proof.
   - destruct d; try discriminate E; destruct I.
   - destruct d; try discriminate E; destruct I.
 Qed.
+Lemma passed_inv m r q : Deeds (Passed m r q) -> exists m0 i c p a, Given m0 i (Some (c, p)) /\ Asked_ i a /\ m = dn_ m0 /\ r = up_at c p /\ q = dn_ a.
+Proof.
+  intros H. remember (Passed m r q) as d eqn:E. destruct H as [d0 H|c d0 H|m0 i c p a G A|c q0 i a S A|c q0 S]; try discriminate E.
+  - apply Id in H. destruct d0; try discriminate E. destruct H.
+  - apply Iu in H. destruct d0; try discriminate E. destruct H.
+  - injection E as <- <- <-. exists m0, i, c, p, a. auto.
+Qed.
+Lemma behalf_inv q' q : Deeds (Behalf q' q) -> exists c q0 i a, Sent c q0 (ClientRequest i) /\ Asked_ i a /\ q' = up_at c q0 /\ q = dn_ a.
+Proof.
+  intros H. remember (Behalf q' q) as d eqn:E. destruct H as [d0 H|c d0 H|m0 i c p a G A|c q0 i a S A|c q0 S]; try discriminate E.
+  - apply Id in H. destruct d0; try discriminate E. destruct H.
+  - apply Iu in H. destruct d0; try discriminate E. destruct H.
+  - injection E as <- <-. exists c, q0, i, a. auto.
+Qed.
+Lemma own_inv q' : Deeds (Own_ask q') -> exists c q0, Sent c q0 ProxyOwn /\ q' = up_at c q0.
+Proof.
+  intros H. remember (Own_ask q') as d eqn:E. destruct H as [d0 H|c d0 H|m0 i c p a G A|c q0 i a S A|c q0 S]; try discriminate E.
+  - apply Id in H. destruct d0; try discriminate E. destruct H.
+  - apply Iu in H. destruct d0; try discriminate E. destruct H.
+  - injection E as <-. exists c, q0. auto.
+Qed.
+Lemma made_up c p q' : Deeds (Made_at (up_at c p) q') -> exists q, q' = up_at c q /\ Eu c (Made_at p q).
+Proof.
+  intros H. destruct p as [pl pz]. destruct (line_dn (Some c, inr pl) _ H eq_refl) as [(x & d & El & _)|(c' & x & d & El & Hd' & Ed')]; [discriminate El|]. cbn in El. injection El as <- <-.
+  destruct d as [| | | |[? ?] [ql qz]| | | | |]; try discriminate Ed'. cbn in Ed'. injection Ed' as <- <- ->. exists (ql, qz). split; [reflexivity|exact Hd'].
+Qed.
+Lemma none_up c p : Deeds (Made_unasked (up_at c p)) -> Eu c (Made_unasked p).
+Proof. intros H. destruct p as [pl pz]. exact (back_up c (Made_unasked (pl, pz)) H I). Qed.
+(** A desync within one connection is one of that connection. *)
+Lemma split_ : Desync Deeds -> Desync Ed \/ (exists c, Desync (Eu c)) \/ exists m r q q', Deeds (Passed m r q) /\ ((exists q0, Deeds (Made_at r q') /\ Deeds (Behalf q' q0) /\ q0 <> q) \/ (Deeds (Made_at r q') /\ Deeds (Own_ask q')) \/ Deeds (Made_unasked r)).
+Proof.
+  (* every deed of one kind of error but [Passed] ones is on one line *)
+  assert (One : forall l, (exists l0, l = dn_l l0) \/ (exists c l0, l = up_l c l0) \/ forall d, Deeds d -> match d with Put x _ _ _ | Got x _ _ _ => x <> l | Then_ _ m _ | Made_at m _ | Made_unasked m | Used m _ | Asked m _ => fst m <> l | _ => True end).
+  { intros [[c|] [x|x]]; [right; right|right; left; exists c, x; reflexivity|left; exists x; reflexivity|right; right];
+      intros d H; destruct d; try exact I; intros Q; destruct (line_dn _ _ H Q) as [(? & ? & E' & _)|(? & ? & ? & E' & _)]; discriminate E'. }
+  intros [D|[D|[D|D]]].
+  - assert (exists l, (exists a z e, Deeds (Put l a z e)) /\ ((exists l0, l = dn_l l0) -> Desync Ed) /\ (forall c, (exists l0, l = up_l c l0) -> Desync (Eu c))) as (l & (a & z & e & P) & X & Y).
+    { destruct D as [l a z e a' z' v P G M|l a z e a' z' v P G M1 M2|l a z e z' P G M|l a z z' v P G M|l a z z' P G M]; exists l; (split; [eauto|]); (split; [intros (l0 & ->); apply (back_dn (Put l0 _ _ _)) in P; [|exact I]; apply (back_dn (Got l0 _ _ _)) in G; [|exact I]; left|intros c (l0 & ->); apply (back_up c (Put l0 _ _ _)) in P; [|exact I]; apply (back_up c (Got l0 _ _ _)) in G; [|exact I]; left]);
+        solve [eapply DM_inside; eauto|eapply DM_across; eauto|eapply DM_short; eauto|eapply DM_long; eauto|eapply DM_cut; eauto]. }
+    destruct (One l) as [Q|[(c & Q)|Q]]; [left; exact (X Q)|right; left; exists c; exact (Y c Q)|destruct (Q _ P eq_refl)].
+  - destruct D as (l & a & z & e & p & q & n & n' & A & B & C & F & G & N). destruct q as [ql qz].
+    destruct (One l) as [(l0 & ->)|[(c & l0 & ->)|Q]]; [left|right; left; exists c|destruct (Q _ A eq_refl)].
+    + destruct (line_dn _ _ C eq_refl) as [(x & d & El & _ & Q)|(c & x & d & El & _)]; [|discriminate El]. destruct d as [| | | |[? ?] [ql' ?]| | | | |]; try discriminate Q. cbn in Q. injection Q as _ _ -> _.
+      right. left. exists l0, a, z, e, p, (ql', qz), n, n'. repeat split; try assumption; try lia; [exact (back_dn (Put l0 a z e) A I)|exact (back_dn (Made_at (l0, a) (ql', qz)) C I)|exact (back_dn (Asked (ql', qz) n) F I)|exact (back_dn (Used (l0, p) n') G I)].
+    + destruct (line_dn _ _ C eq_refl) as [(x & d & El & _)|(c' & x & d & El & _ & Q)]; [discriminate El|]. cbn in El. injection El as <- <-. destruct d as [| | | |[? ?] [ql' ?]| | | | |]; try discriminate Q. cbn in Q. injection Q as _ _ -> _.
+      right. left. exists l0, a, z, e, p, (ql', qz), n, n'. repeat split; try assumption; try lia; [exact (back_up c (Put l0 a z e) A I)|exact (back_up c (Made_at (l0, a) (ql', qz)) C I)|exact (back_up c (Asked (ql', qz) n) F I)|exact (back_up c (Used (l0, p) n') G I)].
+  - destruct D as [m q n n' A B C N|l a z e p n A B C F|m r q q' q0 A B C N|m r q q' A B C|m r q A B].
+    + destruct m as [l pz], q as [ql qz]. destruct (One l) as [(l0 & ->)|[(c & l0 & ->)|Q]]; [left|right; left; exists c|destruct (Q _ A eq_refl)].
+      * destruct (line_dn _ _ A eq_refl) as [(x & d & El & _ & Q)|(c & x & d & El & _)]; [|discriminate El]. destruct d as [| | | |[? ?] [ql' ?]| | | | |]; try discriminate Q. cbn in Q. injection Q as _ _ -> _.
+        right. right. left. exact (DA_other _ (l0, pz) (ql', qz) n n' (back_dn (Made_at (l0, pz) (ql', qz)) A I) (back_dn (Asked (ql', qz) n) B I) (back_dn (Used (l0, pz) n') C I) N).
+      * destruct (line_dn _ _ A eq_refl) as [(x & d & El & _)|(c' & x & d & El & _ & Q)]; [discriminate El|]. cbn in El. injection El as <- <-. destruct d as [| | | |[? ?] [ql' ?]| | | | |]; try discriminate Q. cbn in Q. injection Q as _ _ -> _.
+        right. right. left. exact (DA_other _ (l0, pz) (ql', qz) n n' (back_up c (Made_at (l0, pz) (ql', qz)) A I) (back_up c (Asked (ql', qz) n) B I) (back_up c (Used (l0, pz) n') C I) N).
+    + destruct (One l) as [(l0 & ->)|[(c & l0 & ->)|Q]]; [left|right; left; exists c|destruct (Q _ A eq_refl)]; right; right; left.
+      * exact (DA_none _ l0 a z e p n (back_dn (Put l0 a z e) A I) B (back_dn (Made_unasked (l0, a)) C I) (back_dn (Used (l0, p) n) F I)).
+      * exact (DA_none _ l0 a z e p n (back_up c (Put l0 a z e) A I) B (back_up c (Made_unasked (l0, a)) C I) (back_up c (Used (l0, p) n) F I)).
+    + right. right. exists m, r, q, q'. split; [exact A|]. left. exists q0. auto.
+    + right. right. exists m, r, q, q'. split; [exact A|]. right. left. auto.
+    + right. right. exists m, r, q, q. split; [exact A|]. right. right. exact B.
+  - destruct D as ([l pz] & x & y & A & B & N). destruct (One l) as [(l0 & ->)|[(c & l0 & ->)|Q]]; [left|right; left; exists c|destruct (Q _ A eq_refl)]; right; right; right; exists (l0, pz), x, y; (split; [|split; [|exact N]]);
+      solve [exact (back_dn (Then_ false (l0, pz) x) A I)|exact (back_dn (Then_ true (l0, pz) y) B I)|exact (back_up c (Then_ false (l0, pz) x) A I)|exact (back_up c (Then_ true (l0, pz) y) B I)].
+Qed.
+Theorem whole_back : Core Dn -> (forall c, Core (Up c)) -> Due_not_else Dn Up Sent Given -> ~ Astray -> ~ Desync Deeds.
+Proof.
+  intros Cd Cu Du Na D. destruct (split_ D) as [H|[(c & H)|(m & r & q & q' & P & H)]]; [exact (Bd Cd H)|exact (Bu c (Cu c) H)|].
+  destruct (passed_inv _ _ _ P) as (m0 & i & c & p & a & G & A & -> & -> & ->). destruct (Gd _ _ _ _ G A) as (qd & An).
+  destruct H as [(q0 & M & B & N)|[(M & O)|M]].
+  - destruct (made_up _ _ _ M) as (q1 & -> & M1). destruct (behalf_inv _ _ B) as (c' & q2 & j & a' & S & A' & E & ->). apply up_same in E as [<- <-].
+    pose proof (Du _ _ _ _ _ (ClientRequest j) G An (ex_intro _ q1 (conj (Mu _ _ _ M1) S))) as E. injection E as ->. rewrite (dn_place _ _ _ _ Ds _ _ _ A A') in N. now apply N.
+  - destruct (made_up _ _ _ M) as (q1 & -> & M1). destruct (own_inv _ O) as (c' & q2 & S & E). apply up_same in E as [<- <-].
+    pose proof (Du _ _ _ _ _ ProxyOwn G An (ex_intro _ q1 (conj (Mu _ _ _ M1) S))) as E. discriminate E.
+  - apply Na. exists m0, i, c, p, a. split; [exact G|]. split; [exact A|]. exact (none_up _ _ M).
+Qed.
 End Back.
 End Via.
