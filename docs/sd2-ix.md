@@ -159,9 +159,9 @@
 | `TRCross.cross_is`、`TRTalk.nine_step`、`TRBackKinds.pairs_is` | 等价于 `Core` 与 `Known`，不包含“宣告完整时有依据”。HTTP/3 下游的过早宣告不会被它们排除 |
 | `TRBackKinds.pairs_right`、`TRCross.cross_right` | 归属结论不变；不说明任何一方判断消息完整时有依据 |
 | `TRBackKinds.pairs_wrong`、`TRBackKinds.pairs_twice` | 不受影响，核心不成立仍是失步 |
-| `TRBackEx.nine_played` | 是在步的见证，没有证明满足 `Secure⁺` |
+| `TRBackEx.nine_played` | 是在步的见证，没有证明满足 `Secure⁺`；满足它的见证是 `TRSecure.nine_secure` |
 
-`TRJustVia.secure3_is` 与 `TRJustVia.secure1_is` 以 HTTP/1.1 上游为前提，尚未推广到九种组合。
+`TRJustVia.secure3_is` 与 `TRJustVia.secure1_is` 以 HTTP/1.1 上游为前提；九种组合的统一条件见 [`sd2-origin.md`](sd2-origin.md)。
 
 **解码时刻的对应（SD2-F35 的接入部分）。** HF-X 只允许代理用取用之前已解码的字段。这样取用的 HTTP/3 响应，以同一起点出现在 `TRConn3` 的响应区间中（`TRBackKinds.begins_place`），不要求消息格式合规；两端读法一致时，它在取用时与此后的任何时刻都是连接事实中的一条响应（`TRBackKinds.shown_answers3`）。反方向没有证明，也不需要：响应头之前就有内容时，`TRConn3` 有区间而 HF-X 没有可见的响应。`HFXBackH3.Decoded_on` 只说明所用字段已经解码，不说明代理知道的全部字段；这里没有把它当作后者使用。
 

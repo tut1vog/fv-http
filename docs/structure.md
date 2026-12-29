@@ -968,6 +968,12 @@
 | `theories/TRBackPlay.v` | SD-2.0-IX：由任意两条连接构造代理执行 |
 | `theories/TRBackEx.v` | SD-2.0-IX：九种组合在 HF-X 中的正反执行 |
 | `theories/TRBackH1.v` | SD-2.0-IX：两侧都是 HTTP/1.1 时与原公开接口等价 |
+| `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
+| `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
+| `theories/TRWhoseEx.v` | SD2-F38：来历已知而给出时没有依据的可达执行 |
+| `theories/TRWhoseStream.v` | SD2-F39：未读完就转发的归属依据；跨流与 HTTP/1.1 历史回归 |
+| `theories/TRJustVia2.v` | SD2-F40：HTTP/2 下游的 `Secure2` |
+| `theories/TRSecure.v` | SD2-F41：九种组合的统一安全条件与正反可达执行 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |
