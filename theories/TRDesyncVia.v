@@ -5,14 +5,12 @@
     which, and which response it gave for which.  Nothing is asked here of
     the versions but how the facts of one connection stand to its deeds.
 
-    - [whole_real]: without a desync, no connection is at odds, and no
-      response is of a request for another: all of [TRCross.No_clash_] but
-      [TRCross.Finals].  So of the conditions of the core, [k_kind] alone is
-      not accounted for.
-    - [whole_back]: where those hold there is no desync, except one that
-      the core does not see: a response that was made for no request at all,
-      and given as the answer to one ([Astray]).
-    - [astray_real]: that is a desync. *)
+    - [whole_real]: without a desync the core holds.
+    - [whole_back]: where the core holds there is no desync.
+    - [whole_exact]: so it is one exactly where the core fails.
+    - [astray_real]: a response made for no request at all, and given as
+      the answer to one ([Astray]), is a desync.  Until
+      [TRCommon.k_cross] was strengthened the core did not see it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import TRCommon TROrigin TRCross TRDesync.
 Import ListNotations.
@@ -67,19 +65,21 @@ Section Real.
 Hypothesis Rd : ~ Desync Ed -> Core Dn.
 Hypothesis Ru : forall c, ~ Desync (Eu c) -> Core (Up c).
 Hypothesis Au : forall c p q, Up c (Answers p q) -> Eu c (Made_at p q) \/ Eu c (Made_unasked p).
-Theorem whole_real : ~ Desync Deeds -> Core Dn /\ (forall c, Core (Up c)) /\ Due_not_else Dn Up Sent Given.
+Hypothesis An : forall c p, Up c (Stray p) -> Eu c (Made_unasked p).
+Theorem whole_clear : ~ Desync Deeds -> No_clash_ Dn Up Sent Given.
 Proof.
-  intros No. assert (Cd : Core Dn) by (apply Rd; intros D; exact (No (map_real Ed dn_l Id V_down D))). split; [exact Cd|]. split; [intros c; apply Ru; intros D; exact (No (map_real (Eu c) (up_l c) (Iu c) (V_up c) D))|].
+  intros No. assert (Cd : Core Dn) by (apply Rd; intros D; exact (No (map_real Ed dn_l Id V_down D))). split; [exact Cd|]. split; [intros c; apply Ru; intros D; exact (No (map_real (Eu c) (up_l c) (Iu c) (V_up c) D))|]. split.
+  2: { intros m i c p q G A S. pose proof (dn_for _ _ _ _ Ds _ _ _ _ Cd G A) as As. apply No. right. right. left. exact (DA_passed_none _ _ _ _ (V_passed _ _ _ _ _ G As) (V_up c _ (An _ _ S))). }
   intros m i c p q o G A (q' & A' & S). pose proof (dn_for _ _ _ _ Ds _ _ _ _ Cd G A) as As. pose proof (V_passed _ _ _ _ _ G As) as P.
   destruct (Au _ _ _ A') as [Md|Mu]; [|exfalso; apply No; right; right; left; exact (DA_passed_none _ _ _ _ P (V_up c _ Mu))]. pose proof (V_up c _ Md) as Md'. cbn in Md'.
   destruct o as [|j]; [exfalso; apply No; right; right; left; exact (DA_own _ _ _ _ _ P Md' (V_own _ _ S))|]. destruct (Nat.eq_dec j i) as [->|N]; [reflexivity|exfalso]. destruct (Hd _ _ _ S) as (a' & Aa). apply No. right. right. left.
   refine (DA_passed _ _ _ _ _ _ P Md' (V_behalf _ _ _ _ S Aa) _). intros E. apply dn_same in E as ->. apply N. symmetry. exact (dn_owner _ _ _ _ Ds _ _ _ _ _ S As Aa).
 Qed.
-Corollary whole_kind : ~ Desync Deeds -> Finals Dn Up Given -> Core (Whole_run Dn Up Asked_ Sent Given).
-Proof. intros No F. apply (clash_free _ _ _ _ _ Ds Us). destruct (whole_real No) as (A & B & C). split; [exact A|]. split; [exact B|]. split; [exact C|exact F]. Qed.
+Theorem whole_real : ~ Desync Deeds -> Core (Whole_run Dn Up Asked_ Sent Given).
+Proof. intros No. exact (clash_free _ _ _ _ _ Ds Us (whole_clear No)). Qed.
 End Real.
 
-(** ** A desync that the core does not see *)
+(** ** A response made for no request, given as an answer *)
 Definition Astray : Prop := exists m i c p a, Given m i (Some (c, p)) /\ Asked_ i a /\ Eu c (Made_unasked p).
 Theorem astray_real : Astray -> Desync Deeds.
 Proof. intros (m & i & c & p & a & G & A & M). right. right. left. exact (DA_passed_none _ _ _ _ (V_passed _ _ _ _ _ G A) (V_up c _ M)). Qed.
@@ -87,6 +87,7 @@ Section Back.
 Hypothesis Bd : Core Dn -> ~ Desync Ed.
 Hypothesis Bu : forall c, Core (Up c) -> ~ Desync (Eu c).
 Hypothesis Mu : forall c p q, Eu c (Made_at p q) -> Up c (Answers p q).
+Hypothesis Mn : forall c p, Eu c (Made_unasked p) -> Up c (Stray p).
 Hypothesis Gd : forall m i s a, Given m i s -> Asked_ i a -> exists q, Dn (Answers m q).
 Lemma line_dn l d : Deeds d -> match d with Put x _ _ _ | Got x _ _ _ => x = l | Then_ _ m _ | Made_at m _ | Made_unasked m | Used m _ | Asked m _ => fst m = l | _ => False end ->
   (exists l0 d0, l = dn_l l0 /\ Ed d0 /\ d = map_deed dn_l d0) \/ exists c l0 d0, l = up_l c l0 /\ Eu c d0 /\ d = map_deed (up_l c) d0.
@@ -174,16 +175,31 @@ Proof.
   - destruct D as ([l pz] & x & y & A & B & N). destruct (One l) as [(l0 & ->)|[(c & l0 & ->)|Q]]; [left|right; left; exists c|destruct (Q _ A eq_refl)]; right; right; right; exists (l0, pz), x, y; (split; [|split; [|exact N]]);
       solve [exact (back_dn (Then_ false (l0, pz) x) A I)|exact (back_dn (Then_ true (l0, pz) y) B I)|exact (back_up c (Then_ false (l0, pz) x) A I)|exact (back_up c (Then_ true (l0, pz) y) B I)].
 Qed.
-Theorem whole_back : Core Dn -> (forall c, Core (Up c)) -> Due_not_else Dn Up Sent Given -> ~ Astray -> ~ Desync Deeds.
+Theorem clear_back : No_clash_ Dn Up Sent Given -> ~ Desync Deeds.
 Proof.
-  intros Cd Cu Du Na D. destruct (split_ D) as [H|[(c & H)|(m & r & q & q' & P & H)]]; [exact (Bd Cd H)|exact (Bu c (Cu c) H)|].
+  intros (Cd & Cu & Du & Na) D. destruct (split_ D) as [H|[(c & H)|(m & r & q & q' & P & H)]]; [exact (Bd Cd H)|exact (Bu c (Cu c) H)|].
   destruct (passed_inv _ _ _ P) as (m0 & i & c & p & a & G & A & -> & -> & ->). destruct (Gd _ _ _ _ G A) as (qd & An).
   destruct H as [(q0 & M & B & N)|[(M & O)|M]].
   - destruct (made_up _ _ _ M) as (q1 & -> & M1). destruct (behalf_inv _ _ B) as (c' & q2 & j & a' & S & A' & E & ->). apply up_same in E as [<- <-].
     pose proof (Du _ _ _ _ _ (ClientRequest j) G An (ex_intro _ q1 (conj (Mu _ _ _ M1) S))) as E. injection E as ->. rewrite (dn_place _ _ _ _ Ds _ _ _ A A') in N. now apply N.
   - destruct (made_up _ _ _ M) as (q1 & -> & M1). destruct (own_inv _ O) as (c' & q2 & S & E). apply up_same in E as [<- <-].
     pose proof (Du _ _ _ _ _ ProxyOwn G An (ex_intro _ q1 (conj (Mu _ _ _ M1) S))) as E. discriminate E.
-  - apply Na. exists m0, i, c, p, a. split; [exact G|]. split; [exact A|]. exact (none_up _ _ M).
+  - exact (Na _ _ _ _ _ G An (Mn _ _ (none_up _ _ M))).
 Qed.
+Theorem whole_back : Core (Whole_run Dn Up Asked_ Sent Given) -> ~ Desync Deeds.
+Proof. intros C. exact (clear_back (proj1 (cross_exact _ _ _ _ _ Ds Us Hd) C)). Qed.
 End Back.
+Section Exact.
+Hypothesis Bd : ~ Desync Ed <-> Core Dn.
+Hypothesis Bu : forall c, ~ Desync (Eu c) <-> Core (Up c).
+Hypothesis Ma : forall c p q, Up c (Answers p q) <-> Eu c (Made_at p q).
+Hypothesis Mn : forall c p, Up c (Stray p) <-> Eu c (Made_unasked p).
+Hypothesis Gd : forall m i s a, Given m i s -> Asked_ i a -> exists q, Dn (Answers m q).
+Theorem whole_exact : ~ Desync Deeds <-> Core (Whole_run Dn Up Asked_ Sent Given).
+Proof.
+  split.
+  - apply whole_real; [apply Bd|intros c; apply Bu|intros c p q A; left; now apply Ma|intros c p; apply Mn].
+  - apply whole_back; [apply Bd|intros c; apply Bu|intros c p q; apply Ma|intros c p; apply Mn|exact Gd].
+Qed.
+End Exact.
 End Via.

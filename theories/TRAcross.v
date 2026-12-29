@@ -108,8 +108,13 @@ Proof.
   { intros x src h n r y B E N. destruct (read_there _ _ _ _ _ _ _ _ _ _ _ _ _ R E) as (k & e & fin & _ & _ & _ & Nr & _). rewrite N in Nr. injection Nr as ->. cbn [rd_owner rd_from rd_to]. split; [reflexivity|]. apply nth_error_In in N. unfold reads_in in N. apply in_flat_map in N as (a & Ia & J). destruct a; try contradiction J. destruct J as [[= -> -> -> -> ->]|[]].
     split; [unfold took_in; apply in_flat_map; eexists; split; [exact Ia|now left]|]. split; [|exact (Gb _ _ _ _ _ (proj1 (began_put _ _ _ B)) E)].
     destruct (qa_pair_each _ _ _ _ _ _ _ _ _ (h_conn h) R) as (b & Rb). apply in_split in Ia as (l1 & l2 & El). rewrite El in Rb. destruct (run_at _ _ _ _ _ _ _ Rb) as (b0 & b1 & _ & (_ & _ & Fa)). cbn [xfacts] in Fa. lia. }
-  apply hops_core; [exact Hp| |].
-  - (* who gets it *)
+  apply hops_core; [exact Hp|]. apply crossed_of.
+  { (* it was made for one *)
+    intros m q r A Re O. apply join_answers in A as (h0 & m0 & q0 & A & -> & ->). apply join_stray in O as (h1 & m1 & O & ->). apply join_relays in Re. apply wire_answers in A as (g0 & l0 & w0 & a0 & n0 & _ & _ & -> & _).
+    destruct (made_relays _ _ _ Re) as [(x & src & h & n & r0 & y & B & E & N & _ & Er)|(y & k & i & v & t1 & t2 & a & _ & _ & _ & _ & _ & Em & _)]; [|discriminate Em].
+    apply wire_stray in O as (g & l & w & _ & Lg & ->). unfold up_at, spot_on in Er. cbn [fst snd] in Er. injection Er as -> Er. cbn [hop_ev] in *. destruct (Sp _ _ _ _ _ _ B E N) as (_ & Tk & Lt & _).
+    destruct (Up (h_conn h)) as (_ & Ho & _). destruct (Ho _ _ _ (rd_from y) Tk ltac:(lia)) as (a1 & n1 & L1 & _). rewrite Er, L1 in Lg. discriminate Lg. }
+  { (* who gets it *)
     intros m q r q' A Re A'. apply join_answers in A as (h0 & m0 & q0 & A & -> & ->). apply join_answers in A' as (h1 & m1 & q1 & A' & -> & ->). apply join_relays in Re. destruct (made_relays _ _ _ Re) as [(x & src & h & n & r0 & y & B & E & N & Em & Er)|(y & k & i & v & t1 & t2 & a & I & S & Et & K & At & Em & Er)].
     2:{ exfalso. apply wire_answers in A as (? & ? & ? & ? & ? & _ & _ & -> & _). discriminate Em. }
     apply wire_answers in A as (x' & l & w & a & na & Ix & Lx & -> & ->). apply wire_answers in A' as (g & l' & w' & b & nb & Ig & Lg & -> & ->). unfold down_at, up_at, spot_on in *. cbn [fst snd] in *. injection Em as -> Em. injection Er as -> Er. symmetry in Em, Er. cbn [hop_ev] in *.
@@ -127,18 +132,7 @@ Proof.
       assert (Nh : nth_error (holds (F := F) t) k = Some (i, v)) by (rewrite Et, K; unfold holds; rewrite flat_map_app; cbn [flat_map app]; rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity). rewrite Sz in Wz. cbn [for_whom] in Wz. rewrite Nh in Wz. subst i.
       pose proof (stand_label rd cd sd Sd Pd _ _ _ _ _ Rd (gives_in _ _ _ _ Ix) Lx) as Q. rewrite Et in R. destruct (joint_at _ _ _ _ _ _ _ _ _ _ _ R) as (s1 & s2 & R1 & Hs). assert (Sh : shown (p_dn s1) (ri_group x) v) by (inversion Hs as [| | | |? ? ? _ Hp']; subst; inversion Hp'; subst; assumption).
       pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ R1) as Rd1. pose proof (proj2 (shown_stand rd cd sd Sd _ _ _ _ Rd1 Sh) _ At) as Q1. assert (Ed : down_ev (F := F) t = down_ev (F := F) t1 ++ down_ev (F := F) (PHold (F := F) (ri_group x) v :: t2)) by (rewrite Et; apply flat_map_app).
-      rewrite Ed in Rd, Q. pose proof (stand_stays rd cd sd Sd Pd _ _ _ _ _ _ Rd1 Rd Q1 (fun b1 Rb => run_det rd cd sd _ _ _ Rb Rd1)) as Q2. exact (stand_one _ _ _ _ _ Q2 Q).
-  - (* a last one is made of a last one *)
-    intros m r c d Re Jc Jd Ec Ed Sc Sdd La. apply join_relays in Re. apply join_says in Jc as (h0 & c0 & Pc & ->). apply join_says in Jd as (h1 & d0 & Pd0 & ->). rewrite at_on in Ec, Ed. cbn [on_hop c_last] in *.
-    destruct (made_relays _ _ _ Re) as [(x & src & h & n & r0 & y & B & E & N & -> & ->)|(y & k & i & v & t1 & t2 & a & _ & _ & _ & _ & _ & -> & ->)].
-    + unfold down_at, up_at, spot_on in *. unfold c_at in Ec, Ed. cbn [fst snd] in Ec, Ed. injection Ec as -> Ec1 Ec2. injection Ed as -> Ed1 Ed2. destruct (began_put _ _ _ B) as [_ Gx]. destruct (given_mark _ _ _ _ R Gx) as (l & w & Mx).
-      assert (l = true) as ->.
-      { rewrite <- (claim_last _ _ _ Sd _ _ _ _ _ _ Rd (Hp None) Mx Pc Ec1 Ec2 Sc). exact La. }
-      pose proof (last_final _ _ _ _ _ _ _ Rd Mx) as Fi. assert (Ls : last_ (ri_rsp x) = true).
-      { pose proof (proj2 (Fr _ _ Gx)) as P. unfold interim in Fi. unfold last_. destruct (Nat.leb_spec 200 (rsp_status (ri_rsp x))) as [Q|Q]; [reflexivity|]. rewrite (proj2 (Nat.leb_le _ _) P), (proj2 (Nat.ltb_lt _ _) Q) in Fi. cbn in *. now apply negb_false_iff. }
-      destruct (Ft _ _ _ _ _ B E Ls) as (y' & N' & Fy). rewrite N in N'. injection N' as <-. destruct (Sp _ _ _ _ _ _ B E N) as (_ & _ & Lt & _). destruct (read_file _ _ (nth_error_In _ _ N)) as (w' & Iw).
-      destruct (k_line _ (Hp (Some (h_conn h))) _ _ Pd0 (W_file _ _ _ _ _ _ Iw)) as (_ & _ & L & _); [|cbn in L; congruence]. split; [exact Ed1|]. unfold Some_unit in Sdd. cbn [on_hop c_from c_to] in *. lia.
-    + unfold down_at, spot_on, c_at in Ed. cbn [fst snd] in Ed. injection Ed as -> Ed1 Ed2. inversion Pd0; subst; cbn in *; try discriminate; reflexivity.
+      rewrite Ed in Rd, Q. pose proof (stand_stays rd cd sd Sd Pd _ _ _ _ _ _ Rd1 Rd Q1 (fun b1 Rb => run_det rd cd sd _ _ _ Rb Rd1)) as Q2. exact (stand_one _ _ _ _ _ Q2 Q). }
 Qed.
 Theorem core_wires t s : PairR t s -> Core (Facts t) -> forall h, BoundaryB (hop_ev t h) /\ HopB (hop_ev t h) /\ Ends_ (hop_ev t h) /\ Out_ (hop_ev t h).
 Proof.

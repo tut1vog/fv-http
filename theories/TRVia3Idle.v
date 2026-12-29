@@ -6,10 +6,10 @@
     connection read what the other wrote.
 
     - [idle3_run]: this is an execution;
-    - [idle3_unknown]: nothing in it contradicts itself, and whose response
-      that was is not known: not out of step, and not in step.
-      [TRVia3Ex.both3_wrong] is the other case, where the cause is known
-      and is another request. *)
+    - [idle3_stray]: on each connection nothing contradicts itself; but
+      that response was made for no request, and is given for one, so it is
+      out of step.  [TRVia3Ex.both3_wrong] is the other case, where it was
+      made for another request. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFFlowEx HFExpectConnEx HFInterleave HFInterleaveEx
   HFXRun HFXInst HFXProxy HFXHops HFXLink HFXWhole HFXPairEx HFXOctets HFH3ControlWire HFH3Control HFH3Transport HFQpackTable HFQpackSection HFQpackState HFQpackWire HFQpackDecode HFHpackWire QARead QAPair TRWholeEx TRSafe TRBook TRSurplusEx TRCommon TRHop TRNumber TROrigin TRActualEx TRCheck TRObserve TRLinkedEx TRGate HFXH3Free HFXH3Units HFXH3Life TRConn3 TRVia3 TRVia3Ex.
@@ -91,15 +91,12 @@ Lemma idle3_conn m : conn_ (idle3 m) = asks3 ++ replies4.
 Proof. vm_compute. reflexivity. Qed.
 Lemma idle3_sound w : Sound3 w (xs (asks3 ++ replies4)).
 Proof. destruct w; sound3. Qed.
-Theorem idle3_unknown : exists m s, PRun (F := F) passer3 cx origin_idle hst30 (idle3 m) s /\ Core (All3 (idle3 m)) /\ ~ Known (All3 (idle3 m)) /\ ~ InStep3 (idle3 m) /\ Conn3 (conn_ (idle3 m)) (Says (claim3 0 false (0, 17, true, true))).
+Theorem idle3_stray : exists m s, PRun (F := F) passer3 cx origin_idle hst30 (idle3 m) s /\ Core (Dn3 (idle3 m)) /\ (forall c, Up_ok (up_ev c (idle3 m))) /\ ~ Core (All3 (idle3 m)) /\ ~ InStep3 (idle3 m) /\ Conn3 (conn_ (idle3 m)) (Says (claim3 false 0 false (0, 17, true, true))).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am). exists m. destruct (idle3_run m Am) as (s & R). exists s. split; [exact R|].
-  assert (C : Core (All3 (idle3 m))).
-  { apply (via3_exact _ _ _ _ _ R (idle3_straight m)). split; [unfold Dn3; refine (conn3_core _ _ (via3_wire _ _ _ _ _ R) _ _); rewrite idle3_conn; [exact idle3_sound|apply promptb_right; vm_compute; reflexivity]|]. split; [exact (idle3_ups m)|]. split.
-    - intros i k a src h o v _ I H _ Ca. rewrite idle3_gives in I. destruct I as [I|[]]. injection I as <- <- <- <-. vm_compute in H. injection H as <-. destruct (idle3_uncaused _ _ Ca).
-    - intros x src h w c g l s0 I _ H _ _ _ _ Ig _. rewrite idle3_gives in I. destruct I as [I|[]]. injection I as <- <-. vm_compute in H. injection H as <-. vm_compute in Ig. destruct Ig as [Ig|[]]. now injection Ig. }
-  assert (U : ~ InStep3 (idle3 m) /\ (Core (All3 (idle3 m)) -> ~ Known (All3 (idle3 m)))).
-  { refine (via3_unknown _ _ _ _ _ 0 0 ans4 (OfHand 0) hand_i (0, 17, true, false) R (idle3_straight m) eq_refl _ _ _ (idle3_uncaused m)); [rewrite idle3_gives; now left|vm_compute; reflexivity|unfold put3; rewrite idle3_conn; vm_compute; reflexivity]. }
-  destruct U as [N K]. split; [exact C|]. split; [exact (K C)|]. split; [exact N|]. rewrite idle3_conn.
+  assert (Dc : Core (Dn3 (idle3 m))) by (unfold Dn3; refine (conn3_core _ _ (via3_wire _ _ _ _ _ R) _ _ _); rewrite idle3_conn; [exact idle3_sound|apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]).
+  split; [exact Dc|]. split; [exact (idle3_ups m)|]. assert (N : ~ Core (All3 (idle3 m))).
+  { intros C. apply (via3_exact _ _ _ _ _ R (idle3_straight m)) in C as (_ & _ & _ & Na). refine (Na 0 0 ans4 (OfHand 0) hand_i (0, 17, true, false) eq_refl _ _ _ _); [rewrite idle3_gives; now left|vm_compute; reflexivity|split; [unfold put3; rewrite idle3_conn; vm_compute; reflexivity|rewrite idle3_conn; apply in_turn_at; [vm_compute; reflexivity|reflexivity]]|]. refine (W_none _ late_g true false _ _); [vm_compute; now left|vm_compute; reflexivity]. }
+  split; [exact N|]. split; [intros I; exact (N (via3_core _ _ _ _ _ R Dc I))|]. rewrite idle3_conn.
   refine (N_fin _ false 0 (asks3 ++ firstn 2 replies4) (skipn 3 replies4) _ eq_refl _ _); [reflexivity|vm_compute; now left].
 Qed.

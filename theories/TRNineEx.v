@@ -16,7 +16,7 @@
       right and wrong with the same connections. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFExpect HFExpectConn HFExpectConnEx
-  HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Ex HFXH2PairEx QARead QAKeep QAPair QABound TREnds TRSafe TRBook TRCommon TRHop TRSurplusEx TRNumber TRStand TRAcross TROrigin TRCheck TRStreams HSH2Proj TRGate TRVia2 TRVia2Ex TRConn3 TRVia3Ex TRCross TRTalk TRNine.
+  HFXRun HFXInst HFXProxy HFXHops HFXWhole HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Msg HFXH2Ex HFXH2PairEx QARead QAKeep QAPair QABound TREnds TRSafe TRPledge TRBook TRCommon TRHop TRSurplusEx TRNumber TRStand TRAcross TROrigin TRCheck TRStreams HSH2Proj TRGate TRVia2 TRVia2Ex TRConn3 TRVia3Ex TRCross TRTalk TRNine.
 From FvHttp Require HFXH3Free.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope nat_scope.
@@ -72,6 +72,16 @@ Proof.
   - split; [refine (W_file _ 0 0 (len ok3) true false _); vm_compute; auto|]. vm_compute. repeat split; lia.
   - split; [refine (W_give _ cut1 [] x1 true false _ _ _ _ (C_sent _ _ _)); [symmetry; apply app_nil_r|vm_compute; auto|vm_compute; lia]|]. vm_compute. repeat split; lia.
 Qed.
+(** With what the server is bound to take for whole ([TRPledge.Wire_]) it is
+    the same: it takes each request that it stands in. *)
+Theorem sample1_bound r cc sc t q m : Solid r -> (exists b, QARead.Run r cc sc t b) -> settledb t = true -> Sample (Wire t) q m -> Sample (Wire_ r cc sc t) q m.
+Proof.
+  intros So (b & R) S [A B C D E G]. constructor; auto.
+  - exact (settled_core r cc sc So _ _ R S A).
+  - intros b0. left. apply B.
+  - intros m' q' H. apply answers_same in H. exact (C _ _ H).
+  - intros b0. destruct (G b0) as (d & H & Q). exists d. split; [left; exact H|exact Q].
+Qed.
 Lemma idle1 : Core (Wire []).
 Proof. apply (hop_is _ _ _ (solid_std px) _ _ (proj2 (run_std _ _ _ _) (XR_here cl2 px))). assert (H : hop_fairb [] = true) by (vm_compute; reflexivity). unfold hop_fairb in H. rewrite !andb_true_iff in H. destruct H as [[A B] C]. split; [now apply boundaryb_iff|]. split; [now apply hopb_right|]. apply (endsb_right _ C). intros g []. Qed.
 
@@ -114,31 +124,31 @@ Lemma idle2 : Core (Conn2 []). Proof. exact (conn2_core lim top _ _ (WR_here _ _
 Definition conn3_ : list cev := asks3 ++ replies3.
 Lemma conn3_run : CRun conn3_ (state_ conn3_). Proof. apply goes_. vm_compute. reflexivity. Qed.
 Definition str3 (b : bool) : nat := if b then 0 else 4.
-Definition q3 (b : bool) : @spot line3 := (inl (str3 b, true), 0).
-Definition m3 (b : bool) : @spot line3 := (inl (str3 b, false), 0).
+Definition q3 (b : bool) : @spot line3 := ((str3 b, true), 0).
+Definition m3 (b : bool) : @spot line3 := ((str3 b, false), 0).
 Lemma str3_req b : is_req (str3 b). Proof. now destruct b. Qed.
 Definition Two3 (t : list cev) : Prop := (forall b, exists z h, 0 < z /\ spans3 false 0 (wrote3 false (str3 b) t t) = [(0, z, true, h)]) /\ forall i, (forall b, i <> str3 b) -> wrote3 false i t t = [].
 Ltac two3 := split; [intros []; eexists _, _; (split; [|vm_compute; reflexivity]); lia|]; intros i N; pose proof (N true) as N0; pose proof (N false) as N4; cbn in N0, N4; unfold wrote3;
   match goal with |- place _ _ _ ?x = [] => let E := fresh "E" in assert (E : x = []); [destruct i as [|[|[|[|[|i]]]]]; try congruence; vm_compute; reflexivity|now rewrite E] end.
-Lemma sample3_of t : Core (Conn3 t) -> Two3 t -> Sample (Conn3 t) q3 m3.
+Lemma sample3_of t : Core (Conn3 t) -> In_turn t -> Two3 t -> Sample (Conn3 t) q3 m3.
 Proof.
-  intros C [S3 No]. constructor.
+  intros C Tn [S3 No]. constructor.
   - exact C.
-  - intros b. destruct (S3 b) as (z & h & _ & E). refine (N_for _ (str3 b) 0 z true h (str3_req b) _). rewrite E. now left.
-  - intros m q A. apply conn3_answers in A as (i & f & z & l & h & _ & I & -> & ->).
+  - intros b. destruct (S3 b) as (z & h & _ & E). refine (N_for _ (str3 b) 0 z true h (str3_req b) _ (Tn _ _ (str3_req b))). unfold msgs, full3. rewrite E. now left.
+  - intros m q A. apply conn3_answers in A as (i & f & z & l & h & _ & I & -> & -> & _).
     assert (D : (exists b, i = str3 b) \/ forall b, i <> str3 b) by (destruct (Nat.eq_dec i 0) as [->|N1]; [left; now exists true|]; destruct (Nat.eq_dec i 4) as [->|N3]; [left; now exists false|]; right; intros []; assumption).
     destruct D as [(b & ->)|D]; [|rewrite (No _ D) in I; destruct I]. destruct (S3 b) as (z' & h' & _ & E). rewrite E in I. destruct I as [I|[]]. injection I as <- _ _ _. exists b. split; reflexivity.
   - discriminate.
   - discriminate.
-  - intros b. destruct (S3 b) as (z & h & Lz & E). exists (claim3 (str3 b) false (0, z, true, h)). split; [|split; [reflexivity|]; split; [unfold Some_unit; cbn; lia|reflexivity]]. refine (N_said _ false (str3 b) t [] _ (str3_req b) _ _); [symmetry; apply app_nil_r|]. unfold msgs. rewrite E. now left.
+  - intros b. destruct (S3 b) as (z & h & Lz & E). exists (claim3 false (str3 b) false (0, z, true, h)). split; [|split; [reflexivity|]; split; [unfold Some_unit; cbn; lia|reflexivity]]. refine (N_said _ false (str3 b) t [] _ (str3_req b) _ _); [symmetry; apply app_nil_r|]. unfold msgs. rewrite E. now left.
 Qed.
 Theorem sample3 : Sample (Conn3 conn3_) q3 m3.
-Proof. apply sample3_of; [refine (conn3_core _ _ conn3_run both3_sound _); apply promptb_right; vm_compute; reflexivity|]. two3. Qed.
+Proof. apply sample3_of; [refine (conn3_core _ _ conn3_run both3_sound _ _); [apply promptb_right; vm_compute; reflexivity|apply in_turn; vm_compute; reflexivity]|apply in_turn; vm_compute; reflexivity|]. two3. Qed.
 (** Stream 0 is reset, stream 4 goes on to its end ([TRVia3Ex.given_up]). *)
 Theorem sample3_cut : Sample (Conn3 given_up) q3 m3.
-Proof. apply sample3_of; [exact (proj1 reset3_fine)|]. two3. Qed.
+Proof. apply sample3_of; [exact (proj1 reset3_fine)|apply in_turn; vm_compute; reflexivity|]. two3. Qed.
 Lemma idle3 : Core (Conn3 []).
-Proof. refine (conn3_core [] _ CR_here _ _); [intros w; split; [split; [reflexivity|intros [|? ?] ? ? ? ? ? E; discriminate E]|intros i x []]|intros w i [|? ?] ? E; discriminate E]. Qed.
+Proof. refine (conn3_core [] _ CR_here _ _ _); [intros w; split; [split; [reflexivity|intros [|? ?] ? ? ? ? ? E; discriminate E]|intros i x []]|intros w i [|? ?] ? E; discriminate E|apply in_turn; vm_compute; reflexivity]. Qed.
 
 (** ** Nine *)
 (** Both responses whole; or one of the two broken off, or not yet over. *)

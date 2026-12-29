@@ -23,6 +23,7 @@ class T(unittest.TestCase):
     def test_fact(self): self.bad("no fact F-999", lambda x, u: u["PH-05"]["history"]["facts"].append("F-999"))
     def test_foreign_fact(self): self.bad("not recorded for this unit", lambda x, u: u["PH-05"]["history"]["facts"].append("F-124"))
     def test_theorem(self): self.bad("l_nope has no fixed type", lambda x, u: u["PH-05"]["V"]["theorems"].append("l_nope"))
+    def test_counterpart(self): self.bad("l_pause has no counterpart", lambda x, u: None, lock=IN[6].replace("Example l_pause_d ", "Example l_paused_d ", 1))
     def test_unlocked(self): self.bad("not the frozen one", lambda x, u: None, lock=IN[6].replace("~ Core", "Core", 1))
     def test_bare_verdict(self): self.bad("V+ without a theorem", lambda x, u: u["PH-05"]["V"].update(theorems=[]))
     def test_unreached(self): self.bad("E2 without an execution", lambda x, u: u["PH-05"]["V"].update(reach=[]))
@@ -34,8 +35,8 @@ class T(unittest.TestCase):
         m = copy.deepcopy(IN[7]); m["facts"][0]["locator"] = ""
         self.assertTrue(any("S42-1: a supplied fact" in e for e in C.check(*IN[:7], m)))
     def test_lost(self): self.bad("what it kept and lost", lambda x, u: u["PH-01"]["E"].update(lost=""))
-    def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-01"]["E"].update(gaps=[]))
-    def test_inexpressible(self): self.bad("nothing can be judged", lambda x, u: u["PH-42"]["V"].update(verdict="V+", theorems=["l_inside"]))
+    def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-43"]["E"].update(level="E1", gaps=[]))
+    def test_inexpressible(self): self.bad("nothing can be judged", lambda x, u: u["PH-42"]["E"].update(level="E0"))
     def test_kettle(self): self.bad("kettle flag", lambda x, u: u["PH-41"].update(kettle=True))
     def test_stage(self): self.bad("PH-06 (A 单纯等待): l_nope", lambda x, u: u["PH-06"]["stages"][0].update(theorems=["l_nope"]))
     def test_clause(self): self.bad("meets clauses of the definition", lambda x, u: u["PH-05"]["D"].update(clauses=[]))

@@ -16,7 +16,8 @@ adds to the frozen ones too); the basis of a D names facts of the unit
 and nothing of the candidate; a D+ says which clause of the definition it meets,
 and by which facts, so that no unknown origin passes for a wrong one; a V+ or V- names theorems, an E1 or E2 an
 execution, each with its type fixed in theories/TRHistLock.v, whose hash is in
-the register (the build checks the types); an E1 says what it lost; the
+the register (the build checks the types), and each such theorem l_x has its
+counterpart l_x_d there, on the definition of a desync, which does not know the core; an E1 says what it lost; the
 tables of the report are those computed."""
 import hashlib, json, re, sys
 from collections import Counter
@@ -144,6 +145,9 @@ def check(reg, bench, evid, hist, doc, has, lock, more):
                 say(f"{i}: {t} has no fixed type")
         if v in ("V+", "V-") and not th:
             say(f"{i}: {v} without a theorem")
+        for t in th:
+            if t in fixed and f"{t}_d" not in fixed:
+                say(f"{i}: {t} has no counterpart {t}_d on the definition of a desync")
         if v in ("V?", "N/A") and th:
             say(f"{i}: a theorem, and {v}")
         if e in ("E1", "E2", "E3") and not reach:

@@ -61,9 +61,8 @@ Lemma many_gives n : gives (many n) = [(((3, 0), ans), OfHand (1 - n)); (((1, 0)
 Proof. vm_compute. reflexivity. Qed.
 Theorem many_right : ran2 turner (many 0) /\ InStep2 lim top (many 0).
 Proof.
-  pose proof (many_run 0 Nat.lt_0_2) as R. split; [exact R|]. destruct (many_same 0) as (U & _). split; [intros c; rewrite U; apply (proj1 (proj2 turned_right))|]. split.
-  - intros i k a src h v I H _. rewrite many_gives in I. destruct I as [I|[I|[]]]; injection I as <- <- <- <-; vm_compute in H; injection H as <-; [exact (many_caused 0 1 Nat.lt_1_2)|exact (many_caused 0 0 Nat.lt_0_2)].
-  - intros x src h m c g l s I _ H _ _ _ _ Ig _. rewrite many_gives in I. destruct I as [I|[I|[]]]; injection I as <- <-; vm_compute in H; injection H as <-; vm_compute in Ig; (destruct Ig as [Ig|[]]; now injection Ig).
+  pose proof (many_run 0 Nat.lt_0_2) as R. split; [exact R|]. destruct (many_same 0) as (U & _). split; [intros c; rewrite U; apply (proj1 (proj2 turned_right))|].
+  intros i k a src h v I H _. rewrite many_gives in I. destruct I as [I|[I|[]]]; injection I as <- <- <- <-; vm_compute in H; injection H as <-; [exact (many_caused 0 1 Nat.lt_1_2)|exact (many_caused 0 0 Nat.lt_0_2)].
 Qed.
 Theorem many_wrong : ran2 turner (many 1) /\ ~ Core (All2 lim top (many 1)) /\ conns (many 1) = conns (many 0).
 Proof.

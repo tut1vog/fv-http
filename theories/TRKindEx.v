@@ -1,96 +1,111 @@
-(** * SD-2.0-X: what the core says beyond a desync, and what it misses
+(** * SD-2.0-X: the core and desync, for HTTP/1.1 through an intermediary
 
-    HTTP/1.1 on both sides of the intermediary.
+    HTTP/1.1 on both sides of the intermediary, whatever it does.
 
-    - [one_real], [one_back]: [TRDesyncVia] for these: whatever the
-      intermediary does, without a desync all but [k_kind] holds; and where
-      the core holds there is no desync but one by [Astray].
-    - [revised_exact]: with [k_kind] left out, and with the condition that
-      what is given as an answer is not made of a response to nothing,
-      what is asked holds exactly where there is no desync.
+    - [one_real]: without a desync the core holds.
+    - [joint_exact]: the core holds exactly where there is no desync, in
+      every execution, whatever rules ([Solid], [Moves], [Stops]) the two
+      servers read requests by, and with what they are bound to take
+      ([TRPledge]) among the facts and the deeds; [revised_exact]: so it
+      is under HF's rules.
+    - [labelled_all]: that a response given to a request is one to a request
+      on its connection is no premise: it is so in every execution.
     - [turned]: the origin's interim response is taken in hand, and a final
-      one is given for it.  [turned_kind]: the core is broken, by [k_kind];
-      and there is no desync: each end reads what was sent, each request
-      gets a response made for it, and both exchanges are over at both ends.
+      one is given for it.  [turned_kind]: the core holds, and there is no
+      desync: each end reads what was sent, each request gets a response
+      made for it, and both exchanges are over at both ends.  That a final
+      response was made of an interim one is what [TRCommon.Kinds] says,
+      and it is asked apart.
     - [idle_astray]: the origin's response to nothing (a 408 when idle) is
       in hand as the answer to a request that is on its way, and is given
-      for it ([TRLinkedEx.idler]).  The core holds; there is a desync. *)
+      for it ([TRLinkedEx.idler]).  The core is broken; there is a desync. *)
 From Stdlib Require Import String List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFFlowEx HFExpectConnEx HFInterleave HFInterleaveEx HFXRun HFXInst HFXProxy HFXHops HFXLink HFXPairEx HFXBack HFXBackH1 QARead QAKeep QAPair QABound TREnds TRBook TRSafe TRCommon TRHop TRStand TROrigin TRActual TRSurplusEx TRNumber TRCheck TRCross TRTalk TRNineEx TRBack TRBackKinds TRWholeEx TRActualEx TRLinkedEx TRDesync TRDesyncVia.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFFlowEx HFExpectConnEx HFInterleave HFInterleaveEx HFXRun HFXInst HFXProxy HFXHops HFXLink HFXPairEx HFXBack HFXBackH1 QARead QAKeep QAPair QABound TREnds TRBook TRSafe TRCommon TRHop TRStand TROrigin TRActual TRSurplusEx TRNumber TRCheck TRCross TRTalk TRNineEx TRBack TRBackKinds TRWholeEx TRActualEx TRLinkedEx TROnePlace TRDesync TRPledge TRDesyncVia.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 
 (** ** HTTP/1.1 on both sides *)
+(** The two servers, the intermediary towards its client and the ones behind
+    it, go each by its own rule for reading requests.  The facts and the
+    deeds are those of [TRPledge]: with what a server is bound to take. *)
 Section One.
-Variables (cd : ccfg) (sd : scfg) (cu : ccfg) (su : scfg).
-Local Abbreviation F := (h1_front cd sd).
-Local Abbreviation B := (h1_back cu su).
-Variable G : plan F B.
-Definition deeds11 (t : list (bev F B)) := Deeds (Asked1_ cd sd (downs_b t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t) (deeds1 (downs_b t)) (fun c => deeds1 (ups_b c t)).
-Definition core11 (t : list (bev F B)) := Core (AllB F B Wire Stood1_ (Asked1_ cd sd) Wire req_at1 rsp_at1 t).
+Variables (rd ru : rule) (cd : ccfg) (sd : scfg) (cu : ccfg) (su : scfg).
+Variables stepd stepu : cconn * sconn -> xev -> cconn * sconn -> Prop.
+Local Abbreviation F := (front1 stepd).
+Local Abbreviation B := (back1 stepu).
+Definition deeds11 (t : list (bev F B)) := Deeds (Asked_in rd cd sd (downs_b t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t) (deeds_ rd cd sd (downs_b t)) (fun c => deeds_ ru cu su (ups_b c t)).
+Definition core11 (t : list (bev F B)) := Core (AllB F B (Wire_ rd cd sd) Stood1_ (Asked_in rd cd sd) (Wire_ ru cu su) req_at1 rsp_at1 t).
 Definition kinds11 (t : list (bev F B)) := Finals (Wire (downs_b t)) (fun c => Wire (ups_b c t)) (GivenB F B Stood1_ rsp_at1 t).
-Definition astray11 (t : list (bev F B)) := Astray (Asked1_ cd sd (downs_b t)) (GivenB F B Stood1_ rsp_at1 t) (fun c => deeds1 (ups_b c t)).
+Definition astray11 (t : list (bev F B)) := Astray (Asked_in rd cd sd (downs_b t)) (GivenB F B Stood1_ rsp_at1 t) (fun c => deeds_ ru cu su (ups_b c t)).
 (** Each response that was given to a request is one to a request on that connection. *)
-Definition labelled11 (t : list (bev F B)) := forall m i s a, GivenB F B Stood1_ rsp_at1 t m i s -> Asked1_ cd sd (downs_b t) i a -> exists q, Wire (downs_b t) (Answers m q).
-Lemma inner1 t d : deeds1 t d -> inner d.
-Proof. intros []; exact I. Qed.
-Lemma answers_made t p q : Wire t (Answers p q) <-> deeds1 t (Made_at p q).
+Definition labelled11 (t : list (bev F B)) := forall m i s a, GivenB F B Stood1_ rsp_at1 t m i s -> Asked_in rd cd sd (downs_b t) i a -> exists q, Wire (downs_b t) (Answers m q).
+Lemma inner1 r cc sc t d : deeds_ r cc sc t d -> inner d.
+Proof. intros [[]|(? & ? & _ & ->)]; exact I. Qed.
+Lemma answers_made r cc sc t p q : Wire_ r cc sc t (Answers p q) <-> deeds_ r cc sc t (Made_at p q).
 Proof.
   split.
-  - intros A. apply wire_answers in A as (g & l & w & a & n & I & L & -> & ->). exact (H_made _ g l w a n I L).
-  - intros M. inversion M; subst. eapply W_for; eassumption.
+  - intros A. apply answers_same, wire_answers in A as (g & l & w & a & n & I & L & -> & ->). left. exact (H_made _ g l w a n I L).
+  - intros [M|(? & ? & _ & M)]; [|discriminate M]. left. inversion M; subst. eapply W_for; eassumption.
 Qed.
-Lemma run_ups t s c : BRun G jfresh t s -> exists b, QARead.Run (std su) cu su (ups_b c t) b.
-Proof. intros R. destruct (up_part_all _ _ _ _ _ _ c R) as (b & U). exists b. apply run_std. exact (conn_h1 _ _ _ _ U). Qed.
-Lemma run_downs t s : BRun G jfresh t s -> exists b, QARead.Run (std sd) cd sd (downs_b t) b.
-Proof. intros R. pose proof (down_part _ _ _ _ _ _ R) as D. eexists. exact (frun_h1 _ _ _ _ D). Qed.
-Theorem one_real t s : BRun G jfresh t s -> ~ Desync (deeds11 t) -> kinds11 t -> core11 t.
+Lemma stray_unasked r cc sc t p : Wire_ r cc sc t (Stray p) <-> deeds_ r cc sc t (Made_unasked p).
 Proof.
-  intros R No K. destruct (run_downs _ _ R) as (bd & Rd). refine (whole_kind _ _ _ _ _ (run_down F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 rsp_at1 (down1_ok cd sd) _ _ R) (run_up F B G jfresh Wire req_at1 req1 (up1_ok cu su) _ _ R) (run_held F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 (down1_ok cd sd) _ _ R) _ _ (inner1 _) (fun c => inner1 _) _ _ _ No K).
-  - exact (no_desync_core _ _ _ (solid_std sd) _ _ Rd).
-  - intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (no_desync_core _ _ _ (solid_std su) _ _ Ru).
+  split.
+  - intros A. apply stray_same, wire_stray in A as (g & l & w & I & L & ->). left. exact (H_unasked _ g l w I L).
+  - intros [M|(? & ? & _ & M)]; [|discriminate M]. left. inversion M; subst. eapply W_none; eassumption.
+Qed.
+Hypothesis Sd : Solid rd.
+Hypothesis Md : Moves rd.
+Hypothesis Td : Stops rd.
+Hypothesis Su : Solid ru.
+Hypothesis Gd : forall l d, FRun F jfresh l d -> QARead.Run rd cd sd l d.
+Hypothesis Gu : forall l b, BConn B l b -> QARead.Run ru cu su l b.
+Variable G : plan F B.
+Lemma run_ups t s c : BRun G jfresh t s -> exists b, QARead.Run ru cu su (ups_b c t) b.
+Proof. intros R. destruct (up_part_all _ _ _ _ _ _ c R) as (b & U). exists b. exact (Gu _ _ U). Qed.
+Lemma run_downs t s : BRun G jfresh t s -> exists b, QARead.Run rd cd sd (downs_b t) b.
+Proof. intros R. pose proof (down_part _ _ _ _ _ _ R) as D. eexists. exact (Gd _ _ D). Qed.
+Local Abbreviation Dk := (down1_by rd cd sd Sd Md Td stepd Gd).
+Local Abbreviation Uk := (up1_by ru cu su stepu Gu).
+(** This is so in every execution: a server gives a response a number of a
+    request only where it stood before that ([TROnePlace.stand_labelled]). *)
+Theorem labelled_all t s : BRun G jfresh t s -> labelled11 t.
+Proof.
+  intros R m i w a (x & src & I & (-> & _) & -> & _) (b & p & Rb & Sb & _). assert (Ig : In x (gens (downs_b t))) by (change (In x (flat_map (f_puts F) (downs_b t))); rewrite <- (gives_put _ _ _ _ _ _ R); exact (in_map fst _ _ I)).
+  destruct (stand_labelled _ _ _ Sd Md _ _ _ _ Rb Ig Sb) as (a' & n & L). rewrite <- gives_gens in Ig. apply in_map_iff in Ig as ([[g l] w0] & E & Ig). cbn in E. subst g. exists (true, a'). exact (W_for _ _ _ _ _ _ Ig L).
+Qed.
+Theorem one_real t s : BRun G jfresh t s -> ~ Desync (deeds11 t) -> core11 t.
+Proof.
+  intros R No. destruct (run_downs _ _ R) as (bd & Rd). refine (whole_real _ _ _ _ _ (run_down F B G jfresh _ Stood1_ _ req1 req_at1 rsp_at1 Dk _ _ R) (run_up F B G jfresh _ req_at1 req1 Uk _ _ R) (run_held F B G jfresh _ Stood1_ _ req1 req_at1 Dk _ _ R) _ _ (inner1 _ _ _ _) (fun c => inner1 _ _ _ _) _ _ _ _ No).
+  - exact (proj2 (pledged_core _ _ _ Sd _ _ Rd)).
+  - intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (proj2 (pledged_core _ _ _ Su _ _ Ru)).
   - intros c p q A. left. now apply answers_made.
+  - intros c p A. now apply stray_unasked.
 Qed.
-Theorem one_back t s : BRun G jfresh t s -> Core (Wire (downs_b t)) -> (forall c, Core (Wire (ups_b c t))) -> Due_not_else (Wire (downs_b t)) (fun c => Wire (ups_b c t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t) ->
-  labelled11 t -> ~ astray11 t -> ~ Desync (deeds11 t).
+Theorem one_back t s : BRun G jfresh t s -> core11 t -> ~ Desync (deeds11 t).
 Proof.
-  intros R Cd Cu Du La Na. destruct (run_downs _ _ R) as (bd & Rd). refine (whole_back _ _ _ _ _ (run_down F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 rsp_at1 (down1_ok cd sd) _ _ R) _ _ (inner1 _) (fun c => inner1 _) _ _ _ _ Cd Cu Du Na).
-  - exact (desync_out _ _ _ (solid_std sd) _ _ Rd).
-  - intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (desync_out _ _ _ (solid_std su) _ _ Ru).
+  intros R. pose proof (labelled_all _ _ R) as La. destruct (run_downs _ _ R) as (bd & Rd). refine (whole_back _ _ _ _ _ (run_down F B G jfresh _ Stood1_ _ req1 req_at1 rsp_at1 Dk _ _ R) (run_up F B G jfresh _ req_at1 req1 Uk _ _ R) (run_held F B G jfresh _ Stood1_ _ req1 req_at1 Dk _ _ R) _ _ (inner1 _ _ _ _) (fun c => inner1 _ _ _ _) _ _ _ _ _).
+  - exact (proj1 (pledged_core _ _ _ Sd _ _ Rd)).
+  - intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (proj1 (pledged_core _ _ _ Su _ _ Ru)).
   - intros c p q M. now apply answers_made.
-  - exact La.
+  - intros c p M. now apply stray_unasked.
+  - intros m i w a Gv A. destruct (La _ _ _ _ Gv A) as (q & H). exists q. now apply wire_less.
 Qed.
-(** The core without [k_kind], and with one condition more: what is given
-    as an answer is not made of a response to nothing. *)
-Definition rooted11 (t : list (bev F B)) := forall m i c p a, GivenB F B Stood1_ rsp_at1 t m i (Some (c, p)) -> Asked1_ cd sd (downs_b t) i a -> ~ Wire (ups_b c t) (Stray p).
-Definition revised11 (t : list (bev F B)) := Core (Wire (downs_b t)) /\ (forall c, Core (Wire (ups_b c t))) /\ Due_not_else (Wire (downs_b t)) (fun c => Wire (ups_b c t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t) /\ rooted11 t.
-Lemma stray_unasked t p : Wire t (Stray p) <-> deeds1 t (Made_unasked p).
-Proof.
-  split.
-  - intros A. apply wire_stray in A as (g & l & w & I & L & ->). exact (H_unasked _ g l w I L).
-  - intros M. inversion M; subst. eapply W_none; eassumption.
-Qed.
-Lemma rooted_astray t : rooted11 t <-> ~ astray11 t.
-Proof.
-  split.
-  - intros Ro (m & i & c & p & a & Gi & A & M). apply (Ro _ _ _ _ _ Gi A). now apply stray_unasked.
-  - intros N m i c p a Gi A S. apply N. exists m, i, c, p, a. split; [exact Gi|]. split; [exact A|]. now apply stray_unasked.
-Qed.
-Theorem revised_exact t s : BRun G jfresh t s -> labelled11 t -> (revised11 t <-> ~ Desync (deeds11 t)).
-Proof.
-  intros R La. split.
-  - intros (Cd & Cu & Du & Ro). exact (one_back _ _ R Cd Cu Du La (proj1 (rooted_astray t) Ro)).
-  - intros No. destruct (run_downs _ _ R) as (bd & Rd). enough (X : Core (Wire (downs_b t)) /\ (forall c, Core (Wire (ups_b c t))) /\ Due_not_else (Wire (downs_b t)) (fun c => Wire (ups_b c t)) (SentB F B req_at1 t) (GivenB F B Stood1_ rsp_at1 t)).
-    { destruct X as (X1 & X2 & X3). split; [exact X1|]. split; [exact X2|]. split; [exact X3|]. apply rooted_astray. intros A. exact (No (astray_real _ _ _ _ _ A)). }
-    refine (whole_real _ _ _ _ _ (run_down F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 rsp_at1 (down1_ok cd sd) _ _ R) (run_held F B G jfresh Wire Stood1_ (Asked1_ cd sd) req1 req_at1 (down1_ok cd sd) _ _ R) _ _ (inner1 _) (fun c => inner1 _) _ _ _ No).
-    + exact (no_desync_core _ _ _ (solid_std sd) _ _ Rd).
-    + intros c. destruct (run_ups _ _ c R) as (bu & Ru). exact (no_desync_core _ _ _ (solid_std su) _ _ Ru).
-    + intros c p q A. left. now apply answers_made.
-Qed.
-Lemma core_kinds t : core11 t -> kinds11 t.
-Proof. exact (core_finals _ _ _ _ _). Qed.
+Theorem revised_by t s : BRun G jfresh t s -> (core11 t <-> ~ Desync (deeds11 t)).
+Proof. intros R. split; [exact (one_back _ _ R)|exact (one_real _ _ R)]. Qed.
 End One.
+(** Both revisions together, the pledges and [k_cross], under any rules; *)
+Theorem joint_exact rd ru cd sd cu su (G : plan (h1_front_ rd cd sd) (h1_back_ ru cu su)) t s : Solid rd -> Moves rd -> Stops rd -> Solid ru -> BRun G jfresh t s ->
+  (core11 rd ru cd sd cu su _ _ t <-> ~ Desync (deeds11 rd ru cd sd cu su _ _ t)).
+Proof. intros Sd Md Td Su. exact (revised_by rd ru cd sd cu su _ _ Sd Md Td Su (frun_rule rd cd sd) (conn_rule ru cu su) G t s). Qed.
+(** and under HF's own. *)
+Definition core1_ cd sd cu su := core11 (std sd) (std su) cd sd cu su (XStep cd sd) (XStep cu su).
+Definition deeds1_ cd sd cu su := deeds11 (std sd) (std su) cd sd cu su (XStep cd sd) (XStep cu su).
+Definition kinds1_ cd sd cu su := kinds11 (XStep cd sd) (XStep cu su).
+Definition astray1_ cd sd cu su := astray11 (std sd) (std su) cd sd cu su (XStep cd sd) (XStep cu su).
+Theorem revised_exact cd sd cu su (G : plan (h1_front cd sd) (h1_back cu su)) t s : BRun G jfresh t s ->
+  (core1_ cd sd cu su t <-> ~ Desync (deeds1_ cd sd cu su t)).
+Proof. exact (revised_by (std sd) (std su) cd sd cu su (XStep cd sd) (XStep cu su) (solid_std sd) (moves_std sd) (stops_std sd) (solid_std su) (frun_h1 cd sd) (conn_std cu su) G t s). Qed.
 
 (** ** Two more steps of a connection *)
 Lemma x_answer_two c d k s q r u r' u' : s_write s = WOpen -> s_left s = [] -> s_pre s = [] -> s_due s = false -> k_persist d = true -> nth_error (s_log s) (s_done s) = Some (Took q) ->
@@ -165,9 +180,18 @@ Lemma down_core : Core (Wire (down_ev turned)).
 Proof.
   destruct turned_run as (s & R). pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as Rd. apply run_std in Rd. apply (fair_by _ _ _ _ Rd). vm_compute. reflexivity.
 Qed.
+(** With what each server is bound to take, too. *)
+Lemma down_bound : Core (Facts1 cl2 px (down_ev turned)).
+Proof.
+  destruct turned_run as (s & R). pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as Rd. refine (settled_core _ _ _ (solid_std px) _ _ Rd _ down_core). vm_compute. reflexivity.
+Qed.
 Lemma up_core c : Core (Wire (up_ev c turned)).
 Proof.
   destruct turned_run as (s & R). destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Ru). apply run_std in Ru. apply (fair_by _ _ _ _ Ru). destruct c as [|c]; vm_compute; reflexivity.
+Qed.
+Lemma up_bound c : Core (Facts1 cx origin2 (up_ev c turned)).
+Proof.
+  destruct turned_run as (s & R). destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Ru). refine (settled_core _ _ _ (solid_std origin2) _ _ Ru _ (up_core c)). destruct c as [|c]; vm_compute; reflexivity.
 Qed.
 Local Opaque turned.
 Lemma turned_gives m i src : GivenB F (h1_back cx origin2) Stood1_ rsp_at1 tb m i src -> m = (false, 0) /\ i = 0 /\ src = Some (0, (false, 0)).
@@ -176,23 +200,23 @@ Lemma turned_made p q : Wire (up_ev 0 turned) (Answers p q) -> q = (true, 0).
 Proof.
   intros A. apply wire_answers in A as (g & l & w & a & n & I & L & -> & ->). vm_compute in I. destruct I as [I|[I|[]]]; injection I as <- <- <-; vm_compute in L; injection L as <- <-; reflexivity.
 Qed.
-Theorem turned_kind : (exists s, BRun (plan1 cx origin2 F loose) jfresh tb s) /\ ~ core11 cl2 px cx origin2 tb /\ ~ Desync (deeds11 cl2 px cx origin2 tb) /\
+Theorem turned_kind : (exists s, BRun (plan1 cx origin2 F loose) jfresh tb s) /\ core1_ cl2 px cx origin2 tb /\ ~ kinds1_ cl2 px cx origin2 tb /\ ~ Desync (deeds1_ cl2 px cx origin2 tb) /\
   GivenB F (h1_back cx origin2) Stood1_ rsp_at1 tb (false, 0) 0 (Some (0, (false, 0))) /\
   In (h0, false, false) (gives_ (ups_b 0 tb)) /\ In (x0, true, false) (gives_ (downs_b tb)).
 Proof.
   destruct turned_run as (s & R). pose proof (into_b _ _ _ _ _ _ _ R) as Rb. destruct (same_wires _ _ _ _ _ _ _ R) as (W & U).
   assert (Gi : GivenB F (h1_back cx origin2) Stood1_ rsp_at1 tb (false, 0) 0 (Some (0, (false, 0)))) by (exists x0, (OfHand 0); split; [vm_compute; auto|]; split; [split; [reflexivity|vm_compute; lia]|]; split; vm_compute; reflexivity).
-  split; [eexists; exact Rb|]. split; [|split; [|split; [exact Gi|split; vm_compute; auto]]].
-  - intros C. pose proof (core_kinds _ _ _ _ _ C) as K. unfold kinds11 in K. rewrite W in K.
+  assert (C : core1_ cl2 px cx origin2 tb).
+  { refine (clash_free _ _ _ _ _ (run_down F (h1_back cx origin2) (plan1 cx origin2 F loose) jfresh (Facts1 cl2 px) Stood1_ (Asked1_ cl2 px) req1 req_at1 rsp_at1 (down1_ok cl2 px) _ _ Rb) (run_up F (h1_back cx origin2) (plan1 cx origin2 F loose) jfresh (Facts1 cx origin2) req_at1 req1 (up1_ok cx origin2) _ _ Rb) _).
+    split; [rewrite W; exact down_bound|]. split; [intros c; rewrite U; exact (up_bound c)|]. split.
+    - intros m i c p q o G A (q' & A' & S). apply turned_gives in G as (-> & -> & E). injection E as -> ->. rewrite U in A'. apply answers_same, turned_made in A' as ->. destruct S as (x & I & _ & _ & O). assert (E : map (fun y => sn_src y) (sends_b tb) = [Some 0]) by (vm_compute; reflexivity). apply (in_map (fun y => sn_src y)) in I. rewrite E in I. destruct I as [I|[]]. rewrite <- I in O. vm_compute in O. now injection O.
+    - intros m i c p q G _ M. apply turned_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in M. apply stray_same, wire_stray in M as (g & l & w & I & L & _). vm_compute in I. destruct I as [I|[I|[]]]; injection I as <- <- <-; vm_compute in L; discriminate L. }
+  split; [eexists; exact Rb|]. split; [exact C|]. split; [|split; [|split; [exact Gi|split; vm_compute; auto]]].
+  - intros K. change (Finals (Wire (downs_b tb)) (fun c => Wire (ups_b c tb)) (GivenB F (h1_back cx origin2) Stood1_ rsp_at1 tb)) in K. rewrite W in K.
     assert (X : Wire (down_ev turned) (Says (Claim (Some 0) false 0 (len ok3) Whole true))) by (refine (W_file _ 0 0 (len ok3) true false _); vm_compute; auto).
     assert (Y : Wire (up_ev 0 turned) (Says (Claim (Some 0) false 0 (len hint) Whole false))) by (refine (W_file _ 0 0 (len hint) false false _); vm_compute; auto).
     rewrite <- U in Y. specialize (K _ _ _ _ _ _ Gi X Y eq_refl eq_refl ltac:(vm_compute; lia) ltac:(vm_compute; lia) eq_refl). discriminate K.
-  - refine (one_back _ _ _ _ _ _ _ Rb _ _ _ _ _).
-    + rewrite W. exact down_core.
-    + intros c. rewrite U. exact (up_core c).
-    + intros m i c p q o G A (q' & A' & S). apply turned_gives in G as (-> & -> & E). injection E as -> ->. rewrite U in A'. apply turned_made in A' as ->. destruct S as (x & I & _ & _ & O). assert (E : map (fun y => sn_src y) (sends_b tb) = [Some 0]) by (vm_compute; reflexivity). apply (in_map (fun y => sn_src y)) in I. rewrite E in I. destruct I as [I|[]]. rewrite <- I in O. vm_compute in O. now injection O.
-    + intros m i src a G _. apply turned_gives in G as (-> & _ & _). exists (true, 0). rewrite W. refine (W_for _ x0 true false 0 (len ga) _ _); vm_compute; auto.
-    + intros (m & i & c & p & a & G & _ & M). apply turned_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in M. remember (up_ev 0 turned) as l0 eqn:El. inversion M as [| | | | | | | |g l w I L| | |]. rewrite El in I, L. vm_compute in I. destruct I as [I|[I|[]]]; injection I as <- <- <-; vm_compute in L; discriminate L.
+  - exact (one_back (std px) (std origin2) cl2 px cx origin2 (XStep cl2 px) (XStep cx origin2) (solid_std px) (moves_std px) (stops_std px) (solid_std origin2) (frun_h1 cl2 px) (conn_std cx origin2) _ _ _ Rb C).
 Qed.
 
 (** ** A response to nothing, given as an answer *)
@@ -200,25 +224,14 @@ Local Abbreviation ti m := (map (ev1 cx origin_idle F) (idler m)).
 Local Opaque idler.
 Lemma idler_gives (m : bytes) p i src : GivenB F (h1_back cx origin_idle) Stood1_ rsp_at1 (ti m) p i src -> p = (false, 0) /\ i = 0 /\ src = Some (1, (false, 0)).
 Proof. intros (x & s & I & (-> & _) & -> & ->). vm_compute in I. destruct I as [I|[]]. injection I as <- <-. split; [reflexivity|]. split; vm_compute; reflexivity. Qed.
-Lemma idler_made (m : bytes) p q : ~ Wire (up_ev 1 (idler m)) (Answers p q).
-Proof. intros A. apply wire_answers in A as (g & l & w & a & n & I & L & _). vm_compute in I. destruct I as [I|[]]. injection I as <- <- <-. vm_compute in L. discriminate L. Qed.
-Theorem idle_astray : exists m s, BRun (plan1 cx origin_idle F eager) jfresh (ti m) s /\ core11 cl2 px cx origin_idle (ti m) /\ Desync (deeds11 cl2 px cx origin_idle (ti m)) /\ astray11 cl2 px cx origin_idle (ti m).
+Theorem idle_astray : exists m s, BRun (plan1 cx origin_idle F eager) jfresh (ti m) s /\ ~ core1_ cl2 px cx origin_idle (ti m) /\ Desync (deeds1_ cl2 px cx origin_idle (ti m)) /\ astray1_ cl2 px cx origin_idle (ti m).
 Proof.
   destruct (HFDuplex.answers_for ([] : bytes)) as (m & Am). exists m. destruct (idler_run m Am) as (s & R). pose proof (into_b _ _ _ _ _ _ _ R) as Rb. eexists. split; [exact Rb|]. destruct (same_wires _ _ _ _ _ _ _ R) as (W & U).
   pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as Rd. pose proof Rd as Rd'. apply run_std in Rd'.
-  assert (As : astray11 cl2 px cx origin_idle (ti m)).
+  assert (As : astray1_ cl2 px cx origin_idle (ti m)).
   { exists (false, 0), 0, 1, (false, 0), (true, 0). split; [|split].
     - exists pass_g, (OfHand 0). split; [vm_compute; auto|]. split; [split; [reflexivity|vm_compute; lia]|]. split; vm_compute; reflexivity.
-    - rewrite W. eexists _, 0. split; [exact Rd|]. split; [|reflexivity]. refine (stand_label (std px) cl2 px (solid_std px) (stops_std px) _ _ pass_g 0 (len ga) Rd _ _); [vm_compute; auto|vm_compute; reflexivity].
-    - rewrite U. refine (H_unasked (up_ev 1 (idler m)) late_g true false _ _); [vm_compute; auto|vm_compute; reflexivity]. }
-  split; [|split; [exact (astray_real _ _ _ _ _ As)|exact As]].
-  assert (Cu : forall c, Core (Wire (up_ev c (idler m)))).
-  { intros c. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Ru). apply run_std in Ru. apply (fair_by _ _ _ _ Ru). destruct c as [|[|c]]; vm_compute; reflexivity. }
-  refine (clash_free _ _ _ _ _ (run_down F (h1_back cx origin_idle) (plan1 cx origin_idle F eager) jfresh Wire Stood1_ (Asked1_ cl2 px) req1 req_at1 rsp_at1 (down1_ok cl2 px) _ _ Rb) (run_up F (h1_back cx origin_idle) (plan1 cx origin_idle F eager) jfresh Wire req_at1 req1 (up1_ok cx origin_idle) _ _ Rb) _).
-  split; [rewrite W; apply (fair_by _ _ _ _ Rd'); vm_compute; reflexivity|]. split; [|split].
-  - intros c. rewrite U. exact (Cu c).
-  - intros p i c r q o G _ (q' & A' & _). apply idler_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in A'. destruct (idler_made _ _ _ A').
-  - intros p i c r x y G _ Y _ Ey _ Uy _. apply idler_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in Y.
-    destruct (qa_pair_each _ _ _ _ _ _ _ _ _ 1 (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Ru). assert (Ig : exists w, In (late_g, true, w) (gives_ (up_ev 1 (idler m)))) by (eexists; vm_compute; left; reflexivity). destruct Ig as (w & Ig). unfold c_at in Ey. injection Ey as E1 E2.
-    exact (claim_last _ _ _ (solid_std origin_idle) _ _ late_g true w y Ru (Cu 1) Ig Y E1 E2 Uy).
+    - change (Asked1_ cl2 px (downs_b (ti m)) 0 (true, 0)). rewrite W. eexists _, 0. split; [exact Rd|]. split; [|reflexivity]. refine (stand_label (std px) cl2 px (solid_std px) (stops_std px) _ _ pass_g 0 (len ga) Rd _ _); [vm_compute; auto|vm_compute; reflexivity].
+    - change (deeds_ (std origin_idle) cx origin_idle (ups_b 1 (ti m)) (Made_unasked (false, 0))). rewrite U. left. refine (H_unasked (up_ev 1 (idler m)) late_g true false _ _); [vm_compute; auto|vm_compute; reflexivity]. }
+  assert (D : Desync (deeds1_ cl2 px cx origin_idle (ti m))) by exact (astray_real _ _ _ _ _ As). split; [|split; [exact D|exact As]]. intros C. exact (one_back (std px) (std origin_idle) cl2 px cx origin_idle (XStep cl2 px) (XStep cx origin_idle) (solid_std px) (moves_std px) (stops_std px) (solid_std origin_idle) (frun_h1 cl2 px) (conn_std cx origin_idle) _ _ _ Rb C D).
 Qed.

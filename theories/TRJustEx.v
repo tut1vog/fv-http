@@ -89,22 +89,22 @@ Theorem hush_alike : Alike (asks3 ++ hush).
 Proof. intros []; sound3. Qed.
 Lemma hush_core : Core (Conn3 (asks3 ++ hush)).
 Proof.
-  apply (core3_is _ _ (goes_ (asks3 ++ hush) ltac:(vm_compute; reflexivity)) hush_alike). rewrite <- (app_nil_r hush). apply hush_unmet; rewrite ?app_nil_r; [exact hush_alike| |vm_compute; reflexivity|intros [_ I]; revert I; no_in]. intros who i a b E. destruct a; discriminate E.
+  apply (core3_is _ _ (goes_ (asks3 ++ hush) ltac:(vm_compute; reflexivity)) hush_alike); [apply in_turn; vm_compute; reflexivity|]. rewrite <- (app_nil_r hush). apply hush_unmet; rewrite ?app_nil_r; [exact hush_alike| |vm_compute; reflexivity|intros [_ I]; revert I; no_in]. intros who i a b E. destruct a; discriminate E.
 Qed.
 Theorem hush_groundless l : ~ Prompted (asks3 ++ hush ++ l) /\ ~ Justified3 (asks3 ++ hush ++ l) /\ Wrong_done false 0 (asks3 ++ hush0).
 Proof.
   assert (E : asks3 ++ hush ++ l = (asks3 ++ hush0) ++ CDone (rd false) 0 :: l) by (unfold hush; rewrite <- !app_assoc; reflexivity). assert (N : ~ In (CEnd AtClient 0) (asks3 ++ hush0)) by no_in.
   split; [intros P; exact (N (P _ _ _ _ E))|]. split; [intros J; exact (N (proj1 (J false 0 _ _ eq_refl E)))|no_in].
 Qed.
-Theorem hush_in_step : InStep3 (both3 0 hush) /\ Core (All3 (both3 0 hush)) /\ Known (All3 (both3 0 hush)) /\ Conn3 (conn_ (both3 0 hush)) (Says (claim3 0 false (0, 5, true, true))) /\
+Theorem hush_in_step : InStep3 (both3 0 hush) /\ Core (All3 (both3 0 hush)) /\ Known (All3 (both3 0 hush)) /\ Conn3 (conn_ (both3 0 hush)) (Says (claim3 true 0 false (0, 5, true, true))) /\
   exists m r q, All3 (both3 0 hush) (Relays m r) /\ All3 (both3 0 hush) (Answers m q).
 Proof.
   pose proof (own_in_step _ hush_run) as I. destruct hush_run as (s & R). assert (C : Core (Dn3 (both3 0 hush))) by (unfold Dn3; rewrite both3_conn; exact hush_core). destruct (proj1 (via3_is _ _ _ _ _ R (both3_straight 0 _)) (conj C I)) as [A K].
   split; [exact I|]. split; [exact A|]. split; [exact K|]. split.
   - rewrite both3_conn. refine (N_done _ false 0 (asks3 ++ hush0) [] (written AtServer 0 (xs (asks3 ++ hush))) _ eq_refl _ _ _); [reflexivity| |vm_compute; now left].
     intros [|j] fs E; [vm_compute in E; injection E as <-|destruct j; discriminate E]. eexists _, _. split; [is_in|vm_compute; reflexivity].
-  - destruct (both3_up 0 hush) as (_ & _ & _ & Pk & Gv). assert (N : put3 (both3 0 hush) 0 0 = Some (0, 5, true, false)) by (unfold put3; rewrite both3_conn; vm_compute; reflexivity). destruct (put3_out _ _ _ _ ans (eq_refl : is_req 0) N) as (m & S1 & An).
-    exists (down_ m), (up_ 0 false 0), (down_ (inl (0, true), 0)). split.
+  - destruct (both3_up 0 hush) as (_ & _ & _ & Pk & Gv). assert (N : owed3 (both3 0 hush) 0 0 (0, 5, true, false)) by (split; [unfold put3; rewrite both3_conn; vm_compute; reflexivity|rewrite both3_conn; apply in_turn_at; [vm_compute; reflexivity|reflexivity]]). destruct (put3_out _ _ _ _ ans (eq_refl : is_req 0) N) as (m & S1 & An).
+    exists (down_ m), (up_ 0 false 0), (down_ ((0, true), 0)). split.
     + apply J_relays. refine (V_rsp F _ _ _ ((0, 0), ans) (OfHand 0) ha m _ S1 _); [rewrite Gv; right; now left|cbn [in_hand]; now rewrite Pk].
     + exact (J_answers _ _ None _ _ (R_answers inl _ _ _ An)).
 Qed.
@@ -116,7 +116,9 @@ Qed.
 (** The server is gone. *)
 Theorem never_told l s : CRun (asks3 ++ hush ++ CX (XLeave AtServer) :: l) s -> Alike (asks3 ++ hush ++ CX (XLeave AtServer) :: l) -> Prompt_from (asks3 ++ hush ++ [CX (XLeave AtServer)]) l -> Core (Conn3 (asks3 ++ hush ++ CX (XLeave AtServer) :: l)).
 Proof.
-  intros R Sd P. apply (core3_is _ _ R Sd). set (t0 := asks3 ++ hush ++ [CX (XLeave AtServer)]). assert (E : asks3 ++ hush ++ CX (XLeave AtServer) :: l = t0 ++ l) by (unfold t0; rewrite <- !app_assoc; reflexivity).
+  intros R Sd P. refine (unmet_core _ _ R Sd _ _). 2: { replace (asks3 ++ hush ++ CX (XLeave AtServer) :: l) with ((asks3 ++ hush ++ [CX (XLeave AtServer)]) ++ l) in * by (rewrite <- !app_assoc; reflexivity). apply turn_more; [apply in_turn; vm_compute; reflexivity|].
+    intros i. destruct (quiet_after _ _ AtServer (goes_ (asks3 ++ hush ++ [CX (XLeave AtServer)]) ltac:(vm_compute; reflexivity)) ltac:(vm_compute; reflexivity) _ _ R) as [_ Q]. destruct (Q i) as (Q1 & _). rewrite xs_app, said_app in Q1. rewrite <- (app_nil_r (said AtServer i (xs (asks3 ++ hush ++ [CX (XLeave AtServer)])))) in Q1 at 2. exact (app_inv_head _ _ _ Q1). }
+  set (t0 := asks3 ++ hush ++ [CX (XLeave AtServer)]). assert (E : asks3 ++ hush ++ CX (XLeave AtServer) :: l = t0 ++ l) by (unfold t0; rewrite <- !app_assoc; reflexivity).
   assert (R0 : CRun t0 (state_ t0)) by (apply goes_; vm_compute; reflexivity). pose proof R as R1. rewrite E in R1. destruct (quiet_after _ _ AtServer R0 ltac:(vm_compute; reflexivity) _ _ R1) as [_ Q]. destruct (Q 0) as (Q1 & Q2 & Q3).
   apply hush_unmet; [exact Sd| |rewrite E, Q1; vm_compute; reflexivity|rewrite E; intros [_ I]; apply Q3 in I; revert I; no_in].
   intros who i a b Ea. destruct a as [|e a]; [discriminate Ea|]. injection Ea as <- Ea. specialize (P _ _ _ _ Ea). unfold t0 in P. rewrite <- !app_assoc in *. exact P.
@@ -136,7 +138,7 @@ Qed.
 Theorem then_right : ran3 turner3 (both3 0 (hush ++ [fin_ 0])) /\ InStep3 (both3 0 (hush ++ [fin_ 0])) /\ Core (All3 (both3 0 (hush ++ [fin_ 0]))) /\ ~ Justified3 (conn_ (both3 0 (hush ++ [fin_ 0]))).
 Proof.
   assert (Sd : Alike (asks3 ++ hush ++ [fin_ 0])) by (intros []; sound3). assert (R : ran3 turner3 (both3 0 (hush ++ [fin_ 0]))) by (apply hush_ran; auto). pose proof (own_in_step _ R) as I. split; [exact R|]. split; [exact I|]. split; [|rewrite both3_conn; exact (proj1 (proj2 (hush_groundless _)))]. destruct R as (s & R).
-  refine (via3_core _ _ _ _ _ R _ I). unfold Dn3. rewrite both3_conn. apply (core3_is _ _ (goes_ (asks3 ++ hush ++ [fin_ 0]) ltac:(vm_compute; reflexivity)) Sd).
+  refine (via3_core _ _ _ _ _ R _ I). unfold Dn3. rewrite both3_conn. apply (core3_is _ _ (goes_ (asks3 ++ hush ++ [fin_ 0]) ltac:(vm_compute; reflexivity)) Sd); [apply in_turn; vm_compute; reflexivity|].
   apply hush_unmet; [exact Sd| |vm_compute; reflexivity|intros [_ N]; revert N; no_in]. intros who i a b E. destruct a as [|e [|e1 a]]; discriminate E.
 Qed.
 
@@ -173,8 +175,8 @@ Theorem regress3 : Secure3 origin2 (both3 0 replies3) /\ Secure3 origin2 (both3 
   forall l, l = [say_d 0; fin_ 0] \/ l = [fin_ 0] \/ l = [CX (XReset AtServer 0)] -> conn_ (both3 0 (hush ++ l)) = hurried l /\ ~ Secure3 origin2 (both3 0 (hush ++ l)).
 Proof.
   split; [|split; [|split]].
-  - destruct both3_right as ((s & R) & I & _). apply (secure3_is _ _ _ _ _ R (both3_straight 0 _)); [rewrite both3_conn; exact both3_sound|]. split; [exact I|]. rewrite both3_conn. apply groundsb_right. vm_compute. reflexivity.
-  - destruct short3_run as (s & R). apply (secure3_is _ _ _ _ _ R (both3_straight 0 _)); [rewrite both3_conn; exact cut_sound|]. split; [exact (proj1 short3_in_step)|]. rewrite both3_conn. apply groundsb_right. vm_compute. reflexivity.
+  - destruct both3_right as ((s & R) & I & _). apply (secure3_is _ _ _ _ _ R (both3_straight 0 _)); [rewrite both3_conn; exact both3_sound|rewrite both3_conn; apply in_turn; vm_compute; reflexivity|]. split; [exact I|]. rewrite both3_conn. apply groundsb_right. vm_compute. reflexivity.
+  - destruct short3_run as (s & R). apply (secure3_is _ _ _ _ _ R (both3_straight 0 _)); [rewrite both3_conn; exact cut_sound|rewrite both3_conn; apply in_turn; vm_compute; reflexivity|]. split; [exact (proj1 short3_in_step)|]. rewrite both3_conn. apply groundsb_right. vm_compute. reflexivity.
   - intros [C _]. exact (proj2 both3_wrong C).
   - intros l H. split; [rewrite both3_conn; unfold hurried, hush, hush0; rewrite <- !app_assoc; reflexivity|]. intros (_ & _ & J & _). rewrite both3_conn in J. exact (proj1 (proj2 (hush_groundless l)) J).
 Qed.
@@ -195,13 +197,13 @@ Proof. intros I S [|j] fs' E; [injection E as <-; eauto|discriminate E]. Qed.
 Theorem late_run : CRun late (state_ late) /\ Alike late /\ Prompted late /\ Core (Conn3 late) /\ CRun first_ (state_ first_) /\ Justified3 first_ /\ Core (Conn3 first_).
 Proof.
   assert (R : CRun late (state_ late)) by (apply goes_; vm_compute; reflexivity). assert (R' : CRun first_ (state_ first_)) by (apply goes_; vm_compute; reflexivity). assert (Sd : Alike late) by (intros []; sound3). assert (Sd' : Alike first_) by (intros []; sound3).
-  assert (P : Prompted late) by (apply promptb_right; vm_compute; reflexivity). assert (J : Justified3 first_) by (apply groundsb_right; vm_compute; reflexivity). split; [exact R|]. split; [exact Sd|]. split; [exact P|]. split; [exact (conn3_core _ _ R Sd P)|]. split; [exact R'|]. split; [exact J|exact (just_core _ _ R' Sd' J)].
+  assert (P : Prompted late) by (apply promptb_right; vm_compute; reflexivity). assert (J : Justified3 first_) by (apply groundsb_right; vm_compute; reflexivity). split; [exact R|]. split; [exact Sd|]. split; [exact P|]. split; [refine (conn3_core _ _ R Sd P _); apply in_turn; vm_compute; reflexivity|]. split; [exact R'|]. split; [exact J|refine (just_core _ _ R' Sd' _ J); apply in_turn; vm_compute; reflexivity].
 Qed.
 Lemma undecoded_early l : ~ Justified3 (learnt ++ CDone AtClient 0 :: l).
 Proof.
   intros J. destruct (J false 0 learnt l eq_refl eq_refl) as (_ & d & D & K & _). apply (K 0 5). replace (heard (rd false) 0 (xs learnt)) with [unit0] by (vm_compute; reflexivity). cbn [place]. rewrite (none_decoded learnt d ltac:(undecoded) D 0). now left.
 Qed.
-Theorem late_apart : ~ Justified3 late /\ (forall m, ~ Done_says false 0 learnt m) /\ Late_says false 0 learnt late (0, 5, true, true) /\ Conn3 late (Says (claim3 0 false (0, 5, true, true))).
+Theorem late_apart : ~ Justified3 late /\ (forall m, ~ Done_says false 0 learnt m) /\ Late_says false 0 learnt late (0, 5, true, true) /\ Conn3 late (Says (claim3 true 0 false (0, 5, true, true))).
 Proof.
   assert (E : late = learnt ++ CDone (rd false) 0 :: [dec_h 0]) by reflexivity. assert (U : forall s fs f j, stream s = 0 -> ~ In (XDec AtClient (Deliver s fs f) j) (xs learnt)) by undecoded. split; [|split; [|split]].
   - exact (undecoded_early [dec_h 0]).
@@ -228,7 +230,7 @@ Proof.
   assert (R : CRun soon_ended (state_ soon_ended)) by (apply goes_; vm_compute; reflexivity). assert (Sd : Alike soon_ended) by (intros []; sound3). assert (E : soon_ended = before_ ++ CDone (rd false) 0 :: [dec_h 0; CX (XReset AtServer 0)]) by reflexivity. assert (N : ~ In (CEnd AtClient 0) before_) by no_in.
   split; [exact R|]. split; [exact Sd|]. split; [|split].
   - intros C. assert (D : Decodes AtClient 0 (xs soon_ended) (fun j => match j with 0 => Some fs0 | _ => None end)) by (apply (one_decoded soon_ended fs0 (sec_ 0 blk_ok) None); [is_in|vm_compute; reflexivity]).
-    destruct (proj1 (core3_is _ _ R Sd) C false 0 before_ _ _ 0 5 eq_refl E N D ltac:(vm_compute; now left)) as (_ & Ng). apply Ng. split; [no_in|is_in].
+    destruct (core_unmet _ _ R Sd C false 0 before_ _ _ 0 5 eq_refl E N D ltac:(vm_compute; now left)) as (_ & Ng). apply Ng. split; [no_in|is_in].
   - intros m. apply not_said; [undecoded|vm_compute; reflexivity].
   - intros J. exact (N (proj1 (J false 0 _ _ eq_refl E))).
 Qed.
@@ -238,7 +240,7 @@ Proof.
   assert (R : CRun unread_end (state_ unread_end)) by (apply goes_; vm_compute; reflexivity). assert (Sd : Alike unread_end) by (intros []; sound3). assert (E : unread_end = before_ ++ CDone (rd false) 0 :: [fin_ 0]) by reflexivity. assert (N : ~ In (CEnd AtClient 0) before_) by no_in.
   assert (L : forall m, ~ Late_says false 0 before_ unread_end m).
   { intros m (d & D & I). replace (heard (rd false) 0 (xs before_)) with [unit0] in I by (vm_compute; reflexivity). cbn [place msgs spans3] in I. rewrite (none_decoded unread_end d ltac:(undecoded) D 0) in I. exact I. }
-  split; [exact R|]. split; [exact Sd|]. split; [|split; [exact L|split; [intros J; exact (N (proj1 (J false 0 _ _ eq_refl E)))|no_in]]]. apply (core3_is _ _ R Sd). intros up i t1 t2 d f z Rq E1 Nc D I. exfalso.
+  split; [exact R|]. split; [exact Sd|]. split; [|split; [exact L|split; [intros J; exact (N (proj1 (J false 0 _ _ eq_refl E)))|no_in]]]. apply (core3_is _ _ R Sd); [apply in_turn; vm_compute; reflexivity|]. intros up i t1 t2 d f z Rq E1 Nc D I. exfalso.
   assert (Q : t1 = before_ /\ up = false /\ i = 0).
   { assert (G : forall l t0 who j t3, l = t0 ++ CDone who j :: t3 -> forall l0, promptb l0 l = true -> In (CEnd who j) (l0 ++ t0)) by (intros l t0 who j t3 -> l0 H; revert l0 H; induction t0 as [|e t0 IH]; intros l0 H; cbn [app promptb] in H; apply andb_true_iff in H as [H1 H2]; [rewrite app_nil_r; apply existsb_exists in H1 as ([x|w k|w k] & I1 & K); try discriminate K; apply andb_true_iff in K as [K1 K2]; apply same_side_iff in K1 as ->; apply Nat.eqb_eq in K2 as ->; exact I1|specialize (IH _ H2); apply in_or_app; cbn in IH; destruct IH as [->|I1]; [right; now left|apply in_app_or in I1 as [I1|I1]; [now left|right; now right]]]).
     pose proof E1 as E2. unfold unread_end in E2. apply app_eq_app in E2 as (x & [[A B]|[A B]]); destruct x as [|e x].
