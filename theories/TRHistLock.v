@@ -15,7 +15,7 @@
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder TRHistDesync TRHistRsp TRNeed RSer.
-From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock.
+From FvHttp Require HFXProxy HFExpectConnEx HFSwitchEx TRVia2 TRConn3 TRPledge TRGate TRLife TRRelock TRHistSame.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -204,3 +204,11 @@ Example l_relock r cc sc : (forall t, Only_line t -> ~ P_line (TRPledge.Wire_ r 
   (~ P_stray (TRPledge.Wire_ r cc sc stray_) /\ P_line (TRPledge.Wire_ r cc sc stray_) /\ P_answer (TRPledge.Wire_ r cc sc stray_) /\ P_cross (TRPledge.Wire_ r cc sc stray_) /\ P_life (TRPledge.Wire_ r cc sc stray_) /\ P_out (TRPledge.Wire_ r cc sc stray_)) /\
   (~ P_out (TRPledge.Wire_ r cc sc out_) /\ P_line (TRPledge.Wire_ r cc sc out_) /\ P_answer (TRPledge.Wire_ r cc sc out_) /\ P_cross (TRPledge.Wire_ r cc sc out_) /\ P_stray (TRPledge.Wire_ r cc sc out_) /\ P_life (TRPledge.Wire_ r cc sc out_)).
 Proof. exact (conj (TRRelock.relock_line r cc sc) (conj (TRRelock.relock_answer r cc sc) (conj (TRRelock.relock_stray r cc sc) (TRRelock.relock_out r cc sc)))). Qed.
+(** The same octets, read as they were meant. *)
+Example d_fine t : TRHistSame.Fine t <-> Core (Wire t) /\ ~ Desync (deeds1 t) /\ forall r cc sc, Core (TRPledge.Wire_ r cc sc t). Proof. reflexivity. Qed.
+Example l_same : let t1 := TRHistSame.whole_ q1 (bare q1) u1 in let t2 := TRHistSame.whole_ q2 (bare q2) u2 in let t4 := TRHistSame.whole_ q4 (bare q4) u4 in let t7 := TRHistSame.whole_ q7 q7' u7 in
+  ((exists b, WRun as_is (kstd cl2) length_first cl2 px t1 b) /\ TRHistSame.Fine t1) /\ ((exists b, WRun in_pieces (kstd cl2) chunk_first cl2 px t2 b) /\ TRHistSame.Fine t2) /\
+  ((exists b, WRun strictly (kstd cl2) TRHistSame.trailer_both cl2 px t4 b) /\ TRHistSame.Fine t4) /\ ((exists b, WRun as_is (kstd cl2) TRHistSame.blank_ends cl2 px t7 b) /\ TRHistSame.Fine t7).
+Proof. exact (conj TRHistSame.same_length (conj TRHistSame.same_pieces (conj TRHistSame.same_trailer TRHistSame.same_head))). Qed.
+Example l_same_client : let sent := filter TRHistSame.by_client in sent (TRHistSame.whole_ q1 (bare q1) u1) = sent cl_te_ /\ sent (TRHistSame.whole_ q2 (bare q2) u2) = sent te_cl_ /\ sent (TRHistSame.whole_ q4 (bare q4) u4) = sent te_te_ /\ sent (TRHistSame.whole_ q7 q7' u7) = sent header_.
+Proof. exact TRHistSame.same_client. Qed.

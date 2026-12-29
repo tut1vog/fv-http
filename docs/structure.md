@@ -1001,6 +1001,7 @@
 | `theories/TRNeed.v` | SD-2.0-X-A：没有历史见证的分量在单条连接上的独立必要性：`k_stray`、`k_out` 必要，`k_life` 在单条 HTTP/1.1 连接上总成立；相应的正常执行 |
 | `theories/TRLife.v` | SD-2.0-X-A：`k_life` 在 HTTP/1.1、HTTP/2、HTTP/3 与代理组合上由其余五项推出；脱离执行时不能推出 |
 | `theories/TRRelock.v` | SD-2.0-X-A：在带边界承诺的提取上，四个必要性见证仍各自仅违反一项 |
+| `theories/TRHistSame.v` | SD-2.0-X-A：同样的不合规报文由读法一致的服务端读取：核心成立，没有失步 |
 | `theories/TRHistOrder.v` | SD-2.0-X-A：响应为别的请求生成；仅违反 `k_answer` 的失步执行与对照 |
 | `theories/TRHistLock.v` | SD-2.0-X-A：登记所用定理、机制定义与核心条件的固定类型（冻结） |
 | `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
