@@ -13,7 +13,7 @@
       in hand as the answer to a request that is on its way, and is given
       for it ([TRLinkedEx.idler]).  The core holds; there is a desync. *)
 From Stdlib Require Import String List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFFlowEx HFExpectConnEx HFInterleave HFInterleaveEx HFXRun HFXInst HFXProxy HFXHops HFXLink HFXPairEx HFXBack HFXBackH1 QARead QAKeep QAPair QABound TREnds TRBook TRSafe TRCommon TRHop TRStand TROrigin TRActual TRSurplusEx TRNumber TRCheck TRCross TRTalk TRNineEx TRBack TRBackKinds TRActualEx TRLinkedEx TRDesync TRDesyncVia.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFFlowEx HFExpectConnEx HFInterleave HFInterleaveEx HFXRun HFXInst HFXProxy HFXHops HFXLink HFXPairEx HFXBack HFXBackH1 QARead QAKeep QAPair QABound TREnds TRBook TRSafe TRCommon TRHop TRStand TROrigin TRActual TRSurplusEx TRNumber TRCheck TRCross TRTalk TRNineEx TRBack TRBackKinds TRWholeEx TRActualEx TRLinkedEx TRDesync TRDesyncVia.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
@@ -163,4 +163,32 @@ Proof.
     + intros m i c p q o G A (q' & A' & S). apply turned_gives in G as (-> & -> & E). injection E as -> ->. rewrite U in A'. apply turned_made in A' as ->. destruct S as (x & I & _ & _ & O). assert (E : map (fun y => sn_src y) (sends_b tb) = [Some 0]) by (vm_compute; reflexivity). apply (in_map (fun y => sn_src y)) in I. rewrite E in I. destruct I as [I|[]]. rewrite <- I in O. vm_compute in O. now injection O.
     + intros m i src a G _. apply turned_gives in G as (-> & _ & _). exists (true, 0). rewrite W. refine (W_for _ x0 true false 0 (len ga) _ _); vm_compute; auto.
     + intros (m & i & c & p & a & G & _ & M). apply turned_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in M. remember (up_ev 0 turned) as l0 eqn:El. inversion M as [| | | | | | | |g l w I L| | |]. rewrite El in I, L. vm_compute in I. destruct I as [I|[I|[]]]; injection I as <- <- <-; vm_compute in L; discriminate L.
+Qed.
+
+(** ** A response to nothing, given as an answer *)
+Local Abbreviation ti m := (map (ev1 cx origin_idle F) (idler m)).
+Local Opaque idler.
+Lemma idler_gives (m : bytes) p i src : GivenB F (h1_back cx origin_idle) Stood1_ rsp_at1 (ti m) p i src -> p = (false, 0) /\ i = 0 /\ src = Some (1, (false, 0)).
+Proof. intros (x & s & I & (-> & _) & -> & ->). vm_compute in I. destruct I as [I|[]]. injection I as <- <-. split; [reflexivity|]. split; vm_compute; reflexivity. Qed.
+Lemma idler_made (m : bytes) p q : ~ Wire (up_ev 1 (idler m)) (Answers p q).
+Proof. intros A. apply wire_answers in A as (g & l & w & a & n & I & L & _). vm_compute in I. destruct I as [I|[]]. injection I as <- <- <-. vm_compute in L. discriminate L. Qed.
+Theorem idle_astray : exists m s, BRun (plan1 cx origin_idle F eager) jfresh (ti m) s /\ core11 cl2 px cx origin_idle (ti m) /\ Desync (deeds11 cl2 px cx origin_idle (ti m)) /\ astray11 cl2 px cx origin_idle (ti m).
+Proof.
+  destruct (HFDuplex.answers_for ([] : bytes)) as (m & Am). exists m. destruct (idler_run m Am) as (s & R). pose proof (into_b _ _ _ _ _ _ _ R) as Rb. eexists. split; [exact Rb|]. destruct (same_wires _ _ _ _ _ _ _ R) as (W & U).
+  pose proof (qa_pair_down _ _ _ _ _ _ _ _ _ (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as Rd. pose proof Rd as Rd'. apply run_std in Rd'.
+  assert (As : astray11 cl2 px cx origin_idle (ti m)).
+  { exists (false, 0), 0, 1, (false, 0), (true, 0). split; [|split].
+    - exists pass_g, (OfHand 0). split; [vm_compute; auto|]. split; [split; [reflexivity|vm_compute; lia]|]. split; vm_compute; reflexivity.
+    - rewrite W. eexists _, 0. split; [exact Rd|]. split; [|reflexivity]. refine (stand_label (std px) cl2 px (solid_std px) (stops_std px) _ _ pass_g 0 (len ga) Rd _ _); [vm_compute; auto|vm_compute; reflexivity].
+    - rewrite U. refine (H_unasked (up_ev 1 (idler m)) late_g true false _ _); [vm_compute; auto|vm_compute; reflexivity]. }
+  split; [|split; [exact (astray_real _ _ _ _ _ As)|exact As]].
+  assert (Cu : forall c, Core (Wire (up_ev c (idler m)))).
+  { intros c. destruct (qa_pair_each _ _ _ _ _ _ _ _ _ c (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Ru). apply run_std in Ru. apply (fair_by _ _ _ _ Ru). destruct c as [|[|c]]; vm_compute; reflexivity. }
+  refine (clash_free _ _ _ _ _ (run_down F (h1_back cx origin_idle) (plan1 cx origin_idle F eager) jfresh Wire Stood1_ (Asked1_ cl2 px) req1 req_at1 rsp_at1 (down1_ok cl2 px) _ _ Rb) (run_up F (h1_back cx origin_idle) (plan1 cx origin_idle F eager) jfresh Wire req_at1 req1 (up1_ok cx origin_idle) _ _ Rb) _).
+  split; [rewrite W; apply (fair_by _ _ _ _ Rd'); vm_compute; reflexivity|]. split; [|split].
+  - intros c. rewrite U. exact (Cu c).
+  - intros p i c r q o G _ (q' & A' & _). apply idler_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in A'. destruct (idler_made _ _ _ A').
+  - intros p i c r x y G _ Y _ Ey _ Uy _. apply idler_gives in G as (_ & _ & E). injection E as -> ->. rewrite U in Y.
+    destruct (qa_pair_each _ _ _ _ _ _ _ _ _ 1 (proj2 (qa_pair_std _ _ _ _ _ _ _) R)) as (b & Ru). assert (Ig : exists w, In (late_g, true, w) (gives_ (up_ev 1 (idler m)))) by (eexists; vm_compute; left; reflexivity). destruct Ig as (w & Ig). unfold c_at in Ey. injection Ey as E1 E2.
+    exact (claim_last _ _ _ (solid_std origin_idle) _ _ late_g true w y Ru (Cu 1) Ig Y E1 E2 Uy).
 Qed.
