@@ -157,7 +157,10 @@ Theorem two_histories : exists (hw hc : nat -> str unit), SDOM hw 10 /\ SDOM hc 
   (* nginx sends the last octet *)
   flat_map (fun i => marks_of unit (hw i) (hw (S i))) (seq 0 9) = [KStart 0; KMore [x68]; KMore [x69]; KDone 0] /\ st_c unit (hw 9) = None /\ st_out unit (hw 9) = 119 /\ st_out unit (hw 10) = 120 /\ length (the (hw 9)) = 120 /\
   (* nginx closes *)
-  flat_map (fun i => marks_of unit (hc i) (hc (S i))) (seq 0 9) = [KStart 0; KMore [x68]; KStop 0] /\ begun unit (hc 9) = true /\ st_got unit (hc 9) = 119 /\ st_c unit (hc 9) = Some (cp 1) /\ st_fate unit (hc 9) = Cut /\ st_shut unit (hc 9) = true /\ st_ceof unit (hc 9) = true.
+  flat_map (fun i => marks_of unit (hc i) (hc (S i))) (seq 0 9) = [KStart 0; KMore [x68]; KStop 0] /\ begun unit (hc 9) = true /\ st_got unit (hc 9) = 119 /\ st_c unit (hc 9) = Some (cp 1) /\ st_fate unit (hc 9) = Cut /\ st_shut unit (hc 9) = true /\ st_ceof unit (hc 9) = true /\
+  (* the programs at the end of each way *)
+  (exists p f n, hw 9 = Whole unit p /\ t_e unit (pl_t unit p) = St2 f NP n /\ pl_out unit p = 119 /\ t_k unit (pl_t unit p) = Cli (firstn 119 (p_out (at_ NP))) [] /\ pl_shut unit p = false /\ pl_ceof unit p = false) /\
+  (exists p f n, hc 9 = Str p (Some (cp 1)) T1 T1 Cut true true /\ t_e unit (pl_t unit p) = St2 f (N 4) n).
 Proof.
   destruct half_env as (f & m0 & s0 & p1 & t2 & t3 & tc & Rp & Tp & Kp & Up & Eo & Sh & Ce & Lo & (S2 & T2 & K2) & (S3 & T3 & K3) & (Sc & Tc & Kc) & (E1 & E2 & E3 & Ec) & Hc).
   destruct p1 as [t up eof out sh cl ce]. cbn [pl_t pl_up pl_eof pl_out pl_shut pl_ceof] in *. subst up eof sh ce.
@@ -276,7 +279,9 @@ Proof.
   exists (fun k => nth k [a0; a1; a2; a3; a4; a5; a6; a7; a8; a9; a10] a0), (fun k => nth k [a0; a1; a2; a3; a4; c5; c6; c7; c8; c9] a0).
   split; [exact Dw|]. split; [exact Dc|]. split; [intros k Lk; do 5 (destruct k as [|k]; [reflexivity|]); lia|]. split; [exists p, f, m0, s0; split; [reflexivity|]; split; [reflexivity|]; split; [reflexivity|exact Tp]|].
   cbn [seq flat_map nth]. rewrite M01, M12, M23, M34, M45, M56, M67, M78, M89, Mc5, Mc6, Mc7, Mc8, Mc9.
-  split; [unfold a4; apply B0; exact Lt25|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [unfold text, a9, Whole; cbn [st_p st_c]; rewrite app_nil_r; change (length (p_out (p_of unit (h_s unit (t_e unit t7)))) = 120); rewrite (prog_at _ _ _ _ T7); exact P6|]. split; [reflexivity|]. split; [unfold c9; apply Bqb; exact Lt25|]. repeat split; reflexivity.
+  split; [unfold a4; apply B0; exact Lt25|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [unfold text, a9, Whole; cbn [st_p st_c]; rewrite app_nil_r; change (length (p_out (p_of unit (h_s unit (t_e unit t7)))) = 120); rewrite (prog_at _ _ _ _ T7); exact P6|]. split; [reflexivity|]. split; [unfold c9; apply Bqb; exact Lt25|]. do 5 (split; [reflexivity|]).
+  split; [exists p7, f, (head_n s0 m0 true true [] HccFeedWit.fin1 i2 EA k2); split; [reflexivity|]; split; [exact T7|]; split; [reflexivity|]; split; [cbn [pl_t p7]; unfold t7; cbn [t_k]; rewrite K5'; reflexivity|split; reflexivity]|].
+  exists qb, f, (nCut m0 s0). split; [reflexivity|exact Tc].
 Qed.
 
 (** ** One joint execution, and its two ways to go on (IV989) *)
@@ -299,7 +304,7 @@ Theorem joint_two_ways : exists hw hc J Jw Jc, SDOM hw 10 /\ SDOM hc 9 /\ SJREL 
   marks (dn Jc 9) = [KStart 0; KMore [x68]; KStop 0] /\ (exists b op, GRuns (client_exec ck sd hr Jc 9) (mkIst b (HXGrow.Stopped op)) /\ length (op_body op) = 1) /\ (exists b x, GRuns (client_exec ck sd hr Jc 9) (mkIst b x) /\ HFClientConn.c_end (fst b) = EFin) /\
   ins ToClient (wire (dn Jc 9)) = ins ToClient (wire (dn J 4)).
 Proof.
-  destruct two_histories as (hw & hc & Dw & Dc & Sm & (p & f & m0 & s0 & W4 & W0 & W1' & Tp) & Bg4 & M4 & M9 & N9 & O9 & O10 & L9 & Mc & Bc & G9 & C9 & F9 & Sh9 & Ce9).
+  destruct two_histories as (hw & hc & Dw & Dc & Sm & (p & f & m0 & s0 & W4 & W0 & W1' & Tp) & Bg4 & M4 & M9 & N9 & O9 & O10 & L9 & Mc & Bc & G9 & C9 & F9 & Sh9 & Ce9 & _).
   assert (D4 : SDOM hw 4) by (eapply sdom_front; [exact Dw|lia]).
   assert (X : exists J, SJREL hw 4 J) by (eapply sjoint_there; [..|exact D4]; facts). destruct X as (J & A).
   assert (Xw : exists Jw, SExtends J Jw /\ SJREL hw 10 Jw) by (eapply sjoint_on; [..|exact A|exact Dw|intros k _; reflexivity|lia]; facts). destruct Xw as (Jw & Ew & Aw).
