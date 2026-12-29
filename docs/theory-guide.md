@@ -730,6 +730,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. HTTP/2：先读 `theories/RefH2Run.v` 的 `next_out`、`hear` 和 `pump`，再读 `RefH2Conform.Http2` 的各字段和例子 `RefH2Ex.two_streams_served`，内部失败的排除读 `RefH2Safe.well`，放弃连接的分类读 `theories/RefH2Fault.v` 的 `breach`。封闭系统读 `RefH2Pair.closed`、`RefH2Origin` 的 `traced` 和 `RefH2Closed` 的 `Closed2`，例子在 `theories/RefH2Flows.v`。
 5. HTTP/3：先读 `theories/RefH3Run.v` 的 `running_step` 和 `RefH3Mind` 的 `lane`，再读 `RefH3Safe.sound`、`RefH3Conform.Facts3` 的各字段和 `RefH3Acts.Http3`。放弃连接读 `RefH3Fault.ground`，输入族读 `RefH3Support` 的 `script_ok` 和 `supplied`，来源读 `RefH3Origin`，封闭系统读 `RefH3Pair` 的 `brings`、`closed3` 和 `RefH3Closed` 的 `Closed3`，例子在 `theories/RefH3Ex.v`。取消、复位与 GOAWAY 读 `RefH3Wide` 的 `wide3`、`RefH3Life` 的 `Wide3` 和 `RefH3Through`。动态表读 `RefH3Dynamic` 的 `dyn3_did`、`RefH3Press.press`、`RefH3Joint.joined`，双端模拟读 `RefH3Twin.deep3`、`RefH3Deep.mirrored`，结论读 `RefH3Finish` 的 `Deep3`，任意对端读 `RefH3Any` 的 `Input3`、`Dynamic3` 和 `RefH3Blame.told_off`，公平调度读 `RefH3Fair`，例子在 `theories/RefH3DeepEx.v`。
 6. [`ref/TRUST.md`](../ref/TRUST.md)：从定理到进程需要相信的内容，适配层的五条约定，QUIC 与 HTTP/3 的分工。
+- 想描述写出不合规请求的客户端或代理：读 [`hf-x-g1.md`](hf-x-g1.md)。先读第一节的参数与第三节的对应，再读 `theories/HXWrite.v` 的 `WStep`、`write_back` 与 `writes`；最小见证从 `theories/HXWriteEx.v` 的 `one_for_two` 读起。
 - 想知道已证符合规约的实现在统一安全定义下怎样裁决：读 [`rs-v1.md`](rs-v1.md)。先读 `theories/RSLedger.v` 的 `book`、`observed` 与 `Linked`，再读 `theories/RSH1.v` 或 `theories/RSH3.v` 中两本账的定义，最后读 `theories/RSEx.v` 的 `cut_head_apart`。状态码与裁决的关系读 [`rs-ii-v1.md`](rs-ii-v1.md) 与 `theories/RSStatusEx.v`。历史怎样才算忠实、裁决为何唯一，读 [`rs-iii-v1.md`](rs-iii-v1.md) 与 `theories/RSFaithful.v`。同一批执行在 HCC-X 与 SD-TR 下的裁决有何不同，读 [`rs-iv-v1.md`](rs-iv-v1.md) 与 `theories/RSApart.v`。只有用户与代理的记录时能判定什么，读 [`rs-v.md`](rs-v.md) 与 `theories/RSBlind.v`。要用 REF 检验新的候选，读 [`rs-vi.md`](rs-vi.md) 与 `theories/RSRegress.v`。登记怎样由执行证明属实，读 [`rs-judge.md`](rs-judge.md) 与 `theories/RSGround.v` 的 `Mirror`。
 
 ### 往返执行
@@ -777,6 +778,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
 - 想看一条真正载有请求与响应的 HTTP/3 执行：读 `theories/HSH3One.v` 的 `one_request_carried_whole`（一条语句收齐），再按 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md) 第四节看它停在哪里——字段一致是构造如此，不是被执行强制。
 - 想确认见证没有被内容相等或顺序巧合掩盖：读 `theories/HSH3Two.v` 的 `two_requests_reverse_order` 与 `answered_in_reverse`，字段块的可解析性读 `blocks_parse`，再看 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md) 第七节——归属为什么仍然没有建立。
+- 想知道 HS 的分帧条件与 SD-2.0 统一核心是什么关系：读 `theories/HSBlind.v` 的 `head_known_ends`（HS 的条件足以给出 SD 的响应结束）、`head_known_core`（再加三项事实给出整个核心）与 `blind_without_head_known`（反过来由 SD 的见证读出 HS291 的三条否定），再看 [`hs-vi-c-blind-v1.md`](hs-vi-c-blind-v1.md) 第四节的合论与第七节的局限。
 - 想知道 HTTP/3 两端对字段的解释在什么条件下一致：读 `theories/HSH3Same.v` 的 `H3Both`（加强后的域：两端按规则出入、同一最大容量、计数在窗口内）与 `fields_as_declared`（交付的字段就是写方声明的字段），再看 [`hs-vi-c-h3same-v1.md`](hs-vi-c-h3same-v1.md) 第一节的前提与第五节「本轮没有建立什么」。
 <!-- END entry guide-paths -->
 

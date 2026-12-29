@@ -326,6 +326,8 @@
 | `theories/HFXH3End.v` | HFX90：HF-X 与 SD 共用的接收方事件 `CEnd`、`CDone`，对 `XRun` 双向保守 |
 | `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
+| `theories/HXWrite.v` | HFX93–HFX97（G1）：可替换的请求写出规则；取合规规则时与 `QARecv.RRun`、`XRun` 双向相同；任意规则下的一般性质；代理的联合执行 |
+| `theories/HXWriteEx.v` | HFX98（G1）：两端结束位置不同则 SD 核心条件不成立；不合规写法可达；一个请求被读成两个 |
 | `theories/HXRefH2.v` | HFX38：`RefH2Pair.closed` 的帧级历史 `closed_wire`、`closed_execution` |
 | `theories/HXRtUnits.v` | HFX39：`RTAbort.Run` 的 HTTP/2 一侧的流级执行 `cut_units` |
 | `theories/HXRtSettled.v` | HFX39：`RTSettled` 的历史 `desk_history`，遵守放弃且归属忠实 |
@@ -968,6 +970,13 @@
 | `theories/TRBackPlay.v` | SD-2.0-IX：由任意两条连接构造代理执行 |
 | `theories/TRBackEx.v` | SD-2.0-IX：九种组合在 HF-X 中的正反执行 |
 | `theories/TRBackH1.v` | SD-2.0-IX：两侧都是 HTTP/1.1 时与原公开接口等价 |
+| `theories/TRWhose.v` | SD2-F38：归属的依据；不可修复；与一致、来历已知的关系 |
+| `theories/TRWhoseKinds.v` | SD2-F38：三个版本的归属规则；响应可见之前请求是否必已发出 |
+| `theories/TRWhoseEx.v` | SD2-F38：来历已知而给出时没有依据的可达执行 |
+| `theories/TRWhoseStream.v` | SD2-F39：未读完就转发的归属依据；跨流与 HTTP/1.1 历史回归 |
+| `theories/TRJustVia2.v` | SD2-F40：HTTP/2 下游的 `Secure2` |
+| `theories/TRSecure.v` | SD2-F41：九种组合的统一安全条件与正反可达执行 |
+| `theories/TRFin.v` | SD2-F45：先宣告完整、后得知结束的 HTTP/3 执行；旧的事实提取为何误判 |
 | `theories/TRSettled.v` | SD2-F29：服务端作答时的方法，只取自它自己此前的事件 |
 | `theories/TRBind.v` | SD2-F28、F29：服务端何时受后续内容与终点的约束 |
 | `theories/TRBindEx.v` | SD2-F29：空内容、以关闭定界的响应，以及 HEAD 与零长度响应的登记时机 |

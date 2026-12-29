@@ -48,7 +48,7 @@
 
 - **请求**：从流的开头起，整个方向是一条消息。
 - **响应**：字段段的状态码是 1xx 时，这个字段段单独是一条临时响应；第一个不是 1xx 的字段段开始最终响应，直到流结束。
-- **结束**：最终响应只有在流结束后才是完整的。流的结束在最后一个八位组之后另占一个位置，完整的消息包含它。写方以自己的结束为准；读方以自己的宣告（`CDone`）为准，声明的范围只包括它此时读到的八位组和已经得知的结束。
+- **结束**：最终响应只有在流结束后才是完整的，完整的消息到最后一个八位组为止。写方以自己的结束为准；读方以自己的宣告（`CDone`）为准，声明的范围是它此时读到的八位组。读方何时得知结束不进入事实，由 `TRJust.Justified3` 检查。早先的版本让流的结束另占一个位置，会把判断正确而没有依据的宣告算作失步；修订见 [`sd2-x.md`](sd2-x.md)（SD2-F45）。
 - **扩展帧**：不属于消息，但它的切分仍被登记。
 
 **每项承诺都有作出时刻的依据。** 响应怎样切分取决于状态码，状态码在 QPACK 块里。读方读了 HEADERS 帧但还没有解码时，它只登记读到一个帧，不登记任何消息声明（`TRVia3Ex.waits3`）。这时不借用写方知道的字段。
@@ -117,12 +117,12 @@
 | 只看连接 | 不能判定 | `TRVia3Ex.blind3` |
 | 源站没有读到请求就自行发出 408，被转交给流 0 | 没有矛盾，来源未知 | `TRVia3Idle.idle3_unknown` |
 | 代理提前结束流，内容被截断 | 一致；内容不完整 | `TRVia3Ex.short3_run`、`TRVia3Ex.short3_in_step` |
-| 客户端读完字段段、尚未得知流结束就宣告完整；此后服务端继续写、结束或重置 | 失步 | `TRVia3Ex.hurry3_out` |
+| 客户端读完字段段、尚未得知流结束就宣告完整；此后服务端继续写出响应，或重置 | 失步 | `TRVia3Ex.hurry3_out` |
 | 客户端把 HEADERS 与 DATA 读成一个帧 | 失步 | `TRVia3Ex.glued3_out` |
 
 倒数第二行是可达的连接执行，最后一行不是 HF-X 的执行；两者都用来检验对独立错误的识别。对任意事件序列，切分不同、提前认定结束与种类不同都能识别（`TRConn3.cut3_out`、`TRConn3.short3_out`、`TRConn3.kind3_out`）。
 
-**过早宣告完整。** 两端读法一致的执行中，一方在得知流结束之前就宣告最终消息完整，只要发送方此后结束或重置这个方向，核心就不成立，即使没有再写出任何八位组（`TRConn3.early3_out`）。在发送方作出其中任何一个动作之前，没有与该宣告矛盾的事实，核心不报告，而且确实成立（`TRJustEx.hush_in_step`）；这时能看到的是 `Prompted` 不成立，即这项宣告没有依据。没有依据与失步是两个性质，见 [`sd2-justified.md`](sd2-justified.md)。
+**过早宣告完整。** 两端读法一致的执行中，一方在得知流结束之前就宣告最终消息完整，发送方此后又写出这条消息的内容（`TRConn3.short3_out`），或没有结束就重置这个方向（`TRConn3.early3_out`），核心就不成立。发送方恰好在那里结束时，宣告与事实相符，核心成立（`TRJustEx.then_right`）；发送方什么也没有再做时也成立（`TRJustEx.hush_in_step`）。后两种情形能看到的是 `Prompted` 不成立，即这项宣告没有依据。没有依据与失步是两个性质，见 [`sd2-justified.md`](sd2-justified.md)。
 
 见证中的 QPACK 块只用静态表，解码结果已验证（`TRVia3Ex.blocks_mean`、`TRVia3Idle.block4_means`）。
 
@@ -135,7 +135,7 @@
 | 正常结束流，内容比代理决定的短，双方分界一致；响应没有 Content-Length | `Integrity` | `TRVia3Ex.short3_in_step`、`TRVia3Ex.no_length` |
 | 同上，但声明了 Content-Length，长度不符 | `Integrity` 与 `Conform` | `TRVia3Ex.length_cut`：核心成立，HF 的 `HFH3Message.length_ok` 不成立 |
 | 尚未得知流结束就宣告完整，尚无矛盾 | 没有依据，不是失步 | `TRJustEx.hush_in_step`、`TRJustEx.hush_groundless` |
-| 同上，发送方随后继续写、结束或重置 | 没有依据，同时失步 | `TRConn3.early3_out`、`TRVia3Ex.hurry3_out` |
+| 同上，发送方随后继续写出响应，或重置 | 没有依据，同时失步 | `TRConn3.early3_out`、`TRVia3Ex.hurry3_out` |
 | 两端对结束位置理解不同 | 失步 | `TRConn3.short3_out` |
 | 截断使内容归入另一事务 | 失步 | HTTP/3 中不同事务在不同的流上，本域内不出现；归属错误由 `TRVia3.via3_wrong` 识别 |
 
