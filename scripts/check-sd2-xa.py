@@ -91,6 +91,8 @@ def tables(reg):
     t["lost"] = ["| 单元 | 保留的事实 | 丢失的事实 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if of(u) == "TP" and u["E"]["level"] == "E1"]
     t["reached"] = ["| 单元 | 执行里有的 | 还没有的 |", "| --- | --- | --- |"] + [f"| {u['id']} | {u['E']['kept']} | {u['E']['lost']} |" for u in us if u["E"]["level"] == "E2"]
     t["gaps"] = ["| 编号 | 现状 | 影响 | 依据 |", "| --- | --- | --- | --- |"] + [f"| {g} | {x['what']} | {x['blocks']} | {joint(f'`{a}`' for a in x['theorems']) or '按定义核对'} |" for g, x in reg["gaps"].items()]
+    t["parts"] = ["| 执行 | 对应的机制 | 违反的分量 | 删去 `k_line` 后 | 定理 |", "| --- | --- | --- | --- | --- |"] + [
+        f"| `{x['execution']}` | {joint(fams[f]['what'] for f in x['families'])} | {joint(f'`{c}`' for c in x['broken'])} | {'仍不成立' if x['broken'] != ['k_line'] else '其余六项都成立'} | `{x['theorem']}` |" for x in reg["parts"]]
     t["recheck"] = ["| 待定事项 | 受影响的单元与阶段 | 内容 |", "| --- | --- | --- |"] + [f"| {x['finding']} | {joint(x['stages']) or '无'} | {x['what']} |" for x in reg["recheck"]]
     return {a: "\n".join(b) for a, b in t.items()}
 
@@ -190,6 +192,10 @@ def check(reg, bench, evid, hist, doc, has, lock, more):
             if not has(t):
                 say(f"{g}: no theorem {t}")
     known = {f"{u['id']} {s['name'].split()[0]}" for u in reg["units"] for s in u["stages"]} | set(ids) | {"全部 V+ 与 V-"}
+    for x in reg["parts"]:
+        m, e = x["execution"].split(".")
+        if x["theorem"] not in fixed or not set(x["families"]) <= set(reg["families"]) or not re.search(rf"^Example {x['theorem']} .*\b{re.escape(e)}(?![\w'])", lock, re.M):
+            say(f"{x['execution']}: no fixed type says which clauses it breaks")
     for x in reg["recheck"]:
         if not set(x["stages"]) <= known:
             say(f"{x['finding']}: no such stage")
