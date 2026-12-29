@@ -909,6 +909,9 @@
 | `theories/TRMendEx.v` | SD-2.0-V：见证：放弃的六种情形、消息交错、零字节拒绝 |
 | `theories/TRSurplusEx.v` | SD-2.0-V：见证：含多余响应内容的执行 |
 | `theories/TRPairsEx.v` | SD-2.0-V：见证：完整代理还对与还错响应 |
+| `theories/TRWhole.v` | SD 2.0 的 HTTP/1.1 实例：三种结论 `Secure`、`Desync`、`Unsettled`；证据条件；逐个八位组的端到端归属 |
+| `theories/TRWholeEx.v` | SD 2.0 的 HTTP/1.1 实例：见证：过早转发、下行读取偏差 |
+| `theories/TRFace.v` | SD 2.0 的 HTTP/1.1 实例：公开接口，主要定理的完整陈述与固定的正反执行 |
 | `theories/QAFrame.v` | QA-I：HF-X 的连接上两端对请求边界的看法必然相同；读错边界的执行没有对应的 HF-X 历史 |
 | `theories/QAFinal.v` | QA-I：每个请求至多生成一条最终响应，是 HF-X 执行的定理 |
 | `theories/QAStage.v` | QA-I：到达、读头、正文读取与作答各在哪一层丢失；已到达不能当作已消费 |
