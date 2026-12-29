@@ -62,12 +62,8 @@ Theorem declared_claim l r t2 : shows_done l r -> se_whole (p2_seen r) = true ->
   exists z, Conn3 (l ++ t2) (Says (claim3 (p2_stream r) false (p2_start r, z, true, true))).
 Proof.
   intros S W N. destruct (whole_declared _ _ S W N) as (t1 & t3 & -> & S1). pose proof (proj1 S1) as Rq.
-  assert (X : exists x, Told AtClient (p2_stream r) t1 x).
-  { destruct (existsb (fun e => match e with CEnd AtClient j => j =? p2_stream r | _ => false end) t1) eqn:E.
-    - exists 1. left. split; [reflexivity|]. apply existsb_exists in E as (e & I & E). destruct e as [y|[|] j|w j]; try discriminate E. apply Nat.eqb_eq in E as ->. exact I.
-    - exists 0. right. split; [reflexivity|]. intros I. apply not_true_iff_false in E. apply E. apply existsb_exists. exists (CEnd AtClient (p2_stream r)). split; [exact I|apply Nat.eqb_refl]. }
-  destruct X as (x & X). destruct (shown_span _ _ _ true x S1) as (d & z & h & D & I & H). specialize (H N). subst h. rewrite N in I. exists z.
-  refine (N_done _ false _ t1 (t3 ++ t2) d x _ (on_request_is _ Rq) _ _ X I); [rewrite <- app_assoc; reflexivity|]. rewrite <- app_assoc, xs_app. exact (decodes_later _ _ _ _ _ D).
+  destruct (shown_span _ _ _ true 0 S1) as (d & z & h & D & I & H). specialize (H N). subst h. rewrite N in I. exists z.
+  refine (N_done _ false _ t1 (t3 ++ t2) d _ (on_request_is _ Rq) _ _ I); [rewrite <- app_assoc; reflexivity|]. rewrite <- app_assoc, xs_app. exact (decodes_later _ _ _ _ _ D).
 Qed.
 
 (** ** The other way about *)
