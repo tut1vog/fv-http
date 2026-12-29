@@ -54,6 +54,7 @@ G5 与 SD-TR 分别定义了“服务器已确定请求在哪里结束”；G4 �
 ## 三、边界
 
 - 没有证明 G4 执行中的承诺必定是放宽规则下的承诺。放宽后服务器可以给出原来不允许的响应，新增的后续可能在另一处结束。
+- **G4 与 G9 的承诺没有跨客户端的保证（登记为后续接入事项）。** `HXOrderPledge.OReader_pledge` 与 `HXGrowFact.IReader_pledge` 只考虑当前执行的后续，与 `Reader_pledge` 同属较弱的一层，不能直接用作 SD 核心条件中的 `TRPledge.Pledged`。等 SD 或 IV 实际需要时，再按 `Firm_pledge` 的方式补上。
 - 与 SD-TR 的对应只有请求方向；SD-TR 没有定义响应方向的承诺。
 - 五条规则中另外四条也被替换时，没有与 SD-TR 的对应，因为 `QARead.Run` 不表达这些执行。
 - 不判断执行是否失步。
