@@ -23,9 +23,16 @@
     - [cut_zero_no_instance]: on HS666's cancelled stream the reader has
       no instance at all, although the writer's events do assemble one.
 
-    What stays open is attribution: that the response instance on a
-    stream was generated *for* the request instance on it is still not in
-    [HFXH3Free.XRun] (F311, F312).  Safe, Viol and Gap stay OPEN. *)
+    F337 is only partly closed by this: the splitting theorems hold of a
+    direction whose events assemble to [HFH3Frames.Content], not of one
+    that ends with a trailer, uniqueness of the split is not stated, and
+    [reader_instance] keeps the field lists and the DATA payloads side by
+    side without the order the reads came in - so it is not yet a general
+    source of facts (F347-F350).
+
+    What stays open besides is attribution: that the response instance on
+    a stream was generated *for* the request instance on it is still not
+    in [HFXH3Free.XRun] (F311, F312).  Safe, Viol and Gap stay OPEN. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport HFHpackWire
