@@ -358,6 +358,8 @@ PH-39 的等待变体同样由 D+ 改为 D?，主记录不变。
 - 论文只确立一条响应归错，与它对应的是 `crossed_half`。D+ 与 H3 仍只依据论文，不依据这里的执行。
 - `TRHistOrder.credited` 对任意执行成立：为一个请求生成的响应归给另一个请求，核心就不成立；`credited_d` 独立于核心，得到 `DA_other`。
 - 内容相同时，两端的事件与正确配对的执行逐项相同（`TRHistOrder.source_tells`），只有响应来源能区分。内容相同也判为失步，是因为定义只看归属，不看危害。
+- 由此得到一条一般结论：`TRHistOrder.same_seen` 给出两端事件与终态都相同的两个执行，一个是失步，另一个不是。所以任何只看两端事件与终态的判定，都不能对全部执行判断正确（`TRHistOrder.no_judge`）。
+- 来源不会静默丢失：每个写出的响应都有一条来源事实（`TRHistOrder.source_kept`）。请求正文读完之前给出的响应还没有对应的日志项，来源取服务端正在读取的请求的起点；`TRHistOrder.early_kept` 是这样的执行。该请求随后被读完时，两处给出的起点相同，这一点没有证明。
 - 执行允许服务端按任意次序作答。RFC 9112 第 9.3.2 节不允许，这里也不表示任何软件会这样做。
 
 ## 八、执行语义缺口
@@ -448,6 +450,7 @@ G1 原状有一个一般结论（`TRHistOut.no_reader_differs`）：对执行中
 | 它们的可达执行 | `TRHistAnyEx`、`TRHistAnyH2`（后者从 HTTP/2 帧开始） |
 | 响应为别的请求生成，任意次序规则与分帧规则 | `TRHistOrder.credited`、`credited_d` |
 | 仅违反 `k_answer` 的执行，与按次序交付的对照 | `TRHistOrder.order_desync`、`turn_core`、`order_fine` |
+| 每个响应的来源都有事实；只看两端事件与终态的判定不可能都对 | `TRHistOrder.source_kept`、`no_judge` |
 | HTTP/2 前端与忽略长度的后端 | `TRHistH2.h2_zero`、`h2_zero_always` |
 | 只改变读到的请求内容，核心不变 | `TRHistView.view_sound` |
 

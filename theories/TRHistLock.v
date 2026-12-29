@@ -14,7 +14,7 @@
     The file is frozen: its hash is in the register, and
     scripts/check-sd2-xa.py checks it. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXOrder HXOrderEx TRHistOrder.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFUri HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXOctets HFXPairEx HFH2Control HFXH2Unit HFXH2Wire HFXH2Front HFXH2Ex HFXH2PairEx QARead QARecv QAPair TRBook TRCommon TRHop TRHistMech TRHistOut TRHistEx TRHistH2 TRHistView TRHistPart HXWrite TRHistAny TRHistAnyEx TRHistAnyH2 TRDesync HXReply HXPledge HXOrder HXOrderEx TRHistOrder.
 From FvHttp Require HFXProxy.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
@@ -62,8 +62,9 @@ Example d_others {E L : Type} (P : @fact E L -> Prop) : Others P = (
   (forall m b b', P (Exits m b) -> P (Exits m b') -> b = b')). Proof. reflexivity. Qed.
 Example d_five {E L : Type} (P : @fact E L -> Prop) : Others P <-> P_answer P /\ Five P. Proof. reflexivity. Qed.
 Example d_only_answer t : Only_answer t <-> ~ P_answer (Sourced t) /\ P_line (Sourced t) /\ P_cross (Sourced t) /\ P_stray (Sourced t) /\ P_kind (Sourced t) /\ P_life (Sourced t) /\ P_out (Sourced t). Proof. reflexivity. Qed.
-Example d_sourced t f : Sourced t f <-> (of_source f = false /\ Wire (plain t) f) \/ (exists g j k, Made t g (Some j) /\ nth_error (takes (plain t)) j = Some k /\ f = Answers (false, ri_at g) (true, tk_from k)) \/ (exists g, Made t g None /\ f = Stray (false, ri_at g)).
-Proof. split; [intros [f0 A B|g j k A B|g A]; eauto 8|intros [[A B]|[(g & j & k & A & B & ->)|(g & A & ->)]]; [exact (S_wire _ _ A B)|exact (S_for _ _ _ _ A B)|exact (S_none _ _ A)]]. Qed.
+Example d_sourced t f : Sourced t f <-> (of_source f = false /\ Wire (wire t) f) \/ (exists g j k, Made t g (Some j) /\ nth_error (takes (wire t)) j = Some k /\ f = Answers (false, ri_at g) (true, tk_from k)) \/ (exists g, Made t g None /\ f = Stray (false, ri_at g)) \/
+  (exists g cl f0 t1 t2, t = t1 ++ OEv (HEarly g cl f0) :: t2 /\ nth_error (takes (wire t)) (ri_group g) = None /\ f = Answers (false, ri_at g) (true, bk_pos (book_of (wire t1)))).
+Proof. split; [intros [f0 A B|g j k A B|g A|g cl f0 t1 t2 A B]; eauto 12|intros [[A B]|[(g & j & k & A & B & ->)|[(g & A & ->)|(g & cl & f0 & t1 & t2 & A & B & ->)]]]; [exact (S_wire _ _ A B)|exact (S_for _ _ _ _ A B)|exact (S_none _ _ A)|exact (S_early _ _ _ _ _ _ A B)]]. Qed.
 Example d_only_line t : Only_line t = (~ P_line (Wire t) /\ Others (Wire t)). Proof. reflexivity. Qed.
 
 (** The ways to read, and the mechanisms whose messages break the rules. *)
@@ -97,8 +98,8 @@ Example l_pieces_unmeant w h r c d t b : WRun w h r c d t b -> M_pieces_unmeant 
 Example l_length_long w h r c d t b : WRun w h r c d t b -> M_length_long t -> ~ Core (Wire t). Proof. exact (TRHistAny.length_long w h r c d t b). Qed.
 Example l_early w h r c d t b : WRun w h r c d t b -> M_early t -> ~ Core (Wire t). Proof. exact (TRHistAny.early w h r c d t b). Qed.
 Example l_two_in_one w h r c d t b : WRun w h r c d t b -> M_two_in_one t -> ~ Core (Wire t). Proof. exact (TRHistAny.two_in_one w h r c d t b). Qed.
-Example l_credited t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (plain t)) j = Some k -> nth_error (begun (plain t)) j = Some y -> qi_text y <> [] -> qi_at y = tk_from k -> ~ Core (Sourced t). Proof. exact (TRHistOrder.credited t g j i k y). Qed.
-Example l_credited_d t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (plain t)) j = Some k -> nth_error (begun (plain t)) j = Some y -> qi_at y = tk_from k -> D_attribution (deeds_s t). Proof. exact (TRHistOrder.credited_d t g j i k y). Qed.
+Example l_credited t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (wire t)) j = Some k -> nth_error (begun (wire t)) j = Some y -> qi_text y <> [] -> qi_at y = tk_from k -> ~ Core (Sourced t). Proof. exact (TRHistOrder.credited t g j i k y). Qed.
+Example l_credited_d t g j i k y : Made t g (Some j) -> Credited t g i -> ri_text g <> [] -> i <> j -> nth_error (takes (wire t)) j = Some k -> nth_error (begun (wire t)) j = Some y -> qi_at y = tk_from k -> D_attribution (deeds_s t). Proof. exact (TRHistOrder.credited_d t g j i k y). Qed.
 Example l_core_parts {E L : Type} (P : @fact E L -> Prop) : Core P <-> P_line P /\ Others P. Proof. exact (TRHistPart.core_parts P). Qed.
 Example l_links_all h r c d t b : RRun h r c d t b -> Links t b. Proof. exact (rrun_links h r c d t b). Qed.
 Example l_inside t b : Links t b -> M_inside t -> ~ Core (Wire t). Proof. exact (TRHistMech.inside t b). Qed.
@@ -145,11 +146,13 @@ Example l_h2_long : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Writt
 Proof. destruct TRHistAnyH2.too_long as (t & s & A & _ & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
 Example l_h2_split : exists (t : list (HFXProxy.pev (h2_front lim top))) s, Written (h2_front lim top) (HFXProxy.f_step (h2_front lim top)) as_is (kstd cx) (std px) cx px hst0 copies t s /\ HFXProxy.up_ev 0 t = two_one /\ M_two_in_one (HFXProxy.up_ev 0 t) /\ ~ Core (Wire (HFXProxy.up_ev 0 t)).
 Proof. destruct TRHistAnyH2.line_in_path as (t & s & A & _ & _ & B & C & D). exact (ex_intro _ t (ex_intro _ s (conj A (conj B (conj C D))))). Qed.
-Example l_order_run : (exists x, ORun (ghf cl2 origin2) each_once cl2 origin2 crossed_half x) /\ (exists x, ORun (ghf cl2 origin2) each_once cl2 origin2 crossed x) /\ (exists x, ORun (ghf cl2 origin2) each_once cl2 origin2 alike_half x) /\ (exists x, ORun (ghf cl2 origin2) each_once cl2 origin2 alike x).
+Example l_order_run : (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 crossed_half x) /\ (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 crossed x) /\ (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 alike_half x) /\ (exists x, ORun hstd (ghf cl2 origin2) each_once cl2 origin2 alike x).
 Proof. exact (conj HXOrderEx.crossed_half_run (conj HXOrderEx.crossed_run (conj HXOrderEx.alike_half_run HXOrderEx.alike_run))). Qed.
 Example l_only_answer : Only_answer crossed_half /\ Only_answer crossed /\ Only_answer alike_half /\ Only_answer alike. Proof. exact TRHistOrder.answer_alone. Qed.
 Example l_order_d : Desync (deeds_s crossed_half) /\ Desync (deeds_s crossed) /\ Desync (deeds_s alike_half) /\ Desync (deeds_s alike).
 Proof. destruct TRHistOrder.order_desync as ((_ & A & _) & (_ & B & _) & (_ & C & _) & (_ & D & _)). exact (conj A (conj B (conj C D))). Qed.
 Example l_turn : Core (Sourced straight) /\ Core (Sourced ahead) /\ ~ Desync (deeds_s straight) /\ ~ Desync (deeds_s ahead).
 Proof. exact (conj (proj1 TRHistOrder.turn_core) (conj (proj1 (proj2 TRHistOrder.turn_core)) (conj (proj1 TRHistOrder.order_fine) (proj1 (proj2 TRHistOrder.order_fine))))). Qed.
-Example l_place_blind : Core (Wire (plain crossed_half)) /\ Core (Wire (plain crossed)) /\ Core (Wire (plain alike_half)) /\ Core (Wire (plain alike)). Proof. exact TRHistOrder.place_blind. Qed.
+Example l_place_blind : Core (Wire (wire crossed_half)) /\ Core (Wire (wire crossed)) /\ Core (Wire (wire alike_half)) /\ Core (Wire (wire alike)). Proof. exact TRHistOrder.place_blind. Qed.
+Example l_source_kept hd g o c d t x r j : ORun hd g o c d t x -> Made t r (Some j) -> exists q, Sourced t (Answers (false, ri_at r) q). Proof. exact (TRHistOrder.source_kept hd g o c d t x r (Some j)). Qed.
+Example l_no_judge (J : list hev -> cconn * sconn -> Prop) : ~ forall o t x, ORun hstd (ghf cl2 origin2) o cl2 origin2 t x -> (J (HXOrder.plain t) (o_two x) <-> Desync (deeds_s t)). Proof. exact (TRHistOrder.no_judge J). Qed.
