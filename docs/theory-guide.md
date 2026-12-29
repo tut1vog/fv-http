@@ -775,6 +775,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/3 这一段在说哪些执行：先读 `theories/HSH3Dom.v` 的 `H3Dom`（域本身）与 `stream_kinds`（标识符的三组），再读 `read_is_prefix`（传输无条件承载流身份）、`units_carried`（单元切分要两端合规）与 `reading_not_carried`（读法不被承载），最后看 [`hs-vi-c-h3dom-v1.md`](hs-vi-c-h3dom-v1.md) 第二节的语义范围与第七节的局限。
 - 想知道 HTTP/3 的请求与响应对到了哪一步：读 `theories/HSH3Inst.v` 的 `DirId`（只到方向级身份）与 `exchange_is_on_a_request_stream`（只是交换定义的结构性质，实际归属 OPEN），再看 [`hs-vi-c-h3inst-v1.md`](hs-vi-c-h3inst-v1.md) 第二、三节——归属的 OPEN 项与撤回的分水岭判断，以及帧与事件之间的 QPACK。
 - 想看一条真正载有请求与响应的 HTTP/3 执行：读 `theories/HSH3One.v` 的 `one_request_carried_whole`（一条语句收齐），再按 [`hs-vi-c-h3one-v1.md`](hs-vi-c-h3one-v1.md) 第四节看它停在哪里——字段一致是构造如此，不是被执行强制。
+- 想确认见证没有被内容相等或顺序巧合掩盖：读 `theories/HSH3Two.v` 的 `two_requests_reverse_order` 与 `answered_in_reverse`，字段块的可解析性读 `blocks_parse`，再看 [`hs-vi-c-h3two-v1.md`](hs-vi-c-h3two-v1.md) 第七节——归属为什么仍然没有建立。
 <!-- END entry guide-paths -->
 
 
