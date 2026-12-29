@@ -41,6 +41,7 @@ From FvHttp Require Import HXWrite HXReply HXPledge HXGrow HXGrowFact HXGrowFram
 From IVDelta Require Import DeltaOpen DeltaGrow DeltaFlow DeltaFlowOn.
 From IVDelta Require Import DeltaJoint DeltaFlowJoint.
 From IVDelta Require Import DeltaFact.
+From FvHttp Require HFExpect.
 From IVDelta Require Import DeltaLaid DeltaFactTR.
 From FvHttp Require TRCommon TRDesync TRUnits TRTwice TRHistMade.
 
@@ -54,28 +55,36 @@ Variables (F : nat -> ifact -> Prop) (M : nat).
 Hypothesis L : Laid F M.
 Local Abbreviation Sd := (Said F).
 Local Abbreviation Dd := (Did F).
+(** All octets before [e] were sent; the server closed before that. *)
+Definition Whole_at (b : conn) (e : nat) : Prop := exists k z, F k (FSent b ToClient z) /\ e <= length z.
+Definition Cut_at (b : conn) (e : nat) : Prop := exists k z, F k (FShut b) /\ F k (FSent b ToClient z) /\ length z < e.
+Lemma cut_whole b e : Whole_at b e -> Cut_at b e -> False.
+Proof. intros (k & z & Z & Lz) (k' & z' & Sh & Z' & Lz'). pose proof (ld_shut _ _ L _ _ _ _ _ Sh Z' Z). lia. Qed.
 (** Every claim is about a request that was sent, a response that was
     generated to its end, or one that is under way. *)
 Inductive About (c : TRCommon.claim) : Prop :=
 | A_ask k b i a n : F k (FPut b i a n) -> TRCommon.c_line c = req b -> TRCommon.c_from c = a -> TRCommon.c_to c <= a + n -> TRCommon.c_last c = true ->
     (forall x, TRCommon.c_who c = Some x -> x = who b i) -> (TRCommon.c_ext c = TRCommon.Whole -> TRCommon.c_to c = a + n) -> TRCommon.c_ext c <> TRCommon.Broken -> About c
 | A_rsp k b p i a t fin : F k (FGave b p i a t fin) -> TRCommon.c_line c = rsp b -> TRCommon.c_from c = a -> TRCommon.c_to c <= a + length t -> TRCommon.c_last c = fin ->
-    TRCommon.c_who c = Some (who b i) -> (TRCommon.c_ext c = TRCommon.Whole -> TRCommon.c_to c = a + length t) -> TRCommon.c_ext c <> TRCommon.Broken -> About c
+    TRCommon.c_who c = Some (who b i) -> (TRCommon.c_ext c = TRCommon.Whole -> TRCommon.c_to c = a + length t /\ Whole_at b (a + length t)) -> (TRCommon.c_ext c = TRCommon.Broken -> Cut_at b (a + length t)) -> About c
 | A_way k g : F k (FGoing g) -> TRCommon.c_line c = rsp Front -> TRCommon.c_from c = go_at g -> TRCommon.c_to c <= go_at g + length (go_text g) -> TRCommon.c_last c = go_fin g ->
     TRCommon.c_who c = Some (who Front (go_no g)) -> TRCommon.c_ext c <> TRCommon.Whole -> (TRCommon.c_ext c = TRCommon.Broken -> go_up g = true) -> About c.
-Lemma ext_sent z s : (said_ext z s false = TRCommon.Whole -> Nat.min z s = z) /\ said_ext z s false <> TRCommon.Broken.
+Lemma ext_sent z s : (said_ext z s false = TRCommon.Whole -> Nat.min z s = z /\ z <= s) /\ said_ext z s false <> TRCommon.Broken.
 Proof. unfold said_ext. destruct (z <=? s) eqn:E; [apply Nat.leb_le in E; split; [lia|discriminate]|split; discriminate]. Qed.
 Lemma says_about c : Sd (TRCommon.Says c) -> About c.
 Proof.
   intros S. remember (TRCommon.Says c) as x eqn:Ex. destruct S; try discriminate Ex; injection Ex as <-.
-  - destruct (ext_sent (a + n) (length z)) as (E1 & E2). eapply A_ask; cbn; eauto; [lia|congruence].
+  - destruct (ext_sent (a + n) (length z)) as (E1 & E2). eapply A_ask; cbn; eauto; [lia|congruence|intros Q; exact (proj1 (E1 Q))].
   - destruct (ld_took _ _ L _ _ _ _ _ H) as (La & P & _). eapply A_ask; cbn; eauto; try lia; discriminate.
-  - destruct (ext_sent (a + length t) (length z)) as (E1 & E2). eapply A_rsp; cbn; eauto. lia.
+  - destruct (ext_sent (a + length t) (length z)) as (E1 & E2). eapply A_rsp; cbn; eauto; [lia| |intros Q; contradiction]. intros Q. destruct (E1 Q) as (E3 & E4). split; [exact E3|]. exists k, z. auto.
+  - eapply A_rsp; cbn; eauto; [lia|discriminate|]. intros _. exists k, z. auto.
   - eapply A_way; cbn; eauto; [lia|destruct (go_up g); discriminate|destruct (go_up g); [reflexivity|discriminate]].
-  - destruct (ld_read _ _ L _ _ _ _ _ _ _ H) as (t & G & ->). eapply A_rsp; cbn; eauto. discriminate.
+  - destruct (ld_read _ _ L _ _ _ _ _ _ _ H) as (t & G & ->). eapply A_rsp; cbn; eauto; [|discriminate]. intros _. split; [reflexivity|]. destruct (ld_come _ _ L) as (zf & zb & Sf & Sb & Cf & Cb & _).
+    match goal with |- Whole_at ?b _ => destruct b end; [exists M, zf; split; [exact Sf|exact (Cf _ _ _ _ _ _ H)]|exists M, zb; split; [exact Sb|exact (Cb _ _ _ _ _ _ H)]].
   - destruct (ld_framed _ _ L _ _ _ _ _ _ _ H) as (_ & t & G & Ln). eapply A_rsp; cbn; eauto; [lia|discriminate|discriminate].
 Qed.
-Ltac wrap := repeat split; intros; try (let Q := fresh in intros Q); repeat match goal with H : TRCommon.c_ext ?c = _, E : TRCommon.c_ext ?c = _ -> _ |- _ => specialize (E H) end; try contradiction; try congruence; try lia.
+Ltac fin_ := match goal with H : _ /\ Whole_at ?b ?e, K : Cut_at ?b ?e |- _ => exact (cut_whole b e (proj2 H) K) | H : _ /\ Whole_at _ _ |- _ => destruct H as (H & _); lia end.
+Ltac wrap := repeat split; intros; try (let Q := fresh in intros Q); repeat match goal with H : TRCommon.c_ext ?c = _, E : TRCommon.c_ext ?c = _ -> _ |- _ => specialize (E H) end; try contradiction; try congruence; try lia; try fin_.
 (** *** One message at one place, and one account of it *)
 Theorem line_iv : forall c d, Sd (TRCommon.Says c) -> Sd (TRCommon.Says d) -> TRCommon.Meet c d -> TRCommon.Agree c d.
 Proof.
@@ -190,6 +199,7 @@ Proof.
   - intros l a z e D. remember (TRDesync.Put l a z e) as y eqn:Ey. destruct D; try discriminate Ey; injection Ey as <- <- <- <-.
     + destruct (done_ext (a0 + n) (length z0)) as (E1 & E2). eexists. split; [eapply S_put; eassumption|]. cbn. repeat split; auto. intros Q. contradiction.
     + destruct (done_ext (a0 + length t) (length z0)) as (E1 & E2). eexists. split; [eapply S_gave; eassumption|]. cbn. repeat split; auto. intros Q. contradiction.
+    + eexists. split; [eapply S_cut; eassumption|]. cbn. repeat split. discriminate.
     + eexists. split; [eapply S_going; eassumption|]. cbn. repeat split; destruct (go_up g); intros Q; first [discriminate Q|reflexivity].
   - intros l a z v D. remember (TRDesync.Got l a z v) as y eqn:Ey. destruct D; try discriminate Ey; injection Ey as <- <- <- <-.
     + destruct (ld_took _ _ L _ _ _ _ _ H) as (La & _). eexists. split; [eapply S_took; eassumption|]. cbn. auto 8.

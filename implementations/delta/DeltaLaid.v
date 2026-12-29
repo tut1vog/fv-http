@@ -74,6 +74,7 @@ Record Laid : Prop := mkLaid {
   ld_come : exists zf zb, F M (FSent Front ToClient zf) /\ F M (FSent Back ToClient zb) /\
     (forall k p i a e fin, F k (FRead Front p i a e fin) -> e <= length zf) /\ (forall k p i a e fin, F k (FRead Back p i a e fin) -> e <= length zb) /\
     forall k m j a l b n, F k (FFramed m j a l b n) -> a + l + n <= length zb;
+  ld_shut : forall k k' c z z', F k (FShut c) -> F k (FSent c ToClient z) -> F k' (FSent c ToClient z') -> length z' <= length z;
   ld_all : forall k c w z, F k (FCame c w z) -> exists z', F k (FSent c w z') /\ length z <= length z' /\ forall x, x < length z' ->
     match w with
     | ToServer => exists i a n, F k (FPut c i a n) /\ a <= x < a + n
@@ -81,7 +82,7 @@ Record Laid : Prop := mkLaid {
     end }.
 End REC.
 Lemma laid_same (F G : nat -> ifact -> Prop) M : (forall k f, G k f <-> F k f) -> Laid F M -> Laid G M.
-Proof. intros E [l1 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17]. assert (U : forall k f, G k f -> F k f) by (intros k f; apply E). assert (V : forall k f, F k f -> G k f) by (intros k f; apply E). clear E. constructor.
+Proof. intros E [l1 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l18 l17]. assert (U : forall k f, G k f -> F k f) by (intros k f; apply E). assert (V : forall k f, F k f -> G k f) by (intros k f; apply E). clear E. constructor.
   - eauto.
   - eauto.
   - intros k c i j a n P Lj. destruct (l3 _ _ _ _ _ _ (U _ _ P) Lj) as (a' & n' & X). eauto.
@@ -98,6 +99,7 @@ Proof. intros E [l1 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17]. as
   - intros k k' k'' g m rd md j a' t' fin' R S T. destruct (l14 _ _ _ _ _ _ _ _ _ _ _ (U _ _ R) (U _ _ S) (U _ _ T)) as (k0 & X). eauto.
   - intros k c p i a t fin R. apply V. exact (l15 _ _ _ _ _ _ _ (U _ _ R)).
   - destruct l16 as (zf & zb & A1 & A2 & A3 & A4 & A5). exists zf, zb. repeat split; eauto.
+  - eauto.
   - intros k c w z R. destruct (l17 _ _ _ _ (U _ _ R)) as (z' & A1 & A2 & A3). exists z'. split; [auto|]. split; [exact A2|]. intros x Lx. specialize (A3 x Lx). destruct w.
     + destruct A3 as [(p & i & a & t & fin & X & Y)|(g & X & Y & Z)]; [left; exists p, i, a, t, fin; auto|right; exists g; auto].
     + destruct A3 as (i & a & n & X & Y). exists i, a, n. auto.
@@ -465,6 +467,34 @@ Proof.
     destruct (at_find _ _ Lc) as (p & t & Ep & Rg). unfold txs in Ep. rewrite nth_error_map in Ep. destruct (nth_error (up_items K (at_t (h k))) p) as [((i & fin) & t0)|] eqn:Ex; [|discriminate Ep]. injection Ep as <-.
     exists p, i, (at_us (txs (up_items K (at_t (h k)))) p), t0, fin. split; [|exact Rg]. apply (gave_is h M J k Back); auto.
 Qed.
+Lemma closed_wire t t' : TRun t -> TStep t t' -> closed_n (nx t) = true -> closed_n (nx t') = true /\ i_wire (x_i (nx t')) = i_wire (x_i (nx t)).
+Proof.
+  intros R S D. assert (Er : egrun K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 (t_e K t)) by (eapply t_run; exact R).
+  destruct S as [e e' n k S|e n k x S|e n k k' S]; cbn [t_e] in *; auto. destruct S as [c s l r n0 x P0|c s l r n0 s' l' S P3 P4|c s l r n0 x P0|c s l r n0 n' S P3 P4]; cbn [h_n] in *; auto.
+  assert (Xr : xrun Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects true n0) by (change n0 with (h_n K (Est K c s l r n0)); eapply early_order; eassumption).
+  assert (X : length (j_lives (x_j n')) = length (j_lives (x_j n0)) /\ NgxFate.working (x_j n') = NgxFate.working (x_j n0) /\ x_e n' = x_e n0 /\ i_wire (x_i n') = i_wire (x_i n0) /\ closed_n n' = true) by (eapply closed_still; [..|exact S|exact D]; eassumption). tauto.
+Qed.
+Lemma closed_waits t t' : wait_on t t' -> TRun t -> Env2 t -> closed_n (nx t) = true -> i_wire (x_i (nx t')) = i_wire (x_i (nx t)).
+Proof.
+  intros W R E D. enough (X : closed_n (nx t') = true /\ i_wire (x_i (nx t')) = i_wire (x_i (nx t))) by exact (proj2 X). induction W as [|t1 t2 W (C1 & I1) S E2]; [auto|].
+  assert (R1 : TRun t1 /\ Env2 t1) by (eapply wait_run; eassumption). destruct (closed_wire t1 t2 (proj1 R1) S C1) as (C2 & I2). split; [exact C2|congruence].
+Qed.
+(** *** Where the server closed, no octet more is sent *)
+Lemma shut_sent h M J k k' c z z' : SDom h M -> SJRel h M J -> k <= M -> k' <= M -> FA h J k (FShut c) -> FA h J k (FSent c ToClient z) -> FA h J k' (FSent c ToClient z') -> length z' <= length z.
+Proof.
+  intros D A L L' Sh Z Z'. destruct (Nat.le_gt_cases k' k) as [Q|Q].
+  { destruct (sent_on h J k' k c ToClient z' Q Z') as (z1 & Z1 & L1). rewrite (sent_is h M J k c ToClient z D A L Z). rewrite (sent_is h M J k c ToClient z1 D A L Z1) in L1. destruct c; exact L1. }
+  assert (Eq : z = z'); [|rewrite Eq; apply le_n]. rewrite (sent_is h M J k c ToClient z D A L Z), (sent_is h M J k' c ToClient z' D A L' Z').
+  assert (Ed : down_view J k = down_state K B qs (h k)) by (eapply down_view_is; eassumption). assert (Eu : up_view J k = up_state K qs (h k)) by (eapply up_view_is; eassumption).
+  inversion Sh as [c0 f Vf| | | | |]; subst. inversion Vf as [| | | | | | | |Vs| |]; subst. destruct c.
+  - rewrite Ed in Vs. cbn [down_state v_shut] in Vs. assert (Fs : fsteps K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp qs (h k) (h k')).
+    { assert (H : forall j, k <= j -> j <= M -> fsteps K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp qs (h k) (h j)); [|apply H; [lia|exact L']]. intros j Lj. induction Lj as [|j Lj IH]; intros Lm; [apply FS0|]. eapply FSS; [apply IH; lia|]. eapply sd_steps; [exact D|exact Lm]. }
+    assert (Lt : Later K (h k) (h k')) by (eapply delivered_stays; [..|exact Fs]; first [eassumption|eapply sdom_run; eassumption]).
+    destruct Lt as [(y & Ty & _) (_ & Eo) _ _ _]. rewrite (Eo Vs), Ty. assert (O : length (c_got (t_k K (at_t (h k)))) <= st_got K (h k) <= st_out K (h k) /\ st_out K (h k) <= length (text (h k)) /\ (st_shut K (h k) = true -> st_c K (h k) <> None -> st_fate K (h k) <> RplyStream.Runs) /\ (st_ceof K (h k) = true -> st_shut K (h k) = true /\ st_got K (h k) = st_out K (h k))) by (eapply outs_s; eapply sdom_run; eassumption).
+    destruct O as (_ & Lo & _). rewrite firstn_app, (proj2 (Nat.sub_0_le _ _) Lo), firstn_O, app_nil_r. reflexivity.
+  - rewrite Eu in Vs. cbn [up_state v_shut] in Vs. assert (W : wait_on (at_t (h k)) (at_t (h k'))) by (eapply waits_all; [exact D|lia]). destruct (parts_at h M k D L) as (_ & E0 & Rt).
+    symmetry. exact (closed_waits _ _ W Rt E0 Vs).
+Qed.
 (** *** The facts of every history of the domain lie so *)
 Theorem laid h M J : SDom h M -> SJRel h M J -> Laid (fun k f => k <= M /\ FA h J k f) M.
 Proof.
@@ -492,6 +522,7 @@ Proof.
       destruct X as (t & z1 & _ & _ & Cm & Lz). destruct (came_sent h M J M c ToClient z1 D A (le_n _) Cm) as (z2 & Hz2 & Lz2). rewrite (sent_is h M J M c ToClient z D A (le_n _) Hz). rewrite (sent_is h M J M c ToClient z2 D A (le_n _) Hz2) in Lz2. destruct c; unfold bytes in *; lia. }
     split; [exact (Rd Front zf Zf)|]. split; [exact (Rd Back zb Zb)|]. intros k m j a l b n (L & F). destruct (framed_there h M J k m j a l b n D A L F) as (_ & _ & z1 & Cm & Lz). destruct (came_sent h M J k Back ToClient z1 D A L Cm) as (z2 & Hz2 & Lz2). destruct (sent_on h J k M Back ToClient z2 L Hz2) as (z3 & Hz3 & Lz3).
     rewrite (sent_is h M J M Back ToClient zb D A (le_n _) Zb). rewrite (sent_is h M J M Back ToClient z3 D A (le_n _) Hz3) in Lz3. unfold bytes in *; lia.
+  - intros k k' c z z' (L & F) (_ & Z) (L' & Z'). exact (shut_sent h M J k k' c z z' D A L L' F Z Z').
   - intros k c w z (L & F). destruct (came_sent h M J k c w z D A L F) as (z' & Z & Lz). exists z'. split; [auto|]. split; [exact Lz|]. intros x Lx. pose proof (all_told h M J k c w z' x D A L Z Lx) as X. destruct w.
     + destruct X as [(p & i & a & t & fin & G & Rg)|(g & Ec & G & Rg)]; [left; exists p, i, a, t, fin; auto|right; exists g; auto].
     + destruct X as (i & a & n & P & Rg). exists i, a, n. auto.
