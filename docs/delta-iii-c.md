@@ -54,7 +54,7 @@
 
 - `NgxContent.content_at`：内容恰好是这些位置上的字节；`NgxContent.origin_sorted`：位置严格递增；`NgxContent.content_app`：在任何一点切开，三者同时切开；
 - `NgxContent.reads_star`：不论分几次读、缓冲区怎样重置，读取循环取到的就是它越过的字节中的内容；
-- `NgxWire.wire_end`：逐字节的解码恰好在整段解析 `ngx_chunked` 认为结束的地方结束，内容相同。`NgxWire.grammar_end`：因此也是文法 `Deviation.XChunked` 的结束与内容，带 nginx 的两处偏离。
+- `NgxWire.wire_end`：逐字节的解码恰好在整段解析 `ngx_chunked` 认为结束的地方结束，内容相同。`NgxWire.grammar_end`：因此也是文法 `Deviation.XChunked` 的结束与内容，带 nginx 的两处偏离。这个文件在 `joint/`，因为文法一侧的文件会加载关于 HAProxy 的文件，角色目录不允许。
 
 消息边界与正文内容是两件事。转发前后的 `WireBytes` 不同（`ChunkRun.forms_differ`），证明的是内容相同，不是编码相同。
 

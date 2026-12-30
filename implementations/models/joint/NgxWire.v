@@ -2,7 +2,8 @@
 
     [NgxContent] reads the octets of a chunked body one by one.  Here it is
     joined to [NgxChunked.ngx_chunked], which reads a whole text, and through
-    it to the grammars of [theories/].  Octets only: no role, no state.
+    it to the grammars of [theories/].  Octets only: no role, no state.  It stands in joint/ since the
+    files of the grammar load some about HAProxy, which a role may not.
 
     - [wire_end]: the text has an end for [ngx_chunked], with the content [b]
       and the rest [r], if and only if the decoder comes to its end, for the
