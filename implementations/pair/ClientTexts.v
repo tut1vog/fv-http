@@ -127,6 +127,12 @@ Proof.
   - destruct (rhead_cut _ _ _ _ _ _ _ Hh) as (u & Eu & _ & Hu). refine (byclose_only m (x ++ y) (mkResponse (1, minor) st rs fs (rsp_body r ++ y) []) r0 [] c0 _ RL).
     exists minor, st, rs, fs, h. cbn [rsp_body]. split; [rewrite Eu, <- app_assoc; apply Hu|]. split; [rewrite Ex at 1; rewrite <- app_assoc; reflexivity|]. auto 6.
 Qed.
+(** So it has one to give up only when the line has ended. *)
+Theorem part_ended x y : w = x ++ y -> ClientSays ro e m x CIncomplete -> e <> EOpen.
+Proof.
+  destruct T as (_ & _ & r0 & c0 & _ & _ & _ & _ & _ & _ & _ & Rd). intros Ew H. pose proof (Rd false []) as R0. rewrite app_nil_r, Ew in R0. inversion H as [|A _|A _ _|N _ _ _| |]; subst; [|exact N].
+  exfalso. apply A. exists y, false, r0, [], c0. split; [exact (Resp_mono _ _ (rprofile_le_strict_floor ro) _ _ _ _ _ _ R0)|discriminate].
+Qed.
 Theorem part_code x y minor st rs fs x1 : w ++ y = x -> RHead rlenient x (1, minor) st rs fs x1 -> st = code.
 Proof.
   destruct T as (_ & _ & _ & _ & hd & fs0 & why & b & Ew & Hd & _). intros <- H. exact (proj1 (head_one _ _ _ _ _ _ hd why fs0 (b ++ y) H Hd ltac:(rewrite Ew, <- app_assoc; reflexivity))).
