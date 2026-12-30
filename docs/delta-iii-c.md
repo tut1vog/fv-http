@@ -128,6 +128,8 @@ trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发�
 | 客户端的消息串 | 代理从客户端收到的**全部**字节，是一串严格文法下的消息的前面一段 | 不需要 | 需要 | DELTA-O14 |
 | 客户端一侧的 `NgxHF.Short` | 那一串消息的字节总数在计数范围内 | 不需要 | 需要 | DELTA-O13 |
 
+两处 `NgxHF.Short` 仍是这两条定理的前提。DELTA-O13-B、O13-C 删去的是正文按长度定界的执行域中的两个上限（`ReqAgree.Reach`、`ClientRun.Domain_w`），没有改动这里的陈述，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)。
+
 | 结论 | `body_agree` | `body_kept` |
 | --- | --- | --- |
 | 源站读到的请求就是代理写出的那个 | 有 | 有 |

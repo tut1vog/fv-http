@@ -64,7 +64,7 @@ Proof. intros S. destruct S; cbn [jo_px]; auto. Qed.
 Lemma r_or_step (j j' : Jt) : Step j j' -> jo_or j' = jo_or j \/ wide (jo_or j) (jo_or j').
 Proof. intros S. destruct S; cbn [jo_or]; auto. Qed.
 Lemma sized_moves s s' : sized_step cd2 s s' -> XL.moves cd2 s s'.
-Proof. intros [Sd _|h b m r A _ _ _ _]; [exact (XL.MSide _ _ _ Sd)|exact (XL.MAnswer _ _ _ _ _ _ A)]. Qed.
+Proof. intros [Sd|h b m r A _ _ _ _]; [exact (XL.MSide _ _ _ Sd)|exact (XL.MAnswer _ _ _ _ _ _ A)]. Qed.
 Lemma wide_more s s' : wide s s' -> More (D.s_resp s) (D.s_resp s'). Proof. exact (wide_resp cd2 s s'). Qed.
 Lemma wide_open s s' : wide s s' -> D.s_shut s = false.
 Proof. intros [S|L|a b _ Sh _ _ _ _]; [exact (XL.shut_still _ _ _ (sized_moves _ _ S))| |exact Sh]. destruct (NR.last_at _ _ _ L) as (e & o & _ & _ & _ & _ & _ & Sh & _). exact Sh. Qed.
@@ -73,7 +73,7 @@ Proof. intros W. apply resp_app; [exact (wide_more _ _ W)|]. intros Q. rewrite (
 Lemma rdom_front (j j' : Jt) : Refusing j -> Step j j' -> RDom j' -> RDom j.
 Proof.
   intros J S [_ Rc Pg]. split; [exact J| |].
-  - destruct (r_px_step _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 M2 Rc).
+  - destruct (r_px_step _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 Rc).
   - destruct (r_or_step _ _ S) as [E|W]; [rewrite <- E; exact Pg|exact (paged_less _ _ (wide_more _ _ W) Pg)].
 Qed.
 

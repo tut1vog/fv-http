@@ -177,15 +177,17 @@ Proof.
 Qed.
 
 (** ** The domain, and the facts of all *)
-(** What the proxy read of the client can be passed on, and the octets can be
-    counted: that is DELTA's domain, and a bound on what the client sends. *)
-Definition Domain_w (w : whole) : Prop := Domain cd1 cd2 hostv Free [] (w_j w) /\ NgxHF.Short (c_out (w_k w) ++ c_left (w_k w)).
-Lemma short_front x y : NgxHF.Short (x ++ y) -> NgxHF.Short x.
-Proof. unfold NgxHF.Short. rewrite length_app. set (T := (SpecChunked.MAXOFF - 9)%Z). clearbody T. lia. Qed.
+(** What the proxy read of the client can be passed on: that is DELTA's
+    domain, and nothing is asked of how much the client sends (DELTA-O13-C).
+    The body of a request is read by its length, for the proxy hands no other
+    request over ([FrontReads.fitting_proxy]).  [domain_was]: with the bound
+    on the octets of the client the domain holds too.  The whole domain of
+    before, with both bounds, is in [WholeBefore]. *)
+Definition Domain_w (w : whole) : Prop := Domain cd1 cd2 hostv Free [] (w_j w).
+Lemma domain_was w : Domain cd1 cd2 hostv Free [] (w_j w) /\ NgxHF.Short (c_out (w_k w) ++ c_left (w_k w)) -> Domain_w w.
+Proof. exact (@proj1 _ _). Qed.
 Lemma domain_back w w' : Joined w -> jo_run Px Or Free [] (w_j w) -> wstep w w' -> Domain_w w' -> Domain_w w.
-Proof.
-  intros J R S (D1 & D2). split; [exact (domain_front _ _ _ _ _ _ _ R (step_joint _ _ J S) D1)|]. destruct S as [e k' K _ _|j' S]; cbn [w_k] in D2; [|exact D2]. destruct (kapply_grows _ _ _ K) as (_ & (x & Ex) & _). fold k' in Ex. rewrite Ex in D2. exact (short_front _ _ D2).
-Qed.
+Proof. intros J R S D. exact (domain_front _ _ _ _ _ _ _ R (step_joint _ _ J S) D). Qed.
 Lemma domain_all h M : whist h M -> Domain_w (h M) -> forall k, k <= M -> Domain_w (h k).
 Proof.
   intros H. pose proof (hist_run _ _ _ _ _ _ (wrun_joint h M H)) as R. induction M as [|M IH]; intros Do k K; [replace k with 0 by lia; exact Do|]. destruct (Nat.eq_dec k (S M)) as [->|N]; [exact Do|].

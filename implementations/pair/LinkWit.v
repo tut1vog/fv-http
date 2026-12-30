@@ -138,7 +138,7 @@ Proof.
   - right. exists (ToServer, x0), 0, (TROrigin.ClientRequest 0). split; [exact F0|]. split; [exact As0|]. split; [|discriminate].
     destruct (TRLink.sent_there a b Lr _ 0 0 R (ex_intro _ (ToServer, x0) As0)) as (r & Rs). pose proof Rs as Rd. apply (sent_at _ _ _ _ _ is_down is_up h 1 _ _ (S M) (S M) 0 0 r (le_n _)) in Rd as (k & K & _ & -> & Nw).
     destruct (ch_sent _ _ _ _ _ _ _ Ch k 0 0 ltac:(lia) ltac:(lia) Nw) as (i & E & B). rewrite E in Rs. replace i with 0 in Rs; [exact Rs|].
-    destruct B as [B|[]]. pose proof (PairInst.last_so cdp cdr hostb Free [] cdp_contracts cdr_contracts host_there cdr_expecting (fun k => w_j (h k)) M (wrun_joint cw cdp cdr hostb h M H) (proj1 Do) k _ ltac:(lia) B eq_refl) as B'.
+    destruct B as [B|[]]. pose proof (PairInst.last_so cdp cdr hostb Free [] cdp_contracts cdr_contracts host_there cdr_expecting (fun k => w_j (h k)) M (wrun_joint cw cdp cdr hostb h M H) Do k _ ltac:(lia) B eq_refl) as B'.
     unfold PairFacts.jsays in B'. cbn [PairFacts.says] in B'. rewrite S0 in B'. injection B' as <-. reflexivity.
 Qed.
 End THIS.

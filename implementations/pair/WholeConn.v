@@ -114,7 +114,7 @@ Proof. intros (k & z & g & fin & S). exists k, z, g, fin. exact (lift _ _ _ _ _ 
 Lemma answer_stands k u i j : G k (Answer u i j) -> exists q, Stands G u j q.
 Proof.
   intros A. apply answer_whose in A. destruct (PairCover.put_answer cd1 cd2 hostv hj M k u i j A) as (a & z & g & fin & P).
-  destruct (PairCover.answer_place cd1 cd2 hostv Free [] Ct1 Ct2 hj M Hj (proj1 Do) k u i a z g fin P) as (j' & q & A' & S). exists q. apply stands_lift.
+  destruct (PairCover.answer_place cd1 cd2 hostv Free [] Ct1 Ct2 hj M Hj Do k u i a z g fin P) as (j' & q & A' & S). exists q. apply stands_lift.
   rewrite (li_answer _ (pl c cd1 cd2 hostv Ct1 Ct2 Nh Ex h M H Do) _ _ _ _ _ _ A A'). exact S.
 Qed.
 (** Whatever was made of a line is of a message there. *)
@@ -129,7 +129,7 @@ Proof.
       destruct (IH (p - len (text_at y)) ltac:(lia)) as (i & x & E & R). exists (S i), x. split; [exact E|]. cbn. rewrite length_app. lia. }
     destruct (Cv _ L) as (i & x & Ei & R). rewrite firstn_map, <- (ow_place _ _ Ow _ _ Ei) in R. do 5 eexists. split; [exact (put_client c cd1 cd2 hostv h M k i x K Ei)|exact R].
   - destruct Q as [Q|Q]; [|destruct u as [|u], w; cbn [client_facts] in Q; try contradiction Q; destruct (Nc eq_refl)].
-    destruct (PairCover.made_put cd1 cd2 hostv Free [] hj M Hj (proj1 Do) k (Line u w) p Nc K Q) as (i & a & z & g & fin & P & R). exists i, a, z, g, fin. split; [exact (lift _ _ _ _ _ _ _ _ P)|exact R].
+    destruct (PairCover.made_put cd1 cd2 hostv Free [] hj M Hj Do k (Line u w) p Nc K Q) as (i & a & z & g & fin & P & R). exists i, a, z, g, fin. split; [exact (lift _ _ _ _ _ _ _ _ P)|exact R].
 Qed.
 Lemma there_made k u i a z g fin p : G k (Put (Line u ToClient) i a z g fin) -> p < z -> G k (Generated (Line u ToClient) (S p)).
 Proof.
@@ -143,13 +143,13 @@ Proof.
   constructor; [intros *; apply ask_whole|intros *; apply read_whole| |intros *; apply answer_stands|intros *; apply cover|intros *; apply there_made].
   intros k i a z D0. apply decided_whose in D0. destruct D0 as (K & J). destruct (its_octets _ _ _ _ (jo k K) (dom k K)) as (z0 & Oz). unfold PairFacts.jsays in J. cbn [PairFacts.says decided] in J.
   pose proof (jo k K) as Jo. destruct Jo as [Jc [Li _ _ Pl _]]. pose proof (jo k K) as Jo.
-  destruct (FrontEnd.end_in cd1 (zs hostv) (jo_px (w_j (h k))) _ _ z0 i a z Ct1 (dom_proxy _ _ _ _ (dom k K)) (its_texts _ _ _ _ Jo) ltac:(rewrite Li; exact (proj2 (dom k K))) Oz J) as (u & Eu & Ea & Ez).
+  destruct (FrontEnd.end_in cd1 (zs hostv) (jo_px (w_j (h k))) _ _ z0 i a z Ct1 (dom_proxy _ _ _ _ (dom k K)) (its_texts _ _ _ _ Jo) Oz J) as (u & Eu & Ea & Ez).
   rewrite nth_error_map in Eu. destruct (nth_error (starts_of (w_t (h k))) i) as [x|] eqn:Exx; [|discriminate Eu]. injection Eu as <-. rewrite firstn_map, <- (Pl _ _ Exx) in Ea. subst a z. exists k. exact (put_client c cd1 cd2 hostv h M k i x K Exx).
 Qed.
 Theorem firm_up u : Firm G (Up u).
 Proof.
   constructor; [intros *; apply ask_whole|intros *; apply read_whole| |intros *; apply answer_stands|intros *; apply cover|intros *; apply there_made].
-  intros k i a z D0. apply decided_whose in D0. destruct (PairCover.decided_put cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex hj M Hj (proj1 Do) k (Line (Up u) ToServer) i a z ltac:(discriminate) D0) as (fin & P). apply (lift c) in P. destruct (ask_whole _ _ _ _ _ _ _ P) as (_ & ->). exists k. exact P.
+  intros k i a z D0. apply decided_whose in D0. destruct (PairCover.decided_put cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex hj M Hj Do k (Line (Up u) ToServer) i a z ltac:(discriminate) D0) as (fin & P). apply (lift c) in P. destruct (ask_whole _ _ _ _ _ _ _ P) as (_ & ->). exists k. exact P.
 Qed.
 End HISTORY.
 

@@ -107,7 +107,7 @@ Proof.
   intros K E (B & No). destruct k as [|k]; [destruct (none_first _ _ B)|]. destruct (step_px _ _ (hi_step _ _ _ _ H k ltac:(lia))) as [Q|(_ & Q)].
   - destruct (No k ltac:(lia)). apply begun_px. rewrite <- Q. apply begun_px. exact B.
   - pose proof (hist_front _ _ _ _ _ K H) as H1. pose proof (wrun_joint c cd1 cd2 hostv h _ H1) as Hj.
-    destruct (PairCover.behalf_place cd1 cd2 hostv Free [] (fun k => w_j (h k)) (S k) Hj (proj1 (dom _ K)) (S k) u j i) as (a & z & q & _ & (k2 & z2 & g & fin & (K2 & G))); [split; [apply le_n|exact E]|].
+    destruct (PairCover.behalf_place cd1 cd2 hostv Free [] (fun k => w_j (h k)) (S k) Hj (dom _ K) (S k) u j i) as (a & z & q & _ & (k2 & z2 & g & fin & (K2 & G))); [split; [apply le_n|exact E]|].
     destruct (WholeLined.asked_is cd1 cd2 hostv Ct1 (h k2) (jo_k c cd1 cd2 hostv h M H k2 ltac:(lia)) (dom k2 ltac:(lia)) _ _ _ _ _ G) as (x & Ei & _).
     destruct (client_along c cd1 cd2 hostv h M H k2 (S k) K2 K) as ((y & Ey) & _). exists k. do 2 eexists. split; [lia|]. refine (proj2 (put_client c cd1 cd2 hostv h M k i x ltac:(lia) _)). rewrite <- Q, Ey. apply nth_app. exact Ei.
 Qed.
@@ -138,7 +138,7 @@ Proof.
   destruct (step_px _ _ (hi_step _ _ _ _ H k ltac:(lia))) as [Q|(S1 & _)]; [rewrite Q in E1; congruence|].
   pose proof (XL.so_all _ _ _ (proj1 (XL.px_src _ _ _ (prun_k (S k) K))) i e1 (conj E1 F1)) as I1. apply in_map_iff in I1 as ((i2 & x) & Q & I1). cbn in Q. subst i2.
   assert (Lst : forall f, Lasting f = true -> jsays (w_j (h (S k))) f -> jsays (w_j (h M)) f).
-  { intros f Lf Y. exact (PairInst.last_so cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M (wrun_joint c cd1 cd2 hostv h M H) (proj1 Do) (S k) f K Y Lf). }
+  { intros f Lf Y. exact (PairInst.last_so cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M (wrun_joint c cd1 cd2 hostv h M H) Do (S k) f K Y Lf). }
   assert (x = Some (u, m)) as ->.
   { pose proof (XL.so_nd _ _ _ (proj1 (XL.px_src _ _ _ (prun_k M (le_n M))))) as Nd. assert (I2 : In (i, x) (X.p_src (px (h M)))) by (destruct x as [(u' & m')|]; [exact (Lst (Source i u' m') eq_refl I1)|exact (Lst (SelfMade i) eq_refl I1)]).
     clear - Nd I2 So. induction (X.p_src (px (h M))) as [|y l IH]; [destruct So|]. cbn in Nd. apply NoDup_cons_iff in Nd as (N1 & N2). destruct So as [->|So], I2 as [E|I2]; [congruence|exfalso; apply N1; exact (in_map fst _ _ I2)|subst y; exfalso; apply N1; exact (in_map fst _ _ So)|exact (IH So N2 I2)]. }
@@ -152,7 +152,7 @@ Proof.
   constructor.
   - intros k u j i K U E Nw. unfold sent_w in E. destruct (sent_for (px (h k)) u j) as [i'|] eqn:E'; [|discriminate E]. injection E as ->. exact (asked_before k u j i ltac:(lia) E' Nw).
   - intros k p l u y q K E I Nw. injection E as <-. destruct (taken_step k u y q ltac:(lia) I) as (k' & -> & S & I'). destruct (drawn_there _ _ _ _ _ _ _ (prun_k k' ltac:(lia)) S I') as (v & Ev & L).
-    assert (u = 0) as ->. { destruct u as [|u]; [reflexivity|]. rewrite (PairInst.later_empty _ _ _ _ _ _ _ _ (proj1 (dom (Datatypes.S k') ltac:(lia))) Ev) in L. cbn in L. lia. }
+    assert (u = 0) as ->. { destruct u as [|u]; [reflexivity|]. rewrite (PairInst.later_empty _ _ _ _ _ _ _ _ (dom (Datatypes.S k') ltac:(lia)) Ev) in L. cbn in L. lia. }
     split; [exact Np|]. exists (Datatypes.S k'). split; [apply le_n|]. left. unfold PairFacts.jsays. cbn [PairFacts.says arrived]. unfold on_conn. rewrite Ev. exact L.
 Qed.
 (** IV1256 *)
