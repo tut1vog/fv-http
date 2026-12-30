@@ -348,6 +348,8 @@
 
 未读取那一侧要一条新执行，因为 G10 现有见证的 `XSay` 不带字段声明，冻结提取得不到响应段。`HSH3Made.ahead_events` 就是 HS660 的事件表、**只把服务器读请求那一步移到它写完响应之后**，字节一个没改：`HSH3Made.ahead_is_a_run` 给出传输层可达（`HFXH3Free.xgo`），`HSH3Made.ahead_unread` 说开始写响应时该流一无所读，于是 `HSH3Made.ahead_stray` 由 HS671 的 `HSH3Why.stray_from_any_unread` 得出。**`ahead_c` 只证到 `HFXH3Free.XRun`，没有证 `HSH3Fit.H3Fit` 的域内义务。**
 
+本轮还做掉了 F363 的简化路线：`HSH3Made.no_desync_from_domain` 说 `xs c = t` ＋ `CRun` ＋ `H3Fit` ＋ `Prompted` ＋ `TRConn3.In_turn` 就给出 `~ Desync3 c`，**不要 `Done_then`、不要 `One_way`**（`HSH3Safe.sound3_from_fit` → `TRConn3.conn3_core` → `TRExact3.exact_no_desync`，单元层面用 `HSH3Safe.no_unsourced`）；但它给不出 `Core (Src3 c)`，那一侧要等价式因而仍要 `Done_then`。
+
 F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过」（G10 的 `HXMade3.Grounded`，看 `MMake`）**不是投影的函数**——HF 线的 `HXMade3Ex.ahead_all` 在同一条投影上给出两种判定——而冻结提取的条件（`~ TRConn3.Unasked_at`，看 `TRConn3.Starts_at` 即 `XSay` 的位置）是。两个问题不能相互替代。
 
 <!-- entry results-main 1920 -->
@@ -2144,7 +2146,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2720 -->
-- HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`。
+- HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）。
 
 <!-- entry roadmap-done 2708 -->
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
@@ -4922,7 +4924,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4430 -->
 ### `theories/HSH3Made.v`
 
-`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`。
+`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`。
 
 <!-- entry theorems-lines 4418 -->
 ### `theories/HSH3Early.v`

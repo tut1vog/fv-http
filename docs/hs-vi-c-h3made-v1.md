@@ -52,10 +52,20 @@ G10 现有的见证（`HXMade3Ex.ahead`、`HXMade3Ex.both`）在冻结提取下*
 - **未证**：两条执行的**独立事务失步判定不同**。要严格证明「当前投影不足以判定这类事务失步」，还需要一个不只依赖投影的独立判定，再证它在这两条执行上取不同值。G10 的来源模型给了这个判定的材料，但 SD 2.0 一侧还没有对应的失步定义，所以这一步不在本轮。
 - **不做**：不改 `TRConn3.Unasked_at`，不改五项核心，不把 G10 的来源塞进冻结提取。
 
-## 五、本轮没有做什么
+## 五、顺带做了 HS-F363 的简化路线
+
+用户批准优先试的那条更短的路线成立：`HSH3Made.no_desync_from_domain`
+
+> `xs c = t` ＋ `HFXH3End.CRun c s` ＋ `HSH3Fit.H3Fit t …` ＋ `HFXH3End.Prompted c` ＋ `TRConn3.In_turn c` ⟹ `~ Desync3 c`
+
+**不要 `TRExact3.Done_then`，也不要 `TRExact3.One_way`。** 步骤就是用户列的那几条：`HSH3Safe.sound3_from_fit` 给两端 `Sound3`，`HSH3Core.full_frames_from_fit` 给 `Full_frames`，`TRConn3.conn3_core` 给 `Core (Conn3 c)`，`TRExact3.exact_no_desync` 把它变成连接事实层面无失步，单元层面用 `HSH3Safe.no_unsourced`，两半由 `TRUnits.desync_u_is` 合起来。
+
+**它给不出 `Core (Src3 c)`**：那条回路要用等价式，因而仍要 `Done_then`。所以「独立失步定义」这一侧的剩余条件已经只剩 `Prompted` 与 `In_turn` 两项（F369 提醒的 `In_turn` 在内），而「五项核心成立」那一侧还要 `Done_then`。`Prompted ⟹ Done_then` 因此降为次要任务，但没有消失。
+
+## 六、本轮没有做什么
 
 - `ahead_c` **没有**证域内义务（`HSH3Fit.H3Fit`），所以它是「传输层可达的见证」而不是「域内执行」；用户已裁定「流已存在但尚无请求字节到达的提前响应」是**有条件允许**，具体合规见证仍 OPEN，这条执行也还不是那个见证（它只说明提取与来源无关）。
 - 没有判定这两条执行里哪一条「真的」失步——那要等上面说的独立判定。
 - 没有碰 HS672 判出的提前声明结论，也没有改任何冻结定义。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3074 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3075 -->

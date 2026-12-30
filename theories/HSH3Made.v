@@ -109,3 +109,27 @@ Proof.
   split; [exact (proj1 (proj2 (A (Some 0) (or_introl eq_refl))))|].
   split; [exact G4|exact G0].
 Qed.
+
+(** ** F363 by the shorter route: no desync, without [Done_then]
+
+    HS670's [HSH3Safe.verdict_from_domain] asks for [Prompted],
+    [TRConn3.In_turn], [TRExact3.Done_then] and [TRExact3.One_way] on top
+    of the domain.  Judging the desync alone needs neither of the last
+    two: [TRConn3.conn3_core] gives the core of the connection's facts
+    from the domain's soundness with [Prompted] and [In_turn], and
+    [TRExact3.exact_no_desync] turns that into no desync of the deeds
+    with [TRExact3.Full_frames], which the domain also gives.  The
+    unsourced half is [HSH3Safe.no_unsourced], general already.
+
+    What this does **not** give is [Core (Src3 c)]: that way back needs
+    the equivalence, hence [Done_then] as well. *)
+Theorem no_desync_from_domain (c : list cev) t s1 s c1 b1 d1 e1 :
+  xs c = t -> CRun c s -> H3Fit t s1 c1 b1 d1 e1 -> Prompted c -> In_turn c -> ~ Desync3 c.
+Proof.
+  intros E R F P T.
+  assert (Sd : forall w, Sound3 w (xs c)) by (rewrite E; exact (sound3_from_fit t s1 c1 b1 d1 e1 F)).
+  assert (FF : Full_frames c) by exact (full_frames_from_fit t s1 c1 b1 d1 e1 c F E).
+  intros D. apply desync_u_is in D as [D|D].
+  - exact (exact_no_desync c s R FF (conn3_core c s R Sd P T) D).
+  - exact (no_unsourced c s R Sd D).
+Qed.
