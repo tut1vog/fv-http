@@ -329,6 +329,9 @@
 | `theories/HXMade3.v` | HFX135–HFX138（G10）：HTTP/3 响应为哪个请求生成；对 `CRun` 双向保守；连接上的事件不能确定来源；读取与来源分开 |
 | `theories/HXMade3Ex.v` | HFX139（G10）：同一连接事件下，响应为本流请求、另一请求生成或没有来源 |
 | `theories/HFYLocal.v` | 单连接本地决定及后缀独立性 |
+| `theories/HFYUpload.v` | HTTP/1.1 增量请求发送和严格请求重建 |
+| `theories/HFYHead.v` | H1 头部决定及 H2 状态码投影 |
+| `theories/HFYWire2.v` | HTTP/2 实际生成位置和早答续接 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
 | `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |

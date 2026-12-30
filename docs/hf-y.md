@@ -1,14 +1,14 @@
 # HF-Y 累计验收
 
-[直连报告及复现](hf-y-i.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
 
 |编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
 |---|---|---|---|---|---|
-|HFY01|对任意 run 的每个帧恢复生成，对任意后续保持已知来源|HYDirect3.from_frame、HYDirect3.lookup_stays|distinct_groups、positions、recut、unknown_before|单连接请求流，H1/H2 待接|部分完成|
-|HFY02|任意 run 的 Make 等于本地策略输出|HYDirect3.actual|scheduled、processing_cases|固定环境，单初始字段段，H1/H2 待接|部分完成|
-|HFY03|同策略、环境、目标和可见历史的任意两次决定相等|HFYLocal.suffix_independent、HYDirect3.two_runs|continuations、processing_cases|确定性策略，H1/H2 待接|部分完成|
-|HFY04|任意单字节续接均有独立但错源的执行|HYDirect3.independent_wrong|zero_cases、early_answer、processing_cases|两种 received 解释，未覆盖全角色及 H1/H2|部分完成|
-|HFY05|H1 增量开始|—|—|定长、分块与中止续接|开放|
+|HFY01|对任意 run 的每个帧恢复生成，对任意后续保持已知来源|HYDirect3.from_frame、HYDirect3.lookup_stays|distinct_groups、positions、recut、unknown_before|单连接请求流，H1/H2 多组身份待补|部分完成|
+|HFY02|任意 run 的 Make 等于本地策略输出|HYDirect3.actual|scheduled、processing_cases|固定环境，单初始字段段，HFYHead.project1、HFYWire2.reached2 已接，应用交接待补|部分完成|
+|HFY03|同策略、环境、目标和可见历史的任意两次决定相等|HFYLocal.suffix_independent、HYDirect3.two_runs|continuations、processing_cases|另见 HFYHead.head_independent、HFYWire2.suffix2，H1 任意双端续接待补|部分完成|
+|HFY04|任意单字节续接均有独立但错源的执行|HYDirect3.independent_wrong|zero_cases、early_answer、processing_cases|两种 received 解释，HFYWire2.different2 已接，H1 错源待补|部分完成|
+|HFY05|任意发送扩展保持字节与身份，完成重建严格请求|HFYUpload.stable、HFYUpload.complete_wire|fixed_fork、chunk_fork、terminal|单连接单槽，生成与写出同步|已通过|
 |HFY06|消费守恒|—|—|消费账本和复用证明|开放|
 |HFY07|响应增量|—|—|尾部、终点和中止|开放|
 |HFY08|旧域投影|—|—|完成路径与承诺|开放|
