@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DELTA-I (docs/delta-i.md), DELTA-II-A (docs/delta-ii-a.md), DELTA-II-B
-# (docs/delta-ii-b.md), DELTA-III-A (docs/delta-iii-a.md) and DELTA-III-B
-# (docs/delta-iii-b.md): the independent role models in
+# (docs/delta-ii-b.md), DELTA-II-C (docs/delta-ii-c.md), DELTA-III-A
+# (docs/delta-iii-a.md) and DELTA-III-B (docs/delta-iii-b.md): the independent role models in
 # implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint:
 # - nothing outside the directory loads them, and only joint/ names IV's or
@@ -15,8 +15,10 @@
 #   implementation ([Print All Dependencies]), whatever is loaded;
 # - joint/ is asked the same and must be found to use both, so that the check is
 #   not empty;
-# - the theorems between nginx and nginx (DELTA-II-A, II-B, III-A, III-B) use no
+# - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A, III-B) use no
 #   constant of a file with a security definition;
+# - of the files here only joint/PairSD.v and its witness name SD 2.0, and no
+#   other file loads these two;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,6 +32,10 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
 fi
 if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
   echo "error: a file outside $dir loads a role model" >&2
+  exit 1
+fi
+if grep -lE '\bTR(Common|Desync|Units|Twice|HistMade)\b|\bPairSD(Wit)?\b' $dir/*/*.v | grep -vE '/joint/PairSD(Wit)?\.v$'; then
+  echo "error: another file than PairSD.v and PairSDWit.v uses SD 2.0" >&2
   exit 1
 fi
 python3 - <<'PY'
@@ -63,7 +69,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 780 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1000 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
@@ -78,9 +84,13 @@ ask NgxProxy nginx-proxy NgxProxyWide.wide_good NgxProxyWide.wide_source NgxProx
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
-ask Pair joint RefusedReads.refused_shape RefusedReads.refused_agree RefusedReads.origin_not_nine RefusedRun.refused_run RefusedRun.refused_run_agrees BothRefuse.wide_split BothRefuse.both_agree BothRefuse.both_placed RefusedLook.joint_look RefusedLook.nine_after ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \
+ask Pair joint RefusedReads.refused_shape RefusedReads.refused_agree RefusedReads.origin_not_nine RefusedRun.refused_run RefusedRun.refused_run_agrees RefusedRun.refused_history BothRefuse.wide_split BothRefuse.both_agree BothRefuse.both_placed RefusedLook.joint_look RefusedLook.nine_after ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \
   ReuseAgree.reuse_settled ReuseAgree.reuse_moment ReuseAgree.done_clean ReuseAgree.origin_conserved PartRead.part_response PartRead.part_request PartRead.part_handed PassOn.passed_on PassOn.passed_same PassOn.passed_apart PairTwo.two_exchanges PairTwo.two_fit \
-  RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer
+  RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer \
+  PairFacts.lined_up PairFacts.octet_moments PairFacts.decided_right PairFacts.decided_moment PairFacts.lasting_along PairFacts.away_split PairCause.answer_there PairCause.body_consumed PairCause.gave_cause PairCause.passed_cause PairCause.cause_moments PairCause.body_read PairCause.start_one \
+  PairStop.shut_for_ever PairStop.broken_never_whole PairStop.given_up_from \
+  PairOctets.dropped_is PairOctets.away_stays PairOctets.none_lost PairOctets.away_consumed \
+  PairAll.put_there PairAll.taken_there PairAll.at_hand PairAll.responses_told PairAll.attempts_told PairAll.readings_told PairAll.nothing_silent PairAll.quit_never_whole PairAll.stop_seen PairAll.stop_facts
 python3 - "$tmp" <<'PY'
 import glob, os, re, sys
 tmp = sys.argv[1]
