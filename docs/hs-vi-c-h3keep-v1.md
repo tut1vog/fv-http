@@ -21,7 +21,7 @@
 
 **同一条扩展下新读法保住了实例**：`HSH3Keep.pend_keeps`——`pend_t` 上 `ReaderMessageUpto` 仍然成立，而旧判定已经失效（第一节）。读方手里是什么、在哪里等，`HSH3Keep.pend_upto` 写明：`([Headers answer; Data "a"; Data "b"], Some 3)`。
 
-**但它不是单调的**，评审这一点说对了：一条消息以 trailer 结束后，`HFH3Frames.step` 对其后的任何帧都给 `None`。`HSH3Keep.pend2_t` 就是这样——交付那个待决段（它是 trailer），再读一个 DATA 帧：
+**但它不是单调的**，评审这一点说对了：一条消息以 trailer 结束后，`HFH3Frames.step` 把其后的 DATA 帧与 HEADERS 帧都变成 `None`（`Unknown` 帧则保持原状态，所以不是「任何帧」）。`HSH3Keep.pend2_t` 就是这样——交付那个待决段（它是 trailer），再读一个 DATA 帧：
 
 - `HSH3Keep.pend2_breaks`：事件表是 `[Headers answer; Data "a"; Data "b"; Headers answer; Data "b"]`，`HFH3Frames.scan` 给 `None`，`~ ReaderMessageUpto`；
 - `HSH3Keep.pend2_formed`：而**早先形成过的实例仍是这条执行的事实**。
@@ -41,14 +41,16 @@
 - `HSH3Keep.accepted_is_more`：`HFH3Frames.accepted` 要形状**加上** `HFH3Frames.whole`；
 - `HSH3Keep.pend3_t`：把 `pend_t` 的待决段交付（它是 trailer），读方的事件表变成 `[Headers answer; Data "a"; Data "b"; Headers answer]`，`HSH3Keep.pend3_has_shape` 说结构成立，而 `HSH3Keep.pend3_malformed` 说这条消息是模型自己定义的 `HFH3Frames.malformed`——因为那个 trailer 带着 `:status`（用的是 `HFH3Frames.second_response`）。`HSH3Keep.pend3_is_a_run` 给出可达性。
 
-于是四个事实各自独立，谁也不是谁的前提：
+于是四项事实**需要分别记录**，其中两条蕴涵已经成立（F360）：
 
-| 事实 | 依据 | 独立性见证 |
+| 事实 | 依据 | 与其它事实的关系 |
 |---|---|---|
-| 写方结束 | `HSH3Live.WriterEnded` | `HSH3Live.fin_not_read`（结束而一字未读） |
-| 读方完整消费 | `HSH3Live.ReadComplete` | `HSH3Part.par_stage_b`（已结束、未读完） |
-| 消息结构形成 | `ReaderMessageUpto`＝`complete_shape` | `HSH3Keep.pend_keeps`（有待决段仍成立） |
-| 消息语义合法 | `HFH3Frames.accepted` | `HSH3Keep.four_facts_apart`（结构成立而不合法） |
+| 写方结束 | `HSH3Live.WriterEnded` | 被下一项蕴涵 |
+| 读方完整消费 | `HSH3Live.ReadComplete` | **蕴涵写方结束**：`HSH3Keep.read_complete_gives_ended`（经 `HSH3Keep.fin_flag_event`：`x_fin` 只能由 `XFin` 置位） |
+| 消息结构形成 | `ReaderMessageUpto`＝`complete_shape` | 被下一项蕴涵 |
+| 消息语义合法 | `HFH3Frames.accepted` | **蕴涵结构形成**：`HSH3Keep.legality_gives_shape` |
+
+反方向都不成立，本轮给出的正是其中一条：`HSH3Keep.shape_without_legality`——结构是一条消息，而这条消息不合法。另两条反方向的见证分别是 `HSH3Part.par_stage_b`（写方已结束、读方未读完）与 `HSH3Keep.pend_keeps`（有待决段仍有结构）。
 
 **语义合法没有进入任何实例判定的前提**，这正是评审要的：SD 2.0 要能描述不合法消息上的真实通信行为。
 
@@ -71,4 +73,4 @@
 
 HS670：按 HS669-C-2 搭好的桥（`HSH3Core.fit_core_iff` 等），逐项给出 SD 2.0 五项核心性质的事实提取清单——哪些可从 HF-X 执行直接提取、哪些要靠现有 HS 定理推导、哪些目前无法表达、哪些只能靠附加安全假设，并在此基础上判定 `TRUnits3.Desync3`。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Same HSH3Src HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3018 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Same HSH3Src HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3029 -->

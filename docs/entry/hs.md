@@ -348,7 +348,7 @@
 
 **F355**：`HSH3Keep.ReaderMessageUpto` 把生命周期建在 `HSH3Live.reads_upto` 上，三态 `HSH3Keep.Life2None`／`Life2Part`／`Life2Whole` 由 `HSH3Keep.life2_cases` 与 `HSH3Keep.life2_apart` 给出，`HSH3Keep.upto_agrees` 说无待决位置时与旧判定一致，`HSH3Keep.pend_keeps` 说同一条扩展下新读法**保住了**实例。它不是单调的：消息以 trailer 结束后再读到帧，`HFH3Frames.step` 一律给 `None`（`HSH3Keep.pend2_breaks`）。所以按评审建议分成两件事——`HSH3Keep.MessageFormed`（某个前缀上装出过实例，**单调**：`HSH3Keep.formed_mono`、`HSH3Keep.upto_formed`）与当前事件表是否仍是消息（可能失效：`HSH3Keep.formed_without_current`）。
 
-**F356**：`HSH3Keep.upto_is_shape` 说 `ReaderMessageUpto` 恰是 `HFH3Frames.complete_shape`（一个形状），`HSH3Keep.accepted_is_more` 说 `HFH3Frames.accepted` 还要 `HFH3Frames.whole`；`HSH3Keep.pend3_t` 把那个待决段交付后结构成立（`HSH3Keep.pend3_has_shape`）而消息是模型自己定义的 `HFH3Frames.malformed`（`HSH3Keep.pend3_malformed`，经 `HFH3Frames.second_response`：trailer 带着 `:status`）。于是四个事实各自独立——写方结束、读方完整消费、消息结构形成、消息语义合法——`HSH3Keep.four_facts_apart` 给出第三者成立而第四者不成立的那条执行，**语义合法没有进入任何实例判定的前提**。
+**F356**：`HSH3Keep.upto_is_shape` 说 `ReaderMessageUpto` 恰是 `HFH3Frames.complete_shape`（一个形状），`HSH3Keep.accepted_is_more` 说 `HFH3Frames.accepted` 还要 `HFH3Frames.whole`；`HSH3Keep.pend3_t` 把那个待决段交付后结构成立（`HSH3Keep.pend3_has_shape`）而消息是模型自己定义的 `HFH3Frames.malformed`（`HSH3Keep.pend3_malformed`，经 `HFH3Frames.second_response`：trailer 带着 `:status`）。于是四项事实**需要分别记录**，其中两条蕴涵已经成立（F360）：读方完整消费蕴涵写方结束（`HSH3Keep.read_complete_gives_ended`，经 `HSH3Keep.fin_flag_event`——`x_fin` 只能由 `XFin` 置位），消息语义合法蕴涵结构形成（`HSH3Keep.legality_gives_shape`）；反方向都不成立，`HSH3Keep.shape_without_legality` 给出结构成立而消息不合法的那条执行，**语义合法没有进入任何实例判定的前提**。
 
 <!-- entry results-main 1872 -->
 ### HS669-C-2：从 HF 的执行提取 SD 2.0 所需的事实
@@ -1399,7 +1399,7 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
 <!-- entry results-proved 2022 -->
-### 形成过的实例与当前事件表分开：`HSH3Keep.formed_mono`、`HSH3Keep.pend_keeps`、`HSH3Keep.four_facts_apart`
+### 形成过的实例与当前事件表分开：`HSH3Keep.formed_mono`、`HSH3Keep.pend_keeps`、`HSH3Keep.shape_without_legality`
 
 旧读法在可达执行上确实会丢实例（`HSH3Keep.old_reading_not_monotone`），新读法在同一条扩展下保住它（`HSH3Keep.pend_keeps`）。「某个前缀上装出过实例」单调（`HSH3Keep.formed_mono`），「当前事件表仍是一条消息」可能失效（`HSH3Keep.pend2_breaks`：消息以 trailer 结束后再读到帧）。消息结构恰是 `HFH3Frames.complete_shape`（`HSH3Keep.upto_is_shape`），消息语义合法另要 `HFH3Frames.whole`（`HSH3Keep.accepted_is_more`），`HSH3Keep.pend3_malformed` 给出结构成立而消息 `HFH3Frames.malformed` 的执行。
 
@@ -2086,7 +2086,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2672 -->
-- HS669-C-3（保住什么、什么仍可能失效，F354–F356）：`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.four_facts_apart`。
+- HS669-C-3（保住什么、什么仍可能失效，F354–F356）：`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.fin_flag_event`、`HSH3Keep.read_complete_gives_ended`、`HSH3Keep.legality_gives_shape`、`HSH3Keep.shape_without_legality`。
 
 <!-- entry roadmap-done 2660 -->
 - HS669-C-2（从 HF 执行提取 SD 2.0 所需事实）：`HSH3Core.said_says`、`HSH3Core.in_two`、`HSH3Core.one_way_in`、`HSH3Core.acts_run`、`HSH3Core.prompted_acts`、`HSH3Core.lift_xs`、`HSH3Core.lift_prompted`、`HSH3Core.lift_done_then`、`HSH3Core.lift_ends`、`HSH3Core.one_way_pair`、`HSH3Core.full_frames_of`、`HSH3Core.can_end_is_read_complete`、`HSH3Core.fit_is_a_connection`、`HSH3Core.fit_core_iff`、`HSH3Core.part_is_a_connection`、`HSH3Core.part_core_iff`、`HSH3Core.stage_b_no_end_notice`、`HSH3Core.stage_c_end_notice`、`HSH3Core.declare_needs_only_life`、`HSH3Core.early_done_run`、`HSH3Core.early_done_not_prompted`、`HSH3Core.stage_b_early_done`、`HSH3Core.cut_zero_early_done`、`HSH3Core.out_says_nonempty`、`HSH3Core.full_frames_from_fit`、`HSH3Core.domain_gives_full_frames`、`HSH3Core.mix_is_a_connection`、`HSH3Core.mix_core_iff`、`HSH3Core.cut_is_a_connection`、`HSH3Core.cut_core_iff`、`HSH3Core.cut_zero_no_declaration`。
@@ -4816,7 +4816,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4382 -->
 ### `theories/HSH3Keep.v`
 
-`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.four_facts_apart`。
+`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.fin_flag_event`、`HSH3Keep.read_complete_gives_ended`、`HSH3Keep.legality_gives_shape`、`HSH3Keep.shape_without_legality`。
 
 <!-- entry theorems-lines 4370 -->
 ### `theories/HSH3Core.v`

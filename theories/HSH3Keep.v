@@ -164,8 +164,9 @@ Proof.
 Qed.
 
 (** The current list, on the other hand, may stop being a message: a
-    trailer ends the message, and [HFH3Frames.step] accepts nothing after
-    [HFH3Frames.Ended].  So let the client deliver that pending section -
+    trailer ends the message, and [HFH3Frames.step] turns a DATA or a
+    HEADERS frame after [HFH3Frames.Ended] into [None] (an [Unknown]
+    frame it would let pass).  So let the client deliver that pending section -
     it is a trailer - and then read one DATA frame more. *)
 Definition pend2_extra : list xev :=
   [ XDec AtClient (Deliver rsec answer (Some (Ack 0))) 3
@@ -262,15 +263,36 @@ Proof.
   apply second_response with (code := B "200"); [vm_compute; reflexivity|vm_compute; reflexivity|now left].
 Qed.
 
-(** So the four facts stay four facts, and none of them is the premise of
-    another: [HSH3Live.WriterEnded] (the writer ended the lane),
-    [HSH3Live.ReadComplete] (the reader took every octet),
-    [ReaderMessageUpto] (the structure is a message) and
-    [HFH3Frames.accepted] (the message is legal).  [pend3_t] has the
-    third without the fourth; [HSH3Part.par_stage_b] has the first
-    without the second; [HSH3Live.fin_not_read] has the first without the
-    second and without the third. *)
-Theorem four_facts_apart :
+
+(** ** What follows from what (F360)
+
+    The four facts are four things to record, not four independent ones.
+    Two implications hold already. *)
+
+(** A flag is set only by the act that sets it. *)
+Lemma fin_flag_event t s w i : XRun t s -> x_fin s w i = true -> In (XFin w i) t.
+Proof.
+  induction 1 as [|t s e s' R IH S]; [cbn; discriminate|].
+  intros F. inversion S; subst; cbn [x_fin] in F;
+    try (apply in_or_app; left; exact (IH F)).
+  destruct (lane_cases who w sid i) as [[_ [-> ->]]|[_ N]].
+  - apply in_or_app. right. now left.
+  - rewrite at_lane_there in F by exact N. apply in_or_app. left. exact (IH F).
+Qed.
+
+(** So the reader's consumption already carries the writer's FIN. *)
+Theorem read_complete_gives_ended t s w sid :
+  XRun t s -> ReadComplete w sid s -> WriterEnded w sid t.
+Proof. intros R (F & _). exact (fin_flag_event t s (opposite w) sid R F). Qed.
+
+(** And legality already carries the structure. *)
+Theorem legality_gives_shape d w sid t ext hop other :
+  accepted ext hop other d (fst (reads_upto w sid t)) -> ReaderMessageUpto d w sid t.
+Proof. intros A. apply upto_is_shape. exact (accepted_is_more _ _ _ _ _ A). Qed.
+
+(** What [pend3_t] shows is therefore the one direction that does **not**
+    hold: the structure is a message and the message is not legal. *)
+Theorem shape_without_legality :
   ReaderMessageUpto (HFH3Frames.Reply get) AtClient 0 pend3_t
   /\ (forall ext hop other,
         ~ accepted ext hop other (HFH3Frames.Reply get) (fst (reads_upto AtClient 0 pend3_t))).
