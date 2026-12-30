@@ -7,7 +7,7 @@
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。余下的部分登记为 IV-O601、IV-O602 与 IV-O603 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
 
 <!-- entry limitations-scope 3506 -->
-| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同，另有客户端发送字节数的上限。只有一个客户端、一条客户端连接（IV-O601）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度与上游连接的总字节数仍有上限（DELTA-O13，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（回归对象登记为 IV-O603）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（见 [`iv-xv.md`](iv-xv.md#source)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
+| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同，客户端发送的字节数没有上限。只有一个客户端、一条客户端连接（IV-O601）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度仍有上限（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（回归对象登记为 IV-O603）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（见 [`iv-xv.md`](iv-xv.md#source)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
 
 <!-- entry architecture-relations 7093 -->
 | 客户端、nginx 代理与 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XV） | 一般定理，域内任意历史，含未完成与中止的；函数模型 | `PairLined.no_desync_lined`、`PairSafe.pair_safe`、`WholeSafe.whole_safe`、`WholeSafe.whole_right`、`WholeSafe.whole_seen`、`WholeBound.whole_apart`、`ClientTold.octet_is`；见证 `WholeWit.whole_two` | 建立在 DELTA-II-C 的事实与 HF 的客户端之上；客户端的事实不使用 nginx 模型的常量，见 [`iv-xv.md`](iv-xv.md) |
@@ -31,7 +31,8 @@
 | `PairSafe.pair_safe`、`PairSafe.pair_core`、`PairSafe.pair_backed` | 上游连接与代理内部没有失步，核心与 `Backed` 成立 | 域内；不涉及客户端 |
 | `PairCover.all_shown`、`PairCover.response_asked` | 两个 nginx 的每个事实都有对应的声明与行为，或有不产生行为的依据；每条响应都有服务器读过的请求 | 域内 |
 | `WireLen.request_len`、`BodyCount.length_ends` | 按长度读的请求与原文对应，nginx 算出的正文结尾就是请求原文的结尾 | 请求按长度定界；没有计数的条件 |
-| `BodyCount.ip_place`、`BodyCount.hand_klog`、`NgxReadsAs.origin_hand` | 正在读的请求在哪里、是哪一个；对代理与源站都成立 | 没有拒绝，不按分块读；请求的总字节数有上限 |
+| `BodyCount.ip_place`、`BodyCount.hand_klog`、`NgxReadsAs.origin_hand` | 正在读的请求在哪里、是哪一个；对代理与源站都成立 | 没有拒绝；按分块读的请求须在字节数范围内（`BodyCount.Fit`），两个 nginx 的执行都满足它 |
+| `BodyCount.begins_at`、`BodyCount.life_ends`、`BodyCount.life_holds` | 连接上每个请求从哪里开始、到哪里结束、内容是什么，对连接的总字节数没有上限 | `BodyCount.Fit`：按长度读的请求没有条件 |
 | `FrontReads.span_in` | 代理读到的第 `j` 个请求是客户端生成的第 `j` 个，部分读取时也一样 | 域内 |
 | `ClientTexts.read_whole`、`ClientTexts.read_part` | 客户端按 RFC 9112 读 nginx 的响应，恰好在结尾结束；只到一部分时知道没有完 | nginx 源站的响应域与 100 |
 | `ClientRun.wrun_joint` | 去掉客户端之后，是 DELTA 的执行 | 无另外条件 |

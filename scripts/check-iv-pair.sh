@@ -10,6 +10,7 @@
 #   So that the two counts meet is not put in by a definition;
 # - no step or theorem asks for the bound on the count of a body
 #   (IV-O600); the role of the origin has none either (scripts/check-delta-i.sh);
+#   and the domain asks for none on the octets of the client (DELTA-O13-C);
 # - the theorems use no constant of a model or bridge of HAProxy;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -35,6 +36,8 @@ for f in sorted(glob.glob("implementations/pair/*.v")):
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != own.get(f.split("/")[-1], []): bad.append(f"{f}: inductive definitions {got}")
     if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small is back (IV-O600)")
+dom = re.search(r"\bDefinition Domain_w\b.*?\.(?=\s)", open("implementations/pair/ClientRun.v", encoding="utf-8").read(), flags=re.S)
+if not dom or "Short" in dom[0]: bad.append("ClientRun.v: Domain_w is not found, or the bound on the octets of the client is back (DELTA-O13-C)")
 if bad: sys.exit("error:\n" + "\n".join(bad))
 PY
 

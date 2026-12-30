@@ -178,7 +178,7 @@ Proof.
   { split; [split; reflexivity|reflexivity|]. eexists _, s2. split; [reflexivity|]. split; [exact Rf|]. eauto. }
   split; [exact R7|]. split.
   { split; [auto|split; reflexivity|exists (X.closed u3); repeat split|split; [reflexivity|split; reflexivity]]. }
-  split; [|vm_compute; discriminate]. constructor; [|constructor]. cbn [l l_end]. exists XV.get, [x2f], [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], repeat x76 fill)].
+  constructor; [|constructor]. cbn [l l_end]. exists XV.get, [x2f], [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], repeat x76 fill)].
   split; [exists gline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; vm_compute; reflexivity|exact (sent_ok _ (long_ok fill))].
 Qed.
 Theorem refused_run : exists j1 j2, Run j1 /\ Ready j1 /\ Run j2 /\ Relayed j2 /\ RQ.Reach hostb (jo_px j2).
