@@ -46,7 +46,7 @@ Definition project t := XStream.XObs
   (map (lane said AtClient t) [0;4]) (map (lane heard AtServer t) [0;4])
   (map (lane said AtServer t) [4;0]) (map (lane heard AtClient t) [4;0]) [].
 
-Lemma pair_run j : j = 0 \/ j = 4 -> run (serve j) fixed (pair j).
+Lemma streams_run j : j = 0 \/ j = 4 -> run (serve j) fixed (pair j).
 Proof.
   intros H. split; [destruct H as [->| ->]; transport_run|].
   intros a i d b E.
@@ -59,7 +59,7 @@ Proof.
   destruct a as [|? a]; [now injection E as <- <- _|injection E as _ E].
   destruct a; discriminate.
 Qed.
-Lemma pair_plays j : plays (events (pair j)).
+Lemma streams_play j : plays (events (pair j)).
 Proof. check_plays (events (pair j)). Qed.
 Theorem same_extraction :
   run (serve 0) fixed (pair 0) /\ run (serve 4) fixed (pair 4) /\
@@ -70,7 +70,7 @@ Theorem same_extraction :
   Source_of (erase (pair 0)) 0 0 (Some 0) /\
   Source_of (erase (pair 4)) 0 0 (Some 4).
 Proof.
-  split; [apply pair_run; auto|]. split; [apply pair_run; auto|].
+  split; [apply streams_run; auto|]. split; [apply streams_run; auto|].
   split; [reflexivity|]. split; [reflexivity|].
   split; [exact XH3.h3_safe|]. split; [exact XH3.h3_safe|].
   split; [let t := constr:(erase (pair 0)) in
