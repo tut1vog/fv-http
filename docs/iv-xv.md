@@ -215,7 +215,7 @@ DELTA-O23（客户端没有模型）在本阶段的执行域内由第二步完�
 
 | 步骤 | 结论 | 定理 |
 | --- | --- | --- |
-| 1 | 上限只在读分块正文时用到。按长度读的请求，不论后面还有多少字节，nginx 读出的请求都与原文对应，剩余的字节也相同 | `WireLen.wire_len`、`WireLen.request_len` |
+| 1 | 上限只在读分块正文的证明中用到（后来证明那里也不需要，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。按长度读的请求，不论后面还有多少字节，nginx 读出的请求都与原文对应，剩余的字节也相同 | `WireLen.wire_any`、`WireLen.request_len` |
 | 2 | 从请求自己的起点算，`l_d + l_p + l_rest` 恰好等于请求原文的长度。证明把还缺的正文用任意字节补齐，再用第 1 步 | `BodyCount.length_ends` |
 | 3 | 正在读的请求在哪里、是哪一个请求，都不需要计数的条件；只要求 nginx 没有拒绝它，也没有按分块读 | `BodyCount.ip_place`、`BodyCount.hand_klog` |
 | 4 | 代理的执行满足第 3 步的要求 | `FrontReads.reads_len`、`FrontReads.phases_proxy` |
@@ -293,7 +293,7 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：一行头
 | IV1229–IV1230 | `WholeWit.v` | 见证与锐利性 |
 | IV1231–IV1233 | `PairBound.v`、`WholeBound.v` | 转发与自产响应的实例绑定（IV-F600） |
 | IV1234–IV1239 | `ClientTold.v`、`WholeWit.v` | 到达字节的状态、每一步产生的事实、头部不完整的见证（IV-F601） |
-| IV1240 | `implementations/lifecycle/WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600） |
+| IV1240 | `implementations/lifecycle/WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600）；`wire_any`、`request_any` 对分块正文也成立（DELTA-O13） |
 | IV1241–IV1243 | `implementations/lifecycle/BodyCount.v` | 正文在哪里结束；正在读的请求（IV-O600） |
 | IV1244 | `NgxReadsAs.v`（DELTA 的 `origin_hand`） | 源站手里的请求，不带计数的条件 |
 | — | `WholeBefore.v` | 删除两个总字节数上限之前的执行域，包含关系与旧域上的安全推论（DELTA-F25）；响应长度的上限写进源站之前的整条链路，与现在的等价（DELTA-F28） |

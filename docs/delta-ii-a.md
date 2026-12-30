@@ -220,9 +220,28 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 
 - **已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。** `WholeSafe.whole_safe` 的文字没有改，改变的是它引用的执行域。
 - 删除前的定义原样保留在 `implementations/pair/WholeBefore.v`（DELTA-F25）：`WholeBefore.Reach_before_O13B` 与 `WholeBefore.Domain_w_before_O13BC` 带有两个上限，`WholeBefore.domain_before_included` 证明旧域推出新域，`WholeBefore.whole_safe_before_O13BC` 由现在的 `whole_safe` 得到旧域上的安全结论。`ClientRun.domain_was` 只涉及客户端的上限，因为它引用的 `Domain` 已经是新的。
-- 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。以后代理接受分块的客户端请求时，上限只对这样的请求出现；要连它也去掉，须先在分块调用者的步骤 `SpecBodyCaller.KStep` 中写进 `ngx_http_parse_chunked` 对块长度的末尾检查。
+- 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。这个条件对分块正文其实也不需要，见下一节。
 - 没有构造旧域之外、新域之内的执行。
 - `BodyCount.Fits` 对按分块读的请求约束的是从这个请求开始的整个剩余字节串，不是这个请求自身的长度。
+
+### 分块读取的末尾检查（`SpecBodyCaller.KStep` 的审查）
+
+`ngx_http_parse_chunked` 有两处检查块长度：读长度行的每个字符之前，要求 `ctx->size` 不大于 `NGX_MAX_OFF_T_VALUE / 16`；循环结束之后，要求它不大于 `NGX_MAX_OFF_T_VALUE - 9`（`ngx_http_parse.c` 第 2260 行与第 2410 行）。`KStep` 只有前一处，没有后一处。
+
+结论是不需要改 `KStep`：
+
+- 第一处检查也在结束长度的那个字符（回车、分号或空白）之前执行。所以长度行读完之后，块的长度小于 $2^{59}$（`CallerBody.small_step`、`CallerBody.small_run`）。凡是 nginx 取过数据的块，末尾检查都不会拒绝它。
+- 两者只在一种情形下不同：缓冲区恰好在长度的数字中间结束，而已读的数字已经超过上限。nginx 立即拒绝，`KStep` 先等待，读到下一个字符时拒绝。这种正文在两边都不会被接受，所以不影响关于已接受请求的定理。拒绝的时刻不同，这一点登记在这里，没有写成定理。
+
+因此“总字节数不超过 $2^{63}-10$”对读取已接受的请求从来不是必要的，它只是证明便利：
+
+| 定理 | 变化 |
+| --- | --- |
+| `CallerBody.kref_caller`、`CallerBody.body_caller_bc`、`CallerHandoff.chunked_at`、`CallerCompose.body_c_req_chunked`、`CallerCompose.callers_c_req`、`callers_accept`、`callers_model` | 删去总字节数的前提 |
+| `CallerCompose.BodyLater` | 删去长度的部分，只要求后面的字节合法。使用它的 `unified_c_req`、`IDec` 等随之适用于任意长度 |
+| `WireLen.wire_any`、`WireLen.request_any` | 新的一般定理：nginx 接受的请求就是 HF 读出的请求，不论正文按长度还是按分块读，都没有上限 |
+
+还没有做的：`NgxHF.Short`、`BodyCount.Fits` 以及 PC 的环境条件 N15 仍在原来的陈述里。前两者可以用 `request_any` 逐步去掉，N15 还涉及拒绝一侧（`PCNgxFinal.krefe_caller`）。正文还没有读完的分块请求，位置定理仍不覆盖（`BodyCount.Goes`）。
 
 ### O13-D 与 O13-E 怎样消除的
 
