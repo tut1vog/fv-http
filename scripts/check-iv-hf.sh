@@ -2,8 +2,8 @@
 # IV-VI (docs/iv-vi-a.md): the layer between the implementation semantics and
 # HF, implementations/conformance/ (IVHF):
 # - nothing else loads it but implementations/lifecycle/ (IV-VI-B): neither the semantics of nginx and HAProxy nor
-#   theories/, so neither side depends on the comparison; two layers that
-#   compare may: implementations/delta/ and implementations/models/joint/
+#   theories/, so neither side depends on the comparison; three layers that
+#   compare may: implementations/delta/, implementations/pair/ and implementations/models/joint/
 #   (docs/delta-i.md), which sets the independent role models beside IV's.
 #   The role models themselves may not: scripts/check-delta-i.sh;
 # - it loads no HS, SD, PES, TD or Profile theory;
@@ -19,7 +19,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVHF' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/lifecycle|implementations/delta|implementations/models/joint)/"; then
+if grep -rnwE 'IVHF' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/lifecycle|implementations/delta|implementations/models/joint|implementations/pair)/"; then
   echo "error: a file outside $dir loads IVHF" >&2
   exit 1
 fi
