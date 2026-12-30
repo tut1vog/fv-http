@@ -357,6 +357,11 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 
 见 [`hs-vi-c-h3turn-v1.md`](hs-vi-c-h3turn-v1.md)。YES 判定剩下的两项前提，本轮处理掉一项。连接层的两个声明里只有 `CEnd` 有自己的前提（`HFXH3End.CStep` 的 `CS_end` 要求该 lane 已结束、未被叫停、并被整条取走），`CDone` 只要求这一侧还活着，所以 `HFXH3End.Prompted` 的作用就是借前者给后者加内容：`HSH3Turn.prompted_drained` 说 `Prompted` 下每个 `CDone` 处该 lane 都已 `HFXH3End.Drained`。把这条义务单独写成 `HSH3Turn.Settled`（不提 `CEnd`），再用 `HSH3Turn.promptly` 在每个 `CDone` 前补一个 `CEnd`，就有 `HSH3Turn.settled_promptly`（运行保持）、`HSH3Turn.promptly_xs`（投影一字不差）、`HSH3Turn.promptly_prompted`，而提取看不出差别（`HSH3Turn.full3_promptly`、`HSH3Turn.in_turn_promptly`、`HSH3Turn.deeds_promptly`、`HSH3Turn.took3_promptly`、`HSH3Turn.unsent3_promptly`）。于是 **`HSH3Turn.settled_no_desync`：`xs c = t` ＋ `HFXH3End.CRun` ＋ `HSH3Fit.H3Fit` ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ `~ Desync3 c`，`Prompted` 这一项前提消除**。`HSH3Turn.part_early_not_settled` 说这条义务不是空的：HS672 的提前声明执行不满足它。`TRConn3.In_turn` 本轮没有消除，但证清了内容——它要的是**读取**而不是**到达**（`TRConn3.Asked_by` 只看 `HFXH3Free.heard`，而 `heard` 只由 `XRead` 填充），并且 `HSH3Turn.unasked_undelivered` 说域内的违反必然是「服务器没有解码过这条请求就作答」（依据 `HSH3Src.delivery_source`）。
 
+<!-- entry results-main 1956 -->
+### HS681：合规域里一条没读就作答的执行
+
+见 [`hs-vi-c-h3blind-v1.md`](hs-vi-c-h3blind-v1.md)。HS675 把域内违反 `TRConn3.In_turn` 的形状收窄成「服务器没读也没解码这条请求就作答」，本轮把这样一条执行建了出来：`HSH3Blind.blind_events` 是 HS660 的字节表，**一个字节没改**，只把服务器读请求、交付请求字段与段确认的写出**作为一整块**移到写完响应之后（`HSH3Blind.blind_order` 逐下标核对，段确认仍在解码之后）。`HSH3Blind.blind_is_a_pair` 证明它在形式化合规域里（`HSH3Fit.H3Fit`，两侧义务逐条补齐），`HSH3Blind.blind_request_arrived` 证明响应开始写出时请求的八个八位组**已经全部到达**、客户端也已 `XFin`，只是服务器还没读。于是 `HSH3Blind.blind_not_in_turn`（`H3Fit` 推不出 `In_turn`）、`HSH3Blind.blind_stray`（提取记为 `Stray`）、`HSH3Blind.blind_desync3`（客户端取用那 12 个八位组，`DA_none` 归属失步）。**登记为两条关于 `H3Fit` 的 NO（待机检验收）**：`H3Fit ⟹ In_turn` 与 `H3Fit ⟹ 无冻结 SD 2.0 失步`。完整 RFC 合规域与 SD 2.1 **维持 OPEN**：用户已裁决暂不接受它作为完整 RFC 合规域的 NO 见证，带正文的 200 响应要解释服务器如何确定请求方法、目标资源与「成功处理」的语义（RFC 9110 §5.3、§15.3.1）。
+
 <!-- entry results-main 1920 -->
 ### HS672：提前声明判为失步（HTTP/3 的第一个执行层面 NO）
 
@@ -1453,6 +1458,11 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 
 HTTP/3 的无失步判定此前要 `HFXH3End.Prompted`，那是连接层的记账条件。它的内容是一条协议义务：每个 `CDone` 处该 lane 已经结束并被读方整条取走（`HSH3Turn.prompted_drained`，经 `HFXH3End.end_grounds`）。把义务单独写成 `HSH3Turn.Settled` 之后，`HSH3Turn.settled_promptly` 补回缺的 `CEnd`、`HSH3Turn.promptly_xs` 保证投影不变、`HSH3Turn.deeds_promptly` 与 `HSH3Turn.in_turn_promptly` 保证提取出的事实与 `TRConn3.In_turn` 不变，于是 `HSH3Turn.settled_no_desync` 用 `Settled` 取代 `Prompted`。`HSH3Turn.part_early_not_settled`：被 `Settled` 排除的是真正的协议违反（提前声明），不是记账口味。
 
+<!-- entry results-proved 2094 -->
+### `In_turn` 推不出来：`HSH3Blind.blind_is_a_pair`、`HSH3Blind.blind_not_in_turn`、`HSH3Blind.blind_desync3`
+
+形式化合规域里有一条执行，服务器在读请求之前就写出了整条响应：请求的字节早已全部到达、客户端也已结束该流（`HSH3Blind.blind_request_arrived`），服务器只是没有读。它满足 `HSH3Fit.H3Fit`（`blind_is_a_pair`）与 `HFXH3End.Prompted`（`blind_is_a_connection`），但不满足 `TRConn3.In_turn`，而冻结提取把那条响应记为 `Stray`，客户端取用后给出归属失步（`blind_desync3`）。所以 `TRConn3.In_turn` 不是 `H3Fit` 的推论，HS675 的 `HSH3Turn.settled_no_desync` 去掉它就不成立。**这不证明它是最弱的必要条件，也不把它写进合规义务。**
+
 <!-- entry results-proved 2058 -->
 ### 提前宣告完整就是失步：`HSH3Early.declare_short_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_not_core`
 
@@ -2161,6 +2171,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2732 -->
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 
+<!-- entry roadmap-done 2744 -->
+- HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
+
 <!-- entry roadmap-done 2708 -->
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
 
@@ -2692,6 +2705,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - **`TRConn3.In_turn` 仍是前提**（HS675）。本轮只证清了它的内容：它要的是服务器**读过**这条请求的一个报文单元，已经到达却未读的字节一概不算（`TRConn3.Asked_by` 只看 `HFXH3Free.heard`）；域内的违反必然是「没有读、也没有解码过这条请求就作答」（`HSH3Turn.unasked_undelivered`）。这样的域内执行既没有建出来，也没有证明不存在——**OPEN**。若建得出来，HTTP/3 的 MUST 域判定会翻向 NO。
 - **`HSH3Turn.Settled` 里有 `x_stop`**：被叫停的 lane 不算读方整条取走，这一项是本轮为了接上 `CS_end` 的前提而写进义务的，不是 RFC 条文的直接转写。
 - `Core (Src3 c)` 那一侧仍要等价式，因而仍要 `TRExact3.Done_then`：`HSH3Turn.settled_no_desync` 只消除了无失步判定这一侧的记账前提。
+
+<!-- entry limitations-scope 4134 -->
+- **`HFXBudget.H3Budgeted` 不约束读取、字段解码与段确认三者的因果次序**（HS681）。`HSH3Blind.blind_events` 的次序是构造时自己摆对的（确认在解码之后，合 RFC 9204 §4.4.1），不是域内义务保证的；`HSH3Src.delivery_source` 只保证交付之前读到过对应位置的 HEADERS。
+- **形式化合规域没有 RFC 9110 的请求处理语义**（HS681）。`HSH3Blind.blind_c` 里服务器一个字节都没读就写出了带两字节正文的 200，域内义务拦不住它；要判它是否满足完整 RFC 合规，得解释服务器如何确定请求方法、目标资源与「成功处理」（RFC 9110 §5.3、§15.3.1）。用户已裁决**暂不接受它作为完整 RFC 合规域的 NO 见证**。
+- `HSH3Blind.blind_c` 在 SD 2.1 候选提取下的判定**未证明**：2.1 按生成时登记的来源判，同形状的执行在 SD 线已证，本执行的实例化留给 HS679。
 
 <!-- entry limitations-scope 4098 -->
 - **HS672 之后仍缺的几项**：判出的是**这一条**提前声明（`HSH3Safe.part_early`）的失步，一般形式 `HSH3Early.declare_short_desync` 还带着「读方切出的消息短于写方的消息」这一前提，**哪些域内执行一定满足它没有证**，所以「任意域内执行里的任意提前声明都失步」仍未证。这是 **SD 2.0 定义下的失步判定，不是规范违反判定**：没有说提前声明违反了 HTTP/3 的哪条义务，`HFXH3End.CStep` 的 `CS_done` 只要求存活。F363 第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，线索是 `HFXH3End.end_grounds`、`HFXH3End.drained_step` 与读取单元非空性）未做，所以 `HSH3Safe.verdict_from_domain` 仍要额外给 `Prompted`、`Done_then` 与 `TRConn3.In_turn` 三项。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
@@ -3372,6 +3390,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7762 -->
 `theories/HSH3Turn.v`（HS675）接在 `theories/HSH3Made.v` 之后，处理 YES 判定剩下的两项前提。它向下用 `HFXH3End.end_grounds`（`CEnd` 的前提）与 `HFXH3End.done_anywhere`（`CDone` 没有前提）说明 `HFXH3End.Prompted` 的内容，向上用 `HSH3Made.no_desync_from_domain` 与 `TRDesync.desync_more` 把结论从补过声明的执行搬回原执行。`HSH3Turn.promptly` 是这两者之间的桥：它只在每个 `CDone` 前插一个 `CEnd`，`HFXH3End.xs` 看不见，所以 `TRConn3.full3`、`TRDesyncThree.deeds3`、`TRConn3.In_turn`、`TRUnits3.Took3`、`TRUnits3.Unsent3` 都不变。`In_turn` 这一侧则接 `HSH3Src.delivery_source`，把域内可能的违反收窄成「未解码即作答」。
 
+<!-- entry architecture-relations 7774 -->
+`theories/HSH3Blind.v`（HS681）是 `theories/HSH3Turn.v` 的反面：HS675 说域内的 `TRConn3.In_turn` 违反只能长成「没读也没解码就作答」，本文件就按那个形状建执行。它复用 `theories/HSH3Fit.v` 的事件表与全部义务策略（`fow`、`fir`、`HSH3Fit.fit_settings_sent`、`fit_settings_applied`、`fit_view`、`early_s_t`、`early_c_t`），用 `HSH3Core.lift_ends` 变成连接，用 HS671 的 `TRConn3.Conn3` 规则取 `Stray`，用 HS672 的 `HSH3Early.decodes_dlv` 取客户端的解码，最后经 `TRDesyncThree.deeds3` 的 `T_put`、`T_unasked`、`T_used` 与 `TRDesync.D_attribution` 的 `DA_none` 得出失步。
+
 <!-- entry architecture-relations 7738 -->
 `theories/HSH3Early.v`（HS672）直接用冻结的失步定义判定：失步的各支来自 `theories/TRDesync.v`（`Desync`、`D_message` 及其 `DM_short`），事实的读法来自 `theories/TRDesyncThree.v`（`deeds3` 及其 `T_put`、`T_done`），`Core` 一侧的前向半边来自 `theories/TRExact3.v`（`exact_no_desync`）而不是等价式，核心的下降来自 `theories/TRCommon.v`（`core_less`）、`theories/TRGate.v`（`re_core`）与 `theories/TRUnits.v`（`U_old`、`left_inj`）。被判定的执行是 `theories/HSH3Safe.v` 的 `part_early`，读方的解码见证用 `theories/HSH3Read.v` 的 `dlv_of`，域内义务（`Full_frames`、`One_way`）经 `theories/HSH3Core.v` 的 `full_frames_from_fit` 与 `one_way_pair` 从 `theories/HSH3Fit.v` 的 `H3Fit`、`theories/HFXBudget.v` 的 `H3Budgeted` 推出。
 
@@ -3774,6 +3795,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 9177 -->
 想看「判定的前提还剩什么」，从 `theories/HSH3Turn.v` 读起：先 `HSH3Turn.prompted_drained`（`HFXH3End.Prompted` 的内容），再 `HSH3Turn.Settled` 与 `HSH3Turn.settled_promptly`（把记账换成义务），然后 `HSH3Turn.settled_no_desync`（换掉之后的判定）。想看 `TRConn3.In_turn` 卡在哪里，读 `HSH3Turn.unasked_undelivered`，再回头看 `theories/HSH3Made.v` 的 `HSH3Made.ahead_not_in_domain`：那条执行正是「到达了但没读」的样子，而它不在合规域里。
+
+<!-- entry guide-paths 9189 -->
+想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
 
 <!-- entry guide-paths 9153 -->
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
@@ -4957,6 +4981,13 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH3Turn.settled_no_desync` | 域内 ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ 无 SD 2.0 失步（不要 `Prompted`） | 无 |
 | `HSH3Turn.part_early_not_settled` | 提前声明的执行不满足 `Settled` | 无 |
 | `HSH3Turn.unasked_undelivered` | 域内一无所读就作答者，此前这条流上也没有过交付 | 无 |
+
+<!-- entry theorems-lines 4454 -->
+| `HSH3Blind.blind_is_a_pair` | 「没读就作答」的执行在形式化合规域里（`HSH3Fit.H3Fit`） | 无 |
+| `HSH3Blind.blind_request_arrived` | 响应开始写出时请求已全部到达、客户端已结束该流，服务器未读 | 无 |
+| `HSH3Blind.blind_order` | 读取、字段交付、段确认的下标次序：确认在解码之后 | 无 |
+| `HSH3Blind.blind_not_in_turn` | `HSH3Fit.H3Fit` 推不出 `TRConn3.In_turn` | 无 |
+| `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
 
 <!-- entry theorems-lines 4418 -->
 ### `theories/HSH3Early.v`
