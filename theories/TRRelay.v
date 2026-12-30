@@ -16,8 +16,11 @@
       is no desync.  [relay_is]: the desync is one on some connection, or
       [Misdrawn]: an octet that was made for one request of the client is
       taken from what was made for a request sent for another, or for none;
-    - [chain_right]: without a desync, what the client uses for a request
-      came from what was made for a request that was sent for the same one;
+    - [chain_right]: without a desync, where it is on record what the
+      client uses, what that was taken from, the request that was made for
+      and what it was sent for, it was sent for the request of the use.
+      [chain_there]: nor is it known to be made for none.  Neither says
+      that there is such a record;
       [detour_seen]: an octet used for another request than it was given
       out for is a desync, also if the one it was taken from was of the
       very request it is used for.  So two faults do not cancel out here;
@@ -199,7 +202,8 @@ Proof.
   destruct (f_req _ Fd _ _ _ Fq) as (i & Ai & _). destruct (Nat.eq_dec i n) as [->|Ne]; [|destruct Nd; left; right; exists x, p, n; split; [exact T|right; exists q, i; auto]].
   assert (Q : o = ClientRequest n \/ o <> ClientRequest n) by (destruct o as [|k]; [right; discriminate|destruct (Nat.eq_dec k n) as [->|K]; [now left|right; congruence]]). destruct Q as [Q|Q]; [exact Q|]. destruct N. apply relay_is. right. right. exists x, p, q, n, c, y, p'. repeat split; auto. right. exists q', j, o. auto.
 Qed.
-(** Nor is it from a response that was made for none. *)
+(** Nor is it from a response that is known to be made for none.  That a
+    source is on record does not follow. *)
 Theorem chain_there x p n c y p' : ~ Relay_desync -> s_takes d x p n -> drew x p c y p' -> ~ s_none (u c) y p'.
 Proof.
   intros N T Dr Z. assert (Nd : ~ Desync_on d) by (intros D; apply N, relay_is; auto). rewrite (side_desync _ Fd) in Nd. unfold Acts_of in Nd. rewrite (acts_desync _ _ _ _ (f_plain _ Fd)) in Nd.

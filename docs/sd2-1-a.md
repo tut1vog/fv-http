@@ -93,7 +93,7 @@ HS-F365（`Grounded` 不是连接投影的函数，HS673 的 `grounded_not_from_
 | `swapped` | 请求 0 | 请求 4 | 是 | 不成立 | **漏判** | `TRMade3Ex.swapped_seen` |
 | `crossed_` | 请求 4 | 请求 4 | 否 | 成立 | 一致 | `TRMade3Ex.crossed_fine` |
 
-`crossed_` 说明判定不看流号。它没有说 RFC 9114 允许这样关联响应；按协议，客户端以流号关联。它是否过宽登记为 SD21-F01，审查见 [`sd2-1-b1.md`](sd2-1-b1.md) 第六节：只要有一端按流关联，就不会出现（`TRMade3.uncrossed3`）。
+`crossed_` 说明判定不看流号。它没有说 RFC 9114 允许这样关联响应；按协议，客户端以流号关联。它是否过宽登记为 SD21-F01；用户裁决不计入失步，单独登记为流关联违反，见 [`sd2-1-b1.md`](sd2-1-b1.md) 第六节。只要有一端按流关联，就不会出现（`TRMade3.uncrossed3`）。
 
 提前响应用另一条连接 `early_c`：客户端先后在流 0、流 4 发出请求，服务器只读到流 4 的请求就在流 0 作答，客户端用完之后服务器才读流 0。SD 2.0 判为失步（`TRMade3Ex.early_old`）。
 
