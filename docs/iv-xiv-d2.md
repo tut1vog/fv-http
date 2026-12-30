@@ -86,7 +86,7 @@ $$ConsumedEnd\le WrittenEnd\le GeneratedEnd\le FinalEnd$$
 - `DeltaChunkRun.sound_c`、`on_c`：每个可达状态满足 `Sound_w`，每一步满足 `On_w`。
 - `DeltaChunkSafe.c_laid`：由此得到 `Laid_g` 的全部条款，包括 `lg_took`。
 
-**提取没有遗漏**（`DeltaChunkAll`）。每条从程序状态出发：
+**已建模的行为提取没有遗漏**（`DeltaChunkAll`）。每条从程序状态出发：
 
 | 状态中的内容 | 定理 |
 | --- | --- |
@@ -163,10 +163,10 @@ SD-2.1-A 正在审查“由读取顺序或流号推断响应来源”是否忠�
 
 | 编号 | 限制 | 归入 |
 | --- | --- | --- |
-| IV-O452 | 分块请求是连接上的最后一个请求。后面的请求、它的响应与提前响应都没有步骤 | [D2-B](iv-xiv-d2b.md)，已证明，待评审 |
-| IV-O453 | 对 nginx 的每次读取，用从这个请求开头开始的调用者模型判断。还没有与 nginx 在保持的连接上的生命周期（`NgxLate`）接上 | [D2-B](iv-xiv-d2b.md)，已证明，待评审 |
-| IV-O454 | 客户端写入的分块线路字节与 HAProxy 读出的内容，没有对照严格语法。`HapHF` 的参考定理不含分块 | D2-B 之后的独立子阶段（建议） |
-| IV-O455 | nginx 读到一部分时，没有说明它得到的是哪些内容字节。DELTA-III-C 的 `NgxWire` 可以用于这里 | D2-B 之后的独立子阶段（建议） |
+| IV-O452 | 分块请求是连接上的最后一个请求。后面的请求、它的响应与提前响应都没有步骤 | [D2-B](iv-xiv-d2b.md)，已关闭 |
+| IV-O453 | 对 nginx 的每次读取，用从这个请求开头开始的调用者模型判断。还没有与 nginx 在保持的连接上的生命周期（`NgxLate`）接上 | [D2-B](iv-xiv-d2b.md)，已关闭 |
+| IV-O454 | 客户端写入的分块线路字节与 HAProxy 读出的内容，没有对照严格语法。`HapHF` 的参考定理不含分块 | D2-B2 |
+| IV-O455 | nginx 读到一部分时，没有说明它得到的是哪些内容字节。DELTA-III-C 的 `NgxWire` 可以用于这里 | D2-B2 |
 | IV-O456 | HAProxy 分块写出的步骤由阅读源码得到，没有 C 级证明 | G，与 IV-O450 的模型部分对应 |
 | COV-09、COV-16 | 客户端的分块格式错误或中途关闭时，HAProxy 写给客户端的 400，以及 nginx 看到连接关闭之后的行为 | C、E |
 | COV-10 | nginx 的 400 与 413 | C |
