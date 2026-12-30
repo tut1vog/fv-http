@@ -2728,7 +2728,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry limitations-scope 4146 -->
 - **`HXMade3.Grounded` 不足以确定响应来源**（HS678）：`HSH3Lanes.mix_two_sources` 的两条执行投影相同、都 `Grounded`，来源登记却不同。要得到确定的判定，模型必须额外要求登记满足更强的条件，例如 `HXMade3.Own_stream`。
-- **SD 2.1 在 `HSH3Blind.blind_c` 上的判定仍未证明**（HS679）：已证的是「`Grounded` ∧ `Own_stream` 这条路不可用」（`HSH3Lanes.blind_w_no_own`），而那条执行的失步属于归属一类，要定判定得先定登记。`mix_c` 上的判定已经证到执行层（`HSH3Lanes.mix_two_verdicts`）。
+- **SD 2.1 在 `HSH3Blind.blind_c` 上的判定仍未证明**（HS679）：投影为 `blind_c` 的 SD 2.1 运行本身有（`HSH3Lanes.blank_w`），缺的是**带实际使用事实的执行**——`blank_w` 的运行里 `TRMade3.Takes` 为空，归属检查空真。已证的是「`Grounded` ∧ `Own_stream` 这条路不可用」（`HSH3Lanes.blind_w_no_own`）。`mix_c` 上的判定已经证到执行层（`HSH3Lanes.mix_two_verdicts`）。
+- **模型中的来源登记不等于真实的业务因果**（HS678–HS679）：`HSH3Lanes.mix_two_verdicts` 证明的是两种满足 `HXMade3.Grounded` 的登记都可达且判定不同，**没有**证明真实实现能产生这两种因果历史；使用事实那一侧也只追加了一个明确的响应字节，不是完整的客户端使用历史的忠实性定理。
 - **核心的否定没有随失步一起迁移**（HS679，F379）：`HSH3Lanes.message_plus` 只给 `TRMade3.Desync_plus`；`Core` 一侧要分别核对 `TRMade3.plus_exact`、`TRMade3.sound_verdict` 的前提（`Full_frames`、`One_way`、`Done_then`），本轮没做。
 - **凡以 `TRConn3.In_turn` 或 `TRConn3.Asked_by` 为前提的 HTTP/3 安全命题，在 SD 2.1 下都要重证**（HS679）：它们把归属交给流号与读取次序推断，而 2.1 按生成时的登记判。受影响的裁决逐条列在 [`hs-vi-c-h3lanes-v1.md`](hs-vi-c-h3lanes-v1.md) 第六节——`HSH3Safe.verdict_from_domain`、`HSH3Made.no_desync_from_domain`、`HSH3Turn.settled_no_desync` 三条域内判定，以及 `HSH3Safe.mix_verdict`、`HSH3Blind.blind_verdict` 一类具体执行上的判定。**经归属判定的那些在 SD 2.1 下取决于登记**，而经 `TRDesync.D_message` 判定的不取决于它：`HSH3Early.part_early_verdict` 的失步一侧已由 `HSH3Lanes.part_early_plus` 迁移完毕（F379），HTTP/1.1 与 HTTP/2 的既有裁决按用户的版本管理裁决不自动继承。本轮不改这些命题，也不把 `In_turn` 加回合规义务。
 

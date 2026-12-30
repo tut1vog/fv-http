@@ -2,17 +2,21 @@
 
 本轮一个文件：`theories/HSH3Lanes.v`。HS677（G10，`theories/HXMade3Put.v`）给了「整条响应一个来源、每条流一条响应」的构造器，本轮用它在 HS663 的两流连接上造出**两条来源登记不同、投影完全相同、都满足 `HXMade3.Grounded` 的执行**，并把 HS681 的盲答执行按三种来源模型逐一检查可达性。
 
-**判定登记**（HTTP/3 正式判定表不变）
+**HTTP/3 判定登记**（用户 2026-12-30 复验后的登记表）
 
-| 研究命题 | 判定 |
+| 研究命题 | 当前结论 |
 |---|---|
-| `HXMade3.Grounded` ⟹ 来源唯一确定 | **NO**（`HSH3Lanes.mix_two_sources`） |
-| `HXMade3.Grounded` ∧ `HXMade3.Own_stream` 在 `HSH3Blind.blind_c` 上可达 | **NO**（`HSH3Lanes.blind_no_own`、`blind_w_no_own`） |
-| 冻结 SD 2.0 的判定取决于来源登记 | **NO**（两条执行同一投影，`HSH3Safe.mix_verdict` 判同一结果） |
-| SD 2.1 在 `blind_c` 上的判定 | **OPEN**（`WRun` 层实例化未建；一般定理见第四节） |
-| SD 2.1 在 `mix_c` 上的判定由投影决定 | **NO**（`HSH3Lanes.mix_two_verdicts`：使用事实相同，判定相反） |
-| 消息边界提前声明的失步依赖来源登记 | **NO**（`HSH3Lanes.message_plus`、`part_early_plus`：`D_message` 与登记无关） |
-| 完整 RFC 合规 ⟹ 无失步（SD 2.0／SD 2.1） | **OPEN**，不变 |
+| `HSH3Fit.H3Fit` ⟹ `TRConn3.In_turn` | **NO**（HS681） |
+| `HSH3Fit.H3Fit` 保证冻结 SD 2.0 无失步 | **NO**（HS681） |
+| `HXMade3.Grounded` 足以唯一确定生成来源 | **NO**（`HSH3Lanes.mix_two_sources`） |
+| 连接投影与客户端使用事实足以决定 SD 2.1 判定 | **NO**（`HSH3Lanes.mix_two_verdicts`） |
+| HS672 的提前声明在 SD 2.1 下是否失步 | **YES**（`HSH3Lanes.message_plus`、`part_early_plus`） |
+| `blind_c` 在带实际使用事实的 SD 2.1 下的裁决 | **OPEN** |
+| 完整 RFC 合规保证 SD 2.1 无失步 | **OPEN** |
+
+附带的两条：`HXMade3.Grounded` ∧ `HXMade3.Own_stream` 在 `HSH3Blind.blind_c` 上**不可达**（`HSH3Lanes.blind_no_own`、`blind_w_no_own`）；冻结 SD 2.0 的判定**不**取决于来源登记（两条执行同一投影，`HSH3Safe.mix_verdict` 判同一结果）。
+
+**限定**：第四行证明的是模型中两种满足 `Grounded` 的来源登记都可达并给出不同判定，**没有**证明真实实现能产生这两种业务因果历史；第三行同理，`Grounded` 只保证登记的来源在生成之前已有读取依据，不保证服务器真实业务处理的因果关系。第五行的使用事实是一个明确的响应字节，不是完整的客户端使用历史。
 
 ## 一、一般工具：响应帧能从哪里开始，是一个有限检查
 
@@ -73,7 +77,7 @@
 
 把它抬到 SD 2.1 的层面：`HSH3Lanes.blind_w_no_own` 说对任何 `TRMade3.WRun`，只要 `conn` 是 `blind_c` 且 `Grounded`，`Own_stream` 就不成立。`TRMade3.own_fine` 本来给出「`Grounded` ∧ `Own_stream` ∧ `By_stream` ⟹ 无 `Astray` 且 `In_turn`」，而 `HSH3Blind.blind_not_in_turn` 说 `In_turn` 在这里不成立——两条路线对上了：SD 2.1 想在 `blind_c` 上用「按自己这条流归属」清掉失步，是做不到的，因为那样的登记在这条执行上根本不存在。`HSH3Lanes.mix_w_own_fine` 把 `own_fine` 在 `mix_c` 上具体化，留着给 SD 2.1 的实例化用。
 
-**仍未证明的是 SD 2.1 在 `blind_c` 上的判定本身**：本轮没有建出投影为 `blind_c` 的 `WRun`（那需要 SD 线 `TRMade3Ex` 的 `put_next`／`goes_run` 那套构造），所以上表最后一列在 `blind_c` 这一格仍是 OPEN，只有「`Own_stream` 这条路不可用」是已证的。
+**仍未证明的是 SD 2.1 在 `blind_c` 上的判定本身**，但缺的不是运行：`HSH3Lanes.blank_w` 已经给出投影为 `blind_c` 的 SD 2.1 运行（经 `TRMade3.mrun_w`，来源一律登记为无）。缺的是**带实际使用事实的执行及其正式判定**——那条运行里 `TRMade3.Takes` 为空，归属检查是空真的，不能据此说安全或不安全。所以上表最后一列在 `blind_c` 这一格仍是 OPEN，已证的只有「`Own_stream` 这条路不可用」。
 
 ## 五、SD 2.1 下的具体判定（HS-F379、HS-F380、HS-F381）
 
@@ -147,7 +151,9 @@ HS 这边没有别的裁决依赖流号或读取次序推断来源：其余结�
 
 ## 七、本轮没有做什么
 
-- 没有建出投影为 `blind_c` 或 `mix_c` 的 `TRMade3.WRun`，所以 SD 2.1 的判定只给到「哪条路不可用」。
+- 没有给 `blind_c` 建带实际使用事实的 SD 2.1 执行，所以它在 SD 2.1 下的裁决仍是 OPEN（投影为 `blind_c` 的运行本身由 `HSH3Lanes.blank_w` 给出，`mix_c` 的两条带使用事实的运行见第五节）。
+- 没有证明真实实现能产生 `mix_two_verdicts` 那两种业务因果历史：证到的是模型中两种满足 `HXMade3.Grounded` 的登记都可达。
+- 没有建立完整客户端使用历史的忠实性定理：两条执行各自追加的是一个明确的响应字节。
 - 没有把任何来源条件写进合规义务，也没有宣称 `Grounded` ∧ `Own_stream` 是最弱的充分条件。
 - 没有改冻结定义，没有改 SD 线与 HF 线的文件，HTTP/3 的正式判定表不变。
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDBound HSDClose HSDEnds HSDEndsH HSDH1 HSDH1Frame HSDHead HSDHead2 HSDHop HSDIdle HSDIdle2 HSDInterp HSDLate HSDLateH1 HSDOne HSDOut HSDPledge HSDSent HSDStraight HSDTwo HSDUnasked HSDVerdict HSDWire HSDZero HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blind HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Lanes HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Turn HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3555 -->
