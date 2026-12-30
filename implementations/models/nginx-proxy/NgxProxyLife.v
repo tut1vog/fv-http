@@ -279,9 +279,9 @@ Proof.
 Qed.
 Lemma not_both u i : AtHead u \/ AtBody u -> i < length (u_att u) -> (S i < length (u_att u) /\ Answered u i) \/ (S i = length (u_att u) /\ ~ Answered u i).
 Proof. intros [H|H]; [exact (head_some _ _ H)|exact (body_some _ _ H)]. Qed.
-Theorem attempt_conserved s k u i : Prun s -> nth_error (p_cs s) k = Some u -> i < length (u_att u) -> one_of (Answered u i) (Running s k u i) (Dropped u i) /\ (S i < length (u_att u) -> Answered u i).
+Theorem attempt_state s k u i : Runs s -> nth_error (p_cs s) k = Some u -> i < length (u_att u) -> one_of (Answered u i) (Running s k u i) (Dropped u i) /\ (S i < length (u_att u) -> Answered u i).
 Proof.
-  intros R E L. destruct (px_runs _ R _ _ E) as [A B].
+  intros R E L. destruct (R _ _ E) as [A B].
   assert (Rest : AtRest u -> ~ (AtHead u \/ AtBody u)).
   { intros Re [H|H]; [destruct (head_some _ (pred (length (u_att u))) H ltac:(lia)) as [(X & _)|(_ & X)]|destruct (body_some _ (pred (length (u_att u))) H ltac:(lia)) as [(X & _)|(_ & X)]]; try lia; apply X; apply rest_all; auto; lia. }
   assert (Main : (AtRest u /\ ~ (exists x, p_tx s = Some x /\ match t_ph x with THead j _ | TBody j _ _ _ => j = k | _ => False end)) \/ ((AtHead u \/ AtBody u) /\ (u_open u = true -> exists x, p_tx s = Some x /\ match t_ph x with THead j _ | TBody j _ _ _ => j = k | _ => False end))).
@@ -301,13 +301,18 @@ Proof.
       * split; [split; [exact O|auto]|]. intros (X & _). congruence.
       * split; [intros (X & _); congruence|]. split; [exact O|auto].
 Qed.
+Theorem attempt_conserved s k u i : Prun s -> nth_error (p_cs s) k = Some u -> i < length (u_att u) -> one_of (Answered u i) (Running s k u i) (Dropped u i) /\ (S i < length (u_att u) -> Answered u i).
+Proof. intros R. exact (attempt_state _ _ _ _ (px_runs _ R)). Qed.
 (** An open connection on which nothing runs. *)
-Theorem settled_idle s k u : Prun s -> nth_error (p_cs s) k = Some u -> u_open u = true -> tx_on (p_tx s) <> Some k ->
+Theorem idle_state s k u : Inv host s -> Runs s -> nth_error (p_cs s) k = Some u -> u_open u = true -> tx_on (p_tx s) <> Some k ->
   u_wire u = whole_of (u_att u) /\ (forall i, i < length (u_att u) -> Answered u i) /\ fors u = seq 0 (length (u_att u)) /\ Ends (u_rd u).
 Proof.
-  intros R E O T. destruct (px_runs _ R _ _ E) as [_ B]. destruct (B T) as (B1 & _). specialize (B1 O). split; [|split; [intros i L; exact (rest_all _ _ B1 L)|exact B1]].
-  destruct (px_wire _ _ _ _ _ R E) as (l & a & p & Ea & Ew & _ & P). rewrite Ew, (P T O), firstn_all, Ea, whole_app. unfold whole_of at 3. cbn. rewrite app_nil_r. reflexivity.
+  intros Iv R E O T. destruct (R _ _ E) as [_ B]. destruct (B T) as (B1 & _). specialize (B1 O). split; [|split; [intros i L; exact (rest_all _ _ B1 L)|exact B1]].
+  destruct (iv_conn _ _ Iv _ _ E) as ((l & a & p & (Ea & _ & Ew) & _ & P) & _). rewrite Ew, (P T O), firstn_all, Ea, whole_app. unfold whole_of at 3. cbn. rewrite app_nil_r. reflexivity.
 Qed.
+Theorem settled_idle s k u : Prun s -> nth_error (p_cs s) k = Some u -> u_open u = true -> tx_on (p_tx s) <> Some k ->
+  u_wire u = whole_of (u_att u) /\ (forall i, i < length (u_att u) -> Answered u i) /\ fors u = seq 0 (length (u_att u)) /\ Ends (u_rd u).
+Proof. intros R. exact (idle_state _ _ _ (px_inv _ _ _ R) (px_runs _ R)). Qed.
 Theorem answered_stays u u' i : UOn u u' -> Answered u i -> Answered u' i.
 Proof.
   intros O (r & I & F & Fo & E). apply In_nth_error in I as (m & I). destruct (uo_rd _ _ O _ _ I) as (r' & I' & _ & F' & Fo' & E'). exists r'. split; [exact (nth_error_In _ _ I')|]. split; [congruence|]. split; [congruence|].
@@ -360,9 +365,9 @@ Record Src (n : st) (cs : list uconn) (sr : list (nat * option (nat * nat))) : P
   so_one : forall i i' q, In (i, Some q) sr -> In (i', Some q) sr -> i = i' }.
 Definition Flows (n : st) (cs : list uconn) (t : option tx) (sr : list (nat * option (nat * nat))) : Prop :=
   forall x k f c cl, t = Some x -> t_ph x = TBody k f c cl -> exists i m e r, In (i, Some (k, m)) sr /\ FE n i e /\ e_upto e = Open /\ FR cs k m r /\ r_end r = None.
-Lemma place_unique n i i' e e' : Turns n -> FE n i e -> FE n i' e' -> e_no e = e_no e' -> i = i'.
+Lemma place_one n k i i' e e' : map e_no (finals n) = seq 0 k -> FE n i e -> FE n i' e' -> e_no e = e_no e' -> i = i'.
 Proof.
-  intros T [E F] [E' F'] Q. pose proof (seq_NoDup (given n) 0) as Nd. rewrite <- (tu_no _ T) in Nd. unfold finals in Nd. clear T. revert i i' E E'. induction (s_resp n) as [|a l IH]; intros i i' E E'; [destruct i; discriminate E|].
+  intros T [E F] [E' F'] Q. pose proof (seq_NoDup k 0) as Nd. rewrite <- T in Nd. unfold finals in Nd. clear T. revert i i' E E'. induction (s_resp n) as [|a l IH]; intros i i' E E'; [destruct i; discriminate E|].
   assert (Hd : forall j x, nth_error l j = Some x -> e_final x = true -> e_no a = e_no x -> e_final a = true -> False).
   { intros j x Ex Fx Qx Fa. cbn [filter] in Nd. rewrite Fa in Nd. cbn in Nd. apply NoDup_cons_iff in Nd as (Nx & _). apply Nx. rewrite Qx. apply in_map, filter_In. split; [exact (nth_error_In _ _ Ex)|exact Fx]. }
   destruct i as [|i], i' as [|i']; cbn in E, E'; [reflexivity| | |].
@@ -370,6 +375,8 @@ Proof.
   - injection E' as ->. destruct (Hd _ _ E F (eq_sym Q) F').
   - f_equal. apply IH; auto. cbn [filter] in Nd. destruct (e_final a); [apply NoDup_cons_iff in Nd; tauto|exact Nd].
 Qed.
+Lemma place_unique n i i' e e' : Turns n -> FE n i e -> FE n i' e' -> e_no e = e_no e' -> i = i'.
+Proof. intros T. exact (place_one _ _ _ _ _ _ (tu_no _ T)). Qed.
 Lemma fe_app n n' e : s_resp n' = s_resp n ++ [e] -> forall i x, FE n' i x <-> FE n i x \/ (i = length (s_resp n) /\ x = e /\ e_final e = true).
 Proof.
   intros Q i x. unfold FE. rewrite Q. destruct (Nat.lt_ge_cases i (length (s_resp n))) as [L|L].
@@ -552,6 +559,8 @@ Proof.
   - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ _ _); [tauto|tauto|discriminate].
   - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ (fr_same _ _ _ _ H1 _) _); [tauto|reflexivity|eauto].
 Qed.
+Lemma src_whole n cs sr i k m : Src n cs sr -> In (i, Some (k, m)) sr -> exists e u r, nth_error (s_resp n) i = Some e /\ e_final e = true /\ nth_error cs k = Some u /\ nth_error (u_rd u) m = Some r /\ r_fin r = true /\ (r_end r <> None <-> e_upto e = Whole).
+Proof. intros S I. destruct (so_of _ _ _ S _ _ _ I) as (e & r & (A & B) & ((u & U1 & U2) & U3) & W). exists e, u, r. auto 10. Qed.
 Theorem px_src s : Prun s -> Src (p_n s) (p_cs s) (p_src s) /\ Flows (p_n s) (p_cs s) (p_tx s) (p_src s).
 Proof.
   induction 1 as [|s s' R [A B] S]; [|exact (src_step _ _ (px_turns _ R) (px_runs _ R) S A B)]. split; [|intros x k f c cl E; discriminate E]. split; cbn; try contradiction.

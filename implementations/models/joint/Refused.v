@@ -54,7 +54,7 @@ Proof.
   intros J. destruct j as [c p r o]. revert J. unfold widened. apply joint_mono; [auto|]. intros s s' H. exact (NR.WBase _ _ s s' H).
 Qed.
 Lemma sized_wide s s' : sized_step cd2 s s' -> D.side cd2 s s' \/ exists h b u, D.answer h b u s s'.
-Proof. intros [S _|h b m r A _ _ _ _]; eauto 6. Qed.
+Proof. intros [S|h b m r A _ _ _ _]; eauto 6. Qed.
 Lemma sized_base j : Sized j -> NR.base_run (sized_step cd2) (jo_or j).
 Proof. induction 1 as [p o _ Io _|j j' _ IH S]; [cbn; rewrite Io; constructor|]. destruct S; cbn [jo_or] in *; try exact IH. exact (NR.BRS _ _ _ IH H). Qed.
 
@@ -109,7 +109,7 @@ Proof.
     { intros (o1 & X1 & _ & (e1 & X2 & X3)). destruct N as [N|(o2 & v & Y1 & _ & Y2)].
       - apply N. right. right. exists o1. split; [exact X1|]. assert (o1 = o) as -> by congruence. split; [exact E2|]. right. exists e1. auto.
       - (* a request read in the form of HTTP/0.9 has nothing left to stand in *) revert H. unfold half, taken. rewrite Y1. destruct (D.o_left o2); [|discriminate]. unfold scan at 2. rewrite Y2. destruct (scan (D.o_beg o2)); discriminate. }
-    destruct (proj1 (part_now _ _ _ _ _ Ct1 Ct2 Nh Ex _ D1 Nb) b e0 H) as (a & q & Ea & Mq & I). exists a, q. split; [exact (more_nth _ _ _ _ M Ea)|auto].
+    destruct (proj1 (part_now _ _ _ _ _ Ct1 Ct2 Nh _ D1 Nb) b e0 H) as (a & q & Ea & Mq & I). exists a, q. split; [exact (more_nth _ _ _ _ M Ea)|auto].
   - rewrite F2, E8. intros i Li. destruct C as (oc & C1 & Ch & C2 & Cs & _ & _ & (e1 & C3) & _). destruct (NE.nine_dec (jo_or j)) as [Ni|Ni].
     + destruct (Nat.eq_dec i (length (D.s_lives (jo_or j1)))) as [->|Ne]; [right; auto|left]. split; [|exact (NE.nine_over _ Ni)]. unfold NE.OriginRequestCompleted. rewrite F2, E8. intros [X0|(X0 & _)]; lia.
     + left. split; [unfold NE.OriginRequestCompleted; rewrite F2, E8; intros [X0|(_ & X0)]; [lia|auto]|]. right. right. exists oc. do 2 (split; [assumption|]). right. exists e1. split; [exact C3|].

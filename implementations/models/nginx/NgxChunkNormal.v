@@ -211,3 +211,31 @@ Proof.
     + eapply CsS; [apply Cs0|]. match goal with |- side _ (N (Some ?o) _ _ _ _ _ _ _ _ ?e ?f) _ => pose proof (NSend cdc o None (resp_text wpost wrefuse) [] cbad [] false (ended (catch Processed)) [] e f) as X end. rewrite app_nil_r in X at 1. exact (X ltac:(discriminate)).
   - eexists. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. cbn [s_resp]. rewrite app_nil_r. reflexivity.
 Qed.
+
+(** ** The same octets, with more that a kept connection may leave *)
+(** The codes of these executions, with the values of ngx_http_set_keepalive
+    left open. *)
+Definition coded (K : SE.kept -> Prop) (L : SE.copied -> Prop) : code := Code Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (fun i => i = SI.new_request) K L (fun _ => False) [].
+Section MORE.
+Variables (K K' : SE.kept -> Prop) (L L' : SE.copied -> Prop).
+Hypothesis KK : forall x, K x -> K' x.
+Hypothesis LL : forall x, L x -> L' x.
+Lemma later_more x d : Later L x d -> Later L' x d.
+Proof. intros (cr & r & A & B). exists cr, r. split; [exact (LL _ A)|exact B]. Qed.
+Lemma behind_more s x : Behind L s x -> Behind L' s x.
+Proof. intros (cr & A & B). exists cr. split; [exact (LL _ A)|exact B]. Qed.
+Lemma starts_more nx s d : Starts (coded K L) nx s d -> Starts (coded K' L') nx s d.
+Proof. intros S. destruct S; [eapply (StFirst (coded K' L')); eassumption|apply (StNext (coded K' L')); assumption]. Qed.
+Lemma side_more a b : side (coded K L) a b -> side (coded K' L') a b.
+Proof.
+  intros S. destruct S; try solve [econstructor; eassumption].
+  - match goal with A : Starts _ _ _ _, B : _ = c0 |- _ => exact (NNew (coded K' L') _ _ _ _ _ _ _ _ _ _ _ (starts_more _ _ _ A) B) end.
+  - match goal with A : whole _, B : at_work _ |- _ => exact (NBodyEnd (coded K' L') _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A B) end.
+  - eapply NKeep; try eassumption. apply KK. assumption.
+  - eapply NKeepLate; try eassumption. apply later_more. assumption.
+Qed.
+Lemma chunk_more a b : chunk (coded K L) a b -> chunk (coded K' L') a b.
+Proof. intros S. destruct S; try solve [econstructor; eassumption]. eapply CKeep; try eassumption. apply behind_more. assumption. Qed.
+Theorem csides_more a b : csides (coded K L) a b -> csides (coded K' L') a b.
+Proof. induction 1 as [|b c _ IH S|b c _ IH S]; [apply Cs0|eapply CsS; [exact IH|exact (side_more _ _ S)]|eapply CsC; [exact IH|exact (chunk_more _ _ S)]]. Qed.
+End MORE.

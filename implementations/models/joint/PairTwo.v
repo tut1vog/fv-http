@@ -22,6 +22,7 @@ From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller
 From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxNormal.
+From DMNginx Require NgxChunkNormal.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyNormal.
 From DMJoint Require RoleRun NgxReadsAs ReqMade ReqAgree RespAgree ReuseAgree PassOn.
 From DMJoint Require Import PairRun.
@@ -114,14 +115,36 @@ Proof.
   { two_octets. }
   all: fin_read.
 Qed.
+(** The same POST behind another first request, for [MixedRun]: behind the one
+    in chunks at the proxy, and behind the POST that it made of that at the
+    origin. *)
+Definition cmc : list Z := Eval vm_compute in NgxChunkNormal.cmem ++ wmem.
+Definition umc : list Z := Eval vm_compute in umem ++ umem.
+Definition ckc := kept2 cmc (List.length NgxChunkNormal.cmem + List.length whead).
+Definition ukc := kept2 umc (List.length umem + List.length uhead).
+Lemma c_behind : exists m0 s1, Read1 (more_in NgxChunkNormal.cmem cr2) (NgxChunkNormal.cmem ++ cr2) 2 (zlen NgxChunkNormal.cmem + zlen whead) (zlen NgxChunkNormal.cmem + zlen cr2) wline wpost wls ckc m0 s1 /\ Q.rq_ch (c_rq m0) = 0%Z.
+Proof.
+  do 2 eexists. split; [split|].
+  { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
+  { two_octets. }
+  9: vm_compute; reflexivity.
+  all: fin_read.
+Qed.
+Lemma u_behind : exists m0 s1, Read1 (more_in umem ur2) (umem ++ ur2) 2 (zlen umem + zlen uhead) (zlen umem + zlen ur2) wline wpost uls ukc m0 s1.
+Proof.
+  do 2 eexists. split.
+  { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
+  { two_octets. }
+  all: fin_read.
+Qed.
 
 (** ** The same in the model, for either code *)
 Section CODE.
 Variables ka kb : SE.kept.
 Local Abbreviation cd := (cdb ka kb).
-Inductive zs2 (a : st) : st -> Prop := Zt0 : zs2 a a | ZtS b c : zs2 a b -> side cd b c -> NgxReadsAs.Small c -> zs2 a c.
+Inductive zs2 (a : st) : st -> Prop := Zt0 : zs2 a a | ZtS b c : zs2 a b -> side cd b c -> zs2 a c.
 Lemma zs2_app a b c : zs2 a b -> zs2 b c -> zs2 a c. Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
-Lemma zs2_one a b : side cd a b -> (forall o, s_cur b = Some o -> Fine (o_c o)) -> zs2 a b. Proof. intros S F. exact (ZtS _ _ _ (Zt0 _) S (small_fine _ F)). Qed.
+Lemma zs2_one a b : side cd a b -> (forall o, s_cur b = Some o -> Fine (o_c o)) -> zs2 a b. Proof. intros S _. exact (ZtS _ _ _ (Zt0 _) S). Qed.
 Lemma zs2_sides a b : zs2 a b -> sides cd a b. Proof. induction 1; [apply Sd0|econstructor; eassumption]. Qed.
 Lemma zs2_read a b lf sn rs mo kp bg at0 tb nx out g w t ls E F : quiet QuickF a b ->
   zs2 (N (Some (Obj a false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F) (N (Some (Obj b false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F).
@@ -180,7 +203,7 @@ Proof.
   split; [assumption|]. unfold came, took. destruct (_ <? _)%Z, (_ <? _)%Z; cbn; lia.
 Qed.
 Lemma lost_same a b k l b0 : zs2 k l b0 a -> k_ling (s_ctl a) = false -> lost (s_octs a) = lost (s_octs b) -> b = a -> k_ling (s_ctl b0) = false /\ lost (s_octs a) = lost (s_octs b0).
-Proof. intros Z L _ _. induction Z as [|x y Z IH S _]; [auto|]. destruct (lost_side _ _ _ S L) as (L1 & E). destruct (IH L1) as (L2 & E2). split; [exact L2|congruence]. Qed.
+Proof. intros Z L _ _. induction Z as [|x y Z IH S]; [auto|]. destruct (lost_side _ _ _ S L) as (L1 & E). destruct (IH L1) as (L2 & E2). split; [exact L2|congruence]. Qed.
 Lemma zs2_lost k l a b : zs2 k l a b -> k_ling (s_ctl b) = false -> lost (s_octs b) = lost (s_octs a).
 Proof. intros Z L. exact (proj2 (lost_same b b k l a Z L eq_refl eq_refl)). Qed.
 
@@ -197,9 +220,9 @@ Inductive Run2 (j : joint PX ORG) : joint PX ORG -> Prop := R20 : Run2 j j | R2S
 Lemma run2_app a b c : Run2 a b -> Run2 b c -> Run2 a c. Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
 Lemma run2_later a b : Run2 a b -> RU.later cdp cdr hostb twice a b. Proof. induction 1; [constructor|econstructor; eassumption]. Qed.
 Lemma tw_org c p r a b : zs2 uk1 uk2 a b -> covers_down b r -> Run2 (J c p r a) (J c p r b).
-Proof. induction 1 as [|b d _ IH S Sm]; intros C; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG twice c p r b d (RP.ZSide _ _ _ S Sm) C). Qed.
+Proof. induction 1 as [|b d _ IH S]; intros C; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG twice c p r b d (RP.ZSide _ _ _ S) C). Qed.
 Lemma tw_sides c a b cs t sr r o : zs2 ck1 ck2 a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Run2 (J c (X.P a cs t sr) r o) (J c (X.P b cs t sr) r o).
-Proof. intros S C U. induction S as [|b d _ IH S _]; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoProxy PX ORG twice c _ r o _ (X.PSide _ _ _ _ _ _ _ S) C U). Qed.
+Proof. intros S C U. induction S as [|b d _ IH S]; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoProxy PX ORG twice c _ r o _ (X.PSide _ _ _ _ _ _ _ S) C U). Qed.
 Lemma tw_px c p p' r o : X.pstep cdp zsb p p' -> covers_down (X.p_n p') c -> X.up_covers p' (s_wire o) -> Run2 (J c p r o) (J c p' r o).
 Proof. intros S C U. eapply R2S; [apply R20|]. exact (JoProxy PX ORG twice c p r o p' S C U). Qed.
 Lemma tw_net c p r x o : starts (r ++ x) (X.up_gives p) -> Run2 (J c p r o) (J c p (r ++ x) o).
@@ -342,7 +365,7 @@ Qed.
 Lemma cdr_expecting : RP.Expecting cdr. Proof. intros c []. Qed.
 Local Abbreviation Dom := (RU.Domain cdp cdr hostb twice []).
 Local Abbreviation Settled j := (RU.Settled (jo_px j) (jo_or j)).
-Local Abbreviation Chain j := (PO.Chain cdp cdr hostb j).
+Local Abbreviation Chain j := (PO.Chain cdr hostb (jo_px j) (jo_or j)).
 Lemma start2_run : jo_run PX ORG twice [] start2.
 Proof. apply JoInit; [reflexivity|reflexivity|]. split; [exists []; reflexivity|vm_compute; discriminate]. Qed.
 (** DELTA-II-A's two theorems, of one state. *)

@@ -118,7 +118,7 @@
 <a id="delta39"></a>
 ## 七、SD 2.0 映射（DELTA39）
 
-只有 `joint/PairSD.v` 与见证 `joint/PairSDWit.v` 引用 SD 2.0。其他证明不依赖它们，检查脚本确认这一点。
+只有 `joint/PairSD.v` 与见证 `joint/PairSDWit.v` 引用 SD 2.0（DELTA-III-C2 起，规则在 `joint/BodySD.v` 中，`PairSD` 使用它）。其他证明不依赖它们，检查脚本确认这一点。
 
 - `PairSD.Said` 给出 `TRCommon.fact`，`PairSD.Did` 给出 `TRDesync.deed`，两者各自从 `cfact` 取得，不互相引用；
 - `PairSD.Took_D`、`PairSD.Unsent_D` 给出字节级的取用与“没有来源的字节”；
@@ -247,7 +247,7 @@ IV 从 `PairSD.Facts_D`、`PairSD.Deeds_D` 出发。证明各项义务时可直�
 | 源站拒绝之后的错误响应 | 只在 `NgxRefuse` 的扩展源站中 | **没有接入**：II-C 的联合执行用 `sized_origin`，不含这一步。DELTA-O32 |
 | 代理拒绝客户端请求时的错误响应 | 否 | 没有。DELTA-O34 |
 | HTTP/0.9 形式的请求 | 只有源站一侧的拒绝模型含它的响应 | **没有完整映射**：这样的请求没有 `Got`。DELTA-O34 |
-| 分块的请求正文与响应正文 | 否 | 没有。请求正文的模型见 [`delta-iii-c.md`](delta-iii-c.md)，事实尚未接入（DELTA-O39）；响应正文为 DELTA-O16 |
+| 分块的请求正文与响应正文 | 否 | 没有。请求正文的模型见 [`delta-iii-c.md`](delta-iii-c.md)，事实见 [`delta-iii-c2.md`](delta-iii-c2.md)；响应正文为 DELTA-O16 |
 | 1xx 响应 | 服务器一侧只有 100，代理能读 103 | 代理给客户端的 100 有事实；上游连接上，执行域内的响应都是最终响应。DELTA-O16 |
 | 第二条及以后的上游连接 | 代理一侧 | **只有代理一侧的事实**。DELTA-O9、DELTA-O22 |
 | 多条客户端连接、跨连接的连接池 | 否 | 没有。DELTA-O35 |
