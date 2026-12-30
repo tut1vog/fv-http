@@ -142,7 +142,7 @@ $\mathcal S$ 对每个状态的要求（`DeltaSeqJoint.In_dom`），以及留在
 | IV-O457（新） | 同一条历史中，分块请求之后的连续请求，与随到随转发的响应或 HAProxy 对客户端请求的拒绝同时出现 | D2-B2，第三项 |
 | IV-O458（新） | nginx 拒绝 HAProxy 写出的请求头部。它与 IV-O449 相关 | C |
 
-IV-O454、IV-O455 与 IV-O457 没有在本阶段完成，由 IV-XIV-D2-B2 处理。
+IV-O454、IV-O455 与 IV-O457 没有在本阶段完成，由 [IV-XIV-D2-B2](iv-xiv-d2b2.md) 处理。
 
 HAProxy 与 nginx 的步骤由阅读源码得到，C 代码确实如此执行仍是可信前提。解析器标志位的前提（IV-O444）沿用。HTTP/1.0 的分块请求、`CONNECT`、`Upgrade`、absolute-form 仍在域外。
 
