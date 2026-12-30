@@ -164,11 +164,13 @@ Qed.
 (** What both ends say of the connection when more follows: only where they
     keep it can the texts be those of one connection of RFC 9112. *)
 Record Keeps (px : bool) (qu : list (request * bytes)) (E : list D.out_ev) : Prop := {
-  ke_ask : forall j q u, nth_error qu j = Some (q, u) -> S j < len qu -> ReqPersists px q /\ forall cl, ReqOctets strict u q cl -> cl = false;
-  ke_say : forall e q u w k, In e E -> D.e_final e = true -> nth_error qu (D.e_no e) = Some (q, u) -> S (D.e_no e) < len qu -> RspOctets rstrict (req_method q) (D.e_text e) w k -> k = CKeep }.
+  ke_ask : forall j q u, nth_error qu j = Some (q, u) -> S j < len qu -> ReqPersists px q /\ ReqOctets strict u q false;
+  ke_say : forall e q u, In e E -> D.e_final e = true -> nth_error qu (D.e_no e) = Some (q, u) -> S (D.e_no e) < len qu -> exists w, RspOctets rstrict (req_method q) (D.e_text e) w CKeep }.
 Lemma fine_fit px qu E e : Keeps px qu E -> In e E -> Fine (map fst qu) e -> D.e_upto e = D.Whole -> exists q u, nth_error qu (D.e_no e) = Some (q, u) /\ Fit_text (len qu) (req_method q) e.
 Proof.
   intros [_ Ks] I (q & Q & F) W. rewrite nth_error_map in Q. destruct (nth_error qu (D.e_no e)) as [[q0 u]|] eqn:N; [|discriminate Q]. injection Q as <-. exists q0, u. split; [reflexivity|]. unfold Fit_text. destruct (D.e_final e) eqn:Fe.
-  - destruct F as (r & w & Ok & Tn & Tx & Wn & _). rewrite (Wn W), app_nil_r in Tx. destruct (final_spells _ _ Ok Tn) as (x & k & R & St & Tr & Nk). rewrite Tx in R. exists x, k. split; [exact R|]. rewrite St. split; [exact (proj1 (O.ro_code _ Ok))|]. split; [exact Tr|]. split; [exact Nk|]. intros L. exact (Ks e q0 u x k I Fe N L R).
+  - destruct F as (r & w & Ok & Tn & Tx & Wn & _). rewrite (Wn W), app_nil_r in Tx. destruct (final_spells _ _ Ok Tn) as (x & k & R & St & Tr & Nk). rewrite Tx in R. pose proof (proj1 (O.ro_code _ Ok)) as Bc. destruct (Nat.lt_ge_cases (S (D.e_no e)) (len qu)) as [Lt|Ge]; [|exists x, k; split; [exact R|]; rewrite St; split; [exact Bc|]; split; [exact Tr|]; split; [exact Nk|]; intros Q0; exfalso; lia].
+    destruct (Ks e q0 u I Fe N Lt) as (x1 & R1). exists x1, CKeep. split; [exact R1|]. pose proof (proj2 (R false) []) as Ra. pose proof (proj2 (R1 false) []) as Rb. destruct (resp_unique _ _ _ _ _ _ _ _ _ _ _ Rb Ra) as (Sm & _).
+    destruct Sm as (_ & S1 & _ & _ & _ & S5). split; [rewrite S1, St; exact Bc|]. rewrite Tr in S5. split; [inversion S5; reflexivity|]. split; [discriminate|auto].
   - destruct F as (Tx & _). destruct (hundred_spells (req_method q0)) as (w & R & A & B & C). rewrite Tx. exists w. auto.
 Qed.
