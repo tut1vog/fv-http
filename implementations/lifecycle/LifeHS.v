@@ -45,7 +45,7 @@
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence INVCore HSExec HSRel HSKeep HSObs.
-From FvHttp Require SFOrigin SFDiscard HapFull.
+From FvHttp Require Overlap SFDiscard HapFull.
 From FvHttp Require Import HFOctets.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
@@ -123,7 +123,7 @@ Proof.
   assert (S : ND.ssrc cs 0 (length w) = [0]).
   { unfold ND.ssrc. rewrite (filter_ext_in _ (fun i => i =? 0)).
     - unfold cs. rewrite xc_length. cbn [length seq filter Nat.eqb]. f_equal. assert (G : forall k j, filter (fun i => i =? 0) (seq (S j) k) = []) by (induction k as [|k IH]; intros j; [reflexivity|exact (IH (S j))]). apply G.
-    - intros i Hi. apply in_seq in Hi. unfold cs in Hi. rewrite xc_length in Hi. unfold cs. rewrite xc_prev, xc_nth by lia. unfold SFOrigin.ovl.
+    - intros i Hi. apply in_seq in Hi. unfold cs in Hi. rewrite xc_length in Hi. unfold cs. rewrite xc_prev, xc_nth by lia. unfold Overlap.ovl.
       destruct i as [|i]; [apply Nat.ltb_lt; unfold xlen; cbn [firstn]; rewrite xs_cons; change (xs []) with (@nil byte); rewrite app_nil_r; cbn [length]; rewrite Nat.min_id; exact L|]. cbn [Nat.eqb]. apply Nat.ltb_ge. eapply Nat.le_trans; [apply Nat.le_min_r|]. eapply Nat.le_trans; [|apply Nat.le_max_l]. unfold xlen. cbn [firstn]. rewrite xs_cons, length_app. apply Nat.le_add_r. }
   unfold ND.ProcOrigin, ND.SpanOrigin, ND.ospans, committed, committed_at. cbn [o_starts o_k k_ends combine length app Nat.add]. split.
   - intros j Lj. assert (j = 0) as -> by lia. exists 0. exact S.

@@ -49,12 +49,12 @@
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import Bytes SDCorrespondence SDSyntax SDGeneric SDGenericH1 SDTrans INVCore HSDomain HSExec HSConn HSRel HSKeep HSObs.
-From FvHttp Require SFOrigin.
+From FvHttp Require Overlap.
 Import ListNotations.
 
 (** ** Spans and their sources *)
 Definition ssrc (cs : list nat) (a b : nat) : list nat :=
-  filter (fun i => SFOrigin.ovl (prev cs i) (nth i cs 0) a b) (seq 0 (length cs)).
+  filter (fun i => Overlap.ovl (prev cs i) (nth i cs 0) a b) (seq 0 (length cs)).
 
 Definition SpanOrigin (cs : list nat) (sp : list (nat * nat)) : Prop :=
   (forall j, j < length sp -> exists i, ssrc cs (fst (nth j sp (0, 0))) (snd (nth j sp (0, 0))) = [i]) /\
@@ -165,11 +165,11 @@ Theorem o_bad_compare :
 Proof.
   pose proof kg_pos as Lg. pose proof kL_kg as Ekl.
   assert (S0 : ssrc (xc ws1) 0 kL = [0; 1]).
-  { rewrite xc_ws1. unfold ssrc, SFOrigin.ovl. cbn [length seq filter prev nth].
+  { rewrite xc_ws1. unfold ssrc, Overlap.ovl. cbn [length seq filter prev nth].
     rewrite (Nat.min_l kg kL) by lia. rewrite (Nat.max_l kg 0) by lia. rewrite Nat.min_id, Nat.max_id.
     destruct (Nat.ltb_spec 0 kg), (Nat.ltb_spec kg kL); try lia. reflexivity. }
   assert (S1 : ssrc (xc ws1) kg kL = [1]).
-  { rewrite xc_ws1. unfold ssrc, SFOrigin.ovl. cbn [length seq filter prev nth].
+  { rewrite xc_ws1. unfold ssrc, Overlap.ovl. cbn [length seq filter prev nth].
     rewrite (Nat.min_l kg kL) by lia. rewrite (Nat.max_r 0 kg) by lia. rewrite Nat.min_id, Nat.max_id.
     destruct (Nat.ltb_spec kg kg), (Nat.ltb_spec kg kL); try lia. reflexivity. }
   split; [exact kpi_bad_violates|]. split; [exact (proj1 opi_bad_sound)|]. split; [|split; [|split; [exact S0|split; [exact S1|]]]].
