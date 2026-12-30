@@ -25,7 +25,7 @@ From IVHF Require NgxHF.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxOctets NgxPlace HccWhose HccEarlyRun.
 From IVLife Require NgxSpans.
-From IVPair Require WireLen.
+From IVLife Require WireLen.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.

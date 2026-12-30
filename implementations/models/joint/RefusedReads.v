@@ -205,7 +205,7 @@ Proof.
 Qed.
 Theorem refusal_gave j1 s2 : Dom j1 -> NR.last cd2 (jo_or j1) s2 -> Paged s2 -> exists e, D.s_resp s2 = D.s_resp (jo_or j1) ++ [e] /\ Gave hostv (jo_px j1) (length (D.s_resp (jo_or j1))) e.
 Proof.
-  intros (J & Rc) L Pg. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J Rc) as ([_ Gn _ _] & _). pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq).
+  intros (J & Rc) L Pg. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J Rc) as ([_ Gn _] & _). pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq).
   pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *. pose proof (client_octets _ _ J) as Bg.
   assert (Li : forall n u, nth_error (map X.a_text (asked (jo_px j1))) n = Some u -> exists a q, nth_error (asked (jo_px j1)) n = Some a /\ X.a_text a = u /\ MadeOf hostv (jo_px j1) a q /\ Lined a q).
   { intros n u E. rewrite nth_error_map in E. destruct (nth_error (asked (jo_px j1)) n) as [a|] eqn:Ea; [|discriminate E]. injection E as <-. destruct (proj1 (proxy_made _ _ _ Ct1 Nh R1 Rc _ _ Ea)) as (q & Mq). exists a, q. do 3 (split; [first [reflexivity|assumption]|]). exact (asked_line _ _ _ Ct1 Nh R1 Rc Bg _ _ _ Ea Mq). }
@@ -241,9 +241,9 @@ Qed.
 Theorem all_gave j : Refusing j -> Reach hostv (jo_px j) -> Paged (jo_or j) -> forall i e, nth_error (D.s_resp (jo_or j)) i = Some e -> Gave hostv (jo_px j) i e.
 Proof.
   intros J Rc Pg i e E. destruct (joint_split _ _ _ _ _ _ J) as [(j0 & J0 & ->)|(j1 & s2 & J1 & L & T & _ & F)].
-  - destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j0 J0 Rc) as ([G _ _ _] & _). exact (G _ _ E).
+  - destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j0 J0 Rc) as ([G _ _] & _). exact (G _ _ E).
   - destruct (onward_all _ _ T) as (M1 & M2). cbn [jo_px] in M1, M2. pose proof (reach_less _ _ _ M1 M2 Rc) as Rc1. pose proof (NR.fr_resp _ _ F) as Fr. assert (Pg2 : Paged s2) by (unfold Paged in *; rewrite <- Fr; exact Pg).
-    destruct (refusal_gave j1 s2 (conj J1 Rc1) L Pg2) as (e0 & Er & Gv). apply (gave_more _ _ _ _ _ M1 M2). rewrite Fr, Er in E. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J1 Rc1) as ([G _ _ _] & _).
+    destruct (refusal_gave j1 s2 (conj J1 Rc1) L Pg2) as (e0 & Er & Gv). apply (gave_more _ _ _ _ _ M1 M2). rewrite Fr, Er in E. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J1 Rc1) as ([G _ _] & _).
     destruct (nth_snoc _ _ _ _ E) as [E1|(-> & ->)]; [exact (G _ _ E1)|exact Gv].
 Qed.
 Lemma wide_resp s s' : NR.wide cd2 (sized_step cd2) s s' -> More (D.s_resp s) (D.s_resp s').

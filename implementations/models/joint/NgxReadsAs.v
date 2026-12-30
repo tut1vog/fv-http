@@ -13,7 +13,7 @@
       of a stream of whole messages lies;
     - [origin_holds]: and its fields are those of that message;
     - [origin_hand]: the request that a handler has is the one of its message,
-      also when the body has not come yet.
+      also when the body has not come yet, and whatever length it has.
     The stream is any one of whole texts of the strict grammar.  Who wrote
     it is not said, and nothing here is about a proxy.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
@@ -22,9 +22,10 @@ From NginxFV Require SpecBodyEnd SpecJoin SpecRequestInit SpecChunked SpecTarget
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose.
-From DMNginx Require NgxSide NgxFacts NgxOrigin.
+From DMNginx Require NgxSide NgxFacts NgxOrigin NgxEnds.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans.
+From IVLife Require BodyCount.
 From DMJoint Require Import NgxCorr.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -140,39 +141,27 @@ Proof.
   intros El Ea. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
   exact (life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 a El0 Ea).
 Qed.
+End CORR.
 
-(** *** The request that a handler has
+(** ** The request that a handler has
 
     Its header section was read whole; the body may still be arriving.
-    [Small]: the end of the body, by the length that nginx holds, is within
-    the largest number of an [off_t], less nine.  This is a bound on a number
-    and says nothing of the message. *)
-Lemma hand_klog i E z0 o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z0 -> NgxPartial.Going (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true -> o_hand o = true ->
-  exists a s2 d, nth_error qs (length (j_lives (i_j i))) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (o_req o) /\ c_ls s2 = c_ls (o_req o).
+    Nothing is asked of the count of the body ([BodyCount], DELTA-O13). *)
+(** A request that was handed over is read by its length, and no body is
+    read as chunked. *)
+Definition Phases (s : D.st) : Prop := forall o, D.s_cur s = Some o -> (match c_ph (D.o_c o) with PChunk _ => False | PLen _ => D.o_hand o = true | _ => True end) /\ (D.o_hand o = true -> D.by_length (D.o_c o)).
+Lemma phases_side cd s s' : D.side cd s s' -> Phases s -> Phases s'.
 Proof.
-  clear R Ew. intros R Ew Go Eo Lo Ho. set (n := length (j_lives (i_j i))) in *.
-  assert (Ln : n < length os).
-  { destruct (ngx_ip (i_j i)) as [sp|] eqn:Ip; [|destruct (begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z0 o R Ew Go Eo Lo Ho Ip)].
-    exact (proj1 (reading_in on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z0 sp R Ew Go Ip)). }
-  destruct (nth_some os n Ln) as (u & Eu). destruct (os_at os qs Os n u Eu) as (a & c & Ea & U). pose proof (short_from os Sh n) as Su. rewrite (from_cons os n u Eu) in Su.
-  destruct (at_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z0 o R Ew Eo Lo Go) as (K & R0 & q & d & t & a0 & Eb & Fq & G & Er & _). fold n in Er. rewrite (from_cons os n u Eu) in Er. destruct (Go o Eo Lo) as (Sn & Ct).
-  destruct (run_beside V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (j & Rj & Sm). pose proof (inv _ _ _ _ _ _ _ _ _ _ Rj) as (_ & Iv). rewrite (sm_cur _ _ Sm), Eo in Iv. pose proof (ob_run _ _ _ _ _ _ _ _ _ _ _ _ Iv) as St. rewrite Eb in St.
-  assert (Et : K ++ enc (u ++ concat (skipn (S n) os)) = got (c_ph (o_req o)) ++ z0) by (rewrite Er, G, <- !app_assoc; reflexivity).
-  pose proof (reader_in V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf i E o (late_runs _ _ _ _ _ _ _ _ _ _ _ _ _ R) Eo Lo) as Li.
-  destruct (ob_hand _ _ _ _ _ _ _ _ _ _ _ _ Iv Ho) as (_ & _ & _ & _ & _ & (_ & Ib) & _). unfold NgxPartial.Counted, scan in Ct, Sn. exists a. destruct (o_req o) as [ph rq lh tr]. cbn [c_ph c_rq c_ls] in *. destruct ph as [| | | | |c0| |e]; try contradiction.
-  - destruct Li as (Li & R1). cbn [got] in Et. set (m := Z.to_nat (BSC.l_d c0 + BSC.l_p c0 + BSC.l_rest c0 - PL.blen (BSC.l_w c0 ++ z0))).
-    assert (Lz : (PL.blen (BSC.l_w c0 ++ z0) = PL.blen K + Z.of_nat (length (u ++ concat (skipn (S n) os))))%Z) by (rewrite <- Et, blen_app; unfold PL.blen at 2, ReqLineStep.zs; rewrite length_map; reflexivity).
-    destruct (body_out V Call Disp PCall KR c0 rq lh tr (z0 ++ enc (repeat x00 m)) Li R1) as (o1 & Sx).
-    { rewrite app_assoc, blen_app. unfold PL.blen at 2. unfold ReqLineStep.zs. rewrite length_map, repeat_length. lia. }
-    destruct (accepted_request on V Call Disp PCall KR CS K R0 q _ u a c (concat (skipn (S n) os) ++ repeat x00 m) [] U ltac:(
-      pose proof (blen_pos K); unfold NgxHF.Short in *; rewrite app_assoc, length_app, repeat_length; subst m; set (T := (SpecChunked.MAXOFF - 9)%Z) in *; clearbody T; lia) Fq (cstar_trans _ _ _ _ _ _ _ _ _ St Sx) ltac:(do 3 eexists; reflexivity)) as (d1 & H & Co).
-    + cbn [c_ph got]. rewrite app_nil_r, (app_assoc _ z0), <- Et. unfold ReqLineStep.zs. rewrite !map_app, <- !app_assoc. reflexivity.
-    + do 2 eexists. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. split; reflexivity.
-  - destruct e as [| | | | | | |W pos out|]; try congruence. destruct (accepted_request on V Call Disp PCall KR CS K R0 q _ u a c _ z0 U Su Fq St ltac:(do 3 eexists; reflexivity) Et) as (d1 & H & Co).
-    do 2 eexists. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. split; reflexivity.
+  intros S IH o1 E1. destruct S; cbn [D.s_cur] in *; try discriminate E1; try (injection E1 as <-); cbn [D.o_c D.o_hand] in *; try exact (IH _ eq_refl); try exact (IH _ E1).
+  - destruct (DMNginx.NgxEnds.starts_line _ _ _ _ H) as (c & ->). split; [exact Logic.I|discriminate].
+  - specialize (IH _ eq_refl). cbn [D.o_c D.o_hand] in IH. split; [|discriminate]. destruct IH as (IH & _). destruct H; cbn [c_ph] in *; try exact Logic.I; try contradiction; try discriminate IH. exfalso. exact (H0 _ _ eq_refl).
+  - split; [|intros _; assumption]. unfold D.by_length in *. match goal with |- match c_ph ?x with _ => _ end => destruct (c_ph x) end; try contradiction; auto.
+  - split; [|intros _; assumption]. unfold D.by_length in *. match goal with |- match c_ph ?x with _ => _ end => destruct (c_ph x) end; try contradiction; auto.
 Qed.
-End CORR.
-Definition Small (s : D.st) : Prop := forall o c, D.s_cur s = Some o -> D.o_left o = true -> c_ph (D.o_c o) = PLen c -> (BSC.l_d c + BSC.l_p c + BSC.l_rest c <= SpecChunked.MAXOFF - 9)%Z.
+Lemma phases_origin cd s : O.origin_run cd s -> Phases s.
+Proof.
+  induction 1 as [|s s' _ IH S]; [intros o E; discriminate E|]. destruct S as [S|h b m r A _ _ _]; [exact (phases_side _ _ _ S IH)|]. destruct A; intros o1 E1; cbn [D.s_cur] in E1; injection E1 as <-; exact (IH _ eq_refl).
+Qed.
 Lemma handed_length cd s : O.origin_run cd s -> forall o, D.s_cur s = Some o -> D.o_hand o = true -> D.by_length (D.o_c o).
 Proof.
   induction 1 as [|s1 s2 R1 I S]; [discriminate|]. destruct S as [S|h b m r S _ _ _]; destruct S; try (subst a); cbn [D.s_cur] in *; intros o1 X Y; try discriminate X; try exact (I _ X Y); injection X as <-; cbn [D.o_hand D.o_c] in *; try discriminate Y; try exact (I _ eq_refl Y); try assumption.
@@ -185,17 +174,17 @@ Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x ->
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Variables (os : list bytes) (qs : list request).
 Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (Sh : NgxHF.Short (concat os)).
-Theorem origin_hand s z o : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> Small s -> D.s_cur s = Some o -> D.o_hand o = true ->
+Theorem origin_hand s z o : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> D.s_cur s = Some o -> D.o_hand o = true ->
   exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o).
 Proof.
-  intros R Ew Sm Eo Ho. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  intros R Ew Eo Ho. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N), Eo in C1. unfold x_j in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 _ _ _.
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j (x_i x)))) by (rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity).
   unfold D.now. rewrite Eo. destruct (D.o_left o) eqn:Lo.
   - destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). rewrite E0 in Cu. destruct Cu as (o' & Eo' & B1 & B2 & B3 & _).
-    rewrite <- Gt in Gx. destruct (hand_klog V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf os qs Os Sh i' E' z o' L Gx) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
-    + intros o1 X1 _. rewrite Eo' in X1. injection X1 as <-. rewrite B1, Q1. pose proof (handed_length _ _ R o Eo Ho) as By. specialize (Sm o). unfold D.by_length in By. unfold scan, NgxPartial.Counted.
-      destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact (Sm c0 Eo Lo eq_refl)]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
+    rewrite <- Gt in Gx. destruct (BodyCount.hand_klog on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i' E' z o' L Gx) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
+    + intros o1 X1 _. rewrite Eo' in X1. injection X1 as <-. rewrite B1, Q1. pose proof (handed_length _ _ R o Eo Ho) as By. unfold D.by_length in By. unfold scan.
+      destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact Logic.I]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
     + exists a, s2, d. rewrite Ll, <- Ls. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. rewrite G1, G2, B1, Q1. auto.
   - destruct (elog_done Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ _ El E0 ltac:(congruence)) as (_ & ls & l & E1 & E2). rewrite Ll, E1, length_app, Nat.add_comm. cbn [length Nat.add pred].
     pose proof (origin_few V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf os qs Os Sh s z R Ew) as Fw. rewrite Ll, E1, length_app in Fw. cbn [length] in Fw. rewrite (Forall2_length Os) in Fw.
