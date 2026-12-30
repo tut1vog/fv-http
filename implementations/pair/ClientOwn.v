@@ -176,7 +176,7 @@ Local Abbreviation Dom := (Domain_w cd1 cd2 hostv).
 Local Abbreviation Nx w := (X.p_n (jo_px (w_j (w : whole)))).
 Definition Reads_w (w : whole) : Prop := Reads (w_t w) (w_k w) (Nx w).
 Lemma dom_proxy (w : whole) : Dom w -> X.prun cd1 (zs hostv) (jo_px (w_j w)).
-Proof. intros (Do & _). exact (px_of _ _ _ _ _ _ (proj1 Do)). Qed.
+Proof. intros Do. exact (px_of _ _ _ _ _ _ (proj1 Do)). Qed.
 (** The texts of its requests, and what the proxy has of them. *)
 Lemma its_texts (w : whole) : Joined cd1 cd2 hostv w -> Forall2 (fun o a => exists cl, ReqOctets strict o a cl) (map text_at (starts_of (w_t w))) (c_sent (w_k w)).
 Proof.
@@ -184,7 +184,7 @@ Proof.
 Qed.
 Lemma its_octets (w : whole) : Joined cd1 cd2 hostv w -> Dom w -> exists z, octz (concat (map text_at (starts_of (w_t w)))) = D.s_got (Nx w) ++ z.
 Proof.
-  intros [Jo [L _ _ _ _]] (Do & _). destruct (RR.nginx_nginx _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ (proj1 Do))) as (((z & Ez) & _) & _). cbn [jo_client jo_px] in Ez. rewrite L, <- Jo. unfold D.octz in *. rewrite map_app, Ez, <- app_assoc. eauto.
+  intros [Jo [L _ _ _ _]] Do. destruct (RR.nginx_nginx _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ (proj1 Do))) as (((z & Ez) & _) & _). cbn [jo_client jo_px] in Ez. rewrite L, <- Jo. unfold D.octz in *. rewrite map_app, Ez, <- app_assoc. eauto.
 Qed.
 Lemma reads_start w : wstart w -> Reads_w w.
 Proof.
@@ -196,13 +196,13 @@ Proof.
 Qed.
 Lemma reads_step w w' : Joined cd1 cd2 hostv w -> wstep w w' -> Dom w -> Dom w' -> Reads_w w -> Reads_w w'.
 Proof.
-  intros Jo S Do Do' R. pose proof (dom_proxy _ Do) as Rp. pose proof (rows_proxy _ _ _ Rp) as Ro. pose proof (its_octets _ Jo Do) as (z & Oz). pose proof (its_texts _ Jo) as Tx. pose proof Jo as [_ [Li _ _ _ Wt]]. unfold Reads_w in *.
+  intros Jo S Do Do' R. pose proof (dom_proxy _ Do) as Rp. pose proof (rows_proxy _ _ _ Rp) as Ro. pose proof (its_octets _ Jo Do) as (z & Oz). pose proof (its_texts _ Jo) as Tx. pose proof Jo as [_ [_ _ _ _ Wt]]. unfold Reads_w in *.
   destruct S as [e k' K Fr _|j' S]; cbn [w_t w_k w_j written jo_px] in *.
   - exact (reads_client c _ _ _ e R Ro (ex_intro _ _ (XF.px_text _ _ _ Rp)) Wt K Fr).
   - destruct (step_px _ _ _ _ _ _ (server_free _ _ _ _ _ S)) as [Q|P]; [rewrite Q; exact R|]. destruct (XF.pstep_onward _ _ _ _ P) as (On & _).
     refine (reads_server _ _ _ _ _ (NgxFacts.on_wire _ _ On) _ R).
     + destruct (XL.pstep_moves _ _ _ _ P) as [->|M]; [apply resp_refl|exact (moves_resp _ _ _ M)].
-    + refine (fine_step cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex _ _ Tx _ (w_j w) j' z (proj1 Do') Rp Oz _ P (rr_fine _ _ _ R)); [rewrite Li; exact (proj2 Do)|].
+    + refine (fine_step cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex _ _ Tx (w_j w) j' z Do' Rp Oz _ P (rr_fine _ _ _ R)).
       assert (Jo' : Joined cd1 cd2 hostv (mkWhole (w_t w) (w_k w) j')) by exact (joined_step c _ _ _ _ _ (WServer c _ _ _ _ _ S) Jo). exact (its_octets _ Jo' Do').
 Qed.
 (** IV1221 *)

@@ -106,7 +106,7 @@ Record Taken (j : Jt) (m a z : nat) : Prop := mkTaken { tk_end : jsays j (Decide
 Theorem gave_cause j m q : Dom j -> jsays j (Answer (Up 0) m q) -> q = m /\ exists n a z a0 z0 b y, Asked j m n a z a0 z0 /\ Taken j m a z /\ jsays j (Put answering m b y Complete true).
 Proof.
   intros Do H. unfold jsays, PairFacts.jsays in H. cbn [says gave_for] in H. destruct (nth_error (D.s_resp (jo_or j)) m) as [e|] eqn:Ee; [|discriminate H]. injection H as <-. pose proof (sized_joined _ _ _ _ _ _ (proj1 Do)) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (_ & R2). cbn [jo_or] in R2.
-  destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j (proj1 Do) (proj2 Do)) as ([G N _ _] & _). destruct (G _ _ Ee) as (Q & Fe & Ue & a & q0 & r & Ea & _). split; [exact Q|]. destruct (asked_of j m a Do Ea) as (a0 & z0 & As).
+  destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j (proj1 Do) (proj2 Do)) as ([G N _] & _). destruct (G _ _ Ee) as (Q & Fe & Ue & a & q0 & r & Ea & _). split; [exact Q|]. destruct (asked_of j m a Do Ea) as (a0 & z0 & As).
   exists (X.a_no a), (X.a_beg a), (X.a_beg a + len (X.a_text a)), a0, z0, (upto (D.s_resp (jo_or j)) m), (upto (D.s_resp (jo_or j)) (S m)). split; [exact As|]. split; [|unfold jsays, PairFacts.jsays; cbn [says put]; unfold resp_at; rewrite Ee; cbn [option_map]; rewrite Ue, Fe; reflexivity].
   assert (Lm : m < len (D.s_resp (jo_or j))) by (apply nth_error_Some; congruence). destruct (nth_error (D.s_lives (jo_or j)) m) as [l|] eqn:El.
   - destruct (proj2 (request_agree _ _ _ _ _ Ct1 Ct2 Nh _ Jj (proj2 Do)) m l El) as (a1 & Ea1 & [Sb Se _ _]). cbn [jo_px jo_or] in *. rewrite Ea in Ea1. injection Ea1 as <-. pose proof (asked_text _ _ _ _ _ Ct1 Nh j m a Do Ea) as Lt.

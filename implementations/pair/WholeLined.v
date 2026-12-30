@@ -90,10 +90,10 @@ Lemma proxy_put i e : nth_error E i = Some e -> jsays (w_j w) (Put to_client i (
 Proof. intros Ee. unfold PairFacts.jsays. cbn [says put gave_for]. unfold resp_at. rewrite Ee. auto. Qed.
 Theorem asked_is i a z g fin : jsays (w_j w) (Got from_client i a z g fin) -> exists x, nth_error (starts_of (w_t w)) i = Some x /\ a = snd x /\ a < z /\ z <= a + len (text_at x) /\ z <= len (c_out (w_k w)) /\ fin = true /\ (g = Complete -> z = a + len (text_at x)).
 Proof.
-  intros G. destruct (its_octets _ _ _ _ Jo Do) as (z0 & Oz). pose proof Jo as [Jc [Li _ _ Pl _]].
-  destruct (FrontReads.span_in cd1 (zs hostv) (jo_px (w_j w)) _ _ z0 Ct1 (dom_proxy _ _ _ _ Do) (its_texts _ _ _ _ Jo) ltac:(rewrite Li; exact (proj2 Do)) Oz i a z g fin G) as (u & Eu & Ea & L1 & L2 & L3 & L4 & L5).
+  intros G. destruct (its_octets _ _ _ _ Jo Do) as (z0 & Oz). pose proof Jo as [Jc [_ _ _ Pl _]].
+  destruct (FrontReads.span_in cd1 (zs hostv) (jo_px (w_j w)) _ _ z0 Ct1 (dom_proxy _ _ _ _ Do) (its_texts _ _ _ _ Jo) Oz i a z g fin G) as (u & Eu & Ea & L1 & L2 & L3 & L4 & L5).
   rewrite nth_error_map in Eu. destruct (nth_error (starts_of (w_t w)) i) as [x|] eqn:Exx; [|discriminate Eu]. injection Eu as <-. exists x. split; [reflexivity|]. split; [rewrite Ea, firstn_map; symmetry; exact (Pl _ _ Exx)|]. split; [exact L1|]. split; [exact L2|]. split; [|auto].
-  destruct (RR.nginx_nginx _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ (proj1 (proj1 Do)))) as (((z1 & Ez) & _) & _). cbn [jo_client jo_px] in Ez. rewrite Jc in Ez. apply (f_equal (@length _)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. rewrite Ez. lia.
+  destruct (RR.nginx_nginx _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ (proj1 Do))) as (((z1 & Ez) & _) & _). cbn [jo_client jo_px] in Ez. rewrite Jc in Ez. apply (f_equal (@length _)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. rewrite Ez. lia.
 Qed.
 End STATE.
 
@@ -108,11 +108,11 @@ Lemma jo_k k : k <= M -> Joined (h k). Proof. exact (whole_joined _ _ _ _ h M k 
 Lemma do_k k : k <= M -> Dom (h k). Proof. exact (domain_all _ _ _ _ h M H Do k). Qed.
 Lemma rd_k k : k <= M -> Reads_w cd1 cd2 hostv (h k). Proof. exact (reads_all _ _ _ _ Ct1 Ct2 Nh Ex h M H Do k). Qed.
 Lemma pl : Lined F.
-Proof. exact (PairInst.pair_lined cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M (wrun_joint _ _ _ _ h M H) (proj1 Do)). Qed.
+Proof. exact (PairInst.pair_lined cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M (wrun_joint _ _ _ _ h M H) Do). Qed.
 (** What the client made and wrote stays, and after it closed nothing is added. *)
 Lemma step_client w w' : wstep c cd1 cd2 hostv w w' -> (exists x, starts_of (w_t w') = starts_of (w_t w) ++ x) /\ len (c_out (w_k w)) <= len (c_out (w_k w')) /\ (c_mode (w_k w) = MClosed -> c_out (w_k w') = c_out (w_k w) /\ c_mode (w_k w') = MClosed).
 Proof.
-  intros S. destruct S as [e k' K _ _|j' _ _]; cbn [w_t w_k]; [|split; [exists []; symmetry; apply app_nil_r|auto]]. destruct (kapply_grows _ _ _ K) as ((x & Ex1) & _ & _ & Cl). split; [rewrite starts_snoc; eauto|]. split; [unfold k'; rewrite Ex1, length_app; lia|exact Cl].
+  intros S. destruct S as [e k' K _ _|j' _]; cbn [w_t w_k]; [|split; [exists []; symmetry; apply app_nil_r|auto]]. destruct (kapply_grows _ _ _ K) as ((x & Ex1) & _ & _ & Cl). split; [rewrite starts_snoc; eauto|]. split; [unfold k'; rewrite Ex1, length_app; lia|exact Cl].
 Qed.
 Lemma client_along k k' : k <= k' -> k' <= M -> (exists x, starts_of (w_t (h k')) = starts_of (w_t (h k)) ++ x) /\ len (c_out (w_k (h k))) <= len (c_out (w_k (h k'))) /\ (c_mode (w_k (h k)) = MClosed -> c_out (w_k (h k')) = c_out (w_k (h k)) /\ c_mode (w_k (h k')) = MClosed).
 Proof.
@@ -151,9 +151,9 @@ Qed.
 Lemma got_was_put k l i a z g fin : G k (Got l i a z g fin) -> exists z' g', G k (Put l i a z' g' fin) /\ a < z /\ z <= z' /\ G k (Written l z) /\ (g = Complete -> g' = Complete /\ z = z').
 Proof.
   intros (K & [J|C]).
-  - destruct (PairInst.got_put cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (w_j (h k)) l i a z g fin (proj1 (do_k k K)) J) as [->|(z' & P & L & W & Q)].
+  - destruct (PairInst.got_put cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (w_j (h k)) l i a z g fin (do_k k K) J) as [->|(z' & P & L & W & Q)].
     + destruct (asked_is _ (jo_k k K) (do_k k K) _ _ _ _ _ J) as (x & Ei & -> & L1 & L2 & L3 & -> & L5). exists (snd x + len (text_at x)), Complete. split; [exact (put_client k i x K Ei)|]. split; [exact L1|]. split; [exact L2|]. split; [split; [exact K|right; exact L3]|]. auto.
-    + exists z', Complete. split; [split; [exact K|left; exact P]|]. split; [exact (PairCover.got_nonempty cd1 cd2 hostv Free [] Ct1 Ct2 (w_j (h k)) l i a z g fin (proj1 (do_k k K)) J)|]. split; [exact L|]. split; [split; [exact K|left; exact W]|]. auto.
+    + exists z', Complete. split; [split; [exact K|left; exact P]|]. split; [exact (PairCover.got_nonempty cd1 cd2 hostv Free [] Ct1 Ct2 (w_j (h k)) l i a z g fin (do_k k K) J)|]. split; [exact L|]. split; [split; [exact K|left; exact W]|]. auto.
   - destruct l as [[|u] []]; try contradiction C. destruct (took_is _ (jo_k k K) (do_k k K) (rd_k k K) _ _ _ _ _ C) as (e & Ee & -> & -> & L1 & L2 & L3 & L4 & _). destruct (proxy_put (h k) i e Ee) as (P & _).
     exists (upto (D.s_resp (Nx (h k))) (S i)), (grade_of (D.e_upto e)). split; [split; [exact K|left; exact P]|]. split; [exact L1|]. split; [exact L2|]. split; [|intros Q; destruct (L4 Q) as (-> & ->); auto].
     split; [exact K|]. left. unfold PairFacts.jsays. cbn [says wrote]. pose proof (wire_made _ (do_k k K) (rd_k k K)) as (W & _). cbv beta in *. lia.

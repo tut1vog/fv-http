@@ -141,7 +141,7 @@ Proof.
   assert (Gl : Go w0 (mkWhole t3 (kof t3) j3)) by (destruct j3 as [out p r o]; cbn [jo_client jo_px] in Oc, Wd; subst out; exact (go_app _ _ _ Gw (last_read p r o Wd))).
   assert (I : wstart w0).
   { split; [reflexivity|]. split; [reflexivity|]. exists NgxProxy.p0, NgxSide.s0. split; [reflexivity|]. split; [reflexivity|]. split; [split; [exists []; reflexivity|vm_compute; discriminate]|reflexivity]. }
-  destruct (go_hist _ _ Gl I) as (h & M & H & E). exists h, M. split; [exact H|]. rewrite E. split; [|split; [reflexivity|split; [reflexivity|exact Bo]]]. split; [split; [|exact Re]|vm_compute; discriminate].
+  destruct (go_hist _ _ Gl I) as (h & M & H & E). exists h, M. split; [exact H|]. rewrite E. split; [|split; [reflexivity|split; [reflexivity|exact Bo]]]. split; [|exact Re].
   pose proof (hist_run _ _ _ _ _ _ (wrun_joint cw cdp cdr hostb h M H) M (le_n M)) as Rn. cbv beta in Rn. rewrite E in Rn. exact Rn.
 Qed.
 (** IV1229 *)
@@ -191,7 +191,7 @@ Proof.
     exists (mkWhole (t1 ++ [XcArrive few]) (kof (t1 ++ [XcArrive few])) (@Joint PX ORG cl1 p r o)). split; [|split; [reflexivity|split; [reflexivity|exact Re]]]. refine (go_app _ _ _ Gv _). apply (client_does t1 (XcArrive few)); [reflexivity| | |reflexivity].
     + apply ks; [reflexivity|split; [reflexivity|discriminate]|exact Logic.I].
     + rewrite W. exists (skipn 5 wdown). vm_compute. reflexivity.
-  - apply (IH w Ej Ek A Ea); [congruence|]. destruct (step_px cdp cdr hostb Nobody _ _ S') as [E|P]; [rewrite <- E; exact Re|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 M2 Re).
+  - apply (IH w Ej Ek A Ea); [congruence|]. destruct (step_px cdp cdr hostb Nobody _ _ S') as [E|P]; [rewrite <- E; exact Re|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 Re).
 Qed.
 (** IV1239 *)
 Theorem open_whole : exists h M, whist h M /\ Domain_w cdp cdr hostb (h M) /\ ClientTold.Open_head cdp cdr hostb h M /\ let G := Upto_w cw cdp cdr hostb h M in
@@ -204,7 +204,7 @@ Proof.
   { split; [reflexivity|]. split; [reflexivity|]. exists NgxProxy.p0, NgxSide.s0. split; [reflexivity|]. split; [reflexivity|]. split; [split; [exists []; reflexivity|vm_compute; discriminate]|reflexivity]. }
   destruct (go_hist _ _ Gw I) as (h & M & H & E). exists h, M. split; [exact H|]. assert (Nh : hostb <> []) by discriminate.
   assert (Do : Domain_w cdp cdr hostb (h M)).
-  { rewrite E. split; [split; [|exact Rw]|rewrite Wk; vm_compute; discriminate]. pose proof (hist_run _ _ _ _ _ _ (wrun_joint cw cdp cdr hostb h M H) M (le_n M)) as Rn. cbv beta in Rn. rewrite E in Rn. exact Rn. }
+  { rewrite E. split; [|exact Rw]. pose proof (hist_run _ _ _ _ _ _ (wrun_joint cw cdp cdr hostb h M H) M (le_n M)) as Rn. cbv beta in Rn. rewrite E in Rn. exact Rn. }
   split; [exact Do|]. assert (Ci : c_in (w_k (h M)) = few) by (rewrite E, Wk; reflexivity). assert (Ca : c_all (w_k (h M)) = few) by (rewrite E, Wk; reflexivity).
   assert (Op : ClientTold.Open_head cdp cdr hostb h M) by (unfold ClientTold.Open_head; rewrite Ci; exact few_open). split; [exact Op|]. intros G.
   assert (N : forall p, _) by exact (fun p => ClientTold.head_open_none cw cdp cdr hostb cdp_contracts cdr_contracts Nh cdr_expecting h M H Do p Op ltac:(unfold kpos; rewrite Ci, Ca, Nat.sub_diag; lia)).

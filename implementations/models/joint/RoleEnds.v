@@ -51,7 +51,7 @@ Local Abbreviation Dom := (Domain cd1 cd2 hostv Cl B).
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 
 Lemma sized_wide s s' : sized_step cd2 s s' -> D.side cd2 s s' \/ exists h b u, D.answer h b u s s'.
-Proof. intros [S _|h b m r A _ _ _ _]; eauto 6. Qed.
+Proof. intros [S|h b m r A _ _ _ _]; eauto 6. Qed.
 Theorem ends_stay j j' i : Step j j' -> (OriginRequestCompleted (jo_or j) i -> OriginRequestCompleted (jo_or j') i) /\ (OriginRequestAbandoned (jo_or j) i -> OriginRequestAbandoned (jo_or j') i).
 Proof.
   intros S. destruct S; cbn [jo_or]; try tauto. pose proof (NgxRefuse.WBase cd2 (sized_step cd2) _ _ H) as W. split; intros E; [exact (completed_stays _ _ sized_wide _ _ _ W E)|exact (abandoned_stays _ _ sized_wide _ _ _ W E)].

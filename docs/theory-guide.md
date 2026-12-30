@@ -19,7 +19,6 @@
 | profile | `Spec.Profile`、`Spec.Req` | RFC 留给实现的决策点的一组选择；`Req p` 是 profile `p` 下的请求关系 |
 | 参考解析器 | `Exec.spec` | 按 profile 执行的可执行解析器，已证留在 `Allowed` 内 |
 | 函数模型 | `theories/Ngx*.v`、`Hap*.v` 等 | 读源码写出的实现解析函数；对 profile 有全称精化 |
-| Profile v2 | `ExtContract.ext_model` | v1 profile 加上有限残差域与残差读取器 |
 | 写出类与精化 | `Refine.NoSmuggle`、`Refine.compose` | 前端可能写出的字节类；后端在这个类上忠实时，组合不走私 |
 | 一跳走私 | `SDAudit.BoundaryViolation` | 某个读方报文不归属任何写方报文，或两个读方报文共用一个锚点 |
 | 链级走私 | `SDCore.ChainSmuggling` | 有限链上存在一跳 `BoundaryViolation` |
@@ -52,7 +51,6 @@
 | 证明路线与部分证明 | `PFOblig.Route`、`PFOblig.Entails` | 一组充分义务；部分证明状态已经给出的保证 |
 | 非空保证 | `PFCons.SatE`、`PFCons.NVEntails` | 存在与事实相容的世界时，保证才不是空真的 |
 | 覆盖与欠近似 | `PFTransfer.Covers`、`PFTransfer.Reflects` | 模型包含系统的全部观察（迁移安全）；模型的每条轨迹都由系统实现（迁移违反） |
-| 候选保证的三个条件 | `ProfileAssure.C1`、`ProfileAssure.C2`、`ProfileAssure.C3` | 候选集合非空、某个候选覆盖实现、所有候选安全；三种保证责任：排除空真、连接模型与实现、给出模型层安全。C2 ⇒ C1，迁移只需 C2 ∧ C3 |
 | 保证主张与报告 | `PFAssure.Claim`、`PFAssure.Report` | 主张 = 对象、范围（输入、配置、语义）、目标、假设；报告列出逻辑、精化、外部假设、剩余义务和最终保证（`Full`、`ConditionalOn`、`Open`） |
 | 保证证书与事实来源 | `PFCert.Cert`、`PFCert.Source`、`PFCert.Adequate` | 证书带可检查的派生历史；外部证据分为 Rocq、外部工具、人工与环境三种来源；规范充分性是单独的证书 |
 | 五维可信基 | `PFUnify.Dim` | 逻辑、规约充分性、模型与实现的关系、外部证据的范围与可靠性、部署；互不蕴含，可作为各分支的审计标准 |
@@ -82,57 +80,9 @@
 | 身份安全与交付侧性质 | `PSIdent.AtLeastOnce`、`PSIdent.CompleteRecv`、`PSIdent.ExactlyOnce`、`DAMuxEvent.MSafe` | `MSafe` 是只声称已发出的标识、归属正确、标识不被两次声称三者之和；完整提交、至少一次与身份级恰好一次提交（`ExactlyOnce`，不含 `Honest`、`CompleteRecv`、`Issued`、最终响应交付与活性，区别于 ES-FINAL 的生命周期交付）是另外的性质，不能由 `MSafe` 推出 |
 | 翻译保证 | `PSTrans.TGuar`、`PSTrans.TReal`、`PSTrans.tguar_conj` | 把翻译写成「源消息 → 翻译器写出的字节 → 目标读方的解析」，保证是「在翻译器输入域内，目标读方接受翻译结果加任意后续字节时，停在后续字节处并且与源消息满足关系 `R`」；`TReal` 排除读方总是拒绝时的空真；关系的合取可逐项证明，所以边界、内容、语义、身份分开评价 |
 | 主张评价状态 | `PROVED`、`CONDITIONAL`、`REFUTED_IN_MODEL`、`UNKNOWN`、`OUT_OF_SCOPE`、`EMPIRICAL` | 公开主张先拆成带量词、范围与比较对象的子主张，再逐项归类；`REFUTED_IN_MODEL` 只否定写出的形式化命题；确定性定理不推出概率结论，接受集合包含不推出安全全序，长度唯一不推出全部端到端性质 |
-| Profile 契约与写出语言相容 | `PESH1.PContract`、`PESH1.CompatB`、`PESH1.ReadSound`、`PESH1.impl_mr` | 实现的接受都按 `b` 之下某个 profile 的读法读（可靠方向）；`b` 之下的 profile 接受写出时读到的就是写出本身；`impl_mr` 把实现的解析结果投影为 ES 读取器 |
-
-| 有状态读取方合同 | `PESState.SContract`、`PESState.LocalC`、`PESState.SExec`、`PESState.SDSafeSt` | 存在归纳不变量 `J`：初始成立、沿继续读取的步保持、蕴含该状态的读取器满足 `prof s` 的 `PContract` 且 `prof s ≤ b`；有状态执行在读取时做一次 P3 转移；SD 结论在消费记录上陈述 |
-
-| 有状态执行与增量路径的对应 | `PESInc.Corr`、`PESInc.dch`、`PESInc.BInv`、`PESInc.LSuffix` | `dch` 是执行中后端打开期间交付的字节块；`Corr` 要求 P3 状态等于读取器状态、P3 缓冲区等于 `avail`、块拼起来等于已交付前缀、接受的请求序列等于提交序列、P3 不处于输入结束 |
-
-| 有状态写出方与双端执行 | `PESJoint.WSContract`、`PESJoint.WOut`、`PESJoint.JExec`、`PESJoint.Hist`、`PESJoint.WHist`、`PESJoint.Attr` | 写出方是输入由环境提供的 P3 对象；契约要求可达状态的每个输出在 `oeq` 下属于 `Lw`；双端执行的写出与中止各是写出方的一次迁移，记录输入与输出；`Hist` 说已发送写出就是这些输出（或去掉被中止的最后一个），`WHist` 说写出方状态是在记录输入上实际运行到的状态 |
-
-| 外部观察与系统契约 | `PESObs.xo`、`PESObs.ohist`、`PESObs.SysC`、`PESObs.Guar`、`PESObs.Causal` | 外部观察是写出方取得的输入、提交、两端关闭；`ohist` 由执行前后状态逐步计算；`SysC` 是写出方契约、读取方合同与相容条件；`Guar` 与 `Causal` 只引用观察中的输入与提交 |
-
-| 编解码 Profile 与 ES 参数 | `PESCodec.ProjEnc`、`PESCodec.ProjDec`、`PESCodec.EncInit`、`PESCodec.DecInit`、`PESMigrate.CodecContracts`、`PESCross.XIntent`、`PESCross.HvRefines` | `ProjEnc`、`ProjDec` 把 Profile 的每一步映到 ES 函数的一步（只给出可靠性）；`EncInit`、`DecInit` 是两端各自从参考初始表开始；`CodecContracts` 是 P3-III-C1 的编码器、解码器组件合同加两个初始事实；`XIntent` 是派发方与读取方之间的跨组件意图合同；`HvRefines` 是前端验证器对首部解析的精化 |
-| 有状态 Profile（P3） | `P3Core.SP`、`P3Core.Obs`、`P3Core.Stateless`、`P3Embed.iota2` | 状态、初始状态集合、迁移关系；观察是输入到输出序列，不含状态；观察上无状态当且仅当观察是首输出的自由迭代；v2 对象嵌入为单状态对象 |
-| P3 行为精化 | `P3Refine.ObsLe`、`P3Refine.PObsLe`、`P3Refine.VisSim`、`P3RefineH.ObsLeBy` | 完整观察包含；前缀观察包含（约束不终止的执行）；保持事件的模拟，推出前缀包含；按迹关系（如 `TLe`）放宽的包含，v2 的精化保持在这一层 |
-| P3 增量输入 | `P3Inc.IStep`、`P3Inc.IObs`、`P3Inc.IStable`、`P3LifeBridge.inc_to_life` | 分段到达、读取、拒绝、等待中结束；观察取视图（不含剩余字节）；增量契约：接受与拒绝在追加后保持，此时增量观察与完整输入观察相等；与 `ImplLifecycle.lstep` 的对应 |
-| P3 稳定性与有状态契约 | `P3Stable.OStable`、`P3Stable.SStable`、`P3Stable.FStable`、`P3Contract.SImplContract` | 追加字节后：输出保持；同一后继的迁移存在；后继的未来观察包含原后继的；完整输入上 `ObsLeBy TLe` 加实现活状态的 `FStable`，推出增量精化 |
-| P3 组件组合 | `P3Compose.seq`、`P3Compose.seq_sobs`、`P3Compose.Resp`、`P3PContract.SImplPContract` | 两个对象步调一致地串联，状态取乘积、内部消息隐藏；组合观察是组件观察的关系复合；按关系放宽的精化在下游尊重该关系时才组合；前缀层面的实现契约 |
-| P3 系统 Profile | `P3System.Refines`、`P3System.SDecomp`、`P3System.IContract`、`P3System.Scoped` | 按精化种类参数化的组件契约；系统状态投影到两个组件、每步经同一接口消息分解（行为分解，不是状态所有权）；按精化种类给出的接口条件；在一组配置上成立的精化声明 |
-| P3 协议转换组件 | `P3Codec.EncP`、`P3Codec.DecP`、`P3Codec.SyncOn`、`P3Codec.TransP`、`P3Own.StrictOwn` | 编码器与解码器写成 P3 对象，同步合同是两端状态之间的关系；完整缓冲翻译器逐消息写出 HTTP/1.1 渲染或本地拒绝；严格状态所有权 = 状态独立 + 联合单射，比行为分解强 |
-| P3 联合不变量 | `P3Joint.JointInv`、`P3Joint.JConf`、`P3Joint.AbsEnc`、`P3Joint.AbsDec` | 两个参考组件状态之间的关系，初始成立、同步迁移下保持；在它成立时参考组合按步对应系统参考；编解码器的参考两端是共同表语义的两个视角，联合不变量是两张表相等 |
-| P3 异步联合不变量 | `P3Async.aseq`、`P3Async.AJointInv`、`P3Async.AConf`、`P3Async.AId`、`P3Async.Replay` | 带先进先出缓冲区的组合中，两个参考组件状态与在途消息之间的关系，初始成立、左右两种迁移下保持；编解码器的联合不变量是解码器的表按顺序读完在途字节后到达编码器的表 |
 | Profile 符合性 | `PCCore.FinTrace`、`PCCore.Conforms`、`PCCore.ConformsOn`、`PCCore.Keeps`、`PCChain.obs` | 实现的每条有限观察迹都是 Profile 的有限观察迹；观察映射可以把内部步投为空，但必须保留目标性质依赖的事件；带域的版本只看满足前提的运行 |
 | 组件与端口 | `PCComp.PSync`、`PCComp.NStep`、`PCComp.BStep`、`PCComp.subst_both_on` | 组件之间只在端口上同步（发送与同一消息的接收）；一个组件的实现模拟它自己的 Profile，就能在任何组合里替换它 |
 | 实现证据 | `PCEvid.Evidence`、`PCEvid.InitCorr`、`PCEvid.InternalPres`、`PCEvid.ObsStepSim`、`PCEvid.EnvBack` | 投影、事件标签、不变式与环境四样东西加四条局部义务，推出实现符合连接模型；最终的符合性是定理，不是义务 |
-| P3 流式组件 | `P3Stream.tin`、`P3Stream.vd`、`P3Stream.TrRef`、`P3Stream.VRef`、`P3Stream.TSound`、`P3Stream.TProg`、`P3Stream.ConfKeep`、`P3Stream.FinReal` | 流式翻译器每步输出新增字节；可靠性说已产生的行为由函数描述，存在性说函数描述的行为都有执行；增量验证器的裁决分继续、接受、拒绝、最终确认 |
-| P3 响应组件 | `P3Resp.rin`、`P3Resp.rout`、`P3Resp.RdP`、`P3Resp.WrP`、`P3Resp.RdRef`、`P3Resp.FrameOK`、`P3Resp.RdReal`、`P3Resp.ERef` | 响应读取器显式保存请求上下文，每次读出报告消费的字节数；参考读取器只在读出与某个完整写出一致时读出；存在性说 `rd` 的成功都由读取器实现 |
-| P3 异步分解 | `P3ADec.ADecomp`、`P3ADec.HStep`、`P3ADec.hide`、`P3ADec.VObs`、`P3ADec.ASched` | 系统状态投影到两个组件状态与缓冲区；系统一步是带缓冲组合的一段有限执行，至多一个可见输入、一个可见输出；可见观察去掉 `None` 事件；编号自 P3-101 起，P400 即 P3-100 |
-| P3 顺序观察 | `P3Ord.ev1`、`P3Ord.OObs`、`P3Ord.OObsLe`、`P3Ord.OHStep`、`P3Ord.ohide`、`P3Ord.OrdDec`、`P3Ord.SafeO` | 顺序观察是可见事件的联合序列（`inl` 输入、`inr` 输出，同一步内输入在前）；顺序合同要求一个系统步代表的参考执行按此顺序出现可见事件 |
-| P3 与 PC 的适配 | `P3PC.evio`、`P3PC.lsp`、`P3PC.OObsOn`、`P3PC.OObsLeOn`、`P3PCNgx.nio` | PC 的迁移系统加上观察到输入或输出的分类就是 P3 对象；环境域上的顺序包含只比较终态在环境内的执行；PC 的 `ConformsOn` 在单射分类下就是它 |
-| P3 链级观察 | `P3Chain.jio`、`P3Chain.jclass`、`P3Chain.JProf`、`P3Chain.front`、`P3Chain.chain_entry` | 主线联合 profile 的事件按客户输入与其余输出分类，类别表把转发、后端提交与关闭分开；`front` 隐去后端得到 nginx 组件视图；`chain_entry` 让 PES 用逐事件投影接入 |
-| 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
-| 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
-| 终极命题（MT） | `MTCentral.CentralQuestion`、`MTCentral.Admissible`、`MTExpressiveness.Expressive`、`MTAdequacy.Adequate`、`MTDecision.Decidable` | 存在 Profile 空间、安全定义、表示与判定过程，使表示可靠完备且有效性可判定，并且三个性质成立 |
-
-| 有效终极命题（MT） | `MTEffective.RawRep`、`MTEffective.EffectiveCQ`、`MTSemanticStrength.SemanticCQ` | 原始输入的一阶表示随研究域固定；Profile 代码、转换与判定过程都是 `list nat` 上的函数；语义版本只要求逐点排中律 |
-| 上下文等价类（MT） | `MTEquivalence.ICE`、`MTEquivalence.PCE`、`MTEquivalence.saturate` | 任何合法组合中替换一个槽位，观察集合不变；可表达性只依赖两侧的商 |
-
-| HTTP 研究域（MT） | `MTHttp.H1`、`MTHttp.HComp`、`MTHttp.P3B`、`MTHttp.SimTo` | HTTP/1.1 后端角色组件（自身的迁移系统与部署环境），单独或位于 nginx 参考前端之后；候选是以读取器为参数的 Profile v3 后端 profile；模拟给出各上下文中的观察包含 |
-| 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
-| 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
-| 观察充分性（MT） | `MTSufficiency.ObsSufficient`、`MTSufficiency.SDCorrect`、`MTHttpCrit.CommitOK` | 独立标准写在执行上；它能在观察上陈述，当且仅当可达执行中同观察者同判决；SD 正确性再分为观察到 SD 载体的信息保留与 SD 谓词本身两步 |
-| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界目前只在读取器合同下由观察取得；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
-| 性质相对表达能力（MT） | `MTPropExpr.EqQ`、`MTPropExpr.FamilySufficient`、`MTPropExpr.UniformSufficient`、`MTPropExpr.Separates` | 观察对性质充分就是观察等价包含于性质等价；性质族充分等价于逐个充分与统一映射；只有性质族区分完整行为时，才必须表达完整行为 |
-| 语义忠实性（MT） | `MTSemAdequacy.Sound`、`MTSemAdequacy.Complete`、`MTSemAdequacy.Faithful`、`MTSemAdequacy.Exhaustive`、`MTSemAdequacy.SampleAgree` | 安全谓词经载体映射与独立标准逐点一致；内部分类穷尽、相对标准完备、与有限样本一致是三件不同的事；同一谓词不能忠实于两个语义不同的标准 |
-| 系统级保证（MT） | `MTSystem.SafeS`、`MTSystem.SysEq`、`MTSystem.SysSuff`、`MTSystem.UniformSys`、`MTSystem.ctx` | 系统是轨迹集合；单向包含支持抽象安全到具体安全的迁移；轨迹相等是对全部性质的系统等价；性质族等价一般不对上下文封闭 |
-| 有效表示与判定（MT） | `MTEffPres.EPres`、`MTEffPres.BoolDec`、`MTEffPres.CodeDec`、`MTEffPres.Translation` | 合法性与解码是函数，覆盖只在 `Prop`；布尔过程是数据；`Prop` 中的析取不是算法 |
-| 有限性（MT） | `MTFinite.Listed`、`MTFinite.BoundedLength`、`MTFinite.ExactListing`、`MTFinite.reach_dec` | 数学有限、列表数据、精确列表、统一上界是不同的东西；状态不变量可判定需要后继函数与状态列表 |
-| 可判定（三层） | `MTComput.LogicalDecidable`、`MTComput.ConstructivelyDecidable`、`MTComput.Computable` | 逻辑二选一、Rocq 判定数据、指定计算模型中的程序 |
-| 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；对每条流给出正确的首条报文；对全部相容解释都成立的结论 |
-| 服务与解码延迟（LR） | `LRServe.Full`、`LRServe.GoesOn`、`LRServe.Persist`、`LRServe.BDelay`、`LRServe.WDelay` | 每条流都读完；还有报文时不关闭；成功返回不依赖输入在哪里结束；再看 n 个字节或 d 条报文就能确定当前报文 |
-| 抽象解释的应用（LR） | `LRAbs.obs`、`LRAbs.Cont`、`LRAbs.LocalAt`、`LRAbs.apost`、`LRAbs.Runs` | 可续算的最粗观察；任何可用的续接之后答案都相同；一步在给定状态集合上不损失精度；最佳抽象转移；有限控制的系统在积压上界内的执行 |
-| 异构理论族（LR） | `LRHet.OS`、`LRHet.pres`、`LRHet.ask`、`LRHet.CoveredAnswer`、`LRHet.EncodesPattern`、`LRHet.Keeps`、`LRHet.Rect`、`LRHet.Realizable` | 带标签的不交并；对象在各适用理论中的表示；依次询问；某个适用的理论给出回答；适用标签的集合决定答案；公共表示保留一个答案；两侧出现过的值总会同时出现；接口值相同的描述来自同一个对象 |
 | 语义差分 | [`semantic-delta.md`](semantic-delta.md) | 把具体实现写成与标准语义的差异，分选择 R、偏离 D、扩展 E 三类；是建模思路，不是定义。偏离标准不等于不安全 |
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
 | 消息对应 | [`delta-ii-a.md`](delta-ii-a.md) | 写方与读方各由自己的执行说出消息在哪里开始、在哪里结束、属于谁；两者相同是定理的结论，不是组合的条件 |
@@ -142,6 +92,7 @@
 | 拒绝 | [`delta-iii-b.md`](delta-iii-b.md) | 请求的一种正常结果。被拒绝的请求有实例，没有终点；解析器看过的字节不等于取用的字节。模型允许的拒绝与程序会做出的拒绝要分开说 |
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
 | 内容位置 | [`delta-iii-c.md`](delta-iii-c.md) | 正文的每个内容字节在连接上的位置。承载正文的字节含块大小与行尾，不是正文；转发可以改变编码，保持的是内容。守恒按内容位置计数，没有到达的内容不计入任何一类 |
+| 取材的登记 | [`iv-xvi.md`](iv-xvi.md) | 写出一个八位组时，从上游缓冲区实际取走了哪些八位组。登记可以是错的，登记正确是定理，不是执行的条件 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -149,7 +100,7 @@
 <!-- BEGIN entry guide-paths -->
 ### 五分钟
 
-1. 仓库根目录的 `README.md`（项目摘要与核心贡献），以及 [`results.md`](results.md)（完整研究成果、已证与有条件的部分）。
+1. 仓库根目录的 `README.md`（项目摘要与研究问题），以及 [`results.md`](results.md)（主要结论与前提）。
 2. [`architecture.md`](architecture.md) 第 1 节的总图。
 3. [`limitations.md`](limitations.md) 第 1、2 节。
 
@@ -213,11 +164,6 @@
 11. [`ip-v11.md`](ip-v11.md)：HTTP 字段语义与授权策略审计；第 2 节是 `request`、`Preserve`、`HopSpec` 等对象的表达范围，第 4 节是 `Preserve k` 作为投影观察者之交（目标 A）及它看不到的分量，第 7 节是三个规约的 `AFixes` 判定，第 8 节是具体 nginx 组合策略下的最终保证与成帧缺口，第 9 节是共享见证下的联合字段保证（目标 B），第 10 节是语义覆盖表，第 11 节是假设审计与 IP-VI 开放项。
 12. [`ip-v12.md`](ip-v12.md)：精确组合与联合执行统一；第 2 节是 `chain_spec`、`chain_conforms`、`ChainIntegrity3` 与多跳组合定理的依赖审计，第 3 节是单跳、组合规约、精确组合、联合执行四种保证的成帧对照，第 4、5 节是精确组合 `XEConf` 及其对 `chain_spec` 的保守性与严格性（含精度说明），第 6 节是成帧不变量的已证与未决，第 7 节是 H2/H3 联合执行上加强的字段保证，第 8 节是各类保证的关系，第 9 节是统一定理与带定理名的结构图，第 10 节是证明范围、假设审计与闭合评估。
 
-### 闭源 Profile
-
-1. [`profile-research-summary.md`](profile-research-summary.md)：最初的问题与答案、v2 基线、依赖图、信任假设、正反例。
-2. 需要细节时再读 [`profile-inference.md`](profile-inference.md)、[`profile-v1.md`](profile-v1.md)、[`impl-evidence.md`](impl-evidence.md)。
-
 ### 实现与代码层证明
 
 1. [`assurance.md`](assurance.md)：逐实现的模型与代码关系、按结论的等级矩阵。
@@ -280,74 +226,6 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 6. [`ar-final.md`](ar-final.md)：条件集合审计、四阶段追溯、历史回放、四类研究结论、证据边界、可信基、剩余局限与 AR v1.0 冻结声明；[`ar-interface.md`](ar-interface.md)：查询命令与兼容性规则；[`ar-maintenance.md`](ar-maintenance.md)：新增资产、更新证据、复核语义关系与版本迁移的流程。
 7. 查一条结论时，先运行 `python3 scripts/ar-query.py asset <编号>`（或 `ar-final.py trace`）一次看到四个阶段；需要细节时运行 `python3 scripts/ar-graph.py explain <编号或名字>` 看它依赖什么、哪些前提没有证明、各假设有哪些证据；再用 `python3 scripts/ar-evidence.py explain <证据或主张编号>` 看某条证据从哪来、是否独立、是否仍有效；最后在 `registry/assets.json` 中按 `evidence_levels` 与 `indexes` 回到各研究线的原始记录。
 
-### Profile–执行–走私对应
-
-1. [`pes-v1.md`](pes-v1.md)：PES-I 阶段报告。PES06 是 `E2EContracts` 16 项合同的分类表，PES07 是执行到 SD 观察的映射表，PES09 是统一定理的陈述与证明链，PES10 是 P3 所需的表达能力清单与待证义务。
-2. `theories/PESH1.v`：单跳 HTTP/1.1 统一定理 `pes09_h1`、`pes09_ext`，读取器合同的推导，非空性与边界见证。
-3. `theories/PESContracts.v`：`E2EContracts` 中由 Profile 推出的四项与 `pes06_contracts`。
-4. [`pes-v2.md`](pes-v2.md)：PES-II-A。PES13 是写出方契约，PES14、PES15 是规范层面的相容关系及其由组件条件推出，PES18 是双组件统一定理，PES19 是非空实例与前提审计。代码在 `theories/PESWriter.v`。
-
-### Profile 3.0
-5. [`pes-v3.md`](pes-v3.md)：PES-II-B。PES22 是有状态合同，PES24、PES25 是可达状态上的契约与忠实性，PES27 是有状态执行与 `CompTrace` 的对应，PES28 是单跳 SD 安全，PES29 是无状态特例。代码在 `theories/PESState.v`。
-
-1. [`p3-v1.md`](p3-v1.md)：P3-I 阶段报告。P302 是无状态性的刻画，P303 是接口及其与 PES-I 清单的对照，P308 是观察范围，P309 是严格性及其对观察域的依赖，P310 是待证义务。
-6. [`pes-v4.md`](pes-v4.md)：PES-II-C。PES31 是事件与状态对照表，PES35 是对应范围，PES37、PES38 是两个方向的模拟，PES39 是同一执行上的统一定理，PES-F02 是稳定性差距。代码在 `theories/PESInc.v`。
-2. `theories/P3Core.v`：协议无关的接口、轨迹语义、无状态性刻画与抽象见证；`theories/P3Embed.v`：HTTP/1.1 实例、v1/v2 嵌入、契约提升与严格性；`theories/P3Baseline.v`：汇总定理。
-7. [`pes-v5.md`](pes-v5.md)：PES-III-A。PES41 是对 PES18 无状态写出方假设的审计，PES43 是写出方契约，PES44 是写出历史与实际写出记录的对应，PES47 是双端执行，PES48 是双端 SD 安全与归属，PES49 是无状态特例。代码在 `theories/PESJoint.v`。
-3. [`p3-v2.md`](p3-v2.md)：P3-II-A 阶段报告。P3-F01 是普通前向模拟不足的反例，P317 是前缀与完整观察的区分，P319 是包含与模拟的关系，P318 是嵌入上的保持范围。
-8. [`pes-f001-review.md`](pes-f001-review.md)：PES-F04 与 PES-R01–R07。第一部分是两端都有状态的 PES48 实例（代码在 `theories/PESJointInstance.v`），第二部分是 F001 跨层审查，PES-R07 是 G1–G4 的评价（字段由 `scripts/check-pes-review.py` 检查）。
-4. [`p3-v3.md`](p3-v3.md)：P3-II-B 阶段报告。P321 是已有增量语义的审计，P325 是完整与增量观察的包含方向，P326 是分段一致性的条件与反例，P329 是与 `lstep` 的对应；`theories/P3Inc.v` 是增量语义，`implementations/nginx/bridge/P3LifeBridge.v` 是桥接。
-9. [`pes-v6.md`](pes-v6.md)：PES-III-B。PES52 是内部、接口与外部事件的区分，PES54 是投影保留与隐藏的信息，PES55 是可靠性，PES56 是非唯一性与可辨识条件，PES57 是策略假设与组件合同的分层，PES59 是统一入口。代码在 `theories/PESObs.v`。
-5. [`p3-v4.md`](p3-v4.md)：P3-II-C 阶段报告。P3-F02 是四种确定性，P333–P335 是三档稳定性与两个反例，P336 是增量观察保持，P337–P339 是契约提升、`SLe` 对应与嵌入保守性；`theories/P3Stable.v` 的稳定性定义与 PES 线程共用。
-10. [`pes-v7.md`](pes-v7.md)：PES-III-C1。PES61 是 16 项字段与 P3 对象的重新审计，PES63、PES64 是编解码同步合同由组件合同推出及其适用域，PES65、PES67 是 `c_info`、`c_ctx`、`c_hv` 的归属，PES66 是翻译器与 ES 路径的对应与差异，PES68 是精化下的保持，PES69 是统一合同迁移定理，PES70 是来源矩阵。代码在 `theories/PESCodec.v`、`theories/PESCross.v`、`theories/PESTrans.v`、`theories/PESMigrate.v`。
-6. [`p3-v5.md`](p3-v5.md)：P3-III-A 阶段报告。P3-F03 是前缀精化的三种可能，P341 是已有组合机制的审计，P345 是重建与状态封装，P347 是哪些精化可组合；`theories/P3Compose.v` 是协议无关的组合，`theories/P3PContract.v` 是 HTTP 实例上的前缀契约。
-7. [`p3-composition-audit.md`](p3-composition-audit.md) 与 [`p3-f001-review.md`](p3-f001-review.md)：组合定理的适用范围（矩阵、前提、证明义务、能支持的系统声明）与 F001 专项审查（对象比较、覆盖层次、契约差异、责任边界、证据地位、G1–G4 评价）；辅助引理在 `theories/P3Audit.v`。两份独立报告与 PES 线报告的联合归档见 [`f001-joint-review.md`](f001-joint-review.md)。
-8. [`p3-v6.md`](p3-v6.md)：P3-III-B 阶段报告。P351 是现有契约与证据等级的审计，P352、P353 是适用范围与三种满足关系，P355 是分解合同，P357 是系统精化定理，P359 是实例与独立性，P360 是系统 Profile 契约与证据义务的汇总。
-9. [`p3-v7.md`](p3-v7.md)：P3-F06 与 P3-III-C1 阶段报告。P3-F06 区分状态投影与状态所有权，P361 是已有编解码器与翻译器的审计，P366 是编解码组合的消息保持，P368 是翻译器的语义对应，P369 说明 `system_refines` 何时适用，P370 是合同清单与证据边界。
-10. [`p3-v8.md`](p3-v8.md)：P3-III-C1-B 阶段报告。P371 是审计，P372–P374 是联合不变量接口，P376 是组合定理，P377 是特例，P378 是编解码器实例，P379 是前提的必要性，P380 是汇总与适用范围。
-11. [`p3-v9.md`](p3-v9.md)：P3-III-D1 阶段报告。A01 是同步假设的审计，A02 是带缓冲组合，A03–A04 是异步联合不变量接口与同步特例，A06 是组合定理，A07 是编解码器实例，A09 是前提的必要性，A10 是汇总与适用范围。
-12. [`p3-v10.md`](p3-v10.md)：P3-III-C2-A 阶段报告。开头的表给出四项 ES 流式合同各自的可靠性前提、存在性前提与适用域；P381 是审计，P383–P385 是翻译器，P386–P387 是验证器，P388 是流水线上的联合不变量，P389 是 HTTP 实例与反例，P390 是汇总。
-13. [`p3-v11.md`](p3-v11.md)：P3-III-C2-B 阶段报告。开头的表给出 `RdOnline` 与 `c_ef` 的组件层前提；P391 是审计（含 `kp`），P392–P395 是读取器、写出方、核算与生命周期，P396 是写出方与读取器的联合不变量，P397 是 `RdOnline` 的推导，P398 是提前响应，P399 是 RFC 实例，P400 是汇总。
-14. [`p3-v12.md`](p3-v12.md)：P3-F07 编号规则与 P3-III-D2 阶段报告。开头的表给出异步系统精化的各层结论；P3-101 是同步与异步的差异，P3-102–P3-105 是分解、初始条件、步对应与隐藏，P3-106–P3-107 是系统精化，P3-108 是轨迹与 `KBy` 的保持，P3-109 是实例，P3-110 是汇总。
-15. [`p3-v13.md`](p3-v13.md)：P3-F08 与 P3-III-D3 阶段报告。开头的表给出观察层次；P3-F08 是顺序信息损失的反例，P3-111 是接口审计，P3-112–P3-115 是顺序观察、投影、恢复条件与预序，P3-116–P3-117 是保序条件与顺序合同，P3-118 是系统定理的迁移，P3-119 是安全性质，P3-120 是汇总。
-16. [`p3-v14.md`](p3-v14.md)：P3-IV-A 阶段报告。开头的表给出 PC 符合性与 P3 顺序包含的关系；P3-121 是审计，P3-122–P3-125 是适配接口，P3-126–P3-127 是精化与前缀范围，P3-128 是合成与 nginx 实例，P3-129 是证据等级，P3-130 是统一入口。
-17. [`p3-v15.md`](p3-v15.md)：P3-IV-B 阶段报告。开头的表分两层给出结论；P3-F09 是 PC 基线，P3-131–P3-134 是 nginx 组件层的具名实例与见证，P3-135–P3-137 是链级事件与投影，P3-138 是系统级定理，P3-139 是 PES 入口，P3-140 是汇总与 N16–N18 的安排。
-18. [`p3-v16.md`](p3-v16.md)：P3-IV-B-FINAL 阶段报告。P3-F10 区分三种非空见证；P3-141 是与 PES 入口的接口表，P3-142–P3-143 是 RFC 参考后端实例，P3-144 是联合执行见证，P3-145 是证据等级与适用范围。
-19. [`p3-v17.md`](p3-v17.md)：P3-IV-C 冻结前审计。P3-148 是观察与精化关系的蕴含矩阵，P3-149 是组合定理的条件表，P3-152 是开放义务的最终状态，P3-153 是给 MT 的接口说明；覆盖表在 [`profile-v3-coverage.md`](profile-v3-coverage.md)。
-11. [`pes-v8.md`](pes-v8.md)：PES-III-C1-B。PES71、PES72 是量化范围与三种输入域，PES73–PES75 是受限域合同的迁移及其与原合同的关系，PES74 含 ES 响应成帧的受限域版本，PES76、PES77 是四层观察与复合，PES78 是联合不变量，PES79 是合成验证。代码在 `theories/PESDomain.v`、`theories/PESJointInv.v`。
-20. [`p3-final.md`](p3-final.md)：Profile 3.0 正式冻结。P3-156 是依赖分类与外部依赖的版本管理，P3-157 是冻结清单与变更规则，P3-159 是剩余义务的归属；冻结记录在文末。
-12. [`pes-v9.md`](pes-v9.md)：PES-III-C2-A。PES81、PES82 是四个流式合同的量化范围与组件投影，PES83–PES86 是由组件推出的四个字段（`c_prefix` 只在合法域上），PES87 是 `c_lim` 的独立性，PES88 是合法域、可达域与全称合同的关系，PES89 是扩展的合同入口，PES90 是更新的来源矩阵。代码在 `theories/PESStream.v`、`theories/PESStreamMigrate.v`。
-13. [`pes-v10.md`](pes-v10.md)：PES-III-C2-B。PES91、PES92 是响应合同的审计与组件投影，PES93–PES96 是 `c_online`、`c_ef` 的推导，PES97 是 `PrefixC` 使用位置的审计表，PES98 是合法请求类型上的实例化，PES99 是两个统一入口，PES100 是更新的来源矩阵。代码在 `theories/PESResp.v`、`theories/PESEntry.v`。
-14. [`pes-v11.md`](pes-v11.md)：PES-III-D1。PES101 是执行状态中请求类型的出现位置，PES102–PES106 是遗忘映射、状态对应、单步模拟与可达状态，PES107 是 `SafeS` 的迁移，PES108 是交付计数结论的量化范围，PES109 是原实例上的合法域安全入口，PES110 是矩阵与未决义务的最终状态。代码在 `theories/PESExec.v`、`theories/PESExecEntry.v`。
-15. [`pes-v12.md`](pes-v12.md)：PES-F11、PES-III-D2。PES-F11 是双层合同矩阵，PES111–PES112 是语义接口与 `JExec`、`aseq` 的对应，PES113 是双端执行的顺序观察，PES114 是各性质依赖的观察信息，PES115–PES117 是 `Guar`、`Causal`、归属的迁移，PES118 是执行对应合同，PES119 是统一定理与合成实例，PES120 是汇总。代码在 `theories/PESSys.v`、`theories/PESSysEntry.v`。
-16. [`pes-v13.md`](pes-v13.md)：PES-IV-A。PES121–PES122 是对应合同的关系审计与前提来源，PES123–PES125 是由局部义务构造 `StateCorr`、`OrdCorr`，PES126 是经观察包含的充分条件，PES127 是关闭事件的观察范围，PES128 是不枚举的合成实例，PES129–PES130 是接入统一定理与 P3-IV-A。代码在 `theories/PESCorr.v`、`theories/PESCorrEntry.v`。
-17. [`pes-v14.md`](pes-v14.md)：PES-F12、PES-IV-B。PES-F12 区分接受存在性、进展与活性，PES131–PES132 是 PC 链、P3 与 PES 的观察范围与事件分类，PES133–PES134 是链的 PES 投影，PES135–PES137 是参考组件义务、来源与链到缓冲组合的包含，PES138 接入 `pes130_on`，PES139 是 RFC 后端与非空实例，PES140 是联合定理、依赖链与缺口。代码在 `theories/PESChain.v`、`theories/PESChainInst.v`。
-18. [`pes-v15.md`](pes-v15.md)：PES-F13、PES-IV-B-FINAL。PES-F13 区分 `KA_s` 的三个命题，PES141–PES142 是接口表与复用的 RFC 结论，PES143 是 nginx 实现模型与 RFC 后端的具名定理，PES144 是联合执行见证上的实例，PES145 是最终依赖矩阵与四级成果。代码在 `implementations/nginx/bridge/PESNgxChain.v`、`implementations/nginx/bridge/PESNgxRfc.v`。
-19. [`pes-v16.md`](pes-v16.md)：PES-IV-C，PES 1.0 冻结前的审计。PES146 是定理清单，PES147 是 ES-FINAL 矩阵核对，PES149 是性质关系矩阵（`theories/PESRel.v`），PES150 是 `pes143`、`pes144` 的实际证明依赖（`scripts/pes-deps.py`、`docs/pes-deps.txt`），PES152 是 PES-O1–O50 的归属，PES155 是统一入口 `implementations/nginx/bridge/PESPreFreeze.v` 与候选冻结清单（`scripts/pes-freeze.py`、`docs/pes-v1-candidate.txt`）；覆盖范围见 [`pes-coverage.md`](pes-coverage.md)；统一审计是 `scripts/pes-audit.sh`。
-20. [`pes-final.md`](pes-final.md)：PES 1.0 正式版本（FROZEN）。PES-F14 是 PES-O50 按 PC 新证据的拆分，PES157 是冻结清单的外部依赖边界与版本变更规则，PES159 是最终性质关系矩阵，PES160 是冻结后必须保留的逻辑区别与研究分工。入口是 `implementations/nginx/bridge/PESFinal.v`，清单是 [`pes-v1-frozen.txt`](pes-v1-frozen.txt)，审计是 `scripts/pes-audit.sh`。
-
-### 元理论 MT
-
-1. [`mt-v1.md`](mt-v1.md)：MT-I 阶段报告。开头的结论是总览；MT01–MT03 是研究域、双层语义与观察，MT04 是上下文等价，MT05 是独立标准与 DA 候选，MT06–MT08 是三个性质，MT09 是退化模型表，MT10 是终极命题、有限实例与 Profile v3、SD v1.0 的义务清单。代码在 `theories/MT*.v`，基础文件先读 `theories/MTUniverse.v` 与 `theories/MTCentral.v`。
-2. [`mt-v2.md`](mt-v2.md)：MT-I 复审修正与 MT-II-A。MT-F01 是语义命题的强度（NV6b），MT-F03 是有效命题与 Σ 类型判定器，MT11–MT13 是上下文等价与商语义，MT14–MT20 是可表达性的必要条件、充分条件、反例与表示定理。代码在 `theories/MTSemanticStrength.v`、`theories/MTEffective.v`、`theories/MTEquivalence.v`、`theories/MTCharacterization.v`、`theories/MTMinimal.v`、`theories/MTRepresentation.v`。
-3. [`mt-v3.md`](mt-v3.md)：MT-II-A 补强与第一个 HTTP 研究域。MT-F05、MT-F06 是有效命题的约化与固定候选，MT-F07 是商空间表述，MT21–MT29 是 H1 研究域、Profile v3 后端空间、过近似、上下文等价与证明义务，MT30 是第一份 HTTP 表达能力评估。代码在 `theories/MTHttp.v`、`theories/MTHttpHap.v`。
-4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
-5. [`mt-v5.md`](mt-v5.md)：MT-II 收尾与 MT-III-A。MT-F11 是 H1X 最大性，MT-F12 是表示的四个层次，MT41–MT45 是执行层标准、观察充分性与三阶段分解，MT46 是独立标准清单，MT47–MT50 是 H1 执行层与独立 HTTP 基准。代码在 `theories/MTSufficiency.v`、`theories/MTHttpCrit.v`。
-6. [`mt-v6.md`](mt-v6.md)：MT-III-B。MT-F13 是三个固定基准，MT-F14 是固定模型上的非平凡性，MT-F15 是五个性质的分类；MT51–MT54 是 SD 载体、锁步执行、观察携带的信息与观察到载体的义务，MT55–MT57 是良构性、基准迁移与条件性保持，MT58 是复用登记，MT59 是受限 H1 实例。代码先读 `theories/MTSDCarrier.v`，再读 `theories/MTBaseline.v`。
-7. [`mt-v7.md`](mt-v7.md)：MT-III-B2。MT-F16–MT-F18 是 MT-III-B 的量词与关系更正；MT61 是术语与量词表，MT62–MT65 是三层等价、包含、反例与精化，MT66 是性质族，MT67 是完整行为与性质族的精确关系，MT68 是四种独立性，MT69 是继承矩阵，MT70 是八维报告与范围。代码在 `theories/MTPropExpr.v`。
-8. [`mt-v8.md`](mt-v8.md)：MT-III-C。MT71 是 SD 1.0 主张清单，MT72 是三种完备性，MT73 是独立标准来源，MT74–MT76 是分阶段的忠实性与迁移，MT77 是不同标准，MT78 是研究域，MT79 是与 EVAL 的接口，MT80 是语义评价报告。代码先读 `theories/MTSemAdequacy.v`，再读 `theories/MTSDAssess.v`。
-9. [`mt-v9.md`](mt-v9.md)：MT-III-D。MT-F23–MT-F26 是 MT-III-C 的复审更正，MT81–MT83 是系统级性质与系统等价，MT84–MT85 是单向迁移与跨模型统一，MT86 是上下文，MT87–MT89 是有限证据、EVAL 接口与假设登记。代码在 `theories/MTSystem.v`。
-10. [`mt-v10.md`](mt-v10.md)：MT-IV-A。MT91 是现有定义审计，MT92 是三个层次，MT93–MT95 是表示与翻译，MT96–MT98 是统一性与计算依据，MT99 是抽象实例。代码在 `theories/MTEffPres.v`。
-11. [`mt-v11.md`](mt-v11.md)：MT-IV-B。有限性分类与分离矩阵、到可判定性的附加条件矩阵、计算依据矩阵。代码在 `theories/MTFinite.v`，合成实例在 `theories/MTFinInst.v`。
-12. [`mt-v12.md`](mt-v12.md)：MT-IV-C。三种可判定、计算性主张审计、外部库评估与依赖决策。代码在 `theories/MTComput.v`。
-13. [`mt-v13.md`](mt-v13.md)：MT-IV-D。语义充分性到抽象判定器的条件与反例。代码在 `theories/MTRelDec.v`。
-14. [`mt-v14.md`](mt-v14.md)：MT-IV-FINAL。四层传递条件、否定结果分类、对研究目标第三项的义务矩阵。代码在 `theories/MTSynth.v`。
-15. [`mt-v15.md`](mt-v15.md)：MT-V-A。四项研究目标的联合形式化与平凡满足审计。代码在 `theories/MTJoint.v`。
-16. [`mt-v16.md`](mt-v16.md)：MT-V-B1。候选准入、判定器分离、评价结果层与 Profile v3、SD v1.0 的字段映射。代码在 `theories/MTAdmit.v`。
-17. [`mt-v17.md`](mt-v17.md)：MT-V-B2。目标与字段依赖、解释三层关系、兼容矩阵与证据等级。代码在 `theories/MTEval.v`。
-18. [`mt-v18.md`](mt-v18.md)：MT-V-C。跨分支综合、联合义务总表与当前证据边界。想知道四项研究目标现在各自到哪一步，先读它的第 0、9、10 节。
-19. [`mt-final.md`](mt-final.md)：MT-FINAL。最终报告，可以单独读。只读一篇时读它；它的第 13 节是各阶段报告的索引，第 11 节是核心定理索引。
-
 ### 理论解释能力评价 EVAL
 
 1. [`eval-protocol.md`](eval-protocol.md) 与 [`eval-protocol-v2.md`](eval-protocol-v2.md)：冻结的评价协议；v2 只写改动（五维外部判断、读取状态与可靠性、未达到原因次序、条件推导覆盖率、历史锚定）。v1 第 2 节是来源途径与逐节穷举，第 3 节是评价单位与去重键，第 5 节是 L0–L5 的必要证据，第 6 节是前提依据的 I、S、O 三类与独立性检查，第 8 节是七项指标与分母。
@@ -357,51 +235,12 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 5. [`eval-protocol-v5.md`](eval-protocol-v5.md) 与 [`eval-v4.md`](eval-v4.md)：EVAL-IV。协议第 1 节是 SD 的判定对象与对象来源，第 2 节是外部五维与 SD 性质的单向对应，第 3 节是可比较条件与等级，第 4 节是检索清单；报告第 4、5 节审计边界与数目判断，第 7 节是四个对照，第 9 节是结论与使问题可回答所需的工作。更正见 [`eval-protocol-v6.md`](eval-protocol-v6.md) 与 [`eval-v4b.md`](eval-v4b.md)：协议第 1 节是对象的证据状态，第 2、3 节是两类一致性与能检验误报的判断；报告第 3 节更正 `eval-v4.md` 第 9 节。
 6. [`eval-protocol-v7.md`](eval-protocol-v7.md) 与 [`eval-v5.md`](eval-v5.md)：EVAL-V。协议第 0 节是三种证据等级与三条约束，第 1 节是联合表示的四部分，第 2 节是前提依据的四类，第 3 节是条件推导与独立解释的条件，第 6、7 节是 L4、L5 的两套统计；报告第 5 节列出全部条件推导的蕴含式，第 9 节是一般主张，第 10 节是结论与证据边界。
 7. [`eval-protocol-v8.md`](eval-protocol-v8.md) 与 [`eval-final.md`](eval-final.md)：EVAL-VI，第一阶段的最终报告。报告第 0 节是裁决与三个命题，第 2 节回答 EQ1–EQ6，第 4 节是推导拆分，第 6 节是敏感性分析，第 8 节是第二阶段比较基线的两层与 JD-I 的对应；汇总块是最终能力矩阵。
-
-### 第二阶段与联合设计评审 JD
-
-1. [`phase-2.md`](phase-2.md)：第二阶段的目标、职责、各阶段入口条件与评价程序。
-2. [`jd-v1.md`](jd-v1.md)：JD-I 报告。先读第 0 节的结论，再读第 4 至 6 节（层次、解释集合、不足的原因）与第 9 节的决策准则。数据在 `evidence/jd/round-1/`，程序是 `scripts/jd_eval.py`。
-3. [`jd-ii-a-v1.md`](jd-ii-a-v1.md)：JD-II-A 报告。第 0 节是结论与矩阵；接口清单在第 2 节，剩余义务在第 10 节。定理在 `theories/JDDomain.v`、`theories/JDCarrier.v`、`theories/JDProfile.v`、`theories/JDSystem.v`。
-4. [`jd-ii-b-v1.md`](jd-ii-b-v1.md)：JD-II-B 报告。第 0 节是结论，第 10 节是系统级能力矩阵。定理在 `theories/JDLift.v`。
-5. [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md)：TD-Σ-L2-C1 的第一轮独立评价。开头是结论，第 9 节是结果、裁决与原因；第 2 节是评价单位与分母，第 5 节说明这一轮能说明什么。
-4. [`jd-c-v1.md`](jd-c-v1.md)：JD-C-I 报告，多个候选理论的比较。第 0 节是结论，第 4 节是比较关系，第 5 节是退化情形，第 6、7 节是三个候选。定理在 `theories/JCOrder.v`、`theories/JCLocal.v`、`theories/JCBound.v`、`theories/JCCompare.v`。
-5. [`jd-c-ii-v1.md`](jd-c-ii-v1.md)：JD-C-II 报告。第 0 节是结论，第 1 节是 T₂ 的适用范围，第 7 节是执行与组合的信息差距。定理在 `theories/JCComp.v` 与 `theories/JCBound.v`。
-6. [`jd-c-iii-v1.md`](jd-c-iii-v1.md)：JD-C-III 报告。第 0 节是结论与消除了哪些假设，第 9 节是解释能力准入矩阵。定理在 `theories/JCReady.v`。
-7. [`jd-c-co08-v1.md`](jd-c-co08-v1.md)：CO-08 报告，nginx 接进 T₁。第 3 节是从 C 程序到 T₁ 的链条与卡住的一层。定理在 `theories/JCNgx.v`。
-8. [`jd-c-iv-v1.md`](jd-c-iv-v1.md)：JD-C-IV 报告。第 0 节是结论，第 9 节是五个问题的回答。定理在 `theories/JCIndep.v`。
-9. [`jd-c-co10-v1.md`](jd-c-co10-v1.md)：CO-10 报告，不依赖 nginx 解析器的读方。第 2 节是正常请求类，第 5 节更新五个问题的回答。定理在 `theories/JCLen.v`、`theories/JCLenNgx.v`。
-10. [`jd-c-co11-v1.md`](jd-c-co11-v1.md)：CO-11 报告，单独的 LF 作为读方参数。第 1 节是参数的来源，第 4 节是见证。定理在 `theories/JCLf.v`。
-11. [`jd-c-v-v1.md`](jd-c-v-v1.md)：JD-C-V 报告，候选的统一比较。第 2 节是研究域限制的来源，第 6 节是比较关系。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。定理在 `theories/JCContract.v`。
-12. [`jdc-final-v1.md`](jdc-final-v1.md)：JDC-FINAL 报告，契约的最后一轮修订与冻结。第 2 节是关系与适用范围，第 4 节是证据变化，第 7 节是 CO-06。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。
-13. [`jdc-closure-v1.md`](jdc-closure-v1.md)：JDC 闭合登记与联合观察的准入判定。第 3 节是 TD-F08，第 4 节是 CO-06。定理在 `theories/JCAdmit.v`。
-6. [`td-v1.md`](td-v1.md)：TD-I 报告，现有理论的基本假设哪些必要、哪些是选择。第 0 节是结论，第 4、5 节是假设与限制的登记，第 10 节是下一阶段的问题。定理在 `theories/TDAudit.v`。
-7. [`td-ii-a-v1.md`](td-ii-a-v1.md)：TD-II-A 报告，必须保留的信息分别来自目标还是架构。第 0 节是结论，第 10 节是综合表。定理在 `theories/TDContext.v` 与 `theories/TDJoint.v`。
-8. [`td-ii-b-v1.md`](td-ii-b-v1.md)：TD-II-B 报告，组件描述与执行观察能否分开。第 0 节是结论，第 9 节是参数化合同，第 10 节是三种结构的对照。定理在 `theories/TDLayer.v` 与 `theories/TDContract.v`。
-9. [`td-iii-a-v1.md`](td-iii-a-v1.md)：TD-III-A 报告，两个内部概念及其去留。第 0 节是结论，第 3 节是报文语言合同，第 5 节是关系观察，第 6 节是设计审查。定理在 `theories/TDAlpha.v` 与 `theories/TDBeta.v`。
-10. [`td-iv-a-v1.md`](td-iv-a-v1.md)：TD-IV-A 报告，TD-α 的数学定义草案。第 0 节是结论，第 3 节是保证的四个层次，第 5 节是证据与判定，第 6 节是解释输出。定理在 `theories/TDAlphaDef.v`。
-11. [`td-iv-b-v1.md`](td-iv-b-v1.md)：TD-IV-B 报告，固定语言族上的 TD-α。第 0 节是结论，第 1 节是整改对应，第 4 节是矩形之并与有限族的边界，第 6 节是命题 C。定理在 `theories/TDAlphaMulti.v`。
-12. [`td-iv-c-v1.md`](td-iv-c-v1.md)：TD-IV-C 报告，可达历史、解释充分性与组件对应。第 0 节是结论，第 1 节是整改，第 4 节是四种可达性，第 6 节是解释比较，第 7 节是组件表示义务，第 8 节是冻结准备。定理在 `theories/TDAlphaReach.v`、`theories/TDAlphaEntry.v`。
-13. [`td-v1.0.md`](td-v1.0.md)：TD-α v1.0 冻结报告。第 2 节是正式数学对象与迁移，第 3 节是证据一致性，第 8 节是变更规则，第 9 节是冻结验收。[`td-final.md`](td-final.md) 是 TD01–TD80 的总结，冻结之后的状态变化见 [`td-updates-v1.md`](td-updates-v1.md)。
 14. [`td-sigma-v1.md`](td-sigma-v1.md)：TD-Σ-I 报告，已有理论作为异构理论族的子理论各自能解释到哪一层。第 0 节是结论，第 3 节是资产清单，第 4、5 节是历史分类与证据层次，第 10 节是交给 TD-Σ-II 的义务。登记在 `evidence/td-sigma/`。
 15. [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)：TD-Σ-II-A 报告，几套已有理论放在一起后多了什么。第 0 节是结论，第 4 节是保守扩展的反例，第 8 节说明 D1 原型为什么归约到 T1，第 10 节是可恢复性矩阵。定理从 `theories/TSFamily.v` 的 `theory` 与 `says_emb` 读起，再读 `theories/TSProto.v` 的 `union_is_t1`。
 16. [`td-sigma-v0.1.md`](td-sigma-v0.1.md)：TD-Σ v0.1 报告，第一个有实际成员的异构候选。第 2 节是 17 项理论的审阅，第 4 节是成员清单，第 5 节是各成员安全谓词的差异，第 7 节是解释能力登记。定理从 `theories/TSCand.v` 的 `P`、`Sys`、`SD` 与 `SDSig_emb` 读起。
 17. [`td-sigma-v0.2.md`](td-sigma-v0.2.md)：TD-Σ v0.2 报告，候选怎样接受一个问题。第 2 节是两个评价族，第 4 节是输出实例，第 5 节是七项 PARTIAL 的重新审查。定理从 `theories/TSEval.v` 的 `D1.app` 与 `D1.d1_answer` 读起。
 18. [`td-sigma-v0.3.md`](td-sigma-v0.3.md)：TD-Σ v0.3 报告，候选怎样算出自己的输出。第 2 节是输出记录，第 4 节是完整实例，第 5、6 节是事实与独立性登记。定理从 `theories/TSOut.v` 的 `Out.explain` 与 `Out.explain_correct` 读起。
 19. [`td-sigma-v0.4.md`](td-sigma-v0.4.md)：TD-Σ v0.4 报告，独立的组件语义能让候选多说什么。第 2 节是 IV 的对应与缺的定理，第 3 节是从独立事实到判断的示例。定理从 `theories/TSIV.v` 的 `reads_legal` 读起。
-
-### 独立评价基准 EB
-
-[`eb-v1.md`](eb-v1.md)：EB-I 报告。第 0 节是结论，第 6 节是正反例的证据标准，第 7 节说明本项目内哪些独立性声明成立，第 9 节说明怎样区分「候选失败」与「文献不够」。数据格式与合成案例在 `evidence/eb/round-1/`，检查程序是 `scripts/check-eb.py`。
-
-[`eb-ii-a-v1.md`](eb-ii-a-v1.md)：EB-II-A 报告，历史材料能支持多少结论。第 0 节回答五个验收问题，第 8 节是敏感度，第 9 节是契约修订建议。数据在 `evidence/eb/round-2/`，检查程序是 `scripts/eb_pilot.py`。
-
-[`eb-ii-b-v1.md`](eb-ii-b-v1.md)：EB-II-B 报告，怎样复核「前提充分」与「前提不充分」。第 1 节是两种主张的举证责任，第 5 节是条件解释，第 9 节是进入独立重复编码的准入条件。给编码者的规范是 [`eb-coding-guide.md`](eb-coding-guide.md)。
-
-[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md)：EB-II-C1 报告，冻结的方法契约。第 2 节是第三版格式，第 4、5 节是双编码实验与统计分析计划，第 8 节是冻结清单与准入条件的现状，第 10 节是冻结复审后的修正。数据在 `evidence/eb/round-4/`，检查程序是 `scripts/eb_bundle.py` 与 `scripts/eb_freeze.py`。
-
-[`eb-ii-c2-v1.md`](eb-ii-c2-v1.md)：EB-II-C2 报告，按批次补充。第 1、2 节是两名编码者共同使用的可读材料与受影响的条目（EB41，`eb-method/1.1`，已冻结），第 3 节是编码之前的接触，第 5 节是第一份编码与 EB-II-B 的比较（EB42–EB45），第 6、7 节是第二份编码、揭盲与稳定性统计（EB46–EB50，含三项标明的事后分析），第 8 节是最后一轮修正（EB-F20–F24，候选 `eb-method/1.2`），第 9 节是 EB-II-FINAL。运行登记、承诺、揭盲后的全部内容与分歧登记在 `evidence/eb-runs/`。
-15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。[`lr-v4.md`](lr-v4.md) 用抽象解释回答 TD 与 JD 的开放问题，第 4、5 节是主要结果，第 8 节是建议；定理在 `theories/LRAbs.v`。[`lr-v5.md`](lr-v5.md) 讲多个局部理论怎样组织、联合评价与提取公共抽象，第 3 节讲标签何时就是答案，第 9 节区分数学与历史证据；定理在 `theories/LRHet.v`。[`lr-v6.md`](lr-v6.md) 回答多个不完整的理论联合起来多回答了什么，第 2 节讲增益，第 3 节讲冗余，第 7 节比较 D1 上的资产；定理在 `theories/LRComp.v`。[`lr-v7.md`](lr-v7.md) 讲压缩理论时怎样保留解释能力，第 4 节是 Weak 与 Strong 的条件，第 7 节是八步检查；定理在 `theories/LRExpl.v`。[`lr-v8.md`](lr-v8.md) 把这些工具用在 TD-Σ v0.1 的成员上，定理在 `theories/LRSigma.v`。
 
 ### 具体实现验证 IV
 
@@ -501,6 +340,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iii-b.md`](delta-iii-b.md)：拒绝与错误响应。先读第二节的规则登记表与第六节的见证，再读第七节。代码先读 `implementations/models/nginx/NgxRefuse.v` 的 `refuses` 与 `implementations/models/nginx-proxy/NgxProxyWide.v` 的 `pwide`，再读 `implementations/models/joint/RefusedReads.v` 与 `BothRefuse.v` 开头的说明，最后读 `RefusedRun.v` 的 `Ready`、`Relayed`。
 - [`iv-xv.md`](iv-xv.md)：客户端、nginx 代理、nginx 源站没有 SD 2.0 失步。先读第一节的前提与第五节的覆盖表。代码先读 `implementations/pair/PairLined.v` 的 `Lined`，再读 `ClientRun.v` 的 `wstep` 与 `client_facts`，然后读 `WholeSafe.v` 开头的说明，最后读 `WholeWit.v`。
 - [`delta-iii-c.md`](delta-iii-c.md)：分块的请求正文。先读第二节的两种字节与第三节的守恒，再读第五节的条件。代码先读 `implementations/models/nginx/NgxContent.v` 与 `implementations/models/nginx/NgxChunk.v` 开头的说明与 `chunk`，再读 `implementations/models/nginx/NgxBodies.v` 的 `content_conserved`，最后读 `implementations/models/joint/ChunkPass.v` 与 `ChunkRun.v`。
+- [`iv-xvi.md`](iv-xvi.md)：nginx 接 nginx 迁移到 SD 2.1。先读第三节（来源登记为什么不是假设）与第四节（为什么没有使用 `pledge1`）。代码先读 `ConnSide.v` 的 `conn_side`，再读 `LinkRun.v` 的 `Chained`、`ConnDrawn.v` 的 `drawn`，最后读 `WholeLinks.v`。
+- [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
 
@@ -769,7 +610,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 1. [`semantic-delta.md`](semantic-delta.md)：为什么不再以公共 Profile 为前提，现有定理对 Profile 的依赖，HAProxy 与 nginx 的实例，三个命题的现状。
 2. [`iv-xi.md`](iv-xi.md)：检验这一架构的差分试点，任务、目标定理与裁决标准；当前暂停。
-3. [`research-goals.md`](research-goals.md)：三个命题的陈述与优先级；后半部分是候选抽象理论的四项目标。
+3. [`research-goals.md`](research-goals.md)：三个命题、五个模块和验收方式。早期候选的评价规则见[历史基线](research-goals.md#历史基线)。
 - 想知道「内容不同的两条响应会不会被弄混归属」：读 `theories/HSXMixed.v`——`mix_run` 是 200 与 404 混排的真实运行，`mix_rows` 逐行列出两端的记录并说明两条响应的状态码与正文确实不同。想知道「客户端自己有没有漏读或跳读」：读 `theories/HSXTile.v` 的 `recs_tiles`。
 - 想知道「服务器写出的那些响应有没有缝隙或重叠」：读 `theories/HSXJoin.v` 的 `HSXJoin.srv_texts_tile`；想知道「两个铺砌要满足什么才能逐段相等」：读同一个文件的 `HSXJoin.tilings_agree`，它的四项前提（同起点、同终点、同段数、逐段包含）里没有一项是「两端记录相等」。想知道 `SORead.inst_attrib` 的那两项索引前提从哪里来、什么时候不成立：读同一个文件的 `HSXJoin.Settled` 与 `HSXJoin.settled_of_done`。
 - 想知道「客户端读到的那一段是不是正好是服务器为这条请求写出的那一段」：读 `theories/HSXPin.v` 的 `recs_match`，它的前提表逐项标了说的是哪一端；想知道「为什么两套区间的起点能对上」：读同一个文件的 `gtexts_pin`。想知道「两端的响应取值到底一致到什么程度」：读同一个文件的 `exchange_fields`——版本、状态码、原因与字段相似是有的，正文只到前缀，正文相等还差一个长度事实。
@@ -811,11 +652,14 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「HS 的执行怎么接到冻结的 SD 2.0 上、哪些事实是白拿的」：读 `theories/HSH3Core.v` 的 `lift_ends`（执行加声明即连接）、`one_way_in`／`one_way_pair`（`One_way` 来自读方义务）、`full_frames_of`、`can_end_is_read_complete`（声明要的是读方读完），四条执行的等价式看 `fit_core_iff`／`part_core_iff`／`mix_core_iff`／`cut_core_iff`，逐项登记看 [`hs-vi-c-h3core-v1.md`](hs-vi-c-h3core-v1.md) 第五节。
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
 - 想知道 HTTP/1.1 的 HS 判定现在是什么、靠什么解释：先读 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 第二节（空闲 408 的 NO），再读 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) 的两张准入表，最后读 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) 开头的结论与第二节（III-A 执行域下方法未知时的拒绝使每一格都是 NO，以及 §9.3.2 的裁决怎样把形式化域与完整 RFC 合规域分开）。
+- 想知道 S₂ 在完整 RFC 合规域上为什么是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
 - 想知道「已经形成的消息实例会不会消失、什么时候当前的事件表不再是消息」：读 `theories/HSH3Keep.v` 的 `old_reading_not_monotone`（旧读法会丢）、`pend_keeps`（新读法保住）、`formed_mono`（形成过就一直成立）与 `pend2_breaks`（消息结束后再读到帧则当前事件表失效），结构与语义合法的分界看 `upto_is_shape`、`accepted_is_more` 与 `pend3_malformed`，再看 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md) 第一节到第三节。
 - 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
+想看「判定的前提还剩什么」，从 `theories/HSH3Turn.v` 读起：先 `HSH3Turn.prompted_drained`（`HFXH3End.Prompted` 的内容），再 `HSH3Turn.Settled` 与 `HSH3Turn.settled_promptly`（把记账换成义务），然后 `HSH3Turn.settled_no_desync`（换掉之后的判定）。想看 `TRConn3.In_turn` 卡在哪里，读 `HSH3Turn.unasked_undelivered`，再回头看 `theories/HSH3Made.v` 的 `HSH3Made.ahead_not_in_domain`：那条执行正是「到达了但没读」的样子，而它不在合规域里。
+想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
 <!-- END entry guide-paths -->
 
 

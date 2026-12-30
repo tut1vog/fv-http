@@ -67,18 +67,25 @@ Proof. destruct (RoleRun.fit_nginx_proxy cd host) as [_ F2 F3 F4]. split; [|exac
 (** Of the requests that were sent on: read whole with a version, and such
     that they can be passed on. *)
 Definition Sent (hostv : bytes) (p : X.pst) : Prop := (forall a l, In a (asked p) -> nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l -> D.whole (D.l_end l) /\ InDomain hostv (D.l_end l)) /\ NgxHF.Short (concat (map X.a_text (asked p))).
+Lemma short_one os x : NgxHF.Short (concat os) -> In x os -> (Z.of_nat (length x) < 2 ^ 63)%Z.
+Proof.
+  intros Sh I. apply in_split in I as (a & b & ->). unfold NgxHF.Short in Sh. rewrite concat_app in Sh. cbn [concat] in Sh. rewrite !length_app in Sh.
+  assert (SpecChunked.MAXOFF - 9 < 2 ^ 63)%Z by (vm_compute; reflexivity). lia.
+Qed.
 (** The body of the client's request, as nginx holds it. *)
 Definition body_held (l : D.life) : bytes := zoct (X.body_octs (life_obj l)).
 Theorem body_made cd hostv p : hostv <> [] -> Y.pbody_run cd (zs hostv) p -> Sent hostv p -> forall n a, nth_error (asked p) n = Some a -> X.a_beg a = length (concat (firstn n (map X.a_text (asked p)))) /\
   exists q l, MadeOf hostv p a q /\ nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ req_body q = body_held l /\ req_trailers q = [] /\
     exists W e x, c_ph (D.l_end l) = PEnd (EAcc W e x) /\ body_held l = zoct x /\ x = map (fun z => nth (Z.to_nat z) W 0%Z) (KB.content_places (D.l_at l) W).
 Proof.
-  intros Nh R (Dm & Sh) n a E. pose proof (nth_error_In _ _ E) as Ia. assert (Bx : (Z.of_nat (length (X.a_text a)) < 10 ^ 64)%Z) by (apply (short_one _ _ Sh); apply in_map; exact Ia).
+  intros Nh R (Dm & Sh) n a E. pose proof (nth_error_In _ _ E) as Ia. assert (Bx : (Z.of_nat (length (X.a_text a)) < 2 ^ 63)%Z) by (apply (short_one _ _ Sh); apply in_map; exact Ia).
   unfold asked in E, Dm, Ia |- *. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
   destruct (Y.pbody_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & Bg). split; [rewrite Bg; unfold XF.whole_of; rewrite firstn_map; reflexivity|].
   destruct (Dm a l Ia El) as ((W & e & x & Ew) & Ind). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'.
   destruct (Y.sent_content _ _ _ l (life_obj l) W e x R (nth_error_In _ _ El) eq_refl eq_refl Ew) as (B1 & B2 & B3 & _).
-  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' Bx ltac:(cbv zeta; rewrite B3, B2; reflexivity)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
+  assert (Bl : (X.up_len (life_obj l) < 2 ^ 63)%Z).
+  { destruct Tx' as (l0 & _ & Et). apply (f_equal (@length _)) in Et. unfold zoct in Et. rewrite length_map, length_app, B2 in Et. lia. }
+  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' Bl ltac:(cbv zeta; rewrite B3, B2; reflexivity)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
   eexists. exists l. split; [split; [exists l, m, t, fs, lo; auto 10|exists cl; exact M5]|]. split; [exact El|]. split; [reflexivity|]. split; [reflexivity|]. exists W, e, x. split; [exact Ew|]. split; [unfold body_held; rewrite B2; reflexivity|congruence].
 Qed.
 Lemma body_front cd host p : Y.pbody_run cd host p -> starts (X.up_gives p) (concat (map X.a_text (asked p))).

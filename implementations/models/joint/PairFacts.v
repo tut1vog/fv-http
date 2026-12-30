@@ -282,7 +282,7 @@ Proof.
 Qed.
 (** Every lasting fact is for ever. *)
 Lemma or_moves (j j' : Jt) : Step j j' -> jo_or j' = jo_or j \/ XL.moves cd2 (jo_or j) (jo_or j').
-Proof. intros S. destruct S as [c p r s x H|c p r s p' H H1 H2|c p r s x H|c p r s s' H H1]; cbn; auto. right. destruct H as [Sd _|h b m r0 A _ _ _ _]; [exact (XL.MSide _ _ _ Sd)|exact (XL.MAnswer _ _ _ _ _ _ A)]. Qed.
+Proof. intros S. destruct S as [c p r s x H|c p r s p' H H1 H2|c p r s x H|c p r s s' H H1]; cbn; auto. right. destruct H as [Sd|h b m r0 A _ _ _ _]; [exact (XL.MSide _ _ _ Sd)|exact (XL.MAnswer _ _ _ _ _ _ A)]. Qed.
 Lemma more_len_z {T : Type} (l l' : list T) n : More l l' -> n <= len l -> n <= len l'. Proof. intros M L. apply more_len in M. lia. Qed.
 Theorem says_grows (j j' : Jt) f : Dom j -> Step j j' -> Lasting f = true -> jsays j f -> jsays j' f.
 Proof.
@@ -378,7 +378,7 @@ Lemma lives_got j i l : Dom j -> nth_error (D.s_lives (jo_or j)) i = Some l -> e
 Proof.
   intros (J & Rc) El. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *. unfold end_of.
   destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
-  pose proof (origin_place V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z R2 Ew i l El) as P. pose proof (origin_got V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z R2 Ew i l El) as G.
+  pose proof (origin_place V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os _ z R2 Ew i l El) as P. pose proof (origin_got V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os _ z R2 Ew i l El) as G.
   apply (f_equal snd) in P. cbn [snd] in P. cbn [D.cd_mem] in *. unfold ocd, cd in *. cbn [D.cd_mem] in *. lia.
 Qed.
 Lemma asked_text j i a : Dom j -> nth_error (asked (jo_px j)) i = Some a -> 0 < len (X.a_text a).
@@ -501,7 +501,7 @@ Theorem req_decided_by_hand (j j' : Jt) i a z : Dom j -> Step j j' -> jdecided j
   i = len (D.s_lives (jo_or j)) /\ exists o o', D.s_cur (jo_or j) = Some o /\ D.s_cur (jo_or j') = Some o' /\ D.o_hand o = false /\ D.o_hand o' = true /\ exists h k, c_ph (D.o_c o) = PClose h k.
 Proof.
   intros Do St H H'. cbn [decided] in *. pose proof (part_handed cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j) as Ph.
-  destruct St as [c p r s x Hc|c p r s p' Hp H1 H2|c p r s x Hn|c p r s s' Ho H1]; cbn [jo_or] in *; try congruence. destruct Ho as [Sd _|h b m r0 A _ _ _ _].
+  destruct St as [c p r s x Hc|c p r s p' Hp H1 H2|c p r s x Hn|c p r s s' Ho H1]; cbn [jo_or] in *; try congruence. destruct Ho as [Sd|h b m r0 A _ _ _ _].
   2:{ exfalso. destruct A. subst a0. unfold req_end, half, taken in *. cbn [D.s_lives D.s_cur D.o_left D.o_c D.o_beg D.o_hand D.s_got] in *. congruence. }
   assert (Hd : forall o, D.s_cur s = Some o -> D.o_left o = true -> D.o_hand o = true -> i = len (D.s_lives s) -> False).
   { intros o Eo Lo Ho Q. destruct (Ph o Do Eo Lo Ho) as (a0 & q & b & e & _ & _ & Hf & _). subst i. unfold req_end in H. rewrite (proj2 (nth_error_None _ _) (le_n _)), Nat.eqb_refl, Eo, Hf, Ho in H. discriminate H. }
@@ -564,7 +564,7 @@ Proof.
   { intros k a' z' K Y. destruct (decided_right _ _ _ _ _ (hist_dom h M H Do k K) Y) as (fin' & P). assert (fin' = true) as ->.
     { clear - P Ct1 Ct2 Nh Ex Do H K. pose proof (hist_dom h M H Do k K) as Dk. destruct w; cbn [put] in P.
       - unfold on_conn in P. destruct (nth_error (X.p_cs _) 0); [|discriminate P]. unfold att_at in P. destruct (nth_error _ i); [|discriminate P]. injection P as _ _ <-. reflexivity.
-      - unfold resp_at in P. destruct (nth_error (D.s_resp (jo_or (h k))) i) as [e|] eqn:Ee; [|discriminate P]. injection P as _ _ _ <-. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex _ (proj1 Dk) (proj2 Dk)) as ([G _ _ _] & _). destruct (G _ _ Ee) as (_ & F & _). exact F. }
+      - unfold resp_at in P. destruct (nth_error (D.s_resp (jo_or (h k))) i) as [e|] eqn:Ee; [|discriminate P]. injection P as _ _ _ <-. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex _ (proj1 Dk) (proj2 Dk)) as ([G _ _] & _). destruct (G _ _ Ee) as (_ & F & _). exact F. }
     apply (lasting_along h M _ k M H Do); [reflexivity|exact K|apply le_n|exact P]. }
   pose proof (Pt kc a z Kc D0) as P0. split; [exact P0|]. intros k a' z' K Y. pose proof (Pt k a' z' K Y) as P1. unfold jsays in P0, P1. cbn [says] in P0, P1. rewrite P0 in P1. injection P1 as -> ->. auto.
 Qed.

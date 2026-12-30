@@ -66,16 +66,16 @@ Qed.
 Lemma text_some hx m t fs fr b : qser_sp hx m t fs fr b <> [].
 Proof. unfold qser_sp. destruct m; discriminate. Qed.
 
-Theorem made_whole hostv o x : hostv <> [] -> InDomain hostv (D.o_c o) -> X.up_text (zs hostv) o x -> (Z.of_nat (length x) < 10 ^ 64)%Z -> let c := X.up_len o in Z.of_nat (length (X.body_octs o)) = Z.max 0 c ->
+Theorem made_whole hostv o x : hostv <> [] -> InDomain hostv (D.o_c o) -> X.up_text (zs hostv) o x -> let c := X.up_len o in (c < 2 ^ 63)%Z -> Z.of_nat (length (X.body_octs o)) = Z.max 0 c ->
   exists m t fs l, LineShown (c_rq (D.o_c o)) l /\ lo_method l = zs m /\ lo_uri l = zs t /\ c_ls (D.o_c o) = map zf fs /\ ngx_fwd_ok hostv m t fs = true /\
     let b := zoct (X.body_octs o) in x = qser_sp hex m t (made_fs hostv (of_len c b) fs) QLen b /\ exists cl, ReqOctets strict x (made hostv (of_len c b) m t fs b) cl.
 Proof.
-  intros Nh (m & t & fs & (l & Ln & Lm & Lu) & Ls & Ok) (l' & Ln' & Ex) Bx c Lb. subst c. rewrite (shown_one _ _ _ Ln Ln') in Ex. exists m, t, fs, l. do 5 (split; [assumption|]). cbv zeta.
+  intros Nh (m & t & fs & (l & Ln & Lm & Lu) & Ls & Ok) (l' & Ln' & Ex) c Bx Lb. subst c. rewrite (shown_one _ _ _ Ln Ln') in Ex. exists m, t, fs, l. do 5 (split; [assumption|]). cbv zeta.
   unfold X.up_head in Ex. rewrite Lm, Lu, Ls, hdrs_same in Ex. rewrite zoct_app in Ex. set (b := zoct (X.body_octs o)) in *. assert (Lz : length b = length (X.body_octs o)) by apply length_map. unfold of_len.
   destruct (X.up_len o <? 0)%Z eqn:N0.
   - apply Z.ltb_lt in N0. assert (b = []) as Eb by (destruct b; [reflexivity|cbn in Lz; lia]). rewrite Eb in *. rewrite none_text, zoct_zs, app_nil_r in Ex by assumption. split; [exact Ex|]. eexists. split; [rewrite Ex; apply text_some|]. intros y. rewrite Ex. exact (none_ok hostv m t fs y Ok).
   - apply Z.ltb_ge in N0. replace (X.up_len o) with (Z.of_nat (length b)) in Ex by lia.
-    assert (Bb : (Z.of_nat (length b) < 10 ^ 64)%Z) by (rewrite Ex, length_app in Bx; lia).
+    assert (Bb : (Z.of_nat (length b) < 10 ^ 64)%Z) by lia.
     pose proof (BP.create_request_bridge 0 1 hostv (fun x => [x]) m t fs false b ltac:(discriminate) Nh Bb) as Br. apply (f_equal zoct) in Br. rewrite zoct_app, !zoct_zs in Br.
     assert (Ex' : x = qw_bytes_sp (ngx_fwd hostv true (fun x => [x]) m t fs false b)) by (rewrite <- Br; exact Ex). destruct (ngx_fwd_is_qser hostv true (fun x => [x]) m t fs false b Ok ltac:(discriminate)) as ((Hx & Hq & Hf) & _).
     unfold ngx_fwd in *. cbn [andb negb qw_hx qw_m qw_t qw_fs qw_fr qw_body] in *. unfold qw_bytes_sp in Ex'. cbn [qw_hx qw_m qw_t qw_fs qw_fr qw_body] in Ex'. split; [exact Ex'|]. eexists. split; [rewrite Ex'; apply text_some|].

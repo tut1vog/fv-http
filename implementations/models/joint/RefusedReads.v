@@ -93,10 +93,9 @@ End PX.
 Definition Lined (a : X.att) (q : request) : Prop := Letters (req_method q) /\ exists t r, X.a_text a = wline (req_method q) t r /\ NL.ngx_reqline (X.a_text a) = NL.LDone (req_method q, t, (1, 1)) r.
 Theorem asked_line cd hostv p : Contracts cd -> hostv <> [] -> X.prun cd (zs hostv) p -> Reach hostv p -> Bs (D.s_got (X.p_n p)) -> forall n a q, nth_error (asked p) n = Some a -> MadeOf hostv p a q -> Lined a q.
 Proof.
-  intros Ct Nh R (Dm & Sh) Bg n a q E Mq. unfold asked in E. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
+  intros Ct Nh R Dm Bg n a q E Mq. unfold Reach in Dm. unfold asked in E. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
   destruct (XF.px_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & _). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. rewrite Forall_forall in Dm. specialize (Dm l (nth_error_In _ _ El)).
-  assert (Bx : (Z.of_nat (length (X.a_text a)) < 10 ^ 64)%Z) by (apply (short_one _ _ Sh); unfold asked; rewrite Ec; apply in_map; exact (nth_error_In _ _ E)).
-  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' Bx (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
+  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (cl_held _ _ _ _ _ Ct R El) (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
   destruct Mq as [(l1 & m1 & t1 & fs1 & lo1 & El1 & N1 & N2 & _ & _ & Eq) _]. rewrite El in El1. injection El1 as <-. cbn [life_obj D.o_c] in M1. rewrite <- (shown_one _ _ _ N1 M1), M2 in N2. apply ReqLineStep.zs_inj in N2. subst m1. cbv zeta in Eq.
   destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (px_line V Call Disp PCall KR IR BR CR K0 Expects (zs hostv) IRm BRm BRi CRm Xf p _ l lo R Bg El M1) as (t0 & Fl & B0 & S0).
   assert (Em : req_method q = m) by (rewrite Eq; reflexivity). unfold Lined. rewrite Em. cbv zeta in Etx. unfold qser_sp in Etx.
@@ -114,13 +113,13 @@ Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x ->
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Local Abbreviation cdo := (ocd V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
-Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (Sh : NgxHF.Short (concat os)).
+Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 (** The octets of the request at hand, wherever its reader is. *)
-Lemma at_open i E z o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z -> j_cur (i_j i) = Some o -> o_left o = true ->
+Lemma at_open i E z o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z -> BodyCount.Fit os (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true ->
   exists K R0 q t, Q.Fresh q /\ enc (concat (skipn (length (j_lives (i_j i))) os)) = got (c_ph t) ++ z /\ CStar Q.conf_default V Call Disp PCall KR (start R0 q) t /\ srel K (o_req o) t.
 Proof.
-  intros R Ew Eo Lo. pose proof (lives_le on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z R Ew) as Le. assert (Bn : begun (i_j i) (length (j_lives (i_j i))) (o_beg o) (o_tb o)) by (right; split; [reflexivity|]; exists o; auto).
-  destruct (begins_at on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i E z R Ew _ _ _ Le Bn) as (K & R0 & q & D & Eb & Fq & Ed & Er).
+  intros R Ew Ft Eo Lo. pose proof (BodyCount.lives_le on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z R Ew Ft) as Le. assert (Bn : begun (i_j i) (length (j_lives (i_j i))) (o_beg o) (o_tb o)) by (right; split; [reflexivity|]; exists o; auto).
+  destruct (BodyCount.begins_at on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z R Ew Ft _ _ _ Le Bn) as (K & R0 & q & D & Eb & Fq & Ed & Er).
   destruct (run_beside V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (j & Rj & Sm). pose proof (inv _ _ _ _ _ _ _ _ _ _ Rj) as (_ & Iv). rewrite (sm_cur _ _ Sm), Eo in Iv.
   pose proof (ob_run _ _ _ _ _ _ _ _ _ _ _ _ Iv) as St. destruct (ob_read _ _ _ _ _ _ _ _ _ _ _ _ Iv) as (d & G & Rd). rewrite (sm_got _ _ Sm), Ed in Rd. apply app_inv_head in Rd. subst d. rewrite Eb in St, G. cbn [start_in c_ph got CL.c_w] in G. rewrite <- app_assoc in G.
   destruct (entry_refines _ _ _ _ _ _ _ _ _ _ Fq St) as (t & St' & Rl). exists K, R0, q, t. split; [exact Fq|]. pose proof (srel_got _ _ _ Rl) as Gt. rewrite G in Gt. apply app_inv_head in Gt. rewrite <- Gt. split; [rewrite Er; apply app_assoc|]. auto.
@@ -128,10 +127,10 @@ Qed.
 Lemma origin_open s z o : O.origin_run cdo s -> enc (concat os) = D.s_got s ++ z -> D.s_cur s = Some o -> D.o_left o = true ->
   exists K R0 q t, Q.Fresh q /\ enc (concat (skipn (length (D.s_lives s)) os)) = got (c_ph t) ++ z /\ CStar Q.conf_default V Call Disp PCall KR (start R0 q) t /\ srel K (D.o_c o) t.
 Proof.
-  intros R Ew Eo Lo. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  intros R Ew Eo Lo. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fit_of os s x t N A (fitting_origin os _ _ R)) as Fx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
-  destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). rewrite E0 in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & _). rewrite <- Gt in Gx.
-  assert (Ec : o_req o' = D.o_c o) by congruence. destruct (at_open i' E' z o' L Gx Eo' ltac:(congruence)) as (K & R0 & q & t0 & H). rewrite Ec in H.
+  destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & _). rewrite <- Gt in Gx.
+  assert (Ec : o_req o' = D.o_c o) by congruence. destruct (at_open i' E' z o' L Gx (BodyCount.fit_same os _ _ Ls Cu0 Fx) Eo' ltac:(congruence)) as (K & R0 & q & t0 & H). rewrite Ec in H.
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j i'))) by (rewrite Ls; change (length (D.s_lives s) = length (j_lives (x_j x))); rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity). rewrite Ll. exists K, R0, q, t0. exact H.
 Qed.
 Definition tried (m : bytes) : bytes := wline m [x2f] [].
@@ -199,23 +198,23 @@ Proof.
   intros (J & Rc) Eo Lo Rf. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq).
   pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *. pose proof (client_octets _ _ J) as Bg.
   destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
-  destruct (origin_refuses on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z o _ _ _ _ R2 Ew Eo Lo Rf) as (u & Eu & H).
+  destruct (origin_refuses on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z o _ _ _ _ R2 Ew Eo Lo Rf) as (u & Eu & H).
   rewrite nth_error_map in Eu. destruct (nth_error (asked (jo_px j)) (length (D.s_lives (jo_or j)))) as [a|] eqn:Ea; [|discriminate Eu]. injection Eu as <-. destruct (proj1 (proxy_made _ _ _ Ct1 Nh R1 Rc _ _ Ea)) as (q & Mq).
   destruct (asked_line _ _ _ Ct1 Nh R1 Rc Bg _ _ _ Ea Mq) as (Lm & t0 & r0 & Tx & Nl). destruct (H _ _ _ _ Lm Tx Nl) as (H1 & H2 & H3). split; [exact H2|]. split; [exact H3|]. exists a, q. auto.
 Qed.
 Theorem refusal_gave j1 s2 : Dom j1 -> NR.last cd2 (jo_or j1) s2 -> Paged s2 -> exists e, D.s_resp s2 = D.s_resp (jo_or j1) ++ [e] /\ Gave hostv (jo_px j1) (length (D.s_resp (jo_or j1))) e.
 Proof.
-  intros (J & Rc) L Pg. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J Rc) as ([_ Gn _ _] & _). pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq).
+  intros (J & Rc) L Pg. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J Rc) as ([_ Gn _] & _). pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq).
   pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *. pose proof (client_octets _ _ J) as Bg.
   assert (Li : forall n u, nth_error (map X.a_text (asked (jo_px j1))) n = Some u -> exists a q, nth_error (asked (jo_px j1)) n = Some a /\ X.a_text a = u /\ MadeOf hostv (jo_px j1) a q /\ Lined a q).
   { intros n u E. rewrite nth_error_map in E. destruct (nth_error (asked (jo_px j1)) n) as [a|] eqn:Ea; [|discriminate E]. injection E as <-. destruct (proj1 (proxy_made _ _ _ Ct1 Nh R1 Rc _ _ Ea)) as (q & Mq). exists a, q. do 3 (split; [first [reflexivity|assumption]|]). exact (asked_line _ _ _ Ct1 Nh R1 Rc Bg _ _ _ Ea Mq). }
   destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (jo_or j1) as [cur nx out sh g w t k ls E F] eqn:Eo. inversion L; subst; cbn [D.s_resp] in *.
   - (* a special response *) unfold D.now in Gn. cbn in Gn. eexists. split; [reflexivity|]. rewrite Gn. unfold Gave. cbn [D.e_no D.e_final D.e_upto D.e_text]. do 3 (split; [reflexivity|]).
-    destruct (origin_refuses on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z _ _ _ _ _ R2 Ew eq_refl eq_refl ltac:(eassumption)) as (u & Eu & H). cbn [D.s_lives] in Eu.
+    destruct (origin_refuses on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z _ _ _ _ _ R2 Ew eq_refl eq_refl ltac:(eassumption)) as (u & Eu & H). cbn [D.s_lives] in Eu.
     destruct (Li _ _ Eu) as (a & q & Ea & <- & Mq & Lm & t0 & r0 & Tx & Nl). destruct (H _ _ _ _ Lm Tx Nl) as (-> & -> & _).
     assert (Et : h ++ b = O.resp_text (req_method q) r) by (etransitivity; [eassumption|apply refusal_is]).
     destruct (Pg (D.OutEv (length ls) true (h ++ b) D.Whole) (req_method q) r ltac:(apply in_or_app; right; left; reflexivity) ltac:(assumption) ltac:(assumption) Et) as (r1 & P1 & P2 & P3). exists a, q, r1. auto.
-  - (* the form of HTTP/0.9 *) exfalso. refine (origin_not_nine on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z _ _ R2 Ew eq_refl eq_refl ltac:(eassumption) _).
+  - (* the form of HTTP/0.9 *) exfalso. refine (origin_not_nine on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z _ _ R2 Ew eq_refl eq_refl ltac:(eassumption) _).
     intros u Eu. destruct (Li _ _ Eu) as (a & q & _ & <- & _ & _ & t0 & r0 & _ & Nl). eauto.
 Qed.
 (** The ports, when the origin refuses. *)
@@ -241,9 +240,9 @@ Qed.
 Theorem all_gave j : Refusing j -> Reach hostv (jo_px j) -> Paged (jo_or j) -> forall i e, nth_error (D.s_resp (jo_or j)) i = Some e -> Gave hostv (jo_px j) i e.
 Proof.
   intros J Rc Pg i e E. destruct (joint_split _ _ _ _ _ _ J) as [(j0 & J0 & ->)|(j1 & s2 & J1 & L & T & _ & F)].
-  - destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j0 J0 Rc) as ([G _ _ _] & _). exact (G _ _ E).
-  - destruct (onward_all _ _ T) as (M1 & M2). cbn [jo_px] in M1, M2. pose proof (reach_less _ _ _ M1 M2 Rc) as Rc1. pose proof (NR.fr_resp _ _ F) as Fr. assert (Pg2 : Paged s2) by (unfold Paged in *; rewrite <- Fr; exact Pg).
-    destruct (refusal_gave j1 s2 (conj J1 Rc1) L Pg2) as (e0 & Er & Gv). apply (gave_more _ _ _ _ _ M1 M2). rewrite Fr, Er in E. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J1 Rc1) as ([G _ _ _] & _).
+  - destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j0 J0 Rc) as ([G _ _] & _). exact (G _ _ E).
+  - destruct (onward_all _ _ T) as (M1 & M2). cbn [jo_px] in M1, M2. pose proof (reach_less _ _ _ M1 Rc) as Rc1. pose proof (NR.fr_resp _ _ F) as Fr. assert (Pg2 : Paged s2) by (unfold Paged in *; rewrite <- Fr; exact Pg).
+    destruct (refusal_gave j1 s2 (conj J1 Rc1) L Pg2) as (e0 & Er & Gv). apply (gave_more _ _ _ _ _ M1 M2). rewrite Fr, Er in E. destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j1 J1 Rc1) as ([G _ _] & _).
     destruct (nth_snoc _ _ _ _ E) as [E1|(-> & ->)]; [exact (G _ _ E1)|exact Gv].
 Qed.
 Lemma wide_resp s s' : NR.wide cd2 (sized_step cd2) s s' -> More (D.s_resp s) (D.s_resp s').
@@ -254,7 +253,7 @@ Theorem refused_reading j : Refusing j -> Reach hostv (jo_px j) -> Paged (jo_or 
 Proof.
   induction 1 as [p o Ip Io _|j j' J IH S]; [cbn in Ip; subst; intros _ _; exact Logic.I|]. destruct (refusing_roles _ J) as (R1 & _). pose proof (refusing_fed _ J) as Fd. pose proof (all_gave _ J) as Gv.
   destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; try exact IH; intros Rc Pg.
-  - destruct (asked_step _ _ _ _ H) as (M1 & M2). pose proof (reach_less _ _ _ M1 M2 Rc) as Rc0. exact (reading_step cd1 hostv _ _ _ R1 H Fd (Gv Rc0 Pg) (IH Rc0 Pg)).
+  - destruct (asked_step _ _ _ _ H) as (M1 & M2). pose proof (reach_less _ _ _ M1 Rc) as Rc0. exact (reading_step cd1 hostv _ _ _ R1 H Fd (Gv Rc0 Pg) (IH Rc0 Pg)).
   - pose proof (wide_resp _ _ H) as M. pose proof (paged_less _ _ M Pg) as Pg0. destruct M as (x & ->). apply reading_more. exact (IH Rc Pg0).
 Qed.
 Theorem refused_agree j : Refusing j -> Reach hostv (jo_px j) -> Paged (jo_or j) ->

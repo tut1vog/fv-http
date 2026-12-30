@@ -30,8 +30,8 @@
 前提只有下面几条，都不涉及双方是否一致：
 
 - 两个 nginx 的函数合同（`ReqAgree.Contracts`）、代理配置的 `Host` 非空、只在客户端期待时才请求 100（`RespAgree.Expecting`），与 DELTA-II 相同；
-- 执行域 `ClientRun.Domain_w`：DELTA-II-B 的 `ReuseAgree.Domain`，加上客户端发出的字节数上限；
-- 源站的角色 `RespAgree.sized_origin` 由 DELTA 定义，它自己的步骤带有源站一侧的计数条件与响应正文长度的上限，属于 DELTA-O13，见第八节。
+- 执行域 `ClientRun.Domain_w`：就是 DELTA-II-B 的 `ReuseAgree.Domain`。冻结时还有客户端发出的字节数上限，已由 DELTA-O13-C 删去（第八节）；
+- 源站的角色 `RespAgree.sized_origin` 由 DELTA 定义，它自己的步骤带有响应正文长度的上限，属于 DELTA-O13-D，见第八节。
 
 代理一侧的计数条件已经消除（IV-O600），组合的步骤 `ClientRun.wstep` 不再对代理的状态提出要求。
 
@@ -189,9 +189,9 @@
 
 | 内容 | 编号 |
 | --- | --- |
-| 源站等待的正文末尾的上限（`NgxReadsAs.Small`，在 `RespAgree.sized_step` 中）、一条连接上请求的总字节数、响应正文的长度 | DELTA-O13 |
-| 源站拒绝请求之后的执行（DELTA-III-B 的见证）还没有完整的 SD 2.0 判定，见第九节 | IV-O603、DELTA-F16 |
-| 模型记录的响应来源与真实程序的生成来源的对应 | IV-O604 |
+| 响应正文的长度（`RespAgree.sized_step`）。连接总字节数的两个前提已删除（DELTA-O13-B、O13-C） | DELTA-O13-D |
+| 源站拒绝请求之后的执行不在本阶段的域内。上游一侧的 SD 2.0 判定由 [`iv-xvii.md`](iv-xvii.md) 给出，客户端一侧没有完成 | IV-O603（关闭）、IV-O607 |
+| 模型记录的响应来源与真实程序的生成来源的对应。在模型的步骤这一层已由 [`iv-xvi.md`](iv-xvi.md) 证明，C 程序这一层没有 | IV-O606 |
 | 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |
 | `PairLined` 与 HAProxy 接 nginx 使用的 `DeltaReuse` 是两条通用定理，没有合并 | IV-O602 |
@@ -225,13 +225,14 @@ DELTA-O23（客户端没有模型）在本阶段的执行域内由第二步完�
 
 ### 还留下什么
 
-- **源站一侧仍有同名的条件。** 它不在 IV 的步骤里，而在 DELTA 的源站角色 `RespAgree.sized_step` 中，整条链路的结论仍然通过这个角色带着它。验收时的文字只提到代理，没有写明这一点，这里补上。它属于 DELTA-O13。`FrontReads.origin_hand_len` 已经证明，知道源站手里是哪个请求不需要这个条件，它与 DELTA 使用的 `NgxReadsAs.origin_hand` 结论相同，可以直接用来消除它。
-- 客户端发出的总字节数仍有上限（`Domain_w` 的第二部分）。这是对输入的限制，不是对代理状态的限制。
+- **源站一侧的同名条件也已消除。** 它原来在 DELTA 的源站角色 `RespAgree.sized_step` 中，由 DELTA-O13 用同样的方法删去（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。这个角色还留有响应正文长度的上限。
+- **客户端发出的总字节数的上限也已消除。** 它原来是 `Domain_w` 的第二部分，由 DELTA-O13-C 删去：代理移交给处理函数的请求都按长度读，这由代理的执行推出（`FrontReads.fitting_proxy`），不是新的前提。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。旧域的完整定义与包含证明在 `implementations/pair/WholeBefore.v`（DELTA-F25），`WholeBefore.whole_safe_before_O13BC` 给出旧域上的安全推论。`WholeSafe.whole_safe` 的文字没有改。
+- 还留下的数值条件只有源站响应正文的长度（DELTA-O13-D）。错误响应的长度（DELTA-O13-E）只出现在拒绝请求的定理中，不在本阶段的执行域里。
 
 <a id="o603"></a>
 ## 九、IV-O603：源站拒绝请求的回归对象
 
-DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还没有收完请求的正文就拒绝它，写出 400 并关闭；代理把这个响应转发给客户端。按照对该阶段的裁决（DELTA-F16），它由 IV 接收，作为拒绝行为扩展之后的回归对象，完整的 SD 2.0 判定由 IV 补充。
+DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：一行头部过长，源站还没有收完请求就拒绝它，写出 400 并关闭；代理把这个响应转发给客户端。按照对该阶段的裁决（DELTA-F16），它由 IV 接收，作为拒绝行为扩展之后的回归对象，完整的 SD 2.0 判定由 IV 补充。
 
 | 项目 | 内容 |
 | --- | --- |
@@ -240,12 +241,14 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还
 | 为什么不能直接套用 | 源站的角色是 `Refused.refusing_origin`，不是本阶段使用的 `sized_origin`。`PairFacts` 的事实与 `PairInst.pair_lined` 都是对后者陈述的 |
 | 完成条件 | 给出这次执行的 `cfact`，证明它满足 `PairLined.Lined`，或者说明哪一条不满足、为什么；再给出上面问题的结论 |
 | 要保留的事实 | 请求只读到一部分、错误响应、随后的关闭 |
-| 状态 | 已批准，DELTA-III-B 的代码（PR #1012）合入之后开始 |
+| 状态 | 关闭（IV-XVII，见 [`iv-xvii.md`](iv-xvii.md)）：满足 `Lined`，没有失步，并推广到源站拒绝的任意执行。客户端一侧登记为 IV-O607 |
 
-在完成之前，不能说拒绝之后的执行没有失步，也不能说它有失步。
+结论限于代理与源站之间以及代理内部的转发，不能说接上客户端之后整条链路在拒绝之后没有失步。
 
 <a id="o604"></a>
 ## 十、IV-O604：响应生成来源的实现忠实性（IV-F603、IV-F604）
+
+**后续：** 这一节是迁移之前的分析。迁移已在 [`iv-xvi.md`](iv-xvi.md) 完成，下面表中“还缺什么”的各项由 IV-O606 承接。
 
 设 $Origin_{model}$ 是模型记录的生成来源，$Origin_{program}$ 是真实程序生成响应的因果来源，$Owner_{client}$ 是客户端认定的归属。本阶段证明了 $Origin_{model}=Owner_{client}$。$Origin_{program}=Origin_{model}$ 没有证明，是从 M1 走向 M2 的义务，长期保留在可信前提中。它不影响现有的 M1 定理。
 
@@ -291,8 +294,9 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还
 | IV1229–IV1230 | `WholeWit.v` | 见证与锐利性 |
 | IV1231–IV1233 | `PairBound.v`、`WholeBound.v` | 转发与自产响应的实例绑定（IV-F600） |
 | IV1234–IV1239 | `ClientTold.v`、`WholeWit.v` | 到达字节的状态、每一步产生的事实、头部不完整的见证（IV-F601） |
-| IV1240 | `WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600） |
-| IV1241–IV1243 | `BodyCount.v` | 正文在哪里结束；正在读的请求（IV-O600） |
-| IV1244 | `FrontReads.v` | 源站手里的请求，不带计数的条件 |
+| IV1240 | `implementations/lifecycle/WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600） |
+| IV1241–IV1243 | `implementations/lifecycle/BodyCount.v` | 正文在哪里结束；正在读的请求（IV-O600） |
+| IV1244 | `NgxReadsAs.v`（DELTA 的 `origin_hand`） | 源站手里的请求，不带计数的条件 |
+| — | `WholeBefore.v` | 删除两个总字节数上限之前的执行域，包含关系与旧域上的安全推论（DELTA-F25） |
 
 所有结果都封闭，没有 `Admitted`，没有公理。
