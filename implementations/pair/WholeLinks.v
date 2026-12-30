@@ -25,7 +25,9 @@
       each octet that the client uses for request [i] has its list of octets
       on record, and each of these was made by the origin for a request that
       the proxy had sent for [i].  An octet of nginx's own has the empty list.
-    No axiom. *)
+    The connections are the sides [ConnSide.conn_side], for execution that
+    goes on while it writes.  That [TRLinks.pledge1] judges the same is not
+    proved (IV-O605), so this is a result about that side.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TRCommon TROrigin TRDesync TRRelay TRLink TRLinkDuty.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.

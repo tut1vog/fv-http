@@ -1,6 +1,8 @@
 # IV-XVI：nginx 接 nginx 迁移到 SD 2.1（IV-O604）
 
-客户端、nginx 代理、nginx 源站的执行，在函数模型上转换成 SD 2.1 的联合执行 `TRLink.JRun`，在每个时刻都没有 SD 2.1 的失步（`WholeLinks.whole_sd21`），而且来源登记齐全、指向正确的请求（`WholeLinks.whole_source`）。
+客户端、nginx 代理、nginx 源站的执行，在函数模型上转换成 SD 2.1 的联合执行 `TRLink.JRun`。每条连接使用流式执行的专用接口 `ConnSide.conn_side`。在这个接口上，每个时刻都没有 SD 2.1 的失步（`WholeLinks.whole_sd21`），而且来源登记齐全、指向正确的请求（`WholeLinks.whole_source`）。
+
+**结论的登记范围：这是 `ConnSide.conn_side` 接口上的 SD 2.1 结论，没有与正式接口 `TRLinks.pledge1` 统一。** 两个接口的裁决是否一致没有证明（IV-O605，见[第四节](#pledge1)）。在 IV-O605 完成之前，本报告与入口文档中“SD 2.1”的结论都按这个范围理解。
 
 **来源真实性的回答：在模型的步骤这一层落实了，在 C 程序这一层没有。** 登记取自模型每一步实际做了什么：代理从哪条上游连接的缓冲区取走了哪些字节，哪个处理程序正在运行。登记正确是定理，不是执行的条件。模型的步骤与 C 程序逐步对应，仍是前提，列在第六节。
 
@@ -12,7 +14,7 @@
 | --- | --- |
 | `WholeLinks.whole_run` | 带登记的历史是 `TRLink.JRun` 的执行。观察的上游连接数 `N` 任意，至少一条 |
 | `WholeLinks.whole_record` | 每个写出的八位组、每个发起的上游请求都有登记（`TRLink.On_record`） |
-| `WholeLinks.whole_sd21` | 在历史的每个时刻，都没有 `TRLink.Link_desync` |
+| `WholeLinks.whole_sd21` | 在历史的每个时刻，都没有 `TRLink.Link_desync`，连接取 `ConnSide.conn_side` |
 | `WholeLinks.whole_core21` | 五项冻结核心在每个时刻成立 |
 | `WholeLinks.whole_source` | 客户端用于第 `i` 个请求的每个八位组都有取材列表，其中每一个八位组都由源站为代理代表第 `i` 个请求发出的上游请求生成。列表不为空的八位组都属于登记为转发的响应（`ConnDrawn.step_drawn`） |
 | `WholeLinks.source_first` | 转发的响应，第一个八位组的取材列表不为空，且取自登记的那条上游连接 |
@@ -70,7 +72,7 @@ SD 2.1 的裁决要求 HTTP/1.1 的正式结论统一通过 `TRLinks.pledge1`（
 - `ConnRun.bound_settled`：确定之后，执行无论怎样继续，这个请求只会按这个结尾完整读走，或者没有读走，不会出现另一个结尾。这是 `TRPledge.Pledged` 中“只有一个结尾”的要求；
 - `WholeConn.firm_down`、`WholeConn.firm_up`：代理与源站确定的结尾，就是写方那条请求的结尾。
 
-**没有证明的**：响应都已写完时，`conn_side` 与 `TRLinks.pledged_facts` 给出同样的裁决。登记为 IV-O605。在证明之前，本阶段的结论应当写作“用 `ConnSide.conn_side` 实例化的 SD 2.1 结论”，不能写作“通过 `pledge1` 得到”。它用的失步定义 `TRLink.Link_desync` 与五项核心是 SD 2.1 冻结的，没有修改。
+**没有证明的**：响应都已写完时，`conn_side` 与 `TRLinks.pledged_facts` 给出同样的裁决。登记为 IV-O605。用户的裁决原则上允许 `conn_side` 作为流式执行的专用接口；在 IV-O605 完成之前，本阶段的结论只登记为这个接口上的 SD 2.1 结论，不能写作“通过 `pledge1` 得到”，也不能写作已与 `pledge1` 统一。它用的失步定义 `TRLink.Link_desync` 与五项核心是 SD 2.1 冻结的，没有修改。
 
 `Pledged` 还要求这个结尾对任何客户端都成立，并且确实存在读完的继续执行。`bound_settled` 对同一执行域内的所有继续执行成立，没有证明这两项。
 
@@ -105,7 +107,7 @@ IV-O606 是从函数模型走到完整 C 程序的义务。目前不要求完成
 
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
-| IV-O604 | nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 | 本阶段完成，在模型的步骤这一层；其余部分由 IV-O605、IV-O606 承接 |
+| IV-O604 | nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 | 证明完成，待评审：在模型的步骤这一层，并且只在 `conn_side` 接口上；其余部分由 IV-O605、IV-O606 承接 |
 | IV-O605 | 响应都已写完的历史上，`ConnSide.conn_side` 与 `TRLinks.pledge1` 的裁决相同 | 未开始 |
 | IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | 长期保留在可信前提中 |
 
@@ -119,7 +121,7 @@ IV-O606 是从函数模型走到完整 C 程序的义务。目前不要求完成
 | IV1250 | `FrontEnd.v` | 代理确定的结尾就是客户端请求的结尾 |
 | IV1251–IV1252 | `WholeConn.v` | 客户端连接与上游连接满足条件 |
 | IV1253–IV1254 | `LinkRun.v` | 各条连接合成 `JRun`；没有失步，来源正确；不提实现 |
-| IV1255–IV1257 | `WholeLinks.v` | nginx 接 nginx 的 SD 2.1 结论 |
+| IV1255–IV1257 | `WholeLinks.v` | nginx 接 nginx 在 `conn_side` 接口上的 SD 2.1 结论 |
 | IV1258–IV1259 | `JobNo.v` | 编号与处理程序启动次数一致 |
 | IV1260–IV1261 | `LinkWit.v` | 正常执行与错误登记的见证 |
 
