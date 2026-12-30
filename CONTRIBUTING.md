@@ -1,6 +1,6 @@
 # 开发与贡献规范
 
-本文收录 fv-http 的开发规范（原在 README 中）。项目定位与核心贡献见 [`README.md`](README.md)，完整研究成果见 [`docs/results.md`](docs/results.md)。
+本文收录 fv-http 的开发规范（原在 README 中）。项目定位与核心贡献见 [`README.md`](README.md)，主要研究成果见 [`docs/results.md`](docs/results.md)。
 
 ## 研究范围
 
@@ -12,8 +12,10 @@
 
 ## 文档维护
 
-- **研究阶段完成时同步入口文档。** 如果新增了核心理论成果、改变了证明边界或者消除了已有局限，就在同一个 PR 中同步更新相关入口文档：[`docs/results.md`](docs/results.md)、[`docs/architecture.md`](docs/architecture.md)、[`docs/theorems.md`](docs/theorems.md)、[`docs/limitations.md`](docs/limitations.md)、[`docs/roadmap.md`](docs/roadmap.md)、[`docs/theory-guide.md`](docs/theory-guide.md)，以及 [`docs/structure.md`](docs/structure.md) 中的文件说明。这样入口文档始终与源码一致，不需要周期性的集中整理。
-- **按研究线增长的内容写在片段文件里。** 上述文档中按研究线增长的列表和表格由 [`docs/entry/`](docs/entry/README.md) 下的片段文件生成：只改自己研究线的片段文件，不要手改生成区域，合并后 main 自动汇总。
+- **按结论维护入口。** 改变证明范围、前提、判断或待解决的关键问题时，在同一 PR 更新受影响的[结果](docs/results.md)、[架构](docs/architecture.md)、[定理](docs/theorems.md)、[局限](docs/limitations.md)、[路线图](docs/roadmap.md)或[阅读路径](docs/theory-guide.md)。同一结论在同一执行域内演进时更新原条目。不同适用域、反例、冻结基线和未解除的前提分别保留。
+- **详细过程留在 PR 中。** 只有复核结论必需的设计裁决、证据与证明说明才进入长期文档。更新 [docs/entry/](docs/entry/README.md) 中的源片段，生成区由合入流程重建。移出历史记录时给出固定提交链接，检查仍在使用的定理、证据、登记和构建入口。
+- **退役的成果由历史提交保存。** 已经退役的研究成果，不再要求 HEAD 持续维护其构建、检查、登记和文档。只要能够通过固定历史提交完整复核，就满足历史保存要求。
+- **留在 HEAD 的文件至少满足一项。** 它定义当前研究对象；证明当前仍然主张的结论；被这些定义或证明实际依赖；提供现行结论不可缺少的证据或验证；或者解释当前有效的设计决定、研究范围或未解决问题。
 - **README 由人工维护。** 新增研究成果时不修改 README。README 只在项目定位、核心贡献或重大研究结论发生变化时更新，不出现内部研究批次编号。CI 会拒绝在 README 中加入生成区域（[`docs/entry/README.md`](docs/entry/README.md)）。
 - **定理陈述与源码一致。** README、`docs/results.md` 与 `docs/theorems.md` 的 `coq` 代码块，以及入口文档中的 `模块.名字`，由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
 
@@ -44,4 +46,4 @@ nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#
 - **完整检查由 GitHub 运行。** 开发中的 PR 保持草稿，只跑约 1 分钟的 `fast`；阶段完成后标为可评审，GitHub 跑全部检查，评审和下一阶段的开发同时进行。
 - **合入 main 用 `land` 工作流，不直接点合并。** 它把一个或几个 PR 合到当前的 main 上，对结果跑全部检查，再把这个提交推成 main；请求依次处理，所以不会因为别人先合入而重跑（[`docs/ci.md`](docs/ci.md) 第 11 节）。只在关键节点合入：阶段闭合或冻结、其他研究线需要这部分成果，或研究负责人要求。
 - VST、`nginx-e2e` 与 `validation` 在合入后的 main 上运行：**改到它们的输入时，合入后要查看那次 main 运行；main 变红时先修好，再合入下一个改到同一处的 PR。**
-- 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。
+- 新增目录、模块入口或重要依赖变化时更新[目录说明](docs/structure.md)。同一目录下新增普通文件可在模块入口中说明，保留机器登记与检查要求。

@@ -91,14 +91,14 @@ Proof. intros J. exact (proj1 (roles_run _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J
 
 (** ** The domain *)
 (** Of which executions the theorems on both directions speak: of the joint
-    runs with the bounds of [sized_step], in a state in which each request of
-    the client was one that can be passed on, and the octets can be counted. *)
+    runs with the bound of [sized_step], in a state in which each request of
+    the client was one that can be passed on. *)
 Definition Domain (j : Jt) : Prop := Sized j /\ Reach hostv (jo_px j).
 Lemma step_px j j' : Step j j' -> jo_px j' = jo_px j \/ X.pstep cd1 (zs hostv) (jo_px j) (jo_px j').
 Proof. intros S. destruct S; cbn [jo_px]; auto. Qed.
 Theorem domain_front j j' : Sized j -> Step j j' -> Domain j' -> Domain j.
 Proof.
-  intros J S (_ & Rc). split; [exact J|]. destruct (step_px _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 M2 Rc).
+  intros J S (_ & Rc). split; [exact J|]. destruct (step_px _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 Rc).
 Qed.
 Inductive later (j : Jt) : Jt -> Prop := L0 : later j j | LS j1 j2 : later j j1 -> Step j1 j2 -> later j j2.
 Lemma later_run j j' : Sized j -> later j j' -> Sized j'.
@@ -122,7 +122,7 @@ Theorem idle_quiet j u cs : Domain j -> X.p_cs (jo_px j) = u :: cs -> X.u_open u
   length (X.u_rd u) = length (X.u_att u) /\ length (D.s_resp (jo_or j)) = length (X.u_att u) /\ X.u_wire u = XF.whole_of (X.u_att u) /\
   D.s_wire (jo_or j) = texts (D.s_resp (jo_or j)) /\ X.u_got u = octz (D.s_wire (jo_or j)) /\ X.u_used u = length (X.u_got u) /\ X.there u = [].
 Proof.
-  intros Do Ec Op Nt. pose proof (stages _ _ _ Do Ec) as (T1 & T2 & T3 & T4). destruct Do as (J & Rc). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). pose proof (px_of _ J) as R1.
+  intros Do Ec Op Nt. pose proof (stages _ _ _ Do Ec) as (T1 & T2 & T3 & T4). destruct Do as (J & Rc). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _] & Rd). pose proof (px_of _ J) as R1.
   destruct (XL.settled_idle _ _ _ 0 u R1 ltac:(rewrite Ec; reflexivity) Op Nt) as (W & _). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [A P U]. apply (place_was _ _ _ Nt) in P. destruct (P Op) as (P1 & P2).
   pose proof (rds_few _ _ A) as Le. set (E := D.s_resp (jo_or j)) in *. assert (Ge : length E <= length (X.u_att u)).
   { destruct (Nat.le_gt_cases (length E) (length (X.u_att u))) as [L|L]; [exact L|]. destruct (nth_error E (length (X.u_att u))) as [e|] eqn:Q; [|apply nth_error_None in Q; lia]. destruct (G _ _ Q) as (_ & _ & _ & a & _ & _ & Ea & _). unfold asked in Ea. rewrite Ec in Ea.
@@ -140,7 +140,7 @@ Qed.
     ([NgxProxy.PLeave]): with this origin it drops nothing there. *)
 Theorem done_clean j u cs x cl : Domain j -> X.p_cs (jo_px j) = u :: cs -> X.p_tx (jo_px j) = Some x -> X.t_ph x = X.TDone 0 cl -> X.there u = [].
 Proof.
-  intros Do Ec Et Ph. pose proof (stages _ _ _ Do Ec) as (T1 & T2 & T3 & _). destruct Do as (J & Rc). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [_ P _].
+  intros Do Ec Et Ph. pose proof (stages _ _ _ Do Ec) as (T1 & T2 & T3 & _). destruct Do as (J & Rc). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _] & Rd). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [_ P _].
   unfold Place in P. rewrite Et in P. cbn [X.tx_on] in P. rewrite Ph in P. destruct P as (P1 & P2). set (E := D.s_resp (jo_or j)) in *. assert (Ge : length E <= length (X.u_att u)).
   { destruct (Nat.le_gt_cases (length E) (length (X.u_att u))) as [L|L]; [exact L|]. destruct (nth_error E (length (X.u_att u))) as [e|] eqn:Q; [|apply nth_error_None in Q; lia]. destruct (G _ _ Q) as (_ & _ & _ & a & _ & _ & Ea & _). unfold asked in Ea. rewrite Ec in Ea.
     assert (length (X.u_att u) < length (X.u_att u)) by (apply nth_error_Some; congruence). lia. }
@@ -167,7 +167,7 @@ Proof.
   intros Do L Lm. pose proof Do as (J & Rc). pose proof (px_of _ J) as R1. destruct (nth_error (asked (jo_px j)) i) as [a|] eqn:Ea; [|apply nth_error_None in Ea; lia].
   destruct (asked_at _ _ _ Ea) as (u & cs & Ec & E0 & Ea'). assert (Eq : asked (jo_px j) = X.u_att u) by (unfold asked; rewrite Ec; reflexivity). rewrite Eq in Lm.
   assert (Bg : forall n x, nth_error (X.u_att u) n = Some x -> X.a_beg x = length (XF.whole_of (firstn n (X.u_att u)))) by (intros n x En; exact (proj2 (XF.px_request _ _ _ _ _ _ _ R1 E0 En))).
-  destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [A _ _].
+  destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _] & Rd). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [A _ _].
   (* the response of [i] was read whole, or [m] would not be here *)
   assert (An : exists r, nth_error (X.u_rd u) i = Some r /\ X.r_end r <> None).
   { destruct (proj2 (XL.attempt_conserved _ _ _ 0 u i R1 E0 ltac:(lia)) ltac:(lia)) as (r & I & _ & Fo & En). apply In_nth_error in I as (n & I). destruct (A _ _ I) as (_ & _ & _ & F & _). exists r. split; [congruence|exact En]. }
@@ -194,7 +194,7 @@ Theorem settled_stays j j' i : Step j j' -> Settled (jo_px j) (jo_or j) i -> Set
 Proof.
   intros S [(a & Ea & Wa) (r & e & u & cs & Ec & Er & Ee & F & Fo & No & Fi & Wh & Bg & En & Us & Wr)].
   assert (Ms : More (D.s_resp (jo_or j)) (D.s_resp (jo_or j')) /\ More (D.s_wire (jo_or j)) (D.s_wire (jo_or j'))).
-  { destruct S as [| | |c p r0 o o' H _]; cbn [jo_or]; try (split; apply more_refl). split; [exact (resp_grows _ _ _ H)|]. destruct H as [H _|h b m r1 H _ _ _ _]; [exact (NgxFacts.on_wire _ _ (NgxFacts.side_onward _ _ _ H))|exact (NgxFacts.on_wire _ _ (NgxFacts.answer_onward _ _ _ _ _ H))]. }
+  { destruct S as [| | |c p r0 o o' H _]; cbn [jo_or]; try (split; apply more_refl). split; [exact (resp_grows _ _ _ H)|]. destruct H as [H|h b m r1 H _ _ _ _]; [exact (NgxFacts.on_wire _ _ (NgxFacts.side_onward _ _ _ H))|exact (NgxFacts.on_wire _ _ (NgxFacts.answer_onward _ _ _ _ _ H))]. }
   destruct Ms as ((x & Mr) & (y & Mw)). assert (Le : Datatypes.S i <= length (D.s_resp (jo_or j))) by (apply (proj1 (nth_error_Some _ i)); congruence). rewrite <- !(upto_more _ x) in * by lia. rewrite <- Mr in *.
   assert (Ee' : nth_error (D.s_resp (jo_or j')) i = Some e) by (rewrite Mr; exact (more_nth _ _ _ _ (more_app _ _) Ee)). assert (Wr' : upto (D.s_resp (jo_or j')) (Datatypes.S i) <= length (D.s_wire (jo_or j'))) by (rewrite Mw, length_app; lia).
   destruct (step_px _ _ S) as [Q|P]; [rewrite Q; split; [eauto|exists r, e, u, cs; auto 15]|]. destruct (XF.pstep_onward _ _ _ _ P) as (_ & C & _). destruct (C 0 u ltac:(rewrite Ec; reflexivity)) as (u' & E' & [_ (z & Uw) (w & Ua) _ Ur]).
@@ -207,7 +207,7 @@ Qed.
 Theorem response_conserved j n : Domain j -> n < length (D.s_resp (jo_or j)) -> exists u cs, X.p_cs (jo_px j) = u :: cs /\ n < length (X.u_att u) /\
   XL.one_of (XL.Answered u n) (XL.Running (jo_px j) 0 u n) (XL.Dropped u n) /\ (XL.Answered u n -> upto (D.s_resp (jo_or j)) (S n) <= X.u_used u).
 Proof.
-  intros (J & Rc) L. destruct (nth_error (D.s_resp (jo_or j)) n) as [e|] eqn:Ee; [|apply nth_error_None in Ee; lia]. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). destruct (G _ _ Ee) as (_ & _ & _ & a & _ & _ & Ea & _).
+  intros (J & Rc) L. destruct (nth_error (D.s_resp (jo_or j)) n) as [e|] eqn:Ee; [|apply nth_error_None in Ee; lia]. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _] & Rd). destruct (G _ _ Ee) as (_ & _ & _ & a & _ & _ & Ea & _).
   destruct (asked_at _ _ _ Ea) as (u & cs & Ec & E0 & Ea'). exists u, cs. assert (Ln : n < length (X.u_att u)) by (apply nth_error_Some; congruence). split; [exact Ec|]. split; [exact Ln|]. pose proof (px_of _ J) as R1. split; [exact (proj1 (XL.attempt_conserved _ _ _ 0 u n R1 E0 Ln))|].
   intros (r & I & _ & Fo & En). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [A _ _]. apply In_nth_error in I as (m & I). destruct (A _ _ I) as (_ & _ & _ & F & Q). assert (m = n) as -> by congruence. destruct (X.r_end r) as [b|] eqn:Eb; [|congruence]. rewrite <- (Q _ eq_refl). exact (ended_used _ _ _ R1 0 u E0 _ _ _ I Eb).
 Qed.

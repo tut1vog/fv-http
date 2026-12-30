@@ -259,7 +259,7 @@ Local Abbreviation Pass := (fun j : Jt => Passed hostv (jo_px j) (D.s_resp (jo_o
 Lemma pass_joint (j j' : Jt) : Dom j -> Step j j' -> AllPassed hostv (jo_px j) (D.s_resp (jo_or j)) ->
   (forall i k m q r r', In (i, Some (k, m)) (X.p_src (jo_px j)) -> Pass j i m q r r' -> Pass j' i m q r r') /\ AllPassed hostv (jo_px j') (D.s_resp (jo_or j')).
 Proof.
-  intros (J & Rc) S Al. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. pose proof (fed _ _ _ _ _ _ Jj) as Fd. pose proof (px_of _ _ _ _ _ _ J) as R1. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). cbn [jo_px jo_or] in Fd.
+  intros (J & Rc) S Al. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. pose proof (fed _ _ _ _ _ _ Jj) as Fd. pose proof (px_of _ _ _ _ _ _ J) as R1. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _] & Rd). cbn [jo_px jo_or] in Fd.
   destruct S as [c p r o x H|c p r o p' H _ _|c p r o x H|c p r o o' H _]; cbn [jo_px jo_or] in *; try (split; [auto|exact Al]).
   - exact (pass_step cd1 hostv _ _ _ R1 H Fd G Rd Al).
   - destruct (resp_grows _ _ _ H) as (x & ->). split; [intros i k m q r0 r' _; apply asked_more|]. intros i k m I. destruct (Al _ _ _ I) as (K & q & r0 & r' & P). split; [exact K|]. exists q, r0, r'. apply asked_more. exact P.
