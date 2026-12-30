@@ -11,12 +11,18 @@
     - [trace_exec], [exec_trace], [trace_both], [both_trace] (A05): each
       such list gives a path of the old domain with the same end, and
       each path of the old domain is the run of such a list.
-    - [ServerStrict] (A02): the server does not make a response for an
+    - [ServerIdled] (A02): the server does not make a response for an
       entry it logged as [HFSeq.Idled], that is, for a wait on which it
       had read nothing but blank lines.  The point of judgement is the
       making of the response ([XsAnswer]), not the decision to time out
       ([XsTake] of [Idled]) nor the writing ([XsWrite]): a run that
       decides and writes nothing is still admitted ([decided_strict]).
+      It goes by the log, which does not tell blank input from none.
+    - [ZeroWait], [ZRule], [AdmitZ] (A02, HSD-F07): the same with no octet
+      unread at all, read off the run and not off the log; a 408 for such
+      a wait may be made always, at the first entry only, or never.
+      [first_zero]: at the first entry it is exact.  [stray_zadmit]: the
+      old execution is refused only by the last of the three.
     - [ClientStrict] (A03): a client with exactly one outstanding request
       does not read a 408 as its final response.  It is a rule on the
       client's own state and its own events ([cview]); [client_local]:
@@ -132,7 +138,7 @@ Qed.
 (** ** A02: the server's choice *)
 Definition Answers_idle (t1 : list xev) (e : xev) : Prop :=
   exists j gs w m, e = XsAnswer j gs w /\ nth_error (s_log (snd (replay t1))) j = Some (Idled m).
-Definition ServerStrict (t : list xev) : Prop := forall n e, nth_error t n = Some e -> ~ Answers_idle (firstn n t) e.
+Definition ServerIdled (t : list xev) : Prop := forall n e, nth_error t n = Some e -> ~ Answers_idle (firstn n t) e.
 
 (** ** A03: the client's choice, on what the client has *)
 Fixpoint cview_from (b : cconn * sconn) (t : list xev) : list (cconn * xev) :=
@@ -152,7 +158,7 @@ Qed.
 
 (** ** A06: the readings, and how the domains go *)
 Inductive choice := Lax | Strict.
-Definition SRule (x : choice) (t : list xev) : Prop := match x with Lax => True | Strict => ServerStrict t end.
+Definition SRule (x : choice) (t : list xev) : Prop := match x with Lax => True | Strict => ServerIdled t end.
 Definition CRule (x : choice) (t : list xev) : Prop := match x with Lax => True | Strict => ClientStrict t end.
 Definition Admit (L : lvl) (sx cx : choice) (c : ccfg) (d : scfg) (t : list xev) : Prop := Base L c d t /\ SRule sx t /\ CRule cx t.
 Definition D (c : ccfg) (d : scfg) (t : list xev) : Prop := Desync1 c d t.
@@ -189,7 +195,7 @@ Proof.
 Qed.
 Theorem stray_server_at : Answers_idle (firstn 3 stray_) (XsAnswer 0 [TRNeed.late_g] true) /\ nth_error stray_ 3 = Some (XsAnswer 0 [TRNeed.late_g] true).
 Proof. split; [exists 0, [TRNeed.late_g], true, (B "GET"); split; [reflexivity|vm_compute; reflexivity]|reflexivity]. Qed.
-Lemma stray_not_server : ~ ServerStrict stray_.
+Lemma stray_not_server : ~ ServerIdled stray_.
 Proof. intros S. destruct stray_server_at as (A & N). exact (S _ _ N A). Qed.
 Definition stray_read : xev := XcRead 0 TRNeed.late_r 0 (len TRNeed.late_t) true MClosed.
 Theorem stray_client_at : In (fst (replay (firstn 6 stray_)), stray_read) (cview stray_) /\ UseFinal408 (fst (replay (firstn 6 stray_))) stray_read /\ nth_error stray_ 6 = Some stray_read.
@@ -237,9 +243,9 @@ Proof.
   unfold D. rewrite desync1_is. intros Dd. apply (proj2 (proj2 unread_fine)). refine (desync_more _ _ _ Dd). intros d0 [H|(a & n & (t1 & t2 & E & P) & _)]; [exact H|].
   exfalso. destruct (pl_in _ _ _ _ _ _ P) as [At _]. rewrite (unread_unbound _ _ E) in At. discriminate At.
 Qed.
-Theorem unread_server : ~ ServerStrict unread_.
+Theorem unread_server : ~ ServerIdled unread_.
 Proof. intros S. destruct stray_server_at as (A & _). exact (S 3 _ eq_refl A). Qed.
-Lemma decided_server : ServerStrict decided_.
+Lemma decided_server : ServerIdled decided_.
 Proof.
   intros n e N (j & gs & w & m & -> & _). do 3 (destruct n as [|n]; [vm_compute in N; discriminate N|]). vm_compute in N. destruct n; discriminate N.
 Qed.
@@ -260,7 +266,7 @@ Proof.
   go (XsAnswer 0 [x0] false). go (XsWrite ok3). go (XcArrive ok3). go (XcRead 0 ok3_r 0 (len ok3) true MSend).
   match goal with R : XRun _ _ _ ?b |- _ => exists b; exact R end.
 Qed.
-Lemma normal_server : ServerStrict normal_.
+Lemma normal_server : ServerIdled normal_.
 Proof.
   intros n e N (j & gs & w & m & -> & L). do 8 (destruct n as [|n]; [vm_compute in N; try discriminate N; injection N as <- <- <-; vm_compute in L; discriminate L|]).
   vm_compute in N. destruct n; discriminate N.
@@ -281,3 +287,120 @@ Theorem all_inhabited L sx cx : exists c d t, Admit L sx cx c d t.
 Proof.
   exists cl2, origin2, normal_. refine (admit_mono LShould L Strict sx Strict cx _ _ _ _ _ _ normal_admit); [destruct L; [right|left]; reflexivity|destruct sx; [right|left]; reflexivity|destruct cx; [right|left]; reflexivity].
 Qed.
+
+(** ** A02, precisely: no octet at all (HSD-F07)
+
+    [ServerIdled] goes by the log, and [Idled] stands for blank input as
+    well as for none.  The run itself keeps the two apart: what has come
+    and is not used is [s_in] of the state before the event.  [ZeroWait
+    t j]: entry [j] was logged as [Idled] with nothing at all unread.
+    The point looked at is the decision, the event refused is still the
+    making of the response, so a decision alone is not refused.
+
+    [ZAny], [ZFirst], [ZNone]: a 408 for such a wait may be made at any
+    entry, at the first entry of the connection only, or never. *)
+Definition ZeroWait (t : list xev) (j : nat) : Prop :=
+  exists k m a e md b, nth_error t k = Some (XsTake j (Idled m) a e md b) /\ s_in (snd (replay (firstn k t))) = [].
+Definition AnswersZero (t1 : list xev) (e : xev) (j : nat) : Prop := (exists gs w, e = XsAnswer j gs w) /\ ZeroWait t1 j.
+Inductive zchoice := ZAny | ZFirst | ZNone.
+Definition ZOk (z : zchoice) (j : nat) : Prop := match z with ZAny => True | ZFirst => j = 0 | ZNone => False end.
+Definition ZRule (z : zchoice) (t : list xev) : Prop := forall n e j, nth_error t n = Some e -> AnswersZero (firstn n t) e j -> ZOk z j.
+Definition AdmitZ (L : lvl) (z : zchoice) (cx : choice) c d t : Prop := Base L c d t /\ ZRule z t /\ CRule cx t.
+Definition SafeZ L z cx : Prop := forall c d t, AdmitZ L z cx c d t -> ~ D c d t.
+Definition CounterZ L z cx : Prop := exists c d t, AdmitZ L z cx c d t /\ D c d t.
+Definition le_z (x y : zchoice) : Prop := forall j, ZOk x j -> ZOk y j.
+
+(** What has come in all is what the arrivals brought. *)
+Definition arrived (e : xev) : bytes := match e with XsArrive y => y | _ => [] end.
+Lemma all_arrived t : s_all (snd (replay t)) = concat (map arrived t).
+Proof.
+  induction t as [|e t IH] using rev_ind; [reflexivity|]. rewrite replay_snoc, map_app, concat_app, <- IH. cbn [map concat]. rewrite app_nil_r.
+  destruct e; cbn; rewrite ?app_nil_r; reflexivity.
+Qed.
+Lemma run_before c d t b k e : XRun c d t b -> nth_error t k = Some e ->
+  XRun c d (firstn k t) (replay (firstn k t)) /\ XStep c d (replay (firstn k t)) e (replay (firstn (S k) t)).
+Proof.
+  intros X N. rewrite <- (firstn_skipn (S k) t) in X. destruct (xrun_split _ _ _ _ _ X) as (b1 & X1 & _).
+  pose proof (xrun_state _ _ _ _ X1) as E1. rewrite (firstn_snoc _ _ _ N) in X1, E1. destruct (xrun_last _ _ _ _ _ X1) as (b0 & X0 & S1).
+  pose proof (xrun_state _ _ _ _ X0) as E0. subst b0 b1. rewrite (firstn_snoc _ _ _ N). split; assumption.
+Qed.
+Lemma run_server c d t : XRun c d t (replay t) -> SRun d sfresh (snd (replay t)).
+Proof. intros X. pose proof (xrun_jrun _ _ _ _ X) as J. destruct (replay t) as [k s]. exact (proj1 (proj2 (conn_ends _ _ _ _ J))). Qed.
+Lemma take_facts c d t b k j m a e md w : XRun c d t b -> nth_error t k = Some (XsTake j (Idled m) a e md w) ->
+  j = len (s_log (snd (replay (firstn k t)))) /\ s_mode (snd (replay (firstn k t))) = Reading /\ blank (s_in (snd (replay (firstn k t)))) = true.
+Proof.
+  intros X N. destruct (run_before _ _ _ _ _ _ X N) as (_ & S1). pose proof (proj1 S1) as O. destruct (xstep_parts _ _ _ _ _ S1) as (_ & _ & F).
+  split; [exact (proj1 F)|]. unfold Occurs in O. cbn in O. destruct O as ((_ & R & _) & _). inversion R; subst; split; congruence.
+Qed.
+
+(** At the first entry it is exact: nothing is unread iff no octet has
+    come on the connection. *)
+Theorem first_all c d t b k m a e md w : XRun c d t b -> nth_error t k = Some (XsTake 0 (Idled m) a e md w) ->
+  s_in (snd (replay (firstn k t))) = concat (map arrived (firstn k t)).
+Proof.
+  intros X N. destruct (take_facts _ _ _ _ _ _ _ _ _ _ _ X N) as (J & Md & _). destruct (run_before _ _ _ _ _ _ X N) as (X0 & _).
+  pose proof (server_log _ _ (run_server _ _ _ X0)) as Q. rewrite <- all_arrived. destruct (s_log (snd (replay (firstn k t)))); [|discriminate J].
+  rewrite Md in Q. inversion Q; congruence.
+Qed.
+Corollary first_zero c d t b k m a e md w : XRun c d t b -> nth_error t k = Some (XsTake 0 (Idled m) a e md w) ->
+  (s_in (snd (replay (firstn k t))) = [] <-> forall y, In (XsArrive y) (firstn k t) -> y = []).
+Proof.
+  intros X N. rewrite (first_all _ _ _ _ _ _ _ _ _ _ X N). induction (firstn k t) as [|x l IH]; [split; [intros _ y []|reflexivity]|]. cbn [map concat]. split.
+  - intros E. apply app_eq_nil in E as (E1 & E2). intros y [->|I]; [exact E1|exact (proj1 IH E2 y I)].
+  - intros H. rewrite (proj2 IH (fun y I => H y (or_intror I))), app_nil_r. destruct x; try reflexivity. exact (H _ (or_introl eq_refl)).
+Qed.
+
+(** The rule on the log refuses all that the precise one does. *)
+Lemma log_grows t t' j a : nth_error (s_log (snd (replay t))) j = Some a -> nth_error (s_log (snd (replay (t ++ t')))) j = Some a.
+Proof.
+  intros N. induction t' as [|e t' IH] using rev_ind; [rewrite app_nil_r; exact N|]. rewrite app_assoc, replay_snoc.
+  assert (G : exists o, s_log (snd (xapply e (replay (t ++ t')))) = s_log (snd (replay (t ++ t'))) ++ o) by (destruct e; cbn; first [eexists; reflexivity|exists []; symmetry; apply app_nil_r]).
+  destruct G as (o & ->). rewrite nth_error_app1 by (apply nth_error_Some; congruence). exact IH.
+Qed.
+Lemma zero_idled c d t b j : XRun c d t b -> ZeroWait t j -> exists m, nth_error (s_log (snd (replay t))) j = Some (Idled m).
+Proof.
+  intros X (k & m & a & e & md & w & N & _). exists m. rewrite <- (firstn_skipn (S k) t). apply log_grows.
+  rewrite (firstn_snoc _ _ _ N), replay_snoc. cbn. rewrite (proj1 (take_facts _ _ _ _ _ _ _ _ _ _ _ X N)), nth_error_app2, Nat.sub_diag by lia. reflexivity.
+Qed.
+Theorem idled_zero c d t b : XRun c d t b -> ServerIdled t -> ZRule ZNone t.
+Proof.
+  intros X S n e j N ((gs & w & ->) & Z). destruct (run_before _ _ _ _ _ _ X N) as (X0 & _). destruct (zero_idled _ _ _ _ _ X0 Z) as (m & E).
+  apply (S _ _ N). exists j, gs, w, m. split; [reflexivity|exact E].
+Qed.
+
+Lemma le_z_first : le_z ZNone ZFirst /\ le_z ZFirst ZAny.
+Proof. split; intros j H; [destruct H|exact I]. Qed.
+Theorem zadmit_mono L L' z z' cx cx' c d t : le_l L L' -> le_z z z' -> le_c cx cx' -> AdmitZ L z cx c d t -> AdmitZ L' z' cx' c d t.
+Proof.
+  intros Hl Hz Hc (B & S & C). destruct (admit_mono L L' Lax Lax cx cx' c d t Hl (or_introl eq_refl) Hc (conj B (conj I C))) as (B' & _ & C').
+  split; [exact B'|split; [|exact C']]. intros n e j N A. exact (Hz j (S n e j N A)).
+Qed.
+Theorem zadmit_any L cx c d t : AdmitZ L ZAny cx c d t <-> Admit L Lax cx c d t.
+Proof. split; intros (B & _ & C); (split; [exact B|split; [|exact C]]); [exact I|intros n e j _ _; exact I]. Qed.
+Theorem admit_zero L z cx c d t : Admit L Strict cx c d t -> AdmitZ L z cx c d t.
+Proof.
+  intros (B & S & C). assert (T : TraceRfc c d t) by (destruct L; [exact B|exact (proj1 B)]). destruct T as (_ & X & _).
+  split; [exact B|split; [|exact C]]. intros n e j N A. destruct (idled_zero _ _ _ _ X S n e j N A).
+Qed.
+Corollary zsafe_strict L z cx : SafeZ L z cx -> Safe L Strict cx.
+Proof. intros H c d t A. exact (H c d t (admit_zero _ _ _ _ _ _ A)). Qed.
+Corollary zall_inhabited L z cx : exists c d t, AdmitZ L z cx c d t.
+Proof. destruct (all_inhabited L Strict cx) as (c & d & t & A). exists c, d, t. exact (admit_zero _ _ _ _ _ _ A). Qed.
+
+(** The old execution: it is the first entry, and no octet had come. *)
+Theorem stray_zero : AnswersZero (firstn 3 stray_) (XsAnswer 0 [TRNeed.late_g] true) 0 /\ s_all (snd (replay (firstn 2 stray_))) = [].
+Proof.
+  split; [|vm_compute; reflexivity]. split; [exists [TRNeed.late_g], true; reflexivity|].
+  exists 2, (B "GET"), 0, 0, Halted, true. split; vm_compute; reflexivity.
+Qed.
+Lemma stray_answers n j gs w : nth_error stray_ n = Some (XsAnswer j gs w) -> n = 3 /\ j = 0.
+Proof. intros N. do 7 (destruct n as [|n]; [cbn in N; try discriminate N; injection N as <- _ _; split; reflexivity|]). destruct n; discriminate N. Qed.
+Theorem stray_zadmit L z cx : AdmitZ L z cx cl2 origin_idle stray_ <-> z <> ZNone /\ cx = Lax.
+Proof.
+  split.
+  - intros (_ & S & C). split; [intros ->; exact (S 3 _ 0 (proj2 stray_server_at) (proj1 stray_zero))|destruct cx; [reflexivity|destruct (stray_not_client C)]].
+  - intros (Nz & ->). split; [apply stray_trace|split; [|exact I]]. intros n e j N ((gs & w & ->) & _).
+    destruct (stray_answers _ _ _ _ N) as (_ & ->). destruct z; [exact I|reflexivity|destruct (Nz eq_refl)].
+Qed.
+Corollary stray_zcounter L z : z <> ZNone -> CounterZ L z Lax.
+Proof. intros Nz. exists cl2, origin_idle, stray_. split; [apply (proj2 (stray_zadmit _ _ _)); auto|exact stray_desync1]. Qed.
