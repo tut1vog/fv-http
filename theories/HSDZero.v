@@ -19,7 +19,7 @@
       nothing at all is unread.  [idled_zero_wait]: every [Idled] entry
       is a [ZeroWait].
     - [zero_idled_iff], [admit_idled_iff]: [ServerIdled] and [ZRule
-      ZNone] admit the same runs, so the strict server of HSD-III-A is the
+      ZNone] let in the same runs, so the strict server of HSD-III-A is the
       precise one ([S₂]) and not a stronger rule.
     - [idled_taken]: an [Idled] entry of the log was taken by an event
       of the run.
