@@ -113,6 +113,35 @@ Lemma taken_step k u y q : k <= M -> In (u, (y, q)) (taken_w h k) -> exists k', 
 Proof.
   intros K I. destruct k as [|k]; [destruct I|]. exists k. split; [reflexivity|]. split; [|exact I]. destruct (step_px _ _ (hi_step _ _ _ _ H k ltac:(lia))) as [Q|(S & _)]; [|exact S]. exfalso. cbn [taken_w] in I. rewrite drawn_same in I by (rewrite Q; reflexivity). destruct I.
 Qed.
+(** The first octet of a response that was made from one upstream was taken
+    from something: the lists are not all empty. *)
+Theorem source_first i u m : says (h M) (Source i u m) -> exists a z g fin, says (h M) (Put to_client i a z g fin) /\ forall k, k <= M -> Newly whole h (Made_at_ whole says a) k -> exists q, In (u, (tt, q)) (taken_w h k).
+Proof.
+  intros [So|[]]. unfold PairFacts.jsays in So. cbn [PairFacts.says] in So. pose proof (whole_lined c cd1 cd2 hostv Ct1 Ct2 Nh Ex h M H Do) as L.
+  destruct (XL.so_of _ _ _ (proj1 (XL.px_src _ _ _ (prun_k M (le_n M)))) _ _ _ So) as (e & _ & (Ee & Fe) & _ & _).
+  assert (P : says (h M) (Put to_client i (upto (D.s_resp (X.p_n (px (h M)))) i) (upto (D.s_resp (X.p_n (px (h M)))) (S i)) (grade_of (D.e_upto e)) (D.e_final e))) by (left; unfold PairFacts.jsays; cbn [PairFacts.says put]; unfold resp_at; rewrite Ee; reflexivity).
+  do 4 eexists. split; [exact P|]. set (a := upto _ i) in *. set (z := upto _ (S i)) in *. intros k K (Md & No).
+  assert (G : forall k f, k <= M -> says (h k) f -> Upto_w c cd1 cd2 hostv h M k f) by (intros k0 f K0 X0; split; assumption).
+  assert (Az : a < z) by exact (li_some _ L _ _ _ _ _ _ _ (G M _ (le_n M) P)).
+  destruct (cover c cd1 cd2 hostv h M H Do k Down ToClient a (G k _ K Md)) as (i1 & a1 & z1 & g1 & fin1 & P1 & R1).
+  assert (i1 = i) as -> by exact (same_number _ L _ _ _ _ _ _ _ _ _ _ _ _ _ a P1 (G M _ (le_n M) P) R1 ltac:(lia)). destruct (li_start _ L _ _ _ _ _ _ _ _ _ _ _ _ P1 (G M _ (le_n M) P)) as (-> & ->).
+  assert (Rk : forall k0 a0 z0 g0 fin0, Upto_w c cd1 cd2 hostv h M k0 (Put to_client i a0 z0 g0 fin0) -> exists e0, nth_error (D.s_resp (X.p_n (px (h k0)))) i = Some e0 /\ D.e_final e0 = fin0).
+  { intros k0 a0 z0 g0 fin0 (_ & [Y|Y]); [|destruct Y]. unfold PairFacts.jsays in Y. cbn [PairFacts.says put] in Y. unfold resp_at in Y. destruct (nth_error (D.s_resp (X.p_n (px (h k0)))) i) as [e0|]; [|discriminate Y]. injection Y as _ _ _ <-. eauto. }
+  destruct (Rk _ _ _ _ _ P1) as (e1 & E1 & F1). rewrite Fe in F1.
+  destruct k as [|k]; [exfalso; destruct (hi_start _ _ _ _ H) as (_ & _ & (p & o & Ip & _ & _ & Ej)); rewrite Ej in E1; cbn in Ip; subst p; destruct i; discriminate E1|].
+  assert (E0 : nth_error (D.s_resp (X.p_n (px (h k)))) i = None).
+  { destruct (nth_error (D.s_resp (X.p_n (px (h k)))) i) as [e0|] eqn:E0; [exfalso|reflexivity]. apply (No k (le_n _)).
+    assert (P0 : says (h k) (Put to_client i (upto (D.s_resp (X.p_n (px (h k)))) i) (upto (D.s_resp (X.p_n (px (h k)))) (S i)) (grade_of (D.e_upto e0)) (D.e_final e0))) by (left; unfold PairFacts.jsays; cbn [PairFacts.says put]; unfold resp_at; rewrite E0; reflexivity).
+    apply (G k _ ltac:(lia)) in P0. pose proof (li_some _ L _ _ _ _ _ _ _ P0). destruct (li_start _ L _ _ _ _ _ _ _ _ _ _ _ _ P0 (G M _ (le_n M) P)) as (Q & _). rewrite Q in P0. exact (proj2 (there_made c cd1 cd2 hostv h M H k Down i _ _ _ _ a P0 ltac:(lia))). }
+  destruct (step_px _ _ (hi_step _ _ _ _ H k ltac:(lia))) as [Q|(S1 & _)]; [rewrite Q in E1; congruence|].
+  pose proof (XL.so_all _ _ _ (proj1 (XL.px_src _ _ _ (prun_k (S k) K))) i e1 (conj E1 F1)) as I1. apply in_map_iff in I1 as ((i2 & x) & Q & I1). cbn in Q. subst i2.
+  assert (Lst : forall f, Lasting f = true -> jsays (w_j (h (S k))) f -> jsays (w_j (h M)) f).
+  { intros f Lf Y. exact (PairInst.last_so cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M (wrun_joint c cd1 cd2 hostv h M H) (proj1 Do) (S k) f K Y Lf). }
+  assert (x = Some (u, m)) as ->.
+  { pose proof (XL.so_nd _ _ _ (proj1 (XL.px_src _ _ _ (prun_k M (le_n M))))) as Nd. assert (I2 : In (i, x) (X.p_src (px (h M)))) by (destruct x as [(u' & m')|]; [exact (Lst (Source i u' m') eq_refl I1)|exact (Lst (SelfMade i) eq_refl I1)]).
+    clear - Nd I2 So. induction (X.p_src (px (h M))) as [|y l IH]; [destruct So|]. cbn in Nd. apply NoDup_cons_iff in Nd as (N1 & N2). destruct So as [->|So], I2 as [E|I2]; [congruence|exfalso; apply N1; exact (in_map fst _ _ I2)|subst y; exfalso; apply N1; exact (in_map fst _ _ So)|exact (IH So N2 I2)]. }
+  exact (head_taken _ _ _ _ _ _ _ _ (prun_k k ltac:(lia)) S1 E0 E1 I1).
+Qed.
 Variable N : nat.
 Hypothesis Np : 0 < N.
 (** IV1255 *)

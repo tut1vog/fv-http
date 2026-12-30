@@ -17,7 +17,9 @@
       each octet that it takes lies in one response [m] upstream, which is the
       one that [p_src] has for [i].  This joins what was done to the record
       from which [WholeCause] concludes for which request it was;
-    - [drawn_there]: it had come before the step.
+    - [drawn_there]: it had come before the step;
+    - [head_taken]: the list of the first octet of a response that was made
+      from one upstream is not empty.  So [step_drawn] is not about nothing.
 
     What is not in the list: the head of a response decides how its body is
     read, and a size line how much of what follows is data.  Both were taken
@@ -28,6 +30,7 @@ From DMCommon Require Import Facts Compose.
 From DMNginx Require Import NgxSide NgxOrigin NgxFacts.
 From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
 From DMJoint Require Import RespAgree PassOn.
+From IVPair Require PairCover.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -94,5 +97,12 @@ Qed.
 Lemma drawn_there p p' c y q : Prun p -> Pstep p p' -> In (c, (y, q)) (drawn p p') -> exists u, nth_error (p_cs p') c = Some u /\ q < length (u_got u).
 Proof.
   intros R S I. apply in_drawn in I. unfold used_at in I at 2. destruct (nth_error (p_cs p') c) as [u|] eqn:E; [|lia]. exists u. split; [reflexivity|]. pose proof (px_reach _ _ _ (PRS _ _ _ _ R S) _ _ E). lia.
+Qed.
+(** The head of a response that was made upstream is not made of nothing. *)
+Lemma head_taken p p' i e u m : Prun p -> Pstep p p' -> nth_error (s_resp (p_n p)) i = None -> nth_error (s_resp (p_n p')) i = Some e -> In (i, Some (u, m)) (p_src p') -> exists q, In (u, (tt, q)) (drawn p p').
+Proof.
+  intros R S N I Is. assert (Old : ~ In (i, Some (u, m)) (p_src p)) by (intros X; destruct (so_of _ _ _ (proj1 (px_src _ _ _ R)) _ _ _ X) as (e0 & _ & (E0 & _) & _); congruence).
+  destruct S; cbn [p_src p_n p_cs] in *; try (destruct (Old Is)); try (apply in_app_or in Is as [Is|[Is|[]]]; [destruct (Old Is)|try discriminate Is]).
+  injection Is as Q1 Q2 Q3. subst k. match goal with E : nth_error cs u = Some ?v, Hd : read_head (there ?v) = Some h |- _ => exists (u_used v); apply in_drawn; cbn [p_cs]; rewrite (used_set _ _ _ _ _ E), Nat.eqb_refl, (used_is _ _ _ E); cbn [reads u_used]; pose proof (PairCover.head_some _ _ Hd); lia end.
 Qed.
 End PROXY.
