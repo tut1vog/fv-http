@@ -14,7 +14,7 @@
     No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer.
-From FvHttp Require JCLenNgx NgxReq NgxFwd JCLen.
+From FvHttp Require NgxLength NgxReqLine NgxReq NgxFwd.
 From FvNgxBridge Require BridgePrh.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require Import NgxSide NgxOrigin.
@@ -234,9 +234,9 @@ Proof. rewrite <- (Nat2N.id n) at 1. exact (NgxFwd.cl_field_ok (N.of_nat n)). Qe
 Lemma dec_read n : (Z.of_nat n < 2 ^ 63) -> HP.spec_atoof (map Integers.Byte.repr (octz (dec n))) = Z.of_nat n.
 Proof.
   intros B. destruct (dec_ok n) as (M & V). replace (map Integers.Byte.repr (octz (dec n))) with (BridgePrh.cbs (dec n)) by (unfold octz; rewrite map_map; reflexivity). rewrite BridgePrh.spec_atoof_eq.
-  rewrite (JCLenNgx.atoof_ok (dec n) n); [lia| | |exact V|lia].
+  rewrite (NgxLength.atoof_ok (dec n) n); [lia| | |exact V|lia].
   - intros E. rewrite E in M. apply matchb_spec in M. discriminate M.
-  - apply (alpha_ok_sound JCLen.dig content_length); [vm_compute; reflexivity|exact M].
+  - apply (alpha_ok_sound NgxReqLine.is_digit content_length); [vm_compute; reflexivity|exact M].
 Qed.
 Lemma other_ok f : other_field f = true -> field_ok f = true. Proof. unfold other_field. rewrite !andb_true_iff. tauto. Qed.
 Lemma fields_good r : resp_ok r -> Forall (fun f => field_ok f = true) (resp_fields r).

@@ -57,7 +57,7 @@ HF-X、HS、RS、RT、SD 的一些文件会加载 `ApacheProfile`、`GoProfile` 
 | HS 双请求流水线 `HSXPipe.two_xf_safe` | 549 | 无 |
 | 对照：`MTHttp.h1_not_expressive` | 339 | 有（MT、PC 共 8 个文件），说明这种查法能查出依赖 |
 
-`PCHapStage` 与 `PCNgxDecide` 虽然放在 PC 线的文件里，IV-X 用到的却是 HAProxy 的分阶段解析函数、nginx 的决策关系及其局部合同，也就是实现模型本身。这两个文件都不加载 Profile v1–v3。所以 IV 连接与两跳的 115 个文件虽然加载了 Profile v3，IV-X 的证明并没有用到它：加载来自 `HapMany` 引用 `SFOrigin`，再经 `SCChar`、`TSCand`、`JDCarrier`、`MTHttp` 到 `P3Core`。
+`PCHapStage` 与 `PCNgxDecide` 虽然放在 PC 线的文件里，IV-X 用到的却是 HAProxy 的分阶段解析函数、nginx 的决策关系及其局部合同，也就是实现模型本身。这两个文件都不加载 Profile v1–v3。在基线提交上，IV 连接与两跳的 115 个文件虽然加载了 Profile v3，IV-X 的证明并没有用到它：加载来自 `HapMany` 引用 `SFOrigin`，再经 `SCChar`、`TSCand`、`JDCarrier`、`MTHttp` 到 `P3Core`。这条加载路径现已拆除：`HapMany`、`LifeHS`、`ConnHS`、`SFDiscard` 只用到区间重叠的判断 `ovl`，它移到了 `theories/Overlap.v`；`RespHead` 用到的 `Content-Length` 读数引理移到了 `theories/NgxLength.v`，不再经 `JCLen`、`JCLenNgx` 加载联合差异线。IV 的连接与两跳文件因此不再加载 Profile v3、MT、JD、TD-Σ 或 SC 的文件。
 
 **方法与限制。** 基线是提交 `85f8215`，Rocq 9.3。对每个定理执行下面的命令，再按常量所在的文件归类；同时在打印出的类型中查找这些文件的名字，结果相同。它只说明证明用到了什么，不说明研究思路从哪里来。
 

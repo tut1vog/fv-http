@@ -48,6 +48,7 @@
 | `theories/NgxHeaders.v` | nginx 1.31.10 `ngx_http_parse_header_line` 的函数模型及其精化、四条偏差的必要性、与 RFC 接收方的字段节一致 |
 | `theories/NgxReqLine.v` | nginx 1.31.10 `ngx_http_parse_request_line` 的函数模型、与偏差文法 `NgxRL` 的精化、四条偏差的必要性 |
 | `theories/NgxReq.v` | nginx 1.31.10 整条请求的组合（请求行、头部行、chunked 与 `ngx_http_request.c` 里的检查）；`ngx_req_agree` 分帧一致，偏差见证 |
+| `theories/NgxLength.v` | nginx 的 `Content-Length` 读数 `NgxReq.atoof`：成功时每个字节都是数字，数值不小于已读部分（`atoof_ok`）；供联合模型 `RespHead.v` 使用 |
 | `theories/NgxConn.v` | nginx 的客户端连接保持 `ngx_keep` 与 RFC 9112 §9.3 `persistent` 的对照（`ngx_keep_no_conn`、`ngx_keep_close_one`）；多行 Connection、子串匹配的偏差在 `NgxReq.v` |
 | `theories/NgxResp.v`、`theories/NgxRespAgree.v` | nginx 作反向代理读上游响应的函数模型（状态行、HTTP/0.9 回退、长度判定）与五条偏差；`ngx_resp_agree`：与 RFC 客户端读出同一状态码和内容并停在同一字节 |
 | `theories/NgxFwd.v` | nginx 写回客户端的响应（默认 proxy 配置）与 RFC 的对照，不拆分定理 |
@@ -744,6 +745,7 @@
 | `theories/H1Exact.v` | SDII-F17：`H1Joint.R1Exact` 与 SD 1.0（`HopSI ∧ Exclusive`）在区间上的比较：前者蕴含后者，逆向不成立；相继读取上等价于 SD 1.0 加上最后一次读取完整，复用 `SCChar.aligned_iff`；见 `docs/sd-ii-d-v1.md` 第 3 节 |
 | `theories/SSOrigin.v` | SD-II-E：从后端处理职责定义的独立来源保证（`OriginSafe`、`UniqueSafe`、`IsoSafe`），SD 1.0 三种违反读法各自不违反它们的见证，读取器条件 `ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反的可靠性定理，以及 `R1Exact` 过强的见证；见 `docs/sd-ii-e-v1.md` |
 | `theories/SFOrigin.v` | SD-II-F：由字节的产生与消费定义的事件来源 `srcs` 与来源保证 `OriginEv`；内容一致推不出来源一致的见证，`ConsHonest` 下的正面结论，回答后关闭被判为来源混合的正常对照；见 `docs/sd-ii-f-v1.md` |
+| `theories/Overlap.v` | 两个字节区间是否重叠的布尔判断 `ovl`，供 `SFDiscard.v` 与实现生命周期文件使用 |
 | `theories/SFDiscard.v` | SD-II-F（SD256）：HS 执行上的消费、处理与放弃字节（`o_account`）、处理来源 `ProcOrigin`、HS-IV-C2 见证的两种观察比较；见 `docs/sd-ii-f-v1.md` |
 | `theories/SFAuth.v` | SD-II-F：有效授权保证 `AuthSafe`（策略对后端执行的请求的要求，由祖先上的检查满足）；`Gated` 推出它的条件，以及满足它而违反 R6 的运行；见 `docs/sd-ii-f-v1.md` |
 | `theories/SGSem.v` | SD-II-G：检查输入保持 `DecPreserve` 与基于最终处理对象的授权保证 `AuthOK`；`R3sem` 违反而 `DecPreserve` 成立、`DecPreserve` 违反而 `AuthOK` 成立的见证，固定身份守卫（`Pinned`）下的条件性结论，`R3dec_live` 与 `SFAuth.AuthSafe` 的关系；见 `docs/sd-ii-g-v1.md` |

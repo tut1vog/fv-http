@@ -32,7 +32,7 @@
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence INVCore HSExec HSRel HSKeep HSObs.
-From FvHttp Require SFOrigin SFDiscard.
+From FvHttp Require Overlap SFDiscard.
 From FvHttp Require Import HFOctets.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
@@ -62,7 +62,7 @@ Lemma own_source ws i : i < length ws -> xlen i ws < xlen (S i) ws -> ND.ssrc (x
 Proof.
   intros L P. unfold ND.ssrc. rewrite (filter_ext_in _ (fun j => j =? i)).
   - rewrite filter_one, xc_length. destruct (Nat.ltb_spec i (0 + length ws)) as [_|Q]; [reflexivity|cbn in Q; lia].
-  - intros j Hj. apply in_seq in Hj. rewrite xc_length in Hj. rewrite xc_prev, xc_nth by lia. unfold SFOrigin.ovl.
+  - intros j Hj. apply in_seq in Hj. rewrite xc_length in Hj. rewrite xc_prev, xc_nth by lia. unfold Overlap.ovl.
     destruct (Nat.eqb_spec j i) as [->|N]; [apply Nat.ltb_lt; lia|]. apply Nat.ltb_ge.
     destruct (Nat.lt_ge_cases j i) as [Q|Q]; [pose proof (xlen_mono ws (S j) i Q); lia|pose proof (xlen_mono ws (S i) j ltac:(lia)); lia].
 Qed.
