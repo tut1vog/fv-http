@@ -1,4 +1,4 @@
-(** * IV1212, IV1213, IV1244 (file FrontReads): what nginx reads of whole requests,
+(** * IV1212, IV1213 (file FrontReads): what nginx reads of whole requests,
       whoever wrote them
 
     [NgxReadsAs] and [PartRead] say this of the origin, whose run is one of
@@ -30,7 +30,7 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans NgxOctets.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
-From IVPair Require BodyCount.
+From IVLife Require BodyCount.
 From IVPair Require Import PairPlace.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -40,17 +40,6 @@ Local Abbreviation got := IVNgxCaller.got.
 Module NE := DMNginx.NgxEnds.
 Module D := DMNginx.NgxSide.
 
-(** A request that was handed over is read by its length, and no body is
-    read as chunked. *)
-Definition Phases (s : D.st) : Prop := forall o, D.s_cur s = Some o -> (match c_ph (D.o_c o) with PChunk _ => False | PLen _ => D.o_hand o = true | _ => True end) /\ (D.o_hand o = true -> D.by_length (D.o_c o)).
-Lemma phases_side cd s s' : D.side cd s s' -> Phases s -> Phases s'.
-Proof.
-  intros S IH o1 E1. destruct S; cbn [D.s_cur] in *; try discriminate E1; try (injection E1 as <-); cbn [D.o_c D.o_hand] in *; try exact (IH _ eq_refl); try exact (IH _ E1).
-  - destruct (NE.starts_line _ _ _ _ H) as (c & ->). split; [exact Logic.I|discriminate].
-  - specialize (IH _ eq_refl). cbn [D.o_c D.o_hand] in IH. split; [|discriminate]. destruct IH as (IH & _). destruct H; cbn [c_ph] in *; try exact Logic.I; try contradiction; try discriminate IH. exfalso. exact (H0 _ _ eq_refl).
-  - split; [|intros _; assumption]. unfold D.by_length in *. match goal with |- match c_ph ?x with _ => _ end => destruct (c_ph x) end; try contradiction; auto.
-  - split; [|intros _; assumption]. unfold D.by_length in *. match goal with |- match c_ph ?x with _ => _ end => destruct (c_ph x) end; try contradiction; auto.
-Qed.
 Lemma phases_moves cd s s' : XL.moves cd s s' -> Phases s -> Phases s'.
 Proof.
   intros [S|h b u A|x u A] IH; [exact (phases_side _ _ _ S IH)|destruct A|destruct A]; intros o1 E1; cbn [D.s_cur] in E1; injection E1 as <-; exact (IH _ eq_refl).
@@ -58,13 +47,8 @@ Qed.
 Lemma phases_proxy cd host p : NgxProxy.prun cd host p -> Phases (NgxProxy.p_n p).
 Proof. induction 1 as [|p p' _ IH S]; [intros o E; discriminate E|]. destruct (XL.pstep_moves _ _ _ _ S) as [->|M]; [exact IH|exact (phases_moves _ _ _ M IH)]. Qed.
 (** Nothing is refused, and nothing is read as chunked. *)
-Definition Reads_len (s : D.st) : Prop := forall o, D.s_cur s = Some o -> D.o_left o = true -> scan (D.o_c o) <> None /\ match c_ph (D.o_c o) with PChunk _ => False | _ => True end.
-Lemma reads_len s : Phases s -> ~ NE.Broken s -> Reads_len s.
-Proof.
-  intros Ph N o E L. destruct (Ph _ E) as (P1 & _). unfold scan.
-  destruct (c_ph (D.o_c o)) as [| | | | |c0|c0|e] eqn:P; try contradiction; try (split; [discriminate|exact Logic.I]).
-  destruct e; try (split; [discriminate|exact Logic.I]); exfalso; apply N; exists o; do 2 (split; [assumption|]); eexists; (split; [exact P|discriminate]).
-Qed.
+Abbreviation Reads_len := PartRead.Goes_on.
+Abbreviation reads_len := PartRead.goes_of.
 
 Section OF.
 Variables (on : S.guard -> bool) (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).
@@ -126,23 +110,6 @@ Corollary hand_has o : Phases s -> D.s_cur s = Some o -> D.o_hand o = true ->
   exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o).
 Proof. intros Ph Eo Ho. destruct (hand_all o Ph Eo Ho) as (a & s2 & d & Ea & H & Co & Q & _). eauto 7. Qed.
 End OF.
-
-(** ** Of an origin (IV1244)
-
-    [NgxReadsAs.origin_hand] with no bound on the count.  Nothing here uses
-    it: the origin of DELTA has the bound in its own steps
-    ([RespAgree.sized_step]).  It says that this bound is not needed to know
-    which request the origin has. *)
-Lemma phases_origin cd s : NgxOrigin.origin_run cd s -> Phases s.
-Proof.
-  induction 1 as [|s s' _ IH S]; [intros o E; discriminate E|]. destruct S as [S|h b m r A _ _ _]; [exact (phases_side _ _ _ S IH)|]. destruct A; intros o1 E1; cbn [D.s_cur] in E1; injection E1 as <-; exact (IH _ eq_refl).
-Qed.
-Theorem origin_hand_len cd s os qs z o : Contracts cd -> NgxOrigin.origin_run cd s -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> NgxHF.Short (concat os) -> enc (concat os) = D.s_got s ++ z ->
-  D.s_cur s = Some o -> D.o_hand o = true -> exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o).
-Proof.
-  intros [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf] R Os Sh Ew Eo Ho.
-  exact (hand_all on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh s z (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) Ew o (phases_origin _ _ R) Eo Ho).
-Qed.
 
 (** ** Of the proxy *)
 Section PROXY.

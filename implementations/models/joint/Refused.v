@@ -54,7 +54,7 @@ Proof.
   intros J. destruct j as [c p r o]. revert J. unfold widened. apply joint_mono; [auto|]. intros s s' H. exact (NR.WBase _ _ s s' H).
 Qed.
 Lemma sized_wide s s' : sized_step cd2 s s' -> D.side cd2 s s' \/ exists h b u, D.answer h b u s s'.
-Proof. intros [S _|h b m r A _ _ _ _]; eauto 6. Qed.
+Proof. intros [S|h b m r A _ _ _ _]; eauto 6. Qed.
 Lemma sized_base j : Sized j -> NR.base_run (sized_step cd2) (jo_or j).
 Proof. induction 1 as [p o _ Io _|j j' _ IH S]; [cbn; rewrite Io; constructor|]. destruct S; cbn [jo_or] in *; try exact IH. exact (NR.BRS _ _ _ IH H). Qed.
 

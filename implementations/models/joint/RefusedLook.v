@@ -111,7 +111,7 @@ Theorem joint_look j o s2 code hd nine : Dom j -> D.s_cur (jo_or j) = Some o -> 
     (look (c_ph (D.o_c o)) = blen K + Z.of_nat i)%Z /\ i <= length own <= length (X.a_text a) /\ (Asks (c_ph (D.o_c o)) -> i = length own).
 Proof.
   intros (J & Rc) Eo Lo So Rf n. destruct (refused_shape _ _ _ _ _ Ct1 Ct2 Nh Ex j o s2 code hd nine (conj J Rc) Eo Lo Rf) as (_ & _ & a & _ & Ea & _). fold n in Ea.
-  destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j J Rc) as ([_ Gn _ _] & _). rewrite Eo, So in Gn. unfold D.now in Gn. rewrite Eo, Lo in Gn.
+  destruct (both_inv cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j J Rc) as ([_ Gn _] & _). rewrite Eo, So in Gn. unfold D.now in Gn. rewrite Eo, Lo in Gn.
   assert (Al : S n = length (asked (jo_px j))).
   { pose proof (proj1 (nth_error_Some (asked (jo_px j)) n) ltac:(congruence)) as L. destruct (Nat.eq_dec (S n) (length (asked (jo_px j)))) as [E|N]; [exact E|exfalso].
     destruct (reuse_settled _ _ _ _ _ Ct1 Ct2 Nh Ex j n (S n) (conj J Rc) ltac:(lia) ltac:(lia)) as ([_ (r & e & u & cs & _ & _ & Ee & _)] & _). apply nth_error_Some in Ee || (assert (X : nth_error (D.s_resp (jo_or j)) n <> None) by congruence; apply nth_error_Some in X; lia). }
