@@ -91,7 +91,7 @@ Record Laid_g : Prop := mkLaidG {
   lg_came : forall k c z, old k (FCame c ToServer z) -> exists z', old k (FSent c ToServer z') /\ length z <= length z' /\ forall x, x < length z' -> exists i a m b, Ask_ k c i a m b /\ a <= x < a + m;
   (* those under way *)
   lg_made : forall k c i a m u z, G k (Under (Pend c i a m u)) -> old k (FSent c ToServer z) -> length z <= a + m;
-  lg_on : forall k c i a m u, G k (Under (Pend c i a m u)) -> (u = false /\ exists k' n, old k' (FPut c i a n)) \/ exists m' u', G M (Under (Pend c i a m' u')) /\ m <= m' /\ (u = true -> u' = true);
+  lg_on : forall k c i a m u, G k (Under (Pend c i a m u)) -> (u = false /\ exists k' n, old k' (FPut c i a n)) \/ exists m' u', G M (Under (Pend c i a m' u')) /\ m <= m' /\ (u = true -> u' = true /\ m' = m);   (* given up: no octet more is made *)
   lg_one : forall k c i a m u i' a' m' u', G k (Under (Pend c i a m u)) -> G k (Under (Pend c i' a' m' u')) -> i = i' /\ a = a' /\ m = m' /\ u = u';
   lg_fix : forall k c i a n a' m u, old k (FPut c i a n) -> ~ G M (Under (Pend c i a' m u));
   lg_more : forall k c z z' i a m u, G M (Under (Pend c i a m u)) -> old k (FSent c ToServer z) -> old M (FSent c ToServer z') -> length z <= length z';
@@ -141,6 +141,28 @@ Proof.
   - intros z Z. exact (lg_made L _ _ _ _ _ _ _ U Z).
   - intros k' n P. destruct (lg_ask L _ _ _ _ _ _ _ _ _ _ _ (K_part _ _ _ _ _ _ U) (K_all _ _ _ _ _ P)) as (_ & [(_ & _ & Gr)|[]]); [exact Gr|lia..].
 Qed.
+
+(** All four, when a connection has one text sent at a moment (a run has: see
+    [DeltaPendTab.places]).  What is taken is then not only made but sent. *)
+Theorem four_places k c i a m b y z : (forall z', old k (FSent c ToServer z') -> length z' = length z) -> Ask_ k c i a m b -> old k (FSent c ToServer z) -> Pt k c ToServer i a y ->
+  y <= length z /\ y <= a + m /\ (b = false -> length z <= a + m) /\ forall k' n, old k' (FPut c i a n) -> m <= n.
+Proof.
+  intros One A Z P. destruct (Ask _ _ _ _ _ P) as (m' & b' & s & A' & S & R & Ls). rewrite (One _ S) in Ls. split; [exact Ls|]. assert (Le : b = false -> length z <= a + m) by (intros ->; inversion A as [|u U]; subst; exact (lg_made L _ _ _ _ _ _ _ U Z)). split; [|split; [exact Le|]].
+  - destruct b; [|specialize (Le eq_refl); lia]. destruct (lg_ask L _ _ _ _ _ _ _ _ _ _ _ A A') as (_ & [(_ & _ & Gr)|[(Q & _)|(Q & _)]]); [|lia..]. destruct b'; cbn [Grows] in Gr; lia.
+  - intros k' n O. destruct (lg_ask L _ _ _ _ _ _ _ _ _ _ _ A (K_all _ _ _ _ _ O)) as (_ & [(_ & _ & Gr)|[(Q & _)|(Q & _)]]); [|lia..]. destruct b; cbn [Grows] in Gr; lia.
+Qed.
+(** The same of a request that was read whole. *)
+Theorem four_places_whole k c i a e z : (forall z', old k (FSent c ToServer z') -> length z' = length z) -> old k (FTook c i a e) -> old k (FSent c ToServer z) -> e <= length z /\ old k (FPut c i a (e - a)).
+Proof. intros One T Z. destruct (lg_took L _ _ _ _ _ T) as (_ & P & s & S & Ls). rewrite (One _ S) in Ls. auto. Qed.
+(** Given up is said of what is made: from then on no octet is made, and what
+    was made may still be sent.  That nothing more is sent is another thing,
+    and holds from the moment the sender has closed ([Ab], by [Stop]). *)
+Theorem given_up k c i a m : G k (Under (Pend c i a m true)) -> G M (Under (Pend c i a m true)) /\ forall z, old M (FSent c ToServer z) -> length z <= a + m.
+Proof.
+  intros U. destruct (lg_on L _ _ _ _ _ _ U) as [(Q & _)|(m' & u' & U' & _ & Q)]; [discriminate Q|]. destruct (Q eq_refl) as (-> & ->). split; [exact U'|]. intros z Z. exact (lg_made L _ _ _ _ _ _ _ U' Z).
+Qed.
+Theorem closed_sends_none k k' c z z' : (forall x x', old k' (FSent c ToServer x) -> old k (FSent c ToServer x') -> length x' <= length x) -> Ab k c -> old k (FSent c ToServer z) -> old k' (FSent c ToServer z') -> length z' = length z.
+Proof. intros Mo A Z Z'. apply Nat.le_antisymm; [exact (Stop _ _ _ _ _ A Z Z')|exact (Mo _ _ Z' Z)]. Qed.
 
 (** ** A means of the proof: a length for each *)
 Inductive Done_ (k : nat) : ifact -> Prop :=
@@ -232,7 +254,7 @@ Proof.
   intros [d0 D|k c i a m u z U Z|k c i a m u U|k k' i j a m u q W U St].
   - apply L_same, did_done, D.
   - pose proof (lg_made L _ _ _ _ _ _ _ U Z) as Lz. destruct (lg_out L _ _ _ _ _ _ (K_part _ _ _ _ _ _ U)) as (z1 & Z1 & Lo). destruct u.
-    + destruct (lg_on L _ _ _ _ _ _ U) as [(Q & _)|(m' & u' & U' & Lm & Q)]; [discriminate Q|]. rewrite (Q eq_refl) in U'. destruct (lg_out L _ _ _ _ _ _ (K_part _ _ _ _ _ _ U')) as (zm & Zm & Lm').
+    + destruct (lg_on L _ _ _ _ _ _ U) as [(Q & _)|(m' & u' & U' & Lm & Q)]; [discriminate Q|]. destruct (Q eq_refl) as (-> & _). destruct (lg_out L _ _ _ _ _ _ (K_part _ _ _ _ _ _ U')) as (zm & Zm & Lm').
       pose proof (lg_more L _ _ _ _ _ _ _ _ U' Z Zm) as Le. pose proof (lg_made L _ _ _ _ _ _ _ U' Zm) as Lk. refine (L_cut _ _ _ _ (length zm) _ _); [|lia]. apply (DA_up _ _ _ c i a (length zm)). exists M, (S m'), zm.
       split; [eapply N_never; exact U'|]. split; [apply N_old; exact Zm|]. split; [right; split; [reflexivity|eauto]|]. split; [reflexivity|]. lia.
     + destruct (done_from _ _ _ _ _ _ (K_part _ _ _ _ _ _ U)) as (n & P & Ln). eapply (L_open _ _ _ _ (Nat.min (a + n) (length z))); [apply DA_did, DH_did; eapply D_put; [exact P|apply N_old; exact Z]|lia].
