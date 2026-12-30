@@ -360,6 +360,7 @@
 | `theories/HYHandoff.v` | 直连同步回调、先收响应再写正文与生成策略绑定 |
 | `theories/HYJoint.v` | 按角色与版本索引双端检查、代理和网关见证 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
+| `theories/HYUse.v` | SD 2.1-A 实际使用与本地生成时刻的对应 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
 | `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |
 | `theories/HYTimeout.v` | 修订的 GET、408 及字段契约 |

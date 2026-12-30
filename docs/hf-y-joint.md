@@ -1,6 +1,6 @@
 # HF-Y 联合验收报告
 
-开工基线 `a7e180907a1039f09eb8198729e8e82bb03a570f`，接续 [#1042](https://github.com/tut1vog/fv-http/pull/1042) 的 `e60a34aea365ee93bac5b618c43a07b887d44888`。复查 main 至 `1260b60c77897e979eee8cc27ef13e8312ccd15c`。#1014、#1016、#1017 见[前次记录](hf-y-entry.md)，#1021 的代理正文计数结果属于 IV-XV，本文的实现桥仍使用 IV949 和 DELTA46。未导入开放场景分支。以本次累计 PR 的 head 和该提交的检查记录为准。
+开工基线 `a7e180907a1039f09eb8198729e8e82bb03a570f`，接续 [#1042](https://github.com/tut1vog/fv-http/pull/1042) 的 `e60a34aea365ee93bac5b618c43a07b887d44888`。复查 main 至 `a1edd0afaac4f297c7a4bf59b88f0b77ee130cbf`。#1014、#1016、#1017 见[前次记录](hf-y-entry.md)，#1021 的代理正文计数结果属于 IV-XV，本文的实现桥仍使用 IV949 和 DELTA46。未导入开放场景分支。以本次累计 PR 的 head 和该提交的检查记录为准。
 
 ## 交叉评审
 
@@ -11,6 +11,8 @@
 ## I · 生成
 
 在 [H1/H2 同步回调](hf-y-handoff.md) 和 [H3 帧位置](hf-y-i.md) 上补 H2 分组。`HYGroups.issued_at` 用实际 WSay 之前尚无第 k 组、之后该组已有首单元来索引决定。在任何两个这样的切点，`unique` 给出时刻和决定相等。`extends` 用 HFXH2Msg.uscan_more、parts_more 保存首单元。`retained` 另要求延伸仍是合法 WRun。分组取流内序号，输出帧范围用 u_from、u_to，接收侧从 kept_units 得到。在静态 HPACK 和字面值的 GET 上，事件 4、8、12 分别生成两个 103 和 200，组 2 含帧 2 至 5，实际正文 hi，尾部 etag。该策略把 hi 作为一步决定，写成两帧。标签 Reject 表示不应用资源，103 不终结流。生成规则覆盖单帧初始 HEADERS，分片的来源继续用 HFXH2Msg.block_source，未将最后一次 CONTINUATION 当作首次决定。
+
+主线合入 #1022 后，`HYUse.at_decision` 对任意直连 run 证明 SD 2.1-A 的 TRMade3.Right 恰好对应第 k 次实际生成、当时策略指定的请求及此前客户端已经开始该请求的证据。它没有要求服务器已读。`HYUse.use_contrast` 在 HYStream3 的两条执行上追加同一个 WTake，把流 0 偏移 8 的 DATA 帧字节用于请求 0。冻结观察相同。来源 0 时无 Astray，来源 4 时有 Astray。仍取来源 4，去掉使用事件后无 Astray。此处由 TRMade3Ex.goes_run、fine_ok 和 astray_at 核验，判定变化依赖实际使用，单独的错源不足以推出失步。
 
 ## II · H1 有限前缀与投影
 

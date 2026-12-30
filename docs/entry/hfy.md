@@ -13,6 +13,8 @@
 | `HYDirect3.from_frame` | 从帧恢复决定和本地输入 | 带策略的连接执行 |
 | `HFYLocal.suffix_independent` | 两次决定的全部分量相等 | 同环境、策略、目标和本地历史 |
 | `HYDirect3.independent_wrong` | 独立早答仍可错源 | 两个已解码请求 |
+| `HYUse.at_decision` | SD 2.1-A 的 Right 等价于生成时的策略来源与当时已经开始的请求相符 | 直连执行，按生成序号索引 |
+| `HYUse.use_contrast` | 错源响应被使用和未使用的判定不同 | 流 0，偏移 8，实际 WTake |
 | `HYStream3.same_extraction` | 生成来源不同，冻结观察相同 | 固定双流次序 |
 
 <!-- entry limitations-scope 3799 -->
