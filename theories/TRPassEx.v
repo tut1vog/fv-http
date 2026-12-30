@@ -99,7 +99,7 @@ Lemma read_all p : p < wrote_ Cd -> exists i, Filed_as Cd p i.
 Proof. intros L. exists 0, 0, (wrote_ Cd), true, false. split; [vm_compute; now left|lia]. Qed.
 Lemma tale_by srcu from us : ok_all for0 srcu straight from [] T0 = true -> forallb (fun x => (fst x <? wrote_ Cd) && (snd x <? 2)) us = true -> exists t, Tale srcu from us t.
 Proof.
-  intros O U. destruct tale_pair as (s & R). destruct (pair_pass _ _ _ _ _ _ _ for0 srcu straight from _ _ R (ok_in_time _ _ _ _ _ O)) as (t & Rt & Ed & Eu & Ew & Eo).
+  intros O U. destruct tale_pair as (s & R). destruct (lift_pair _ _ _ _ _ _ _ for0 srcu straight from _ _ R (ok_in_time _ _ _ _ _ O)) as (t & Rt & Ed & Eu & Ew & Eo).
   assert (Cn : conn (dn t) = Cd) by (rewrite Ed; apply lifts_conn). destruct (use_run _ _ _ _ _ _ us t Rt) as (Rj & A & B & C & D).
   - intros p n I. rewrite forallb_forall in U. specialize (U _ I). cbn [fst snd] in U. apply andb_true_iff in U as [U1 U2]. apply Nat.ltb_lt in U1, U2. rewrite Cn. split; [exact (read_all _ U1)|exact U2].
   - eexists. constructor; [exact Rj|now rewrite A, Ed|intros c; rewrite B; apply Eu|rewrite C; exact Ew|intros c; rewrite D; apply Eo].

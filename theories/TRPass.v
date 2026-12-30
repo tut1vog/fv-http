@@ -14,7 +14,7 @@
       that is asked.  A request upstream names what it was sent for;
     - [pass_fair], [pass_exact], [pass_is], [pass_chain]: [TRRelay] holds
       of every one;
-    - [pair_pass]: every execution of [HFXProxy] is had so with any
+    - [lift_pair]: every execution of [HFXProxy] is had so with any
       sources, any origins and any draws that were there in time.  So the
       connections, in whatever order, tell none of them;
     - [turns_right]: what an implementation has to show, for HTTP/1.1. *)
@@ -174,7 +174,7 @@ Qed.
 Lemma down_snoc t e : down_ev (t ++ [e]) = down_ev t ++ ev_down F e. Proof. unfold down_ev. rewrite flat_map_app. cbn. now rewrite app_nil_r. Qed.
 Lemma up_snoc c t e : up_ev c (t ++ [e]) = up_ev c t ++ ev_up F c e. Proof. unfold up_ev. rewrite flat_map_app. cbn. now rewrite app_nil_r. Qed.
 Lemma lift_one src n x : lifts src n [x] = lift1 src n x. Proof. cbn. apply app_nil_r. Qed.
-Theorem pair_pass t s : PairR t s -> In_time t -> exists j, JRun j /\ dn j = lift srcd (down_ev t) /\ (forall c, ups c j = lift (srcu c) (up_ev c t)) /\
+Theorem lift_pair t s : PairR t s -> In_time t -> exists j, JRun j /\ dn j = lift srcd (down_ev t) /\ (forall c, ups c j = lift (srcu c) (up_ev c t)) /\
   draws j = map from (seq 0 (wrote_ (down_ev t))) /\ forall c, origs c j = map (orig c) (seq 0 (len (begun (up_ev c t)))).
 Proof.
   intros R. induction R as [|t s e s' R IH S]; intros It.
