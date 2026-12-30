@@ -1970,6 +1970,10 @@ Print Assumptions CallerBody.krun_pos.
 Print Assumptions CallerBody.run_data.
 Print Assumptions CallerBody.adjust_id.
 Print Assumptions CallerBody.wf_after.
+Print Assumptions CallerBody.small_step.
+Print Assumptions CallerBody.small_run.
+Print Assumptions CallerBody.small_after.
+Print Assumptions CallerBody.small_start.
 Print Assumptions CallerBody.wf_start.
 Print Assumptions CallerBody.wf_take.
 Print Assumptions CallerBody.seg_app_l.

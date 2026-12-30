@@ -108,11 +108,11 @@ Qed.
 
 Theorem body_c_req_chunked w c kb sz1 z o : K.bytes_ok w ->
   BSC.KStar (BSC.KC w 0 0 K.CStart 0 []) c -> BSC.kcall c = K.ODone kb sz1 ->
-  K.bytes_ok z -> PL.blen (BSC.k_w c ++ z) <= K.MAXOFF - 9 -> P.out_chunked o = 1 ->
+  K.bytes_ok z -> P.out_chunked o = 1 ->
   D.c_read_body (BSC.k_w c ++ z) o = D.BDone (BSC.k_out c) (skipn (Z.to_nat (BSC.k_d c + kb + 1)) (BSC.k_w c ++ z)).
 Proof.
-  intros Hb S Dn Bz Hm Ch. unfold D.c_read_body. rewrite Ch, Z.eqb_refl.
-  rewrite (CB.body_caller_bc w c kb sz1 z Hb S Dn Bz Hm). reflexivity.
+  intros Hb S Dn Bz Ch. unfold D.c_read_body. rewrite Ch, Z.eqb_refl.
+  rewrite (CB.body_caller_bc w c kb sz1 z Hb S Dn Bz). reflexivity.
 Qed.
 
 Theorem body_c_req_length w c z o : P.out_chunked o <> 1 -> 0 <= P.out_content_length_n o ->
@@ -148,11 +148,11 @@ Inductive BodyRun (o : P.prh_out) (w : list Z) : list Z -> list Z -> nat -> Prop
     BSC.KStar (BSC.KC w 0 0 K.CStart 0 []) c -> BSC.kcall c = K.ODone kb sz1 ->
     BodyRun o w (BSC.k_w c) (BSC.k_out c) (Z.to_nat (BSC.k_d c + kb + 1)).
 
-(** The chunked filter's contract bounds the offsets it sees; the later
-    bytes [z] then need the same byte range and bound.  The other two
-    framings need nothing of [z]. *)
+(** The later bytes [z] need the byte range if the body is chunked.  The
+    other two framings need nothing of [z], and no framing needs a bound on
+    their number ([CallerBody.small_run]). *)
 Definition BodyLater (o : P.prh_out) (r z : list Z) : Prop :=
-  P.out_chunked o = 1 -> K.bytes_ok z /\ PL.blen (r ++ z) <= K.MAXOFF - 9.
+  P.out_chunked o = 1 -> K.bytes_ok z.
 
 Theorem body_c_req o w r out e z : BodyRun o w r out e -> BodyLater o r z ->
   D.c_read_body (r ++ z) o = D.BDone out (skipn e (r ++ z)).
@@ -161,7 +161,7 @@ Proof.
   - unfold D.c_read_body. rewrite (proj2 (Z.eqb_neq _ _) Ch).
     rewrite (proj2 (Z.ltb_lt _ _) Hn). reflexivity.
   - exact (body_c_req_length w c z o Ch Hn S Z0).
-  - destruct (L Ch) as [Bz Hm]. eapply (body_c_req_chunked w c kb sz1); eassumption.
+  - pose proof (L Ch) as Bz. eapply (body_c_req_chunked w c kb sz1); eassumption.
 Qed.
 
 (** ** The three, on one stream *)
@@ -183,7 +183,7 @@ Theorem callers_c_req W c1 w1 k1 c2 w2 kh m1 c3 w3 kb sz1 :
   firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
   let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
   K.bytes_ok w3 -> BSC.KStar (BSC.KC w3 0 0 K.CStart 0 []) c3 -> BSC.kcall c3 = K.ODone kb sz1 ->
-  firstn (length (BSC.k_w c3)) s2 = BSC.k_w c3 -> K.bytes_ok s2 -> PL.blen s2 <= K.MAXOFF - 9 ->
+  firstn (length (BSC.k_w c3)) s2 = BSC.k_w c3 -> K.bytes_ok s2 ->
   RL.r_rc (RL.parse W 0 RL.fresh) = RL.NGX_OK /\
   RL.r_pos (RL.parse W 0 RL.fresh) = Some (k1 + CL.c_d c1) /\
   RL.r_st (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) = MV.shift (CL.c_d c1) (RL.r_st (RL.parse W 0 RL.fresh)) /\
@@ -191,7 +191,7 @@ Theorem callers_c_req W c1 w1 k1 c2 w2 kh m1 c3 w3 kb sz1 :
   (forall o, P.out_chunked o = 1 ->
      D.c_read_body s2 o = D.BDone (BSC.k_out c3) (skipn (Z.to_nat (BSC.k_d c3 + kb + 1)) s2)).
 Proof.
-  intros S1 Ok Pk Pw1 s1 S2 Dn Pw2 s2 B3 S3 Dk Pw3 Bs2 Hm.
+  intros S1 Ok Pk Pw1 s1 S2 Dn Pw2 s2 B3 S3 Dk Pw3 Bs2.
   assert (Na : RL.r_rc (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) <> RL.NGX_AGAIN)
     by (rewrite Ok; discriminate).
   assert (EW : W = CL.c_w c1 ++ skipn (length (CL.c_w c1)) W) by (rewrite <- Pw1 at 1; symmetry; apply firstn_skipn).
@@ -204,7 +204,7 @@ Proof.
   - rewrite Es1. rewrite (header_c_req w2 c2 kh m1 _ S2 Dn). rewrite <- Es1. reflexivity.
   - intros o Ch. rewrite Es2.
     assert (Bz : K.bytes_ok (skipn (length (BSC.k_w c3)) s2)) by (apply K.bytes_ok_skipn; exact Bs2).
-    rewrite (body_c_req_chunked w3 c3 kb sz1 _ o B3 S3 Dk Bz ltac:(rewrite <- Es2; exact Hm) Ch).
+    rewrite (body_c_req_chunked w3 c3 kb sz1 _ o B3 S3 Dk Bz Ch).
     rewrite <- Es2. reflexivity.
 Qed.
 
@@ -226,14 +226,14 @@ Theorem callers_accept early W c1 w1 k1 ver c2 w2 kh m1 c3 w3 kb sz1 q r cl :
   firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
   let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
   K.bytes_ok w3 -> BSC.KStar (BSC.KC w3 0 0 K.CStart 0 []) c3 -> BSC.kcall c3 = K.ODone kb sz1 ->
-  firstn (length (BSC.k_w c3)) s2 = BSC.k_w c3 -> K.bytes_ok s2 -> PL.blen s2 <= K.MAXOFF - 9 ->
+  firstn (length (BSC.k_w c3)) s2 = BSC.k_w c3 -> K.bytes_ok s2 ->
   D.c_req early W = D.CAcc q r cl ->
   D.c_fs q = HSC.h_fs c2 /\ D.c_v q = ver /\
   exists o, D.c_read_body s2 o = D.BDone (D.c_body q) r /\
     (P.out_chunked o = 1 -> D.c_body q = BSC.k_out c3 /\ r = skipn (Z.to_nat (BSC.k_d c3 + kb + 1)) s2).
 Proof.
-  intros S1 Ok Pk Vr Hv Pw1 s1 S2 Dn Pw2 s2 B3 S3 Dk Pw3 Bs2 Hm Acc.
-  destruct (callers_c_req W c1 w1 k1 c2 w2 kh m1 c3 w3 kb sz1 S1 Ok Pk Pw1 S2 Dn Pw2 B3 S3 Dk Pw3 Bs2 Hm)
+  intros S1 Ok Pk Vr Hv Pw1 s1 S2 Dn Pw2 s2 B3 S3 Dk Pw3 Bs2 Acc.
+  destruct (callers_c_req W c1 w1 k1 c2 w2 kh m1 c3 w3 kb sz1 S1 Ok Pk Pw1 S2 Dn Pw2 B3 S3 Dk Pw3 Bs2)
     as (E1 & E3 & _ & Eh & Eb).
   assert (Na : RL.r_rc (RL.parse (CL.cbuf c1) (CL.c_pos c1) (CL.c_m c1)) <> RL.NGX_AGAIN)
     by (rewrite Ok; discriminate).
@@ -272,16 +272,16 @@ Corollary callers_model early x c1 w1 k1 ver c2 w2 kh m1 c3 w3 kb sz1 q r cl :
   firstn (length (HSC.h_w c2)) s1 = HSC.h_w c2 ->
   let s2 := skipn (Z.to_nat (HSC.h_d c2 + kh + 1)) s1 in
   K.bytes_ok w3 -> BSC.KStar (BSC.KC w3 0 0 K.CStart 0 []) c3 -> BSC.kcall c3 = K.ODone kb sz1 ->
-  firstn (length (BSC.k_w c3)) s2 = BSC.k_w c3 -> K.bytes_ok s2 -> PL.blen s2 <= K.MAXOFF - 9 ->
+  firstn (length (BSC.k_w c3)) s2 = BSC.k_w c3 -> K.bytes_ok s2 ->
   D.cenc (NgxPolicy.ngx_full_mr_close D.lim early x) = D.CAcc q r cl ->
   D.c_fs q = HSC.h_fs c2 /\ D.c_v q = ver /\
   exists o, D.c_read_body s2 o = D.BDone (D.c_body q) r /\
     (P.out_chunked o = 1 -> D.c_body q = BSC.k_out c3 /\ r = skipn (Z.to_nat (BSC.k_d c3 + kb + 1)) s2).
 Proof.
-  intros S1 Ok Pk Vr Hv Pw1 s1 S2 Dn Pw2 s2 B3 S3 Dk Pw3 Bs2 Hm Acc.
+  intros S1 Ok Pk Vr Hv Pw1 s1 S2 Dn Pw2 s2 B3 S3 Dk Pw3 Bs2 Acc.
   rewrite <- D.c_req_enc in Acc.
   exact (callers_accept early (D.zs x) c1 w1 k1 ver c2 w2 kh m1 c3 w3 kb sz1 q r cl
-           S1 Ok Pk Vr Hv Pw1 S2 Dn Pw2 B3 S3 Dk Pw3 Bs2 Hm Acc).
+           S1 Ok Pk Vr Hv Pw1 S2 Dn Pw2 B3 S3 Dk Pw3 Bs2 Acc).
 Qed.
 
 (** ** CPJ09: one composed theorem, from the three caller runs to [c_req]
