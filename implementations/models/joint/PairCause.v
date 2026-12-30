@@ -13,9 +13,11 @@
       proxy's, what the origin took it for, the origin's response, what the
       proxy took that for, and the response to the client, which is for the
       request that the chain began with;
+    - [answer_there], [gave_got], [passed_got]: the request that a response is
+      said to be for is there: its server has it, and it is more than a number;
     - [cause_moments]: and the links came about in this order;
-    - [body_read]: an octet of a body that the client is given had been read
-      from the origin before;
+    - [body_read], [body_consumed]: an octet of a body that the client is given
+      had been read before, as an octet of the origin's response;
     - [start_one], [spans_apart]: a message is known by its line and number: it
       has one first octet, at all times, and shares no octet with another;
     - [request_fate]: a request that was read whole is, at each moment, in one
@@ -157,6 +159,37 @@ Proof.
   destruct (XL.one_source _ _ _ _ _ (px_of _ _ _ _ _ _ (proj1 Do)) Ee Fe) as ([(k & m)|] & I & _); eauto.
 Qed.
 
+(** ** The request that is answered is there *)
+(** A number is not yet a request.  [There n i]: the server [n] has request
+    [i]: it was read whole, or a handler has it. *)
+Definition There (n : D.st) (i : nat) : Prop := i < len (D.s_lives n) \/ (i = len (D.s_lives n) /\ exists o, D.s_cur n = Some o /\ D.o_hand o = true /\ D.o_left o = true).
+Lemma final_there n e : XL.Turns n -> In e (D.s_resp n) -> D.e_final e = true -> There n (D.e_no e).
+Proof.
+  intros T I Fe. assert (L : D.e_no e < XL.given n).
+  { assert (J : In (D.e_no e) (map D.e_no (XL.finals n))) by (apply in_map; apply filter_In; auto). rewrite (XL.tu_no _ T) in J. apply in_seq in J. lia. }
+  unfold There, XL.given, D.now in *. destruct (D.s_cur n) as [o|] eqn:Eo; [|left; exact L]. destruct (XL.tu_hand _ T o Eo) as (Hs & Hh & _). destruct (D.o_left o) eqn:Lo.
+  - destruct (D.o_sent o) eqn:So; [|left; exact L]. destruct (Nat.eq_dec (D.e_no e) (len (D.s_lives n))) as [E|N]; [right|left; lia]. split; [exact E|]. exists o. split; [reflexivity|]. split; [|exact Lo]. destruct (D.o_hand o); [reflexivity|discriminate (Hs eq_refl)].
+  - left. destruct (XL.tu_held _ T o Eo) as (_ & Hl). destruct (Hl (Hh eq_refl) Lo) as (ls & l & E & _). rewrite E, length_app in *. cbn in *. destruct (D.o_sent o); lia.
+Qed.
+(** So each fact that names the request of a final response names one that its
+    server has; where the response went over the origin's connection, the
+    server has it as a message with a place ([gave_got], [passed_got]). *)
+Theorem answer_there j i n b y g : Dom j -> (jsays j (Answer Down i n) -> jsays j (Put to_client i b y g true) -> There (X.p_n (jo_px j)) n) /\ (jsays j (Answer (Up 0) i n) -> jsays j (Put answering i b y g true) -> There (jo_or j) n).
+Proof.
+  intros Do. pose proof (sized_joined _ _ _ _ _ _ (proj1 Do)) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (_ & R2). cbn [jo_or] in R2.
+  assert (G : forall s, XL.Turns s -> option_map D.e_no (nth_error (D.s_resp s) i) = Some n -> resp_at s i = Some (b, y, g, true) -> There s n).
+  { intros s T A P. unfold resp_at in P. destruct (nth_error (D.s_resp s) i) as [e|] eqn:Ee; [|discriminate A]. injection A as <-. injection P as _ _ _ Fe. exact (final_there s e T (nth_error_In _ _ Ee) Fe). }
+  split; intros A P; unfold jsays, PairFacts.jsays in A, P; cbn [says gave_for put] in A, P; (apply G; [|exact A|exact P]).
+  - exact (XL.px_turns _ _ _ (px_of _ _ _ _ _ _ (proj1 Do))).
+  - exact (origin_turns _ _ R2).
+Qed.
+Theorem gave_got j m q : Dom j -> jsays j (Answer (Up 0) m q) -> exists a z g, jsays j (Got asking q a z g true) /\ a < z.
+Proof. intros Do A. destruct (gave_cause j m q Do A) as (-> & n & a & z & a0 & z0 & b & y & _ & [_ (z1 & g & G & L & _)] & _). eauto. Qed.
+Theorem passed_got j i k m n : Dom j -> jsays j (Source i k m) -> jsays j (Answer Down i n) -> exists a z, jsays j (Got from_client n a z Complete true).
+Proof.
+  intros Do S A. destruct (passed_cause j i k m Do S) as (_ & n1 & [(a & z & a0 & z0 & [_ _ C] & _) _ _ _ F _]). assert (n1 = n) as -> by (unfold jsays, PairFacts.jsays in A, F; cbn [says] in A, F; congruence). eauto.
+Qed.
+
 (** ** The order in which it came about *)
 Theorem cause_moments h M i m n : History h M -> Dom (h M) -> jsays (h M) (Source i 0 m) -> jsays (h M) (Behalf 0 m n) -> exists a0 z0 a z b y kc kq kd kg kt ks,
   kc <= kq /\ kq <= kd /\ kd <= kg /\ kg <= kt /\ kt <= ks /\ ks <= M /\
@@ -213,6 +246,19 @@ Proof.
     destruct (X.p_cs (jo_px j')) as [|v cs] eqn:Ec; [discriminate Eu|]. injection Eu as ->. exists u, cs, q, r, r', e', t. split; [reflexivity|]. split; [exact Pa|]. destruct (response_agree _ _ _ _ _ Ct1 Ct2 Nh Ex j' (proj1 Do') (proj2 Do')) as (_ & Ag). destruct (Ag m x) as (g & Eg & [_ _ _ S6 _]); [unfold answered; rewrite Ec; exact Er|]. pose proof (proj1 (S6 _ Eb)) as ->.
     destruct (PO.pa_given _ _ _ _ _ _ _ _ _ _ Pa) as (g' & Eg' & Tg). assert (g' = g) as -> by congruence. rewrite (upto_next _ _ _ Eg), Tg, RH.resp_split, length_app in Lb. pose proof (proj1 (PO.pa_part _ _ _ _ _ _ _ _ _ _ Pa)). lia.
   - destruct (X.p_cs (jo_px j')) as [|v cs] eqn:Ec; [discriminate Eu|]. injection Eu as ->. exists u, cs, q, r, r', e', t. split; [reflexivity|]. split; [exact Pa|]. destruct (PO.pa_stands _ _ _ _ _ _ _ _ _ _ Pa u cs x f c cl Ec Et Ph Lm) as (_ & Us & _). lia.
+Qed.
+
+(** And it had taken them as octets of that response: they are in its record,
+    and not only behind its place in the buffer. *)
+Theorem body_consumed j i m : Dom j -> In (i, Some (0, m)) (X.p_src (jo_px j)) -> exists b q r r' e t, jsays j (Put answering m b (upto (D.s_resp (jo_or j)) (S m)) Complete true) /\ PO.PassAs hostv (jo_px j) (D.s_resp (jo_or j)) i m q r r' e t /\
+  forall x, x < len (RH.resp_head r) + t -> jsays j (Consumed answering (b + x)).
+Proof.
+  intros Do I. destruct (body_read j i m Do I) as (u & cs & q & r & r' & e & t & Ec & Pa & Le). destruct (passed_cause j i 0 m Do I) as (_ & n & [_ _ _ (b & y & y1 & g & Pt & Gt & _ & _ & Ey) _ _]).
+  pose proof Pt as P1. unfold jsays, PairFacts.jsays in P1. cbn [says put] in P1. unfold resp_at in P1. destruct (nth_error (D.s_resp (jo_or j)) m) as [g0|] eqn:Eg; [|discriminate P1]. injection P1 as Eb Ey' _ _.
+  exists b, q, r, r', e, t. split; [rewrite Ey'; exact Pt|]. split; [exact Pa|]. intros x L. unfold jsays, PairFacts.jsays. cbn [says]. apply in_msg_is. exists m, b, y1, g, true. split; [exact Gt|]. split; [lia|].
+  destruct (PO.pa_given _ _ _ _ _ _ _ _ _ _ Pa) as (g1 & Eg1 & Tg). assert (g1 = g0) as -> by congruence. pose proof (proj1 (PO.pa_part _ _ _ _ _ _ _ _ _ _ Pa)) as Lt.
+  unfold jsays, PairFacts.jsays in Gt. cbn [says got] in Gt. unfold on_conn in Gt. rewrite Ec in Gt. cbn [nth_error] in Gt. unfold rd_at in Gt. destruct (nth_error (X.u_rd u) m) as [rd|]; [|discriminate Gt]. cbn [option_map] in Gt. injection Gt as _ Ez Eg2 _. destruct (X.r_end rd) as [z|]; [|lia].
+  rewrite (Ey (eq_sym Eg2)), <- Ey', (upto_next _ _ _ Eg), Tg, RH.resp_split, length_app. lia.
 Qed.
 
 (** ** What a message is *)

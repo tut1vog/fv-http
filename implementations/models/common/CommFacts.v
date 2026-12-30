@@ -12,7 +12,9 @@
       its writer has made it ([Generated]), and put it on the connection
       ([Written]); the network has brought it ([Delivered]); the reader's
       program has it ([Arrived]); and has taken it as part of a message
-      ([Consumed]).
+      ([Consumed]).  This last is said of one octet, and of a message that has it:
+      that a reader went on in its buffer is not enough.  One that it took away
+      and that is in no message is [Dropped].
     - A message has a number on its line, for its writer ([Put]) and for its
       reader ([Got]).  That the two numbers mean the same is not said.
     - [Decided]: the reader holds that the message ends at this place.  This is
@@ -34,11 +36,12 @@ Record line := Line { ln_conn : conn; ln_way : way }.
 Inductive grade := SoFar | Complete | GivenUp.
 
 Inductive cfact :=
-| Generated (l : line) (n : nat)           (* at least so many octets: these five *)
+| Generated (l : line) (n : nat)           (* at least so many octets: these four *)
 | Written (l : line) (n : nat)
 | Delivered (l : line) (n : nat)
 | Arrived (l : line) (n : nat)
-| Consumed (l : line) (n : nat)
+| Consumed (l : line) (p : nat)            (* the octet at [p], as a part of a message *)
+| Dropped (l : line) (p : nat)             (* that one was taken away, and is in no message *)
 | Put (l : line) (i a z : nat) (g : grade) (fin : bool)   (* its writer has made message [i], from [a] to [z] *)
 | Got (l : line) (i a z : nat) (g : grade) (fin : bool)   (* its reader took from [a] to [z] for message [i] *)
 | Decided (l : line) (i a z : nat)         (* and holds that [i], from [a], ends at [z] *)
@@ -49,7 +52,7 @@ Inductive cfact :=
 | SelfMade (i : nat)                       (* or by the proxy itself *)
 | Shuts (l : line).
 
-Definition Lasting (f : cfact) : bool := match f with Consumed _ _ | Decided _ _ _ _ => false | Put _ _ _ _ g _ | Got _ _ _ _ g _ => match g with SoFar => false | _ => true end | _ => true end.
+Definition Lasting (f : cfact) : bool := match f with Consumed _ _ | Dropped _ _ | Decided _ _ _ _ => false | Put _ _ _ _ g _ | Got _ _ _ _ g _ => match g with SoFar => false | _ => true end | _ => true end.
 
 (** Facts can be compared, so a moment can be looked for. *)
 Lemma grade_dec (a b : grade) : {a = b} + {a <> b}. Proof. decide equality. Qed.

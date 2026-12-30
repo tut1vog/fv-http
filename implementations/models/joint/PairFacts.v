@@ -89,6 +89,17 @@ Definition put (l : line) (i : nat) : option span := match l with
 Definition got (l : line) (i : nat) : option span := match l with
   | Line Down ToServer => req_at cd1 (X.p_n p) i | Line Down ToClient => None
   | Line (Up 0) ToServer => req_at cd2 s i | Line (Up _) ToServer => None | Line (Up k) ToClient => on_conn p k None (fun u => rd_at u i) end.
+(** An octet in a message, and one that was taken away without a message: what
+    lies behind a response in the buffer when nginx forgets it
+    ([NgxProxy.PLeave]), and what a server reads after it is done with the
+    connection ([NgxSide.NLost]). *)
+Definition count (l : line) : nat := match l with
+  | Line Down ToServer => S (len (D.s_lives (X.p_n p))) | Line (Up 0) ToServer => S (len (D.s_lives s)) | Line (Up k) ToClient => on_conn p k 0 (fun u => len (X.u_rd u)) | _ => 0 end.
+Definition in_msg (l : line) (q : nat) : bool := existsb (fun i => match got l i with Some (a, z, _, _) => (a <=? q) && (q <? z) | None => false end) (seq 0 (count l)).
+Definition lost_at (n : D.st) (q : nat) : bool := existsb (fun e => match e with D.Lost a b => (a <=? Z.of_nat q)%Z && (Z.of_nat q <? b)%Z | _ => false end) (D.s_octs n).
+Definition dropped (l : line) (q : nat) : bool := match l with
+  | Line Down ToServer => lost_at (X.p_n p) q | Line (Up 0) ToServer => lost_at s q
+  | Line (Up k) ToClient => (q <? on_conn p k 0 X.u_used) && negb (in_msg l q) | _ => false end.
 Definition decided (l : line) (i : nat) : option (nat * nat) := match l with
   | Line Down ToServer => req_end cd1 (X.p_n p) i | Line Down ToClient => None
   | Line (Up 0) ToServer => req_end cd2 s i | Line (Up _) ToServer => None | Line (Up k) ToClient => on_conn p k None (fun u => rd_end p k u i) end.
@@ -99,15 +110,35 @@ Definition shuts (l : line) : bool := match l with
   | Line Down ToServer => false | Line Down ToClient => D.s_shut (X.p_n p)
   | Line (Up k) ToServer => on_conn p k false (fun u => negb (X.u_open u)) | Line (Up 0) ToClient => D.s_shut s | Line (Up _) ToClient => false end.
 Definition says (f : cfact) : Prop := match f with
-  | Generated l n => n <= gen l | Written l n => n <= wrote l | Delivered l n => n <= brought l | Arrived l n => n <= arrived l | Consumed l n => n <= used l
+  | Generated l n => n <= gen l | Written l n => n <= wrote l | Delivered l n => n <= brought l | Arrived l n => n <= arrived l
+  | Consumed l q => in_msg l q = true | Dropped l q => dropped l q = true
   | Put l i a z g fin => put l i = Some (a, z, g, fin) | Got l i a z g fin => got l i = Some (a, z, g, fin) | Decided l i a z => decided l i = Some (a, z)
   | Answer x i j => gave_for x i = Some j | Paired x i j => took_for x i = Some j | Behalf k j n => sent_for k j = Some n
   | Source i k m => In (i, Some (k, m)) (X.p_src p) | SelfMade i => In (i, None) (X.p_src p) | Shuts l => shuts l = true end.
 Theorem says_dec f : says f \/ ~ says f.
 Proof.
   destruct f; cbn [says]; first [apply ospan_dec|apply opair_dec|apply onat_dec|apply src_dec|idtac].
-  1-5: match goal with |- ?a <= ?b \/ _ => destruct (Nat.le_gt_cases a b); [left; assumption|right; lia] end.
-  destruct (shuts l); [left; reflexivity|right; discriminate].
+  1-4: match goal with |- ?a <= ?b \/ _ => destruct (Nat.le_gt_cases a b); [left; assumption|right; lia] end.
+  all: match goal with |- ?b = true \/ _ => destruct b; [left; reflexivity|right; discriminate] end.
+Qed.
+Lemma got_count l i x : got l i = Some x -> i < count l.
+Proof.
+  assert (Rq : forall cd n, req_at cd n i = Some x -> i < S (len (D.s_lives n))).
+  { intros cd n H. unfold req_at in H. destruct (nth_error (D.s_lives n) i) eqn:E; [assert (i < len (D.s_lives n)) by (apply nth_error_Some; congruence); lia|]. destruct (Nat.eqb_spec i (len (D.s_lives n))); [lia|discriminate H]. }
+  destruct l as [[|[|k]] []]; cbn [got count]; intros H; try discriminate H; try exact (Rq _ _ H);
+    (unfold on_conn in *; destruct (nth_error (X.p_cs p) _) as [u|]; [|discriminate H]; unfold rd_at in H; apply nth_error_Some; destruct (nth_error (X.u_rd u) i); [discriminate|discriminate H]).
+Qed.
+Theorem in_msg_is l q : in_msg l q = true <-> exists i a z g fin, got l i = Some (a, z, g, fin) /\ a <= q < z.
+Proof.
+  unfold in_msg. rewrite existsb_exists. split.
+  - intros (i & _ & H). destruct (got l i) as [[[[a z] g] fin]|] eqn:G; [|discriminate H]. apply andb_true_iff in H as (A & Z). apply Nat.leb_le in A. apply Nat.ltb_lt in Z. exists i, a, z, g, fin. split; [exact G|split; assumption].
+  - intros (i & a & z & g & fin & G & A & Z). exists i. split; [apply in_seq; pose proof (got_count _ _ _ G); lia|]. rewrite G. apply andb_true_iff. split; [apply Nat.leb_le; exact A|apply Nat.ltb_lt; exact Z].
+Qed.
+(** On a line from a server, what the proxy took away is in a message or was
+    dropped, and not both.  [used] alone tells neither. *)
+Theorem away_split k q : let l := Line (Up k) ToClient in q < used l -> (says (Consumed l q) /\ ~ says (Dropped l q)) \/ (~ says (Consumed l q) /\ says (Dropped l q)).
+Proof.
+  intros l L. cbn [says]. assert (E : dropped l q = negb (in_msg l q)) by (unfold l in *; destruct k; cbn [used dropped] in *; apply Nat.ltb_lt in L; rewrite L; reflexivity). rewrite E. destruct (in_msg l q); [left|right]; split; cbn; congruence.
 Qed.
 End SAYS.
 
@@ -172,13 +203,19 @@ Proof.
 Qed.
 Lemma eat_some n a m y f' c : X.eat (X.FLen n) a m y f' -> X.dress c y <> [].
 Proof. intros H. inversion H as [n0 x z Ne L| | | |]; subst. destruct x as [|b x]; [destruct (Ne eq_refl)|]. destruct c; cbn; [discriminate|]. intros Q. apply app_eq_nil in Q as (_ & Q). discriminate Q. Qed.
+Lemma done_there j u k x cl : Dom j -> nth_error (X.p_cs (jo_px j)) k = Some u -> X.p_tx (jo_px j) = Some x -> X.t_ph x = X.TDone k cl -> X.there u = [].
+Proof.
+  intros Do Eu Et Ph. pose proof (fed _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ (proj1 Do))) as Fd. unfold Fed in Fd. cbn [jo_px jo_or] in Fd. destruct (X.p_cs (jo_px j)) as [|v cs] eqn:Ec; [destruct k; discriminate Eu|]. destruct k as [|k].
+  - injection Eu as ->. exact (done_clean _ _ _ _ _ Ct1 Ct2 Nh Ex j u cs x cl Do Ec Et Ph).
+  - destruct Fd as (_ & Fo). rewrite Forall_forall in Fo. exact (there_nil _ (Fo _ (nth_error_In cs k Eu))).
+Qed.
 (** A connection that the proxy has closed is left as it is: nothing is read
     from it or written to it any more. *)
 Record Still (u u' : X.uconn) : Prop := mkStill { st_open : X.u_open u' = false; st_used : X.u_used u' = X.u_used u; st_rd : X.u_rd u' = X.u_rd u; st_wire : X.u_wire u' = X.u_wire u; st_got : X.u_got u' = X.u_got u; st_att : X.u_att u' = X.u_att u }.
 Theorem closed_stays (j j' : Jt) k u : Dom j -> Step j j' -> nth_error (X.p_cs (jo_px j)) k = Some u -> X.u_open u = false -> exists u', nth_error (X.p_cs (jo_px j')) k = Some u' /\ Still u u'.
 Proof.
   intros Do St Eu Cu. assert (Sr : Still u u) by (split; auto). assert (Sc : Still u (X.closed u)) by (split; auto). destruct (step_px _ _ _ _ j j' St) as [->|S]; [exists u; auto|]. pose proof (px_of _ _ _ _ _ _ (proj1 Do)) as R1. clear St.
-  pose proof (XL.px_runs _ _ _ R1) as Ru. pose proof (body_first j) as Bf. pose proof (no_hint j) as Nh1. destruct j as [c p r s]. cbn [jo_px] in *. generalize dependent (jo_px j'). clear j'. intros p' S.
+  pose proof (XL.px_runs _ _ _ R1) as Ru. pose proof (body_first j) as Bf. pose proof (no_hint j) as Nh1. pose proof (done_there j) as Dt. destruct j as [c p r s]. cbn [jo_px] in *. generalize dependent (jo_px j'). clear j'. intros p' S.
   assert (Set1 : forall i y v, nth_error (X.p_cs p) i = Some y -> (k = i -> y = u -> Still u v) -> exists u', nth_error (X.setn i v (X.p_cs p)) k = Some u' /\ Still u u').
   { intros i y v F H. destruct (XL.setn_nth i k y u v _ F Eu) as [(_ & G)|(-> & -> & G)]; eauto. }
   assert (Sh : forall x, X.p_tx p = Some x -> X.tx_on (X.p_tx p) = Some k -> D.s_shut (X.p_n p) = true) by (intros x Ex0 T; exact (proj2 (XL.cr_on _ _ _ (Ru _ _ Eu) x Ex0 T) Cu)).
@@ -194,6 +231,7 @@ Proof.
     + rewrite app_nil_r in H1. destruct H1 as [(Z0 & _)|(_ & Pc)]; [destruct (eat_some _ _ _ _ _ _ H0 Z0)|]. rewrite (XL.shut_still cd1 _ _ (XL.MPiece _ _ _ _ _ Pc)) in X. discriminate X.
   - refine (Set1 _ _ _ H _). intros -> ->. pose proof (Sh _ eq_refl eq_refl) as X. rewrite (XL.shut_still cd1 _ _ (XL.MPiece _ _ _ _ _ H1)) in X. discriminate X.
   - refine (Set1 _ _ _ H _). intros _ ->. exact Sc.
+  - refine (Set1 _ _ _ H _). intros -> ->. split; cbn [X.emptied X.reads X.u_open X.u_used X.u_rd X.u_wire X.u_got X.u_att]; auto. rewrite (Dt _ _ _ _ Do H eq_refl eq_refl). apply Nat.add_0_r.
   - refine (Set1 _ _ _ H _). intros _ ->. exact Sc.
   - refine (Set1 _ _ _ H0 _). intros _ ->. exact Sc.
   - refine (Set1 _ _ _ H _). intros _ ->. exact Sc.
@@ -216,6 +254,7 @@ Proof.
   - refine (Set1 _ _ _ H Eu' _). intros _ -> <-. cbn in Cl'. congruence.
   - refine (Set1 _ _ _ H Eu' _). intros -> -> <-. destruct (Bf _ _ _ _ _ _ Do eq_refl eq_refl H) as (_ & n0 & Q). discriminate Q.
   - refine (Set1 _ _ _ H Eu' _). intros _ -> <-. reflexivity.
+  - refine (Set1 _ _ _ H Eu' _). intros _ -> <-. cbn in Cl'. congruence.
   - refine (Set1 _ _ _ H Eu' _). intros _ -> <-. reflexivity.
   - refine (Set1 _ _ _ H0 Eu' _). intros _ -> <-. reflexivity.
   - refine (Set1 _ _ _ H Eu' _). intros _ -> <-. reflexivity.
@@ -256,7 +295,7 @@ Proof.
   { intros k i z. apply OnS. intros u u' _ _ [_ _ _ _ Ur] Q. destruct (nth_error (X.u_rd u) i) as [r0|] eqn:Er; [|discriminate Q]. destruct (Ur _ _ Er) as (r1 & -> & _ & _ & Rf & _). cbn in *. congruence. }
   assert (Clo : forall k, on_conn p k false (fun u => negb (X.u_open u)) = true -> on_conn p' k false (fun u => negb (X.u_open u)) = true).
   { intros k Q. unfold on_conn in *. destruct (nth_error (X.p_cs p) k) as [u|] eqn:E; [|discriminate Q]. destruct (A2 _ _ E) as (u' & -> & [_ _ _ Uo _]). apply negb_true_iff in Q. rewrite (Uo Q). reflexivity. }
-  destruct f as [l n|l n|l n|l n|l n|l i a z g fin|l i a z g fin|l i a z|x i m|x i m|k m n|i k m|i|l]; cbn [Lasting] in La; try discriminate La; cbn [says] in *;
+  destruct f as [l n|l n|l n|l n|l n|l n|l i a z g fin|l i a z g fin|l i a z|x i m|x i m|k m n|i k m|i|l]; cbn [Lasting] in La; try discriminate La; cbn [says] in *;
     try (destruct l as [[|[|k]] []]); try (destruct x as [|[|k]]); cbn [gen wrote brought arrived put got gave_for took_for shuts] in *; unfold sent_for in *; try discriminate X; try lia;
     try (exact (more_in _ _ _ A3 X)); try (exact (Num _ _ _ _ A4 X)); try (exact (Num _ _ _ _ B2 X)); try (exact (ro_shut _ _ A4 X)); try (exact (ro_shut _ _ B2 X));
     try (refine (OnN _ _ _ _ X); intros u u' [Ug Uw Ua Uo Ur]; cbn; try exact (more_len _ _ Ug); try exact (more_len _ _ Uw); exact (Wh _ _ Ua)); try exact (Clo _ X); try exact (Fors _ _ _ X); try exact (Atts _ _ _ _ _ X).
@@ -357,6 +396,13 @@ Proof.
   - unfold on_conn. destruct (X.p_cs p) as [|u cs] eqn:Ec; cbn [nth_error]; [lia|]. destruct (stages _ _ _ _ _ Ct1 Ct2 Nh Ex j u cs Do Ec) as (S1 & _). exact S1.
 Qed.
 
+Theorem consumed_arrived j w q : Dom j -> Goes_on (jo_or j) -> jsays j (Consumed (Line (Up 0) w) q) -> jsays j (Arrived (Line (Up 0) w) (S q)).
+Proof.
+  intros Do Go H. unfold jsays in *. cbn [says] in *. apply in_msg_is in H as (i & a & z & g & fin & G & L). pose proof (lined_up j w Do Go) as (U & _). cbv zeta in U. destruct w.
+  - destruct (got_is_put_req _ _ _ _ _ _ Do Go G) as (z' & _ & _ & _ & A & _). cbn [arrived]. lia.
+  - destruct (got_is_put_resp _ _ _ _ _ _ Do G) as (z' & _ & _ & _ & A & _). lia.
+Qed.
+
 (** ** The decision where a message ends *)
 Lemma body_one j k u x f c cl m r : Dom j -> nth_error (X.p_cs (jo_px j)) k = Some u -> X.p_tx (jo_px j) = Some x -> X.t_ph x = X.TBody k f c cl -> nth_error (X.u_rd u) m = Some r -> X.r_end r = None -> S m = len (X.u_rd u).
 Proof.
@@ -401,7 +447,7 @@ Proof.
   assert (Le : forall l e, nth_error l i = None -> nth_error (X.fin_at l e) i = None) by (intros l e Q; apply nth_error_None; rewrite fin_len; apply nth_error_None; exact Q).
   destruct S; unfold on_conn, rd_end in H, H' |- *; cbn [X.p_cs X.p_n X.p_tx] in *; try congruence.
   Ltac here k Hk H H' := let Q := fresh in destruct (Nat.eq_dec 0 k) as [<-|Q]; [rewrite (XF.setn_at _ _ _ _ Hk) in H'; rewrite Hk in H|rewrite XF.setn_off in H' by exact Q].
-  all: match goal with Hk : nth_error ?cs ?k = Some _ |- _ => here k Hk H H' | _ => idtac end; cbn [X.closed X.asks X.reads X.u_rd X.u_used X.t_ph] in H, H'.
+  all: match goal with Hk : nth_error ?cs ?k = Some _ |- _ => here k Hk H H' | _ => idtac end; cbn [X.emptied X.closed X.asks X.reads X.u_rd X.u_used X.t_ph] in H, H'.
   all: try (destruct (nth_error cs 0) as [u0|]; [|discriminate H']).
   Ltac fin i H H' := match type of H with context [nth_error ?l i] => let r0 := fresh in destruct (nth_error l i) as [r0|]; try discriminate H'; destruct (X.r_end r0); congruence end.
   all: try solve [fin i H H'].
@@ -466,18 +512,18 @@ Qed.
 Definition Reads_on (h : nat -> Jt) (M : nat) : Prop := forall k, k <= M -> Goes_on (jo_or (h k)).
 (** An octet that was taken as part of a message has its five moments, in
     this order. *)
-Theorem octet_moments h M w n : History h M -> Dom (h M) -> Reads_on h M -> let l := Line (Up 0) w in Fact h M (Consumed l n) ->
-  exists g wr d a c, g <= wr /\ wr <= d /\ d <= a /\ a <= c /\ c <= M /\ Since jsays h g (Generated l n) /\ Since jsays h wr (Written l n) /\ Since jsays h d (Delivered l n) /\ Since jsays h a (Arrived l n) /\ Since jsays h c (Consumed l n).
+Theorem octet_moments h M w q : History h M -> Dom (h M) -> Reads_on h M -> let l := Line (Up 0) w in Fact h M (Consumed l q) ->
+  exists g wr d a c, g <= wr /\ wr <= d /\ d <= a /\ a <= c /\ c <= M /\ Since jsays h g (Generated l (S q)) /\ Since jsays h wr (Written l (S q)) /\ Since jsays h d (Delivered l (S q)) /\ Since jsays h a (Arrived l (S q)) /\ Since jsays h c (Consumed l q).
 Proof.
-  intros H Do Go l X. assert (Ln : forall k, k <= M -> let j := h k in used cd1 cd2 (jo_px j) (jo_or j) l <= arrived (jo_px j) (jo_or j) l /\ arrived (jo_px j) (jo_or j) l <= brought (jo_px j) (jo_net j) (jo_or j) l /\
-    brought (jo_px j) (jo_net j) (jo_or j) l <= wrote (jo_client j) (jo_px j) (jo_or j) l /\ wrote (jo_client j) (jo_px j) (jo_or j) l <= gen (jo_client j) (jo_px j) (jo_or j) l) by (intros k K; exact (lined_up (h k) w (hist_dom h M H Do k K) (Go k K))).
+  intros H Do Go l X. assert (Ln : forall k, k <= M -> let j := h k in arrived (jo_px j) (jo_or j) l <= brought (jo_px j) (jo_net j) (jo_or j) l /\
+    brought (jo_px j) (jo_net j) (jo_or j) l <= wrote (jo_client j) (jo_px j) (jo_or j) l /\ wrote (jo_client j) (jo_px j) (jo_or j) l <= gen (jo_client j) (jo_px j) (jo_or j) l) by (intros k K; exact (sent_up (h k) w (hist_dom h M H Do k K))).
   assert (Nx : forall f g k, k <= M -> Since jsays h k f -> (forall i, i <= M -> jsays (h i) f -> jsays (h i) g) -> exists k', k' <= k /\ Since jsays h k' g).
   { intros f g k K S I. destruct (since_some jsays h k g (fun s => says_dec _ _ _ _ _ _ g)) as (k' & K' & S'); [exists k; split; [lia|exact (I k K (proj1 S))]|]. eauto. }
   destruct (fact_moment _ _ _ X) as (c & Kc & Sc & _).
-  destruct (Nx _ (Arrived l n) c Kc Sc) as (a & Ka & Sa); [intros i I; cbn [jsays says]; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
-  destruct (Nx _ (Delivered l n) a ltac:(lia) Sa) as (d & Kd & Sd); [intros i I; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
-  destruct (Nx _ (Written l n) d ltac:(lia) Sd) as (wr & Kw & Sw); [intros i I; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
-  destruct (Nx _ (Generated l n) wr ltac:(lia) Sw) as (g & Kg & Sg); [intros i I; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
+  destruct (Nx _ (Arrived l (S q)) c Kc Sc) as (a & Ka & Sa); [intros i I C; exact (consumed_arrived (h i) w q (hist_dom h M H Do i I) (Go i I) C)|].
+  destruct (Nx _ (Delivered l (S q)) a ltac:(lia) Sa) as (d & Kd & Sd); [intros i I; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
+  destruct (Nx _ (Written l (S q)) d ltac:(lia) Sd) as (wr & Kw & Sw); [intros i I; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
+  destruct (Nx _ (Generated l (S q)) wr ltac:(lia) Sw) as (g & Kg & Sg); [intros i I; unfold jsays; cbn [says]; pose proof (Ln i I); cbv zeta in *; lia|].
   exists g, wr, d, a, c. do 5 (split; [assumption|]). auto 10.
 Qed.
 (** The end of a message was decided at one moment; no other end was ever

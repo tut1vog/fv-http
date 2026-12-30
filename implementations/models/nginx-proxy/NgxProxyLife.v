@@ -239,6 +239,7 @@ Proof.
   - refine (runs_set _ _ _ _ _ _ _ _ _ _ R H Mv _ _); [intros j N; cbn; split; congruence|]. intros [A _]. split; [intros y E; discriminate E|]. intros _. destruct (A _ eq_refl eq_refl) as (A1 & _). split; [discriminate|]. right. right. exact (rest_fin _ _ A1).
   - refine (runs_set _ _ _ _ _ _ _ _ _ _ R H Mv _ _); [intros j N; cbn; split; congruence|]. intros [A _]. split; [intros y E; discriminate E|]. intros _. destruct (A _ eq_refl eq_refl) as (A1 & _). split; [discriminate|]. right. left. exact A1.
   - intros j v F. destruct (R j v F) as [A B]. split; [intros y E; discriminate E|]. intros _. destruct (Nat.eq_dec j k) as [->|N]; [|apply B; cbn; congruence]. destruct (A _ eq_refl eq_refl) as (A1 & _). split; [auto|right; right; exact A1].
+  - (* kept, and what was left dropped *) refine (runs_set _ _ _ _ _ _ _ _ _ _ R H Mv _ _); [intros j N; cbn; split; congruence|]. intros [A _]. split; [intros y E; discriminate E|]. intros _. destruct (A _ eq_refl eq_refl) as (A1 & _). split; [intros _; exact A1|]. right. right. exact A1.
   - refine (runs_set _ _ _ _ _ _ _ _ _ _ R H Mv _ _); [intros j N; cbn; split; congruence|]. intros [A _]. split; [intros y E; discriminate E|]. intros _. destruct (A _ eq_refl eq_refl) as (A1 & _). split; [discriminate|]. right. right. exact A1.
   - (* idle *) intros j v F. destruct (setn_find _ _ _ _ _ _ H0 F) as [(-> & ->)|(N & G)]; [|destruct (R _ _ G) as [A0 B0]; split; [exact A0|exact B0]]. destruct (R _ _ H0) as [_ B]. split; [intros y _ T; contradiction|]. intros _. split; [discriminate|]. exact (proj2 (B H)).
   - refine (runs_set _ _ _ _ _ _ _ _ _ _ R H Mv _ _); [intros j N; cbn; split; congruence|]. intros [A _]. split; [intros y _ T; discriminate T|]. intros _. destruct (A _ eq_refl eq_refl) as (A1 & _). split; [discriminate|]. left. exact A1.
@@ -339,6 +340,7 @@ Proof.
     + exact (drop_same _ _ _ eq_refl eq_refl Op D).
   - refine (Set1 _ _ _ H _). intros -> ->. destruct (cr_on _ _ _ (Ru _ _ E) _ eq_refl eq_refl) as (_ & X). specialize (X Op). cbn in X. rewrite (shut_still cd _ _ (MPiece _ _ _ _ _ H1)) in X. discriminate X.
   - refine (Set1 _ _ _ H _). intros _ ->. exact (drop_same u (closed u) i eq_refl eq_refl eq_refl D).
+  - refine (Set1 _ _ _ H _). intros _ ->. exact (drop_same u (emptied u) i eq_refl eq_refl Op D).
   - refine (Set1 _ _ _ H _). intros _ ->. exact (drop_same u (closed u) i eq_refl eq_refl eq_refl D).
   - refine (Set1 _ _ _ H0 _). intros _ ->. exact (drop_same u (closed u) i eq_refl eq_refl eq_refl D).
   - refine (Set1 _ _ _ H _). intros _ ->. exact (drop_same u (closed u) i eq_refl eq_refl eq_refl D).
@@ -541,6 +543,7 @@ Proof.
   - destruct (Piece _ _ _ _ _ _ _ _ _ eq_refl eq_refl H H0) as (i & mm & e & e1 & l & r & I & F & U & U1 & X & Q & -> & G & N & Fr). split; [|intros y0 k0 f0 c0 cl0 E; discriminate E].
     refine (src_change _ _ _ _ _ _ _ _ _ _ _ _ I F X G (fr_last _ _ u (closed u) _ r _ H Q Q Fr) _ A). rewrite N, U1. split; congruence.
   - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ _ _); [tauto|tauto|discriminate].
+  - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ (fr_same _ _ _ _ H _) _); [tauto|reflexivity|discriminate].
   - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ (fr_same _ _ _ _ H _) _); [tauto|reflexivity|discriminate].
   - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ (fr_same _ _ _ _ H0 _) _); [tauto|reflexivity|eauto].
   - refine (Quiet _ _ _ eq_refl eq_refl eq_refl eq_refl _ (fr_same _ _ _ _ H _) _); [tauto|reflexivity|]. intros y0 k0 f0 c0 cl0 [= <-] E. discriminate E.

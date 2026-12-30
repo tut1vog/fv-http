@@ -35,7 +35,7 @@
 
 **审计发现一（已修正）。** 模型原来规定 `POST`、`LOCK`、`PATCH` 在缓存连接上失败后一律不重试。源码只在 `u->request_sent` 为 1 时才这样限制（U 4701–4705）；取用连接后、写请求之前就发现连接已坏（U 2185–2188）时，这些方法也会重试。`NgxProxy.PRetry` 现在允许一个字节都没有写出时的重试。这是放宽，所有已有定理不改陈述仍然成立。
 
-**审计发现二（登记为 DELTA-O19）。** 对没有正文的响应（`HEAD`、204、304），源码在写出头部之后直接结束（U 3322–3332、3496–3499），已随头部读入缓冲区的多余字节不会被检查。模型的 `NgxProxy.PKeep` 要求没有余下的字节，所以比程序窄。对 nginx 源站这没有影响：`ReuseAgree.done_clean` 证明，在执行域内代理用完一条响应时，它之后没有任何字节。换成会给 `HEAD` 响应附上正文的源站，就需要先放宽模型。
+**审计发现二（登记为 DELTA-O19）。** 对没有正文的响应（`HEAD`、204、304），源码在写出头部之后直接结束（U 3322–3332、3496–3499），已随头部读入缓冲区的多余字节不会被检查。模型的 `NgxProxy.PKeep` 要求没有余下的字节，所以比程序窄（后来由 [`delta-iii-a.md`](delta-iii-a.md#delta45) 的 `NgxProxy.PLeave` 补上）。对 nginx 源站这没有影响：`ReuseAgree.done_clean` 证明，在执行域内代理用完一条响应时，它之后没有任何字节。
 
 <a id="delta22"></a>
 ## 三、两个事务的见证（DELTA22、DELTA23、F07）
@@ -192,12 +192,12 @@ nginx 源站的语义由 DELTA 维护，IV 引用。IV 的 HAProxy 接 nginx 研
 
 | 编号 | 内容 |
 | --- | --- |
-| DELTA-O19 | 没有正文的响应之后若有多余字节，模型不允许保持连接，源码不检查。在本域内不会发生（`ReuseAgree.done_clean`）；接其他源站之前要先放宽 `NgxProxy.PKeep` |
-| DELTA-O20 | 事务结算时，源站可能还没有读完那个请求。没有给出“最终会读完”的结论，按裁决也不作为验收要求；要补充的是代理结算、源站完成、源站放弃这几种状态的区分（DELTA46） |
-| DELTA-O21 | 源站在头部没有读完时不会拒绝代理的请求，这一点没有证明，是 `PartRead.part_request` 的条件 |
+| DELTA-O19 | 已由 [`delta-iii-a.md`](delta-iii-a.md#delta45) 关闭（`NgxProxy.PLeave`）。原内容：没有正文的响应之后若有多余字节，模型不允许保持连接，源码不检查。在本域内不会发生（`ReuseAgree.done_clean`） |
+| DELTA-O20 | 已由 [`delta-iii-a.md`](delta-iii-a.md#delta46) 关闭：角色各自的结束状态分开定义（`RoleEnds`、`NgxEnds`）。原内容：事务结算时，源站可能还没有读完那个请求。“最终会读完”不成立，也不要求 |
+| DELTA-O21 | 已由 [`delta-iii-a.md`](delta-iii-a.md#delta47) 关闭：`PartAll.part_every` 不需要这个条件。源站的解析器会不会拒绝，改登记为 DELTA-O31。原内容：源站在头部没有读完时不会拒绝代理的请求，这一点没有证明，是 `PartRead.part_request` 的条件 |
 | DELTA-O22 | 重试后在另一条上游连接上的尝试，与源站的对应没有结论（受 DELTA-O9 限制） |
 | DELTA-O23 | 响应写给客户端之后是否到达、客户端如何读取，没有模型 |
 
-按裁决，O19、O20、O21 优先处理，归 DELTA-III-A；O22 在建立多连接执行之后处理；O23 与 IV、HF-X 协调。
+按裁决，O19、O20、O21 优先处理，归 DELTA-III-A，已关闭；O22 在建立多连接执行之后处理；O23 与 IV、HF-X 协调。
 
 `PassOn.Chain` 的第 3 环是条件式的：只有源站已经读完请求 $m$ 时，才说它与代理的请求相同。提前响应时，源站正在处理的请求由 `PartRead.part_handed` 描述，两者还没有合成一条因果事实，留给 DELTA36。

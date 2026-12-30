@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DELTA-I (docs/delta-i.md), DELTA-II-A (docs/delta-ii-a.md), DELTA-II-B
-# (docs/delta-ii-b.md) and DELTA-II-C (docs/delta-ii-c.md): the independent role
-# models in
+# (docs/delta-ii-b.md), DELTA-II-C (docs/delta-ii-c.md) and DELTA-III-A
+# (docs/delta-iii-a.md): the independent role models in
 # implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint:
 # - nothing outside the directory loads them, and only joint/ names IV's or
@@ -15,8 +15,8 @@
 #   implementation ([Print All Dependencies]), whatever is loaded;
 # - joint/ is asked the same and must be found to use both, so that the check is
 #   not empty;
-# - the theorems between nginx and nginx (DELTA-II-A, DELTA-II-B, DELTA-II-C)
-#   use no constant of a file with a security definition;
+# - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A) use no
+#   constant of a file with a security definition;
 # - of the files here only joint/PairSD.v and its witness name SD 2.0, and no
 #   other file loads these two;
 # - every result is closed under the global context (no Admitted, no axioms).
@@ -78,14 +78,16 @@ ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files loa
   for c in "$@"; do echo "Print All Dependencies $(lib_of "$s").$c."; done >> "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out" 2> "$tmp/$name.err" || { cat "$tmp/$name.err" >&2; exit 1; }
 }
-ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxNormal.origin_normal
+ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxOrigin.unmodified_text NgxNormal.origin_normal \
+  NgxRefuse.nginx_wide NgxRefuse.refused_split NgxRefuse.wide_grows NgxEnds.one_end NgxEnds.last_ends NgxRefuseNormal.refused_400 NgxRefuseNormal.refused_head NgxRefuseNormal.served_nine
 ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
 ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits \
   ReuseAgree.reuse_settled ReuseAgree.reuse_moment ReuseAgree.done_clean ReuseAgree.origin_conserved PartRead.part_response PartRead.part_request PartRead.part_handed PassOn.passed_on PassOn.passed_same PassOn.passed_apart PairTwo.two_exchanges PairTwo.two_fit \
-  PairFacts.lined_up PairFacts.octet_moments PairFacts.decided_right PairFacts.decided_moment PairFacts.lasting_along PairCause.gave_cause PairCause.passed_cause PairCause.cause_moments PairCause.body_read PairCause.start_one \
+  RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer \
+  PairFacts.lined_up PairFacts.octet_moments PairFacts.decided_right PairFacts.decided_moment PairFacts.lasting_along PairFacts.away_split PairCause.answer_there PairCause.body_consumed PairCause.gave_cause PairCause.passed_cause PairCause.cause_moments PairCause.body_read PairCause.start_one \
   PairStop.shut_for_ever PairStop.broken_never_whole PairStop.given_up_from
 python3 - "$tmp" <<'PY'
 import glob, os, re, sys
