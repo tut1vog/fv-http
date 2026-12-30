@@ -206,3 +206,23 @@ H₁ 下，决定时判定的 S₂ 在 MUST、SHOULD 两层和两种客户端上
 ### `theories/HSDWireSem.v`
 
 `rbody_nil`、`octets_head_empty`、`close_head_empty`、`gen_text`、`wire_sem`、`h1_is_wire`、`wire_only`。
+
+<!-- entry results-main 1880 -->
+- **HSD-IV-A（用户评审通过）：HTTP/1.1 的 S₂ + H₁ 在 SD 2.1 下是有条件的 YES。** 在没有代理的一条 HTTP/1.1 连接上，SD 2.1 的判定是 `TRRelay.Desync_on (TRLinks.pledge1 …)`，执行是 `TRMade1.RRun`。S₂ 与 H₁ 下，线路能看见的部分没有失步（`HSDSd21.s21_rest`），所以 SD 2.1 的失步只剩八位组被错用（`s21_is`）。客户端的归档编号等于服务器生成时的请求编号，这一项可以推出（`s21_counted`）。再加上两项端点内部的来源前提：服务器的每个字节是为它被计入的请求生成的（`Made_in_turn`），客户端按归档使用每个字节（`Used_as_filed`），就没有 SD 2.1 失步（`s21_safe`）。在同一条线路执行 `head8z` 上，只改登记就能让判定在有失步和无失步之间变化（`s21_need`），所以连接投影决定不了 SD 2.1 的判定；但两项前提不是各自必要的条件，来源 1、使用 1 的登记也没有失步（`s21_both_off`）。前提不是空真（`s21_fine`）。在两项前提下新旧版本一致（`s21_agree`）。判定登记：S₂ + H₁ 允许全部合法登记时 SD 2.1 为 NO（仅指当前形式化登记域，不是 RFC 的缺陷），加两项端点前提为 YES，要求登记忠实于真实程序为 OPEN（归 IV）。SD 2.0 的裁决不变。见 [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md)。
+
+<!-- entry limitations-scope 4056 -->
+- **S₂ + H₁ 的 SD 2.1 结论（HSD-IV-A）**：结论有条件。`Made_in_turn` 与 `Used_as_filed` 是端点内部的事实，线路推不出它们，与真实程序行为的对应由 IV 负责，未证明。`Used_as_filed` 只约束已登记的使用，不保证所有字节都被使用。HSD-III-B 第三部分的 S₀、S₁ NO 没有迁到 SD 2.1。见 [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md)。
+
+<!-- entry roadmap-done 2667 -->
+| HSD-IV-A：S₂ + H₁ 迁到 SD 2.1（评审通过） | 线路部分沿用 SD 2.0 的 YES；SD 2.1 失步 ⇔ Astray；`Counted_alike` 可以推出；加上 `Made_in_turn`、`Used_as_filed` 后无 SD 2.1 失步且新旧一致；连接投影决定不了判定；前提非空 | [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md) |
+
+<!-- entry results-proved 2061 -->
+### S₂ + H₁ 在 SD 2.1 下有条件地无失步：`HSDSd21.s21_safe`、`HSDSd21.s21_need`、`HSDSd21.s21_fine`
+
+一条 HF 运行，满足决定时判定的 S₂ 与 H₁，并且服务器的来源登记、客户端的使用登记都正确，就没有 SD 2.1 失步。在同一条线路执行上，保留另一项时来源登记错或使用登记错都会产生 SD 2.1 失步；两者一起错开、彼此一致时又没有失步。
+
+<!-- entry theorems-lines 3933 -->
+### `theories/HSDSd21.v`
+
+`stray_astray`、`xrun_of`、`s21_rest`、`s21_is`、`s21_counted`、`s21_safe`、`z_run`、`z_zrule`、`z_ready`、`z_filed`、`z_begun`、`zt_run`、`zt_conn`、`zt_takes`、`zt_octet`、`z_gens`、`zt_turn`、`zt_filed`、`zt_astray`、`z_h1`、`zt_is`、`s21_fine`、`s21_need`、`s21_cells`、`s21_both_off`、`s21_agree`。
+
