@@ -90,8 +90,8 @@ Lemma proxy_put i e : nth_error E i = Some e -> jsays (w_j w) (Put to_client i (
 Proof. intros Ee. unfold PairFacts.jsays. cbn [says put gave_for]. unfold resp_at. rewrite Ee. auto. Qed.
 Theorem asked_is i a z g fin : jsays (w_j w) (Got from_client i a z g fin) -> exists x, nth_error (starts_of (w_t w)) i = Some x /\ a = snd x /\ a < z /\ z <= a + len (text_at x) /\ z <= len (c_out (w_k w)) /\ fin = true /\ (g = Complete -> z = a + len (text_at x)).
 Proof.
-  intros G. destruct (its_octets _ _ _ _ Jo Do) as (z0 & Oz). pose proof Jo as [Jc [Li _ _ Pl _] Sm].
-  destruct (FrontReads.span_in cd1 (zs hostv) (jo_px (w_j w)) _ _ z0 Ct1 (dom_proxy _ _ _ _ Do) (its_texts _ _ _ _ Jo) ltac:(rewrite Li; exact (proj2 Do)) Oz Sm i a z g fin G) as (u & Eu & Ea & L1 & L2 & L3 & L4 & L5).
+  intros G. destruct (its_octets _ _ _ _ Jo Do) as (z0 & Oz). pose proof Jo as [Jc [Li _ _ Pl _]].
+  destruct (FrontReads.span_in cd1 (zs hostv) (jo_px (w_j w)) _ _ z0 Ct1 (dom_proxy _ _ _ _ Do) (its_texts _ _ _ _ Jo) ltac:(rewrite Li; exact (proj2 Do)) Oz i a z g fin G) as (u & Eu & Ea & L1 & L2 & L3 & L4 & L5).
   rewrite nth_error_map in Eu. destruct (nth_error (starts_of (w_t w)) i) as [x|] eqn:Exx; [|discriminate Eu]. injection Eu as <-. exists x. split; [reflexivity|]. split; [rewrite Ea, firstn_map; symmetry; exact (Pl _ _ Exx)|]. split; [exact L1|]. split; [exact L2|]. split; [|auto].
   destruct (RR.nginx_nginx _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ (proj1 (proj1 Do)))) as (((z1 & Ez) & _) & _). cbn [jo_client jo_px] in Ez. rewrite Jc in Ez. apply (f_equal (@length _)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. rewrite Ez. lia.
 Qed.
