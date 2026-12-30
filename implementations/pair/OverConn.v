@@ -32,7 +32,7 @@ Hypothesis Sh : Shown xs t.
 Local Abbreviation e := (M.conn t).
 Local Abbreviation ql := (map x_qu xs).
 
-Lemma begun_is : X.begun e = asks xs. Proof. exact (si_begun _ _ _ (td_side _ _ (sh_told _ _ Sh))). Qed.
+Lemma begun_is : X.begun e = asks xs. Proof. exact (td_begun _ _ (sh_told _ _ Sh)). Qed.
 Lemma gives_in_ g l s : In (g, l, s) (Hp.gives_ e) <-> In g (says_ xs) /\ l = fin_of g /\ s = false.
 Proof. rewrite (td_gives _ _ (sh_told _ _ Sh)), in_map_iff. unfold given. split; [intros (h & [= -> <- <-] & I); auto|intros (I & -> & ->); eauto]. Qed.
 Lemma files_in_ n a z f s : In (n, a, z, f, s) (Hp.files_ e) <-> exists g, In g (says_ xs) /\ n = E.ri_group g /\ a = E.ri_at g /\ z = Hp.stop g /\ f = fin_of g /\ s = false.

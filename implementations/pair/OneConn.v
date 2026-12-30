@@ -12,9 +12,13 @@ Definition x_qu (x : xch) := (x_req x, x_u x).
 Definition asks (xs : list xch) : list qinst := qins 0 0 (map x_qu xs).
 Definition says_ (xs : list xch) : list rinst := gins 0 0 (map x_l xs).
 Definition fin_of (g : rinst) : bool := 200 <=? rsp_status (ri_rsp g).
+(** One exchange: strict texts, and, if the connection goes on after it, both
+    ends may keep it. *)
+Definition Spoke (px : bool) (q : request) (u : bytes) (l : list item) (e : bool) : Prop :=
+  exists cl k, ReqOctets strict u q cl /\ Group (req_method q) l k /\ (e = false -> cl = false /\ ReqPersists px q /\ k = CKeep).
 Inductive Talk (px : bool) : list xch -> Prop :=
 | Tk_nil : Talk px []
-| Tk_snoc xs x : Talk px xs -> Forall (fun y => x_e y = false) xs -> Leg px (x_req x) (x_u x) (x_l x) (x_e x) -> Talk px (xs ++ [x]).
+| Tk_snoc xs x : Talk px xs -> Forall (fun y => x_e y = false) xs -> Spoke px (x_req x) (x_u x) (x_l x) (x_e x) -> Talk px (xs ++ [x]).
 (** For each octet of the responses, the exchange it is in. *)
 Fixpoint lab (i : nat) (ll : list (list item)) : list nat := match ll with [] => [] | l :: ll => repeat i (len (gtext l)) ++ lab (S i) ll end.
 Lemma lab_app i l m : lab i (l ++ m) = lab i l ++ lab (i + len l) m.
@@ -74,14 +78,15 @@ Lemma files_read i l m0 m1 : switched m0 = false -> switched m1 = false -> foral
 Proof.
   intros S0 S1. induction l as [|[r u] l IH]; intros a o; [reflexivity|]. cbn [read_ev map fst snd insts]. cbv zeta. unfold files_ in *. cbn [flat_map ev_files app]. rewrite (IH _ (S o)). f_equal. unfold filed, stop, fin_of. cbn [ri_group ri_at ri_text ri_rsp]. f_equal. destruct (200 <=? rsp_status r); assumption.
 Qed.
-Lemma read_plain i l m0 m1 : forall a, Forall still_b (read_ev i a l m0 m1) /\ Forall (fun e => forall v, e <> XsWrite v) (read_ev i a l m0 m1) /\ gives_ (read_ev i a l m0 m1) = [].
-Proof. induction l as [|[r u] l IH]; intros a; cbn [read_ev]; [repeat split; constructor|]. cbv zeta. destruct (IH (a + len u)) as (A & B & C). repeat split; [constructor; [exact I|exact A]|constructor; [discriminate|exact B]|exact C]. Qed.
+Lemma read_plain i l m0 m1 : forall a, Forall still_b (read_ev i a l m0 m1) /\ Forall (fun e => forall v, e <> XsWrite v) (read_ev i a l m0 m1) /\ gives_ (read_ev i a l m0 m1) = [] /\ begun (read_ev i a l m0 m1) = [] /\ outs ToClient (read_ev i a l m0 m1) = [].
+Proof. induction l as [|[r u] l IH]; intros a; cbn [read_ev]; [repeat split; constructor|]. cbv zeta. destruct (IH (a + len u)) as (A & B & C & D & E0). split; [constructor; [exact I|exact A]|]. split; [constructor; [discriminate|exact B]|]. split; [exact C|]. split; [exact D|exact E0]. Qed.
 Lemma after_plain q k : k <> CTunnel -> switched (after q k) = false.
 Proof. destruct k; [intros _|reflexivity|congruence]. cbn. unfold after_final. destruct (says_close _); reflexivity. Qed.
 
 (** ** The execution of the connection *)
 Record Told (xs : list xch) (c : list xev) : Prop := {
-  td_side : Side c (map x_qu xs) (map x_l xs);
+  td_begun : begun c = asks xs;
+  td_outs : outs ToClient c = gtexts (map x_l xs);
   td_gives : gives_ c = map given (says_ xs);
   td_files : files_ c = map filed (says_ xs);
   td_book : along (Good_book (map x_qu xs)) book0 c /\ Read_so (map x_qu xs) (len xs) (book_of c);
@@ -91,18 +96,19 @@ Variables (c : ccfg) (d : scfg).
 Hypotheses (Pc : c_persist c = true) (Pd : k_persist d = true) (Lv : k_lv d = Must).
 Lemma path_run b l b' : Path c d b l b' -> forall t, XRun c d t b -> XRun c d (t ++ l) b'.
 Proof. induction 1 as [b|b e b1 l b2 S _ IH]; intros t R; [now rewrite app_nil_r|]. change (e :: l) with ([e] ++ l). rewrite app_assoc. apply IH. exact (XR_step _ _ _ _ _ _ R S). Qed.
-Lemma told_snoc xs t q u l e b cl k : Told xs t -> req_trailers q = [] -> u <> [] -> Group (req_method q) l k ->
+Lemma told_snoc xs t q u l e b cl k : Told xs t -> u <> [] -> Group (req_method q) l k ->
   Told (xs ++ [Xch q u l e]) (t ++ trip (len xs) (len (qtext (map x_qu xs))) (len (gtexts (map x_l xs))) q u b cl l (if says_close (req_fields q) then MQuiet else MSend) (after q k)).
 Proof.
-  intros [Sd Gv Fl [Bk Be] Rd] Tq Ne G. set (n := len xs). set (o := len (qtext (map x_qu xs))). set (a := len (gtexts (map x_l xs))). set (m0 := if says_close _ then _ else _). assert (S0 : switched m0 = false) by (unfold m0; destruct (says_close _); reflexivity).
-  pose proof (after_plain q k (group_open _ _ _ G)) as S1. destruct (read_plain n l m0 (after q k) a) as (P1 & P2 & P3).
+  intros [Sb So Gv Fl [Bk Be] Rd] Ne G. set (n := len xs). set (o := len (qtext (map x_qu xs))). set (a := len (gtexts (map x_l xs))). set (m0 := if says_close _ then _ else _). assert (S0 : switched m0 = false) by (unfold m0; destruct (says_close _); reflexivity).
+  pose proof (after_plain q k (group_open _ _ _ G)) as S1. destruct (read_plain n l m0 (after q k) a) as (P1 & P2 & P3 & P4 & P5).
   assert (Lx : forall T (f : xch -> T), len (map f xs) = n) by (intros; apply length_map).
   assert (Gm : says_ (xs ++ [Xch q u l e]) = says_ xs ++ gnews n a l).
   { unfold says_. rewrite map_app, gins_app, Lx. cbn. now rewrite app_nil_r. }
   assert (Lb : lab 0 (map x_l (xs ++ [Xch q u l e])) = lab 0 (map x_l xs) ++ repeat n (len (gtext l))) by (rewrite map_app, lab_app, Lx; cbn; now rewrite app_nil_r).
   assert (La : len (lab 0 (map x_l xs)) = a) by apply lab_len.
   split.
-  - pose proof (side_snoc t (map x_qu xs) (map x_l xs) q u l b cl m0 (after q k) k Sd ltac:(now rewrite !Lx) Tq G) as Sn. rewrite Lx in Sn. rewrite !map_app. exact Sn.
+  - unfold begun, asks in *. rewrite flat_map_app, Sb, map_app, qins_app, Lx. cbn [Nat.add]. f_equal. unfold trip, ask_ev, answer_ev. cbn [flat_map ev_begun app]. cbn. f_equal. exact P4.
+  - unfold gtexts in *. unfold outs in *. rewrite flat_map_app, So, !map_app, concat_app. f_equal. unfold trip, ask_ev, answer_ev, outs in *. cbn [flat_map app]. cbn. now rewrite P5.
   - unfold gives_. rewrite flat_map_app. change (flat_map ev_gives t) with (gives_ t). rewrite Gv, Gm, map_app. f_equal. unfold trip, ask_ev, answer_ev. cbn [flat_map ev_gives app]. change (flat_map ev_gives (read_ev n a l m0 (after q k))) with (gives_ (read_ev n a l m0 (after q k))). rewrite P3, app_nil_r. exact (marks_group _ _ _ _ _ G).
   - unfold files_. rewrite flat_map_app. change (flat_map ev_files t) with (files_ t). rewrite Fl, Gm, map_app. f_equal. unfold trip, ask_ev, answer_ev. cbn [flat_map ev_files app]. exact (files_read n l m0 (after q k) S0 S1 a 0).
   - assert (Le : len xs = len (map x_qu xs)) by (now rewrite Lx). assert (Em : map x_qu (xs ++ [Xch q u l e]) = map x_qu xs ++ [(q, u)]) by (now rewrite map_app). set (QL := map x_qu xs) in *. rewrite Em. rewrite Le in Be.
@@ -118,7 +124,7 @@ Proof.
     + apply along_app; [refine (along_imp _ _ _ _ _ Bk); intros b1 (m & Lm & R1); apply (G1 m); [lia|exact (so_more _ _ _ _ Lm R1)]|]. change (fold_left enter t book0) with (book_of t). apply along_app; [refine (along_imp _ _ _ _ _ A1); intros b1; apply G1; lia|].
       split; [apply (G1 (len QL)); [lia|exact A2]|]. refine (along_imp _ _ _ _ _ A3). intros b1. apply G1. lia.
     + unfold book_of. rewrite fold_left_app. change (fold_left enter t book0) with (book_of t). rewrite fold_left_app. cbn [fold_left]. replace (len (xs ++ [Xch q u l e])) with (len (QL ++ [(q, u)])) by (rewrite Lq, <- Le, length_app; cbn; lia). exact A4.
-  - assert (Wt : wrote_ t = a) by (unfold wrote_; now rewrite (si_in _ _ _ Sd)). assert (Bt : len (begun t) = n) by (rewrite (si_begun _ _ _ Sd), <- (length_map qi_num); generalize 0 at 2; generalize 0; rewrite <- (Lx _ x_qu); generalize (map x_qu xs); clear; induction l as [|[] l IH]; intros; cbn; auto).
+  - assert (Wt : wrote_ t = a) by (unfold wrote_; now rewrite So). assert (Bt : len (begun t) = n) by (rewrite Sb; unfold asks; rewrite <- (length_map qi_num); generalize 0 at 2; generalize 0; rewrite <- (Lx _ x_qu); generalize (map x_qu xs); clear; induction l as [|[] l IH]; intros; cbn; auto).
     apply rdy_app. rewrite Lb, Wt, Bt. cbn [Nat.add]. split.
     + assert (Ou : forall c0 nb nw, nw + wrote_ c0 <= a -> rdy (nth_error (lab 0 (map x_l xs))) nb nw c0 -> rdy (nth_error (lab 0 (map x_l xs) ++ repeat n (len (gtext l)))) nb nw c0).
       { induction c0 as [|e0 c0 IH]; intros nb nw Le H; [exact I|]. destruct H as (H1 & H2). rewrite (wrote_app [e0] c0 : wrote_ (e0 :: c0) = _) in Le. split; [|apply IH; [lia|exact H2]]. intros v p j Ev Lp E. rewrite nth_error_app1 in E; [exact (H1 v p j Ev Lp E)|]. rewrite La. subst e0. unfold wrote_ at 1 in Le. unfold outs in Le. cbn in Le. rewrite app_nil_r in Le. lia. }
@@ -129,8 +135,8 @@ Qed.
 Theorem talk_run xs : Talk (k_proxy d) xs -> exists t b, XRun c d t b /\ Told xs t /\
   (Forall (fun x => x_e x = false) xs -> exists got said, b = (restK (gtexts (map x_l xs)) (qtext (map x_qu xs)) (map x_req xs) got, restS (gtexts (map x_l xs)) (qtext (map x_qu xs)) (map x_req xs) said)).
 Proof.
-  induction 1 as [|xs x T (t & b0 & R & To & Re) O (Tq & cl & k & U & G & Ed)].
-  - exists [], jfresh. split; [constructor|]. split; [|intros _; exists [], []; reflexivity]. split; try reflexivity; [split; constructor|split; [split; [|exact I]|split; reflexivity]].
+  induction 1 as [|xs x T (t & b0 & R & To & Re) O (cl & k & U & G & Ed)].
+  - exists [], jfresh. split; [constructor|]. split; [|intros _; exists [], []; reflexivity]. split; try reflexivity; [split; [split; [|exact I]|split; reflexivity]].
     exists 0. split; [lia|split; reflexivity].
   - destruct (Re O) as (gd & wd & ->). destruct x as [q u l e]. cbn [x_req x_u x_l x_e] in *.
     set (A := gtexts (map x_l xs)) in *. set (Oo := qtext (map x_qu xs)) in *. assert (Lq : len (map x_req xs) = len xs) by apply length_map.
@@ -141,7 +147,7 @@ Proof.
     { unfold trip. rewrite <- Lq. eapply PA_cons; [exact (start_step c d Pc _ _ _ _ _ _ _ _ U)|]. eapply path_app; [exact (ask_path c d _ _ _ _ _ _ _ _ _ U Cd)|]. eapply PA_cons.
       - eapply (answer_step c d Pd Lv _ _ _ _ _ _ _ _ _ _ e G); [|auto]. intros ->. destruct e; [reflexivity|]. destruct (Ed eq_refl) as (_ & _ & Q). discriminate Q.
       - exact (reply_path c d _ _ _ _ _ _ _ _ _ _ _ G). }
-    eexists _, _. split; [exact (path_run _ _ _ P _ R)|]. split; [exact (told_snoc _ _ _ _ _ _ _ _ _ To Tq Ne G)|].
+    eexists _, _. split; [exact (path_run _ _ _ P _ R)|]. split; [exact (told_snoc _ _ _ _ _ _ _ _ _ To Ne G)|].
     intros F0. apply Forall_app in F0 as (_ & F0). inversion F0 as [|? ? E0]; subst. cbn in E0. subst e. destruct (Ed eq_refl) as (_ & Rq & ->). apply persists_close in Rq.
     destruct (done_rest A Oo (map x_req xs) gd wd q u l Rq) as (Q1 & Q2). rewrite Q1, Q2. do 2 eexists. rewrite !map_app. unfold A, Oo, gtexts, qtext. rewrite !map_app, !concat_app. cbn. now rewrite !app_nil_r.
 Qed.
@@ -189,11 +195,11 @@ Lemma gins_far ll : forall i a g, In g (gins i a ll) -> stop g <= a + len (gtext
 Proof.
   induction ll as [|l ll IH]; intros i a g I; [destruct I|]. unfold gtexts in *. cbn [gins map concat] in *. rewrite length_app. apply in_app_or in I as [I|I]; [pose proof (proj2 (proj2 (insts_in _ _ _ _ _ I))); lia|]. pose proof (IH _ _ _ I). lia.
 Qed.
-Lemma talk_leg px xs x : Talk px xs -> In x xs -> Leg px (x_req x) (x_u x) (x_l x) (x_e x).
+Lemma talk_leg px xs x : Talk px xs -> In x xs -> Spoke px (x_req x) (x_u x) (x_l x) (x_e x).
 Proof. induction 1 as [|xs y T IH _ G]; [intros []|]. intros I. apply in_app_or in I as [I|[<-|[]]]; auto. Qed.
 Lemma talk_framed px xs : Talk px xs -> forall g, In g (says_ xs) -> Framed g.
 Proof.
-  intros T g I. destruct (gins_in _ _ _ _ I) as (l & _ & N & J). apply nth_error_In, in_map_iff in N as (x & <- & Ix). destruct (talk_leg _ _ _ T Ix) as (_ & cl & k & _ & G & _). destruct (group_framed _ _ _ _ G J) as (k0 & R). exists (req_method (x_req x)), k0. exact R.
+  intros T g I. destruct (gins_in _ _ _ _ I) as (l & _ & N & J). apply nth_error_In, in_map_iff in N as (x & <- & Ix). destruct (talk_leg _ _ _ T Ix) as (cl & k & _ & G & _). destruct (group_framed _ _ _ _ G J) as (k0 & R). exists (req_method (x_req x)), k0. exact R.
 Qed.
 Record Shown (xs : list xch) (t : list rev1) : Prop := {
   sh_told : Told xs (TRMade1.conn t);
@@ -212,7 +218,7 @@ Qed.
 Theorem talk_spoken xs : Talk (k_proxy d) xs -> exists t b, RRun (std d) c d t b /\ Shown xs t.
 Proof.
   intros T. destruct (talk_run c d Pc Pd Lv xs T) as (e & b & R & To & _). apply run_embeds in R. destruct (lift_run (std d) c d (whose_ xs) e b R (rdy_ready _ _ (td_rdy _ _ To))) as (Rl & Cl).
-  assert (W : wrote_ e = len (gtexts (map x_l xs))) by (unfold wrote_; now rewrite (si_in _ _ _ (td_side _ _ To))).
+  assert (W : wrote_ e = len (gtexts (map x_l xs))) by (unfold wrote_; now rewrite (td_outs _ _ To)).
   destruct (lifts_labels (whose_ xs) e 0) as (La & Ma). destruct (uses_none (whose_ xs) (seq 0 (wrote_ e))) as (_ & Lu & Mu).
   assert (Ls : labels (spoken xs e) = seq 0 (wrote_ e)) by (unfold spoken, lift; now rewrite labels_app, La, Lu, app_nil_r).
   assert (Ms : makes (spoken xs e) = map (whose_ xs) (seq 0 (wrote_ e))) by (unfold spoken, lift; now rewrite makes_app, Ma, Mu, app_nil_r).
@@ -225,7 +231,7 @@ Proof.
   exists (spoken xs e), b. split.
   - apply run_uses; [exact Rl|]. unfold TRMade1.lift in Cl. unfold lift. rewrite Cl. intros p n _ E. destruct (lab_at _ _ 0 _ _ E) as (g & I & Eg & L). split.
     + exists (ri_group g), (ri_at g), (stop g), (fin_of g), false. split; [|exact L]. rewrite (td_files _ _ To). exact (in_map filed _ _ I).
-    + unfold Begun1. rewrite (si_begun _ _ _ (td_side _ _ To)). destruct (gins_in _ _ _ _ I) as (l & _ & N & _). rewrite Nat.sub_0_r, Eg in N.
+    + unfold Begun1. rewrite (td_begun _ _ To). unfold asks. destruct (gins_in _ _ _ _ I) as (l & _ & N & _). rewrite Nat.sub_0_r, Eg in N.
       assert (Q : len (qins 0 0 (map x_qu xs)) = len (map x_l xs)) by (rewrite length_map, <- (length_map x_qu); generalize 0 at 2; generalize 0; generalize (map x_qu xs); clear; induction l as [|[] l IH]; intros; cbn; auto). rewrite Q. apply nth_error_Some. congruence.
   - split.
     + rewrite spoken_conn. exact To.
