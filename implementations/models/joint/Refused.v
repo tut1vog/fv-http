@@ -79,7 +79,7 @@ Qed.
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Lemma onward_px j j' : onward j j' -> (Reach hostv (jo_px j') -> Reach hostv (jo_px j)) /\ More (asked (jo_px j)) (asked (jo_px j')).
 Proof.
-  induction 1 as [|j1 j2 _ (I1 & I2) S]; [split; [auto|apply more_refl]|]. destruct S; cbn [jo_px] in *; auto. destruct (asked_step _ _ _ _ H) as (M1 & M2). split; [intros R; apply I1; exact (reach_less _ _ _ M1 M2 R)|exact (NR.more_trans _ _ _ I2 M2)].
+  induction 1 as [|j1 j2 _ (I1 & I2) S]; [split; [auto|apply more_refl]|]. destruct S; cbn [jo_px] in *; auto. destruct (asked_step _ _ _ _ H) as (M1 & M2). split; [intros R; apply I1; exact (reach_less _ _ _ M1 R)|exact (NR.more_trans _ _ _ I2 M2)].
 Qed.
 (** The refusal, seen from any later state [j]. *)
 Record RefusedAt (j1 : joint PX (sized_origin cd2)) (j : Jw) : Prop := mkRefusedAt {

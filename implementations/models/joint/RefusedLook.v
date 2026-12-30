@@ -118,7 +118,7 @@ Proof.
   pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq).
   pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *.
   destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
-  destruct (origin_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z o R2 Ew Eo Lo) as (K & R0 & q & t & F & Er & St & Rl). fold n in Er.
+  destruct (origin_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z o R2 Ew Eo Lo) as (K & R0 & q & t & F & Er & St & Rl). fold n in Er.
   destruct (open_look V Call Disp PCall KR _ K _ t s2 _ _ _ Rl (at_star _ _ _ _ _ _ _ _ St (at_start _ _ _ _ _ _ R0 q F)) Rf) as (i & L1 & L2 & L3 & L4).
   assert (Sk : concat (skipn n (map X.a_text (asked (jo_px j)))) = X.a_text a).
   { rewrite (from_cons _ n (X.a_text a)) by (rewrite nth_error_map, Ea; reflexivity). rewrite skipn_all2 by (rewrite length_map; lia). apply app_nil_r. }
