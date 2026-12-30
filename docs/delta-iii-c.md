@@ -121,12 +121,12 @@ trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发�
 | --- | --- | --- | --- | --- |
 | `ChunkPass.Sent` 的第一部分 | 送往上游的请求带版本，不是 HTTP/0.9 形式 | 需要 | 需要 | DELTA-O38 |
 | 同上，`ReqMade.InDomain` | 送往上游的请求，头部能由严格的发送方写出 | 需要 | 需要 | DELTA-O14 |
-| 同上，`NgxHF.Short` | 写给源站的字节总数在 nginx 的计数范围内 | 需要 | 需要 | DELTA-O13 |
+| 同上 | 正文若来自分块，内容长度小于 $2^{63}$。原来是写给源站的字节总数在计数范围内，已放宽 | 需要 | 需要 | DELTA-O13 |
 | `ReqAgree.Contracts cd1` | 代理的函数合同，与 DELTA-II-A 相同 | 不需要 | 需要 | — |
 | `ReqAgree.Contracts cd2` | 源站的函数合同，与 DELTA-II-A 相同 | 需要 | 需要 | — |
 | `hostv <> []` | 代理写给源站的 `Host` 值（`$proxy_host`）不为空 | 需要 | 需要 | — |
 | 客户端的消息串 | 代理从客户端收到的**全部**字节，是一串严格文法下的消息的前面一段 | 不需要 | 需要 | DELTA-O14 |
-| 客户端一侧的 `NgxHF.Short` | 那一串消息的字节总数在计数范围内 | 不需要 | 需要 | DELTA-O13 |
+| 客户端一侧的 `ChunkPass.Countable` | 以分块读取的每个请求，从它开始的全部剩余字节在计数范围内（`BodyCount.Fits`）；定长的请求不需要 | 不需要 | 需要 | DELTA-O13 |
 
 | 结论 | `body_agree` | `body_kept` |
 | --- | --- | --- |

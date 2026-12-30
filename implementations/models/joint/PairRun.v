@@ -274,7 +274,7 @@ Proof.
     + split; [exists wconn; repeat split; reflexivity|]. split; apply XF.PxUp; [exact (XF.UsFor _ _ _ 0 (X.Rd 0 (Some (List.length wback)) true 0) Eu eq_refl)|exact (XF.UsEnds _ _ _ 0 (X.Rd 0 (Some (List.length wback)) true 0) _ Eu eq_refl eq_refl)].
     + split; [reflexivity|]. split; [apply (XF.PxFrom _ _ 0 0 0); left; reflexivity|]. split; apply XF.PxDown; [exact (SayAnswers _ n5 0 _ Ee)|exact (SayRespEnd _ n5 0 _ Ee eq_refl)].
     + do 3 (split; [reflexivity|]). split; [apply XF.PxDown|]; apply SayKept; apply in_or_app; right; left; reflexivity.
-  - split; [|vm_compute; discriminate]. constructor; [|constructor]. cbn [l l_end]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; reflexivity|vm_compute; reflexivity].
+  - constructor; [|constructor]. cbn [l l_end]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; reflexivity|vm_compute; reflexivity].
 Qed.
 
 (** ** The theorems speak of this execution *)
@@ -288,7 +288,7 @@ Proof.
 Qed.
 Lemma cdo_expecting : RP.Expecting cdo. Proof. intros c []. Qed.
 Lemma goes_reach a b : Goes a b -> RQ.Reach hostb (jo_px b) -> RQ.Reach hostb (jo_px a).
-Proof. induction 1 as [|k l _ IH S]; [auto|]. intros R. apply IH. destruct S; cbn [jo_px] in *; try exact R. destruct (RP.asked_step _ _ _ _ H) as (M1 & M2). exact (RP.reach_less _ _ _ M1 M2 R). Qed.
+Proof. induction 1 as [|k l _ IH S]; [auto|]. intros R. apply IH. destruct S; cbn [jo_px] in *; try exact R. destruct (RP.asked_step _ _ _ _ H) as (M1 & M2). exact (RP.reach_less _ _ _ M1 R). Qed.
 Lemma start_run : jo_run PX ORG once [] start.
 Proof. apply JoInit; [reflexivity|reflexivity|]. split; [exists []; reflexivity|vm_compute; discriminate]. Qed.
 (** What the two general theorems say of one state of this system. *)

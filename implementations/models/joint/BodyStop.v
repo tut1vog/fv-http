@@ -83,7 +83,7 @@ Proof.
   unfold jsays, BodyFacts.jsays, l in *. destruct w; cbn [says] in *.
   - assert (fin' = true) as -> by (cbn [put] in P; unfold on_conn, att_at in P; destruct (nth_error (X.p_cs (jo_px j)) 0) as [u|]; [|discriminate P]; destruct (nth_error (X.u_att u) i); [|discriminate P]; injection P as _ _ <-; reflexivity).
     cbn [got] in G. unfold req_at in G. destruct (nth_error (D.s_lives (jo_or j)) i) as [l0|] eqn:El; [|destruct (i =? _); [destruct (half (jo_or j)) as [[? ?]|]; discriminate G|discriminate G]]. rewrite (lives_kept _ _ _ _ _ j i l0 Do El) in G. injection G as _ <- <-. split; [exact P|].
-    pose proof (lives_got _ _ _ _ _ Ct2 Nh _ _ _ Do El) as Lg. split; [exact Lg|]. pose proof (sent_up _ _ _ _ _ Ct1 Ct2 Nh Ex j ToServer Do) as (U1 & U2 & _). cbn [arrived] in *. lia.
+    pose proof (lives_got _ _ _ _ _ Ct1 Ct2 Nh _ _ _ Do El) as Lg. split; [exact Lg|]. pose proof (sent_up _ _ _ _ _ Ct1 Ct2 Nh Ex j ToServer Do) as (U1 & U2 & _). cbn [arrived] in *. lia.
   - destruct (got_is_put_resp _ _ _ _ _ Ct1 Ct2 Nh Ex _ _ _ _ _ _ Do G) as (z' & P' & _ & _ & U & E). specialize (E eq_refl). subst z'. split; [exact P'|]. pose proof (sent_up _ _ _ _ _ Ct1 Ct2 Nh Ex j ToClient Do) as (U1 & U2 & _). cbn [got used arrived] in *. unfold on_conn in *. destruct (X.p_cs (jo_px j)) as [|u cs] eqn:Ec; cbn [nth_error] in *; [discriminate G|]. destruct (body_stages _ _ _ _ _ Ct1 Ct2 Nh Ex j u cs Do Ec) as (S1 & _). cbn in S1. split; lia.
 Qed.
 (** No reader takes a broken message for a whole one, then or later. *)

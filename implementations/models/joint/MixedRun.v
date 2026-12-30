@@ -162,9 +162,9 @@ Proof.
   exists jc. split; [exact (mapp _ _ _ G0 G1)|]. split; [exact (mapp _ _ _ H2 H3)|]. split; [exact T|]. split; [exact Se|]. split.
   - split; [exists l1; split; [reflexivity|exact Rc1]|reflexivity|reflexivity|split; reflexivity|reflexivity|repeat split; discriminate|split; repeat constructor; assumption| |split; [reflexivity|vm_compute; reflexivity]|split; reflexivity|split; reflexivity].
     unfold jc, ne, l2. cbn [jo_px X.p_n s_lives map l_at]. rewrite Ck1. unfold chunked. rewrite Nc2. reflexivity.
-  - split; [|vm_compute; discriminate]. intros a l I E. destruct I as [<-|[<-|[]]]; cbn in E; injection E as <-.
-    + refine (proj1 Se m1 l1 _ _); rewrite Ej; [left; reflexivity|reflexivity].
-    + split; [do 3 eexists; exact En|]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Lc2|split; reflexivity]|]. split; [cbn [l2 l_end]; rewrite (PT.r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|vm_compute; reflexivity].
+  - intros a l I E. destruct I as [<-|[<-|[]]]; cbn in E; injection E as <-.
+    + refine (Se m1 l1 _ _); rewrite Ej; [left; reflexivity|reflexivity].
+    + split; [do 3 eexists; exact En|]. split; [|intros Ch; exfalso; revert Ch; unfold X.body_chunked, RQ.life_obj; cbn [l2 l_end o_c]; rewrite (proj2 (PT.r1_cl _ _ _ _ _ _ _ _ _ _ _ C2)); discriminate]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Lc2|split; reflexivity]|]. split; [cbn [l2 l_end]; rewrite (PT.r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|vm_compute; reflexivity].
 Qed.
 
 
@@ -204,7 +204,7 @@ Proof.
   pose proof (CR.moves_run _ _ _ _ _ _ _ (CR.cstart_run _ _ _ _ _) G1) as R1. pose proof (CR.moves_run _ _ _ _ _ _ _ R1 G2) as R2. pose proof (moves_later _ _ G2) as L.
   pose proof (mixed_dom _ R2 Se2 M) as D2. pose proof (BP.body_domain_all _ _ _ _ _ _ _ R1 L D2) as D1.
   exists j1, j2. do 5 (split; [assumption|]).
-  split; [exact (proj2 (BA.body_request_agree cdm cdn PR.hostb mixed [] Cb Nh j2 D2))|]. split; [exact (proj2 (BA.body_response_agree cdm cdn PR.hostb mixed [] Ca Cb Nh Ex j2 D2))|].
+  split; [exact (proj2 (BA.body_request_agree cdm cdn PR.hostb mixed [] Ca Cb Nh j2 D2))|]. split; [exact (proj2 (BA.body_response_agree cdm cdn PR.hostb mixed [] Ca Cb Nh Ex j2 D2))|].
   assert (N : List.length (RQ.asked (jo_px j2)) = 2) by (unfold RQ.asked; rewrite (proj1 (mi_conn _ M)); reflexivity).
   split; [apply (BA.body_settled cdm cdn PR.hostb mixed [] Ca Cb Nh Ex j2 0 1 D2); lia|].
   split; [apply (BA.body_passed_on cdm cdn PR.hostb mixed [] Ca Cb Nh Ex j2 0 0 0 D2)|apply (BA.body_passed_on cdm cdn PR.hostb mixed [] Ca Cb Nh Ex j2 1 0 1 D2)]; rewrite (mi_src _ M); cbn; auto.

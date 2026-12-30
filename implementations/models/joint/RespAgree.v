@@ -99,10 +99,8 @@ Proof.
   intros S. destruct (XF.pstep_onward _ _ _ _ S) as (O1 & C & _). split; [exact (NgxFacts.on_lives _ _ O1)|]. unfold asked. destruct (X.p_cs p) as [|u cs] eqn:E; [eexists; reflexivity|].
   destruct (C 0 u) as (u' & E' & On); [first [reflexivity|exact (f_equal (fun l => nth_error l 0) E)]|]. destruct (X.p_cs p') as [|v cs']; [discriminate E'|]. injection E' as ->. exact (XF.uo_att _ _ On).
 Qed.
-Lemma reach_less hostv p p' : More (D.s_lives (X.p_n p)) (D.s_lives (X.p_n p')) -> More (asked p) (asked p') -> Reach hostv p' -> Reach hostv p.
-Proof.
-  intros (x & E1) (y & E2) (D1 & S1). rewrite E1 in D1. rewrite E2 in S1. apply Forall_app in D1 as (D1 & _). split; [exact D1|]. unfold NgxHF.Short in *. rewrite map_app, concat_app, length_app in S1. lia.
-Qed.
+Lemma reach_less hostv p p' : More (D.s_lives (X.p_n p)) (D.s_lives (X.p_n p')) -> Reach hostv p' -> Reach hostv p.
+Proof. intros (x & E1) D1. unfold Reach in *. rewrite E1 in D1. exact (proj1 (proj1 (Forall_app _ _ _) D1)). Qed.
 (** The request that a handler of the origin has is the proxy's: no Expect. *)
 Lemma no_expect hostv p a q d s f : MadeOf hostv p a q -> Held s d -> NgxHF.Corresponds q d -> In f (c_ls s) -> lower (ImplDecide.bs (fst f)) <> n_expect.
 Proof.
@@ -312,17 +310,16 @@ Qed.
     other, and what the origin has got is a front part of what was written. *)
 Record Sends (hostv : bytes) (p : X.pst) (s : D.st) : Prop := mkSends {
   sn_made : exists qs, Forall2 (MadeOf hostv p) (asked p) qs;
-  sn_short : NgxHF.Short (concat (map X.a_text (asked p)));
   sn_begin : forall n a, nth_error (asked p) n = Some a -> X.a_beg a = fst (place (map X.a_text (asked p)) n);
   sn_got : exists z, enc (concat (map X.a_text (asked p))) = D.s_got s ++ z;
   sn_gives : length (D.s_got s) <= length (X.up_gives p) }.
 Lemma sent_made hostv p s n a : Sends hostv p s -> nth_error (asked p) n = Some a -> exists q, MadeOf hostv p a q.
-Proof. intros [(qs & F) _ _ _ _] E. revert n E. induction F as [|b q A qs M F IH]; intros [|n] E; try discriminate E; cbn in E; [injection E as <-; eauto|exact (IH n E)]. Qed.
+Proof. intros [(qs & F) _ _ _] E. revert n E. induction F as [|b q A qs M F IH]; intros [|n] E; try discriminate E; cbn in E; [injection E as <-; eauto|exact (IH n E)]. Qed.
 Lemma handed_sent cd hostv p s : Contracts cd -> Sends hostv p s -> O.origin_run cd s -> Handed hostv p s.
 Proof.
-  intros Ct2 [(qs & Fq) Sh _ (z & Ew) _] R2 o Eo Ho. pose proof (texts_read _ _ _ Fq) as Os.
+  intros Ct2 [(qs & Fq) _ (z & Ew) _] R2 o Eo Ho. pose proof (texts_read _ _ _ Fq) as Os.
   assert (H : exists q s2 d, nth_error qs (D.now s) = Some q /\ Held s2 d /\ NgxHF.Corresponds q d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o)).
-  { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (origin_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os Sh _ z o R2 Ew Eo Ho). }
+  { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (origin_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z o R2 Ew Eo Ho). }
   destruct H as (q & s2 & d & Eq & H). assert (Ha : exists a, nth_error (asked p) (D.now s) = Some a /\ MadeOf hostv p a q).
   { clear - Fq Eq. revert Eq. generalize (D.now s). induction Fq as [|b r A qs M F IH]; intros [|n] Eq; try discriminate Eq; cbn in *; [injection Eq as <-; eauto|exact (IH n Eq)]. }
   destruct Ha as (a & Ea & Ma). exists a, q, s2, d. auto.
@@ -377,7 +374,7 @@ Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : 
 Lemma sends_of j : Joined j -> Reach hostv (jo_px j) -> Sends hostv (jo_px j) (jo_or j).
 Proof.
   intros J Rc. destruct (roles_run _ _ _ _ _ _ J) as (R1 & _). destruct (RR.nginx_nginx _ _ _ _ _ _ J) as (_ & _ & (y & Ey) & (z0 & Ez) & _).
-  split; [exact (asked_all _ _ Ct1 Nh _ R1 Rc)|exact (proj2 Rc)|intros n a E; exact (proj2 (proxy_made _ _ _ Ct1 Nh R1 Rc n a E))|exact (origin_got_front _ _ _ _ _ _ J)|].
+  split; [exact (asked_all _ _ Ct1 Nh _ R1 Rc)|intros n a E; exact (proj2 (proxy_made _ _ _ Ct1 Nh R1 Rc n a E))|exact (origin_got_front _ _ _ _ _ _ J)|].
   rewrite Ey, length_app. apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
 Qed.
 Lemma handed_request j o : Joined j -> Reach hostv (jo_px j) -> D.s_cur (jo_or j) = Some o -> D.o_hand o = true ->
@@ -402,7 +399,7 @@ Proof.
   induction 1 as [p o Ip Io _|j j' J IH S].
   - cbn in Ip, Io. subst. cbn [jo_px jo_or]. intros _. split; [split; [intros [|i] e Q; discriminate Q|reflexivity|intros o Q; discriminate Q]|exact Logic.I].
   - pose proof (sized_joined _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & _). pose proof (fed _ Jj) as Fd. destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; try exact IH; intros Rc.
-    + destruct (asked_step _ _ _ _ H) as (M1 & M2). destruct (IH (reach_less _ _ _ M1 M2 Rc)) as ([G1 G2 G3] & Rd). split; [split; try assumption; intros i e Q; exact (gave_more _ _ _ _ _ M1 M2 (G1 i e Q))|].
+    + destruct (asked_step _ _ _ _ H) as (M1 & M2). destruct (IH (reach_less _ _ _ M1 Rc)) as ([G1 G2 G3] & Rd). split; [split; try assumption; intros i e Q; exact (gave_more _ _ _ _ _ M1 M2 (G1 i e Q))|].
       exact (reading_step cd1 hostv _ _ _ (XF.px_inv _ _ _ R1) H Fd G1 Rd).
     + destruct (IH Rc) as (G & Rd). split; [exact (giving_origin _ _ Jj Rc H G)|]. destruct (resp_grows _ _ H) as (x & ->). apply reading_more. exact Rd.
 Qed.

@@ -356,7 +356,7 @@ Proof.
   - split; [reflexivity|split; reflexivity|repeat split; discriminate|split; repeat constructor; assumption|split; reflexivity].
   - split; [reflexivity|split; reflexivity|repeat split; discriminate].
   - split; [reflexivity|split; reflexivity|reflexivity|repeat split; discriminate|split; repeat constructor; assumption|split; [reflexivity|vm_compute; reflexivity]|split; reflexivity|split; reflexivity].
-  - split; [|vm_compute; discriminate]. constructor; [|constructor; [|constructor]]; cbn [l1 l2 l_end].
+  - constructor; [|constructor; [|constructor]]; cbn [l1 l2 l_end].
     + exists mhead, [x2f], [([x48; x6f; x73; x74], [x61])]. split; [exists lhead; split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C1)|split; reflexivity]|]. split; [rewrite (r1_ls _ _ _ _ _ _ _ _ _ _ _ C1); reflexivity|vm_compute; reflexivity].
     + exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C2)|split; reflexivity]|]. split; [rewrite (r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|vm_compute; reflexivity].
 Qed.

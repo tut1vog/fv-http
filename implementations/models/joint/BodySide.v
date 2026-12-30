@@ -193,8 +193,8 @@ Qed.
     request in the form of HTTP/0.9. *)
 Lemma open_not_nine cd2 hostv p s : Contracts cd2 -> Sends hostv p s -> AllLined hostv p -> O.origin_run cd2 s -> ~ NE.Nine s.
 Proof.
-  intros Ct2 Sn Ld R2 (o & v & Eo & Lo & E9). pose proof Sn as [(qs & Fq) _ _ (z & Ew) _]. pose proof (texts_read _ _ _ Fq) as Os. pose proof (sn_short _ _ _ Sn) as Sh.
-  destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. refine (origin_not_nine on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os Sh _ z _ _ R2 Ew Eo Lo E9 _).
+  intros Ct2 Sn Ld R2 (o & v & Eo & Lo & E9). pose proof Sn as [(qs & Fq) _ (z & Ew) _]. pose proof (texts_read _ _ _ Fq) as Os.
+  destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. refine (origin_not_nine on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z _ _ R2 Ew Eo Lo E9 _).
   intros u Eu. rewrite nth_error_map in Eu. destruct (nth_error (asked p) _) as [a|] eqn:Ea; [|discriminate Eu]. injection Eu as <-. destruct (sent_made _ _ _ _ _ Sn Ea) as (q & Mq). destruct (Ld _ _ _ Ea Mq) as (_ & t0 & r0 & _ & Nl). eauto.
 Qed.
 Section PAIR.
@@ -206,13 +206,13 @@ Proof.
   intros Do. pose proof (proj1 Do) as J. revert Do. induction J as [p o Ip Io Co|j j' J IH St]; intros Do' C'; [cbn in Io; subst o; destruct C' as (x & E & _); discriminate E|].
   pose proof (body_domain_front _ _ _ _ _ j j' J St Do') as Do. specialize (IH Do). destruct (step_body _ _ _ _ _ _ St) as (_ & [Q|S]); [rewrite Q in *; exact (IH C')|].
   destruct (pi_stand _ _ _ _ (pair_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j Do)) as [R _|Cb _].
-  - destruct S as [[S|L|a b C _ _ _ _ _] _|S]; [| |destruct (NR.base_open cd2 _ (NR.origin_base cd2) _ (proj2 (NR.base_origin _ _) R) C)|destruct (sent_no_chunk _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) R S)].
+  - destruct S as [[S|L|a b C _ _ _ _ _] _|S]; [| |destruct (NR.base_open cd2 _ (NR.origin_base cd2) _ (proj2 (NR.base_origin _ _) R) C)|destruct (sent_no_chunk _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) R S)].
     + destruct (NR.base_open cd2 _ (NR.origin_base cd2) _ (proj2 (NR.base_origin _ _) (O.ORS _ _ _ R S)) C').
-    + destruct (body_numbered _ _ (proj2 (body_roles _ _ _ _ _ j (proj1 Do)))) as [T|(C & _)]; [|destruct (NR.base_open cd2 _ (NR.origin_base cd2) _ (proj2 (NR.base_origin _ _) R) C)]. exact (last_refusing _ _ _ L T (open_not_nine _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) (body_lined _ _ _ _ _ Ct1 Nh j Do) R)).
+    + destruct (body_numbered _ _ (proj2 (body_roles _ _ _ _ _ j (proj1 Do)))) as [T|(C & _)]; [|destruct (NR.base_open cd2 _ (NR.origin_base cd2) _ (proj2 (NR.base_origin _ _) R) C)]. exact (last_refusing _ _ _ L T (open_not_nine _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) (body_lined _ _ _ _ _ Ct1 Nh j Do) R)).
   - destruct (closed_next _ _ _ Cb S) as (_ & F). exact (refusing_frame _ _ C' F (IH (proj1 Cb))).
 Qed.
 Theorem origin_never_nine j : Dom j -> ~ NE.Nine (jo_or j).
 Proof.
-  intros Do. destruct (pi_stand _ _ _ _ (pair_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j Do)) as [R _|(C & _) _]; [exact (open_not_nine _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) (body_lined _ _ _ _ _ Ct1 Nh j Do) R)|exact (rf_form _ (origin_refusing j Do C))].
+  intros Do. destruct (pi_stand _ _ _ _ (pair_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j Do)) as [R _|(C & _) _]; [exact (open_not_nine _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) (body_lined _ _ _ _ _ Ct1 Nh j Do) R)|exact (rf_form _ (origin_refusing j Do C))].
 Qed.
 End PAIR.

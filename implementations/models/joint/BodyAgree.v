@@ -84,7 +84,10 @@ Proof. intros J. induction J as [p o Ip Io Co|j j' J IH S]; [apply JoInit; assum
 (** The domain of the older theorems. *)
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Lemma reach_sent p : X.prun cd1 (zs hostv) p -> Reach hostv p -> Sent hostv p.
-Proof. intros R (Dm & Sh). split; [|exact Sh]. intros a l _ E. apply nth_error_In in E. split; [exact (lives_whole _ _ _ R _ E)|]. rewrite Forall_forall in Dm. exact (Dm _ E). Qed.
+Proof.
+  intros R Dm a l _ E. split; [exact (lives_whole _ _ _ R _ (nth_error_In _ _ E))|]. unfold Reach in Dm. rewrite Forall_forall in Dm. split; [exact (Dm _ (nth_error_In _ _ E))|].
+  rewrite (proj1 (up_held _ _ _ _ _ Ct1 R E)). discriminate.
+Qed.
 Theorem old_domain_body j : Domain cd1 cd2 hostv Cl B j -> BodyDomain cd1 cd2 hostv Cl B (old_as j).
 Proof.
   intros Do. pose proof Do as (J & Rc). split; [exact (old_pair_is_body _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J))|]. split; [exact (reach_sent _ (px_of _ _ _ _ _ _ J) Rc)|].
@@ -137,7 +140,7 @@ Proof. intros Do. exact (linked_head _ _ _ _ _ _ _ _ _ _ (lnk j Do)). Qed.
 Theorem body_request_agree j : Dom j -> length (D.s_lives (jo_or j)) <= length (asked (jo_px j)) /\ forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a.
 Proof.
   intros (J & Sn & _). assert (H : forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a).
-  { intros n l E. exact (body_agree _ _ _ _ _ Ct2 Nh j J Sn n l E (origin_whole _ _ (proj2 (body_roles _ _ _ _ _ j J)) _ (nth_error_In _ _ E))). }
+  { intros n l E. exact (body_agree _ _ _ _ _ Ct1 Ct2 Nh j J Sn n l E (origin_whole _ _ (proj2 (body_roles _ _ _ _ _ j J)) _ (nth_error_In _ _ E))). }
   split; [|exact H]. destruct (Nat.le_gt_cases (length (D.s_lives (jo_or j))) (length (asked (jo_px j)))) as [L|L]; [exact L|]. destruct (nth_error (D.s_lives (jo_or j)) (length (asked (jo_px j)))) as [l|] eqn:E; [|apply nth_error_None in E; lia].
   destruct (H _ _ E) as (a & Ea & _). apply nth_error_Some in L || idtac. assert (X : nth_error (asked (jo_px j)) (length (asked (jo_px j))) <> None) by congruence. apply nth_error_Some in X. lia.
 Qed.
@@ -189,15 +192,15 @@ Lemma open_origin j : Dom j -> ~ NE.Broken (jo_or j) -> O.origin_run cd2 (jo_or 
 Proof. intros Do N. destruct (pi_stand _ _ _ _ (inv j Do)) as [R _|(_ & C) _]; [exact R|destruct (N C)]. Qed.
 Theorem body_part_now j : Dom j -> ~ NE.Broken (jo_or j) -> (forall b e, half (jo_or j) = Some (b, e) -> Within hostv (jo_px j) (jo_or j) b e) /\
   (forall o, D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (jo_or j) <> None).
-Proof. intros Do N. pose proof (open_origin j Do N) as R. exact (sent_part _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) R (proj2 (goes_iff _ _ R) N)). Qed.
+Proof. intros Do N. pose proof (open_origin j Do N) as R. exact (sent_part _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) R (proj2 (goes_iff _ _ R) N)). Qed.
 Lemma handed_origin j o : Dom j -> D.s_cur (jo_or j) = Some o -> D.o_hand o = true -> O.origin_run cd2 (jo_or j).
 Proof. intros Do E H. destruct (pi_stand _ _ _ _ (inv j Do)) as [R _|((o1 & E1 & H1 & _) & _) _]; [exact R|congruence]. Qed.
 Theorem body_part_handed j o : Dom j -> D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true ->
   exists a q b e, nth_error (asked (jo_px j)) (length (D.s_lives (jo_or j))) = Some a /\ MadeOf hostv (jo_px j) a q /\ half (jo_or j) = Some (b, e) /\ InRequest (jo_px j) (jo_or j) a b e.
-Proof. intros Do Eo Lo Ho. exact (sent_handed _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) (handed_origin j o Do Eo Ho) Eo Lo Ho). Qed.
+Proof. intros Do Eo Lo Ho. exact (sent_handed _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) (handed_origin j o Do Eo Ho) Eo Lo Ho). Qed.
 Theorem body_decided_end j o b e : Dom j -> D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (jo_or j) = Some (b, e) ->
   exists a, nth_error (asked (jo_px j)) (length (D.s_lives (jo_or j))) = Some a /\ b = X.a_beg a /\ (0 <= D.to_come (D.o_c o))%Z /\ (Z.of_nat e + D.to_come (D.o_c o))%Z = Z.of_nat (X.a_beg a + length (X.a_text a)).
-Proof. intros Do Eo Lo Ho. exact (sent_end _ _ _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) (handed_origin j o Do Eo Ho) Eo Lo Ho). Qed.
+Proof. intros Do Eo Lo Ho. exact (sent_end _ _ _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) (handed_origin j o Do Eo Ho) Eo Lo Ho). Qed.
 (** The request at hand has ended short: the origin took nothing for it since
     a state in which it had not. *)
 Lemma stopped_step j j' : Dom j -> Step j j' -> NE.Broken (jo_or j') -> jo_or j' = jo_or j \/ Since (jo_or j) (jo_or j').
@@ -207,7 +210,7 @@ Proof.
   - destruct A. subst a. cbn in E'. injection E' as <-. cbn in L'. split; [reflexivity|reflexivity|]. do 2 eexists. do 2 (split; [reflexivity|]). auto.
   - destruct L; (split; [reflexivity|reflexivity|]); do 2 eexists; (split; [reflexivity|]; split; [reflexivity|]); auto.
   - rewrite Es. split; [reflexivity|reflexivity|]. exists o, o. auto.
-  - destruct (pi_stand _ _ _ _ (inv j Do)) as [R _|(Cl1 & _) _]; [destruct (sent_no_chunk _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) R C)|destruct (closing_no_chunk _ _ _ C Cl1)].
+  - destruct (pi_stand _ _ _ _ (inv j Do)) as [R _|(Cl1 & _) _]; [destruct (sent_no_chunk _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) R C)|destruct (closing_no_chunk _ _ _ C Cl1)].
 Qed.
 Lemma since_trans a b c : Since a b -> Since b c -> Since a c.
 Proof. intros [G1 V1 (o1 & o & A1 & A2 & A3 & A4 & A5)] [G2 V2 (o2 & o3 & B1 & B2 & B3 & B4 & B5)]. split; [congruence|congruence|]. exists o1, o3. assert (o2 = o) as -> by congruence. repeat split; congruence. Qed.
@@ -228,7 +231,7 @@ Theorem body_part_ended j : Dom j -> NE.Broken (jo_or j) -> exists j1, Dom j1 /\
 Proof.
   intros Do En. destruct (body_stopped_from _ Do En) as (j1 & D1 & L & N1 & Si). exists j1. do 4 (split; [assumption|]).
   intros b e H. pose proof (proj1 (body_part_now _ D1 N1) b e H) as W1. split; [exact W1|]. destruct W1 as (a & q & Ea & _ & [I1 I2 (I3 & I4) I5]). destruct (body_asked_later _ _ L) as (Ma & (z & Mu)).
-  destruct Si as [G V _]. pose proof (more_nth _ _ _ _ Ma Ea) as Ea'. destruct (sent_made _ _ _ _ _ (body_sends _ _ _ _ _ Nh j Do) Ea') as (q' & Mq). exists a, q'. rewrite V. split; [exact Ea'|]. split; [exact Mq|].
+  destruct Si as [G V _]. pose proof (more_nth _ _ _ _ Ma Ea) as Ea'. destruct (sent_made _ _ _ _ _ (body_sends _ _ _ _ _ Ct1 Nh j Do) Ea') as (q' & Mq). exists a, q'. rewrite V. split; [exact Ea'|]. split; [exact Mq|].
   split; rewrite ?G; auto. split; [exact I3|]. rewrite Mu, length_app. lia.
 Qed.
 Theorem body_part_every j : Dom j -> exists j1, Dom j1 /\ later j1 j /\ ~ NE.Broken (jo_or j1) /\ D.s_got (jo_or j) = D.s_got (jo_or j1) /\ D.s_lives (jo_or j) = D.s_lives (jo_or j1) /\

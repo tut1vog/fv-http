@@ -190,7 +190,7 @@ Lemma step_px j j' : Step j j' -> jo_px j' = jo_px j \/ X.pstep cd1 (zs hostv) (
 Proof. intros S. destruct S; cbn [jo_px]; auto. Qed.
 Theorem domain_front j j' : Sized j -> Step j j' -> Domain j' -> Domain j.
 Proof.
-  intros J S (_ & Rc). split; [exact J|]. destruct (step_px _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 M2 Rc).
+  intros J S (_ & Rc). split; [exact J|]. destruct (step_px _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 Rc).
 Qed.
 Inductive later (j : Jt) : Jt -> Prop := L0 : later j j | LS j1 j2 : later j j1 -> Step j1 j2 -> later j j2.
 Lemma later_run j j' : Sized j -> later j j' -> Sized j'.

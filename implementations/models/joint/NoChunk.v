@@ -5,6 +5,7 @@
 
     - [chunked_line]: if the headers that nginx stored set [chunked], and the
       octets are a request of the strict grammar, the request has that field;
+    - [whole_line]: the same of a request that was read whole;
     - [origin_plain]: so an origin that reads a stream of requests without the
       field never has one with a body in chunks at its handler;
     - [made_plain]: what the proxy writes is such a request.
@@ -82,6 +83,28 @@ Proof.
   destruct (NgxReq.handle_all_val0 NgxReq.s_te fs _ (or_intror eq_refl) (eq_sym T)) as [(N & _)|(u & _ & ->)]; [|eexists; reflexivity].
   exfalso. unfold Q.first in Ev. change (HA.first_val (Q.rq_hin q3) "transfer_encoding"%string = None) in N. unfold HA.first_val in N. destruct (hd_error (S.slots (Q.rq_hin q3) "transfer_encoding"%string)); discriminate.
 Qed.
+
+(** What is said of a request that was read whole: how its body was framed
+    came from its header section, which is in front of the octets read. *)
+Definition Framing_line (s : cst) : Prop := match c_ph s with PEnd (EAcc W _ _) => Q.rq_ch (c_rq s) = 1 -> exists h kh q1, Headed Q.conf_default V Call Disp PCall h kh q1 (c_ls s) /\ Q.rq_ch q1 = 1 /\ exists w, W = HSC.h_w h ++ w | _ => True end.
+Lemma kstar_text c c' : BSC.KStar c c' -> exists w, BSC.k_w c' = BSC.k_w c ++ w.
+Proof.
+  induction 1 as [c|c c1 c2 S _ (w & IH)]; [exists []; rewrite app_nil_r; reflexivity|]. rewrite IH. destruct S; cbn [BSC.k_w]; try (exists w; reflexivity). rewrite <- app_assoc. eauto.
+Qed.
+Lemma framing_star s s' : CStar Q.conf_default V Call Disp PCall KR s s' -> IVNgxCallerRun.At Q.conf_default V Call Disp PCall KR s -> Framing_line s -> Framing_line s'.
+Proof.
+  induction 1 as [s|s s1 s2 S _ IH]; intros I F; [exact F|]. apply (IH (at_step _ _ _ _ _ _ _ _ I S)). clear IH. destruct S; try exact Logic.I.
+  - unfold body_of. destruct (Q.rq_ch q =? 1)%Z eqn:C; [exact Logic.I|]. destruct (Q.rq_cl q <? 0)%Z; [|exact Logic.I]. unfold Framing_line. cbn [c_ph c_rq with_keep Q.rq_ch]. intros X. rewrite X in C. discriminate C.
+  - unfold Framing_line, IVNgxCallerRun.At in *. cbn [c_ph c_rq] in *. destruct I as (h & kh & _ & N & _). intros X. contradiction.
+  - unfold Framing_line, IVNgxCallerRun.At in *. cbn [c_ph c_rq c_ls] in *. destruct I as (h & kh & (q4 & r & Hd & _ & ->) & Ch & St & _). intros _. exists h, kh, q4. split; [exact Hd|]. split; [exact Ch|]. exact (kstar_text _ _ St).
+Qed.
+Theorem whole_line K R q s W pos out d y x a c : Q.Fresh q -> CStar Q.conf_default V Call Disp PCall KR (start_in K R q) s -> c_ph s = PEnd (EAcc W pos out) -> W = K ++ d -> d ++ y = zs x -> forall b, Req strict x a b c -> Q.rq_ch (c_rq s) = 1 -> exists v, field_values s_transfer_encoding (req_fields a) = [v].
+Proof.
+  intros F St E EW Ed b Rq Ch. destruct (entry_refines _ _ _ _ _ _ _ _ _ _ F St) as (t & St' & Rl). pose proof (sr_ph _ _ _ Rl) as Pr. destruct (sr_rq _ _ _ Rl) as (_ & _ & _ & _ & _ & Qc & _). rewrite E in Pr.
+  pose proof (framing_star _ _ St' (at_start _ _ _ _ _ _ R q F) Logic.I) as Fr. unfold Framing_line in Fr. destruct (c_ph t) as [| | | | | | |et]; cbn [prel] in Pr; try contradiction Pr. destruct et as [| | | | | | |W' pos' out'|]; try discriminate Pr. injection Pr as E1 _ _.
+  rewrite E1 in EW. apply app_inv_head in EW. subst W'. destruct Fr as (h & kh & q1 & Hd & C1 & w & Ew); [congruence|]. rewrite Ew, <- app_assoc in Ed.
+  exact (chunked_line _ _ _ _ _ _ _ _ _ Hd C1 (eq_sym Ed) Rq).
+Qed.
 End ONE.
 
 (** ** A stream of requests without the field *)
@@ -97,11 +120,11 @@ Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> P
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Variables (os : list bytes) (qs : list request).
-Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (Sh : NgxHF.Short (concat os)).
+Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 Theorem origin_plain s z o h i : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> D.s_cur s = Some o -> D.o_left o = true -> c_ph (D.o_c o) = PClose h i ->
   Forall Unchunked qs -> Q.rq_ch (c_rq (D.o_c o)) <> 1.
 Proof.
-  intros R Ew Eo Lo Ph Un Ch. destruct (origin_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh s z o R Ew Eo Lo) as (K & R0 & q & t & Fq & Er & St & Rl).
+  intros R Ew Eo Lo Ph Un Ch. destruct (origin_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os s z o R Ew Eo Lo) as (K & R0 & q & t & Fq & Er & St & Rl).
   pose proof (sr_ph _ _ _ Rl) as Pr. rewrite Ph in Pr. pose proof (at_star _ _ _ _ _ _ _ _ St (at_start _ _ _ _ _ _ R0 q Fq)) as I. destruct (sr_rq _ _ _ Rl) as (_ & _ & _ & _ & _ & Qc & _).
   destruct t as [p q1 ls tr]. cbn [c_ph c_rq] in *. destruct p as [| | | |h1 k1| | |]; try contradiction Pr. unfold IVNgxCallerRun.At in I. cbn [c_ph c_rq c_ls c_tr got] in I, Er. destruct I as (Hd & _). rewrite Ch in Qc.
   destruct (nth_error os (length (D.s_lives s))) as [u|] eqn:Eu.

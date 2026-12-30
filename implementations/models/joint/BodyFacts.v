@@ -421,18 +421,18 @@ Lemma text_some p a q : MadeOf hostv p a q -> 0 < len (X.a_text a).
 Proof. intros [_ (cl & T)]. destruct (NgxPartial.text_z _ _ _ T) as (x & y & E & _). apply (f_equal (@length Z)) in E. unfold ReqLineStep.zs in E. rewrite length_map, !length_app in E. cbn in E. lia. Qed.
 Lemma lives_got j i l : Dom j -> nth_error (D.s_lives (jo_or j)) i = Some l -> end_of cd2 l <= len (D.s_got (jo_or j)).
 Proof.
-  intros Do El. pose proof (body_sends _ _ _ _ _ Nh j Do) as [_ _ _ (z & Ew) _]. destruct Do as (J & Sn & _). destruct (body_roles _ _ _ _ _ j J) as (R1 & R2). destruct (asked_made _ _ Nh _ R1 Sn) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os.
-  destruct (places_of _ _ _ _ z Ct2 (NB.body_client_run _ _ R2) Os (proj2 Sn) Ew i l El (origin_whole _ _ R2 _ (nth_error_In _ _ El))) as (u & q & _ & _ & [_ I2 _] & Lt). unfold end_of. rewrite I2. lia.
+  intros Do El. pose proof (body_sends _ _ _ _ _ Ct1 Nh j Do) as [_ _ (z & Ew) _]. destruct Do as (J & Sn & _). destruct (body_roles _ _ _ _ _ j J) as (R1 & R2). destruct (asked_made _ _ Ct1 Nh _ R1 Sn) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os.
+  destruct (places_plain _ _ _ _ z Ct2 (NB.body_client_run _ _ R2) Os (made_unchunked _ _ _ _ Fq) Ew i l El (origin_whole _ _ R2 _ (nth_error_In _ _ El))) as (u & q & _ & _ & [_ I2 _] & Lt). unfold end_of. rewrite I2. lia.
 Qed.
 Lemma asked_text j i a : Dom j -> nth_error (asked (jo_px j)) i = Some a -> 0 < len (X.a_text a).
-Proof. intros Do Ea. destruct (sent_made _ _ _ _ _ (body_sends _ _ _ _ _ Nh j Do) Ea) as (q & M). exact (text_some _ _ _ M). Qed.
+Proof. intros Do Ea. destruct (sent_made _ _ _ _ _ (body_sends _ _ _ _ _ Ct1 Nh j Do) Ea) as (q & M). exact (text_some _ _ _ M). Qed.
 Lemma lives_kept j i l : Dom j -> nth_error (D.s_lives (jo_or j)) i = Some l -> life_end cd2 l = end_of cd2 l.
 Proof. intros (J & _) E. exact (life_whole _ _ (origin_whole _ _ (proj2 (body_roles _ _ _ _ _ j J)) _ (nth_error_In _ _ E))). Qed.
 Theorem got_is_put_req j i a z g fin : Dom j -> jgot j asking i = Some (a, z, g, fin) ->
   exists z', jput j asking i = Some (a, z', Complete, fin) /\ a < z /\ z <= z' /\ z <= len (D.s_got (jo_or j)) /\ (g = Complete -> z = z').
 Proof.
   intros Do H. cbn [got] in H. unfold req_at in H. destruct (nth_error (D.s_lives (jo_or j)) i) as [l|] eqn:El.
-  - rewrite (lives_kept _ _ _ Do El) in H. injection H as <- <- <- <-. destruct (proj2 (body_request_agree _ _ _ _ _ Ct2 Nh j Do) i l El) as (at0 & Ea & [Sb Se _ _]). cbn [jo_px jo_or] in *. exists (X.a_beg at0 + len (X.a_text at0)). rewrite Sb. split; [exact (put_asked _ _ _ _ Ea)|]. pose proof (asked_text _ _ _ Do Ea). pose proof (lives_got _ _ _ Do El). rewrite Se in *. repeat split; auto; lia.
+  - rewrite (lives_kept _ _ _ Do El) in H. injection H as <- <- <- <-. destruct (proj2 (body_request_agree _ _ _ _ _ Ct1 Ct2 Nh j Do) i l El) as (at0 & Ea & [Sb Se _ _]). cbn [jo_px jo_or] in *. exists (X.a_beg at0 + len (X.a_text at0)). rewrite Sb. split; [exact (put_asked _ _ _ _ Ea)|]. pose proof (asked_text _ _ _ Do Ea). pose proof (lives_got _ _ _ Do El). rewrite Se in *. repeat split; auto; lia.
   - destruct (Nat.eqb_spec i (len (D.s_lives (jo_or j)))) as [->|]; [|discriminate H]. destruct (half (jo_or j)) as [(b, e)|] eqn:Hf; [|discriminate H]. injection H as <- <- <- <-.
     destruct (proj1 (body_part_now _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do (half_on _ _ _ Hf)) b e Hf) as (at0 & q & Ea & _ & [Ib Ip It _]). cbn [jo_px jo_or] in *. exists (X.a_beg at0 + len (X.a_text at0)). rewrite Ib in *. split; [exact (put_asked _ _ _ _ Ea)|]. repeat split; try lia; discriminate.
 Qed.
@@ -487,7 +487,7 @@ Theorem decided_right j w i a z : Dom j -> jdecided j (Line (Up 0) w) i = Some (
 Proof.
   intros Do H. destruct w; cbn [decided] in H.
   - exists true. unfold req_end in H. destruct (nth_error (D.s_lives (jo_or j)) i) as [l|] eqn:El.
-    + rewrite (lives_kept _ _ _ Do El) in H. injection H as <- <-. destruct (proj2 (body_request_agree _ _ _ _ _ Ct2 Nh j Do) i l El) as (at0 & Ea & [Sb Se _ _]). cbn [jo_px jo_or] in *. rewrite Sb, Se. exact (put_asked _ _ _ _ Ea).
+    + rewrite (lives_kept _ _ _ Do El) in H. injection H as <- <-. destruct (proj2 (body_request_agree _ _ _ _ _ Ct1 Ct2 Nh j Do) i l El) as (at0 & Ea & [Sb Se _ _]). cbn [jo_px jo_or] in *. rewrite Sb, Se. exact (put_asked _ _ _ _ Ea).
     + destruct (Nat.eqb_spec i (len (D.s_lives (jo_or j)))) as [->|]; [|discriminate H]. destruct (D.s_cur (jo_or j)) as [o|] eqn:Eo; [|discriminate H]. destruct (half (jo_or j)) as [(b, e)|] eqn:Hf; [|discriminate H]. destruct (D.o_hand o) eqn:Ho; [|discriminate H]. cbn [andb] in H. destruct (foreseen (D.o_c o)); [|discriminate H]. injection H as <- <-.
       assert (Lo : D.o_left o = true) by (unfold half in Hf; rewrite Eo in Hf; destruct (D.o_left o); [reflexivity|discriminate Hf]).
       destruct (body_decided_end _ _ _ _ _ Ct1 Ct2 Nh Ex j o b e Do Eo Lo Ho Hf) as (at0 & Ea & -> & P & Q). rewrite (put_asked _ _ _ _ Ea). do 4 f_equal. lia.
@@ -561,7 +561,7 @@ Theorem req_decided_by_hand (j j' : Jt) i a z : Dom j -> Step j j' -> jdecided j
   i = len (D.s_lives (jo_or j)) /\ exists o o', D.s_cur (jo_or j) = Some o /\ D.s_cur (jo_or j') = Some o' /\ D.o_hand o = false /\ D.o_hand o' = true /\ exists h k, c_ph (D.o_c o) = PClose h k.
 Proof.
   intros Do St H H'. cbn [decided] in *. pose proof (body_part_handed cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j) as Ph. pose proof (fun o => origin_foresees j o Do) as Fo.
-  assert (Nc : ~ NB.chunk cd2 (jo_or j) (jo_or j')) by (intros C; destruct (pi_stand _ _ _ _ (inv j Do)) as [R _|(Cl1 & _) _]; [exact (sent_no_chunk _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Nh j Do) R C)|exact (closing_no_chunk _ _ _ C Cl1)]).
+  assert (Nc : ~ NB.chunk cd2 (jo_or j) (jo_or j')) by (intros C; destruct (pi_stand _ _ _ _ (inv j Do)) as [R _|(Cl1 & _) _]; [exact (sent_no_chunk _ _ _ _ _ Ct2 (body_sends _ _ _ _ _ Ct1 Nh j Do) R C)|exact (closing_no_chunk _ _ _ C Cl1)]).
   destruct St as [c p r s x Hc|c p r s p' Hp H1 H2|c p r s x Hn|c p r s s' Ho H1]; cbn [jo_or] in *; try congruence. destruct Ho as [[[Sd|h b m r0 A _ _ _]|L|a0 b0 _ _ _ _ _ ->] _|C]; [| | | |destruct (Nc C)].
   4:{ exfalso. unfold req_end, half in *. cbn in H'. congruence. }
   3:{ exfalso. destruct (NR.last_at _ _ _ L) as (_ & o1 & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & El & _). destruct (NR.last_closing _ _ _ L) as (o2 & E2 & Ho2 & _). unfold req_end in H, H'. rewrite El, E2, Ho2 in H'. cbn [andb] in H'.

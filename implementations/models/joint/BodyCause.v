@@ -154,7 +154,7 @@ Proof.
   destruct (lk_gave _ _ _ (lnk j Do) _ _ Ee) as (Q & Fe & Ue & a & q0 & r & Ea & _). split; [exact Q|]. destruct (asked_of j m a Do Ea) as (a0 & z0 & As).
   exists (X.a_no a), (X.a_beg a), (X.a_beg a + len (X.a_text a)), a0, z0, (upto (D.s_resp (jo_or j)) m), (upto (D.s_resp (jo_or j)) (S m)). split; [exact As|]. split; [|unfold jsays, BodyFacts.jsays; cbn [says put]; unfold resp_at; rewrite Ee; cbn [option_map]; rewrite Ue, Fe; reflexivity].
   pose proof (origin_there j e Do (nth_error_In _ _ Ee) Fe) as Th. rewrite Q in Th. destruct (nth_error (D.s_lives (jo_or j)) m) as [l|] eqn:El.
-  - destruct (proj2 (body_request_agree _ _ _ _ _ Ct2 Nh j Do) m l El) as (a1 & Ea1 & [Sb Se _ _]). rewrite Ea in Ea1. injection Ea1 as <-. pose proof (asked_text _ _ _ _ _ Nh j m a Do Ea) as Lt. pose proof (lives_kept _ _ _ _ _ j m l Do El) as Lk.
+  - destruct (proj2 (body_request_agree _ _ _ _ _ Ct1 Ct2 Nh j Do) m l El) as (a1 & Ea1 & [Sb Se _ _]). rewrite Ea in Ea1. injection Ea1 as <-. pose proof (asked_text _ _ _ _ _ Ct1 Nh j m a Do Ea) as Lt. pose proof (lives_kept _ _ _ _ _ j m l Do El) as Lk.
     apply TkRead; [|exists (X.a_beg a + len (X.a_text a)), Complete]; unfold jsays, BodyFacts.jsays; cbn [says decided got]; unfold req_end, req_at; rewrite El, Lk, Sb, Se; [reflexivity|]. repeat split; lia.
   - (* the request is still with the handler, or was refused *) pose proof (proj1 (nth_error_None _ _) El) as Ln. destruct Th as [Th|(Em & [(o & Eo & Ho & Lo)|(Ab & Ha)])]; [lia| |].
     + destruct (handed_read j o m a Do Eo Ho Lo Em Ea) as (D1 & D2). exact (TkRead _ _ _ _ D1 D2).

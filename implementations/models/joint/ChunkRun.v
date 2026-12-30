@@ -220,8 +220,8 @@ Proof.
   - split; [exists l; split; [reflexivity|split; [reflexivity|exact A3]]|split; reflexivity|exists om; auto|exact V5].
   - split; [split; reflexivity|reflexivity|exists l'; split; [reflexivity|split; [do 3 eexists; exact E1'|reflexivity]]|split; reflexivity|].
     do 3 (split; [reflexivity|]). split; apply in_or_app; right; left; reflexivity.
-  - split; [|vm_compute; discriminate]. intros a k I E. destruct I as [<-|[]]. cbn in E. injection E as <-. split; [do 3 eexists; reflexivity|].
-    exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); tefield]. split; [exists wline; split; [exact A6|split; reflexivity]|]. split; [cbn [l l_end s1 c_ls]; rewrite A7; vm_compute; reflexivity|vm_compute; reflexivity].
+  - intros a k I E. destruct I as [<-|[]]. cbn in E. injection E as <-. split; [do 3 eexists; reflexivity|].
+    split; [|intros _; unfold X.body_octs, X.body_chunked, RQ.life_obj; cbn [l l_end l_at s1 o_c o_at c_rq c_ph cend]; rewrite A8; vm_compute; reflexivity]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); tefield]. split; [exists wline; split; [exact A6|split; reflexivity]|]. split; [cbn [l l_end s1 c_ls]; rewrite A7; vm_compute; reflexivity|vm_compute; reflexivity].
   - exists l, l', (cevents Processed ++ [Kept 0]), (F' ++ [Kept 0]). split; [reflexivity|]. split; [split; [split; reflexivity|exact (A5 _)|split; [exact A1|split; [exact A2|exact A3]]|reflexivity]|]. split; [exact Mt'|]. split; [reflexivity|]. rewrite PR.lost_app, Lo'. reflexivity.
 Qed.
 End SYSTEM.
@@ -248,7 +248,7 @@ Theorem chunk_exchange_fits : exists j, Joined j /\ Through _ _ _ _ j /\ CP.Sent
 Proof.
   destruct chunk_exchange as (j1 & j & G1 & G2 & _ & T & Se). pose proof (moves_run _ _ _ _ _ _ _ (moves_run _ _ _ _ _ _ _ (cstart_run _ _ _ _ _) G1) G2) as Ru. exists j. split; [exact Ru|]. split; [exact T|]. split; [exact Se|].
   intros n l E. destruct T as [(_ & Gc) _ (l0 & El & Wh & _) _ _]. change (s_lives (jo_or j) = [l0]) in El. change (s_got (X.p_n (jo_px j)) = cfull) in Gc. assert (W : whole (l_end l)) by (rewrite El in E; destruct n as [|[|n]]; cbn in E; try discriminate E; injection E as <-; exact Wh).
-  destruct (CP.body_kept cdc cdo PR.hostb ponce [] cdc_contracts PR.cdo_contracts ltac:(discriminate) j [cclient] [cmsg] [] Ru Se) with (n := n) (l := l) as (a & m & d & Ea & Sm & Em & Hd & B & Tr); [constructor; [exact (proj1 cmsg_ok)|constructor]|vm_compute; discriminate|rewrite Gc; vm_compute; reflexivity|exact E|exact W|].
+  destruct (CP.body_kept cdc cdo PR.hostb ponce [] cdc_contracts PR.cdo_contracts ltac:(discriminate) j [cclient] [cmsg] [] Ru Se) with (n := n) (l := l) as (a & m & d & Ea & Sm & Em & Hd & B & Tr); [constructor; [exact (proj1 cmsg_ok)|constructor]|intros i k _; right; destruct i as [|[|i]]; vm_compute; discriminate|rewrite Gc; vm_compute; reflexivity|exact E|exact W|].
   exists a, d. split; [exact Ea|]. split; [exact Sm|]. destruct (X.a_no a) as [|[|i]]; cbn in Em; try discriminate Em. injection Em as <-. auto.
 Qed.
 
