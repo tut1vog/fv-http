@@ -65,7 +65,7 @@ Record Read1 (a : cst) (W : list Z) (cl pos0 pos : Z) (l : lobs) (mt : bytes) (l
   r1_head : quiet QuickF a m0;
   r1_body : exists h k q lh tr, m0 = St (PClose h k) q lh tr /\ gKeep (Q.ka_of q) 1%Z /\ let b := St (body_of q h k) (with_keep q 1) lh (tr ++ [CaClose]) in by_length b /\ Fine b /\ quiet BodyF b s1;
   r1_got : got (c_ph m0) = W; r1_left : Left m0 x; r1_at : stands m0 = pos0; r1_end : exists ou, c_ph s1 = PEnd (EAcc W pos ou);
-  r1_cl : Q.rq_cl (c_rq s1) = cl; r1_meth : Meth s1 mt; r1_line : LineShown (c_rq s1) l; r1_ls : c_ls s1 = ls }.
+  r1_cl : Q.rq_cl (c_rq s1) = cl /\ Q.rq_ch (c_rq s1) = 0%Z; r1_meth : Meth s1 mt; r1_line : LineShown (c_rq s1) l; r1_ls : c_ls s1 = ls }.
 Local Ltac norm := match goal with |- quiet _ (St ?p _ _ _) _ => let p' := eval vm_compute in p in apply (quiet_norm _ p p'); [vm_compute; reflexivity|] end.
 Local Tactic Notation "step" tactic3(t) := norm; eapply Q1; [t|split; [intros ? ?; discriminate|vm_compute; first [exact Logic.I|discriminate]]|vm_compute; reflexivity|].
 Local Ltac host_ok := eapply (SHostOk _ _ _ _ _ _ _ _ _ 1); [first [eapply HK.HpSome; [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; split; discriminate|vm_compute; discriminate|vm_compute; reflexivity]|apply HK.HpNone; left; vm_compute; reflexivity]|vm_compute; discriminate].
@@ -73,7 +73,7 @@ Local Ltac store := eapply (SStore _ _ _ _ _ _ _ _ _ _ _ 1); [vm_compute; reflex
 Local Ltac shown := do 3 eexists; split; [eapply ST.SpOrigin; vm_compute; [discriminate|reflexivity|reflexivity|reflexivity]|vm_compute; reflexivity].
 Local Ltac fin_read := [> vm_compute; reflexivity
   | do 2 eexists; split; [reflexivity|]; split; [split; vm_compute; try reflexivity; repeat split; discriminate|]; split; [vm_compute; discriminate|vm_compute; reflexivity]
-  | vm_compute; reflexivity | eexists; vm_compute; reflexivity | vm_compute; reflexivity | eexists; split; [shown|vm_compute; reflexivity] | shown | vm_compute; reflexivity ].
+  | vm_compute; reflexivity | eexists; vm_compute; reflexivity | split; vm_compute; reflexivity | eexists; split; [shown|vm_compute; reflexivity] | shown | vm_compute; reflexivity ].
 Local Ltac prh := step (eapply SEmpty; vm_compute; reflexivity); step (apply g_prh_step; [split; vm_compute; reflexivity|vm_compute; reflexivity]); norm; apply Q0.
 Local Ltac whole_head := do 5 eexists; split; [reflexivity|]; split; [vm_compute; reflexivity|]; cbv zeta; split; [exact Logic.I|]; split; [exact Logic.I|]; norm; apply Q0.
 Local Ltac two_octets := do 5 eexists; split; [reflexivity|]; split; [vm_compute; reflexivity|]; cbv zeta; split; [exact Logic.I|]; split; [vm_compute; discriminate|]; norm;
@@ -255,7 +255,7 @@ Proof.
   destruct (serve ck1 ck2 _ _ _ _ _ _ _ _ _ _ _ b1 cr1 None cr1 [] [] [] [] C1) as (F1 & P1). pose proof (zs2_app _ _ _ _ _ (begin_first ck1 ck2 cr1) P1) as P1'. clear P1. cbn [app] in P1'. set (l1 := Life b1 m1 s1 cr1 cr1) in *. set (o1 := Obj s1 true false false [] false true b1 (Some m1) cr1) in *.
   assert (L1 : lost F1 = 0%Z) by exact (zs2_lost _ _ _ _ P1' eq_refl).
   assert (T1 : X.up_text zsb o1 up1).
-  { exists lhead. split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C1)|]. unfold X.up_head, X.body_octs. cbn [o1 o_c o_at]. rewrite (r1_cl _ _ _ _ _ _ _ _ _ _ _ C1), (r1_ls _ _ _ _ _ _ _ _ _ _ _ C1), (r1_at _ _ _ _ _ _ _ _ _ _ _ C1). destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ C1) as (ou & En). unfold stands. rewrite En. vm_compute. reflexivity. }
+  { exists lhead. split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C1)|]. unfold X.up_head, X.up_len, X.body_octs, X.body_chunked. cbn [o1 o_c o_at]. rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C1)), (proj1 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C1)), (r1_ls _ _ _ _ _ _ _ _ _ _ _ C1), (r1_at _ _ _ _ _ _ _ _ _ _ _ C1). destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ C1) as (ou & En). unfold stands. rewrite En. vm_compute. reflexivity. }
   (* the origin, first request *)
   destruct (serve uk1 uk2 _ _ _ _ _ _ _ _ _ _ _ d1 ur1 None ur1 [] [] [] [] U1) as (G1 & O1). pose proof (zs2_app _ _ _ _ _ (begin_first uk1 uk2 ur1) O1) as O1'. clear O1. cbn [app] in O1'. set (k1 := Life d1 v1 w1 ur1 ur1) in *.
   assert (M1 : lost G1 = 0%Z) by exact (zs2_lost _ _ _ _ O1' eq_refl).
@@ -266,7 +266,7 @@ Proof.
   destruct (serve uk1 uk2 _ _ _ _ _ _ _ _ _ _ _ d2 ur1 (Some uk1) (ur1 ++ ur2) wdown [k1] [e1] (G1 ++ [Kept 0]) U2) as (G2 & O2). pose proof (zs2_app _ _ _ _ _ (begin_next uk1 uk2 um1 ur2 ur1 wdown uk1 [k1] [e1] (G1 ++ [Kept 0]) eq_refl eq_refl eq_refl eq_refl) O2) as O2'. clear O2. cbn [app] in O2'. fold d2 in O2'. set (k2 := Life d2 v2 w2 ur1 _) in *.
   assert (M2 : lost G2 = 0%Z) by (refine (eq_trans (zs2_lost _ _ _ _ O2' eq_refl : lost G2 = lost (G1 ++ [Kept 0])) _); rewrite lost_app, M1; reflexivity).
   assert (T2 : X.up_text zsb o2 up2).
-  { exists wline. split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C2)|]. unfold X.up_head, X.body_octs. cbn [o2 o_c o_at]. rewrite (r1_cl _ _ _ _ _ _ _ _ _ _ _ C2), (r1_ls _ _ _ _ _ _ _ _ _ _ _ C2), (r1_at _ _ _ _ _ _ _ _ _ _ _ C2). destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ C2) as (ou & En). unfold stands. rewrite En. vm_compute. reflexivity. }
+  { exists wline. split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C2)|]. unfold X.up_head, X.up_len, X.body_octs, X.body_chunked. cbn [o2 o_c o_at]. rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C2)), (proj1 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C2)), (r1_ls _ _ _ _ _ _ _ _ _ _ _ C2), (r1_at _ _ _ _ _ _ _ _ _ _ _ C2). destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ C2) as (ou & En). unfold stands. rewrite En. vm_compute. reflexivity. }
   match type of P1' with zs2 _ _ _ ?n => set (na := n) in * end. match type of O1' with zs2 _ _ _ ?n => set (oa := n) in * end. match type of P2' with zs2 _ _ ?m ?n => set (nb := m) in *; set (nc := n) in * end. match type of O2' with zs2 _ _ ?m ?n => set (ob := m) in *; set (oc := n) in * end.
   assert (Lk : forall F n, lost F = 0%Z -> lost (F ++ [Kept n]) = 0%Z) by (intros F n E; rewrite lost_app, E; reflexivity).
   assert (cna : covers_down na cl1) by (apply cover_flat; [vm_compute; reflexivity|exact L1]). assert (coa : covers_down oa up1) by (apply cover_flat; [vm_compute; reflexivity|exact M1]).
