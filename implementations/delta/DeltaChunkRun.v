@@ -1,7 +1,7 @@
 (** * IV1058 to IV1060 (file DeltaChunkRun): HAProxy passes on a chunked
       request while it comes, and nginx reads it
 
-    [cst]: a state of the run of IV-XIV-B ([DeltaAnyRefuse.wst], which does
+    [chst]: a state of the run of IV-XIV-B ([DeltaAnyRefuse.wst], which does
     not change), or [C_ch p x], in which HAProxy is at a chunked request.
     There [p] is the run below: HAProxy's reader of the client goes on in it
     and takes the chunks apart as before.  [x] is what is new:
@@ -161,8 +161,8 @@ Local Abbreviation sent t := (sent_of K (hs t)).
 Record ch := Ch { ch_p : phi; ch_r : hrec; ch_o : bytes; ch_d : bytes; ch_t : list field; ch_s : xst; ch_out : nat; ch_come : nat; ch_see : nat; ch_rd : bool; ch_up : bool; ch_cl : bool }.
 Definition ch_text (x : ch) : bytes := chunk_head (ch_p x) (ch_r x) ++ ch_o x.
 Definition Takes (z : bytes) : Prop := exists a body rest, NgxHF.Accepts Q.any_srv V Call Disp PCall ST.TargetP KR z a body rest.
-Inductive cst := C_run (w : wst) | C_ch (p : plus K) (x : ch).
-Definition cbase (c : cst) : str := match c with C_run w => base w | C_ch p _ => Whole p end.
+Inductive chst := C_run (w : wst) | C_ch (p : plus K) (x : ch).
+Definition cbase (c : chst) : str := match c with C_run w => base w | C_ch p _ => Whole p end.
 (** The connection to nginx is between two requests, and all is read. *)
 Definition Rests (t : two_st K) : Prop :=
   length (lives t) = length (asks_t t) /\ length (sent t) = length (concat (asks_t t)) /\ length (h_r K (t_e K t)) = length (concat (asks_t t)).
@@ -179,7 +179,7 @@ Definition Given (w : HapDemux.dst K) (d : bytes) (t : list field) (s : xst) : P
 Definition made_of (x : ch) (o d : bytes) (t : list field) (s : xst) : ch := Ch (ch_p x) (ch_r x) (ch_o x ++ o) (ch_d x ++ d) (ch_t x ++ t) s (ch_out x) (ch_come x) (ch_see x) (ch_rd x) (ch_up x) (ch_cl x).
 Definition counts_of (x : ch) (out come see : nat) (rd up cl : bool) : ch := Ch (ch_p x) (ch_r x) (ch_o x) (ch_d x) (ch_t x) (ch_s x) out come see rd up cl.
 Definition ch0 (p : phi) (r : hrec) : ch := Ch p r [] [] [] XSize 0 0 0 false false false.
-Inductive cstp : cst -> cst -> Prop :=
+Inductive cstp : chst -> chst -> Prop :=
 | CS_run w w' : wstep w w' -> cstp (C_run w) (C_run w')
 | CS_start p ph r : Begins p r -> cstp (C_run (W_run K (Whole p))) (C_ch p (ch0 ph r))
 | CS_under p p' x : PStp p p' -> Reader_only p p' -> cstp (C_ch p x) (C_ch p' x)
@@ -191,7 +191,7 @@ Inductive cstp : cst -> cst -> Prop :=
 | CS_up p x : cstp (C_ch p x) (C_ch p (counts_of x (ch_out x) (ch_come x) (ch_see x) (ch_rd x) true (ch_cl x)))
 | CS_shut p x : cstp (C_ch p x) (C_ch p (counts_of x (ch_out x) (ch_come x) (ch_see x) (ch_rd x) true true))
 | CS_stay c : cstp c c.
-Inductive crun_ : cst -> Prop :=
+Inductive crun_ : chst -> Prop :=
 | CR_0 : crun_ (C_run (wst0 K Kq C B))
 | CR_S c c' : crun_ c -> cstp c c' -> crun_ c'.
 
@@ -204,7 +204,7 @@ Record Ch_ok (p : plus K) (x : ch) : Prop := mkChOk {
   co_rests : Rests (pl_t K p) /\ p_got (hp (pl_t K p)) = nreq K (s_f K (hs (pl_t K p)));
   co_open : closed_n (nx (pl_t K p)) = false;
   co_read : ch_rd x = true -> Takes (firstn (ch_see x) (ch_text x)) }.
-Definition Cok (c : cst) : Prop := match c with C_run w => wrun w | C_ch p x => FRun (Whole p) /\ Ch_ok p x end.
+Definition Cok (c : chst) : Prop := match c with C_run w => wrun w | C_ch p x => FRun (Whole p) /\ Ch_ok p x end.
 
 (** The requests before it are whole, so their texts stay as they are. *)
 Lemma log_whole s l : slog K Qs kf cap (HapMany.begin K Qs false B) s l -> p_got (p_of K s) = nreq K (s_f K s) -> Forall (fun g => hx_eom (snd g) = true) (HapBack.b_log (p_back (p_of K s))).
@@ -264,4 +264,117 @@ Proof.
 Qed.
 Lemma goes_text x x' : Goes x x' -> exists o, ch_text x' = ch_text x ++ o /\ (ch_up x = true \/ ch_s x = XDone -> o = []).
 Proof. intros [(E1 & E2) (o & Eo & Q) _ _ _ _]. exists o. unfold ch_text. rewrite E1, E2, Eo, app_assoc. auto. Qed.
+
+Lemma us_all_n us n : n = length us -> at_us us n = length (concat us).
+Proof. intros ->. symmetry. apply us_all. Qed.
+(** ** Read whole: its end was decided, and came *)
+Definition Here_c (c : chst) : Prop := match c with C_run w => Here_w w | C_ch p x => Here (pl_t K p) /\ Fit_r (ch_r x) /\ NgxHF.Short (ch_text x) end.
+Lemma ch_sound p x : Ch_ok p x -> Here (pl_t K p) -> Fit_r (ch_r x) -> forallb xfield_ok (hr_hdrs (ch_r x)) = true /\ Sound (ch_r x) /\ hl_m (hr_line (ch_r x)) <> s_CONNECT.
+Proof. intros O H (F1 & F2 & F3). destruct (co_good _ _ O (he_cap _ _ _ _ H)) as (G1 & G2 & G3). split; [exact G1|]. split; [split; assumption|exact G3]. Qed.
+Theorem read_whole p x : Ch_ok p x -> Here_c (C_ch p x) -> ch_rd x = true -> ch_s x = XDone /\ ch_see x = length (ch_text x) /\ ch_come x = length (ch_text x) /\ ch_out x = length (ch_text x) /\
+  exists a body rest, NgxHF.Accepts Q.any_srv V Call Disp PCall ST.TargetP KR (ch_text x) a body rest /\ rest = [] /\ NgxHF.Corresponds (DeltaChunkNgx.passed_on (ch_p x) (ch_r x) (ch_d x) (ch_t x)) (NgxHF.ngx_reads a body).
+Proof.
+  intros O (H & F & Sh) Rd. destruct (ch_sound p x O H F) as (G1 & G2 & G3). destruct O as [C1 C2 _ _ _ C6]. destruct (C6 Rd) as (a & body & rest & A).
+  assert (Sf : NgxHF.Short (firstn (ch_see x) (ch_text x))) by (unfold NgxHF.Short in *; rewrite length_firstn; lia). pose proof (firstn_skipn (ch_see x) (ch_text x)) as E. symmetry in E.
+  destruct (DeltaChunkNgx.ngx_done on Q.any_srv V Call Disp PCall ST.TargetP KR CS (ch_p x) (ch_r x) G1 G2 G3 _ _ _ _ C1 _ _ _ _ _ E Sf A) as (X1 & X2 & X3 & X4).
+  rewrite X2, app_nil_r in E. assert (L : length (ch_text x) <= ch_see x) by (pose proof (f_equal (@length _) X2) as Q; rewrite length_skipn in Q; cbn in Q; lia).
+  split; [exact X1|]. do 3 (split; [lia|]). exists a, body, rest. rewrite E at 1. auto.
+Qed.
+
+(** ** The table, and the request under way *)
+Definition ended (x : ch) : bool := match ch_s x with XDone => true | _ => false end.
+Definition of_text (x : ch) : list bytes := if ended x then [ch_text x] else [].
+Definition tab_c (c : chst) : tab := match c with C_run w => tab_w w
+  | C_ch p x => let t := pl_t K p in let T := tab_of (Whole p) in
+      Tab (fun k => match k with Front => a_us T Front | Back => asks_t t ++ of_text x end) (fun k => match k with Front => a_z T Front | Back => sent t ++ firstn (ch_out x) (ch_text x) end)
+        (fun k => match k with Front => a_c T Front | Back => h_r K (t_e K t) ++ firstn (ch_come x) (ch_text x) end) (fun k => match k with Front => a_n T Front | Back => length (lives t) + if ch_rd x then 1 else 0 end)
+        (r_l T) (r_z T) (r_c T) (r_n T) (r_shut T) (r_go T) (r_fr T) (att t ++ [nreq K (s_f K (hs t))]) (t_src T) end.
+Definition way_c (c : chst) : way := fun k => match c, k with C_ch p x, Back => if ended x || (ch_out x =? 0) then None else Some (length (ch_text x), ch_up x) | _, _ => None end.
+
+(** A table with no request under way. *)
+Lemma sound_none t : Sound_t t -> Sound_w t (fun _ => None).
+Proof.
+  intros [S1 S2 S3 S4 S5 S6 S7 S8 S9 S10]. constructor; [|intros c; exact (proj1 (S2 c))|intros c; exact (proj2 (S2 c))].
+  constructor; try assumption; cbn [trim a_us a_z a_c a_n]; intros c; unfold DeltaPendTab.base; rewrite !length_firstn; [destruct (S2 c); lia|]. destruct (S2 c), (S3 c). split; [assumption|]. apply Nat.min_glb; lia.
+Qed.
+Lemma on_none t t' w : Sound_t t -> On t t' -> On_w t (fun _ => None) t' w.
+Proof.
+  intros [_ S2 _ _ _ _ _ _ _ _] [O1 O2 O3 O4 O5 O6 O7 O8]. constructor; [|exact O2|discriminate].
+  constructor; try assumption. intros c. cbn [trim a_z]. unfold DeltaPendTab.base. rewrite !length_firstn. specialize (O2 c). destruct (S2 c) as (_ & Lc).
+  assert (Lb : length (concat (a_us t c)) <= length (concat (a_us t' c))) by (rewrite (us_all (a_us t c)), (us_all (a_us t' c)); eapply Nat.le_trans; [apply Nat.eq_le_incl; symmetry; exact (front_at _ _ _ (O1 c) (le_n _))|apply us_upto; exact (front_len _ _ (O1 c))]). lia.
+Qed.
+Lemma text_some x : 0 < length (ch_text x).
+Proof. unfold ch_text, chunk_head. rewrite !length_app. cbn [length]. lia. Qed.
+Lemma concat_text t x : length (concat (asks_t t ++ of_text x)) = length (concat (asks_t t)) + if ended x then length (ch_text x) else 0.
+Proof. rewrite concat_app, length_app. unfold of_text. destruct (ended x); cbn [concat]; rewrite ?app_nil_r; reflexivity. Qed.
+Theorem sound_c c : Cok c -> Here_c c -> Sound_w (tab_c c) (way_c c).
+Proof.
+  intros O H. destruct c as [w|p x]; cbn [Cok Here_c] in *.
+  - apply sound_none. exact (sound_w K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp w O H).
+  - destruct O as (R & O). pose proof (read_whole p x O H) as Rw. destruct H as (H & F & Sh). pose proof (sound_tab K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp _ R H) as St.
+    destruct O as [C1 (C2 & C2') C3 ((L1 & L2 & L3) & _) C5 C6]. pose proof (sound_none _ St) as [[S1 S2 S3 S4 S5 S6 S7 S8 S9 S10] _ _]. destruct St as [T1 T2 T3 _ _ _ _ _ _ _]. cbn [RplyStream.Whole st_p] in *.
+    assert (En : ch_rd x = true -> ended x = true) by (intros Q; unfold ended; rewrite (proj1 (Rw Q)); reflexivity).
+    pose proof (concat_text (pl_t K p) x) as Lc. set (t := pl_t K p) in *. constructor.
+    + constructor; cbn [tab_c trim a_us a_z a_c a_n r_l r_z r_c r_n r_shut r_go r_fr t_fw t_src]; try assumption.
+      * intros [|] u I; [exact (T1 Front u I)|]. apply in_app_or in I as [I|I]; [exact (T1 Back u I)|]. unfold of_text in I. destruct (ended x); [destruct I as [<-|[]]; apply text_some|destruct I].
+      * intros [|]; [exact (S2 Front)|]. unfold DeltaPendTab.base. cbn [a_us]. rewrite !length_firstn, !length_app, !length_firstn. unfold bytes in *. fold t. lia.
+      * intros [|]; [exact (S3 Front)|]. unfold DeltaPendTab.base. cbn [a_us]. fold t. rewrite length_firstn, !length_app, length_firstn, L1. unfold bytes in *. rewrite Lc. destruct (ch_rd x) eqn:Rd.
+        -- destruct (Rw eq_refl) as (_ & _ & E1 & _). unfold of_text in *. rewrite (En eq_refl) in *. cbn [length]. split; [lia|]. assert (Eq : at_us (asks_t t ++ [ch_text x]) (length (lives t) + 1) = length (concat (asks_t t ++ [ch_text x]))) by (apply us_all_n; rewrite length_app, L1; reflexivity). unfold bytes in *. rewrite L1 in Eq. rewrite Eq, Lc. lia.
+        -- rewrite Nat.add_0_r. split; [lia|]. rewrite at_us_old by (apply le_n). rewrite <- us_all. lia.
+      * intros q m i j b y E1 E2 E3. apply nth_old. exact (S10 q m i j b y E1 E2 E3).
+    + intros [|]; [exact (proj1 (T2 Front))|]. cbn [tab_c a_c a_z]. rewrite !length_app, !length_firstn. fold t. lia.
+    + intros [|]; [exact (proj2 (T2 Front))|]. cbn [tab_c way_c a_z]. unfold DeltaPendTab.base. cbn [a_us]. fold t. unfold bytes in *. rewrite Lc, length_app, length_firstn. pose proof (text_some x) as Tp. destruct (ended x); cbn [orb]; [lia|]. destruct (Nat.eqb_spec (ch_out x) 0); [lia|]. split; lia.
+Qed.
+
+(** ** A later one goes on (IV1060) *)
+Definition Same_below (t t' : two_st K) : Prop := asks_t t' = asks_t t /\ sent t' = sent t /\ h_r K (t_e K t') = h_r K (t_e K t) /\ length (lives t') = length (lives t) /\ att t' = att t /\ nreq K (s_f K (hs t')) = nreq K (s_f K (hs t)).
+Lemma front_old us y y' : Same_front y y' -> Same_front (us ++ y) (us ++ y').
+Proof. unfold Same_front, bytes in *. intros (z & E). exists z. rewrite !map_app, E, app_assoc. reflexivity. Qed.
+Lemma of_text_on x x' : Goes x x' -> Same_front (of_text x) (of_text x') /\ (ended x = true -> ended x' = true /\ ch_text x' = ch_text x).
+Proof.
+  intros G. destruct (goes_text _ _ G) as (o & Eo & Q). assert (E : ended x = true -> ended x' = true /\ ch_text x' = ch_text x).
+  { unfold ended. intros E. destruct (ch_s x) eqn:Es; try discriminate E. rewrite (gs_end _ _ G Es). split; [reflexivity|]. rewrite Eo, (Q (or_intror eq_refl)). apply app_nil_r. }
+  split; [|exact E]. unfold of_text. destruct (ended x) eqn:Ex; [|eexists; reflexivity]. destruct (E eq_refl) as (-> & ->). apply front_refl.
+Qed.
+Lemma on_ch p x p' x' : On (tab_of (Whole p)) (tab_of (Whole p')) -> Same_below (pl_t K p) (pl_t K p') -> Goes x x' -> Ch_ok p x -> Ch_ok p' x' -> On_w (tab_c (C_ch p x)) (way_c (C_ch p x)) (tab_c (C_ch p' x')) (way_c (C_ch p' x')).
+Proof.
+  intros [O1 O2 O3 O4 O5 O6 O7 O8] (E1 & E2 & E3 & E4 & E5 & E6) G Ok Ok'. destruct (of_text_on _ _ G) as (Tf & Te). destruct (goes_text _ _ G) as (o & Eo & Qo). pose proof (co_len _ _ Ok) as (_ & Lo). pose proof (co_len _ _ Ok') as (_ & Lo').
+  destruct (gs_places _ _ G) as (P1 & P2 & _ & P4). assert (Lt : length (ch_text x) <= length (ch_text x')) by (rewrite Eo, length_app; lia).
+  assert (Lz : length (sent (pl_t K p) ++ firstn (ch_out x) (ch_text x)) <= length (sent (pl_t K p') ++ firstn (ch_out x') (ch_text x'))) by (rewrite E2, !length_app, !length_firstn; lia).
+  constructor.
+  - constructor; cbn [tab_c trim a_us a_z a_c a_n r_l r_z r_c r_n r_shut r_go r_fr t_fw t_src]; try assumption.
+    + intros [|]; [exact (O1 Front)|]. rewrite E1. exact (front_old _ _ _ Tf).
+    + intros [|]; unfold DeltaPendTab.base; cbn [a_us]; rewrite !length_firstn.
+      * pose proof (O2 Front) as Q. pose proof (O1 Front) as Q1. cbn [DeltaAnyTab.tab_of a_us a_z] in *. unfold bytes in *. lia.
+      * rewrite E1. unfold bytes in *. rewrite !concat_text. destruct (ended x) eqn:Ex; [destruct (Te eq_refl) as (Te1 & Te2); rewrite Te1, Te2 in *; lia|]. destruct (ended x'); lia.
+    + intros [|]; [exact (O3 Front)|]. rewrite E4. destruct (ch_rd x); [rewrite (P4 eq_refl); apply le_n|destruct (ch_rd x'); lia].
+    + rewrite E5, E6. exists []. symmetry. apply app_nil_r.
+  - intros [|]; [exact (O2 Front)|exact Lz].
+  - intros [|] m u E; [discriminate E|]. cbn [way_c] in E. destruct (ended x) eqn:Ex; [discriminate E|]. cbn [orb] in E. destruct (Nat.eqb_spec (ch_out x) 0) as [|Nz]; [discriminate E|]. injection E as <- <-. cbn [tab_c a_us way_c]. rewrite E1.
+    destruct (ended x') eqn:Ex'.
+    + right. split.
+      * destruct (ch_up x) eqn:U; [|reflexivity]. destruct (gs_up _ _ G U) as (_ & Es). unfold ended in *. rewrite Es, Ex in Ex'. discriminate Ex'.
+      * exists (ch_text x'). split; [|exact Lt]. unfold of_text. rewrite Ex, Ex', app_nil_r. apply nth_new.
+    + left. split; [unfold of_text; rewrite Ex, Ex'; reflexivity|]. cbn [orb]. destruct (Nat.eqb_spec (ch_out x') 0); [lia|]. exists (length (ch_text x')), (ch_up x'). split; [reflexivity|]. split; [exact Lt|]. intros U. split; [exact (proj1 (gs_up _ _ G U))|]. rewrite Eo, (Qo (or_introl U)), app_nil_r. reflexivity.
+Qed.
+Lemma same_below_refl t : Same_below t t. Proof. repeat split. Qed.
+Theorem on_c c c' : Cok c -> cstp c c' -> Here_c c -> Here_c c' -> On_w (tab_c c) (way_c c) (tab_c c') (way_c c').
+Proof.
+  intros O S H H'. pose proof (cok_step _ _ O S) as O'.
+  assert (Same : forall p x x', c = C_ch p x -> c' = C_ch p x' -> On_w (tab_c c) (way_c c) (tab_c c') (way_c c')).
+  { intros p x x' -> ->. exact (on_ch p x p x' (on_refl _) (same_below_refl _) (step_goes _ _ _ _ S) (proj2 O) (proj2 O')). }
+  destruct S as [w w' S|p ph r Bg|p p' x S Ro|p x o d t s S Gv U Cl0|p x z L Cl0|p x z L|p x z L Rd|p x Rd Tk|p x|p x|c]; try (eapply Same; reflexivity).
+  - cbn [Cok Here_c tab_c] in *. apply on_none; [exact (sound_w K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp w O H)|].
+    exact (on_w K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp w w' O S H H').
+  - cbn [Cok Here_c] in *. change (tab_c (C_run (W_run K (Whole p)))) with (tab_of (Whole p)). pose proof (sound_w K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp _ O H) as St. cbn [DeltaAnyRefuse.tab_w] in St.
+    apply on_none; [exact St|]. destruct (on_refl (tab_of (Whole p))) as [Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8]. constructor; try assumption; cbn [tab_c a_us a_z a_n t_fw ch0 ch_out ch_rd of_text ended ch_s firstn].
+    + intros [|]; [exact (Q1 Front)|]. unfold of_text, ended. cbn [ch0 ch_s]. rewrite app_nil_r. apply front_refl.
+    + intros [|]; [exact (Q2 Front)|]. rewrite app_nil_r. apply le_n.
+    + intros [|]; [exact (Q3 Front)|]. rewrite Nat.add_0_r. apply le_n.
+    + eexists. reflexivity.
+  - refine (on_ch p x p' x _ _ (step_goes _ _ _ _ (CS_under _ _ _ S Ro)) (proj2 O) (proj2 O')).
+    + apply (on_step K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp); [exact (proj1 O)|apply SWhole; exact S|exact (proj1 H)|exact (proj1 H')].
+    + destruct (co_rests _ _ (proj2 O)) as (_ & Gt). pose proof (asks_stay p p' (proj1 O) Gt Ro) as Ea. destruct Ro as (R1 & R2 & R3 & R4 & R5 & R6). split; [exact Ea|]. unfold sent_of, p_of. rewrite R1, R4. auto.
+  - constructor; [apply on_refl|intros k; apply le_n|]. intros k m u E. left. split; [reflexivity|]. exists m, u. auto.
+Qed.
 End GEN.

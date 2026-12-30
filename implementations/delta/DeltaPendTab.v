@@ -40,6 +40,18 @@ Record On_w (t : tab) (w : way) (t' : tab) (w' : way) : Prop := mkOnW {
   ow_w : forall c m u, w c = Some (m, u) -> length (a_us t' c) = length (a_us t c) /\ (exists m' u', w' c = Some (m', u') /\ m <= m' /\ (u = true -> u' = true /\ m' = m)) \/
     u = false /\ exists x, nth_error (a_us t' c) (length (a_us t c)) = Some x /\ m <= length x }.
 
+Theorem on_w_refl t w : On_w t w t w.
+Proof. constructor; [apply on_refl|intros c; apply le_n|]. intros c m u E. left. split; [reflexivity|]. exists m, u. auto. Qed.
+Theorem on_w_trans t w t' w' t'' w'' : On_w t w t' w' -> On_w t' w' t'' w'' -> On_w t w t'' w''.
+Proof.
+  intros [A1 A2 A3] [B1 B2 B3]. constructor; [exact (on_trans _ _ _ A1 B1)|intros c; exact (Nat.le_trans _ _ _ (A2 c) (B2 c))|].
+  intros c m u E. destruct (A3 c m u E) as [(L & m1 & u1 & E1 & Lm & U)|(U & x & Ex & Lx)].
+  - destruct (B3 c m1 u1 E1) as [(L' & m2 & u2 & E2 & Lm' & U')|(U' & x & Ex & Lx)].
+    + left. split; [congruence|]. exists m2, u2. split; [exact E2|]. split; [lia|]. intros Q. destruct (U Q) as (Q1 & ->). destruct (U' Q1) as (Q2 & ->). auto.
+    + right. split; [destruct u; [destruct (U eq_refl); congruence|reflexivity]|]. exists x. rewrite <- L. split; [exact Ex|lia].
+  - right. split; [exact U|]. destruct (front_nth _ _ _ _ (on_us _ _ B1 c) Ex) as (y & Ey & Ly). exists y. split; [exact Ey|]. unfold bytes in *. lia.
+Qed.
+
 Section LAID.
 Variables (T : nat -> tab) (W : nat -> way) (M : nat) (Dec : nat -> cause -> Prop).
 Hypotheses (So : forall k, k <= M -> Sound_w (T k) (W k)) (Gr : forall k k', k <= k' -> k' <= M -> On_w (T k) (W k) (T k') (W k')).
