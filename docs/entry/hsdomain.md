@@ -46,3 +46,32 @@
 ### `theories/HSDInterp.v`
 
 `stepok_snoc`、`stepok_less`、`trace_path`、`trace_exec`、`trace_both`、`path_trace`、`exec_trace`、`both_trace`、`xstep_log`、`xrun_refusal`、`client_local`、`cview_client`、`admit_lax`、`admit_mono`、`admit_level`、`safe_down`、`counter_up`、`safe_counter`、`stray_server_at`、`stray_client_at`、`stray_admit`、`stray_counter`、`unread_admit`、`unread_no_desync1`、`unread_server`、`decided_strict`、`normal_run`、`normal_admit`、`all_inhabited`、`all_arrived`、`first_all`、`first_zero`、`zero_idled`、`idled_zero`、`zadmit_mono`、`zadmit_any`、`admit_zero`、`zsafe_strict`、`zall_inhabited`、`stray_zero`、`stray_zadmit`、`stray_zcounter`。
+
+<!-- entry results-main 1877 -->
+- **HSD-III-B（第一部分）：S₂ 下空闲 408 整类排除。** 在 HF 的运行上，每个 `Idled` 条目处未读输入都为空，首次请求与持久连接都成立（`HSDZero.idled_nothing`、`take_at_boundary`），所以 S₂ 与 `ServerIdled` 准入同一批执行（`HSDZero.zero_idled_iff`）；这依赖 HF 客户端只发严格文法的请求。决定空闲后才到达新字节的执行 `HSDLate.late_` 是冻结失步，被决定时判定的 S₂ 排除，却被作答时判定的 S₂ 准入，后者配宽松客户端两层都是 NO（`HSDLate.at_counter`）。冻结 SD 2.0 判为“无请求而作”的响应字节只来自为 `Idled` 条目作出的响应（`HSDUnasked.unasked_idled`），所以 S₂ 下没有 `DA_none`、`DA_passed_none`（`HSDUnasked.admitz_no_unasked`）。冻结核心的 `BoundaryB` 在 HF 的每条运行上成立（`HSDBound.run_boundary`）。S₂ 的 MUST、SHOULD 两格仍为 OPEN。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+
+<!-- entry limitations-scope 4053 -->
+- **S₂ 的全域判定（HSD-III-B）**：S₂ 下只排除了“无请求而作”整类失步，并证明了 `BoundaryB`；冻结核心的 `HopB`、`Ends_`、`Out_` 与边界承诺还没有在 S₂ 运行上证明，所以 S₂ 的两格仍为 OPEN，不能写成 S₂ 下安全。`HFMulti.Framings` 在 S₂ 运行上不成立（未作答的 `Idled` 条目的成帧方法不可能是 HEAD），现有的 `TRStandard.ends_standard` 不能直接用。S₂ 与 `ServerIdled` 的等价依赖 HF 客户端只发严格文法的请求。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+
+<!-- entry roadmap-done 2664 -->
+| HSD-III-B（第一部分）：S₂ 下空闲 408 整类排除与请求边界 | B01–B04：零到达刻画、决定后到达的字节、S₂ 与 `ServerIdled` 等价；B05–B08：无请求而作整类排除、`BoundaryB` | [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) |
+
+<!-- entry theorems-lines 3910 -->
+### `theories/HSDZero.v`
+
+`head_crlf`、`req_crlf`、`octets_crlf`、`octets_split`、`texts_rest`、`texts_no_crlf`、`blank_crlf_head`、`take_parts`、`take_at_boundary`、`idled_nothing`、`idled_zero_wait`、`idled_taken`、`zero_idled_iff`、`admit_idled_iff`、`safe_idled_iff`。
+
+<!-- entry theorems-lines 3911 -->
+### `theories/HSDLate.v`
+
+`late_run`、`late_xrun`、`late_no_refusal`、`late_trace`、`late_desync`、`late_desync1`、`late_answers`、`late_zrule`、`late_zrule_at`、`late_admit_at`、`late_not_admit`、`at_counter`、`at_weaker`。
+
+<!-- entry theorems-lines 3912 -->
+### `theories/HSDUnasked.v`
+
+`nonempty_len`、`removelast_snoc_len`、`ent_snoc`、`ent_snoc_any`、`take_none`、`spos_take`、`removelast_snoc_ge`、`got_mono`、`bi_fresh`、`bi_server`、`enter_client`、`run_bi`、`told_in`、`back_snoc`、`rest_some`、`unasked_idled`、`idled_not_tunnel`、`switch_not_idled`、`idled_no_back`、`idled_no_unasked`、`idled_no_da_none`、`znone_no_unasked`、`admitz_no_unasked`。
+
+<!-- entry theorems-lines 3913 -->
+### `theories/HSDBound.v`
+
+`begun_snoc`、`run_texts`、`req_empty`、`passed_empty`、`seq_cut`、`req_self`、`passed_self`、`reads_self_reading`、`at_mode`、`len_concat`、`skipn_cons_nth`、`boundary_here`、`in_removelast`、`skipn_same`、`run_boundary`。
