@@ -55,21 +55,44 @@ HF 线已确认并接下这个缺口：
 
 `cut_no_answer_zero` 是本轮的一个附带结果：HS666 的合法取消执行在首流上**连一个响应段都没有**，重置在服务器写出消息之前就结束了该次交换，所以那条流上既没有 `Answers` 也没有 `Stray`。这与 HS670 判出的 `cut_c` 无失步一致，但它说的是另一件事——不是「归属正确」，而是「没有需要归属的东西」。
 
-## 五、规范审查（HF 线的读法，待用户验收）
+## 五、规范裁决与本轮的登记
 
-用户裁定「HTTP/3 响应先于请求」暂不判定为标准允许，并要求区分三件事。HF 线的答复如下，HS 原样转述，判定权在用户：
+用户已就「HTTP/3 尚未读取该流任何请求内容就作答」作出裁决（2026-12-30，随 PR #1013 的 G10 评审给出），本轮按此登记，**不再**使用「服务器没有读取本流请求，所以响应没有来源」这条推论：
 
-1. **请求未收全**：RFC 9114 §4.1 明文允许，条件是响应不依赖尚未收发的部分。
-2. **该流的请求内容一点未读**：没有明文禁止，也没有明文允许。§4.1 的条件字面上空真地满足，但它说的是「对该请求的响应」，不能据此认定允许。HF 建议**维持未定**，既不作合规见证，也不作违规见证。另注意「未读」不等于「未收到」（`XArrive` 与 `XRead` 是两个事件），而 `XRun` 没有开流动作，不区分「流已存在」与「流从未被创建」（RFC 9000 §19.8 要求后者断连），所以要称传输层合法，见证还须另外说明流已存在。
-3. **没有任何请求来源**：不符合 RFC 9110 §3.4、§15 对响应的描述，但 RFC 9114 没有对应 RFC 9112 §9.2 的「不得视为有效响应」，所以不能写成违反某条 MUST。
+| 情形 | 裁决 |
+|---|---|
+| 请求尚未完整收到，响应不依赖剩余部分 | 明文允许（RFC 9114 §4.1） |
+| 请求字节已到达，但 HTTP 层尚未读取 | 分具体处理行为判断 |
+| 请求流已创建，该流尚无任何请求字节到达 | **有条件允许**的规范解释；具体合规见证 **OPEN** |
+| 客户端尚未创建该流 | 适用 QUIC 流状态限制 |
+| 响应没有任何请求来源 | 与正常 HTTP 交换语义不符，具体违反哪些规范义务仍需证明 |
 
-并且第 2 项推不出第 3 项：没读本流的内容，仍可能是为别的流的请求生成的。`Unasked_at` 被记为「不为任何请求」，是 SD2-F53 的提取约定，不是 RFC 结论。
+依据包括 RFC 9000 §3.1、§3.2（对端发起的双向流在接收方向创建后发送方向即 Ready，且创建某条流前所有较小编号的同类型流都必须已创建，所以流 0 可以在只收到流 4 数据时就已存在）与 RFC 9110 §5.3（收到完整请求头部之前，**不得**将该请求应用于目标资源）。因此「提前返回 408／503 一类错误响应」与「据尚未收到的方法、路径或字段生成响应」必须分开，前者有条件允许，后者不满足提前响应的独立性条件。HF 线 `ahead_all` 见证的 RFC 合规性仍为 **OPEN**。
+
+**本轮的结论因此是 OPEN，不是 NO，也不是 YES。**
+
+## 六、`Unasked_at` 与 G10 的对应缺口（登记，不修改冻结定义）
+
+冻结的提取把「响应开始时该流未读到任何单元」记成 `TRConn3.Stray`，也就是「不为任何请求」。`HSH3Why.stray_from_any_unread` 给出它的充分条件——有一个响应段，加上在它开始前该流什么都没读到——**与来源无关**。所以用户要求分别检验的三种情形：
+
+| 情形 | 冻结提取给出的事实 |
+|---|---|
+| `¬HeardOf(i) ∧ SourceOf(r) = Some(i)`（为本流那个还没读到的请求生成） | `Stray` |
+| `¬HeardOf(i) ∧ SourceOf(r) = None`（无来源） | `Stray` |
+| `¬HeardOf(i) ∧ SourceOf(r) = Some(j)`，`j ≠ i`（为别的流的请求生成） | `Stray` |
+
+**三者的来源事实不同，而冻结提取给出同一个事实**。这正是 SD2-F53 作为提取约定与 G10 的来源模型之间的缺口，本轮**登记**在此，并且：
+
+- **不修改已冻结的五项核心**，`TRConn3.Unasked_at` 的定义一字未动；
+- SD2-F53 继续作为原冻结域中的提取约定使用，但凡引用它推「无来源」的地方都应改为「该流未读到单元」；
+- 对应关系（`Heard_of` ↔ `Asked_by`、`Source_of` ↔ `Unasked_at`）在 HF 的 `theories/HXMade3.v` 里还没有证，HS 接入留到下一轮，那一轮才可能把三种情形分开判定。
 
 ## 六、本轮没有做什么
 
 - 没有证明归属正确。第三问未决。
 - 没有把第一、二问的结果当作第三问的证据。
 - 没有给归属加任何新前提，没有收窄执行域。
-- 没有判定「响应先于请求」是否为标准允许，这一条按 HF 的读法维持未定，等用户裁决。
+- 没有判定「流已存在但尚无请求字节到达时的提前错误响应」是否合规：用户已裁定这类情形**有条件允许**，但具体合规见证仍 OPEN，而本轮没有构造这样的见证（下一轮的首要工作）。
+- 没有把三种来源情形分开判定，只登记了冻结提取分不开它们这件事。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3051 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3052 -->

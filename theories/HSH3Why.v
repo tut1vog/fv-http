@@ -109,6 +109,30 @@ Proof.
   exact (cx_no_done t AtServer i t1 t2 E).
 Qed.
 
+(** ** What the extraction cannot tell apart
+
+    The frozen extraction has one other rule for a response span: when the
+    server had read nothing of the request on that stream, the span is a
+    [TRConn3.Stray].  Its sufficient condition is the mirror of
+    [answers_from_any_request] - a span, and nothing read before it began:
+
+    - whether that response was in fact made for the request on this
+      stream, which had not been read yet;
+    - whether it was made for the request on another stream;
+    - whether it was made for no request at all.
+
+    All three give the same [Stray], because the rule looks only at what
+    was read.  SD 2.0's HTTP/3 extraction therefore cannot distinguish
+    them, and [TRConn3.Unasked_at] must not be read as "for no request":
+    that reading is an extraction convention (SD2-F53), and the gap
+    against the provenance model the HF line is building is registered
+    here, not closed.  The frozen five core properties are untouched. *)
+Theorem stray_from_any_unread t i f z l h t1 :
+  is_req i -> In (f, z, l, h) (msgs false false 0 (full3 t false i)) ->
+  Starts_at t i f t1 -> ~ Asked_by i t1 ->
+  Conn3 t (Stray ((i, false), f)).
+Proof. intros Rq I S N. apply (N_none t i f z l h Rq I). now exists t1. Qed.
+
 (** ** The four connections of HS670 *)
 
 (** Each of them has its attribution fact, and by [answers_request_first]
