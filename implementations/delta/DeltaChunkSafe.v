@@ -242,4 +242,38 @@ Qed.
 Theorem c_places k c i a m b y : k <= M -> Ask_ G k c i a m b -> c_part h M k c ToServer i a y -> y <= length (a_z (tab_c (h k)) c) /\ y <= a + m /\ (b = false -> length (a_z (tab_c (h k)) c) <= a + m) /\ forall k' n, old G k' (FPut c i a n) -> m <= n.
 Proof. exact (places _ _ M _ cw_sound cw_on c_dec_ok (c_part h M) c_ask k c i a m b y). Qed.
 End HIST.
+
+(** ** The runs of IV-XIV-B (first and third condition of the extension) *)
+Section OLD.
+Variables (h : nat -> wst) (M : nat).
+Definition wide_c (k : nat) : chst := C_run (h k).
+Theorem c_embeds : Wide K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp h M -> Cwide wide_c M.
+Proof.
+  intros A. constructor.
+  - assert (X : forall w, wrun w -> crun_ (C_run w)) by (induction 1 as [|w w' _ IH S]; [exact (CR_0 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _)|eapply CR_S; [exact IH|apply CS_run; exact S]]). exact (X _ (wd_start _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A)).
+  - intros k Lk. apply CS_run. exact (wd_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A k Lk).
+  - exact (wd_here _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A).
+Qed.
+Lemma facts_before k g : C_facts wide_c M k g <-> embed (Any_facts K B h M) k g.
+Proof. destruct g as [f|u]; cbn [embed]; [reflexivity|]. split; [intros (_ & E & _); discriminate E|intros []]. Qed.
+Lemma part_before k c w i a z : c_part wide_c M k c w i a z <-> any_part K h M k c w i a z.
+Proof. split; [intros (Lk & [H|(p & x & E & _)]); [split; assumption|discriminate E]|intros (Lk & H); split; [exact Lk|left; exact H]]. Qed.
+Lemma shut_before k c : ~ c_shut wide_c k c.
+Proof. intros (_ & p & x & E & _). discriminate E. Qed.
+Theorem c_deeds_before d : C_deeds wide_c M d <-> Any_deeds K B h M d.
+Proof.
+  unfold C_deeds, Any_deeds, c_all, any_all. rewrite <- did_embeds_h. split; intros (D & N); (split; [|exact N]); revert D; apply did_g_more; intros.
+  1: apply facts_before; assumption. 1: apply part_before; assumption. 1: eapply shut_before; eassumption. 1: apply facts_before; assumption. 1: apply part_before; assumption. contradiction.
+Qed.
+Theorem c_took_before l x n : C_took wide_c M l x n <-> Any_took K B h M l x n.
+Proof.
+  unfold C_took, Any_took. assert (E : Took_g (C_facts wide_c M) (c_part wide_c M) l x n <-> Took_h (Any_facts K B h M) (any_part K h M) l x n); [|rewrite E; reflexivity].
+  unfold Took_g. split; intros [l0 x0 n0 T|k c w i a z x0 P R].
+  1, 3: apply TH_took; destruct T; [eapply T_read|eapply T_pass|eapply T_took]; try eassumption; first [exact (proj1 (facts_before _ (Fixed _)) H)|exact H].
+  - eapply TH_half; [apply part_before; exact P|exact R].
+  - eapply TH_half; [apply part_before; exact P|exact R].
+Qed.
+Theorem c_unsent_before l x : C_unsent wide_c M l x <-> Any_unsent K B h M l x.
+Proof. unfold C_unsent, Any_unsent, TRHistMade.Nowhere. split; intros (N & Nl); (split; [|exact Nl]); intros a z e D; apply (N a z e), c_deeds_before; exact D. Qed.
+End OLD.
 End GEN.
