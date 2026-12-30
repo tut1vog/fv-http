@@ -90,14 +90,23 @@ RFC 9112 §9.6：发送 `close` 选项的服务器 MUST 在发出含有它的响
 
 客户端严格时见证同样被排除，这些格仍为 OPEN。表中的 NO 是形式化模型上的结论。多解释审计从此可以引用 `closed_`，不再依赖报文义务不完整的 `TRNeed.stray_`。
 
-## 六、请求重新裁决
+## 六、正式裁决（2026-12-30）
 
 | 执行域 | MUST | SHOULD |
 | --- | --- | --- |
 | HF 形式化执行域 | **NO** | **NO** |
-| 原批准解释下的完整 RFC 合规域 | NO 候选 | NO 候选 |
+| 原批准解释下的完整 RFC 合规域 | **NO** | **NO** |
 | 所有规范解释的统一结论 | OPEN | OPEN |
 
-HSD-F09 的证明已补齐，请用户重新裁决第二行。在此之前，本表与 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 的归档表都保持不变。
+用户复审通过 HSD-F09，批准把第二行从 NO 候选升级为 NO。HSD-F05、HSD-F09 关闭。这是 HS 首次正式归档的 HTTP/1.1 标准级否定结果。第五节的多解释判定同步确认。
+
+这两格 NO 引用时必须同时写明四项限定：
+
+1. 采用已批准的空闲 408 规范解释（[`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 第二节 2.4）；其他规范解释的统一结论仍为 OPEN。
+2. 失步指冻结的 SD 2.0。
+3. 源站有时钟、Date 与响应生成时间一致、用户代理向用户显示错误说明，是已接受的模型外事实，不是定理。
+4. 完整 RFC 合规性包含人工规范审查，尚未全部转化为 Rocq 定理。
+
+**含义。** 在已批准的解释下，遵守 MUST 和 SHOULD 仍不足以保证不存在 SD 2.0 定义的失步。这是否构成必须修改 HTTP 标准的设计缺陷，本文不作判断，还要结合其他规范解释和失步的独立安全意义。它不是请求走私，也不涉及任何真实实现。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDClose HSDIdle HSDIdle2 HSDInterp HSDOne HSDTwo HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3172 -->

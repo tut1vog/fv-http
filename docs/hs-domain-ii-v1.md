@@ -5,7 +5,7 @@
 | 任务 | 文件 | 主定理 | 结论 |
 | --- | --- | --- | --- |
 | HSD-II-A | `theories/HSDOne.v` | `HSDOne.one_core`、`HSDOne.rfc_core` | HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步；同时覆盖边界承诺与无来源消费 |
-| HSD-II-B | `theories/HSDIdle.v` | `HSDIdle.idle_verdict` | 评审要求的五项都有定理；用户已复验通过（2026-12-30）：形式化模型上 HTTP/1.1 的 MUST、SHOULD 两格为 NO；完整 RFC 合规域上是 NO 候选，待 HSD-F05（第二节 2.4、2.5） |
+| HSD-II-B | `theories/HSDIdle.v` | `HSDIdle.idle_verdict` | 评审要求的五项都有定理；用户已复验通过（2026-12-30）：形式化模型上 HTTP/1.1 的 MUST、SHOULD 两格为 NO；完整 RFC 合规域上，HSD-F05、F09 关闭后也归档为 NO（第二节 2.4、2.5，含四项限定） |
 | HSD-II-C | `theories/HSDTwo.v` | `HSDTwo.h2_core` | 冻结的 HTTP/2 单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立 |
 | HSD-II-D | 本文第四节 | — | 两个方向的接收方域与谓词：只有定义方案，未写成 Rocq |
 
@@ -80,14 +80,15 @@ Took1 = Unsent1 = False
 | --- | --- | --- | --- |
 | HTTP/1.1 | 见下表 | 见下表 | OPEN（第四节） |
 
-用户复验五项定理后给出的归档状态（2026-12-30）：
+归档状态（2026-12-30；第二行在 HSD-F05、F09 关闭后由用户批准升级）：
 
 | 执行域 | MUST | SHOULD |
 | --- | --- | --- |
 | `ExecRfc`／`DomBoth` 形式化模型 | **NO** | **NO** |
-| 完整 RFC 合规域 | NO 候选，待 HSD-F05 | NO 候选，待 HSD-F05 |
+| 原批准解释下的完整 RFC 合规域 | **NO** | **NO** |
+| 所有规范解释的统一结论 | OPEN | OPEN |
 
-用户批准了规范解释，并复验了五项定理（`HSDIdle.idle_verdict` 及其依赖，含 `Took1`、`Unsent1` 定为 `False` 与冻结的 `TRFreePair` 一致），模型上的两个 NO 正式验收。完整 RFC 合规域上的归档还差 HSD-F05（2.5）。
+用户批准了规范解释，并复验了五项定理（`HSDIdle.idle_verdict` 及其依赖，含 `Took1`、`Unsent1` 定为 `False` 与冻结的 `TRFreePair` 一致），模型上的两个 NO 正式验收。完整 RFC 合规域上的两个 NO 依据的见证是 `HSDClose.closed_`，不是本节的 `stray_`；归档附带四项限定，见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) 第六节。
 
 **这项 NO 的确切含义。** 它否定的是 $\forall e\in Exec_{\mathrm{RFC}}^{H1},\ \neg Desync_{2.0}(e)$：HTTP/1.1 的标准合规义务，即使连 SHOULD 级建议一起遵守，也不足以排除 SD 2.0 定义的全部事务归属失步。它与 SD 1.0 请求边界方向的已有安全定理可以同时成立。三个结论必须分开：
 
@@ -108,7 +109,7 @@ Took1 = Unsent1 = False
 | RFC 9110 §10.1.5 | 除非特别配置，SHOULD 发送 User-Agent | 请求没有该字段 |
 | RFC 9110 §15.5 | 4xx 响应 SHOULD 说明错误及其是临时还是永久 | 正文只有 `hello` |
 
-整改在下一个 PR：补一条满足这些义务、竞争时序与失步机制相同的见证，或证明现有见证落在各项的适用例外里。在此之前，完整 RFC 合规域的两格是 NO 候选。
+整改已完成：`HSDIdle2.idle2_` 满足这四项，`HSDClose.closed_` 再补上 RFC 9112 §9.6 的关闭义务（HSD-F09），竞争时序与失步机制不变。两项都已关闭，见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
 
 ### 2.6 下一步：额外条件
 
@@ -143,7 +144,7 @@ HSD-I 第一节约定 2 把接收方域分成两个方向。下面是按现有�
 
 | 版本 | MUST 域 | SHOULD 域 | 接收方域 | 最高层 |
 | --- | --- | --- | --- | --- |
-| H1 | 模型上 **NO**；完整 RFC 合规域为 NO 候选，待 HSD-F05 | 同左 | OPEN | L3：冻结等价式对每条执行成立（`HSDOne.rfc_core`） |
+| H1 | **NO**：模型上，以及原批准解释下的完整 RFC 合规域（四项限定见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) 第六节）；所有规范解释的统一结论 OPEN | 同左 | OPEN | L3：冻结等价式对每条执行成立（`HSDOne.rfc_core`） |
 | H2 | OPEN | OPEN | OPEN | L3：`HSDTwo.h2_core` |
 | H3 | OPEN | OPEN | OPEN | L4，判定由 HS670 给出 |
 

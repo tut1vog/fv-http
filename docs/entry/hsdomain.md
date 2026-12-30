@@ -13,7 +13,7 @@
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
 
 <!-- entry results-main 1874 -->
-- **HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定。** HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步，含接收方的边界承诺与无来源消费（`HSDOne.one_core`；在 HS 的四个域上为 `HSDOne.rfc_core`、`both_core`、`keep_core`、`should_core`）；无来源单位为空由 `HSDOne.one_sourced` 说明。HTTP/2 的冻结单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立（`HSDTwo.h2_core`）。空闲 408：一条单连接执行在 `HSBoth.DomBoth` 与 `HSHccFix.ExecRfc` 中，服务器什么都没读到就写出 408，客户端把它读作唯一在途请求的响应，冻结的失步成立、核心不成立，失步来自客户端的使用（`HSDIdle.idle_verdict`）。用户已批准规范解释（RFC 9112 §9.2 的顺序关联、恰有一个未答请求、RFC 9110 §15.5.9 的重发是 MAY），用户复验了五项定理：在形式化模型（`ExecRfc`、`DomBoth`）上，HTTP/1.1 的 MUST 域与 SHOULD 域两格为 **NO**；完整 RFC 合规域上是 NO 候选，还要补一条满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（HSD-F05）。含义是：标准合规义务，连同 SHOULD，不足以排除 SD 2.0 的事务归属失步。这不是请求走私，也不涉及任何真实实现。下一步是找出排除它所需的额外条件，并区分排除这一条反例与排除整个域内的失步。见 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md)。
+- **HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定。** HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步，含接收方的边界承诺与无来源消费（`HSDOne.one_core`；在 HS 的四个域上为 `HSDOne.rfc_core`、`both_core`、`keep_core`、`should_core`）；无来源单位为空由 `HSDOne.one_sourced` 说明。HTTP/2 的冻结单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立（`HSDTwo.h2_core`）。空闲 408：一条单连接执行在 `HSBoth.DomBoth` 与 `HSHccFix.ExecRfc` 中，服务器什么都没读到就写出 408，客户端把它读作唯一在途请求的响应，冻结的失步成立、核心不成立，失步来自客户端的使用（`HSDIdle.idle_verdict`）。用户已批准规范解释（RFC 9112 §9.2 的顺序关联、恰有一个未答请求、RFC 9110 §15.5.9 的重发是 MAY），用户复验了五项定理：在形式化模型（`ExecRfc`、`DomBoth`）上，HTTP/1.1 的 MUST 域与 SHOULD 域两格为 **NO**；原批准解释下的完整 RFC 合规域在 HSD-F05、F09 关闭后也归档为 **NO**（见下一条及其限定）。含义是：标准合规义务，连同 SHOULD，不足以排除 SD 2.0 的事务归属失步。这不是请求走私，也不涉及任何真实实现。下一步是找出排除它所需的额外条件，并区分排除这一条反例与排除整个域内的失步。见 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md)。
 
 <!-- entry roadmap-done 2662 -->
 | HSD-II：接入冻结 SD 2.0 与空闲 408 | HTTP/1.1 接入（`HSDOne`）、HTTP/2 接入（`HSDTwo`）、空闲 408 的五项（`HSDIdle`）；两个方向的接收方域只有定义方案 | [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) |
@@ -34,7 +34,7 @@
 `h2_core`、`h2_unsourced_written`。
 
 <!-- entry results-main 1875 -->
-- **HSD-F05：空闲 408 见证的 RFC 合规核对。** 换上满足 RFC 9110 §6.6.1（Date）、§8.3（Content-Type）、§10.1.5（User-Agent）、§15.5（4xx 说明错误及其临时性）的报文，竞争时序与失步机制不变，执行仍在 `DomBoth` 与 `ExecRfc` 中，冻结的失步成立（`HSDIdle2.idle2_verdict`）。用户已验收这四项（2026-12-30），并提出 HSD-F09：`idle2_` 停在服务器写完响应、尚未关闭的状态。`HSDClose.closed_` 把它延伸到两端都关闭（RFC 9112 §9.6），失步仍然成立（`HSDClose.closed_verdict`）；在 HSD-III-A 的解释 S₀、S₁ 下，客户端宽松时 MUST、SHOULD 两格都是 NO（`HSDClose.closed_zcounter`）。待用户重新裁决后，完整 RFC 合规域上 HTTP/1.1 的两格才从“NO 候选”改为 NO。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
+- **HSD-F05、F09：HTTP/1.1 的首个标准级否定结果。** 换上满足 RFC 9110 §6.6.1（Date）、§8.3（Content-Type）、§10.1.5（User-Agent）、§15.5（4xx 说明错误及其临时性）的报文，竞争时序与失步机制不变，执行仍在 `DomBoth` 与 `ExecRfc` 中，冻结的失步成立（`HSDIdle2.idle2_verdict`）。用户已验收这四项（2026-12-30），并提出 HSD-F09：`idle2_` 停在服务器写完响应、尚未关闭的状态。`HSDClose.closed_` 把它延伸到两端都关闭（RFC 9112 §9.6），失步仍然成立（`HSDClose.closed_verdict`）；在 HSD-III-A 的解释 S₀、S₁ 下，客户端宽松时 MUST、SHOULD 两格都是 NO（`HSDClose.closed_zcounter`）。用户据此批准（2026-12-30）：原批准解释下的完整 RFC 合规域上，HTTP/1.1 的 MUST、SHOULD 两格为 **NO**，即遵守 MUST 和 SHOULD 仍不足以保证没有 SD 2.0 失步。限定：采用已批准的空闲 408 规范解释；失步指冻结的 SD 2.0；时钟、生成时间与向用户显示错误说明是已接受的模型外事实；完整合规性包含人工规范审查，尚未全部转化为 Rocq 定理。所有规范解释的统一结论仍为 OPEN，是否属于标准的设计缺陷不作判断。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
 
 <!-- entry theorems-lines 3903 -->
 ### `theories/HSDIdle2.v`
@@ -47,10 +47,10 @@
 `closed_run`、`idle2_open`、`closed_shut`、`closed_end`、`closed_no_refusal`、`closed_trace`、`closed_both`、`closed_rfc`、`closed_desync`、`closed_desync1`、`closed_not_core`、`closed_answers`、`closed_zero`、`closed_not_client`、`closed_zadmit`、`closed_zcounter`、`closed_verdict`。
 
 <!-- entry limitations-scope 4053 -->
-- **空闲 408 见证的规范核对（HSD-F05）**：`HSDIdle2.idle2_` 的报文满足复验列出的四项 RFC 9110 义务，但模型没有时刻，Date 的值是否就是响应的生成时间、源站是否有时钟、用户代理是否向用户显示正文都不能在模型内表达；前两项和显示正文已由用户接受为登记的模型外事实。这份核对也不是对全部 SHOULD 的穷举。服务器状态 `WLast`（`HFServerConn.wmode`）只表示服务器负有关闭的义务，不表示已经关闭，所以停在 `WLast` 的执行不能单独用作 RFC 9112 §9.6 的合规见证，要用 `HSDClose.closed_`。完整 RFC 合规域上 HTTP/1.1 的两格在用户重新裁决之前仍是 NO 候选。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
+- **空闲 408 见证的规范核对（HSD-F05）**：`HSDIdle2.idle2_` 的报文满足复验列出的四项 RFC 9110 义务，但模型没有时刻，Date 的值是否就是响应的生成时间、源站是否有时钟、用户代理是否向用户显示正文都不能在模型内表达；前两项和显示正文已由用户接受为登记的模型外事实。这份核对也不是对全部 SHOULD 的穷举。服务器状态 `WLast`（`HFServerConn.wmode`）只表示服务器负有关闭的义务，不表示已经关闭，所以停在 `WLast` 的执行不能单独用作 RFC 9112 §9.6 的合规见证，要用 `HSDClose.closed_`。完整 RFC 合规域上 HTTP/1.1 的两格 NO 只在已批准的空闲 408 规范解释下成立，并包含人工规范审查；所有规范解释的统一结论、S₂ 解释与严格客户端策略仍为 OPEN。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
 
 <!-- entry roadmap-done 2664 -->
-| HSD-F05、F09：空闲 408 见证的 RFC 合规核对 | 满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（`HSDIdle2`），竞争时序与失步机制不变；延伸到两端关闭，并接入 HSD-III-A 的多解释准入（`HSDClose`）；两格待用户重新裁决后归档 | [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) |
+| HSD-F05、F09：空闲 408 见证的 RFC 合规核对 | 满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（`HSDIdle2`），竞争时序与失步机制不变；延伸到两端关闭，并接入 HSD-III-A 的多解释准入（`HSDClose`）；原批准解释下 HTTP/1.1 的 MUST、SHOULD 两格已归档为 NO | [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) |
 
 <!-- entry results-main 1876 -->
 - **HSD-III-A：空闲 408 的多解释语义。** HF 与冻结的 SD 2.0 都不改，规范解释只决定执行是否准入：服务器参数 S（严格时不为 `Idled` 记录作出响应，判定点在生成），客户端参数 C（严格时恰有一个未答请求的客户端不把 408 用作最终响应，只依据客户端自己的状态，`HSDInterp.client_local`）。原域改写为同一条事件轨迹上的检查，与 `ExecRfc`、`DomBoth` 双向对应（`HSDInterp.trace_exec`、`exec_trace`）。原见证当且仅当 S、C 都宽松时被准入（`HSDInterp.stray_admit`），S 在生成 408 时排除它，C 在客户端读取时排除它；八格都非空（`HSDInterp.all_inhabited`）。只有“宽松、宽松”一行在两个层级上是 NO，其余六格只是排除了旧见证，仍为 OPEN。精确的零到达另分 S₀、S₁、S₂（一律允许、只允许首次请求、一律不允许）：原见证是首次请求的零到达（`HSDInterp.stray_zero`），所以 S₀、S₁ 在客户端宽松时两个层级都是 NO（`HSDInterp.stray_zcounter`），S₂ 仍为 OPEN。C 严格没有条文支持，是策略对照；服务器的严格解释都待裁决。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)。
