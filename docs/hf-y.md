@@ -1,6 +1,6 @@
 # HF-Y 累计验收
 
-[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。[声明报告](hf-y-done3.md)。[生命周期](hf-y-lifecycle.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。[声明报告](hf-y-done3.md)。[生命周期](hf-y-lifecycle.md)。[发送范围](hf-y-send.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
 
 |编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@
 |HFY17|实例绑定|—|—|双端及双连接非空性|开放|
 |HFY18|所有 Idled 前缀恢复，间隔无 Take/Pass 则重算输入|HYIdle.recover_idle、HYIdle.before_answer|initial_blank、HY408Run.two_times|空行联合排除限连接起点|部分完成|
 |HFY19|固定 GET 七步的两种解释与字段复验|HY408Audit.changed、HY408Run.timer|old_fields、HY408Run.revised|单槽时钟与媒体契约，未覆盖其他角色义务|部分完成|
-|HFY20|发送范围|—|—|OWS、扩展、组合编码|开放|
+|HFY20|任意字节满足严格前提当且仅当严格解析恰好消耗|HYSend.character、ows、chunks|cases、same_chunks、framing_only|未实现实际压缩变换|部分完成|
 |HFY21|原 408 在新增字段入口被排除，修订后恢复双宽松|HY408Audit.changed|revised_desync、arrival_alone|固定 HSD 解释场景，未导入开放 PR|已通过|
 |HFY22|存在同冻结提取不同生成来源的两次执行|HYStream3.same_extraction|pair 0、pair 4|固定双流次序，沿用 XH3.h3_safe|已通过|
 |HFY23|IV949 的任意追加保持请求 0 与正文区间|IVDelta.HYFork.refine|IVDelta.HYFork.fork 复用与关闭|Paced 游标，具体应用调用须另证|已通过|

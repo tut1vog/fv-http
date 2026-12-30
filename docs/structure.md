@@ -340,6 +340,7 @@
 | `theories/HYLane.v` | H3 请求流创建与发送 |
 | `theories/HYRetry.v` | 拒绝与重试实例 |
 | `theories/HYSettings.v` | 设置前缀与记忆预算 |
+| `theories/HYSend.v` | H1 客户端严格字节与 HS 发送域 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
 | `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |

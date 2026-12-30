@@ -119,3 +119,6 @@
 | --- | --- | --- |
 | `HYBye.separation` | 在途 GOAWAY 可违反发送单调性 | H2 单元执行 |
 | `HYSettings.restore` | 恢复完成域预算 | 默认起点和终局义务 |
+
+<!-- entry results-proved 1715 -->
+- HTTP/1.1 的严格客户端可发送含可选空白和分块扩展的请求。组合编码的分帧和实际变换须分开验证（`HYSend.cases`、`HYSend.framing_only`）。见[发送范围](hf-y-send.md)。
