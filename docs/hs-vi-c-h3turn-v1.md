@@ -6,7 +6,7 @@
 
 | 前提 | 本轮结果 |
 |---|---|
-| `HFXH3End.Prompted` | **可以消除**：换成协议义务 `HSH3Turn.Settled`，判定照常成立（`HSH3Turn.settled_no_desync`） |
+| `HFXH3End.Prompted` | **记账形式可以消除**：换成候选合规条件 `HSH3Turn.Settled`，判定照常成立（`HSH3Turn.settled_no_desync`）。**两个条件互不蕴含**，所以这不是无条件放宽执行域 |
 | `TRConn3.In_turn` | **尚未消除**：本轮证清了它的内容——它要的是**读取**而不是**到达**，而且域内的违反必然是「服务器没有解码过这条请求就作答」（`HSH3Turn.unasked_undelivered`） |
 
 ## 一、`Prompted` 要的到底是什么
@@ -25,7 +25,22 @@ Definition Settled (t : list cev) : Prop :=
     exists s1, CRun t1 s1 /\ x_stop s1 (opposite who) i = false /\ Drained s1 (opposite who) i.
 ```
 
-义务本身，不提 `CEnd`。`x_stop` 在里面，是因为被叫停的 lane 不算「读方整条取走」。
+义务本身，不提 `CEnd`。**这是一个有协议依据的候选合规条件，不是已证的规范推论（F372）**，三项的依据各不相同：
+
+| 条款 | 对应 | 依据强度 |
+|---|---|---|
+| `x_fin (opposite who) i = true` | 写方已结束该方向、全部数据已收到（RFC 9000 §3.2 的 Data Recvd） | 强 |
+| `x_took = len x_txt` | 全部数据已交付应用（RFC 9000 §3.2 的 Data Read） | 强 |
+| `x_stop (opposite who) i = false` | 本线自己加的 | **待证** |
+
+第三项为什么在里面：`CS_end` 的前提里有它，补声明的构造要用。但它的规范含义**本轮没有分清**，这四件事在 HF 里还没有分开表达：
+
+1. **HF 的 `XStop` 的实际语义**：`XS_stop` 只要求该侧还活着，效果只是把 `x_stop` 这一位置真，对已经收到的字节、已经交付的消息什么都不做。
+2. **QUIC 的 STOP_SENDING**：RFC 9000 §3.5 明确说，发送 STOP_SENDING 并不保证后续到达的数据一定被忽略。
+3. **应用层放弃读取**：HF 里没有单独的事件表达这件事。
+4. **消息已经完整交付之后的停止动作**：按第 2 条，这种停止不收回已经交付的东西，所以**它不该让一个已经成立的声明失效**——而当前的 `Settled` 会（见下面第五节的 `stopped_c`）。
+
+所以准确的说法是：`Settled` 的前两项是 RFC 9000 §3.2 的两个状态，第三项是本线为了接上 `CS_end` 而加的，把它换成「在停止之前该 lane 已经结束并交付完毕」是下一轮的改法。
 
 补声明的构造是 `HSH3Turn.promptly`：在每个 `CDone who i` 前面插一个 `CEnd who i`，别的一律不动。
 
@@ -53,23 +68,47 @@ xs c = t -> CRun c s -> H3Fit t s1 c1 b1 d1 e1 -> Settled c -> In_turn c -> ~ De
 
 证明是把 `c` 换成 `promptly c` 用 HS673 的 `HSH3Made.no_desync_from_domain`，再用 `TRDesync.desync_more` 与上面两个单元层引理把结论搬回来。**所以 HTTP/3 的无失步判定上，`Prompted` 这一项前提已经消除**，剩下的是 `Settled`（协议义务）与 `In_turn`。
 
-## 五、`Settled` 不是空的
+## 五、这条义务排除什么、保留什么（F373）
 
-`HSH3Turn.part_early_not_settled`：HS672 的提前声明执行 `HSH3Safe.part_early` 不满足 `Settled`——声明的那一刻该 lane 还没有被整条取走（状态由 `HFXH3Free.xgo` 算出来核对）。所以这条义务排除的是真正的协议违反，不是记账口味的差别；而那条执行正是 HS672 判出 `Desync3` 的那一条。
+**正面**：本线建过的连接都满足它。`HSH3Turn.lift_settled` 把 `HSH3Core.lift_ends` 本来就要的 `HSH3Core.Can_end`（每个 act 处的四项）搬成 `Settled`，于是
 
-## 六、`In_turn` 的内容：读取，不是到达
+- `HSH3Turn.fit_settled`：HS660 的正常完整交换满足 `Settled`；
+- `HSH3Turn.mix_settled`：HS663 的双流执行满足 `Settled`。
 
-`TRConn3.Asked_by` 要的是 `HFXH3Free.heard` 里的一个报文单元，而 `heard` 只由 `XRead` 填充。**已经到达却没有读的字节一概不算**。所以 `In_turn` 不是「请求已经到了」，而是「服务器已经读过这条请求的一个单元」。HS673 的 `HSH3Made.ahead_c` 就是这种执行：请求的字节早已到达，服务器把读取挪到了响应之后，于是提取判 `Stray`；但那条执行已被证明不在合规域里（`HSH3Made.ahead_not_in_domain`）。
+**排除**：`HSH3Turn.part_early_not_settled`——HS672 的提前声明执行不满足它，声明的那一刻该 lane 还没有被整条取走（状态由 `HFXH3Free.xgo` 算出来核对）。那条执行正是 HS672 判出 `Desync3` 的那一条，所以被排除的是真正的协议违反。
 
-域内的违反长什么样，本轮也证了一条：
+**与 `Prompted` 的强弱关系：互不蕴含（F373 第四项）。**
 
-`HSH3Turn.unasked_undelivered`：在 `HSH3Fit.H3Fit` 的域里，如果服务器在流 `i` 上开始作答时这条流一无所读（`~ Asked_by i t1`），那么在那之前**这条流上也没有过任何交付**（`XDec … (Deliver …)`）。依据是 `HSH3Src.delivery_source`：每次交付都要求对应位置上已经读到 HEADERS。
+- `Settled` 成立而 `Prompted` 不成立：`HSH3Turn.bare_c` 是 HS660 的执行后面直接跟一个 `CDone AtServer 0`，一个 `CEnd` 都没有。`HSH3Turn.bare_run`、`HSH3Turn.bare_settled`、`HSH3Turn.bare_not_prompted`。这就是「有真实声明、满足义务、但没有记账」的那一条。
+- `Prompted` 成立而 `Settled` 不成立：`HSH3Turn.stopped_c` 在 HS660 的执行后面依次放 `CEnd AtServer 0`、`CX (XStop AtServer 0)`、`CDone AtServer 0`。`XS_stop` 只要求该侧还活着，所以这条停止是合法的；`HSH3Turn.stopped_run`、`HSH3Turn.stopped_prompted`、`HSH3Turn.stopped_not_settled`。失败的恰是 `x_stop` 那一项——也就是上面第四条说的「消息已经完整交付之后的停止」。
 
-换句话说：**域内的 `In_turn` 违反只能是「服务器没有读、也没有解码过这条请求，就写出了对它的响应」**，也就是用户裁决表里「请求未收全／流已创建但无字节到达」的提前响应那一类。
+所以 **`CRun ∧ Prompted ⟹ Settled` 不成立**，`HSH3Turn.prompted_drained` 只给出 `Drained` 那两项，`x_stop` 的差异消不掉。能宣布的是「消除了对 `Prompted` 记账形式的依赖」，**不能**宣布无条件放宽了执行域。
+
+## 六、`In_turn` 的内容（F374）
+
+`TRConn3.Asked_by` 要的是 `HFXH3Free.heard` 里的一个报文单元，而 `heard` 只由 `XRead` 填充。所以 `In_turn` 说的是「服务器已经**读过**这条请求流上的一个报文帧」，**不是**「请求已经到达」。这三件事必须分开：
+
+| 事实 | 在模型里由什么表达 | `In_turn` 看不看 |
+|---|---|---|
+| 请求字节已到达传输端 | `XArrive`、`x_come` | **不看** |
+| HTTP 层已读取该流的报文帧 | `XRead` → `heard` | **就是这一项** |
+| 字段段已解码并交付 | `XDec … (Deliver …)` | 不直接看 |
+
+由此要注意两条表述界线：
+
+- **没有读取推不出没有到达**。HS673 的 `HSH3Made.ahead_c` 与本线下一步的见证都是「字节早已到达、只是没读」的样子。
+- **「作答之前没有读过」也不自动决定这条响应的生成来源**。来源是 G10 的事（`HXMade3.Source_of`、`HXMade3.Grounded`），HS673 已证冻结提取恢复不出它；本文件的定理与来源无关。
+
+定理实际覆盖的范围只有这一条：
+
+`HSH3Turn.unasked_undelivered`：在 `HSH3Fit.H3Fit` 的域里，如果服务器在流 `i` 上开始作答时这条流一无所读（`~ Asked_by i t1`），那么在那之前**这条流上也没有过任何交付**（`XDec … (Deliver …)`，依据 `HSH3Src.delivery_source`）。
+
+它**没有**说请求没有到达，**没有**说这样的执行不合规，也**没有**说这样的执行不存在。RFC 9114 §4.1 允许的是「请求尚未全部发送时完成响应，条件是响应不依赖尚未发送和接收的部分」，这是有条件的授权，不能直接读成「零读取的响应一律允许」或「一律禁止」。
 
 ## 七、本轮没有做什么
 
-- 没有找到域内违反 `In_turn` 的执行，也没有证明不存在：这一项**仍然 OPEN**。按上面一条，候选只剩「服务器完全不解码请求就作答」的提前错误响应，用户已裁决「请求未收全」是明文允许、「流已创建但无字节到达」是有条件允许，所以这条执行要是建得出来，HTTP/3 的 MUST 域判定就会翻向 NO。本轮只把候选的形状收窄到这一类。
+- 本文件没有建域内违反 `In_turn` 的执行，只把它的形状收窄成「服务器没读也没解码这条请求就作答」。那条执行在 HS681（`theories/HSH3Blind.v`）里建了出来。
+- `Settled` 第三项的规范依据没有建立（见第二节），所以它是**候选合规条件**；把它改成「停止之前已经结束并交付完毕」是下一轮的事。
 - 没有碰任何冻结定义，没有改别的研究线的文件。
 - `Core (Src3 c)` 那一侧没有动：它仍要等价式，因而仍要 `Done_then`；用户建议的 `TRUnits.units_core` 路线留在下一轮。
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Turn HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3100 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDIdle HSDInterp HSDOne HSDTwo HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Turn HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3201 -->
