@@ -162,3 +162,14 @@ Proof.
     apply Forall_forall. intros k I. apply repeat_spec in I as ->. rewrite makes_app, length_app. cbn. lia.
 Qed.
 End Free.
+
+(** ** The past desyncs at an intermediary *)
+(** A desync of the messages on any one connection by such rules is one of
+    the whole, whatever is on record of the sources. *)
+Theorem past_linked (a : engine) (La : Lawful a) g cc sc (Pl : TRMade.Plain_ g) t c0 : JRun a (engine_by g cc sc) t -> Goods a (engine_by g cc sc) t ->
+  Said_wrong (conn (ups a (engine_by g cc sc) c0 t)) -> Link_desync a (engine_by g cc sc) t.
+Proof.
+  intros J G S. apply (link_is _ _ La (lawful_by g cc sc Pl) _ J G). right. left. exists c0.
+  apply (side_desync _ (g_fair _ (lawful_by g cc sc Pl) _ (jrun_up _ _ (lawful_by g cc sc Pl) _ c0 J) I)). left. apply (acts_desync _ _ _ _ (f_plain _ (g_fair _ (lawful_by g cc sc Pl) _ (jrun_up _ _ (lawful_by g cc sc Pl) _ c0 J) I))). left. left.
+  refine (message_less _ _ _ S). intros d P H. left. constructor; [now destruct d|exact H].
+Qed.
