@@ -48,7 +48,6 @@ From FvHttp Require Import HFContext HFServerRead HFConn HFClientConn HFServerCo
 From IVLife Require Import NgxShut RplyLook RplyPlus.
 From IVDelta Require DeltaTexts DeltaUp DeltaDown DeltaBoth DeltaReply.
 From IVLife Require Import RplyPart RplyCli RplyStream.
-From FvHttp Require TRCommon TRDesync TRUnits.
 From IVLife Require Import RplyPart RplyStream.
 From IVDelta Require Import DeltaTable DeltaAnyRead DeltaAnyText DeltaAnyState DeltaAnyTab DeltaAnyRefuse DeltaAnySafe DeltaAnyAll DeltaAnyOld DeltaAnyStage.
 Local Open Scope list_scope.
