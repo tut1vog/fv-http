@@ -7,7 +7,7 @@
     and the origin may refuse, at any place, with all that comes behind it.
 
     - [add_hand] (IV1288): to any [Lined] account readings of no octets may be
-      added, where the message was put.  So the readings of [RefusedStood],
+      added on a line to a server, where the message was put.  So the readings of [RefusedStood],
       where the origin stands when it refuses, are in the account here too
       ([Front_all]);
     - [front_lined] (IV1289): the accounts of the client, the proxy and the
@@ -51,13 +51,13 @@ Section ADD.
 Variables (L Hd : nat -> cfact -> Prop).
 Hypothesis Ln : Lined L.
 (** What is added says where a server stands in a message that was put. *)
-Hypothesis Hp : forall k f, Hd k f -> exists i a z', f = Got asking i a a SoFar true /\ L k (Put asking i a z' Complete true) /\ L k (Written asking a).
+Hypothesis Hp : forall k f, Hd k f -> exists c i a z', f = Got (Line c ToServer) i a a SoFar true /\ L k (Put (Line c ToServer) i a z' Complete true) /\ L k (Written (Line c ToServer) a).
 Definition With_hand (k : nat) (f : cfact) : Prop := L k f \/ Hd k f.
 Local Abbreviation A := With_hand.
 Lemma hand_old k f : (forall l i a z g fin, f <> Got l i a z g fin) -> A k f -> L k f.
-Proof. intros N [X|X]; [exact X|]. destruct (Hp _ _ X) as (i & a & z' & E & _). destruct (N _ _ _ _ _ _ E). Qed.
-Lemma hand_got k l i a z g fin : A k (Got l i a z g fin) -> L k (Got l i a z g fin) \/ l = asking /\ exists z', L k (Put l i a z' Complete fin) /\ z <= z' /\ L k (Written l z) /\ g = SoFar /\ a < z'.
-Proof. intros [X|X]; [auto|right]. destruct (Hp _ _ X) as (i0 & a0 & z' & [= -> -> -> -> -> ->] & P & W). split; [reflexivity|]. exists z'. pose proof (li_some _ Ln _ _ _ _ _ _ _ P). auto 6 using Nat.lt_le_incl. Qed.
+Proof. intros N [X|X]; [exact X|]. destruct (Hp _ _ X) as (c & i & a & z' & E & _). destruct (N _ _ _ _ _ _ E). Qed.
+Lemma hand_got k l i a z g fin : A k (Got l i a z g fin) -> L k (Got l i a z g fin) \/ ln_way l = ToServer /\ exists z', L k (Put l i a z' Complete fin) /\ z <= z' /\ L k (Written l z) /\ g = SoFar /\ a < z'.
+Proof. intros [X|X]; [auto|right]. destruct (Hp _ _ X) as (c0 & i0 & a0 & z' & [= -> -> -> -> -> ->] & P & W). split; [reflexivity|]. exists z'. pose proof (li_some _ Ln _ _ _ _ _ _ _ P). auto 6 using Nat.lt_le_incl. Qed.
 Ltac plain := intros; discriminate.
 (** IV1288 *)
 Theorem add_hand : Lined A.
@@ -68,7 +68,7 @@ Proof.
   - intros k l i a z g fin P. apply hand_old in P; try plain. exact (li_some _ Ln _ _ _ _ _ _ _ P).
   - intros k k' l i a z fin a' z' g' fin' P P'. apply hand_old in P, P'; try plain. exact (li_full _ Ln _ _ _ _ _ _ _ _ _ _ _ P P').
   - intros k k' l i a z g fin a' z' fin' (P & Br) P' W. apply hand_old in P, P', W; try plain. refine (li_broke _ Ln _ _ _ _ _ _ _ _ _ _ _ (conj P _) P' W). destruct Br as [E|(S & [E|N])]; [auto|apply hand_old in S; [auto|plain]|]. apply hand_old in S; [|plain]. right. split; [exact S|]. right. intros X. apply N. left. exact X.
-  - intros k l i a z g fin G. apply hand_got in G as [G|(-> & z' & P & Le & W & -> & _)].
+  - intros k l i a z g fin G. apply hand_got in G as [G|(_ & z' & P & Le & W & -> & _)].
     + destruct (li_got _ Ln _ _ _ _ _ _ _ G) as [(E & B)|(z' & g' & P & Le & W & Q)]; [left; split; [exact E|]; intros k0 i0 a0 z0 g0 f0 P; apply hand_old in P; [exact (B _ _ _ _ _ _ P)|plain]|]. right. exists z', g'. split; [left; exact P|]. split; [exact Le|]. split; [left; exact W|exact Q].
     + right. exists z', Complete. split; [left; exact P|]. split; [exact Le|]. split; [left; exact W|discriminate].
   - intros k k' l i a z g fin i' a' z' g' fin' Ba G G'. assert (B0 : Bare L l) by (intros k0 i0 a0 z0 g0 f0 P; exact (Ba _ _ _ _ _ _ (or_introl P))).
@@ -140,7 +140,7 @@ Definition Front_all : nat -> cfact -> Prop := With_hand G (At_hand cd1 cd2 host
 Theorem front_lined : Lined Front_all.
 Proof.
   apply add_hand; [exact f_front|]. intros k f (K & -> & i & X). destruct (stood_put cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (f_j (h k)) i (dom k K) X) as (-> & z & P & W).
-  do 3 eexists. split; [reflexivity|]. split; apply f_lift; (split; [exact K|]); [exact P|exact W].
+  do 4 eexists. split; [reflexivity|]. split; apply f_lift; (split; [exact K|]); [exact P|exact W].
 Qed.
 (** IV1290 *)
 Theorem front_core : TRCommon.Core (Said Front_all). Proof. exact (core_lined _ front_lined). Qed.

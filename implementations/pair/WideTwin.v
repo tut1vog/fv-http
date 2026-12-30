@@ -54,7 +54,7 @@ Proof.
   - destruct Bp as [(-> & R)|A].
     + destruct (refuse_or cd1 hostv p p' R (Nn R) H) as [S|A].
       * exists (@Joint PX ORG c p' r o). split; [split; auto; left; split; [reflexivity|exact (X.PRS _ _ _ _ R S)]|]. split; [right; exact (JoProxy PX ORG Cl c p r o p' S H1 H2)|].
-        intros A. exfalso. destruct A as [_ _ _ _ _ Sr _ _]. apply (f_equal (@length _)) in Sr. rewrite length_app in Sr. cbn in Sr. lia.
+        intros A. exfalso. destruct A as [_ _ _ _ _ Sr _ _ _]. apply (f_equal (@length _)) in Sr. rewrite length_app in Sr. cbn in Sr. lia.
       * exists (@Joint PX ORG c p r o). split; [split; auto|]. split; [left; auto|reflexivity].
     + exists (@Joint PX ORG c p1 r o). split; [split; auto; right; exact (after_stays cd1 hostv _ _ _ A H)|]. split; [left; auto|reflexivity].
   - assert (Tg : X.up_gives p = X.up_gives p1) by (destruct Bp as [(-> & _)|A]; [reflexivity|exact (twin_gives _ _ (af_twin _ _ _ _ A))]).
