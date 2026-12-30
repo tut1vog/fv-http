@@ -6432,7 +6432,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 `hu_split`、`why9_len`、`t9_text`、`head9_run`、`head9_xrun`、`head9_refusal`、`head9_close408`、`head9_trace`、`g9_framed`、`head9_desync`、`head9_desync1`、`head9_not_core`、`head9_zrule`、`head9_idled`、`head9_strict`、`head9_admitz`、`head9_admit`、`head9_fields`、`head9_end`、`head9_verdict`、`s2_counter9`。
 ### `theories/HSDSent.v`
 
-`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`。
+`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`、`head8w_strict_sent`、`head8w_both_counts`。
 ## 端点与中继的执行证据
 
 | 定理 | 内容 | 前提 |
@@ -6463,9 +6463,42 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HYRoles.direct` | 三种双端检查子域均可达 | 固定配置 |
 | `HYRoles.intermediaries` | 代理与跨版网关的双连接证据 | 固定程序与配置 |
 | `HYRows.audit` | 两流两端日志满足 completed_set | 同一静态压缩通信 |
+### `theories/HSDH1.v`
+
+`h1_base`、`not_sem_by`、`head8_not_h1`、`head8c_not_h1`、`head8w_not_h1`、`stray_sem`、`stray_wire`、`stray_h1`、`h1_lax_counter`、`r408z_wrote`、`head8z_run`、`head8z_xrun`、`head8z_refusal`、`head8z_trace`、`head8z_sem`、`head8z_wire`、`head8z_h1`、`head8z_not_framings`、`head8z_fine`、`head8z_admit`、`h1_not_framings`、`h1_domain`、`head_octets_empty`、`head_close_none`、`framings_sem`、`tk_text`、`rk_wrote`、`head8k_run`、`head8k_xrun`、`head8k_refusal`、`head8k_trace`、`head8k_sem`、`gk_framed`、`head8k_desync`、`head8k_desync1`、`head8k_admit`、`head8k_not_wire`、`sem_counter`、`head_octets_wire`、`wire_keeps_head`、`hcl_octets`、`hte_octets`、`wire_keeps_fields`、`framings_wire`、`framings_h1`、`head_known_h1`、`sem_not_wire`。
+### `theories/HSDPledge.v`
+
+`pledge_core`、`pledges_add_none`、`desync1_iff`、`core_desync1`。
+### `theories/HSDEnds.v`
+
+`framings_g`、`framed_back`、`cut_client_at`、`framings_front`、`asked_text`、`closes_last`、`offered`、`next_read`、`ends_answered`。
+### `theories/HSDWire.v`
+
+`line_nil`、`chunked_nil`、`body_nil_tr`、`wire_as_head`。
+### `theories/HSDEndsH.v`
+
+`framings_h`、`head_close_no`、`framings_front`、`asked_text`、`closes_last`、`offered`、`next_read`、`ends_h`。
+### `theories/HSDH1Frame.v`
+
+`wrote_one_not_101`、`refusal_not_101`、`h1_framings`、`h1_ends`。
 ### `theories/HSXJoin.v`
 
 `schain_sum`、`stiles_first`、`stiles_cons`、`stiles_fin`、`recs_schain`、`recs_sfin`、`recs_slen`、`recs_stiles`、`spans_from_stiles`、`tilings_agree`、`forall_from_nth`、`nth_error_lt`、`nth_firstn_some`、`replies_len`、`replied_nonempty`、`replies_texts`、`srv_texts_tile`、`settled_of_done`、`settled_attrib`、`first_settled`、`two_settled`。
+### `theories/HSDStraight.v`
+
+`ser_prefix`、`ser_last`、`idle_no_tunnel`、`bodying_sent`、`gens_sent`、`row_le`、`after_count`、`extra_none`、`s2_straight`、`h1_straight`、`h1_s2_ends`。
+### `theories/HSDHop.v`
+
+`ni_with`、`nth_out`、`nth_removelast`、`len_removelast`、`reads_not_body`、`reads_rest`、`reads_idle`、`reads_from`、`next_at`、`run_ni`、`back_new`、`run_back`、`s2_hop`。
+### `theories/HSDOut.v`
+
+`wrote_fin`、`marks_fin`、`tunnel_head`、`resp_tunnel`、`octets_tunnel`、`close_tunnel`、`bodying_method`、`give_tunnel`、`s2_out`。
+### `theories/HSDVerdict.v`
+
+`s2_h1_core`、`s2_h1_safe`、`s2_h1_cells`、`s2_h1_run`。
+### `theories/HSDLateH1.v`
+
+`late_h1`、`at_h1_counter`。
 ### `theories/HSXPin.v`
 
 `gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
