@@ -4174,6 +4174,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaNoDesync.took_request`、`DeltaNoDesync.took_response`、`DeltaNoDesync.unsent_is` | 消费由读方自己的记录决定；没有来源等价于超出写方已写出的长度 | 域内 |
 | `DeltaNoDesyncWit.reused_deeds`、`DeltaNoDesyncWit.early_deeds`、`DeltaNoDesyncWit.stream_deeds` | 双请求与连接复用、提前最终响应、流式转发与上游提前关闭中登记的行为 | 具体执行 |
 
+## 任意一对实现（IV-R1–IV-R6）
+
+见 [`iv-pair-reuse.md`](iv-pair-reuse.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaReuse.no_desync_any` | 从事实得到的行为不构成 `TRUnits.Desync_u`；陈述与证明不使用任何实现的常量 | `DeltaLaid.Laid`；读到一半的请求与响应，写方在同一起点、为同一交换至少写出了这么多 |
+| `DeltaGiveUp.no_desync_up` | 登记写方放弃没写完的请求之后，结论仍成立 | 同上；写方关闭之后不再写出字节 |
+| `DeltaGiveUp.up_not_read` | 被放弃的请求没有被读方当作完整请求 | 同上 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
