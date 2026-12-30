@@ -80,6 +80,18 @@ Proof.
 Qed.
 End HALF.
 
+(** In one state. *)
+Theorem sent_end hostv cd2 p s o b e : Contracts cd2 -> Sends hostv p s -> O.origin_run cd2 s -> D.s_cur s = Some o -> D.o_left o = true -> D.o_hand o = true -> half s = Some (b, e) ->
+  exists a, nth_error (asked p) (length (D.s_lives s)) = Some a /\ b = X.a_beg a /\ (0 <= D.to_come (D.o_c o))%Z /\ (Z.of_nat e + D.to_come (D.o_c o))%Z = Z.of_nat (X.a_beg a + length (X.a_text a)).
+Proof.
+  intros Ct2 Sn R2 Eo Lo Ho Hf. destruct (sent_handed _ _ _ _ _ Ct2 Sn R2 Eo Lo Ho) as (a & q & b0 & e0 & Ea & _ & Hf0 & I). rewrite Hf in Hf0. injection Hf0 as <- <-. destruct I as [Ib Ip _ _].
+  destruct Sn as [(qs & Fq) _ (z & Ew) _]. pose proof (texts_read _ _ _ Fq) as Os.
+  assert (Eu : nth_error (map X.a_text (asked p)) (length (D.s_lives s)) = Some (X.a_text a)) by (rewrite nth_error_map, Ea; reflexivity).
+  assert (Y : (Z.of_nat (taken o) + D.to_come (D.o_c o))%Z = Z.of_nat (length (X.a_text a))).
+  { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (hand_end on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z o _ R2 Ew Eo Lo Ho Eu). }
+  exists a. split; [exact Ea|]. split; [exact Ib|]. unfold half in Hf. rewrite Eo, Lo in Hf. destruct (taken o =? 0); [discriminate Hf|]. injection Hf as Hb He. lia.
+Qed.
+
 Section PAIR.
 Variables (cd1 cd2 : D.code) (hostv : bytes) (Cl : bytes -> bytes -> bytes -> Prop) (B : bytes).
 Local Abbreviation Dom := (Domain cd1 cd2 hostv Cl B).
@@ -88,14 +100,6 @@ Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : 
     [e] were taken: it holds that the message ends where it ends. *)
 Theorem decided_end j o b e : Dom j -> D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (jo_or j) = Some (b, e) ->
   exists a, nth_error (asked (jo_px j)) (length (D.s_lives (jo_or j))) = Some a /\ b = X.a_beg a /\ (0 <= D.to_come (D.o_c o))%Z /\ (Z.of_nat e + D.to_come (D.o_c o))%Z = Z.of_nat (X.a_beg a + length (X.a_text a)).
-Proof.
-  intros Do Eo Lo Ho Hf. destruct (part_handed _ _ _ _ _ Ct1 Ct2 Nh Ex j o Do Eo Lo Ho) as (a & q & b0 & e0 & Ea & _ & Hf0 & I). rewrite Hf in Hf0. injection Hf0 as <- <-. destruct I as [Ib Ip _ _].
-  destruct Do as (J & Rc). pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2).
-  destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *.
-  assert (Eu : nth_error (map X.a_text (asked (jo_px j))) (length (D.s_lives (jo_or j))) = Some (X.a_text a)) by (rewrite nth_error_map, Ea; reflexivity).
-  assert (Y : (Z.of_nat (taken o) + D.to_come (D.o_c o))%Z = Z.of_nat (length (X.a_text a))).
-  { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (hand_end on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf _ qs Os _ z o _ R2 Ew Eo Lo Ho Eu). }
-  exists a. split; [exact Ea|]. split; [exact Ib|]. unfold half in Hf. rewrite Eo, Lo in Hf. destruct (taken o =? 0); [discriminate Hf|]. injection Hf as Hb He. lia.
-Qed.
+Proof. intros (J & Rc). pose proof (sized_joined _ _ _ _ _ _ J) as Jj. exact (sent_end _ _ _ _ _ _ _ Ct2 (sends_of _ _ _ _ _ Ct1 Nh _ Jj Rc) (proj2 (roles_run _ _ _ _ _ _ Jj))). Qed.
 End PAIR.
 

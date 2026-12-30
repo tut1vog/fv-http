@@ -22,6 +22,7 @@ From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller
 From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxNormal.
+From DMNginx Require NgxChunkNormal.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyNormal.
 From DMJoint Require RoleRun NgxReadsAs ReqMade ReqAgree RespAgree ReuseAgree PassOn.
 From DMJoint Require Import PairRun.
@@ -108,6 +109,28 @@ Proof.
   all: fin_read.
 Qed.
 Lemma u_second : exists m0 s1, Read1 (more_in um1 ur2) (um1 ++ ur2) 2 (zlen um1 + zlen uhead) (zlen um1 + zlen ur2) wline wpost uls uk2 m0 s1.
+Proof.
+  do 2 eexists. split.
+  { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
+  { two_octets. }
+  all: fin_read.
+Qed.
+(** The same POST behind another first request, for [MixedRun]: behind the one
+    in chunks at the proxy, and behind the POST that it made of that at the
+    origin. *)
+Definition cmc : list Z := Eval vm_compute in NgxChunkNormal.cmem ++ wmem.
+Definition umc : list Z := Eval vm_compute in umem ++ umem.
+Definition ckc := kept2 cmc (List.length NgxChunkNormal.cmem + List.length whead).
+Definition ukc := kept2 umc (List.length umem + List.length uhead).
+Lemma c_behind : exists m0 s1, Read1 (more_in NgxChunkNormal.cmem cr2) (NgxChunkNormal.cmem ++ cr2) 2 (zlen NgxChunkNormal.cmem + zlen whead) (zlen NgxChunkNormal.cmem + zlen cr2) wline wpost wls ckc m0 s1 /\ Q.rq_ch (c_rq m0) = 0%Z.
+Proof.
+  do 2 eexists. split; [split|].
+  { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
+  { two_octets. }
+  9: vm_compute; reflexivity.
+  all: fin_read.
+Qed.
+Lemma u_behind : exists m0 s1, Read1 (more_in umem ur2) (umem ++ ur2) 2 (zlen umem + zlen uhead) (zlen umem + zlen ur2) wline wpost uls ukc m0 s1.
 Proof.
   do 2 eexists. split.
   { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
@@ -342,7 +365,7 @@ Qed.
 Lemma cdr_expecting : RP.Expecting cdr. Proof. intros c []. Qed.
 Local Abbreviation Dom := (RU.Domain cdp cdr hostb twice []).
 Local Abbreviation Settled j := (RU.Settled (jo_px j) (jo_or j)).
-Local Abbreviation Chain j := (PO.Chain cdp cdr hostb j).
+Local Abbreviation Chain j := (PO.Chain cdr hostb (jo_px j) (jo_or j)).
 Lemma start2_run : jo_run PX ORG twice [] start2.
 Proof. apply JoInit; [reflexivity|reflexivity|]. split; [exists []; reflexivity|vm_compute; discriminate]. Qed.
 (** DELTA-II-A's two theorems, of one state. *)
