@@ -189,6 +189,7 @@ Proof.
   - unfold Used. cbn [X.reads X.u_rd X.u_used]. apply (used_snoc _ _ (X.u_used u)); [exact U0|lia|]. cbn [X.r_end]. destruct (X.over f); [|discriminate]. intros b Q. assert (b = X.u_used u + X.uh_len h) as -> by congruence. lia.
   - unfold Used. cbn [X.reads X.u_rd X.u_used]. assert (U1 : forall i r b, nth_error (X.u_rd u) i = Some r -> X.r_end r = Some b -> b <= X.u_used u + m) by (intros i r b I Q; specialize (U0 i r b I Q); lia). destruct (X.over f'); [apply used_fin; [exact U1|lia]|exact U1].
   - unfold Used. cbn [X.closed X.reads X.u_rd X.u_used]. rewrite Nat.add_0_r. apply used_fin; [exact U0|lia].
+  - unfold Used. cbn [X.emptied X.reads X.u_rd X.u_used]. intros i r b I Q. specialize (U0 i r b I Q). lia.
 Qed.
 
 Section READER.
@@ -240,6 +241,12 @@ Proof.
     destruct P as [_ P _]. unfold Place in P. cbn [X.tx_on X.t_ph] in P. destruct P as (_ & n0 & Q & _). discriminate Q.
   - (* PCut *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [injection H as <-; eapply reads_shut; [exact P|discriminate]|eapply reads_off; [exact P|discriminate|discriminate]].
   - (* PKeep *) destruct cs as [|v cs]; [exact Logic.I|]. destruct k as [|k]; [|eapply reads_off; [exact P|discriminate|discriminate]]. destruct P as [A P U]. split; [exact A| |exact U]. apply place_idle; [discriminate|]. intros _. exact P.
+  - (* PLeave: all that the origin gave was read, so nothing is dropped *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [|eapply reads_off; [exact P|discriminate|discriminate]]. injection H as <-.
+    destruct P as [A P U]. unfold Place in P. cbn [X.tx_on X.t_ph] in P. destruct P as (P1 & P2). destruct F as ((z & F) & _). assert (Le : length E <= length (X.u_rd v)).
+    { destruct (Nat.le_gt_cases (length E) (length (X.u_rd v))) as [L|L]; [exact L|]. destruct (nth_error E (length (X.u_rd v))) as [e|] eqn:Q; [|apply nth_error_None in Q; lia]. destruct (G _ _ Q) as (_ & _ & _ & a & _ & _ & Ea & _). unfold asked in Ea. cbn [X.p_cs] in Ea.
+      assert (length (X.u_rd v) < length (X.u_att v)) by (apply nth_error_Some; congruence). lia. }
+    assert (Nt : X.there v = []). { unfold X.there. apply skipn_all2. rewrite P2. unfold upto. rewrite firstn_all2 by exact Le. apply (f_equal (@length Z)) in F. rewrite RH.octz_len, length_app in F. lia. }
+    unfold X.emptied. rewrite Nt. cbn [length]. split; cbn [X.reads X.u_rd X.u_used X.u_got]; [exact A| |lia]. apply place_idle; [discriminate|]. intros _. cbn [X.reads X.u_att X.u_rd X.u_used]. rewrite Nat.add_0_r. auto.
   - (* PClose *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [injection H as <-; eapply reads_shut; [exact P|discriminate]|eapply reads_off; [exact P|discriminate|discriminate]].
   - (* PIdle *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [injection H0 as <-; eapply reads_shut; [exact P|exact H]|exact P].
   - (* PRetry *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [injection H as <-; eapply reads_shut; [exact P|discriminate]|eapply reads_off; [exact P|discriminate|discriminate]].

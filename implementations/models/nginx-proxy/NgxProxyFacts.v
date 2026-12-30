@@ -133,7 +133,7 @@ Lemma pstep_onward s s' : Pstep s s' -> Onward (p_n s) (p_n s') /\ COn (p_cs s) 
 Proof.
   intros S. destruct S; cbn [p_n p_cs p_src]; (split; [|split; [|auto]]); auto using onward_refl, con_refl, con_app, own_onward;
     try (eapply side_onward; eassumption); try (eapply answer_onward; eassumption); try (eapply piece_onward; eassumption);
-    try (eapply con_set; [eassumption|split; cbn [u_got u_wire u_att u_open u_rd asks closed reads]; auto; try congruence; try (first [apply fin_on|destruct (over f'); [apply fin_on|apply rds_same; auto]|apply rds_same; auto])]).
+    try (eapply con_set; [eassumption|split; cbn [u_got u_wire u_att u_open u_rd asks closed reads emptied]; auto; try congruence; try (first [apply fin_on|destruct (over f'); [apply fin_on|apply rds_same; auto]|apply rds_same; auto])]).
   - destruct (over f'); [eapply piece_onward; eassumption|]. destruct H1 as [(_ & ->)|(_ & X)]; [apply onward_refl|eapply piece_onward; exact X].
 Qed.
 Theorem px_grows : Grows Pstep (px_says (cd_mem cd)).
@@ -284,6 +284,8 @@ Proof.
   - refine (conns_set _ _ _ _ _ _ _ _ U M H0 _ _); [intros j N; cbn; split; congruence|]. intros A B. split; [apply (conn_shut _ _ _ _ A); discriminate|exact (attok_same _ _ _ eq_refl B)].
   - (* kept *) intros j v E. destruct (U _ _ E) as (A & B). split; [|exact B]. destruct (Nat.eq_dec j k) as [->|N]; [|eapply conn_off; [exact A|cbn; congruence|discriminate]].
     destruct A as (l & a & q & X & Y & _). exists l, a, q. split; [exact X|]. split; [discriminate|]. intros _ _. destruct (Y _ eq_refl eq_refl) as (-> & _ & ->). reflexivity.
+  - (* kept, and what was left dropped *) refine (conns_set _ _ _ _ _ _ _ _ U M H0 _ _); [intros j N; cbn; split; congruence|]. intros (l & a & q & X & Y & _) B. split; [|exact (attok_same _ _ _ eq_refl B)].
+    exists l, a, q. split; [exact X|]. split; [discriminate|]. intros _ _. destruct (Y _ eq_refl eq_refl) as (-> & _ & ->). reflexivity.
   - refine (conns_set _ _ _ _ _ _ _ _ U M H0 _ _); [intros j N; cbn; split; congruence|]. intros A B. split; [apply (conn_shut _ _ _ _ A); discriminate|exact (attok_same _ _ _ eq_refl B)].
   - (* an idle one is closed *) intros j v E. destruct (setn_find _ _ _ _ _ _ H1 E) as [(-> & ->)|(N & G)]; [|exact (U _ _ G)]. destruct (U _ _ H1) as (A & B). split; [exact (conn_shut _ _ _ _ A H0)|exact (attok_same _ _ _ eq_refl B)].
   - intros x E. destruct (T _ E) as (Q1 & Q2 & Q3 & Q4). split; [exact Q1|]. split; [exact Q2|]. split; [|exact Q4]. exact (tx_on_set _ _ _ _ _ Q3 H1).

@@ -11,7 +11,8 @@
       if each response that is given is one of IV's ([Plain]): each field
       that is not of the filter itself is one that HAProxy passes, and the
       length of the body is within HAProxy's 64 bits.  Both are conditions
-      of the peer, and not of nginx.  They are the whole difference.
+      of the peer, and not of nginx.  And it is no 204 and no 304: IV's
+      nginx does not give them.  This is the whole difference.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser RSer.
@@ -68,14 +69,19 @@ Lemma mf_lost F : D.lost (map mf F) = lost F.
 Proof. induction F as [|f F IH]; [reflexivity|]. destruct f; try exact IH. exact (f_equal (fun z => (b - a + z)%Z) IH). Qed.
 Lemma no_took s F k n : F ++ came (Z.of_nat (length (got (c_ph s)))) (Z.of_nat (length (got (c_ph s)))) ++ took n (kind k) (stands s) (stands s) = F.
 Proof. unfold came, took. rewrite !Z.ltb_irrefl. apply app_nil_r. Qed.
-Lemma same_text m r : ngx_text m r = O.resp_text m (O.Resp (nr_code r) (nr_why r) (nr_pre r) (nr_mid r) (nr_keep r) (nr_post r) (nr_body r)).
-Proof. reflexivity. Qed.
+(** IV's nginx gives no 204 and no 304: there the length is always written. *)
+Lemma same_text_of m r : O.no_body (nr_code r) = false -> ngx_text m r = O.resp_text m (O.Resp (nr_code r) (nr_why r) (nr_pre r) (nr_mid r) (nr_keep r) (nr_post r) (nr_body r)).
+Proof. intros N. unfold O.resp_text, O.resp_fields, O.len_field, O.resp_body. cbn [O.r_code O.r_why O.r_pre O.r_mid O.r_keep O.r_post O.r_body]. rewrite N, orb_false_r. reflexivity. Qed.
+Lemma some_body c : c <> 204 /\ c <> 304 -> O.no_body c = false.
+Proof. intros (A & B). unfold O.no_body. apply Nat.eqb_neq in A, B. rewrite A, B. reflexivity. Qed.
+Lemma same_text m r : nresp_ok r -> ngx_text m r = O.resp_text m (O.Resp (nr_code r) (nr_why r) (nr_pre r) (nr_mid r) (nr_keep r) (nr_post r) (nr_body r)).
+Proof. intros [_ N _ _ _ _ _]. exact (same_text_of m r (some_body _ N)). Qed.
 Lemma plain_other f : RespText.plain_field f = true -> O.other_field f = true.
 Proof. unfold RespText.plain_field, O.other_field, HapFull.keep_hap. rewrite !andb_true_iff. tauto. Qed.
 Lemma plains_other fs : forallb RespText.plain_field fs = true -> forallb O.other_field fs = true.
 Proof. rewrite !forallb_forall. intros H f I. apply plain_other, H, I. Qed.
 Lemma ok_other r : nresp_ok r -> O.resp_ok (O.Resp (nr_code r) (nr_why r) (nr_pre r) (nr_mid r) (nr_keep r) (nr_post r) (nr_body r)).
-Proof. intros [A B C P M Q _]. split; cbn; auto using plains_other. Qed.
+Proof. intros [A B C P M Q _]. split; cbn; auto using plains_other. rewrite (some_body _ B). discriminate. Qed.
 Lemma held_whole s d : Held s d -> D.whole s.
 Proof.
   intros (w & r & o & z & A & _). unfold Agrees in A. destruct (c_ph s) as [| | | | | | |e] eqn:E; try contradiction. destruct e; try contradiction; try discriminate A; destruct A as (l & _ & A); try discriminate A. unfold D.whole. rewrite E. eauto.
@@ -111,13 +117,13 @@ Inductive iv_step (s s' : D.st) : Prop :=
 | IvAnswer h b m r : D.answer h b false s s' -> nresp_ok r -> h ++ b = ngx_text m r ->
     O.holds s (fun o => D.Meth (D.o_c o) m /\ nr_keep r = D.o_keep o /\ (D.o_left o = false -> D.whole (D.o_c o))) -> iv_step s s'.
 Theorem iv_is_origin s s' : iv_step s s' -> O.origin_step cd s s'.
-Proof. intros [S|h b m r A Ok E H]; [apply O.OSide; exact S|]. eapply O.OAnswer; [exact A|apply ok_other; exact Ok|exact E|exact H]. Qed.
+Proof. intros [S|h b m r A Ok E H]; [apply O.OSide; exact S|]. eapply O.OAnswer; [exact A|apply ok_other; exact Ok|rewrite <- same_text by exact Ok; exact E|exact H]. Qed.
 (** What a response of the origin must be, besides, to be one of IV. *)
-Definition Plain (r : O.resp) : Prop := forallb RespText.plain_field (O.r_pre r ++ O.r_mid r ++ O.r_post r) = true /\ (N.of_nat (length (O.r_body r)) <= FvHttp.HapHeaders.ullong_max)%N.
+Definition Plain (r : O.resp) : Prop := O.no_body (O.r_code r) = false /\ forallb RespText.plain_field (O.r_pre r ++ O.r_mid r ++ O.r_post r) = true /\ (N.of_nat (length (O.r_body r)) <= FvHttp.HapHeaders.ullong_max)%N.
 Theorem origin_is_iv s s' : O.origin_step cd s s' -> D.side cd s s' \/ exists r, O.resp_ok r /\ (exists m h b, D.answer h b false s s' /\ h ++ b = O.resp_text m r) /\ (Plain r -> iv_step s s').
 Proof.
-  intros [S|h b m r A Ok E H]; [left; exact S|right]. exists r. split; [exact Ok|]. split; [eauto 6|]. intros (P & L). rewrite !forallb_app, !andb_true_iff in P. destruct P as (P1 & P2 & P3). destruct r as [c w p1 p2 k p3 y].
-  apply (IvAnswer _ _ h b m (NResp c w p1 p2 k p3 y)); [exact A| |exact E|exact H]. destruct Ok as [O1 O2 O3 _ _ _]. split; assumption.
+  intros [S|h b m r A Ok E H]; [left; exact S|right]. exists r. split; [exact Ok|]. split; [eauto 6|]. intros (Nb & P & L). rewrite !forallb_app, !andb_true_iff in P. destruct P as (P1 & P2 & P3). destruct r as [c w p1 p2 k p3 y].
+  apply (IvAnswer _ _ h b m (NResp c w p1 p2 k p3 y)); [exact A| |rewrite same_text_of by exact Nb; exact E|exact H]. destruct Ok as [O1 _ O3 _ _ _]. split; try assumption. cbn [nr_code O.r_code] in *. unfold O.no_body in Nb. apply orb_false_iff in Nb as (N1 & N2). apply Nat.eqb_neq in N1, N2. auto.
 Qed.
 
 (** Unfold both states. *)

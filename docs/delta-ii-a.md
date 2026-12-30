@@ -6,7 +6,7 @@
 
 结论是两个函数模型之间的，不是关于 C 程序的，也不是 SD 2.0 的安全结论。代码在 `implementations/models/joint/`，检查脚本是 `scripts/check-delta-i.sh`。
 
-**自评：A，待用户验收。** 见[第七节](#delta20)。
+**裁决：A，用户已验收。** 见[第七节](#delta20)。后续是 [`delta-ii-b.md`](delta-ii-b.md)。
 
 <a id="delta11"></a>
 ## 一、共同执行域（DELTA11）
@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | 客户端发来的请求 | 以 `Content-Length` 定界，或没有正文；代理持有的方法、目标与字段能由严格的发送方写出，方法不是 `CONNECT` | `ReqMade.InDomain`，由 `ReqAgree.Reach` 对代理读完的每个请求要求 |
 | 代理写给源站的请求 | 不另加条件，它的内容与边界由代理的执行推出 | `ReqAgree.proxy_made` |
-| 源站给出的响应 | 最终响应，状态码 200 至 599，除 204 与 304；以 `Content-Length` 定界；对 `HEAD` 不带正文 | `NgxOrigin.resp_ok`，来自源站的角色模型 |
+| 源站给出的响应 | 最终响应，状态码 200 至 599；204 与 304 后来由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 加入，没有长度也没有正文；其余以 `Content-Length` 定界；对 `HEAD` 不带正文 | `NgxOrigin.resp_ok`，来自源站的角色模型 |
 | 临时响应 | 源站不发 100：代理写出的请求没有 `Expect`，这是证明的结论。源站模型不产生其他 1xx | `RespAgree.no_expect` |
 | 连接 | 一条客户端连接，一条上游连接；上游连接上可以依次有多个请求 | `NgxProxy.up_covers`（DELTA-O9） |
 | 传输 | 按序、不改动，任意分段；到达的是已写出的前面一部分 | `Compose.jo_step` |
@@ -36,7 +36,38 @@
 | 数的上限 | 数值范围 |
 | `Compose` 的步骤 | 网络次序 |
 
-以下各项**没有**作为前提，都是证明的结论：同一条消息在同一处结束；双方读写的消息一一对应；响应属于同一个请求；代理写出的请求被源站按原意读取。证明没有使用 SD 2.0 的定义。
+以下各项**没有**作为前提，都是证明的结论：同一条消息在同一处结束；双方的消息按序前缀对应；响应属于同一个请求；代理写出的请求被源站按原意读取。证明没有使用 SD 2.0 的定义。
+
+**按序的前缀对应。** 设写方已给出的消息依次为 $W$，读方已读到的依次为 $R$。两个方向证明的都是
+
+$$|R|\le|W|\ \wedge\ \forall i<|R|,\ \mathrm{Corresponds}(R_i,W_i)。$$
+
+这不是双射：写方可能有读方还没有读到的消息，执行停在任何时刻都可以如此。只有连接空闲时两边数目才相等（[`delta-ii-b.md`](delta-ii-b.md) 的 `ReuseAgree.idle_quiet`）。
+
+### 两个执行域的关系
+
+两条一般定理用的联合执行不完全相同。请求方向 $D_{req}$ 是接 `NgxOrigin.nginx_origin` 的可达状态加 `ReqAgree.Reach`；响应方向 $D_{resp}$ 是接 `RespAgree.sized_origin` 的可达状态加同一个 `ReqAgree.Reach`。后者的源站只多两个数值上限（`RespAgree.sized_step`）：响应正文的长度，以及源站仍在等待的正文末尾。`RespAgree.sized_joined` 给出
+
+$$D_{resp}\subseteq D_{req}。$$
+
+所以两条定理同时适用的共同执行域就是 $D_{resp}$。说“在执行域内双方一致”时指的是它。II-B 把它写成一个定义 `ReuseAgree.Domain`。
+
+### `InDomain` 的条件从哪里来
+
+`ReqMade.InDomain` 要求代理持有的方法、目标与字段满足 `Pair.ngx_fwd_ok`。逐条的来源：
+
+| 条件 | 来源 | nginx 是否已保证 |
+| --- | --- | --- |
+| 方法是 token | HF 的严格发送方文法 | 是。`ImplScope.c_req_method_token` 在解析函数的模型上证明；还没有接到角色模型的执行上，所以仍列为条件 |
+| 方法不是 `CONNECT` | 当前证明的范围；实现也有依据 | 默认配置下 nginx 拒绝它（`ngx_http_request.c` 2099–2103，`allow_connect` 关闭；`SpecPrhHeader` 的 `in_allow_connect`）。`ImplScope.c_req_method_token` 同时给出这一条，同样没有接上 |
+| 目标符合 `request_target` 与严格规则 | HF 的严格发送方文法 | 否。`ImplScope.c_req_accepts_bad_target` 是反例：nginx 接受并转发 `/a{b}` |
+| 字段名是 token | HF 的严格发送方文法 | 部分。nginx 忽略含其他字符的字段名（`SpecHeaderCaller.field`），保留的名字只有字母、数字与 `-`；没有接到角色模型上 |
+| 字段值没有控制字符 | HF 的严格发送方文法 | 否。`ImplScope.c_req_accepts_ctl_value` 是反例。已保证的只有不含 NUL、末尾不是空格（`IVNgxAgent.value_clean`） |
+| 字段值两端没有空白 | HF 的严格发送方文法 | 否。nginx 只去掉空格，不去掉制表符（`NgxHeaders.ngx_trim_sp_only_needed`） |
+| `Host` 的值（`$proxy_host`）合法 | 配置 | 由 `proxy_pass` 的写法决定，与客户端无关 |
+| 请求正文不是分块的 | 当前证明的范围 | 否。来自 `NgxSide.by_length`，不在 `InDomain` 里 |
+
+来自 HF 发送方文法的三条反例说明，`InDomain` 不能整个从 nginx 推出。DELTA-O14 保持开放。
 
 <a id="delta12"></a>
 ## 二、完整通信见证（DELTA12）
@@ -117,7 +148,7 @@
 | 非空 | `PairRun.exchange_fits`：四个时刻满足全部前提；合同由 `cdw_contracts`、`cdo_contracts`、`cdo_expecting` 给出 |
 | 公理 | 全部封闭，无 `Admitted` |
 
-按任务书的分级自评为 **A，待用户验收**。A 只表示在第一节的域内双方对消息的理解一致。DELTA-II-B 与 DELTA-II-C 没有开始。
+按任务书的分级为 **A**，用户已验收。A 只表示在第一节的共同执行域内双方对消息的理解一致。
 
 ### 没有覆盖的部分
 
@@ -127,10 +158,10 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 | --- | --- |
 | DELTA-O13 | 数的上限是前提，没有从 nginx 的检查推出 |
 | DELTA-O14 | `InDomain` 排除了 nginx 会接受并转发、但严格的发送方写不出的请求。对这些请求没有结论，不能当作一致，也不能当作不一致 |
-| DELTA-O15 | 只比较一条上游连接。取用缓存连接、重试与关闭的步骤都在模型中，但跨连接的归属没有结论；空闲连接上的多余字节（NP11）也没有单独的结论。留给 II-B |
-| DELTA-O16 | 分块、以关闭定界、204、304 与 1xx 的响应不在域内，因为源站模型不产生它们 |
-| DELTA-O17 | `response_agree` 说到上游响应为止。代理写给客户端的响应与上游响应内容相同，只在见证中成立，没有一般定理 |
-| DELTA-O18 | 还没有读完的请求与响应，只知道数目与开始的位置，没有陈述已读部分的内容相同 |
+| DELTA-O15 | 只比较一条上游连接。同一条连接的复用与空闲连接上的多余字节已由 [`delta-ii-b.md`](delta-ii-b.md) 解决；重试后换到另一条连接的尝试仍没有结论（DELTA-O22） |
+| DELTA-O16 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 加入域内。分块、以关闭定界与 1xx 的响应仍不在，因为源站模型不产生它们 |
+| DELTA-O17 | 已由 [`delta-ii-b.md`](delta-ii-b.md) 关闭（`PassOn.passed_on`）。原内容：`response_agree` 说到上游响应为止。代理写给客户端的响应与上游响应内容相同，只在见证中成立，没有一般定理 |
+| DELTA-O18 | 已由 [`delta-ii-b.md`](delta-ii-b.md) 关闭（`PartRead`），余下的一点是 DELTA-O21。原内容：还没有读完的请求与响应，只知道数目与开始的位置，没有陈述已读部分的内容相同 |
 
 ### 与 IV、SD 2.0 的接口
 
