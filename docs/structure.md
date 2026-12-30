@@ -344,6 +344,7 @@
 | `theories/HYChunk.v` | 分块响应、尾部与提前终止 |
 | `theories/HYOrder.v` | 分块写出到 G4 和 G9 的对应 |
 | `theories/HYBoundary.v` | 实际完成与同前缀后缀唯一性 |
+| `theories/HYJoint.v` | 按角色与版本索引双端检查、代理和网关见证 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
 | `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |

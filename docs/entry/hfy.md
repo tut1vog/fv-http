@@ -125,3 +125,15 @@
 
 <!-- entry results-proved 1716 -->
 - 分块响应的末块写出、写方结束、读尽和接受可以分别核对。给定定长见证的同一读入前缀，任何可解析的完成都恰好再用两字节（`HYBoundary.same_input`）。见[响应与边界](hf-y-response.md)。
+
+<!-- entry results-proved 1717 -->
+- 三种版本的客户端与源站各有共享执行，另有双连接代理与跨版本网关见证。接入的消息与生成检查仍允许错源（`HYJoint.witnesses`、`HYJoint.two_sources`）。见[角色入口](hf-y-entry.md)。
+
+<!-- entry theorems-lines 3917 -->
+## 端点与中继的执行证据
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYJoint.direct1_input` | 读取归属、唯一生成来源及延伸保持 | G4 双端子域 |
+| `HYJoint.direct2_input` | 从同一执行恢复请求、决定与交付 | 流 1，第 8 步前缀 |
+| `HYJoint.direct3_input` | 逐次恢复本地决定，核对双端消息 | 双流子域中的生成事件 |
