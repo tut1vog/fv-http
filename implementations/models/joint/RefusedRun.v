@@ -56,7 +56,7 @@ Proof. intros R S. apply (on_step _ _ R). exact (JoNet PX ORG once c p r o x S).
 Lemma r_wide c p r a b : Run (J c p r a) -> NgxRefuse.wide cdw (RP.sized_step cdw) a b -> covers_down b r -> Run (J c p r b).
 Proof. intros R S C. apply (on_step _ _ R). exact (JoOrigin PX ORG once c p r a b S C). Qed.
 Lemma r_or c p r a b : Run (J c p r a) -> side cdw a b -> (forall o, s_cur b = Some o -> PairRun.Fine (o_c o)) -> covers_down b r -> Run (J c p r b).
-Proof. intros R S F C. exact (r_wide _ _ _ _ _ R (WBase _ _ _ _ (RP.ZSide _ _ _ S (PairRun.small_fine _ F))) C). Qed.
+Proof. intros R S _ C. exact (r_wide _ _ _ _ _ R (WBase _ _ _ _ (RP.ZSide _ _ _ S)) C). Qed.
 Lemma r_sides c a b cs t sr r o : Run (J c (X.P a cs t sr) r o) -> sides cdw a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Run (J c (X.P b cs t sr) r o).
 Proof. intros R S C U. induction S as [|b d _ IH S]; [exact R|]. eapply r_px; [exact (IH (PairRun.covers_less _ _ _ _ S C))|exact (X.PSide _ _ _ _ _ _ _ S)|exact C|exact U]. Qed.
 Lemma r_quiet c p r a b lf sn rs mo kp bg at0 tb nx out g w t ls E F : quiet PairRun.QuickF a b -> let n := fun x => N (Some (Obj x false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F in
@@ -178,7 +178,7 @@ Proof.
   { split; [split; reflexivity|reflexivity|]. eexists _, s2. split; [reflexivity|]. split; [exact Rf|]. eauto. }
   split; [exact R7|]. split.
   { split; [auto|split; reflexivity|exists (X.closed u3); repeat split|split; [reflexivity|split; reflexivity]]. }
-  split; [|vm_compute; discriminate]. constructor; [|constructor]. cbn [l l_end]. exists XV.get, [x2f], [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], repeat x76 fill)].
+  constructor; [|constructor]. cbn [l l_end]. exists XV.get, [x2f], [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], repeat x76 fill)].
   split; [exists gline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; vm_compute; reflexivity|exact (sent_ok _ (long_ok fill))].
 Qed.
 Theorem refused_run : exists j1 j2, Run j1 /\ Ready j1 /\ Run j2 /\ Relayed j2 /\ RQ.Reach hostb (jo_px j2).

@@ -103,7 +103,7 @@ $$\text{代理已读}\le\text{已到达}\le\text{源站已写出}\le\text{源站
 | `PartRead.part_request` | 源站正在读请求 $n$ 时，已用的字节就是代理请求 $n$ 的前面一部分，没有越过它的末尾 |
 | `PartRead.part_handed` | 请求已交给处理函数、正文没有读完时，同样的结论，不需要另外的条件 |
 
-`PartRead.part_request` 在头部还没有读完时需要条件 `PartRead.Goes_on`：源站没有拒绝这个请求，它持有的长度能计数。在域内这应当总是成立，但没有证明（DELTA-O21）。
+`PartRead.part_request` 在头部还没有读完时需要条件 `PartRead.Goes_on`：源站没有拒绝这个请求，也没有按分块读。在域内这应当总是成立，但没有证明（DELTA-O21）。
 
 **从客户端请求到客户端响应。** `PassOn.passed_on`：下游响应 $i$ 若来自上游响应 $m$，就有记录 `PassOn.Chain`，其中每一环都从各角色自己的状态读出：
 
