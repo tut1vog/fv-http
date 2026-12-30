@@ -2851,6 +2851,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaChunkAll.c_octet`、`DeltaChunkAll.chunk_took`、`DeltaChunkAll.chunk_half`、`DeltaChunkAll.chunk_behalf` | 写出的每个字节、每次读取与转发关系都有登记的行为 | 域内 |
 | `DeltaChunkWit.both_ways` | 末尾没有决定的中间状态可达，有读完与被放弃两种后续 | 具体执行 |
 
+## 分块请求之后的连接 IV-XIV-D2-B（IV1063–IV1072）
+
+见 [`iv-xiv-d2b.md`](iv-xiv-d2b.md)。条件“域内”指 `DeltaSeqSafe.Swide`：一条保持的连接，任意有限个请求，按长度或分块。都在函数模型上，带 IV-XIV-B 的可信前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaSeqPut.seq_inv`、`DeltaSeqNow.text_now` | 写到服务器连接上的字节是若干完整请求依次排列，再加最后一个的前段 | 任意客户端字节 |
+| `DeltaSeqAll.seq_took`、`DeltaSeqAll.seq_next` | nginx 读完的第 n 个请求就是 HAProxy 写出并已写完的第 n 个，下一个从它的末尾开始 | 域内 |
+| `DeltaSeqAns.answers` | HAProxy 读到的第 k 个响应是 nginx 的第 k 个，属于同一个请求；含提前响应 | 域内 |
+| `DeltaSeqSafe.s_laid`、`DeltaSeqSafe.seq_no_desync` | 事实满足 `Laid_g`；没有 SD 2.0 失步 | 域内；客户端的请求方向不作结论 |
+| `DeltaSeqAll.seq_octet`、`DeltaSeqAll.seq_under`、`DeltaSeqAll.seq_half`、`DeltaSeqAll.seq_passed` | 写出的每个字节、正在转发的请求、读到一部分的请求与转发的响应都有登记的行为 | 域内；分块正文中间的位置除外（IV-O455） |
+| `DeltaSeqWide.either_no_desync`、`DeltaSeqWide.either_embeds`、`DeltaSeqWide.either_same` | D2-A 的域与连续请求的域的并集没有失步，原有历史的行为相同 | 并集 |
+| `DeltaChunkCut.exact_no_desync`、`DeltaChunkCut.cut_once` | 截断只在停止发送时登记，一个请求只有一个截断位置，仍没有失步 | `DeltaChunkSafe.Cwide` |
+| `DeltaSeqWit.three_moments`、`DeltaSeqWit.and_given_up` | 正在传输的分块请求，之后两个请求在同一条连接上读完并得到响应，或者被放弃 | 具体执行 |
+| `DeltaSeqWit.last_before` | D2-A 的域中，分块请求之后没有别的状态，所以上面的历史不在其中 | 一般定理 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
@@ -4882,6 +4898,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLink.desync_stays`、`TRLink.link_settled`：前缀保持。
 - `TRLinkNine.nine_seen`、`TRLinkNine.nine_unseen`：每种组合上的七种执行；只看连接的判定不能代替来源记录。
 - `TRLinkOld.old_kept`、`TRLinkOld.new_only`、`TRLinkOld.nine_old`：与 SD 2.0 的差别只在来源与使用；裁决相同的条件。
+- `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
 - `TRLinkDuty.duties_exact`、`TRLinkDuty.spans_enough`、`TRLinkDuty.lent_is_on`：实现方的义务；来源可按区间登记；授权是输入。
@@ -5152,6 +5169,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDLateH1.v`
 
 `late_h1`、`at_h1_counter`。
+### `theories/HSDStrict.v`
+
+`pipe_run`、`pipe_xrun`、`pipe_no_refusal`、`pipe_trace`、`pipe_desync`、`pipe_desync1`、`pipe_strict`、`pipe_strict_sent`、`pipe_answers`、`pipe_zrule`、`pipe_h1`、`pipe_admit`、`h1_strict_counter`、`h1_table`。
+### `theories/HSDWireSem.v`
+
+`rbody_nil`、`octets_head_empty`、`close_head_empty`、`gen_text`、`wire_sem`、`h1_is_wire`、`wire_only`。
 ### `theories/HSXPin.v`
 
 `gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
@@ -5282,6 +5305,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Made.v`
 
 `HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`、`HSH3Made.ahead_not_in_domain`、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`。
+| `HSH3Turn.prompted_drained` | `Prompted` 下每个 `CDone` 处该 lane 已 `HFXH3End.Drained` | 无 |
+| `HSH3Turn.settled_promptly` | `Settled` 的执行可以补回缺的 `CEnd`，运行与投影不变 | 无 |
+| `HSH3Turn.deeds_promptly` | 补声明不改 `TRDesyncThree.deeds3` 的任何一条 | 无 |
+| `HSH3Turn.settled_no_desync` | 域内 ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ 无 SD 2.0 失步（不要 `Prompted`） | 无 |
+| `HSH3Turn.lift_settled` | `HSH3Core.lift_ends` 的 `Can_end` 前提即 `Settled` | 无 |
+| `HSH3Turn.fit_settled`、`HSH3Turn.mix_settled` | HS660 与 HS663 的执行都满足 `Settled` | 无 |
+| `HSH3Turn.part_early_not_settled` | 提前声明的执行不满足 `Settled` | 无 |
+| `HSH3Turn.bare_settled`、`HSH3Turn.bare_not_prompted` | 有真实声明、满足义务、没有记账 | 无 |
+| `HSH3Turn.stopped_prompted`、`HSH3Turn.stopped_not_settled` | 交付完毕后合法叫停：`Prompted` 成立而 `Settled` 不成立 | 无 |
+| `HSH3Turn.unasked_undelivered` | 域内一无所读就作答者，此前这条流上也没有过交付 | 无 |
+| `HSH3Blind.blind_is_a_pair` | 「没读就作答」的执行在形式化合规域里（`HSH3Fit.H3Fit`） | 无 |
+| `HSH3Blind.blind_request_arrived` | 响应开始写出时请求已全部到达、客户端已结束该流，服务器未读 | 无 |
+| `HSH3Blind.blind_order` | 读取、字段交付、段确认的下标次序：确认在解码之后 | 无 |
+| `HSH3Blind.blind_not_in_turn` | `HSH3Fit.H3Fit` 推不出 `TRConn3.In_turn` | 无 |
+| `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
+| `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
+| `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
