@@ -14,6 +14,8 @@
 # - IV-XVI (docs/iv-xvi.md): the links of SD 2.1 are put together with no
 #   implementation named ([LinkRun]), and the count of handlers started
 #   ([JobNo.jobs]) uses nothing of the client;
+# - IV-XVII (docs/iv-xvii.md): the same for an origin that may refuse; it uses
+#   no constant of HAProxy or of the client;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -57,7 +59,7 @@ args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/comm
   done
 } > "$tmp/CheckIVPair.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVPair.v")
-[ "$n" -ge 400 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 500 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "client, nginx and nginx" "$tmp/CheckIVPair.v" "${args[@]}"
 
 uses() {  # uses NAME FORBIDDEN SEEN REQUIRE CONSTANT...: none of the modules FORBIDDEN, and SEEN is there, so the list is not empty
@@ -85,5 +87,7 @@ uses Jobs "NgxFacts|NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFCo
 uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo LinkWit." \
   IVPair.WholeLinks.whole_run IVPair.WholeLinks.whole_sd21 IVPair.WholeLinks.whole_core21 IVPair.WholeLinks.whole_source \
   IVPair.WholeLinks.source_first IVPair.JobNo.job_answer IVPair.JobNo.job_sent IVPair.LinkWit.link_two IVPair.LinkWit.link_wrong
+uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'NgxRefuse\.refuses' "From IVPair Require RefusedWit." \
+  IVPair.RefusedLined.refused_core IVPair.RefusedLined.refused_backed IVPair.RefusedLined.refused_safe IVPair.RefusedWit.refused_told IVPair.RefusedWit.refused_sharp
 
 finish_checks
