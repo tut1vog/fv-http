@@ -3,10 +3,11 @@
 
     [sq_step]: the steps of [DMNginx.NgxChunk.nginx_body], each written out:
     the reader, by length and in chunks, the body that is refused, the
-    discarder, the lingering close with its reads, keepalive.  Two things
-    are left out, and they are obligations: the refusal of a head (IV-O458),
-    and a response whose length HAProxy cannot hold.  [sq_body]: so each run
-    is one of that role.
+    discarder, the lingering close with its reads, keepalive.  One thing
+    is left out, and it is an obligation: the refusal of a head (IV-O458).
+    [sq_body]: so each run is one of that role.  The origin counts what it sends in an [off_t]
+    ([DMNginx.NgxOrigin.counted]), so HAProxy can hold each length
+    ([counted_len]).
 
     What is known of a run, whoever writes to it:
 
@@ -38,12 +39,14 @@ Local Abbreviation Bs := (Forall ST.isb).
 
 (** The largest length that HAProxy holds. *)
 Definition len_max : N := 18446744073709551615.
+Lemma counted_len r : O.counted r -> (N.of_nat (length (O.r_body r)) <= len_max)%N.
+Proof. unfold O.counted, len_max. lia. Qed.
 (** The answer to a body that was refused is the error. *)
 Definition For_end (s : cst) (r : O.resp) : Prop := forall e, c_ph s = PEnd e -> match e with EBody _ | EEarly _ _ => KC.body_error e (O.r_code r) /\ O.r_keep r = false | _ => True end.
 Inductive sq_step (cd : D.code) (s s' : D.st) : Prop :=
 | SqSide : D.side cd s s' -> sq_step cd s s'
 | SqChunk : KC.chunk cd s s' -> sq_step cd s s'
-| SqAnswer h b m r o : D.answer h b false s s' -> O.resp_ok r -> (N.of_nat (length (O.r_body r)) <= len_max)%N -> h ++ b = O.resp_text m r ->
+| SqAnswer h b m r o : D.answer h b false s s' -> O.resp_ok r -> O.counted r -> h ++ b = O.resp_text m r ->
     D.s_cur s = Some o -> D.Meth (D.o_c o) m -> O.r_keep r = D.o_keep o -> (D.o_left o = false -> D.whole (D.o_c o)) -> For_end (D.o_c o) r -> sq_step cd s s'
 | SqDrain a b : KR.Closing s -> D.s_shut s = false -> D.k_gone (D.s_ctl s) = false -> (a < b)%Z -> a = D.read_to s ->
     s' = D.N (D.s_cur s) (D.s_next s) (D.s_out s) false (D.s_got s) (D.s_wire s) (D.s_test s) (D.s_ctl s) (D.s_lives s) (D.s_resp s) (D.s_octs s ++ [D.Lost a b]) -> sq_step cd s s'.
@@ -51,7 +54,7 @@ Inductive sq_run (cd : D.code) : D.st -> Prop := SqR0 : sq_run cd D.s0 | SqRS s 
 Definition sq_origin (cd : D.code) : origin := Origin D.st (fun s => s = D.s0) (sq_step cd) D.down_port.
 Theorem sq_body cd s s' : sq_step cd s s' -> KC.body_step cd s s'.
 Proof.
-  intros [S|S|h b m r o A Ok _ Tx Eo Me Ke Wh Fe|a b C Sh G Lt Ea ->].
+  intros [S|S|h b m r o A Ok Lb Tx Eo Me Ke Wh Fe|a b C Sh G Lt Ea ->].
   - apply KC.BOld; [apply KR.WBase, O.OSide, S|]. intros o e x Eo Ho P E F. exfalso. destruct S; cbn [D.s_resp] in E; try (apply (f_equal (@length _)) in E; rewrite length_app in E; cbn in E; lia). apply app_inv_head in E. injection E as <-. discriminate F.
   - apply KC.BChunk, S.
   - apply KC.BOld; [apply KR.WBase; eapply O.OAnswer; try eassumption; exists o; auto|]. intros o1 e x E1 Ho P E F. rewrite Eo in E1. injection E1 as <-. specialize (Fe e P). destruct A. subst a. cbn [D.s_resp] in E. apply app_inv_head in E. injection E as <-. cbn [D.e_text].
@@ -175,7 +178,7 @@ Proof.
   destruct S as [S|S|h b m r o A Ok Lb Tx Eo Me Ke Wh Fe|a b _ _ _ _ _ ->]; [| |  |exact Old].
   - destruct S; try exact Old. apply Forall_app. split; [exact Old|]. constructor; [|constructor]. split; [|reflexivity]. cbn [D.e_no]. refine (there_more _ _ _ Ml Mg _). eapply there_now; [exact L|exact Nu|reflexivity|assumption].
   - destruct S; exact Old.
-  - destruct A. subst a. cbn [D.s_cur D.s_resp] in *. injection Eo as <-. apply Forall_app. split; [exact Old|]. constructor; [|constructor]. split; [cbn [D.e_no]; refine (there_more _ _ _ Ml Mg _); eapply there_now; [exact L|exact Nu|reflexivity|reflexivity]|]. exists m, r. split; [exact Ok|]. split; [exact Lb|]. split; [exact Tx|]. cbn [D.e_no].
+  - destruct A. subst a. cbn [D.s_cur D.s_resp] in *. injection Eo as <-. apply Forall_app. split; [exact Old|]. constructor; [|constructor]. split; [cbn [D.e_no]; refine (there_more _ _ _ Ml Mg _); eapply there_now; [exact L|exact Nu|reflexivity|reflexivity]|]. exists m, r. split; [exact Ok|]. split; [exact (counted_len _ Lb)|]. split; [exact Tx|]. cbn [D.e_no].
     refine (word_more _ _ _ _ Ml Mg _). eapply word_now; [exact L|exact Nu|reflexivity|reflexivity|exact Me].
 Qed.
 End SHAPE.
