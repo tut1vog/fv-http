@@ -6,38 +6,31 @@
 - **概念**：设计上的对应。两端之间没有定理，靠定义的写法、人工核对、读源码或测试来支持。
 - **待证**：两端都已形式化，但中间的定理还没有；或者问题本身是外部义务，本仓库不打算用定理覆盖。
 
-核心定理按研究线列在 [`theorems.md`](theorems.md)，完整研究成果见 [`results.md`](results.md)，已知局限集中在 [`limitations.md`](limitations.md)，阅读顺序见 [`theory-guide.md`](theory-guide.md)。
+核心定理按研究线列在 [`theorems.md`](theorems.md)，主要研究成果见 [`results.md`](results.md)，已知局限集中在 [`limitations.md`](limitations.md)，阅读顺序见 [`theory-guide.md`](theory-guide.md)。
 
 **独立性。** 本仓库是自足的形式化研究项目：所有定理只依赖本仓库的源码与锁定的工具链，从干净检出即可构建与检查，不依赖任何其他研究项目的代码、数据或结论。外部的安全研究可以引用这里的结论，但不构成本仓库的依赖或交付内容。
 
 ## 核心架构
 
-HTTP 协议语义、通信执行语义与安全定义是三个核心对象。具体实现写成与标准语义的差异，不必先映射到公共的 Profile 空间。实线是已有定理连接的部分，虚线是待证或可选的部分；每条实线都只在各自报告写明的范围内成立。
+[五个模块](research-goals.md#研究重点)共同支撑三个问题。下图表示各项工作需要的输入，具体证明状态见各定理的执行域和前提。
 
 ```mermaid
 flowchart TD
-    HF["HF<br/>HTTP 标准语义"] -->|已证：HF-X 建在 HF 的机器上| X["HF-X<br/>通信执行语义"]
-    HF -->|已证：ref_conforms（部分义务）| REF["REF<br/>参考实现"]
-    HF -->|已证：限定域内的请求读取与连接运行| IV["IV<br/>实现语义对应"]
-    D["具体实现的差异<br/>选择 R、偏离 D、扩展 E"] -.->|待证：没有统一的差分模型| IV
-    HF -.->|具体执行已证；一般投影待证| HS["HS<br/>协议安全性"]
-    SP["Spec<br/>RFC 分帧关系"] -->|已证：hs_proto_no，限定域| HS
-    SP -->|HF 建在它上面| HF
-    SD["SD 1.0、HCC-X、SD-TR<br/>安全定义"] --> HS
-    SD --> S["IV-X、RS、RT<br/>系统安全证明"]
-    IV -->|已证：two_hop_final| S
-    REF -->|已证：closed_two、faithful_exact| S
-    X -.->|待证：IV-XI 建立执行对应| IV
-    X -->|已证：REF 的 HTTP/1.1、HTTP/2 执行有 HF-X 历史| REF
-    X -->|已有投影 UHfx2.hx2；定义未冻结| SD
-    X -->|已证：HTTP/1.1 运行级条件定理；一般投影待证| HS
-    D -.->|可选：重复出现时提取| P["公共 Profile"]
-    P -.->|可选：复用证明| S
+    R["RFC 协议语义和执行事件"] --> H["协议安全 A"]
+    R --> D["实现差分"]
+    I["程序和配置"] --> D
+    D --> B["实现对应 B"]
+    D --> C["组合安全 C"]
+    S["SD 定义与事实提取"] --> H
+    S --> B
+    S --> C
+    B --> V["真实部署可用的保证"]
+    C --> V
 ```
 
-HF-X 具备成为公共执行语义接口的条件，但还没有与具体软件的模型建立对应，IV-X、RS、RT 的主定理也不引用它。第一个实现对应由[差分试点 IV-XI](iv-xi.md) 检验，进行中。
+支持理论和验证工具用于核对每条关系。把组合结论用于具体部署还要满足环境前提，并验证各层使用的是同一组事实。[差分试点](iv-xi.md)只覆盖静止状态。现有结果包含直接证明的组合定理，不能一概从协议安全推出。
 
-这张图说明新工作应当怎样接入。下面的总图与逐条关系记录全部已有成果，其中从 Profile v1 到 v3、MT、PES、JD、TD 的部分属于前两个阶段的路线，结论不变。依赖核对与实例见 [`semantic-delta.md`](semantic-delta.md)。
+下方总图保留现有证明用到的旧接口。早期候选的完整关系见[历史架构](https://github.com/tut1vog/fv-http/blob/354d32bd3679d12c5b38042be9b8da4183664a08/docs/architecture.md)，加载依赖与证明依赖的区别见[语义差分](semantic-delta.md)。
 
 ## 1. 总图
 

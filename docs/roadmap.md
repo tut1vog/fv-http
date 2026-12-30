@@ -1,87 +1,20 @@
 # 路线图
 
-本文列出可以继续推进的方向，按「提高已有结论的证据强度」和「扩大理论覆盖」两类组织。每一项对应 [`limitations.md`](limitations.md) 中的一条局限。这里只列方向，不承诺顺序；各研究线可以并行。
-
-**长期目标。** 建立机器可验证的 HTTP 安全理论基础，使它对协议设计、实现验证、安全评估与独立的安全研究具有现实价值：让每条结论的适用范围、证明前提与局限都明确可查，让模型中的见证与证明不出的地方成为安全专家寻找潜在问题的线索。现实价值通过理论成果实现，漏洞挖掘、复现与利用研究不在本仓库范围内（[`limitations.md`](limitations.md) 第 1 节）。
+路线图按[三个命题](research-goals.md#三个核心命题)组织。各条结果的前提和范围见[已知局限](limitations.md)。
 
 ## 核心目标与优先级
 
-核心目标分为协议安全性（A）、实现语义对应（B）、实现组合安全性（C）三个命题，陈述与优先级见 [`research-goals.md`](research-goals.md#核心目标)，现状见 [`semantic-delta.md`](semantic-delta.md#三个命题的现状)。近期工作按下列缺口推进：
+| 目标 | 优先解决的问题 |
+| --- | --- |
+| A　协议安全 | [协议执行域](hs-domain-audit-v1.md)中还有哪些行为没有进入证明？附加条件来自条文、条文解释还是部署策略？ |
+| B　实现对应 | [具体实现](delta-i.md)中的读取、转发和响应生成如何给出 SD 所需的事实？哪些仍由人工合同提供？ |
+| C　组合安全 | [域内证明](iv-xv.md)用了哪些实现假设？更换提取规则或扩大执行域后，哪些原结论仍成立？ |
 
-| 命题 | 最直接的缺口 | 优先级 |
-| --- | --- | --- |
-| A | 冻结 HCC-X v0.2（v0.1 在一条合规执行上判违反，是定义过强）；证明正常的 HF 执行必然给出满足安全条件的观察 | P0 |
-| A、C | 用同一套事件描述协议执行与实现执行，使两边的安全观察可以直接比较 | P0 |
-| B | 把 IV-X 的两跳执行对应到 HF 或 HF-X 的代理执行，差异逐条写明；由[差分试点 IV-XI](iv-xi.md) 承担，**进行中** | P1 |
-| C | 在命题 B 的对应建立后，由协议定理推出没有偏离的实现的安全性，只为偏离部分另作证明 | P1 |
-
-**差分试点 IV-XI 已启动（2026-12-28），到 IV940 停下裁决。** 顺序是：
-
-1. SD-II 完成 HCC-X v0.2 冻结（已完成）。
-2. HS 完成当前的一般投影与协议安全性研究阶段（已完成）。
-3. IV-XI（IV931–IV940）用 HAProxy 到 nginx 这一个现有组合开展语义差分试点。
-4. 根据 IV940 的裁决决定是否推广；结果为 C 或 D 时不自动追加阶段。
-
-试点可以复用已有投影 `UHfx2.hx2`（HF-X 执行到两跳观察）。它的限制是：响应未读完就转发时记录不到来源，第二跳只看第一条上游连接，所以不能预设它与 IV-X 的观察相等。启动条件、目标定理与裁决标准见 [`iv-xi.md`](iv-xi.md)。
-
-**公共 Profile 不是以上任何一项的前提。** TD 保持暂停。
+一条线遇到缺口时，先找出可以消除该前提的模块。下表保留阶段结论，优先级以[当前目标与验收方式](research-goals.md#研究重点)为准。
 
 ## 长期开放问题：通用 Profile 与一般可判定性
 
-以下是项目前两个阶段的核心问题与终极命题，由元理论分支 MT 研究，结论继续有效。它们现在是长期开放问题，不再是项目整体要达到的目标。
-
-**原核心问题**只要求抽象保留指定安全性质所需的信息，并在明确的研究域与假设下，从抽象语义得到安全保证，再确定这些保证的有效可判定范围。
-
-**原终极命题**是更强的理论目标，也是元理论分支 MT 最初研究的命题。它要求 Profile 空间准确表达每个实现的全部安全相关行为，并对任意有限组合可判定：
-
-> 是否存在一个具有充分表达能力的 HTTP 实现 Profile 空间，以及一个可靠、完备的请求走私形式化定义，使得对于该空间中任意有限 Profile 组合，其请求走私安全性均可被有效判定？
-
-```math
-\exists\,\mathcal P,\mathrm{SD},D,\quad
-\mathrm{Expressive}(\mathcal P)
-\;\land\;\mathrm{Adequate}(\mathcal P,\mathrm{SD})
-\;\land\;\mathrm{Decidable}(\mathcal P,\mathrm{SD},D)
-```
-
-其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间， $\mathrm{SD}$ 为形式化请求走私安全定义， $D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，仍然开放。
-
-**1. Expressiveness（可表达性）** 研究范围内的任意 HTTP 实现，能否由某个 Profile 准确表示其安全相关行为？ $\approx_{\mathrm{sec}}$ 要求在任意合法组合上下文中保持对应，而不只是单体行为一致。
-
-```math
-\forall I\in\mathcal I,\;\exists P\in\mathcal P,\quad I\approx_{\mathrm{sec}}P
-```
-
-**2. Soundness & Completeness（可靠性与完备性）** 对任意合法的 Profile 组合，形式化走私定义能否准确刻画其所有可能执行中的走私安全性质？ $Q$ 是独立于 SD 提出的安全标准（不由 SD 定义）， $\alpha$ 是执行轨迹到 SD 观察模型的抽象映射。
-
-```math
-\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
-\forall t\in\mathrm{Traces}(C(\mathbf P)),\quad
-Q(t)\iff\mathrm{SDsafe}(\alpha(t))
-```
-
-**3. Decidability（可判定性）** 对具有有效编码的任意有限 Profile 组合，是否存在统一的、保证终止且正确的判定算法？这里的 $D$ 就是顶层命题中存在量化的算法。逐轨迹的等价不自动给出系统级可判定性；有限个 Profile 也不意味着组合系统的状态空间有限。
-
-```math
-\mathrm{TotalComputable}(D)\;\land\;
-\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
-\bigl(D(C,\mathbf P)=\mathrm{true}
-\iff\forall t\in\mathrm{Traces}(C(\mathbf P)),\;\mathrm{SDsafe}(\alpha(t))\bigr)
-```
-
-| 对象 | 核心问题 | 终极命题 |
-| --- | --- | --- |
-| 表达能力 | 指定性质在观察上可陈述：`MTSufficiency.ObsSufficient` | 一切合法上下文中的精确行为对应：`MTExpressiveness.Expressive` |
-| 走私定义 | 相对指定的独立标准：`MTSufficiency.SDCorrect` | `MTAdequacy.Adequate` |
-| 从抽象到实现 | 单向的观察包含：`MTContext.CompOver` | 精确对应：`MTContext.CompExact` |
-| 可判定性 | 确定可判定的范围 | 对任意有限 Profile 组合：`MTDecision.Decidable`、`MTEffective.EffectiveCQ` |
-
-两者的关系：
-
-- 精确行为对应能迁移由该行为决定的安全性质，但指定的安全保证一般不要求它。观察对一项性质充分，当且仅当观察相同的可达执行在该性质上真值相同（`MTSufficiency.obs_sufficient_iff`）；这个条件不要求观察能还原完整行为。
-- `ObsSufficient` 是对一个给定的执行集合陈述的。对每个实现分别成立，不等于有一个对所有实现统一的抽象谓词；核心问题要求后者，所以执行集合取研究域中全部实现组合的执行。
-- 终极命题的已有结果继续有效：命题的 Rocq 定义与分解见 [`mt-v1.md`](mt-v1.md)，语义版本与有效版本的强度见 [`mt-v2.md`](mt-v2.md)，抽象 HTTP/1.1 后端研究域（比真实后端宽）不能由 Profile v3 后端空间精确表达（`MTHttp.h1_not_expressive`），可精确表达的子域见 [`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)。
-- 走私定义与独立标准必须各自提出。直接读取标准的定义平凡地满足充分性，不算回答（`MTCentral.id_expressive_adequate`）。
-- 核心问题与终极命题的有效版本在一般 HTTP 研究域上都没有解决。终极命题的语义版本等价于逐点排中律，没有计算内容（`MTSemanticStrength.cq_iff_logical`）。
+通用实现抽象的表达能力和一般可判定性仍是开放问题。[原始命题与比较表](https://github.com/tut1vog/fv-http/blob/354d32bd3679d12c5b38042be9b8da4183664a08/docs/roadmap.md#长期开放问题通用-profile-与一般可判定性)供复核旧结论使用。
 
 ## 1. 已完成的阶段
 

@@ -1,16 +1,12 @@
 # 研究成果
 
-fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保留项目摘要，按研究线增长的成果、已证结论、前提与覆盖范围都汇总在这里。
+本文汇总主要结论、前提与覆盖范围。先看[研究目标](research-goals.md)，按[历史基线](research-goals.md#历史基线)查阅已移出的阶段记录。
 
 本文的四个生成区域（`results-main`、`results-proved`、`results-conditional`、`results-coverage`）由 [`docs/entry/`](entry/README.md) 下各研究线的片段文件拼成：研究线的 PR 只改自己的片段文件，合并后 main 自动重新生成。生成区域之外的文字直接编辑。
 
 ## 问题与原创结果
 
-**要解决的问题。** 两个 HTTP 组件对同一串字节切出不同的请求边界时，就会发生请求走私：前端以为转发了一条请求，后端却读出两条，或者读出一条前端没有发出的请求。本项目回答三个问题：
-
-1. 什么是走私？要有一个与协议无关、可以机器检查的定义。
-2. 什么条件下不会走私？要从 RFC 一路证到具体实现的组合，并说明结论在更现实的执行下还成立多少。
-3. 读不到源码时还能保证什么？
+判断一次通信是否失步，需要核对边界、协议状态与事务归属。协议保证、实现对应和组合保证各有证明义务。下列结论按各自的模型、版本和执行域理解。
 
 **原创理论结果。**
 
@@ -1724,7 +1720,7 @@ HF 的每条运行上，若 `Core (Wire t)` 成立，加上冻结 SD 2.0 的边�
 接上 G10 的来源模型后可以证：同一条连接投影上，本流请求、别的流的请求与无来源这三种生成来源各有一条 `HXMade3.MRun`（`HSH3Made.any_source_over`，经 `HXMade3.any_labels`），而冻结的 HTTP/3 提取只看投影，所以已读取时一律 `Answers`、未读取时一律 `Stray`。未读取那一侧的见证 `HSH3Made.ahead_c` 是 HS660 的字节表、只把服务器读请求那一步挪到响应之后（`HSH3Made.ahead_is_a_run`，传输层可达，而 `HSH3Made.ahead_not_in_domain` 证明它不在合规域里）。来源标注绑定到具体响应用 `HXMade3.wire_blind`，真实存在另一条请求的对照是 `HSH3Made.mix_other_request`。另外「生成之前读过」不是投影的函数（`HSH3Made.grounded_not_from_wire`），冻结提取的时序条件则是。
 <!-- END entry results-proved -->
 
-完整索引见 [`docs/theorems.md`](theorems.md)。
+定理索引见 [`docs/theorems.md`](theorems.md)。
 
 **有条件的。** 推到真实程序时，结论依赖以下前提（[`docs/limitations.md`](limitations.md)）：
 
