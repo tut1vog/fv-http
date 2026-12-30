@@ -333,6 +333,9 @@
 | `theories/HFYUpload.v` | HTTP/1.1 增量请求发送和严格请求重建 |
 | `theories/HFYHead.v` | H1 头部决定及 H2 状态码投影 |
 | `theories/HFYWire2.v` | HTTP/2 实际生成位置和早答续接 |
+| `theories/HYBasis3.v` | H3 本地声明依据和终点 |
+| `theories/HYBlocked3.v` | 已收 FIN 后的解码和取消 |
+| `theories/HYReceive3.v` | 读取、核验与交付及旧域对应 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
 | `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |

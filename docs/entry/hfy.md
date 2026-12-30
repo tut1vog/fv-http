@@ -96,3 +96,15 @@
 
 <!-- entry results-proved 1712 -->
 - 同一早答后源站可立即关闭，也可调用丢弃处理并读完。所列状态的代理观察和已写响应相同。见[联合执行的首个不同动作](hf-y-delta.md)。
+
+<!-- entry results-proved 1713 -->
+- HTTP/3 提前声明后，最终终点可能相同，也可能不同。两者都保留当时的证据缺口。见[声明依据](hf-y-done3.md)。
+
+<!-- entry theorems-lines 3913 -->
+## HTTP/3 接收完成
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYBasis3.immutable` | 后续事件不改变声明时证据 | 流 0 的声明 |
+| `HYReceive3.back_projection` | 用核验位恢复旧观察 | 静态表逐段处理 |
+| `HYBlocked3.log_paths` | 插入后仍须解码，取消无法完成 | 单动态段 |
