@@ -75,13 +75,43 @@
 
 ## 五、按 SD 2.1 重看此前依赖流号与读取次序的裁决
 
-受影响的是**凡以 `TRConn3.In_turn` 或 `TRConn3.Asked_by` 为前提的 HTTP/3 安全命题**：它们都把「这条响应属于哪个请求」交给流号与读取次序推断。本轮的结论是，在 SD 2.1 下这一步要换成来源登记，而：
+用户在 SD 2.1 的验收裁决里要求（第六节第 3 项）重新评价此前依赖流号、读取次序推断来源的协议裁决。下面是 HS 这边的完整清单与逐条登记。登记只说「在 SD 2.1 下现在能不能下结论」，**不为此开新的证明阶段**，得不出的照实记 OPEN。两个版本的裁决独立登记：下表不改动任何一条 SD 2.0 的结论，SD 2.0 保持冻结。
 
-- 登记为 `Grounded` 还不够（第二节）；
-- 登记为 `Grounded` ∧ `Own_stream` 够（`TRMade3.own_fine`），但在 `blind_c` 这样的执行上不可达（第四节）；
-- 所以此前「域内无失步」一类结论在 SD 2.1 下要么依赖更强的登记条件，要么维持 OPEN。
+### 甲、以 `TRConn3.In_turn` 为前提的域内判定（HTTP/3）
 
-HS675 的 `HSH3Turn.settled_no_desync` 是最典型的一条：它的前提里就有 `In_turn`，在 SD 2.1 下需要换成来源条件重证，本轮**不**改它，也**不**把 `In_turn` 加回合规义务。
+| 裁决 | 内容 | SD 2.1 下的状态 |
+|---|---|---|
+| `HSH3Safe.verdict_from_domain` | 形式化合规域 ＋ `HFXH3End.Prompted` ＋ `In_turn` ＋ `Done_then` ＋ `One_way` ⟹ `Core (Src3 c)` 且无 `Desync3` | **OPEN**。`In_turn` 是「按读取次序推断归属」那一步，2.1 不用它；要重证，前提须换成来源登记条件（`TRMade3.own_fine` 的 `HXMade3.Grounded` ∧ `HXMade3.Own_stream` ∧ `TRMade3.By_stream` 是一个够强的候选），而该条件在整个域内是否可达未证 |
+| `HSH3Made.no_desync_from_domain` | 同上去掉 `Done_then`、`One_way`，只结论无 `Desync3` | **OPEN**，同一理由 |
+| `HSH3Turn.settled_no_desync` | 把 `Prompted` 换成 HS675 的 `HSH3Turn.Settled` 之后的同一命题 | **OPEN**，同一理由；本轮不改它，也不把 `In_turn` 加回合规义务 |
+
+本轮新增的两条正是这三条的边界：`HSH3Lanes.mix_two_sources` 说 `Grounded` 这一层还不够（同一投影两种来源），`HSH3Lanes.blind_no_own` 说更强的那一层在盲答执行上不可达。
+
+### 乙、具体执行上的判定（经冻结提取 `TRExact3.Src3`／`TRDesyncThree.Desync3`，归属由流号与读取次序推断）
+
+| 裁决 | SD 2.0（冻结，不变） | SD 2.1 下的状态 |
+|---|---|---|
+| `HSH3Safe.mix_verdict`（HS663 两流连接） | `Core (Src3 mix_c)`，无失步 | **OPEN**，而且**判定随来源登记而变**：两种登记都可达（`HSH3Lanes.mix_two_sources`），投影定不下来 |
+| `HSH3Blind.blind_verdict`、`HSH3Blind.blind_desync3`（盲答） | 有归属失步 | **OPEN**；已证的是「`Grounded` ∧ `Own_stream` 这条清白路线不可达」（`HSH3Lanes.blind_w_no_own`），没有建出投影为 `blind_c` 的 `TRMade3.WRun` |
+| `HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.cut_verdict` | 各自无失步 | **OPEN**，未登记来源，也未建对应的 `WRun` |
+| `HSH3Core.fit_core_iff`、`part_core_iff`、`mix_core_iff`、`cut_core_iff` | 核心与失步在这些执行上等价 | **OPEN**；SD 2.1 一侧的对应命题是 `TRMade3.sound_verdict`、`TRMade3.plus_exact`，要逐条实例化 |
+| `HSH3Early.part_early_verdict`、`part_early_desync3`、`HSH3Early.declare_short_desync`（提前响应与短声明） | 有失步、不满足核心 | **OPEN**；这类执行的失步判定同样经 `D_attribution`，2.1 下由登记决定 |
+
+### 丙、冻结提取内部的来源推断规则
+
+| 裁决 | 状态 |
+|---|---|
+| `HSH3Why.answers_request_first`（`TRConn3.Conn3` 的 `Answers` 必有一个已被问过的流起点） | 只适用于 SD 2.0。2.1 不经 `TRConn3.Asked_by` 定归属，这条**不继承** |
+| `HSH3Why.stray_from_any_unread`（起点处没读过就记为 `Stray`） | 同上，只适用于 SD 2.0 |
+| `HSH3Why.asked_by_needs_one_unit`、`HSH3Why.asked_by_without_done`、`HSH3Turn.in_turn_promptly`、`HSH3Turn.unasked_undelivered` | 都是关于 `Asked_by`／`In_turn` 自身的事实，SD 2.1 下不适用也不矛盾；保留为 SD 2.0 的接口 |
+
+### 丁、HTTP/1.1 与 HTTP/2 这边
+
+按用户的版本管理裁决，已有 HS 裁决**不自动继承**到 SD 2.1，所以下面几条一律登记为「SD 2.0 裁决，SD 2.1 下 OPEN」：`HSDOne.one_core`、`run_core`、`rfc_core`、`both_core`、`keep_core`、`should_core`（HTTP/1.1 各执行域的核心与失步等价）、`HSDTwo.h2_core`（HTTP/2，归属按流号）、`HSDIdle.idle_verdict`、`HSDIdle.stray_desync1`（空闲 408）、`HSBlind.head_known_core`（头部已知时的核心）。其中 `HSDTwo.h2_core` 与本轮关系最近：HTTP/2 的归属也只按流号，所以同一个「来源登记不被线路决定」的问题在那里同样存在，HTTP/2 一侧的 SD 2.1 兼容条件由 SD 线登记，用户已把它列为 SD21-F06。
+
+### 清单之外
+
+HS 这边没有别的裁决依赖流号或读取次序推断来源：其余结果要么是域内义务（`HSH3Fit.H3Fit`、`HFXBudget.H3Budgeted` 一类），要么是执行可达性与状态读出，都不经归属判断。
 
 ## 六、本轮没有做什么
 

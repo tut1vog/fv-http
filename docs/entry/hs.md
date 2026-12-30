@@ -2729,7 +2729,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry limitations-scope 4146 -->
 - **`HXMade3.Grounded` 不足以确定响应来源**（HS678）：`HSH3Lanes.mix_two_sources` 的两条执行投影相同、都 `Grounded`，来源登记却不同。要得到确定的判定，模型必须额外要求登记满足更强的条件，例如 `HXMade3.Own_stream`。
 - **SD 2.1 在 `HSH3Blind.blind_c` 上的判定仍未证明**（HS679）：本轮只证明了「`Grounded` ∧ `Own_stream` 这条路不可用」（`HSH3Lanes.blind_w_no_own`），没有建出投影为 `blind_c` 的 `TRMade3.WRun`，那需要 SD 线 `TRMade3Ex` 的构造。
-- **凡以 `TRConn3.In_turn` 或 `TRConn3.Asked_by` 为前提的 HTTP/3 安全命题，在 SD 2.1 下都要重证**（HS679）：它们把归属交给流号与读取次序推断，而 2.1 按生成时的登记判。`HSH3Turn.settled_no_desync` 是最典型的一条，本轮不改它，也不把 `In_turn` 加回合规义务。
+- **凡以 `TRConn3.In_turn` 或 `TRConn3.Asked_by` 为前提的 HTTP/3 安全命题，在 SD 2.1 下都要重证**（HS679）：它们把归属交给流号与读取次序推断，而 2.1 按生成时的登记判。受影响的裁决逐条列在 [`hs-vi-c-h3lanes-v1.md`](hs-vi-c-h3lanes-v1.md) 第五节——`HSH3Safe.verdict_from_domain`、`HSH3Made.no_desync_from_domain`、`HSH3Turn.settled_no_desync` 三条域内判定，以及 `HSH3Safe.mix_verdict`、`HSH3Blind.blind_verdict`、`HSH3Early.part_early_verdict` 一类具体执行上的判定，**在 SD 2.1 下一律登记为 OPEN**，HTTP/1.1 与 HTTP/2 的既有裁决按用户的版本管理裁决不自动继承。本轮不改这些命题，也不把 `In_turn` 加回合规义务。
 
 <!-- entry limitations-scope 4098 -->
 - **HS672 之后仍缺的几项**：判出的是**这一条**提前声明（`HSH3Safe.part_early`）的失步，一般形式 `HSH3Early.declare_short_desync` 还带着「读方切出的消息短于写方的消息」这一前提，**哪些域内执行一定满足它没有证**，所以「任意域内执行里的任意提前声明都失步」仍未证。这是 **SD 2.0 定义下的失步判定，不是规范违反判定**：没有说提前声明违反了 HTTP/3 的哪条义务，`HFXH3End.CStep` 的 `CS_done` 只要求存活。F363 第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，线索是 `HFXH3End.end_grounds`、`HFXH3End.drained_step` 与读取单元非空性）未做，所以 `HSH3Safe.verdict_from_domain` 仍要额外给 `Prompted`、`Done_then` 与 `TRConn3.In_turn` 三项。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
