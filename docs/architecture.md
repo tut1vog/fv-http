@@ -612,6 +612,7 @@ flowchart TD
 | 五条规则可替换的执行 → 回答次序可替换的执行 → 响应来源 | 已证：标准次序双向退回 `HXPledge.HRun`；来源唯一并保留 | `theories/HXOrder.v`、`theories/HXOrderEx.v` | SD 核心的 `Answers` 改取来源事实由 SD-TR 承担 |
 | 一次给出全文的执行 → 响应增量生成的执行 → IV-XII | 已证：原执行可嵌入；没有未完成的响应时对应到规则与终态相同的原执行；其他情形对每一种完成方式各有一条 | `theories/HXGrow.v`、`theories/HXGrowStd.v`、`theories/HXGrowFact.v`、`theories/HXGrowEx.v`、`theories/HXGrowFrame.v`、`theories/HXGrowFrameEx.v` | 正文与上游到达内容的关系由 IV-XII-E 建立 |
 `theories/HSH2Weave.v`（第二组补充）的一般部分只用 `theories/HFXH2Msg.v` 的 `stream_units` 与 `events_of`，具体部分用 `theories/HFXH2Ex.v` 的 `crossing` 与驱动，并用 `theories/HSH2Pair.v` 的 `wire_exchange` 得到两条流各自的实例对。它不修改 HF、HCC-X 或其他研究线的任何文件。
+| HTTP/3 连接执行 → 带生成来源的执行 | 已证：双向保守；连接事件不能确定来源 | `theories/HXMade3.v`、`theories/HXMade3Ex.v` | HS671 改用来源事实由 HS 承担 |
 `theories/HSH2Src.v`（HS644）用 `theories/HFXH2Msg.v` 的 `Delivered`／`Generated`／`delivered_said`、`theories/HFXH2Ex.v` 的 `lost` 与 `early` 两条执行，以及（为 F290）`theories/XOneH2.v` 的 `rw_id`、`viol_of` 与本组的 `theories/HSH2Proj.v`。它不修改 HF、HCC-X 或其他研究线的任何文件。
 `theories/HSH2Both.v`（HS645）把 `theories/HFXH2Same.v`（HF-X-V）经 `theories/HFXH2Msg.v` 的 `kept_said` 接到本组的投影上：它用 `theories/HFXH2Wire.v` 的 `carried_units`、`theories/HFXH2Msg.v` 的 `uinsts_carried` 与 `events_project`，把 `theories/HSH2Proj.v` 的 `obs_chrono` 逐流还原成客户端自己的事件，再用 `theories/XH2.v` 的 `sreq`、`srsp` 接到 `theories/XOneH2.v` 的观察上。
 | HTTP 标准语义加上差异 → 具体实现语义 | 概念 | `docs/semantic-delta.md` | $H\oplus\Delta_I$ 没有 Rocq 定义。逐项对应的已证部分见 IV 与 REF 各行；完整两跳与响应方向到 HF 执行的对应待证 |
