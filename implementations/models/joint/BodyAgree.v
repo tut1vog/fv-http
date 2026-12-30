@@ -6,8 +6,10 @@
     The domains (DELTA71, DELTA-F22):
     - [old_domain_body], [old_step_run]: the executions of
       [ReuseAgree.Domain] are among these, state by state;
-    - [both_is_body]: and so are those of [BothRefuse], in which both
-      programs may refuse a request.
+    - [both_is_body]: each state that the pair of [BothRefuse] reaches, in
+      which both programs may refuse a request, is reached here.  This is of
+      reachable states only: [ChunkPass.Sent] and [Counted] are not claimed
+      of them.
 
     What holds:
     - [body_gave] (DELTA72): each response of the origin is one for the

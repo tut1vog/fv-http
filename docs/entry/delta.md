@@ -22,7 +22,7 @@
 - DELTA-III-C（分块的请求正文）：nginx 源站与代理的模型都加入分块请求正文的完整生命周期：读取、等待、读完、丢弃、拒绝与中止。连接上的字节与正文内容分开记录，已到达的每个内容字节恰好是已处理、等待、已丢弃之一（`NgxBodies.content_conserved`）。nginx 接 nginx 时，代理把分块正文改写成定长，源站读到的正文就是客户端那条消息的内容（`ChunkPass.body_kept`），双方对请求的理解一致（`ChunkPass.body_agree`）；没有读完的正文不会产生上游请求（`NgxProxyChunk.unread_unsent`）。原来的执行逐状态包含在内（`ChunkPass.old_pair_is_body`）。响应方向与通信事实见 DELTA-III-C2。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-c.md`](delta-iii-c.md)。
 
 <!-- entry results-proved 1478 -->
-- DELTA-III-C2（分块正文执行域上的一般证明）：定长与分块的请求正文、双方的拒绝在同一个执行域里，DELTA-II-B、II-C 的一般结论在其上全部成立：源站的每个响应对应代理的同序号请求（`BodyAgree.body_gave`、`BodyAgree.body_response_agree`），复用连接时前一个事务已结算且字节分开（`BodyAgree.body_settled`），写给客户端的响应各有完整的因果链（`BodyAgree.body_passed_on`），通信事实与到 SD 2.0 的映射使用同一个接口（`BodyFacts.says`、`BodySD.exchange_told`）。正文的每个位置在连接上都有对应的字节，它们全部被取用，没有丢弃，恰好是内容或编码之一（`BodyBytes.body_all`）。原来的执行域与双方都可以拒绝的执行都包含在内（`BodyAgree.old_domain_body`、`BodyAgree.both_is_body`）。`MixedRun.mixed_run` 是同一连接上先分块、后定长的见证。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-c2.md`](delta-iii-c2.md)。
+- DELTA-III-C2（分块正文执行域上的一般证明）：定长与分块的请求正文、双方的拒绝在同一个执行域里，DELTA-II-B、II-C 的一般结论在其上全部成立：源站的每个响应对应代理的同序号请求（`BodyAgree.body_gave`、`BodyAgree.body_response_agree`），复用连接时前一个事务已结算且字节分开（`BodyAgree.body_settled`），写给客户端的响应各有完整的因果链（`BodyAgree.body_passed_on`），通信事实与到 SD 2.0 的映射使用同一个接口（`BodyFacts.says`、`BodySD.exchange_told`）。正文的每个位置在连接上都有对应的字节，它们全部被取用，没有丢弃，恰好是内容或编码之一（`BodyBytes.body_all`）。原来的执行域包含在内（`BodyAgree.old_domain_body`）；双方都可以拒绝的联合执行，每个可达状态在新的联合执行中可达（`BodyAgree.both_is_body`）。`MixedRun.mixed_run` 是同一连接上先分块、后定长的见证。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-c2.md`](delta-iii-c2.md)。
 
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
@@ -43,7 +43,7 @@
 | 实现差分语义库 DELTA-III-C（DELTA61–DELTA70） | 完成，结果 A：分块的请求正文进入两个 nginx 角色的生命周期；内容位置的守恒；正文保持与请求方向的联合对应；正常、部分读取、拒绝与丢弃的见证。响应方向与通信事实（DELTA-O39）由 DELTA-III-C2 完成 | `implementations/models/`、[`delta-iii-c.md`](delta-iii-c.md) |
 
 <!-- entry roadmap-done 2078 -->
-| 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，自评 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O13、O14、O37、O38、O9、O35 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
+| 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O13、O14、O37、O38、O9、O35 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -274,8 +274,8 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；源站的函数合同；上游名不为空 |
-| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；代理的函数合同；客户端的字节是严格文法下的一串消息；`ChunkPass.Countable` |
+| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；代理与源站的函数合同；上游名不为空 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息；`ChunkPass.Countable` |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
 | `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
@@ -295,7 +295,7 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `BodyAgree.old_domain_body`、`BodyAgree.both_is_body`、`OldPair.old_hist` | 原来的执行域、双方都可以拒绝的执行与原来的历史都包含在新的联合执行中，状态相同 | 第一条为函数合同；后两条无另外条件 |
+| `BodyAgree.old_domain_body`、`BodyAgree.both_is_body`、`OldPair.old_hist` | 状态不变：原来执行域的状态在新执行域中；双方都可以拒绝的联合执行，可达状态在新的联合执行中可达（不说它们满足新执行域的其他条件）；原来执行域的历史是新的联合执行的历史 | 第一条为函数合同；后两条无另外条件 |
 | `BodyPair.sent_no_chunk`、`BodyPair.pair_inv` | 源站读不到分块的正文；它或者是原来的源站，或者以一次拒绝结束了连接 | 执行域 |
 | `BodyAgree.body_gave`、`BodyAgree.body_response_agree`、`BodyAgree.body_request_agree` | 请求与响应两个方向的边界与归属一致 | 执行域 |
 | `BodyAgree.body_settled`、`BodyAgree.body_settled_stays`、`BodyAgree.body_moment`、`BodyAgree.body_conserved` | 复用时之前的事务已结算且字节分开，以后不变；响应的守恒 | 执行域 |
