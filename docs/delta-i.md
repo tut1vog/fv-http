@@ -108,7 +108,7 @@ $e\notin\mathrm{Exec}(HF)$ 推不出 $e\notin\mathrm{Allowed}(RFC)$，所以 G �
 | NO4 | R，G | 请求读完之后、最终响应之前单独发出 1xx（原 D8） | RFC 9110 §15.2；§10.1.1 只说*可以*省略 100 | `NgxSide.NHundred` |
 | NO5 | D | `Connection` 里先有 `close` 后有 `keep-alive` 时继续读下一个请求 | RFC 9112 §9.3：有 `close` 就不保持 | 由调用者模型的字段处理得到；在 IV-X 的域内不可达 |
 | NO6 | E | 连接的去向由引用计数、`discard_body`、`reading_body` 等字段决定 | 源码 `ngx_http_request.c`、`ngx_http_request_body.c` | `NgxSide.ctl` |
-| NO7 | U | 分块、以关闭定界的响应（204、304 与拒绝请求的响应后来由 [`delta-iii-a.md`](delta-iii-a.md) 加入）；分块的请求正文；HTTP/2 与 HTTP/3 | — | 不在模型中 |
+| NO7 | U | 分块、以关闭定界的响应（204、304 与拒绝请求的响应后来由 [`delta-iii-a.md`](delta-iii-a.md) 加入）；HTTP/2 与 HTTP/3（分块的请求正文后来由 [`delta-iii-c.md`](delta-iii-c.md) 加入） | — | 不在模型中 |
 
 ### nginx 作代理
 
@@ -129,7 +129,7 @@ $e\notin\mathrm{Exec}(HF)$ 推不出 $e\notin\mathrm{Allowed}(RFC)$，所以 G �
 | NP11 | E | 空闲连接上有数据到达时，事件处理函数关闭它；取用时不再检查 | 同上 | 模型取得更宽：`NgxProxy.PReuse` 之后到达的字节都算新响应的开头 |
 | NP12 | R，G | 响应头到了就写给客户端，正文随到随转发 | 标准不规定；HF-X 一次生成整条响应 | `NgxProxy.PData`、`NgxSide.upto` |
 | NP13 | R | 用自己的 `Server`、`Date` 替换上游的 | RFC 9110 §7.7 对代理是 SHOULD NOT；网关对客户端适用源站的要求（§3.7） | `NgxProxy.own_names`，写哪些、写在哪里留作开放 |
-| NP14 | U | 没有状态行的回答（nginx 当作 HTTP/0.9）；分块的请求正文；101 与隧道；缓存；多个上游服务器 | — | 不在模型中 |
+| NP14 | U | 没有状态行的回答（nginx 当作 HTTP/0.9）；101 与隧道；缓存；多个上游服务器 | — | 不在模型中 |
 
 ### HAProxy 作代理
 
@@ -281,8 +281,8 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O2 | `HapProxy.so_far` 为空时不区分“不在域内”与“被 HAProxy 拒绝” |
 | DELTA-O3 | HP6（原 D7）在规范上的归类：需要模型记录 HAProxy 何时读到关闭声明、那个响应是否表明不愿接收正文，以及之后写的是旧请求的余下部分还是新请求 |
 | DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试 |
-| DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；分块的请求正文；`Content-Length` 的 `off_t` 上限没有写进模型 |
-| DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、分块的请求正文、缓存与子请求 |
+| DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；`Content-Length` 的 `off_t` 上限没有写进模型 |
+| DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、缓存与子请求（分块的请求正文已由 [`delta-iii-c.md`](delta-iii-c.md) 加入） |
 | DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11）。接 nginx 源站时不影响结论：空闲连接上不会有多余的字节（[`delta-ii-b.md`](delta-ii-b.md#delta26)） |
 | DELTA-O8 | nginx 代理写给客户端的字段集合与次序留作开放（`NgxProxy.relayed`），只固定了定界字段与 `Connection` |
 | DELTA-O9 | 端口只有一条上游连接：`NgxProxy.up_covers` 规定其余连接上没有字节到达。这是组合的条件 |
