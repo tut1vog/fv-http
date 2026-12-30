@@ -31,7 +31,7 @@
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence INVCore HSExec HSRel HSKeep HSObs.
-From FvHttp Require SFOrigin SFDiscard.
+From FvHttp Require SFDiscard.
 From HapFV Require Import HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvHapBridge Require Import HeadSpec HapNext HapMode.
 From IVHF Require HapHF.

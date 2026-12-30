@@ -92,6 +92,7 @@
 | 拒绝 | [`delta-iii-b.md`](delta-iii-b.md) | 请求的一种正常结果。被拒绝的请求有实例，没有终点；解析器看过的字节不等于取用的字节。模型允许的拒绝与程序会做出的拒绝要分开说 |
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
 | 内容位置 | [`delta-iii-c.md`](delta-iii-c.md) | 正文的每个内容字节在连接上的位置。承载正文的字节含块大小与行尾，不是正文；转发可以改变编码，保持的是内容。守恒按内容位置计数，没有到达的内容不计入任何一类 |
+| 取材的登记 | [`iv-xvi.md`](iv-xvi.md) | 写出一个八位组时，从上游缓冲区实际取走了哪些八位组。登记可以是错的，登记正确是定理，不是执行的条件 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -339,6 +340,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iii-b.md`](delta-iii-b.md)：拒绝与错误响应。先读第二节的规则登记表与第六节的见证，再读第七节。代码先读 `implementations/models/nginx/NgxRefuse.v` 的 `refuses` 与 `implementations/models/nginx-proxy/NgxProxyWide.v` 的 `pwide`，再读 `implementations/models/joint/RefusedReads.v` 与 `BothRefuse.v` 开头的说明，最后读 `RefusedRun.v` 的 `Ready`、`Relayed`。
 - [`iv-xv.md`](iv-xv.md)：客户端、nginx 代理、nginx 源站没有 SD 2.0 失步。先读第一节的前提与第五节的覆盖表。代码先读 `implementations/pair/PairLined.v` 的 `Lined`，再读 `ClientRun.v` 的 `wstep` 与 `client_facts`，然后读 `WholeSafe.v` 开头的说明，最后读 `WholeWit.v`。
 - [`delta-iii-c.md`](delta-iii-c.md)：分块的请求正文。先读第二节的两种字节与第三节的守恒，再读第五节的条件。代码先读 `implementations/models/nginx/NgxContent.v` 与 `implementations/models/nginx/NgxChunk.v` 开头的说明与 `chunk`，再读 `implementations/models/nginx/NgxBodies.v` 的 `content_conserved`，最后读 `implementations/models/joint/ChunkPass.v` 与 `ChunkRun.v`。
+- [`iv-xvi.md`](iv-xvi.md)：nginx 接 nginx 迁移到 SD 2.1。先读第三节（来源登记为什么不是假设）与第四节（为什么没有使用 `pledge1`）。代码先读 `ConnSide.v` 的 `conn_side`，再读 `LinkRun.v` 的 `Chained`、`ConnDrawn.v` 的 `drawn`，最后读 `WholeLinks.v`。
+- [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
 
@@ -655,6 +658,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
+想看「判定的前提还剩什么」，从 `theories/HSH3Turn.v` 读起：先 `HSH3Turn.prompted_drained`（`HFXH3End.Prompted` 的内容），再 `HSH3Turn.Settled` 与 `HSH3Turn.settled_promptly`（把记账换成义务），然后 `HSH3Turn.settled_no_desync`（换掉之后的判定）。想看 `TRConn3.In_turn` 卡在哪里，读 `HSH3Turn.unasked_undelivered`，再回头看 `theories/HSH3Made.v` 的 `HSH3Made.ahead_not_in_domain`：那条执行正是「到达了但没读」的样子，而它不在合规域里。
+想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
 <!-- END entry guide-paths -->
 
 

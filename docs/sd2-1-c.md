@@ -8,6 +8,7 @@ SD-2.1-B（[`sd2-1-b1.md`](sd2-1-b1.md)、[`sd2-1-b2.md`](sd2-1-b2.md)）评审�
 | `theories/TRLinks.v` | HTTP/1.1、HTTP/2、HTTP/3 各自满足接口；九种组合 |
 | `theories/TRLinkEx.v`、`theories/TRLinkNine.v` | 七种执行，在九种组合上各构造一次 |
 | `theories/TRLinkOld.v` | 与冻结的 SD 2.0 何时一致 |
+| `theories/TRLinkOldEx.v` | 上述一致条件在九种组合上的具体执行（SD21-F06） |
 | `theories/TRLinkHist.v` | 历史失步加上逐八位组来源之后的裁决，以及负面对照 |
 | `theories/TRLinkFree.v` | HTTP/1.1 采用其他规则时，也能作为代理的一侧 |
 | `theories/TRLinkNeed.v` | 五项核心的必要性 |
@@ -106,9 +107,21 @@ SD-2.1-B（[`sd2-1-b1.md`](sd2-1-b1.md)、[`sd2-1-b2.md`](sd2-1-b2.md)）评审�
 | SD 2.0 判出的失步，除来源与使用两类外，在 SD 2.1 中都保留 | `TRLinkOld.old_kept` |
 | SD 2.1 新增的失步，都属于来源与使用 | `TRLinkOld.new_only` |
 | 一条连接上，SD 2.0 推定来源与使用的规则正确时，两个裁决相同 | `TRLinkOld.side_old` |
-| 九种组合上，各条连接都满足上述规则、并且两者对取材来自哪个请求一致时，裁决相同，核心是否成立也相同 | `TRLinkOld.nine_old` |
+| 九种组合上，各条连接都满足上述规则、并且两者对取材来自哪个请求一致时，失步裁决相同 | `TRLinkOld.nine_old` 第一部分 |
+| 此外，SD 2.0 一侧的每条连接都满足该版本的连接条件（`dw_Good`、`uw_Good`）时，五项核心是否成立也相同 | `TRLinkOld.nine_old` 第二部分 |
 
-单条连接的条件不是空的：`TRLinkHist.cd_follows` 给出满足它的 HTTP/1.1 连接，`TRMade3Ex.early_rule` 是 HTTP/3 的例子。HTTP/2 以及九种组合的整体条件没有给出具体执行。
+这些条件不是空的（SD21-F06）。`TRLinkOldEx.nine_met` 在九种组合上各给出一对执行，一个属于 SD 2.0，一个属于 SD 2.1，两者的每条连接都相同，`nine_old` 第一部分的全部前提同时成立，来源记录齐全，而且确实有取自上游的八位组被客户端使用。每对执行是：客户端发出两个请求，代理向上游各发一次，得到两个响应，再分别交付。
+
+| 代理的交付 | SD 2.0 | SD 2.1 |
+| --- | --- | --- |
+| 各交付各自的响应 | 没有失步 | 没有失步 |
+| 有一个请求得到了另一个的响应 | 失步 | 失步 |
+
+两种裁决都会出现，所以条件既不排除正确的执行，也不排除失步的执行。
+
+`nine_met` 只用到 `nine_old` 的第一部分，直接证明的是失步裁决一致。核心等价是第二部分的结论，另需 `dw_Good`、`uw_Good`；`nine_met` 给出的 SD 2.1 一侧的 `Goods` 和两边连接相同，为验证这两个前提提供了基础，但没有把核心等价写进定理陈述。
+
+满足单条连接条件的 HTTP/2 连接是 `TRLinkOldEx.two_rule`，HTTP/3 是 `TRLinkOldEx.three_rule`；HTTP/1.1 的一般来源是 `TRLinkHist.cd_follows`。这说明条件可以满足，不说明任何具体实现满足它。
 
 所以 SD 2.0 的裁决继续有效，但它不自动成为 SD 2.1 的裁决；要逐条验证上述条件。
 
@@ -124,7 +137,7 @@ SD-2.0-X-A 登记的 22 个失步单元属于 13 种机制。执行本身不改�
 | 第 13 种机制 PH-42（响应用于另一请求） | 一般情形，以及四个具体执行 | `TRLinkHist.foreign`、`TRLinkHist.order_stands` |
 | 按本意读取的 9 个对照执行 | 没有失步 | `TRLinkHist.controls_stand` |
 | PH-42 的 3 个对照 | 没有失步 | `TRLinkHist.order_controls` |
-| 仅对请求内容有不同读法的单元（V+，D-） | 换一种读法不改变裁决，对任意来源成立 | `TRLinkHist.view_stands` |
+| 仅对请求内容有不同读法的单元（V-，D-） | 换一种读法不改变裁决，对任意来源成立 | `TRLinkHist.view_stands` |
 
 **SD21-F03（已处理）。** 服务器还在等待、尚未取完请求时，SD 2.0 能根据“它必然取走多少”判出失步。B2 的 HTTP/1.1 接口 `TRSides.side1` 没有带上这一事实，因此会漏判这类执行。`TRLinkHist.waits_stand` 说明同一连接的裁决确实取决于它。C 使用的 `TRLinks.pledge1` 带有这一事实。B 的定理本身没有错，文件未改；引用 HTTP/1.1 的增强裁决时，应使用 `pledge1`。
 
@@ -197,7 +210,7 @@ nginx 接 nginx 一线（IV-O604）要完成的转换：
 | SD21-27 | 完成，九种组合都有具体执行 |
 | SD21-28 | 完成 |
 | SD21-29 | 完成 |
-| SD21-30 | 定理完成；HTTP/2 与整条链的条件没有给出具体执行（SD21-F06，发布后补充） |
+| SD21-30 | 完成；一致条件在九种组合上都有具体执行（SD21-F06，评审通过后关闭） |
 | SD21-31 | 完成；SD21-F03 已处理 |
 | SD21-32 | 完成，限 HTTP/1.1 接 HTTP/1.1 |
 | SD21-33 | 接口与义务完成；IV 的实例没有转换 |

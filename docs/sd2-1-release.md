@@ -46,7 +46,7 @@ SD 2.0 冻结的文件同时有效，标识见其冻结报告。锁定的是定�
 | 核心成立 ⇔ 没有失步，九种组合 | `TRLinks.nine_exact` |
 | 记录齐全且没有失步时，来源存在且归属正确 | `TRLinks.nine_source` |
 | 失步一经出现，后续行为不能修复 | `TRLinks.nine_stays` |
-| 与 SD 2.0 裁决相同的条件 | `TRLinkOld.nine_old` |
+| 与 SD 2.0 失步裁决相同的条件（核心等价另需 `dw_Good`、`uw_Good`），以及满足它的执行 | `TRLinkOld.nine_old`、`TRLinkOldEx.nine_met` |
 | 五项核心缺一不可 | `TRLinkNeed.each_needed_on` |
 | 实现方的义务 | `TRLinkDuty.duties_exact` |
 
@@ -73,7 +73,7 @@ HTTP/1.1 的 SD 2.1 结论统一通过 `TRLinks.pledge1`。`TRSides.side1` 只�
 ## 六、已知限制
 
 - 五项核心的必要性在一个 HTTP/1.1 接 HTTP/1.1 的执行域上证明。这足以说明统一的核心不能删除任何一项，不能据此说每种组合都分别需要全部五项。
-- 与 SD 2.0 一致的条件在 HTTP/2 与整条代理链上还没有具体执行（SD21-F06）。
+- 与 SD 2.0 一致的条件在九种组合上都可以满足（`TRLinkOldEx.nine_met`，SD21-F06），但每个具体应用仍须自己验证这些条件。
 - nginx 接 nginx 的实例没有迁移（IV-O604）。这是应用验证的缺口，不影响定义发布。
 - 其余边界见 [`sd2-1-c.md`](sd2-1-c.md) 第十二节。
 
@@ -82,8 +82,7 @@ HTTP/1.1 的 SD 2.1 结论统一通过 `TRLinks.pledge1`。`TRSides.side1` 只�
 | 优先级 | 事项 |
 | --- | --- |
 | P0 | IV-O604：nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 |
-| P1 | SD21-F06：HTTP/2 与整条代理链的一致条件给出具体执行 |
 | P1 | HS：重新评价依赖流号、读取次序推断来源的协议裁决，尤其是 HTTP/3 |
 | P2 | 其余八种组合的逐项必要性，只在具体应用需要时补充 |
 
-SD21-F06 完成后，暂停主动扩展定义。
+SD21-F06 已评审关闭，是锁定提交之后的补充证明，不改变锁定的提交。SD 分支进入维护阶段，暂停主动扩展定义，优先支持实际应用。
