@@ -20,6 +20,8 @@
 # - IV-XVIII (docs/iv-xviii.md): that the two interfaces of SD 2.1 agree is
 #   shown with no implementation named (PledgeSame, OneConn, OverConn, OverLink);
 #   where a refused request began is measured at the origin alone (stood);
+# - IV-XIX (docs/iv-xix.md): the same where both nginx may refuse, with the
+#   client before them;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,7 +38,8 @@ if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations c
 fi
 python3 - <<'PY'
 import glob, re, sys
-own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "OneConn.v": ["Talk"], "WholeWit.v": ["Go"]}
+own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "OneConn.v": ["Talk"], "WholeWit.v": ["Go"],
+       "FrontRun.v": ["front_step"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -102,5 +105,8 @@ uses Expressed "$hap" 'TRLinks\.pledge1' "From IVPair Require OverHops." \
 uses Stood "NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require RefusedStood." IVPair.RefusedStood.stood
 uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedStood." \
   IVPair.RefusedStood.all_safe IVPair.RefusedStood.page_made IVPair.RefusedStood.page_checked IVPair.RefusedStood.stood_adds
+uses Both "$hap" 'BothRefuse\.wide_proxy' "From IVPair Require WideWhole WideFrontWit." \
+  IVPair.WideWhole.both_safe IVPair.WideWhole.both_right IVPair.WideWhole.both_looked IVPair.WideWhole.both_checked IVPair.WideFrontWit.refused_client
+uses Origin "$hap" 'Refused\.refusing_origin' "From IVPair Require RefusedFrontWit." IVPair.RefusedWhole.front_safe IVPair.RefusedFrontWit.refused_front
 
 finish_checks

@@ -78,7 +78,8 @@ fv-http 研究两类请求走私成因。
 | A | HTTP/3 双方遵守规范就没有失步 | 直连，SD 2.1 | OPEN | 阻塞 | [执行域审计](hs-domain-audit-v1.md)；对未读取请求就作答的执行，在 SD 2.1 下重新裁决 |
 | B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 阻塞 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606） |
 | C | 客户端、nginx 代理、nginx 源站没有失步 | 函数模型，`ClientRun.Domain_w`，最小角色配置，SD 2.0 | YES | 已接入 | [`WholeSafe.whole_safe`](iv-xv.md)；推广到程序需要上一行 |
-| C | 同上 | 同上，SD 2.1，正式接口 `TRLinks.pledge1` | OPEN | 待接入 | 流式执行的专用接口 `ConnSide.conn_side` 上已证明（[`iv-xvi.md`](iv-xvi.md)，裁决 B）；两个接口在已经结束的连接上裁决一致（[`iv-xviii.md`](iv-xviii.md)，待评审）；还没有写完的执行没有证明（IV-O605 第二步） |
+| C | 同上，两个 nginx 都可以拒绝请求 | 函数模型，`WideWhole.BDom`，最小角色配置，SD 2.0 | YES | 待接入 | [`WideWhole.both_safe`](iv-xix.md)，待评审；没有迁移到 SD 2.1 |
+| C | 同上，没有拒绝 | 函数模型，`ClientRun.Domain_w`，SD 2.1，正式接口 `TRLinks.pledge1` | OPEN | 待接入 | 流式执行的专用接口 `ConnSide.conn_side` 上已证明（[`iv-xvi.md`](iv-xvi.md)，裁决 B）；两个接口在已经结束的连接上裁决一致（[`iv-xviii.md`](iv-xviii.md)，待评审）；还没有写完的执行没有证明（IV-O605 第二步） |
 | C | HAProxy 到 nginx 的后跳与转发归属没有失步 | 函数模型的限定域，nginx 自带配置，SD 2.0 | YES | 已接入 | [分块请求](iv-xiv-d2.md)、[任意字节的客户端](iv-xiv-b.md)；客户端到 HAProxy 的请求方向不作结论，其余缺口见各报告 |
 
 一行的结论不能用于另一行。改变执行域、SD 版本、软件配置或可信前提时，新增一行或写明迁移关系。

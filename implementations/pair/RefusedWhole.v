@@ -23,7 +23,7 @@
       each has the place of its request ([TRDesync.Made_at]).  So one octet of
       it used for another request would be a desync ([front_checked]).
 
-    It does not say that the proxy may refuse its client; see [docs/iv-xix.md].
+    That the proxy may refuse its client too is in [WideWhole].
     That the function models do as the C programs do is a premise as before.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
