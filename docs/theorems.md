@@ -6219,6 +6219,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDIdle.v`
 
 `rfc_path`、`stray_xrun`、`stray_jrun`、`stray_both`、`stray_rfc`、`stray_desync1`、`stray_not_core`、`idle_verdict`。
+## SD-2.1-C：三种版本统一接口与九种代理组合
+
+见 [`sd2-1-c.md`](sd2-1-c.md)。
+
+- `TRLink.link_exact`、`TRLinks.nine_exact`：任意两种连接之间的代理执行，以及三种版本的九种组合，核心成立当且仅当没有失步。
+- `TRLink.link_source`、`TRLink.no_record_no_word`：记录齐全时来源存在且正确；没有记录时什么也不能判出。
+- `TRLink.link_all`：各条连接的执行按任何次序交织，都包括在内。
+- `TRLink.desync_stays`、`TRLink.link_settled`：前缀保持。
+- `TRLinkNine.nine_seen`、`TRLinkNine.nine_unseen`：每种组合上的七种执行；只看连接的判定不能代替来源记录。
+- `TRLinkOld.old_kept`、`TRLinkOld.new_only`、`TRLinkOld.nine_old`：与 SD 2.0 的差别只在来源与使用；裁决相同的条件。
+- `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
+- `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
+- `TRLinkDuty.duties_exact`、`TRLinkDuty.spans_enough`、`TRLinkDuty.lent_is_on`：实现方的义务；来源可按区间登记；授权是输入。
 
 ## HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108、HFX118–HFX119）
 
