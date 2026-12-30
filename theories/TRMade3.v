@@ -523,3 +523,12 @@ Proof.
   - intros (i & p & n & k & T & O & N). destruct (Pl _ _ _ T) as (a & z & l & h & I & Lp). destruct (take_heard _ _ _ _ _ W T) as [Rq _]. destruct (first_octet _ _ _ _ _ _ _ W Ff Rq I) as (k' & O').
     exists i, p, n, a, z, l, h, k'. repeat split; try assumption; try lia. intros X. apply N. exact (proj1 (Un _ _ _ _ _ _ _ _ I Lp O' O n) X).
 Qed.
+
+(** ** Two errors that meet (SD21-F01) *)
+(** An octet that is used for the request that it was made for, on the
+    stream of another.  By [Astray] nothing is wrong with it.  It takes a
+    client that does not use by the stream and a server that does not
+    answer by it; [TRMade2.Crossed] has the same of HTTP/2. *)
+Definition Crossed3 (t : list wev) : Prop := exists i p n k, Takes t i p n /\ Octet (inner t) i p k /\ Right (inner t) k n /\ i <> n.
+Theorem uncrossed3 t : By_stream t \/ (forall i p k n, Octet (inner t) i p k -> Right (inner t) k n -> n = i) -> ~ Crossed3 t.
+Proof. intros [F|F] (i & p & n & k & T & O & Y & N); [exact (N (eq_sym (F _ _ _ T)))|exact (N (eq_sym (F _ _ _ _ O Y)))]. Qed.

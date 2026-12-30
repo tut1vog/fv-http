@@ -15,7 +15,7 @@
 
 结论都是函数模型之间的，不是关于 C 程序的，也不是 SD 2.0 的安全结论。没有运行过真实软件。检查脚本是 `scripts/check-delta-i.sh`。
 
-**裁决：B，用户已验收。** 见[第八节](#delta50)。
+**裁决：B，用户已验收。** 见[第八节](#delta50)。拒绝与错误响应的后续见 [`delta-iii-b.md`](delta-iii-b.md)：本文中的 L06、L08、L10、L12 与 DELTA-O31、O32、O34、O36 以那里的状态为准。
 
 <a id="delta41"></a>
 ## 一、长期目标（DELTA41）
@@ -57,15 +57,15 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 
 | 编号 | 限制 | 在哪里 | 类 | 状态 |
 | --- | --- | --- | --- | --- |
-| L01 | 分块的请求正文：头部能读，交给处理函数之后没有步骤 | `NgxSide.NHandler` 要求 `by_length` | M | 未完成，DELTA-O33。对应 COV-03 |
-| L02 | 代理转发分块的请求正文 | `NgxProxy.body_octs`、`up_head` 只用长度 | M | 未完成，DELTA-O33 |
+| L01 | 分块的请求正文：头部能读，交给处理函数之后没有步骤 | `NgxSide.NHandler` 要求 `by_length` | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md)。对应 COV-03 |
+| L02 | 代理转发分块的请求正文 | `NgxProxy.body_octs`、`up_head` 只用长度 | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md) |
 | L03 | 客户端请求须能由严格的发送方写出 | `ReqMade.InDomain` | P | 未完成，DELTA-O14。模型能执行这些请求，定理不说 |
 | L04 | 一条上游连接的总字节数有 $2^{63}$ 的上限 | `ReqAgree.Reach`、`NgxReadsAs.Small` | P | 未完成，DELTA-O13。对应 COV-41 |
 | L05 | 源站拒绝的请求没有响应 | 原来的 `NgxSide` | M | **源站一侧已去掉**，第四节。对应 COV-10 |
 | L06 | 代理拒绝**客户端**的请求时没有错误响应 | `NgxProxy.PSide` 用原来的 `NgxSide.side` | M | 未完成，DELTA-O34。步骤可以直接用 `NgxRefuse.last` |
 | L07 | 源站还没有读完头部时，定理要求它没有拒绝 | `PartRead.Goes_on` | P | **已去掉**，第六节 |
 | L08 | `CONNECT`：默认回 405（`ngx_http_request.c` 2098–2106） | `RfPrh` 的状态由函数合同给出 | M | 源站一侧随 L05 去掉；代理一侧随 L06 |
-| L09 | 正文读到中途时的拒绝（分块格式错） | `NgxRefuse` 不含 `EBody` | M | 未完成，随 L01 |
+| L09 | 正文读到中途时的拒绝（分块格式错） | `NgxRefuse` 不含 `EBody` | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md) |
 
 ### 协议版本与角色行为
 
@@ -278,7 +278,7 @@ DELTA-O19、DELTA-O20、DELTA-O21 关闭。DELTA-O5 中的 204、304 与 DELTA-O
 | --- | --- |
 | DELTA-O31 | 源站的解析器不会拒绝代理写出的合法请求，没有证明。头部整体检查的合同允许拒绝，所以这需要先收紧合同 |
 | DELTA-O32 | 源站拒绝代理的请求时，双方对错误响应有没有正文的判断一致，没有证明；联合执行中的拒绝没有见证 |
-| DELTA-O33 | 分块的请求正文：处理函数之后的控制、转发、中途的拒绝（L01、L02、L09） |
+| DELTA-O33 | 分块的请求正文：处理函数之后的控制、转发、中途的拒绝（L01、L02、L09）。已由 [`delta-iii-c.md`](delta-iii-c.md) 完成，余下的响应方向为 DELTA-O39 |
 | DELTA-O34 | 代理的客户端一侧：拒绝时的错误响应、HTTP/0.9 形式的请求（L06、L12） |
 | DELTA-O35 | 多条客户端连接与跨连接的连接池（L24、L26） |
 | DELTA-O36 | HTTP/1.0 客户端经过代理没有具体见证（L10） |
