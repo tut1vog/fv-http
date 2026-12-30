@@ -4,6 +4,8 @@
       and the log's context are three separate regions that belong to the
       callers of the allocator, [c->log] points to the log and [log->data]
       to the context;
+    - [create_runs_identity] and [create_request_identity]: the same call
+      also retains the connection, main-request and pool pointers;
     - [create_runs]: every call that returns gives NULL or a request whose
       facts are those of [InitRun.init]: the writes of
       [ngx_set_connection_log] and of the log context go elsewhere;
@@ -114,6 +116,12 @@ Section Create.
     v = Vnullptr \/ exists b o, v = Vptr b o /\ Ptrofs.unsigned o + 1344 <= Ptrofs.max_unsigned /\
       W ((rg (Vptr b o) 1344, init_h Q) :: after c lg cx Lc ex) m' /\ Forall (fun w => apart (fst w) (rg (Vptr b o) 1344)) (after c lg cx Lc ex).
 
+  Definition PC_identity (Q : val -> Prop) (c lg cx : val) (Lc : list fact) (ex : list (region * list fact)) (v : val) (m' : mem) : Prop :=
+    v = Vnullptr \/ exists b o p, v = Vptr b o /\ Ptrofs.unsigned o + 1344 <= Ptrofs.max_unsigned /\
+      W ((rg (Vptr b o) 1344, [(8, Mint64, is c); (984, Mint64, is (Vptr b o));
+        (88, Mint64, is p)] ++ init_h Q) :: after c lg cx Lc ex) m' /\
+      Forall (fun w => apart (fst w) (rg (Vptr b o) 1344)) (after c lg cx Lc ex).
+
   Ltac lv := cbn [lvp typeof]; rewrite ?foff_cenv; match goal with |- ?l = _ => let r := eval vm_compute in l in change l with r end; reflexivity.
   Ltac temps :=
     match goal with |- Post _ _ _ (State _ _ _ _ (PTree.set ?id ?v ?le) _) =>
@@ -129,9 +137,9 @@ Section Create.
   Ltac asc Ap := eapply c_full; [lv|eassumption|eassumption|reflexivity|lia|change Mptr with Mint64; cbn [size_chunk]; lia| | |exact Ap|eassumption|];
     [|find|]; [first [vm_compute; reflexivity|eassumption]|]; match goal with H : W _ _ |- _ => clear H end; let m := fresh "m" in let HW := fresh "HW" in intros m HW.
 
-  Theorem create_runs Q Lc ex m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx ->
+  Theorem create_runs_identity Q Lc ex m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx ->
     Src own m0 c Q -> Kept m0 c lg cx Lc ex ->
-    Post ge K (PC Q c lg cx Lc ex) (Callstate (Internal f_ngx_http_create_request) [c] K m0).
+    Post ge K (PC_identity Q c lg cx Lc ex) (Callstate (Internal f_ngx_http_create_request) [c] K m0).
   Proof.
     intros CK [Rd Oc Ol Ox (Fc & Fl & Fx) Acl Acx Alx Lg Dt] HS [Klc Kcl Kex Kap]. apply p_entry. intros e le m1 En. inv En.
     match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end. rename m1 into m0.
@@ -145,7 +153,7 @@ Section Create.
     repeat match goal with H : eval_exprlist _ _ _ _ _ _ _ |- _ => inv H end.
     match goal with H : eval_expr _ _ _ _ (Etempvar _ _) _ |- _ => pose proof (temp_val _ _ _ _ _ _ _ H Hc) as -> end.
     match goal with H : sem_cast _ (typeof (Etempvar _ _)) _ _ = Some _ |- _ => apply cast_ptr in H; subst end.
-    apply p_use; [cbn [ksize]; lia|]. intros r mr R. match type of R with ran _ ?K1 _ _ _ => apply (alloc_runs _ _ _ _ _ U A Q m0 c K1 I Rd HS) in R end. cbn [set_opttemp]. know. seqs.
+    apply p_use; [cbn [ksize]; lia|]. intros r mr R. match type of R with ran _ ?K1 _ _ _ => apply (alloc_runs_identity _ _ _ _ _ U A Q m0 c K1 I Rd HS) in R end. cbn [set_opttemp]. know. seqs.
     apply p_set. intros w Ev. eapply temp_val in Ev; [|eassumption]. subst w. know. seqs.
     apply p_if. intros vt bb Ev Bv. eapply test_null in Ev; [|eassumption|exact Bv]. destruct Ev as [Tn Tp].
     destruct R as [->|(b & o & p & -> & HJ)].
@@ -153,7 +161,7 @@ Section Create.
       cbn [call_cont]. rewrite (is_call_same K CK). apply p_ret. left. reflexivity. }
     rewrite (Tp b o eq_refl). clear Tn Tp Bv vt.
     pose (R := rg (Vptr b o) 1344).
-    set (ws := (R, init_h Q) :: after c lg cx Lc ex).
+    set (ws := (R, [(8, Mint64, is c); (984, Mint64, is (Vptr b o)); (88, Mint64, is p)] ++ init_h Q) :: after c lg cx Lc ex).
     assert (Dc : drop 208 Mint64 ((80, Mint64, is lg) :: Lc) = (80, Mint64, is lg) :: Lc) by (cbn; unfold drop in Kcl; rewrite Kcl; reflexivity).
     pose proof (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ Oc) as Arc. pose proof (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ Ol) as Arl. pose proof (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ Ox) as Arx.
     pose proof (j_keep _ _ _ _ _ _ _ _ _ _ _ HJ) as Kp. pose proof (j_fit _ _ _ _ _ _ _ _ _ _ _ HJ) as Fr.
@@ -185,12 +193,26 @@ Section Create.
     rdc. seqs. any. seqs. any. seqs. asc Apl. seqs.
     any. seqs. any. seqs.
     match goal with |- Post _ _ _ (State _ _ ?k _ ?l ?m) =>
-      assert (Rest : forall l' m', l' ! _c = Some c -> l' ! _r = Some (Vptr b o) -> W ws m' -> Post ge K (PC Q c lg cx Lc ex) (State F Sskip k E l' m')) end.
+      assert (Rest : forall l' m', l' ! _c = Some c -> l' ! _r = Some (Vptr b o) -> W ws m' -> Post ge K (PC_identity Q c lg cx Lc ex) (State F Sskip k E l' m')) end.
     2: { apply p_if. intros _ bz _ _. destruct bz; [|apply Rest; assumption].
          apply p_seq. rdc. apply p_skip. apply p_seq. any. apply p_skip. apply p_seq. any. apply p_skip. asc Apl. apply Rest; assumption. }
     clear - Apx Apr Fx Fc Fl Fr CK A U. intros l mz Hc Hr HW. seqs. rdc. seqs. rdc. seqs. asc Apx. seqs. asc Apx. seqs.
     apply p_return. intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2. apply cast_ptr in C. subst w.
-    cbn [call_cont]. rewrite (is_call_same _ CK). apply p_ret. right. exists b, o. split; [reflexivity|]. split; [exact Fr|]. split; assumption.
+    cbn [call_cont]. rewrite (is_call_same _ CK). apply p_ret. right. exists b, o, p. split; [reflexivity|]. split; [exact Fr|]. split; assumption.
+  Qed.
+  Theorem create_runs Q Lc ex m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx ->
+    Src own m0 c Q -> Kept m0 c lg cx Lc ex ->
+    Post ge K (PC Q c lg cx Lc ex) (Callstate (Internal f_ngx_http_create_request) [c] K m0).
+  Proof.
+    intros CK En Src Ke v m' R.
+    destruct (create_runs_identity Q Lc ex m0 c lg cx K CK En Src Ke v m' R)
+      as [N|[b [o [p [V [Ft [W0 Ap]]]]]]].
+    - left; exact N.
+    - right. exists b, o. split; [exact V|]. split; [exact Ft|]. split; [|exact Ap].
+      inversion W0 as [|w ws [Ow F] Rest]; subst. constructor; [|exact Rest].
+      split; [exact Ow|]. cbn [snd] in F. unfold Facts in *.
+      repeat match type of F with Forall _ (_ :: _) => apply Forall_inv_tail in F end.
+      exact F.
   Qed.
 End Create.
 
@@ -378,3 +400,30 @@ Proof.
   destruct (create_request_init _ _ _ _ _ A _ _ _ _ _ _ U En R) as [X|(b' & o' & X & Q')]; [discriminate X|]. injection X as <- <-.
   exact (req_init_det _ _ _ _ _ _ Q Q' eq_refl).
 Qed.
+
+Print Assumptions create_runs_identity.
+
+(** The same returning call, with the actual C pointer-field reads retained. *)
+Theorem create_request_identity ge create palloc pcalloc destroy
+    (A : Alloc ge create palloc pcalloc) m c lg cx v m' :
+  Unit ge create palloc pcalloc destroy -> Entry (ready _ _ _ _ A) (own _ _ _ _ A) m c lg cx ->
+  returns ge (Internal f_ngx_http_create_request) [c] m v m' ->
+  v = Vnullptr \/ exists b o p, v = Vptr b o /\ ReqInit ge m' b o SI.new_request /\
+    reads ge m' b o (r_ _connection (tptr tconn)) c /\
+    reads ge m' b o (r_ _main (tptr treq)) (Vptr b o) /\
+    reads ge m' b o (r_ _pool (tptr (Tstruct _ngx_pool_s noattr))) p.
+Proof.
+  intros U En (K & CK & R).
+  destruct (post_ret _ _ _ _ _ _ (fun TR => create_runs_identity _ _ _ _ _ U A (fun _ => True) [] [] _ _ _ _ _ CK En (or_introl (fun _ => I)) ltac:(constructor; [constructor|reflexivity|constructor|constructor])) R)
+    as [->|(b & o & p & -> & Ft & F & _)]; [left; reflexivity|].
+  pose proof (proj2 (Forall_inv F)) as HF.
+  pose proof (un_cenv _ _ _ _ _ U) as Ce.
+  right. exists b, o, p. split; [reflexivity|]. split.
+  - apply (init_reads _ _ _ _ Ce Ft).
+    exact (Forall_inv_tail (Forall_inv_tail (Forall_inv_tail (Forall_inv_tail HF)))).
+  - repeat split; eapply (r_full _ _ _ _ _ Ft HF);
+      [lvr Ce|reflexivity|change Mptr with Mint64; cbn [snd In app]; auto|
+       lvr Ce|reflexivity|change Mptr with Mint64; cbn [snd In app]; auto|
+       lvr Ce|reflexivity|change Mptr with Mint64; cbn [snd In app]; auto].
+Qed.
+Print Assumptions create_request_identity.

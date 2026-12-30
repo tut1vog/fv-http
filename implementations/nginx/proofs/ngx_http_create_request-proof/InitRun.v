@@ -7,6 +7,8 @@
     - [Unit ge ...]: the global environment has this unit's structs, and the
       names the functions call are the functions given;
     - [list_runs]: [ngx_list_init] writes inside its list only;
+    - [alloc_runs_identity]: the successful result also retains its connection,
+      its self-reference as main request, and its pool (IV-O606 partial step);
     - [alloc_runs]: a call of [ngx_http_alloc_request] that returns gives
       NULL, or a new request in which the loads at the offsets of [init]
       are the initial values. *)
@@ -366,6 +368,11 @@ Section Init.
   Definition init_h (Q : val -> Prop) : list fact := (96, Mint64, Q) :: init.
   Definition PA (Q : val -> Prop) (m0 : mem) (v : val) (m' : mem) : Prop := v = Vnullptr \/ exists b o p, v = Vptr b o /\ J m0 b o p (init_h Q) m'.
 
+  Definition PA_identity (Q : val -> Prop) (m0 : mem) (c v : val) (m' : mem) : Prop :=
+    v = Vnullptr \/ exists b o p, v = Vptr b o /\
+    J m0 b o p ([(8, Mint64, is c); (984, Mint64, is (Vptr b o));
+      (88, Mint64, is p)] ++ init_h Q) m'.
+
   Ltac know := match goal with |- Post _ _ _ (State _ _ _ _ (PTree.set ?id ?v ?le) _) => pose proof (PTree.gss id v le) end; temps.
   Ltac setv := apply p_set; let v := fresh "v" in let Ev := fresh "Ev" in intros v Ev; eapply temp_val in Ev; [|eassumption]; subst v; know.
   Ltac retnull CK := apply p_return; let v2 := fresh in let v := fresh in let Ev := fresh in let C := fresh in
@@ -376,7 +383,7 @@ Section Init.
     match goal with J1 : J _ _ _ _ _ _ |- _ => clear J1 end;
     let m := fresh "m" in let J1 := fresh "HJ" in intros m J1; rewrite drop_id in J1 by (vm_compute; reflexivity).
   Ltac getpool := apply p_set; let v := fresh "v" in let Ev := fresh "Ev" in intros v Ev;
-    eapply rd with (dx := 0) in Ev; [|lv|eassumption|reflexivity|eassumption|first [left; reflexivity|right; left; reflexivity]]; subst v; know.
+    eapply rd with (dx := 0) in Ev; [|lv|eassumption|reflexivity|eassumption|solve [repeat (first [left; reflexivity|right])]]; subst v; know.
 
   Lemma args_list le m a pl n sz al b o d t : eval_exprlist ge E le m (Eaddrof a (tptr (Tstruct _ngx_list_t_s noattr)) :: Etempvar pl (tptr (Tstruct _ngx_pool_s noattr)) :: n :: sz :: nil)
       (tptr (Tstruct _ngx_list_t_s noattr) :: tptr (Tstruct _ngx_pool_s noattr) :: tulong :: tulong :: nil) al ->
@@ -422,11 +429,11 @@ Section Init.
       let m := fresh "m" in let J1 := fresh "HJ" in intros m J1; rewrite drop_id in J1 by (vm_compute; reflexivity)].
   (** A bitfield of the unit that holds the four URI flags. *)
   Ltac flags := eapply a_bits with (dx := 0); [lv|eassumption|reflexivity|fits|eassumption
-     |left; eexists (_ :: _ :: _ :: _ :: _ :: _ :: map null_at (upto 26 168) ++ [null_at 408; (440, Mint32, bits0 [0; 1; 2]); null_at 952]), _, _;
+     |left; eexists (_ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: map null_at (upto 26 168) ++ [null_at 408; (440, Mint32, bits0 [0; 1; 2]); null_at 952]), _, _;
       split; [reflexivity|]; split; [vm_compute; reflexivity|]; repeat constructor; lia
      |match goal with J1 : J _ _ _ _ _ _ |- _ => clear J1 end; let m := fresh "m" in let J1 := fresh "HJ" in intros m J1].
 
-  Theorem alloc_runs Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA Q m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0).
+  Theorem alloc_runs_identity Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA_identity Q m0 c) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0).
   Proof.
     intros CK Rd HS. apply p_entry. intros e le m1 En. inv En.
     match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end. rename m1 into m0.
@@ -472,7 +479,12 @@ Section Init.
     seqs. eapply a_new with (Q := is p) (dx := 0); [lv|eassumption|reflexivity|fits|eassumption| |].
     { intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2. destruct (cast_kept _ _ _ _ _ _ _ C) as [-> Lr]. exact Lr. }
     clear HJ. intros mq HJ. rewrite drop_id in HJ by (vm_compute; reflexivity).
-    seqs. asg. seqs. asg. seqs. asg. seqs. any. seqs. any. seqs. asg.
+    seqs. asg. seqs. asg.
+    seqs. eapply a_new with (Q := is c) (dx := 0); [lv|eassumption|reflexivity|fits|eassumption| |].
+    { intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2.
+      destruct (cast_kept _ _ _ _ _ _ _ C) as [-> Lr]. exact Lr. }
+    clear HJ. intros mc0 HJ. rewrite drop_id in HJ by (vm_compute; reflexivity).
+    seqs. any. seqs. any. seqs. asg.
     seqs. any. seqs. any. seqs. asg. seqs. any. seqs. any. seqs. asg.
     seqs. asg.
     (* r->header_in *)
@@ -485,7 +497,7 @@ Section Init.
     clear HS.
     seqs. apply p_set. intros v25 E25. match goal with H : ?l ! _hc = Some hc |- _ => assert (Hhc : id (l ! _hc = Some hc)) by exact H end. know. seqs. apply p_if. intros vt bz Ev Bv. eapply temp_val in Ev; [|eassumption]. subst vt.
     match goal with |- Post _ _ _ (State _ _ ?k _ ?l ?m) =>
-      assert (Rest : forall l', l' ! _r = Some (at_ b o 0) -> (forall v, l' ! _t'3 = Some v -> Q v) -> Post ge K (PA Q m0) (State F Sskip k E l' m)) end.
+      assert (Rest : forall l', l' ! _r = Some (at_ b o 0) -> (forall v, l' ! _t'3 = Some v -> Q v) -> Post ge K (PA_identity Q m0 c) (State F Sskip k E l' m)) end.
     2: {
       assert (B1 : bz = true -> (forall v, Q v) \/ exists hz hb, Q hb /\ fits_in hc 56 /\ Facts mhs (rg hc 56) [(16, Mint64, is hz)] /\ fits_in hz 16 /\ Facts mhs (rg hz 16) [(0, Mint64, is hb)]).
       { intros ->. destruct Sm as [Hq|(hz & cb & hb & Hq & Fc & Lc & Fh & Lh & Hb)]; [left; exact Hq|right].
@@ -529,7 +541,11 @@ Section Init.
     seqs. getpool. seqs. any. array_step CK.
     (* cmcf, r->variables *)
     seqs. any. seqs. any. seqs. any. seqs. getpool. seqs. any. array_step CK.
-    seqs. asg. seqs. eapply a_bits with (dx := 0); [lv|eassumption|reflexivity|fits|eassumption|right; apply drop_id; vm_compute; reflexivity|].
+    seqs. eapply a_new with (Q := is (Vptr b o)) (dx := 0); [lv|eassumption|reflexivity|fits|eassumption| |].
+    { intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2.
+      rewrite <- at_0 in C. destruct (cast_kept _ _ _ _ _ _ _ C) as [-> Lr]. exact Lr. }
+    clear HJ. intros mm0 HJ. rewrite drop_id in HJ by (vm_compute; reflexivity).
+    seqs. eapply a_bits with (dx := 0); [lv|eassumption|reflexivity|fits|eassumption|right; apply drop_id; vm_compute; reflexivity|].
     clear HJ. intros mc HJ.
     seqs. any. seqs. any. seqs. any. seqs. asg. seqs. any. seqs. asg.
     (* the values *)
@@ -543,6 +559,18 @@ Section Init.
     seqs. flags. seqs. flags. seqs. asg. seqs.
     apply p_return. intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2. apply cast_ptr in C. subst w.
     cbn [call_cont]. rewrite (is_call_same _ CK). apply p_ret. right. exists b, o, p. split; [symmetry; apply at_0|].
-    eapply j_incl; [eassumption|]. intros f I. unfold init_h, init in I. destruct I as [<-|[<-|[<-|[<-|[<-|I]]]]]; [do 4 right; left; reflexivity|left; reflexivity|right; left; reflexivity|do 2 right; left; reflexivity|do 3 right; left; reflexivity|do 6 right; exact I].
+    eapply j_incl; [eassumption|]. intros f I. unfold init_h, init in I.
+    cbn [List.app List.In] in I |- *. tauto.
+  Qed.
+
+  Theorem alloc_runs Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA Q m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0).
+  Proof.
+    intros CK Rd Src v m' R.
+    destruct (alloc_runs_identity Q m0 c K CK Rd Src v m' R) as [N|[b [o [p [V J0]]]]].
+    - left; exact N.
+    - right. exists b, o, p. split; [exact V|].
+      eapply j_incl; [exact J0|]. intros f F. apply in_or_app; right; exact F.
   Qed.
 End Init.
+
+Print Assumptions alloc_runs_identity.

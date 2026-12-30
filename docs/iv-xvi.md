@@ -98,7 +98,7 @@ SD 2.1 的裁决要求 HTTP/1.1 的正式结论统一通过 `TRLinks.pledge1`（
 | 源站的应用为请求生成了正确的内容 | 不在 HTTP 层。源站可以写出任何格式正确的响应 | — |
 | 两个 nginx 的函数合同、`Host` 非空、100 的条件 | 与 IV-XV 相同 | — |
 
-IV-O606 是从函数模型走到完整 C 程序的义务。目前不要求完成，也不因此重启大范围的 C 程序验证。
+IV-O606 是从函数模型走到完整 C 程序的义务。当前已开始补充请求初始化与输出链的 C 语义引理，尚未建立组合模拟定理，以上两项仍是可信前提。
 
 ### 取材列表的精度
 
@@ -118,7 +118,7 @@ IV-O606 是从函数模型走到完整 C 程序的义务。目前不要求完成
 | --- | --- | --- |
 | IV-O604 | nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 | 在函数模型的步骤级来源真实性范围内关闭，两项限制见报告开头；接口对应由 IV-O605 承接，C 程序一层由 IV-O606 承接 |
 | IV-O605 | 响应都已写完的历史上，`ConnSide.conn_side` 与 `TRLinks.pledge1` 的裁决相同 | 未开始 |
-| IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | 长期保留在可信前提中 |
+| IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | 进行中；局部 C 引理已补充，组合对应仍开放 |
 
 ## 九、任务与文件
 
@@ -135,3 +135,9 @@ IV-O606 是从函数模型走到完整 C 程序的义务。目前不要求完成
 | IV1260–IV1261 | `LinkWit.v` | 正常执行与错误登记的见证 |
 
 文件都在 `implementations/pair/`。`scripts/check-iv-pair.sh` 检查所有结果封闭，没有 `Admitted`，没有公理；`LinkRun` 不使用实现模型的常量，处理次数的定义不使用客户端的常量，结论不使用 HAProxy 的常量。
+
+## 取材非空的补充证明
+
+`Forward.domain_nonempty` 在现有 Domain 和合同条件下证明，代理步骤为登记为转发的响应新增字节时，取材列表非空。新响应使用 `head_taken`，正文使用 `PassOn` 已有的定长约束。这个局部步骤结论没有覆盖全部控制依赖，也没有建立 C 输出链与模型的对应。IV-O606 保持开放。借用模型、原版 C 过滤器的短写实验及剩余义务见 [研究笔记](../experiments/iv-o606/README.md)。
+
+`InitRun.alloc_runs_identity` 与 `CreateRun.create_request_identity` 补充了请求创建成功时的 connection、main 和 pool 字段事实；`ChainFrame.chain_call_prefix` 与 `RecycleFrame.recycle_prefix` 补充原版输出链函数的内存保持证明。它们尚未连接请求生命周期、实际 recv/send 与模型步骤，不能据此关闭 IV-O606。

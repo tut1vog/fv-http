@@ -1,0 +1,4 @@
+(rocq.theory
+ (name IVLoans)
+ (theories Stdlib))
+(data_only_dirs c-proof)

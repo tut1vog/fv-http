@@ -25,6 +25,11 @@
       "text": "Theorem alloc_runs Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA Q m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0)."
     },
     {
+      "file": "theories/InitRun.v",
+      "name": "InitRun.alloc_runs_identity",
+      "text": "Theorem alloc_runs_identity Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA_identity Q m0 c) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0)."
+    },
+    {
       "file": "theories/CreateRun.v",
       "name": "CreateRun.create_request_init",
       "text": "Theorem create_request_init ge create palloc pcalloc destroy (A : Alloc ge create palloc pcalloc) m c lg cx v m' : Unit ge create palloc pcalloc destroy -> Entry (ready _ _ _ _ A) (own _ _ _ _ A) m c lg cx -> returns ge (Internal f_ngx_http_create_request) [c] m v m' -> v = Vnullptr \\/ exists b o, v = Vptr b o /\\ ReqInit ge m' b o SI.new_request."
@@ -208,6 +213,16 @@
       "file": "theories/BodyWit.v",
       "name": "BodyWit.buf_run",
       "text": "Theorem buf_run : BufRun wge SpecJoinWit.w_next."
+    },
+    {
+      "file": "theories/CreateRun.v",
+      "name": "CreateRun.create_runs_identity",
+      "text": "Theorem create_runs_identity Q Lc ex m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx -> Src own m0 c Q -> Kept m0 c lg cx Lc ex -> Post ge K (PC_identity Q c lg cx Lc ex) (Callstate (Internal f_ngx_http_create_request) [c] K m0)."
+    },
+    {
+      "file": "theories/CreateRun.v",
+      "name": "CreateRun.create_request_identity",
+      "text": "Theorem create_request_identity ge create palloc pcalloc destroy (A : Alloc ge create palloc pcalloc) m c lg cx v m' : Unit ge create palloc pcalloc destroy -> Entry (ready _ _ _ _ A) (own _ _ _ _ A) m c lg cx -> returns ge (Internal f_ngx_http_create_request) [c] m v m' -> v = Vnullptr \\/ exists b o p, v = Vptr b o /\\ ReqInit ge m' b o SI.new_request /\\ reads ge m' b o (r_ _connection (tptr tconn)) c /\\ reads ge m' b o (r_ _main (tptr treq)) (Vptr b o) /\\ reads ge m' b o (r_ _pool (tptr (Tstruct _ngx_pool_s noattr))) p."
     }
   ],
   "assumptions": [
