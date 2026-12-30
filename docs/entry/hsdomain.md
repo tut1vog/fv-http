@@ -54,7 +54,7 @@
 - **HSD-III-B（第一部分）：在 HSD-III-A 固定的执行域下，S₂ 的判定是 NO；完整 RFC 合规域上仍为 OPEN。** 服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408，按非 HEAD 方法带内容成帧，客户端按自己的 HEAD 只取头部（冻结 SD 2.0 的 `D_message`）。这是 HS309 的执行写成事件（`HSDHead.head8`）；它没有 `Idled` 条目，读 408 时客户端的 `c_wait` 有两个条目，所以 S₂ 配任一客户端（严格按 `c_wait` 计数）、MUST 与 SHOULD 两层都是 NO（`HSDHead.s2_counter`），HSD-III-A 两张表每一格都是 NO（`HSDHead.all_counter`），而且各格共用同一条反例（`HSDHead.common_counter`），服务器在 408 时停止读取并说 close 也一样（`HSDHead.close_counter`）；补齐 HSD-F05 的 Date、Content-Type、User-Agent、错误说明与 HSD-F09 的关闭后仍成立（`HSDHead2.head9_verdict`）。这个 NO 不是标准级定论：用户裁决（2026-12-30）完整 RFC 合规域以 H₁ 为主要解释，即 RFC 9110 §9.3.2 对实际 HEAD 请求的响应一律适用；这些见证都给 HEAD 的响应带内容，在 H₁ 下全部被排除。完整 RFC 合规域上，只有 S₀、S₁ 配宽松客户端是 NO（来自空闲 408 的完整见证，请求是 GET），S₂ 与严格客户端各格为 OPEN。另外证明：在 HF 的运行上 S₂ 与 `ServerIdled` 准入同一批执行（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）；决定空闲后才到达新字节的执行被决定时判定的 S₂ 排除，作答时判定的 S₂ 两层都是 NO（`HSDLate.at_counter`）；S₂ 下没有 `DA_none`、`DA_passed_none`（`HSDUnasked.admitz_no_unasked`）；`BoundaryB` 在 HF 的每条运行上成立（`HSDBound.run_boundary`）。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry limitations-scope 4053 -->
-- **S₂ 的 NO 与 §9.3.2（HSD-III-B）**：`HSDHead.head8` 的服务器在读不出方法时按非 HEAD 带内容作答，只在服务器知识解释 H₀ 下准入。完整 RFC 合规域采用 H₁（本项目的解释裁决，不表示 IETF 已解决争议），`head8`、`head8c` 与字段完整的 `HSDHead2.head9` 都被排除，S₂ 与严格客户端各格为 OPEN。那里还缺冻结核心的 `HopB`、`Ends_`、`Out_` 与边界承诺。H₁ 还没有形式定义，它与 `HFMulti.Framings`、`TRHop.Ends_` 的关系没有证明，三者不能互相替换（HSD-F11）。严格客户端按 `c_wait` 计数，已登记但未发送的请求也算在内，所以严格各格的 NO 不说明按已发送请求计数的策略也被证伪（HSD-F10）。`head8c` 只证明服务器主动关闭，没有证明双端完整关闭（HSD-F12）。`Date` 的值是否为响应时刻、正文是否说明了错误，模型不能说明。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+- **S₂ 的 NO 与 §9.3.2（HSD-III-B）**：`HSDHead.head8` 的服务器在读不出方法时按非 HEAD 带内容作答，只在服务器知识解释 H₀ 下准入。完整 RFC 合规域采用 H₁（本项目的解释裁决，不表示 IETF 已解决争议），`head8`、`head8c` 与字段完整的 `HSDHead2.head9` 都被排除，S₂ 与严格客户端各格为 OPEN。那里还缺冻结核心的 `HopB`、`Ends_`、`Out_` 与边界承诺。H₁ 还没有形式定义，它与 `HFMulti.Framings`、`TRHop.Ends_` 的关系没有证明，三者不能互相替换（HSD-F11）。严格客户端按 `c_wait` 计数，已登记但未发送的请求也算在内，但 `HSDSent.head8w` 中两个请求都已完整写出，所以形式化域上严格各格的 NO 不依赖这种计数方式；规范上哪些请求算未答仍待与 HF 的发送范围审计协调（HSD-F10）。`head8c` 只证明服务器主动关闭，没有证明双端完整关闭（HSD-F12）。`Date` 的值是否为响应时刻、正文是否说明了错误，模型不能说明。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry roadmap-done 2664 -->
 | HSD-III-B（第一部分）：S₂ 的判定 | B01–B04：零到达刻画、决定后到达的字节、S₂ 与 `ServerIdled` 等价；B05–B08：无请求而作整类排除、`BoundaryB`；III-A 执行域下 S₂ 两层 NO（方法未知时的拒绝），每格 NO；完整 RFC 合规域（H₁）上 S₂ 与严格客户端为 OPEN | [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) |
@@ -88,3 +88,8 @@
 ### `theories/HSDHead2.v`
 
 `hu_split`、`why9_len`、`t9_text`、`head9_run`、`head9_xrun`、`head9_refusal`、`head9_close408`、`head9_trace`、`g9_framed`、`head9_desync`、`head9_desync1`、`head9_not_core`、`head9_zrule`、`head9_idled`、`head9_strict`、`head9_admitz`、`head9_admit`、`head9_fields`、`head9_end`、`head9_verdict`、`s2_counter9`。
+
+<!-- entry theorems-lines 3916 -->
+### `theories/HSDSent.v`
+
+`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`。

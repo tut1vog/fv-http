@@ -112,7 +112,7 @@ Proof.
 Qed.
 
 
-(** At the read of the 408 (the ninth event), both requests are written
+(** At the read of the 408 (the tenth event), both requests are written
     whole, none is answered, and the client has two outstanding. *)
 Theorem head8w_sent : nth_error head8w 9 = Some (XcRead 0 r408h 0 z8 true MSend) /\
   let k := fst (replay (firstn 9 head8w)) in
