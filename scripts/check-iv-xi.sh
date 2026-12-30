@@ -70,7 +70,9 @@ inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFol
              # what a history shows, and the same in the words of SD 2.0
              "DeltaFact": ["conn", "stop", "ifact", "ViewFact", "FactAt"], "DeltaFactTR": ["Said", "Did"],
              # the same, read from the programs; what is claimed or taken where
-             "DeltaSeen": ["Seen"], "DeltaCore": ["About", "Reply", "Took_"], "DeltaPartial": ["Halfway"], "DeltaHalf": ["Said_h", "Did_h", "Took_h"], "DeltaGiveUp": ["Said_a", "Did_a"]}
+             "DeltaSeen": ["Seen"], "DeltaCore": ["About", "Reply", "Took_"], "DeltaPartial": ["Halfway"], "DeltaHalf": ["Said_h", "Did_h", "Took_h"], "DeltaGiveUp": ["Said_a", "Did_a"],
+             # IV-XIV: the facts of two tables
+             "DeltaTable": ["TabFact"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
@@ -87,7 +89,7 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
         bad.append(f"{f}: a Require without its library")
     if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit", "DeltaNoDesyncWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
-    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaReuse", "DeltaGiveUp", "DeltaNoDesync", "DeltaNoDesyncWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
+    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaReuse", "DeltaGiveUp", "DeltaLaidEdge", "DeltaNoDesync", "DeltaNoDesyncWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
         bad.append(f"{f}: names the core or the desync of SD 2.0")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):
