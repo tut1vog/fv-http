@@ -191,7 +191,7 @@
 | --- | --- |
 | 源站等待的正文末尾的上限（`NgxReadsAs.Small`，在 `RespAgree.sized_step` 中）、一条连接上请求的总字节数、响应正文的长度 | DELTA-O13 |
 | 源站拒绝请求之后的执行（DELTA-III-B 的见证）还没有完整的 SD 2.0 判定，见第九节 | IV-O603、DELTA-F16 |
-| 模型记录的响应来源与真实程序的生成来源的对应 | IV-O604 |
+| 模型记录的响应来源与真实程序的生成来源的对应。在模型的步骤这一层已由 [`iv-xvi.md`](iv-xvi.md) 证明，C 程序这一层没有 | IV-O606 |
 | 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |
 | `PairLined` 与 HAProxy 接 nginx 使用的 `DeltaReuse` 是两条通用定理，没有合并 | IV-O602 |
@@ -246,6 +246,8 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还
 
 <a id="o604"></a>
 ## 十、IV-O604：响应生成来源的实现忠实性（IV-F603、IV-F604）
+
+**后续：** 这一节是迁移之前的分析。迁移已在 [`iv-xvi.md`](iv-xvi.md) 完成，下面表中“还缺什么”的各项由 IV-O606 承接。
 
 设 $Origin_{model}$ 是模型记录的生成来源，$Origin_{program}$ 是真实程序生成响应的因果来源，$Owner_{client}$ 是客户端认定的归属。本阶段证明了 $Origin_{model}=Owner_{client}$。$Origin_{program}=Origin_{model}$ 没有证明，是从 M1 走向 M2 的义务，长期保留在可信前提中。它不影响现有的 M1 定理。
 
