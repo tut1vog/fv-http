@@ -37,7 +37,7 @@
 | 实现差分语义库 DELTA-III-B（DELTA51–DELTA60） | 完成，结果 B：两个角色的拒绝与错误响应接入同一个联合执行，联合拒绝有可达见证；O32、O36 关闭，O31 以否定的答案关闭，O34 的模型一侧关闭。余下的部分登记为 DELTA-O37、DELTA-O38；分块的请求正文见 DELTA-III-C | `implementations/models/`、[`delta-iii-b.md`](delta-iii-b.md) |
 
 <!-- entry roadmap-done 2077 -->
-| 实现差分语义库 DELTA-III-C（DELTA61–DELTA70） | 完成，自评 A，待用户验收：分块的请求正文进入两个 nginx 角色的生命周期；内容位置的守恒；正文保持与请求方向的联合对应；正常、部分读取、拒绝与丢弃的见证。余下的部分登记为 DELTA-O39（响应方向与通信事实在新执行域上的陈述） | `implementations/models/`、[`delta-iii-c.md`](delta-iii-c.md) |
+| 实现差分语义库 DELTA-III-C（DELTA61–DELTA70） | 完成，结果暂定 A（DELTA-F20 整改待复验）：分块的请求正文进入两个 nginx 角色的生命周期；内容位置的守恒；正文保持与请求方向的联合对应；正常、部分读取、拒绝与丢弃的见证。余下的部分登记为 DELTA-O39（响应方向与通信事实在新执行域上的陈述） | `implementations/models/`、[`delta-iii-c.md`](delta-iii-c.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端没有模型（DELTA-O23）；安全证明交给 IV | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -58,7 +58,7 @@
 | 拒绝与错误响应（DELTA-III-B） | 模型允许一次拒绝，不表示程序在那里会拒绝：十条规则中三条依赖函数合同，一条为覆盖而放宽，其余多数只有阅读依据；除 `RfLine`（不可达）与 `RfBig`（可达）外，各条在联合执行中是否可达没有决定（DELTA-O37）。客户端用 HTTP/0.9 形式提出的请求，与源站的联合对应没有证明（DELTA-O38）。没有证明错误响应一定会给出。没有 HTTP/2、HTTP/3 只对固定的 nginx 构建成立。清单见 [`delta-iii-b.md`](delta-iii-b.md) 第二、八、九节 |
 
 <!-- entry limitations-scope 3507 -->
-| 分块的请求正文（DELTA-III-C） | 一般定理只有请求方向；响应方向、事务结算、因果与通信事实还没有在含分块正文的联合执行上陈述（DELTA-O39）。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14），字节总数有上限（DELTA-O13）。413 与 400 的条件是对源码的阅读，模型说的是允许，不是必然。限于默认的 `client_max_body_size` 与 `proxy_request_buffering`。没有证明正文最终会读完。以 SD 2.0 为基线，到它的映射不含分块正文；响应的来源取自模型中当前处理的请求，是使用映射的前提。清单见 [`delta-iii-c.md`](delta-iii-c.md) 第五、八、九节 |
+| 分块的请求正文（DELTA-III-C） | 一般定理只有请求方向；响应方向、事务结算、因果与通信事实还没有在含分块正文的联合执行上陈述（DELTA-O39）。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14），字节总数有上限（DELTA-O13）。413 与 400 的条件是对源码的阅读，模型说的是允许，不是必然。限于默认的 `client_max_body_size` 与 `proxy_request_buffering`。没有证明正文最终会读完。与客户端原始正文相同（`ChunkPass.body_kept`）还要求客户端发出的是一串严格文法下的消息；双方一致（`ChunkPass.body_agree`）不要求。以 SD 2.0 为基线，到它的映射不含分块正文；响应的来源取自模型中当前处理的请求，是使用映射的前提。清单见 [`delta-iii-c.md`](delta-iii-c.md) 第五、八、九节 |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应都没有模型（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，没有结论。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -260,7 +260,7 @@
 | `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息；数的上限 |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条同 `body_agree`；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
-| `NgxBodies.content_conserved`、`NgxBodies.class_came`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
+| `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
 | `NgxBodies.completed_none_pending`、`NgxBodies.content_whole`、`NgxBodies.abandoned_stays_pending`、`NgxBodies.content_bounded` | 读完则没有等待；程序持有的就是全部内容；停止之后等待的内容不再被取用；内容不超过 1 MiB | 同上 |
 | `NgxContent.content_at`、`NgxContent.reads_star`、`NgxContent.received_split` | 内容与它在连接上的位置；读取循环取到的恰好是越过的内容 | 只涉及字节 |
 | `NgxWire.wire_end`、`NgxWire.grammar_end` | 逐字节解码的结束与内容，就是整段解析与文法的结束与内容 | nginx 的数的上限；后一条排除块中单独的 CR |

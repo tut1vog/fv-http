@@ -160,24 +160,35 @@ Theorem chunk_normal : exists s, body_run cdc s /\ Finished Processed s. Proof. 
 Theorem chunk_discarded : exists s, body_run cdc s /\ Finished Discarded s. Proof. exact (whole_run Discarded). Qed.
 
 (** ** Read in part, and given up *)
+(** The octet 54 was taken, but it is the size of the chunk; 59 did not come,
+    and no event is of it.  Neither is content that is present, so neither has
+    a class. *)
+Definition Classless (s : st) (z : Z) : Prop := ~ RequestContentProcessed s 0 z /\ ~ RequestContentDiscarded s 0 z /\ ~ RequestContentPending s 0 z.
 Definition HalfRead (s : st) : Prop := exists o m0, Stopped s o /\ o_at o = Some m0 /\ in_chunks (o_c o) /\ s_got s = cpart /\ s_lives s = [] /\ s_wire s = [] /\ content_places m0 (s_got s) = [57; 58]%Z /\
-  RequestContentProcessed s 0 57 /\ RequestContentPending s 0 58.
+  (RequestContentProcessed s 0 57 /\ RequestContentPending s 0 58) /\ (Covered (s_octs s) 0 Processed 54 /\ Classless s 54) /\ Untaken s 0 59 /\ Classless s 59.
 Theorem to_half : exists s, csides cdc s0 s /\ HalfRead s.
 Proof.
   destruct (to_reader cpart Processed part_head) as (m0 & q & lh & tr & [A1 A2 A3 A4 A5 A6 A7 A8] & R).
   eexists. split.
   - eapply CsS; [exact (CsC _ _ _ _ (CsC _ _ _ _ R (one_part cpart m0 q lh tr Processed _ _ [] (to_k1 _ (or_intror (or_introl eq_refl))) eq_refl eq_refl (or_introl eq_refl))) (one_part cpart m0 q lh tr Processed _ _ _ to_kh eq_refl eq_refl (or_intror small_part)))|apply NGone; [reflexivity|exact (work_in _)]].
-  - do 2 eexists. split; [split; [reflexivity|split; [split; reflexivity|right; right; left; reflexivity]]|]. split; [reflexivity|]. split; [eexists; reflexivity|]. do 3 (split; [reflexivity|]). split; [exact (content_two _ _ A3 A2 (or_intror (or_introl eq_refl)))|]. split.
-    + exists 57%Z, 58%Z. split; [right; left; reflexivity|lia].
+  - match goal with |- HalfRead ?s => assert (Pr : forall z, ContentPresent s 0 z <-> In z [57; 58]%Z) end.
+    { intros z. rewrite <- (content_two _ cpart A3 A2 (or_intror (or_introl eq_refl))). apply present_in. eapply OfCur; [reflexivity|reflexivity|split; reflexivity|reflexivity|reflexivity]. }
+    do 2 eexists. split; [split; [reflexivity|split; [split; reflexivity|right; right; left; reflexivity]]|]. split; [reflexivity|]. split; [eexists; reflexivity|]. do 3 (split; [reflexivity|]). split; [exact (content_two _ _ A3 A2 (or_intror (or_introl eq_refl)))|].
+    assert (No : forall z, ~ In z [57; 58]%Z -> Classless _ z) by (intros z N; apply absent_no_class; rewrite Pr; exact N). split; [split|split; [split|split]].
+    + split; [apply Pr; cbn; auto|]. exists 57%Z, 58%Z. split; [right; left; reflexivity|lia].
+    + split; [apply Pr; cbn; auto|]. intros h (a & b & I & L). cbn in I. destruct I as [I|[I|[]]]; injection I as <- <- <-; lia.
+    + exists 54%Z, 57%Z. split; [left; reflexivity|lia].
+    + apply No. cbn. lia.
     + intros h (a & b & I & L). cbn in I. destruct I as [I|[I|[]]]; injection I as <- <- <-; lia.
+    + apply No. cbn. lia.
 Qed.
 Theorem chunk_partial : exists s, body_run cdc s /\ HalfRead s.
 Proof. destruct to_half as (s & R & H). exists s. split; [exact (csides_run _ _ _ (BdR0 _) R)|exact H]. Qed.
 (** Whatever happens then, the octet that waited is not consumed. *)
 Theorem half_for_ever s s' : HalfRead s -> goes cdc s s' -> RequestContentPending s' 0 58.
 Proof.
-  intros (o & m0 & St0 & A & _ & _ & Lv & _ & _ & _ & P) Go.
-  pose proof (abandoned_stays_pending cdc s s' o m0 58 St0 A Go) as X. rewrite Lv in X. exact (proj2 (proj2 X) P).
+  intros (o & m0 & St0 & A & _ & _ & Lv & _ & _ & (_ & P) & _) Go.
+  pose proof (abandoned_stays_pending cdc s s' o m0 58 St0 A Go) as X. rewrite Lv in X. exact (proj2 (proj2 (proj2 X)) P).
 Qed.
 
 (** ** A body that is no body *)

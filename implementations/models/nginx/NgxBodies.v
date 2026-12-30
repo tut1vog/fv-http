@@ -8,13 +8,19 @@
       if the body ended for it, it ended where the message ends;
     - [Ledger]: the events [Took] cover exactly the octets that the reader
       passed, and those of one request are all of one kind;
-    - [content_conserved]: each octet of content that came is processed,
-      discarded or pending, and only one of these; its classes are the events
-      of real steps.  What did not come has no class ([class_came]);
-    - [class_stays], [completed_none_pending], [abandoned_stays_pending]:
-      processed and discarded are for ever; a request that was read to its end
-      has nothing pending; if the reading stopped in the middle, what is
-      pending stays so;
+    - [ContentPresent]: the octet came and is content of the body.  Each of
+      the three classes has it as a part, so none can be had by a denial
+      alone;
+    - [content_conserved]: what is present is processed, discarded or pending,
+      and only one of these; [absent_no_class]: what is not present is none of
+      them.  So a place that did not come ([not_come_no_class]), an octet of
+      the chunk framing and a request without a body have no class.  The
+      events [Covered] are of octets, the framing included ([class_came]);
+    - [present_stays], [processed_stays], [discarded_stays],
+      [completed_none_pending], [abandoned_stays_pending]: processed and
+      discarded are for ever; a request that was read to its end has nothing
+      pending; if the reading stopped in the middle, what came and waits is
+      pending for ever, and nothing else becomes so;
     - [content_bounded]: the reader never holds more than 1 MiB of a chunked
       body;
     - [heads_run]: the head that the handler has is the head that was read.
@@ -307,13 +313,33 @@ Proof. induction 1 as [|s s' R IH S]; [exact ledger0|exact (ledger_client _ _ S 
 (** The places of the content that came, in the octets [W] of the request. *)
 Definition content_places (at0 : cst) (W : list Z) : list Z :=
   if chunked at0 then ContentOrigin d0 W (stands at0) (blen W) else PlainOrigin (stands at0) (Z.min (stands at0 + the_len at0) (blen W)).
+Lemma wire_rest W a : WireBytes W a (blen W) = skipn (Z.to_nat a) W.
+Proof. unfold WireBytes, BSC.seg. apply firstn_all2. rewrite length_skipn. unfold PL.blen. lia. Qed.
+Lemma places_grow at0 W d z : In z (content_places at0 W) -> In z (content_places at0 (W ++ d)).
+Proof.
+  unfold content_places. destruct (chunked at0).
+  - unfold ContentOrigin. rewrite !wire_rest, skipn_app, marks_app, spots_app. intros I. apply in_or_app. auto.
+  - unfold PlainOrigin. rewrite blen_app. pose proof (blen_pos d). set (m := Z.to_nat (Z.min (stands at0 + the_len at0) (blen W) - stands at0)). intros I.
+    replace (Z.to_nat (Z.min (stands at0 + the_len at0) (blen W + blen d) - stands at0)) with (m + (Z.to_nat (Z.min (stands at0 + the_len at0) (blen W + blen d) - stands at0) - m)) by (unfold m; lia). rewrite repeat_app, spots_app. apply in_or_app. auto.
+Qed.
 (** Request [n] has its body from [at0] on, and [W] came. *)
 Inductive BodyAt (s : st) (n : nat) (at0 : cst) (W : list Z) : Prop :=
 | OfLife l : nth_error (s_lives s) n = Some l -> at0 = l_at l -> W = got (c_ph (l_end l)) -> BodyAt s n at0 W
 | OfCur o : n = length (s_lives s) -> s_cur s = Some o -> with_body o -> o_at o = Some at0 -> W = got (c_ph (o_c o)) -> BodyAt s n at0 W.
-Definition RequestContentProcessed (s : st) (n : nat) (z : Z) : Prop := Covered (s_octs s) n Processed z.
-Definition RequestContentDiscarded (s : st) (n : nat) (z : Z) : Prop := Covered (s_octs s) n Discarded z.
-Definition RequestContentPending (s : st) (n : nat) (z : Z) : Prop := forall h, ~ Covered (s_octs s) n h z.
+(** At [z] there is an octet of the content of request [n], and it came. *)
+Definition ContentPresent (s : st) (n : nat) (z : Z) : Prop := exists at0 W, BodyAt s n at0 W /\ In z (content_places at0 W).
+(** No event is of [z].  This alone says nothing of [z]: it may not have come. *)
+Definition Untaken (s : st) (n : nat) (z : Z) : Prop := forall h, ~ Covered (s_octs s) n h z.
+Definition RequestContentProcessed (s : st) (n : nat) (z : Z) : Prop := ContentPresent s n z /\ Covered (s_octs s) n Processed z.
+Definition RequestContentDiscarded (s : st) (n : nat) (z : Z) : Prop := ContentPresent s n z /\ Covered (s_octs s) n Discarded z.
+Definition RequestContentPending (s : st) (n : nat) (z : Z) : Prop := ContentPresent s n z /\ Untaken s n z.
+Lemma body_at_one s n at0 W at1 W1 : BodyAt s n at0 W -> BodyAt s n at1 W1 -> at0 = at1 /\ W = W1.
+Proof.
+  assert (Lt : forall l, nth_error (s_lives s) n = Some l -> n < length (s_lives s)) by (intros l E; apply nth_error_Some; congruence).
+  intros [l E -> ->|o En E _ A ->] [l1 E1 -> ->|o1 En1 E1 _ A1 ->]; [|specialize (Lt _ E); lia|specialize (Lt _ E1); lia|]; rewrite E in E1; injection E1 as <-; [auto|]. rewrite A in A1. injection A1 as <-. auto.
+Qed.
+Lemma present_in s n at0 W z : BodyAt s n at0 W -> (ContentPresent s n z <-> In z (content_places at0 W)).
+Proof. intros B. split; [intros (a & V & B1 & I); destruct (body_at_one _ _ _ _ _ _ B B1) as (-> & ->); exact I|intros I; exists at0, W; auto]. Qed.
 Lemma covered_dec F n h z : Covered F n h z \/ ~ Covered F n h z.
 Proof.
   induction F as [|e F IH]; [right; intros (a & b & [] & _)|]. change (e :: F) with ([e] ++ F). rewrite covered_app. destruct IH as [IH|IH]; [auto|].
@@ -322,16 +348,19 @@ Proof.
   destruct Hd as [->|Hd]; [|right; intros (u & v & [I|[]] & _); injection I as -> _ _; destruct (Hd eq_refl)]. destruct (Z.le_gt_cases a z); [destruct (Z.lt_ge_cases z b); [left; exists a, b; split; [left; reflexivity|lia]|]|]; right; intros (u & v & [I|[]] & X); injection I as -> ->; lia.
 Qed.
 (** Conservation: of three, exactly one. *)
-Theorem content_conserved s n at0 W z : Run s -> BodyAt s n at0 W -> In z (content_places at0 W) ->
+Theorem content_conserved s n z : Run s -> ContentPresent s n z ->
   (RequestContentProcessed s n z /\ ~ RequestContentDiscarded s n z /\ ~ RequestContentPending s n z) \/ (~ RequestContentProcessed s n z /\ RequestContentDiscarded s n z /\ ~ RequestContentPending s n z) \/
   (~ RequestContentProcessed s n z /\ ~ RequestContentDiscarded s n z /\ RequestContentPending s n z).
 Proof.
-  intros R _ _. unfold RequestContentProcessed, RequestContentDiscarded, RequestContentPending. pose proof (le_one _ (ledger_run _ R) n) as One. destruct (covered_dec (s_octs s) n Processed z) as [P|P], (covered_dec (s_octs s) n Discarded z) as [D|D].
+  intros R Pr. unfold RequestContentProcessed, RequestContentDiscarded, RequestContentPending, Untaken. pose proof (le_one _ (ledger_run _ R) n) as One. destruct (covered_dec (s_octs s) n Processed z) as [P|P], (covered_dec (s_octs s) n Discarded z) as [D|D].
   - discriminate (One _ _ _ _ P D).
-  - left. split; [exact P|]. split; [exact D|]. intros X. exact (X _ P).
-  - right. left. split; [exact P|]. split; [exact D|]. intros X. exact (X _ D).
-  - right. right. split; [exact P|]. split; [exact D|]. intros [|]; assumption.
+  - left. split; [auto|]. split; [intros (_ & X); exact (D X)|]. intros (_ & X). exact (X _ P).
+  - right. left. split; [intros (_ & X); exact (P X)|]. split; [auto|]. intros (_ & X). exact (X _ D).
+  - right. right. split; [intros (_ & X); exact (P X)|]. split; [intros (_ & X); exact (D X)|]. split; [exact Pr|]. intros [|]; assumption.
 Qed.
+(** What is not there has no class. *)
+Theorem absent_no_class s n z : ~ ContentPresent s n z -> ~ RequestContentProcessed s n z /\ ~ RequestContentDiscarded s n z /\ ~ RequestContentPending s n z.
+Proof. intros N. split; [|split]; intros (X & _); exact (N X). Qed.
 Lemma body_at_form s n at0 W : Run s -> BodyAt s n at0 W -> exists c, Form at0 c /\ W = got (c_ph c).
 Proof.
   intros R B. pose proof (body_forms _ R) as Bo. destruct B as [l E -> ->|o -> E (H1 & H2) A ->]; [exists (l_end l); split; [exact (proj1 (bo_lives _ Bo _ (nth_error_In _ _ E)))|reflexivity]|].
@@ -343,9 +372,20 @@ Proof.
   intros R B C. pose proof (ledger_run _ R) as L. pose proof (body_forms _ R) as Bo. destruct B as [l E -> ->|o -> E X A ->]; [|exact (proj2 (le_cur _ L _ _ E X A) _ _ C)].
   assert (Y : exists h, Covered (s_octs s) n h z) by eauto. apply (le_life _ L _ _ E) in Y. destruct (bo_lives _ Bo _ (nth_error_In _ _ E)) as (F & [Wh|(v & P)]); [pose proof (proj1 (form_whole _ _ F Wh)); lia|]. unfold place in Y. rewrite P in Y. unfold stands in Y at 2. rewrite P in Y. destruct F as [v' P' Q| | |e _ _ _ G| |]; try congruence; [unfold stands in Y; rewrite <- Q, P in Y|]; lia.
 Qed.
+(** What is present came, and is behind the head. *)
+Theorem present_came s n at0 W z : Run s -> BodyAt s n at0 W -> ContentPresent s n z -> (stands at0 <= z < blen W)%Z.
+Proof.
+  intros R B P. apply (present_in _ _ _ _ _ B) in P. destruct (body_at_form _ _ _ _ R B) as (c & F & _).
+  assert (Lo : (0 <= stands at0)%Z) by (destruct F as [v P0 _|k _ _ X|? ? ? _ _ X _ _|? _ _ _ X|? _ _ _ X _ _ _|? ? ? _ _ X _ _ _]; [unfold stands; rewrite P0; lia|destruct (re_from _ _ X); lia|lia..]).
+  pose proof (blen_pos W). unfold content_places in P. destruct (chunked at0).
+  - unfold ContentOrigin in P. apply spots_in in P. rewrite marks_len, wire_rest, length_skipn in P. unfold PL.blen in *. lia.
+  - unfold PlainOrigin in P. apply spots_in in P. rewrite repeat_length in P. lia.
+Qed.
+Corollary not_come_no_class s n at0 W z : Run s -> BodyAt s n at0 W -> (blen W <= z)%Z -> ~ RequestContentProcessed s n z /\ ~ RequestContentDiscarded s n z /\ ~ RequestContentPending s n z.
+Proof. intros R B L. apply absent_no_class. intros P. pose proof (present_came _ _ _ _ _ R B P). lia. Qed.
 (** Of one request all that is taken is taken in one way. *)
 Theorem one_way s n z z' : Run s -> RequestContentProcessed s n z -> ~ RequestContentDiscarded s n z'.
-Proof. intros R P D. discriminate (le_one _ (ledger_run _ R) _ _ _ _ _ P D). Qed.
+Proof. intros R (_ & P) (_ & D). discriminate (le_one _ (ledger_run _ R) _ _ _ _ _ P D). Qed.
 (** Where the reader stands: it has all content before, none behind. *)
 Theorem pending_behind s o at0 z : Run s -> s_cur s = Some o -> with_body o -> o_at o = Some at0 -> in_chunks (o_c o) \/ by_length (o_c o) -> In z (content_places at0 (got (c_ph (o_c o)))) ->
   (RequestContentPending s (length (s_lives s)) z <-> (place (o_c o) <= z)%Z).
@@ -353,18 +393,22 @@ Proof.
   intros R E B A I J. destruct (le_cur _ (ledger_run _ R) _ _ E B A) as (D & _). specialize (D I z). destruct (body_at_form s (length (s_lives s)) at0 _ R (OfCur _ _ _ _ o eq_refl E B A eq_refl)) as (c & F & _).
   assert (Lo : (stands at0 <= z)%Z).
   { destruct (bo_late _ (body_forms _ R) _ E (proj1 B)) as (a & A' & F' & _). rewrite A in A'. injection A' as <-. destruct (form_low _ _ F' I) as (L1 & L2). unfold content_places in J. destruct (chunked at0); [apply origin_in in J; lia|]. unfold PlainOrigin in J. apply spots_in in J. lia. }
-  unfold RequestContentPending. split; [intros X; destruct (Z.lt_ge_cases z (place (o_c o))) as [L|G]; [|exact G]; destruct (proj1 D (conj Lo L)) as (h & Y); destruct (X h Y)|]. intros G h Y. assert (Z1 : exists h, Covered (s_octs s) (length (s_lives s)) h z) by eauto. apply D in Z1. lia.
+  assert (Pr : ContentPresent s (length (s_lives s)) z) by (do 2 eexists; split; [exact (OfCur _ _ _ _ o eq_refl E B A eq_refl)|exact J]).
+  unfold RequestContentPending, Untaken. split; [intros (_ & X); destruct (Z.lt_ge_cases z (place (o_c o))) as [L|G]; [|exact G]; destruct (proj1 D (conj Lo L)) as (h & Y); destruct (X h Y)|]. intros G. split; [exact Pr|]. intros h Y. assert (Z1 : exists h, Covered (s_octs s) (length (s_lives s)) h z) by eauto. apply D in Z1. lia.
 Qed.
 (** A request that was read to its end has nothing pending. *)
-Theorem completed_none_pending s n l z : Run s -> nth_error (s_lives s) n = Some l -> whole (l_end l) -> In z (content_places (l_at l) (got (c_ph (l_end l)))) -> ~ RequestContentPending s n z.
+Theorem completed_none_pending s n l z : Run s -> nth_error (s_lives s) n = Some l -> whole (l_end l) -> ~ RequestContentPending s n z.
 Proof.
-  intros R E Wh J P. pose proof (le_life _ (ledger_run _ R) _ _ E z) as D. destruct (bo_lives _ (body_forms _ R) _ (nth_error_In _ _ E)) as (F & _). assert (G : (stands (l_at l) <= z < place (l_end l))%Z); [|destruct (proj1 D G) as (h & X); exact (P h X)]. clear D P E.
+  intros R E Wh (J & P). apply (present_in _ _ _ _ _ (OfLife _ _ _ _ l E eq_refl eq_refl)) in J. pose proof (le_life _ (ledger_run _ R) _ _ E z) as D. destruct (bo_lives _ (body_forms _ R) _ (nth_error_In _ _ E)) as (F & _). assert (G : (stands (l_at l) <= z < place (l_end l))%Z); [|destruct (proj1 D G) as (h & X); exact (P h X)]. clear D P E.
   rewrite (place_whole _ Wh). destruct (form_low _ _ F (or_intror (whole_length _ Wh))) as (L1 & L2). rewrite (place_whole _ Wh) in *. destruct Wh as (W0 & p0 & x0 & Wh).
   unfold content_places in J. destruct F as [v Pv Q|k _ Pk _|W p x C Pk L Fi _|e _ Pe N _|k _ Pk _ _ _ _ _|W p x C Pk L Q L' _]; try congruence.
   - rewrite C in J. assert (Sp : stands (l_end l) = p) by (unfold stands; rewrite Pk; reflexivity). rewrite Sp in *. rewrite Pk in J, L2. cbn [got] in J, L2. destruct (content_app d0 W (stands (l_at l)) p (blen W)) as (_ & _ & O); [lia|lia|lia|]. rewrite Fi in O. rewrite O in J.
     apply in_app_or in J as [J|J]; [apply origin_in in J; lia|]. exfalso. unfold ContentOrigin in J. rewrite after_end_marks in J. destruct (spots_false _ _ _ J).
   - rewrite C in J. assert (Sp : stands (l_end l) = p) by (unfold stands; rewrite Pk; reflexivity). rewrite Sp in *. rewrite Pk in J. cbn [got] in J. unfold PlainOrigin in J. apply spots_in in J. rewrite repeat_length in J. unfold the_len in *. lia.
 Qed.
+(** So all its content was processed, or all was discarded. *)
+Corollary completed_taken s n l z : Run s -> nth_error (s_lives s) n = Some l -> whole (l_end l) -> ContentPresent s n z -> RequestContentProcessed s n z \/ RequestContentDiscarded s n z.
+Proof. intros R E Wh P. destruct (content_conserved _ _ _ R P) as [(X & _)|[(_ & X & _)|(_ & _ & X)]]; [auto..|]. destruct (completed_none_pending _ _ _ _ R E Wh X). Qed.
 (** The octets of the content are what the reader has. *)
 Theorem content_whole s l W p x : Run s -> In l (s_lives s) -> c_ph (l_end l) = PEnd (EAcc W p x) -> x = map (fun z => nth (Z.to_nat z) W 0%Z) (content_places (l_at l) W).
 Proof.
@@ -376,6 +420,27 @@ Qed.
 (** ** For ever *)
 Theorem class_stays s s' n h z : Cl s s' -> Covered (s_octs s) n h z -> Covered (s_octs s') n h z.
 Proof. intros S (a & b & I & X). destruct (client_onward _ _ _ S) as (_ & _ & _ & M). exists a, b. split; [exact (more_in _ _ _ M I)|exact X]. Qed.
+(** More octets of the request may come; what is content remains so. *)
+Lemma body_at_on s s' n at0 W : Cl s s' -> BodyAt s n at0 W -> exists d, BodyAt s' n at0 (W ++ d).
+Proof.
+  intros S [l E -> ->|o -> E (H1 & H2) A ->].
+  - exists []. rewrite app_nil_r. destruct (client_onward _ _ _ S) as (_ & (ls & L) & _). refine (OfLife _ _ _ _ l _ eq_refl eq_refl). rewrite L, nth_error_app1; [exact E|]. apply nth_error_Some. congruence.
+  - destruct S as [S|S|[(o1 & o' & E1 & E' & (Q1 & Q2 & Q3 & _ & Q5 & _)) _ _ _ _ Li _]|S|a b _ _ _ _ _ ->|s1 v kp bg at1 tb nx out g w t ls E0 F P -> ->].
+    1, 2: destruct S; cbn [s_cur s_lives] in *; try discriminate E; try (injection E as <-); cbn [o_hand o_left o_c o_at] in *; try discriminate H1; try discriminate H2.
+    all: try (exists []; rewrite app_nil_r; eapply OfCur; cbn [s_cur s_lives]; [reflexivity|first [reflexivity|eassumption]|split; first [reflexivity|assumption]|first [reflexivity|assumption]|reflexivity]; fail).
+    all: try (exists d; eapply OfCur; cbn [s_cur s_lives]; [reflexivity|reflexivity|split; reflexivity|exact A|cbn [o_c]; congruence]; fail).
+    + injection A as <-. exists []. rewrite app_nil_r. eapply OfLife; cbn [s_lives]; [rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity|reflexivity|reflexivity].
+    + exists []. rewrite app_nil_r. destruct (refuses_body_step cd _ _ _ _ _ q lh tr H) as (_ & G & _). eapply OfCur; cbn [s_cur s_lives]; [reflexivity|reflexivity|split; reflexivity|exact A|cbn [o_c]; symmetry; exact G].
+    + rewrite E in E1. injection E1 as <-. exists []. rewrite app_nil_r. apply (OfCur _ _ _ _ o'); [rewrite Li; reflexivity|exact E'|split; congruence|congruence|congruence].
+    + exfalso. destruct S; cbn in E; injection E as <-; discriminate H1.
+    + exfalso. cbn in E. injection E as <-. discriminate H1.
+Qed.
+Theorem present_stays s s' n z : Cl s s' -> ContentPresent s n z -> ContentPresent s' n z.
+Proof. intros S (a & W & B & I). destruct (body_at_on _ _ _ _ _ S B) as (d & B'). exists a, (W ++ d). split; [exact B'|exact (places_grow _ _ _ _ I)]. Qed.
+Corollary processed_stays s s' n z : Cl s s' -> RequestContentProcessed s n z -> RequestContentProcessed s' n z.
+Proof. intros S (P & C). split; [exact (present_stays _ _ _ _ S P)|exact (class_stays _ _ _ _ _ S C)]. Qed.
+Corollary discarded_stays s s' n z : Cl s s' -> RequestContentDiscarded s n z -> RequestContentDiscarded s' n z.
+Proof. intros S (P & C). split; [exact (present_stays _ _ _ _ S P)|exact (class_stays _ _ _ _ _ S C)]. Qed.
 (** The reading of the body stopped in the middle. *)
 Definition Stopped (s : st) (o : obj) : Prop := s_cur s = Some o /\ with_body o /\ (s_shut s = true \/ k_ling (s_ctl s) = true \/ k_gone (s_ctl s) = true \/ ended_short (o_c o)).
 Lemma stopped_step s s' o : Cl s s' -> Stopped s o -> exists o', Stopped s' o' /\ o_c o' = o_c o /\ o_at o' = o_at o /\ s_lives s' = s_lives s /\ forall n h z, Covered (s_octs s') n h z <-> Covered (s_octs s) n h z.
@@ -401,13 +466,15 @@ Proof.
 Qed.
 Inductive goes (s : st) : st -> Prop := Go0 : goes s s | GoS s1 s2 : goes s s1 -> Cl s1 s2 -> goes s s2.
 (** What was pending when the reading stopped is pending for ever, and no
-    content comes any more. *)
+    content comes any more: what had not come by then never gets a class. *)
 Theorem abandoned_stays_pending s s' o at0 z : Stopped s o -> o_at o = Some at0 -> goes s s' ->
-  let n := length (s_lives s) in let W := got (c_ph (o_c o)) in length (s_lives s') = n /\ BodyAt s' n at0 W /\ (RequestContentPending s n z -> RequestContentPending s' n z).
+  let n := length (s_lives s) in let W := got (c_ph (o_c o)) in length (s_lives s') = n /\ BodyAt s' n at0 W /\ (RequestContentPending s' n z <-> RequestContentPending s n z).
 Proof.
   intros X A G n W. assert (Y : exists o', Stopped s' o' /\ o_c o' = o_c o /\ o_at o' = o_at o /\ s_lives s' = s_lives s /\ forall n h z, Covered (s_octs s') n h z <-> Covered (s_octs s) n h z).
   { induction G as [|s1 s2 _ (o1 & X1 & C1 & A1 & L1 & O1) S]; [exists o; split; [exact X|]; repeat (split; [reflexivity|]); intros; reflexivity|]. destruct (stopped_step _ _ _ S X1) as (o2 & X2 & C2 & A2 & L2 & O2). exists o2. split; [exact X2|]. split; [congruence|]. split; [congruence|]. split; [congruence|]. intros n1 h z1. rewrite O2. apply O1. }
-  destruct Y as (o' & (E' & B' & _) & C' & A' & L' & O'). rewrite L'. split; [reflexivity|]. split; [refine (OfCur _ _ _ _ o' _ E' B' _ _); [rewrite L'; reflexivity|congruence|unfold W; congruence]|]. intros P h Y. apply O' in Y. exact (P h Y).
+  destruct Y as (o' & (E' & B' & _) & C' & A' & L' & O'). rewrite L'. split; [reflexivity|]. destruct X as (E & B & _).
+  assert (B1 : BodyAt s n at0 W) by exact (OfCur _ _ _ _ o eq_refl E B A eq_refl). assert (B2 : BodyAt s' n at0 W) by (refine (OfCur _ _ _ _ o' _ E' B' _ _); [rewrite L'; reflexivity|congruence|unfold W; congruence]). split; [exact B2|].
+  unfold RequestContentPending, Untaken. rewrite (present_in _ _ _ _ _ B1), (present_in _ _ _ _ _ B2). split; intros (I & P); (split; [exact I|]); intros h Y; apply O' in Y; exact (P h Y).
 Qed.
 
 (** ** The limit of the reader *)

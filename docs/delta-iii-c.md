@@ -12,7 +12,7 @@
 
 结论都是函数模型之间的，不是关于 C 程序的，也不是 SD 2.0 的安全结论。没有运行过真实软件。检查脚本是 `scripts/check-delta-i.sh`。
 
-自评 **A**，待用户验收。理由与余下的部分见[第九节](#delta70)。
+自评 **A**；用户 2026-12-30 暂定 A，整改 DELTA-F20 复验并且完整检查通过后正式确认。理由与余下的部分见[第九节](#delta70)。
 
 <a id="delta61"></a>
 ## 一、已有资产与缺口（DELTA61）
@@ -71,15 +71,19 @@ $$
 
 | 定理 | 内容 |
 | --- | --- |
-| `NgxBodies.content_conserved` | 每个已到达的内容位置恰好属于三类之一 |
-| `NgxBodies.class_came` | 取用或丢弃的位置都是已到达的。没有到达的内容不属于任何一类，既不算取用，也不算放弃 |
+| `NgxBodies.content_conserved` | 每个已到达的内容位置（`NgxBodies.ContentPresent`）恰好属于三类之一 |
+| `NgxBodies.absent_no_class` | 不是已到达的内容位置，三类都不属于 |
+| `NgxBodies.present_came`、`NgxBodies.not_come_no_class` | 已到达的内容位置在正文起点之后、收到的字节之内；所以没有到达的位置不属于任何一类，既不算取用，也不算等待或放弃 |
+| `NgxBodies.present_stays`、`NgxBodies.processed_stays`、`NgxBodies.discarded_stays` | 已到达、已处理、已丢弃，以后一直如此 |
 | `NgxBodies.pending_behind` | 等待中的，恰好是读取位置之后的内容 |
 | `NgxBodies.one_way` | 同一个请求的正文不会一部分交给处理函数、一部分丢弃 |
-| `NgxBodies.completed_none_pending`、`NgxBodies.content_whole` | 读完的请求没有等待中的内容；程序持有的正文就是全部内容位置上的字节 |
-| `NgxBodies.abandoned_stays_pending` | 读取停止之后（被拒绝、客户端离开、延迟关闭、已关闭），等待中的内容以后也不会被取用 |
+| `NgxBodies.completed_none_pending`、`NgxBodies.completed_taken`、`NgxBodies.content_whole` | 读完的请求没有等待中的内容，全部内容已处理或已丢弃；程序持有的正文就是全部内容位置上的字节 |
+| `NgxBodies.abandoned_stays_pending` | 读取停止之后（被拒绝、客户端离开、延迟关闭、已关闭），等待的内容就是停止时已到达而没有取用的那些：以后不会被取用，也不会增加 |
 | `NgxBodies.content_bounded` | 交给处理函数的内容不超过 1 MiB |
 
-三类由真实的步骤决定：`Processed` 与 `Discarded` 只由读取器与丢弃器的步骤写入，`Pending` 是已到达而没有这种记录。
+三类由真实的步骤决定：`Processed` 与 `Discarded` 需要读取器与丢弃器的步骤留下的记录，`Pending` 是已到达而没有这种记录。
+
+**三类都以内容位置存在为前提（DELTA-F20）。** 原来的 `Pending` 只说“没有取用的记录”，没有到达的位置也满足它，与本节的说法不符。现在三个谓词都含 `NgxBodies.ContentPresent`：这个请求的正文已经开始，并且这个位置是已收到的字节中的内容。单独的否定式保留为辅助谓词 `NgxBodies.Untaken`，它不说明位置存在。`Processed` 与 `Discarded` 也加上了这个前提，因为取用的记录 `NgxBodies.Covered` 是按字节写的，包含块大小与行尾：这些字节被取用，但不是内容，不属于三类中的任何一类。它们也不是没有来源的字节，记录仍在 `Covered` 中，`NgxBodies.class_came` 说明有记录的字节都已到达。
 
 `NgxChunk.body_text`、`NgxChunk.body_grows`：响应与连接的关系、通信事实的增长在新的执行上继续成立。拒绝正文之后的最终响应只能是相应的 400 或 413，并且连接不保持（`NgxChunk.Answers_error`）。
 
@@ -111,16 +115,23 @@ $$
 
 trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发。
 
-**条件**，都写在定理里：
+**两条定理的执行域不同（DELTA-F21）。** 条件都写在定理里：
 
-| 条件 | 含义 | 归属 |
+| 条件 | 含义 | `body_agree` | `body_kept` | 归属 |
+| --- | --- | --- | --- | --- |
+| `ChunkPass.Sent` 的第一部分 | 送往上游的请求带版本，不是 HTTP/0.9 形式 | 需要 | 需要 | DELTA-O38 |
+| 同上，`ReqMade.InDomain` | 送往上游的请求，头部能由严格的发送方写出 | 需要 | 需要 | DELTA-O14 |
+| 同上，`NgxHF.Short` | 写给源站的字节总数在 nginx 的计数范围内 | 需要 | 需要 | DELTA-O13 |
+| `ReqAgree.Contracts` | 两个角色的函数合同，与 DELTA-II-A 相同 | 需要 | 需要 | — |
+| 客户端的消息串 | 代理从客户端收到的**全部**字节，是一串严格文法下的消息的前面一段 | 不需要 | 需要 | DELTA-O14 |
+| 客户端一侧的 `NgxHF.Short` | 那一串消息的字节总数在计数范围内 | 不需要 | 需要 | DELTA-O13 |
+
+| 结论 | `body_agree` | `body_kept` |
 | --- | --- | --- |
-| `ChunkPass.Sent` 的第一部分 | 送往上游的请求带版本，不是 HTTP/0.9 形式 | DELTA-O38 |
-| 同上，`ReqMade.InDomain` | 请求头部能由严格的发送方写出 | DELTA-O14 |
-| `NgxHF.Short` | 字节总数在 nginx 的计数范围内 | DELTA-O13 |
-| `ReqAgree.Contracts` | 函数合同，与 DELTA-II-A 相同 | — |
+| 源站读到的请求就是代理写出的那个 | 有 | 有 |
+| 源站读到的正文就是客户端那条消息的正文 | 没有 | 有 |
 
-条件只约束**送往上游**的请求。被拒绝的、没有读完的请求不受约束，也留在执行里。
+所以 `body_agree` 只约束**送往上游**的请求：客户端的其他请求可以被拒绝、没有读完，或者不合文法。`body_kept` 另外约束客户端：没有读完的请求仍在它的域内，因为只要求收到的是前面一段；但只要客户端在这条连接上发过不合严格文法的字节，它就不适用，对这条连接上较早的请求也不给出结论。去掉这个条件归入 DELTA-O14。
 
 <a id="delta69"></a>
 ## 六、见证与历史回归（DELTA69）
@@ -128,7 +139,7 @@ trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发�
 | 见证 | 执行 |
 | --- | --- |
 | `NgxChunkNormal.chunk_normal` | 源站读完分块正文，交给处理函数，回答，保持连接 |
-| `NgxChunkNormal.chunk_partial`、`NgxChunkNormal.half_for_ever` | 内容两个字节，取用一个，一个等待，客户端离开；等待的那个以后也不会被取用 |
+| `NgxChunkNormal.chunk_partial`、`NgxChunkNormal.half_for_ever` | 内容两个字节，取用一个，一个等待，客户端离开；等待的那个以后也不会被取用。同一状态中，块大小的字节被取用而不属于任何一类，没有到达的位置没有记录，也不属于任何一类 |
 | `NgxChunkNormal.chunk_refused` | 块之后没有行尾：拒绝，回答 400，不保持连接 |
 | `NgxChunkNormal.chunk_discarded` | 处理函数不要正文，同样的字节全部归为丢弃，连接仍保持 |
 | `ChunkRun.chunk_exchange` | 联合执行：客户端分块发送，代理读完后以 `Content-Length: 2` 写出，源站读完并回答，代理转发，三段连接都保持。途中有一个非静止时刻 `ChunkRun.Between` |
@@ -174,13 +185,16 @@ trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发�
 
 **自评 A 的依据**：两个角色的分块正文都在生命周期之内；正常与部分执行都有可达见证；正文保持与请求方向的一般联合定理成立；原来的执行逐状态嵌入新的执行。DELTA-O33 建议关闭。没有计入的是 DELTA-O39：任务书要求的是请求方向，响应方向应在使用新执行域之前补上。
 
+**用户裁决（2026-12-30）：暂定 A。** 请求方向的一般定理满足本轮要求，DELTA-O39 不降低评级，由 DELTA-III-C2 处理。整改 F20（第三节）与 F21（第五节）已在本报告中；F22（旧执行域的包含关系）由 DELTA-III-C2 处理：第六节的历史回归只对 DELTA-II-A、II-B 的联合执行与单个角色成立，III-B 中双方都可以拒绝的联合执行是否包含在内，尚未核对。
+
 ### 给 IV 的接口
 
 | 需要 | 使用 |
 | --- | --- |
 | 源站读分块的步骤 | `NgxChunk.body_step`；源站角色 `NgxChunk.nginx_body` |
 | 某个状态下，正文读到哪里、内容有哪些位置 | `NgxChunk.place`、`NgxBodies.content_places` |
-| 三类内容 | `NgxBodies.RequestContentProcessed`、`NgxBodies.RequestContentDiscarded`、`NgxBodies.RequestContentPending` 与 `NgxBodies.content_conserved` |
+| 三类内容 | `NgxBodies.RequestContentProcessed`、`NgxBodies.RequestContentDiscarded`、`NgxBodies.RequestContentPending` 与 `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`；三者都含 `NgxBodies.ContentPresent`，可以单独使用 |
+| 被取用的字节，含分块的编码 | `NgxBodies.Covered`、`NgxBodies.class_came` |
 | 模型的解码与文法之间 | `NgxWire.wire_end`、`NgxWire.wire_exact`、`NgxWire.wire_open`、`NgxWire.grammar_end` |
 | 第 $n$ 个读完的请求在对端字节中的位置 | `ChunkReads.places`，对端可以是任何写出合法请求串的程序 |
 | 放弃 | `NgxBodies.abandoned_stays_pending`、`NgxProxyChunk.unread_unsent` |
