@@ -225,13 +225,15 @@ Qed.
 
 (** ** One index, one stream: the connection's own form *)
 
-Theorem one_way_pair p q m b t i1 i2 (c : list cev) :
-  In_ p q m b AtClient t i1 -> In_ p q m b AtServer t i2 -> xs c = t -> One_way c.
+(** Each end brings its own limits and budget: nothing here asks the two
+    to agree on them (F358). *)
+Theorem one_way_pair p1 q1 m1 b1 p2 q2 m2 b2 t i1 i2 (c : list cev) :
+  In_ p1 q1 m1 b1 AtClient t i1 -> In_ p2 q2 m2 b2 AtServer t i2 -> xs c = t -> One_way c.
 Proof.
   intros H1 H2 E w s s' fs fs' f f' j I1 I2 Es. rewrite E in I1, I2.
   destruct w.
-  - exact (one_way_in p q m b AtClient t i1 H1 s s' fs fs' f f' j I1 I2 Es).
-  - exact (one_way_in p q m b AtServer t i2 H2 s s' fs fs' f f' j I1 I2 Es).
+  - exact (one_way_in _ _ _ _ AtClient t i1 H1 s s' fs fs' f f' j I1 I2 Es).
+  - exact (one_way_in _ _ _ _ AtServer t i2 H2 s s' fs fs' f f' j I1 I2 Es).
 Qed.
 
 (** ** HS660's execution as a connection *)
@@ -251,7 +253,7 @@ Proof. apply lift_done_then. Qed.
 Theorem fit_one_way : One_way fit_c.
 Proof.
   destruct fit_reads_client as (i1 & H1). destruct fit_reads_server as (i2 & H2).
-  exact (one_way_pair _ _ _ _ _ _ _ _ H1 H2 fit_c_xs).
+  exact (one_way_pair _ _ _ _ _ _ _ _ _ _ _ _ H1 H2 fit_c_xs).
 Qed.
 
 (** [TRExact3.Full_frames] asks that no written unit is empty.  For any
@@ -317,7 +319,7 @@ Proof. apply lift_done_then. Qed.
 Theorem part_one_way : One_way part_c.
 Proof.
   destruct par_reads_client as (i1 & H1). destruct par_reads_server as (i2 & H2).
-  exact (one_way_pair _ _ _ _ _ _ _ _ H1 H2 part_c_xs).
+  exact (one_way_pair _ _ _ _ _ _ _ _ _ _ _ _ H1 H2 part_c_xs).
 Qed.
 
 Theorem part_full_frames : Full_frames part_c.
@@ -341,19 +343,20 @@ Proof.
   exact (src3_core part_c s R part_full_frames part_one_way part_done_then).
 Qed.
 
-(** ** Stage B cannot declare, stage C can
+(** ** Stage B is not told the lane is over; stage C is
 
-    In SD 2.0's own terms: at B the lane is ended by the writer and the
-    reader may **not** declare the message whole, because it has not taken
-    it; at C it may.  The writer's FIN is not the declaration's ground. *)
-Theorem stage_b_cannot_declare :
+    [HFXH3End.CEnd] is the transport telling the reader that the half it
+    reads is over and taken; [Can_end] is its condition.  At B that
+    condition fails and at C it holds. **This is not the same as being
+    unable to declare**: see the next section. *)
+Theorem stage_b_no_end_notice :
   exists s, XRun par_b s /\ ~ Can_end s (AtClient, 0).
 Proof.
   eexists. split; [apply xgo_ok; vm_compute; reflexivity|].
   intros (_ & _ & _ & E). vm_compute in E. discriminate E.
 Qed.
 
-Theorem stage_c_can_declare :
+Theorem stage_c_end_notice :
   exists s, XRun par_c s /\ Can_end s (AtClient, 0).
 Proof.
   eexists. split; [apply xgo_ok; vm_compute; reflexivity|].
@@ -377,7 +380,7 @@ Proof. apply lift_xs. Qed.
 Theorem mix_one_way : One_way mix_c.
 Proof.
   destruct mix_reads_client as (i1 & H1). destruct mix_reads_server as (i2 & H2).
-  exact (one_way_pair _ _ _ _ _ _ _ _ H1 H2 mix_c_xs).
+  exact (one_way_pair _ _ _ _ _ _ _ _ _ _ _ _ H1 H2 mix_c_xs).
 Qed.
 
 Theorem mix_full_frames : Full_frames mix_c.
@@ -410,7 +413,7 @@ Proof. apply lift_xs. Qed.
 Theorem cut_one_way : One_way cut_c.
 Proof.
   destruct cut_reads_client as (i1 & H1). destruct cut_reads_server as (i2 & H2).
-  exact (one_way_pair _ _ _ _ _ _ _ _ H1 H2 cut_c_xs).
+  exact (one_way_pair _ _ _ _ _ _ _ _ _ _ _ _ H1 H2 cut_c_xs).
 Qed.
 
 Theorem cut_full_frames : Full_frames cut_c.
@@ -444,4 +447,118 @@ Proof.
   split.
   - intros (_ & E & _). vm_compute in E. discriminate E.
   - intros (_ & _ & E & _). vm_compute in E. discriminate E.
+Qed.
+
+(** ** An early declaration is still a run (F357)
+
+    [HFXH3End.CS_done] asks only that the declaring end is alive.  So the
+    HTTP reader may declare a message whole where the transport has told
+    it nothing - at stage B, with a DATA frame still unread, and on
+    HS666's cancelled lane.  HF keeps that ability on purpose
+    ([HFXH3End.done_anywhere]). *)
+Theorem declare_needs_only_life s w i : x_live s w = true -> CStep s (CDone w i) s.
+Proof. exact (CS_done s w i). Qed.
+
+(** Such a declaration is a legal connection, holding the same octets. *)
+Lemma early_done_run t s w i :
+  XRun t s -> x_live s w = true ->
+  CRun (map CX t ++ [CDone w i]) s /\ xs (map CX t ++ [CDone w i]) = t.
+Proof.
+  intros R L. destruct (xrun_c _ _ R) as (CR & E).
+  assert (CR2 : CRun (map CX t ++ []) s) by now rewrite app_nil_r.
+  destruct (done_anywhere (map CX t) [] s s w i CR CR2 L) as (D1 & D2).
+  split; [exact D1|]. rewrite D2, app_nil_r. exact E.
+Qed.
+
+(** And it is exactly what [HFXH3End.Prompted] forbids: no [CEnd] came
+    before it. *)
+Lemma early_done_not_prompted t w i : ~ Prompted (map CX t ++ [CDone w i]).
+Proof.
+  intros P. specialize (P w i (map CX t) [] eq_refl).
+  apply in_map_iff in P as (x & E & _). discriminate E.
+Qed.
+
+(** Stage B: the reader is told nothing ([stage_b_no_end_notice]) and
+    declares anyway.  Whether that early declaration is a desync is for
+    SD 2.0's frozen definition to say - this file does not judge it. *)
+Theorem stage_b_early_done :
+  exists s, CRun (map CX par_b ++ [CDone AtClient 0]) s
+    /\ xs (map CX par_b ++ [CDone AtClient 0]) = par_b
+    /\ ~ Prompted (map CX par_b ++ [CDone AtClient 0]).
+Proof.
+  destruct (xgo ist0 par_b) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  assert (R : XRun par_b s) by exact (xgo_ok _ _ G).
+  assert (L : x_live s AtClient = true) by (vm_compute in G; injection G as <-; reflexivity).
+  destruct (early_done_run _ _ AtClient 0 R L) as (D1 & D2).
+  exists s. split; [exact D1|]. split; [exact D2|apply early_done_not_prompted].
+Qed.
+
+(** HS666's cancelled lane, the same way: the server can declare the
+    request whole on stream 0 although it stopped reading it. *)
+Theorem cut_zero_early_done :
+  exists s, CRun (map CX cut_t ++ [CDone AtServer 0]) s
+    /\ xs (map CX cut_t ++ [CDone AtServer 0]) = cut_t
+    /\ ~ Prompted (map CX cut_t ++ [CDone AtServer 0]).
+Proof.
+  destruct (xgo ist0 cut_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  assert (R : XRun cut_t s) by exact (xgo_ok _ _ G).
+  assert (L : x_live s AtServer = true) by (vm_compute in G; injection G as <-; reflexivity).
+  destruct (early_done_run _ _ AtServer 0 R L) as (D1 & D2).
+  exists s. split; [exact D1|]. split; [exact D2|apply early_done_not_prompted].
+Qed.
+
+(** ** [Full_frames] comes from the domain after all (F358)
+
+    Every writing step of [HFXH3Plays.Out] asks [HFXH3Units.read_unit] to
+    succeed on the text it writes, and [HFXH3Units.unit_nonempty] says no
+    read succeeds on no octets.  So a compliant end never writes an empty
+    unit, and the side condition needs no new premise on the domain. *)
+Lemma out_says_nonempty p q m b w t o :
+  Out p q m b w t o -> forall i x, In x (said w i t) -> fst x <> [].
+Proof.
+  induction 1 as [|t o sid txt ty O IH R En|t o sid txt c e' O IH El R Up
+                  |t o sid txt blk sec fs e' O IH K R Ps Em|t o sid txt f O IH N R
+                  |t o sid txt f O IH R|t o sid txt ty O IH R En|t o sid txt f e' O IH Dl R Rs
+                  |t o sid txt u O IH N1 N2|t o op j O IH|t o e O IH Q];
+    intros i x I; try (cbn [said flat_map] in I; contradiction);
+    rewrite said_app in I; apply in_app_or in I as [I|I]; try (exact (IH i x I));
+    cbn [said flat_map app] in I.
+  - destruct (same_side w w && (sid =? i)); cbn in I; [|contradiction].
+    destruct I as [<-|[]]. cbn [fst]. intros ->. exact (unit_nonempty _ _ _ _ R).
+  - destruct (same_side w w && (sid =? i)); cbn in I; [|contradiction].
+    destruct I as [<-|[]]. cbn [fst]. intros ->. exact (unit_nonempty _ _ _ _ R).
+  - destruct (same_side w w && (sid =? i)); cbn in I; [|contradiction].
+    destruct I as [<-|[]]. cbn [fst]. intros ->. exact (unit_nonempty _ _ _ _ R).
+  - destruct (same_side w w && (sid =? i)); cbn in I; [|contradiction].
+    destruct I as [<-|[]]. cbn [fst]. intros ->. exact (unit_nonempty _ _ _ _ R).
+  - destruct (same_side w w && (sid =? i)); cbn in I; [|contradiction].
+    destruct I as [<-|[]]. cbn [fst]. intros ->. exact (unit_nonempty _ _ _ _ R).
+  - contradiction.
+  - contradiction.
+  - contradiction.
+  - contradiction.
+  - destruct e as [v k txt u fs| | | | | | | | ]; cbn [said flat_map] in I; try contradiction.
+    cbn [quiet] in Q. destruct (same_side v w); [discriminate Q|cbn in I; contradiction].
+Qed.
+
+Theorem full_frames_from_fit t s c1 b1 d1 e1 (c : list cev) :
+  H3Fit t s c1 b1 d1 e1 -> xs c = t -> Full_frames c.
+Proof.
+  intros F E w i x I. rewrite E in I.
+  destruct (ft_client _ _ _ _ _ _ F) as ((pc & qc & oc & Oc) & _).
+  destruct (ft_server _ _ _ _ _ _ F) as ((ps & qs & os & Os) & _).
+  destruct w.
+  - exact (out_says_nonempty _ _ _ _ _ _ _ Oc i x I).
+  - exact (out_says_nonempty _ _ _ _ _ _ _ Os i x I).
+Qed.
+
+(** So the four per-execution checks above are consequences of the domain
+    alone, and [TRExact3.Full_frames] is no longer an extra assumption. *)
+Theorem domain_gives_full_frames :
+  Full_frames fit_c /\ Full_frames part_c /\ Full_frames mix_c /\ Full_frames cut_c.
+Proof.
+  split; [destruct fit_is_a_pair as (s & F); exact (full_frames_from_fit _ _ _ _ _ _ _ F fit_c_xs)|].
+  split; [destruct par_is_a_pair as (s & F); exact (full_frames_from_fit _ _ _ _ _ _ _ F part_c_xs)|].
+  split; [destruct mix_is_a_pair as (s & F); exact (full_frames_from_fit _ _ _ _ _ _ _ F mix_c_xs)
+         |destruct cut_is_a_pair as (s & F); exact (full_frames_from_fit _ _ _ _ _ _ _ F cut_c_xs)].
 Qed.
