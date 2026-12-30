@@ -137,3 +137,6 @@
 | `HYJoint.direct1_input` | 读取归属、唯一生成来源及延伸保持 | G4 双端子域 |
 | `HYJoint.direct2_input` | 从同一执行恢复请求、决定与交付 | 流 1，第 8 步前缀 |
 | `HYJoint.direct3_input` | 逐次恢复本地决定，核对双端消息 | 双流子域中的生成事件 |
+
+<!-- entry results-proved 1718 -->
+- 空闲标记后即使再有零消费的 Pass，也可从全部到达恢复生成时输入（`HYIdleStep.at_generation`、`HYIdleStep.nonquiet`）。见[生成时重新取证](hf-y-entry.md)。

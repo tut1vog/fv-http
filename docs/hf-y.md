@@ -21,7 +21,7 @@
 |HFY15|预算域任意前缀成立，终局条件下恢复旧预算|HYSettings.budget_prefix、restore|stages、abort_live、remembered、restarted|固定控制流，缺完整重启执行|部分完成|
 |HFY16|任意双端 slice 恢复相应版本输入和生成事实|HYJoint.direct1_input、HYJoint.direct2_input、HYJoint.direct3_input|HYJoint.timeout_choice、HYJoint.two_sources|各角色仅接入部分义务，未覆盖完整清单|部分完成|
 |HFY17|三种双端执行和两种双连接执行存在|HYJoint.witnesses、HYJoint.proxy_output|HYJoint.equal_content、HYJoint.normal_two、HYJoint.local_instances|固定实例和业务配置，缺一般跨跳时效与错绑排除|部分完成|
-|HFY18|所有 Idled 前缀恢复，间隔无 Take/Pass 则重算输入|HYIdle.recover_idle、HYIdle.before_answer|initial_blank、HY408Run.two_times|空行联合排除限连接起点|部分完成|
+|HFY18|任意 XRun 的 Idled 与同号回答间隔均可重算未读输入|HYIdle.recover_idle、HYIdleStep.at_generation|HYIdle.initial_blank、HYIdleStep.in_flight、HYIdleStep.nonquiet|空行联合排除限连接起点|部分完成|
 |HFY19|固定 GET 七步的两种解释与字段复验|HY408Audit.changed、HY408Run.timer|old_fields、HY408Run.revised|单槽时钟与媒体契约，未覆盖其他角色义务|部分完成|
 |HFY20|任意字节满足严格前提当且仅当严格解析恰好消耗|HYSend.character、ows、chunks|cases、same_chunks、framing_only|未实现实际压缩变换|部分完成|
 |HFY21|原 408 在新增字段入口被排除，修订后恢复双宽松|HY408Audit.changed|revised_desync、arrival_alone|固定 HSD 解释场景，未导入开放 PR|已通过|

@@ -29,7 +29,7 @@
 |[#1035](https://github.com/tut1vog/fv-http/pull/1035)|`2b0cbe4dc344ee1be15bd6e10ba79f7ebb54ed6f`|[fast](https://github.com/tut1vog/fv-http/actions/runs/52703507220)|
 |[#1037](https://github.com/tut1vog/fv-http/pull/1037)|`cac989a1783e47f28fa8f86b1fe602c434cde1d9`|[fast](https://github.com/tut1vog/fv-http/actions/runs/52704235022)|
 
-本入口的 SHA 与 CI 见所在 PR。Rocq 9.3.0 本地分阶段通过 HF 7376、SD 765、SD2-XA、HS 3040、IV 1779、DELTA 780。累计检查 191 个理论声明与 14 个实现桥接声明均闭合，含复核已有定理。复现时在仓库工具链下运行以下命令。
+本入口的 SHA 与 CI 见所在 PR。Rocq 9.3.0 本地分阶段通过 HF 7376、SD 765、SD2-XA、HS 3040、IV 1779、DELTA 780。累计检查 196 个理论声明与 14 个实现桥接声明均闭合，含复核已有定理。复现时在仓库工具链下运行以下命令。
 
 ```sh
 dune build theories/HYJoint.vo implementations/delta/HYFork.vo implementations/models/joint/EarlyRun.vo
@@ -45,3 +45,9 @@ rocq c -R _build/default/theories FvHttp /tmp/CheckJoint.v
 ```
 
 [累计验收](hf-y.md) 记录分项限制。草稿的完整 PR 检查、land 与合入后的实现层检查均未运行。
+
+## 生成时重新取证
+
+`HYIdleStep.at_generation` 消去 `HYIdle.before_answer` 的 quiet 前提。任意 XRun 中 Idled 到同号 XsAnswer 的间隔，生成前输入恰为标记前未读输入拼上间隔内各次到达。`halted_event` 从步骤规则推出 Halted 保持，且 XsPass 只能零消费。`halted_gap` 将单步结论推广到整个间隔。`nonquiet` 给出确实带有这种 Pass 的联合执行，所以原 quiet 前提严格收窄适用域。`in_flight` 在修订 408 上恢复请求首字节和本次 Answers。是否准许此时答复仍由超时解释决定。
+
+补充复现用 `dune build theories/HYIdleStep.vo`，再将上面检查命令的 HYJoint 换成 HYIdleStep。
