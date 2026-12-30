@@ -122,3 +122,6 @@
 
 <!-- entry results-proved 1715 -->
 - HTTP/1.1 的严格客户端可发送含可选空白和分块扩展的请求。组合编码的分帧和实际变换须分开验证（`HYSend.cases`、`HYSend.framing_only`）。见[发送范围](hf-y-send.md)。
+
+<!-- entry results-proved 1716 -->
+- 分块响应的末块写出、写方结束、读尽和接受可以分别核对。给定定长见证的同一读入前缀，任何可解析的完成都恰好再用两字节（`HYBoundary.same_input`）。见[响应与边界](hf-y-response.md)。
