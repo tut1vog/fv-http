@@ -1,6 +1,6 @@
 # HF-Y 累计验收
 
-[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
 
 |编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
 |---|---|---|---|---|---|
@@ -27,6 +27,6 @@
 |HFY21|原 408 在新增字段入口被排除，修订后恢复双宽松|HY408Audit.changed|revised_desync、arrival_alone|固定 HSD 解释场景，未导入开放 PR|已通过|
 |HFY22|存在同冻结提取不同生成来源的两次执行|HYStream3.same_extraction|pair 0、pair 4|固定双流次序，沿用 XH3.h3_safe|已通过|
 |HFY23|IV949 的任意追加保持请求 0 与正文区间|IVDelta.HYFork.refine|IVDelta.HYFork.fork 复用与关闭|Paced 游标，具体应用调用须另证|已通过|
-|HFY24|DELTA|—|—|首个不同决定|开放|
+|HFY24|DELTA46 存在同状态两种直接后继，保持代理与响应观察|DMJoint.EarlyRun.early_split、DMJoint.EarlyRun.replay_fork|关闭对丢弃读尽|指定 POST，非任意实现模拟|已通过|
 
 独立扩展 HFY25（列表字段跨跳）与 HFY26（缓存并发）均开放。
