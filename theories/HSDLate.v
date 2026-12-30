@@ -10,7 +10,9 @@
       server ([XsArrive]) after the decision and before the 408 is made.
       It is a run of HF ([late_xrun]) in both domains ([late_trace]), and
       a frozen desync ([late_desync1]): the arrival is not a read, so the
-      408 is still made for no request.
+      408 is still made for no request.  The 408 says [Connection: close],
+      and the run ends with the server's own close ([XsShut], RFC 9112
+      §9.6), as HSD-F09 asks of such a run.
     - [ZRuleAt]: the same rule as [HSDInterp.ZRule] with the point of
       judgement moved to the making of the response: nothing unread then.
     - [late_zrule]: [late_] is refused by [ZRule ZNone] ([S₂] at the
@@ -31,7 +33,7 @@ Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 
 (** ** The run *)
-Definition late_ : list xev := [XcStart 0 qa ga 0; XcWrite ga; XsTake 0 (Idled (B "GET")) 0 0 Halted true; XsArrive ga; XsAnswer 0 [late_g] true; XsWrite late_t; XcArrive late_t; XcRead 0 late_r 0 (len late_t) true MClosed].
+Definition late_ : list xev := [XcStart 0 qa ga 0; XcWrite ga; XsTake 0 (Idled (B "GET")) 0 0 Halted true; XsArrive ga; XsAnswer 0 [late_g] true; XsWrite late_t; XcArrive late_t; XcRead 0 late_r 0 (len late_t) true MClosed; XsShut].
 
 Theorem late_run : exists b, XRun cl2 origin_idle late_ b.
 Proof.
@@ -54,6 +56,8 @@ Proof.
   step_ (XcRead 0 late_r 0 (len late_t) true MClosed).
   { apply (step_std cl2 origin_idle); [vm_compute; lia|]. apply rstep_std.
     match goal with |- RStep ?h ?r ?c ?d (?k, ?s) _ _ => refine (h_read h r c d k s qa [] late_r _ [] CClose _ _ _ _ _ _) end; [left; reflexivity|reflexivity|exact Cs|vm_compute; reflexivity|split; [apply Nat.ltb_lt|apply Nat.leb_le]; vm_compute; reflexivity|exists []; vm_compute; reflexivity]. }
+  step_ XsShut.
+  { split; [|split; [vm_compute; reflexivity|]]. all: try (split; [|split; [exists []; vm_compute; reflexivity|exact (fin_same _ _ _ _)]]). all: try discriminate. all: try exact I. all: cbn; try discriminate; try exact I; try tauto. }
   match goal with R : XRun _ _ _ ?b |- _ => exists b; exact R end.
 Qed.
 Lemma late_xrun : XRun cl2 origin_idle late_ (replay late_).
@@ -84,7 +88,7 @@ Definition ZRuleAt (z : zchoice) (t : list xev) : Prop := forall n e j, nth_erro
 Definition AdmitAt (L : lvl) (z : zchoice) (cx : choice) c d t : Prop := Base L c d t /\ ZRuleAt z t /\ CRule cx t.
 
 Lemma late_answers n j gs w : nth_error late_ n = Some (XsAnswer j gs w) -> n = 4 /\ j = 0.
-Proof. intros N. do 8 (destruct n as [|n]; [cbn in N; try discriminate N; injection N as <- _ _; split; reflexivity|]). destruct n; discriminate N. Qed.
+Proof. intros N. do 9 (destruct n as [|n]; [cbn in N; try discriminate N; injection N as <- _ _; split; reflexivity|]). destruct n; discriminate N. Qed.
 
 Theorem late_zrule : ~ ZRule ZNone late_.
 Proof.
