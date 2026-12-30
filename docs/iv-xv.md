@@ -189,7 +189,7 @@
 
 | 内容 | 编号 |
 | --- | --- |
-| 一条连接上请求的总字节数、响应正文的长度（`RespAgree.sized_step`） | DELTA-O13-B 至 O13-D |
+| 响应正文的长度（`RespAgree.sized_step`）。连接总字节数的两个前提已删除（DELTA-O13-B、O13-C） | DELTA-O13-D |
 | 源站拒绝请求之后的执行（DELTA-III-B 的见证）还没有完整的 SD 2.0 判定，见第九节 | IV-O603、DELTA-F16 |
 | 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |
@@ -225,7 +225,7 @@ DELTA-O23（客户端没有模型）在本阶段的执行域内由第二步完�
 ### 还留下什么
 
 - **源站一侧的同名条件也已消除。** 它原来在 DELTA 的源站角色 `RespAgree.sized_step` 中，由 DELTA-O13 用同样的方法删去（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。这个角色还留有响应正文长度的上限。
-- **客户端发出的总字节数的上限也已消除。** 它原来是 `Domain_w` 的第二部分，由 DELTA-O13-C 删去：代理移交给处理函数的请求都按长度读，这由代理的执行推出（`FrontReads.fitting_proxy`），不是新的前提。旧的执行域推出新的（`ClientRun.domain_was`），`WholeSafe.whole_safe` 的文字没有改。
+- **客户端发出的总字节数的上限也已消除。** 它原来是 `Domain_w` 的第二部分，由 DELTA-O13-C 删去：代理移交给处理函数的请求都按长度读，这由代理的执行推出（`FrontReads.fitting_proxy`），不是新的前提。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。旧域的完整定义与包含证明在 `implementations/pair/WholeBefore.v`（DELTA-F25），`WholeBefore.whole_safe_before_O13BC` 给出旧域上的安全推论。`WholeSafe.whole_safe` 的文字没有改。
 - 还留下的数值条件只有源站响应正文的长度（DELTA-O13-D）。错误响应的长度（DELTA-O13-E）只出现在拒绝请求的定理中，不在本阶段的执行域里。
 
 <a id="o603"></a>
@@ -265,5 +265,6 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还
 | IV1240 | `implementations/lifecycle/WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600） |
 | IV1241–IV1243 | `implementations/lifecycle/BodyCount.v` | 正文在哪里结束；正在读的请求（IV-O600） |
 | IV1244 | `NgxReadsAs.v`（DELTA 的 `origin_hand`） | 源站手里的请求，不带计数的条件 |
+| — | `WholeBefore.v` | 删除两个总字节数上限之前的执行域，包含关系与旧域上的安全推论（DELTA-F25） |
 
 所有结果都封闭，没有 `Admitted`，没有公理。
