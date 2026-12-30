@@ -130,7 +130,7 @@ Proof.
   - intros c m u E. destruct c; [|destruct x; discriminate E]. destruct x; try discriminate E; injection E as <- <-.
     + destruct H as [Q|[(<- & <-)|(_ & N & L)]]; [discriminate Q|left; split; [reflexivity|]; exists (length z), false; auto|]. destruct x'; [| | |destruct (N eq_refl)].
       * right. split; [reflexivity|]. exists z'. split; [reflexivity|exact L].
-      * left. split; [reflexivity|]. exists (length z'), false. auto.
+      * left. split; [reflexivity|]. exists (length z'), false. split; [reflexivity|]. split; [exact L|discriminate].
       * left. split; [reflexivity|]. exists (length z'), true. split; [reflexivity|]. split; [exact L|discriminate].
     + destruct H as [Q|[(<- & <-)|(Q & _)]]; try discriminate Q. left. split; [reflexivity|]. exists (length z), true. auto.
 Qed.

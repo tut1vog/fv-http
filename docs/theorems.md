@@ -4207,13 +4207,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `DeltaPend.no_desync_g` | 没有 SD 2.0 失步，含总长未知与被放弃的请求 | `Laid_g`，以及部分读取的对应、关闭之后不再写出 |
+| `DeltaPend.no_desync_g` | 没有 SD 2.0 失步，含总长未知与被放弃的请求 | `Laid_g`；请求方向部分读取的对应（`Ask`）；响应方向部分读取的对应（`Rsp`）；关闭发送方向之后不再写出请求字节（`Stop`） |
+| `DeltaPend.four_places`、`DeltaPend.given_up`、`DeltaPend.closed_sends_none` | 四个位置依次不减；放弃生成之后已生成的位置不变，关闭之后已写出的位置不变 | 同上；一个时刻只有一个发送进度 |
 | `DeltaPend.places_in_order`、`DeltaPend.under_not_read` | 已消费、已写出、已生成、最终确定依次不减；被放弃的请求没有被读作完整 | 同上 |
 | `DeltaPend.laid_embeds`、`DeltaPend.did_embeds_h`、`DeltaPend.no_desync_before` | 原有的事实、行为与无失步结论是其中一种情形 | `Laid` |
 | `DeltaPend.did_g_more`、`DeltaPendTab.asked_up` | 历史延伸时，已登记的行为与请求保持 | 事实增加；表只增不改 |
 | `DeltaPendTab.table_laid_g` | 有序且只增不改的表满足 `Laid_g` | `Sound_w`、`On_w` |
 | `DeltaPendWit.unknown_reached`、`DeltaPendWit.over_there`、`DeltaPendWit.cut_there` | 总长未知的状态可达，并有三种后续：两种不同的总长，以及放弃 | 具体执行 |
 | `DeltaPendWit.no_length` | 在那个时刻登记任何总长，都与其中一种后续矛盾 | 同上 |
+
+## 分块请求 IV-XIV-D2-A（IV1053–IV1062）
+
+见 [`iv-xiv-d2.md`](iv-xiv-d2.md)。条件“域内”指 `DeltaChunkSafe.Cwide`，都在函数模型上，带 IV-XIV-B 的可信前提；分块请求是连接上的最后一个请求。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaChunkOut.out_whole`、`DeltaChunkOut.no_end_before`、`DeltaChunkHead.chunk_message` | HAProxy 写出的内容写完时恰好是一个请求，写完之前任何前段都不是 | 头部记录符合语法，由 `DeltaChunkRead.chunk_good` 给出 |
+| `DeltaChunkRun.read_whole` | nginx 读完时，HAProxy 已写完，全部字节已到达，内容对应 | 域内 |
+| `DeltaChunkContent.follows`、`DeltaChunkContent.content_same` | 交出的内容是已读内容的前段；nginx 读完时与 HAProxy 从客户端读到的相同 | 域内 |
+| `DeltaChunkSafe.c_laid`、`DeltaChunkSafe.c_places` | 事实满足 `Laid_g`；四个位置依次不减 | 域内 |
+| `DeltaChunkSafe.chunk_no_desync` | HAProxy 到 nginx 一跳，以及转发与回传的归属，没有 SD 2.0 失步 | 域内；客户端的请求方向不作结论 |
+| `DeltaChunkSafe.c_embeds`、`DeltaChunkSafe.c_deeds_before` | IV-XIV-B 的历史是其中一种情形，行为相同 | `DeltaAnySafe.Wide` |
+| `DeltaChunkAll.c_octet`、`DeltaChunkAll.chunk_took`、`DeltaChunkAll.chunk_half`、`DeltaChunkAll.chunk_behalf` | 写出的每个字节、每次读取与转发关系都有登记的行为 | 域内 |
+| `DeltaChunkWit.both_ways` | 末尾没有决定的中间状态可达，有读完与被放弃两种后续 | 具体执行 |
 
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
@@ -4335,6 +4351,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `WholeWit.open_whole` | 客户端只有响应前五个字节的执行 | 具体执行 |
 | `WholeWit.whole_two`、`WholeWit.whole_sharp`、`PairSafe.two_sharp` | 两次交换的执行；多算一个字节的归属就构成失步 | 具体执行 |
 
+## 实现差分语义库 DELTA-III-B（DELTA51–DELTA60）
+
+见 [`delta-iii-b.md`](delta-iii-b.md)。函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；错误响应的长度有上限；函数合同 |
+| `RefusedReads.refused_shape` | 源站从不因请求行的语法或版本拒绝代理的请求；错误响应按代理的方法定界，总有头部 | `ReuseAgree.Domain`；函数合同 |
+| `RefusedRun.refused_history`、`RefusedRun.refused_run_agrees` | 源站拒绝代理写出的合法请求，代理读完错误响应并转发 | 具体执行 |
+| `BothRefuse.wide_split` | 双方都可拒绝的执行，在上游连接上与代理没有拒绝的某个执行相同；或者客户端有过 HTTP/0.9 形式的请求 | 函数合同 |
+| `BothRefuse.both_agree`、`BothRefuse.both_placed` | 响应的一致性与拒绝的定位在这个更大的集合上成立 | 同上；`ReqAgree.Reach` |
+| `NgxProxyWide.wide_good`、`NgxProxyWide.wide_source` | 代理拒绝时，请求、上游尝试与响应来源的守恒继续成立 | 代理的可达状态 |
+| `NgxProxyWide.refusal_local`、`NgxProxyWide.refused_tail` | 代理的拒绝恰好给出一个自己的响应，不接触服务器；之后不再读入请求 | 同上 |
+| `NgxInst.one_state`、`NgxInst.next_state`、`NgxInst.response_started` | 请求实例的四种状态恰好一种成立；状态的先后；每个响应都属于已有的实例 | 前一条任意状态 |
+| `NgxLook.refusal_looks`、`RefusedLook.open_look`、`RefusedLook.joint_look` | 拒绝那一步里解析器看到了哪里，以及它是代理哪个请求的哪一段 | 后一条在 `ReuseAgree.Domain` 内 |
+| `RefusedLook.nine_ends`、`RefusedReads.origin_not_nine` | HTTP/0.9 形式的请求的终点；代理写出的请求不会被读成这种形式 | 前者无另外条件 |
+| `NgxProxyVersions.proxy_refuses`、`NgxProxyVersions.proxy_nine`、`NgxProxyVersions.proxy_ten`、`NgxProxyVersions.proxy_ten_kept` | 代理的拒绝、HTTP/0.9 形式与 HTTP/1.0 的见证 | 具体执行，单个角色 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -4349,6 +4383,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSTrip.trip_no_read` | 只拿到一部分报文的服务端取不走任何请求，载体里没有接收方报文 | `HFDuplex.trip_cut_request` |
 | `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
 | `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
+
+## 实现差分语义库 DELTA-III-C（DELTA61–DELTA70）
+
+见 [`delta-iii-c.md`](delta-iii-c.md)。函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；源站的函数合同；上游名不为空 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；代理的函数合同；客户端的字节是严格文法下的一串消息；数的上限 |
+| `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
+| `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
+| `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
+| `NgxBodies.completed_none_pending`、`NgxBodies.content_whole`、`NgxBodies.abandoned_stays_pending`、`NgxBodies.content_bounded` | 读完则没有等待；程序持有的就是全部内容；停止之后等待的内容不再被取用；内容不超过 1 MiB | 同上 |
+| `NgxContent.content_at`、`NgxContent.reads_star`、`NgxContent.received_split` | 内容与它在连接上的位置；读取循环取到的恰好是越过的内容 | 只涉及字节 |
+| `NgxWire.wire_end`、`NgxWire.grammar_end` | 逐字节解码的结束与内容，就是整段解析与文法的结束与内容 | nginx 的数的上限；后一条排除块中单独的 CR |
+| `ChunkReads.places` | 角色读完的第 $n$ 个请求就是对端第 $n$ 条消息，边界与内容相同 | 对端的字节是合法请求串的前面一段；函数合同；数的上限 |
+| `NgxChunk.body_old`、`NgxProxyChunk.old_is_body`、`ChunkPass.old_pair_is_body` | 原来的执行都在新的执行中，状态相同 | 无另外条件 |
+| `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits` | 分块进、定长出、应答返回的完整通信，满足上面各定理的条件 | 具体执行 |
+| `ChunkRun.half_proxy`、`NgxChunkNormal.chunk_normal`、`NgxChunkNormal.chunk_partial`、`NgxChunkNormal.chunk_refused`、`NgxChunkNormal.chunk_discarded` | 中途放弃、读完、部分读取、拒绝、丢弃的见证 | 具体执行，单个角色 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -6097,6 +6150,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXConform.h2_both` | HTTP/2 两个方向都解释一致 | 两端 `H2Conforms` |
 | `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms`（弱于 RFC 对阻塞流的要求，合规请用 `HFXBudget.H3Budgeted`） |
 | `HFXConform.agree_without_delivery` | 解释一致而尚未交付任何字段的执行前缀 | 实例；不涉及最终交付 |
+## SD-2.1-B1：HTTP/2 响应的来源与使用
+
+见 [`sd2-1-b1.md`](sd2-1-b1.md)。
+
+- `TRSpots.spots_core`、`TRSpots.spots_desync`：任意连接的事实加上逐八位组的来源与使用之后，冻结核心与冻结失步定义仍等价；与协议版本无关。
+- `TRMade2.plus_exact`、`TRMade2.sound_verdict`：HTTP/2 的任意执行；两端的帧一致时只剩 `TRMade2.Astray`。
+- `TRMade2.lift_run`、`TRMade2.either_way`：每条连接都能配上任意来源；只换来源登记，归属就可以由对变错。
+- `TRMade2.uncrossed`、`TRMade2.strict_exact`：流身份与来源、使用的关系；把流当作归属声明是可选的加强性质，仍是同样的五项核心。
+- `TRTurn2.behaves_turn`、`TRMade2Ex.conform_quiet`：按规则运行的服务器不会在读到请求之前作答；两端按规则运行时，SD 2.0 总判为没有失步。
+- `TRMade2.same_rule`、`TRMade2.own_fine`：新旧提取判定相同的充分条件。
 
 ## 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92）
 
@@ -6126,6 +6189,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDOne.v`
 
 `events`、`std_run`、`one_shape`、`Src1`、`Desync1`、`one_core`、`one_sourced`、`one_asked`、`desync1_is`、`run_core`、`rfc_core`、`both_core`、`keep_core`、`should_core`。
+## SD-2.1-B2：响应来源跨代理的保持
+
+见 [`sd2-1-b2.md`](sd2-1-b2.md)。
+
+- `TRMade1.plus_exact`、`TRMade1.desync_is`、`TRMade1.either_way`：HTTP/1.1 上逐八位组的来源与使用；只换来源登记，归属就可以由对变错。
+- `TRRelay.relay_exact`、`TRRelay.relay_is`：代理两侧的核心与失步等价；失步是某条连接自己的失步，或取材错误。
+- `TRRelay.chain_right`、`TRRelay.chain_there`：没有失步时，已有的来源与取材记录指向正确的客户端请求，并且不取自已知没有来源的内容；不推出来源存在。
+- `TRRelay.detour_seen`：两个错误不会相互抵消。
+- `TRRelay.lent_same`：带授权的失步就是未授权取材的失步。
+- `TRRelay.starts_enough`、`TRPassEx.tail_lost`：按响应起点判断何时足够，以及不够的见证。
+- `TRPass.lift_pair`、`TRPass.turns_right`：HF 的代理执行可配任意来源；实现方要证明的义务。
+- `TRPassEx.no_wire_judge`：只看各条连接的任何判定都不能代替来源记录。
 
 ## HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98）
 
@@ -6144,6 +6219,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDIdle.v`
 
 `rfc_path`、`stray_xrun`、`stray_jrun`、`stray_both`、`stray_rfc`、`stray_desync1`、`stray_not_core`、`idle_verdict`。
+## SD-2.1-C：三种版本统一接口与九种代理组合
+
+见 [`sd2-1-c.md`](sd2-1-c.md)。
+
+- `TRLink.link_exact`、`TRLinks.nine_exact`：任意两种连接之间的代理执行，以及三种版本的九种组合，核心成立当且仅当没有失步。
+- `TRLink.link_source`、`TRLink.no_record_no_word`：记录齐全时来源存在且正确；没有记录时什么也不能判出。
+- `TRLink.link_all`：各条连接的执行按任何次序交织，都包括在内。
+- `TRLink.desync_stays`、`TRLink.link_settled`：前缀保持。
+- `TRLinkNine.nine_seen`、`TRLinkNine.nine_unseen`：每种组合上的七种执行；只看连接的判定不能代替来源记录。
+- `TRLinkOld.old_kept`、`TRLinkOld.new_only`、`TRLinkOld.nine_old`：与 SD 2.0 的差别只在来源与使用；裁决相同的条件。
+- `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
+- `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
+- `TRLinkDuty.duties_exact`、`TRLinkDuty.spans_enough`、`TRLinkDuty.lent_is_on`：实现方的义务；来源可按区间登记；授权是输入。
 
 ## HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108、HFX118–HFX119）
 
@@ -6188,6 +6276,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXBudgetEx.good_client_budgeted`、`HFXBudgetEx.good_server_budgeted` | 有使用动态表的执行满足加强条件 | 实例 |
 | `HFXBudgetEx.old_condition_is_weaker` | 有执行满足 `H3Conforms`，而取任何数都不满足加强条件 | 实例 |
 | `HFXBudgetEx.early_static_needed` | 两条事件相同、只有次序不同的执行：其余义务以同样的数都成立，只有 `EarlyStatic` 在一条中成立、在另一条中不成立（HFX129） | 实例 |
+### `theories/HSDIdle2.v`
+
+`fine_u`、`why_len`、`late2_text`、`idle2_run`、`idle2_xrun`、`idle2_jrun`、`idle2_no_refusal`、`idle2_both`、`idle2_rfc`、`idle2_desync`、`idle2_desync1`、`idle2_not_core`、`idle2_unread`、`idle2_fields`、`idle2_verdict`。
 
 ## HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117）
 
@@ -6237,6 +6328,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXGrowFrame.right_octets`、`HXGrowFrame.finish_octets`、`HXGrowFrame.no_false_close` | 标签一致时，它就是八位组实际结束的方式 | 前两条要求响应规则取标准值；后两条要求执行属于 `SRun` |
 | `HXGrowFrame.seen_length`、`HXGrowFrame.seen_close`、`HXGrowFrame.finish_unseen` | 已生成、已写出、对端已看到结束三者的关系 | 无 |
 | `HXGrowFrameEx.closing_run`、`HXGrowFrameEx.closing_only`、`HXGrowFrameEx.mislabelled` | 定长响应发送后关闭，标签仍是定长；误标的执行不属于 `SRun` | 全部标准规则的实例 |
+### `theories/HSDClose.v`
+
+`closed_run`、`idle2_open`、`closed_shut`、`closed_end`、`closed_no_refusal`、`closed_trace`、`closed_both`、`closed_rfc`、`closed_desync`、`closed_desync1`、`closed_not_core`、`closed_answers`、`closed_zero`、`closed_not_client`、`closed_zadmit`、`closed_zcounter`、`closed_verdict`。
 
 ## HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131）
 
@@ -6264,6 +6358,65 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXMade3.own_heard` | 响应写在自己请求的流上，且生成时已读到该请求，则写出前已读到该流的请求；逆命题不成立 | `Own_stream`、`Grounded` |
 | `HXMade3.unread_not_own` | 该流什么都没读到时，写在其上的响应不是为该流的请求生成的 | `Grounded` |
 | `HXMade3Ex.ahead_all`、`HXMade3Ex.both_all` | 同一连接事件下三种来源都可达 | 实例 |
+| `HXMade3Put.placed` | 响应可以在指定的位置生成 | 服务器那时仍在运行；每一帧属于已生成的响应 |
+| `HXMade3Put.grounded_run`、`HXMade3Put.grounded_iff`、`HXMade3Put.grounded_lanes` | 满足 `Grounded` 的执行存在，当且仅当每一帧写出之前已读到其响应所为的请求 | 无 |
+| `HXMade3Put.grounded_blind`、`HXMade3Put.grounded_no_wire_source` | 要求 `Grounded` 时，连接事件仍不能确定来源 | 帧非空 |
+## HTTP/3 直连早答
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYDirect3.from_frame` | 从帧恢复决定和本地输入 | 带策略的连接执行 |
+| `HFYLocal.suffix_independent` | 两次决定的全部分量相等 | 同环境、策略、目标和本地历史 |
+| `HYDirect3.independent_wrong` | 独立早答仍可错源 | 两个已解码请求 |
+| `HYInterpret.interpretation`、`HYInterpret.zero_interpretation` | 修订 408 保留原解释矩阵，区分只收到和已使用 | HSD 两等级，含零输入三种解释 |
+| `HYUse.at_decision` | SD 2.1-A 的 Right 等价于生成时的策略来源与当时已经开始的请求相符 | 直连执行，按生成序号索引 |
+| `HYUse.use_contrast` | 错源响应被使用和未使用的判定不同 | 流 0，偏移 8，实际 WTake |
+| `HYStream3.same_extraction` | 生成来源不同，冻结观察相同 | 固定双流次序 |
+## H1 与 H2 的增量发送和决定
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HFYUpload.fixed_fork`、`HFYUpload.chunk_fork` | 同一前缀续接不同正文或取消 | 单发送槽位 |
+| `HFYHead.head_independent` | H1 早答与操作不变 | 同策略、环境、序号和请求头 |
+| `HFYWire2.suffix2` | H2 决定不变 | 同策略、环境、流及已解码消息前缀 |
+## 空闲 408
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYIdle.recover_idle`、`HYIdle.before_answer` | 从本次连接重算两次输入 | 第二项中间无 Take 或 Pass |
+| `HYIdle.initial_blank` | 从连接开始的全空行输入只能为空 | 联合严格发送 |
+| `HY408Audit.changed` | 原见证被字段检查排除，修订后两方宽松时通过 | 单个 GET 和固定媒体契约 |
+### `theories/HSDZero.v`
+
+`head_crlf`、`req_crlf`、`octets_crlf`、`octets_split`、`texts_rest`、`texts_no_crlf`、`blank_crlf_head`、`take_parts`、`take_at_boundary`、`idled_nothing`、`idled_zero_wait`、`idled_taken`、`zero_idled_iff`、`admit_idled_iff`、`safe_idled_iff`。
+## HTTP/1.1 接收
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HFYConsume.balance` | 四队列字节串守恒 | 有序接收路径 |
+| `HFYConsume.closed` | 关闭后无新提交 | 终止式关闭 |
+### `theories/HSDLate.v`
+
+`late_run`、`late_xrun`、`late_no_refusal`、`late_trace`、`late_desync`、`late_desync1`、`late_answers`、`late_zrule`、`late_zrule_at`、`late_admit_at`、`late_not_admit`、`at_counter`、`at_weaker`。
+### `theories/HSDUnasked.v`
+
+`nonempty_len`、`removelast_snoc_len`、`ent_snoc`、`ent_snoc_any`、`take_none`、`spos_take`、`removelast_snoc_ge`、`got_mono`、`bi_fresh`、`bi_server`、`enter_client`、`run_bi`、`told_in`、`back_snoc`、`rest_some`、`unasked_idled`、`idled_not_tunnel`、`switch_not_idled`、`idled_no_back`、`idled_no_unasked`、`idled_no_da_none`、`znone_no_unasked`、`admitz_no_unasked`。
+## HTTP/3 接收完成
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYBasis3.immutable` | 后续事件不改变声明时证据 | 流 0 的声明 |
+| `HYReceive3.back_projection` | 用核验位恢复旧观察 | 静态表逐段处理 |
+| `HYBlocked3.log_paths` | 插入后仍须解码，取消无法完成 | 单动态段 |
+### `theories/HSDBound.v`
+
+`begun_snoc`、`run_texts`、`req_empty`、`passed_empty`、`seq_cut`、`req_self`、`passed_self`、`reads_self_reading`、`at_mode`、`len_concat`、`skipn_cons_nth`、`boundary_here`、`in_removelast`、`skipn_same`、`run_boundary`。
+## 关停与设置
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYBye.separation` | 在途 GOAWAY 可违反发送单调性 | H2 单元执行 |
+| `HYSettings.restore` | 恢复完成域预算 | 默认起点和终局义务 |
 ### `theories/HSXTile.v`
 
 `rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。
@@ -6271,6 +6424,45 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXMixed.v`
 
 `nf_octets`、`mix_run`、`mix_out`、`mix_said`、`mix_cmeth`、`mix_lengths`、`mix_dirq_same`、`mix_dirr_same`、`mix_hq_bw`、`mix_hr_bw`、`mix_tabs`、`mix_keys`、`mix_keys_r`、`mix_dirq_normal`、`mix_dirr_normal`、`mix_xf_wf`、`mix_xf_normal`、`mix_xf_safe`、`mix_xf_not_viol`、`mix_rows`、`mix_jrun`、`mix_srv_reads`、`mix_buffers`、`mix_tiles`。
+### `theories/HSDHead.v`
+
+`head8_run`、`head8_xrun`、`head8_refusal`、`head8_trace`、`g8_framed`、`head8_desync`、`head8_desync1`、`head8_no_idle`、`firstn_some`、`head8_zrule`、`head8_idled`、`head8_strict`、`head8_admitz`、`head8_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8c_run`、`head8c_xrun`、`head8c_refusal`、`head8c_close408`、`head8c_says_close`、`head8c_trace`、`gc_framed`、`head8c_desync`、`head8c_desync1`、`head8c_zrule`、`head8c_idled`、`head8c_strict`、`head8c_admitz`、`head8c_admit`、`close_counter`、`common_counter`、`common_close`。
+### `theories/HSDHead2.v`
+
+`hu_split`、`why9_len`、`t9_text`、`head9_run`、`head9_xrun`、`head9_refusal`、`head9_close408`、`head9_trace`、`g9_framed`、`head9_desync`、`head9_desync1`、`head9_not_core`、`head9_zrule`、`head9_idled`、`head9_strict`、`head9_admitz`、`head9_admit`、`head9_fields`、`head9_end`、`head9_verdict`、`s2_counter9`。
+### `theories/HSDSent.v`
+
+`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`。
+## 端点与中继的执行证据
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYJoint.direct1_input` | 读取归属、唯一生成来源及延伸保持 | G4 双端子域 |
+| `HYJoint.direct2_input` | 从同一执行恢复请求、决定与交付 | 流 1，第 8 步前缀 |
+| `HYJoint.direct3_input` | 逐次恢复本地决定，核对双端消息 | 双流子域中的生成事件 |
+## HTTP/1.1 与 HTTP/2 应用交接
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYHandoff.local_one` | 从生成前缀恢复请求头和策略结果 | XRun 同步调用 |
+| `HYHandoff.local_two` | 从生成前缀恢复解码字段段和决定 | WRun 单初始字段段 |
+| `HYHandoff.fork_one` | 两种续接共享决定，固定策略排除换源 | 首个 POST 和固定环境 |
+## HF-Y 联合执行
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYGroups.unique` | 每个响应组的首次生成及决定唯一 | 同一策略、环境、流与组号 |
+| `HYArchive.recover` | 恢复按序请求和未完成前缀 | 四队列接收执行 |
+| `HYSequence.rebuild_all` | 保留双向区间与实际归属 | 按序完成且重建满足旧步骤 |
+| `HYRelease.safe` | 声明有据并满足 Prompted | 单响应本地检查路径 |
+| `HYSignals.safe_retry` | 明确拒绝下保持未处理与新尝试身份 | 已送达的保证、处理记录与连接执行 |
+| `HYResume.bound` | 同字段块在新连接重发 | 拒绝后选择重发 |
+| `HYBlank.all_idle` | 任意联合空闲标记前没有未读输入 | 严格 H1 客户端 |
+| `HY408Joint.timed` | 生成和读取分开判断 | 修订七步执行 |
+| `HYGzip.separation` | 有效 gzip 加分块仍超出严格发送域 | 单个存储块 |
+| `HYRoles.direct` | 三种双端检查子域均可达 | 固定配置 |
+| `HYRoles.intermediaries` | 代理与跨版网关的双连接证据 | 固定程序与配置 |
+| `HYRows.audit` | 两流两端日志满足 completed_set | 同一静态压缩通信 |
 ### `theories/HSXJoin.v`
 
 `schain_sum`、`stiles_first`、`stiles_cons`、`stiles_fin`、`recs_schain`、`recs_sfin`、`recs_slen`、`recs_stiles`、`spans_from_stiles`、`tilings_agree`、`forall_from_nth`、`nth_error_lt`、`nth_firstn_some`、`replies_len`、`replied_nonempty`、`replies_texts`、`srv_texts_tile`、`settled_of_done`、`settled_attrib`、`first_settled`、`two_settled`。
@@ -6398,6 +6590,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
+### `theories/HSH3Early.v`
+
+`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
+### `theories/HSH3Made.v`
+
+`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`、`HSH3Made.ahead_not_in_domain`、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
