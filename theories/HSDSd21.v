@@ -26,8 +26,14 @@
     - [s21_need]: on that same wire run, with one octet used, a wrong
       source with the use as filed, and a right source with a wrong use,
       are each an SD 2.1 desync; the right registration is none.  So the
-      wire run does not decide SD 2.1, and neither premise can go
-      ([TRMade1.either_way] in general).
+      wire run does not decide SD 2.1, and with the other premise kept,
+      dropping either one does not keep the YES ([TRMade1.either_way] in
+      general).  It does not say that either premise is needed for no
+      desync: [s21_cells], [s21_both_off] (HSD-F21): source 1 with use 1
+      is no desync though the use is not as filed.  The source may name a
+      request that is registered and not yet written.
+    - [s21_agree] (HSD-F22): on the premises of [s21_safe] SD 2.0 and SD 2.1
+      both say no desync, and so agree there.
 
     SD 2.0's verdicts are not changed.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -155,4 +161,23 @@ Proof.
   - exists (zt 0 1). split; [exact (zt_run 0 1 ltac:(lia) ltac:(lia))|]. split; [apply zt_conn|]. split; [exact (zt_turn 1)|]. split; [|split; [exists 0, 1; apply zt_takes; auto|apply zt_is; lia]].
     intros U. apply (s21_safe cz dz _ _ (zt_run 0 1 ltac:(lia) ltac:(lia))) in U; [|rewrite zt_conn; exact z_zrule|rewrite zt_conn; exact z_h1|exact (zt_turn 1)]. apply U. apply zt_is; lia.
   - exists (zt 0 0). split; [exact (zt_run 0 0 ltac:(lia) ltac:(lia))|]. split; [apply zt_conn|]. split; [exact (zt_turn 0)|]. split; [exact (zt_filed 0)|]. rewrite (zt_is 0 0 ltac:(lia) ltac:(lia)). tauto.
+Qed.
+
+(** HSD-F21: all four registrations of the one used octet of [head8z].  A
+    desync exactly where source and use differ; source 1 with use 1 is no
+    desync, though neither names the request the client filed it for. *)
+Corollary s21_cells : forall src j, src < 2 -> j < 2 -> (Desync_on (pledge1 (std dz) cz dz (zt src j)) <-> src <> j).
+Proof. exact zt_is. Qed.
+Corollary s21_both_off : RRun (std dz) cz dz (zt 1 1) (replay head8z) /\ ~ Used_as_filed (zt 1 1) /\ (exists p n, Takes (zt 1 1) p n) /\ ~ Desync_on (pledge1 (std dz) cz dz (zt 1 1)).
+Proof.
+  split; [exact (zt_run 1 1 ltac:(lia) ltac:(lia))|]. split; [|split; [exists 0, 1; apply zt_takes; auto|rewrite (zt_is 1 1 ltac:(lia) ltac:(lia)); tauto]].
+  intros U. destruct (U 0 1 (proj2 (zt_takes _ _ _ _) (conj eq_refl eq_refl))) as (a & z & f & s & I & _). rewrite zt_conn in I. vm_compute in I. destruct I as [E|[]]. discriminate E.
+Qed.
+
+(** HSD-F22: on the premises of [s21_safe] both versions say no desync, so
+    there they agree. *)
+Corollary s21_agree c d rt b : RRun (std d) c d rt b -> ZRule ZNone (TRMade1.conn rt) -> H1 (TRMade1.conn rt) -> Made_in_turn rt -> Used_as_filed rt ->
+  ~ D c d (TRMade1.conn rt) /\ ~ Desync_on (pledge1 (std d) c d rt) /\ (D c d (TRMade1.conn rt) <-> Desync_on (pledge1 (std d) c d rt)).
+Proof.
+  intros R Z H M U. pose proof (s2_h1_run _ _ _ _ (xrun_of _ _ _ _ R) Z H) as O. pose proof (s21_safe _ _ _ _ R Z H M U) as N. tauto.
 Qed.
