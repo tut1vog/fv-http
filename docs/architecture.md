@@ -354,6 +354,7 @@ flowchart TD
 
 | HF 的 Expect 列表读法 ⇄ HS 的整值读法（HS-IV-C3-C） | 已证：整值蕴涵列表（`HSBridge.expects_continue_list`）、反向不成立（`HSBridge.expects_continue_list_strict`）、按列表读法的发送方义务严格更强（`HSBridge.expect_send_ok_l_stronger`）、两条见证分类不变（`HSBridge.msg_exp_breaks_expect_obligation_l`、`HSBridge.msg_exp_c_meets_expect_obligation_l`）、强化域上 NO 的继承（`HSBridge.hs_norm_expect_l_no`） | `theories/HSBridge.v` | §10.1.1 的发送时序义务与内容存在性对应（HS-D2、HS-O19） |
 | HS 的观察 ⇄ SD-II 的联合安全性质（HS-IV-C3-C） | 已证：规范域的观察对响应方向完全盲（`HSBridge.npi_response_blind`） | `theories/HSBridge.v` | 带响应字节的执行语义（HS-D5）、写方类的对应（HS-D6），与 SD-II-D 的 U8 同一件事 |
+| 带拒绝的 nginx 接 nginx 执行 ↔ 原来的执行（DELTA-III-A） | 一般定理，两个方向：原来的执行都在其中；其余的归结到原来的执行加一个最后的响应 | `Refused.old_is_wide`、`Refused.joint_split`、`Refused.refused_at`、`RoleEnds.closed_stays`、`RoleEnds.reuse_ends`、`PartAll.part_every`；见证 `EarlyRun.early_answer`、`NgxRefuseNormal.refused_400` | 建立在 DELTA-II-B 的执行域之上，见 [`delta-iii-a.md`](delta-iii-a.md) |
 
 | HF 的客户端字节刻画 ⇄ HS 的发送方类（HS-IV-D） | 已证：该刻画上的 NO（`HSOct.hs_octet_no`）、HS 严格写方类落在其中（`HSOct.xw_octets`）、前缀自由（`HSOct.octet_one_cut`）、与 H1-v2 两向不可比（`HSOct.h1v2_not_octets`、`HSOct.octets_not_h1v2`）、不包含在规范发送方域里（`HSOct.octets_not_spec_sends`） | `theories/HSOct.v` | `SpecSends ⊆ OctetSender`（HS-O26，需要语法反演）、接收方条件与 `HFServerRead.ServerSays` 的比较（HS-O27）、从 `HFDuplex.Trip` 提取（HS-D6d） |
 
