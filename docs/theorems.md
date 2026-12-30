@@ -6074,6 +6074,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaBack.straight_back` | 满足差分条款 `Straight` 的代理执行满足 SD-2.0 的归还条件 `TRPairs.GivenBack` | HF-X 代理执行，任意代理程序 |
 | `DeltaFollow.follow_on`、`DeltaFollow.follow_shows` | 实现继续运行时，同一条执行延伸到后一状态；写出、到达、已读请求与正在读的位置都等于 HAProxy 自己的计数 | `HccTwoFirst.Env2`，客户端只写所给的请求；不要求静止 |
 | `DeltaFollow.hap_cuts`、`DeltaFollow.hap_keeps` | HAProxy 读走的每一段，内容等于客户端某个请求的内容（不说序号相同），正在读的一段是某个请求的开头；已读的分界以后不变 | 同上 |
+## SD-2.1-A：HTTP/3 响应的来源与使用
+
+见 [`sd2-1-a.md`](sd2-1-a.md)。
+
+- `TRMade3.plus_exact`：增强提取下，五项核心成立当且仅当没有冻结定义的失步。
+- `TRMade3.desync_is`、`TRMade3.sound_verdict`：该失步由连接上的失步与 `TRMade3.Astray` 组成；两端读法一致时只剩后者。
+- `TRMade3.facts_keep`、`TRMade3Ex.frozen_facts_lose`：增强提取保留 `Astray`，冻结提取不保留。
+- `TRMade3.same_rule`、`TRMade3.own_fine`：新旧提取判定相同的充分条件。
+- `TRMade3.start_enough`、`TRMade3Ex.parts_start`：按消息起点登记来源何时足够，以及不够的见证。
+- `TRMade3.settled_enough`、`TRMade3Ex.early_open`：来源须有证据时，核心成立何时能说明没有错用。
 
 ## HF-X 收尾与接口冻结 HF-X-VIII（HFX71–HFX80）
 

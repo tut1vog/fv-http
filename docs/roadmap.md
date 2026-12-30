@@ -597,6 +597,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 语义适用性审查 QA-III | 评审通过：QA31–QA39 接受，QA40 限定通过 | `theories/QARefuse.v`、`theories/QARecv.v`、`theories/QAPace.v`、[`qa-iii.md`](qa-iii.md) |
 | 语义适用性审查 QA-II-B | 评审通过：QA21–QA30、QA-F09–F12，裁决为限定 A | `theories/QAPair.v`、`theories/QABound.v`、`theories/QATold.v`、`theories/QAPairEx.v`、[`qa-ii-b.md`](qa-ii-b.md) |
 | 语义适用性审查 QA-II-A | 评审通过：QA11–QA20，裁决为限定 A | `theories/QARead.v`、`theories/QAKeep.v`、`theories/QADiffer.v`、[`qa-ii-a.md`](qa-ii-a.md) |
+| SD-2.1-A：HTTP/3 来源与使用的提取忠实性（SD21-01–SD21-10） | 证明完成，待评审；SD 2.0 保持冻结，未触发 SD 3.0 的条件；HTTP/2 与跨版本来源审计（SD-2.1-B）、统一重新验证（SD-2.1-C）未启动 | [`sd2-1-a.md`](sd2-1-a.md) |
 | 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92），评审通过，HF-X 恢复冻结 | 上游接口与合并执行；HTTP/1.1、HTTP/2、HTTP/3 三种上游；来源记录的唯一性与两侧独立；错配与流重置见证；HF-X 与 SD 共用的接收方结束事件（SD2-F32）；与 SD-TR 响应区间的对应 | [`hf-x-ix-v1.md`](hf-x-ix-v1.md) |
 - HS641（HS-VI-B 第二组）：`HSH2One.one`、`HSH2One.one_goes`、`HSH2One.one_exchange`、`HSH2One.one_asks`、`HSH2One.smallb_sized`、`HSH2One.one_small`、`HSH2One.one_normal`（F286：经 `HFXH2Into.from_wire` 落回冻结域），以及 HF-X 执行与 HCC-X1 的 HTTP/2 观察之间缺少对应定理这一处定义缺口的登记（[`hs-vi-b-h2one-v1.md`](hs-vi-b-h2one-v1.md) 第三节）。
 | HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98），已评审 | 写出方可写任意八位组；合规执行作为特例双向对应；任意规则下的一般性质；代理联合执行；最小见证；G2 至 G7 的评估 | [`hf-x-g1.md`](hf-x-g1.md) |
