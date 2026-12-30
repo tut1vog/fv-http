@@ -52,6 +52,8 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | `HSDHead.head8_strict` | 读 408 时 `c_wait` 有两个条目，按 `len (c_wait k) = 1` 定义的 `ClientStrict` 准入它（范围见下文 HSD-F10） |
 | `HSDHead.s2_counter` | S₂ 配任一客户端，MUST、SHOULD 两层都是 **NO** |
 | `HSDHead.all_counter`、`no_cell_safe` | HSD-III-A 的两张表（`AdmitZ` 与 `Admit`）每一格都有反例 |
+| `HSDHead.common_counter` | 共同反例：**存在同一条执行**，它失步，并且被 `AdmitZ` 与 `Admit` 的全部层级、服务器解释、客户端规则准入。见证是 `head8`。它强于逐格的 `all_counter`（HSD-F12） |
+| `HSDHead.common_close` | 加上 `CloseOn408` 每步成立后的共同反例，见证是 `head8c`（HSD-F12） |
 | `HSDHead.head8c_run`、`head8c_close408`、`head8c_says_close`、`close_counter` | `head8c`：同一情形，服务器在拒绝时停止读取（`HFLimits.CloseOn408` 每步成立），408 带 `Connection: close`，运行以服务器关闭（`XsShut`）结束；仍是冻结失步，仍被每一格准入。所以 408 后关闭的策略（HSD-H1-03）不能消除它：客户端误读的字节在关闭之前。关闭的范围见下文 HSD-F12 |
 
 **规范依据。** 服务器在没有完整请求时作 408 是 RFC 9110 §15.5.9 的情形；它只有两个八位组，读不出方法，只能按 `HFDuplex.AnswersFor` 为非 HEAD、非 CONNECT 方法成帧，带内容是 GET 成帧组允许的写法（`HSLimit.r408c_wrote`）。客户端对 HEAD 的响应不读内容，是 RFC 9112 §6.3 第 1 项。HEAD 后流水线发送 GET 是 RFC 9112 §9.3.2 允许的。
@@ -82,7 +84,7 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
   H₁ 是本项目的规范解释裁决，不表示 IETF 已经解决这个争议。`AnswersFor` 与 H₀ 的执行语义都不改。
 - **归档范围。** `head8`、`head8c`、`head9` 只支持形式化执行域（`Base`，即 H₀）上的结论。`head8`、`head8c` 的 408 没有 Date、Content-Type 与错误说明，请求也没有 User-Agent；`head9` 补齐了这些（HSD-F05）以及 F09 的关闭。但三者都违反 H₁，所以都不能归档到完整 RFC 合规域，补齐报文字段不改变这一点。
 - **严格客户端的计数（HSD-F10）。** `ClientStrict` 用 `len (c_wait k) = 1` 计数，而 `HFXRun` 在 `XcStart` 时就把请求放进 `c_wait`。`head8`、`head8c`、`head9` 里的 GET 只登记了，一个字节也没有写出。所以 `head8_strict` 等定理证明的是**基于 `c_wait` 的策略准入**，不说明“恰有一个已发送的未答请求时不使用 408”这类策略也被证伪：若只数已开始发送的请求，这几条执行在读 408 时恰有一个。RFC 9112 §9.2 要求客户端按发送次序维护未答请求列表；已登记未发送、已开始发送、已完整发送、已收到最终响应四种状态怎样计入，需要另行核对，并与 HF-Y 的 `K_start` 发送范围审计协调（B11）。
-- **关闭的范围（HSD-F12）。** `head8c` 证明了服务器主动关闭：停止读取，408 带 `Connection: close`，以 `XsShut` 结束写方向。它没有证明双端完整关闭，强度低于 #1028 的 `closed_`（客户端看到结束、余下字节到达但不读取、客户端结束到达、`XsGone`）。`head9` 有这些步骤（`head9_end`）。两者的差别不影响形式化域上的 NO。
+- **关闭的范围（HSD-F12）。** `head8c` 证明了服务器主动关闭：停止读取，408 带 `Connection: close`，以 `XsShut` 结束写方向。它的事件序列到 `XsShut` 为止，没有 `XcEnd`、`XsEnd`、`XsGone`，所以没有证明双端完整关闭，强度低于 #1028 的 `closed_`（客户端看到结束、余下字节到达但不读取、客户端结束到达、`XsGone`）。`head9` 有这些步骤（`head9_end`）。两者的差别不影响形式化域上的 NO。
 - 失步发生在客户端的第一次读取，与之后连接是否继续无关；`head8c` 说明关闭不改变结论。
 
 ## 三、判定表
@@ -98,7 +100,7 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | S₁ | 严格 | **NO** | **OPEN** |
 | S₂ | 严格 | **NO** | **OPEN** |
 
-**形式化域的依据。** S₀、S₁ 宽松是 HSD-III-A 的 `stray_zcounter`；其余各格是 `HSDHead.all_counter`。`head8` 同时是全部各格的反例。加上 408 后关闭的策略，各格仍为 NO（`HSDHead.close_counter`）。S₂ 改为作答时判定、配宽松客户端时也是 NO（`HSDLate.at_counter`）。S₂ 与严格客户端的 NO 不来自空闲 408，而来自方法未知时的拒绝；空闲 408 一类在 S₂ 下整体排除（第四节）。
+**形式化域的依据。** S₀、S₁ 宽松是 HSD-III-A 的 `stray_zcounter`；其余各格是 `HSDHead.all_counter`。`head8` 同时是全部各格的反例（`HSDHead.common_counter`）。加上 408 后关闭的策略，各格仍为 NO（`HSDHead.close_counter`），也有共同反例（`HSDHead.common_close`）。S₂ 改为作答时判定、配宽松客户端时也是 NO（`HSDLate.at_counter`）。S₂ 与严格客户端的 NO 不来自空闲 408，而来自方法未知时的拒绝；空闲 408 一类在 S₂ 下整体排除（第四节）。
 
 **完整 RFC 合规域的依据。** 两个 NO 来自 #1028 已验收的完整空闲 408 见证（`HSDClose.closed_`），它的请求是 GET，不受 §9.3.2 裁决影响。其余四行是 OPEN：本文的 HEAD 见证违反 H₁，包括字段完整的 `head9`；`late_` 缺 F05 的字段，也不属于决定时判定的 S₂。OPEN 不表示安全。
 
@@ -152,4 +154,4 @@ H₁ 与 F、E 之间的关系都**没有证明**。H₁ 只说没有内容，`H
 
 按现有工具，S₂ 的 `Ends_` 需要“已作答条目的成帧与客户端一致”。H₁ 能否推出它尚未证明（B14）；未作答的 `Idled` 条目怎样处理是 B15。这些完成后，H₁ 域上的 S₂ 才能给出 YES 或 NO。
 
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDBound HSDHead HSDHead2 HSDIdle HSDInterp HSDLate HSDOne HSDTwo HSDUnasked HSDZero HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3259 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDBound HSDHead HSDHead2 HSDIdle HSDInterp HSDLate HSDOne HSDTwo HSDUnasked HSDZero HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3261 -->
