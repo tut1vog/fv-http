@@ -834,6 +834,7 @@
 | `docs/sd2-definition.md` | SD 2.0 的定义：Desync、Core、Known、Justified、Integrity、Conform 的边界与相互关系 |
 | `docs/sd2-scope.md` | SD 2.0 的适用范围、可信前提、事实提取的忠实性与证明强度 |
 | `docs/sd2-freeze.md` | SD 2.0 冻结报告：冻结的内容、提交、定理入口、执行域、验收结果与已知限制 |
+| `docs/sd2-1-release.md` | SD 2.1 发布记录：版本管理、锁定的内容、定理入口、执行域、来源的三层保证与已知限制 |
 | `docs/hs-domain-audit-v1.md`、`docs/entry/hsdomain.md` | HS 执行域完整性审计 HSD-I：最终目标与三种执行域、可接受限制的标准、HTTP/1.1、HTTP/2、HTTP/3 执行域的限制与 RFC 依据、覆盖缺口与需要 HF 扩展的语义；审计的入口文档片段 |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
@@ -1044,6 +1045,26 @@
 | `theories/TRUnits1.v` | SD2-F54：HTTP/1.1 连接上客户端读到的内容都有来源 |
 | `theories/TRUnits2.v` | SD2-F54：HTTP/2 上的无来源消费；不可修复；归流错误不属于这一类 |
 | `theories/TRUnits3.v` | SD2-F54：HTTP/3 上的无来源消费；不可修复；内容读错而单位相同时判定不变 |
+| `theories/TRMade3.v` | SD-2.1-A：HTTP/3 上带生成来源与客户端使用的执行；增强提取与冻结核心、冻结失步定义的等价；新旧提取一致的充分条件 |
+| `theories/TRMade3Ex.v` | SD-2.1-A：来源与使用的十条执行及其裁决，冻结提取的漏判与误判见证 |
+| `theories/TRSpots.v` | SD-2.1-B：把逐八位组的来源与使用附加到任意连接的事实上，冻结核心与冻结失步定义的等价（与协议版本无关） |
+| `theories/TRMade2.v` | SD-2.1-B：HTTP/2 上带生成来源与客户端使用的执行；与冻结核心、冻结失步定义的等价；同一连接的两种归属；流身份与来源、使用的关系；新旧提取一致的充分条件 |
+| `theories/TRTurn2.v` | SD-2.1-B：HTTP/2 上按规则运行的服务器，不会在读到请求之前作答 |
+| `theories/TRMade2Ex.v` | SD-2.1-B：HTTP/2 上来源与使用的十条执行及其裁决，两条真实帧格式的双流连接 |
+| `theories/TRMade1.v` | SD-2.1-B：HTTP/1.1 上逐八位组的生成来源与客户端使用；与冻结核心、冻结失步定义的等价；新旧提取一致的充分条件 |
+| `theories/TRRelay.v` | SD-2.1-B：代理逐八位组的取材，与协议版本无关；核心与失步等价、来源链、授权复用、按响应起点判断何时足够 |
+| `theories/TRSides.v` | SD-2.1-B：HTTP/1.1、HTTP/2、HTTP/3 的带来源执行，作为代理的任一侧 |
+| `theories/TRPass.v` | SD-2.1-B：HF 的 HTTP/1.1 代理执行加上来源与取材；实现方要证明的义务 |
+| `theories/TRPassEx.v` | SD-2.1-B：每条连接事件相同的六种代理执行及其裁决 |
+| `theories/TRLink.v` | SD-2.1-C：任意两种连接之间带来源与取材的代理执行；核心与失步等价、来源完整性、前缀保持 |
+| `theories/TRLinks.v` | SD-2.1-C：HTTP/1.1、HTTP/2、HTTP/3 作为 `TRLink` 的连接，九种组合 |
+| `theories/TRLinkEx.v` | SD-2.1-C：七种代理执行及其裁决，对任意两种连接构造 |
+| `theories/TRLinkNine.v` | SD-2.1-C：三种版本的样本连接，九种组合上的七种执行 |
+| `theories/TRLinkOld.v` | SD-2.1-C：与冻结的 SD 2.0 裁决相同的条件 |
+| `theories/TRLinkHist.v` | SD-2.1-C：历史失步与对照加上来源之后的裁决 |
+| `theories/TRLinkFree.v` | SD-2.1-C：采用其他规则的 HTTP/1.1 作为代理的一侧 |
+| `theories/TRLinkNeed.v` | SD-2.1-C：五项核心各自的必要性，带逐八位组来源 |
+| `theories/TRLinkDuty.v` | SD-2.1-C：实现方的义务，按区间登记来源，授权作为输入 |
 | `theories/TRUnitsPair.v` | SD2-F54：经过代理时的无来源消费；HTTP/1.1 与 HTTP/3 的四种组合；代理自己的请求为见证 |
 | `theories/TRBreachCore.v` | 任意两侧的代理执行：核心成立当且仅当没有失步，不要求响应都有对应请求 |
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
