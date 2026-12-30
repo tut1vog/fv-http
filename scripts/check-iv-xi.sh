@@ -72,7 +72,9 @@ inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFol
              # the same, read from the programs; what is claimed or taken where
              "DeltaSeen": ["Seen"], "DeltaCore": ["About", "Reply", "Took_"], "DeltaPartial": ["Halfway"], "DeltaHalf": ["Said_h", "Did_h", "Took_h"], "DeltaGiveUp": ["Said_a", "Did_a"],
              # IV-XIV: the facts of two tables
-             "DeltaTable": ["TabFact"], "DeltaAnyHalf": ["Halfway_a"], "DeltaAnyRefuse": ["wst", "wstep", "wrun"]}
+             "DeltaTable": ["TabFact"], "DeltaAnyHalf": ["Halfway_a"], "DeltaAnyRefuse": ["wst", "wstep", "wrun"],
+             # a request under way; the length filled in for it is of the proof only
+             "DeltaPend": ["Less", "gfact", "Ask_", "Did_g", "Done_"], "DeltaPendWit": ["where_"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
@@ -89,7 +91,7 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
         bad.append(f"{f}: a Require without its library")
     if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit", "DeltaNoDesyncWit", "DeltaAnyRun", "DeltaAnyWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
-    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaReuse", "DeltaGiveUp", "DeltaLaidEdge", "DeltaNoDesync", "DeltaNoDesyncWit", "DeltaAnySafe", "DeltaAnyAll", "DeltaAnyOld", "DeltaAnyWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
+    if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaReuse", "DeltaGiveUp", "DeltaLaidEdge", "DeltaNoDesync", "DeltaNoDesyncWit", "DeltaAnySafe", "DeltaAnyAll", "DeltaAnyOld", "DeltaAnyWit", "DeltaPend", "DeltaPendWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
         bad.append(f"{f}: names the core or the desync of SD 2.0")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):
@@ -117,7 +119,7 @@ check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaPartial DeltaPlaces DeltaReuse DeltaGiveUp DeltaNoDesync DeltaAnySafe. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaPartial DeltaPlaces DeltaReuse DeltaGiveUp DeltaNoDesync DeltaAnySafe DeltaPend. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
 deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run IVDelta.DeltaLead.lead IVDelta.DeltaLead.own_down IVDelta.DeltaBack.straight_back \
@@ -146,7 +148,7 @@ deps Facts IVDelta.DeltaFact.up_view_is IVDelta.DeltaFact.down_view_is IVDelta.D
   IVDelta.DeltaPartial.halfway_put IVDelta.DeltaPartial.halfway_gave IVDelta.DeltaPlaces.read_all IVDelta.DeltaPlaces.passed_from IVDelta.DeltaPlaces.passing_from IVDelta.DeltaPlaces.fwd_asked IVDelta.DeltaPlaces.rsp_own IVDelta.DeltaPlaces.rsp_back IVDelta.DeltaPlaces.begun_at \
   IVDelta.DeltaOwn.own_read IVDelta.DeltaOwn.own_took
 deps Desync IVDelta.DeltaNoDesync.haproxy_nginx_sd2_no_desync
-deps Reuse IVDelta.DeltaReuse.no_desync_any IVDelta.DeltaGiveUp.no_desync_up
+deps Reuse IVDelta.DeltaReuse.no_desync_any IVDelta.DeltaGiveUp.no_desync_up IVDelta.DeltaPend.no_desync_g
 # IV-XIV-B: a client that writes any octets
 deps Any IVDelta.DeltaAnySafe.any_no_desync
 deps Safe IVDelta.DeltaFinal.state_safe
@@ -174,7 +176,7 @@ def of(n, ms): return sorted(k for k in d[n] if k[0] in ms)
 def judged(n): return [k for k in of(n, ivx) if verdict.search(d[n][k]) or k[1] in ("J", "Judged")]
 bad += [f"a protocol theorem uses {'.'.join(k)}" for k in of("Protocol", impl)]
 bad += [f"a theorem for any pair uses {'.'.join(k)}, of an implementation" for k in of("Reuse", impl)]
-for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Stream", "RplyStream"), ("Flow", "RplyStream"), ("Facts", "RplyStream"), ("Desync", "TRHistMade"), ("Desync", "DeltaSeen"), ("Reuse", "TRHistMade"), ("Reuse", "DeltaLaid"), ("Reuse", "DeltaReuse"), ("Reuse", "DeltaGiveUp"), ("Any", "TRHistMade"), ("Any", "DeltaTable"), ("Any", "DeltaReuse"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
+for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Stream", "RplyStream"), ("Flow", "RplyStream"), ("Facts", "RplyStream"), ("Desync", "TRHistMade"), ("Desync", "DeltaSeen"), ("Reuse", "TRHistMade"), ("Reuse", "DeltaLaid"), ("Reuse", "DeltaReuse"), ("Reuse", "DeltaGiveUp"), ("Reuse", "DeltaPend"), ("Any", "TRHistMade"), ("Any", "DeltaTable"), ("Any", "DeltaReuse"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
     if not any(k[0] == need for k in d[n]):
         bad.append(f"no dependencies read for {n}")
 for n in ("Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Any", "Safe"):
