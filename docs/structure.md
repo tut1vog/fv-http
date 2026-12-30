@@ -327,7 +327,49 @@
 | `theories/HFXBackH3Done.v` | HFX91：以代理的宣告为完整依据的 HTTP/3 上游；提前宣告的见证 |
 | `theories/HXBackSpan.v` | HFX92：代理取用的 HTTP/3 响应与 SD-TR 响应区间、声明的对应（适配层） |
 | `theories/HXMade3.v` | HFX135–HFX138（G10）：HTTP/3 响应为哪个请求生成；对 `CRun` 双向保守；连接上的事件不能确定来源；读取与来源分开 |
+| `theories/HXMade3Put.v` | HFX140–HFX142（G10）：可指定生成位置；满足 `Grounded` 的执行何时存在；满足 `Grounded` 时连接事件仍不能确定来源 |
 | `theories/HXMade3Ex.v` | HFX139（G10）：同一连接事件下，响应为本流请求、另一请求生成或没有来源 |
+| `theories/HFYLocal.v` | 单连接本地决定及后缀独立性 |
+| `theories/HFYConsume.v` | 接收队列、区间与复用 |
+| `theories/HFYUpload.v` | HTTP/1.1 增量请求发送和严格请求重建 |
+| `theories/HFYHead.v` | H1 头部决定及 H2 状态码投影 |
+| `theories/HFYWire2.v` | HTTP/2 实际生成位置和早答续接 |
+| `theories/HYBasis3.v` | H3 本地声明依据和终点 |
+| `theories/HYBlocked3.v` | 已收 FIN 后的解码和取消 |
+| `theories/HYReceive3.v` | 读取、核验与交付及旧域对应 |
+| `theories/HYBye.v` | GOAWAY 发送和读取 |
+| `theories/HYLane.v` | H3 请求流创建与发送 |
+| `theories/HYRetry.v` | 拒绝与重试实例 |
+| `theories/HYSettings.v` | 设置前缀与记忆预算 |
+| `theories/HYSend.v` | H1 客户端严格字节与 HS 发送域 |
+| `theories/HYChunk.v` | 分块响应、尾部与提前终止 |
+| `theories/HYOrder.v` | 分块写出到 G4 和 G9 的对应 |
+| `theories/HYBoundary.v` | 实际完成与同前缀后缀唯一性 |
+| `theories/HYIdleStep.v` | 任意空闲标记到生成之间的未读输入恢复与零消费 Pass 对照 |
+| `theories/HYGroups.v` | H2 生成时刻、双 103 和最终响应各帧 |
+| `theories/HYArchive.v` | 从接收队列恢复有序提交和边界 |
+| `theories/HYComplete.v` | H1 双向读取、分次写出与合并写出的共同观察 |
+| `theories/HYSequence.v` | 有限组列重建为 G4 和 G9 的充分条件 |
+| `theories/HYRelease.v` | H3 编码器插入指令与阻塞后完整交付 |
+| `theories/HYSignals.v` | H2、H3 复位和关停的连接投影 |
+| `theories/HYResume.v` | 0-RTT 被拒绝和新连接上相同字段块的重发 |
+| `theories/HYRows.v` | 从双流提取两端 QPACK 日志与事务集合 |
+| `theories/HYRoles.v` | 角色检查、发送窗口和跨连接凭证有效期 |
+| `theories/HYBlank.v` | 任意联合空闲切点的空行排除 |
+| `theories/HY408Joint.v` | 空闲 408 的生成、使用及关闭义务 |
+| `theories/HYGzip.v` | 有效 gzip 与组合传输编码的严格发送对照 |
+| `theories/HYHandoff.v` | 直连同步回调、先收响应再写正文与生成策略绑定 |
+| `theories/HYJoint.v` | 按角色与版本索引双端检查、代理和网关见证 |
+| `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
+| `implementations/delta/HYFork.v` | IV949 的部分接收与区间保持 |
+| `theories/HYInterpret.v` | HSD-II、III-A 的 408 解释组合与修订执行 |
+| `implementations/models/joint/EarlyRun.v` | 早答后首个关闭或丢弃动作及接收重放 |
+| `theories/HYUse.v` | SD 2.1-A 实际使用与本地生成时刻的对应 |
+| `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
+| `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |
+| `theories/HYTimeout.v` | 修订的 GET、408 及字段契约 |
+| `theories/HY408Run.v` | 空闲响应的联合执行、间隔到达和本地解释 |
+| `theories/HY408Audit.v` | 408 解释准入与冻结使用判定 |
 | `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |
 | `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
 | `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
@@ -835,6 +877,9 @@
 | `docs/sd2-scope.md` | SD 2.0 的适用范围、可信前提、事实提取的忠实性与证明强度 |
 | `docs/sd2-freeze.md` | SD 2.0 冻结报告：冻结的内容、提交、定理入口、执行域、验收结果与已知限制 |
 | `docs/hs-domain-audit-v1.md`、`docs/entry/hsdomain.md` | HS 执行域完整性审计 HSD-I：最终目标与三种执行域、可接受限制的标准、HTTP/1.1、HTTP/2、HTTP/3 执行域的限制与 RFC 依据、覆盖缺口与需要 HF 扩展的语义；审计的入口文档片段 |
+| `docs/hs-domain-ii-v1.md`、`theories/HSDOne.v`、`theories/HSDTwo.v`、`theories/HSDIdle.v` | HSD-II：HTTP/1.1 与 HTTP/2 接入冻结 SD 2.0，HTTP/1.1 空闲 408 的单连接判定 |
+| `docs/hs-domain-f05-v1.md`、`theories/HSDIdle2.v`、`theories/HSDClose.v` | HSD-F05、F09：满足 Date、Content-Type、User-Agent 与 4xx 说明义务的空闲 408 见证，以及它完成 RFC 9112 §9.6 关闭的延伸 |
+| `docs/hs-domain-iii-a-v1.md`、`theories/HSDInterp.v` | HSD-III-A：空闲 408 的多解释语义（服务器与客户端两个解释参数、轨迹域、准入表与全域表） |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
 | `docs/qa-ii-b.md` | QA-II-B 报告：组合执行与边界事实传递，QA21–QA30，保守性、投影、边界观察、与 `Boundary` 的对应与裁决建议 |
@@ -1044,6 +1089,17 @@
 | `theories/TRUnits1.v` | SD2-F54：HTTP/1.1 连接上客户端读到的内容都有来源 |
 | `theories/TRUnits2.v` | SD2-F54：HTTP/2 上的无来源消费；不可修复；归流错误不属于这一类 |
 | `theories/TRUnits3.v` | SD2-F54：HTTP/3 上的无来源消费；不可修复；内容读错而单位相同时判定不变 |
+| `theories/TRMade3.v` | SD-2.1-A：HTTP/3 上带生成来源与客户端使用的执行；增强提取与冻结核心、冻结失步定义的等价；新旧提取一致的充分条件 |
+| `theories/TRMade3Ex.v` | SD-2.1-A：来源与使用的十条执行及其裁决，冻结提取的漏判与误判见证 |
+| `theories/TRSpots.v` | SD-2.1-B：把逐八位组的来源与使用附加到任意连接的事实上，冻结核心与冻结失步定义的等价（与协议版本无关） |
+| `theories/TRMade2.v` | SD-2.1-B：HTTP/2 上带生成来源与客户端使用的执行；与冻结核心、冻结失步定义的等价；同一连接的两种归属；流身份与来源、使用的关系；新旧提取一致的充分条件 |
+| `theories/TRTurn2.v` | SD-2.1-B：HTTP/2 上按规则运行的服务器，不会在读到请求之前作答 |
+| `theories/TRMade2Ex.v` | SD-2.1-B：HTTP/2 上来源与使用的十条执行及其裁决，两条真实帧格式的双流连接 |
+| `theories/TRMade1.v` | SD-2.1-B：HTTP/1.1 上逐八位组的生成来源与客户端使用；与冻结核心、冻结失步定义的等价；新旧提取一致的充分条件 |
+| `theories/TRRelay.v` | SD-2.1-B：代理逐八位组的取材，与协议版本无关；核心与失步等价、来源链、授权复用、按响应起点判断何时足够 |
+| `theories/TRSides.v` | SD-2.1-B：HTTP/1.1、HTTP/2、HTTP/3 的带来源执行，作为代理的任一侧 |
+| `theories/TRPass.v` | SD-2.1-B：HF 的 HTTP/1.1 代理执行加上来源与取材；实现方要证明的义务 |
+| `theories/TRPassEx.v` | SD-2.1-B：每条连接事件相同的六种代理执行及其裁决 |
 | `theories/TRUnitsPair.v` | SD2-F54：经过代理时的无来源消费；HTTP/1.1 与 HTTP/3 的四种组合；代理自己的请求为见证 |
 | `theories/TRBreachCore.v` | 任意两侧的代理执行：核心成立当且仅当没有失步，不要求响应都有对应请求 |
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
@@ -1331,7 +1387,7 @@
 | `docs/iv-x-c2.md` | IV-X-C2 报告：nginx 响应生成与请求的对应，HAProxy 响应输出的函数模型，从 nginx 的响应到客户端读回，内容相同与不同的见证，前提审计 |
 | `docs/iv-x-c2-hcc.md` | IV-X-C2 与 HCC v1 的对接：四份请求视图与四份响应视图，判定的充要条件，前提清单与最终关口 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；IV696：`MachStop` 证明仍在等待的头部调用没有越过第一个空行；与 `h1/` 一起构建 |
-| `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。`DeltaPend` 是总长未知的请求的事实与无失步定理，`DeltaPendTab` 由两张表得到它的条件，`DeltaPendWit` 是可达见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit`、`DeltaPend`、`DeltaPendWit` 也引用 SD 2.0 的失步 |
+| `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。`DeltaPend` 是总长未知的请求的事实与无失步定理，`DeltaPendTab` 由两张表得到它的条件，`DeltaPendWit` 是可达见证。`DeltaChunkOut`、`DeltaChunkMsg`、`DeltaChunkHead` 是 HAProxy 写出的分块请求，`DeltaChunkRead` 是它读到的头部，`DeltaChunkNgx` 是 nginx 对写出内容的读取；`DeltaChunkRun` 把两者接到 IV-XIV-B 的运行上并给出表，`DeltaChunkContent` 是内容的对应，`DeltaChunkSafe` 是总定理与旧域的嵌入，`DeltaChunkAll` 说明提取没有遗漏，`DeltaChunkWitNgx`、`DeltaChunkWit` 是见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit`、`DeltaPend`、`DeltaPendWit`、`DeltaChunkSafe`、`DeltaChunkAll`、`DeltaChunkWit` 也引用 SD 2.0 的失步 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
@@ -1482,6 +1538,7 @@
 | `docs/iv-xiv-a.md` | 默认配置覆盖审计 IV-XIV-A：目标版本与三层配置、当前执行域的 50 项限制及分类、任意输入、版本与定界、生命周期、并发与连接池、模型对应、SD 2.0 适用性、义务与复用、待裁决事项 |
 | `docs/iv-xiv-b.md` | 任意字节的客户端 IV-XIV-B：两条结论、执行域与留下的限制、扩展的四项验收、完整性、没有安全内容的部分、可信前提 |
 | `docs/iv-xiv-d1.md` | 总长未知的请求 IV-XIV-D1：对预知总长的依赖、事实与四种位置、中止、推广的条款、嵌入、可达见证与验收 |
+| `docs/iv-xiv-d2.md` | 分块请求 IV-XIV-D2-A：两个程序的处理、写出模型、三种字节、放弃的两个时刻、事实提取与完整性、见证、`no_desync_g` 的全部前提、SD 2.0 的适用域与来源前提、`lg_took` 的剩余义务、D1 的裁决 |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |
