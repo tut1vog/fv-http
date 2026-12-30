@@ -6131,6 +6131,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXConform.h2_both` | HTTP/2 两个方向都解释一致 | 两端 `H2Conforms` |
 | `HFXConform.h3_both`、`HFXConform.h3_origin` | HTTP/3 两个方向都解释一致；交付的字段写在交付之前 | 两端 `H3Conforms`（弱于 RFC 对阻塞流的要求，合规请用 `HFXBudget.H3Budgeted`） |
 | `HFXConform.agree_without_delivery` | 解释一致而尚未交付任何字段的执行前缀 | 实例；不涉及最终交付 |
+## SD-2.1-B1：HTTP/2 响应的来源与使用
+
+见 [`sd2-1-b1.md`](sd2-1-b1.md)。
+
+- `TRSpots.spots_core`、`TRSpots.spots_desync`：任意连接的事实加上逐八位组的来源与使用之后，冻结核心与冻结失步定义仍等价；与协议版本无关。
+- `TRMade2.plus_exact`、`TRMade2.sound_verdict`：HTTP/2 的任意执行；两端的帧一致时只剩 `TRMade2.Astray`。
+- `TRMade2.lift_run`、`TRMade2.either_way`：每条连接都能配上任意来源；只换来源登记，归属就可以由对变错。
+- `TRMade2.uncrossed`、`TRMade2.strict_exact`：流身份与来源、使用的关系；把流当作归属声明是可选的加强性质，仍是同样的五项核心。
+- `TRTurn2.behaves_turn`、`TRMade2Ex.conform_quiet`：按规则运行的服务器不会在读到请求之前作答；两端按规则运行时，SD 2.0 总判为没有失步。
+- `TRMade2.same_rule`、`TRMade2.own_fine`：新旧提取判定相同的充分条件。
 
 ## 对称的上游执行语义与接收方结束事件 HF-X-IX（HFX81–HFX92）
 
@@ -6160,6 +6170,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDOne.v`
 
 `events`、`std_run`、`one_shape`、`Src1`、`Desync1`、`one_core`、`one_sourced`、`one_asked`、`desync1_is`、`run_core`、`rfc_core`、`both_core`、`keep_core`、`should_core`。
+## SD-2.1-B2：响应来源跨代理的保持
+
+见 [`sd2-1-b2.md`](sd2-1-b2.md)。
+
+- `TRMade1.plus_exact`、`TRMade1.desync_is`、`TRMade1.either_way`：HTTP/1.1 上逐八位组的来源与使用；只换来源登记，归属就可以由对变错。
+- `TRRelay.relay_exact`、`TRRelay.relay_is`：代理两侧的核心与失步等价；失步是某条连接自己的失步，或取材错误。
+- `TRRelay.chain_right`、`TRRelay.chain_there`：没有失步时，已有的来源与取材记录指向正确的客户端请求，并且不取自已知没有来源的内容；不推出来源存在。
+- `TRRelay.detour_seen`：两个错误不会相互抵消。
+- `TRRelay.lent_same`：带授权的失步就是未授权取材的失步。
+- `TRRelay.starts_enough`、`TRPassEx.tail_lost`：按响应起点判断何时足够，以及不够的见证。
+- `TRPass.lift_pair`、`TRPass.turns_right`：HF 的代理执行可配任意来源；实现方要证明的义务。
+- `TRPassEx.no_wire_judge`：只看各条连接的任何判定都不能代替来源记录。
 
 ## HF-X 补充：可替换的请求写出规则（G1，HFX93–HFX98）
 

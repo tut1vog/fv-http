@@ -608,9 +608,11 @@ flowchart TD
 | 带读取进度的连接执行 → 以读取规则为参数的执行（QA） | 已证：擦去进度就是原执行，原执行都可提升（`QAPace.pace_erase`、`QAPace.pace_lift`）；标准规则下不妨碍任何事件（`QAPace.pace_std`） | `theories/QAPace.v` | HTTP/1.1 单条连接，服务端读请求 |
 | IV-X 的执行 → HF-X 单连接执行加读取进度，沿执行延伸（QA-IV） | 一般定理，客户端到 HAProxy 的请求方向，任意可达状态（`DeltaFollow.follow_on`、`DeltaFollow.follow_shows`） | `implementations/delta/DeltaLead.v`、`implementations/delta/DeltaOnward.v`、`implementations/delta/DeltaFollow.v` | 同 IV-X-E1，客户端只写所给的请求；不含响应 |
 | IV-X 的两跳执行 → HF-X 代理执行加显式差分与读取进度（QA-IV） | 一般定理，限于前面的往返都已完成、下一个请求只到了一部分的状态 | `implementations/delta/DeltaPart.v`、`implementations/delta/DeltaAwait.v`（`DeltaAwait.await_cover`） | 同 IV-X-E1，另加前面的交换都不要求关闭连接 |
-| 带生成来源的 HTTP/3 执行 → SD 2.0 的核心与失步定义 | 已证：增强提取下等价；给出与冻结提取一致的充分条件 | `theories/TRMade3.v`、`theories/TRMade3Ex.v` | 代理、HTTP/1.1、HTTP/2 未做 |
+| 带生成来源的 HTTP/3 执行 → SD 2.0 的核心与失步定义 | 已证：增强提取下等价；给出与冻结提取一致的充分条件 | `theories/TRMade3.v`、`theories/TRMade3Ex.v` | 代理、HTTP/1.1 未做 |
 | HF-X 各轮执行 → HS、SD-II、SD-TR | 已证：HTTP/2 与 HTTP/3 的独立端点合规谓词统一为 `HFXConform.H2Conforms`、`H3Conforms`，两端合规推出双向解释一致；静态表阶段无附加条件；执行层不依赖安全定义与 REF | `theories/HFXConform.v`、`theories/HFXH3Static.v` | 解释一致不推出完整交付与响应归属；稳定接口见 `hf-x-viii-v1.md` 第六节 |
+| 带生成来源的 HTTP/2 执行 → SD 2.0 的核心与失步定义 | 已证：增强提取下无条件等价；给出与冻结提取一致的充分条件 | `theories/TRSpots.v`、`theories/TRMade2.v`、`theories/TRTurn2.v`、`theories/TRMade2Ex.v` | 推送、版本转换未做；代理见下一行 |
 | HF-X 各协议的执行 → 任意上游的代理联合历史 → SD-TR | 已证：上游接口 `HFXBack.back` 的三个实例；HTTP/1.1 上游与 `HFXProxy.PRun` 双向对应；每条上游请求恰有一条来源记录；执行层不依赖安全定义与 REF | `theories/HFXBack.v`、`theories/HFXBackH1.v`、`theories/HFXBackH2.v`、`theories/HFXBackH3.v`、`theories/HFXBackEx.v`、`theories/HFXH3End.v`、`theories/HFXBackH3Done.v`、`theories/HXBackSpan.v` | 响应归属正确与两侧联动不在定义中；HTTP/3 看到的内容忠实需要 `Consistent3` |
+| 带取材记录的代理执行 → SD 2.0 的核心与失步定义 | 已证：任意版本组合下等价；给出实现方的义务 | `theories/TRMade1.v`、`theories/TRRelay.v`、`theories/TRSides.v`、`theories/TRPass.v`、`theories/TRPassEx.v` | 联合执行只有 HTTP/1.1 接 HTTP/1.1；IV 的实例未转换 |
 | HF-X 与 QA 的执行 → 请求写出规则可替换的执行 → SD-TR | 已证：取合规规则时与 `QARecv.RRun`、`HFXRun.XRun` 双向相同；两端结束位置不同则核心条件不成立 | `theories/HXWrite.v`、`theories/HXWriteEx.v` | 只涉及 HTTP/1.1 请求方向；已有执行上的定理不自动适用 |
 | 请求写出规则可替换的执行 → 五条规则可替换的执行 → 边界承诺与最终性 | 已证：标准值双向退回 `HXWrite.WRun` 与 `HFXRun.XRun`；承诺唯一并保留 | `theories/HXReply.v`、`theories/HXPledge.v`、`theories/HXPledgeEx.v`、`theories/HXFinal.v`、`theories/HXFinalEx.v` | 与 SD 边界条件的连接由 SD-TR 承担 |
 | `HFXBudget.H3Budgeted` → `HFXConform.H3Conforms` → 双向解释一致 | 已证；反方向不成立，有执行为证 | `theories/HFXBudget.v`、`theories/HFXBudgetEx.v` | HS 改用加强条件由 HS 承担；不覆盖 0-RTT |
