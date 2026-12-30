@@ -1,0 +1,32 @@
+# HF-Y 累计验收
+
+[直连报告及复现](hf-y-i.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+
+|编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
+|---|---|---|---|---|---|
+|HFY01|对任意 run 的每个帧恢复生成，对任意后续保持已知来源|HYDirect3.from_frame、HYDirect3.lookup_stays|distinct_groups、positions、recut、unknown_before|单连接请求流，H1/H2 待接|部分完成|
+|HFY02|任意 run 的 Make 等于本地策略输出|HYDirect3.actual|scheduled、processing_cases|固定环境，单初始字段段，H1/H2 待接|部分完成|
+|HFY03|同策略、环境、目标和可见历史的任意两次决定相等|HFYLocal.suffix_independent、HYDirect3.two_runs|continuations、processing_cases|确定性策略，H1/H2 待接|部分完成|
+|HFY04|任意单字节续接均有独立但错源的执行|HYDirect3.independent_wrong|zero_cases、early_answer、processing_cases|两种 received 解释，未覆盖全角色及 H1/H2|部分完成|
+|HFY05|H1 增量开始|—|—|定长、分块与中止续接|开放|
+|HFY06|消费守恒|—|—|消费账本和复用证明|开放|
+|HFY07|响应增量|—|—|尾部、终点和中止|开放|
+|HFY08|旧域投影|—|—|完成路径与承诺|开放|
+|HFY09|H3 接收分层|—|—|接收 FIN 与交付|开放|
+|HFY10|声明当时依据|—|—|历史重算与稳定性|开放|
+|HFY11|完成对照|—|—|五类历史及 Prompted|开放|
+|HFY12|高流到达隐式创建低流|HFYLocal.implicit_open|HYDirect3.zero_cases|发送权限与四状态对照待补|部分完成|
+|HFY13|GOAWAY|—|—|两侧编号与等号|开放|
+|HFY14|拒绝重试|—|—|上交与处理历史|开放|
+|HFY15|协商前缀|—|—|默认、记忆与重启|开放|
+|HFY16|合规入口|—|—|按版本角色分级|开放|
+|HFY17|实例绑定|—|—|双端及双连接非空性|开放|
+|HFY18|空闲恢复|—|—|replay 和生成间隔|开放|
+|HFY19|408 合规|—|—|字段、队列与使用|开放|
+|HFY20|发送范围|—|—|OWS、扩展、组合编码|开放|
+|HFY21|HS/HSD|—|—|声明或 408 桥|开放|
+|HFY22|存在同冻结提取不同生成来源的两次执行|HYStream3.same_extraction|pair 0、pair 4|固定双流次序，沿用 XH3.h3_safe|已通过|
+|HFY23|IV|—|—|区间延伸应用|开放|
+|HFY24|DELTA|—|—|首个不同决定|开放|
+
+独立扩展 HFY25（列表字段跨跳）与 HFY26（缓存并发）均开放。
