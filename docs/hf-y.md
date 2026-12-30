@@ -1,6 +1,6 @@
 # HF-Y 累计验收
 
-[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。[声明报告](hf-y-done3.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。[声明报告](hf-y-done3.md)。[生命周期](hf-y-lifecycle.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
 
 |编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
 |---|---|---|---|---|---|
@@ -15,10 +15,10 @@
 |HFY09|任意细化路径投影到 CRun|HYReceive3.projection|partial、actual|静态 POST，动态分支无应用回调|部分完成|
 |HFY10|任意声明后缀保持当时依据|HYBasis3.immutable、HYBasis3.supported|contrasts|静态表逐段解码，未统一动态表|部分完成|
 |HFY11|本地核验位推出审计和 Prompted，五例|HYReceive3.local_rule、HYReceive3.back_projection|HYBasis3.reachable_three、HYBlocked3.histories、log_paths|动态表指令外置，尚无统一准入|部分完成|
-|HFY12|高流到达隐式创建低流|HFYLocal.implicit_open|HYDirect3.zero_cases|发送权限与四状态对照待补|部分完成|
-|HFY13|GOAWAY|—|—|两侧编号与等号|开放|
-|HFY14|拒绝重试|—|—|上交与处理历史|开放|
-|HFY15|协商前缀|—|—|默认、记忆与重启|开放|
+|HFY12|任意已执行前缀上创建门及发送状态等价于可扩展写步|HYLane.send_iff|four_stages、HYDirect3.zero_cases|请求流，不含额度|已通过|
+|HFY13|任意 URun 接收单调，逐步检查恢复发送单调|HYBye.receiving、sending、necessary|proper、separation、equality|已解析控制单元|已通过|
+|HFY14|单次尝试的未处理保证与重试身份|HYRetry.known、retry_identity|rejected、unresolved、in_transit|尚未逐步接到底层连接|部分完成|
+|HFY15|预算域任意前缀成立，终局条件下恢复旧预算|HYSettings.budget_prefix、restore|stages、abort_live、remembered、restarted|固定控制流，缺完整重启执行|部分完成|
 |HFY16|合规入口|—|—|按版本角色分级|开放|
 |HFY17|实例绑定|—|—|双端及双连接非空性|开放|
 |HFY18|所有 Idled 前缀恢复，间隔无 Take/Pass 则重算输入|HYIdle.recover_idle、HYIdle.before_answer|initial_blank、HY408Run.two_times|空行联合排除限连接起点|部分完成|

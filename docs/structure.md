@@ -336,6 +336,10 @@
 | `theories/HYBasis3.v` | H3 本地声明依据和终点 |
 | `theories/HYBlocked3.v` | 已收 FIN 后的解码和取消 |
 | `theories/HYReceive3.v` | 读取、核验与交付及旧域对应 |
+| `theories/HYBye.v` | GOAWAY 发送和读取 |
+| `theories/HYLane.v` | H3 请求流创建与发送 |
+| `theories/HYRetry.v` | 拒绝与重试实例 |
+| `theories/HYSettings.v` | 设置前缀与记忆预算 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
 | `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |

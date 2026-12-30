@@ -108,3 +108,14 @@
 | `HYBasis3.immutable` | 后续事件不改变声明时证据 | 流 0 的声明 |
 | `HYReceive3.back_projection` | 用核验位恢复旧观察 | 静态表逐段处理 |
 | `HYBlocked3.log_paths` | 插入后仍须解码，取消无法完成 | 单动态段 |
+
+<!-- entry results-proved 1714 -->
+- HTTP/2 接收方按降序处理 GOAWAY 仍容许发送方在途通知出错。HTTP/3 可以在控制流设置到达前检查当前压缩预算。见[流和协商](hf-y-lifecycle.md)。
+
+<!-- entry theorems-lines 3914 -->
+## 关停与设置
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYBye.separation` | 在途 GOAWAY 可违反发送单调性 | H2 单元执行 |
+| `HYSettings.restore` | 恢复完成域预算 | 默认起点和终局义务 |
