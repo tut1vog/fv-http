@@ -610,6 +610,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HF-X 补充：响应增量生成语义（G9，IV-O437，HFX120–HFX128、HFX132–HFX134），已评审 | 先定头部与定界，再逐次增加正文；原执行可嵌入；同一前缀承接不同正文；结束、中止、提前关闭分开；边界承诺与最终性 | [`hf-x-g9.md`](hf-x-g9.md) |
 | HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），已评审 | 与 SD-TR 的两种承诺在请求方向分别等价；写出方的差别；次序可替换的执行中的承诺 | [`hf-x-f336.md`](hf-x-f336.md) |
 | HF-X 补充：HTTP/3 响应为哪个请求生成（G10，HS671，HFX135–HFX139），已评审 | 生成成为单独的事件，来源可以是任一请求或无；对原执行双向保守；读取、来源、流号三个事实分开 | [`hf-x-g10.md`](hf-x-g10.md) |
+| HTTP/3 直连早答 | 带生成决定的 POST 执行和双流来源对照 | [报告](hf-y-i.md) |
+| H1 增量发送和 H2 早答 | 分叉、取消与旧域投影 | [报告](hf-y-h12.md) |
+| 空闲 408 | 记录与生成的依据、字段修订、收到和使用 | [报告](hf-y-408.md) |
 - HS642（HS-VI-B 第二组）：`HSH2Two.two`、`HSH2Two.two_goes`、`HSH2Two.two_exchange`、`HSH2Two.two_asks`、`HSH2Two.two_small`、`HSH2Two.two_normal`（F286）；接缝归属按协调者的选择由 HS 做投影定理（待用户评审）。
 - HS641 的补充（HS-VI-B 第二组，不占用 HS643）：`HSH2Proj.obs_of`、`HSH2Proj.srv_of`、`HSH2Proj.one_audit`、`HSH2Proj.one_reads`、`HSH2Proj.one_writes`、`HSH2Proj.one_record`、`HSH2Proj.one_life`、`HSH2Proj.one_x1safe`、`HSH2Proj.one_safehf`、`HSH2Proj.two_reads_writes`、`HSH2Proj.two_safehf`，以及按评审整改的 `HSH2Proj.obs_chrono`、`HSH2Proj.two_chrono_order`、`HSH2Proj.two_audit`、`HSH2Proj.two_safehf_chrono`、`HSH2Proj.two_same_streams`、`HSH2Proj.h2obs_same`（F287）与 `HSH2Proj.ccovers`、`HSH2Proj.one_covered`、`HSH2Proj.two_covered`、`HSH2Proj.covers_not_circular`（F288）。
 - HS-VI-B 第二组的补充（在评审调整编号之前完成，调整后的 HS643 指 F286–F288，见 #910、#911、#912）：`HSH2Weave.Weave`、`HSH2Weave.weave_stream`、`HSH2Weave.weave_events`、`HSH2Weave.woven_goes`、`HSH2Weave.woven_exchange`、`HSH2Weave.woven_asks`、`HSH2Weave.alone_goes`、`HSH2Weave.woven_alone`。

@@ -638,6 +638,12 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HF-X 补充：响应增量生成语义（G9，HFX120–HFX128、HFX132–HFX134），已评审。** 应 IV-O437 的要求，服务器可以先确定响应的头部与定界方式，再逐次增加当时才确定的正文，最后结束或中止（`HXGrow.IRun`）。属于差分执行语义，标准语义没有改动。原有执行都可嵌入（`HXGrow.grow_embed`）；没有未完成的响应时，对应到规则与终态都相同的原执行（`HXGrow.grow_whole`）。同一条写到一半的执行可以继续到任何能完成它的正文（`HXGrowFact.two_futures`），标准规则下包括任何等长的正文（`HXGrowStd.any_length`）；一次给出全文的执行做不到（`HXGrowFact.whole_fixed`）。完整结束、中止与连接提前关闭是三个不同的事实。标准执行域 `HXGrowFrame.SRun` 要求定界标签与方法、状态码和响应字段一致，标签因此就是八位组实际结束的方式（`HXGrowFrame.finish_octets`）。见 [`hf-x-g9.md`](hf-x-g9.md)。
 - **HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），已评审。** 请求方向上，服务器正在读正文时，`HXPledge.Reader_pledge` 与 SD-TR 的 `TRPledge.Held_here` 等价（`HXPledgeTR.pledge_iff`），对一切客户端成立的 `HXPledgeTR.Firm_pledge` 与核心条件使用的 `TRPledge.Pledged` 等价（`HXPledgeTR.firm_iff`），前者不足以推出后者（`HXPledgeTR.not_firm`）；写出方的承诺与 SD-TR 登记的边界只差“至少写出一个八位组”，而读取方已形成承诺时这一点必然成立（`HXPledgeTR.sender_iff`、`HXPledgeTR.reader_sent`）。回答次序可替换的执行另有自己的承诺，与放宽规则下的承诺都成立时结束位置相同（`HXOrderPledge.order_agrees`），标准次序下等价（`HXOrderPledge.order_pledge_std`）。见 [`hf-x-f336.md`](hf-x-f336.md)。
 - **HF-X 补充：HTTP/3 响应为哪个请求生成（G10，HFX135–HFX139），已评审。** 应 HS671 的要求。原来的 HTTP/3 执行只记录服务器在哪条流上写出了帧，没有记录响应为谁生成。现在生成是单独的事件，来源可以是任一请求，也可以没有（`HXMade3.MRun`），不要求正确。属于差分执行语义，标准语义没有改动：原有执行配上任意来源都在其中（`HXMade3.any_labels`），因此在这个执行域中，连接上的事件不能确定来源（`HXMade3.no_wire_source`）。有执行说明，某条流的请求什么都没读到时，写在该流上的响应可以是为另一请求生成的，也可以没有来源（`HXMade3Ex.ahead_all`）；读到过也不表示响应是为它生成的（`HXMade3Ex.both_all`）。补充（HFX140–HFX142，待评审）：可以指定响应在何处生成（`HXMade3Put.placed`）；同一连接上满足 `HXMade3.Grounded` 的执行存在，当且仅当每一帧写出之前已读到其响应所为的请求（`HXMade3Put.grounded_iff`）；即使要求 `Grounded`，连接上的事件仍不能确定来源（`HXMade3Put.grounded_no_wire_source`）。
+
+- **HTTP/3 直连早答**。从同一次执行的输出帧找回生成时的本地决定。两种 POST 正文续接共享早答，生成来源可在相同通信观察下不同。见[报告](hf-y-i.md)。
+
+- **增量请求与早答**。HTTP/1.1 从同一非空发送历史继续或中止，HTTP/2 从同一早答继续发送两种正文。见[报告](hf-y-h12.md)。
+
+- **空闲 408 的两次取证**。从同一次执行分别取得记录空闲前与生成响应前的输入，修订原 GET 和 408 的实际字段后复验解释判定。见[报告](hf-y-408.md)。
 ### HS642：两条内容不同的并发流，答复顺序相反
 
 见 [`hs-vi-b-h2two-v1.md`](hs-vi-b-h2two-v1.md)。`theories/HSH2Two.v`（新建，3 条）给出两条并发的流：客户端在流 1 与流 3 上各发一条权威不同的 GET，服务器**先答流 3、后答流 1**。`HSH2Two.two_goes` 由计算确认驱动接受它，`HSH2Two.two_exchange` 说它是一条 `HFXH2Wire.WRun`、两条请求在服务器一端都完整、两条响应在客户端一端都完整，于是由 `HSH2Pair.wire_exchange` 每条流各有自己的一对实例；`HSH2Two.two_asks` 算出服务器在两条流上读到的是两个不同的字段段（权威分别是 `a` 与 `b`），两条流没有混。这正是 HTTP/2 相对 HTTP/1.1 省下来的那一步：HTTP/1.1 里对应靠顺序（第一组的 `HSXConv.normal_match` 要从归档顺序与字节区间重建），这里答复顺序反过来也不影响归属，流号自己带着它。按评审的 F286，`HSH2Two.two_small` 与 `HSH2Two.two_normal` 把这条执行经 `HFXH2Into.from_wire` 落回冻结的 `HSH2Origin.H2Normal` 域。接缝的归属（HF-X 执行到 HCC-X1 的 HTTP/2 审计观察）由协调者先定为 HS 做投影定理，报告第三节注明待用户评审。
@@ -1583,9 +1589,22 @@ RFC 9112 §6.3 第 2 条把 101 与 CONNECT 的 2xx 之后的连接移出 HTTP/1
 - HF-X 补充 G4：回答次序可替换的执行，取标准次序时与 `HXPledge.HRun` 双向相同；写出的每个响应恰有一个来源，并在写出之前已为已取走的请求生成（`HXOrder.source_some`、`HXOrder.source_once`、`HXOrder.made_before`）；验收的四种对照执行都可达（`HXOrderEx.straight_run`、`HXOrderEx.ahead_run`、`HXOrderEx.crossed_run`、`HXOrderEx.alike_run`）。全部不含公理。
 - HF-X 补充 G9：响应逐步生成的执行，原有执行可嵌入；写出的内容总是已生成内容的前缀（`HXGrow.written_generated`）；每个响应编号唯一，至多结束一次（`HXGrowFact.start_once`、`HXGrowFact.end_once`）；有确定长度的响应开始写出后，结束位置已确定（`HXGrowFact.frame_finish`）；没有未完成的响应时，标准规则下最终性与 `vdone` 一致（`HXGrowFact.grown_vdone`）；标准响应规则下，每个非分块响应都有唯一一致的定界标签（`HXGrowFrame.right_label`、`HXGrowFrame.agree_one`）。全部不含公理。
 - HF-X 补充 G10：HTTP/3 执行加上响应的生成来源，对 `HFXH3End.CRun` 双向保守（`HXMade3.under_run`、`HXMade3.any_labels`）；写出的每一帧恰有一个来源，且在写出之前已确定（`HXMade3.every_source`、`HXMade3.one_source`、`HXMade3.made_before`）；读取与来源互不推导的执行可达（`HXMade3Ex.ahead_all`、`HXMade3Ex.both_all`）。全部不含公理。
+- HTTP/3 早答的可见历史与生成来源分别核验。固定策略时已决定部分不随隐藏后缀变化（`HYDirect3.two_runs`）。双流观察保留原安全判定（`HYStream3.same_extraction`）。
+- HTTP/1.1 正常终止恢复严格请求，已写字节在任意扩展中保留（`HFYUpload.complete_wire`、`HFYUpload.stable`）。HTTP/2 决定投影到原 early 入口（`HFYWire2.early2`）。
+- 空闲后新到达可以改变生成时的依据（`HY408Run.two_times`）。修订见证在两个宽松解释下通过所列字段检查，收到与使用在冻结判定下仍有别（`HY408Audit.changed`、`HY408Audit.revised_desync`、`HY408Audit.arrival_alone`）。
 ### 命题 B：`HSH2Both.both_front` 与一般化的 E1、E2
 
 HTTP/2 的字段块经过连接级的压缩表，所以「别的流换个交错方式，这条流的消息还一样吗」（命题 A）要另加条件。协议本该给的那条性质是命题 B：同一条执行里，两端对越过线路的东西解释相同。`HSH2Both.both_front` 把它写成逐事件的形式，对任何 `HFXH2Wire.WRun`、任何流成立，依据是 HF-X-V 的 `HFXH2Same.same_frames`（同样的八位组、同样的表，两个解码器给出同样的意思，不问各自的尺寸与上限）。由此 `HSH2Both.e1_general` 与 `HSH2Both.e2_general` 让安全观察的 E1、E2 不再逐执行验证：观察在一条流上显示的请求就是服务器在那条流上保留的加一个尾巴，服务器封出的响应就是客户端保留的加一个尾巴；`HSH2Both.normal_front` 把同样两条结论直接挂在两端各自选配置的域 `HSH2Origin.H2Normal` 上。尾巴可以是尚未读到的事件，也可以是已读而未保留的事件（合法重置之后就是这样）。未证的是：某一端破坏表纪律的执行不在范围内，尾巴的闭合目前靠条数相等而非协议论证，命题 A 一概未证。
+- HTTP/1.1 消费和丢弃分别记账。进入下一请求前，所有已解码内容都已处置（`HFYConsume.before_next`）。见[部分消费](hf-y-consume.md)。
+- 同一早答后源站可立即关闭，也可调用丢弃处理并读完。所列状态的代理观察和已写响应相同。见[联合执行的首个不同动作](hf-y-delta.md)。
+- HTTP/3 提前声明后，最终终点可能相同，也可能不同。两者都保留当时的证据缺口。见[声明依据](hf-y-done3.md)。
+- HTTP/2 接收方按降序处理 GOAWAY 仍容许发送方在途通知出错。HTTP/3 可以在控制流设置到达前检查当前压缩预算。见[流和协商](hf-y-lifecycle.md)。
+- HTTP/1.1 的严格客户端可发送含可选空白和分块扩展的请求。组合编码的分帧和实际变换须分开验证（`HYSend.cases`、`HYSend.framing_only`）。见[发送范围](hf-y-send.md)。
+- 分块响应的末块写出、写方结束、读尽和接受可以分别核对。给定定长见证的同一读入前缀，任何可解析的完成都恰好再用两字节（`HYBoundary.same_input`）。见[响应与边界](hf-y-response.md)。
+- 三种版本的客户端与源站各有共享执行，另有双连接代理与跨版本网关见证。接入的消息与生成检查仍允许错源（`HYJoint.witnesses`、`HYJoint.two_sources`）。见[角色入口](hf-y-entry.md)。
+- 空闲标记后即使再有零消费的 Pass，也可从全部到达恢复生成时输入（`HYIdleStep.at_generation`、`HYIdleStep.nonquiet`）。见[生成时重新取证](hf-y-entry.md)。
+- HTTP/1.1 客户端可以先接受 200，随后才写出正文。H1 和 H2 的同步回调若提前到解码之前，后续输入不能补足证据（`HYHandoff.reached`、`HYHandoff.premature`）。见[同步交接](hf-y-handoff.md)。
+- 在同一执行上复核 H2 双 103 与最终响应、H1 消费和读取区间、H3 阻塞字段交付、重试、协商、408 与角色入口。见[联合报告](hf-y-joint.md)和[累计验收表](hf-y.md)。
 ### 合法中止不是通信缺失：`HSH2Stop.residue_cases` 与 `HSH2Stop.dropped_was_reset`
 
 HTTP/2 允许一端中途重置一条流，之后它仍会读那条流上来的帧而不再保留。所以「观察里显示的消息比另一端说过的少」有两种完全不同的来源。`HSH2Stop.residue_cases` 把它们分开：保留的是读到的开头（`HSH2Stop.kept_heard`），读到的是说过的开头（`HSH2Stop.heard_said`）。`HSH2Stop.dropped_was_reset` 再给出第二种来源的充要前提：执行里任何一条「读到而不保留」的消息事件，都蕴含读的那一端此前在那条流上说过 `RST_STREAM`（经 `HSH2Stop.drop_needs_reset` 与 `HSH2Stop.rst_said`）。所以自己没有重置过的流上，读到的都保留了。未证的是「所有执行的尾巴都为空」——按评审，这个命题很可能过强，`HSH2Both.e1_read_all` 给的仍是条数相等这个计算条件。

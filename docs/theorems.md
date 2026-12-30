@@ -6323,6 +6323,50 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXMade3Put.placed` | 响应可以在指定的位置生成 | 服务器那时仍在运行；每一帧属于已生成的响应 |
 | `HXMade3Put.grounded_run`、`HXMade3Put.grounded_iff`、`HXMade3Put.grounded_lanes` | 满足 `Grounded` 的执行存在，当且仅当每一帧写出之前已读到其响应所为的请求 | 无 |
 | `HXMade3Put.grounded_blind`、`HXMade3Put.grounded_no_wire_source` | 要求 `Grounded` 时，连接事件仍不能确定来源 | 帧非空 |
+## HTTP/3 直连早答
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYDirect3.from_frame` | 从帧恢复决定和本地输入 | 带策略的连接执行 |
+| `HFYLocal.suffix_independent` | 两次决定的全部分量相等 | 同环境、策略、目标和本地历史 |
+| `HYDirect3.independent_wrong` | 独立早答仍可错源 | 两个已解码请求 |
+| `HYInterpret.interpretation`、`HYInterpret.zero_interpretation` | 修订 408 保留原解释矩阵，区分只收到和已使用 | HSD 两等级，含零输入三种解释 |
+| `HYUse.at_decision` | SD 2.1-A 的 Right 等价于生成时的策略来源与当时已经开始的请求相符 | 直连执行，按生成序号索引 |
+| `HYUse.use_contrast` | 错源响应被使用和未使用的判定不同 | 流 0，偏移 8，实际 WTake |
+| `HYStream3.same_extraction` | 生成来源不同，冻结观察相同 | 固定双流次序 |
+## H1 与 H2 的增量发送和决定
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HFYUpload.fixed_fork`、`HFYUpload.chunk_fork` | 同一前缀续接不同正文或取消 | 单发送槽位 |
+| `HFYHead.head_independent` | H1 早答与操作不变 | 同策略、环境、序号和请求头 |
+| `HFYWire2.suffix2` | H2 决定不变 | 同策略、环境、流及已解码消息前缀 |
+## 空闲 408
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYIdle.recover_idle`、`HYIdle.before_answer` | 从本次连接重算两次输入 | 第二项中间无 Take 或 Pass |
+| `HYIdle.initial_blank` | 从连接开始的全空行输入只能为空 | 联合严格发送 |
+| `HY408Audit.changed` | 原见证被字段检查排除，修订后两方宽松时通过 | 单个 GET 和固定媒体契约 |
+## HTTP/1.1 接收
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HFYConsume.balance` | 四队列字节串守恒 | 有序接收路径 |
+| `HFYConsume.closed` | 关闭后无新提交 | 终止式关闭 |
+## HTTP/3 接收完成
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYBasis3.immutable` | 后续事件不改变声明时证据 | 流 0 的声明 |
+| `HYReceive3.back_projection` | 用核验位恢复旧观察 | 静态表逐段处理 |
+| `HYBlocked3.log_paths` | 插入后仍须解码，取消无法完成 | 单动态段 |
+## 关停与设置
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYBye.separation` | 在途 GOAWAY 可违反发送单调性 | H2 单元执行 |
+| `HYSettings.restore` | 恢复完成域预算 | 默认起点和终局义务 |
 ### `theories/HSXTile.v`
 
 `rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。
@@ -6330,6 +6374,36 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXMixed.v`
 
 `nf_octets`、`mix_run`、`mix_out`、`mix_said`、`mix_cmeth`、`mix_lengths`、`mix_dirq_same`、`mix_dirr_same`、`mix_hq_bw`、`mix_hr_bw`、`mix_tabs`、`mix_keys`、`mix_keys_r`、`mix_dirq_normal`、`mix_dirr_normal`、`mix_xf_wf`、`mix_xf_normal`、`mix_xf_safe`、`mix_xf_not_viol`、`mix_rows`、`mix_jrun`、`mix_srv_reads`、`mix_buffers`、`mix_tiles`。
+## 端点与中继的执行证据
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYJoint.direct1_input` | 读取归属、唯一生成来源及延伸保持 | G4 双端子域 |
+| `HYJoint.direct2_input` | 从同一执行恢复请求、决定与交付 | 流 1，第 8 步前缀 |
+| `HYJoint.direct3_input` | 逐次恢复本地决定，核对双端消息 | 双流子域中的生成事件 |
+## HTTP/1.1 与 HTTP/2 应用交接
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYHandoff.local_one` | 从生成前缀恢复请求头和策略结果 | XRun 同步调用 |
+| `HYHandoff.local_two` | 从生成前缀恢复解码字段段和决定 | WRun 单初始字段段 |
+| `HYHandoff.fork_one` | 两种续接共享决定，固定策略排除换源 | 首个 POST 和固定环境 |
+## HF-Y 联合执行
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYGroups.unique` | 每个响应组的首次生成及决定唯一 | 同一策略、环境、流与组号 |
+| `HYArchive.recover` | 恢复按序请求和未完成前缀 | 四队列接收执行 |
+| `HYSequence.rebuild_all` | 保留双向区间与实际归属 | 按序完成且重建满足旧步骤 |
+| `HYRelease.safe` | 声明有据并满足 Prompted | 单响应本地检查路径 |
+| `HYSignals.safe_retry` | 明确拒绝下保持未处理与新尝试身份 | 已送达的保证、处理记录与连接执行 |
+| `HYResume.bound` | 同字段块在新连接重发 | 拒绝后选择重发 |
+| `HYBlank.all_idle` | 任意联合空闲标记前没有未读输入 | 严格 H1 客户端 |
+| `HY408Joint.timed` | 生成和读取分开判断 | 修订七步执行 |
+| `HYGzip.separation` | 有效 gzip 加分块仍超出严格发送域 | 单个存储块 |
+| `HYRoles.direct` | 三种双端检查子域均可达 | 固定配置 |
+| `HYRoles.intermediaries` | 代理与跨版网关的双连接证据 | 固定程序与配置 |
+| `HYRows.audit` | 两流两端日志满足 completed_set | 同一静态压缩通信 |
 ### `theories/HSXJoin.v`
 
 `schain_sum`、`stiles_first`、`stiles_cons`、`stiles_fin`、`recs_schain`、`recs_sfin`、`recs_slen`、`recs_stiles`、`spans_from_stiles`、`tilings_agree`、`forall_from_nth`、`nth_error_lt`、`nth_firstn_some`、`replies_len`、`replied_nonempty`、`replies_texts`、`srv_texts_tile`、`settled_of_done`、`settled_attrib`、`first_settled`、`two_settled`。
