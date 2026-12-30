@@ -58,8 +58,7 @@ From IVLife Require Import RplyPart RplyStream.
 From FvHttp Require Import HXWrite HXReply HXPledge HXGrow HXGrowFact HXGrowFrame.
 From IVDelta Require Import DeltaOpen DeltaGrow DeltaFlow DeltaFlowOn.
 From IVDelta Require Import DeltaJoint DeltaFlowJoint DeltaFact DeltaTable DeltaAnyRead DeltaAnyText DeltaAnyLog DeltaAnySpans DeltaAnyState DeltaAnyTab DeltaAnyOn DeltaAnyHalf DeltaAnyRefuse.
-From IVDelta Require Import DeltaLaid DeltaFactTR DeltaCore DeltaHalf DeltaReuse.
-From FvHttp Require TRCommon TRDesync TRUnits TRTwice TRHistMade.
+From IVDelta Require Import DeltaLaid.
 From FvHttp Require Import H1Ser HSSend HapReqLine HapHeaders HapReq HapFwd.
 From HapFV Require Import HapOct HapState HapDemux.
 From FvHapBridge Require Import HapHtx HapEmit.

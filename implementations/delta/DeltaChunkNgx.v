@@ -1,4 +1,4 @@
-(** * IV1057 (file DeltaChunkNgx): nginx holds a chunked request of HAProxy
+(** * IV1056, IV1057 (file DeltaChunkNgx): nginx holds a chunked request of HAProxy
       whole only when HAProxy has decided its end, and at that place
 
     The two programs together, for one request.  HAProxy has written

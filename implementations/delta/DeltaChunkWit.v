@@ -1,7 +1,24 @@
 (** * IV1061 (file DeltaChunkWit): a chunked request on its way through both
       programs
 
-    TODO *)
+    One history of the wider runs ([DeltaChunkSafe.Cwide]).  The client writes
+    the head of a chunked request and a chunk of five octets.  HAProxy reads
+    it and begins to pass it on, before the end is known to any program.
+
+    - [comes_in]: the state in the middle.  HAProxy has made 78 octets for
+      nginx, 76 were sent, 74 have come, and nginx has taken up 72, which end
+      inside the chunk;
+    - [goes_whole]: from there the client writes the last chunk, HAProxy
+      passes it on, and nginx reads the request whole, 83 octets;
+    - [goes_cut]: or HAProxy gives it up.  The 78 octets are still sent after
+      that, and then the direction is closed.  The two moments differ;
+    - [both_ways]: with what SD 2.0 is told of the three.  In the middle the
+      request is open, and no length of it is a fact ([no_length]).  At the
+      end it is over at 83, or cut at 78.  There is no desync.
+
+    The header parser is [DeltaAnyStage.CM], the one of IV-XIV-B's witness.
+    Runs of function models: no octet was sent to a real program.  No
+    axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia Relation_Operators.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response SpRun HSExec H1Ser RSer RResp5 RField5.
 From FvHttp Require SNTarget.

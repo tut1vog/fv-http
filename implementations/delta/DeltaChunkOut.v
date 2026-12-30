@@ -1,4 +1,4 @@
-(** * IV1053, IV1054 (file DeltaChunkOut): what HAProxy writes for a body with
+(** * IV1054 (file DeltaChunkOut): what HAProxy writes for a body with
       chunked coding, and where it can be taken to end
 
     HAProxy takes the chunks of a body apart and writes chunks of its own.

@@ -1,4 +1,4 @@
-(** * IV1055 (file DeltaChunkMsg): a chunked request that HAProxy passes on
+(** * IV1054, second part (file DeltaChunkMsg): a chunked request that HAProxy passes on
       while it comes: one end for the whole message, and none before it
 
     DeltaChunkOut is about the body.  Here the header section stands in front
