@@ -230,3 +230,17 @@ Proof. split; [apply head8c_trace|split; [destruct sx; [exact I|exact head8c_idl
 (** With the close policy added to the domain, every cell is still NO. *)
 Corollary close_counter L z cx : exists c d t, AdmitZ L z cx c d t /\ StepOk CloseOn408 d t /\ D c d t.
 Proof. exists cl_should, origin_late, head8c. split; [apply head8c_admitz|split; [exact head8c_close408|exact head8c_desync1]]. Qed.
+
+(** ** One run for every cell (HSD-F12)
+
+    The order of the quantifiers: one run, and then every reading of
+    HSD-III-A admits it, of [AdmitZ] and of [Admit] alike, at both levels
+    and with either client; and it is a desync.  [common_counter] for
+    [head8]; [common_close] for [head8c], which also keeps the close
+    policy at every step. *)
+Theorem common_counter : exists c d t, D c d t /\
+  (forall L z cx, AdmitZ L z cx c d t) /\ (forall L sx cx, Admit L sx cx c d t).
+Proof. exists cl_should, origin_late, head8. split; [exact head8_desync1|split; [exact head8_admitz|exact head8_admit]]. Qed.
+Theorem common_close : exists c d t, D c d t /\ StepOk CloseOn408 d t /\
+  (forall L z cx, AdmitZ L z cx c d t) /\ (forall L sx cx, Admit L sx cx c d t).
+Proof. exists cl_should, origin_late, head8c. split; [exact head8c_desync1|split; [exact head8c_close408|split; [exact head8c_admitz|exact head8c_admit]]]. Qed.
