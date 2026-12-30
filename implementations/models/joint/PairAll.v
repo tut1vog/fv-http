@@ -70,7 +70,7 @@ Theorem responses_told (j : Jt) i e : (nth_error (D.s_resp (jo_or j)) i = Some e
   (Dom j -> nth_error (D.s_resp (X.p_n (jo_px j))) i = Some e -> exists a z, jsays j (Put to_client i a z (grade_of (D.e_upto e)) (D.e_final e)) /\ z = a + len (D.e_text e) /\ jsays j (Answer Down i (D.e_no e)) /\
      (D.e_final e = true -> (exists k m, jsays j (Source i k m)) \/ jsays j (SelfMade i))).
 Proof.
-  pose proof (BodyAll.responses_told cd1 cd2 hostv Cl B (old_as cd1 cd2 hostv j) i e) as (A & C). split; [exact A|]. intros Do. exact (C (old_domain_body _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do)).
+  pose proof (BodyAll.responses_told cd1 cd2 hostv Cl B (old_as cd1 cd2 hostv j) i e) as (A & C). split; [exact A|]. intros Do. exact (C (old_domain_body _ _ _ _ _ Ct1 _ Do)).
 Qed.
 Theorem attempts_told (j : Jt) k u m a : nth_error (X.p_cs (jo_px j)) k = Some u -> nth_error (X.u_att u) m = Some a -> jsays j (Put (Line (Up k) ToServer) m (X.a_beg a) (X.a_beg a + len (X.a_text a)) Complete true) /\ jsays j (Behalf k m (X.a_no a)).
 Proof. intros. pose proof (BodyAll.attempts_told cd1 cd2 hostv (old_as cd1 cd2 hostv j) k u m a) as H_. old_by H_. Qed.

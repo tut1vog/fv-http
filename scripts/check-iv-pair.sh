@@ -3,8 +3,9 @@
 # as an origin have no desync, implementations/pair/ (library IVPair):
 # - nothing else loads it;
 # - it loads the frozen facts of DELTA and SD 2.0 and defines no judgement of
-#   its own: its inductive relations are the steps of the whole, the runs of
-#   the witnesses, and the facts told in the terms of SD 2.1 ([ConnSide]);
+#   its own: its inductive relations are the steps of the whole, the same steps
+#   as they were before DELTA-O13-D (compared in WholeBefore), the runs of the
+#   witnesses, and the facts told in the terms of SD 2.1 ([ConnSide]);
 # - what the client did ([client_facts], [Kstep]) uses no constant of a role
 #   model, and what the two nginx did ([PairFacts.jsays]) none of the client.
 #   So that the two counts meet is not put in by a definition;
@@ -33,7 +34,7 @@ if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations c
 fi
 python3 - <<'PY'
 import glob, re, sys
-own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "WholeWit.v": ["Go"]}
+own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "WholeWit.v": ["Go"], "WholeBefore.v": ["wstep_before"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()

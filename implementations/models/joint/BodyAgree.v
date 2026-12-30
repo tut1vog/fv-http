@@ -8,8 +8,8 @@
       [ReuseAgree.Domain] are among these, state by state;
     - [both_is_body]: each state that the pair of [BothRefuse] reaches, in
       which both programs may refuse a request, is reached here.  This is of
-      reachable states only: [ChunkPass.Sent] and [Counted] are not claimed
-      of them.
+      reachable states only: [ChunkPass.Sent] is not claimed of
+      them.
 
     What holds:
     - [body_gave] (DELTA72): each response of the origin is one for the
@@ -61,8 +61,6 @@ Qed.
 (** So the head of a response is written there for every request. *)
 Lemma head_there cd host p no l r' : X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) no = Some l -> head_for (X.p_n p) no r' = RH.resp_head r'.
 Proof. intros R E. unfold head_for. rewrite E. destruct (lives_whole _ _ _ R _ (nth_error_In _ _ E)) as (w & x & o & W). unfold nine_end. rewrite W. reflexivity. Qed.
-Lemma sized_is_wide cd s s' : NR.wide cd (sized_step cd) s s' -> NR.wide cd (O.origin_step cd) s s'.
-Proof. intros [S|L|a b C1 C2 C3 C4 C5 C6]; [exact (NR.WBase _ _ _ _ (sized_is _ _ _ S))|exact (NR.WLast _ _ _ _ L)|exact (NR.WDrain _ _ _ _ a b C1 C2 C3 C4 C5 C6)]. Qed.
 Section OLD.
 Variables (cd1 cd2 : D.code) (hostv : bytes) (Cl : bytes -> bytes -> bytes -> Prop) (B : bytes).
 Local Abbreviation NewP := (Y.nginx_proxy_body cd1 (zs hostv)).
@@ -72,14 +70,14 @@ Definition both_as (j : joint (wide_proxy cd1 (zs hostv)) (refusing_origin cd2))
 Definition old_as (j : joint (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2)) : joint NewP NewO := @Joint NewP NewO (jo_client j) (jo_px j) (jo_net j) (jo_or j).
 (** DELTA-F22: the joint executions in which both programs may refuse. *)
 Lemma both_runs j : Both j -> W.pwide_run cd1 (zs hostv) (jo_px j) /\ NR.wide_run cd2 (O.origin_step cd2) (jo_or j).
-Proof. induction 1 as [p o Ip Io _|j j' _ (I1 & I2) S]; [cbn in *; subst; split; constructor|]. destruct S; cbn [jo_px jo_or] in *; (split; [try exact I1|try exact I2]); econstructor; try eassumption. exact (sized_is_wide _ _ _ H). Qed.
+Proof. induction 1 as [p o Ip Io _|j j' _ (I1 & I2) S]; [cbn in *; subst; split; constructor|]. destruct S; cbn [jo_px jo_or] in *; (split; [try exact I1|try exact I2]); econstructor; try eassumption. Qed.
 Lemma both_step j j' : Both j -> jo_step (wide_proxy cd1 (zs hostv)) (refusing_origin cd2) Cl j j' -> jo_step NewP NewO Cl (both_as j) (both_as j').
 Proof.
   intros J S. destruct (both_runs _ J) as (R1 & R2). unfold both_as. destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *.
   - apply JoClient. exact H.
   - apply JoProxy; [|exact H1|exact H2]. exact (Y.YOld _ _ _ _ H (Y.mild_fits _ _ (Y.mild_run _ _ _ R1))).
   - apply JoNet. exact H.
-  - apply JoOrigin; [|exact H1]. exact (NB.BOld _ _ _ (sized_is_wide _ _ _ H) (NB.calm_fits _ _ (NB.calm_run cd2 _ R2))).
+  - apply JoOrigin; [|exact H1]. exact (NB.BOld _ _ _ H (NB.calm_fits _ _ (NB.calm_run cd2 _ R2))).
 Qed.
 Theorem both_is_body j : Both j -> jo_run NewP NewO Cl B (both_as j).
 Proof. intros J. induction J as [p o Ip Io Co|j j' J IH S]; [apply JoInit; assumption|exact (JoStep _ _ _ _ _ _ IH (both_step _ _ J S))]. Qed.
@@ -92,14 +90,13 @@ Proof.
 Qed.
 Theorem old_domain_body j : Domain cd1 cd2 hostv Cl B j -> BodyDomain cd1 cd2 hostv Cl B (old_as j).
 Proof.
-  intros Do. pose proof Do as (J & Rc). split; [exact (old_pair_is_body _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J))|]. split; [exact (reach_sent _ (px_of _ _ _ _ _ _ J) Rc)|].
-  exact (gave_counted _ _ _ (lk_gave _ _ _ (link _ _ _ _ _ Ct1 Ct2 Nh Ex j Do))).
+  intros Do. pose proof Do as (J & Rc). split; [exact (old_pair_is_body _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J))|]. exact (reach_sent _ (px_of _ _ _ _ _ _ J) Rc).
 Qed.
 Lemma old_step_run j j' : jo_run (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) Cl B j -> jo_step (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) Cl j j' -> jo_step NewP NewO Cl (old_as j) (old_as j').
 Proof.
   intros J S. pose proof (px_of _ _ _ _ _ _ J) as R1. pose proof (origin_of _ _ _ _ _ _ J) as R2. unfold old_as. destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; [apply JoClient; exact H|apply JoProxy; [|exact H1|exact H2]|apply JoNet; exact H|apply JoOrigin; [|exact H1]].
   - pose proof (W.old_is_wide _ _ _ R1) as Wd. refine (Y.YOld _ _ _ _ (W.WBase _ _ _ _ H _) (Y.mild_fits _ _ (Y.mild_run _ _ _ Wd))). intros (x & v & E & Ha & P). destruct (W.run_versioned _ _ _ R1 _ v E Ha P).
-  - refine (NB.BOld _ _ _ (NR.wide_old _ _ _ (sized_is _ _ _ H)) (NB.calm_fits _ _ (NB.calm_run cd2 _ (NR.base_wide _ _ _ (proj2 (NR.base_origin _ _) R2))))).
+  - refine (NB.BOld _ _ _ (NR.wide_old _ _ _ H) (NB.calm_fits _ _ (NB.calm_run cd2 _ (NR.base_wide _ _ _ (proj2 (NR.base_origin _ _) R2))))).
 Qed.
 End OLD.
 
@@ -141,7 +138,7 @@ Theorem body_response_head j u cs no x pp ca h : Dom j -> X.p_cs (jo_px j) = u :
 Proof. intros Do. exact (linked_head _ _ _ _ _ _ _ _ _ _ (lnk j Do)). Qed.
 Theorem body_request_agree j : Dom j -> length (D.s_lives (jo_or j)) <= length (asked (jo_px j)) /\ forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a.
 Proof.
-  intros (J & Sn & _). assert (H : forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a).
+  intros (J & Sn). assert (H : forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a).
   { intros n l E. exact (body_agree _ _ _ _ _ Ct1 Ct2 Nh j J Sn n l E (origin_whole _ _ (proj2 (body_roles _ _ _ _ _ j J)) _ (nth_error_In _ _ E))). }
   split; [|exact H]. destruct (Nat.le_gt_cases (length (D.s_lives (jo_or j))) (length (asked (jo_px j)))) as [L|L]; [exact L|]. destruct (nth_error (D.s_lives (jo_or j)) (length (asked (jo_px j)))) as [l|] eqn:E; [|apply nth_error_None in E; lia].
   destruct (H _ _ E) as (a & Ea & _). apply nth_error_Some in L || idtac. assert (X : nth_error (asked (jo_px j)) (length (asked (jo_px j))) <> None) by congruence. apply nth_error_Some in X. lia.

@@ -183,8 +183,8 @@ Proof. intros J. exact (proj1 (roles_run _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J
 
 (** ** The domain *)
 (** Of which executions the theorems on both directions speak: of the joint
-    runs with the bound of [sized_step], in a state in which each request of
-    the client was one that can be passed on, and the octets can be counted. *)
+    runs, in a state in which each request of the client was one that can be
+    passed on. *)
 Definition Domain (j : Jt) : Prop := Sized j /\ Reach hostv (jo_px j).
 Lemma step_px j j' : Step j j' -> jo_px j' = jo_px j \/ X.pstep cd1 (zs hostv) (jo_px j) (jo_px j').
 Proof. intros S. destruct S; cbn [jo_px]; auto. Qed.

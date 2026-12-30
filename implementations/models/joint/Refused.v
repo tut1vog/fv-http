@@ -1,6 +1,6 @@
 (** * DELTA48: a proxy and an origin that also refuses
 
-    The origin is [NgxRefuse.wide] over the steps of [RespAgree.sized_step]:
+    The origin is [NgxRefuse.wide] over the steps of [NgxOrigin.origin_step]:
     besides all that it did, it may answer a request that it refuses, and
     drop what arrives behind it.  The proxy is the same.
 

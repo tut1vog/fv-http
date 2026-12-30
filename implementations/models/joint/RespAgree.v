@@ -20,13 +20,11 @@
     that no 100 comes, that the proxy finds the end where the text ends:
     these are proved.  What is assumed, besides the conditions of [ReqAgree]:
     - [Expecting]: a contract of the origin's code: it thinks of a 100 only
-      if it holds a line "Expect";
-    - [sized_step]: a bound on a number.  The length of a body that the
-      origin gives can be held in an [off_t], which is what nginx holds it in
-      ([headers_out.content_length_n]).  [sized_all] says that this is the
-      one difference to [NgxOrigin.origin_step].  Of the request nothing is
-      asked: where the body that the origin waits for ends is proved
-      ([BodyCount.length_ends], DELTA-O13).
+      if it holds a line "Expect".
+    Of the numbers nothing is asked: that the length of a body can be held in
+    an [off_t] is a rule of the origin ([NgxOrigin.counted], DELTA-O13-D), and
+    where the body that the origin waits for ends is proved
+    ([BodyCount.length_ends], DELTA-O13).
     No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets.
@@ -51,21 +49,10 @@ Local Abbreviation octz := D.octz.
 Local Abbreviation texts := NgxFacts.texts.
 
 (** ** The bound and the contract *)
-Inductive sized_step (cd : D.code) (s s' : D.st) : Prop :=
-| ZSide : D.side cd s s' -> sized_step cd s s'
-| ZAnswer h b m r : D.answer h b false s s' -> O.resp_ok r -> h ++ b = O.resp_text m r -> O.holds s (fun o => D.Meth (D.o_c o) m /\ O.r_keep r = D.o_keep o /\ (D.o_left o = false -> D.whole (D.o_c o))) ->
-    (Z.of_nat (length (O.r_body r)) < 2 ^ 63)%Z -> sized_step cd s s'.
-Definition sized_origin (cd : D.code) : origin := Origin D.st (fun s => s = D.s0) (sized_step cd) D.down_port.
-Lemma sized_is cd s s' : sized_step cd s s' -> O.origin_step cd s s'.
-Proof. intros [S|h b m r S Ok Tx H _]; [exact (O.OSide _ _ _ S)|exact (O.OAnswer _ _ _ _ _ _ _ S Ok Tx H)]. Qed.
-(** Any other step of the origin gives a response that no [off_t] can count. *)
-Lemma sized_all cd s s' : O.origin_step cd s s' -> sized_step cd s s' \/
-  exists h b m r, D.answer h b false s s' /\ O.resp_ok r /\ h ++ b = O.resp_text m r /\ (2 ^ 63 <= Z.of_nat (length (O.r_body r)))%Z.
-Proof.
-  intros [S|h b m r S Ok Tx H]; [left; exact (ZSide _ _ _ S)|]. destruct (Z.lt_ge_cases (Z.of_nat (length (O.r_body r))) (2 ^ 63)) as [L|L].
-  - left. exact (ZAnswer _ _ _ _ _ _ _ S Ok Tx H L).
-  - right. exists h, b, m, r. auto.
-Qed.
+(** The bound on the length of a response is one of the origin itself
+    ([NgxOrigin.counted], DELTA-O13-D).  These are two names for it. *)
+Abbreviation sized_step := O.origin_step.
+Abbreviation sized_origin := O.nginx_origin.
 Definition n_expect : bytes := [x65; x78; x70; x65; x63; x74].
 Definition Expecting (cd : D.code) : Prop := forall c, D.cd_expect cd c -> exists f, In f (c_ls c) /\ lower (ImplDecide.bs (fst f)) = n_expect.
 
@@ -367,7 +354,7 @@ Local Abbreviation Joined := (jo_run (X.nginx_proxy cd1 (zs hostv)) (O.nginx_ori
 Local Abbreviation Sized := (jo_run (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) Cl B).
 Local Abbreviation same := (fun j : joint (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) => @Joint (X.nginx_proxy cd1 (zs hostv)) (O.nginx_origin cd2) (jo_client j) (jo_px j) (jo_net j) (jo_or j)).
 Lemma sized_joined j : Sized j -> Joined (same j).
-Proof. destruct j as [c p r o]. apply joint_mono; [auto|apply sized_is]. Qed.
+Proof. destruct j as [c p r o]. intros J; exact J. Qed.
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 
 (** What the origin's handler has, in terms of the proxy's requests. *)

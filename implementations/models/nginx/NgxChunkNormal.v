@@ -146,7 +146,7 @@ Proof.
   destruct (to_end h) as (m0 & q & lh & tr & [A1 A2 A3 A4 A5 A6 A7 A8] & R). cbv zeta in R. set (s1 := St (cend cfull) q lh tr) in *. set (l := Life _ _ _ _ _) in R.
   eexists. split.
   - eapply csides_run; [eapply BdRS; [exact (csides_run _ _ _ (BdR0 _) R)|]|].
-    + refine (BOld _ _ _ (WBase _ _ _ _ (OAnswer cdc _ _ wtext [] wpost wresp _ wresp_ok _ _)) _); [apply (NAnswer wtext [] false s1 false true); discriminate|vm_compute; reflexivity| |].
+    + refine (BOld _ _ _ (WBase _ _ _ _ (OAnswer cdc _ _ wtext [] wpost wresp _ wresp_ok _ _ _)) _); [apply (NAnswer wtext [] false s1 false true); discriminate|vm_compute; reflexivity| |vm_compute; reflexivity|].
       * eexists. split; [reflexivity|]. split; [exact (A5 _)|]. split; [reflexivity|]. intros _. do 3 eexists. reflexivity.
       * intros o e x [= <-] _ [= <-] _ _. exact I.
     + eapply CsC; [eapply CsS; [eapply CsS; [apply Cs0|]|]|].
@@ -205,7 +205,7 @@ Theorem chunk_refused : exists s, body_run cdc s /\ Refused s.
 Proof.
   destruct to_refusal as (s & R & q & lh & tr & m0 & -> & Mt). eexists. split.
   - eapply csides_run; [eapply BdRS; [exact (csides_run _ _ _ (BdR0 _) R)|]|].
-    + refine (BOld _ _ _ (WBase _ _ _ _ (OAnswer cdc _ _ (resp_text wpost wrefuse) [] wpost wrefuse _ _ (app_nil_r _) _)) _); [apply NAnswer; discriminate|split; try reflexivity; cbn; lia| |].
+    + refine (BOld _ _ _ (WBase _ _ _ _ (OAnswer cdc _ _ (resp_text wpost wrefuse) [] wpost wrefuse _ _ (app_nil_r _) _ _)) _); [apply NAnswer; discriminate|split; try reflexivity; cbn; lia| |vm_compute; reflexivity|].
       * eexists. split; [reflexivity|]. split; [exact (Mt _)|]. split; [reflexivity|discriminate].
       * intros o e x [= <-] _ [= <-] Rs _. cbn [s_resp] in Rs. apply app_inv_head in Rs. injection Rs as <-. exists wpost, wrefuse. split; [vm_compute; reflexivity|split; reflexivity].
     + eapply CsS; [apply Cs0|]. match goal with |- side _ (N (Some ?o) _ _ _ _ _ _ _ _ ?e ?f) _ => pose proof (NSend cdc o None (resp_text wpost wrefuse) [] cbad [] false (ended (catch Processed)) [] e f) as X end. rewrite app_nil_r in X at 1. exact (X ltac:(discriminate)).

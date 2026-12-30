@@ -113,9 +113,9 @@ Proof. intros S W C U. eapply MoS; [apply Mo0|]. exact (JoProxy PX ORG Cl c p r 
 Lemma mo_net c p r x o : starts (r ++ x) (X.up_gives p) -> Moves (J c p r o) (J c p (r ++ x) o).
 Proof. intros S. eapply MoS; [apply Mo0|]. exact (JoNet PX ORG Cl c p r o x S). Qed.
 Lemma mo_answer c p r a b h t m w : answer h t false a b -> resp_ok w -> h ++ t = resp_text m w -> holds a (fun o => Meth (o_c o) m /\ r_keep w = o_keep o /\ (o_left o = false -> whole (o_c o))) -> ReadWhole a ->
-  covers_down b r -> Moves (J c p r a) (J c p r b).
+  counted w -> covers_down b r -> Moves (J c p r a) (J c p r b).
 Proof.
-  intros A Ok T H (o & E & w0 & e & x & Ph) C. eapply MoS; [apply Mo0|]. refine (JoOrigin PX ORG Cl c p r a b (BOld _ _ _ (WBase _ _ _ _ (OAnswer _ _ _ _ _ _ _ A Ok T H)) _) C).
+  intros A Ok T H (o & E & w0 & e & x & Ph) L C. eapply MoS; [apply Mo0|]. refine (JoOrigin PX ORG Cl c p r a b (BOld _ _ _ (WBase _ _ _ _ (OAnswer _ _ _ _ _ _ _ A Ok T H L)) _) C).
   intros o' q y E' _ P _ _. rewrite E in E'. injection E' as <-. rewrite Ph in P. injection P as <-. exact I.
 Qed.
 Hypothesis KU : forall x, x = PR.ukept -> K2 x.
@@ -184,7 +184,7 @@ Proof.
   assert (G2 : Moves (J cclient (px (List.length wup) (uc [] wup) (X.THead 0 false)) wup mid) (J cclient (px (List.length wup) (uc PR.wback wup) (X.THead 0 false)) wup kept')).
   { assert (Lk : lost (F' ++ [Kept 0]) = 0%Z) by (rewrite PR.lost_app, Lo'; reflexivity).
     eapply moves_app; [exact (mo_origin _ _ _ _ _ (zsides_c _ _ Z2) C0)|].
-    eapply moves_app; [eapply (mo_answer _ _ _ _ (n2' [] wtext) wtext [] wpost wresp); [exact (NAnswer wtext [] false s1' false true PR.ustart (Some m0') wupz None [] wupz [] false kback [l'] [] F' ltac:(discriminate))|exact wresp_ok|vm_compute; reflexivity| | |cov Lo']|].
+    eapply moves_app; [eapply (mo_answer _ _ _ _ (n2' [] wtext) wtext [] wpost wresp); [exact (NAnswer wtext [] false s1' false true PR.ustart (Some m0') wupz None [] wupz [] false kback [l'] [] F' ltac:(discriminate))|exact wresp_ok|vm_compute; reflexivity| | |vm_compute; reflexivity|cov Lo']|].
     { eexists. split; [reflexivity|]. split; [exact Mt'|]. split; [reflexivity|]. intros _. do 3 eexists. exact E1'. }
     { eexists. split; [reflexivity|]. do 3 eexists. exact E1'. }
     eapply moves_app; [apply (mo_origin _ _ _ _ kept'); [|cov Lk]|].

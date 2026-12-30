@@ -58,7 +58,7 @@ Proof.
   { eapply pw_side; [apply PW0|]. refine (NNew cdw None [] [] [] false c0 [] [] [] _ bad_line _ eq_refl). apply (StFirst cdw SI.new_request); [reflexivity|]. repeat split. }
   set (s2 := St (PEnd (ELine bad_line (RL.r_rc (line_call (CL.Cfg bad_line 0 0 RL.PNull 0 RL.fresh))))) fresh0 [] []).
   assert (Rf : refuses cdw b s2 400 false false) by (refine (RfLine cdw (CL.Cfg bad_line 0 0 RL.PNull 0 RL.fresh) fresh0 [] [] _ _); vm_compute; discriminate).
-  pose proof (LRefuse cdw b s2 400 false false false b None bad_line None [] bad_line [] false [] [] [] x [] (refuser 400) Rf (refuser_ok 400 ltac:(lia)) eq_refl ltac:(cbn; lia) eq_refl (app_nil_r _) Nx) as L.
+  pose proof (LRefuse cdw b s2 400 false false false b None bad_line None [] bad_line [] false [] [] [] x [] (refuser 400) Rf (refuser_ok 400 ltac:(lia)) eq_refl ltac:(cbn; lia) eq_refl (app_nil_r _) Nx ltac:(reflexivity)) as L.
   eexists. split; [eapply pw_sides; [eapply PWS; [exact R0|apply WRefuse; [exact L|]]|]|].
   - intros (o & v & E & _ & P). injection E as <-. vm_compute in P. discriminate P.
   - rewrite !app_nil_r. eapply SdS; [eapply SdS; [eapply SdS; [eapply SdS; [apply Sd0|]|]|]|].

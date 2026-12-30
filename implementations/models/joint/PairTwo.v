@@ -220,7 +220,7 @@ Inductive Run2 (j : joint PX ORG) : joint PX ORG -> Prop := R20 : Run2 j j | R2S
 Lemma run2_app a b c : Run2 a b -> Run2 b c -> Run2 a c. Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
 Lemma run2_later a b : Run2 a b -> RU.later cdp cdr hostb twice a b. Proof. induction 1; [constructor|econstructor; eassumption]. Qed.
 Lemma tw_org c p r a b : zs2 uk1 uk2 a b -> covers_down b r -> Run2 (J c p r a) (J c p r b).
-Proof. induction 1 as [|b d _ IH S]; intros C; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG twice c p r b d (RP.ZSide _ _ _ S) C). Qed.
+Proof. induction 1 as [|b d _ IH S]; intros C; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG twice c p r b d (NgxOrigin.OSide _ _ _ S) C). Qed.
 Lemma tw_sides c a b cs t sr r o : zs2 ck1 ck2 a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Run2 (J c (X.P a cs t sr) r o) (J c (X.P b cs t sr) r o).
 Proof. intros S C U. induction S as [|b d _ IH S]; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoProxy PX ORG twice c _ r o _ (X.PSide _ _ _ _ _ _ _ S) C U). Qed.
 Lemma tw_px c p p' r o : X.pstep cdp zsb p p' -> covers_down (X.p_n p') c -> X.up_covers p' (s_wire o) -> Run2 (J c p r o) (J c p' r o).
@@ -231,7 +231,7 @@ Lemma tw_client c p r x o : twice c (s_wire (X.p_n p)) x -> Run2 (J c p r o) (J 
 Proof. intros S. eapply R2S; [apply R20|]. exact (JoClient PX ORG twice c p r o x S). Qed.
 Lemma tw_answer c p r a b h t m w : answer h t false a b -> resp_ok w -> h ++ t = resp_text m w -> holds a (fun o => Meth (o_c o) m /\ r_keep w = o_keep o /\ (o_left o = false -> whole (o_c o))) ->
   (Z.of_nat (List.length (r_body w)) < 2 ^ 63)%Z -> covers_down b r -> Run2 (J c p r a) (J c p r b).
-Proof. intros A Ok T H L C. eapply R2S; [apply R20|]. exact (JoOrigin PX ORG twice c p r a b (RP.ZAnswer _ _ _ _ _ _ _ A Ok T H L) C). Qed.
+Proof. intros A Ok T H L C. eapply R2S; [apply R20|]. exact (JoOrigin PX ORG twice c p r a b (NgxOrigin.OAnswer _ _ _ _ _ _ _ A Ok T H L) C). Qed.
 
 Definition n1 : nat := Eval vm_compute in List.length wdown.
 Definition n2 : nat := Eval vm_compute in List.length wtext.

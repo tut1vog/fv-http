@@ -81,7 +81,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | L19 | 没有状态行的上游回答，nginx 当作 HTTP/0.9 | `NgxProxy.read_head` 给不出结果 | M | 未完成，DELTA-O6 |
 | L20 | 101 与隧道 | `NgxProxy.PHead` 排除 101 | M | 未完成，DELTA-O6 |
 | L21 | 没有正文的响应之后的多余字节 | 原来的 `NgxProxy.PKeep` | M，与源码不符 | **已修正**，第四节 |
-| L22 | 源站响应正文小于 $2^{63}$ | `RespAgree.sized_step` | P | 未完成，DELTA-O13-D。`off_t` 的范围，应写进源站的角色模型（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)） |
+| L22 | 源站响应正文小于 $2^{63}$ | `NgxOrigin.counted` | P | 前提已删除（DELTA-O13-D，已关闭）。`off_t` 的范围现在是源站角色的规则（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)） |
 | L23 | 过滤器写出的字段集合、次序没有固定 | `NgxOrigin.resp`、`NgxProxy.relayed` | 模型更宽 | 不缩小范围，DELTA-O8 |
 
 ### 连接与环境

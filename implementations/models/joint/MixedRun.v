@@ -139,7 +139,7 @@ Proof.
     eapply mapp; [apply (mnet _ _ wup wup); exists []; vm_compute; reflexivity|].
     eapply mapp; [exact (morg _ _ _ _ _ (of_origin _ _ O2') coc)|]. set (e2 := OutEv 1 true wtext Whole) in *.
     eapply mapp; [eapply (mans _ _ _ _ (N (Some (Obj w2 true false true [] false true d2 (Some v0) wupz)) (Some PR.ukept) wtext false (wupz ++ PT.ur2) wtext false kback [k1; k2] [e1; e2] G2) wtext [] wpost wresp);
-      [exact (NAnswer wtext [] false w2 false true d2 (Some v0) wupz (Some PR.ukept) [] (wupz ++ PT.ur2) wtext false kback [k1; k2] [e1] G2 ltac:(discriminate))|exact wresp_ok|exact Hw2| | |apply PR.cover_flat; [vm_compute; reflexivity|exact M2]]|].
+      [exact (NAnswer wtext [] false w2 false true d2 (Some v0) wupz (Some PR.ukept) [] (wupz ++ PT.ur2) wtext false kback [k1; k2] [e1] G2 ltac:(discriminate))|exact wresp_ok|exact Hw2| | |vm_compute; reflexivity|apply PR.cover_flat; [vm_compute; reflexivity|exact M2]]|].
     { eexists. split; [reflexivity|]. split; [exact Mu2|]. split; [reflexivity|]. intros _. do 3 eexists. exact En'. }
     { eexists. split; [reflexivity|]. do 3 eexists. exact En'. }
     eapply mapp; [exact (morg _ _ _ _ _ (of_origin _ _ (PT.finish PR.ukept PT.ukc w2 v0 PT.ukc d2 wupz (Some PR.ukept) (wupz ++ PT.ur2) wtext wtext [k1; k2] [e1; e2] G2 _ _ _ _ _ _ _ _ U2 (or_intror eq_refl) ltac:(discriminate))) coe)|]. cbn [List.length Nat.pred]. fold oe.
@@ -184,13 +184,8 @@ Local Abbreviation Settled j := (RU.Settled (jo_px j) (jo_or j)).
 Local Abbreviation Chain j := (PO.Chain cdn PR.hostb (jo_px j) (jo_or j)).
 Local Abbreviation later := (BP.body_later cdm cdn PR.hostb mixed).
 Lemma moves_later a b : Moves a b -> later a b. Proof. induction 1; [constructor|econstructor; eassumption]. Qed.
-Lemma wtext_counted (s : st) : (forall e, In e (s_resp s) -> e_text e = wtext) -> BP.Counted s.
-Proof.
-  intros A e m r I Ok E. rewrite (A _ I) in E. assert (Hw : wtext = resp_text wpost wresp) by (vm_compute; reflexivity). rewrite Hw in E.
-  rewrite (BP.text_length _ _ _ _ wresp_ok Ok E). vm_compute. reflexivity.
-Qed.
-Lemma mixed_dom j : Joined j -> CP.Sent PR.hostb (jo_px j) -> Mixed j -> Dom j.
-Proof. intros R Se M. split; [exact R|]. split; [exact Se|]. apply wtext_counted. rewrite (proj1 (mi_origin _ M)). intros e [<-|[<-|[]]]; reflexivity. Qed.
+Lemma mixed_dom j : Joined j -> CP.Sent PR.hostb (jo_px j) -> Dom j.
+Proof. exact (@conj _ _). Qed.
 Theorem mixed_fit : exists j1 j2, later j1 j2 /\ CR.Through _ _ _ _ j1 /\ Mixed j2 /\ Dom j1 /\ Dom j2 /\
   (* requests and responses agree *)
   (forall n l, nth_error (s_lives (jo_or j2)) n = Some l -> exists a, nth_error (RQ.asked (jo_px j2)) n = Some a /\ RQ.SameRequest cdn PR.hostb (jo_px j2) n l a) /\
@@ -202,7 +197,7 @@ Theorem mixed_fit : exists j1 j2, later j1 j2 /\ CR.Through _ _ _ _ j1 /\ Mixed 
 Proof.
   destruct mixed_run as (j1 & j2 & G1 & G2 & T & Se1 & M & Se2). pose proof cdm_contracts as Ca. pose proof cdn_contracts as Cb. pose proof host_there as Nh. pose proof cdn_expecting as Ex.
   pose proof (CR.moves_run _ _ _ _ _ _ _ (CR.cstart_run _ _ _ _ _) G1) as R1. pose proof (CR.moves_run _ _ _ _ _ _ _ R1 G2) as R2. pose proof (moves_later _ _ G2) as L.
-  pose proof (mixed_dom _ R2 Se2 M) as D2. pose proof (BP.body_domain_all _ _ _ _ _ _ _ R1 L D2) as D1.
+  pose proof (mixed_dom _ R2 Se2) as D2. pose proof (BP.body_domain_all _ _ _ _ _ _ _ R1 L D2) as D1.
   exists j1, j2. do 5 (split; [assumption|]).
   split; [exact (proj2 (BA.body_request_agree cdm cdn PR.hostb mixed [] Ca Cb Nh j2 D2))|]. split; [exact (proj2 (BA.body_response_agree cdm cdn PR.hostb mixed [] Ca Cb Nh Ex j2 D2))|].
   assert (N : List.length (RQ.asked (jo_px j2)) = 2) by (unfold RQ.asked; rewrite (proj1 (mi_conn _ M)); reflexivity).

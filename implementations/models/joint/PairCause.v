@@ -67,7 +67,7 @@ Proof.
 Qed.
 Theorem gave_cause j m q : Dom j -> jsays j (Answer (Up 0) m q) -> q = m /\ exists n a z a0 z0 b y, Asked j m n a z a0 z0 /\ Taken j m a z /\ jsays j (Put answering m b y Complete true).
 Proof.
-  intros Do A. pose proof (old_domain_body _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do) as Dn. destruct (BodyCause.gave_cause cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ m q Dn A) as (Q & n & a & z & a0 & z0 & b & y & As & Tk & Pt). split; [exact Q|]. exists n, a, z, a0, z0, b, y. split; [exact (old_asked _ _ _ _ _ _ _ As)|]. split; [|exact Pt].
+  intros Do A. pose proof (old_domain_body _ _ _ _ _ Ct1 _ Do) as Dn. destruct (BodyCause.gave_cause cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ m q Dn A) as (Q & n & a & z & a0 & z0 & b & y & As & Tk & Pt). split; [exact Q|]. exists n, a, z, a0, z0, b, y. split; [exact (old_asked _ _ _ _ _ _ _ As)|]. split; [|exact Pt].
   destruct Tk as [D1 G1|Qt]; [exact (mkTaken _ _ _ _ D1 G1)|]. (* no request is refused here *)
   destruct (proj2 (answer_there j m q b y Complete Do) A Pt) as [L|(E & o & Eo & Ho & Lo)]; destruct Qt as (E1 & _); cbn [old_as jo_or] in E1; [lia|]. rewrite Q in E.
   pose proof (BodyCause.as_put _ _ _ _ _ _ _ _ _ _ As) as Pa. unfold BodyFacts.jsays in Pa. cbn [BodyFacts.says BodyFacts.put jo_px jo_or old_as] in Pa. unfold BodyFacts.on_conn in Pa. destruct (nth_error (X.p_cs (jo_px j)) 0) as [u|] eqn:Eu; [|discriminate Pa]. unfold BodyFacts.att_at in Pa. destruct (nth_error (X.u_att u) m) as [a1|] eqn:Ea; [|discriminate Pa]. injection Pa as <- <-.
@@ -83,7 +83,7 @@ Record Cause (j : Jt) (i m n : nat) : Prop := mkCause {
   cu_down : exists b y g, jsays j (Put to_client i b y g true) /\ (g = Complete <-> exists b1 y1, jsays j (Got answering m b1 y1 Complete true)) }.
 Theorem passed_cause j i k m : Dom j -> jsays j (Source i k m) -> k = 0 /\ exists n, Cause j i m n.
 Proof.
-  intros Do S. destruct (BodyCause.passed_cause cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ i k m (old_domain_body _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do) S) as (E & n & [(a & z & a0 & z0 & As & _) Ga To Re Fo Dw]). split; [exact E|]. exists n.
+  intros Do S. destruct (BodyCause.passed_cause cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ i k m (old_domain_body _ _ _ _ _ Ct1 _ Do) S) as (E & n & [(a & z & a0 & z0 & As & _) Ga To Re Fo Dw]). split; [exact E|]. exists n.
   destruct (gave_cause j m m Do Ga) as (_ & n1 & a1 & z1 & a2 & z2 & _ & _ & As1 & Tk & _).
   assert (n1 = n) as -> by (pose proof (BodyCause.as_from _ _ _ _ _ _ _ _ _ _ As) as X; pose proof (as_from _ _ _ _ _ _ _ As1) as X1; unfold jsays, PairFacts.jsays in X1; unfold BodyFacts.jsays in X; cbn [old_as jo_px jo_or jo_net jo_client] in X; cbn [BodyFacts.says] in X, X1; congruence).
   split; [exists a1, z1, a2, z2; auto|exact Ga|exact To|exact Re|exact Fo|exact Dw].
@@ -102,7 +102,7 @@ Theorem cause_moments h M i m n : History h M -> Dom (h M) -> jsays (h M) (Sourc
   Since jsays h kg (Put answering m b y Complete true) /\ Since jsays h kt (Paired (Up 0) m m) /\ Since jsays h ks (Source i 0 m).
 Proof.
   intros H Do Sr Bh. pose proof (hist_dom _ _ _ _ _ h M H Do) as Ds.
-  destruct (BodyCause.cause_moments cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex (fun k0 => old_as cd1 cd2 hostv (h k0)) M i m n (old_hist _ _ _ _ _ _ _ H) (old_domain_body _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do) Sr Bh)
+  destruct (BodyCause.cause_moments cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex (fun k0 => old_as cd1 cd2 hostv (h k0)) M i m n (old_hist _ _ _ _ _ _ _ H) (old_domain_body _ _ _ _ _ Ct1 _ Do) Sr Bh)
     as (a0 & z0 & a & z & b & y & kc & kq & kg & kt & ks & L1 & L2 & L3 & L4 & L5 & Sc & Sq & Sd & Sg & St & Ss).
   assert (Dd : jsays (h kg) (Decided asking m a z)).
   { pose proof (proj1 Sg) as Pg. cbv beta in Pg. assert (A : exists q, jsays (h kg) (Answer (Up 0) m q)).
