@@ -20,6 +20,8 @@
 #   constant of a file with a security definition;
 # - of the files here only joint/PairSD.v and its witness name SD 2.0, and no
 #   other file loads these two;
+# - no role and no theorem asks for a bound on the count of a request body
+#   ([Small], DELTA-O13);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -51,6 +53,10 @@ for d, ok in may.items():
         while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
         bad += [f"{f}: loads {x}" for x in sorted(set(re.findall(r"\bFrom\s+(\w+)\s+Require\b", s)) - ok)]
         if re.search(r"^\s*Require\b", s, flags=re.M): bad.append(f"{f}: a Require without its library")
+for f in sorted(glob.glob("implementations/models/*/*.v")):
+    s = open(f, encoding="utf-8").read()
+    while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
+    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small on the count of a body is back (DELTA-O13)")
 if bad: sys.exit("error:\n" + "\n".join(bad))
 PY
 

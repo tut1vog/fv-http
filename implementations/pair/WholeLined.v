@@ -112,7 +112,7 @@ Proof. exact (PairInst.pair_lined cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => 
 (** What the client made and wrote stays, and after it closed nothing is added. *)
 Lemma step_client w w' : wstep c cd1 cd2 hostv w w' -> (exists x, starts_of (w_t w') = starts_of (w_t w) ++ x) /\ len (c_out (w_k w)) <= len (c_out (w_k w')) /\ (c_mode (w_k w) = MClosed -> c_out (w_k w') = c_out (w_k w) /\ c_mode (w_k w') = MClosed).
 Proof.
-  intros S. destruct S as [e k' K _ _|j' _ _]; cbn [w_t w_k]; [|split; [exists []; symmetry; apply app_nil_r|auto]]. destruct (kapply_grows _ _ _ K) as ((x & Ex1) & _ & _ & Cl). split; [rewrite starts_snoc; eauto|]. split; [unfold k'; rewrite Ex1, length_app; lia|exact Cl].
+  intros S. destruct S as [e k' K _ _|j' _]; cbn [w_t w_k]; [|split; [exists []; symmetry; apply app_nil_r|auto]]. destruct (kapply_grows _ _ _ K) as ((x & Ex1) & _ & _ & Cl). split; [rewrite starts_snoc; eauto|]. split; [unfold k'; rewrite Ex1, length_app; lia|exact Cl].
 Qed.
 Lemma client_along k k' : k <= k' -> k' <= M -> (exists x, starts_of (w_t (h k')) = starts_of (w_t (h k)) ++ x) /\ len (c_out (w_k (h k))) <= len (c_out (w_k (h k'))) /\ (c_mode (w_k (h k)) = MClosed -> c_out (w_k (h k')) = c_out (w_k (h k)) /\ c_mode (w_k (h k')) = MClosed).
 Proof.

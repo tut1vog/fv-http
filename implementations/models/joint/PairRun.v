@@ -69,12 +69,13 @@ Proof.
   norm. eapply Q1; [apply SLenEnd; vm_compute; reflexivity|split; [split; [exact Logic.I|split; [exact Logic.I|intros ? ?; discriminate]]|exact Logic.I]|vm_compute; reflexivity|]. norm. apply Q0.
 Qed.
 
-(** ** Steps of the origin, each within the bound *)
-Inductive zsides (a : st) : st -> Prop := Zd0 : zsides a a | ZdS b c : zsides a b -> side cdo b c -> NgxReadsAs.Small c -> zsides a c.
+(** ** Steps of the origin
+
+    [Fine] is more than a step asks for ([RespAgree.sized_step] has no bound
+    on the count of a body); it says that the numbers here are small. *)
+Inductive zsides (a : st) : st -> Prop := Zd0 : zsides a a | ZdS b c : zsides a b -> side cdo b c -> zsides a c.
 Lemma zsides_app a b c : zsides a b -> zsides b c -> zsides a c. Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
-Lemma small_fine s : (forall o, s_cur s = Some o -> Fine (o_c o)) -> NgxReadsAs.Small s.
-Proof. intros H o c E _ Ph. specialize (H o E). unfold Fine in H. rewrite Ph in H. exact H. Qed.
-Lemma zone a b : side cdo a b -> (forall o, s_cur b = Some o -> Fine (o_c o)) -> zsides a b. Proof. intros S F. exact (ZdS _ _ _ (Zd0 _) S (small_fine _ F)). Qed.
+Lemma zone a b : side cdo a b -> (forall o, s_cur b = Some o -> Fine (o_c o)) -> zsides a b. Proof. intros S _. exact (ZdS _ _ _ (Zd0 _) S). Qed.
 Local Ltac fine := let E := fresh in intros ? E; first [discriminate E|injection E as <-; first [assumption|exact Logic.I|exact (proj2 ltac:(eassumption))]].
 Lemma zlift_read a b lf sn rs mo kp bg at0 tb nx out g w t ls E F : quiet QuickF a b ->
   zsides (N (Some (Obj a false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F) (N (Some (Obj b false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F).
@@ -134,7 +135,7 @@ Lemma zsides_sides a b : zsides a b -> sides cdo a b. Proof. induction 1; [apply
 Lemma covers_less cd a b c : side cd a b -> covers_down b c -> covers_down a c.
 Proof. intros S ((z & E) & L). split; [|pose proof (read_grows _ _ _ S); lia]. destruct (on_got _ _ (side_onward _ _ _ S)) as (x & G). exists (x ++ z). rewrite E, G, app_assoc. reflexivity. Qed.
 Lemma go_origin c p r a b : zsides a b -> covers_down b r -> Goes (J c p r a) (J c p r b).
-Proof. induction 1 as [|b d _ IH S Sm]; intros C; [apply Go0|]. eapply GoS; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG once c p r b d (RP.ZSide _ _ _ S Sm) C). Qed.
+Proof. induction 1 as [|b d _ IH S]; intros C; [apply Go0|]. eapply GoS; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG once c p r b d (RP.ZSide _ _ _ S) C). Qed.
 Lemma go_sides c a b cs t sr r o : sides cdw a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Goes (J c (X.P a cs t sr) r o) (J c (X.P b cs t sr) r o).
 Proof. intros S C U. induction S as [|b d _ IH S]; [apply Go0|]. eapply GoS; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoProxy PX ORG once c _ r o _ (X.PSide _ _ _ _ _ _ _ S) C U). Qed.
 Lemma go_proxy c p p' r o : X.pstep cdw (ReqLineStep.zs hostb) p p' -> covers_down (X.p_n p') c -> X.up_covers p' (s_wire o) -> Goes (J c p r o) (J c p' r o).
@@ -215,7 +216,7 @@ Proof.
   assert (G2 : Goes (J cl (px 20 (uc [] (firstn 20 wup)) (X.THead 0 false)) (firstn 10 wup) s0) (J cl (px (List.length wup) (uc [] wup) (X.THead 0 false)) wup mid)).
   { eapply goes_app; [eapply go_proxy; [eapply (X.PWrite _ _ _ _ _ _ _ _ _ _ _ (skipn 20 wup)); [reflexivity|reflexivity|reflexivity|discriminate|apply starts_refl]|exact C1|split; [exists []; reflexivity|constructor]]|].
     eapply goes_app; [apply (go_net _ _ (firstn 10 wup) (skipn 10 wup)); exists []; vm_compute; reflexivity|].
-    apply go_origin; [exact Z1|]. clear - Z2 C0. induction Z2 as [|b c _ IH S _]; [exact C0|exact (IH (covers_less _ _ _ _ S C0))]. }
+    apply go_origin; [exact Z1|]. clear - Z2 C0. induction Z2 as [|b c _ IH S]; [exact C0|exact (IH (covers_less _ _ _ _ S C0))]. }
   set (n2' := fun a b => N (Some (Obj s1' true false true [] false true ustart (Some m0') wupz)) None b false wupz a false kback [l'] [OutEv 0 true wtext Whole] F').
   assert (G3 : Goes (J cl (px (List.length wup) (uc [] wup) (X.THead 0 false)) wup mid) (J cl (px (List.length wup) (uc (firstn part wback) wup) (X.THead 0 false)) wup (n2' (firstn 40 wtext) (skipn 40 wtext)))).
   { eapply goes_app; [exact (go_origin _ _ _ _ _ Z2 C0)|].
