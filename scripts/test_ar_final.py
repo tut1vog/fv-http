@@ -350,7 +350,7 @@ def compat_cases():
         migr([{"id": "ARCL-O9", "kind": "claim", "action": "RETIRED", "date": "2026-12-20", "reason": "测试"}])(h)
         out.append(("reuse is also caught on one tree", None if has(F.check_migrations(h), "FAIL", "I08", "ARCL-O9") else "not FAIL"))
         # AR v1.0.1: a record's reason is part of the record
-        edit_json(h, F.MIGR, lambda x: x["migrations"][0].__setitem__("reason", "改写过的原因"))
+        edit_json(h, F.MIGR, lambda x: x["migrations"][-1].__setitem__("reason", "改写过的原因"))
         out.append(("the reason of a migration record rewritten", None if has(F.compat(b, h), "FAIL", "I09", "ARCL-O9") else "not FAIL"))
     finally:
         shutil.rmtree(b)

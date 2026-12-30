@@ -2,7 +2,7 @@
  "schema": "ar-trust-base/1",
  "note": "由 scripts/ar-graph.py write 生成，不要手改。每条资产的八个问题的机器答案（docs/ar-ii.md 第 4 节）。",
  "as_of": "88e553a",
- "machine_evidence_git_head": "f1331af6",
+ "machine_evidence_git_head": "8d62a2a4",
  "assets": {
   "AR-HTTP-0001": {
    "id": "AR-HTTP-0001",
@@ -223,7 +223,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -477,7 +477,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -761,7 +761,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -977,7 +977,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1148,7 +1148,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1323,7 +1323,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1461,7 +1461,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1692,7 +1692,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1950,7 +1950,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2185,7 +2185,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2381,7 +2381,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2508,7 +2508,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2635,7 +2635,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2770,7 +2770,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2847,7 +2847,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2931,7 +2931,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3032,7 +3032,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3226,7 +3226,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3332,7 +3332,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3450,7 +3450,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3556,7 +3556,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3714,7 +3714,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4000,7 +4000,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4305,7 +4305,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4581,7 +4581,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4835,7 +4835,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5243,7 +5243,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5809,7 +5809,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -6444,7 +6444,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
