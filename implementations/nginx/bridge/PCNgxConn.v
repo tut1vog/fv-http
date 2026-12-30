@@ -502,7 +502,7 @@ Section Conn.
           (BSC.k_d c3 + kb + 1) [] t cl0 o S1 Ok Pk Vr Hv S2 Dn Es Ra Me Ho Hd); try assumption.
         * rewrite (mth_s w1 c1 k1 ver c2 _ _ Lo S2 Ew). exact Po.
         * exact (CHo.BAChunked o (HSC.hbuf c2) (kh + 1) c3 kb sz1 Ch Bo S3 H1).
-        * intros _. split; [constructor|exact (kw_bound c1 c2 c3 n (proj2 Ev) Es)].
+        * intros _. constructor.
       + apply (acc_inv k n q r c (firstn (Z.to_nat (CL.c_d c1)) (CL.c_w c1) ++ firstn (Z.to_nat (HSC.h_d c2)) (HSC.h_w c2) ++
           firstn (Z.to_nat (BSC.k_d c3 + kb + 1)) (BSC.k_w c3 ++ [])) Hp Hb).
         rewrite Es. unfold CHo.stream, r. rewrite <- !app_assoc, firstn_skipn. reflexivity.

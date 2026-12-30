@@ -162,13 +162,33 @@ Lemma caller_S f s pos q sz body : BC.caller (S f) s pos q sz body =
   else BC.CErr.
 Proof. reflexivity. Qed.
 
+(** Once a size line is read past its digits, the size is at most
+    [NGX_MAX_OFF_T_VALUE / 16]: the check in sw_chunk_size runs before the
+    octet that ends the digits too.  So the check behind the loop, on
+    [NGX_MAX_OFF_T_VALUE - 9], refuses no chunk whose data is taken, and it
+    does not matter that [KStep] leaves it out. *)
+Definition Small_size (q : K.cst) (sz : Z) : Prop := q = K.CExt \/ q = K.CExtAlmost \/ q = K.CData -> sz <= K.MAXOFF / 16.
+Lemma small_step kt q sz c q1 sz1 : Small_size q sz -> K.step kt q sz c = K.RCont q1 sz1 -> Small_size q1 sz1.
+Proof.
+  intros H E. unfold K.step in E. destruct q; [| |assert (B : sz <= K.MAXOFF / 16) by (apply H; auto)|assert (B : sz <= K.MAXOFF / 16) by (apply H; auto)|discriminate E|..].
+  2:{ destruct (Z.gtb_spec sz (K.MAXOFF / 16)) as [|B]; [discriminate E|].
+    repeat match type of E with context [if ?b then _ else _] => destruct b end; try discriminate E; injection E as <- <-; intros [Q|[Q|Q]]; try discriminate Q; exact B. }
+  all: repeat match type of E with context [if ?b then _ else _] => destruct b end; try discriminate E; injection E as <- <-; first [intros _; exact B|intros [Q|[Q|Q]]; discriminate Q].
+Qed.
+Lemma small_run kt : forall l k q sz, Small_size q sz -> match K.run kt k l q sz with K.OEnd _ _ q1 sz1 => Small_size q1 sz1 | _ => True end.
+Proof.
+  induction l as [|c l IH]; intros k q sz H; cbn [K.run]; [exact H|]. destruct (K.step kt q sz c) as [q1 sz1| | |] eqn:E; [exact (IH _ _ _ (small_step _ _ _ _ _ _ H E))|exact H|exact I|exact I].
+Qed.
+Lemma small_after : Small_size (K.adjust K.CData 0) 0. Proof. intros [Q|[Q|Q]]; discriminate Q. Qed.
+Lemma small_start : Small_size (K.adjust K.CStart 0) 0. Proof. intros [Q|[Q|Q]]; discriminate Q. Qed.
+
 (** The relation is [BridgeChunked.caller], given enough fuel. *)
-Theorem kref_caller W p q sz n out e : K.bytes_ok W -> L.blen W <= K.MAXOFF - 9 ->
+Theorem kref_caller W p q sz n out e : K.bytes_ok W -> Small_size (K.adjust q sz) sz ->
   K.wf (K.adjust q sz) sz -> KRef W p q sz n out e ->
   forall f body, (n <= f)%nat -> BC.caller (S f) W p q sz body = BC.CDone (body ++ out) (skipn (Z.to_nat e) W).
 Proof.
-  intros Hb Hm Hw R. revert Hw.
-  induction R as [p q sz k sz1 Hp Er|p q sz k q1 sz1 n out e Hp Er Hk R IH]; intros Hw f body Hf.
+  intros Hb Hm Hw R. revert Hm Hw.
+  induction R as [p q sz k sz1 Hp Er|p q sz k q1 sz1 n out e Hp Er Hk R IH]; intros Hm Hw f body Hf.
   - cbn [BC.caller]. unfold K.chunked. rewrite Er. cbn [K.finish K.r_rc K.r_pos].
     rewrite app_nil_r. reflexivity.
   - destruct f as [|f]; [lia|].
@@ -177,11 +197,12 @@ Proof.
     destruct Wf as ((W1 & W2) & W3 & _). specialize (W3 eq_refl). subst q1.
     specialize (W2 (or_intror (or_intror eq_refl))).
     destruct Ps as (P1 & _).
-    assert (Hs : (sz1 >? K.MAXOFF - 9) = false) by (rewrite Z.gtb_ltb; apply Z.ltb_ge; lia).
+    pose proof (small_run false (skipn (Z.to_nat p) W) p _ _ Hm) as Sm. rewrite Er in Sm. specialize (Sm (or_intror (or_intror eq_refl))).
+    assert (Hs : (sz1 >? K.MAXOFF - 9) = false) by (rewrite Z.gtb_ltb; apply Z.ltb_ge; unfold K.MAXOFF in *; change (9223372036854775807 / 16) with 576460752303423487 in Sm; lia).
     rewrite caller_S. cbv zeta. unfold K.chunked. rewrite Er. unfold K.finish. rewrite Hs.
     cbn [K.r_rc K.r_pos K.r_size]. rewrite Z.eqb_refl.
     assert (Hl : (Z.of_nat (length W) - k <? sz1) = false) by (apply Z.ltb_ge; unfold L.blen in Hk; lia).
-    rewrite Hl. rewrite (IH wf_after f) by lia.
+    rewrite Hl. rewrite (IH small_after wf_after f) by lia.
     unfold L.seg. replace (k + sz1 - k) with sz1 by lia. rewrite app_assoc. reflexivity.
 Qed.
 
@@ -345,15 +366,15 @@ Qed.
     (the stream from offset 0: the bytes after the header). *)
 Corollary body_caller_bc w c k sz1 rest : K.bytes_ok w ->
   KStar (KC w 0 0 K.CStart 0 []) c -> kcall c = K.ODone k sz1 ->
-  K.bytes_ok rest -> L.blen (k_w c ++ rest) <= K.MAXOFF - 9 ->
+  K.bytes_ok rest ->
   BC.caller (S (length (k_w c ++ rest))) (k_w c ++ rest) 0 K.CStart 0 [] =
   BC.CDone (k_out c) (skipn (Z.to_nat (k_d c + k + 1)) (k_w c ++ rest)).
 Proof.
-  intros Hb S Dn Br Hm.
+  intros Hb S Dn Br.
   assert (Bw : K.bytes_ok (k_w c)) by (exact (proj1 (proj2 (proj2 (kinv_star 0 _ c (kinv_init 0 w ltac:(unfold L.blen; lia) Hb) S))))).
   destruct (body_caller 0 w c k sz1 ltac:(unfold L.blen; lia) Hb S Dn rest) as (n & R).
   pose proof (kref_count _ _ _ _ _ _ _ (bytes_app _ _ Bw Br) wf_start R) as Cn.
-  rewrite (kref_caller _ _ _ _ _ _ _ (bytes_app _ _ Bw Br) Hm wf_start R); [reflexivity|].
+  rewrite (kref_caller _ _ _ _ _ _ _ (bytes_app _ _ Bw Br) small_start wf_start R); [reflexivity|].
   unfold L.blen in Cn. lia.
 Qed.
 

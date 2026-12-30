@@ -120,22 +120,20 @@ Qed.
     [c_read_body] on the stream from [o]. *)
 Theorem chunked_at w o c k sz1 z ob : K.bytes_ok w -> 0 <= o <= L.blen w ->
   BSC.KStar (BSC.KC w 0 o K.CStart 0 []) c -> BSC.kcall c = K.ODone k sz1 ->
-  K.bytes_ok z -> L.blen (BSC.k_w c ++ z) <= K.MAXOFF - 9 -> P.out_chunked ob = 1 ->
+  K.bytes_ok z -> P.out_chunked ob = 1 ->
   D.c_read_body (skipn (Z.to_nat o) (BSC.k_w c ++ z)) ob =
   D.BDone (BSC.k_out c) (skipn (Z.to_nat (BSC.k_d c + k + 1)) (BSC.k_w c ++ z)).
 Proof.
-  intros Hb Ho S Dn Bz Hm Ch.
+  intros Hb Ho S Dn Bz Ch.
   assert (Bw : K.bytes_ok (BSC.k_w c)) by exact (proj1 (proj2 (proj2 (CB.kinv_star o _ c (CB.kinv_init o w Ho Hb) S)))).
   assert (Bwz : K.bytes_ok (BSC.k_w c ++ z)) by exact (CB.bytes_app _ _ Bw Bz).
   destruct (CB.body_caller o w c k sz1 Ho Hb S Dn z) as (n & R).
   destruct (kref_skipn _ o Bwz _ _ _ _ _ _ R CB.wf_start ltac:(lia)) as (R' & Lt).
   rewrite Z.sub_diag in R'.
   assert (Bs : K.bytes_ok (skipn (Z.to_nat o) (BSC.k_w c ++ z))) by exact (K.bytes_ok_skipn _ _ Bwz).
-  assert (Ms : L.blen (skipn (Z.to_nat o) (BSC.k_w c ++ z)) <= K.MAXOFF - 9)
-    by (unfold L.blen in *; rewrite length_skipn; lia).
   pose proof (CB.kref_count _ _ _ _ _ _ _ Bs CB.wf_start R') as Cn.
   unfold D.c_read_body. rewrite Ch, Z.eqb_refl.
-  rewrite (CB.kref_caller _ _ _ _ _ _ _ Bs Ms CB.wf_start R'); [|unfold L.blen in Cn; lia].
+  rewrite (CB.kref_caller _ _ _ _ _ _ _ Bs CB.small_start CB.wf_start R'); [|unfold L.blen in Cn; lia].
   cbn [app]. rewrite CL.skipn_skipn_z by lia. f_equal. f_equal. f_equal. lia.
 Qed.
 
@@ -250,7 +248,7 @@ Proof.
   intros B Lt Ho. destruct B as [Ch Hn|c Ch Hn S Z0|c kb sz1 Ch Hb S Dn].
   - unfold D.c_read_body. rewrite (proj2 (Z.eqb_neq _ _) Ch), (proj2 (Z.ltb_lt _ _) Hn). reflexivity.
   - exact (length_at w o c z ob Ch Hn Ho S Z0).
-  - destruct (Lt Ch) as [Bz Hm]. exact (chunked_at w o c kb sz1 z ob Hb Ho S Dn Bz Hm Ch).
+  - exact (chunked_at w o c kb sz1 z ob Hb Ho S Dn (Lt Ch) Ch).
 Qed.
 
 (** ** CH09: one run, handed over, to [c_req] *)

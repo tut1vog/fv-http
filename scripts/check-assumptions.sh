@@ -1970,6 +1970,10 @@ Print Assumptions CallerBody.krun_pos.
 Print Assumptions CallerBody.run_data.
 Print Assumptions CallerBody.adjust_id.
 Print Assumptions CallerBody.wf_after.
+Print Assumptions CallerBody.small_step.
+Print Assumptions CallerBody.small_run.
+Print Assumptions CallerBody.small_after.
+Print Assumptions CallerBody.small_start.
 Print Assumptions CallerBody.wf_start.
 Print Assumptions CallerBody.wf_take.
 Print Assumptions CallerBody.seg_app_l.
@@ -2013,8 +2017,8 @@ Print Assumptions CallerCompose.callers_run_model.
 V
 check_closed "CC caller composition" "$tmp/CheckCC.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 117 ] \
-  || { echo "error: expected 117 CC theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckCC.v")" -eq 121 ] \
+  || { echo "error: expected 121 CC theorems in the list" >&2; exit 1; }
 
 # CH: the callers handed over to each other on one stream (docs/impl-closure.md, CH).
 tmp=$(mktemp -d)

@@ -254,6 +254,7 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
+| `CallerBody.small_run`、`WireLen.request_any` | nginx 取过数据的块小于 $2^{59}$ 字节；nginx 接受的请求就是 HF 读出的请求，正文按长度或按分块读都可以 | 函数合同；没有总字节数的条件 |
 | `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；函数合同 |
 | `RefusedReads.refused_shape` | 源站从不因请求行的语法或版本拒绝代理的请求；错误响应按代理的方法定界，总有头部 | `ReuseAgree.Domain`；函数合同 |
 | `RefusedRun.refused_history`、`RefusedRun.refused_run_agrees` | 源站拒绝代理写出的合法请求，代理读完错误响应并转发 | 具体执行 |
