@@ -25,7 +25,7 @@
 | 实现差分语义库 DELTA-II-A（DELTA11–DELTA20） | 完成，结果 A：nginx 接 nginx 的完整见证与非静止见证，请求与响应两个方向的一般一致性定理。余下的部分登记为 DELTA-O13 至 DELTA-O18；连接复用见 DELTA-II-B，SD 2.0 的映射见 DELTA-II-C | `implementations/models/joint/`、[`delta-ii-a.md`](delta-ii-a.md) |
 
 <!-- entry roadmap-done 2073 -->
-| 实现差分语义库 DELTA-II-B（DELTA21–DELTA30） | 完成，结果 A：同一条上游连接上两个事务的见证，生命周期守恒、事务隔离与下游因果三条一般定理，部分读取的对应，生命周期的源码审计。余下的部分登记为 DELTA-O19 至 DELTA-O23；SD 2.0 的映射见 DELTA-II-C | `implementations/models/`、[`delta-ii-b.md`](delta-ii-b.md) |
+| 实现差分语义库 DELTA-II-B（DELTA21–DELTA30） | 完成，结果 A：同一条上游连接上两个事务的见证，生命周期守恒、事务隔离与下游因果三条一般定理，部分读取的对应，生命周期的源码审计。余下的部分登记为 DELTA-O19 至 DELTA-O23，其中 O23 已由 IV-XV 在限定域内关闭；SD 2.0 的映射见 DELTA-II-C | `implementations/models/`、[`delta-ii-b.md`](delta-ii-b.md) |
 
 <!-- entry roadmap-done 2074 -->
 | 实现差分语义库 DELTA-III-A（DELTA41–DELTA50） | 完成，结果 B：长期目标是固定软件的默认配置下的全部真实执行；32 项限制的审计与分类；O19、O20、O21 关闭；源站的拒绝、204、304 进入模型。余下的部分登记为 DELTA-O31 至 DELTA-O36，其中拒绝、错误响应与客户端协议版本见 DELTA-III-B | `implementations/models/`、[`delta-iii-a.md`](delta-iii-a.md) |
@@ -34,7 +34,7 @@
 | 实现差分语义库 DELTA-III-B（DELTA51–DELTA60） | 完成，结果 B：两个角色的拒绝与错误响应接入同一个联合执行，联合拒绝有可达见证；O32、O36 关闭，O31 以否定的答案关闭，O34 的模型一侧关闭。余下的部分登记为 DELTA-O37、DELTA-O38；下一批 DELTA-III-C 处理分块的请求正文 | `implementations/models/`、[`delta-iii-b.md`](delta-iii-b.md) |
 
 <!-- entry roadmap-done 2075 -->
-| 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端没有模型（DELTA-O23）；安全证明交给 IV | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
+| 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
 
 <!-- entry limitations-scope 3501 -->
 | 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含分块响应（204、304 与错误响应见 DELTA-III-A 一行）；nginx 代理不含分块的请求正文、101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）。这一阶段的通信事实不含时刻；nginx 接 nginx 的完整事实见 DELTA-II-C 一行，HAProxy 接 nginx 没有做。清单见 [`delta-i.md`](delta-i.md) 第七节 |
@@ -43,7 +43,7 @@
 | nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限是前提（DELTA-O13）；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
 
 <!-- entry limitations-scope 3503 -->
-| nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求，两者的区分见 DELTA-III-A 一行；写出的响应是否到达客户端没有模型（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
+| nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求，两者的区分见 DELTA-III-A 一行；写出的响应是否到达客户端，本阶段没有模型，IV-XV 只在限定域内补上（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
 
 <!-- entry limitations-scope 3504 -->
 | 默认配置的建模范围（DELTA-III-A） | 目标是覆盖默认配置下的全部真实执行，现在没有达到。没有完成的主要各项：分块的请求正文（DELTA-O33）、多条客户端连接与连接池（DELTA-O35）、任意字节的客户端（DELTA-O14）、多条上游连接（DELTA-O9）。拒绝与错误响应见 DELTA-III-B 一行。标为源码限制的各项只有阅读依据。清单见 [`delta-iii-a.md`](delta-iii-a.md) 第三节 |
@@ -52,7 +52,7 @@
 | 拒绝与错误响应（DELTA-III-B） | 模型允许一次拒绝，不表示程序在那里会拒绝：十条规则中三条依赖函数合同，一条为覆盖而放宽，其余多数只有阅读依据；除 `RfLine`（不可达）与 `RfBig`（可达）外，各条在联合执行中是否可达没有决定（DELTA-O37）。客户端用 HTTP/0.9 形式提出的请求，与源站的联合对应没有证明（DELTA-O38）。没有证明错误响应一定会给出。没有 HTTP/2、HTTP/3 只对固定的 nginx 构建成立。清单见 [`delta-iii-b.md`](delta-iii-b.md) 第二、八、九节 |
 
 <!-- entry limitations-scope 3505 -->
-| nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应都没有模型（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，没有结论。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
+| nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
 
 <!-- entry architecture-relations 7088 -->
 | IV 的 HAProxy 与 nginx 组合执行 ↔ 两个独立角色模型的组合（DELTA-I） | 一般定理，可达状态的对应，两个方向；IV 到独立模型无条件，反向限于 IV 的响应域与初态 | `JointCorr.iv_there`、`JointCorr.iv_back`、`JointCorr.same_view`、`HapCorr.hap_there`、`HapCorr.hap_back`、`NgxCorr.ngx_there`、`NgxCorr.ngx_back` | 同 IV-X-E1 的函数模型；不用任何安全判定，见 [`delta-i.md`](delta-i.md) |

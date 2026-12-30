@@ -341,6 +341,53 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1908 -->
+### HS671：事务来源与流号归属（三个问题分别回答）
+
+见 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md)。`theories/HSH3Why.v`（新建）按用户的要求**分别**回答三问，并且第三问不引用前两问，三问的答案并不一致。
+
+**响应是否在请求所属的流上传输**：是，且是按构造如此——`HSH3Why.answers_same_stream` 从归属事实本身反演出同一个流号出现两次（`((i, false), f)` 是响应段，`((i, true), 0)` 是同一个 `i` 上的请求起点），模型里不存在跨流配对的事实。**响应产生前是否已经收到请求**：是，但只在冻结定义的弱义上——`HSH3Why.answers_request_first` 经 `TRConn3.made_asked` 给出响应开始的那个时刻与那时的 `TRConn3.Asked_by`，它只要求服务器已读到该流的一个 HEADERS 或 DATA 单元（未知帧不算，读到而未解码的 HEADERS 算），不要求请求全部到达、已被解码或已被宣告读完，`HSH3Why.asked_by_without_done` 给出归属立在「请求还没读完」的历史上的情形。
+
+**响应是否确实为该请求生成**：**本轮无法回答，登记为 HF 的表达能力缺口**。`HSH3Why.answers_from_any_request` 说明了原因——`TRConn3.Conn3` 的规则 `N_for` 的充分条件只要「有一个响应段」加「在它开始前读到过任意一个 HEADERS 或 DATA 单元」，该单元的字节、字段、位置与响应的字节都不进入前提，**前提里没有把两者联系起来的条件**。HF 线已确认并接下这个缺口，范围是 **HTTP/3 直连、由源站作答**（`HFXH3Free.XRun`、`HFXH3End.CRun`、`HFXBackH3.h3_back` 都不记来源；代理一侧的 `BGive` 与 HTTP/1.1 的 `HXOrder.Made_for` 不缺）。另一侧的 `HSH3Why.stray_from_any_unread` 说冻结提取对「该流未读到单元」只给一个 `Stray`，分不开「为本流尚未读到的请求生成」「无来源」「为别的流生成」三种情形，这一缺口（SD2-F53 ↔ G10）本轮只登记，冻结定义未动。具体执行的归属事实见 `HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_answers_four`，而 `HSH3Why.cut_no_answer_zero` 说 HS666 的取消执行在首流上连一个响应段都没有，那条流上既无 `Answers` 也无 `Stray`。
+
+<!-- entry results-main 1896 -->
+### HS670：四条 HTTP/3 执行的安全判定（第一份二值结论）
+
+见 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md)。HS669-C-2 把 HS 的执行接到冻结的 `TRUnits3.src3_core` 之后，本轮回答它留下的问题：**有没有失步**。`theories/HSH3Safe.v`（新建）给出四条具体执行的判定——`HSH3Safe.fit_verdict`（HS660）、`HSH3Safe.part_verdict`（HS669-C-1 分阶段执行）、`HSH3Safe.mix_verdict`（HS663 反序完成）、`HSH3Safe.cut_verdict`（HS666 合法取消），每条都是 **`Core (Src3 c)` YES、`Desync3 c` NO**。
+
+判定全部走冻结定义。`TRUnits.desync_u_is` 把 `Desync3` 拆成连接事实层面的 `TRDesync.Desync (deeds3 c)` 与单元层面的无来源消费 `TRUnits.D_unsourced`：前者由 `TRConn3.conn3_core` ＋ `TRExact3.exact3` 得到，其四项前提里 `TRConn3.Sound3` **由执行域直接给出**（`HSH3Safe.sound3_from_fit`：一致性来自 `HSH3Fit.fit_consistent_both`，不写空单元来自 `HSH3Core.out_says_nonempty`），`HFXH3End.Prompted` 由声明的构造给出，`TRConn3.In_turn` 由布尔判据 `TRConn3.turnb` 在每条执行上验算；后者是本轮的一般结果 `HSH3Safe.no_unsourced`——**只要连接是一条 `CRun` 且两端 `Sound3`，就不存在被读方当作消息一部分而写方没有放进任何消息的字节**，证明只用 `TRConn3.read_part`（读方听到的单元是写方所说单元的前缀）。`HSH3Safe.verdict_from_domain` 把这些合成一条可复用的判定定理。
+
+**A／B／C 三阶段与提前声明**：C 阶段的声明有传输层依据（`HSH3Core.stage_c_end_notice`），判定就是 `part_verdict`；A、B 阶段没有有依据的声明，那里的声明都是提前声明——`HSH3Safe.part_early` 是「B 阶段宣告完整后继续读」的连接，`HSH3Safe.part_early_run` 说它合法且字节不变，而 `HSH3Safe.part_early_not_prompted` 与 `HSH3Safe.part_early_not_done_then` 说它既不满足 `Prompted` 也不满足 `Done_then`，**所以冻结的 `conn3_core` 与 `src3_core` 都不适用，提前声明的判定本轮给不出，如实登记为 OPEN**。
+
+**这属于哪一层执行域**：四层里的**第四层**——当前实际接入的四条具体执行，每条在 `HSH3Fit.H3Fit` 意义下合规并配了本轮选定的声明扩展。**没有任何关于整个 `H3Fit` 的结论，更没有关于 HTTP 标准的结论。**
+
+<!-- entry results-main 1884 -->
+### HS669-C-3：保住什么，什么仍可能失效（F354–F356）
+
+见 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md)。`theories/HSH3Keep.v`（新建）把三条整改落在可达的执行上。**F354**：`HSH3Keep.pend_t` 是 A 阶段的执行再加一段**从未交付**的字段段（服务端再写一段、客户端读到它），`HSH3Keep.pend_before` 有实例、`HSH3Keep.pend_loses` 没有、`HSH3Keep.old_reading_not_monotone` 给出 `∃ t u. ReaderMessage(t) ∧ ¬ReaderMessage(t ++ u)` 并附 `HFXH3Free.XRun` 的可达性（**证明层次**：只到传输层运行，没有再证 `HSH3Fit.H3Fit` 的域内义务）。
+
+**F355**：`HSH3Keep.ReaderMessageUpto` 把生命周期建在 `HSH3Live.reads_upto` 上，三态 `HSH3Keep.Life2None`／`Life2Part`／`Life2Whole` 由 `HSH3Keep.life2_cases` 与 `HSH3Keep.life2_apart` 给出，`HSH3Keep.upto_agrees` 说无待决位置时与旧判定一致，`HSH3Keep.pend_keeps` 说同一条扩展下新读法**保住了**实例。它不是单调的：消息以 trailer 结束后再读到帧，`HFH3Frames.step` 一律给 `None`（`HSH3Keep.pend2_breaks`）。所以按评审建议分成两件事——`HSH3Keep.MessageFormed`（某个前缀上装出过实例，**单调**：`HSH3Keep.formed_mono`、`HSH3Keep.upto_formed`）与当前事件表是否仍是消息（可能失效：`HSH3Keep.formed_without_current`）。
+
+**F356**：`HSH3Keep.upto_is_shape` 说 `ReaderMessageUpto` 恰是 `HFH3Frames.complete_shape`（一个形状），`HSH3Keep.accepted_is_more` 说 `HFH3Frames.accepted` 还要 `HFH3Frames.whole`；`HSH3Keep.pend3_t` 把那个待决段交付后结构成立（`HSH3Keep.pend3_has_shape`）而消息是模型自己定义的 `HFH3Frames.malformed`（`HSH3Keep.pend3_malformed`，经 `HFH3Frames.second_response`：trailer 带着 `:status`）。于是四项事实**需要分别记录**，其中两条蕴涵已经成立（F360）：读方完整消费蕴涵写方结束（`HSH3Keep.read_complete_gives_ended`，经 `HSH3Keep.fin_flag_event`——`x_fin` 只能由 `XFin` 置位），消息语义合法蕴涵结构形成（`HSH3Keep.legality_gives_shape`）；反方向都不成立，`HSH3Keep.shape_without_legality` 给出结构成立而消息不合法的那条执行，**语义合法没有进入任何实例判定的前提**。
+
+<!-- entry results-main 1872 -->
+### HS669-C-2：从 HF 的执行提取 SD 2.0 所需的事实
+
+见 [`hs-vi-c-h3core-v1.md`](hs-vi-c-h3core-v1.md)。SD 2.0 已冻结，HTTP/3 的提取是 `TRUnits3.Src3`，等价式 `TRUnits3.src3_core` 要求连接满足 `TRExact3.Full_frames`、`TRExact3.One_way` 与 `TRExact3.Done_then`。`theories/HSH3Core.v`（新建）把这三项从执行本身与两端自己的义务里取出来：`HSH3Core.lift_ends` 说一条 HF-X 执行加上两端的声明（`CEnd`／`CDone`，排在全部字节事件之后）就是一条连接，**持有同样的字节**（`HSH3Core.lift_xs`），`HFXH3End.Prompted` 与 `Done_then` 按构造成立；`HSH3Core.one_way_in` 用 HS 线已有的 `HSH3Once.delivered_once` 从读方义务 `HFXH3Plays.In_` 推出 `One_way`，`HSH3Core.one_way_pair` 把两端合成连接一级的那一条，**没有外填**；`HSH3Core.full_frames_of` 把 `Full_frames` 化成「这条执行不写空单元」。
+
+**传输层通知与读方自行声明是两件事**：`CEnd` 要「存活 ∧ 未停读 ∧ 对端 FIN ∧ 字节全部取走」，`HSH3Core.can_end_is_read_complete` 说这恰是「存活 ∧ 未重置 ∧ `HSH3Live.ReadComplete w i s`」，于是 `HSH3Core.stage_b_no_end_notice`（B 阶段拿不到 `CEnd`）与 `HSH3Core.stage_c_end_notice`（C 阶段拿得到）。但 `CDone` **只要求存活**（`HSH3Core.declare_needs_only_life`），所以读方仍可提前宣告完整：`HSH3Core.early_done_run` 说这是一条持有同样字节的合法连接，`HSH3Core.early_done_not_prompted` 说前面没有 `CEnd` 的声明一律不满足 `HFXH3End.Prompted`，`HSH3Core.stage_b_early_done` 与 `HSH3Core.cut_zero_early_done` 给出 B 阶段与 HS666 取消执行上的两条。**提前声明是否构成失步按冻结定义独立判定**（HS670）。
+
+**四条执行都接上了冻结的等价式**：`HSH3Core.fit_core_iff`（HS660）、`HSH3Core.part_core_iff`（HS669-C-1 的分阶段执行）、`HSH3Core.mix_core_iff`（HS663）、`HSH3Core.cut_core_iff`（HS666），即 `Core (Src3 c) ⟺ ~ Desync3 c`。**五项核心是否真的成立（也就是有没有 `Desync3`）本轮不作判断**，那是 HS670；`TRExact3.Full_frames` **由执行域直接推出**（`HSH3Core.out_says_nonempty`：`HFXH3Plays.Out` 的每个写出分支都要 `read_unit` 成功，而 `HFXH3Units.unit_nonempty` 排除空输入 → `HSH3Core.full_frames_from_fit`、`HSH3Core.domain_gives_full_frames`），`HSH3Core.one_way_pair` 也允许两端各用自己的限制与预算。报告第五节逐项登记了哪些事实可直接得到、哪些依赖额外假设（**声明是附加构造**：`CEnd`／`CDone` 不在执行里，是为得到连接而加的，所以证明的是「存在满足要求的声明扩展」而不是「实际发生的声明就是这些」）、哪些当前无法表达（**事务归属由流号给定**——`TRConn3.Conn3` 的 `N_for`／`N_none` 把响应段归到同一流号的请求上，只附一个时序条件，归属本身不是从 HTTP 语义推出的；按语义消费完毕；中间响应与 trailer 在 `TRConn3.msgs` 里的体现；是否 `Desync3`）。
+
+<!-- entry results-main 1860 -->
+### HS669-C-1：消息生命周期——写方结束、读方读完、消息语义（F351–F353）
+
+见 [`hs-vi-c-h3live-v1.md`](hs-vi-c-h3live-v1.md)。HS669-A 的生命周期判定把写方的 FIN 当成了读方的消费。`theories/HSH3Live.v`（新建）把三件事分开：`HSH3Live.WriterEnded`（写方写出了 FIN，事件表的事实）、`HSH3Live.ReadComplete`（读方取走了每一个字节且通道已结束，**状态**的事实，即 `HFXH3End.Drained`）、`HSH3Live.ReaderMessage`（读取装配成一条带内容的消息）。`HSH3Live.fin_not_read` 给出最小见证：写方写完并 FIN 时读方可以一个字节都没读，所以 `HSH3Read.ReaderWhole` 在与 `ReadComplete` 的对应关系证明之前不能当作 SD 2.0 的完整消费事实（F351）。F352 的不一致写成了 `HSH3Live.ended_breaks_old`（带 trailer 的消息同时满足旧的 `ReaderNone` 与 `ReaderMessageExists`），本轮换成一条判据 `HSH3Live.carries`，三态 `HSH3Live.LifeNone`／`LifePart`／`LifeWhole` 由 `HSH3Live.life_cases`（必居其一）、`HSH3Live.life_apart`（两两互斥）、`HSH3Live.life_none_iff`（`LifeNone ⟺ ~ ReaderMessage`）给出。
+
+**单调性（F353）**：按 HS669-A 的读法**不成立**——`HSH3Live.pending_erases` 说读取记录里只要有一个未交付的 HEADERS 单元，整张事件表就是 `None`，`HSH3Live.later_pending_erases` 据此给出「前缀上有实例、延长后没有」的反例。本轮的 `HSH3Live.read_upto` 把「已经形成的事件表」与「仍在等待解码的位置」分开保存：`HSH3Live.upto_is_reads_as` 保证没有待决位置时与旧读法一致（HS669-A 的结果一条不丢），`HSH3Live.dlv_mono` 说交付只会累积，`HSH3Live.instance_never_erased` 说任意追加执行后事件表仍以原来的为前缀——**已经形成的实例不会被新的待决项抹去**。
+
+**部分消息执行（A／B／C）**：`theories/HSH3Part.v`（新建）把 HS660 的执行挪动两个事件——客户端一读到 HEADERS 帧就交付响应字段，服务端在客户端读两个 DATA 帧之间才结束通道——得到 `HSH3Part.par_t`，三个阶段是同一条执行的连续前缀：A（未 FIN／已交付／主体未读完）、B（已 FIN／已交付／主体未读完）、C（已 FIN／已交付／主体已读完），见 `HSH3Part.par_stage_a`、`HSH3Part.par_stage_b`、`HSH3Part.par_stage_c`。**B 与 C 被新判定区分（`LifePart` 对 `LifeWhole`），而旧判定区分不了**：`HSH3Part.par_old_whole_at_b` 说在 B 上 `HSH3Read.ReaderWhole` 已经成立（还有一个 DATA 帧没读），而 `HSH3Read.ReaderPart` 不可能成立（它要求通道未结束）。`HSH3Part.par_upto_stages` 说明 A 与 B 的消息结构完全相同，**结构里看不出消费**。这条执行在域里：`HSH3Part.par_is_a_pair`（`HSH3Fit.H3Fit`）。HS666 的取消执行作为独立回归保留：`HSH3Part.cut_life_none`。
+
 <!-- entry results-main 1848 -->
 ### HS669-A＋B：按读取位置重建读方实例，以及「有没有实例」（F347–F350）
 
@@ -1371,6 +1418,31 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 2046 -->
+### 归属事实只含流号与时序：`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.answers_from_any_request`
+
+HTTP/3 的归属事实（`TRConn3.Conn3` 的 `Answers`）把响应段配到**同一流号**的请求上（`answers_same_stream`），并保证响应开始时服务器已读到该流的一个 HEADERS 或 DATA 单元（`answers_request_first`，经 `TRConn3.made_asked`）。这两件事穷尽了它的内容：`answers_from_any_request` 给出的充分条件里，被读到的单元是任意的，响应的字节也不进入前提，**所以这条事实不能读作「该响应是为该请求生成的」**。`HSH3Why.asked_by_needs_one_unit` 与 `HSH3Why.asked_by_without_done` 划出归属与「请求已读完」（`TRConn3.Asked_whole`）的界线。生成来源在 HF-X 的 HTTP/3 直连路径上无从提取，已登记为缺口。
+
+<!-- entry results-proved 2034 -->
+### HTTP/3 四条执行无失步：`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`
+
+在冻结的 SD 2.0 下，HS660 的正常交换、HS669-C-1 的分阶段执行、HS663 的反序完成与 HS666 的合法取消，四条连接都满足 `Core (Src3 c)` 且不满足 `Desync3 c`。判定经 `TRConn3.conn3_core`、`TRExact3.exact3` 与 `TRUnits3.src3_core`，其中 `TRConn3.Sound3` 由执行域给出（`HSH3Safe.sound3_from_fit`），无来源消费由一般结果 `HSH3Safe.no_unsourced` 排除（读方听到的单元是写方所说的前缀）。这是**四条具体执行**的判定，不是执行域的判定；提前声明的那一类（`HSH3Safe.part_early`）不在冻结等价式的前提内，仍 OPEN。
+
+<!-- entry results-proved 2022 -->
+### 形成过的实例与当前事件表分开：`HSH3Keep.formed_mono`、`HSH3Keep.pend_keeps`、`HSH3Keep.shape_without_legality`
+
+旧读法在可达执行上确实会丢实例（`HSH3Keep.old_reading_not_monotone`），新读法在同一条扩展下保住它（`HSH3Keep.pend_keeps`）。「某个前缀上装出过实例」单调（`HSH3Keep.formed_mono`），「当前事件表仍是一条消息」可能失效（`HSH3Keep.pend2_breaks`：消息以 trailer 结束后再读到帧）。消息结构恰是 `HFH3Frames.complete_shape`（`HSH3Keep.upto_is_shape`），消息语义合法另要 `HFH3Frames.whole`（`HSH3Keep.accepted_is_more`），`HSH3Keep.pend3_malformed` 给出结构成立而消息 `HFH3Frames.malformed` 的执行。
+
+<!-- entry results-proved 2010 -->
+### HF 执行接上冻结的 SD 2.0：`HSH3Core.lift_ends`、`HSH3Core.one_way_pair`、`HSH3Core.fit_core_iff`
+
+一条 HF-X 执行加上两端的声明就是 SD 2.0 的连接，持有同样的字节；`Prompted` 与 `Done_then` 按构造成立，`One_way` 由读方义务 `In_` 与 `HSH3Once.delivered_once` 推出，`Full_frames` 化为「不写空单元」。于是冻结的 `TRUnits3.src3_core` 对 HS 线的四条执行都适用（`fit_core_iff`、`part_core_iff`、`mix_core_iff`、`cut_core_iff`）：核心成立等价于没有 `Desync3`。宣告消息完整的条件恰是 `HSH3Live.ReadComplete`（`HSH3Core.can_end_is_read_complete`），所以 B 阶段不能声明、C 阶段可以。
+
+<!-- entry results-proved 1998 -->
+### 消息生命周期三分：`HSH3Live.life_cases`、`HSH3Live.instance_never_erased`、`HSH3Part.par_stage_b`
+
+写方结束（`WriterEnded`，事件）、读方读完（`ReadComplete`，状态）与消息语义（`ReaderMessage`，读取记录）是三件分开的事；由此得到的 `LifeNone`／`LifePart`／`LifeWhole` 必居其一且两两互斥，`LifeNone` 恰是「没有消息」的否定。已经形成的实例在任何后续执行里都还在（`HSH3Live.instance_never_erased`），而按 HS669-A 的读法不是这样（`HSH3Live.later_pending_erases`）。`HSH3Part.par_stage_a/b/c` 在一条域内执行的三个连续前缀上给出 A／B／C 三个阶段，`HSH3Part.par_old_whole_at_b` 说明旧判定在 B 上就已经宣告「完整」。
+
 <!-- entry results-proved 1986 -->
 ### 读方实例按读取位置：`HSH3Read.reads_as_sound`、`HSH3Read.one_instance_unique`、`HSH3Hold.ReaderMessageExists`
 
@@ -2043,6 +2115,21 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2696 -->
+- HS671（事务来源与流号归属）：`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
+
+<!-- entry roadmap-done 2684 -->
+- HS670（HTTP/3 四条执行的安全判定）：`HSH3Safe.sound3_from_fit`、`HSH3Safe.no_unsourced`、`HSH3Safe.verdict_from_domain`、`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`、`HSH3Safe.par_split`、`HSH3Safe.part_early_run`、`HSH3Safe.part_early_not_prompted`、`HSH3Safe.part_early_not_done_then`。
+
+<!-- entry roadmap-done 2672 -->
+- HS669-C-3（保住什么、什么仍可能失效，F354–F356）：`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.fin_flag_event`、`HSH3Keep.read_complete_gives_ended`、`HSH3Keep.legality_gives_shape`、`HSH3Keep.shape_without_legality`。
+
+<!-- entry roadmap-done 2660 -->
+- HS669-C-2（从 HF 执行提取 SD 2.0 所需事实）：`HSH3Core.said_says`、`HSH3Core.in_two`、`HSH3Core.one_way_in`、`HSH3Core.acts_run`、`HSH3Core.prompted_acts`、`HSH3Core.lift_xs`、`HSH3Core.lift_prompted`、`HSH3Core.lift_done_then`、`HSH3Core.lift_ends`、`HSH3Core.one_way_pair`、`HSH3Core.full_frames_of`、`HSH3Core.can_end_is_read_complete`、`HSH3Core.fit_is_a_connection`、`HSH3Core.fit_core_iff`、`HSH3Core.part_is_a_connection`、`HSH3Core.part_core_iff`、`HSH3Core.stage_b_no_end_notice`、`HSH3Core.stage_c_end_notice`、`HSH3Core.declare_needs_only_life`、`HSH3Core.early_done_run`、`HSH3Core.early_done_not_prompted`、`HSH3Core.stage_b_early_done`、`HSH3Core.cut_zero_early_done`、`HSH3Core.out_says_nonempty`、`HSH3Core.full_frames_from_fit`、`HSH3Core.domain_gives_full_frames`、`HSH3Core.mix_is_a_connection`、`HSH3Core.mix_core_iff`、`HSH3Core.cut_is_a_connection`、`HSH3Core.cut_core_iff`、`HSH3Core.cut_zero_no_declaration`。
+
+<!-- entry roadmap-done 2648 -->
+- HS669-C-1（消息生命周期，F351–F353 与部分消息执行）：`HSH3Live.read_complete_is`、`HSH3Live.fin_not_read`、`HSH3Live.has_message_is`、`HSH3Live.ended_breaks_old`、`HSH3Live.ended_has_message`、`HSH3Live.life_cases`、`HSH3Live.life_apart`、`HSH3Live.life_none_iff`、`HSH3Live.pending_erases`、`HSH3Live.later_pending_erases`、`HSH3Live.upto_is_reads_as`、`HSH3Live.dlv_mono`、`HSH3Live.read_upto_grows`、`HSH3Live.instance_never_erased`；`HSH3Part.par_is_a_run`、`HSH3Part.par_stage_a`、`HSH3Part.par_stage_b`、`HSH3Part.par_stage_c`、`HSH3Part.par_old_whole_at_b`、`HSH3Part.par_b_and_c_differ`、`HSH3Part.par_upto_stages`、`HSH3Part.cut_life_none`、`HSH3Part.par_client_conforms`、`HSH3Part.par_server_conforms`、`HSH3Part.par_is_a_pair`。
+
 <!-- entry roadmap-done 2636 -->
 - HS669-A＋B（按读取位置重建读方实例与实例存在性，F347–F350）：`HSH3Read.dlv_of_sound`、`HSH3Read.read_evs_sound`、`HSH3Read.reads_as_sound`、`HSH3Read.reader_part_not_whole`、`HSH3Read.reader_none_not_part`、`HSH3Read.reader_none_not_whole`、`HSH3Read.fit_reader_streams`、`HSH3Read.fit_reader_whole`、`HSH3Read.fit_delivery_after_data`、`HSH3Read.mix_reader_streams`、`HSH3Read.cut_reader_zero_none`、`HSH3Read.cut_reader_four`、`HSH3Read.split_cases`、`HSH3Read.split_unique`、`HSH3Read.one_instance_unique`、`HSH3Hold.ended_quiet`、`HSH3Hold.ended_pieces`、`HSH3Hold.content_to_ended`、`HSH3Hold.await_ended`、`HSH3Hold.read_heads_ge`、`HSH3Hold.head_positions_rise`、`HSH3Hold.read_evs_heads`、`HSH3Hold.read_heads_are_heads`、`HSH3Hold.fit_reader_message`、`HSH3Hold.cut_zero_writer_whole_reader_none`。
 
@@ -2548,6 +2635,21 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 4086 -->
+- **HS671 之后仍缺的几项**：**生成来源无法表达**——HF-X 的 HTTP/3 直连路径（`HFXH3Free.XRun`、`HFXH3End.CRun`、`HFXBackH3.h3_back`）不记录响应由什么制成，所以「响应是否确实为该请求生成」在现有模型里既不能证也不能否，已登记为 HF 的表达能力缺口并交由 HF 补充接口（`theories/HXMade3.v`，待评审与合入），HS **不**用流号与时序两问去关闭它，也不预设正确归属。归属的时序条件是弱的：`TRConn3.Asked_by` 只要一个 HEADERS 或 DATA 单元，不要求请求收全、解码或读完。**冻结提取分不开三种来源情形**：`HSH3Why.stray_from_any_unread` 说「该流未读到单元」这一个条件就足以给出 `Stray`，所以「为本流那个还没读到的请求生成」「无来源」「为别的流的请求生成」三者来源事实不同而事实相同——这是 SD2-F53 这条提取约定与 G10 来源模型的缺口，本轮只**登记**，冻结的五项核心与 `TRConn3.Unasked_at` 的定义一字未动，凡引用 SD2-F53 推「无来源」处都应改读为「该流未读到单元」。**「流已存在但尚无请求字节到达时的提前响应」按用户裁决是有条件允许，具体合规见证仍 OPEN**：RFC 9114 §4.1 允许提前响应且未要求先收到任何请求字节，RFC 9000 §3.1、§3.2 使该流可以在只收到更高编号流的数据时就已存在（§19.8 的禁止不覆盖这一情形），而 RFC 9110 §5.3 **禁止**在收到完整请求头部前将请求应用于目标资源，所以提前返回 408／503 一类错误响应与据尚未收到的方法、路径、字段生成响应必须分开。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
+
+<!-- entry limitations-scope 4074 -->
+- **HS670 之后仍缺的几项**：判定是**四条具体执行**的（第四层执行域），**不能推到 `HSH3Fit.H3Fit` 的全部执行，更不能推到 HTTP 标准**；推广要么对任意域内执行证明 `TRConn3.In_turn` 与 `HFXH3End.Prompted` 一类前提（前者未必成立——`TRExact3.ahead1_seen` 给出 `In_turn` 失败时核心不成立的执行），要么另走路线。**提前声明未判定**：`HSH3Safe.part_early` 既不满足 `Prompted` 也不满足 `Done_then`，冻结的 `conn3_core` 与 `src3_core` 都不适用，要判定必须直接处理 `TRDesyncThree.deeds3`。声明仍是附加构造（F359），判定的是「这条执行配上这组声明」。`In_turn` 只说响应开始时请求已到，**不说响应确实是为那个请求生成的**（F311、F312，HS671）。畸形消息、1xx、trailer、取消之外的重置、`GOAWAY` 与推送都还没有执行。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
+
+<!-- entry limitations-scope 4062 -->
+- **HS669-C-3 之后仍缺的几项**：`HSH3Keep.pend_t`、`pend2_t`、`pend3_t` 三条执行只证到传输层 `HFXH3Free.XRun`，**没有**证 `HSH3Fit.H3Fit` 的域内义务，所以它们是「传输层可达的见证」而不是「域内执行」（域内执行目前是 HS660、HS661、HS666 与 `HSH3Part.par_t` 四条）。`HSH3Keep.MessageFormed` 说的是「某个前缀上装出过实例」，**不记是哪一条**，与 HS669-B 按读取位置区分的实例身份还没有接起来。结构与语义合法分开了，但**合法性本身仍没有在域里判定**：没有证明域内执行读到的消息都 `HFH3Frames.accepted`，也没有登记 `HFH3Frames.malformed` 在域内是否可达。归属仍在模型之外（F311、F312）。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
+
+<!-- entry limitations-scope 4050 -->
+- **HS669-C-2 之后仍缺的几项**：**声明是附加构造，不是从执行提取的事实**——`CEnd`／`CDone` 不在执行里，每条执行的声明清单按末状态**手选**并统一排在全部字节事件之后，所以证明的是「存在满足要求的声明扩展」，不是「参与方实际发生的声明就是这些」；`Prompted` 与 `Done_then` 也只在这个排法下按构造成立，而 `HSH3Core.stage_b_early_done` 已经给出不满足 `Prompted` 的合法连接（读方提前宣告完整，`CDone` 只要求存活）。`One_way` 要两端都有 `In_` 义务，对任意 `cev` 列表不成立。**提前声明是否构成失步尚未判定**。**事务归属在 HTTP/3 的提取里是由流号给定的**：`TRConn3.Conn3` 的 `N_for`／`N_none` 把响应段归到同一流号的请求上，只附 `TRConn3.Unasked_at` 这一个时序条件，归属本身不是从 HTTP 语义推出的（HS671 要裁决）。「按语义消费完毕」目前只能近似为 `HSH3Live.ReadComplete`。HS669-A／B 的消息切分与 `TRConn3.msgs` 之间还没有桥，中间响应与 trailer 在那边如何体现未核对。**是否 `Desync3` 本轮不作判断**（HS670）。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
+
+<!-- entry limitations-scope 4038 -->
+- **HS669-C-1 之后仍缺的几项**：`HSH3Live.ReadComplete` 是「取走了每一个字节且通道已结束」，**不是**「读方把消息按语义消费完毕」——后者还要每个字段段都已交付、主体长度与 `content-length` 相符等，本轮不涉及。`HSH3Live.instance_never_erased` 说的是**事件表只增不减**，不是「待决位置最终一定会被解开」：一个段可以永远等下去（HS667 `HSH3Blk`）。B 这种状态（写方已结束、读方未读完）本身是不是失步**本轮不作判断**，那要按 SD 2.0 的定义独立判定。带 trailer 的消息有了判定，域里仍**没有**带 trailer 的执行，也没有带 1xx 的执行。归属仍在模型之外（F311、F312）：这条响应为哪条请求生成，生命周期判定一概不问。本轮的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 4026 -->
 - **HS669-A＋B 之后仍缺的几项**：**部分消息没有见证**——域里三条执行的写方 FIN 都在字段交付之前写出，所以只要读方的实例存在，通道就已经结束；要造「正在收主体」的见证得新增执行，本轮按裁决没有新增，如实登记为未给出。读方实例等于写方事件表仍只在三条执行上验算，**不是一般定理**。`HSH3Hold.ReaderMessageExists` 只看这条通道的读取与交付，**不问归属**（F311、F312）。带 trailer 的终态有了切分，但域里没有带 trailer 的执行，也没有带 1xx 的执行。本轮的「合规」仍限于形式化模型里的那几项义务，不等于完整的 RFC 合规。域上的 Safe、Viol、Gap 三项判定仍全是 **OPEN**，自此作为历史登记保留（F315、F336）。
@@ -3204,6 +3306,21 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7726 -->
+`theories/HSH3Why.v`（HS671）只做归属这一件事：归属事实与其旁条件全部来自 `theories/TRConn3.v`（`Conn3` 的 `N_for`、`conn3_answers`、`Asked_by`、`Asked_whole`、`Starts_at`、`Unasked_at`、`made_asked`、`early_asked`、`in_turn_at`、`turnb`、`msgs`、`full3`），四条连接与 `cx_no_done` 取自 `theories/HSH3Core.v`，`theories/HSH3Safe.v` 只为接着 HS670 的判定而引入。生成来源不在这些模块里：HTTP/3 直连一侧（`theories/HFXH3Free.v`、`theories/HFXH3End.v`、`theories/HFXBackH3.v`）没有记录来源的事件，而代理一侧的 `theories/HFXBack.v`（`BGive`）与 HTTP/1.1 的 `theories/HXOrder.v`（`Made_for`）有，缺口因此只登记在 HTTP/3 直连这条路径上。
+
+<!-- entry architecture-relations 7714 -->
+`theories/HSH3Safe.v`（HS670）是 HS 线第一处给出 SD 2.0 二值判定的文件：等价式与提取来自 `theories/TRUnits3.v`（`src3_core`、`Src3`、`Desync3`、`In_message`）与 `theories/TRUnits.v`（`desync_u_is`、`D_unsourced`），连接事实与其核心来自 `theories/TRConn3.v`（`conn3_core`、`Sound3`、`In_turn`、`turnb`、`read_part`）与 `theories/TRExact3.v`（`exact3`），失步定义来自 `theories/TRDesync.v` 与 `theories/TRDesyncThree.v`（`deeds3`）。HS 一侧的输入是 `theories/HSH3Core.v`（四条连接、`Prompted`、`Done_then`、`One_way`、`out_says_nonempty`、`full_frames_from_fit`）、`theories/HSH3Fit.v`（`H3Fit`、`fit_consistent_both`）与 `theories/HSH3Part.v`（分阶段执行）。
+
+<!-- entry architecture-relations 7702 -->
+`theories/HSH3Keep.v`（HS669-C-3）建在 HS669-C-1 之上：读取与待决位置取自 `theories/HSH3Live.v` 的 `reads_upto`，起点执行是 `theories/HSH3Part.v` 的 `par_a`（A 阶段前缀），三条见证执行都用 `theories/HFXH3Free.v` 的 `xgo`／`xgo_ok` 证可达，消息形状与合法性判据全部来自 `theories/HFH3Frames.v`（`scan`、`step`、`complete_shape`、`accepted`、`whole`、`malformed`、`second_response`），字段与响应取自 `theories/HFH3Examples.v` 的 `answer`，字节与段取自 `theories/HSH3Fit.v` 的 `rhead`／`rblk`／`db`／`rsec`。
+
+<!-- entry architecture-relations 7690 -->
+`theories/HSH3Core.v`（HS669-C-2）是 HS 线与 SD 2.0 之间的接口：连接与声明取自 `theories/HFXH3End.v`（`CRun`、`CStep`、`xs`、`Prompted`、`Drained`、`xrun_c`），三项边条件是 `theories/TRExact3.v` 的 `Full_frames`／`One_way`／`Done_then`，提取与等价式是 `theories/TRUnits3.v` 的 `Src3`、`Desync3` 与 `src3_core`（冻结），事实的产生规则在 `theories/TRConn3.v` 的 `Conn3`（归属由 `(i, false)`／`(i, true)` 的流配对给出）。读方义务来自 `theories/HFXH3Plays.v` 的 `In_`，唯一交付那一条来自 `theories/HSH3Once.v` 的 `delivered_once`，读方读完那一条来自 `theories/HSH3Live.v` 的 `ReadComplete`，四条执行分别是 `theories/HSH3Fit.v` 的 `fit_t`、`theories/HSH3Part.v` 的 `par_t`、`theories/HSH3Mix.v` 的 `mix_t` 与 `theories/HSH3Cut.v` 的 `cut_t`。
+
+<!-- entry architecture-relations 7678 -->
+`theories/HSH3Live.v` 与 `theories/HSH3Part.v`（HS669-C-1）把读方生命周期接到状态一侧：`ReadComplete` 直接用 `theories/HFXH3End.v` 的 `Drained`，`WriterEnded` 看的是 `theories/HFXH3Free.v` 的 `XFin` 事件，消息判据来自 `theories/HFH3Frames.v` 的 `scan` 与 `phase`，读取记录与交付仍取自 HS669-A 的 `theories/HSH3Read.v`（`reads_as`、`dlv_of`）与 HS669-B 的 `theories/HSH3Hold.v`（`ReaderMessageExists`）。新增的执行 `HSH3Part.par_t` 是 `theories/HSH3Fit.v` 的 `fit_t` 挪动两个事件所得，域内义务用的是同一套：`theories/HFXH3Plays.v` 的 `Out`／`In_`、`theories/HFXBudget.v` 的 `H3Budgeted`、`theories/HSH3Dom.v` 的 `H3Dom` 与 `theories/HSH3Fit.v` 的 `H3Fit`，`Final` 一项走 `theories/HSH3Cut.v` 的 `final_from_check`，取消执行的回归引用同文件的 `cut_t`。
+
 <!-- entry architecture-relations 7666 -->
 `theories/HSH3Read.v` 与 `theories/HSH3Hold.v`（HS669-A＋B）把读方一侧接到帧层的切分上：读取记录取自 `theories/HFXH3Free.v` 的 `heard`，交付事件直接读同文件的 `XDec`／`Deliver`，交付下标与 `theories/HFXH3Life.v` 的 `Consistent3`、`theories/HFXH3Plays.v` 的 `In_` 用的是同一个，切分规则全部来自 `theories/HFH3Frames.v` 的 `step`／`consume`／`scan`／`next_is_interim`／`accepted`，HS668 的 `theories/HSH3Msg.v` 提供 `heads`／`datas` 与 `one_instance_per_direction`，三条执行仍是 `theories/HSH3Fit.v` 的 `fit_t`、`theories/HSH3Mix.v` 的 `mix_t` 与 `theories/HSH3Cut.v` 的 `cut_t`，写方一侧的事件表引用 `theories/HSH3One.v` 的 `qstream` 与 `theories/XH3.v` 的 `rs0`，待决字段段那一条仍在 `theories/HSH3Blk.v` 的 `cut_blocked_state`。
 
@@ -3582,6 +3699,21 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 9141 -->
+- 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
+
+<!-- entry guide-paths 9129 -->
+- 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
+
+<!-- entry guide-paths 9117 -->
+- 想知道「已经形成的消息实例会不会消失、什么时候当前的事件表不再是消息」：读 `theories/HSH3Keep.v` 的 `old_reading_not_monotone`（旧读法会丢）、`pend_keeps`（新读法保住）、`formed_mono`（形成过就一直成立）与 `pend2_breaks`（消息结束后再读到帧则当前事件表失效），结构与语义合法的分界看 `upto_is_shape`、`accepted_is_more` 与 `pend3_malformed`，再看 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md) 第一节到第三节。
+
+<!-- entry guide-paths 9105 -->
+- 想知道「HS 的执行怎么接到冻结的 SD 2.0 上、哪些事实是白拿的」：读 `theories/HSH3Core.v` 的 `lift_ends`（执行加声明即连接）、`one_way_in`／`one_way_pair`（`One_way` 来自读方义务）、`full_frames_of`、`can_end_is_read_complete`（声明要的是读方读完），四条执行的等价式看 `fit_core_iff`／`part_core_iff`／`mix_core_iff`／`cut_core_iff`，逐项登记看 [`hs-vi-c-h3core-v1.md`](hs-vi-c-h3core-v1.md) 第五节。
+
+<!-- entry guide-paths 9093 -->
+- 想知道「写方结束了没有、读方读完了没有、消息成形了没有」这三件事怎么分开：读 `theories/HSH3Live.v` 的 `WriterEnded`／`ReadComplete`／`ReaderMessage` 与 `life_cases`，最小见证看 `fin_not_read`，单调性看 `later_pending_erases`（旧读法为假）与 `instance_never_erased`（新读法成立），三个阶段的执行看 `theories/HSH3Part.v` 的 `par_stage_a`／`par_stage_b`／`par_stage_c` 与 `par_old_whole_at_b`，再看 [`hs-vi-c-h3live-v1.md`](hs-vi-c-h3live-v1.md) 第一节到第五节。
 
 <!-- entry guide-paths 9081 -->
 - 想知道「读方手里到底有没有这条消息、它由哪些读取构成」：读 `theories/HSH3Read.v` 的 `reads_as` 与 `reads_as_sound`，三态看 `ReaderNone`／`ReaderPart`／`ReaderWhole`，交付时间与结构的分离看 `fit_delivery_after_data`，存在性谓词与取消那条执行看 `theories/HSH3Hold.v` 的 `ReaderMessageExists` 与 `cut_zero_writer_whole_reader_none`，再看 [`hs-vi-c-h3read-v1.md`](hs-vi-c-h3read-v1.md) 第二节到第七节。
@@ -4734,6 +4866,31 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4406 -->
+### `theories/HSH3Why.v`
+
+`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
+
+<!-- entry theorems-lines 4394 -->
+### `theories/HSH3Safe.v`
+
+`HSH3Safe.sound3_from_fit`、`HSH3Safe.no_unsourced`、`HSH3Safe.verdict_from_domain`、`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`、`HSH3Safe.par_split`、`HSH3Safe.part_early_run`、`HSH3Safe.part_early_not_prompted`、`HSH3Safe.part_early_not_done_then`。
+
+<!-- entry theorems-lines 4382 -->
+### `theories/HSH3Keep.v`
+
+`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.fin_flag_event`、`HSH3Keep.read_complete_gives_ended`、`HSH3Keep.legality_gives_shape`、`HSH3Keep.shape_without_legality`。
+
+<!-- entry theorems-lines 4370 -->
+### `theories/HSH3Core.v`
+
+`HSH3Core.said_says`、`HSH3Core.in_two`、`HSH3Core.one_way_in`、`HSH3Core.acts_run`、`HSH3Core.prompted_acts`、`HSH3Core.lift_xs`、`HSH3Core.lift_prompted`、`HSH3Core.lift_done_then`、`HSH3Core.lift_ends`、`HSH3Core.one_way_pair`、`HSH3Core.full_frames_of`、`HSH3Core.can_end_is_read_complete`、`HSH3Core.fit_is_a_connection`、`HSH3Core.fit_core_iff`、`HSH3Core.part_is_a_connection`、`HSH3Core.part_core_iff`、`HSH3Core.stage_b_no_end_notice`、`HSH3Core.stage_c_end_notice`、`HSH3Core.declare_needs_only_life`、`HSH3Core.early_done_run`、`HSH3Core.early_done_not_prompted`、`HSH3Core.stage_b_early_done`、`HSH3Core.cut_zero_early_done`、`HSH3Core.out_says_nonempty`、`HSH3Core.full_frames_from_fit`、`HSH3Core.domain_gives_full_frames`、`HSH3Core.mix_is_a_connection`、`HSH3Core.mix_core_iff`、`HSH3Core.cut_is_a_connection`、`HSH3Core.cut_core_iff`、`HSH3Core.cut_zero_no_declaration`。
+
+<!-- entry theorems-lines 4358 -->
+### `theories/HSH3Live.v`、`theories/HSH3Part.v`
+
+`HSH3Live.read_complete_is`、`HSH3Live.fin_not_read`、`HSH3Live.has_message_is`、`HSH3Live.ended_breaks_old`、`HSH3Live.ended_has_message`、`HSH3Live.life_cases`、`HSH3Live.life_apart`、`HSH3Live.life_none_iff`、`HSH3Live.pending_erases`、`HSH3Live.later_pending_erases`、`HSH3Live.upto_is_reads_as`、`HSH3Live.dlv_mono`、`HSH3Live.read_upto_grows`、`HSH3Live.instance_never_erased`；`HSH3Part.par_is_a_run`、`HSH3Part.par_stage_a`、`HSH3Part.par_stage_b`、`HSH3Part.par_stage_c`、`HSH3Part.par_old_whole_at_b`、`HSH3Part.par_b_and_c_differ`、`HSH3Part.cut_life_none`、`HSH3Part.par_final`、`HSH3Part.par_client_conforms`、`HSH3Part.par_server_conforms`、`HSH3Part.par_is_a_pair`、`HSH3Part.par_upto_stages`。
 
 <!-- entry theorems-lines 4346 -->
 ### `theories/HSH3Read.v`、`theories/HSH3Hold.v`

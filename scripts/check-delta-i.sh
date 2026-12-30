@@ -4,7 +4,8 @@
 # (docs/delta-iii-a.md) and DELTA-III-B (docs/delta-iii-b.md): the independent role models in
 # implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint:
-# - nothing outside the directory loads them, and only joint/ names IV's or
+# - nothing outside the directory loads them but the proof about a pair
+#   (implementations/pair/, scripts/check-iv-pair.sh), and only joint/ names IV's or
 #   more than one implementation's libraries;
 # - what Rocq loads for a role ([Print Libraries], so through every file) has no
 #   library of the other implementation, none of IV and no file of theories/
@@ -30,7 +31,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair)/"; then
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi
