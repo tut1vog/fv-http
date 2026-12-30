@@ -28,8 +28,11 @@ $Desync_{2.0}$ 指冻结的 `TRUnits.Desync_u`（含无来源消费），正式�
 
 三点约定：
 
-1. 包含关系是 $Exec_{\mathrm{SHOULD}}^{v}\subseteq Exec_{\mathrm{MUST}}^{v}$。接收方域与前两者不比较大小：它对接收方的要求与 MUST 域相同，对发送方不作要求，所以 $Exec_{\mathrm{MUST}}^{v}\subseteq Exec_{\mathrm{RECV}}^{v}$，在它上面结论为 YES 是最强的结论。
-2. 接收方域里，发送方写出了哪些消息没有定义。沿用 IV-XIV-A 对“任意字节的客户端”已裁定的做法（丙），这一侧的结论只针对接收方取用的那段字节下的失步类别（无来源消费、后续消费、归属与状态），不把“发送方不合文法”算作失步。
+1. 包含关系是 $Exec_{\mathrm{SHOULD}}^{v}\subseteq Exec_{\mathrm{MUST}}^{v}$。接收方域对接收方的要求与 MUST 域相同，对发送方不作要求，所以执行集合上可以有 $Exec_{\mathrm{MUST}}^{v}\subseteq Exec_{\mathrm{RECV}}^{v}$。**但接收方域的安全谓词与前两个域不同**（见约定 2），因此它的 YES **不是**前两个域 YES 的加强：从 $\forall e\in Exec_{\mathrm{RECV}}^{v},\ \neg D_{\mathrm{recv}}(e)$ 推出 $\forall e\in Exec_{\mathrm{MUST}}^{v},\ \neg Desync_u(e)$，还需要先证明在 MUST 域上 $Desync_u(e)\Rightarrow D_{\mathrm{recv}}(e)$。这条蕴涵目前没有证明，登记为 HSD-X-05。九个结论各自独立，接收方域的一格回答的是它自己的命题（评审 HSD-F01）。
+2. 接收方域里，发送方写出了哪些消息没有定义。沿用 IV-XIV-A 对“任意字节的客户端”已裁定的做法（丙），这一侧的安全谓词 $D_{\mathrm{recv}}$ 只针对接收方取用的那段字节下的失步类别（无来源消费、后续消费、归属与状态），不把“发送方不合文法”算作失步。接收方域分两个方向，各有自己的命题：
+   - **服务器接收请求**（$Exec_{\mathrm{RECV\text{-}S}}^{v}$，谓词 $D_{\mathrm{recv}}^{S}$）：服务器满足 MUST 级义务，客户端写任意字节；问的是服务器取用的请求是否都有来源、归属是否正确。
+   - **客户端接收响应**（$Exec_{\mathrm{RECV\text{-}C}}^{v}$，谓词 $D_{\mathrm{recv}}^{C}$）：客户端满足 MUST 级义务，服务器写任意字节；问的是客户端取用的响应是否都对应它发出的请求。
+   这两个谓词都还没有写成定义，见 HSD-II-D（第九节）。
 3. 每个结论都必须说清它属于哪一层执行域（第三节 3.1）。限定域上的定理是阶段性成果，不能替代上面的二值结论。
 
 ### 1.3 终止条件
@@ -90,10 +93,10 @@ L4 上的判定不能推广到 L3，L3 的不能推广到 L2，依此类推。L2
 
 ## 四、总表：九个二值结论的现状
 
-| 版本 | MUST 域 | SHOULD 域 | 接收方域 | 已有结论所在的最高层 |
+| 版本 | MUST 域 | SHOULD 域 | 接收方域（独立命题，分两个方向） | 已有结论所在的最高层 |
 | --- | --- | --- | --- | --- |
-| H1 | OPEN，有 NO 候选（HSD-H1-C1） | OPEN，有 NO 候选（同左） | OPEN；域尚未定义（HSD-H1-11） | SD 1.0 请求方向的 NO 在 L2（`HSProto.ProtoExec`）；SD 2.0 一侧 L3 为空 |
-| H2 | OPEN | OPEN | OPEN；域可直接写出（HSD-H2-09） | L2（`HSH2Origin.H2Normal`）上的协议事实；SD 2.0 一侧 L3 为空 |
+| H1 | OPEN，有 NO 候选（HSD-H1-C1） | OPEN，有 NO 候选（同左） | OPEN；域尚未定义（HSD-H1-11） | SD 1.0 请求方向的 NO 在 L2（`HSProto.ProtoExec`）；SD 2.0 一侧 L3 为空，路线见 5.5 |
+| H2 | OPEN | OPEN | OPEN；域可直接写出（HSD-H2-09） | L2（`HSH2Origin.H2Normal`）上的协议事实；冻结等价式 `TRUnits2.src2_core` 对每条执行都适用（6.5），尚未写成 HS 的定理 |
 | H3 | OPEN，有一个须先裁定是否合规的候选（HSD-H3-C1） | OPEN | OPEN；域可直接写出（HSD-H3-12） | L4：四条具体执行接到 `TRUnits3.src3_core`，判定是 HS670 |
 
 “NO 候选”只说明已有材料指向一条可能的失步执行，**没有在 HS 的执行域里构造，也没有证明它满足该域的全部义务**。它不改变任何一格的 OPEN。
@@ -181,9 +184,22 @@ HF 已有、只是 HS 还没有用到的：提前响应（`W_early`，RFC 9110 �
 
 | 限制 | 路径 | 状态 |
 | --- | --- | --- |
-| SD 2.0 一侧 L3 为空 | `HFConn.JRun` 的每一步都能提升为事件（`HFXRun.xstep_lift`），归纳得到一条 `HFXRun.XRun`；HF 的读取规则下 `QARead.Run` 与 `XRun` 相同（`QARead.run_std`），规则满足 `Solid`（`QABound.solid_std`）；于是 `TRDesync.core_is_no_desync` 直接给出 `Core ⇔ ¬Desync`。含无来源消费与边界承诺的形式另有 `TRPledge.pledged_core` | PROOF；建议作为 HTTP/1.1 接入 SD 2.0 的第一步。需选定含无来源消费的那一层，本文未核对其入口 |
+| SD 2.0 一侧 L3 为空 | 见下面的“HTTP/1.1 接入冻结 SD 2.0 的路线” | PROOF；HSD-II-A |
 | HSD-H1-09 `Framings` | HS-V-C 已证明排除 `Viol` 的五项义务不含它 | 在 SD 2.0 一侧需要重新确认 |
 | HSD-H1-11 接收方域 | 服务器一侧单独的 `SRun`，输入任意 | PROOF；客户端消息的登记沿用第一节约定 2 |
+
+**HTTP/1.1 接入冻结 SD 2.0 的路线（评审 HSD-F03）。** 冻结目标是 `TRUnits.Desync_u`，即 `Desync` 再加上无来源消费 `D_unsourced`。`TRDesync.core_is_no_desync` 与 `TRPledge.pledged_core` 的结论都只到 `Desync`，单独使用只能得到较弱的版本。完整接入需要依次核对并复用：
+
+| 步 | 定理 | 得到什么 | 须核对的点 |
+| --- | --- | --- | --- |
+| 1 | `HFXRun.xlift_from`（推论 `HFXRun.xlift`） | `JRun` 的整段执行提升为一条 `XRun`，已有事件不变 | HS 的域（`HSHccFix.ExecRfc` 等）是否从 `jfresh` 出发 |
+| 2 | `QARead.run_std`、`QABound.solid_std` | `XRun` 即 HF 读取规则下的 `QARead.Run`，规则满足 `Solid` | — |
+| 3 | `TRShape.run_shape` | 执行满足 `Shape` | — |
+| 4 | `TRPledge.pledged_core` | 含请求方向边界承诺：`Core (Wire_ t) ⇔ ¬Desync (deeds_ t)` | 承诺的读取规则是不是 HF 的标准规则 |
+| 5 | `TRUnits1.sourced1`、`TRUnits1.asked1` | 在 `Shape` 下，客户端取用的单位都在服务器写出的某条消息里；服务器开始取用的请求都在某个已开始的请求里 | 这两条定理陈述在 `deeds1` 上，第 4 步在 `deeds_` 上，须确认两者的 `Used`、`Got` 事实相同 |
+| 6 | `TRUnits.units_core` | 由第 4 步与第 5 步得到 `Core (With_units …) ⇔ ¬Desync_u` | HTTP/1.1 还没有 `With_units` 的实例（`Took`、`Unsent` 尚未定义），须新写；冻结文档 `docs/sd2-x.md` 说明 HTTP/1.1 一侧不登记无来源单位，因为第 5 步使它恒为空 |
+
+完成时必须写明结论**同时覆盖**边界承诺（第 4 步）与无来源消费（第 5、6 步）。只完成第 1 到 4 步时，结论是 `Desync` 上的较弱版本，不能称为已接入冻结的 SD 2.0。另外，HF 的服务器按次序作答；任意次序作答的形式是 `TRMade.formal_exact`，本阶段不需要。
 
 ### 5.6 需要 HF 扩展的协议语义
 
@@ -195,13 +211,23 @@ HF 已有、只是 HS 还没有用到的：提前响应（`W_early`，RFC 9110 �
 
 | 项 | 内容 |
 | --- | --- |
-| 情形 | 服务器在没有收到任何请求字节时因超时写出 408；客户端的请求已经在途中。客户端按 RFC 9112 §9.2 的 MUST，把收到的响应关联到第一个未答请求 |
-| RFC | RFC 9110 §15.5.9 定义 408 并允许客户端重发（MAY）；RFC 9112 §9.5 要求超时 SHOULD 优雅关闭；没有条文禁止在空闲时写出 408 |
-| SD 2.0 的判定 | 归属失步：响应没有为任何请求产生却被用作答复。[`sd2-desync.md`](sd2-desync.md) 第三节以此为例，并说明它可以在两端都遵守规则时发生 |
+| 情形 | 服务器在没有收到任何请求字节时因超时写出 408；客户端恰有一个请求已经在途中。客户端把这条 408 当作该请求的响应 |
+| RFC 9112 §9.2 | 第一段（没有 BCP 14 关键词）说明 HTTP/1.1 靠响应到达的次序与请求的次序对应。第二段的 MUST **只针对有多个未答请求的客户端**：按发送次序维护未答请求列表，把收到的响应关联到第一个尚未收到最终响应的请求。第三段：连接上**没有**未答请求时收到的数据，客户端 MUST NOT 当作有效响应，并 SHOULD 关闭连接 |
+| 这对候选意味着什么 | 候选里的客户端恰有一个未答请求，第二段与第三段的 MUST 都不直接适用。客户端把 408 关联到那一个请求，依据只是第一段的次序对应，不是 MUST。因此不能写成“客户端按 MUST 关联”；MUST 域与 SHOULD 域里客户端是否**必须**、**可以**还是**不得**这样做，要先从第一段推出，这是 HSD-II-B 的第一项工作 |
+| RFC 9110 §15.5.9 | 408 表示服务器在愿意等待的时间内没有收到完整请求。条文明确考虑了客户端有请求尚在传输中的情形，允许它重发（MAY），并说明 HTTP/1.1 下请求的边界丢失时当前连接不可再用 |
+| RFC 9112 §9.5 | 超时 SHOULD 优雅关闭；没有条文禁止在空闲时写出 408 |
+| SD 2.0 的判定 | 若客户端确实把 408 用作那个请求的答复，是归属失步：响应不是为它产生的。[`sd2-desync.md`](sd2-desync.md) 第三节以此为例 |
 | 已有见证 | `TRKindEx.idle_astray`：**经过代理**的执行，源站用 HF 的标准规则。HS 的单连接域里没有这条见证 |
-| 下一步 | 在 `DomBoth` 中构造单连接见证，接入 SD 2.0（5.5 第一行），再判定是否属于 MUST 域与 SHOULD 域。若成立，两格的答案是 NO，而“408 之后关闭”（HSD-H1-03）不能消除它，因为竞争发生在 408 写出之前 |
 
-这是协议允许的竞争，只影响发出请求的那条连接本身。
+裁定（评审第三节）：在下面五项都完成之前，HSD-H1-C1 维持 OPEN，不称为“协议允许”：
+
+1. 单连接执行可达；
+2. 双端满足对应的 MUST 或 SHOULD 合规要求（含上面对 §9.2 第一段的判定）；
+3. 冻结的独立失步定义 `Desync_u` 成立（经 5.5 的路线）；
+4. 结论不依赖代理引入的额外行为；
+5. 失步事实来自客户端实际**使用**这条响应，而不只是服务器产生或客户端收到 408。
+
+若五项成立，MUST 域与 SHOULD 域的答案是 NO；“408 之后关闭”（HSD-H1-03）不能消除它，因为竞争发生在 408 写出之前。这条候选只涉及那一条连接本身。
 
 ## 六、HTTP/2
 
@@ -214,7 +240,7 @@ H2Normal t s L := HFXH2Free.IRun t s ∧ ∀ e, HFXH2Into.Behaves (pol e) (limit
 
 `IRun` 只搬运字节：两端各自说出带含义的字节、写出、到达、读取，可以拒绝、停写、结束、离开；读方对字节的理解不由写方决定。`Behaves` 是一端自己的义务：说出与读到的都是合法的帧（`framed`），按 HF 的 HPACK 规则解码（`understand`），流状态按 HF 的状态机推进（`Speaks`、`Learns`），GOAWAY 的编号不上升。
 
-HS-VI-B、HS-VI-C 在这个域上证明了流隔离、字段读取一致、消息切分给出的生命周期（`HSH2Core.subs_front` 等）。**SD 2.0 一侧没有桥**；SD 2.0 的 HTTP/2 提取是 `TRFreeTwo.deeds2`。
+HS-VI-B、HS-VI-C 在这个域上证明了流隔离、字段读取一致、消息切分给出的生命周期（`HSH2Core.subs_front` 等）。HS 里还没有接到 SD 2.0 的定理。**冻结的单连接入口已经存在**（评审 HSD-F02）：`TRUnits2.src2_core : Core (Src2 t) ⇔ ¬Desync2 t`，对任意 `t : list iev` 成立，不带前提；`H2Normal` 用的正是 `HFXH2Free` 的 `iev`，所以它直接适用于 `H2Normal` 的每条执行。`Desync2` 是 `TRUnits.Desync_u` 在 `TRFreeRun.free_deeds` 上的实例，已含无来源消费。
 
 ### 6.2 每项限制及其依据
 
@@ -252,7 +278,7 @@ HS-VI-B、HS-VI-C 在这个域上证明了流隔离、字段读取一致、消�
 
 | 限制 | 路径 | 状态 |
 | --- | --- | --- |
-| SD 2.0 一侧 L3 为空 | `HFXH2Into.into_run` 把两端都 `Behaves` 的执行逐事件变成 `WRun`（去掉拒绝事件），之后接 SD 2.0 的 HTTP/2 提取 `TRFreeTwo.deeds2` | PROOF；冻结的等价式是代理上的九种组合，单条 HTTP/2 连接的入口需要先确认 |
+| SD 2.0 一侧 L3 为空 | 直接实例化 `TRUnits2.src2_core`：`H2Normal t s L ⇒ (Core (Src2 t) ⇔ ¬Desync2 t)`。不需要经过代理的九种组合（`TRFreePair.nine_units_core`），也不需要先转换到 `WRun`（`HFXH2Into.into_run`） | PROOF；HSD-II-C。这只确认等价式适用，L3 因此不再为空，但 YES 或 NO 仍要判定 `¬Desync2` 本身 |
 | HSD-H2-05 过宽 | 不必消除：只影响 NO 的见证 | — |
 
 ### 6.6 需要 HF 扩展的协议语义
@@ -354,7 +380,9 @@ H3Budgeted w t c b d e :=
 | SD 2.0 的判定 | 归属失步（`TRDesyncThree.ahead1_astray`；`TRAhead3.attributed_is` 说连接上的归属失步只有这一种） |
 | 传输层 | 客户端尚未创建该流时，RFC 9000 §19.8 要求以 STREAM_STATE_ERROR 结束连接，所以不会被读作答复。客户端已创建流、服务器尚未读到请求时，传输层不排除（[`sd2-desync.md`](sd2-desync.md) 第七节） |
 | HTTP/3 | RFC 9114 §4.1 允许服务器在请求全部到达之前给出完整响应，条件是响应不依赖尚未收到的部分。不依赖请求的任何部分是否满足这个条件，条文没有直接回答 |
-| 下一步 | 先裁定它是否属于 MUST 域。属于时，HTTP/3 的 MUST 域答案是 NO；不属于时，登记为接收方域的问题 |
+| 须区分的三种情形 | 评审第三节：（甲）请求尚未全部收到；（乙）服务器尚未开始读取该流的请求；（丙）响应实际上没有任何请求来源。§4.1 的条文直接覆盖（甲）；能否延伸到（乙）、（丙）需要规范解释，三者不能等同 |
+| 裁定 | 暂不判定为标准允许。规范审查交 HS671 与 HF 线共同处理（HS 主线负责），本文不再推进 |
+| 之后 | 属于 MUST 域时，HTTP/3 的 MUST 域答案是 NO；不属于时，登记为接收方域的问题 |
 
 ## 八、跨版本的共同项
 
@@ -364,13 +392,21 @@ H3Budgeted w t c b d e :=
 | HSD-X-02 | 长度为零的消息没有位置 | SD | 三个版本 |
 | HSD-X-03 | 缓存复用与请求合并 | SCOPE（本阶段） | SD 2.0 的执行没有；授权关系 `May` 须来自规则 |
 | HSD-X-04 | 代理与跨版本转换 | SCOPE | RT 线已有条件结论；HS 先按单连接研究 |
+| HSD-X-05 | MUST 域上 $Desync_u$ 与接收方域谓词 $D_{\mathrm{recv}}^{S}$、$D_{\mathrm{recv}}^{C}$ 的关系 | PROOF | 三个版本；没有它，接收方域的 YES 不能推出 MUST 域的 YES（第一节约定 1） |
 
-## 九、建议的次序
+## 九、下一阶段的安排
 
-1. HTTP/1.1 接入 SD 2.0（5.5 第一行）。它只用已有定理，完成后 H1 的 L3 不再为空，HSD-H1-C1 也可以在 HS 的域里构造。
-2. 写出三个版本的接收方域（HSD-H1-11、HSD-H2-09、HSD-H3-12），并按第一节约定 2 选定发送方一侧的登记。
-3. HTTP/2 接入 SD 2.0（6.5 第一行）。
-4. 裁定 HSD-H3-C1、HSD-H3-G5 是否属于 MUST 域，与 HS670、HS671 并行。
-5. 请 HF 线确认 HSD-H1-07，并按 5.6、6.6、7.6 排出 HF 扩展的优先级。
+用户在 PR 1009 的评审里排定了下一阶段（2026-12-30）。目标是九格中出现第一个有充分规范依据的 YES 或 NO；得到 NO 并写明需要什么额外条件，同样是 HS 要的结果。
+
+| 优先级 | 任务 | 验收目标 | 承担 |
+| --- | --- | --- | --- |
+| P0 | HSD-II-A | HTTP/1.1 接入冻结的 SD 2.0（5.5 的路线，同时覆盖边界承诺与无来源消费） | 执行域审计线 |
+| P0 | HSD-II-B | HTTP/1.1 空闲 408 的单连接规范判定（5.7 的五项） | 执行域审计线 |
+| P0 | HS670 | HTTP/3 四条执行的实际安全判定 | HS 主线 |
+| P0 | HS671 | HTTP/3 事务来源与流号归属的关系；HSD-H3-C1 的规范审查一并处理 | HS 主线 |
+| P1 | HSD-II-C | 用 `TRUnits2.src2_core` 接入 HTTP/2（6.5） | 执行域审计线 |
+| P1 | HSD-II-D | 写出三个版本、两个方向的接收方域及对应谓词（第一节约定 2，HSD-X-05） | 执行域审计线 |
+
+HSD-H1-07 仍须请 HF 线确认，HF 扩展的优先级按 5.6、6.6、7.6 排。
 
 HS670、HS671、F354–F359 不在本文范围，由 HS 主线完成。
