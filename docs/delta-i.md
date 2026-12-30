@@ -234,7 +234,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 
 | 方向 | 定理 | 结论 |
 | --- | --- | --- |
-| IV 到独立模型 | `JointCorr.iv_there` | IV 的组合的每个可达状态，在 $M_{HAProxy}\parallel M_{nginx}$ 中都有对应的可达状态；唯一的例外是 IV 的源站已经给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`），nginx 没有这样的执行 |
+| IV 到独立模型 | `JointCorr.iv_there` | IV 的组合的每个可达状态，在 $M_{HAProxy}\parallel M_{nginx}$ 中都有对应的可达状态；唯一的例外是 IV 的源站已经给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`，DELTA-O40），nginx 没有这样的执行 |
 | 独立模型到 IV | `JointCorr.iv_back` | 限于 IV 的响应域（`JointCorr.iv_origin`）和 IV 的初态（`JointCorr.iv_hap`）时，组合的每个可达状态在 IV 中都有对应的可达状态 |
 | 观察 | `JointCorr.same_view` | 对应的状态在四个方向上字节相同，读写事件、响应、请求与正文的记录也相同 |
 
@@ -289,6 +289,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O10 | 已由 [`delta-ii-a.md`](delta-ii-a.md) 关闭：本阶段只有一般定理 `RoleRun.nginx_nginx`，完整的通信见证是后来的 `PairRun.exchange` |
 | DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出。字节的分类已由 `NgxOctets.side_class` 证明（[DELTA-III-A](delta-iii-a.md#f10)），通信事实一层留给 DELTA-II-C |
 | DELTA-O12 | 与 IV 的对应只到可达状态；保留事件、先后次序与历史前缀的轨迹对应没有写成定理 |
+| DELTA-O40 | **响应长度的整数范围（DELTA-F29）。** IV 的 nginx 允许响应长度到 $2^{64}-1$，那是 HAProxy 的上限；独立的 nginx 源站按 `off_t` 只到 $2^{63}-1$。所以 `JointCorr.iv_there` 带有 `NgxCorr.Long` 这个例外，IV 到独立模型的完整对应没有成立。完成条件二选一：在 IV 的 nginx 角色中写进 `off_t` 的范围，恢复不带例外的 `iv_there`；或者明确保留两个模型不同的适用范围。尚未开始 |
 
 <a id="delta10"></a>
 ## 八、验收（DELTA10）
