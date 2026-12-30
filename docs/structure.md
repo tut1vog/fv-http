@@ -329,6 +329,7 @@
 | `theories/HXMade3.v` | HFX135–HFX138（G10）：HTTP/3 响应为哪个请求生成；对 `CRun` 双向保守；连接上的事件不能确定来源；读取与来源分开 |
 | `theories/HXMade3Ex.v` | HFX139（G10）：同一连接事件下，响应为本流请求、另一请求生成或没有来源 |
 | `theories/HFYLocal.v` | 单连接本地决定及后缀独立性 |
+| `theories/HFYConsume.v` | 接收队列、区间与复用 |
 | `theories/HFYUpload.v` | HTTP/1.1 增量请求发送和严格请求重建 |
 | `theories/HFYHead.v` | H1 头部决定及 H2 状态码投影 |
 | `theories/HFYWire2.v` | HTTP/2 实际生成位置和早答续接 |
@@ -1341,6 +1342,7 @@
 | `docs/iv-x-c2.md` | IV-X-C2 报告：nginx 响应生成与请求的对应，HAProxy 响应输出的函数模型，从 nginx 的响应到客户端读回，内容相同与不同的见证，前提审计 |
 | `docs/iv-x-c2-hcc.md` | IV-X-C2 与 HCC v1 的对接：四份请求视图与四份响应视图，判定的充要条件，前提清单与最终关口 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；IV696：`MachStop` 证明仍在等待的头部调用没有越过第一个空行；与 `h1/` 一起构建 |
+| `implementations/delta/HYFork.v` | IV949 的部分接收与区间保持 |
 | `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit` 也引用 SD 2.0 的失步 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |

@@ -1,6 +1,6 @@
 # HF-Y 累计验收
 
-[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
 
 |编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@
 |HFY03|同策略、环境、目标和可见历史的任意两次决定相等|HFYLocal.suffix_independent、HYDirect3.two_runs|continuations、processing_cases|另见 HFYHead.head_independent、HFYWire2.suffix2，H1 任意双端续接待补|部分完成|
 |HFY04|任意单字节续接均有独立但错源的执行|HYDirect3.independent_wrong|zero_cases、early_answer、processing_cases|两种 received 解释，HFYWire2.different2 已接，H1 错源待补|部分完成|
 |HFY05|任意发送扩展保持字节与身份，完成重建严格请求|HFYUpload.stable、HFYUpload.complete_wire|fixed_fork、chunk_fork、terminal|单连接单槽，生成与写出同步|已通过|
-|HFY06|消费守恒|—|—|消费账本和复用证明|开放|
+|HFY06|任意接收前缀四队列守恒，下一头部前已读尽|HFYConsume.balance、HFYConsume.before_next|alternatives、closed、chunk_received|严格单连接，尚无完整响应联合投影|部分完成|
 |HFY07|响应增量|—|—|尾部、终点和中止|开放|
 |HFY08|旧域投影|—|—|完成路径与承诺|开放|
 |HFY09|H3 接收分层|—|—|接收 FIN 与交付|开放|
@@ -26,7 +26,7 @@
 |HFY20|发送范围|—|—|OWS、扩展、组合编码|开放|
 |HFY21|原 408 在新增字段入口被排除，修订后恢复双宽松|HY408Audit.changed|revised_desync、arrival_alone|固定 HSD 解释场景，未导入开放 PR|已通过|
 |HFY22|存在同冻结提取不同生成来源的两次执行|HYStream3.same_extraction|pair 0、pair 4|固定双流次序，沿用 XH3.h3_safe|已通过|
-|HFY23|IV|—|—|区间延伸应用|开放|
+|HFY23|IV949 的任意追加保持请求 0 与正文区间|IVDelta.HYFork.refine|IVDelta.HYFork.fork 复用与关闭|Paced 游标，具体应用调用须另证|已通过|
 |HFY24|DELTA|—|—|首个不同决定|开放|
 
 独立扩展 HFY25（列表字段跨跳）与 HFY26（缓存并发）均开放。

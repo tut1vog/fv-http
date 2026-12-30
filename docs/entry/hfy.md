@@ -82,3 +82,14 @@
 
 <!-- entry guide-paths 8630 -->
 - 要核对 408 记录和响应生成之间的新到达，从[空闲报告](hf-y-408.md)和 `HYIdle.before_answer` 开始。
+
+<!-- entry results-proved 1711 -->
+- HTTP/1.1 消费和丢弃分别记账。进入下一请求前，所有已解码内容都已处置（`HFYConsume.before_next`）。见[部分消费](hf-y-consume.md)。
+
+<!-- entry theorems-lines 3911 -->
+## HTTP/1.1 接收
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HFYConsume.balance` | 四队列字节串守恒 | 有序接收路径 |
+| `HFYConsume.closed` | 关闭后无新提交 | 终止式关闭 |
