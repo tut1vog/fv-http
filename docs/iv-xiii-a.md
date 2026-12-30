@@ -13,7 +13,7 @@
 | 文件 | 内容 | 是否引用 SD |
 | --- | --- | --- |
 | `DeltaSeen.v` | 直接从实现状态读出的事实 `Seen`；没有遗漏的定理 | 否 |
-| `DeltaLaid.v` | 事实在线上的次序 `Laid`，从联合执行得到 | 否 |
+| `DeltaLaid.v` | `Laid`：消息位置、读写边界、交换身份、转发来源及关闭行为满足规定的结构一致性条件；从联合执行得到 | 否 |
 | `DeltaOwn.v` | 读取的事实等于读方自己的记录 | 否 |
 | `DeltaFactTR.v` | 到 SD 2.0 的映射（IV-XII-F，本阶段加了一种情形） | 是 |
 | `DeltaCore.v` | 五项核心、行为有依据、`Took_` 与 `Unsent_` | 是 |
@@ -85,7 +85,7 @@ Theorem haproxy_nginx_sd2_no_desync h M :
 
 ```text
 SDom h M
-  → 有一个联合执行（IV-XII-E）→ 事实有次序（DeltaLaid.laid、DeltaSeen.seen_laid）
+  → 有一个联合执行（IV-XII-E）→ 事实满足 Laid 的结构一致性条件（DeltaLaid.laid、DeltaSeen.seen_laid）
       → 五项核心           DeltaNoDesync.iv_core
       → 行为都有依据       DeltaNoDesync.iv_backed
       → 消费都有来源       DeltaNoDesync.iv_sourced
@@ -162,7 +162,7 @@ SDom h M
 <a id="iv1008"></a>
 ## IV1008：五项核心
 
-`DeltaNoDesync.iv_core` 的五项由 `DeltaCore` 从事实的次序证明：
+`DeltaNoDesync.iv_core` 的五项由 `DeltaCore` 从 `Laid` 的结构一致性条件证明：
 
 | 条款 | 含义 | 成立的理由 | 性质 |
 | --- | --- | --- | --- |
