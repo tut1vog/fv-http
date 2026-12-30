@@ -125,7 +125,9 @@ fv-http 研究两类请求走私成因。
 | 命题 | 主张 | 范围与版本 | 结论 | 交付状态 | 依据，以及剩余的首要义务 |
 | --- | --- | --- | --- | --- | --- |
 | A | HTTP/1.1 双方遵守 MUST 和 SHOULD 就没有失步 | 单连接，已批准的空闲 408 解释，SD 2.0 | NO | 已接入 | [判定](hs-domain-f05-v1.md)；合规性还包含人工审查和三项模型外事实 |
-| A | 同上，禁止在零到达时作出 408 | HEAD 响应一律不带内容的完整合规解释，SD 2.0 | OPEN | 待接入 | [第一部分](hs-domain-iii-b-v1.md)；证明没有失步，或给出反例 |
+| A | 同上，禁止在零到达时作出 408（S₂，决定时判定） | 完整合规解释 H₁（HF 运行上 H₁ ⇔ H₁-wire：HEAD 响应的生成文本在头部结束处结束），单连接 HF 模型，SD 2.0 | YES | 已接入 | [第二部分](hs-domain-iii-b2-v1.md)、[第三部分](hs-domain-iii-b3-v1.md)；`HSDVerdict.s2_h1_run`；H₁ 下 S₀、S₁ 各格 NO（`HSDStrict.h1_table`）；F17（生成文本与实际发送字节）、非流水线客户端仍 OPEN |
+| A | 同上 | 同上，SD 2.1，允许当前全部合法登记 | NO | 待接入 | [HSD-IV-A](hs-domain-iv-a-v1.md)；`HSDSd21.s21_need`；只针对当前形式化登记域，不是 RFC 的缺陷 |
+| A | 同上，加上两项端点前提 `Made_in_turn`、`Used_as_filed` | 同上，SD 2.1 | YES | 待接入 | [HSD-IV-A](hs-domain-iv-a-v1.md)；`HSDSd21.s21_safe`，SD 2.1 失步 ⇔ Astray（`s21_is`）；登记忠实于真实程序时为 OPEN，归 IV |
 | A | HTTP/3 双方遵守规范就没有失步 | 直连，SD 2.1 | OPEN | 阻塞 | [执行域审计](hs-domain-audit-v1.md)；对未读取请求就作答的执行，在 SD 2.1 下重新裁决 |
 | B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 暂停 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606，P2）。下面的模型层结论把它列为实现假设 |
 | C | 客户端、nginx 代理、nginx 源站没有失步 | 函数模型，`ClientRun.Domain_w`，最小角色配置，SD 2.0 | YES | 已接入 | [`WholeSafe.whole_safe`](iv-xv.md)；推广到程序需要上一行 |
