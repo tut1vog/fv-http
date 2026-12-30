@@ -157,7 +157,7 @@
 | 编号 | 状态 |
 | --- | --- |
 | IV-O439 | **已解决**，限定于当前域内的定长响应。不需要修改 HF |
-| IV-O440（新增） | SD 2.0 的等价定理 `TRFreePair.nine_units_core` 说的是代理执行 `HFXBack.BRun` 上的事实 `nine_facts`。`Facts_IV` 直接取自实现，**没有证明**两者对应，因此不能引用该定理从 `Core (Facts_IV …)` 得到没有失步。另一条路不经过代理执行（路线二，已批准采用）：`TRHistMade.five_enough_u` 对任意事实与行为成立，但要求每个行为都有对应的声明（`TRTwice.Backed`），并且核心在加入 `Took` 与 `Unsent` 之后仍成立。对 `Facts_IV` 与 `Deeds_IV`，这两项**本阶段没有证明**，由 [IV-XIII-A](iv-xiii-a.md) 与 [IV-XIII-FINAL](iv-xiii-final.md) 完成 |
+| IV-O440（新增；安全方向已由 [IV-XIII](iv-xiii-final.md#iv1015) 关闭，双向等价暂缓） | SD 2.0 的等价定理 `TRFreePair.nine_units_core` 说的是代理执行 `HFXBack.BRun` 上的事实 `nine_facts`。`Facts_IV` 直接取自实现，**没有证明**两者对应，因此不能引用该定理从 `Core (Facts_IV …)` 得到没有失步。另一条路不经过代理执行（路线二，已批准采用）：`TRHistMade.five_enough_u` 对任意事实与行为成立，但要求每个行为都有对应的声明（`TRTwice.Backed`），并且核心在加入 `Took` 与 `Unsent` 之后仍成立。对 `Facts_IV` 与 `Deeds_IV`，这两项**本阶段没有证明**，由 [IV-XIII-A](iv-xiii-a.md) 与 [IV-XIII-FINAL](iv-xiii-final.md) 完成 |
 | IV-O426、IV-O429、IV-O435、IV-O436、IV-O438 | 不变，仍是域的条件或限制 |
 
 ### 是否开始安全证明
