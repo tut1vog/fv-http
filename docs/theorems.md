@@ -6244,6 +6244,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFXBudgetEx.good_client_budgeted`、`HFXBudgetEx.good_server_budgeted` | 有使用动态表的执行满足加强条件 | 实例 |
 | `HFXBudgetEx.old_condition_is_weaker` | 有执行满足 `H3Conforms`，而取任何数都不满足加强条件 | 实例 |
 | `HFXBudgetEx.early_static_needed` | 两条事件相同、只有次序不同的执行：其余义务以同样的数都成立，只有 `EarlyStatic` 在一条中成立、在另一条中不成立（HFX129） | 实例 |
+### `theories/HSDIdle2.v`
+
+`fine_u`、`why_len`、`late2_text`、`idle2_run`、`idle2_xrun`、`idle2_jrun`、`idle2_no_refusal`、`idle2_both`、`idle2_rfc`、`idle2_desync`、`idle2_desync1`、`idle2_not_core`、`idle2_unread`、`idle2_fields`、`idle2_verdict`。
 
 ## HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117）
 
@@ -6293,6 +6296,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXGrowFrame.right_octets`、`HXGrowFrame.finish_octets`、`HXGrowFrame.no_false_close` | 标签一致时，它就是八位组实际结束的方式 | 前两条要求响应规则取标准值；后两条要求执行属于 `SRun` |
 | `HXGrowFrame.seen_length`、`HXGrowFrame.seen_close`、`HXGrowFrame.finish_unseen` | 已生成、已写出、对端已看到结束三者的关系 | 无 |
 | `HXGrowFrameEx.closing_run`、`HXGrowFrameEx.closing_only`、`HXGrowFrameEx.mislabelled` | 定长响应发送后关闭，标签仍是定长；误标的执行不属于 `SRun` | 全部标准规则的实例 |
+### `theories/HSDClose.v`
+
+`closed_run`、`idle2_open`、`closed_shut`、`closed_end`、`closed_no_refusal`、`closed_trace`、`closed_both`、`closed_rfc`、`closed_desync`、`closed_desync1`、`closed_not_core`、`closed_answers`、`closed_zero`、`closed_not_client`、`closed_zadmit`、`closed_zcounter`、`closed_verdict`。
 
 ## HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131）
 
@@ -6531,6 +6537,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
+### `theories/HSH3Early.v`
+
+`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
+### `theories/HSH3Made.v`
+
+`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`、`HSH3Made.ahead_not_in_domain`、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
