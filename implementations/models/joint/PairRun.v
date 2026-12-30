@@ -201,7 +201,7 @@ Proof.
   destruct up_body as (m0' & s1' & mid & om & F' & ou' & Z1 & (V1 & V2 & V3 & V4 & V5 & V6 & V7) & Z2 & E1' & Mt' & Lf' & Gg' & Gw' & Ln' & Ls' & Tk). cbv zeta in Z2. set (l' := Life _ _ _ _ _) in Z2. set (o' := Obj s1' true false false [] false true _ (Some m0') wupz) in Z2.
   pose proof (none_lost _ _ R eq_refl) as Lo. pose proof (none_lost _ _ (zsides_sides _ _ (zsides_app _ _ _ Z1 Z2)) eq_refl) as Lo'. cbn [s_octs] in Lo, Lo'.
   assert (Ut : X.up_text (ReqLineStep.zs hostb) o wup).
-  { exists wline. split; [exact Ln|]. unfold X.up_head, X.body_octs. cbn [o o_c o_at]. rewrite Cl, Ls, Gw, Sm. unfold stands. rewrite E1. vm_compute. reflexivity. }
+  { exists wline. split; [exact Ln|]. unfold X.up_head, X.up_len, X.body_octs, X.body_chunked. cbn [o o_c o_at]. rewrite (proj2 Cl), (proj1 Cl), Ls, Gw, Sm. unfold stands. rewrite E1. vm_compute. reflexivity. }
   set (n1 := N (Some o) None [] false wreq [] false kback [l] [] F) in *. set (n1' := N (Some o') None [] false wupz [] false kback [l'] [] F') in *.
   set (cl := zoct wreq). assert (C1 : covers_down n1 cl) by cov Lo.
   assert (C0 : covers_down n1' wup) by cov Lo'.
