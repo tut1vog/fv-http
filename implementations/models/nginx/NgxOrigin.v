@@ -9,8 +9,15 @@
     The state, the initial state, the steps, the port and the facts are all
     here or in [NgxSide]; nothing of the client is ([nginx_origin]).
 
-    Outside: 204 and 304, chunked responses, responses that end with the
-    connection.  The header filter writes the length as an [off_t]; the
+    A 204 or a 304 has no length and no body (DELTA49): ngx_http_header_filter
+    sets [r->header_only] for them, and ngx_http_not_modified_header_filter
+    clears the length; [unmodified] is what that filter does to a response.
+
+    That each other response has a length is a condition on the handlers: it
+    is so for the static files, "return" and the error pages, and not with a
+    filter that changes the body (gzip, ssi, sub).
+
+    Outside: chunked responses, responses that end with the connection.  The header filter writes the length as an [off_t]; the
     model puts no bound on it.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer.
@@ -27,17 +34,45 @@ Definition n_length : bytes := [x43; x6f; x6e; x74; x65; x6e; x74; x2d; x4c; x65
 Definition n_connection : bytes := [x43; x6f; x6e; x6e; x65; x63; x74; x69; x6f; x6e].
 Definition v_keep : bytes := [x6b; x65; x65; x70; x2d; x61; x6c; x69; x76; x65].
 Definition v_close : bytes := [x63; x6c; x6f; x73; x65].
+Definition no_body (c : nat) : bool := (c =? 204) || (c =? 304).
+Definition len_field (r : resp) : list field := if no_body (r_code r) then [] else [(n_length, dec (length (r_body r)))].
 (** ngx_http_header_filter: the places are those of Content-Length and Connection. *)
 Definition resp_fields (r : resp) : list field :=
-  r_pre r ++ [(n_length, dec (length (r_body r)))] ++ r_mid r ++ [(n_connection, if r_keep r then v_keep else v_close)] ++ r_post r.
-Definition resp_body (m : bytes) (r : resp) : bytes := if bytes_eqb m s_HEAD then [] else r_body r.
+  r_pre r ++ len_field r ++ r_mid r ++ [(n_connection, if r_keep r then v_keep else v_close)] ++ r_post r.
+Definition resp_body (m : bytes) (r : resp) : bytes := if bytes_eqb m s_HEAD || no_body (r_code r) then [] else r_body r.
 Definition resp_text (m : bytes) (r : resp) : bytes := msg_text (r_code r) (r_why r) (resp_fields r) (resp_body m r).
 (** A field that the filter does not write itself. *)
 Definition other_field (f : field) : bool :=
   field_ok f && negb (bytes_eqb (lower (fst f)) s_content_length) && negb (bytes_eqb (lower (fst f)) s_transfer_encoding) && negb (bytes_eqb (lower (fst f)) s_connection).
 Record resp_ok (r : resp) : Prop := mkRespOk {
-  ro_code : 200 <= r_code r < 600; ro_some : r_code r <> 204 /\ r_code r <> 304; ro_why : reason_good (r_why r) = true;
+  ro_code : 200 <= r_code r < 600; ro_some : no_body (r_code r) = true -> r_body r = []; ro_why : reason_good (r_why r) = true;
   ro_pre : forallb other_field (r_pre r) = true; ro_mid : forallb other_field (r_mid r) = true; ro_post : forallb other_field (r_post r) = true }.
+
+(** ngx_http_not_modified_header_filter: the 304 for a response that would
+    have been [r].  Content-Type, Accept-Ranges and Content-Encoding go, the
+    other fields and the decision on the connection stay. *)
+Definition s_content_type : bytes := [x63; x6f; x6e; x74; x65; x6e; x74; x2d; x74; x79; x70; x65].
+Definition s_accept_ranges : bytes := [x61; x63; x63; x65; x70; x74; x2d; x72; x61; x6e; x67; x65; x73].
+Definition s_content_encoding : bytes := [x63; x6f; x6e; x74; x65; x6e; x74; x2d; x65; x6e; x63; x6f; x64; x69; x6e; x67].
+Definition cleared (n : bytes) : Prop := n = s_content_type \/ n = s_accept_ranges \/ n = s_content_encoding.
+Definition stays (f : field) : bool := negb (bytes_eqb (lower (fst f)) s_content_type || bytes_eqb (lower (fst f)) s_accept_ranges || bytes_eqb (lower (fst f)) s_content_encoding).
+Definition s_unmodified : bytes := [x4e; x6f; x74; x20; x4d; x6f; x64; x69; x66; x69; x65; x64].
+Definition unmodified (r : resp) : resp := Resp 304 s_unmodified (filter stays (r_pre r)) (filter stays (r_mid r)) (r_keep r) (filter stays (r_post r)) [].
+Lemma filter_all {T : Type} (p q : T -> bool) l : forallb p l = true -> forallb p (filter q l) = true.
+Proof. rewrite !forallb_forall. intros H x I. apply filter_In in I. apply H, I. Qed.
+Theorem unmodified_ok r : resp_ok r -> resp_ok (unmodified r).
+Proof. intros [_ _ _ A B C]. split; cbn [unmodified r_code r_why r_pre r_mid r_post r_body]; [lia|reflexivity|reflexivity|apply filter_all; assumption..]. Qed.
+(** No body whatever the method, no length, none of the cleared fields; the
+    decision on the connection is that of [r]. *)
+Theorem unmodified_text m r : resp_ok r -> resp_body m (unmodified r) = [] /\ r_keep (unmodified r) = r_keep r /\
+  Forall (fun f => lower (fst f) <> s_content_length /\ lower (fst f) <> s_transfer_encoding /\ ~ cleared (lower (fst f))) (resp_fields (unmodified r)).
+Proof.
+  intros [_ _ _ A B C]. split; [unfold resp_body; cbn; rewrite orb_true_r; reflexivity|]. split; [reflexivity|]. unfold resp_fields, len_field. cbn [unmodified r_code r_pre r_mid r_keep r_post no_body Nat.eqb orb].
+  assert (G : forall l, forallb other_field l = true -> Forall (fun f => lower (fst f) <> s_content_length /\ lower (fst f) <> s_transfer_encoding /\ ~ cleared (lower (fst f))) (filter stays l)).
+  { intros l H. rewrite forallb_forall in H. apply Forall_forall. intros f I. apply filter_In in I as (I & S). specialize (H f I). unfold other_field in H. unfold stays in S. rewrite !andb_true_iff, !negb_true_iff in H. rewrite negb_true_iff, !orb_false_iff in S.
+    assert (N : forall a b, bytes_eqb a b = false -> a <> b) by (intros a b E ->; rewrite (proj2 (bytes_eqb_eq b b) eq_refl) in E; discriminate E). unfold cleared. destruct H as (((_ & H1) & H2) & _). destruct S as ((S1 & S2) & S3). apply N in H1, H2, S1, S2, S3. tauto. }
+  cbn [app]. apply Forall_app. split; [exact (G _ A)|]. apply Forall_app. split; [exact (G _ B)|]. constructor; [|exact (G _ C)]. unfold cleared. destruct (r_keep r); vm_compute; intuition discriminate.
+Qed.
 
 (** ** The role *)
 Definition holds (s : st) (f : obj -> Prop) : Prop := exists o, s_cur s = Some o /\ f o.

@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | 客户端发来的请求 | 以 `Content-Length` 定界，或没有正文；代理持有的方法、目标与字段能由严格的发送方写出，方法不是 `CONNECT` | `ReqMade.InDomain`，由 `ReqAgree.Reach` 对代理读完的每个请求要求 |
 | 代理写给源站的请求 | 不另加条件，它的内容与边界由代理的执行推出 | `ReqAgree.proxy_made` |
-| 源站给出的响应 | 最终响应，状态码 200 至 599，除 204 与 304；以 `Content-Length` 定界；对 `HEAD` 不带正文 | `NgxOrigin.resp_ok`，来自源站的角色模型 |
+| 源站给出的响应 | 最终响应，状态码 200 至 599；204 与 304 后来由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 加入，没有长度也没有正文；其余以 `Content-Length` 定界；对 `HEAD` 不带正文 | `NgxOrigin.resp_ok`，来自源站的角色模型 |
 | 临时响应 | 源站不发 100：代理写出的请求没有 `Expect`，这是证明的结论。源站模型不产生其他 1xx | `RespAgree.no_expect` |
 | 连接 | 一条客户端连接，一条上游连接；上游连接上可以依次有多个请求 | `NgxProxy.up_covers`（DELTA-O9） |
 | 传输 | 按序、不改动，任意分段；到达的是已写出的前面一部分 | `Compose.jo_step` |
@@ -159,7 +159,7 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 | DELTA-O13 | 数的上限是前提，没有从 nginx 的检查推出 |
 | DELTA-O14 | `InDomain` 排除了 nginx 会接受并转发、但严格的发送方写不出的请求。对这些请求没有结论，不能当作一致，也不能当作不一致 |
 | DELTA-O15 | 只比较一条上游连接。同一条连接的复用与空闲连接上的多余字节已由 [`delta-ii-b.md`](delta-ii-b.md) 解决；重试后换到另一条连接的尝试仍没有结论（DELTA-O22） |
-| DELTA-O16 | 分块、以关闭定界、204、304 与 1xx 的响应不在域内，因为源站模型不产生它们 |
+| DELTA-O16 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 加入域内。分块、以关闭定界与 1xx 的响应仍不在，因为源站模型不产生它们 |
 | DELTA-O17 | 已由 [`delta-ii-b.md`](delta-ii-b.md) 关闭（`PassOn.passed_on`）。原内容：`response_agree` 说到上游响应为止。代理写给客户端的响应与上游响应内容相同，只在见证中成立，没有一般定理 |
 | DELTA-O18 | 已由 [`delta-ii-b.md`](delta-ii-b.md) 关闭（`PartRead`），余下的一点是 DELTA-O21。原内容：还没有读完的请求与响应，只知道数目与开始的位置，没有陈述已读部分的内容相同 |
 

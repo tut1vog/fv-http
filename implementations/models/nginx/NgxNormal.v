@@ -100,7 +100,7 @@ Qed.
 
 (** ** The origin *)
 Definition wresp : resp := Resp 200 [x4f; x4b] [] [] true [] [x68; x65; x6c; x6c; x6f].
-Lemma wresp_ok : resp_ok wresp. Proof. split; try reflexivity; [cbn; lia|split; discriminate]. Qed.
+Lemma wresp_ok : resp_ok wresp. Proof. split; try reflexivity; [cbn; lia|discriminate]. Qed.
 Definition wtext : bytes := Eval vm_compute in resp_text wpost wresp.
 Lemma origin_sides cd a b : origin_run cd a -> sides cd a b -> origin_run cd b.
 Proof. intros A. induction 1 as [|b c _ IH S]; [exact A|]. exact (ORS _ _ _ IH (OSide _ _ _ S)). Qed.

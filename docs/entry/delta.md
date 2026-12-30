@@ -9,6 +9,9 @@
 <!-- entry results-proved 1473 -->
 - DELTA-II-B（nginx 接 nginx 的连续事务）：在同一条上游连接上依次处理多个事务时，消息、连接与因果关系保持一致。代理与源站读完整的每个请求、每次上游尝试都恰好处于完成、进行中、放弃之一（`NgxProxyLife.request_conserved`、`NgxProxyLife.attempt_conserved`、`ReuseAgree.origin_conserved`）；连接被再次使用时，前一个事务已经结算，两者的字节分开，这是由执行推出的，不是复用的前提（`ReuseAgree.reuse_settled`）；写给客户端的响应可以追溯到上游响应、上游请求与它回答的客户端请求（`PassOn.passed_on`）。`PairTwo.two_exchanges` 是 `HEAD` 之后接 `POST` 的见证。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-ii-b.md`](delta-ii-b.md)。
 
+<!-- entry results-proved 1474 -->
+- DELTA-III-A（解除默认配置建模的人为限制，第一批）：nginx 源站模型加入 204、304、拒绝请求时的错误响应与 HTTP/0.9 形式的请求，代理模型改正了没有正文的响应之后的连接保持；nginx 接 nginx 的一致性定理在扩大的响应域上保持。带拒绝的任意联合执行，都是原来的执行到某一时刻，加源站的最后一个响应（`Refused.joint_split`、`Refused.refused_at`）。代理结算与源站读完请求是两件事（`EarlyRun.early_answer`、`NgxEnds.one_end`）；部分读取的结论不再需要源站没有拒绝这个前提（`PartAll.part_every`）。余下的限制逐项登记。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-a.md`](delta-iii-a.md)。
+
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
 
@@ -18,14 +21,20 @@
 <!-- entry roadmap-done 2073 -->
 | 实现差分语义库 DELTA-II-B（DELTA21–DELTA30） | 完成，结果 A：同一条上游连接上两个事务的见证，生命周期守恒、事务隔离与下游因果三条一般定理，部分读取的对应，生命周期的源码审计。余下的部分登记为 DELTA-O19 至 DELTA-O23；SD 2.0 的接入还没有开始 | `implementations/models/`、[`delta-ii-b.md`](delta-ii-b.md) |
 
+<!-- entry roadmap-done 2074 -->
+| 实现差分语义库 DELTA-III-A（DELTA41–DELTA50） | 完成，结果 B：长期目标是固定软件的默认配置下的全部真实执行；32 项限制的审计与分类；O19、O20、O21 关闭；源站的拒绝、204、304 进入模型。余下的部分登记为 DELTA-O31 至 DELTA-O36，下一批 DELTA-III-B 处理拒绝、错误响应与客户端协议版本 | `implementations/models/`、[`delta-iii-a.md`](delta-iii-a.md) |
+
 <!-- entry limitations-scope 3501 -->
-| 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含 204、304 与分块响应；nginx 代理不含分块的请求正文、101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）。通信事实不含字节生成的时刻，还不足以接 SD 2.0。清单见 [`delta-i.md`](delta-i.md) 第七节 |
+| 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含分块响应（204、304 与错误响应见 DELTA-III-A 一行）；nginx 代理不含分块的请求正文、101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）。通信事实不含字节生成的时刻，还不足以接 SD 2.0。清单见 [`delta-i.md`](delta-i.md) 第七节 |
 
 <!-- entry limitations-scope 3502 -->
-| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块、204、304 与 1xx（DELTA-O16）；数的上限是前提（DELTA-O13）；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。没有到 SD 2.0 的映射，不是安全结论。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
+| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限是前提（DELTA-O13）；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。没有到 SD 2.0 的映射，不是安全结论。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
 
 <!-- entry limitations-scope 3503 -->
-| nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求（DELTA-O20）；源站不会在头部没有读完时拒绝代理的请求，这一点没有证明（DELTA-O21）；没有正文的响应之后若有多余字节，模型比源码窄，在本域内不会发生（DELTA-O19）；写出的响应是否到达客户端没有模型（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
+| nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求，两者的区分见 DELTA-III-A 一行；写出的响应是否到达客户端没有模型（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
+
+<!-- entry limitations-scope 3504 -->
+| 默认配置的建模范围（DELTA-III-A） | 目标是覆盖默认配置下的全部真实执行，现在没有达到。没有完成的主要各项：分块的请求正文（DELTA-O33）、代理拒绝客户端与 HTTP/0.9 形式的客户端请求（DELTA-O34）、多条客户端连接与连接池（DELTA-O35）、任意字节的客户端（DELTA-O14）、多条上游连接（DELTA-O9）。源站拒绝代理的请求时，双方对错误响应有没有正文的判断一致没有证明，联合执行中也没有见证（DELTA-O32）。标为源码限制的各项只有阅读依据。清单见 [`delta-iii-a.md`](delta-iii-a.md) 第三节 |
 
 <!-- entry architecture-relations 7088 -->
 | IV 的 HAProxy 与 nginx 组合执行 ↔ 两个独立角色模型的组合（DELTA-I） | 一般定理，可达状态的对应，两个方向；IV 到独立模型无条件，反向限于 IV 的响应域与初态 | `JointCorr.iv_there`、`JointCorr.iv_back`、`JointCorr.same_view`、`HapCorr.hap_there`、`HapCorr.hap_back`、`NgxCorr.ngx_there`、`NgxCorr.ngx_back` | 同 IV-X-E1 的函数模型；不用任何安全判定，见 [`delta-i.md`](delta-i.md) |
@@ -36,6 +45,9 @@
 <!-- entry architecture-relations 7090 -->
 | nginx 代理的连续事务 ↔ nginx 源站的连续事务，以及客户端看到的响应（DELTA-II-B） | 一般定理，任意可达的联合状态；执行域对前缀封闭 | `ReuseAgree.reuse_settled`、`ReuseAgree.reuse_moment`、`ReuseAgree.idle_quiet`、`ReuseAgree.domain_all`、`PartRead.part_response`、`PartRead.part_request`、`PassOn.passed_on`；见证 `PairTwo.two_exchanges`、`PairTwo.two_fit` | 建立在 DELTA-II-A 的两条定理之上；生命周期守恒只用角色自己的执行，见 [`delta-ii-b.md`](delta-ii-b.md) |
 
+<!-- entry architecture-relations 7091 -->
+| 带拒绝的 nginx 接 nginx 执行 ↔ 原来的执行（DELTA-III-A） | 一般定理，两个方向：原来的执行都在其中；其余的归结到原来的执行加一个最后的响应 | `Refused.old_is_wide`、`Refused.joint_split`、`Refused.refused_at`、`RoleEnds.closed_stays`、`RoleEnds.reuse_ends`、`PartAll.part_every`；见证 `EarlyRun.early_answer`、`NgxRefuseNormal.refused_400` | 建立在 DELTA-II-B 的执行域之上，见 [`delta-iii-a.md`](delta-iii-a.md) |
+
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
 
@@ -45,6 +57,9 @@
 <!-- entry guide-concepts 6023 -->
 | 事务结算 | [`delta-ii-b.md`](delta-ii-b.md) | 请求已全部写出，对应的响应已生成、写出、到达并读完。逻辑请求与上游尝试分开计数；连接能否复用由实现的规则决定，结算是推出的结论 |
 
+<!-- entry guide-concepts 6024 -->
+| 限制的四种来源 | [`delta-iii-a.md`](delta-iii-a.md) | 源码限制、模型限制、证明限制、外部环境。只有第一种与第四种可以保留；模型里没有某种行为，不说明程序没有 |
+
 <!-- entry guide-paths 8430 -->
 - [`delta-i.md`](delta-i.md)：独立的实现差分语义库。先读第一节的范围与第三节的差分清单，再读第六节与 IV 的对应。代码先读 `implementations/models/common/Compose.v` 的端口与 `jo_step`，再读 `implementations/models/nginx/NgxOrigin.v`、`implementations/models/haproxy/HapProxy.v` 开头的说明与步骤，最后读 `implementations/models/joint/JointCorr.v`。
 
@@ -53,6 +68,9 @@
 
 <!-- entry guide-paths 8432 -->
 - [`delta-ii-b.md`](delta-ii-b.md)：nginx 接 nginx 的连续事务。先读第二节的审计与第五节的复用条件，再读第八节的三条定理。代码先读 `implementations/models/joint/ReuseAgree.v` 与 `PassOn.v` 开头的说明，再读 `PairTwo.v` 的三个时刻。
+
+<!-- entry guide-paths 8433 -->
+- [`delta-iii-a.md`](delta-iii-a.md)：默认配置建模的限制与第一批扩展。先读第一、二节与第三节的清单，再读第四节的拒绝。代码先读 `implementations/models/nginx/NgxRefuse.v` 开头的说明与 `refuses`，再读 `implementations/models/joint/Refused.v`。
 
 <!-- entry theorems-lines 3625 -->
 
@@ -106,8 +124,27 @@
 | `ReuseAgree.reuse_settled`、`ReuseAgree.settled_stays` | 同一连接上后面的事务出现时，前面的都已结算，并且两者分开；结算之后不再改变 | 执行域 |
 | `ReuseAgree.reuse_moment`、`ReuseAgree.idle_quiet`、`ReuseAgree.done_clean` | 复用时、空闲时、用完一条响应时，连接上没有多余的字节 | 同上 |
 | `ReuseAgree.stages`、`ReuseAgree.response_conserved` | 已生成、已写出、已到达、已读的位置依次不增；源站的每条响应都有去向 | 同上 |
-| `PartRead.part_response`、`PartRead.part_request`、`PartRead.part_handed` | 读到一半的消息，已读部分就是对方那条消息的前面一部分 | 同上；第二条另要求源站没有拒绝请求 |
+| `PartRead.part_response`、`PartRead.part_request`、`PartRead.part_handed` | 读到一半的消息，已读部分就是对方那条消息的前面一部分 | 同上；第二条另要求源站没有拒绝请求，DELTA-III-A 去掉了它 |
 | `PassOn.passed_on`、`PassOn.passed_same`、`PassOn.passed_apart` | 下游响应的完整因果链；归属不变；不同的请求不共用一条上游响应 | 同上 |
 | `PassOn.own_made` | 代理自己的响应是完整的错误响应，没有上游来源 | 代理的可达状态 |
 | `ReuseAgree.domain_front`、`ReuseAgree.domain_all` | 执行域对前缀封闭 | 无另外条件 |
 | `PairTwo.two_exchanges`、`PairTwo.two_fit` | 同一条上游连接上 `HEAD` 之后接 `POST`，两者都完成，满足上面各定理的条件 | 具体执行 |
+
+<!-- entry theorems-lines 3628 -->
+
+## 实现差分语义库 DELTA-III-A（DELTA41–DELTA50）
+
+见 [`delta-iii-a.md`](delta-iii-a.md)。函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxRefuse.refused_split` | 源站带拒绝的执行，是原来的执行，或原来的执行加一个最后的响应与不再读入请求的尾部 | 源站的可达状态 |
+| `NgxOrigin.unmodified_text` | 304 没有长度、正文与被清掉的字段，连接的决定不变 | 源站的响应域 |
+| `Refused.old_is_wide`、`Refused.joint_split` | 联合执行的同一归结，两个方向 | 无另外条件 |
+| `Refused.refused_at` | 拒绝之后：恰好多一个完整的最终响应，它的编号，它回答代理的哪个请求，以及之后的请求都不会读完 | `ReqAgree.Reach`；函数合同 |
+| `NgxEnds.one_end`、`NgxEnds.completed_stays`、`NgxEnds.abandoned_stays` | 源站的每个请求恰好是已读完、已放弃、仍开放之一；前两种不再改变 | 任意状态；后两条沿每一步 |
+| `NgxProxyOctets.octet_class`、`NgxProxyOctets.drop_only`、`Octets.none_dropped` | 代理从服务器收到的每个字节恰好是读作消息、丢弃、仍在缓冲区之一；只有一种步骤丢弃字节；nginx 接 nginx 的执行域内不丢弃 | 前两条对任意服务器；后一条用 `ReuseAgree.Domain` |
+| `RoleEnds.settled_open`、`RoleEnds.next_closes`、`RoleEnds.closed_stays` | 代理结算后，联合事务已关闭或在源站仍开放；源站处理下一个请求时已关闭；关闭后不再改变 | 无另外条件 |
+| `EarlyRun.early_answer` | 代理已结算而源站没有读完；之后既可以读完，也可以放弃 | 具体执行 |
+| `PartAll.goes_iff`、`PartAll.part_every` | 部分读取的结论对域内每个状态成立，不要求源站没有拒绝 | `ReuseAgree.Domain`；函数合同 |
+| `NgxRefuseNormal.refused_400`、`NgxRefuseNormal.refused_head`、`NgxRefuseNormal.refused_nine`、`NgxRefuseNormal.served_nine` | 四种错误响应与 HTTP/0.9 形式的见证 | 具体执行，单个角色 |

@@ -108,7 +108,7 @@ $e\notin\mathrm{Exec}(HF)$ 推不出 $e\notin\mathrm{Allowed}(RFC)$，所以 G �
 | NO4 | R，G | 请求读完之后、最终响应之前单独发出 1xx（原 D8） | RFC 9110 §15.2；§10.1.1 只说*可以*省略 100 | `NgxSide.NHundred` |
 | NO5 | D | `Connection` 里先有 `close` 后有 `keep-alive` 时继续读下一个请求 | RFC 9112 §9.3：有 `close` 就不保持 | 由调用者模型的字段处理得到；在 IV-X 的域内不可达 |
 | NO6 | E | 连接的去向由引用计数、`discard_body`、`reading_body` 等字段决定 | 源码 `ngx_http_request.c`、`ngx_http_request_body.c` | `NgxSide.ctl` |
-| NO7 | U | 204、304、分块、以关闭定界的响应；分块的请求正文；HTTP/2 与 HTTP/3 | — | 不在模型中 |
+| NO7 | U | 分块、以关闭定界的响应（204、304 与拒绝请求的响应后来由 [`delta-iii-a.md`](delta-iii-a.md) 加入）；分块的请求正文；HTTP/2 与 HTTP/3 | — | 不在模型中 |
 
 ### nginx 作代理
 
@@ -281,13 +281,13 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O2 | `HapProxy.so_far` 为空时不区分“不在域内”与“被 HAProxy 拒绝” |
 | DELTA-O3 | HP6（原 D7）在规范上的归类：需要模型记录 HAProxy 何时读到关闭声明、那个响应是否表明不愿接收正文，以及之后写的是旧请求的余下部分还是新请求 |
 | DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试 |
-| DELTA-O5 | nginx 源站的 204、304、分块与以关闭定界的响应；分块的请求正文；`Content-Length` 的 `off_t` 上限没有写进模型 |
+| DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；分块的请求正文；`Content-Length` 的 `off_t` 上限没有写进模型 |
 | DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、分块的请求正文、缓存与子请求 |
 | DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11）。接 nginx 源站时不影响结论：空闲连接上不会有多余的字节（[`delta-ii-b.md`](delta-ii-b.md#delta26)） |
 | DELTA-O8 | nginx 代理写给客户端的字段集合与次序留作开放（`NgxProxy.relayed`），只固定了定界字段与 `Connection` |
 | DELTA-O9 | 端口只有一条上游连接：`NgxProxy.up_covers` 规定其余连接上没有字节到达。这是组合的条件 |
 | DELTA-O10 | 已由 [`delta-ii-a.md`](delta-ii-a.md) 关闭：本阶段只有一般定理 `RoleRun.nginx_nginx`，完整的通信见证是后来的 `PairRun.exchange` |
-| DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出 |
+| DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出。字节的分类已由 `NgxOctets.side_class` 证明（[DELTA-III-A](delta-iii-a.md#f10)），通信事实一层留给 DELTA-II-C |
 | DELTA-O12 | 与 IV 的对应只到可达状态；保留事件、先后次序与历史前缀的轨迹对应没有写成定理 |
 
 <a id="delta10"></a>
