@@ -10,7 +10,7 @@
 
 ## 一、范围
 
-执行域仍是 `ReuseAgree.Domain`，函数合同与 [`delta-ii-b.md`](delta-ii-b.md) 相同，没有新的前提。本阶段没有修改角色模型；使用的是 [`delta-iii-a.md`](delta-iii-a.md) 扩展之后的模型，含 `NgxProxy.PLeave` 与 204、304。只有一类结论另需条件：请求头部没有读完时，关于已取用字节的结论（`PairFacts.got_is_put_req`、`PairFacts.lined_up`、`PairFacts.octet_moments`）要求 `PartRead.Goes_on`（DELTA-O21）。
+执行域仍是 `ReuseAgree.Domain`，函数合同与 [`delta-ii-b.md`](delta-ii-b.md) 相同，没有新的前提。本阶段没有修改角色模型；使用的是 [`delta-iii-a.md`](delta-iii-a.md) 扩展之后的模型，含 `NgxProxy.PLeave` 与 204、304。只有一类结论另需条件：请求头部没有读完时，关于已取用字节的结论（`PairFacts.got_is_put_req`、`PairFacts.lined_up`、`PairFacts.octet_moments`）要求 `PartRead.Goes_on`（见第八节，DELTA-O31）。
 
 域的限制没有因为本阶段而减少，解除它们是 DELTA-III 的工作。
 
@@ -161,6 +161,8 @@
 | DELTA37 | `PairStop.shut_for_ever`、`PairStop.broken_never_whole`、`PairStop.given_up_from` |
 | DELTA38 | `PairFacts.lasting_along`、`PairFacts.fact_kept`、`PairSD.facts_d_kept` |
 | DELTA39 | `PairSD.exchange_told`、`PairSDWit.two_told` |
+| DELTA-F09 | `PairCause.answer_there`、`PairCause.gave_got`、`PairCause.passed_got` |
+| DELTA-F10 | `PairFacts.away_split`、`PairOctets.dropped_is`、`PairOctets.none_lost` |
 | 公理 | 全部封闭，无 `Admitted` |
 
 ### 交给 IV 的接口
@@ -172,7 +174,7 @@ IV 从 `PairSD.Facts_D`、`PairSD.Deeds_D` 出发。证明各项义务时可直�
 | `k_line` | 上游：`PairFacts.got_is_put_req`、`PairFacts.got_is_put_resp`、`PairCause.start_one`、`PairCause.spans_apart`、`PairStop.broken_never_whole` | 声明之间的逐对比较；下游的客户端声明 |
 | `k_answer` | `PairCause.gave_cause`、`PairCause.passed_cause` | 下游的客户端请求名 |
 | `k_cross` | `PairCause.passed_cause`、`PairCause.all_caused`；`PassOn.passed_apart` | 无已知缺口 |
-| `k_stray` | 映射不产生 `Stray`；`PairSD.none_unsent` | 无已知缺口 |
+| `k_stray` | 映射不产生 `Stray`；`PairSD.none_unsent`；代理在上游连接上没有丢弃字节：`PairOctets.none_lost` | 执行域之外 `Dropped` 可以成立，映射到时要增加规则 |
 | `k_out` | 映射只产生“没有离开” | 101 与隧道进入模型后要重做 |
 | `Backed` 的各项 | `PairSD.Did` 的每条规则，在 `PairSD.Said` 中都有取自相同事实的规则；`Got` 总伴有 `Paired`、`Put` 总伴有 `Answer`，由 `PairFacts.says` 的定义直接得到 | 逐项证明，DELTA 没有证明这一项 |
 
