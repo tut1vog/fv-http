@@ -4351,6 +4351,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `WholeWit.open_whole` | 客户端只有响应前五个字节的执行 | 具体执行 |
 | `WholeWit.whole_two`、`WholeWit.whole_sharp`、`PairSafe.two_sharp` | 两次交换的执行；多算一个字节的归属就构成失步 | 具体执行 |
 
+## 实现差分语义库 DELTA-III-B（DELTA51–DELTA60）
+
+见 [`delta-iii-b.md`](delta-iii-b.md)。函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；错误响应的长度有上限；函数合同 |
+| `RefusedReads.refused_shape` | 源站从不因请求行的语法或版本拒绝代理的请求；错误响应按代理的方法定界，总有头部 | `ReuseAgree.Domain`；函数合同 |
+| `RefusedRun.refused_history`、`RefusedRun.refused_run_agrees` | 源站拒绝代理写出的合法请求，代理读完错误响应并转发 | 具体执行 |
+| `BothRefuse.wide_split` | 双方都可拒绝的执行，在上游连接上与代理没有拒绝的某个执行相同；或者客户端有过 HTTP/0.9 形式的请求 | 函数合同 |
+| `BothRefuse.both_agree`、`BothRefuse.both_placed` | 响应的一致性与拒绝的定位在这个更大的集合上成立 | 同上；`ReqAgree.Reach` |
+| `NgxProxyWide.wide_good`、`NgxProxyWide.wide_source` | 代理拒绝时，请求、上游尝试与响应来源的守恒继续成立 | 代理的可达状态 |
+| `NgxProxyWide.refusal_local`、`NgxProxyWide.refused_tail` | 代理的拒绝恰好给出一个自己的响应，不接触服务器；之后不再读入请求 | 同上 |
+| `NgxInst.one_state`、`NgxInst.next_state`、`NgxInst.response_started` | 请求实例的四种状态恰好一种成立；状态的先后；每个响应都属于已有的实例 | 前一条任意状态 |
+| `NgxLook.refusal_looks`、`RefusedLook.open_look`、`RefusedLook.joint_look` | 拒绝那一步里解析器看到了哪里，以及它是代理哪个请求的哪一段 | 后一条在 `ReuseAgree.Domain` 内 |
+| `RefusedLook.nine_ends`、`RefusedReads.origin_not_nine` | HTTP/0.9 形式的请求的终点；代理写出的请求不会被读成这种形式 | 前者无另外条件 |
+| `NgxProxyVersions.proxy_refuses`、`NgxProxyVersions.proxy_nine`、`NgxProxyVersions.proxy_ten`、`NgxProxyVersions.proxy_ten_kept` | 代理的拒绝、HTTP/0.9 形式与 HTTP/1.0 的见证 | 具体执行，单个角色 |
+
 ## HTTP 标准安全性 HS-IV-E（HS165–HS170）
 
 见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
@@ -6280,6 +6298,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXMade3.own_heard` | 响应写在自己请求的流上，且生成时已读到该请求，则写出前已读到该流的请求；逆命题不成立 | `Own_stream`、`Grounded` |
 | `HXMade3.unread_not_own` | 该流什么都没读到时，写在其上的响应不是为该流的请求生成的 | `Grounded` |
 | `HXMade3Ex.ahead_all`、`HXMade3Ex.both_all` | 同一连接事件下三种来源都可达 | 实例 |
+| `HXMade3Put.placed` | 响应可以在指定的位置生成 | 服务器那时仍在运行；每一帧属于已生成的响应 |
+| `HXMade3Put.grounded_run`、`HXMade3Put.grounded_iff`、`HXMade3Put.grounded_lanes` | 满足 `Grounded` 的执行存在，当且仅当每一帧写出之前已读到其响应所为的请求 | 无 |
+| `HXMade3Put.grounded_blind`、`HXMade3Put.grounded_no_wire_source` | 要求 `Grounded` 时，连接事件仍不能确定来源 | 帧非空 |
 ### `theories/HSXTile.v`
 
 `rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。
