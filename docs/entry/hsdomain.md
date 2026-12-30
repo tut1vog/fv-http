@@ -117,14 +117,15 @@
 - 想知道 S₂ 在完整 RFC 合规域上为什么是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
 
 <!-- entry results-main 1878 -->
-- **HSD-III-B（第二部分，用户评审通过）：完整 RFC 合规域（H₁）上，决定时判定的 S₂ 每一格是 YES。** 用户审定的表述：在 fv-http 的单连接 HTTP/1.1 形式化执行模型中，只要客户端发送严格文法的请求，服务器遵守实际 HEAD 请求的内容与报文边界义务，并在决定空闲时禁止零到达的 408 响应，则所有执行均不存在 SD 2.0 定义的失步；该结论不依赖额外的客户端 408 使用策略或双端 SHOULD 合规条件。 H₁ 形式化为两项只读服务器响应实例的义务：HEAD 请求的响应没有内容（`HSDH1.H1sem`，RFC 9110 §9.3.2），为它生成的完整文本在它自己的头部结束处结束（`HSDH1.H1wire`，RFC 9112 §6.3 第 1 项；这是生成文本的约束，与只约束实际发送字节的读法是否等价未证明，HSD-F17）；空分块 408 `head8k` 满足前者、违反后者并且失步，所以两项都需要。现有 `Ends_` 证明的成帧接口要求过强，放宽为 `HSDEndsH.FramingsH` 后由 H₁ 在每条 HF 运行上给出（`HSDH1Frame.h1_framings`）。S₂ 与 H₁ 下：客户端不丢弃字节、两端响应边界一致（`HSDStraight.h1_s2_ends`），每个响应字节归属同号请求（`HSDHop.s2_hop`），两端在同一响应离开 HTTP（`HSDOut.s2_out`），连同 `BoundaryB` 得到冻结 SD 2.0 的核心（`HSDVerdict.s2_h1_core`），边界承诺不增加失步（`HSDPledge.core_desync1`）。所以 MUST、SHOULD 两层，宽松、严格两种客户端，都没有失步（`HSDVerdict.s2_h1_safe`），且每格非空（`s2_h1_cells`）。证明不用层级和客户端选择（`s2_h1_run`）。前提：HF 的单连接执行模型、客户端只发严格文法的请求、无中介的拓扑、S₂ 在决定空闲时判定（作答时判定配 H₁ 与宽松客户端两层 NO，`HSDLateH1.at_h1_counter`；配严格客户端未判定，HSD-F18）、H₁ 的两项定义。H₁ 固定、客户端宽松时 S₀、S₁ 是 NO 而 S₂ 是 YES：在当前 HF 模型和所研究的候选解释之间，安全判定依赖解释选择。S₀、S₁ 配宽松客户端仍是 NO，配严格客户端仍为 OPEN。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
+- **HSD-III-B（第二部分，用户评审通过）：完整 RFC 合规域（H₁）上，决定时判定的 S₂ 每一格是 YES。** 用户审定的表述：在 fv-http 的单连接 HTTP/1.1 形式化执行模型中，只要客户端发送严格文法的请求，服务器遵守实际 HEAD 请求的内容与报文边界义务，并在决定空闲时禁止零到达的 408 响应，则所有执行均不存在 SD 2.0 定义的失步；该结论不依赖额外的客户端 408 使用策略或双端 SHOULD 合规条件。 H₁ 形式化为两项只读服务器响应实例的义务：HEAD 请求的响应没有内容（`HSDH1.H1sem`，RFC 9110 §9.3.2），为它生成的完整文本在它自己的头部结束处结束（`HSDH1.H1wire`，RFC 9112 §6.3 第 1 项；这是生成文本的约束，与只约束实际发送字节的读法是否等价未证明，HSD-F17）；空分块 408 `head8k` 满足前者、违反后者并且失步，所以第三部分证明 HF 运行上 H₁-wire 推出 H₁-sem（`HSDWireSem.wire_sem`），所以 H₁ 等价于 H₁-wire 一项。现有 `Ends_` 证明的成帧接口要求过强，放宽为 `HSDEndsH.FramingsH` 后由 H₁ 在每条 HF 运行上给出（`HSDH1Frame.h1_framings`）。S₂ 与 H₁ 下：客户端不丢弃字节、两端响应边界一致（`HSDStraight.h1_s2_ends`），每个响应字节归属同号请求（`HSDHop.s2_hop`），两端在同一响应离开 HTTP（`HSDOut.s2_out`），连同 `BoundaryB` 得到冻结 SD 2.0 的核心（`HSDVerdict.s2_h1_core`），边界承诺不增加失步（`HSDPledge.core_desync1`）。所以 MUST、SHOULD 两层，宽松、严格两种客户端，都没有失步（`HSDVerdict.s2_h1_safe`），且每格非空（`s2_h1_cells`）。证明不用层级和客户端选择（`s2_h1_run`）。前提：HF 的单连接执行模型、客户端只发严格文法的请求、无中介的拓扑、S₂ 在决定空闲时判定（作答时判定配 H₁ 与宽松客户端两层 NO，`HSDLateH1.at_h1_counter`；配严格客户端未判定，HSD-F18）、H₁ 的两项定义。H₁ 固定、客户端宽松时 S₀、S₁ 是 NO 而 S₂ 是 YES：在当前 HF 模型和所研究的候选解释之间，安全判定依赖解释选择。S₀、S₁ 配宽松客户端是 NO，配严格客户端也是 NO（第三部分，`HSDStrict.h1_strict_counter`）。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
+  **HSD-III-B（第三部分）：H₁ 下的判定表补全，并化简 H₁。** S₀、S₁ 配严格客户端两层都是 NO：客户端流水线发出两个 GET 并都写完，服务器在什么都没收到时决定空闲并发 408，严格客户端只在恰有一个未答请求时拒用 408，于是把它当作第一个 GET 的响应（`HSDStrict.pipe_`；按 `c_wait` 计数与按已发送计数都是严格客户端，`pipe_strict`、`pipe_strict_sent`；H₁ 空真成立，`pipe_h1`；冻结失步，`pipe_desync1`）。所以在 H₁ 下，S₂ 每格 YES，S₀、S₁ 每格 NO（`HSDStrict.h1_table`），判定只取决于服务器解释，与层级和客户端选择无关。另外，HF 运行上 H₁-wire 推出 H₁-sem（`HSDWireSem.wire_sem`）：服务器生成的每个响应实例都是它按自己读到的方法写出的文本（`gen_text`），文本在头部结束处结束就没有字节留给正文。所以 H₁ 等价于 H₁-wire 一项（`h1_is_wire`），而 `head8k` 仍说明单有 H₁-sem 不够（`wire_only`）。用户评审通过（A），HTTP/1.1（HSD-III-B）阶段性冻结。用户审定的两条表述：$XRun(e)\land S_2(e)\land H_{1,\mathrm{wire}}(e)\Rightarrow\neg Desync_{2.0}(e)$；$Safe_{H_1}(L,S,C)\iff S=S_2$，后者只针对已定义的三个服务器选择、两个客户端选择和两个合规层级，不说明 S₂ 是所有可能安全策略中的最弱条件。见 [`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md)。
 
 <!-- entry limitations-scope 4054 -->
-- **S₂ 的 YES（HSD-III-B 第二部分）**：只对 HF 的单条 HTTP/1.1 连接、只发严格文法请求的客户端、无中介拓扑、决定时判定的 S₂ 与本项目的 H₁ 解释成立；H₁ 是解释裁决，不表示 IETF 已解决 §9.3.2 的争议。`Date`、`Content-Type`、`User-Agent`、错误说明（HSD-F05）、408 后的关闭与重发、超限判断（外部契约 `LimitExceeded`）仍由人工审查，没有形式化，结论不依赖也不覆盖它们。`H1wire` 约束的是服务器生成的响应文本，不直接刻画已发送或最终成功发送的字节（HSD-F17）；H₁-wire 能否推出 H₁-sem 未证明，所以不宣称两项各自必要。作答时判定的 S₂ 配严格客户端未判定，作答时的 NO 仍受 F05 限制（HSD-F18）。S₀、S₁ 配严格客户端仍为 OPEN。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
+- **S₂ 的 YES（HSD-III-B 第二部分）**：只对 HF 的单条 HTTP/1.1 连接、只发严格文法请求的客户端、无中介拓扑、决定时判定的 S₂ 与本项目的 H₁ 解释成立；H₁ 是解释裁决，不表示 IETF 已解决 §9.3.2 的争议。`Date`、`Content-Type`、`User-Agent`、错误说明（HSD-F05）、408 后的关闭与重发、超限判断（外部契约 `LimitExceeded`）仍由人工审查，没有形式化，结论不依赖也不覆盖它们。`H1wire` 约束的是服务器生成的响应文本，不直接刻画已发送或最终成功发送的字节（HSD-F17）；H₁-wire 能否推出 H₁-sem 未证明，第三部分证明了 HF 运行上 H₁-wire 推出 H₁-sem（`HSDWireSem.wire_sem`），H₁ 就是 H₁-wire；两项不是各自必要的条件。作答时判定的 S₂ 配严格客户端未判定，作答时的 NO 仍受 F05 限制（HSD-F18）。S₀、S₁ 配严格客户端在 H₁ 下是 NO（第三部分）。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
+  **H₁ 化简与严格客户端（HSD-III-B 第三部分）**：`wire_sem` 只说生成文本，不改变 HSD-F17：生成文本的约束与只约束实际发送字节的读法是否等价仍未证明；反方向不成立只是待形式化的判断，没有定理（HSD-F20）。严格客户端各格的四项 NO 是 HF 模型上的结论，`pipe_` 没有 #1028 那样完整的 RFC 报文与关闭审查，也没有服务器关闭事件，完整关闭延伸未证（HSD-F19）；它们依赖流水线，不流水线的严格客户端配 S₀、S₁ 没有单独判定。冻结后保留三项覆盖问题：F17、非流水线客户端、到 SD 2.1 的正式迁移。见 [`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md)。
 
 <!-- entry roadmap-done 2665 -->
-| HSD-III-B（第二部分）：S₂ 在 H₁ 下的判定（评审通过，归档） | B11–B20、F13–F18：H₁ 的两项定义与非空、成帧接口的放宽、`Straight_`、`Ends_`、`HopB`、`Out_`、边界承诺；完整 RFC 合规域上决定时判定的 S₂ 各格 YES；作答时判定配宽松客户端 NO | [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md) |
-
+| HSD-III-B（第二、三部分）：S₂ 在 H₁ 下的判定与整张表（评审通过，阶段性冻结） | B11–B20、F13–F20：H₁ 的定义与化简（H₁ ⇔ H₁-wire）、成帧接口的放宽、`Straight_`、`Ends_`、`HopB`、`Out_`、边界承诺；决定时判定的 S₂ 各格 YES，S₀、S₁ 各格 NO（含严格客户端）；作答时判定配宽松客户端 NO | [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)、[`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md) |
 
 <!-- entry theorems-lines 3920 -->
 ### `theories/HSDH1.v`
@@ -190,3 +191,18 @@ HF 的每条运行上，若 `Core (Wire t)` 成立，加上冻结 SD 2.0 的边�
 ### HF 上 S₂ 与 H₁ 推出无失步：`HSDVerdict.s2_h1_run`、`HSDVerdict.s2_h1_safe`、`HSDVerdict.s2_h1_cells`
 
 任一 HF 运行，只要在决定空闲时禁止零到达的 408（`ZRule ZNone`）并满足 H₁，就没有冻结 SD 2.0 的失步（`s2_h1_run`）；不需要双端 SHOULD、客户端严格 408 策略、`Steady`、`HeadKnown`、`Framings` 或 `Straight_`。经 `TRHop.hop_is` 的四项：`HSDBound.run_boundary`、`HSDStraight.h1_s2_ends`、`HSDHop.s2_hop`、`HSDOut.s2_out`。MUST、SHOULD 两层与两种客户端各格非空（`s2_h1_cells`）。范围见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md) 第一节。
+
+<!-- entry results-proved 2060 -->
+### H₁ 下判定只取决于服务器解释：`HSDStrict.h1_table`、`HSDWireSem.h1_is_wire`
+
+H₁ 下，决定时判定的 S₂ 在 MUST、SHOULD 两层和两种客户端上都没有失步，S₀、S₁ 在每一格都有失步（`h1_table`）。HF 运行上 H₁ 等价于 H₁-wire（`h1_is_wire`）。
+
+<!-- entry theorems-lines 3931 -->
+### `theories/HSDStrict.v`
+
+`pipe_run`、`pipe_xrun`、`pipe_no_refusal`、`pipe_trace`、`pipe_desync`、`pipe_desync1`、`pipe_strict`、`pipe_strict_sent`、`pipe_answers`、`pipe_zrule`、`pipe_h1`、`pipe_admit`、`h1_strict_counter`、`h1_table`。
+
+<!-- entry theorems-lines 3932 -->
+### `theories/HSDWireSem.v`
+
+`rbody_nil`、`octets_head_empty`、`close_head_empty`、`gen_text`、`wire_sem`、`h1_is_wire`、`wire_only`。
