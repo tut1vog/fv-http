@@ -1106,6 +1106,7 @@
 | `theories/TRLinkEx.v` | SD-2.1-C：七种代理执行及其裁决，对任意两种连接构造 |
 | `theories/TRLinkNine.v` | SD-2.1-C：三种版本的样本连接，九种组合上的七种执行 |
 | `theories/TRLinkOld.v` | SD-2.1-C：与冻结的 SD 2.0 裁决相同的条件 |
+| `theories/TRLinkOldEx.v` | SD-2.1-C：九种组合上满足该条件的执行（SD21-F06） |
 | `theories/TRLinkHist.v` | SD-2.1-C：历史失步与对照加上来源之后的裁决 |
 | `theories/TRLinkFree.v` | SD-2.1-C：采用其他规则的 HTTP/1.1 作为代理的一侧 |
 | `theories/TRLinkNeed.v` | SD-2.1-C：五项核心各自的必要性，带逐八位组来源 |
