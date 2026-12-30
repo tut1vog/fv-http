@@ -189,16 +189,16 @@ Proof.
     + rewrite length_app in On. apply only_cons; try reflexivity; [|discriminate|exact On]. unfold filed, fin_of. cbn [ri_rsp ri_group ri_at ri_text]. rewrite (proj2 (Nat.leb_gt _ _)) by lia. unfold files_, stop. cbn [flat_map ev_files app ri_at ri_text]. do 2 f_equal. destruct Hm as [-> | ->]; reflexivity.
 Qed.
 Lemma read_all : forall ll qs v m X got m0 y, Said_ok qs ll v -> len qs <= len sent -> m <= len (items ll) -> A = X ++ gtext (firstn m (items ll)) ++ y -> m0 = MSend \/ m0 = MQuiet ->
-  exists es k', Path (mkCconn A (gtext (firstn m (items ll)) ++ y) EOpen sent qs got O [] m0, s) es (k', s) /\ c_out k' = O /\ Only_reads (firstn m (gins (len sent - len qs) (len X) ll)) es.
+  exists es k', Path (mkCconn A (gtext (firstn m (items ll)) ++ y) EOpen sent qs got O [] m0, s) es (k', s) /\ (c_out k' = O /\ c_in k' = y /\ c_all k' = A) /\ Only_reads (firstn m (gins (len sent - len qs) (len X) ll)) es.
 Proof.
   induction ll as [|l ll IH]; intros qs v m X got m0 y Ok Lq Lm EA Hm.
-  - cbn in Lm. assert (m = 0) as -> by lia. eexists [], _. cbn. split; [constructor|split; [reflexivity|exact only_none]].
+  - cbn in Lm. assert (m = 0) as -> by lia. eexists [], _. cbn. split; [constructor|split; [repeat split|exact only_none]].
   - destruct qs as [|q qs]; [destruct Ok|]. destruct Ok as (k & G & Ok). change (items (l :: ll)) with (l ++ items ll) in *. cbn [gins]. cbn [List.length] in Lq. set (i := len sent - len (q :: qs)).
     assert (Ei : i + S (len qs) = len sent) by (unfold i; cbn; lia). rewrite length_app in Lm. rewrite firstn_app, gtext_app, <- app_assoc in *. destruct (Nat.lt_ge_cases m (len l)) as [Lt|Ge].
-    + replace (m - len l) with 0 in * by lia. cbn [firstn gtext map concat app] in *. destruct (read_group q l k qs i G Ei m X got 0 y m0 ltac:(lia) EA Hm) as (es & got' & P & On). exists es. eexists. split; [exact P|]. split; [reflexivity|]. rewrite firstn_app, gnews_len. replace (m - len l) with 0 by lia. cbn [firstn]. rewrite app_nil_r. exact On.
+    + replace (m - len l) with 0 in * by lia. cbn [firstn gtext map concat app] in *. destruct (read_group q l k qs i G Ei m X got 0 y m0 ltac:(lia) EA Hm) as (es & got' & P & On). exists es. eexists. split; [exact P|]. split; [repeat split|]. rewrite firstn_app, gnews_len. replace (m - len l) with 0 by lia. cbn [firstn]. rewrite app_nil_r. exact On.
     + destruct (read_group q l k qs i G Ei (len l) X got 0 (gtext (firstn (m - len l) (items ll)) ++ y) m0 (le_n _) ltac:(rewrite (firstn_all2 l) in EA by lia; now rewrite firstn_all) Hm) as (es & got' & P & On). rewrite Nat.eqb_refl, firstn_all in P. rewrite (firstn_all2 l) in * by lia.
       destruct (Nat.eq_dec (m - len l) 0) as [E0|E0].
-      * rewrite E0 in *. exists es. eexists. split; [exact P|]. split; [reflexivity|]. rewrite firstn_app, gnews_len, E0. cbn [firstn]. rewrite app_nil_r, firstn_all2 by (rewrite gnews_len; lia). rewrite firstn_all2 in On by (change (len (gnews i (len X) l) <= len l); rewrite gnews_len; lia). exact On.
+      * rewrite E0 in *. exists es. eexists. split; [exact P|]. split; [repeat split|]. rewrite firstn_app, gnews_len, E0. cbn [firstn]. rewrite app_nil_r, firstn_all2 by (rewrite gnews_len; lia). rewrite firstn_all2 in On by (change (len (gnews i (len X) l) <= len l); rewrite gnews_len; lia). exact On.
       * destruct ll as [|l' ll]; [cbn in Lm; lia|]. destruct Ok as (-> & Sc & Ok). cbn [then_mode] in P. unfold after_final in P. rewrite Sc in P. destruct (IH qs v (m - len l) (X ++ gtext l) got' m0 y Ok ltac:(lia) ltac:(lia) ltac:(rewrite EA, <- app_assoc; reflexivity) Hm) as (es' & k' & P' & Co & On').
         exists (es ++ es'), k'. split; [exact (path_app _ _ _ _ _ _ _ P P')|]. split; [exact Co|]. rewrite firstn_app, gnews_len, firstn_all2 by (rewrite gnews_len; lia). rewrite firstn_all2 in On by (change (len (gnews i (len X) l) <= len l); rewrite gnews_len; lia). apply only_app; [exact On|].
         rewrite length_app in On'. replace (len sent - len qs) with (S i) in On' by lia. exact On'.
@@ -265,7 +265,7 @@ Proof.
 Qed.
 (** IV1314 *)
 Theorem partly_run c d ql n ll v m sh : c_persist c = true -> k_persist d = true -> k_lv d = Must -> Partly (k_proxy d) ql n ll v m ->
-  exists e1 e2 b, XRun c d (e1 ++ e2) b /\ Told_part ql n ll v m sh e1 e2.
+  exists e1 e2 b, XRun c d (e1 ++ e2) b /\ Told_part ql n ll v m sh e1 e2 /\ c_all (fst b) = text_ ll v /\ kpos (fst b) = len (gtext (firstn m (items ll))).
 Proof.
   intros Pc Pd Lv [Sn (Ln & Tk) (Ll & Sd) (Lm & Rd)]. set (Q := qtext ql). set (W := text_ ll v). set (tk := firstn n ql) in *. set (Z := qtext (skipn n ql)).
   assert (EQ : Q = [] ++ qtext tk ++ Z) by (unfold Q, Z, tk, qtext; cbn; now rewrite <- concat_app, <- map_app, firstn_skipn).
@@ -284,18 +284,19 @@ Proof.
   assert (EW : exists y, W = [] ++ gtext (firstn m (items ll)) ++ y).
   { destruct (text_pre _ _ _ Sd) as (w & E). fold W in E. rewrite <- items_text, <- (firstn_skipn m (items ll)), gtext_app in E. exists (skipn (len (gtext (firstn m (items ll)))) W). cbn [app].
     rewrite <- (firstn_skipn (len (gtext (firstn m (items ll)))) W) at 1. f_equal. apply (f_equal (firstn (len (gtext (firstn m (items ll)))))) in E. rewrite firstn_app, firstn_all, Nat.sub_diag, firstn_O, app_nil_r in E. rewrite firstn_app in E. fold W in Rd. replace (len (gtext (firstn m (items ll))) - len W) with 0 in E by lia. rewrite firstn_O, app_nil_r in E. symmetry. exact E. }
-  destruct EW as (y & EW). destruct (read_all c d W Q (reqs ql) S4 (begins_all _) ll (reqs ql) v m [] [] (mode_of MSend ql) y Sd (le_n _) Lm EW Mk) as (es & k6 & P6 & Co & On). cbn [app List.length] in P6, EW. rewrite <- EW in P6. rewrite Nat.sub_diag in On. cbn [List.length] in On.
+  destruct EW as (y & EW). destruct (read_all c d W Q (reqs ql) S4 (begins_all _) ll (reqs ql) v m [] [] (mode_of MSend ql) y Sd (le_n _) Lm EW Mk) as (es & k6 & P6 & (Co & Ci & Ca) & On). cbn [app List.length] in P6, EW. rewrite <- EW in P6. rewrite Nat.sub_diag in On. cbn [List.length] in On.
   set (e1 := half_events ql n). set (e2 := say_all 0 0 ll v ++ XcArrive W :: es ++ if sh then [XsShut] else []).
-  assert (P7 : exists b, Path c d (k6, S4) (if sh then [XsShut] else []) b).
-  { destruct sh; [|exists (k6, S4); constructor]. eexists. eapply PA_cons; [|constructor]. split; [|split; [reflexivity|exact Logic.I]]. unfold Occurs. cbn. split; [destruct ll; discriminate|]. split; [|opens].
+  assert (P7 : exists b, Path c d (k6, S4) (if sh then [XsShut] else []) b /\ fst b = k6).
+  { destruct sh; [|exists (k6, S4); split; [constructor|reflexivity]]. exists (xapply XsShut (k6, S4)). split; [|reflexivity]. eapply PA_cons; [|constructor]. split; [|split; [reflexivity|exact Logic.I]]. unfold Occurs. cbn. split; [destruct ll; discriminate|]. split; [|opens].
     cbn. rewrite Co. apply begins_all. }
-  destruct P7 as (bz & P7). exists e1, e2, bz.
+  destruct P7 as (bz & P7 & Eb). exists e1, e2, bz.
   assert (P : Path c d jfresh (e1 ++ e2) bz).
   { unfold e1, e2, half_events. rewrite <- app_assoc. eapply path_app; [exact P1|]. cbn [app]. eapply PA_cons; [exact P2|]. eapply path_app; [exact P3|]. eapply path_app; [exact P4|]. eapply PA_cons; [exact P5|]. eapply path_app; [exact P6|exact P7]. }
   split; [exact (path_run c d _ _ _ P [] (XR_here _ _))|].
   destruct (ask_shows ql 0 0) as (A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8). destruct (take_shows tk 0 0) as (B1 & B2 & B3 & B4 & B5 & B7 & B8). destruct (say_shows v ll (reqs ql) 0 0 Sd) as (C1 & C2 & C3 & C4 & C5 & C7 & C6). destruct On as [O1 O2 O3 O4 O5 O6 O7].
   assert (Fl : forall T (f : xev -> list T), flat_map f (e1 ++ e2) = flat_map f (ask_all 0 0 ql) ++ f (XsArrive Q) ++ flat_map f (take_all 0 0 tk) ++ flat_map f (say_all 0 0 ll v) ++ f (XcArrive W) ++ flat_map f es ++ flat_map f (if sh then [XsShut] else [])).
   { intros T f. unfold e1, e2, half_events. rewrite !flat_map_app. cbn [flat_map]. rewrite !flat_map_app. now rewrite <- !app_assoc. }
+  split; [|rewrite Eb; unfold kpos; rewrite Ca, Ci, EW; split; [reflexivity|rewrite length_app; lia]].
   constructor.
   - unfold begun in *. rewrite Fl, A1, B1, C1, O4. destruct sh; cbn; now rewrite app_nil_r.
   - unfold outs in *. rewrite Fl, A2, B2, C2, O5. destruct sh; cbn; now rewrite app_nil_r.

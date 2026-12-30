@@ -14,8 +14,8 @@
     its end is not known; that a response was read in part, and the use of its
     octets.  For the last [RRun] has no event ([PledgePart.part_blind]).
     What [t] has and the account has not: where a response that is under way
-    would have ended ([ps_put] and [ps_give] allow it), and a response that
-    begins behind all that is written.
+    would have ended ([ps_put] and [ps_give] allow it).  A response of which
+    nothing is written yet may be on one side only.
 
     - [part_quiet] (IV1315): if the account is [Lined] and [Firm], [pledge1]
       finds no desync in [t];
@@ -44,7 +44,7 @@ Local Abbreviation e := (M.conn t).
 Record Part_seen : Prop := mkPartSeen {
   ps_ask : forall i a z, (exists k, F k (Put up i a z Complete true)) <-> exists y, nth_error (X.begun e) i = Some y /\ a = X.qi_at y /\ z = X.qi_at y + len (X.qi_text y);
   ps_take : forall a n f, Taken r cc sc e a n f <-> f = true /\ 0 < n /\ exists k i, (exists fin, F k (Got up i a (a + n) Complete fin)) \/ F k (Decided up i a (a + n));
-  ps_put : forall k i a z g fin, F k (Put back i a z g fin) -> exists x s, In (x, fin, s) (Hp.gives_ e) /\ a = E.ri_at x /\ z <= Hp.stop x /\ (g = Complete -> z = Hp.stop x);
+  ps_put : forall k i a z g fin, F k (Put back i a z g fin) -> a < Hp.wrote_ e -> exists x s, In (x, fin, s) (Hp.gives_ e) /\ a = E.ri_at x /\ z <= Hp.stop x /\ (g = Complete -> z = Hp.stop x);
   ps_give : forall g l s, In (g, l, s) (Hp.gives_ e) -> Hp.wrote_ e <= E.ri_at g \/ exists k i z gr, F k (Put back i (E.ri_at g) z gr l) /\ Nat.min (Hp.stop g) (Hp.wrote_ e) <= z;
   ps_wrote : forall n, (exists k, F k (Written back n)) <-> n <= Hp.wrote_ e;
   ps_shut : (exists k, F k (Shuts back)) <-> In FvHttp.HFXRun.XsShut e;
@@ -76,7 +76,16 @@ Proof.
   intros I G O. destruct (proj2 (ps_read Q a z f) (ex_intro _ n (ex_intro _ s I))) as (k & i & Gt). destruct (li_got F L _ _ _ _ _ _ _ Gt) as [(X0 & _)|(z0 & g0 & P & _ & Wr & E0)]; [discriminate X0|]. destruct (E0 eq_refl) as (-> & <-).
   assert (Lz : z <= Hp.wrote_ e) by (apply (ps_wrote Q); eauto). destruct (ps_give Q _ _ _ G) as [Far|(k' & i' & z' & gr & P' & Le)]; [lia|].
   assert (i = i') as <- by (apply (same_number F L _ _ _ _ _ _ _ _ _ _ _ _ _ (Nat.max a (E.ri_at g)) P P'); lia). destruct (li_start F L _ _ _ _ _ _ _ _ _ _ _ _ P P') as (Ea & Ef).
-  destruct (ps_put Q _ _ _ _ _ _ P) as (x & sx & Ix & Ax & _ & Ex). assert (Same : (g, l, s') = (x, f, sx)) by (apply (FvHttp.TRShape.sh_give _ shape _ _ G Ix); cbn; congruence). injection Same as -> _ _. rewrite (Ex eq_refl) in *. auto.
+  destruct (ps_put Q _ _ _ _ _ _ P ltac:(pose proof (li_some F L _ _ _ _ _ _ _ P); lia)) as (x & sx & Ix & Ax & _ & Ex). assert (Same : (g, l, s') = (x, f, sx)) by (apply (FvHttp.TRShape.sh_give _ shape _ _ G Ix); cbn; congruence). injection Same as -> _ _. rewrite (Ex eq_refl) in *. auto.
+Qed.
+(** What an octet was used for is what it was made for, also where the
+    response was read in part only. *)
+Lemma used_made p n q j : Used_c F c tt p n -> M.Made_for t tt p q -> DB (T.Asked q j) -> j = n.
+Proof.
+  intros (k & i & a & z & g & f & G & Rg & Pr) (k0 & j0 & y & O & Rt & N & ->) As. apply (b_asked r cc sc t) in As as (y' & N' & E0). injection E0 as E0. pose proof (of_req_at r cc sc t So b R _ _ N) as O1. rewrite E0 in O1. pose proof (req_one r cc sc t So b R _ _ _ O1 (of_req_at r cc sc t So b R _ _ N')) as ->.
+  destruct (li_got F L _ _ _ _ _ _ _ G) as [(X0 & _)|(z0 & g0 & P & Le & Wr & _)]; [discriminate X0|]. assert (Lp : p < Hp.wrote_ e) by (assert (z <= Hp.wrote_ e) by (apply (ps_wrote Q); eauto); lia).
+  destruct (proj2 (ps_made Q p j Lp) (ex_intro _ k0 (conj O Rt))) as (k1 & i1 & (a1 & z1 & g1 & f1 & P1 & R1) & An). assert (i = i1) as <- by (apply (same_number F L _ _ _ _ _ _ _ _ _ _ _ _ _ p P P1); lia).
+  exact (li_answer F L _ _ _ _ _ _ An (li_paired F L _ _ _ _ Pr)).
 Qed.
 (** IV1315 *)
 Theorem part_quiet : ~ TRRelay.Desync_on B.
@@ -105,10 +114,7 @@ Proof.
     inversion D1 as [| | | | | |g l s G| | | | |]; subst. inversion D2 as [| | | | | | | | | | |n a z f s' I0 L0]; subst.
     pose proof (FvHttp.TRShape.sh_some M.no_for M.no_none _ shape _ (Hp.gives_in _ _ _ _ G)) as Ls. destruct (read_given _ _ _ _ _ _ _ _ I0 G ltac:(lia)) as (_ & _ & -> & _). rewrite (proj2 (ps_framed Q _ _ _ G)), (ps_stay Q _ _ _ _ _ I0) in Ne. exact (Ne eq_refl).
   - destruct D as (x & p & n & U & D). destruct x. cbn in U. destruct D as [D|(q & j & Md & As & Ne)]; [exact (ps_none Q p D)|]. apply (ps_used Q) in U as (k & i & a & z & f & G & Rg & Pr).
-    destruct Md as (k0 & j0 & y & O & Rt & N & ->). apply (b_asked r cc sc t) in As as (y' & N' & E0). injection E0 as E0. pose proof (of_req_at r cc sc t So b R _ _ N) as O1. rewrite E0 in O1. pose proof (req_one r cc sc t So b R _ _ _ O1 (of_req_at r cc sc t So b R _ _ N')) as ->.
-    destruct (li_got F L _ _ _ _ _ _ _ G) as [(X0 & _)|(z0 & g0 & P & Le & Wr & _)]; [discriminate X0|]. assert (Lp : p < Hp.wrote_ e) by (assert (z <= Hp.wrote_ e) by (apply (ps_wrote Q); eauto); lia).
-    destruct (proj2 (ps_made Q p j Lp) (ex_intro _ k0 (conj O Rt))) as (k1 & i1 & (a1 & z1 & g1 & f1 & P1 & R1) & An). assert (i = i1) as <- by (apply (same_number F L _ _ _ _ _ _ _ _ _ _ _ _ _ p P P1); lia).
-    exact (Ne (li_answer F L _ _ _ _ _ _ An (li_paired F L _ _ _ _ Pr))).
+    exact (Ne (used_made p n q j ltac:(exists k, i, a, z, Complete, f; auto) Md As)).
 Qed.
 End SEEN.
 
@@ -149,9 +155,9 @@ Lemma said_fewer ql v : forall ll, Said_ok (map (@fst request bytes) ql) ll v ->
 Proof. induction ql as [|[q u] ql IH]; intros [|l ll] H; cbn; try lia; [destruct H|]. destruct H as (k & _ & H). destruct ll as [|l' ll]; [cbn; lia|]. apply le_n_S. apply IH. exact (proj2 (proj2 H)). Qed.
 (** IV1316 *)
 Theorem part_spoken c d ql n ll v m sh : c_persist c = true -> k_persist d = true -> k_lv d = Must -> Partly (k_proxy d) ql n ll v m ->
-  exists t1 t2 b, RRun (FvHttp.QARead.std d) c d (t1 ++ t2) b /\ Shown_part ql n ll v m sh t1 t2.
+  exists t1 t2 b, RRun (FvHttp.QARead.std d) c d (t1 ++ t2) b /\ Shown_part ql n ll v m sh t1 t2 /\ c_all (fst b) = text_ ll v /\ kpos (fst b) = read_far ll m.
 Proof.
-  intros Pc Pd Lv P. destruct (partly_run c d ql n ll v m sh Pc Pd Lv P) as (e1 & e2 & b & R & T). apply FvHttp.QARead.run_embeds in R. set (src := src_ ll).
+  intros Pc Pd Lv P. destruct (partly_run c d ql n ll v m sh Pc Pd Lv P) as (e1 & e2 & b & R & T & Kp). apply FvHttp.QARead.run_embeds in R. set (src := src_ ll).
   assert (Bd : forall p j, src p = Some j -> j < len ql).
   { intros p j E. destruct (lab_at _ _ 0 _ _ E) as (g & I & Eg & _). destruct (gins_in _ _ _ _ I) as (l & _ & N & _). rewrite Nat.sub_0_r, Eg in N. pose proof (said_fewer _ _ _ (proj2 (pt_said _ _ _ _ _ _ P))). apply Nat.lt_le_trans with (len ll); [apply nth_error_Some; congruence|assumption]. }
   destruct (tp_first _ _ _ _ _ _ _ _ T) as (F1 & F2 & F3).
@@ -168,7 +174,7 @@ Proof.
     intros (-> & L). rewrite nth_error_seq. now rewrite (proj2 (Nat.ltb_lt _ _) L). }
   assert (Mk : forall k, k < len (text_ ll v) -> nth_error (makes (lifts src 0 e1 ++ l2 ++ us)) k = Some (src k)) by (intros k L; rewrite Ms, nth_error_map, nth_error_seq, (proj2 (Nat.ltb_lt _ _) L); reflexivity).
   assert (Le : len (text_ ll v) <= len (gtexts ll)) by (destruct (text_pre _ _ _ (proj2 (pt_said _ _ _ _ _ _ P))) as (w & ->); rewrite length_app; lia).
-  exists (lifts src 0 e1), (l2 ++ us), b. split.
+  exists (lifts src 0 e1), (l2 ++ us), b. split; [|split; [|exact Kp]].
   - rewrite app_assoc. assert (G : forall k, k <= read_far ll m -> RRun (FvHttp.QARead.std d) c d ((lifts src 0 e1 ++ l2) ++ uses src (seq 0 k)) b); [|exact (G _ (le_n _))].
     induction k as [|k IH]; intros Lk; [cbn; now rewrite app_nil_r|]. rewrite seq_S. unfold uses. rewrite flat_map_app, app_assoc. cbn [flat_map Nat.add]. rewrite app_nil_r. specialize (IH ltac:(lia)). fold (uses src (seq 0 k)). destruct (src k) as [n0|] eqn:E; [|rewrite app_nil_r; exact IH].
     assert (Cn : TRMade1.conn ((lifts src 0 e1 ++ l2) ++ uses src (seq 0 k)) = e1 ++ e2) by (rewrite !conn_app, (proj1 (uses_none _ _)), app_nil_r; unfold l2; now rewrite !lifts_conn).
