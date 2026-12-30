@@ -1,0 +1,111 @@
+# HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定
+
+本阶段接在 HSD-I（[`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)）之后，按用户在 PR 1009 评审中排定的次序（2026-12-30）完成 HSD-II-A、HSD-II-B、HSD-II-C，HSD-II-D 只给出定义的方案。只用已有定理与已有执行，不修改冻结定义，不引入公理（四个主定理的 `Print Assumptions` 都是 “Closed under the global context”）。
+
+| 任务 | 文件 | 主定理 | 结论 |
+| --- | --- | --- | --- |
+| HSD-II-A | `theories/HSDOne.v` | `HSDOne.one_core`、`HSDOne.rfc_core` | HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步；同时覆盖边界承诺与无来源消费 |
+| HSD-II-B | `theories/HSDIdle.v` | `HSDIdle.idle_verdict` | 评审要求的五项都有定理；九格的裁定见第二节第 5 小节 |
+| HSD-II-C | `theories/HSDTwo.v` | `HSDTwo.h2_core` | 冻结的 HTTP/2 单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立 |
+| HSD-II-D | 本文第四节 | — | 两个方向的接收方域与谓词：只有定义方案，未写成 Rocq |
+
+## 一、HSD-II-A：HTTP/1.1 接入冻结的 SD 2.0
+
+### 1.1 冻结目标在 HTTP/1.1 上是什么
+
+`TRUnits.Desync_u` 是 `Desync` 加上无来源消费 `D_unsourced`。冻结的九种组合在 HTTP/1.1 一侧把取用单位 `took_dn`、未发送单位 `unsent_dn` 都定为空（`TRFreePair.took_dn`、`TRFreePair.unsent_dn`），理由是 HTTP/1.1 上取用的内容都有来源（`TRUnits1.sourced1`；见 `docs/sd2-x.md`）。本文沿用这个实例，不另造：
+
+```
+Src1 t    := With_units (TRPledge.Wire_ (std d) c d t) Took1 Unsent1      (HSDOne.Src1)
+Desync1 t := Desync_u  (TRPledge.deeds_ (std d) c d t) Took1 Unsent1      (HSDOne.Desync1)
+Took1 = Unsent1 = False
+```
+
+`Wire_`、`deeds_` 是带接收方边界承诺的事实与行为，所以 `Desync1` 同时含边界承诺与无来源消费两部分。
+
+### 1.2 路线与定理
+
+| 步 | 已有定理 | 本文 |
+| --- | --- | --- |
+| HF 运行到事件 | `HFXRun.xlift`（`xlift_from` 的推论） | `HSDOne.events` |
+| 事件即 HF 读取规则下的执行，规则 `Solid` | `QARead.run_std`、`QABound.solid_std` | `HSDOne.std_run` |
+| 执行满足 `Shape` | `TRShape.run_shape` | `HSDOne.one_shape` |
+| 含承诺的等价式 | `TRPledge.pledged_core` | — |
+| 加入无来源单位 | `TRUnits.units_core` | `HSDOne.one_core : XRun c d t b → (Core (Src1 t) ⇔ ¬Desync1 t)` |
+| 为什么无来源单位为空 | `TRUnits1.sourced1`、`TRUnits1.asked1` | `HSDOne.one_sourced`（对含承诺的全部行为）、`HSDOne.one_asked` |
+| 两种写法相同 | `TRUnits.desync_u_is` | `HSDOne.desync1_is : Desync1 t ⇔ Desync (deeds_ t)` |
+| HS 的执行域 | `HSClose.jpathg_jrun` | `HSDOne.run_core`、`rfc_core`（`ExecRfc`）、`both_core`（`DomBoth`）、`keep_core`（`DomKeep`）、`should_core`（`DomShould`） |
+
+**两个核对点的结果。** 评审 HSD-F03 要求核对 `deeds1` 与 `deeds_` 上的 `Used`：`deeds_` 是 `deeds1` 再加上承诺带来的 `Got true a (a+n) true`，没有新的 `Used`，所以 `sourced1` 直接覆盖含承诺的全部行为（`one_sourced` 的证明就是这一点）。HS 的四个域都从 `jfresh` 出发（`JPathG` 的 `JG_here`），`xlift` 适用。
+
+**这一节不说什么。** 它确定了 YES／NO 判定的命题是哪一个，没有判定任何一格。L3 因此不再为空：HTTP/1.1 的每条 HS 执行都有一条事件列表，冻结的等价式在其上成立。另外，事件列表由 `xlift` 给出存在性；同一条 HF 运行可能对应不止一条事件列表，定理对每一条都成立。
+
+## 二、HSD-II-B：空闲 408 的单连接判定
+
+### 2.1 执行
+
+`TRNeed.stray_`（SD-2.0-X-A 已有，不是新构造）：客户端 `HFMultiEx.cl2` 开始并写出一个 GET；服务器 `HFMultiEx.origin_idle` 什么也没读到，因空闲写出 408（`Connection: close`）并结束写；408 到达客户端，客户端把它读作这个请求的响应。
+
+### 2.2 评审要求的五项
+
+| 项 | 要求 | 定理 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 单连接执行可达 | `HSDIdle.stray_xrun`、`stray_jrun` | 一条 `XRun`，从 `jfresh` 出发，只有一条连接 |
+| 2 | 双端满足对应的合规要求 | `HSDIdle.stray_both`、`stray_rfc` | 运行在 `HSBoth.DomBoth` 中（双端 `Should`，`ExecRfc` 的 RFC 义务，没有额外策略），因而也在 `HSHccFix.ExecRfc` 中。`HSDIdle.rfc_path`：服务器没有拒绝记录的运行都是 `ExecRfc` 的路径，因为 `HFLimits.RefusalStep` 只约束拒绝记录 |
+| 3 | 冻结的独立失步定义成立 | `HSDIdle.stray_desync1`、`stray_not_core` | `Desync1`（即 `Desync_u`，含承诺），由 `TRNeed.stray_desync` 推出；核心因此不成立 |
+| 4 | 不依赖代理 | 同第 1 项 | 执行里没有中介；`TRKindEx.idle_astray` 的代理见证不再需要 |
+| 5 | 失步来自实际使用 | `TRNeed.stray_desync` 的三条行为；对照 `TRNeed.unread_fine` | 失步是 `DA_none`：服务器在没有遇到任何请求时作出这条响应（`H_unasked`），客户端把其中的单位用作请求 0 的答复（`H_used`，来自客户端的读取）。同一执行去掉客户端的读取（前 6 个事件），按 `TRDesync` 的行为没有失步 |
+
+`HSDIdle.idle_verdict` 把五项写在一个陈述里。
+
+### 2.3 规范判定还差什么
+
+第 2 项证明的是：这条执行属于 HS 的 MUST 域与 SHOULD 域的模型（`ExecRfc`、`DomBoth`）。它是否属于 RFC 的 MUST 域与 SHOULD 域，还取决于 HF 的客户端在这一点上是否忠实于 RFC：
+
+- **RFC 9112 §9.2。** 关联的 MUST（第二段）只针对有多个未答请求的客户端；没有未答请求时的 MUST NOT（第三段）也不适用，因为这里恰有一个未答请求。把 408 关联到这一个请求，依据是第一段的次序对应（没有 BCP 14 关键词）。没有条文要求客户端拒绝把它当作响应。
+- **RFC 9110 §15.5.9。** 条文明确考虑了“客户端有请求尚在传输中”的情形，允许它重发（MAY），并说当前连接可能因请求边界丢失而不可再用。这说明标准预见到这种竞争，但没有规定客户端不得把 408 用作那个请求的响应；重发是 MAY，不是义务。
+- **RFC 9112 §9.5。** 服务器超时 SHOULD 优雅关闭。执行里的服务器写出 `Connection: close` 并结束写，没有违反。
+
+所以，HF 的客户端在这里做的是 RFC 允许的一种做法，不是唯一的做法：RFC 也允许客户端把这条 408 看作“请求未被处理”并重发。按 HSD-I 第四节的原则，这条执行足以给出 NO：NO 只需要 RFC 合规域里存在一条失步执行。
+
+### 2.4 建议的裁定（待用户确认）
+
+| 版本 | MUST 域 | SHOULD 域 | 接收方域 |
+| --- | --- | --- | --- |
+| HTTP/1.1 | **建议 NO**（`HSDIdle.idle_verdict`） | **建议 NO**（同左） | OPEN（第四节） |
+
+需要用户确认的只有一点：第 2.3 节对 RFC 9112 §9.2 第一段与 RFC 9110 §15.5.9 的解读，即“恰有一个未答请求的客户端把空闲 408 当作该请求的响应”属于 RFC 允许的行为。确认后两格改为 NO；在此之前总表仍记 OPEN。
+
+答案为 NO 时，HS 还要回答需要什么额外条件。已有的候选：服务器不在有可能正在传输请求的连接上写出空闲 408（部署策略，RFC 没有要求）；或客户端在 408 上只重发、不使用（RFC 允许但不要求）。两者都是额外条件，不是标准的保证；本阶段只登记，不证明。
+
+## 三、HSD-II-C：HTTP/2 接入冻结的 SD 2.0
+
+`TRUnits2.src2_core : Core (Src2 t) ⇔ ¬Desync2 t` 对任意 `t : list iev` 成立，不带前提；`H2Normal` 用的是同一个事件类型。`HSDOne` 的对应物是 `HSDTwo.h2_core : H2Normal pol limit t s L → (Core (Src2 t) ⇔ ¬Desync2 t)`。`Desync2` 已含无来源消费（`TRUnits.Desync_u` 在 `TRFreeRun.free_deeds` 上）。不经过代理的九种组合，也不需要 `HFXH2Into.into_run`。
+
+`HSDTwo.h2_unsourced_written`：在域内，读者取用的单位都在对端写出的字节范围之内（`TRUnits2.took_written2`）；它是否在某条消息里，正是 `Desync2` 问的。
+
+这只确认等价式适用；HTTP/2 的三格仍是 OPEN。
+
+## 四、HSD-II-D：两个方向的接收方域（定义方案）
+
+HSD-I 第一节约定 2 把接收方域分成两个方向。下面是按现有模型可以写出的定义；都还没有写成 Rocq，也没有证明任何结论。
+
+| 版本 | 服务器接收请求 $Exec_{\mathrm{RECV\text{-}S}}$ | 客户端接收响应 $Exec_{\mathrm{RECV\text{-}C}}$ | 阻碍 |
+| --- | --- | --- | --- |
+| HTTP/1.1 | 服务器一侧 `SRun`，到达字节任意（`W_arrive`），服务器 `Should` | 客户端一侧，响应字节任意 | `XRun` 要求两端都走 HF 的步骤，对端任意的执行需要新的事件模型（HSD-H1-11）；冻结的 `deeds1` 由两端的事件给出 |
+| HTTP/2 | `IRun t s ∧ Behaves … Server t (L Server)` | `IRun t s ∧ Behaves … Client t (L Client)` | 可直接写出（HSD-H2-09）；`src2_core` 不带前提，所以等价式照样适用 |
+| HTTP/3 | 服务器一侧 `H3Budgeted`，客户端任意 | 反之 | 可直接写出（HSD-H3-12）；HTTP/3 的等价式要求 `TRExact3` 的三项，对端任意时须重新核对 |
+
+谓词 $D_{\mathrm{recv}}^{S}$、$D_{\mathrm{recv}}^{C}$：取冻结 `Desync_u` 中只涉及该接收方取用的那部分（无来源消费、后续消费、归属与状态），不把“对端不合文法”算作失步。HSD-X-05（MUST 域上 `Desync_u` 与它们的关系）仍然待证。
+
+## 五、对总表的影响
+
+| 版本 | MUST 域 | SHOULD 域 | 接收方域 | 最高层 |
+| --- | --- | --- | --- | --- |
+| H1 | OPEN，**建议 NO**（2.4） | OPEN，**建议 NO**（2.4） | OPEN | L3：冻结等价式对每条执行成立（`HSDOne.rfc_core`） |
+| H2 | OPEN | OPEN | OPEN | L3：`HSDTwo.h2_core` |
+| H3 | OPEN | OPEN | OPEN | L4，判定由 HS670 给出 |
+
+## 六、本地检查
+
+`dune build theories/HSDOne.vo theories/HSDTwo.vo theories/HSDIdle.vo` 通过；四个主定理 `Print Assumptions` 为 “Closed under the global context”。完整检查由 GitHub 运行。
