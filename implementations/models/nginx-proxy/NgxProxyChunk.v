@@ -192,6 +192,12 @@ Theorem sent_read s k u m a : pbody_run s -> nth_error (p_cs s) k = Some u -> nt
 Proof.
   intros R E Q. destruct (pbody_request _ _ _ _ _ R E Q) as ((l & o & El & Eo & Ea & Ut) & _). split; [apply nth_error_Some; congruence|]. exists l, o. do 4 (split; [assumption|]). exact (proj1 (proj2 (read_forms _ _ R (nth_error_In _ _ El)))).
 Qed.
+(** To the connections of the servers a step is one of [NgxProxy], or
+    nothing. *)
+Lemma conns_shadow s s' : pbody s s' -> (p_cs s' = p_cs s /\ p_tx s' = p_tx s) \/ exists s1, pstep cd host s s1 /\ p_cs s' = p_cs s1 /\ p_tx s' = p_tx s1.
+Proof.
+  intros [W _|n' _ ->]; [|left; split; reflexivity]. destruct (headless_shadow _ _ _ _ W) as [S|[(n & n' & cs & sr & _ & _ & -> & ->)|[(n & cs & sr & a & b & _ & _ & -> & ->)|[(n & n' & cs & sr & _ & -> & ->)|(s1 & S & _ & _ & C & T & _)]]]]; try (left; split; reflexivity); right; [exists s'; auto|exists s1; auto].
+Qed.
 Inductive pgoes (s : pst) : pst -> Prop := PG0 : pgoes s s | PGS s1 s2 : pgoes s s1 -> pbody s1 s2 -> pgoes s s2.
 Lemma pgoes_run s s' : pgoes s s' -> pbody_run s -> pbody_run s'.
 Proof. induction 1 as [|s1 s2 _ IH S]; intros R; [exact R|exact (PBS _ _ (IH R) S)]. Qed.

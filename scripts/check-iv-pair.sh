@@ -83,8 +83,8 @@ uses NginxFacts "HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxSide\.s_resp' "Fro
 uses WholeProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeSafe WholeBound ClientTold." \
   IVPair.WholeSafe.whole_safe IVPair.WholeSafe.whole_right IVPair.WholeSafe.whole_seen IVPair.WholeSafe.did_into \
   IVPair.WholeBound.source_bound IVPair.WholeBound.whole_apart IVPair.ClientTold.octet_is IVPair.ClientTold.head_open_none IVPair.ClientTold.step_told
-# PairSD names no implementation: it is the reading of the frozen facts (IV-XV)
-uses LinkOnly "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd'|')" 'TRLink\.Rec_of' "From IVPair Require LinkRun." \
+# PairSD and BodySD name no implementation here: the reading of the frozen facts (IV-XV) is in BodySD since DELTA-III-C2
+uses LinkOnly "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | paste -sd'|')" 'TRLink\.Rec_of' "From IVPair Require LinkRun." \
   IVPair.LinkRun.links_run IVPair.LinkRun.links_record IVPair.LinkRun.links_right IVPair.LinkRun.links_core IVPair.LinkRun.links_source
 uses Jobs "NgxFacts|NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'NgxSide\.s_cur' "From IVPair Require JobNo." IVPair.JobNo.jobs
 uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo LinkWit." \

@@ -93,7 +93,7 @@ Lemma r_body_first j x k f c cl u : RDom j -> X.p_tx (jo_px j) = Some x -> X.t_p
 Proof.
   intros Do Et Ph Eu. destruct k as [|k].
   - split; [reflexivity|]. destruct (r_first j u Do Eu) as ([_ Pl _] & _). rewrite Et in Pl. unfold Place, X.tx_on in Pl. rewrite Ph in Pl. destruct Pl as (_ & n & E & _). eauto.
-  - exfalso. destruct (PassOn.flowing _ _ _ _ _ _ _ _ _ (rd_px j Do) Et Ph Eu) as (i & e & l & r & E & _). rewrite (r_later_unread j k u Do Eu) in E. destruct l; discriminate E.
+  - exfalso. destruct (PassOn.flowing _ _ _ _ _ _ _ _ (NgxProxyWide.wide_good _ _ _ (NgxProxyWide.old_is_wide _ _ _ (rd_px j Do))) Et Ph Eu) as (i & e & l & r & E & _). rewrite (r_later_unread j k u Do Eu) in E. destruct l; discriminate E.
 Qed.
 Lemma r_no_hint j u k x ca h : RDom j -> nth_error (X.p_cs (jo_px j)) k = Some u -> X.p_tx (jo_px j) = Some x -> X.t_ph x = X.THead k ca -> X.read_head (X.there u) = Some h -> X.uh_code h <> 103%Z.
 Proof.

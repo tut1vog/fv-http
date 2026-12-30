@@ -126,7 +126,7 @@ Proof.
   constructor.
   - intros k k' i u m u' m' X X'. apply at_last in X, X'; try reflexivity. pose proof (Up0 _ _ _ X). pose proof (Up0 _ _ _ X'). subst u u'. split; [reflexivity|]. destruct (Ap _ _ _ _ X X') as (n & n' & _ & _ & _ & Q). apply Q. reflexivity.
   - intros k k' i i' u m X X'. apply at_last in X, X'; try reflexivity. pose proof (Up0 _ _ _ X). subst u. destruct (Ap _ _ _ _ X X') as (n & n' & _ & _ & _ & Q). apply Q. reflexivity.
-  - intros k k' i u m X X'. apply at_last in X, X'; try reflexivity. destruct (own_cause _ _ _ _ _ (h M) i Do X) as (_ & _ & _ & _ & _ & No). exact (No u m X').
+  - intros k k' i u m X X'. apply at_last in X, X'; try reflexivity. destruct (own_cause _ _ _ _ _ Ct1 Ct2 Nh Ex (h M) i Do X) as (_ & _ & _ & _ & _ & No). exact (No u m X').
   - intros k k' k1 k2 i i' u m u' m' n X X' A A'. apply at_last in X, X', A, A'; try reflexivity. pose proof (Up0 _ _ _ X). pose proof (Up0 _ _ _ X'). subst u u'. destruct (Ap _ _ _ _ X X') as (n1 & n1' & A1 & A1' & Q1 & Q2). apply Q2, Q1. rewrite (An _ _ _ A1 A), (An _ _ _ A1' A'). reflexivity.
   - intros k k' u j n n' X X'. apply at_last in X, X'; try reflexivity. unfold PairFacts.jsays in X, X'. cbn [says] in X, X'. congruence.
   - intros k l i a z g fin X. exact (PairCover.got_nonempty _ _ _ _ _ Ct1 Ct2 (h k) l i a z g fin (hist_dom _ _ _ _ _ h M H Do k (proj1 X)) (proj2 X)).

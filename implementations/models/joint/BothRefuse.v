@@ -106,6 +106,6 @@ Qed.
 Theorem both_placed j : Wide j -> Reach hostv (jo_px j) -> Nine9 (jo_px j) \/ exists p1, Twin p1 (jo_px j) /\
   ((exists j0, Domain cd1 cd2 hostv anyone B j0 /\ with_px j p1 = widened cd1 cd2 hostv j0) \/ exists j1, RefusedAt cd1 cd2 hostv anyone B j1 (with_px j p1)).
 Proof.
-  intros J Rc. destruct (wide_split j J) as [N|(p1 & R & T & _)]; [auto|right]. exists p1. split; [exact T|]. exact (refused_at _ _ _ _ _ Ct1 Ct2 Nh Ex _ R (twin_reach _ _ T Rc)).
+  intros J Rc. destruct (wide_split j J) as [N|(p1 & R & T & _)]; [auto|right]. exists p1. split; [exact T|]. exact (refused_at _ _ _ _ _ Ct1 Ct2 Nh _ R (twin_reach _ _ T Rc)).
 Qed.
 End PAIR.

@@ -16,10 +16,11 @@
 #   implementation ([Print All Dependencies]), whatever is loaded;
 # - joint/ is asked the same and must be found to use both, so that the check is
 #   not empty;
-# - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A, III-B, III-C) use no
+# - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A, III-B, III-C, III-C2) use no
 #   constant of a file with a security definition;
-# - of the files here only joint/PairSD.v and its witness name SD 2.0, and no
-#   other file loads these two;
+# - of the files here only joint/BodySD.v, joint/PairSD.v and the witness of the
+#   latter name SD 2.0, and no other file but the witness joint/MixedRun.v loads
+#   these three;
 # - no role and no theorem asks for a bound on the count of a request body
 #   ([Small], DELTA-O13), and [Reach] asks for none on the octets of a
 #   connection ([Short], DELTA-O13-B);
@@ -38,8 +39,9 @@ if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi
-if grep -lE '\bTR(Common|Desync|Units|Twice|HistMade)\b|\bPairSD(Wit)?\b' $dir/*/*.v | grep -vE '/joint/PairSD(Wit)?\.v$'; then
-  echo "error: another file than PairSD.v and PairSDWit.v uses SD 2.0" >&2
+if grep -lE '\bTR(Common|Desync|Units|Twice|HistMade)\b' $dir/*/*.v | grep -vE '/joint/(BodySD|PairSD|PairSDWit)\.v$' ||
+   grep -lE '^From .*Require.*\b(BodySD|PairSD|PairSDWit)\b' $dir/*/*.v | grep -vE '/joint/(PairSD|PairSDWit|MixedRun)\.v$'; then
+  echo "error: another file than BodySD.v, PairSD.v and their witnesses uses SD 2.0" >&2
   exit 1
 fi
 python3 - <<'PY'
@@ -79,7 +81,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 1170 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1480 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
@@ -88,14 +90,17 @@ ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files loa
   for c in "$@"; do echo "Print All Dependencies $(lib_of "$s").$c."; done >> "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out" 2> "$tmp/$name.err" || { cat "$tmp/$name.err" >&2; exit 1; }
 }
-ask Origin nginx NgxContent.received_split NgxChunk.nginx_body NgxChunk.body_grows NgxChunk.body_text NgxChunk.body_old NgxBodies.content_conserved NgxBodies.absent_no_class NgxBodies.not_come_no_class NgxBodies.present_stays NgxBodies.processed_stays NgxBodies.discarded_stays NgxBodies.content_whole NgxBodies.completed_none_pending NgxBodies.abandoned_stays_pending NgxBodies.content_bounded \
+ask Origin nginx NgxContent.received_split NgxChunk.nginx_body NgxChunk.body_grows NgxChunk.body_text NgxChunk.body_old NgxBodies.content_conserved NgxBodies.absent_no_class NgxBodies.not_come_no_class NgxBodies.present_stays NgxBodies.processed_stays NgxBodies.discarded_stays NgxBodies.content_whole NgxBodies.completed_none_pending NgxBodies.abandoned_stays_pending NgxBodies.content_bounded NgxBytes.took_not_lost NgxBytes.body_on_line NgxBytes.body_place_there \
   NgxChunkNormal.chunk_normal NgxChunkNormal.chunk_partial NgxChunkNormal.half_for_ever NgxChunkNormal.chunk_refused NgxChunkNormal.chunk_discarded NgxInst.one_state NgxInst.next_state NgxInst.response_started NgxUri.uri_bad NgxLook.refusal_looks NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxOrigin.unmodified_text NgxNormal.origin_normal NgxOctets.side_class NgxOctets.dropped_last NgxOctets.side_dropped_stays \
   NgxRefuse.nginx_wide NgxRefuse.refused_split NgxRefuse.wide_grows NgxEnds.one_end NgxEnds.last_ends NgxRefuseNormal.refused_400 NgxRefuseNormal.refused_head NgxRefuseNormal.served_nine
 ask NgxProxy nginx-proxy NgxProxyChunk.nginx_proxy_body NgxProxyChunk.old_is_body NgxProxyChunk.pbody_good NgxProxyChunk.sent_content NgxProxyChunk.sent_read NgxProxyChunk.unread_unsent NgxProxyWide.wide_good NgxProxyWide.wide_source NgxProxyWide.local_source NgxProxyWide.refusal_local NgxProxyWide.refused_tail NgxProxyVersions.proxy_refuses NgxProxyVersions.proxy_nine NgxProxyVersions.proxy_ten NgxProxyVersions.proxy_ten_kept NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal NgxProxyOctets.octet_class NgxProxyOctets.read_once NgxProxyOctets.read_stays NgxProxyOctets.dropped_stays NgxProxyOctets.left_next NgxProxyOctets.grown NgxProxyOctets.drop_only NgxProxyOctets.leave_drops NgxProxyOctets.px_reach
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
-ask Pair joint NgxWire.wire_end NgxWire.grammar_end ChunkReads.places ChunkPass.body_made ChunkPass.body_agree ChunkPass.body_kept ChunkPass.old_pair_is_body ChunkRun.chunk_exchange ChunkRun.chunk_exchange_fits ChunkRun.half_proxy RefusedReads.refused_shape RefusedReads.refused_agree RefusedReads.origin_not_nine RefusedRun.refused_run RefusedRun.refused_run_agrees RefusedRun.refused_history BothRefuse.wide_split BothRefuse.both_agree BothRefuse.both_placed RefusedLook.joint_look RefusedLook.nine_after ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \
+ask Pair joint NgxWire.wire_end NgxWire.grammar_end ChunkReads.places ChunkPass.body_made ChunkPass.body_agree ChunkPass.body_kept ChunkPass.old_pair_is_body ChunkRun.chunk_exchange ChunkRun.chunk_exchange_fits ChunkRun.half_proxy \
+  BodyPair.sent_no_chunk BodyPair.pair_inv BodyAgree.old_domain_body BodyAgree.both_is_body OldPair.old_hist BodyAgree.body_gave BodyAgree.body_response_agree BodyAgree.body_request_agree BodyAgree.body_settled BodyAgree.body_settled_stays BodyAgree.body_passed_on BodyAgree.body_passed_apart BodyAgree.body_own_made \
+  BodyFacts.says_grows BodyFacts.fact_moment BodyFacts.lined_up BodyFacts.octet_moments BodyFacts.decided_right BodyFacts.decided_moment BodyCause.gave_cause BodyCause.passed_cause BodyCause.cause_moments BodyCause.request_fate BodyStop.shut_for_ever BodyStop.broken_never_whole BodyAll.nothing_silent BodyAll.quit_never_whole BodyAll.stop_facts BodyOctets.none_lost \
+  BodyBytes.message_taken BodyBytes.body_all BodyBytes.open_all MixedRun.mixed_run MixedRun.mixed_fit MixedRun.mixed_octets RefusedReads.refused_shape RefusedReads.refused_agree RefusedReads.origin_not_nine RefusedRun.refused_run RefusedRun.refused_run_agrees RefusedRun.refused_history BothRefuse.wide_split BothRefuse.both_agree BothRefuse.both_placed RefusedLook.joint_look RefusedLook.nine_after ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \
   ReuseAgree.reuse_settled ReuseAgree.reuse_moment ReuseAgree.done_clean ReuseAgree.origin_conserved PartRead.part_response PartRead.part_request PartRead.part_handed PassOn.passed_on PassOn.passed_same PassOn.passed_apart PairTwo.two_exchanges PairTwo.two_fit \
   RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer \
   PairFacts.lined_up PairFacts.octet_moments PairFacts.decided_right PairFacts.decided_moment PairFacts.lasting_along PairFacts.away_split PairCause.answer_there PairCause.body_consumed PairCause.gave_cause PairCause.passed_cause PairCause.cause_moments PairCause.body_read PairCause.start_one \

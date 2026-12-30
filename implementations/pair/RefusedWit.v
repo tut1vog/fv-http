@@ -152,7 +152,7 @@ Proof.
 Qed.
 Lemma wit_lives j : j <= M -> D.s_lives (jo_or (h j)) = [].
 Proof.
-  intros K. destruct (D.s_lives (jo_or (h j))) as [|l ls] eqn:E; [reflexivity|exfalso]. refine (wit_none j 0 (first_of cdw l) (end_of cdw l) true K _). unfold RefusedFacts.rsays. cbn [says PairFacts.got]. unfold req_at. rewrite E. reflexivity.
+  intros K. destruct (D.s_lives (jo_or (h j))) as [|l ls] eqn:E; [reflexivity|exfalso]. refine (wit_none j 0 (first_of cdw l) (PairFacts.life_end cdw l) true K _). unfold RefusedFacts.rsays. cbn [says PairFacts.got]. unfold req_at. rewrite E. reflexivity.
 Qed.
 (** Where the origin stood when it refused. *)
 Lemma wit_part : (exists z, 0 < z /\ rsays (h k) (Got asking 0 0 z SoFar true)) /\ Stood (jo_or (h k)).

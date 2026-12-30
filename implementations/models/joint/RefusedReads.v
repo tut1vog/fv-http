@@ -95,7 +95,7 @@ Theorem asked_line cd hostv p : Contracts cd -> hostv <> [] -> X.prun cd (zs hos
 Proof.
   intros Ct Nh R Dm Bg n a q E Mq. unfold Reach in Dm. unfold asked in E. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
   destruct (XF.px_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & _). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. rewrite Forall_forall in Dm. specialize (Dm l (nth_error_In _ _ El)).
-  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (cl_held _ _ _ _ _ Ct R El) (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
+  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (proj2 (up_held _ _ _ _ _ Ct R El)) (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
   destruct Mq as [(l1 & m1 & t1 & fs1 & lo1 & El1 & N1 & N2 & _ & _ & Eq) _]. rewrite El in El1. injection El1 as <-. cbn [life_obj D.o_c] in M1. rewrite <- (shown_one _ _ _ N1 M1), M2 in N2. apply ReqLineStep.zs_inj in N2. subst m1. cbv zeta in Eq.
   destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (px_line V Call Disp PCall KR IR BR CR K0 Expects (zs hostv) IRm BRm BRi CRm Xf p _ l lo R Bg El M1) as (t0 & Fl & B0 & S0).
   assert (Em : req_method q = m) by (rewrite Eq; reflexivity). unfold Lined. rewrite Em. cbv zeta in Etx. unfold qser_sp in Etx.
@@ -253,7 +253,7 @@ Theorem refused_reading j : Refusing j -> Reach hostv (jo_px j) -> Paged (jo_or 
 Proof.
   induction 1 as [p o Ip Io _|j j' J IH S]; [cbn in Ip; subst; intros _ _; exact Logic.I|]. destruct (refusing_roles _ J) as (R1 & _). pose proof (refusing_fed _ J) as Fd. pose proof (all_gave _ J) as Gv.
   destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; try exact IH; intros Rc Pg.
-  - destruct (asked_step _ _ _ _ H) as (M1 & M2). pose proof (reach_less _ _ _ M1 Rc) as Rc0. exact (reading_step cd1 hostv _ _ _ R1 H Fd (Gv Rc0 Pg) (IH Rc0 Pg)).
+  - destruct (asked_step _ _ _ _ H) as (M1 & M2). pose proof (reach_less _ _ _ M1 Rc) as Rc0. exact (reading_step cd1 hostv _ _ _ (XF.px_inv _ _ _ R1) H Fd (Gv Rc0 Pg) (IH Rc0 Pg)).
   - pose proof (wide_resp _ _ H) as M. pose proof (paged_less _ _ M Pg) as Pg0. destruct M as (x & ->). apply reading_more. exact (IH Rc Pg0).
 Qed.
 Theorem refused_agree j : Refusing j -> Reach hostv (jo_px j) -> Paged (jo_or j) ->
