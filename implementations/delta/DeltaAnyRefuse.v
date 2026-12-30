@@ -146,6 +146,7 @@ Inductive wstep : wst -> wst -> Prop :=
 | WS_sent p e out got z : out < z <= own_len p e -> wstep (W_ref p e out got false false) (W_ref p e z got false false)
 | WS_got p e out got z sh : got < z <= out -> wstep (W_ref p e out got sh false) (W_ref p e out z sh false)
 | WS_shut p e out got : wstep (W_ref p e out got false false) (W_ref p e out got true false)
+| WS_stay w : wstep w w      (* none of the three programs does anything: the client reads what it has *)
 | WS_ceof p e out : wstep (W_ref p e out out true false) (W_ref p e out out true true).
 Definition wst0 : wst := W_run (Whole (plus0 K Kq C B)).
 Inductive wrun : wst -> Prop :=
@@ -154,12 +155,13 @@ Inductive wrun : wst -> Prop :=
 Definition Ref_ok (w : wst) : Prop := match w with W_run _ => Logic.True | W_ref p e out got _ _ => 0 < length e /\ got <= out <= own_len p e /\ Refuses (hs (pl_t K p)) end.
 Theorem wrun_ok w : wrun w -> FRun (base w) /\ Ref_ok w.
 Proof.
-   induction 1 as [|w w' _ (R & O) S]; [split; [apply SR0|exact Logic.I]|]. destruct S as [s s' S|p e Rf Le Sh|p p' e out got sh ce S E1 E2 E3|p e out got z L|p e out got z sh L|p e out got|p e out]; cbn [base Ref_ok] in *.
+   induction 1 as [|w w' _ (R & O) S]; [split; [apply SR0|exact Logic.I]|]. destruct S as [s s' S|p e Rf Le Sh|p p' e out got sh ce S E1 E2 E3|p e out got z L|p e out got z sh L|p e out got|w0|p e out]; cbn [base Ref_ok] in *.
   - split; [eapply SRS; eassumption|exact Logic.I].
   - split; [exact R|]. destruct (outs_s K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 [] rp _ R) as (_ & Lo & _). pose proof (outs_s K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 [] rp _ R) as (Lg & _). unfold RplyStream.text in Lo. cbn [RplyStream.Whole st_p st_c st_out st_got] in Lg, Lo. rewrite app_nil_r in Lo. split; [exact Le|]. split; [lia|exact Rf].
   - split; [eapply SRS; [exact R|apply SWhole; exact S]|]. rewrite E1. exact O.
   - split; [exact R|]. split; [tauto|]. split; [lia|tauto].
   - split; [exact R|]. split; [tauto|]. split; [lia|tauto].
+  - auto.
   - auto.
   - auto.
 Qed.
@@ -261,13 +263,14 @@ Proof.
 Qed.
 Theorem on_w w w' : wrun w -> wstep w w' -> Here_w w -> Here_w w' -> On (tab_w w) (tab_w w').
 Proof.
-  intros R S H H'. destruct (wrun_ok w R) as (Rb & O). destruct S as [s s' S|p e Rf Le Sh|p p' e out got sh ce S E1 E2 E3|p e out got z L|p e out got z sh L|p e out got|p e out]; cbn [base Ref_ok] in *.
+  intros R S H H'. destruct (wrun_ok w R) as (Rb & O). destruct S as [s s' S|p e Rf Le Sh|p p' e out got sh ce S E1 E2 E3|p e out got z L|p e out got z sh L|p e out got|w0|p e out]; cbn [base Ref_ok] in *.
   - exact (on_step K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp s s' Rb S H H').
   - exact (on_first p e Rb Le Sh).
   - apply on_ref; auto; [|lia]. apply (on_step K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp); [exact Rb|apply SWhole; exact S|exact H|exact H'].
   - apply on_ref; auto; [apply on_refl|lia|discriminate].
   - apply on_ref; auto; [apply on_refl|lia].
   - apply on_ref; auto; [apply on_refl|lia].
+  - apply on_refl.
   - apply on_ref; auto; [apply on_refl|lia].
 Qed.
 End GEN.
