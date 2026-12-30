@@ -21,7 +21,7 @@
 | 临时响应 | 源站不发 100：代理写出的请求没有 `Expect`，这是证明的结论。源站模型不产生其他 1xx | `RespAgree.no_expect` |
 | 连接 | 一条客户端连接，一条上游连接；上游连接上可以依次有多个请求 | `NgxProxy.up_covers`（DELTA-O9） |
 | 传输 | 按序、不改动，任意分段；到达的是已写出的前面一部分 | `Compose.jo_step` |
-| 数的上限 | 一条上游连接上请求的总字节数不超过 $2^{63}-10$；响应正文的长度小于 $2^{63}$。源站等待的正文末尾原来也有上限，已经消除，见[第八节](#delta-o13) | `ReqAgree.Reach`、`RespAgree.sized_step` |
+| 数的上限 | 响应正文的长度小于 $2^{63}$。源站等待的正文末尾与一条上游连接上请求的总字节数原来也有上限，已经消除，见[第八节](#delta-o13) | `RespAgree.sized_step` |
 | 初态 | 两个角色各自的初态，上游没有字节在途 | `Compose.JoInit` |
 
 执行可以停在任何时刻。重试、关闭、丢弃、滞留关闭等步骤都没有从模型中去掉。
@@ -180,8 +180,8 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 | 编号 | 义务 | 状态 |
 | --- | --- | --- |
 | DELTA-O13-A | 源站请求正文计数 `Small` | 关闭 |
-| DELTA-O13-B | 一条上游连接上请求的总字节数 | 条件已删除，待用户验收 |
-| DELTA-O13-C | 客户端请求的总字节数 | 条件已删除，待用户验收 |
+| DELTA-O13-B | 一条上游连接上请求的总字节数 | 关闭 |
+| DELTA-O13-C | 客户端请求的总字节数 | 关闭 |
 | DELTA-O13-D | 源站响应正文的长度 | 开放，稍后处理 |
 | DELTA-O13-E | 错误响应的长度 | 开放，稍后处理 |
 
@@ -201,7 +201,7 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 
 依据是 IV-O600 的方法（[`iv-xv.md`](iv-xv.md#o600)）：按长度读的正文，读取的对应根本不需要计数的上限。`WireLen.v`、`BodyCount.v` 移到 `implementations/lifecycle/`，供本库与 IV 共用，内容没有改动。`PartRead.Goes_on` 的第二部分由“长度能计数”改为“没有按分块读”，使用它的定理都已重新证明。“没有按分块读”不是新的前提，它由源站角色的执行规则推出（`NgxReadsAs.phases_origin`）。
 
-`ReuseAgree.Domain` 与 `ClientRun.Domain_w` 引用的源站少了一个条件，所以执行域变宽。DELTA-II-B 至 III-B 的定理和 `WholeSafe.whole_safe` 的文字不变，适用的执行更多。
+`ReuseAgree.Domain` 与 `ClientRun.Domain_w` 引用的源站少了一个条件，原来的执行仍在域内。DELTA-II-B 至 III-B 的定理和 `WholeSafe.whole_safe` 的文字不变。
 
 ### O13-B 与 O13-C 怎样消除的
 
@@ -216,9 +216,11 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 | 3 | 源站与代理的每个执行都满足它：移交给处理函数的请求都按长度读。这由角色的执行规则推出，不是执行域的前提 | `NgxReadsAs.frames_origin`、`NgxReadsAs.fitting_origin`、`FrontReads.fitting_proxy` |
 | 4 | 代理把正文长度写成十进制，需要长度小于 $10^{64}$。请求保存的长度来自 `ngx_atoof` 或者初值 $-1$，所以小于 $2^{63}$ | `PxReads.cl_step`、`PxReads.px_cl` |
 
-- 旧的 `Domain_w` 推出新的（`ClientRun.domain_was`），所以 `WholeSafe.whole_safe` 覆盖的执行只增不减。它的文字没有改，变宽的是它引用的执行域。
+- **已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。** `WholeSafe.whole_safe` 的文字没有改，改变的是它引用的执行域。
+- 删除前的定义原样保留在 `implementations/pair/WholeBefore.v`（DELTA-F25）：`WholeBefore.Reach_before_O13B` 与 `WholeBefore.Domain_w_before_O13BC` 带有两个上限，`WholeBefore.domain_before_included` 证明旧域推出新域，`WholeBefore.whole_safe_before_O13BC` 由现在的 `whole_safe` 得到旧域上的安全结论。`ClientRun.domain_was` 只涉及客户端的上限，因为它引用的 `Domain` 已经是新的。
 - 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。以后代理接受分块的客户端请求时，上限只对这样的请求出现；要连它也去掉，须先在分块调用者的步骤 `SpecBodyCaller.KStep` 中写进 `ngx_http_parse_chunked` 对块长度的末尾检查。
-- 没有给出超过旧上限的具体执行，变宽是由定理的前提说明的。
+- 没有构造旧域之外、新域之内的执行。
+- `BodyCount.Fits` 对按分块读的请求约束的是从这个请求开始的整个剩余字节串，不是这个请求自身的长度。
 
 ### 还留下的上限
 
