@@ -22,6 +22,8 @@
 #   where a refused request began is measured at the origin alone (stood);
 # - IV-XIX (docs/iv-xix.md): the same where both nginx may refuse, with the
 #   client before them;
+# - IV-XX (docs/iv-xx.md): a connection at any moment, and two connections as
+#   one execution of TRLink, with no implementation named (PartConn, PartLink);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -102,6 +104,9 @@ uses Agree "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd
   IVPair.PledgeSame.same_verdict IVPair.PledgeSame.lined_pledge IVPair.OneConn.talk_spoken IVPair.OverConn.over_expressed IVPair.OverLink.same_relay
 uses Expressed "$hap" 'TRLinks\.pledge1' "From IVPair Require OverHops." \
   IVPair.OverNgx.ngx_expressed IVPair.OverWit.over_two IVPair.OverHops.ngx_hops IVPair.OverHops.hops_two
+uses Parts "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require PartLink." \
+  IVPair.PartRun.partly_run IVPair.PartSeen.part_quiet IVPair.PartFull.full_quiet IVPair.PartLink.one_run IVPair.PartLink.one_quiet IVPair.PartLink.one_source
+uses PartProof "$hap" 'TRLinks\.pledge1' "From IVPair Require PartWit." IVPair.PartWhole.ngx_link IVPair.PartWhole.ngx_link_part IVPair.PartWit.part_two
 uses Stood "NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require RefusedStood." IVPair.RefusedStood.stood
 uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedStood." \
   IVPair.RefusedStood.all_safe IVPair.RefusedStood.page_made IVPair.RefusedStood.page_checked IVPair.RefusedStood.stood_adds
