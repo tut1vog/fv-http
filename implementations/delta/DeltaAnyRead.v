@@ -1,4 +1,4 @@
-(** * IV1026, IV1027 (file DeltaAnyRead): what HAProxy holds of a request,
+(** * IV1027 (file DeltaAnyRead): what HAProxy holds of a request,
       whatever octets the client wrote
 
     [HapFeedSrc] says what HAProxy holds when the client writes well-formed
@@ -7,7 +7,7 @@
     the reader's own contract alone:
 
     - [HeadMarks]: the bits of the flags word say what the reference's own
-      reading of the section says (IV-O443; for well-formed requests this is
+      reading of the section says (IV-O444; for well-formed requests this is
       what [HapForward.FlagsOf] has from IV-O380);
     - [read_any]: behind the header section HAProxy holds the start line,
       the fields and the length that [HeadSpec.HeadIs] gives for the octets
