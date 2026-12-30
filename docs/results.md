@@ -769,6 +769,15 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 **F355**：`HSH3Keep.ReaderMessageUpto` 把生命周期建在 `HSH3Live.reads_upto` 上，三态 `HSH3Keep.Life2None`／`Life2Part`／`Life2Whole` 由 `HSH3Keep.life2_cases` 与 `HSH3Keep.life2_apart` 给出，`HSH3Keep.upto_agrees` 说无待决位置时与旧判定一致，`HSH3Keep.pend_keeps` 说同一条扩展下新读法**保住了**实例。它不是单调的：消息以 trailer 结束后再读到帧，`HFH3Frames.step` 一律给 `None`（`HSH3Keep.pend2_breaks`）。所以按评审建议分成两件事——`HSH3Keep.MessageFormed`（某个前缀上装出过实例，**单调**：`HSH3Keep.formed_mono`、`HSH3Keep.upto_formed`）与当前事件表是否仍是消息（可能失效：`HSH3Keep.formed_without_current`）。
 
 **F356**：`HSH3Keep.upto_is_shape` 说 `ReaderMessageUpto` 恰是 `HFH3Frames.complete_shape`（一个形状），`HSH3Keep.accepted_is_more` 说 `HFH3Frames.accepted` 还要 `HFH3Frames.whole`；`HSH3Keep.pend3_t` 把那个待决段交付后结构成立（`HSH3Keep.pend3_has_shape`）而消息是模型自己定义的 `HFH3Frames.malformed`（`HSH3Keep.pend3_malformed`，经 `HFH3Frames.second_response`：trailer 带着 `:status`）。于是四项事实**需要分别记录**，其中两条蕴涵已经成立（F360）：读方完整消费蕴涵写方结束（`HSH3Keep.read_complete_gives_ended`，经 `HSH3Keep.fin_flag_event`——`x_fin` 只能由 `XFin` 置位），消息语义合法蕴涵结构形成（`HSH3Keep.legality_gives_shape`）；反方向都不成立，`HSH3Keep.shape_without_legality` 给出结构成立而消息不合法的那条执行，**语义合法没有进入任何实例判定的前提**。
+### HS670：四条 HTTP/3 执行的安全判定（第一份二值结论）
+
+见 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md)。HS669-C-2 把 HS 的执行接到冻结的 `TRUnits3.src3_core` 之后，本轮回答它留下的问题：**有没有失步**。`theories/HSH3Safe.v`（新建）给出四条具体执行的判定——`HSH3Safe.fit_verdict`（HS660）、`HSH3Safe.part_verdict`（HS669-C-1 分阶段执行）、`HSH3Safe.mix_verdict`（HS661 反序完成）、`HSH3Safe.cut_verdict`（HS666 合法取消），每条都是 **`Core (Src3 c)` YES、`Desync3 c` NO**。
+
+判定全部走冻结定义。`TRUnits.desync_u_is` 把 `Desync3` 拆成连接事实层面的 `TRDesync.Desync (deeds3 c)` 与单元层面的无来源消费 `TRUnits.D_unsourced`：前者由 `TRConn3.conn3_core` ＋ `TRExact3.exact3` 得到，其四项前提里 `TRConn3.Sound3` **由执行域直接给出**（`HSH3Safe.sound3_from_fit`：一致性来自 `HSH3Fit.fit_consistent_both`，不写空单元来自 `HSH3Core.out_says_nonempty`），`HFXH3End.Prompted` 由声明的构造给出，`TRConn3.In_turn` 由布尔判据 `TRConn3.turnb` 在每条执行上验算；后者是本轮的一般结果 `HSH3Safe.no_unsourced`——**只要连接是一条 `CRun` 且两端 `Sound3`，就不存在被读方当作消息一部分而写方没有放进任何消息的字节**，证明只用 `TRConn3.read_part`（读方听到的单元是写方所说单元的前缀）。`HSH3Safe.verdict_from_domain` 把这些合成一条可复用的判定定理。
+
+**A／B／C 三阶段与提前声明**：C 阶段的声明有传输层依据（`HSH3Core.stage_c_end_notice`），判定就是 `part_verdict`；A、B 阶段没有有依据的声明，那里的声明都是提前声明——`HSH3Safe.part_early` 是「B 阶段宣告完整后继续读」的连接，`HSH3Safe.part_early_run` 说它合法且字节不变，而 `HSH3Safe.part_early_not_prompted` 与 `HSH3Safe.part_early_not_done_then` 说它既不满足 `Prompted` 也不满足 `Done_then`，**所以冻结的 `conn3_core` 与 `src3_core` 都不适用，提前声明的判定本轮给不出，如实登记为 OPEN**。
+
+**这属于哪一层执行域**：四层里的**第四层**——当前实际接入的四条具体执行，每条在 `HSH3Fit.H3Fit` 意义下合规并配了本轮选定的声明扩展。**没有任何关于整个 `H3Fit` 的结论，更没有关于 HTTP 标准的结论。**
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1637,6 +1646,9 @@ HS659 的域把 `HFXH3Plays.CountWindow` 当前提，那不是任何一端能从
 ### 形成过的实例与当前事件表分开：`HSH3Keep.formed_mono`、`HSH3Keep.pend_keeps`、`HSH3Keep.shape_without_legality`
 
 旧读法在可达执行上确实会丢实例（`HSH3Keep.old_reading_not_monotone`），新读法在同一条扩展下保住它（`HSH3Keep.pend_keeps`）。「某个前缀上装出过实例」单调（`HSH3Keep.formed_mono`），「当前事件表仍是一条消息」可能失效（`HSH3Keep.pend2_breaks`：消息以 trailer 结束后再读到帧）。消息结构恰是 `HFH3Frames.complete_shape`（`HSH3Keep.upto_is_shape`），消息语义合法另要 `HFH3Frames.whole`（`HSH3Keep.accepted_is_more`），`HSH3Keep.pend3_malformed` 给出结构成立而消息 `HFH3Frames.malformed` 的执行。
+### HTTP/3 四条执行无失步：`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`
+
+在冻结的 SD 2.0 下，HS660 的正常交换、HS669-C-1 的分阶段执行、HS661 的反序完成与 HS666 的合法取消，四条连接都满足 `Core (Src3 c)` 且不满足 `Desync3 c`。判定经 `TRConn3.conn3_core`、`TRExact3.exact3` 与 `TRUnits3.src3_core`，其中 `TRConn3.Sound3` 由执行域给出（`HSH3Safe.sound3_from_fit`），无来源消费由一般结果 `HSH3Safe.no_unsourced` 排除（读方听到的单元是写方所说的前缀）。这是**四条具体执行**的判定，不是执行域的判定；提前声明的那一类（`HSH3Safe.part_early`）不在冻结等价式的前提内，仍 OPEN。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
