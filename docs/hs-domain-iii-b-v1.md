@@ -8,8 +8,8 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 
 **结论先行。**
 
-- **S₂ 的 MUST、SHOULD 两格是 NO**，宽松与严格客户端都是 NO（第二节，`HSDHead.s2_counter`）。反例不是空闲 408，而是“方法未知时的拒绝”：服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408（`Refused`，不是 `Idled`），按非 HEAD 方法带内容成帧；客户端按自己的 HEAD 只取头部，把整条 408 判为已结束（冻结 SD 2.0 的 `D_message`）。这条执行就是 HS309 的 `HSLimit.rfc_head_desync` 写成事件；它没有 `Idled` 条目，所以 S₀、S₁、S₂ 都准入；读 408 时客户端有两个未答请求，所以严格客户端也准入。HSD-III-A 两张表的每一格都因此是 NO（`HSDHead.all_counter`），加上 408 后关闭的策略也一样（`HSDHead.close_counter`）。
-- 这个 NO 依赖一个解释点：RFC 9110 §9.3.2 “服务器 MUST NOT 在 HEAD 的响应里发送内容”是否约束服务器尚未读到方法的响应（HF-O51d，未定）。`Base` 按服务器所知的内容理解它（`HFDuplex.AnswersFor`）。若按联合执行理解，这条执行违反该 MUST，不在 MUST 域里，S₂ 的问题在加上这条义务的域上重新打开（第六节）。
+- **在 HSD-III-A 固定的执行域（`Base`）下，S₂ 的 MUST、SHOULD 两格是 NO**，宽松与严格客户端都是 NO（第二节，`HSDHead.s2_counter`）。这不是标准级定论：它依赖下一条的 §9.3.2 解读，该解读待用户裁决。反例不是空闲 408，而是“方法未知时的拒绝”：服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408（`Refused`，不是 `Idled`），按非 HEAD 方法带内容成帧；客户端按自己的 HEAD 只取头部，把整条 408 判为已结束（冻结 SD 2.0 的 `D_message`）。这条执行就是 HS309 的 `HSLimit.rfc_head_desync` 写成事件；它没有 `Idled` 条目，所以 S₀、S₁、S₂ 都准入；读 408 时客户端有两个未答请求，所以严格客户端也准入。HSD-III-A 两张表的每一格都因此是 NO（`HSDHead.all_counter`），加上 408 后关闭的策略也一样（`HSDHead.close_counter`）。
+- 这个 NO 依赖一个解释点（**待用户裁决**）：RFC 9110 §9.3.2 “服务器 MUST NOT 在 HEAD 的响应里发送内容”是否约束服务器尚未读到方法的响应（HF-O51d，未定）。`Base` 按服务器所知的内容理解它（`HFDuplex.AnswersFor`）。若按联合执行理解，这条执行违反该 MUST，不在 MUST 域里，S₂ 的问题在加上这条义务的域上重新打开（第六节）。
 - S₂（决定时判定）与 `ServerIdled` 在 HF 的运行上准入同一批执行，不存在严格包含（B03–B04）。
 - S₂ 下，冻结 SD 2.0 的“无请求而作”整类失步（`DA_none`、`DA_passed_none`）被排除，两个层级、两种客户端都成立（B05–B08）。
 - 冻结核心四个组成之一 `BoundaryB` 在 HF 的每条运行上成立（B08 的一部分）。
@@ -58,7 +58,7 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 
 **这个 NO 的确切含义与限制。**
 
-- 它否定的是 `AdmitZ(L, S₂, C, e) ⇒ ¬Desync₁(e)`，L 为 MUST 或 SHOULD，C 为宽松或严格。用户调整后的首要命题因此是 NO。
+- 它否定的是 `AdmitZ(L, S₂, C, e) ⇒ ¬Desync₁(e)`，L 为 MUST 或 SHOULD，C 为宽松或严格，`AdmitZ` 取 HSD-III-A 固定的 `Base`。用户调整后的首要命题因此在这个执行域下是 NO；§9.3.2 的解读待用户裁决，裁决之前不能写成 HTTP/1.1 标准本身的定论。
 - 解释点是 RFC 9110 §9.3.2。按服务器所知理解（`Base` 的读法），这里没有违反义务；按联合执行理解，服务器对一个 HEAD 请求发了内容，违反 MUST，执行不在 MUST 域里。HF 把这个问题登记为 HF-O51d，HS-VI-C（`HSBlind.head_known_ends`）已证明：联合执行上的 HEAD 成帧条件 `HSRefuse.HeadKnown` 加上客户端不丢弃，足以得到 `Ends_`。
 - 408 没有 Date、Content-Type 与错误说明（HSD-F05），所以它是形式化模型上的 NO；要上升到完整 RFC 合规域，需要按 F05 的做法补齐。
 - 失步发生在客户端的第一次读取，与之后连接是否继续无关；`head8c` 说明关闭不改变结论。
@@ -69,12 +69,12 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | --- | --- | --- | --- | --- |
 | S₀ | 宽松 | NO | NO | HSD-III-A，`stray_zcounter`；本文 `head8` 也是 |
 | S₁ | 宽松 | NO | NO | 同上 |
-| S₂（决定时判定） | 宽松 | **NO** | **NO** | 本文 `s2_counter` |
+| S₂（决定时判定） | 宽松 | **NO** | **NO** | 本文 `s2_counter`（`Base` 下；§9.3.2 解读待裁决） |
 | S₂（作答时判定） | 宽松 | **NO** | **NO** | 本文 `at_counter`；`head8` 也是 |
 | S₀、S₁、S₂ | 严格 | **NO** | **NO** | 本文 `all_counter`（`head8` 读 408 时有两个未答请求） |
 | 以上各格，加 408 后关闭 | 两种 | **NO** | **NO** | 本文 `close_counter` |
 
-空闲 408 一类（第四节）在 S₂ 下整体排除；表中 S₂ 与严格客户端的 NO 来自另一类，即方法未知时的拒绝。
+本表各格都在 HSD-III-A 固定的 `Base` 下；按联合执行理解 §9.3.2 时，S₂ 与严格客户端各格不由本文决定（第六节），该解读待用户裁决。空闲 408 一类（第四节）在 S₂ 下整体排除；表中 S₂ 与严格客户端的 NO 来自另一类，即方法未知时的拒绝。
 
 ## 四、B05–B08：无请求而作整类排除（`HSDUnasked.v`）
 

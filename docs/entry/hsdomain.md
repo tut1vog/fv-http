@@ -13,7 +13,7 @@
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
 
 <!-- entry guide-paths 9107 -->
-- 想知道 HTTP/1.1 的 HS 判定现在是什么、靠什么解释：先读 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 第二节（空闲 408 的 NO），再读 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) 的两张准入表，最后读 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) 开头的结论与第二节（方法未知时的拒绝使每一格都是 NO，以及它依赖的 §9.3.2 解释点）。
+- 想知道 HTTP/1.1 的 HS 判定现在是什么、靠什么解释：先读 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 第二节（空闲 408 的 NO），再读 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) 的两张准入表，最后读 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) 开头的结论与第二节（III-A 执行域下方法未知时的拒绝使每一格都是 NO，以及它依赖、待用户裁决的 §9.3.2 解释点）。
 
 <!-- entry results-main 1874 -->
 - **HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定。** HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步，含接收方的边界承诺与无来源消费（`HSDOne.one_core`；在 HS 的四个域上为 `HSDOne.rfc_core`、`both_core`、`keep_core`、`should_core`）；无来源单位为空由 `HSDOne.one_sourced` 说明。HTTP/2 的冻结单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立（`HSDTwo.h2_core`）。空闲 408：一条单连接执行在 `HSBoth.DomBoth` 与 `HSHccFix.ExecRfc` 中，服务器什么都没读到就写出 408，客户端把它读作唯一在途请求的响应，冻结的失步成立、核心不成立，失步来自客户端的使用（`HSDIdle.idle_verdict`）。用户已批准规范解释（RFC 9112 §9.2 的顺序关联、恰有一个未答请求、RFC 9110 §15.5.9 的重发是 MAY），用户复验了五项定理：在形式化模型（`ExecRfc`、`DomBoth`）上，HTTP/1.1 的 MUST 域与 SHOULD 域两格为 **NO**；完整 RFC 合规域上是 NO 候选，还要补一条满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（HSD-F05）。含义是：标准合规义务，连同 SHOULD，不足以排除 SD 2.0 的事务归属失步。这不是请求走私，也不涉及任何真实实现。下一步是找出排除它所需的额外条件，并区分排除这一条反例与排除整个域内的失步。见 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md)。
@@ -40,7 +40,7 @@
 - **HSD-III-A：空闲 408 的多解释语义。** HF 与冻结的 SD 2.0 都不改，规范解释只决定执行是否准入：服务器参数 S（严格时不为 `Idled` 记录作出响应，判定点在生成），客户端参数 C（严格时恰有一个未答请求的客户端不把 408 用作最终响应，只依据客户端自己的状态，`HSDInterp.client_local`）。原域改写为同一条事件轨迹上的检查，与 `ExecRfc`、`DomBoth` 双向对应（`HSDInterp.trace_exec`、`exec_trace`）。原见证当且仅当 S、C 都宽松时被准入（`HSDInterp.stray_admit`），S 在生成 408 时排除它，C 在客户端读取时排除它；八格都非空（`HSDInterp.all_inhabited`）。只有“宽松、宽松”一行在两个层级上是 NO，其余六格只是排除了旧见证，仍为 OPEN。精确的零到达另分 S₀、S₁、S₂（一律允许、只允许首次请求、一律不允许）：原见证是首次请求的零到达（`HSDInterp.stray_zero`），所以 S₀、S₁ 在客户端宽松时两个层级都是 NO（`HSDInterp.stray_zcounter`），S₂ 仍为 OPEN。C 严格没有条文支持，是策略对照；服务器的严格解释都待裁决。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)。
 
 <!-- entry limitations-scope 4052 -->
-- **空闲 408 的多解释判定（HSD-III-A）**：四种组合是实验组合，不是经过审定的规范解释集合。HSD-III-B 之后，八格都是 NO（`HSDHead.all_counter`），但严格解释下的 NO 来自方法未知时的拒绝，不是空闲 408；所以“HTTP/1.1 的安全结论依赖空闲 408 的解释”仍不能成立，也不能由此推出相反的结论。日志投影的信息损失在 HF 的运行上不出现（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）。客户端收到 408 后的重发没有模拟。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)、[`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+- **空闲 408 的多解释判定（HSD-III-A）**：四种组合是实验组合，不是经过审定的规范解释集合。HSD-III-B 之后，在 III-A 固定的执行域下八格都是 NO（`HSDHead.all_counter`，§9.3.2 的解读待用户裁决），但严格解释下的 NO 来自方法未知时的拒绝，不是空闲 408；所以“HTTP/1.1 的安全结论依赖空闲 408 的解释”仍不能成立，也不能由此推出相反的结论。日志投影的信息损失在 HF 的运行上不出现（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）。客户端收到 408 后的重发没有模拟。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)、[`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry roadmap-done 2663 -->
 | HSD-III-A：空闲 408 的多解释语义 | A01–A10：条文与解释登记、S 与 C 两个参数、轨迹域及其与原域的对应、参数化准入、原见证的准入充要条件、对照与非空、两张表 | [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) |
@@ -51,13 +51,13 @@
 `stepok_snoc`、`stepok_less`、`trace_path`、`trace_exec`、`trace_both`、`path_trace`、`exec_trace`、`both_trace`、`xstep_log`、`xrun_refusal`、`client_local`、`cview_client`、`admit_lax`、`admit_mono`、`admit_level`、`safe_down`、`counter_up`、`safe_counter`、`stray_server_at`、`stray_client_at`、`stray_admit`、`stray_counter`、`unread_admit`、`unread_no_desync1`、`unread_server`、`decided_strict`、`normal_run`、`normal_admit`、`all_inhabited`、`all_arrived`、`first_all`、`first_zero`、`zero_idled`、`idled_zero`、`zadmit_mono`、`zadmit_any`、`admit_zero`、`zsafe_strict`、`zall_inhabited`、`stray_zero`、`stray_zadmit`、`stray_zcounter`。
 
 <!-- entry results-main 1877 -->
-- **HSD-III-B（第一部分）：S₂ 的判定是 NO。** 服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408，按非 HEAD 方法带内容成帧，客户端按自己的 HEAD 只取头部（冻结 SD 2.0 的 `D_message`）。这是 HS309 的执行写成事件（`HSDHead.head8`）；它没有 `Idled` 条目，读 408 时客户端有两个未答请求，所以 S₂ 配任一客户端、MUST 与 SHOULD 两层都是 NO（`HSDHead.s2_counter`），HSD-III-A 两张表每一格都是 NO（`HSDHead.all_counter`），服务器在 408 时停止读取并说 close 也一样（`HSDHead.close_counter`）。这个 NO 依赖把 RFC 9110 §9.3.2 读成服务器所知范围内的义务（HF-O51d），408 也没有补 HSD-F05 的字段。另外证明：在 HF 的运行上 S₂ 与 `ServerIdled` 准入同一批执行（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）；决定空闲后才到达新字节的执行被决定时判定的 S₂ 排除，作答时判定的 S₂ 两层都是 NO（`HSDLate.at_counter`）；S₂ 下没有 `DA_none`、`DA_passed_none`（`HSDUnasked.admitz_no_unasked`）；`BoundaryB` 在 HF 的每条运行上成立（`HSDBound.run_boundary`）。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+- **HSD-III-B（第一部分）：在 HSD-III-A 固定的执行域下，S₂ 的判定是 NO（§9.3.2 的解读待用户裁决）。** 服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408，按非 HEAD 方法带内容成帧，客户端按自己的 HEAD 只取头部（冻结 SD 2.0 的 `D_message`）。这是 HS309 的执行写成事件（`HSDHead.head8`）；它没有 `Idled` 条目，读 408 时客户端有两个未答请求，所以 S₂ 配任一客户端、MUST 与 SHOULD 两层都是 NO（`HSDHead.s2_counter`），HSD-III-A 两张表每一格都是 NO（`HSDHead.all_counter`），服务器在 408 时停止读取并说 close 也一样（`HSDHead.close_counter`）。这个 NO 不是标准级定论：它依赖把 RFC 9110 §9.3.2 读成服务器所知范围内的义务（HF-O51d），这一解读待用户裁决；408 也没有补 HSD-F05 的字段。另外证明：在 HF 的运行上 S₂ 与 `ServerIdled` 准入同一批执行（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）；决定空闲后才到达新字节的执行被决定时判定的 S₂ 排除，作答时判定的 S₂ 两层都是 NO（`HSDLate.at_counter`）；S₂ 下没有 `DA_none`、`DA_passed_none`（`HSDUnasked.admitz_no_unasked`）；`BoundaryB` 在 HF 的每条运行上成立（`HSDBound.run_boundary`）。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry limitations-scope 4053 -->
 - **S₂ 的 NO 与 §9.3.2（HSD-III-B）**：`HSDHead.head8` 的服务器在读不出方法时按非 HEAD 带内容作答。若把 RFC 9110 §9.3.2 读成联合执行上的义务，这条执行违反 MUST，不在 MUST 域里，S₂ 在加上这条义务的域上仍为 OPEN：那里还缺冻结核心的 `HopB`、`Ends_`、`Out_` 与边界承诺，现有的 `TRStandard.ends_standard` 要求每个条目的成帧一致，未作答的 `Idled` 条目不满足。408 没有 Date 与错误说明（HSD-F05），所以 NO 目前只在形式化模型上。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry roadmap-done 2664 -->
-| HSD-III-B（第一部分）：S₂ 的判定 | B01–B04：零到达刻画、决定后到达的字节、S₂ 与 `ServerIdled` 等价；B05–B08：无请求而作整类排除、`BoundaryB`；S₂ 两层 NO（方法未知时的拒绝），HSD-III-A 每格 NO | [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) |
+| HSD-III-B（第一部分）：S₂ 的判定 | B01–B04：零到达刻画、决定后到达的字节、S₂ 与 `ServerIdled` 等价；B05–B08：无请求而作整类排除、`BoundaryB`；III-A 执行域下 S₂ 两层 NO（方法未知时的拒绝），每格 NO；§9.3.2 解读待用户裁决 | [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) |
 
 <!-- entry theorems-lines 3910 -->
 ### `theories/HSDZero.v`
