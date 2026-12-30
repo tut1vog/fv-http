@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# DELTA-I (docs/delta-i.md) and DELTA-II-A (docs/delta-ii-a.md): the independent role models in
+# DELTA-I (docs/delta-i.md), DELTA-II-A (docs/delta-ii-a.md) and DELTA-II-B
+# (docs/delta-ii-b.md): the independent role models in
 # implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint:
 # - nothing outside the directory loads them, and only joint/ names IV's or
@@ -13,7 +14,7 @@
 #   implementation ([Print All Dependencies]), whatever is loaded;
 # - joint/ is asked the same and must be found to use both, so that the check is
 #   not empty;
-# - the two agreement theorems between nginx and nginx (DELTA-II-A) use no
+# - the theorems between nginx and nginx (DELTA-II-A, DELTA-II-B) use no
 #   constant of a file with a security definition;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -61,7 +62,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 330 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 480 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
@@ -71,11 +72,12 @@ ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files loa
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out" 2> "$tmp/$name.err" || { cat "$tmp/$name.err" >&2; exit 1; }
 }
 ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxNormal.origin_normal
-ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyNormal.proxy_normal
+ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
-ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits
+ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits \
+  ReuseAgree.reuse_settled ReuseAgree.reuse_moment ReuseAgree.done_clean ReuseAgree.origin_conserved PartRead.part_response PartRead.part_request PartRead.part_handed PassOn.passed_on PassOn.passed_same PassOn.passed_apart PairTwo.two_exchanges PairTwo.two_fit
 python3 - "$tmp" <<'PY'
 import glob, os, re, sys
 tmp = sys.argv[1]
