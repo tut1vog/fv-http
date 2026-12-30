@@ -13,7 +13,13 @@
     [domain_before_included]: each execution state of the old domain is in the
     new one.  [whole_safe_before_O13BC]: so the theorem as it was follows from
     the theorem as it is.  Nothing here says that the inclusion is strict.
-    Nothing else uses the old definitions.  No axiom. *)
+    Nothing else uses the old definitions.
+
+    [Sized] is that of today: since DELTA-O13-D the bound on the length of a
+    response is a rule of the origin ([NgxOrigin.counted]), and [sized_origin]
+    is a name for it.  The step that it was before had the same premises, one
+    by one; that is seen from the definitions and is no theorem here.
+    No axiom. *)
 From Stdlib Require Import List.
 From FvHttp Require TRUnits.
 From FvHttp Require Import Bytes HFClientConn HFXRun.

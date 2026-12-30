@@ -47,7 +47,7 @@ Qed.
 Lemma refused_first w z hd nine s2 : refuses cdw (start_in [] w fresh0) s2 z hd nine -> 400 <= z < 600 -> refusal hd nine (refuser z) <> [] -> Refused w (refusal hd nine (refuser z)).
 Proof.
   intros R B Nx. eapply send_close; [exact Nx|]. eapply WRS; [apply begun_on|]. apply WLast.
-  pose proof (LRefuse cdw _ _ _ _ _ false (start_in [] w fresh0) None w None [] w [] false [] [] [] (refusal hd nine (refuser z)) [] (refuser z) R (refuser_ok z B) eq_refl ltac:(lia) eq_refl (app_nil_r _) Nx) as X. rewrite app_nil_r in X. exact X.
+  pose proof (LRefuse cdw _ _ _ _ _ false (start_in [] w fresh0) None w None [] w [] false [] [] [] (refusal hd nine (refuser z)) [] (refuser z) R (refuser_ok z B) eq_refl ltac:(lia) eq_refl (app_nil_r _) Nx) as X. rewrite app_nil_r in X. refine (X _). reflexivity.
 Qed.
 Local Ltac at_line := match goal with |- Refused ?w (refusal ?hd ?nine _) => eapply (refused_first w _ hd nine); [refine (RfLine cdw (CL.Cfg w 0 0 RL.PNull 0 RL.fresh) fresh0 [] [] _ _); vm_compute; discriminate|cbn; lia|vm_compute; discriminate] end.
 

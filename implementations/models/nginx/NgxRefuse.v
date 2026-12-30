@@ -114,7 +114,7 @@ Proof. intros R E. destruct R; cbn in E; try discriminate E; injection E as _ <-
 Definition kr : ctl := Ctl 1 (Back Discarded) false false false true false false false.
 Inductive last : st -> st -> Prop :=
 (* the special response *)
-| LRefuse s s2 z hd nine kp bg at0 tb nx out g w t ls E F h b r : refuses s s2 z hd nine -> resp_ok r -> r_code r = z -> 400 <= z -> r_keep r = false -> h ++ b = refusal hd nine r -> h <> [] ->
+| LRefuse s s2 z hd nine kp bg at0 tb nx out g w t ls E F h b r : refuses s s2 z hd nine -> resp_ok r -> r_code r = z -> 400 <= z -> r_keep r = false -> h ++ b = refusal hd nine r -> h <> [] -> counted r ->
     last (N (Some (Obj s false true false [] false kp bg at0 tb)) nx out false g w t c0 ls E F)
       (N (Some (Obj s2 false true true b false false bg at0 tb)) nx (out ++ h) false g w t kr ls (E ++ [OutEv (length ls) true (h ++ b) Whole]) F)
 (* HTTP/0.9: the handler's response, without a head; it may be empty *)

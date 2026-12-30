@@ -1,7 +1,7 @@
 <!-- 独立的实现差分语义库 DELTA：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-proved 1471 -->
-- DELTA-I（独立的实现差分语义库）：nginx 1.31.10 源站与 HAProxy 3.5.0 代理各有一个不加载对端、不依赖安全判定的执行模型，nginx 代理有一个部分模型。前两者的组合与 IV 的组合有可达状态的双向受限对应，主要通信观察一致：IV 的每个可达状态都有对应（`JointCorr.iv_there`）；限于 IV 的响应域与初态时，反向也成立（`JointCorr.iv_back`），多出来的只有源站更宽的响应与首次读取的分段。同一个源站模型不加改动就能接在 nginx 代理后面（`RoleRun.nginx_nginx`）。都是函数模型上的结论。见 [`delta-i.md`](delta-i.md)。
+- DELTA-I（独立的实现差分语义库）：nginx 1.31.10 源站与 HAProxy 3.5.0 代理各有一个不加载对端、不依赖安全判定的执行模型，nginx 代理有一个部分模型。前两者的组合与 IV 的组合有可达状态的双向受限对应，主要通信观察一致：IV 的每个可达状态都有对应，除非其中有 nginx 写不出的长度（`JointCorr.iv_there`）；限于 IV 的响应域与初态时，反向也成立（`JointCorr.iv_back`），多出来的只有源站更宽的响应与首次读取的分段。同一个源站模型不加改动就能接在 nginx 代理后面（`RoleRun.nginx_nginx`）。都是函数模型上的结论。见 [`delta-i.md`](delta-i.md)。
 
 <!-- entry results-proved 1472 -->
 - DELTA-II-A（nginx 接 nginx 的消息对应）：两个独立的 nginx 角色模型只通过字节传输组合，在写明的执行域内，对任意可达的联合状态，双方对消息的理解一致。请求方向：源站读完的每个请求，与代理写出的同序号请求边界、方法、目标、字段与正文相同（`ReqAgree.request_agree`）；响应方向：代理读到的每个响应，与源站给出的同序号响应边界相同，都是同一个请求的最终响应（`RespAgree.response_agree`）。一致性是结论，不在前提里。`PairRun.exchange` 是一次完整通信的见证，途中有三个非静止时刻。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-ii-a.md`](delta-ii-a.md)。
@@ -40,7 +40,7 @@
 | 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含分块响应（204、304 与错误响应见 DELTA-III-A 一行）；nginx 代理不含分块的请求正文、101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）。这一阶段的通信事实不含时刻；nginx 接 nginx 的完整事实见 DELTA-II-C 一行，HAProxy 接 nginx 没有做。清单见 [`delta-i.md`](delta-i.md) 第七节 |
 
 <!-- entry limitations-scope 3502 -->
-| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；响应正文的长度有上限（DELTA-O13-D、O13-E）。请求正文末尾的上限已消除；已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
+| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限都不再是前提，响应正文的长度小于 $2^{63}$ 是源站角色的规则（DELTA-O13）。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
 
 <!-- entry limitations-scope 3503 -->
 | nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求，两者的区分见 DELTA-III-A 一行；写出的响应是否到达客户端，本阶段没有模型，IV-XV 只在限定域内补上（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
@@ -55,7 +55,7 @@
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
 
 <!-- entry architecture-relations 7088 -->
-| IV 的 HAProxy 与 nginx 组合执行 ↔ 两个独立角色模型的组合（DELTA-I） | 一般定理，可达状态的对应，两个方向；IV 到独立模型无条件，反向限于 IV 的响应域与初态 | `JointCorr.iv_there`、`JointCorr.iv_back`、`JointCorr.same_view`、`HapCorr.hap_there`、`HapCorr.hap_back`、`NgxCorr.ngx_there`、`NgxCorr.ngx_back` | 同 IV-X-E1 的函数模型；不用任何安全判定，见 [`delta-i.md`](delta-i.md) |
+| IV 的 HAProxy 与 nginx 组合执行 ↔ 两个独立角色模型的组合（DELTA-I） | 一般定理，可达状态的对应，两个方向；IV 到独立模型只排除长度达到 $2^{63}$ 的响应，反向限于 IV 的响应域与初态 | `JointCorr.iv_there`、`JointCorr.iv_back`、`JointCorr.same_view`、`HapCorr.hap_there`、`HapCorr.hap_back`、`NgxCorr.ngx_there`、`NgxCorr.ngx_back` | 同 IV-X-E1 的函数模型；不用任何安全判定，见 [`delta-i.md`](delta-i.md) |
 
 <!-- entry architecture-relations 7089 -->
 | nginx 代理的上游事务 ↔ nginx 源站的请求与响应（DELTA-II-A） | 一般定理，任意可达的联合状态，两个方向；限于写明的执行域 | `ReqAgree.request_agree`、`ReqAgree.request_facts`、`RespAgree.response_agree`、`RespAgree.response_head`、`RespAgree.response_facts`；见证 `PairRun.exchange`、`PairRun.exchange_fits` | 两个独立角色模型；读方复用 IV 的 nginx 读取证明；不用任何安全判定，见 [`delta-ii-a.md`](delta-ii-a.md) |
@@ -116,7 +116,7 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `JointCorr.iv_there` | IV 的组合的每个可达状态，在两个独立模型的组合中都有对应的可达状态 | 无另外条件 |
+| `JointCorr.iv_there` | IV 的组合的每个可达状态，在两个独立模型的组合中都有对应的可达状态 | 例外：IV 的源站给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`） |
 | `JointCorr.iv_back` | 反向 | 源站只给出 IV 的响应；HAProxy 首次读取拿到客户端已发送的全部字节 |
 | `JointCorr.same_view` | 对应的状态在四个方向上字节相同，读写事件、响应与请求的记录相同 | 状态对应 |
 | `JointCorr.more_responses` | 源站有 IV 的 nginx 不给出的响应 | 具体响应 |
@@ -218,7 +218,7 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；错误响应的长度有上限；函数合同 |
+| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；函数合同 |
 | `RefusedReads.refused_shape` | 源站从不因请求行的语法或版本拒绝代理的请求；错误响应按代理的方法定界，总有头部 | `ReuseAgree.Domain`；函数合同 |
 | `RefusedRun.refused_history`、`RefusedRun.refused_run_agrees` | 源站拒绝代理写出的合法请求，代理读完错误响应并转发 | 具体执行 |
 | `BothRefuse.wide_split` | 双方都可拒绝的执行，在上游连接上与代理没有拒绝的某个执行相同；或者客户端有过 HTTP/0.9 形式的请求 | 函数合同 |

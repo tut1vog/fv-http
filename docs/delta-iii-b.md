@@ -156,7 +156,7 @@
 2. 所以源站拒绝时，请求行要么已经读完，要么停在长度上限，那时方法已经读出。两种情形下解析器的方法都是代理写的方法（`LineRead.refusal_method`）；
 3. 所以错误响应的正文与代理的预期相同，并且总有头部（`RefusedReads.refused_shape`）。
 
-`RefusedReads.refused_agree`：代理读到的第 $n$ 个响应与源站给出的第 $n$ 个，起点相同，属于同一个请求，代理读到结尾时终点也相同。前提之一 `RefusedReads.Paged` 是数的上限：错误响应的长度能放进 `off_t`。它与其他数的上限一起归入 DELTA-O13，编号 O13-E，最终要从实现的检查、数据类型与错误页的生成规则推出（DELTA-F18）。
+`RefusedReads.refused_agree`：代理读到的第 $n$ 个响应与源站给出的第 $n$ 个，起点相同，属于同一个请求，代理读到结尾时终点也相同。原来的前提 `RefusedReads.Paged`（错误响应的长度能放进 `off_t`，DELTA-F18）已由 DELTA-O13-E 删除：它现在是源站拒绝请求那一步自己的规则（`NgxOrigin.counted`），依据是 nginx 保存长度的数据类型与错误页的生成规则，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)。
 
 ### 双方都可以拒绝
 

@@ -234,7 +234,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 
 | 方向 | 定理 | 结论 |
 | --- | --- | --- |
-| IV 到独立模型 | `JointCorr.iv_there` | IV 的组合的每个可达状态，在 $M_{HAProxy}\parallel M_{nginx}$ 中都有对应的可达状态，没有另外的条件 |
+| IV 到独立模型 | `JointCorr.iv_there` | IV 的组合的每个可达状态，在 $M_{HAProxy}\parallel M_{nginx}$ 中都有对应的可达状态；唯一的例外是 IV 的源站已经给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`），nginx 没有这样的执行 |
 | 独立模型到 IV | `JointCorr.iv_back` | 限于 IV 的响应域（`JointCorr.iv_origin`）和 IV 的初态（`JointCorr.iv_hap`）时，组合的每个可达状态在 IV 中都有对应的可达状态 |
 | 观察 | `JointCorr.same_view` | 对应的状态在四个方向上字节相同，读写事件、响应、请求与正文的记录也相同 |
 
@@ -244,8 +244,8 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 
 三个问题的回答：
 
-1. **抽取有没有丢掉原来允许的行为？** 在可达状态对应的意义下没有。`iv_there` 不带条件，见证 `HccEarlyWit.early_runs` 由它转移过来就是 `RoleRun.normal_run`。
-2. **重新组合多出了什么？** 恰好两处。一是源站可以给出 IV 的 nginx 不会给出的响应，例如字段名含下划线或带 `Upgrade` 的（`JointCorr.more_responses`），以及长度超过 HAProxy 64 位上限的；二是 HAProxy 的第一次读取可以只拿到客户端已发送内容的一部分。去掉这两处，`iv_back` 成立，所以就可达状态而言没有第三处。HAProxy 一侧的步骤在两个方向上逐步对应（`HapCorr.hap_there`、`HapCorr.hap_back`）。
+1. **抽取有没有丢掉原来允许的行为？** 在可达状态对应的意义下，nginx 能有的行为一个都没有丢。`iv_there` 只排除长度达到 $2^{63}$ 的响应：IV 以 HAProxy 的上限 $2^{64}-1$ 为界，而 nginx 用 `off_t` 保存长度（DELTA-O13-D）。见证 `HccEarlyWit.early_runs` 由它转移过来就是 `RoleRun.normal_run`。
+2. **重新组合多出了什么？** 恰好两处。一是源站可以给出 IV 的 nginx 不会给出的响应，例如字段名含下划线或带 `Upgrade` 的（`JointCorr.more_responses`）；二是 HAProxy 的第一次读取可以只拿到客户端已发送内容的一部分。去掉这两处，`iv_back` 成立，所以就可达状态而言没有第三处。HAProxy 一侧的步骤在两个方向上逐步对应（`HapCorr.hap_there`、`HapCorr.hap_back`）。
 3. **原来的哪些条件其实是环境假设？**
 
 | IV 中的条件 | 现在的位置 |
@@ -281,7 +281,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O2 | `HapProxy.so_far` 为空时不区分“不在域内”与“被 HAProxy 拒绝” |
 | DELTA-O3 | HP6（原 D7）在规范上的归类：需要模型记录 HAProxy 何时读到关闭声明、那个响应是否表明不愿接收正文，以及之后写的是旧请求的余下部分还是新请求 |
 | DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试 |
-| DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；分块的请求正文；`Content-Length` 的 `off_t` 上限没有写进模型 |
+| DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；分块的请求正文。`Content-Length` 的 `off_t` 范围已写进源站角色（DELTA-O13-D） |
 | DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、分块的请求正文、缓存与子请求 |
 | DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11）。接 nginx 源站时不影响结论：空闲连接上不会有多余的字节（[`delta-ii-b.md`](delta-ii-b.md#delta26)） |
 | DELTA-O8 | nginx 代理写给客户端的字段集合与次序留作开放（`NgxProxy.relayed`），只固定了定界字段与 `Connection` |

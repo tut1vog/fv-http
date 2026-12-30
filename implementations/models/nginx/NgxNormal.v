@@ -110,7 +110,7 @@ Proof.
   destruct to_body as (s1 & m0 & F & ou & R & E1 & Mt & Lf & Gg & _). cbv zeta in R. set (l := Life _ _ _ _ _) in R.
   eexists. split; [|split; [|split; [|split]]].
   - eapply ORS; [eapply origin_sides; [eapply ORS; [exact (origin_sides _ _ _ (OR0 _) R)|]|]|].
-    + eapply (OAnswer _ _ _ wtext [] wpost wresp); [apply NAnswer; discriminate|exact wresp_ok|vm_compute; reflexivity|]. eexists. split; [reflexivity|]. split; [exact Mt|]. split; [reflexivity|]. intros _. do 3 eexists. exact E1.
+    + eapply (OAnswer _ _ _ wtext [] wpost wresp); [apply NAnswer; discriminate|exact wresp_ok|vm_compute; reflexivity| |vm_compute; reflexivity]. eexists. split; [reflexivity|]. split; [exact Mt|]. split; [reflexivity|]. intros _. do 3 eexists. exact E1.
     + eapply SdS; [eapply SdS; [apply Sd0|]|]; [pose proof (NSend cdw (Obj s1 true false true [] false true (start_in [] wreq fresh0) (Some m0) wreq) None wtext [] wreq [] false kback [l] [OutEv 0 true (wtext ++ []) Whole] F) as X; rewrite !app_nil_r in *; exact (X ltac:(discriminate))|].
       apply (NFinResp cdw); [reflexivity|discriminate|discriminate].
     + apply OSide. eapply (NKeep cdw s1 _ m0 wreq None wreq); try reflexivity; try eassumption.
