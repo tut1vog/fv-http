@@ -51,10 +51,10 @@
 `stepok_snoc`、`stepok_less`、`trace_path`、`trace_exec`、`trace_both`、`path_trace`、`exec_trace`、`both_trace`、`xstep_log`、`xrun_refusal`、`client_local`、`cview_client`、`admit_lax`、`admit_mono`、`admit_level`、`safe_down`、`counter_up`、`safe_counter`、`stray_server_at`、`stray_client_at`、`stray_admit`、`stray_counter`、`unread_admit`、`unread_no_desync1`、`unread_server`、`decided_strict`、`normal_run`、`normal_admit`、`all_inhabited`、`all_arrived`、`first_all`、`first_zero`、`zero_idled`、`idled_zero`、`zadmit_mono`、`zadmit_any`、`admit_zero`、`zsafe_strict`、`zall_inhabited`、`stray_zero`、`stray_zadmit`、`stray_zcounter`。
 
 <!-- entry results-main 1877 -->
-- **HSD-III-B（第一部分）：在 HSD-III-A 固定的执行域下，S₂ 的判定是 NO（§9.3.2 的解读待用户裁决）。** 服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408，按非 HEAD 方法带内容成帧，客户端按自己的 HEAD 只取头部（冻结 SD 2.0 的 `D_message`）。这是 HS309 的执行写成事件（`HSDHead.head8`）；它没有 `Idled` 条目，读 408 时客户端有两个未答请求，所以 S₂ 配任一客户端、MUST 与 SHOULD 两层都是 NO（`HSDHead.s2_counter`），HSD-III-A 两张表每一格都是 NO（`HSDHead.all_counter`），服务器在 408 时停止读取并说 close 也一样（`HSDHead.close_counter`）。这个 NO 不是标准级定论：它依赖把 RFC 9110 §9.3.2 读成服务器所知范围内的义务（HF-O51d），这一解读待用户裁决；408 也没有补 HSD-F05 的字段。另外证明：在 HF 的运行上 S₂ 与 `ServerIdled` 准入同一批执行（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）；决定空闲后才到达新字节的执行被决定时判定的 S₂ 排除，作答时判定的 S₂ 两层都是 NO（`HSDLate.at_counter`）；S₂ 下没有 `DA_none`、`DA_passed_none`（`HSDUnasked.admitz_no_unasked`）；`BoundaryB` 在 HF 的每条运行上成立（`HSDBound.run_boundary`）。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+- **HSD-III-B（第一部分）：在 HSD-III-A 固定的执行域下，S₂ 的判定是 NO（§9.3.2 的解读待用户裁决）。** 服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408，按非 HEAD 方法带内容成帧，客户端按自己的 HEAD 只取头部（冻结 SD 2.0 的 `D_message`）。这是 HS309 的执行写成事件（`HSDHead.head8`）；它没有 `Idled` 条目，读 408 时客户端有两个未答请求，所以 S₂ 配任一客户端、MUST 与 SHOULD 两层都是 NO（`HSDHead.s2_counter`），HSD-III-A 两张表每一格都是 NO（`HSDHead.all_counter`），服务器在 408 时停止读取并说 close 也一样（`HSDHead.close_counter`）；补齐 HSD-F05 的 Date、Content-Type、User-Agent、错误说明与 HSD-F09 的关闭后仍成立（`HSDHead2.head9_verdict`）。这个 NO 不是标准级定论：它依赖把 RFC 9110 §9.3.2 读成服务器所知范围内的义务（HF-O51d），这一解读待用户裁决。另外证明：在 HF 的运行上 S₂ 与 `ServerIdled` 准入同一批执行（`HSDZero.zero_idled_iff`，依赖客户端只发严格文法的请求）；决定空闲后才到达新字节的执行被决定时判定的 S₂ 排除，作答时判定的 S₂ 两层都是 NO（`HSDLate.at_counter`）；S₂ 下没有 `DA_none`、`DA_passed_none`（`HSDUnasked.admitz_no_unasked`）；`BoundaryB` 在 HF 的每条运行上成立（`HSDBound.run_boundary`）。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry limitations-scope 4053 -->
-- **S₂ 的 NO 与 §9.3.2（HSD-III-B）**：`HSDHead.head8` 的服务器在读不出方法时按非 HEAD 带内容作答。若把 RFC 9110 §9.3.2 读成联合执行上的义务，这条执行违反 MUST，不在 MUST 域里，S₂ 在加上这条义务的域上仍为 OPEN：那里还缺冻结核心的 `HopB`、`Ends_`、`Out_` 与边界承诺，现有的 `TRStandard.ends_standard` 要求每个条目的成帧一致，未作答的 `Idled` 条目不满足。`head8` 与 `head8c` 的 408 没有 Date、Content-Type 等字段，也没有错误说明（HSD-F05），所以 NO 目前只在形式化执行域上，还不能归档到完整 RFC 合规域。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
+- **S₂ 的 NO 与 §9.3.2（HSD-III-B）**：`HSDHead.head8` 的服务器在读不出方法时按非 HEAD 带内容作答。若把 RFC 9110 §9.3.2 读成联合执行上的义务，这条执行违反 MUST，不在 MUST 域里，S₂ 在加上这条义务的域上仍为 OPEN：那里还缺冻结核心的 `HopB`、`Ends_`、`Out_` 与边界承诺，现有的 `TRStandard.ends_standard` 要求每个条目的成帧一致，未作答的 `Idled` 条目不满足。F05 的字段与 F09 的关闭已在 `HSDHead2.head9` 补齐；`Date` 的值是否为响应时刻、正文是否说明了错误，模型不能说明。见 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)。
 
 <!-- entry roadmap-done 2664 -->
 | HSD-III-B（第一部分）：S₂ 的判定 | B01–B04：零到达刻画、决定后到达的字节、S₂ 与 `ServerIdled` 等价；B05–B08：无请求而作整类排除、`BoundaryB`；III-A 执行域下 S₂ 两层 NO（方法未知时的拒绝），每格 NO；§9.3.2 解读待用户裁决 | [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) |
@@ -83,3 +83,8 @@
 ### `theories/HSDHead.v`
 
 `head8_run`、`head8_xrun`、`head8_refusal`、`head8_trace`、`g8_framed`、`head8_desync`、`head8_desync1`、`head8_no_idle`、`firstn_some`、`head8_zrule`、`head8_idled`、`head8_strict`、`head8_admitz`、`head8_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8c_run`、`head8c_xrun`、`head8c_refusal`、`head8c_close408`、`head8c_says_close`、`head8c_trace`、`gc_framed`、`head8c_desync`、`head8c_desync1`、`head8c_zrule`、`head8c_idled`、`head8c_strict`、`head8c_admitz`、`head8c_admit`、`close_counter`。
+
+<!-- entry theorems-lines 3915 -->
+### `theories/HSDHead2.v`
+
+`hu_split`、`why9_len`、`t9_text`、`head9_run`、`head9_xrun`、`head9_refusal`、`head9_close408`、`head9_trace`、`g9_framed`、`head9_desync`、`head9_desync1`、`head9_not_core`、`head9_zrule`、`head9_idled`、`head9_strict`、`head9_admitz`、`head9_admit`、`head9_fields`、`head9_end`、`head9_verdict`、`s2_counter9`。
