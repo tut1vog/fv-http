@@ -21,7 +21,7 @@
 | 临时响应 | 源站不发 100：代理写出的请求没有 `Expect`，这是证明的结论。源站模型不产生其他 1xx | `RespAgree.no_expect` |
 | 连接 | 一条客户端连接，一条上游连接；上游连接上可以依次有多个请求 | `NgxProxy.up_covers`（DELTA-O9） |
 | 传输 | 按序、不改动，任意分段；到达的是已写出的前面一部分 | `Compose.jo_step` |
-| 数的上限 | 一条上游连接上请求的总字节数不超过 $2^{63}-10$；响应正文的长度小于 $2^{63}$。源站等待的正文末尾原来也有上限，已经消除，见[第八节](#delta-o13) | `ReqAgree.Reach`、`RespAgree.sized_step` |
+| 数的上限 | 响应正文的长度小于 $2^{63}$。源站等待的正文末尾与一条上游连接上请求的总字节数原来也有上限，已经消除，见[第八节](#delta-o13) | `RespAgree.sized_step` |
 | 初态 | 两个角色各自的初态，上游没有字节在途 | `Compose.JoInit` |
 
 执行可以停在任何时刻。重试、关闭、丢弃、滞留关闭等步骤都没有从模型中去掉。
@@ -180,8 +180,8 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 | 编号 | 义务 | 状态 |
 | --- | --- | --- |
 | DELTA-O13-A | 源站请求正文计数 `Small` | 关闭 |
-| DELTA-O13-B | 一条上游连接上请求的总字节数 | 开放，优先处理 |
-| DELTA-O13-C | 客户端请求的总字节数 | 开放 |
+| DELTA-O13-B | 一条上游连接上请求的总字节数 | 关闭 |
+| DELTA-O13-C | 客户端请求的总字节数 | 关闭 |
 | DELTA-O13-D | 源站响应正文的长度 | 开放，稍后处理 |
 | DELTA-O13-E | 错误响应的长度 | 开放，稍后处理 |
 
@@ -201,7 +201,26 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 
 依据是 IV-O600 的方法（[`iv-xv.md`](iv-xv.md#o600)）：按长度读的正文，读取的对应根本不需要计数的上限。`WireLen.v`、`BodyCount.v` 移到 `implementations/lifecycle/`，供本库与 IV 共用，内容没有改动。`PartRead.Goes_on` 的第二部分由“长度能计数”改为“没有按分块读”，使用它的定理都已重新证明。“没有按分块读”不是新的前提，它由源站角色的执行规则推出（`NgxReadsAs.phases_origin`）。
 
-`ReuseAgree.Domain` 与 `ClientRun.Domain_w` 的写法没有改，但它们引用的源站少了一个条件，所以执行域变宽。DELTA-II-B 至 III-B 的定理和 `WholeSafe.whole_safe` 的文字不变，适用的执行更多。
+`ReuseAgree.Domain` 与 `ClientRun.Domain_w` 引用的源站少了一个条件，原来的执行仍在域内。DELTA-II-B 至 III-B 的定理和 `WholeSafe.whole_safe` 的文字不变。
+
+### O13-B 与 O13-C 怎样消除的
+
+`ReqAgree.Reach` 原来要求一条上游连接上全部请求的总字节数不超过 `MAXOFF - 9`，`ClientRun.Domain_w` 对客户端发出的全部字节有同样的要求。两个条件都已删去，也没有换成别的条件。`Reach` 现在只说客户端的请求能被转发（`ReqMade.InDomain`），`Domain_w` 就是 `ReuseAgree.Domain`。
+
+原来的条件来自 IVLife 对任意请求的读取定理。那些定理也包括分块正文，而第 $n$ 个请求的位置依赖它前面的全部请求，所以上限落在整条连接上。
+
+| 步骤 | 结论 | 定理 |
+| --- | --- | --- |
+| 1 | 上限改为逐个请求提出，并且只对按分块读的请求提出：`BodyCount.Fits` 说这个请求没有按分块读，或者从它开始的字节数在范围内 | `BodyCount.whole_fit`、`BodyCount.accepted_fit`、`BodyCount.partial_fit` |
+| 2 | 请求的起点、终点、个数与内容只需要第 1 步的条件 | `BodyCount.begins_at`、`BodyCount.lives_le`、`BodyCount.life_ends`、`BodyCount.life_holds` |
+| 3 | 源站与代理的每个执行都满足它：移交给处理函数的请求都按长度读。这由角色的执行规则推出，不是执行域的前提 | `NgxReadsAs.frames_origin`、`NgxReadsAs.fitting_origin`、`FrontReads.fitting_proxy` |
+| 4 | 代理把正文长度写成十进制，需要长度小于 $10^{64}$。请求保存的长度来自 `ngx_atoof` 或者初值 $-1$，所以小于 $2^{63}$ | `PxReads.cl_step`、`PxReads.px_cl` |
+
+- **已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。** `WholeSafe.whole_safe` 的文字没有改，改变的是它引用的执行域。
+- 删除前的定义原样保留在 `implementations/pair/WholeBefore.v`（DELTA-F25）：`WholeBefore.Reach_before_O13B` 与 `WholeBefore.Domain_w_before_O13BC` 带有两个上限，`WholeBefore.domain_before_included` 证明旧域推出新域，`WholeBefore.whole_safe_before_O13BC` 由现在的 `whole_safe` 得到旧域上的安全结论。`ClientRun.domain_was` 只涉及客户端的上限，因为它引用的 `Domain` 已经是新的。
+- 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。以后代理接受分块的客户端请求时，上限只对这样的请求出现；要连它也去掉，须先在分块调用者的步骤 `SpecBodyCaller.KStep` 中写进 `ngx_http_parse_chunked` 对块长度的末尾检查。
+- 没有构造旧域之外、新域之内的执行。
+- `BodyCount.Fits` 对按分块读的请求约束的是从这个请求开始的整个剩余字节串，不是这个请求自身的长度。
 
 ### 还留下的上限
 
@@ -209,7 +228,3 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 | --- | --- | --- | --- |
 | O13-D | 源站响应正文小于 $2^{63}$（`RespAgree.sized_step`） | `NgxOrigin.resp_ok` 对长度没有限制，而 nginx 用 `off_t` 保存它（`headers_out.content_length_n`），写不出更大的长度。`RespAgree.sized_all` 证明一个方向：源站的一步或者满足 `sized_step`，或者给出长度达到 $2^{63}$ 的响应。没有证明后一种步骤一定不满足 `sized_step` | 把 `off_t` 写进源站的角色模型。这是角色模型的事实，不能由现有模型推出 |
 | O13-E | 错误响应的长度（`RefusedReads.Paged`） | 与 O13-D 相同（DELTA-F18） | 同上，或者由错误页的生成规则推出 |
-| O13-B | 一条上游连接上请求的总字节数（`ReqAgree.Reach`） | 来自 IVLife 对任意请求的读取定理。那些定理也包括分块正文，而分块调用者的步骤 `SpecBodyCaller.KStep` 没有写进 `ngx_http_parse_chunked` 对块长度的末尾检查（大于 `MAXOFF - 9` 就报错），所以用总字节数代替 | 代理写给源站的请求都按长度定界，预期不需要它。要先把 `NgxPlace`、`NgxSpans` 等定理改为对按长度读的请求不带上限，还没有做 |
-| O13-C | 客户端发出的总字节数（`ClientRun.Domain_w`） | 与 O13-B 相同，但属于对输入的限制 | 与 O13-B 相同；如果以后允许客户端发分块请求，还要在分块调用者的步骤里加上末尾检查 |
-
-后两项中“为什么还在”是对定义与证明的核对，没有写成定理。

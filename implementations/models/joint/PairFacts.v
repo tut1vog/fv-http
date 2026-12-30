@@ -378,7 +378,7 @@ Lemma lives_got j i l : Dom j -> nth_error (D.s_lives (jo_or j)) i = Some l -> e
 Proof.
   intros (J & Rc) El. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ Jj) as (z & Ew). cbn [jo_px jo_or] in *. unfold end_of.
   destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
-  pose proof (origin_place V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z R2 Ew i l El) as P. pose proof (origin_got V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os (proj2 Rc) _ z R2 Ew i l El) as G.
+  pose proof (origin_place V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os _ z R2 Ew i l El) as P. pose proof (origin_got V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf _ qs Os _ z R2 Ew i l El) as G.
   apply (f_equal snd) in P. cbn [snd] in P. cbn [D.cd_mem] in *. unfold ocd, cd in *. cbn [D.cd_mem] in *. lia.
 Qed.
 Lemma asked_text j i a : Dom j -> nth_error (asked (jo_px j)) i = Some a -> 0 < len (X.a_text a).

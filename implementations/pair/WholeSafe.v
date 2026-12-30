@@ -75,9 +75,9 @@ Theorem whole_right k i a z g fin : k <= M -> csays k (Got to_client i a z g fin
   forall u m, jsays (w_j (h k)) (Source i u m) -> u = 0 /\ PairCause.Cause cd1 cd2 hostv (w_j (h k)) i m j /\ exists b, jsays (w_j (h k)) (Got from_client j b (b + len (text_at x)) Complete true) /\ b = snd x.
 Proof.
   intros K C. pose proof (Dk k K) as Dn. pose proof (Jo k K) as Jn. destruct (took_is c cd1 cd2 hostv _ Jn Dn (Rk k K) _ _ _ _ _ C) as (e & Ee & _ & _ & _ & _ & _ & _ & Pr). destruct (proxy_put cd1 cd2 hostv (h k) i e Ee) as (P & A).
-  destruct (PairCover.response_asked cd1 cd2 hostv Free [] Ct1 Ct2 (w_j (h k)) Down i _ _ _ _ (proj1 Dn) P) as (n & q & z' & g' & A' & Gt & _). assert (n = D.e_no e) as -> by (unfold PairFacts.jsays in A, A'; cbn [says] in A, A'; congruence).
+  destruct (PairCover.response_asked cd1 cd2 hostv Free [] Ct1 Ct2 (w_j (h k)) Down i _ _ _ _ Dn P) as (n & q & z' & g' & A' & Gt & _). assert (n = D.e_no e) as -> by (unfold PairFacts.jsays in A, A'; cbn [says] in A, A'; congruence).
   destruct (asked_is cd1 cd2 hostv Ct1 _ Jn Dn _ _ _ _ _ Gt) as (x & Ei & -> & L1 & L2 & _). exists (D.e_no e), x. split; [exact Pr|]. split; [exact Ei|]. split; [exact A|]. split; [exists z', g'; auto|].
-  intros u m S. destruct (PairCause.passed_cause cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex _ i u m (proj1 Dn) S) as (-> & n & Ca). pose proof (PairCause.cu_for _ _ _ _ _ _ _ Ca) as A2. assert (n = D.e_no e) as -> by (unfold PairFacts.jsays in A, A2; cbn [says] in A, A2; congruence).
+  intros u m S. destruct (PairCause.passed_cause cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex _ i u m Dn S) as (-> & n & Ca). pose proof (PairCause.cu_for _ _ _ _ _ _ _ Ca) as A2. assert (n = D.e_no e) as -> by (unfold PairFacts.jsays in A, A2; cbn [says] in A, A2; congruence).
   split; [reflexivity|]. split; [exact Ca|]. destruct (PairCause.cu_client _ _ _ _ _ _ _ Ca) as (a1 & z1 & a0 & z0 & As & _). pose proof (PairCause.as_client _ _ _ _ _ _ _ _ _ _ As) as Gw. destruct (asked_is cd1 cd2 hostv Ct1 _ Jn Dn _ _ _ _ _ Gw) as (x' & Ei' & -> & _ & _ & _ & _ & W). assert (x' = x) as -> by congruence. rewrite (W eq_refl) in Gw. eauto.
 Qed.
 (** IV1226 *)
@@ -169,7 +169,7 @@ Lemma put_c k i x : k <= M -> nth_error (starts_of (w_t (h k))) i = Some x -> G 
 Proof. exact (put_client c cd1 cd2 hostv h M k i x). Qed.
 Lemma in_down k n : F k (Written to_client n) -> forall p, p < n -> exists a z, Did G (TRDesync.Put to_client a z TRDesync.Open_) /\ a <= p < z.
 Proof.
-  intros W p L. destruct (PairSafe.pair_seen cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj (proj1 Do) k (Written to_client n) W ltac:(discriminate) p L) as (a & z & A & B). exists a, z. split; [exact (did_into _ A)|exact B].
+  intros W p L. destruct (PairSafe.pair_seen cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj Do k (Written to_client n) W ltac:(discriminate) p L) as (a & z & A & B). exists a, z. split; [exact (did_into _ A)|exact B].
 Qed.
 Lemma got_c k i a z g fin : k <= M -> csays k (Got to_client i a z g fin) -> a < z /\ exists j, csays k (Paired Down i j).
 Proof. intros K C. destruct (took_is c cd1 cd2 hostv _ (Jo k K) (Dk k K) (Rk k K) _ _ _ _ _ C) as (e & _ & _ & _ & L & _ & _ & _ & P). eauto. Qed.
@@ -207,5 +207,5 @@ Proof.
 Qed.
 (** IV1227 *)
 Theorem whole_seen k f : G k f -> (F k f /\ PairCover.Shown cd1 cd2 hostv (fun k => w_j (h k)) M k f) \/ (csays k f /\ Shown_c k f).
-Proof. intros (K & [J|C]); [left|right; split; [exact C|exact (client_shown k f K C)]]. split; [split; [exact K|exact J]|]. exact (PairSafe.pair_seen cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj (proj1 Do) k f (conj K J)). Qed.
+Proof. intros (K & [J|C]); [left|right; split; [exact C|exact (client_shown k f K C)]]. split; [split; [exact K|exact J]|]. exact (PairSafe.pair_seen cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj Do k f (conj K J)). Qed.
 End WHOLE.

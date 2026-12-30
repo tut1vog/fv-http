@@ -151,7 +151,7 @@
 
 因此本阶段的映射对**上游连接**是双方的，对**下游连接**只有代理一方。对下游连接的失步判断需要客户端，本阶段没有。
 
-**DELTA-O23 只在限定域内关闭。** IV-XV（[`iv-xv.md`](iv-xv.md)）在 `implementations/pair/` 中加入了独立的 HF 协议客户端，由它自己的执行得到下游的消息边界、响应读取与归属，并证明整条链路没有 SD 2.0 的失步（`WholeSafe.whole_safe`）。这个域是 `ClientRun.Domain_w`：`ReuseAgree.Domain` 加上客户端发出的字节数上限。组合的步骤不再以代理的正文计数为条件（IV-O600，已关闭）。域外的客户端行为仍没有模型，例如不合协议的客户端、多条客户端连接（DELTA-O35）；具体浏览器或客户端库的默认行为也没有。
+**DELTA-O23 只在限定域内关闭。** IV-XV（[`iv-xv.md`](iv-xv.md)）在 `implementations/pair/` 中加入了独立的 HF 协议客户端，由它自己的执行得到下游的消息边界、响应读取与归属，并证明整条链路没有 SD 2.0 的失步（`WholeSafe.whole_safe`）。这个域是 `ClientRun.Domain_w`：现在就是 `ReuseAgree.Domain`。IV-XV 冻结时它还带有客户端发出的字节数上限，组合的步骤还以代理的正文计数不溢出为条件，两者都已消除（DELTA-O13-C、IV-O600）。域外的客户端行为仍没有模型，例如不合协议的客户端、多条客户端连接（DELTA-O35）；具体浏览器或客户端库的默认行为也没有。
 
 <a id="delta40"></a>
 ## 九、验收与 IV 交接（DELTA40）
