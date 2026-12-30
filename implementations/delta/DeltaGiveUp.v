@@ -1,4 +1,4 @@
-(** * IV1021 (file DeltaGiveUp): a request that its sender gave up
+(** * IV-R6 (file DeltaGiveUp): a request that its sender gave up
 
     [DeltaHalf] says of a response that its sender closed before the end of
     it: it is broken there.  Of a request it says only how far it went

@@ -1,4 +1,4 @@
-(** * IV1017 (file DeltaReuse): what a pair of implementations has to show
+(** * IV-R2 (file DeltaReuse): what a pair of implementations has to show
 
     [no_desync_any]: whatever two implementations are behind one client, let
     [F k f] be the facts that are read from their states and [Pt] the

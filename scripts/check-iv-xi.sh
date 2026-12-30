@@ -39,7 +39,7 @@
 #   DeltaReuse, DeltaGiveUp, DeltaNoDesync and its witness besides the two above.  The
 #   final theorem DeltaNoDesync.haproxy_nginx_sd2_no_desync uses no verdict of
 #   IV-X, not TRSecure.Secure_b, and nothing of the other route (nine_facts);
-# - IV-XIV (docs/iv-xiv-a.md): the theorems for any pair of implementations
+# - IV-R1 to IV-R6 (docs/iv-pair-reuse.md): the theorems for any pair of implementations
 #   (DeltaReuse.no_desync_any, DeltaGiveUp.no_desync_up) use no constant of an implementation;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
