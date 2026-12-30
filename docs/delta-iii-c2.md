@@ -46,7 +46,7 @@
 
 源站的规则只约束它生成时的那个响应；文本相同的其他合法响应也受约束，因为相同的文本给出相同的正文长度（`BodyPair.text_length`）。
 
-第二条仍然用到 `ChunkPass.Sent`，不是只由可达推出：它用来排除源站对 HTTP/0.9 形式的请求的回答（`NgxRefuse.LNine`）。那种回答没有头部，模型允许它是任意字节，碰巧读作一个更长的响应也不排除。代理写出的请求总带版本，但由 HTTP/0.9 形式的客户端请求产生的那些还没有证明（DELTA-O38）。`ChunkPass.Sent` 本来就是执行域的条件，所以删去 `Counted` 没有换来新的条件。
+第二条仍然用到 `ChunkPass.Sent`，不是只由可达推出：它用来排除源站对 HTTP/0.9 形式的请求的回答（`NgxRefuse.LNine`）。那种回答没有头部，模型允许它是任意字节，碰巧读作一个更长的响应也不排除。代理写出的请求总带版本，但由 HTTP/0.9 形式的客户端请求产生的那些还没有证明（DELTA-O38）。`ChunkPass.Sent` 本来就是执行域的条件，所以删去 `Counted` 没有换来新的条件。只由可达推出 `Counted` 仍未证明，留到 DELTA-O38 再审。
 
 **没有关于连接总字节数的条件。** DELTA-O13-B、O13-C 为定长请求去掉了它，这里对两个方向同样去掉，包括分块的请求。按长度读的正文，长度的范围由 nginx 的读取给出（`ChunkPass.held_length`）；由分块正文得到的长度是各块之和，模型对它没有上限，所以留下逐请求的条件。真实的 nginx 用 `off_t` 累计它，默认配置还会拒绝超过 1 MiB 的正文，但拒绝在模型中是允许，不是必然（DELTA-O37）。
 
@@ -209,7 +209,7 @@
 | --- | --- |
 | DELTA-O13 | 来自分块的正文，内容长度的上限。连接的总字节数没有上限 |
 | DELTA-O14 | 送往上游的请求，头部能由严格的发送方写出 |
-| DELTA-O38 | 由 HTTP/0.9 形式的请求产生的上游请求 |
+| DELTA-O38 | 由 HTTP/0.9 形式的请求产生的上游请求；包括不用 `ChunkPass.Sent`、只由可达推出 `BodyPair.Counted` |
 | DELTA-O37 | 拒绝的条件只有阅读依据，模型说的是允许，不是必然 |
 | DELTA-O9、O35 | 其他上游连接、多条客户端连接与连接池 |
 
@@ -220,7 +220,7 @@
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
 | DELTA-F27 | `delta-iii-c.md` 第五节仍写 `ChunkPass.body_agree` 不需要代理的函数合同，与接入 O13-B、O13-C 之后的陈述不符 | 已改正，两条定理的陈述已重新核对 |
-| DELTA-F30 | O13-D、O13-E 把响应长度写进源站的规则之后，由可达性推出 `BodyPair.Counted`，从执行域中删去它 | 完成：`BodyPair.body_counted`，见第一节；DELTA-O13-D、O13-E 随之关闭 |
+| DELTA-F30 | O13-D、O13-E 把响应长度写进源站的规则之后，由可达与 `ChunkPass.Sent` 推出 `BodyPair.Counted`，从执行域中删去它 | 用户验收通过（2026-12-30）：`BodyPair.body_counted`，见第一节；DELTA-O13-D、O13-E 批准关闭，DELTA-O38、O40 保持开放 |
 | DELTA-F31 | 用不依赖总字节数的接受对应（PR 1052）消除 `BodyCount.Fits` 与 `ChunkPass.Countable` | 完成：两个条件都已删去，没有换成别的条件，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13) |
 
 ### 给 IV 的统一接口
