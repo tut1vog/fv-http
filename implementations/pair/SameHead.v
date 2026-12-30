@@ -29,6 +29,7 @@ From DMCommon Require Import Facts Compose Hist CommFacts.
 From DMNginx Require Import NgxSide NgxOrigin NgxFacts.
 From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
 From DMJoint Require RespHead PassOn.
+From DMJoint Require Import RespAgree.
 From IVPair Require Import ConnDrawn TakenFrom.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -140,4 +141,31 @@ Proof.
     + exists r'. split; [apply snoc_at|]. split; [exact Bg|]. split; [|exists []; exact Nx]. intros a H. unfold Holds, rd_to in *. rewrite Op in H. rewrite Bg. destruct En as [-> | ->]; lia.
   - exists r. split; [exact E|]. split; [reflexivity|]. split; [|exists []; exact Nx]. intros a H. unfold Holds, rd_to in *. destruct (ends_at _ _ _ Al E) as (e & X). rewrite X in *. exact H.
 Qed.
+Lemma resp_step p p' : Pstep p p' -> (exists x, s_resp (p_n p') = s_resp (p_n p) ++ x) \/ exists E e e' x, s_resp (p_n p) = E ++ [e] /\ s_resp (p_n p') = E ++ [e'] /\ e_text e' = e_text e ++ x.
+Proof.
+  assert (An : forall h b u n n', answer h b u n n' -> exists x, s_resp n' = s_resp n ++ x) by (intros h b u n n' A; destruct A; cbn; eauto).
+  assert (Pc : forall x u n n', piece x u n n' -> exists E e e' z, s_resp n = E ++ [e] /\ s_resp n' = E ++ [e'] /\ e_text e' = e_text e ++ z) by (intros x u n n' A; destruct A; cbn; do 4 eexists; split; [reflexivity|split; reflexivity]).
+  intros S. destruct S; cbn [p_n]; try (left; exists []; symmetry; apply app_nil_r);
+    try (match goal with O : own _ _ |- _ => destruct O as (h0 & b0 & m0 & r0 & A & _); left; exact (An _ _ _ _ _ A) end).
+  - left. match goal with O : side _ _ _ |- _ => destruct O; cbn [s_resp]; eauto; exists []; symmetry; apply app_nil_r end.
+  - left. eapply An. eassumption.
+  - cbv zeta in H1. destruct (over f'); [right; exact (Pc _ _ _ _ H1)|]. destruct H1 as [(_ & ->)|(_ & P)]; [left; exists []; symmetry; apply app_nil_r|right; exact (Pc _ _ _ _ P)].
+  - right. exact (Pc _ _ _ _ H1).
+  - right. exact (Pc _ _ _ _ H0).
+Qed.
+Lemma in_resp_step p p' j a : Pstep p p' -> In_resp (p_n p) j a -> In_resp (p_n p') j a.
+Proof.
+  unfold In_resp. intros S (L & B). destruct (resp_step _ _ S) as [(x & ->)|(E & e & e' & x & Q & -> & T)].
+  - rewrite length_app, !upto_more by lia. split; [lia|exact B].
+  - rewrite Q in *. rewrite length_app in *. cbn [length] in *. split; [exact L|]. destruct (Nat.eq_dec j (length E)) as [->|Ne]; [|rewrite !upto_more in * by lia; exact B].
+    rewrite (upto_next _ _ e (snoc_at _ _)) in B. rewrite (upto_next _ _ e' (snoc_at _ _)), T, length_app. rewrite !upto_more in * by lia. lia.
+Qed.
+Lemma in_resp_one n j j' a : In_resp n j a -> In_resp n j' a -> j = j'.
+Proof.
+  unfold In_resp. intros (L & B) (L' & B'). assert (Mo : forall i i', i <= i' -> upto (s_resp n) i <= upto (s_resp n) i').
+  { intros i i' Le. unfold upto. rewrite <- (firstn_skipn i (firstn i' (s_resp n))), firstn_firstn, Nat.min_l by exact Le. rewrite texts_app, length_app. lia. }
+  destruct (Nat.lt_trichotomy j j') as [Q|[Q|Q]]; [pose proof (Mo (S j) j' Q)|exact Q|pose proof (Mo (S j') j Q)]; lia.
+Qed.
+Lemma src_one p i q q' : Prun p -> In (i, Some q) (p_src p) -> In (i, Some q') (p_src p) -> q = q'.
+Proof. intros R I I'. pose proof (fst_unique _ _ _ _ (so_nd _ _ _ (proj1 (px_src _ _ _ R))) I I') as E. congruence. Qed.
 End PROXY.
