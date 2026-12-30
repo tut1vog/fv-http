@@ -282,3 +282,191 @@ Proof.
   rewrite Eu, heard_app. apply in_or_app. left.
   rewrite <- Es. exact (nth_error_In _ _ N).
 Qed.
+
+(** ** What the duty asks of the executions that have declarations (F373)
+
+    [Settled] is not only a sieve.  Every execution this line has built as
+    a connection satisfies it, because [HSH3Core.Can_end] - the premise
+    [HSH3Core.lift_ends] already asks of each act - is exactly the duty at
+    the final state, and the acts leave the state as it is. *)
+
+Lemma acts_done_in l : forall u1 who i t2,
+  acts l = u1 ++ CDone who i :: t2 -> In (who, i) l.
+Proof.
+  induction l as [|[w j] l IH]; intros u1 who i t2 E.
+  - destruct u1; discriminate E.
+  - destruct u1 as [|a0 [|a1 u1]]; cbn in E.
+    + discriminate E.
+    + inversion E; subst. now left.
+    + injection E as <- <- E. right. exact (IH _ _ _ _ E).
+Qed.
+
+Lemma acts_prefix_run s l : forall c u1 rest,
+  CRun c s -> Forall (Can_end s) l -> acts l = u1 ++ rest -> CRun (c ++ u1) s.
+Proof.
+  induction l as [|[w j] l IH]; intros c u1 rest R F E.
+  - destruct u1; [now rewrite app_nil_r|discriminate E].
+  - inversion F as [|? ? Ca Fl]; subst.
+    destruct u1 as [|a0 [|a1 u1]]; cbn in E.
+    + now rewrite app_nil_r.
+    + injection E as <- _. destruct Ca as (L & St & Fi & To).
+      exact (CR_step _ _ _ _ R (CS_end _ _ _ L St Fi To)).
+    + injection E as <- <- E.
+      replace (c ++ CEnd w j :: CDone w j :: u1)
+        with ((c ++ [CEnd w j; CDone w j]) ++ u1)
+        by (rewrite <- app_assoc; reflexivity).
+      exact (IH _ _ _ (act_run _ _ _ _ R Ca) Fl E).
+Qed.
+
+Theorem lift_settled t s l : XRun t s -> Forall (Can_end s) l ->
+  Settled (map CX t ++ acts l).
+Proof.
+  intros R F who i t1 t2 E.
+  destruct (app_split_at (CDone who i) (map CX t) _ _ _ E) as [(u2 & Eu)|(u1 & -> & Eu)].
+  - exfalso. exact (cx_no_done t who i t1 u2 (eq_sym Eu)).
+  - exists s. split.
+    + exact (acts_prefix_run s l (map CX t) u1 (CDone who i :: t2)
+               (proj1 (xrun_c _ _ R)) F Eu).
+    + pose proof (proj1 (Forall_forall _ _) F (who, i) (acts_done_in l u1 who i t2 Eu))
+        as (L & St & Fi & To).
+      split; [exact St|split; [exact Fi|exact To]].
+Qed.
+
+Theorem fit_settled : Settled fit_c.
+Proof.
+  destruct (xgo ist0 fit_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  unfold fit_c. apply (lift_settled fit_t s fit_acts); [exact (xgo_ok _ _ G)|].
+  vm_compute in G. injection G as <-.
+  repeat (apply Forall_cons; [now vm_compute|]). apply Forall_nil.
+Qed.
+
+Theorem mix_settled : Settled mix_c.
+Proof.
+  destruct (xgo ist0 mix_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  unfold mix_c. apply (lift_settled mix_t s mix_acts); [exact (xgo_ok _ _ G)|].
+  vm_compute in G. injection G as <-.
+  repeat (apply Forall_cons; [now vm_compute|]). apply Forall_nil.
+Qed.
+
+(** ** The duty without the bookkeeping: a declaration and no [CEnd] *)
+
+Lemma cx_no_end t who i : ~ In (CEnd who i) (map CX t).
+Proof. intros I. apply in_map_iff in I as (x & E & _). discriminate E. Qed.
+
+Definition bare_c : list cev := map CX fit_t ++ [CDone AtServer 0].
+
+Theorem bare_run : exists s, CRun bare_c s /\ xs bare_c = fit_t.
+Proof.
+  destruct (xgo ist0 fit_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  assert (R : XRun fit_t s) by exact (xgo_ok _ _ G).
+  assert (L : x_live s AtServer = true) by (vm_compute in G; injection G as <-; reflexivity).
+  exists s. split.
+  - exact (CR_step _ _ _ _ (proj1 (xrun_c _ _ R)) (CS_done _ _ _ L)).
+  - unfold bare_c. rewrite xs_app. cbn [xs flat_map].
+    rewrite app_nil_r. exact (proj2 (xrun_c _ _ R)).
+Qed.
+
+Theorem bare_settled : Settled bare_c.
+Proof.
+  destruct (xgo ist0 fit_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  assert (R : XRun fit_t s) by exact (xgo_ok _ _ G).
+  assert (C : Can_end s (AtServer, 0)) by (vm_compute in G; injection G as <-; now vm_compute).
+  intros who i t1 t2 E.
+  destruct (app_split_at (CDone who i) (map CX fit_t) _ _ _ E) as [(u2 & Eu)|(u1 & -> & Eu)].
+  - exfalso. exact (cx_no_done fit_t who i t1 u2 (eq_sym Eu)).
+  - destruct u1 as [|a0 u1]; cbn in Eu; [|destruct u1; discriminate Eu].
+    injection Eu as <- <- <-. destruct C as (L & St & Fi & To).
+    exists s. rewrite app_nil_r. split; [exact (proj1 (xrun_c _ _ R))|].
+    split; [exact St|split; [exact Fi|exact To]].
+Qed.
+
+Theorem bare_not_prompted : ~ Prompted bare_c.
+Proof.
+  intros P. exact (cx_no_end fit_t AtServer 0 (P AtServer 0 (map CX fit_t) [] eq_refl)).
+Qed.
+
+(** ** And the other way: prompted, and not settled (F372, F373)
+
+    [HFXH3Free.XS_stop] asks only that the side be alive, so a stop may be
+    sent after the lane is over and taken whole.  The declaration is then
+    prompted - its [CEnd] is there, and was grounded when it was made -
+    while [Settled] fails at the declaration, because it reads [x_stop] at
+    that later moment.  RFC 9000 section 3.5 is about this very case: a
+    STOP_SENDING carries no promise about what arrived before it, so a stop
+    after the whole message was delivered takes nothing back.  The two
+    conditions are therefore not comparable, and what HS675 removes is the
+    bookkeeping form of the premise, not the premise's strength. *)
+
+Definition stopped_c : list cev :=
+  map CX fit_t ++ [CEnd AtServer 0; CX (XStop AtServer 0); CDone AtServer 0].
+Definition stopped_t : list xev := fit_t ++ [XStop AtServer 0].
+
+Theorem stopped_run : exists s, CRun stopped_c s /\ xs stopped_c = stopped_t.
+Proof.
+  destruct (xgo ist0 stopped_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  destruct (xgo ist0 fit_t) as [s0|] eqn:G0; [|vm_compute in G0; discriminate G0].
+  assert (R0 : XRun fit_t s0) by exact (xgo_ok _ _ G0).
+  assert (C : Can_end s0 (AtServer, 0)) by (vm_compute in G0; injection G0 as <-; now vm_compute).
+  destruct C as (L & St & Fi & To).
+  assert (S1 : XStep s0 (XStop AtServer 0) s).
+  { assert (R : XRun stopped_t s) by exact (xgo_ok _ _ G).
+    unfold stopped_t in R. destruct (xrun_last _ _ _ R) as (s1 & R1 & S1).
+    rewrite (xrun_det _ _ _ R1 R0) in S1. exact S1. }
+  assert (L2 : x_live s AtServer = true) by (inversion S1; subst; cbn; exact L).
+  exists s. split.
+  - replace (map CX fit_t ++ [CEnd AtServer 0; CX (XStop AtServer 0); CDone AtServer 0])
+      with (((map CX fit_t ++ [CEnd AtServer 0]) ++ [CX (XStop AtServer 0)])
+              ++ [CDone AtServer 0])
+      by (rewrite <- !app_assoc; reflexivity).
+    refine (CR_step _ _ _ _ (CR_step _ _ _ _ (CR_step _ _ _ _
+      (proj1 (xrun_c _ _ R0)) (CS_end _ _ _ L St Fi To)) (CS_x _ _ _ S1)) (CS_done _ _ _ L2)).
+  - unfold stopped_c, stopped_t. rewrite xs_app. cbn [xs flat_map].
+    rewrite app_nil_r. now rewrite (proj2 (xrun_c _ _ R0)).
+Qed.
+
+Lemma stopped_prefix_no_done who i :
+  ~ In (CDone who i) (map CX fit_t ++ [CEnd AtServer 0; CX (XStop AtServer 0)]).
+Proof.
+  intros I. apply in_app_or in I as [I|[E|[E|[]]]].
+  - apply in_map_iff in I as (x & Ex & _). discriminate Ex.
+  - discriminate E.
+  - discriminate E.
+Qed.
+
+Theorem stopped_prompted : Prompted stopped_c.
+Proof.
+  intros who i t1 t2 E.
+  destruct (app_split_at (CDone who i)
+              (map CX fit_t ++ [CEnd AtServer 0; CX (XStop AtServer 0)])
+              [CDone AtServer 0] t1 t2
+              ltac:(unfold stopped_c in E; rewrite <- app_assoc; exact E))
+    as [(u2 & Eu)|(u1 & -> & Eu)].
+  - exfalso. apply (stopped_prefix_no_done who i). rewrite <- Eu. apply in_elt.
+  - destruct u1 as [|a0 u1]; cbn in Eu; [|destruct u1; discriminate Eu].
+    injection Eu as <- <- <-. rewrite app_nil_r.
+    apply in_or_app. right. now left.
+Qed.
+
+Theorem stopped_not_settled : ~ Settled stopped_c.
+Proof.
+  intros S.
+  destruct (S AtServer 0 (map CX fit_t ++ [CEnd AtServer 0; CX (XStop AtServer 0)]) []
+    ltac:(unfold stopped_c; rewrite <- app_assoc; reflexivity)) as (s1 & R1 & St & _).
+  destruct (xgo ist0 stopped_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  assert (R : XRun stopped_t s) by exact (xgo_ok _ _ G).
+  assert (Ex : xs (map CX fit_t ++ [CEnd AtServer 0; CX (XStop AtServer 0)]) = stopped_t).
+  { unfold stopped_t. rewrite xs_app. cbn [xs flat_map]. rewrite app_nil_r.
+    destruct (xgo ist0 fit_t) as [s0|] eqn:G0; [|vm_compute in G0; discriminate G0].
+    now rewrite (proj2 (xrun_c _ _ (xgo_ok _ _ G0))). }
+  pose proof (crun_x _ _ R1) as X1. rewrite Ex in X1.
+  rewrite (xrun_det _ _ _ X1 R) in St.
+  vm_compute in G. injection G as <-. vm_compute in St. discriminate St.
+Qed.
+
+(** So [Settled] is a candidate compliance condition with a protocol
+    reading, not a proven consequence of the standard: the first two parts
+    are RFC 9000 section 3.2's two states - all data received, and all data
+    delivered to the application - while the third is this line's own, and
+    the four notions it touches (HF's [XStop], QUIC's STOP_SENDING, an
+    application that gives up reading, and a stop after the whole message
+    was delivered) are not yet told apart in the model. *)

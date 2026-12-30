@@ -355,7 +355,7 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 <!-- entry results-main 1944 -->
 ### HS675：`Prompted` 换成协议义务，`In_turn` 要的是读取（F363）
 
-见 [`hs-vi-c-h3turn-v1.md`](hs-vi-c-h3turn-v1.md)。YES 判定剩下的两项前提，本轮处理掉一项。连接层的两个声明里只有 `CEnd` 有自己的前提（`HFXH3End.CStep` 的 `CS_end` 要求该 lane 已结束、未被叫停、并被整条取走），`CDone` 只要求这一侧还活着，所以 `HFXH3End.Prompted` 的作用就是借前者给后者加内容：`HSH3Turn.prompted_drained` 说 `Prompted` 下每个 `CDone` 处该 lane 都已 `HFXH3End.Drained`。把这条义务单独写成 `HSH3Turn.Settled`（不提 `CEnd`），再用 `HSH3Turn.promptly` 在每个 `CDone` 前补一个 `CEnd`，就有 `HSH3Turn.settled_promptly`（运行保持）、`HSH3Turn.promptly_xs`（投影一字不差）、`HSH3Turn.promptly_prompted`，而提取看不出差别（`HSH3Turn.full3_promptly`、`HSH3Turn.in_turn_promptly`、`HSH3Turn.deeds_promptly`、`HSH3Turn.took3_promptly`、`HSH3Turn.unsent3_promptly`）。于是 **`HSH3Turn.settled_no_desync`：`xs c = t` ＋ `HFXH3End.CRun` ＋ `HSH3Fit.H3Fit` ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ `~ Desync3 c`，`Prompted` 这一项前提消除**。`HSH3Turn.part_early_not_settled` 说这条义务不是空的：HS672 的提前声明执行不满足它。`TRConn3.In_turn` 本轮没有消除，但证清了内容——它要的是**读取**而不是**到达**（`TRConn3.Asked_by` 只看 `HFXH3Free.heard`，而 `heard` 只由 `XRead` 填充），并且 `HSH3Turn.unasked_undelivered` 说域内的违反必然是「服务器没有解码过这条请求就作答」（依据 `HSH3Src.delivery_source`）。
+见 [`hs-vi-c-h3turn-v1.md`](hs-vi-c-h3turn-v1.md)。YES 判定剩下的两项前提，本轮处理掉一项。连接层的两个声明里只有 `CEnd` 有自己的前提（`HFXH3End.CStep` 的 `CS_end` 要求该 lane 已结束、未被叫停、并被整条取走），`CDone` 只要求这一侧还活着，所以 `HFXH3End.Prompted` 的作用就是借前者给后者加内容：`HSH3Turn.prompted_drained` 说 `Prompted` 下每个 `CDone` 处该 lane 都已 `HFXH3End.Drained`。把这条义务单独写成 `HSH3Turn.Settled`（不提 `CEnd`），再用 `HSH3Turn.promptly` 在每个 `CDone` 前补一个 `CEnd`，就有 `HSH3Turn.settled_promptly`（运行保持）、`HSH3Turn.promptly_xs`（投影一字不差）、`HSH3Turn.promptly_prompted`，而提取看不出差别（`HSH3Turn.full3_promptly`、`HSH3Turn.in_turn_promptly`、`HSH3Turn.deeds_promptly`、`HSH3Turn.took3_promptly`、`HSH3Turn.unsent3_promptly`）。于是 **`HSH3Turn.settled_no_desync`：`xs c = t` ＋ `HFXH3End.CRun` ＋ `HSH3Fit.H3Fit` ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ `~ Desync3 c`，`Prompted` 的记账形式消除**。`HSH3Turn.lift_settled` 给出正面的一边（`HSH3Turn.fit_settled`、`HSH3Turn.mix_settled`：HS660 与 HS663 的执行都满足），`HSH3Turn.part_early_not_settled` 给出排除的一边。**两个条件互不蕴含**：`HSH3Turn.bare_c` 满足 `Settled` 而不满足 `Prompted`，`HSH3Turn.stopped_c` 反过来（`XS_stop` 只要求存活，所以消息交付完毕之后仍可合法地叫停，`Settled` 的 `x_stop` 那一项就失败）。所以消除的是记账形式，**不是无条件放宽执行域**（F373）。`TRConn3.In_turn` 本轮没有消除，但证清了内容——它要的是**读取**而不是**到达**（`TRConn3.Asked_by` 只看 `HFXH3Free.heard`，而 `heard` 只由 `XRead` 填充），并且 `HSH3Turn.unasked_undelivered` 说域内的违反必然是「服务器没有解码过这条请求就作答」（依据 `HSH3Src.delivery_source`）。
 
 <!-- entry results-main 1956 -->
 ### HS681：合规域里一条没读就作答的执行
@@ -2702,8 +2702,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - **HS673 之后仍缺的几项**：**尚未证明冻结 SD 2.0 的五项核心本身有缺陷**，证到的是「投影不足以看出来源」——存在两条 G10 执行，投影相同、来源不同而提取出的事实相同。要严格证明「当前投影不足以判定这类事务失步」，还需要一个不只依赖投影的独立失步判定，并证它在这两条执行上取不同值；SD 2.0 一侧还没有这样的定义，所以这一步未做，冻结定义按用户裁决保持不变（`TRConn3.Unasked_at` 与五项核心一字未动）。**`HSH3Made.ahead_c` 已被证明不在合规域**（`HSH3Made.ahead_not_in_domain`，F370），所以它是传输层对照见证，不是「流已存在但尚无请求字节到达的提前响应」的合规见证，也不能当合规域的反例——那一格按用户裁决是**有条件允许、具体见证 OPEN**。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 4122 -->
-- **`TRConn3.In_turn` 仍是前提**（HS675）。本轮只证清了它的内容：它要的是服务器**读过**这条请求的一个报文单元，已经到达却未读的字节一概不算（`TRConn3.Asked_by` 只看 `HFXH3Free.heard`）；域内的违反必然是「没有读、也没有解码过这条请求就作答」（`HSH3Turn.unasked_undelivered`）。这样的域内执行既没有建出来，也没有证明不存在——**OPEN**。若建得出来，HTTP/3 的 MUST 域判定会翻向 NO。
-- **`HSH3Turn.Settled` 里有 `x_stop`**：被叫停的 lane 不算读方整条取走，这一项是本轮为了接上 `CS_end` 的前提而写进义务的，不是 RFC 条文的直接转写。
+- **`TRConn3.In_turn` 仍是前提**（HS675）。它要的是服务器**读过**这条请求流的一个报文帧（`TRConn3.Asked_by` 只看 `HFXH3Free.heard`，而 `heard` 只由 `XRead` 填充），所以它既不是「请求已到达」也不是「字段已解码交付」——三件事要分开，**没有读取推不出没有到达**，「作答前没读过」也不自动决定这条响应的生成来源。`HSH3Turn.unasked_undelivered` 覆盖的只是：域内一无所读就作答者，此前这条流上也没有过交付（依据 `HSH3Src.delivery_source`）；它没有说请求没到达，也没有说这样的执行是否合规。
+- **`HSH3Turn.Settled` 是候选合规条件，不是已证的规范推论**（F372）。前两项对应 RFC 9000 §3.2 的 Data Recvd 与 Data Read，依据较强；第三项 `x_stop = false` 是本线为了接上 `CS_end` 的前提而加的，规范含义未分清：HF 的 `XStop`（`XS_stop` 只要求存活，只置一位）、QUIC 的 STOP_SENDING（RFC 9000 §3.5 说它不保证后续到达的数据被忽略）、应用层放弃读取（HF 没有单独事件）、消息完整交付之后的停止（按 §3.5 不收回已交付的东西），这四件事在模型里还没有分开。`HSH3Turn.stopped_c` 就是第四种情形被当前定义排除掉的样子。
 - `Core (Src3 c)` 那一侧仍要等价式，因而仍要 `TRExact3.Done_then`：`HSH3Turn.settled_no_desync` 只消除了无失步判定这一侧的记账前提。
 
 <!-- entry limitations-scope 4134 -->
@@ -4979,7 +4979,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH3Turn.settled_promptly` | `Settled` 的执行可以补回缺的 `CEnd`，运行与投影不变 | 无 |
 | `HSH3Turn.deeds_promptly` | 补声明不改 `TRDesyncThree.deeds3` 的任何一条 | 无 |
 | `HSH3Turn.settled_no_desync` | 域内 ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ 无 SD 2.0 失步（不要 `Prompted`） | 无 |
+| `HSH3Turn.lift_settled` | `HSH3Core.lift_ends` 的 `Can_end` 前提即 `Settled` | 无 |
+| `HSH3Turn.fit_settled`、`HSH3Turn.mix_settled` | HS660 与 HS663 的执行都满足 `Settled` | 无 |
 | `HSH3Turn.part_early_not_settled` | 提前声明的执行不满足 `Settled` | 无 |
+| `HSH3Turn.bare_settled`、`HSH3Turn.bare_not_prompted` | 有真实声明、满足义务、没有记账 | 无 |
+| `HSH3Turn.stopped_prompted`、`HSH3Turn.stopped_not_settled` | 交付完毕后合法叫停：`Prompted` 成立而 `Settled` 不成立 | 无 |
 | `HSH3Turn.unasked_undelivered` | 域内一无所读就作答者，此前这条流上也没有过交付 | 无 |
 
 <!-- entry theorems-lines 4454 -->

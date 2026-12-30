@@ -93,7 +93,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | L26 | 连接池只在一条客户端连接之内 | 同 L24 | M | 未完成，DELTA-O35。默认每个上游缓存 32 条、只在同一 `location` 内共用（`ngx_http_upstream_keepalive_module.c` 550–554），所以跨客户端复用默认可达。对应 COV-29 |
 | L27 | 超时没有时刻：静默关闭随时可以发生；代理的 504 由 `NgxProxy.PFail` 覆盖 | `NgxSide.NShut`、`NgxProxy.PFail` | 模型更宽 | 时刻未建模 |
 | L28 | 连接次数与时间上限没有计数 | `NgxProxy.PClose`、`NgxProxy.PIdle` | 模型更宽 | 不缩小范围 |
-| L29 | 客户端没有角色：只写出字节，不读响应，也没有半关闭 | `Compose.JoClient` | E 与 M | 未完成，DELTA-O23。半关闭在 nginx 一侧的反应是 M |
+| L29 | 客户端没有角色：只写出字节，不读响应，也没有半关闭 | `Compose.JoClient` | E 与 M | DELTA-O23，只在限定域内由 IV-XV 的协议客户端关闭（[`iv-xv.md`](iv-xv.md)），默认配置下的客户端行为未完成。半关闭在 nginx 一侧的反应是 M |
 | L30 | 字节按序到达、不改动 | `Compose.jo_step` | E | 保留：TCP |
 | L31 | 内存分配失败时静默结束；重载与退出没有 | `EEarly` 的 `CutMem` | E 与 M | 分配失败已在模型中；重载未建模 |
 | L32 | 一步之内不会被打断 | 每个步骤 | S，阅读 | nginx 一个进程内没有抢占；多个 worker 之间不共用连接，也不共用缓存 |
