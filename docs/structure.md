@@ -878,6 +878,7 @@
 | `docs/sd2-freeze.md` | SD 2.0 冻结报告：冻结的内容、提交、定理入口、执行域、验收结果与已知限制 |
 | `docs/hs-domain-audit-v1.md`、`docs/entry/hsdomain.md` | HS 执行域完整性审计 HSD-I：最终目标与三种执行域、可接受限制的标准、HTTP/1.1、HTTP/2、HTTP/3 执行域的限制与 RFC 依据、覆盖缺口与需要 HF 扩展的语义；审计的入口文档片段 |
 | `docs/hs-domain-ii-v1.md`、`theories/HSDOne.v`、`theories/HSDTwo.v`、`theories/HSDIdle.v` | HSD-II：HTTP/1.1 与 HTTP/2 接入冻结 SD 2.0，HTTP/1.1 空闲 408 的单连接判定 |
+| `docs/hs-domain-f05-v1.md`、`theories/HSDIdle2.v`、`theories/HSDClose.v` | HSD-F05、F09：满足 Date、Content-Type、User-Agent 与 4xx 说明义务的空闲 408 见证，以及它完成 RFC 9112 §9.6 关闭的延伸 |
 | `docs/hs-domain-iii-a-v1.md`、`theories/HSDInterp.v` | HSD-III-A：空闲 408 的多解释语义（服务器与客户端两个解释参数、轨迹域、准入表与全域表） |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
