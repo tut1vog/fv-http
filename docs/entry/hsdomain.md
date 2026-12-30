@@ -190,3 +190,23 @@ HF 的每条运行上，若 `Core (Wire t)` 成立，加上冻结 SD 2.0 的边�
 ### HF 上 S₂ 与 H₁ 推出无失步：`HSDVerdict.s2_h1_run`、`HSDVerdict.s2_h1_safe`、`HSDVerdict.s2_h1_cells`
 
 任一 HF 运行，只要在决定空闲时禁止零到达的 408（`ZRule ZNone`）并满足 H₁，就没有冻结 SD 2.0 的失步（`s2_h1_run`）；不需要双端 SHOULD、客户端严格 408 策略、`Steady`、`HeadKnown`、`Framings` 或 `Straight_`。经 `TRHop.hop_is` 的四项：`HSDBound.run_boundary`、`HSDStraight.h1_s2_ends`、`HSDHop.s2_hop`、`HSDOut.s2_out`。MUST、SHOULD 两层与两种客户端各格非空（`s2_h1_cells`）。范围见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md) 第一节。
+
+<!-- entry results-main 1880 -->
+- **HSD-IV-A（待用户评审）：HTTP/1.1 的 S₂ + H₁ 在 SD 2.1 下是有条件的 YES。** 在没有代理的一条 HTTP/1.1 连接上，SD 2.1 的判定是 `TRRelay.Desync_on (TRLinks.pledge1 …)`，执行是 `TRMade1.RRun`。S₂ 与 H₁ 下，线路能看见的部分没有失步（`HSDSd21.s21_rest`），所以 SD 2.1 的失步只剩八位组被错用（`s21_is`）。客户端的归档编号等于服务器生成时的请求编号，这一项可以推出（`s21_counted`）。再加上两项端点内部的来源前提：服务器的每个字节是为它被计入的请求生成的（`Made_in_turn`），客户端按归档使用每个字节（`Used_as_filed`），就没有 SD 2.1 失步（`s21_safe`）。这两项都不能去掉：在同一条线路执行 `head8z` 上，只改登记就能让判定在有失步和无失步之间变化（`s21_need`）。前提也不是空真（`s21_fine`）。SD 2.0 的裁决不变。见 [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md)。
+
+<!-- entry limitations-scope 4056 -->
+- **S₂ + H₁ 的 SD 2.1 结论（HSD-IV-A）**：结论有条件。`Made_in_turn` 与 `Used_as_filed` 是端点内部的事实，线路推不出它们，与真实程序行为的对应由 IV 负责，未证明。本文证明了新版本下的结论成立，没有证明新旧判定一致（那要经 `TRLinkOld.side_old` 和 `Rule_on`）。HSD-III-B 第三部分的 S₀、S₁ NO 没有迁到 SD 2.1。见 [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md)。
+
+<!-- entry roadmap-done 2667 -->
+| HSD-IV-A：S₂ + H₁ 迁到 SD 2.1（待评审） | 线路部分沿用 SD 2.0 的 YES；`Counted_alike` 可以推出；加上 `Made_in_turn`、`Used_as_filed` 后无 SD 2.1 失步；两项前提各自必要且非空 | [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md) |
+
+<!-- entry results-proved 2061 -->
+### S₂ + H₁ 在 SD 2.1 下有条件地无失步：`HSDSd21.s21_safe`、`HSDSd21.s21_need`、`HSDSd21.s21_fine`
+
+一条 HF 运行，满足决定时判定的 S₂ 与 H₁，并且服务器的来源登记、客户端的使用登记都正确，就没有 SD 2.1 失步。在同一条线路执行上，来源登记错或使用登记错都会产生 SD 2.1 失步。
+
+<!-- entry theorems-lines 3933 -->
+### `theories/HSDSd21.v`
+
+`stray_astray`、`xrun_of`、`s21_rest`、`s21_is`、`s21_counted`、`s21_safe`、`z_run`、`z_zrule`、`z_ready`、`z_filed`、`z_begun`、`zt_run`、`zt_conn`、`zt_takes`、`zt_octet`、`z_gens`、`zt_turn`、`zt_filed`、`zt_astray`、`z_h1`、`zt_is`、`s21_fine`、`s21_need`。
+
