@@ -25,7 +25,7 @@
 | 实现差分语义库 DELTA-II-B（DELTA21–DELTA30） | 完成，结果 A：同一条上游连接上两个事务的见证，生命周期守恒、事务隔离与下游因果三条一般定理，部分读取的对应，生命周期的源码审计。余下的部分登记为 DELTA-O19 至 DELTA-O23；SD 2.0 的映射见 DELTA-II-C | `implementations/models/`、[`delta-ii-b.md`](delta-ii-b.md) |
 
 <!-- entry roadmap-done 2074 -->
-| 实现差分语义库 DELTA-III-A（DELTA41–DELTA50） | 完成，自评 B，待用户验收：长期目标是固定软件的默认配置下的全部真实执行；32 项限制的审计与分类；O19、O20、O21 关闭；源站的拒绝、204、304 进入模型。余下的部分登记为 DELTA-O31 至 DELTA-O36，下一批从代理的客户端一侧与分块请求正文开始 | `implementations/models/`、[`delta-iii-a.md`](delta-iii-a.md) |
+| 实现差分语义库 DELTA-III-A（DELTA41–DELTA50） | 完成，结果 B：长期目标是固定软件的默认配置下的全部真实执行；32 项限制的审计与分类；O19、O20、O21 关闭；源站的拒绝、204、304 进入模型。余下的部分登记为 DELTA-O31 至 DELTA-O36，下一批 DELTA-III-B 处理拒绝、错误响应与客户端协议版本 | `implementations/models/`、[`delta-iii-a.md`](delta-iii-a.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，自评 A，待用户验收：通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、到 SD 2.0 的映射与非空见证。下游的客户端没有模型（DELTA-O23）；安全证明交给 IV | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -161,6 +161,7 @@
 | `Refused.old_is_wide`、`Refused.joint_split` | 联合执行的同一归结，两个方向 | 无另外条件 |
 | `Refused.refused_at` | 拒绝之后：恰好多一个完整的最终响应，它的编号，它回答代理的哪个请求，以及之后的请求都不会读完 | `ReqAgree.Reach`；函数合同 |
 | `NgxEnds.one_end`、`NgxEnds.completed_stays`、`NgxEnds.abandoned_stays` | 源站的每个请求恰好是已读完、已放弃、仍开放之一；前两种不再改变 | 任意状态；后两条沿每一步 |
+| `NgxProxyOctets.octet_class`、`NgxProxyOctets.drop_only`、`Octets.none_dropped` | 代理从服务器收到的每个字节恰好是读作消息、丢弃、仍在缓冲区之一；只有一种步骤丢弃字节；nginx 接 nginx 的执行域内不丢弃 | 前两条对任意服务器；后一条用 `ReuseAgree.Domain` |
 | `RoleEnds.settled_open`、`RoleEnds.next_closes`、`RoleEnds.closed_stays` | 代理结算后，联合事务已关闭或在源站仍开放；源站处理下一个请求时已关闭；关闭后不再改变 | 无另外条件 |
 | `EarlyRun.early_answer` | 代理已结算而源站没有读完；之后既可以读完，也可以放弃 | 具体执行 |
 | `PartAll.goes_iff`、`PartAll.part_every` | 部分读取的结论对域内每个状态成立，不要求源站没有拒绝 | `ReuseAgree.Domain`；函数合同 |
@@ -180,6 +181,7 @@
 | `PairFacts.lined_up`、`PairFacts.octet_moments` | 上游连接上字节的五个位置依次不增；每个取用的字节，五个时刻依次不减 | 执行域；`PartRead.Goes_on` |
 | `PairFacts.decided_right`、`PairFacts.decided_moment` | 定界决定与写方的边界相同，不晚于读完，不改变 | 执行域 |
 | `PairFacts.away_split`、`PairFacts.in_msg_is` | 代理移走的上游字节恰好是取用与丢弃之一；取用只由消息的区间决定 | 任意状态 |
+| `PairOctets.none_lost`、`PairOctets.away_consumed` | 代理不丢弃响应的字节，移走的每个字节都属于某条响应 | 执行域 |
 | `PairCause.gave_cause`、`PairCause.passed_cause`、`PairCause.all_caused` | 上游响应与下游响应的完整因果，含提前响应；没有遗漏 | 执行域 |
 | `PairCause.cause_moments`、`PairCause.body_read` | 因果各环的时刻依次不减；转发的正文字节先已读到 | 同上 |
 | `PairCause.answer_there`、`PairCause.gave_got`、`PairCause.passed_got` | 最终响应所回答的请求实例存在 | 同上 |

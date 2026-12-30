@@ -287,7 +287,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O8 | nginx 代理写给客户端的字段集合与次序留作开放（`NgxProxy.relayed`），只固定了定界字段与 `Connection` |
 | DELTA-O9 | 端口只有一条上游连接：`NgxProxy.up_covers` 规定其余连接上没有字节到达。这是组合的条件 |
 | DELTA-O10 | 已由 [`delta-ii-a.md`](delta-ii-a.md) 关闭：本阶段只有一般定理 `RoleRun.nginx_nginx`，完整的通信见证是后来的 `PairRun.exchange` |
-| DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出 |
+| DELTA-O11 | 滞留关闭时丢弃的字节只在内部记录里（`NgxSide.Lost`），没有作为通信事实给出。字节的分类已由 `NgxOctets.side_class` 证明（[DELTA-III-A](delta-iii-a.md#f10)），通信事实一层留给 DELTA-II-C |
 | DELTA-O12 | 与 IV 的对应只到可达状态；保留事件、先后次序与历史前缀的轨迹对应没有写成定理 |
 
 <a id="delta10"></a>

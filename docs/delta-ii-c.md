@@ -39,6 +39,15 @@
 
 **取用与丢弃分开（DELTA-F10）。** `Consumed` 只由消息的区间定义（`PairFacts.in_msg_is`）：字节在某条 `Got` 的起点与终点之间才算。缓冲区位置 `u_used` 的增长本身不产生取用事实。`PairFacts.away_split`：代理从上游连接移走的每个字节，恰好是取用与丢弃之一，对任意状态成立。源站与代理在滞留关闭时读掉的字节（`NgxSide.Lost`，DELTA-O11）同样以 `Dropped` 给出；它们位于 `Arrived` 所计的字节之后。
 
+这两种事实与 [`delta-iii-a.md`](delta-iii-a.md) 的字节分类是同一回事（`joint/PairOctets.v`）：
+
+- `consumed_read`、`dropped_is`：代理的任意执行中，上游连接上的 `Consumed`、`Dropped` 等同于 `NgxProxyOctets.OctetRead`、`OctetDropped`；
+- `side_lost`：服务器一侧的 `Dropped` 等同于 `NgxOctets.SideDropped`；
+- `away_stays`：上游连接上，取用与丢弃一旦成立就一直成立；
+- `none_lost`、`away_consumed`：执行域内，代理没有丢弃响应的任何字节，它移走的每个字节都属于某条响应。
+
+因此 DELTA-F10 在事实层已经完成。`none_lost` 只对执行域中的源站成立：源站在没有请求时也写响应的话，`PLeave` 会丢弃字节，事实层会如实给出 `Dropped`。
+
 <a id="delta32"></a>
 ## 三、执行历史与保持（DELTA32、DELTA38）
 
@@ -52,7 +61,7 @@
 | `PairFacts.says_grows`、`PairFacts.lasting_along` | `CommFacts.Lasting` 所列的事实一旦成立就一直成立 |
 | `PairFacts.fact_kept` | 任何曾经成立的事实，在更长的历史中仍然曾经成立 |
 
-下面几种事实没有列为持久：取用与丢弃、定界决定、没有写完或读完的消息。对它们使用“曾经成立”与首次时刻，见 `Hist.Known`、`Hist.Since`。
+下面几种事实没有列为持久：定界决定、没有写完或读完的消息，以及取用与丢弃（取用与丢弃在上游连接上的保持另由 `PairOctets.away_stays` 给出）。对它们使用“曾经成立”与首次时刻，见 `Hist.Known`、`Hist.Since`。
 
 <a id="delta34"></a>
 ## 四、字节与定界的时刻（DELTA34、DELTA35）

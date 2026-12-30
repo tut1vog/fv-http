@@ -69,7 +69,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 590 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 720 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
@@ -78,17 +78,18 @@ ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files loa
   for c in "$@"; do echo "Print All Dependencies $(lib_of "$s").$c."; done >> "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out" 2> "$tmp/$name.err" || { cat "$tmp/$name.err" >&2; exit 1; }
 }
-ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxOrigin.unmodified_text NgxNormal.origin_normal \
+ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxOrigin.unmodified_text NgxNormal.origin_normal NgxOctets.side_class NgxOctets.dropped_last NgxOctets.side_dropped_stays \
   NgxRefuse.nginx_wide NgxRefuse.refused_split NgxRefuse.wide_grows NgxEnds.one_end NgxEnds.last_ends NgxRefuseNormal.refused_400 NgxRefuseNormal.refused_head NgxRefuseNormal.served_nine
-ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal
+ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal NgxProxyOctets.octet_class NgxProxyOctets.read_once NgxProxyOctets.read_stays NgxProxyOctets.dropped_stays NgxProxyOctets.left_next NgxProxyOctets.grown NgxProxyOctets.drop_only NgxProxyOctets.leave_drops NgxProxyOctets.px_reach
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
-ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits \
+ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \
   ReuseAgree.reuse_settled ReuseAgree.reuse_moment ReuseAgree.done_clean ReuseAgree.origin_conserved PartRead.part_response PartRead.part_request PartRead.part_handed PassOn.passed_on PassOn.passed_same PassOn.passed_apart PairTwo.two_exchanges PairTwo.two_fit \
   RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer \
   PairFacts.lined_up PairFacts.octet_moments PairFacts.decided_right PairFacts.decided_moment PairFacts.lasting_along PairFacts.away_split PairCause.answer_there PairCause.body_consumed PairCause.gave_cause PairCause.passed_cause PairCause.cause_moments PairCause.body_read PairCause.start_one \
-  PairStop.shut_for_ever PairStop.broken_never_whole PairStop.given_up_from
+  PairStop.shut_for_ever PairStop.broken_never_whole PairStop.given_up_from \
+  PairOctets.dropped_is PairOctets.away_stays PairOctets.none_lost PairOctets.away_consumed
 python3 - "$tmp" <<'PY'
 import glob, os, re, sys
 tmp = sys.argv[1]
