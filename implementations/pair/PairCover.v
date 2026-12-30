@@ -237,9 +237,11 @@ Definition Shown (k : nat) (f : cfact) : Prop := match f with
 | Consumed l p => exists a z v, Dd (TRDesync.Got l a z v) /\ a <= p < z
 | Answer c i j => exists a z g fin q, F k (Put (Line c ToClient) i a z g fin) /\ Stands F c j q /\ Sd (TRCommon.Answers (Line c ToClient, a) (Line c ToServer, q)) /\ Dd (TRDesync.Made_at (Line c ToClient, a) (Line c ToServer, q))
 | Paired c i j => exists a z g fin, F k (Got (Line c ToClient) i a z g fin) /\ forall p, a <= p < z -> Dd (TRDesync.Used (Line c ToClient, p) (xid c j))
-| Behalf u j n => exists a q, Sd (TRCommon.Relays (Line (Up u) ToServer, a) (from_client, q)) /\ Dd (TRDesync.Behalf (Line (Up u) ToServer, a) (from_client, q))
-| Source i u m => exists a a' q, Sd (TRCommon.Relays (to_client, a) (Line (Up u) ToClient, a')) /\ Dd (TRDesync.Passed (to_client, a) (Line (Up u) ToClient, a') (from_client, q))
-| SelfMade i => exists a q, Sd (TRCommon.Own (to_client, a)) /\ Sd (TRCommon.Answers (to_client, a) (from_client, q)) /\ Dd (TRDesync.Made_at (to_client, a) (from_client, q))
+| Behalf u j n => exists a z q, F k (Put (Line (Up u) ToServer) j a z Complete true) /\ Stands F Down n q /\ Sd (TRCommon.Relays (Line (Up u) ToServer, a) (from_client, q)) /\ Dd (TRDesync.Behalf (Line (Up u) ToServer, a) (from_client, q))
+| Source i u m => exists n a z g a' z' g' q, F k (Put to_client i a z g true) /\ F k (Put (Line (Up u) ToClient) m a' z' g' true) /\ F k (Answer Down i n) /\ Stands F Down n q /\
+    Sd (TRCommon.Relays (to_client, a) (Line (Up u) ToClient, a')) /\ Dd (TRDesync.Passed (to_client, a) (Line (Up u) ToClient, a') (from_client, q))
+| SelfMade i => exists n a z q, F k (Put to_client i a z Complete true) /\ F k (Answer Down i n) /\ Stands F Down n q /\ (forall u m, ~ F k (Source i u m)) /\
+    Sd (TRCommon.Own (to_client, a)) /\ Sd (TRCommon.Answers (to_client, a) (from_client, q)) /\ Dd (TRDesync.Made_at (to_client, a) (from_client, q))
 | Quit l i => (forall k' a z g fin, k <= k' -> F k' (Got l i a z g fin) -> g <> Complete) /\
     forall k' a z g fin, k' <= k -> F k' (Got l i a z g fin) -> g <> Complete /\ Dd (TRDesync.Got l a z false) /\ exists w, Sd (TRCommon.Says (TRCommon.Claim w l a z TRCommon.Part fin))
 | Generated l n => l <> from_client -> forall p, p < n -> exists i a z g fin, F k (Put l i a z g fin) /\ a <= p < z
@@ -348,11 +350,11 @@ Proof.
     exists a, z, g, fin, q. split; [exact P|]. split; [exact St|]. split; [eapply S_answer; eassumption|eapply D_made; eassumption].
   - destruct X as (_ & T). unfold jsays, PairFacts.jsays in T. cbn [says] in T. destruct c as [|c]; [discriminate T|]. cbn [took_for] in T. unfold on_conn in T. destruct (nth_error (X.p_cs (jo_px (h k))) c) as [u|] eqn:Eu; [|discriminate T]. destruct (nth_error (X.u_rd u) i) as [r|] eqn:Er; [|discriminate T]. injection T as <-.
     destruct (PA.readings_told cd1 cd2 hostv (h k) c u i r Eu Er) as (z & g & G & Pr & _). exists (X.r_beg r), z, g, (X.r_fin r). split; [split; [exact K|exact G]|]. intros p L. eapply (D_used F k (Up c) i _ _ z g _ p); [split; [exact K|exact G]|split; [exact K|exact Pr]|exact L].
-  - destruct (behalf_place _ _ _ _ X) as (a & z & q & P & St). exists a, q. split; [eapply S_behalf; eassumption|eapply D_behalf; eassumption].
+  - destruct (behalf_place _ _ _ _ X) as (a & z & q & P & St). exists a, z, q. split; [exact P|]. split; [exact St|]. split; [eapply S_behalf; eassumption|eapply D_behalf; eassumption].
   - destruct (passed_cause _ _ _ _ _ Ct1 Ct2 Nh Ex (h k) i u m Dk (proj2 X)) as (-> & n & [(a & z & a0 & z0 & [_ _ Gc] & _) _ _ (b & y & y1 & g1 & Pr & _) Fo (b' & y' & g & Pd & _)]).
-    assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in Gc, Pr, Fo, Pd. exists b', b, a0. split; [eapply S_from; eassumption|]. eapply D_passed; [exact X|exact Pd|exact Fo|exact Pr|]. exists k. eauto.
-  - destruct (own_cause _ _ _ _ _ (h k) i Dk (proj2 X)) as (n & b & y & A & P & _). assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in A, P. destruct (answer_place _ _ _ _ _ _ _ P) as (j' & q & A' & St). assert (j' = n) as -> by exact (li_answer _ (pair_lined _ _ _ _ _ Ct1 Ct2 Nh Ex h M H Do) _ _ _ _ _ _ A' A).
-    exists b, q. split; [eapply S_own; eassumption|]. split; [eapply S_answer; eassumption|eapply D_made; eassumption].
+    assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in Gc, Pr, Fo, Pd. assert (St : Stands F Down n a0) by (exists k; eauto). exists n, b', y', g, b, y, Complete, a0. do 4 (split; [assumption|]). split; [eapply S_from; eassumption|]. eapply D_passed; eassumption.
+  - destruct (own_cause _ _ _ _ _ (h k) i Dk (proj2 X)) as (n & b & y & A & P & No). assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in A, P. destruct (answer_place _ _ _ _ _ _ _ P) as (j' & q & A' & St). assert (j' = n) as -> by exact (li_answer _ (pair_lined _ _ _ _ _ Ct1 Ct2 Nh Ex h M H Do) _ _ _ _ _ _ A' A).
+    exists n, b, y, q. do 3 (split; [assumption|]). split; [intros u m (_ & Y); exact (No u m Y)|]. split; [eapply S_own; eassumption|]. split; [eapply S_answer; eassumption|eapply D_made; eassumption].
   - intros k' n L W. exact (shut_written k l k' n X L W).
 Qed.
 End HISTORY.

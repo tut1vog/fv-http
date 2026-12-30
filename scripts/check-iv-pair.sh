@@ -51,7 +51,7 @@ args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/comm
   done
 } > "$tmp/CheckIVPair.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVPair.v")
-[ "$n" -ge 230 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 320 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "client, nginx and nginx" "$tmp/CheckIVPair.v" "${args[@]}"
 
 uses() {  # uses NAME FORBIDDEN SEEN REQUIRE CONSTANT...: none of the modules FORBIDDEN, and SEEN is there, so the list is not empty
@@ -69,7 +69,8 @@ bridge=$(mods implementations/nginx/bridge/*.v implementations/nginx/model/*.v)
 hap=$(mods implementations/haproxy/bridge/*.v implementations/haproxy/model/*.v $m/haproxy/*.v | tr '|' '\n' | grep -vxF "$(echo "$bridge" | tr '|' '\n')" | paste -sd'|')
 uses ClientFacts "$roles|$bridge" 'HFClientConn\.c_owner' "From IVPair Require ClientRun." IVPair.ClientRun.client_facts IVPair.ClientRun.Kstep
 uses NginxFacts "HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxSide\.s_resp' "From DMJoint Require PairFacts." DMJoint.PairFacts.jsays
-uses WholeProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeSafe." \
-  IVPair.WholeSafe.whole_safe IVPair.WholeSafe.whole_right IVPair.WholeSafe.whole_seen IVPair.WholeSafe.did_into
+uses WholeProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeSafe WholeBound ClientTold." \
+  IVPair.WholeSafe.whole_safe IVPair.WholeSafe.whole_right IVPair.WholeSafe.whole_seen IVPair.WholeSafe.did_into \
+  IVPair.WholeBound.source_bound IVPair.WholeBound.whole_apart IVPair.ClientTold.octet_is IVPair.ClientTold.head_open_none IVPair.ClientTold.step_told
 
 finish_checks

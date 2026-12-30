@@ -1,4 +1,4 @@
-(** * IV1229, IV1230 (file WholeWit): the theorems of the whole chain have
+(** * IV1229, IV1230, IV1239 (file WholeWit): the theorems of the whole chain have
       cases
 
     A client that is one of [HFClientConn] sends a HEAD, reads the response,
@@ -14,7 +14,10 @@
       request, the second for its second; and [WholeSafe] holds of it;
     - [whole_sharp] (IV1230): and it says something of the client's count.
       Had the client counted the first octet of the first response for its
-      second request, all the rest as it was, it would be a desync.
+      second request, all the rest as it was, it would be a desync;
+    - [open_whole] (IV1239): the client can have five octets of a response,
+      too few for its head.  They came, and by [ClientTold.head_open_none]
+      no deed of the client is about them.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require HFConnEx Exec TRCommon TRDesync TRUnits TRTwice.
@@ -27,7 +30,7 @@ From DMNgxProxy Require NgxProxy.
 From DMJoint Require PairRun PairTwo.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqAgree RespAgree ReuseAgree PairFacts PairSD.
 From IVPair Require Import PairLined ClientRun.
-From IVPair Require PairSmall WholeSafe.
+From IVPair Require PairSmall WholeLined WholeSafe ClientTold.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -171,5 +174,41 @@ Proof.
   right. left. exists to_client, 0, n1, TRDesync.Over, 0, (from_client, 0), (xid Down 0), (xid Down 1).
   split; [left; eapply D_whole; [exact P0|exact Wd|vm_compute; lia]|]. split; [vm_compute; lia|]. split; [left; eapply D_made; [exact (Lf _ An)|exact P0|exists M, z', g', true; exact (Lf _ Gr)]|].
   split; [left; eapply D_asked; [exact Pc|exact Wc|lia|vm_compute; lia]|]. split; [right; reflexivity|]. intros Q. apply xid_one in Q as (_ & Q). discriminate Q.
+Qed.
+(** The run up to where the client has the first five octets of the first
+    response.  What the proxy did till then is a part of what it did in all. *)
+Definition few : bytes := Eval vm_compute in firstn 5 wdown.
+Lemma few_open : few <> [] /\ ~ ClientTold.Headed few.
+Proof.
+  split; [discriminate|]. intros (minor & st & rs & fs & x1 & Hd). destruct (rhead_exec_complete rlenient _ _ _ _ _ _ Hd (S (len few))) as (f & E & _); [lia|]. vm_compute in E. discriminate E.
+Qed.
+Lemma few_out a b : PairSmall.RunS a b -> forall w, w_j w = a -> w_k w = kof (w_t w) -> At w -> jo_client a = [] -> jo_client b = cl1 ++ cl2 -> Reach hostb (jo_px b) ->
+  exists w', Go w w' /\ w_t w' = t1 ++ [XcArrive few] /\ w_k w' = kof (t1 ++ [XcArrive few]) /\ Reach hostb (jo_px (w_j w')).
+Proof.
+  induction 1 as [|k l R IH St Sm]; intros w Ej Ek A Ea Eb Re; [rewrite Ea in Eb; discriminate Eb|]. destruct (client_out _ _ St) as [(x & Tw & ->)|(Ec & S')].
+  - assert (E1 : jo_client k = cl1 /\ NgxSide.s_wire (NgxProxy.p_n (jo_px k)) = wdown) by (cbn [jo_client] in Eb; destruct Tw as [(Q & Qx)|(E1 & W & _)]; [rewrite Q, Qx in Eb; vm_compute in Eb; discriminate Eb|auto]). destruct E1 as (E1 & W). cbn [jo_px] in Re. destruct (with_client _ _ R w Ej Ek A) as (v & Gv & Vj & Vk & Va). destruct v as [t k0 j0]. cbn [w_j w_k w_t] in *. subst j0 k0.
+    destruct k as [out p r o]. unfold At in Va. cbn [jo_client jo_px jo_net jo_or w_j w_t] in *. subst out. destruct Va as [(Q & _)|[(_ & ->)|(Q & _)]]; [discriminate Q| |discriminate Q].
+    exists (mkWhole (t1 ++ [XcArrive few]) (kof (t1 ++ [XcArrive few])) (@Joint PX ORG cl1 p r o)). split; [|split; [reflexivity|split; [reflexivity|exact Re]]]. refine (go_app _ _ _ Gv _). apply (client_does t1 (XcArrive few)); [reflexivity| | |reflexivity].
+    + apply ks; [reflexivity|split; [reflexivity|discriminate]|exact Logic.I].
+    + rewrite W. exists (skipn 5 wdown). vm_compute. reflexivity.
+  - apply (IH w Ej Ek A Ea); [congruence|]. destruct (step_px cdp cdr hostb Nobody _ _ S') as [E|P]; [rewrite <- E; exact Re|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 M2 Re).
+Qed.
+(** IV1239 *)
+Theorem open_whole : exists h M, whist h M /\ Domain_w cdp cdr hostb (h M) /\ ClientTold.Open_head cdp cdr hostb h M /\ let G := Upto_w cw cdp cdr hostb h M in
+  (forall p, p < 5 -> G M (Arrived to_client (S p)) /\ forall k, ~ G k (Consumed to_client p)) /\ (forall a z v, ~ Did G (TRDesync.Got to_client a z v)) /\ (forall p q, ~ Did G (TRDesync.Used (to_client, p) q)).
+Proof.
+  destruct PairSmall.two_small as (j1 & j2 & j3 & R1 & R2 & R3 & _ & _ & Bo & Re). assert (S0 : NgxReadsAs.Small (NgxProxy.p_n (jo_px start2))) by (intros o c0 Q; discriminate Q).
+  destruct (PairSmall.run2_app _ _ _ (PairSmall.run2_app _ _ _ R1 R2) R3 S0) as (R & _). set (w0 := mkWhole [] cfresh start2 : whole).
+  destruct (few_out _ _ R w0 eq_refl eq_refl (or_introl (conj eq_refl eq_refl)) eq_refl (bo_client _ Bo) Re) as (w & Gw & Wt & Wk & Rw).
+  assert (I : wstart w0).
+  { split; [reflexivity|]. split; [reflexivity|]. exists NgxProxy.p0, NgxSide.s0. split; [reflexivity|]. split; [reflexivity|]. split; [split; [exists []; reflexivity|vm_compute; discriminate]|reflexivity]. }
+  destruct (go_hist _ _ Gw I) as (h & M & H & E). exists h, M. split; [exact H|]. assert (Nh : hostb <> []) by discriminate.
+  assert (Do : Domain_w cdp cdr hostb (h M)).
+  { rewrite E. split; [split; [|exact Rw]|rewrite Wk; vm_compute; discriminate]. pose proof (hist_run _ _ _ _ _ _ (wrun_joint cw cdp cdr hostb h M H) M (le_n M)) as Rn. cbv beta in Rn. rewrite E in Rn. exact Rn. }
+  split; [exact Do|]. assert (Ci : c_in (w_k (h M)) = few) by (rewrite E, Wk; reflexivity). assert (Ca : c_all (w_k (h M)) = few) by (rewrite E, Wk; reflexivity).
+  assert (Op : ClientTold.Open_head cdp cdr hostb h M) by (unfold ClientTold.Open_head; rewrite Ci; exact few_open). split; [exact Op|]. intros G.
+  assert (N : forall p, _) by exact (fun p => ClientTold.head_open_none cw cdp cdr hostb cdp_contracts cdr_contracts Nh cdr_expecting h M H Do p Op ltac:(unfold kpos; rewrite Ci, Ca, Nat.sub_diag; lia)).
+  split; [intros p L; destruct (N p) as (_ & _ & A & B); split; [exact (proj1 (B ltac:(rewrite Ca; exact L)))|exact A]|]. split; [|intros p; exact (proj1 (proj2 (N p)))].
+  intros a z v D. pose proof (proj1 (N 0) _ _ _ D) as Z. inversion D; subst. match goal with T : G ?k (Got _ _ _ _ _ _) |- _ => destruct (WholeLined.got_was_put cw cdp cdr hostb cdp_contracts cdr_contracts Nh cdr_expecting h M H Do _ _ _ _ _ _ _ T) as (_ & _ & _ & L & _); lia end.
 Qed.
 End WIT.

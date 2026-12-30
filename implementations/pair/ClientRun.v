@@ -63,6 +63,11 @@ Definition Halfway (c : ccfg) (k : cconn) (a z : nat) (g : grade) (fin : bool) :
     c_mode k <> MSwitched /\ RHead rlenient (c_in k) (1, minor) st rs fs x1 /\ fin = negb (interim_up (Server.offers_upgrade q) st) /\
     a = kpos k /\ z = len (c_all k) /\ (g = GivenUp /\ (v = CIncomplete \/ c_mode k = MClosed) \/ g = SoFar /\ v = CWait /\ c_mode k <> MClosed).
 
+(** Octets of a response are there, and it will not take that response: it
+    closed, or the line ended and no response can be read from them.  Whether
+    they have a head that is complete does not matter here. *)
+Definition GaveUp (c : ccfg) (k : cconn) : Prop := c_in k <> [] /\ (c_mode k = MClosed \/ exists q os, c_wait k = q :: os /\ ClientSays (c_role c) (c_end k) (req_method q) (c_in k) CIncomplete).
+
 (** ** What it did, as facts *)
 Definition took_msg (c : ccfg) (t : list xev) (k : cconn) (i a z : nat) (g : grade) (fin : bool) : Prop :=
   (g = Complete /\ exists j, nth_error (taken_of t) i = Some (j, a, z, fin)) \/ (i = len (taken_of t) /\ Halfway c k a z g fin).
@@ -75,7 +80,7 @@ Definition client_facts (c : ccfg) (t : list xev) (k : cconn) (f : cfact) : Prop
   | Got (Line Down ToClient) i a z g fin => took_msg c t k i a z g fin
   | Consumed (Line Down ToClient) p => exists i a z g fin, took_msg c t k i a z g fin /\ a <= p < z
   | Dropped (Line Down ToClient) p => exists a z, In (XcExtra a z) t /\ a <= p < z
-  | Quit (Line Down ToClient) i => exists a z fin, took_msg c t k i a z GivenUp fin
+  | Quit (Line Down ToClient) i => i = len (taken_of t) /\ GaveUp c k
   | Decided (Line Down ToClient) i a z => exists fin, took_msg c t k i a z Complete fin
   | Paired Down i j => (exists a z fin, nth_error (taken_of t) i = Some (j, a, z, fin)) \/ (i = len (taken_of t) /\ j = c_owner k /\ exists a z g fin, Halfway c k a z g fin)
   | _ => False end.

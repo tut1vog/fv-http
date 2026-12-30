@@ -108,9 +108,9 @@ Definition Stuck (i : nat) (w : whole) : Prop := len (taken_of (w_t w)) = i /\
   (c_mode (w_k w) = MClosed \/ exists q os, c_wait (w_k w) = q :: os /\ c_end (w_k w) <> EOpen /\ c_in (w_k w) <> [] /\ ClientSays (c_role c) (c_end (w_k w)) (req_method q) (c_in (w_k w)) CIncomplete).
 Lemma sees_now k : k <= M -> c_in (w_k (h k)) <> [] -> exists e q os, nth_error (D.s_resp (Nx (h k))) (len (taken_of (w_t (h k)))) = Some e /\ c_wait (w_k (h k)) = q :: os /\ Sees (w_k (h k)) e q.
 Proof. intros K Ne. destruct (seen_now cd1 cd2 hostv _ (Jo k K) (Dk k K) (Rk k K) Ne) as (e & q & os & A & B & _ & S). exists e, q, os. exact (conj A (conj B S)). Qed.
-Lemma stuck_starts k i a z fin : k <= M -> took_msg c (w_t (h k)) (w_k (h k)) i a z GivenUp fin -> Stuck i (h k).
+Lemma stuck_starts k i : k <= M -> i = len (taken_of (w_t (h k))) -> GaveUp c (w_k (h k)) -> Stuck i (h k).
 Proof.
-  intros K [(Q & _)|(-> & q & os & v & minor & st & rs & fs & x1 & Ew & Ne & Cs & Hv & _ & Hd & _ & _ & _ & Hg)]; [discriminate Q|]. split; [reflexivity|]. destruct Hg as [(_ & [Q|Q])|(Q & _)]; [|left; exact Q|discriminate Q]. subst v. right. exists q, os. split; [exact Ew|].
+  intros K -> (Ne & B). split; [reflexivity|]. destruct B as [B|(q & os & Ew & Cs)]; [left; exact B|]. right. exists q, os. split; [exact Ew|].
   split; [|auto]. destruct (sees_now k K Ne) as (e & q' & os' & _ & Ew' & full & code & Tf & _ & V). rewrite Ew in Ew'. injection Ew' as <- <-. destruct V as [(y & _ & -> & Ey)|(y & y1 & _ & Ey & _)].
   - exfalso. rewrite Ey in Cs at 1. destruct (read_whole _ _ _ _ _ Tf y _ Cs) as (r0 & c0 & Q & _). discriminate Q.
   - exact (part_ended _ _ _ _ _ Tf _ y Ey Cs).
@@ -150,7 +150,7 @@ Definition Shown_c (k : nat) (f : cfact) : Prop := match f with
 | Consumed l p => l = to_client /\ exists a z v, Did G (TRDesync.Got l a z v) /\ a <= p < z
 | Paired d i j => d = Down /\ exists a z g fin, G k (Got to_client i a z g fin) /\ forall p, a <= p < z -> Did G (TRDesync.Used (to_client, p) (xid Down j))
 | Decided l i a z => l = to_client /\ Did G (TRDesync.Got l a z true) /\ exists fin, F k (Put l i a z Complete fin)
-| Quit l i => l = to_client /\ (exists a z fin, G k (Got l i a z GivenUp fin)) /\ (forall k' a z g fin, k <= k' -> G k' (Got l i a z g fin) -> g <> Complete) /\
+| Quit l i => l = to_client /\ (forall k' a z g fin, k <= k' -> G k' (Got l i a z g fin) -> g <> Complete) /\
     forall k' a z g fin, k' <= k -> G k' (Got l i a z g fin) -> Did G (TRDesync.Got l a z false) /\ exists w, Said G (TRCommon.Says (TRCommon.Claim w l a z TRCommon.Part fin))
 | Shuts l => l = from_client /\ forall k' n, k <= k' -> G k' (Written l n) -> G k (Written l n)
 | Dropped _ _ | Answer _ _ _ | Behalf _ _ _ | Source _ _ _ | SelfMade _ => False end.
@@ -192,7 +192,7 @@ Proof.
     + intros Lz. assert (Wz : G k (Written from_client (snd x + len (text_at x)))) by exact (li_written _ Ln _ _ _ _ W Lz). split; [eapply S_whole; eauto; reflexivity|eapply D_whole; eauto].
     + intros Br. split; [eapply S_broken; eauto; reflexivity|eapply D_broken; eauto].
   - (* Got *) split; [reflexivity|]. destruct (got_c _ _ _ _ _ _ K C) as (L & j & P). apply U in P. split; [exact L|]. exists j. split; [exact P|]. split; [exact (S_read G _ _ _ _ _ _ _ _ Gf P L)|]. split; [exact (D_got G _ _ _ _ _ _ _ Gf L)|]. split; [exact (D_then_read G _ _ _ _ _ _ _ Gf L)|]. intros p B. exact (D_used G _ _ _ _ _ _ _ _ _ Gf P B).
-  - (* Quit *) split; [reflexivity|]. destruct C as (a & z & fin & T). split; [exists a, z, fin; exact (U (Got to_client i a z GivenUp fin) T)|]. pose proof (stuck_starts k i a z fin K T) as S0.
+  - (* Quit *) split; [reflexivity|]. destruct C as (Ei & Gu). pose proof (stuck_starts k i K Ei Gu) as S0.
     assert (N : forall k' a z g fin, k <= k' -> G k' (Got to_client i a z g fin) -> g <> Complete).
     { intros k' a' z' g' fin' L (K' & [J|C']); [discriminate J|]. intros ->. destruct C' as [(_ & j & E)|(_ & Hf)]; [|destruct Hf as (? & ? & ? & ? & ? & ? & ? & ? & Hf); destruct Hf as (_ & _ & _ & _ & _ & _ & _ & _ & _ & [(Q & _)|(Q & _)]); discriminate Q].
       destruct (stuck_on k k' i L K' S0) as (Li & _). assert (i < len (taken_of (w_t (h k')))) by (apply nth_error_Some; congruence). lia. }
