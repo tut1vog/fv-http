@@ -60,7 +60,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | L01 | 分块的请求正文：头部能读，交给处理函数之后没有步骤 | `NgxSide.NHandler` 要求 `by_length` | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md)。对应 COV-03 |
 | L02 | 代理转发分块的请求正文 | `NgxProxy.body_octs`、`up_head` 只用长度 | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md) |
 | L03 | 客户端请求须能由严格的发送方写出 | `ReqMade.InDomain` | P | 未完成，DELTA-O14。模型能执行这些请求，定理不说 |
-| L04 | 一条上游连接的总字节数有 $2^{63}$ 的上限 | `ReqAgree.Reach`、`NgxReadsAs.Small` | P | 未完成，DELTA-O13。对应 COV-41 |
+| L04 | 一条上游连接的总字节数有 $2^{63}$ 的上限 | 已从 `ReqAgree.Reach` 删除 | P | 已消除（DELTA-O13-B 关闭），见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)。对应 COV-41。源站正文末尾的上限 `NgxReadsAs.Small` 也已消除 |
 | L05 | 源站拒绝的请求没有响应 | 原来的 `NgxSide` | M | **源站一侧已去掉**，第四节。对应 COV-10 |
 | L06 | 代理拒绝**客户端**的请求时没有错误响应 | `NgxProxy.PSide` 用原来的 `NgxSide.side` | M | 未完成，DELTA-O34。步骤可以直接用 `NgxRefuse.last` |
 | L07 | 源站还没有读完头部时，定理要求它没有拒绝 | `PartRead.Goes_on` | P | **已去掉**，第六节 |
@@ -81,7 +81,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | L19 | 没有状态行的上游回答，nginx 当作 HTTP/0.9 | `NgxProxy.read_head` 给不出结果 | M | 未完成，DELTA-O6 |
 | L20 | 101 与隧道 | `NgxProxy.PHead` 排除 101 | M | 未完成，DELTA-O6 |
 | L21 | 没有正文的响应之后的多余字节 | 原来的 `NgxProxy.PKeep` | M，与源码不符 | **已修正**，第四节 |
-| L22 | 源站响应正文小于 $2^{63}$ | `RespAgree.sized_step` | P | 未完成，DELTA-O13 |
+| L22 | 源站响应正文小于 $2^{63}$ | `RespAgree.sized_step` | P | 未完成，DELTA-O13-D。`off_t` 的范围，应写进源站的角色模型（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)） |
 | L23 | 过滤器写出的字段集合、次序没有固定 | `NgxOrigin.resp`、`NgxProxy.relayed` | 模型更宽 | 不缩小范围，DELTA-O8 |
 
 ### 连接与环境
@@ -179,11 +179,11 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 <a id="delta47"></a>
 ## 六、部分读取（DELTA47）
 
-`PartRead.part_request` 有前提 `Goes_on`：源站没有拒绝正在读的请求，它持有的长度能计数。现在这个前提的范围是精确的，并且不再需要它就有结论：
+`PartRead.part_request` 有前提 `Goes_on`：源站没有拒绝正在读的请求，也没有按分块读它。现在这个前提的范围是精确的，并且不再需要它就有结论：
 
 | 定理 | 结论 |
 | --- | --- |
-| `PartAll.goes_iff` | 域内 `Goes_on` 不成立，当且仅当当前请求被拒绝或中断。长度与分块从来不是原因 |
+| `PartAll.goes_iff` | 源站的任何执行中，`Goes_on` 不成立，当且仅当当前请求被拒绝或中断。分块从来不是原因 |
 | `PartAll.part_now` | 只要当前请求没有被拒绝或中断，`part_request` 的全部结论成立 |
 | `PartAll.part_ended` | 若已被拒绝或中断，同一执行中有一个更早的状态，那时还没有；从那时起源站没有取过新字节、没有读完新请求。所以停在代理的哪个请求、哪个位置仍然已知 |
 | `PartAll.part_every` | 合起来：域内每个状态都有结论 |
