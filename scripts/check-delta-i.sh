@@ -69,7 +69,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 720 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 770 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use
@@ -89,7 +89,8 @@ ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_
   RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer \
   PairFacts.lined_up PairFacts.octet_moments PairFacts.decided_right PairFacts.decided_moment PairFacts.lasting_along PairFacts.away_split PairCause.answer_there PairCause.body_consumed PairCause.gave_cause PairCause.passed_cause PairCause.cause_moments PairCause.body_read PairCause.start_one \
   PairStop.shut_for_ever PairStop.broken_never_whole PairStop.given_up_from \
-  PairOctets.dropped_is PairOctets.away_stays PairOctets.none_lost PairOctets.away_consumed
+  PairOctets.dropped_is PairOctets.away_stays PairOctets.none_lost PairOctets.away_consumed \
+  PairAll.put_there PairAll.taken_there PairAll.at_hand PairAll.responses_told PairAll.attempts_told PairAll.readings_told PairAll.nothing_silent PairAll.quit_never_whole PairAll.stop_seen PairAll.stop_facts
 python3 - "$tmp" <<'PY'
 import glob, os, re, sys
 tmp = sys.argv[1]

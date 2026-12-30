@@ -17,6 +17,8 @@
       and that is in no message is [Dropped].
     - A message has a number on its line, for its writer ([Put]) and for its
       reader ([Got]).  That the two numbers mean the same is not said.
+    - [Quit]: the reader will not go on with a message that it has begun and
+      has not read to its end: it refused it, or it is closing.
     - [Decided]: the reader holds that the message ends at this place.  This is
       its decision on the framing, and not that it has read so far.
     - [Answer], [Paired], [Behalf], [Source], [SelfMade]: what each role has on
@@ -44,6 +46,7 @@ Inductive cfact :=
 | Dropped (l : line) (p : nat)             (* that one was taken away, and is in no message *)
 | Put (l : line) (i a z : nat) (g : grade) (fin : bool)   (* its writer has made message [i], from [a] to [z] *)
 | Got (l : line) (i a z : nat) (g : grade) (fin : bool)   (* its reader took from [a] to [z] for message [i] *)
+| Quit (l : line) (i : nat)                (* and it will take nothing more for [i], which it did not read to its end *)
 | Decided (l : line) (i a z : nat)         (* and holds that [i], from [a], ends at [z] *)
 | Answer (c : conn) (i j : nat)            (* the server of [c] gave response [i] when it was at request [j] *)
 | Paired (c : conn) (i j : nat)            (* the client of [c] takes response [i] for its request [j] *)
@@ -52,7 +55,7 @@ Inductive cfact :=
 | SelfMade (i : nat)                       (* or by the proxy itself *)
 | Shuts (l : line).
 
-Definition Lasting (f : cfact) : bool := match f with Consumed _ _ | Dropped _ _ | Decided _ _ _ _ => false | Put _ _ _ _ g _ | Got _ _ _ _ g _ => match g with SoFar => false | _ => true end | _ => true end.
+Definition Lasting (f : cfact) : bool := match f with Consumed _ _ | Dropped _ _ | Decided _ _ _ _ | Quit _ _ => false | Put _ _ _ _ g _ | Got _ _ _ _ g _ => match g with SoFar => false | _ => true end | _ => true end.
 
 (** Facts can be compared, so a moment can be looked for. *)
 Lemma grade_dec (a b : grade) : {a = b} + {a <> b}. Proof. decide equality. Qed.

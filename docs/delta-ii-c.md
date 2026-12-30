@@ -1,4 +1,4 @@
-# DELTA-II-C：完整通信事实提取
+# DELTA-II-C：已建模角色与执行域内的通信事实提取
 
 本阶段回答：对 nginx 代理接 nginx 源站的每一次执行，能否只从两个角色模型的状态，说出通信中发生了什么、何时发生、什么由什么引起，并把它交给 SD 2.0？
 
@@ -6,11 +6,13 @@
 
 **本阶段不证明安全。** DELTA 提供事实及其正确性；五条核心（`Core`）、行为有据（`Backed`）与没有失步（`Desync`）的证明由 IV 完成。结论是关于两个函数模型的，不是关于 C 程序的。没有运行过真实软件。代码在 `implementations/models/`，检查脚本仍是 `scripts/check-delta-i.sh`。
 
-**自评：A，待用户验收。** 见[第九节](#delta40)。
+**用户裁决：A，DELTA-II 阶段性闭合。** 裁决关闭 DELTA-F10，关闭 DELTA-F09 中属于本阶段的部分，批准向 IV 交接，并新增 DELTA-F13 至 F15；整改见[第十节](#f13)。验收见[第九节](#delta40)。
+
+本报告说的“提取”只指已经建模的两个角色在 `ReuseAgree.Domain` 内的执行，不指默认配置下的全部行为。逐项的覆盖见[第十节的行为覆盖表](#f15)。
 
 ## 一、范围
 
-执行域仍是 `ReuseAgree.Domain`，函数合同与 [`delta-ii-b.md`](delta-ii-b.md) 相同，没有新的前提。本阶段没有修改角色模型；使用的是 [`delta-iii-a.md`](delta-iii-a.md) 扩展之后的模型，含 `NgxProxy.PLeave` 与 204、304。只有一类结论另需条件：请求头部没有读完时，关于已取用字节的结论（`PairFacts.got_is_put_req`、`PairFacts.lined_up`、`PairFacts.octet_moments`）要求 `PartRead.Goes_on`（见第八节，DELTA-O31）。
+执行域仍是 `ReuseAgree.Domain`，函数合同与 [`delta-ii-b.md`](delta-ii-b.md) 相同，没有新的前提。本阶段没有修改角色模型；使用的是 [`delta-iii-a.md`](delta-iii-a.md) 扩展之后的模型，含 `NgxProxy.PLeave` 与 204、304。关于已取用字节的结论（`PairFacts.got_is_put_req`、`PairFacts.lined_up`、`PairFacts.octet_moments`）同样只以执行域为前提；原先另加的条件已按 DELTA-F13 去掉。
 
 域的限制没有因为本阶段而减少，解除它们是 DELTA-III 的工作。
 
@@ -26,6 +28,7 @@
 | `Dropped l p` | 位置 `p` 的字节已被读方移走，但不属于任何消息 |
 | `Put l i a z g fin` | 写方把第 `i` 条消息放在 `a` 到 `z`；`g` 是还在写、已完整、已放弃；`fin` 表示最终消息 |
 | `Got l i a z g fin` | 读方为第 `i` 条消息取用了 `a` 到 `z`；`g` 含义相同 |
+| `Quit l i` | 读方不会再继续读第 `i` 条消息，而它没有读完：拒绝了它，或者正在关闭（DELTA-F14 新增） |
 | `Decided l i a z` | 读方认定第 `i` 条消息在 `z` 结束。这是定界决定，不表示已经读到那里 |
 | `Answer c i j` | 连接 `c` 的服务器给出第 `i` 条响应时，正处理请求 `j` |
 | `Paired c i j` | 连接 `c` 的客户端把第 `i` 条响应当作请求 `j` 的答复 |
@@ -61,7 +64,7 @@
 | `PairFacts.says_grows`、`PairFacts.lasting_along` | `CommFacts.Lasting` 所列的事实一旦成立就一直成立 |
 | `PairFacts.fact_kept` | 任何曾经成立的事实，在更长的历史中仍然曾经成立 |
 
-下面几种事实没有列为持久：定界决定、没有写完或读完的消息，以及取用与丢弃（取用与丢弃在上游连接上的保持另由 `PairOctets.away_stays` 给出）。对它们使用“曾经成立”与首次时刻，见 `Hist.Known`、`Hist.Since`。
+下面几种事实没有列为持久：定界决定、`Quit`、没有写完或读完的消息，以及取用与丢弃（取用与丢弃在上游连接上的保持另由 `PairOctets.away_stays` 给出）。对它们使用“曾经成立”与首次时刻，见 `Hist.Known`、`Hist.Since`。
 
 <a id="delta34"></a>
 ## 四、字节与定界的时刻（DELTA34、DELTA35）
@@ -92,7 +95,7 @@
 | `PairCause.answer_there`、`PairCause.gave_got`、`PairCause.passed_got` | 最终响应所回答的请求确实存在于给出它的服务器：已经读完，或处理函数正持有它；经过上游连接的，还有具体位置 |
 | `PairCause.request_fate` | 代理读完的请求在每个时刻恰好是完成、进行中、放弃之一；完成与放弃是终态，不再改变 |
 
-**提前响应的因果链已经补全。** DELTA-II-B 的 `PassOn.Chain` 第 3 环是条件式的：源站读完了请求，才说两侧相同。`PairCause.gave_cause` 没有这个条件：源站在正文没有读完、甚至永远不会读完时给出响应，它的定界决定也已经作出并且正确，已取用的部分是代理那条请求的前面一部分。这一条不需要 `PartRead.Goes_on`，因为此时请求已交给处理函数。
+**提前响应的因果链已经补全。** DELTA-II-B 的 `PassOn.Chain` 第 3 环是条件式的：源站读完了请求，才说两侧相同。`PairCause.gave_cause` 没有这个条件：源站在正文没有读完、甚至永远不会读完时给出响应，它的定界决定也已经作出并且正确，已取用的部分是代理那条请求的前面一部分。
 
 它不表示源站最终会读完请求，这一点按 DELTA-O20 的裁决不作要求。
 
@@ -141,7 +144,8 @@
 | --- | --- |
 | 客户端自己的消息边界没有模型：只有代理读到的客户端请求，没有客户端“写了哪几条”的事实，`Asked` 也没有下游连接的一份 | DELTA-O23 |
 | 客户端如何读取响应没有模型：下游响应没有 `Got`、`Paired`、`Used` | DELTA-O23 |
-| 请求头部没有读完时，已取用的字节与代理的请求相符，这里仍以 `PartRead.Goes_on` 为条件。`PartAll.part_every` 已去掉部分读取本身的这个条件，事实层还没有改用它 | DELTA-O21 已关闭；余下的是源站会不会拒绝，DELTA-O31 |
+| 源站拒绝或中断一条请求的那一步里，解析器看过多远没有记录 | 模型状态没有保留，见第十节 |
+| 源站会不会拒绝代理写出的合法请求 | DELTA-O31，与上一行无关 |
 | 第二条及以后的上游连接上，源站一侧没有事实，`PairFacts.says` 对它们只给出代理一侧 | DELTA-O9、DELTA-O22 |
 | 正在进行的事实不持久，要用首次时刻或“曾经成立” | 接口的性质，不是缺口 |
 
@@ -163,6 +167,8 @@
 | DELTA39 | `PairSD.exchange_told`、`PairSDWit.two_told` |
 | DELTA-F09 | `PairCause.answer_there`、`PairCause.gave_got`、`PairCause.passed_got` |
 | DELTA-F10 | `PairFacts.away_split`、`PairOctets.dropped_is`、`PairOctets.none_lost` |
+| DELTA-F13 | `PairFacts.octet_moments`、`PairAll.stop_seen`、`PairAll.stop_facts` |
+| DELTA-F14（DELTA 部分） | `PairAll.nothing_silent` 等，见第十节 |
 | 公理 | 全部封闭，无 `Admitted` |
 
 ### 交给 IV 的接口
@@ -178,4 +184,61 @@ IV 从 `PairSD.Facts_D`、`PairSD.Deeds_D` 出发。证明各项义务时可直�
 | `k_out` | 映射只产生“没有离开” | 101 与隧道进入模型后要重做 |
 | `Backed` 的各项 | `PairSD.Did` 的每条规则，在 `PairSD.Said` 中都有取自相同事实的规则；`Got` 总伴有 `Paired`、`Put` 总伴有 `Answer`，由 `PairFacts.says` 的定义直接得到 | 逐项证明，DELTA 没有证明这一项 |
 
-使用上的约定：`cfact`、`PairFacts.says`、`PairSD.Said`、`PairSD.Did` 的含义冻结。IV 若发现缺少某种事实，由 DELTA 增加构造子，不在 IV 另写一份。DELTA-III 继续扩大模型时，由 DELTA 重新证明本阶段的定理，陈述不变或只放宽条件；DELTA-III-A 的扩大已经接入。
+使用上的约定：`cfact`、`PairFacts.says`、`PairSD.Said`、`PairSD.Did` 的现有含义冻结，只通过新增构造子和保守扩展适配后续行为。IV 若发现缺少某种事实，由 DELTA 增加构造子，不在 IV 另写一份。DELTA-III 继续扩大模型时，由 DELTA 重新证明本阶段的定理，陈述不变或只放宽条件。DELTA-III-A 的扩大只接入了一部分，见[行为覆盖表](#f15)。
+
+<a id="f13"></a>
+## 十、验收后的整改（DELTA-F13 至 F15）
+
+### DELTA-F13：读取事实不再以“源站继续读”为前提
+
+`Reads_on` 已删除。`PairFacts.got_is_put_req`、`PairFacts.lined_up`、`PairFacts.consumed_arrived`、`PairFacts.octet_moments` 只以执行域为前提，源站已经拒绝或中断请求时同样成立。
+
+- `PairFacts.half_on`：状态里还有未读完请求的位置，就说明这条请求没有中断。所以一条未读完的 `Got` 本身已经带有原来的条件，可以直接用 `PartAll.part_now`。
+- `PairAll.stop_seen`：最后一个状态里请求已中断时，历史中有一个中断之前的最后时刻，此后一直中断。此后源站没有再收下字节，也没有再读完请求。
+- `PairAll.stop_facts`：中断之前取用的区间是历史中曾经成立的事实，它是代理那条请求的前面一部分；取用任何字节的首次时刻都不晚于中断之前的那个时刻。
+
+**缺少的历史事实只有一种。** 中断之后，状态不再保留解析位置，所以最后一个状态里没有这条请求的 `Got`，使用者要看历史（`Hist.Known`），不能只看最后一个状态。拒绝发生的那一步里，解析器又看过多少字节，模型没有记录；这些字节不算作取用。
+
+这与 DELTA-O31 是两个问题。O31 问源站会不会拒绝；这里说明拒绝发生之后，此前读取的字节仍能解释。
+
+### DELTA-F14：实现的通信行为都有事实（DELTA 的部分）
+
+`joint/PairAll.v` 从角色的状态出发，证明每条记录、每个字节都有对应的 `cfact`。它不提 SD 2.0。
+
+| 行为 | 定理 |
+| --- | --- |
+| 已生成的每个字节都属于一条 `Put`：下游响应、上游响应、每条上游连接的请求 | `PairAll.put_there` |
+| 源站取用位置之前的每个字节都属于一条 `Got`；代理从上游移走的字节见 `PairOctets.away_consumed` | `PairAll.taken_there` |
+| 读完的请求；部分读取的请求；不会再读完的请求（`Quit`） | `PairAll.requests_told`、`PairAll.at_hand` |
+| 完整、未写完、已放弃的响应，它回答哪个请求；下游最终响应的来源，或由代理自己生成 | `PairAll.responses_told` |
+| 每次上游尝试，不论请求是否写完；写到哪里由 `Written` 给出 | `PairAll.attempts_told` |
+| 读完、未读完、已放弃的上游响应，它属于哪个请求 | `PairAll.readings_told` |
+| 一步之后没有新的事实，就没有新的字节、请求、响应或转发，也没有连接关闭 | `PairAll.nothing_silent` |
+| `Quit` 之后，这条消息永远不会被当作读完 | `PairAll.quit_never_whole` |
+
+`PairAll.nothing_silent` 是一般结论：任何通信动作都至少留下一个新事实。没有事实的动作有两种：打开一条连接而尚未使用；HTTP/0.9 形式的请求没有 `Got`（`NgxEnds.Nine`）。
+
+`cfact` 到 `PairSD.Said`、`PairSD.Did` 没有遗漏的一般定理、`Backed` 与核心由 IV 证明。
+
+<a id="f15"></a>
+### DELTA-F15：行为覆盖表
+
+| 行为 | 在模型中 | 在 II-C 的事实中 |
+| --- | --- | --- |
+| 以 `Content-Length` 定界或没有正文的请求 | 是 | 已接入 |
+| 以 `Content-Length` 定界的响应，`HEAD` 的响应 | 是 | 已接入 |
+| 204、304 | 是 | 已接入 |
+| 提前响应 | 是 | 已接入 |
+| `PLeave`：没有正文的响应之后留下连接、清空缓冲区 | 是 | 已接入；执行域内没有实际丢弃（`PairOctets.none_lost`） |
+| 同一上游连接上的多个事务 | 是 | 已接入 |
+| 部分读取、中断的转发、放弃的响应、代理自己的错误响应 | 是 | 已接入（`joint/PairAll.v`） |
+| 源站中断读取 | 是 | 已接入，用 `Quit`；拒绝那一步看过的字节没有记录 |
+| 源站拒绝之后的错误响应 | 只在 `NgxRefuse` 的扩展源站中 | **没有接入**：II-C 的联合执行用 `sized_origin`，不含这一步。DELTA-O32 |
+| 代理拒绝客户端请求时的错误响应 | 否 | 没有。DELTA-O34 |
+| HTTP/0.9 形式的请求 | 只有源站一侧的拒绝模型含它的响应 | **没有完整映射**：这样的请求没有 `Got`。DELTA-O34 |
+| 分块的请求正文与响应正文 | 否 | 没有。DELTA-O33、DELTA-O16 |
+| 1xx 响应 | 服务器一侧只有 100，代理能读 103 | 代理给客户端的 100 有事实；上游连接上，执行域内的响应都是最终响应。DELTA-O16 |
+| 第二条及以后的上游连接 | 代理一侧 | **只有代理一侧的事实**。DELTA-O9、DELTA-O22 |
+| 多条客户端连接、跨连接的连接池 | 否 | 没有。DELTA-O35 |
+| 客户端自己的消息边界与响应读取 | 否 | 没有。DELTA-O23，由 IV 主责，HF-X 提供客户端语义，DELTA 提供代理一侧的接口 |
+| 101、`CONNECT` 隧道 | 否 | 没有；映射中的“没有离开”只是模型范围 |
