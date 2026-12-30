@@ -5,9 +5,15 @@
 在写明的执行域内不会。结论对任意长的执行成立，包括流水线请求、部分读取、连接复用、提前响应、中断的转发、代理自己的响应，以及客户端或代理中途关闭。证明分两步：
 
 1. **上游连接与代理内部**：只用两个 nginx 角色的事实，不涉及客户端（IV1200–IV1211）。
-2. **整条链路**：接上一个自己生成请求、自己读取响应、自己判断归属的客户端（IV1212–IV1239）。
+2. **整条链路**：接上一个自己生成请求、自己读取响应、自己判断归属的客户端（IV1212–IV1244）。
 
 结论是关于函数模型的，不是关于 C 程序的。没有运行过真实软件。代码在 `implementations/pair/`（库 `IVPair`），检查脚本是 `scripts/check-iv-pair.sh`。
+
+**验收：A（2026-12-30）。** IV-F600、IV-F601、IV-F602 关闭；DELTA-F14 的 IV 部分关闭；DELTA-O23 在本阶段的执行域内关闭。`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理，表述是：
+
+> 在声明的 HTTP/1.1 函数模型、执行域及数值范围条件下，由独立 HF 客户端、nginx 代理和 nginx 源站组成的完整链路，对任意有限执行历史均不存在 SD 2.0 所定义的失步。
+
+引用时要同时说明合法客户端、连接范围、消息定界方式与数值范围的限制，以及来源前提，见第一节与第七节。验收之后消除了 IV-O600（第八节）：定理的文字没有变，组合步骤少了一个条件，所以现在的定理比冻结时更强。
 
 ## 一、结论与前提
 
@@ -25,11 +31,32 @@
 
 - 两个 nginx 的函数合同（`ReqAgree.Contracts`）、代理配置的 `Host` 非空、只在客户端期待时才请求 100（`RespAgree.Expecting`），与 DELTA-II 相同；
 - 执行域 `ClientRun.Domain_w`：DELTA-II-B 的 `ReuseAgree.Domain`，加上客户端发出的字节数上限；
-- 组合的步骤要求代理的正文计数不溢出（`NgxReadsAs.Small`）。**这个条件还没有消除，本文所有结论都带着它**，见第八节 IV-O600。
+- 源站的角色 `RespAgree.sized_origin` 由 DELTA 定义，它自己的步骤带有源站一侧的计数条件与响应正文长度的上限，属于 DELTA-O13，见第八节。
+
+代理一侧的计数条件已经消除（IV-O600），组合的步骤 `ClientRun.wstep` 不再对代理的状态提出要求。
 
 核心、消息边界一致、归属正确、行为完整、源站继续读取（`Reads_on`，已由 DELTA-F13 删除），**都不是前提**，也没有藏在步骤或域的定义里。
 
 安全定义没有新写：`Core`、`Backed`、`Desync_u` 与桥梁 `TRHistMade.five_enough_u` 都是 SD 2.0 原有的，事实与行为使用 DELTA 冻结的 `PairSD.Said`、`PairSD.Did`。
+
+<a id="source"></a>
+### 适用域与来源前提
+
+本阶段以冻结的 SD 2.0 为基线。SD-2.1-A 正在研究从执行提取出的事实是否忠实（HTTP/3 的来源不能只由读取时序与流号推出）。本阶段只涉及 HTTP/1.1，不使用 HTTP/3 或 HTTP/2 的来源提取。这里的来源是这样来的：
+
+| 事实 | 来自哪里 | 不是什么 |
+| --- | --- | --- |
+| 一条响应回答哪个请求（`Answer`，给出 `Made_at`） | nginx 模型在写出响应的那一步，记下当时处理的请求的编号（`NgxSide.e_no`） | 不是事后由响应的位置或读取进度推出的 |
+| 转发的响应来自上游的哪一条（`Source`），或者由代理自己生成（`SelfMade`） | 代理模型在写出响应头部的那一步记下（`NgxProxy.p_src`） | 不是比较内容得到的 |
+| 客户端把响应用于哪个请求（`Paired`，给出 `Used`） | 客户端自己的计数（`HFClientConn.c_owner`） | 不使用代理或源站的任何记录 |
+
+所以，一方记下的来源与客户端的使用是两份独立的记录，两者一致是证明的（`WholeSafe.whole_right`）。但是，来源的记录本身是模型的一部分，下面几点是**前提，没有证明**：
+
+- nginx 的 C 程序确实为当时处理的请求生成响应。模型没有“在处理一个请求时，写出为另一个请求生成的内容”这种行为，所以结论不排除它；
+- 源站的响应内容由应用决定，模型只要求它是格式正确的响应。应用取错数据不在事实中，也不在判定中；
+- 来源以整条消息为单位登记。转发时正文取自同一条上游响应是证明的（`PassOn.passed_on`）；源站内部各部分的取材没有区分。
+
+如果 SD-2.1 改变 HTTP/1.1 的来源提取，需要重新核对这张表。
 
 ## 二、为什么没有直接套用 `DeltaReuse.no_desync_any`
 
@@ -162,7 +189,8 @@
 
 | 内容 | 编号 |
 | --- | --- |
-| `NgxReadsAs.Small` 作为组合步骤的条件给出：代理的正文剩余计数加上余量不超过 63 位。消除它需要什么，见第八节 | IV-O600 |
+| 源站等待的正文末尾的上限（`NgxReadsAs.Small`，在 `RespAgree.sized_step` 中）、一条连接上请求的总字节数、响应正文的长度 | DELTA-O13 |
+| 源站拒绝请求之后的执行（DELTA-III-B 的见证）还没有完整的 SD 2.0 判定，见第九节 | IV-O603、DELTA-F16 |
 | 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |
 | `PairLined` 与 HAProxy 接 nginx 使用的 `DeltaReuse` 是两条通用定理，没有合并 | IV-O602 |
@@ -177,32 +205,44 @@
 DELTA-O23（客户端没有模型）在本阶段的执行域内由第二步完成。
 
 <a id="o600"></a>
-## 八、IV-O600 的消除条件（IV-F602）
+## 八、代理正文计数的条件已消除（IV-O600）
 
-`NgxReadsAs.Small` 说：代理正在按长度读一个请求的正文时，`l_d + l_p + l_rest <= MAXOFF - 9`。三个数分别是缓冲区起点、缓冲区内已取走的字节、还没有取走的字节，和就是正文结尾在请求中的位置。它现在写在 `ClientRun.wstep` 的 `WServer` 里，每一步之后都要求成立。
+`NgxReadsAs.Small` 说：nginx 正在按长度读一个请求的正文时，`l_d + l_p + l_rest <= MAXOFF - 9`，也就是正文结尾的位置在 63 位以内。验收时它写在 `ClientRun.wstep` 的 `WServer` 里，每一步之后都要求代理满足它。现在这个条件已经删去，也没有换成别的条件。
 
-要去掉它，需要依次证明：
+### 怎样消除的
 
-| 步骤 | 要证明的内容 | 现在有什么 |
+原来的打算是对执行归纳，证明每个时刻都满足 `Small`。这条路走不通：和里包含缓冲区中请求之前的字节数，而两个 nginx 的合同没有限制它，所以现有的前提推不出 `Small`（这是对定义的核对，没有写成反例）。实际的做法是证明**读取的对应根本不需要它**：
+
+| 步骤 | 结论 | 定理 |
 | --- | --- | --- |
-| 1. 客户端发出的有上限 | 所有已生成的请求加起来不超过 `MAXOFF - 9` | 已有，是执行域 `Domain_w` 的第二部分（`NgxHF.Short`）；`domain_all` 把它传到每个更早的时刻 |
-| 2. 代理解析出的正文长度有上限 | 头部读完时，代理得到的长度等于客户端那个请求的正文长度，所以正文结尾不超过请求结尾 | 没有。`FrontReads.span_in` 给出位置的对应，但它自己使用 `Small`，不能直接引用 |
-| 3. 读正文时和不变 | 读取、取走、移动缓冲区都不改变三个数的和 | 函数模型 `SpecBodyCaller.LStep` 的三条规则都保持这个和；还没有写成代理执行上的不变量 |
-| 4. 合成不变量 | 由 2 与 3，对执行归纳，得到每个时刻的 `Small` | 没有 |
-| 5. 删去条件 | 从 `WServer` 去掉 `Small`，`Joined.jn_small` 改由第 4 步给出 | 没有 |
+| 1 | 上限只在读分块正文时用到。按长度读的请求，不论后面还有多少字节，nginx 读出的请求都与原文对应，剩余的字节也相同 | `WireLen.wire_len`、`WireLen.request_len` |
+| 2 | 从请求自己的起点算，`l_d + l_p + l_rest` 恰好等于请求原文的长度。证明把还缺的正文用任意字节补齐，再用第 1 步 | `BodyCount.length_ends` |
+| 3 | 正在读的请求在哪里、是哪一个请求，都不需要计数的条件；只要求 nginx 没有拒绝它，也没有按分块读 | `BodyCount.ip_place`、`BodyCount.hand_klog` |
+| 4 | 代理的执行满足第 3 步的要求 | `FrontReads.reads_len`、`FrontReads.phases_proxy` |
 
-第 2 步是主要工作，要避免循环：只能使用同一时刻之前的 `Small`，或者另外证明一条不需要它的头部对应。`FrontReads.life_method` 已经不需要 `Small`，可以作为样子。
+没有循环：头部的对应不引用当前状态的 `Small`，也不引用任何安全结论。随后 `Small` 从 `FrontReads.v`、`GoodText.v`、`ClientOwn.v`、`WholeLined.v` 与 `ClientRun.v` 中删去。`PairSmall.v` 只为逐步验证这个条件而写，已经删除，见证改用 DELTA 原来的执行 `PairTwo.two_exchanges`。检查脚本确认 `implementations/pair/` 的代码中不再出现 `Small`。
 
-删去之后要重新检查的证明，都通过 `jn_small` 或 `Counts` 使用这个条件：
+### 还留下什么
 
-- `FrontReads.v`：`goes_small`、`hand_has`、`span_in`、`hand_any`、`hand_method`；
-- `GoodText.v`：`own_fine`、`side_fine`、`fine_step`；
-- `ClientOwn.reads_step` 与 `WholeLined.asked_is`；
-- `PairSmall.v` 是为见证逐步验证这个条件而写的，届时可以删除，`WholeWit.v` 改用 DELTA 原来的执行。
+- **源站一侧仍有同名的条件。** 它不在 IV 的步骤里，而在 DELTA 的源站角色 `RespAgree.sized_step` 中，整条链路的结论仍然通过这个角色带着它。验收时的文字只提到代理，没有写明这一点，这里补上。它属于 DELTA-O13。`FrontReads.origin_hand_len` 已经证明，知道源站手里是哪个请求不需要这个条件，它与 DELTA 使用的 `NgxReadsAs.origin_hand` 结论相同，可以直接用来消除它。
+- 客户端发出的总字节数仍有上限（`Domain_w` 的第二部分）。这是对输入的限制，不是对代理状态的限制。
 
-第一步（`PairSafe`）的结论不使用这个条件。完成之前，整条链路的所有结论都保留它。它与 DELTA-O13（数的上限没有从 nginx 的检查推出）是相邻的问题，但不相同：这里的上限来自客户端实际发出的字节数。
+<a id="o603"></a>
+## 九、IV-O603：源站拒绝请求的回归对象
 
-## 九、任务与文件
+DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还没有收完请求的正文就拒绝它，写出 400 并关闭；代理把这个响应转发给客户端。按照对该阶段的裁决（DELTA-F16），它由 IV 接收，作为拒绝行为扩展之后的回归对象，完整的 SD 2.0 判定由 IV 补充。
+
+| 项目 | 内容 |
+| --- | --- |
+| 要回答的问题 | 这次执行的全部行为是否满足 SD 2.0 的核心与 `Backed`，是否构成 `TRUnits.Desync_u`。特别是：没有收完的请求、拒绝它的响应、代理随后的转发，三者的归属是否一致 |
+| 现在有什么 | DELTA 证明了双方对这次交换的看法一致（`RefusedRun.refused_run_agrees`） |
+| 为什么不能直接套用 | 源站的角色是 `Refused.refusing_origin`，不是本阶段使用的 `sized_origin`。`PairFacts` 的事实与 `PairInst.pair_lined` 都是对后者陈述的 |
+| 完成条件 | 给出这次执行的 `cfact`，证明它满足 `PairLined.Lined`，或者说明哪一条不满足、为什么；再给出上面问题的结论 |
+| 状态 | 已登记，尚未开始。DELTA-III-B 的代码合入之后进行 |
+
+在完成之前，不能说拒绝之后的执行没有失步，也不能说它有失步。
+
+## 十、任务与文件
 
 | 任务 | 文件 | 内容 |
 | --- | --- | --- |
@@ -217,8 +257,12 @@ DELTA-O23（客户端没有模型）在本阶段的执行域内由第二步完�
 | IV1218–IV1221 | `GoodText.v`、`ClientOwn.v` | 客户端的计数等于代理的编号 |
 | IV1222–IV1223 | `WholeLined.v` | 整条链路满足 `Lined` |
 | IV1224–IV1227 | `WholeSafe.v` | 核心、`Backed`、没有失步、归属、覆盖 |
-| IV1228–IV1230 | `PairSmall.v`、`WholeWit.v` | 见证与锐利性 |
+| IV1228 | — | `PairSmall.v`，已随 IV-O600 删除 |
+| IV1229–IV1230 | `WholeWit.v` | 见证与锐利性 |
 | IV1231–IV1233 | `PairBound.v`、`WholeBound.v` | 转发与自产响应的实例绑定（IV-F600） |
 | IV1234–IV1239 | `ClientTold.v`、`WholeWit.v` | 到达字节的状态、每一步产生的事实、头部不完整的见证（IV-F601） |
+| IV1240 | `WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600） |
+| IV1241–IV1243 | `BodyCount.v` | 正文在哪里结束；正在读的请求（IV-O600） |
+| IV1244 | `FrontReads.v` | 源站手里的请求，不带计数的条件 |
 
 所有结果都封闭，没有 `Admitted`，没有公理。
