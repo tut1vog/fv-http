@@ -1,3 +1,19 @@
+(** * IV1274, IV1275 (file OverNgx): each connection of nginx + nginx that is
+      over is an execution of [TRLinks.pledge1]
+
+    The histories are those of [ClientRun.Domain_w]: a client, an nginx as a
+    proxy, an nginx as the origin.
+
+    - [ngx_over] (IV1274): for the connection of the client and for the one to
+      the origin: if it is over ([OverConn.Closed_out]) and its texts keep the
+      connection between the exchanges ([OverText.Keeps]), its facts are those
+      of a list of exchanges;
+    - [ngx_expressed] (IV1275): so there is an execution of [TRMade1.RRun] that
+      has seen the same, [pledge1] and [conn_side] give the same verdict of it,
+      and there is no desync by [pledge1].
+
+    A connection that is not over is not here: a response may be under way, or
+    was cut.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TRRelay TRLinks TRMade1 TRHop QARead HFXInst.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.

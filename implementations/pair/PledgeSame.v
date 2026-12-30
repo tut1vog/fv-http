@@ -1,4 +1,4 @@
-(** * IV1268 to IV1271 (file PledgeSame): where both interfaces have an
+(** * IV1268, IV1269 (file PledgeSame): where both interfaces have an
       execution, they say the same of it
 
     SD 2.1 has HTTP/1.1 as [TRLinks.pledge1], on the executions of
@@ -23,10 +23,9 @@
       if there is one by [pledge1].  Both ways, and also where there is one;
     - [same_made], [same_none]: and the source is the same;
     - [lined_pledge] (IV1269): so for a connection that is [Lined] and
-      [Firm], as those of the programs are, [pledge1] finds nothing;
-    - [same_link] (IV1270): and with an intermediary between such connections
-      the verdict of SD 2.1 is the same, also about what was taken from what.
+      [Firm], as those of the programs are, [pledge1] finds nothing.
 
+    With an intermediary between such connections: [OverLink].
     No implementation is named here.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require TRCommon TRDesync TRUnits TRSpots TRRelay TRLink TRLinks TRMade1 TRHop TRShape TRBook TRBreach TROrigin HFXInst HFXRun QABound.

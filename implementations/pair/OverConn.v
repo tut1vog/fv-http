@@ -1,3 +1,20 @@
+(** * IV1272 (file OverConn): a connection on which all is over is one that
+      [TRLinks.pledge1] can tell of
+
+    - [All_over F c xs]: what the account [F] has of the connection [c] are the
+      messages of the exchanges [xs], each read to its end;
+    - [over_seen]: then [F] and the execution that [OneConn] makes of [xs] have
+      seen the same ([PledgeSame.Same_seen]);
+    - [over_expressed] (IV1272): so such an execution of [TRMade1.RRun] is
+      there, both interfaces give the same verdict of it, and by neither is
+      there a desync;
+    - [Closed_out F c]: each request was read whole and has a last response, and
+      each response was read whole.  This is what "over" means; it says nothing
+      of whom a response is for;
+    - [closed_over]: from that, and from knowing which exchanges were put there,
+      [All_over].
+
+    No implementation is named here.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require TRDesync TRRelay TRLinks TRHop TRBook TRPledge TRMade1 HFXInst HFXRun QARead QABound HFServerConn HFClientConn HFServerRead HFAssoc HFXOctets.
 From DMCommon Require Import Facts CommFacts.

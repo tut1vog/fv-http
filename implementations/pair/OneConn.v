@@ -1,3 +1,19 @@
+(** * IV1272 (file OneConn): exchanges one after another on a connection are
+      an execution of [TRMade1.RRun]
+
+    [xch] is one exchange: a request with its text, the responses to it with
+    their texts, and if the connection ends after it.  [Talk px xs]: each text
+    is one of RFC 9112, and where another exchange follows both ends may keep
+    the connection.
+
+    - [talk_run]: the texts, sent and read in that order, are an execution of
+      the connection of HF ([HFXRun.XRun]);
+    - [talk_spoken]: with whom each octet was made for and used for, they are
+      one of [TRMade1.RRun], in which a response is known to its end before its
+      first octet is written.  [Shown] says what is on it: these messages at
+      these places, and nothing else.
+
+    No implementation is named here.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response RRole HFOctets HFServerRead HFClientRead HFPersist HFSeq HFServerConn HFClientConn HFConn HFContext HFXRun HFXInst HFXOctets QARead TRBook TRHop TRMade1.
 From IVDelta Require Import DeltaPath DeltaSerial.

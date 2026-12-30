@@ -1,3 +1,12 @@
+(** * IV1276 (file OverWit): the premises of [OverNgx] are met
+
+    The history is that of [WholeWit.two_whole]: a HEAD and a POST on one
+    connection, through the proxy to the origin, and both responses read.
+
+    - [over_two] (IV1276): at its end both connections are over and keep the
+      connection after the first exchange, so each has its execution of
+      [TRMade1.RRun].  In it the client uses octet [n1], the first of the
+      second response, for the second request.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TRRelay TRLinks TRMade1 TRHop QARead HFXInst.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.

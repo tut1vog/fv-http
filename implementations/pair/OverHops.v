@@ -1,3 +1,16 @@
+(** * IV1271, IV1277 (file OverHops): client, nginx and nginx, all over, by
+      [TRLinks.pledge1]
+
+    - [ngx_hops] (IV1271): for a history in the domain in which the connection
+      of the client and that to the origin are over, there are executions of
+      [TRMade1.RRun] for all connections, and with any records the verdict of
+      [TRLink.Link_desync] on the history is that of [TRRelay.Relay_desync]
+      on the [pledge1]s.  With the records of [WholeLinks] there is no desync;
+    - [hops_two] (IV1277): the history of [OverWit]: with the right record
+      there is none, and with the wrong record of [LinkWit] there is one, by
+      [pledge1] too.  So the agreement is not one of two empty verdicts.
+
+    No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TROrigin TRDesync TRRelay TRLink TRLinks TRMade1 QARead QABound.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.

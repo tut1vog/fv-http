@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # IV-XI (docs/iv-xi.md), the semantic delta pilot: implementations/delta/
 # (IVDelta):
-# - nothing else loads it;
+# - nothing else loads it but implementations/pair/, for the exchanges of a connection (IV-XVIII);
 # - the files about the protocol alone load nothing of an implementation: what
 #   they prove can be used for another one;
 # - no file defines a step relation: the executions are those of HF-X;
@@ -51,8 +51,8 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
-  echo "error: a file outside $dir loads IVDelta" >&2
+if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair)/"; then
+  echo "error: a file outside $dir and implementations/pair loads IVDelta" >&2
   exit 1
 fi
 python3 - <<'PY'

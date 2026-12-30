@@ -1,3 +1,19 @@
+(** * IV1270 (file OverLink): with an intermediary between connections of both
+      interfaces, the verdict is the same
+
+    SD 2.1 has the verdict of all connections together as
+    [TRRelay.Relay_desync], from one [side] of each, from what each request to
+    an origin was sent for, and from what each octet was taken from.
+    [TRLink.Link_desync] is this one, of an execution.
+
+    - [same_relay] (IV1270): let each connection have an account and an
+      execution of [TRMade1.RRun] that have seen the same.  Then for any two
+      records, right or wrong, there is a desync by the [conn_side]s exactly if
+      there is one by the [pledge1]s.  A wrong taking is one by both.
+
+    It is about the sides.  That the executions of [RRun] can be put into one
+    order as [TRLink.JRun] asks is not shown.  No implementation is named here.
+    No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require TRCommon TRDesync TRUnits TRSpots TRRelay TRLink TRLinks TRMade1 TROrigin QARead QABound HFClientConn HFServerConn HFConn.
 From DMCommon Require Import Facts CommFacts.

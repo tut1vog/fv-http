@@ -1,3 +1,21 @@
+(** * IV1273 (file OverText): the responses that an nginx wrote on a
+      connection, sorted into exchanges
+
+    The states of the function model have a list of requests and a list of
+    responses, each with the number of its request.  [OneConn] wants one list
+    of exchanges with texts of RFC 9112.
+
+    - [final_spells], [hundred_spells]: the text of a response of nginx, and
+      that of its 100, is one of RFC 9112, with the end where nginx has it;
+    - [answered_exch] (IV1273): if each request has a last response, each
+      response is whole and the numbers are those that nginx counts, the list
+      of exchanges is there;
+    - [Keeps]: where another exchange follows, the request persists and the
+      last response has a reading that keeps the connection.  Else the texts
+      behind it would not be on a connection of RFC 9112.  It is a premise;
+      [final_goes]: a response with which nginx says keep-alive has it.
+
+    No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Cache.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Mono Response RRole H1Ser RSer HFContext HFOctets HFServerRead HFClientRead HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets TRHop.
