@@ -6357,6 +6357,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Safe.v`
 
 `HSH3Safe.sound3_from_fit`、`HSH3Safe.no_unsourced`、`HSH3Safe.verdict_from_domain`、`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`、`HSH3Safe.par_split`、`HSH3Safe.part_early_run`、`HSH3Safe.part_early_not_prompted`、`HSH3Safe.part_early_not_done_then`。
+### `theories/HSH3Why.v`
+
+`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

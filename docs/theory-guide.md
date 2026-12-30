@@ -812,6 +812,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
 - 想知道「已经形成的消息实例会不会消失、什么时候当前的事件表不再是消息」：读 `theories/HSH3Keep.v` 的 `old_reading_not_monotone`（旧读法会丢）、`pend_keeps`（新读法保住）、`formed_mono`（形成过就一直成立）与 `pend2_breaks`（消息结束后再读到帧则当前事件表失效），结构与语义合法的分界看 `upto_is_shape`、`accepted_is_more` 与 `pend3_malformed`，再看 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md) 第一节到第三节。
 - 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
+- 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 <!-- END entry guide-paths -->
 
 
