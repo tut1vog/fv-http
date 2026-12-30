@@ -168,7 +168,8 @@ Record pst := P { p_n : st; p_cs : list uconn; p_tx : option tx; p_src : list (n
 Section PROXY.
 Variable cd : code.
 Variable host : list Z.                                       (* $proxy_host *)
-(** ngx_http_upstream_next: POST, LOCK and PATCH are not sent twice. *)
+(** ngx_http_upstream_next: POST, LOCK and PATCH are not sent twice.  If
+    nothing was sent ([u->request_sent] is 0), they are tried again too. *)
 Definition once (m : bytes) : Prop := In m [[x50; x4f; x53; x54]; [x4c; x4f; x43; x4b]; [x50; x41; x54; x43; x48]].
 Definition method_of (n : st) (m : bytes) : Prop := holds n (fun o => Meth (o_c o) m).
 Definition is_head (m : bytes) : bool := bytes_eqb m s_HEAD.
@@ -209,7 +210,7 @@ Inductive pstep : pst -> pst -> Prop :=
 | PClose n cs sr no x p k u cl : nth_error cs k = Some u -> pstep (P n cs (Some (Tx no x p (TDone k cl))) sr) (P n (setn k (closed u) cs) None sr)
 | PIdle n cs sr t k u : tx_on t <> Some k -> nth_error cs k = Some u -> pstep (P n cs t sr) (P n (setn k (closed u) cs) t sr)
 (* a kept connection failed before a head was read *)
-| PRetry n cs sr no x p k u m : nth_error cs k = Some u -> method_of n m -> ~ once m -> pstep (P n cs (Some (Tx no x p (THead k true))) sr) (P n (setn k (closed u) cs) (Some (Tx no x 0 TWait)) sr)
+| PRetry n cs sr no x p k u m : nth_error cs k = Some u -> method_of n m -> (p = 0 \/ ~ once m) -> pstep (P n cs (Some (Tx no x p (THead k true))) sr) (P n (setn k (closed u) cs) (Some (Tx no x 0 TWait)) sr)
 | PFail n n' cs sr no x p k ca u : nth_error cs k = Some u -> own n n' ->
     pstep (P n cs (Some (Tx no x p (THead k ca))) sr) (P n' (setn k (closed u) cs) None (sr ++ [(length (s_resp n), None)]))
 | PNone n n' cs sr no x p : own n n' -> pstep (P n cs (Some (Tx no x p TWait)) sr) (P n' cs None (sr ++ [(length (s_resp n), None)]))
