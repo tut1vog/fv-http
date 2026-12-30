@@ -71,13 +71,13 @@ ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files loa
   for c in "$@"; do echo "Print All Dependencies $(lib_of "$s").$c."; done >> "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out" 2> "$tmp/$name.err" || { cat "$tmp/$name.err" >&2; exit 1; }
 }
-ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxOrigin.unmodified_text NgxNormal.origin_normal \
+ask Origin nginx NgxOrigin.nginx_origin NgxOrigin.origin_grows NgxOrigin.origin_text NgxOrigin.origin_whole NgxOrigin.unmodified_text NgxNormal.origin_normal NgxOctets.side_class NgxOctets.dropped_last NgxOctets.side_dropped_stays \
   NgxRefuse.nginx_wide NgxRefuse.refused_split NgxRefuse.wide_grows NgxEnds.one_end NgxEnds.last_ends NgxRefuseNormal.refused_400 NgxRefuseNormal.refused_head NgxRefuseNormal.served_nine
-ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal
+ask NgxProxy nginx-proxy NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal NgxProxyOctets.octet_class NgxProxyOctets.read_once NgxProxyOctets.read_stays NgxProxyOctets.dropped_stays NgxProxyOctets.left_next NgxProxyOctets.grown NgxProxyOctets.drop_only NgxProxyOctets.leave_drops NgxProxyOctets.px_reach
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
-ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits \
+ask Pair joint ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \
   ReuseAgree.reuse_settled ReuseAgree.reuse_moment ReuseAgree.done_clean ReuseAgree.origin_conserved PartRead.part_response PartRead.part_request PartRead.part_handed PassOn.passed_on PassOn.passed_same PassOn.passed_apart PairTwo.two_exchanges PairTwo.two_fit \
   RoleEnds.closed_stays RoleEnds.reuse_ends PartAll.part_every Refused.joint_split Refused.refused_at EarlyRun.early_answer
 python3 - "$tmp" <<'PY'

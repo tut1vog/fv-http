@@ -232,11 +232,33 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | 编号 | 内容 | 归属 |
 | --- | --- | --- |
 | DELTA-F09 | `NgxEnds` 的三种状态是对请求**编号**说的，不表示这个编号的请求实例已经存在。在加上实例存在的谓词之前，由它们生成通信事实时必须另证实例存在 | III-B |
-| DELTA-F10 | `NgxProxy.PLeave` 使 `u_used` 增长，但丢弃的字节没有作为消息读取。**不能只凭 `u_used` 增长得出消费事实** | 与 DELTA-O11 一起由 II-C 在事实接口中分类 |
+| DELTA-F10 | `NgxProxy.PLeave` 使 `u_used` 增长，但丢弃的字节没有作为消息读取。**不能只凭 `u_used` 增长得出消费事实** | 本 PR 已补分类定理，见[下文](#f10)；通信事实一层由 II-C 接入 |
 | DELTA-F11 | `NgxRefuse.refuses` 中有的步骤条件比源码宽，例如 `RfUri` 在那个阶段总是允许。**模型允许拒绝，不表示程序一定会拒绝。** 要逐条登记依据 | III-B |
 | DELTA-F12 | 构建是否支持一个协议、配置是否启用它、实际能否协商到，是三件事，要分开记录 | III-B |
 
 联合拒绝的见证不是必须得到肯定答案的任务：证明在精确的合同下拒绝不可达，是同等有效的结果。
+
+<a id="f10"></a>
+### 字节的分类（DELTA-F10、DELTA-O11）
+
+消费事实的依据是读取记录 `u_rd`，不是 `u_used`。代理的每条服务器连接上，已到达的字节分三类（`NgxProxyOctets`）：
+
+| 类别 | 定义 | 含义 |
+| --- | --- | --- |
+| 读作消息 | `OctetRead` | 在某条响应的记录之内。不转发的 103 也是响应 |
+| 丢弃 | `OctetDropped` | 已移出缓冲区，不在任何响应之内 |
+| 仍在缓冲区 | `OctetLeft` | 已到达，尚未处理 |
+
+| 定理 | 内容 |
+| --- | --- |
+| `NgxProxyOctets.octet_class`、`NgxProxyOctets.read_once` | 每个已到达的字节恰好属于一类；读作消息的字节只属于一条响应 |
+| `NgxProxyOctets.read_stays`、`NgxProxyOctets.dropped_stays`、`NgxProxyOctets.left_next` | 前两类不再改变，第三类只会留在原处或转入前两类 |
+| `NgxProxyOctets.grown` | `u_used` 增长所越过的字节，要么读作消息，要么这一步是 `PLeave` |
+| `NgxProxyOctets.drop_only`、`NgxProxyOctets.leave_drops` | 只有 `PLeave` 丢弃字节，丢弃的恰好是当时仍在缓冲区的全部字节 |
+| `NgxOctets.side_class`、`NgxOctets.dropped_last` | 客户端一侧（DELTA-O11 的 `NgxSide.Lost`，以及拒绝之后读入的字节）：从连接读出的字节要么进入请求的缓冲区，要么被丢弃；一旦有字节被丢弃，此后不再有字节进入请求 |
+| `Octets.none_dropped`、`Octets.came_read` | 在 `ReuseAgree.Domain` 中，代理不丢弃源站的任何字节 |
+
+前几条对任意服务器成立，不要求对端是 nginx。两种丢弃有一个重要区别：客户端一侧丢弃之后连接不再承载请求；`PLeave` 之后连接**继续使用**，后到的字节会作为下一条响应读取。在 `Domain` 之外，这是双方对响应边界产生分歧的一个可能位置，值得分析者留意；这里没有证明它在真实软件中可达。
 
 ### 后续路线（用户裁决）
 
