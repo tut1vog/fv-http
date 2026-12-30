@@ -36,7 +36,7 @@ Proof. unfold chunk_dom, head_dom. rewrite !andb_true_iff. intros ((((A & B) & _
 
 Section ANY.
 Variables (K : Type) (C : istages K).
-Hypotheses (HR : HeadReads (whole0 K C)) (HM : HeadMarks (whole0 K C)).
+Hypothesis HR : HeadReads (whole0 K C).
 Variable cap : nat.
 Hypothesis Hcap : (Z.of_nat cap <= 2147483647)%Z.
 Local Abbreviation Behind := (Behind K C cap).
