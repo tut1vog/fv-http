@@ -34,7 +34,7 @@ SD 2.0 冻结后，HF 的 G10（[`hf-x-g10.md`](hf-x-g10.md)）与 HS 的 HS671�
 | `TRDesync.deeds1` 的 `H_made`（HTTP/1.1） | 响应的位置；`TRMade.Sourced_` 与 `TRHistMade` 已改用生成事件 | 等价条件待整理 |
 | DELTA 的 `PairSD`（`S_answer` 与 `D_made`） | 两侧取自同一个通信事实 `Answer`，由模型中正在处理的请求给出，不由读取进度推断 | DELTA-III 线提供的线索；规则只有阅读源码的依据，没有对 C 程序的证明 |
 
-HS-F365（`Grounded` 不是连接投影的函数，HS673 的 `grounded_not_from_wire`）登记在此。HS673 证明了同一投影的不同来源得到同一冻结事实，但缺少一个不依赖投影的失步判定；第四、五节补上了这个判定。
+HS-F365（`Grounded` 不是连接投影的函数，HS673 的 `grounded_not_from_wire`）登记在此。HS673 说明冻结事实看不到来源的差别（HS 线正在按用户的评审补强，本报告的结论不依赖它），但缺少一个不依赖投影的失步判定；第四、五节补上了这个判定。
 
 ## 三、执行（SD21-02、SD21-03、SD21-04）
 
