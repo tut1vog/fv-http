@@ -147,7 +147,9 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 事务结算 | [`delta-ii-b.md`](delta-ii-b.md) | 请求已全部写出，对应的响应已生成、写出、到达并读完。逻辑请求与上游尝试分开计数；连接能否复用由实现的规则决定，结算是推出的结论 |
 | 限制的四种来源 | [`delta-iii-a.md`](delta-iii-a.md) | 源码限制、模型限制、证明限制、外部环境。只有第一种与第四种可以保留；模型里没有某种行为，不说明程序没有 |
 | 通信事实与时刻 | [`delta-ii-c.md`](delta-ii-c.md) | 事实说一个角色在某一时刻做了或持有什么，不说双方是否一致。首次时刻由历史唯一确定；定界决定与读完是两个时刻 |
+| 拒绝 | [`delta-iii-b.md`](delta-iii-b.md) | 请求的一种正常结果。被拒绝的请求有实例，没有终点；解析器看过的字节不等于取用的字节。模型允许的拒绝与程序会做出的拒绝要分开说 |
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
+| 内容位置 | [`delta-iii-c.md`](delta-iii-c.md) | 正文的每个内容字节在连接上的位置。承载正文的字节含块大小与行尾，不是正文；转发可以改变编码，保持的是内容。守恒按内容位置计数，没有到达的内容不计入任何一类 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -504,7 +506,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-ii-b.md`](delta-ii-b.md)：nginx 接 nginx 的连续事务。先读第二节的审计与第五节的复用条件，再读第八节的三条定理。代码先读 `implementations/models/joint/ReuseAgree.v` 与 `PassOn.v` 开头的说明，再读 `PairTwo.v` 的三个时刻。
 - [`delta-iii-a.md`](delta-iii-a.md)：默认配置建模的限制与第一批扩展。先读第一、二节与第三节的清单，再读第四节的拒绝。代码先读 `implementations/models/nginx/NgxRefuse.v` 开头的说明与 `refuses`，再读 `implementations/models/joint/Refused.v`。
 - [`delta-ii-c.md`](delta-ii-c.md)：nginx 接 nginx 的通信事实。先读第二节的接口与第九节的 IV 交接表。代码先读 `implementations/models/common/CommFacts.v`，再读 `implementations/models/joint/PairFacts.v` 的 `says`，然后读 `PairCause.v`、`PairStop.v` 开头的说明，最后读 `PairSD.v` 的两组规则。
+- [`delta-iii-b.md`](delta-iii-b.md)：拒绝与错误响应。先读第二节的规则登记表与第六节的见证，再读第七节。代码先读 `implementations/models/nginx/NgxRefuse.v` 的 `refuses` 与 `implementations/models/nginx-proxy/NgxProxyWide.v` 的 `pwide`，再读 `implementations/models/joint/RefusedReads.v` 与 `BothRefuse.v` 开头的说明，最后读 `RefusedRun.v` 的 `Ready`、`Relayed`。
 - [`iv-xv.md`](iv-xv.md)：客户端、nginx 代理、nginx 源站没有 SD 2.0 失步。先读第一节的前提与第五节的覆盖表。代码先读 `implementations/pair/PairLined.v` 的 `Lined`，再读 `ClientRun.v` 的 `wstep` 与 `client_facts`，然后读 `WholeSafe.v` 开头的说明，最后读 `WholeWit.v`。
+- [`delta-iii-c.md`](delta-iii-c.md)：分块的请求正文。先读第二节的两种字节与第三节的守恒，再读第五节的条件。代码先读 `implementations/models/nginx/NgxContent.v` 与 `implementations/models/nginx/NgxChunk.v` 开头的说明与 `chunk`，再读 `implementations/models/nginx/NgxBodies.v` 的 `content_conserved`，最后读 `implementations/models/joint/ChunkPass.v` 与 `ChunkRun.v`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
 
@@ -759,10 +763,14 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 **Desync 的定义见 [`sd-tr-v-d.md`](sd-tr-v-d.md)，建议先读它的前两节**；源码读 `theories/TRSync.v` 的 `Sync`、`Integrity`、`Desync`，再读 `theories/TRSyncEx.v` 的 `same_octets_apart`。各项义务从何时起生效、核心是否充分，见 [`sd-tr-v-e.md`](sd-tr-v-e.md)；源码读 `theories/TRWhen.v` 的 `Sync2` 与 `theories/TRFacts.v`。对这个核心的检验见 [`sd2-i.md`](sd2-i.md)；源码先读 `theories/TRSeven.v`，再读 `theories/TRCut.v` 的 `core_cut`。响应实例与事务生命周期见 [`sd2-ii.md`](sd2-ii.md)；源码先读 `theories/TRDown.v` 的 `next` 与 `Core2`，再读 `theories/TRDownEx.v` 的 `same_octets_two_ways`。核心与实际执行的对应见 [`sd2-iii.md`](sd2-iii.md)；源码先读 `theories/TRServe.v` 的 `Exec`，再读 `theories/TRReader.v` 的 `Agree` 与 `theories/TRServeEx.v` 的 `surplus_unseen`。补上客户端归档的主候选见 [`sd2-iv.md`](sd2-iv.md)；源码先读 `theories/TRStory.v` 的 `Owned` 与 `Down`，再读 `theories/TRLine.v` 的 `acts_of`。事件形式与完整代理执行见 [`sd2-v.md`](sd2-v.md)；源码先读 `theories/TRSafe.v` 的 `SafeE`，再读 `theories/TRPairs.v` 的 `tell` 与 `whole_safe`。需要引用 HTTP/1.1 的结论时见 [`sd2-vi-2.md`](sd2-vi-2.md) 与 `theories/TRPublic.v`；旧接口见 [`sd2-h1.md`](sd2-h1.md) 与 `theories/TRFace.v`。不依赖 HTTP 版本的核心见 [`sd2-vi.md`](sd2-vi.md)；源码先读 `theories/TRCommon.v`，再读 `theories/TRNumber.v`。响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。HTTP/2 实例见 [`sd2-vii.md`](sd2-vii.md)；源码先读 `theories/TRVia2Ex.v` 的 `turned_right` 与 `turned_wrong`，再读 `theories/TRVia2.v` 的 `via_right`。HTTP/3 实例见 [`sd2-viii.md`](sd2-viii.md)；源码先读 `theories/TRConn3.v` 的 `Conn3`，再读 `theories/TRVia3.v` 的 `front3_ok` 与 `theories/TRVia3Ex.v`。
 - 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。
+- 想知道 SD 2.0 的事实提取是否忠实：读 [`sd2-1-a.md`](sd2-1-a.md)。先读第二节的依赖表与第五节的裁决表，再读 `theories/TRMade3.v` 的 `WRun`、`Astray` 与 `plus_exact`。 HTTP/2 的对应与流身份问题见 [`sd2-1-b1.md`](sd2-1-b1.md)。HTTP/1.1 与代理的来源链见 [`sd2-1-b2.md`](sd2-1-b2.md)。三种版本的统一接口、九种组合、最终评价与实现方的义务见 [`sd2-1-c.md`](sd2-1-c.md)，版本管理见 [`sd2-1-release.md`](sd2-1-release.md)，先读前者第三节对“未知”与“确定没有来源”的区分。
 - 想描述响应错序或归属错误：读 [`hf-x-g4.md`](hf-x-g4.md)。先读第二节的三个事实，再读 `theories/HXOrder.v` 的 `OStep` 与 `Made`；对照执行从 `theories/HXOrderEx.v` 的 `crossed_half` 读起。
 - 想描述头部已写出、正文还在到达的响应：读 [`hf-x-g9.md`](hf-x-g9.md)。先读第二节的四个事件，再读 `theories/HXGrow.v` 的 `IStep`、`grow_back` 与 `grow_on`；实例从 `theories/HXGrowEx.v` 的 `open_to_all` 读起。
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
 - 想说明 HTTP/3 响应是为哪个请求生成的：读 [`hf-x-g10.md`](hf-x-g10.md)。先读第三节的三个事实，再读 `theories/HXMade3.v` 的 `MRun` 与 `Source_of`；实例从 `theories/HXMade3Ex.v` 的 `ahead_all` 读起。
+- 要从 HTTP/3 输出帧追到服务器当时所知，先读[直连报告](hf-y-i.md)，再看 `HYDirect3.from_frame` 和 `HYDirect3.positions`。
+- 要区分 H1 发送中已经生成的部分与将来正文，读[增量发送报告](hf-y-h12.md)和 `HFYUpload.live_sent`。
+- 要核对 408 记录和响应生成之间的新到达，从[空闲报告](hf-y-408.md)和 `HYIdle.before_answer` 开始。
 - 想知道「流水线上第二条响应会不会被归档到第一条请求」：读 `theories/HSXPipe.v`——`two_run` 是运行，`two_dirr_same` 是两端响应记录逐行相等（区间、归属键、视图三项），报告 [`hs-vi-b-two-v1.md`](hs-vi-b-two-v1.md) 第二节解释为什么这正是走私见证必须破坏的东西。
 
 ### 语义差分架构
@@ -810,9 +818,12 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「写方结束了没有、读方读完了没有、消息成形了没有」这三件事怎么分开：读 `theories/HSH3Live.v` 的 `WriterEnded`／`ReadComplete`／`ReaderMessage` 与 `life_cases`，最小见证看 `fin_not_read`，单调性看 `later_pending_erases`（旧读法为假）与 `instance_never_erased`（新读法成立），三个阶段的执行看 `theories/HSH3Part.v` 的 `par_stage_a`／`par_stage_b`／`par_stage_c` 与 `par_old_whole_at_b`，再看 [`hs-vi-c-h3live-v1.md`](hs-vi-c-h3live-v1.md) 第一节到第五节。
 - 想知道「HS 的执行怎么接到冻结的 SD 2.0 上、哪些事实是白拿的」：读 `theories/HSH3Core.v` 的 `lift_ends`（执行加声明即连接）、`one_way_in`／`one_way_pair`（`One_way` 来自读方义务）、`full_frames_of`、`can_end_is_read_complete`（声明要的是读方读完），四条执行的等价式看 `fit_core_iff`／`part_core_iff`／`mix_core_iff`／`cut_core_iff`，逐项登记看 [`hs-vi-c-h3core-v1.md`](hs-vi-c-h3core-v1.md) 第五节。
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
+- 想知道 HTTP/1.1 的 HS 判定现在是什么、靠什么解释：先读 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 第二节（空闲 408 的 NO），再读 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) 的两张准入表，最后读 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) 开头的结论与第二节（III-A 执行域下方法未知时的拒绝使每一格都是 NO，以及 §9.3.2 的裁决怎样把形式化域与完整 RFC 合规域分开）。
 - 想知道「已经形成的消息实例会不会消失、什么时候当前的事件表不再是消息」：读 `theories/HSH3Keep.v` 的 `old_reading_not_monotone`（旧读法会丢）、`pend_keeps`（新读法保住）、`formed_mono`（形成过就一直成立）与 `pend2_breaks`（消息结束后再读到帧则当前事件表失效），结构与语义合法的分界看 `upto_is_shape`、`accepted_is_more` 与 `pend3_malformed`，再看 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md) 第一节到第三节。
 - 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
+- 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
+- 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
 <!-- END entry guide-paths -->
 
 

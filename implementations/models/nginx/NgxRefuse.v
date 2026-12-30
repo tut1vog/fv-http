@@ -38,6 +38,7 @@ From NginxFV Require SpecRequestLine SpecPrhHeader.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin.
+From DMNginx Require Import NgxUri.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -65,13 +66,18 @@ Inductive refuses : cst -> cst -> nat -> bool -> bool -> Prop :=
 (* ngx_http_process_request_line *)
 | RfLine c q ls tr : let rc := RL.r_rc (line_call c) in rc <> RL.NGX_AGAIN -> rc <> RL.NGX_OK ->
     refuses (St (PLine c) q ls tr) (St (PEnd (ELine (CL.c_w c) rc)) q ls tr) (line_status rc) (heads (RL.r_st (line_call c))) (rc =? RL.INVALID_09_METHOD)%Z
-| RfLong c q ls tr a : RL.r_rc (line_call c) = RL.NGX_AGAIN -> RL.s_rs (RL.r_st (line_call c)) = RL.PAt a -> (big <= Z.of_nat (length (CL.cbuf c)) - a)%Z ->
+(* behind empty lines only the buffer is used again: [r->state] is 0 there *)
+| RfLong c q ls tr a : RL.r_rc (line_call c) = RL.NGX_AGAIN -> RL.s_q (RL.r_st (line_call c)) <> RL.QStart -> RL.s_rs (RL.r_st (line_call c)) = RL.PAt a -> (big <= Z.of_nat (length (CL.cbuf c)) - a)%Z ->
     refuses (St (PLine c) q ls tr) (St (PEnd (EEarly (CL.c_w c) CutCap)) q ls tr) 414 (heads (RL.r_st (line_call c))) false
-| RfUri c k q ls tr : refuses (St (PHost c k) q ls tr) (St (PEnd (EEarly (CL.c_w c) CutUri)) q ls tr) 400 (heads (Q.rq_p q)) (Q.rq_ver q <? 1000)%Z
+(* ngx_http_parse_complex_uri *)
+| RfUri c k q ls tr : uri_bad (Q.rq_line q) (Q.rq_p q) = true -> refuses (St (PHost c k) q ls tr) (St (PEnd (EEarly (CL.c_w c) CutUri)) q ls tr) 400 (heads (Q.rq_p q)) (Q.rq_ver q <? 1000)%Z
 | RfHost c k q ls tr : HK.HostP (cd_host cd) (Q.rq_line q) (Q.rq_p q) false ->
     refuses (St (PHost c k) q ls tr) (St (PEnd (EHost (CL.c_w c))) q ls (tr ++ [CaHost false])) 400 (heads (Q.rq_p q)) (Q.rq_ver q <? 1000)%Z
 (* ngx_http_process_request_headers.  494 is sent as 400 *)
-| RfBig h m q ls tr : head_call h = HD.OAgain m -> (big <= Z.of_nat (length (HSC.h_w h)))%Z ->
+| RfBig h m q ls tr a : head_call h = HD.OAgain m -> HD.hns m = Some a -> (big <= Z.of_nat (length (HSC.hbuf h)) - a)%Z ->
+    refuses (St (PHead h) q ls tr) (St (PEnd (EEarly (HSC.h_w h) CutCap)) q ls tr) 400 (heads (Q.rq_p q)) false
+(* the four large buffers are in use; from the octets only a lower bound is said *)
+| RfFull h m q ls tr : head_call h = HD.OAgain m -> (big <= Z.of_nat (length (HSC.h_w h)))%Z ->
     refuses (St (PHead h) q ls tr) (St (PEnd (EEarly (HSC.h_w h) CutCap)) q ls tr) 400 (heads (Q.rq_p q)) false
 | RfMany h k m l q ls tr : head_call h = HD.ODone k m -> HSC.field (HSC.hbuf h) m = [l] -> many_headers <= length ls ->
     refuses (St (PHead h) q ls tr) (St (PEnd (EEarly (HSC.h_w h) CutCap)) q ls tr) 400 (heads (Q.rq_p q)) false
@@ -91,6 +97,7 @@ Proof.
   - apply (SEarly _ _ _ _ _ _ (PLine c)). split; auto.
   - apply (SEarly _ _ _ _ _ _ (PHost c k)). left. reflexivity.
   - apply SHostNo. assumption.
+  - apply (SEarly _ _ _ _ _ _ (PHead h)). left. split; [eauto|auto].
   - apply (SEarly _ _ _ _ _ _ (PHead h)). left. split; [eauto|auto].
   - apply (SEarly _ _ _ _ _ _ (PHead h)). right. split; [eauto|auto].
   - eapply SInval. eassumption.
