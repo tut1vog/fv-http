@@ -1046,6 +1046,10 @@
 | `theories/TRUnits3.v` | SD2-F54：HTTP/3 上的无来源消费；不可修复；内容读错而单位相同时判定不变 |
 | `theories/TRMade3.v` | SD-2.1-A：HTTP/3 上带生成来源与客户端使用的执行；增强提取与冻结核心、冻结失步定义的等价；新旧提取一致的充分条件 |
 | `theories/TRMade3Ex.v` | SD-2.1-A：来源与使用的十条执行及其裁决，冻结提取的漏判与误判见证 |
+| `theories/TRSpots.v` | SD-2.1-B：把逐八位组的来源与使用附加到任意连接的事实上，冻结核心与冻结失步定义的等价（与协议版本无关） |
+| `theories/TRMade2.v` | SD-2.1-B：HTTP/2 上带生成来源与客户端使用的执行；与冻结核心、冻结失步定义的等价；同一连接的两种归属；流身份与来源、使用的关系；新旧提取一致的充分条件 |
+| `theories/TRTurn2.v` | SD-2.1-B：HTTP/2 上按规则运行的服务器，不会在读到请求之前作答 |
+| `theories/TRMade2Ex.v` | SD-2.1-B：HTTP/2 上来源与使用的十条执行及其裁决，两条真实帧格式的双流连接 |
 | `theories/TRUnitsPair.v` | SD2-F54：经过代理时的无来源消费；HTTP/1.1 与 HTTP/3 的四种组合；代理自己的请求为见证 |
 | `theories/TRBreachCore.v` | 任意两侧的代理执行：核心成立当且仅当没有失步，不要求响应都有对应请求 |
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
