@@ -1,0 +1,48 @@
+<!-- HS 执行域完整性审计 HSD：入口文档中属于这次审计的片段；见 docs/entry/README.md。HS 主线的片段在 hs.md。 -->
+
+<!-- entry results-main 1873 -->
+- **HS 执行域完整性审计 HSD-I。** 不证明新的定理。按用户 2026-12-30 的裁决，HS 的最终目标改为对 HTTP/1.1、HTTP/2、HTTP/3 分别回答 $\forall e\in Exec_{\mathrm{RFC}}^{v},\ \neg Desync_{2.0}(e)$，并在三种执行域上各给一个二值结论：双端满足 MUST 级义务、双端同时遵守 SHOULD、接收方合规而对端输入不受信任；答案为 NO 时再找必要的额外条件及其规范依据。限定域上的定理只是阶段性成果。审计同时给出可接受限制的标准：RFC 义务与版本、拓扑可以作为最终前提，额外部署策略只用于条件结论，只看正常完成、排除取消与重置、只看正文完整到达、预设边界一致、预设归属正确都不允许，HF 尚未表达的标准行为登记为覆盖缺口。接收方域的安全谓词与前两个域不同，分服务器接收请求、客户端接收响应两个方向，它的 YES 不是 MUST 域 YES 的加强。现状：九格全部 OPEN。HTTP/1.1 在 SD 2.0 一侧还没有接入；完整接入要经 `HFXRun.xlift_from`、`QARead.run_std`、`TRPledge.pledged_core`、`TRUnits1.sourced1` 与 `TRUnits.units_core`，同时覆盖边界承诺与无来源消费。HTTP/2 的冻结单连接等价式 `TRUnits2.src2_core` 对 `HSH2Origin.H2Normal` 的每条执行直接适用，尚未写成 HS 的定理。HTTP/3 只有四条具体执行接到冻结的等价式。HTTP/1.1 的空闲 408（`TRKindEx.idle_astray` 是经过代理的见证）是 MUST 域与 SHOULD 域的 NO 候选，五项条件完成前维持 OPEN；RFC 9112 §9.2 的关联 MUST 只针对有多个未答请求的客户端。HTTP/3 的响应先于请求（`TRDesyncThree.ahead1_astray`）暂不判定为标准允许。见 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)。
+
+<!-- entry limitations-scope 4051 -->
+- **HS 的执行域（HSD-I）**：HS 现有的 HTTP/1.1、HTTP/2、HTTP/3 结论都在限定域上，不能写成 HTTP 标准本身没有 SD 2.0 失步。过窄、会阻止最终 YES 的限制有：双端模型的客户端只写规范写法的请求（`HFClientConn.KStep`，待 HF 核对）、条件定理用到的 `HSSides.ClientSeen` 与 `HFMulti.Framings`、HTTP/2 的 `HSH2Cond.Faithful` 要求两端重置一致、HTTP/3 的声明由人工选定并排在执行末尾（`HSH3Core.acts`）；`HFLimits.CloseOn408` 是部署策略。三个版本都还没有定义接收方域。需要 HF 扩展的有 HTTP/2 与 HTTP/3 的推送、CONNECT、拒绝与 GOAWAY 的语义，HTTP/3 的 0-RTT，以及两者响应的生成来源（待 HS671 裁定）。逐项清单与 RFC 条款见 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)。
+
+<!-- entry roadmap-done 2661 -->
+| HS 执行域完整性审计 HSD-I | 最终目标与三种执行域；可接受限制的标准；H1、H2、H3 各自的执行域定义、限制与 RFC 依据、未表达的行为、额外前提、可由已有定理消除的限制、需要 HF 扩展的语义。下一阶段：HTTP/1.1 接入冻结 SD 2.0、空闲 408 的单连接规范判定（P0），用 `TRUnits2.src2_core` 接入 HTTP/2、写出两个方向的接收方域（P1） | [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md) |
+
+<!-- entry guide-paths 9106 -->
+- 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
+
+<!-- entry results-main 1874 -->
+- **HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定。** HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步，含接收方的边界承诺与无来源消费（`HSDOne.one_core`；在 HS 的四个域上为 `HSDOne.rfc_core`、`both_core`、`keep_core`、`should_core`）；无来源单位为空由 `HSDOne.one_sourced` 说明。HTTP/2 的冻结单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立（`HSDTwo.h2_core`）。空闲 408：一条单连接执行在 `HSBoth.DomBoth` 与 `HSHccFix.ExecRfc` 中，服务器什么都没读到就写出 408，客户端把它读作唯一在途请求的响应，冻结的失步成立、核心不成立，失步来自客户端的使用（`HSDIdle.idle_verdict`）。用户已批准规范解释（RFC 9112 §9.2 的顺序关联、恰有一个未答请求、RFC 9110 §15.5.9 的重发是 MAY），用户复验了五项定理：在形式化模型（`ExecRfc`、`DomBoth`）上，HTTP/1.1 的 MUST 域与 SHOULD 域两格为 **NO**；完整 RFC 合规域上是 NO 候选，还要补一条满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（HSD-F05）。含义是：标准合规义务，连同 SHOULD，不足以排除 SD 2.0 的事务归属失步。这不是请求走私，也不涉及任何真实实现。下一步是找出排除它所需的额外条件，并区分排除这一条反例与排除整个域内的失步。见 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md)。
+
+<!-- entry roadmap-done 2662 -->
+| HSD-II：接入冻结 SD 2.0 与空闲 408 | HTTP/1.1 接入（`HSDOne`）、HTTP/2 接入（`HSDTwo`）、空闲 408 的五项（`HSDIdle`）；两个方向的接收方域只有定义方案 | [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) |
+
+<!-- entry theorems-lines 3900 -->
+### `theories/HSDOne.v`
+
+`events`、`std_run`、`one_shape`、`Src1`、`Desync1`、`one_core`、`one_sourced`、`one_asked`、`desync1_is`、`run_core`、`rfc_core`、`both_core`、`keep_core`、`should_core`。
+
+<!-- entry theorems-lines 3901 -->
+### `theories/HSDIdle.v`
+
+`rfc_path`、`stray_xrun`、`stray_jrun`、`stray_both`、`stray_rfc`、`stray_desync1`、`stray_not_core`、`idle_verdict`。
+
+<!-- entry theorems-lines 3902 -->
+### `theories/HSDTwo.v`
+
+`h2_core`、`h2_unsourced_written`。
+
+<!-- entry results-main 1876 -->
+- **HSD-III-A：空闲 408 的多解释语义。** HF 与冻结的 SD 2.0 都不改，规范解释只决定执行是否准入：服务器参数 S（严格时不为 `Idled` 记录作出响应，判定点在生成），客户端参数 C（严格时恰有一个未答请求的客户端不把 408 用作最终响应，只依据客户端自己的状态，`HSDInterp.client_local`）。原域改写为同一条事件轨迹上的检查，与 `ExecRfc`、`DomBoth` 双向对应（`HSDInterp.trace_exec`、`exec_trace`）。原见证当且仅当 S、C 都宽松时被准入（`HSDInterp.stray_admit`），S 在生成 408 时排除它，C 在客户端读取时排除它；八格都非空（`HSDInterp.all_inhabited`）。只有“宽松、宽松”一行在两个层级上是 NO，其余六格只是排除了旧见证，仍为 OPEN。精确的零到达另分 S₀、S₁、S₂（一律允许、只允许首次请求、一律不允许）：原见证是首次请求的零到达（`HSDInterp.stray_zero`），所以 S₀、S₁ 在客户端宽松时两个层级都是 NO（`HSDInterp.stray_zcounter`），S₂ 仍为 OPEN。C 严格没有条文支持，是策略对照；服务器的严格解释都待裁决。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)。
+
+<!-- entry limitations-scope 4052 -->
+- **空闲 408 的多解释判定（HSD-III-A）**：服务器或客户端取严格解释的六格仍为 OPEN，只排除了原见证，不能写成这些解释下安全。四种组合是实验组合，不是经过审定的规范解释集合，所以不能由此宣布 HTTP/1.1 的安全结论依赖解释。`Idled` 日志记录不区分“零到达”与“只到达空行”，所以基于它的 S 严格比“零字节 408”宽；这是日志投影的信息损失，HF 的事件轨迹仍可区分，精确的零到达另有定义，只在首次请求上证明了它的含义，持久连接还缺取用边界与两端对齐的不变量。客户端收到 408 后的重发也没有模拟。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)。
+
+<!-- entry roadmap-done 2663 -->
+| HSD-III-A：空闲 408 的多解释语义 | A01–A10：条文与解释登记、S 与 C 两个参数、轨迹域及其与原域的对应、参数化准入、原见证的准入充要条件、对照与非空、两张表 | [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) |
+
+<!-- entry theorems-lines 3904 -->
+### `theories/HSDInterp.v`
+
+`stepok_snoc`、`stepok_less`、`trace_path`、`trace_exec`、`trace_both`、`path_trace`、`exec_trace`、`both_trace`、`xstep_log`、`xrun_refusal`、`client_local`、`cview_client`、`admit_lax`、`admit_mono`、`admit_level`、`safe_down`、`counter_up`、`safe_counter`、`stray_server_at`、`stray_client_at`、`stray_admit`、`stray_counter`、`unread_admit`、`unread_no_desync1`、`unread_server`、`decided_strict`、`normal_run`、`normal_admit`、`all_inhabited`、`all_arrived`、`first_all`、`first_zero`、`zero_idled`、`idled_zero`、`zadmit_mono`、`zadmit_any`、`admit_zero`、`zsafe_strict`、`zall_inhabited`、`stray_zero`、`stray_zadmit`、`stray_zcounter`。
