@@ -6386,12 +6386,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HYIdle.recover_idle`、`HYIdle.before_answer` | 从本次连接重算两次输入 | 第二项中间无 Take 或 Pass |
 | `HYIdle.initial_blank` | 从连接开始的全空行输入只能为空 | 联合严格发送 |
 | `HY408Audit.changed` | 原见证被字段检查排除，修订后两方宽松时通过 | 单个 GET 和固定媒体契约 |
+### `theories/HSDZero.v`
+
+`head_crlf`、`req_crlf`、`octets_crlf`、`octets_split`、`texts_rest`、`texts_no_crlf`、`blank_crlf_head`、`take_parts`、`take_at_boundary`、`idled_nothing`、`idled_zero_wait`、`idled_taken`、`zero_idled_iff`、`admit_idled_iff`、`safe_idled_iff`。
 ## HTTP/1.1 接收
 
 | 定理 | 内容 | 前提 |
 | --- | --- | --- |
 | `HFYConsume.balance` | 四队列字节串守恒 | 有序接收路径 |
 | `HFYConsume.closed` | 关闭后无新提交 | 终止式关闭 |
+### `theories/HSDLate.v`
+
+`late_run`、`late_xrun`、`late_no_refusal`、`late_trace`、`late_desync`、`late_desync1`、`late_answers`、`late_zrule`、`late_zrule_at`、`late_admit_at`、`late_not_admit`、`at_counter`、`at_weaker`。
+### `theories/HSDUnasked.v`
+
+`nonempty_len`、`removelast_snoc_len`、`ent_snoc`、`ent_snoc_any`、`take_none`、`spos_take`、`removelast_snoc_ge`、`got_mono`、`bi_fresh`、`bi_server`、`enter_client`、`run_bi`、`told_in`、`back_snoc`、`rest_some`、`unasked_idled`、`idled_not_tunnel`、`switch_not_idled`、`idled_no_back`、`idled_no_unasked`、`idled_no_da_none`、`znone_no_unasked`、`admitz_no_unasked`。
 ## HTTP/3 接收完成
 
 | 定理 | 内容 | 前提 |
@@ -6399,6 +6408,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HYBasis3.immutable` | 后续事件不改变声明时证据 | 流 0 的声明 |
 | `HYReceive3.back_projection` | 用核验位恢复旧观察 | 静态表逐段处理 |
 | `HYBlocked3.log_paths` | 插入后仍须解码，取消无法完成 | 单动态段 |
+### `theories/HSDBound.v`
+
+`begun_snoc`、`run_texts`、`req_empty`、`passed_empty`、`seq_cut`、`req_self`、`passed_self`、`reads_self_reading`、`at_mode`、`len_concat`、`skipn_cons_nth`、`boundary_here`、`in_removelast`、`skipn_same`、`run_boundary`。
 ## 关停与设置
 
 | 定理 | 内容 | 前提 |
@@ -6412,6 +6424,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSXMixed.v`
 
 `nf_octets`、`mix_run`、`mix_out`、`mix_said`、`mix_cmeth`、`mix_lengths`、`mix_dirq_same`、`mix_dirr_same`、`mix_hq_bw`、`mix_hr_bw`、`mix_tabs`、`mix_keys`、`mix_keys_r`、`mix_dirq_normal`、`mix_dirr_normal`、`mix_xf_wf`、`mix_xf_normal`、`mix_xf_safe`、`mix_xf_not_viol`、`mix_rows`、`mix_jrun`、`mix_srv_reads`、`mix_buffers`、`mix_tiles`。
+### `theories/HSDHead.v`
+
+`head8_run`、`head8_xrun`、`head8_refusal`、`head8_trace`、`g8_framed`、`head8_desync`、`head8_desync1`、`head8_no_idle`、`firstn_some`、`head8_zrule`、`head8_idled`、`head8_strict`、`head8_admitz`、`head8_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8c_run`、`head8c_xrun`、`head8c_refusal`、`head8c_close408`、`head8c_says_close`、`head8c_trace`、`gc_framed`、`head8c_desync`、`head8c_desync1`、`head8c_zrule`、`head8c_idled`、`head8c_strict`、`head8c_admitz`、`head8c_admit`、`close_counter`、`common_counter`、`common_close`。
+### `theories/HSDHead2.v`
+
+`hu_split`、`why9_len`、`t9_text`、`head9_run`、`head9_xrun`、`head9_refusal`、`head9_close408`、`head9_trace`、`g9_framed`、`head9_desync`、`head9_desync1`、`head9_not_core`、`head9_zrule`、`head9_idled`、`head9_strict`、`head9_admitz`、`head9_admit`、`head9_fields`、`head9_end`、`head9_verdict`、`s2_counter9`。
+### `theories/HSDSent.v`
+
+`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`。
 ## 端点与中继的执行证据
 
 | 定理 | 内容 | 前提 |
