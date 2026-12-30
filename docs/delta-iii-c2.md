@@ -181,7 +181,7 @@
 | `PairFacts.req_at` 用 `life_end` 表示终点；带版本的请求上它等于 `end_of`（`PairFacts.life_whole`） | HTTP/0.9 形式的请求需要准确的终点 |
 | `PairAll.requests_told`、`PairAll.nothing_silent` 多一个前提：状态在联合执行中可达 | 同上 |
 | `PairAll.stop_facts` 的第一项加强为 `Quit`，不再有 HTTP/0.9 的例外；`PairAll.stop_seen` 多一个前提：状态在执行域内 | 源站从不得到 HTTP/0.9 形式的请求 |
-| `PairCause.own_cause`、`PairCause.spans_apart` 多出函数合同等前提 | 由新执行域的定理推出 |
+| `PairCause.own_cause`、`PairCause.spans_apart` 多出代理的函数合同一个前提 | 由新执行域的定理推出 |
 | `PassOn.PassAs` 多一个分量；响应头部写作 `PassOn.head_for`，带版本时就是原来的头部（`BodyAgree.head_there`） | HTTP/0.9 形式的客户端得到的响应没有头部 |
 
 `implementations/pair/` 按此作了少量改动，结论不变。
