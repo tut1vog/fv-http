@@ -169,7 +169,7 @@
 - IV981–IV990（IV-XII-E，流式联合执行对应）：对任意给定的域内流式执行历史，都有对应的联合执行，其中正在转发的响应以“已开始、正文还在增加”的形式出现（`DeltaFlowJoint.sjoint_there`、`DeltaFlowJoint.way_open`）；历史延长时，已有的每个联合执行随之延长，原有的生成、来源、归属与决定的时刻不变，两种后续共用同一前缀（`DeltaFlowJoint.sjoint_on`、`DeltaFlowJoint.sjoint_fork`、`DeltaFlowJoint.exec_kept`）。流式执行的每一步对应哪些生成事件由两个状态决定（`DeltaFlowOn.flow_on`），正文到达之后才进入执行。给定历史上每个输出字节恰有一个生成步骤（`DeltaFlowJoint.octet_step`），每个响应的来源与决定时刻唯一（`DeltaFlowJoint.decided_one`、`DeltaFlowJoint.decision_moment`）。域 `DeltaFlowJoint.SDom` 是逐步的条件，没有证明每次执行都满足；使用 HF-X-G9 的接口（IV-O437），不含安全结论
 - IV991–IV1000（IV-XII-F，为 SD 2.0 提取事实）：从实现历史与它的联合执行独立提取请求与响应的边界、归属、转发关联、来源、定界决定、发送、到达、读取、完成与中止（`DeltaFact.FactAt`），并映射到 SD 2.0 的事实（`DeltaFactTR.Facts_IV`、`DeltaFactTR.Deeds_IV`）。提取结果不依赖为历史选了哪个联合执行（`DeltaFactTR.facts_iv_free`），历史延长时原有事实保留（`DeltaFactTR.facts_iv_kept`）。HAProxy 对定长响应的定界决定只取决于请求方法与头部，域内任意两条历史读到同一头部时终点相同（`DeltaFirm.firm_response`，IV-O439 在当前域内解决）。没有证明这些事实满足 SD 2.0 的核心，不含安全结论
 - IV1001–IV1015（IV-XIII，具体实现没有 SD 2.0 失步）：在 HAProxy 3.5.0 与 nginx 1.31.10 的函数模型上，对执行域 `DeltaFlowJoint.SDom` 内的每条历史，无论是否完成、是否中止，从实现状态提取的行为都不构成 SD 2.0 失步（`DeltaNoDesync.haproxy_nginx_sd2_no_desync`）。五项核心（`DeltaNoDesync.iv_core`）、行为有依据（`DeltaNoDesync.iv_backed`）与消费有来源（`DeltaNoDesync.iv_sourced`）都已证明，不是前提；调用者不需要给出联合执行。写上线的字节、读完与读到一半的消息、转发与正在转发的响应都在行为中：读方自己的读取位置之前没有遗漏（`DeltaNoDesync.deeds_all_read`），每次转发都按编号指明哪个响应、来自哪个响应、回答哪个请求（`DeltaNoDesync.deeds_passed`、`DeltaNoDesync.deeds_passed_on`）。域内客户端只发送合法请求，不含畸形请求；不是关于真实部署的结论
-- IV1016–IV1020（IV-XIV-A，nginx + nginx 的准备）：没有 SD 2.0 失步的证明中，从“事实在线上有次序”到结论的部分与实现无关（`DeltaReuse.no_desync_any`）。换一对实现时，要重做的是从状态提取事实、证明 `DeltaLaid.Laid` 的 18 个条款、部分读取的两个条件与提取的完整性。这不是关于 nginx + nginx 的安全结论
+- IV1016–IV1021（IV-XIV-A，nginx + nginx 的准备）：没有 SD 2.0 失步的证明中，从“事实在线上有次序”到结论的部分与实现无关（`DeltaReuse.no_desync_any`）；加入写方放弃没写完的请求之后也成立（`DeltaGiveUp.no_desync_up`）。换一对实现时，要重做的是从状态提取事实、证明 `DeltaLaid.Laid` 的 18 个条款、部分读取的两个条件与提取的完整性。这不是关于 nginx + nginx 的安全结论
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -532,7 +532,7 @@
 | 流式联合执行 IV-XII-E | 域 `DeltaFlowJoint.SDom` 逐步给出：历史从没有响应正在转发的状态开始，途中不离开 IV-X 的域，排除 IV-O426 与 IV-O435 的行为；没有证明每次流式执行都在域内。前面的输出没有写完时，执行中的开始事件晚于 HAProxy 的决定，也可能不出现：响应可以在进入执行之前就完成或丢失（IV-O436、`DeltaFlowJoint.done_unseen`、`DeltaFlowJoint.lost_unseen`）；决定的时刻须取 `DeltaFlowJoint.Decided`。HAProxy 在转发头部时的定界决定，在 nginx 一侧的执行中没有事件，只能从历史读出（它是否为强承诺见下一行）。响应已生成、已全部写出、对端已收到足以确定结束的内容是三个独立事实，都不表示客户端已解析并归属响应。不含分块正文与关闭定界响应的组合见证（IV-O438）。没有证明联合执行是 `HFXProxy.PRun`，也没有判断决策是否安全 | [`iv-xii-e.md`](iv-xii-e.md) |
 | SD 2.0 事实提取 IV-XII-F | 域同 IV-XII-E。只提取事实：没有证明它们满足 `TRCommon.Core`，也没有证明与 SD 2.0 等价定理所用的代理执行对应，或满足 `TRHistMade.five_enough_u` 的前提（IV-O440），所以不能据此说没有失步，也不能引用 `TRSecure.Secure_b` 代替。强承诺的结论只对定长响应成立：以关闭结束的响应与分块响应在读完头部时没有强承诺（`DeltaFirm.close_no_end`、`DeltaFirm.chunks_not_firm`），且不在域内（IV-O438）；SD 2.0 没有定义响应方向的承诺，因此没有登记。代理自行产生的消息、读到一半的消息没有登记，来源性质只对完整读取的消息成立，没有排除所有无来源的消费。已开始但没有发出字节的请求依赖联合执行的选择，不在事实中（`DeltaFact.start_choice`） | [`iv-xii-f.md`](iv-xii-f.md) |
 | 实现没有 SD 2.0 失步 IV-XIII | 函数模型上的结论，执行域与可信前提同 IV-XII-F，没有扩大也没有新增。客户端发送的是合法的定长请求，字段名受限，两个程序都没有拒绝当前请求，所以畸形或有歧义的请求不在内。不含分块与由关闭定界的响应、HAProxy 自己生成的响应、`Connection: close`、缓存、重试、连接池、`CONNECT`、协议升级、HTTP/2 与 HTTP/3；域外的执行没有结论。`TRCommon.Core` 的 `k_stray`、`k_out` 与 `k_cross` 的一部分成立，是因为域内没有相应行为，扩大执行域时须重新证明。读到一半的消息登记为“开头部分”；请求读到一半时预定的终点不是冻结定义中的行为，只在生效时检验。与代理执行 `nine_facts` 的双向等价没有证明（IV-O440 的另一半）。HAProxy 读请求、HAProxy 读响应头部、客户端读响应三种读到一半的状态没有具体见证，不能排除相应分支局部空真（IV-F26）。真实部署没有结论 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
-| 任意一对实现 IV-XIV-A | `DeltaReuse.no_desync_any` 只有一条客户端连接与一条上游连接；事实不能表示写方在请求没写完时放弃它（IV-O441、IV-O442）。事实是否忠实、是否有遗漏不在定理中，由每个实例自己证明。nginx + nginx 还没有实例 | [`iv-xiv-a.md`](iv-xiv-a.md) |
+| 任意一对实现 IV-XIV-A | `DeltaReuse.no_desync_any` 与 `DeltaGiveUp.no_desync_up` 只有一条客户端连接与一条上游连接（IV-O441）。事实是否忠实、是否有遗漏不在定理中，由每个实例自己证明。nginx + nginx 还没有实例 | [`iv-xiv-a.md`](iv-xiv-a.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -2008,10 +2008,12 @@
 | `DeltaNoDesync.took_request`、`DeltaNoDesync.took_response`、`DeltaNoDesync.unsent_is` | 消费由读方自己的记录决定；没有来源等价于超出写方已写出的长度 | 域内 |
 | `DeltaNoDesyncWit.reused_deeds`、`DeltaNoDesyncWit.early_deeds`、`DeltaNoDesyncWit.stream_deeds` | 双请求与连接复用、提前最终响应、流式转发与上游提前关闭中登记的行为 | 具体执行 |
 
-## 任意一对实现 IV-XIV-A（IV1016–IV1020）
+## 任意一对实现 IV-XIV-A（IV1016–IV1021）
 
 见 [`iv-xiv-a.md`](iv-xiv-a.md)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `DeltaReuse.no_desync_any` | 从事实得到的行为不构成 `TRUnits.Desync_u`；陈述与证明不使用任何实现的常量 | `DeltaLaid.Laid`；读到一半的请求与响应，写方在同一起点、为同一交换至少写出了这么多 |
+| `DeltaGiveUp.no_desync_up` | 登记写方放弃没写完的请求之后，结论仍成立 | 同上；写方关闭之后不再写出字节 |
+| `DeltaGiveUp.up_not_read` | 被放弃的请求没有被读方当作完整请求 | 同上 |
