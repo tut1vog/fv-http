@@ -178,9 +178,8 @@ Qed.
 
 (** ** The domain, and the facts of all *)
 (** What the proxy read of the client can be passed on: that is DELTA's
-    domain, and nothing is asked of how much the client sends (DELTA-O13-C).
-    The body of a request is read by its length, for the proxy hands no other
-    request over ([FrontReads.fitting_proxy]).  [domain_was]: with the bound
+    domain, and nothing is asked of how much the client sends (DELTA-O13-C),
+    for no theorem on where a request lies needs it ([BodyCount]).  [domain_was]: with the bound
     on the octets of the client the domain holds too.  The whole domain of
     before, with both bounds, is in [WholeBefore]. *)
 Definition Domain_w (w : whole) : Prop := Domain cd1 cd2 hostv Free [] (w_j w).

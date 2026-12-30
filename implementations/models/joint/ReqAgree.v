@@ -18,9 +18,10 @@
     Conditions ([Contracts], [Reach]): the contracts of the C functions, on
     each side its own; and that what the *client* sent can be passed on
     ([ReqMade.InDomain]).  None is about the server connection, and there is
-    no bound on the octets of a connection (DELTA-O13-B): both read each
-    request by its length ([NgxReadsAs.frames_origin], [PxReads.frames]), and
-    the length itself is what [ngx_atoof] gives ([PxReads.px_cl]).
+    no bound on the octets of a connection (DELTA-O13-B): a request that
+    nginx reads whole is where it is, however many octets there are
+    ([BodyCount]).  The proxy reads the body by its length ([PxReads.frames]),
+    and that length is what [ngx_atoof] gives ([PxReads.px_cl]).
     No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets.

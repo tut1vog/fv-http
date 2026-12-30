@@ -121,17 +121,17 @@ Theorem half_place s z : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expe
   (forall sp, half s = Some sp -> let n := length (D.s_lives s) in n < length os /\ fst sp = fst (place os n) /\ fst sp < snd sp /\ snd sp <= snd (place os n) /\ snd sp <= length (D.s_got s)) /\
   (forall o, D.s_cur s = Some o -> D.o_left o = true -> D.o_hand o = true -> half s <> None).
 Proof.
-  intros R Ew Go. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fit_of os s x t N A (fitting_origin os _ _ R)) as Fx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  intros R Ew Go. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. assert (Lg : j_got (i_j (x_i x)) = D.s_got s) by (rewrite <- (al_got _ _ A), (nr_got _ _ N); reflexivity).
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j (x_i x)))) by (rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity).
   assert (Q : NgxPartial.ngx_ip (i_j (x_i x)) = half s /\ BodyCount.Goes (i_j (x_i x))).
   { unfold NgxPartial.ngx_ip, BodyCount.Goes, half, Goes_on, NgxPartial.taken, NgxPartial.given, taken in *. rewrite Lg. destruct (j_cur (i_j (x_i x))) as [o0|], (D.s_cur s) as [o|]; try discriminate C1; [|split; [reflexivity|discriminate]].
     cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8. rewrite Q1, Q3, Q6. split; [reflexivity|]. intros o1 [= <-]. rewrite Q1, Q3. exact (Go o eq_refl). }
   destruct Q as (Q & Gi). split.
-  - intros sp Es. rewrite <- Q in Es. rewrite Ll, <- Lg. exact (BodyCount.ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z sp El Gx Fx Gi Es).
+  - intros sp Es. rewrite <- Q in Es. rewrite Ll, <- Lg. exact (BodyCount.ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z sp El Gx Gi Es).
   - intros o Eo Lo Ho. rewrite <- Q. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
     destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). destruct (BodyCount.ip_same _ _ Gt Cu) as (Ip & Gj). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & _ & A2 & A3 & _). rewrite <- Ip. rewrite <- Gt in Gx.
-    exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (BodyCount.fit_same os _ _ Ls Cu0 Fx) (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
+    exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
 Qed.
 End HALF.
 
