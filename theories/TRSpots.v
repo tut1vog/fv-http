@@ -51,7 +51,7 @@ Inductive Acts : deed line -> Prop :=
 | A_none x p : None_ x p -> Acts (Made_unasked (inr x, p)).
 
 (** What is asked of the connection. *)
-Hypothesis Pin : forall f, P f -> match f with Says _ => True | _ => False end.
+Hypothesis Pin : forall f, P f -> match f with Says _ | Exits _ _ => True | _ => False end.
 Hypothesis Ein : forall d, E d -> plain d.
 Hypothesis Ex : Core P <-> ~ Desync E.
 (** A request for which something was made is there, and in one exchange. *)
@@ -132,12 +132,11 @@ Lemma parts_answers m q : Parts (Answers m q) -> exists x p q0, m = (inr x, p) /
 Proof. intros H. inversion H as [f F| |x p q0 F|]; subst; [apply re_answers_ in F as (? & ? & _ & _ & F); destruct (Pin _ F)|eauto 6]. Qed.
 Lemma parts_stray m : Parts (Stray m) -> exists x p, m = (inr x, p) /\ None_ x p.
 Proof. intros H. inversion H as [f F| | |x p F]; subst; [apply re_stray_ in F as (? & _ & F); destruct (Pin _ F)|eauto]. Qed.
-Lemma parts_inner f : Parts f -> match f with Relays _ _ | Own _ | Exits _ _ => False | _ => True end.
+Lemma parts_inner f : Parts f -> match f with Relays _ _ | Own _ => False | _ => True end.
 Proof.
   intros H. inversion H as [f0 F| | |]; subst; try exact I. destruct f as [c|m q|m r|m|m|m b]; try exact I.
   - apply re_relays_ in F as (? & ? & _ & _ & F). exact (Pin _ F).
   - apply re_own_ in F as (? & _ & F). exact (Pin _ F).
-  - apply re_exits_ in F as (? & _ & F). exact (Pin _ F).
 Qed.
 Lemma at_up (c : @claim nat L) (q : L * nat) : c_at (re_claim (@inl L X) c) = place q -> c_at c = q.
 Proof. rewrite re_spot. intros H. apply place_one. exact H. Qed.
@@ -162,7 +161,7 @@ Proof.
       destruct (Nat.eq_dec j a) as [Q|Q]; [auto|]. destruct No. right. exists x, p, a. eauto 7.
     + intros m q r _ H. destruct (parts_inner _ H).
     + intros m c A Hc Ec Sc. apply parts_stray in A as (x & p & -> & F). destruct (parts_says _ Hc) as [(c0 & -> & _)|(x' & p' & n & -> & T)]; [discriminate Ec|]. unfold c_at in Ec. cbn in Ec. injection Ec as -> ->. destruct No. right. exists x, p, n. auto.
-    + intros m b b' H. destruct (parts_inner _ H).
+    + intros m b b' H H'. assert (Xi : forall m b, Parts (Exits m b) -> Re (@inl L X) P (Exits m b)) by (intros m0 b0 J; now inversion J). exact (k_out _ Cw _ _ _ (Xi _ _ H) (Xi _ _ H')).
 Qed.
 
 (** ** With the units that were in no message *)

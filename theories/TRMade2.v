@@ -240,7 +240,7 @@ Local Abbreviation c := (conn t).
 Definition Facts_ := Spot_facts (wire_facts c) (fun _ => Tk) (Made_for t) (Made_none t) (Took2 c) (Unsent2 c).
 Definition Desync_t := Spot_desync (wire_deeds c) (fun _ => Tk) (Made_for t) (Made_none t) (Took2 c) (Unsent2 c).
 Definition Off : Prop := exists p n k, Tk p n /\ Octet t p k /\ ~ Right t k n.
-Lemma wire_in f : wire_facts c f -> match f with Says _ => True | _ => False end.
+Lemma wire_in f : wire_facts c f -> match f with Says _ | Exits _ _ => True | _ => False end.
 Proof. intros H. inversion H; subst; try exact I; match goal with Q : no_made _ _ |- _ => destruct Q | Q : no_unmade _ |- _ => destruct Q end. Qed.
 Lemma wire_plain d : wire_deeds c d -> plain d.
 Proof. intros H. inversion H; subst; try exact I; match goal with Q : no_made _ _ |- _ => destruct Q | Q : no_unmade _ |- _ => destruct Q end. Qed.
