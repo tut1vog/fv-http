@@ -8,7 +8,7 @@ From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport 
   HFXH3End HFXConform HFXBudget HFXH3JointEx HFXBackH3
   HSH3Dom HSH3Inst HSH3One HSH3Two HSH3Fit HSH3Once HSH3Byte HSH3Src
   HSH3Mix HSH3Cut HSH3Fin HSH3Blk HSH3Msg HSH3Read HSH3Hold HSH3Live HSH3Part HSH3Core HSH3Safe
-  HSH3Why HSH3Early TRCommon TRGate TRDesync TRDesyncThree TRExact3 TRConn3 TRUnits TRUnits3.
+  HSH3Why HSH3Early HSH3Made HSH3Turn TRCommon TRGate TRDesync TRDesyncThree TRExact3 TRConn3 TRUnits TRUnits3.
 Import ListNotations String.StringSyntax.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -239,15 +239,58 @@ Proof.
       [reflexivity|symmetry; apply app_nil_r|apply decodes_dlv|vm_compute; now left|lia].
 Qed.
 
+(** ** The state when the answer begins (F376) *)
+
+Definition blind_before : list xev := snocs [] (firstn 26 blind_events).
+
+(** At the moment the answer begins, the request lane (AtClient, 0) holds
+    eight octets, all eight have come, none has been taken, the writer has
+    finished and nothing is reset or stopped.  HF has no field of its own
+    for "the reader has learned the final size": [x_fin] is one bit on the
+    lane, set by the writer's [XFin], and the reader's learning of it has
+    no event.  The server is not without information about the request
+    either - it has read the four instructions on the client's QPACK
+    encoder stream, which is what its later decoding will use.  What it has
+    not done is read a message frame of this request stream, and decode
+    that request's field section. *)
+Theorem blind_state_at_answer : exists s1, XRun blind_before s1
+  /\ length (x_txt s1 AtClient 0) = 8 /\ x_come s1 AtClient 0 = 8
+  /\ x_took s1 AtClient 0 = 0 /\ x_fin s1 AtClient 0 = true
+  /\ x_reset s1 AtClient 0 = false /\ x_stop s1 AtClient 0 = false
+  /\ heard AtServer 0 blind_before = []
+  /\ length (heard AtServer 2 blind_before) = 4.
+Proof.
+  destruct (xgo ist0 blind_before) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  exists s. split; [exact (xgo_ok _ _ G)|]. vm_compute in G. injection G as <-.
+  repeat split; vm_compute; reflexivity.
+Qed.
+
+Theorem blind_no_delivery_yet :
+  ~ In (XDec AtServer (Deliver qsec query (Some (Ack 0))) 0) (firstn 26 blind_events).
+Proof.
+  intros I. vm_compute in I.
+  repeat (destruct I as [E|I]; [discriminate E|]). exact I.
+Qed.
+
 (** ** The verdict this execution carries *)
+Theorem blind_settled : Settled blind_c.
+Proof.
+  destruct (xgo ist0 blind_t) as [s|] eqn:G; [|vm_compute in G; discriminate G].
+  unfold blind_c. apply (lift_settled blind_t s fit_acts); [exact (xgo_ok _ _ G)|].
+  vm_compute in G. injection G as <-.
+  repeat (apply Forall_cons; [now vm_compute|]). apply Forall_nil.
+Qed.
+
 Theorem blind_verdict :
   (exists s, H3Fit blind_t s 128 1 128 1)
   /\ (exists s, CRun blind_c s /\ xs blind_c = blind_t /\ Prompted blind_c)
+  /\ Settled blind_c
   /\ ~ In_turn blind_c
   /\ Conn3 blind_c (Stray ((0, false), 0))
   /\ Desync3 blind_c.
 Proof.
   split; [exact blind_is_a_pair|].
   split; [destruct blind_is_a_connection as (s & R & E & P & _); exists s; auto|].
+  split; [exact blind_settled|].
   split; [exact blind_not_in_turn|]. split; [exact blind_stray|exact blind_desync3].
 Qed.

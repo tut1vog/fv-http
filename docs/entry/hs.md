@@ -360,7 +360,7 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 <!-- entry results-main 1956 -->
 ### HS681：合规域里一条没读就作答的执行
 
-见 [`hs-vi-c-h3blind-v1.md`](hs-vi-c-h3blind-v1.md)。HS675 把域内违反 `TRConn3.In_turn` 的形状收窄成「服务器没读也没解码这条请求就作答」，本轮把这样一条执行建了出来：`HSH3Blind.blind_events` 是 HS660 的字节表，**一个字节没改**，只把服务器读请求、交付请求字段与段确认的写出**作为一整块**移到写完响应之后（`HSH3Blind.blind_order` 逐下标核对，段确认仍在解码之后）。`HSH3Blind.blind_is_a_pair` 证明它在形式化合规域里（`HSH3Fit.H3Fit`，两侧义务逐条补齐），`HSH3Blind.blind_request_arrived` 证明响应开始写出时请求的八个八位组**已经全部到达**、客户端也已 `XFin`，只是服务器还没读。于是 `HSH3Blind.blind_not_in_turn`（`H3Fit` 推不出 `In_turn`）、`HSH3Blind.blind_stray`（提取记为 `Stray`）、`HSH3Blind.blind_desync3`（客户端取用那 12 个八位组，`DA_none` 归属失步）。**登记为两条关于 `H3Fit` 的 NO（待机检验收）**：`H3Fit ⟹ In_turn` 与 `H3Fit ⟹ 无冻结 SD 2.0 失步`。完整 RFC 合规域与 SD 2.1 **维持 OPEN**：用户已裁决暂不接受它作为完整 RFC 合规域的 NO 见证，带正文的 200 响应要解释服务器如何确定请求方法、目标资源与「成功处理」的语义（RFC 9110 §5.3、§15.3.1）。
+见 [`hs-vi-c-h3blind-v1.md`](hs-vi-c-h3blind-v1.md)。HS675 把域内违反 `TRConn3.In_turn` 的形状收窄成「服务器没读也没解码这条请求就作答」，本轮把这样一条执行建了出来：`HSH3Blind.blind_events` 是 HS660 的字节表，**一个字节没改**，只把服务器读请求、交付请求字段与段确认的写出**作为一整块**移到写完响应之后（`HSH3Blind.blind_order` 逐下标核对，段确认仍在解码之后）。`HSH3Blind.blind_is_a_pair` 证明它在形式化合规域里（`HSH3Fit.H3Fit`，两侧义务逐条补齐），`HSH3Blind.blind_request_arrived` 证明响应开始写出时请求的八个八位组**已经全部到达**、客户端也已 `XFin`，只是服务器还没读。于是 `HSH3Blind.blind_not_in_turn`（`H3Fit` 推不出 `In_turn`）、`HSH3Blind.blind_stray`（提取记为 `Stray`）、`HSH3Blind.blind_desync3`（客户端取用那 12 个八位组，`DA_none` 归属失步）；`HSH3Blind.blind_settled` 又证明它满足 HS675 的 `HSH3Turn.Settled`，所以准确的结论是 `CRun` ＋ `H3Fit` ＋ `Settled` 推不出无失步。作答时刻的状态由 `HSH3Blind.blind_state_at_answer` 逐项读出（已写 8、已到达 8、已取走 0、`x_fin` 真、该请求流 `heard` 为空，而编码器流上的 4 条指令已读），`HSH3Blind.blind_no_delivery_yet` 另证此前没有这条请求字段段的解码交付。**登记为两条关于 `H3Fit` 的 NO（待机检验收）**：`H3Fit ⟹ In_turn` 与 `H3Fit ⟹ 无冻结 SD 2.0 失步`。完整 RFC 合规域与 SD 2.1 **维持 OPEN**：用户已裁决暂不接受它作为完整 RFC 合规域的 NO 见证，带正文的 200 响应要解释服务器如何确定请求方法、目标资源与「成功处理」的语义（RFC 9110 §5.3、§15.3.1）。
 
 <!-- entry results-main 1920 -->
 ### HS672：提前声明判为失步（HTTP/3 的第一个执行层面 NO）
@@ -2709,7 +2709,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry limitations-scope 4134 -->
 - **`HFXBudget.H3Budgeted` 不约束读取、字段解码与段确认三者的因果次序**（HS681）。`HSH3Blind.blind_events` 的次序是构造时自己摆对的（确认在解码之后，合 RFC 9204 §4.4.1），不是域内义务保证的；`HSH3Src.delivery_source` 只保证交付之前读到过对应位置的 HEADERS。
 - **形式化合规域没有 RFC 9110 的请求处理语义**（HS681）。`HSH3Blind.blind_c` 里服务器一个字节都没读就写出了带两字节正文的 200，域内义务拦不住它；要判它是否满足完整 RFC 合规，得解释服务器如何确定请求方法、目标资源与「成功处理」（RFC 9110 §5.3、§15.3.1）。用户已裁决**暂不接受它作为完整 RFC 合规域的 NO 见证**。
-- `HSH3Blind.blind_c` 在 SD 2.1 候选提取下的判定**未证明**：2.1 按生成时登记的来源判，同形状的执行在 SD 线已证，本执行的实例化留给 HS679。
+- `HSH3Blind.blind_c` 在 SD 2.1 下的判定**未证明**：2.1 按生成时登记的来源判，同形状的执行在 SD 线已证，本执行的实例化留给 HS679。
+- **HF 不分开表达「写方已执行 FIN」与「读方已获知最终流长度」**（HS681）：`x_fin` 是 lane 上的一个位，由写方的 `XFin` 置真，读方获知最终长度没有独立事件，也没有独立字段。
+- **200 的生成依据在形式化域里没有义务**（HS681，F377）：作答时请求方法与目标资源都定不下来（字段段未解码），「成功处理」与「表示对应于目标资源」HF 不表达，`HFH3Examples.answer` 也没有 Date（RFC 9110 §6.6.1 对有时钟的源站要求它）。规范解释登记两种：R₀（完整编码字段段到达传输端）与 R₁（HTTP 层已取得完整可解释的请求字段），**完整 RFC 合规域暂以 R₁ 为主要解释，R₀ 为平行候选**。
 
 <!-- entry limitations-scope 4098 -->
 - **HS672 之后仍缺的几项**：判出的是**这一条**提前声明（`HSH3Safe.part_early`）的失步，一般形式 `HSH3Early.declare_short_desync` 还带着「读方切出的消息短于写方的消息」这一前提，**哪些域内执行一定满足它没有证**，所以「任意域内执行里的任意提前声明都失步」仍未证。这是 **SD 2.0 定义下的失步判定，不是规范违反判定**：没有说提前声明违反了 HTTP/3 的哪条义务，`HFXH3End.CStep` 的 `CS_done` 只要求存活。F363 第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，线索是 `HFXH3End.end_grounds`、`HFXH3End.drained_step` 与读取单元非空性）未做，所以 `HSH3Safe.verdict_from_domain` 仍要额外给 `Prompted`、`Done_then` 与 `TRConn3.In_turn` 三项。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
@@ -4992,6 +4994,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH3Blind.blind_order` | 读取、字段交付、段确认的下标次序：确认在解码之后 | 无 |
 | `HSH3Blind.blind_not_in_turn` | `HSH3Fit.H3Fit` 推不出 `TRConn3.In_turn` | 无 |
 | `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
+| `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
+| `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
 
 <!-- entry theorems-lines 4418 -->
 ### `theories/HSH3Early.v`
