@@ -11,7 +11,7 @@
     - [nine_all]: whatever the connections do, each by itself and in any
       order, is an execution here. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Spec Response HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets HFXProxy HFXH2Unit HFXH2Wire HFXH2Same HFXH2Free HFXH3Units HFXH3End HXMade3 QARead QABound TRHop TRCommon TROrigin TRGate TRDesync TRBreach TRFreeTwo TRFreeRun TRUnits TRUnits2 TRUnits3 TRShape TRConn3 TRDesyncThree TRExact3 TRBreach3 TRDesyncPair TRSpots TRRelay TRSides TRPrefix TRLink TRTalk.
+From FvHttp Require Import Bytes Spec Response HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets HFXProxy HFXH2Unit HFXH2Wire HFXH2Same HFXH2Free HFXH3Units HFXH3End HXMade3 QARead QABound TRHop TRCommon TROrigin TRGate TRDesync TRPledge TRBreach TRFreeTwo TRFreeRun TRUnits TRUnits2 TRUnits3 TRShape TRConn3 TRDesyncThree TRExact3 TRBreach3 TRDesyncPair TRSpots TRRelay TRSides TRPrefix TRLink TRTalk.
 From FvHttp Require HFH3Control TRMade TRStand HFXH3Free QAKeep TRMade1 TRMade2 TRMade3.
 Import ListNotations.
 Set Default Goal Selector "!".
@@ -23,19 +23,25 @@ Section One.
 Variables (r : rule) (cc : ccfg) (sc : scfg).
 Hypothesis So : Solid r.
 Import TRMade1.
-Definition engine1 : engine := Engine rev1 bool unit (fun t => exists b, RRun r cc sc t b) (fun _ => True) side1 (fun t _ p => p < len (ins ToClient (conn t))) xev conn (fun c => exists b, QARead.Run r cc sc c b).
+(** SD 2.0 has of a server also what it is bound to take for a whole
+    request before it has taken it ([TRPledge.Bound_in]); [TRSides.side1]
+    has not.  Here it is kept. *)
+Definition pledged_facts (c : list xev) := From_ no_for no_none c (Bound_in r cc sc c).
+Definition pledged_deeds (c : list xev) := deeds_bound no_for no_none c (Bound_in r cc sc c).
+Definition pledge1 (t : list rev1) : side bool unit := Side _ _ (pledged_facts (conn t)) (pledged_deeds (conn t)) (fun _ => Takes t) (Made_for t) (Made_none t) none3 none2.
+Definition engine1 : engine := Engine rev1 bool unit (fun t => exists b, RRun r cc sc t b) (fun _ => True) pledge1 (fun t _ p => p < len (ins ToClient (conn t))) xev conn (fun c => exists b, QARead.Run r cc sc c b).
 Lemma rrun_front1 t e b : RRun r cc sc (t ++ [e]) b -> exists b', RRun r cc sc t b'.
 Proof. intros R. inversion R as [E|t0 b0 src R0 _ E|t0 b0 v ks b' R0 _ _ _ E|t0 b0 e0 b' R0 _ _ E|t0 b0 p n R0 _ _ E]; [destruct t; discriminate E|..]; apply app_inj_tail in E as [-> _]; eauto. Qed.
 Lemma nth_more {A} (l l' : list A) k x : nth_error l k = Some x -> nth_error (l ++ l') k = Some x.
 Proof. intros N. rewrite nth_error_app1; [exact N|]. apply nth_error_Some. congruence. Qed.
-Lemma wire1_more c c' f : wire_facts c f -> wire_facts (c ++ c') f.
-Proof. intros H. inversion H as [f0 B W|g q I F|g I F]; subst; [constructor; [exact B|now apply wire_more]|destruct F|destruct F]. Qed.
-Lemma asked1 c q j : wire_deeds c (Asked q j) <-> exists y, nth_error (begun c) j = Some y /\ q = (true, qi_at y).
-Proof. split; [intros H; inversion H as [d B W| |]; subst; inversion W; subst; eauto|intros (y & N & ->); constructor; [reflexivity|now constructor]]. Qed.
+Lemma wire1_more c c' f : pledged_facts c f -> pledged_facts (c ++ c') f.
+Proof. intros [H|(a & n & B & E)]; [left|right; exists a, n; split; [now apply bound_more|exact E]]. inversion H as [f0 B W|g q I F|g I F]; subst; [constructor; [exact B|now apply wire_more]|destruct F|destruct F]. Qed.
+Lemma asked1 c q j : pledged_deeds c (Asked q j) <-> exists y, nth_error (begun c) j = Some y /\ q = (true, qi_at y).
+Proof. split; [intros H; apply deeds_only in H; [|discriminate]; inversion H as [d B W| |]; subst; inversion W; subst; eauto|intros (y & N & ->); left; constructor; [reflexivity|now constructor]]. Qed.
 Lemma begun_app c c' : begun (c ++ c') = begun c ++ begun c'. Proof. apply flat_map_app. Qed.
-Lemma grows1 t t' : Grows (side1 t) (side1 (t ++ t')).
+Lemma grows1 t t' : Grows (pledge1 t) (pledge1 (t ++ t')).
 Proof.
-  constructor; cbn [side1 s_facts s_deeds s_takes s_for s_none s_took s_unsent].
+  constructor; cbn [pledge1 s_facts s_deeds s_takes s_for s_none s_took s_unsent].
   - intros f. rewrite conn_app. apply wire1_more.
   - intros q j H. apply asked1 in H as (y & N & ->). apply asked1. exists y. split; [|reflexivity]. rewrite conn_app, begun_app. now apply nth_more.
   - intros _ p n T. apply in_or_app. now left.
@@ -44,7 +50,7 @@ Proof.
   - intros _ p n [].
   - intros _ p [].
 Qed.
-Lemma made1 t b x p : RRun r cc sc t b -> (Is_made (side1 t) x p <-> p < len (labels t)).
+Lemma made1 t b x p : RRun r cc sc t b -> (Is_made (pledge1 t) x p <-> p < len (labels t)).
 Proof.
   intros R. split.
   - intros [(q & k & j & y & O & _)|(k & O & _)]; apply nth_error_Some; unfold Octet in O; congruence.
@@ -54,13 +60,30 @@ Lemma came1 t b p : RRun r cc sc t b -> p < len (ins ToClient (conn t)) -> p < l
 Proof.
   intros R L. rewrite (labels_len _ _ _ _ _ R). apply rrun_x in R. pose proof (QAKeep.state_ins _ _ _ ToClient _ _ R) as Ei. pose proof (QAKeep.state_outs _ _ _ ToClient _ _ R) as Eo. destruct (proj2 (QAKeep.both_begin _ _ _ _ _ R)) as (z & B). cbn in Ei, Eo. unfold wrote_. rewrite <- Ei in L. rewrite <- Eo, B, length_app. lia.
 Qed.
-Lemma wire1_stays c c' : Shape c -> Shape (c ++ c') -> Desync (wire_deeds c) -> Desync (wire_deeds (c ++ c')).
+Lemma pledge_over c : (exists b, QARead.Run r cc sc c b) -> forall a n, Bound_in r cc sc c a n -> 0 < n /\ exists i y, nth_error (begun c) i = Some y /\ qi_at y <= a < qi_at y + len (qi_text y).
+Proof. intros (b & R) a n. exact (bound_over _ _ _ So _ _ _ _ R). Qed.
+Lemma wire1_breach c : (exists b, QARead.Run r cc sc c b) -> (Breach (pledged_facts c) <-> Desync (pledged_deeds c)).
+Proof. intros (b & R). apply breach_exact; [exact (run_shape _ _ _ _ _ So R)|apply pledge_over; eauto]. Qed.
+Lemma wire1_stays c c' : (exists b, QARead.Run r cc sc c b) -> (exists b, QARead.Run r cc sc (c ++ c') b) -> Desync (pledged_deeds c) -> Desync (pledged_deeds (c ++ c')).
+Proof. intros R R' D. apply (wire1_breach _ R'). apply (wire1_breach _ R) in D. exact (breach_more _ _ (wire1_more c c') D). Qed.
+Theorem fair1p t b : RRun r cc sc t b -> Fair (pledge1 t).
 Proof.
-  intros S S' D. set (no := fun _ _ : nat => False).
-  assert (Q : forall c, Shape c -> (Breach (wire_facts c) <-> Desync (wire_deeds c))).
-  { clear. intros c S. transitivity (Breach (From_ no_for no_none c (fun _ _ => False))); [split; apply breach_more; [intros f H; now left|intros f [H|(? & ? & [] & _)]; exact H]|].
-    rewrite (breach_exact no_for no_none c (fun _ _ => False) S (fun a n (X : False) => match X with end)). apply TRMade.desync_same. intros d. split; [intros [H|(? & ? & [] & _)]; exact H|intros H; now left]. }
-  apply (Q _ S'). apply (Q _ S) in D. exact (breach_more _ _ (wire1_more c c') D).
+  intros R. pose proof (fair1 _ _ _ _ _ So R) as F. pose proof (rrun_x _ _ _ _ _ R) as Rx. assert (Ad : forall q j, pledged_deeds (conn t) (Asked q j) <-> s_deeds (side1 t) (Asked q j)) by (intros q j; split; [intros H; apply deeds_only in H; [exact H|discriminate]|now left]).
+  assert (Fc : forall d, s_facts (side1 t) (Says d) -> pledged_facts (conn t) (Says d)) by (intros d H; now left).
+  constructor; cbn [pledge1 s_facts s_deeds s_takes s_for s_none s_took s_unsent].
+  - intros f [H|(a & n & _ & ->)]; [exact (f_in _ F _ H)|exact I].
+  - intros d [H|(a & n & _ & ->)]; [exact (f_plain _ F _ H)|exact I].
+  - apply bound_exact; [exact (run_shape _ _ _ _ _ So Rx)|apply pledge_over; eauto].
+  - intros x p q H. destruct (f_req _ F _ _ _ H) as (j & A & U & (d & D & Q) & W). exists j. split; [now apply Ad|]. split; [intros n X; apply U; now apply Ad|]. split; [exists d; split; [now apply Fc|exact Q]|]. intros d' n [X|(a & k & _ & [= ->])] E Z; [exact (W _ _ X E Z)|discriminate Z].
+  - exact (f_one _ F).
+  - intros N x p n n' T T'. destruct (f_once _ F N x _ _ _ T T') as [E|[D|(y & a & m & T0 & H)]]; [now left|right; left; refine (desync_more _ _ _ D); intros d X; now left|right; right]. exists y, a, m. split; [exact T0|].
+    destruct H as [Z|(q & j & X & A & Ne)]; [now left|right]. exists q, j. split; [exact X|]. split; [now apply Ad|exact Ne].
+  - intros N. exact (f_cause _ F N).
+  - exact (f_for _ F).
+  - exact (f_not _ F).
+  - intros q q' j A A'. apply Ad in A, A'. exact (f_place _ F _ _ _ A A').
+  - intros q i j A A'. apply Ad in A, A'. exact (f_owner _ F _ _ _ A A').
+  - intros q j c A [H|(a & n & _ & [= ->])] E S; [apply Ad in A; exact (f_last _ F _ _ _ A H E S)|reflexivity].
 Qed.
 Theorem lawful1 : Lawful engine1.
 Proof.
@@ -70,14 +93,14 @@ Proof.
   - intros x p [(q & k & j & y & O & _)|(k & O & _)]; unfold Octet in O; destruct p; discriminate O.
   - intros t t'. induction t' as [|e t' IH] using rev_ind; [now rewrite app_nil_r|]. rewrite app_assoc. intros (b & R). apply IH. exact (rrun_front1 _ _ _ R).
   - auto.
-  - intros t (b & R) _. exact (fair1 _ _ _ _ _ So R).
+  - intros t (b & R) _. exact (fair1p _ _ R).
   - intros t t' _. apply grows1.
   - intros t j _. unfold Is_asked. destruct (nth_error (begun (conn t)) j) as [y|] eqn:N; [left; eexists; apply asked1; eauto|right]. intros (q & H). apply asked1 in H as (y & N' & _). congruence.
   - intros t x p (b & R). rewrite (made1 _ _ _ _ R). destruct (Nat.lt_ge_cases p (len (labels t))); [now left|right; lia].
   - intros t x p (b & R) _ _ C. apply (made1 _ _ _ _ R). exact (came1 _ _ _ R C).
   - intros t t' _ p _ L. rewrite conn_app. unfold ins in *. rewrite flat_map_app, length_app. lia.
-  - intros t t' (b' & R') _ D. pose proof R' as R. assert (X : exists b, RRun r cc sc t b). { clear D. revert b' R' R. induction t' as [|e t' IH] using rev_ind; intros b' R' R; [rewrite app_nil_r in R; eauto|]. rewrite app_assoc in R. destruct (rrun_front1 _ _ _ R) as (b1 & R1). eauto. }
-    destruct X as (b & R0). apply rrun_x in R', R0. change (Desync (wire_deeds (conn (t ++ t')))). rewrite conn_app in *. exact (wire1_stays _ _ (run_shape _ _ _ _ _ So R0) (run_shape _ _ _ _ _ So R') D).
+  - intros t t' (b' & R') _ D. change (Desync (pledged_deeds (conn (t ++ t')))). rewrite conn_app. apply wire1_stays; [|rewrite <- conn_app; exists b'; exact (rrun_x _ _ _ _ _ R')|exact D].
+    revert b' R'. clear D. induction t' as [|e t' IH] using rev_ind; intros b' R; [rewrite app_nil_r in R; exists b'; exact (rrun_x _ _ _ _ _ R)|]. rewrite app_assoc in R. destruct (rrun_front1 _ _ _ R) as (b1 & R1). exact (IH _ R1).
   - intros t (b & R). exists b. exact (rrun_x _ _ _ _ _ R).
   - reflexivity.
   - intros t e (b & R) (b' & Rb). inversion Rb as [E|c0 b0 e0 b1 R0 S E]; [destruct (conn t); discriminate E|]. apply app_inj_tail in E as [-> ->]. subst b1. rewrite (TRStand.run_det _ _ _ _ _ _ R0 (rrun_x _ _ _ _ _ R)) in S.
