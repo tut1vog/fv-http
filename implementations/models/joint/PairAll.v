@@ -18,6 +18,8 @@
       to the client has its source, or the proxy made it;
     - [nothing_silent]: a step after which there is no new fact added no octet
       to any line, no request, no response and no message on any connection.
+      It speaks of the parts of the state that [SideSame] and [ConnSame] list,
+      and not of all that an action does;
 
     For each history:
     - [quit_never_whole]: a message that was [Quit] is never got whole;
