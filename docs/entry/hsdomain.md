@@ -13,7 +13,7 @@
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
 
 <!-- entry results-main 1874 -->
-- **HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定。** HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步，含接收方的边界承诺与无来源消费（`HSDOne.one_core`；在 HS 的四个域上为 `HSDOne.rfc_core`、`both_core`、`keep_core`、`should_core`）；无来源单位为空由 `HSDOne.one_sourced` 说明。HTTP/2 的冻结单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立（`HSDTwo.h2_core`）。空闲 408：一条单连接执行在 `HSBoth.DomBoth` 与 `HSHccFix.ExecRfc` 中，服务器什么都没读到就写出 408，客户端把它读作唯一在途请求的响应，冻结的失步成立、核心不成立，失步来自客户端的使用（`HSDIdle.idle_verdict`）。HTTP/1.1 MUST 域与 SHOULD 域两格**建议为 NO**，待用户确认对 RFC 9112 §9.2 与 RFC 9110 §15.5.9 的解读；确认前仍记 OPEN。见 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md)。
+- **HSD-II：HTTP/1.1、HTTP/2 接入冻结 SD 2.0，空闲 408 的单连接判定。** HTTP/1.1 的每条 HF 执行上，冻结 SD 2.0 的核心成立当且仅当没有失步，含接收方的边界承诺与无来源消费（`HSDOne.one_core`；在 HS 的四个域上为 `HSDOne.rfc_core`、`both_core`、`keep_core`、`should_core`）；无来源单位为空由 `HSDOne.one_sourced` 说明。HTTP/2 的冻结单连接等价式在 `HSH2Origin.H2Normal` 的每条执行上成立（`HSDTwo.h2_core`）。空闲 408：一条单连接执行在 `HSBoth.DomBoth` 与 `HSHccFix.ExecRfc` 中，服务器什么都没读到就写出 408，客户端把它读作唯一在途请求的响应，冻结的失步成立、核心不成立，失步来自客户端的使用（`HSDIdle.idle_verdict`）。用户已批准规范解释（RFC 9112 §9.2 的顺序关联、恰有一个未答请求、RFC 9110 §15.5.9 的重发是 MAY），HTTP/1.1 的 MUST 域与 SHOULD 域两格为 **NO**：标准合规义务，连同 SHOULD，不足以排除 SD 2.0 的事务归属失步。这不是请求走私，也不涉及任何真实实现。下一步是找出排除它所需的额外条件，并区分排除这一条反例与排除整个域内的失步。见 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md)。
 
 <!-- entry roadmap-done 2662 -->
 | HSD-II：接入冻结 SD 2.0 与空闲 408 | HTTP/1.1 接入（`HSDOne`）、HTTP/2 接入（`HSDTwo`）、空闲 408 的五项（`HSDIdle`）；两个方向的接收方域只有定义方案 | [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) |
