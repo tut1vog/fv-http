@@ -421,7 +421,7 @@ Lemma text_some p a q : MadeOf hostv p a q -> 0 < len (X.a_text a).
 Proof. intros [_ (cl & T)]. destruct (NgxPartial.text_z _ _ _ T) as (x & y & E & _). apply (f_equal (@length Z)) in E. unfold ReqLineStep.zs in E. rewrite length_map, !length_app in E. cbn in E. lia. Qed.
 Lemma lives_got j i l : Dom j -> nth_error (D.s_lives (jo_or j)) i = Some l -> end_of cd2 l <= len (D.s_got (jo_or j)).
 Proof.
-  intros Do El. pose proof (body_sends _ _ _ _ _ Ct1 Nh j Do) as [_ _ (z & Ew) _]. destruct Do as (J & Sn & _). destruct (body_roles _ _ _ _ _ j J) as (R1 & R2). destruct (asked_made _ _ Ct1 Nh _ R1 Sn) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os.
+  intros Do El. pose proof (body_sends _ _ _ _ _ Ct1 Nh j Do) as [_ _ (z & Ew) _]. destruct Do as (J & Sn). destruct (body_roles _ _ _ _ _ j J) as (R1 & R2). destruct (asked_made _ _ Ct1 Nh _ R1 Sn) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os.
   destruct (places_plain _ _ _ _ z Ct2 (NB.body_client_run _ _ R2) Os (made_unchunked _ _ _ _ Fq) Ew i l El (origin_whole _ _ R2 _ (nth_error_In _ _ El))) as (u & q & _ & _ & [_ I2 _] & Lt). unfold end_of. rewrite I2. lia.
 Qed.
 Lemma asked_text j i a : Dom j -> nth_error (asked (jo_px j)) i = Some a -> 0 < len (X.a_text a).
