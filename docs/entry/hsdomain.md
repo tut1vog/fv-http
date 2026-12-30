@@ -32,3 +32,17 @@
 ### `theories/HSDTwo.v`
 
 `h2_core`、`h2_unsourced_written`。
+
+<!-- entry results-main 1876 -->
+- **HSD-III-A：空闲 408 的多解释语义。** HF 与冻结的 SD 2.0 都不改，规范解释只决定执行是否准入：服务器参数 S（严格时不为 `Idled` 记录作出响应，判定点在生成），客户端参数 C（严格时恰有一个未答请求的客户端不把 408 用作最终响应，只依据客户端自己的状态，`HSDInterp.client_local`）。原域改写为同一条事件轨迹上的检查，与 `ExecRfc`、`DomBoth` 双向对应（`HSDInterp.trace_exec`、`exec_trace`）。原见证当且仅当 S、C 都宽松时被准入（`HSDInterp.stray_admit`），S 在生成 408 时排除它，C 在客户端读取时排除它；八格都非空（`HSDInterp.all_inhabited`）。只有“宽松、宽松”一行在两个层级上是 NO，其余六格只是排除了旧见证，仍为 OPEN。精确的零到达另分 S₀、S₁、S₂（一律允许、只允许首次请求、一律不允许）：原见证是首次请求的零到达（`HSDInterp.stray_zero`），所以 S₀、S₁ 在客户端宽松时两个层级都是 NO（`HSDInterp.stray_zcounter`），S₂ 仍为 OPEN。C 严格没有条文支持，是策略对照；服务器的严格解释都待裁决。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)。
+
+<!-- entry limitations-scope 4052 -->
+- **空闲 408 的多解释判定（HSD-III-A）**：服务器或客户端取严格解释的六格仍为 OPEN，只排除了原见证，不能写成这些解释下安全。四种组合是实验组合，不是经过审定的规范解释集合，所以不能由此宣布 HTTP/1.1 的安全结论依赖解释。`Idled` 日志记录不区分“零到达”与“只到达空行”，所以基于它的 S 严格比“零字节 408”宽；这是日志投影的信息损失，HF 的事件轨迹仍可区分，精确的零到达另有定义，只在首次请求上证明了它的含义，持久连接还缺取用边界与两端对齐的不变量。客户端收到 408 后的重发也没有模拟。见 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md)。
+
+<!-- entry roadmap-done 2663 -->
+| HSD-III-A：空闲 408 的多解释语义 | A01–A10：条文与解释登记、S 与 C 两个参数、轨迹域及其与原域的对应、参数化准入、原见证的准入充要条件、对照与非空、两张表 | [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) |
+
+<!-- entry theorems-lines 3904 -->
+### `theories/HSDInterp.v`
+
+`stepok_snoc`、`stepok_less`、`trace_path`、`trace_exec`、`trace_both`、`path_trace`、`exec_trace`、`both_trace`、`xstep_log`、`xrun_refusal`、`client_local`、`cview_client`、`admit_lax`、`admit_mono`、`admit_level`、`safe_down`、`counter_up`、`safe_counter`、`stray_server_at`、`stray_client_at`、`stray_admit`、`stray_counter`、`unread_admit`、`unread_no_desync1`、`unread_server`、`decided_strict`、`normal_run`、`normal_admit`、`all_inhabited`、`all_arrived`、`first_all`、`first_zero`、`zero_idled`、`idled_zero`、`zadmit_mono`、`zadmit_any`、`admit_zero`、`zsafe_strict`、`zall_inhabited`、`stray_zero`、`stray_zadmit`、`stray_zcounter`。
