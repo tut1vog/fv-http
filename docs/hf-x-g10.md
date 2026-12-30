@@ -1,10 +1,11 @@
 # HF-X 补充：HTTP/3 响应为哪个请求生成（G10，来自 HS671）
 
-HS 线在 HS671 中需要说明一条 HTTP/3 响应是为哪个请求生成的。核对结果：代理转发的响应在 `BGive`（`theories/HFXBack.v`） 中有来源；源站直接作答时，HF-X 只有“在某条流上写出了帧”，没有来源。用户在 2026-12-30 的评审中要求，缺少生成来源时登记为 HF 的表达能力缺口并由 HF 补充，不得在 HS 中预设正确归属。本项补上这一点。证明在两个文件中，没有未完成的证明，不依赖公理：
+HS 线在 HS671 中需要说明一条 HTTP/3 响应是为哪个请求生成的。核对结果：代理转发的响应在 `BGive`（`theories/HFXBack.v`） 中有来源；源站直接作答时，HF-X 只有“在某条流上写出了帧”，没有来源。用户在 2026-12-30 的评审中要求，缺少生成来源时登记为 HF 的表达能力缺口并由 HF 补充，不得在 HS 中预设正确归属。本项补上这一点。证明在三个文件中，没有未完成的证明，不依赖公理：
 
 | 文件 | 编号 | 内容 |
 | --- | --- | --- |
 | `theories/HXMade3.v` | HFX135–HFX138 | 执行 `MRun`；来源；连接上的事件不能确定来源；读取与来源的关系 |
+| `theories/HXMade3Put.v` | HFX140–HFX142 | 指定生成位置；满足 `Grounded` 的一般构造 |
 | `theories/HXMade3Ex.v` | HFX139 | 两条连接，各配三种来源 |
 
 属于差分执行语义。HF、HF-X、SD 的定义与定理都没有改动，这里的执行不表示 RFC 允许。用户已于 2026-12-30 评审通过执行语义与全部定理；本文按 HF-F345 至 HF-F347 修订。
@@ -66,6 +67,22 @@ HS 线在 HS671 中需要说明一条 HTTP/3 响应是为哪个请求生成的�
 
 因此“什么都没读到”不等于“没有来源”，“读到过”也不等于“为它生成”。
 
+### 满足 `Grounded` 的一般构造（HFX140–HFX142）
+
+`any_labels` 把全部 `MMake` 排在最前，那时什么都没有读到，所以为某个请求生成的响应都不满足 `Grounded`。`theories/HXMade3Put.v` 补上可以指定位置的构造（来自 HS673 的复验）：
+
+| 结论 | 定理 |
+| --- | --- |
+| 任意 `CRun` 执行上，可以在第 `k` 个事件之后生成 `plan k` 中的响应；每一帧可归入此前已生成的任何一条 | `HXMade3Put.placed` |
+| 给定帧的分组与各响应的来源，同一连接上满足 `Grounded` 的执行存在，**当且仅当**每一帧写出之前，都已读到其响应所为的请求 | `HXMade3Put.grounded_run`、`HXMade3Put.grounded_iff` |
+| 每条流一条响应的特例，来源按流给出 | `HXMade3Put.grounded_lanes` |
+| 任何已写出的帧，来源可以取写出之前读到过的任一请求，或取无，连接事件逐项相同，且都满足 `Grounded` | `HXMade3Put.grounded_blind` |
+| 因此即使只看满足 `Grounded` 的执行，也没有只看连接事件的性质能说出来源 | `HXMade3Put.grounded_no_wire_source` |
+
+- 构造把每条响应排在自己的第一帧之前。这已是最宽的位置：由 `grounded_iff`，提前生成不会多出满足 `Grounded` 的执行。要求在更早的位置生成时用 `placed`，条件是服务器那时仍在运行。
+- `grounded_blind` 与 `grounded_no_wire_source` 要求该流上写出的帧非空。
+- 这里的连接可以是任何 `CRun` 执行，包括两端遵守协议的执行；得到的仍是来源登记，不表示因果，也不表示来源合乎规范。
+
 ## 四、规范解读
 
 按用户 2026-12-30 的裁决（HF-F345）分为五种情形，不得互相等同：
@@ -104,7 +121,8 @@ HS 线在 HS671 中需要说明一条 HTTP/3 响应是为哪个请求生成的�
 
 - 说明来源时，用 `Source_of t i a src` 作为执行中的事实给出，不要由流号或读取时序推出。
 - 要假设服务器归属正确时，把 `Own_stream` 或 `Grounded` 写成定理的前提。
-- 已有的 `CRun` 或 `XRun` 执行，用 `any_labels` 配上来源；`XRun` 先用 `HFXH3End.xrun_c` 转入。
+- 需要满足 `Grounded` 的执行时，用 `grounded_lanes`（每条流一条响应）、`grounded_blind`（只关心一帧）或 `grounded_run`。
+- 已有的 `CRun` 或 `XRun` 执行，不要求 `Grounded` 时用 `any_labels` 配上来源；`XRun` 先用 `HFXH3End.xrun_c` 转入。
 
 ## 六、边界
 
