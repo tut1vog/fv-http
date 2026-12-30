@@ -16,9 +16,8 @@
       a condition on the state.
 
     [Goes_on] is a condition of [part_request]: the origin did not refuse the
-    request, and the length that it holds can be counted.  That a request of
-    the proxy is never refused while it arrives is not proved
-    (docs/delta-ii-b.md).  No axiom. *)
+    request, and the length that it holds can be counted.  [PartAll] says when
+    it fails, and what holds then.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets.
 From NginxFV Require SpecBodyEnd SpecRequestInit SpecTarget SpecChunked.
@@ -67,6 +66,7 @@ Proof.
   - unfold Began. cbn [X.reads X.u_rd X.u_used]. apply (began_snoc _ _ (X.u_used u)); [exact U0|lia|cbn; lia].
   - unfold Began. cbn [X.reads X.u_rd X.u_used]. assert (U1 : forall i r, nth_error (X.u_rd u) i = Some r -> X.r_beg r <= X.u_used u + m) by (intros i r I; specialize (U0 i r I); lia). destruct (X.over f'); [apply began_fin|]; exact U1.
   - unfold Began. cbn [X.closed X.reads X.u_rd X.u_used]. rewrite Nat.add_0_r. apply began_fin. exact U0.
+  - unfold Began. cbn [X.emptied X.reads X.u_rd X.u_used]. intros i r I. specialize (U0 i r I). lia.
 Qed.
 Lemma body_open cd host p : X.prun cd host p -> forall x k f c cl, X.p_tx p = Some x -> X.t_ph x = X.TBody k f c cl -> X.over f = false.
 Proof.

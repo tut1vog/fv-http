@@ -113,4 +113,4 @@ End CORR.
     "Upgrade", which it reads as its own. *)
 Definition with_field (n : bytes) : MN.resp := MN.Resp 200 [x4f; x4b] [(n, [x61])] [] true [] [x68; x69].
 Theorem more_responses : forall n, n = [x61; x5f; x62] \/ n = [x55; x70; x67; x72; x61; x64; x65] -> MN.resp_ok (with_field n) /\ ~ NC.Plain (with_field n).
-Proof. intros n [-> | ->]; (split; [split; try reflexivity; [cbn; lia|split; discriminate]|intros (P & _); vm_compute in P; discriminate P]). Qed.
+Proof. intros n [-> | ->]; (split; [split; try reflexivity; [cbn; lia|discriminate]|intros (_ & P & _); vm_compute in P; discriminate P]). Qed.

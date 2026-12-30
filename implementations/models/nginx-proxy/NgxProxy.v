@@ -18,7 +18,9 @@
     - the end: by length, by the last chunk, or by the server's close
       ([PEof]); or the response is cut ([PCut]);
     - the connection is kept or closed ([PKeep], [PClose]); an idle one may
-      be closed at any time ([PIdle]);
+      be closed at any time ([PIdle]).  Behind a response without a body
+      nginx does not look at what is left in its buffer: it is dropped, and
+      the connection is kept all the same ([PLeave], DELTA45);
     - an attempt that failed on a cached connection is made again
       ([PRetry]); otherwise nginx answers by itself ([PFail]).
 
@@ -156,6 +158,13 @@ Definition closed (u : uconn) : uconn := Uc (u_got u) (u_used u) (u_wire u) fals
 Definition asks (u : uconn) (no : nat) (t : bytes) : uconn := Uc (u_got u) (u_used u) (u_wire u) (u_open u) (u_att u ++ [Att no (length (u_wire u)) t]) (u_rd u).
 Definition there (u : uconn) : list Z := skipn (u_used u) (u_got u).
 Definition reads (u : uconn) (m : nat) (rs : list rd) : uconn := Uc (u_got u) (u_used u + m) (u_wire u) (u_open u) (u_att u) rs.
+(** A response for which nginx takes no body, from the octets alone: the
+    last request on the connection was a HEAD ([ctx->head]), or the code is
+    204 or 304.  Then [u->keepalive] is set by the head only. *)
+Definition asks_head (x : bytes) : bool := bytes_eqb (firstn 5 x) (s_HEAD ++ [SP]).
+Definition bare_last (u : uconn) : Prop := exists l a rs r h, u_att u = l ++ [a] /\ u_rd u = rs ++ [r] /\ read_head (skipn (r_beg r) (u_got u)) = Some h /\ bare (asks_head (a_text a)) (uh_code h) = true.
+(** What came behind it is forgotten with the buffer. *)
+Definition emptied (u : uconn) : uconn := reads u (length (there u)) (u_rd u).
 Definition fin_at (rs : list rd) (e : nat) : list rd := removelast rs ++ match rev rs with r :: _ => [Rd (r_beg r) (match r_end r with None => Some e | b => b end) (r_fin r) (r_for r)] | [] => [] end.
 
 (** ** The transaction *)
@@ -207,6 +216,9 @@ Inductive pstep : pst -> pst -> Prop :=
 | PCut n n' cs sr no x p k f c cl u : nth_error cs k = Some u -> piece [] Cut n n' ->
     pstep (P n cs (Some (Tx no x p (TBody k f c cl))) sr) (P n' (setn k (closed u) cs) None sr)
 | PKeep n cs sr no x k u : nth_error cs k = Some u -> there u = [] -> pstep (P n cs (Some (Tx no x (length x) (TDone k false))) sr) (P n cs None sr)
+(* ngx_http_upstream_finalize_request behind a head with [r->header_only]: no
+   filter sees the octets behind the head, and nothing clears [u->keepalive] *)
+| PLeave n cs sr no x k u : nth_error cs k = Some u -> bare_last u -> pstep (P n cs (Some (Tx no x (length x) (TDone k false))) sr) (P n (setn k (emptied u) cs) None sr)
 | PClose n cs sr no x p k u cl : nth_error cs k = Some u -> pstep (P n cs (Some (Tx no x p (TDone k cl))) sr) (P n (setn k (closed u) cs) None sr)
 | PIdle n cs sr t k u : tx_on t <> Some k -> nth_error cs k = Some u -> pstep (P n cs t sr) (P n (setn k (closed u) cs) t sr)
 (* a kept connection failed before a head was read *)
