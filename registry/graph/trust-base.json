@@ -2,7 +2,7 @@
  "schema": "ar-trust-base/1",
  "note": "由 scripts/ar-graph.py write 生成，不要手改。每条资产的八个问题的机器答案（docs/ar-ii.md 第 4 节）。",
  "as_of": "88e553a",
- "machine_evidence_git_head": "f1331af6",
+ "machine_evidence_git_head": "8d62a2a4",
  "assets": {
   "AR-HTTP-0001": {
    "id": "AR-HTTP-0001",
@@ -223,7 +223,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -477,7 +477,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -761,7 +761,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -977,7 +977,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1041,207 +1041,6 @@
      "why": "no version is recorded: the versions it holds for are unknown"
     }
    ],
-   "evidence_levels": {
-    "own": [],
-    "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
-   }
-  },
-  "AR-PROF-0001": {
-   "id": "AR-PROF-0001",
-   "qualified_name": "FvHttp.ProfileV1.profile_v1_baseline",
-   "statement": {
-    "text": "Theorem profile_v1_baseline : V1Identification /\\ V1Algebra /\\ V1Coverage /\\ V1Abstraction /\\ V1Limits",
-    "printed": "ProfileV1.V1Identification /\\ ProfileV1.V1Algebra /\\ ProfileV1.V1Coverage /\\ ProfileV1.V1Abstraction /\\ ProfileV1.V1Limits",
-    "file": "theories/ProfileV1.v",
-    "line": 152,
-    "as_of": "88e553a",
-    "statement_sha256": "081dd1c45a0b12a8d80e654f90a9855800287c2f0de2746ae723bec0ac28a3d9"
-   },
-   "dependencies": {
-    "status": "KNOWN",
-    "freshness": "FRESH",
-    "citable_now": true,
-    "proof_direct_repository": [
-     "FvHttp.ProfileV1.v1_abstraction_baseline",
-     "FvHttp.ProfileV1.v1_algebra_baseline",
-     "FvHttp.ProfileV1.v1_coverage_baseline",
-     "FvHttp.ProfileV1.v1_identification_baseline",
-     "FvHttp.ProfileV1.v1_limits_baseline"
-    ],
-    "proof_direct_library_count": 1,
-    "statement_direct": [
-     "FvHttp.ProfileV1.V1Abstraction",
-     "FvHttp.ProfileV1.V1Algebra",
-     "FvHttp.ProfileV1.V1Coverage",
-     "FvHttp.ProfileV1.V1Identification",
-     "FvHttp.ProfileV1.V1Limits"
-    ],
-    "registered_assets_reached": [
-     "AR-HTTP-0002",
-     "AR-HTTP-0004"
-    ],
-    "transitive_count": 3142,
-    "transitive_modules": 120,
-    "statement_closure_repository": 370,
-    "inputs_fingerprint": "a9590bbbea22060b825d091cd9578234e88fc82a34d2ada617d73a6a07924678"
-   },
-   "axioms": {
-    "status": "CLOSED",
-    "used": [],
-    "environment_not_used": [
-     "Stdlib.Logic.FunctionalExtensionality.functional_extensionality_dep",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
-     "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
-    ],
-    "note": "CLOSED 只说明没有逻辑公理；模型与实现对应假设见 premises / unproved_assumptions"
-   },
-   "premises": [],
-   "unproved_assumptions": {
-    "own": [],
-    "via_statement": [
-     {
-      "assumption": "A:RFC-FIDELITY",
-      "path": [
-       "AR-PROF-0001",
-       "FvHttp.ProfileV1.V1Coverage",
-       "FvHttp.Exec.spec"
-      ],
-      "edge": "ASSUMES_CORRESPONDENCE"
-     }
-    ],
-    "models": [
-     {
-      "definition": "FvHttp.Exec.spec",
-      "models": "X:RFC9112",
-      "path": [
-       "AR-PROF-0001",
-       "FvHttp.ProfileV1.V1Coverage",
-       "FvHttp.Exec.spec"
-      ],
-      "refinement": null
-     }
-    ]
-   },
-   "scope_notes": [],
-   "discharged": [],
-   "assumption_evidence": [
-    {
-     "assumption": "A:RFC-FIDELITY",
-     "label": "主规约忠实于 RFC 9112（只到已形式化片段）",
-     "status": "ASSUMED",
-     "claim": "ARCL-RFC-FIDELITY",
-     "claim_status": "SUPPORTED",
-     "evidence": [
-      {
-       "evidence": "E:AREV-VAL-ABNF",
-       "relation": "SUPPORTS",
-       "ekind": "SPEC_CONFORMANCE",
-       "label": "71 条手写 ABNF 规则与从 RFC 源文件机械抽出的规则做语言等价判定：68 条相等，3 条是文档写明的有意收窄",
-       "lifecycle": "VALID",
-       "same_version": "YES"
-      },
-      {
-       "evidence": "E:AREV-VAL-RFC-EXAMPLES",
-       "relation": "SUPPORTS",
-       "ekind": "SPEC_CONFORMANCE",
-       "label": "RFC 的 72 个报文示例全部通过",
-       "lifecycle": "VALID",
-       "same_version": "YES"
-      },
-      {
-       "evidence": "E:AREV-VAL-GENERATED",
-       "relation": "SUPPORTS",
-       "ekind": "SPEC_CONFORMANCE",
-       "label": "按 RFC 文法生成的 3 万多条报文（4 个种子）：strict 没有过宽，过窄只有文档已写的 reason-phrase 去空白",
-       "lifecycle": "VALID",
-       "same_version": "YES"
-      },
-      {
-       "evidence": "E:AREV-VAL-LEAN",
-       "relation": "SUPPORTS",
-       "ekind": "INDEPENDENT_REPLICATION",
-       "label": "与独立的 Lean 4 解析器 Proven-Commons/http（main 5a3f280）在生成报文上逐条对照；分歧逐条分诊（V2、V5、V13 等）",
-       "lifecycle": "VALID",
-       "same_version": "YES",
-       "note": "输入来自本项目的生成器（共享样本），判决来自独立实现"
-      },
-      {
-       "evidence": "E:AREV-VAL-GARDEN",
-       "relation": "SUPPORTS",
-       "ekind": "IMPLEMENTATION_OBSERVATION",
-       "label": "HTTP Garden 归档：80 个手写载荷与 27 个最小化模糊发现在 5 个真实 server 上的实测；535 个组合分诊后规约过窄或过宽为 0",
-       "lifecycle": "VALID",
-       "same_version": "YES",
-       "note": "分诊标准就是本项目对 RFC 的阅读，与规约同源"
-      },
-      {
-       "evidence": "E:AREV-VAL-WITNESS-RECHECK",
-       "relation": "SUPPORTS",
-       "ekind": "MODEL_COMPUTATION",
-       "label": "规约缺陷的原见证在 797c1d0 上用抽取出的解析器逐条复核",
-       "lifecycle": "VALID",
-       "same_version": "YES",
-       "note": "判决来自被检查的规约自己：只说明修复生效，不是规约忠实于 RFC 的独立证据"
-      }
-     ]
-    }
-   ],
-   "versions": {
-    "machine_evidence": [
-     {
-      "evidence": "E:AR-LOCAL",
-      "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
-      "freshness": "FRESH",
-      "citable_now": true
-     }
-    ],
-    "assumptions_and_evidence": [
-     {
-      "node": "A:RFC-FIDELITY",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     },
-     {
-      "node": "E:AREV-VAL-ABNF",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     },
-     {
-      "node": "E:AREV-VAL-GARDEN",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     },
-     {
-      "node": "E:AREV-VAL-GENERATED",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     },
-     {
-      "node": "E:AREV-VAL-LEAN",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     },
-     {
-      "node": "E:AREV-VAL-RFC-EXAMPLES",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     },
-     {
-      "node": "E:AREV-VAL-WITNESS-RECHECK",
-      "versions": [
-       "RFC 9112 (STD 99, 2022-06)"
-      ]
-     }
-    ]
-   },
-   "unknown": [],
    "evidence_levels": {
     "own": [],
     "note": "只是本资产自己的等级；不从依赖继承，也不传给依赖它的资产"
@@ -1349,7 +1148,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1524,7 +1323,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1662,7 +1461,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1893,7 +1692,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2151,7 +1950,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2386,7 +2185,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2582,7 +2381,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2709,7 +2508,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2836,7 +2635,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2971,7 +2770,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3048,7 +2847,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3132,7 +2931,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3233,7 +3032,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3427,7 +3226,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3533,7 +3332,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3651,7 +3450,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3757,7 +3556,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3915,7 +3714,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4201,7 +4000,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4506,7 +4305,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4782,7 +4581,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5036,7 +4835,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5444,7 +5243,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -6010,7 +5809,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -6645,7 +6444,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "f1331af6",
+      "git_head": "8d62a2a4",
       "freshness": "FRESH",
       "citable_now": true
      }

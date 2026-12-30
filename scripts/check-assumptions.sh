@@ -2303,10 +2303,10 @@ check_closed "IV-II-B2 nginx request target" "$tmp/CheckIVTarget.v" -R _build/de
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVTarget.v")" -eq 8 ] \
   || { echo "error: expected 8 IV-II-B2 theorems in the list" >&2; exit 1; }
 # IV-II-B3 nginx Host check, the parser's pointers to HostR, and the PES result with the four relations behind
-# their interfaces: bridge/IVNgxHost.v, IVNgxHostConn.v, IVNgxTargetPES.v, IVNgxHostPES.v (docs/iv-v5.md).
+# their interfaces: bridge/IVNgxHost.v, IVNgxHostConn.v (docs/iv-v5.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHost.v" <<'V'
-From FvNgxBridge Require IVNgxHost IVNgxHostConn IVNgxTargetPES IVNgxHostPES.
+From FvNgxBridge Require IVNgxHost IVNgxHostConn.
 Print Assumptions IVNgxHost.host_contract.
 Print Assumptions IVNgxHost.host_graph.
 Print Assumptions IVNgxHost.host_reference.
@@ -2316,18 +2316,16 @@ Print Assumptions IVNgxHost.header_host_else.
 Print Assumptions IVNgxHost.two_hosts.
 Print Assumptions IVNgxHostConn.conn_evidence_s.
 Print Assumptions IVNgxHostConn.conn_profile_s.
-Print Assumptions IVNgxTargetPES.nh_pes_t.
-Print Assumptions IVNgxHostPES.nh_pes_s.
 V
 CHECK_ALONE=1 check_closed "IV-II-B3 nginx Host check" "$tmp/CheckIVHost.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHost.v")" -eq 11 ] \
-  || { echo "error: expected 11 IV-II-B3 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHost.v")" -eq 9 ] \
+  || { echo "error: expected 9 IV-II-B3 theorems in the list" >&2; exit 1; }
 # IV-II-B4 nginx header processing result from its calls, and the PES result with the five relations behind
-# their interfaces: bridge/IVNgxPrh.v, IVNgxPrhConn.v, IVNgxPrhPES.v (docs/iv-v6.md).
+# their interfaces: bridge/IVNgxPrh.v, IVNgxPrhConn.v (docs/iv-v6.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVPrh.v" <<'V'
-From FvNgxBridge Require IVNgxPrh IVNgxPrhConn IVNgxPrhPES.
+From FvNgxBridge Require IVNgxPrh IVNgxPrhConn.
 Print Assumptions IVNgxPrh.prh_contract_m.
 Print Assumptions IVNgxPrh.at_rep.
 Print Assumptions IVNgxPrh.handed_over.
@@ -2335,12 +2333,11 @@ Print Assumptions IVNgxPrh.record_at.
 Print Assumptions IVNgxPrh.local_contracts_p.
 Print Assumptions IVNgxPrhConn.conn_evidence_p.
 Print Assumptions IVNgxPrhConn.conn_profile_p.
-Print Assumptions IVNgxPrhPES.nh_pes_p.
 V
 CHECK_ALONE=1 check_closed "IV-II-B4 nginx header processing" "$tmp/CheckIVPrh.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVPrh.v")" -eq 8 ] \
-  || { echo "error: expected 8 IV-II-B4 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVPrh.v")" -eq 7 ] \
+  || { echo "error: expected 7 IV-II-B4 theorems in the list" >&2; exit 1; }
 
 # IV-II-C1 one request through nginx's five stages on one state, the lines that the header caller stores, and
 # what the connection model reads of the header processing: bridge/IVNgxState.v, IVNgxAgent.v, IVNgxObs.v,
@@ -2693,7 +2690,7 @@ check_closed "PC-III-C2 HAProxy staged connection" "$tmp/CheckPC10.v" -R _build/
   || { echo "error: expected 52 PC-III-C2 theorems in the list" >&2; exit 1; }
 # PC109, PC-F22, PC-F23: nginx's staged connection beside HAProxy's conforms to the chain profile; a run of the pair.
 cat > "$tmp/CheckPC11.v" <<'V'
-From FvNgxBridge Require PCNgxHapStage PCNgxHapStageRun.
+From FvNgxBridge Require PCNgxHapStage PCNgxHapStageRun IVNgxHapStage.
 Print Assumptions PCNgxHapStage.nh_stage_profile.
 Print Assumptions PCNgxHapStage.nh_stage_profile_dis.
 Print Assumptions PCNgxHapStageRun.jexec_sound.
@@ -2703,11 +2700,12 @@ Print Assumptions PCNgxHapStageRun.summ_j_ex.
 Print Assumptions PCNgxHapStageRun.run_reach.
 Print Assumptions PCNgxHapStageRun.nh_stage_witness.
 Print Assumptions PCNgxHapStageRun.nh_stage_witness_dis.
+Print Assumptions IVNgxHapStage.nh_stage_i.
 V
 check_closed "PC109 nginx and HAProxy staged connections" "$tmp/CheckPC11.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 9 ] \
-  || { echo "error: expected 9 PC109 and PC-F23 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC11.v")" -eq 10 ] \
+  || { echo "error: expected 10 PC109 and PC-F23 theorems in the list" >&2; exit 1; }
 # PC114, PC115, PC119: the case interface, the staged-parsing interface and their instances.
 cat > "$tmp/CheckPC12.v" <<'V'
 From FvHttp Require PCEvidKit PCStaged PCHapStagedInst.
@@ -2750,18 +2748,6 @@ V
 check_closed "PC125 synthetic component" "$tmp/CheckPC14.v" -R _build/default/theories FvHttp
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC14.v")" -eq 4 ] \
   || { echo "error: expected 4 PC125 synthetic theorems in the list" >&2; exit 1; }
-# PC137: the final PC statements read as Profile 3.0 ordered-observation inclusion.
-cat > "$tmp/CheckPC15.v" <<'V'
-From FvNgxBridge Require PCFinal.
-Print Assumptions PCFinal.pcf_ngx_p3.
-Print Assumptions PCFinal.pcf_nh_p3.
-Print Assumptions PCFinal.pcf_p3o45.
-V
-# PCFinal loads P3NgxChain and PCNgxHapStage (about 9 GB): checked alone.
-CHECK_ALONE=1 check_closed "PC137 Profile 3.0 readings" "$tmp/CheckPC15.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
-  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC15.v")" -eq 3 ] \
-  || { echo "error: expected 3 PC137 theorems in the list" >&2; exit 1; }
 # PC40-PC130: the implementation conformance method's data checks, generated files and regression
 # tests, through its one entry (scripts/pc-accept.sh, docs/pc-method.md PC130).
 # Under scripts/pr-check.py they run in its `records` group, which reports.
@@ -2780,10 +2766,10 @@ check_closed "BM family total theorem" "$tmp/CheckBM.v" -R _build/default/theori
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckBM.v")" -eq 3 ] \
   || { echo "error: expected 3 BM theorems in the list" >&2; exit 1; }
 
-# bridge/ExtLifecycle.v, ExtInstance.v, ExtSelect.v, ProfileV2Life.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10, BW09-BW10, BX01).
+# bridge/ExtLifecycle.v, ExtInstance.v, ExtSelect.v: lifecycle safety for extended contracts (docs/impl-evidence.md, BU07-BU10, BV10, BW09-BW10, BX01).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckBU.v" <<'V'
-From FvNgxBridge Require ExtLifecycle ExtInstance ExtSelect ProfileV2Life.
+From FvNgxBridge Require ExtLifecycle ExtInstance ExtSelect.
 Print Assumptions ExtLifecycle.sim_life_fsim.
 Print Assumptions ExtLifecycle.life_inv_m.
 Print Assumptions ExtLifecycle.life_model_secure_m.
@@ -2807,12 +2793,11 @@ Print Assumptions ExtSelect.verdict_many_life.
 Print Assumptions ExtSelect.inst_a_life.
 Print Assumptions ExtSelect.inst_b_life.
 Print Assumptions ExtSelect.ib_two_requests.
-Print Assumptions ProfileV2Life.v2_lifecycle_baseline.
 V
 check_closed "BU extended lifecycle" "$tmp/CheckBU.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 24 ] \
-  || { echo "error: expected 24 BU theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckBU.v")" -eq 23 ] \
+  || { echo "error: expected 23 BU theorems in the list" >&2; exit 1; }
 
 # Forwarding and connection-level theorems (docs/modeling-gaps.md, items
 # 1-8).  Kept in their own block so that other files' counts above do not
@@ -4353,7 +4338,7 @@ check_closed "migration" "$tmp/CheckLegacy.v" -R _build/default/theories FvHttp
 cat > "$tmp/CheckInfer.v" <<'V'
 From FvHttp Require Candidates ObsEquiv Limits Observation H1Infer InferenceValidation InferResult Coverage ProfileEquiv
   CloseCoverage PropertyVerdict ClassCount ParserSpace SpecStructure PrefixSufficient CoverDecomp
-  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ProfileClosure ConstrainedSilence ProfileV1 ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder StructSelect ProfileV2.
+  BehaviourOrder Approximation BestApprox AcceptFilter MeetClosure ConstrainedSilence ImplContract ContractEvidence IndepParser DeployDomain IndepService IndepFamily UpperEvidence ObsEvidence BlindCompare Expressiveness CoreResidual ResidualDomain StreamRealize ExtContract StructOrder StructSelect.
 Print Assumptions Candidates.cand_app.
 Print Assumptions Candidates.cand_monotone.
 Print Assumptions Candidates.inference_sound.
@@ -4747,44 +4732,6 @@ Print Assumptions MeetClosure.galois_constructive.
 Print Assumptions MeetClosure.galois_em.
 Print Assumptions MeetClosure.least_upper_iff_exists.
 Print Assumptions MeetClosure.minimal_upper_least.
-Print Assumptions ProfileClosure.lsub_refl.
-Print Assumptions ProfileClosure.lsub_trans.
-Print Assumptions ProfileClosure.leq_lsub.
-Print Assumptions ProfileClosure.leq_sym.
-Print Assumptions ProfileClosure.upperL_ext.
-Print Assumptions ProfileClosure.upperL_sub.
-Print Assumptions ProfileClosure.galois_ext.
-Print Assumptions ProfileClosure.alpha_by_galois.
-Print Assumptions ProfileClosure.lang_in.
-Print Assumptions ProfileClosure.decides_fin.
-Print Assumptions ProfileClosure.alpha_fin_galois.
-Print Assumptions ProfileClosure.decides_gamma.
-Print Assumptions ProfileClosure.alpha_gamma_exec.
-Print Assumptions ProfileClosure.alpha_join_le.
-Print Assumptions ProfileClosure.alpha_join_galois.
-Print Assumptions ProfileClosure.alpha_fin_join.
-Print Assumptions ProfileClosure.alpha_mono.
-Print Assumptions ProfileClosure.galois_insertion.
-Print Assumptions ProfileClosure.galois_canonical.
-Print Assumptions ProfileClosure.concretize_inj.
-Print Assumptions ProfileClosure.concretize_canon_inj.
-Print Assumptions ProfileClosure.rho_of.
-Print Assumptions ProfileClosure.rho_functional.
-Print Assumptions ProfileClosure.rho_extensive.
-Print Assumptions ProfileClosure.rho_monotone.
-Print Assumptions ProfileClosure.rho_closed.
-Print Assumptions ProfileClosure.rho_idempotent.
-Print Assumptions ProfileClosure.rho_least.
-Print Assumptions ProfileClosure.rho_fin.
-Print Assumptions ProfileClosure.exact_iff_fixpoint.
-Print Assumptions ProfileClosure.exact_iff_rho.
-Print Assumptions ProfileClosure.rho_exact.
-Print Assumptions ProfileClosure.galois_union.
-Print Assumptions ProfileClosure.join_galois.
-Print Assumptions ProfileClosure.join_rho.
-Print Assumptions ProfileClosure.join_rho_strict.
-Print Assumptions ProfileClosure.meet_exact.
-Print Assumptions ProfileClosure.meet_rho.
 Print Assumptions ConstrainedSilence.spec_structured.
 Print Assumptions ConstrainedSilence.structured_iff.
 Print Assumptions ConstrainedSilence.pre_spec.
@@ -4823,15 +4770,6 @@ Print Assumptions ConstrainedSilence.upper_rep_structured_finite_silent.
 Print Assumptions ConstrainedSilence.lower_rep_structured_finite_silent.
 Print Assumptions ConstrainedSilence.upper_rep_structured_adaptive_silent.
 Print Assumptions ConstrainedSilence.lower_rep_structured_adaptive_silent.
-Print Assumptions ProfileV1.profile_v1_probes.
-Print Assumptions ProfileV1.v1_identification_baseline.
-Print Assumptions ProfileV1.v1_algebra_baseline.
-Print Assumptions ProfileV1.v1_coverage_baseline.
-Print Assumptions ProfileV1.v1_abstraction_baseline.
-Print Assumptions ProfileV1.v1_limits_baseline.
-Print Assumptions ProfileV1.profile_v1_baseline.
-Print Assumptions ProfileV1.v1_compatible_self.
-Print Assumptions ProfileV1.v1_compatible_obs.
 Print Assumptions ImplContract.reads_accept.
 Print Assumptions ImplContract.contract_accept.
 Print Assumptions ImplContract.reads_generic.
@@ -5378,14 +5316,6 @@ Print Assumptions StructSelect.cert_c.
 Print Assumptions StructSelect.inst_c_none.
 Print Assumptions StructSelect.inst_d_unknown.
 Print Assumptions StructSelect.struct_select_matrix.
-Print Assumptions ProfileV2.v2_decomposition_baseline.
-Print Assumptions ProfileV2.v2_abstraction_baseline.
-Print Assumptions ProfileV2.v2_realization_baseline.
-Print Assumptions ProfileV2.v2_contract_baseline.
-Print Assumptions ProfileV2.v2_order_baseline.
-Print Assumptions ProfileV2.v2_selection_baseline.
-Print Assumptions ProfileV2.v2_limits_baseline.
-Print Assumptions ProfileV2.profile_v2_baseline.
 V
 check_closed "inference" "$tmp/CheckInfer.v" -R _build/default/theories FvHttp
 

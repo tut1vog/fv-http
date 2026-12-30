@@ -57,7 +57,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 ## 4. 各类依赖从哪里来（AR12–AR16）
 
 - **AR12 逻辑依赖。** `ar-collect.py` 对每条结论运行 `Print`（全限定）与 `Print All Dependencies`：证明项中出现的名字为直接依赖；`Print All Dependencies` 列出的常量与其中出现的归纳类型为传递依赖（只存计数、模块分布、名字集合的哈希与其中的登记条目）。
-- **陈述的含义。** 从全部陈述中的仓库名字出发，逐个 `About` 与 `Print`，记录每个名字的含义提到哪些仓库名字（`definitions`，1724 个名字）。透明定义看本体，归纳类型看构造子，不透明引理只看类型；`Module N := M` 的别名经 `About` 的「syntactically equal to」指向内核名。库名字（Corelib、Stdlib）只计数，不展开。
+- **陈述的含义。** 从全部陈述中的仓库名字出发，逐个 `About` 与 `Print`，记录每个名字的含义提到哪些仓库名字（`definitions`，1618 个名字）。透明定义看本体，归纳类型看构造子，不透明引理只看类型；`Module N := M` 的别名经 `About` 的「syntactically equal to」指向内核名。库名字（Corelib、Stdlib）只计数，不展开。
 - **AR13 显式前提。** 沿用 AR-I 的机械读法与逐前提分类；新增 `TYPECLASS` 形式，机械读法识别 `` `{...} `` 与 `` `(...) `` 绑定，校验器要求它们有对应的信任项。
 - **AR14 模型语义。** 语义层登记已有文档写明的「某定义是某外部对象的模型」及相应假设：`Spec.Req`、`Spec.Allowed`、`Exec.spec` 对 RFC 9112；`SDSpec.SmugglingFree`、`SDAudit.BoundaryViolation` 对文献中的走私概念；写出类、Apache、Pingora、nginx 请求行的模型。
 - **AR15 实现对应。** nginx 请求行的精化链：C 函数 → `SpecRequestLine.parse`（`AR-IMPL-0004`，条件为被调合同、CompCert ABI、源码版本、shim 布局）→ `NgxReqLine.ngx_reqline`（`AR-IMPL-0002`，条件为共享源文件连接）→ `NgxRL`（`AR-IMPL-0001`）。
@@ -101,22 +101,22 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 
 | 统计 | 值 |
 |---|---|
-| 登记条目 | 31 |
-| 登记条目所在的模块（不同的 .v 文件） | 31 |
-| rocqchk 直接检查的模块 | 30 |
-| rocqchk 连同依赖检查的模块 | 1331 |
-| 登记条目的证明依赖所及模块（Print All Dependencies） | 353 |
-| 有本地机器证据的条目 | 30 |
+| 登记条目 | 30 |
+| 登记条目所在的模块（不同的 .v 文件） | 30 |
+| rocqchk 直接检查的模块 | 29 |
+| rocqchk 连同依赖检查的模块 | 1309 |
+| 登记条目的证明依赖所及模块（Print All Dependencies） | 325 |
+| 有本地机器证据的条目 | 29 |
 | 没有本地机器证据的条目（not_run） | 1 |
-| 本地证据 FRESH / STALE / UNKNOWN | 30 / 0 / 1 |
+| 本地证据 FRESH / STALE / UNKNOWN | 29 / 0 / 1 |
 | CI 作业记录（ci-runs.json） | 5 |
-| 依赖已知 / UNKNOWN 的条目 | 30 / 1 |
-| 定义展开图中的名字 | 1724 |
+| 依赖已知 / UNKNOWN 的条目 | 29 / 1 |
+| 定义展开图中的名字 | 1618 |
 | 陈述展开后没有到达任何语义锚点的条目 | 10 |
 | 假设节点（全部 ASSUMED） | 14 |
 | 有独立证据的假设 | 7 |
-| 节点（按种类） | ARTIFACT 16, ASSET 31, ASSUMPTION 14, CONSTANT 1992, EVIDENCE 35, PREMISE 61 |
-| 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9858, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 990, REFINES 3, REQUIRES_PREMISE 46, SCOPE_LIMITED_BY 4, STATEMENT_DEPENDS_ON 352, SUPPORTED_BY 105, VALID_FOR_VERSION 34 |
+| 节点（按种类） | ARTIFACT 16, ASSET 30, ASSUMPTION 14, CONSTANT 1881, EVIDENCE 35, PREMISE 61 |
+| 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9349, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 982, REFINES 3, REQUIRES_PREMISE 46, SCOPE_LIMITED_BY 4, STATEMENT_DEPENDS_ON 347, SUPPORTED_BY 102, VALID_FOR_VERSION 34 |
 
 | 资产 | 依赖 | 证据新鲜度 | 公理 | 显式前提 | 未证明假设（自身 + 经陈述） | 有独立证据 | UNKNOWN 项 |
 |---|---|---|---|---|---|---|---|
@@ -124,7 +124,6 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | AR-HTTP-0002 | KNOWN（12 个仓库直接依赖） | FRESH | CLOSED | 2 | A:O9, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
 | AR-HTTP-0003 | KNOWN（18 个仓库直接依赖） | FRESH | CLOSED | 2 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
 | AR-HTTP-0004 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 0 | A:EXTRACTION-TCB, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
-| AR-PROF-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
 | AR-PROF-0002 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 3 | A:OBSERVATION-SOURCE | — | 3 |
 | AR-SD-0001 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
 | AR-SD-0002 | KNOWN（3 个仓库直接依赖） | FRESH | CLOSED | 0 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |

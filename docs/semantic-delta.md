@@ -75,7 +75,7 @@ Print All Dependencies IVLife.HccTwoFinal.two_hop_final.
 | IV-X 完成了实现组合的安全证明，不依赖通用 Profile | 成立，证明中没有 Profile v1–v3。但它不是从命题 A 推出的，而是直接对两个函数模型的联合执行证明；范围是指定的 HTTP/1.1 执行域，不是一般的 HAProxy 与 nginx 部署 |
 | HF-X 的事件可以作协议与实现之间的公共接口 | **具备条件，尚未统一。** REF 与 RT 的执行已另有到 HF-X 历史的对应（`HXRef.joint_history`、`HXRefH2.closed_execution`、`HXRtAbort.cut_history`）；具体软件的模型还没有，IV-X、RS、RT 的主定理也都不引用 HF-X |
 | RS 把实现合规性与安全性质连了起来 | 成立，范围是 REF 的封闭系统：两端都是 REF 程序，不是任意实现 |
-| 不立即重启 TD | 与现状一致。TD 在 [C1 评价](td-sigma-l2-iii-a.md)后已暂停，那次评价的 26 个单位中没有一个能实例化 |
+| 不立即重启 TD | 与现状一致。TD 在 [C1 评价](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/td-sigma-l2-iii-a.md)后已暂停，那次评价的 26 个单位中没有一个能实例化 |
 
 ### HF-X 的定位
 
@@ -161,11 +161,11 @@ HAProxy 转发一项的核对最完整：HF 的 18 项转发义务中，10 项�
 | HCC v1；`HSBoth.DomBoth` | **已否定**：有一条执行判为违反，其中最终响应的状态码是 042 | `HSLow.dom_both_viol` |
 | HCC v1；加上状态码范围的 `HSFinal.DomRange` | **OPEN**；上面的反例不在这个域内 | `HSRegress.low42_not_range` |
 | HCC-X v0.1；HTTP/1.1 单跳 | **已否定**：一条合规执行判为违反。SD-II 认定是定义过强，v0.2 候选已放宽 | `HSXHead.head_viol` |
-| HCC-X v0.2 | **OPEN**；候选尚未冻结 | [`sd-ii-vi.md`](sd-ii-vi.md) |
+| HCC-X v0.2 | **OPEN**；候选尚未冻结 | [`sd-ii-vi.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-vi.md) |
 | HCC-X v0.1；HTTP/2 到 HTTP/1.1，选择正确的抽象代理 | **已证**没有冲突，流重置与上游关闭时也成立 | `RTAbortObs.abort_consistent` |
 | 一般代理；HTTP/2 与 HTTP/3 的完整执行；重试、缓存、共享连接 | **OPEN** | — |
 
-第四行说明，命题 A 不成立时要先分清是协议的问题还是定义的问题。所以 HCC-X v0.2 的冻结排在 P0。
+第四行说明，命题 A 不成立时要先分清是协议的问题还是定义的问题。这也是先冻结 SD 2.0、再裁决命题 A 的理由。
 
 ### 命题 B：实现语义对应
 

@@ -1,5 +1,7 @@
 # IV-II-A：nginx 连接保持决策（IV11–IV20）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 本轮是 IV-II 的试点，对象是证据表中的 N8k：nginx 在一次请求之后是否保持连接。IV-I 时它是一条人工前提（`CloseR ⊆ graph t_close`，依据是读源码）。
 
 **结论。** nginx 1.31.10 的 `ngx_http_handler` 在 Clight 语义下的每一次执行，只要入口内存表示一个来自客户端的请求，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 就等于 `SpecKeepalive.handler_keepalive` 的值。由此得到

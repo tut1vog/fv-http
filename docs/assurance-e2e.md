@@ -155,7 +155,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | M | 旧结论的形状 `Legacy.LegacyShape`；观察集 `Legacy.K_old`（身份、来源按位置，内容是 方法/target/内容 的投影）；语义精化 `ProfileRefine.RefinesBy`（观察映射 `req_sim`）；`profile_le p q` |
 | X | 同 E1、E4：旧配对定理推到真实系统时的写出器与后端证据不变 |
 
-细目见 [`legacy-proof-audit.md`](legacy-proof-audit.md)、[`profile-refinement.md`](profile-refinement.md)。
+细目见 [`legacy-proof-audit.md`](legacy-proof-audit.md)、[`profile-refinement.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-refinement.md)。
 
 ### E9 跨层身份：H3 流 → 降级 → H1 位置（E04）
 
@@ -203,7 +203,7 @@ M 与 X 的界线：M 是「定理在什么条件下成立」，可以在 Rocq �
 | M | 读者关系 `TraceRefine.RefinesClose`（接受时同剩余、请求按 `S` 相关、抽象关闭则具体也关闭）；状态关系 `TraceRefine.StRel`；`CompTrace` 的单连接系统 |
 | X | 同 E2（A4、A5）；真实后端按 profile 读（A2、A3） |
 
-`close_matters` 说明只看忘掉关闭标志的读者不能推出轨迹精化，所以关闭标志进入了比较。`h1_profile_trace_safe`：任何 `p ⊑ q` 的 profile 读者（关闭标志在内）在 `qw_ok` 写出下，任意交错的每个时刻都满足请求前缀（`req_sim` 后再取 方法/target/内容）与边界不变量。见 [`profile-refinement.md`](profile-refinement.md) 第 5 节。
+`close_matters` 说明只看忘掉关闭标志的读者不能推出轨迹精化，所以关闭标志进入了比较。`h1_profile_trace_safe`：任何 `p ⊑ q` 的 profile 读者（关闭标志在内）在 `qw_ok` 写出下，任意交错的每个时刻都满足请求前缀（`req_sim` 后再取 方法/target/内容）与边界不变量。见 [`profile-refinement.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-refinement.md) 第 5 节。
 
 ### E14 双关闭标志的 Profile 轨迹精化（U5 加强）
 

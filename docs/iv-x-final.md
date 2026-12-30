@@ -223,7 +223,7 @@ HTTP/2、HTTP/3 与跨版本代理仍是项目的长期目标。这里收尾的�
 | 前提能够满足，结论不是空真 | `HccTwoSafe.two_views`、`HccTwoWit.reuse_two` |
 | 已完成的状态可以由客户端的读取达到 | `HccTwoSafe.rest_reached` |
 
-引用时必须注明：HCC-X v0.1 的[固定版本](../evidence/sd-ii-t/hccx-v01.json)；函数模型；[执行域](#iv921)；[可信前提](#iv922)。
+引用时必须注明：HCC-X v0.1 的[固定版本](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/evidence/sd-ii-t/hccx-v01.json)；函数模型；[执行域](#iv921)；[可信前提](#iv922)。
 
 **复现**（在仓库根目录）：
 
