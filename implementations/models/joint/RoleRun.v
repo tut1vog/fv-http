@@ -15,7 +15,7 @@
       ([HccEarlyWit]) taken over by [JointCorr.iv_there].
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia NArith.
-From FvHttp Require Import Bytes.
+From FvHttp Require Import Bytes H1Ser.
 From NginxFV Require SpecRequestInit.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxCaller.
 From HapFV Require HapInc.
@@ -67,7 +67,24 @@ Proof. exact (joint_order _ _ _ _ _ (fit_nginx_proxy cd host) (fit_nginx_origin 
 (** ** A run of HAProxy and nginx together *)
 From IVLife Require Import HccInterimWit HccFeedWit HccLateWit HccEarlyWit.
 From IVLife Require HccEarly HapInterim HapFeed NgxInterim NgxFate NgxJoint.
-From DMJoint Require JointCorr.
+From DMJoint Require JointCorr RespHead.
+(** The length that IV's nginx says is in what it wrote: it can be read there. *)
+Lemma len_there m r u : NgxRespText.nresp_ok r -> MX.read_head (octz (NgxRespText.ngx_text m r)) = Some u -> In (RespHead.zfl (n_length, dec (length (NgxRespText.nr_body r)))) (MX.uh_fs u).
+Proof.
+  intros Ok E. rewrite (NgxCorr.same_text m r Ok) in E. pose proof (RespHead.head_read m _ [] (NgxCorr.ok_other _ Ok)) as H. rewrite app_nil_r, E in H. injection H as ->. unfold RespHead.seen. cbn [MX.uh_fs].
+  unfold resp_fields, len_field. cbn [r_code r_body r_pre]. destruct Ok as [_ N _ _ _ _ _]. rewrite (NgxCorr.some_body _ N). apply in_map, in_or_app. right. left. reflexivity.
+Qed.
+Lemma fin1_short m r : NgxRespText.nresp_ok r -> fin1 = NgxRespText.ngx_text m r -> length (NgxRespText.nr_body r) = 2.
+Proof.
+  intros Ok E. destruct (MX.read_head (octz fin1)) as [u|] eqn:Eu; [|vm_compute in Eu; discriminate Eu]. pose proof Eu as I. rewrite E in I. apply (len_there _ _ _ Ok) in I.
+  assert (K : forall f, In f (MX.uh_fs u) -> fst f = octz n_length -> snd f = octz (dec 2)).
+  { vm_compute in Eu. injection Eu as <-. cbn [MX.uh_fs In]. intros f H. repeat (destruct H as [<-|H]; [vm_compute; intros Q; first [reflexivity|discriminate Q]|]). destruct H. }
+  specialize (K _ I eq_refl). cbn [RespHead.zfl snd] in K. apply RespHead.octz_inj in K. rewrite <- (proj2 (dec_ok (length (NgxRespText.nr_body r)))), K. apply dec_ok.
+Qed.
+Lemma never_long n : s_resp n = map NgxCorr.me EA -> ~ NgxCorr.Long n.
+Proof.
+  intros E (x & m & r & I & Fx & Ok & T & L). rewrite E in I. destruct I as [<-|[<-|[]]]; [discriminate Fx|]. cbn in T. rewrite (fin1_short m r Ok T) in L. vm_compute in L. apply L. reflexivity.
+Qed.
 Theorem normal_run : exists K Sg kf cap cd Cl B, let Run := jo_run (MH.haproxy K Sg kf cap) (nginx_origin cd) Cl B in
   (* all is through, and nginx read the body *)
   (exists j, Run j /\ jo_client j = hd2 ++ bd /\ MH.h_out K (jo_px j) = s100 ++ out1 /\ jo_net j = th ++ bd /\ length (s_lives (jo_or j)) = 1 /\ map (fun e => (e_no e, e_final e)) (s_resp (jo_or j)) = [(0, false); (0, true)] /\
@@ -77,8 +94,9 @@ Theorem normal_run : exists K Sg kf cap cd Cl B, let Run := jo_run (MH.haproxy K
 Proof.
   destruct early_runs as (a & b & c & c' & d & l & Ra & Gb & Gc & _ & _ & _ & (B1 & B2 & B3 & _ & B5 & B6 & _ & B8 & _) & (C1 & C2 & C3 & C4 & _) & _).
   pose proof (egoes_run _ _ Ra Gb) as Rb. pose proof (egoes_run _ _ Rb Gc) as Rc.
-  destruct (JointCorr.iv_there _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rb) as (cb & hb & rb & nb & Jb & Vb). destruct (JointCorr.iv_there _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rc) as (cc & hc & rc & nc & Jc & Vc).
-  pose proof (JointCorr.same_view _ _ _ _ _ _ _ Vb) as (V1 & V2 & _ & V4 & _ & _ & _ & V8 & V9 & V10). pose proof (JointCorr.same_view _ _ _ _ _ _ _ Vc) as (_ & _ & _ & _ & _ & _ & _ & _ & W9 & W10).
+  destruct (JointCorr.iv_there _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rb) as (cb & hb & rb & nb & Vb & Jb0). destruct (JointCorr.iv_there _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Rc) as (cc & hc & rc & nc & Vc & Jc0).
+  pose proof (JointCorr.same_view _ _ _ _ _ _ _ Vb) as (V1 & V2 & _ & V4 & _ & _ & _ & V8 & V9 & V10). pose proof (JointCorr.same_view _ _ _ _ _ _ _ Vc) as (_ & _ & _ & _ & _ & _ & _ & W8 & W9 & W10).
+  destruct Jb0 as [Jb|Lo]; [|exfalso; refine (never_long nb _ Lo); rewrite V8; f_equal; exact B5]. destruct Jc0 as [Jc|Lo]; [|exfalso; refine (never_long nc _ Lo); rewrite W8; f_equal; exact C4].
   pose proof (NgxCorr.nr_cur _ _ (JointCorr.jr_ngx _ _ _ _ _ _ _ Vc)) as Wc.
   do 7 eexists. cbv zeta. split.
   - eexists. split; [exact Jb|]. cbn [jo_client jo_px jo_net jo_or]. split; [congruence|]. split; [rewrite V2; exact B3|]. split; [congruence|]. split; [rewrite V9, B6; reflexivity|]. split; [rewrite V8, B5; reflexivity|].

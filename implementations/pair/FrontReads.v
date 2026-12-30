@@ -127,7 +127,7 @@ Proof.
   intros G. pose proof Ct as Ct0. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
   assert (Sn : Seen V Call Disp PCall KR IR BR CR K0 Expects n) by exact (proj2 (px_reads_as V Call Disp PCall KR IR BR CR K0 Expects host _ R)).
   unfold req_at in G. destruct (nth_error (D.s_lives n) i) as [l|] eqn:El.
-  - injection G as <- <- <- <-. destruct (seen_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os n z Sn Ew (fitting_proxy os _ _ _ Ct0 R) i l El) as (Ln & Pl & Lg). destruct (whole_at V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf n i l Sn El) as (_ & Lt & _).
+  - rewrite (life_here V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf _ _ _ Sn El) in G. injection G as <- <- <- <-. destruct (seen_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os n z Sn Ew (fitting_proxy os _ _ _ Ct0 R) i l El) as (Ln & Pl & Lg). destruct (whole_at V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf n i l Sn El) as (_ & Lt & _).
     destruct (nth_some os i Ln) as (u & Eu). rewrite (place_ends i u Eu) in *. cbn [snd] in Lg. injection Pl as P1 P2. exists u. rewrite P1, P2 in *. repeat split; auto; lia.
   - destruct (Nat.eqb_spec i (len (D.s_lives n))) as [->|]; [|discriminate G]. destruct (half n) as [(b, e0)|] eqn:Hf; [|discriminate G]. injection G as <- <- <- <-.
     destruct (seen_half on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os n z Sn Ew (fitting_proxy os _ _ _ Ct0 R) b e0 (reads_len _ (phases_proxy _ _ _ R) (half_on _ _ _ Hf)) Hf) as (Ln & -> & Lt & Le & Lg).

@@ -362,6 +362,11 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 
 见 [`hs-vi-c-h3blind-v1.md`](hs-vi-c-h3blind-v1.md)。HS675 把域内违反 `TRConn3.In_turn` 的形状收窄成「服务器没读也没解码这条请求就作答」，本轮把这样一条执行建了出来：`HSH3Blind.blind_events` 是 HS660 的字节表，**一个字节没改**，只把服务器读请求、交付请求字段与段确认的写出**作为一整块**移到写完响应之后（`HSH3Blind.blind_order` 逐下标核对，段确认仍在解码之后）。`HSH3Blind.blind_is_a_pair` 证明它在形式化合规域里（`HSH3Fit.H3Fit`，两侧义务逐条补齐），`HSH3Blind.blind_request_arrived` 证明响应开始写出时请求的八个八位组**已经全部到达**、客户端也已 `XFin`，只是服务器还没读。于是 `HSH3Blind.blind_not_in_turn`（`H3Fit` 推不出 `In_turn`）、`HSH3Blind.blind_stray`（提取记为 `Stray`）、`HSH3Blind.blind_desync3`（客户端取用那 12 个八位组，`DA_none` 归属失步）；`HSH3Blind.blind_settled` 又证明它满足 HS675 的 `HSH3Turn.Settled`，所以准确的结论是 `CRun` ＋ `H3Fit` ＋ `Settled` 推不出无失步。作答时刻的状态由 `HSH3Blind.blind_state_at_answer` 逐项读出（已写 8、已到达 8、已取走 0、`x_fin` 真、该请求流 `heard` 为空，而编码器流上的 4 条指令已读），`HSH3Blind.blind_no_delivery_yet` 另证此前没有这条请求字段段的解码交付。**登记为两条关于 `H3Fit` 的 NO（待机检验收）**：`H3Fit ⟹ In_turn` 与 `H3Fit ⟹ 无冻结 SD 2.0 失步`。完整 RFC 合规域与 SD 2.1 **维持 OPEN**：用户已裁决暂不接受它作为完整 RFC 合规域的 NO 见证，带正文的 200 响应要解释服务器如何确定请求方法、目标资源与「成功处理」的语义（RFC 9110 §5.3、§15.3.1）。
 
+<!-- entry results-main 1968 -->
+### HS678–HS679：`Grounded` 定不下响应来源，盲答执行上 `Own_stream` 不可达
+
+见 [`hs-vi-c-h3lanes-v1.md`](hs-vi-c-h3lanes-v1.md)。本轮用 HS677 的构造器 `HXMade3Put.grounded_lanes`，在 HS663 的两流连接上造出**两条投影完全相同、都满足 `HXMade3.Grounded`、每条流都恰一条响应、而来源登记不同**的执行（`HSH3Lanes.mix_two_sources`）：一条把流 0 的响应登记在流 0 的请求名下（因而满足 `HXMade3.Own_stream`），另一条登记在流 4 的请求名下（因而不满足）。所以**`Grounded` 不足以确定响应来源**，而线路上看不出区别——冻结 SD 2.0 对这两条执行判同一结果（`HSH3Safe.mix_verdict` 只看投影）。另一面是 HS681 的盲答执行：`HSH3Lanes.blind_no_own` 证明凡投影为 `HSH3Blind.blind_c` 且满足 `Grounded` 的执行都**不可能**满足 `Own_stream`（那条 200 写出时服务器在该流上什么都没听到），`HSH3Lanes.blind_answer_elsewhere` 进一步说它的来源必然是别的流或无来源，`HSH3Lanes.blind_w_no_own` 把同一结论抬到 SD 2.1 的 `TRMade3.WRun` 上——与 `TRMade3.own_fine` 对上：想用「按自己这条流归属」在那条执行上清掉失步，是做不到的。支撑这些的是一组一般工具：响应帧能从哪里开始，在一条具体连接上是个有限检查（`HSH3Lanes.frames_late`、`HSH3Lanes.frames_on`、`HSH3Lanes.heard_at_writes`）。本轮还把判定做到了 SD 2.1 的执行层：`HSH3Lanes.mix_two_verdicts` 给出同一条连接上两次 SD 2.1 运行，**客户端的使用事实逐条相同**（都取流 0 响应的第 0 个八位组、都归于请求 0），一条无失步、一条失步，差别只在登记，所以「`mix_c` 在 SD 2.1 下是否失步」不是由投影决定的问题；而消息边界一类的失步与登记无关——`HSH3Lanes.message_plus` 证明任何 SD 2.1 运行只要投影上有 `TRDesync.D_message` 就有 `TRMade3.Desync_plus`，`HSH3Lanes.part_early_plus` 把 HS672 的提前声明见证接了上去。提升用的是 SD 线已有的 `TRMade3.mrun_w`（`HSH3Lanes.blank_w`），并显式补上 `W_take` 的使用事实，不拿归属检查空真的运行宣布安全。
+
 <!-- entry results-main 1920 -->
 ### HS672：提前声明判为失步（HTTP/3 的第一个执行层面 NO）
 
@@ -1463,6 +1468,11 @@ HTTP/3 的无失步判定此前要 `HFXH3End.Prompted`，那是连接层的记�
 
 形式化合规域里有一条执行，服务器在读请求之前就写出了整条响应：请求的字节早已全部到达、客户端也已结束该流（`HSH3Blind.blind_request_arrived`），服务器只是没有读。它满足 `HSH3Fit.H3Fit`（`blind_is_a_pair`）与 `HFXH3End.Prompted`（`blind_is_a_connection`），但不满足 `TRConn3.In_turn`，而冻结提取把那条响应记为 `Stray`，客户端取用后给出归属失步（`blind_desync3`）。所以 `TRConn3.In_turn` 不是 `H3Fit` 的推论，HS675 的 `HSH3Turn.settled_no_desync` 去掉它就不成立。**这不证明它是最弱的必要条件，也不把它写进合规义务。**
 
+<!-- entry results-proved 2106 -->
+### 来源登记不被线路决定：`HSH3Lanes.mix_two_sources`、`HSH3Lanes.blind_no_own`
+
+同一条连接的同一个投影上有两次运行，都满足 `HXMade3.Grounded`、都是每条流恰一条响应，而流 0 上那条响应的来源一个是流 0、一个是流 4；只有前者满足 `HXMade3.Own_stream`。所以按生成时登记来源的模型（SD 2.1）在这条投影上得不到确定的判定，`Grounded` 这一层条件还不够。反过来，在 HS681 的盲答执行上，`Grounded` 与 `Own_stream` **不能同时成立**：那条 200 写出时服务器在流 0 上一帧都没听到（`HSH3Lanes.blind_unheard`），而 `HXMade3.own_heard` 要求听到过。判定层面的那一步由 `HSH3Lanes.mix_two_verdicts` 补齐：同一条连接、同一种使用，一条运行无 `TRMade3.Desync_plus`、一条有。
+
 <!-- entry results-proved 2058 -->
 ### 提前宣告完整就是失步：`HSH3Early.declare_short_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_not_core`
 
@@ -2174,6 +2184,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2744 -->
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
 
+<!-- entry roadmap-done 2756 -->
+- HS678–HS679（HS-VI-C）：用 `HXMade3Put.grounded_lanes` 在 HS663 连接上造出两条来源不同、投影相同、都 `HXMade3.Grounded` 的执行（`HSH3Lanes.mix_two_sources`），并按三种来源模型（任意登记／`Grounded`／`Grounded` ∧ `HXMade3.Own_stream`）逐一登记在 `mix_c` 与 `HSH3Blind.blind_c` 上的可达性与判定；盲答执行上第三种不可达（`HSH3Lanes.blind_no_own`、`blind_w_no_own`）；并按评审整改补出 SD 2.1 的执行层判定：`HSH3Lanes.message_plus` 与 `part_early_plus`（消息边界失步与登记无关）、`HSH3Lanes.mix_two_verdicts`（同一使用事实下两种判定）、`HSH3Lanes.blank_w`（经 `TRMade3.mrun_w` 提升）。
+
 <!-- entry roadmap-done 2708 -->
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
 
@@ -2712,6 +2725,13 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - `HSH3Blind.blind_c` 在 SD 2.1 下的判定**未证明**：2.1 按生成时登记的来源判，同形状的执行在 SD 线已证，本执行的实例化留给 HS679。
 - **HF 不分开表达「写方已执行 FIN」与「读方已获知最终流长度」**（HS681）：`x_fin` 是 lane 上的一个位，由写方的 `XFin` 置真，读方获知最终长度没有独立事件，也没有独立字段。
 - **200 的生成依据在形式化域里没有义务**（HS681，F377）：作答时请求方法与目标资源都定不下来（字段段未解码），「成功处理」与「表示对应于目标资源」HF 不表达，`HFH3Examples.answer` 也没有 Date（RFC 9110 §6.6.1 对有时钟的源站要求它）。规范解释登记两种：R₀（完整编码字段段到达传输端）与 R₁（HTTP 层已取得完整可解释的请求字段），**完整 RFC 合规域暂以 R₁ 为主要解释，R₀ 为平行候选**。
+
+<!-- entry limitations-scope 4146 -->
+- **`HXMade3.Grounded` 不足以确定响应来源**（HS678）：`HSH3Lanes.mix_two_sources` 的两条执行投影相同、都 `Grounded`，来源登记却不同。要得到确定的判定，模型必须额外要求登记满足更强的条件，例如 `HXMade3.Own_stream`。
+- **SD 2.1 在 `HSH3Blind.blind_c` 上的判定仍未证明**（HS679）：投影为 `blind_c` 的 SD 2.1 运行本身有（`HSH3Lanes.blank_w`），缺的是**带实际使用事实的执行**——`blank_w` 的运行里 `TRMade3.Takes` 为空，归属检查空真。已证的是「`Grounded` ∧ `Own_stream` 这条路不可用」（`HSH3Lanes.blind_w_no_own`）。`mix_c` 上的判定已经证到执行层（`HSH3Lanes.mix_two_verdicts`）。
+- **模型中的来源登记不等于真实的业务因果**（HS678–HS679）：`HSH3Lanes.mix_two_verdicts` 证明的是两种满足 `HXMade3.Grounded` 的登记都可达且判定不同，**没有**证明真实实现能产生这两种因果历史；使用事实那一侧也只追加了一个明确的响应字节，不是完整的客户端使用历史的忠实性定理。
+- **核心的否定没有随失步一起迁移**（HS679，F379）：`HSH3Lanes.message_plus` 只给 `TRMade3.Desync_plus`；`Core` 一侧要分别核对 `TRMade3.plus_exact`、`TRMade3.sound_verdict` 的前提（`Full_frames`、`One_way`、`Done_then`），本轮没做。
+- **凡以 `TRConn3.In_turn` 或 `TRConn3.Asked_by` 为前提的 HTTP/3 安全命题，在 SD 2.1 下都要重证**（HS679）：它们把归属交给流号与读取次序推断，而 2.1 按生成时的登记判。受影响的裁决逐条列在 [`hs-vi-c-h3lanes-v1.md`](hs-vi-c-h3lanes-v1.md) 第六节——`HSH3Safe.verdict_from_domain`、`HSH3Made.no_desync_from_domain`、`HSH3Turn.settled_no_desync` 三条域内判定，以及 `HSH3Safe.mix_verdict`、`HSH3Blind.blind_verdict` 一类具体执行上的判定。**经归属判定的那些在 SD 2.1 下取决于登记**，而经 `TRDesync.D_message` 判定的不取决于它：`HSH3Early.part_early_verdict` 的失步一侧已由 `HSH3Lanes.part_early_plus` 迁移完毕（F379），HTTP/1.1 与 HTTP/2 的既有裁决按用户的版本管理裁决不自动继承。本轮不改这些命题，也不把 `In_turn` 加回合规义务。
 
 <!-- entry limitations-scope 4098 -->
 - **HS672 之后仍缺的几项**：判出的是**这一条**提前声明（`HSH3Safe.part_early`）的失步，一般形式 `HSH3Early.declare_short_desync` 还带着「读方切出的消息短于写方的消息」这一前提，**哪些域内执行一定满足它没有证**，所以「任意域内执行里的任意提前声明都失步」仍未证。这是 **SD 2.0 定义下的失步判定，不是规范违反判定**：没有说提前声明违反了 HTTP/3 的哪条义务，`HFXH3End.CStep` 的 `CS_done` 只要求存活。F363 第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，线索是 `HFXH3End.end_grounds`、`HFXH3End.drained_step` 与读取单元非空性）未做，所以 `HSH3Safe.verdict_from_domain` 仍要额外给 `Prompted`、`Done_then` 与 `TRConn3.In_turn` 三项。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
@@ -3395,6 +3415,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7774 -->
 `theories/HSH3Blind.v`（HS681）是 `theories/HSH3Turn.v` 的反面：HS675 说域内的 `TRConn3.In_turn` 违反只能长成「没读也没解码就作答」，本文件就按那个形状建执行。它复用 `theories/HSH3Fit.v` 的事件表与全部义务策略（`fow`、`fir`、`HSH3Fit.fit_settings_sent`、`fit_settings_applied`、`fit_view`、`early_s_t`、`early_c_t`），用 `HSH3Core.lift_ends` 变成连接，用 HS671 的 `TRConn3.Conn3` 规则取 `Stray`，用 HS672 的 `HSH3Early.decodes_dlv` 取客户端的解码，最后经 `TRDesyncThree.deeds3` 的 `T_put`、`T_unasked`、`T_used` 与 `TRDesync.D_attribution` 的 `DA_none` 得出失步。
 
+<!-- entry architecture-relations 7786 -->
+`theories/HSH3Lanes.v`（HS678–HS679）把 HS677 的构造器用到两条具体连接上：它从 `theories/HXMade3Put.v` 取 `HXMade3Put.grounded_lanes` 与 `HXMade3Put.writes_put`，从 `theories/HXMade3.v` 取 `HXMade3.own_heard`、`heard_of_stays`、`put_in_run`、`made_before`，连接本身来自 `theories/HSH3Core.v`（`HSH3Core.mix_c`）与 `theories/HSH3Blind.v`（`HSH3Blind.blind_c`），SD 2.1 一侧的两条推论经 `theories/TRMade3.v` 的 `TRMade3.wrun_m` 与 `TRMade3.own_fine`。文件自带的一般工具（`HSH3Lanes.frames_late`、`frames_on`、`heard_at_writes`）把 `grounded_lanes` 的「每个写出位置都已听到」化成具体连接上的 `vm_compute` 检查，别的研究线要在自己的执行上用这个构造器时可以直接复用。SD 2.1 一侧全部走 `theories/TRMade3.v` 的现成接口：`TRMade3.mrun_w` 提升、`W_take` 补使用事实、`TRMade3.own_fine` 与 `TRMade3.sound_desync` 定判定、`TRMade3.desync_is` 把线路层失步原样带过来，本文件不另造 SD 2.1 的构造。
+
 <!-- entry architecture-relations 7738 -->
 `theories/HSH3Early.v`（HS672）直接用冻结的失步定义判定：失步的各支来自 `theories/TRDesync.v`（`Desync`、`D_message` 及其 `DM_short`），事实的读法来自 `theories/TRDesyncThree.v`（`deeds3` 及其 `T_put`、`T_done`），`Core` 一侧的前向半边来自 `theories/TRExact3.v`（`exact_no_desync`）而不是等价式，核心的下降来自 `theories/TRCommon.v`（`core_less`）、`theories/TRGate.v`（`re_core`）与 `theories/TRUnits.v`（`U_old`、`left_inj`）。被判定的执行是 `theories/HSH3Safe.v` 的 `part_early`，读方的解码见证用 `theories/HSH3Read.v` 的 `dlv_of`，域内义务（`Full_frames`、`One_way`）经 `theories/HSH3Core.v` 的 `full_frames_from_fit` 与 `one_way_pair` 从 `theories/HSH3Fit.v` 的 `H3Fit`、`theories/HFXBudget.v` 的 `H3Budgeted` 推出。
 
@@ -3800,6 +3823,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 9189 -->
 想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
+
+<!-- entry guide-paths 9201 -->
+想看「来源登记能不能由线路决定」，读 `theories/HSH3Lanes.v`：先 `HSH3Lanes.mix_two_sources`（同一投影两种来源，只有一种是 `HXMade3.Own_stream`），再 `HSH3Lanes.blind_no_own` 与 `HSH3Lanes.blind_answer_elsewhere`（盲答执行上这一种不可达，来源必然是别的流），最后 `HSH3Lanes.mix_two_verdicts`（同一连接、同一种使用，两种 SD 2.1 判定）与 `HSH3Lanes.message_plus`（哪一类失步与登记无关）。要看构造器本身，回到 `theories/HXMade3Put.v`；要看盲答执行怎么建的，回到 `theories/HSH3Blind.v`。
 
 <!-- entry guide-paths 9153 -->
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
@@ -4996,6 +5022,19 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
 | `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
 | `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
+
+<!-- entry theorems-lines 4466 -->
+| `HSH3Lanes.mix_two_sources` | 同一投影上两条 `HXMade3.Grounded` 的执行，来源登记不同，只有一条是 `HXMade3.Own_stream` | 无 |
+| `HSH3Lanes.blind_no_own` | 投影为 `HSH3Blind.blind_c` 时 `Grounded` 与 `Own_stream` 不能同时成立 | 无 |
+| `HSH3Lanes.blind_answer_elsewhere` | 在 `Grounded` 下那条 200 的来源必然不是流 0 自己 | 无 |
+| `HSH3Lanes.blind_any_source` | 任何 `HXMade3.Named` 的来源标签在盲答执行上都可达 | 无 |
+| `HSH3Lanes.blind_grounded` | 盲答执行上 `Grounded` 可达（响应登记为无来源） | 无 |
+| `HSH3Lanes.blind_w_no_own` | 同一结论在 SD 2.1 的 `TRMade3.WRun` 上 | 无 |
+| `HSH3Lanes.heard_at_writes` | 在 `firstn k c` 上听到过，就在每个响应帧写出位置都听到过 | 无 |
+| `HSH3Lanes.mix_two_verdicts` | 同一连接、同一使用事实的两次 SD 2.1 运行，一条无失步一条失步 | 无 |
+| `HSH3Lanes.message_plus` | 投影上的 `TRDesync.D_message` 在任何 SD 2.1 运行上都给 `TRMade3.Desync_plus` | 无 |
+| `HSH3Lanes.part_early_plus` | HS672 的提前声明见证在 SD 2.1 下也判失步 | 无 |
+| `HSH3Lanes.blank_w` | 任何连接都有一条不登记任何来源的 SD 2.1 运行（经 `TRMade3.mrun_w`） | 无 |
 
 <!-- entry theorems-lines 4418 -->
 ### `theories/HSH3Early.v`

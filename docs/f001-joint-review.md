@@ -2,8 +2,8 @@
 
 本文汇总两份独立的 F001 审查，并记录用户在交叉评审中给出的联合评价：
 
-- P3 部分：[`p3-f001-review.md`](p3-f001-review.md)（P3-R01–R07），组合理论审计 [`p3-composition-audit.md`](p3-composition-audit.md)（P3-F04），PR #428。
-- PES 部分：`docs/pes-f001-review.md`（PES-R01–R07，PES-F04），PR #429。
+- P3 部分：[`p3-f001-review.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/p3-f001-review.md)（P3-R01–R07），组合理论审计 [`p3-composition-audit.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/p3-composition-audit.md)（P3-F04），PR #428。
+- PES 部分：[`docs/pes-f001-review.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/pes-f001-review.md)（PES-R01–R07，PES-F04），PR #429。
 
 两份原报告保留各自的独立评价，本文不改写它们。本文只做三件事：按主张的抽象层次把评价拆成独立条目；解释两份报告结论不同的原因；登记后续义务与归属。
 
@@ -32,7 +32,7 @@
 
 ### 结论不同的原因
 
-差异不是对同一命题的矛盾判断，而是两份报告评价的主张所在的层次不同（层次记号见 [`p3-f001-review.md`](p3-f001-review.md) R07：A1 可表达性、A2 契约成立、A3 实现精化、A4 Profile 与执行对应、A5 执行上的安全性质、A6 版本与部署证据）。
+差异不是对同一命题的矛盾判断，而是两份报告评价的主张所在的层次不同（层次记号见 [`p3-f001-review.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/p3-f001-review.md) R07：A1 可表达性、A2 契约成立、A3 实现精化、A4 Profile 与执行对应、A5 执行上的安全性质、A6 版本与部署证据）。
 
 | 事项 | P3 评价的主张 | PES 评价的主张 | 为什么不矛盾 |
 | --- | --- | --- | --- |
@@ -242,7 +242,7 @@ recommended_action: 不推断 F001 的实验事实
 | 已否定 | 逐连接 SD 安全推出全局来源 | `ESResWitness.w_sd_not_prov` |
 | 已否定 | 边界安全推出完整内容忠实性 | `ILSD.integrity_boundary` |
 | 未证明（OPEN） | 一般 `EndToEndSafe` 推出 SD 边界安全 | 没有统一投影（PES-O2）。观察对象不同只说明需要额外的对应关系，不构成不蕴含的证明 |
-| 未证明 | 任意关系下 `StepSim` 的组合；去掉传递性的放宽包含组合 | [`p3-composition-audit.md`](p3-composition-audit.md) F04a |
+| 未证明 | 任意关系下 `StepSim` 的组合；去掉传递性的放宽包含组合 | [`p3-composition-audit.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/p3-composition-audit.md) F04a |
 | 未证明 | 一般有状态对象上 `FStable` 的必要性 | P3-O11 |
 
 **两处表述的收紧**（PES-F05、PES-F06，由 PES 线程在原报告中修正；本文按修正后的含义引用）：

@@ -701,15 +701,21 @@ def generated(S, rp=None):
 
 
 def write(root, with_replay=True):
-    S = State(root)
-    parts, _ = generated(S, replay() if with_replay else None)
+    # The audit reads this very report (a retired id still named in a region
+    # not yet regenerated is a finding), so repeat until nothing changes.
     p = os.path.join(root, REPORT)
-    t = open(p, encoding="utf-8").read()
-    for k, v in parts.items():
-        t, n = re.subn(rf"(<!-- ar-final:{k} -->)\n(?:.*?\n)?(<!-- /ar-final:{k} -->)", lambda m: m.group(1) + "\n" + v + "\n" + m.group(2), t, flags=re.S)
-        if not n:
-            raise SystemExit(f"{REPORT}: no generated region '{k}'")
-    open(p, "w", encoding="utf-8").write(t)
+    replayed = replay() if with_replay else None
+    for _ in range(4):
+        before = t = open(p, encoding="utf-8").read()
+        parts, _f = generated(State(root), replayed)
+        for k, v in parts.items():
+            t, n = re.subn(rf"(<!-- ar-final:{k} -->)\n(?:.*?\n)?(<!-- /ar-final:{k} -->)", lambda m: m.group(1) + "\n" + v + "\n" + m.group(2), t, flags=re.S)
+            if not n:
+                raise SystemExit(f"{REPORT}: no generated region '{k}'")
+        if t == before:
+            return
+        open(p, "w", encoding="utf-8").write(t)
+    raise SystemExit(f"{REPORT}: the generated regions do not settle")
 
 
 def check(root):

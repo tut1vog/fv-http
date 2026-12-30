@@ -1,6 +1,6 @@
 # HTTP/2 与 HTTP/3 的分帧与翻译语义（设计稿）
 
-本文是 `docs/profile-design.md` 里「跨版本分层」一节的展开：把 H2（RFC 9113 + HPACK RFC 7541）和 H3（RFC 9114 + QPACK RFC 9204）接到现有的决策点目录和分帧一致查询上，并把代理的 **H2/H3 → HTTP/1.1 翻译**作为单独一层形式化。它只定义形状、决策点和要证的定理，不含实现；`theories/Downgrade.v` 是与本文配套的、能编译的 schema 骨架。
+本文是 [`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md) 里「跨版本分层」一节的展开：把 H2（RFC 9113 + HPACK RFC 7541）和 H3（RFC 9114 + QPACK RFC 9204）接到现有的决策点目录和分帧一致查询上，并把代理的 **H2/H3 → HTTP/1.1 翻译**作为单独一层形式化。它只定义形状、决策点和要证的定理，不含实现；`theories/Downgrade.v` 是与本文配套的、能编译的 schema 骨架。
 
 读本文前的前提：H1 片段里 `Ambiguity.req_unique` 已经证明「任何两个 RFC 内 profile 接受时切出同一个请求」，也就是**当前片段内 RFC 没有留下分帧歧义**。所以走私要么来自实现偏差，要么来自还没形式化的部分。本文的结论是：**翻译层（T 层）里确实存在 RFC 内的自由度组合会导致后端重新分帧**，并给出两个分帧候选见证加一个路由候选见证（§7）。RFC 留下的自由点凡有读法之争的，都按 nginx、nghttp2、Go 的实际做法定（§10、§12），不靠猜。
 

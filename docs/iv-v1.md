@@ -1,5 +1,7 @@
 # IV-I：具体实现验证的基线（IV01–IV10）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 IV 主线的目标是对指定的 HTTP 实现 I 证明：存在 Profile v3 中的 P_I，使 I 在登记的版本、配置、输入域与环境前提 A_I 下符合 P_I。本轮把 PC、P3、PES 三条线已有的结论接到一起，建立基线。没有修改任何冻结的定义或陈述。
 
 **结论。** nginx 的实现侧模型 `IStep` 与 HAProxy 的实现侧模型 `IStepH` 组合后，在 `Env ∧ IGave` 上，每条有限运行的第二跳观察都满足 `GuarE`（后端提交的 method、target、content 序列是 nginx 转发序列的前缀）与 `CausalE`（任何时刻提交数不超过转发数）。这是 `IVNgxHap.nh_pes`，PES-O50-4 由此关闭。它是模型层的结论，不是关于 nginx 或 HAProxy C 程序的结论。
@@ -122,6 +124,6 @@ IV 主线的目标是对指定的 HTTP 实现 I 证明：存在 Profile v3 中�
 
 `nh_pes` 的证明路线：`PCNgxHapStage.nh_stage_profile_dis`（PC）→ `IVHapPES.chain_impl_pes` → `PESChain.hreach_crun`、`PESChain.pes138`（PES），旁支是 `HapTrace.hap_full_tr_sp`、`HapTrace.hap_full_stable`、`IVHapPES.view_hap`、`IVHapPES.ka_fwd`、`PESChainInst.racc_rfc`、`PESChainInst.sysc_rfc`。它不使用 `PCFinal.pcf_p3o45`。
 
-公理审计：`scripts/check-iv.sh` 对 `theories/IV*.v` 与 `implementations/nginx/bridge/IV*.v` 的全部结论运行 `Print Assumptions`，要求全部 `Closed under the global context`。桥接部分单独串行检查，避免与其他重审计同时占用内存。CI 中运行。
+公理审计：`scripts/check-iv.sh` 对 `implementations/nginx/bridge/IV*.v` 的全部结论运行 `Print Assumptions`，要求全部 `Closed under the global context`。桥接部分单独串行检查，避免与其他重审计同时占用内存。CI 中运行。
 
 IV-II-A（IV11–IV20）之后的状态见 [`iv-v2.md`](iv-v2.md)。上面的表是 IV-I 完成时的记录。

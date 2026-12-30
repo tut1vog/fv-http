@@ -204,7 +204,7 @@ Proof.
   constructor.
   - intros k k' l i a z g fin a' z' g' fin' (K & P) (K' & P'). destruct (start_one _ _ _ _ _ h M l i k k' _ _ _ _ _ _ _ _ H (put_modelled _ _ _ _ P) K K' P P') as (-> & ->). auto.
   - intros k k' l i m a z g fin a' z' g' fin' Li (K & P) (K' & P'). destruct (put_to k M _ _ _ _ _ _ K (le_n M) P) as (z1 & g1 & P1 & L1). destruct (put_to k' M _ _ _ _ _ _ K' (le_n M) P') as (z2 & g2 & P2 & L2).
-    pose proof (spans_apart _ _ _ _ _ (h M) l i m _ _ _ _ _ _ _ _ Do (put_modelled _ _ _ _ P) Li P1 P2). lia.
+    pose proof (spans_apart _ _ _ _ _ Ct1 (h M) l i m _ _ _ _ _ _ _ _ Do (put_modelled _ _ _ _ P) Li P1 P2). lia.
   - intros k l i a z g fin (K & P). exact (put_some _ _ _ _ _ _ _ (dom_at k K) P).
   - intros k k' l i a z fin a' z' g' fin' (K & P) (K' & P'). exact (full_all k k' _ _ _ _ _ _ _ _ _ K K' P P').
   - intros k k' l i a z g fin a' z' fin' Br P'. exact (broke_all k k' _ _ _ _ _ _ _ _ _ Br P').

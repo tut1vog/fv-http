@@ -32,7 +32,7 @@
 
 | 对象 | 版本 |
 | --- | --- |
-| `RHop2.FwdC`、`RHop2.HCC2`、`RHop2.Known2`、`RHccI.iobs` | SD-II-R-II，`theories/RHop2.v` 与 `theories/RHccI.v`（提交 `fb72fbb`），见 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) |
+| `RHop2.FwdC`、`RHop2.HCC2`、`RHop2.Known2`、`RHccI.iobs` | SD-II-R-II，`theories/RHop2.v` 与 `theories/RHccI.v`（提交 `fb72fbb`），见 [`sd-ii-r-v2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-r-v2.md) |
 | `HapToNgxFinal.request_direction`、`HapToNgx.Hops` | IV-IX-FINAL，见 [`iv-ix-final.md`](iv-ix-final.md) |
 
 | SD-II 的编号 | 本线的对象 |

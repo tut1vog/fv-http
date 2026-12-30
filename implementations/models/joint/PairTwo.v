@@ -22,6 +22,7 @@ From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller
 From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxNormal.
+From DMNginx Require NgxChunkNormal.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyNormal.
 From DMJoint Require RoleRun NgxReadsAs ReqMade ReqAgree RespAgree ReuseAgree PassOn.
 From DMJoint Require Import PairRun.
@@ -114,6 +115,28 @@ Proof.
   { two_octets. }
   all: fin_read.
 Qed.
+(** The same POST behind another first request, for [MixedRun]: behind the one
+    in chunks at the proxy, and behind the POST that it made of that at the
+    origin. *)
+Definition cmc : list Z := Eval vm_compute in NgxChunkNormal.cmem ++ wmem.
+Definition umc : list Z := Eval vm_compute in umem ++ umem.
+Definition ckc := kept2 cmc (List.length NgxChunkNormal.cmem + List.length whead).
+Definition ukc := kept2 umc (List.length umem + List.length uhead).
+Lemma c_behind : exists m0 s1, Read1 (more_in NgxChunkNormal.cmem cr2) (NgxChunkNormal.cmem ++ cr2) 2 (zlen NgxChunkNormal.cmem + zlen whead) (zlen NgxChunkNormal.cmem + zlen cr2) wline wpost wls ckc m0 s1 /\ Q.rq_ch (c_rq m0) = 0%Z.
+Proof.
+  do 2 eexists. split; [split|].
+  { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
+  { two_octets. }
+  9: vm_compute; reflexivity.
+  all: fin_read.
+Qed.
+Lemma u_behind : exists m0 s1, Read1 (more_in umem ur2) (umem ++ ur2) 2 (zlen umem + zlen uhead) (zlen umem + zlen ur2) wline wpost uls ukc m0 s1.
+Proof.
+  do 2 eexists. split.
+  { unfold more_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. prh. }
+  { two_octets. }
+  all: fin_read.
+Qed.
 
 (** ** The same in the model, for either code *)
 Section CODE.
@@ -197,7 +220,7 @@ Inductive Run2 (j : joint PX ORG) : joint PX ORG -> Prop := R20 : Run2 j j | R2S
 Lemma run2_app a b c : Run2 a b -> Run2 b c -> Run2 a c. Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
 Lemma run2_later a b : Run2 a b -> RU.later cdp cdr hostb twice a b. Proof. induction 1; [constructor|econstructor; eassumption]. Qed.
 Lemma tw_org c p r a b : zs2 uk1 uk2 a b -> covers_down b r -> Run2 (J c p r a) (J c p r b).
-Proof. induction 1 as [|b d _ IH S]; intros C; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG twice c p r b d (RP.ZSide _ _ _ S) C). Qed.
+Proof. induction 1 as [|b d _ IH S]; intros C; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG twice c p r b d (NgxOrigin.OSide _ _ _ S) C). Qed.
 Lemma tw_sides c a b cs t sr r o : zs2 ck1 ck2 a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Run2 (J c (X.P a cs t sr) r o) (J c (X.P b cs t sr) r o).
 Proof. intros S C U. induction S as [|b d _ IH S]; [apply R20|]. eapply R2S; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoProxy PX ORG twice c _ r o _ (X.PSide _ _ _ _ _ _ _ S) C U). Qed.
 Lemma tw_px c p p' r o : X.pstep cdp zsb p p' -> covers_down (X.p_n p') c -> X.up_covers p' (s_wire o) -> Run2 (J c p r o) (J c p' r o).
@@ -208,7 +231,7 @@ Lemma tw_client c p r x o : twice c (s_wire (X.p_n p)) x -> Run2 (J c p r o) (J 
 Proof. intros S. eapply R2S; [apply R20|]. exact (JoClient PX ORG twice c p r o x S). Qed.
 Lemma tw_answer c p r a b h t m w : answer h t false a b -> resp_ok w -> h ++ t = resp_text m w -> holds a (fun o => Meth (o_c o) m /\ r_keep w = o_keep o /\ (o_left o = false -> whole (o_c o))) ->
   (Z.of_nat (List.length (r_body w)) < 2 ^ 63)%Z -> covers_down b r -> Run2 (J c p r a) (J c p r b).
-Proof. intros A Ok T H L C. eapply R2S; [apply R20|]. exact (JoOrigin PX ORG twice c p r a b (RP.ZAnswer _ _ _ _ _ _ _ A Ok T H L) C). Qed.
+Proof. intros A Ok T H L C. eapply R2S; [apply R20|]. exact (JoOrigin PX ORG twice c p r a b (NgxOrigin.OAnswer _ _ _ _ _ _ _ A Ok T H L) C). Qed.
 
 Definition n1 : nat := Eval vm_compute in List.length wdown.
 Definition n2 : nat := Eval vm_compute in List.length wtext.
@@ -342,7 +365,7 @@ Qed.
 Lemma cdr_expecting : RP.Expecting cdr. Proof. intros c []. Qed.
 Local Abbreviation Dom := (RU.Domain cdp cdr hostb twice []).
 Local Abbreviation Settled j := (RU.Settled (jo_px j) (jo_or j)).
-Local Abbreviation Chain j := (PO.Chain cdp cdr hostb j).
+Local Abbreviation Chain j := (PO.Chain cdr hostb (jo_px j) (jo_or j)).
 Lemma start2_run : jo_run PX ORG twice [] start2.
 Proof. apply JoInit; [reflexivity|reflexivity|]. split; [exists []; reflexivity|vm_compute; discriminate]. Qed.
 (** DELTA-II-A's two theorems, of one state. *)

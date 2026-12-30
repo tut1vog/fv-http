@@ -63,7 +63,7 @@ Lemma half_run s z sp : Lined V Call Disp PCall KA K0 (D.s_cur s) (D.s_next s) (
 Proof.
   intros L Ew Ei n. unfold PR.half in Ei. destruct (D.s_cur s) as [o|] eqn:Eo; [|discriminate Ei]. destruct (D.o_left o) eqn:Lo; [|discriminate Ei]. destruct (Nat.eqb_spec (PR.taken o) 0) as [|T0]; [discriminate Ei|]. injection Ei as <-. cbn [fst snd].
   destruct (lined_reading _ _ _ _ _ _ _ _ _ _ L (or_introl Lo)) as (_ & P & C & (K & R & q & d & E1 & F & S1 & E2 & E3 & _)).
-  destruct (chained_places on V Call Disp PCall KA CS K0 os qs Os Sh _ _ _ C z Ew) as (Ln & EP & _). fold n in Ln, EP.
+  destruct (chained_places on V Call Disp PCall KA CS K0 os qs Os _ _ _ C ltac:(intros m ? _; do 14 intro; right; exact (short_from os Sh m)) z Ew) as (Ln & EP & _). fold n in Ln, EP.
   destruct (entry_refines _ _ _ _ _ _ _ _ _ _ F S1) as (t & St & Rl). pose proof (srel_scan _ _ _ Rl) as Sc. pose proof (srel_got _ _ _ Rl) as Gt. rewrite E2 in Gt. apply app_inv_head in Gt.
   assert (T1 : exists a, scan t = Some a /\ PR.taken o = Z.to_nat a).
   { unfold PR.taken in *. rewrite E1, start_scan in *. destruct (scan t) as [a|]; cbn [option_map] in Sc; rewrite Sc in *; [|destruct (T0 eq_refl)]. exists a. split; [reflexivity|f_equal; lia]. }

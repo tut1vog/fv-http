@@ -470,7 +470,7 @@ N9、H9 现在进入了 N12、H11、P3 的依赖链。`trust` 只能指向 `diff
 | PC43 | `IDec` | nginx 调用方能达到的判定，读自调用方的运行，不引用 `c_req`。请求行、头部、请求体是 CC、CH 的调用方运行（`LStar`、`HStar`、`BodyAt`），其余各块取上面的关系。四种情形：HTTP/1.x 接受 `DAcc`（CH09 的交接运行）、HTTP/0.9 接受 `DAcc09`、请求行拒绝 `DRejLine`、Host 拒绝 `DRejHost` |
 | PC44 | N8c | EX-II 的 `ExE2E.nginx_c_exec_rl_ret`，只针对联合运行的决策缓冲区，内容分四层，见 PC-F08。它是登记的证据，不在 `idec_graph` 的证明依赖里 |
 | PC45 | N8e | 头部循环由 VST 单元的 `headers_entry`、`headers_exit` 接到调用方 `HStar`；未满足的前提是 `allow_underscores`、`r->upstream` 关闭，且头部错误没有 `IDec` 情形 |
-| PC46 | N8g | 请求体由 `RbHand.kcalls_proj` 接到 `KStar`；未满足的前提是过滤器自己的记账，以及 `BodyLater` 要求的字节合法与长度上界 |
+| PC46 | N8g | 请求体由 `RbHand.kcalls_proj` 接到 `KStar`；未满足的前提是过滤器自己的记账，以及 `BodyLater` 要求的字节合法（原来还要求长度上界，已证明不需要，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)） |
 | PC47 | `idec_graph` 的证明 | 组合规则复用 CH09（`unified_c_req`）与 CC（`line_c_req`）。各局部合同只在它出现的位置被代入，不需要整体合同。CL、UL 说明调用方用的被调合同就是已证的那些（`docs/impl-closure-map.tsv`） |
 | PC48 | `idec_graph` | 在 `LocalContracts` 下，`IDec` 的每个判定都是 `c_req early` 的判定 |
 | PC49 | `ngx_idec_profile` | 用 `IDec` 判定的连接模型 `CNStepG IDec` 在 `AllFwdableN` 上符合 nginx 组件 Profile（`PCEvidNginx.ngx_contract_profile`） |
@@ -893,9 +893,8 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 - PC-F27：H16g 的证明不经过 `evidence_weaken`，按证明改登记（新增 H12g，H12m 为单独运行的前提并由 P4 消去）；`scripts/pc-proof-deps.py` 按证明文本双向核对机器行的依赖（45 行），N8 拆出 N8y，并改正若干依赖。依赖图仍是经过核对的人工登记。
 - PC-F28：复现分为 R1（数据与生成文件，检查）、R2（固定环境下的证明与公理审计，检查）、R3（上游源码、抽取与工具链，只登记）。
 - PC131–PC136：研究问题与非目标、通用定理、nginx（N12）、HAProxy（H11）与组合（P3）三份条件性声明，以及条件汇总。开放义务 N13、N8n、H12、H8g、H8h1 保留；P3 依赖 14 个人工审查、2 个经验检查、15 个显式前提。
-- PC137：`implementations/nginx/bridge/PCFinal.v` 把 nginx 实现侧模型与组合读成 Profile 3.0 的有序观察包含（`pcf_ngx_p3`、`pcf_nh_p3`，单向），并把 HAProxy 阶段证据代入 P3 的链实例（`pcf_p3o45`，关闭 P3-O45）；已证与候选映射分表列出。
-- PC138：按 MT-II-C 的结果，与 MT 的接口分为可直接提供、只能单向、需要反向模拟或观察充分性、MT 开放问题四类。
-- PC139、PC140：复现说明、成本比较、接入指南、最终审计与文档索引。PC v1.0 阶段性闭合，后续理论重心转到 MT。
+- PC137、PC138（Profile 3.0 读法与 MT 接口）已随 P3、MT 退役，见 [`history.md`](history.md)。
+- PC139、PC140：复现说明、成本比较、接入指南、最终审计与文档索引。PC v1.0 阶段性闭合。
 
 ## 没有做的
 

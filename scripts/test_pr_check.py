@@ -51,8 +51,8 @@ class Tests(unittest.TestCase):
     def test_freezes_and_axioms_block(self):
         block = " ".join(c[1] for cs in P.GROUPS.values() for c in cs if c[0] == "block")
         for x in ["check-axioms.py", "check-assumptions.sh", "check-vacuous.py", "check-ev.py --frozen", "check-eval.py",
-                  "check-profile-v1.py", "check-profile-v2.py", "check-legacy.sh", "check-e2e.sh", "pes-audit.sh",
-                  "check-impl-closure.py"] + [f"check-{l}.sh" for l in "sd da es pf p3 mt inv il ip ps iv".split()]:
+                  "check-legacy.sh", "check-e2e.sh",
+                  "check-impl-closure.py"] + [f"check-{l}.sh" for l in "sd da es pf inv il ip ps iv".split()]:
             self.assertIn(x, block)
         for g, cs in P.GROUPS.items():
             self.assertTrue(g in REPORT or any(c[0] == "block" for c in cs), g)
@@ -88,14 +88,12 @@ class Tests(unittest.TestCase):
         try:
             P.unchanged = lambda *a: True
             seen = run(groups, "")[2]
-            self.assertIn("scripts/pes-audit.sh #skip-pes", seen)       # the rest of the script runs
             self.assertFalse([c for c in seen if c.endswith("check-vacuous.py") or "ar-collect" in c])
             for kw in ({"event": "schedule"}, {"event": "", "full": True}):
                 seen = run(groups, **kw)[2]                             # nothing skipped, nothing reused
                 self.assertLessEqual(set(P.AUDIT), set(seen))
             P.unchanged = lambda *a: False
             seen = run(groups, "")[2]
-            self.assertIn("scripts/pes-audit.sh", seen)
             self.assertTrue([c for c in seen if c.startswith("python3 scripts/audit-cache.py run vacuous ") and c.endswith("-- python3 scripts/check-vacuous.py")])
         finally:
             P.unchanged = old
@@ -103,25 +101,25 @@ class Tests(unittest.TestCase):
     def test_on_github_only_against_a_verified_commit(self):
         """Without one, and in a full run, nothing is left out; with one, only tests, audits and LINES."""
         def cmds(event, changed, verified=""):
-            return {re.sub(" --since GOOD| #skip-pes", "", c) for c in run(list(P.GROUPS), event, changed=changed, verified=verified)[2]}
-        audits = set(P.AUDIT) - {"scripts/pes-audit.sh"}
+            return {re.sub(" --since GOOD", "", c) for c in run(list(P.GROUPS), event, changed=changed, verified=verified)[2]}
+        audits = set(P.AUDIT)
         old = P.unchanged
         try:
             for same in (True, False):
                 P.unchanged = lambda *a: same
                 for ev in ("pull_request", "push", "landing"):
-                    every = cmds(ev, {"docs/td-v1.md"})                     # no verified commit
-                    left = every - cmds(ev, {"docs/td-v1.md"}, "GOOD")
+                    every = cmds(ev, {"docs/ev-protocol.md"})                     # no verified commit
+                    left = every - cmds(ev, {"docs/ev-protocol.md"}, "GOOD")
                     self.assertEqual({c for c in left if "/test_" not in c}, P.LINES | (audits if same else set()))
-                    self.assertTrue([c for c in left if "/test_check_td_sigma" in c])
+                    self.assertTrue([c for c in left if "/test_check_eval" in c])
                     self.assertFalse(every - cmds(ev, {"scripts/pr-check.py"}, "GOOD") - audits)
                     self.assertFalse((every - cmds(ev, {"flake.lock"}, "GOOD")) & P.LINES)
                     self.assertIn("python3 scripts/check-axioms.py --since GOOD",
-                                  run(["axioms"], ev, changed={"docs/td-v1.md"}, verified="GOOD")[2])
+                                  run(["axioms"], ev, changed={"docs/ev-protocol.md"}, verified="GOOD")[2])
                     if not same:
                         self.assertEqual(every, cmds(ev, None, "GOOD"))  # unknown changes
                 for ev in P.FULL_EVENTS:
-                    self.assertEqual(cmds(ev, {"docs/td-v1.md"}), cmds(ev, {"docs/td-v1.md"}, "GOOD"))
+                    self.assertEqual(cmds(ev, {"docs/ev-protocol.md"}), cmds(ev, {"docs/ev-protocol.md"}, "GOOD"))
         finally:
             P.unchanged = old
 
@@ -204,7 +202,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(now(here.replace("GROUPS = {", "GROUPS = {  # x")), {tuple(c) for cs in P.GROUPS.values() for c in cs})
 
     def test_a_new_command_runs_and_wakes_no_other(self):
-        new = {"python3 scripts/test_check_td_sigma.py", "scripts/check-sd.sh", "python3 scripts/check-vacuous.py"}
+        new = {"python3 scripts/test_check_eval.py", "scripts/check-sd.sh", "python3 scripts/check-vacuous.py"}
         old_known, old_unchanged = P.known_commands, P.unchanged
         P.unchanged = lambda *a: True
         try:
@@ -212,9 +210,9 @@ class Tests(unittest.TestCase):
                 P.known_commands = lambda *a: known
                 return set(run(list(P.GROUPS), "landing", changed=changed, verified="GOOD")[2])
             every = {tuple(c) for cs in P.GROUPS.values() for c in cs}
-            quiet = cmds(None, {"docs/td-v1.md"})
+            quiet = cmds(None, {"docs/ev-protocol.md"})
             self.assertFalse(new & quiet)
-            both = {"docs/td-v1.md", P.ME}
+            both = {"docs/ev-protocol.md", P.ME}
             self.assertEqual(cmds(every, both), quiet)
             self.assertEqual(cmds({c for c in every if c[1] not in new}, both), quiet | new)
             self.assertGreater(len(cmds(None, both)), len(quiet) + 10)      # any other change of the script: every test

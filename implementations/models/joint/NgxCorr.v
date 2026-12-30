@@ -116,8 +116,20 @@ Inductive iv_step (s s' : D.st) : Prop :=
 | IvSide : D.side cd s s' -> iv_step s s'
 | IvAnswer h b m r : D.answer h b false s s' -> nresp_ok r -> h ++ b = ngx_text m r ->
     O.holds s (fun o => D.Meth (D.o_c o) m /\ nr_keep r = D.o_keep o /\ (D.o_left o = false -> D.whole (D.o_c o))) -> iv_step s s'.
-Theorem iv_is_origin s s' : iv_step s s' -> O.origin_step cd s s'.
-Proof. intros [S|h b m r A Ok E H]; [apply O.OSide; exact S|]. eapply O.OAnswer; [exact A|apply ok_other; exact Ok|rewrite <- same_text by exact Ok; exact E|exact H]. Qed.
+(** IV's nginx may say a length up to 2^64 - 1, the bound of HAProxy, which no
+    nginx does: a final response that it gave has a body of 2^63 octets or
+    more (for HEAD: would have). *)
+Definition Long (s : D.st) : Prop := exists x m r, In x (D.s_resp s) /\ D.e_final x = true /\ nresp_ok r /\ D.e_text x = ngx_text m r /\ (2 ^ 63 <= Z.of_nat (length (nr_body r)))%Z.
+Lemma long_on s s' : iv_step s s' -> Long s -> Long s'.
+Proof.
+  intros S (x & m & r & I & H). exists x, m, r. split; [|exact H]. destruct S as [Sd|h b m0 r0 Sd _ _ _]; destruct Sd; cbn [D.s_resp] in *; first [exact I|apply in_or_app; left; exact I].
+Qed.
+Theorem iv_is_origin s s' : iv_step s s' -> O.origin_step cd s s' \/ Long s'.
+Proof.
+  intros [S|h b m r A Ok E H]; [left; apply O.OSide; exact S|]. destruct (Z.lt_ge_cases (Z.of_nat (length (nr_body r))) (2 ^ 63)) as [L|L].
+  - left. eapply O.OAnswer; [exact A|apply ok_other; exact Ok|rewrite <- same_text by exact Ok; exact E|exact H|exact L].
+  - right. unfold Long. destruct A. eexists _, m, r. cbn [D.s_resp]. split; [apply in_or_app; right; left; reflexivity|]. cbn [D.e_final D.e_text]. auto.
+Qed.
 (** What a response of the origin must be, besides, to be one of IV. *)
 Definition Plain (r : O.resp) : Prop := O.no_body (O.r_code r) = false /\ forallb RespText.plain_field (O.r_pre r ++ O.r_mid r ++ O.r_post r) = true /\ (N.of_nat (length (O.r_body r)) <= FvHttp.HapHeaders.ullong_max)%N.
 Theorem origin_is_iv s s' : O.origin_step cd s s' -> D.side cd s s' \/ exists r, O.resp_ok r /\ (exists m h b, D.answer h b false s s' /\ h ++ b = O.resp_text m r) /\ (Plain r -> iv_step s s').

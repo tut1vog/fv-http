@@ -181,8 +181,7 @@
     "N4",
     "G4",
     "G5",
-    "G6",
-    "N14p3"
+    "G6"
    ],
    "by_kind": {
     "assumption": [
@@ -453,8 +452,7 @@
     "G5",
     "G6",
     "G7",
-    "P4p3",
-    "P5"
+    "P4i"
    ],
    "by_kind": {
     "assumption": [
@@ -1179,56 +1177,6 @@
    "from": "N14w",
    "to": "N14",
    "type": "deps"
-  },
-  {
-   "from": "N14p3",
-   "to": "N14",
-   "type": "deps"
-  },
-  {
-   "from": "N14p3",
-   "to": "N10",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N11",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N15",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N8d",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N8f",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N8h",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N8i",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N8j",
-   "type": "premises"
-  },
-  {
-   "from": "N14p3",
-   "to": "N8k",
-   "type": "premises"
   },
   {
    "from": "N8",
@@ -2136,11 +2084,6 @@
    "type": "aux"
   },
   {
-   "from": "N12",
-   "to": "N14p3",
-   "type": "aux"
-  },
-  {
    "from": "H1",
    "to": "H10",
    "type": "premises"
@@ -2871,142 +2814,87 @@
    "type": "premises"
   },
   {
-   "from": "P4p3",
+   "from": "P4i",
    "to": "P4",
    "type": "deps"
   },
   {
-   "from": "P4p3",
-   "to": "H16g",
-   "type": "deps"
-  },
-  {
-   "from": "P4p3",
-   "to": "H10",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N10",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N11",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N15",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N8d",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N8f",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N8h",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N8i",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N8j",
-   "type": "premises"
-  },
-  {
-   "from": "P4p3",
-   "to": "N8k",
-   "type": "premises"
-  },
-  {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8i1",
    "type": "deps"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8k4",
    "type": "trust"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8i5",
    "type": "trust"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8j3",
    "type": "trust"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8d4",
    "type": "trust"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8f5",
    "type": "trust"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8d",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8f",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8h",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8i",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8j",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N8k",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "H10",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N10",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N11",
    "type": "premises"
   },
   {
-   "from": "P5",
+   "from": "P4i",
    "to": "N15",
    "type": "premises"
   },
@@ -3402,12 +3290,7 @@
   },
   {
    "from": "P3",
-   "to": "P4p3",
-   "type": "aux"
-  },
-  {
-   "from": "P3",
-   "to": "P5",
+   "to": "P4i",
    "type": "aux"
   }
  ],
@@ -3555,13 +3438,6 @@
   },
   {
    "id": "N14w",
-   "impl": "nginx",
-   "kind": "machine",
-   "scope": "-",
-   "status": "proved"
-  },
-  {
-   "id": "N14p3",
    "impl": "nginx",
    "kind": "machine",
    "scope": "-",
@@ -4450,14 +4326,7 @@
    "status": "proved"
   },
   {
-   "id": "P4p3",
-   "impl": "nginx+haproxy",
-   "kind": "machine",
-   "scope": "composed",
-   "status": "proved"
-  },
-  {
-   "id": "P5",
+   "id": "P4i",
    "impl": "nginx+haproxy",
    "kind": "machine",
    "scope": "composed",
