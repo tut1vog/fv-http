@@ -3006,6 +3006,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
 | `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
 
+## nginx 接 nginx 的 SD 2.1 结论 IV-XVI（IV1245–IV1261）
+
+见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论只在流式执行的专用接口 `ConnSide.conn_side` 上成立，没有与 `TRLinks.pledge1` 统一（IV-O605）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ConnSide.conn_fair`、`ConnSide.conn_quiet`、`ConnSide.conn_grows` | 一条连接的事实、来源与使用满足 `TRRelay` 的要求，自己没有失步，随历史增长而保留 | `PairLined.Lined` 与 `ConnSide.Firm` |
+| `ConnRun.conn_lawful` | 这种连接满足 `TRLink.Lawful` | 同上，对实现的每段执行 |
+| `ConnRun.bound_settled` | 服务器确定的请求结尾，在以后任何执行中都不变 | 同上 |
+| `ConnDrawn.step_drawn`、`ConnDrawn.head_taken` | 代理一步中取走的八位组，都属于它正在写的那条转发响应的来源；转发响应的第一个八位组有取材 | 代理的步骤 |
+| `FrontEnd.end_in`、`WholeConn.firm_down`、`WholeConn.firm_up` | 代理与源站确定的结尾，就是写方那条请求的结尾 | 域内 |
+| `LinkRun.links_run`、`LinkRun.links_right`、`LinkRun.links_source` | 各条连接合成 `TRLink.JRun`；没有失步，来源齐全且正确；不使用任何实现的常量 | `LinkRun.Possible`、`LinkRun.Chained` |
+| `WholeLinks.whole_run`、`WholeLinks.whole_record` | nginx 接 nginx 的历史是 SD 2.1 的执行，登记齐全 | 域内 |
+| `WholeLinks.whole_sd21`、`WholeLinks.whole_core21` | 每个时刻都没有 SD 2.1 的失步，五项核心成立 | 域内；`conn_side` 接口 |
+| `WholeLinks.whole_source`、`WholeLinks.source_first` | 客户端使用的每个八位组，取材来自源站为同一请求生成的内容；转发响应的第一个八位组取材不为空 | 域内 |
+| `JobNo.job_answer`、`JobNo.job_sent` | 响应与上游请求的编号，等于另外数出的处理程序启动次数 | 历史中的每一步 |
+| `LinkWit.link_two`、`LinkWit.link_wrong` | 有取材的正常执行；连接事件不变、取材登记错误时构成失步 | 具体执行 |
+
 ## 实现差分语义库 DELTA-III-C（DELTA61–DELTA70）
 
 见 [`delta-iii-c.md`](delta-iii-c.md)。函数合同与 DELTA-II-A 相同。
@@ -3024,6 +3042,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxChunk.body_old`、`NgxProxyChunk.old_is_body`、`ChunkPass.old_pair_is_body` | 原来的执行都在新的执行中，状态相同 | 无另外条件 |
 | `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits` | 分块进、定长出、应答返回的完整通信，满足上面各定理的条件 | 具体执行 |
 | `ChunkRun.half_proxy`、`NgxChunkNormal.chunk_normal`、`NgxChunkNormal.chunk_partial`、`NgxChunkNormal.chunk_refused`、`NgxChunkNormal.chunk_discarded` | 中途放弃、读完、部分读取、拒绝、丢弃的见证 | 具体执行，单个角色 |
+
+## 源站拒绝请求之后没有失步 IV-XVII（IV1262–IV1267）
+
+见 [`iv-xvii.md`](iv-xvii.md)。条件“拒绝域”指 `RefusedFacts.RDom`；另有两个 nginx 的函数合同。结论不含独立的客户端。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefusedFacts.r_says_grows`、`RefusedFacts.tail_reads` | 说过的事实在拒绝与关闭之后仍然成立；源站关于请求的事实，拒绝之前都已有 | 拒绝域 |
+| `RefusedLined.refused_lined` | 可以拒绝的源站与代理的历史满足 `PairLined.Lined` | 拒绝域 |
+| `RefusedLined.refused_core`、`RefusedLined.refused_backed`、`RefusedLined.refused_safe` | 核心与 `Backed` 成立，不构成 `TRUnits.Desync_u` | 拒绝域 |
+| `RefusedWit.header_begun` | 处于头部中的 nginx 已取用当前请求的字节 | 源站的执行 |
+| `RefusedWit.refused_told` | DELTA 的拒绝见证：部分读取、错误响应、放弃与关闭都有事实，以上结论对它成立 | 具体执行 |
+| `RefusedWit.refused_sharp` | 错误页的一个字节算给另一个请求，就构成失步 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
