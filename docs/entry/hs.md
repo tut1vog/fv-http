@@ -346,7 +346,7 @@
 
 见 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md)。HS671 只登记了「冻结提取分不开三种来源」这件事，本轮接上 HF 线的 G10（`theories/HXMade3.v`）把它**证成定理**。`HSH3Made.read_then_answers`：同流已读取时，无论真实来源是本流请求、别的流的请求还是无来源，提取都给 `Answers ((0,false),0) ((0,true),0)`；`HSH3Made.unread_then_stray`：同流未读取时，三种来源都给 `Stray ((0,false),0)`。两条都用 `HSH3Made.any_source_over`（`HXMade3.any_labels` 的薄封装：任意来源可配任意 `HFXH3End.CRun`）。
 
-未读取那一侧要一条新执行，因为 G10 现有见证的 `XSay` 不带字段声明，冻结提取得不到响应段。`HSH3Made.ahead_events` 就是 HS660 的事件表、**只把服务器读请求那一步移到它写完响应之后**，字节一个没改：`HSH3Made.ahead_is_a_run` 给出传输层可达（`HFXH3Free.xgo`），`HSH3Made.ahead_unread` 说开始写响应时该流一无所读，于是 `HSH3Made.ahead_stray` 由 HS671 的 `HSH3Why.stray_from_any_unread` 得出。**`ahead_c` 只证到 `HFXH3Free.XRun`，没有证 `HSH3Fit.H3Fit` 的域内义务。**
+未读取那一侧要一条新执行，因为 G10 现有见证的 `XSay` 不带字段声明，冻结提取得不到响应段。`HSH3Made.ahead_events` 就是 HS660 的事件表、**只把服务器读请求那一步移到它写完响应之后**，字节一个没改：`HSH3Made.ahead_is_a_run` 给出传输层可达（`HFXH3Free.xgo`），`HSH3Made.ahead_unread` 说开始写响应时该流一无所读，于是 `HSH3Made.ahead_stray` 由 HS671 的 `HSH3Why.stray_from_any_unread` 得出。**`ahead_c` 已被证明不在合规域里**（`HSH3Made.ahead_not_in_domain`，F370）：挪动读取之后服务器在事件 23 交付请求的解码字段、事件 33 才读到对应 HEADERS，与 `HSH3Src.delivery_source` 冲突，所以它是传输层对照见证，不能当合规域的反例。来源标注也已绑定到具体响应（`HXMade3.Source_of t 0 0 src`，经 `HXMade3.wire_blind`，F371），而 `fit_c` 上的 `Some 4` 只是「另一个请求流编号的来源标注」；真实存在另一条请求的见证是 `HSH3Made.mix_other_request`（HS663 双流执行，服务器在流 0 作答前确实读到过流 4 请求的一个帧）。
 
 本轮还做掉了 F363 的简化路线：`HSH3Made.no_desync_from_domain` 说 `xs c = t` ＋ `CRun` ＋ `H3Fit` ＋ `Prompted` ＋ `TRConn3.In_turn` 就给出 `~ Desync3 c`，**不要 `Done_then`、不要 `One_way`**（`HSH3Safe.sound3_from_fit` → `TRConn3.conn3_core` → `TRExact3.exact_no_desync`，单元层面用 `HSH3Safe.no_unsourced`）；但它给不出 `Core (Src3 c)`，那一侧要等价式因而仍要 `Done_then`。
 
@@ -1441,7 +1441,7 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 <!-- entry results-proved 2070 -->
 ### 来源不在线路上：`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`
 
-接上 G10 的来源模型后可以证：同一条连接投影上，本流请求、别的流的请求与无来源这三种生成来源各有一条 `HXMade3.MRun`（`HSH3Made.any_source_over`，经 `HXMade3.any_labels`），而冻结的 HTTP/3 提取只看投影，所以已读取时一律 `Answers`、未读取时一律 `Stray`。未读取那一侧的见证 `HSH3Made.ahead_c` 是 HS660 的字节表、只把服务器读请求那一步挪到响应之后（`HSH3Made.ahead_is_a_run`，传输层可达）。另外「生成之前读过」不是投影的函数（`HSH3Made.grounded_not_from_wire`），冻结提取的时序条件则是。
+接上 G10 的来源模型后可以证：同一条连接投影上，本流请求、别的流的请求与无来源这三种生成来源各有一条 `HXMade3.MRun`（`HSH3Made.any_source_over`，经 `HXMade3.any_labels`），而冻结的 HTTP/3 提取只看投影，所以已读取时一律 `Answers`、未读取时一律 `Stray`。未读取那一侧的见证 `HSH3Made.ahead_c` 是 HS660 的字节表、只把服务器读请求那一步挪到响应之后（`HSH3Made.ahead_is_a_run`，传输层可达，而 `HSH3Made.ahead_not_in_domain` 证明它不在合规域里）。来源标注绑定到具体响应用 `HXMade3.wire_blind`，真实存在另一条请求的对照是 `HSH3Made.mix_other_request`。另外「生成之前读过」不是投影的函数（`HSH3Made.grounded_not_from_wire`），冻结提取的时序条件则是。
 
 <!-- entry results-proved 2058 -->
 ### 提前宣告完整就是失步：`HSH3Early.declare_short_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_not_core`
@@ -2146,7 +2146,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
 <!-- entry roadmap-done 2720 -->
-- HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）。
+- HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 
 <!-- entry roadmap-done 2708 -->
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
@@ -2673,7 +2673,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
 
 <!-- entry limitations-scope 4110 -->
-- **HS673 之后仍缺的几项**：**尚未证明冻结 SD 2.0 的五项核心本身有缺陷**，证到的是「投影不足以看出来源」——存在两条 G10 执行，投影相同、来源不同而提取出的事实相同。要严格证明「当前投影不足以判定这类事务失步」，还需要一个不只依赖投影的独立失步判定，并证它在这两条执行上取不同值；SD 2.0 一侧还没有这样的定义，所以这一步未做，冻结定义按用户裁决保持不变（`TRConn3.Unasked_at` 与五项核心一字未动）。**`HSH3Made.ahead_c` 只证到传输层可达**（`HFXH3Free.XRun`），没有证 `HSH3Fit.H3Fit` 的域内义务，所以它不是「流已存在但尚无请求字节到达的提前响应」的合规见证——那一格按用户裁决是**有条件允许、具体见证 OPEN**。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
+- **HS673 之后仍缺的几项**：**尚未证明冻结 SD 2.0 的五项核心本身有缺陷**，证到的是「投影不足以看出来源」——存在两条 G10 执行，投影相同、来源不同而提取出的事实相同。要严格证明「当前投影不足以判定这类事务失步」，还需要一个不只依赖投影的独立失步判定，并证它在这两条执行上取不同值；SD 2.0 一侧还没有这样的定义，所以这一步未做，冻结定义按用户裁决保持不变（`TRConn3.Unasked_at` 与五项核心一字未动）。**`HSH3Made.ahead_c` 已被证明不在合规域**（`HSH3Made.ahead_not_in_domain`，F370），所以它是传输层对照见证，不是「流已存在但尚无请求字节到达的提前响应」的合规见证，也不能当合规域的反例——那一格按用户裁决是**有条件允许、具体见证 OPEN**。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 4098 -->
 - **HS672 之后仍缺的几项**：判出的是**这一条**提前声明（`HSH3Safe.part_early`）的失步，一般形式 `HSH3Early.declare_short_desync` 还带着「读方切出的消息短于写方的消息」这一前提，**哪些域内执行一定满足它没有证**，所以「任意域内执行里的任意提前声明都失步」仍未证。这是 **SD 2.0 定义下的失步判定，不是规范违反判定**：没有说提前声明违反了 HTTP/3 的哪条义务，`HFXH3End.CStep` 的 `CS_done` 只要求存活。F363 第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，线索是 `HFXH3End.end_grounds`、`HFXH3End.drained_step` 与读取单元非空性）未做，所以 `HSH3Safe.verdict_from_domain` 仍要额外给 `Prompted`、`Done_then` 与 `TRConn3.In_turn` 三项。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
@@ -4924,7 +4924,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry theorems-lines 4430 -->
 ### `theories/HSH3Made.v`
 
-`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`。
+`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`、`HSH3Made.ahead_not_in_domain`、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`。
 
 <!-- entry theorems-lines 4418 -->
 ### `theories/HSH3Early.v`

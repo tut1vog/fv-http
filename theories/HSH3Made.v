@@ -6,7 +6,7 @@ From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport 
   HFUri HFH3Fields HFH3Message HFH3Frames HFH3Lifecycle HFH3Examples
   HFH3ControlSettings HFXH3Free HFXH3Units HFXH3Table HFXH3Plays HFXH3Life HFXH3Joint HFXH3Cap
   HFXH3End HFXConform HFXBudget HFXH3JointEx HFXBackH3 HXMade3 HXMade3Ex
-  HSH3Dom HSH3Inst HSH3One HSH3Two HSH3Fit HSH3Once
+  HSH3Dom HSH3Inst HSH3One HSH3Two HSH3Fit HSH3Once HSH3Byte HSH3Src
   HSH3Mix HSH3Cut HSH3Fin HSH3Blk HSH3Msg HSH3Read HSH3Hold HSH3Live HSH3Part HSH3Core HSH3Safe
   HSH3Why HSH3Early TRCommon TRGate TRDesync TRDesyncThree TRExact3 TRConn3 TRUnits TRUnits3.
 Import ListNotations String.StringSyntax.
@@ -60,6 +60,24 @@ Proof.
   - exact ahead_unread.
 Qed.
 
+(** The compliant domain does not hold this execution: moving the read
+    leaves the server delivering the request's decoded fields at event 23,
+    before it reads the HEADERS they came from at event 33, and
+    [HSH3Src.delivery_source] says a compliant execution reads first.  So
+    it is a transport-level witness, and cannot stand as a counterexample
+    for the compliant domain. *)
+Theorem ahead_not_in_domain : ~ exists st c1 b1 d1 e1, H3Fit ahead_t st c1 b1 d1 e1.
+Proof.
+  intros (st & c1 & b1 & d1 & e1 & F).
+  assert (SP : exists sec fs f, ahead_t = firstn 23 ahead_t ++ XDec AtServer (Deliver sec fs f) 0 :: skipn 24 ahead_t
+                                /\ stream sec = 0).
+  { do 3 eexists. split; [vm_compute; reflexivity|vm_compute; reflexivity]. }
+  destruct SP as (sec & fs & f & SP & SS).
+  destruct (delivery_source ahead_t st c1 b1 d1 e1 AtServer (firstn 23 ahead_t) (skipn 24 ahead_t) sec fs f 0 F SP)
+    as (txt & blk & H & _).
+  rewrite SS in H. vm_compute in H. discriminate H.
+Qed.
+
 (** ** F366: the same projection, every source *)
 
 (** [HXMade3.any_labels] puts any source over any connection, so each of
@@ -75,22 +93,65 @@ Proof.
   exists t. split; [exact M|]. split; [exact U|exact K].
 Qed.
 
+Lemma fit_split :
+  fit_c = map CX (firstn 30 fit_t)
+          ++ CX (XSay AtServer 0 rhead (UFrame (FHeaders rblk)) (Some answer))
+          :: (map CX (skipn 31 fit_t) ++ acts fit_acts).
+Proof. vm_compute. reflexivity. Qed.
+
 Theorem read_then_answers (src : option nat) : Named src ->
-  (exists t s, MRun t s /\ under t = fit_c /\ makes t = [src])
+  (exists t s, MRun t s /\ under t = fit_c /\ Source_of t 0 0 src)
   /\ Conn3 fit_c (Answers ((0, false), 0) ((0, true), 0)).
 Proof.
   intros N. split; [|exact fit_answers].
-  destruct fit_is_a_connection as (s & R & _). destruct (any_source_over fit_c s src R N) as (t & M & U & K).
-  exists t, s. split; [exact M|]. split; [exact U|exact K].
+  destruct fit_is_a_connection as (s & R & _).
+  destruct (wire_blind fit_c s 0 rhead (UFrame (FHeaders rblk)) (Some answer)
+              (map CX (firstn 30 fit_t)) (map CX (skipn 31 fit_t) ++ acts fit_acts) src
+              R fit_split eq_refl eq_refl N) as (t & M & U & S).
+  assert (A0 : at_octet 0 (map CX (firstn 30 fit_t)) = 0) by (vm_compute; reflexivity).
+  rewrite A0 in S. exists t, s. split; [exact M|]. split; [exact U|exact S].
 Qed.
 
 Theorem unread_then_stray (src : option nat) : Named src ->
-  (exists t s, MRun t s /\ under t = ahead_c /\ makes t = [src])
+  (exists t s, MRun t s /\ under t = ahead_c /\ Source_of t 0 0 src)
   /\ Conn3 ahead_c (Stray ((0, false), 0)).
 Proof.
   intros N. split; [|exact ahead_stray].
-  destruct ahead_is_a_run as (s & R & _). destruct (any_source_over ahead_c s src R N) as (t & M & U & K).
-  exists t, s. split; [exact M|]. split; [exact U|exact K].
+  destruct ahead_is_a_run as (s & R & _).
+  destruct (wire_blind ahead_c s 0 rhead (UFrame (FHeaders rblk)) (Some answer)
+              ahead_before (map CX (skipn 30 ahead_t)) src
+              R ahead_split eq_refl eq_refl N) as (t & M & U & S).
+  assert (A0 : at_octet 0 ahead_before = 0) by (vm_compute; reflexivity).
+  rewrite A0 in S. exists t, s. split; [exact M|]. split; [exact U|exact S].
+Qed.
+
+(** ** A real second request, not just a legal stream number
+
+    On [HSH3Core.fit_c] there is no request on stream 4 at all:
+    [HXMade3.Named (Some 4)] says only that 4 is a legal request-stream
+    number, so the label there is "a source label naming another request
+    stream", not "another request".  HS663's two-stream execution has the
+    other request for real, and the server had read a frame of it before
+    it began the response on stream 0. *)
+Lemma mix_split : exists txt u fs,
+  mix_c = map CX (firstn 40 mix_t) ++ CX (XSay AtServer 0 txt u fs)
+          :: (map CX (skipn 41 mix_t) ++ acts mix_acts)
+  /\ message_frame u = true.
+Proof. do 3 eexists. split; [vm_compute; reflexivity|vm_compute; reflexivity]. Qed.
+
+Theorem mix_other_request (src : option nat) : Named src ->
+  Heard_of 4 (map CX (firstn 40 mix_t))
+  /\ (exists t s, MRun t s /\ under t = mix_c /\ Source_of t 0 0 src)
+  /\ Conn3 mix_c (Answers ((0, false), 0) ((0, true), 0)).
+Proof.
+  intros N. split.
+  - eexists. split; [vm_compute; left; reflexivity|vm_compute; reflexivity].
+  - split; [|exact mix_answers_zero].
+    destruct mix_is_a_connection as (s & R & _). destruct mix_split as (txt & u & fs & SP & MF).
+    destruct (wire_blind mix_c s 0 txt u fs (map CX (firstn 40 mix_t))
+                (map CX (skipn 41 mix_t) ++ acts mix_acts) src R SP eq_refl MF N) as (t & M & U & S).
+    assert (A0 : at_octet 0 (map CX (firstn 40 mix_t)) = 0) by (vm_compute; reflexivity).
+    rewrite A0 in S. exists t, s. split; [exact M|]. split; [exact U|exact S].
 Qed.
 
 (** ** F365: written before, made before *)
@@ -133,3 +194,5 @@ Proof.
   - exact (exact_no_desync c s R FF (conn3_core c s R Sd P T) D).
   - exact (no_unsourced c s R Sd D).
 Qed.
+
+
