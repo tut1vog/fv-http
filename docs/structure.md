@@ -1055,6 +1055,15 @@
 | `theories/TRSides.v` | SD-2.1-B：HTTP/1.1、HTTP/2、HTTP/3 的带来源执行，作为代理的任一侧 |
 | `theories/TRPass.v` | SD-2.1-B：HF 的 HTTP/1.1 代理执行加上来源与取材；实现方要证明的义务 |
 | `theories/TRPassEx.v` | SD-2.1-B：每条连接事件相同的六种代理执行及其裁决 |
+| `theories/TRLink.v` | SD-2.1-C：任意两种连接之间带来源与取材的代理执行；核心与失步等价、来源完整性、前缀保持 |
+| `theories/TRLinks.v` | SD-2.1-C：HTTP/1.1、HTTP/2、HTTP/3 作为 `TRLink` 的连接，九种组合 |
+| `theories/TRLinkEx.v` | SD-2.1-C：七种代理执行及其裁决，对任意两种连接构造 |
+| `theories/TRLinkNine.v` | SD-2.1-C：三种版本的样本连接，九种组合上的七种执行 |
+| `theories/TRLinkOld.v` | SD-2.1-C：与冻结的 SD 2.0 裁决相同的条件 |
+| `theories/TRLinkHist.v` | SD-2.1-C：历史失步与对照加上来源之后的裁决 |
+| `theories/TRLinkFree.v` | SD-2.1-C：采用其他规则的 HTTP/1.1 作为代理的一侧 |
+| `theories/TRLinkNeed.v` | SD-2.1-C：五项核心各自的必要性，带逐八位组来源 |
+| `theories/TRLinkDuty.v` | SD-2.1-C：实现方的义务，按区间登记来源，授权作为输入 |
 | `theories/TRUnitsPair.v` | SD2-F54：经过代理时的无来源消费；HTTP/1.1 与 HTTP/3 的四种组合；代理自己的请求为见证 |
 | `theories/TRBreachCore.v` | 任意两侧的代理执行：核心成立当且仅当没有失步，不要求响应都有对应请求 |
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
