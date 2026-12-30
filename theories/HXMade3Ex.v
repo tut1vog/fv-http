@@ -24,8 +24,10 @@
       of [HXMade3.own_heard] fails.
 
     The header blocks are not decoded here, and neither end is said to go by
-    the protocol.  By [HXMade3.any_labels] the same can be had on any
-    connection on which they do. *)
+    the protocol.  The response has the block of the requests, whose one line
+    is [:method: GET] (entry 17 of the static table), and a response has a
+    [:status]: these executions show that the source is not seen on the
+    connection, and are not of ends that conform. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport HFQpackTable HFQpackSection HFXH3Free HFXBackH3 HXMade3.
 Import ListNotations.

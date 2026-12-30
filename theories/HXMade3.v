@@ -47,7 +47,13 @@
 
     The converse of [own_heard] fails ([HXMade3Ex]).  [Own_stream] and
     [Grounded] are not asked of any execution, and no condition here speaks
-    of safety or of what the RFC allows. *)
+    of safety or of what the RFC allows.
+
+    A source is what the act names, and no more: what the response holds,
+    and what the server decided it by, are not in it.  And since any source
+    can be named, [no_wire_source] is of these executions; that two which go
+    by the whole of the RFC can differ in their sources alone is not
+    proved. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport HFQpackTable HFQpackSection HFXH3Free HFXBackH3.
 From FvHttp Require Export HFXH3End.

@@ -619,7 +619,7 @@
 - 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。
 
 <!-- entry results-main 1507 -->
-- **HF-X 补充：HTTP/3 响应为哪个请求生成（G10，HFX135–HFX139），待评审。** 应 HS671 的要求。原来的 HTTP/3 执行只记录服务器在哪条流上写出了帧，没有记录响应为谁生成。现在生成是单独的事件，来源可以是任一请求，也可以没有（`HXMade3.MRun`），不要求正确。属于差分执行语义，标准语义没有改动：原有执行配上任意来源都在其中（`HXMade3.any_labels`），因此连接上的事件不能确定来源（`HXMade3.no_wire_source`）。有执行说明，某条流的请求什么都没读到时，写在该流上的响应可以是为另一请求生成的，也可以没有来源（`HXMade3Ex.ahead_all`）；读到过也不表示响应是为它生成的（`HXMade3Ex.both_all`）。
+- **HF-X 补充：HTTP/3 响应为哪个请求生成（G10，HFX135–HFX139），已评审。** 应 HS671 的要求。原来的 HTTP/3 执行只记录服务器在哪条流上写出了帧，没有记录响应为谁生成。现在生成是单独的事件，来源可以是任一请求，也可以没有（`HXMade3.MRun`），不要求正确。属于差分执行语义，标准语义没有改动：原有执行配上任意来源都在其中（`HXMade3.any_labels`），因此在这个执行域中，连接上的事件不能确定来源（`HXMade3.no_wire_source`）。有执行说明，某条流的请求什么都没读到时，写在该流上的响应可以是为另一请求生成的，也可以没有来源（`HXMade3Ex.ahead_all`）；读到过也不表示响应是为它生成的（`HXMade3Ex.both_all`）。
 
 <!-- entry results-proved 1707 -->
 - HF-X 补充 G10：HTTP/3 执行加上响应的生成来源，对 `HFXH3End.CRun` 双向保守（`HXMade3.under_run`、`HXMade3.any_labels`）；写出的每一帧恰有一个来源，且在写出之前已确定（`HXMade3.every_source`、`HXMade3.one_source`、`HXMade3.made_before`）；读取与来源互不推导的执行可达（`HXMade3Ex.ahead_all`、`HXMade3Ex.both_all`）。全部不含公理。
@@ -639,10 +639,10 @@
 | `HXMade3Ex.ahead_all`、`HXMade3Ex.both_all` | 同一连接事件下三种来源都可达 | 实例 |
 
 <!-- entry limitations-scope 3794 -->
-- **HTTP/3 响应的生成来源（HF-X 补充 G10）**：只涉及一条连接上服务器在请求流写出的 HEADERS 与 DATA 帧，没有推送，也没有与代理响应的来源（`BGive`（`theories/HFXBack.v`））合并。来源是执行给出的事实，不能由流号或读取时序推出。没有打开流的事件，不能讨论客户端收到尚未创建的流时的处理。某条流的请求什么都没读到就作答，在 RFC 9114 下是否允许仍为不定。
+- **HTTP/3 响应的生成来源（HF-X 补充 G10）**：只涉及一条连接上服务器在请求流写出的 HEADERS 与 DATA 帧，没有推送，也没有与代理响应的来源（`BGive`（`theories/HFXBack.v`））合并。来源是执行给出的事实，不能由流号或读取时序推出。来源只是登记，不表示响应的内容由该请求决定。没有创建流的事件，不区分流是否已创建。请求流已创建、尚无请求字节到达就作答，裁决为有条件允许的规范解释；`HXMade3Ex` 的执行是否合规仍为 OPEN，其中的响应使用了请求的字段区段，不能直接作为合规见证。没有证明在 RFC 合规域中来源仍不可恢复。
 
 <!-- entry roadmap-done 2307 -->
-| HF-X 补充：HTTP/3 响应为哪个请求生成（G10，HS671，HFX135–HFX139），待评审 | 生成成为单独的事件，来源可以是任一请求或无；对原执行双向保守；读取、来源、流号三个事实分开 | [`hf-x-g10.md`](hf-x-g10.md) |
+| HF-X 补充：HTTP/3 响应为哪个请求生成（G10，HS671，HFX135–HFX139），已评审 | 生成成为单独的事件，来源可以是任一请求或无；对原执行双向保守；读取、来源、流号三个事实分开 | [`hf-x-g10.md`](hf-x-g10.md) |
 
 <!-- entry architecture-relations 7367 -->
 | HTTP/3 连接执行 → 带生成来源的执行 | 已证：双向保守；连接事件不能确定来源 | `theories/HXMade3.v`、`theories/HXMade3Ex.v` | HS671 改用来源事实由 HS 承担 |
