@@ -173,6 +173,10 @@ Qed.
 End FITS.
 
 (** ** Of an intermediary *)
+(** What it is to be right in, where [n] octets for its client are written. *)
+Record Rightly {Y : Type} (F : nat -> cfact -> Prop) (n : nat) (ds : nat -> option (list (nat * (Y * nat)))) (o : nat -> option (Origin nat)) : Prop := mkRightly {
+  rt_took : forall p, p < n -> exists l, ds p = Some l /\ forall u y q, In (u, (y, q)) l -> u = 0 /\ exists k i m a z g fin, In_put F Down k i p /\ F k (Source i 0 m) /\ F k (Got (Line (Up 0) ToClient) m a z g fin) /\ a <= q < z;
+  rt_sent : forall k j a z, F k (Put (Line (Up 0) ToServer) j a z Complete true) -> exists i k', o j = Some (ClientRequest i) /\ F k' (Behalf 0 j i) /\ exists k2 x y, F k2 (Put from_client i x y Complete true) }.
 Section ONE.
 Variables A B : engine.
 Hypotheses (LA : Lawful A) (LB : Lawful B).
@@ -186,11 +190,7 @@ Hypothesis Cut_made : forall x p, ~ Is_made (g_side A w1) x p.
 Hypothesis Cut_asked : forall i, Is_asked (g_side A (w1 ++ w2)) i -> Is_asked (g_side A w1) i.
 Hypothesis Al : forall x p, p < nu -> g_came B tu x p.
 Variables (ds : nat -> option (list (nat * (g_X B * nat)))) (o : nat -> option (Origin nat)).
-(** What the intermediary is to be right in. *)
-Record Rightly : Prop := mkRightly {
-  rt_took : forall p, p < nd -> exists l, ds p = Some l /\ forall u y q, In (u, (y, q)) l -> u = 0 /\ exists k i m a z g fin, In_put F Down k i p /\ F k (Source i 0 m) /\ F k (Got (Line (Up 0) ToClient) m a z g fin) /\ a <= q < z;
-  rt_sent : forall k j a z, F k (Put (Line (Up 0) ToServer) j a z Complete true) -> exists i k', o j = Some (ClientRequest i) /\ F k' (Behalf 0 j i) /\ exists k2 x y, F k2 (Put from_client i x y Complete true) }.
-Hypothesis Rt : Rightly.
+Hypothesis Rt : Rightly F nd ds o.
 Definition one_link : list (jev A B) := two A B (fun _ => ds) o w1 tu w2.
 
 Lemma asks_f g c t n j : Fits F g c t n -> Is_asked (g_side g t) j <-> exists k a z, F k (Put (Line c ToServer) j a z Complete true).
@@ -204,12 +204,12 @@ Proof.
 Qed.
 Lemma cut_came x p l u y q : Is_made (g_side A (w1 ++ w2)) x p -> ds p = Some l -> In (u, (y, q)) l -> u = 0 /\ g_came B tu y q.
 Proof.
-  intros Md E I. apply (ft_made _ _ _ _ _ Qd) in Md. destruct (rt_took Rt p Md) as (l' & E' & H). rewrite E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i & m & a & z & g & fin & _ & _ & G & Q). split; [reflexivity|]. apply Al.
+  intros Md E I. apply (ft_made _ _ _ _ _ Qd) in Md. destruct (rt_took _ _ _ _ Rt p Md) as (l' & E' & H). rewrite E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i & m & a & z & g & fin & _ & _ & G & Q). split; [reflexivity|]. apply Al.
   destruct (li_got _ L _ _ _ _ _ _ _ G) as [(X0 & _)|(z' & g' & _ & _ & Wr & _)]; [discriminate X0|]. assert (z <= nu) by (apply (ft_wrote _ _ _ _ _ Qu); eauto). lia.
 Qed.
 Lemma cut_for j i : Is_asked (g_side B tu) j -> o j = Some (ClientRequest i) -> Is_asked (g_side A (w1 ++ w2)) i.
 Proof.
-  intros H E. apply (asks_f _ _ _ _ _ Qu) in H as (k & a & z & P). destruct (rt_sent Rt _ _ _ _ P) as (i' & k' & E' & _ & P2). rewrite E in E'. injection E' as <-. exact (proj2 (asks_f _ _ _ _ _ Qd) P2).
+  intros H E. apply (asks_f _ _ _ _ _ Qu) in H as (k & a & z & P). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P) as (i' & k' & E' & _ & P2). rewrite E in E'. injection E' as <-. exact (proj2 (asks_f _ _ _ _ _ Qd) P2).
 Qed.
 Local Abbreviation Ra := (ft_run _ _ _ _ _ Qd).
 Local Abbreviation Rb := (ft_run _ _ _ _ _ Qu).
@@ -226,8 +226,8 @@ Proof. rewrite <- (asks_f _ _ _ _ j Qu). exact (two_sent A B LA LB (fun _ => ds)
 Theorem one_record : On_record A B one_link.
 Proof.
   split.
-  - intros x p H. apply one_rec in H as (Lp & E). destruct (rt_took Rt p Lp) as (l & E' & _). congruence.
-  - intros c j H. apply one_sent in H as (_ & (k & a & z & P) & E). destruct (rt_sent Rt _ _ _ _ P) as (i & k' & E' & _). congruence.
+  - intros x p H. apply one_rec in H as (Lp & E). destruct (rt_took _ _ _ _ Rt p Lp) as (l & E' & _). congruence.
+  - intros c j H. apply one_sent in H as (_ & (k & a & z & P) & E). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P) as (i & k' & E' & _). congruence.
 Qed.
 Hypothesis Gb : g_good B [].
 Lemma one_goods : Goods A B one_link.
@@ -240,12 +240,12 @@ Proof.
   - apply (ft_quiet _ _ _ _ _ Qu). destruct c as [|c]; [rewrite one_up in D; exact D|]. rewrite one_later in D. assert (Rt0 : g_run B ([] ++ tu)) by exact Rb.
     exact (side_stays _ _ (g_grows _ LB [] tu Rt0) (g_fair _ LB [] (g_here _ LB) Gb) (g_fair _ LB tu Rt0 (ft_good _ _ _ _ _ Qu)) (g_desync_stays _ LB [] tu Rt0 (ft_good _ _ _ _ _ Qu)) D).
   - destruct D as (x & p & q & i & c & y & p' & Fo & As & (l & Rl & I) & W). rewrite one_dn in Fo, As.
-    apply one_rec in Rl as (Lp & E). destruct (rt_took Rt p Lp) as (l' & E' & H). rewrite <- E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i1 & m & a & z & g & fin & I1 & So & G & Q). rewrite one_up in W.
+    apply one_rec in Rl as (Lp & E). destruct (rt_took _ _ _ _ Rt p Lp) as (l' & E' & H). rewrite <- E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i1 & m & a & z & g & fin & I1 & So & G & Q). rewrite one_up in W.
     destruct (made_asked _ _ _ _ _ _ _ _ Qd Fo As) as (k3 & i3 & I3 & A3). assert (i3 = i1) as -> by exact (in_one _ Down L _ _ _ _ _ I3 I1).
     assert (Im : exists k', In_put F (Up 0) k' m p'). { destruct (li_got _ L _ _ _ _ _ _ _ G) as [(X0 & _)|(z' & g' & P & Le & _)]; [discriminate X0|]. exists k. do 4 eexists. split; [exact P|]. lia. }
     destruct Im as (k6 & Im). destruct W as [Z|(q1 & j1 & o1 & Fo1 & As1 & Sn & Ne)]; [exact (ft_none _ _ _ _ _ Qu _ _ Z)|].
     destruct (made_asked _ _ _ _ _ _ _ _ Qu Fo1 As1) as (k7 & i7 & I7 & A7). assert (i7 = m) as -> by exact (in_one _ (Up 0) L _ _ _ _ _ I7 Im).
-    unfold snt_ in Sn. apply one_sent in Sn as (_ & (k8 & a8 & z8 & P8) & Eo). destruct (rt_sent Rt _ _ _ _ P8) as (i9 & k9 & E9 & B9 & _). rewrite E9 in Eo. injection Eo as ->. apply Ne. f_equal. exact (li_chain _ L _ _ _ _ _ _ _ _ _ _ So A7 B9 A3).
+    unfold snt_ in Sn. apply one_sent in Sn as (_ & (k8 & a8 & z8 & P8) & Eo). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P8) as (i9 & k9 & E9 & B9 & _). rewrite E9 in Eo. injection Eo as ->. apply Ne. f_equal. exact (li_chain _ L _ _ _ _ _ _ _ _ _ _ So A7 B9 A3).
 Qed.
 Theorem one_core : Core (Link_facts A B one_link).
 Proof. exact (proj2 (link_exact A B LA LB _ one_run one_goods) one_quiet). Qed.
