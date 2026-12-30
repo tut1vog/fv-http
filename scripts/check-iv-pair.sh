@@ -24,6 +24,8 @@
 #   client before them;
 # - IV-XX (docs/iv-xx.md): a connection at any moment, and two connections as
 #   one execution of TRLink, with no implementation named (PartConn, PartLink);
+# - IV-XXI (docs/iv-xxi.md): what each octet was taken from is said without the
+#   record: its definition uses nothing of the files that make the record;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -107,6 +109,10 @@ uses Expressed "$hap" 'TRLinks\.pledge1' "From IVPair Require OverHops." \
 uses Parts "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require PartLink." \
   IVPair.PartRun.partly_run IVPair.PartSeen.part_quiet IVPair.PartFull.full_quiet IVPair.PartLink.one_run IVPair.PartLink.one_quiet IVPair.PartLink.one_source
 uses PartProof "$hap" 'TRLinks\.pledge1' "From IVPair Require PartWit." IVPair.PartWhole.ngx_link IVPair.PartWhole.ngx_link_part IVPair.PartWit.part_two
+uses Sources "$hap|ConnDrawn|WholeLinks|PartWhole|LinkRun|TRLink|TRLinks|HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxProxy\.decide_head' "From IVPair Require TakenFrom." IVPair.TakenFrom.wrote
+uses OneRow "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'NgxProxy\.up_frame' "From IVPair Require SameHead." IVPair.SameHead.px_framed IVPair.SameHead.wrote_row
+uses TakenProof "$hap" 'TakenLink\.real_took' "From IVPair Require TakenWit." \
+  IVPair.TakenLink.ngx_registers IVPair.TakenLink.ngx_registers_part IVPair.SameInstance.same_instance IVPair.TakenWit.taken_two
 uses Stood "NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require RefusedStood." IVPair.RefusedStood.stood
 uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedStood." \
   IVPair.RefusedStood.all_safe IVPair.RefusedStood.page_made IVPair.RefusedStood.page_checked IVPair.RefusedStood.stood_adds
