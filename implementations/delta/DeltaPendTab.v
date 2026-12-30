@@ -10,7 +10,7 @@
 
     - [Sound_w], [On_w]: the two conditions.  In [On_w] a request under way
       either stays, with no fewer octets, or has got its end; one that was
-      given up stays so.
+      given up stays so, and no octet of it is made any more.
     - [asked_up]: what is said of a request at one moment holds of it at a
       later one, with no fewer octets.
     - [table_laid_g]: they give [DeltaPend.Laid_g].
@@ -37,8 +37,20 @@ Record Sound_w (t : tab) (w : way) : Prop := mkSoundW {
 Record On_w (t : tab) (w : way) (t' : tab) (w' : way) : Prop := mkOnW {
   ow_t : On (trim t) (trim t');
   ow_z : forall c, length (a_z t c) <= length (a_z t' c);
-  ow_w : forall c m u, w c = Some (m, u) -> length (a_us t' c) = length (a_us t c) /\ (exists m' u', w' c = Some (m', u') /\ m <= m' /\ (u = true -> u' = true)) \/
+  ow_w : forall c m u, w c = Some (m, u) -> length (a_us t' c) = length (a_us t c) /\ (exists m' u', w' c = Some (m', u') /\ m <= m' /\ (u = true -> u' = true /\ m' = m)) \/
     u = false /\ exists x, nth_error (a_us t' c) (length (a_us t c)) = Some x /\ m <= length x }.
+
+Theorem on_w_refl t w : On_w t w t w.
+Proof. constructor; [apply on_refl|intros c; apply le_n|]. intros c m u E. left. split; [reflexivity|]. exists m, u. auto. Qed.
+Theorem on_w_trans t w t' w' t'' w'' : On_w t w t' w' -> On_w t' w' t'' w'' -> On_w t w t'' w''.
+Proof.
+  intros [A1 A2 A3] [B1 B2 B3]. constructor; [exact (on_trans _ _ _ A1 B1)|intros c; exact (Nat.le_trans _ _ _ (A2 c) (B2 c))|].
+  intros c m u E. destruct (A3 c m u E) as [(L & m1 & u1 & E1 & Lm & U)|(U & x & Ex & Lx)].
+  - destruct (B3 c m1 u1 E1) as [(L' & m2 & u2 & E2 & Lm' & U')|(U' & x & Ex & Lx)].
+    + left. split; [congruence|]. exists m2, u2. split; [exact E2|]. split; [lia|]. intros Q. destruct (U Q) as (Q1 & ->). destruct (U' Q1) as (Q2 & ->). auto.
+    + right. split; [destruct u; [destruct (U eq_refl); congruence|reflexivity]|]. exists x. rewrite <- L. split; [exact Ex|lia].
+  - right. split; [exact U|]. destruct (front_nth _ _ _ _ (on_us _ _ B1 c) Ex) as (y & Ey & Ly). exists y. split; [exact Ey|]. unfold bytes in *. lia.
+Qed.
 
 Section LAID.
 Variables (T : nat -> tab) (W : nat -> way) (M : nat) (Dec : nat -> cause -> Prop).
@@ -103,6 +115,14 @@ Proof.
     + destruct (part_last _ _ _ _ _ _ _ _ _ B A) as (N & [(_ & _ & Q & _)|(X & Y & _)]); [discriminate Q|]. split; [exact N|]. right. left. auto.
   - destruct (part_last _ _ _ _ _ _ _ _ _ A A) as (N & _). split; [exact N|]. destruct (part_last _ _ _ _ _ _ _ _ _ A B) as (_ & [(X & Y & Q & Z)|(X & Y & _)]); [left; auto|right; right; auto].
 Qed.
+(** From the moment it is given up: the same request, the same octets, at each
+    later moment; what is sent may still grow, up to them. *)
+Theorem up_rests k k' c m : k <= k' -> k' <= M -> W k c = Some (m, true) -> W k' c = Some (m, true) /\ length (a_us (T k') c) = length (a_us (T k) c) /\ base (T k') c = base (T k) c /\ length (a_z (T k) c) <= length (a_z (T k') c) <= base (T k) c + m.
+Proof.
+  intros L L' E. pose proof (Gr k k' L L') as Q. destruct (ow_w _ _ _ _ Q c m true E) as [(Eu & m' & u' & E' & _ & X)|(X & _)]; [|discriminate X]. destruct (X eq_refl) as (-> & ->).
+  split; [exact E'|]. split; [exact Eu|]. pose proof (same_base _ _ Eu (front_at _ _ _ (on_us _ _ (ow_t _ _ _ _ Q) c) (le_n _))) as B. split; [symmetry; exact B|]. split; [exact (ow_z _ _ _ _ Q c)|].
+  pose proof (sw_z _ _ (So k' L') c) as Z. rewrite E' in Z. unfold base in *. rewrite B. exact (proj2 Z).
+Qed.
 Lemma ask_le k c i a m b : Ask_ G k c i a m b -> k <= M. Proof. intros [O|u U]; [exact (proj1 O)|exact (proj1 U)]. Qed.
 
 Theorem table_laid_g : Laid_g G M.
@@ -147,4 +167,10 @@ Proof.
     + left. exists p, i, a, t, fin. split; [apply aside; [exact I|exact X]|exact R].
     + right. exists g. split; [exact X|]. split; [apply aside; [exact I|exact Y]|exact R].
 Qed.
+(** Taken, sent, made, decided: a run has one text sent at a moment, so
+    nothing need be said of which one. *)
+Theorem places (Pt : nat -> conn -> dir -> nat -> nat -> nat -> Prop) :
+  (forall k c i a z, Pt k c ToServer i a z -> exists m b s, Ask_ G k c i a m b /\ old G k (FSent c ToServer s) /\ a < z <= a + m /\ z <= length s) ->
+  forall k c i a m b y, k <= M -> Ask_ G k c i a m b -> Pt k c ToServer i a y -> y <= length (a_z (T k) c) /\ y <= a + m /\ (b = false -> length (a_z (T k) c) <= a + m) /\ forall k' n, old G k' (FPut c i a n) -> m <= n.
+Proof. intros Ask k c i a m b y Lk A P. apply (four_places G M Pt table_laid_g Ask k c i a m b y (a_z (T k) c)); auto; [intros z' Z; apply sent_g in Z as (_ & ->); reflexivity|apply sent_g; auto]. Qed.
 End LAID.

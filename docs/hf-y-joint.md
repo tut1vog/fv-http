@@ -1,6 +1,6 @@
 # HF-Y 联合验收报告
 
-开工基线 `a7e180907a1039f09eb8198729e8e82bb03a570f`，接续 [#1042](https://github.com/tut1vog/fv-http/pull/1042) 的 `e60a34aea365ee93bac5b618c43a07b887d44888`。复查 main 至 `a1edd0afaac4f297c7a4bf59b88f0b77ee130cbf`。#1014、#1016、#1017 见[前次记录](hf-y-entry.md)，#1021 的代理正文计数结果属于 IV-XV，本文的实现桥仍使用 IV949 和 DELTA46。未导入开放场景分支。以本次累计 PR 的 head 和该提交的检查记录为准。
+开工基线 `a7e180907a1039f09eb8198729e8e82bb03a570f`，接续 [#1042](https://github.com/tut1vog/fv-http/pull/1042) 的 `e60a34aea365ee93bac5b618c43a07b887d44888`。复查 main 至 `c629cc412921065735d8bf284219b76ad9b1c97b`。#1014、#1016、#1017 见[前次记录](hf-y-entry.md)，#1021 的代理正文计数结果属于 IV-XV，本文的实现桥仍使用 IV949 和 DELTA46。复查 #1027 的分块转发证明，IV949 桥不依赖其新模拟。#1015、#1020 合入后直接引用 HSD。未导入开放场景分支。以本次累计 PR 的 head 和该提交的检查记录为准。
 
 ## 交叉评审
 
@@ -54,6 +54,8 @@
 |H1 代理 Should|proxy 恢复下游 CompliantXRun、上游严格字节和每个最终响应的请求头依据|固定两跳配置、转发与 Expect 契约|任意逐跳改写、缓存|
 |H2 到 H1 网关 Must|gateway 恢复 PRun、上游选取与前端交付，two_links 检查两个相同响应分别出现在连接 0、1 的事件 16、24|固定转换器和登记源 7，许可至事件 25 前|完整跨版本转换、任意动态表和错误恢复|
 |H1 空闲 408 Should|HY408Joint.timed 在同一生成位置查时间、队列、读前输入与字段，分支保留已用及仅收到|时钟、错误解释格式和 UA 配置见 [408 报告](hf-y-408.md)|其他业务字段、无关方法和未选角色|
+
+`HYInterpret.interpretation` 直接检查 HSDInterp.Base、ServerIdled 与 ClientStrict。对任意等级和两端选择，修订后已使用的 408 与 TRNeed.stray_ 的 Admit 相同，亦与 HY408Joint.entry 在修订执行上等价。旧执行仍因 HY408Audit.old_fields 不满足新增字段条件。`zero_interpretation` 对三个零输入选择恢复相同的 AdmitZ。仅收到时，ZFirst、ZAny 都允许第 0 项，ZNone 排除，客户端尚未使用。以上等价限于指定执行。
 
 `accepted_wrong` 给出真实网关错绑及直接 H3 错源，证明以上入口不蕴含安全。对代理和网关不复用直连凭证。`cannot_borrow`、`two_links` 和 `expired` 分别排除错键、错连接、过期与错误提供者。
 

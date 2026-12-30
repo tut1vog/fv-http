@@ -24,7 +24,7 @@
 |HFY18|任意联合 Idled 前未读为空，任意合法间隔可重算生成前输入|HYBlank.all_idle、HYIdle.recover_idle、HYIdleStep.at_generation|HY408Run.local_blank、HYIdle.blanks、HY408Run.two_times、HYIdleStep.nonquiet|严格客户端，空行仅本地可达|已通过|
 |HFY19|修订 GET 在两端宽松时且仅此时使用通过；仅收到只需服务器宽松|HY408Joint.timed、HY408Joint.shutdown、HY408Audit.changed|HY408Audit.old_fields、HY408Joint.late_fields、HY408Run.timer|已登记时钟、错误语义解码契约、媒体和 UA 配置|已通过|
 |HFY20|严格字节等价于完全接受，合法 gzip 加分块仍被严格域拒绝|HYSend.character、HYSend.ows、HYSend.chunks、HYGzip.separation|HYSend.cases、HYSend.same_chunks、HYGzip.genuine、HYSend.framing_only|含 CRC 和长度的单存储块子域|已通过|
-|HFY21|原 408 在新增字段入口被排除，修订后恢复双宽松|HY408Audit.changed|revised_desync、arrival_alone|固定 HSD 解释场景，未导入开放 PR|已通过|
+|HFY21|原 408 在新增字段入口被排除，修订后恢复双宽松|HY408Audit.changed、HYInterpret.interpretation、HYInterpret.zero_interpretation|revised_desync、arrival_alone|已合入的 HSD 两等级及零输入解释，字段另查|已通过|
 |HFY22|同冻结提取可有不同来源；任意直连执行从决定恢复 Right|HYStream3.same_extraction、HYUse.at_decision|HYUse.use_contrast|固定双流次序，SD 2.1-A 另取实际使用事件|已通过|
 |HFY23|IV949 的任意追加保持请求 0 与正文区间|IVDelta.HYFork.refine|IVDelta.HYFork.fork 复用与关闭|Paced 游标，具体应用调用须另证|已通过|
 |HFY24|DELTA46 存在同状态两种直接后继，保持代理与响应观察|DMJoint.EarlyRun.early_split、DMJoint.EarlyRun.replay_fork|关闭对丢弃读尽|指定 POST，非任意实现模拟|已通过|
