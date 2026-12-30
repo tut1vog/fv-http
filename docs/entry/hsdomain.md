@@ -39,4 +39,10 @@
 <!-- entry theorems-lines 3903 -->
 ### `theories/HSDIdle2.v`
 
-`fine_u`、`why_len`、`late2_text`、`idle2_run`、`idle2_xrun`、`idle2_jrun`、`idle2_no_refusal`、`idle2_both`、`idle2_rfc`、`idle2_desync`、`idle2_desync1`、`idle2_not_core`、`idle2_fields`、`idle2_verdict`。
+`fine_u`、`why_len`、`late2_text`、`idle2_run`、`idle2_xrun`、`idle2_jrun`、`idle2_no_refusal`、`idle2_both`、`idle2_rfc`、`idle2_desync`、`idle2_desync1`、`idle2_not_core`、`idle2_unread`、`idle2_fields`、`idle2_verdict`。
+
+<!-- entry limitations-scope 4053 -->
+- **空闲 408 见证的规范核对（HSD-F05）**：`HSDIdle2.idle2_` 的报文满足复验列出的四项 RFC 9110 义务，但模型没有时刻，Date 的值是否就是响应的生成时间、源站是否有时钟、用户代理是否向用户显示正文都不能在模型内表达；这份核对也不是对全部 SHOULD 的穷举。完整 RFC 合规域上 HTTP/1.1 的两格在用户复验之前仍是 NO 候选。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
+
+<!-- entry roadmap-done 2664 -->
+| HSD-F05：空闲 408 见证的 RFC 合规核对 | 满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（`HSDIdle2`），竞争时序与失步机制不变；两格待用户复验后归档 | [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) |

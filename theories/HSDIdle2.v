@@ -25,14 +25,18 @@
       [HSHccFix.ExecRfc] ([HSDIdle.rfc_path]);
     - [idle2_desync1], [idle2_not_core]: the frozen desync, and the core
       broken;
+    - [idle2_unread]: up to the client's reading ([firstn 6]) there is no
+      desync, as in [TRNeed.unread_fine];
     - [idle2_fields]: the four obligations, read off the messages;
     - [idle2_verdict]: all of it.
 
     What the model can not say: that the [Date] is the time of the
     response, and that the server has a clock.  The value is one of the
-    form RFC 9110 section 5.6.7 asks for. *)
+    form RFC 9110 section 5.6.7 asks for.  Nor is it a theorem that the
+    words of the body explain the error: [idle2_fields] says which bytes
+    they are, and the reader judges. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Sound Response RRole H1Ser RSer HFUri HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFSwitchEx HFXRun HFXInst HFXOctets HFXPairEx QARead QAKeep QARecv QABound TRSettled TREnds TRBook TRSafe TRSurplusEx TRCommon TRHop TRCheck TRDesync TRHistEx HSDOne HSDIdle.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Sound Response RRole H1Ser RSer HFUri HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFSwitchEx HFXRun HFXInst HFXOctets HFXPairEx QARead QAKeep QARecv QABound TRSettled TREnds TRBook TRSafe TRSurplusEx TRCommon TRHop TRCheck TRDesync TRHistEx TRNeed HSDOne HSDIdle.
 From FvHttp Require HSBoth HSHccFix.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax. Local Open Scope string_scope. Local Open Scope list_scope. Local Open Scope nat_scope.
@@ -118,6 +122,16 @@ Proof. apply (proj2 (desync1_is _ _ _)). refine (desync_more _ _ _ idle2_desync)
 Theorem idle2_not_core : ~ Core (Src1 cl2 origin_idle idle2_).
 Proof. intros C. exact (proj1 (one_core _ _ _ _ idle2_xrun) C idle2_desync1). Qed.
 
+(** Before the client reads, nothing is astray: the desync is in the use. *)
+Theorem idle2_unread : ~ Desync (deeds1 (firstn 6 idle2_)).
+Proof.
+  assert (R : exists b, XRun cl2 origin_idle (firstn 6 idle2_) b).
+  { destruct idle2_run as (b & R). change idle2_ with (firstn 6 idle2_ ++ [last idle2_ XcQuiet]) in R.
+    remember (firstn 6 idle2_ ++ [last idle2_ XcQuiet]) as u eqn:Eu. destruct R as [|t0 b0 e0 b' R0 S]; [discriminate Eu|].
+    apply app_inj_tail in Eu as [-> _]. now exists b0. }
+  destruct R as (b & R). apply (fine_none_ _ _ _ _ R). vm_compute. reflexivity.
+Qed.
+
 (** ** The four obligations, on the messages *)
 Theorem idle2_fields :
   In (B "User-Agent", ua_v) (req_fields qu) /\
@@ -132,12 +146,14 @@ Theorem idle2_verdict : exists ss,
   HSBoth.DomBoth cl2 origin_idle (replay idle2_) ss /\
   HSHccFix.ExecRfc cl2 origin_idle (replay idle2_) ss /\
   Desync1 cl2 origin_idle idle2_ /\ ~ Core (Src1 cl2 origin_idle idle2_) /\
+  ~ Desync (deeds1 (firstn 6 idle2_)) /\
   In (B "User-Agent", ua_v) (req_fields qu) /\
   In (B "Date", date_v) (rsp_fields late2_r) /\
-  In (B "Content-Type", ctype_v) (rsp_fields late2_r).
+  In (B "Content-Type", ctype_v) (rsp_fields late2_r) /\
+  rsp_status late2_r = 408 /\ rsp_body late2_r = why_v.
 Proof.
   destruct idle2_both as (ss & D). exists ss.
-  destruct idle2_fields as (U & Dt & Ct & _).
+  destruct idle2_fields as (U & Dt & Ct & St & Bd & _).
   split; [exact idle2_xrun|]. split; [exact D|]. split; [exact (HSBoth.dom_both_rfc _ _ _ _ D)|].
-  split; [exact idle2_desync1|]. split; [exact idle2_not_core|]. auto.
+  split; [exact idle2_desync1|]. split; [exact idle2_not_core|]. split; [exact idle2_unread|]. auto 6.
 Qed.
