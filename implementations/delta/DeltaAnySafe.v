@@ -1,24 +1,26 @@
-(** * IV1035 (file DeltaAnySafe): no desync between HAProxy and nginx, whatever
-      octets the client wrote, while HAProxy accepts them
+(** * IV1037 (file DeltaAnySafe): no desync between HAProxy and nginx, whatever
+      octets the client wrote
 
-    [Accepts h M]: the states [h 0], ..., [h M] of a run in which the client
-    may write any octets.  No list of requests is given, and none is said to
-    be well-formed.  What is asked of each state is in [DeltaAnyState.Here].
+    [Wide h M]: [h 0], ..., [h M] are states of a run in which the client may
+    write any octets, and HAProxy takes its requests or refuses one
+    ([DeltaAnyRefuse.wstep]).  No list of requests is given, and none is said
+    to be well-formed.  What is asked of each state is in
+    [DeltaAnyState.Here]; no part of it is about safety.
 
-    [Any_facts]: what is read of the states, by the tables of DeltaAnyTab.
-    [Halfway_a]: a message of which nginx, or HAProxy, has read a part.
+    [Any_facts]: what is read of the states, by the tables.  What the client
+    meant by its octets is not known, so nothing is said of it: [Any_deeds]
+    has no request that the client put or asked, and [Any_took], [Any_unsent]
+    have none of its octets.  What HAProxy read of them it got, and that is
+    all.  So the result is about
 
-    What the client meant by its octets is not known, so nothing is said of
-    it: [Any_deeds] has no request that the client put or asked, and
-    [Any_took], [Any_unsent] have none of its octets.  What HAProxy read of
-    them it got, and that is all.  So the result is about
-
-    - each request that HAProxy wrote and nginx read,
-    - each response that nginx wrote and HAProxy read,
+    - each request that HAProxy wrote and nginx read;
+    - each response that nginx wrote and HAProxy read;
     - which request HAProxy forwarded for which that it had read, and which
-      response it passed on for which.
+      response it passed on for which;
+    - the response that HAProxy wrote of its own.
 
-    It is not about whether the client meant the same requests.
+    It is not about whether the client meant the same requests, and not about
+    how the client reads the responses.
 
     [any_no_desync]: there is no desync in the sense of SD 2.0.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
@@ -63,7 +65,7 @@ From IVDelta Require Import DeltaPast DeltaShut DeltaSide DeltaSent.
 From IVLife Require Import RplyPart RplyStream.
 From FvHttp Require Import HXWrite HXReply HXPledge HXGrow HXGrowFact HXGrowFrame.
 From IVDelta Require Import DeltaOpen DeltaGrow DeltaFlow DeltaFlowOn.
-From IVDelta Require Import DeltaJoint DeltaFlowJoint DeltaFact DeltaTable DeltaAnyRead DeltaAnyText DeltaAnyLog DeltaAnySpans DeltaAnyState DeltaAnyTab DeltaAnyOn.
+From IVDelta Require Import DeltaJoint DeltaFlowJoint DeltaFact DeltaTable DeltaAnyRead DeltaAnyText DeltaAnyLog DeltaAnySpans DeltaAnyState DeltaAnyTab DeltaAnyOn DeltaAnyHalf DeltaAnyRefuse.
 From IVDelta Require Import DeltaLaid DeltaFactTR DeltaCore DeltaHalf DeltaReuse.
 From FvHttp Require TRCommon TRDesync TRUnits TRTwice TRHistMade.
 
@@ -123,76 +125,59 @@ Local Abbreviation seen t := (HapNums.seen K (s_f K (hs t))).
 
 Local Abbreviation Past w := (forall k, HapDemux.d_st K w <> HapState.MHdr k).
 
-Local Abbreviation line_t := (conn * dir)%type.
 Local Abbreviation wire t := (i_wire (x_i (nx t))).
 
-(** ** A message of which its reader has a part *)
-Inductive Halfway_a (s : str) : conn -> dir -> nat -> nat -> nat -> Prop :=
-| HA_ngx_ask sp : NgxPartial.ngx_ip (x_j (nx (at_t s))) = Some sp -> Halfway_a s Back ToServer (length (j_lives (x_j (nx (at_t s))))) (fst sp) (snd sp)
-| HA_hap_rsp m : reading (hp (at_t s)) = Some m -> 0 < pl_up K (st_p K s) ->
-    Halfway_a s Back ToClient (now_up (hp (at_t s))) (p_pos (hp (at_t s))) (p_pos (hp (at_t s)) + pl_up K (st_p K s)).
-Section ONE.
-Variable t : two_st K.
-Hypotheses (Rn : TRun t) (He : Here t).
-Lemma next_any m : reading (hp t) = Some m -> waits (hp t) <> [] -> exists te, nth_error (E t) (nR t) = Some te /\ t_no te = now_up (hp t) /\ forall rest, done m (t_txt te ++ rest) = Some (length (t_txt te)).
-Proof.
-  intros Rd Nw. destruct (wire_all K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 BRm BRi CRm Xf rp t Rn) as (zw & z3 & W6 & W3). destruct (read_in K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp t Rn He) as (_ & Ps & Lp). destruct (same_ev K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp t Rn He) as (Mt & _).
-  pose proof (any_nlog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp t Rn) as Nl. pose proof (any_elog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp t Rn) as El. destruct (owned _ _ _ _ _ _ _ _ Nl) as (Pp & _).
-  assert (Lr : nR t < length (E t)).
-  { destruct (Nat.lt_ge_cases (nR t) (length (E t))) as [Q|Q]; [exact Q|exfalso]. rewrite firstn_all2 in Ps by exact Q. rewrite W3, W6, !length_app in Ps. apply Nw. unfold waits. apply skipn_all2. lia. }
-  destruct (nth_some _ _ Lr) as (te & Ek). exists te. split; [exact Ek|]. unfold reading in Rd. destruct (p_bcur (hp t)) as [a|] eqn:Eb; [|discriminate Rd]. destruct (HapBack.b_cur (p_back (hp t))) as [st|] eqn:Es; [|discriminate Rd]. destruct (p_res (hp t)) eqn:Rs; [discriminate Rd|]. injection Rd as <-.
-  destruct (pt_back _ _ _ _ _ _ Pp a Eb) as (_ & _ & Nr). rewrite Rs in Nr. pose proof (pt_st _ _ _ _ _ _ Pp st Es) as Lg.
-  assert (Tn : t_no te = now_up (hp t)).
-  { set (k := nR t) in *. rewrite (early_counted _ _ _ _ _ _ _ _ _ _ _ BRm BRi CRm Xf _ _ El k te Ek), <- Nr. unfold finals. rewrite Mt, NgxInterim.put_firstn. generalize (firstn k (E t)) 0. induction l as [|x l IH]; intros b; [reflexivity|]. unfold NgxInterim.tfin in *. cbn [NgxInterim.put filter ev_fin]. destruct (t_fin x); cbn [length]; rewrite <- (IH (b + length (t_txt x))); reflexivity. }
-  split; [exact Tn|]. rewrite <- Tn in Lg. pose proof (answers K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp t Rn He _ te _ Ek Lg) as Tx. cbn [snd] in Tx. intros rest. destruct (t_fin te).
-  - destruct Tx as (r & Ok & -> & Nc). destruct (done_reads1 _ _ _ _ _ (ngx_reads true _ r [] Ok Nc)) as (D & _). exact (proj1 (done_more _ _ _ rest D)).
-  - rewrite Tx. destruct (done_reads100 (meth_of (HapBack.s_h st)) _ _ _ (reads_s100 [])) as (D & _). exact (proj1 (done_more _ _ _ rest D)).
-Qed.
-End ONE.
+Local Abbreviation Whole := (RplyStream.Whole K).
+
+Local Abbreviation line_t := (conn * dir)%type.
+Local Abbreviation wst := (wst K).
+Local Abbreviation base := (base K).
+Local Abbreviation tab_w := (tab_w K B).
+Local Abbreviation wrun := (wrun K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp).
+Local Abbreviation wstep := (wstep K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp).
+Local Abbreviation Here_w := (Here_w K cap B).
 
 (** ** What is read of the states *)
-Definition Any_facts (h : nat -> str) (M k : nat) (f : ifact) : Prop := k <= M /\ TabFact (fun k => tab_of (h k)) (DeltaFlowJoint.Decided K h M) k f.
-Definition any_part (h : nat -> str) (M k : nat) (c : conn) (w : dir) (i a z : nat) : Prop := k <= M /\ Halfway_a (h k) c w i a z.
-Record Accepts (h : nat -> str) (M : nat) : Prop := mkAccepts {
-  ac_start : FRun (h 0); ac_step : forall k, k < M -> FStep (h k) (h (S k));
-  ac_here : forall k, k <= M -> Here (at_t (h k)) }.
+Definition bases (h : nat -> wst) (k : nat) : str := base (h k).
+Definition Any_facts (h : nat -> wst) (M k : nat) (f : ifact) : Prop := k <= M /\ TabFact (fun k => tab_w (h k)) (DeltaFlowJoint.Decided K (bases h) M) k f.
+Definition any_part (h : nat -> wst) (M k : nat) (c : conn) (w : dir) (i a z : nat) : Prop := k <= M /\ Halfway_a K (bases h k) c w i a z.
+Record Wide (h : nat -> wst) (M : nat) : Prop := mkWide {
+  wd_start : wrun (h 0); wd_step : forall k, k < M -> wstep (h k) (h (S k));
+  wd_here : forall k, k <= M -> Here_w (h k) }.
+(** Towards nginx the table is that of the run without the refusal. *)
+Lemma back_same w : a_us (tab_w w) Back = a_us (tab_of (base w)) Back /\ a_z (tab_w w) Back = a_z (tab_of (base w)) Back /\ r_l (tab_w w) Back = r_l (tab_of (base w)) Back /\ r_z (tab_w w) Back = r_z (tab_of (base w)) Back.
+Proof. destruct w; repeat split. Qed.
+Lemma src_more w p m : nth_error (sources K (base w)) p = Some m -> nth_error (t_src (tab_w w)) p = Some m.
+Proof. destruct w as [s|q e out got sh ce]; [auto|]. intros Q. exact (nth_old _ _ _ _ Q). Qed.
 Section HIST.
-Variables (h : nat -> str) (M : nat).
-Hypothesis A : Accepts h M.
-Lemma ac_run k : k <= M -> FRun (h k).
-Proof. induction k as [|k IH]; intros Lk; [exact (ac_start _ _ A)|]. eapply SRS; [apply IH; lia|apply (ac_step _ _ A); lia]. Qed.
+Variables (h : nat -> wst) (M : nat).
+Hypothesis A : Wide h M.
+Lemma wd_run k : k <= M -> wrun (h k).
+Proof. induction k as [|k IH]; intros Lk; [exact (wd_start _ _ A)|]. eapply WRS; [apply IH; lia|apply (wd_step _ _ A); lia]. Qed.
+Lemma wd_on k k' : k <= k' -> k' <= M -> On (tab_w (h k)) (tab_w (h k')).
+Proof.
+  intros L. induction L as [|k' L IH]; intros Lk; [apply on_refl|]. eapply on_trans; [apply IH; lia|].
+  apply (on_w K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp); [apply wd_run; lia|apply (wd_step _ _ A); lia|apply (wd_here _ _ A); lia|apply (wd_here _ _ A); lia].
+Qed.
 Theorem any_laid : Laid (Any_facts h M) M.
 Proof.
   apply table_laid.
-  - intros k Lk. exact (sound_tab K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp (h k) (ac_run k Lk) (ac_here _ _ A k Lk)).
-  - intros k k' L Lk. exact (on_any K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp h M (ac_start _ _ A) (ac_step _ _ A) (ac_here _ _ A) k k' L Lk).
-  - intros p c (E1 & Lm & _). split; [exact Lm|exact E1].
+  - intros k Lk. exact (sound_w K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp (h k) (wd_run k Lk) (wd_here _ _ A k Lk)).
+  - exact wd_on.
+  - intros p c (E1 & Lm & _). split; [exact Lm|exact (src_more _ _ _ E1)].
 Qed.
 Lemma any_ask k c i a z : any_part h M k c ToServer i a z -> exists n s, Any_facts h M k (FPut c i a n) /\ Any_facts h M k (FSent c ToServer s) /\ a < z <= a + n /\ z <= length s.
 Proof.
-  intros (Lk & H). inversion H as [sp Ip|]; subst. pose proof (ac_run k Lk) as R. pose proof (f_trun K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp _ R) as Rt. pose proof (ac_here _ _ A k Lk) as Hk. set (t := at_t (h k)) in *.
-  destruct (asks_are K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp t Rt Hk) as (aa & zg & Fa & Eg & _). pose proof (any_elog K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp t Rt) as El.
-  assert (X : let n := length (j_lives (x_j (nx t))) in n < length (asks_t t) /\ fst sp = fst (HapFwdObs.place (asks_t t) n) /\ fst sp < snd sp /\ snd sp <= snd (HapFwdObs.place (asks_t t) n) /\ snd sp <= length (j_got (x_j (nx t)))) by (eapply ip_place; [..|exact Fa|exact (he_short _ _ _ _ Hk)|exact El|exact Eg|exact (he_going _ _ _ _ Hk)|exact Ip]; eassumption).
-  cbv zeta in X. destruct X as (Lq & F & L1 & L2 & L3). destruct (nth_some _ _ Lq) as (u & Eu). unfold HapFwdObs.place in F, L2. cbn [fst snd] in F, L2. rewrite !DeltaPartial.xlen_us in *. rewrite (at_us_S _ _ _ Eu) in L2.
-  destruct (came_len K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp t Rt) as (C1 & C2). exists (length u), (sent_of K (hs t)). split; [split; [exact Lk|]|split; [split; [exact Lk|]|split; lia]].
-  - apply tput. exists u. split; [exact Eu|]. split; [exact F|]. split; [reflexivity|]. cbn [DeltaAnyTab.tab_of a_z]. fold t. lia.
-  - apply tsent. reflexivity.
+  intros (Lk & H). unfold bases in H. destruct (wrun_ok K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp _ (wd_run k Lk)) as (R & _). destruct (half_ask K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp _ _ _ _ _ R (wd_here _ _ A k Lk) H) as (-> & u & Eu & Ea & Lz & Ls).
+  destruct (back_same (h k)) as (B1 & B2 & _). rewrite <- B1 in Eu, Ea. rewrite <- B2 in Ls. exists (length u), (a_z (tab_w (h k)) Back).
+  split; [split; [exact Lk|]; apply tput; exists u; repeat split; auto; lia|]. split; [split; [exact Lk|]; apply tsent; reflexivity|]. split; assumption.
 Qed.
 Lemma any_rsp k c i a z : any_part h M k c ToClient i a z -> exists s, Any_facts h M k (FSent c ToClient s) /\ a < z <= length s /\
   ((exists p t fin, Any_facts h M k (FGave c p i a t fin) /\ z <= a + length t) \/ exists g, c = Front /\ Any_facts h M k (FGoing g) /\ go_at g = a /\ go_no g = i /\ z <= a + length (go_text g)).
 Proof.
-  intros (Lk & H). inversion H as [|m Rd Lu0]; subst. pose proof (ac_run k Lk) as R. pose proof (f_trun K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp _ R) as Rt. pose proof (ac_here _ _ A k Lk) as Hk. set (p := st_p K (h k)) in *. set (t := pl_t K p) in *.
-  assert (Ap : Ahead K rp [] p) by (eapply ahead; eapply RplyStream.under; exact R). pose proof (ah_up _ _ _ _ Ap) as Lu. pose proof (ah_first _ _ _ _ Ap m Rd) as Lf. fold t in Lu, Lf.
-  assert (Nw : waits (hp t) <> []) by (intros Q; rewrite Q in Lu; cbn in Lu; lia). destruct (next_any t Rt Hk m Rd Nw) as (te & Ek & No & Dn).
-  destruct (wire_all K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 BRm BRi CRm Xf rp t Rt) as (zw & z3 & W6 & W3). destruct (read_in K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp t Rt Hk) as (_ & Ps & Lp).
-  assert (Wx : exists y, waits (hp t) ++ zw ++ z3 = t_txt te ++ y).
-  { exists (NgxInterim.texts (skipn (S (nR t)) (E t))). assert (X : skipn (p_pos (hp t)) (NgxInterim.texts (E t)) = waits (hp t) ++ zw ++ z3) by (rewrite W3, W6, <- app_assoc; unfold waits; apply skipn_less; exact Lp). rewrite <- X, Ps.
-    rewrite <- (firstn_skipn (nR t) (E t)) at 2. rewrite NgxInterim.texts_app, skipn_app, skipn_all, Nat.sub_diag. cbn [app skipn]. rewrite (skipn_nth _ _ _ Ek). reflexivity. }
-  destruct Wx as (y & Wx). assert (Le : pl_up K p <= length (t_txt te)).
-  { destruct (Nat.le_gt_cases (pl_up K p) (length (t_txt te))) as [Q|Q]; [exact Q|exfalso]. destruct (DeltaReply.front_of cap _ _ _ _ (pred (pl_up K p)) Wx ltac:(lia)) as (r & Fr). rewrite Fr, Dn in Lf. discriminate Lf. }
-  assert (Lw : length (p_in (hp t)) <= length (wire t)) by (rewrite W6, length_app; lia). assert (Lz : p_pos (hp t) + pl_up K p <= length (p_in (hp t))) by (unfold waits in Lu; rewrite length_skipn in Lu; lia).
-  exists (wire t). split; [split; [exact Lk|]; apply tsent; reflexivity|]. split; [lia|]. left. exists (nR t), (t_txt te), (t_fin te). split; [|lia]. split; [exact Lk|]. apply tgave. cbn [DeltaAnyTab.tab_of r_l]. fold p t. split; [rewrite <- No; exact (up_nth K (h k) _ _ Ek)|].
-  assert (Tx : txs (up_items t) = map t_txt (E t)) by exact (up_texts K (h k)). rewrite Tx, Ps. unfold at_us, NgxInterim.texts. rewrite firstn_map. reflexivity.
+  intros (Lk & H). unfold bases in H. destruct (wrun_ok K Kq C kf cap IR BR CR V Call Disp PCall KR Expects Cl B K0 rp _ (wd_run k Lk)) as (R & _). destruct (half_rsp K Kok Kq C kf cap OK QOK IO HR HM Hcap IR BR CR on V Call Disp PCall KR Expects Cl B K0 IRm BRm BRi CRm Xf CS rp _ _ _ _ _ R (wd_here _ _ A k Lk) H) as (-> & p & t & fin & Et & Ea & (Lz & Lt) & Ls).
+  destruct (back_same (h k)) as (_ & _ & B1 & B2). rewrite <- B1 in Et, Ea. rewrite <- B2 in Ls. exists (r_z (tab_w (h k)) Back).
+  split; [split; [exact Lk|]; apply tsent; reflexivity|]. split; [split; assumption|]. left. exists p, t, fin. split; [|exact Lt]. split; [exact Lk|]. apply tgave. split; assumption.
 Qed.
 
 (** ** What the programs did, and what is not said of the client *)
