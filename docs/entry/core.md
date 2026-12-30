@@ -178,7 +178,7 @@
 | O9 | 各实现的 profile 覆盖真实行为 | 函数模型有全称精化（L3），代码证明只到第 4 节所列部分；闭源实现只能得到候选 profile（`UpperEvidence.consistency_not_coverage`）。PS-I 把它写成条件分帧定理的显式前提 `PSH1.Covered`：分帧结论只对被覆盖的读方成立，而 PS-I 不对任何实现证明覆盖（[`ps-v1.md`](ps-v1.md) PS10） |
 
 <!-- entry limitations-scope 500 -->
-| Profile v2 | 只冻结了陈述与 51 个核心定义句，这些定义的传递依赖没有完整冻结；对任意闭源产品没有无条件保证 | [`profile-research-summary.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-research-summary.md) 第 2、10 节 |
+| Profile v2 | 只冻结了陈述与 51 个核心定义句，这些定义的传递依赖没有完整冻结；对任意闭源产品没有无条件保证 | [`profile-research-summary.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-research-summary.md) 第 2、10 节 |
 
 <!-- entry architecture-graph 300 -->
     B -->|已证：profile_v1_baseline| C1["Profile v1（冻结）"]
@@ -205,10 +205,10 @@
 | 真实实现 → 模型 | 待证（外部义务 O5、O6、O9） | `docs/smuggling-core-v1.md` 第 5 节、`docs/modeling-gaps.md` | 读方契约、前端解码、profile 覆盖真实行为 |
 
 <!-- entry architecture-frozen 300 -->
-| Profile v1 | [`docs/profile-v1-freeze.txt`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-v1-freeze.txt) | [`scripts/check-profile-v1.py`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/scripts/check-profile-v1.py) |
+| Profile v1 | [`docs/profile-v1-freeze.txt`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-v1-freeze.txt) | [`scripts/check-profile-v1.py`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/scripts/check-profile-v1.py) |
 
 <!-- entry architecture-frozen 400 -->
-| Profile v2 | [`docs/profile-v2-freeze.txt`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-v2-freeze.txt) | [`scripts/check-profile-v2.py`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/scripts/check-profile-v2.py) |
+| Profile v2 | [`docs/profile-v2-freeze.txt`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-v2-freeze.txt) | [`scripts/check-profile-v2.py`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/scripts/check-profile-v2.py) |
 
 <!-- entry guide-concepts 400 -->
 | profile | `Spec.Profile`、`Spec.Req` | RFC 留给实现的决策点的一组选择；`Req p` 是 profile `p` 下的请求关系 |

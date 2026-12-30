@@ -171,7 +171,7 @@ PC v1.0 明确保留五项开放义务：
 
 ## PC137、PC138：与 Profile 3.0 和 MT 的接口（已退役）
 
-Profile 3.0 与 MT 已经退役，`PCFinal.v` 的三条 Profile 3.0 读法和这两节的对照表随之移出，见[固定提交中的原文](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/pc-final.md)与[历史复核入口](history.md)。它们只是单向的读法，不增加 PC 结论的强度，三份最终声明不受影响。
+Profile 3.0 与 MT 已经退役，`PCFinal.v` 的三条 Profile 3.0 读法和这两节的对照表随之移出，见[固定提交中的原文](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/pc-final.md)与[历史复核入口](history.md)。它们只是单向的读法，不增加 PC 结论的强度，三份最终声明不受影响。
 
 ## PC139：复现、成本与接入
 

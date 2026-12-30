@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | C-H1 | `mode http`，纯 TCP bind，无 ssl、QUIC | 本轮（S04） |
 | C-H2 | 无 proxy-protocol，无 `tcp-request connection` 规则；`option disable-h2-upgrade`。否则 HTTP/2 前言会把连接切到 h2 mux，那已经在 `HBStep` 之外（FC） | 本轮（S02、S09） |
-| C-H3 | `http-hardening untrusted`（`HTTP_HRD_UNTRUSTED_DEFAULT`，`HapReq` 的读法）；不开 `accept-unsafe-violations-in-http-request`；没有 `http-request` 规则 | [`profile-design.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-design.md)、本轮（S28） |
+| C-H3 | `http-hardening untrusted`（`HTTP_HRD_UNTRUSTED_DEFAULT`，`HapReq` 的读法）；不开 `accept-unsafe-violations-in-http-request`；没有 `http-request` 规则 | [`profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)、本轮（S28） |
 | C-H4 | `tune.bufsize`、`tune.maxrewrite`、`tune.http.maxhdr` 固定；`hfull` 由前两者决定（H10，参数） | PC-F03、本轮（S13） |
 
 C-H1 到 C-H4 登记为证据清单的 H15（`assumption`，标签 `config`）。`config` 现在也是 HAProxy 结论必须依赖的标签。

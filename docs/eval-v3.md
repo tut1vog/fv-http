@@ -8,7 +8,7 @@ $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{C
 
 三项对全部 46 个主分母现象分别判定，不要求 L1、L2 达到。
 
-> **修订（EVAL-F09–F12，交叉评审后）。** 冻结数据（`round-3/`，锚定 da3f337）没有改动，改的是报告的解释：第 5 节的结论收紧，3–5 只是协议的评分区间；撤回「组合算子与观察域本身不是瓶颈」；新增第 5.1 节，单列三个达到的现象的抽象范围；第 6 节补四条局限；第 3.1 节「7 个」更正为 6 个。正文中的机器数字以 HTML 注释（`n:` 加数字的键）标出，由 `scripts/check-eval.py` 核对与数据一致。若要改变 PH-18、PH-36 的正式判定，须另开评价轮次。本轮没有修改 Profile 3.0、SD v1.0 或任何定理，没有新增定理或定义，也没有为某个现象写临时函数。表示只能引用 P3 冻结清单（[`docs/p3-v3-frozen.txt`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/p3-v3-frozen.txt)，散列记在 `object.json`）中的项，或经登记的嵌入进入 P 的已有读取器定义。
+> **修订（EVAL-F09–F12，交叉评审后）。** 冻结数据（`round-3/`，锚定 da3f337）没有改动，改的是报告的解释：第 5 节的结论收紧，3–5 只是协议的评分区间；撤回「组合算子与观察域本身不是瓶颈」；新增第 5.1 节，单列三个达到的现象的抽象范围；第 6 节补四条局限；第 3.1 节「7 个」更正为 6 个。正文中的机器数字以 HTML 注释（`n:` 加数字的键）标出，由 `scripts/check-eval.py` 核对与数据一致。若要改变 PH-18、PH-36 的正式判定，须另开评价轮次。本轮没有修改 Profile 3.0、SD v1.0 或任何定理，没有新增定理或定义，也没有为某个现象写临时函数。表示只能引用 P3 冻结清单（[`docs/p3-v3-frozen.txt`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/p3-v3-frozen.txt)，散列记在 `object.json`）中的项，或经登记的嵌入进入 P 的已有读取器定义。
 
 ## 结论概要
 

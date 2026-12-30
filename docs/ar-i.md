@@ -18,8 +18,8 @@
 | `docs/ps-ii-freeze.txt` | 冻结清单 | 完整打印陈述与 sha256 | 225 |
 | `docs/ps-iii-freeze.txt` | 冻结清单 | 完整打印陈述与 sha256 | 247 |
 | `docs/ip-v1-freeze.txt` | 冻结清单 | 文件哈希与结果名 | 1137 |
-| [`docs/profile-v1-freeze.txt`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-v1-freeze.txt) | 冻结清单 | 文件与接口哈希 | 0 |
-| [`docs/profile-v2-freeze.txt`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-v2-freeze.txt) | 冻结清单 | 文件与接口哈希 | 0 |
+| [`docs/profile-v1-freeze.txt`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-v1-freeze.txt) | 冻结清单 | 文件与接口哈希 | 0 |
+| [`docs/profile-v2-freeze.txt`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-v2-freeze.txt) | 冻结清单 | 文件与接口哈希 | 0 |
 | `docs/smuggling-candidates-frozen.txt` | 冻结清单 | SD 候选定义的打印文本与 sha256 | 270 |
 | `docs/e2e-statements.txt` | 陈述快照 | 打印陈述 | 624 |
 | `docs/legacy-statements.txt` | 陈述快照 | 打印陈述 | 419 |

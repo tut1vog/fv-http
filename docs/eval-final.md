@@ -150,12 +150,12 @@ S1 中的 PH-08 与 PH-19 依赖的正是 PR-03 与 PR-08 两条 I 类依据。�
 
 以后的候选记为 $T_i = (P_i, \mathrm{SD}_i)$。评价要求分两层：
 
-- **候选无关层**：历史事实、研究域、解释目标、独立性、证据要求、普遍性。**这一层直接采用 JD-I 的要求 RQ-01 至 RQ-19 与 [`docs/phase-2.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/phase-2.md) 第 4 节的程序**，EVAL 不另立一套公共标准。EVAL 为这一层提供的是材料：来源、主张、事实、外部判断与对照。
+- **候选无关层**：历史事实、研究域、解释目标、独立性、证据要求、普遍性。**这一层直接采用 JD-I 的要求 RQ-01 至 RQ-19 与 [`docs/phase-2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/phase-2.md) 第 4 节的程序**，EVAL 不另立一套公共标准。EVAL 为这一层提供的是材料：来源、主张、事实、外部判断与对照。
 - **候选适配层**：每个候选自己的形式对象、组合方式、观察语义与判定接口。EVAL 中依赖 Profile v3 的类型、SD v1.0 的谓词名或已有 Rocq 项组织方式的指标（L1–L3、SD 可比较性、联合表示的四项、L4 的判定标准、一般主张的形式对应状态）属于这一层，只用于 $T_0$ 的内部审计，不直接用来比较 $T_0$ 与 $T_i$。
 
 每项 EVAL 指标的归属与对应的 RQ 见汇总块。
 
-**比较顺序。** 候选之间按 [`docs/research-goals.md`](research-goals.md#研究优先级) 的研究优先级与 [`docs/phase-2.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/phase-2.md) 第 1 节「候选比较」比较：先看独立材料上的解释能力；按事先登记的规则表现相当时，再依次比较表达能力、可判定范围、与独立标准的完整等价性；证据不足时保留未决，不判为相当。Q-CROSS 与 Q-END 分别报告，不合并为总分。EVAL 第一阶段的数据只为 $T_0$ 的解释能力一栏提供基线；声称安全保证仍须有相应的可靠性证明，历史案例上的覆盖不能代替。七项解释性质对应到 JD-I：
+**比较顺序。** 候选之间按 [`docs/research-goals.md`](research-goals.md#研究优先级) 的研究优先级与 [`docs/phase-2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/phase-2.md) 第 1 节「候选比较」比较：先看独立材料上的解释能力；按事先登记的规则表现相当时，再依次比较表达能力、可判定范围、与独立标准的完整等价性；证据不足时保留未决，不判为相当。Q-CROSS 与 Q-END 分别报告，不合并为总分。EVAL 第一阶段的数据只为 $T_0$ 的解释能力一栏提供基线；声称安全保证仍须有相应的可靠性证明，历史案例上的覆盖不能代替。七项解释性质对应到 JD-I：
 
 | 性质 | 含义 | JD-I |
 | --- | --- | --- |

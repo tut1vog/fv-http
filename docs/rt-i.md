@@ -1,6 +1,6 @@
 # RT-I：H2 → H1 往返的一次完整执行
 
-本轮构造“HTTP/2 客户端 → 代理 → HTTP/1.1 源站 → 代理 → HTTP/2 客户端”的执行，从执行本身取得转发关联、响应来源和处置事实，再用冻结的 HCC-X v0.1 裁决。它回应 SD-II-T 最终评审列出的缺口，即 [`sd-ii-t-final.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/sd-ii-t-final.md) 第九节的字段清单。HCC-X v0.1 与 HCC v1 都没有改动。
+本轮构造“HTTP/2 客户端 → 代理 → HTTP/1.1 源站 → 代理 → HTTP/2 客户端”的执行，从执行本身取得转发关联、响应来源和处置事实，再用冻结的 HCC-X v0.1 裁决。它回应 SD-II-T 最终评审列出的缺口，即 [`sd-ii-t-final.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-t-final.md) 第九节的字段清单。HCC-X v0.1 与 HCC v1 都没有改动。
 
 ## 一、结论
 

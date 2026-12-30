@@ -5,7 +5,7 @@
 1. 说明**从形式化出发**能不能推导出这些由 RFC 实现不一致引发的问题——哪些类别已经被现有定理或已证偏差覆盖，哪些只是「能表达但还没建模」。
 2. 给后续扩展排序：缺口写成「要加什么定义、要证什么定理」，而不是「要再跑一轮测试」。
 
-方法上的一条界线：这里引用这些工作只作为**覆盖检验的标尺**，不复现它们的实验。本项目的偏差一律由精化证明产生（[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-design.md)），差分测试只用于核对模型是否读错了源码（`docs/differential.md`）。所以下表里「本项目的对应」一列给的是定理名或缺口，不是载荷命中率。
+方法上的一条界线：这里引用这些工作只作为**覆盖检验的标尺**，不复现它们的实验。本项目的偏差一律由精化证明产生（[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)），差分测试只用于核对模型是否读错了源码（`docs/differential.md`）。所以下表里「本项目的对应」一列给的是定理名或缺口，不是载荷命中率。
 
 ## 结论
 

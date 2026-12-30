@@ -1207,7 +1207,7 @@ BV 说明最小参考是否存在取决于事先固定的参考类 H。BW 把 H 
 - 为 HAProxy、nginx 模型写带决策记录、三值失败处理的模块化版本，用 `mod_contract` 证明它们在某个域上的契约，同时达到 I2、I3，并接近 I4。
 - 让实现族的决策记录随输入变化（I2），同时保持 I3。BM 的 `fam true` 已使推断不再停在格的最小元，但两层记录都是常量：内部 `indep_mod` 的模块记录 `mod_record` 恒为 `strict`（`mod_record_indep`），外层 `fam_contract` 的见证恒为 `ptheta θ`（`fam true` 时为 `pskip`）。
 - 为 HAProxy、nginx 模型在排除源码偏差的部署域上证明 `AcceptBound`（第 22 节说明在全部输入上不可能；第 23.5 节给出必要条件：域内残差为空）。
-- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界，BW（第 29 节）在固定有限类中由证书计算最优候选集合；BX 冻结 Profile v2 基线（`ProfileV2.v`）并给出研究总览 [`docs/profile-research-summary.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-research-summary.md)。后续：按评审建议暂停增加新的抽象层，回到可信证据、可执行推断和已有实现模型的独立验证；仍开放的有 profile 可变时 `ExtClass` 中最小参考的存在条件、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
+- Profile v2：BR（第 24 节）给出 `A(I) ⊆ A(P) ∪ R` 的抽象分解，BS（第 25 节）给出有限残差抽象与最优近似，BT（第 26 节）给出可实现性刻画与结构化精化，BU（第 27 节）把契约与生命周期安全迁移到扩展语义，BV（第 28 节）给出结构化序与最优近似的边界，BW（第 29 节）在固定有限类中由证书计算最优候选集合；BX 冻结 Profile v2 基线（`ProfileV2.v`）并给出研究总览 [`docs/profile-research-summary.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-research-summary.md)。后续：按评审建议暂停增加新的抽象层，回到可信证据、可执行推断和已有实现模型的独立验证；仍开放的有 profile 可变时 `ExtClass` 中最小参考的存在条件、比 `Compatible` 弱的组合条件、类别的选择依据，以及把拒绝状态码与等待语义纳入迁移。Profile v1 保持冻结。
 - 部署元数据：注册表版本与实现构建标识一并纳入 `DeployId`（BO 评审 P2）。
 - 非确定性实现：`conflict_unfaithful` 只对确定性解析器成立。
 - 观测忠实性目前是显式外部假设；若要进一步形式化，需要中间层、超时、资源限制的模型（例如 `limit_wrap` 之外的部署包装）。

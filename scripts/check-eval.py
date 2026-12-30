@@ -78,7 +78,7 @@ ROUND_REPORTS = {"round-2": "docs/eval-v2.md", "round-2b": "docs/eval-v2b.md", "
 P3_FROZEN = "docs/p3-v3-frozen.txt"
 SD_FROZEN = "docs/smuggling-candidates-frozen.txt"
 # EVAL 评价的候选 T0 = (Profile v3, SD v1.0) 已退役（docs/history.md）。陈述、冻结清单与引用的文档从这个固定提交读取。
-EVALUATED = "bf9a5d390552383c15e1d8270bc85e50ffab5d3d"
+EVALUATED = "f4c29c61d087354218a584bbc4d657cba691f0ff"
 EVALUATED_PATHS = ["theories", "implementations/nginx/bridge", "docs"]
 
 

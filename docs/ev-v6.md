@@ -40,7 +40,7 @@
 
 核对中新发现的：
 
-- **`Stream.stream_comparable` 被写成「互为前缀」。** `comparable l1 l2 := list_prefix l1 l2 ∨ list_prefix l2 l1`，是「其中一个是另一个的前缀」。「互为前缀」字面上是两个方向都成立，比定理强。这一措辞出现在定理登记、CT-12.2、CLM-45 与 EV-IV 报告中，也出现在主线文档 `docs/theorems.md`、[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/profile-design.md)、`docs/composition.md` 中。EV 数据中的更正是 `Stream.stream_comparable@2`、CT-12.3、CLM-71；主线文档在本 PR 中改为「可比」。
+- **`Stream.stream_comparable` 被写成「互为前缀」。** `comparable l1 l2 := list_prefix l1 l2 ∨ list_prefix l2 l1`，是「其中一个是另一个的前缀」。「互为前缀」字面上是两个方向都成立，比定理强。这一措辞出现在定理登记、CT-12.2、CLM-45 与 EV-IV 报告中，也出现在主线文档 `docs/theorems.md`、[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)、`docs/composition.md` 中。EV 数据中的更正是 `Stream.stream_comparable@2`、CT-12.3、CLM-71；主线文档在本 PR 中改为「可比」。
 - **「非空」的同类歧义也出现在主线入口文档中。** README、`docs/architecture.md`、`docs/theorems.md` 与 `docs/interoperability-language-summary.md` 写的是「非空、观察一致的前缀码」。`docs/il-v2.md` 把 `NonEmpty` 定义为「没有空码字」，但入口文档没有说明。本 PR 改为「码字非空（没有空码字）」。
 - **其余不精确之处。**
   - `ImplRaw.impl_raw_secure` 的结论以「等等」结尾，更正为 `@2`，写出全部六个合取项。
