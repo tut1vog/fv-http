@@ -47,7 +47,7 @@
 `closed_run`、`idle2_open`、`closed_shut`、`closed_end`、`closed_no_refusal`、`closed_trace`、`closed_both`、`closed_rfc`、`closed_desync`、`closed_desync1`、`closed_not_core`、`closed_answers`、`closed_zero`、`closed_not_client`、`closed_zadmit`、`closed_zcounter`、`closed_verdict`。
 
 <!-- entry limitations-scope 4053 -->
-- **空闲 408 见证的规范核对（HSD-F05）**：`HSDIdle2.idle2_` 的报文满足复验列出的四项 RFC 9110 义务，但模型没有时刻，Date 的值是否就是响应的生成时间、源站是否有时钟、用户代理是否向用户显示正文都不能在模型内表达；前两项和显示正文已由用户接受为登记的模型外事实。这份核对也不是对全部 SHOULD 的穷举。`HFServerConn.WLast` 只表示服务器负有关闭的义务，不表示已经关闭，所以停在 `WLast` 的执行不能单独用作 RFC 9112 §9.6 的合规见证，要用 `HSDClose.closed_`。完整 RFC 合规域上 HTTP/1.1 的两格在用户重新裁决之前仍是 NO 候选。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
+- **空闲 408 见证的规范核对（HSD-F05）**：`HSDIdle2.idle2_` 的报文满足复验列出的四项 RFC 9110 义务，但模型没有时刻，Date 的值是否就是响应的生成时间、源站是否有时钟、用户代理是否向用户显示正文都不能在模型内表达；前两项和显示正文已由用户接受为登记的模型外事实。这份核对也不是对全部 SHOULD 的穷举。服务器状态 `WLast`（`HFServerConn.wmode`）只表示服务器负有关闭的义务，不表示已经关闭，所以停在 `WLast` 的执行不能单独用作 RFC 9112 §9.6 的合规见证，要用 `HSDClose.closed_`。完整 RFC 合规域上 HTTP/1.1 的两格在用户重新裁决之前仍是 NO 候选。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
 
 <!-- entry roadmap-done 2664 -->
 | HSD-F05、F09：空闲 408 见证的 RFC 合规核对 | 满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（`HSDIdle2`），竞争时序与失步机制不变；延伸到两端关闭，并接入 HSD-III-A 的多解释准入（`HSDClose`）；两格待用户重新裁决后归档 | [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) |
