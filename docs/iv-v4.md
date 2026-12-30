@@ -1,5 +1,7 @@
 # IV-II-B2：nginx 的 request-target（IV-F05、IV-F06、IV31–IV40）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 本轮的对象是证据表中的 N8j。此前它是一条人工前提：nginx 记下的 target 就是参考读者读出的 target（`TgtR ⊆ graph t_target`）。
 
 **结论。** `TgtR` 现在是一个程序侧关系，由 `ngx_http_parse_request_line` 留在请求结构体中的指针定义。请求行解析成功时，这些指针标出的字节区间就是完整的原始 target：

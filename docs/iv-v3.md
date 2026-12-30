@@ -1,5 +1,7 @@
 # IV-II-B1：nginx 头部处理合同（IV-F03、IV-F04、IV21–IV30）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 本轮的对象是证据表中的 N8i。此前它是一条人工前提：nginx 的头部处理合起来就是模型函数 `t_handle`（`HandR ⊆ graph t_handle`，依据是读源码）。
 
 **结论。** `HandR` 现在是一个逐行定义的程序关系 `HandP`：对每一行查一次处理函数表，至多调用一次处理函数，直到有一次返回错误。在下面列出的前提下，

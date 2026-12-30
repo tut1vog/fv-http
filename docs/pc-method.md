@@ -388,7 +388,6 @@ scripts/pc-accept.sh --with-proofs # 先 dune build，再 scripts/check-assumpti
 | 指定安全性质的迁移（`PCCore.conforms_safe_pf`） | SD 的普遍充分性与必要性 |
 | 两个真实实现与一个合成组件的条件性证据 | 任意实现组合的可判定性 |
 
-PC 的证据可以作为 MT 的实例，但不能当作 MT 普遍命题的证明。正式的理论接口见 [`pc-final.md`](pc-final.md) 的 PC138 一节。
 
 ### 没有做的
 
@@ -403,7 +402,6 @@ PC 的证据可以作为 MT 的实例，但不能当作 MT 普遍命题的证明
 
 - `scripts/pc-proof-deps.py`（PC-F27）读每个 `closed` 机器行所列定理的证明文本，沿引用的名字做传递闭包，正向核对登记的机器依赖都被用到，反向核对用到的其他机器行都在依赖闭包里。它读的是证明文本，不是证明项：短名同名不区分，`auto` 一类的提示库不跟踪，VST 行不读。依赖图仍是经过核对的人工登记。
 - 核对后改正了 H16g（不经过 `evidence_weaken`，新增 H12g，H12m 改为 `alone` 并由 P4 消去）、N8 的拆分（新增 N8y）与若干漏登或多登的依赖。见证规则相应改为按实现核对。
-- 新增 `PCFinal.v` 的三条 Profile 3.0 读法（N14p3、P4p3，辅助行，CheckPC15 检查）。
 - 复现清单升为 `pc-repro/2`，`levels` 一节分开 R1（数据与生成文件）、R2（固定环境下的证明与公理审计）、R3（上游源码、抽取与工具链，只登记）。报告末尾有同一张表。
 - `scripts/pc-report.py` 同时生成 [`pc-statements.md`](pc-statements.md)：每个结论的最终条件性声明，条件按配置、输入域、运行条件、观察语义限制、人工前提、源码可信性、人工审查、开放义务分类。
 - `pc-accept.sh` 增加 `pc-proof-deps.py`（主表与合成组件）。

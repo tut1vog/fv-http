@@ -135,7 +135,6 @@ theories/HapReqLine.v	adapter	HAProxy 3.5.0 request line: a byte-level model and
 theories/HapResp.v	adapter	HAProxy 3.5.0 as a reverse proxy: reading the server's response
 theories/HapTrace.v	adapter	W07: HAProxy as the back end of the composed execution
 theories/HapTrusted.v	adapter	HAProxy 3.5.0 header lines under the "trusted" hardening profile
-theories/IVHapPES.v	adapter	IV-I (IV03, IV05 to IV08): HAProxy's reader model in the PES slots, and the acceptance condition of the PC chain
 theories/PCEvidHap.v	adapter	PC32, PC36, PC39: the evidence an HAProxy implementation needs
 theories/PCHap.v	adapter	PC21–PC28, PC30: HAProxy 3.5.0 as a back-end component
 theories/PCHapImpl.v	adapter	PC107, PC108: an HAProxy connection that parses by stages, and its evidence against [PCHap.HBStep]

@@ -1,5 +1,7 @@
 # 参考读取器替换的逻辑边界（IV-F02）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 `IVNgxHap.nh_pes` 的证明里有两个后端读取器。结论关于 HAProxy 的实现模型，证明中的参考系统用的是严格 RFC 读取器。本文说明两者的关系，以及结论保留和不保留哪些性质。
 
 **`nh_pes` 不说明 HAProxy 与严格 RFC 读取器等价。** 两者在一般输入上不等价，这一点已有反例（见第 3 节）。

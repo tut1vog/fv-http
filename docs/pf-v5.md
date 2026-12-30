@@ -1,5 +1,7 @@
 # 证明与证伪（PF）：第五阶段报告（PF41–PF50）Profile 证据与安全保证
 
+> **已退役。** 本阶段的 `theories/ProfileAssure.v` 随 Profile 证明移出 HEAD，由[固定提交](history.md)保存。PF 的其余各阶段不依赖它。
+
 问题：fv-http 已有的闭源 Profile 证据，能支持 PF 理论中的哪些安全保证？本阶段不重建 Profile 理论，而是写一个连接模块，把 `UpperEvidence`、`Approximation`、`Candidates`、`BestApprox`、`ImplContract` 中已有的结论，经 PF 的 `Sys`、`Covers`、`safe_transfer`、证据状态等接到 PF 的迁移与一致性理论上。同时完成 PF-IV 审查提出的 PF-F03。
 
 | 文件 | 内容 |

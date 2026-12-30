@@ -1,5 +1,7 @@
 # IV-II-B4：nginx 五个局部合同的程序侧实例化（IV-F09、IV-F10、IV51–IV60）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 本轮的对象是证据表中的 N8f 与 N8i2。此前五个局部关系中有四个取自程序，剩下的两类前提是：`process_request_header` 的关系 `PrhR` 可以任取，只要求它与函数模型一致；User-Agent 与 Proxy-Connection 两个处理函数的合同是假设。
 
 **结论。** 五个局部关系现在都从 VST 合同或 Clight 执行读出，而且由同一个内核检查（`PrhLink.local_contracts_all`）：

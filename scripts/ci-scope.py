@@ -5,8 +5,7 @@
   ar_tests    regression tests of the registry checkers (scripts/ar-*.py),
               of scripts/check-eval.py and of scripts/entry-docs.py
   vst_tests   regression tests of the VST planner and of the audit ledger
-  *_tests     regression tests of the checkers of a research line: ev_tests,
-              td_tests, tds_tests (TD-Sigma), lr_tests, jd_tests (JD and EB)
+  *_tests     regression tests of the checkers of a research line: ev_tests
   validation  the executables against independent sources and nginx: run
               when validation/, extraction/ or a theory in the Require
               closure of what they extract changed
@@ -34,15 +33,6 @@ PATHS = {                       # fnmatch: * also crosses directories
     "vst_tests": TESTS + [".github/actions/*", "scripts/vst/*", "scripts/audit-cache.py", "scripts/test_audit_cache.py", "scripts/test_pr_check.py", "flake.*",
                        "implementations/nginx/units.tsv", "implementations/nginx/tools/*", "implementations/nginx/e2e/*.txt"],
     "ev_tests": TESTS + ["evidence/ev/*", "docs/ev-*", "scripts/check-ev.py", "scripts/test_check_ev.py"],
-    "td_tests": TESTS + ["evidence/td/*", "docs/td-*", "scripts/check-td.py", "scripts/test_check_td.py"],
-    "tds_tests": TESTS + ["evidence/td-sigma/*", "docs/td-sigma-*", "docs/eval-final.md", "evidence/eval/benchmark.json",
-                          "scripts/check-td-sigma.py", "scripts/test_check_td_sigma.py"],
-    "lr_tests": TESTS + ["evidence/lr/*", "docs/lr-*", "scripts/check_lr.py", "scripts/test_check_lr.py"],
-    "jd_tests": TESTS + ["evidence/jd/*", "evidence/eb/*", "evidence/lr/*", "evidence/eval/*", "evidence/td-sigma/c1/*",
-                         "docs/jd*", "docs/eb-*", "docs/eval-protocol-*", "docs/phase-2.md",
-                         "scripts/check-jd.py", "scripts/check-jdc.py", "scripts/jd_*.py", "scripts/check-eb.py", "scripts/eb_*.py",
-                         "scripts/test_check_jd.py", "scripts/test_check_jdc.py", "scripts/test_jd_*.py",
-                         "scripts/test_check_eb.py", "scripts/test_eb_*.py"],
     "validation": CI + ["validation/*", "extraction/*", "scripts/check-xcheck.sh", "flake.*", "dune-project", "theories/dune"],
 }
 NAMES = list(PATHS)

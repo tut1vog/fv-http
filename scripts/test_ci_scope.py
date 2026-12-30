@@ -26,11 +26,10 @@ class Scope(unittest.TestCase):
         self.assertIsNone(S.changed_files(S.REPO, ""))
 
     def test_paths(self):
-        for f, want in [("docs/mt-v1.md", set()), ("theories/MTToy.v", set()),
+        for f, want in [("docs/sd2-freeze.md", set()), ("theories/TRHistLock.v", set()),
                         ("registry/graph/semantic.json", {"ar_tests"}), ("scripts/ar-check.py", {"ar_tests"}),
                         ("scripts/vst/vstplan.py", {"vst_tests"}), ("validation/xcheck/README.md", {"validation"}),
-                        ("evidence/td-sigma/v06.json", {"tds_tests"}), ("scripts/jd_eval.py", {"jd_tests"}),
-                        ("evidence/lr/x.json", {"lr_tests", "jd_tests"}),
+                        ("evidence/ev/controls.json", {"ev_tests"}),
                         ("flake.lock", {"vst_tests", "validation"}),
                         (".github/workflows/ci.yml", set(S.NAMES)),
                         ("scripts/pr-check.py", set(S.NAMES) - {"validation"})]:
@@ -41,7 +40,7 @@ class Scope(unittest.TestCase):
         # direct, and only through another theory
         self.assertIn("theories/Exec.v", t)
         self.assertIn("theories/Bytes.v", t)
-        self.assertNotIn("theories/MTToy.v", t)
+        self.assertNotIn("theories/TRHistLock.v", t)
         self.assertIn("validation", on("pull_request", ["theories/Bytes.v"]))
 
 

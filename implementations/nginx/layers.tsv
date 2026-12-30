@@ -23,22 +23,17 @@ e2e/SemLink.v	observation	all of it at the relations of the program
 e2e/SemCaller.v	observation	the caller's steps from the contracts of its two loops
 bridge/IVNgxClose.v	adapter	reference decision
 bridge/IVNgxCloseConn.v	adapter	connection model
-bridge/IVNgxClosePES.v	adapter	PES
 bridge/IVNgxHand.v	adapter	reference decision
-bridge/IVNgxHandPES.v	adapter	PES
-bridge/IVNgxHap.v	adapter	PES
+bridge/IVNgxHapStage.v	adapter	connection model
 bridge/IVNgxHost.v	adapter	reference decision
 bridge/IVNgxHostConn.v	adapter	connection model
-bridge/IVNgxHostPES.v	adapter	PES
 bridge/IVNgxObs.v	adapter	reference decision
 bridge/IVNgxObsConn.v	adapter	connection model
 bridge/IVNgxPrh.v	adapter	reference decision
 bridge/IVNgxPrhConn.v	adapter	connection model
-bridge/IVNgxPrhPES.v	adapter	PES
 bridge/IVNgxState.v	adapter	reference decision
 bridge/IVNgxTarget.v	adapter	reference decision
 bridge/IVNgxTargetConn.v	adapter	connection model
-bridge/IVNgxTargetPES.v	adapter	PES
 e2e/Audit.v	adapter	axioms of the e2e/ theorems
 e2e/ExE2E.v	adapter	main theorem, before IV
 e2e/HandLink.v	adapter	reference decision, connection model

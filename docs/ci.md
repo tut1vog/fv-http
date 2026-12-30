@@ -96,15 +96,13 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 ### 审计结果的复用
 
-`check-vacuous.py`、`ar-collect.py --check` 与 PES 1.0 的冻结比对的结果，只取决于它们加载的编译产物、所读的文件和脚本本身（`scripts/audit-cache.py` 列出每项的全部输入）。`scripts/pr-check.py` 在本地据此决定是否运行：
+`check-vacuous.py` 与 `ar-collect.py --check` 的结果，只取决于它们加载的编译产物、所读的文件和脚本本身（`scripts/audit-cache.py` 列出每项的全部输入）。`scripts/pr-check.py` 在本地据此决定是否运行：
 
 - 相对分出时的 main 没有任何输入改动时，跳过：main 的内容在合入前检查过，手动全量运行再查一遍。改动包括未提交与未跟踪的文件；有文件被删除、输入清单或改动无法确定时，照常运行。
 - 有改动时运行，通过后记进这台机器自己的账本（`~/.cache/fv-http/audit-ledger`）；同样的输入再次检查时直接取用结果。
 - `--full` 两样都不用。CI 没有这份账本；GitHub 上能省去哪些，见下面的“增量检查”。
 
 `ar-collect.py --check` 额外核对 `scripts/ar_rocq.py`、`registry/assets.json`、`registry/evidence/ar-local.json` 和证据中 `source_sha256`、`deps.inputs` 列出的源码。即使只改注释、编译产物相同，相关源码的哈希变化也会触发重采集。重采集时，`rocqchk` 与条目查询、定义图展开并行执行，日志分别记录三项耗时。`rocqchk` 分成多份并行：每份用 `-norec` 只检查自己的库、其余只加载，每个库恰好在一份中，合起来与一次运行检查的内容相同（以前那一次要 8 到 10 分钟）。只加载的库里，封装模块的常量会被报成公理，所以公理以检查它所在库的那一份为准；`--check` 把合并结果与登记文件比较，不一致就失败。
-
-PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，由 `scripts/pes-audit.sh` 调用）多数 PR 不改它的依赖闭包。它的入口模块是 `PESFinal`、`PESNgxChain`、`PESNgxRfc`，另外还核对 `pes-freeze.py`、`pes-deps.py`、`PESFinal.v` 的源码、两份记录（`docs/pes-v1-frozen.txt`、`docs/pes-deps.txt`）、所读的其他研究线的冻结清单，以及记录中出现的每个项目模块所在的目录。改动其中任何一项都会重新比对，不一致就报错。`pes-audit.sh` 的其余部分（`check-pes.sh`、别名核对、比对程序的自检）每次照常运行；单独运行 `pes-audit.sh` 时比对也总是运行。
 
 - **指纹**：覆盖以下内容。
   - 脚本本身。
@@ -115,14 +113,14 @@ PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，�
   - 缺任何一个 `.vo` 时，视为不确定，直接运行审计。
 - **账本**：审计退出码为 0、并且运行前后指纹不变之后才写。条目必须满足以下条件才会被采用，否则直接运行审计：格式版本、审计名、指纹都对得上；退出码为 0；记录了提交和运行号；日期不超过 60 天；保存了输出。
 - **复用时**：打印原来的输出，并写明是哪次运行、在哪个提交上验证的。`check-vacuous` 的文本扫描（`--text-only`，几秒钟）每次照常运行。
-- **测试**：`scripts/test_audit_cache.py` 共 23 个用例（第 10 节）。
+- **测试**：`scripts/test_audit_cache.py` 共 20 个用例（第 10 节）。
 
 ### 增量检查
 
 PR、合入和推到 main 的运行只重跑输入变了的检查，手动与发布运行全部重跑。目前省去这几类：
 
 - **检查器自己的测试**（`pr-check.py` 中带 `*_tests` 的命令）：它的脚本、所用的登记文件与报告都没有改动时不跑。范围在 `scripts/ci-scope.py` 的 `PATHS` 中。理论文件不算在内：检查器本身每次都在真实数据上运行，定理改名或删除由它报告。
-- **长审计**：登记证据的重采集（`ar-collect.py --check`，含 `rocqchk`）、`check-vacuous.py`、`check-indep.py`、`check-blind.py` 与 PES 1.0 的冻结比对。输入清单由 `scripts/audit-cache.py` 给出，任何一个文件改动、删除，或清单无法确定时照常运行。
+- **长审计**：登记证据的重采集（`ar-collect.py --check`，含 `rocqchk`）、`check-vacuous.py`、`check-indep.py` 与 `check-blind.py`。输入清单由 `scripts/audit-cache.py` 给出，任何一个文件改动、删除，或清单无法确定时照常运行。
 - **整库公理检查**：`check-axioms.py --since` 只检查改动的模块和直接或间接依赖它们的模块，其余模块的常量就是基准提交上检查过的那些。工具链、dune 文件或脚本本身有改动、有文件被删除时检查全部。
 - **各研究线的脚本**（`pr-check.py` 的 `LINES`：`check-sd`、`es`、`p3`、`mt`、`inv`、`il`、`ip`、`ps`、`iv`、`ref`）：改动影响不到时不跑。输入不靠人登记，由 `scripts/line_scope.py` 从脚本文本中读出：脚本和它调用的脚本、它们点名的理论文件及其依赖、点名的冻结清单与报告。认不出用途的文件算作输入。`check-legacy.sh` 读全部理论文件，每次都跑。
 - **`pr-check.py` 自己的改动**：只增减或修改 `GROUPS` 中的命令时，新的命令一定运行，其余照上面的规则。多数研究阶段都要在这里登记自己的检查，以前每次都触发全部自测和研究线脚本。脚本的其他部分有改动时仍全部运行。
@@ -226,7 +224,7 @@ nix develop --command python3 scripts/pr-check.py --full   # 同上，不跳过�
 
 | 在本地失败时 | 检查 |
 | --- | --- |
-| 脚本失败 | 编译与回归语料；整库公理检查；全部冻结清单（Profile v1/v2/3.0、SD、ES、INV、IL、IP、PS、PES、旧证明陈述、端到端陈述、EV 与 EVAL 的冻结项）；各研究线脚本；`check-vacuous`、独立性检查；计划、账本与 EVAL 检查器的自测 |
+| 脚本失败 | 编译与回归语料；整库公理检查；全部冻结清单（SD、ES、INV、IL、IP、PS、旧证明陈述、端到端陈述、EV 与 EVAL 的冻结项）；各研究线脚本；`check-vacuous`、独立性检查；计划、账本与 EVAL 检查器的自测 |
 | 只列为“reported”，在 GitHub 上同样算失败 | 资产登记表与 CI 作业证据（`ar-*.py`，EVAL 除外）、`ar-collect`、入口文档片段、文档引用的定理陈述、EV 证据记录之间的一致性、PC 证据表（`pc-accept.sh`）、证明项依赖记录（`impl-deps-term`、`ev-term-deps`），以及这些检查器自己的测试 |
 
 - 不在这份清单里的只有 VST、`nginx-e2e` 与 `validation`：前两者用另一套工具链（含非自由的 CompCert），编译以小时计；`validation` 要构建真实的 nginx。它们在合入后的 main 与手动全量运行中检查（第 10 节）。

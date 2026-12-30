@@ -1,5 +1,7 @@
 # IV-II-B3：nginx 的 Host 处理（IV-F07、IV-F08、IV41–IV50）
 
+> **部分退役。** 报告中的双实现 PES 结论（`IVHapPES`、`IVNgxHap`、`IVNgx*PES`、`nh_pes*`）已移出 HEAD，由[固定提交](history.md)保存。组合到联合 Profile 的结论保留在 `IVNgxHapStage.nh_stage_i`。
+
 本轮的对象是证据表中的 N8d，以及 N8i2 里关于 `ngx_http_process_host` 的部分。此前 `HostR` 是任意关系，它与参考决策一致（`HostR ⊆ graph c_host_ok`）是定理的前提；Host 头部的处理函数没有合同。
 
 **结论。** nginx 在两处检查 Host，两处现在都是从 VST 合同读出的程序侧关系：

@@ -157,33 +157,15 @@ P4	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (co
 P4	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
 P4	*	stmt:Env	premise	N10 N15	nginx side of the domain
 P4	*	stmt:IGave	premise	H10	HAProxy side of the domain: never gave up
-P5	IVNgxTargetPES.nh_pes_t	sec:HK	premise	N8k	the close decision behind KeepaliveOf
-P5	IVNgxTargetPES.nh_pes_t	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
-P5	IVNgxTargetPES.nh_pes_t	sec:HT	premise	N8j	the target relation behind TargetOf
-P5	IVNgxTargetPES.nh_pes_t	sec:Lhost	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
-P5	IVNgxTargetPES.nh_pes_t	sec:Lprh	premise	N8f	process_request_header
-P5	IVNgxTargetPES.nh_pes_t	sec:Hh	premise	N11	the configured Host value is not empty
-P5	IVNgxTargetPES.nh_pes_t	sec:Hpart	premise	N11	body parts concatenate
-P5	IVNgxTargetPES.nh_pes_t	stmt:Env	premise	N10 N15	nginx side domain
-P5	IVNgxTargetPES.nh_pes_t	stmt:IGave	premise	H10	HAProxy side domain next to nginx
-P5	IVNgxHostPES.nh_pes_s	sec:HK	premise	N8k	the close decision behind KeepaliveOf
-P5	IVNgxHostPES.nh_pes_s	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
-P5	IVNgxHostPES.nh_pes_s	sec:HT	premise	N8j	the target relation behind TargetOf
-P5	IVNgxHostPES.nh_pes_s	sec:HH	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
-P5	IVNgxHostPES.nh_pes_s	sec:Lprh	premise	N8f	process_request_header
-P5	IVNgxHostPES.nh_pes_s	sec:Hv	premise	N11	the configured Host value is not empty
-P5	IVNgxHostPES.nh_pes_s	sec:Hpart	premise	N11	body parts concatenate
-P5	IVNgxHostPES.nh_pes_s	stmt:Env	premise	N10 N15	nginx side domain
-P5	IVNgxHostPES.nh_pes_s	stmt:IGave	premise	H10	HAProxy side domain next to nginx
-P5	IVNgxPrhPES.nh_pes_p	sec:HK	premise	N8k	the close decision behind KeepaliveOf
-P5	IVNgxPrhPES.nh_pes_p	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
-P5	IVNgxPrhPES.nh_pes_p	sec:HT	premise	N8j	the target relation behind TargetOf
-P5	IVNgxPrhPES.nh_pes_p	sec:HH	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
-P5	IVNgxPrhPES.nh_pes_p	sec:HP	premise	N8f	the header processing relation behind PrhOf
-P5	IVNgxPrhPES.nh_pes_p	sec:Hv	premise	N11	the configured Host value is not empty
-P5	IVNgxPrhPES.nh_pes_p	sec:Hpart	premise	N11	body parts concatenate
-P5	IVNgxPrhPES.nh_pes_p	stmt:Env	premise	N10 N15	nginx side domain
-P5	IVNgxPrhPES.nh_pes_p	stmt:IGave	premise	H10	HAProxy side domain next to nginx
+P4i	*	sec:HK	premise	N8k	the close decision behind KeepaliveOf
+P4i	*	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
+P4i	*	sec:HT	premise	N8j	the target relation behind TargetOf
+P4i	*	sec:HH	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
+P4i	*	sec:HP	premise	N8f	the header processing relation behind PrhOf
+P4i	*	sec:Hv	premise	N11	the configured Host value is not empty
+P4i	*	sec:Hpart	premise	N11	body parts concatenate
+P4i	*	stmt:Env	premise	N10 N15	nginx side domain
+P4i	*	stmt:IGave	premise	H10	HAProxy side domain next to nginx
 P4e	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
 P4e	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
 P4e	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
@@ -192,12 +174,3 @@ P4e	*	stmt:IEnv	premise	H10 H13	HAProxy side of the domain, qw_ok not discharged
 P4w	*	stmt:Env	concl	-	the witness run is shown to stay in Env
 P4w	*	stmt:IGave	concl	-	the witness run is shown to stay in IGave
 P4w	PCNgxHapStageRun.nh_stage_witness_dis	stmt:LocalContracts	concl	-	the function-model contracts are shown to satisfy LocalContracts
-N14p3	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	the five local relations are in their function models
-N14p3	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
-N14p3	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
-N14p3	*	stmt:Env	premise	N10 N15	nginx side of the domain
-P4p3	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	the five local relations are in their function models
-P4p3	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
-P4p3	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
-P4p3	*	stmt:Env	premise	N10 N15	nginx side of the domain
-P4p3	*	stmt:IGave	premise	H10	HAProxy side of the domain: never gave up
