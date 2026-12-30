@@ -17,8 +17,10 @@
     - [head8_zrule], [head8_idled]: no entry of the server is [Idled], so
       every server interpretation admits it, S₂ ([ZRule ZNone]) and
       [ServerIdled] included.
-    - [head8_strict]: the client has two outstanding requests when it
-      reads the 408, so the strict client admits it too.
+    - [head8_strict]: [c_wait] holds two requests when the client reads
+      the 408, so [ClientStrict], which counts [c_wait], admits it too.  The
+      GET is registered and no octet of it is written: this says nothing of
+      a policy that counts the requests sent (HSD-F10).
     - [head8_admitz], [s2_counter], [all_counter]: every cell of the two
       tables of HSD-III-A is NO, MUST and SHOULD, every server
       interpretation, both clients.
@@ -27,10 +29,11 @@
     does not constrain before the method is fixed ([HSLimit.rfc_gaps]).
     The server does not close after it: closing after a timeout is the
     policy [HFLimits.CloseOn408] (HSD-H1-03), which [Base] does not hold.
-    Whether RFC 9110 §9.3.2 (no content in a response to HEAD) binds a
-    response whose request the server has not read is HF-O51d, not
-    settled; [Base] reads it as a duty on what the server knows, as
-    [HFDuplex.AnswersFor] does.  The 408 carries no Date and no
+    [Base] reads RFC 9110 §9.3.2 (no content in a response to HEAD) as a
+    duty on what the server knows, as [HFDuplex.AnswersFor] does (H₀).  The
+    user's ruling on HF-O51d (2026-12-30) takes H₁, the duty on every
+    response to an actual HEAD, for the full RFC domain: these runs are not
+    in it, and S₂ is open there.  The 408 carries no Date and no
     explanation (HSD-F05).  All of this is in the model; it says nothing
     of any software.
 
@@ -113,7 +116,7 @@ Theorem head8_idled : ServerIdled head8.
 Proof.
   intros n e N (j & gs & w & m & -> & L). do 9 (destruct n as [|n]; [cbn in N; try discriminate N; injection N as <- <- <-; vm_compute in L; discriminate L|]). destruct n; discriminate N.
 Qed.
-(** The client has two requests outstanding when it reads the 408. *)
+(** [c_wait] holds two requests when the client reads the 408 (HSD-F10). *)
 Theorem head8_strict : ClientStrict head8.
 Proof.
   unfold ClientStrict. vm_compute cview. repeat constructor; intros (i & r & a & z & m & E & S & W); try discriminate E. vm_compute in W. discriminate W.

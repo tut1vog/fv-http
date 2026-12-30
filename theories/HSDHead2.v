@@ -41,8 +41,10 @@
     What the model can not say, as in HSD-F05: that the [Date] is the time
     of the response and the server has a clock, or that the words of the
     body explain the error ([head9_fields] says which bytes they are).
-    The NO rests on reading RFC 9110 section 9.3.2 as a duty on what the
-    server knows; that reading awaits the user's ruling.
+    The NO is for [Base], which reads RFC 9110 section 9.3.2 as a duty on
+    what the server knows (H₀).  Under H₁, the user's ruling for the full
+    RFC domain, the 408 to a HEAD may carry no content, so [head9] is not
+    in that domain and leaves its cells as they are.
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.

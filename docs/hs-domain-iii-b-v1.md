@@ -8,8 +8,8 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 
 **结论先行。**
 
-- **在 HSD-III-A 固定的执行域（`Base`）下，S₂ 的 MUST、SHOULD 两格是 NO**，宽松与严格客户端都是 NO（第二节，`HSDHead.s2_counter`）。这不是标准级定论：它依赖下一条的 §9.3.2 解读，该解读待用户裁决。反例不是空闲 408，而是“方法未知时的拒绝”：服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408（`Refused`，不是 `Idled`），按非 HEAD 方法带内容成帧；客户端按自己的 HEAD 只取头部，把整条 408 判为已结束（冻结 SD 2.0 的 `D_message`）。这条执行就是 HS309 的 `HSLimit.rfc_head_desync` 写成事件；它没有 `Idled` 条目，所以 S₀、S₁、S₂ 都准入；读 408 时客户端有两个未答请求，所以严格客户端也准入。HSD-III-A 两张表的每一格都因此是 NO（`HSDHead.all_counter`），加上 408 后关闭的策略也一样（`HSDHead.close_counter`）。
-- 这个 NO 依赖一个解释点（**待用户裁决**）：RFC 9110 §9.3.2 “服务器 MUST NOT 在 HEAD 的响应里发送内容”是否约束服务器尚未读到方法的响应（HF-O51d，未定）。`Base` 按服务器所知的内容理解它（`HFDuplex.AnswersFor`）。若按联合执行理解，这条执行违反该 MUST，不在 MUST 域里，S₂ 的问题在加上这条义务的域上重新打开（第六节）。
+- **在 HSD-III-A 固定的执行域（`Base`）下，S₂ 的 MUST、SHOULD 两格是 NO**，宽松与严格客户端都是 NO（第二节，`HSDHead.s2_counter`）。这只是形式化执行域的判定，不是完整 RFC 合规域的判定（见下一条）。反例不是空闲 408，而是“方法未知时的拒绝”：服务器只收到 HEAD 请求行的两个八位组就超时，作出请求级的 408（`Refused`，不是 `Idled`），按非 HEAD 方法带内容成帧；客户端按自己的 HEAD 只取头部，把整条 408 判为已结束（冻结 SD 2.0 的 `D_message`）。这条执行就是 HS309 的 `HSLimit.rfc_head_desync` 写成事件；它没有 `Idled` 条目，所以 S₀、S₁、S₂ 都准入；读 408 时客户端的 `c_wait` 有两个条目，所以按 `c_wait` 定义的严格客户端也准入（HSD-F10，第二节）。HSD-III-A 两张表的每一格都因此是 NO（`HSDHead.all_counter`），加上 408 后关闭的策略也一样（`HSDHead.close_counter`）。
+- **RFC 9110 §9.3.2 的裁决（用户，2026-12-30）。** 完整 RFC 合规域的主要解释是 H₁：对实际 HEAD 请求生成的响应一律不得带内容，不论服务器是否已读到方法。服务器知识解释 H₀（`Base` 与 `HFDuplex.AnswersFor` 的读法）保留为平行研究域。`head8`、`head8c`、`head9` 都给 HEAD 请求的响应带了内容，在 H₁ 下全部被排除。所以完整 RFC 合规域上，S₂ 与严格客户端各格是 **OPEN**，只有 S₀、S₁ 配宽松客户端是 NO（第三节）。
 - S₂（决定时判定）与 `ServerIdled` 在 HF 的运行上准入同一批执行，不存在严格包含（B03–B04）。
 - S₂ 下，冻结 SD 2.0 的“无请求而作”整类失步（`DA_none`、`DA_passed_none`）被排除，两个层级、两种客户端都成立（B05–B08）。
 - 冻结核心四个组成之一 `BoundaryB` 在 HF 的每条运行上成立（B08 的一部分）。
@@ -49,10 +49,10 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | `HSDHead.head8_run`、`head8_trace` | `head8`：客户端登记 HEAD、写出、再流水线登记 GET；服务器收到两个八位组（`HSIdle.pre2`）时超时，记 `Refused 408`，按 GET 成帧，带一条完整响应作内容（`HSLimit.r408c`）；客户端读到它。属于两个执行域（`TraceRfc`、`TraceBoth`），限额为空，`RefusalStep` 每步成立（两个八位组上方法未定，`HSLimit.rfc_gaps`） |
 | `HSDHead.head8_desync`、`head8_desync1` | 冻结 SD 2.0 失步：`DM_short`，服务器放出一条报文，客户端在它结束之前就判为整条 |
 | `HSDHead.head8_zrule`、`head8_idled` | 没有 `Idled` 条目，所以任何零到达规则（含 S₂）与 `ServerIdled` 都准入 |
-| `HSDHead.head8_strict` | 读 408 时客户端有两个未答请求，严格客户端也准入 |
+| `HSDHead.head8_strict` | 读 408 时 `c_wait` 有两个条目，按 `len (c_wait k) = 1` 定义的 `ClientStrict` 准入它（范围见下文 HSD-F10） |
 | `HSDHead.s2_counter` | S₂ 配任一客户端，MUST、SHOULD 两层都是 **NO** |
 | `HSDHead.all_counter`、`no_cell_safe` | HSD-III-A 的两张表（`AdmitZ` 与 `Admit`）每一格都有反例 |
-| `HSDHead.head8c_run`、`head8c_close408`、`head8c_says_close`、`close_counter` | `head8c`：同一情形，服务器在拒绝时停止读取（`HFLimits.CloseOn408` 每步成立），408 带 `Connection: close`，运行以服务器关闭（`XsShut`）结束（对照 HSD-F09）；仍是冻结失步，仍被每一格准入。所以 408 后关闭的策略（HSD-H1-03）不能消除它：客户端误读的字节在关闭之前 |
+| `HSDHead.head8c_run`、`head8c_close408`、`head8c_says_close`、`close_counter` | `head8c`：同一情形，服务器在拒绝时停止读取（`HFLimits.CloseOn408` 每步成立），408 带 `Connection: close`，运行以服务器关闭（`XsShut`）结束；仍是冻结失步，仍被每一格准入。所以 408 后关闭的策略（HSD-H1-03）不能消除它：客户端误读的字节在关闭之前。关闭的范围见下文 HSD-F12 |
 
 **规范依据。** 服务器在没有完整请求时作 408 是 RFC 9110 §15.5.9 的情形；它只有两个八位组，读不出方法，只能按 `HFDuplex.AnswersFor` 为非 HEAD、非 CONNECT 方法成帧，带内容是 GET 成帧组允许的写法（`HSLimit.r408c_wrote`）。客户端对 HEAD 的响应不读内容，是 RFC 9112 §6.3 第 1 项。HEAD 后流水线发送 GET 是 RFC 9112 §9.3.2 允许的。
 
@@ -66,27 +66,41 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | `HSDHead2.head9_fields`、`head9_end` | 四项义务在报文上的位置；结束时两端都已关闭，服务器只有一个条目、没有读取任何请求 |
 | `HSDHead2.head9_verdict` | 以上全部 |
 
-模型不能说明的与 F05 相同：`Date` 的值是否就是响应时刻、服务器是否有时钟，正文的文字是否说明了错误（`head9_fields` 只指出是哪些字节）。§9.3.2 的解读仍待用户裁决。
+模型不能说明的与 F05 相同：`Date` 的值是否就是响应时刻、服务器是否有时钟，正文的文字是否说明了错误（`head9_fields` 只指出是哪些字节）。`head9` 的请求仍是 HEAD，408 仍带内容，所以它在 H₁ 下与 `head8` 一样被排除，**不改变完整 RFC 合规域的判定**。
 
 **这个 NO 的确切含义与限制。**
 
-- 它否定的是 `AdmitZ(L, S₂, C, e) ⇒ ¬Desync₁(e)`，L 为 MUST 或 SHOULD，C 为宽松或严格，`AdmitZ` 取 HSD-III-A 固定的 `Base`。用户调整后的首要命题因此在这个执行域下是 NO；§9.3.2 的解读待用户裁决，裁决之前不能写成 HTTP/1.1 标准本身的定论。
-- 解释点是 RFC 9110 §9.3.2，原句是 “The HEAD method is identical to GET except that the server MUST NOT send content in the response.”。条文没有说明服务器尚未读到方法时是否受此约束。按服务器所知理解（`Base` 的读法），这里没有违反义务；按联合执行理解，服务器对一个 HEAD 请求发了内容，违反 MUST，执行不在 MUST 域里。HF 把这个问题登记为 HF-O51d，HS-VI-C（`HSBlind.head_known_ends`）已证明：联合执行上的 HEAD 成帧条件 `HSRefuse.HeadKnown` 加上客户端不丢弃，足以得到 `Ends_`。
-- **归档范围。** `head8`、`head8c` 的 408 没有 Date、Content-Type 与错误说明，请求也没有 User-Agent，所以这两条见证只支持形式化执行域（`Base`）上的结论，不能归档到完整 RFC 合规域。`head9` 补齐了这些（HSD-F05）以及 F09 的关闭，结论不变；它能否归档到完整 RFC 合规域，还取决于用户对 §9.3.2 的裁决。
+- 它否定的是 `AdmitZ(L, S₂, C, e) ⇒ ¬Desync₁(e)`，L 为 MUST 或 SHOULD，C 为宽松或严格，`AdmitZ` 取 HSD-III-A 固定的 `Base`。用户调整后的首要命题因此在这个执行域下是 NO；它不是 HTTP/1.1 标准本身的定论。
+- 解释点是 RFC 9110 §9.3.2，原句是 “The HEAD method is identical to GET except that the server MUST NOT send content in the response.”。原文没有写“服务器已识别出方法”这一条件；RFC 9112 §6.3 同样规定 HEAD 的响应在头部结束处终止；RFC 9112 §8 允许在请求不完整时发送错误响应，但没有豁免这条限制。用户据此裁决（HF-O51d）：
+
+| 解释 | 含义 | 裁决 |
+| --- | --- | --- |
+| H₀ | 只在服务器能识别 HEAD 时适用禁止内容的义务 | 保留为解释候选，与现有 HF 相容 |
+| H₁ | 对实际 HEAD 请求生成的响应都适用 | **主要的 RFC 合规解释** |
+| H₂ | 方法未确定时，采用能保证上述义务的保守发送策略 | 可执行性研究，暂不作为规范原文 |
+
+  H₁ 是本项目的规范解释裁决，不表示 IETF 已经解决这个争议。`AnswersFor` 与 H₀ 的执行语义都不改。
+- **归档范围。** `head8`、`head8c`、`head9` 只支持形式化执行域（`Base`，即 H₀）上的结论。`head8`、`head8c` 的 408 没有 Date、Content-Type 与错误说明，请求也没有 User-Agent；`head9` 补齐了这些（HSD-F05）以及 F09 的关闭。但三者都违反 H₁，所以都不能归档到完整 RFC 合规域，补齐报文字段不改变这一点。
+- **严格客户端的计数（HSD-F10）。** `ClientStrict` 用 `len (c_wait k) = 1` 计数，而 `HFXRun` 在 `XcStart` 时就把请求放进 `c_wait`。`head8`、`head8c`、`head9` 里的 GET 只登记了，一个字节也没有写出。所以 `head8_strict` 等定理证明的是**基于 `c_wait` 的策略准入**，不说明“恰有一个已发送的未答请求时不使用 408”这类策略也被证伪：若只数已开始发送的请求，这几条执行在读 408 时恰有一个。RFC 9112 §9.2 要求客户端按发送次序维护未答请求列表；已登记未发送、已开始发送、已完整发送、已收到最终响应四种状态怎样计入，需要另行核对，并与 HF-Y 的 `K_start` 发送范围审计协调（B11）。
+- **关闭的范围（HSD-F12）。** `head8c` 证明了服务器主动关闭：停止读取，408 带 `Connection: close`，以 `XsShut` 结束写方向。它没有证明双端完整关闭，强度低于 #1028 的 `closed_`（客户端看到结束、余下字节到达但不读取、客户端结束到达、`XsGone`）。`head9` 有这些步骤（`head9_end`）。两者的差别不影响形式化域上的 NO。
 - 失步发生在客户端的第一次读取，与之后连接是否继续无关；`head8c` 说明关闭不改变结论。
 
-## 三、两张表的变化
+## 三、判定表
 
-| 服务器解释 | 客户端 | MUST | SHOULD | 依据 |
-| --- | --- | --- | --- | --- |
-| S₀ | 宽松 | NO | NO | HSD-III-A，`stray_zcounter`；本文 `head8` 也是 |
-| S₁ | 宽松 | NO | NO | 同上 |
-| S₂（决定时判定） | 宽松 | **NO** | **NO** | 本文 `s2_counter`（`Base` 下；§9.3.2 解读待裁决） |
-| S₂（作答时判定） | 宽松 | **NO** | **NO** | 本文 `at_counter`；`head8` 也是 |
-| S₀、S₁、S₂ | 严格 | **NO** | **NO** | 本文 `all_counter`（`head8` 读 408 时有两个未答请求） |
-| 以上各格，加 408 后关闭 | 两种 | **NO** | **NO** | 本文 `close_counter` |
+两个域分别归档。每格同时适用于 MUST 和 SHOULD；“严格”都指按 `c_wait` 计数的 `ClientStrict`（HSD-F10）。
 
-本表各格都在 HSD-III-A 固定的 `Base` 下；按联合执行理解 §9.3.2 时，S₂ 与严格客户端各格不由本文决定（第六节），该解读待用户裁决。空闲 408 一类（第四节）在 S₂ 下整体排除；表中 S₂ 与严格客户端的 NO 来自另一类，即方法未知时的拒绝。
+| 服务器解释 | 客户端 | III-A 形式化域（`Base`，H₀） | 完整 RFC 合规域（H₁） |
+| --- | --- | --- | --- |
+| S₀ | 宽松 | **NO** | **NO** |
+| S₁ | 宽松 | **NO** | **NO** |
+| S₂ | 宽松 | **NO** | **OPEN** |
+| S₀ | 严格 | **NO** | **OPEN** |
+| S₁ | 严格 | **NO** | **OPEN** |
+| S₂ | 严格 | **NO** | **OPEN** |
+
+**形式化域的依据。** S₀、S₁ 宽松是 HSD-III-A 的 `stray_zcounter`；其余各格是 `HSDHead.all_counter`。`head8` 同时是全部各格的反例。加上 408 后关闭的策略，各格仍为 NO（`HSDHead.close_counter`）。S₂ 改为作答时判定、配宽松客户端时也是 NO（`HSDLate.at_counter`）。S₂ 与严格客户端的 NO 不来自空闲 408，而来自方法未知时的拒绝；空闲 408 一类在 S₂ 下整体排除（第四节）。
+
+**完整 RFC 合规域的依据。** 两个 NO 来自 #1028 已验收的完整空闲 408 见证（`HSDClose.closed_`），它的请求是 GET，不受 §9.3.2 裁决影响。其余四行是 OPEN：本文的 HEAD 见证违反 H₁，包括字段完整的 `head9`；`late_` 缺 F05 的字段，也不属于决定时判定的 S₂。OPEN 不表示安全。
 
 ## 四、B05–B08：无请求而作整类排除（`HSDUnasked.v`）
 
@@ -114,9 +128,19 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | `HSDBound.at_mode` | 账目“站在请求之内”（`bk_at`）时，服务器不在读新请求 |
 | `HSDBound.run_boundary` | `BoundaryB`：账目记下的每个请求都从客户端某个请求的起点开始，记为完整取走的恰是该请求的全部文本 |
 
-## 六、按联合执行理解 §9.3.2 时剩下的证明义务
+## 六、H₁ 域上剩下的证明义务
 
-若把 §9.3.2 读成联合执行上的义务（服务器为客户端的 HEAD 作的响应不带内容），`head8` 不在 MUST 域里，S₂ 的问题在“`Base` 加上这条义务”的域上重新打开。那个域上的判定还需要下面几项。第四、五节的结论在那个域上照样成立。
+下一阶段的首要命题是 $\forall e,\ Base_{\mathrm{SHOULD}}(e) \land S_2(e) \land H_1(e) \Rightarrow \neg Desync_{2.0}(e)$，MUST 域同步处理。`head8` 等见证不在 H₁ 域里。第四节的结论对 `Base` 中满足 S₂ 的每条执行成立，第五节对 HF 的每条运行成立，所以加上 H₁ 后仍然成立。
+
+**三个条件不能互相替换（HSD-F11）。**
+
+| 条件 | 含义 | 现有的联系 |
+| --- | --- | --- |
+| H₁ | 实际 HEAD 请求的响应没有内容 | 还没有形式定义 |
+| F：`HFMulti.Framings` | 两端对响应的成帧依据一致 | 在 HF 的运行上与 `HSRefuse.HeadKnown` 等价（`HSRefuse.head_known_iff`） |
+| E：`TRHop.Ends_` | 两端实际确定的响应字节边界一致 | `HeadKnown` 加 `Straight_` 足以得到它（`HSBlind.head_known_ends`）；逆命题没有证 |
+
+H₁ 与 F、E 之间的关系都**没有证明**。H₁ 只说没有内容，`HeadKnown` 要求按 HEAD 成帧，后者看来更强（`docs/hf-o51-v1.md` 0.1 节前的说明）。因此先独立定义 H₁，再证明它与另外两者的关系，不把结论所需的边界一致写进合规域的定义（B12、B14）。
 
 | 义务 | 现有工具 | 困难 |
 | --- | --- | --- |
@@ -124,8 +148,8 @@ MUST 域同时处理。HF 的执行语义、冻结的 SD 2.0 定义与事实提�
 | `Straight_`（客户端不丢弃字节） | — | 需要证明 S₂ 下服务器写出的响应不超过客户端的未答请求 |
 | `HopB`（响应字节归属） | `TRNumber.same_number` | 需要 `Ends_`、`Straight_`，以及账目条目与客户端请求编号的对应（`run_boundary` 的加强） |
 | `Out_`（离开 HTTP 一致） | `TRNumber.level_out`、`TREnds.level_exact` | 需要 `Ends_`、`Straight_` |
-| 边界承诺（`TRPledge.Bound_in`） | `TRPledge.core_with` | `pledge_right` 要求所有运行满足核心，不能直接用；需要把承诺的续行限制在 S₂ 内 |
+| 边界承诺（`TRPledge.Bound_in`） | `TRPledge.core_with` | `pledge_right` 要求所有运行满足核心，不能直接用。不得为了得到 YES 而收窄冻结 SD 2.0 所量化的续行集合；如果确实需要限制续行，要证明限制前后的关系，并把新命题单独归档（B19） |
 
-在那个域上，S₂ 的 `Ends_` 正好需要“已作答条目的成帧与客户端一致”，也就是这条义务在冻结模型里的写法；未作答的 `Idled` 条目不受它约束。这些完成后，那个域上的 S₂ 才能给出 YES 或 NO。
+按现有工具，S₂ 的 `Ends_` 需要“已作答条目的成帧与客户端一致”。H₁ 能否推出它尚未证明（B14）；未作答的 `Idled` 条目怎样处理是 B15。这些完成后，H₁ 域上的 S₂ 才能给出 YES 或 NO。
 
 <!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDBound HSDHead HSDHead2 HSDIdle HSDInterp HSDLate HSDOne HSDTwo HSDUnasked HSDZero HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Src HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3259 -->
