@@ -47,7 +47,7 @@ Theorem conn_over : exists xs, Talk px xs /\ All_over F u xs /\ map x_qu xs = qu
 Proof.
   assert (Aa : Answered_all px qu E).
   { constructor.
-    - intros j q w N. destruct (Nat.lt_ge_cases (S j) (len qu)) as [Lj|Lj]; [destruct (ke_ask _ _ _ Ke _ _ _ N Lj) as (A & B); eauto|]. destruct (Tex _ _ _ N) as (cl & U). exists cl. split; [exact U|]. intros Q0. exfalso. lia.
+    - intros j q w N. destruct (Nat.lt_ge_cases (S j) (len qu)) as [Lj|Lj]; [pose proof (ke_ask _ _ _ Ke _ _ _ N Lj) as A; destruct (Tex _ _ _ N) as (cl & U); exists false; split; [exact (req_goes _ _ _ _ U A)|auto]|]. destruct (Tex _ _ _ N) as (cl & U). exists cl. split; [exact U|]. intros Q0. exfalso. lia.
     - exact No.
     - apply nfin_all; [exact No| |].
       + intros e I. pose proof I as I0. apply In_nth_error in I0 as (i & N). destruct (Fi e I (all_whole _ _ N)) as (q & w & Q & _). apply nth_error_Some. congruence.

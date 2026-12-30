@@ -1,4 +1,5 @@
 From Stdlib Require Import ZArith List Bool Arith Lia.
+From FvHttp Require Cache.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Mono Response RRole H1Ser RSer HFContext HFOctets HFServerRead HFClientRead HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun HFXInst HFXOctets TRHop.
 From DMCommon Require Import MsgText Facts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
@@ -161,10 +162,18 @@ Proof.
   - destruct N as [|N]; [lia|]. destruct (Al N ltac:(lia)) as (i & e & A & B & C). rewrite (No _ _ A) in C. pose proof (nfin_front E (S i)) as F. rewrite (NgxFacts.firstn_snoc _ _ _ A), nfin_app in F. unfold nfin at 2 in F. cbn in F. rewrite B in F. cbn in F. lia.
   - destruct (nfin_reach _ _ Q) as (i & e & A & _ & C). pose proof (Lt _ (nth_error_In _ _ A)). rewrite (No _ _ A) in H. lia.
 Qed.
+(** A strict text of a request that persists may be read so that the
+    connection goes on. *)
+Lemma req_goes px u q cl : ReqOctets strict u q cl -> ReqPersists px q -> ReqOctets strict u q false.
+Proof.
+  intros (Ne & U) P. split; [exact Ne|]. intros z. specialize (U z). apply persists_iff in P as (P & _). inversion U as [x m t maj minor fs x1 body tr x' forced close Hh Hm Ht Ho Hn Hb Hc]; subst. cbn [req_version req_fields snd] in P. refine (R_intro strict _ m t 1 minor fs x1 body tr z forced false Hh eq_refl Ht Ho Hn Hb _). intros _. split; [|exact P].
+  assert (Fr : Framing strict minor fs forced) by (unfold ReqBody in Hb; destruct (bytes_eqb m s_CONNECT); [tauto|exact (Body_framing _ _ _ _ _ _ _ _ Hb)]).
+  inversion Fr as [_ _ _ _ C Z _ _ _| |]; subst; try reflexivity. destruct (field_values s_content_length fs); [|discriminate C; discriminate]. destruct minor; [discriminate (Z eq_refl)|reflexivity].
+Qed.
 (** What both ends say of the connection when more follows: only where they
     keep it can the texts be those of one connection of RFC 9112. *)
 Record Keeps (px : bool) (qu : list (request * bytes)) (E : list D.out_ev) : Prop := {
-  ke_ask : forall j q u, nth_error qu j = Some (q, u) -> S j < len qu -> ReqPersists px q /\ ReqOctets strict u q false;
+  ke_ask : forall j q u, nth_error qu j = Some (q, u) -> S j < len qu -> ReqPersists px q;
   ke_say : forall e q u, In e E -> D.e_final e = true -> nth_error qu (D.e_no e) = Some (q, u) -> S (D.e_no e) < len qu -> exists w, RspOctets rstrict (req_method q) (D.e_text e) w CKeep }.
 Lemma fine_fit px qu E e : Keeps px qu E -> In e E -> Fine (map fst qu) e -> D.e_upto e = D.Whole -> exists q u, nth_error qu (D.e_no e) = Some (q, u) /\ Fit_text (len qu) (req_method q) e.
 Proof.
@@ -173,4 +182,20 @@ Proof.
     destruct (Ks e q0 u I Fe N Lt) as (x1 & R1). exists x1, CKeep. split; [exact R1|]. pose proof (proj2 (R false) []) as Ra. pose proof (proj2 (R1 false) []) as Rb. destruct (resp_unique _ _ _ _ _ _ _ _ _ _ _ Rb Ra) as (Sm & _).
     destruct Sm as (_ & S1 & _ & _ & _ & S5). split; [rewrite S1, St; exact Bc|]. rewrite Tr in S5. split; [inversion S5; reflexivity|]. split; [discriminate|auto].
   - destruct F as (Tx & _). destruct (hundred_spells (req_method q0)) as (w & R & A & B & C). rewrite Tx. exists w. auto.
+Qed.
+(** A response in which nginx writes that it keeps the connection. *)
+Lemma conn_said r : O.resp_ok r -> persistent 1 (O.resp_fields r) = O.r_keep r.
+Proof.
+  intros Ok. assert (N : forall l, forallb O.other_field l = true -> field_values s_connection l = []).
+  { intros l H. unfold field_values. induction l as [|f l IH]; [reflexivity|]. cbn [forallb] in H. apply andb_true_iff in H as (A & H). unfold O.other_field in A. rewrite !andb_true_iff, !negb_true_iff in A. destruct A as (_ & A). cbn [filter]. rewrite A. exact (IH H). }
+  assert (V : field_values s_connection (O.resp_fields r) = [if O.r_keep r then O.v_keep else O.v_close]).
+  { unfold O.resp_fields. rewrite !Cache.field_values_app, (N _ (O.ro_pre _ Ok)), (N _ (O.ro_mid _ Ok)), (N _ (O.ro_post _ Ok)). unfold O.len_field. destruct (O.no_body (O.r_code r)); cbn; reflexivity. }
+  unfold persistent, conn_options. rewrite V. destruct (O.r_keep r); vm_compute; reflexivity.
+Qed.
+Lemma final_goes m r : O.resp_ok r -> tunnel m (O.r_code r) = false -> O.r_keep r = true -> exists w, RspOctets rstrict m (O.resp_text m r) w CKeep.
+Proof.
+  intros Ok Tn Kp. pose proof (O.ro_code _ Ok) as Bc. eexists. rewrite <- (conn_said _ Ok) in Kp. pose proof (message_spells m (O.r_code r) (O.r_why r) (O.resp_fields r) (O.resp_body m r)) as Q. rewrite Kp in Q. apply Q; [lia|exact (O.ro_why _ Ok)| |exact (none_of_te r Ok)|exact Tn|].
+  - pose proof (RH.fields_good r Ok) as G. rewrite Forall_forall in G. apply forallb_forall. exact G.
+  - rewrite (bodyless m r Ok). unfold O.resp_body. destruct (bytes_eqb m s_HEAD || O.no_body (O.r_code r)) eqn:X; [reflexivity|]. apply orb_false_iff in X as (_ & X).
+    unfold cl_ok. rewrite (length_said r Ok). unfold O.len_field. rewrite X. cbn [map snd]. split; [discriminate|]. destruct (dec_ok (len (O.r_body r))) as (D1 & D2). rewrite D2, Nat.eqb_refl, andb_true_r. apply matchb_spec. exact D1.
 Qed.

@@ -133,3 +133,14 @@ Proof.
     pose proof (proj1 (li_full F L _ _ _ _ _ _ _ _ _ _ _ P P1)). pose proof (proj1 (li_full F L _ _ _ _ _ _ _ _ _ _ _ P1 P)). replace (Hp.stop g) with z' by lia. exact G.
   - intros i g N. destruct (D _ _ N) as (k & _ & An). eauto.
 Qed.
+(** It is enough to look at the last moment. *)
+Lemma closed_by F c M n m : Lined F -> Firm F c ->
+  (forall k i a z, F k (Put (Line c ToServer) i a z Complete true) -> i < n) -> (forall i, i < n -> exists a z fin, F M (Got (Line c ToServer) i a z Complete fin)) ->
+  (forall k i a z g fin, F k (Put (Line c ToClient) i a z g fin) -> i < m) -> (forall i, i < m -> exists a z fin, F M (Got (Line c ToClient) i a z Complete fin)) ->
+  (forall j, j < n -> exists i a z g, F M (Put (Line c ToClient) i a z g true) /\ F M (Answer c i j)) -> Closed_out F c.
+Proof.
+  intros L W A B C D N. constructor.
+  - intros k i a z P. destruct (B i (A _ _ _ _ P)) as (a' & z' & fin & G). destruct (fm_read F c W _ _ _ _ _ _ G) as (z1 & P1 & _ & -> & Q). rewrite <- (Q eq_refl) in P1. destruct (ask_one F c L _ _ _ _ _ _ _ P P1) as (-> & ->). eauto.
+  - intros k i a z g fin P. destruct (D i (C _ _ _ _ _ _ P)) as (a' & z' & fin' & G). destruct (li_got F L _ _ _ _ _ _ _ G) as [(Q & _)|(z1 & g1 & P1 & _)]; [discriminate Q|]. destruct (li_start F L _ _ _ _ _ _ _ _ _ _ _ _ P P1) as (-> & ->). eauto.
+  - intros k j a z P. destruct (N j (A _ _ _ _ P)) as (i & a' & z' & g & H). eauto 7.
+Qed.
