@@ -831,7 +831,7 @@
 41. [`iv-ix-final.md`](iv-ix-final.md)：HAProxy 到 nginx 请求方向的总报告，IV-VIII 与 IV-IX 的入口。只想引用结论时从这里开始，总陈述在 `implementations/lifecycle/HapToNgxFinal.v`。
 
 <!-- entry guide-paths 8417 -->
-42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
+42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
 
 <!-- entry guide-paths 8418 -->
 43. [`iv-x-b.md`](iv-x-b.md)：IV-X-B 报告。先读主定理与 IV558 的表，再从 `implementations/lifecycle/HapReqC.v` 的 `request_history` 读起；与实现无关的请求投影在 `implementations/lifecycle/ReqProj.v`。前置阅读是 [`iv-x-a.md`](iv-x-a.md)。

@@ -235,7 +235,7 @@ recommended_action: 不把单跳或两组件结论表述为完整代理的性质
 
 ## 入口文档声明审计
 
-逐条核对 README、`docs/architecture.md`、`docs/results.md`、`docs/limitations.md`、`docs/assurance.md` 中与 PES 相关的声明（它们由 `docs/entry/pes.md` 生成）：
+逐条核对 README、`docs/architecture.md`、`docs/results.md`、`docs/limitations.md`、`docs/assurance.md` 中与 PES 相关的声明（它们由 [`docs/entry/pes.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/entry/pes.md) 生成）：
 
 | 文档 | 声明 | 核对结果 |
 | --- | --- | --- |

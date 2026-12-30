@@ -20,6 +20,7 @@
 | `ref/`、`experiments/` | 参考实现和独立实现实验 |
 | `evidence/`、`registry/` | 回归与评价输入、证明资产和前提登记 |
 | `scripts/` | 构建、生成、回归和 CI 检查 |
+| `docs/history.md` | 已退役成果的锁定提交、接替者与历史复核入口 |
 | `docs/` | 研究目标、设计裁决、证明范围与核验说明。六份入口文档的生成方式见[片段说明](entry/README.md)。 |
 
 ## 逐文件说明
@@ -735,28 +736,28 @@
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
-| `theories/HISem.v` | R3 消息语义完整性的候选规约：固定的策略与授权、视图对应、决定的保持（严格与有效两版）、检查的门控，与 `RequestIntegrity`、`Preserve` 的关系；见 `docs/sd-ii-b-v1.md` |
-| `theories/HIResp.v` | R7 响应归属完整性的候选规约（HTTP/1.1 连接）与等价刻画；见 `docs/sd-ii-b-v1.md` |
-| `theories/HIHttp.v` | R3 作用于 HTTP 请求：固定的规范化策略 `hnf`，两跳上 RFC 解析器读出的请求满足 R3，删除逐跳字段与改写 Host 的授权，改写后重新检查；见 `docs/sd-ii-c-v1.md` |
-| `theories/HIRespHttp.v` | 响应方向：HTTP/1.1 读取模型上的响应视图前缀 `ResponseViewPrefix` 与 R7 的关系，给定按序响应构造下与请求方向配对定理的组合；见 `docs/sd-ii-c-v1.md` |
-| `theories/HIAdmit.v` | 策略的可接纳性（授权的依据：RFC 要求、RFC 允许、部署声明）与角色表，写方与读方之间的 Wire 一跳；识别目标的决定使用规范目标语义的候选要求 `R3canon`、`CanonInterp`，PH-13、PH-14 的见证；见 `docs/sd-ii-c-v1.md` 第 9 节 |
-| `theories/HITarget.v` | `hnf` 的目标语义替换接口 `tsem`，对任意目标语义成立的两跳定理，临时实现的覆盖范围；见 `docs/sd-ii-c-v1.md` 第 1 节 |
-| `theories/H1Joint.v` | HTTP/1.1 请求响应联合执行：事件的字节区间、请求与响应的来源、由事件推出的实际归属与客户端队列的归属，字节级的请求与响应 R1，R7 的组成部分及其反例，第一版联合安全性质 `H1Integrity` 及其在合规执行域上的等价定理；见 `docs/sd-ii-d-v1.md` |
-| `theories/H1Exact.v` | SDII-F17：`H1Joint.R1Exact` 与 SD 1.0（`HopSI ∧ Exclusive`）在区间上的比较：前者蕴含后者，逆向不成立；相继读取上等价于 SD 1.0 加上最后一次读取完整，复用 `SCChar.aligned_iff`；见 `docs/sd-ii-d-v1.md` 第 3 节 |
-| `theories/SSOrigin.v` | SD-II-E：从后端处理职责定义的独立来源保证（`OriginSafe`、`UniqueSafe`、`IsoSafe`），SD 1.0 三种违反读法各自不违反它们的见证，读取器条件 `ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反的可靠性定理，以及 `R1Exact` 过强的见证；见 `docs/sd-ii-e-v1.md` |
-| `theories/SFOrigin.v` | SD-II-F：由字节的产生与消费定义的事件来源 `srcs` 与来源保证 `OriginEv`；内容一致推不出来源一致的见证，`ConsHonest` 下的正面结论，回答后关闭被判为来源混合的正常对照；见 `docs/sd-ii-f-v1.md` |
+| `theories/HISem.v` | R3 消息语义完整性的候选规约：固定的策略与授权、视图对应、决定的保持（严格与有效两版）、检查的门控，与 `RequestIntegrity`、`Preserve` 的关系；见 [`docs/sd-ii-b-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-b-v1.md) |
+| `theories/HIResp.v` | R7 响应归属完整性的候选规约（HTTP/1.1 连接）与等价刻画；见 [`docs/sd-ii-b-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-b-v1.md) |
+| `theories/HIHttp.v` | R3 作用于 HTTP 请求：固定的规范化策略 `hnf`，两跳上 RFC 解析器读出的请求满足 R3，删除逐跳字段与改写 Host 的授权，改写后重新检查；见 [`docs/sd-ii-c-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-c-v1.md) |
+| `theories/HIRespHttp.v` | 响应方向：HTTP/1.1 读取模型上的响应视图前缀 `ResponseViewPrefix` 与 R7 的关系，给定按序响应构造下与请求方向配对定理的组合；见 [`docs/sd-ii-c-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-c-v1.md) |
+| `theories/HIAdmit.v` | 策略的可接纳性（授权的依据：RFC 要求、RFC 允许、部署声明）与角色表，写方与读方之间的 Wire 一跳；识别目标的决定使用规范目标语义的候选要求 `R3canon`、`CanonInterp`，PH-13、PH-14 的见证；见 [`docs/sd-ii-c-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-c-v1.md) 第 9 节 |
+| `theories/HITarget.v` | `hnf` 的目标语义替换接口 `tsem`，对任意目标语义成立的两跳定理，临时实现的覆盖范围；见 [`docs/sd-ii-c-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-c-v1.md) 第 1 节 |
+| `theories/H1Joint.v` | HTTP/1.1 请求响应联合执行：事件的字节区间、请求与响应的来源、由事件推出的实际归属与客户端队列的归属，字节级的请求与响应 R1，R7 的组成部分及其反例，第一版联合安全性质 `H1Integrity` 及其在合规执行域上的等价定理；见 [`docs/sd-ii-d-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-d-v1.md) |
+| `theories/H1Exact.v` | SDII-F17：`H1Joint.R1Exact` 与 SD 1.0（`HopSI ∧ Exclusive`）在区间上的比较：前者蕴含后者，逆向不成立；相继读取上等价于 SD 1.0 加上最后一次读取完整，复用 `SCChar.aligned_iff`；见 [`docs/sd-ii-d-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-d-v1.md) 第 3 节 |
+| `theories/SSOrigin.v` | SD-II-E：从后端处理职责定义的独立来源保证（`OriginSafe`、`UniqueSafe`、`IsoSafe`），SD 1.0 三种违反读法各自不违反它们的见证，读取器条件 `ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反的可靠性定理，以及 `R1Exact` 过强的见证；见 [`docs/sd-ii-e-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-e-v1.md) |
+| `theories/SFOrigin.v` | SD-II-F：由字节的产生与消费定义的事件来源 `srcs` 与来源保证 `OriginEv`；内容一致推不出来源一致的见证，`ConsHonest` 下的正面结论，回答后关闭被判为来源混合的正常对照；见 [`docs/sd-ii-f-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-f-v1.md) |
 | `theories/Overlap.v` | 两个字节区间是否重叠的布尔判断 `ovl`，供 `SFDiscard.v` 与实现生命周期文件使用 |
-| `theories/SFDiscard.v` | SD-II-F（SD256）：HS 执行上的消费、处理与放弃字节（`o_account`）、处理来源 `ProcOrigin`、HS-IV-C2 见证的两种观察比较；见 `docs/sd-ii-f-v1.md` |
-| `theories/SFAuth.v` | SD-II-F：有效授权保证 `AuthSafe`（策略对后端执行的请求的要求，由祖先上的检查满足）；`Gated` 推出它的条件，以及满足它而违反 R6 的运行；见 `docs/sd-ii-f-v1.md` |
-| `theories/SGSem.v` | SD-II-G：检查输入保持 `DecPreserve` 与基于最终处理对象的授权保证 `AuthOK`；`R3sem` 违反而 `DecPreserve` 成立、`DecPreserve` 违反而 `AuthOK` 成立的见证，固定身份守卫（`Pinned`）下的条件性结论，`R3dec_live` 与 `SFAuth.AuthSafe` 的关系；见 `docs/sd-ii-g-v1.md` |
-| `theories/SHAuth.v` | SD-II-H：哪个组件的授权使最终处理合法；独立、累积、委托授权（`AuthInd`、`AuthCum`、`AuthDel`），`backed_nontrivial` 的重新评价，`p_renews` 与逐对委托，旧决定失效即违规的条件，联合运行上 `AuthSafe` 推出累积授权；见 `docs/sd-ii-h-v1.md` |
-| `theories/SIChk.v` | SD-II-I：检查义务 `CheckDuty` 与授权结果的分离，`AuthChk2`，来源良构 `SrcWF`，R6 候选 `R6c` 及联合运行 `u0` 上的正常对照；见 `docs/sd-ii-i-v1.md` |
-| `theories/SJJoint.v` | SD-II-J：HTTP/1.1 联合候选 `SH1`（`R1o`、`R3s`、`R6c`、`R7j` 与对象绑定 `Bind`），四项成立而对象不一致的见证，联合运行上的绑定与 `u0` 上的成立性；见 `docs/sd-ii-j-v1.md` |
-| `theories/SKHist.v` | SD-II-K：历史对照用的联合运行 `u2`（流水线、只检查首个请求、普通漏检），分类器 `PosDep`，Desync 核心候选 `DCore` 与 `sh1_split`、`core_h1`；见 `docs/sd-ii-k-v1.md` |
-| `theories/SLHist.v` | SD-II-L：历史事实谓词 `StartInside`、`TwoInOne`、`OneOverTwo`、`Inversion`，一般性蕴含 `ph01_core`、`ph09_core`、`ph40_core`、`ph42_core`（PH-42 的历史前提为条件性），非空见证与联合运行对照；见 `docs/sd-ii-l-v1.md` |
-| `theories/SMCore.v` | SD-II-M：提交来源 `R1p`、按位置的归属 `R7p`、语义一致 `R3keep` 与 `r3sem_char`、命题 A 的执行 `early_legit`、`gw_misdeclared`、`u2_unauth`，命题 B 的 `r1p_violation`、`r7p_violation`，候选 `DCore02`、`DCore02t`（`R1t`）、执行域 `Dom02` 与 `dom02_any`、`dom02_h1`，历史对应回归；见 `docs/sd-ii-m-v1.md` |
-| `theories/SNTarget.v` | SD-II-N：请求目标的资源身份 `tid`（RFC 9110 §4.2.3、RFC 3986 §6），`R3keep` 违反可靠性与保证两个方向的具体消息反例，`keep_target_scheme`，首轮目标子句 `R3t`；按组成部分授权的修订候选 `R3tc`（`SourceExists`、`NonTargetKept`、`TargetIntegrity`，HF 目标身份 `hident`、身份可确定 `IdentT`、协议合规 `Compliant`、`TargetJudged`）、转发一致性 `fwd_ok`、辅助规约 `R3tdecl`；见 `docs/sd-ii-n-v1.md` |
-| `theories/SNField.v` | SD-II-N 第二轮：字段含义 `FKeep`（HF 的列表成员与逐字节读法）、按角色要保持的字段 `covered`、`e2e`，候选 `R3h`（`MethodKept`、`FieldIntegrity`、`ContentIntegrity` 与第一轮的目标完整性），对照 `fwd_misjudged`、`combine_misjudged`、`quote_missed`、`wire_te`，决定联系 `content_decision`、`field_decision`，给 HS 的 `fwdreq_keeps`；见 `docs/sd-ii-n-v2.md` |
+| `theories/SFDiscard.v` | SD-II-F（SD256）：HS 执行上的消费、处理与放弃字节（`o_account`）、处理来源 `ProcOrigin`、HS-IV-C2 见证的两种观察比较；见 [`docs/sd-ii-f-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-f-v1.md) |
+| `theories/SFAuth.v` | SD-II-F：有效授权保证 `AuthSafe`（策略对后端执行的请求的要求，由祖先上的检查满足）；`Gated` 推出它的条件，以及满足它而违反 R6 的运行；见 [`docs/sd-ii-f-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-f-v1.md) |
+| `theories/SGSem.v` | SD-II-G：检查输入保持 `DecPreserve` 与基于最终处理对象的授权保证 `AuthOK`；`R3sem` 违反而 `DecPreserve` 成立、`DecPreserve` 违反而 `AuthOK` 成立的见证，固定身份守卫（`Pinned`）下的条件性结论，`R3dec_live` 与 `SFAuth.AuthSafe` 的关系；见 [`docs/sd-ii-g-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-g-v1.md) |
+| `theories/SHAuth.v` | SD-II-H：哪个组件的授权使最终处理合法；独立、累积、委托授权（`AuthInd`、`AuthCum`、`AuthDel`），`backed_nontrivial` 的重新评价，`p_renews` 与逐对委托，旧决定失效即违规的条件，联合运行上 `AuthSafe` 推出累积授权；见 [`docs/sd-ii-h-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-h-v1.md) |
+| `theories/SIChk.v` | SD-II-I：检查义务 `CheckDuty` 与授权结果的分离，`AuthChk2`，来源良构 `SrcWF`，R6 候选 `R6c` 及联合运行 `u0` 上的正常对照；见 [`docs/sd-ii-i-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-i-v1.md) |
+| `theories/SJJoint.v` | SD-II-J：HTTP/1.1 联合候选 `SH1`（`R1o`、`R3s`、`R6c`、`R7j` 与对象绑定 `Bind`），四项成立而对象不一致的见证，联合运行上的绑定与 `u0` 上的成立性；见 [`docs/sd-ii-j-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-j-v1.md) |
+| `theories/SKHist.v` | SD-II-K：历史对照用的联合运行 `u2`（流水线、只检查首个请求、普通漏检），分类器 `PosDep`，Desync 核心候选 `DCore` 与 `sh1_split`、`core_h1`；见 [`docs/sd-ii-k-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-k-v1.md) |
+| `theories/SLHist.v` | SD-II-L：历史事实谓词 `StartInside`、`TwoInOne`、`OneOverTwo`、`Inversion`，一般性蕴含 `ph01_core`、`ph09_core`、`ph40_core`、`ph42_core`（PH-42 的历史前提为条件性），非空见证与联合运行对照；见 [`docs/sd-ii-l-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-l-v1.md) |
+| `theories/SMCore.v` | SD-II-M：提交来源 `R1p`、按位置的归属 `R7p`、语义一致 `R3keep` 与 `r3sem_char`、命题 A 的执行 `early_legit`、`gw_misdeclared`、`u2_unauth`，命题 B 的 `r1p_violation`、`r7p_violation`，候选 `DCore02`、`DCore02t`（`R1t`）、执行域 `Dom02` 与 `dom02_any`、`dom02_h1`，历史对应回归；见 [`docs/sd-ii-m-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-m-v1.md) |
+| `theories/SNTarget.v` | SD-II-N：请求目标的资源身份 `tid`（RFC 9110 §4.2.3、RFC 3986 §6），`R3keep` 违反可靠性与保证两个方向的具体消息反例，`keep_target_scheme`，首轮目标子句 `R3t`；按组成部分授权的修订候选 `R3tc`（`SourceExists`、`NonTargetKept`、`TargetIntegrity`，HF 目标身份 `hident`、身份可确定 `IdentT`、协议合规 `Compliant`、`TargetJudged`）、转发一致性 `fwd_ok`、辅助规约 `R3tdecl`；见 [`docs/sd-ii-n-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-n-v1.md) |
+| `theories/SNField.v` | SD-II-N 第二轮：字段含义 `FKeep`（HF 的列表成员与逐字节读法）、按角色要保持的字段 `covered`、`e2e`，候选 `R3h`（`MethodKept`、`FieldIntegrity`、`ContentIntegrity` 与第一轮的目标完整性），对照 `fwd_misjudged`、`combine_misjudged`、`quote_missed`、`wire_te`，决定联系 `content_decision`、`field_decision`，给 HS 的 `fwdreq_keeps`；见 [`docs/sd-ii-n-v2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-n-v2.md) |
 | `theories/SNSource.v` | SD-II-N 第三轮：良构记录 `WFrec`（`Contig`、`Within`），`R1p` 在良构记录上的刻画 `r1p_boundary`、`boundary_r1p`（`StartInside` 或 `Straddles`），不良构记录 `empty_spurious` 等，读方决定 `cl_of` 与候选 `R1d`，末次读 `next_partial`、`cut_open`、`cut_close`、`r1p_prefix`、`drain_counted`，响应归属 `r7p_of_parts`、`r7p_parts`、`orphan_order`、`refuse_counted`、`r7p_prefix`、`interim_ok`、`interim_misread`，历史回归 `r1d_hist` |
 | `theories/SNConn.v` | SD-II-N 第三轮评审整改：HF 拒绝与消费 `refuse_unconsumed`、`no_span_for`、`drain_prefix`、`refuse_two_ways`、`answer_by_entry`，读方状态 `entry_from_reading`、`passing_no_entry`，继续读 `halt_anywhere`、`StartAt`、`partial_unsafe`、`unsafe_not_yet`，`illformed_boundary`，`final_differs_ok` |
 | `theories/SOEvent.v` | SD-II-O 第一轮：从 HF 服务器运行读出的事件表示 `TRun`、`lab`（`trun_srun`、`srun_trun`），处理记录 `procs`（`procs_log`）、消费区间 `cons`、消息区间 `mspans`/`msgs`（`minv_run`、`msgs_wf`、`msgs_records`）、响应 `answers`（`answers_seq`、`answer_after`），各条目的消费 `took_span`、`refused_span`、`pass_span`、`idled_span`，边界候选 `R1e`（`r1e_embed`、`r1e_hist`） |
@@ -803,7 +804,6 @@
 | `theories/SHist3.v` | SD-II-S 第三轮：完成或进行中的读取从写出内部开始、越过写出起点（`StartsInside`、`Crosses`，`starts_inside`、`crosses`），响应记录越过响应实例（`CrossRecord`、`cross_record`，PH-39 的 `OverReadNext`、`ph39_next`），对照（`controls3`） |
 | `theories/SHist3Ex.v` | SD-II-S 第三轮：PH-22、PH-05/PH-19 未读完、PH-33（Varnish）、PH-39、PH-40 跨组的非空实例，针对性对照（`cpart`、`c33`、`c39x`），PH-54 历史请求（`ph54_hist_inhabited`、`raw_undetermined`、`ph54_raw`），PH-14 路径混淆（`ph14_inhabited`） |
 | `theories/SFinal.v` | SD-II-S-FINAL：未知目标的实际裁决（同一身份两种类别 `class_split`；两视图不同必然两方读法不同 `needs_parse_split`；只比较已确定身份的分析用比较 `tok_u` 保留全部目标事实 `target_split_not_tok_u`） |
-| `scripts/check-sd-ii-sfinal.py`、`scripts/test_check_sd_ii_sfinal.py` | SD-II-S-FINAL 报告的计数从 `evidence/sd-ii-s/s3.json` 重算，及其回归测试 |
 | `theories/XStream.v` | SD-II-T-I：多路复用连接上的响应归属（按关联键比较来源与归属，不比较次序：`cons_perm`、`misattributed_viol`；H1、H2、H3 对照实例 `h2_reverse_safe`、`h2_swapped_viol`、`h1_reverse_viol` 等） |
 | `theories/XH1.v` | SD-II-T-I：HF 的 HTTP/1.1 客户端连接（`c_got` 按序号归属）导出归属观察，`second_unanswered` 判 Gap |
 | `theories/XH2.v` | SD-II-T-I：HF 的 HTTP/2 真实执行（双流两种完成次序、103 中间响应、提前响应、取消）及其归属裁决 |
@@ -925,7 +925,6 @@
 | `theories/UObsD.v` | SD-II-VI：V-16、V-17，以 desk 为参数的观察：切面观察、已开始交付响应、客户端开始的流的到达与结束、放弃列表 |
 | `theories/TRBegun.v` | SD-TR（TR13–TR16）：desk 观察上的归属冲突与了结，`mis_exactly`、`done_settled`、21 次执行的回归 |
 | `theories/TRVerdict.v` | SD-TR：SD-TR-I 共同域上 desk 判定的完整形式，`valid_any`、`conflict_any`、`verdict_sound`、`verdict_right`、21 次执行的完整判定 |
-| `theories/UBaseline21.v` | SD-II-VI：F300，冻结的 21 项历史违反，逐项固定定理类型 |
 | `theories/UConvR3.v` | SD-II-VI：F296 至 F298，带方法与状态、三值、以执行证据为据的 Content-Length 判定 |
 | `theories/UObsC.v` | SD-II-VI：F299，Content-Length 判定接入两跳判定，Unknown 为 Gap，证据取自生成日志 |
 | `theories/UDomain.v` | SD-II-VI：按执行域给出的 Safe、Viol、Gap、Ill，Gap 域上观察不可判定 OK |
@@ -1592,17 +1591,6 @@
 | `docs/eb-ii-c2-v1.md` | EB-II-C2 报告（EB41 起，按批次补充）：两名编码者共同使用的可读材料，受影响的条目，编码前的接触，`eb-method/1.1`，第一份编码与 EB-II-B 的比较，第二份编码、揭盲与稳定性统计，EB-F20–F24 与 EB-II-FINAL |
 | `evidence/eb/round-4/` | EB-II-C1 的登记：编码规则 `contract.json`、第三版格式 `evidence-schema.json`、迁移的试编码 `trial-main.json` 与 `trial-controls.json`、实验与分析计划 `experiment.json`、来源文本 `texts.json`、要求对照 `conformance.json`、合成缺陷 `models.json`、演练 `rehearsal.json`、冻结清单 `freeze.json` |
 | `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json`；第一编码者的工作脚本 `dev-run-1/first-tools/`（揭盲后公开） |
-| `evidence/sd-ii/` | SD-II-A 的登记：逐单元的安全要求、SD 1.0 覆盖状态与未覆盖原因 `coverage.json`，安全要求、已有性质、正常行为的自由度与观察局限 `requirements.json`，跨分支依赖 `dependencies.json`（`docs/sd-ii-a-v1.md`） |
-| `scripts/check-sd-ii.py`、`scripts/test_check_sd_ii.py` | SD-II-A 登记的检查（与冻结的 EVAL 基准逐字核对、引用存在、G3 的独立论证、报告的汇总块与总表）及其测试（`make check-sd-ii`） |
-| `docs/sd-ii-b-v1.md` | SD-II-B 报告（SD211–SD220）：R3 与 R7 的规范依据、候选规约、与 `RequestIntegrity` 的差异、逐单元适用性 |
-| `evidence/sd-ii-b/` | SD-II-B 的登记：规范条文 `norms.json`、逐单元适用性 `applicability.json` |
-| `scripts/check-sd-ii-b.py`、`scripts/test_check_sd_ii_b.py` | SD-II-B 登记的检查（`--rfc DIR` 逐字核对引文）及其测试（`make check-sd-ii-b`） |
-| `docs/sd-ii-c-v1.md` | SD-II-C 报告（SD221–SD230）：固定的 HTTP 语义策略，R3 在解析出的请求上，合法改写与重新检查，响应边界与响应归属，重新评价 |
-| `evidence/sd-ii-c/` | SD-II-C 的登记：重新评价 `reeval.json` |
-| `scripts/check-sd-ii-c.py`、`scripts/test_check_sd_ii_c.py` | SD-II-C 登记的检查及其测试（`make check-sd-ii-c`） |
-| `docs/sd-ii-d-v1.md` | SD-II-D 报告（SD231–SD240）：HTTP/1.1 联合事件模型、来源关系、字节级的响应 R1、客户端队列与归属、中间响应与关闭、R7、$R3^+_{\mathrm{live}}$ 与 R6、`H1Integrity` 的定义与证明 |
-| `evidence/sd-ii-d/` | SD-II-D 的登记：条款、定理与未满足的条件 `joint.json` |
-| `scripts/check-sd-ii-d.py`、`scripts/test_check_sd_ii_d.py` | SD-II-D 登记的检查及其测试（`make check-sd-ii-d`） |
 | `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |

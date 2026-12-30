@@ -267,4 +267,4 @@ recommended_action: >
 | `docs/results.md` P3-II-C 段 | 「嵌入上新契约与 v1/v2 契约一致」漏了「稳定读取器」前提 | 片段补上前提 |
 | `docs/limitations.md` P3 行 | 范围说明与证明一致 | 增加本审查的结论：无定义错误，模型层组合不推出实现层组合 |
 
-生成区域只通过 `docs/entry/p3.md` 修改。
+生成区域只通过 [`docs/entry/p3.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/entry/p3.md) 修改。

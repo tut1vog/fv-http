@@ -1,6 +1,6 @@
 # 仓库根目录的便捷入口；完整的检查列表见 .github/workflows/ci.yml。
 
-.PHONY: check-sd-ii check-sd-ii-b check-sd-ii-c check-sd-ii-d check-sd-ii-e check-sd-ii-f check-sd-ii-g check-sd-ii-h check-sd-ii-i check-sd-ii-j check-sd-ii-k check-sd-ii-l check-sd-ii-m check-sd-ii-n check-sd-ii-n2 check-sd-ii-n3 check-sd-ii-o check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
+.PHONY: check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
 
 # EV（独立评价）证据文件的一致性检查与检查脚本的回归测试，见 docs/ev-protocol.md 第 7 节
 check-ev:
@@ -69,87 +69,3 @@ check-ar:
 	python3 scripts/test_ar_delta.py
 	python3 scripts/ar-final.py check
 	python3 scripts/test_ar_final.py
-
-# SD-II-A（HTTP 语义完整性的历史覆盖审查）的登记检查与回归测试，见 docs/sd-ii-a-v1.md
-check-sd-ii:
-	python3 scripts/check-sd-ii.py --report
-	python3 scripts/test_check_sd_ii.py
-
-# SD-II-B（R3 与 R7 的候选规约）的登记检查与回归测试，见 docs/sd-ii-b-v1.md
-check-sd-ii-b:
-	python3 scripts/check-sd-ii-b.py
-	python3 scripts/test_check_sd_ii_b.py
-
-# SD-II-C（R3 与 R7 作用于 HTTP 消息）的重新评价登记检查与回归测试，见 docs/sd-ii-c-v1.md
-check-sd-ii-c:
-	python3 scripts/check-sd-ii-c.py
-	python3 scripts/test_check_sd_ii_c.py
-
-# SD-II-D（HTTP/1.1 请求响应联合安全性质）的登记检查与回归测试，见 docs/sd-ii-d-v1.md
-check-sd-ii-d:
-	python3 scripts/check-sd-ii-d.py
-	python3 scripts/test_check_sd_ii_d.py
-
-# SD-II-E（SD 1.0 违反的独立安全意义）的登记检查与回归测试，见 docs/sd-ii-e-v1.md
-check-sd-ii-e:
-	python3 scripts/check-sd-ii-e.py
-	python3 scripts/test_check_sd_ii_e.py
-
-# SD-II-F（请求来源与处理授权的语义可靠性）的登记检查与回归测试，见 docs/sd-ii-f-v1.md
-check-sd-ii-f:
-	python3 scripts/check-sd-ii-f.py
-	python3 scripts/test_check_sd_ii_f.py
-
-# SD-II-G（R3 违反的可靠性）的登记检查与回归测试，见 docs/sd-ii-g-v1.md
-check-sd-ii-g:
-	python3 scripts/check-sd-ii-g.py
-	python3 scripts/test_check_sd_ii_g.py
-
-# SD-II-H（授权违反的语义可靠性）的登记检查与回归测试，见 docs/sd-ii-h-v1.md
-check-sd-ii-h:
-	python3 scripts/check-sd-ii-h.py
-	python3 scripts/test_check_sd_ii_h.py
-
-# SD-II-I（授权结果与检查义务）的登记检查与回归测试，见 docs/sd-ii-i-v1.md
-check-sd-ii-i:
-	python3 scripts/check-sd-ii-i.py
-	python3 scripts/test_check_sd_ii_i.py
-
-# SD-II-J（HTTP/1.1 联合安全性质收敛）的登记检查与回归测试，见 docs/sd-ii-j-v1.md
-check-sd-ii-j:
-	python3 scripts/check-sd-ii-j.py
-	python3 scripts/test_check_sd_ii_j.py
-
-# SD-II-K（历史安全语义对应）的登记检查与回归测试，见 docs/sd-ii-k-v1.md
-check-sd-ii-k:
-	python3 scripts/check-sd-ii-k.py
-	python3 scripts/test_check_sd_ii_k.py
-
-# SD-II-L（历史安全事实与 DCore 的严格对应）的登记检查与回归测试，见 docs/sd-ii-l-v1.md
-check-sd-ii-l:
-	python3 scripts/check-sd-ii-l.py
-	python3 scripts/test_check_sd_ii_l.py
-
-# SD-II-M（DCore 违反的独立安全意义）的登记检查与回归测试，见 docs/sd-ii-m-v1.md
-check-sd-ii-m:
-	python3 scripts/check-sd-ii-m.py
-	python3 scripts/test_check_sd_ii_m.py
-
-# SD-II-N（R3keep 的独立安全语义，第一轮：请求目标）的登记检查与回归测试，见 docs/sd-ii-n-v1.md
-check-sd-ii-n:
-	python3 scripts/check-sd-ii-n.py
-	python3 scripts/test_check_sd_ii_n.py
-
-# SD-II-N 第二轮（字段与消息内容的安全语义）的登记检查与回归测试，见 docs/sd-ii-n-v2.md
-check-sd-ii-n2:
-	python3 scripts/check-sd-ii-n2.py
-	python3 scripts/test_check_sd_ii_n2.py
-
-# SD-II-N 第三轮（消息来源、提前终止与响应归属）的登记检查与回归测试，见 docs/sd-ii-n-v3.md
-check-sd-ii-n3:
-	python3 scripts/check-sd-ii-n3.py
-	python3 scripts/test_check_sd_ii_n3.py
-
-check-sd-ii-o:
-	python3 scripts/check-sd-ii-o.py
-	python3 scripts/test_check_sd_ii_o.py
