@@ -32,3 +32,11 @@
 ### `theories/HSDTwo.v`
 
 `h2_core`、`h2_unsourced_written`。
+
+<!-- entry results-main 1875 -->
+- **HSD-F05：空闲 408 见证的 RFC 合规核对。** 换上满足 RFC 9110 §6.6.1（Date）、§8.3（Content-Type）、§10.1.5（User-Agent）、§15.5（4xx 说明错误及其临时性）的报文，竞争时序与失步机制不变，执行仍在 `DomBoth` 与 `ExecRfc` 中，冻结的失步成立（`HSDIdle2.idle2_verdict`）。待用户复验后，完整 RFC 合规域上 HTTP/1.1 的两格才从“NO 候选”改为 NO。见 [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md)。
+
+<!-- entry theorems-lines 3903 -->
+### `theories/HSDIdle2.v`
+
+`fine_u`、`why_len`、`late2_text`、`idle2_run`、`idle2_xrun`、`idle2_jrun`、`idle2_no_refusal`、`idle2_both`、`idle2_rfc`、`idle2_desync`、`idle2_desync1`、`idle2_not_core`、`idle2_fields`、`idle2_verdict`。
