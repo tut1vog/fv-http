@@ -87,7 +87,7 @@ uses Jobs "NgxFacts|NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFCo
 uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo LinkWit." \
   IVPair.WholeLinks.whole_run IVPair.WholeLinks.whole_sd21 IVPair.WholeLinks.whole_core21 IVPair.WholeLinks.whole_source \
   IVPair.WholeLinks.source_first IVPair.JobNo.job_answer IVPair.JobNo.job_sent IVPair.LinkWit.link_two IVPair.LinkWit.link_wrong
-uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'NgxRefuse\.refuses' "From IVPair Require RefusedWit." \
+uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedWit." \
   IVPair.RefusedLined.refused_core IVPair.RefusedLined.refused_backed IVPair.RefusedLined.refused_safe IVPair.RefusedWit.refused_told IVPair.RefusedWit.refused_sharp
 
 finish_checks
