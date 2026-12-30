@@ -54,22 +54,28 @@ Definition Reach (hostv : bytes) (p : X.pst) : Prop := Forall (fun l => InDomain
 (** ** The writer, from its own run *)
 Definition life_obj (l : D.life) : D.obj := D.Obj (D.l_end l) true false false [] false false (D.l_beg l) (Some (D.l_at l)) (D.l_tb l).
 Lemma body_obj o l : D.o_c o = D.l_end l -> D.o_at o = Some (D.l_at l) -> X.body_octs o = X.body_octs (life_obj l).
-Proof. intros E F. unfold X.body_octs, life_obj. cbn [D.o_at D.o_c]. rewrite E, F. reflexivity. Qed.
+Proof. intros E F. unfold X.body_octs, X.body_chunked, life_obj. cbn [D.o_at D.o_c]. rewrite E, F. reflexivity. Qed.
+Lemma len_obj o l : D.o_c o = D.l_end l -> D.o_at o = Some (D.l_at l) -> X.up_len o = X.up_len (life_obj l).
+Proof. intros E F. unfold X.up_len. rewrite (body_obj _ _ E F). unfold X.body_chunked, life_obj. cbn [D.o_c]. rewrite E. reflexivity. Qed.
 Lemma text_obj host o l x : D.o_c o = D.l_end l -> D.o_at o = Some (D.l_at l) -> X.up_text host o x -> X.up_text host (life_obj l) x.
-Proof. intros E F (lo & Ln & Ex). exists lo. rewrite E in Ln. split; [exact Ln|]. rewrite Ex, (body_obj _ _ E F). unfold X.up_head, life_obj. cbn [D.o_c]. rewrite E. reflexivity. Qed.
+Proof. intros E F (lo & Ln & Ex). exists lo. rewrite E in Ln. split; [exact Ln|]. rewrite Ex, (body_obj _ _ E F). unfold X.up_head. rewrite (len_obj _ _ E F). unfold life_obj. cbn [D.o_c]. rewrite E. reflexivity. Qed.
 (** [q]: the message that request [a] of the proxy is, and the request [l] of
     the client that it was made of. *)
 Record MadeOf (hostv : bytes) (p : X.pst) (a : X.att) (q : request) : Prop := mkMadeOf {
   mo_from : exists l m t fs lo, nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ LineShown (c_rq (D.l_end l)) lo /\ lo_method lo = zs m /\ lo_uri lo = zs t /\ c_ls (D.l_end l) = map zf fs /\
-    let b := zoct (X.body_octs (life_obj l)) in q = made hostv (of_len (Q.rq_cl (c_rq (D.l_end l))) b) m t fs b;
+    let b := zoct (X.body_octs (life_obj l)) in q = made hostv (of_len (X.up_len (life_obj l)) b) m t fs b;
   mo_text : exists cl, ReqOctets strict (X.a_text a) q cl }.
-Lemma body_len cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> Z.of_nat (length (X.body_octs (life_obj l))) = Z.max 0 (Q.rq_cl (c_rq (D.l_end l))).
+Lemma body_len cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> Z.of_nat (length (X.body_octs (life_obj l))) = Z.max 0 (X.up_len (life_obj l)).
 Proof.
   intros Ct R El. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
-  destruct (px_body V Call Disp PCall KR IR BR CR K0 Expects host BRm BRi CRm IRm Xf p n l R El) as (A1 & A2 & A3). unfold X.body_octs, life_obj. cbn [D.o_at D.o_c]. rewrite length_firstn, length_skipn. lia.
+  destruct (px_body V Call Disp PCall KR IR BR CR K0 Expects host BRm BRi CRm IRm Xf p n l R El) as (A1 & A2 & A3). pose proof (proj1 (frames V Call Disp PCall KR IR BR CR K0 Expects host p R) _ _ El) as (_ & _ & Ch). apply Z.eqb_neq in Ch.
+  unfold X.up_len, X.body_octs, X.body_chunked, life_obj. cbn [D.o_at D.o_c]. rewrite Ch, length_firstn, length_skipn. lia.
 Qed.
-Lemma cl_held cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> (Q.rq_cl (c_rq (D.l_end l)) < 2 ^ 63)%Z.
-Proof. intros Ct R El. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (px_cl V Call Disp PCall KR IR BR CR K0 Expects host on CS BRm BRi CRm IRm Xf p n l R El). Qed.
+Lemma cl_held cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> (X.up_len (life_obj l) < 2 ^ 63)%Z.
+Proof.
+  intros Ct R El. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. pose proof (proj1 (frames V Call Disp PCall KR IR BR CR K0 Expects host p R) _ _ El) as (_ & _ & Ch). apply Z.eqb_neq in Ch.
+  unfold X.up_len, X.body_chunked, life_obj. cbn [D.o_c]. rewrite Ch. exact (px_cl V Call Disp PCall KR IR BR CR K0 Expects host on CS BRm BRi CRm IRm Xf p n l R El).
+Qed.
 Lemma xlen_concat k ws : xlen k ws = length (concat (firstn k ws)).
 Proof. unfold xlen, xs. rewrite flat_map_concat_map, map_id. reflexivity. Qed.
 Theorem proxy_made cd hostv p : Contracts cd -> hostv <> [] -> X.prun cd (zs hostv) p -> Reach hostv p -> forall n a, nth_error (asked p) n = Some a -> (exists q, MadeOf hostv p a q) /\ X.a_beg a = fst (place (map X.a_text (asked p)) n).

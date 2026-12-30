@@ -99,7 +99,7 @@ Proof.
   destruct Mq as [(l1 & m1 & t1 & fs1 & lo1 & El1 & N1 & N2 & _ & _ & Eq) _]. rewrite El in El1. injection El1 as <-. cbn [life_obj D.o_c] in M1. rewrite <- (shown_one _ _ _ N1 M1), M2 in N2. apply ReqLineStep.zs_inj in N2. subst m1. cbv zeta in Eq.
   destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (px_line V Call Disp PCall KR IR BR CR K0 Expects (zs hostv) IRm BRm BRi CRm Xf p _ l lo R Bg El M1) as (t0 & Fl & B0 & S0).
   assert (Em : req_method q = m) by (rewrite Eq; reflexivity). unfold Lined. rewrite Em. cbv zeta in Etx. unfold qser_sp in Etx.
-  destruct (made_line hostv t0 lo m t fs (flat_map ser_field_sp (made_fs hostv (of_len (Q.rq_cl (c_rq (D.l_end l))) (zoct (X.body_octs (life_obj l)))) fs) ++ CRLF_b ++ zoct (X.body_octs (life_obj l))) Fl B0 S0 M2 M3 Ok) as (Lt & Ln).
+  destruct (made_line hostv t0 lo m t fs (flat_map ser_field_sp (made_fs hostv (of_len (X.up_len (life_obj l)) (zoct (X.body_octs (life_obj l)))) fs) ++ CRLF_b ++ zoct (X.body_octs (life_obj l))) Fl B0 S0 M2 M3 Ok) as (Lt & Ln).
   split; [exact Lt|]. exists t. eexists. split; [exact Etx|]. rewrite Etx. exact Ln.
 Qed.
 
