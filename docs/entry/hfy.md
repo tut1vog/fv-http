@@ -54,3 +54,31 @@
 
 <!-- entry guide-paths 8629 -->
 - 要区分 H1 发送中已经生成的部分与将来正文，读[增量发送报告](hf-y-h12.md)和 `HFYUpload.live_sent`。
+
+<!-- entry results-main 1510 -->
+
+- **空闲 408 的两次取证**。从同一次执行分别取得记录空闲前与生成响应前的输入，修订原 GET 和 408 的实际字段后复验解释判定。见[报告](hf-y-408.md)。
+
+<!-- entry results-proved 1710 -->
+- 空闲后新到达可以改变生成时的依据（`HY408Run.two_times`）。修订见证在两个宽松解释下通过所列字段检查，收到与使用在冻结判定下仍有别（`HY408Audit.changed`、`HY408Audit.revised_desync`、`HY408Audit.arrival_alone`）。
+
+<!-- entry theorems-lines 3910 -->
+## 空闲 408
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYIdle.recover_idle`、`HYIdle.before_answer` | 从本次连接重算两次输入 | 第二项中间无 Take 或 Pass |
+| `HYIdle.initial_blank` | 从连接开始的全空行输入只能为空 | 联合严格发送 |
+| `HY408Audit.changed` | 原见证被字段检查排除，修订后两方宽松时通过 | 单个 GET 和固定媒体契约 |
+
+<!-- entry limitations-scope 3802 -->
+- [空闲 408](hf-y-408.md)只复验指定七步时序的解释入口、时钟和字段。连接起点的空行结论未推广到所有残余输入。
+
+<!-- entry roadmap-done 2310 -->
+| 空闲 408 | 记录与生成的依据、字段修订、收到和使用 | [报告](hf-y-408.md) |
+
+<!-- entry architecture-relations 7370 -->
+| HF-X 事件 → 空闲 408 审计 | replay 取证，冻结判定复核 | `theories/HY408Audit.v` | 仅固定解释与字段子域 |
+
+<!-- entry guide-paths 8630 -->
+- 要核对 408 记录和响应生成之间的新到达，从[空闲报告](hf-y-408.md)和 `HYIdle.before_answer` 开始。

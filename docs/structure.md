@@ -334,6 +334,10 @@
 | `theories/HFYWire2.v` | HTTP/2 实际生成位置和早答续接 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
 | `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
+| `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |
+| `theories/HYTimeout.v` | 修订的 GET、408 及字段契约 |
+| `theories/HY408Run.v` | 空闲响应的联合执行、间隔到达和本地解释 |
+| `theories/HY408Audit.v` | 408 解释准入与冻结使用判定 |
 | `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |
 | `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
 | `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
