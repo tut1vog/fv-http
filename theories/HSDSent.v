@@ -120,3 +120,24 @@ Theorem head8w_sent : nth_error head8w 9 = Some (XcRead 0 r408h 0 z8 true MSend)
 Proof. vm_compute. repeat split. Qed.
 Theorem head8w_common : exists c d t, D c d t /\ (forall L z cx, AdmitZ L z cx c d t) /\ (forall L sx cx, Admit L sx cx c d t).
 Proof. exists cl_should, origin_late, head8w. split; [exact head8w_desync1|split; [exact head8w_admitz|exact head8w_admit]]. Qed.
+
+(** ** The strict client, counting what is sent in full
+
+    [c_sent] and [c_wait] grow at [XcStart] alike; [c_out] is what has
+    been written and [c_left] what of the request being written is still
+    to go, and [XcStart] asks [c_left = []], so only the last request
+    registered can be unwritten.  [sent_waits] counts the outstanding
+    requests that are written in full; a request that has begun is
+    between the two counts. *)
+Definition sent_waits (k : cconn) : nat := match c_left k with [] => len (c_wait k) | _ => len (c_wait k) - 1 end.
+Definition UseFinal408Sent (k : cconn) (e : xev) : Prop :=
+  exists i r a z m, e = XcRead i r a z true m /\ rsp_status r = 408 /\ sent_waits k = 1.
+Definition ClientStrictSent (t : list xev) : Prop := Forall (fun p => ~ UseFinal408Sent (fst p) (snd p)) (cview t).
+Theorem head8w_strict_sent : ClientStrictSent head8w.
+Proof.
+  unfold ClientStrictSent. vm_compute cview. repeat constructor; intros (i & r & a & z & m & E & S & W); try discriminate E. vm_compute in W. discriminate W.
+Qed.
+(** Under both counts the client of [head8w] is strict, and the run is a
+    desync admitted by every reading of HSD-III-A. *)
+Theorem head8w_both_counts : ClientStrict head8w /\ ClientStrictSent head8w /\ D cl_should origin_late head8w /\ (forall L z cx, AdmitZ L z cx cl_should origin_late head8w).
+Proof. split; [exact head8w_strict|split; [exact head8w_strict_sent|split; [exact head8w_desync1|exact head8w_admitz]]]. Qed.

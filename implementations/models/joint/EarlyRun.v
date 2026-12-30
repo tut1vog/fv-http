@@ -122,15 +122,15 @@ Proof.
     apply (go_proxy _ _ _ _ _ (X.PKeep cdw _ n4 [wconn] _ 0 wup 0 wconn eq_refl eq_refl)); [apply Cv|split; [exists []; vm_compute; reflexivity|constructor]]. }
   destruct (Z2 wtext ev) as (F' & Lo' & Z3).
   assert (Rc : RQ.Reach hostb pe).
-  { split; [|vm_compute; discriminate]. constructor; [|constructor]. cbn [l l_end]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; reflexivity|vm_compute; reflexivity]. }
+  { constructor; [|constructor]. cbn [l l_end]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; reflexivity|vm_compute; reflexivity]. }
   assert (N0 : forall sh k E G, ~ NgxEnds.OriginRequestCompleted (N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] sh wupz wtext false k [] E G) 0).
   { intros sh k E G [X0|(_ & o0 & v & [= <-] & _ & P0)]; [cbn in X0; lia|]. cbn [o_c] in P0. congruence. }
   set (od := N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] false wupz wtext false discarding [] ev []).
   set (oa := N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] true wupz wtext false c1 [] ev [Closed]).
   assert (A : jo_step PX ORG once (J cl pe wup (hr true [] wtext ev)) (J cl pe wup oa)).
-  { apply JoOrigin; [apply RP.ZSide; [apply NShut|apply small_fine; intros ? [= <-]; exact Fb]|apply cover_flat; reflexivity]. }
+  { apply JoOrigin; [apply RP.ZSide; apply NShut|apply cover_flat; reflexivity]. }
   assert (D : jo_step PX ORG once (J cl pe wup (hr true [] wtext ev)) (J cl pe wup od)).
-  { apply JoOrigin; [apply RP.ZSide; [apply NCall; reflexivity|apply small_fine; intros ? [= <-]; exact Fb]|apply cover_flat; reflexivity]. }
+  { apply JoOrigin; [apply RP.ZSide; apply NCall; reflexivity|apply cover_flat; reflexivity]. }
   pose proof (go_origin cl pe wup od _ Z3 ltac:(apply cover_flat; [reflexivity|exact Lo'])) as W.
   exists (J cl pe wup (hr true [] wtext ev)), (J cl pe wup (N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] true wupz wtext false c1 [] ev [Closed])),
     (J cl pe wup (N (Some (Obj s1' true false true [] false true ustart (Some m0') wupz)) None [] false wupz wtext false (ended discarding) [Life ustart m0' s1' wupz wupz] ev F')).

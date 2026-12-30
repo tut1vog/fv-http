@@ -4,9 +4,8 @@
     and has a condition: [Goes_on].  Here it is found what the condition
     leaves out, and that is dealt with.
 
-    - [goes_iff]: in a state within the bound, [Goes_on] fails exactly if the
-      request at hand is [Broken]: it was refused or cut.  A length that
-      cannot be counted, or a chunked body, is never the reason;
+    - [goes_iff]: [Goes_on] fails exactly if the request at hand is [Broken]:
+      it was refused or cut.  A chunked body is never the reason;
     - [part_now]: so as long as the request has not ended short, all of
       [part_request] holds, with no other condition;
     - [part_ended]: if it has, there is an earlier state of the same execution
@@ -36,13 +35,11 @@ Module NE := DMNginx.NgxEnds.
 Local Abbreviation zs := ReqLineStep.zs.
 Local Abbreviation octz := D.octz.
 
-Theorem goes_iff cd s : O.origin_run cd s -> Small s -> (Goes_on s <-> ~ NE.Broken s).
+Theorem goes_iff cd s : O.origin_run cd s -> (Goes_on s <-> ~ NE.Broken s).
 Proof.
-  intros R Sm. split.
+  intros R. split.
   - intros G (o & E & L & (e & P & N)). destruct (G o E L) as (Sc & _). unfold scan in Sc. rewrite P in Sc. destruct e; first [congruence|exact (N _ _ _ eq_refl)].
-  - intros N o E L. pose proof (NE.phase_of _ _ R o E) as Ph. specialize (Sm o). unfold scan, NgxPartial.Counted.
-    destruct (c_ph (D.o_c o)) as [| | | | |c0|c0|e] eqn:P; try contradiction; try (split; [discriminate|exact Logic.I]); [split; [discriminate|exact (Sm c0 E L eq_refl)]|].
-    destruct e; try (split; [discriminate|exact Logic.I]); exfalso; apply N; exists o; do 2 (split; [assumption|]); eexists; (split; [exact P|discriminate]).
+  - exact (goes_of _ (phases_origin _ _ R)).
 Qed.
 Lemma ended_dec s : NE.Broken s \/ ~ NE.Broken s.
 Proof.
@@ -60,8 +57,6 @@ Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : 
 
 Lemma origin_of j : Sized j -> O.origin_run cd2 (jo_or j).
 Proof. intros J. exact (proj2 (roles_run _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J))). Qed.
-Lemma small_of j : Dom j -> Small (jo_or j).
-Proof. intros (J & Rc). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([_ _ _ Sm] & _). exact Sm. Qed.
 (** Where the origin stands in its request: this is request [n] of the proxy,
     from its first octet to [e]. *)
 Definition Within (p : X.pst) (s : D.st) (b e : nat) : Prop :=
@@ -69,7 +64,7 @@ Definition Within (p : X.pst) (s : D.st) (b e : nat) : Prop :=
 Theorem part_now j : Dom j -> ~ NE.Broken (jo_or j) -> (forall b e, half (jo_or j) = Some (b, e) -> Within (jo_px j) (jo_or j) b e) /\
   (forall o, D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (jo_or j) <> None).
 Proof.
-  intros Do N. pose proof Do as (J & Rc). exact (part_request cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ (sized_joined _ _ _ _ _ _ J) Rc (proj2 (goes_iff _ _ (origin_of _ J) (small_of _ Do)) N)).
+  intros Do N. pose proof Do as (J & Rc). exact (part_request cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ (sized_joined _ _ _ _ _ _ J) Rc (proj2 (goes_iff _ _ (origin_of _ J)) N)).
 Qed.
 
 (** From [j1] to [j] the origin took nothing for its request. *)
@@ -79,7 +74,7 @@ Lemma step_or j j' : Step j j' -> jo_or j' = jo_or j \/ sized_step cd2 (jo_or j)
 Proof. intros S. destruct S; cbn [jo_or]; auto. Qed.
 Lemma ended_step s s' : sized_step cd2 s s' -> NE.Broken s' -> Since s s'.
 Proof.
-  intros S E. pose proof E as (o' & E' & L' & _). destruct S as [S _|h b m r A _ _ _ _].
+  intros S E. pose proof E as (o' & E' & L' & _). destruct S as [S|h b m r A _ _ _ _].
   - destruct (NE.broken_side _ _ _ S E) as (G & L & o & o2 & E1 & E2 & Lo & Bg & _). split; [exact G|exact L|]. exists o, o2. assert (o2 = o') as -> by congruence. auto.
   - destruct A. subst a. cbn in E'. injection E' as <-. cbn in L'. split; [reflexivity|reflexivity|]. do 2 eexists. do 2 (split; [reflexivity|]). auto.
 Qed.

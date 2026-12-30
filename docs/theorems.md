@@ -14,12 +14,14 @@
 | `Main.spec_sound` | 可执行解析器的输出都在 RFC 关系 `Allowed` 内 | profile 不打开「字段名与冒号间空白」决策点 |
 | `Main.spec_complete` | profile 关系 `Req` 接受的请求，可执行解析器也接受，切出的位置相同，请求在 `req_sim` 意义下相同 | — |
 | `Ambiguity.allowed_accept_iff` | 接受分支上，`Allowed` 恰好是所有 RFC profile 的并 | — |
-| `Ambiguity.req_unique` | 同一输入上任何两个 profile 切出的边界相同 | — |
+| `Ambiguity.req_unique` | 同一输入上任意两个 RFC profile 均接受时，切出的请求边界相同 | — |
 | `Stream.stream_comparable` | 一条连接上任何两个 profile 切出的请求序列可比：其中一个是另一个的前缀 | — |
 | `Response.resp_unique` | 响应方向同上 | — |
 | `H1Ser.no_smuggling_through_proxy` | 经 RFC 代理转发后，任何后端恰好读出一个请求，方法、目标、内容一致 | 转发结果可序列化 |
 
 ## 2. Profile v1 与 v2（冻结）
+
+本节保留旧基线的核对依据与证据登记使用的陈述。完整候选索引见[历史基线](research-goals.md#历史基线)。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -1212,307 +1214,6 @@ AR-IV 也不新增定理。`scripts/ar-delta.py` 把三套登记连成持续审�
 
 AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件集合的审计（状态与等级不变而删去必要条件现在被拒绝，除非有当前有效的消除记录），把四个阶段连成一次追溯（`python3 scripts/ar-final.py trace <编号>`），在历史 PR 上回放审计，用随机性质测试检查状态推理（顺序无关、重复与失效证据不增强、条件保留），并给出四类研究结论的登记格式：Profile 表达能力、Profile 实现一致性、ES 执行语义适用性与 SD 安全性质。结论的级别只能计算，例如 nginx 实现状态机上的无走私（`ARCN-SD-03`）是模型级结论，经 `ARCN-CONF-01` 应用到真实 nginx 时实现层级别为 UNKNOWN，因为真实 C 到规格的那一段精化仍是 UNKNOWN。消费者通过 `python3 scripts/ar-query.py` 读取。阶段报告见 [`ar-final.md`](ar-final.md)。
 
-## 26. Profile–执行–走私对应 PES-I（PES01–PES10）
-
-见 [`pes-v1.md`](pes-v1.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESH1.pes_faithful`、`PESH1.pes_nodiscard` | 实现的读取器忠实于写出且不丢弃剩余字节（ES 的 `faithful_tr`） | `Contract all_inputs I b`、`CompatB b L` |
-| `PESH1.pes_stable` | 实现的读取器接受稳定（ES 的 `accept_stable`） | `WellFormed I` |
-| `PESH1.pes09_h1` | 单跳执行的提交是写出视图的前缀，SD 轨迹 `ProvFree P_h1`，`HopSI`、`Exclusive`、无 `BoundaryViolation`，消息记录等于消费记录 | `PContract I b`、`CompatB b L`、`ExecH1 I L` |
-| `PESH1.pes09_ext` | 同上，Profile v2 扩展契约 | `PContractExt D S Mr I b`、`CompatB b L`、`ReadSoundOn (gamma D S) Mr L` |
-| `PESH1.compatB_of_ilp`、`PESH1.compatB_ok` | IL 的持久语言 `ILp fam_spec`、发送方的 `qw_ok` 蕴含相容条件 | — |
-| `PESH1.pes09_spec` | 非空：任意 RFC profile 与 `qw_ok` 写出是实例 | — |
-| `PESH1.contract_not_compat` | 反例：`spec strict` 满足契约，对相容条件外的写出读出不同的请求 | — |
-| `PESH1.pes_vacuous` | 拒绝一切的实现满足全部前提，从不提交（结论只是安全性质） | — |
-| `PESH1.pes_faith`、`PESH1.pes_stab` | 流式后端合同 `Faith`、`Stab` | 同 `pes_faithful`，翻译的合法输出是 `L` 中的写出 |
-| `PESContracts.pes06_contracts` | `E2EContracts` 由 Profile 前提与其余 12 项合同得到 | 同上 |
-| `PESContracts.pes06_es_final` | 两条路径的每个可达状态 `EndToEndSafe`（`ESFinal.es_final`），后端读取器是实现 `I` | 同上 |
-
-## 27. Profile–执行–走私对应 PES-II-A（PES11–PES20）
-
-见 [`pes-v2.md`](pes-v2.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESWriter.exec_inputs` | 写出属于前端语言的执行都可以补上逐项输入记录 | — |
-| `PESWriter.wcontract_iff` | 写出方契约恰是语言上界 `WLang F ⊆ Sat Lw` | — |
-| `PESWriter.compatB_sat`、`PESWriter.compat_of_components` | 相容在 `oeq` 下闭合；写出方契约与规范相容推出实现语言相容 | — |
-| `PESWriter.compat_rfc_writer`、`PESWriter.compat_recv_writer` | 写出规范为 `qw_ok` 或 `RecvL` 时与每个 profile 上界相容 | — |
-| `PESWriter.compatB_antitone`、`PESWriter.compatB_below`、`PESWriter.compatB_lenient` | 缩小写出语言、收紧读取方上界都保持相容；在 `lenient` 相容即处处相容 | — |
-| `PESWriter.pcontract_up`、`PESWriter.contract_refine` | 放宽上界、接受更少而读法相同的实现都保持读取方契约 | — |
-| `PESWriter.pes18` | 双组件执行 `SDSafeH1`，每个提交是前端在同一序号输入上的输出的视图 | `WContract F Lw`、`PContract B b`、`CompatB b Lw` |
-| `PESWriter.pes18_rfc` | 同上，无相容前提 | `WContract F qw_ok`、`PContract B b` |
-| `PESWriter.pes19_pingora` | Pingora 前端模型与任意 RFC profile 后端 | — |
-| `PESWriter.compat_independent` | 两个组件各自满足契约而不相容 | — |
-
-## 27. Profile 3.0 P3-I（P301–P310）
-
-见 [`p3-v1.md`](p3-v1.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Core.stateless_iff` | 观察上无状态当且仅当观察集合是首输出的自由迭代 | 任意输入、输出事件 |
-| `P3Core.histindep_stateless` | 历史无关推出观察上无状态 | 有初始状态 |
-| `P3Baseline.hi_witness` | 历史无关不是必要条件 | — |
-| `P3Core.stateless_residual` | 观察上无状态推出残差封闭 | — |
-| `P3Embed.of_parser_obs` | 嵌入的观察恰好是 v2 的连接观察 `Conn` | — |
-| `P3Embed.iota2_first`、`P3Embed.iota1_accept` | 嵌入保持单次读取结果与接受语言 | — |
-| `P3Embed.iota2_empty` | 无残差类时 v2 嵌入与 v1 嵌入观察相等 | — |
-| `P3Embed.obseq_reader` | 连接观察相等推出读取器逐点相等 | 两个读取器都有进展 |
-| `P3Embed.ext_contract_conn` | 实现的每个连接观察都在参考的某个连接观察之下（`TLe`） | 扩展契约；残差读取器良构、相容 |
-| `P3Embed.p3_strict` | 一个两状态对象不与任何读取函数、v1、v2 对象观察相等；单次读取域上等于 `iota1 lenient` | 固定观察域 |
-| `P3Core.first_obs_collapse` | 单次读取域上任何 P3 对象都等于某个无状态对象 | — |
-| `P3Core.table_strict` | 外部输入观察域上，一项动态表的编码器不是无状态的 | — |
-| `P3Baseline.p3_i_baseline` | 以上三组结论的汇总 | — |
-
-## 28. Profile–执行–走私对应 PES-II-B（PES21–PES30）
-
-见 [`pes-v3.md`](pes-v3.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESState.pes21_not_h1`、`PESState.pes21_not_fb` | `two_req strict` 的一次执行的投影对任何 `I`、`L'` 都不是 `ExecH1 I L'`，也不是任何 `ExecFB` | — |
-| `PESState.scontract_live`、`PESState.scontract_iff` | 归纳形式的有状态合同等价于每个可达状态满足局部契约且在上界之下 | — |
-| `PESState.tighten_below` | 继续读取不放宽 profile 时，共享上界化归到初始状态 | `Tighten prof` |
-| `PESState.live_faithful`、`PESState.live_reads` | 可达状态的读取器忠实、稳定、不丢弃，接受写出时读出该写出 | `SContract P prof b`、`CompatB b L` |
-| `PESState.live_accept_stable`、`PESState.cross_state_unstable` | 状态内接受稳定；`keep1 strict` 满足合同但跨状态不稳定 | `SContract P prof b` |
-| `PESState.sexec_live`、`PESState.sstep_h1`、`PESState.pes27` | 执行中的读取器状态可达；每一步是当前状态读取器下的 `CompTrace.Step` | `SContract P prof b` |
-| `PESState.pes28` | 有状态执行 `SDSafeSt`：前缀、`ProvFree P_h1`、`HopSI`、`Exclusive`、无 `BoundaryViolation` | `SContract P prof b`、`CompatB b L`、`SExec P L` |
-| `PESState.pes28_two_req` | PES21 的执行是实例 | — |
-| `PESState.pes29_writer` | 双组件版本，提交来自前端在同一序号输入上的输出 | `WContract F Lw`、`SContract P prof b`、`CompatB b Lw` |
-| `PESState.stateless_exec`、`PESState.exec_stateless`、`PESState.pes29` | `of_parser I` 的有状态执行恰是 `ExecH1 I L`，有状态合同恰是 `PContract I b` | — |
-| `PESState.pes29_sd`、`PESState.pes29_via_pes28` | `SDSafeH1` 蕴含 `SDSafeSt`；PES09 的安全结论经 `pes28` 得到 | `PContract I b`、`CompatB b L` |
-
-## 29. Profile–执行–走私对应 PES-II-C（PES31–PES40，PES-F02）
-
-见 [`pes-v4.md`](pes-v4.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESInc.binv_step`、`PESInc.corr_consumed` | 位置、交付、线路长度的不变量；已交付前缀 = 已消费前缀 ++ P3 缓冲区 | — |
-| `PESInc.deliver_facts`、`PESInc.consume_facts`、`PESInc.read_facts` | 交付把块接在 `avail` 后；接受后 `avail` 恰是剩余字节 | 读取消费前缀 |
-| `PESInc.sim_step` | 一个 ES 步由到达与输出两个 P3 事件匹配，`Corr` 保持 | `LSuffix P` |
-| `PESInc.pes37`、`PESInc.pes37_ipobs` | 每个有状态执行都有以其交付块为输入的增量路径与增量前缀观察，提交序列等于接受序列 | `LSuffix P` |
-| `PESInc.pes38` | 以 `L` 写出前缀为输入、不以输入结束收尾的增量路径都能由执行重放 | `LSuffix P`、写出属于 `L` |
-| `PESInc.pes39` | 同一执行上：增量路径、`Corr`、`IPObs`、`SDSafeSt` | `SContract P prof b`、`CompatB b L` |
-| `PESInc.pes39_complete`、`PESInc.pes39_pf`、`PESInc.pes39_complete_via_pf`、`PESInc.pes39_simpl` | 观察也是已交付字节上的完整输入前缀观察 | 另加 `IStable P`、活状态 `PFStable` 或 `SImplContract P Q`，后端打开 |
-| `PESInc.scontract_ostable`、`PESInc.pipe_not_fstable` | 合同推出活状态 `OStable`、`OutputDet`；`pipe strict` 的初始状态不 `FStable`、不 `PFStable` | `SContract P prof b` |
-| `PESInc.scontract_outdet` | 活状态输出唯一 | `SContract P prof b` |
-| `PESInc.pesf02_gap`、`PESInc.pipe_safe` | `pipe strict` 满足合同与相容、每个执行 SD 安全，但不 `IStable`，两种分段观察不同 | — |
-
-## 32. Profile–执行–走私对应 PES-III-A（PES41–PES50）
-
-见 [`pes-v5.md`](pes-v5.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESJoint.pes41_bound`、`PESJoint.pes41_sound` | 写出方与其无状态影子 `WRel` 的语言上界相同；每次运行是影子的运行 | — |
-| `PESJoint.pes41_gap` | 两状态写出方 `ws2` 的影子接受 `[w_short; w_short]`，但没有运行产生它 | — |
-| `PESJoint.srun_wrun`、`PESJoint.sobs_wrun`、`PESJoint.wreach_iff`、`PESJoint.wrun_nth` | `WRun` 与 P3 的 `SRun`、`SObs`、可达状态一致；第 `n` 个输出来自前 `n` 个输入运行到的状态 | — |
-| `PESJoint.wscontract_iff`、`PESJoint.wscontract_live` | 写出方契约 ⇔ `WOut W ⊆ Sat Lw` | — |
-| `PESJoint.pes44`、`PESJoint.pes44_sobs`、`PESJoint.pes44_wire` | 双端执行中写出方状态是在记录输入上的实际运行终点，已发送写出是记录输出（或去掉被中止的最后一个），线路是输出字节的前缀 | — |
-| `PESJoint.pes45`、`PESJoint.pes45_joint` | 运行与执行的全部输出、已发送写出都在 `Sat Lw` 中 | `WSContract W Lw` |
-| `PESJoint.pes46` | `CompatB b (WOut W) ⇔ ∃ Lw. WSContract W Lw ∧ CompatB b Lw` | — |
-| `PESJoint.pes47`、`PESJoint.pes47_sat` | 双端执行投影为读取方的 `SExec B (WOut W)`（契约下为 `Sat Lw`） | — |
-| `PESJoint.pes48`、`PESJoint.pes48_wout` | `SDSafeSt`，且第 `n` 个提交是实际运行第 `n` 步在第 `n` 个记录输入上的输出 | `WSContract W Lw`、`SContract B prof b`、`CompatB b Lw` |
-| `PESJoint.pes48_instance` | 有两个提交的双端执行实例 | — |
-| `PESJoint.wscontract_of_rel`、`PESJoint.pes49_lift`、`PESJoint.pes49_fb`、`PESJoint.pes49_of_fb` | 无状态写出方下契约即 `WContract F`；双端执行与 `ExecFB F I` 在轨迹层面互相对应 | — |
-| `PESJoint.pes49_18`、`PESJoint.pes49_28` | PES18、PES28 由 PES48 推出 | 与 PES18、PES28 相同 |
-
-## 33. Profile–执行–走私对应 PES-F04（两端有状态的实例）
-
-见 [`pes-f001-review.md`](pes-f001-review.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESJointInstance.wh_not_stateless` | 合成写出方 `wh` 的观察不等于任何无状态写出方的观察 | — |
-| `PESJointInstance.wh_contract`、`PESJointInstance.wh_wout` | `WSContract wh qw_ok`；`WOut wh` 恰是 `{w_ok, w_b}` | — |
-| `PESJointInstance.jh_exec` | 写出方与 `two_req strict` 的六步双端执行，两端状态都变化，两次提交 | — |
-| `PESJointInstance.pesf04` | 该执行上 `SDSafeSt`、`Attr`、`SObs wh [tt; tt] [w_ok; w_b]` | 经 `PESJoint.pes48` |
-| `PESJointInstance.pesf05_contract_not_compat` | `ws2` 满足写出方契约（上界 `{w_ok, w_short}`），但 `CompatB strict (WOut ws2)` 不成立：写出方契约单独不推出相容 | — |
-| `PESJointInstance.pesf04_history` | 两次提交不同；同一输入在两个状态下输出不同；第二次提交归属于第一个输入之后的状态 | — |
-
-## 28. Profile 3.0 P3-II-A（P3-F01、P311–P320）
-
-见 [`p3-v2.md`](p3-v2.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Refine.obsLe_antisym` | 双向观察包含等价于观察相等 | — |
-| `P3Refine.fwdsim_not_obsLe` | 反例：普通前向模拟成立，观察包含不成立 | 两个单状态对象 |
-| `P3Refine.vissim_pobsLe`、`P3Refine.vissim_obsLe` | 保持事件的模拟推出前缀与完整观察包含 | `VisSim` |
-| `P3Refine.pobsLe_obsLe` | 前缀包含推出完整包含 | — |
-| `P3Refine.obsLe_not_pobsLe` | 反例：完整包含不推出前缀包含（不终止的执行） | — |
-| `P3Refine.pobsLe_iff` | 前缀包含与完整包含等价 | 具体对象可延伸 |
-| `P3Refine.isim_pobs`、`P3Refine.internal_diverge` | 内部步骤停顿时可见轨迹是前缀观察；内部发散不被观察 | `ISim` |
-| `P3Refine.obsLe_not_vissim` | 反例：轨迹包含不推出模拟 | — |
-| `P3Refine.vissim_iff_det` | 模拟存在当且仅当前缀包含 | 抽象对象确定 |
-| `P3RefineH.obsLe_reader` | 嵌入读取器的观察包含是逐点相等 | 两个读取器都有进展 |
-| `P3RefineH.contract_not_obsLe` | 反例：v1 契约不推出观察包含 | — |
-| `P3RefineH.ext_contract_tle`、`P3RefineH.obsLeBy_tle_trans` | v2 扩展契约推出 `ObsLeBy TLe`，后者是预序 | 残差读取器良构、相容 |
-| `P3RefineH.p3_iia_baseline` | 以上结论的汇总 | — |
-
-## 34. Profile–执行–走私对应 PES-III-B（PES51–PES60）
-
-见 [`pes-v6.md`](pes-v6.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESObs.jstep_shape`、`PESObs.xobs_counts` | 一步只增加输入或只增加提交；关闭标志单调 | — |
-| `PESObs.pes54` | 外部观察保留输入序列、提交序列与两端关闭标志 | `JExec` |
-| `PESObs.pes55` | 外部观察满足 `Guar`（写出方在观察到的输入上有运行，其输出视图延伸观察到的提交）与 `Causal`（任何前缀中提交数不超过输入数） | `SysC`、`JExec` |
-| `PESObs.pes56_nonunique`、`PESObs.wh_det` | 两条执行外部观察相同、交付量不同；其写出方是确定的 | — |
-| `PESObs.pes56_ident` | 写出方确定时，观察相同的执行有相同的写出方输出与状态 | `WDet` |
-| `PESObs.pes58` | 系统契约逐状态迁移为 ES 读取器合同（`faithful_tr`、`accept_stable`、`NoDiscard`） | `SysC`、`JExec` |
-| 流式翻译器、验证器组件合同 → `c_mono`、`c_fin`、`c_iv` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `TrRef`、`VRef` 的观察包含，翻译器进展、确认实现 `fin`、`iv` 投影）；`c_prefix` 只在合法请求域上 | `PESStream.pes83`、`PESStream.pes85`、`PESStream.pes86`、`PESStream.pes84`、`PESStream.pes88_prefix_strict`、`PESStreamMigrate.pes89_final` | PES-III-C2-A：组件来自 P3-III-C2-A；受限域定理单独保留，不计入已消解的字段，见 [`pes-v9.md`](pes-v9.md) |
-| 响应读取器、提前响应组件合同 → `c_online`、`c_ef` → `E2EContracts`、ES-FINAL | 已证（全称范围；条件：对参考对象 `RdRef`、`ERef` 的观察包含，`RdReal`、`EfReal`）；合法域入口在以合法请求为请求类型的实例上不需要全称 `PrefixC` | `PESResp.pes95_online`、`PESResp.pes96`、`PESEntry.pes99_final`、`PESEntry.pes99_legal_final`、`PESEntry.prefixc_RL` | PES-III-C2-B：组件来自 P3-III-C2-B；`PrefixC` 使用位置审计见 [`pes-v10.md`](pes-v10.md) PES97 |
-| 合法请求实例 ↔ 原实例的执行对应 → 原实例上的 ES-FINAL（`PrefixC` 只在合法请求上） | 已证（单向模拟：原实例的每一步与可达状态都由合法请求实例对应；不含安全性质的对应关系） | `PESExec.zstep_sim`、`PESExec.zr_sim`、`PESExec.safes_rel`、`PESExec.pes109`、`PESExecEntry.pes109_components` | PES-III-D1：冻结定理在合法请求实例上使用，结论经对应搬回原实例，见 [`pes-v11.md`](pes-v11.md) |
-| `PESObs.pes59` | 统一入口：内部 `SDSafeSt`、`Attr`；对应；可观察的 `Guar`、`Causal` | `SysC`、`JExec` |
-
-## 29. Profile 3.0 P3-II-B（P321–P330）
-
-见 [`p3-v3.md`](p3-v3.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Inc.inc_complete`、`P3Inc.inc_pcomplete` | 完整输入（前缀）观察的视图是任意分段上的增量（前缀）观察 | — |
-| `P3Inc.inc_sound`、`P3Inc.inc_psound` | 增量（前缀）观察是完整输入（前缀）观察的视图 | `IStable` |
-| `P3Inc.inc_iff`、`P3Inc.seg_indep` | 增量观察等于完整输入观察，与分段无关 | `IStable` |
-| `P3Inc.seg_dep` | 反例：一个读取器在两种分段上观察不同，其中一个不是完整输入观察 | — |
-| `P3Inc.istable_necessary` | 所有分段的前缀包含推出接受与拒绝在追加后保持视图 | 嵌入读取器 |
-| `P3Inc.stable_istable`、`P3Inc.istable_stable`、`P3Inc.wellformed_inc` | 读取器的 `IStable` 等价于 `ParserSpace.Stable`；v2 良构读取器满足 `IStable` 与 `ISuffix` | — |
-| `P3Inc.accounted_inv`、`P3Inc.ended_unread`、`P3Inc.ended_incomplete` | 字节核算是不变式；结束时缓冲区是未读后缀，非空即不完整输入 | `ISuffix` |
-| `P3Inc.wait_only`、`P3Inc.irun_terminal` | 只能等待时唯一的步骤是收字节或结束；终止状态由最后的输出决定 | — |
-| `P3LifeBridge.inc_to_life`、`P3LifeBridge.life_to_inc` | 增量路径与未结束的 `lstep` 可达状态一一对应 | 嵌入读取器 |
-| `P3LifeBridge.life_ended_iff`、`P3LifeBridge.life_eof_early` | 结束的 `lstep` 状态被增量语义到达当且仅当读取器等待；反例：`lstep` 可在读取器拒绝处结束 | — |
-| `P3Inc.p3_iib_baseline`、`P3LifeBridge.p3_life_baseline` | 以上结论的汇总 | — |
-
-## 30. Profile 3.0 P3-II-C（P3-F02、P331–P340）
-
-见 [`p3-v4.md`](p3-v4.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Stable.graph_outputdet` | 迁移服从读取函数推出输出唯一 | — |
-| `P3Stable.graph_not_total`、`P3Stable.graph_not_nextdet_futuredet` | 反例：不推出全定义、后继唯一、未来等价 | — |
-| `P3Stable.nextdet_futuredet`、`P3Stable.futuredet_not_nextdet`、`P3Stable.nextdet_not_outputdet` | 后继唯一推出未来等价，反之不成立；后继唯一不推出输出唯一 | — |
-| `P3Stable.sstable_fstable`、`P3Stable.istable_sstable` | 后继相同的稳定性推出弱化稳定性；`IStable` 是每个状态的 `SStable` | — |
-| `P3Stable.fstable_inc_iff`、`P3Stable.pfstable_inc_psound` | 增量（前缀）观察等于（包含于）完整输入（前缀）观察 | 活状态 `FStable`（`PFStable`） |
-| `P3Stable.fstable_not_sstable` | `FStable` 成立、`IStable` 不成立，增量与完整观察相等 | — |
-| `P3Stable.ostable_not_sound` | 反例：输出随追加保持、迁移服从读取函数，增量观察仍多出完整输入给不出的结果 | — |
-| `P3Contract.tle_inc_lift`、`P3Contract.scontract_inc` | 完整输入 `TLe` 精化提升到每种分段上的增量 `VTLe` 精化 | 实现活状态 `FStable` |
-| `P3Contract.sle_tle` | `StructOrder.SLe` 等价于嵌入之间的 `ObsLeBy TLe` | 两个读取器有进展 |
-| `P3Contract.fstable_embedded`、`P3Contract.ext_contract_scontract`、`P3Contract.scontract_embedded_stable` | 嵌入上 `FStable` 即 `Stable`；稳定读取器的 v1、v2 契约是 `SImplContract`；反之推出稳定 | — |
-| `P3Contract.p3_iic_baseline` | 以上结论的汇总 | — |
-
-## 31. Profile 3.0 P3-III-A（P3-F03、P341–P350）
-
-见 [`p3-v5.md`](p3-v5.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3PContract.scontract_not_prefix` | 反例：实现契约成立，增量前缀观察不在参考之下 | — |
-| `P3PContract.scontract_prefix` | 实现契约推出增量前缀精化（`PVTLe`） | 实现可延伸 |
-| `P3PContract.spcontract_inc`、`P3PContract.scontract_spcontract`、`P3PContract.spcontract_not_scontract` | 前缀契约推出增量前缀精化；完整契约加可延伸推出前缀契约，反之不成立 | — |
-| `P3PContract.contract_prefix_inc` | 稳定、有进展读取器的 v1 契约给出增量前缀精化 | `Stable`、`Progress` |
-| `P3Compose.seq_sobs` | 串行组合的观察是组件观察的关系复合 | — |
-| `P3Compose.shared_breaks` | 反例：共享状态时局部观察的复合给不出组合观察 | — |
-| `P3Compose.seq_mono`、`P3Compose.fseq_mono`、`P3Compose.stepsim_seq` | 轨迹包含、终态轨迹包含、步调模拟在串行组合下保持 | — |
-| `P3Compose.seq_mono_by`、`P3Compose.resp_needed` | 按输出关系放宽的包含在接口条件下组合；没有接口条件不组合 | `Resp`、`R2` 传递 |
-| `P3Compose.fwdsim_product` | 反例：停顿模拟在乘积关系下不组合 | — |
-| `P3Compose.seq_cong`、`P3Compose.seq_assoc`、`P3Compose.seq_unit_l` | 轨迹等价是同余；结合律与单位 | 轨迹等价意义下 |
-| `P3Compose.hide_loses` | 隐藏内部消息后不同的组合可能相等 | — |
-| `P3PContract.p3_iiia_baseline` | 以上结论的汇总 | — |
-
-## 32. Profile 3.0 P3-F04（组合审计辅助结论）
-
-见 [`p3-composition-audit.md`](p3-composition-audit.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Audit.sobsLeBy_eq_iff` | 按相等放宽的包含就是轨迹包含 | — |
-| `P3Audit.resp_eq`、`P3Audit.seq_mono_by_eq` | 第一级按相等精化时接口条件自动成立，组合不需要传递性 | 第二级关系自反（`resp_eq`） |
-| `P3Audit.sobsle_not_stepsim` | 反例：轨迹包含不推出步调模拟 | — |
-| `P3Audit.p3_audit_baseline` | 以上结论的汇总 | — |
-
-## 34. Profile 3.0 P3-III-B（P351–P360）
-
-见 [`p3-v6.md`](p3-v6.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3System.scoped_mono`、`P3System.scope_no_extrapolation` | 适用范围可以缩小；范围外的配置不受声明约束 | — |
-| `P3System.meta_not_evidence` | 对精化可靠的元数据检查不接受任何元数据 | 存在不满足声明的实现 |
-| `P3System.sat_chain`、`P3System.ref_agree` | 实现精化模型、模型满足契约推出实现满足契约；精化使实现的记录与模型一致 | — |
-| `P3System.agree_not_ref`、`P3System.sat_not_ref` | 反例：任意长度内的观测一致不推出精化；满足同一契约的模型不互相精化 | — |
-| `P3System.step_trace`、`P3System.trace_by`、`P3System.trace_not_step`、`P3System.by_not_trace`、`P3System.refines_trans` | 组件精化种类的层次、严格性与传递性 | `trace_by` 要求关系自反 |
-| `P3System.seq_decomp`、`P3System.shared_no_decomp` | 组合对象可分解；共享状态的组件没有分解 | — |
-| `P3System.decomp_stepsim`、`P3System.decomp_sobs`、`P3System.tdecomp_not_sdecomp` | 分解是到组件组合的步调模拟；轨迹层分解严格更弱 | — |
-| `P3System.sys_trace`、`P3System.sys_by`、`P3System.sys_step`、`P3System.system_refines` | 组件精化、分解合同、接口合同推出系统精化参考组合 | `sys_by` 需要 `Resp` 与传递性 |
-| `P3System.sys_fin`、`P3System.fin_map_needed` | 终态轨迹包含的系统版本；终态映射不可省略 | 分解映射终态 |
-| `P3System.fle_not_sobsle`、`P3System.sobsle_not_fle`、`P3System.fle_sobsle`、`P3System.sys_fin_prefix` | 系统级前缀与完整观察互不蕴含；系统可完成时完整推出前缀 | `FExt` |
-| `P3System.sys_inst` | 非空实例：两个有状态组件、带额外状态的系统，系统精化成立且系统不是无状态的 | — |
-| `P3System.indep_h1`、`P3System.indep_h2`、`P3System.indep_dec`、`P3System.indep_ic`、`P3System.decomp_not_necessary` | 四个前提互相独立；分解不是必要条件 | — |
-| `P3System.p3_system_baseline` | 以上结论的汇总 | — |
-
-## 35. Profile 3.0 P3-F06、P3-III-C1（P361–P370）
-
-见 [`p3-v7.md`](p3-v7.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Own.strictown_product`、`P3Own.seq_strictown` | 严格状态所有权下系统状态与组件状态的乘积一一对应；组合对象的分解是严格所有权 | — |
-| `P3Own.sys_indep_not_jointinj`、`P3Own.diag_jointinj_not_indep`、`P3Own.diag_refines` | 行为分解不推出联合单射或状态独立，二者互不蕴含；系统精化定理不需要它们 | — |
-| `P3Codec.codec_stepsim`、`P3Codec.codec_identity`、`P3Codec.codec_complete`、`P3Codec.codec_eq` | 编解码组合与合法输入上的恒等对象轨迹等价，模拟关系是同步关系 | `SyncOn`（ES 的 `c_sy_init`、`c_sy_step`，`P3Codec.es_sync`） |
-| `P3Codec.sync_reach` | 可达状态都满足同步关系 | `SyncOn` |
-| `P3Codec.sync_of_components`、`P3Codec.es_fields_of_sync`、`P3Codec.witness_components` | 编码器、解码器各自对照共同表语义的合同与初始表一致推出同步；同步给出 ES 两个字段的原式 | 合法性覆盖全部字段块（`es_fields_of_sync`） |
-| `P3Codec.witness_codec_eq`、`P3Codec.sync_init_needed` | 单项动态表编解码器满足等价；初始状态不同步时消息不保持 | — |
-| `P3Codec.hpack_sobs`、`P3Codec.hpack_profile_free` | HPACK 解码器的 P3 观察就是 `Hpack.run_st`；表大小上限相同的 profile 观察相同 | 同一 `hp_max` |
-| `P3Codec.trans_trspec`、`P3Codec.trspec_sem`、`P3Codec.trans_sem` | 完整缓冲翻译器与任意 HTTP/1.1 后端组合后，读出的请求与源请求的 HTTP/1.1 渲染 `req_sim` 相等，或不读出 | `BfClFromData` |
-| `P3Codec.trans_system` | 前端加后端的单体系统由 `system_refines` 精化组件参考的组合，进而精化语义参考 | `BfClFromData` |
-| `P3Codec.codec_not_product` | 编解码器的恒等性质不能由乘积关系的步调模拟得到 | — |
-| `P3Codec.p3_codec_baseline`、`P3Own.p3_own_baseline` | 以上结论的汇总 | — |
-
-## 35. Profile–执行–走私对应 PES-III-C1（PES61–PES70）
-
-见 [`pes-v7.md`](pes-v7.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESCodec.pes61_sy_seq` | `c_sy_init ∧ c_sy_step` 等价于 P3 的 `SyncOn`（合法性取全集） | — |
-| `PESCodec.pes61_echo`、`PESCodec.pes61_http` | `SyncOn` 时编解码组合回显每个有限序列；已有 HTTP 编解码实例 | `SyncOn` |
-| `PESCodec.pes62_enc_sobs`、`PESCodec.pes62_dec_sobs` | 投影时 Profile 的每个有限观察是 ES 函数的计算结果 | `ProjEnc`、`ProjDec` |
-| `PESCodec.pes62_vacuous`、`PESCodec.pes62_nondet` | 投影不给出全性；非函数的编码器 Profile 不投影 | — |
-| `PESCodec.pes63` | 两端各自从参考初始表开始 ⇒ `c_sy_init` | `EncInit`、`DecInit` |
-| `PESCodec.pes64`、`PESCodec.pes64_on` | 编码器、解码器组件合同 ⇒ `c_sy_step`（全集合法性）；真子集时只得到受限版本 | `EncContract`、`DecContract` |
-| `PESCodec.pes64_fields`、`PESCodec.pes64_http` | 两项字段与编解码恒等；已有 HTTP 编解码实例 | 组件合同、初始事实 |
-| `PESCodec.pes64_domain` | 合法性为真子集时组件合同都成立而 `c_sy_step` 失败 | — |
-| `PESCodec.pes68_dec_trace`、`PESCodec.pes68_echo_lost` | 轨迹包含保持可靠性投影；轨迹包含与逐步模拟都不保持回显 | — |
-| `PESCross.pes65_info`、`PESCross.pes65_info_total` | 判定 Profile 的投影、正确性与全性 ⇒ `c_info`；全性不能去掉 | `ProjInfo`、`InfoCorrect`、`TotalAt` |
-| `PESCross.pes67_ctx`、`PESCross.pes67_ctx_cross` | 两个局部合同加跨组件意图合同 ⇒ `c_ctx`；只有局部合同不够 | `LCtxD`、`LCtxR`、`XIntent` |
-| `PESCross.pes67_hv`、`PESCross.pes67_hv_not_local` | `c_hv` 等价于验证器对首部解析的精化；不是验证器单独的性质 | — |
-| `PESTrans.pes66`、`PESTrans.pes66_pos` | ES 完整缓冲路径的每个派发对应翻译器 Profile 在来源消息上的一步观察；正实例 | 可达执行 |
-| `PESTrans.pes66_gap` | 已有执行派发了翻译器 Profile 拒绝的请求 | — |
-| `PESMigrate.pes69`、`PESMigrate.pes69_final` | 组件合同、Profile 前提与其余 7 项 ES 字段 ⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES69 |
-
-## 36. Profile 3.0 P3-III-C1-B（P371–P380）
-
-见 [`p3-v8.md`](p3-v8.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Joint.jinv_indinv`、`P3Joint.jinv_reach` | 联合不变量是组合对象上的 INV 归纳不变量，在所有可达状态成立 | `JointInv` |
-| `P3Joint.jinv_product` | 局部不变量之积是联合不变量 | 各自保持 |
-| `P3Joint.jconfrel_jconf`、`P3Joint.jconf_stepsim`、`P3Joint.joint_sobs` | 联合不变量下参考组合按步对应系统参考，因而轨迹包含 | `JointInv`、`JConf` |
-| `P3Joint.joint_system_refines` | 组件精化、分解、接口合同与联合前提推出系统精化任意系统参考 | 以上 |
-| `P3Joint.stepsim_seq_inv` | 乘积步调模拟组合时可携带实现之间的联合不变量 | 实现上的 `JointInv` |
-| `P3Joint.system_refines_joint` | `system_refines` 是 `J = True` 的特例 | — |
-| `P3Joint.abs_jinv`、`P3Joint.abs_jconf`、`P3Joint.enc_abs`、`P3Joint.dec_abs`、`P3Joint.codec_joint` | 编解码器的参考两端以表相等为联合不变量，组合是恒等；满足组件合同的编解码器经组合定理精化恒等 | `EncContract`、`DecSound`、初始表一致 |
-| `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
-| `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
-
 ## 32. Profile 符合性 PC（PC01–PC140）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
@@ -1580,649 +1281,6 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCFinal.pcf_ngx_p3`、`PCFinal.pcf_nh_p3` | nginx 实现侧模型、nginx 与 HAProxy 实现侧模型的组合，在环境上的有序观察包含于 nginx 组件 profile、联合 profile（Profile 3.0 读法，PC137，单向） | 与 `ngx_conn_profile`、`nh_stage_profile_dis` 相同 |
 | `PCFinal.pcf_p3o45` | P3 的链实例 `P3NgxChain.conn_hap_p3` 的 HAProxy 证据前提由 `hap_stage_evidence_gave` 代入（关闭 P3-O45） | 同上；HAProxy 未放弃（`IGave`） |
 
-## 37. Profile 3.0 P3-III-D1（A01–A10）
-
-见 [`p3-v9.md`](p3-v9.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Async.seq_aseq` | 同步组合的观察是带缓冲组合的观察（左步后立即右步） | — |
-| `P3Async.ajinv_indinv`、`P3Async.ajinv_reach` | 异步联合不变量是带缓冲组合对象上的 INV 归纳不变量，在所有可达状态成立 | `AJointInv` |
-| `P3Async.ajinv_sync` | 异步联合不变量限制到空缓冲区是同步联合不变量 | `AJointInv` |
-| `P3Async.aconf_stepsim`、`P3Async.async_trace` | 异步联合不变量下参考组合按步对应系统参考，因而轨迹包含 | `AJointInv`、`AConf` |
-| `P3Async.aseq_stepsim` | 带缓冲组合对按步模拟单调 | 组件 `StepSim` |
-| `P3Async.async_joint_refines`、`P3Async.async_joint_sobs` | 局部按步精化与异步联合前提推出带缓冲实现组合的系统精化 | 以上 |
-| `P3Async.abs_ajinv`、`P3Async.abs_aconf`、`P3Async.async_codec` | 编解码器的参考两端以 `Replay` 为异步联合不变量，组合是带缓冲恒等；满足组件合同的编解码器经缓冲区组合精化带缓冲恒等 | `EncContract`、`DecSound`、初始表一致 |
-| `P3Async.async_witness`、`P3Async.async_lag` | 合成编解码器上的非空实例；两条消息同时在途的执行 | — |
-| `P3Async.async_desync`、`P3Async.sync_not_async`、`P3Async.ajinit_needed` | 表相等在可达状态上不成立，不是异步联合不变量；联合初始条件不可去掉 | — |
-| `P3Async.p3_async_baseline` | 以上结论的汇总 | — |
-
-## 38. Profile 3.0 P3-III-C2-A（P381–P390）
-
-见 [`p3-v10.md`](p3-v10.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Stream.cum_prefix` | 一次执行中累计输出只增长 | — |
-| `P3Stream.trref_run`、`P3Stream.trref_sound`、`P3Stream.trref_prog_iff` | 参考部分翻译器的累计输出不变量；它有全部执行当且仅当 `F` 单调 | — |
-| `P3Stream.stream_mono` | `TSound` 与 `TProg` 推出 `ESStream.Mono` | — |
-| `P3Stream.stream_prefix_legal`、`P3Stream.stream_prefixc` | 合法请求上的 `PrefixC`；所有请求合法时为原合同 | `TSound`、`TFullSound`、`TFullProg`、`FinC` |
-| `P3Stream.vref_sound`、`P3Stream.vsound_le`、`P3Stream.iv_sound` | 精化参考验证器的验证器实现的 `iv` 满足 `IVSound` | `iv` 的接受由验证器执行实现 |
-| `P3Stream.vref_confkeep`、`P3Stream.fin_of_validator` | 最终确认保持内容；加上 `fin` 被实现推出 `FinC` | `ConfKeep`、`FinReal` |
-| `P3Stream.pipe_jinv`、`P3Stream.pipe_jconf`、`P3Stream.pipe_sobs`、`P3Stream.pipe_safe` | 流水线上的联合不变量；接受时累计输出是合法请求完整翻译的前缀 | `FinC`、合法域 `PrefixC` |
-| `P3Stream.hdet_stepsim`、`P3Stream.hdet_stream`、`P3Stream.hdet_contracts`、`P3Stream.h2_stream` | 头部决定的流式翻译器与 HTTP/2→HTTP/1.1 verbatim 实例 | `HDet`、`FinC` |
-| `P3Stream.mono_needs_prog`、`P3Stream.prog_not_inherited`、`P3Stream.ivfin_needs_existence`、`P3Stream.confkeep_not_finc` | 存在性前提不可去掉；存在性不随精化继承 | — |
-| `P3Stream.p3_stream_baseline` | 以上结论的汇总 | — |
-
-## 37. Profile–执行–走私对应 PES-III-C1-B（PES71–PES80）
-
-见 [`pes-v8.md`](pes-v8.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESDomain.pes73`、`PESDomain.pes75_not_global` | 受限域合同与“可达输入在域内”给出可达域上的合同；不给出全称合同 | — |
-| `PESDomain.pes74`、`PESDomain.pes74_dom_needed` | 归纳不变量证明的执行定理只需要可达步骤标签上的合同；去掉可达性事实不成立 | `inv_init`、`inv_step` |
-| `PESDomain.canon_rpc_on`、`PESDomain.pes74_pframes` | ES 响应成帧（`ESXSync.canon_rpc`、`ESXSync.pframes_rpc`）在编解码合同只对规划的块成立时仍成立 | `BlocksOk`、`PlanOk` |
-| `PESDomain.pes74_components` | 由 P3-III-C1 的组件合同（合法域 `Ok`）得到上一条 | `EncContract`、`DecContract`、`PlanOk` |
-| `PESDomain.pes79` | 合成编解码器：全称合同不成立，受限形式仍能成帧并重放 | — |
-| `PESDomain.pes77`、`PESDomain.pes77_layer` | 每层都传递性质时复合对应传递性质；一层一致不推出另一层一致 | — |
-| `PESJointInv.pes78_jinv`、`PESJointInv.pes78_jinv_contract`、`PESJointInv.pes78_reach` | `SyAbs` 是编码器、解码器组合的联合不变量，可达状态都同步 | 编码器合同、解码器可靠性或完整性、初始事实 |
-| `PESJointInv.pes78_not_field` | 不解码的解码器：联合不变量与逐步精化恒等都成立，`c_sy_step` 不成立 | — |
-
-## 39. Profile–执行–走私对应 PES-III-C2-A（PES81–PES90）
-
-见 [`pes-v9.md`](pes-v9.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESStream.pes83`、`PESStream.pes83_hdet` | 翻译器观察包含于 `TrRef Tp` 且有进展 ⇒ `c_mono`（全称）；首部决定的翻译器满足前提 | `SObsLe`、`TProg` |
-| `PESStream.pes84`、`PESStream.pes84_pp` | 翻译器部分、完整输出合同 ⇒ 合法请求上的 `PrefixC`（`PrefixL`）与 ES281 的结论 | `TFullSound`、`TFullProg`、`FinC` |
-| `PESStream.pes84_all` | 每个请求都合法时得到全称 `PrefixC` | `∀q, Legal q` |
-| `PESStream.pes85`、`PESStream.pes85_ref_iff` | 验证器观察包含于 `VRef` 且确认实现 `fin` ⇒ `c_fin`（全称）；参考验证器上二者等价 | `SObsLe`、`FinReal` |
-| `PESStream.pes86` | 验证器观察包含于 `VRef`、`iv` 是验证器接受集的投影 ⇒ `c_iv`（全称） | `SObsLe`、`IvOf` |
-| `PESStream.pes87` | 四个流式合同成立时 `LimC` 可成立也可不成立 | — |
-| `PESStream.prefixc_l`、`PESStream.pp_pr_on`、`PESStream.pes88_prefix_strict` | 全称 ⇒ 合法域形式；合法域形式足以给出 ES281；反之不成立 | — |
-| `PESStreamMigrate.pes89`、`PESStreamMigrate.pes89_final` | 原组件合同、流式组件合同与其余 4 项 ES 字段（含全称 `PrefixC`）⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES89 |
-
-## 40. Profile–执行–走私对应 PES-III-C2-B（PES91–PES100）
-
-见 [`pes-v10.md`](pes-v10.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESResp.pes93`、`PESResp.pes94`、`PESResp.pes95` | 读取器观察包含于 `RdRef` 且实现 `rd` ⇒ 空输入无响应、内容等价、剩余输入保持 | `SObsLe`、`RdReal` |
-| `PESResp.pes95_online`、`PESResp.pes95_ref_iff` | 同上 ⇒ `RdOnline`（`c_online`）；参考读取器上前提与 `RdOnline` 等价 | `RdSuffix`（等价） |
-| `PESResp.pes96`、`PESResp.pes96_ref_iff` | 提前响应组件不在空输入上响应且实现 `ef` ⇒ `c_ef`；参考对象上等价 | `ENoEmpty`、`EfReal` |
-| `PESEntry.prefixc_RL` | `R` 上的 `PrefixL` 等价于合法请求类型 `RL` 上的 `PrefixC` | — |
-| `PESEntry.pes99`、`PESEntry.pes99_final` | 原组件合同、流式与响应组件合同、`PrefixC`、`LimC` ⇒ `E2EContracts` 与 ES-FINAL 的全部四项结论 | 见 PES99 |
-| `PESEntry.pes99_legal`、`PESEntry.pes99_legal_final` | 同上，以翻译器完整输出合同代替 `PrefixC` ⇒ 请求类型为 `RL` 的实例上的 `E2EContracts` 与四项结论 | 见 PES99；与原实例的对应未证明 |
-
-## 41. Profile 3.0 P3-III-C2-B（P391–P400）
-
-见 [`p3-v11.md`](p3-v11.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Resp.rrun_srun`、`P3Resp.tryrd_account`、`P3Resp.rd_account` | 读取器执行的字节核算：读出消费的字节加未读字节等于已到达字节 | `RdSuffix` |
-| `P3Resp.rnext_resp`、`P3Resp.stop_silent`、`P3Resp.eof_persist`、`P3Resp.rd_empty_wait` | 读取器生命周期：读出的条件、停止后不再读出、结束标志保持、空缓冲时等待 | `RdOnline`（空输入部分） |
-| `P3Resp.resp_ajinv`、`P3Resp.resp_aconf`、`P3Resp.resp_system` | 写出方与读取器带缓冲组合的联合不变量；读出的响应按顺序与写出的等价，并恰好消费其字节 | `RdOnline`；不含按关闭定界的响应与输入结束 |
-| `P3Resp.rdp_refines`、`P3Resp.online_of_ref` | 读取器精化参考读取器；参考精化加存在性推出 `RdOnline` 两部分 | `RdOnline`、`RdSuffix`；`RdReal` |
-| `P3Resp.online_of_components`、`P3Resp.rounds_of_online` | 空输入不读、前缀稳定与可靠往返推出 `RdOnline`；`RdOnline` 推出可靠往返 | `RdEmpty`、`RdStable`、`RdRoundS` |
-| `P3Resp.ref_needs_real`、`P3Resp.stable_not_necessary` | 只有可靠性推不出 `RdOnline`；前缀稳定不是必要条件 | — |
-| `P3Resp.ef_of_component`、`P3Resp.eref_noempty_iff`、`P3Resp.ef_needs_real` | 提前响应组件推出 `c_ef`；存在性不可去掉 | `ENoEmpty`、`EfReal` |
-| `P3Resp.rfc_system`、`P3Resp.rfc_reads` | RFC 读取器与写出方的非空实例 | `rwok` |
-| `P3Resp.p3_resp_baseline` | 以上结论的汇总 | — |
-
-## 42. Profile 3.0 P3-III-D2（P3-101–P3-110）
-
-见 [`p3-v12.md`](p3-v12.md)。编号自 P3-101 起，P400 即 P3-100。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3ADec.aseq_not_both`、`P3ADec.sync_not_aseq` | `aseq` 一步不同时读入与输出；同步组合的轨迹不包含在 `aseq` 中 | — |
-| `P3ADec.adec_stepsim`、`P3ADec.adec_sobs` | 系统被隐藏后的带缓冲组件组合按步模拟 | `ADecomp` |
-| `P3ADec.adec_inv` | 组件的异步联合不变量经投影在系统可达状态上成立 | `ADecomp`、`AJointInv` |
-| `P3ADec.ainit_needed` | 空缓冲初始条件不可去掉 | — |
-| `P3ADec.hide_stepsim`、`P3ADec.hide_sobs`、`P3ADec.hide_vobs`、`P3ADec.sobs_vobs` | 隐藏保持按步模拟、轨迹包含与可见观察 | — |
-| `P3ADec.adec_obsfwdsim` | 异步分解是 INV 的 `ObsFwdSim` | 系统每步至多一个可见事件 |
-| `P3ADec.async_system_refines`、`P3ADec.async_system_vobs` | 系统按步精化隐藏后的系统参考；可见观察包含 | `ADecomp`、局部 `KStep`、`AJointInv`、`AConf` |
-| `P3ADec.aseq_trace_mono`、`P3ADec.aseq_by`、`P3ADec.aseq_resp_needed` | 轨迹包含在带缓冲组合下保持；`KBy` 需要接口条件 | `Resp`（`KBy`） |
-| `P3ADec.async_system_trace`、`P3ADec.async_system_kinds` | 轨迹层系统精化；`KTrace`/`KStep` 任意组合 | `ADecomp`、`AJointInv`、`AConf` |
-| `P3ADec.sdec_adec`、`P3ADec.sync_system`、`P3ADec.sync_vis`、`P3ADec.seq_hide` | 同步分解是缓冲区恒空的异步分解 | `SDecomp` |
-| `P3ADec.cut_inst` | 带直通 FIFO 的非空实例 | — |
-| `P3ADec.p3_adec_baseline` | 以上结论的汇总 | — |
-
-## 43. Profile–执行–走私对应 PES-III-D1（PES101–PES110）
-
-见 [`pes-v11.md`](pes-v11.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESExec.lstep_sim`、`PESExec.rstep_sim`、`PESExec.sstep_sim`、`PESExec.zstep_sim` | 原实例的每一步由合法请求实例在同一事件上的一步模拟，对应保持 | 状态对应 |
-| `PESExec.zr_sim` | 原实例的每个可达状态对应合法请求实例的某个可达状态 | — |
-| `PESExec.safes_rel`、`PESExec.pes107` | `SafeS` 沿对应迁移；原实例每个可达状态满足 `SafeS` | `PrefixL` 与其余流式合同 |
-| `PESExec.pes109`、`PESExec.contractsL_of` | 原实例上 ES-FINAL 的四项结论；原合同记录推出合法域记录 | `E2EContractsL` |
-| `PESExecEntry.pes109_components` | 由组件合同得到原实例上 ES-FINAL 的四项结论，不假设全称 `PrefixC` | 组件合同、`LimC` |
-
-## 44. Profile–执行–走私对应 PES-III-D2（PES111–PES120）
-
-见 [`pes-v12.md`](pes-v12.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESSys.pes113` | `JSys` 的顺序观察恰好是双端执行的外部观察去掉关闭事件 | — |
-| `PESSys.pes112` | `JSys` 在顺序观察上包含于 `aseq W Vview` | `SysC` |
-| `PESSys.pes114_guar`、`PESSys.pes114_causal` | `Guar`、`Causal` 与顺序观察上的形式等价 | — |
-| `PESSys.pes116_iff`、`PESSys.pes116` | 系统级 `Causal` 等价于可见观察上的计数界；沿 `VObsLe` 迁移 | — |
-| `PESSys.pes115`、`PESSys.pes115_writer` | 系统级 `Guar` 沿 `VObsLe` 迁移；跨写出方模型需要 `SObsLe Wq Wp` | — |
-| `PESSys.pes117_det`、`PESSys.pes117_transfer`、`PESSys.pes117_internal` | 确定写出方上 `Guar` 给出观察层归属；归属的迁移；状态对应下参考执行的 SD 安全与归属 | `WDet`；`StateCorr`、`SysC` |
-| `PESSysEntry.pes119`、`PESSysEntry.pes119_ord` | 实现系统的每条顺序观察满足 `Guar`、`Causal`；顺序形式下 `JSys` 的任何顺序性质迁移 | P3 异步精化、`ObsCorr`（或 `OrdDec`、`OrdCorr`）、`SysC` |
-| `PESSysEntry.pes119_instance` | 合成五层链：组件实现、局部精化、异步分解、系统精化、顺序观察对应到 PES 可观察安全 | — |
-
-## 45. Profile 3.0 P3-F08、P3-III-D3（P3-111–P3-120）
-
-见 [`p3-v13.md`](p3-v13.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Ord.vobs_loses_order` | 可见包含不推出顺序包含，也不保持交错敏感的前缀封闭性质 | — |
-| `P3Ord.oobs_vobs`、`P3Ord.oobsle_vobsle` | 顺序观察投影到可见观察 | — |
-| `P3Ord.vobs_oclosed` | 参考接受全部交错时，可见包含推出顺序包含 | `OClosed` |
-| `P3Ord.oobsle_refl`、`P3Ord.oobsle_trans`、`P3Ord.sobs_oobs`、`P3Ord.stepsim_oobs`、`P3Ord.oobs_not_sobs` | 顺序包含是预序；轨迹包含推出顺序包含，反之不成立 | — |
-| `P3Ord.obsfwd_oobs`、`P3Ord.aseq_onevis` | INV 的事件模拟推出顺序包含；带缓冲组合每步至多一个可见事件 | `OneVis` |
-| `P3Ord.ohstep_hstep`、`P3Ord.ohide_oobs`、`P3Ord.ohide_stepsim`、`P3Ord.hide_not_ordered` | 顺序合同下隐藏保持顺序观察；普通隐藏不保序 | `OHStep` |
-| `P3Ord.orddec_stepsim`、`P3Ord.async_system_oref`、`P3Ord.async_system_oobs`、`P3Ord.async_system_otrace` | 异步系统精化迁移到顺序观察 | `ADecomp`、`OrdDec`、局部精化、`AJointInv`、`AConf` |
-| `P3Ord.onevis_orddec`、`P3Ord.sync_orddec`、`P3Ord.cut_orddec` | 顺序合同的来源 | — |
-| `P3Ord.safeo_transfer`、`P3Ord.safeo_prefix`、`P3Ord.aseq_fifo`、`P3Ord.cut_fifo` | 观察安全性质沿顺序包含迁移；FIFO 交付实例 | `PClosed`（前缀版本） |
-| `P3Ord.p3_ord_baseline` | 以上结论的汇总 | — |
-
-## 46. Profile–执行–走私对应 PES-IV-A（PES121–PES130）
-
-见 [`pes-v13.md`](pes-v13.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESCorr.crel_init`、`PESCorr.crel_left`、`PESCorr.crel_right` | 初始对应；缓冲组合的左步对应一次写出，右步对应一次交付加一次读取 | `WSim`、`RAcc`、`P2View`、`SysC` |
-| `PESCorr.pes124` | 缓冲组合的每条有限运行有输入、提交相同的双端执行，SD 安全且有归属 | 同上 |
-| `PESCorr.pes125_state`、`PESCorr.pes125` | `StateCorr (aseq P1 P2)`、`OrdCorr (aseq P1 P2)` | 同上 |
-| `PESCorr.pes126_ord`、`PESCorr.pes126_obs` | 参考系统 `Q` 得到 `OrdCorr`、`ObsCorr` | 同上，以及 `OObsLe Q (aseq P1 P2)`（或 `VObsLe`） |
-| `PESCorr.pes127_close` | 只有后端关闭的执行与初始状态有相同的顺序观察 | — |
-| `PESCorrEntry.pes129`、`PESCorrEntry.pes129_vis`、`PESCorrEntry.pes129_state` | 实现系统的顺序观察满足 `Guar`、`Causal`，`JSys` 的顺序性质迁移；每条运行有对应的 SD 安全执行 | P3 异步精化、局部义务、`SysC`（顺序形式另需 `OrdDec`） |
-| `PESCorrEntry.pes130_on` | 终态域 `D` 上包含于 `JSys`，并满足 `Guar`、`Causal` | `OObsLeOn I (aseq P1 P2) D`、局部义务、`SysC` |
-| `PESCorrEntry.pes128_instance`、`PESCorrEntry.pes128_state` | 无界合成实例：对每个 `k`，`k` 个请求的观察存在并满足 PES 保证 | — |
-
-## 47. Profile 3.0 P3-IV-A（P3-121–P3-130）
-
-见 [`p3-v14.md`](p3-v14.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3PC.star_runto`、`P3PC.runto_star_l`、`P3PC.hreach_star`、`P3PC.lsp_reach` | 迁移系统与适配后 P3 对象的执行、可达状态对应 | — |
-| `P3PC.lsp_internal`、`P3PC.oev_evio`、`P3PC.oobs_fintrace`、`P3PC.oobson_fintrace` | 内部步是空事件步；顺序观察恰是 PC 有限轨迹的映射 | — |
-| `P3PC.oobsleon_mono`、`P3PC.oobsleon_trans`、`P3PC.oobsleon_all`、`P3PC.oobsleon_true` | 环境域上的顺序包含：缩小域、与 P3 精化复合、在可达状态上消去域 | — |
-| `P3PC.conforms_oobs`、`P3PC.oobs_conforms`、`P3PC.conforms_iff_oobs` | `ConformsOn` 推出环境域上的顺序包含，单射分类时等价 | 终态域 |
-| `P3PC.oobson_prefix` | 环境域上的执行前缀仍在域内 | `EnvBack` |
-| `P3PC.evidence_oobs`、`P3PC.evidence_vobs`、`P3PC.evidence_safe` | PC 证据推出实现对 profile 的顺序包含、可见投影与安全性质迁移 | `Evidence`、模型符合性、环境推出模型域 |
-| `P3PC.q_evidence`、`P3PC.q_inst` | 带内部步的合成实例；非空顺序观察；先进先出交付迁移 | — |
-| `P3PCNgx.ngx_impl_p3`、`P3PCNgx.ngx_impl_p3_iff`、`P3PCNgx.ngx_contract_p3`、`P3PCNgx.ngx_impl_vobs`、`P3PCNgx.ngx_impl_safe` | nginx 实现对前端 profile 的 P3 读法 | `Evidence` 对 `CNStep`、环境保持 `AllFwdableN` |
-| `P3PC.p3_pc_baseline` | 以上结论的汇总 | — |
-
-## 48. Profile–执行–走私对应 PES-F12、PES-IV-B（PES131–PES140）
-
-见 [`pes-v14.md`](pes-v14.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESChain.cstep_fwd`、`PESChain.cstep_got`、`PESChain.crun_counts` | 链的 PES 投影：输入是转发，第二跳写出是其 `fwdf` 像；输出是后端新增提交的视图；转发不是提交 | — |
-| `PESChain.chain_aseq` | 链在接受域 `DKA` 上顺序观察包含于 `aseq P1c P2c` | 后端 `faithful_tr`、`accept_stable`、`ViewAgree` |
-| `PESChain.pes138` | 链在 `DKA` 上包含于 `JSys Wc B`，每条观察满足 `GuarE`、`CausalE` | 同上，以及 `RAcc`、`SysC` |
-| `PESChain.pes140_trace`、`PESChain.pes140_impl` | 链轨迹、以及对链满足 PC 符合性的实现轨迹的 PES 投影满足 `GuarE`、`CausalE` | 同上，以及被转发请求满足 `KA`；实现层另需 `ConformsOn` |
-| `PESChainInst.pes139_rfc` | RFC 后端与严格参考读取器上的链满足 PES138 的结论 | 接受条件 `KA_s`（域） |
-| `PESChainInst.pes139` | `ChainRun` 的两请求运行：两个输入、两个输出，满足 `GuarE`、`CausalE` | — |
-
-## 49. Profile 3.0 P3-IV-B（P3-F09、P3-131–P3-140）
-
-见 [`p3-v15.md`](p3-v15.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3NgxChain.ngx_conn_p3`、`P3NgxChain.ngx_conn_p3_b`、`P3NgxChain.ngx_conn_p3_iff`、`P3NgxChain.ngx_conn_safe` | `IStep` 在 `Env` 上顺序包含于前端 profile，两条路径，与 PC 符合性等价，安全性质迁移 | `LocalContracts`、`hostv <> []`、`part` 拼接 |
-| `P3NgxChain.ngx_conn_p3_witness` | 非空顺序观察：两次写入，两次交付，两次转发 | 函数模型合同 |
-| `P3Chain.jio_inj`、`P3Chain.jclass_in`、`P3Chain.fwd_not_commit`、`P3Chain.commit_only_read2`、`P3Chain.in_only`、`P3Chain.fwd_only` | 联合事件分类；转发不改变后端已提交列表 | — |
-| `P3Chain.front_sim`、`P3Chain.front_conforms`、`P3Chain.jprof_front` | 联合 profile 隐去后端是 nginx 组件 profile | — |
-| `P3Chain.conforms_on_obind`、`P3Chain.oobsleon_proj`、`P3Chain.sys_front` | 逐事件投影保持顺序包含与域 | 源分类单射 |
-| `P3Chain.evid_sys_oobs`、`P3Chain.agree_iff`、`P3Chain.parchain_jprof`、`P3Chain.jprof_parchain` | 组件证据、组合合同与观察一致推出系统级顺序包含；观察一致不可去掉 | 两份 `Evidence`、环境推出模型域 |
-| `P3NgxChain.ngx_any_backend_p3`、`P3NgxChain.conn_backend_p3`、`P3NgxChain.conn_backend_conforms`、`P3NgxChain.conn_backend_front`、`P3NgxChain.conn_hap_p3` | nginx 与后端组合对联合 profile 的顺序包含 | 后端的模拟或 `Evidence` |
-| `P3Chain.chain_entry`、`P3Chain.jprof_witness` | PES 链级入口；联合 profile 的非空顺序观察（含输入、转发、提交） | — |
-| `P3NgxChain.n16_close` | 资源上限关闭与普通关闭标签相同 | — |
-| `P3Chain.p3_chain_baseline` | 以上通用结论的汇总 | — |
-
-## 50. 元理论 MT-I（MT01–MT10）
-
-见 [`mt-v1.md`](mt-v1.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTCentral.central_decompose` | 终极命题等于存在一对候选满足三个性质与表示约束 | — |
-| `MTCentral.central_system` | 每个合法实现组合的标准安全性等于某个合法 Profile 组合的 SD 安全性 | Expressive、Adequate |
-| `MTCentral.impl_decision` | 判定过程经有效转换与组合编码判定实现组合的安全性 | 函数图是上下文精确关系；Adequate；Decidable；编码正确 |
-| `MTCentral.central_nontrivial` | 判定过程在有效代码上两种答案都给出 | 标准非平凡；Admissible；Expressive；Adequate；Decidable |
-| `MTCentral.id_expressive_adequate` | 研究域自身作 Profile 空间、oracle 作 SD，满足 Expressive 与 Adequate | 任意研究域 |
-| `MTContext.secrel_substitution` | 安全关系下实现组合与 Profile 组合安全、违反都等价 | `SecRel`、合法组合 |
-| `MTContext.over_not_under`、`MTContext.under_not_over` | 单向包含不给出另一方向，也不给出等价 | — |
-| `MTContext.mono_not_ctx` | 单体等价不是上下文封闭的 | — |
-| `MTExpressiveness.over_not_expressive` | 过近似不推出精确可表达 | — |
-| `MTExpressiveness.expressive_functional_classical` | 精确可表达推出函数可表达 | 排中律、函数选择作为前提 |
-| `MTAdequacy.adequate_traces` | 充分性等于每个合法组合每条轨迹上标准与 SD 判决等价 | — |
-| `MTAdequacy.contra_dne` | 由违反方向推回安全方向对全部命题成立，恰好等价于双重否定消去 | — |
-| `MTDecision.bounded_cutoff` | 有界判定加可计算截断界给出判定过程 | 截断界正确 |
-| `MTDecision.count_not_finite` | 有限组合可以有无穷多条轨迹（单状态循环：无穷的是轨迹集合，不是状态空间） | — |
-| `MTNonVacuity.nontrivial_excludes` | 标准非平凡排除 NV1–NV5 | — |
-| `MTNonVacuity.nv6_blocked` | 带判决位的表示若有效性可判定，原问题已可判定 | — |
-| `MTNonVacuity.nv7_central` | 任何研究域的空限制满足终极命题 | — |
-| `MTToy.toy_central` | 合成实例（研究域无限）满足终极命题 | 合成模型（E1） |
-| `MTBridge.sd_v10_dtoken_adequate` | SD v1.0 相对 `DToken` 充分 | 观察携带 SD 载体 |
-| `MTBridge.sd_v10_dauth_adequate` | SD v1.0 相对 `DAuth` 充分 | 可达跳上 `PairCover` |
-| `MTBridge.p3_obsle_over` | P3 的 `ObsLe` 是一元 Over 层 | — |
-
-## 51. Profile 3.0 P3-IV-B-FINAL（P3-F10、P3-141–P3-145）
-
-见 [`p3-v16.md`](p3-v16.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3NgxRfc.bref_evidence` | 参考后端 `BStep mr2` 对自身的 `Evidence` | —（模型自反事实） |
-| `P3NgxRfc.ngx_rfc_conforms`、`P3NgxRfc.ngx_rfc_p3` | `IStep` ‖ RFC 参考后端在 nginx 的 `Env` 上符合联合 profile；P3 读法 | `LocalContracts`、`hostv <> []`、`part` 拼接 |
-| `P3NgxRfc.pexec_sound`、`P3NgxRfc.prun_sound` | 组合执行器的每一步都是组合的步 | — |
-| `P3NgxRfc.joint_witness`、`P3NgxRfc.joint_witness_chain` | 同一组合的一条联合执行：终态在 `Env` 内，两次转发、两次后端提交，观察是联合 profile 的轨迹 | 函数模型合同 |
-
-## 52. 元理论 MT-II-A（MT-F01–MT-F04、MT11–MT20）
-
-见 [`mt-v2.md`](mt-v2.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTSemanticStrength.cq_iff_logical` | 语义终极命题等价于每个合法实现组合安全或不安全 | — |
-| `MTSemanticStrength.lem_central` | 排中律推出一切研究域满足语义终极命题 | 排中律作为前提 |
-| `MTSemanticStrength.central_all_iff_lem` | 一切研究域满足语义终极命题，恰好等价于排中律 | — |
-| `MTEffective.effective_semantic` | 有效终极命题推出语义终极命题 | — |
-| `MTEffective.effective_raw_decider` | 有效实例给出原始输入上的 Σ 类型布尔判定器 | — |
-| `MTEffective.unat_semantic_iff` | 谓词研究域上语义命题等价于逐点排中律 | — |
-| `MTEffective.unat_effective_decider` | 谓词研究域上有效实例给出谓词的布尔判定器 | — |
-| `MTExpressiveness.effective_functional` | 有效可表达推出函数可表达 | — |
-| `MTEquivalence.ice_lift` | 单槽上下文等价提升到多槽同时替换 | 合法组合 |
-| `MTEquivalence.saturate_secrel` | 安全关系按两侧上下文等价饱和后仍是安全关系 | `SecRel` |
-| `MTCharacterization.class_separation` | 全的安全关系把不同实现类送到不同 Profile 类 | `Total`、`SecRel` |
-| `MTCharacterization.expressive_from_reps` | 每个实现类一个代表上的安全关系给出可表达性 | 代表集合 |
-| `MTCharacterization.pointwise_not_global` | 逐点安全等价推不出可表达 | — |
-| `MTCharacterization.directed_expressive` | 安全关系族有向时逐点推出可表达 | 有向 |
-| `MTCharacterization.secrel_compose` | 安全关系与 Profile 间安全关系复合仍是安全关系 | — |
-| `MTMinimal.class_bound` | 可表达时两两不等价的实现族不长于 Profile 类的代表表 | 有限代表表 |
-| `MTMinimal.count_not_sufficient` | 类数界不推出可表达 | — |
-| `MTMinimal.coarsen_secrel` | 粗化观测保持安全关系 | — |
-| `MTRepresentation.refinement_tradeoff` | 同一 Profile 空间，粗观测可表达，细观测对任何观测映射都不可表达 | 合成模型（E1） |
-| `MTRepresentation.representation` | 可表达 ⇔ 某个安全关系在每类代表上有像 | 代表集合与每个类相交 |
-
-## 53. 元理论 MT-II-B（MT-F05–MT-F07、MT21–MT30）
-
-见 [`mt-v3.md`](mt-v3.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTEffective.effective_iff_raw` | 有效终极命题等价于原始输入上的有效可判定性 | — |
-| `MTEffective.for_id_iff_raw` | 退化候选上的固定有效命题等价于原始可判定性 | — |
-| `MTEffective.for_cq_for` | 固定候选的有效命题推出语义层的固定候选命题 | — |
-| `MTCharacterization.quot_corr` | 全的、满射的安全关系使相关对两侧等价一致 | `Total`、`SecRel`、`Onto` |
-| `MTCharacterization.eqpres_needs_onto` | 缺少满射时等价保持失败 | — |
-| `MTHttp.simto_over` | 模拟关系在单独与前端两种上下文中都是 `CompOver` | — |
-| `MTHttp.h1s_overapprox` | 可模拟子域上 Profile v3 后端空间过近似 | — |
-| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 59 节） | — |
-| `MTHttp.stutter_ice` | 加入静默自循环的组件与原组件上下文等价 | 定义域 |
-| `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
-| `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
-| `MTHttpHap.hap_p3` | 同一包含的 Profile v3 有序观察读法 | 同上 |
-
-## 54. Profile 3.0 P3-IV-C（P3-146–P3-155）
-
-见 [`p3-v17.md`](p3-v17.md)。本轮是冻结前审计，没有新模型。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3PreFreeze.p3_stages` | 二十一个阶段基线命题同时成立 | — |
-| `P3PreFreeze.p3_matrix` | 关系矩阵的十二项：`StepSim ⇒ SObsLe ⇒ OObsLe ⇒ VObsLe` 与各步反向的反例，`SObsLeBy eq ⇔ SObsLe`，`KStep ⇒ KTrace`，`KTrace ⇒ KBy R`，`KBy ⇏ KTrace`，`PObsLe ⇒ ObsLe` 与反向反例 | 顺序与可见观察限选项类型；`KBy R` 要求 `R` 自反 |
-| `P3PreFreeze.p3_prefreeze` | 统一入口：上面两项的合取 | — |
-
-## 55. Profile–执行–走私对应 PES-F13、PES-IV-B-FINAL（PES141–PES145）
-
-见 [`pes-v15.md`](pes-v15.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESChainInst.ka_b_iff`、`PESChainInst.ka_model` | `KA_s` 可判定；与链模型后端 `spec_full_mr strict` 单独读取转发时整个接受且不关闭等价 | — |
-| `PESNgxChain.conn_rfc_conforms` | nginx 实现模型与有证据的后端组合对链（RFC 后端）满足 PC 符合性 | nginx 局部合同、配置、后端 `Evidence` |
-| `PESNgxChain.pes143`、`PESNgxChain.pes143_any` | 组合的每条域内运行，被转发请求满足 `KA_s` 时，PES 观察满足 `GuarE`、`CausalE` | 同上；任意后端形式另需读取器合同、`ViewAgree`、`RAcc`、`SysC` |
-| `PESNgxRfc.pes144` | P3 联合执行见证：nginx 环境内，两次转发、两次提交，`KA_s` 成立，`GuarE`、`CausalE` 成立 | — |
-
-## 56. Profile–执行–走私对应 PES-IV-C（PES146–PES155）
-
-见 [`pes-v16.md`](pes-v16.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESRel.rel_sd_attr` | 同一条双端执行上，`SDSafeSt` 推出 `Attr` | `JExec` |
-| `PESRel.rel_attr_guar`、`PESRel.rel_sd_guar` | 双端执行上的 `Attr`（从而 `SDSafeSt`）推出其顺序观察上的 `GuarE` | `JExec` |
-| `PESRel.rel_guar_not_causal`、`PESRel.rel_causal_not_guar` | `GuarE`、`CausalE` 互不蕴含（反例） | — |
-| `PESRel.rel_attr_not_guar`、`PESRel.rel_attr_not_causal`、`PESRel.rel_causal_not_attr` | `AttrE` 不推出 `GuarE`、`CausalE`，`CausalE` 不推出 `AttrE`（反例） | — |
-| `PESPreFreeze`（今 `PESFinal`）的 84 个别名 | PES01–PES155 的候选主陈述，统一入口 | — |
-
-## 57. Profile–执行–走私对应 PES-FINAL（PES-F14、PES156–PES160）
-
-见 [`pes-final.md`](pes-final.md)。本阶段没有新定理：冻结 `PESFinal` 的 84 条主陈述（PES01–PES155），清单为 [`pes-v1-frozen.txt`](pes-v1-frozen.txt)。
-
-| 入口 | 内容 | 条件 |
-| --- | --- | --- |
-| `PESFinal` 的 84 个别名 | PES 1.0 冻结的主陈述，每个闭合 | 各自原定理的前提 |
-
-## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
-
-见 [`p3-final.md`](p3-final.md)。Profile 3.0 — FROZEN；冻结清单 `docs/p3-v3-frozen.txt`。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `P3Final.p3_compat` | 与 Profile v1、v2 的兼容性：`P3Conservative ∧ P3RefineEmbed` | 各项的前提照原文（`Progress`；`WellFormedPlus`、`Compatible`、`ExtContract`） |
-| `P3Final.p3_final` | 冻结入口：兼容性与 `P3PreFreeze`（全部阶段基线、关系矩阵十二项） | — |
-
-## 59. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
-
-见 [`mt-v4.md`](mt-v4.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTExpressiveness.witness_not_expressive` | 有观察见证的研究域不过近似、不可表达 | 一元上下文见证 |
-| `MTHttp.h1_not_expressive` | 完整 H1 不可表达 | 研究域比现实 HTTP 后端宽 |
-| `MTHttp.silent_move_visible` | 改变状态的静默步可以改变观察，破坏上下文等价 | — |
-| `MTHttp.dom_not_init` | 定义域中有无初始状态、无轨迹、被每个 profile 模拟的组件 | — |
-| `MTHttpEff.h1_no_rawrep` | 完整 H1 没有有效原始表示 | 任意标准 |
-| `MTHttpEff.h1_no_class_code` | 没有 `list nat` 编码触到每个上下文等价类 | 任意标准 |
-| `MTHttpEff.h1e_rawrep` | 有效子研究域有原始表示，并经恒等嵌入保持观察 | 代码索引的读取器族与前端族 |
-| `MTPortTrace.par_fintrace` | `Par` 的观察轨迹 = 端口条件 ∧ 左轨迹 ∧ 右端口轨迹 | 同步读端口标签，左组件全部可见 |
-| `MTPortTrace.par_trace_eq` | 右组件端口轨迹相等推出组合观察相等 | 同上 |
-| `MTPortTrace.raw_sync_breaks` | 同步读内部事件时组合性失败 | — |
-| `MTHttpCompose.ice_iff_traceeq` | H1 中上下文等价恰好是端口轨迹相等 | 定义域 |
-| `MTHttpCompose.rev_ctx` | 反向端口轨迹包含推出每个上下文中的反向包含 | — |
-| `MTHttpCompose.seceq_iff_traceeqp` | 组件与 profile 安全等价恰好是端口轨迹相等 | 定义域 |
-| `MTHttpCompose.h1x_expressive` | 可表示子域上 Profile v3 后端空间精确可表达 | — |
-| `MTHttpCompose.exacton_front` | 环境相对精确性在前端保证环境时提升到前端上下文 | 前端保证 |
-| `MTHttpCompose.exacton_not_wider` | 受限环境上的精确性不推广到全部轨迹 | — |
-| `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
-| `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
-
-## 60. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
-
-见 [`mt-v5.md`](mt-v5.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTHttpCompose.h1w_expressive_iff` | 限制实现成员资格后精确可表达 ⇔ 限制内的定义域组件都可表示 | 固定上下文与候选语义 |
-| `MTHttpCompose.h1x_maximal` | H1X 可表达且最大 | 同上 |
-| `MTHttpEff.indexed_not_raw` | 可索引不推出原始表示 | — |
-| `MTHttpEff.h1e_expressive` | 有效子研究域上族内读取器空间精确可表达 | — |
-| `MTSufficiency.obs_sufficient_iff` | 观察充分 ⇔ 可达执行上同观察同判决 | — |
-| `MTSufficiency.witness_unique` | 观察层见证在可达观察上唯一 | — |
-| `MTSufficiency.refine_sufficient` | 观察精化保持充分性 | 可达执行上区分不少 |
-| `MTSufficiency.sd_correct_iff` | SD 正确 ⇔ 存在满足 SD 匹配的观察层见证 | — |
-| `MTSufficiency.stage1_blocks` | 观察不充分时任何 SD 都不正确 | — |
-| `MTSufficiency.stage2_blocks` | SD 映射合并标准区分的执行时任何 SD 谓词都不正确 | — |
-| `MTHttpCrit.hobs_img` | H1 执行层的可达运行投影恰好是 H1 单独观察 | — |
-| `MTHttpCrit.buf_commit_sufficient` | 后端提交完整性在缓冲式后端的端口观察上充分 | 任意读取器、任意 `Rq` |
-| `MTHttpCrit.hidden_insufficient` | 读内部状态的标准一般不充分 | — |
-| `MTHttpCrit.buf_sd_reduces` | 相对 `CommitOK` 的 SD 正确性化为观察上的 `SDMatches` | — |
-
-## 61. 元理论 MT-III-B（MT-F13–MT-F15、MT51–MT60）
-
-见 [`mt-v6.md`](mt-v6.md)。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTBaseline.baseline_chain` | 语义完整性 ⇒ 视图对应 ⇒ 计数完整性；HAProxy 关系 ⇒ 视图对应 | — |
-| `MTBaseline.view_not_sem` | 视图对应不推出语义完整性 | 可达运行 |
-| `MTBaseline.faithful_no_bad` | 忠实稳定读取器的模型中没有违反其关系的运行 | `faithful_tr`、`accept_stable` |
-| `MTBaseline.spec_good_commit` | RFC profile 读取器有满足语义完整性的提交运行 | profile `strict` |
-| `MTBaseline.fixed_nontrivial` | 一个固定合成模型内两种判决都有 | 急切读取器 |
-| `MTBaseline.sd_count` | `HopSI` 与 `Exclusive` 推出读方消息不多于写方消息 | 任意载体 |
-| `MTBaseline.classification` | 五个性质的蕴含与反例；SDsafe 只推出计数 | 可达运行 |
-| `MTBaseline.view_not_on_carrier` | 没有一个载体谓词对两个模型同时判定视图对应 | 两个模型的并集 |
-| `MTBaseline.wf_transfer` | 良构性从运行迁移到载体 | 任意读取器 |
-| `MTBaseline.h1_instance` | 执行、观察、载体在 RFC 读取器的运行上贯通 | profile `strict`，一个运行 |
-| `MTSDCarrier.buf_exec` | 每个可达运行与一个 `CompTrace` 执行锁步对应，记录相同 | 任意读取器 |
-| `MTSDCarrier.alphaX_h1hop` | 执行级载体等于 SD 的 `h1hop` | 任意读取器 |
-| `MTSDCarrier.reader_hidden` | 同一观察对应 SDsafe 与违反 `HopSI` 的载体 | 两个读取器 |
-| `MTSDCarrier.carrier_factor` | 载体是观察的函数 | 忠实、稳定、消息终点忠实 |
-| `MTSDCarrier.contract_sdsafe` | 载体满足 `BridgeSafe` | 同上 |
-| `MTSDCarrier.noclose_chain` | 读取器自身关系下的提交完整性、SDsafe 与载体分解同时成立 | 忠实、稳定、从不在接受时关闭 |
-| `MTSDCarrier.alphaO_needs_contract` | 合同之外观察级映射判错 | 不忠实读取器 |
-
-## 62. 元理论 MT-III-B2（MT-F16–MT-F18、MT61–MT70）
-
-见 [`mt-v7.md`](mt-v7.md)。一般抽象层，不含 HTTP；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTPropExpr.suff_iff_incl` | 观察充分 ⇔ 观察等价包含于性质等价 | 研究域 `W` |
-| `MTPropExpr.chain_incl` | 实现关系保持观察且观察充分，推出实现关系包含于性质等价 | 两个包含分别给出 |
-| `MTPropExpr.strict_ia`、`MTPropExpr.strict_aq` | 两个包含都不可逆 | 有限模型 |
-| `MTPropExpr.fail_ia`、`MTPropExpr.fail_aq` | 两个包含都可能不成立 | 有限模型 |
-| `MTPropExpr.kernel_suff` | 同核的观察充分性相同 | 研究域 `W` |
-| `MTPropExpr.family_iff_each` | 族充分 ⇔ 每个成员充分 | — |
-| `MTPropExpr.uniform_iff_family` | 统一映射 ⇔ 族充分，不用选择原则 | — |
-| `MTPropExpr.bool_uniform_lem` | 布尔统一映射对 `unit` 上一切单成员族成立推出排中律 | — |
-| `MTPropExpr.conj_not_family` | 合取充分推不出族充分 | 有限模型 |
-| `MTPropExpr.fam_iff_full` | 族充分 ⇔ 保持完整行为 | 区分完整行为、经由完整行为 |
-| `MTPropExpr.all_kernels_iff` | 每个充分关系（任意二元关系）包含于完整行为等价 ⇔ 性质族区分完整行为 | — |
-| `MTPropExpr.strict_iff_nsep` | 关系层严格粗化 ⇔ 不区分 | `ThroughBehaviour` |
-| `MTPropExpr.finite_fun_coarser` | 不区分推出存在丢失行为的充分抽象函数 | 索引与研究域有限，成员可判定，行为可比较 |
-| `MTPropExpr.nontrivial_coarser` | 非恒真性质上的严格粗化 | 有限模型 |
-| `MTPropExpr.eff_bool`、`MTPropExpr.bool_unif` | 有效统一 ⇒ 布尔统一 ⇒ 统一充分 | — |
-| `MTPropExpr.prop_weaker` | 不区分时，性质族由丢失完整行为的抽象表达 | 有限模型 |
-| `MTPropExpr.property_not_carrier` | 性质充分推不出载体可恢复 | 有限模型 |
-| `MTPropExpr.uniform_iff_union`、`MTPropExpr.per_model_not_uniform` | 模型族统一充分等于不交并上充分，严格强于逐个充分 | — |
-| `MTBaseline.sem_hap_incomparable` | `Rq_sem` 与 `Rq_hap` 互不蕴含 | 具体请求 |
-| `MTBaseline.count_not_sdsafe` | 计数完整性推不出 SDsafe | 缓冲式后端 |
-
-## 63. 元理论 MT-III-C（MT71–MT80）
-
-见 [`mt-v8.md`](mt-v8.md)。不修改 SD 或任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTSemAdequacy.adequate_pointwise` | MT07 的 `Adequate` 是可达观察上的逐点忠实 | — |
-| `MTSemAdequacy.exhaustive_not_complete`、`MTSemAdequacy.complete_not_exhaustive` | 内部分类完备与语义完备互不蕴含 | 有限模型 |
-| `MTSemAdequacy.sample_not_faithful` | 与有限样本一致推不出忠实（一般规则的反例） | 研究域中有一点不在样本中 |
-| `MTSemAdequacy.compose_faithful` | 各阶段两个方向组合成整体忠实 | — |
-| `MTSemAdequacy.one_way_stage` | 一个阶段只可靠时整体可以只可靠 | 有限模型 |
-| `MTSemAdequacy.faithful_suff` | 忠实推出观察充分 | — |
-| `MTSemAdequacy.faithful_unique`、`MTSemAdequacy.faithful_excl` | 同时忠实推出两个标准等价；区分点排除同时忠实 | — |
-| `MTSemAdequacy.between` | 忠实谓词对更强标准完备、对更弱标准可靠 | — |
-| `MTSemAdequacy.faithful_sub`、`MTSemAdequacy.sub_not_sup` | 忠实对子域保持，反之不然 | — |
-| `MTSemAdequacy.vacuous_equiv` | 子域上恒真的两个标准在那里等价 | 有限模型 |
-| `MTSDAssess.sd_internal` | `BoundaryViolation` 恰好是三种文献读法的并 | 写方锚定；排中律作前提 |
-| `MTSDAssess.sd_dtoken_faithful`、`MTSDAssess.sd_dauth_faithful` | SD 相对 `DToken`、`DAuth` 忠实 | — / `PairCover` |
-| `MTSDAssess.dtoken_dauth_agree` | `DToken` 与 `DAuth` 等价 | `PairCover` |
-| `MTSDAssess.sd_count_sound`、`MTSDAssess.sd_count_not_complete` | SD 对计数完整性可靠、不完备 | 缓冲式后端 |
-| `MTSDAssess.sd_sem_neither` | SD 对语义完整性既不可靠也不完备 | 缓冲式后端 |
-| `MTSDAssess.no_count_view_faithful` | 没有载体谓词同时忠实于计数完整性与视图对应 | 缓冲式后端，急切读取器 |
-
-## 64. 元理论 MT-III-D（MT-F23–MT-F26、MT81–MT90）
-
-见 [`mt-v9.md`](mt-v9.md)。一般抽象层；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTSemAdequacy.sample_cover_faithful` | 样本覆盖研究域时，样本一致即忠实 | 全覆盖 |
-| `MTSemAdequacy.strictly_stronger`、`MTSemAdequacy.strictly_weaker` | 对严格更强的标准完备且不可靠，对严格更弱的可靠且不完备 | 忠实；研究域中的严格性见证 |
-| `MTPropExpr.bool_eff_iff` | `BoolUniform` ⇔ `EffectiveUniform` | 两个编码有左逆 |
-| `MTSystem.safe_form` | 安全型系统性质的刻画 | — |
-| `MTSystem.syseq_iff_closure` | 性质族系统等价的轨迹层充要条件 | — |
-| `MTSystem.all_props_iff_traces` | 全部性质上的系统等价 ⇔ 轨迹相等 | — |
-| `MTSystem.syseq_not_traces` | 性质族系统等价推不出轨迹相等 | 有限模型 |
-| `MTSystem.obs_syssuff`、`MTSystem.syssuff_obs` | 逐执行充分与系统级充分 | 系统类在 `W` 内 / 含单执行系统 |
-| `MTSystem.syssuff_not_obs` | 系统级充分推不出逐执行充分 | 有限模型 |
-| `MTSystem.transfer_all_iff`、`MTSystem.exact_all_iff` | 全部性质单向迁移 ⇔ 像包含；双向 ⇔ 像相等 | — |
-| `MTSystem.uniform_sys_iff` | 跨模型统一 ⇔ 像相同的系统判决相同 | — |
-| `MTSystem.per_not_uniform` | 逐模型推不出统一 | 有限模型 |
-| `MTSystem.syseq_ctx`、`MTSystem.syseq_not_ctx` | 性质族等价的上下文封闭条件与反例 | 最弱前置条件封闭 |
-| `MTSystem.repr_safe` | 抽象像覆盖加观察充分推出系统安全 | — |
-
-## 65. 元理论 MT-IV-A（MT-F27–MT-F29、MT91–MT100）
-
-见 [`mt-v10.md`](mt-v10.md)。一般抽象层；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTSystem.separates_iff_closed` | 性质族区分一切系统 ⇔ 每个系统对闭包封闭 | — |
-| `MTSystem.proper_family_separates` | 真子族仍区分系统 | — |
-| `MTSystem.reverse_without_exact` | 给定性质的反向迁移不需要精确对应 | 有限模型 |
-| `MTEffPres.sum_bool`、`MTEffPres.bool_sum` | 和类型与布尔过程互换 | — |
-| `MTEffPres.log_pointwise` | 逻辑判定 ⇔ 每点一个布尔值 | — |
-| `MTEffPres.log_uniform_uc` | 逻辑判定给出统一函数 | 唯一选择 |
-| `MTEffPres.post_dec_data` | 两个半判定加逻辑判定给出布尔过程数据 | — |
-| `MTEffPres.enc_decides`、`MTEffPres.code_log` | 代码层判定的力量 | 编码器 / 无 |
-| `MTEffPres.cover_encoder`、`MTEffPres.search_translation` | 覆盖给出编码器与翻译 | 研究对象有可判定相等 |
-| `MTEffPres.transport_code` | 判定沿翻译迁移 | 翻译数据 |
-| `MTEffPres.uniform_all_lem`、`MTEffPres.uniform_halt_lpo` | 过强的统一要求推出经典原则 | — |
-| `MTEffPres.instance_not_decider` | 一个实例答对不是判定器 | 有限模型 |
-
-## 66. 元理论 MT-IV-B（MT-F30–MT-F33、MT101–MT110）
-
-见 [`mt-v11.md`](mt-v11.md)。一般抽象层与合成实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTEffPres.div3_runs` | 透明的 Post 构造可内核求值 | 闭合实例 |
-| `MTEffPres.halts_logdec_lpo` | 一切半判定性质逻辑可判定 ⇔ 有限全知原则 | — |
-| `MTEffPres.transport_prop` | 保持性质的对应足以迁移判定 | 翻译数据 |
-| `MTFinite.fin_states_not_fin_traces`、`MTFinite.fin_alpha_not_fin_states`、`MTFinite.each_finite_not_bounded` | 有限性之间的分离 | 有限模型 |
-| `MTFinite.bounded_listed`、`MTFinite.listed_bounded` | 有界长度与有限执行 | 字母有限 / — |
-| `MTFinite.enum_bounded`、`MTFinite.enum_cutoff` | 枚举与可判定判决给出有界判定与截断界 | `Enum`、`VerdictDec` |
-| `MTFinite.data_bound` | 逐点上界给出上界函数 | 上界条件可判定 |
-| `MTFinite.uniform_bound_lpo`、`MTFinite.image_listing_lpo` | 过强的上界或像列表要求推出有限全知原则 | — |
-| `MTFinite.verdict_abstraction` | 可判定性质有两值充分抽象 | 布尔过程 |
-| `MTFinite.parity_sufficient` | 无限执行、有限充分抽象 | 有限模型 |
-| `MTFinite.reach_dec` | 有限状态可达不变量的布尔过程 | 后继函数、状态相等、状态列表 |
-| `MTFinite.history_not_state` | 历史性质不是末状态函数 | 有限模型 |
-
-## 67. 元理论 MT-IV-C（MT-F34–MT-F37、MT111–MT120）
-
-见 [`mt-v12.md`](mt-v12.md)。一般抽象层与合成实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTFinite.obs_rep_safety` | 观察上的布尔表示加像的精确列表判定全局性质 | 两项数据 |
-| `MTFinite.obs_listing_not_decision` | 由充分性与精确像列表对任意性质统一得到判定数据，至少承担排中律 | 逻辑强度下界 |
-| `MTFinite.listed_exact` | 有限覆盖加成员可判定给出精确列表 | `BoolDec` |
-| `MTComput.computable_data` | 模型可计算推出有判定数据 | — |
-| `MTComput.mod_not_computable` | 有判定数据不推出模型可计算 | 整除模型 |
-| `MTComput.preserve` | 可计算归约保持可计算性 | 模型对复合封闭 |
-| `MTComput.reduction_not_enough` | 数学归约不够 | 整除模型 |
-| `MTComput.diagonal` | 对角谓词无程序 | 程序可枚举 |
-| `MTComput.lem_not_computable` | 逻辑可判定不推出可计算 | LEM 作前提 |
-| `MTComput.principle_relations` | LEM、DNE、LPO、WLPO、MP 之间已证关系 | — |
-
-## 68. 元理论 MT-IV-D（MT-F38–MT-F41、MT121–MT130）
-
-见 [`mt-v13.md`](mt-v13.md)。一般抽象层与合成模型；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTComput.decides_data` | 给定程序返回判定数据 | 正确性证明 |
-| `MTComput.reduction_must_compute`、`MTComput.composition_must_hold` | 保持定理的两个前提各自不可省 | 参考模型 |
-| `MTRelDec.ker_iff_factor` | 两种充分性表述等价 | — |
-| `MTRelDec.abs_from_rep` | 代表元函数给出抽象判定器 | 充分性、判定数据 |
-| `MTRelDec.image_dec` | 像上判定器由搜索取得 | `nat` 域、域可判定 |
-| `MTRelDec.no_total_abstract` | 充分且性质可判定，仍无可计算的全局抽象判定器 | 模型可枚举、取反封闭 |
-| `MTRelDec.each_not_uniform` | 逐个可计算而无统一程序 | LEM 作前提 |
-| `MTRelDec.on_transfer` | 合法域上的可计算性传递 | `PreComposes`、可计算归约 |
-| `MTRelDec.legal_domain_matters` | 合法域改变可计算性结论 | 参考模型 |
-
-## 69. 元理论 MT-IV-FINAL（MT-F42–MT-F45、MT131–MT140）
-
-见 [`mt-v14.md`](mt-v14.md)。一般抽象层与合成实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTRelDec.modn_domain_total`、`MTRelDec.modn_image_total` | 反例实例的研究域与抽象像都是全域 | 参考模型 |
-| `MTRelDec.no_computable_rep` | 有可计算抽象判定器而无可计算代表元 | 参考模型 |
-| `MTRelDec.semantic_refinement_not_enough` | 复合封闭下仅语义细化不够 | 参考模型 |
-| `MTRelDec.finite_uniform_data` | 有限判定器集合合成统一判定数据 | 索引可比较 |
-| `MTSynth.object_dec` | 因子分解加抽象判定数据给出逐对象判定 | 数据 |
-| `MTSynth.system_dec` | 加统一精确列表给出系统级判定 | 数据 |
-| `MTSynth.totalon_not_total`、`MTSynth.decideson_not_totalon` | 三种停机规约严格不同 | 参考模型 |
-| `MTSynth.single_instance_computable` | 单一实例由常值程序判定 | 逻辑二选一 |
-| `MTSynth.equivalent_representations` | 双向可计算归约保持可计算性 | `PreComposes` |
-
-## 70. 元理论 MT-V-A（MT-F46–MT-F48、MT141–MT150）
-
-见 [`mt-v15.md`](mt-v15.md)。与候选无关的框架与极小实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTRelDec.refine_computable` | 抽象谓词沿可计算因子映射传递 | 模型复合封闭 |
-| `MTJoint.separate_not_joint` | 各项分别有候选达到，联合没有 | 两个候选的类 |
-| `MTJoint.trivial_joint` | 不限候选类时联合命题可由查表候选满足 | 判定数据、见证、事实一致 |
-| `MTJoint.expressive_std_iff_some_sd` | 单一标准的表达能力即存在充分谓词 | — |
-| `MTJoint.faithful_strong` | 充分性给出强解释 | 解释非空、事实忠实 |
-| `MTJoint.linked_iff_transfer` | 全部抽象谓词可迁移等价于观察覆盖 | — |
-| `MTJoint.impl_guarantee`、`MTJoint.impl_exact` | 实现保证与其反向 | 连接、充分、判定；精确覆盖 |
-
-## 71. 元理论 MT-V-B1（MT-F49–MT-F53、MT151–MT160）
-
-见 [`mt-v16.md`](mt-v16.md)。一般层与小实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTAdmit.wellposed_stronger`、`MTAdmit.joint_without_wellposed` | 良构性强于判定域非空 | — |
-| `MTAdmit.decider_levels`、`MTAdmit.correct_not_computable` | 判定器的三种否定不同；模型内无程序 | 参考模型 |
-| `MTAdmit.strong_strongE`、`MTAdmit.unknown_not_contrary` | 两层评价的等价与 `Unknown` | 可靠评价；解释均有确定结果 |
-| `MTAdmit.preserving_exact_verdict`、`MTAdmit.preserving_not_exact` | 保持等价于判定完备，精确覆盖非必要 | 连接、充分、判定 |
-| `MTAdmit.merged_loses_completeness` | 合并组合损失完备性 | 连接、充分 |
-| `MTAdmit.strong_derived`、`MTAdmit.derived_blocks_lookup` | 派生读取下强解释与候选无关；事实允许相反结论时没有强解释 | 充分、`ReadDerived` |
-| `MTAdmit.oracle_passes`、`MTAdmit.copy_joint` | 冻结读取不够；复制候选通过 | 答案是事实的函数；判定数据 |
-| `MTAdmit.admmath_redundant`、`MTAdmit.admmath_nonempty`、`MTAdmit.admmath_not_adequate` | `AdmMath` 等价于 `ReadDerived`；非空；存在准入而不充分的候选 | — |
-| `MTAdmit.diag_has_decider` | 对角实例存在正确的 Rocq 判定器 | — |
-| `MTAdmit.modeldecider_invariant`、`MTAdmit.encdata_domcovers` | 正确的模型内程序对同一系统的不同代码给同一判决；编码数据给出域覆盖 | — |
-
-## 72. 元理论 MT-V-B2（MT-F54–MT-F58、MT161–MT170）
-
-见 [`mt-v17.md`](mt-v17.md)。一般层与小实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTEval.dep_linked_sd`、`MTEval.dep_expressive_sem`、`MTEval.dep_adequate_read`、`MTEval.dep_decides_dom_alpha`、`MTEval.dep_decides_dom_read`、`MTEval.dep_explanatory_alpha`、`MTEval.dep_explanatory_dec` | 目标不读的字段被替换后目标不变 | — |
-| `MTEval.strong_failure_is_evidence` | 已证明的强解释失败 ⇒ 证据未定案 | `ReadDerived`、`Adequate` |
-| `MTEval.settled_not_strong_fault` | 证据已定案而强解释失败 ⇒ 候选不充分 | `ReadDerived` |
-| `MTEval.strong_shared` | 读取对应则案例强解释一致 | `ReadCorr` |
-| `MTEval.settled_not_strong`、`MTEval.strong_not_settled`、`MTEval.settled_strong_unknown`、`MTEval.strongE_not_strong`、`MTEval.strongE_not_settled` | 强解释、证据定案与评价的六个蕴含方向都有反例 | 不加前提 |
-| `MTEval.jointin_mono`、`MTEval.admission_changes_joint` | 候选类单调；缩小可使联合命题不成立 | — |
-| `MTEval.joint_exists_iff`、`MTEval.joint_exists_of_joint`、`MTEval.diag_exists_not_model` | 三种判定器版本的关系 | 参考模型 |
-## 73. 元理论 MT-V-C（MT-F59–MT-F62、MT171–MT180）
-
-见 [`mt-v18.md`](mt-v18.md)。以综合为主，新增定理都是小实例；不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTEval.joint_not_preserving` | 满足联合命题的候选可以把安全的实现判为不安全；推不出 `Preserving` 与精确覆盖 | `X2` 上的实例 |
-| `MTEval.settled_not_strong` | 证据定案、候选充分，仍可以没有强解释 | 读取非派生的实例 |
-| `MTEval.strongE_not_strong` | 不可靠的评价可以给出语义上不成立的强解释 | 评价不可靠的实例 |
-| `MTEval.strongE_not_settled` | 评价可靠、候选充分且有强评价，证据仍可以未定案 | 读取非派生的实例 |
-| `MTEval.dep_decides_dom_alpha`、`MTEval.dep_explanatory_alpha` | 判定与解释不读 `alpha` | 抽象类型不变 |
-## 74. 元理论 MT-FINAL（MT-F63–MT-F66、MT181–MT190）
-
-见 [`mt-final.md`](mt-final.md)；五组核心定理的完整索引在它的第 11 节。不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `MTEval.joint_model_without_impl_code` | 上下文良构，任何代码都不能触到全部实现，候选仍满足 `JointModel`，且判定对每个实现双向正确 | 合成实例；参考模型 `modM` |
-
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
 EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。
@@ -2282,431 +1340,6 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
 | `SemKeep.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
 
-## 75. 联合设计评审 JD-II-A（JD11–JD20）
-
-见 [`jd-ii-a-v1.md`](jd-ii-a-v1.md)。不修改任何冻结定义；MT 的一般结果没有重证，只做实例化。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JDDomain.qcrossb_spec`、`JDDomain.qendb_spec` | 两个目标各有与定义等价的布尔判定 | — |
-| `JDDomain.end_split`、`JDDomain.cross_not_end` | 消费终点在报文终点上时，Q-END 恰是 Q-CROSS 或最后一条读到中间；一般情况下 Q-CROSS 不蕴含 Q-END | `Legal`、`GapLast` |
-| `JDDomain.declared_hidden` | 记录不区分「读到此处」与「读方认为报文在此结束」 | — |
-| `JDCarrier.cross_sd` | SD 1.0 判安全当且仅当不违反 Q-CROSS | D1 的执行 |
-| `JDCarrier.end_hop`、`JDCarrier.sd_verdict_not_end` | SD 1.0 的载体表达 Q-END，判定不决定它 | D1 的执行 |
-| `JDCarrier.trace_insufficient`、`JDCarrier.reader_trace_sufficient` | 端口轨迹对两个目标都不充分；加上读方后充分 | 带缓冲后端 |
-| `JDProfile.reader_insufficient`、`JDProfile.view_insufficient` | 读方单独的连接观察、不含剩余字节的观察都不充分 | 合成读方 |
-| `JDProfile.split_sufficient`、`JDProfile.split_insufficient`、`JDProfile.split_decider` | 写方分段加读方连接观察：`Exact` 下充分并可判定，否则不充分 | `Exact` |
-| `JDProfile.ordered_insufficient` | Profile v3 的有序观察对两个目标都不充分 | 任意事件分类 |
-| `JDSystem.over_spurious`、`JDSystem.over_right_iff`、`JDSystem.can_lpo` | 过度近似只保证「没有抽象违反则没有违反」；枚举单元上的判定蕴含 LPO | — |
-
-## 76. 联合设计评审 JD-II-B（JD21–JD30）
-
-见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)。不修改任何冻结定义；MT 的一般结果没有重证。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JDLift.propeq_iff`、`JDLift.beheq_propeq` | 存在性答案一致恰是两项单向保证；行为等价推出它 | 执行级充分 |
-| `JDLift.levels_strict` | 行为等价、性质等价与两项单向保证互不可逆 | D1 上的实例 |
-| `JDLift.weakest`、`JDLift.pointwise_not_needed` | 过度近似时，系统级正确等价于抽象违反都真实；逐点条件不必要 | 过度近似 |
-| `JDLift.two_sided` | 上下界：下界有违反则真实有，上界无违反则真实无，一致时精确 | 下界 ⊆ 像 ⊆ 上界 |
-| `JDLift.explicit_dec`、`JDLift.listed_decides` | 显式列表给出算法；只证明列表存在时只得到命题层的答案 | 目标可判定 |
-| `JDLift.finite_not_decidable`、`JDLift.listed_iff_lem` | 在列表存在性只有双重否定的系统上统一判定任一目标，蕴含排中律 | Q-CROSS 或 Q-END |
-| `JDLift.covered_dec`、`JDLift.can_search` | 覆盖列表上可判定；枚举上肯定答案可搜索 | 成员与目标可判定 |
-| `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |
-
-## 候选理论比较 JD-C-I（JDC01–JDC10）
-
-见 [`jd-c-v1.md`](jd-c-v1.md)。研究域与目标沿用 JD-II-A，不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCOrder.info_prop`、`JCOrder.prop_all_info`、`JCOrder.prop_not_info` | 信息更多则性质不弱；逆命题对全部性质成立，对固定的性质族不成立 | — |
-| `JCOrder.answer_least`、`JCLocal.answers_not_local` | 答案是信息最少的充分观察；它不是两侧观察的配对 | 后者在 D1 上 |
-| `JCLocal.t1_exact` | T₁ 的观察上，两个目标各有布尔判定函数 | — |
-| `JCLocal.writer_bound`、`JCLocal.reader_bound`、`JCLocal.t1_least` | 充分的两侧观察必须确定写方边界（写入字节数已知时）与读方报文的起点、终点 | D1；两侧分开观察 |
-| `JCLocal.no_finite_side`、`JCLocal.no_finite_reader` | 只取有限多个值的单侧观察不充分 | 分别对 Q-CROSS、Q-END |
-| `JCCompare.info_inc`、`JCCompare.targets_strict` | T₀ 与 T₁ 信息不可比较；对两个目标 T₁ 严格更强 | `CReach` |
-| `JCCompare.info_lt`、`JCCompare.targets_eq`、`JCCompare.t0_cross`、`JCCompare.t0_not_end` | T₁ 信息严格更少，观察都充分；T₀ 的判定对 Q-CROSS 正确，对 Q-END 不正确 | `Exact` |
-| `JCBound.t2_sound`、`JCBound.t2_best`、`JCBound.open_forced` | 三值判定可靠且最强；未决时有两个相容的系统答案相反 | 系统落在上下界之间；观察充分 |
-| `JCBound.upper_never_yes`、`JCBound.lower_never_no` | 只有上界的可靠规则不答「能发生」，只有下界的不答「不能发生」 | 前者要求上界中有不违反的观察 |
-| `JCBound.join_over`、`JCBound.join_exact`、`JCBound.join_spurious` | 按键连接两侧抽象是过度近似；读方只通过键依赖字节时精确；忘掉字节时产生虚假违反 | `Keyed` |
-
-## 从机制事实到充分抽象 JD-C-II（JD-F15、JDC11–JDC20）
-
-见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md)。组件语言是合成的。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCComp.sys_legal`、`JCComp.t1_derived` | 组件描述组合出 D1 的合法执行；T₁ 的观察是两份描述的函数 | 写方分段非空；读方合法 |
-| `JCComp.consumption_not_enough` | 只知道读方消费多少，两个目标都推不出 | — |
-| `JCComp.comp_writer_bound` | 组合充分的写方观察在至少两条报文的写方上是单射（可区分性要求，不是存储成本） | Q-CROSS；全部合法读方 |
-| `JCComp.comp_reader_bound` | 组合充分的读方观察确定每个输入上的起点与报文终点 | Q-END；没有报文结束在输入末尾 |
-| `JCComp.all_keyed`、`JCComp.comp_gap` | 写方本身与读方的起点终点足够；只有边界不够 | — |
-| `JCComp.keyed_comp`、`JCComp.dsl_keyed`、`JCComp.dsl_needs_delims` | 读方只通过键读字节时键与边界足够；合成语言的键是长度与定界字节位置；只有边界仍不够 | 读方类受限 |
-| `JCComp.answer_not_rect` | 违反目标的系统不是一对单侧谓词的合取；不推出其他形式的独立性 | — |
-| `JCBound.best_in`、`JCBound.best_nonempty`、`JCBound.empty_lo_gap`、`JCBound.class_matters` | T₂ 最强性的适用范围 | 系统类 |
-| `JCBound.judge_ne_sound`、`JCBound.judge_ne_best` | 非空系统类上的修正判定可靠且最强 | 上界非空 |
-| `JCComp.insufficient_unsound`、`JCComp.open_rule_sound`、`JCComp.merged_open`、`JCComp.t2_if2_unsound`、`JCComp.if2_open`、`JCComp.t2_t0_exact` | 观察不充分时 T₂ 形式的判定不可靠；总答未决的规则可靠，任何可靠规则在合并的观察上只能未决；T₀ 完整接口上如此，`Exact` 上 T₂ 可靠 | — |
-
-## 现实解释能力的准入审查 JD-C-III（JDC21–JDC30）
-
-见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCReady.faithful_enough`、`JCReady.faithful_needed` | 描述与真实读方报文起止相同，则 T₁ 的两个判定对每个写方都正确；Q-END 判定都正确则要求起止相同（受限必要性） | 后者：两份记录都没有报文结束在输入末尾 |
-| `JCReady.epist_fits`、`JCReady.epist_sound` | 下界取可能系统的交、上界取并，每个可能系统都相容，T₂ 可靠 | 观察充分 |
-| `JCReady.union_lo_unsound`、`JCReady.epist_gap`、`JCReady.gap_ne_yes`、`JCReady.family_finer` | 下界取并会错答「能发生」；取交时原始 `Says` 可能丢掉「能发生」，`judge_ne` 在该例答「能发生」；上下界本身比系统族粗，任何在上下界上可靠的规则都可能只能未决 | 例子 |
-
-## nginx 接进 T₁（CO-08）
-
-见 [`jd-c-co08-v1.md`](jd-c-co08-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCNgx.desc_valid`、`JCNgx.desc_cuts`、`JCNgx.run_cuts` | 流式读者读成 T₁ 的合法描述；剩余字节为真后缀时切分与 `mstream` 一致 | `Shrinks` |
-| `JCNgx.ngx_req_sfx`、`JCNgx.ngx_shrinks`、`JCNgx.ngx_cuts` | nginx 请求解析留下真后缀，T₁ 对 nginx 模型的切分一致 | — |
-| `JCNgx.ngx_t1`、`JCNgx.ngx_close_same` | T₁ 的两个判定等于 nginx 模型上的判定；IV 精化到的读者给出同一描述 | nginx 模型，不是 C 程序 |
-| `JCNgx.ngx_needs_field` | nginx 不满足只记录定界字节位置的组合键 | 键不含 Content-Length 的两个数字 |
-
-## 从实现模型适配走向独立组件抽象 JD-C-IV（JDC31–JDC40）
-
-见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCIndep.rdesc_not_universal` | 有合法读取记录不由任何读方描述产生；描述不能记住此前读过的内容 | — |
-| `JCIndep.sim_faithful`、`JCIndep.faithful_not_sim` | 模拟蕴含忠实，反之不成立 | — |
-| `JCIndep.faithful_reads_field` | 与 nginx 模型忠实的描述必须区分只差 Content-Length 一个数字的输入 | `lim = 100` |
-| `JCIndep.fwd_safe` | nginx 转发的请求与 nginx 读方组成的系统两个目标都不违反 | `qw_ok_dev`；序列化非空 |
-| `JCIndep.t1_adapt_legal` | 候选无关的读方、写方事实经 T₁ 适配总得到合法执行 | — |
-
-## 不依赖 nginx 解析器的长度字段读方（CO-10）
-
-见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCLen.len_valid`、`JCLen.len_normal`、`JCLen.len_run` | 规范读方是合法描述，在正常请求的末尾结束，在流上逐条切分 | 后两条：`Normal` |
-| `JCLenNgx.ngx_normal` | nginx 解析模型接受每条正常请求，返回预期的内容与剩余字节 | `Normal` |
-| `JCLenNgx.len_agrees`、`JCLenNgx.len_t1` | 两者的读取记录相同，T₁ 的两个判定相同，写方分段任意 | 正常请求流；nginx 不提前应答并关闭 |
-| `JCLenNgx.normal_safe`、`JCLenNgx.split_end` | 写方按请求分段则两个目标都不违反；把两条当成一条则违反 Q-END | `Normal`；后者为例子 |
-| `JCLenNgx.len_spec` | RFC 接收关系接受正常请求时，结束位置与规范读方相同 | `ngx_agree_profile` |
-| `JCLenNgx.len_not_faithful`、`JCLenNgx.len_no_chunked` | 正常请求类之外两者不一致 | 例子 |
-
-## 单独的 LF 作为读方参数（CO-11）
-
-见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCLf.lf_valid`、`JCLf.lf_normal` | 三种读法都是合法描述，在 CO-10 的正常请求上结果相同 | 后者：`Normal` |
-| `JCLf.lf_end_normal`、`JCLf.ngx_lnormal` | 「当行尾」与 nginx 模型都在每行任意行尾的正常请求末尾结束 | `LNormal` |
-| `JCLf.lf_agrees`、`JCLf.lf_t1` | 流上记录相同，T₁ 判定相同，写方分段任意 | `LNormal`；nginx 不提前应答并关闭 |
-| `JCLf.lf_modes`、`JCLf.lf_not_faithful` | 三种读法在同一请求上切分不同；只有「当行尾」可能与 nginx 模型忠实 | 例子 |
-| `JCLf.lf_pair` | 按「当行尾」定界原样转发的写方，配「换成空格」的读方违反 Q-END；配另两种都不违反 | 例子，模型内 |
-
-## 候选理论的统一比较 JD-C-V（JDC-F10–F14、JDC41–JDC50）
-
-见 [`jd-c-v-v1.md`](jd-c-v-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCContract.marks_not_universal` | 有合法读方，它的报文起止不等于任何无状态描述的起止 | — |
-| `JCContract.verdict_stable` | 逐维度比较的结论不是「证据不足」时，任何补全证据的方式都给出同一结论 | — |
-| `JCContract.insufficient_open`、`JCContract.insufficient_not_defect` | 「证据不足」有两种补全给出不同结论；对每一方都有补全使它不处于严格劣势 | — |
-
-## 评价契约的修订与冻结 JDC-FINAL（JDC-F15–F20）
-
-见 [`jdc-final-v1.md`](jdc-final-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCContract.insufficient_one_sided`、`JCContract.one_sided_example` | 一方已有优于对方的维度时，任何补全都不让对方严格占优 | — |
-| `JCContract.equal_iff` | 结论为 EQUAL 当且仅当每个维度都已知且相同 | — |
-| `JCContract.revision_unprotected` | 推翻已知维度或增加维度会改变已判出的结论；增加维度不是补全 | 例子 |
-
-## 联合观察的准入判定（TD-F08）
-
-见 [`jdc-closure-v1.md`](jdc-closure-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `JCAdmit.joint_split` | 联合观察等于两个答案加剩余部分 | 合法执行 |
-| `JCAdmit.rest_ext` | 剩余部分不用标志即可续算 | — |
-| `JCAdmit.flags_ext` | 标志是在旧剩余部分上逐步检查两个目标条件 | — |
-
-## 设计章程与基本假设审查 TD-I（TD01–TD10）
-
-见 [`td-v1.md`](td-v1.md)。不定义候选，不修改任何冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDAudit.reader_ctx`、`TDAudit.reader_ctx_cross` | 没有写方能经 Q-END 区分两个读方，当且仅当起点与报文终点相同；此时 Q-CROSS 也不能区分 | D1 |
-| `TDAudit.writer_ctx` | 没有读方能经 Q-CROSS 区分的两个写方相等 | D1；字节数相同 |
-| `TDAudit.comp_ctx` | 没有合法读方能区分的两个组件写方相等 | 其中一个至少两条报文；全部合法读方 |
-| `TDAudit.no_finite_contracts`、`TDAudit.no_exact_contract` | 有限多份可靠合同不能接受全部安全组合；没有一份恰好接受安全组合 | 读方类能在任意字节数处切断输入；两个目标分别成立 |
-
-## 抽象边界与表示独立性 TD-II-A（TD11–TD20）
-
-见 [`td-ii-a-v1.md`](td-ii-a-v1.md)。组件语言是合成的。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDContext.eqv_mono`、`TDContext.eqv_union`、`TDContext.mono_strict` | 对方类或性质族变大，等价关系变细，可以严格 | — |
-| `TDContext.quot_least`、`TDContext.quot_suff` | 充分的一对观察恰是细于两侧商的一对 | — |
-| `TDContext.ctx_dec_wlem` | 对任意读方类统一判定等价，蕴含弱排中律 | — |
-| `TDContext.dsl_not_coarsest`、`TDContext.dsl_dec` | 键加边界充分但不是最粗；商的关系可判定 | 合成语言 |
-| `TDContext.len_merges`、`TDContext.len_forgets` | 加入长度字段读方后，边界与内容字节仍有可合并的 | 合成语言加首字节长度 |
-| `TDContext.stream_merges`、`TDContext.probes_bytes`、`TDContext.stream_bytes` | 只看所取字节的读方类上，商不是恒等，但保留全部字节 | 后两条：至少两条报文，Q-CROSS |
-| `TDJoint.joint_spec`、`TDJoint.joint_ext`、`TDJoint.joint_write` | 联合观察的标志就是两个答案；它可以续算 | D1 |
-| `TDJoint.joint_below_t1`、`TDJoint.joint_below`、`TDJoint.joint_above`、`TDJoint.joint_not_local` | 严格少于 T₁（或 T₁ 加消费终点），严格多于答案，不是两侧观察 | 第一条：消费终点等于报文终点 |
-| `TDJoint.answers_not_ext`、`TDJoint.t1_not_ext` | 只有答案、只有 T₁ 都不能续算 | D1 |
-| `TDJoint.ext_lower` | 可续算且对 Q-CROSS 充分的观察决定未消费的长度 | 未越界；停在报文起点；剩余字节数相同 |
-
-## 组件描述与联合观察的分离 TD-II-B（TD21–TD30）
-
-见 [`td-ii-b-v1.md`](td-ii-b-v1.md)。组件语言是合成的。Tight：继续读时从本条报文终点开始。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDLayer.derives_answers`、`TDLayer.derives_valid` | 能推出联合观察的描述足以判断两个目标，组件级下界照旧 | 读方合法；后者至少两条报文 |
-| `TDLayer.derives_bounds`、`TDLayer.derives_strict` | 类中有不读的读方时须保留全部边界；两个答案不要求 | 后者：合成语言 |
-| `TDLayer.key_not_needed` | 完整的定界字节位置不必要 | 合成语言，任意非空定界字节集合 |
-| `TDLayer.walk_end`、`TDLayer.walk_safe`、`TDLayer.agree_end` | Q-END 与两个目标都安全只取决于读方在写方报文起点的行为 | Valid、Tight |
-| `TDLayer.head_forgets`、`TDLayer.head_not_cross` | 正文对 Q-END 与安全可以忘掉，对 Q-CROSS 不行 | 决定只依赖首部 |
-| `TDLayer.joint_not_least`、`TDLayer.rest_not_enough`、`TDLayer.padding_passes` | 联合观察有多余部分；两个标志不能同时去掉；闭包与续算挡不住附加数据 | D1 |
-| `TDLayer.rend_not_forced` | 可续算的观察不必决定消费终点 | D1 |
-| `TDContract.contract_sound`、`TDContract.contract_all` | 双方各自满足合同则安全；每个组件证明一次 | Valid、Tight |
-| `TDContract.contract_exact` | 对读方的要求等价于与该集合的每个写方安全 | Valid、Tight |
-| `TDContract.covered_iff`、`TDContract.stream_covered` | 有合同当且仅当报文任意重排仍安全；只看所取字节、且与写方逐条起止一致的读方总有 | Valid、Tight |
-| `TDContract.contract_joint` | 合同之下联合观察没有标志，形状限定为写方某个后缀的长度；读了几条不由合同确定 | 消费终点等于报文终点 |
-
-## 两个独立的候选概念 TD-III-A（TD31–TD40）
-
-见 [`td-iii-a-v1.md`](td-iii-a-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDAlpha.rfc_dec`、`TDAlpha.rfc_code` | RFC 请求语言可判定，由它连成的字节流第一条唯一 | 已形式化的请求片段 |
-| `TDAlpha.rfc_reads`、`TDAlpha.rfc_safe` | 按语法读取的读方，无论取哪些许可选择都满足合同，与该语言的每个写方组合都安全 | 拒绝算安全 |
-| `TDAlpha.gen_weaker` | 不用许可选择的语言对读方要求严格更弱 | — |
-| `TDAlpha.blame_reader`、`TDAlpha.blame_writer` | 一方满足合同时，第一处分歧归于另一方 | — |
-| `TDAlpha.verdict_sound`、`TDAlpha.open_safe` | 「保证」可靠；「未决」可以是安全的 | 第一条：Lang、Valid、Tight |
-| `TDAlpha.count_open`、`TDAlpha.contract_equal` | 合同不确定读了几条；每条读到的都是写出的某一条 | 第二条：Lang、Valid、Tight |
-| `TDBeta.table_cross`、`TDBeta.table_end` | 关系表能读出两个目标 | 任意执行 |
-| `TDBeta.tab_order` | 关系表只依赖端点的先后 | 严格递增的变换 |
-| `TDBeta.joint_no_origin`、`TDBeta.origin_not_enough` | 联合观察答不了来源问题；来源判断不了 Q-END | D1 |
-| `TDBeta.table_below_t1`、`TDBeta.table_joint`、`TDBeta.table_not_local` | 严格少于 T₁，与联合观察互不包含，不是两侧观察 | D1 |
-| `TDBeta.no_compose`、`TDBeta.aligned_safe` | 关系表不能复合；可复合的对齐关系恰好等价于两个目标都不发生 | 第二条：合法执行 |
-| `TDBeta.hub`、`TDBeta.compat_not_trans` | 与不拒绝的参照读方相容恰好是满足合同；相容本身不传递 | 报文集合固定 |
-| `TDLayer.dsl_computes`、`TDLayer.red_updates` | 由有限描述算出联合观察；多余部分在读写交错时仍多余 | 第一条：合成语言 |
-
-## TD-α 的数学定义 TD-IV-A（TD41–TD50）
-
-见 [`td-iv-a-v1.md`](td-iv-a-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDAlphaDef.lift`、`TDAlphaDef.lift_can` | 写方集合与读方族对同一语言满足合同，系统的每条执行上两个目标都不发生 | 读方每个状态 Valid、Tight；语言非空 |
-| `TDAlphaDef.hreads_not_needed` | 带状态读方的合同不必要 | 合成语言 |
-| `TDAlphaDef.decide_sound`、`TDAlphaDef.decide_stable`、`TDAlphaDef.decide_final` | 保证可靠；补全证据不推翻保证；被否定或域外则永远未决 | — |
-| `TDAlphaDef.refuted_safe_w`、`TDAlphaDef.refuted_safe_r` | 合同被否定，系统仍可以安全 | 合成语言 |
-| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不推出读取完成 | — |
-| `TDAlphaDef.diverge_end`、`TDAlphaDef.diverge_not_cross` | 分歧位置给出 Q-END，给不出 Q-CROSS | 第一条：Valid、Tight |
-| `TDAlphaDef.guar_rect`、`TDAlphaDef.lang_tradeoff`、`TDAlphaDef.cross_lang_unsafe` | 同一语言下保证可任意配对；两个语言互不包含；跨语言组合可以不安全 | 后两条：人为构造的严格读方 |
-| `TDAlphaDef.gen_strict`、`TDAlphaDef.rfc_empty_line` | GenMsg 严格小于 RfcMsg；请求前的空行属于 RfcMsg 的报文 | 已形式化的请求片段 |
-| `TDLayer.computes_vacuous`、`TDLayer.computes_consistent` | 没有覆盖条件时构造性推导可以空真；有覆盖时不同描述结果一致 | — |
-| `TDBeta.no_compose_chain` | 关系表在同一串字节的三种切分上也不能复合 | — |
-
-## 固定语言族上的 TD-α TD-IV-B（TD51–TD60）
-
-见 [`td-iv-b-v1.md`](td-iv-b-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDAlphaMulti.guarF_sound` | 读方在范围内，且语言族中某一语言承载双方合同，系统的每条执行上两个目标都不发生 | 语言族中的语言满足 Lang |
-| `TDAlphaMulti.conv_states` | 语言包含下证据转换不产生新的确立或否定 | — |
-| `TDAlphaMulti.decideF_one`、`TDAlphaMulti.report_joint`、`TDAlphaMulti.decideF_sound`、`TDAlphaMulti.decideF_stable` | 联合判定等价于某个语言的逐语言判定，二者同时报告；可靠；补全不撤回 | — |
-| `TDAlphaMulti.alpha_evidence`、`TDAlphaMulti.alpha_evidence_cross` | 写方 GenMsg 配读方 RfcMsg 可经包含关系得到共同语言；反过来不够 | 后一条：人为构造的严格读方 |
-| `TDAlphaMulti.guarF_rect`、`TDAlphaMulti.guarF_mono`、`TDAlphaMulti.guarF_redundant` | 保证是矩形之并；语言族增大不缩小保证；被覆盖的语言可删 | — |
-| `TDAlphaMulti.alpha_irredundant`、`TDAlphaMulti.alpha_not_rect` | 两个语言都不多余；并集不是矩形 | 人为构造的严格读方 |
-| `TDAlphaMulti.finite_langs_incomplete`、`TDAlphaMulti.alpha_incomplete` | 有限语言族覆盖不了全部安全组合 | 合成读方 |
-| `TDAlphaMulti.guarF_dec_wlem` | 对任意写方集合判定共同语言存在，推出弱排中律 | — |
-| `TDAlphaMulti.sys_inhabited`、`TDAlphaMulti.refuser_degenerate`、`TDAlphaMulti.nondeg_example` | 非空等价于有执行；保证且有执行不推出读取完成 | — |
-| `TDAlphaMulti.iface_consistent`、`TDAlphaMulti.parted_record`、`TDAlphaMulti.same_record` | 合同层与执行记录不冲突；Parted 恰是 Q-END；拒绝与关闭不能从执行区分 | 后两条：Valid、Tight |
-
-## 文献与理论定位 LR-I（LR01–LR10）
-
-见 [`lr-v1.md`](lr-v1.md)。这些定理把本仓库的定义与经典概念对上，不主张是新数学。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRCorr.suff_forward`、`LRCorr.suff_backward` | 观察充分，当且仅当诱导的闭包对该性质前向完备；也当且仅当对「与该性质取交」后向完备 | 第二条：集合取在可达域内 |
-| `LRCorr.stable_forward`、`LRCorr.nerode_coarsest`、`LRCorr.suff_not_stable` | 核对操作稳定，当且仅当对各逆像前向完备；最粗的稳定充分关系是任意操作序列后答案相同；充分不推出稳定 | 前两条：操作在可达域内封闭 |
-| `LRCorr.first_prefix_free`、`LRCorr.rfc_prefix_free` | `TDAlpha.rfc_code` 的形式等价于无前缀冲突；RFC 报文语言满足它 | 后缀任意 |
-| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在满足首条报文服务的读方当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
-| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有满足首条报文服务的 Stream 读方 | 第一条：两条报文的例子 |
-| `LRCorr.writes_adjoint`、`LRCorr.covered_set` | 合同只看到写方用到的报文集合；存在覆盖合同，当且仅当读方与这些报文的任意序列都安全 | 第二条：无状态读方，Valid、Tight |
-| `LRCorr.strong_iff`、`LRCorr.weak_iff`、`LRCorr.empty_certain`、`LRCorr.certain_consistent` | Strong、Weak 是确定答案与可能答案加附加条件；解释集为空时正反结论都确定，非空时不会 | — |
-| `LRCorr.v1_moore`、`LRCorr.v3_galois`、`LRCorr.v3_gen` | v1 的接受语言在有限交下封闭；v3 的全部状态机与迹集合构成 Galois 连接，闭包是补全前缀 | v3：全部状态机，按迹包含排序 |
-
-### LR-II-A：服务、延迟、合同与完备壳（LR11–LR20）
-
-见 [`lr-v2.md`](lr-v2.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRServe.full_iff`、`LRServe.first_not_full`、`LRServe.goes_not_first` | 完整服务等于首条服务加「还有报文时不关闭」；任一单独都不够 | 反例：语言非空 |
-| `LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.hfull_code` | 完整服务的读方存在当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码；状态不扩大可服务的语言 | 前两条：无空报文，成员关系有布尔判定 |
-| `LRServe.persist_prefix`、`LRServe.look_iff`、`LRServe.abb_no_look` | 不用结尾信息的服务要求前缀码；所需前瞻就是语言的字节延迟；有的唯一可译语言没有有界前瞻 | 读方满足首条报文服务 |
-| `LRServe.bdelay_wdelay`、`LRServe.wdelay_cdelay`、`LRServe.cdelay_pdelay`、`LRServe.pdelay_code` | 四种有限延迟依次变弱，都强于唯一可译 | 第一条：无空报文 |
-| `LRServe.longs_no_byte_delay`、`LRServe.graded_delay`、`LRServe.staged_delay`、`LRServe.abb_no_delay` | 上述蕴涵都不能反过来 | 具体语言 |
-| `LRServe.stream_online` | 有限语言上，流式的完整服务与 `ILOnline` 的在线解码器同时存在 | 无空报文 |
-| `LRServe.over_read`、`LRServe.full_record` | 结局 Finished 不保证记录正确；加上 Tight 就恰好是写出的报文 | 第二条：Valid、Tight，无空报文 |
-| `LRServe.hfull_reads` | 按声明的终点完整服务的带状态读方，必定满足 `TDAlphaDef.HReads`；不说明执行到过哪里 | — |
-| `LRServe.hfull_record`、`LRServe.hfull_reached`、`LRServe.hfull_not_reached` | 执行记录恰好是写出的报文，每个报文边界都有一次读取从那里开始；去掉 Tight 不成立 | 各状态 Valid、Tight，无空报文 |
-| `LRServe.look_end_only` | 声明的终点不需要前瞻时，消费量与关闭仍可随任意远的输入改变 | 具体读方，Valid、Tight |
-| `LRServe.conj_not_mixed` | 分别完整服务两种语言，在混合流上仍可能读错 | 具体语言；合并后仍唯一可译 |
-| `LRServe.shell_char`、`LRServe.shell_not_part`、`LRServe.agree_iff`、`LRServe.shell_agree`、`LRServe.op_shell` | 完备壳的显式形式；它可以严格小于划分域；一致的充要条件；带操作时的形式 | 最后一条：全操作 |
-
-### LR-II-B：固定基准与任意两方（LR21–LR30）
-
-见 [`lr-v3.md`](lr-v3.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRBaseline.two_base`、`LRBaseline.base_pair` | 任意两方一致推出固定基准一致，反之亦然 | 前者：基准的读数在族内出现，一致关系传递。后者：基准接受两方共同接受的输入，一致关系对称且传递。都是充分条件 |
-| `LRBaseline.base_pair_euclid`、`LRBaseline.euclid_exact`、`LRBaseline.cover_not_needed` | 对称加传递可以换成「与同一读数一致的两个读数彼此一致」，它恰是规则普遍成立的条件；覆盖条件对具体实例不是必要的 | — |
-| `LRBaseline.base_not_pair`、`LRBaseline.base_not_trans`、`LRBaseline.base_not_sym`、`LRBaseline.two_not_base` | 去掉上述任一条件，规则失效 | 有限例子 |
-| `LRBaseline.two_split`、`LRBaseline.silent` | 两种陈述的差额就是基准不接受处的一致；固定基准对那里没有约束 | 前者：基准在族内，是否接受可判定 |
-| `LRBaseline.two_top`、`LRBaseline.conflict_no_top` | 族内有最大元时，任意两方一致等价于它的读数唯一；有冲突时不存在读数唯一的上界 | — |
-| `LRBaseline.req_top`、`LRBaseline.req_top_rfc` | `Ambiguity.req_unique` 等价于 `lenient` 在 `same1` 下读数唯一；请求方向的合规子域以 `lenient_req` 为最大元，同样成立 | 每个开关只增加可推导的输入；`same1` 不比较连续空格的个数与关闭标志 |
-| `LRBaseline.same1_not_eq`、`LRBaseline.close_free` | 同一输入可以读成不相等的请求；关闭标志总可以取真 | 前者：带折行的请求 |
-| `LRBaseline.req_framing` | 两组选择都接受时，报文头终点、分帧投影 `framing_of`、正文与剩余字节都相同 | 投影由本仓库定义 |
-| `LRBaseline.framing_faithful` | 该投影说明正文实际按分块还是按长度读取 | 方法不是 CONNECT；CONNECT 没有正文 |
-| `LRBaseline.lf_not_vh`、`LRBaseline.vh_not_rfc` | verilith-http 的报文头文法与 RFC 文法互不包含 | 前者的文法是手工转写 |
-
-### LR-III-A：抽象解释（LR31–LR40）
-
-见 [`lr-v4.md`](lr-v4.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRAbs.obs_exact`、`LRAbs.obs_coarsest`、`LRAbs.normv_step` | `obs` 相同，当且仅当剩余字节数相同且任何可用的读写续接之后两个目标的答案都相同；其他能续算并给出剩余字节数的观察都不比它粗；它可以自己更新 | 合法执行 |
-| `LRAbs.normr_exact` | 只允许续读时的最粗观察 | 合法状态 |
-| `LRAbs.joint_not_coarsest`、`LRAbs.joint_coarsest` | `joint` 不是最粗的；没有错误终点时是 | 后者：非 Q-END |
-| `LRAbs.no_coarsest`、`LRAbs.no_coarsest_end`、`LRAbs.no_coarsest_both` | 只比较两边都可用的续读，最粗的可续算观察不存在 | 分别对 Q-CROSS、Q-END、两者 |
-| `LRAbs.obsc_exact`、`LRAbs.obsc_coarsest`、`LRAbs.obsc_not_enabled` | 比较两边都可用的读写续接，最粗的观察存在；它不能判断读是否可用 | 两个目标合起来 |
-| `LRAbs.obs_many`、`LRAbs.states_all` | 剩余 k+1 字节时至少有 2^k 个值；有上界时可以列出 | — |
-| `LRAbs.bounded_decides`、`LRAbs.bounded_targets` | 判定积压不超过上界的执行中有没有满足目标的 | 控制状态已列出，事件按长度给出 |
-| `LRAbs.runs_all`、`LRAbs.fits_decides`、`LRAbs.bound_hides` | 系统自身有界时，上述执行就是全部执行；是否有界可以判定；不核对这一点，不安全的系统可以被判为安全 | 同上 |
-| `LRAbs.sd_adequate`、`LRAbs.sd_decides_all`、`LRAbs.sd_decides_safe`、`LRAbs.sd_decides_unsafe` | 联合命题的表达、可靠与完备、可判定三项同时成立；安全与不安全的系统各一例 | 同上，且系统自身有界；不涉及历史解释与真实组件 |
-| `LRAbs.local_iff`、`LRAbs.chain_exact`、`LRAbs.local_propeq`、`LRAbs.alarm_blame` | 一步对所有合法状态集合精确的充要条件；沿运行局部完备推出系统答案相同；有假告警就不可能每步都局部完备 | 操作在合法域内封闭 |
-| `LRAbs.obs_no_alarm`、`LRAbs.control_no_alarm`、`LRAbs.answers_alarm`、`LRAbs.sound_enough` | 用 `obs`，对全部可用的读写与对固定的系统都没有假告警；只记两个答案则有；「没有违反」只需可靠 | 起点合法 |
-| `LRAbs.grounded_not_local` | 答案正确不推出每一步局部完备 | 具体例子 |
-| `LRAbs.dom_both`、`LRAbs.dom_strict` | 单向的违反序严格粗于等价关系 | — |
-| `LRAbs.targets_apart`、`LRAbs.both_not_from_each` | 单条执行上两个目标可以分开；系统层面「同一条执行同时违反」不能由各自答案得到 | — |
-| `LRAbs.writes_maximal`、`LRAbs.rfc_maximal`、`LRAbs.one_byte_free` | 与语言的全部合同读方都安全的写方，恰好只写该语言的报文 | 语言无空报文、唯一可译、成员关系可判定；写方无空报文；读方遍历全部无状态的 Valid、Tight 合同读方；写出总长不是 1 字节 |
-| `LRAbs.parted_tuple` | Parted 结局的元组就是记录中的第一处分歧 | 无空报文；读方 Valid、Tight |
-
-### LR-III-B：异构理论族与公共抽象（LR41–LR50）
-
-见 [`lr-v5.md`](lr-v5.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRHet.emb_inj`、`LRHet.union_universal` | 子理论单射嵌入带标签的不交并；各自的解释唯一地合成 | 单射：标签相等可判定 |
-| `LRHet.union_sound`、`LRHet.sound_compatible` | 不交并可靠当且仅当各子理论可靠；可靠的理论不互相矛盾 | 回答同一个问题 |
-| `LRHet.ask_sound`、`LRHet.ask_some`、`LRHet.covered_decides` | 依次询问可靠；有回答当且仅当某个适用的理论有回答；每个对象都有回答时可判定 | 适用关系可判定，标签已列出，各理论可靠 |
-| `LRHet.ask_order`、`LRHet.ask_more` | 结果与询问顺序无关；加入可靠的理论不改变已有回答 | 同上 |
-| `LRHet.parts_complete`、`LRHet.domain_not_answer` | 各理论都不完整，合起来可以完整；有理论适用不等于有回答 | 具体例子 |
-| `LRHet.oracle_family`、`LRHet.encodes_iff`、`LRHet.not_encoded` | 任何问题都有标签即答案的理论族；只看单个标签就能回答当且仅当各理论的回答是常数 | 第二条：各理论可靠、完整 |
-| `LRHet.pattern_iff`、`LRHet.pattern_not_single` | 适用标签的集合决定答案，当且仅当标签集合相同的对象答案相同；单个标签都不决定时它仍可能决定 | — |
-| `LRHet.switch_breaks` | 各理论可续算不推出整体可续算 | 具体例子 |
-| `LRHet.keeps_split`、`LRHet.lost_forever`、`LRHet.keeps_trans` | 公共表示保留答案，当且仅当在各理论之内与之间都保留；丢失的不能由它恢复；保留可以传递 | 第一条：标签相等可判定 |
-| `LRHet.stage_finer`、`LRHet.stages_coarsest` | 分步提取可以比直接提取细；两者一样粗，当且仅当最后一步在留下的表示上最粗 | 不考虑操作 |
-| `LRHet.common_nerode`、`LRHet.no_common`、`LRHet.na_common` | 不交并上最粗的可续算公共抽象存在；把「没有回答」视为与一切相容时可能不存在，作为独立的值则存在 | 第一条：操作处处可用 |
-| `LRHet.each_joint_iff`、`LRHet.all_splits` | 各自的解释总能合成共同解释，当且仅当系统是矩形的；「所有执行都满足」可以分开证明 | — |
-| `LRHet.tuple_exact`、`LRHet.power_is_tuple` | 成对观察的像恰好回答全部同时出现的问题；它与「给定一侧，另一侧可能的值」互相决定 | 信息层面，不含降基数幂的序与运算 |
-| `LRHet.red_same`、`LRHet.red_least`、`LRHet.red_empty`、`LRHet.red_images` | 降积保持含义、最小，为空当且仅当没有共同对象；系统的两个像不能再收紧 | 同一个具体域 |
-| `LRHet.http_correlation`、`LRHet.http_origin_lost` | 两组合法执行的降积相同，只有一组有同时违反两个目标的执行；经 `joint` 得到的任何表示都不保留来源 | — |
-| `LRHet.glue_iff`、`LRHet.glue_free`、`LRHet.glue_not_each` | 两个具体域有公共接口时，相容的一对描述存在，当且仅当两侧在接口上取同一个值 | 不说有共同对象 |
-| `LRHet.realizable_iff`、`LRHet.coarse_interface` | 相容的描述都有共同对象，当且仅当接口值相同的局部对象都来自同一个对象；接口太粗时不成立 | 共同对象的域独立给出 |
-| `LRHet.joint_search`、`LRHet.joint_not_computable` | 各自的解释总存在、逐个可检查，共同解释仍可等价于无界搜索；后者不可计算时前者也不可计算 | 第二条：计算模型取 `MTComput.Model`，搜索的不可计算性是前提 |
-
-### LR-III-C：互补性与语义整合（LR51–LR60）
-
-见 [`lr-v6.md`](lr-v6.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRComp.status_iff`、`LRComp.recognised` | 每个对象恰好处于不适用、没有回答、是、否之一；适用关系可以换成只找出部分适用对象的判定 | 各理论可靠；第一条要适用关系可判定 |
-| `LRComp.gain_iff`、`LRComp.top_no_gain`、`LRComp.gain_or_top` | 联合严格多于每个理论，当且仅当每个理论都有别人回答而它没有回答的对象；有一个理论包含全部时没有增益；两者可判定 | 理论族非空；最后一条：对象可以列完，范围可判定 |
-| `LRComp.sides_complete`、`LRComp.sides_alone` | 一个只说「是」、一个只说「否」的理论何时联合完整；两种对象都存在时各自不完整 | 两者可靠 |
-| `LRComp.contract_says`、`LRComp.run_says`、`LRComp.contract_probe` | 「对语言中的每个写方都安全」：合同与执行各说一边，联合有严格增益而不完整 | 读方 `Valid`、`Tight`；增益在三个合成读方上给出 |
-| `LRComp.redundant_iff`、`LRComp.remove_ask`、`LRComp.prune` | 可以删去当且仅当范围被其余覆盖；删去后回答逐个不变；总有范围相同而不可再删的子族 | 第二条：各理论可靠；第三条：冗余可判定 |
-| `LRComp.redundant_not_dominated`、`LRComp.not_both`、`LRComp.irreducible_not_smallest` | 冗余不等于被某一个支配；两个各自冗余不能同时删；不可再删的子族不一定个数最少 | 具体例子 |
-| `LRComp.levels`、`LRComp.pairwise_not_all`、`LRComp.certain_vacuous` | 共同对象推出接口相容，再推出各自存在；两两有共同对象不推出全体有；没有共同解释时「一致」自动成立 | — |
-| `LRComp.weak_chain`、`LRComp.strong_chain` | 三个理论成链时，每两个有一对相容取值仍不够；相邻两个的投影集合相等时，任何局部解释都能扩展 | 三个理论的链 |
-| `LRComp.http_interface`、`LRComp.http_coarse` | 写方记录与读方记录在总长度上一致时来自同一条合法执行；接口什么都不说时不成立 | D1 的合法记录 |
-| `LRComp.switch_iff` | 带标签的观察可以续算，当且仅当下一个标签与新观察都由它决定 | 操作处处可用，每个对象选定一个标签 |
-| `LRComp.nerode_stages`、`LRComp.partial_coarsest` | 有操作时分步提取与直接提取相同；部分操作下，把可用的操作计入观察时最粗的可续算关系存在 | 第一条：第一步与操作相容，问题在其结果上有定义 |
-| `LRComp.d1_no_gain` | 含有 T1 的理论族，对两个目标没有判断增益 | 单条执行 |
-| `LRComp.d1_questions`、`LRComp.d1_gain` | T1 与关系表回答两个目标与来源，`joint` 回答两个目标与合法续读之后的两个目标；T1 与 `joint` 联合严格多于各自，关系表冗余 | D1 的合法执行 |
-| `LRComp.d1_one_number`、`LRComp.d1_not_coarsest` | T1 加消费终点单独回答四个问题；它不是最粗的，「来源加 `joint`」更粗 | D1 的合法执行 |
-| `LRComp.three_abilities`、`LRComp.later_not_enables` | `joint` 与 T1 加消费终点能判断读取是否合法并随之更新，T1 与关系表都不能；能回答续读之后的问题，不推出能判断读取是否合法 | D1 的合法执行 |
-| `LRComp.no_coarsest_four`、`LRComp.coarsest_enabled` | 只要求回答四个问题时没有最粗的观察；把合法的读取计入观察后，最粗的关系存在 | D1 的合法执行，只考虑读取 |
-| `LRComp.guar_exec` | TD-α 的保证推出系统的每条执行合法，且没有 Q-CROSS 与 Q-END | v1.0 的 `GuarR` |
-
-### LR-IV-A：保持解释能力的抽象（LR61–LR70）
-
-见 [`lr-v7.md`](lr-v7.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRExpl.some_abduction`、`LRExpl.every_abduction`、`LRExpl.no_rival` | Weak 是加某个假设能解释，Strong 是不加假设能解释；Strong 等价于有解释而没有竞争解释 | 假设取任意谓词；第三条：判断非此即彼 |
-| `LRExpl.same_explanations` | 解释不少、不多、判断不变时，Weak 与 Strong 都保持 | — |
-| `LRExpl.some_exact`、`LRExpl.every_exact` | 具体判断取为 V′∘f 时，对每个 V′ 都保持，当且仅当抽象层的解释恰好是像 | V′ 取遍任意谓词；对一个指定的判断未必必要（`LRExpl.one_verdict_inexact`） |
-| `LRExpl.fake_strong`、`LRExpl.lost_strong` | 每个解释的判断不变，Strong 仍可能由假变真或由真变假 | 具体例子 |
-| `LRExpl.levels_free` | 判断、机制与第三类问题（如报文来源）可以各自单独丢失 | 具体例子 |
-| `LRExpl.min_inside`、`LRExpl.why_iff`、`LRExpl.verdict_not_why` | 极小事实依据存在；依据相同当且仅当对每组事实判断相同；只在手头的事实上相同不够 | 事实增加时结论保持 |
-| `LRExpl.forget_exact`、`LRExpl.forget_fact`、`LRExpl.forget_late` | 去掉词汇后，保留词汇能说的结论不变；用保留词汇的事实可以后加，其他事实不可以 | 结论与事实取任意谓词 |
-| `LRExpl.insep_iff` | 用保留词汇的事实与问题分不开两个理论，当且仅当去掉词汇后相同 | 同上 |
-| `LRExpl.drop_iff`、`LRExpl.same_cases_more_assumed` | 删去一个理论不损失「案例、机制、假设范围」的能力，当且仅当它的每个解释都有别的理论以同一机制、不更多的假设给出；案例与判断相同不够 | 假设按包含关系比较；能力不含判断 |
-| `LRExpl.drop_fake_strong`、`LRExpl.drop_safe`、`LRExpl.drop_by_mech` | 只满足上一条，删去后 Strong 可能虚假地成立；替代的解释判断相同，或机制决定判断，则 Weak 与 Strong 不变 | 后两条是充分条件 |
-| `LRExpl.weak_not_mono`、`LRExpl.strong_mono`、`LRExpl.strong_not_mono` | 加入事实后 Weak 可能丢失；Strong 在仍有解释时保持，否则丢失 | 解释取为满足全部事实的取值 |
-| `LRExpl.compress`、`LRExpl.core_with_local` | 一族理论换成一个公共理论而保持 Weak 与 Strong 的检查；局部扩展至少要分开什么 | 第二条：答案相等可判定 |
-| `LRExpl.http_joint_explains`、`LRExpl.http_joint_source`、`LRExpl.http_late_fact` | `joint` 保持两个目标的 Weak 与 Strong，不保持报文来源，也不能表达报文来源类事实 | D1 的合法执行；抽象层的解释取为像 |
-
-### LR-IV-A 的应用：TD-Σ v0.1 的成员
-
-见 [`lr-v8.md`](lr-v8.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRSigma.brw_pair`、`LRSigma.time_pair`、`LRSigma.h2_pair`、`LRSigma.dev_pair` | 每个成员各有一对只差一个参数的 Profile，一个安全、一个由已有见证否定 | 具体 Profile |
-| `LRSigma.forgets_loses` | 把这样一对 Profile 视为相同的抽象，不能保持安全判断 | — |
-| `LRSigma.brw_ms_needed`、`LRSigma.time_sa_needed`、`LRSigma.dev_d_needed`、`LRSigma.h2_body_needed` | 完全遗忘后端的方法表、时机表、偏差或正文分帧所作的区分，判断丢失；保留派生属性即可 | — |
-| `LRSigma.mpair_is_mdev` | MPAIR 的系统就是 MDEV 在 RFC 偏差处的系统，安全谓词相同 | 不涉及评价接口 |
-| `LRSigma.sd_outside` | MSD 有不来自任何合法执行的 Profile | 只说沿 T1 观察合并不能覆盖 |
-| `LRSigma.constant_members` | MRFC、MPS、MRESP 的安全谓词在全部 Profile 上成立，任何抽象都保持判断 | — |
-
-## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
-
-见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDAlphaEntry.decideAlpha_guar`、`TDAlphaEntry.decideAlpha_iff` | 固定语言族入口的保证推出统一保证；保证恰是三种合法证据组合 | — |
-| `TDAlphaEntry.decideAlpha_stable`、`TDAlphaEntry.decideAlpha_final`、`TDAlphaEntry.one_refuted` | 严格补全下不撤回；公共范围终局时永远未决；单个语言被否定不终结入口 | — |
-| `TDAlphaReach.reach_exact`、`TDAlphaReach.reach_on_exact` | 可达历史合同恰是与语言内（或任意集合内）全部写方都安全 | Lang（或 WOk）；每个状态 Valid、Tight |
-| `TDAlphaReach.reach_strict`、`TDAlphaReach.reach_stateless` | 严格弱于全历史合同；无状态时等于 Reads | — |
-| `TDAlphaReach.reach_env_reuse`、`TDAlphaReach.reach_env_strict`、`TDAlphaReach.reach_writer`、`TDAlphaReach.reach_exec` | 语言级复用到环境；环境级可更宽；写方级等于系统安全；执行级等于一条执行的安全 | — |
-| `TDAlphaReach.finished_record`、`TDAlphaReach.stop_position` | Finished 由执行记录与条数恢复；拒绝与关闭只恢复位置 | WOk、Valid、Tight |
-| `TDAlphaReach.blame_reader_reach`、`TDAlphaReach.blame_writer_reach` | 一方合同确立时分歧否定另一方合同 | 有状态读方 |
-| `TDAlphaReach.t1_same` | T₁ 的观察与关系表分不出拒绝与关闭 | — |
-
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
 见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。
@@ -2722,19 +1355,6 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SemHand.unique_call`、`SemHand.conn_call`、`SemHand.line_call` | 三个处理函数的 VST 合同给出上述合同 | — |
 | `HandLink.hand_contract_c`、`HandLink.hand_total_c` | 头部处理合同，取 VST 合同；每个列表都有答案 | 其余三个处理函数的合同、散列表的内容 |
 | `HandLink.conn_evidence_c`、`HandLink.conn_profile_c`、`IVNgxHandPES.nh_pes_h` | 连接级证据、Profile 符合性与双实现 PES 结论，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
-
-## TD-α v1.0 TD-V（TD71–TD80）
-
-见 [`td-v1.0.md`](td-v1.0.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TDAlphaReach.guarR_sound`、`TDAlphaReach.readsAll_R`、`TDAlphaReach.guarF_R` | v1.0 的保证可靠；全历史合同的证据可用 | 读方在范围内 |
-| `TDAlphaReach.readsR_mono`、`TDAlphaReach.guarR_mono`、`TDAlphaReach.guarR_redundant` | 可达历史合同随语言向下单调；保证随语言族单调；被覆盖的语言可删 | — |
-| `TDAlphaReach.alpha_irredundant_R`、`TDAlphaReach.alpha_not_rect_R`、`TDAlphaReach.alpha_incomplete_R`、`TDAlphaReach.guarR_dec_wlem` | TD-IV-B 的权衡、并集、不完整与弱排中律限制在 v1.0 上成立 | — |
-| `TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict`、`TDAlphaEntry.derive_only_unknown` | 良构证据下保证恰是三种组合；推导只填入未知项 | — |
-| `TDAlphaEntry.consistent_iff`、`TDAlphaEntry.submit_eligible`、`TDAlphaEntry.submit_ineligible`、`TDAlphaEntry.conflict_writers`、`TDAlphaEntry.conflict_readers` | 一致性检查通过当且仅当良构；正式评价入口 `submitAlpha` 对非良构登记一律报告冲突项并保留原始证据与内部结果，不作为评价结果；两个方向都有例子（TD-F40） | — |
-| `TDAlphaReach.through_not_complete` | 不拒绝不分歧不推出完整读取 | — |
 
 ## 异构理论族原型 TD-Σ-II-A（TDS11–TDS20）
 
@@ -4231,6 +2851,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaChunkAll.c_octet`、`DeltaChunkAll.chunk_took`、`DeltaChunkAll.chunk_half`、`DeltaChunkAll.chunk_behalf` | 写出的每个字节、每次读取与转发关系都有登记的行为 | 域内 |
 | `DeltaChunkWit.both_ways` | 末尾没有决定的中间状态可达，有读完与被放弃两种后续 | 具体执行 |
 
+## 分块请求之后的连接 IV-XIV-D2-B（IV1063–IV1072）
+
+见 [`iv-xiv-d2b.md`](iv-xiv-d2b.md)。条件“域内”指 `DeltaSeqSafe.Swide`：一条保持的连接，任意有限个请求，按长度或分块。都在函数模型上，带 IV-XIV-B 的可信前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaSeqPut.seq_inv`、`DeltaSeqNow.text_now` | 写到服务器连接上的字节是若干完整请求依次排列，再加最后一个的前段 | 任意客户端字节 |
+| `DeltaSeqAll.seq_took`、`DeltaSeqAll.seq_next` | nginx 读完的第 n 个请求就是 HAProxy 写出并已写完的第 n 个，下一个从它的末尾开始 | 域内 |
+| `DeltaSeqAns.answers` | HAProxy 读到的第 k 个响应是 nginx 的第 k 个，属于同一个请求；含提前响应 | 域内 |
+| `DeltaSeqSafe.s_laid`、`DeltaSeqSafe.seq_no_desync` | 事实满足 `Laid_g`；没有 SD 2.0 失步 | 域内；客户端的请求方向不作结论 |
+| `DeltaSeqAll.seq_octet`、`DeltaSeqAll.seq_under`、`DeltaSeqAll.seq_half`、`DeltaSeqAll.seq_passed` | 写出的每个字节、正在转发的请求、读到一部分的请求与转发的响应都有登记的行为 | 域内；分块正文中间的位置除外（IV-O455） |
+| `DeltaSeqWide.either_no_desync`、`DeltaSeqWide.either_embeds`、`DeltaSeqWide.either_same` | D2-A 的域与连续请求的域的并集没有失步，原有历史的行为相同 | 并集 |
+| `DeltaChunkCut.exact_no_desync`、`DeltaChunkCut.cut_once` | 截断只在停止发送时登记，一个请求只有一个截断位置，仍没有失步 | `DeltaChunkSafe.Cwide` |
+| `DeltaSeqWit.three_moments`、`DeltaSeqWit.and_given_up` | 正在传输的分块请求，之后两个请求在同一条连接上读完并得到响应，或者被放弃 | 具体执行 |
+| `DeltaSeqWit.last_before` | D2-A 的域中，分块请求之后没有别的状态，所以上面的历史不在其中 | 一般定理 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
@@ -4334,12 +2970,14 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `PairSafe.pair_safe`、`PairSafe.pair_core`、`PairSafe.pair_backed` | 上游连接与代理内部没有失步，核心与 `Backed` 成立 | 域内；不涉及客户端 |
 | `PairCover.all_shown`、`PairCover.response_asked` | 两个 nginx 的每个事实都有对应的声明与行为，或有不产生行为的依据；每条响应都有服务器读过的请求 | 域内 |
 | `WireLen.request_len`、`BodyCount.length_ends` | 按长度读的请求与原文对应，nginx 算出的正文结尾就是请求原文的结尾 | 请求按长度定界；没有计数的条件 |
-| `BodyCount.ip_place`、`BodyCount.hand_klog`、`FrontReads.origin_hand_len` | 正在读的请求在哪里、是哪一个；对代理与源站都成立 | 没有拒绝，不按分块读；请求的总字节数有上限 |
+| `BodyCount.ip_place`、`BodyCount.hand_klog`、`NgxReadsAs.origin_hand` | 正在读的请求在哪里、是哪一个；对代理与源站都成立 | 没有拒绝；对按分块读的请求，从它开始的整个剩余字节串须在范围内（`BodyCount.Fit`），两个 nginx 的执行都满足它 |
+| `BodyCount.begins_at`、`BodyCount.life_ends`、`BodyCount.life_holds` | 连接上每个请求从哪里开始、到哪里结束、内容是什么，对连接的总字节数没有上限 | `BodyCount.Fit`：按长度读的请求没有条件 |
 | `FrontReads.span_in` | 代理读到的第 `j` 个请求是客户端生成的第 `j` 个，部分读取时也一样 | 域内 |
 | `ClientTexts.read_whole`、`ClientTexts.read_part` | 客户端按 RFC 9112 读 nginx 的响应，恰好在结尾结束；只到一部分时知道没有完 | nginx 源站的响应域与 100 |
 | `ClientRun.wrun_joint` | 去掉客户端之后，是 DELTA 的执行 | 无另外条件 |
 | `ClientOwn.reads_all` | 客户端读走的第 `i` 条消息是代理写的第 `i` 条，计数等于代理的编号 | 域内 |
 | `WholeSafe.whole_safe`、`WholeSafe.whole_core`、`WholeSafe.whole_backed` | 整条链路没有失步，核心与 `Backed` 成立 | 域内 |
+| `WholeBefore.domain_before_included`、`WholeBefore.whole_safe_before_O13BC` | 删除两个总字节数上限之前的执行域包含于现在的执行域；旧域上的安全结论由现在的 `whole_safe` 得到 | 没有证明包含是严格的 |
 | `WholeSafe.whole_right` | 客户端与代理把响应归给同一个请求；来自源站的响应，回答的是由它生成的上游请求 | 域内 |
 | `WholeSafe.client_reads`、`WholeSafe.client_stays` | 客户端不拒绝、不跳过响应，不丢弃字节，不离开 HTTP | 域内 |
 | `WholeSafe.whole_seen`、`WholeSafe.did_into` | 三方的每个事实都进入判断；第一步的行为都在整条链路中 | 域内 |
@@ -4384,6 +3022,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
 | `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
 
+## nginx 接 nginx 的 SD 2.1 结论 IV-XVI（IV1245–IV1261）
+
+见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论只在流式执行的专用接口 `ConnSide.conn_side` 上成立，没有与 `TRLinks.pledge1` 统一（IV-O605）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ConnSide.conn_fair`、`ConnSide.conn_quiet`、`ConnSide.conn_grows` | 一条连接的事实、来源与使用满足 `TRRelay` 的要求，自己没有失步，随历史增长而保留 | `PairLined.Lined` 与 `ConnSide.Firm` |
+| `ConnRun.conn_lawful` | 这种连接满足 `TRLink.Lawful` | 同上，对实现的每段执行 |
+| `ConnRun.bound_settled` | 服务器确定的请求结尾，在以后任何执行中都不变 | 同上 |
+| `ConnDrawn.step_drawn`、`ConnDrawn.head_taken` | 代理一步中取走的八位组，都属于它正在写的那条转发响应的来源；转发响应的第一个八位组有取材 | 代理的步骤 |
+| `FrontEnd.end_in`、`WholeConn.firm_down`、`WholeConn.firm_up` | 代理与源站确定的结尾，就是写方那条请求的结尾 | 域内 |
+| `LinkRun.links_run`、`LinkRun.links_right`、`LinkRun.links_source` | 各条连接合成 `TRLink.JRun`；没有失步，来源齐全且正确；不使用任何实现的常量 | `LinkRun.Possible`、`LinkRun.Chained` |
+| `WholeLinks.whole_run`、`WholeLinks.whole_record` | nginx 接 nginx 的历史是 SD 2.1 的执行，登记齐全 | 域内 |
+| `WholeLinks.whole_sd21`、`WholeLinks.whole_core21` | 每个时刻都没有 SD 2.1 的失步，五项核心成立 | 域内；`conn_side` 接口 |
+| `WholeLinks.whole_source`、`WholeLinks.source_first` | 客户端使用的每个八位组，取材来自源站为同一请求生成的内容；转发响应的第一个八位组取材不为空 | 域内 |
+| `JobNo.job_answer`、`JobNo.job_sent` | 响应与上游请求的编号，等于另外数出的处理程序启动次数 | 历史中的每一步 |
+| `LinkWit.link_two`、`LinkWit.link_wrong` | 有取材的正常执行；连接事件不变、取材登记错误时构成失步 | 具体执行 |
+
 ## 实现差分语义库 DELTA-III-C（DELTA61–DELTA70）
 
 见 [`delta-iii-c.md`](delta-iii-c.md)。函数合同与 DELTA-II-A 相同。
@@ -4402,6 +3058,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxChunk.body_old`、`NgxProxyChunk.old_is_body`、`ChunkPass.old_pair_is_body` | 原来的执行都在新的执行中，状态相同 | 无另外条件 |
 | `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits` | 分块进、定长出、应答返回的完整通信，满足上面各定理的条件 | 具体执行 |
 | `ChunkRun.half_proxy`、`NgxChunkNormal.chunk_normal`、`NgxChunkNormal.chunk_partial`、`NgxChunkNormal.chunk_refused`、`NgxChunkNormal.chunk_discarded` | 中途放弃、读完、部分读取、拒绝、丢弃的见证 | 具体执行，单个角色 |
+
+## 源站拒绝请求之后没有失步 IV-XVII（IV1262–IV1267）
+
+见 [`iv-xvii.md`](iv-xvii.md)。条件“拒绝域”指 `RefusedFacts.RDom`；另有两个 nginx 的函数合同。结论不含独立的客户端。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefusedFacts.r_says_grows`、`RefusedFacts.tail_reads` | 说过的事实在拒绝与关闭之后仍然成立；源站关于请求的事实，拒绝之前都已有 | 拒绝域 |
+| `RefusedLined.refused_lined` | 可以拒绝的源站与代理的历史满足 `PairLined.Lined` | 拒绝域 |
+| `RefusedLined.refused_core`、`RefusedLined.refused_backed`、`RefusedLined.refused_safe` | 核心与 `Backed` 成立，不构成 `TRUnits.Desync_u` | 拒绝域 |
+| `RefusedWit.header_begun` | 处于头部中的 nginx 已取用当前请求的字节 | 源站的执行 |
+| `RefusedWit.refused_told` | DELTA 的拒绝见证：部分读取、错误响应、放弃与关闭都有事实，以上结论对它成立 | 具体执行 |
+| `RefusedWit.refused_sharp` | 错误页的一个字节算给另一个请求，就构成失步 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -6229,6 +4898,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLink.desync_stays`、`TRLink.link_settled`：前缀保持。
 - `TRLinkNine.nine_seen`、`TRLinkNine.nine_unseen`：每种组合上的七种执行；只看连接的判定不能代替来源记录。
 - `TRLinkOld.old_kept`、`TRLinkOld.new_only`、`TRLinkOld.nine_old`：与 SD 2.0 的差别只在来源与使用；裁决相同的条件。
+- `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
 - `TRLinkDuty.duties_exact`、`TRLinkDuty.spans_enough`、`TRLinkDuty.lent_is_on`：实现方的义务；来源可按区间登记；授权是输入。
@@ -6432,7 +5102,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 `hu_split`、`why9_len`、`t9_text`、`head9_run`、`head9_xrun`、`head9_refusal`、`head9_close408`、`head9_trace`、`g9_framed`、`head9_desync`、`head9_desync1`、`head9_not_core`、`head9_zrule`、`head9_idled`、`head9_strict`、`head9_admitz`、`head9_admit`、`head9_fields`、`head9_end`、`head9_verdict`、`s2_counter9`。
 ### `theories/HSDSent.v`
 
-`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`。
+`head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`、`head8w_strict_sent`、`head8w_both_counts`。
 ## 端点与中继的执行证据
 
 | 定理 | 内容 | 前提 |
@@ -6463,9 +5133,48 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HYRoles.direct` | 三种双端检查子域均可达 | 固定配置 |
 | `HYRoles.intermediaries` | 代理与跨版网关的双连接证据 | 固定程序与配置 |
 | `HYRows.audit` | 两流两端日志满足 completed_set | 同一静态压缩通信 |
+### `theories/HSDH1.v`
+
+`h1_base`、`not_sem_by`、`head8_not_h1`、`head8c_not_h1`、`head8w_not_h1`、`stray_sem`、`stray_wire`、`stray_h1`、`h1_lax_counter`、`r408z_wrote`、`head8z_run`、`head8z_xrun`、`head8z_refusal`、`head8z_trace`、`head8z_sem`、`head8z_wire`、`head8z_h1`、`head8z_not_framings`、`head8z_fine`、`head8z_admit`、`h1_not_framings`、`h1_domain`、`head_octets_empty`、`head_close_none`、`framings_sem`、`tk_text`、`rk_wrote`、`head8k_run`、`head8k_xrun`、`head8k_refusal`、`head8k_trace`、`head8k_sem`、`gk_framed`、`head8k_desync`、`head8k_desync1`、`head8k_admit`、`head8k_not_wire`、`sem_counter`、`head_octets_wire`、`wire_keeps_head`、`hcl_octets`、`hte_octets`、`wire_keeps_fields`、`framings_wire`、`framings_h1`、`head_known_h1`、`sem_not_wire`。
+### `theories/HSDPledge.v`
+
+`pledge_core`、`pledges_add_none`、`desync1_iff`、`core_desync1`。
+### `theories/HSDEnds.v`
+
+`framings_g`、`framed_back`、`cut_client_at`、`framings_front`、`asked_text`、`closes_last`、`offered`、`next_read`、`ends_answered`。
+### `theories/HSDWire.v`
+
+`line_nil`、`chunked_nil`、`body_nil_tr`、`wire_as_head`。
+### `theories/HSDEndsH.v`
+
+`framings_h`、`head_close_no`、`framings_front`、`asked_text`、`closes_last`、`offered`、`next_read`、`ends_h`。
+### `theories/HSDH1Frame.v`
+
+`wrote_one_not_101`、`refusal_not_101`、`h1_framings`、`h1_ends`。
 ### `theories/HSXJoin.v`
 
 `schain_sum`、`stiles_first`、`stiles_cons`、`stiles_fin`、`recs_schain`、`recs_sfin`、`recs_slen`、`recs_stiles`、`spans_from_stiles`、`tilings_agree`、`forall_from_nth`、`nth_error_lt`、`nth_firstn_some`、`replies_len`、`replied_nonempty`、`replies_texts`、`srv_texts_tile`、`settled_of_done`、`settled_attrib`、`first_settled`、`two_settled`。
+### `theories/HSDStraight.v`
+
+`ser_prefix`、`ser_last`、`idle_no_tunnel`、`bodying_sent`、`gens_sent`、`row_le`、`after_count`、`extra_none`、`s2_straight`、`h1_straight`、`h1_s2_ends`。
+### `theories/HSDHop.v`
+
+`ni_with`、`nth_out`、`nth_removelast`、`len_removelast`、`reads_not_body`、`reads_rest`、`reads_idle`、`reads_from`、`next_at`、`run_ni`、`back_new`、`run_back`、`s2_hop`。
+### `theories/HSDOut.v`
+
+`wrote_fin`、`marks_fin`、`tunnel_head`、`resp_tunnel`、`octets_tunnel`、`close_tunnel`、`bodying_method`、`give_tunnel`、`s2_out`。
+### `theories/HSDVerdict.v`
+
+`s2_h1_core`、`s2_h1_safe`、`s2_h1_cells`、`s2_h1_run`。
+### `theories/HSDLateH1.v`
+
+`late_h1`、`at_h1_counter`。
+### `theories/HSDStrict.v`
+
+`pipe_run`、`pipe_xrun`、`pipe_no_refusal`、`pipe_trace`、`pipe_desync`、`pipe_desync1`、`pipe_strict`、`pipe_strict_sent`、`pipe_answers`、`pipe_zrule`、`pipe_h1`、`pipe_admit`、`h1_strict_counter`、`h1_table`。
+### `theories/HSDWireSem.v`
+
+`rbody_nil`、`octets_head_empty`、`close_head_empty`、`gen_text`、`wire_sem`、`h1_is_wire`、`wire_only`。
 ### `theories/HSXPin.v`
 
 `gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
@@ -6596,6 +5305,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Made.v`
 
 `HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`、`HSH3Made.ahead_not_in_domain`、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`。
+| `HSH3Turn.prompted_drained` | `Prompted` 下每个 `CDone` 处该 lane 已 `HFXH3End.Drained` | 无 |
+| `HSH3Turn.settled_promptly` | `Settled` 的执行可以补回缺的 `CEnd`，运行与投影不变 | 无 |
+| `HSH3Turn.deeds_promptly` | 补声明不改 `TRDesyncThree.deeds3` 的任何一条 | 无 |
+| `HSH3Turn.settled_no_desync` | 域内 ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ 无 SD 2.0 失步（不要 `Prompted`） | 无 |
+| `HSH3Turn.lift_settled` | `HSH3Core.lift_ends` 的 `Can_end` 前提即 `Settled` | 无 |
+| `HSH3Turn.fit_settled`、`HSH3Turn.mix_settled` | HS660 与 HS663 的执行都满足 `Settled` | 无 |
+| `HSH3Turn.part_early_not_settled` | 提前声明的执行不满足 `Settled` | 无 |
+| `HSH3Turn.bare_settled`、`HSH3Turn.bare_not_prompted` | 有真实声明、满足义务、没有记账 | 无 |
+| `HSH3Turn.stopped_prompted`、`HSH3Turn.stopped_not_settled` | 交付完毕后合法叫停：`Prompted` 成立而 `Settled` 不成立 | 无 |
+| `HSH3Turn.unasked_undelivered` | 域内一无所读就作答者，此前这条流上也没有过交付 | 无 |
+| `HSH3Blind.blind_is_a_pair` | 「没读就作答」的执行在形式化合规域里（`HSH3Fit.H3Fit`） | 无 |
+| `HSH3Blind.blind_request_arrived` | 响应开始写出时请求已全部到达、客户端已结束该流，服务器未读 | 无 |
+| `HSH3Blind.blind_order` | 读取、字段交付、段确认的下标次序：确认在解码之后 | 无 |
+| `HSH3Blind.blind_not_in_turn` | `HSH3Fit.H3Fit` 推不出 `TRConn3.In_turn` | 无 |
+| `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
+| `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
+| `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -16,7 +16,7 @@
       a condition on the state.
 
     [Goes_on] is a condition of [part_request]: the origin did not refuse the
-    request, and the length that it holds can be counted.  [PartAll] says when
+    request, and does not read it as chunked.  [PartAll] says when
     it fails, and what holds then.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets.
@@ -93,7 +93,14 @@ Definition half (s : D.st) : option (nat * nat) := match D.s_cur s with
   | Some o => if D.o_left o then if taken o =? 0 then None else
       let b := length (D.s_got s) - (length (got (c_ph (D.o_c o))) - match scan (D.o_beg o) with Some a0 => Z.to_nat a0 | None => 0 end) in Some (b, b + taken o) else None
   | None => None end.
-Definition Goes_on (s : D.st) : Prop := forall o, D.s_cur s = Some o -> D.o_left o = true -> scan (D.o_c o) <> None /\ NgxPartial.Counted (D.o_c o).
+Definition Goes_on (s : D.st) : Prop := forall o, D.s_cur s = Some o -> D.o_left o = true -> scan (D.o_c o) <> None /\ match c_ph (D.o_c o) with PChunk _ => False | _ => True end.
+(** So it is unless the origin refused the request ([NgxEnds.Broken]). *)
+Lemma goes_of s : Phases s -> ~ DMNginx.NgxEnds.Broken s -> Goes_on s.
+Proof.
+  intros Ph N o E L. destruct (Ph _ E) as (P1 & _). unfold scan.
+  destruct (c_ph (D.o_c o)) as [| | | | |c0|c0|e] eqn:P; try contradiction; try (split; [discriminate|exact Logic.I]).
+  destruct e; try (split; [discriminate|exact Logic.I]); exfalso; apply N; exists o; do 2 (split; [assumption|]); eexists; (split; [exact P|discriminate]).
+Qed.
 Section HALF.
 Variables (on : S.guard -> bool) (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).
 Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
@@ -101,22 +108,22 @@ Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> P
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Variables (os : list bytes) (qs : list request).
-Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (Sh : NgxHF.Short (concat os)).
+Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 Theorem half_place s z : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> Goes_on s ->
   (forall sp, half s = Some sp -> let n := length (D.s_lives s) in n < length os /\ fst sp = fst (place os n) /\ fst sp < snd sp /\ snd sp <= snd (place os n) /\ snd sp <= length (D.s_got s)) /\
   (forall o, D.s_cur s = Some o -> D.o_left o = true -> D.o_hand o = true -> half s <> None).
 Proof.
-  intros R Ew Go. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  intros R Ew Go. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fit_of os s x t N A (fitting_origin os _ _ R)) as Fx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. assert (Lg : j_got (i_j (x_i x)) = D.s_got s) by (rewrite <- (al_got _ _ A), (nr_got _ _ N); reflexivity).
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j (x_i x)))) by (rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity).
-  assert (Q : NgxPartial.ngx_ip (i_j (x_i x)) = half s /\ NgxPartial.Going (i_j (x_i x))).
-  { unfold NgxPartial.ngx_ip, NgxPartial.Going, half, Goes_on, NgxPartial.taken, NgxPartial.given, taken in *. rewrite Lg. destruct (j_cur (i_j (x_i x))) as [o0|], (D.s_cur s) as [o|]; try discriminate C1; [|split; [reflexivity|discriminate]].
+  assert (Q : NgxPartial.ngx_ip (i_j (x_i x)) = half s /\ BodyCount.Goes (i_j (x_i x))).
+  { unfold NgxPartial.ngx_ip, BodyCount.Goes, half, Goes_on, NgxPartial.taken, NgxPartial.given, taken in *. rewrite Lg. destruct (j_cur (i_j (x_i x))) as [o0|], (D.s_cur s) as [o|]; try discriminate C1; [|split; [reflexivity|discriminate]].
     cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8. rewrite Q1, Q3, Q6. split; [reflexivity|]. intros o1 [= <-]. rewrite Q1, Q3. exact (Go o eq_refl). }
   destruct Q as (Q & Gi). split.
-  - intros sp Es. rewrite <- Q in Es. rewrite Ll, <- Lg. exact (NgxSpans.ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh _ _ z El Gx Gi sp Es).
+  - intros sp Es. rewrite <- Q in Es. rewrite Ll, <- Lg. exact (BodyCount.ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z sp El Gx Fx Gi Es).
   - intros o Eo Lo Ho. rewrite <- Q. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
-    destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). destruct (NgxSpans.ip_same _ _ Gt Cu) as (Ip & Gj). rewrite E0 in Cu. destruct Cu as (o' & Eo' & _ & A2 & A3 & _). rewrite <- Ip. rewrite <- Gt in Gx.
-    exact (NgxSpans.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os Sh i' E' z o' L Gx (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
+    destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). destruct (BodyCount.ip_same _ _ Gt Cu) as (Ip & Gj). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & _ & A2 & A3 & _). rewrite <- Ip. rewrite <- Gt in Gx.
+    exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (BodyCount.fit_same os _ _ Ls Cu0 Fx) (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
 Qed.
 End HALF.
 
@@ -139,7 +146,7 @@ Theorem part_response j u cs x : Dom j -> X.p_cs (jo_px j) = u :: cs -> X.p_tx (
       InResponse u (jo_or j) m e /\ Gave hostv (jo_px j) m e /\ f = X.FLen k /\ (0 < k)%Z /\ (Z.of_nat (X.u_used u) + k = Z.of_nat (upto E (S m)))%Z
   | _ => True end.
 Proof.
-  intros Do Ec Et n E. pose proof (stages _ _ _ _ _ Ct1 Ct2 Nh Ex _ _ _ Do Ec) as (T1 & T2 & T3 & T4). destruct Do as (J & Rc). fold E in T3, T4. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). fold E in G, Rd. pose proof (px_of _ _ _ _ _ _ J) as R1.
+  intros Do Ec Et n E. pose proof (stages _ _ _ _ _ Ct1 Ct2 Nh Ex _ _ _ Do Ec) as (T1 & T2 & T3 & T4). destruct Do as (J & Rc). fold E in T3, T4. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _] & Rd). fold E in G, Rd. pose proof (px_of _ _ _ _ _ _ J) as R1.
   assert (E0 : nth_error (X.p_cs (jo_px j)) 0 = Some u) by (rewrite Ec; reflexivity). unfold Reading in Rd. rewrite Ec, Et in Rd. destruct Rd as [A P U]. unfold Place in P.
   assert (In1 : forall m e, nth_error E m = Some e -> upto E m <= X.u_used u -> X.u_used u <= upto E (S m) -> InResponse u (jo_or j) m e).
   { intros m e Ee L1 L2. split; [exact Ee|split; assumption|]. fold E. cbv zeta. rewrite <- (octets_in E m e _ Ee L1 L2). rewrite T4, skipn_app, firstn_app, length_skipn. replace (X.u_used u - upto E m - (length (X.u_got u) - upto E m)) with 0 by lia. rewrite firstn_O, app_nil_r. reflexivity. }
@@ -168,7 +175,7 @@ Proof.
   intros J Rc Go. destruct (roles_run _ _ _ _ _ _ J) as (R1 & R2). destruct (asked_all _ _ Ct1 Nh _ R1 Rc) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os. destruct (origin_got_front _ _ _ _ _ _ J) as (z & Ew). destruct (RR.nginx_nginx _ _ _ _ _ _ J) as (_ & _ & (y & Ey) & (z0 & Ez) & _).
   set (os := map X.a_text (asked (jo_px j))) in *.
   assert (H : (forall sp, half (jo_or j) = Some sp -> let n := length (D.s_lives (jo_or j)) in n < length os /\ fst sp = fst (place os n) /\ fst sp < snd sp /\ snd sp <= snd (place os n) /\ snd sp <= length (D.s_got (jo_or j))) /\ (forall o, D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (jo_or j) <> None)).
-  { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (half_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os (proj2 Rc) _ z R2 Ew Go). }
+  { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (half_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ z R2 Ew Go). }
   destruct H as (H & H2). split; [|exact H2]. intros b e Es. destruct (H _ Es) as (L & Pb & Lt & Pe & Lg). cbn [fst snd] in *. set (n := length (D.s_lives (jo_or j))) in *.
   assert (Lo : length os = length (asked (jo_px j))) by apply length_map. destruct (nth_error (asked (jo_px j)) n) as [a|] eqn:Ea; [|apply nth_error_None in Ea; lia]. destruct (proxy_made _ _ _ Ct1 Nh R1 Rc n a Ea) as ((q & Mq) & Bg). fold os in Bg. exists a, q. split; [reflexivity|]. split; [exact Mq|].
   assert (Eo : nth_error os n = Some (X.a_text a)) by (unfold os; rewrite nth_error_map, Ea; reflexivity).
@@ -181,17 +188,17 @@ Proof.
   assert (Q : firstn (e - b) (skipn b (D.s_got (jo_or j))) = firstn (e - b) (skipn b (D.s_got (jo_or j) ++ z))) by (rewrite skipn_app, firstn_app, length_skipn; replace (e - b - (length (D.s_got (jo_or j)) - b)) with 0 by lia; rewrite firstn_O, app_nil_r; reflexivity).
   rewrite Q, <- Ew, Sp. rewrite Lb at 2. rewrite skipn_app, skipn_all, Nat.sub_diag. cbn [app skipn]. rewrite firstn_app. replace (e - b - length (enc (X.a_text a))) with 0 by (unfold ReqLineStep.zs; rewrite length_map; lia). rewrite firstn_O, app_nil_r. reflexivity.
 Qed.
-Lemma handed_on s : O.origin_run cd2 s -> Small s -> (forall o, D.s_cur s = Some o -> D.o_hand o = true) -> Goes_on s.
+Lemma handed_on s : O.origin_run cd2 s -> (forall o, D.s_cur s = Some o -> D.o_hand o = true) -> Goes_on s.
 Proof.
-  intros R Sm H o Eo Lo. pose proof (handed_length _ _ R o Eo (H _ Eo)) as By. specialize (Sm o). unfold D.by_length in By. unfold scan, NgxPartial.Counted.
-  destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact (Sm c0 Eo Lo eq_refl)]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
+  intros R H o Eo Lo. pose proof (handed_length _ _ R o Eo (H _ Eo)) as By. unfold D.by_length in By. unfold scan.
+  destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact Logic.I]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
 Qed.
 (** A handler has the request, and its body is still arriving. *)
 Theorem part_handed j o : Dom j -> D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true ->
   exists a q b e, nth_error (asked (jo_px j)) (length (D.s_lives (jo_or j))) = Some a /\ MadeOf hostv (jo_px j) a q /\ half (jo_or j) = Some (b, e) /\ InRequest (jo_px j) (jo_or j) a b e.
 Proof.
-  intros (J & Rc) Eo Lo Ho. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (_ & R2). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([_ _ _ Sm] & _).
-  destruct (part_request _ Jj Rc (handed_on _ R2 Sm (fun o1 E1 => eq_trans (f_equal D.o_hand (f_equal (fun x => match x with Some y => y | None => o1 end) (eq_trans (eq_sym E1) Eo))) Ho))) as (P & N). cbn [jo_px jo_or] in *. specialize (N o Eo Lo Ho).
+  intros (J & Rc) Eo Lo Ho. pose proof (sized_joined _ _ _ _ _ _ J) as Jj. destruct (roles_run _ _ _ _ _ _ Jj) as (_ & R2). 
+  destruct (part_request _ Jj Rc (handed_on _ R2 (fun o1 E1 => eq_trans (f_equal D.o_hand (f_equal (fun x => match x with Some y => y | None => o1 end) (eq_trans (eq_sym E1) Eo))) Ho))) as (P & N). cbn [jo_px jo_or] in *. specialize (N o Eo Lo Ho).
   destruct (half (jo_or j)) as [(b, e)|]; [|congruence]. destruct (P b e eq_refl) as (a & q & Ea & Mq & I). exists a, q, b, e. auto.
 Qed.
 End PAIR.

@@ -20,6 +20,9 @@
 #   constant of a file with a security definition;
 # - of the files here only joint/PairSD.v and its witness name SD 2.0, and no
 #   other file loads these two;
+# - no role and no theorem asks for a bound on the count of a request body
+#   ([Small], DELTA-O13), and [Reach] asks for none on the octets of a
+#   connection ([Short], DELTA-O13-B);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -31,7 +34,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair)/"; then
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/delta)/"; then
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi
@@ -51,6 +54,12 @@ for d, ok in may.items():
         while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
         bad += [f"{f}: loads {x}" for x in sorted(set(re.findall(r"\bFrom\s+(\w+)\s+Require\b", s)) - ok)]
         if re.search(r"^\s*Require\b", s, flags=re.M): bad.append(f"{f}: a Require without its library")
+for f in sorted(glob.glob("implementations/models/*/*.v")):
+    s = open(f, encoding="utf-8").read()
+    while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
+    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small on the count of a body is back (DELTA-O13)")
+reach = re.search(r"\bDefinition Reach\b.*?\.(?=\s)", open("implementations/models/joint/ReqAgree.v", encoding="utf-8").read(), flags=re.S)
+if not reach or "InDomain" not in reach[0] or "Short" in reach[0]: bad.append("ReqAgree.v: Reach is not found, or the bound on the octets of a connection is back (DELTA-O13-B)")
 if bad: sys.exit("error:\n" + "\n".join(bad))
 PY
 

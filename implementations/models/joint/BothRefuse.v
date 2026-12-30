@@ -95,7 +95,7 @@ Qed.
 
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Lemma twin_reach p p' : Twin p p' -> Reach hostv p' -> Reach hostv p.
-Proof. intros T (R1 & R2). split; [rewrite <- (tw_lives _ _ T); exact R1|rewrite <- (twin_asked _ _ T); exact R2]. Qed.
+Proof. intros T R. unfold Reach in *. rewrite <- (tw_lives _ _ T). exact R. Qed.
 Theorem both_agree j : Wide j -> Reach hostv (jo_px j) -> Paged (jo_or j) -> Nine9 (jo_px j) \/
   length (answered (jo_px j)) <= length (D.s_resp (jo_or j)) /\
   forall n r, nth_error (answered (jo_px j)) n = Some r -> exists e, nth_error (D.s_resp (jo_or j)) n = Some e /\ SameResponse hostv (jo_px j) (jo_or j) n r e.

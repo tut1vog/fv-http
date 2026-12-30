@@ -45,7 +45,7 @@ Local Abbreviation up := (lift c cd1 cd2 hostv h M).
 Lemma own_whose k i : G k (SelfMade i) -> F k (SelfMade i). Proof. intros (K & [J|[]]). split; assumption. Qed.
 Lemma whole_sourced : Sourced G.
 Proof.
-  destruct (pair_sourced cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj (proj1 Do)) as [A B C D E _].
+  destruct (pair_sourced cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj Do) as [A B C D E _].
   pose proof (source_whose c cd1 cd2 hostv h M) as S. pose proof (answer_whose c cd1 cd2 hostv h M) as W. pose proof (behalf_whose c cd1 cd2 hostv h M) as V. pose proof own_whose as O. constructor; eauto.
   - intros k k' i u m X Y. exact (C _ _ _ _ _ (O _ _ X) (S _ _ _ _ Y)).
   - intros k k' k1 k2 i i' u m u' m' n X Y Q R. exact (D _ _ _ _ _ _ _ _ _ _ _ (S _ _ _ _ X) (S _ _ _ _ Y) (W _ _ _ _ Q) (W _ _ _ _ R)).
@@ -60,7 +60,7 @@ Proof.
   exists k, x. split; [exact Ei|]. split; [reflexivity|]. exact (put_client c cd1 cd2 hostv h M k n x K Ei).
 Qed.
 Lemma shown k f : F k f -> PairCover.Shown cd1 cd2 hostv (fun k => w_j (h k)) M k f.
-Proof. exact (PairSafe.pair_seen cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj (proj1 Do) k f). Qed.
+Proof. exact (PairSafe.pair_seen cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (fun k => w_j (h k)) M Hj Do k f). Qed.
 Theorem behalf_bound k u j n : G k (Behalf u j n) -> exists a z q, G k (Put (asks u) j a z Complete true) /\ Asked_whole n q /\
   Did G (TRDesync.Behalf (asks u, a) (from_client, q)) /\ forall q0, Did G (TRDesync.Behalf (asks u, a) q0) -> q0 = (from_client, q).
 Proof.

@@ -54,7 +54,7 @@ Proof.
   intros J. destruct j as [c p r o]. revert J. unfold widened. apply joint_mono; [auto|]. intros s s' H. exact (NR.WBase _ _ s s' H).
 Qed.
 Lemma sized_wide s s' : sized_step cd2 s s' -> D.side cd2 s s' \/ exists h b u, D.answer h b u s s'.
-Proof. intros [S _|h b m r A _ _ _ _]; eauto 6. Qed.
+Proof. intros [S|h b m r A _ _ _ _]; eauto 6. Qed.
 Lemma sized_base j : Sized j -> NR.base_run (sized_step cd2) (jo_or j).
 Proof. induction 1 as [p o _ Io _|j j' _ IH S]; [cbn; rewrite Io; constructor|]. destruct S; cbn [jo_or] in *; try exact IH. exact (NR.BRS _ _ _ IH H). Qed.
 
@@ -79,7 +79,7 @@ Qed.
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Lemma onward_px j j' : onward j j' -> (Reach hostv (jo_px j') -> Reach hostv (jo_px j)) /\ More (asked (jo_px j)) (asked (jo_px j')).
 Proof.
-  induction 1 as [|j1 j2 _ (I1 & I2) S]; [split; [auto|apply more_refl]|]. destruct S; cbn [jo_px] in *; auto. destruct (asked_step _ _ _ _ H) as (M1 & M2). split; [intros R; apply I1; exact (reach_less _ _ _ M1 M2 R)|exact (NR.more_trans _ _ _ I2 M2)].
+  induction 1 as [|j1 j2 _ (I1 & I2) S]; [split; [auto|apply more_refl]|]. destruct S; cbn [jo_px] in *; auto. destruct (asked_step _ _ _ _ H) as (M1 & M2). split; [intros R; apply I1; exact (reach_less _ _ _ M1 R)|exact (NR.more_trans _ _ _ I2 M2)].
 Qed.
 (** The refusal, seen from any later state [j]. *)
 Record RefusedAt (j1 : joint PX (sized_origin cd2)) (j : Jw) : Prop := mkRefusedAt {

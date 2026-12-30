@@ -3,14 +3,20 @@
 # as an origin have no desync, implementations/pair/ (library IVPair):
 # - nothing else loads it;
 # - it loads the frozen facts of DELTA and SD 2.0 and defines no judgement of
-#   its own: its inductive relations are the steps of the whole and the runs of
-#   the witnesses, and no more;
+#   its own: its inductive relations are the steps of the whole, the runs of
+#   the witnesses, and the facts told in the terms of SD 2.1 ([ConnSide]);
 # - what the client did ([client_facts], [Kstep]) uses no constant of a role
 #   model, and what the two nginx did ([PairFacts.jsays]) none of the client.
 #   So that the two counts meet is not put in by a definition;
 # - no step or theorem asks for the bound on the count of a body
-#   ([NgxReadsAs.Small], IV-O600); the role of the origin has it, in DELTA;
+#   (IV-O600); the role of the origin has none either (scripts/check-delta-i.sh);
+#   and the domain asks for none on the octets of the client (DELTA-O13-C);
 # - the theorems use no constant of a model or bridge of HAProxy;
+# - IV-XVI (docs/iv-xvi.md): the links of SD 2.1 are put together with no
+#   implementation named ([LinkRun]), and the count of handlers started
+#   ([JobNo.jobs]) uses nothing of the client;
+# - IV-XVII (docs/iv-xvii.md): the same for an origin that may refuse; it uses
+#   no constant of HAProxy or of the client;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,14 +33,16 @@ if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations c
 fi
 python3 - <<'PY'
 import glob, re, sys
-own = {"ClientRun.v": ["wstep"], "WholeWit.v": ["Go"]}
+own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "WholeWit.v": ["Go"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
     while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != own.get(f.split("/")[-1], []): bad.append(f"{f}: inductive definitions {got}")
-    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound NgxReadsAs.Small is back (IV-O600)")
+    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small is back (IV-O600)")
+dom = re.search(r"\bDefinition Domain_w\b.*?\.(?=\s)", open("implementations/pair/ClientRun.v", encoding="utf-8").read(), flags=re.S)
+if not dom or "Short" in dom[0]: bad.append("ClientRun.v: Domain_w is not found, or the bound on the octets of the client is back (DELTA-O13-C)")
 if bad: sys.exit("error:\n" + "\n".join(bad))
 PY
 
@@ -54,7 +62,7 @@ args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/comm
   done
 } > "$tmp/CheckIVPair.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVPair.v")
-[ "$n" -ge 320 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 500 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "client, nginx and nginx" "$tmp/CheckIVPair.v" "${args[@]}"
 
 uses() {  # uses NAME FORBIDDEN SEEN REQUIRE CONSTANT...: none of the modules FORBIDDEN, and SEEN is there, so the list is not empty
@@ -75,5 +83,14 @@ uses NginxFacts "HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxSide\.s_resp' "Fro
 uses WholeProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeSafe WholeBound ClientTold." \
   IVPair.WholeSafe.whole_safe IVPair.WholeSafe.whole_right IVPair.WholeSafe.whole_seen IVPair.WholeSafe.did_into \
   IVPair.WholeBound.source_bound IVPair.WholeBound.whole_apart IVPair.ClientTold.octet_is IVPair.ClientTold.head_open_none IVPair.ClientTold.step_told
+# PairSD names no implementation: it is the reading of the frozen facts (IV-XV)
+uses LinkOnly "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd'|')" 'TRLink\.Rec_of' "From IVPair Require LinkRun." \
+  IVPair.LinkRun.links_run IVPair.LinkRun.links_record IVPair.LinkRun.links_right IVPair.LinkRun.links_core IVPair.LinkRun.links_source
+uses Jobs "NgxFacts|NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'NgxSide\.s_cur' "From IVPair Require JobNo." IVPair.JobNo.jobs
+uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo LinkWit." \
+  IVPair.WholeLinks.whole_run IVPair.WholeLinks.whole_sd21 IVPair.WholeLinks.whole_core21 IVPair.WholeLinks.whole_source \
+  IVPair.WholeLinks.source_first IVPair.JobNo.job_answer IVPair.JobNo.job_sent IVPair.LinkWit.link_two IVPair.LinkWit.link_wrong
+uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedWit." \
+  IVPair.RefusedLined.refused_core IVPair.RefusedLined.refused_backed IVPair.RefusedLined.refused_safe IVPair.RefusedWit.refused_told IVPair.RefusedWit.refused_sharp
 
 finish_checks

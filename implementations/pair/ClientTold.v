@@ -213,7 +213,7 @@ Qed.
 (** ** From one time to a later one *)
 Lemma goes_on k k' : k <= k' -> k' <= M -> num k <= num k' /\ exists y, c_all (K_ k') = c_all (K_ k) ++ y.
 Proof.
-  induction 1 as [|k' L IH]; intros K; [split; [lia|exists []; symmetry; apply app_nil_r]|]. destruct (IH ltac:(lia)) as (A & y & B). destruct (hi_step _ _ _ _ H k' ltac:(lia)) as [e k2 Ks _ _|j' _ _]; cbn [w_t w_k]; [|split; [exact A|exists y; exact B]].
+  induction 1 as [|k' L IH]; intros K; [split; [lia|exists []; symmetry; apply app_nil_r]|]. destruct (IH ltac:(lia)) as (A & y & B). destruct (hi_step _ _ _ _ H k' ltac:(lia)) as [e k2 Ks _ _|j' _]; cbn [w_t w_k]; [|split; [exact A|exists y; exact B]].
   rewrite taken_snoc, length_app. split; [lia|]. destruct (kapply_grows _ _ _ Ks) as (_ & _ & (x & Q) & _). fold k2 in Q. exists (y ++ x). rewrite Q, B, app_assoc. reflexivity.
 Qed.
 Lemma put_now k i e : k <= M -> nth_error (E_ k) i = Some e -> G k (Put to_client i (upto (E_ k) i) (upto (E_ k) (S i)) (grade_of (D.e_upto e)) (D.e_final e)) /\ G k (Answer Down i (D.e_no e)).
@@ -263,7 +263,7 @@ Definition Told (k : nat) (e : xev) : Prop := let k' := S k in match e with
 Theorem step_told k : S k <= M -> (exists e, w_t (h (S k)) = w_t (h k) ++ [e] /\ K_ (S k) = kapply e (K_ k) /\ Told k e) \/ (w_t (h (S k)) = w_t (h k) /\ K_ (S k) = K_ k /\ jo_step (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) Nobody (w_j (h k)) (w_j (h (S k)))).
 Proof.
   intros K. pose proof (Rk _ K) as Rn. pose proof (quit_told _ K) as Qt. pose proof (ready_or _ K) as Ro. assert (W : exists w, w = h (S k)) by eauto. destruct W as (w & Hw). pose proof (hi_step _ _ _ _ H k ltac:(lia)) as St. rewrite <- Hw in St.
-  destruct St as [e k2 Ks _ _|j' Sj _]; [left; exists e|right; cbn [w_t w_k w_j]; rewrite <- Hw; auto]. rewrite <- Hw. cbn [w_t w_k]. split; [reflexivity|]. split; [reflexivity|]. pose proof Ks as (Se & Oc & Fa).
+  destruct St as [e k2 Ks _ _|j' Sj]; [left; exists e|right; cbn [w_t w_k w_j]; rewrite <- Hw; auto]. rewrite <- Hw. cbn [w_t w_k]. split; [reflexivity|]. split; [reflexivity|]. pose proof Ks as (Se & Oc & Fa).
   assert (Et : w_t (h (S k)) = w_t (h k) ++ [e]) by (rewrite <- Hw; reflexivity). assert (Ek : K_ (S k) = kapply e (K_ k)) by (rewrite <- Hw; reflexivity).
   pose proof (rr_no _ _ _ Rn e ltac:(rewrite Et; apply in_or_app; right; left; reflexivity)) as Ne. clear Hw.
   assert (Ls : forall x : nat * nat * nat * bool, taken_ev e = [x] -> nth_error (taken_of (w_t (h (S k)))) (num k) = Some x) by (intros x Q; rewrite Et, taken_snoc, Q, nth_error_app2, Nat.sub_diag by lia; reflexivity).
