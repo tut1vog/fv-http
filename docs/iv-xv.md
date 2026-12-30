@@ -71,7 +71,7 @@
 <a id="f14"></a>
 ## 五、行为覆盖（F14 的 IV 部分）
 
-没有失步的结论，只有在行为没有漏掉时才有意义。DELTA 已证明实现的行为都有 `cfact`；这里证明每个 `cfact` 都进入 SD 2.0 的行为与声明。两个 nginx 的部分是 `PairCover.all_shown`，客户端的部分是 `WholeSafe.client_shown`，合并为 `WholeSafe.whole_seen`；第一步的声明与行为都保留在整条链路中（`said_into`、`did_into`）。
+没有失步的结论，只有在行为没有漏掉时才有意义。DELTA 的各条覆盖定理（`joint/PairAll.v`、`joint/PairOctets.v`）合起来说明，已建模的通信行为都有 `cfact`；这里证明每个 `cfact` 都进入 SD 2.0 的行为与声明。两个 nginx 的部分是 `PairCover.all_shown`，客户端的部分是 `WholeSafe.client_shown`，合并为 `WholeSafe.whole_seen`；第一步的声明与行为都保留在整条链路中（`said_into`、`did_into`）。
 
 | 事实 | 给出的声明与行为 |
 | --- | --- |
