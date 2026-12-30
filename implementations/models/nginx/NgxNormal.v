@@ -51,7 +51,7 @@ Definition wls : list S.line := [(SW.codes "Host", SW.codes "a"); (SW.codes "Con
 Definition wpost : bytes := [x50; x4f; x53; x54].
 Lemma head_run : exists h k q lh tr, quiet Quick (start_in [] wreq fresh0) (St (PClose h k) q lh tr) /\ got (PClose h k) = wreq /\ gKeep (Q.ka_of q) 1%Z /\ Left (St (PClose h k) q lh tr) wkept /\
   exists c, body_of q h k = PLen c /\ Meth (St (PLen c) (with_keep q 1) lh (tr ++ [CaClose])) wpost /\ stands (St (PClose h k) q lh tr) = 45%Z /\ to_come (St (PLen c) (with_keep q 1) lh (tr ++ [CaClose])) = 2%Z /\
-  exists ou tr', quiet Body (St (PLen c) (with_keep q 1) lh (tr ++ [CaClose])) (St (PEnd (EAcc wreq 47 ou)) (with_keep q 1) lh tr') /\ Q.rq_cl q = 2%Z /\ LineShown q wline /\ lh = wls.
+  exists ou tr', quiet Body (St (PLen c) (with_keep q 1) lh (tr ++ [CaClose])) (St (PEnd (EAcc wreq 47 ou)) (with_keep q 1) lh tr') /\ (Q.rq_cl q = 2%Z /\ Q.rq_ch q = 0%Z) /\ LineShown q wline /\ lh = wls.
 Proof.
   do 5 eexists. split.
   { unfold start_in. step (eapply SLineOk; vm_compute; reflexivity). step host_ok. step store. step store. step (eapply SEmpty; vm_compute; reflexivity).
@@ -60,7 +60,7 @@ Proof.
   { do 2 eexists. split; [reflexivity|]. split; [split; vm_compute; try reflexivity; repeat split; discriminate|]. split; [vm_compute; discriminate|vm_compute; reflexivity]. }
   eexists. split; [vm_compute; reflexivity|]. split.
   { eexists. split; [do 3 eexists; split; [eapply ST.SpOrigin; vm_compute; [discriminate|reflexivity|reflexivity|reflexivity]|reflexivity]|vm_compute; reflexivity]. }
-  split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. do 2 eexists. split; [|split; [vm_compute; reflexivity|split; [do 3 eexists; split; [eapply ST.SpOrigin; vm_compute; [discriminate|reflexivity|reflexivity|reflexivity]|vm_compute; reflexivity]|vm_compute; reflexivity]]].
+  split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. do 2 eexists. split; [|split; [split; vm_compute; reflexivity|split; [do 3 eexists; split; [eapply ST.SpOrigin; vm_compute; [discriminate|reflexivity|reflexivity|reflexivity]|vm_compute; reflexivity]|vm_compute; reflexivity]]].
   eapply Q1; [apply SLen; apply (BSC.LTake _ 2); vm_compute; [split; [reflexivity|discriminate]|discriminate]|split; [exact Logic.I|split; [exact Logic.I|intros ? ?; discriminate]]|vm_compute; reflexivity|].
   norm. eapply Q1; [apply SLenEnd; vm_compute; reflexivity|split; [exact Logic.I|split; [exact Logic.I|intros ? ?; discriminate]]|vm_compute; reflexivity|]. norm. apply Q0.
 Qed.
@@ -85,7 +85,7 @@ Qed.
 Definition kback : ctl := with_call c1 (Back Processed).
 (** The request is read whole, and the handler has the body. *)
 Theorem to_body : exists s1 m0 F ou, let o := Obj s1 true false false [] false true (start_in [] wreq fresh0) (Some m0) wreq in let l := Life (start_in [] wreq fresh0) m0 s1 wreq wreq in
-  sides cdw s0 (N (Some o) None [] false wreq [] false kback [l] [] F) /\ c_ph s1 = PEnd (EAcc wreq 47 ou) /\ Meth s1 wpost /\ Left m0 wkept /\ got (c_ph s1) = got (c_ph m0) /\ stands m0 = 45%Z /\ Q.rq_cl (c_rq s1) = 2%Z /\ got (c_ph s1) = wreq /\
+  sides cdw s0 (N (Some o) None [] false wreq [] false kback [l] [] F) /\ c_ph s1 = PEnd (EAcc wreq 47 ou) /\ Meth s1 wpost /\ Left m0 wkept /\ got (c_ph s1) = got (c_ph m0) /\ stands m0 = 45%Z /\ (Q.rq_cl (c_rq s1) = 2%Z /\ Q.rq_ch (c_rq s1) = 0%Z) /\ got (c_ph s1) = wreq /\
   LineShown (c_rq s1) wline /\ c_ls s1 = wls.
 Proof.
   destruct head_run as (h & k & q & lh & tr & R1 & G1 & Kr & Lf & c & Bo & Mt & Sm & Tc & ou & tr' & R2 & Cl & Vr). set (m0 := St (PClose h k) q lh tr) in *. set (s1 := St (PEnd (EAcc wreq 47 ou)) (with_keep q 1) lh tr').
