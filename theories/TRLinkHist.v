@@ -25,7 +25,7 @@
       bound to take, which [TRSides.side1] has not and [pledge1] has. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec Response RRole HFOctets HFServerRead HFSeq HFServerConn HFClientConn HFConn HFDuplexEx HFMultiEx HFXRun HFXInst HFXOctets HFXPairEx QARead QARecv QABound TRShape TRUnits TRSpots TRRelay TRSides TRLink TRLinks TREnds TRBook TRCommon TRHop TRDesync TRPledge TRHistMech TRHistOut TRHistEx TRHistView TRHistPart HXWrite HXWriteEx TRHistAny TRHistAnyEx TRHistDesync TRHistRsp HXReply HXOrder HXOrderEx TRHistOrder TRHistMade.
-From FvHttp Require TRMade1 TRHistSame TRHistCover TRLinkOld HFExpectConnEx TRRelock TRHistAnyH2 TRHistH2 QAPair HFXProxy.
+From FvHttp Require TRMade1 TRHistSame TRHistCover TRLinkOld TRLinkNine TRPassEx TRTalk HFExpectConnEx TRRelock TRHistAnyH2 TRHistH2 QAPair HFXProxy.
 Import ListNotations.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
@@ -382,3 +382,47 @@ Proof.
   - destruct waits_bound as (_ & _ & D & _). apply judged_is. left. rewrite enrich_conn. apply TRLinkOld.one_split in D as [D|D]; [exact D|exfalso].
     destruct (waits_right None (or_intror eq_refl)) as (_ & N & _). apply N. refine (desync_more (deeds1 waits) _ _ _); [intros d H; now left|]. destruct D as [D|D]; [right; left; exact D|right; right; left; exact D].
 Qed.
+
+(** ** The sources that SD 2.0 goes by *)
+(** SD 2.0 reads the source of a response off the place where it begins.
+    [follows]: every octet of it is given the same source.  Then
+    [TRLinkOld.Rule_on] holds, so the condition of [TRLinkOld.side_old] is
+    met, and the two verdicts are the same ([old_followed]).  [cd_follows]
+    has a connection for it. *)
+Section Follow.
+Import TRMade1.
+Variables (r : rule) (cc : ccfg) (sc : scfg).
+Theorem told_run e : Told e -> forall b, QARead.Run r cc sc (conn e) b -> RRun r cc sc e b.
+Proof.
+  assert (Last : forall c x b, QARead.Run r cc sc (c ++ [x]) b -> exists b0, QARead.Run r cc sc c b0 /\ QARead.Step r cc sc b0 x b).
+  { intros c x b R. inversion R as [E|c0 b0 e0 b1 R0 S E]; [destruct c; discriminate E|]. apply app_inj_tail in E as [-> ->]. eauto. }
+  induction 1 as [|t src T IH B|t v ks T IH L F|t x T IH W|t p n T IH H B]; intros b R; [inversion R as [E|c0 b0 e0 b1 R0 S E]; [constructor|destruct c0; discriminate E]| | | |]; rewrite conn_app in R; cbn [conn flat_map wire1 app] in R; rewrite ?app_nil_r in R.
+  - constructor; auto.
+  - apply Last in R as (b0 & R0 & S). econstructor; eauto.
+  - apply Last in R as (b0 & R0 & S). econstructor; eauto.
+  - constructor; auto.
+Qed.
+Definition follows (l : list (option nat)) (t : list xev) : bool := apart_ (map qi_at (begun t)) && forallb (fun g => forallb (fun p =>
+  match nth_error (bk_back (book_of t)) (ri_at g), src_of l p with Some (Some (a, _)), Some j => match nth_error (map qi_at (begun t)) j with Some a' => a' =? a | None => false end | Some None, None => true | _, _ => false end) (seq (ri_at g) (len (ri_text g)))) (gens t).
+Theorem follows_rule l t : follows l t = true -> Uses_filed (enrich l t) /\ Place_rule (enrich l t).
+Proof.
+  intros H. apply andb_true_iff in H as [Ap H]. rewrite forallb_forall in H. split.
+  - intros p n. rewrite enrich_takes, enrich_conn. split; [intros (a & z & f & s & F & L); exact (H_used t _ _ _ _ _ _ F L)|]. intros U. inversion U as [| | | | | | | | | |i a z f s p0 F L|]; subst. now exists a, z, f, s.
+  - intros p n k g _ O I L. unfold Old_wrong. rewrite enrich_conn in *. destruct (enrich_octet _ _ _ _ O) as [-> Lt]. unfold Right. rewrite enrich_makes by exact Lt.
+    specialize (H _ I). rewrite forallb_forall in H. specialize (H p ltac:(apply in_seq; unfold stop in L; lia)). cbn beta in H.
+    assert (G : exists l0 s, In (g, l0, s) (gives_ t)) by (rewrite <- gives_gens in I; apply in_map_iff in I as ([[g' l0] s] & E & I); cbn in E; subst g'; eauto). destruct G as (l0 & s & G).
+    destruct (nth_error (bk_back (book_of t)) (ri_at g)) as [[[a m]|]|] eqn:Bk; [| |discriminate H].
+    + destruct (src_of l p) as [j|]; [|discriminate H]. destruct (nth_error (map qi_at (begun t)) j) as [a'|] eqn:Nj; [|discriminate H]. apply Nat.eqb_eq in H. subst a'. pose proof Nj as Nj'. rewrite nth_error_map in Nj. destruct (nth_error (begun t) j) as [y|] eqn:Y; [|discriminate Nj]. injection Nj as Ey. split.
+      * intros [U|(q & j' & M & A & Ne)] [= ->]; [inversion U; congruence|]. inversion M; subst. assert (E : Some (Some (a0, n0)) = Some (Some (qi_at y, m))) by congruence. injection E as -> _.
+        inversion A as [|i y' N' E1| | | | | | | | | |]; subst. apply Ne. apply (apart_one _ Ap _ _ (qi_at y)); [rewrite nth_error_map, N'; cbn; congruence|exact Nj'].
+      * intros Ne. right. exists (true, a), j. split; [exact (H_made t _ _ _ _ _ G Bk)|]. split; [rewrite <- Ey; now constructor|]. intros ->. now apply Ne.
+    + destruct (src_of l p) as [j|]; [discriminate H|]. split; [discriminate|]. intros _. left. exact (H_unasked t _ _ _ G Bk).
+Qed.
+Theorem old_followed l t b : Solid r -> QARead.Run r cc sc t b -> there l t = true -> follows l t = true -> (Judged r cc sc (enrich l t) <-> Desync (deeds_ r cc sc t)).
+Proof.
+  intros So R Th Fo. assert (Rr : RRun r cc sc (enrich l t) b) by (apply told_run; [exact (told_enrich _ _ Th)|now rewrite enrich_conn]).
+  rewrite <- (enrich_conn l t) at 2. exact (TRLinkOld.side_old r cc sc So TRTalk.Http1 (enrich l t) (ex_intro _ b Rr) I (follows_rule l t Fo)).
+Qed.
+End Follow.
+Theorem cd_follows : (exists b, QARead.Run (std HFExpectConnEx.px) cl2 HFExpectConnEx.px TRPassEx.Cd b) /\ there (in_turn TRPassEx.Cd) TRPassEx.Cd = true /\ follows (in_turn TRPassEx.Cd) TRPassEx.Cd = true /\ files_ TRPassEx.Cd <> [].
+Proof. split; [exact TRLinkNine.cd_run|]. split; [vm|]. split; [vm|]. vm_compute. discriminate. Qed.
