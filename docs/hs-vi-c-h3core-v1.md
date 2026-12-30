@@ -43,7 +43,7 @@ SD 2.0 的连接是 `HFXH3End.CRun`，它的字节事件 `HFXH3End.xs` 恰好是
 |---|---|---|---|
 | HS660 `HSH3Fit.fit_t` | `HSH3Core.fit_c` | 流 0 两半 | `HSH3Core.fit_core_iff` |
 | HS669-C-1 `HSH3Part.par_t` | `HSH3Core.part_c` | 流 0 两半 | `HSH3Core.part_core_iff` |
-| HS661 `HSH3Mix.mix_t` | `HSH3Core.mix_c` | 流 0、流 4 各两半 | `HSH3Core.mix_core_iff` |
+| HS663 `HSH3Mix.mix_t` | `HSH3Core.mix_c` | 流 0、流 4 各两半 | `HSH3Core.mix_core_iff` |
 | HS666 `HSH3Cut.cut_t` | `HSH3Core.cut_c` | 仅流 4 两半 | `HSH3Core.cut_core_iff` |
 
 每一条的四项前提分别是：`CRun`（由 `HFXH3End.xrun_c` 与 `HSH3Core.acts_run`）、`Full_frames`（`HSH3Core.full_frames_of` ＋ 该执行不写空单元）、`One_way`（第二节）、`Done_then`（第一节）。于是对这四条执行都有
