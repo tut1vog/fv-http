@@ -1,37 +1,48 @@
-(** * HSD-III-B part 2, B12–B14: the HEAD duty on the joint run (H₁)
+(** * HSD-III-B part 2, B12–B14 and HSD-F13–F16: the HEAD duties on the joint run
 
-    The user's ruling (2026-12-30): RFC 9110 section 9.3.2, "the server
-    MUST NOT send content in the response" to a HEAD, is read on the
-    joint run (H₁), as the main reading of the full RFC domain; the
-    reading on what the server knows (H₀, [HFDuplex.AnswersFor]) is kept
-    as a parallel domain.  [AnswersFor] is not changed.
+    The user's rulings (2026-12-30).  RFC 9110 section 9.3.2 is read on
+    the joint run, as the main reading of the full RFC domain; the reading
+    on what the server knows (H₀, [HFDuplex.AnswersFor]) is kept as a
+    parallel domain and [AnswersFor] is not changed.  H₁ is two duties
+    (HSD-F13):
 
-    - [H1]: for every response the server made for an entry whose request,
-      as the client sent it, is a HEAD, the response has no content.  It
-      is stated on the messages alone: it says nothing of how the two ends
-      frame, nor of where they find the ends of the responses.  In HF a
-      response carries no [Transfer-Encoding] ([RSer.rser_ok]), so its
-      content is its body.
+    - [H1sem] (RFC 9110 section 9.3.2): every response the server made
+      for an entry whose request, as the client sent it, is a HEAD, has no
+      content ([rsp_body], the content after the transfer coding is taken
+      off: this does not tell no content from content of length zero);
+    - [H1wire] (RFC 9112 section 6.3 item 1): the text the server wrote for
+      each such response ends where its own header section ends
+      ([WireHead]).  Both positions come from the server's own response
+      instance; nothing of what the client read, of [Ends_], [Framings],
+      [Core] or [Desync1] enters, and the responses after it are free;
+    - [H1] is the two together, [AdmitH1] the H₁ domain.
+
+    What is proved.
+
     - [head8_not_h1], [head8c_not_h1], [head8w_not_h1]: the HEAD witnesses
-      of HSD-III-B break it, so they are not in the H₁ domain.
+      of HSD-III-B break [H1sem], so they are outside.
     - [stray_h1], [h1_lax_counter]: the idle 408 of [TRNeed.stray_]
-      answers a GET, so it keeps H₁: the cells S₀ and S₁ with the lax
-      client stay NO in the H₁ domain of the model.
-    - [head8z]: the server refuses the HEAD as in [head8], frames it for a
-      GET, but with no content.  [head8z_h1]: it keeps H₁;
-      [head8z_not_framings]: [HFMulti.Framings] fails on it, the 408 being
-      framed for a method that is not the client's HEAD; [head8z_fine]: it
-      is no desync, and the common core holds.  So H₁ does not give
-      [Framings], and [Framings] is not what the absence of a desync
-      needs (HSD-F11).
-    - [h1_domain]: the H₁ domain is not empty at either level and is part
-      of [Base].
-    - [framings_h1]: [Framings] gives H₁.
-    - [head8k], [h1_content_counter]: H₁ read on the content does not
-      exclude the HEAD desync: a 408 framed for a GET with an empty
-      chunked body keeps it and is a desync admitted by every reading.
-      [H1b] reads the duty on the message body (RFC 9112 section 6), and
-      [head8k_not_h1b]: [head8k] breaks that.
+      answers a GET and keeps both: S₀ and S₁ with the lax client stay NO
+      in the H₁ domain of the model.
+    - [h1_domain]: the H₁ domain is not empty at either level, under every
+      reading, and is part of [AdmitZ] (B13).
+    - [head8z]: the server refuses the HEAD as in [head8] and frames the
+      408 for a GET with [Content-Length: 0]: [head8z_h1] it keeps H₁,
+      [head8z_not_framings] [Framings] fails, and [h1_not_framings] it is
+      no desync and keeps the common core (HSD-F11: H₁ does not give
+      [Framings], and [Framings] is more than the absence of a desync
+      asks).
+    - [head8k], [sem_counter] (HSD-F14): a 408 framed for a GET with
+      [Transfer-Encoding: chunked] and no chunk keeps [H1sem], is a frozen
+      desync admitted by every reading with [H1sem], and breaks [H1wire];
+      [sem_not_wire]: [H1sem] does not give [H1wire].
+    - [wire_keeps_head], [wire_keeps_fields] (HSD-F15): every text that
+      reads as a response to a HEAD keeps [WireHead], whatever its fields;
+      in particular one with the [Content-Length] of its GET and one with
+      [Transfer-Encoding: chunked], each without a body.
+    - [framings_h1], [head_known_h1] (HSD-F16): [Framings], and so
+      [HSRefuse.HeadKnown], give both duties; [head8k_not_wire]: [head8k]
+      is outside [H1wire].
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -44,25 +55,42 @@ Local Abbreviation len := List.length.
 
 
 (** ** The duty *)
-Definition H1 (t : list xev) : Prop :=
+Definition H1sem (t : list xev) : Prop :=
   forall g q, In g (gens t) -> nth_error (c_sent (fst (replay t))) (ri_group g) = Some q -> req_method q = s_HEAD -> rsp_body (ri_rsp g) = [].
+Definition AdmitSem (L : lvl) (z : zchoice) (cx : choice) c d t : Prop := AdmitZ L z cx c d t /\ H1sem t.
+(** HSD-F13, the wire: the text the server wrote for that response, as it
+    made it, ends where its own header section ends: no message body and
+    no trailer section after it (RFC 9112 section 6.3 item 1).  It is
+    read off the server's response instance alone ([ri_text] and the
+    fields of [ri_rsp]), not off what the client read, and it says nothing
+    of the responses after it. *)
+Definition WireHead (g : rinst) : Prop :=
+  RHead rstrict (ri_text g) (rsp_version (ri_rsp g)) (rsp_status (ri_rsp g)) (rsp_reason (ri_rsp g)) (rsp_fields (ri_rsp g)) [].
+Definition H1wire (t : list xev) : Prop :=
+  forall g q, In g (gens t) -> nth_error (c_sent (fst (replay t))) (ri_group g) = Some q -> req_method q = s_HEAD -> WireHead g.
+(** The user's H₁: both duties. *)
+Definition H1 (t : list xev) : Prop := H1sem t /\ H1wire t.
 Definition AdmitH1 (L : lvl) (z : zchoice) (cx : choice) c d t : Prop := AdmitZ L z cx c d t /\ H1 t.
 Lemma h1_base L z cx c d t : AdmitH1 L z cx c d t -> Base L c d t.
 Proof. intros ((B & _) & _). exact B. Qed.
 
 (** ** The witnesses of HSD-III-B are outside *)
-Lemma not_h1_by t g q : In g (gens t) -> nth_error (c_sent (fst (replay t))) (ri_group g) = Some q -> req_method q = s_HEAD -> rsp_body (ri_rsp g) <> [] -> ~ H1 t.
+Lemma not_sem_by t g q : In g (gens t) -> nth_error (c_sent (fst (replay t))) (ri_group g) = Some q -> req_method q = s_HEAD -> rsp_body (ri_rsp g) <> [] -> ~ H1sem t.
 Proof. intros I N M B H. exact (B (H g q I N M)). Qed.
-Theorem head8_not_h1 : ~ H1 head8.
-Proof. apply (not_h1_by _ g8 head_q); [vm_compute; now left|vm_compute; reflexivity|reflexivity|vm_compute; discriminate]. Qed.
-Theorem head8c_not_h1 : ~ H1 head8c.
-Proof. apply (not_h1_by _ gc head_q); [vm_compute; now left|vm_compute; reflexivity|reflexivity|vm_compute; discriminate]. Qed.
-Theorem head8w_not_h1 : ~ H1 head8w.
-Proof. apply (not_h1_by _ g8 head_q); [vm_compute; now left|vm_compute; reflexivity|reflexivity|vm_compute; discriminate]. Qed.
+Theorem head8_not_h1 : ~ H1sem head8.
+Proof. apply (not_sem_by _ g8 head_q); [vm_compute; now left|vm_compute; reflexivity|reflexivity|vm_compute; discriminate]. Qed.
+Theorem head8c_not_h1 : ~ H1sem head8c.
+Proof. apply (not_sem_by _ gc head_q); [vm_compute; now left|vm_compute; reflexivity|reflexivity|vm_compute; discriminate]. Qed.
+Theorem head8w_not_h1 : ~ H1sem head8w.
+Proof. apply (not_sem_by _ g8 head_q); [vm_compute; now left|vm_compute; reflexivity|reflexivity|vm_compute; discriminate]. Qed.
 
 (** ** The idle 408 keeps it *)
-Theorem stray_h1 : H1 stray_.
+Theorem stray_sem : H1sem stray_.
 Proof. intros g q I N M. vm_compute in I. destruct I as [<-|[]]. vm_compute in N. injection N as <-. vm_compute in M. discriminate M. Qed.
+Theorem stray_wire : H1wire stray_.
+Proof. intros g q I N M. vm_compute in I. destruct I as [<-|[]]. vm_compute in N. injection N as <-. vm_compute in M. discriminate M. Qed.
+Theorem stray_h1 : H1 stray_.
+Proof. split; [exact stray_sem|exact stray_wire]. Qed.
 Theorem h1_lax_counter L z : z <> ZNone -> exists c d t, AdmitH1 L z Lax c d t /\ D c d t.
 Proof.
   intros Nz. exists cl2, origin_idle, stray_. split; [split; [apply (proj2 (stray_zadmit _ _ _)); auto|exact stray_h1]|exact stray_desync1].
@@ -120,8 +148,12 @@ Proof.
   assert (T : TraceRfc cl_should origin_late head8z) by (split; [exact no_limits_ok|split; [exact head8z_xrun|exact head8z_refusal]]).
   destruct L; [exact T|split; [exact T|split; exact I]].
 Qed.
-Theorem head8z_h1 : H1 head8z.
+Theorem head8z_sem : H1sem head8z.
 Proof. intros g q I _ _. vm_compute in I. destruct I as [<-|[]]. reflexivity. Qed.
+Theorem head8z_wire : H1wire head8z.
+Proof. intros g q I _ _. vm_compute in I. destruct I as [<-|[]]. unfold WireHead. apply (rhead_exec_sound rstrict 200). vm_compute. reflexivity. Qed.
+Theorem head8z_h1 : H1 head8z.
+Proof. split; [exact head8z_sem|exact head8z_wire]. Qed.
 Theorem head8z_not_framings : ~ Framings (fst (replay head8z)) (snd (replay head8z)).
 Proof. intros F. specialize (F 0 (Refused 408 as_get) as_get head_q). vm_compute in F. specialize (F eq_refl eq_refl eq_refl). discriminate F. Qed.
 Theorem head8z_fine : Core (Wire head8z) /\ ~ Desync (deeds1 head8z).
@@ -153,7 +185,7 @@ Proof. intros (minor & st & rs & fs & h & _ & _ & _ & _ & _ & N & _). vm_compute
     of the content as the client's (HEAD or not), no response to a HEAD
     has content: [Framings] is stronger than H₁ ([h1_not_framings] is the
     other direction failing). *)
-Theorem framings_h1 c d t b : XRun c d t b -> Framings (fst b) (snd b) -> H1 t.
+Theorem framings_sem c d t b : XRun c d t b -> Framings (fst b) (snd b) -> H1sem t.
 Proof.
   intros R F g q I N M. rewrite <- (xrun_state _ _ _ _ R) in N. destruct b as [k s]. cbn [fst snd] in *.
   destruct (asked_text c d t k s g q R F I N) as [(h & U)|C]; rewrite M in *; [exact (head_octets_empty _ _ _ _ U)|destruct (head_close_none _ _ _ C)].
@@ -165,15 +197,15 @@ Qed.
     coding is taken off; the chunked framing of zero chunks carries none.
     [head8k] is [head8] where the 408 is framed for a GET with
     [Transfer-Encoding: chunked] and no chunk: its content is empty, so
-    it keeps [H1] ([head8k_h1]), but its message body is the five octets
+    it keeps [H1sem] ([head8k_sem]), but its message body is the five octets
     of the last chunk.  The client reads the 408 against its HEAD and
     takes the header section for the whole response (RFC 9112 section 6.3
     item 1), so the last chunk is left over: a frozen desync
     ([head8k_desync1], [DM_short]), admitted by every reading of
     HSD-III-A with H₁ ([head8k_admit]).  So H₁ read on the content does
-    not settle S₂ for the better: [h1_content_counter].  What it does not
+    not settle S₂ for the better: [sem_counter].  What it does not
     reach is RFC 9112 section 6: "Responses to the HEAD request method
-    never include a message body" ([H1b] below, on the message body). *)
+    never include a message body" ([H1wire] below, on the message body). *)
 Definition tk : bytes := lines [B "HTTP/1.1 408 Request Timeout"; B "Transfer-Encoding: chunked"; []] ++ lines [B "0"; []].
 Definition rk : response := mkResponse (1, 1) 408 (B "Request Timeout") [(B "Transfer-Encoding", B "chunked")] [] [].
 Definition zk : nat := len tk - 5.
@@ -222,7 +254,7 @@ Proof.
   assert (T : TraceRfc cl_should origin_late head8k) by (split; [exact no_limits_ok|split; [exact head8k_xrun|exact head8k_refusal]]).
   destruct L; [exact T|split; [exact T|split; exact I]].
 Qed.
-Theorem head8k_h1 : H1 head8k.
+Theorem head8k_sem : H1sem head8k.
 Proof. intros g q I _ _. vm_compute in I. destruct I as [<-|[]]. reflexivity. Qed.
 Lemma gk_framed : Framed gk.
 Proof. exists as_get, CKeep. exact tk_text. Qed.
@@ -235,24 +267,64 @@ Proof.
 Qed.
 Theorem head8k_desync1 : D cl_should origin_late head8k.
 Proof. apply (proj2 (desync1_is _ _ _)). refine (desync_more _ _ _ head8k_desync). intros d0 H. left. exact H. Qed.
-Theorem head8k_admit L z cx : AdmitH1 L z cx cl_should origin_late head8k.
+Theorem head8k_admit L z cx : AdmitSem L z cx cl_should origin_late head8k.
 Proof.
-  split; [|exact head8k_h1]. split; [apply head8k_trace|split].
+  split; [|exact head8k_sem]. split; [apply head8k_trace|split].
   - intros n e j _ (_ & (k & m & a & e' & md & b & N & _)). apply firstn_some in N. do 9 (destruct k as [|k]; [discriminate N|]). destruct k; discriminate N.
   - destruct cx; [exact I|]. unfold ClientStrict. vm_compute cview. repeat constructor; intros (i & r & a & z' & m & E & S & W); try discriminate E. vm_compute in W. discriminate W.
 Qed.
-(** One run, every reading of HSD-III-A, with H₁ on the content: NO. *)
-Theorem h1_content_counter : exists c d t, D c d t /\ (forall L z cx, AdmitH1 L z cx c d t).
-Proof. exists cl_should, origin_late, head8k. split; [exact head8k_desync1|exact head8k_admit]. Qed.
-
-(** ** H₁ on the message body *)
-(** The text of each response the server made for a HEAD is its header
-    section and nothing after it. *)
-Definition H1b (t : list xev) : Prop :=
-  forall g q, In g (gens t) -> nth_error (c_sent (fst (replay t))) (ri_group g) = Some q -> req_method q = s_HEAD ->
-  RHead rstrict (ri_text g) (rsp_version (ri_rsp g)) (rsp_status (ri_rsp g)) (rsp_reason (ri_rsp g)) (rsp_fields (ri_rsp g)) [].
-Theorem head8k_not_h1b : ~ H1b head8k.
+Theorem head8k_not_wire : ~ H1wire head8k.
 Proof.
   intros H. pose proof (H gk head_q ltac:(vm_compute; now left) ltac:(vm_compute; reflexivity) eq_refl) as Hh.
   destruct (rhead_exec_complete rstrict _ _ _ _ _ _ Hh (S (len tk))) as (f & E & _); [vm_compute; lia|]. vm_compute in E. discriminate E.
 Qed.
+(** One run, every reading of HSD-III-A, with H₁ on the content: NO. *)
+Theorem sem_counter : exists c d t, D c d t /\ (forall L z cx, AdmitSem L z cx c d t) /\ ~ H1wire t.
+Proof. exists cl_should, origin_late, head8k. split; [exact head8k_desync1|split; [exact head8k_admit|exact head8k_not_wire]]. Qed.
+
+(** ** H₁ on the message body *)
+
+
+(** ** HSD-F15: the wire duty keeps every HEAD response the RFC allows *)
+(** Whatever its fields say -- a [Content-Length] of the GET it stands for,
+    a [Transfer-Encoding] (RFC 9112 section 6.1 allows both) -- a response
+    that reads as one to a HEAD ends with its header section. *)
+Lemma head_octets_wire rp u r k : RspOctets rp s_HEAD u r k -> RHead rp u (rsp_version r) (rsp_status r) (rsp_reason r) (rsp_fields r) [].
+Proof.
+  intros U. pose proof (proj2 (U false) []) as R. rewrite app_nil_r in R. inversion R as [x maj minor st rs fs x1 body tr x' c0 c H M Bd C]; subst. cbn [rsp_version rsp_status rsp_reason rsp_fields].
+  inversion Bd; subst; try exact H; exfalso; repeat match goal with X : no_body _ _ = false |- _ => vm_compute in X; discriminate X | X : tunnel _ _ = true |- _ => vm_compute in X; discriminate X end.
+Qed.
+Theorem wire_keeps_head g k : RspOctets rstrict s_HEAD (ri_text g) (ri_rsp g) k -> WireHead g.
+Proof. exact (head_octets_wire _ _ _ _). Qed.
+(** Two instances: a HEAD response with the [Content-Length] of its GET,
+    and one with [Transfer-Encoding: chunked], each with no body. *)
+Definition hcl_t : bytes := lines [B "HTTP/1.1 200 OK"; B "Content-Length: 35"; []].
+Definition hcl_r : response := mkResponse (1, 1) 200 (B "OK") [(B "Content-Length", B "35")] [] [].
+Definition hte_t : bytes := lines [B "HTTP/1.1 200 OK"; B "Transfer-Encoding: chunked"; []].
+Definition hte_r : response := mkResponse (1, 1) 200 (B "OK") [(B "Transfer-Encoding", B "chunked")] [] [].
+Lemma hcl_octets : RspOctets rstrict s_HEAD hcl_t hcl_r CKeep.
+Proof. pose proof (resp_exec_sound rstrict false 200 s_HEAD hcl_t hcl_r [] CKeep ltac:(vm_compute; reflexivity)) as R. destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W. Qed.
+Lemma hte_octets : RspOctets rstrict s_HEAD hte_t hte_r CKeep.
+Proof. pose proof (resp_exec_sound rstrict false 200 s_HEAD hte_t hte_r [] CKeep ltac:(vm_compute; reflexivity)) as R. destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W. Qed.
+Theorem wire_keeps_fields : WireHead (mkRinst 0 0 hcl_r hcl_t 0) /\ WireHead (mkRinst 0 0 hte_r hte_t 0) /\
+  field_values s_content_length (rsp_fields hcl_r) <> [] /\ field_values s_transfer_encoding (rsp_fields hte_r) <> [] /\
+  rsp_body hcl_r = [] /\ rsp_body hte_r = [].
+Proof.
+  split; [exact (wire_keeps_head (mkRinst 0 0 hcl_r hcl_t 0) _ hcl_octets)|]. split; [exact (wire_keeps_head (mkRinst 0 0 hte_r hte_t 0) _ hte_octets)|].
+  vm_compute. repeat split; discriminate.
+Qed.
+
+(** ** HSD-F16: [Framings] and [HeadKnown] give both duties *)
+Theorem framings_wire c d t b : XRun c d t b -> Framings (fst b) (snd b) -> H1wire t.
+Proof.
+  intros R F g q I N M. rewrite <- (xrun_state _ _ _ _ R) in N. destruct b as [k s]. cbn [fst snd] in *.
+  destruct (asked_text c d t k s g q R F I N) as [(h & U)|C]; rewrite M in *; [exact (wire_keeps_head _ _ U)|destruct (head_close_none _ _ _ C)].
+Qed.
+Theorem framings_h1 c d t b : XRun c d t b -> Framings (fst b) (snd b) -> H1 t.
+Proof. intros R F. split; [exact (framings_sem _ _ _ _ R F)|exact (framings_wire _ _ _ _ R F)]. Qed.
+Theorem head_known_h1 c d t b : XRun c d t b -> HSRefuse.HeadKnown (fst b) (snd b) -> H1 t.
+Proof. intros R Hk. apply (framings_h1 _ _ _ _ R). destruct b. exact (HSRefuse.conn_framings _ _ _ _ (xrun_jrun _ _ _ _ R) Hk). Qed.
+(** [head8k] keeps the semantic duty and breaks the wire one: H₁-sem does
+    not give H₁-wire. *)
+Theorem sem_not_wire : H1sem head8k /\ ~ H1wire head8k.
+Proof. split; [exact head8k_sem|exact head8k_not_wire]. Qed.
