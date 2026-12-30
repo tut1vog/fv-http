@@ -294,6 +294,6 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：源站还
 | IV1240 | `implementations/lifecycle/WireLen.v` | 按长度读的请求不需要总字节数的上限（IV-O600）；`wire_any`、`request_any` 对分块正文也成立（DELTA-O13） |
 | IV1241–IV1243 | `implementations/lifecycle/BodyCount.v` | 正文在哪里结束；正在读的请求（IV-O600） |
 | IV1244 | `NgxReadsAs.v`（DELTA 的 `origin_hand`） | 源站手里的请求，不带计数的条件 |
-| — | `WholeBefore.v` | 删除两个总字节数上限之前的执行域，包含关系与旧域上的安全推论（DELTA-F25） |
+| — | `WholeBefore.v` | 删除两个总字节数上限之前的执行域，包含关系与旧域上的安全推论（DELTA-F25）；响应长度的上限写进源站之前的整条链路，与现在的等价（DELTA-F28） |
 
 所有结果都封闭，没有 `Admitted`，没有公理。

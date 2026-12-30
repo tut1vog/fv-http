@@ -6,8 +6,10 @@
     The domains (DELTA71, DELTA-F22):
     - [old_domain_body], [old_step_run]: the executions of
       [ReuseAgree.Domain] are among these, state by state;
-    - [both_is_body]: and so are those of [BothRefuse], in which both
-      programs may refuse a request.
+    - [both_is_body]: each state that the pair of [BothRefuse] reaches, in
+      which both programs may refuse a request, is reached here.  This is of
+      reachable states only: [ChunkPass.Sent] is not claimed of
+      them.
 
     What holds:
     - [body_gave] (DELTA72): each response of the origin is one for the
@@ -88,8 +90,7 @@ Proof.
 Qed.
 Theorem old_domain_body j : Domain cd1 cd2 hostv Cl B j -> BodyDomain cd1 cd2 hostv Cl B (old_as j).
 Proof.
-  intros Do. pose proof Do as (J & Rc). split; [exact (old_pair_is_body _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J))|]. split; [exact (reach_sent _ (px_of _ _ _ _ _ _ J) Rc)|].
-  exact (gave_counted _ _ _ (lk_gave _ _ _ (link _ _ _ _ _ Ct1 Ct2 Nh Ex j Do))).
+  intros Do. pose proof Do as (J & Rc). split; [exact (old_pair_is_body _ _ _ _ _ _ (sized_joined _ _ _ _ _ _ J))|]. exact (reach_sent _ (px_of _ _ _ _ _ _ J) Rc).
 Qed.
 Lemma old_step_run j j' : jo_run (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) Cl B j -> jo_step (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2) Cl j j' -> jo_step NewP NewO Cl (old_as j) (old_as j').
 Proof.
@@ -137,7 +138,7 @@ Theorem body_response_head j u cs no x pp ca h : Dom j -> X.p_cs (jo_px j) = u :
 Proof. intros Do. exact (linked_head _ _ _ _ _ _ _ _ _ _ (lnk j Do)). Qed.
 Theorem body_request_agree j : Dom j -> length (D.s_lives (jo_or j)) <= length (asked (jo_px j)) /\ forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a.
 Proof.
-  intros (J & Sn & _). assert (H : forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a).
+  intros (J & Sn). assert (H : forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a).
   { intros n l E. exact (body_agree _ _ _ _ _ Ct1 Ct2 Nh j J Sn n l E (origin_whole _ _ (proj2 (body_roles _ _ _ _ _ j J)) _ (nth_error_In _ _ E))). }
   split; [|exact H]. destruct (Nat.le_gt_cases (length (D.s_lives (jo_or j))) (length (asked (jo_px j)))) as [L|L]; [exact L|]. destruct (nth_error (D.s_lives (jo_or j)) (length (asked (jo_px j)))) as [l|] eqn:E; [|apply nth_error_None in E; lia].
   destruct (H _ _ E) as (a & Ea & _). apply nth_error_Some in L || idtac. assert (X : nth_error (asked (jo_px j)) (length (asked (jo_px j))) <> None) by congruence. apply nth_error_Some in X. lia.

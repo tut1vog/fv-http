@@ -41,7 +41,7 @@ HS291 的运行依赖两处：一处是 HF 对 RFC 的过度近似，一处是 H
 | O51a | 任意 `limits` 是否过度近似 | 是，明确为过度近似（已批准）。基础关系不变。超限判断是外部契约 `LimitExceeded`，HF 只要求协议对象存在（`LimitsOk`） | RFC 9112 §3，RFC 9110 §5.4、§15.5.14、§15.5.15；`HFLimits.LimitExceeded`、`LimitsOk`、`no_limits_ok` |
 | O51b | 414 是否需要已观察到请求目标与超限证据 | 需要请求目标已开始到达、方法已确定（`Basis414`）。是否超限由服务器判断（`LimitExceeded`）。8000 字节是请求行的处理能力，不是 414 的必要条件，单独作为配置条件 `LineSupport` | `HFLimits.Basis414`、`TargetBegun`、`LineSupport` |
 | O51c | 413、414、431 是否分别需要证据 | 各自需要自己的对象，作为必要条件：431 要求请求行已完整、字段行已开始；413 要求请求行已完整（不要求头部完整，也不要求已看到定界字段）。超限本身登记为外部契约 | `HFLimits.Basis431`、`Basis413`、`basis_fixed` |
-| O51d | 方法未识别时，提前拒绝的正文与定界义务 | 方法已确定时，按这个方法定界（RFC 9112 §6.3 第 1 项，RFC 9110 §9.3.2）。方法未确定时，义务属于联合运行（已批准） | `HFLimits.RefusalEntry`、`refusal_source`、`rfc_limit_head`；联合条件 `HSRefuse.HeadKnown` |
+| O51d | 方法未识别时，提前拒绝的正文与定界义务 | 方法已确定时，按这个方法定界（RFC 9112 §6.3 第 1 项，RFC 9110 §9.3.2）。方法未确定时，义务属于联合运行（已批准）。**审计状态（2026-12-30，HSD-III-B）：用户裁决以 H₁ 为完整 RFC 合规域的主要解释**，即 §9.3.2 对实际 HEAD 请求的响应一律适用；服务器知识解释 H₀ 保留为平行研究域，`AnswersFor` 不改；H₁ 的形式化及其与 `HeadKnown` 的关系未证（[`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md)） | `HFLimits.RefusalEntry`、`refusal_source`、`rfc_limit_head`；联合条件 `HSRefuse.HeadKnown` |
 | O51e | `AnswersFor` 对方法未知的抽象是否充分 | 不充分，已修正（已批准） | `HFDuplex.MethodFixed`、`AnswersFor`；`HFLimits.rfc_answers` |
 | O51f | `Should` 等级能否代表相关义务已全部满足 | 本审查范围内只发现一条：请求行至少支持 8000 字节（RFC 9112 §3 RECOMMENDED），作为配置条件 `LineSupport`，不进入默认条件集合。原报告列出的 408 关闭义务引用错误，已撤回（HF-F103）。复核过、不缺的一条：§2.2「不符合文法的字节 SHOULD 回 400 并关闭」，见第 2.4 节 | `HFLimits.LineSupport` |
 | O51g | 维持、修正或明确过度近似 | 见下表 | |
