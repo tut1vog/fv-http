@@ -152,3 +152,27 @@
 | `HYHandoff.local_one` | 从生成前缀恢复请求头和策略结果 | XRun 同步调用 |
 | `HYHandoff.local_two` | 从生成前缀恢复解码字段段和决定 | WRun 单初始字段段 |
 | `HYHandoff.fork_one` | 两种续接共享决定，固定策略排除换源 | 首个 POST 和固定环境 |
+
+<!-- entry results-proved 1720 -->
+- 在同一执行上复核 H2 双 103 与最终响应、H1 消费和读取区间、H3 阻塞字段交付、重试、协商、408 与角色入口。见[联合报告](hf-y-joint.md)和[累计验收表](hf-y.md)。
+
+<!-- entry theorems-lines 3920 -->
+## HF-Y 联合执行
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYGroups.unique` | 每个响应组的首次生成及决定唯一 | 同一策略、环境、流与组号 |
+| `HYArchive.recover` | 恢复按序请求和未完成前缀 | 四队列接收执行 |
+| `HYSequence.rebuild_all` | 保留双向区间与实际归属 | 按序完成且重建满足旧步骤 |
+| `HYRelease.safe` | 声明有据并满足 Prompted | 单响应本地检查路径 |
+| `HYSignals.safe_retry` | 明确拒绝下保持未处理与新尝试身份 | 已送达的保证、处理记录与连接执行 |
+| `HYResume.bound` | 同字段块在新连接重发 | 拒绝后选择重发 |
+| `HYBlank.all_idle` | 任意联合空闲标记前没有未读输入 | 严格 H1 客户端 |
+| `HY408Joint.timed` | 生成和读取分开判断 | 修订七步执行 |
+| `HYGzip.separation` | 有效 gzip 加分块仍超出严格发送域 | 单个存储块 |
+| `HYRoles.direct` | 三种双端检查子域均可达 | 固定配置 |
+| `HYRoles.intermediaries` | 代理与跨版网关的双连接证据 | 固定程序与配置 |
+| `HYRows.audit` | 两流两端日志满足 completed_set | 同一静态压缩通信 |
+
+<!-- entry limitations-scope 3800 -->
+- [联合执行](hf-y-joint.md)区分角色检查子域、环境契约与未接入项。按序投影、同步应用回调、单动态字段段、单尝试日志和固定控制流的条件分别适用。通过这些检查不蕴含所有角色入口合规或来源正确。

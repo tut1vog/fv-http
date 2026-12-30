@@ -345,6 +345,18 @@
 | `theories/HYOrder.v` | 分块写出到 G4 和 G9 的对应 |
 | `theories/HYBoundary.v` | 实际完成与同前缀后缀唯一性 |
 | `theories/HYIdleStep.v` | 任意空闲标记到生成之间的未读输入恢复与零消费 Pass 对照 |
+| `theories/HYGroups.v` | H2 生成时刻、双 103 和最终响应各帧 |
+| `theories/HYArchive.v` | 从接收队列恢复有序提交和边界 |
+| `theories/HYComplete.v` | H1 双向读取、分次写出与合并写出的共同观察 |
+| `theories/HYSequence.v` | 有限组列重建为 G4 和 G9 的充分条件 |
+| `theories/HYRelease.v` | H3 编码器插入指令与阻塞后完整交付 |
+| `theories/HYSignals.v` | H2、H3 复位和关停的连接投影 |
+| `theories/HYResume.v` | 0-RTT 被拒绝和新连接上相同字段块的重发 |
+| `theories/HYRows.v` | 从双流提取两端 QPACK 日志与事务集合 |
+| `theories/HYRoles.v` | 角色检查、发送窗口和跨连接凭证有效期 |
+| `theories/HYBlank.v` | 任意联合空闲切点的空行排除 |
+| `theories/HY408Joint.v` | 空闲 408 的生成、使用及关闭义务 |
+| `theories/HYGzip.v` | 有效 gzip 与组合传输编码的严格发送对照 |
 | `theories/HYHandoff.v` | 直连同步回调、先收响应再写正文与生成策略绑定 |
 | `theories/HYJoint.v` | 按角色与版本索引双端检查、代理和网关见证 |
 | `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
