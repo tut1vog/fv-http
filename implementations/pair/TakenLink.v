@@ -117,6 +117,10 @@ Proof.
   - assert (R : X.prun cd1 (zs hostv) (px (h k))) by (exact (px_of _ _ _ _ _ _ (hist_run _ _ _ _ _ _ (wrun_joint c cd1 cd2 hostv h M H) k ltac:(lia)))). destruct (wrote_came _ _ _ _ _ _ _ _ _ _ _ R Sp W E I) as (v & V & L). exists v. split; [exact V|]. split; [exact L|].
     intros q ->. destruct (wrote_copy _ _ _ _ _ _ _ _ _ W E) as (v' & z & V' & Z & Y). rewrite V in V'. injection V' as <-. eauto.
 Qed.
+(** Written at any later moment, and it still counts for what it was made of:
+    so what is sent after a short write is not without its sources. *)
+Lemma real_later k m p u b y f q' : k <= m -> m <= M -> says (h m) (Written to_client (S p)) -> Account h k p u b y f -> In q' (srcs f) -> real_took h M tt p u tt (b + q').
+Proof. intros K L W A I. split; [exists m; auto|]. exists k, b, y, f, q'. split; [lia|auto]. Qed.
 End HISTORY.
 
 (** ** Beside the record *)

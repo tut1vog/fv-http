@@ -72,6 +72,10 @@ Proof.
   destruct (step_px _ _ _ _ _ _ (hi_step _ _ _ _ H k' ltac:(lia))) as [E|(Sp & _)]; [rewrite E; exists v1, r1; eauto 9|].
   destruct (lies_step _ _ _ _ _ _ _ _ (run_at k' ltac:(lia)) Sp Li1) as (v2 & r2 & Li2 & Ho2 & Be2 & (x2 & G2)). exists v2, r2. split; [exact Li2|]. split; [exact (in_resp_step _ _ _ _ _ _ Sp Ir1)|]. split; [auto|]. split; [congruence|]. exists (x1 ++ x2). rewrite G2, G1. symmetry. apply app_assoc.
 Qed.
+Lemma in_resp_later k j a : In_resp (X.p_n (px (h k))) j a -> forall k', k <= k' -> k' <= M -> In_resp (X.p_n (px (h k'))) j a.
+Proof.
+  intros Ir. induction 1 as [|k' L IH]; intros K'; [exact Ir|]. destruct (step_px _ _ _ _ _ _ (hi_step _ _ _ _ H k' ltac:(lia))) as [E|(Sp & _)]; [rewrite E; apply IH; lia|]. exact (in_resp_step _ _ _ _ _ _ Sp (IH ltac:(lia))).
+Qed.
 (** IV1341 *)
 Theorem account_row k p u b y f q : k <= M -> Account cd1 cd2 hostv h k p u b y f -> In q (srcs f) ->
   exists j m v r hd, Lies (px (h M)) j u m v r hd /\ In_resp (X.p_n (px (h M))) j p /\ Holds v r (b + q) /\ Read_by h k u v r hd b.

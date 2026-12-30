@@ -141,21 +141,21 @@ Proof.
     + exists r'. split; [apply snoc_at|]. split; [exact Bg|]. split; [|exists []; exact Nx]. intros a H. unfold Holds, rd_to in *. rewrite Op in H. rewrite Bg. destruct En as [-> | ->]; lia.
   - exists r. split; [exact E|]. split; [reflexivity|]. split; [|exists []; exact Nx]. intros a H. unfold Holds, rd_to in *. destruct (ends_at _ _ _ Al E) as (e & X). rewrite X in *. exact H.
 Qed.
-Lemma resp_step p p' : Pstep p p' -> (exists x, s_resp (p_n p') = s_resp (p_n p) ++ x) \/ exists E e e' x, s_resp (p_n p) = E ++ [e] /\ s_resp (p_n p') = E ++ [e'] /\ e_text e' = e_text e ++ x.
+Lemma resp_step p p' : Pstep p p' -> (exists x, s_resp (p_n p') = s_resp (p_n p) ++ x /\ length x <= 1) \/ exists E e e' x, s_resp (p_n p) = E ++ [e] /\ s_resp (p_n p') = E ++ [e'] /\ e_text e' = e_text e ++ x.
 Proof.
-  assert (An : forall h b u n n', answer h b u n n' -> exists x, s_resp n' = s_resp n ++ x) by (intros h b u n n' A; destruct A; cbn; eauto).
+  assert (An : forall h b u n n', answer h b u n n' -> exists x, s_resp n' = s_resp n ++ x /\ length x <= 1) by (intros h b u n n' A; destruct A; cbn; eexists; split; [reflexivity|cbn; lia]).
   assert (Pc : forall x u n n', piece x u n n' -> exists E e e' z, s_resp n = E ++ [e] /\ s_resp n' = E ++ [e'] /\ e_text e' = e_text e ++ z) by (intros x u n n' A; destruct A; cbn; do 4 eexists; split; [reflexivity|split; reflexivity]).
-  intros S. destruct S; cbn [p_n]; try (left; exists []; symmetry; apply app_nil_r);
+  intros S. destruct S; cbn [p_n]; try (left; exists []; split; [symmetry; apply app_nil_r|cbn; lia]);
     try (match goal with O : own _ _ |- _ => destruct O as (h0 & b0 & m0 & r0 & A & _); left; exact (An _ _ _ _ _ A) end).
-  - left. match goal with O : side _ _ _ |- _ => destruct O; cbn [s_resp]; eauto; exists []; symmetry; apply app_nil_r end.
+  - left. match goal with O : side _ _ _ |- _ => destruct O; cbn [s_resp]; first [exists []; split; [symmetry; apply app_nil_r|cbn; lia]|eexists; split; [reflexivity|cbn; lia]] end.
   - left. eapply An. eassumption.
-  - cbv zeta in H1. destruct (over f'); [right; exact (Pc _ _ _ _ H1)|]. destruct H1 as [(_ & ->)|(_ & P)]; [left; exists []; symmetry; apply app_nil_r|right; exact (Pc _ _ _ _ P)].
+  - cbv zeta in H1. destruct (over f'); [right; exact (Pc _ _ _ _ H1)|]. destruct H1 as [(_ & ->)|(_ & P)]; [left; exists []; split; [symmetry; apply app_nil_r|cbn; lia]|right; exact (Pc _ _ _ _ P)].
   - right. exact (Pc _ _ _ _ H1).
   - right. exact (Pc _ _ _ _ H0).
 Qed.
 Lemma in_resp_step p p' j a : Pstep p p' -> In_resp (p_n p) j a -> In_resp (p_n p') j a.
 Proof.
-  unfold In_resp. intros S (L & B). destruct (resp_step _ _ S) as [(x & ->)|(E & e & e' & x & Q & -> & T)].
+  unfold In_resp. intros S (L & B). destruct (resp_step _ _ S) as [(x & -> & _)|(E & e & e' & x & Q & -> & T)].
   - rewrite length_app, !upto_more by lia. split; [lia|exact B].
   - rewrite Q in *. rewrite length_app in *. cbn [length] in *. split; [exact L|]. destruct (Nat.eq_dec j (length E)) as [->|Ne]; [|rewrite !upto_more in * by lia; exact B].
     rewrite (upto_next _ _ e (snoc_at _ _)) in B. rewrite (upto_next _ _ e' (snoc_at _ _)), T, length_app. rewrite !upto_more in * by lia. lia.
