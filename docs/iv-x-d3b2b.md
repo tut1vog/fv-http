@@ -162,7 +162,7 @@ IV-O420a 没有被任何证明用到。它的作用是让模型覆盖真实执�
 <a id="iv851"></a>
 ## IV851–IV854：从执行到 HCC-X 的观察
 
-**IV851。** 使用冻结的 HCC-X v0.1（登记在 [`evidence/sd-ii-t/hccx-v01.json`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/evidence/sd-ii-t/hccx-v01.json)，冻结提交 `f94a0e32`）的 HTTP/1.1 实例 `XOneH1B`。观察的是 HAProxy 与 nginx 之间的一条连接。
+**IV851。** 使用冻结的 HCC-X v0.1（登记在 [`evidence/sd-ii-t/hccx-v01.json`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/evidence/sd-ii-t/hccx-v01.json)，冻结提交 `f94a0e32`）的 HTTP/1.1 实例 `XOneH1B`。观察的是 HAProxy 与 nginx 之间的一条连接。
 
 **IV852、IV853。** `HccXSeen.seen` 从状态直接计算观察。HAProxy 一侧只用它自己的消息、已写字节数与读到的响应；nginx 一侧只用它的请求对象、响应与关闭标志。两侧各自编号，没有用一侧的记录补另一侧。`HccXSeen.Views` 说明每一项内容来自哪里：消息文本、nginx 请求对象持有的请求、nginx 生成的响应、HAProxy 解析出的响应。具体执行中的内容满足这些条件，这是定理 `HccXRun.run_seen` 的一部分。
 

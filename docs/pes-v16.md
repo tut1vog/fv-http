@@ -257,7 +257,7 @@ NOT_COMPARABLE 只说明现在无法陈述这一蕴含，不表示两者互不�
 
 ## PES154：入口文档中 PES 安全声明的审查
 
-审查范围是 [`docs/entry/pes.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/entry/pes.md) 生成到 README、architecture、theorems、limitations、roadmap、theory-guide 中的全部 PES 片段，以及其他入口片段中提到 PES 的地方。所有声明按 PES149、PES150 核对。
+审查范围是 [`docs/entry/pes.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/entry/pes.md) 生成到 README、architecture、theorems、limitations、roadmap、theory-guide 中的全部 PES 片段，以及其他入口片段中提到 PES 的地方。所有声明按 PES149、PES150 核对。
 
 | 位置 | 原表述 | 处理 |
 | --- | --- | --- |

@@ -2,10 +2,10 @@
 
 退役的研究成果不再留在 HEAD。它们的报告、登记、证明和检查都在下面的锁定提交中，可以在那里完整复核。
 
-> 锁定提交：[`bf9a5d390552383c15e1d8270bc85e50ffab5d3d`](https://github.com/tut1vog/fv-http/tree/bf9a5d390552383c15e1d8270bc85e50ffab5d3d)
+> 锁定提交：[`f4c29c61d087354218a584bbc4d657cba691f0ff`](https://github.com/tut1vog/fv-http/tree/f4c29c61d087354218a584bbc4d657cba691f0ff)
 
 ```bash
-git worktree add ../fv-http-history bf9a5d390552383c15e1d8270bc85e50ffab5d3d
+git worktree add ../fv-http-history f4c29c61d087354218a584bbc4d657cba691f0ff
 cd ../fv-http-history && nix develop
 ```
 
@@ -15,8 +15,8 @@ HEAD 的证明注释里若出现 `docs/sd-ii-*.md`、`evidence/sd-ii*/` 或 `scr
 
 | 成果 | 退役内容 | 接替者 | 在锁定提交中的入口 |
 | --- | --- | --- | --- |
-| SD-II 历史候选（DCore、HCC v1、HCC-X v0.1 与 v0.2） | 全部阶段报告、登记、检查与测试 | SD 2.0 与 SD 2.1 | [入口条目](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/entry/sdii.md)、[SD-II-VI 报告](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/sd-ii-vi.md) |
-| 21 项历史违反的旧回归 | `UBaseline21.v` 固定的 35 个定理类型、登记与检查 | 47 项历史评价 [`sd2-x-a.md`](sd2-x-a.md) | [登记](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/evidence/sd-ii-vi/baseline21.json)、[定理类型](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/theories/UBaseline21.v) |
+| SD-II 历史候选（DCore、HCC v1、HCC-X v0.1 与 v0.2） | 全部阶段报告、登记、检查与测试 | SD 2.0 与 SD 2.1 | [入口条目](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/entry/sdii.md)、[SD-II-VI 报告](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-vi.md) |
+| 21 项历史违反的旧回归 | `UBaseline21.v` 固定的 35 个定理类型、登记与检查 | 47 项历史评价 [`sd2-x-a.md`](sd2-x-a.md) | [登记](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/evidence/sd-ii-vi/baseline21.json)、[定理类型](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/theories/UBaseline21.v) |
 
 规范、SD 2.x、nginx、HAProxy 与参考实现的证明仍然使用的 SD-II 理论文件留在 `theories/`。
 

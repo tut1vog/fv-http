@@ -161,7 +161,7 @@ HAProxy 转发一项的核对最完整：HF 的 18 项转发义务中，10 项�
 | HCC v1；`HSBoth.DomBoth` | **已否定**：有一条执行判为违反，其中最终响应的状态码是 042 | `HSLow.dom_both_viol` |
 | HCC v1；加上状态码范围的 `HSFinal.DomRange` | **OPEN**；上面的反例不在这个域内 | `HSRegress.low42_not_range` |
 | HCC-X v0.1；HTTP/1.1 单跳 | **已否定**：一条合规执行判为违反。SD-II 认定是定义过强，v0.2 候选已放宽 | `HSXHead.head_viol` |
-| HCC-X v0.2 | **OPEN**；候选尚未冻结 | [`sd-ii-vi.md`](https://github.com/tut1vog/fv-http/blob/bf9a5d390552383c15e1d8270bc85e50ffab5d3d/docs/sd-ii-vi.md) |
+| HCC-X v0.2 | **OPEN**；候选尚未冻结 | [`sd-ii-vi.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-vi.md) |
 | HCC-X v0.1；HTTP/2 到 HTTP/1.1，选择正确的抽象代理 | **已证**没有冲突，流重置与上游关闭时也成立 | `RTAbortObs.abort_consistent` |
 | 一般代理；HTTP/2 与 HTTP/3 的完整执行；重试、缓存、共享连接 | **OPEN** | — |
 
