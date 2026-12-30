@@ -329,6 +329,47 @@
 | `theories/HXMade3.v` | HFX135–HFX138（G10）：HTTP/3 响应为哪个请求生成；对 `CRun` 双向保守；连接上的事件不能确定来源；读取与来源分开 |
 | `theories/HXMade3Put.v` | HFX140–HFX142（G10）：可指定生成位置；满足 `Grounded` 的执行何时存在；满足 `Grounded` 时连接事件仍不能确定来源 |
 | `theories/HXMade3Ex.v` | HFX139（G10）：同一连接事件下，响应为本流请求、另一请求生成或没有来源 |
+| `theories/HFYLocal.v` | 单连接本地决定及后缀独立性 |
+| `theories/HFYConsume.v` | 接收队列、区间与复用 |
+| `theories/HFYUpload.v` | HTTP/1.1 增量请求发送和严格请求重建 |
+| `theories/HFYHead.v` | H1 头部决定及 H2 状态码投影 |
+| `theories/HFYWire2.v` | HTTP/2 实际生成位置和早答续接 |
+| `theories/HYBasis3.v` | H3 本地声明依据和终点 |
+| `theories/HYBlocked3.v` | 已收 FIN 后的解码和取消 |
+| `theories/HYReceive3.v` | 读取、核验与交付及旧域对应 |
+| `theories/HYBye.v` | GOAWAY 发送和读取 |
+| `theories/HYLane.v` | H3 请求流创建与发送 |
+| `theories/HYRetry.v` | 拒绝与重试实例 |
+| `theories/HYSettings.v` | 设置前缀与记忆预算 |
+| `theories/HYSend.v` | H1 客户端严格字节与 HS 发送域 |
+| `theories/HYChunk.v` | 分块响应、尾部与提前终止 |
+| `theories/HYOrder.v` | 分块写出到 G4 和 G9 的对应 |
+| `theories/HYBoundary.v` | 实际完成与同前缀后缀唯一性 |
+| `theories/HYIdleStep.v` | 任意空闲标记到生成之间的未读输入恢复与零消费 Pass 对照 |
+| `theories/HYGroups.v` | H2 生成时刻、双 103 和最终响应各帧 |
+| `theories/HYArchive.v` | 从接收队列恢复有序提交和边界 |
+| `theories/HYComplete.v` | H1 双向读取、分次写出与合并写出的共同观察 |
+| `theories/HYSequence.v` | 有限组列重建为 G4 和 G9 的充分条件 |
+| `theories/HYRelease.v` | H3 编码器插入指令与阻塞后完整交付 |
+| `theories/HYSignals.v` | H2、H3 复位和关停的连接投影 |
+| `theories/HYResume.v` | 0-RTT 被拒绝和新连接上相同字段块的重发 |
+| `theories/HYRows.v` | 从双流提取两端 QPACK 日志与事务集合 |
+| `theories/HYRoles.v` | 角色检查、发送窗口和跨连接凭证有效期 |
+| `theories/HYBlank.v` | 任意联合空闲切点的空行排除 |
+| `theories/HY408Joint.v` | 空闲 408 的生成、使用及关闭义务 |
+| `theories/HYGzip.v` | 有效 gzip 与组合传输编码的严格发送对照 |
+| `theories/HYHandoff.v` | 直连同步回调、先收响应再写正文与生成策略绑定 |
+| `theories/HYJoint.v` | 按角色与版本索引双端检查、代理和网关见证 |
+| `theories/HYDirect3.v` | HTTP/3 生成与 G10、QPACK、消息检查的桥接 |
+| `implementations/delta/HYFork.v` | IV949 的部分接收与区间保持 |
+| `theories/HYInterpret.v` | HSD-II、III-A 的 408 解释组合与修订执行 |
+| `implementations/models/joint/EarlyRun.v` | 早答后首个关闭或丢弃动作及接收重放 |
+| `theories/HYUse.v` | SD 2.1-A 实际使用与本地生成时刻的对应 |
+| `theories/HYStream3.v` | 双流生成来源与冻结 SD 观察的对照 |
+| `theories/HYIdle.v` | 记录空闲与生成响应的历史恢复 |
+| `theories/HYTimeout.v` | 修订的 GET、408 及字段契约 |
+| `theories/HY408Run.v` | 空闲响应的联合执行、间隔到达和本地解释 |
+| `theories/HY408Audit.v` | 408 解释准入与冻结使用判定 |
 | `theories/HXGrow.v` | HFX120–HFX122（G9）：响应逐步生成的执行 `IRun`；原执行可嵌入；与原执行的对应；写出不超过已生成 |
 | `theories/HXGrowStd.v` | HFX123（G9）：HF 的响应规则下，已开始的响应可以接任何等长的正文，或在以关闭结束时接任何正文 |
 | `theories/HXGrowFact.v` | HFX124–HFX127（G9）：只追加、身份唯一、三种结局、同一执行的不同未来、边界承诺与最终性 |
