@@ -30,7 +30,8 @@
       one condition, and it holds of each earlier state too.
 
     What is *not* so: the origin may not have read a settled request to its
-    end.  It may answer before that.  See [Settled].  No axiom. *)
+    end.  It may answer before that.  See [Settled], and [RoleEnds] for the
+    ends of a request at each role.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets.
 From FvNgxBridge Require ReqLineStep.
@@ -136,7 +137,7 @@ Qed.
 (** When the proxy is done with a response, nothing is behind it.  So the
     condition of [NgxProxy.PKeep] that no octet is unread holds by itself here,
     also after a response without a body, where the C code does not look
-    (docs/delta-ii-b.md, DELTA-O19). *)
+    ([NgxProxy.PLeave]): with this origin it drops nothing there. *)
 Theorem done_clean j u cs x cl : Domain j -> X.p_cs (jo_px j) = u :: cs -> X.p_tx (jo_px j) = Some x -> X.t_ph x = X.TDone 0 cl -> X.there u = [].
 Proof.
   intros Do Ec Et Ph. pose proof (stages _ _ _ Do Ec) as (T1 & T2 & T3 & _). destruct Do as (J & Rc). destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc) as ([G _ _ _] & Rd). unfold Reading in Rd. rewrite Ec in Rd. destruct Rd as [_ P _].

@@ -242,7 +242,7 @@ Lemma other_ok f : other_field f = true -> field_ok f = true. Proof. unfold othe
 Lemma fields_good r : resp_ok r -> Forall (fun f => field_ok f = true) (resp_fields r).
 Proof.
   intros [_ _ _ A B C]. rewrite forallb_forall in A, B, C. apply Forall_forall. intros f I. unfold resp_fields in I. rewrite !in_app_iff in I. cbn [In] in I.
-  destruct I as [I|[[<-|[]]|[I|[[<-|[]]|I]]]]; [exact (other_ok _ (A _ I))|apply dec_fine|exact (other_ok _ (B _ I))|destruct (r_keep r); vm_compute; reflexivity|exact (other_ok _ (C _ I))].
+  destruct I as [I|[I|[I|[[<-|[]]|I]]]]; [exact (other_ok _ (A _ I))|unfold len_field in I; destruct (no_body (r_code r)); [destruct I|destruct I as [<-|[]]; apply dec_fine]|exact (other_ok _ (B _ I))|destruct (r_keep r); vm_compute; reflexivity|exact (other_ok _ (C _ I))].
 Qed.
 (** What the proxy finds in the octets of a response of the origin, whatever
     comes behind. *)
@@ -271,19 +271,24 @@ Proof.
 Qed.
 Lemma others_decide fs : forallb other_field fs = true -> forall d gs, decide_all d (map zfl fs ++ gs) = decide_all d gs.
 Proof. induction fs as [|f fs IH]; intros H d gs; [reflexivity|]. cbn [forallb] in H. apply andb_true_iff in H as (H1 & H2). cbn [map app decide_all]. rewrite (other_decide _ _ H1). exact (IH H2 d gs). Qed.
-Theorem head_len r : resp_ok r -> Z.of_nat (length (r_body r)) < 2 ^ 63 -> exists c, decide_head (seen r) = Some (Deci (Some (Z.of_nat (length (r_body r)))) false c).
+(** A 204 or a 304 has no length; each other response has that of its body. *)
+Definition said (r : resp) : option Z := if no_body (r_code r) then None else Some (Z.of_nat (length (r_body r))).
+Theorem head_len r : resp_ok r -> Z.of_nat (length (r_body r)) < 2 ^ 63 -> exists c, decide_head (seen r) = Some (Deci (said r) false c).
 Proof.
-  intros [_ _ _ A B C] L. unfold decide_head, seen. cbn [uh_ver uh_fs]. change (1001 <? 1001) with false. unfold resp_fields. rewrite !map_app, (others_decide _ A). cbn [map app decide_all].
-  assert (D1 : decide_one (Deci None false false) (zfl (n_length, dec (length (r_body r)))) = Some (Deci (Some (Z.of_nat (length (r_body r)))) false false)).
-  { unfold decide_one. cbn [zfl fst snd]. change (PR.zl_eqb (HI.key (octz n_length, octz (dec (length (r_body r))))) (zs n_cl)) with true. rewrite (dec_read _ L). cbn [de_len de_chunked de_close orb]. replace (Z.of_nat (length (r_body r)) =? HP.NGX_ERROR) with false by (symmetry; apply Z.eqb_neq; unfold HP.NGX_ERROR; lia). reflexivity. }
-  rewrite D1, (others_decide _ B). cbn [decide_all].
-  assert (D2 : exists c, decide_one (Deci (Some (Z.of_nat (length (r_body r)))) false false) (zfl (n_connection, if r_keep r then v_keep else v_close)) = Some (Deci (Some (Z.of_nat (length (r_body r)))) false c)).
+  intros [_ _ _ A B C] L. unfold decide_head, seen. cbn [uh_ver uh_fs]. change (1001 <? 1001) with false. unfold resp_fields. rewrite !map_app, (others_decide _ A).
+  assert (D1 : forall gs, decide_all (Deci None false false) (map zfl (len_field r) ++ gs) = decide_all (Deci (said r) false false) gs).
+  { intros gs. unfold len_field, said. destruct (no_body (r_code r)); [reflexivity|]. cbn [map app decide_all]. unfold decide_one. cbn [zfl fst snd].
+    change (PR.zl_eqb (HI.key (octz n_length, octz (dec (length (r_body r))))) (zs n_cl)) with true. rewrite (dec_read _ L). cbn [de_len de_chunked de_close orb]. replace (Z.of_nat (length (r_body r)) =? HP.NGX_ERROR) with false by (symmetry; apply Z.eqb_neq; unfold HP.NGX_ERROR; lia). reflexivity. }
+  rewrite D1, (others_decide _ B). cbn [map app decide_all].
+  assert (D2 : exists c, decide_one (Deci (said r) false false) (zfl (n_connection, if r_keep r then v_keep else v_close)) = Some (Deci (said r) false c)).
   { unfold decide_one. cbn [zfl fst snd]. change (PR.zl_eqb (HI.key (octz n_connection, _)) (zs n_cl)) with false. change (PR.zl_eqb (HI.key (octz n_connection, _)) (zs n_te)) with false. change (PR.zl_eqb (HI.key (octz n_connection, _)) (zs n_co)) with true. eexists. reflexivity. }
-  destruct D2 as (c & ->). exists c. pose proof (others_decide _ C (Deci (Some (Z.of_nat (length (r_body r)))) false c) []) as Q. rewrite app_nil_r in Q. exact Q.
+  destruct D2 as (c & ->). exists c. pose proof (others_decide _ C (Deci (said r) false c) []) as Q. rewrite app_nil_r in Q. exact Q.
 Qed.
+Lemma bare_is c : (Z.of_nat c =? 204) || (Z.of_nat c =? 304) = no_body c.
+Proof. unfold no_body. f_equal; [destruct (Nat.eqb_spec c 204)|destruct (Nat.eqb_spec c 304)]; lia. Qed.
 (** The body that the proxy waits for has the length of the one that is there. *)
 Corollary frame_len m r d : resp_ok r -> Z.of_nat (length (r_body r)) < 2 ^ 63 -> decide_head (seen r) = Some d -> up_frame (is_head m) (uh_code (seen r)) d = FLen (zlen (resp_body m r)).
 Proof.
-  intros Ok L E. destruct (head_len r Ok L) as (c & E'). rewrite E' in E. injection E as <-. pose proof (ro_some _ Ok) as (N1 & N2). unfold up_frame, bare, resp_body, is_head, seen. cbn [uh_code de_chunked de_len].
-  replace (Z.of_nat (r_code r) =? 204) with false by lia. replace (Z.of_nat (r_code r) =? 304) with false by lia. destruct (bytes_eqb m s_HEAD); reflexivity.
+  intros Ok L E. destruct (head_len r Ok L) as (c & E'). rewrite E' in E. injection E as <-. unfold up_frame, bare, resp_body, is_head, seen, said. cbn [uh_code de_chunked de_len].
+  rewrite <- orb_assoc, bare_is. destruct (bytes_eqb m s_HEAD); [reflexivity|]. destruct (no_body (r_code r)); reflexivity.
 Qed.

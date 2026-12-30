@@ -45,7 +45,7 @@ Record Relays (r r' : O.resp) : Prop := mkRelays {
   rl_code : O.r_code r' = O.r_code r; rl_why : O.r_why r' = O.r_why r; rl_body : O.r_body r' = O.r_body r; rl_ok : O.resp_ok r';
   rl_fields : Forall (X.relayed (X.uh_fs (RH.seen r))) (O.r_pre r' ++ O.r_mid r' ++ O.r_post r') }.
 Definition down_of (r : O.resp) (pre mid post : list field) (keep : bool) : O.resp := O.Resp (O.r_code r) (O.r_why r) pre mid keep post (O.r_body r).
-Lemma relays_text r r' m : Relays r r' -> O.resp_body m r' = O.resp_body m r. Proof. intros [_ _ E _ _]. unfold O.resp_body. rewrite E. reflexivity. Qed.
+Lemma relays_text r r' m : Relays r r' -> O.resp_body m r' = O.resp_body m r. Proof. intros [C _ E _ _]. unfold O.resp_body. rewrite C, E. reflexivity. Qed.
 Lemma not_bytes a b : a <> b -> negb (bytes_eqb a b) = true.
 Proof. intros N. apply negb_true_iff. destruct (bytes_eqb a b) eqn:E; [apply bytes_eqb_eq in E; contradiction|reflexivity]. Qed.
 Lemma relayed_other r f : O.resp_ok r -> X.relayed (X.uh_fs (RH.seen r)) f -> O.other_field f = true.
@@ -60,10 +60,19 @@ Proof.
   intros Ok F. assert (A : forall g, In g (pre ++ mid ++ post) -> O.other_field g = true) by (rewrite Forall_forall in F; intros g I; exact (relayed_other _ _ Ok (F g I))).
   split; try reflexivity; [|exact F]. destruct Ok as [O1 O2 O3 _ _ _]. split; try assumption; cbn [down_of O.r_pre O.r_mid O.r_post]; apply forallb_forall; intros g I; apply A; rewrite !in_app_iff; auto.
 Qed.
-Lemma down_text r pre mid post keep : (Z.of_nat (length (O.r_body r)) < 2 ^ 63)%Z ->
-  X.down_head (RH.seen r) pre [(O.n_length, D.zoct (X.PR.dec (Z.of_nat (length (O.r_body r)))))] mid post keep = RH.resp_head (down_of r pre mid post keep).
+(** The length, if the response of the origin has one; for a 204 or a 304 the
+    proxy writes none either. *)
+Definition relayed_len (r : O.resp) : list field := match RH.said r with Some n => [(O.n_length, D.zoct (X.PR.dec n))] | None => [] end.
+Lemma down_code_of hd r ver c : X.down_code hd (X.uh_code (RH.seen r)) ver (X.Deci (RH.said r) false c) = (X.Plain, relayed_len r, false).
 Proof.
-  intros B. rewrite BridgeProxyRequest.dec_corr by (assert (2 ^ 63 < 10 ^ 64)%Z by (vm_compute; reflexivity); lia). rewrite zoct_zs. unfold X.down_head, RH.resp_head, head_text, down_of, O.resp_fields. cbn [RH.seen X.uh_line O.r_code O.r_why O.r_pre O.r_mid O.r_keep O.r_post O.r_body].
+  assert (E : X.bare hd (X.uh_code (RH.seen r)) = hd || O.no_body (O.r_code r)) by (unfold X.bare; cbn [RH.seen X.uh_code]; rewrite <- orb_assoc, RH.bare_is; reflexivity).
+  unfold X.down_code, relayed_len. rewrite E. cbn [X.de_len]. unfold RH.said. destruct (O.no_body (O.r_code r)); [rewrite orb_true_r|]; reflexivity.
+Qed.
+Lemma down_text r pre mid post keep : (Z.of_nat (length (O.r_body r)) < 2 ^ 63)%Z ->
+  X.down_head (RH.seen r) pre (relayed_len r) mid post keep = RH.resp_head (down_of r pre mid post keep).
+Proof.
+  intros B. assert (E : relayed_len r = O.len_field r). { unfold relayed_len, RH.said, O.len_field. destruct (O.no_body (O.r_code r)); [reflexivity|]. rewrite BridgeProxyRequest.dec_corr by (assert (2 ^ 63 < 10 ^ 64)%Z by (vm_compute; reflexivity); lia). rewrite zoct_zs. reflexivity. }
+  rewrite E. unfold X.down_head, RH.resp_head, head_text, down_of, O.resp_fields, O.len_field. cbn [RH.seen X.uh_line O.r_code O.r_why O.r_pre O.r_mid O.r_keep O.r_post O.r_body].
   rewrite RH.zoct_octz. repeat (cbn [app]; rewrite <- ?app_assoc). reflexivity.
 Qed.
 
@@ -167,7 +176,7 @@ Proof.
   - apply Still; [reflexivity|auto|]. intros u' cs' x' f c cl E1 E2 E3. destruct cs as [|v cs]; [destruct k; discriminate H0|]. rewrite set_head in E1. destruct k as [|k]; injection E1 as <- <-; [injection H0 as ->|]; do 3 eexists; repeat split; cbn; eauto.
   - apply Still; [reflexivity|auto|]. intros u' cs' x' f c cl _ [= <-] E3. discriminate E3.
   - (* PHead *) destruct (head_is E _ k u _ ca h d o m R F G P H eq_refl eq_refl H0 H3 H4 H5) as (-> & cs0 & g & a & q & r & Ec & Eg & Ea & Mq & Ok & Bd & Tx & -> & -> & Us). cbn [X.p_cs] in Ec. subst cs. clear H.
-    assert (Fr : f = X.FLen (RH.zlen (O.resp_body (req_method q) r))) by exact (RH.frame_len _ _ _ Ok Bd H3). clearbody f. subst f. destruct (RH.head_len r Ok Bd) as (c1 & Hd). rewrite Hd in H3. injection H3 as <-. unfold X.down_code in H7. cbn [X.de_len] in H7. injection H7 as <- <- <-.
+    assert (Fr : f = X.FLen (RH.zlen (O.resp_body (req_method q) r))) by exact (RH.frame_len _ _ _ Ok Bd H3). clearbody f. subst f. destruct (RH.head_len r Ok Bd) as (c1 & Hd). rewrite Hd in H3. injection H3 as <-. rewrite down_code_of in H7. injection H7 as <- <- <-.
     rewrite (down_text _ _ _ _ _ Bd) in H10. destruct (head_given _ _ _ _ H10) as (y & Er & Ty). subst y.
     pose proof (XL.fe_app _ _ _ Er) as Fe. eapply Two; [reflexivity| |].
     + intros i k m q0 r0 r' I. same_by M1 M2; [intros e X1; apply Fe; left; exact X1|]. intros t St u' cs' x' f0 c0 cl0 E1 _ _ L. exfalso. cbn [X.p_cs] in E1. rewrite set_head in E1. injection E1 as <- <-. cbn [X.reads X.u_rd] in L. rewrite length_app in L. cbn in L.
@@ -210,6 +219,7 @@ Proof.
     intros i k0 m0 q0 r0 r0' I (e & t & [B1 B2 (a & B3 & B3') B5 B6 B7 B8 B9]). cbn [X.p_n] in *. destruct (Nat.eq_dec i i0) as [->|Ni].
     + assert (e = e0) as -> by (destruct Fe0, B1; congruence). exists e1, t. split; auto; [apply V4; right; auto|exact (Ask _ _ _ B3 B3')|rewrite V3, app_nil_r; exact B7|split; [exact (proj1 B8)|rewrite V1; discriminate]|]. intros u' cs' x' f0 c0 cl0 _ E2. discriminate E2.
     + exists e, t. split; auto; [apply V4; left; auto|exact (Ask _ _ _ B3 B3')|]. intros u' cs' x' f0 c0 cl0 _ E2. discriminate E2.
+  - apply Still; [reflexivity|auto|discriminate].
   - apply Still; [reflexivity|auto|discriminate].
   - apply Still; [reflexivity|auto|discriminate].
   - apply Still; [reflexivity|auto|]. intros u' cs' x' f c cl E1 E2 E3. destruct cs as [|v cs]; [destruct k; discriminate H0|]. rewrite set_head in E1. destruct k as [|k]; injection E1 as <- <-; [injection H0 as ->|]; do 3 eexists; repeat split; cbn; eauto.
