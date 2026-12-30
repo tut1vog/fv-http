@@ -140,3 +140,15 @@
 
 <!-- entry results-proved 1718 -->
 - 空闲标记后即使再有零消费的 Pass，也可从全部到达恢复生成时输入（`HYIdleStep.at_generation`、`HYIdleStep.nonquiet`）。见[生成时重新取证](hf-y-entry.md)。
+
+<!-- entry results-proved 1719 -->
+- HTTP/1.1 客户端可以先接受 200，随后才写出正文。H1 和 H2 的同步回调若提前到解码之前，后续输入不能补足证据（`HYHandoff.reached`、`HYHandoff.premature`）。见[同步交接](hf-y-handoff.md)。
+
+<!-- entry theorems-lines 3919 -->
+## HTTP/1.1 与 HTTP/2 应用交接
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `HYHandoff.local_one` | 从生成前缀恢复请求头和策略结果 | XRun 同步调用 |
+| `HYHandoff.local_two` | 从生成前缀恢复解码字段段和决定 | WRun 单初始字段段 |
+| `HYHandoff.fork_one` | 两种续接共享决定，固定策略排除换源 | 首个 POST 和固定环境 |

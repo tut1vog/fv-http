@@ -1,13 +1,13 @@
 # HF-Y 累计验收
 
-[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。[声明报告](hf-y-done3.md)。[生命周期](hf-y-lifecycle.md)。[发送范围](hf-y-send.md)。[增量响应](hf-y-response.md)。[角色入口与累计检查](hf-y-entry.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
+[直连报告及复现](hf-y-i.md)。[H1 与 H2 报告](hf-y-h12.md)。[408 报告](hf-y-408.md)。[消费报告](hf-y-consume.md)。[分叉报告](hf-y-delta.md)。[声明报告](hf-y-done3.md)。[生命周期](hf-y-lifecycle.md)。[发送范围](hf-y-send.md)。[增量响应](hf-y-response.md)。[角色入口与累计检查](hf-y-entry.md)。[同步交接](hf-y-handoff.md)。表内 HYDirect3 为默认模块。已通过指所列子域有本地证明，合入仍依赖仓库 CI。
 
 |编号|实际命题与适用域|模块及限定名|正例与反例|显式假设或未解项|状态|
 |---|---|---|---|---|---|
 |HFY01|对任意 run 的每个帧恢复生成，对任意后续保持已知来源|HYDirect3.from_frame、HYDirect3.lookup_stays|distinct_groups、positions、recut、unknown_before|单连接请求流，HYJoint.equal_content 补 H1 同内容双实例，H2 多组身份待补|部分完成|
-|HFY02|任意 run 的 Make 等于本地策略输出|HYDirect3.actual|scheduled、processing_cases|固定环境，单初始字段段，HFYHead.project1、HFYWire2.reached2 已接，HYJoint.local_instances 验 H3 交接，H1/H2 交接待补|部分完成|
-|HFY03|同策略、环境、目标和可见历史的任意两次决定相等|HFYLocal.suffix_independent、HYDirect3.two_runs|continuations、processing_cases|另见 HFYHead.head_independent、HFYWire2.suffix2，H1 任意双端续接待补|部分完成|
-|HFY04|任意单字节续接均有独立但错源的执行|HYDirect3.independent_wrong|zero_cases、early_answer、processing_cases|两种 received 解释，HFYWire2.different2 已接，HYJoint.equal_content 验 H1 错源，未与 H1 早答统一|部分完成|
+|HFY02|任意 run 的 Make 等于本地策略输出|HYDirect3.actual|scheduled、processing_cases|固定环境，单初始字段段，HFYHead.project1、HFYWire2.reached2 已接，HYJoint.local_instances 验 H3 交接，HYHandoff.local_one、HYHandoff.local_two 限同步回调|部分完成|
+|HFY03|同策略、环境、目标和可见历史的任意两次决定相等|HFYLocal.suffix_independent、HYDirect3.two_runs|continuations、processing_cases|另见 HFYHead.head_independent、HFYWire2.suffix2，HYHandoff.reached 补任意第二字节的双端投影，旧 XcStart 含完整请求|部分完成|
+|HFY04|任意单字节续接均有独立但错源的执行|HYDirect3.independent_wrong|zero_cases、early_answer、processing_cases|两种 received 解释，HFYWire2.different2 已接，HYJoint.equal_content 验 H1 错源，HYHandoff.fork_one 补早答，未验证所有连接原因|部分完成|
 |HFY05|任意发送扩展保持字节与身份，完成重建严格请求|HFYUpload.stable、HFYUpload.complete_wire|fixed_fork、chunk_fork、terminal|单连接单槽，生成与写出同步|已通过|
 |HFY06|任意接收前缀四队列守恒，下一头部前已读尽|HFYConsume.balance、HFYConsume.before_next|alternatives、closed、chunk_received|严格单连接，尚无完整响应联合投影|部分完成|
 |HFY07|单组分块路径，接受推出已读尽与末块已写|HYChunk.facts、sealed、actual_read|alternatives、HYOrder.projected|生成与写同步，G4 对应限见证|部分完成|
