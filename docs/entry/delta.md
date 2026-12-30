@@ -18,6 +18,9 @@
 <!-- entry results-proved 1476 -->
 - DELTA-III-B（拒绝与错误响应的语义）：nginx 的代理与源站都可以拒绝请求，拒绝之后的错误响应、丢弃与关闭都在执行之内。双方对响应的编号、归属与边界的理解仍然一致（`RefusedReads.refused_agree`、`BothRefuse.both_agree`）；代理的拒绝不向源站泄露字节（`BothRefuse.wide_split`）。**源站会拒绝代理写出的合法请求**：`RefusedRun.refused_run` 中代理改写一行头部，使它越过双方相同的默认上限，源站返回 400，代理照常读完并转发。请求行的语法与版本则从不是原因（`RefusedReads.refused_shape`）。HTTP/0.9 形式的客户端请求只有代理一侧的结论。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-b.md`](delta-iii-b.md)。
 
+<!-- entry results-proved 1477 -->
+- DELTA-III-C（分块的请求正文）：nginx 源站与代理的模型都加入分块请求正文的完整生命周期：读取、等待、读完、丢弃、拒绝与中止。连接上的字节与正文内容分开记录，已到达的每个内容字节恰好是已处理、等待、已丢弃之一（`NgxBodies.content_conserved`）。nginx 接 nginx 时，代理把分块正文改写成定长，源站读到的正文就是客户端那条消息的内容（`ChunkPass.body_kept`），双方对请求的理解一致（`ChunkPass.body_agree`）；没有读完的正文不会产生上游请求（`NgxProxyChunk.unread_unsent`）。原来的执行逐状态包含在内（`ChunkPass.old_pair_is_body`）。新执行域上只有请求方向的一般定理。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-c.md`](delta-iii-c.md)。
+
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
 
@@ -31,25 +34,31 @@
 | 实现差分语义库 DELTA-III-A（DELTA41–DELTA50） | 完成，结果 B：长期目标是固定软件的默认配置下的全部真实执行；32 项限制的审计与分类；O19、O20、O21 关闭；源站的拒绝、204、304 进入模型。余下的部分登记为 DELTA-O31 至 DELTA-O36，其中拒绝、错误响应与客户端协议版本见 DELTA-III-B | `implementations/models/`、[`delta-iii-a.md`](delta-iii-a.md) |
 
 <!-- entry roadmap-done 2076 -->
-| 实现差分语义库 DELTA-III-B（DELTA51–DELTA60） | 完成，结果 B：两个角色的拒绝与错误响应接入同一个联合执行，联合拒绝有可达见证；O32、O36 关闭，O31 以否定的答案关闭，O34 的模型一侧关闭。余下的部分登记为 DELTA-O37、DELTA-O38；下一批 DELTA-III-C 处理分块的请求正文 | `implementations/models/`、[`delta-iii-b.md`](delta-iii-b.md) |
+| 实现差分语义库 DELTA-III-B（DELTA51–DELTA60） | 完成，结果 B：两个角色的拒绝与错误响应接入同一个联合执行，联合拒绝有可达见证；O32、O36 关闭，O31 以否定的答案关闭，O34 的模型一侧关闭。余下的部分登记为 DELTA-O37、DELTA-O38；分块的请求正文见 DELTA-III-C | `implementations/models/`、[`delta-iii-b.md`](delta-iii-b.md) |
+
+<!-- entry roadmap-done 2077 -->
+| 实现差分语义库 DELTA-III-C（DELTA61–DELTA70） | 完成，结果 A：分块的请求正文进入两个 nginx 角色的生命周期；内容位置的守恒；正文保持与请求方向的联合对应；正常、部分读取、拒绝与丢弃的见证。余下的部分登记为 DELTA-O39（响应方向与通信事实在新执行域上的陈述） | `implementations/models/`、[`delta-iii-c.md`](delta-iii-c.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
 
 <!-- entry limitations-scope 3501 -->
-| 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含分块响应（204、304 与错误响应见 DELTA-III-A 一行）；nginx 代理不含分块的请求正文、101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）。这一阶段的通信事实不含时刻；nginx 接 nginx 的完整事实见 DELTA-II-C 一行，HAProxy 接 nginx 没有做。清单见 [`delta-i.md`](delta-i.md) 第七节 |
+| 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含分块响应（204、304 与错误响应见 DELTA-III-A 一行）；nginx 代理不含 101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）。这一阶段的通信事实不含时刻；nginx 接 nginx 的完整事实见 DELTA-II-C 一行，HAProxy 接 nginx 没有做。清单见 [`delta-i.md`](delta-i.md) 第七节 |
 
 <!-- entry limitations-scope 3502 -->
-| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限是前提（DELTA-O13）；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
+| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文，分块的请求正文见 DELTA-III-C 一行；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限是前提（DELTA-O13）；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
 
 <!-- entry limitations-scope 3503 -->
 | nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求，两者的区分见 DELTA-III-A 一行；写出的响应是否到达客户端，本阶段没有模型，IV-XV 只在限定域内补上（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
 
 <!-- entry limitations-scope 3504 -->
-| 默认配置的建模范围（DELTA-III-A） | 目标是覆盖默认配置下的全部真实执行，现在没有达到。没有完成的主要各项：分块的请求正文（DELTA-O33）、多条客户端连接与连接池（DELTA-O35）、任意字节的客户端（DELTA-O14）、多条上游连接（DELTA-O9）。拒绝与错误响应见 DELTA-III-B 一行。标为源码限制的各项只有阅读依据。清单见 [`delta-iii-a.md`](delta-iii-a.md) 第三节 |
+| 默认配置的建模范围（DELTA-III-A） | 目标是覆盖默认配置下的全部真实执行，现在没有达到。没有完成的主要各项：多条客户端连接与连接池（DELTA-O35）、任意字节的客户端（DELTA-O14）、多条上游连接（DELTA-O9）。拒绝与错误响应见 DELTA-III-B 一行，分块的请求正文见 DELTA-III-C 一行。标为源码限制的各项只有阅读依据。清单见 [`delta-iii-a.md`](delta-iii-a.md) 第三节 |
 
 <!-- entry limitations-scope 3506 -->
 | 拒绝与错误响应（DELTA-III-B） | 模型允许一次拒绝，不表示程序在那里会拒绝：十条规则中三条依赖函数合同，一条为覆盖而放宽，其余多数只有阅读依据；除 `RfLine`（不可达）与 `RfBig`（可达）外，各条在联合执行中是否可达没有决定（DELTA-O37）。客户端用 HTTP/0.9 形式提出的请求，与源站的联合对应没有证明（DELTA-O38）。没有证明错误响应一定会给出。没有 HTTP/2、HTTP/3 只对固定的 nginx 构建成立。清单见 [`delta-iii-b.md`](delta-iii-b.md) 第二、八、九节 |
+
+<!-- entry limitations-scope 3507 -->
+| 分块的请求正文（DELTA-III-C） | 一般定理只有请求方向；响应方向、事务结算、因果与通信事实还没有在含分块正文的联合执行上陈述（DELTA-O39）。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14），字节总数有上限（DELTA-O13）。413 与 400 的条件是对源码的阅读，模型说的是允许，不是必然。限于默认的 `client_max_body_size` 与 `proxy_request_buffering`。没有证明正文最终会读完。与客户端原始正文相同（`ChunkPass.body_kept`）还要求客户端发出的是一串严格文法下的消息；双方一致（`ChunkPass.body_agree`）不要求。以 SD 2.0 为基线，到它的映射不含分块正文；响应的来源取自模型中当前处理的请求，是使用映射的前提。清单见 [`delta-iii-c.md`](delta-iii-c.md) 第五、八、九节 |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -72,6 +81,9 @@
 <!-- entry architecture-relations 7093 -->
 | 都可以拒绝的 nginx 代理 ↔ nginx 源站（DELTA-III-B） | 一般定理，任意可达的联合状态；客户端用 HTTP/0.9 形式的请求除外 | `BothRefuse.wide_split`、`BothRefuse.both_agree`、`BothRefuse.both_placed`、`RefusedReads.refused_agree`、`RefusedLook.joint_look`；见证 `RefusedRun.refused_run`、`RefusedRun.refused_run_agrees` | 建立在 DELTA-III-A 的归结定理之上，见 [`delta-iii-b.md`](delta-iii-b.md) |
 
+<!-- entry architecture-relations 7094 -->
+| 客户端的分块正文 ↔ nginx 代理的上游请求 ↔ nginx 源站读到的正文（DELTA-III-C） | 一般定理，任意可达的联合状态，请求方向；限于送往上游的、带版本的请求 | `ChunkPass.body_made`、`ChunkPass.body_agree`、`ChunkPass.body_kept`、`ChunkPass.old_pair_is_body`、`ChunkReads.places`；见证 `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits`、`ChunkRun.half_proxy` | 两个角色的客户端一侧共用同一组步骤，见 [`delta-iii-c.md`](delta-iii-c.md) |
+
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
 
@@ -90,6 +102,9 @@
 <!-- entry guide-concepts 6026 -->
 | 拒绝 | [`delta-iii-b.md`](delta-iii-b.md) | 请求的一种正常结果。被拒绝的请求有实例，没有终点；解析器看过的字节不等于取用的字节。模型允许的拒绝与程序会做出的拒绝要分开说 |
 
+<!-- entry guide-concepts 6027 -->
+| 内容位置 | [`delta-iii-c.md`](delta-iii-c.md) | 正文的每个内容字节在连接上的位置。承载正文的字节含块大小与行尾，不是正文；转发可以改变编码，保持的是内容。守恒按内容位置计数，没有到达的内容不计入任何一类 |
+
 <!-- entry guide-paths 8430 -->
 - [`delta-i.md`](delta-i.md)：独立的实现差分语义库。先读第一节的范围与第三节的差分清单，再读第六节与 IV 的对应。代码先读 `implementations/models/common/Compose.v` 的端口与 `jo_step`，再读 `implementations/models/nginx/NgxOrigin.v`、`implementations/models/haproxy/HapProxy.v` 开头的说明与步骤，最后读 `implementations/models/joint/JointCorr.v`。
 
@@ -107,6 +122,9 @@
 
 <!-- entry guide-paths 8435 -->
 - [`delta-iii-b.md`](delta-iii-b.md)：拒绝与错误响应。先读第二节的规则登记表与第六节的见证，再读第七节。代码先读 `implementations/models/nginx/NgxRefuse.v` 的 `refuses` 与 `implementations/models/nginx-proxy/NgxProxyWide.v` 的 `pwide`，再读 `implementations/models/joint/RefusedReads.v` 与 `BothRefuse.v` 开头的说明，最后读 `RefusedRun.v` 的 `Ready`、`Relayed`。
+
+<!-- entry guide-paths 8436 -->
+- [`delta-iii-c.md`](delta-iii-c.md)：分块的请求正文。先读第二节的两种字节与第三节的守恒，再读第五节的条件。代码先读 `implementations/models/nginx/NgxContent.v` 与 `implementations/models/nginx/NgxChunk.v` 开头的说明与 `chunk`，再读 `implementations/models/nginx/NgxBodies.v` 的 `content_conserved`，最后读 `implementations/models/joint/ChunkPass.v` 与 `ChunkRun.v`。
 
 <!-- entry theorems-lines 3625 -->
 
@@ -229,3 +247,24 @@
 | `NgxLook.refusal_looks`、`RefusedLook.open_look`、`RefusedLook.joint_look` | 拒绝那一步里解析器看到了哪里，以及它是代理哪个请求的哪一段 | 后一条在 `ReuseAgree.Domain` 内 |
 | `RefusedLook.nine_ends`、`RefusedReads.origin_not_nine` | HTTP/0.9 形式的请求的终点；代理写出的请求不会被读成这种形式 | 前者无另外条件 |
 | `NgxProxyVersions.proxy_refuses`、`NgxProxyVersions.proxy_nine`、`NgxProxyVersions.proxy_ten`、`NgxProxyVersions.proxy_ten_kept` | 代理的拒绝、HTTP/0.9 形式与 HTTP/1.0 的见证 | 具体执行，单个角色 |
+
+<!-- entry theorems-lines 3631 -->
+
+## 实现差分语义库 DELTA-III-C（DELTA61–DELTA70）
+
+见 [`delta-iii-c.md`](delta-iii-c.md)。函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；源站的函数合同；上游名不为空 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；代理的函数合同；客户端的字节是严格文法下的一串消息；数的上限 |
+| `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
+| `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
+| `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
+| `NgxBodies.completed_none_pending`、`NgxBodies.content_whole`、`NgxBodies.abandoned_stays_pending`、`NgxBodies.content_bounded` | 读完则没有等待；程序持有的就是全部内容；停止之后等待的内容不再被取用；内容不超过 1 MiB | 同上 |
+| `NgxContent.content_at`、`NgxContent.reads_star`、`NgxContent.received_split` | 内容与它在连接上的位置；读取循环取到的恰好是越过的内容 | 只涉及字节 |
+| `NgxWire.wire_end`、`NgxWire.grammar_end` | 逐字节解码的结束与内容，就是整段解析与文法的结束与内容 | nginx 的数的上限；后一条排除块中单独的 CR |
+| `ChunkReads.places` | 角色读完的第 $n$ 个请求就是对端第 $n$ 条消息，边界与内容相同 | 对端的字节是合法请求串的前面一段；函数合同；数的上限 |
+| `NgxChunk.body_old`、`NgxProxyChunk.old_is_body`、`ChunkPass.old_pair_is_body` | 原来的执行都在新的执行中，状态相同 | 无另外条件 |
+| `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits` | 分块进、定长出、应答返回的完整通信，满足上面各定理的条件 | 具体执行 |
+| `ChunkRun.half_proxy`、`NgxChunkNormal.chunk_normal`、`NgxChunkNormal.chunk_partial`、`NgxChunkNormal.chunk_refused`、`NgxChunkNormal.chunk_discarded` | 中途放弃、读完、部分读取、拒绝、丢弃的见证 | 具体执行，单个角色 |
