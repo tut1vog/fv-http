@@ -30,16 +30,15 @@ IV-XIII 证明的是其中一个子集 $\mathcal E_0$。安全结论不预设一
 | 角色 | 前端代理 | 源站 |
 | 构建 | `make TARGET=linux-glibc`，不加其他选项 | `./configure && make`，不加其他选项 |
 | 构建带来的范围 | 默认清单（`Makefile:424`）没有 `USE_OPENSSL`、`USE_QUIC` | `auto/options:64-66`：`HTTP_SSL=NO`、`HTTP_V2=NO`、`HTTP_V3=NO` |
-| 环境 | Linux，glibc，TCP；两个程序都在正常运行期间，不含重载与退出 | 同左 |
+| 环境 | Linux，glibc，TCP；两个程序都在正常运行期间，不含重载与退出。这是覆盖边界（COV-44），不是默认配置排除了这些行为 | 同左 |
 
 配置分三层：
 
 | 层 | HAProxy | nginx |
 | --- | --- | --- |
 | 一，软件默认值 | 下表 | 自带的 `conf/nginx.conf` 与其余指令的默认值 |
-| 二，必要部署配置 | `mode http`；一个 `frontend`，`bind` 一个明文 TCP 端口；一个 `backend`，一个 `server` 指向 nginx | **没有**：自带的文件已监听 80 端口并提供 `html/` 下的文件 |
+| 二，必要部署配置 | `mode http`；一个 `frontend`，`bind` 一个明文 TCP 端口；一个 `backend`，一个 `server` 指向 nginx；`timeout connect`、`timeout client`、`timeout server`（不写也能启动，只有警告，`proxy.c:2614`；用户裁定为必要配置，[IV1025](#iv1025)） | **没有**：自带的文件已监听 80 端口并提供 `html/` 下的文件 |
 | 三，额外配置 | 没有 | 没有 |
-| 待定 | `timeout connect/client/server`：不写也能启动，只有警告（`proxy.c:2614`） | — |
 
 - HAProxy 没有自带的默认配置文件，`mode` 的默认值又是 `tcp`（`proxy.c:1805`），所以第二层不可能为空。
 - `html/` 下有哪些文件是内容，不是配置，不作限制。
@@ -152,7 +151,7 @@ IV-XIII 证明的是其中一个子集 $\mathcal E_0$。安全结论不预设一
 | COV-41 | 一条连接上的总字节数不超过约 $2^{63}$ | 显式：`sc_short` | 形式上是 | ENV |
 | COV-42 | 收到的字节是写出字节的前缀 | 显式：IV-O389、IV-O403 | — | ENV：TCP |
 | COV-43 | 两跳共用解释目标的参数（IV-O405） | 显式：`cx` | — | ENV |
-| COV-44 | 内存分配不失败；运行期间不重载、不退出 | 隐式：没有步骤 | 是 | ENV；分配失败引起的 500 与关闭并入 COV-09、COV-21 |
+| COV-44 | 内存分配不失败；运行期间不重载、不退出 | 隐式：没有步骤 | 是 | ENV，作为覆盖边界登记：默认配置下这些行为可以发生，当前结论不包括它们；分配失败引起的 500 与关闭并入 COV-09、COV-21 |
 | COV-45 | 客户端按 RFC 9112 读取响应 | 显式：客户端模型 `HccClient` | — | ENV：不是这两个程序的行为 |
 
 ### 行为提取
