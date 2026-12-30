@@ -36,7 +36,13 @@
 - 写方在该流上的消息是 `(f, z, …)`，
 - 读方按已结束切出的那条消息是 `(f, z', …)`，且 `f < z' < z`，
 
-就有 `Desync (deeds3 c)`。**「宣告完整而写方的消息还没完」在冻结定义下一律是失步。**
+就有 `Desync (deeds3 c)`。准确的说法是（F368）：**读方把一段消息宣告为完整，而同一起点的写方消息实际延伸到了读方所认定的终点之外，则构成 SD 2.0 的消息边界失步。** 三种情形要分开：
+
+| 情形 | 本轮判定 |
+|---|---|
+| 提前声明，实际消息终点更远（`f < z' < z`） | **失步** |
+| 提前声明，实际消息恰好在同一位置结束 | **本定理不判定**（此前已裁决：缺少声明依据本身不足以认定失步） |
+| 写方已经结束、读方尚未读完就宣告完整 | `part_early` 已证**失步**（就是上面第一种的实例） |
 
 ## 三、`Core` 这一侧为什么也能判
 
@@ -50,7 +56,17 @@
 
 `HSH3Early.one_way_from_fit`：`H3Fit t s c b d e` 加 `xs c = t` 就给出 `TRExact3.One_way c`。证明只是把 `HFXBudget.H3Budgeted` 里两端各自的 `HFXH3Plays.In_` 取出来喂给 `HSH3Core.one_way_pair`（F358 之后它允许两端各用自己的参数）。
 
-于是 `HSH3Safe.verdict_from_domain` 的四项剩余条件里，**`One_way` 与 `Full_frames` 都已经是域内义务的推论**，真正还要额外给的只剩 `Prompted` 与 `Done_then`，而这两项都只与声明有关。F363 的第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，经 `HFXH3End.end_grounds`、`drained_step` 与读取单元非空性）本轮没有做，留下一轮。
+于是 `HSH3Safe.verdict_from_domain` 的剩余条件里，**`One_way` 与 `Full_frames` 都已经是域内义务的推论**。还要额外给的是三项，不是两项（F369）：
+
+| 条件 | 状态 |
+|---|---|
+| `Full_frames` | 已由执行域推出 |
+| `One_way` | **本轮**已由执行域推出 |
+| `Prompted` | 尚需提供 |
+| `Done_then` | 尚需提供 |
+| `TRConn3.In_turn` | **尚需提供**（响应开始之前是否读取过请求单元，正是 HS671 的核心问题之一，不能从剩余义务里消失） |
+
+F363 的第二项（`Prompted` 在相应执行条件下能否推出 `Done_then`，经 `HFXH3End.end_grounds`、`drained_step` 与读取单元非空性）本轮没有做，留下一轮。
 
 ## 五、HS-F367：取消流上没有任何响应段
 
