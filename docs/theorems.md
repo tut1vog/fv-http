@@ -4207,29 +4207,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `DeltaPend.no_desync_g` | 没有 SD 2.0 失步，含总长未知与被放弃的请求 | `Laid_g`；请求方向部分读取的对应（`Ask`）；响应方向部分读取的对应（`Rsp`）；关闭发送方向之后不再写出请求字节（`Stop`） |
-| `DeltaPend.four_places`、`DeltaPend.given_up`、`DeltaPend.closed_sends_none` | 四个位置依次不减；放弃生成之后已生成的位置不变，关闭之后已写出的位置不变 | 同上；一个时刻只有一个发送进度 |
+| `DeltaPend.no_desync_g` | 没有 SD 2.0 失步，含总长未知与被放弃的请求 | `Laid_g`，以及部分读取的对应、关闭之后不再写出 |
 | `DeltaPend.places_in_order`、`DeltaPend.under_not_read` | 已消费、已写出、已生成、最终确定依次不减；被放弃的请求没有被读作完整 | 同上 |
 | `DeltaPend.laid_embeds`、`DeltaPend.did_embeds_h`、`DeltaPend.no_desync_before` | 原有的事实、行为与无失步结论是其中一种情形 | `Laid` |
 | `DeltaPend.did_g_more`、`DeltaPendTab.asked_up` | 历史延伸时，已登记的行为与请求保持 | 事实增加；表只增不改 |
 | `DeltaPendTab.table_laid_g` | 有序且只增不改的表满足 `Laid_g` | `Sound_w`、`On_w` |
 | `DeltaPendWit.unknown_reached`、`DeltaPendWit.over_there`、`DeltaPendWit.cut_there` | 总长未知的状态可达，并有三种后续：两种不同的总长，以及放弃 | 具体执行 |
 | `DeltaPendWit.no_length` | 在那个时刻登记任何总长，都与其中一种后续矛盾 | 同上 |
-
-## 分块请求 IV-XIV-D2-A（IV1053–IV1062）
-
-见 [`iv-xiv-d2.md`](iv-xiv-d2.md)。条件“域内”指 `DeltaChunkSafe.Cwide`，都在函数模型上，带 IV-XIV-B 的可信前提；分块请求是连接上的最后一个请求。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `DeltaChunkOut.out_whole`、`DeltaChunkOut.no_end_before`、`DeltaChunkHead.chunk_message` | HAProxy 写出的内容写完时恰好是一个请求，写完之前任何前段都不是 | 头部记录符合语法，由 `DeltaChunkRead.chunk_good` 给出 |
-| `DeltaChunkRun.read_whole` | nginx 读完时，HAProxy 已写完，全部字节已到达，内容对应 | 域内 |
-| `DeltaChunkContent.follows`、`DeltaChunkContent.content_same` | 交出的内容是已读内容的前段；nginx 读完时与 HAProxy 从客户端读到的相同 | 域内 |
-| `DeltaChunkSafe.c_laid`、`DeltaChunkSafe.c_places` | 事实满足 `Laid_g`；四个位置依次不减 | 域内 |
-| `DeltaChunkSafe.chunk_no_desync` | HAProxy 到 nginx 一跳，以及转发与回传的归属，没有 SD 2.0 失步 | 域内；客户端的请求方向不作结论 |
-| `DeltaChunkSafe.c_embeds`、`DeltaChunkSafe.c_deeds_before` | IV-XIV-B 的历史是其中一种情形，行为相同 | `DeltaAnySafe.Wide` |
-| `DeltaChunkAll.c_octet`、`DeltaChunkAll.chunk_took`、`DeltaChunkAll.chunk_half`、`DeltaChunkAll.chunk_behalf` | 写出的每个字节、每次读取与转发关系都有登记的行为 | 域内 |
-| `DeltaChunkWit.both_ways` | 末尾没有决定的中间状态可达，有读完与被放弃两种后续 | 具体执行 |
 
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
@@ -6280,9 +6264,6 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HXMade3.own_heard` | 响应写在自己请求的流上，且生成时已读到该请求，则写出前已读到该流的请求；逆命题不成立 | `Own_stream`、`Grounded` |
 | `HXMade3.unread_not_own` | 该流什么都没读到时，写在其上的响应不是为该流的请求生成的 | `Grounded` |
 | `HXMade3Ex.ahead_all`、`HXMade3Ex.both_all` | 同一连接事件下三种来源都可达 | 实例 |
-| `HXMade3Put.placed` | 响应可以在指定的位置生成 | 服务器那时仍在运行；每一帧属于已生成的响应 |
-| `HXMade3Put.grounded_run`、`HXMade3Put.grounded_iff`、`HXMade3Put.grounded_lanes` | 满足 `Grounded` 的执行存在，当且仅当每一帧写出之前已读到其响应所为的请求 | 无 |
-| `HXMade3Put.grounded_blind`、`HXMade3Put.grounded_no_wire_source` | 要求 `Grounded` 时，连接事件仍不能确定来源 | 帧非空 |
 ### `theories/HSXTile.v`
 
 `rend_snoc`、`chain_snoc`、`chain_sum`、`tiles_first`、`tiles_cons`、`tiles_consec`、`jlab_none_eq`、`recs_chain`、`recs_tiles`、`first_tiles`、`two_tiles`、`two_reads_consecutive`。
