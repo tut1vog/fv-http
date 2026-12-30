@@ -309,3 +309,131 @@ Proof.
   destruct mix_two_sources as (t1 & t2 & s & M1 & U1 & G1 & _ & _ & O1 & M2 & U2 & G2 & _ & _ & O2).
   exists t1, t2, s. repeat (split; [assumption|]). exact O2.
 Qed.
+
+(** ** HS-F379: a message-boundary desync carries over to SD 2.1 as it stands
+
+    [TRMade3.desync_is] keeps the three wire-level desyncs beside
+    [TRMade3.Astray], so a desync that comes from [TRDesync.D_message] does
+    not depend on the new source registration at all. *)
+
+Theorem message_plus t s : WRun t s -> D_message (deeds3 (conn t)) -> Desync_plus t.
+Proof. intros W D. apply (desync_is _ _ W). now left. Qed.
+
+(** Any connection has a run that registers no source at all, and
+    [TRMade3.mrun_w] lifts it to SD 2.1 keeping the projection. *)
+Lemma blank_run c s : CRun c s -> exists m, MRun m s /\ under m = c /\ Grounded m.
+Proof.
+  intros R. destruct (grounded_lanes c s (fun _ => None) R
+    (fun _ j E => ltac:(discriminate E))
+    (fun c1 i j _ E => ltac:(discriminate E))) as (m & M & U & G & _).
+  now exists m.
+Qed.
+
+Lemma blank_w c s : CRun c s -> exists t, WRun t s /\ conn t = c /\ Grounded (inner t).
+Proof.
+  intros R. destruct (blank_run c s R) as (m & M & U & G).
+  destruct (mrun_w m s M) as (W & I). exists (map WOf m).
+  split; [exact W|]. unfold conn. rewrite I. now split.
+Qed.
+
+(** HS672's early declaration is such a desync: SD 2.1 judges it too. *)
+Theorem part_early_plus : exists t s, WRun t s /\ conn t = part_early /\ Desync_plus t.
+Proof.
+  destruct part_early_run as (s & R & _).
+  destruct (blank_w _ _ R) as (t & W & C & _).
+  exists t, s. split; [exact W|]. split; [exact C|].
+  apply (message_plus _ _ W). rewrite C. exact part_early_message.
+Qed.
+
+(** ** HS-F380 and HS-F381: one connection, one use, two SD 2.1 verdicts *)
+
+Lemma take_inner m i p n : inner (map WOf m ++ [WTake i p n]) = inner (map WOf m).
+Proof. unfold inner. rewrite flat_map_app. cbn [flat_map]. now rewrite app_nil_r. Qed.
+
+Lemma take_only m i p n j q k :
+  In (WTake j q k) (map WOf m ++ [WTake i p n]) -> (j, q, k) = (i, p, n).
+Proof.
+  rewrite in_app_iff. intros [I|[E|[]]].
+  - apply in_map_iff in I as (x & E & _). discriminate E.
+  - injection E as <- <- <-. reflexivity.
+Qed.
+
+Lemma made_nth m k src m0 : Made m k src m0 -> nth_error (makes m) k = Some src.
+Proof.
+  intros (m3 & -> & L). rewrite makes_app. cbn [makes flat_map app].
+  rewrite <- L, nth_error_app2 by lia. now rewrite Nat.sub_diag.
+Qed.
+
+Lemma mix_live : exists s, CRun mix_c s /\ xs mix_c = mix_t /\ Prompted mix_c
+  /\ x_live s AtClient = true.
+Proof.
+  destruct mix_is_a_connection as (s & R & E & Pr & _).
+  exists s. split; [exact R|]. split; [exact E|]. split; [exact Pr|].
+  destruct (xgo ist0 mix_t) as [s0|] eqn:G; [|vm_compute in G; discriminate G].
+  assert (s = s0) as ->.
+  { pose proof (crun_x _ _ R) as X. rewrite E in X. exact (xrun_det _ _ _ X (xgo_ok _ _ G)). }
+  vm_compute in G. injection G as <-. reflexivity.
+Qed.
+
+Theorem mix_two_verdicts : exists t1 t2 s,
+  WRun t1 s /\ WRun t2 s /\ conn t1 = mix_c /\ conn t2 = mix_c
+  /\ Grounded (inner t1) /\ Grounded (inner t2)
+  /\ Takes t1 0 0 0 /\ (forall i p n, Takes t1 i p n <-> Takes t2 i p n)
+  /\ ~ Desync_plus t1 /\ Desync_plus t2.
+Proof.
+  destruct mix_live as (s & R & E & Pr & Lv).
+  destruct (grounded_lanes _ _ _ R src_own_named mix_own_ground) as (m1 & M1 & U1 & G1 & S1 & _).
+  destruct (grounded_lanes _ _ _ R src_four_named mix_four_ground) as (m2 & M2 & U2 & G2 & S2 & _).
+  destruct (mrun_w _ _ M1) as (W1 & I1). destruct (mrun_w _ _ M2) as (W2 & I2).
+  assert (C1 : conn (map WOf m1) = mix_c) by (unfold conn; now rewrite I1).
+  assert (C2 : conn (map WOf m2) = mix_c) by (unfold conn; now rewrite I2).
+  assert (Rq : is_req 0) by reflexivity.
+  assert (MsgC : In_message (heard AtClient 0 (xs mix_c)) 0).
+  { exists (@nil (bytes * unit3)). do 3 eexists.
+    split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|vm_compute; lia]]. }
+  assert (Beg : Begun 0 mix_c).
+  { eexists. split; [vm_compute; left; reflexivity|vm_compute; reflexivity]. }
+  pose (t1 := map WOf m1 ++ [WTake 0 0 0]).
+  pose (t2 := map WOf m2 ++ [WTake 0 0 0]).
+  assert (K1 : WRun t1 s)
+    by (apply (W_take _ _ _ _ _ W1 Lv Rq Rq); [rewrite C1; exact MsgC|rewrite C1; exact Beg]).
+  assert (K2 : WRun t2 s)
+    by (apply (W_take _ _ _ _ _ W2 Lv Rq Rq); [rewrite C2; exact MsgC|rewrite C2; exact Beg]).
+  assert (N1 : inner t1 = m1) by (unfold t1; rewrite take_inner; exact I1).
+  assert (N2 : inner t2 = m2) by (unfold t2; rewrite take_inner; exact I2).
+  assert (D1 : conn t1 = mix_c) by (unfold conn; rewrite N1; exact U1).
+  assert (D2 : conn t2 = mix_c) by (unfold conn; rewrite N2; exact U2).
+  destruct mix_is_a_pair as (sf & F).
+  assert (Sd : forall w, Sound3 w (xs mix_c))
+    by (rewrite E; exact (sound3_from_fit _ _ _ _ _ _ F)).
+  assert (By1 : By_stream t1).
+  { intros i p n T. unfold Takes, t1 in T. apply take_only in T. now injection T as <- <- <-. }
+  assert (A1 : ~ Astray t1).
+  { refine (proj1 (own_fine t1 s K1 _ _ _ By1)).
+    - rewrite D1. exact Sd.
+    - rewrite N1. exact G1.
+    - rewrite N1. exact (own_of_own _ _ M1 S1). }
+  assert (A2 : Astray t2).
+  { assert (OM : In_message (said AtServer 0 (xs (under m2))) 0).
+    { rewrite U2. exists (@nil (bytes * unit3)). do 3 eexists.
+      split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|vm_compute; lia]]. }
+    destruct (octet_there _ _ _ _ M2 Rq OM) as (k & O).
+    exists 0, 0, 0, k. split; [unfold Takes, t2; apply in_or_app; right; now left|].
+    split; [rewrite N2; exact O|].
+    rewrite N2. intros (m0 & Md & _). apply made_nth in Md.
+    destruct O as (ma & txt & u & fs & mb & Eq & Bd).
+    assert (SO : Source_of m2 0 0 (Some 0)).
+    { exists k. split; [exists ma, txt, u, fs, mb; split; [exact Eq|lia]|exact Md]. }
+    pose proof (S2 _ _ _ SO) as Ee. vm_compute in Ee. discriminate Ee. }
+  exists t1, t2, s. split; [exact K1|]. split; [exact K2|]. split; [exact D1|].
+  split; [exact D2|]. split; [rewrite N1; exact G1|]. split; [rewrite N2; exact G2|].
+  split; [unfold Takes, t1; apply in_or_app; right; now left|].
+  split.
+  - intros i p n. unfold Takes, t1, t2. split; intros T; apply take_only in T;
+      injection T as <- <- <-; apply in_or_app; right; now left.
+  - split.
+    + intros D. exact (A1 (proj1 (sound_desync t1 s K1 ltac:(rewrite D1; exact Sd)
+                                    ltac:(rewrite D1; exact Pr)) D)).
+    + exact (proj2 (sound_desync t2 s K2 ltac:(rewrite D2; exact Sd)
+                      ltac:(rewrite D2; exact Pr)) A2).
+Qed.

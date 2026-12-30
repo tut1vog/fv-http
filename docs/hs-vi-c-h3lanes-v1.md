@@ -9,7 +9,9 @@
 | `HXMade3.Grounded` ⟹ 来源唯一确定 | **NO**（`HSH3Lanes.mix_two_sources`） |
 | `HXMade3.Grounded` ∧ `HXMade3.Own_stream` 在 `HSH3Blind.blind_c` 上可达 | **NO**（`HSH3Lanes.blind_no_own`、`blind_w_no_own`） |
 | 冻结 SD 2.0 的判定取决于来源登记 | **NO**（两条执行同一投影，`HSH3Safe.mix_verdict` 判同一结果） |
-| SD 2.1 在 `blind_c` 上的判定 | **OPEN**（WRun 层实例化未建；一般定理见第四节） |
+| SD 2.1 在 `blind_c` 上的判定 | **OPEN**（`WRun` 层实例化未建；一般定理见第四节） |
+| SD 2.1 在 `mix_c` 上的判定由投影决定 | **NO**（`HSH3Lanes.mix_two_verdicts`：使用事实相同，判定相反） |
+| 消息边界提前声明的失步依赖来源登记 | **NO**（`HSH3Lanes.message_plus`、`part_early_plus`：`D_message` 与登记无关） |
 | 完整 RFC 合规 ⟹ 无失步（SD 2.0／SD 2.1） | **OPEN**，不变 |
 
 ## 一、一般工具：响应帧能从哪里开始，是一个有限检查
@@ -57,13 +59,13 @@
 | 来源模型 | 在 `mix_c` 上可达 | 在 `blind_c` 上可达 | 冻结 SD 2.0 判定 | SD 2.1 判定 |
 |---|---|---|---|---|
 | 任意来源登记（只要 `HXMade3.Named`） | ✓（`HSH3Made.mix_other_request`，HS663） | ✓，任意标签都行（`HSH3Lanes.blind_any_source`） | 与登记无关：`mix_c` 无失步、`blind_c` 有失步 | 随登记而变，线路定不下来 |
-| `HXMade3.Grounded` | ✓，而且**两种不同来源都可达**（`HSH3Lanes.mix_two_sources`） | ✓（`HSH3Lanes.blind_grounded`，把那条响应登记为无来源） | 同上，不变 | 仍定不下来：同一投影两种来源 |
+| `HXMade3.Grounded` | ✓，而且**两种不同来源都可达**（`HSH3Lanes.mix_two_sources`） | ✓（`HSH3Lanes.blind_grounded`，把那条响应登记为无来源） | 同上，不变 | **判定随登记而变，已证**：`HSH3Lanes.mix_two_verdicts` 给出使用事实相同、一条无失步一条失步的两次运行 |
 | `Grounded` ∧ `HXMade3.Own_stream` | ✓（执行一） | **不可达**（`HSH3Lanes.blind_no_own`） | 同上，不变 | 可达处由 `TRMade3.own_fine` 给 `~ Astray` 与 `In_turn`；`blind_c` 上这条路被堵死 |
 
 两件事要分开记：
 
 1. **冻结 SD 2.0 的判定与来源登记无关**。`HSH3Safe.mix_verdict`（`Core (Src3 mix_c)` 且无 `Desync3`）与 `HSH3Blind.blind_desync3` 都只看投影，所以上表第四列三行相同。SD 2.0 判 `blind_c` 失步，不是因为它读到了某个来源登记，而是因为它按流号与读取次序推断来源——这正是 SD 2.1 要替换的那一步。
-2. **SD 2.1 的判定取决于登记，而登记不被线路决定**。所以在 SD 2.1 下，「这条连接有没有失步」这个问题，对 `mix_c` 这样的投影**不是**由投影本身回答的；要得到确定的判定，模型必须额外要求来源登记满足某个条件，上表第三行就是一个够强的条件。
+2. **SD 2.1 的判定取决于登记，而登记不被线路决定**。这一条第五节已经证到了执行层：`mix_c` 上有两次 SD 2.1 运行，连接投影相同、客户端的使用事实也相同，一条无失步、一条失步。要得到确定的判定，模型必须额外要求来源登记满足某个条件，上表第三行就是一个够强的条件。
 
 ## 四、盲答执行下的来源：`Own_stream` 被排除
 
@@ -73,7 +75,37 @@
 
 **仍未证明的是 SD 2.1 在 `blind_c` 上的判定本身**：本轮没有建出投影为 `blind_c` 的 `WRun`（那需要 SD 线 `TRMade3Ex` 的 `put_next`／`goes_run` 那套构造），所以上表最后一列在 `blind_c` 这一格仍是 OPEN，只有「`Own_stream` 这条路不可用」是已证的。
 
-## 五、按 SD 2.1 重看此前依赖流号与读取次序的裁决
+## 五、SD 2.1 下的具体判定（HS-F379、HS-F380、HS-F381）
+
+### 1. 消息边界的失步不经来源登记（F379）
+
+上一版把 HS672 的提前声明归到「经 `TRDesync.D_attribution` 判定、在 SD 2.1 下取决于登记」，**这是错的**，本节改正：`HSH3Early.part_early_message` 走的是 `DM_short`，属于 `TRDesync.D_message`，而 SD 2.1 的 `TRMade3.desync_is` 把三类线路层失步原样留在 `TRMade3.Astray` 旁边。于是有一般迁移定理
+
+> `HSH3Lanes.message_plus t s : WRun t s -> D_message (deeds3 (conn t)) -> Desync_plus t`
+
+对任何 SD 2.1 运行都成立，与来源登记无关。把 HS672 的见证接上去：`HSH3Lanes.part_early_plus` 给出一条投影为 `HSH3Safe.part_early` 的 SD 2.1 运行并判定 `Desync_plus`。**核心的否定没有一起升级**：`Core` 一侧要分别核对 `TRMade3.plus_exact`、`TRMade3.sound_verdict` 的前提（`Full_frames`、`One_way`、`Done_then`），本轮不做。
+
+### 2. 同一条连接、同一种使用，两种 SD 2.1 判定（F380）
+
+`HSH3Lanes.mix_two_verdicts` 给出 `t₁`、`t₂`：
+
+| 项目 | `t₁` | `t₂` |
+|---|---|---|
+| 是同一状态上的 SD 2.1 运行 | ✓ | ✓ |
+| `TRMade3.conn` | `mix_c` | `mix_c`（同一条） |
+| `HXMade3.Grounded (inner t)` | ✓ | ✓ |
+| 客户端的使用事实 `TRMade3.Takes` | 取流 0 响应的第 0 个八位组、归于请求 0 | **逐条相同** |
+| `TRMade3.Desync_plus` | **不成立** | **成立** |
+
+两条运行的使用事实用一条双向蕴含逐元素对齐，所以判定的差别不可能来自「用法不同」，只能来自登记：`t₁` 把流 0 的响应登记在流 0 的请求名下（`HXMade3.Own_stream`，经 `TRMade3.own_fine` 得 `~ Astray`），`t₂` 登记在流 4 名下，于是客户端取用的那个八位组归属不正确（`TRMade3.Astray`）。两边都用 `TRMade3.sound_desync` 把 `Astray` 与 `Desync_plus` 对上（`mix_c` 满足 `Sound3` 与 `HFXH3End.Prompted`）。
+
+所以「SD 2.1 在 `mix_c` 上的判定」不是一个由投影决定的问题——这正是上一版报告说得过强、本轮补证的那一条。
+
+### 3. 提升接口（F381）
+
+本轮不再自己造 `WRun`：`TRMade3.mrun_w` 已经把任何 `HXMade3.MRun` 提升成保留投影与来源登记的 SD 2.1 运行。`HSH3Lanes.blank_run`、`HSH3Lanes.blank_w` 把它包成「任何连接都有一条不登记任何来源的 SD 2.1 运行」。**没有使用事实的提升结果不用来宣布安全**：`mrun_w` 给出的运行里 `Takes` 为空，归属检查是空真的，所以第 2 项里的两条运行都显式补上了 `WTake`，并经 `TRMade3.W_take` 的前提与客户端的实际行为对上（该流确实听到过那条响应报文、该请求确实已经发出）。`HSH3Lanes.blind_w_no_own` 也只断言「这种登记不可达」，不断言安全。
+
+## 六、按 SD 2.1 重看此前依赖流号与读取次序的裁决
 
 用户在 SD 2.1 的验收裁决里要求（第六节第 3 项）重新评价此前依赖流号、读取次序推断来源的协议裁决。下面是 HS 这边的完整清单与逐条登记。登记只说「在 SD 2.1 下现在能不能下结论」，**不为此开新的证明阶段**，得不出的照实记 OPEN。两个版本的裁决独立登记：下表不改动任何一条 SD 2.0 的结论，SD 2.0 保持冻结。
 
@@ -113,7 +145,7 @@
 
 HS 这边没有别的裁决依赖流号或读取次序推断来源：其余结果要么是域内义务（`HSH3Fit.H3Fit`、`HFXBudget.H3Budgeted` 一类），要么是执行可达性与状态读出，都不经归属判断。
 
-## 六、本轮没有做什么
+## 七、本轮没有做什么
 
 - 没有建出投影为 `blind_c` 或 `mix_c` 的 `TRMade3.WRun`，所以 SD 2.1 的判定只给到「哪条路不可用」。
 - 没有把任何来源条件写进合规义务，也没有宣称 `Grounded` ∧ `Own_stream` 是最弱的充分条件。
