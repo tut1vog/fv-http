@@ -87,7 +87,7 @@ Proof.
   destruct up_frontier as (sb & m0' & s1' & ou' & Tc & Z1 & Mt' & Fb & (cb & Pb) & E1' & Z2). cbv zeta in Z1, Z2. set (hr := fun sn out w E => N (Some (Obj sb true true sn [] false true ustart (Some m0') wupz)) None out false wupz w false c1 [] E []) in *.
   pose proof (none_lost _ _ R eq_refl) as Lo. cbn [s_octs] in Lo.
   assert (Ut : X.up_text (ReqLineStep.zs hostb) o wup).
-  { exists wline. split; [exact Ln|]. unfold X.up_head, X.body_octs. cbn [o o_c o_at]. rewrite Cl, Ls, Gw, Sm. unfold stands. rewrite E1. vm_compute. reflexivity. }
+  { exists wline. split; [exact Ln|]. unfold X.up_head, X.up_len, X.body_octs, X.body_chunked. cbn [o o_c o_at]. rewrite (proj2 Cl), (proj1 Cl), Ls, Gw, Sm. unfold stands. rewrite E1. vm_compute. reflexivity. }
   set (n1 := N (Some o) None [] false wreq [] false kback [l] [] F) in *. set (cl := zoct wreq). assert (Cv : forall nx g w t k ls E sh, covers_down (N nx None g sh wreq w t k ls E F) cl) by (intros; apply cover_flat; [vm_compute; reflexivity|exact Lo]).
   assert (C1 : covers_down n1 cl) by apply Cv.
   set (px := fun k u ph => X.P n1 [u] (Some (X.Tx 0 wup k ph)) []). set (uc := fun g => X.Uc g 0 wup true [X.Att 0 0 wup] []).

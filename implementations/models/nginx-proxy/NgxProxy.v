@@ -53,11 +53,17 @@ Module HP := NginxFV.SpecPrhHeader.
 Module CK := NginxFV.SpecChunked.
 
 (** ** The request to the server *)
-(** The body that was read, out of the octets of the connection. *)
-Definition body_octs (o : obj) : list Z := match o_at o with
+(** The body that was read.  With a length: out of the octets of the
+    connection.  With chunked coding: what the reader took, which is the
+    content without the framing ([DMNginx.NgxBodies.content_whole]). *)
+Definition body_chunked (o : obj) : bool := (Q.rq_ch (c_rq (o_c o)) =? 1)%Z.
+Definition body_octs (o : obj) : list Z := if body_chunked o then match c_ph (o_c o) with PEnd (EAcc _ _ x) => x | _ => [] end else match o_at o with
   | Some at0 => firstn (Z.to_nat (stands (o_c o) - stands at0)) (skipn (Z.to_nat (stands at0)) (got (c_ph (o_c o)))) | None => [] end.
+(** ngx_http_proxy_create_request: [internal_body_length] is
+    [content_length_n], and the chunked reader has counted the content in it. *)
+Definition up_len (o : obj) : Z := if body_chunked o then Z.of_nat (length (body_octs o)) else Q.rq_cl (c_rq (o_c o)).
 Definition up_head (host : list Z) (o : obj) (l : lobs) : list Z :=
-  PR.request (PR.proxy_vf 0 1 (Q.rq_cl (c_rq (o_c o))) false) PR.default_hidden (lo_method l) (lo_uri l) host (PR.default_entries 0 1)
+  PR.request (PR.proxy_vf 0 1 (up_len o) false) PR.default_hidden (lo_method l) (lo_uri l) host (PR.default_entries 0 1)
     (map (fun f => PR.Hdr (fst f) (snd f) (HI.key f)) (c_ls (o_c o))).
 Definition up_text (host : list Z) (o : obj) (t : bytes) : Prop := exists l, LineShown (c_rq (o_c o)) l /\ t = zoct (up_head host o l ++ body_octs o).
 
