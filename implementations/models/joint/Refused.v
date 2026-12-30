@@ -19,11 +19,9 @@
       in it is what [j1] says.  And request [n] is abandoned at the origin, as
       each one behind it; or it was one in the form of HTTP/0.9, read whole.
 
-    Not here: how the proxy reads this last response.  The origin decides
-    whether it has a body by its parser's method, the proxy by its own.  That
-    they agree is proved for requests that were read whole
-    ([RespAgree.response_agree]), not for one that was refused
-    (docs/delta-iii-a.md, DELTA-O32).  No axiom. *)
+    How the proxy reads this last response is in [RefusedReads]; that such a
+    state is reached, in [RefusedRun]; a proxy that refuses its own client, in
+    [BothRefuse].  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar.
 From FvNgxBridge Require ReqLineStep.

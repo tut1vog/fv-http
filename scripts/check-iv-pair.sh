@@ -8,6 +8,8 @@
 # - what the client did ([client_facts], [Kstep]) uses no constant of a role
 #   model, and what the two nginx did ([PairFacts.jsays]) none of the client.
 #   So that the two counts meet is not put in by a definition;
+# - no step or theorem asks for the bound on the count of a body
+#   ([NgxReadsAs.Small], IV-O600); the role of the origin has it, in DELTA;
 # - the theorems use no constant of a model or bridge of HAProxy;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -25,13 +27,14 @@ if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations c
 fi
 python3 - <<'PY'
 import glob, re, sys
-own = {"ClientRun.v": ["wstep"], "PairSmall.v": ["RunS"], "WholeWit.v": ["Go"]}
+own = {"ClientRun.v": ["wstep"], "WholeWit.v": ["Go"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
     while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != own.get(f.split("/")[-1], []): bad.append(f"{f}: inductive definitions {got}")
+    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound NgxReadsAs.Small is back (IV-O600)")
 if bad: sys.exit("error:\n" + "\n".join(bad))
 PY
 

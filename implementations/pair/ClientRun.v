@@ -143,35 +143,33 @@ Definition written (k : cconn) (j : Jt) : Jt := Joint (c_out k) (jo_px j) (jo_ne
 Inductive wstep (w : whole) : whole -> Prop :=
 | WClient e : let k' := kapply e (w_k w) in Kstep c e (w_k w) -> HFConn.Begins (c_all k') (wire_down (w_j w)) -> HFConn.FinFrom (c_end (w_k w)) (c_end k') (D.s_shut (X.p_n (jo_px (w_j w))) = true) (c_all k') (wire_down (w_j w)) ->
     wstep w (mkWhole (w_t w ++ [e]) k' (written k' (w_j w)))
-| WServer j' : jo_step Px Or Nobody (w_j w) j' -> Small (X.p_n (jo_px j')) -> wstep w (mkWhole (w_t w) (w_k w) j').
+| WServer j' : jo_step Px Or Nobody (w_j w) j' -> wstep w (mkWhole (w_t w) (w_k w) j').
 Definition wstart (w : whole) : Prop := w_t w = [] /\ w_k w = cfresh /\ jo_start Px Or [] (w_j w).
 Definition whist : (nat -> whole) -> nat -> Prop := Hist wstart wstep.
 
-Record Joined (w : whole) : Prop := mkJoined { jn_out : jo_client (w_j w) = c_out (w_k w); jn_own : Own (w_t w) (w_k w); jn_small : Small (X.p_n (jo_px (w_j w))) }.
+Record Joined (w : whole) : Prop := mkJoined { jn_out : jo_client (w_j w) = c_out (w_k w); jn_own : Own (w_t w) (w_k w) }.
 Lemma server_client j j' : jo_step Px Or Nobody j j' -> jo_client j' = jo_client j.
 Proof. intros S. destruct S; try reflexivity. destruct H. Qed.
 Lemma server_free j j' : jo_step Px Or Nobody j j' -> jo_step Px Or Free j j'.
 Proof. intros S. destruct S; [destruct H|apply JoProxy; assumption|apply JoNet; assumption|apply JoOrigin; assumption]. Qed.
 Lemma joined_step w w' : wstep w w' -> Joined w -> Joined w'.
 Proof.
-  intros S [A B C]. destruct S as [e k' K _ _|j' S Sm]; split; cbn [w_t w_k w_j written jo_client jo_px].
+  intros S [A B]. destruct S as [e k' K _ _|j' S]; split; cbn [w_t w_k w_j written jo_client jo_px].
   - reflexivity.
   - exact (own_step _ _ _ _ K B).
-  - exact C.
   - rewrite (server_client _ _ S). exact A.
   - exact B.
-  - exact Sm.
 Qed.
 Lemma joined_start w : wstart w -> Joined w.
 Proof.
-  intros (A & B & (p & o & Ip & _ & _ & E)). split; rewrite ?A, ?B, ?E; cbn [jo_client jo_px]; [reflexivity|exact own_fresh|]. cbn in Ip. subst p. intros o1 c1 Q. discriminate Q.
+  intros (A & B & (p & o & Ip & _ & _ & E)). split; rewrite ?A, ?B, ?E; cbn [jo_client jo_px]; [reflexivity|exact own_fresh].
 Qed.
 Lemma whole_joined h M k : whist h M -> k <= M -> Joined (h k).
 Proof. intros H K. exact (hist_all _ _ Joined h M joined_start (fun s s' J S => joined_step s s' S J) H k K). Qed.
 (** IV1216 *)
 Lemma step_joint w w' : Joined w -> wstep w w' -> jo_step Px Or Free (w_j w) (w_j w').
 Proof.
-  intros [A _ _] S. destruct S as [e k' K _ _|j' S _]; cbn [w_j]; [|exact (server_free _ _ S)]. destruct (kapply_grows _ _ _ K) as ((x & Ex) & _). fold k' in Ex. unfold written. destruct (w_j w) as [b p r o]. cbn [jo_client jo_px jo_net jo_or] in *. subst b. rewrite Ex. apply JoClient. exact Logic.I.
+  intros [A _] S. destruct S as [e k' K _ _|j' S]; cbn [w_j]; [|exact (server_free _ _ S)]. destruct (kapply_grows _ _ _ K) as ((x & Ex) & _). fold k' in Ex. unfold written. destruct (w_j w) as [b p r o]. cbn [jo_client jo_px jo_net jo_or] in *. subst b. rewrite Ex. apply JoClient. exact Logic.I.
 Qed.
 Theorem wrun_joint h M : whist h M -> jo_hist Px Or Free [] (fun k => w_j (h k)) M.
 Proof.
@@ -186,7 +184,7 @@ Lemma short_front x y : NgxHF.Short (x ++ y) -> NgxHF.Short x.
 Proof. unfold NgxHF.Short. rewrite length_app. set (T := (SpecChunked.MAXOFF - 9)%Z). clearbody T. lia. Qed.
 Lemma domain_back w w' : Joined w -> jo_run Px Or Free [] (w_j w) -> wstep w w' -> Domain_w w' -> Domain_w w.
 Proof.
-  intros J R S (D1 & D2). split; [exact (domain_front _ _ _ _ _ _ _ R (step_joint _ _ J S) D1)|]. destruct S as [e k' K _ _|j' S _]; cbn [w_k] in D2; [|exact D2]. destruct (kapply_grows _ _ _ K) as (_ & (x & Ex) & _). fold k' in Ex. rewrite Ex in D2. exact (short_front _ _ D2).
+  intros J R S (D1 & D2). split; [exact (domain_front _ _ _ _ _ _ _ R (step_joint _ _ J S) D1)|]. destruct S as [e k' K _ _|j' S]; cbn [w_k] in D2; [|exact D2]. destruct (kapply_grows _ _ _ K) as (_ & (x & Ex) & _). fold k' in Ex. rewrite Ex in D2. exact (short_front _ _ D2).
 Qed.
 Lemma domain_all h M : whist h M -> Domain_w (h M) -> forall k, k <= M -> Domain_w (h k).
 Proof.

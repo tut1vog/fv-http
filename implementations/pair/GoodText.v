@@ -66,7 +66,7 @@ Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs) (S
 (** ** A response that is passed on *)
 Section ONE.
 Variables (j : Jt) (z : list Z).
-Hypotheses (Do : Dom j) (Ew : octz (concat os) = D.s_got (X.p_n (jo_px j)) ++ z) (Counts : Small (X.p_n (jo_px j))).
+Hypotheses (Do : Dom j) (Ew : octz (concat os) = D.s_got (X.p_n (jo_px j)) ++ z).
 Local Abbreviation p := (jo_px j).
 Lemma passed_fine i k m e : In (i, Some (k, m)) (X.p_src p) -> nth_error (D.s_resp (X.p_n p)) i = Some e ->
   D.e_upto e = D.Whole \/ (D.e_upto e = D.Open /\ exists x k0 f c cl, X.p_tx p = Some x /\ X.t_ph x = X.TBody k0 f c cl) -> Fine qs e.
@@ -95,21 +95,21 @@ End ONE.
 (** ** What a step adds *)
 Section STEP.
 Variables (p : X.pst) (z : list Z).
-Hypotheses (R : X.prun cd1 (zs hostv) p) (Ew : octz (concat os) = D.s_got (X.p_n p) ++ z) (Counts : Small (X.p_n p)).
+Hypotheses (R : X.prun cd1 (zs hostv) p) (Ew : octz (concat os) = D.s_got (X.p_n p) ++ z).
 Lemma own_fine n' : X.own (X.p_n p) n' -> AllFine qs (X.p_n p) -> AllFine qs n'.
 Proof.
   intros (h & b & m & r & A & Ok & Cd & Tx & (o & Eo & Me & _)) Al i e E. assert (Ho : D.o_hand o = true /\ D.s_resp n' = D.s_resp (X.p_n p) ++ [D.OutEv (D.now (X.p_n p)) true (h ++ b) D.Whole]) by (destruct A; subst a; cbn [D.s_cur D.s_resp] in *; injection Eo as <-; auto). destruct Ho as (Ho & Er).
   rewrite Er in E. destruct (Nat.lt_ge_cases i (len (D.s_resp (X.p_n p)))) as [L|L]; [rewrite nth_error_app1 in E by exact L; exact (Al _ _ E)|]. rewrite nth_error_app2 in E by exact L. destruct (i - _) as [|k]; [|destruct k; discriminate E]. injection E as <-.
-  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R Os Sh Ew Counts o m Eo Ho Me) as (q & Eq & ->). exists q. cbn [D.e_no D.e_final D.e_text D.e_upto]. split; [exact Eq|]. exists r, []. rewrite app_nil_r. split; [exact Ok|]. split; [apply no_tunnel; [lia|left; lia]|]. split; [congruence|]. split; congruence.
+  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R Os Sh Ew o m Eo Ho Me) as (q & Eq & ->). exists q. cbn [D.e_no D.e_final D.e_text D.e_upto]. split; [exact Eq|]. exists r, []. rewrite app_nil_r. split; [exact Ok|]. split; [apply no_tunnel; [lia|left; lia]|]. split; [congruence|]. split; congruence.
 Qed.
 Lemma side_fine n' : D.side cd1 (X.p_n p) n' -> AllFine qs (X.p_n p) -> AllFine qs n'.
 Proof.
   intros S Al i e E. assert (H : D.s_resp n' = D.s_resp (X.p_n p) \/ exists o m, D.s_cur (X.p_n p) = Some o /\ D.o_hand o = true /\ D.Meth (D.o_c o) m /\ D.s_resp n' = D.s_resp (X.p_n p) ++ [D.OutEv (D.now (X.p_n p)) false D.s100 D.Whole]).
   { assert (Q : D.s_resp n' = D.s_resp (X.p_n p) \/ exists o, D.s_cur (X.p_n p) = Some o /\ D.o_hand o = true /\ D.s_resp n' = D.s_resp (X.p_n p) ++ [D.OutEv (D.now (X.p_n p)) false D.s100 D.Whole]) by (destruct S; cbn [D.s_resp D.s_cur]; auto; right; eauto).
-    destruct Q as [Q|(o & Eo & Ho & Q)]; [auto|right]. destruct (hand_any cd1 (zs hostv) p os qs z Ct1 R Os Sh Ew Counts o Eo Ho) as (q & Eq & Me). exists o, (req_method q). auto. }
+    destruct Q as [Q|(o & Eo & Ho & Q)]; [auto|right]. destruct (hand_any cd1 (zs hostv) p os qs z Ct1 R Os Sh Ew o Eo Ho) as (q & Eq & Me). exists o, (req_method q). auto. }
   destruct H as [H|(o & m & Eo & Ho & Me & H)]; rewrite H in E; [exact (Al _ _ E)|].
   destruct (Nat.lt_ge_cases i (len (D.s_resp (X.p_n p)))) as [L|L]; [rewrite nth_error_app1 in E by exact L; exact (Al _ _ E)|]. rewrite nth_error_app2 in E by exact L. destruct (i - _) as [|k]; [|destruct k; discriminate E]. injection E as <-.
-  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R Os Sh Ew Counts o m Eo Ho Me) as (q & Eq & _). exists q. cbn. auto.
+  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R Os Sh Ew o m Eo Ho Me) as (q & Eq & _). exists q. cbn. auto.
 Qed.
 End STEP.
 Lemma piece_spots y u n n' : X.piece y u n n' -> exists E k x, D.s_resp n = E ++ [D.OutEv k true x D.Open] /\ D.s_resp n' = E ++ [D.OutEv k true (x ++ y) u].
@@ -121,11 +121,11 @@ Proof.
   destruct Eo as (Eo & ->). refine (H i _ _ Eo _ _ _ _ _ _ Q0); reflexivity.
 Qed.
 (** IV1218 *)
-Theorem fine_step (j j' : Jt) z : Dom j' -> X.prun cd1 (zs hostv) (jo_px j) -> octz (concat os) = D.s_got (X.p_n (jo_px j)) ++ z -> (exists z', octz (concat os) = D.s_got (X.p_n (jo_px j')) ++ z') -> Small (X.p_n (jo_px j)) ->
+Theorem fine_step (j j' : Jt) z : Dom j' -> X.prun cd1 (zs hostv) (jo_px j) -> octz (concat os) = D.s_got (X.p_n (jo_px j)) ++ z -> (exists z', octz (concat os) = D.s_got (X.p_n (jo_px j')) ++ z') ->
   X.pstep cd1 (zs hostv) (jo_px j) (jo_px j') -> AllFine qs (X.p_n (jo_px j)) -> AllFine qs (X.p_n (jo_px j')).
 Proof.
-  intros Do' R Ew (z' & Ew') Sm S Al.
-  pose proof (passed_fine j' z' Do' Ew') as Pf. pose proof (own_fine _ z R Ew Sm) as Ow. pose proof (side_fine _ z R Ew Sm) as Sf.
+  intros Do' R Ew (z' & Ew') S Al.
+  pose proof (passed_fine j' z' Do' Ew') as Pf. pose proof (own_fine _ z R Ew) as Ow. pose proof (side_fine _ z R Ew) as Sf.
   assert (Src : forall i e, nth_error (D.s_resp (X.p_n (jo_px j))) i = Some e -> D.e_final e = true -> D.e_upto e = D.Open -> exists k m, In (i, Some (k, m)) (X.p_src (jo_px j))).
   { intros i e E F U. destruct (XL.one_source _ _ _ _ _ R E F) as ([[k m]|] & I & _); [eauto|]. destruct (XL.own_whole _ _ _ _ R I) as (e1 & E1 & _ & W). congruence. }
   destruct j as [c0 p r s]. destruct j' as [c' p' r' s']. cbn [jo_px] in *. clear Do' Ew Ew'. destruct S; cbn [X.p_n X.p_tx X.p_src] in *; try exact Al; try (apply Ow; [assumption|exact Al]); try (apply Sf; [assumption|exact Al]).

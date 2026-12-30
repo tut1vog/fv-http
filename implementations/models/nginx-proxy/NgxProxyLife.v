@@ -499,9 +499,9 @@ Proof.
   - rewrite !nth_error_app2, !Nat.sub_diag by lia. cbn. split; [intros ([= <-] & _); auto|intros [(X & _)|(_ & ->)]; [tauto|auto]].
   - rewrite !nth_error_app2 by lia. destruct (i' - length E) as [|z] eqn:D; [lia|]. split; [intros (H & _); destruct z; discriminate H|intros [(_ & H & _)|(-> & _)]; [destruct z; discriminate H|lia]].
 Qed.
-Lemma src_step s s' : Prun s -> Pstep s s' -> Src (p_n s) (p_cs s) (p_src s) -> Flows (p_n s) (p_cs s) (p_tx s) (p_src s) -> Src (p_n s') (p_cs s') (p_src s') /\ Flows (p_n s') (p_cs s') (p_tx s') (p_src s').
+Lemma src_step s s' : Turns (p_n s) -> Runs s -> Pstep s s' -> Src (p_n s) (p_cs s) (p_src s) -> Flows (p_n s) (p_cs s) (p_tx s) (p_src s) -> Src (p_n s') (p_cs s') (p_src s') /\ Flows (p_n s') (p_cs s') (p_tx s') (p_src s').
 Proof.
-  intros R S A B. pose proof (px_turns _ R) as T. pose proof (px_runs _ R) as Ru.
+  intros T Ru S A B.
   assert (Quiet : forall n' cs' t', p_src s' = p_src s -> p_n s' = n' -> p_cs s' = cs' -> p_tx s' = t' -> (forall i e, FE n' i e <-> FE (p_n s) i e) -> (forall k m r, FR cs' k m r <-> FR (p_cs s) k m r) ->
      (forall x k f c cl, t' = Some x -> t_ph x = TBody k f c cl -> exists y f0, p_tx s = Some y /\ t_ph y = TBody k f0 c cl) -> Src (p_n s') (p_cs s') (p_src s') /\ Flows (p_n s') (p_cs s') (p_tx s') (p_src s')).
   { intros n' cs' t' -> -> -> -> X Y Z. split; [exact (src_quiet _ _ _ _ _ X Y A)|exact (flows_quiet _ _ _ _ _ _ _ X Y Z B)]. }
@@ -554,7 +554,7 @@ Proof.
 Qed.
 Theorem px_src s : Prun s -> Src (p_n s) (p_cs s) (p_src s) /\ Flows (p_n s) (p_cs s) (p_tx s) (p_src s).
 Proof.
-  induction 1 as [|s s' R [A B] S]; [|exact (src_step _ _ R S A B)]. split; [|intros x k f c cl E; discriminate E]. split; cbn; try contradiction.
+  induction 1 as [|s s' R [A B] S]; [|exact (src_step _ _ (px_turns _ R) (px_runs _ R) S A B)]. split; [|intros x k f c cl E; discriminate E]. split; cbn; try contradiction.
   - constructor.
   - intros [|i] e [E _]; discriminate E.
   - intros [|k] m r ((u & E & _) & _); discriminate E.

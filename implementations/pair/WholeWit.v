@@ -4,7 +4,7 @@
     A client that is one of [HFClientConn] sends a HEAD, reads the response,
     sends a POST with a body, and reads the response to that; both go on one
     connection to the proxy and on one from the proxy to the origin.  The two
-    nginx do what they do in [PairSmall.two_small]; the client goes by its
+    nginx do what they do in [PairTwo.two_exchanges]; the client goes by its
     own rules: it finds the end of each response itself, and it has to know
     by its own count that the first is one to a HEAD, whose length of 5 says
     nothing of octets that follow.
@@ -30,7 +30,7 @@ From DMNgxProxy Require NgxProxy.
 From DMJoint Require PairRun PairTwo.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqAgree RespAgree ReuseAgree PairFacts PairSD.
 From IVPair Require Import PairLined ClientRun.
-From IVPair Require PairSmall WholeLined WholeSafe ClientTold.
+From IVPair Require WholeLined WholeSafe ClientTold.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -117,15 +117,15 @@ Proof.
   - split; [left; reflexivity|]. exists rq2, [], CKeep. split; [vm_compute; reflexivity|]. split; [exact reads2|]. split; vm_compute; reflexivity.
   - split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. split; [vm_compute; lia|]. exists rq2, []. split; vm_compute; reflexivity.
 Qed.
-(** The run of [two_small], with the client in front. *)
-Lemma with_client a b : PairSmall.RunS a b -> forall w, w_j w = a -> w_k w = kof (w_t w) -> At w -> exists w', Go w w' /\ w_j w' = b /\ w_k w' = kof (w_t w') /\ At w'.
+(** The run of [two_exchanges], with the client in front. *)
+Lemma with_client a b : PairTwo.Run2 a b -> forall w, w_j w = a -> w_k w = kof (w_t w) -> At w -> exists w', Go w w' /\ w_j w' = b /\ w_k w' = kof (w_t w') /\ At w'.
 Proof.
-  induction 1 as [|k l _ IH S Sm]; intros w Ej Ek A; [exists w; split; [apply G0|auto]|]. destruct (IH w Ej Ek A) as (v & Gv & Vj & Vk & Va). destruct v as [t k0 j0]. cbn [w_j w_k w_t] in *. subst j0 k0.
+  induction 1 as [|k l _ IH S]; intros w Ej Ek A; [exists w; split; [apply G0|auto]|]. destruct (IH w Ej Ek A) as (v & Gv & Vj & Vk & Va). destruct v as [t k0 j0]. cbn [w_j w_k w_t] in *. subst j0 k0.
   destruct (client_out _ _ S) as [(x & Tw & ->)|(Ec & S')].
   - destruct k as [out p r o]. cbn [jo_client jo_px jo_net jo_or] in *. unfold At in Va. cbn [w_j w_t jo_client] in Va. destruct Tw as [(-> & ->)|(-> & W & ->)].
     + destruct Va as [(_ & ->)|[(Q & _)|(Q & _)]]; [|discriminate Q|discriminate Q]. eexists. split; [exact (go_app _ _ _ Gv (first_out p r o))|]. cbn. split; [reflexivity|]. split; [reflexivity|]. right. left. auto.
     + destruct Va as [(Q & _)|[(_ & ->)|(Q & _)]]; [discriminate Q| |discriminate Q]. eexists. split; [exact (go_app _ _ _ Gv (second_out p r o W))|]. cbn [w_j w_k w_t]. split; [reflexivity|]. split; [reflexivity|]. right. right. auto.
-  - exists (mkWhole t (kof t) l). split; [eapply GS; [exact Gv|exact (WServer cw cdp cdr hostb (mkWhole t (kof t) k) l S' Sm)]|]. split; [reflexivity|]. split; [reflexivity|]. unfold At in *. cbn [w_j w_t] in *. rewrite Ec. exact Va.
+  - exists (mkWhole t (kof t) l). split; [eapply GS; [exact Gv|exact (WServer cw cdp cdr hostb (mkWhole t (kof t) k) l S')]|]. split; [reflexivity|]. split; [reflexivity|]. unfold At in *. cbn [w_j w_t] in *. rewrite Ec. exact Va.
 Qed.
 Lemma go_hist a b : Go a b -> wstart a -> exists h M, whist h M /\ h M = b.
 Proof.
@@ -134,8 +134,8 @@ Qed.
 Definition Last (w : whole) : Prop := w_t w = t3 /\ w_k w = kof t3 /\ Both (w_j w).
 Theorem two_whole : exists h M, whist h M /\ Domain_w cdp cdr hostb (h M) /\ Last (h M).
 Proof.
-  destruct PairSmall.two_small as (j1 & j2 & j3 & R1 & R2 & R3 & _ & _ & Bo & Re). assert (S0 : NgxReadsAs.Small (NgxProxy.p_n (jo_px start2))) by (intros o c0 Q; discriminate Q).
-  destruct (PairSmall.run2_app _ _ _ (PairSmall.run2_app _ _ _ R1 R2) R3 S0) as (R & _). set (w0 := mkWhole [] cfresh start2 : whole).
+  destruct PairTwo.two_exchanges as (j1 & j2 & j3 & R1 & R2 & R3 & _ & _ & Bo & Re).
+  pose proof (PairTwo.run2_app _ _ _ (PairTwo.run2_app _ _ _ R1 R2) R3) as R. set (w0 := mkWhole [] cfresh start2 : whole).
   destruct (with_client _ _ R w0 eq_refl eq_refl (or_introl (conj eq_refl eq_refl))) as (w & Gw & Wj & Wk & A). pose proof (bo_client _ Bo) as Oc. pose proof (proj2 (bo_down _ Bo)) as Wd.
   destruct w as [t k j]. cbn [w_t w_k w_j] in *. subst j k. unfold At in A. cbn [w_j w_t] in A. rewrite Oc in A. destruct A as [(Q & _)|[(Q & _)|(_ & ->)]]; [discriminate Q|discriminate Q|].
   assert (Gl : Go w0 (mkWhole t3 (kof t3) j3)) by (destruct j3 as [out p r o]; cbn [jo_client jo_px] in Oc, Wd; subst out; exact (go_app _ _ _ Gw (last_read p r o Wd))).
@@ -182,10 +182,10 @@ Lemma few_open : few <> [] /\ ~ ClientTold.Headed few.
 Proof.
   split; [discriminate|]. intros (minor & st & rs & fs & x1 & Hd). destruct (rhead_exec_complete rlenient _ _ _ _ _ _ Hd (S (len few))) as (f & E & _); [lia|]. vm_compute in E. discriminate E.
 Qed.
-Lemma few_out a b : PairSmall.RunS a b -> forall w, w_j w = a -> w_k w = kof (w_t w) -> At w -> jo_client a = [] -> jo_client b = cl1 ++ cl2 -> Reach hostb (jo_px b) ->
+Lemma few_out a b : PairTwo.Run2 a b -> forall w, w_j w = a -> w_k w = kof (w_t w) -> At w -> jo_client a = [] -> jo_client b = cl1 ++ cl2 -> Reach hostb (jo_px b) ->
   exists w', Go w w' /\ w_t w' = t1 ++ [XcArrive few] /\ w_k w' = kof (t1 ++ [XcArrive few]) /\ Reach hostb (jo_px (w_j w')).
 Proof.
-  induction 1 as [|k l R IH St Sm]; intros w Ej Ek A Ea Eb Re; [rewrite Ea in Eb; discriminate Eb|]. destruct (client_out _ _ St) as [(x & Tw & ->)|(Ec & S')].
+  induction 1 as [|k l R IH St]; intros w Ej Ek A Ea Eb Re; [rewrite Ea in Eb; discriminate Eb|]. destruct (client_out _ _ St) as [(x & Tw & ->)|(Ec & S')].
   - assert (E1 : jo_client k = cl1 /\ NgxSide.s_wire (NgxProxy.p_n (jo_px k)) = wdown) by (cbn [jo_client] in Eb; destruct Tw as [(Q & Qx)|(E1 & W & _)]; [rewrite Q, Qx in Eb; vm_compute in Eb; discriminate Eb|auto]). destruct E1 as (E1 & W). cbn [jo_px] in Re. destruct (with_client _ _ R w Ej Ek A) as (v & Gv & Vj & Vk & Va). destruct v as [t k0 j0]. cbn [w_j w_k w_t] in *. subst j0 k0.
     destruct k as [out p r o]. unfold At in Va. cbn [jo_client jo_px jo_net jo_or w_j w_t] in *. subst out. destruct Va as [(Q & _)|[(_ & ->)|(Q & _)]]; [discriminate Q| |discriminate Q].
     exists (mkWhole (t1 ++ [XcArrive few]) (kof (t1 ++ [XcArrive few])) (@Joint PX ORG cl1 p r o)). split; [|split; [reflexivity|split; [reflexivity|exact Re]]]. refine (go_app _ _ _ Gv _). apply (client_does t1 (XcArrive few)); [reflexivity| | |reflexivity].
@@ -197,8 +197,8 @@ Qed.
 Theorem open_whole : exists h M, whist h M /\ Domain_w cdp cdr hostb (h M) /\ ClientTold.Open_head cdp cdr hostb h M /\ let G := Upto_w cw cdp cdr hostb h M in
   (forall p, p < 5 -> G M (Arrived to_client (S p)) /\ forall k, ~ G k (Consumed to_client p)) /\ (forall a z v, ~ Did G (TRDesync.Got to_client a z v)) /\ (forall p q, ~ Did G (TRDesync.Used (to_client, p) q)).
 Proof.
-  destruct PairSmall.two_small as (j1 & j2 & j3 & R1 & R2 & R3 & _ & _ & Bo & Re). assert (S0 : NgxReadsAs.Small (NgxProxy.p_n (jo_px start2))) by (intros o c0 Q; discriminate Q).
-  destruct (PairSmall.run2_app _ _ _ (PairSmall.run2_app _ _ _ R1 R2) R3 S0) as (R & _). set (w0 := mkWhole [] cfresh start2 : whole).
+  destruct PairTwo.two_exchanges as (j1 & j2 & j3 & R1 & R2 & R3 & _ & _ & Bo & Re).
+  pose proof (PairTwo.run2_app _ _ _ (PairTwo.run2_app _ _ _ R1 R2) R3) as R. set (w0 := mkWhole [] cfresh start2 : whole).
   destruct (few_out _ _ R w0 eq_refl eq_refl (or_introl (conj eq_refl eq_refl)) eq_refl (bo_client _ Bo) Re) as (w & Gw & Wt & Wk & Rw).
   assert (I : wstart w0).
   { split; [reflexivity|]. split; [reflexivity|]. exists NgxProxy.p0, NgxSide.s0. split; [reflexivity|]. split; [reflexivity|]. split; [split; [exists []; reflexivity|vm_compute; discriminate]|reflexivity]. }
