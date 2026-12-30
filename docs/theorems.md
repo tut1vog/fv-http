@@ -4161,7 +4161,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaNoDesync.iv_core`、`DeltaNoDesync.iv_core_units` | 实现事实满足 SD 2.0 的五项核心，加上单位之后也满足 | 域内；`k_stray`、`k_out` 部分是空真 |
 | `DeltaNoDesync.iv_backed` | 每个行为都有对应的声明（`TRTwice.Backed` 的十一项） | 域内 |
 | `DeltaNoDesync.iv_sourced`、`DeltaCore.come_sourced` | 被消费的字节都由写方发出；已到达的字节都属于写方的某条消息 | 域内 |
-| `DeltaSeen.seen_is`、`DeltaSeen.seen_laid` | 从实现状态直接读出的事实，等于任意联合执行上的事实，且在线上有次序 | 域内 |
+| `DeltaSeen.seen_is`、`DeltaSeen.seen_laid` | 从实现状态直接读出的事实，等于任意联合执行上的事实，且消息位置、读写边界、交换身份、转发来源及关闭行为满足规定的结构一致性条件 | 域内 |
 | `DeltaOwn.own_read`、`DeltaOwn.own_took` | 读取的事实等于读方自己的记录 | 域内 |
 | `DeltaNoDesync.deeds_octet` | 写上线的每个字节都属于一条登记的消息；请求有编号，响应有所答复的请求 | 域内 |
 | `DeltaNoDesync.deeds_took`、`DeltaNoDesync.deeds_read`、`DeltaNoDesync.deeds_passing` | 读完的消息与正在转发的响应都登记为行为，逐字节登记消费 | `deeds_read` 要求域内 |
@@ -4183,6 +4183,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaReuse.no_desync_any` | 从事实得到的行为不构成 `TRUnits.Desync_u`；陈述与证明不使用任何实现的常量 | `DeltaLaid.Laid`；读到一半的请求与响应，写方在同一起点、为同一交换至少写出了这么多 |
 | `DeltaGiveUp.no_desync_up` | 登记写方放弃没写完的请求之后，结论仍成立 | 同上；写方关闭之后不再写出字节 |
 | `DeltaGiveUp.up_not_read` | 被放弃的请求没有被读方当作完整请求 | 同上 |
+
+## 任意字节的客户端 IV-XIV-B（IV1027–IV1042）
+
+见 [`iv-xiv-b.md`](iv-xiv-b.md)。条件“域内”指 `DeltaAnySafe.Wide`；都在函数模型上，带 IV-XIII 的可信前提与 IV-O444。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaAnySafe.any_no_desync` | HAProxy 到 nginx 一跳及转发、回传归属的行为不构成 `TRUnits.Desync_u`；客户端的请求方向没有登记，不作结论 | 域内 |
+| `DeltaAnyText.texts_any` | HAProxy 写给 nginx 的每条消息恰好是严格语法的一个请求 | 转发的目标与 `Host` 合乎语法 |
+| `DeltaTable.table_laid` | 有序且只增不改的表满足 `Laid` 的 18 个条款 | 无关实现 |
+| `DeltaAnyRefuse.sound_w`、`DeltaAnyRefuse.on_w` | 实现状态的表有序，每一步只增不改，HAProxy 拒绝的情形在内 | 单个状态的域条件 |
+| `DeltaAnyAll.all_octet`、`DeltaAnyAll.all_took`、`DeltaAnyAll.all_read`、`DeltaAnyAll.all_half`、`DeltaAnyAll.all_framed` | 两个程序写出的每个字节、读完或读到一半的每条消息都有登记 | 域内 |
+| `DeltaAnyAll.all_behalf`、`DeltaAnyAll.all_passed`、`DeltaAnyAll.all_sources` | 每个转发的请求与响应都登记了来源；HAProxy 的响应要么来自 nginx，要么是拒绝时自己写的 | 域内 |
+| `DeltaAnyAll.all_own`、`DeltaAnyAll.own_apart` | 拒绝时的响应登记了为哪个请求生成，没有登记为 nginx 响应的转发 | 域内 |
+| `DeltaAnyOld.old_wide`、`DeltaAnyOld.old_facts`、`DeltaAnyOld.old_deeds`、`DeltaAnyOld.old_took`、`DeltaAnyOld.old_unsent` | IV-XIII 的执行域包含在新执行域中，事实与行为一致，客户端自己的行为除外 | `DeltaFlowJoint.SDom` 内 |
+| `DeltaAnyStage.cm_marks` | 有一个解析器实例满足全部前提 | 具体实例 |
+| `DeltaAnyWit.refused_run`、`DeltaAnyWit.refused_deeds`、`DeltaAnyWit.old_never` | 一个请求转发并应答之后，下一个被拒绝：nginx 没有收到它的字节；旧域中没有这样的状态 | 具体执行 |
 
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
