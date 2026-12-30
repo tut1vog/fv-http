@@ -11,7 +11,7 @@
 | 14 个 VST 单元（`model/`、`proofs/`） | 成立 | 成立 |
 | 实现语义与实现观察 | 成立 | 成立 |
 | 与参考解析器、连接模型的比较：`IVNgx*`、`IVNgx*Conn`、`e2e/*Link` | 成立 | 失去陈述对象 |
-| PES 结论：`IVNgx*PES`、`IVNgxHap`、`IVHapPES` | 失去陈述对象 | 失去陈述对象 |
+| PES 结论：`IVNgx*PES`、`IVNgxHap`、`IVHapPES`（已退役，见 [`history.md`](history.md)） | 失去陈述对象 | 失去陈述对象 |
 
 前两行由独立构建直接验证：[`build-semantics.sh`](../implementations/nginx/tools/build-semantics.sh) 把这些文件复制到空目录，加载路径上没有 `FvHttp`，也没有 `bridge/`、`e2e/` 的其他文件。脚本还确认 `From FvHttp Require Spec` 在这个环境里会失败。后两行由下面的依赖表给出。
 
@@ -64,22 +64,17 @@
 | `e2e/SemCaller.v` | 实现观察 | — | — | — | — | — |
 | `bridge/IVNgxClose.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxCloseConn.v` | 候选适配 | 用到 | 用到 | — | — | — |
-| `bridge/IVNgxClosePES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
 | `bridge/IVNgxHand.v` | 候选适配 | 用到 | 用到 | — | — | — |
-| `bridge/IVNgxHandPES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
-| `bridge/IVNgxHap.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
+| `bridge/IVNgxHapStage.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxHost.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxHostConn.v` | 候选适配 | 用到 | 用到 | — | — | — |
-| `bridge/IVNgxHostPES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
 | `bridge/IVNgxObs.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxObsConn.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxPrh.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxPrhConn.v` | 候选适配 | 用到 | 用到 | — | — | — |
-| `bridge/IVNgxPrhPES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
 | `bridge/IVNgxState.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxTarget.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `bridge/IVNgxTargetConn.v` | 候选适配 | 用到 | 用到 | — | — | — |
-| `bridge/IVNgxTargetPES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 |
 | `e2e/Audit.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `e2e/ExE2E.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `e2e/HandLink.v` | 候选适配 | 用到 | 用到 | — | — | — |

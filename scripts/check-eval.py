@@ -9,7 +9,7 @@
   4. A 层来源逐节处置，处置引用的现象与主张存在（协议 2.3）；取不到的来源不得登记事实；
   5. 现象的五项去重键互异（协议第 3 节）；每个现象至少有一条 phenomenon 主张与证据槽；
   6. 证据充分性与分母由脚本计算，与登记一致（协议第 7、8 节）；
-  7. prior-results.json 的陈述散列与源码一致，固定实例不得登记为全称（协议第 7 节）；
+  7. prior-results.json 的陈述散列与固定提交 EVALUATED 的源码一致，固定实例不得登记为全称（协议第 7 节）；
   8. 基线：SD v1.0 指纹与 Profile 3.0 核心、陈述的散列等于 baseline.json 的最后一条；
   9. EVAL-I 期间不存在评分文件；以后的评分文件满足等级的单调性与原因规则；
  10. docs/eval-v1.md 的汇总块与数据一致；
@@ -44,6 +44,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -76,6 +77,9 @@ ROUND_REPORTS = {"round-2": "docs/eval-v2.md", "round-2b": "docs/eval-v2b.md", "
                  "round-5": "docs/eval-v5.md", "round-6": "docs/eval-final.md"}
 P3_FROZEN = "docs/p3-v3-frozen.txt"
 SD_FROZEN = "docs/smuggling-candidates-frozen.txt"
+# EVAL 评价的候选 T0 = (Profile v3, SD v1.0) 已退役（docs/history.md）。陈述、冻结清单与引用的文档从这个固定提交读取。
+EVALUATED = "f4c29c61d087354218a584bbc4d657cba691f0ff"
+EVALUATED_PATHS = ["theories", "implementations/nginx/bridge", "docs"]
 
 
 def round_names(pv):
@@ -243,7 +247,24 @@ def metrics(d, ratings, rubric):
 
 # --- 源码陈述 ---
 
+_EVALUATED = []
+
+
+def evaluated(root):
+    """评价对象所在的源码树：自带冻结清单的目录（测试）用自身，否则用固定提交 EVALUATED 的快照。"""
+    if os.path.isfile(os.path.join(root, P3_FROZEN)):
+        return root
+    if not _EVALUATED:
+        tmp = tempfile.TemporaryDirectory(prefix="eval-")
+        tar = os.path.join(tmp.name, "tree.tar")
+        subprocess.run(["git", "-C", ROOT, "archive", "-o", tar, EVALUATED, "--"] + EVALUATED_PATHS, check=True)
+        subprocess.run(["tar", "-xf", tar, "-C", tmp.name], check=True)
+        _EVALUATED.append(tmp)
+    return _EVALUATED[0].name
+
+
 def statement(root, name):
+    root = evaluated(root)
     if "." not in name:
         return None
     mod, ident = name.split(".", 1)
@@ -271,6 +292,7 @@ def statement(root, name):
 
 
 def p3_hashes(root):
+    root = evaluated(root)
     text = open(os.path.join(root, "docs/p3-v3-frozen.txt"), encoding="utf-8").read()
     pick = lambda tag: "\n".join(f"{n} {h}" for n, t, h in
                                  re.findall(r"^## (\S+)  \[(\w+)[^\]]*\]\nsha256 ([0-9a-f]{64})", text, re.M) if t == tag)
@@ -278,6 +300,7 @@ def p3_hashes(root):
 
 
 def sd_fingerprint(root):
+    root = evaluated(root)
     m = re.search(r"v1\.0 fingerprint: `([0-9a-f]{64})`",
                   open(os.path.join(root, "docs/smuggling-core-v1.md"), encoding="utf-8").read())
     return m.group(1) if m else None
@@ -326,6 +349,7 @@ def sd_inventory_text(text, path, rub):
 
 
 def _sd_inventory(root, rub):
+    root = evaluated(root)
     out = []
     base = os.path.join(root, rub["dir"])
     for f in sorted(os.listdir(base)):
@@ -394,6 +418,9 @@ class Checker:
 
     def path(self, *p):
         return os.path.join(self.root, *p)
+
+    def old(self, f):
+        return os.path.join(evaluated(self.root), f)
 
     def load(self, name, version=None):
         version = version or self.version
@@ -717,7 +744,7 @@ class Checker:
             if t["shape"] == "fixed_witness" and not t["fixed_instance"]:
                 self.err(f"prior-results: {w} 的 shape 与 fixed_instance 不一致")
             for f in t["prior_docs"]:
-                if not os.path.isfile(self.path(f)):
+                if not os.path.isfile(self.old(f)):
                     self.err(f"prior-results: {w} 引用的 {f} 不存在")
         for l in self.d["prior-results"]["links"]:
             if l["phenomenon"] not in P:
@@ -726,7 +753,7 @@ class Checker:
                 if t not in names:
                     self.err(f"prior-results: {l['phenomenon']} 引用了未登记的 {t}")
             for f in l["claimed_by"]:
-                if not os.path.isfile(self.path(f)):
+                if not os.path.isfile(self.old(f)):
                     self.err(f"prior-results: {l['phenomenon']} 引用的 {f} 不存在")
         linked = Counter(l["phenomenon"] for l in self.d["prior-results"]["links"])
         for i in sorted(P):
@@ -846,7 +873,7 @@ class Checker:
             if last.get(k) != v:
                 err(f"{r}/object: 基线 {k} 与 baseline.json 的最后一条不同")
         if "p3_frozen_sha256" in ob:
-            p3 = self.path(P3_FROZEN)
+            p3 = self.old(P3_FROZEN)
             if not os.path.isfile(p3) or sha(open(p3, "rb").read()) != ob["p3_frozen_sha256"]:
                 err(f"{r}/object: P3 冻结清单的散列与 {P3_FROZEN} 不同（协议 v4 第 5.1 节）")
         prior = {t["name"]: t for t in self.d["prior-results"]["theorems"]}
@@ -956,7 +983,7 @@ class Checker:
             if last.get(k) != v:
                 err(f"{r}/object: 基线 {k} 与 baseline.json 的最后一条不同")
         for key, f in (("p3_frozen_sha256", P3_FROZEN), ("sd_frozen_sha256", SD_FROZEN)):
-            q = self.path(f)
+            q = self.old(f)
             if not os.path.isfile(q) or sha(open(q, "rb").read()) != ob[key]:
                 err(f"{r}/object: {key} 与 {f} 不同（协议 v5 第 1.1 节）")
         if sd_fingerprint(self.root) != ob["baseline"]["sd_fingerprint"]:
@@ -1115,7 +1142,7 @@ class Checker:
             if last.get(k) != v:
                 err(f"{r}/object: 基线 {k} 与 baseline.json 的最后一条不同")
         for key, f in (("p3_frozen_sha256", P3_FROZEN), ("sd_frozen_sha256", SD_FROZEN)):
-            q = self.path(f)
+            q = self.old(f)
             if not os.path.isfile(q) or sha(open(q, "rb").read()) != ob[key]:
                 err(f"{r}/object: {key} 与 {f} 不同")
         for k, want in (("representation", 4), ("sd", 6), ("correspondence", 4)):
@@ -2698,6 +2725,7 @@ def final_summary(d, rd, rubric, ctx, root):
 
 def p3_names(root):
     """P3 冻结清单中的全部名字（协议 v4 第 5.1 节）。"""
+    root = evaluated(root)
     p = os.path.join(root, P3_FROZEN)
     if not os.path.isfile(p):
         return set()

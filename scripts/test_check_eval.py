@@ -70,9 +70,11 @@ def make(root, d, ratings=None, opened=False, protocols=None, bench_commit=None)
     os.makedirs(os.path.join(root, "evidence/eval"), exist_ok=True)
     os.makedirs(os.path.join(root, "docs"), exist_ok=True)
     if not os.path.exists(os.path.join(root, "theories")):
-        os.symlink(os.path.join(ce.ROOT, "theories"), os.path.join(root, "theories"))
-    for f in ce.PROTOCOL_FILES + ["docs/p3-v3-frozen.txt", "docs/smuggling-core-v1.md", ce.SD_FROZEN, "evidence/eval/baseline.json"]:
+        os.symlink(os.path.join(OLD, "theories"), os.path.join(root, "theories"))
+    for f in ce.PROTOCOL_FILES + ["evidence/eval/baseline.json"]:
         shutil.copy(os.path.join(ce.ROOT, f), os.path.join(root, f))
+    for f in [ce.P3_FROZEN, "docs/smuggling-core-v1.md", ce.SD_FROZEN]:
+        shutil.copy(os.path.join(OLD, f), os.path.join(root, f))
     for n in ce.DATA:
         if n in d:
             json.dump(d[n], open(os.path.join(root, "evidence/eval", n + ".json"), "w"), ensure_ascii=False)
@@ -117,6 +119,7 @@ def lev(n, reason=None, th=True):
     return out
 
 
+OLD = ce.evaluated(ce.ROOT)          # 评价对象（已退役的候选 T0）的源码树
 RUBRIC = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[2][1])))      # 基准与 EVAL-I 形式的评分按协议 v2
 RUBRIC3 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[3][1])))
 RUBRIC4 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[4][1])))
@@ -433,7 +436,7 @@ def v4_data(rname="round-3", scope=("L1", "L2", "L3"), isc=tuple(ce.INDEP)):
     rd = round_data()
     last = rd["object"]["baseline"]
     rd["object"].update({"schema": "eval-object/2", "round": rname, "protocol": "4",
-                         "p3_frozen_sha256": ce.sha(open(os.path.join(ce.ROOT, ce.P3_FROZEN), "rb").read())})
+                         "p3_frozen_sha256": ce.sha(open(os.path.join(OLD, ce.P3_FROZEN), "rb").read())})
     rd["audit"].update({"schema": "eval-audit/2", "round": rname})
     rd["correspondence"] = {"schema": "eval-correspondence/2", "round": rname, "note": "n", "rows": [
         {"phenomenon": "PH-01", "claim": "CL-001", "theorem": NAME, "relation": "strict", "why": "w", "ic1": "pass", "ic2": "pass",
@@ -638,7 +641,7 @@ SDPROOF = "SDConsolidate.h1_msg_boundary"
 
 def v5_data():
     last = json.load(open(os.path.join(ce.ROOT, "evidence/eval/baseline.json")))["records"][-1]
-    h = lambda f: ce.sha(open(os.path.join(ce.ROOT, f), "rb").read())
+    h = lambda f: ce.sha(open(os.path.join(OLD, f), "rb").read())
     inv = [{"name": n, "file": f, "sha256": s, "use": "definitional"} for n, f, s in ce.sd_inventory(ce.ROOT, RUBRIC5["sd"]["inventory"])]
     obj = lambda dv, **k: dict({"derivation": dv, "why": "w"}, **k)
     viol = {"value": "VIOLATION", "clause": "hopsi", "proof": [SDPROOF], "why": "w"}

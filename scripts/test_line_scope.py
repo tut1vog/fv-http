@@ -53,7 +53,6 @@ class Here(unittest.TestCase):
         for script, files in {
             "scripts/check-sd.sh": ["theories/SDMsg.v", "theories/Bytes.v", "scripts/sd-freeze.py", "scripts/closed-lib.sh",
                                     "docs/smuggling-core-v1.md", "docs/smuggling-signature-audit.md"],
-            "scripts/check-mt.sh": ["theories/MTToy.v", "scripts/mt-indep.py", "docs/mt-v1.md"],
             "scripts/check-inv.sh": ["theories/INVCore.v", "theories/ESWitness.v", "docs/inv-final.md"],
             "scripts/check-es.sh": ["theories/ESFinal.v", "docs/es-v1-freeze.txt", "docs/es-final.md"],
             "scripts/check-il.sh": ["theories/ILCompute.v", "theories/SDMsg.v", "docs/il-v1-freeze.txt"],
@@ -73,7 +72,6 @@ class Here(unittest.TestCase):
         spec.loader.exec_module(P)
         reviewed = {
             "scripts/check-axioms.py",      # --covers: names the scripts list, whose modules they Require
-            "scripts/mt-indep.py",          # the names of the modules only, to tell them from the standard library's
             "scripts/check-iv-layers.py",   # names of modules to paths; it reads what its own files Require
         }
         every = re.compile(r"""theories["']?\)?\s*/?\s*(?:\.r?glob\(["']|["']?/)(?:\*\*/)?\*\.v|os\.listdir\([^)]*theories|os\.listdir\(p\)""")
@@ -81,7 +79,7 @@ class Here(unittest.TestCase):
         self.assertEqual(found, reviewed)
 
     def test_other_lines(self):
-        for f in ("docs/td-v1.md", "evidence/td-sigma/v06.json", "theories/HFMethod.v"):
+        for f in ("docs/ev-protocol.md", "evidence/ev/controls.json", "theories/HFMethod.v"):
             self.assertFalse(L.affected(L.REPO, "scripts/check-sd.sh", {f}), f)
 
 

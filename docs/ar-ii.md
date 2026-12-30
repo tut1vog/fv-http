@@ -57,7 +57,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 ## 4. 各类依赖从哪里来（AR12–AR16）
 
 - **AR12 逻辑依赖。** `ar-collect.py` 对每条结论运行 `Print`（全限定）与 `Print All Dependencies`：证明项中出现的名字为直接依赖；`Print All Dependencies` 列出的常量与其中出现的归纳类型为传递依赖（只存计数、模块分布、名字集合的哈希与其中的登记条目）。
-- **陈述的含义。** 从全部陈述中的仓库名字出发，逐个 `About` 与 `Print`，记录每个名字的含义提到哪些仓库名字（`definitions`，1724 个名字）。透明定义看本体，归纳类型看构造子，不透明引理只看类型；`Module N := M` 的别名经 `About` 的「syntactically equal to」指向内核名。库名字（Corelib、Stdlib）只计数，不展开。
+- **陈述的含义。** 从全部陈述中的仓库名字出发，逐个 `About` 与 `Print`，记录每个名字的含义提到哪些仓库名字（`definitions`，1618 个名字）。透明定义看本体，归纳类型看构造子，不透明引理只看类型；`Module N := M` 的别名经 `About` 的「syntactically equal to」指向内核名。库名字（Corelib、Stdlib）只计数，不展开。
 - **AR13 显式前提。** 沿用 AR-I 的机械读法与逐前提分类；新增 `TYPECLASS` 形式，机械读法识别 `` `{...} `` 与 `` `(...) `` 绑定，校验器要求它们有对应的信任项。
 - **AR14 模型语义。** 语义层登记已有文档写明的「某定义是某外部对象的模型」及相应假设：`Spec.Req`、`Spec.Allowed`、`Exec.spec` 对 RFC 9112；`SDSpec.SmugglingFree`、`SDAudit.BoundaryViolation` 对文献中的走私概念；写出类、Apache、Pingora、nginx 请求行的模型。
 - **AR15 实现对应。** nginx 请求行的精化链：C 函数 → `SpecRequestLine.parse`（`AR-IMPL-0004`，条件为被调合同、CompCert ABI、源码版本、shim 布局）→ `NgxReqLine.ngx_reqline`（`AR-IMPL-0002`，条件为共享源文件连接）→ `NgxRL`（`AR-IMPL-0001`）。

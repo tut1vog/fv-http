@@ -75,7 +75,7 @@ Print All Dependencies IVLife.HccTwoFinal.two_hop_final.
 | IV-X 完成了实现组合的安全证明，不依赖通用 Profile | 成立，证明中没有 Profile v1–v3。但它不是从命题 A 推出的，而是直接对两个函数模型的联合执行证明；范围是指定的 HTTP/1.1 执行域，不是一般的 HAProxy 与 nginx 部署 |
 | HF-X 的事件可以作协议与实现之间的公共接口 | **具备条件，尚未统一。** REF 与 RT 的执行已另有到 HF-X 历史的对应（`HXRef.joint_history`、`HXRefH2.closed_execution`、`HXRtAbort.cut_history`）；具体软件的模型还没有，IV-X、RS、RT 的主定理也都不引用 HF-X |
 | RS 把实现合规性与安全性质连了起来 | 成立，范围是 REF 的封闭系统：两端都是 REF 程序，不是任意实现 |
-| 不立即重启 TD | 与现状一致。TD 在 [C1 评价](td-sigma-l2-iii-a.md)后已暂停，那次评价的 26 个单位中没有一个能实例化 |
+| 不立即重启 TD | 与现状一致。TD 在 [C1 评价](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/td-sigma-l2-iii-a.md)后已暂停，那次评价的 26 个单位中没有一个能实例化 |
 
 ### HF-X 的定位
 

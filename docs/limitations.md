@@ -607,4 +607,4 @@
 
 ## 6. 文档
 
-研究过程中的阶段报告（`smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等）保留原样，作为历史记录。其中的结论如果被后续阶段更正，以后续文档和本文为准；当前有效的清单是 [`theorems.md`](theorems.md)、[`smuggling-core-v1.md`](smuggling-core-v1.md) 与 [`profile-research-summary.md`](profile-research-summary.md)。
+研究过程中的阶段报告（`smuggling-definition-v*.md`、`smuggling-trans-v*.md`、`smuggling-claim-audit-v*.md` 等）保留原样，作为历史记录。其中的结论如果被后续阶段更正，以后续文档和本文为准；当前有效的清单是 [`theorems.md`](theorems.md)、[`smuggling-core-v1.md`](smuggling-core-v1.md) 与 [`profile-research-summary.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-research-summary.md)。
