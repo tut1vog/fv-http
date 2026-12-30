@@ -357,6 +357,7 @@ flowchart TD
 | 带拒绝的 nginx 接 nginx 执行 ↔ 原来的执行（DELTA-III-A） | 一般定理，两个方向：原来的执行都在其中；其余的归结到原来的执行加一个最后的响应 | `Refused.old_is_wide`、`Refused.joint_split`、`Refused.refused_at`、`RoleEnds.closed_stays`、`RoleEnds.reuse_ends`、`PartAll.part_every`；见证 `EarlyRun.early_answer`、`NgxRefuseNormal.refused_400` | 建立在 DELTA-II-B 的执行域之上，见 [`delta-iii-a.md`](delta-iii-a.md) |
 
 | HF 的客户端字节刻画 ⇄ HS 的发送方类（HS-IV-D） | 已证：该刻画上的 NO（`HSOct.hs_octet_no`）、HS 严格写方类落在其中（`HSOct.xw_octets`）、前缀自由（`HSOct.octet_one_cut`）、与 H1-v2 两向不可比（`HSOct.h1v2_not_octets`、`HSOct.octets_not_h1v2`）、不包含在规范发送方域里（`HSOct.octets_not_spec_sends`） | `theories/HSOct.v` | `SpecSends ⊆ OctetSender`（HS-O26，需要语法反演）、接收方条件与 `HFServerRead.ServerSays` 的比较（HS-O27）、从 `HFDuplex.Trip` 提取（HS-D6d） |
+| nginx 接 nginx 的联合执行 ↔ SD 2.0 的事实与行为（DELTA-II-C） | 事实提取与映射；任意历史，随历史延长保持；没有安全结论 | `Hist.run_hist`、`PairFacts.lined_up`、`PairFacts.decided_right`、`PairCause.passed_cause`、`PairCause.cause_moments`、`PairStop.shut_for_ever`、`PairSD.facts_d_kept`、`PairSD.exchange_told`；见证 `PairSDWit.two_told` | 只有 `PairSD` 与 `PairSDWit` 引用 SD 2.0；核心与没有失步由 IV 证明，见 [`delta-ii-c.md`](delta-ii-c.md) |
 
 | HF 的单次交换执行关系 ⇄ HS 的安全定理（HS-IV-E） | 已证：`Trip` 的客户端字节与字节发送方类等价（`HSTrip.trip_sent_iff`）、`ServerSays` 的读是 HS 允许的接受（`HSTrip.server_says_allowed`、`HSTrip.server_backed_compliant`）、单次交换的消费边界（`HSTrip.trip_cut_exact`、`HSTrip.trip_boundary`）、前提只含协议线关系的 NO（`HSTrip.hs_hf_no`） | `theories/HSTrip.v` | 多次交换组成连接的执行（HS-O30，等 HF-III-C）、反方向的接收方比较（HS-O31）、响应方向（HS-O33） |
 
