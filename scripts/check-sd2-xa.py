@@ -10,7 +10,8 @@ HF-X has; V, what the core says.  What they come to (TP, FP, TN, FN, OPEN,
 N/A) is computed here and is not in the register.  Any D goes with any V: a
 D- with V+ is an FP and is counted, not refused.
 
-Checked: the 47 units and Kettle's 24 are those of the frozen benchmark; each
+Checked: the 47 units are those of the frozen benchmark, and Kettle's 24 are both
+the listed ones (evidence/sd2-xa/kettle.json) and those whose frozen claims cite his four main papers; each
 fact exists and belongs to its unit (those that evidence/sd2-xa/supplement.json
 adds to the frozen ones too); the basis of a D names facts of the unit
 and nothing of the candidate; a D+ says which clause of the definition it meets,
@@ -28,6 +29,7 @@ DOC = "docs/sd2-x-a.md"
 FINAL = "docs/sd2-x-a-report.md"   # repeats some of the tables
 OUT = {"PH-45", "PH-47", "PH-48"}          # not of the 47: other subjects
 CONTROLS = {"PH-49", "PH-50", "PH-51", "PH-52"}
+KETTLE = {"SRC-K2019", "SRC-K2021", "SRC-K2022", "SRC-K2025"}      # his four main papers
 KEYS = {"id", "title", "kettle", "family", "history", "D", "H", "E", "V", "stages", "note"}
 DS, HS, ES, VS = ("D+", "D-", "D?", "OUT"), ("H3", "H2", "H1", "H0"), ("E3", "E2", "E1", "E0", "E?", "N/A"), ("V+", "V-", "V?", "N/A")
 RESULTS = ("TP", "FN", "FP", "TN", "OPEN", "N/A")
@@ -108,12 +110,17 @@ def tables(reg):
 BLOCK = re.compile(r"(<!-- table (\w+) -->\n)(.*?)(\n<!-- end -->)", re.S)
 
 
-def check(reg, bench, evid, hist, doc, has, lock, more):
+def check(reg, bench, evid, named, doc, has, lock, more, claims):
     bad = []
     say = bad.append
     main = [p["id"] for p in bench["phenomena"] if p["id"] not in OUT | CONTROLS]
     title = {p["id"]: p["title"] for p in bench["phenomena"]}
-    kettle = {u["id"] for u in hist["units"] if u["kettle"] and u["id"] in set(main)}
+    kettle = set(named["units"])
+    papers = {s["id"] for s in named["sources"]}
+    source = {c["id"]: c["source"] for c in claims["claims"]}
+    cited = {p["id"] for p in bench["phenomena"] if p["id"] in set(main) and papers & {source.get(c) for c in p["claims"]}}
+    if papers != KETTLE or len(named["units"]) != 24 or kettle != cited:
+        say(f"the list of Kettle's units is not the one the claims give: {sorted(kettle ^ cited)}")
     facts = {f["id"] for f in evid["facts"]}
     slot = {}
     for s in evid["slots"]:
@@ -234,8 +241,8 @@ def theorems():
 
 def inputs():
     reg = load("evidence/sd2-xa/units.json")
-    return [reg, load("evidence/eval/benchmark.json"), load("evidence/eval/evidence.json"), load("evidence/sd-ii-k/history.json"),
-            "\n".join((ROOT / d).read_text(encoding="utf-8") for d in (DOC, FINAL)), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8"), load("evidence/sd2-xa/supplement.json")]
+    return [reg, load("evidence/eval/benchmark.json"), load("evidence/eval/evidence.json"), load("evidence/sd2-xa/kettle.json"),
+            "\n".join((ROOT / d).read_text(encoding="utf-8") for d in (DOC, FINAL)), theorems(), (ROOT / reg["lock"]["path"]).read_text(encoding="utf-8"), load("evidence/sd2-xa/supplement.json"), load("evidence/eval/claims.json")]
 
 
 if __name__ == "__main__":

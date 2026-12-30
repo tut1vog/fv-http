@@ -12,7 +12,7 @@ IN = C.inputs()
 class T(unittest.TestCase):
     def run_(self, fn, doc=None, lock=None):
         x = copy.deepcopy(IN[0]); fn(x, {u["id"]: u for u in x["units"]})
-        return x, C.check(x, *IN[1:4], doc or IN[4], IN[5], lock or IN[6], IN[7])
+        return x, C.check(x, *IN[1:4], doc or IN[4], IN[5], lock or IN[6], *IN[7:])
 
     def bad(self, needle, fn, **k):
         e = self.run_(fn, **k)[1]
@@ -36,11 +36,19 @@ class T(unittest.TestCase):
     def test_condition(self): self.bad("no condition", lambda x, u: u["PH-42"]["H"].update(level="H1"))
     def test_supplied(self):
         m = copy.deepcopy(IN[7]); m["facts"][0]["locator"] = ""
-        self.assertTrue(any("S42-1: a supplied fact" in e for e in C.check(*IN[:7], m)))
+        self.assertTrue(any("S42-1: a supplied fact" in e for e in C.check(*IN[:7], m, IN[8])))
     def test_lost(self): self.bad("what it kept and lost", lambda x, u: u["PH-01"]["E"].update(lost=""))
     def test_gap(self): self.bad("and no gap", lambda x, u: u["PH-43"]["E"].update(level="E1", gaps=[]))
     def test_inexpressible(self): self.bad("nothing can be judged", lambda x, u: u["PH-42"]["E"].update(level="E0"))
     def test_kettle(self): self.bad("kettle flag", lambda x, u: u["PH-41"].update(kettle=True))
+    def kettle_list(self, fn):
+        x = copy.deepcopy(IN[3]); fn(x)
+        e = C.check(*IN[:3], x, *IN[4:])
+        self.assertTrue(any("not the one the claims give" in m for m in e), e)
+
+    def test_kettle_list_more(self): self.kettle_list(lambda k: k["units"].append("PH-41"))
+    def test_kettle_list_less(self): self.kettle_list(lambda k: k["units"].pop())
+    def test_kettle_list_source(self): self.kettle_list(lambda k: k["sources"].pop())
     def test_stage(self): self.bad("PH-06 (A 单纯等待): l_nope", lambda x, u: u["PH-06"]["stages"][0].update(theorems=["l_nope"]))
     def test_clause(self): self.bad("meets clauses of the definition", lambda x, u: u["PH-05"]["D"].update(clauses=[]))
     def test_class(self): self.bad("meets clauses of the definition", lambda x, u: u["PH-41"]["D"]["classes"].append("D_attribution"))

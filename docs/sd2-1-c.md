@@ -124,7 +124,7 @@ SD-2.0-X-A 登记的 22 个失步单元属于 13 种机制。执行本身不改�
 | 第 13 种机制 PH-42（响应用于另一请求） | 一般情形，以及四个具体执行 | `TRLinkHist.foreign`、`TRLinkHist.order_stands` |
 | 按本意读取的 9 个对照执行 | 没有失步 | `TRLinkHist.controls_stand` |
 | PH-42 的 3 个对照 | 没有失步 | `TRLinkHist.order_controls` |
-| 仅对请求内容有不同读法的单元（V+，D-） | 换一种读法不改变裁决，对任意来源成立 | `TRLinkHist.view_stands` |
+| 仅对请求内容有不同读法的单元（V-，D-） | 换一种读法不改变裁决，对任意来源成立 | `TRLinkHist.view_stands` |
 
 **SD21-F03（已处理）。** 服务器还在等待、尚未取完请求时，SD 2.0 能根据“它必然取走多少”判出失步。B2 的 HTTP/1.1 接口 `TRSides.side1` 没有带上这一事实，因此会漏判这类执行。`TRLinkHist.waits_stand` 说明同一连接的裁决确实取决于它。C 使用的 `TRLinks.pledge1` 带有这一事实。B 的定理本身没有错，文件未改；引用 HTTP/1.1 的增强裁决时，应使用 `pledge1`。
 

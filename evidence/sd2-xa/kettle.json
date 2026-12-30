@@ -1,0 +1,55 @@
+{
+ "note": "James Kettle 四份主要论文涉及的历史单元。名单从 SD-II-K 的历史登记迁来；scripts/check-sd2-xa.py 用冻结的 benchmark.json 与 claims.json 按来源编号重新计算，并与本名单和 units.json 逐项核对。",
+ "sources": [
+  {
+   "id": "SRC-K2019",
+   "title": "HTTP Desync Attacks: Request Smuggling Reborn",
+   "published": "2019-08-07",
+   "url": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn"
+  },
+  {
+   "id": "SRC-K2021",
+   "title": "HTTP/2: The Sequel is Always Worse",
+   "published": "2021-08-05",
+   "url": "https://portswigger.net/research/http2"
+  },
+  {
+   "id": "SRC-K2022",
+   "title": "Browser-Powered Desync Attacks",
+   "published": "2022-08-10",
+   "url": "https://portswigger.net/research/browser-powered-desync-attacks"
+  },
+  {
+   "id": "SRC-K2025",
+   "title": "HTTP/1.1 must die: the desync endgame",
+   "published": "2025-08-06",
+   "url": "https://portswigger.net/research/http1-must-die"
+  }
+ ],
+ "units": [
+  "PH-01",
+  "PH-02",
+  "PH-03",
+  "PH-05",
+  "PH-06",
+  "PH-08",
+  "PH-10",
+  "PH-11",
+  "PH-12",
+  "PH-19",
+  "PH-20",
+  "PH-21",
+  "PH-23",
+  "PH-24",
+  "PH-25",
+  "PH-26",
+  "PH-27",
+  "PH-28",
+  "PH-29",
+  "PH-30",
+  "PH-32",
+  "PH-33",
+  "PH-39",
+  "PH-40"
+ ]
+}
