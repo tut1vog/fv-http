@@ -95,16 +95,16 @@
 `head8w_run`、`head8w_xrun`、`head8w_refusal`、`head8w_trace`、`head8w_desync`、`head8w_desync1`、`head8w_no_idle`、`head8w_zrule`、`head8w_idled`、`head8w_strict`、`head8w_admitz`、`head8w_admit`、`s2_counter`、`all_counter`、`no_cell_safe`、`head8w_sent`、`head8w_common`、`head8w_strict_sent`、`head8w_both_counts`。
 
 <!-- entry guide-paths 9108 -->
-- 想知道 S₂ 在完整 RFC 合规域上为什么是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)（待用户评审）。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
+- 想知道 S₂ 在完整 RFC 合规域上为什么是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
 
 <!-- entry results-main 1878 -->
-- **HSD-III-B（第二部分，待用户评审）：完整 RFC 合规域（H₁）上，S₂ 的每一格是 YES。** H₁ 形式化为两项只读服务器响应实例的义务：HEAD 请求的响应没有内容（`HSDH1.H1sem`，RFC 9110 §9.3.2），写出的文本在它自己的头部结束处结束（`HSDH1.H1wire`，RFC 9112 §6.3 第 1 项）；空分块 408 `head8k` 满足前者、违反后者并且失步，所以两项都需要。现有 `Ends_` 证明的成帧接口要求过强，放宽为 `HSDEndsH.FramingsH` 后由 H₁ 在每条 HF 运行上给出（`HSDH1Frame.h1_framings`）。S₂ 与 H₁ 下：客户端不丢弃字节、两端响应边界一致（`HSDStraight.h1_s2_ends`），每个响应字节归属同号请求（`HSDHop.s2_hop`），两端在同一响应离开 HTTP（`HSDOut.s2_out`），连同 `BoundaryB` 得到冻结 SD 2.0 的核心（`HSDVerdict.s2_h1_core`），边界承诺不增加失步（`HSDPledge.core_desync1`）。所以 MUST、SHOULD 两层，宽松、严格两种客户端，都没有失步（`HSDVerdict.s2_h1_safe`），且每格非空（`s2_h1_cells`）。证明不用层级和客户端选择（`s2_h1_run`）。前提：HF 的单连接执行模型、客户端只发严格文法的请求、无中介的拓扑、S₂ 在决定空闲时判定（作答时判定为 NO，`HSDLate.at_counter`）、H₁ 的两项定义。S₀、S₁ 配宽松客户端仍是 NO，配严格客户端仍为 OPEN。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
+- **HSD-III-B（第二部分，用户评审通过）：完整 RFC 合规域（H₁）上，决定时判定的 S₂ 每一格是 YES。** 用户审定的表述：在 fv-http 的单连接 HTTP/1.1 形式化执行模型中，只要客户端发送严格文法的请求，服务器遵守实际 HEAD 请求的内容与报文边界义务，并在决定空闲时禁止零到达的 408 响应，则所有执行均不存在 SD 2.0 定义的失步；该结论不依赖额外的客户端 408 使用策略或双端 SHOULD 合规条件。 H₁ 形式化为两项只读服务器响应实例的义务：HEAD 请求的响应没有内容（`HSDH1.H1sem`，RFC 9110 §9.3.2），为它生成的完整文本在它自己的头部结束处结束（`HSDH1.H1wire`，RFC 9112 §6.3 第 1 项；这是生成文本的约束，与只约束实际发送字节的读法是否等价未证明，HSD-F17）；空分块 408 `head8k` 满足前者、违反后者并且失步，所以两项都需要。现有 `Ends_` 证明的成帧接口要求过强，放宽为 `HSDEndsH.FramingsH` 后由 H₁ 在每条 HF 运行上给出（`HSDH1Frame.h1_framings`）。S₂ 与 H₁ 下：客户端不丢弃字节、两端响应边界一致（`HSDStraight.h1_s2_ends`），每个响应字节归属同号请求（`HSDHop.s2_hop`），两端在同一响应离开 HTTP（`HSDOut.s2_out`），连同 `BoundaryB` 得到冻结 SD 2.0 的核心（`HSDVerdict.s2_h1_core`），边界承诺不增加失步（`HSDPledge.core_desync1`）。所以 MUST、SHOULD 两层，宽松、严格两种客户端，都没有失步（`HSDVerdict.s2_h1_safe`），且每格非空（`s2_h1_cells`）。证明不用层级和客户端选择（`s2_h1_run`）。前提：HF 的单连接执行模型、客户端只发严格文法的请求、无中介的拓扑、S₂ 在决定空闲时判定（作答时判定配 H₁ 与宽松客户端两层 NO，`HSDLateH1.at_h1_counter`；配严格客户端未判定，HSD-F18）、H₁ 的两项定义。H₁ 固定、客户端宽松时 S₀、S₁ 是 NO 而 S₂ 是 YES：在当前 HF 模型和所研究的候选解释之间，安全判定依赖解释选择。S₀、S₁ 配宽松客户端仍是 NO，配严格客户端仍为 OPEN。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
 
 <!-- entry limitations-scope 4054 -->
-- **S₂ 的 YES（HSD-III-B 第二部分，待评审）**：只对 HF 的单条 HTTP/1.1 连接、只发严格文法请求的客户端、无中介拓扑、决定时判定的 S₂ 与本项目的 H₁ 解释成立；H₁ 是解释裁决，不表示 IETF 已解决 §9.3.2 的争议。`Date`、`Content-Type`、`User-Agent`、错误说明（HSD-F05）、408 后的关闭与重发、超限判断（外部契约 `LimitExceeded`）仍由人工审查，没有形式化，结论不依赖也不覆盖它们。S₀、S₁ 配严格客户端仍为 OPEN。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
+- **S₂ 的 YES（HSD-III-B 第二部分）**：只对 HF 的单条 HTTP/1.1 连接、只发严格文法请求的客户端、无中介拓扑、决定时判定的 S₂ 与本项目的 H₁ 解释成立；H₁ 是解释裁决，不表示 IETF 已解决 §9.3.2 的争议。`Date`、`Content-Type`、`User-Agent`、错误说明（HSD-F05）、408 后的关闭与重发、超限判断（外部契约 `LimitExceeded`）仍由人工审查，没有形式化，结论不依赖也不覆盖它们。`H1wire` 约束的是服务器生成的响应文本，不直接刻画已发送或最终成功发送的字节（HSD-F17）；H₁-wire 能否推出 H₁-sem 未证明，所以不宣称两项各自必要。作答时判定的 S₂ 配严格客户端未判定，作答时的 NO 仍受 F05 限制（HSD-F18）。S₀、S₁ 配严格客户端仍为 OPEN。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
 
 <!-- entry roadmap-done 2665 -->
-| HSD-III-B（第二部分）：S₂ 在 H₁ 下的判定（待评审） | B11–B20、F13–F16：H₁ 的两项定义与非空、成帧接口的放宽、`Straight_`、`Ends_`、`HopB`、`Out_`、边界承诺；完整 RFC 合规域上 S₂ 各格 YES | [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md) |
+| HSD-III-B（第二部分）：S₂ 在 H₁ 下的判定（评审通过，归档） | B11–B20、F13–F18：H₁ 的两项定义与非空、成帧接口的放宽、`Straight_`、`Ends_`、`HopB`、`Out_`、边界承诺；完整 RFC 合规域上决定时判定的 S₂ 各格 YES；作答时判定配宽松客户端 NO | [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md) |
 
 
 <!-- entry theorems-lines 3920 -->
@@ -156,3 +156,18 @@
 ### `theories/HSDVerdict.v`
 
 `s2_h1_core`、`s2_h1_safe`、`s2_h1_cells`、`s2_h1_run`。
+
+<!-- entry theorems-lines 3930 -->
+### `theories/HSDLateH1.v`
+
+`late_h1`、`at_h1_counter`。
+
+<!-- entry results-proved 2058 -->
+### 边界承诺不增加失步：`HSDPledge.pledge_core`、`HSDPledge.pledges_add_none`、`HSDPledge.core_desync1`
+
+HF 的每条运行上，若 `Core (Wire t)` 成立，加上冻结 SD 2.0 的边界承诺续行之后核心仍成立（`pledge_core`，续行直接用 `HSDBound.run_boundary`，不要求续行也满足 S₂ 或 H₁）；所以承诺不增加失步（`pledges_add_none`），`Core (Wire t)` 推出 ¬`Desync1`（`core_desync1`）。这是独立于 S₂ 与 H₁ 的一般结果，冻结续行集没有收窄（HSD-III-B B19）。
+
+<!-- entry results-proved 2059 -->
+### HF 上 S₂ 与 H₁ 推出无失步：`HSDVerdict.s2_h1_run`、`HSDVerdict.s2_h1_safe`、`HSDVerdict.s2_h1_cells`
+
+任一 HF 运行，只要在决定空闲时禁止零到达的 408（`ZRule ZNone`）并满足 H₁，就没有冻结 SD 2.0 的失步（`s2_h1_run`）；不需要双端 SHOULD、客户端严格 408 策略、`Steady`、`HeadKnown`、`Framings` 或 `Straight_`。经 `TRHop.hop_is` 的四项：`HSDBound.run_boundary`、`HSDStraight.h1_s2_ends`、`HSDHop.s2_hop`、`HSDOut.s2_out`。MUST、SHOULD 两层与两种客户端各格非空（`s2_h1_cells`）。范围见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md) 第一节。
