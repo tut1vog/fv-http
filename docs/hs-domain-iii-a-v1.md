@@ -25,6 +25,18 @@
 | 408 之后关闭连接 | 已裁定的部署策略（HSD-I 的 HSD-H1-03） |
 | 服务器能否区分“零到达”与“只到达空行” | **模型缺口**，见 A02 |
 
+**历史解释争议。** 408 能否用在没有收到任何请求字节的连接上，HTTP 工作组的邮件列表 2014 年讨论过，编辑 RFC 9110 时又涉及 408 的措辞。下面是转述，不是原文引用；个人意见不等同于工作组裁决。
+
+| 来源 | 观点（转述） | 倾向 |
+| --- | --- | --- |
+| [陈智昌（Chromium），2014-06-02](https://lists.w3.org/Archives/Public/ietf-http-wg/2014AprJun/1050.html) | 提出问题：HAProxy 在没有请求时用 408 关闭空闲连接是否合适；客户端复用连接时会与它竞争。并问“没有收到完整请求”是否包括根本没有请求 | 质疑空闲 408 |
+| [Fielding，2014-06-03](https://lists.w3.org/Archives/Public/ietf-http-wg/2014AprJun/1052.html) | 认为在空闲连接上发 408 是缺陷，也浪费字节；关闭连接就足以表示超时 | 支持 S 严格 |
+| [Tarreau（HAProxy），2014-06-03](https://lists.w3.org/Archives/Public/ietf-http-wg/2014AprJun/1053.html) | 408 告诉客户端请求没有被处理、可以安全重试；持久连接上预期客户端会重试 | 支持 S 宽松；所设想的客户端行为是重试，不是把 408 当作答复 |
+| [Zink，2014-06-04](https://lists.w3.org/Archives/Public/ietf-http-wg/2014AprJun/1107.html) | 其服务器后来改为至少收到一个字节才回 408；但认为条文的字面允许零字节时的 408 | 实现取 S 严格，条文读作 S 宽松 |
+| [http-core #579，2020-12](https://github.com/httpwg/http-core/issues/579) | 讨论 408 条文中“连接”的措辞。Fielding 认为 408 意味着已部分收到最后一个请求；随后赞同改写重发一句，与 RFC 9110 §15.5.9 现在的文字一致 | Fielding 的说明支持 S 严格，但这层意思没有写进条文 |
+
+两种读法都有人主张，最终条文没有明说零字节的情形，所以 S 严格仍列为待裁决解释。上述讨论中没有人主张“客户端恰有一个未答请求时不得使用 408”是条文义务，C 严格仍是策略。
+
 ## 二、A02：服务器参数 S
 
 ```
@@ -35,6 +47,8 @@ ServerStrict t    := ∀ n e, t[n] = e → ¬ Answers_idle (firstn n t) e       
 **判定点是生成响应**（`XsAnswer`），不是超时决定（`XsTake … (Idled _)`），也不是写出（`XsWrite`）。所以只做了决定而没有作出响应的前缀不会被删掉：`stray_` 的前三个事件（开始、写出请求、服务器记下 `Idled`）在两项都严格时仍被准入（`HSDInterp.decided_strict`）。
 
 **`Idled` 表达什么。** 它只来自 `HFSeq.R1_idle`：服务器在 `Reading` 状态下，未读的已到达字节 `z` 满足 `blank z = true`，即为空或只有空行。HF 的服务器每取用一个请求就消费它的字节，所以“未读的已到达字节全为空白”就是“本次请求没有任何非空白字节到达”。这同时覆盖首个请求与持久连接上的后续请求，用的是本次的未读字节，不是连接历史上的总字节数。
+
+四个名字分属两层：`HFSeq.R1_idle` 是读取规则，说明在空白的未读字节上可以记下 `Idled` 并停止读取；`HFServerConn.E_idle` 是连接层的条件，另外要求服务器已等到愿意等待的时限（`k_late`），并让这条记录结束连接；`Idled m` 是由此得到的日志记录；`Refused 408 m` 则由 `MayRefuse` 约束，要求请求已经开始（`ReqBegun`），所以与 `Idled` 不重叠。
 
 | 情形 | HF 中的记录 | S 严格是否排除它的 408 |
 | --- | --- | --- |
@@ -133,4 +147,8 @@ OPEN 是证明状态。排除一条见证只让这条证据失效，不推出该
 nix develop --command dune build theories/HSDInterp.vo
 ```
 
-本地已编译通过。`Print Assumptions` 检查了 `stray_admit`、`exec_trace`、`all_inhabited`、`unread_no_desync1`、`decided_strict`、`stray_counter`，结果都是 Closed under the global context。完整检查由 GitHub 运行。
+审计线本地已编译通过，此后 `HSDInterp.v` 没有改动。`Print Assumptions` 检查了 `stray_admit`、`exec_trace`、`all_inhabited`、`unread_no_desync1`、`decided_strict`、`stray_counter`，结果都是 Closed under the global context。提交前另外运行了 `scripts/hs-imports.py`（182 个文件，没有被禁止的导入）、`scripts/hs-deps.py`（闭包中的模块都在 `origin/main` 上）与 `scripts/check-readme-theorems.py`（0 处不一致、0 处缺失），都通过。完整检查由 GitHub 运行。
+
+下面的标记按本分支的树计算；后合入的一方在合入前重算。
+
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDIdle HSDInterp HSDOne HSDTwo HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Live HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Same HSH3Src HSH3Two HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3098 -->
