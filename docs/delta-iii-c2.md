@@ -8,12 +8,12 @@
 | 复用连接时，前一个事务结算了吗 | 结算了，两者的字节分开：`BodyAgree.body_settled` |
 | 写给客户端的响应来自哪里 | 每个都可以追溯到自己的客户端请求，或者由代理自己生成：`BodyAgree.body_passed_on`、`BodyAgree.body_own_made` |
 | 通信事实与到 SD 2.0 的映射能用吗 | 能用，仍是同一个接口，`cfact` 没有改动：`BodyFacts.jsays`、`BodySD.Facts_D`、`BodySD.Deeds_D` |
-| 原来的执行域呢 | 全部包含在新执行域内；III-B 中双方都可以拒绝的执行也包含在内（DELTA-F22）：`BodyAgree.old_domain_body`、`BodyAgree.both_is_body` |
+| 原来的执行域呢 | II-A 至 II-C 的执行域包含在新执行域内：`BodyAgree.old_domain_body`。III-B 中双方都可以拒绝的联合执行，每个可达状态在新的联合执行中可达（DELTA-F22）：`BodyAgree.both_is_body`；它不说这些状态满足 `BodyPair.BodyDomain` 的其他条件 |
 | DELTA-O39 | 关闭 |
 
 结论都是函数模型之间的，不是关于 C 程序的，也不是 SD 2.0 的安全结论。没有运行过真实软件。检查脚本是 `scripts/check-delta-i.sh`。
 
-自评 **A**，等待用户审查。依据与余下的条件见[第八节](#delta80)。
+用户裁决 **A**（2026-12-30）。依据、裁决与余下的条件见[第八节](#delta80)。
 
 <a id="delta71"></a>
 ## 一、执行域之间的关系（DELTA71、DELTA-F22）
@@ -24,7 +24,9 @@
 | `BothRefuse` 的联合执行（III-B） | 定长 | 双方都可以 | `BodyAgree.both_is_body`：每个可达状态在新的联合执行中可达 |
 | `BodyPair.BodyDomain`（新） | 定长或分块 | 双方都可以 | — |
 
-嵌入在状态上是恒等的，所以通信事实逐项相同，不需要投影。步骤与历史也对应：`BodyAgree.old_step_run`、`OldPair.old_hist`。
+嵌入在状态上是恒等的，所以通信事实逐项相同，不需要投影。对第一行的执行域，步骤与历史也对应：`BodyAgree.old_step_run`、`OldPair.old_hist`。
+
+第二行只是可达状态的包含。它没有给出 `ChunkPass.Sent` 与 `BodyPair.Counted`，所以不能说 III-B 的所有执行或历史都已满足 `BodyPair.BodyDomain`；要对其中的一个状态使用本报告的一般定理，须另外给出这两个条件。
 
 新执行域的条件有三个，都是对一个状态说的：
 
@@ -202,6 +204,14 @@
 | DELTA-O9、O35 | 其他上游连接、多条客户端连接与连接池 |
 
 没有证明正文最终会读完，也没有证明响应一定会给出。
+
+**用户裁决（2026-12-30）：A，批准关闭 DELTA-O39 与 F22。** F22 的结论限于可达状态的包含关系（第一节）。后续义务：
+
+| 编号 | 内容 | 状态 |
+| --- | --- | --- |
+| DELTA-F27 | `delta-iii-c.md` 第五节仍写 `ChunkPass.body_agree` 不需要代理的函数合同，与接入 O13-B、O13-C 之后的陈述不符 | 已改正，两条定理的陈述已重新核对 |
+| DELTA-F30 | O13-D、O13-E 把响应长度写进源站的规则之后，由可达性推出 `BodyPair.Counted`，从执行域中删去它 | 随 O13-D、O13-E 完成 |
+| DELTA-F31 | 用不依赖总字节数的接受对应（PR 1052）消除 `BodyCount.Fits` 与 `ChunkPass.Countable` | 后续阶段 |
 
 ### 给 IV 的统一接口
 
