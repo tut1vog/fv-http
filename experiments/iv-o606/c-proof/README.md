@@ -20,4 +20,4 @@ NGINX_SRC=/path/to/nginx-1.31.10 bash experiments/iv-o606/c-proof/check.sh
 
 脚本检查 Clight 的目标 ABI 和未规范化标志，编译全部证明，并用仓库现行 `tools/audit.py` 检查所有新增定理的假设。临时目录保留生成的 C、Clight、编译产物及 `audit.out`。`RunTo`、`ReqMem`、`ClightDet` 从仓库已有证明复制，不另维护副本。
 
-本地核验为 Rocq 9.1.1、CompCert 3.17 aarch64 apple。项目专用工具链登记为 CompCert 3.18，尚未用该版本核验。假设审计保留 CompCert 已有的经典逻辑、函数外延性、实数判定和外部调用语义假设，没有新增来源正确公理。不能把这些 C 结论称为与仅依赖 Stdlib 的 Loan 相同的无公理证明。
+本地核验使用 Rocq 9.1.1、aarch64 apple 目标。另从公开 `v3.18` 标签的固定提交 [`14d616046360a0b2611ebdfc2f98368af402e1f7`](https://github.com/AbsInt/CompCert/tree/14d616046360a0b2611ebdfc2f98368af402e1f7) 独立构建 CompCert，并显式使用其 Rocq 库重新编译、审计了全部 51 项输出链定理及 41 项请求创建定理。该提交的 `VERSION` 文件及生成器仍自报 `3.17`；故这里用提交标识核验对象，不把版本字符串当作源代码差异。这不是整个 Nix 构建环境的复现。假设审计保留 CompCert 已有的经典逻辑、函数外延性、实数判定和外部调用语义假设，没有新增来源正确公理。不能把这些 C 结论称为与仅依赖 Stdlib 的 Loan 相同的无公理证明。
