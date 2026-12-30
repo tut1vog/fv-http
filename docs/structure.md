@@ -1,6 +1,6 @@
 # 仓库结构
 
-逐文件说明（原在 README 中）。新增文件时在这里加一行。
+已有文件的用途索引。新增目录、模块入口或重要依赖变化时更新相应说明。目录内的常规增删可直接查 Git 文件树。
 
 本文是参考手册，不适合通读。总览先读 [`architecture.md`](architecture.md)（研究线之间的关系）与 [`theory-guide.md`](theory-guide.md)（核心概念与阅读路径）；核心定理见 [`theorems.md`](theorems.md)，已知局限见 [`limitations.md`](limitations.md)。
 
@@ -8,15 +8,19 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| `theories/` | 主规范、H2/H3、各实现的函数模型与 profile、Profile v1/v2、配对与组合定理、走私定义（`SD*.v`）、定义充分性（`DA*.v`）、执行语义（`ES*.v`）、证明与证伪（`PF*.v`，抽象理论，不依赖 HTTP 定义；与 Profile 的连接在 `theories/ProfileAssure.v`，与 assurance 矩阵的连接在 `theories/AssureMatrix.v`，具体定理的保证审计在 `theories/AssureAudit.v`）、意图保持（`IP*.v`，IP v1.0 已冻结；除 `scripts/check-ip.sh` 白名单中的 16 个桥接文件外不依赖 HTTP 定义）、协议安全基础（`PS*.v`） |
-| `implementations/` | 各实现的代码层验证，组织原则见 [`implementations/README.md`](../implementations/README.md) |
+| `theories/` | RFC 与执行语义、SD、协议安全、参考语义及共用证明。按问题查找请从[研究目标](research-goals.md#研究重点)进入。 |
+| `implementations/` | 各实现的模型、合同和代码层验证，组织原则见 [`implementations/README.md`](../implementations/README.md) |
 | `implementations/nginx/` | nginx 的纯模型（`model/`）、VST 证明（`proofs/`，来源记录见 [`docs/nginx-port.md`](nginx-port.md)）、桥接与实现精化（`bridge/`，`Impl*.v`） |
 | `implementations/haproxy/`、`implementations/curl/` | HAProxy、curl 的 VST / Clight 代码证明 |
 | `common/compcert/` | CompCert 3.18 的整数库副本（nginx 纯模型在 Rocq 9.3 下用） |
 | `extraction/`、`tests/` | 抽取的可执行解析器与回归语料 |
 | `validation/`、`diff/`、`garden/` | 规约验证、独立用例对照与早期差分实测工具（不进证明） |
-| `scripts/` | CI 检查脚本 |
-| `docs/` | 入口文档（`architecture.md`、`theory-guide.md`、`theorems.md`、`limitations.md`、`roadmap.md`）、各研究线总结、审计与各 profile 文档 |
+| `implementations/delta/` | [具体实现的差分语义](delta-i.md) |
+| `implementations/lifecycle/`、`implementations/pair/` | 连接生命周期、组合执行和安全定理 |
+| `ref/`、`experiments/` | 参考实现和独立实现实验 |
+| `evidence/`、`registry/` | 回归与评价输入、证明资产和前提登记 |
+| `scripts/` | 构建、生成、回归和 CI 检查 |
+| `docs/` | 研究目标、设计裁决、证明范围与核验说明。六份入口文档的生成方式见[片段说明](entry/README.md)。 |
 
 ## 逐文件说明
 
@@ -619,7 +623,7 @@
 | `theories/P3Core.v` | P302–P305、P309（抽象部分）：有状态 Profile 接口 `SP`（状态、初始状态集合、迁移关系，任意输入与输出事件）；`INVCore` 实例 `Step`、`CStep`、`Live`；有限轨迹 `Run`、`Obs`、`Obs1` 与外部输入轨迹 `SRun`、`SObs`；无状态对象 `of_rel`、`Stateless`、`HistIndep`、`ResidualClosed`、`Decomp` 与 `stateless_iff`；两阶段对象 `phase`、`phase_strict`；`first_obs_collapse`；一项动态表 `table_strict` |
 | `theories/P3Embed.v` | P306–P309：HTTP/1.1 实例（`hcont`、`HP3`）；嵌入 `of_parser`、`iota1`、`iota2`；v2 的连接观察 `Conn` 与 `of_parser_obs`；单次读取、接受语言保持；单射 `obseq_reader`；契约提升 `TLe`、`ext_contract_conn`；严格性见证 `keep1`、`p3_strict` |
 | `theories/P3Baseline.v`、`scripts/check-p3.sh` | P310：`P3Stateless`、`P3Conservative`、`P3Strict` 与汇总 `p3_i_baseline`；历史无关非必要的实例 `hi_witness`。检查脚本：无 `Admitted` 与公理、`P3Core` 只依赖 `INVCore`、全部结论闭合、文档引用存在 |
-| `docs/p3-v1.md`、`docs/entry/p3.md` | P3-I 阶段报告（P301–P310）：v2 表达能力审计、无状态与依赖历史的区分、最小接口、观察域、保守嵌入、严格性、待证义务；P3 研究线的入口文档片段 |
+| `docs/p3-v1.md` | P3-I 阶段报告（P301–P310）：v2 表达能力审计、无状态与依赖历史的区分、最小接口、观察域、保守嵌入、严格性、待证义务 |
 | `theories/P3Refine.v` | P3-F01、P311–P317、P319：观察包含 `ObsLe`；前缀观察 `PRun`、`PObs`、`PObsLe` 与可延伸性 `Extendable`；运行系统 `RunInit`、`RunStep` 与保持事件的模拟 `VisSim`（`INVEvent.ObsFwdSim` 的实例）；带内部步骤的模拟 `ISim`；确定性 `Det` 与 `TrLe`；反例 `fwdsim_not_obsLe`、`obsLe_not_pobsLe`、`obsLe_not_vissim`、`internal_diverge` |
 | `theories/P3RefineH.v` | P318、P320：嵌入读取器的 `ObsLe` 是逐点相等；`ObsLeBy TLe` 预序与契约；`contract_not_obsLe`；嵌入上模拟、前缀与完整包含一致；统一入口 `p3_iia_baseline` |
 | `docs/p3-v2.md` | P3-II-A 阶段报告（P3-F01、P311–P320）：行为精化、普通前向模拟不足、保持事件的模拟、前缀与完整观察、内部停顿、包含与模拟的关系、嵌入上的保持范围、假设审计 |
@@ -876,10 +880,13 @@
 | `docs/sd2-definition.md` | SD 2.0 的定义：Desync、Core、Known、Justified、Integrity、Conform 的边界与相互关系 |
 | `docs/sd2-scope.md` | SD 2.0 的适用范围、可信前提、事实提取的忠实性与证明强度 |
 | `docs/sd2-freeze.md` | SD 2.0 冻结报告：冻结的内容、提交、定理入口、执行域、验收结果与已知限制 |
+| `docs/sd2-1-release.md` | SD 2.1 发布记录：版本管理、锁定的内容、定理入口、执行域、来源的三层保证与已知限制 |
 | `docs/hs-domain-audit-v1.md`、`docs/entry/hsdomain.md` | HS 执行域完整性审计 HSD-I：最终目标与三种执行域、可接受限制的标准、HTTP/1.1、HTTP/2、HTTP/3 执行域的限制与 RFC 依据、覆盖缺口与需要 HF 扩展的语义；审计的入口文档片段 |
 | `docs/hs-domain-ii-v1.md`、`theories/HSDOne.v`、`theories/HSDTwo.v`、`theories/HSDIdle.v` | HSD-II：HTTP/1.1 与 HTTP/2 接入冻结 SD 2.0，HTTP/1.1 空闲 408 的单连接判定 |
 | `docs/hs-domain-f05-v1.md`、`theories/HSDIdle2.v`、`theories/HSDClose.v` | HSD-F05、F09：满足 Date、Content-Type、User-Agent 与 4xx 说明义务的空闲 408 见证，以及它完成 RFC 9112 §9.6 关闭的延伸 |
 | `docs/hs-domain-iii-a-v1.md`、`theories/HSDInterp.v` | HSD-III-A：空闲 408 的多解释语义（服务器与客户端两个解释参数、轨迹域、准入表与全域表） |
+| `docs/hs-domain-iii-b-v1.md`、`theories/HSDZero.v`、`theories/HSDLate.v`、`theories/HSDUnasked.v`、`theories/HSDBound.v`、`theories/HSDHead.v`、`theories/HSDHead2.v`、`theories/HSDSent.v` | HSD-III-B 第一部分：零到达与 `Idled` 等价、决定后到达的字节、S₂ 下无请求而作整类排除、`BoundaryB`、方法未知时的拒绝使 S₂ 两层为 NO（`HSDHead2` 补齐 F05 字段与 F09 关闭，`HSDSent` 是两个请求都已完整发送的版本） |
+| `docs/hs-domain-iii-b2-v1.md`、`theories/HSDPledge.v`、`theories/HSDH1.v`、`theories/HSDEnds.v`、`theories/HSDWire.v`、`theories/HSDEndsH.v`、`theories/HSDH1Frame.v`、`theories/HSDStraight.v`、`theories/HSDHop.v`、`theories/HSDOut.v`、`theories/HSDVerdict.v`、`theories/HSDLateH1.v` | HSD-III-B 第二部分（评审通过）：H₁ 的两项义务、成帧接口的放宽与 `Ends_`、`Straight_`、`HopB`、`Out_`、边界承诺，完整 RFC 合规域上 S₂ 各格 YES；作答时判定配 H₁ 与宽松客户端 NO（F18） |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
 | `docs/qa-ii-b.md` | QA-II-B 报告：组合执行与边界事实传递，QA21–QA30，保守性、投影、边界观察、与 `Boundary` 的对应与裁决建议 |
@@ -1100,6 +1107,15 @@
 | `theories/TRSides.v` | SD-2.1-B：HTTP/1.1、HTTP/2、HTTP/3 的带来源执行，作为代理的任一侧 |
 | `theories/TRPass.v` | SD-2.1-B：HF 的 HTTP/1.1 代理执行加上来源与取材；实现方要证明的义务 |
 | `theories/TRPassEx.v` | SD-2.1-B：每条连接事件相同的六种代理执行及其裁决 |
+| `theories/TRLink.v` | SD-2.1-C：任意两种连接之间带来源与取材的代理执行；核心与失步等价、来源完整性、前缀保持 |
+| `theories/TRLinks.v` | SD-2.1-C：HTTP/1.1、HTTP/2、HTTP/3 作为 `TRLink` 的连接，九种组合 |
+| `theories/TRLinkEx.v` | SD-2.1-C：七种代理执行及其裁决，对任意两种连接构造 |
+| `theories/TRLinkNine.v` | SD-2.1-C：三种版本的样本连接，九种组合上的七种执行 |
+| `theories/TRLinkOld.v` | SD-2.1-C：与冻结的 SD 2.0 裁决相同的条件 |
+| `theories/TRLinkHist.v` | SD-2.1-C：历史失步与对照加上来源之后的裁决 |
+| `theories/TRLinkFree.v` | SD-2.1-C：采用其他规则的 HTTP/1.1 作为代理的一侧 |
+| `theories/TRLinkNeed.v` | SD-2.1-C：五项核心各自的必要性，带逐八位组来源 |
+| `theories/TRLinkDuty.v` | SD-2.1-C：实现方的义务，按区间登记来源，授权作为输入 |
 | `theories/TRUnitsPair.v` | SD2-F54：经过代理时的无来源消费；HTTP/1.1 与 HTTP/3 的四种组合；代理自己的请求为见证 |
 | `theories/TRBreachCore.v` | 任意两侧的代理执行：核心成立当且仅当没有失步，不要求响应都有对应请求 |
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
@@ -1287,7 +1303,7 @@
 | `theories/PESJoint.v`、`docs/pes-v5.md` | PES-III-A（PES41–PES50）：有状态写出方与双端单连接执行。写出方运行 `WRun`、可达状态上的写出方契约 `WSContract`、写出方语言 `WOut`、无状态影子 `WRel` 与差距见证 `ws2`；双端执行 `JExec`（记录写出方状态、输入与输出历史）、写出历史不变量 `Hist`、`WHist`；投影 `pes47`、双端 SD 安全与归属 `pes48`；无状态特例 `pes49_fb`、`pes49_18`、`pes49_28`；阶段报告 |
 | `theories/PESInc.v`、`docs/pes-v4.md` | PES-II-C（PES31–PES40，PES-F02）：有状态 ES 执行与 `P3Inc` 增量语义的对应。交付块 `dch`、对应关系 `Corr`、不变量 `BInv`；单步模拟 `sim_step`；正向投影 `pes37`、反向模拟 `pes38`、同一执行上的统一定理 `pes39`、`pes39_complete`；稳定性差距见证 `pipe`、`pesf02_gap`；阶段报告 |
 | `theories/PESState.v`、`docs/pes-v3.md` | PES-II-B（PES21–PES30）：有状态读取方合同 `SContract`（归纳不变量形式，`LocalC`、`Graph`）与可达状态 `SLive`；有状态执行 `SStep`、`SExec` 及其到 `CompTrace.Step` 的逐步投影；可达状态上的忠实性与稳定性；单跳 SD 安全 `pes28`（消费记录上的 `SDSafeSt`）与双组件版本 `pes29_writer`；无状态特例与 PES09 的等价；见证 `two_req`、`pes21_not_h1`、`cross_state_unstable`；阶段报告 |
-| `docs/pes-v1.md`、`docs/entry/pes.md`、`scripts/check-pes.sh` | PES-I 阶段报告（PES01–PES10）：Profile、ES、SD 接口审计，已有桥接盘点，类型对应，`E2EContracts` 16 项合同分类，执行到 SD 观察的映射，定理状态审计，统一定理，P3 所需的表达能力清单；PES 研究线的入口文档片段；`theories/PES*.v` 的每条结论没有 `Admitted`、不依赖公理 |
+| `docs/pes-v1.md`、`scripts/check-pes.sh` | PES-I 阶段报告（PES01–PES10）：Profile、ES、SD 接口审计，已有桥接盘点，类型对应，`E2EContracts` 16 项合同分类，执行到 SD 观察的映射，定理状态审计，统一定理，P3 所需的表达能力清单；`theories/PES*.v` 的每条结论没有 `Admitted`、不依赖公理 |
 | `theories/PSH1Adequacy.v` | PS26–PS29 的 fv-http 实例：审计注记 `xctx`；#82 不可表达、`ob82` 是强化翻译；按原文 #82 重新评价 Expect；`ob100` 的翻译；`Allowed` 与 MUST 级符合的桥梁 |
 | `theories/MTUniverse.v` | MT01：研究域 `Universe`（实现与定义域、环境、组合上下文、执行轨迹、共同观察、独立标准）；合法组合 `LegalI`、`IObs`、`ISafe`、`IViol`、`IReach`；`NonEmpty`、`CritNonTrivial`；受限子域 `restrict`。不依赖 FvHttp 的任何模块 |
 | `theories/MTSemantics.v` | MT02：Profile 空间 `ProfileSpace`（自己的轨迹类型与执行关系、到共同观察的映射）；`LegalP`、`PObs`、`PSafe`、`PReach`；组件对应 `Corr` 与组合对应 `ObsLeIP`、`ObsLePI`、`ObsEqv`；`legal_lift`、`lift_total` |
@@ -1439,7 +1455,7 @@
 | `scripts/check-iv.sh`、`docs/iv-v1.md`、`docs/entry/iv.md` | 具体实现验证 IV：公理审计、IV-I 基线报告、入口文档片段 |
 | `scripts/check-mt.sh`、`scripts/mt-indep.py` | MT 检查：无 `Admitted` 与公理、`MTUniverse` 不依赖 FvHttp、基础文件只依赖 Stdlib/PF/PS/MT、全部结论闭合、文档引用存在；独立性审计（基础文件不含候选定义，`MTToy` 与 SD v1.0/DA 的标准与 SD 互不引用） |
 | `scripts/mt-freeze.py`、`docs/mt-v1-freeze.txt`、`docs/mt-final.md` | MT181、MT189（MT v1.0）：核心定义（`Print`）与 `docs/mt-final.md` 第 11 节所列定理的陈述（`Check`，不含证明）沿 MT 定义传递展开后的文本与 SHA-256；并核对陈述中含经典或选择原则的结果清单。`check-mt.sh` 运行 `--check` |
-| `docs/mt-v1.md`、`docs/mt-v2.md`、`docs/mt-v3.md`、`docs/mt-v4.md`、`docs/mt-v5.md`、`docs/entry/mt.md` | MT-I 阶段报告（MT01–MT10）；MT-I 复审修正与 MT-II-A 报告（MT-F01–MT-F04、MT11–MT20）；MT-II-B 报告（MT-F05–MT-F07、MT21–MT30）；MT-II-B 复审修正与 MT-II-C 报告（MT-F08–MT-F10、MT31–MT40）；MT-II 收尾与 MT-III-A 报告（MT-F11、MT-F12、MT41–MT50）；MT 研究线的入口文档片段 |
+| `docs/mt-v1.md`、`docs/mt-v2.md`、`docs/mt-v3.md`、`docs/mt-v4.md`、`docs/mt-v5.md` | MT-I 阶段报告（MT01–MT10）；MT-I 复审修正与 MT-II-A 报告（MT-F01–MT-F04、MT11–MT20）；MT-II-B 报告（MT-F05–MT-F07、MT21–MT30）；MT-II-B 复审修正与 MT-II-C 报告（MT-F08–MT-F10、MT31–MT40）；MT-II 收尾与 MT-III-A 报告（MT-F11、MT-F12、MT41–MT50） |
 | `docs/ps-v2.md` | PS-II-A 阶段报告：规范符合性与安全保证归属，PS-I 各结论的重新归属 |
 | `scripts/ip-freeze.py`、`docs/ip-v1-freeze.txt`、`docs/intent-preservation-summary.md` | IP-VI-B（IP v1.0 — Frozen）：54 个 `theories/IP*.v` 的字节 SHA-256、每个文件的结论数、1139 条结论名单（`--write` 生成，默认检查；任何改动或新增 IP 文件都失败）；IP 分支总结（核心结论、定理地图、信息损失表、假设审计、开放问题登记） |
 | `scripts/il-freeze.py`、`docs/il-v1-freeze.txt`、`docs/interoperability-language-summary.md` | IL-F05（IL v1.0 — Frozen）：28 个核心定义（`Print`）与 `theories/ILConsolidate.v` 的主定理陈述（`Check`，不含证明）沿 IL 定义传递展开后的 SHA-256（`--write` 生成，`--check` 由 `check-il.sh` 运行）；证明、辅助引理、新增实例与文件不受影响 |
@@ -1528,7 +1544,7 @@
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
-| `docs/research-goals.md` | 研究目标：三个核心命题与优先级；候选抽象理论的四项目标、联合命题与各研究线的任务（README 只保留摘要） |
+| `docs/research-goals.md` | 三个核心命题、五个模块、验收方式与历史基线 |
 | `docs/semantic-delta.md` | 语义差分：以标准语义为基准的架构、各研究线对 Profile 的依赖核对、HAProxy 与 nginx 的实例、三个命题的现状 |
 | `docs/iv-xi.md` | 差分试点 IV-XI：启动条件、任务 IV931–IV940、IV931 的冻结内容与修订、对应表、差分规则、主定理、负向对照、证明收益与裁决 |
 | `docs/iv-xii-a.md` | 独立于安全定义的执行语义 IV-XII-A：四个问题的回答、审计、执行域、差分清单、复用的规则、五类终点、实例来源、延伸定理、缺口与下一阶段建议 |
@@ -1559,7 +1575,7 @@
 | `docs/eval-final.md` | EVAL-FINAL（EVAL-VI，EVAL51–EVAL60）：第一阶段候选 T0 = (Profile v3, SD v1.0) 的最终报告；研究负责人的裁决与三个命题、EQ1–EQ6、表示与判定分开（EVAL-F17）、I 类依据范围（F18）、推导拆分（F19）、字节检查状态（F20）、原因归类、依赖综合、敏感性分析、第二阶段比较基线两层与 JD-I 的对应、冻结与复现；汇总块是脚本生成的最终能力矩阵；数据在 `evidence/eval/round-6/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/phase-2.md` | 第二阶段（解释充分性）的目标、职责划分、JD-II 至 JD-VI 的入口条件、与候选无关的评价程序、向 EVAL 提出的材料要求、待研究负责人决定的事项 |
-| `docs/eb-v1.md`、`docs/entry/eb.md` | EB-I 报告（EB01–EB10）：独立评价基准的契约，既有要求的追踪与冲突，统计单元，候选无关的事实层，证据标准，独立性，封存与生命周期，证据上限；入口文档片段 |
+| `docs/eb-v1.md` | EB-I 报告（EB01–EB10）：独立评价基准的契约，既有要求的追踪与冲突，统计单元，候选无关的事实层，证据标准，独立性，封存与生命周期，证据上限 |
 | `evidence/eb/round-1/` | EB-I 的登记：要求追踪 `requirements.json`、契约 `benchmark-contract.json`、事实层格式 `evidence-schema.json`、角色与独立性 `roles.json`、生命周期 `lifecycle.json`、合成材料与缺陷 `fixtures/` |
 | `scripts/check-eb.py`、`scripts/test_check_eb.py` | EB 的契约与基准版本的检查（`--bundle` 检查一个版本，`--private` 供保管者在仓库之外使用）及其测试（`make check-eb`） |
 | `docs/eb-ii-a-v1.md` | EB-II-A 报告（EB11–EB20）：开发材料试编码，证据充分性，未定案原因，来源独立性敏感度，契约修订建议 |
@@ -1591,7 +1607,7 @@
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
-| `docs/td-v1.md`、`docs/entry/td.md` | TD-I 报告（TD01–TD10）：设计章程，研究要求的继承，现有候选解构，基本假设与已有限制的审查，设计空间，非循环性要求，否定条件，下一阶段问题；入口文档片段 |
+| `docs/td-v1.md` | TD-I 报告（TD01–TD10）：设计章程，研究要求的继承，现有候选解构，基本假设与已有限制的审查，设计空间，非循环性要求，否定条件，下一阶段问题 |
 | `docs/td-ii-a-v1.md` | TD-II-A 报告（TD-F01–F04、TD11–TD20）：上下文等价的层次与单调性，商的四个层面，受限读方类，联合观察与非循环性条件，必须保留的信息按来源划分 |
 | `docs/td-ii-b-v1.md` | TD-II-B 报告（TD-F05–F09、TD21–TD30）：四个层次，描述的忠实性，只看首部的读方，键的必要性，组件替换与证明复用，联合观察的审查材料，参数化合同，三种结构的对照 |
 | `evidence/td/layers.json` | TD-II-B 的登记：层次 LY-1 至 LY-4，忠实性，证明复用的对象，联合观察的四层审查，覆盖损失 |
@@ -1600,7 +1616,7 @@
 | `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
-| `docs/lr-v1.md`、`docs/entry/lr.md` | LR-I 报告（LR01–LR10）：研究范围，核心命题与新颖性，充分性、抽象解释、语义等价、合同、编码、不完全信息六方面的对照，四份清单与下一阶段建议；入口文档片段 |
+| `docs/lr-v1.md` | LR-I 报告（LR01–LR10）：研究范围，核心命题与新颖性，充分性、抽象解释、语义等价、合同、编码、不完全信息六方面的对照，四份清单与下一阶段建议 |
 | `docs/lr-v2.md` | LR-II-A 报告（LR11–LR20，含整改 LR-F01–F10）：完备壳与划分，GRS 2000 的条件，服务分层，解码延迟，流式与部分消费，合同，既有 HTTP 形式化工作，综合定位 |
 | `docs/lr-v3.md` | LR-II-B 报告（LR21–LR30）：与已有 HTTP 形式化工作的逻辑关系；外部定理的完整陈述、共同词汇、两种量词结构、结论强度、可信基、LC-31 的重评与允许的表述 |
 | `docs/lr-v4.md` | LR-III-A 报告（LR31–LR40）：抽象解释的词汇、对象类型、完备性、可续算的最粗观察、可判定的范围、适用性矩阵、四个必答问题、给 TD 与 JD 的建议 |
@@ -1617,7 +1633,7 @@
 | `evidence/lr/round-7/` | LR-IV-A 的登记：文献 `bibliography.json`、解释对象 `explanation.json`、事实依据 `provenance.json`、保持层次与检查步骤 `preservation.json`、解释冗余 `redundancy.json`、D1 上的观察 `applicability.json`、决策与建议 `decisions.json` |
 | `evidence/lr/round-8/` | LR-IV-A 应用的登记：沿用的文献 `bibliography.json`、成员与对应关系 `sigma.json`、回答与建议 `decisions.json` |
 | `scripts/check_lr.py`、`scripts/test_check_lr.py` | LR 登记与报告的一致性检查及其测试（`make check-lr`） |
-| `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
+| `docs/jd-c-v1.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
 | `docs/jd-c-iii-v1.md` | JD-C-III 报告（JDC21–JDC30）：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 成果的适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵，CO-08 |
 | `docs/jd-c-co08-v1.md` | CO-08 报告：T₁ 读方语言的扩充，nginx 模型接入 T₁，从 C 程序到 T₁ 的链条与卡住的一层，组合键的 nginx 实例，CO-09 |
@@ -1631,7 +1647,7 @@
 | `docs/jdc-et-verdict-0.4.md` | ET-VERDICT 预审（AD-02）：TD-Σ 的 EF-D1 执行判定子候选 ET-VERDICT-0.4 有条件准入；两次合成运行、内核层定义闭包与五类独立性；数据在 `evidence/jd/prereview/` |
 | `docs/jdc-final-v1.md` | JDC-FINAL 报告（JDC-F15–F20）：契约的最后一轮修订与冻结，CO-06 部分解决，JDC 进入等待候选提交 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py`、`scripts/test_check_jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
-| `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
+| `docs/jd-v1.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |
 | `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py`、`scripts/test_check_jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
