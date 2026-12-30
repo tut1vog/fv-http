@@ -71,10 +71,35 @@ Record On (t t' : tab) : Prop := mkOn {
   on_az : forall c, length (a_z t c) <= length (a_z t' c);
   on_an : forall c, a_n t c <= a_n t' c;
   on_rl : forall c, exists y, r_l t' c = r_l t c ++ y;
-  on_rz : forall c, length (r_z t c) <= length (r_z t' c) /\ (r_shut t c = true -> length (r_z t' c) = length (r_z t c));
-  on_go : forall g, r_go t = Some g -> (exists g', r_go t' = Some g' /\ go_nth g' = go_nth g /\ go_no g' = go_no g /\ go_at g' = go_at g /\ go_fin g' = go_fin g /\ length (go_text g) <= length (go_text g')) \/
+  on_rz : forall c, length (r_z t c) <= length (r_z t' c) /\ (r_shut t c = true -> length (r_z t' c) = length (r_z t c) /\ r_shut t' c = true);
+  on_go : forall g, r_go t = Some g -> (exists g', r_go t' = Some g' /\ go_nth g' = go_nth g /\ go_no g' = go_no g /\ go_at g' = go_at g /\ go_fin g' = go_fin g /\ length (go_text g) <= length (go_text g') /\ (go_up g = true -> go_up g' = true)) \/
     go_up g = false /\ exists x, nth_error (r_l t' Front) (go_nth g) = Some (go_no g, go_fin g, x) /\ length (go_text g) <= length x;
   on_fw : exists y, t_fw t' = t_fw t ++ y; on_src : exists y, t_src t' = t_src t ++ y }.
+(** So it is enough to look at one step. *)
+Lemma front_refl us : Same_front us us. Proof. exists []. rewrite app_nil_r. reflexivity. Qed.
+Lemma front_trans us us' us'' : Same_front us us' -> Same_front us' us'' -> Same_front us us''.
+Proof. unfold Same_front, bytes in *. intros (y & E) (z & E'). exists (y ++ z). rewrite E', E, app_assoc. reflexivity. Qed.
+Theorem on_refl t : On t t.
+Proof.
+  constructor; try (intros; first [apply front_refl|apply le_n|split; auto|exists []; rewrite app_nil_r; reflexivity]); try (exists []; rewrite app_nil_r; reflexivity).
+  intros g G. left. exists g. repeat split; auto.
+Qed.
+Theorem on_trans t t' t'' : On t t' -> On t' t'' -> On t t''.
+Proof.
+  intros A A'. constructor.
+  - intros c. exact (front_trans _ _ _ (on_us _ _ A c) (on_us _ _ A' c)).
+  - intros c. exact (Nat.le_trans _ _ _ (on_az _ _ A c) (on_az _ _ A' c)).
+  - intros c. exact (Nat.le_trans _ _ _ (on_an _ _ A c) (on_an _ _ A' c)).
+  - intros c. destruct (on_rl _ _ A c) as (y & E), (on_rl _ _ A' c) as (z & E'). exists (y ++ z). rewrite E', E, app_assoc. reflexivity.
+  - intros c. destruct (on_rz _ _ A c) as (L & S), (on_rz _ _ A' c) as (L' & S'). split; [lia|]. intros Q. destruct (S Q) as (E & Q'). destruct (S' Q') as (E' & Q''). split; [congruence|exact Q''].
+  - intros g G. destruct (on_go _ _ A g G) as [(g1 & G1 & E1 & E2 & E3 & E4 & L & U)|(U & x & Ex & Lx)].
+    + destruct (on_go _ _ A' g1 G1) as [(g2 & G2 & F1 & F2 & F3 & F4 & L2 & U2)|(U2 & x & Ex & Lx)].
+      * left. exists g2. repeat split; try congruence; [lia|auto].
+      * right. split; [destruct (go_up g); [rewrite (U eq_refl) in U2; discriminate U2|reflexivity]|]. exists x. rewrite <- E1, <- E2, <- E4. split; [exact Ex|lia].
+    + right. split; [exact U|]. destruct (on_rl _ _ A' Front) as (y & E). exists x. split; [|exact Lx]. rewrite E. exact (nth_more _ _ _ _ Ex).
+  - destruct (on_fw _ _ A) as (y & E), (on_fw _ _ A') as (z & E'). exists (y ++ z). rewrite E', E, app_assoc. reflexivity.
+  - destruct (on_src _ _ A) as (y & E), (on_src _ _ A') as (z & E'). exists (y ++ z). rewrite E', E, app_assoc. reflexivity.
+Qed.
 
 Section LAID.
 Variables (T : nat -> tab) (M : nat) (Dec : nat -> cause -> Prop).
@@ -150,7 +175,7 @@ Qed.
 Lemma tway_on k g : k <= M -> F k (FGoing g) -> (exists g', r_go (T M) = Some g' /\ go_nth g' = go_nth g /\ go_no g' = go_no g /\ go_at g' = go_at g /\ go_fin g' = go_fin g /\ length (go_text g) <= length (go_text g')) \/
   go_up g = false /\ exists t, F M (FGave Front (go_nth g) (go_no g) (go_at g) t (go_fin g)) /\ length (go_text g) <= length t.
 Proof.
-  intros L G. apply tgoing in G. pose proof (Gr k M L (le_n _)) as O. destruct (on_go _ _ O g G) as [X|(Up & x & Ex & Lx)]; [left; exact X|right]. split; [exact Up|]. exists x. split; [|exact Lx]. apply tgave. split; [exact Ex|].
+  intros L G. apply tgoing in G. pose proof (Gr k M L (le_n _)) as O. destruct (on_go _ _ O g G) as [(g' & X1 & X2 & X3 & X4 & X5 & X6 & _)|(Up & x & Ex & Lx)]; [left; eauto 8|right]. split; [exact Up|]. exists x. split; [|exact Lx]. apply tgave. split; [exact Ex|].
   destruct (so_go _ (So k L) g G) as (-> & -> & _). destruct (on_rl _ _ O Front) as (y & ->). unfold txs. rewrite map_app, at_us_old by (rewrite length_map; apply le_n). rewrite us_all, length_map. reflexivity.
 Qed.
 Lemma tway_full k g : k <= M -> F k (FGoing g) -> 0 < length (go_text g).
@@ -198,7 +223,7 @@ Proof.
       pose proof (at_us_S (txs (r_l (T k) Back)) p t (map_nth_error snd _ _ Et)) as Q. rewrite <- Q. pose proof (us_upto (txs (r_l (T k) Back)) (Datatypes.S p) _ Lp). fold (txs (r_l (T k) Back)). lia.
     + intros k m j a l b n (L & H). inversion H as [c0 f Vf| | | |f Ef]; subst; [inversion Vf|]. pose proof (So k L) as S. destruct (so_fr _ S f Ef) as (_ & x & _ & _ & _ & Lc). pose proof (so_rc _ S Back) as Lz. destruct (on_rz _ _ (Gr k M L (le_n _)) Back) as (Lo & _). lia.
   - intros k k' c z z' (L & H) (_ & Z) (L' & Z'). apply (tsent k c ToClient) in Z. apply (tsent k' c ToClient) in Z'. subst z z'. inversion H as [c0 f Vf| | | |]; subst. inversion Vf as [| | | | | | | |Vs| |]; subst. cbn [view_t v_shut] in Vs. destruct (Nat.le_gt_cases k k') as [Q|Q].
-    + rewrite (proj2 (on_rz _ _ (Gr k k' Q L') c) Vs). apply le_n.
+    + rewrite (proj1 (proj2 (on_rz _ _ (Gr k k' Q L') c) Vs)). apply le_n.
     + exact (proj1 (on_rz _ _ (Gr k' k (Nat.lt_le_incl _ _ Q) L) c)).
   - intros k c w z (L & H). pose proof (So k L) as S. exists (match w with ToServer => a_z (T k) c | ToClient => r_z (T k) c end). split; [split; [exact L|]; apply tsent; reflexivity|].
     split; [inversion H as [c0 f Vf| | | |]; subst; inversion Vf; subst; [exact (proj1 (so_az _ S c))|exact (so_rc _ S c)]|]. intros x Lx. destruct w.
