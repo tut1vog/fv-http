@@ -31,7 +31,7 @@
 
 - 两个 nginx 的函数合同（`ReqAgree.Contracts`）、代理配置的 `Host` 非空、只在客户端期待时才请求 100（`RespAgree.Expecting`），与 DELTA-II 相同；
 - 执行域 `ClientRun.Domain_w`：DELTA-II-B 的 `ReuseAgree.Domain`，加上客户端发出的字节数上限；
-- 源站的角色 `RespAgree.sized_origin` 由 DELTA 定义，它自己的步骤带有响应正文长度的上限，属于 DELTA-O13，见第八节。
+- 源站的角色 `RespAgree.sized_origin` 由 DELTA 定义，它自己的步骤带有响应正文长度的上限，属于 DELTA-O13-D，见第八节。
 
 代理一侧的计数条件已经消除（IV-O600），组合的步骤 `ClientRun.wstep` 不再对代理的状态提出要求。
 
@@ -189,7 +189,7 @@
 
 | 内容 | 编号 |
 | --- | --- |
-| 一条连接上请求的总字节数、响应正文的长度（`RespAgree.sized_step`） | DELTA-O13 |
+| 一条连接上请求的总字节数、响应正文的长度（`RespAgree.sized_step`） | DELTA-O13-B 至 O13-D |
 | 源站拒绝请求之后的执行（DELTA-III-B 的见证）还没有完整的 SD 2.0 判定，见第九节 | IV-O603、DELTA-F16 |
 | 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |

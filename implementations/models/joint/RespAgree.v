@@ -23,8 +23,9 @@
       if it holds a line "Expect";
     - [sized_step]: a bound on a number.  The length of a body that the
       origin gives can be held in an [off_t], which is what nginx holds it in
-      ([headers_out.content_length_n]).  [sized_all] says that this is the
-      one difference to [NgxOrigin.origin_step].  Of the request nothing is
+      ([headers_out.content_length_n]).  [sized_all]: a step of
+      [NgxOrigin.origin_step] is one of these, or it gives a response that
+      is longer.  The converse is not said.  Of the request nothing is
       asked: where the body that the origin waits for ends is proved
       ([BodyCount.length_ends], DELTA-O13).
     No axiom. *)
@@ -58,7 +59,10 @@ Inductive sized_step (cd : D.code) (s s' : D.st) : Prop :=
 Definition sized_origin (cd : D.code) : origin := Origin D.st (fun s => s = D.s0) (sized_step cd) D.down_port.
 Lemma sized_is cd s s' : sized_step cd s s' -> O.origin_step cd s s'.
 Proof. intros [S|h b m r S Ok Tx H _]; [exact (O.OSide _ _ _ S)|exact (O.OAnswer _ _ _ _ _ _ _ S Ok Tx H)]. Qed.
-(** Any other step of the origin gives a response that no [off_t] can count. *)
+(** A step of the origin is a [sized_step], or it gives a response that no
+    [off_t] can count.  So a step that is no [sized_step] gives such a
+    response.  That a step with such a response is never a [sized_step] is
+    not proved. *)
 Lemma sized_all cd s s' : O.origin_step cd s s' -> sized_step cd s s' \/
   exists h b m r, D.answer h b false s s' /\ O.resp_ok r /\ h ++ b = O.resp_text m r /\ (2 ^ 63 <= Z.of_nat (length (O.r_body r)))%Z.
 Proof.
