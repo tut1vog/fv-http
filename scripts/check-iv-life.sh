@@ -2,8 +2,8 @@
 # IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md), IV-IX-A (docs/iv-ix-a.md), IV-X-A, IV-X-B, IV-X-C1, IV-X-C2 (docs/iv-x-a.md, docs/iv-x-b.md, docs/iv-x-c1.md, docs/iv-x-c2.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
-# - nothing else loads it: no implementation semantics, no theory; two layers
-#   that compare may: implementations/delta/ and implementations/models/joint/
+# - nothing else loads it: no implementation semantics, no theory; three layers
+#   that compare may: implementations/delta/, implementations/pair/ and implementations/models/joint/
 #   (docs/delta-i.md), which sets the independent role models beside IV's.
 #   The role models themselves may not: scripts/check-delta-i.sh;
 # - NgxLife, HapLife, NgxReuse, NgxEntry, NgxInit, NgxHand, NgxBody, NgxExit, NgxTwo and HapReuse, which say what the callers record and
@@ -36,7 +36,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVLife' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/delta|implementations/models/joint)/"; then
+if grep -rnwE 'IVLife' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/delta|implementations/models/joint|implementations/pair)/"; then
   echo "error: a file outside $dir loads IVLife" >&2
   exit 1
 fi

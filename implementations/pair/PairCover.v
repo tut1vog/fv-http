@@ -17,20 +17,24 @@
     answers a request, as each response does; what was sent on was sent for
     a request of the client.
 
-    - [none_stray] (IV1208): of the fact that would make a response one to no
-      request, [TRCommon.Stray], there is no case, since each response has a
-      request that its server had read, in whole or in part.  So [k_stray]
-      holds of the pair for a reason, and not for want of a rule.  The same
-      goes for [Own_ask]: a proxy that sends a request of its own is not in
-      the model, and each request it sent has one of the client.
+    - [response_asked] (IV1208): each response has a request that its server
+      had read, in whole or in part.  So of the fact that would make a
+      response one to no request, [TRCommon.Stray], there is no case, and
+      [k_stray] holds of the pair for a reason, not for want of a rule.  The
+      same goes for [Own_ask]: a proxy that sends a request of its own is not
+      in the model, and each request it sent has one of the client.
 
-    What gives nothing, and why:
-    - [Decided], [Quit], [Dropped]: SD 2.0 has no deed for a decision, or for
-      what was not taken into a message; the message got so far is told;
-    - [Generated], [Delivered]: nobody has read or sent it yet; as soon as it
-      is written it is told;
-    - [Shuts]: is told with a message that it cuts;
-    - a message of which no octet was written yet.
+    Some facts have no deed of their own in SD 2.0.  What they mean is shown
+    of the deeds and facts that there are:
+    - [Quit]: the message is never taken whole, at no later moment, and what
+      was taken of it before is told as a part that was not read to its end;
+    - [Decided]: its writer put it whole, and to that very end;
+    - [Dropped]: only of octets behind all input, which no message had;
+    - [Generated]: the octets are in a message that was put, told as soon as
+      they are written.  [Delivered]: they were written;
+    - [Shuts]: nothing is written after it, and a message that it cuts is
+      told as broken;
+    - a message of which no octet was written yet has no deed.
     An exit from HTTP, [Exits m true], has no case: the proxy of the model
     refuses 101 ([NgxProxy.PHead]), and CONNECT is outside the domain.  This
     is a bound of the model and not a result.  No axiom. *)
