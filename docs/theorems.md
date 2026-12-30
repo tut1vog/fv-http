@@ -2632,7 +2632,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `JointCorr.iv_there` | IV 的组合的每个可达状态，在两个独立模型的组合中都有对应的可达状态 | 无另外条件 |
+| `JointCorr.iv_there` | IV 的组合的每个可达状态，在两个独立模型的组合中都有对应的可达状态 | 例外：IV 的源站给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`） |
 | `JointCorr.iv_back` | 反向 | 源站只给出 IV 的响应；HAProxy 首次读取拿到客户端已发送的全部字节 |
 | `JointCorr.same_view` | 对应的状态在四个方向上字节相同，读写事件、响应与请求的记录相同 | 状态对应 |
 | `JointCorr.more_responses` | 源站有 IV 的 nginx 不给出的响应 | 具体响应 |
@@ -2737,6 +2737,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ClientOwn.reads_all` | 客户端读走的第 `i` 条消息是代理写的第 `i` 条，计数等于代理的编号 | 域内 |
 | `WholeSafe.whole_safe`、`WholeSafe.whole_core`、`WholeSafe.whole_backed` | 整条链路没有失步，核心与 `Backed` 成立 | 域内 |
 | `WholeBefore.domain_before_included`、`WholeBefore.whole_safe_before_O13BC` | 删除两个总字节数上限之前的执行域包含于现在的执行域；旧域上的安全结论由现在的 `whole_safe` 得到 | 没有证明包含是严格的 |
+| `WholeBefore.whole_hist_same`、`WholeBefore.domain_w_same`、`WholeBefore.whole_safe_before_O13D` | 响应长度的上限写进源站角色之前与之后，整条链路的历史与执行域相同，两个方向；旧源站上的安全结论由现在的 `whole_safe` 得到 | 无另外条件；安全结论的条件与 `whole_safe` 相同 |
 | `WholeSafe.whole_right` | 客户端与代理把响应归给同一个请求；来自源站的响应，回答的是由它生成的上游请求 | 域内 |
 | `WholeSafe.client_reads`、`WholeSafe.client_stays` | 客户端不拒绝、不跳过响应，不丢弃字节，不离开 HTTP | 域内 |
 | `WholeSafe.whole_seen`、`WholeSafe.did_into` | 三方的每个事实都进入判断；第一步的行为都在整条链路中 | 域内 |
@@ -2754,7 +2755,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；错误响应的长度有上限；函数合同 |
+| `CallerBody.small_run`、`WireLen.request_any` | nginx 取过数据的块小于 $2^{59}$ 字节；nginx 接受的请求就是 HF 读出的请求，正文按长度或按分块读都可以 | 函数合同；没有总字节数的条件 |
+| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；函数合同 |
 | `RefusedReads.refused_shape` | 源站从不因请求行的语法或版本拒绝代理的请求；错误响应按代理的方法定界，总有头部 | `ReuseAgree.Domain`；函数合同 |
 | `RefusedRun.refused_history`、`RefusedRun.refused_run_agrees` | 源站拒绝代理写出的合法请求，代理读完错误响应并转发 | 具体执行 |
 | `BothRefuse.wide_split` | 双方都可拒绝的执行，在上游连接上与代理没有拒绝的某个执行相同；或者客户端有过 HTTP/0.9 形式的请求 | 函数合同 |
@@ -2805,15 +2807,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；源站的函数合同；上游名不为空 |
-| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；代理的函数合同；客户端的字节是严格文法下的一串消息；数的上限 |
+| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；代理与源站的函数合同；上游名不为空 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息；`ChunkPass.Countable` |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
 | `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
 | `NgxBodies.completed_none_pending`、`NgxBodies.content_whole`、`NgxBodies.abandoned_stays_pending`、`NgxBodies.content_bounded` | 读完则没有等待；程序持有的就是全部内容；停止之后等待的内容不再被取用；内容不超过 1 MiB | 同上 |
 | `NgxContent.content_at`、`NgxContent.reads_star`、`NgxContent.received_split` | 内容与它在连接上的位置；读取循环取到的恰好是越过的内容 | 只涉及字节 |
 | `NgxWire.wire_end`、`NgxWire.grammar_end` | 逐字节解码的结束与内容，就是整段解析与文法的结束与内容 | nginx 的数的上限；后一条排除块中单独的 CR |
-| `ChunkReads.places` | 角色读完的第 $n$ 个请求就是对端第 $n$ 条消息，边界与内容相同 | 对端的字节是合法请求串的前面一段；函数合同；数的上限 |
+| `ChunkReads.places` | 角色读完的第 $n$ 个请求就是对端第 $n$ 条消息，边界与内容相同 | 对端的字节是合法请求串的前面一段；函数合同；`ChunkReads.Fitted` |
 | `NgxChunk.body_old`、`NgxProxyChunk.old_is_body`、`ChunkPass.old_pair_is_body` | 原来的执行都在新的执行中，状态相同 | 无另外条件 |
 | `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits` | 分块进、定长出、应答返回的完整通信，满足上面各定理的条件 | 具体执行 |
 | `ChunkRun.half_proxy`、`NgxChunkNormal.chunk_normal`、`NgxChunkNormal.chunk_partial`、`NgxChunkNormal.chunk_refused`、`NgxChunkNormal.chunk_discarded` | 中途放弃、读完、部分读取、拒绝、丢弃的见证 | 具体执行，单个角色 |
@@ -2830,6 +2832,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefusedWit.header_begun` | 处于头部中的 nginx 已取用当前请求的字节 | 源站的执行 |
 | `RefusedWit.refused_told` | DELTA 的拒绝见证：部分读取、错误响应、放弃与关闭都有事实，以上结论对它成立 | 具体执行 |
 | `RefusedWit.refused_sharp` | 错误页的一个字节算给另一个请求，就构成失步 | 具体执行 |
+
+## 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80）
+
+见 [`delta-iii-c2.md`](delta-iii-c2.md)。执行域是 `BodyPair.BodyDomain`；函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `BodyAgree.old_domain_body`、`BodyAgree.both_is_body`、`OldPair.old_hist` | 状态不变：原来执行域的状态在新执行域中；双方都可以拒绝的联合执行，可达状态在新的联合执行中可达（不说它们满足新执行域的其他条件）；原来执行域的历史是新的联合执行的历史 | 第一条为函数合同；后两条无另外条件 |
+| `BodyPair.sent_no_chunk`、`BodyPair.pair_inv` | 源站读不到分块的正文；它或者是原来的源站，或者以一次拒绝结束了连接 | 执行域 |
+| `BodyAgree.body_gave`、`BodyAgree.body_response_agree`、`BodyAgree.body_request_agree` | 请求与响应两个方向的边界与归属一致 | 执行域 |
+| `BodyAgree.body_settled`、`BodyAgree.body_settled_stays`、`BodyAgree.body_moment`、`BodyAgree.body_conserved` | 复用时之前的事务已结算且字节分开，以后不变；响应的守恒 | 执行域 |
+| `BodyAgree.body_passed_on`、`BodyAgree.body_passed_apart`、`BodyAgree.body_own_made` | 写给客户端的响应的来源 | 执行域 |
+| `BodyFacts.says_grows`、`BodyFacts.fact_moment`、`BodyFacts.octet_moments`、`BodyFacts.decided_right` | 事实的保持与首次时刻；字节的次序；读方持有的终点正确 | 执行域内的历史 |
+| `BodyCause.gave_cause`、`BodyCause.passed_cause`、`BodyCause.cause_moments`、`BodyCause.request_fate` | 用通信事实陈述的因果链、它的时序与请求的结束状态 | 执行域内的状态或历史 |
+| `BodyStop.shut_for_ever`、`BodyStop.broken_never_whole`、`BodyAll.nothing_silent`、`BodyAll.stop_facts` | 关闭与截断；没有遗漏的字节、请求与响应 | 同上 |
+| `BodyBytes.message_taken`、`BodyBytes.body_all`、`BodyBytes.open_all` | 消息的字节全部被取用，没有丢弃；正文的每个位置在连接上都有字节，恰好是内容或编码之一 | 新的联合执行的可达状态；后两条另需函数合同 |
+| `BodySD.facts_d_kept`、`BodySD.deeds_d_kept`、`BodySD.none_unsent`、`BodySD.exchange_told` | 到 SD 2.0 的映射随历史延长保持；没有来源不明的字节；完整的交换每一环都在 | 前两条无另外条件；后两条为执行域 |
+| `MixedRun.mixed_run`、`MixedRun.mixed_fit`、`MixedRun.mixed_told`、`MixedRun.mixed_octets` | 同一连接上先分块、后定长的两个事务，以及上面各定理在其上的结论 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 

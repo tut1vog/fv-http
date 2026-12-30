@@ -93,6 +93,7 @@
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
 | 内容位置 | [`delta-iii-c.md`](delta-iii-c.md) | 正文的每个内容字节在连接上的位置。承载正文的字节含块大小与行尾，不是正文；转发可以改变编码，保持的是内容。守恒按内容位置计数，没有到达的内容不计入任何一类 |
 | 取材的登记 | [`iv-xvi.md`](iv-xvi.md) | 写出一个八位组时，从上游缓冲区实际取走了哪些八位组。登记可以是错的，登记正确是定理，不是执行的条件 |
+| 取用、内容与丢弃 | [`delta-iii-c2.md`](delta-iii-c2.md) | 取用说字节属于一条被读走的消息，内容说它属于正文，丢弃说它不属于任何消息。块大小与行尾被取用而不是内容，也不是丢弃 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -335,6 +336,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`iv-xv.md`](iv-xv.md)：客户端、nginx 代理、nginx 源站没有 SD 2.0 失步。先读第一节的前提与第五节的覆盖表。代码先读 `implementations/pair/PairLined.v` 的 `Lined`，再读 `ClientRun.v` 的 `wstep` 与 `client_facts`，然后读 `WholeSafe.v` 开头的说明，最后读 `WholeWit.v`。
 - [`delta-iii-c.md`](delta-iii-c.md)：分块的请求正文。先读第二节的两种字节与第三节的守恒，再读第五节的条件。代码先读 `implementations/models/nginx/NgxContent.v` 与 `implementations/models/nginx/NgxChunk.v` 开头的说明与 `chunk`，再读 `implementations/models/nginx/NgxBodies.v` 的 `content_conserved`，最后读 `implementations/models/joint/ChunkPass.v` 与 `ChunkRun.v`。
 - [`iv-xvi.md`](iv-xvi.md)：nginx 接 nginx 迁移到 SD 2.1。先读第三节（来源登记为什么不是假设）与第四节（为什么没有使用 `pledge1`）。代码先读 `ConnSide.v` 的 `conn_side`，再读 `LinkRun.v` 的 `Chained`、`ConnDrawn.v` 的 `drawn`，最后读 `WholeLinks.v`。
+- [`delta-iii-c2.md`](delta-iii-c2.md)：分块正文执行域上的一般证明。先读第一节的执行域与第五节的三种字节，再读第七节的限定。代码先读 `implementations/models/joint/BodyPair.v` 与 `BodyAgree.v` 开头的说明，再读 `BodyFacts.v` 的 `says`、`BodyBytes.v`，最后读 `MixedRun.v`。
 - [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
