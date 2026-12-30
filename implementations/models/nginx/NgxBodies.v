@@ -16,7 +16,8 @@
       has nothing pending; if the reading stopped in the middle, what is
       pending stays so;
     - [content_bounded]: the reader never holds more than 1 MiB of a chunked
-      body.
+      body;
+    - [heads_run]: the head that the handler has is the head that was read.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar.
@@ -442,5 +443,37 @@ Proof.
   - destruct S; intros o c [= <-] (X & _); discriminate X.
   - apply (bounded_frame _ _ IH); cbn; auto. intros o X Y. exists o. auto.
   - intros o c [= <-] (_ & X). discriminate X.
+Qed.
+
+(** ** The request itself *)
+(** What was read of the head is what the handler has: only the decision on
+    the connection was added. *)
+Definition SameAsk (at0 c : cst) : Prop := (c_rq c = c_rq at0 \/ exists r, c_rq c = with_keep (c_rq at0) r) /\ c_ls c = c_ls at0.
+Record Heads (s : st) : Prop := mkHeads {
+  he_cur : forall o, s_cur s = Some o -> o_hand o = true -> exists at0, o_at o = Some at0 /\ SameAsk at0 (o_c o);
+  he_lives : forall l, In l (s_lives s) -> SameAsk (l_at l) (l_end l) }.
+Lemma ask_len s s' : Step s s' -> by_length s -> c_rq s' = c_rq s /\ c_ls s' = c_ls s.
+Proof. intros S B. unfold by_length in B. destruct S; cbn in *; try contradiction; auto. Qed.
+Lemma ask_on at0 c c' : c_rq c' = c_rq c /\ c_ls c' = c_ls c -> SameAsk at0 c -> SameAsk at0 c'.
+Proof. intros (E & F) (A & B). split; [destruct A as [A|(r & A)]; [left|right; exists r]; congruence|congruence]. Qed.
+Lemma heads_side s s' : side cd s s' -> Heads s -> Heads s'.
+Proof.
+  intros S [A L]. destruct S; (split; cbn [s_cur s_lives] in *; [|try exact L]); try exact A.
+  all: try (intros o1 [= <-] Hh; cbn [o_hand o_c o_at] in *; try discriminate Hh; first [exact (A _ eq_refl Hh)|exact (A _ eq_refl eq_refl)]). all: try (intros o1 X; discriminate X).
+  - intros o [= <-] _. eexists. split; [reflexivity|]. split; [right; eexists; reflexivity|reflexivity].
+  - intros o [= <-] _. destruct (A _ eq_refl eq_refl) as (at1 & E1 & X). exists at1. split; [exact E1|]. exact (ask_on _ _ _ (ask_len _ _ H H2) X).
+  - intros l I. apply in_app_or in I as [I|[<-|[]]]; [exact (L _ I)|]. destruct (A _ eq_refl eq_refl) as (at1 & [= <-] & X). exact X.
+Qed.
+Theorem heads_run s : Run s -> Heads s.
+Proof.
+  induction 1 as [|s s' _ IH S]; [split; [intros; discriminate|intros l []]|].
+  destruct S as [S|S|[(o & o' & Eo & E' & (Q1 & Q2 & _ & _ & Q5 & _)) _ _ _ _ Li _]|S|a b _ _ _ _ _ ->|s1 v kp bg at0 tb nx out g w t ls E F P -> ->]; [exact (heads_side _ _ S IH)| | | |destruct IH; split; assumption|].
+  - destruct IH as [A L]. destruct S; (split; cbn [s_cur s_lives] in *; [|exact L]); try exact A; try (intros o1 X; discriminate X).
+    + intros o [= <-] _. eexists. split; [reflexivity|]. split; [right; eexists; reflexivity|reflexivity].
+    + intros o [= <-] _. destruct (A _ eq_refl eq_refl) as (at1 & E1 & X). exists at1. split; [exact E1|]. destruct (chunk_inv cd _ _ H H1 H2) as (c & _ & R1 & R2 & _). exact (ask_on _ _ _ (conj R1 R2) X).
+    + intros o [= <-] _. destruct (A _ eq_refl eq_refl) as (at1 & E1 & X). exists at1. split; [exact E1|]. exact X.
+  - destruct IH as [A L]. split; [|rewrite Li; exact L]. intros x Ex H. rewrite E' in Ex. injection Ex as <-. rewrite Q1, Q5. apply (A _ Eo). congruence.
+  - destruct IH as [A L]. destruct S; (split; cbn [s_cur s_lives] in *; [|exact L]); intros o [= <-] X; discriminate X.
+  - destruct IH as [A L]. split; cbn [s_cur s_lives] in *; [intros o [= <-] _; exists s1; split; [reflexivity|split; auto]|]. intros l I. apply in_app_or in I as [I|[<-|[]]]; [exact (L _ I)|split; auto].
 Qed.
 End BODIES.

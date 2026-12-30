@@ -39,7 +39,7 @@ Theorem proxy_normal : exists s u, Run s /\ p_tx s = None /\ p_cs s = [u] /\ u_o
 Proof.
   destruct to_body as (s1 & m0 & F & ou & R & E1 & Mt & Lf & Gg & Sm & Cl & Gw & Ln & Ls). cbv zeta in R. set (l := Life _ _ _ _ _) in R. set (o := Obj s1 true false false [] false true _ (Some m0) wreq) in R.
   assert (Ut : up_text whost o wup).
-  { exists wline. split; [exact Ln|]. unfold up_head, body_octs. cbn [o o_c o_at]. rewrite Cl, Ls, Gw, Sm. unfold stands. rewrite E1. vm_compute. reflexivity. }
+  { exists wline. split; [exact Ln|]. unfold up_head, up_len, body_octs, body_chunked. cbn [o o_c o_at]. rewrite (proj2 Cl), (proj1 Cl), Ls, Gw, Sm. unfold stands. rewrite E1. vm_compute. reflexivity. }
   destruct head_ok as (H1 & H2 & H3 & H4).
   assert (R1 : Run (P _ [] None [])) by exact (px_sides _ _ _ _ _ (PR0 _ _) R).
   eassert (R2 : Run _) by (eapply PRS; [exact R1|]; eapply PStart; [reflexivity|reflexivity|reflexivity|reflexivity|reflexivity|reflexivity|exact Ut]).

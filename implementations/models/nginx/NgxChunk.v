@@ -121,8 +121,9 @@ Lemma chunk_still s s' : chunk s s' -> s_shut s = false /\ s_shut s' = false /\ 
 Proof. intros S. destruct S; auto 10. Qed.
 
 (** ** The client side, whatever is answered *)
-(** Nothing but the responses and the output changes. *)
-Definition same_core (a b : obj) : Prop := o_c b = o_c a /\ o_hand b = o_hand a /\ o_left b = o_left a /\ o_beg b = o_beg a /\ o_at b = o_at a /\ o_tb b = o_tb a.
+(** Nothing but the responses and the output changes; and keepalive can be
+    given up. *)
+Definition same_core (a b : obj) : Prop := o_c b = o_c a /\ o_hand b = o_hand a /\ o_left b = o_left a /\ o_beg b = o_beg a /\ o_at b = o_at a /\ o_tb b = o_tb a /\ (o_keep a = false -> o_keep b = false).
 Record Same (n n' : st) : Prop := mkSame {
   sa_cur : exists o o', s_cur n = Some o /\ s_cur n' = Some o' /\ same_core o o'; sa_next : s_next n' = s_next n; sa_shut : s_shut n' = s_shut n; sa_got : s_got n' = s_got n; sa_ctl : s_ctl n' = s_ctl n;
   sa_lives : s_lives n' = s_lives n; sa_octs : s_octs n' = s_octs n }.
@@ -138,9 +139,9 @@ Inductive client (n n' : st) : Prop :=
     n' = N (Some (Obj s true false false [] false false bg (Some s) tb)) nx out false g w t (ended (with_call c1 (Inside Processed))) (ls ++ [Life bg s s tb (K0 ++ g)]) E F -> client n n'.
 Inductive client_run : st -> Prop := KR0 : client_run s0 | KRS s s' : client_run s -> client s s' -> client_run s'.
 Lemma answer_same h b u n n' : answer h b u n n' -> Same n n'.
-Proof. intros A. destruct A. split; try reflexivity. do 2 eexists. split; [reflexivity|]. split; [reflexivity|]. repeat split. Qed.
+Proof. intros A. destruct A. split; try reflexivity. do 2 eexists. split; [reflexivity|]. split; [reflexivity|]. repeat split; auto. Qed.
 Lemma same_onward n n' : Same n n' -> More (begun n) (begun n') /\ More (s_lives n) (s_lives n') /\ More (s_got n) (s_got n') /\ More (s_octs n) (s_octs n').
-Proof. intros [(o & o' & E & E' & (_ & _ & L & B & _ & T)) _ _ G _ Li Oc]. rewrite Li, G, Oc. unfold begun. rewrite E, E', L, B, T, Li. auto using more_refl. Qed.
+Proof. intros [(o & o' & E & E' & (_ & _ & L & B & _ & T & _)) _ _ G _ Li Oc]. rewrite Li, G, Oc. unfold begun. rewrite E, E', L, B, T, Li. auto using more_refl. Qed.
 Theorem client_onward n n' : client n n' -> More (begun n) (begun n') /\ More (s_lives n) (s_lives n') /\ More (s_got n) (s_got n') /\ More (s_octs n) (s_octs n').
 Proof.
   intros [S|S|S|S|a b _ _ _ _ _ ->|s v kp bg at0 tb nx out g w t ls E F _ -> ->].
