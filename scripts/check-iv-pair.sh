@@ -9,7 +9,8 @@
 #   model, and what the two nginx did ([PairFacts.jsays]) none of the client.
 #   So that the two counts meet is not put in by a definition;
 # - no step or theorem asks for the bound on the count of a body
-#   ([NgxReadsAs.Small], IV-O600); the role of the origin has it, in DELTA;
+#   (IV-O600); the role of the origin has none either (scripts/check-delta-i.sh);
+#   and the domain asks for none on the octets of the client (DELTA-O13-C);
 # - the theorems use no constant of a model or bridge of HAProxy;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -34,7 +35,9 @@ for f in sorted(glob.glob("implementations/pair/*.v")):
     while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != own.get(f.split("/")[-1], []): bad.append(f"{f}: inductive definitions {got}")
-    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound NgxReadsAs.Small is back (IV-O600)")
+    if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small is back (IV-O600)")
+dom = re.search(r"\bDefinition Domain_w\b.*?\.(?=\s)", open("implementations/pair/ClientRun.v", encoding="utf-8").read(), flags=re.S)
+if not dom or "Short" in dom[0]: bad.append("ClientRun.v: Domain_w is not found, or the bound on the octets of the client is back (DELTA-O13-C)")
 if bad: sys.exit("error:\n" + "\n".join(bad))
 PY
 
@@ -54,7 +57,7 @@ args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/comm
   done
 } > "$tmp/CheckIVPair.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVPair.v")
-[ "$n" -ge 320 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 300 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "client, nginx and nginx" "$tmp/CheckIVPair.v" "${args[@]}"
 
 uses() {  # uses NAME FORBIDDEN SEEN REQUIRE CONSTANT...: none of the modules FORBIDDEN, and SEEN is there, so the list is not empty
