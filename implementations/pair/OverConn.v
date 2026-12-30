@@ -113,3 +113,23 @@ Proof.
   split; [exact (same_verdict _ _ _ F c t (FvHttp.QABound.solid_std sc) b R Q)|exact (lined_pledge _ _ _ F c t (FvHttp.QABound.solid_std sc) b R Q L W)].
 Qed.
 End EXPRESSED.
+
+(** ** A connection on which nothing is left *)
+(** Each request was read whole, or its end is held; each response was read
+    whole; and each request has had its last response. *)
+Record Closed_out (F : nat -> cfact -> Prop) (c : conn) : Prop := {
+  co_asked : forall k i a z, F k (Put (Line c ToServer) i a z Complete true) -> exists k', F k' (Got (Line c ToServer) i a z Complete true) \/ F k' (Decided (Line c ToServer) i a z);
+  co_got : forall k i a z g fin, F k (Put (Line c ToClient) i a z g fin) -> exists k' z', F k' (Got (Line c ToClient) i a z' Complete fin);
+  co_answered : forall k j a z, F k (Put (Line c ToServer) j a z Complete true) -> exists k' i a' z' g', F k' (Put (Line c ToClient) i a' z' g' true) /\ F k' (Answer c i j) }.
+(** So it is over, once it is known which exchanges were put there. *)
+Theorem closed_over F c xs : Lined F -> Closed_out F c ->
+  (forall i a z, (exists k, F k (Put (Line c ToServer) i a z Complete true)) <-> exists y, nth_error (asks xs) i = Some y /\ a = X.qi_at y /\ z = X.qi_at y + len (X.qi_text y)) ->
+  (forall k i a z g fin, F k (Put (Line c ToClient) i a z g fin) -> i < len (says_ xs)) ->
+  (forall i g, nth_error (says_ xs) i = Some g -> exists k, F k (Put (Line c ToClient) i (E.ri_at g) (Hp.stop g) Complete (fin_of g)) /\ F k (Answer c i (E.ri_group g))) -> All_over F c xs.
+Proof.
+  intros L [C1 C2 _] A B D. constructor; [exact A| |exact B| |].
+  - intros i y N. destruct (proj2 (A i _ _) (ex_intro _ y (conj N (conj eq_refl eq_refl)))) as (k & P). exact (C1 _ _ _ _ P).
+  - intros i g N. destruct (D _ _ N) as (k & P & _). destruct (C2 _ _ _ _ _ _ P) as (k' & z' & G). exists k'. destruct (li_got F L _ _ _ _ _ _ _ G) as [(Q & _)|(z1 & g1 & P1 & _ & _ & Q)]; [discriminate Q|]. destruct (Q eq_refl) as (-> & <-).
+    pose proof (proj1 (li_full F L _ _ _ _ _ _ _ _ _ _ _ P P1)). pose proof (proj1 (li_full F L _ _ _ _ _ _ _ _ _ _ _ P1 P)). replace (Hp.stop g) with z' by lia. exact G.
+  - intros i g N. destruct (D _ _ N) as (k & _ & An). eauto.
+Qed.

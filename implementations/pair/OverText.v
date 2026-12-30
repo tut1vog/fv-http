@@ -144,3 +144,31 @@ Proof.
     + unfold says_. rewrite M2. split; [rewrite tags_len; exact (Forall2_length A)|]. intros i e Ee. destruct (forall2_nth _ _ _ A _ _ Ee) as (x & X & L1 & L2 & L3). destruct (gins_nth ll 0 0 i x X) as (g & G & G1 & G2 & G3 & G4). exists g. split; [exact G|]. split; [congruence|].
       assert (At : ri_at g = upto E i) by (rewrite G4; cbn; unfold upto; now rewrite (like_texts _ _ (forall2_first _ _ _ A i))). split; [exact At|]. split; [unfold stop; rewrite At, (upto_next _ _ _ Ee), G2, L2; reflexivity|]. unfold fin_of. now rewrite G1, L3.
 Qed.
+
+(** The number of last responses is that of the requests, if each request has
+    one. *)
+Lemma nfin_reach : forall E n, n < nfin E -> exists i e, nth_error E i = Some e /\ D.e_final e = true /\ nfin (firstn i E) = n.
+Proof.
+  induction E as [|e E IH]; intros n L; [cbn in L; lia|]. unfold nfin in L. cbn in L. destruct (D.e_final e) eqn:Fe.
+  - destruct n as [|n]; [exists 0, e; auto|]. cbn in L. destruct (IH n) as (i & x & A & B & C); [unfold nfin; lia|]. exists (S i), x. split; [exact A|]. split; [exact B|]. unfold nfin in *. cbn. rewrite Fe. cbn. now rewrite C.
+  - destruct (IH n L) as (i & x & A & B & C). exists (S i), x. split; [exact A|]. split; [exact B|]. unfold nfin in *. cbn. rewrite Fe. exact C.
+Qed.
+Lemma nfin_front E : forall i, nfin (firstn i E) <= nfin E.
+Proof. intros i. rewrite <- (firstn_skipn i E) at 2. rewrite nfin_app. lia. Qed.
+Lemma nfin_all N E : (forall i e, nth_error E i = Some e -> D.e_no e = nfin (firstn i E)) -> (forall e, In e E -> D.e_no e < N) -> (forall j, j < N -> exists i e, nth_error E i = Some e /\ D.e_final e = true /\ D.e_no e = j) -> nfin E = N.
+Proof.
+  intros No Lt Al. destruct (Nat.lt_trichotomy (nfin E) N) as [Q|[Q|Q]]; [|exact Q|].
+  - destruct N as [|N]; [lia|]. destruct (Al N ltac:(lia)) as (i & e & A & B & C). rewrite (No _ _ A) in C. pose proof (nfin_front E (S i)) as F. rewrite (NgxFacts.firstn_snoc _ _ _ A), nfin_app in F. unfold nfin at 2 in F. cbn in F. rewrite B in F. cbn in F. lia.
+  - destruct (nfin_reach _ _ Q) as (i & e & A & _ & C). pose proof (Lt _ (nth_error_In _ _ A)). rewrite (No _ _ A) in H. lia.
+Qed.
+(** What both ends say of the connection when more follows: only where they
+    keep it can the texts be those of one connection of RFC 9112. *)
+Record Keeps (px : bool) (qu : list (request * bytes)) (E : list D.out_ev) : Prop := {
+  ke_ask : forall j q u, nth_error qu j = Some (q, u) -> S j < len qu -> ReqPersists px q /\ forall cl, ReqOctets strict u q cl -> cl = false;
+  ke_say : forall e q u w k, In e E -> D.e_final e = true -> nth_error qu (D.e_no e) = Some (q, u) -> S (D.e_no e) < len qu -> RspOctets rstrict (req_method q) (D.e_text e) w k -> k = CKeep }.
+Lemma fine_fit px qu E e : Keeps px qu E -> In e E -> Fine (map fst qu) e -> D.e_upto e = D.Whole -> exists q u, nth_error qu (D.e_no e) = Some (q, u) /\ Fit_text (len qu) (req_method q) e.
+Proof.
+  intros [_ Ks] I (q & Q & F) W. rewrite nth_error_map in Q. destruct (nth_error qu (D.e_no e)) as [[q0 u]|] eqn:N; [|discriminate Q]. injection Q as <-. exists q0, u. split; [reflexivity|]. unfold Fit_text. destruct (D.e_final e) eqn:Fe.
+  - destruct F as (r & w & Ok & Tn & Tx & Wn & _). rewrite (Wn W), app_nil_r in Tx. destruct (final_spells _ _ Ok Tn) as (x & k & R & St & Tr & Nk). rewrite Tx in R. exists x, k. split; [exact R|]. rewrite St. split; [exact (proj1 (O.ro_code _ Ok))|]. split; [exact Tr|]. split; [exact Nk|]. intros L. exact (Ks e q0 u x k I Fe N L R).
+  - destruct F as (Tx & _). destruct (hundred_spells (req_method q0)) as (w & R & A & B & C). rewrite Tx. exists w. auto.
+Qed.
