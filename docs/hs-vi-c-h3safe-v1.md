@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `HSH3Core.fit_c` | HS660 正常请求／响应 | **YES** | **NO** | `HSH3Safe.fit_verdict` |
 | `HSH3Core.part_c` | HS669-C-1 分阶段（A／B／C） | **YES** | **NO** | `HSH3Safe.part_verdict` |
-| `HSH3Core.mix_c` | HS661 两流反序完成 | **YES** | **NO** | `HSH3Safe.mix_verdict` |
+| `HSH3Core.mix_c` | HS663 两流反序完成 | **YES** | **NO** | `HSH3Safe.mix_verdict` |
 | `HSH3Core.cut_c` | HS666 合法取消 | **YES** | **NO** | `HSH3Safe.cut_verdict` |
 
 **这属于哪一层执行域**：用户列的四层里，这是**第四层**——当前实际接入的四条具体执行，每条都是 `HSH3Fit.H3Fit` 意义下的合规执行，且各自配了本轮选定的声明扩展。**本文件没有任何关于整个 `H3Fit` 的结论，更没有关于 HTTP 标准的结论。** 推广到第二层（双端合规的全部执行）与用户定下的三种执行域，是后续工作。**待用户评审。**

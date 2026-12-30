@@ -341,10 +341,19 @@
 
 见 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md)。用户的集中评审给出六项整改，本轮做需要改陈述的五项（`theories/HSProjFix.v`，6 条）。**F209**：已登记请求的区间铺到客户端决定好的字节末尾而不是输出末尾（`spans_reach_unsent`、`qspan_past_out`），SD-II 按冻结的 HCC v1 答复写方记录可以包含已决定但未完全输出的消息，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务，正面结论先放在完整写出的运行上。**F210**：`HSProjReq.took_prefix` 在第一条非 `Took` 处停住，之后的完整读取不进入投影（`late_took_dropped`），HS465 的「请求两侧投影忠实 YES」已拆成三行，任意 `JRun` 下的完整性是 OPEN。**F211**：具体见证没有把 `ig`、`ic`、`ip` 绑到执行上，记为 NO。**F212**：`Took`、`Refused`、`Idled` 三类分开登记（`refused_is_asked`），请求级拒绝投影为 `Some i`，而记在请求名下的响应使该请求的实例表非空（`inst_at_some`），所以翻向另一边的机制只对连接级 `None` 成立。**F213**：补上 HS463 漏列的五个前提，并把 `s_pre` 改成完整性读法的条件（`pre_group_beyond`）。最高优先级的 **F208** 要新证明，归 HS468–HS470：`HSProjConn.ic_of` 只接受 `ig`，客户端区间不是证据。
 
+<!-- entry results-main 1908 -->
+### HS671：事务来源与流号归属（三个问题分别回答）
+
+见 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md)。`theories/HSH3Why.v`（新建）按用户的要求**分别**回答三问，并且第三问不引用前两问，三问的答案并不一致。
+
+**响应是否在请求所属的流上传输**：是，且是按构造如此——`HSH3Why.answers_same_stream` 从归属事实本身反演出同一个流号出现两次（`((i, false), f)` 是响应段，`((i, true), 0)` 是同一个 `i` 上的请求起点），模型里不存在跨流配对的事实。**响应产生前是否已经收到请求**：是，但只在冻结定义的弱义上——`HSH3Why.answers_request_first` 经 `TRConn3.made_asked` 给出响应开始的那个时刻与那时的 `TRConn3.Asked_by`，它只要求服务器已读到该流的一个 HEADERS 或 DATA 单元（未知帧不算，读到而未解码的 HEADERS 算），不要求请求全部到达、已被解码或已被宣告读完，`HSH3Why.asked_by_without_done` 给出归属立在「请求还没读完」的历史上的情形。
+
+**响应是否确实为该请求生成**：**本轮无法回答，登记为 HF 的表达能力缺口**。`HSH3Why.answers_from_any_request` 说明了原因——`TRConn3.Conn3` 的规则 `N_for` 的充分条件只要「有一个响应段」加「在它开始前读到过任意一个 HEADERS 或 DATA 单元」，该单元的字节、字段、位置与响应的字节都不进入前提，**前提里没有把两者联系起来的条件**。HF 线已确认并接下这个缺口，范围是 **HTTP/3 直连、由源站作答**（`HFXH3Free.XRun`、`HFXH3End.CRun`、`HFXBackH3.h3_back` 都不记来源；代理一侧的 `BGive` 与 HTTP/1.1 的 `HXOrder.Made_for` 不缺）。具体执行的归属事实见 `HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_answers_four`，而 `HSH3Why.cut_no_answer_zero` 说 HS666 的取消执行在首流上连一个响应段都没有，那条流上既无 `Answers` 也无 `Stray`。
+
 <!-- entry results-main 1896 -->
 ### HS670：四条 HTTP/3 执行的安全判定（第一份二值结论）
 
-见 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md)。HS669-C-2 把 HS 的执行接到冻结的 `TRUnits3.src3_core` 之后，本轮回答它留下的问题：**有没有失步**。`theories/HSH3Safe.v`（新建）给出四条具体执行的判定——`HSH3Safe.fit_verdict`（HS660）、`HSH3Safe.part_verdict`（HS669-C-1 分阶段执行）、`HSH3Safe.mix_verdict`（HS661 反序完成）、`HSH3Safe.cut_verdict`（HS666 合法取消），每条都是 **`Core (Src3 c)` YES、`Desync3 c` NO**。
+见 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md)。HS669-C-2 把 HS 的执行接到冻结的 `TRUnits3.src3_core` 之后，本轮回答它留下的问题：**有没有失步**。`theories/HSH3Safe.v`（新建）给出四条具体执行的判定——`HSH3Safe.fit_verdict`（HS660）、`HSH3Safe.part_verdict`（HS669-C-1 分阶段执行）、`HSH3Safe.mix_verdict`（HS663 反序完成）、`HSH3Safe.cut_verdict`（HS666 合法取消），每条都是 **`Core (Src3 c)` YES、`Desync3 c` NO**。
 
 判定全部走冻结定义。`TRUnits.desync_u_is` 把 `Desync3` 拆成连接事实层面的 `TRDesync.Desync (deeds3 c)` 与单元层面的无来源消费 `TRUnits.D_unsourced`：前者由 `TRConn3.conn3_core` ＋ `TRExact3.exact3` 得到，其四项前提里 `TRConn3.Sound3` **由执行域直接给出**（`HSH3Safe.sound3_from_fit`：一致性来自 `HSH3Fit.fit_consistent_both`，不写空单元来自 `HSH3Core.out_says_nonempty`），`HFXH3End.Prompted` 由声明的构造给出，`TRConn3.In_turn` 由布尔判据 `TRConn3.turnb` 在每条执行上验算；后者是本轮的一般结果 `HSH3Safe.no_unsourced`——**只要连接是一条 `CRun` 且两端 `Sound3`，就不存在被读方当作消息一部分而写方没有放进任何消息的字节**，证明只用 `TRConn3.read_part`（读方听到的单元是写方所说单元的前缀）。`HSH3Safe.verdict_from_domain` 把这些合成一条可复用的判定定理。
 
@@ -368,7 +377,7 @@
 
 **传输层通知与读方自行声明是两件事**：`CEnd` 要「存活 ∧ 未停读 ∧ 对端 FIN ∧ 字节全部取走」，`HSH3Core.can_end_is_read_complete` 说这恰是「存活 ∧ 未重置 ∧ `HSH3Live.ReadComplete w i s`」，于是 `HSH3Core.stage_b_no_end_notice`（B 阶段拿不到 `CEnd`）与 `HSH3Core.stage_c_end_notice`（C 阶段拿得到）。但 `CDone` **只要求存活**（`HSH3Core.declare_needs_only_life`），所以读方仍可提前宣告完整：`HSH3Core.early_done_run` 说这是一条持有同样字节的合法连接，`HSH3Core.early_done_not_prompted` 说前面没有 `CEnd` 的声明一律不满足 `HFXH3End.Prompted`，`HSH3Core.stage_b_early_done` 与 `HSH3Core.cut_zero_early_done` 给出 B 阶段与 HS666 取消执行上的两条。**提前声明是否构成失步按冻结定义独立判定**（HS670）。
 
-**四条执行都接上了冻结的等价式**：`HSH3Core.fit_core_iff`（HS660）、`HSH3Core.part_core_iff`（HS669-C-1 的分阶段执行）、`HSH3Core.mix_core_iff`（HS661）、`HSH3Core.cut_core_iff`（HS666），即 `Core (Src3 c) ⟺ ~ Desync3 c`。**五项核心是否真的成立（也就是有没有 `Desync3`）本轮不作判断**，那是 HS670；`TRExact3.Full_frames` **由执行域直接推出**（`HSH3Core.out_says_nonempty`：`HFXH3Plays.Out` 的每个写出分支都要 `read_unit` 成功，而 `HFXH3Units.unit_nonempty` 排除空输入 → `HSH3Core.full_frames_from_fit`、`HSH3Core.domain_gives_full_frames`），`HSH3Core.one_way_pair` 也允许两端各用自己的限制与预算。报告第五节逐项登记了哪些事实可直接得到、哪些依赖额外假设（**声明是附加构造**：`CEnd`／`CDone` 不在执行里，是为得到连接而加的，所以证明的是「存在满足要求的声明扩展」而不是「实际发生的声明就是这些」）、哪些当前无法表达（**事务归属由流号给定**——`TRConn3.Conn3` 的 `N_for`／`N_none` 把响应段归到同一流号的请求上，只附一个时序条件，归属本身不是从 HTTP 语义推出的；按语义消费完毕；中间响应与 trailer 在 `TRConn3.msgs` 里的体现；是否 `Desync3`）。
+**四条执行都接上了冻结的等价式**：`HSH3Core.fit_core_iff`（HS660）、`HSH3Core.part_core_iff`（HS669-C-1 的分阶段执行）、`HSH3Core.mix_core_iff`（HS663）、`HSH3Core.cut_core_iff`（HS666），即 `Core (Src3 c) ⟺ ~ Desync3 c`。**五项核心是否真的成立（也就是有没有 `Desync3`）本轮不作判断**，那是 HS670；`TRExact3.Full_frames` **由执行域直接推出**（`HSH3Core.out_says_nonempty`：`HFXH3Plays.Out` 的每个写出分支都要 `read_unit` 成功，而 `HFXH3Units.unit_nonempty` 排除空输入 → `HSH3Core.full_frames_from_fit`、`HSH3Core.domain_gives_full_frames`），`HSH3Core.one_way_pair` 也允许两端各用自己的限制与预算。报告第五节逐项登记了哪些事实可直接得到、哪些依赖额外假设（**声明是附加构造**：`CEnd`／`CDone` 不在执行里，是为得到连接而加的，所以证明的是「存在满足要求的声明扩展」而不是「实际发生的声明就是这些」）、哪些当前无法表达（**事务归属由流号给定**——`TRConn3.Conn3` 的 `N_for`／`N_none` 把响应段归到同一流号的请求上，只附一个时序条件，归属本身不是从 HTTP 语义推出的；按语义消费完毕；中间响应与 trailer 在 `TRConn3.msgs` 里的体现；是否 `Desync3`）。
 
 <!-- entry results-main 1860 -->
 ### HS669-C-1：消息生命周期——写方结束、读方读完、消息语义（F351–F353）
@@ -1409,10 +1418,15 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 <!-- entry results-proved 1470 -->
 - HS466–HS467（HS-V-B）：HS-V-A 评审的五项陈述整改及其依据——请求区间越过已输出字节（`spans_reach_unsent`、`qspan_past_out`）；非 `Took` 记录之后的完整读取不进入投影（`late_took_dropped`）；记在请求名下的响应使该请求的实例表非空、HF 自己区分请求级与连接级来源（`inst_at_some`、`refused_is_asked`）；提前响应自成一组（`pre_group_beyond`）。
 
+<!-- entry results-proved 2046 -->
+### 归属事实只含流号与时序：`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.answers_from_any_request`
+
+HTTP/3 的归属事实（`TRConn3.Conn3` 的 `Answers`）把响应段配到**同一流号**的请求上（`answers_same_stream`），并保证响应开始时服务器已读到该流的一个 HEADERS 或 DATA 单元（`answers_request_first`，经 `TRConn3.made_asked`）。这两件事穷尽了它的内容：`answers_from_any_request` 给出的充分条件里，被读到的单元是任意的，响应的字节也不进入前提，**所以这条事实不能读作「该响应是为该请求生成的」**。`HSH3Why.asked_by_needs_one_unit` 与 `HSH3Why.asked_by_without_done` 划出归属与「请求已读完」（`TRConn3.Asked_whole`）的界线。生成来源在 HF-X 的 HTTP/3 直连路径上无从提取，已登记为缺口。
+
 <!-- entry results-proved 2034 -->
 ### HTTP/3 四条执行无失步：`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`
 
-在冻结的 SD 2.0 下，HS660 的正常交换、HS669-C-1 的分阶段执行、HS661 的反序完成与 HS666 的合法取消，四条连接都满足 `Core (Src3 c)` 且不满足 `Desync3 c`。判定经 `TRConn3.conn3_core`、`TRExact3.exact3` 与 `TRUnits3.src3_core`，其中 `TRConn3.Sound3` 由执行域给出（`HSH3Safe.sound3_from_fit`），无来源消费由一般结果 `HSH3Safe.no_unsourced` 排除（读方听到的单元是写方所说的前缀）。这是**四条具体执行**的判定，不是执行域的判定；提前声明的那一类（`HSH3Safe.part_early`）不在冻结等价式的前提内，仍 OPEN。
+在冻结的 SD 2.0 下，HS660 的正常交换、HS669-C-1 的分阶段执行、HS663 的反序完成与 HS666 的合法取消，四条连接都满足 `Core (Src3 c)` 且不满足 `Desync3 c`。判定经 `TRConn3.conn3_core`、`TRExact3.exact3` 与 `TRUnits3.src3_core`，其中 `TRConn3.Sound3` 由执行域给出（`HSH3Safe.sound3_from_fit`），无来源消费由一般结果 `HSH3Safe.no_unsourced` 排除（读方听到的单元是写方所说的前缀）。这是**四条具体执行**的判定，不是执行域的判定；提前声明的那一类（`HSH3Safe.part_early`）不在冻结等价式的前提内，仍 OPEN。
 
 <!-- entry results-proved 2022 -->
 ### 形成过的实例与当前事件表分开：`HSH3Keep.formed_mono`、`HSH3Keep.pend_keeps`、`HSH3Keep.shape_without_legality`
@@ -2101,6 +2115,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2120 -->
 - HS-V-B 第一轮（HS466–HS467）：按用户的集中评审整改 F209–F213 的定理陈述与报告，F208 的独立读取投影排入 HS468–HS470。
 
+<!-- entry roadmap-done 2696 -->
+- HS671（事务来源与流号归属）：`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
+
 <!-- entry roadmap-done 2684 -->
 - HS670（HTTP/3 四条执行的安全判定）：`HSH3Safe.sound3_from_fit`、`HSH3Safe.no_unsourced`、`HSH3Safe.verdict_from_domain`、`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`、`HSH3Safe.par_split`、`HSH3Safe.part_early_run`、`HSH3Safe.part_early_not_prompted`、`HSH3Safe.part_early_not_done_then`。
 
@@ -2618,6 +2635,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - 请求读取投影的完整性只在 `NoLateTook` 下成立：`HSProjReq.took_prefix` 在第一条非 `Took` 的记录处停住（`late_took_dropped`），任意 `JRun` 下是否所有完整读取都进入投影是 OPEN（F210）。`NoPartial s` 只说终态不在 `Bodying`，`ip = None` 的实际证据也待补。
 - 请求的写出区间可能含尚未实际输出的字节（`qspan_past_out`，F209）。SD-II 答复写方记录允许如此，代价是 `ir` 与 `ip` 的区间必须落在 `c_out` 内这项投影义务；在它做完之前，正面结论限于完整写出（`c_left k = []`）的运行。
 - 具体安全见证尚未把 `ig`、`ic`、`ip` 绑到那次执行上（F211，交付放在 HS476–HS480）。
+
+<!-- entry limitations-scope 4086 -->
+- **HS671 之后仍缺的几项**：**生成来源无法表达**——HF-X 的 HTTP/3 直连路径（`HFXH3Free.XRun`、`HFXH3End.CRun`、`HFXBackH3.h3_back`）不记录响应由什么制成，所以「响应是否确实为该请求生成」在现有模型里既不能证也不能否，已登记为 HF 的表达能力缺口并交由 HF 补充接口，HS **不**用流号与时序两问去关闭它，也不预设正确归属。归属的时序条件是弱的：`TRConn3.Asked_by` 只要一个 HEADERS 或 DATA 单元，不要求请求收全、解码或读完。**「响应先于请求」是否为标准允许仍未判定**：按 HF 线的规范审查，请求未收全由 RFC 9114 §4.1 明文允许，「该流的请求内容一点未读」既无明文禁止也无明文允许（维持未定，不作合规见证也不作违规见证），「没有任何请求来源」不符合 RFC 9110 §3.4、§15 对响应的描述但无对应 MUST，三者不可相互推出；另外 `XRun` 没有开流动作，不区分「流已存在」与「流从未被创建」（RFC 9000 §19.8 要求后者断连），要称传输层合法，见证还须另外说明流已存在。`TRConn3.Unasked_at` 被记为「不为任何请求」是 SD2-F53 的提取约定，不是 RFC 结论。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
 
 <!-- entry limitations-scope 4074 -->
 - **HS670 之后仍缺的几项**：判定是**四条具体执行**的（第四层执行域），**不能推到 `HSH3Fit.H3Fit` 的全部执行，更不能推到 HTTP 标准**；推广要么对任意域内执行证明 `TRConn3.In_turn` 与 `HFXH3End.Prompted` 一类前提（前者未必成立——`TRExact3.ahead1_seen` 给出 `In_turn` 失败时核心不成立的执行），要么另走路线。**提前声明未判定**：`HSH3Safe.part_early` 既不满足 `Prompted` 也不满足 `Done_then`，冻结的 `conn3_core` 与 `src3_core` 都不适用，要判定必须直接处理 `TRDesyncThree.deeds3`。声明仍是附加构造（F359），判定的是「这条执行配上这组声明」。`In_turn` 只说响应开始时请求已到，**不说响应确实是为那个请求生成的**（F311、F312，HS671）。畸形消息、1xx、trailer、取消之外的重置、`GOAWAY` 与推送都还没有执行。域上的 Safe、Viol、Gap 三项仍是 **OPEN**（F315、F336）。
@@ -3286,6 +3306,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7155 -->
 - `theories/HSProjFix.v`（HS467）是整改的依据层：它只陈述投影与 HF 状态之间的事实（区间铺到决定好的字节、提前响应自成一组、请求名下的实例表非空），不改任何既有定理，`theories/HSProjReq.v`、`theories/HSProjNone.v`、`theories/HSProjConn.v` 的结论原样保留。
 
+<!-- entry architecture-relations 7726 -->
+`theories/HSH3Why.v`（HS671）只做归属这一件事：归属事实与其旁条件全部来自 `theories/TRConn3.v`（`Conn3` 的 `N_for`、`conn3_answers`、`Asked_by`、`Asked_whole`、`Starts_at`、`Unasked_at`、`made_asked`、`early_asked`、`in_turn_at`、`turnb`、`msgs`、`full3`），四条连接与 `cx_no_done` 取自 `theories/HSH3Core.v`，`theories/HSH3Safe.v` 只为接着 HS670 的判定而引入。生成来源不在这些模块里：HTTP/3 直连一侧（`theories/HFXH3Free.v`、`theories/HFXH3End.v`、`theories/HFXBackH3.v`）没有记录来源的事件，而代理一侧的 `theories/HFXBack.v`（`BGive`）与 HTTP/1.1 的 `theories/HXOrder.v`（`Made_for`）有，缺口因此只登记在 HTTP/3 直连这条路径上。
+
 <!-- entry architecture-relations 7714 -->
 `theories/HSH3Safe.v`（HS670）是 HS 线第一处给出 SD 2.0 二值判定的文件：等价式与提取来自 `theories/TRUnits3.v`（`src3_core`、`Src3`、`Desync3`、`In_message`）与 `theories/TRUnits.v`（`desync_u_is`、`D_unsourced`），连接事实与其核心来自 `theories/TRConn3.v`（`conn3_core`、`Sound3`、`In_turn`、`turnb`、`read_part`）与 `theories/TRExact3.v`（`exact3`），失步定义来自 `theories/TRDesync.v` 与 `theories/TRDesyncThree.v`（`deeds3`）。HS 一侧的输入是 `theories/HSH3Core.v`（四条连接、`Prompted`、`Done_then`、`One_way`、`out_says_nonempty`、`full_frames_from_fit`）、`theories/HSH3Fit.v`（`H3Fit`、`fit_consistent_both`）与 `theories/HSH3Part.v`（分阶段执行）。
 
@@ -3676,6 +3699,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 8570 -->
 - 想知道 HS-V-A 的结论哪些要打折扣：读 [`hs-v-b-fix-v1.md`](hs-v-b-fix-v1.md) 的第一节，每一项整改后面都给了 `theories/HSProjFix.v` 里对应的那条定理；再回看 `hs-v-a-conn-v1.md` 改正后的条件表。
+
+<!-- entry guide-paths 9141 -->
+- 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 
 <!-- entry guide-paths 9129 -->
 - 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
@@ -4840,6 +4866,11 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 ### `theories/HSProjFix.v`
 
 `inst_at_some`、`refused_is_asked`、`late_took_dropped`、`pre_group_beyond`、`spans_reach_unsent`、`qspan_past_out`。
+
+<!-- entry theorems-lines 4406 -->
+### `theories/HSH3Why.v`
+
+`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
 
 <!-- entry theorems-lines 4394 -->
 ### `theories/HSH3Safe.v`
