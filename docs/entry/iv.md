@@ -349,7 +349,7 @@
 | 具体实现验证 IV-XII-E（IV981–IV990） | 完成，结果 B：流式执行历史的联合执行，含未完成的响应，随历史延长；给定历史上的唯一生成步骤与决定时刻（IV-O437 在当前执行域内关闭）。HAProxy 转发时的定界决定只在历史中（IV-O439，由 IV-XII-F 解决） | [`iv-xii-e.md`](iv-xii-e.md) |
 | 具体实现验证 IV-XII-F（IV991–IV1000） | 完成，结果 A，IV-XII 整体闭合：SD 2.0 所需事实的独立提取、选择独立性与时间保持；定长响应的强承诺由实现历史推出（IV-O439 在当前域内解决）。具体实现没有失步（`TRUnits.Desync_u`）尚未证明（IV-O440），由 IV-XIII-A 按 `TRHistMade.five_enough_u` 承接 | [`iv-xii-f.md`](iv-xii-f.md) |
 | 具体实现验证 IV-XIII（IV1001–IV1015） | 完成，结果 A，正式闭合：限定执行域内 HAProxy + nginx 的函数模型没有 SD 2.0 失步（M1），总定理冻结。IV-F24、IV-F25 与 IV-O440 的安全方向关闭；`nine_facts` 的双向等价暂缓。非阻塞改进：IV-F26（三类部分读取缺具体见证）、IV-F27（已写明）。模型与源码的对应（M2）只有部分基础，部署结论（M3）没有完成 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
-| 具体实现验证 IV-XIV（IV1016 起） | 进行中，目标是扩大 HAProxy + nginx 在 HTTP/1.1 上的执行域，直到默认配置。第一阶段 IV-XIV-A（IV1016–IV1025）是覆盖审计。IV-XIII 的定理作为基线保持冻结。nginx + nginx 的差分建模由 DELTA 推进，安全证明排在其后，准备材料留存 | [`iv-xiii-final.md`](iv-xiii-final.md)、[`iv-pair-reuse.md`](iv-pair-reuse.md) |
+| 具体实现验证 IV-XIV（IV1016 起） | 进行中，最终目标是 HAProxy + nginx 在默认配置下能够发生的全部 HTTP 通信；当前只证明了 HTTP/1.1 的一个子域。第一阶段 IV-XIV-A（IV1016–IV1025，覆盖审计）已完成，待用户裁决扩展次序。IV-XIII 的定理作为基线保持冻结。nginx + nginx 的差分建模由 DELTA 推进，安全证明排在其后，准备材料留存 | [`iv-xiv-a.md`](iv-xiv-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md)、[`iv-pair-reuse.md`](iv-pair-reuse.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -533,6 +533,9 @@
 | SD 2.0 事实提取 IV-XII-F | 域同 IV-XII-E。只提取事实：没有证明它们满足 `TRCommon.Core`，也没有证明与 SD 2.0 等价定理所用的代理执行对应，或满足 `TRHistMade.five_enough_u` 的前提（IV-O440），所以不能据此说没有失步，也不能引用 `TRSecure.Secure_b` 代替。强承诺的结论只对定长响应成立：以关闭结束的响应与分块响应在读完头部时没有强承诺（`DeltaFirm.close_no_end`、`DeltaFirm.chunks_not_firm`），且不在域内（IV-O438）；SD 2.0 没有定义响应方向的承诺，因此没有登记。代理自行产生的消息、读到一半的消息没有登记，来源性质只对完整读取的消息成立，没有排除所有无来源的消费。已开始但没有发出字节的请求依赖联合执行的选择，不在事实中（`DeltaFact.start_choice`） | [`iv-xii-f.md`](iv-xii-f.md) |
 | 实现没有 SD 2.0 失步 IV-XIII | 函数模型上的结论，执行域与可信前提同 IV-XII-F，没有扩大也没有新增。客户端发送的是合法的定长请求，字段名受限，两个程序都没有拒绝当前请求，所以畸形或有歧义的请求不在内。不含分块与由关闭定界的响应、HAProxy 自己生成的响应、`Connection: close`、缓存、重试、连接池、`CONNECT`、协议升级、HTTP/2 与 HTTP/3；域外的执行没有结论。`TRCommon.Core` 的 `k_stray`、`k_out` 与 `k_cross` 的一部分成立，是因为域内没有相应行为，扩大执行域时须重新证明。读到一半的消息登记为“开头部分”；请求读到一半时预定的终点不是冻结定义中的行为，只在生效时检验。与代理执行 `nine_facts` 的双向等价没有证明（IV-O440 的另一半）。HAProxy 读请求、HAProxy 读响应头部、客户端读响应三种读到一半的状态没有具体见证，不能排除相应分支局部空真（IV-F26）。真实部署没有结论 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
 | 任意一对实现 IV-R1–IV-R6 | `DeltaReuse.no_desync_any` 与 `DeltaGiveUp.no_desync_up` 只有一条客户端连接与一条上游连接（IV-O441）。事实是否忠实、是否有遗漏不在定理中，由每个实例自己证明。nginx + nginx 还没有实例 | [`iv-pair-reuse.md`](iv-pair-reuse.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 默认配置覆盖审计 IV-XIV-A（IV1016–IV1025） | 冻结的定理只覆盖默认配置的一个子域。默认可达而没有覆盖的：任意客户端输入与拒绝、HTTP/1.0、分块、`CONNECT` 与升级、304、中止与超时、重试、多条连接与连接池、客户端一侧的明文 HTTP/2。逐项分类见 [`iv-xiv-a.md`](iv-xiv-a.md)（COV-01–COV-50）；清单由人工阅读得到，没有机器检查它完整 |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
