@@ -14,7 +14,7 @@
 #   and the witnesses LifeWit, ConnWit, ExitWit, TwoWit, HFWit and SafeWit do;
 # - no file defines a step relation of its own for a caller: the events are
 #   those of IVNgxCaller and HapDemux;
-# - it loads no SD-II file other than SFOrigin and SFDiscard, and no PES, TD
+# - it loads no SD-II file other than SFDiscard, and no PES, TD
 #   or Profile theory; ConnSafe, NgxTwoSafe, HapSafe and their
 #   witnesses also load the SD 1.0 files that ChainSmuggling is defined in;
 # - HapFwdRec and HapFwdObs, which make the forwarding record and the writes
@@ -93,7 +93,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
         if base in ("NgxLife.v", "HapLife.v", "NgxReuse.v", "NgxEntry.v", "NgxInit.v", "NgxHand.v", "NgxBody.v", "NgxExit.v", "NgxTwo.v", "HapReuse.v") and lib in ("FvHttp", "IVHF"):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
-                if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")
+                if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFDiscard")
                 and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v", "NgxTextHF.v", "HapToNgxHF.v", "HapToNgxHFWit.v", "HapToNgxFinal.v", "NgxReads.v", "HapReads.v", "HapReqC.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))
                 and (base, w) not in (("HapStops.v", "PCHapStage"), ("HccClient.v", "ESBytesRFC"))]      # the reference header stages CF, of which HapStops.v speaks; more octets behind a response do not change its reading (resp_app)
     loaded = {(lib, w) for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s) for w in mods.split()}

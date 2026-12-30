@@ -48,6 +48,7 @@
 | `theories/NgxHeaders.v` | nginx 1.31.10 `ngx_http_parse_header_line` 的函数模型及其精化、四条偏差的必要性、与 RFC 接收方的字段节一致 |
 | `theories/NgxReqLine.v` | nginx 1.31.10 `ngx_http_parse_request_line` 的函数模型、与偏差文法 `NgxRL` 的精化、四条偏差的必要性 |
 | `theories/NgxReq.v` | nginx 1.31.10 整条请求的组合（请求行、头部行、chunked 与 `ngx_http_request.c` 里的检查）；`ngx_req_agree` 分帧一致，偏差见证 |
+| `theories/NgxLength.v` | nginx 的 `Content-Length` 读数 `NgxReq.atoof`：成功时每个字节都是数字，数值不小于已读部分（`atoof_ok`）；供联合模型 `RespHead.v` 使用 |
 | `theories/NgxConn.v` | nginx 的客户端连接保持 `ngx_keep` 与 RFC 9112 §9.3 `persistent` 的对照（`ngx_keep_no_conn`、`ngx_keep_close_one`）；多行 Connection、子串匹配的偏差在 `NgxReq.v` |
 | `theories/NgxResp.v`、`theories/NgxRespAgree.v` | nginx 作反向代理读上游响应的函数模型（状态行、HTTP/0.9 回退、长度判定）与五条偏差；`ngx_resp_agree`：与 RFC 客户端读出同一状态码和内容并停在同一字节 |
 | `theories/NgxFwd.v` | nginx 写回客户端的响应（默认 proxy 配置）与 RFC 的对照，不拆分定理 |
@@ -744,6 +745,7 @@
 | `theories/H1Exact.v` | SDII-F17：`H1Joint.R1Exact` 与 SD 1.0（`HopSI ∧ Exclusive`）在区间上的比较：前者蕴含后者，逆向不成立；相继读取上等价于 SD 1.0 加上最后一次读取完整，复用 `SCChar.aligned_iff`；见 `docs/sd-ii-d-v1.md` 第 3 节 |
 | `theories/SSOrigin.v` | SD-II-E：从后端处理职责定义的独立来源保证（`OriginSafe`、`UniqueSafe`、`IsoSafe`），SD 1.0 三种违反读法各自不违反它们的见证，读取器条件 `ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反的可靠性定理，以及 `R1Exact` 过强的见证；见 `docs/sd-ii-e-v1.md` |
 | `theories/SFOrigin.v` | SD-II-F：由字节的产生与消费定义的事件来源 `srcs` 与来源保证 `OriginEv`；内容一致推不出来源一致的见证，`ConsHonest` 下的正面结论，回答后关闭被判为来源混合的正常对照；见 `docs/sd-ii-f-v1.md` |
+| `theories/Overlap.v` | 两个字节区间是否重叠的布尔判断 `ovl`，供 `SFDiscard.v` 与实现生命周期文件使用 |
 | `theories/SFDiscard.v` | SD-II-F（SD256）：HS 执行上的消费、处理与放弃字节（`o_account`）、处理来源 `ProcOrigin`、HS-IV-C2 见证的两种观察比较；见 `docs/sd-ii-f-v1.md` |
 | `theories/SFAuth.v` | SD-II-F：有效授权保证 `AuthSafe`（策略对后端执行的请求的要求，由祖先上的检查满足）；`Gated` 推出它的条件，以及满足它而违反 R6 的运行；见 `docs/sd-ii-f-v1.md` |
 | `theories/SGSem.v` | SD-II-G：检查输入保持 `DecPreserve` 与基于最终处理对象的授权保证 `AuthOK`；`R3sem` 违反而 `DecPreserve` 成立、`DecPreserve` 违反而 `AuthOK` 成立的见证，固定身份守卫（`Pinned`）下的条件性结论，`R3dec_live` 与 `SFAuth.AuthSafe` 的关系；见 `docs/sd-ii-g-v1.md` |
@@ -887,6 +889,7 @@
 | `docs/hs-domain-iii-a-v1.md`、`theories/HSDInterp.v` | HSD-III-A：空闲 408 的多解释语义（服务器与客户端两个解释参数、轨迹域、准入表与全域表） |
 | `docs/hs-domain-iii-b-v1.md`、`theories/HSDZero.v`、`theories/HSDLate.v`、`theories/HSDUnasked.v`、`theories/HSDBound.v`、`theories/HSDHead.v`、`theories/HSDHead2.v`、`theories/HSDSent.v` | HSD-III-B 第一部分：零到达与 `Idled` 等价、决定后到达的字节、S₂ 下无请求而作整类排除、`BoundaryB`、方法未知时的拒绝使 S₂ 两层为 NO（`HSDHead2` 补齐 F05 字段与 F09 关闭，`HSDSent` 是两个请求都已完整发送的版本） |
 | `docs/hs-domain-iii-b2-v1.md`、`theories/HSDPledge.v`、`theories/HSDH1.v`、`theories/HSDEnds.v`、`theories/HSDWire.v`、`theories/HSDEndsH.v`、`theories/HSDH1Frame.v`、`theories/HSDStraight.v`、`theories/HSDHop.v`、`theories/HSDOut.v`、`theories/HSDVerdict.v`、`theories/HSDLateH1.v` | HSD-III-B 第二部分（评审通过）：H₁ 的两项义务、成帧接口的放宽与 `Ends_`、`Straight_`、`HopB`、`Out_`、边界承诺，完整 RFC 合规域上 S₂ 各格 YES；作答时判定配 H₁ 与宽松客户端 NO（F18） |
+| `docs/hs-domain-iii-b3-v1.md`、`theories/HSDStrict.v`、`theories/HSDWireSem.v` | HSD-III-B 第三部分：H₁ 下 S₀、S₁ 配严格客户端 NO，整张表；HF 运行上 H₁-wire 推出 H₁-sem |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
 | `docs/qa-ii-b.md` | QA-II-B 报告：组合执行与边界事实传递，QA21–QA30，保守性、投影、边界观察、与 `Boundary` 的对应与裁决建议 |
@@ -1112,6 +1115,7 @@
 | `theories/TRLinkEx.v` | SD-2.1-C：七种代理执行及其裁决，对任意两种连接构造 |
 | `theories/TRLinkNine.v` | SD-2.1-C：三种版本的样本连接，九种组合上的七种执行 |
 | `theories/TRLinkOld.v` | SD-2.1-C：与冻结的 SD 2.0 裁决相同的条件 |
+| `theories/TRLinkOldEx.v` | SD-2.1-C：九种组合上满足该条件的执行（SD21-F06） |
 | `theories/TRLinkHist.v` | SD-2.1-C：历史失步与对照加上来源之后的裁决 |
 | `theories/TRLinkFree.v` | SD-2.1-C：采用其他规则的 HTTP/1.1 作为代理的一侧 |
 | `theories/TRLinkNeed.v` | SD-2.1-C：五项核心各自的必要性，带逐八位组来源 |
@@ -1403,7 +1407,7 @@
 | `docs/iv-x-c2.md` | IV-X-C2 报告：nginx 响应生成与请求的对应，HAProxy 响应输出的函数模型，从 nginx 的响应到客户端读回，内容相同与不同的见证，前提审计 |
 | `docs/iv-x-c2-hcc.md` | IV-X-C2 与 HCC v1 的对接：四份请求视图与四份响应视图，判定的充要条件，前提清单与最终关口 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；IV696：`MachStop` 证明仍在等待的头部调用没有越过第一个空行；与 `h1/` 一起构建 |
-| `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。`DeltaPend` 是总长未知的请求的事实与无失步定理，`DeltaPendTab` 由两张表得到它的条件，`DeltaPendWit` 是可达见证。`DeltaChunkOut`、`DeltaChunkMsg`、`DeltaChunkHead` 是 HAProxy 写出的分块请求，`DeltaChunkRead` 是它读到的头部，`DeltaChunkNgx` 是 nginx 对写出内容的读取；`DeltaChunkRun` 把两者接到 IV-XIV-B 的运行上并给出表，`DeltaChunkContent` 是内容的对应，`DeltaChunkSafe` 是总定理与旧域的嵌入，`DeltaChunkAll` 说明提取没有遗漏，`DeltaChunkWitNgx`、`DeltaChunkWit` 是见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit`、`DeltaPend`、`DeltaPendWit`、`DeltaChunkSafe`、`DeltaChunkAll`、`DeltaChunkWit` 也引用 SD 2.0 的失步 |
+| `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。`DeltaPend` 是总长未知的请求的事实与无失步定理，`DeltaPendTab` 由两张表得到它的条件，`DeltaPendWit` 是可达见证。`DeltaChunkOut`、`DeltaChunkMsg`、`DeltaChunkHead` 是 HAProxy 写出的分块请求，`DeltaChunkRead` 是它读到的头部，`DeltaChunkNgx` 是 nginx 对写出内容的读取；`DeltaChunkRun` 把两者接到 IV-XIV-B 的运行上并给出表，`DeltaChunkContent` 是内容的对应，`DeltaChunkSafe` 是总定理与旧域的嵌入，`DeltaChunkAll` 说明提取没有遗漏，`DeltaChunkWitNgx`、`DeltaChunkWit` 是见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit`、`DeltaPend`、`DeltaPendWit`、`DeltaChunkSafe`、`DeltaChunkAll`、`DeltaChunkWit` 也引用 SD 2.0 的失步。IV-XIV-D2-B：`DeltaSeqHap`、`DeltaSeqNgx` 是一条连接上任意多个请求时两个程序的步骤；`DeltaSeqMsg`、`DeltaSeqPut`、`DeltaSeqNow` 是写出的文本；`DeltaSeqJoint` 是联合执行与消息的排列；`DeltaSeqHead`、`DeltaSeqRead`、`DeltaSeqAns` 是响应的归属；`DeltaSeqCut`、`DeltaSeqTab`、`DeltaSeqHalf` 是事实提取；`DeltaSeqSafe`、`DeltaSeqAll`、`DeltaSeqWide` 是没有失步、已建模的行为提取没有遗漏与扩大后的执行域；`DeltaSeqWitHap`、`DeltaSeqWitNgx`、`DeltaSeqWit` 是见证；`DeltaChunkCut` 说明截断在停止发送时登记 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
@@ -1555,6 +1559,7 @@
 | `docs/iv-xiv-b.md` | 任意字节的客户端 IV-XIV-B：两条结论、执行域与留下的限制、扩展的四项验收、完整性、没有安全内容的部分、可信前提 |
 | `docs/iv-xiv-d1.md` | 总长未知的请求 IV-XIV-D1：对预知总长的依赖、事实与四种位置、中止、推广的条款、嵌入、可达见证与验收 |
 | `docs/iv-xiv-d2.md` | 分块请求 IV-XIV-D2-A：两个程序的处理、写出模型、三种字节、放弃的两个时刻、事实提取与完整性、见证、`no_desync_g` 的全部前提、SD 2.0 的适用域与来源前提、`lg_took` 的剩余义务、D1 的裁决 |
+| `docs/iv-xiv-d2b.md` | 分块请求之后的连接 IV-XIV-D2-B：与原有生命周期的对应、请求的排列与交接、响应归属与提前响应、截断的登记时刻、部分读取位置的来源、见证、执行域的并集与未完成的义务 |
 | `docs/architecture.md` | 理论架构：研究线之间的关系图，逐条标出已证、概念与待证 |
 | `docs/theory-guide.md` | 理论导读：要回答的问题、核心概念与定义位置、按主题的阅读路径、文档层次 |
 | `docs/ev-protocol.md`、`docs/ev-protocol-v2.md`、`docs/ev-protocol-v3.md`、`docs/ev-protocol-v4.md`、`docs/ev-protocol-v5.md`、`docs/ev-protocol-v6.md`、`docs/ev-v1.md`、`docs/ev-v2.md`、`docs/ev-v3.md`、`docs/ev-v4.md`、`docs/ev-v5.md`、`docs/ev-v6.md`、`docs/ev-limitations.md` | 独立评价 EV：冻结的研究协议（v1 到 v6）、EV-I 阶段报告（历史案例上的事实符合程度与知识增量）、EV-II 阶段报告（修复保证 R1–R4）、EV-III 阶段报告（安全原则关系与知识增量）、EV-IV 阶段报告（nginx 实现保证矩阵与 R3 分维）、EV-V 阶段报告（回顾性对照与增量知识矩阵）、EV-VI 最终评价（陈述核对、分维评分、对外主张与 EV v1.0 闭合）、局限 |
