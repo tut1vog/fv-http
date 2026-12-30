@@ -4,13 +4,13 @@
 
 ## 核心目标与优先级
 
-| 目标 | 优先解决的问题 |
-| --- | --- |
-| A　协议安全 | [协议执行域](hs-domain-audit-v1.md)中还有哪些行为没有进入证明？附加条件来自条文、条文解释还是部署策略？ |
-| B　实现对应 | [具体实现](delta-i.md)中的读取、转发和响应生成如何给出 SD 所需的事实？哪些仍由人工合同提供？ |
-| C　组合安全 | [域内证明](iv-xv.md)用了哪些实现假设？更换提取规则或扩大执行域后，哪些原结论仍成立？ |
+| 目标 | 优先级 | 优先解决的问题 |
+| --- | --- | --- |
+| A　协议安全 | P0 | [协议执行域](hs-domain-audit-v1.md)中还有哪些行为没有进入证明？附加条件来自条文、条文解释还是部署策略？ |
+| B　实现对应 | P2，按需提升 | [具体实现](delta-i.md)中的读取、转发和响应生成如何给出 SD 所需的事实？哪些仍由人工合同提供？ |
+| C　组合安全 | P0，核心主线 | [域内证明](iv-xv.md)用了哪些实现假设？更换提取规则或扩大执行域后，哪些原结论仍成立？ |
 
-一条线遇到缺口时，先找出可以消除该前提的模块。下表保留阶段结论，优先级以[当前目标与验收方式](research-goals.md#研究重点)为准。
+优先扩大能够得到可靠安全结论的现实行为范围，其次提高这些结论的形式化可信度。一条线遇到缺口时，先判断它是否可能改变安全结论；会改变的，找出可以消除该前提的模块，其余的登记为假设。下表保留阶段结论，优先级以[当前目标与验收方式](research-goals.md#研究重点)为准。
 
 ## 长期开放问题：通用 Profile 与一般可判定性
 
@@ -494,6 +494,7 @@
 | HSD-F05、F09：空闲 408 见证的 RFC 合规核对 | 满足 Date、Content-Type、User-Agent 与 4xx 说明义务的见证（`HSDIdle2`），竞争时序与失步机制不变；延伸到两端关闭，并接入 HSD-III-A 的多解释准入（`HSDClose`）；原批准解释下 HTTP/1.1 的 MUST、SHOULD 两格已归档为 NO | [`hs-domain-f05-v1.md`](hs-domain-f05-v1.md) |
 | HSD-III-B（第一部分）：S₂ 的判定 | B01–B04：零到达刻画、决定后到达的字节、S₂ 与 `ServerIdled` 等价；B05–B08：无请求而作整类排除、`BoundaryB`；III-A 执行域下 S₂ 两层 NO（方法未知时的拒绝），每格 NO；完整 RFC 合规域（H₁）上 S₂ 与严格客户端为 OPEN | [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) |
 | HSD-III-B（第二、三部分）：S₂ 在 H₁ 下的判定与整张表（评审通过，阶段性冻结） | B11–B20、F13–F20：H₁ 的定义与化简（H₁ ⇔ H₁-wire）、成帧接口的放宽、`Straight_`、`Ends_`、`HopB`、`Out_`、边界承诺；决定时判定的 S₂ 各格 YES，S₀、S₁ 各格 NO（含严格客户端）；作答时判定配宽松客户端 NO | [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)、[`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md) |
+| HSD-IV-A：S₂ + H₁ 迁到 SD 2.1（评审通过） | 线路部分沿用 SD 2.0 的 YES；SD 2.1 失步 ⇔ Astray；`Counted_alike` 可以推出；加上 `Made_in_turn`、`Used_as_filed` 后无 SD 2.1 失步且新旧一致；连接投影决定不了判定；前提非空 | [`hs-domain-iv-a-v1.md`](hs-domain-iv-a-v1.md) |
 - HS669-C-3（保住什么、什么仍可能失效，F354–F356）：`HSH3Keep.pend_is_a_run`、`HSH3Keep.pend_before`、`HSH3Keep.pend_loses`、`HSH3Keep.old_reading_not_monotone`、`HSH3Keep.has_message_upto_is`、`HSH3Keep.life2_cases`、`HSH3Keep.life2_apart`、`HSH3Keep.upto_agrees`、`HSH3Keep.pend_keeps`、`HSH3Keep.pend_upto`、`HSH3Keep.upto_formed`、`HSH3Keep.formed_mono`、`HSH3Keep.pend2_is_a_run`、`HSH3Keep.pend2_breaks`、`HSH3Keep.pend2_formed`、`HSH3Keep.formed_without_current`、`HSH3Keep.upto_is_shape`、`HSH3Keep.accepted_is_more`、`HSH3Keep.pend3_is_a_run`、`HSH3Keep.pend3_upto`、`HSH3Keep.pend3_has_shape`、`HSH3Keep.pend3_malformed`、`HSH3Keep.fin_flag_event`、`HSH3Keep.read_complete_gives_ended`、`HSH3Keep.legality_gives_shape`、`HSH3Keep.shape_without_legality`。
 - HS670（HTTP/3 四条执行的安全判定）：`HSH3Safe.sound3_from_fit`、`HSH3Safe.no_unsourced`、`HSH3Safe.verdict_from_domain`、`HSH3Safe.fit_verdict`、`HSH3Safe.part_verdict`、`HSH3Safe.mix_verdict`、`HSH3Safe.cut_verdict`、`HSH3Safe.par_split`、`HSH3Safe.part_early_run`、`HSH3Safe.part_early_not_prompted`、`HSH3Safe.part_early_not_done_then`。
 - HS671（事务来源与流号归属）：`HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
@@ -501,6 +502,7 @@
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
+- HS678–HS679（HS-VI-C）：用 `HXMade3Put.grounded_lanes` 在 HS663 连接上造出两条来源不同、投影相同、都 `HXMade3.Grounded` 的执行（`HSH3Lanes.mix_two_sources`），并按三种来源模型（任意登记／`Grounded`／`Grounded` ∧ `HXMade3.Own_stream`）逐一登记在 `mix_c` 与 `HSH3Blind.blind_c` 上的可达性与判定；盲答执行上第三种不可达（`HSH3Lanes.blind_no_own`、`blind_w_no_own`）；并按评审整改补出 SD 2.1 的执行层判定：`HSH3Lanes.message_plus` 与 `part_early_plus`（消息边界失步与登记无关）、`HSH3Lanes.mix_two_verdicts`（同一使用事实下两种判定）、`HSH3Lanes.blank_w`（经 `TRMade3.mrun_w` 提升）。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

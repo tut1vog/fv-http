@@ -5175,6 +5175,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDWireSem.v`
 
 `rbody_nil`、`octets_head_empty`、`close_head_empty`、`gen_text`、`wire_sem`、`h1_is_wire`、`wire_only`。
+### `theories/HSDSd21.v`
+
+`stray_astray`、`xrun_of`、`s21_rest`、`s21_is`、`s21_counted`、`s21_safe`、`z_run`、`z_zrule`、`z_ready`、`z_filed`、`z_begun`、`zt_run`、`zt_conn`、`zt_takes`、`zt_octet`、`z_gens`、`zt_turn`、`zt_filed`、`zt_astray`、`z_h1`、`zt_is`、`s21_fine`、`s21_need`、`s21_cells`、`s21_both_off`、`s21_agree`。
 ### `theories/HSXPin.v`
 
 `gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
@@ -5322,6 +5325,17 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
 | `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
 | `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
+| `HSH3Lanes.mix_two_sources` | 同一投影上两条 `HXMade3.Grounded` 的执行，来源登记不同，只有一条是 `HXMade3.Own_stream` | 无 |
+| `HSH3Lanes.blind_no_own` | 投影为 `HSH3Blind.blind_c` 时 `Grounded` 与 `Own_stream` 不能同时成立 | 无 |
+| `HSH3Lanes.blind_answer_elsewhere` | 在 `Grounded` 下那条 200 的来源必然不是流 0 自己 | 无 |
+| `HSH3Lanes.blind_any_source` | 任何 `HXMade3.Named` 的来源标签在盲答执行上都可达 | 无 |
+| `HSH3Lanes.blind_grounded` | 盲答执行上 `Grounded` 可达（响应登记为无来源） | 无 |
+| `HSH3Lanes.blind_w_no_own` | 同一结论在 SD 2.1 的 `TRMade3.WRun` 上 | 无 |
+| `HSH3Lanes.heard_at_writes` | 在 `firstn k c` 上听到过，就在每个响应帧写出位置都听到过 | 无 |
+| `HSH3Lanes.mix_two_verdicts` | 同一连接、同一使用事实的两次 SD 2.1 运行，一条无失步一条失步 | 无 |
+| `HSH3Lanes.message_plus` | 投影上的 `TRDesync.D_message` 在任何 SD 2.1 运行上都给 `TRMade3.Desync_plus` | 无 |
+| `HSH3Lanes.part_early_plus` | HS672 的提前声明见证在 SD 2.1 下也判失步 | 无 |
+| `HSH3Lanes.blank_w` | 任何连接都有一条不登记任何来源的 SD 2.1 运行（经 `TRMade3.mrun_w`） | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
