@@ -5096,7 +5096,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH2Made.astray_not_on_use2_g`、`HSH2Made.plus_not_on_use2_g` | 归属与判定在 `TRMade2.Grounded2` 子域上就已经定不下来 | 无 |
 | `HSH2Made.astray_not_on_use2`、`HSH2Made.plus_not_on_use2` | 一般域的同一结论（经 `HSSeen.settles_domain`） | 无 |
 | `HSH2Made.two_part_free` | 那对见证上投影一块不成立，差别全在归属 | 无 |
-| `HSH2Made.shape_wire`、`HSH2Made.on_iwire_shape` | HS685 的较粗投影是 `TRMade2.conn` 的函数 | 无 |
+| `HSH2Made.shape_wire`、`HSH2Made.on_iwire_shape` | HS685 的较粗投影**经 `HFXH2Into.shape` 映射之后**是 `TRMade2.conn` 的函数（不含原始事件表，HS-F385） | 无 |
 | `HSH2Made.h2_levels` | HTTP/2 三层分类的汇总 | 无 |
 
 <!-- entry theorems-lines 4490 -->
