@@ -600,6 +600,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 想看「判定的前提还剩什么」，从 `theories/HSH3Turn.v` 读起：先 `HSH3Turn.prompted_drained`（`HFXH3End.Prompted` 的内容），再 `HSH3Turn.Settled` 与 `HSH3Turn.settled_promptly`（把记账换成义务），然后 `HSH3Turn.settled_no_desync`（换掉之后的判定）。想看 `TRConn3.In_turn` 卡在哪里，读 `HSH3Turn.unasked_undelivered`，再回头看 `theories/HSH3Made.v` 的 `HSH3Made.ahead_not_in_domain`：那条执行正是「到达了但没读」的样子，而它不在合规域里。
 想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
 想看「来源登记能不能由线路决定」，读 `theories/HSH3Lanes.v`：先 `HSH3Lanes.mix_two_sources`（同一投影两种来源，只有一种是 `HXMade3.Own_stream`），再 `HSH3Lanes.blind_no_own` 与 `HSH3Lanes.blind_answer_elsewhere`（盲答执行上这一种不可达，来源必然是别的流），最后 `HSH3Lanes.mix_two_verdicts`（同一连接、同一种使用，两种 SD 2.1 判定）与 `HSH3Lanes.message_plus`（哪一类失步与登记无关）。要看构造器本身，回到 `theories/HXMade3Put.v`；要看盲答执行怎么建的，回到 `theories/HSH3Blind.v`。
+想看「哪些安全性质要端点内部证据」，读 `theories/HSH3Seen.v`：先 `HSH3Seen.plus_split`（SD 2.1 判定的四项拆成记录的三项与归属一项），再 `HSH3Seen.mix_part_free`（HS678 那对执行上前三项都不成立，差别全在归属），最后 `HSH3Seen.seen_table`（三层的汇总与严格可分）。一般部分只看 `HSH3Seen.Settles` 与 `HSH3Seen.settles_read` 两条即可，它们不涉及 HTTP；要知道结论能不能搬到别的执行域，看 `HSH3Seen.settles_domain` 与 `HSH3Seen.grounded_table`。
 <!-- END entry guide-paths -->
 
 
