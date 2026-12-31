@@ -84,6 +84,21 @@ Proof.
   unfold Plus1 in D. apply (zt_is 0 0 ltac:(lia) ltac:(lia)) in D. exact (D eq_refl).
 Qed.
 
+(** ** HS-F388: which way the negatives inherit
+
+    With the view [same] and the property [P] fixed, a negative result
+    grows with the domain: every run of the smaller domain is a run of
+    the larger one, so the two witnesses are still there.  This is the
+    contrapositive of [HSSeen.settles_domain], written out because the
+    first version of HS690's report had the direction wrong.  It says
+    nothing about a change of projection, of verdict or of execution
+    representation: each of those needs its own correspondence. *)
+
+Corollary not_settles_grows {T} (small big : T -> Prop) (same : T -> T -> Prop)
+  (P : T -> Prop) :
+  (forall t, small t -> big t) -> ~ Settles small same P -> ~ Settles big same P.
+Proof. intros Sub NS S. exact (NS (settles_domain big small same P Sub S)). Qed.
+
 (** ** The three versions in one statement
 
     Each line: the client's use facts are not settled by the formal
