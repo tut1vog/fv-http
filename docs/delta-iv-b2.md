@@ -15,7 +15,7 @@ SD 2.1 的定义没有改动。没有运行过真实软件。
 | `right` 单独能不能推出 SD 2.1 没有失步 | **不能**，有反例；源站满足 `begun` 时也不能 | `ConnCases.right_not_sd`、`ConnCases.label_alone` |
 | 在 B1 的联合执行（`joint`）上呢 | 源站满足 `begun` 时，SD 2.1 没有失步，当且仅当 `right` | `ConnSafe.single_safe`、`ConnSafe.single_exact` |
 | `right_once` 能否提升 | 能，而且不需要 B1 的边界假设：对满足 `begun`、`once` 的源站，SD 2.1 判失步，当且仅当某个方向的消息边界失步 | `ConnSafe.once_exact` |
-| `right_late` 能否提升 | 能。已证的充分条件是两端读法逐段相同（`ConnRun.Same_words`）加上复用规则，比 SD 2.1 的边界相合更强。只有边界相合不够，有反例；最弱的条件是什么还不知道 | `ConnSafe.late_safe`、`ConnCases.head_apart` |
+| `right_late` 能否提升 | 能。已证的充分条件是两端读法逐段相同（`ConnRun.Same_words`）加上复用规则，比 SD 2.1 的边界相合更强。只有边界相合不够，有反例；更弱的充分条件见 [B3 报告](delta-iv-b3.md)第四节，最弱的条件是什么还不知道 | `ConnSafe.late_safe`、`ConnCases.head_apart` |
 | B1 的准确界线是否保持 | 保持。对整个较弱源站类别，SD 2.1 总无失步，当且仅当每次执行都遵守复用规则 | `ConnSafe.late_exact` |
 
 一句话概括：在下述适用域内，SD 2.1 的单连接判断有三个组成部分，请求边界相合时，B1 的 `right` 是其中来源正确的一部分（另需 `grounded`）。另外两个部分正是 DELTA-O43 与 DELTA-O44。
@@ -119,12 +119,12 @@ B1 的 `joint` 直接假设两端边界一致。`ConnRun.crun` 去掉这个假�
 | --- | --- |
 | 消息边界相合加上复用规则，不足以保证安全 | 已证明，`ConnCases.lines_not_enough` |
 | `Same_words` 加上复用规则，足以保证安全 | 已证明，`ConnSafe.late_safe` |
-| 在边界相合之外，只增加头部终点一致就足够 | 尚未证明 |
-| 头部终点一致是最弱的必要条件 | 尚未证明 |
+| 在边界相合与复用规则之外，只增加头部终点一致就足够 | 不成立，由 [B3](delta-iv-b3.md) 证明：`WeakCases.heads_not_enough` |
+| 头部终点一致是最弱的必要条件 | 不成立：它不足够；`WeakCases.less_enough` 中它不成立，也没有失步 |
 
-反例中两端恰好对头部终点看法不同，这说明边界相合漏掉了与复用规则有关的信息，没有说明补上这一项就够。
+反例中两端恰好对头部终点看法不同，这说明边界相合漏掉了与复用规则有关的信息，没有说明补上这一项就够。B3 证明确实不够。
 
-**DELTA-O43 与 DELTA-O44 继续保持开放。** 本阶段说清了要证明什么，没有为任何实现证明它们。
+**DELTA-O43 与 DELTA-O44 继续保持开放。** 本阶段说清了要证明什么，没有为任何实现证明它们。[DELTA-IV-B3](delta-iv-b3.md) 为 nginx + nginx 的一条连接证明了它们，对其他实现仍然开放。
 
 ## 六、已有见证的判定（B2-08）
 
@@ -174,7 +174,7 @@ B1 的 `joint` 直接假设两端边界一致。`ConnRun.crun` 去掉这个假�
 | --- | --- | --- |
 | 源站与代理对请求边界一致 | SD 2.1 直接判失步，归属也可能错误 | DELTA-O43 |
 | 双方对最终响应的终点一致，包括以关闭定界、`HEAD` 与 304 | 同上 | DELTA-O44 |
-| 源站较弱时，两端读法逐段相同（`Same_words`）。这是已证的充分条件，能否减弱为边界相合加头部终点一致，尚未证明 | `late_safe` 不适用。已有反例中，头部终点不一致使归属错误，而 SD 2.1 的边界判断看不到原因 | DELTA-O43、DELTA-O44 的加强部分 |
+| 源站较弱时，两端读法逐段相同（`Same_words`）。这是已证的充分条件；减弱为边界相合加头部终点一致不够，更弱的充分条件见 B3 | `late_safe` 不适用。已有反例中，头部终点不一致使归属错误，而 SD 2.1 的边界判断看不到原因 | DELTA-O43、DELTA-O44 的加强部分 |
 | 具体代理守序；具体源站满足 `begun` 与 `once` 或 `late` | 定理不适用 | DELTA-O45、DELTA-O46、DELTA-O47 |
 | 执行带有源站标出的来源 | 映射只说明带标记的历史；没有说明每段真实的线路历史都能配上标记 | DELTA-O46 |
 | 中间响应与最终响应的区别、离开 HTTP 的升级 | 这里不判断 | DELTA-O50、DELTA-O47 |

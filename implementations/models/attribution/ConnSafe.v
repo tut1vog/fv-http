@@ -254,8 +254,9 @@ End Single.
 
 (** ** The weak source: the cuts of the messages are not enough
 
-    [Same_words] is enough; whether less is, such as the end of the head
-    beside the cuts, is not known. *)
+    [Same_words] is enough.  Less is enough too ([WeakReads.reads_safe], with
+    a condition on what the source has read), and the end of the head beside
+    the cuts is not ([WeakCases.end_apart]).  The weakest is not known. *)
 Definition quit_p (P : proxy) : proxy := fun h => P h /\ forall a p b, h = a ++ Put p :: b -> ~ In Leave a.
 Definition quit_s (S : source) : source := fun h => S h /\ forall a i b, h = a ++ Emit i :: b -> ~ In Shut a.
 Lemma quit_orderly P : orderly P -> orderly (quit_p P).
