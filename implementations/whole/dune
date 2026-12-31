@@ -1,0 +1,5 @@
+; The two proofs about nginx + nginx joined on one execution (docs/delta-iv-b4.md):
+; the history of IVPair with the record of the upstream connection of IVConn.
+(rocq.theory
+ (name IVWhole)
+ (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource DMAttr IVPair IVConn))

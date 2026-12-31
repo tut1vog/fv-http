@@ -40,7 +40,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/conn)/"; then
+if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/conn|implementations/whole)/"; then
   echo "error: a file outside $dir loads IVPair" >&2
   exit 1
 fi
