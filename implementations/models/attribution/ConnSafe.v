@@ -252,7 +252,10 @@ Corollary single_late ph sh : gives late S -> (forall ph sh, joint P S ph sh -> 
 Proof. intros Sl B J. apply (single_safe _ _ J). exact (right_late _ _ O Sb Sl B _ _ J). Qed.
 End Single.
 
-(** ** The weak source: the end of a head has to be the same too *)
+(** ** The weak source: the cuts of the messages are not enough
+
+    [Same_words] is enough; whether less is, such as the end of the head
+    beside the cuts, is not known. *)
 Definition quit_p (P : proxy) : proxy := fun h => P h /\ forall a p b, h = a ++ Put p :: b -> ~ In Leave a.
 Definition quit_s (S : source) : source := fun h => S h /\ forall a i b, h = a ++ Emit i :: b -> ~ In Shut a.
 Lemma quit_orderly P : orderly P -> orderly (quit_p P).
