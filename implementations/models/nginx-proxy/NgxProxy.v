@@ -62,8 +62,19 @@ Definition body_octs (o : obj) : list Z := if body_chunked o then match c_ph (o_
 (** ngx_http_proxy_create_request: [internal_body_length] is
     [content_length_n], and the chunked reader has counted the content in it. *)
 Definition up_len (o : obj) : Z := if body_chunked o then Z.of_nat (length (body_octs o)) else Q.rq_cl (c_rq (o_c o)).
+(** The target that it writes, from [r->unparsed_uri].  If the client's target
+    was a URI with a query and no path (http://a?x),
+    [r->empty_path_in_uri] is set and so [r->valid_unparsed_uri] is 0
+    (ngx_http_request.c, 1320).  Then the module writes [r->uri], which is "/"
+    here, and behind "?" the arguments, which end before "#"
+    (ngx_http_proxy_module.c, 1263 to 1281 and 1395 to 1417;
+    ngx_http_parse.c, 1633 to 1645).  Read by hand. *)
+Fixpoint before_hash (w : list Z) : list Z := match w with [] => [] | c :: w => if (c =? 35)%Z then [] else c :: before_hash w end.
+Definition up_uri (u : list Z) : list Z := match u with
+  | c :: w => if (c =? 63)%Z then match before_hash w with [] => [47%Z] | a => 47%Z :: 63%Z :: a end else u
+  | [] => [] end.
 Definition up_head (host : list Z) (o : obj) (l : lobs) : list Z :=
-  PR.request (PR.proxy_vf 0 1 (up_len o) false) PR.default_hidden (lo_method l) (lo_uri l) host (PR.default_entries 0 1)
+  PR.request (PR.proxy_vf 0 1 (up_len o) false) PR.default_hidden (lo_method l) (up_uri (lo_uri l)) host (PR.default_entries 0 1)
     (map (fun f => PR.Hdr (fst f) (snd f) (HI.key f)) (c_ls (o_c o))).
 Definition up_text (host : list Z) (o : obj) (t : bytes) : Prop := exists l, LineShown (c_rq (o_c o)) l /\ t = zoct (up_head host o l ++ body_octs o).
 

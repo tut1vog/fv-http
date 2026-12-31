@@ -32,7 +32,9 @@ From IVDelta Require Import DeltaSerial.
 Module X := DMNgxProxy.NgxProxy.
 Module XO := DMNgxProxy.NgxProxyOctets.
 From DMNgxProxy Require NgxProxyVersions.
-From DMJoint Require PairRun RefusedRun.
+From DMJoint Require PairRun RefusedRun RefusedLong.
+From IVLife Require SentText.
+From FvHttp Require NgxPassed NgxReq.
 Module V := FvHttp.TRPart1.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -155,7 +157,7 @@ Proof.
   assert (Do : BDom cdw cdw hostb (h M)) by (rewrite E; split; constructor). split; [exact Do|].
   assert (R1 : refused_b cdw cdw hostb h M Down = true) by (unfold refused_b; cbn [RefuseTurn.srv]; unfold WidePassed.hj; rewrite E; vm_compute; reflexivity).
   assert (R2 : refused_b cdw cdw hostb h M (Up 0) = false) by (unfold refused_b; cbn [RefuseTurn.srv]; unfold WidePassed.hj; rewrite E; reflexivity).
-  assert (Ad : asked_by cdw cdw hostb h M Down qd) by (cbn [asked_by]; rewrite E; reflexivity). assert (Au : asked_by cdw cdw hostb h M (Up 0) []) by (cbn [asked_by]; unfold WidePassed.hj; rewrite E; constructor).
+  assert (Ad : asked_by cdw cdw hostb h M Down qd) by (cbn [asked_by]; rewrite E; reflexivity). assert (Au : asked_by cdw cdw hostb h M (Up 0) []) by (cbn [asked_by]; unfold WidePassed.hj; rewrite E; split; [constructor|intros [|j] q w N; discriminate N]).
   assert (Ed : D.s_resp (RefuseTurn.srv cdw cdw hostb h M Down) = [D.OutEv 0 true WF.ptext D.Whole]) by (cbn [RefuseTurn.srv]; unfold WidePassed.hj; rewrite E; reflexivity).
   assert (Ke : Kept_b cdw cdw hostb h M cc cu sc su qd []).
   { split; [exact Pc|exact Pu|split; [exact Ad|exact Au]|]. split; [|apply no_keeps]. rewrite Ed. apply one_keeps. exact (engaged_most cw cdw cdw hostb Ct Ct Nh Ex h M H Do Down qd (or_introl eq_refl) Ad). }
@@ -172,6 +174,23 @@ Proof.
 Qed.
 
 (** *** The origin refuses *)
+(** What the proxy wrote is a request of the strict grammar. *)
+Definition up_fs : list field := [(RF.nhost, RF.vhost); ([x78], repeat x76 DMJoint.RefusedLong.fill)].
+Lemma up_is : DMJoint.RefusedLong.up = qser_sp hex DMNgxProxy.NgxProxyVersions.get [x2f] up_fs QLen []. Proof. vm_compute. reflexivity. Qed.
+Lemma up_writes a ca : IVLife.SentText.Text DMJoint.RefusedLong.up a ca -> exists cl, ReqOctets strict DMJoint.RefusedLong.up a cl.
+Proof.
+  intros U. pose proof (proj2 (RR.sent_ok _ (RR.long_ok DMJoint.RefusedLong.fill))) as P. change (FvHttp.NgxPassed.Passable DMNgxProxy.NgxProxyVersions.get [x2f] up_fs) in P.
+  assert (S : forall y, DMJoint.RefusedLong.up ++ y = FvHttp.NgxPassed.sent_line DMNgxProxy.NgxProxyVersions.get [x2f] (flat_map ser_field_sp up_fs ++ CRLF_b ++ [] ++ y)) by (intros y; rewrite up_is; apply FvHttp.NgxPassed.sent_split).
+  assert (F : forallb field_ok up_fs = true) by (unfold up_fs; cbn [forallb]; rewrite (RF.fill_ok DMJoint.RefusedLong.fill); vm_compute; reflexivity).
+  assert (Tp : map FvHttp.NgxReq.tp up_fs = up_fs).
+  { clear - F. induction up_fs as [|[n v] l IH]; [reflexivity|]. cbn [forallb map] in *. apply andb_true_iff in F as (F & G). rewrite (IH G). unfold field_ok in F. cbn [fst snd] in F. rewrite !andb_true_iff in F. destruct F as (_ & F). apply bytes_eqb_eq in F. unfold FvHttp.NgxReq.tp. cbn [fst snd]. rewrite F. reflexivity. }
+  eapply writes_one; [exact U| | |].
+  - rewrite <- (app_nil_r DMJoint.RefusedLong.up), S. exact (FvHttp.NgxPassed.line_text _ _ up_fs _ P).
+  - exact (FvHttp.NgxPassed.headers_text up_fs [] (FvHttp.NgxPassed.pa_fields _ _ _ P)).
+  - rewrite Tp. split; [rewrite up_is; discriminate|]. intros y. rewrite up_is. apply (qser_sp_roundtrip hex _ _ up_fs QLen []); [apply hex_hx_ok| |].
+    + unfold qser_ok. rewrite F. vm_compute. reflexivity.
+    + split; vm_compute; reflexivity.
+Qed.
 (** IV1380 *)
 Theorem origin_refuses : exists h M qd qu, front_hist cw Ws Os h M /\ BDom cdw cdw hostb (h M) /\ Kept_b cdw cdw hostb h M cc cu sc su qd qu /\
   refused_b cdw cdw hostb h M Down = false /\ refused_b cdw cdw hostb h M (Up 0) = true /\ Both_all cw cdw cdw hostb h M M (Source 0 0 0) /\
@@ -183,7 +202,7 @@ Theorem origin_refuses : exists h M qd qu, front_hist cw Ws Os h M /\ BDom cdw c
     exists l q, TRLink.Rec_of EA EB t tt 0 (Some l) /\ In (0, (tt, q)) l.
 Proof.
   destruct (RF.page_history ro lv) as (h0 & M & H0 & D0 & Et & Ek & RM). pose proof (fun k K => rd_px _ _ _ _ _ _ (fdom_all cw cdw cdw hostb h0 M H0 D0 k K)) as Pr.
-  pose proof (widen_hist cw cdw cdw hostb h0 M H0 Pr) as H. set (h := fun k => widen cdw cdw hostb (h0 k)) in *. destruct RM as [(_ & _ & Lv & Sh) (P1 & _ & ob & Eo & Ho) (u & U1 & U2 & _ & at0 & U3) (E1 & E2 & E3)].
+  pose proof (widen_hist cw cdw cdw hostb h0 M H0 Pr) as H. set (h := fun k => widen cdw cdw hostb (h0 k)) in *. destruct RM as [(_ & _ & Lv & Sh) (P1 & _ & ob & Eo & Ho) (u & U1 & U2 & _ & at0 & U3 & U4) (E1 & E2 & E3)].
   change (D.s_lives (jo_or (f_j (h0 M))) = []) in Lv. change (D.s_resp (jo_or (f_j (h0 M))) = [D.OutEv 0 true RR.epage D.Whole]) in P1. change (D.s_cur (jo_or (f_j (h0 M))) = Some ob) in Eo. change (X.p_cs (jo_px (f_j (h0 M))) = [u]) in U1. change (D.s_resp (X.p_n (jo_px (f_j (h0 M)))) = [D.OutEv 0 true RR.ptext D.Whole]) in E1. change (X.p_src (jo_px (f_j (h0 M))) = [(0, Some (0, 0))]) in E3.
   assert (Do : BDom cdw cdw hostb (h M)) by (constructor; exact (rd_reach _ _ _ _ _ _ D0)).
   assert (R2 : refused_b cdw cdw hostb h M (Up 0) = true).
@@ -193,7 +212,7 @@ Proof.
   set (qd := [(RF.rqc, RF.cbytes)]). assert (Ad : asked_by cdw cdw hostb h M Down qd) by (cbn [asked_by h widen f_t]; rewrite Et; reflexivity).
   destruct (asked_all cdw hostb Ct Nh _ (Pr M (le_n M)) (rd_reach _ _ _ _ _ _ D0)) as (qs & Q). assert (As : asked (jo_px (f_j (h0 M))) = [at0]) by (unfold asked; rewrite U1; exact U3).
   assert (Xq : exists q, MadeOf hostb (jo_px (f_j (h0 M))) at0 q) by (match type of Q with Forall2 _ ?X _ => change X with (asked (jo_px (f_j (h0 M)))) in Q end; rewrite As in Q; inversion Q as [|? q ? ? Mq _]; subst; eauto). destruct Xq as (qq & Mq). set (qu := [(qq, X.a_text at0)]).
-  assert (Au : asked_by cdw cdw hostb h M (Up 0) qu) by (cbn [asked_by]; change (jo_px (WidePassed.hj cdw cdw hostb h M)) with (jo_px (f_j (h0 M))); rewrite As; constructor; [split; [reflexivity|exact Mq]|constructor]).
+  assert (Au : asked_by cdw cdw hostb h M (Up 0) qu) by (cbn [asked_by]; change (jo_px (WidePassed.hj cdw cdw hostb h M)) with (jo_px (f_j (h0 M))); split; [rewrite As; constructor; [split; [reflexivity|exact Mq]|constructor]|]; intros [|[|j]] q w N; cbn in N; try discriminate N; injection N as <- <-; destruct (mo_text _ _ _ _ Mq) as (cl & U); rewrite U4 in U |- *; exact (up_writes _ _ U)).
   assert (Ke : Kept_b cdw cdw hostb h M cc cu sc su qd qu).
   { split; [exact Pc|exact Pu|split; [exact Ad|exact Au]|]. split.
     - change (D.s_resp (RefuseTurn.srv cdw cdw hostb h M Down)) with (D.s_resp (X.p_n (jo_px (f_j (h0 M))))). rewrite E1. apply one_keeps. exact (engaged_most cw cdw cdw hostb Ct Ct Nh Ex h M H Do Down qd (or_introl eq_refl) Ad).

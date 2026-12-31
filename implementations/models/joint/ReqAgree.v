@@ -36,6 +36,7 @@ From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxB
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint.
 From DMJoint Require RoleRun.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -63,9 +64,9 @@ Proof. intros E F (lo & Ln & Ex). exists lo. rewrite E in Ln. split; [exact Ln|]
 (** [q]: the message that request [a] of the proxy is, and the request [l] of
     the client that it was made of. *)
 Record MadeOf (hostv : bytes) (p : X.pst) (a : X.att) (q : request) : Prop := mkMadeOf {
-  mo_from : exists l m t fs lo, nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ LineShown (c_rq (D.l_end l)) lo /\ lo_method lo = zs m /\ lo_uri lo = zs t /\ c_ls (D.l_end l) = map zf fs /\
+  mo_from : exists l m t fs lo, nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ LineShown (c_rq (D.l_end l)) lo /\ lo_method lo = zs m /\ X.up_uri (lo_uri lo) = zs t /\ c_ls (D.l_end l) = map zf fs /\
     let b := zoct (X.body_octs (life_obj l)) in q = made hostv (of_len (X.up_len (life_obj l)) b) m t fs b;
-  mo_text : exists cl, ReqOctets strict (X.a_text a) q cl }.
+  mo_text : exists cl, Text (X.a_text a) q cl }.
 Lemma body_len cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> Z.of_nat (length (X.body_octs (life_obj l))) = Z.max 0 (X.up_len (life_obj l)).
 Proof.
   intros Ct R El. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
@@ -108,7 +109,7 @@ Proof.
   intros R Rc. pose proof (proxy_made _ _ _ Ct1 Nh R Rc) as H. enough (G : forall A, (forall n a, nth_error A n = Some a -> exists q, MadeOf hostv p a q) -> exists qs, Forall2 (MadeOf hostv p) A qs) by (apply G; intros n a E; exact (proj1 (H n a E))).
   induction A as [|a A IH]; intros G; [exists []; constructor|]. destruct (G 0 a eq_refl) as (q & Mq). destruct IH as (qs & F); [intros n b E; exact (G (S n) b E)|]. exists (q :: qs). constructor; assumption.
 Qed.
-Lemma texts_read p qs : Forall2 (MadeOf hostv p) (asked p) qs -> Forall2 (fun o a => exists c, ReqOctets strict o a c) (map X.a_text (asked p)) qs.
+Lemma texts_read p qs : Forall2 (MadeOf hostv p) (asked p) qs -> Forall2 (fun o a => exists c, Text o a c) (map X.a_text (asked p)) qs.
 Proof. induction 1 as [|a q A qs M F IH]; cbn; constructor; [exact (mo_text _ _ _ _ M)|exact IH]. Qed.
 Lemma origin_got_front j : Joined j -> exists z, enc (concat (map X.a_text (asked (jo_px j)))) = D.s_got (jo_or j) ++ z.
 Proof.

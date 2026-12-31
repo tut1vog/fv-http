@@ -6,9 +6,10 @@
     theorems of [BodyAgree] and [BodyFacts] need of a state:
 
     - it is reached in the joint system;
-    - [ChunkPass.Sent]: each request that was sent to the origin has a version
-      and a head in the strict grammar, and if its body came in chunks, the
-      length of the content can be held in an [off_t].  Nothing is asked of
+    - [ChunkPass.Sent]: each request that was sent to the origin can be passed
+      on ([ReqMade.InDomain]; [WidePass.wide_domain] finds this of nginx for
+      any client), and if its body came in chunks, the length of the content
+      can be held in an [off_t].  Nothing is asked of
       the octets of a connection (DELTA-O13-B, O13-C).  Nothing is said of
       the client's other requests, so one may be refused, unfinished or not in
       the grammar.
@@ -49,40 +50,18 @@ Local Open Scope nat_scope.
 Module NE := DMNginx.NgxEnds.
 Local Abbreviation zs := ReqLineStep.zs.
 
-(** ** The line of a request of the client *)
-Section PX.
-Variables (on : S.guard -> bool) (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).
-Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
-Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> Prop) (K0 : list Z) (Expects : cst -> Prop).
-Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
-Theorem client_line s n l lo : NB.client_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> Forall ST.isb (D.s_got s) -> nth_error (D.s_lives s) n = Some l -> D.whole (D.l_end l) -> LineShown (c_rq (D.l_end l)) lo ->
-  exists t, FromLine t /\ Forall ST.isb (got (c_ph t)) /\ LineShown (c_rq t) lo.
-Proof.
-  intros R Bg El Wh Ln. pose proof (CR.chain_run V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm s R) as L.
-  assert (In1 : forall P ls, CR.Chained V Call Disp PCall KR K0 (D.s_got s) ls P -> In l ls -> exists K R1 q d W pos out, Q.Fresh q /\ CStar Q.conf_default V Call Disp PCall KR (start_in K R1 q) (D.l_end l) /\ c_ph (D.l_end l) = PEnd (EAcc W pos out) /\ W = K ++ R1 ++ d /\ Forall ST.isb (R1 ++ d)).
-  { induction 1 as [|ls P l1 C K R1 q d W pos out e y Ch IH E1 F St E2 E3 E4 E5 E6 E7]; [intros []|]. intros I. apply in_app_or in I as [I|[<-|[]]]; [exact (IH I)|]. exists K, R1, q, d, W, pos, out. do 4 (split; [assumption|]). rewrite E7 in Bg. apply Forall_app in Bg as (_ & Bg). rewrite app_assoc in Bg. apply Forall_app in Bg. apply Bg. }
-  assert (H : exists K R1 q d W pos out, Q.Fresh q /\ CStar Q.conf_default V Call Disp PCall KR (start_in K R1 q) (D.l_end l) /\ c_ph (D.l_end l) = PEnd (EAcc W pos out) /\ W = K ++ R1 ++ d /\ Forall ST.isb (R1 ++ d)).
-  { pose proof (nth_error_In _ _ El) as I. unfold CR.Line in L. destruct L as [_ _ _ E|x P _ _ C _ _|o P _ _ C _|o P _ _ _ C _|o ls0 l0 P _ _ _ _ E C N]; [rewrite E in I; destruct I|exact (In1 _ _ C I)..|]. rewrite E in I. apply in_app_or in I as [I|[<-|[]]]; [exact (In1 _ _ C I)|contradiction]. }
-  destruct H as (K & R0 & q & d & W & pos & out & Fq & St & Ac & G & B0).
-  destruct (entry_refines K _ _ _ _ _ _ _ _ _ Fq St) as (t1 & St' & Rl). pose proof (srel_got _ _ _ Rl) as G1. rewrite Ac in G1. cbn [got] in G1. rewrite G in G1. apply app_inv_head in G1. pose proof (sr_ph _ _ _ Rl) as Pr. rewrite Ac in Pr.
-  assert (Hl : has_line (c_ph t1) = true) by (destruct (c_ph t1) as [| | | | | | |et]; cbn [prel] in Pr; try contradiction Pr; destruct et; try discriminate Pr; reflexivity).
-  pose proof (run_has_line _ _ _ _ _ _ _ _ _ Fq St' Hl) as Fl. assert (B1 : Forall ST.isb (got (c_ph t1))) by (rewrite <- G1; exact B0). destruct (line_shown t1 Fl B1) as (lo1 & S1).
-  exists t1. split; [exact Fl|]. split; [exact B1|]. rewrite <- (shown_one _ _ _ Ln (shown_same _ _ _ Fl B1 (sr_rq _ _ _ Rl) S1)). exact S1.
-Qed.
-End PX.
+(** ** The line of a request that is passed on *)
 (** The text that the proxy wrote for a request begins with a line that the
     parser of the origin takes. *)
 Theorem body_line cd hostv p : Contracts cd -> hostv <> [] -> Y.pbody_run cd (zs hostv) p -> Sent hostv p -> Forall ST.isb (D.s_got (X.p_n p)) -> forall n a q, nth_error (asked p) n = Some a -> MadeOf hostv p a q -> RefusedReads.Lined a q.
 Proof.
   intros Ct Nh R Dm Bg n a q E Mq. pose proof (nth_error_In _ _ E) as Ia.
   unfold Sent in Dm. unfold asked in E, Dm, Ia. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
-  destruct (Y.pbody_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & _). destruct (Dm a l Ia El) as (Wh & Ind & Bc). pose proof Wh as (W & e & x & Ew). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'.
-  destruct (Y.sent_content _ _ _ l (life_obj l) W e x R (nth_error_In _ _ El) eq_refl eq_refl Ew) as (_ & B2 & B3 & _).
-  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' (up_bound _ _ _ _ _ Ct R El Wh Bc) ltac:(cbv zeta; rewrite B3, B2; reflexivity)) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
+  destruct (Y.pbody_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & _). destruct (Dm a l Ia El) as (Ind & Bc). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. destruct (life_sized _ _ _ _ _ Ct R El Bc) as (B1 & B2 & _).
+  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' B1 B2) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
   destruct Mq as [(l1 & m1 & t1 & fs1 & lo1 & El1 & N1 & N2 & _ & _ & Eq) _]. rewrite El in El1. injection El1 as <-. cbn [life_obj D.o_c] in M1. rewrite <- (shown_one _ _ _ N1 M1), M2 in N2. apply ReqLineStep.zs_inj in N2. subst m1. cbv zeta in Eq.
-  destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (client_line V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm _ _ l lo (Y.pbody_client_run _ _ _ R) Bg El Wh M1) as (t0 & Fl & B0 & S0).
   assert (Em : req_method q = m) by (rewrite Eq; reflexivity). unfold RefusedReads.Lined. rewrite Em. cbv zeta in Etx. unfold qser_sp in Etx.
-  destruct (made_line hostv t0 lo m t fs (flat_map ser_field_sp (made_fs hostv (of_len (X.up_len (life_obj l)) (zoct (X.body_octs (life_obj l)))) fs) ++ CRLF_b ++ zoct (X.body_octs (life_obj l))) Fl B0 S0 M2 M3 Ok) as (Lt & Ln).
+  destruct (made_line m t fs (flat_map ser_field_sp (made_fs hostv (of_len (X.up_len (life_obj l)) (zoct (X.body_octs (life_obj l)))) fs) ++ CRLF_b ++ zoct (X.body_octs (life_obj l))) Ok) as (Lt & Ln).
   split; [exact Lt|]. exists t. eexists. split; [exact Etx|]. rewrite Etx. exact Ln.
 Qed.
 

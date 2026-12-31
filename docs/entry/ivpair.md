@@ -55,10 +55,10 @@
 | 具体实现验证 IV-XXIV（IV1368–IV1395） | 裁决 A，限函数模型层；真实来源补证 IV-F609、IV-F610、IV-F611 关闭。两个 nginx 都可以拒绝请求的执行接到 SD 2.1 的正式扩展接口 `TRPart1`，没有失步，实际来源满足 `Registers`，没有 `Real_desync`；SD 2.0 的结论保持独立 | `implementations/pair/`、[`iv-xxiv.md`](iv-xxiv.md) |
 
 <!-- entry limitations-scope 3506 -->
-| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
+| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
 
 <!-- entry limitations-scope 3507 -->
-| nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论登记在流式执行的专用接口 `ConnSide.conn_side` 上。正式接口 `TRLinks.pledge1` 要求写出前已知响应全文；满足连接保持条件 `PartWhole.Kept` 的历史，在任意时刻都有正式接口上的一个 `TRLink.JRun` 执行，没有失步（IV-XX）。这个执行满足因果约束，但没有证明它随历史延长原地延伸，也没有证明它保持实际事件的全部先后；不满足时结论仍只在专用接口上。响应到齐之前的使用写在正式扩展接口 `TRPart1` 上。取材列表以代理的一步为单位，在本执行域内，转发响应新增八位组时列表不为空（`Forward.domain_nonempty`）；逐字节的上游数据来源都在列表里，由 IV-XXI 在模型层证明。IV-O606 只有局部的 C 证明，保留 OPEN。见 [`iv-xvi.md`](iv-xvi.md) 第四、六、十节 |
+| nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论登记在流式执行的专用接口 `ConnSide.conn_side` 上。正式接口 `TRLinks.pledge1` 要求写出前已知响应全文；满足连接保持条件 `PartWhole.Kept` 的历史，在任意时刻都有正式接口上的一个 `TRLink.JRun` 执行，没有失步（IV-XX）。这个执行满足因果约束，但没有证明它随历史延长原地延伸，也没有证明它保持实际事件的全部先后；不满足时结论仍只在专用接口上。`Kept` 还包含：代理写给源站的请求是严格的（`OverNgx.Writes`，DELTA-O63）。响应到齐之前的使用写在正式扩展接口 `TRPart1` 上。取材列表以代理的一步为单位，在本执行域内，转发响应新增八位组时列表不为空（`Forward.domain_nonempty`）；逐字节的上游数据来源都在列表里，由 IV-XXI 在模型层证明。IV-O606 只有局部的 C 证明，保留 OPEN。见 [`iv-xvi.md`](iv-xvi.md) 第四、六、十节 |
 
 <!-- entry limitations-scope 3508 -->
 | 源站拒绝请求之后没有失步（IV-XVII） | IV-XVII 只到代理写给客户端的响应为止；独立的客户端与代理自己的拒绝由 IV-XIX 补上（[`iv-xix.md`](iv-xix.md)）。结论只在 SD 2.0 下，`WholeSafe.whole_safe` 与 `WholeLinks.whole_sd21` 仍不含拒绝；含拒绝的 SD 2.1 结论见 IV-XXIV。源站的错误页须带有正确的长度。拒绝之前没有登记读取事实的执行也在域内；IV-XVIII 补上了请求起点，错误响应的归属受检查，但这不说明源站是否读过那个请求（IV-O608）。拒绝规则的依据见 [`delta-iii-b.md`](delta-iii-b.md)，见 [`iv-xvii.md`](iv-xvii.md) 第四节 |
@@ -67,7 +67,7 @@
 | 多个客户端共用上游连接（IV-XXII） | 每条连接自身没有失步是前提；单客户端的 nginx + nginx 结论还没有推广到共用的连接上。nginx 模型的执行与 SD 2.1 执行的对应写成前提 `PoolNgx.Told`，还没有构造出满足它的多客户端 SD 执行。nginx 代理模型只含普通步骤，不含错误页、分块与升级。`PoolNode` 的代理是抽象规则，不能登记为 nginx 与 Node.js 的组合结论。`PoolNgx.Told` 只说已登记的取材有对应的步骤，没有证明实际取材全部得到登记。归属正确不包括各响应的发送事件在时间上不交错，也不包括响应最终交付。正在使用的连接不被别的请求取用（`PoolView.Alone`）是可信前提。模型与 C 程序的对应来自源码阅读。见 [`iv-xxii.md`](iv-xxii.md) 第五至七节 |
 
 <!-- entry limitations-scope 3511 -->
-| 拒绝请求之后没有 SD 2.1 失步（IV-XXIV） | 执行域与 IV-XIX 相同，另需连接再次使用时前一次交换允许保持连接（`RefuseNgx.Kept_b`）。执行里对被拒绝的请求记为读了零个字节，只表示没有登记读取，不表示没有读过。实际取材由模型中产生字节的步骤定义，不是测量 C 程序得到的。自产错误页中其他字段与正文的取值由模型留作任意，只证明它们不来自上游，没有证明它们不含客户端请求的内容。联合执行只保证因果次序，不保持实际事件的全部先后。C 程序一层仍是前提（IV-O606）。见 [`iv-xxiv.md`](iv-xxiv.md) 第五节 |
+| 拒绝请求之后没有 SD 2.1 失步（IV-XXIV） | 执行域与 IV-XIX 相同，另需连接再次使用时前一次交换允许保持连接，并且代理写给源站的请求是严格的（`RefuseNgx.Kept_b`，DELTA-O63；整链结论的 `OneRegister.one_registers` 不要求上游一侧的这两条）。执行里对被拒绝的请求记为读了零个字节，只表示没有登记读取，不表示没有读过。实际取材由模型中产生字节的步骤定义，不是测量 C 程序得到的。自产错误页中其他字段与正文的取值由模型留作任意，只证明它们不来自上游，没有证明它们不含客户端请求的内容。联合执行只保证因果次序，不保持实际事件的全部先后。C 程序一层仍是前提（IV-O606）。见 [`iv-xxiv.md`](iv-xxiv.md) 第五节 |
 
 <!-- entry architecture-relations 7093 -->
 | 客户端、nginx 代理与 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XV） | 一般定理，域内任意历史，含未完成与中止的；函数模型 | `PairLined.no_desync_lined`、`PairSafe.pair_safe`、`WholeSafe.whole_safe`、`WholeSafe.whole_right`、`WholeSafe.whole_seen`、`WholeBound.whole_apart`、`ClientTold.octet_is`；见证 `WholeWit.whole_two` | 建立在 DELTA-II-C 的事实与 HF 的客户端之上；客户端的事实不使用 nginx 模型的常量，见 [`iv-xv.md`](iv-xv.md) |

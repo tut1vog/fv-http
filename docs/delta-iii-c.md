@@ -119,13 +119,13 @@ trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发�
 
 | 条件 | 含义 | `body_agree` | `body_kept` | 归属 |
 | --- | --- | --- | --- | --- |
-| `ChunkPass.Sent` 的第一部分 | 送往上游的请求带版本，不是 HTTP/0.9 形式 | 需要 | 需要 | DELTA-O38 |
-| 同上，`ReqMade.InDomain` | 送往上游的请求，头部能由严格的发送方写出 | 需要 | 需要 | DELTA-O14 |
+| `ChunkPass.Sent` 的第一部分 | 送往上游的请求带版本，不是 HTTP/0.9 形式 | 已去掉 | 已去掉 | DELTA-O38，[DELTA-III-D](delta-iii-d.md) |
+| 同上，`ReqMade.InDomain` | 送往上游的请求，头部能由严格的发送方写出 | 已去掉 | 已去掉 | DELTA-O14，[DELTA-III-D](delta-iii-d.md) |
 | 同上 | 正文若来自分块，内容长度小于 $2^{63}$。原来是写给源站的字节总数在计数范围内，已放宽 | 需要 | 需要 | DELTA-O41 |
 | `ReqAgree.Contracts cd1` | 代理的函数合同，与 DELTA-II-A 相同 | 需要 | 需要 | — |
 | `ReqAgree.Contracts cd2` | 源站的函数合同，与 DELTA-II-A 相同 | 需要 | 需要 | — |
 | `hostv <> []` | 代理写给源站的 `Host` 值（`$proxy_host`）不为空 | 需要 | 需要 | — |
-| 客户端的消息串 | 代理从客户端收到的**全部**字节，是一串严格文法下的消息的前面一段 | 不需要 | 需要 | DELTA-O14 |
+| 客户端的消息串 | 代理从客户端收到的**全部**字节，是一串消息的前面一段，每条严格或在 `NgxPassed.Passable` 之内（DELTA-III-D 放宽） | 不需要 | 需要 | DELTA-O14 |
 
 DELTA-III-C 验收时，这两条定理都以 `NgxHF.Short` 为前提。DELTA-O13-B、O13-C 从正文按长度定界的执行域（`ReqAgree.Reach`、`ClientRun.Domain_w`）中删去了总字节数的前提，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)；DELTA-III-C2 接入时，这里的两处也已删去。`body_kept` 当时另有条件 `Countable`，说的是客户端的每个分块请求，从它开始的全部剩余字节在计数范围内；DELTA-F31 已把它删去。留下的只有来自分块的正文的内容长度。
 

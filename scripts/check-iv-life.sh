@@ -67,6 +67,7 @@ bad = []
 # [creads]: the client reads a response, by RFC 9112 (the part of IV-O417 that is needed); [tstep], [trun]: [egstep] and [egrun] with the client and the numbers of [nlog] beside them (run_beside, beside)
 # [frame]: what delimits the content of a response; [pstep], [plrun]: [tstep] and [trun] with six fields for how far the readers and writers are, which can be left out (path_down) and always added (path_up); [quiet]: the new steps alone; [path], [plpath]: these runs with the states that they go through
 # [bound], [fate]: what delimits a response, how it ended; [fstep], [frun]: [pstep] and [plrun] with a response that is passed on while it comes (waits_too, steps_down); [under_steps], [fsteps]: any number of steps; [Made]: where an octet was made; [under_way]: [fsteps] with a response under way
+# [Text]: the octets are the request, by the strict grammar or as nginx passes one on (DELTA103)
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
 inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"], "HapOrigin.v": ["xstep", "xrun"],
              "HapFwdObs.v": ["phase"], "HapFwdRules.v": ["lstep", "lrun"],
@@ -81,7 +82,8 @@ inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn"
              "NgxEarly.v": ["estep", "elog"], "NgxFate.v": ["how", "called", "fev", "i1", "xstep", "xrun"], "HccEarly.v": ["egstep", "egrun"], "HccEarlyWit.v": ["xgoes", "egoes"],
              "HapNums.v": ["nlog"], "HccOctets.v": ["later_on"], "HccEarlyRun.v": ["go"], "HccClient.v": ["creads"], "HccTwoSeen.v": ["tstep", "trun"],
              "RplyLook.v": ["frame"], "RplyPlus.v": ["pstep", "plrun", "quiet", "path", "plpath"],
-             "RplyPart.v": ["bound"], "RplyStream.v": ["fate", "under_steps", "fstep", "frun", "fsteps", "Made", "under_way"]}
+             "RplyPart.v": ["bound"], "RplyStream.v": ["fate", "under_steps", "fstep", "frun", "fsteps", "Made", "under_way"],
+             "SentText.v": ["Text"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first

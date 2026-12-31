@@ -22,6 +22,7 @@
     the last, and the number of each is that of the final ones before it.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
+From FvHttp Require NgxPassed.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets Response RSer.
 From FvNgxBridge Require ReqLineStep.
 From FvNgxBridge Require Import IVNgxCaller IVNgxCallerRun.
@@ -80,8 +81,7 @@ Proof.
   assert (Me : D.Meth (D.l_end l) (req_method q)) by (exists lo; split; [exact Ln|]; rewrite Lm, zoct_zs, Eq; reflexivity).
   destruct (life_method cd1 (zs hostv) p os qs z Ct1 R1 Os Ew _ _ _ El Me) as (q0 & Eq0 & Mm).
   assert (Nc : req_method q <> s_CONNECT).
-  { pose proof Rc as Ri. unfold Reach in Ri. rewrite Forall_forall in Ri. destruct (Ri _ (nth_error_In _ _ El)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & Ok). rewrite (shown_one _ _ _ Ln Ln1), Lm in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite Eq. cbn [req_method made]. unfold ngx_fwd_ok in Ok. rewrite !andb_true_iff in Ok.
-    destruct Ok as ((((_ & N) & _) & _) & _). intros Q. apply negb_true_iff in N. rewrite Q in N. vm_compute in N. discriminate N. }
+  { pose proof Rc as Ri. unfold Reach in Ri. rewrite Forall_forall in Ri. destruct (Ri _ (nth_error_In _ _ El)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & _ & Ok). rewrite (shown_one _ _ _ Ln Ln1), Lm in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite Eq. cbn [req_method made]. pose proof (FvHttp.NgxPassed.pa_connect _ _ _ Ok) as N. intros Q. rewrite Q in N. vm_compute in N. discriminate N. }
   exists q0. split; [exact Eq0|]. rewrite Fi, <- Mm. exists r', (skipn t (O.resp_body (req_method q) r)). split; [exact (PO.rl_ok _ _ Rl)|]. pose proof (O.ro_code _ (PO.rl_ok _ _ Rl)) as Bc. split; [apply no_tunnel; [lia|right; exact Nc]|].
   split; [rewrite RH.resp_split, (PO.relays_text _ _ (req_method q) Rl), Tx, (BodyAgree.head_there _ _ _ _ _ r' R1 El), <- app_assoc, firstn_skipn; reflexivity|]. split; [intros W; rewrite (Wh W); apply skipn_all|].
   intros Nw. destruct Up as [Up|(Up & x1 & k0 & f & c & cl & Et & Ph)]; [contradiction|].

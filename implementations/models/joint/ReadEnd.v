@@ -24,6 +24,7 @@ From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxB
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans.
 From DMJoint Require RoleRun RespHead.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PartRead.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -35,7 +36,7 @@ Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> P
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Local Abbreviation Star := (CStar Q.conf_default V Call Disp PCall KR).
 Lemma klog_end i E z0 o u : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z0 -> BodyCount.Goes (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true -> o_hand o = true ->
   nth_error os (length (j_lives (i_j i))) = Some u -> (Z.of_nat (NgxPartial.taken o) + D.to_come (o_req o))%Z = Z.of_nat (length u).

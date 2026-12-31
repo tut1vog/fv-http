@@ -18,6 +18,7 @@ From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose CommFacts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxEnds.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
+From IVLife Require SentText.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans NgxOctets.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
@@ -108,7 +109,7 @@ Proof.
     cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8. rewrite Q1, Q3, Q6. split; [reflexivity|]. intros o1 [= <-]. rewrite Q1, Q3. exact (Go o2 eq_refl). }
   destruct Q as (Q & Gi). rewrite <- Q. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
   destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). destruct (BodyCount.ip_same _ _ Gt Cu) as (Ip & Gj). rewrite E0 in Cu. destruct Cu as (o' & Eo' & _ & A2 & A3 & _). rewrite <- Ip. rewrite <- Gt in Gx.
-  exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
+  exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (IVLife.SentText.all_texts _ _ Os) i' E' z o' L Gx (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
 Qed.
 End OF.
 Theorem hand_half cd host p os qs z o : Contracts cd -> NgxProxy.prun cd host p -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> D.octz (concat os) = D.s_got (NgxProxy.p_n p) ++ z ->

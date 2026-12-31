@@ -24,6 +24,7 @@ From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxRefuse NgxEnds.
 From DMNgxProxy Require NgxProxy NgxProxyFacts.
+From IVLife Require SentText.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans.
 From IVLife Require BodyCount.
@@ -177,7 +178,7 @@ Proof.
   destruct Sn as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
   destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & _). rewrite <- Gt in Gx.
-  assert (Ec : o_req o' = D.o_c o) by congruence. destruct (at_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx Eo' ltac:(congruence)) as (K & R0 & q & t0 & H). rewrite Ec in H.
+  assert (Ec : o_req o' = D.o_c o) by congruence. destruct (at_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (IVLife.SentText.all_texts _ _ Os) i' E' z o' L Gx Eo' ltac:(congruence)) as (K & R0 & q & t0 & H). rewrite Ec in H.
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j i'))) by (rewrite Ls; change (length (D.s_lives s) = length (j_lives (x_j x))); rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity). rewrite Ll. exists K, R0, q, t0. exact H.
 Qed.
 Lemma both_nth {T U : Type} (R : T -> U -> Prop) a b i x : Forall2 R a b -> nth_error a i = Some x -> exists y, nth_error b i = Some y /\ R x y.
