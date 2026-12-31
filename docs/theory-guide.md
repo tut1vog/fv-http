@@ -346,6 +346,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
 - [`delta-iv-b4.md`](delta-iv-b4.md)：nginx + nginx 的整链结论与上游连接结论怎样合到一个执行上。先读第一、二节。代码先读 `implementations/whole/OneRegister.v` 开头的说明与 `one_registers`。
 - [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
+- [`delta-iv-d.md`](delta-iv-d.md)：Tomcat 与 Node.js 的对照。先读 [`delta-iv-b1.md`](delta-iv-b1.md)，再读第二节的机制表与第三节。代码先读 `TomcatSource.v` 开头，再读 `TwoSources.v`。
+- [`delta-iv-q1.md`](delta-iv-q1.md)：nginx、HAProxy 接 Node.js、Tomcat 时，提前响应会不会交错。先读第一节的条件与证据等级。代码先读 `implementations/models/source/NodeCause.v` 开头，再读 `implementations/conn/NodeNgx.v`。
 - [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
