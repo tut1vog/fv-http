@@ -101,7 +101,7 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
     if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit", "DeltaNoDesyncWit", "DeltaAnyRun", "DeltaAnyWit", "DeltaChunkWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
     if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaReuse", "DeltaGiveUp", "DeltaLaidEdge", "DeltaNoDesync", "DeltaNoDesyncWit", "DeltaAnySafe", "DeltaAnyAll", "DeltaAnyOld", "DeltaAnyWit", "DeltaPend", "DeltaPendWit", "DeltaChunkSafe", "DeltaChunkAll", "DeltaChunkWit", "DeltaChunkCut", "DeltaSeqSafe", "DeltaSeqAll", "DeltaSeqWide", "DeltaSeqWit",
-                    "DeltaMixSafe", "DeltaMixAll", "DeltaMixWide", "DeltaMixWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
+                    "DeltaSeqBefore", "DeltaMixSafe", "DeltaMixAll", "DeltaMixWide", "DeltaMixWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
         bad.append(f"{f}: names the core or the desync of SD 2.0")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):

@@ -7,7 +7,8 @@
     HAProxy's own.
 
     - [every_embeds]: the domain of before, [DeltaSeqWide.Either], is a part,
-      and its deeds are the same ([every_same]);
+      and its deeds, as they are told now, are the same ([every_same]).  What
+      D2-B told when it was closed is compared in [DeltaSeqBefore];
     - [every_no_desync]: no desync in the sense of SD 2.0, in all of it.
 
     The second case now has what only the first had: a response under way and

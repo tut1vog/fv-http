@@ -133,7 +133,7 @@ $\mathcal S$ 对每个状态的要求（`DeltaSeqJoint.In_dom`），以及留在
 
 | 编号 | 内容 | 归入 |
 | --- | --- | --- |
-| IV-O450 | 写出模型、`Sound_w`、`On_w`、`lg_took`、`lg_next` 对连续请求已证明。IV-O457 与 IV-O458 之外的执行仍没有覆盖 | 保持开放，在 D2-B2 末尾重新验收 |
+| IV-O450 | 写出模型、`Sound_w`、`On_w`、`lg_took`、`lg_next` 对连续请求已证明。IV-O457 与 IV-O458 之外的执行仍没有覆盖 | 已在 [D2-B2](iv-xiv-d2b2.md#o450) 关闭 |
 | IV-O452 | 分块请求之后的请求、它的响应与提前响应 | 已关闭，未覆盖的组合由 IV-O457 承接 |
 | IV-O453 | 与 nginx 保持连接的生命周期接上 | 已关闭 |
 | IV-O454 | 客户端写入的分块字节与 HAProxy 读出的内容，没有对照严格语法 | D2-B2，第二项 |
@@ -142,7 +142,7 @@ $\mathcal S$ 对每个状态的要求（`DeltaSeqJoint.In_dom`），以及留在
 | IV-O457（新） | 同一条历史中，分块请求之后的连续请求，与随到随转发的响应或 HAProxy 对客户端请求的拒绝同时出现 | D2-B2，第三项 |
 | IV-O458（新） | nginx 拒绝 HAProxy 写出的请求头部。它与 IV-O449 相关 | C |
 
-IV-O454、IV-O455 与 IV-O457 没有在本阶段完成，由 [IV-XIV-D2-B2](iv-xiv-d2b2.md) 处理。
+IV-O454、IV-O455 与 IV-O457 没有在本阶段完成，由 [IV-XIV-D2-B2](iv-xiv-d2b2.md) 处理，现已关闭；其中 IV-O454 有条件关闭。`DeltaSeqSafe.s_part` 在那里放宽，本报告描述的是合入时的版本，差别见 [IV-F39](iv-xiv-d2b2.md#f39)。
 
 HAProxy 与 nginx 的步骤由阅读源码得到，C 代码确实如此执行仍是可信前提。解析器标志位的前提（IV-O444）沿用。HTTP/1.0 的分块请求、`CONNECT`、`Upgrade`、absolute-form 仍在域外。
 

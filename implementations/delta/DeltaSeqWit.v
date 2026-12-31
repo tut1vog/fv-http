@@ -10,6 +10,8 @@
       read a part of the body.  At the last moment that request and a second
       one, by length, were read whole by nginx on the same connection, each
       where HAProxy had begun it, and both were answered;
+    - [told_new]: at the first moment, the reading in part inside the body is a
+      fact that D2-B, as it was closed, did not tell;
     - [and_given_up]: from the first moment on, HAProxy can also end the
       stream.  It still sends what waits ([Cut] is not told yet), and then no
       more: [Cut] is told at the place where it stopped sending.  nginx never
@@ -34,7 +36,7 @@ From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxContent NgxC
 From DMHaproxy Require Import HapProxy.
 From DMJoint Require NgxReadsAs PairRun ChunkRun.
 From IVDelta Require Import DeltaFact DeltaFactTR DeltaLaid DeltaPend DeltaAnyStage DeltaSeqHap DeltaSeqNgx DeltaSeqJoint DeltaSeqTab DeltaSeqSafe DeltaSeqAll.
-From IVDelta Require DeltaPendWit DeltaSeqWitHap DeltaSeqWitNgx DeltaChunkRun.
+From IVDelta Require DeltaPendWit DeltaSeqWitHap DeltaSeqWitNgx DeltaChunkRun DeltaSeqBefore.
 From DMJoint Require PartRead.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -201,6 +203,15 @@ Proof.
     destruct (whole_at h M 0 l W ltac:(rewrite El; reflexivity)) as (t & E1 & D1 & D2 & D3 & _). destruct (whole_at h M 1 l2 W ltac:(rewrite El; reflexivity)) as (t2 & E2 & D4 & D5 & D6 & D7).
     rewrite Et in *. injection E1 as <-. injection E2 as <-. unfold behind in *. cbn [firstn concat] in *. rewrite ?app_nil_r, ?U1, ?U2 in *. cbn [length Nat.add] in *.
     split; [exact Q1|exact Et|exact (conj Q3 (HW.sh_sent _ _ _ _ _ _ _ _ Q2))|rewrite El; auto|exact (HW.sh_out _ _ _ _ _ _ _ _ Q2)|auto|auto].
+Qed.
+(** At the first moment D2-B told no reading in part; now there is one
+    ([DeltaSeqBefore], IV-F39). *)
+Theorem told_new : exists h k M, k <= M /\ Wide h M /\ DeltaSeqBefore.In_chunks unit top CM kf 1024 gHost (gCall 1001) (gDisp gT) gPrh gKeep NW.IRs NW.BRs NW.CRs [] NW.Exs p_one h M k 0 0 76 /\
+  forall i a z, ~ DeltaSeqBefore.part_b unit top CM kf 1024 gHost (gCall 1001) (gDisp gT) gPrh gKeep NW.IRs NW.BRs NW.CRs [] NW.Exs p_one h M k DeltaFact.Back HFXOctets.ToServer i a z.
+Proof.
+  destruct three_moments as (h & k & M & L & W & U & _). exists h, k, M. split; [exact L|]. split; [exact W|]. destruct (uw_nginx _ _ _ U) as ((Eh & o & c & Eo & _ & _ & Ec & _) & El).
+  split; [split; [split; [exact L|]; split; [reflexivity|]; split; [reflexivity|]; rewrite El; split; [reflexivity|exact Eh]|exists o, c; auto]|].
+  intros i a z (_ & _ & _ & Pl & _). specialize (Pl o Eo). rewrite Ec in Pl. exact Pl.
 Qed.
 Theorem and_given_up : exists h k M, k <= M /\ Wide h M /\ Under_way h M k /\ Given_up h M /\ ~ TRUnits.Desync_u (DEED h M) (TOOK h M) (UNSENT h M).
 Proof.
