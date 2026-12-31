@@ -480,6 +480,7 @@ flowchart TD
 | HF-X 与 QA 的执行 → 请求写出规则可替换的执行 → SD-TR | 已证：取合规规则时与 `QARecv.RRun`、`HFXRun.XRun` 双向相同；两端结束位置不同则核心条件不成立 | `theories/HXWrite.v`、`theories/HXWriteEx.v` | 只涉及 HTTP/1.1 请求方向；已有执行上的定理不自动适用 |
 | 三种版本带来源的代理执行（九种组合） → SD 2.0 的核心与失步定义 | 已证：等价、来源完整性、前缀保持、与 SD 2.0 一致的条件、历史回归、五项必要性；给出实现方的义务 | `theories/TRLink.v`、`theories/TRLinks.v`、`theories/TRLinkEx.v`、`theories/TRLinkNine.v`、`theories/TRLinkOld.v`、`theories/TRLinkOldEx.v`、`theories/TRLinkHist.v`、`theories/TRLinkFree.v`、`theories/TRLinkNeed.v`、`theories/TRLinkDuty.v`、`theories/TRLinkReal.v` | IV 的实例未转换；推送、多级代理未做 |
 | 请求写出规则可替换的执行 → 五条规则可替换的执行 → 边界承诺与最终性 | 已证：标准值双向退回 `HXWrite.WRun` 与 `HFXRun.XRun`；承诺唯一并保留 | `theories/HXReply.v`、`theories/HXPledge.v`、`theories/HXPledgeEx.v`、`theories/HXFinal.v`、`theories/HXFinalEx.v` | 与 SD 边界条件的连接由 SD-TR 承担 |
+| 多条客户端连接共享上游的代理执行 → 每个客户端各自的 SD 2.1 执行 | 已证（待评审）：联合执行满足 `TRLink.Lawful`；失步、核心与记录齐全都按客户端分解；单客户端时裁决相同 | `theories/TRMany.v`、`theories/TRManyEx.v` | 代理的机制条件（A3）未证；不同版本的客户端混用、多级代理未做 |
 | `HFXBudget.H3Budgeted` → `HFXConform.H3Conforms` → 双向解释一致 | 已证；反方向不成立，有执行为证 | `theories/HFXBudget.v`、`theories/HFXBudgetEx.v` | HS 改用加强条件由 HS 承担；不覆盖 0-RTT |
 | 五条规则可替换的执行 → 回答次序可替换的执行 → 响应来源 | 已证：标准次序双向退回 `HXPledge.HRun`；来源唯一并保留 | `theories/HXOrder.v`、`theories/HXOrderEx.v` | SD 核心的 `Answers` 改取来源事实由 SD-TR 承担 |
 | 一次给出全文的执行 → 响应增量生成的执行 → IV-XII | 已证：原执行可嵌入；没有未完成的响应时对应到规则与终态相同的原执行；其他情形对每一种完成方式各有一条 | `theories/HXGrow.v`、`theories/HXGrowStd.v`、`theories/HXGrowFact.v`、`theories/HXGrowEx.v`、`theories/HXGrowFrame.v`、`theories/HXGrowFrameEx.v` | 正文与上游到达内容的关系由 IV-XII-E 建立 |
