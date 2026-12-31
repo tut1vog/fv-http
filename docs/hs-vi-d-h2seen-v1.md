@@ -45,13 +45,25 @@ HTTP/2 层没有生成来源的登记：`HFXH2Wire.wev` 的事件带着端、位
 接下来要的接口（HS686，属 HF 的执行语义，HS 只提需求与验收）：
 
 1. 一个与 `MMake` 同形的登记事件，落在生成的那一步上，内容是「这条响应是为哪条流的请求生成的」或「无来源」；
-2. 保守性：加了登记之后，原有的 `HFXH2Wire.WRun` 执行与投影一个不少、一个不多（对应 HTTP/3 的 `TRMade3.mrun_w`、`wrun_m`）；
+2. 保守性：加了登记之后，原有的执行与投影一个不少、一个不多（对应 HTTP/3 的 `TRMade3.mrun_w`、`wrun_m`）；
 3. 一个与 `HXMade3.Grounded` 同形的条件，说登记的来源在生成之前已有读取依据；
 4. 客户端使用事实的事件（对应 `TRMade3.WTake`），否则第二层与第三层分不开。
 
+**这四项已由 SD-2.1-B 的 `theories/TRMade2.v` 提供**（HF 线核对 main 后给出，HS 复核属实）：`TRMade2.RMake`／`RSay` 是第 1 项与归档，`TRMade2.lift_run`、`rrun_i` 是第 2 项，`TRMade2.Grounded2` 是第 3 项，`TRMade2.RTake` 是第 4 项。所以 HS686 不另造机制，**按实际采用的 `HFXH2Free.IRun` 接口验收**；第 2 项的范围要照字面登记（F387）：
+
+| 证明义务 | 状态 |
+|---|---|
+| `TRMade2.RRun` 相对 `HFXH2Free.IRun` 的保守性（`rrun_i`、`lift_run`） | 已完成 |
+| HS642 的具体交换接入 `RRun`（`TRMade2Ex.two_c`、`two_ends`） | 已完成 |
+| 任意 `HFXH2Wire.WRun` 与 `RRun` 的无条件双向对应 | **未建立**——两层之间隔着 `HFXH2Into.shape`，现有的 `HFXH2Into.from_wire` 带 `sized`、`Behaves` 等条件 |
+| 真实程序的来源登记忠实性 | **OPEN** |
+
+也就是说，本轮及 HS688–HS689 的结论都是在 `IRun`／`RRun` 这一层上说的；把它们原样搬到 `HFXH2Wire.WRun` 需要上一行那条无条件对应，本项目还没有。
+
 ## 四、本轮没有做什么
 
-- 没有改 HF 的任何文件，也没有在 HTTP/2 上引入任何来源登记；第三节是接口需求，不是实现。
+- 没有改 HF 的任何文件，也没有在 HTTP/2 上引入任何来源登记；第三节的四项需求由 SD-2.1-B 已有的 `theories/TRMade2.v` 满足，本轮只做登记与复核。
+- 没有建立任意 `HFXH2Wire.WRun` 与 `TRMade2.RRun` 的无条件双向对应（F387），所以这一侧的结论都挂在 `HFXH2Free.IRun` 这一层上。
 - 没有在 HTTP/2 上判定 SD 2.1（HS689），因为缺第三节的 1 与 4。
 - 没有证明 HTTP/2 的线路投影等于实际网络观测（与 HTTP/3 同一条限定，F382）：`wire_of` 留下的 `WWrite`、`WArrive` 是模型里的写出与到达，不是抓包。
 - 没有碰 HTTP/3 的结论：`HSH3Seen` 只改了引理来源，定理与证明照旧。
