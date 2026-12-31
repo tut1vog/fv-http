@@ -8,6 +8,8 @@
 | 首要剩余义务 | [DELTA-O52](research-goals.md#obligations)。没有逐连接的边界与归属一致，本轮定理不能用于全部目标执行 |
 | 承接者 | DELTA |
 
+> 后续：两项逐连接条件已由 [DELTA-V-C](delta-v.md#v-c) 对 `PoolWorld.phist_w` 的每个执行证明（`PoolApart.up_agree`、`PoolApart.down_agree`、`PoolApart.pool_apart`）。下文保留本轮完成时的陈述。
+
 **如果代理独占借出连接，客户端和代理对已用响应位置的请求归属一致，代理和源站对上游响应区间及其请求编号也一致，那么即使前一个客户端已经断开，后一个客户端也不会用到为前一个客户端请求生成的响应内容。** 这里的内容限于代理本次写出可追溯的上游取材。
 
 | 验收项 | 回答 |

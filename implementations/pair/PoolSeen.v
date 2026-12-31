@@ -186,7 +186,7 @@ Proof.
     destruct (row_at cc cd1 cd2 hostv Ct1 Ct2 Nh Exp h M H Do c j v m r J Ev Er) as ((_ & _ & _ & Fo & _) & e & Ee & (No & _ & _ & a & q0 & _ & Na & _)). destruct (got_there h c j v m r Ev Er) as (gr & G & _). rewrite Fo. split.
     + apply C9. exists j, m, (X.r_beg r), (XO.rd_to v r), gr, (X.r_fin r), e. auto 8.
     + apply C5. pose proof (more_nth _ _ _ _ (tw_later cc cd1 cd2 hostv h M H c j M J (le_n M)) Na) as Na'. rewrite <- (Forall2_length (proj1 Au)). apply nth_error_Some. congruence.
-  - intros q y Lq'. apply C7. destruct (W.ba_got _ _ _ _ (Ba M (le_n M)) _ _ Eu) as (z & Ez). apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
+  - intros q y Lq'. apply C7. pose proof (po_fits _ _ _ (pool_all _ _ _ (W.ba_px _ _ _ _ (Ba M (le_n M)))) _ _ Eu) as Ft. destruct (W.ba_got _ _ _ _ (Ba M (le_n M)) _ _ Eu) as (z & Ez). apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
 Qed.
 End RUN.
 
@@ -295,7 +295,7 @@ Proof.
   destruct (fi_cd _ _ _ _ _ _ _ Fi) as (C1 & C2 & C3). destruct (fi_cu _ _ _ _ _ _ _ Fi) as (C4 & C5 & C6).
   pose proof (still_quiet cd2 hostv ck sc Ct2 Nh Exp C1 C2 C3) as Ea. pose proof (still_quiet cd2 hostv cu su Ct2 Nh Exp C4 C5 C6) as Eb.
   assert (St : Y.Steady A) by (intros t0 e; exists (V.pconn [e]); apply V.pconn_app).
-  destruct (Q A B w1 w2 Ws tt (V.part_lawful _ ck sc (FvHttp.QABound.solid_std sc)) St (V.part_lawful _ cu su (FvHttp.QABound.solid_std su)) Logic.I Logic.I Ea Eb Cs Ss) as (K & t & J1 & J2 & J3 & J4 & J5 & J6 & J7 & J8 & J9 & J11 & J10).
+  destruct (Q A B w1 w2 Ws tt (V.part_lawful _ ck sc (FvHttp.QABound.solid_std sc)) St (V.part_lawful _ cu su (FvHttp.QABound.solid_std su)) Logic.I Logic.I Ea Eb Cs Ss) as (K & t & J1 & J2 & J3 & J4 & (J5 & _) & J6 & J7 & J8 & J9 & J11 & J10).
   rewrite E in *. exists g, N, Ls, w1, w2, Ws, K, t. split; eauto.
   apply J10. split.
   - intros k _. destruct (Dn k) as [[_ _ _ _ X _ _ _ _ _]|(-> & -> & _)]; [exact X|exact Ea].

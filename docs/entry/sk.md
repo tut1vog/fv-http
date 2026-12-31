@@ -53,11 +53,11 @@
 
 `SKDelivery.configured_delivery` 证明已用字节的上游取材对应原请求，`SKDelivery.delivery_isolation` 排除拼接与分送。`SKDelivery.before_reuse` 给出追加尝试前的条件，`SKDelivery.refusal_last` 刻画拒绝响应的位置。`SKDelivery.after_refusal` 给出拒绝后不再读取的保证。见[限定域与假设](sk-ii-a.md)。
 <!-- entry results-main 1900 -->
-- **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。两项逐连接条件尚未从配置推出，计入 [SK-Q3](research-goals.md#verdicts)，总裁决仍为 OPEN。
+- **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。两项逐连接条件已由 [DELTA-V-C](delta-v.md#v-c) 对模型的每个执行证明，计入 [SK-Q3](research-goals.md#verdicts)，总裁决仍为 OPEN。
 <!-- entry roadmap-done 2704 -->
-| SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件由 DELTA-O52 承接 | [交接与断开](sk-ii-b.md) |
+| SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件已由 DELTA-V-C 证明 | [交接与断开](sk-ii-b.md) |
 <!-- entry limitations-scope 4204 -->
-- **[SK-II-B](sk-ii-b.md)**　尚未从配置推出两跳的局部条件。取材限于本次写出注解，复用见证没有实例化全部交付前提。模型不含拒绝请求与分块的上游请求，机制前提 `PoolView.Alone` 来自源码阅读。
+- **[SK-II-B](sk-ii-b.md)**　两跳的局部条件由 DELTA-V-C 在多客户端模型内证明，模型只含严格客户端。取材限于本次写出注解，复用见证没有实例化全部交付前提。模型不含拒绝请求与分块的上游请求，机制前提 `PoolView.Alone` 来自源码阅读。
 <!-- entry architecture-relations 7718 -->
 | SK-II-B 共享连接交付 | 客户端读取、代理写出注解和 DELTA-V 借用记录 | `implementations/whole/SKPool.v` | 逐连接响应解释与实际程序对应 |
 <!-- entry guide-paths 9133 -->
