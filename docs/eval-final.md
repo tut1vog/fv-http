@@ -155,7 +155,7 @@ S1 中的 PH-08 与 PH-19 依赖的正是 PR-03 与 PR-08 两条 I 类依据。�
 
 每项 EVAL 指标的归属与对应的 RQ 见汇总块。
 
-**比较顺序。** 候选之间按 [`docs/research-goals.md`](research-goals.md#研究优先级) 的研究优先级与 [`docs/phase-2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/phase-2.md) 第 1 节「候选比较」比较：先看独立材料上的解释能力；按事先登记的规则表现相当时，再依次比较表达能力、可判定范围、与独立标准的完整等价性；证据不足时保留未决，不判为相当。Q-CROSS 与 Q-END 分别报告，不合并为总分。EVAL 第一阶段的数据只为 $T_0$ 的解释能力一栏提供基线；声称安全保证仍须有相应的可靠性证明，历史案例上的覆盖不能代替。七项解释性质对应到 JD-I：
+**比较顺序。** 候选之间按 [`docs/research-goals.md`](research-goals.md#核心目标) 的研究优先级与 [`docs/phase-2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/phase-2.md) 第 1 节「候选比较」比较：先看独立材料上的解释能力；按事先登记的规则表现相当时，再依次比较表达能力、可判定范围、与独立标准的完整等价性；证据不足时保留未决，不判为相当。Q-CROSS 与 Q-END 分别报告，不合并为总分。EVAL 第一阶段的数据只为 $T_0$ 的解释能力一栏提供基线；声称安全保证仍须有相应的可靠性证明，历史案例上的覆盖不能代替。七项解释性质对应到 JD-I：
 
 | 性质 | 含义 | JD-I |
 | --- | --- | --- |

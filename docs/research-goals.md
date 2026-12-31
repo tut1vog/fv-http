@@ -130,13 +130,13 @@ HAProxy 转发 `CONNECT` 与 `Upgrade` 在默认配置下可达，不排除。�
 | SK-Q1 | `BL-HAP-NODE/1` | `ATTR-2.1` | OPEN | [DELTA-IV-Q1](delta-iv-q1.md)：条件同 nginx 一行，另以 llhttp 接受每个请求的完整文本为前提（`NodeNgx.node_whole`）。HAProxy 首请求空闲时的 408 是归属错误的[候选](iv-xiv-a.md#408)，只有源码阅读 | COV-18 | DELTA |
 | SK-Q1 | `BL-HAP-TOM/1` | `ATTR-2.1` | OPEN | 同 `BL-NGX-TOM/1` 的 `TomcatSource.tomcat_right`；408 候选同上一行 | COV-18 | DELTA |
 | SK-Q2 | `BL-NGX-NGX/1` | `END-2.1` | OPEN | [DELTA-III-D](delta-iii-d.md)：单个客户端发送任意字节，**第一条**上游连接上请求边界一致（`NgxAnyClient.same_ends`） | DELTA-O9 | DELTA |
-| SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V](delta-v.md)（#1091、#1097）：执行域 `PoolSeen.Fit` 内，多个严格客户端共享上游连接的每个执行都没有失步，实际取材全部得到登记（`PoolTaken.pool_whole`）。`Fit` 的前提没有从基线推出，见[下文](#shared)。[SK-II-B](sk-ii-b.md)：另一组充分条件，每条连接两端的边界与归属一致时，实际取材不跨客户端（`SKPool.isolation`）。这两项一致没有从基线推出，也没有证明它们覆盖 `Fit` 之外的实际执行 | DELTA-O52 | DELTA |
+| SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求 | DELTA-O52 | DELTA |
 | SK-Q3 | `BL-HAP-NGX/1` | `XATTR-2.1` | OPEN | 没有 HAProxy 连接池的模型。[IV-XXII](iv-xxii.md) 的一般条件可用，尚未对 HAProxy 证明 | COV-29 | DELTA |
 | SK-Q3 | `BL-NGX-NODE/1` | `XATTR-2.1` | OPEN | [IV-XXII](iv-xxii.md)：单条连接上的归属错误在共享时会跨客户端。它的 Node.js 实例用抽象代理，不是 nginx | DELTA-O53 | DELTA |
 | SK-Q3 | `BL-NGX-TOM/1` | `XATTR-2.1` | OPEN | 同上的一般条件；单连接证据同 SK-Q1 | DELTA-O48 | DELTA |
 | SK-Q3 | `BL-HAP-NODE/1` | `XATTR-2.1` | OPEN | 同 `BL-HAP-NGX/1` | COV-29 | DELTA |
 | SK-Q3 | `BL-HAP-TOM/1` | `XATTR-2.1` | OPEN | 同 `BL-HAP-NGX/1` | COV-29 | DELTA |
-| SK-Q4 | `BL-NGX-NGX/1` | `SD-2.1` | OPEN | [DELTA-IV-B4](delta-iv-b4.md)：单个严格客户端、定长正文、第一条上游连接，并且客户端连接满足 `Kept_down` 时，登记齐全且没有失步（`OneRegister.one_registers`）。多个严格客户端在 `PoolSeen.Fit` 内的同类结论见 SK-Q3 一行。SK-Q2、SK-Q3 同一基线的证据也计入本行 | DELTA-O52 | DELTA |
+| SK-Q4 | `BL-NGX-NGX/1` | `SD-2.1` | OPEN | [DELTA-IV-B4](delta-iv-b4.md)：单个严格客户端、定长正文、第一条上游连接，并且客户端连接满足 `Kept_down` 时，登记齐全且没有失步（`OneRegister.one_registers`）。多个严格客户端、不限第一条上游连接时，对客户端连接有同类前提的结论是 `PoolWide.wide_whole`（[DELTA-V-C](delta-v.md#v-c)）。SK-Q2、SK-Q3 同一基线的证据也计入本行 | DELTA-O52 | DELTA |
 | SK-Q5 | `BL-HAP-NGX/1` | `SD-2.1` | **NO** | [IV-F43](iv-xiv-d2c2.md#f43)：HAProxy 在流建立之前拒绝 `HEAD`，写出带正文的 400，客户端在头部之后结束响应，双方对响应边界看法不同（`HcWit.head_link`）。层次与依据见[下文](#q5) | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H2/1` | `ATTR-2.1` | OPEN | [HS690](hs-vi-d-sum-v1.md)：两端内部的来源与使用满足列出的条件时归属正确（`TRMade2.own_fine`）。没有证明合规蕴含这些条件 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H3/1` | `ATTR-2.1` | OPEN | 同上，条件定理是 `TRMade3.own_fine`。服务器没有读到请求就响应是否合规，还没有裁定 | HSD-H3-C1 | SK |
@@ -161,26 +161,27 @@ SK-Q2、SK-Q3、SK-Q4 使用同一条基线 `BL-NGX-NGX/1`，不各自筛选执�
 | [SK-Q4-T1](sk-ii-a.md) | 同上 | 实际取自上游的字节归属正确，不需要 `Kept_down` | 只说交付，不是 SD 2.1 的整体裁决；其余范围同上 |
 | [DELTA-V](delta-v.md)（#1091） | `PoolWorld.phist_w` | 多个客户端、多条上游连接的共享历史。借用记录确定每个上游请求为谁发出（`PoolLoans.loans_requests`）；有两个客户端先后使用同一连接的执行 | 见下 |
 | [DELTA-V-B](delta-v.md#domain)（#1097） | 同上，另加 `PoolSeen.Fit` | 同一个执行上：每条客户端连接与每条上游连接（不限第一条）的 SD 2.1 执行，合成的联合执行，没有失步，`Registers` 五项（`PoolTaken.pool_whole`）；每个有限前缀各自满足 `Fit` 时同样适用；双客户端实例（`PoolTakenWit.two_taken`） | [`Fit` 的前提](#fit)没有从基线推出；不含拒绝请求与分块的上游请求；客户端严格 |
-| [SK-II-B](sk-ii-b.md) | 同 #1091 一行 | 以逐连接的 `DownAgree`、`UpAgree` 为条件，一份上游响应不会分给两个客户端或两个请求，前一客户端断开后仍成立（`SKPool.isolation`、`SKPool.across_close`） | 两项条件没有证明，也没有给出实例，包括 `Fit` 之外的实例，所以不算扩大覆盖范围；只说实际取自上游的已用字节，不是 SD 2.1 的整体裁决；不含拒绝请求与分块的上游请求 |
+| [SK-II-B](sk-ii-b.md) | 同 #1091 一行 | 以逐连接的 `DownAgree`、`UpAgree` 为条件，一份上游响应不会分给两个客户端或两个请求，前一客户端断开后仍成立（`SKPool.isolation`、`SKPool.across_close`） | 两项条件在 `phist_w` 上由下一行证明；只说实际取自上游的已用字节，不是 SD 2.1 的整体裁决；不含拒绝请求与分块的上游请求 |
+| [DELTA-V-C](delta-v.md#v-c) | 同 #1091 一行；没有失步与登记另加 `PoolWide.Fit_any` | `Fit_any` 内：联合执行、没有失步、`Registers` 五项（`PoolWide.wide_whole`），不再要求上游请求符合严格文法，也不要求上游的消息文本保持连接。不加 `Fit_any`：`DownAgree` 与 `UpAgree` 成立，跨客户端归属正确（`PoolApart.pool_apart`）。有一个执行不满足 `PoolSeen.Fit` 而满足 `Fit_any`（`PoolWideWit.odd_strict`），所以覆盖范围确实扩大 | 客户端连接的保持条件（SK-Q4-O1）；客户端严格（DELTA-O61）；不含拒绝请求与分块的上游请求 |
 
-#1091 与 #1097 只在这里计一次，三个部分的现状是：
+#1091 与 #1097 只在这里计一次，DELTA-V-C 去掉了其中的一部分前提。三个部分的现状是：
 
 | 部分 | 现状 |
 | --- | --- |
-| 逐连接的 SD 执行 | `PoolGive.handed` 的两个前提（`PoolJoin.Client_seen`、`PoolJoin.Server_seen`）在 `PoolSeen.Fit` 内已证（`PoolSeen.client_seen`、`PoolSeen.server_seen`），双客户端实例满足 `Fit`（`PoolSeenWit.two_fit`） |
-| 来源完整性 | `PoolSeen.Fit` 内，函数模型的实际取材全部得到登记（`PoolTaken.taken_drawn`），`Registers` 五项成立（`PoolTaken.pool_registers`）。代理自产的字节可以没有上游来源 |
-| 一般归属 | 账目正确已证，前提只有 `PoolView.Alone`。`PoolSeen.Fit` 内：客户端实际使用的每个字节都有取材说明；凡取自上游的内容，其所有来源均对应同一客户端的同一请求（`PoolTaken.pool_real`）。`Fit` 以外没有结论。模型不含拒绝请求与分块的上游请求，客户端严格 |
+| 逐连接的 SD 执行 | `PoolGive.handed` 的两个前提（`PoolJoin.Client_seen`、`PoolJoin.Server_seen`）已证。客户端连接一侧在 `Fit_any` 内；上游连接一侧对 `phist_w` 的每个执行成立，只要求 `Domain_p`，它由配置的上游名字推出（`PoolWide.server_wide`、`PoolBook.pool_conn_safe`、`PoolWide.pool_domain`） |
+| 来源完整性 | `Fit_any` 内，函数模型的实际取材全部得到登记，`Registers` 五项成立（`PoolWide.wide_registers`）。代理自产的字节可以没有上游来源 |
+| 一般归属 | 账目正确已证，前提只有 `PoolView.Alone`。对 `phist_w` 的每个执行：客户端用于请求 $(k,i)$ 的、取自上游的内容，都由源站为替 $(k,i)$ 发出的请求产生（`PoolApart.real_owner`）。`Fit_any` 内另有每个字节的取材说明（`PoolWide.wide_real`）。模型不含拒绝请求与分块的上游请求，客户端严格 |
 
 <a id="fit"></a>
-`PoolSeen.Fit` 是条件定理的前提，不是基线的排除项。它没有覆盖的可达执行仍在目标内：
+下表是多客户端定理的前提，不是基线的排除项。没有覆盖的可达执行仍在目标内。#1097 的 `PoolSeen.Fit` 要求全部各项；DELTA-V-C 的 `PoolWide.Fit_any` 只剩标为“仍要求”的：
 
 | 前提 | 与基线的关系 | 归入 |
 | --- | --- | --- |
-| 代理写给源站的每个请求都符合严格文法（`OverNgx.Writes`） | 没有推出。nginx 会转发一部分不符合严格文法的请求（[DELTA-III-D](delta-iii-d.md)） | DELTA-O52 |
-| 上游连接上，消息文本说明连接保持（`fi_up` 的 `Keeps_part`） | 没有推出 | DELTA-O52 |
-| 客户端连接上，消息文本说明连接保持（`fi_down`） | 没有推出，与 `Kept_down` 是同一类前提 | SK-Q4-O1 |
-| 代理读到的每个请求都能够转发（`fi_dom`） | 没有推出。拒绝请求的执行在模型之外 | DELTA-O52 |
-| SD 2.1 一侧的端点配置：支持持久连接，服务器的合规等级为 `Must`（`fi_cd`、`fi_cu`） | 是判定时选用的形式化参数，不限制 nginx 的行为。结论只对这一等级陈述 | 已写入定理陈述 |
+| 代理写给源站的每个请求都符合严格文法（`OverNgx.Writes`） | **已消除。** 模型中的严格客户端推不出它：配置的上游名字若不是合法的 `Host` 值，转发的请求就不严格（`PoolWideWit.odd_strict`）。名字合法时能否推出，尚未证明，也不再需要 | 已由 DELTA-V-C 完成 |
+| 上游连接上，消息文本说明连接保持（`fi_up` 的 `Keeps_part`） | **已消除**，与上一项一起 | 已由 DELTA-V-C 完成 |
+| 客户端连接上，消息文本说明连接保持（`fi_down`、`fa_down`） | 仍要求，没有推出，与 `Kept_down` 是同一类前提。跨客户端归属（`PoolApart.pool_apart`）不需要它 | SK-Q4-O1 |
+| 代理读到的每个请求都能够转发（`fi_dom`、`fa_dom`） | 在 `phist_w` 内已推出，只要求配置的上游名字能写进字段行（`PoolWide.pool_domain`）。`phist_w` 不含拒绝请求与分块的上游请求，那些执行仍在模型之外 | DELTA-O52 |
+| SD 2.1 一侧的端点配置：支持持久连接，服务器的合规等级为 `Must`（`fi_cd`、`fa_cd`；上游一侧的 `fi_cu` 已不需要） | 仍要求。是判定时选用的形式化参数，不限制 nginx 的行为。结论只对这一等级陈述 | 已写入定理陈述 |
 
 另有机制前提 `PoolView.Alone`，以及函数模型的契约（`Contracts`、`Expecting`），依据是源码阅读。逐项内容见[执行域](delta-v.md#domain)。
 
@@ -230,10 +231,10 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 
 | 义务 | 缺什么，为何影响裁决 | 影响的行 | 负责 | 工作状态 |
 | --- | --- | --- | --- | --- |
-| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：`PoolSeen.Fit` 内两项都已证（#1097）。**剩余**：去掉[上表](#fit)归入本项的前提，首先是上游请求的严格文法；把拒绝请求与分块的上游请求纳入多客户端执行 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，剩余义务已选为下一项研究任务 |
+| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。**剩余**：把拒绝请求与分块的上游请求纳入多客户端执行 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
 | DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。边界结论现在只到第一条连接 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。多客户端执行中的客户端同样是严格的 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fi_down`](#fit) 是同一类前提 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
+| SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fa_down`](#fit) 是同一类前提，也是它对消息文本仅剩的前提。跨客户端归属已不需要它 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
 | DELTA-O53 | nginx 之后，请求能否在响应结束后 300 秒仍未收完。可达就有了归属错误的执行，不可达就去掉机制模型中仅剩的一个原因 | SK-Q1、SK-Q3：`BL-NGX-NODE/1` | DELTA | 按用户裁决暂缓 |
 | SK-Q1-O1 | 同一问题在 HAProxy 之后的情形。HAProxy 边收边发，DELTA-O53 的答案不能直接沿用 | SK-Q1、SK-Q3：`BL-HAP-NODE/1` | DELTA | 未排期 |
 | SK-Q1-O2 | Node.js 连接上第一个请求迟到时会写 408。现有定理以“第一个请求及时到达”为前提，没有从两个代理的行为推出 | SK-Q1、SK-Q3：`BL-NGX-NODE/1`、`BL-HAP-NODE/1` | DELTA | 未排期 |
@@ -260,7 +261,7 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 
 | PR 与提交 | 报告的内容 | 可能影响 | 报告自己列出的缺口 |
 | --- | --- | --- | --- |
-| [#1095](https://github.com/tut1vog/fv-http/pull/1095) `6f4d403f`，叠在 [SK-II-B](sk-ii-b.md) 上 | SK-II-B2：同一条双客户端历史上两次交付正确 | SK-Q3：`BL-NGX-NGX/1` | 一条具体执行，不是全称结论 |
+| （没有） | | | |
 
 <a id="revisions"></a>
 ### 修订记录
@@ -566,8 +567,8 @@ HS 支线不再单独立项，原有的定理、证明与编号全部保留，�
 | C | nginx 双端整链没有失步，登记五项齐全 | 函数模型，`WideWhole.BDom` 与 `OneRegister.Kept_down`，第一条上游连接，SD 2.1 | YES | 待接入 | [`OneRegister.one_registers`](delta-iv-b4.md)，裁决 A。计入 SK-Q4 |
 | C | nginx 双端请求边界一致，这条连接没有失步 | 函数模型，`BodyPair.BodyDomain`，任意字节的单个客户端，第一条上游连接，SD 2.1 | YES | 待接入 | [`NgxAnyClient.same_ends`、`NgxAnyClient.any_client_safe`](delta-iii-d.md)，裁决 A。计入 SK-Q2、SK-Q4 |
 | C | nginx 双端多客户端执行中，借用记录确定每个上游请求为谁发出 | 函数模型，`PoolWorld.phist_w`，机制前提 `PoolView.Alone` | YES | 已接入 | [`PoolLoans.loans_requests`](delta-v.md)；它是归属的一部分，不是无失步。计入 SK-Q3 |
-| C | nginx 双端多客户端共享上游连接时没有失步，登记五项齐全 | 函数模型，`PoolWorld.phist_w` 与 [`PoolSeen.Fit`](#fit)，机制前提 `PoolView.Alone`，SD 2.1，正式扩展接口 `TRPart1` | YES | 待接入 | [`PoolTaken.pool_whole`、`PoolTaken.pool_real`](delta-v.md#for-sk)；`Fit` 的前提没有从基线推出，所以不能据此把 SK-Q3、SK-Q4 判为 YES |
-| C | nginx 双端多客户端执行中，一份上游响应不会分给不同客户端 | 函数模型，`PoolWorld.phist_w`，机制前提 `PoolView.Alone`，逐连接条件 `SKPool.DownAgree`、`SKPool.UpAgree` | YES | 待接入 | [`SKPool.isolation`、`SKPool.across_close`](sk-ii-b.md)；条件本身没有从配置推出，只登记为条件定理，不扩大已覆盖的执行范围。计入 SK-Q3 |
+| C | nginx 双端多客户端共享上游连接时没有失步，登记五项齐全 | 函数模型，`PoolWorld.phist_w` 与 [`PoolWide.Fit_any`](#fit)，机制前提 `PoolView.Alone`，SD 2.1，客户端连接用正式扩展接口 `TRPart1`，上游连接用 `ConnSide.conn_side` | YES | 待接入 | [`PoolWide.wide_whole`、`PoolWide.wide_real`](delta-v.md#v-c)，取代 #1097 在 `PoolSeen.Fit` 内的 `PoolTaken.pool_whole`；客户端连接的保持条件没有从基线推出，客户端严格，所以不能据此把 SK-Q4 判为 YES。计入 SK-Q3、SK-Q4 |
+| C | nginx 双端多客户端执行中，一份上游响应不会分给不同客户端 | 函数模型，`PoolWorld.phist_w` 的每个执行，机制前提 `PoolView.Alone`，配置的上游名字能写进字段行 | YES | 待接入 | [`PoolApart.pool_apart`、`PoolApart.real_owner`](delta-v.md#v-c)，由 [`SKPool.isolation`](sk-ii-b.md) 与已证的两项逐连接条件得到。`phist_w` 不是全部目标执行，所以不能据此把 SK-Q3 判为 YES。计入 SK-Q3 |
 | C | 代理接 Node.js 时归属正确，当且仅当没有列出的错误原因 | 机制模型，一条上游连接，第一个请求及时到达 | YES | 已接入 | [`NodeCause.node_exact_in`](delta-iv-q1.md)；说的是全部执行，不是单次执行。计入 SK-Q1 |
 | C | 代理接 Tomcat 时归属正确 | 机制模型，一条上游连接，非异步 servlet | YES | 待接入 | [`TomcatSource.tomcat_right`](delta-iv-d.md)。计入 SK-Q1 |
 | A | 连接投影加使用事实足以决定 SD 2.1 裁决 | 三个版本各自的形式化执行域 | NO | 归档 | [`HSVers.versions_table`](hs-vi-d-sum-v1.md)，K3。HTTP/2 与 HTTP/3 计入 SK-Q6 |
